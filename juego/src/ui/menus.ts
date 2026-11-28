@@ -818,11 +818,24 @@ function marcoCine(linea: string | null, tl: number, dur: number) {
 }
 /** Cinemática al cerrar un acto. Devuelve true cuando terminó. */
 const DUR_CARTA = 7.5;
+const cartaEsp = { acto: -1, desde: -1, ult: 0 };
 const NARRA_ACTO1: [string, string] = ['La brasa cayó sobre Santa Oria. Desde entonces el valle no duerme, y los muertos tampoco.', 'The ember fell on Santa Oria. Since then the valley does not sleep, and neither do the dead.'];
 export function dibujarEntreacto(acto: number, t: number, eleccion?: FinalElegido): boolean {
   const todas = ENTREACTO[acto] ?? [];
   // primero la carta ilustrada del acto que empieza, con su nombre y la primera línea de la narración
   prepararCarta(acto + 1);
+  // (en una partida nueva la carta del acto 1 casi nunca llegó en el primer cuadro y el entreacto se cerraba solo: se
+  // espera hasta 3 s en negro a que baje, y la carta corre desde que se ve. `__cartaSinEspera` vuelve a lo de antes)
+  if (!(window as any).__cartaSinEspera) {
+    if (cartaEsp.acto !== acto || t < cartaEsp.ult) { cartaEsp.acto = acto; cartaEsp.desde = -1; }
+    cartaEsp.ult = t;
+    if (cartaEsp.desde < 0) {
+      if (dibujarCarta(acto + 1, 0, '', DUR_CARTA)) cartaEsp.desde = t;
+      else if (t < 3) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return false; }
+      else cartaEsp.desde = 0;
+    }
+    t = Math.max(0, t - cartaEsp.desde);
+  }
   if (t < DUR_CARTA) {
     const t0 = todas[0]; const linea = t0 ? (eleccion && t0.textoSegun?.[eleccion]) || t0.texto : acto === 0 ? NARRA_ACTO1 : null;
     if (dibujarCarta(acto + 1, t, linea ? TT(linea) : '', DUR_CARTA)) return false;

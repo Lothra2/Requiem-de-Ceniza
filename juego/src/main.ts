@@ -2,7 +2,7 @@
 import { partidaEnEnlace } from './ui/traslado';
 import { registrar as registrarInstalacion, abrirInstalar } from './nucleo/instalar';
 import { teclasRegistro, panelRegistro } from './ui/registro';
-import { ctx, W, H, E, ZM, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, hudForja, fijarAltoHud } from './nucleo/lienzo';
+import { ctx, W, H, E, ZM, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, hudForja, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
 import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, precargar, marcarCuadro } from './motor/assets';
 import * as Assets from './motor/assets';
 import { pintarHeroe, progresoPintura } from './motor/pintor';
@@ -243,7 +243,7 @@ async function irAZona(id: string, entrada: string) {
   ((j as any).vistas ??= new Set()).add(id);
   msg(j, ZONAS[id].nombre, '#e0c890');
   if (z.tipo !== 'pueblo') pista('fuera', E.tactil ? ['Mueve al héroe con el pulgar izquierdo o tocando el suelo. Golpe pega al más cercano, el arco lanza tus poderes y abajo están tus pociones.', 'Move with your left thumb or by tapping the ground. Hit strikes the nearest foe, the arc casts your powers and your potions are below.'] : ['Clic izquierdo sobre un monstruo para pegarle. Clic derecho lanza tu poder. 1 a 4 toma pociones.', 'Left click a monster to strike it. Right click casts your power. 1 to 4 drinks potions.']);
-  if (z.tipo === 'mazmorra') pista('mazmorra', E.tactil ? ['Está oscuro aquí abajo. Si te ves mal, el menú tiene un portal al campamento.', 'It is dark down here. If things go badly, the menu has a portal to camp.'] : ['Está oscuro aquí abajo. Si te ves mal, B abre un portal al campamento.', 'It is dark down here. If things go badly, B opens a portal to camp.']);
+  if (z.tipo === 'mazmorra') pista('mazmorra', !j!.heroe.d.bolsa.some((b) => b.o.base === 'pergamino_portal') ? ['Está oscuro aquí abajo y no llevas pergaminos de regreso: la curandera del campamento los vende.', 'It is dark down here and you carry no scrolls of return: the camp healer sells them.'] : E.tactil ? ['Está oscuro aquí abajo. Si te ves mal, el menú tiene un portal al campamento.', 'It is dark down here. If things go badly, the menu has a portal to camp.'] : ['Está oscuro aquí abajo. Si te ves mal, B abre un portal al campamento.', 'It is dark down here. If things go badly, B opens a portal to camp.']);
 }
 // la luz avanzada se apagó sola porque el equipo no la aguanta: queda Clásica guardada y se avisa
 fijarAvisoLuz(() => {
@@ -530,6 +530,11 @@ function revivir(jj: Juego) {
   const h = jj.heroe;
   h.muerto = false; h.vida = h.vidaMax; h.mana = h.c.manaMax; h.acc = 'quieto';
   const perdido = Math.floor(h.d.oro * 0.1); h.d.oro -= perdido;
+  // si lo mató el jefe de una zona que todavía le queda grande, que sepa que hay otro camino (una vez por zona)
+  const jz = ZONAS[h.d.zona], vj: Set<string> = ((jj as any).avisoJefe ??= new Set());
+  if (jz?.jefe && !vj.has(jz.id) && h.d.nivel < nivelEnDificultad(jz.nivel, h.d.dificultad) + 2 && jj.monstruos.some((m) => !m.muerto && m.def.id === jz.jefe && Math.hypot(m.x - h.x, m.y - h.y) < 16)) {
+    vj.add(jz.id); setTimeout(() => msg(jj, jz.acto === 1 ? ['Odrán: «Eso de allá abajo te queda grande todavía. Junta fuerza en el Bosque y el Camposanto, y vuelve.»', 'Odran: "That thing down there is still too much for you. Gather strength in the Wood and the Churchyard, then come back."'] : ['La Marca arde bajo la piel: todavía no. Junta fuerza en otras tierras y vuelve.', 'The Mark burns under your skin: not yet. Gather strength in other lands and come back.'], '#d8c8a0'), 2500);
+  }
   zonaPendiente = { id: PUEBLO_DE[h.d.acto], entrada: 'centro' };
   msg(jj, [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
 }
@@ -726,7 +731,7 @@ function cuadroSeguro(ahora: number) {
   cuidarMemoria(ahora);
   // (nunca hacia atrás: si el reloj del sistema retrocede, un paso negativo dejaba el tiempo del juego en negativo)
   // (`__camaraLenta`: las pruebas de cerca de los poderes corren el juego a una fracción del tiempo, con el pintor vivo)
-  const dt = Math.max(0, Math.min(0.05, (ahora - ultimo) / 1000)) * ((window as any).__camaraLenta ?? 1); ultimo = ahora;
+  const dt = Math.max(0, Math.min((window as any).__pasoCorto ? 0.05 : 0.066, (ahora - ultimo) / 1000)) * ((window as any).__camaraLenta ?? 1); ultimo = ahora;
   tiempo += dt; tEstado += dt;
   // si sales del menú antes de que el título termine de forjarse, entra ya la música del menú
   if (musicaMenuEn && estado !== 'menu') { musicaMenuEn = 0; if (estado !== 'intro' && estado !== 'juego') Sonido.musica('menu'); }
@@ -973,7 +978,7 @@ function paso(dt: number) {
       dibujarTooltipObjeto(jj);
       dibujarFicha(jj, tiempo);
       if (pickEncima && !ui.sobreUI) etiquetaPick(jj, pickEncima);
-      if (progresoPintura < 1) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(progresoPintura * 100)}%`, E.tactil ? W / 2 : 12, E.tactil ? H - 6 : 20, { tam: 11, color: '#a08050', alin: E.tactil ? 'center' : 'left' });
+      if (progresoPintura < 1) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(progresoPintura * 100)}%`, W / 2, E.tactil ? H - 6 : H - ALTO_HUD - 30, { tam: 11, color: '#a08050', alin: 'center' });
       // pintar al héroe nuevo si cambió el equipo
       const firma = firmaVisual(jj.heroe.d);
       if (firma !== (jj as any).firma) { (jj as any).firma = firma; pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d.clase), equipoVisual(jj.heroe.d), firma, jj.heroe.dir); }

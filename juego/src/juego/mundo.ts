@@ -350,6 +350,8 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
   (j as any).gibs = []; (j as any).reventones = [];
   // guardar la zona actual
   if (j.zona) zonasVivas.set(j.zona.id, { z: j.zona, monstruos: j.monstruos, suelo: j.suelo, manchas: j.manchas });
+  // el jefe se repone mientras el héroe no está (si no, ir y volver hasta gastarlo ganaba a jugar mejor). `__jefeNoSeCura`
+  if (j.zona && !(globalThis as any).__jefeNoSeCura) for (const m of j.monstruos) if (!m.muerto && !m.dueno && (m.def.jefe || m.def.ia === 'jefe')) m.vida = m.vidaMax;
   const def = ZONAS[zid];
   let viva = zonasVivas.get(zid);
   if (!viva) {
@@ -357,6 +359,9 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
     const z = generarZona(def, semilla);
     const visto = (j.heroe.d as any).mapas?.[claveMapa(z)]; if (typeof visto === 'string' && visto.startsWith((j.heroe.d.ciclo ?? 0) + '|')) desempacarMapa(visto.slice(visto.indexOf('|') + 1), z.explorado);
     viva = { z, monstruos: poblar(z, j.heroe.d, entrada), suelo: [], manchas: [] };
+    // la Madre del Pozo es el primer jefe del juego y la primera misión lleva directo a ella: en la auditoría de la primera
+    // hora 0 de 13 intentos la vencieron (héroes de nivel 1 a 4). Ahí va con tres cuartos de su vida. `__jefeEntero`
+    if (zid === 'a1_guarida' && !(globalThis as any).__jefeEntero) for (const m of viva.monstruos) if (m.def.jefe || m.def.ia === 'jefe') { m.vidaMax = Math.round(m.vidaMax * 0.75); m.vida = m.vidaMax; }
   }
   j.zona = viva.z; j.monstruos = viva.monstruos; j.suelo = viva.suelo; j.manchas = viva.manchas;
   j.proyectiles = []; j.areas = []; j.efectos = []; j.particulas = []; j.numeros = []; j.cuervos = []; j.torretas = [];
@@ -1296,7 +1301,7 @@ export function usarHabilidad(j: Juego, id: string, tx: number, ty: number, obj:
   const conFrascos = hb.tipo === 'bomba' && h.d.clase === 'alquimista' && !h.buffs.panacea_negra;
   if (conFrascos && h.frascos < 1) { aviso(j, ['No me quedan frascos.', 'I have no flasks left.'], '#ffb040'); return false; }
   const costo = basico ? 0 : costoMana(j, hb);
-  if (h.mana < costo) { if ((h.avisos.mana ?? -99) < j.t - 1.5) { h.avisos.mana = j.t; sonar(j, 'mana_falta'); msg(j, ['No tengo suficiente maná.', 'Not enough mana.'], '#8080ff'); } letrero(j, h, ['Sin maná', 'No mana'], '#8090ff');
+  if (h.mana < costo) { if ((h.avisos.mana ?? -99) < j.t - 1.5) { h.avisos.mana = j.t; sonar(j, 'mana_falta'); msg(j, h.d.clase === 'berserker' ? ['Sin maná. La furia no lo paga: cada golpe normal me devuelve un poco.', 'No mana. Fury does not pay for it: every normal blow gives a little back.'] : ['No tengo suficiente maná.', 'Not enough mana.'], '#8080ff'); } letrero(j, h, ['Sin maná', 'No mana'], '#8090ff');
     // un golpe de arma que no se puede pagar sale igual como golpe normal: el botón nunca se queda sin hacer nada
     return hb.tipo === 'golpe' && !basico ? usarHabilidad(j, 'ataque', tx, ty, obj, alAire) : false; }
   const melee = hb.tipo === 'golpe' && !(basico && h.c.distancia);
@@ -2024,7 +2029,7 @@ export function actualizar(j: Juego, dt: number) {
   // (entrega 10, tercera vuelta) nadie queda pegado al muro: el que no avanza (quieto, esperando, pegando, empujado por otro o
   // por un golpe) no pasaba por `apartarDeMuros` y podía quedar a 0,1 de la roca (a1_mina1, a2_tumbas1)
   if (!(globalThis as any).__esquinaVieja) for (const m of j.monstruos) if (!m.muerto) apartarDeMuros(j.zona, m);
-  actualizarTrampas(j, dt);
+  try { actualizarTrampas(j, dt); } catch (e) { (globalThis as any).__fallosTrampa = ((globalThis as any).__fallosTrampa ?? 0) + 1; if ((globalThis as any).__fallosTrampa < 3) console.error(e); } // (un error acá apagaba el resto de `actualizar`)
   // charcos que crecen bajo los muertos y rastro de sangre del que huye herido
   for (const mc of j.manchas) { if (mc.forma === 'charco' && mc.t < 10) mc.t += dt; if (mc.rmax && mc.r < mc.rmax) mc.r = Math.min(mc.rmax, mc.r + (mc.rmax - mc.r) * dt * 0.45 + dt * 0.02); }
   // la caída de un jefe: dos segundos de estallidos sobre el cuerpo, y al final la onda que barre la sala y la lluvia de sangre
@@ -3189,6 +3194,7 @@ function actualizarTrampas(j: Juego, dt: number) {
   const pisan = (o: ObjZ, r: number) => [h, ...j.monstruos].filter((e) => !e.muerto && (e === h || !(e as Monstruo).dueno) && (e as Monstruo).estado !== 'surgir' && Math.abs(e.x - (o.cx + 0.5)) < r && Math.abs(e.y - (o.cy + 0.5)) < r);
   for (const o of ts) {
     const d = o.dato;
+    if (!d || !d.trampa) continue; // (la lengua del brasero ya se apagó)
     if (Math.hypot(h.x - o.cx, h.y - o.cy) > 40) continue;
     if (d.trampa === 'puas') {
       d.t = (d.t ?? 0) - dt;
@@ -3217,7 +3223,7 @@ function actualizarTrampas(j: Juego, dt: number) {
       particulas(j, e.x, e.y, 10, 'humo', '#8a7a50', 0.6, 10); sonar(j, 'golpe_hueso', e.x, e.y, 0.6);
     } else if (d.trampa === 'fuego') {
       // la lengua del brasero volcado: arde unos segundos y quema a quien la cruce
-      d.t = (d.t ?? 0) + dt; if (d.t > 6) { o.dato = undefined; continue; }
+      d.t = (d.t ?? 0) + dt; if (d.t > 6) { o.dato = undefined; (z as any).trampas = undefined; continue; }
       d.p = (d.p ?? 0) - dt; if (d.p > 0) continue; d.p = 0.5;
       for (const [x, y] of d.celdas as [number, number][]) for (const e of [h, ...j.monstruos]) if (!e.muerto && Math.abs(e.x - x) < 0.9 && Math.abs(e.y - y) < 0.9) { if (e === h) { const v = h.vidaMax * 0.03; danar(j, h, { min: v, max: v, elem: 'fuego', deHeroe: false, sinFallo: true }); } else if (!(e as Monstruo).dueno) { const m = e as Monstruo, v = m.vidaMax * (esJefe(m) ? 0.01 : 0.06); danar(j, m, { min: v, max: v, elem: 'fuego', deHeroe: true, fuente: h, sinFallo: true }); } }
     }

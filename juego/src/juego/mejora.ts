@@ -3,6 +3,7 @@
 // ataque), el daño de los hechizos, la defensa, la vida y las resistencias. Solo lee: no cambia nada del héroe ni se guarda.
 import { calcular, cumpleReq, type Casilla, type Calc, type DatosHeroe } from './heroe';
 import { baseDe, type Objeto } from './objetos';
+import { afinidadDe } from '../datos/arsenal';
 
 /** Las clases que pegan con hechizos: para ellas el arma vale por lo que le suma a los hechizos. */
 const LANZAN = new Set(['arcanista', 'nigromante', 'druida']);
@@ -53,7 +54,10 @@ export function cuantoMejora(d: DatosHeroe, o: Objeto): Mejora | null {
   // la nota: lo principal de la clase (golpe o hechizo) pesa entero, la defensa y la vida en proporción a lo que ya hay
   const ataque = LANZAN.has(d.clase) ? hech + dps * 0.25 : dps + hech * 0.25;
   const nota = ataque + (def / Math.max(20, c0.def)) * 0.5 + (vida / Math.max(1, c0.vidaMax)) * 1.2 + res / 400;
-  const veredicto: 1 | -1 | 0 = nota > 0.03 ? 1 : nota < -0.03 ? -1 : 0;
+  let veredicto: 1 | -1 | 0 = nota > 0.03 ? 1 : nota < -0.03 ? -1 : 0;
+  // un arma que la clase no usa no se recomienda (a la arcanista le marcaba un arco por el golpe básico), y a quien lanza
+  // un arma que no le suma a los hechizos tampoco. `__mejoraVieja` vuelve a lo de antes
+  if (veredicto === 1 && cas === 'arma' && !(globalThis as any).__mejoraVieja && ((b.clase && b.clase !== d.clase) || afinidadDe(b, d.clase) === 'torpe' || (LANZAN.has(d.clase) && hech < 0.01))) veredicto = 0;
   return { cas, actual, dps, hech, def, vida, res, veredicto, puede };
 }
 

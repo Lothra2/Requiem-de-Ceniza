@@ -2850,3 +2850,26 @@ Rick: "se ven como tontos, movimientos chimbos" (la selección de clase y la vig
 - **El legendario se siente** (`soltar` en `juego/mundo.ts`, `dibujarBotinSuelo` en `escena.ts`, `__botinSuave` lo baja): único,
   legendario y conjunto suenan `objeto_unico` con la columna de luz; el legendario además sacude la cámara, congela 0,08 s y suena un
   trueno lejos, y en el piso lleva un resplandor rojo naranja que late y brasas que suben.
+
+## Auditoría de la primera hora (28 nov 2026)
+
+Un bot jugó el acto 1 desde cero (informe y videos en `/tmp/requiem-pruebas/auditoria`, scripts en el scratchpad de la sesión).
+Lo que se arregló:
+
+- **Brasero volcado**: a los 6 s la lengua de fuego dejaba `o.dato` vacío dentro de la lista cacheada de trampas y desde ahí
+  cada cuadro reventaba y se saltaba medio `actualizar` (proyectiles colgados, números y partículas que no vencían). Ahora se
+  salta y la lista se rearma, y `actualizarTrampas` va en su propio try. Probable causa del congelamiento del acto 2.
+- **La carta del acto 1** no salía nunca en partida nueva (la imagen no llegaba en el primer cuadro y `vioCarta1` ya quedaba
+  puesta): `dibujarEntreacto` espera hasta 3 s en negro (`__cartaSinEspera` lo de antes).
+- **La Madre del Pozo** (primer jefe, en la Guarida a donde manda la primera misión): 0 de 13 intentos ganados. En
+  `a1_guarida` va con 3/4 de su vida (`__jefeEntero`; en el Nido del acto 3 sigue igual). Los jefes se reponen enteros al salir
+  el héroe de la zona (`__jefeNoSeCura`: antes ganaba ir y volver hasta gastarlo). Si te mata un jefe de una zona que te queda
+  grande, Odrán (o la Marca, fuera del acto 1) dice que juntes fuerza en otro lado, una vez por zona.
+- El aviso de "B abre un portal" ya no lo promete si no llevas pergaminos (dice que la curandera los vende). El berserker sin
+  maná oye que la furia no lo paga y que sus golpes normales se lo devuelven.
+- La flecha de mejora no recomienda armas de otra clase, torpes para la clase, ni a quien lanza un arma que no le suma a los
+  hechizos (`__mejoraVieja`).
+- "Forjando tu equipo" va centrado sobre el panel (se encimaba con la misión).
+- El paso de la lógica se topa en 0,066 s (antes 0,05: bajo 20 cuadros por segundo todo iba en cámara lenta; `__pasoCorto`).
+- Quedó sin tocar, para que Rick decida: la Guarida sigue a una pantalla de la entrada del Páramo (partirla en dos niveles o
+  alejar al jefe mueve el trazado y la niebla), el botín generoso de los primeros minutos y que morir cueste poco.

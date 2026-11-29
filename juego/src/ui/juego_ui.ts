@@ -33,7 +33,7 @@ import { dibujarRoseton } from './sello_nivel';
 import { munecoInventario } from './muneco';
 import { textoPixel, anchoPixel } from './letra_pixel';
 
-export type PanelId = 'inv' | 'pers' | 'habs' | 'cofre' | 'tienda' | 'dialogo' | 'viaje' | 'misiones' | 'codice' | 'menu' | 'elegirHab' | null;
+export type PanelId = 'inv' | 'pers' | 'habs' | 'cofre' | 'tienda' | 'dialogo' | 'viaje' | 'misiones' | 'codice' | 'menu' | 'elegirHab' | 'relicario' | 'favor' | null;
 export const ui = {
   izq: null as PanelId, der: null as PanelId, mapa: false, mano: null as Objeto | null,
   npc: null as string | null, dialogoTexto: null as string | null, tienda: [] as EnBolsa[], tiendaTipo: 'herrero' as 'herrero' | 'curandera' | 'vidente', pestana: 0,
@@ -44,6 +44,9 @@ export const ui = {
 };
 export const COFRE_W = 10, COFRE_H = 8;
 import { hud } from './hud_rects';
+import { registrarUI, encimaRejilla, clicIzqBolsaD2, clicDerBolsaD2, soltarSobreD2, clicEquipoD2, panelRelicario, panelFavor, premioD2, alHablarD2, opcionesD2, precioVentaD2, noSeVende, lineasD2, modoId } from './objetos_d2_ui';
+import { stockCurandera, reponer, esTomo, esPergaminoId, esRelicario, esLanzable } from '../juego/objetos_d2';
+import { sinIdentificar } from '../juego/identificar';
 const BAR_H = 120;
 const barraY = () => H - BAR_H;
 const barraX = () => Math.round((W - 800) / 2);
@@ -298,9 +301,10 @@ export function dibujarBarra(j: Juego, t: number) {
   botonesTactilesBarra(j, W - 70, by - 54);
   ui.sobreUI = ui.sobreUI || E.y > by + 56 || dentro(bx, by, 130, BAR_H) || dentro(bx + 670, by, 130, BAR_H);
 }
-const TIPOS_POCION: TipoPocion[] = ['vida', 'mana', 'rejuv'];
-export const COLOR_POCION: Record<TipoPocion, string> = { vida: '#d02828', mana: '#3050e0', rejuv: '#b040d0' };
-const NOMBRE_POCION: Record<TipoPocion, [string, string]> = { vida: ['vida', 'life'], mana: ['maná', 'mana'], rejuv: ['rejuvenecer', 'rejuvenation'] };
+// (objetos de Diablo 2) las columnas del cinturón también pueden ser de las pociones especiales y de los frascos que se tiran
+const TIPOS_POCION: TipoPocion[] = (globalThis as any).__pocionesViejas ? ['vida', 'mana', 'rejuv'] : ['vida', 'mana', 'rejuv', 'antidoto', 'deshielo', 'aguante', 'fuego', 'veneno'];
+export const COLOR_POCION: Record<TipoPocion, string> = { vida: '#d02828', mana: '#3050e0', rejuv: '#b040d0', antidoto: '#40c050', deshielo: '#ff8a3a', aguante: '#e8b020', fuego: '#ff6020', veneno: '#80d030' };
+const NOMBRE_POCION: Record<TipoPocion, [string, string]> = { vida: ['vida', 'life'], mana: ['maná', 'mana'], rejuv: ['rejuvenecer', 'rejuvenation'], antidoto: ['antídoto', 'antidote'], deshielo: ['deshielo', 'thawing'], aguante: ['aguante', 'stamina'], fuego: ['frascos de fuego', 'fire flasks'], veneno: ['frascos de veneno', 'poison flasks'] };
 const lineaCantidad = (o: Objeto): [string, string][] => (o.tipo === 'pocion' && cant(o) > 1 ? [[`${T('Cantidad', 'Quantity')}: ${cant(o)}`, '#e0d0a0']] : []);
 const cinturonLleno = (j: Juego) => { Sonido.efecto('negado'); msg(j, ['Cinturón lleno.', 'Belt is full.'], '#ff8060'); };
 /** Suelta lo que hay en la mano (una poción) en la columna i: se apila, entra en el hueco o se intercambia. */
@@ -579,6 +583,8 @@ function dibujarPanel(j: Juego, p: PanelId, x: number, t: number, y = panelY()) 
     case 'misiones': return panelMisiones(j, x, y);
     case 'codice': return panelCodice(j, x, y);
     case 'menu': return panelMenu(j, x, y);
+    case 'relicario': return panelRelicario(j, x, y, t);
+    case 'favor': return panelFavor(j, x, y, t);
     case 'pagina' as any: {
       // La pista o la página arrancada: el título de la serie en latón, cuál es de cuántas, una raya, y el texto en letra
       // de libro (sentencia normal, no versalitas), centrado en una columna. El panel mide lo que mide el texto.
@@ -604,7 +610,7 @@ let cacheInv: { k: string; c: HTMLCanvasElement } | null = null;
 function panelInv(j: Juego, x: number, y: number, t: number) {
   const h = j.heroe, d = h.d;
   const act = (ui as any).bolsaActiva ?? 0;
-  const firma = JSON.stringify([IDI, act, d.oro, d.nivel, d.fue, d.des, Object.entries(d.equipo).map(([k, o]) => [k, o!.uid, Math.ceil(o!.durab), o!.engarces.length]), d.bolsa.map((e) => [e.o.uid, e.x, e.y, e.b ?? 0, e.o.engarces.length, Math.ceil(e.o.durab)]), h.c.dano, h.c.def]);
+  const firma = JSON.stringify([IDI, act, d.oro, d.nivel, d.fue, d.des, Object.entries(d.equipo).map(([k, o]) => [k, o!.uid, Math.ceil(o!.durab), o!.engarces.length, o!.identificado === false ? 0 : 1]), d.bolsa.map((e) => [e.o.uid, e.x, e.y, e.b ?? 0, e.o.engarces.length, Math.ceil(e.o.durab), e.o.identificado === false ? 0 : 1, e.o.huecos]), h.c.dano, h.c.def]);
   if (!cacheInv || cacheInv.k !== firma) {
     const equipo: Record<string, { it: any; arma3d?: any }> = {};
     for (const [hid, cas] of Object.entries(CAS_HUD)) { const o = cas ? d.equipo[cas] : undefined; if (o) equipo[hid] = { it: aLoot(o), arma3d: arma3dDe(o) }; }
@@ -642,7 +648,7 @@ function panelInv(j: Juego, x: number, y: number, t: number) {
     if (dentro(ex, ey, e.w, e.h)) {
       if (ui.mano) { const ok = ranuraCasa(ui.mano, cas) && cumpleReq(h.d, h.c, ui.mano); ctx.strokeStyle = ok ? '#40ff40' : '#ff4040'; ctx.strokeRect(ex + 1, ey + 1, e.w - 2, e.h - 2); }
       else if (o) ui.encima = { o, x: ex + e.w / 2, y: ey, comparar: false };
-      if (E.clicIzq) { E.clicIzq = false; clicEquipo(j, cas); }
+      if (E.clicIzq) { E.clicIzq = false; if (!clicEquipoD2(j, o, [ex, ey, e.w, e.h])) clicEquipo(j, cas); }
     }
   }
   rejillaObjetos(j, h.d.bolsa, x + BOLSA_HUD.x, y + BOLSA_HUD.y, BOLSA_W, BOLSA_H, t, 'bolsa', act);
@@ -788,6 +794,8 @@ function rejillaObjetos(j: Juego, todos: EnBolsa[], x: number, y: number, cw: nu
   if (tipo === 'bolsa') for (const b of lista) if (b.o.tipo === 'thor') { const ox = x + b.x * C + 1, oy = y + b.y * C + 1, w = b.o.w * C - 2, hh = b.o.h * C - 2; ctx.fillStyle = '#0e0b09'; ctx.fillRect(ox, oy, w, hh); ctx.fillStyle = colorObj(b.o) + '30'; ctx.fillRect(ox, oy, w, hh); iconoThor(b.o, ox, oy, w, hh, t); }
   // la bolsa la pinta el panel de la Forja: encima, en rojo, lo que el héroe todavía no puede llevar
   if (tipo === 'bolsa') for (const b of lista) if (b.o.tipo === 'equipo' && !cumpleReq(j.heroe.d, j.heroe.c, b.o)) { ctx.fillStyle = 'rgba(200,20,20,0.32)'; ctx.fillRect(x + b.x * C + 1, y + b.y * C + 1, b.o.w * C - 2, b.o.h * C - 2); ctx.strokeStyle = 'rgba(255,60,60,0.7)'; ctx.strokeRect(x + b.x * C + 1.5, y + b.y * C + 1.5, b.o.w * C - 3, b.o.h * C - 3); }
+  // (objetos de Diablo 2) íconos de pixel, el "?" de lo no identificado, las cargas del tomo y las llaves
+  encimaRejilla(j, lista, x, y, C, t, tipo === 'bolsa');
   // pilas de pociones: el número en la esquina
   for (const b of lista) if (b.o.tipo === 'pocion' && cant(b.o) > 1) texto(String(cant(b.o)), x + (b.x + b.o.w) * C - 3, y + (b.y + b.o.h) * C - 4, { tam: 11, alin: 'right', color: '#ffffff' });
   { const [ox, oy, k] = origenPanel; ((window as any).__rejillas ??= {})[tipo] = { x: ox + x * k, y: oy + y * k, cw, ch, C: C * k, b: bb ?? 0 }; }
@@ -815,6 +823,8 @@ function rejillaObjetos(j: Juego, todos: EnBolsa[], x: number, y: number, cw: nu
         if (ui.izq !== 'tienda' && ui.izq !== 'cofre' && e.o.tipo === 'equipo') equiparRapido(j, e, todos);
         return;
       }
+      // (objetos de Diablo 2) un pergamino de identificar soltado sobre el tomo lo carga
+      if (bajo && soltarSobreD2(bajo, ui.mano)) return;
       // pociones: se apilan con las iguales (hasta 20 por casilla)
       const tope = tipo === 'bolsa' ? PILA_BOLSA : 99;
       if (bajo && apilable(bajo.o, ui.mano) && cant(bajo.o) < tope) {
@@ -832,6 +842,8 @@ function rejillaObjetos(j: Juego, todos: EnBolsa[], x: number, y: number, cw: nu
   if (!bajo) return;
   ctx.strokeStyle = '#c0a060'; ctx.strokeRect(x + bajo.x * C + 0.5, y + bajo.y * C + 0.5, bajo.o.w * C, bajo.o.h * C);
   ui.encima = { o: bajo.o, x: x + (bajo.x + bajo.o.w / 2) * C, y: y + bajo.y * C, comparar: bajo.o.tipo === 'equipo', tienda: tipo === 'tienda', bolsa: tipo === 'bolsa' };
+  // (objetos de Diablo 2) con el modo identificar, el clic (o el toque) sobre la casilla identifica
+  if (E.clicIzq && tipo === 'bolsa' && modoId()) { E.clicIzq = false; clicIzqBolsaD2(j, bajo, [x + bajo.x * C, y + bajo.y * C, bajo.o.w * C, bajo.o.h * C]); return; }
   // táctil: tocar un objeto de la tienda o de la bolsa abre su ficha (no compra ni lo levanta de un toque)
   if (E.clicIzq && E.tactil && (tipo === 'tienda' || tipo === 'bolsa')) { E.clicIzq = false; ui.ficha = { e: bajo, tipo, todos }; ui.encima = null; Sonido.efecto('click'); return; }
   if (E.clicIzq) {
@@ -853,6 +865,7 @@ function rejillaObjetos(j: Juego, todos: EnBolsa[], x: number, y: number, cw: nu
     if (tipo === 'bolsa' && ui.izq === 'cofre') { const p = lugarEn(ui.cofre, bajo.o, COFRE_W, COFRE_H); if (p) { quitar(bajo); ui.cofre.push({ o: bajo.o, x: p[0], y: p[1] }); } return; }
     if (tipo === 'cofre') { if (meterEnBolsa(j.heroe.d, bajo.o)) quitar(bajo); else { Sonido.efecto('negado'); msg(j, ['No tengo lugar.', 'I have no room.'], '#ff8060'); } return; }
     if (tipo !== 'bolsa') return;
+    if (clicDerBolsaD2(j, bajo, todos)) return;
     const o = bajo.o;
     // clic derecho en una poción de la bolsa: tomarse una
     if (o.tipo === 'pocion') { beberPocion(j, o); if (cant(o) > 1) o.cantidad = cant(o) - 1; else quitar(bajo); return; }
@@ -904,6 +917,7 @@ function comparacion(j: Juego, o: Objeto): [string, string][] | undefined {
   const h = j.heroe;
   const cas = casillaPara(j, o);
   const actual = cas ? h.d.equipo[cas] : undefined;
+  if (sinIdentificar(o) && actual !== o) return [[T('Contra lo equipado: ?', 'Against equipped: ?'), '#ff7a5a'], [T('Sin identificar no se puede comparar', 'Unidentified: cannot compare'), '#a08868']];
   if (!actual && cas && !Object.values(h.d.equipo).includes(o)) return [[T('Casilla vacía: todo suma', 'Empty slot: all gain'), '#60ff60']];
   if (!actual || actual === o) return undefined;
   const extra: [string, string][] = [[T('Contra lo equipado:', 'Against equipped:'), '#808080'], [TT(actual.nombre), colorObj(actual)]];
@@ -939,7 +953,8 @@ function armarFicha(j: Juego) {
     if (o.tipo === 'equipo' && ui.izq !== 'tienda' && ui.izq !== 'cofre') acc.push({ txt: T('Equipar', 'Equip'), fn: () => { equiparRapido(j, f.e, f.todos); }, color: '#80e080' });
     if (o.base === 'pergamino_portal') acc.push({ txt: T('Usar', 'Use'), fn: () => abrirPortal(j) });
     if (o.base === 'pergamino_olvido') acc.push({ txt: T('Usar', 'Use'), fn: () => { quitar(); olvidar(j); } });
-    if (o.tipo === 'pocion') acc.push({ txt: T('Beber', 'Drink'), fn: () => { beberPocion(j, o); if (cant(o) > 1) o.cantidad = cant(o) - 1; else quitar(); } });
+    if (esTomo(o) || esPergaminoId(o) || esRelicario(o) || esLanzable(o)) acc.push({ txt: esLanzable(o) ? T('Tirar', 'Throw') : esRelicario(o) ? T('Abrir', 'Open') : T('Identificar', 'Identify'), fn: () => { clicDerBolsaD2(j, f.e, f.todos); } });
+    else if (o.tipo === 'pocion') acc.push({ txt: T('Beber', 'Drink'), fn: () => { beberPocion(j, o); if (cant(o) > 1) o.cantidad = cant(o) - 1; else quitar(); } });
     if (ui.izq === 'tienda') acc.push({ txt: T('Vender', 'Sell'), fn: () => { quitar(); ui.mano = o; venderMano(j); }, color: '#e8c050' });
     acc.push({ txt: T('Mover', 'Move'), fn: () => { quitar(); ui.mano = o; levantadoDe(f.e); } });
   }
@@ -1262,6 +1277,7 @@ export function abrirTienda(j: Juego, tipo: 'herrero' | 'curandera' | 'vidente')
     for (let k = 0; k <= tam; k++) for (let i = 0; i < 4; i++) { meter(crearPocion('vida', k)); meter(crearPocion('mana', k)); }
     if (nivel > 12) for (let i = 0; i < 2; i++) meter(crearPocion('rejuv', 0));
     for (let i = 0; i < 6; i++) meter(crearPergamino('portal'));
+    for (const o of stockCurandera(nivel)) meter(o);
   } else if (tipo === 'herrero') {
     for (let i = 0; i < 26; i++) meter(crearObjeto(nivel, R() < 0.35 ? 'magico' : 'normal', (b) => b.ranura !== 'anillo' && b.ranura !== 'amuleto'));
     for (let i = 0; i < 3; i++) meter(crearObjeto(nivel, 'magico', (b) => b.ranura === 'anillo' || b.ranura === 'amuleto'));
@@ -1271,7 +1287,7 @@ export function abrirTienda(j: Juego, tipo: 'herrero' | 'curandera' | 'vidente')
   ui.izq = 'tienda'; ui.der = 'inv';
 }
 const precioCompra = (o: Objeto) => Math.round(o.precio * (o.tipo === 'equipo' ? 1.6 : 1));
-const precioVenta = (o: Objeto) => Math.max(1, Math.round(o.precio * 0.25 * (o.durabMax ? 0.3 + 0.7 * o.durab / o.durabMax : 1))) * cant(o);
+const precioVenta = (o: Objeto) => Math.max(1, Math.round(precioVentaD2(o) * 0.25 * (o.durabMax ? 0.3 + 0.7 * o.durab / o.durabMax : 1))) * cant(o);
 const precioApuesta = (o: Objeto) => Math.round(150 + o.nivel * 90 + (baseDe(o)?.escalon ?? 0) * 800);
 function comprar(j: Juego, b: EnBolsa) {
   const h = j.heroe;
@@ -1290,11 +1306,12 @@ function comprar(j: Juego, b: EnBolsa) {
   if (!recoger(h.d, o)) { Sonido.efecto('negado'); msg(j, ['No tengo lugar.', 'I have no room.']); return; }
   h.d.oro -= p;
   if (!vid && o.tipo === 'equipo') ui.tienda.splice(ui.tienda.indexOf(b), 1);
-  else if (!vid) { const c = { ...o, uid: o.uid + 1 }; void c; ui.tienda.splice(ui.tienda.indexOf(b), 1); const n = o.tipo === 'pocion' ? crearPocion(o.pocion!, o.tam!) : crearPergamino('portal'); const pl = lugarEn(ui.tienda, n, 10, 10); if (pl) ui.tienda.push({ o: n, x: pl[0], y: pl[1] }); }
+  else if (!vid) { const c = { ...o, uid: o.uid + 1 }; void c; ui.tienda.splice(ui.tienda.indexOf(b), 1); const n = reponer(o) ?? (o.tipo === 'pocion' ? crearPocion(o.pocion!, o.tam!) : crearPergamino('portal')); const pl = lugarEn(ui.tienda, n, 10, 10); if (pl) ui.tienda.push({ o: n, x: pl[0], y: pl[1] }); }
   Sonido.efecto('vender');
 }
 function venderMano(j: Juego) {
   if (!ui.mano) return;
+  if (noSeVende(ui.mano)) { Sonido.efecto('negado'); msg(j, ['Ysolde dice que eso no tiene precio. Brannoc no quiere ni tocarlo.', 'Ysolde says that has no price. Brannoc will not even touch it.'], '#d8a070'); return; }
   const v = precioVenta(ui.mano);
   j.heroe.d.oro += v; ui.mano = null; Sonido.efecto('vender');
 }
@@ -1323,6 +1340,7 @@ export function hablarCon(j: Juego, id: string) {
   ui.dialogoTexto = TT(saludoDe(id, d));
   Sonido.efecto('click');
   revisarMisiones(j, id);
+  alHablarD2(j, id);
 }
 /** Entrega lo cumplido (o pregunta qué elegir) y ofrece lo que haya. Las principales se aceptan solas, como siempre. */
 function revisarMisiones(j: Juego, id = ui.npc ?? '') {
@@ -1353,6 +1371,7 @@ function olvidar(j: Juego) {
 }
 function darPremio(j: Juego, p: Premio) {
   const d = j.heroe.d;
+  premioD2(j, p, ui.npc ?? '');
   if (p.habilidad) d.puntosHab += p.habilidad;
   if (p.atributos) d.puntosAtrib += p.atributos;
   if (p.oro) d.oro += p.oro;
@@ -1408,6 +1427,7 @@ function panelDialogo(j: Juego, x: number, y: number) {
   const act = activaDe(n.id, d);
   if (act) op(`${T('Sobre', 'About')}: ${TT(act.nombre)}`, () => { ui.dialogoTexto = TT(act.pedido); });
   else if (n.oficio === 'misiones') op(T('Misiones', 'Quests'), () => { revisarMisiones(j, n.id); });
+  for (const q of opcionesD2(j, n.id)) op(q.txt, q.fn, q.color);
   if (n.oficio === 'herrero') op(T('Comerciar y reparar', 'Trade and repair'), () => abrirTienda(j, 'herrero'));
   if (n.oficio === 'curandera') op(T('Curarme y comprar remedios', 'Heal me and buy remedies'), () => { j.heroe.vida = j.heroe.vidaMax; j.heroe.mana = j.heroe.c.manaMax; j.heroe.veneno = 0; Sonido.efecto('curar'); abrirTienda(j, 'curandera'); });
   if (n.oficio === 'vidente') op(T('Probar suerte', 'Try my luck'), () => abrirTienda(j, 'vidente'));
@@ -1779,3 +1799,9 @@ export function cambiarAgresivo(j: Juego) {
   msg(j, d.agresivo ? ['Agresivo: atacas solo a lo que entra en tu alcance.', 'Aggressive: you attack whatever comes in reach.'] : ['Pasivo: no atacas sin una orden.', 'Passive: you do not attack without an order.'], d.agresivo ? '#ff8060' : '#a0a0b0');
   Sonido.efecto('click');
 }
+
+// (objetos de Diablo 2) lo que la interfaz de los objetos nuevos necesita de acá
+registrarUI({ ui, rejilla: rejillaObjetos, origen: () => origenPanel });
+(window as any).__abrirTienda = (tipo: 'herrero' | 'curandera' | 'vidente') => { const j = (window as any).__juego?.(); if (j) abrirTienda(j, tipo); };
+(window as any).__hablarCon = (id: string) => { const j = (window as any).__juego?.(); if (j) hablarCon(j, id); };
+void lineasD2;

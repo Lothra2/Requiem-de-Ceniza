@@ -2970,3 +2970,71 @@ tiempos de golpe, movimiento ni nada de la partida (nada se guarda, el estado vi
   por la pieza de ropa: al cambiar de rumbo una mancha puede caer en otro lado del cuerpo. La muerte con intermedios y el gesto se
   pintan en vivo en el rumbo en que mira el héroe: si muere mirando hacia otro lado antes de que se pinte, cae con los 8 cuadros de
   siempre a ese ritmo (se ve a saltos). Las líneas de la Marca al morir son nuevas y no están aprobadas.
+
+## Objetos de Diablo 2 (29 nov 2026, rama `objetos-d2`)
+
+Rick: sumar las mecánicas de objetos que Diablo 2 tiene y este juego no, con nombres y estética propios. Todo lo nuevo vive en
+módulos propios y los archivos grandes solo llevan ganchos chicos: `juego/identificar.ts` (puro: lo usa heroe.ts),
+`juego/objetos_d2.ts` (objetos nuevos, recetas, favores, lo que cae de más, tienda), `juego/objetos_d2_mundo.ts` (beber y tirar,
+cofres con llave, la herida roja), `ui/objetos_d2_ui.ts` (paneles, identificar, momentos, mira, fichas), `ui/iconos_d2.ts` (los
+íconos de pixel), `mundo/zona_secreta.ts` y `mundo/misiones_objetos.ts`. En la partida solo hay campos opcionales nuevos:
+`identificado` (ya existía en el tipo), `contenido`, `cargas` y `forja` en el objeto, `favores` y `relicarioDado` en el héroe.
+
+- **Sin identificar** (`__sinIdViejo`): lo raro, único, legendario y de conjunto que cae al mundo (todo pasa por `soltar`) cae
+  con `identificado: false`; los premios de misión, la vidente y la tienda no. Un objeto guardado sin el campo está identificado.
+  Se lee la base en el color de su rareza y "Sin identificar" en rojo, no se leen propiedades, puesto da solo la base (`efectivo`
+  en `calcular`: el daño y la defensa de la base, sin propiedades, conjunto, elemento vivo ni efecto de legendaria), la etiqueta
+  del piso dice la base (`nombreVisto`), se vende por la base (`precioVisto`), la ficha no compara y `cuantoMejora` da null (la
+  casilla lleva un "?" de pixel en el lugar de la flecha). Se identifica con el **pergamino de identificar** (cae en la franja del
+  pergamino de regreso y lo vende la curandera) o con el **tomo** (hasta 20 cargas, se carga soltándole pergaminos encima): clic
+  derecho y clic en el objeto de la bolsa o del equipo, como en Diablo 2 (en el táctil, "Identificar" en la ficha y toque). El
+  **sabio** de cada acto identifica todo gratis (`SABIO`: Odrán, el cartógrafo, Ixel, Hakon, Odrán, Sor Salitre, Mira). El
+  momento: la casilla se enciende, se abre un aro con rayos de pixel, suena `identificar` (y la campana del único o el trueno del
+  legendario) y el nombre sube en su color. `__momentoFijo` congela el momento para las capturas.
+- **El Relicario de Santa Oria** (el cubo, `__relicarioViejo`): la cajita de plata donde los primeros hermanos guardaron las
+  tenazas con que partieron la brasa. Lo da el encargo de Tomás (`m1_reliquia`, las dos opciones; `premio.relicario`) y, a una
+  partida que ya lo había hecho, Tomás al hablarle. Objeto de bolsa 2 x 2 con `contenido`; clic derecho lo abre (rejilla de
+  3 x 4 con la misma rejilla del baúl; clic derecho en la bolsa mete, en el relicario saca), "Fundir" y la lista de recetas con su
+  ayuda al pasar el ratón. Al fundir, lo de adentro se achica al medio encendiéndose (0,7 s), fogonazo y sale lo nuevo; lo que no
+  es receta sacude y no gasta nada. No se vende. Recetas (`transmutar`, solo con lo justo adentro; las pilas cuentan por su
+  cantidad): 3 gemas iguales la calidad siguiente, 3 runas iguales la que sigue, un raro y 6 gemas otro raro de la misma base y
+  nivel, un común sin huecos y 3 calaveras le abre 1 a lo que admita su base, 3 pociones de vida una de rejuvenecer (plena si las
+  tres son mayores), 2 mágicos uno mágico nuevo, y la artesanía (común o mágico + gema + runa: `FORJAS`) con nombre propio y
+  color cobre (`forja`, `COLOR_FORJA`): **Sangría del Penitente** (arma, rubí, Dra), **Vela de Santa Oria** (casco, zafiro, Esk),
+  **Cilicio de los Cenicientos** (armadura, esmeralda, Quel) y **Muro del Claustro** (escudo, amatista, Hirn), con propiedades
+  que crecen con el nivel y la calidad de la gema.
+- **El Sueño de Vesperio** (nivel secreto, zona `zs_sueno`): la receta "La herida roja" (Ceniza del Pozo de la Abadesa, la
+  Sombra seca del Rey de Khamer-Ul y el Diente de la Madre Ciénaga, más un pergamino de regreso) solo se funde en el Refugio y
+  abre una herida roja que respira (una salida que se suma en la sesión a `j.zona.salidas`, se ve con el umbral carmesí de las
+  guaridas; no se guarda: como en Diablo 2, dura la partida). Los trofeos los sueltan siempre esos tres jefes (`TROFEOS`). Adentro,
+  la abadía que cae para siempre: el tema `abismo` (islas sobre la nada) con el damero de la nave, bancos, estatuas, campanas y la
+  torre invertida (`VARIANTE_ZONA`), oscuridad roja y brasas, gente de la abadía (monjas huecas, penitentes, sin rostro, aparecidas,
+  ahogados, cultistas) con densidad 2,2 (unos 50 cuerpos) y el que dirige el coro (`sacerdote_caido`) con la cara de Auren. Cada
+  muerte tira un 40 % de botín de más. **Hay 98 zonas**: t370 y conectividad suman una (esperado).
+- **Llaves y cofres con llave** (`__llavesViejas`): el cofre noble y los escondidos piden llave al abrirlos (se decide al abrir,
+  `cofrePideLlave`: la generación no cambia, t1014 98 iguales). Sin llave avisa, suena `cerrado` y no se abre; con llave la gasta
+  (`llave`). Las llaves se apilan de a 12, las vende la curandera y caen poco (1,2 % común, 5 campeón, 12 único, 35 % jefe).
+- **Pociones especiales** (`__pocionesViejas`): antídoto (cura el veneno y da resistencia), deshielo (saca el frío y da
+  resistencia), aguante (llama a `window.__aguanteSube?.(n)`, lo hace otra sesión) y dos frascos que se tiran: fuego (revienta y
+  deja el piso ardiendo, el poder `bomba_ignea` del alquimista solo para el dibujo) y veneno (nube, `frasco_peste`). Tres tamaños
+  por nivel. En la tienda y una de cada catorce pociones del botín (del mismo dado). Los frascos se tiran desde el cinturón con su
+  tecla (al cursor, hasta 9 casillas) o con clic derecho en la bolsa: la bolsa se cierra y una mira de pixel espera el clic en el
+  mundo (Esc la guarda). Las columnas del cinturón también pueden ser de estas pociones. Íconos: el motor 3D ya tenía antídoto,
+  deshielo y aguante; los frascos, el relicario y los trofeos son pixel con el pintor de los íconos de habilidad
+  (`iconos_d2.ts`), se ven encima de la casilla como el equipo de Thor.
+- **Favores** (`__favoresViejos`): dos premios nuevos (`huecos` y `forjar`) que quedan guardados en `favores` y se cobran hablando
+  con quien los dio (panel con lo que sirve de la bolsa y confirmación). Dos encargos cortos nuevos: **El yunque frío**
+  (`m1o_yunque`, Brannoc, cazar a Gorm en las Galerías de la mina: forja una pieza común en rara) y **El taladro de Hassur**
+  (`m2o_taladro`, Barzin, cazar a Hassur en las Ruinas del Sol: abre en una pieza todos los huecos que admite su base).
+- Sonidos nuevos (síntesis en `audio/sonido.ts`): `identificar`, `transmutar`, `llave`, `cerrado`.
+- Pruebas: `t1500_identificar.cjs` (soltar, no suma, mejora, precio, pergamino y tomo con el ratón de verdad, el sabio, el piso),
+  `t1501_relicario.cjs` (cada receta, lo que no es receta, la herida, el Sueño, el trofeo, Tomás y los favores),
+  `t1502_llaves_pociones.cjs` (tienda, pila de llaves, un cofre noble de la Cripta sin y con llave, las tres especiales, el frasco
+  del cinturón y la mira contra zombis) y `npx tsx juego/herramientas/t1503_iconos_lab.mts && python3
+  juego/herramientas/t1503_lamina.py` (los íconos sin servidor). Capturas y láminas en `/tmp/requiem-pruebas/objetos`.
+- **Flojo**: los textos nuevos (nombres, lore, encargos, el Sueño y las frases de los sabios) esperan que Rick los lea. El Sueño
+  no tiene piezas nuevas horneadas: es el abismo vestido con lo de la abadía y su luz roja (no se horneó nada por el disco), y la
+  monja hueca sale de cada dos (el primero de la población manda en `poblar`). La herida no se guarda: al recargar hay que fundir
+  los trofeos de nuevo (se gastan). En el táctil el frasco del cinturón cae donde fue el último toque. El momento de identificar
+  con el sabio va en fila sobre el centro (no sobre cada casilla). Los íconos 3D de lo nuevo (llave, pergamino, tomo) tardan
+  un poco en aparecer la primera vez como todos los 3D (el dibujo de siempre mientras tanto). Nada se oyó con oídos humanos.

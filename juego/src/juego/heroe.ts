@@ -8,6 +8,7 @@ import { CLASES, HABILIDADES, habilidad, type Habilidad } from '../datos/clases'
 import { BASES, CONJUNTOS } from '../datos/objetos_datos';
 import type { Clase, Elemento } from './tipos_objetos';
 import { crearBase, crearPocion, crearPergamino, baseDe, nuevoUid, type Objeto } from './objetos';
+import { efectivo } from './identificar';
 
 export type Casilla = 'cabeza' | 'torso' | 'arma' | 'izq' | 'manos' | 'cinturon' | 'pies' | 'amuleto' | 'anillo1' | 'anillo2' | 'talisman';
 export const CASILLAS: Casilla[] = ['cabeza', 'torso', 'arma', 'izq', 'manos', 'cinturon', 'pies', 'amuleto', 'anillo1', 'anillo2', 'talisman'];
@@ -47,7 +48,7 @@ export interface DatosHeroe {
   /** Tipo de poción de cada columna del cinturón (con eso se rellena). Opcional: las partidas viejas no lo tienen. */
   tiposCinturon?: TipoPocion[];
 }
-export type TipoPocion = 'vida' | 'mana' | 'rejuv';
+export type TipoPocion = NonNullable<Objeto['pocion']>;
 /** Columnas del cinturón por defecto: dos de vida, una de maná y una de rejuvenecer. */
 export const CINTURON_DEF: TipoPocion[] = ['vida', 'vida', 'mana', 'rejuv'];
 /** Cuántas pociones caben apiladas en una casilla de la bolsa y en una del cinturón. */
@@ -111,11 +112,12 @@ export function meterEnBolsa(h: DatosHeroe, o: Objeto): boolean {
 /** Cuántas hay en la pila (las partidas viejas no tienen cantidad: es una). */
 export const cant = (o: Objeto) => Math.max(1, o.cantidad ?? 1);
 export function pila(o: Objeto, n: number): Objeto { o.cantidad = n; return o; }
-/** Dos pociones se apilan si son la misma (tipo y tamaño). */
-export const apilable = (a: Objeto, b: Objeto) => a.tipo === 'pocion' && b.tipo === 'pocion' && a.base === b.base;
+/** Dos pociones se apilan si son la misma (tipo y tamaño). Las llaves y los trofeos también (objetos de Diablo 2). */
+const APILA = new Set(['pocion', 'llave']);
+export const apilable = (a: Objeto, b: Objeto) => APILA.has(a.tipo) && a.tipo === b.tipo && a.base === b.base;
 /** Pasa todo lo que quepa de o a las pilas iguales de la lista. Devuelve true si o quedó vacía. */
 export function apilar(lista: Objeto[], o: Objeto, max: number): boolean {
-  if (o.tipo !== 'pocion') return false;
+  if (!APILA.has(o.tipo)) return false;
   for (const x of lista) {
     if (x === o || !apilable(x, o) || cant(x) >= max) continue;
     const n = Math.min(max - cant(x), cant(o));
@@ -239,7 +241,11 @@ function vivoPorStats(arma: Objeto | null | undefined): Elemento | undefined {
   for (const [st, n] of arma.stats) for (const [k, e] of ELEM_STAT) if (st === k && n > v) { v = n; mejor = e; }
   return mejor;
 }
-export function calcular(h: DatosHeroe, buffs: Record<string, number> = {}): Calc {
+export function calcular(h0: DatosHeroe, buffs: Record<string, number> = {}): Calc {
+  // (objetos de Diablo 2) lo puesto sin identificar da solo lo de su base (identificar.ts, `__sinIdViejo`)
+  const eq0 = h0.equipo, eqv: DatosHeroe['equipo'] = {}; let hayId = false;
+  for (const k of Object.keys(eq0) as Casilla[]) { const o = eq0[k]; const e = efectivo(o); if (e !== o) hayId = true; eqv[k] = e; }
+  const h: DatosHeroe = hayId ? { ...h0, equipo: eqv } : h0;
   const cl = CLASES.find((x) => x.id === h.clase)!;
   const st: Record<string, number> = {};
   const add = (k: string, v: number) => { st[k] = (st[k] ?? 0) + v; };

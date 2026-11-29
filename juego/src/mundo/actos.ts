@@ -145,7 +145,10 @@ export type Objetivo =
       traicion?: { monstruo: string; nombre: [string, string]; frase: [string, string]; en?: number } }
   /** Cazar: un único con nombre que aparece en la zona mientras la misión está activa. */
   | { tipo: 'cazar'; zona: string; monstruo: string; nombre: [string, string]; frase?: [string, string] };
-export interface Premio { /** Una legendaria fija con nombre (id de UNICOS). */ unico?: string; habilidad?: number; atributos?: number; vida?: number; oro?: number; objeto?: 'raro' | 'unico' | 'conjunto'; resistencia?: number; /** Una Lágrima del Olvido: reinicia habilidades y atributos. */ olvido?: boolean }
+export interface Premio { /** Una legendaria fija con nombre (id de UNICOS). */ unico?: string; habilidad?: number; atributos?: number; vida?: number; oro?: number; objeto?: 'raro' | 'unico' | 'conjunto'; resistencia?: number; /** Una Lágrima del Olvido: reinicia habilidades y atributos. */ olvido?: boolean;
+  /** (objetos de Diablo 2) Quien la da le abre huecos a un objeto que el jugador elige. */ huecos?: boolean;
+  /** (objetos de Diablo 2) Quien la da vuelve raro un objeto común que el jugador elige. */ forjar?: boolean;
+  /** (objetos de Diablo 2) El Relicario de Santa Oria (el cubo). */ relicario?: boolean }
 export interface OpcionMision { texto: [string, string]; hecho: [string, string]; premio: Premio;
   /** Decisión de la cadena principal que se guarda en el héroe (clave y valor), y que cambia gente, jefes y final. */
   decision?: [string, string] }
@@ -209,7 +212,7 @@ export const MISIONES: Mision[] = [
   { id: 'm1_reliquia', acto: 1, lateral: true, da: 'tomas', requiere: ['m1_hambre'], nombre: ['El dedo de Santa Oria', 'The Finger of Santa Oria'],
     pedido: ['Tomás te toma de la manga y te enseña un dibujo: una cripta, una monja sin cara y, en sus manos, una cajita con un hueso adentro. Señala el camposanto. Después se toca la garganta y niega con la cabeza, despacio.', 'Tomas tugs at your sleeve and shows you a drawing: a crypt, a faceless nun, and in her hands a small box with a bone inside. He points toward the churchyard. Then he touches his throat and shakes his head, slowly.'],
     hecho: ['Tomás asiente.', 'Tomas nods.'],
-    objetivo: { tipo: 'matar', zona: 'a1_cripta', monstruo: 'aparecida', nombreUnico: ['Hermana Ívola, la que Recuerda', 'Sister Ivola, She Who Remembers'] }, premio: {},
+    objetivo: { tipo: 'matar', zona: 'a1_cripta', monstruo: 'aparecida', nombreUnico: ['Hermana Ívola, la que Recuerda', 'Sister Ivola, She Who Remembers'] }, premio: { relicario: true },
     eleccion: { pregunta: ['Traes el relicario de Santa Oria. Adentro hay un dedo de la santa, todavía tibio. Tomás estira las manos. Odrán, desde el fuego, te mira y no dice nada.', 'You bring the reliquary of Santa Oria. Inside lies a finger of the saint, still warm. Tomas reaches out his hands. Odran, by the fire, watches you and says nothing.'], opciones: [
       { texto: ['Dárselo a Tomás.', 'Give it to Tomas.'],
         hecho: ['Tomás aprieta el relicario contra el pecho. Abre la boca. Sale una sola palabra, ronca, la primera en años: «Gracias». Odrán llora sin esconderse.', 'Tomas presses the reliquary to his chest. He opens his mouth. A single word comes out, hoarse, the first in years: "Thank you." Odran weeps without hiding it.'],

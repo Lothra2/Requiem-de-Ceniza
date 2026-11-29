@@ -77,6 +77,8 @@ export interface DefZona {
   oscuridad?: number;
   /** Mazmorra lateral: tiene mini jefe y cofre de tesoro. */
   lateral?: boolean;
+  /** En las islas sobre el vacío: el lado en baldosas de la isla del jefe (6 si no se dice). */
+  islaJefe?: number;
   /** Un río cruza el mapa de norte a sur (de lava o un arroyo): no se pasa, salvo por los puentes (o vados) donde lo corta el camino. */
   rio?: boolean | 'lava' | 'arroyo';
   /** Objetos propios de esta zona, además de los de su tema (el bosque de los ahorcados, el oasis muerto...). */
@@ -1777,7 +1779,7 @@ function mazmorra(def: DefZona, semilla: number): Zona {
   //  celdas con los obeliscos, el tesoro y el portal adentro, ruedo libre de 4)
   const islaJefe = !viejo && !!t.islas && !!def.jefe && !def.casa;
   if (obra || islaJefe) {
-    const lj = islaJefe ? 6 : def.jefe ? SALA_MAYOR[def.jefe] ?? 8 : 0, w = Math.min(tw - 2, lj || (vz?.sala?.mayor ? vz.sala.mayor[0] + Math.floor(r() * 2) - 1 : 6 + Math.floor(r() * 2))), h = Math.min(th - 2, lj || (vz?.sala?.mayor ? vz.sala.mayor[1] + Math.floor(r() * 2) - 1 : 5 + Math.floor(r() * 2)));
+    const lj = islaJefe ? def.islaJefe ?? 6 : def.jefe ? SALA_MAYOR[def.jefe] ?? 8 : 0, w = Math.min(tw - 2, lj || (vz?.sala?.mayor ? vz.sala.mayor[0] + Math.floor(r() * 2) - 1 : 6 + Math.floor(r() * 2))), h = Math.min(th - 2, lj || (vz?.sala?.mayor ? vz.sala.mayor[1] + Math.floor(r() * 2) - 1 : 5 + Math.floor(r() * 2)));
     mayor = [1 + Math.floor(r() * Math.max(1, tw - w - 1)), 1 + Math.floor(r() * Math.max(1, th - h - 1)), w, h]; cuartos.push(mayor);
   }
   for (let i = 0; i < (def.casa ? 400 : 120) && cuartos.length < (def.casa ? 5 : Math.max(obra ? 4 : 3, Math.floor((tw * th) / (obra ? vz?.sala?.cada ?? 80 : cueva ? 62 : 45)))); i++) {

@@ -14,7 +14,7 @@ import { VARIANTE_ZONA } from './zonas_propias';
 export const ZONA_SUENO = 'zs_sueno';
 const z: DefZona = {
   id: ZONA_SUENO, nombre: ['El Sueño de Vesperio', 'Vesperio\'s Dream'], acto: 1, nivel: 30, tipo: 'mazmorra', tema: 'abismo', tam: [20, 20],
-  jefe: 'sacerdote_caido', oscuridad: 0.84, densidad: 2.2, lateral: true,
+  jefe: 'sacerdote_caido', islaJefe: 7, oscuridad: 0.84, densidad: 2.2, lateral: true,
   salidas: [{ destino: 'a1_refugio', entrada: 'herida', lado: 'arriba', nombre: ['El Refugio', 'The Refuge'] }],
 };
 ZONAS[ZONA_SUENO] = z;

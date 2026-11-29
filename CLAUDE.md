@@ -2871,5 +2871,13 @@ Lo que se arregló:
   hechizos (`__mejoraVieja`).
 - "Forjando tu equipo" va centrado sobre el panel (se encimaba con la misión).
 - El paso de la lógica se topa en 0,066 s (antes 0,05: bajo 20 cuadros por segundo todo iba en cámara lenta; `__pasoCorto`).
-- Quedó sin tocar, para que Rick decida: la Guarida sigue a una pantalla de la entrada del Páramo (partirla en dos niveles o
-  alejar al jefe mueve el trazado y la niebla), el botín generoso de los primeros minutos y que morir cueste poco.
+- **Segunda vuelta (Rick, 29 nov: "dale a los 3 puntos")**:
+  - **La Guarida en dos niveles**: zona nueva `a1_guarida1` (los Túneles Roídos, nivel 2, 20 x 20, sin jefe) entre el Páramo y
+    `a1_guarida` (el Nido de la Madre, nivel 3, el mismo id: la misión y las partidas guardadas no cambian). La boca del Páramo
+    ahora lleva a los Túneles. El Páramo sale igual (su generación no mira el id del destino), `MAPA_V` sigue en 6. **Ahora son
+    97 zonas** (t370 da 291 y conectividad 20 da 1940). La Madre sigue con 3/4 de su vida.
+  - **Botín de los primeros niveles**: el multiplicador de único, legendario y conjunto hasta el nivel 12 baja de 2,2 a 0,9 y
+    hasta el 30 de 1,5 a 1,2 (`tirarRareza`, `__prontoViejo`). t1300 hasta el nivel 15 (12 semillas): únicos 11 a 6, legendarios
+    4 a 3, conjuntos 9 a 5, raros 35 a 44; las mejoras de arma siguen igual de seguido (cada 1,8 a 8 niveles según la clase).
+  - **Morir**: Normal igual (10 % del oro). Pesadilla 20 % del oro y 5 % de la experiencia del nivel, Infierno 30 % y 10 %, nunca
+    se baja de nivel (`revivir` en main.ts, `__muerteBarata`).

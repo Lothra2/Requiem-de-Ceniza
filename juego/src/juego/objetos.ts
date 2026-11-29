@@ -390,7 +390,9 @@ export function botin(nivel: number, calidad: number, hallazgo: number, oroExtra
 }
 export function tirarRareza(calidad: number, hallazgo: number, nivel = 99): Rareza {
   // en los primeros niveles lo único y lo legendario cae más seguido: la primera reliquia tiene que llegar temprano
-  const pronto = nivel <= 12 ? 2.2 : nivel <= 30 ? 1.5 : 1;
+  // (29 nov 2026: con 2,2 la auditoría de la primera hora vio 3 únicos y 1 legendario en 11 minutos y un único dejaba de ser un
+  // momento. La primera reliquia ya llega con la de arranque y lo que suelta cada jefe. `__prontoViejo` vuelve a lo de antes)
+  const pronto = (globalThis as any).__prontoViejo ? (nivel <= 12 ? 2.2 : nivel <= 30 ? 1.5 : 1) : nivel <= 12 ? 0.9 : nivel <= 30 ? 1.2 : 1;
   const mf = 1 + hallazgo / 100, mfu = (1 + hallazgo / 250) * pronto;
   const bono = [1, 2, 3, 5, 8][calidad] ?? 1;
   const r = R();

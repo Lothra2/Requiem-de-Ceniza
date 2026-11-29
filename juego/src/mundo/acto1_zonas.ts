@@ -19,6 +19,13 @@ export const ZONAS_ACTO1: Record<string, VarianteZona> = {
   },
   // La Guarida del Hambre: la madriguera de lo que tiene hambre. Tierra con huesos roídos, sangre arrastrada y surcos de uñas,
   // nidos de huesos, capullos y costillares. Rojo de carne vieja.
+  // los Túneles Roídos, el primer nivel de la Guarida: lo mismo, con menos sangre fresca y más cueva
+  a1_guarida1: {
+    piso: 'a1_roida', parches: ['cueva', 'a1_roida', 'cueva'],
+    disperso: [{ t: CU, p: ['cue2_nido_huesos', 'cue2_telarana', 'cue_huesos', 'cue_costillar', 'cue2_aventurero', 'cue2_raices'] }],
+    luces: [{ t: CU, p: ['cue_antorcha'] }],
+    tinta: [12, 6, 4], haz: null,
+  },
   a1_guarida: {
     piso: 'a1_roida', parches: ['a1_roida', 'cueva', 'a1_roida'],
     disperso: [{ t: CU, p: ['cue2_nido_huesos', 'cue2_capullos', 'cue2_telarana', 'cue_huesos', 'cue_costillar', 'cue2_aventurero'] }],

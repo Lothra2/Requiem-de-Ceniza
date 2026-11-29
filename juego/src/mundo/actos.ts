@@ -8,9 +8,13 @@ export const ZONAS: Record<string, DefZona> = Object.fromEntries([
   Z({ id: 'a1_refugio', nombre: ['El Refugio de los Cenicientos', 'The Ashen Refuge'], acto: 1, nivel: 1, tipo: 'pueblo', tema: 'paramo', tam: [16, 16], piedraViaje: true, lluvia: true,
     salidas: [{ destino: 'a1_paramo', entrada: 'o', lado: 'e', nombre: ['Páramo de Velmora', 'Velmora Moor'] }] }),
   Z({ id: 'a1_paramo', nombre: ['Páramo de Velmora', 'Velmora Moor'], acto: 1, nivel: 2, tipo: 'exterior', tema: 'paramo', tam: [26, 26], rio: 'arroyo', extra: [{ t: ['paramo'], p: ['par_horca', 'par_picota', 'par_cabezas_picas', 'par_caravana', 'par_circulo'] }], piedraViaje: true, lluvia: true, niebla: 0.25,
-    salidas: [{ destino: 'a1_refugio', entrada: 'e', lado: 'o', nombre: ['El Refugio', 'The Refuge'] }, { destino: 'a1_cementerio', entrada: 'o', lado: 'e', nombre: ['Camposanto de Santa Oria', 'Santa Oria Churchyard'] }, { destino: 'a1_bosque', entrada: 's', lado: 'n', nombre: ['Bosque de los Ahorcados', 'Hanged Men\'s Wood'] }, { destino: 'a1_guarida', entrada: 'arriba', lado: 'abajo', nombre: ['La Guarida del Hambre', 'The Hunger Den'] }, { destino: 'a1_pastor', entrada: 'arriba', lado: 'abajo', nombre: ['Cueva del Pastor', 'Shepherd\'s Cave'] }] }),
-  Z({ id: 'a1_guarida', nombre: ['La Guarida del Hambre', 'The Hunger Den'], acto: 1, nivel: 3, tipo: 'mazmorra', tema: 'cueva', tam: [16, 16], jefe: 'arana_reina',
-    salidas: [{ destino: 'a1_paramo', entrada: 'salida_a1_guarida', lado: 'arriba', nombre: ['Páramo de Velmora', 'Velmora Moor'] }] }),
+    salidas: [{ destino: 'a1_refugio', entrada: 'e', lado: 'o', nombre: ['El Refugio', 'The Refuge'] }, { destino: 'a1_cementerio', entrada: 'o', lado: 'e', nombre: ['Camposanto de Santa Oria', 'Santa Oria Churchyard'] }, { destino: 'a1_bosque', entrada: 's', lado: 'n', nombre: ['Bosque de los Ahorcados', 'Hanged Men\'s Wood'] }, { destino: 'a1_guarida1', entrada: 'arriba', lado: 'abajo', nombre: ['La Guarida del Hambre', 'The Hunger Den'] }, { destino: 'a1_pastor', entrada: 'arriba', lado: 'abajo', nombre: ['Cueva del Pastor', 'Shepherd\'s Cave'] }] }),
+  // (la Guarida en dos niveles, 29 nov 2026: la primera misión llevaba a la Madre del Pozo a una pantalla de la puerta y un héroe de
+  // nivel 1 o 2 no la ganaba nunca. Los Túneles Roídos van primero y la Madre queda abajo, con su id de siempre)
+  Z({ id: 'a1_guarida1', nombre: ['La Guarida del Hambre: los Túneles Roídos', 'The Hunger Den: the Gnawed Tunnels'], acto: 1, nivel: 2, tipo: 'mazmorra', tema: 'cueva', tam: [20, 20],
+    salidas: [{ destino: 'a1_paramo', entrada: 'salida_a1_guarida1', lado: 'arriba', nombre: ['Páramo de Velmora', 'Velmora Moor'] }, { destino: 'a1_guarida', entrada: 'arriba', lado: 'abajo', nombre: ['El Nido de la Madre', 'The Mother\'s Nest'] }] }),
+  Z({ id: 'a1_guarida', nombre: ['La Guarida del Hambre: el Nido de la Madre', 'The Hunger Den: the Mother\'s Nest'], acto: 1, nivel: 3, tipo: 'mazmorra', tema: 'cueva', tam: [16, 16], jefe: 'arana_reina',
+    salidas: [{ destino: 'a1_guarida1', entrada: 'abajo', lado: 'arriba', nombre: ['Los Túneles Roídos', 'The Gnawed Tunnels'] }] }),
   Z({ id: 'a1_pastor', nombre: ['Cueva del Pastor', 'Shepherd\'s Cave'], acto: 1, nivel: 4, tipo: 'mazmorra', tema: 'cueva', tam: [16, 16], jefe: 'ogro', lateral: true,
     salidas: [{ destino: 'a1_paramo', entrada: 'salida_a1_pastor', lado: 'arriba', nombre: ['Páramo de Velmora', 'Velmora Moor'] }] }),
   Z({ id: 'a1_bosque', nombre: ['El Bosque de los Ahorcados', 'Hanged Men\'s Wood'], acto: 1, nivel: 4, tipo: 'exterior', tema: 'paramo', tam: [24, 24], extra: [{ t: ['paramo'], p: ['par_arbol_ahorcados', 'par_horca', 'par_jaula_colgante', 'par_rueda_tortura', 'par_hoguera', 'par_cuervos', 'par_totem_huesos'] }], niebla: 0.55, lluvia: true, vinetas: ['bosque', 'bosque', 'cementerio'], densidad: 1.3,
@@ -113,7 +117,7 @@ export const ZONAS: Record<string, DefZona> = Object.fromEntries([
 
 /** Monstruos por zona (claves de POBLACION en datos/monstruos). */
 export const POBL_ZONA: Record<string, string> = {
-  a1_paramo: 'paramo', a1_guarida: 'cueva_hambre', a1_pastor: 'cueva_hambre', a1_bosque: 'paramo', a1_mina1: 'catacumbas1', a1_mina2: 'catacumbas1',
+  a1_paramo: 'paramo', a1_guarida1: 'cueva_hambre', a1_guarida: 'cueva_hambre', a1_pastor: 'cueva_hambre', a1_bosque: 'paramo', a1_mina1: 'catacumbas1', a1_mina2: 'catacumbas1',
   a1_cementerio: 'cementerio', a1_cripta: 'catacumbas1', a1_abadia1: 'abadia1', a1_abadia2: 'abadia2', a1_cata1: 'catacumbas1', a1_pozo: 'catacumbas2',
   a2_dunas: 'dunas', a2_escarabajos: 'oasis_muerto', a2_oasis_muerto: 'oasis_muerto', a2_nombres1: 'tumbas1', a2_nombres2: 'tumbas2', a2_ruinas: 'dunas', a2_sol: 'tumbas2', a2_tumbas1: 'tumbas1', a2_tumbas2: 'tumbas2',
   a3_selva: 'selva', a3_inundadas: 'pantano', a3_nido: 'templo1', a3_pantano: 'pantano', a3_hundida1: 'templo1', a3_hundida2: 'templo2', a3_templo1: 'templo1', a3_templo2: 'templo2',
@@ -479,6 +483,7 @@ export const ENTRADA_ZONA: Record<string, [string, string]> = {
   a5_rio: ['Un río de fuego líquido corta la llanura. Las orillas están llenas de huellas.', 'A river of liquid fire cuts across the plain. Its banks are full of footprints.'],
   a5_fragua: ['Aquí Ozmaren forjó las cadenas de los sellos. El yunque todavía está caliente.', 'Here Ozmaren forged the chains of the seals. The anvil is still warm.'],
   a1_paramo: ['La lluvia cae tibia. Huele a ceniza mojada.', 'The rain falls warm. It smells of wet ash.'],
+  a1_guarida1: ['Túneles roídos, no cavados. Las marcas de los dientes son más anchas que tu mano.', 'Tunnels gnawed, not dug. The tooth marks are wider than your hand.'],
   a1_guarida: ['Algo mastica en la oscuridad. No para cuando entras.', 'Something chews in the dark. It does not stop when you enter.'],
   a1_cementerio: ['Las tumbas están abiertas desde adentro.', 'The graves are open from the inside.'],
   a1_abadia1: ['Las velas siguen encendidas. Nadie las prendió.', 'The candles are still lit. No one lit them.'],

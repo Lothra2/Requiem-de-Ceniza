@@ -72,7 +72,7 @@ function empezarCine(acto: number, despues: () => void, clave = claveCine(acto))
   Sonido.musica('intro');
 }
 import { crearJuego, volcarBrasero, entrarZona, actualizar, usarHabilidad, habilidadDe, costoMana, DIR_VEC, caminarA, usarPocion, curarEnTiempo, recogerSuelo, abrirPortal, recalc, soltar, efecto, msg, particulas, olvidarZonas, anotarMapas, esDistancia, aspectoThor, thorDe, type Juego, type Monstruo, type Npc, type Suelo } from './juego/mundo';
-import { nuevoHeroe, nivelHab, firmaVisual, equipoVisual, cuerpoDe, type DatosHeroe, type EnBolsa, nivelEnDificultad, volverAEmpezar } from './juego/heroe';
+import { xpPara, nuevoHeroe, nivelHab, firmaVisual, equipoVisual, cuerpoDe, type DatosHeroe, type EnBolsa, nivelEnDificultad, volverAEmpezar } from './juego/heroe';
 import { botin, colorObj, crearObjeto } from './juego/objetos';
 import { mejoraCacheada } from './juego/mejora';
 import { libreCerca } from './mundo/zona';
@@ -529,14 +529,19 @@ function controlar(jj: Juego, dt: number) {
 function revivir(jj: Juego) {
   const h = jj.heroe;
   h.muerto = false; h.vida = h.vidaMax; h.mana = h.c.manaMax; h.acc = 'quieto';
-  const perdido = Math.floor(h.d.oro * 0.1); h.d.oro -= perdido;
+  // en Normal morir cuesta el 10 % del oro, como siempre. En Pesadilla y en Infierno cuesta más oro y parte de la experiencia del
+  // nivel (nunca se baja de nivel), para que la muerte pese donde el jugador ya sabe jugar. `__muerteBarata` lo de antes
+  const dif = (window as any).__muerteBarata ? 0 : Math.max(0, Math.min(2, h.d.dificultad | 0));
+  const perdido = Math.floor(h.d.oro * [0.1, 0.2, 0.3][dif]); h.d.oro -= perdido;
+  let xpMenos = 0;
+  if (dif > 0) { const piso = xpPara(h.d.nivel), tramo = xpPara(h.d.nivel + 1) - piso; xpMenos = Math.min(Math.max(0, h.d.xp - piso), Math.round(tramo * [0, 0.05, 0.1][dif])); h.d.xp -= xpMenos; }
   // si lo mató el jefe de una zona que todavía le queda grande, que sepa que hay otro camino (una vez por zona)
   const jz = ZONAS[h.d.zona], vj: Set<string> = ((jj as any).avisoJefe ??= new Set());
   if (jz?.jefe && !vj.has(jz.id) && h.d.nivel < nivelEnDificultad(jz.nivel, h.d.dificultad) + 2 && jj.monstruos.some((m) => !m.muerto && m.def.id === jz.jefe && Math.hypot(m.x - h.x, m.y - h.y) < 16)) {
     vj.add(jz.id); setTimeout(() => msg(jj, jz.acto === 1 ? ['Odrán: «Eso de allá abajo te queda grande todavía. Junta fuerza en el Bosque y el Camposanto, y vuelve.»', 'Odran: "That thing down there is still too much for you. Gather strength in the Wood and the Churchyard, then come back."'] : ['La Marca arde bajo la piel: todavía no. Junta fuerza en otras tierras y vuelve.', 'The Mark burns under your skin: not yet. Gather strength in other lands and come back.'], '#d8c8a0'), 2500);
   }
   zonaPendiente = { id: PUEBLO_DE[h.d.acto], entrada: 'centro' };
-  msg(jj, [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
+  msg(jj, xpMenos > 0 ? [`Despiertas junto al fuego. Perdiste ${perdido} de oro y ${xpMenos} de experiencia.`, `You wake by the fire. You lost ${perdido} gold and ${xpMenos} experience.`] : [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
 }
 function usarObjeto(jj: Juego, o: ObjZ) {
   (ui as any).origen = [o.cx + 0.5, o.cy + 0.5];

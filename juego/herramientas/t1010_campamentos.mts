@@ -171,6 +171,13 @@ function limpiar(d: any, zid: string, entrada: string, tope: number, tMax: numbe
       for (const m of encima.length ? encima : bl) { const dd = Math.hypot(m.x - h.x, m.y - h.y); if (dd < bd) { bd = dd; obj = m; } }
       if (obj) {
         let id = hab;
+        // (reglas de Diablo 2) contra un inmune al elemento del poder, el jugador cambia a otro de sus poderes con daño de otro
+        // elemento (el de más nivel) o al golpe del arma, como haría uno de verdad (`inmunes` lo pone poblar en Pesadilla e Infierno)
+        if (id !== 'ataque' && (obj.inmunes ?? []).includes(MU.habilidadDe(id).elem) && (obj.res?.[MU.habilidadDe(id).elem] ?? 0) >= 100 && !(obj.rotos?.[MU.habilidadDe(id).elem])) {
+          let mejor = 'ataque', nv = 0;
+          for (const [k, n] of Object.entries(h.d.habs) as [string, number][]) { const q = MU.habilidadDe(k); if (!q.dano || q.tipo === 'pasiva' || q.tipo === 'aura' || q.tipo === 'buff' || q.tipo === 'invocar' || q.tipo === 'trampa' || (obj.inmunes ?? []).includes(q.elem)) continue; if (n > nv) { nv = n; mejor = k; } }
+          id = mejor;
+        }
         if (id !== 'ataque' && ((h.recargas[id] ?? 0) > 0 || h.mana < MU.costoMana(j, MU.habilidadDe(id)))) id = 'ataque';
         const hb = MU.habilidadDe(id);
         const ver = ZO.lineaLibre(zona, h.x, h.y, obj.x, obj.y);

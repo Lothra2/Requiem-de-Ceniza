@@ -12,7 +12,7 @@ import { SUFIJOS } from '../datos/objetos_datos';
 import { NOMBRE_STAT } from './objetos';
 import { R } from '../nucleo/azar';
 import { Sonido } from '../audio/sonido';
-import type { Juego, Monstruo, Heroe } from './mundo';
+import { msg, type Juego, type Monstruo, type Heroe } from './mundo';
 
 export const sinInmunes = () => !!(globalThis as any).__inmunesViejos;
 
@@ -78,6 +78,9 @@ export function inmuneGolpe(j: Juego, m: Monstruo, e: Elemento) {
   const a = m as any; if (a.tInmune !== undefined && j.t - a.tInmune < 0.8) return; a.tInmune = j.t;
   j.numeros.push({ x: m.x, y: m.y, z: 58 * (m.escala ?? 1), txt: j.idi ? 'Immune' : 'Inmune', color: COLOR_INMUNE[e] ?? '#e0e0e0', t: 0 });
   if (R() < 0.5) Sonido.efecto('bloqueo', { vol: 0.25, tono: 1.4 });
+  // la primera vez por elemento en la sesión, la pista: no es un error, es la regla (y cómo se le gana)
+  const av: Set<string> = ((j as any).avisoInmune ??= new Set());
+  if (!av.has(e) && j.heroe.d) { av.add(e); const n = NOMBRE_INMUNE[e]; if (n) msg(j, [`${n[0]}: con otro poder, con el golpe del arma o con una maldición que lo quiebre.`, `${n[1]}: use another skill, your weapon, or a curse that breaks it.`], COLOR_INMUNE[e]); }
 }
 
 /**

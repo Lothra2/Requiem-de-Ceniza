@@ -32,6 +32,8 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Enemigos repartidos** (rama `enemigos`, 22 nov 2026): el mismo presupuesto por todo el mapa en grupos de tamaños distintos que
   despiertan solos, en vez de campamentos de 6 a 10. Ver "Enemigos repartidos, no campamentos". Espera que Rick lo juegue.
   Después, un 50 % más de cuerpos con la experiencia y el botín por baja común bajados (ver "Más enemigos, como en Diablo 2").
+- **Reglas de Diablo 2** (rama `reglas-d2`, 29 nov 2026): inmunidades con quiebre, maldiciones al héroe, aguante, dos juegos de
+  armas, cadáver, una sola vida y el Ceniciento (Hald). Ver "Reglas de Diablo 2". Los textos nuevos esperan que Rick los lea.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -2881,3 +2883,88 @@ Lo que se arregló:
     4 a 3, conjuntos 9 a 5, raros 35 a 44; las mejoras de arma siguen igual de seguido (cada 1,8 a 8 niveles según la clase).
   - **Morir**: Normal igual (10 % del oro). Pesadilla 20 % del oro y 5 % de la experiencia del nivel, Infierno 30 % y 10 %, nunca
     se baja de nivel (`revivir` en main.ts, `__muerteBarata`).
+
+## Reglas de Diablo 2 (29 nov 2026, rama `reglas-d2`)
+
+Rick: sumar las reglas de combate y de partida que Diablo 2 tiene y el juego no, originales en nombres y estética. Todo va en
+módulos nuevos con ediciones chicas en los archivos compartidos (para que el merge con las otras ramas sea fácil), cada cosa con su
+bandera para volver a lo de antes, y lo que se guarda son campos opcionales nuevos del héroe (`armas2`, `juegoArmas`, `cadaveres`,
+`extremo`, `apagado`, `merc`): una partida vieja carga igual (t1001 y t500 pasan).
+
+- **Inmunidades** (`juego/inmunes.ts`, `__inmunesViejos`). En Pesadilla e Infierno una parte de los monstruos sale inmune a un
+  elemento (resistencia de 100 a 110 en Pesadilla, 105 a 125 en Infierno): comunes 7 y 13 %, élites 20 y 34 %, y un élite de cada
+  tres en Infierno con dos (medido con 1.500 por caso: 6,5, 20, 13, 33 %). En Normal ninguno, ni los jefes de acto. Se elige por lo
+  que el monstruo ya es (su elemento, su resistencia alta, el mod ardiente, helado o eléctrico). **Nunca a lo físico ni a la
+  sangre**: el golpe del arma de cualquier clase siempre entra. Lo asigna `poblar` al final (`asignarInmunidad`); `danar` pregunta
+  `resMonstruo` y si da 100 o más ese daño no entra ni su estado (veneno, quemadura, frío) y flota «Inmune» del color del elemento
+  (`inmuneGolpe`). **Cómo se rompe** (lo nuestro): contra un inmune las maldiciones y el aura de sentencia cuentan a la mitad, y el
+  afijo nuevo «del Quiebre» (6 a 12, desde el nivel 38) o «del Cisma» (13 a 22, desde el 64) en armas, varas, orbes y amuletos
+  (`quiebra`, se suma a `SUFIJOS` al importarse, como los talismanes) cuenta entero, a inmunes y no inmunes. Si queda bajo 100 se
+  quiebra (`vigilarQuiebres`): esquirlas del color del elemento, el sello que se abre en cuatro, «¡Quebrada!» y un crujido; cuando la
+  maldición se va se cierra sola. Se lee en la ficha del enemigo de arriba («Inmune al fuego», tachado y gris si está quebrada,
+  `lineaInmune`) y con una gema del color a la derecha de su barra de vida (`gemasInmune`).
+  Balance (t1010 con `DIF=1`, nivel 67, Dunas y Tumbas, 2 semillas, sin y con inmunes): bajas por minuto berserker 24,5 a 24,4,
+  templario 19,9 a 18,6, arcanista 26,4 a 24,3, cazadora 22 a 23,5, nigromante 24,7 a 24,9, monje 25,5 a 25,1, druida 12,5 a 12,3,
+  alquimista 24,4 a 22,8; ninguna clase se queda sin poder matar (el jugador del simulador no cambia de poder: uno de verdad lo
+  hace y anda mejor). En Infierno (`DIF=2`, nivel 88, Selva y Templo, 1
+  semilla) el simulador sin cambiar de poder dejaba a la arcanista de 37 a 12 bajas por minuto (todo fuego contra los de fuego de la
+  Selva): ahora el jugador simple cambia a otro poder suyo de otro elemento o al arma contra el inmune, y queda en 28 (−24 %),
+  nigromante −9 %, alquimista −13 %, cazadora −4 %, druida +7 %, berserker y templario sin cambio que se mida. Lo de la arcanista es
+  a propósito (como la hechicera de un solo árbol en Diablo 2), y para que no parezca un error, la primera vez por elemento en la
+  sesión sale la pista «Inmune al fuego: con otro poder, con el golpe del arma o con una maldición que lo quiebre».
+  Maldiciones en Normal (t1010, nivel 35, 2 semillas, con y sin): bajas por minuto y muertes por hora dentro del ruido (la suma de
+  muertes por hora 66,8 a 45,7, la nigromante 26 a 9,7: ruido de 2 semillas, ninguna clase sube de forma clara).
+- **Maldiciones al héroe** (`juego/maldiciones.ts`, `__maldicionesViejas`). Los chamanes (los de conjuro y los que levantan muertos;
+  la mitad en Pesadilla e Infierno, uno de cada tres en Normal desde las zonas de nivel 8) y los élites con el mod nuevo **Agorero**
+  (`agorero` en `MODS`) le echan una a la vez: **Carne de ceniza** (−40 % de defensa), **Sed del pozo** (−20, −30 o −35 a todas las
+  resistencias), **Plomo de campana** (−30 % al paso, −15 % al ataque) y **Mano de cera** (−30 % de daño del arma y de hechizos).
+  Dura 5 s más 1,2 por dificultad y va como una mejora de signo contrario (`h.buffs.mal_*`), así `calcular` la cuenta sola. **Nunca
+  a traición**: el que maldice se para, alza la mano (un hilo de luz hasta el sello) y abre un sello en el piso donde estaba el
+  héroe (aro firme, velo y cuatro glifos que se cierran girando): hay 0,95 s para salir. Si lo aturden, lo congelan o lo matan
+  mientras lo arma, se deshace. Cada uno vuelve a probar a los 9 a 14 s, y no mientras el héroe ya lleve una. En el pueblo se va.
+  Se ve con su glifo de 5 x 5 sobre la cabeza con lo que le queda (`render/reglas_mundo.ts`) y en el aro del orbe de vida del HUD
+  forjado (PC y táctil, `malesOrbe` en `estadosOrbe`: un aro del color que se consume y la placa con el glifo); en la barra de
+  siempre, junto al orbe (`malesSuelto`, con su nombre al pasar el ratón).
+- **Aguante** (`juego/aguante.ts`, `__aguanteViejo`). Correr gasta 7 por segundo en pelea (3,5 fuera de pelea, 5 s sin pegar ni
+  recibir) y caminar o estar quieto repone 9 y 16. Con 0 camina hasta juntar un quinto («Sin aliento»). Máximo 70 + 1,2 por nivel +
+  0,9 por vitalidad (unos 95 en el nivel 1, 140 en el 40). En los pueblos no se gasta. No se guarda (sale lleno). Se dibuja como una
+  canaleta en la placa de correr del HUD forjado (`aguantePlaca`), como un arco alrededor de la palanca en el táctil (`aguanteAro`) y
+  llenando la placa de siempre en la barra clásica; solo cuando no está lleno. `window.__aguanteSube(n, seg?)` suma n y, con seg, no
+  gasta esos segundos (para la poción de aguante de la otra rama).
+- **Dos juegos de armas** (`juego/armas2.ts`, `__armasViejas`). W cambia. El juego activo vive siempre en `equipo.arma` y
+  `equipo.izq` y el otro en `armas2`: `calcular`, el muñeco y el pintor del héroe usan el activo sin saber nada (cambiar repinta
+  como cualquier cambio de equipo). Pestañas «I» y «II» encima de la casilla del arma en el inventario (`pestanasArmas`) y, en el
+  táctil forjado, un botón junto al del registro. Al cambiar: «I» o «II» sobre la cabeza, un tajo de luz cruzado y el sonido del
+  equipo. El herrero repara también el otro juego.
+- **Cadáver** (`juego/cadaveres.ts`, `__cadaverViejo`). En Pesadilla e Infierno, al revivir, el cuerpo queda donde cayó con todo lo
+  puesto (las dos armas, armadura, joyas y talismán) y el héroe despierta en el pueblo sin eso (`dejarCadaverDe` en `revivir`, antes
+  de lo de siempre: oro y experiencia se pierden igual). El cuerpo es su último cuadro de morir, oscurecido, con ceniza y una brasa;
+  clic en él («Tu cuerpo»): vuelve todo, y lo que llevara puesto va a la bolsa (o al piso). Si muere otra vez antes quedan dos (hasta
+  8; el noveno se junta con el más viejo). Se guarda (`cadaveres`: zona, posición y equipo) y en el mapa va una calavera de hueso
+  que late («Tu cuerpo» en el grande). En Normal, como siempre.
+- **Una sola vida** (`extremo`, `apagado`; `__extremoViejo`). Al crear, la llave «Una sola vida» junto a Crear (con la pista «La
+  Marca se apaga al morir: no hay vuelta atrás»). Al morir, «La Marca se apagó» bajo el cartel de muerte y el clic lleva a la
+  vigilia: su carta queda gris con ceniza que cae y «Apagada», el grande sin color, «La Marca se apagó» en lugar de Jugar. No se
+  borra sola (Borrar sigue), no sale en Continuar.
+- **El Ceniciento** (`juego/merc.ts`, `ui/reglas_ui.ts`; `__mercViejo`). **Hald, capitán de los Cenicientos** está en los siete
+  pueblos (`GENTE`, con el cuerpo horneado del bandido). Contrata a uno de tres oficios: ballestera o ballestero (tira de lejos con
+  arco o ballesta, cuerpo del ballestero oscuro), lancera o lancero (adelante, con lanza, alabarda o guadaña, cuerpo del guardia) y la
+  Vela (tira fuego, con báculo, varita o cetro, cuerpo del cultista); los tres teñidos de ceniza. Precio `120 + 45·n + 1,2·n²` (3.840
+  en el nivel 40), revivir `60 + 25·n + 0,6·n²`. Sube de nivel con el héroe; arma de su oficio, casco y pecho en su panel a la
+  izquierda del de Thor (el arma suma el 60 % de su daño; el casco y el pecho le quitan daño hasta la mitad; vida, resistencias y
+  daño de los afijos). Pelea con la cabeza de los invocados y sigue al héroe con la de Thor, del otro lado. Si cae queda caído hasta
+  que Hald lo levante pagando. En el pueblo se repone entero. Se guarda en `merc`.
+- **Pruebas nuevas**: `t1600_reglas.cjs [inmune,maldicion,aguante,armas,merc,cadaver,extremo]` (todo de verdad en el juego, con
+  clics donde se puede: inmune y su quiebre, reparto de inmunes por dificultad, maldición que cae y que se esquiva, aguante que se
+  gasta, agota y vuelve, W de ida y vuelta, el Ceniciento contratado, peleando, muerto, revivido y guardado, cadáver de ida y vuelta
+  guardando y recargando con dos cuerpos y el clic, y una sola vida) y `t1601_reglas_fotos.cjs` (las fotos en
+  `/tmp/requiem-pruebas/reglas/fotos`). Ganchos: `window.__reglas`. t1010 acepta `DIF=1` o `2` (Pesadilla o Infierno, con
+  `--zonas` y `--niveles` a mano).
+- Pasaron: tsc, t1600 (todo), t500, t1001, t440, t450, t961, t520, t810, t880, t995 (0 atascados, 0 pegados) y t1011 `todas 2`
+  (`SEMILLA=5000`: 0 atascados, objetiva 0).
+- **Flojo**: el botón del cambio de arma solo está en el táctil forjado (el táctil clásico no lo tiene). El aguante del táctil se ve
+  solo mientras se usa la palanca. El cuerpo del héroe caído es su muerte horneada con el equipo de salida, no con lo que llevaba
+  (el pintor no pinta muertos). El Ceniciento no muestra su equipo en el cuerpo (como en Diablo 2) y su panel es otra columna a la
+  izquierda de Thor: en el teléfono queda angosto, no se miró con oídos ni en el teléfono. Hald usa el cuerpo del bandido (no tiene
+  sprite propio, no se horneó nada). Los textos nuevos (nombres de maldiciones, de Hald y sus líneas, los oficios, «Una sola vida»)
+  esperan que Rick los lea. Nada se oyó con oídos humanos: los sonidos son los que ya había.

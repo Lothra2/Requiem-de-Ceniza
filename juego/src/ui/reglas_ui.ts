@@ -208,3 +208,11 @@ export function cartaApagada(h: DatosHeroe, x: number, y: number, w: number, hh:
   ctx.restore();
 }
 export const etiquetaApagada = () => T('Apagada', 'Gone out');
+/** El héroe grande de la vigilia, si se apagó: sin color y con un velo de ceniza (el fuego también se enfría). */
+export function vigiliaApagada(hx: number, hy: number, alto: number) {
+  ctx.save(); const r = Math.max(alto * 0.75, 160);
+  const g = ctx.createRadialGradient(hx, hy - alto * 0.45, 10, hx, hy - alto * 0.45, r * 1.3); g.addColorStop(0, 'rgba(128,128,128,1)'); g.addColorStop(0.8, 'rgba(128,128,128,0.9)'); g.addColorStop(1, 'rgba(128,128,128,0)');
+  ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = g; ctx.fillRect(hx - r * 1.4, hy - alto - r * 0.4, r * 2.8, alto + r * 0.8);
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(16,14,14,0.28)'; ctx.fillRect(hx - r * 1.4, hy - alto - r * 0.4, r * 2.8, alto + r * 0.8);
+  ctx.restore();
+}

@@ -1,5 +1,5 @@
 // Fuera del juego: intro, menú principal, elegir y crear héroe, opciones y pantalla de carga.
-import { cartaApagada, etiquetaApagada } from './reglas_ui';
+import { cartaApagada, etiquetaApagada, vigiliaApagada } from './reglas_ui';
 import { sinExtremo } from '../juego/cadaveres';
 import { cuadrosDeFirma, retratoVivo, RETRATO_K } from '../motor/pintor';
 import { equipoVisual, firmaVisual, cuerpoDe } from '../juego/heroe';
@@ -512,6 +512,7 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     // la vigilia (ui/vigilia.ts): de pie junto a su fogata, vestido con lo que lleva, vivo
     const alto = medidasVigilia().alto;
     heroeVigilia(hr, hx, hy, alto, t, t - selP.tCambio, chico);
+    if (hr.apagado && !sinExtremo()) vigiliaApagada(hx, hy, alto); // (una sola vida: el que se apagó queda gris, sin su color)
     (window as any).__vigilia = () => ({ ...infoVigilia, tCambio: selP.tCambio });
   }
   if (hr) {
@@ -577,7 +578,7 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     // ---- jugar: la placa grande, con su brasa; borrar al lado, chico y en ceniza (en sangre cuando pide confirmar)
     const tact = E.tactil, jw = Math.min(fw, chico ? 180 : 280), jh = chico ? (tact ? 44 : 36) : 50;
     // (una sola vida: la Marca se apagó y no se juega más; se mira)
-    if (hr.apagado && !sinExtremo()) { textoGotico(T('La Marca se apagó', 'The Mark has gone out'), fx, fy + jh * 0.62, chico ? 14 : 20, { tono: 'ceniza', max: fw }); texto(T(`Cayó en el nivel ${hr.apagado.nivel}. Una sola vida.`, `Fell at level ${hr.apagado.nivel}. One life only.`), fx, fy + jh + (chico ? 8 : 14), { tam: chico ? 10 : 12, color: '#a89888' }); }
+    if (hr.apagado && !sinExtremo()) { textoGotico(T('La Marca se apagó', 'The Mark has gone out'), fx, fy + jh * 0.62, chico ? 14 : 20, { tono: 'ceniza', max: fw }); texto(T(`Cayó en el nivel ${hr.apagado.nivel}. Una sola vida.`, `Fell at level ${hr.apagado.nivel}. One life only.`), fx, fy + jh - 1, { tam: chico ? 10 : 12, color: '#a89888' }); }
     else if (boton(T('Jugar', 'Play'), fx, fy, jw, jh, { tam: chico ? 18 : 24, color: '#ffe9b0', gotico: true, tono: 'oro', id: 'jugar' })) accion = 'jugar';
     pant.jugar = [fx + jw / 2, fy + jh / 2];
     const lat = 0.6 + 0.4 * Math.sin(t * 3); if (!hr.apagado || sinExtremo()) { ctx.strokeStyle = `rgba(255,150,50,${0.35 * lat})`; ctx.lineWidth = 2; ctx.strokeRect(fx - 3, fy - 3, jw + 6, jh + 6); }

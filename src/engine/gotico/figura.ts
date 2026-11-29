@@ -1,4 +1,5 @@
 import { seleccion } from './seleccion';
+import { gesto } from './gesto';
 import { caja, cilindro, elipsoide, esfera, palo, poliedro, type Pieza, type V3 } from './render';
 
 /**
@@ -21,13 +22,16 @@ export const NOMBRE_DIR: Record<Dir, [string, string]> = {
 };
 
 /** 'seleccion': la presentación cinematográfica del menú de inicio (seleccion.ts): entrada con el gesto de la clase y reposo en bucle. */
-export type Accion = 'quieto' | 'caminar' | 'correr' | 'atacar' | 'lanzar' | 'herido' | 'morir' | 'presentar' | 'seleccion';
+/** 'gesto': lo que hace el héroe tras un rato quieto (gesto.ts, héroe vivo): sale del reposo, hace lo suyo y vuelve a él. */
+export type Accion = 'quieto' | 'caminar' | 'correr' | 'atacar' | 'lanzar' | 'herido' | 'morir' | 'presentar' | 'seleccion' | 'gesto';
 /** Cómo se presenta cada héroe en la pantalla de selección. */
 export type Presentacion = 'rugido' | 'guardia' | 'conjuro' | 'apunta' | 'invoca' | 'kata' | 'naturaleza' | 'frasco';
 /** Cuadros por acción de los monstruos humanoides (y de todo cuerpo sin clase de héroe). Los héroes van por ANIM_HEROE. */
 /** La presentación del menú: 48 cuadros a 12 por segundo; los 12 primeros son la entrada y los 36 que siguen el bucle. */
 export const SEL_CUADROS = 82, SEL_ENTRADA = 28, SEL_FPS = 12;
-export const CUADROS: Record<Accion, number> = { quieto: 4, caminar: 8, correr: 8, atacar: 8, lanzar: 8, herido: 4, morir: 8, presentar: 16, seleccion: SEL_CUADROS };
+/** El gesto del reposo: 24 cuadros a 8 por segundo (3 s). */
+export const GESTO_CUADROS = 24, GESTO_FPS = 8;
+export const CUADROS: Record<Accion, number> = { quieto: 4, caminar: 8, correr: 8, atacar: 8, lanzar: 8, herido: 4, morir: 8, presentar: 16, seleccion: SEL_CUADROS, gesto: GESTO_CUADROS };
 
 // ------------------------------------------------------------------ cuadros de los héroes, por clase
 export type ClaseHeroe = 'berserker' | 'templario' | 'arcanista' | 'cazadora' | 'nigromante' | 'monje' | 'druida' | 'alquimista';
@@ -47,8 +51,8 @@ export interface AnimAccion {
   golpes?: number[];
 }
 /** Lo que cambia por clase respecto de la base (los héroes: quieto 8, caminar, correr, atacar y lanzar 12, herido 6, morir 8). */
-const BASE_HEROE: Record<Accion, number> = { quieto: 8, caminar: 12, correr: 12, atacar: 12, lanzar: 12, herido: 6, morir: 8, presentar: 16, seleccion: SEL_CUADROS };
-const T_BASE: Record<Accion, number> = { quieto: 5, caminar: 2, correr: 1.5, atacar: 2, lanzar: 2, herido: 2, morir: 3, presentar: 3, seleccion: 2 };
+const BASE_HEROE: Record<Accion, number> = { quieto: 8, caminar: 12, correr: 12, atacar: 12, lanzar: 12, herido: 6, morir: 8, presentar: 16, seleccion: SEL_CUADROS, gesto: GESTO_CUADROS };
+const T_BASE: Record<Accion, number> = { quieto: 5, caminar: 2, correr: 1.5, atacar: 2, lanzar: 2, herido: 2, morir: 3, presentar: 3, seleccion: 2, gesto: 3 };
 /**
  * Ritmo e impacto de cada clase: el berserker respira pesado y carga largo; el templario pega corto desde la guardia; el
  * monje encadena tres golpes casi sin recogida; la cazadora suelta la flecha a mitad de la acción; el druida describe un
@@ -237,6 +241,7 @@ export function pose(acc: Accion, f: number, arma: ArmaPose = 'una', estilo?: Pr
   // morir va por tablas de 8 cuadros: si una clase tuviera otros, se reparte en esas 8 poses
   const f8 = acc === 'morir' ? (f * 8) / n : f;
   if (acc === 'seleccion') { seleccion(p, f, arma, estilo, mano); return p; }
+  if (acc === 'gesto') { gesto(p, f, arma, estilo, mano, porte); return p; }
   if (estilo === 'kata' && acc !== 'presentar' && acc !== 'lanzar') monje(p, acc, u, f8, arma);
   else if (estilo === 'naturaleza' && acc !== 'presentar') druida(p, acc, u, f8, arma);
   else if (acc === 'quieto') quieto(p, u, arma, estilo);
@@ -1908,7 +1913,7 @@ export interface ManifiestoAnimacion {
     estilo: Presentacion;
     /** Lo que avanza el cuerpo (alto 1) en un ciclo completo de caminar y de correr: velocidad = zancada × alto / duración del ciclo. */
     zancada: { caminar: number; correr: number };
-    acciones: Record<Exclude<Accion, 'presentar' | 'seleccion'>, AnimAccion & { fps: number; duracion: number; golpeEn?: number }>;
+    acciones: Record<Exclude<Accion, 'presentar' | 'seleccion' | 'gesto'>, AnimAccion & { fps: number; duracion: number; golpeEn?: number }>;
   }>;
 }
 /**
@@ -1919,13 +1924,13 @@ export interface ManifiestoAnimacion {
  */
 export function manifiestoAnimacion(): ManifiestoAnimacion {
   const r4 = (x: number) => Math.round(x * 1e4) / 1e4;
-  const { presentar: _p, seleccion: _s, ...monstruos } = CUADROS; void _p; void _s;
+  const { presentar: _p, seleccion: _s, gesto: _g, ...monstruos } = CUADROS; void _p; void _s; void _g;
   return {
     version: 1,
     monstruos: monstruos as Record<Accion, number>,
     clases: Object.fromEntries(CLASES_HEROE.map((c) => {
       const estilo = ESTILO_CLASE[c];
-      const acciones = Object.fromEntries((Object.keys(ANIM_HEROE[c]) as Accion[]).filter((a) => a !== 'presentar' && a !== 'seleccion').map((a) => {
+      const acciones = Object.fromEntries((Object.keys(ANIM_HEROE[c]) as Accion[]).filter((a) => a !== 'presentar' && a !== 'seleccion' && a !== 'gesto').map((a) => {
         const x = ANIM_HEROE[c][a];
         const o: AnimAccion & { fps: number; duracion: number; golpeEn?: number } = { ...x, fps: r4(25 / x.t), duracion: r4((x.cuadros * x.t) / 25) };
         if (x.impacto !== undefined) o.golpeEn = r4(x.impacto / x.cuadros);

@@ -15,6 +15,7 @@ import { Sonido } from '../audio/sonido';
 import { oirLibro } from './libro_oido';
 import { repartir, pasoRonda, densidad, type SitioTirado } from './reparto';
 import { zancada } from '../../../src/engine/gotico/figura';
+import { golpeAlHeroe, salpicaAlHeroe, vivirHeroe, heroeVivo } from './heroe_vivo';
 import { manifiesto, objetoMeta } from '../motor/assets';
 /**
  * Qué celdas tapan un tiro: solo los objetos altos (muros, árboles, columnas, casas). Las cosas bajas (cercas, piedras,
@@ -808,12 +809,14 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   if (g.empuje && v.tipo !== 'heroe' && g.fuente && !(v as Monstruo).def.jefe) { const dx = v.x - g.fuente.x, dy = v.y - g.fuente.y, l = Math.hypot(dx, dy) || 1; for (let k = 0; k < 6; k++) { const nx = v.x + (dx / l) * 0.35, ny = v.y + (dy / l) * 0.35; if (pasable(j.zona, nx, ny)) { v.x = nx; v.y = ny; } } }
   // sangre y reacción
   if (v.tipo === 'monstruo' && total > 0 && (g.elem === 'fisico' || g.elem === 'sangre' || crit)) salpicar(j, v as Monstruo, g.fuente, total / Math.max(1, v.vidaMax), crit);
+  if (v.tipo === 'monstruo' && g.deHeroe && total > 0 && (g.elem === 'fisico' || g.elem === 'sangre' || crit)) salpicaAlHeroe(j, v, v.vida <= 0, crit, (v as Monstruo).def?.sonido === 'hueso');
   else if (g.elem === 'fisico' || g.elem === 'sangre') particulas(j, v.x, v.y, total > v.vidaMax * 0.2 ? 10 : 5, 'sangre', (v as Monstruo).def?.sonido === 'hueso' ? '#d8d0b8' : '#8a0c0c', 1, 34 * v.escala);
   if (v.tipo === 'heroe') {
     (globalThis as any).__danoHeroe?.(g, total); // (pruebas: t1010_campamentos reparte el daño recibido por quién lo hizo)
     j.sacudida = Math.max(j.sacudida, total > h.vidaMax * 0.15 ? 0.35 : 0.12);
     if (total > h.vidaMax * 0.1) j.congela = Math.max(j.congela ?? 0, 0.045);
     if (total > h.vidaMax * 0.08 && h.acc !== 'atacar' && h.acc !== 'lanzar') { h.acc = 'herido'; h.t = 0; h.dur = 0.3 / (1 + h.c.vel_recuperar / 100); }
+    golpeAlHeroe(j, g, total); // (héroe vivo: el filo rojo, el empujón y la cámara en el rumbo del golpe)
     sonar(j, total > h.vidaMax * 0.1 ? 'dolor_heroe' : 'golpe_carne');
     if (R() < 0.06) desgastar(j, elegir(['cabeza', 'torso', 'izq', 'manos', 'pies', 'cinturon']));
     // espinas
@@ -2246,6 +2249,7 @@ function actualizarHeroe(j: Juego, dt: number) {
   const h = j.heroe;
   h.t += dt; h.destello = Math.max(0, h.destello - dt);
   if (!Number.isFinite(h.x) || !Number.isFinite(h.y)) { const b = (h as any).bueno; if (b) { h.x = b[0]; h.y = b[1]; } h.camino = null; h.destino = null; } else (h as any).bueno = [h.x, h.y];
+  vivirHeroe(j, dt);
   if (h.muerto) return;
   // (red de seguridad: si algo dejó al héroe dentro de una celda que no se pisa, sale a la libre más cercana; si no, no
   // podía caminar nunca más. `__caidaVieja` lo apaga)
@@ -2334,7 +2338,8 @@ function actualizarHeroe(j: Juego, dt: number) {
     // un paso por cada pie que apoya: media zancada
     const medio = (zancadaClase(h.d.clase, h.correr ? 'correr' : 'caminar') ?? (h.correr ? ZANCADA.correr : ZANCADA.caminar)) * (ALTO_CLASE[h.d.clase] ?? 1) / 2;
     const pie = Math.floor((h.recorrido ?? 0) / medio);
-    if (pie !== h.pasoT) { h.pasoT = pie; sonar(j, 'paso', h.x, h.y, (h.correr ? 0.4 : 0.3) * (SENSACION[h.d.clase]?.paso ?? 1)); }
+    // (héroe vivo: el paso suena según el piso cuando el pie apoya de verdad, desde render/heroe_vivo.ts; `__pasosViejos` el de antes)
+    if (pie !== h.pasoT) { h.pasoT = pie; if (!heroeVivo() || (window as any).__pasosViejos) sonar(j, 'paso', h.x, h.y, (h.correr ? 0.4 : 0.3) * (SENSACION[h.d.clase]?.paso ?? 1)); }
     if (!h.camino.length) h.camino = null;
   } else if (h.acc === 'caminar' || h.acc === 'correr') h.acc = 'quieto';
 }

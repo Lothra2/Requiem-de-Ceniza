@@ -32,6 +32,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Enemigos repartidos** (rama `enemigos`, 22 nov 2026): el mismo presupuesto por todo el mapa en grupos de tamaños distintos que
   despiertan solos, en vez de campamentos de 6 a 10. Ver "Enemigos repartidos, no campamentos". Espera que Rick lo juegue.
   Después, un 50 % más de cuerpos con la experiencia y el botín por baja común bajados (ver "Más enemigos, como en Diablo 2").
+- **Héroe vivo** (rama `heroe-vivo`, 29 nov 2026): golpes que se sienten, cansancio, pasos por piso, cola del golpe, sangre y
+  suciedad en el héroe, gesto del reposo por clase y la muerte lenta con la Marca. Ver "Héroe vivo". Las líneas de la Marca al
+  morir esperan que Rick las lea.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -2881,3 +2884,89 @@ Lo que se arregló:
     4 a 3, conjuntos 9 a 5, raros 35 a 44; las mejoras de arma siguen igual de seguido (cada 1,8 a 8 niveles según la clase).
   - **Morir**: Normal igual (10 % del oro). Pesadilla 20 % del oro y 5 % de la experiencia del nivel, Infierno 30 % y 10 %, nunca
     se baja de nivel (`revivir` en main.ts, `__muerteBarata`).
+
+## Héroe vivo (29 nov 2026, rama `heroe-vivo`)
+
+Pedido: que el héroe se sienta de mucha más calidad, con Diablo 2 como vara. Todo es de lo que se ve y se oye: no cambia daño,
+tiempos de golpe, movimiento ni nada de la partida (nada se guarda, el estado vive en `vivo` de `juego/heroe_vivo.ts`).
+`__heroeVivoViejo` apaga todo de una vez; cada parte tiene además su bandera.
+
+- **Dónde**: `juego/heroe_vivo.ts` (la lógica y el estado: golpe, sangre, suciedad, cansancio, quietud, muerte),
+  `render/heroe_vivo.ts` (el dibujo, los cuadros del gesto y de la muerte lenta, el paso que suena), `mundo/pisos_familia.ts`
+  (la familia de piso), `audio/pasos.ts` (la tabla de familia a sonido), `src/engine/gotico/gesto.ts` (la acción `gesto` del
+  motor). En los archivos grandes solo hay ganchos de una línea: `danar` (`golpeAlHeroe`, `salpicaAlHeroe`), `actualizarHeroe`
+  (`vivirHeroe`, el paso de siempre callado), `dibujarEnt0` en escena.ts (`cuadrosHeroeVivo`, `dibujarHeroeVivo`), `recolectar`
+  en luces.ts (la luz de la Marca y la antorcha que baja), `controlar` en main.ts (la cola del golpe, la espera al morir).
+- **Golpes que se sienten** (`__golpeViejo`): con un golpe de más del 8 % de la vida, el filo de la silueta del cuadro que se ve
+  se enciende de rojo 0,12 a 0,2 s (`filo`, de `mascaraDe`, con un poco de luz sumada), el cuerpo recula más que antes (el
+  `sacud` de siempre por 1,25) y la cámara se va en el rumbo del golpe (`j.patada`, que ya multiplica `acc.temblor`). El de un
+  jefe (o un élite de calidad 3) o el que se lleva un quinto de la vida es grave: filo más largo, retroceso por 1,7, cámara de
+  6,5 y 0,07 s de congelado. El destello baja con `acc.destellos`. El golpe propio deja uno o dos puntos de sangre en el cuerpo.
+- **Cansancio** (`__cansancioViejo`): bajo el 30 % de vida el héroe toma aire cada 2,4 s (1,6 corriendo, el efecto `jadeo`:
+  entra corto por la boca, sale largo por la vocal a, a veces con un gemido), suelta vaho de pixel por la boca (más blanco en
+  la nieve) y los pasos suenan más fuertes, más graves y con más peso. El latido sordo ya lo hacía `Sonido.latido` con el HUD:
+  no se tocó. Hombros que suben y bajan: no (pide hornear o un cuadro nuevo; el vaho y el aliento lo cubren).
+- **Pasos según el piso** (`__pasosViejos`): `familiaPiso` lleva el id de la baldosa (z.pisos, 5 x 5 celdas) a tierra, piedra,
+  madera, nieve, arena, agua, hueso o metal (regex en `REGLAS`; los puentes son madera o piedra). Cada familia tiene su síntesis
+  en `PASO_SINT` (sonido.ts): talón y punta, el material (tierra sorda con grava, piedra que chasca y raspa, tabla hueca que a
+  veces cruje, nieve que se aprieta en granos, arena que sisea, agua que chapotea con gotas, hueso y ceniza que se astillan,
+  plancha que tañe) y azar en cada paso. Bajo tierra con eco (`conEco`: retardo de 75 a 130 ms realimentado y oscuro; en las
+  casas a 0,35). Suena cuando el pie apoya de verdad (`pieQueApoya` en ambiente.ts, el mismo esqueleto de las huellas); el druida
+  transformado cada 0,34 o 0,42 casillas. **Para enchufar grabaciones**: `PASOS` en `audio/pasos.ts`, poner los archivos de cada
+  familia en `archivos` (rutas de juego/public): sale uno al azar por paso con el tono corrido, y mientras baja suena la síntesis.
+- **Controles**: el golpe normal también se encola (`colaHab` de main.ts, antes excluía 'ataque'), con la ventana de lo que le
+  falta al golpe más 0,3 s (`__colaGolpeVieja` lo de antes). La poción ya se tomaba a mitad del golpe (la tecla y el cinturón no
+  miran la acción): se midió y quedó igual. Medido con `t1411_controles.cjs` (abajo).
+- **Sangre y suciedad** (`__sangreVieja`, `__suciedadVieja`): la sangre de lo que mata cuerpo a cuerpo (a 2,6 casillas o menos,
+  no los de hueso): 2 manchas si muere, 1 más si es crítico, a veces 1 por golpe; 35 % van al arma (a lo largo del tramo vivo
+  `hoja[5..8]`, solo donde se ve). Cada mancha cae a su altura dentro de la silueta del cuadro que se ve, con su gota que corre;
+  fresca es roja y a los 40 s casi negra. Tope 46. El barro sube por las botas en lodo, pantano, barro y carne (un manto hasta un
+  borde irregular por columna y salpicaduras arriba, del color del piso: mojado oscuro con brillo, a los 25 s seco, claro y
+  agrietado), el agua oscurece las piernas con brillos, la nieve se pega a las botas y a lo que mira arriba (hombros), la ceniza y
+  el polvo de la arena se riegan de la cintura o la rodilla abajo. Todo se junta caminando de a poco, la nieve se derrite fuera de
+  la nieve, el agua limpia lava el barro y la sangre, la lluvia lava todo, y al llegar a un pueblo queda limpio. Es una capa a
+  puntos del cuadro (`capaSucia`), rearmada solo cuando cambia de escalón, pegada sin suavizar a la escala del sprite.
+- **Gesto del reposo** (`__gestoViejo`): tras 8 a 10 s quieto y fuera de pelea (2,5 s sin pegar ni recibir), uno cada 9 a 15 s.
+  Acción nueva del motor `gesto` (24 cuadros a 8 por segundo, `GESTO_CUADROS` en figura.ts, `gesto.ts`): sale del reposo de la
+  clase, que sigue respirando debajo, y vuelve a él. Berserker rueda los hombros, cruje el cuello y sacude el brazo; templario se
+  apoya (en el escudo si lo lleva) con la cabeza baja; arcanista alza la mano libre a la cara y la mira (o mira el remate de la
+  vara); nigromante ladea la cabeza al piso y abre la garra; cazadora se hace sombra con la mano y otea; monje abre los brazos con
+  una inspiración honda; druida se agacha y toca la tierra; alquimista alza el frasco a los ojos y lo agita. **No se hornea**: lo
+  pinta en vivo `pintarSuelto` (motor/pintor.ts, un obrero aparte) a los 3 s de quieto, hacia donde mira, cuando el pintor de
+  siempre terminó (unos 5 a 10 s en la nube). Si no está pintado a tiempo, sigue el reposo. Ojo: tocar `src/engine/gotico/*.ts`
+  cambió `__PINTOR__`: **los héroes con equipo se repintan solos una vez** (lo horneado no cambia: `gesto` no está en el
+  manifiesto de animaciones ni en el atlas). Hornear el gesto no hace falta; si algún día se quiere horneado, sería sumar 'gesto' a
+  las acciones del grupo `h` y a `animacion_heroes.json`.
+- **La muerte** (`__muerteVieja`): cae en 1,7 s (antes 0,57) con 22 cuadros con intermedios hacia donde mira, pintados aparte
+  cuando la vida baja de la mitad (si no llegan, los 8 de siempre a ese ritmo), las rodillas despacio y el final más rápido. La
+  Marca sigue encendida en el pecho del caído: brasa de pixel que late, chispas, un resplandor y su luz en luces.ts, mientras la
+  antorcha baja al 30 %. A los 1,2 s el mundo calla 5,5 s (`Sonido.silencioMuerte`: música, ambiente y efectos al 4 % y un zumbido
+  bajo de tres graves que se baten, un pitido lejano y aire). A los 2 s habla la Marca (`vozMarca`, una de cuatro líneas que rotan;
+  en los actos 6 y 7 habla el dios, dos líneas), y el cartel y el clic para despertar llegan a los 3,4 s (Esc despierta ya).
+  `revivir` y el costo de morir no se tocaron. **Las líneas son nuevas y esperan que Rick las lea** (`VOZ_MUERTE` y
+  `VOZ_MUERTE_DIOS` en `juego/heroe_vivo.ts`).
+- **Pruebas**: `t1410_heroe_vivo.cjs <etiqueta> [clase] [estados]` (recortes del héroe limpio, con sangre fresca y seca, barro
+  mojado y seco, mojado, nieve, ceniza, el golpe en cámara lenta, cansado, el gesto que sale solo y la muerte, y los pasos por
+  familia en tres zonas; `BANDERAS=__heroeVivoViejo` el antes) y `python3 juego/herramientas/t1410_lamina.py estados|muerte|gestos
+  ...` (`/tmp/requiem-pruebas/heroe/lamina_*.png`). `t1411_controles.cjs <etiqueta>` mide con el reloj de la página: del clic al
+  golpe, el clic a mitad de un golpe, el golpe del táctil a mitad de un tiro y la poción a mitad de un golpe.
+  Sin servidor, el gesto: `CONJ=base npx tsx juego/herramientas/t1101_vigilia_lab.mts <clase> gesto:0-21/3 2.25 <salida>`.
+- **Medidas** (en la nube, pc 1280 x 720): t1411, antes (`__colaGolpeVieja`) y ahora: del clic en el enemigo al golpe 22 a 56 ms y
+  17 a 47 ms (uno a tres cuadros: ya respondía al toque); el clic a mitad de un golpe encadena el siguiente en el mismo cuadro en
+  que termina, antes y ahora (0 ms: ya se encolaba por el objetivo); el golpe del táctil a mitad de un tiro de la cazadora antes no
+  salía nunca (5 de 5 perdidos) y ahora sale en el cuadro en que termina el tiro (0 ms); la poción a mitad de un golpe se bebe en
+  15 a 46 ms, antes de que termine el golpe, antes y ahora. t1410: los pasos suenan uno por pie apoyado (16 en 17,6 casillas a pie
+  en el Páramo, `tierra`; en los Picos `nieve` y `tierra` según la baldosa; en la Cripta `piedra` o `hueso`); el gesto sale solo
+  en las 8 clases (`gestoSolo` 1) y se pinta en unos 5 a 15 s; 10 bajas a cuchillo con crítico dejan 29 a 35 manchas.
+- Pasaron tsc, t500, t1001, t440, t450, t961, t223 berserker (22, 0 malos), t1410 en las 8 clases (gesto) y t1411.
+- Láminas: `/tmp/requiem-pruebas/heroe/lamina_estados.png` (berserker antes y ahora: limpio, sangre seca, barro mojado y seco,
+  mojado, nieve, ceniza, el golpe en cámara lenta y cansado), `lamina_muerte.png` (0,4, 0,9, 1,6 y 2,5 s después de caer, antes y
+  ahora) y `lamina_gestos.png` (las 8 clases, el reposo y cuatro momentos del gesto).
+- **Flojo**: nada se oyó con oídos humanos (pasos, aliento, silencio de la muerte: síntesis revisada solo en el código y por
+  conteo). El gesto del templario y del nigromante se lee poco a la escala del juego (se apoya y ladea la cabeza: es sutil); el del
+  monje solo se miró en el laboratorio después de rehacerlo con las manos. El destello rojo del golpe es un filo duro de un punto:
+  a velocidad real dura 4 o 5 cuadros, en cámara lenta se ve como contorno de historieta. Los hombros del cansado no suben y bajan
+  (solo el aliento, el vaho y el paso). La mojadura del agua se nota poco. Las manchas se reparten por la altura de la silueta, no
+  por la pieza de ropa: al cambiar de rumbo una mancha puede caer en otro lado del cuerpo. La muerte con intermedios y el gesto se
+  pintan en vivo en el rumbo en que mira el héroe: si muere mirando hacia otro lado antes de que se pinte, cae con los 8 cuadros de
+  siempre a ese ritmo (se ve a saltos). Las líneas de la Marca al morir son nuevas y no están aprobadas.

@@ -200,3 +200,19 @@ export function retratoVivo(clase: string, cuerpo: any, equipo: any, firma: stri
   })();
   return null;
 }
+
+// ------------------------------------------------------------------ cuadros sueltos (héroe vivo, 29 nov 2026)
+/**
+ * Pinta una acción del héroe en un rumbo, aparte del pintor de siempre (que no se entera): el gesto del reposo y la muerte
+ * con intermedios (render/heroe_vivo.ts). Un obrero propio, que se cierra al terminar. `base`: los cuadros que la acción
+ * tiene en el motor (si se piden más, salen los intermedios). Nada se guarda en IndexedDB: se repintan al recargar.
+ */
+export function pintarSuelto(cuerpo: any, equipo: any, acc: string, dir: string, cuadros: number, base?: number): Promise<Cuadro[] | null> {
+  return new Promise((ok) => {
+    let w: Worker; try { w = new Obrero(); } catch { ok(null); return; }
+    const fin = (v: Cuadro[] | null) => { try { w.terminate(); } catch { /* nada */ } ok(v); };
+    w.onmessage = (ev) => { const m = ev.data; fin(m.error ? null : m.out.map(aCuadro)); };
+    w.onerror = () => fin(null);
+    w.postMessage({ id: -7, cuerpo, equipo, acc, dir, cuadros, base, calidad: 1 });
+  });
+}

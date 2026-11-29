@@ -59,6 +59,18 @@ function pisadaNueva(h: any): Pie | null {
   return { x, y, ang: Math.atan2((dx + dy) / 2, dx - dy) };
 }
 
+/** El pie que apoya en este cuadro para el SONIDO del paso (héroe vivo): como `pisadaNueva`, con su propio lado (las huellas
+ * solo se buscan en lo blando y no deben comerse la pisada del sonido). Da el lado (0 der, 1 izq) o -1 si no apoya uno nuevo. */
+let ladoSon = -1;
+export function pieQueApoya(h: any): number {
+  const P = pisadaHeroe;
+  if (!P.listo || (P.acc !== 'caminar' && P.acc !== 'correr') || !P.n || P.bestia) { ladoSon = -1; return -1; }
+  const eq = equipoVisual(h.d) as any, f = P.i * ((CUADROS as any)[P.acc] ?? 8) / P.n;
+  const a = pieApoyado(h.d.clase, eq.arma?.tipo ?? 'nada', eq.izq?.tipo, P.dir.startsWith('r') ? 'se' : P.dir, P.acc, f);
+  if (!a || a.lado === ladoSon) return -1;
+  ladoSon = a.lado; return a.lado;
+}
+
 type AP = (x: number, y: number) => [number, number];
 const hc = (x: number, y: number) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
 const temaDe = (j: Juego): string => (ZONAS[j.zona.id] as any)?.tema ?? '';

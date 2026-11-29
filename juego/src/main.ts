@@ -76,6 +76,7 @@ import { xpPara, nuevoHeroe, nivelHab, firmaVisual, equipoVisual, cuerpoDe, type
 import { botin, colorObj, crearObjeto } from './juego/objetos';
 import { mejoraCacheada } from './juego/mejora';
 import { libreCerca } from './mundo/zona';
+import { esperaMuerte } from './juego/heroe_vivo';
 import { ZONAS, PUEBLO_DE, MUSICA_ACTO, ENTRADA_ZONA, MISIONES, POBL_ZONA, VOZ_MARCA, conPelicula } from './mundo/actos';
 import { POBLACION, MONSTRUOS } from './datos/monstruos';
 import { GENTE } from './datos/npcs';
@@ -361,7 +362,8 @@ function controlar(jj: Juego, dt: number) {
     if (h.muerto) { revivir(jj); return; }
     if (ui.izq || ui.der || ui.mapa || ui.confirmar) { cerrarPaneles(); ui.confirmar = null; } else ui.izq = 'menu';
   }
-  if (h.muerto) { if (E.clicIzq && tEstado > 1) revivir(jj); return; }
+  // (héroe vivo: primero cae, calla el mundo y habla la Marca; recién después se despierta con un clic. Esc despierta ya)
+  if (h.muerto) { if (E.clicIzq && tEstado > esperaMuerte()) revivir(jj); return; }
   curarEnTiempo(jj, dt);
   // lo que abrió un NPC o un objeto se cierra solo si te alejas más de 4 casillas
   { const o = (ui as any).origen as [number, number] | null; if (o && (ui.izq || ui.der) && dist(h.x, h.y, o[0], o[1]) > 4.5) cerrarPaneles(); else if (o && !ui.izq && !ui.der) (ui as any).origen = null; }
@@ -482,11 +484,14 @@ function controlar(jj: Juego, dt: number) {
   // un toque en un poder nunca se pierde: si el héroe está a mitad de un golpe o de un lanzamiento (en Agresivo, casi
   // siempre), el pedido queda en espera hasta 1.2 s y sale apenas termina; el poder pedido manda sobre el golpe automático
   const enGolpe = () => h.acc === 'atacar' || h.acc === 'lanzar' || !!h.salto;
-  const pedir = (id: string, der: boolean, porId: boolean) => { if (enGolpe() && id !== 'ataque' && !(window as any).__sinCola) { (ui as any).colaHab = { id, der, porId, t: jj.t }; h.objetivo = null; } else { (ui as any).colaHab = null; tactil(id, der, porId); } };
+  // (héroe vivo: el golpe normal también se encola, con una ventana corta: lo que le falta al golpe y 0,3 s más. Antes, a mitad de un tiro de arco o sin nadie
+  // cerca, el toque se perdía. `__colaGolpeVieja` lo de antes)
+  const golpeEnCola = (id: string) => id !== 'ataque' || !(window as any).__colaGolpeVieja;
+  const pedir = (id: string, der: boolean, porId: boolean) => { if (enGolpe() && golpeEnCola(id) && !(window as any).__sinCola) { (ui as any).colaHab = { id, der, porId, t: jj.t, ventana: id === 'ataque' ? Math.max(0, h.dur - h.t) + 0.3 : 1.2 }; if (id !== 'ataque' || !h.objetivo) h.objetivo = null; } else { (ui as any).colaHab = null; tactil(id, der, porId); } };
   if ((ui as any).tactilHabId) { const id = (ui as any).tactilHabId as string; (ui as any).tactilHabId = null; pedir(id, false, true); }
   if ((ui as any).tactilHab) { const lado = (ui as any).tactilHab as 'izq' | 'der'; (ui as any).tactilHab = null; pedir(h.d[lado], lado === 'der', lado === 'der'); }
-  { const q = (ui as any).colaHab as { id: string; der: boolean; porId: boolean; t: number } | null;
-    if (q) { if (jj.t - q.t > 1.2 || h.muerto) (ui as any).colaHab = null; else if (!enGolpe()) { (ui as any).colaHab = null; h.objetivo = null; tactil(q.id, q.der, true); } } }
+  { const q = (ui as any).colaHab as { id: string; der: boolean; porId: boolean; t: number; ventana?: number } | null;
+    if (q) { if (jj.t - q.t > (q.ventana ?? 1.2) || h.muerto) (ui as any).colaHab = null; else if (!enGolpe()) { (ui as any).colaHab = null; h.objetivo = null; tactil(q.id, q.der, true); } } }
   // perseguir y atacar
   if (h.objetivo) {
     const m = h.objetivo;
@@ -979,7 +984,7 @@ function paso(dt: number) {
       // un panel: mientras siga apretado no es una orden de caminar, aunque el panel ya se haya cerrado debajo del cursor
       if ((clicAntes && !E.clicIzq) || ((E.izq || E.der) && ui.sobreUI)) presaEnMenu = true;
       if ((!E.izq && !E.der) || (window as any).__sinPresa) presaEnMenu = false;
-      if (!jj.heroe.muerto) controlar(jj, dt); else { dibujarMuerte(jj.t - ((jj.heroe as any).murioEn ?? -9)); controlar(jj, dt); }
+      if (!jj.heroe.muerto) controlar(jj, dt); else { dibujarMuerte(jj.t - ((jj.heroe as any).murioEn ?? -9) - (esperaMuerte() - 1)); controlar(jj, dt); }
       dibujarTooltipObjeto(jj);
       dibujarFicha(jj, tiempo);
       if (pickEncima && !ui.sobreUI) etiquetaPick(jj, pickEncima);

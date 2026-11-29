@@ -33,6 +33,7 @@ import { fuerzaElectro, tinteElectro, dibujarElectro, cabezaDe, dibujarEscarcha,
 const ENCIMA = /^fx_(aturdido|confundido|maldito|presa_marcada)$/;
 import { itemsAmbiente, dibujarClimaPfx } from './pfx_mundo';
 import { pisadaHeroe } from './ambiente';
+import { cuadrosHeroeVivo, dibujarHeroeVivo } from './heroe_vivo';
 import { varianteDe } from '../mundo/zonas_propias';
 import { ambienteSuelo, ambienteAire, ambienteCfg } from './ambiente';
 import { seguirPoderes, itemsPoderes, dibujarArcos, dibujarCombustion, poderesVivos, sinHorneado } from './poderes_vivos';
@@ -1249,6 +1250,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if ((e.tipo === 'monstruo' || e.tipo === 'invocado') && (m as any).surgiendo > 0) { const T = (m as any).surgeT ?? 1.2; i = Math.max(0, fs.length - 1 - Math.floor(((T - (m as any).surgiendo) / T) * 1.05 * fs.length)); }
   else if ((e as any).estado === 'surgir') return;
   else i = fr(acc, e.muerto && (e as any).mElem === 'frio' ? Math.max(0, e.t - 0.45) : e.muerto && (e as any).mElem === 'rayo' ? Math.max(0, e.t - 0.55) : e.t, e.dur, e, acc === 'correr' && e.tipo !== 'heroe' && !cuadrosMonstruo(m.def.sprite, 'correr', e.dir).length ? 'caminar' : acc, fs.length);
+  // (héroe vivo: el gesto del reposo y la caída lenta, render/heroe_vivo.ts)
+  if (e.tipo === 'heroe' && !formaVista) { const cv = cuadrosHeroeVivo(j, e, acc, fs); if (cv) { fs = cv.fs; i = cv.i; } }
   if (e.tipo === 'monstruo' && m.estado === 'surgir') return;
   if (e.tipo === 'heroe') pisadaHeroe.bestia = formaVista ?? '';
   if (e.tipo === 'heroe' && !formaVista) { const P = pisadaHeroe; P.acc = acc; P.dir = e.dir; P.i = i; P.n = fs.length; P.resto = 0; P.esc = e.escala ?? 1; const ru = (e as any).rumbo as number | undefined, [ux, uy] = ru !== undefined ? [Math.cos(ru), Math.sin(ru)] : DIR_VEC[e.dir] ?? [0, 0], ul = Math.hypot(ux, uy) || 1; P.vx = ux / ul; P.vy = uy / ul; P.listo = true; }
@@ -1380,6 +1383,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   }
   if (alfaM * tapa < 1) ctx.globalAlpha = 1;
   if (ok && !e.muerto && !(window as any).__sinReflejos) reflejos(ctx, e, q, px, py, esc);
+  if (ok && e.tipo === 'heroe') dibujarHeroeVivo(ctx, j, e, q, px, py, esc, tiempo);
   if (ok && fEl > 0) dibujarElectro(ctx, e.id, q, px, py, esc, fEl, j.t);
   if (ok && ests.length && !(window as any).__estadosViejos) {
     // el frío y el veneno se dibujan sobre la silueta de verdad (render/electro.ts); lo de encima de la cabeza, a su cabeza

@@ -2302,6 +2302,151 @@ const EFECTOS_HORROR: Record<string, Fx> = {
 const HORROR = new Set([...Object.keys(EFECTOS_HORROR), 'susurro']);
 
 // ============================================================================
+// Héroe vivo (29 nov 2026): los pasos según el piso, el aliento cansado y el silencio de la muerte
+// ============================================================================
+//
+// Cada familia de piso (mundo/pisos_familia.ts) tiene su pisada sintetizada: el talón y la punta (dos golpes a 25 a 55 ms),
+// lo que suena el material (tierra sorda, piedra que chasca, tabla hueca, nieve que cruje, arena que sisea, agua que chapotea,
+// hueso y ceniza que se astillan, metal que tañe) y todo con su azar en cada paso: nunca suena igual dos veces. La tabla de
+// qué suena cada familia (y el archivo grabado que la reemplaza) está en audio/pasos.ts.
+type FxPaso = (o: AudioNode, t: number, p: number, k: number) => number;
+/** k: fuerza del paso (0,6 de puntillas, 1 caminando, 1,3 corriendo o cansado). */
+const PASO_SINT: Record<string, FxPaso> = {
+  tierra(o, t, p, k) {
+    const dt = al(0.025, 0.05);
+    for (const [tt, v] of [[t, 1], [t + dt, 0.55]] as [number, number][]) {
+      golpeSordo(o, tt, al(85, 115) * p, al(45, 60), 0.26 * k * v, al(0.05, 0.08));
+      const g = gan(0, o); env(g.gain, tt, 0.003, al(0.16, 0.24) * k * v, al(0.05, 0.09));
+      ruido(tt, tt + 0.12, filt('lowpass', al(420, 760) * p, 0.9, g), ROSA);
+    }
+    // grava y ramitas: unos granos que crujen al girar el pie
+    for (let i = 0, n = 1 + Math.floor(Math.random() * 4); i < n; i++) chasquido(o, t + dt + al(0, 0.05), al(1800, 4200), 4, al(0.015, 0.045) * k, al(0.004, 0.012));
+    return 0.18;
+  },
+  piedra(o, t, p, k) {
+    const dt = al(0.03, 0.055);
+    // el taco que chasca seco y la suela que raspa
+    chasquido(o, t, al(1700, 2900) * p, al(2.5, 4.5), 0.22 * k, al(0.018, 0.03));
+    golpeSordo(o, t, al(170, 230) * p, al(80, 110), 0.18 * k, 0.04);
+    chasquido(o, t + dt, al(2400, 3600) * p, al(3, 5), 0.11 * k, al(0.012, 0.022));
+    const g = gan(0, o); env(g.gain, t + dt, 0.01, al(0.025, 0.06) * k, al(0.05, 0.09));
+    ruido(t + dt, t + dt + 0.12, filt('highpass', al(3000, 4800), 0.7, g));
+    return 0.16;
+  },
+  madera(o, t, p, k) {
+    const dt = al(0.028, 0.05);
+    // la tabla hueca: un golpe que resuena en la caja de las tablas, y a veces la madera vieja que se queja
+    for (const [tt, v] of [[t, 1], [t + dt, 0.6]] as [number, number][]) {
+      const g = gan(0, o); env(g.gain, tt, 0.002, 0.5 * k * v, al(0.08, 0.14));
+      const b = filt('bandpass', al(190, 330) * p, al(5, 9), g); ruido(tt, tt + 0.16, b, ROSA);
+      golpeSordo(o, tt, al(120, 160) * p, 70, 0.2 * k * v, 0.06);
+      chasquido(o, tt, al(900, 1500) * p, 3, 0.08 * k * v, 0.015);
+    }
+    if (Math.random() < 0.22) {
+      const g = gan(0, o); envSost(g.gain, t + 0.04, 0.03, 0.025 * k, 0.12, 0.08);
+      const s = osc('sawtooth', al(95, 140), t + 0.04, t + 0.3, filt('bandpass', al(600, 900), 6, g));
+      s.frequency.linearRampToValueAtTime(al(70, 110), t + 0.25);
+    }
+    return 0.32;
+  },
+  nieve(o, t, p, k) {
+    // la nieve se aprieta: una ráfaga de granos que crujen y el soplo blando del pie que se hunde
+    const n = 7 + Math.floor(Math.random() * 8), dur = al(0.1, 0.17);
+    for (let i = 0; i < n; i++) chasquido(o, t + (i / n) * dur + al(0, 0.012), al(1400, 4600) * p, al(2, 6), al(0.05, 0.12) * k, al(0.004, 0.014));
+    const g = gan(0, o); env(g.gain, t, 0.02, 0.14 * k, dur);
+    ruido(t, t + dur + 0.05, filt('lowpass', al(900, 1400) * p, 0.8, g), ROSA);
+    golpeSordo(o, t, 75 * p, 45, 0.12 * k, 0.07);
+    return dur + 0.1;
+  },
+  arena(o, t, p, k) {
+    // el grano que corre: un siseo que sube y se apaga, casi sin golpe
+    const dur = al(0.12, 0.2), g = gan(0, o);
+    g.gain.setValueAtTime(EPS, t); g.gain.exponentialRampToValueAtTime(0.11 * k, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(EPS, t + dur);
+    const b = filt('bandpass', al(2400, 4200) * p, 1.2, g); b.frequency.exponentialRampToValueAtTime(al(1400, 2200) * p, t + dur);
+    ruido(t, t + dur + 0.02, b);
+    golpeSordo(o, t, 70 * p, 42, 0.14 * k, 0.06);
+    return dur + 0.05;
+  },
+  agua(o, t, p, k) {
+    // el chapoteo: el agua que se abre (un barrido de ruido que se cierra), unas gotas que caen y la bota que sale del barro
+    const g = gan(0, o); env(g.gain, t, 0.006, 0.34 * k, al(0.12, 0.2));
+    const lp = filt('lowpass', al(1600, 2600) * p, 1.4, g); lp.frequency.exponentialRampToValueAtTime(al(320, 500), t + 0.18);
+    ruido(t, t + 0.25, lp, ROSA);
+    golpeSordo(o, t, 120 * p, 55, 0.2 * k, 0.08);
+    for (let i = 0, n = 2 + Math.floor(Math.random() * 4); i < n; i++) golpeHumedo(o, t + al(0.04, 0.22), al(600, 1300) * p, al(0.04, 0.1) * k);
+    if (Math.random() < 0.5) { const g2 = gan(0, o); env(g2.gain, t + 0.12, 0.02, 0.05 * k, 0.08); ruido(t + 0.12, t + 0.24, filt('bandpass', al(300, 520), 3, g2), MARRON); }
+    return 0.34;
+  },
+  hueso(o, t, p, k) {
+    // huesos y ceniza: astillas secas que se rompen bajo la bota y un soplo de polvo
+    const n = 3 + Math.floor(Math.random() * 5);
+    let tt = t;
+    for (let i = 0; i < n; i++) { chasquido(o, tt, al(1600, 3800) * p, al(3, 8), al(0.08, 0.2) * k, al(0.008, 0.022)); tt += al(0.008, 0.03); }
+    golpeSordo(o, t, al(140, 190) * p, 80, 0.16 * k, 0.05);
+    const g = gan(0, o); env(g.gain, t + 0.01, 0.02, 0.06 * k, 0.12);
+    ruido(t, t + 0.16, filt('lowpass', 1200 * p, 0.7, g), ROSA);
+    return tt - t + 0.15;
+  },
+  metal(o, t, p, k) {
+    // la plancha: un tañido corto y apagado (la bota lo ahoga) y el golpe sordo de la suela
+    golpeMetalico(o, t, al(260, 380) * p, 0.42 * k, al(0.08, 0.16));
+    golpeSordo(o, t, 130 * p, 70, 0.2 * k, 0.05);
+    chasquido(o, t + al(0.03, 0.05), al(2600, 3800), 4, 0.06 * k, 0.015);
+    return 0.22;
+  },
+};
+/** Las muestras grabadas que reemplazan a la síntesis (audio/pasos.ts): se bajan una vez y se guardan decodificadas. */
+const muestras = new Map<string, AudioBuffer | 'bajando' | null>();
+function muestraLista(url: string): AudioBuffer | null {
+  const m = muestras.get(url);
+  if (m && m !== 'bajando') return m;
+  if (m === undefined && listo) {
+    muestras.set(url, 'bajando');
+    fetch(url).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((buf) => { muestras.set(url, buf); }).catch(() => { muestras.set(url, null); });
+  }
+  return null;
+}
+let pasoUlt = 0;
+/** El eco de bajo tierra: un retardo corto que se realimenta y se oscurece (la piedra de la galería devuelve el paso). */
+function conEco(dest: AudioNode, t: number, dur: number, eco: number): AudioNode {
+  if (eco <= 0) return dest;
+  const ent = gan(1, dest), d = ac.createDelay(0.5); d.delayTime.setValueAtTime(al(0.075, 0.11) * (0.8 + eco * 0.4), t);
+  const fb = gan(0.26 + 0.14 * eco), oscuro = filt('lowpass', 1500, 0.7);
+  ent.connect(d); d.connect(oscuro); oscuro.connect(fb); fb.connect(d); oscuro.connect(gan(0.42 * eco, dest));
+  liberar(ent, dur + 1.2); liberar(d, dur + 1.2); liberar(fb, dur + 1.2);
+  return ent;
+}
+/** El aliento del cansado (vida baja): toma aire corto por la boca y lo suelta largo, ronco. */
+EFECTOS.jadeo = (o, t, p) => {
+  const ent = al(0.16, 0.24), sal = al(0.32, 0.5), hueco = al(0.05, 0.1);
+  const g1 = gan(0, o); g1.gain.setValueAtTime(EPS, t); g1.gain.exponentialRampToValueAtTime(0.09, t + ent * 0.7); g1.gain.exponentialRampToValueAtTime(EPS, t + ent);
+  const b1 = filt('bandpass', al(1100, 1500) * p, 2.2, g1); b1.frequency.linearRampToValueAtTime(al(1500, 1900) * p, t + ent); ruido(t, t + ent + 0.02, b1, ROSA);
+  const t2 = t + ent + hueco, g2 = gan(0, o);
+  g2.gain.setValueAtTime(EPS, t2); g2.gain.exponentialRampToValueAtTime(0.13, t2 + 0.06); g2.gain.exponentialRampToValueAtTime(EPS, t2 + sal);
+  const fb = formantes('a', g2, al(0.85, 1)); ruido(t2, t2 + sal + 0.02, fb.entrada, ROSA);
+  // a veces la garganta suena: un gemido grave debajo del aire
+  if (Math.random() < 0.45) { const g3 = gan(0, o); envSost(g3.gain, t2, 0.05, 0.03, sal * 0.6, 0.15); const s = osc('sawtooth', al(95, 125) * p, t2, t2 + sal + 0.2, filt('lowpass', 600, 1, g3)); s.frequency.linearRampToValueAtTime(al(75, 95) * p, t2 + sal); }
+  return ent + hueco + sal + 0.1;
+};
+/** El silencio de la muerte: el mundo se apaga unos segundos y queda un zumbido bajo, como dentro del cráneo. */
+let silencioHasta = 0;
+function silencioDeMuerte(seg: number): void {
+  const t = ac.currentTime;
+  silencioHasta = t + seg;
+  for (const [b, v] of [[busMusica, vols.musica * 0.75], [busAmbiente, vols.efectos * 0.65], [busEfectos, vols.efectos]] as [GainNode, number][]) {
+    b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t);
+    b.gain.linearRampToValueAtTime(v * 0.04, t + 0.6); b.gain.setValueAtTime(v * 0.04, t + seg - 0.8); b.gain.linearRampToValueAtTime(v, t + seg + 0.6);
+  }
+  // el zumbido: tres sinusoides graves que se baten despacio, un hilo agudo que pita lejos (el oído) y aire
+  const g = gan(0, maestro); envSost(g.gain, t + 0.2, 1.2, 0.16, seg - 1.6, 1.4);
+  const lp = filt('lowpass', 220, 0.8, g);
+  for (const [f, d] of [[49, 0], [49.6, 0], [73.4, -5]] as [number, number][]) osc('sine', f, t, t + seg + 1.8, lp, d);
+  const gp = gan(0, maestro); envSost(gp.gain, t + 0.6, 1.6, 0.006, seg - 2.6, 1.2); osc('sine', al(5800, 6400), t, t + seg + 1, gp);
+  const ga = gan(0, maestro); envSost(ga.gain, t, 1, 0.03, seg - 1.2, 1.2); ruido(t, t + seg + 1.4, filt('lowpass', 340, 0.7, ga), MARRON);
+  liberar(g, seg + 2.5); liberar(gp, seg + 2); liberar(ga, seg + 2.5);
+}
+
+// ============================================================================
 // API publica
 // ============================================================================
 
@@ -2657,6 +2802,28 @@ export const Sonido = {
       dron.filtro.frequency.setTargetAtTime(140 + v * 380, t, 1.5);
     } catch { /* nada */ }
   },
+  /**
+   * Una pisada del héroe sobre una familia de piso (audio/pasos.ts): la síntesis de esa familia o, si la tabla trae archivos
+   * grabados, uno de ellos al azar con su tono y su volumen corridos. `eco` (0 a 1) bajo tierra, `k` la fuerza del paso.
+   */
+  paso(fam: string, o?: { pan?: number; vol?: number; k?: number; eco?: number; tono?: number; archivos?: string[] }): void {
+    try {
+      if (!listo || ac.state !== 'running') return;
+      const ms = ahoraMs(); if (ms - pasoUlt < 60) return; pasoUlt = ms;
+      if (!hayHueco()) return;
+      const vol = lim(o?.vol ?? 1, 0, 2); if (vol <= 0.001) return;
+      const t = ac.currentTime + 0.004, k = lim(o?.k ?? 1, 0.3, 2), tono = (o?.tono ?? 1) * al(0.92, 1.08), eco = lim(o?.eco ?? 0, 0, 1);
+      const voz = crearVoz(vol, o?.pan ?? 0, 0, eco * 0.25, busEfectos);
+      const dest = conEco(voz, t, 0.4, eco);
+      let dur = 0.3;
+      const arch = o?.archivos?.length ? o.archivos[Math.floor(Math.random() * o.archivos.length)] : null, buf = arch ? muestraLista(arch) : null;
+      if (buf) { const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = tono; const g = gan(k * al(0.85, 1.1), dest); s.connect(g); s.start(t); dur = buf.duration / tono; }
+      else dur = (PASO_SINT[fam] ?? PASO_SINT.tierra)(dest, t, tono, k);
+      vocesFin.push(t + dur); liberar(voz, dur + 1.4);
+    } catch { /* nada */ }
+  },
+  /** La muerte del héroe: el mundo baja a casi nada `seg` segundos con un zumbido bajo, y vuelve solo. */
+  silencioMuerte(seg = 4.5): void { try { if (!listo || ac.state !== 'running') return; if (ac.currentTime < silencioHasta) return; silencioDeMuerte(seg); } catch { /* nada */ } },
   latido(on: boolean): void {
     try {
       const v = !!on;

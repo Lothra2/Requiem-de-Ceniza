@@ -10,6 +10,7 @@
 //   El trago: la poción sube por el orbe. El jefe: cae ceniza con brasas (la sed del Sediento) y se junta en la cornisa.
 // Todo a puntos enteros (unidades de D puntos del lienzo), sin lecturas del lienzo y sin cachés por cuadro. Hay que
 // llamar a todo con la transformación del lienzo en la identidad.
+import { malesOrbe } from './reglas_ui';
 import { ctx } from '../nucleo/lienzo';
 import { acc } from '../nucleo/accesible';
 import { hash, cl, M } from './forja_taller';
@@ -254,6 +255,7 @@ export function estadosOrbe(j: Juego, cx: number, cy: number, R: number, D: numb
     ctx.restore();
   }
   if (lado !== 'v') return;
+  malesOrbe(j, cx, cy, R, D, t); // (la maldición que lleva el héroe, reglas de Diablo 2)
   // veneno: cuentas verdes que dan la vuelta al aro y burbujas que suben
   if (h.veneno > 0 && !h.muerto) {
     const pts: number[] = []; for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + t * 0.7; if (i % 3 !== Math.floor(t * 3) % 3) pts.push(cx + Math.round(Math.cos(a) * (R + 7)) * D, cy + Math.round(Math.sin(a) * (R + 7)) * D); }

@@ -78,7 +78,8 @@ function armarHeroe(clase: string, nivel: number, nivelObj: number, semilla: num
   aprenderHasta(d, plan, nivel);
   const puntos = 5 * (nivel - 1) + premioAtr(nivel);
   for (const k of ['fue', 'des', 'vit', 'ene'] as const) d[k] += Math.floor(puntos * (plan.atrib as any)[k]);
-  d.dificultad = 0; d.nivel = nivel; d.xp = -1e15;
+  // (DIF=1 o 2: Pesadilla o Infierno, para medir las inmunidades; elegir las zonas con --zonas y el nivel con --niveles)
+  d.dificultad = +(process.env.DIF ?? 0); d.nivel = nivel; d.xp = -1e15;
   sembrar('equipo', clase, nivel, semilla);
   const cabe = (b: any) => (b.req.fue ?? 0) <= d.fue && (b.req.des ?? 0) <= d.des && (b.req.nivel ?? 1) <= nivel && (!b.clase || b.clase === clase);
   const tirar = (filtro: (b: any) => boolean) => {
@@ -234,7 +235,7 @@ if (INICIO) {
     const zs = zonasPara(nivel);
     let t = 0, bajas = 0, muertes = 0, poc = 0, xp = 0, eq = 0, ca = 0; const trs: Tramo[] = [];
     for (const z of zs) for (let s = 0; s < SEMILLAS; s++) {
-      const d = armarHeroe(clase, Math.max(nivel, 1), Math.max(1, z.nivel - 2), s); d.id = 'sim' + s; (d as any).__n0 = d.nivel;
+      const d = armarHeroe(clase, Math.max(nivel, 1), process.env.DIF ? Math.max(1, nivel - 4) : Math.max(1, z.nivel - 2), s); d.id = 'sim' + s; (d as any).__n0 = d.nivel;
       sembrar('corrida', clase, nivel, z.id, s);
       const r = limpiar(d, z.id, 'viaje', MUERTES, 420, false);
       t += r.t; bajas += r.bajas; muertes += r.muertes; poc += r.pociones; xp += r.xp; eq += r.equipo; ca += r.caidas; trs.push(...r.tramos); filasTr.push(...r.tramos);

@@ -46,7 +46,22 @@ export interface DatosHeroe {
   aura?: string;
   /** Tipo de poción de cada columna del cinturón (con eso se rellena). Opcional: las partidas viejas no lo tienen. */
   tiposCinturon?: TipoPocion[];
+  // ---- reglas de Diablo 2 (29 nov 2026), todo opcional: las partidas viejas no lo tienen (ver juego/armas2.ts, cadaveres.ts, merc.ts)
+  /** El otro juego de armas (W cambia): lo que no está en la mano. El activo es siempre `equipo.arma` y `equipo.izq`. */
+  armas2?: { arma?: Objeto; izq?: Objeto };
+  /** Cuál de los dos juegos está en la mano: 0 el I, 1 el II. */
+  juegoArmas?: 0 | 1;
+  /** Los cuerpos que dejó al morir en Pesadilla o Infierno, con el equipo puesto. */
+  cadaveres?: CadaverGuardado[];
+  /** Una sola vida: la Marca se apaga al morir. */
+  extremo?: boolean;
+  /** Héroe de una sola vida que murió: no se juega más, se ve en la vigilia. */
+  apagado?: { t: number; zona: string; nivel: number };
+  /** El Ceniciento contratado. */
+  merc?: MercGuardado;
 }
+export interface CadaverGuardado { zona: string; x: number; y: number; t: number; equipo: Partial<Record<Casilla, Objeto>>; armas2?: { arma?: Objeto; izq?: Objeto } }
+export interface MercGuardado { tipo: 'tirador' | 'lancero' | 'vela'; nombre: [string, string]; equipo: { arma?: Objeto; cabeza?: Objeto; torso?: Objeto }; muerto?: boolean; vida?: number }
 export type TipoPocion = 'vida' | 'mana' | 'rejuv';
 /** Columnas del cinturón por defecto: dos de vida, una de maná y una de rejuvenecer. */
 export const CINTURON_DEF: TipoPocion[] = ['vida', 'vida', 'mana', 'rejuv'];

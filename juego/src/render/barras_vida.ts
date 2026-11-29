@@ -15,6 +15,7 @@
 // se apilan hacia arriba en orden (la del de adelante queda en su sitio, la del de atrás sube lo justo), con su corrimiento
 // suavizado por barra (sin saltos entre cuadros) y un margen más ancho para soltar la pila que para armarla (no tiembla en el
 // borde). `__barrasEncimadas` vuelve a lo de antes (sin apilar), `__barrasChicas` al tamaño de antes.
+import { gemasInmune } from './reglas_mundo';
 import { ctx, W, H } from '../nucleo/lienzo';
 import type { Juego, Monstruo } from '../juego/mundo';
 
@@ -166,6 +167,7 @@ export function dibujarBarras(j: Juego) {
       r(gx - 1, -2, 4, 3, '#2a1408'); r(gx, -3, 2, 1, '#2a1408'); r(gx, -2, 2, 2, '#d8401c'); r(gx, -2, 1, 1, '#ffb070');
       r(-1, 1, 1, totH - 2, placa![0]); r(totW, 1, 1, totH - 2, placa![0]);
     }
+    gemasInmune(m, r, totW, totH); // (la inmunidad: una gema del color del elemento, gris si está quebrada)
     n++; vistas.push({ id: m.id, tipo, x: X0, y: Y0, w: totW * P, a: st.a });
   }
   ctx.restore();

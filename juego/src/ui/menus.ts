@@ -1,4 +1,6 @@
 // Fuera del juego: intro, menú principal, elegir y crear héroe, opciones y pantalla de carga.
+import { cartaApagada, etiquetaApagada } from './reglas_ui';
+import { sinExtremo } from '../juego/cadaveres';
 import { cuadrosDeFirma, retratoVivo, RETRATO_K } from '../motor/pintor';
 import { equipoVisual, firmaVisual, cuerpoDe } from '../juego/heroe';
 import { abrirExportar, abrirImportar, abrirCopias } from './traslado';
@@ -574,9 +576,12 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     ctx.restore();
     // ---- jugar: la placa grande, con su brasa; borrar al lado, chico y en ceniza (en sangre cuando pide confirmar)
     const tact = E.tactil, jw = Math.min(fw, chico ? 180 : 280), jh = chico ? (tact ? 44 : 36) : 50;
-    if (boton(T('Jugar', 'Play'), fx, fy, jw, jh, { tam: chico ? 18 : 24, color: '#ffe9b0', gotico: true, tono: 'oro', id: 'jugar' })) accion = 'jugar';
+    // (una sola vida: la Marca se apagó y no se juega más; se mira)
+    if (hr.apagado && !sinExtremo()) { textoGotico(T('La Marca se apagó', 'The Mark has gone out'), fx, fy + jh * 0.62, chico ? 14 : 20, { tono: 'ceniza', max: fw }); texto(T(`Cayó en el nivel ${hr.apagado.nivel}. Una sola vida.`, `Fell at level ${hr.apagado.nivel}. One life only.`), fx, fy + jh + (chico ? 8 : 14), { tam: chico ? 10 : 12, color: '#a89888' }); }
+    else if (boton(T('Jugar', 'Play'), fx, fy, jw, jh, { tam: chico ? 18 : 24, color: '#ffe9b0', gotico: true, tono: 'oro', id: 'jugar' })) accion = 'jugar';
     pant.jugar = [fx + jw / 2, fy + jh / 2];
-    const lat = 0.6 + 0.4 * Math.sin(t * 3); ctx.strokeStyle = `rgba(255,150,50,${0.35 * lat})`; ctx.lineWidth = 2; ctx.strokeRect(fx - 3, fy - 3, jw + 6, jh + 6);
+    const lat = 0.6 + 0.4 * Math.sin(t * 3); if (!hr.apagado || sinExtremo()) { ctx.strokeStyle = `rgba(255,150,50,${0.35 * lat})`; ctx.lineWidth = 2; ctx.strokeRect(fx - 3, fy - 3, jw + 6, jh + 6); }
+    if (hr.extremo && !hr.apagado && !sinExtremo()) texto(T('Una sola vida', 'One life only'), fx + jw + 10, fy + jh / 2 + 4, { tam: 12, color: '#ff9070' });
     const seguro = (window as any).__borrar === hr.id, bh2 = chico ? (tact ? 44 : 30) : 32;
     const bw2 = chico ? 130 : 160, by2 = chico ? fy + (jh - bh2) / 2 : fy + jh + 14, bx2 = chico ? fx + jw + 12 : fx;
     const fin = (hr.actosHechos ?? []).includes(7);
@@ -623,11 +628,12 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
       ctx.save(); arco(); ctx.clip(); if (!act) ctx.globalAlpha = 0.62 + 0.38 * Math.max(k, kh); ctx.imageSmoothingEnabled = false;
       // con su equipo (el reposo del mundo pintado a la escala de la carta); vivo si es la elegida o la que tiene el ratón
       if (!viejo) heroeCarta(h2, x + nichoW / 2, y + nichoH - (nueva ? (chico ? 27 : 42) : chico ? 22 : 34), e2 * 84, t, act || kh > 0.2, (act ? 0.22 * resp : 0) + 0.3 * kh, i);
-      else if (fs.length) dibujar(ctx, fs[Math.floor(t * 6 + i * 2) % fs.length], x + nichoW / 2, y + nichoH - (chico ? 20 : 30), e2); ctx.restore();
+      else if (fs.length) dibujar(ctx, fs[Math.floor(t * 6 + i * 2) % fs.length], x + nichoW / 2, y + nichoH - (chico ? 20 : 30), e2);
+      cartaApagada(h2, x, y, nichoW, nichoH, t); ctx.restore();
       if (nueva) {
         // el nombre en la letra gótica (oro la elegida, hueso las demás) y el nivel menudo debajo; lo que no entra se achica
         textoGotico(h2.nombre, x + nichoW / 2, y + nichoH - (chico ? 12 : 18), chico ? 10 : 12, { alin: 'center', tono: act ? 'oro' : 'hueso', talla: tallaCarta, encendido: act ? 0 : Math.max(0, kh - 0.3) * 0.8, max: nichoW - 10 });
-        textoGotico(`${T('Nv', 'Lv')} ${h2.nivel}`, x + nichoW / 2, y + nichoH - (chico ? 3 : 6), chico ? 8 : 9, { alin: 'center', tono: h2.dificultad ? 'sangre' : 'ceniza', talla: 'menuda' });
+        textoGotico(h2.apagado && !sinExtremo() ? etiquetaApagada() : `${T('Nv', 'Lv')} ${h2.nivel}`, x + nichoW / 2, y + nichoH - (chico ? 3 : 6), chico ? 8 : 9, { alin: 'center', tono: h2.apagado || h2.dificultad ? 'sangre' : 'ceniza', talla: 'menuda' });
       } else {
         texto(h2.nombre.toUpperCase(), x + nichoW / 2, y + nichoH - (chico ? 9 : 15), { alin: 'center', tam: chico ? 9 : 11, color: act ? '#fff0c0' : '#c8b890', fuente: TITULO, max: nichoW - 8 });
         texto(`${T('Nv', 'Lv')} ${h2.nivel}`, x + nichoW / 2, y + nichoH - (chico ? 1 : 4), { alin: 'center', tam: chico ? 8 : 9, color: h2.dificultad ? '#ff9070' : '#8a7a5a', fuente: TITULO });

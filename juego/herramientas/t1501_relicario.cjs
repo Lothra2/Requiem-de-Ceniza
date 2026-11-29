@@ -69,6 +69,8 @@ const ok = (c, m) => { if (!c) fallas.push(m); console.log((c ? 'ok   ' : 'FALLA
   const hh = await p.evaluate(() => { const j = window.__juego(); const s = j.zona.salidas.find((q) => q.destino === 'zs_sueno'); return s ? { cx: s.cx, cy: s.cy, hx: j.heroe.x, hy: j.heroe.y } : null; });
   ok(rf && rf.ok && !!hh, `la receta de los trofeos abre la herida roja en ${rh.zona}`);
   await p.screenshot({ path: `${SAL}/rel_${vista}_herida.png` });
+  const hg = await p.evaluate(() => { const d = JSON.parse(JSON.stringify(window.__juego().heroe.d)); return d.herida || null; });
+  ok(!!hg, 'la herida queda guardada en el héroe (vuelve tras recargar)');
   // el Sueño de Vesperio
   await p.evaluate(() => window.__ir('zs_sueno'));
   for (let i = 0; i < 60; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.__estado() === 'juego' && window.__juego().zona.id === 'zs_sueno')) break; }

@@ -109,11 +109,11 @@ export function caidasExtra(j: Juego, m: { def: { id: string; jefe?: boolean }; 
 export function alSoltar(caidas: Caida[]) { for (const c of caidas) if (c.obj) marcarSinIdentificar(c.obj); }
 
 // ------------------------------------------------------------------ la herida roja
-/** El portal al Sueño de Vesperio: abierto en esta sesión (no se guarda: en Diablo 2 tampoco dura más que la partida). */
+/** El portal al Sueño de Vesperio: queda abierto en la partida (campo opcional `herida` del héroe: los trofeos ya se gastaron). */
 export function abrirHerida(j: Juego): boolean {
   if (j.zona.id !== 'a1_refugio') return false;
   const h = j.heroe, q = libreCerca(j.zona, h.x + 2.5, h.y - 1.5);
-  (j as any).herida = { cx: q[0], cy: q[1] };
+  if ((globalThis as any).__heridaSuelta) (j as any).herida = { cx: q[0], cy: q[1] }; else (j.heroe.d as any).herida = { cx: q[0], cy: q[1] };
   ponerHerida(j);
   j.sacudida = Math.max(j.sacudida, 0.6); j.congela = Math.max(j.congela ?? 0, 0.12);
   efecto(j, 'explosion_fuego', q[0] + 0.5, q[1] + 0.5, 0, 1.4);
@@ -123,7 +123,7 @@ export function abrirHerida(j: Juego): boolean {
   return true;
 }
 function ponerHerida(j: Juego) {
-  const hr = (j as any).herida as { cx: number; cy: number } | undefined; if (!hr || j.zona.id !== 'a1_refugio') return;
+  const hr = (((globalThis as any).__heridaSuelta ? (j as any).herida : (j.heroe.d as any).herida)) as { cx: number; cy: number } | undefined; if (!hr || j.zona.id !== 'a1_refugio') return;
   if (j.zona.salidas.some((s) => s.destino === ZONA_SUENO)) return;
   j.zona.salidas.push({ cx: hr.cx, cy: hr.cy, destino: ZONA_SUENO, entrada: 'herida', nombre: ZONAS[ZONA_SUENO]?.nombre ?? ['El Sueño de Vesperio', 'Vesperio\'s Dream'] });
   // al volver del Sueño se aparece junto a la herida (entrarZona busca 'salida_' + la zona de donde viene)
@@ -135,7 +135,7 @@ export function pasoD2(j: Juego, dt: number) {
   void dt;
   ponerHerida(j);
   // la herida late: sangre que sube de la grieta
-  const hr = (j as any).herida as { cx: number; cy: number } | undefined;
+  const hr = (((globalThis as any).__heridaSuelta ? (j as any).herida : (j.heroe.d as any).herida)) as { cx: number; cy: number } | undefined;
   if (hr && j.zona.id === 'a1_refugio' && dist(j.heroe.x, j.heroe.y, hr.cx, hr.cy) < 22 && Math.random() < 0.3) particulas(j, hr.cx + 0.5 + (Math.random() - 0.5), hr.cy + 0.5 + (Math.random() - 0.5), 1, 'sangre', '#b01828', 0.4, 40 + Math.random() * 40);
   void clamp; void cant;
 }

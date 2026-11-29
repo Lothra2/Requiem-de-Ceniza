@@ -87,6 +87,12 @@ import { GENTE } from './datos/npcs';
 import { CLASES } from './datos/clases';
 import { dist, R, elegir } from './nucleo/azar';
 import { pasable, lineaLibre, puntoSalida, type ObjZ, type Salida } from './mundo/zona';
+// (reglas de Diablo 2, 29 nov 2026: cambio de arma, cadáver, una sola vida y el Ceniciento)
+import { cambiarArmas } from './juego/armas2';
+import { dejarCadaverDe, recuperarCadaver, apagarMarca, esExtremo } from './juego/cadaveres';
+import { extremoCrear, reiniciarCrear, muerteExtremo } from './ui/reglas_ui';
+import { OFICIOS } from './juego/merc';
+import './juego/reglas_ganchos';
 
 type Estado = 'carga' | 'intro' | 'menu' | 'seleccion' | 'crear' | 'opciones' | 'juego' | 'zona' | 'final' | 'entreacto' | 'revelacion' | 'ciclo' | 'cine';
 let finalT = 0;
@@ -194,6 +200,7 @@ function atlasZona(zid: string): Set<string> {
   // íconos del equipo de Thor
   for (const a of atlasDe('o', ['thor_icono_collar|icono', 'thor_icono_barda|icono', 'thor_icono_collar|suelo'])) s.add(a);
   // invocaciones del héroe
+  if (j!.heroe.d.merc) for (const a of atlasDe('m', clavesCon('m', `${OFICIOS[j!.heroe.d.merc.tipo].sprite}/`))) s.add(a); // (el Ceniciento)
   for (const id of ['esqueleto', 'esqueleto_arquero', 'ogro', 'necrofago', 'espectro', `thor_${aspectoThor(j!.heroe.d)}`, `thor_${Math.min(5, aspectoThor(j!.heroe.d) + 1)}`]) for (const a of atlasDe('m', clavesCon('m', `${id}/`))) s.add(a);
   // las formas del druida (el héroe transformado y el Oso espíritu): sus atlas de entrada, así el cambio no espera
   { const hb = j!.heroe.d.habs ?? {}; if (hb.forma_lobo) for (const a of atlasDe('m', clavesCon('m', 'lobo_druida/'))) s.add(a); if (hb.forma_oso || hb.oso_espiritu) for (const a of atlasDe('m', clavesCon('m', 'oso_pardo/'))) s.add(a); }
@@ -358,6 +365,7 @@ function controlar(jj: Juego, dt: number) {
   if (pulso('r')) h.correr = !h.correr;
   if (hudForja()) teclasRegistro();
   if (pulso('z')) cambiarAgresivo(jj);
+  if (pulso('w')) cambiarArmas(jj);
   if (pulso('b')) abrirPortal(jj);
   for (let i = 1; i <= 4; i++) if (pulso(String(i))) usarPocion(jj, i - 1);
   // cada atajo con la tecla que lleva escrita en el panel (5 a 9, 0 y F7 a F10); con la elección abierta la tecla pone el poder ahí
@@ -540,6 +548,10 @@ function controlar(jj: Juego, dt: number) {
 }
 function revivir(jj: Juego) {
   const h = jj.heroe;
+  // una sola vida: la Marca se apaga. El héroe queda en la vigilia con su carta apagada (no revive, no se borra)
+  if (esExtremo(h.d)) { apagarMarca(jj); jj.eventos.push({ tipo: 'salir' }); return; }
+  // Pesadilla e Infierno: el cuerpo se queda donde cayó con todo lo puesto (cadaveres.ts)
+  const enCuerpo = dejarCadaverDe(jj);
   h.muerto = false; h.vida = h.vidaMax; h.mana = h.c.manaMax; h.acc = 'quieto';
   // en Normal morir cuesta el 10 % del oro, como siempre. En Pesadilla y en Infierno cuesta más oro y parte de la experiencia del
   // nivel (nunca se baja de nivel), para que la muerte pese donde el jugador ya sabe jugar. `__muerteBarata` lo de antes
@@ -553,11 +565,13 @@ function revivir(jj: Juego) {
     vj.add(jz.id); setTimeout(() => msg(jj, jz.acto === 1 ? ['Odrán: «Eso de allá abajo te queda grande todavía. Junta fuerza en el Bosque y el Camposanto, y vuelve.»', 'Odran: "That thing down there is still too much for you. Gather strength in the Wood and the Churchyard, then come back."'] : ['La Marca arde bajo la piel: todavía no. Junta fuerza en otras tierras y vuelve.', 'The Mark burns under your skin: not yet. Gather strength in other lands and come back.'], '#d8c8a0'), 2500);
   }
   zonaPendiente = { id: PUEBLO_DE[h.d.acto], entrada: 'centro' };
+  if (enCuerpo) setTimeout(() => msg(jj, ['Tu cuerpo quedó donde caíste, con todo lo que llevabas puesto. Ve a buscarlo: la calavera del mapa lo marca.', 'Your body lies where you fell, with everything you wore. Go and get it: the skull on the map marks it.'], '#e8dcc0'), 1200);
   msg(jj, xpMenos > 0 ? [`Despiertas junto al fuego. Perdiste ${perdido} de oro y ${xpMenos} de experiencia.`, `You wake by the fire. You lost ${perdido} gold and ${xpMenos} experience.`] : [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
 }
 function usarObjeto(jj: Juego, o: ObjZ) {
   (ui as any).origen = [o.cx + 0.5, o.cy + 0.5];
   const h = jj.heroe;
+  if (o.tag === 'cadaver') { recuperarCadaver(jj, o.dato.c); return; }
   if (o.tag === 'tumba') {
     const n = NPCS[o.dato?.npc]; if (!n) return;
     msg(jj, [`Aquí descansa ${n.nombre[0]}. La piedra está tibia y la nieve no se le queda encima.`, `Here lies ${n.nombre[1]}. The stone is warm and the snow will not settle on it.`], '#c8b8a0'); Sonido.susurro();
@@ -873,7 +887,8 @@ function paso(dt: number) {
       if (musicaMenuEn && tiempo >= musicaMenuEn) { musicaMenuEn = 0; Sonido.musica('menu'); }
       // Continuar: el último héroe con el que se jugó (o el que más horas lleva)
       let ultId = ''; try { ultId = localStorage.getItem('marca.ultimo') ?? ''; } catch { /* nada */ }
-      const ult = heroes.find((q) => String(q.id) === ultId) ?? [...heroes].sort((a, b) => (b.jugado ?? 0) - (a.jugado ?? 0))[0] ?? null;
+      // (un héroe de una sola vida que se apagó no sale en Continuar: se lo ve en la vigilia, no se juega)
+      const vivos = heroes.filter((q) => !q.apagado), ult = vivos.find((q) => String(q.id) === ultId) ?? [...vivos].sort((a, b) => (b.jugado ?? 0) - (a.jugado ?? 0))[0] ?? null;
       const r = menuPrincipal(tiempo, heroes.length > 0, ult);
       // el héroe que sale primero en la vigilia se va pintando mientras tanto (ui/vigilia.ts)
       if (tEstado > 1.5) precalentarVigilia(heroes[sel]);
@@ -902,7 +917,7 @@ function paso(dt: number) {
       const r = dibujarSeleccion(tiempo, heroes, sel);
       sel = r.sel;
       dibujarCursor('senalar');
-      if (r.accion === 'jugar' && heroes[sel]) { E.clicIzq = false; empezarPartida(JSON.parse(JSON.stringify(heroes[sel]))); }
+      if (r.accion === 'jugar' && heroes[sel] && !heroes[sel].apagado) { E.clicIzq = false; empezarPartida(JSON.parse(JSON.stringify(heroes[sel]))); }
       if (r.accion === 'dificultad' && heroes[sel]) { E.clicIzq = false; const hr = heroes[sel]; volverAEmpezar(hr); reiniciarHistoria(hr); guardarPartidas(); }
       if (r.accion === 'crear') { estado = 'crear'; selClase = null; E.clicIzq = false; }
       if (r.accion === 'volver' || pulso('Escape')) { estado = 'menu'; E.clicIzq = false; }
@@ -917,6 +932,7 @@ function paso(dt: number) {
       if ((r.accion === 'crear' || (pulso('Enter') && inp2.value.trim())) && selClase !== null) {
         const nombre = inp2.value.trim().slice(0, 16) || TT(CLASES[selClase].nombre);
         const d = nuevoHeroe(CLASES[selClase].id, nombre);
+        if (extremoCrear()) d.extremo = true; reiniciarCrear();
         heroes.unshift(d); guardarPartidas(); inp2.value = ''; inp2.style.display = 'none';
         E.clicIzq = false;
         empezarPartida(JSON.parse(JSON.stringify(d)));
@@ -993,7 +1009,7 @@ function paso(dt: number) {
       // un panel: mientras siga apretado no es una orden de caminar, aunque el panel ya se haya cerrado debajo del cursor
       if ((clicAntes && !E.clicIzq) || ((E.izq || E.der) && ui.sobreUI)) presaEnMenu = true;
       if ((!E.izq && !E.der) || (window as any).__sinPresa) presaEnMenu = false;
-      if (!jj.heroe.muerto) controlar(jj, dt); else { dibujarMuerte(jj.t - ((jj.heroe as any).murioEn ?? -9) - (esperaMuerte() - 1)); controlar(jj, dt); }
+      if (!jj.heroe.muerto) controlar(jj, dt); else { const tm = jj.t - ((jj.heroe as any).murioEn ?? -9) - (esperaMuerte() - 1); dibujarMuerte(tm); muerteExtremo(jj.heroe.d, tm, W, H); controlar(jj, dt); }
       dibujarTooltipObjeto(jj);
       dibujarFicha(jj, tiempo);
       if (pickEncima && !ui.sobreUI) etiquetaPick(jj, pickEncima);
@@ -1020,7 +1036,7 @@ function paso(dt: number) {
 function etiquetaPick(jj: Juego, p: Pick) {
   if (p.tipo === 'npc') { const n = (p.ref as Npc); import('./datos/npcs').then(() => { }); texto(TT(npcsNombre(n.npc)), (p.x0 + p.x1) / 2, p.y0 - 6, { alin: 'center', color: '#e0e0ff' }); }
   else if (p.tipo === 'salida') tooltip([[TT((p.ref as Salida).nombre), '#ffd060']], (p.x0 + p.x1) / 2, p.y0 + 20);
-  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : ''; if (n) texto(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
+  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.tag === 'cadaver' ? T('Tu cuerpo (clic: recuperar lo tuyo)', 'Your corpse (click: take back your gear)') : o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : ''; if (n) texto(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
   else if (p.tipo === 'portal') texto(T('Portal', 'Portal'), (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#80b0ff' });
   void jj;
 }

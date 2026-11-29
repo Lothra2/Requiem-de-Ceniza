@@ -143,4 +143,6 @@ export const MODS = [
   { id: 'maldito', nombre: ['Maldito', 'Cursed'], tinte: '#8040c0' },
   { id: 'fuerte', nombre: ['Bruto', 'Brute'], tinte: '#c08040' },
   { id: 'espectral', nombre: ['Espectral', 'Spectral'], tinte: '#a0ffe0' },
+  // (reglas de Diablo 2, 29 nov 2026) maldice al héroe: ver juego/maldiciones.ts
+  { id: 'agorero', nombre: ['Agorero', 'Doomcaller'], tinte: '#7a4aa8' },
 ] as const;

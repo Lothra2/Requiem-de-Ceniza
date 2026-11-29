@@ -5,6 +5,8 @@
 //   Abajo al centro: el cinturón de pociones y la experiencia en una línea fina.
 //   Abajo a la izquierda: un joystick que aparece donde apoyas el pulgar.
 // Todo en tamaños de dedo (44 pt o más), lejos de los bordes laterales (notch e isla) y respetando el área segura.
+import { aguanteAro, glifoArmas } from './reglas_ui';
+import { cambiarArmas, sinArmas2 } from '../juego/armas2';
 import { ctx, W, H, E, ESCALA, SEGURO, hudForja } from '../nucleo/lienzo';
 import { alternarRegistro } from './registro';
 import { disposicionForja, dibujarBaseForja, pocionForja, type DispForja } from './hud_forja_tactil';
@@ -21,7 +23,7 @@ import { Sonido } from '../audio/sonido';
 
 /** Puntos de pantalla a píxeles del lienzo. */
 const L = (pt: number) => pt / Math.max(0.1, ESCALA);
-const CLAVES = ['registroBtn', 'reliquia', 'casaVida', 'casaMana', 'cartel', 'orbes', 'rastreo', 'botones', 'mini', 'golpe', 'poder', 'hab1', 'hab2', 'hab3', 'agresivo', 'cinturon', 'xp', 'jefe'];
+const CLAVES = ['armasBtn', 'registroBtn', 'reliquia', 'casaVida', 'casaMana', 'cartel', 'orbes', 'rastreo', 'botones', 'mini', 'golpe', 'poder', 'hab1', 'hab2', 'hab3', 'agresivo', 'cinturon', 'xp', 'jefe'];
 /** Los objetivos de toque de este cuadro, para la auditoría (cada uno debe medir 44 pt o más). */
 export const toques: { id: string; r: Rect }[] = [];
 let joy: { x0: number; y0: number; activo: boolean; repath: number } | null = null;
@@ -220,6 +222,8 @@ export function dibujarHudTactil(j: Juego, t: number) {
     misionArriba(j);
     // el registro entero: un botón junto a la misión (los mensajes se van solos, pero nada se pierde)
     { const r = (P as DispForja).registro; boton('registroBtn', r, () => { const x0 = Math.round(r[0] + r[2] / 2 - 9), y0 = Math.round(r[1] + r[3] / 2 - 8); ctx.fillStyle = '#d0aa5c'; for (let q = 0; q < 4; q++) ctx.fillRect(x0, y0 + q * 5, q === 3 ? 11 : 18, 2); }, () => { alternarRegistro(); Sonido.efecto('click'); }, false, false, 'registro'); }
+    // el cambio de arma (W en PC): las dos cifras, la activa encendida (reglas de Diablo 2)
+    if (!sinArmas2()) { const r0 = (P as DispForja).registro, r: Rect = [r0[0] + r0[2] + L(6), r0[1], r0[2], r0[3]]; boton('armasBtn', r, () => glifoArmas(j, r), () => { cambiarArmas(j); }); }
   } else {
     const [x, y] = P.orbes;
     orbeHud(h.veneno > 0 ? 'veneno' : h.frio > 0 ? 'helado' : 'vida', h.vida / h.vidaMax, x, y, P.O, f);
@@ -339,6 +343,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
         { const g = ctx.createRadialGradient(joy.x0, joy.y0, rad * 0.2, joy.x0, joy.y0, rad); g.addColorStop(0, 'rgba(0,0,0,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0.46)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, rad, 0, Math.PI * 2); ctx.fill(); }
         ctx.strokeStyle = 'rgba(160,128,80,0.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, rad, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = h.correr ? 'rgba(255,190,90,0.7)' : 'rgba(200,164,100,0.34)'; ctx.lineWidth = h.correr ? 1.6 : 1; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, rad * 0.62, 0, Math.PI * 2); ctx.stroke();
+        aguanteAro(j, joy.x0, joy.y0, rad, t); // (el aguante, reglas de Diablo 2)
         ctx.fillStyle = 'rgba(220,186,120,0.6)'; for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; ctx.beginPath(); ctx.arc(joy.x0 + Math.cos(a) * rad * 0.82, joy.y0 + Math.sin(a) * rad * 0.82, 1.8, 0, Math.PI * 2); ctx.fill(); }
         const pr = L(21);
         ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(kx, ky + 2, pr + 1, 0, Math.PI * 2); ctx.fill();

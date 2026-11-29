@@ -1,4 +1,5 @@
 // Crear héroe: cada clase se presenta en grande con su pose, su luz y su ficha (rol, dificultad, atributos y ramas).
+import { llaveExtremo } from './reglas_ui';
 import { ctx, W, H, E, RES, pulso } from '../nucleo/lienzo';
 import { texto, T, TT, boton, marco, dentro, envolver, TITULO } from './comun';
 import { SEL_N, SEL_ENT, SEL_FPS } from '../motor/vigilia';
@@ -328,6 +329,7 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   const iy = angosto ? 104 : H - 60;
   inp.style.display = 'block'; inp.style.left = `${r.left + (cx - 160) * kk}px`; inp.style.top = `${r.top + iy * kk}px`; inp.style.width = `${220 * kk - 16}px`; inp.placeholder = T('Nombre del héroe', 'Hero name');
   if (boton(T('Crear', 'Create'), cx + 70, iy - 2, 90, 32, { activo: inp.value.trim().length > 0 }) && inp.value.trim()) accion = 'crear';
+  llaveExtremo(W < 760 ? cx - 160 : cx + 168, W < 760 ? iy + 38 : iy, 150); // (una sola vida: la Marca se apaga al morir, reglas de Diablo 2)
   if (boton(T('Volver', 'Back'), 16, 16, 90, 30, { tam: 13 })) accion = 'volver';
   return { accion, sel };
 }

@@ -23,6 +23,7 @@ import type { Habilidad } from '../datos/clases';
 import { cl } from './forja_taller';
 import { geometria, tallarMarco, grabarTeclas, cajaAtajos, rectAtajo, grabarAtajos, type Geo } from './forja_panel';
 import { textoPixel, anchoPixel } from './letra_pixel';
+import { aguantePlaca } from './reglas_ui';
 import { pulsoHud, latido, grietas, enPiedra, grietasLuz, grietasHondas, marcaFondo, marcaChispas, sangreRacha, cenizaJefe, velaMana, estadosOrbe, type Pulso } from './forja_viva';
 import { reliquiaClase, AYUDA_RELIQUIA } from './forja_reliquia';
 import { alternarRegistro, registroAbierto } from './registro';
@@ -249,6 +250,7 @@ export function dibujarHudForja(j: Juego, t: number): boolean {
       if (gf) { const ox = p.x + Math.floor((tt.plW - gf[0].length) / 2) + (est === 'presionado' ? 1 : 0), oy = p.y + Math.floor((tt.plH - gf.length) / 2) + (est === 'presionado' ? 1 : 0), claro = p.id === 'registro' || h.correr;
         ctx.fillStyle = 'rgba(0,0,0,0.6)'; gf.forEach((f, yy) => { for (let xx = 0; xx < f.length; xx++) if (f[xx] === '#') ctx.fillRect(dx(ox + xx + 1), dy(oy + yy + 1), D, D); });
         gf.forEach((f, yy) => { ctx.fillStyle = claro ? (yy < 2 ? '#f0d898' : yy > gf.length - 3 ? '#a8823c' : '#d0aa5c') : '#8a8478'; for (let xx = 0; xx < f.length; xx++) if (f[xx] === '#') ctx.fillRect(dx(ox + xx), dy(oy + yy), D, D); }); }
+      if (p.id === 'correr') aguantePlaca(j, dx(p.x), dy(p.y), tt.plW, tt.plH, D, t); // (el aguante, reglas de Diablo 2)
       // puntos para repartir: una gema que parpadea en la esquina
       if ((p.id === 'pers' && d.puntosAtrib > 0) || (p.id === 'habs' && d.puntosHab > 0)) { ctx.fillStyle = Math.floor(t * 2) % 2 ? '#ffd060' : '#a07020'; ctx.fillRect(dx(p.x + tt.plW - 5), dy(p.y + 1), 4 * D, 4 * D); ctx.fillStyle = '#fff4c0'; ctx.fillRect(dx(p.x + tt.plW - 5), dy(p.y + 1), D, D); } });
     rectos['btn_' + p.id] = r;

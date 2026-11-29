@@ -40,6 +40,7 @@ import { seguirPoderes, itemsPoderes, dibujarArcos, dibujarCombustion, poderesVi
 import { seguirPresencias, itemsPresencias, presenciasVivas, alfaInvocado, aroInvocado, rimHeroe, tieneEstilo } from './presencias';
 import { vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, type Forma } from './formas';
 import { tajoHeroe, torbellinoAro, tajoAplica } from './tajos';
+import { itemsReglas } from './reglas_mundo';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { siluetaCuadro } from '../motor/assets';
@@ -683,6 +684,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsSuelo(ctx, aPant, dtCuadro)) items.push(it);
   for (const it of itemsPoderes(ctx, aPant)) items.push(it);
   for (const it of itemsPresencias(ctx, j, aPant, tiempo)) items.push(it);
+  for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
   tajoPend = null;
   // el tajo del héroe va justo después de su cuerpo (lo de delante, un muro o una columna, lo tapa) salvo sobre los
   // enemigos pegados que tiene delante (hasta 1,1 casillas): ahí se pinta otra vez justo después de cada uno, recortado a

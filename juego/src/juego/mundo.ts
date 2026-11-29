@@ -51,6 +51,11 @@ export type Dir = 's' | 'so' | 'o' | 'no' | 'n' | 'ne' | 'e' | 'se';
 export type Accion = 'quieto' | 'caminar' | 'correr' | 'atacar' | 'lanzar' | 'herido' | 'morir';
 import { SENSACION, sensacionDe } from './sensacion';
 import { golpeEnClase, zancadaClase, golpesClase } from './anim';
+// (reglas de Diablo 2, 29 nov 2026: inmunidades, maldiciones al héroe, aguante, cambio de arma, cadáver, una sola vida y el Ceniciento)
+import { asignarInmunidad, resMonstruo, inmuneGolpe, vigilarQuiebres } from './inmunes';
+import { asignarMaldiciente, pasoMaldiciones } from './maldiciones';
+import { gastoAguante, puedeCorrer } from './aguante';
+import { actualizarMerc, mercMuere } from './merc';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
 /** Rumbo en el piso: 0° = se (x+), 45° = s, 90° = so ... */
 export function dirDe(dx: number, dy: number): Dir {
@@ -588,6 +593,8 @@ function poblar(z: Zona, d: DatosHeroe, entrada?: string): Monstruo[] {
     // con más cuerpos, cada baja común da menos experiencia y suelta botín menos seguido (por hora queda como antes)
     if (dens) for (const m of out) if (m.calidad === 0 && !m.def.jefe) { m.xp *= dens.xp; (m as any).fBotin = dens.botin; }
   }
+  // (reglas de Diablo 2) quién es inmune a qué en Pesadilla e Infierno, y quién maldice
+  for (const m of out) { asignarInmunidad(m, dif); asignarMaldiciente(m, z.nivel, dif); }
   return out;
 }
 /** Lo que oyen los de alrededor de `m` (un golpe, un quejido): a 6,5 casillas si se ve, a 3 aunque haya un muro. */
@@ -761,8 +768,10 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
     if (crit) d *= e === 'fisico' || e === 'sangre' ? 2 : 1.5;
     let res = 0;
     if (v.tipo === 'heroe') { res = h.c.res[e] ?? 0; if (e === 'fisico') res = h.c.reduc_dano; }
-    else { const m = v as Monstruo; res = m.res[e] ?? 0; if (m.maldicion) { res += m.maldicion.res; if (e === 'fisico' && m.maldicion.amplificar) res -= m.maldicion.amplificar; } }
+    else { const m = v as Monstruo; res = resMonstruo(m, e, g.deHeroe ? h : null); if (m.maldicion && e === 'fisico' && m.maldicion.amplificar) res -= m.maldicion.amplificar; }
     if (g.fuente && g.fuente.tipo === 'monstruo' && (g.fuente as Monstruo).maldicion?.debilitar) d *= 1 - (g.fuente as Monstruo).maldicion!.debilitar / 100;
+    // inmune (resistencia de 100 o más, ver inmunes.ts): ese daño no entra, ni su estado
+    if (v.tipo !== 'heroe' && res >= 100) { if (d > 0) inmuneGolpe(j, v as Monstruo, e); continue; }
     d *= 1 - clamp(res, -100, 95) / 100;
     if (e === 'veneno') { v.veneno = Math.max(v.veneno, 2.5); v.venenoDps = Math.max(v.venenoDps, d / 2.5); total += d * 0.2; continue; }
     if (e === 'frio') { v.frio = Math.max(v.frio, 2.5 + (v.tipo === 'heroe' ? 0 : 1)); if (v.tipo !== 'heroe' && R() < 0.15 && !(v as Monstruo).def.jefe) v.congelado = 1.2; else if (v.tipo === 'heroe' && R() < 0.06 * (1 - clamp(res, 0, 90) / 100)) v.congelado = Math.max(v.congelado, 0.6); }
@@ -796,6 +805,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   if (v.tipo === 'heroe' && total > 0 && partes.some(([e, c]) => e === 'fuego' && c > 0)) (h as any).ardeT = j.t;
   // la armadura de Thor: cada tramo le quita daño
   if ((v as any).invocaId === 'thor') total *= 1 - Math.min(45, ((v as any).tramoThor ?? 0) * 8) / 100;
+  else if ((v as any).reduMerc) total *= 1 - (v as any).reduMerc; // (el Ceniciento: su casco y su pecho, merc.ts)
   // el golpe se siente en el cuerpo: un retroceso corto (solo visual) lejos de quien pega
   if (total > 0 && g.fuente && g.fuente !== v) { const sx = v.x - g.fuente.x, sy = v.y - g.fuente.y, sl = Math.hypot(sx, sy) || 1; v.sacud = { dx: sx / sl, dy: sy / sl, t: j.t, k: Math.max(0.5, Math.min(1.8, sensacionDe(g.fuente).peso / sensacionDe(v).peso)) }; }
   v.vida -= total;
@@ -1101,6 +1111,7 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   if (g?.arma && !m.dueno) efectoLegMuerte(j, m);
   m.muerto = true; m.acc = 'morir'; m.t = 0; m.tMuerto = 0; m.vida = 0;
   const h = j.heroe;
+  if (m.dueno && m.invocaId === 'merc') { mercMuere(j, m); return; }
   if (m.dueno && m.invocaId === 'thor') {
     // Thor no muere: se echa a descansar y vuelve solo en 60 s (o al llegar al pueblo), sin castigo
     (h.d.thor ??= {}).descanso = 60;
@@ -2036,6 +2047,7 @@ export function actualizar(j: Juego, dt: number) {
   // (entrega 10, tercera vuelta) nadie queda pegado al muro: el que no avanza (quieto, esperando, pegando, empujado por otro o
   // por un golpe) no pasaba por `apartarDeMuros` y podía quedar a 0,1 de la roca (a1_mina1, a2_tumbas1)
   if (!(globalThis as any).__esquinaVieja) for (const m of j.monstruos) if (!m.muerto) apartarDeMuros(j.zona, m);
+  try { vigilarQuiebres(j, dt); pasoMaldiciones(j, dt); actualizarMerc(j, dt); gastoAguante(j, dt); } catch (e) { (globalThis as any).__fallosReglas = ((globalThis as any).__fallosReglas ?? 0) + 1; if ((globalThis as any).__fallosReglas < 3) console.error(e); }
   try { actualizarTrampas(j, dt); } catch (e) { (globalThis as any).__fallosTrampa = ((globalThis as any).__fallosTrampa ?? 0) + 1; if ((globalThis as any).__fallosTrampa < 3) console.error(e); } // (un error acá apagaba el resto de `actualizar`)
   // charcos que crecen bajo los muertos y rastro de sangre del que huye herido
   for (const mc of j.manchas) { if (mc.forma === 'charco' && mc.t < 10) mc.t += dt; if (mc.rmax && mc.r < mc.rmax) mc.r = Math.min(mc.rmax, mc.r + (mc.rmax - mc.r) * dt * 0.45 + dt * 0.02); }
@@ -2334,16 +2346,18 @@ function actualizarHeroe(j: Juego, dt: number) {
   }
   // caminar
   // cada clase con su paso: los livianos son un poco más veloces y los de armadura un poco menos (antes las ocho iban igual)
-  const vel = (h.correr ? 5.4 : 3.4) * (PASO_CLASE[h.d.clase] ?? 1) * (1 + h.c.vel_mover / 100) * (h.frio > 0 ? 0.6 : 1);
+  // (aguante, reglas de Diablo 2: sin aliento camina aunque esté en correr, ver aguante.ts)
+  const corre = h.correr && puedeCorrer(j, !!(h.camino && h.camino.length));
+  const vel = (corre ? 5.4 : 3.4) * (PASO_CLASE[h.d.clase] ?? 1) * (1 + h.c.vel_mover / 100) * (h.frio > 0 ? 0.6 : 1);
   if (h.camino && h.camino.length) {
     const [tx, ty] = h.camino[0];
     if (moverHacia(j, h, tx, ty, vel, dt, h.camino.length === 1)) h.camino.shift();
-    if (h.acc !== (h.correr ? 'correr' : 'caminar')) { h.acc = h.correr ? 'correr' : 'caminar'; }
+    if (h.acc !== (corre ? 'correr' : 'caminar')) { h.acc = corre ? 'correr' : 'caminar'; }
     // un paso por cada pie que apoya: media zancada
-    const medio = (zancadaClase(h.d.clase, h.correr ? 'correr' : 'caminar') ?? (h.correr ? ZANCADA.correr : ZANCADA.caminar)) * (ALTO_CLASE[h.d.clase] ?? 1) / 2;
+    const medio = (zancadaClase(h.d.clase, corre ? 'correr' : 'caminar') ?? (corre ? ZANCADA.correr : ZANCADA.caminar)) * (ALTO_CLASE[h.d.clase] ?? 1) / 2;
     const pie = Math.floor((h.recorrido ?? 0) / medio);
     // (héroe vivo: el paso suena según el piso cuando el pie apoya de verdad, desde render/heroe_vivo.ts; `__pasosViejos` el de antes)
-    if (pie !== h.pasoT) { h.pasoT = pie; if (!heroeVivo() || (window as any).__pasosViejos) sonar(j, 'paso', h.x, h.y, (h.correr ? 0.4 : 0.3) * (SENSACION[h.d.clase]?.paso ?? 1)); }
+    if (pie !== h.pasoT) { h.pasoT = pie; if (!heroeVivo() || (window as any).__pasosViejos) sonar(j, 'paso', h.x, h.y, (corre ? 0.4 : 0.3) * (SENSACION[h.d.clase]?.paso ?? 1)); }
     if (!h.camino.length) h.camino = null;
   } else if (h.acc === 'caminar' || h.acc === 'correr') h.acc = 'quieto';
 }
@@ -2409,7 +2423,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
     if (!m.objetivo) { let bd = 8; for (const e of enem) { const d = dist(e.x, e.y, m.x, m.y); if (d < bd) { bd = d; m.objetivo = e; } } }
     if (m.objetivo) { pelear(j, m, m.objetivo, dt, lento); return; }
     const d = dist(m.x, m.y, h.x, h.y);
-    if (m.invocaId === 'thor') { seguirThor(j, m, d, dt); return; }
+    if (m.invocaId === 'thor' || m.invocaId === 'merc') { seguirThor(j, m, d, dt); return; }
     // Thor galopa si el héroe corre (o si quedó lejos)
     const galopa = m.invocaId === 'thor' && (h.acc === 'correr' || d > 7);
     if (d > 3) { moverHacia(j, m, h.x, h.y, m.vel * (galopa ? 1.8 : 1.4), dt); m.acc = (galopa ? 'correr' : 'caminar') as any; } else if (m.acc === 'caminar' || (m.acc as string) === 'correr') m.acc = 'quieto';

@@ -47,6 +47,9 @@ import { hud } from './hud_rects';
 import { registrarUI, encimaRejilla, clicIzqBolsaD2, clicDerBolsaD2, soltarSobreD2, clicEquipoD2, panelRelicario, panelFavor, premioD2, alHablarD2, opcionesD2, precioVentaD2, noSeVende, lineasD2, modoId } from './objetos_d2_ui';
 import { stockCurandera, reponer, esTomo, esPergaminoId, esRelicario, esLanzable } from '../juego/objetos_d2';
 import { sinIdentificar } from '../juego/identificar';
+// (reglas de Diablo 2, 29 nov 2026: ver reglas_ui.ts)
+import { lineaInmune, pestanasArmas, panelMerc, menuMerc, calaveraCuerpo, malesSuelto, fraccionAguante } from './reglas_ui';
+import { cadaveresEn } from '../juego/cadaveres';
 const BAR_H = 120;
 const barraY = () => H - BAR_H;
 const barraX = () => Math.round((W - 800) / 2);
@@ -216,7 +219,7 @@ export function dibujarBarra(j: Juego, t: number) {
   }
   // el nivel: sello de latón en la cumbre del orbe de vida
   // (la punta de la ojiva: el eje cae entre dos pixeles de la barra, en x = 62, y el rosetón tapa el que estaba tallado)
-  { const z = Z('orbe_vida'), cx = bx + z.x + z.w / 2, cy = by + 16; selloNivel(h.d, cx, cy, 1, j.t); pistaRoseton(h.d, cx, cy, 14); }
+  { const z = Z('orbe_vida'), cx = bx + z.x + z.w / 2, cy = by + 16; selloNivel(h.d, cx, cy, 1, j.t); pistaRoseton(h.d, cx, cy, 14); malesSuelto(j, bx + z.x + z.w + 6, by - 4, j.t); }
   // habilidades izq y der
   for (const [id, lado] of [['habilidad_izq', 'izq'], ['habilidad_der', 'der']] as const) {
     const z = Z(id); const hb = habilidadDe(h.d[lado]);
@@ -254,7 +257,9 @@ export function dibujarBarra(j: Juego, t: number) {
   // aguante = barra de correr (indicador)
   // (una placa de metal grabada, no una barra lisa de color: latón cuando corre, hierro cuando camina)
   const za = Z('barra_aguante');
-  { const ax = bx + za.x + 1, ay = by + za.y + 2, aw = za.w - 2, ah = za.h - 4, g = ctx.createLinearGradient(0, ay, 0, ay + ah);
+  { const fa = fraccionAguante(j), ax = bx + za.x + 1, ay = by + za.y + 2, aw = Math.max(2, Math.round((za.w - 2) * fa.k)), ah = za.h - 4, g = ctx.createLinearGradient(0, ay, 0, ay + ah);
+    if (fa.k < 0.999) { ctx.fillStyle = '#1a120c'; ctx.fillRect(ax, ay, za.w - 2, ah); }
+    if (fa.agotado) { g.addColorStop(0, '#c04020'); g.addColorStop(1, '#601808'); } else
     if (h.correr) { g.addColorStop(0, '#d8b450'); g.addColorStop(0.45, '#a8862e'); g.addColorStop(1, '#6a5018'); } else { g.addColorStop(0, '#7a7a78'); g.addColorStop(0.45, '#56565a'); g.addColorStop(1, '#333338'); }
     ctx.fillStyle = g; ctx.fillRect(ax, ay, aw, ah); ctx.fillStyle = h.correr ? 'rgba(255,240,180,0.55)' : 'rgba(255,255,255,0.25)'; ctx.fillRect(ax, ay, aw, 1); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(ax, ay + ah - 1, aw, 1);
     const tx = bx + za.x + za.w / 2, ty = by + za.y + 10, s = h.correr ? T('Corriendo (R)', 'Running (R)') : T('Caminando (R)', 'Walking (R)');
@@ -451,7 +456,8 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
     ctx.fillStyle = '#c01818'; ctx.fillRect(x + 4, y + 20, (w - 8) * Math.max(0, m.vida / m.vidaMax), 6);
     const col = m.calidad >= 2 ? '#c8a050' : m.calidad === 1 ? '#6c8cff' : m.dueno ? '#80ff80' : '#e0e0e0';
     texto(TT(m.nombre) || TT(m.def.nombre), W / 2, y + 15, { alin: 'center', color: col });
-    if (m.mods.length && m.calidad >= 1) texto(m.mods.map((id) => ({ rapido: T('Veloz', 'Swift'), piel_piedra: T('Piel de piedra', 'Stoneskin'), ardiente: T('Ardiente', 'Fire Enchanted'), helado: T('Helado', 'Cold Enchanted'), electrico: T('Eléctrico', 'Lightning'), vampiro: T('Sediento', 'Thirsting'), maldito: T('Maldito', 'Cursed'), fuerte: T('Bruto', 'Brute'), espectral: T('Espectral', 'Spectral') } as any)[id]).join(', '), W / 2, y + 44, { alin: 'center', color: '#c8a050', tam: 11 });
+    if (m.mods.length && m.calidad >= 1) texto(m.mods.map((id) => ({ rapido: T('Veloz', 'Swift'), piel_piedra: T('Piel de piedra', 'Stoneskin'), ardiente: T('Ardiente', 'Fire Enchanted'), helado: T('Helado', 'Cold Enchanted'), electrico: T('Eléctrico', 'Lightning'), vampiro: T('Sediento', 'Thirsting'), maldito: T('Maldito', 'Cursed'), fuerte: T('Bruto', 'Brute'), espectral: T('Espectral', 'Spectral'), agorero: T('Agorero', 'Doomcaller') } as any)[id]).join(', '), W / 2, y + 44, { alin: 'center', color: '#c8a050', tam: 11 });
+    lineaInmune(m, W / 2, y + (m.mods.length && m.calidad >= 1 ? 58 : 44));
   }
   // mensajes
   if (E.tactil && !hud.forjaMsg) { mensajesTactil(j); return; }
@@ -651,8 +657,10 @@ function panelInv(j: Juego, x: number, y: number, t: number) {
       if (E.clicIzq) { E.clicIzq = false; if (!clicEquipoD2(j, o, [ex, ey, e.w, e.h])) clicEquipo(j, cas); }
     }
   }
+  { const ea = EQUIPO_HUD.find((e) => e.id === 'arma'); if (ea) pestanasArmas(j, x + ea.x, y + ea.y, ea.w); }
   rejillaObjetos(j, h.d.bolsa, x + BOLSA_HUD.x, y + BOLSA_HUD.y, BOLSA_W, BOLSA_H, t, 'bolsa', act);
   panelThor(j, x - 128, y + 40, t);
+  panelMerc(j, x - 256, y + 40, t);
 }
 /** El panel de Thor, pegado al inventario: su retrato, sus stats y sus dos casillas (collar y barda). */
 function panelThor(j: Juego, x: number, y: number, t: number) {
@@ -1322,8 +1330,8 @@ function panelTienda(j: Juego, x: number, y: number, t: number) {
   rejillaObjetos(j, ui.tienda, x + 15, y + 44, 10, 10, t, 'tienda');
   texto(`${T('Tu oro', 'Your gold')}: ${h.d.oro.toLocaleString()}`, x + 18, y + 44 + 10 * CELDA_INV + 22, { color: '#e8c050' });
   if (ui.tiendaTipo === 'herrero') {
-    let costo = 0; for (const o of Object.values(h.d.equipo)) if (o && o.durabMax) costo += Math.round((o.durabMax - o.durab) * (o.precio / o.durabMax) * 0.4 + (o.durab < o.durabMax ? 2 : 0));
-    if (boton(`${T('Reparar todo', 'Repair all')} (${costo})`, x + 150, y + 44 + 10 * CELDA_INV + 6, 156, 26, { tam: 12, activo: costo > 0 && h.d.oro >= costo })) { if (costo > 0 && h.d.oro >= costo) { h.d.oro -= costo; for (const o of Object.values(h.d.equipo)) if (o) o.durab = o.durabMax; Sonido.efecto('reparar'); recalc(j); } E.clicIzq = false; }
+    let costo = 0; for (const o of [...Object.values(h.d.equipo), h.d.armas2?.arma, h.d.armas2?.izq]) if (o && o.durabMax) costo += Math.round((o.durabMax - o.durab) * (o.precio / o.durabMax) * 0.4 + (o.durab < o.durabMax ? 2 : 0));
+    if (boton(`${T('Reparar todo', 'Repair all')} (${costo})`, x + 150, y + 44 + 10 * CELDA_INV + 6, 156, 26, { tam: 12, activo: costo > 0 && h.d.oro >= costo })) { if (costo > 0 && h.d.oro >= costo) { h.d.oro -= costo; for (const o of [...Object.values(h.d.equipo), h.d.armas2?.arma, h.d.armas2?.izq]) if (o) o.durab = o.durabMax; Sonido.efecto('reparar'); recalc(j); } E.clicIzq = false; }
   }
   // cómo se usa la tienda, siempre a la vista
   texto(ui.tiendaTipo === 'vidente' ? (E.tactil ? T('Toca un objeto: apostar por él', 'Tap an item: gamble for it') : T('Clic izquierdo: apostar por un objeto', 'Left click: gamble for an item')) : (E.tactil ? T('Toca un objeto: ver su ficha y comprar', 'Tap an item: see it and buy') : T('Clic izquierdo o derecho: comprar', 'Left or right click: buy')), x + 18, y + 44 + 10 * CELDA_INV + 44, { tam: 11, color: '#c0b090' });
@@ -1409,6 +1417,7 @@ function panelDialogo(j: Juego, x: number, y: number) {
   envolver(ui.dialogoTexto ?? '', 280, 14).slice(0, 12).forEach((l, i) => texto(l, x + 20, y + 72 + i * 18, { tam: 14, color: '#e0d0b0' }));
   let by = y + 300;
   const op = (s: string, f: () => void, color?: string) => { if (boton(s, x + 15, by, 290, 26, { tam: 12, color })) { E.clicIzq = false; f(); } by += 30; };
+  if (menuMerc(j, n, op)) return; // (Hald, capitán de los Cenicientos: contratar y levantar al Ceniciento)
   if (eleccion?.eleccion) {
     eleccion.eleccion.opciones.forEach((o, i) => {
       const ls = envolver(TT(o.texto), 270, 12), hb = 14 + ls.length * 15;
@@ -1738,6 +1747,8 @@ export function dibujarMapa(j: Juego, grande: boolean) {
     if (m.def.jefe && visto(m.x, m.y)) { const [a, b] = p(m.x, m.y); signoMapa('jefe', a, b, k); usados.add('jefe'); continue; }
     if ((m.calidad >= 2 || m.dueno) && dist2(m.x, m.y, h.x, h.y) < 400) { const [a, b] = p(m.x, m.y); ctx.fillStyle = '#000'; ctx.fillRect(Math.round(a) - 2, Math.round(b) - 2, 4, 4); ctx.fillStyle = m.dueno ? '#50ff50' : '#ff5028'; ctx.fillRect(Math.round(a) - 1, Math.round(b) - 1, 2, 2); }
   }
+  // tu cuerpo (Pesadilla e Infierno): una calavera de hueso donde caíste, para volver a buscarlo
+  for (const { c } of cadaveresEn(h.d, z.id)) { const [a, b] = p(c.x, c.y); if (!grande && (Math.abs(a - cx) > 84 || Math.abs(b - cy) > 76)) continue; calaveraCuerpo(a, b, k, j.t); if (grande) etiqueta(T('Tu cuerpo', 'Your corpse'), a, b - 7 * k - 2, '#e8dcc0'); }
   for (const n of j.npcs) {
     const [a, b] = p(n.x, n.y), mq = marcaNpc(n.npc, h.d);
     signoMapa(mq === '!' ? 'oferta' : mq === '?' ? 'entrega' : 'npc', a, b, k); usados.add(mq === '!' ? 'oferta' : mq === '?' ? 'entrega' : 'npc');

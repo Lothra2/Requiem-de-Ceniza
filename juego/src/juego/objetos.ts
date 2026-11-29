@@ -8,7 +8,7 @@ import type { Base, Elemento, Stat, Ranura, Afijo, Unico } from './tipos_objetos
 import { R, entero, elegir, clamp } from '../nucleo/azar';
 
 export type Rareza = 'normal' | 'magico' | 'raro' | 'conjunto' | 'unico' | 'legendario' | 'gris';
-export type TipoObj = 'equipo' | 'pocion' | 'gema' | 'runa' | 'pergamino' | 'thor';
+export type TipoObj = 'equipo' | 'pocion' | 'gema' | 'runa' | 'pergamino' | 'thor' | 'llave' | 'relicario' | 'trofeo';
 export interface Objeto {
   uid: number;
   tipo: TipoObj;
@@ -31,8 +31,9 @@ export interface Objeto {
   tramo?: number;
   palabra?: string;
   w: number; h: number;
-  /** Pociones: 'vida' | 'mana' | 'rejuv'; tamaño 0..4. */
-  pocion?: 'vida' | 'mana' | 'rejuv';
+  /** Pociones: 'vida' | 'mana' | 'rejuv'; tamaño 0..4. Las especiales (objetos de Diablo 2, juego/objetos_d2.ts): antídoto,
+   * deshielo, aguante y las que se tiran (fuego y veneno). */
+  pocion?: 'vida' | 'mana' | 'rejuv' | 'antidoto' | 'deshielo' | 'aguante' | 'fuego' | 'veneno';
   tam?: number;
   /** Pociones apiladas en la misma casilla. Opcional: sin ella es una sola. */
   cantidad?: number;
@@ -46,6 +47,12 @@ export interface Objeto {
   efecto?: string;
   /** Id de la legendaria del arsenal (para su dibujo en el piso). */
   leg?: string;
+  /** (objetos de Diablo 2) El relicario de Santa Oria guarda lo que se le mete (opcional: vacío si falta). */
+  contenido?: { o: Objeto; x: number; y: number }[];
+  /** Cargas del tomo de identificar. */
+  cargas?: number;
+  /** Receta de artesanía con que se forjó (objetos forjados en el relicario). */
+  forja?: string;
 }
 
 let uid = Date.now() % 100000;
@@ -287,7 +294,8 @@ export function legendariaJefe(id: string, nivel: number, calidad: number): Obje
 }
 
 // ------------------------------------------------------------------ consumibles
-export const POCIONES: { pocion: 'vida' | 'mana' | 'rejuv'; tam: number; nombre: [string, string]; valor: number; precio: number; nivel: number }[] = [
+export type ClasePocion = NonNullable<Objeto['pocion']>;
+export const POCIONES: { pocion: ClasePocion; tam: number; nombre: [string, string]; valor: number; precio: number; nivel: number }[] = [
   { pocion: 'vida', tam: 0, nombre: ['Poción de vida menor', 'Minor Healing Potion'], valor: 45, precio: 30, nivel: 1 },
   { pocion: 'vida', tam: 1, nombre: ['Poción de vida ligera', 'Light Healing Potion'], valor: 90, precio: 70, nivel: 8 },
   { pocion: 'vida', tam: 2, nombre: ['Poción de vida', 'Healing Potion'], valor: 160, precio: 140, nivel: 18 },
@@ -300,8 +308,25 @@ export const POCIONES: { pocion: 'vida' | 'mana' | 'rejuv'; tam: number; nombre:
   { pocion: 'mana', tam: 4, nombre: ['Poción de maná suprema', 'Supreme Mana Potion'], valor: 300, precio: 400, nivel: 45 },
   { pocion: 'rejuv', tam: 0, nombre: ['Poción de rejuvenecer', 'Rejuvenation Potion'], valor: 35, precio: 600, nivel: 12 },
   { pocion: 'rejuv', tam: 1, nombre: ['Poción de rejuvenecer plena', 'Full Rejuvenation Potion'], valor: 100, precio: 1500, nivel: 30 },
+  // (objetos de Diablo 2, 29 nov 2026) las especiales: tres tamaños cada una. valor: segundos de resistencia (antídoto, deshielo),
+  // lo que sube el aguante, o el daño medio del frasco que se tira (fuego de golpe, veneno a lo largo de 4 s)
+  { pocion: 'antidoto', tam: 0, nombre: ['Antídoto de cardo', 'Thistle Antidote'], valor: 30, precio: 40, nivel: 1 },
+  { pocion: 'antidoto', tam: 1, nombre: ['Antídoto de Lys', 'Lys\'s Antidote'], valor: 45, precio: 90, nivel: 22 },
+  { pocion: 'antidoto', tam: 2, nombre: ['Antídoto de los Cenicientos', 'Ashen Antidote'], valor: 60, precio: 180, nivel: 44 },
+  { pocion: 'deshielo', tam: 0, nombre: ['Poción de deshielo', 'Thawing Potion'], valor: 30, precio: 40, nivel: 1 },
+  { pocion: 'deshielo', tam: 1, nombre: ['Poción de deshielo fuerte', 'Strong Thawing Potion'], valor: 45, precio: 90, nivel: 22 },
+  { pocion: 'deshielo', tam: 2, nombre: ['Brasa líquida', 'Liquid Ember'], valor: 60, precio: 180, nivel: 44 },
+  { pocion: 'aguante', tam: 0, nombre: ['Poción de aguante', 'Stamina Potion'], valor: 40, precio: 35, nivel: 1 },
+  { pocion: 'aguante', tam: 1, nombre: ['Poción de aguante fuerte', 'Strong Stamina Potion'], valor: 70, precio: 80, nivel: 22 },
+  { pocion: 'aguante', tam: 2, nombre: ['Aliento de jarl', 'Jarl\'s Breath'], valor: 100, precio: 160, nivel: 44 },
+  { pocion: 'fuego', tam: 0, nombre: ['Frasco de aceite ardiente', 'Burning Oil Flask'], valor: 18, precio: 30, nivel: 1 },
+  { pocion: 'fuego', tam: 1, nombre: ['Frasco de fuego griego', 'Wildfire Flask'], valor: 70, precio: 90, nivel: 22 },
+  { pocion: 'fuego', tam: 2, nombre: ['Frasco de la fragua', 'Forge Flask'], valor: 190, precio: 200, nivel: 44 },
+  { pocion: 'veneno', tam: 0, nombre: ['Frasco de cicuta', 'Hemlock Flask'], valor: 26, precio: 30, nivel: 1 },
+  { pocion: 'veneno', tam: 1, nombre: ['Frasco de miasma', 'Miasma Flask'], valor: 95, precio: 90, nivel: 22 },
+  { pocion: 'veneno', tam: 2, nombre: ['Frasco de la ciénaga', 'Mire Flask'], valor: 260, precio: 200, nivel: 44 },
 ];
-export function crearPocion(pocion: 'vida' | 'mana' | 'rejuv', tam: number): Objeto {
+export function crearPocion(pocion: ClasePocion, tam: number): Objeto {
   const p = POCIONES.find((x) => x.pocion === pocion && x.tam === tam) ?? POCIONES[0];
   return { uid: nuevoUid(), tipo: 'pocion', base: `pocion_${pocion}_${tam}`, rareza: 'normal', nombre: p.nombre, nivel: p.nivel, stats: [], durab: 0, durabMax: 0, huecos: 0, engarces: [], w: 1, h: 1, pocion, tam, precio: p.precio };
 }
@@ -310,6 +335,12 @@ export function pocionParaNivel(nivel: number): Objeto {
   const tam = nivel < 8 ? 0 : nivel < 18 ? 1 : nivel < 30 ? 2 : nivel < 45 ? 3 : 4;
   const q = R();
   if (q < 0.04 && nivel >= 12) return crearPocion('rejuv', nivel > 30 ? 1 : 0);
+  // (objetos de Diablo 2) una de cada catorce es especial: antídoto, deshielo, aguante o una de las que se tiran. Sale del
+  // mismo dado (no tira de más salvo para elegir cuál); `__pocionesViejas` vuelve a lo de antes
+  if (q >= 0.04 && q < 0.11 && !(globalThis as any).__pocionesViejas) {
+    const t = clamp(Math.floor(nivel / 22), 0, 2), k = R();
+    return crearPocion(k < 0.22 ? 'antidoto' : k < 0.44 ? 'deshielo' : k < 0.62 ? 'aguante' : k < 0.82 ? 'fuego' : 'veneno', t);
+  }
   return crearPocion(q < 0.6 ? 'vida' : 'mana', clamp(tam - (R() < 0.3 ? 1 : 0), 0, 4));
 }
 export function crearGema(nivel: number): Objeto {
@@ -324,7 +355,8 @@ export function crearRuna(nivel: number): Objeto {
   const r = cand.length ? cand[Math.floor(cand.length * (1 - Math.pow(R(), 0.35)))] ?? ru : ru;
   return { uid: nuevoUid(), tipo: 'runa', base: r.id, rareza: 'normal', nombre: [`Runa ${r.nombre[0]}`, `${r.nombre[1]} Rune`], nivel: r.nivel, stats: [], durab: 0, durabMax: 0, huecos: 0, engarces: [], w: 1, h: 1, precio: 100 + r.orden * 80 };
 }
-export function crearPergamino(tipo: 'portal' | 'olvido'): Objeto {
+export function crearPergamino(tipo: 'portal' | 'olvido' | 'identificar'): Objeto {
+  if (tipo === 'identificar') return { uid: nuevoUid(), tipo: 'pergamino', base: 'pergamino_identificar', rareza: 'normal', nombre: ['Pergamino de identificar', 'Scroll of Identify'], nivel: 1, stats: [], durab: 0, durabMax: 0, huecos: 0, engarces: [], w: 1, h: 1, precio: 60 };
   if (tipo === 'olvido') return { uid: nuevoUid(), tipo: 'pergamino', base: 'pergamino_olvido', rareza: 'unico', nombre: ['Lágrima del Olvido', 'Tear of Oblivion'], nivel: 1, stats: [], durab: 0, durabMax: 0, huecos: 0, engarces: [], w: 1, h: 1, precio: 5000, lore: ['Una gota que no moja. Quien la bebe olvida cómo pelear, y aprende de nuevo.', 'A drop that does not wet. Whoever drinks it forgets how to fight, and learns anew.'] };
   return { uid: nuevoUid(), tipo: 'pergamino', base: `pergamino_${tipo}`, rareza: 'normal', nombre: tipo === 'portal' ? ['Pergamino de regreso', 'Scroll of Return'] : ['Pergamino de lectura', 'Scroll of Reading'], nivel: 1, stats: [], durab: 0, durabMax: 0, huecos: 0, engarces: [], w: 1, h: 1, precio: 50 };
 }
@@ -380,7 +412,7 @@ export function botin(nivel: number, calidad: number, hallazgo: number, oroExtra
     if (k < 0.42) { out.push({ obj: pocionParaNivel(nivel) }); continue; }
     if (k < 0.46) { out.push({ obj: crearGema(nivel) }); continue; }
     if (k < 0.475 && nivel > 4) { out.push({ obj: crearRuna(nivel) }); continue; }
-    if (k < 0.49) { out.push({ obj: crearPergamino('portal') }); continue; }
+    if (k < 0.49) { out.push({ obj: k < 0.4825 && !(globalThis as any).__sinIdViejo ? crearPergamino('identificar') : crearPergamino('portal') }); continue; }
     // lo común, lo mágico y lo raro a veces se tira para la clase; los únicos, legendarios y conjuntos siguen siendo suerte pura
     const rz = tirarRareza(calidad, hallazgo, nivel);
     const paraClase = !!clase && !botinViejo() && (rz === 'normal' || rz === 'magico' || rz === 'raro') && R() < bt('clase');
@@ -405,7 +437,9 @@ export function tirarRareza(calidad: number, hallazgo: number, nivel = 99): Rare
 }
 
 export const COLOR_RAREZA: Record<Rareza, string> = { normal: '#d8d0c0', gris: '#8a8a8a', magico: '#6c8cff', raro: '#ffe060', conjunto: '#40d040', unico: '#c8a050', legendario: '#ff8a20' };
-export const colorObj = (o: Objeto) => (o.tipo === 'runa' ? '#ffa040' : o.tipo === 'gema' ? '#d0d0d0' : COLOR_RAREZA[o.rareza]);
+/** El cobre de lo forjado en el relicario (Diablo 2 tiene el naranja de lo artesanal; acá el legendario ya es naranja). */
+export const COLOR_FORJA = '#e07848';
+export const colorObj = (o: Objeto) => (o.tipo === 'runa' ? '#ffa040' : o.tipo === 'gema' ? '#d0d0d0' : o.forja ? COLOR_FORJA : COLOR_RAREZA[o.rareza]);
 export const ranuraDe = (o: Objeto): Ranura | null => (o.tipo === 'equipo' ? baseDe(o)?.ranura ?? null : null);
 
 /** Nombre corto de cada stat para el tooltip. */

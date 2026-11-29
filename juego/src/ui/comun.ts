@@ -13,6 +13,7 @@ import type { Raster } from '../../../src/engine/core/raster';
 import { iconoObjeto3D, iconoDeLoot, iconoDeArma } from '../../../src/engine/gotico/iconos3d';
 import { aLoot, arma3dDe } from './loot';
 import { iconoArma3D } from '../../../src/engine/gotico/hud';
+import { iconoD2, lineasD2 } from './objetos_d2_ui';
 
 export let IDI: 0 | 1 = 0;
 export const fijarIdioma = (i: 0 | 1) => { IDI = i; };
@@ -163,6 +164,7 @@ export function iconoThor(o: Objeto, x: number, y: number, w: number, h: number,
 }
 export function icono(o: Objeto, x: number, y: number, w: number, h: number, t = 0) {
   if (o.tipo === 'thor' && iconoThor(o, x, y, w, h, t)) return;
+  if (iconoD2(o, x, y, w, h, t)) return;
   if (icono3D(o, x, y, w, h)) return;
   const b = baseDe(o);
   const cx = x + w / 2, cy = y + h / 2;
@@ -253,6 +255,8 @@ export function icono(o: Objeto, x: number, y: number, w: number, h: number, t =
 
 // ------------------------------------------------------------------ tooltip de objeto
 export function lineasObjeto(o: Objeto, h?: { nivel: number; fue: number; des: number; clase: string; conjuntos?: Record<string, number> }): [string, string][] {
+  // (objetos de Diablo 2) lo no identificado y lo nuevo tienen su ficha
+  { const d2 = lineasD2(o, h); if (d2) return d2; }
   const b = baseDe(o);
   const out: [string, string][] = [];
   out.push([TT(o.nombre), colorObj(o)]);

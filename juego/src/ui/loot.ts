@@ -19,9 +19,13 @@ export function aLoot(o: Objeto): LootItem {
   let base: any = { cat: 'consumable', icon: 'scroll_portal' };
   let diseno: any;
   let grado: number | undefined;
-  if (o.tipo === 'pocion') base = { cat: 'potion', kind: o.pocion === 'vida' ? 'health' : o.pocion === 'mana' ? 'mana' : 'rejuv', size: ['minor', 'light', 'normal', 'greater', 'super'][o.tam ?? 0] };
+  // (objetos de Diablo 2) las pociones especiales con su color del motor (los frascos que se tiran llevan encima su ícono de pixel)
+  if (o.tipo === 'pocion') base = { cat: 'potion', kind: ({ vida: 'health', mana: 'mana', rejuv: 'rejuv', antidoto: 'antidoto', deshielo: 'thawing', aguante: 'aguante', fuego: '#ff6a20', veneno: '#6ac41c' } as Record<string, string>)[o.pocion ?? 'vida'] ?? 'health', size: ['minor', 'light', 'normal', 'greater', 'super'][Math.min(4, (o.tam ?? 0) + (['antidoto', 'deshielo', 'aguante'].includes(o.pocion ?? '') ? 1 : 0))] };
   else if (o.tipo === 'gema') { const g = Object.keys(GEMA).find((x) => o.base.startsWith(x)) ?? 'rubi'; base = { cat: 'gem', kind: GEMA[g], grade: GRADO(o.base) }; }
   else if (o.tipo === 'runa') { const r = RUNAS.find((x) => x.id === o.base); base = { cat: 'rune', index: ((r?.orden ?? 1) - 1) % 12 }; }
+  else if (o.base === 'pergamino_identificar') base = { cat: 'consumable', icon: 'scroll_identify' };
+  else if (o.base === 'tomo_identificar') { base = { cat: 'offhand', icon: 'tome' }; diseno = { face: '#5a2416' }; }
+  else if (o.tipo === 'llave') base = { cat: 'consumable', icon: 'key' };
   else if (o.tipo === 'pergamino') base = { cat: 'consumable', icon: 'scroll_portal' };
   else if (o.tipo === 'thor') base = o.base === 'thor_collar' ? { cat: 'jewel', icon: 'amulet' } : { cat: 'armor', slot: 'chest', line: 'placas', tier: Math.min(5, o.tramo ?? 1) };
   else if (b) {

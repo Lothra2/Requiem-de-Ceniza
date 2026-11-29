@@ -1013,6 +1013,32 @@ const EFECTOS: Record<string, Fx> = {
     campanaFM(o, t + 0.13, 990 * p, 1.2, 0.15);
     return 1.4;
   },
+  /** (objetos de Diablo 2) Identificar: el pergamino que se desenrolla, un soplo que sube y tres notas de vidrio que se abren. */
+  identificar(o, t, p) {
+    silbido(o, t, 600 * p, 2400 * p, 1200 * p, 0.32, 0.8, 0.12, ROSA);
+    chasquido(o, t + 0.02, 2600 * p, 3, 0.12, 0.02);
+    [784, 988, 1319].forEach((f, i) => campanaFM(o, t + 0.12 + i * 0.07, f * p, 0.9, 0.1 - i * 0.015));
+    return 1.3;
+  },
+  /** El relicario funde: un rugido grave de fragua, chisporroteo, el metal que se asienta y una campana de bronce. */
+  transmutar(o, t, p) {
+    { const g = gan(0, o); env(g.gain, t, 0.12, 0.42, 0.7); const b = filt('lowpass', 220 * p, 1.2, g); b.frequency.linearRampToValueAtTime(900 * p, t + 0.55); ruido(t, t + 1.0, b, ROSA); }
+    for (let i = 0; i < 9; i++) chasquido(o, t + 0.1 + Math.random() * 0.55, (1800 + Math.random() * 3200) * p, 6, 0.07 + Math.random() * 0.06, 0.012);
+    golpeSordo(o, t + 0.68, 120 * p, 52, 0.7, 0.35);
+    campanaFM(o, t + 0.7, 330 * p, 1.6, 0.16); campanaFM(o, t + 0.74, 495 * p, 1.4, 0.09);
+    return 2.4;
+  },
+  /** La llave que entra y gira: dos chasquidos metálicos y el pestillo. */
+  llave(o, t, p) {
+    chasquido(o, t, 4200 * p, 8, 0.18, 0.015); chasquido(o, t + 0.11, 3100 * p, 7, 0.2, 0.02);
+    golpeSordo(o, t + 0.2, 600 * p, 260 * p, 0.35, 0.06); chasquido(o, t + 0.21, 1800 * p, 4, 0.22, 0.03);
+    return 0.5;
+  },
+  /** Cerrado: el pestillo que no cede, dos golpes secos. */
+  cerrado(o, t, p) {
+    for (const d of [0, 0.09]) { golpeSordo(o, t + d, 420 * p, 200 * p, 0.4, 0.05); chasquido(o, t + d, 2300 * p, 5, 0.12, 0.015); }
+    return 0.3;
+  },
   objeto_unico(o, t, p) {
     golpeSordo(o, t, 80, 35, 0.5, 0.5);
     [330, 392, 494, 659].forEach((f, i) => campanaFM(o, t + i * 0.09, f * p, 1.8, 0.13));

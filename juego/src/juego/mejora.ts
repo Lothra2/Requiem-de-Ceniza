@@ -4,6 +4,7 @@
 import { calcular, cumpleReq, type Casilla, type Calc, type DatosHeroe } from './heroe';
 import { baseDe, type Objeto } from './objetos';
 import { afinidadDe } from '../datos/arsenal';
+import { sinIdentificar } from './identificar';
 
 /** Las clases que pegan con hechizos: para ellas el arma vale por lo que le suma a los hechizos. */
 const LANZAN = new Set(['arcanista', 'nigromante', 'druida']);
@@ -41,6 +42,8 @@ const resDe = (c: Calc) => Math.max(0, c.res.fuego) + Math.max(0, c.res.frio) + 
 export function cuantoMejora(d: DatosHeroe, o: Objeto): Mejora | null {
   const cas = casillaDe(d, o); const b = baseDe(o);
   if (!cas || !b) return null;
+  // (objetos de Diablo 2) lo no identificado no se juzga: la casilla muestra "?" y la ficha no compara
+  if (sinIdentificar(o)) return null;
   const actual = d.equipo[cas];
   if (actual === o) return null;
   const eq = { ...d.equipo, [cas]: o };
@@ -65,8 +68,8 @@ export function cuantoMejora(d: DatosHeroe, o: Objeto): Mejora | null {
 const memo = new Map<number, { k: string; m: Mejora | null }>();
 export function mejoraCacheada(d: DatosHeroe, o: Objeto): Mejora | null {
   const k = `${d.nivel}|${d.fue}|${d.des}|${d.vit}|${d.ene}|${Object.entries(d.equipo).map(([c, x]) => c + ':' + (x?.uid ?? 0) + ':' + (x?.durab ? 1 : 0)).join(',')}`;
-  const e = memo.get(o.uid); if (e && e.k === k) return e.m;
+  const k2 = k + (o.identificado === false ? '|?' : ''), e = memo.get(o.uid); if (e && e.k === k2) return e.m;
   const m = cuantoMejora(d, o);
-  memo.set(o.uid, { k, m }); if (memo.size > 400) memo.delete(memo.keys().next().value!);
+  memo.set(o.uid, { k: k2, m }); if (memo.size > 400) memo.delete(memo.keys().next().value!);
   return m;
 }

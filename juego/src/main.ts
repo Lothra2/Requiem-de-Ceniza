@@ -75,6 +75,10 @@ import { crearJuego, volcarBrasero, entrarZona, actualizar, usarHabilidad, habil
 import { xpPara, nuevoHeroe, nivelHab, firmaVisual, equipoVisual, cuerpoDe, type DatosHeroe, type EnBolsa, nivelEnDificultad, volverAEmpezar } from './juego/heroe';
 import { botin, colorObj, crearObjeto } from './juego/objetos';
 import { mejoraCacheada } from './juego/mejora';
+import { controlTiro, abrirConLlave, pasoD2 } from './juego/objetos_d2_mundo';
+import { cofrePideLlave } from './juego/objetos_d2';
+import { nombreVisto } from './juego/identificar';
+import { dibujarD2, cancelarId } from './ui/objetos_d2_ui';
 import { libreCerca } from './mundo/zona';
 import { ZONAS, PUEBLO_DE, MUSICA_ACTO, ENTRADA_ZONA, MISIONES, POBL_ZONA, VOZ_MARCA, conPelicula } from './mundo/actos';
 import { POBLACION, MONSTRUOS } from './datos/monstruos';
@@ -324,7 +328,7 @@ function etiquetasBotin(jj: Juego) {
   const lista = jj.suelo.filter((s) => E.alt || dist(s.x, s.y, h.x, h.y) < 9).sort((a, b) => a.y + a.x - b.y - b.x);
   for (const s of lista) {
     const [px, py0] = aPantUI(s.x, s.y), py = py0 - 28 * (ZM - 1);
-    const txt = s.oro ? `${s.oro} ${T('de oro', 'gold')}` : TT(s.o!.nombre);
+    const txt = s.oro ? `${s.oro} ${T('de oro', 'gold')}` : TT(nombreVisto(s.o!));
     // mejora para este héroe y la puede llevar ya: una flechita verde a la izquierda del nombre (nada más: no guía)
     const mej = !s.oro && s.o!.tipo === 'equipo' && !(window as any).__sinMarcaMejora ? mejoraCacheada(h.d, s.o!) : null;
     const marca = !!mej && mej.puede && mej.veredicto > 0;
@@ -359,6 +363,7 @@ function controlar(jj: Juego, dt: number) {
   if (ui.der !== 'elegirHab') for (let k = 0; k < 10; k++) if (pulso(teclaAtajo(k))) { const id = h.d.atajos[k]; if (id) { h.d.der = id; recalc(jj); Sonido.efecto('click'); } }
   if (pulso('Escape')) {
     if (h.muerto) { revivir(jj); return; }
+    cancelarId();
     if (ui.izq || ui.der || ui.mapa || ui.confirmar) { cerrarPaneles(); ui.confirmar = null; } else ui.izq = 'menu';
   }
   if (h.muerto) { if (E.clicIzq && tEstado > 1) revivir(jj); return; }
@@ -369,6 +374,8 @@ function controlar(jj: Juego, dt: number) {
   if (ui.izq !== 'cofre' && (ui as any).baul) { (ui as any).baul.v = 'cerrado'; (ui as any).baul = null; Sonido.efecto('puerta', { vol: 0.5 }); }
   pickEncima = ui.sobreUI ? null : encimaDe();
   const [mx, my] = aMundo(E.x / ZM, E.y / ZM);
+  // (objetos de Diablo 2) apuntando un frasco: el clic en el mundo lo tira
+  if (controlTiro(jj, mx, my, ui.sobreUI, E.clicIzq, E.clicDer, pulso('Escape'))) { E.clicIzq = false; E.clicDer = false; return; }
   // soltar lo que tengo en la mano al piso
   // soltar un arrastre fuera de los paneles no hace nada (ni camina ni tira el objeto al piso)
   if ((ui as any).clicSoltar && E.clicIzq) E.clicIzq = false;
@@ -553,6 +560,8 @@ function usarObjeto(jj: Juego, o: ObjZ) {
   }
   if (o.tag === 'cofre') {
     if (o.v.startsWith('abiert') || o.v.startsWith('abriendo')) return;
+    // (objetos de Diablo 2) los mejores cofres piden llave: sin llave avisa y no se abre
+    if (!abrirConLlave(jj, o)) return;
     const deCasa = !!o.dato?.casa, escondido = !!o.dato?.escondido;
     o.v = o.v.endsWith('_y') ? 'abriendo_y' : 'abriendo'; o.tag = undefined; o.dato = { abre: jj.t }; // (el cofre se abre con SUS cuadros: antes un efecto 2D traía otro cofre encima, y al terminar volvía el del juego)
     setTimeout(() => { particulas(jj, o.cx + 0.5, o.cy + 0.5, 16, 'chispa', /maldito/.test(o.id) ? '#c080ff' : '#ffd870', 0.9, 14); }, 330);
@@ -920,7 +929,7 @@ function paso(dt: number) {
       if (presenta) { presenta.t += dt; foco.x = presenta.m.x; foco.y = presenta.m.y; foco.k = Math.min(1, presenta.t / 0.6, Math.max(0, (DUR_PRESENTA - presenta.t) / 0.6)); if (presenta.t >= DUR_PRESENTA || presenta.m.muerto) { presenta = null; foco.k = 0; } }
       if (caida) { caida.t += dt; if (caida.m) { foco.x = caida.m.x; foco.y = caida.m.y; } foco.k = Math.min(1, caida.t / 0.4); if (caida.t >= DUR_CAIDA) { const c = caida; caida = null; foco.k = 0; empezarCine(c.acto, c.despues); } }
       const dtMundo = presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
-      if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { historiaPaso(jj, dtMundo); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
+      if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
       medir('mundo', () => enMundo(() => { dibujarMundo(jj, dtMundo, tiempo); dibujarMiedo(jj, tiempo); dibujarHistoria(jj, tiempo); }));
       // los blancos del clic salen del pase del mundo: se llevan a puntos del HUD, que es donde está el puntero
       if (ZM !== 1) for (const p of picks) { p.x0 *= ZM; p.y0 *= ZM; p.x1 *= ZM; p.y1 *= ZM; }
@@ -971,7 +980,7 @@ function paso(dt: number) {
       if (alzado) E.y -= alzado;
       // (con el libro abierto, el HUD de abajo se dibuja pero no recibe el toque: el libro se lo come después)
       const libroEnc = libroAbierto(), clicLibro = E.clicIzq, ruedaLibro = E.rueda; if (libroEnc) { E.clicIzq = false; E.rueda = 0; }
-      try { medir('interfaz', () => { dibujarPaneles(jj, tiempo); dibujarHud(jj, tiempo); if (!libroEnc) botonLibro(jj, tiempo); }); } finally { if (alzado) E.y += alzado; if (libroEnc) { E.clicIzq = clicLibro; E.rueda = ruedaLibro; } }
+      try { medir('interfaz', () => { dibujarPaneles(jj, tiempo); dibujarHud(jj, tiempo); dibujarD2(jj, tiempo); if (!libroEnc) botonLibro(jj, tiempo); }); } finally { if (alzado) E.y += alzado; if (libroEnc) { E.clicIzq = clicLibro; E.rueda = ruedaLibro; } }
       // el Libro de Odrán va encima de todo y se come la entrada mientras está abierto (el mundo espera)
       if (dibujarLibro(jj.heroe.d)) { ui.sobreUI = true; dibujarCursor('senalar'); break; }
       if (clicAntes && !manoAntes && ui.mano && E.izq && !E.soltoIzq) arrastre = { x: E.x, y: E.y };
@@ -1006,7 +1015,7 @@ function paso(dt: number) {
 function etiquetaPick(jj: Juego, p: Pick) {
   if (p.tipo === 'npc') { const n = (p.ref as Npc); import('./datos/npcs').then(() => { }); texto(TT(npcsNombre(n.npc)), (p.x0 + p.x1) / 2, p.y0 - 6, { alin: 'center', color: '#e0e0ff' }); }
   else if (p.tipo === 'salida') tooltip([[TT((p.ref as Salida).nombre), '#ffd060']], (p.x0 + p.x1) / 2, p.y0 + 20);
-  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? T('Cofre', 'Chest') : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : ''; if (n) texto(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
+  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : ''; if (n) texto(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
   else if (p.tipo === 'portal') texto(T('Portal', 'Portal'), (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#80b0ff' });
   void jj;
 }
@@ -1035,7 +1044,7 @@ async function arrancar() {
   (window as any).__hud = () => ({ hud: { ...hud }, etiquetas: etiquetasMundo.map((e) => ({ ...e })) });
   (window as any).__A = Assets;
   // ganchos para las pruebas del build de producción
-  Promise.all([import('./juego/heroe'), import('./juego/objetos'), import('./datos/objetos_datos'), import('./motor/pintor')]).then(([H, O, D, P]) => { (window as any).__T = { H, O, D, P }; });
+  Promise.all([import('./juego/heroe'), import('./juego/objetos'), import('./datos/objetos_datos'), import('./motor/pintor'), import('./juego/objetos_d2'), import('./juego/identificar'), import('./juego/objetos_d2_mundo'), import('./datos/monstruos')]).then(([H, O, D, P, D2, ID, D2M, MON]) => { (window as any).__T = { H, O, D, P, D2, ID, D2M, MON }; });
   (window as any).__ir = (id: string, e: string) => irAZona(id, e);
   (window as any).__ui = ui;
   (window as any).__mejora = (o: any) => { const j = (window as any).__juego?.(); return j ? mejoraCacheada(j.heroe.d, o) : null; };

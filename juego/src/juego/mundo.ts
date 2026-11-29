@@ -13,6 +13,7 @@ import type { Elemento } from './tipos_objetos';
 import { R, entre, elegir, clamp, dist, hashTxt } from '../nucleo/azar';
 import { Sonido } from '../audio/sonido';
 import { oirLibro } from './libro_oido';
+import { beberEspecial, caidasExtra, alSoltar } from './objetos_d2_mundo';
 import { repartir, pasoRonda, densidad, type SitioTirado } from './reparto';
 import { zancada } from '../../../src/engine/gotico/figura';
 import { manifiesto, objetoMeta } from '../motor/assets';
@@ -130,7 +131,8 @@ export interface Gib { id: string; pal: string; x: number; y: number; z: number;
 export const TOPE_MANCHAS = 300;
 export function ponerMancha(j: Juego, m: Mancha) { if (m.forma && !m.sup) m.sup = superficieDe(j); j.manchas.push(m); if (j.manchas.length > TOPE_MANCHAS) j.manchas.splice(0, j.manchas.length - TOPE_MANCHAS); }
 // ------------------------------------------------------------------ efectos de las legendarias del arsenal
-const efectoArma = (j: Juego) => j.heroe.d.equipo.arma?.efecto;
+// (sin identificar el efecto de la legendaria no despierta: objetos de Diablo 2)
+const efectoArma = (j: Juego) => { const a = j.heroe.d.equipo.arma; return a && a.identificado !== false ? a.efecto : undefined; };
 let enCadena = false;
 /** Al pegar con el arma: sed crítica, cadena de rayo, tercer golpe de escarcha y juicio del quinto golpe. */
 function efectoLegGolpe(j: Juego, m: Monstruo, total: number, crit: boolean) {
@@ -1150,6 +1152,7 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   // equipo de Thor: collares y bardas de los únicos y los jefes
   if ((m.def.jefe && R() < 0.3) || (m.calidad >= 2 && !m.def.jefe && R() < 0.07)) caidas.push({ obj: crearObjetoThor(R() < 0.5 ? 'collar' : 'barda', m.nivel) });
   if (m.calidad >= 2 && !m.def.jefe && R() < 0.25) caidas.push({ obj: crearObjeto(m.nivel, R() < 0.3 ? 'raro' : 'magico', (b) => b.ranura === 'talisman') });
+  caidas.push(...caidasExtra(j, m));
   soltar(j, m.x, m.y, caidas);
   if (m.mods.includes('ardiente')) { j.areas.push({ x: m.x, y: m.y, radio: 2, dano: [m.dano[0], m.dano[1] * 1.2], elem: 'fuego', t: 0, dur: 0.4, tick: 1, prox: 0.3, deHeroe: false, efecto: 'explosion_fuego', retraso: 0.3 }); efecto(j, 'explosion_fuego', m.x, m.y); }
   if (m.mods.includes('helado')) { efecto(j, 'nova_escarcha', m.x, m.y); for (let a = 0; a < 8; a++) disparar(j, m, m.x + Math.cos(a * 0.785), m.y + Math.sin(a * 0.785), { min: m.dano[0] * 0.5, max: m.dano[1] * 0.5, elem: 'frio', deHeroe: false }, 'saeta_hielo', 8); }
@@ -1165,6 +1168,7 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   void g;
 }
 export function soltar(j: Juego, x: number, y: number, caidas: Caida[]) {
+  alSoltar(caidas);
   caidas.forEach((c, i) => {
     const a = (i / Math.max(1, caidas.length)) * Math.PI * 2 + R();
     const r = 0.6 + R() * 1.2;
@@ -3291,6 +3295,7 @@ export function caminarA(j: Juego, x: number, y: number) {
 /** El efecto de tomarse una poción (del cinturón o de la bolsa). */
 export function beberPocion(j: Juego, o: Objeto) {
   const h = j.heroe; if (h.muerto) return;
+  if (beberEspecial(j, o)) return;
   const v = valorPocion(o);
   // hasta el nivel 5 la poción cura en 2 s en vez de 4: al empezar se muere por llegar tarde, no por falta de pociones
   if (o.pocion === 'vida') { const tc = h.d.nivel <= 5 ? 2 : 4; (h as any).curando = { t: tc, v: v / tc }; efecto(j, 'pfx:fx_curacion', h.x, h.y, 0, 1, 0, 1.8); }

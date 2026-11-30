@@ -1,4 +1,5 @@
 // La simulación: héroe, monstruos, invocados, proyectiles, áreas, botín y efectos de una zona.
+import { vozMensaje } from '../audio/voz';
 import { npcVivo } from './historia';
 import { generarZona, pasable, buscarCamino, lineaLibre, lineaPasable, libreCerca, type Zona, type ObjZ } from '../mundo/zona';
 import { ZONAS, POBL_ZONA, MISIONES, FRASE_JEFE, FRASE_JEFE_ZONA } from '../mundo/actos';
@@ -641,6 +642,7 @@ export const registroDe = (j: Juego): LineaRegistro[] => ((j as any).registro ??
 export function msg(j: Juego, txt: [string, string], color = '#e0d0a0') {
   // (el Libro de Odrán anota lo que es suyo: la voz de la Marca, la llegada a un lugar, lo que dice un jefe...)
   oirLibro(j.heroe?.d, txt);
+  vozMensaje(j, txt); // (la voz del héroe reconoce sus avisos: sin maná, la bolsa llena... audio/voz.ts)
   j.mensajes.push({ txt, t: 0, color }); if (j.mensajes.length > 6) j.mensajes.shift();
   const r = registroDe(j), u = r[r.length - 1];
   if (!(u && u.txt[0] === txt[0] && j.t - u.t < 1.5)) { r.push({ txt, color, t: j.t }); if (r.length > 300) r.splice(0, r.length - 300); }

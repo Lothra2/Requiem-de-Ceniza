@@ -20,6 +20,7 @@ import { EPILOGOS, type Final } from '../mundo/decisiones';
 import { siguienteCiclo, type DatosHeroe } from '../juego/heroe';
 import { R, rng } from '../nucleo/azar';
 import { Sonido } from '../audio/sonido';
+import { vozOpciones } from '../audio/voz';
 import { dibujarPortada, tituloFijo, dibujarCarta, prepararCarta } from './portada';
 import { brasaRenglon } from './brasa_menu';
 import { heroeVigilia, heroeCarta, brasaCanto, forjaNueva, vigiliaVieja, infoVigilia, medidasVigilia } from './vigilia';
@@ -27,9 +28,9 @@ import { FICHA } from './seleccion';
 import { lienzoGotico, puntoGotico } from './letra_gotica';
 import { pegarPixel } from './fuego_pixel';
 
-export interface Opciones { general: number; musica: number; efectos: number; horror: number; idioma: 0 | 1; brillo: number; vista?: number; temblor?: number; destellos?: 0 | 1; luz?: 0 | 1; recogerEquipo?: 0 | 1; /** el HUD: 'forja' (por omisión) o 'clasico' (la barra de siempre) */ hud?: 'forja' | 'clasico'; /** barras de vida sobre los enemigos (sin el campo: 'pelea') */ barras?: 'siempre' | 'pelea' | 'nunca' }
+export interface Opciones { general: number; musica: number; efectos: number; horror: number; idioma: 0 | 1; brillo: number; vista?: number; temblor?: number; destellos?: 0 | 1; luz?: 0 | 1; recogerEquipo?: 0 | 1; /** el HUD: 'forja' (por omisión) o 'clasico' (la barra de siempre) */ hud?: 'forja' | 'clasico'; /** barras de vida sobre los enemigos (sin el campo: 'pelea') */ barras?: 'siempre' | 'pelea' | 'nunca'; /** volumen de la voz del héroe, 0 a 1 (0 sin voz; sin el campo 0,8) */ voz?: number }
 export const opciones: Opciones = { general: 0.8, musica: 0.6, efectos: 0.8, horror: 0.8, idioma: 0, brillo: 1, temblor: 1, destellos: 0 };
-const fijarAcc = () => { acc.temblor = Math.max(0, Math.min(1, opciones.temblor ?? 1)); acc.destellos = opciones.destellos ? 0.3 : 1; lab.on = hayGPU && (opciones.luz ?? 1) === 1; prefsRecoger.equipo = opciones.recogerEquipo === 1; barrasVida.modo = opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1; };
+const fijarAcc = () => { acc.temblor = Math.max(0, Math.min(1, opciones.temblor ?? 1)); acc.destellos = opciones.destellos ? 0.3 : 1; lab.on = hayGPU && (opciones.luz ?? 1) === 1; prefsRecoger.equipo = opciones.recogerEquipo === 1; barrasVida.modo = opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1; vozOpciones.vol = Math.max(0, Math.min(1, opciones.voz ?? 0.8)); };
 export function cargarOpciones() { try { Object.assign(opciones, JSON.parse(localStorage.getItem('marca.opciones') ?? '{}')); } catch { /* nada */ } fijarIdioma(opciones.idioma); aplicarVolumen(); fijarAcc(); }
 export function guardarOpciones() { fijarAcc(); try { localStorage.setItem('marca.opciones', JSON.stringify(opciones)); } catch { /* nada */ } }
 export const aplicarVolumen = () => Sonido.volumen(opciones.general, opciones.musica, opciones.efectos, opciones.horror ?? 0.8);
@@ -672,10 +673,10 @@ export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
   const D44 = DEDO();
   // ---- la disposición: cada mando en su celda (el rótulo, dónde va el mando y de qué tamaño)
   interface Celda { lx: number; ly: number; vx: number; vy: number; vw: number; vh: number; pct: [number, number]; arriba: boolean }
-  const FILAS = 15;
+  const FILAS = 16, VARAS = 7;
   let w: number, h: number, x: number, y: number, tituloY: number, celda: (i: number) => Celda, sepY = -1, volverR: [number, number, number, number];
   if (rejilla) {
-    const mg = Math.max(SEGURO.l / Math.max(0.1, ESCALA), SEGURO.r / Math.max(0.1, ESCALA), 46), cab = 56, rows = 5, cols = 3, gap = 14;
+    const mg = Math.max(SEGURO.l / Math.max(0.1, ESCALA), SEGURO.r / Math.max(0.1, ESCALA), 46), cab = Math.max(56, D44 + 24), rows = 4, cols = 4, gap = 12;
     x = Math.round(mg - 18); w = Math.round(W - 2 * x); y = 4; h = H - 8; tituloY = y + 30;
     const gx = mg, gw = W - 2 * mg, cw = (gw - gap * (cols - 1)) / cols, top = y + cab, rh = (H - 10 - top) / rows;
     celda = (i: number) => { const c = Math.floor(i / rows), r = i % rows, cx = gx + c * (cw + gap), cy = top + r * rh; const vh = Math.max(D44, Math.min(rh - 16, D44 + 4)); return { lx: cx, ly: cy + 11, vx: cx, vy: cy + 14, vw: cw, vh, pct: [cx + cw, cy + 11], arriba: true }; };
@@ -686,8 +687,8 @@ export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
     w = Math.min(W - 24, chico ? 560 : 600); h = Math.min(H - 12, cab + fh * FILAS + sep + pie); x = Math.round(W / 2 - w / 2); y = Math.round(H / 2 - h / 2);
     tituloY = y + (chico ? 28 : 46);
     const lx = x + (chico ? 22 : 36), vx = x + w * 0.44, vw = w * 0.56 - (chico ? 70 : 96);
-    celda = (i: number) => { const yy = y + cab + i * fh + (i >= 6 ? (chico ? 6 : 18) : 0); return { lx, ly: yy + fh / 2, vx, vy: yy, vw, vh: fh, pct: [x + w - (chico ? 20 : 34), yy + fh / 2], arriba: false }; };
-    sepY = y + cab + 6 * fh + (chico ? 2 : 6);
+    celda = (i: number) => { const yy = y + cab + i * fh + (i >= VARAS ? (chico ? 6 : 18) : 0); return { lx, ly: yy + fh / 2, vx, vy: yy, vw, vh: fh, pct: [x + w - (chico ? 20 : 34), yy + fh / 2], arriba: false }; };
+    sepY = y + cab + VARAS * fh + (chico ? 2 : 6);
     const bw = chico ? 150 : 200, bh = chico ? 30 : 40;
     volverR = [W / 2 - bw / 2, y + h - pie / 2 - bh / 2 - (chico ? 0 : 4), bw, bh];
   }
@@ -705,7 +706,7 @@ export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
   };
   const vara = (nom: string, k: keyof Opciones) => {
     const cc = celda(n++); rotulo(nom, cc);
-    const v = opciones[k] as number, cy = cc.vy + cc.vh / 2, vx = cc.vx + (cc.arriba ? 10 : 0), vw = cc.vw - (cc.arriba ? 20 : 0), enc = dentro(vx - 12, cc.vy, vw + 24, cc.vh);
+    const v = (opciones[k] as number | undefined) ?? (k === 'voz' ? 0.8 : 0), cy = cc.vy + cc.vh / 2, vx = cc.vx + (cc.arriba ? 10 : 0), vw = cc.vw - (cc.arriba ? 20 : 0), enc = dentro(vx - 12, cc.vy, vw + 24, cc.vh);
     anotarToque(k as string, vw + 24, cc.vh);
     if (E.izq && (opcP.agarra === k || (enc && !opcP.agarra))) { opcP.agarra = k; (opciones as any)[k] = Math.max(0, Math.min(1, (E.x - vx) / vw)); aplicarVolumen(); guardarOpciones(); }
     const act = opcP.agarra === k || enc;
@@ -726,6 +727,7 @@ export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
   vara(T('Música', 'Music'), 'musica');
   vara(T('Efectos', 'Effects'), 'efectos');
   vara(T('Horror', 'Horror'), 'horror');
+  vara(T('Voz del héroe', 'Hero voice'), 'voz');
   vara(T('Brillo', 'Brightness'), 'brillo');
   vara(T('Temblor', 'Shake'), 'temblor');
   if (sepY > 0) rayaOro(x + 40, sepY, w - 80, 0.5);

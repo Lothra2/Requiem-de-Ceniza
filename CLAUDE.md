@@ -37,6 +37,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   morir esperan que Rick las lea.
 - **Reglas de Diablo 2** (rama `reglas-d2`, 29 nov 2026): inmunidades con quiebre, maldiciones al héroe, aguante, dos juegos de
   armas, cadáver, una sola vida y el Ceniciento (Hald). Ver "Reglas de Diablo 2". Los textos nuevos esperan que Rick los lea.
+- **Voz del héroe** (rama `voz-heroe`, 30 nov 2026): una voz de FishAudio por clase y por idioma, 193 líneas por idioma en
+  14 momentos (sin maná, bolsa llena, nivel, zona nueva, jefe, legendario...). Ver "Voz del héroe (30 nov 2026)". Las líneas
+  (`juego/hornear/voz/armar_lineas.py`) y las voces esperan que Rick las oiga: nadie las escuchó con oídos humanos.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -3124,3 +3127,70 @@ bandera para volver a lo de antes, y lo que se guarda son campos opcionales nuev
   izquierda de Thor: en el teléfono queda angosto, no se miró con oídos ni en el teléfono. Hald usa el cuerpo del bandido (no tiene
   sprite propio, no se horneó nada). Los textos nuevos (nombres de maldiciones, de Hald y sus líneas, los oficios, «Una sola vida»)
   esperan que Rick los lea. Nada se oyó con oídos humanos: los sonidos son los que ya había.
+
+## Voz del héroe (30 nov 2026, rama `voz-heroe`)
+
+Frases cortas del héroe, como en Diablo 2: una voz por clase y por idioma, grabadas con FishAudio (TTS, modelo `s2.1-pro`).
+Nada se guarda en la partida salvo el campo opcional `opciones.voz` en `marca.opciones` (volumen 0 a 1, sin el campo 0,8).
+
+- **Dónde**: `juego/src/audio/voz.ts` (todo), un gancho en `msg` de `juego/mundo.ts` (`vozMensaje`, reconoce los avisos por su
+  texto en español: «No tengo suficiente maná», «Sin maná», «Necesito más furia», «No me quedan frascos», «No tengo lugar»,
+  «Cinturón lleno», «No cumplo los requisitos»), `pasoVoz(jj)` en el bucle de `main.ts` (mira cada cuadro qué cambió: la zona,
+  el nivel, un poder aprendido, el cuerpo recuperado, `__fundidos` del relicario, `j.jefe` al despertar y al morir, lo único,
+  legendario o de conjunto que cae al piso sin `botado`, la vida bajo 25 % y de nuevo arriba de 45 %), `Sonido.vozSalida()` en
+  `audio/sonido.ts` (un bus propio al maestro, con 0,12 a la reverberación: el volumen general y el limitador la alcanzan) y la
+  vara «Voz del héroe» en Opciones (`ui/menus.ts`; en el teléfono la rejilla pasó de 3 x 5 a 4 x 4 y la cabecera deja sitio a
+  Volver, que tapaba el primer rótulo).
+- **Reglas**: nunca dos frases encimadas; la de más prioridad corta a la otra con un fundido de 0,12 s (jefe muerto 6, legendario
+  y jefe visto 5, vida baja 4, nivel, cadáver y relicario 3, poder nuevo y zona nueva 2, los avisos 1); un aviso que encuentra otra
+  frase sonando vale solo 0,8 s y se pierde (los demás esperan hasta 3,5 s); espera mínima por momento (sin maná y sin furia 10 s,
+  bolsa llena 9, zona nueva 25, vida baja 30, jefe visto 40...); 1,4 s de respiro después de una frase antes de otra de poca
+  prioridad; las variantes al azar sin repetir la última; cada momento con su retraso (zona nueva 1,6 s, jefe visto 1,1, nivel
+  0,7...) para no pisar el sonido del momento. Zona nueva solo la primera vez (las zonas de `d.mapas` cuentan como vistas, los
+  pueblos no hablan). Los archivos de la clase y el idioma del héroe se bajan al entrar (unos 300 KB) y se decodifican de a poco
+  con el audio andando; los de las otras clases nunca. El idioma es `j.idi`.
+- **Banderas y ganchos**: `__vozVieja` la apaga entera. `window.__voz`: `decir(momento)`, `sonadas` (cada frase con su archivo y
+  su hora), `estado()`, `opciones` (`vol`) y `olvidar()` (borra las esperas, para las pruebas).
+- **Voces** (id de FishAudio y título; elegidas entre 3 candidatas por clase por su descripción, el ejemplo de su ficha y las
+  medidas, sin oírlas; se evitaron las que clonan a gente real o personajes conocidos y las de acento de España o Argentina):
+  | clase | español | inglés |
+  | - | - | - |
+  | berserker | `f35802b0656a4390a01e6231b8626dd8` Marcus («la voz de un hombre guerrero», ronca) | `f8dfe9c83081432386f143e2fe9767ef` BOOK RECORD REGULAR (grave, rasposa) |
+  | templario | `8d2c17a9b26d4d83888ea67a1ee565b2` Valentino Narración Bíblica (madura, solemne) | `bf322df2096a46f18c579d0baa36f41d` Adrian (grave, pausada) |
+  | arcanista | `edbe850c6b7d40f195edd8c043b18748` Voz de mujer muy real (grave, calma) | `e3cd384158934cc9a01029cd7d278634` Laura (grave, segura) |
+  | cazadora | `c34f5b3f8aca4192981d8e4325d8f7ca` Narradora (joven, latina) | `cb2f8b64574743a5ac1d6c95cd9795be` Shadow Huntress |
+  | nigromante | `f9488c0dd5b84b748fd51c6deda08846` Narrador Terror | `ef9c79b62ef34530bf452c0e50e3c260` horror (grave, misteriosa) |
+  | monje | `dc0746cd45dd40deb6bca32dc87fd7f5` Elite (baja, medida) | `0327fdb5da9e4fd782899a8058c8ae2b` Narrator (joven, calma) |
+  | druida | `f53102becdf94a51af6d64010bc658f2` jesus narrador (mayor, suave) | `d6f4a2aa61ed424693e81f01e1b46f5f` Mysterious Guide («viejo druida») |
+  | alquimista | `2a16794d7f324e73a71dffafdb688aab` Secreto de bruja (mayor, misteriosa) | `26de115f3ab4476bbc529906d4675a6d` Grandma (rasposa) |
+- **Líneas**: `juego/hornear/voz/armar_lineas.py` es la fuente (correrlo escribe `lineas.json`): 24 por clase (25 el berserker,
+  que suma «sin furia»), en 14 momentos, 193 por idioma, 386 archivos. Cada línea puede llevar su tono para FishAudio (`tono_es`,
+  `tono_en`; por omisión `TONO` por momento: `[panting]` la vida baja, `[determined]` el jefe, `[soft tone]` la zona nueva,
+  `[resigned]` sin maná, `[frustrated]` sin furia). La marca no se lee: se interpreta (lo confirmó la transcripción).
+- **Archivos**: `juego/public/assets/voz/<clase>/<idioma>/<momento>_<n>.mp3` (mono, 32 kHz, 48 kbps, 4,42 MB en total, de 0,85
+  a 3,4 s, mediana 1,75) y `assets/voz/indice.json` (archivo y texto de cada línea). Entran solos en `dist/lista.json` y en el
+  service worker (no filtran por extensión).
+- **Generar y regenerar** (`juego/hornear/voz_generar.py`; la clave en `FISH_API_KEY`, nunca en el código: en la nube de Claude la
+  pone el proxy): sin nada genera lo que falte; `SOLO=berserker:es:nivel:1,...` rehace esas; `SOLO_INDICE=1` solo el índice;
+  `REPROCESAR=1` vuelve a recortar desde los wav del temporal sin pedir nada. Cada línea: recorta el silencio (umbral -45 dB,
+  deja 30 ms antes y 110 después), acorta las pausas de adentro de más de 0,45 s a 0,4, lleva el habla a -19 dB RMS con el pico
+  a -1,5 como mucho y funde las puntas. Para cambiar un texto: editarlo en `armar_lineas.py`, correrlo y `SOLO=` esa línea.
+- **Cómo se revisó sin oír**: cada archivo pasó por la transcripción de FishAudio (`transcribe-1-pro`) y se comparó con su texto;
+  se rehicieron las que no coincidían o salían con un gesto que no iba (el berserker que decía «Caeo», la arcanista con «estaba»,
+  y en inglés vidas bajas que se transcribían con risa, `[chuckle]`, ahora con `groaning`; «Tomo nota» se cambió por «Anoto
+  este lugar»). Medidas: silencio al principio 80 ms como mucho y al final 320 (con la cola), pausa interna 0,48 s como mucho,
+  pico -0,1 dB, habla de -24 a -19 dB RMS, sin recortes.
+- **Crédito**: 2,47 dólares al empezar y 2,15 al terminar: 0,33 en total (48 muestras de candidatas, 386 líneas, unas 12
+  rehechas y la transcripción de todo).
+- **Prueba**: `CHROMIUM=/opt/pw-browsers/chromium URL=http://127.0.0.1:5202/ node juego/herramientas/t1800_voz.cjs [pc|movil]
+  [clase]` (intercepta `AudioBufferSourceNode.start`: sin maná pedido 20 veces suena una vez, también por `usarHabilidad` en el
+  Páramo; el nivel; el legendario corta a la bolsa llena; lo de igual prioridad no pisa; la zona nueva una vez y al volver no; la
+  vida baja una vez; el inglés; `__vozVieja` y el volumen en 0 callan; cada frase anotada arrancó en el audio y ninguna encima de
+  otra). Pasó en pc (templario) y movil (arcanista). También tsc, t1102 (Opciones del teléfono: 29 toques, todos de 44 pt o más),
+  t500, t1001, t440, t450 y t961.
+- **Flojo**: nadie las oyó con oídos humanos: las voces se eligieron por descripción y medidas, y el acento latino solo se infiere
+  del texto de ejemplo de cada voz (usan «ustedes», «andar con juegos»). Son voces de la comunidad de FishAudio: pueden ser clones
+  de alguien aunque el título no lo diga. El volumen relativo contra los efectos se fijó a ojo (-19 dB RMS y el bus a 1,1 x el
+  volumen de la voz). Los avisos se reconocen por el texto del mensaje: si alguien cambia esos textos, la voz deja de oírlos. No
+  hay voz para el oro, las pociones ni los pasos (los pasos siguen sintetizados en `audio/pasos.ts`).
+

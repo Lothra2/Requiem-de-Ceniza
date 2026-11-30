@@ -33,6 +33,8 @@ let busEfectos!: GainNode;
 let busHorror!: GainNode;
 let busAmbiente!: GainNode;
 let revEntrada!: GainNode;
+/** La voz del héroe (audio/voz.ts), con su volumen propio. */
+let busVoz: GainNode | null = null;
 let ruidos: AudioBuffer[] = [];
 let reloj: ReturnType<typeof setInterval> | null = null;
 
@@ -2847,6 +2849,17 @@ export const Sonido = {
       else dur = (PASO_SINT[fam] ?? PASO_SINT.tierra)(dest, t, tono, k);
       vocesFin.push(t + dur); liberar(voz, dur + 1.4);
     } catch { /* nada */ }
+  },
+  /**
+   * La salida de la voz del héroe (audio/voz.ts): un bus propio que va al maestro (el volumen general y el limitador la
+   * alcanzan) con un poco de la reverberación del mundo. Nada si el audio todavía no arrancó.
+   */
+  vozSalida(): { ac: AudioContext; bus: GainNode } | null {
+    try {
+      if (!listo || ac.state !== 'running') return null;
+      if (!busVoz) { busVoz = gan(1, maestro); busVoz.connect(gan(0.12, revEntrada)); }
+      return { ac, bus: busVoz };
+    } catch { return null; }
   },
   /** La muerte del héroe: el mundo baja a casi nada `seg` segundos con un zumbido bajo, y vuelve solo. */
   silencioMuerte(seg = 4.5): void { try { if (!listo || ac.state !== 'running') return; if (ac.currentTime < silencioHasta) return; silencioDeMuerte(seg); } catch { /* nada */ } },

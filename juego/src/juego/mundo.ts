@@ -1,5 +1,6 @@
 // La simulación: héroe, monstruos, invocados, proyectiles, áreas, botín y efectos de una zona.
 import { vozMensaje } from '../audio/voz';
+import { contarBaja, anotarCaida } from './hoja';
 import { npcVivo } from './historia';
 import { generarZona, pasable, buscarCamino, lineaLibre, lineaPasable, libreCerca, type Zona, type ObjZ } from '../mundo/zona';
 import { ZONAS, POBL_ZONA, MISIONES, FRASE_JEFE, FRASE_JEFE_ZONA } from '../mundo/actos';
@@ -840,7 +841,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
       if (esp > 0) danar(j, g.fuente, { min: esp, max: esp, elem: 'fisico', deHeroe: true, sinFallo: true });
     }
     if (h.buffs.armadura_escarcha && g.fuente && g.fuente.tipo === 'monstruo') { g.fuente.frio = 3; g.fuente.congelado = 0.8; }
-    if (h.vida <= 0) morirHeroe(j);
+    if (h.vida <= 0) { (h as any).matador = g.fuente && g.fuente.tipo === 'monstruo' ? (g.fuente as Monstruo).def.id : undefined; morirHeroe(j); }
   } else {
     const m = v as Monstruo;
     sonar(j, g.elem !== 'fisico' ? SONIDO_ELEM[g.elem] : m.def.sonido === 'hueso' ? 'golpe_hueso' : m.def.sonido === 'metal' ? 'golpe_metal' : 'golpe_carne', v.x, v.y, g.parte !== undefined && g.parte < 2 ? 0.65 : 0.8, g.parte === undefined ? undefined : g.parte === 2 ? 0.82 : 1.12);
@@ -1156,6 +1157,7 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   const dif = h.d.nivel - m.nivel;
   const k = dif > 5 ? Math.max(0.05, 1 - (dif - 5) * 0.15) : 1;
   ganarXp(j, Math.round(m.xp * k));
+  contarBaja(h.d, m); // (la hoja de vida, juego/hoja.ts)
   if (h.c.vida_por_muerte) h.vida = Math.min(h.vidaMax, h.vida + h.c.vida_por_muerte);
   if (h.c.mana_por_muerte) h.mana = Math.min(h.c.manaMax, h.mana + h.c.mana_por_muerte);
   // botín
@@ -1219,6 +1221,7 @@ function morirHeroe(j: Juego) {
   if (h.muerto) return;
   h.muerto = true; h.acc = 'morir'; h.t = 0; h.vida = 0; (h as any).murioEn = j.t; transicionPfx('fx_trans_quemar');
   h.d.muertes++;
+  anotarCaida(h.d, j.zona.id, h.x, h.y, (h as any).matador ?? (h.sangrado > 0 ? 'sangre' : h.veneno > 0 ? 'veneno' : 'otro')); (h as any).matador = undefined; // (la hoja de vida)
   sonar(j, 'muerte_heroe');
   Sonido.latido(false);
   j.eventos.push({ tipo: 'muerte' });

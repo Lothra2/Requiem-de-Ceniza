@@ -11,6 +11,8 @@ import { fuegoSuelto, dibujarVivos } from '../render/fuego_vivo';
 import { R } from '../nucleo/azar';
 import { spriteConLuz } from '../render/luz_gpu';
 import { Sonido } from '../audio/sonido';
+import { vistaViva, pestanaAspecto, heroeAspecto, pestanas, fichaAspecto } from './crear_aspecto';
+import type { Clase } from '../juego/tipos_objetos';
 
 type Rol = 'cuerpo' | 'distancia' | 'invocador' | 'apoyo';
 interface Ficha { rol: Rol[]; dif: 1 | 2 | 3; frase: [string, string]; luz: [number, number, number]; part: 'brasas' | 'motas' | 'chispas' | 'hojas' | 'bruma' | 'viento' | 'luciernagas' | 'burbujas'; sonido: string; mecanica: [string, string] }
@@ -172,7 +174,9 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   const dt = 1 / 60;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   const angosto = W < 760;
-  const cx = angosto ? W * 0.5 : W * 0.44, cy = angosto ? H * 0.5 : H * 0.7;
+  // (héroe propio: con la pestaña de aspecto el héroe es el vivo de la vigilia; en el teléfono se corre a la izquierda)
+  const viva = vistaViva(c.id as Clase), asp = pestanaAspecto();
+  const cx = angosto ? (asp ? W * 0.25 : W * 0.5) : W * 0.44, cy = angosto ? (asp ? H * 0.78 : H * 0.5) : H * 0.7;
   // piso de piedra con la fogata detrás
   const piso = cuadrosPiso('lajas', 0)[0] ?? cuadrosPiso('tierra', 1)[0];
   for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) { const px = cx + (i - k) * 80, py = cy + (i + k) * 40; if (piso && px > -100 && px < W + 100) { ctx.globalAlpha = 0.6; dibujar(ctx, piso, px, py); ctx.globalAlpha = 1; } }
@@ -230,7 +234,7 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   // calzaba con el cuerpo)
   // el charco de luz de la fogata en el piso (antes de la sombra: la sombra es justamente donde esa luz no llega)
   { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(fx, fy); ctx.scale(1, 0.5); const rl = 330 + pulF * 40, gl = ctx.createRadialGradient(0, 0, 10, 0, 0, rl); gl.addColorStop(0, `rgba(255,150,60,${0.42 * pulF})`); gl.addColorStop(0.4, `rgba(255,110,40,${0.2 * pulF})`); gl.addColorStop(1, 'rgba(255,90,30,0)'); ctx.fillStyle = gl; ctx.fillRect(-rl, -rl, rl * 2, rl * 2); ctx.restore(); }
-  if (q) {
+  if (q && !viva) {
     const gx = cx - fx, gy = (cy - fy) * 2, d = Math.hypot(gx, gy) || 1, L = (0.95 + 0.1 * (1 - pulF)) * 1.05, sx = (gx / d) * L, sy = Math.min(-0.22, (gy / d) * 0.5 * L);
     ctx.save(); ctx.translate(cx, cy + 2); ctx.transform(1, 0, -sx, -sy, 0, 0);
     for (const [ox, a] of [[0, 0.5], [1.5, 0.2], [-1.5, 0.2]] as [number, number][]) { ctx.globalAlpha = a * k * (0.8 + 0.2 * pulF); dibujarTenido(ctx, q, ox, 0, '#000000', 1, escQ); }
@@ -238,7 +242,8 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   }
   ctx.globalAlpha = k;
   particulas(f, cx, cy, dt, t, 'atras');
-  if (q) {
+  if (viva) heroeAspecto(c.id as Clase, cx, cy, Math.round(H * (angosto ? 0.62 : 0.6)), t, t - tCambio, angosto);
+  else if (q) {
     // luz de retrato: contraluz fría que recorta la silueta desde atrás a la izquierda (una copia teñida corrida un par de
     // píxeles por detrás del cuerpo), el canto cálido del lado de la fogata, el héroe y un pulso cálido muy leve con el fuego
     const hx = cx - (1 - k) * 40, pul = 0.75 + 0.25 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1);
@@ -260,7 +265,7 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   }
   ctx.imageSmoothingEnabled = suaveAntes;
   ctx.globalAlpha = 1;
-  dibFogata();
+  if (!viva) dibFogata();
   // luz: oscuridad alrededor, el fuego y el color de la clase
   ctx.save();
   const g = ctx.createRadialGradient(cx, cy - 100, 60, cx, cy - 100, Math.max(W, H) * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.35, 'rgba(0,0,0,0.45)'); g.addColorStop(0.8, 'rgba(0,0,0,0.97)'); g.addColorStop(1, 'rgba(0,0,0,1)');
@@ -287,8 +292,11 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
     if (sobre && E.clicIzq) { sel = i; E.clicIzq = false; Sonido.efecto('click'); }
   });
   // ficha a la derecha
-  if (!angosto) {
+  if (!angosto && asp) { const pw = Math.min(400, W * 0.36), px = W - pw - 14; pestanas(px, 74, pw); fichaAspecto(c.id as Clase, px, 110, pw, E.tactil ? 330 : 400, E.tactil); }
+  else if (angosto && asp) { const ax = Math.round(W * 0.5), aw = W - ax - 10; pestanas(ax, 8, aw); fichaAspecto(c.id as Clase, ax, 8 + (E.tactil ? 36 : 32), aw, H - 8 - (E.tactil ? 36 : 32) - 70, true); }
+  else if (!angosto) {
     const pw = Math.min(400, W * 0.36), px = W - pw - 14, py = 110, ph = 400;
+    pestanas(px, 74, pw);
     marco(px, py, pw, ph, 0.88);
     let y = py + 26;
     texto(f.rol.map((r) => TT(ROL[r])).join(' · ').toUpperCase(), px + 16, y, { tam: 12, color: `rgb(${lc})`, fuente: TITULO });
@@ -318,6 +326,7 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
     if (boton(T('Novato', 'Novice'), lx, by, bw, 26, { tam: 12, color: vista === 0 ? '#ffd080' : undefined })) { nivelVista = 0; tCambio = t; }
     if (boton(T('Leyenda', 'Legend'), lx + bw + 4, by, bw, 26, { tam: 12, color: vista === 2 ? '#ffd080' : undefined })) { nivelVista = 2; tCambio = t; }
   } else {
+    pestanas(14, H * 0.58 - (E.tactil ? 34 : 30), Math.min(260, W - 28));
     marco(14, H * 0.58, W - 28, 92, 0.85);
     texto(f.rol.map((r) => TT(ROL[r])).join(' · '), 28, H * 0.58 + 22, { tam: 12, color: `rgb(${lc})` }); calaveras(f.dif, W - 70, H * 0.58 + 18);
     envolver(TT(c.descripcion), W - 56, 12).slice(0, 3).forEach((l, n) => texto(l, 28, H * 0.58 + 42 + n * 15, { tam: 12 }));

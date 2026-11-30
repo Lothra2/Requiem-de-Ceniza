@@ -31,7 +31,7 @@ function pedir(j: Juego, acc: 'gesto' | 'morir', dir: string): Cuadro[] | null {
     if ([...pintados.values()].some((x) => x === 'pintando')) return null;
     pintados.set(k, 'pintando');
     if (pintados.size > 40) { const k0 = pintados.keys().next().value; if (k0 !== undefined) pintados.delete(k0); }
-    void pintarSuelto(cuerpoDe(d.clase), equipoVisual(d), acc, dir, acc === 'morir' ? MORIR_N : GESTO_CUADROS, acc === 'morir' ? 8 : undefined).then((fs) => { pintados.set(k, fs && fs.length ? fs : null); });
+    void pintarSuelto(cuerpoDe(d), equipoVisual(d), acc, dir, acc === 'morir' ? MORIR_N : GESTO_CUADROS, acc === 'morir' ? 8 : undefined).then((fs) => { pintados.set(k, fs && fs.length ? fs : null); });
     return null;
   }
   return v === 'pintando' ? null : v;

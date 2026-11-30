@@ -1,5 +1,7 @@
 // Réquiem de Ceniza: arranque, estados (carga, intro, menú, elegir, crear, juego) y el control del héroe.
 import { pasoVoz } from './audio/voz';
+import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
+import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
 import { partidaEnEnlace } from './ui/traslado';
 import { registrar as registrarInstalacion, abrirInstalar } from './nucleo/instalar';
 import { teclasRegistro, panelRegistro } from './ui/registro';
@@ -226,6 +228,7 @@ async function irAZona(id: string, entrada: string) {
       msg(j, [`Tu camino sigue en el Acto ${a}. La piedra de viaje del campamento te lleva${pu ? ' a ' + pu.nombre[0] : ''}: tócala y elige la pestaña del Acto ${a}.`, `Your road goes on in Act ${a}. The camp's travel stone takes you there${pu ? ' to ' + pu.nombre[1] : ''}: touch it and pick the Act ${a} tab.`], '#80c0ff');
     } }
   historiaEntrar(j);
+  hojaEntrar(j); // (héroe propio: zonas pisadas y el título de ahora)
   // (la película del acto 1 cierra con el héroe grande de la vigilia: si no está pintado, se empieza a pintar en segundo plano en la guarida del jefe)
   if (id === 'a1_pozo' && conPelicula(1)) pedirRostro(j.heroe.d);
   // el presagio: al bajar a una mazmorra o meterse en una casa abandonada (no al volver a un lugar ya limpio de sustos)
@@ -289,7 +292,7 @@ async function empezarPartida(d: DatosHeroe) {
       if (Math.hypot(cx + 0.5 - pos[0], cy + 0.5 - pos[1]) < 6) { jj.heroe.x = cx + 0.5; jj.heroe.y = cy + 0.5; jj.heroe.camino = null; jj.heroe.destino = null; }
       jj.monstruos = jj.monstruos.filter((m) => !!m.dueno || m.def.jefe || m.calidad >= 3 || Math.hypot(m.x - jj.heroe.x, m.y - jj.heroe.y) > 10);
     } }
-  pintarHeroe(d.clase, cuerpoDe(d.clase), equipoVisual(d), firmaVisual(d));
+  pintarHeroe(d.clase, cuerpoDe(d), equipoVisual(d), firmaVisual(d));
   if (!d.misiones.m1_hambre && d.nivel === 1) msg(j, ['Habla con el Maestre Odrán junto al fuego.', 'Speak with Master Odran by the fire.'], '#ffd080');
   // héroe nuevo: la carta del acto 1 antes de empezar
   if (d.acto === 1 && !Object.keys(d.misiones).length && !(d as any).vioCarta1) { (d as any).vioCarta1 = true; empezarEntreacto(0); }
@@ -669,6 +672,7 @@ function empezarRevelacion(luegoFinal: boolean) { estado = 'revelacion'; revT = 
 function procesarEventos(jj: Juego) {
   const ev = jj.eventos.splice(0);
   for (const e of ev) {
+    if (e.tipo === 'jefe_muerto') avisoTitulo(jj); // (héroe propio: el título que se gana al vencer a Aun-Saar)
     if (e.tipo === 'viajar') zonaPendiente = { id: e.dato, entrada: 'viaje' };
     else if (e.tipo === 'salir') { guardar(); Sonido.musica('menu'); estado = 'seleccion'; j = null; cargarPartidas(); return; }
     else if (e.tipo === 'opciones') { opcionesDesde = 'juego'; estado = 'opciones'; ui.izq = null; }
@@ -914,7 +918,7 @@ function paso(dt: number) {
     case 'seleccion': {
       // el héroe elegido se pinta con su equipo (el mismo pintor del juego, así además queda listo en caché al entrar),
       // después de que la vigilia termine de pintar al grande (motor/vigilia.ts): los dos a la vez se peleaban los núcleos
-      if (heroes[sel] && !vigiliaOcupada()) { const d = heroes[sel]; const f = firmaVisual(d); if ((window as any).__firmaSel !== f) { (window as any).__firmaSel = f; pintarHeroe(d.clase, cuerpoDe(d.clase), equipoVisual(d), f, 's'); } }
+      if (heroes[sel] && !vigiliaOcupada()) { const d = heroes[sel]; const f = firmaVisual(d); if ((window as any).__firmaSel !== f) { (window as any).__firmaSel = f; pintarHeroe(d.clase, cuerpoDe(d), equipoVisual(d), f, 's'); } }
       const r = dibujarSeleccion(tiempo, heroes, sel);
       sel = r.sel;
       dibujarCursor('senalar');
@@ -934,6 +938,7 @@ function paso(dt: number) {
         const nombre = inp2.value.trim().slice(0, 16) || TT(CLASES[selClase].nombre);
         const d = nuevoHeroe(CLASES[selClase].id, nombre);
         if (extremoCrear()) d.extremo = true; reiniciarCrear();
+        { const a = aspectoCreado(d.clase); if (a) d.aspecto = a; reiniciarAspecto(); } // (héroe propio: piel, pelo, barba y cuerpo)
         heroes.unshift(d); guardarPartidas(); inp2.value = ''; inp2.style.display = 'none';
         E.clicIzq = false;
         empezarPartida(JSON.parse(JSON.stringify(d)));
@@ -1017,7 +1022,7 @@ function paso(dt: number) {
       if (progresoPintura < 1) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(progresoPintura * 100)}%`, W / 2, E.tactil ? H - 6 : H - ALTO_HUD - 30, { tam: 11, color: '#a08050', alin: 'center' });
       // pintar al héroe nuevo si cambió el equipo
       const firma = firmaVisual(jj.heroe.d);
-      if (firma !== (jj as any).firma) { (jj as any).firma = firma; pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d.clase), equipoVisual(jj.heroe.d), firma, jj.heroe.dir); }
+      if (firma !== (jj as any).firma) { (jj as any).firma = firma; pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d), equipoVisual(jj.heroe.d), firma, jj.heroe.dir); }
       procesarEventos(jj);
       // capa de combate de la música según cuántos monstruos despiertos hay cerca
       if (Math.floor(tiempo * 2) !== Math.floor((tiempo - dt) * 2)) { let n = 0; for (const m of jj.monstruos) if (!m.muerto && !m.dueno && m.estado === 'perseguir' && dist(m.x, m.y, jj.heroe.x, jj.heroe.y) < 12) n++; Sonido.combate(Math.min(1, n / 6)); }
@@ -1068,7 +1073,7 @@ async function arrancar() {
   // ganchos para las pruebas del build de producción
   Promise.all([import('./juego/heroe'), import('./juego/objetos'), import('./datos/objetos_datos'), import('./motor/pintor'), import('./juego/objetos_d2'), import('./juego/identificar'), import('./juego/objetos_d2_mundo'), import('./datos/monstruos')]).then(([H, O, D, P, D2, ID, D2M, MON]) => { (window as any).__T = { H, O, D, P, D2, ID, D2M, MON }; });
   (window as any).__ir = (id: string, e: string) => irAZona(id, e);
-  (window as any).__ui = ui;
+  (window as any).__ui = ui; (window as any).__guardar = () => guardar();
   (window as any).__mejora = (o: any) => { const j = (window as any).__juego?.(); return j ? mejoraCacheada(j.heroe.d, o) : null; };
   (window as any).__historia = { entreacto: (n: number) => empezarEntreacto(n), revelacion: (luegoFinal = false) => empezarRevelacion(luegoFinal), final: () => { estado = 'final'; finalT = 0; }, t: (s: number) => { entreT = s; revT = s; finalT = s; } };
   (window as any).__vista = () => { const c = document.getElementById('juego') as HTMLCanvasElement; return { W, H, ZM, cw: c.width, ch: c.height }; };

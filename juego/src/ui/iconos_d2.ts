@@ -6,7 +6,7 @@
 import { Pintor, circ, elip, caja, poli, trazo, curva, union, resta, corte, estrella } from './icono_pintor';
 
 /** Los objetos que pintan acá. */
-export const ICONOS_D2 = ['relicario_oria', 'trofeo_ceniza_pozo', 'trofeo_sombra_rey', 'trofeo_diente_madre', 'frasco_fuego', 'frasco_veneno'] as const;
+export const ICONOS_D2 = ['relicario_oria', 'trofeo_ceniza_pozo', 'trofeo_sombra_rey', 'trofeo_diente_madre', 'frasco_fuego', 'frasco_veneno', 'cirio_abad'] as const;
 
 const RECETA: Record<string, { el: string; pinta: (p: Pintor, f: number) => void }> = {
   // el relicario: una arqueta de plata con techo a dos aguas, como una capilla chica; por las tres ventanas ojivales se ve la
@@ -70,6 +70,21 @@ const RECETA: Record<string, { el: string; pinta: (p: Pintor, f: number) => void
     p.dib(elip(12, g, 0.7, 1), { m: 'sangre', b: 0.5 });
     p.punto(13, 10, 'hueso', 5);
   } },
+  // el Cirio del Primer Abad (héroe propio, 30 nov 2026): un cirio alto de cera de abeja vieja en su palmatoria de latón, con la
+  // cruz de Santa Oria grabada, la cera corrida por un costado y la llama chica y quieta (arde una sola vez)
+  cirio_abad: { el: 'fuego', pinta: (p, f) => {
+    p.dib(elip(16, 27.5, 9, 2.6), { m: 'oro', b: 1.2, luz: 0.3 });
+    p.dib(caja(16, 25.6, 6.4, 2.4, 0.8), { m: 'oro', b: 0.8 });
+    p.dib(caja(16, 16.4, 6.2, 17, 1.2), { m: 'hueso', b: 1.6, trama: true });
+    p.dib(union(caja(13.6, 12.5, 1.4, 6, 0.7), circ(13.6, 15.6, 0.9)), { m: 'hueso', b: 0.6, luz: 0.4 });
+    p.dib(elip(16, 8.2, 3.1, 1), { m: 'hueso', b: 0.6, luz: 0.6 });
+    p.dib(union(caja(16, 17, 0.9, 5), caja(16, 16, 3.2, 0.9)), { m: 'oro', t: 2, sinBorde: true });
+    p.dib(trazo([16, 8, 16, 6.4], 0.35), { m: 'silueta', t: 0, sinBorde: true, sinSombra: true });
+    const h = 1 + 0.12 * Math.sin(f * 1.1);
+    p.dib(union(elip(16, 4.4 - h * 0.4, 1.5, 2.6 * h), circ(16, 5.6, 1.2)), { m: 'e_fuego', e: true, b: 1, brillo: 1.3 });
+    p.dib(elip(16, 5, 0.6, 1), { m: 'e_fuego', e: true, t: 5 });
+    p.brillo(16, 5, 6, 0.6);
+  } },
   // el frasco que arde: redoma de vidrio con aceite que brilla, el trapo atado al cuello y la mecha encendida
   frasco_fuego: { el: 'fuego', pinta: (p, f) => {
     p.dib(circ(16, 21.5, 8.2), { m: 'vidrio', b: 2, t: 1 });
@@ -110,6 +125,7 @@ export function pintarIconoD2(id: string, s: number, f = 0): Uint8ClampedArray |
 /** Qué receta de ícono le toca a un objeto del juego (por su base o por su poción). */
 export function idIconoD2(o: { tipo: string; base: string; pocion?: string }): string | null {
   if (o.tipo === 'relicario') return 'relicario_oria';
+  if (o.base === 'cirio_abad') return 'cirio_abad';
   if (o.tipo === 'trofeo') return RECETA[o.base] ? o.base : null;
   if (o.tipo === 'pocion' && o.pocion === 'fuego') return 'frasco_fuego';
   if (o.tipo === 'pocion' && o.pocion === 'veneno') return 'frasco_veneno';

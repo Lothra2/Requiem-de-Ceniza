@@ -52,7 +52,7 @@ export const vigiliaVieja = () => !!(window as any).__vigiliaVieja;
 interface Vestido { k: string; eq: any; firma: string; eqMundo: any; firmaMundo: string; el: ElemArma | null; tipo: string; cuerpo: any }
 const vestidos = new Map<string, Vestido>();
 function vestido(d: DatosHeroe): Vestido {
-  const k = d.clase + '|' + Object.entries(d.equipo).map(([c, o]) => c + ':' + (o ? o.uid + '.' + (o.engarces?.length ?? 0) + '.' + (o as any).vivo : '')).join(',');
+  const k = d.clase + '|' + (d.aspecto ? JSON.stringify(d.aspecto) : '') + '|' + Object.entries(d.equipo).map(([c, o]) => c + ':' + (o ? o.uid + '.' + (o.engarces?.length ?? 0) + '.' + (o as any).vivo : '')).join(',');
   let v = vestidos.get(d.id);
   if (!v || v.k !== k) {
     const c = calcular(d), ar = d.equipo.arma as any;
@@ -61,7 +61,7 @@ function vestido(d: DatosHeroe): Vestido {
     // con arma viva, la hoja va limpia: el elemento lo pone arma_viva.ts encima (el encanto horneado del motor era el bloque
     // amarillo que tapaba la hoja); sin ella, el encanto queda
     if (elv && eq.arma?.encanto) eq.arma = { ...eq.arma, encanto: undefined };
-    v = { k, eq, firma: firmaMundo + (elv ? '|limpia' : ''), eqMundo, firmaMundo, el: elv, tipo: c.tipoArma, cuerpo: cuerpoDe(d.clase) };
+    v = { k, eq, firma: firmaMundo + (elv ? '|limpia' : ''), eqMundo, firmaMundo, el: elv, tipo: c.tipoArma, cuerpo: cuerpoDe(d) };
     vestidos.set(d.id, v);
   }
   return v;
@@ -112,8 +112,8 @@ export function medidasVigilia() {
  * El pedido del grande de un héroe, el mismo que pinta la vigilia (misma K, mismo equipo: sale de IndexedDB si ya se
  * pintó al elegirlo). Lo usa el primer plano de las cinemáticas (ui/cine_rostro.ts). `prio` 0 en segundo plano.
  */
-export function pedidoGrande(hr: DatosHeroe, prio = 0) {
-  const v = vestido(hr), { K } = escalaGrande(medidasVigilia().alto, ctx.getTransform().a);
+export function pedidoGrande(hr: DatosHeroe, prio = 0, alto = medidasVigilia().alto) {
+  const v = vestido(hr), { K } = escalaGrande(alto, ctx.getTransform().a);
   return pedirVigilia('grande', hr.clase, v.cuerpo, v.eq, v.firma, K, prio);
 }
 export function precalentarVigilia(hr: DatosHeroe | undefined) {

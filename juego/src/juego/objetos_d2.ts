@@ -7,6 +7,7 @@
 // solo se agregan campos opcionales (`favores`, `relicarioDado`). Cada parte tiene su bandera para volver a lo de antes:
 // `__llavesViejas` (los cofres se abren sin llave y no caen llaves), `__pocionesViejas` (sin pociones especiales),
 // `__relicarioViejo` (sin relicario ni trofeos), `__favoresViejos` (los premios nuevos no se dan).
+import { recetaCirio, RECETA_CIRIO } from './cirio';
 import { GEMAS, RUNAS, BASES } from '../datos/objetos_datos';
 import { baseDe, crearBase, crearObjeto, crearPocion, botin, nuevoUid, valorPocion, type Objeto, type Caida, type ClasePocion } from './objetos';
 import type { Stat } from './tipos_objetos';
@@ -127,6 +128,7 @@ export const RECETAS: Receta[] = [
   { id: 'forja_vela', nombre: ['Vela de Santa Oria', 'Candle of Santa Oria'], que: ['Un casco común o mágico, un zafiro y la runa Esk', 'A plain or magic helm, a sapphire and the Esk rune'] },
   { id: 'forja_cilicio', nombre: ['Cilicio de los Cenicientos', 'Hairshirt of the Ashen'], que: ['Una armadura común o mágica, una esmeralda y la runa Quel', 'A plain or magic body armor, an emerald and the Quel rune'] },
   { id: 'forja_claustro', nombre: ['Muro del Claustro', 'Cloister Wall'], que: ['Un escudo común o mágico, una amatista y la runa Hirn', 'A plain or magic shield, an amethyst and the Hirn rune'] },
+  { id: RECETA_CIRIO.id, nombre: RECETA_CIRIO.nombre, que: RECETA_CIRIO.que },
 ];
 
 /** Las recetas de artesanía: ranura, gema, runa y lo que dan (rangos a nivel 1 y a nivel 60, se interpola por el nivel). */
@@ -190,6 +192,7 @@ export function transmutar(dentro: Objeto[], ctx: { nivel: number; pueblo: boole
   const equipo = dentro.filter((o) => o.tipo === 'equipo'), pociones = dentro.filter((o) => o.tipo === 'pocion');
   const nada: Fundido = { ok: false, msg: ['El relicario se entibia y no pasa nada. Lo de adentro no dice ninguna receta.', 'The reliquary warms and nothing happens. What is inside spells no recipe.'] };
   if (!dentro.length) return { ok: false, msg: ['El relicario está vacío.', 'The reliquary is empty.'] };
+  { const c = recetaCirio(dentro, GEMAS, RUNAS, nuevoUid); if (c) return c as Fundido; } // (el Cirio del Primer Abad: reinicia los puntos, juego/reinicio.ts)
   // la herida roja: los tres trofeos y un pergamino de regreso
   const trofeos = dentro.filter((o) => o.tipo === 'trofeo');
   if (trofeos.length) {

@@ -27,8 +27,19 @@ FRASE_JEFE_ZONA[ZONA_SUENO] = ['«Más alto. Más alto. Él no oye si no sangra 
 // estatuas, las campanas y el púlpito de la abadía regados entre las runas del vacío, y la oscuridad roja de lo que se sueña.
 VARIANTE_ZONA[ZONA_SUENO] = {
   piso: 'baldosa_catedral', parches: ['baldosa_catedral', 'a1_claustro', 'baldosa_catedral'],
+  // (pulido visual, 30 nov 2026: piezas propias del sueño, catalogo/sueno.ts; `__suenoViejo` vuelve a lo de la abadía sola)
+  // (lo del sueño va tres veces en la lista: el riego elige parejo entre todas las piezas que encuentra, y la abadía y el
+  //  abismo traen muchas; así lo propio es la mitad de lo que se ve)
+  disperso: [...Array(3).fill({ t: ['sueno' as any], p: ['sv_banco_coro', 'sv_atril', 'sv_vitral'] }), { t: ['monasterio'], p: ['estatua', 'pulpito', 'pila', 'charco'] }, { t: ['abismo'], p: ['abi_almas', 'abi_runa', 'abi_ojos'] }],
+  grande: [...Array(2).fill({ t: ['sueno' as any], p: ['sv_campana_congelada', 'sv_banco_coro'] }), { t: ['abismo'], p: ['abi_torre_invertida', 'abi_estatua'] }],
+  luces: [{ t: ['monasterio'], p: ['brasero', 'antorcha'] }, { t: ['sueno' as any], p: ['sv_atril'] }],
+  tinta: [24, 3, 6], haz: { c: '255,96,70', dens: 0.004 }, motas: 'brasa',
+};
+/** Lo de antes: el abismo vestido con la abadía (sin las piezas del sueño). */
+const VIEJA = {
   disperso: [{ t: ['monasterio'], p: ['banco', 'estatua', 'campana', 'pulpito', 'pila', 'charco'] }, { t: ['abismo'], p: ['abi_campana', 'abi_almas', 'abi_runa', 'abi_ojos'] }],
   grande: [{ t: ['monasterio'], p: ['mon_estatua', 'mon_pilar'] }, { t: ['abismo'], p: ['abi_torre_invertida', 'abi_estatua'] }],
   luces: [{ t: ['monasterio'], p: ['brasero', 'antorcha'] }],
-  tinta: [24, 3, 6], haz: { c: '255,96,70', dens: 0.004 }, motas: 'brasa',
 };
+const NUEVA = { disperso: VARIANTE_ZONA[ZONA_SUENO].disperso, grande: VARIANTE_ZONA[ZONA_SUENO].grande, luces: VARIANTE_ZONA[ZONA_SUENO].luces };
+for (const k of ['disperso', 'grande', 'luces'] as const) Object.defineProperty(VARIANTE_ZONA[ZONA_SUENO], k, { get: () => ((globalThis as any).__suenoViejo ? VIEJA : NUEVA)[k] as any, enumerable: true, configurable: true });

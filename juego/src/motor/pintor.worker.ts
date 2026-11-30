@@ -24,6 +24,8 @@ function recortado(r: any, bufs: ArrayBuffer[], extra: Record<string, unknown> =
 
 self.onmessage = (ev: MessageEvent) => {
   const { id, cuerpo, equipo, acc, dir, cuadros, calidad, base, clave, retrato, fs, desfase, muneco, vigilia, entre } = ev.data;
+  // (el gesto de antes del templario y del nigromante, 30 nov 2026: la página lo pide con `__gestoSutil`)
+  (self as any).__gestoSutil = !!ev.data.gestoSutil;
   try {
     // el cuadro del medio de la vigilia (motor/intermedio.ts): se arma de sus dos vecinos pintados siguiendo el movimiento
     // (unos 0,2 s en vez de 1,5); la hoja del arma sale exacta del esqueleto de ese cuadro

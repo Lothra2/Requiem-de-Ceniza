@@ -8,7 +8,7 @@ import type { Cuadro } from '../motor/assets';
 /** Cuánto dura la sacudida después del último golpe de rayo (s). */
 export const DURA_ELECTRO = 0.8;
 
-interface Mascara { w: number; h: number; a: Uint8Array; borde: Int32Array; dentro: Int32Array; arriba: number; abajo: number }
+export interface Mascara { w: number; h: number; a: Uint8Array; borde: Int32Array; dentro: Int32Array; arriba: number; abajo: number }
 const cache = new WeakMap<object, Map<string, Mascara | null>>();
 let cuantas = 0, lecturas = 0, tic = 0;
 let lector: CanvasRenderingContext2D | null = null;

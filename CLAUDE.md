@@ -43,6 +43,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Héroe propio** (rama `heroe-propio`, 30 nov 2026): aspecto al crear (piel, pelo, peinado, barba, él o ella) con el héroe vivo
   de la vigilia, reinicio de puntos (curandera gratis una vez por dificultad y el Cirio del Primer Abad del Relicario), títulos
   por vencer a Aun-Saar y la hoja de vida con las caídas en el mapa. Ver "Héroe propio". Los textos nuevos esperan que Rick los lea.
+- **Pulido visual** (rama `pulido-visual`, 30 nov 2026): el cuerpo caído con su equipo, Hald con figura propia, piezas propias del
+  Sueño de Vesperio, el equipo gastado que se nota, el gesto del templario y del nigromante más marcado y el filo rojo del golpe
+  trabajado. Ver "Pulido visual (30 nov 2026)". Toca `gesto.ts` y `pintor.ts`: los héroes con equipo se repintan solos una vez.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -3264,4 +3267,69 @@ módulos nuevos con ganchos de una línea en los archivos grandes. Lo que se gua
   El cuerpo caído de Pesadilla e Infierno es la muerte horneada (ya era así con el equipo). Los nombres de las clases siguen en su
   género («Cazadora» aunque sea él). Los textos nuevos (frases de las curanderas, el cirio y su receta, los títulos y su porqué,
   la hoja) esperan que Rick los lea. Nada se oyó: los sonidos son los de siempre (campana, misión).
+## Pulido visual (30 nov 2026, rama `pulido-visual`)
+
+Lo flojo de "Héroe vivo", "Reglas de Diablo 2" y "Objetos de Diablo 2". Todo con su bandera y sin tocar la partida (nada nuevo se
+guarda). Prueba de todo en el juego: `t1900_pulido.cjs <etiqueta> [pc|movil] [golpe,desgaste,cadaver,gesto,hald,sueno] [clase]`
+(capturas en `/tmp/requiem-pruebas/pulido/<etiqueta>/<vista>`, `BANDERAS=` para el antes).
+
+- **El cuerpo caído con su equipo** (`render/cadaver_vivo.ts`, gancho en `itemsReglas` de `render/reglas_mundo.ts`; `__cadaverSalida`
+  vuelve a lo horneado). El cadáver de Pesadilla e Infierno se ve con lo que llevaba (`cad.equipo` pasado por `equipoVisual` y
+  `firmaVisual`): `pintarSuelto` pinta solo el último cuadro de morir (el 7 del motor) en su rumbo, en un obrero aparte (`fs` nuevo
+  en `pintarSuelto`, que usa la opción `muneco: 1` del obrero). Espera a que el pintor de siempre termine. Se guarda en memoria y
+  en su propia IndexedDB (`marca_cadaver`, los últimos 8; la del pintor poda y se llevaría los héroes). Mientras se pinta, el
+  horneado del equipo de salida; con el equipo de salida, el horneado tal cual. Pintar uno: 4,5 a 6,8 s en la nube (con el pintor
+  del héroe recién terminado; t1900 lo vio listo a los 4,4 s en el teléfono y a los 48 s en PC, donde esperó al pintor del equipo).
+  Ganchos: `__cadaverVivo()`, `__cadaverMs`.
+- **Hald con figura propia** (`FIGURA_HALD` y la fila `hald` en `datos/npcs.ts`, para que el horneador la vea; `juego/merc.ts` le
+  pone los textos y `sprite` es un getter: `__haldViejo` vuelve al bandido). Un veterano de pelo gris rapado y barba corta, cuero
+  oscuro tachonado, pieles grises en los hombros, capa ceniza con forro vino, botas altas, la espada colgada de la mano y la brasa
+  de los Cenicientos encendida en la hebilla (`cu_ojo_brasa`, que emite). Horneado: `RELIEVE=1 GRUPOS=n SOLO=hald npx tsx
+  juego/hornear/hornear.mts && python3 juego/hornear/atlas_webp.py` (15 s, 272 KB con relieve). **El Ceniciento** (los tres
+  oficios) lleva la misma brasa en el pecho, un punto que late con su resplandor, solo de frente (`itemsReglas`, `__mercSinBrasa`):
+  sin hornear nada.
+- **El Sueño de Vesperio con piezas propias** (`src/engine/gotico/catalogo/sueno.ts`, tema `sueno`; la variante en
+  `mundo/zona_secreta.ts`, `__suenoViejo` vuelve al abismo vestido con la abadía). Todo flota un palmo sobre la nave rota con la
+  herida roja debajo: `sv_banco_coro` (1 x 3, con `_y`: el banco suspendido con dos o tres monjas de piedra de pie con la boca
+  demasiado abierta y lágrimas rojas, o vacío), `sv_atril` (el atril de Vesperio con la partitura que alumbra, velas, la cinta roja
+  y las hojas sueltas que suben), `sv_campana_congelada` (2 x 2, la campana detenida en plena caída con el badajo, el yugo partido,
+  la soga y los pedazos de la torre quietos en el aire, y el piso rajado en estrella) y `sv_vitral` (2 x 1, no bloquea: el vitral
+  ojival ladeado con tracería, plomo y vidrios por anillos, rosa, santo o roto, con esquirlas). Lo del sueño va tres veces en
+  `disperso` y dos en `grande` (el riego elige parejo entre todas las piezas que encuentra). Horneado: `RELIEVE=1 GRUPOS=o
+  SOLO=sv_banco_coro,sv_atril,sv_campana_congelada,sv_vitral ...` (15 s, 175 KB) y `t1013_cajas.mjs`. Lab:
+  `t1020_pieza_lab.mts "sv_banco_coro:tres+dos+tres_y,sv_atril,sv_campana_congelada,sv_vitral"`. En la zona (t1900, una
+  corrida): 4 bancos, 2 atriles, 1 campana y 1 vitral.
+- **Equipo gastado que se nota** (`render/desgaste.ts`; ganchos en `dibujarHeroeVivo` de `render/heroe_vivo.ts` y en
+  `munecoInventario` de `ui/muneco.ts`; `__desgasteViejo` lo apaga, `__desgasteFijo = [arma, armadura]` lo fuerza). Bajo el 25 %
+  de durabilidad, gastado; en 0, roto (lo indestructible nunca). El arma (el tramo vivo de `hoja[5..8]`) pierde el color y el filo
+  encendido y se mella en el canto (bocados oscuros, herrumbre; rota, más mellas y una grieta); la armadura (la peor pieza, el
+  pecho y el casco mandan) pierde saturación y sobre todo el brillo, y rota lleva rayones y manchas de óxido de 2 x 2. Por cuadro
+  del sprite y grado se arman una vez cuatro capas a puntos del cuadro que se pegan sobre lo ya pintado con `multiply`, `darken`
+  (el tope de lo claro), `saturation` y encima las marcas: no pisa la luz ni el realce del héroe. En forma de bestia no va.
+  Costo (t1900, nube): pegar 0,02 ms por cuadro en PC y 0,16 en el teléfono; armar una capa 2 a 3 ms, como mucho 2 por cuadro.
+- **Gestos más marcados** (`src/engine/gotico/gesto.ts`; `__gestoSutil` en la página vuelve a los de antes: el obrero lo recibe en
+  el mensaje). El templario hace la **vela de armas**: clava el arma delante con la punta al piso, apoya las manos en el pomo (o
+  el escudo al lado), hinca una rodilla con la cabeza bien gacha, respira y se levanta: la figura baja casi un tercio. El
+  nigromante se encorva sobre la tierra con la cabeza ladeada al hombro, la garra baja abierta casi a la rodilla y tiembla, y
+  sube despacio como si tirara de algo de abajo hasta pasar la cabeza. **Cambia `__PINTOR__`** (y `pintor.ts` también cambió):
+  los héroes con equipo se repintan solos una vez. Lab: `CONJ=base npx tsx juego/herramientas/t1101_vigilia_lab.mts templario
+  gesto:0-21/3 1 <salida>`.
+- **El filo rojo del golpe** (`render/filo_golpe.ts`, el dibujo en `dibujarHeroeVivo`; `__filoPlano` vuelve al contorno de un
+  punto). El canto de la silueta rojo vivo y naranja del lado de donde vino el golpe (con un punto de luz donde ese canto mira
+  arriba), un halo oscuro de un punto afuera, dos escalones que caen hacia adentro (rojo hondo, sangre a media luz) y brasas
+  sueltas del lado del golpe. Se arma una vez por cuadro y por rumbo del golpe (8). Se apaga en dos tiempos (adentro primero) y
+  dura 1,4 veces lo de antes; la luz sumada solo al principio.
+- Láminas: `/tmp/requiem-pruebas/pulido/lam_golpe.png` (arriba el filo de antes, abajo el nuevo), `zoom_golpe.png`,
+  `lam_desg.png` y `zoom_desg.png` (sano, gastado, roto y el cuerpo caído de salida y con equipo), `lam_muneco.png`,
+  `lam_gesto_templario_juego.png` (arriba antes), `lam_gesto_{templario,nigromante}.png` (lab, arriba antes), `lam_hald.png`,
+  `lab_sueno.png`, `lam_sueno.png` y `lam_movil.png`.
+- Pasaron: tsc, t1900 (pc y movil, todas las partes, antes y ahora), t500, t1001, t440, t450, t961, t1600 (todo), t1501 pc,
+  t1000 (todo en su piso; zs_sueno solo 49 a 53 adornos por pantalla y montados 6 a 9 %), t1014 (98 iguales), t1015 (0
+  tapados), t370 (294, 0 malas), conectividad 20 (1960) y t855 (0 de 196).
+- **Flojo**: el cuerpo caído espera al pintor del héroe (si se acaba de cambiar de equipo, hasta un minuto con el de salida). El
+  desgaste de la armadura va por todo el cuerpo (cara incluida, apenas): las capas no saben qué punto es de qué prenda. El filo
+  del golpe se lee mejor en cámara lenta que a velocidad real (dura unos 7 cuadros) y sobre el héroe blanqueado por el golpe lo de
+  adentro se nota poco. Las monjas del banco se leen como bultos de piedra encapuchados a la escala del juego (la boca abierta se
+  ve de cerca). El nigromante termina el gesto con la garra por encima de la cabeza, que se puede leer como saludo. Hald no tiene
+  gesto ni más cuadros que su reposo (como toda la gente). Nada se oyó (no hay sonidos nuevos).
 

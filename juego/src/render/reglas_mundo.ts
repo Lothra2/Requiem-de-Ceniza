@@ -7,6 +7,7 @@ import { cadaveresEn } from '../juego/cadaveres';
 import { lanzamientos, malActiva, MALES } from '../juego/maldiciones';
 import { COLOR_INMUNE, inmunesDe, rotaInmunidad } from '../juego/inmunes';
 import { picks } from './escena';
+import { cuadroCadaver } from './cadaver_vivo';
 
 type AP = (x: number, y: number) => [number, number];
 interface Item { prof: number; draw: () => void }
@@ -34,7 +35,7 @@ export function itemsReglas(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: nu
   const out: Item[] = [], h = j.heroe;
   // ---- los cuerpos: el héroe caído (el último cuadro de su muerte), oscurecido, con la ceniza alrededor
   for (const { c: cad, o } of cadaveresEn(h.d, j.zona.id)) {
-    const [px, py] = aP(cad.x, cad.y), dir = D8[Math.abs(Math.floor(cad.t / 997)) % 8], fs = cuadrosHeroe(h.d.clase, 'morir', dir), q = fs[fs.length - 1];
+    const [px, py] = aP(cad.x, cad.y), dir = D8[Math.abs(Math.floor(cad.t / 997)) % 8], fs = cuadrosHeroe(h.d.clase, 'morir', dir), q = cuadroCadaver(h.d.clase, cad, dir) ?? fs[fs.length - 1];
     if (q) picks.push({ tipo: 'objeto', ref: o, x0: px - 22, y0: py - 26, x1: px + 22, y1: py + 8, prof: cad.x + cad.y });
     out.push({ prof: -1e6 + cad.x + cad.y + 0.6, draw: () => {
       // el charco de ceniza y una brasa que todavía no se apaga del todo
@@ -73,6 +74,19 @@ export function itemsReglas(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: nu
         c.restore();
       } });
     }
+  }
+  // ---- el Ceniciento lleva la brasa de los Cenicientos en el pecho (como la hebilla de Hald): un punto que late y su resplandor,
+  // solo de frente (pulido visual, 30 nov 2026; `__mercSinBrasa` lo quita)
+  if (!(window as any).__mercSinBrasa) for (const m of j.monstruos) {
+    if (m.invocaId !== 'merc' || m.muerto || /^n/.test(m.dir)) continue;
+    const [px, py] = aP(m.x, m.y), es = m.escala ?? 1, k = 0.5 + 0.5 * Math.sin(t * 3.1 + m.id);
+    out.push({ prof: m.x + m.y + 0.012, draw: () => {
+      const x = Math.round(px + (m.dir === 'so' || m.dir === 'o' ? -2 : m.dir === 'se' || m.dir === 'e' ? 2 : 0)), y = Math.round(py - 31 * es);
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.18 + 0.14 * k; c.fillStyle = '#ff7a2a'; c.fillRect(x - 2, y - 1, 5, 3); c.fillRect(x - 1, y - 2, 3, 5);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = '#5a1a08'; c.fillRect(x - 1, y - 1, 3, 3);
+      c.fillStyle = k > 0.7 ? '#ffd070' : '#ff8a2a'; c.fillRect(x, y, 1, 1); c.fillStyle = '#e0561a'; c.fillRect(x - 1, y, 1, 1); c.fillRect(x + 1, y, 1, 1);
+      c.restore();
+    } });
   }
   // ---- la maldición sobre la cabeza del héroe
   const ma = malActiva(j);

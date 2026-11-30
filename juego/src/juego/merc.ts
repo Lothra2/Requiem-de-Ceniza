@@ -5,7 +5,7 @@
 // revive pagando a Hald. Convive con Thor. El cuerpo es el de un humano que ya está horneado (el ballestero, el guardia, el
 // cultista), teñido de ceniza: no se hornea nada. Se guarda en el campo opcional `merc`. `__mercViejo` lo apaga.
 import { MONSTRUOS, type DefMonstruo } from '../datos/monstruos';
-import { NPCS, GENTE } from '../datos/npcs';
+import { NPCS, GENTE, FIGURA_HALD } from '../datos/npcs';
 import { baseDe, type Objeto } from './objetos';
 import { R } from '../nucleo/azar';
 import { libreCerca } from '../mundo/zona';
@@ -102,8 +102,10 @@ export function mercMuere(j: Juego, _m: Monstruo) {
 
 // ------------------------------------------------------------------ Hald, el capitán de los Cenicientos (en los siete pueblos)
 NPCS['hald'] = {
-  id: 'hald', nombre: ['Hald, capitán de los Cenicientos', 'Hald, captain of the Ashen'], oficio: 'relato', sprite: 'bandido',
-  cuerpo: {} as any, equipo: {} as any,
+  id: 'hald', nombre: ['Hald, capitán de los Cenicientos', 'Hald, captain of the Ashen'], oficio: 'relato',
+  // (su figura propia, horneada con `GRUPOS=n SOLO=hald`; `__haldViejo` vuelve al cuerpo del bandido)
+  get sprite() { return (globalThis as any).__haldViejo ? 'bandido' : undefined; },
+  cuerpo: FIGURA_HALD.cuerpo, equipo: FIGURA_HALD.equipo,
   saludo: [
     ['«Los Cenicientos vamos donde va la brasa. Algunos todavía saben pelear. Por un poco de oro, uno camina contigo.»', '"The Ashen go where the ember goes. Some of us still know how to fight. For a little gold, one walks with you."'],
     ['«No te doy un héroe. Te doy a alguien que no va a huir. Eso vale más.»', '"I am not giving you a hero. I am giving you someone who will not run. That is worth more."'],

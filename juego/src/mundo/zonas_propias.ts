@@ -12,6 +12,8 @@ import { ZONAS_ACTO7 } from './acto7_zonas';
 export type Sel = { t: string[]; p?: string[]; s?: string[]; v?: (v: string) => boolean };
 export type Muro = [string, string[]];
 export interface VarianteZona {
+  /** Lo que la zona pone por su cuenta al final de la generación (con su propio azar), después del ruedo del jefe. */
+  tras?: (z: any, def: any) => void;
   /** El estilo del escombro, el relleno y la sillería de las mazmorras (muros.ts: paramo, cementerio, desierto, nieve...). */
   estilo?: string;
   piso?: string; parches?: string[]; camino?: string; oscuridad?: number;

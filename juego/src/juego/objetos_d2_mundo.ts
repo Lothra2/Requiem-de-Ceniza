@@ -42,7 +42,7 @@ export function beberEspecial(j: Juego, o: Objeto, destino?: [number, number]): 
     particulas(j, h.x, h.y, 12, 'chispa', '#f2c050', 0.7, 40);
   }
   (h as any).bebio = { t: j.t, tipo: o.pocion }; (h as any).bebioCol = -1;
-  Sonido.efecto('pocion');
+  Sonido.efecto(!(globalThis as any).__sonidosReglasViejos && (o.pocion === 'antidoto' || o.pocion === 'deshielo') ? o.pocion : 'pocion');
   return true;
 }
 /** Tira un frasco hacia (x, y): un arco de 0,55 s, revienta en vidrio y deja fuego o una nube de veneno. */

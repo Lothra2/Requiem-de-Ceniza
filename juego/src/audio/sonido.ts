@@ -338,6 +338,7 @@ const REVERB_EXTRA: Record<string, number> = {
   campana: 0.55, trueno: 0.4, muerte_heroe: 0.5, santuario: 0.5, mision: 0.4, rugido_jefe: 0.35,
   portal: 0.35, nivel: 0.35, objeto_unico: 0.35, invocar: 0.3, sombra: 0.3, luz: 0.3, nova: 0.2,
   explosion: 0.2, susurro: 0.6, teletransporte: 0.3, chillido: 0.25, forma_lobo: 0.15, forma_oso: 0.25, forma_hombre: 0.2, festin: 0.15,
+  maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15,
 };
 
 function hayHueco(): boolean {
@@ -627,6 +628,9 @@ function burbuja(o: AudioNode, t: number, f: number, v: number): void {
   const s = osc('sine', f, t, t + d + 0.03, g); s.frequency.exponentialRampToValueAtTime(f * al(1.5, 2.1), t + d);
   if (Math.random() < 0.5) chasquido(o, t, f * 3.2, 6, v * 0.18, 0.004);
 }
+
+/** `__sonidosReglasViejos`: la llave y el cerrado de antes (lo nuevo de las reglas no suena por su cuenta: los ganchos eligen). */
+const viejos = () => !!(globalThis as any).__sonidosReglasViejos;
 
 const EFECTOS: Record<string, Fx> = {
   // ---------------- el Libro de Odrán (síntesis, sin archivos)
@@ -1030,16 +1034,122 @@ const EFECTOS: Record<string, Fx> = {
     campanaFM(o, t + 0.7, 330 * p, 1.6, 0.16); campanaFM(o, t + 0.74, 495 * p, 1.4, 0.09);
     return 2.4;
   },
-  /** La llave que entra y gira: dos chasquidos metálicos y el pestillo. */
+  /** La llave que entra y gira (rehecha el 30 nov 2026; `__sonidosReglasViejos` vuelve a la de antes): el paletón que raspa al
+   *  entrar por la guarda, el trinquete de las guardas que van cediendo de a una, el pestillo que corre con su golpe grave de
+   *  hierro dentro del cofre y la tapa que se despega con un quejido de bisagra. */
   llave(o, t, p) {
-    chasquido(o, t, 4200 * p, 8, 0.18, 0.015); chasquido(o, t + 0.11, 3100 * p, 7, 0.2, 0.02);
-    golpeSordo(o, t + 0.2, 600 * p, 260 * p, 0.35, 0.06); chasquido(o, t + 0.21, 1800 * p, 4, 0.22, 0.03);
+    if (viejos()) { chasquido(o, t, 4200 * p, 8, 0.18, 0.015); chasquido(o, t + 0.11, 3100 * p, 7, 0.2, 0.02); golpeSordo(o, t + 0.2, 600 * p, 260 * p, 0.35, 0.06); chasquido(o, t + 0.21, 1800 * p, 4, 0.22, 0.03); return 0.5; }
+    // el raspar de la llave en la bocallave: ruido en banda angosta que sube
+    { const g = gan(0, o); envSost(g.gain, t, 0.01, 0.16, 0.12, 0.04); const b = filt('bandpass', 2600 * p, 9, g); b.frequency.linearRampToValueAtTime(3800 * p, t + 0.14); ruido(t, t + 0.2, b); }
+    // las guardas: tres clics de trinquete cada vez más secos, con su resonancia de hierro chica
+    [0.2, 0.27, 0.33].forEach((d, i) => { chasquido(o, t + d, (3300 - i * 300) * p, 9, 0.22 + i * 0.04, 0.012); golpeMetalico(o, t + d, (1900 + i * 140) * p, 0.16, 0.05); });
+    // el pestillo que corre: golpe grave de hierro en la caja de madera
+    golpeSordo(o, t + 0.42, 220 * p, 90 * p, 0.6, 0.12); golpeMetalico(o, t + 0.42, 640 * p, 0.5, 0.22); chasquido(o, t + 0.42, 1200 * p, 3, 0.3, 0.03);
+    // la bisagra que se queja al despegar la tapa
+    crujido(o, t + 0.55, 0.32, 900 * p, 0.12);
+    return 1.0;
+  },
+  /** Cerrado: la tapa que se sacude contra el pestillo que no cede, tres golpes de madera con el hierro que tintinea suelto y
+   *  el último más fuerte (el que tira y se rinde). */
+  cerrado(o, t, p) {
+    if (viejos()) { for (const d of [0, 0.09]) { golpeSordo(o, t + d, 420 * p, 200 * p, 0.4, 0.05); chasquido(o, t + d, 2300 * p, 5, 0.12, 0.015); } return 0.3; }
+    [[0, 0.32], [0.075, 0.38], [0.17, 0.6]].forEach(([d, v]) => {
+      golpeSordo(o, t + d, 190 * p, 95 * p, v, 0.07);
+      { const g = gan(0, o); env(g.gain, t + d, 0.002, v * 0.5, 0.05); ruido(t + d, t + d + 0.07, filt('bandpass', 900 * p, 2, g), ROSA); }
+      golpeMetalico(o, t + d + 0.004, al(1500, 1800) * p, v * 0.45, 0.09);
+    });
+    // el candado que se queda temblando un poco
+    for (let i = 0; i < 4; i++) chasquido(o, t + 0.25 + i * 0.035, al(3000, 4200) * p, 10, 0.06 - i * 0.012, 0.01);
+    return 0.6;
+  },
+  // ---------------- lo nuevo de las reglas y los objetos (30 nov 2026, síntesis propia; antes sonaban los de siempre)
+  /** La maldición que cae: el sello que se cierra sobre el héroe. Un golpe hueco de campana tapada, dos voces graves a medio
+   *  tono que bajan juntas (el coro que lo nombra), el soplo que se mete y un roce de ceniza. */
+  maldicion_cae(o, t, p) {
+    golpeSordo(o, t, 90 * p, 40 * p, 0.7, 0.5);
+    campanaFM(filt('lowpass', 1400, 0.7, o), t, 98 * p, 1.6, 0.16);
+    voz(o, t + 0.04, 1.3, [[0, 147 * p], [0.5, 139 * p], [1.3, 110 * p]], 'o', 0.2, { vib: 3.2, ruido: 0.25, ataque: 0.12, esc: 0.85 });
+    voz(o, t + 0.06, 1.25, [[0, 156 * p], [0.5, 147 * p], [1.25, 117 * p]], 'u', 0.14, { vib: 2.7, ruido: 0.2, ataque: 0.14, esc: 0.85 });
+    silbido(o, t, 3200 * p, 900 * p, 260 * p, 0.9, 1.2, 0.16, ROSA);
+    for (let i = 0; i < 10; i++) chasquido(o, t + 0.1 + Math.random() * 0.8, al(2200, 5200) * p, 5, al(0.02, 0.05), 0.008);
+    return 1.8;
+  },
+  /** La que se esquiva: el sello que se cierra vacío. Un soplo que sube y se corta, el chasquido seco del aro al cerrarse y dos
+   *  notas de vidrio frío que suben (el alivio), cortas, sin coro. */
+  maldicion_esquiva(o, t, p) {
+    silbido(o, t, 500 * p, 2200 * p, 3400 * p, 0.28, 1.6, 0.14, ROSA);
+    chasquido(o, t + 0.26, 1500 * p, 4, 0.35, 0.025); golpeSordo(o, t + 0.26, 300 * p, 140 * p, 0.25, 0.06);
+    campanaFM(o, t + 0.3, 740 * p, 0.45, 0.05); campanaFM(o, t + 0.38, 1109 * p, 0.5, 0.045);
+    return 0.95;
+  },
+  /** El inmune que se quiebra: el sello que lo guardaba revienta como vidrio grueso. El crujido que avisa, el golpe con su
+   *  campanazo agudo, una lluvia de esquirlas que caen y rebotan y un zumbido grave que baja (la protección que se va). */
+  inmune_quiebra(o, t, p) {
+    crujido(o, t, 0.12, 2400 * p, 0.12);
+    golpeSordo(o, t + 0.11, 160 * p, 60 * p, 0.6, 0.18);
+    { const g = gan(0, o); env(g.gain, t + 0.11, 0.001, 0.42, 0.16); ruido(t + 0.11, t + 0.3, filt('highpass', 2200 * p, 0.8, g)); }
+    golpeMetalico(o, t + 0.11, 2350 * p, 0.55, 0.55); golpeMetalico(o, t + 0.115, 3170 * p, 0.3, 0.4);
+    for (let i = 0; i < 22; i++) { const tt = t + 0.13 + Math.pow(Math.random(), 1.6) * 0.7; chasquido(o, tt, al(3500, 9000) * p, al(8, 16), al(0.04, 0.13) * (1 - (tt - t) * 0.8), al(0.006, 0.02)); if (Math.random() < 0.3) golpeMetalico(o, tt, al(4000, 7000) * p, 0.06, 0.08); }
+    { const g = gan(0, o); g.gain.setValueAtTime(EPS, t + 0.12); g.gain.exponentialRampToValueAtTime(0.16, t + 0.16); g.gain.exponentialRampToValueAtTime(EPS, t + 1.1); const s = osc('sawtooth', 110 * p, t + 0.12, t + 1.15, filt('lowpass', 500, 2, g)); s.frequency.exponentialRampToValueAtTime(48 * p, t + 1.1); }
+    return 1.3;
+  },
+  /** Cambiar de juego de armas: el cuero de la vaina, el arma que sale con su roce de acero, el clic del agarre y el golpe de
+   *  la otra contra la espalda. Corto, que se cambia en plena pelea. */
+  cambio_arma(o, t, p) {
+    { const g = gan(0, o); env(g.gain, t, 0.006, 0.18, 0.06); ruido(t, t + 0.08, filt('bandpass', 700 * p, 2.2, g), MARRON); }
+    silbido(o, t + 0.04, 2400 * p, 5200 * p, 3600 * p, 0.22, 3, 0.11);
+    golpeMetalico(o, t + 0.1, 2900 * p, 0.14, 0.12);
+    golpeSordo(o, t + 0.22, 160 * p, 85 * p, 0.42, 0.07); chasquido(o, t + 0.22, 1600 * p, 4, 0.18, 0.02);
+    golpeMetalico(o, t + 0.24, 1300 * p, 0.2, 0.16);
     return 0.5;
   },
-  /** Cerrado: el pestillo que no cede, dos golpes secos. */
-  cerrado(o, t, p) {
-    for (const d of [0, 0.09]) { golpeSordo(o, t + d, 420 * p, 200 * p, 0.4, 0.05); chasquido(o, t + d, 2300 * p, 5, 0.12, 0.015); }
-    return 0.3;
+  /** Recuperar el cuerpo: el héroe se agacha sobre lo que fue suyo. Un aliento hondo, la tela y el cuero que se juntan, las
+   *  piezas de metal que vuelven de a una (cada vez más arriba) y la brasa de la Marca que se enciende tibia. */
+  cadaver_recupera(o, t, p) {
+    { const g = gan(0, o); envSost(g.gain, t, 0.25, 0.1, 0.35, 0.3); const b = filt('bandpass', 600 * p, 1.2, g); b.frequency.linearRampToValueAtTime(1100 * p, t + 0.5); ruido(t, t + 0.9, b, ROSA); }
+    for (let i = 0; i < 5; i++) { const tt = t + 0.2 + i * 0.05; const g = gan(0, o); env(g.gain, tt, 0.005, al(0.06, 0.12), 0.05); ruido(tt, tt + 0.08, filt('bandpass', al(500, 1100) * p, 3, g), MARRON); }
+    [0.42, 0.58, 0.72, 0.84].forEach((d, i) => { golpeMetalico(o, t + d, (900 + i * 260) * p, 0.22, 0.2); golpeSordo(o, t + d, 180 * p, 90 * p, 0.2, 0.05); });
+    campanaFM(o, t + 0.9, 220 * p, 1.4, 0.07); campanaFM(o, t + 0.98, 330 * p, 1.2, 0.05);
+    { const g = gan(0, o); envSost(g.gain, t + 0.9, 0.2, 0.05, 0.6, 0.5); ruido(t + 0.9, t + 2.1, filt('bandpass', 2400 * p, 1.5, g), ROSA); }
+    crepitar(o, t + 0.95, 0.9, 7, 0.05);
+    return 2.2;
+  },
+  /** Hald contrata: la bolsa de monedas que cae en la mesa, las monedas que se cuentan, la mano que se cierra en el antebrazo
+   *  (el golpe sordo del cuero) y el acero que el Ceniciento envaina para seguirte. */
+  merc_contrata(o, t, p) {
+    golpeSordo(o, t, 150 * p, 70 * p, 0.5, 0.1); { const g = gan(0, o); env(g.gain, t, 0.003, 0.2, 0.08); ruido(t, t + 0.1, filt('bandpass', 900 * p, 1.5, g), MARRON); }
+    for (let i = 0; i < 6; i++) { const tt = t + 0.12 + i * al(0.05, 0.08); golpeMetalico(o, tt, al(2700, 3900) * p, 0.18, 0.1); }
+    golpeSordo(o, t + 0.6, 120 * p, 70 * p, 0.45, 0.08); { const g = gan(0, o); env(g.gain, t + 0.6, 0.004, 0.16, 0.06); ruido(t + 0.6, t + 0.7, filt('bandpass', 650 * p, 2, g), MARRON); }
+    silbido(o, t + 0.78, 4200 * p, 2600 * p, 1900 * p, 0.3, 3, 0.1);
+    golpeMetalico(o, t + 1.06, 1500 * p, 0.35, 0.3); golpeSordo(o, t + 1.06, 200 * p, 110 * p, 0.3, 0.06);
+    return 1.5;
+  },
+  /** El antídoto: el trago, y lo amargo que hierve en la garganta (burbujas chicas que suben y se apagan) con un siseo fresco. */
+  antidoto(o, t, p) {
+    for (let i = 0; i < 2; i++) { const tt = t + i * 0.15, g = gan(0, o); env(g.gain, tt, 0.01, 0.3, 0.1); const s = osc('sine', 300 * p, tt, tt + 0.13, filt('lowpass', 900, 4, g)); s.frequency.exponentialRampToValueAtTime(170 * p, tt + 0.1); }
+    for (let i = 0; i < 16; i++) burbuja(o, t + 0.3 + Math.random() * 0.6, al(900, 2200) * p, al(0.04, 0.09));
+    silbido(o, t + 0.32, 3000 * p, 6000 * p, 4500 * p, 0.6, 1.2, 0.06, ROSA);
+    campanaFM(o, t + 0.36, 1318 * p, 0.5, 0.03);
+    return 1.2;
+  },
+  /** El deshielo: el trago y el calor que suelta el frío: un crujir de hielo que se raja, gotas, y un soplo tibio que sube. */
+  deshielo(o, t, p) {
+    for (let i = 0; i < 2; i++) { const tt = t + i * 0.15, g = gan(0, o); env(g.gain, tt, 0.01, 0.3, 0.1); const s = osc('sine', 280 * p, tt, tt + 0.13, filt('lowpass', 900, 4, g)); s.frequency.exponentialRampToValueAtTime(160 * p, tt + 0.1); }
+    crujido(o, t + 0.3, 0.3, 1800 * p, 0.1);
+    for (let i = 0; i < 9; i++) { const tt = t + 0.32 + Math.random() * 0.4; chasquido(o, tt, al(2500, 5000) * p, 12, al(0.05, 0.1), 0.01); }
+    for (let i = 0; i < 5; i++) gota(o, t + 0.5 + Math.random() * 0.6, 0.12);
+    { const g = gan(0, o); envSost(g.gain, t + 0.35, 0.3, 0.12, 0.4, 0.4); const b = filt('bandpass', 400 * p, 1, g); b.frequency.linearRampToValueAtTime(1100 * p, t + 1.0); ruido(t + 0.35, t + 1.3, b, ROSA); }
+    return 1.4;
+  },
+  /** La Marca que se apaga (una sola vida): la brasa que sisea y se ahoga, el último latido, una campana muy grave y lejana
+   *  que no vuelve a sonar y el silencio que queda con un hilo de aire. */
+  marca_apagada(o, t, p) {
+    { const g = gan(0, o); g.gain.setValueAtTime(EPS, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.1); g.gain.exponentialRampToValueAtTime(EPS, t + 1.6); const b = filt('bandpass', 3500 * p, 1.2, g); b.frequency.exponentialRampToValueAtTime(700 * p, t + 1.5); ruido(t, t + 1.7, b); }
+    crepitar(o, t, 0.9, 12, 0.05);
+    golpeSordo(o, t + 0.55, 60 * p, 38 * p, 0.6, 0.3); golpeSordo(o, t + 0.78, 55 * p, 34 * p, 0.35, 0.35);
+    campanaFM(filt('lowpass', 900, 0.7, o), t + 1.3, 55 * p, 3.6, 0.22);
+    { const g = gan(0, o); envSost(g.gain, t + 1.4, 0.8, 0.025, 2.2, 1); ruido(t + 1.4, t + 4.6, filt('bandpass', 500 * p, 0.8, g), ROSA); }
+    return 4.8;
   },
   objeto_unico(o, t, p) {
     golpeSordo(o, t, 80, 35, 0.5, 0.5);

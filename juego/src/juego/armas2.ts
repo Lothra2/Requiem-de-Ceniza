@@ -23,7 +23,7 @@ export function cambiarArmas(j: Juego, aCual?: 0 | 1): boolean {
   // lo que se ve: un tajo de luz cruzado y chispas en las manos (render/reglas_mundo.ts), y el ruido del cuero y el acero
   (h as any).cambioArmaT = j.t;
   particulas(j, h.x, h.y, 8, 'chispa', '#f0e0b0', 0.8, 34);
-  Sonido.efecto('equipar', { vol: 0.8 }); Sonido.efecto('tajo', { vol: 0.35, tono: 1.5 });
+  if ((globalThis as any).__sonidosReglasViejos) { Sonido.efecto('equipar', { vol: 0.8 }); Sonido.efecto('tajo', { vol: 0.35, tono: 1.5 }); } else Sonido.efecto('cambio_arma');
   j.numeros.push({ x: h.x, y: h.y, z: 70, txt: juegoActivo(d) ? 'II' : 'I', color: '#f0d890', t: 0, grande: true });
   return true;
 }

@@ -339,13 +339,18 @@ export function panelFavor(j: Juego, x: number, y: number, t: number) {
   const n = NPCS[f.npc]?.nombre ?? ['', ''];
   marco(x, y, 320, 432); titulo(f.tipo === 'huecos' ? T('Abrir huecos', 'Open sockets') : T('Forjar', 'Forge'), x, y, 320);
   envolver(f.tipo === 'huecos' ? T(`${n[0]} le abre a una pieza todos los huecos que admite su base. Solo una: elige bien.`, `${n[1]} opens in one piece every socket its base allows. Only one: choose well.`) : T(`${n[0]} toma una pieza común y la vuelve rara, de su misma base y nivel. Solo una: elige bien.`, `${n[1]} takes a plain piece and makes it rare, same base and level. Only one: choose well.`), 280, 12).forEach((l, i) => texto(l, x + 160, y + 56 + i * 15, { alin: 'center', tam: 12, color: '#d8c8a0' }));
-  const lista = d.bolsa.filter((e) => sirveFavor(f.tipo, e.o));
-  if (!lista.length) { envolver(f.tipo === 'huecos' ? T('No llevas nada que se deje abrir: una pieza común o mágica sin huecos, de una base que los admita.', 'You carry nothing that can be opened: a plain or magic piece without sockets, of a base that allows them.') : T('No llevas ninguna pieza común (blanca) de equipo.', 'You carry no plain (white) piece of equipment.'), 260, 12).forEach((l, i) => texto(l, x + 160, y + 150 + i * 16, { alin: 'center', tam: 12, color: '#ff9070' })); return; }
+  // (lo de la bolsa y también lo puesto: con el hacha común en la mano decía «no llevas ninguna pieza común», 30 nov 2026;
+  //  `__favorSoloBolsa` vuelve a solo la bolsa)
+  const puestas = (globalThis as any).__favorSoloBolsa ? [] : Object.entries(d.equipo).filter(([, o]) => o).map(([k, o]) => ({ o: o as Objeto, x: -1, y: -1, b: 0, eq: k } as EnBolsa & { eq: string }));
+  const lista = [...d.bolsa, ...puestas].filter((e) => sirveFavor(f.tipo, e.o));
+  if (!lista.length) { envolver(f.tipo === 'huecos' ? T('No llevas nada que se deje abrir, ni en la bolsa ni puesto: una pieza común o mágica sin huecos, de una base que los admita.', 'You carry nothing that can be opened, in your bag or worn: a plain or magic piece without sockets, of a base that allows them.') : T('No llevas ninguna pieza común (blanca) de equipo, ni en la bolsa ni puesta.', 'You carry no plain (white) piece of equipment, in your bag or worn.'), 260, 12).forEach((l, i) => texto(l, x + 160, y + 150 + i * 16, { alin: 'center', tam: 12, color: '#ff9070' })); return; }
   const C = 46, cols = 6;
   lista.slice(0, 30).forEach((e, i) => {
     const cx = x + 22 + (i % cols) * (C + 0), cy = y + 112 + Math.floor(i / cols) * (C + 0);
     ctx.fillStyle = '#0c0a08'; ctx.fillRect(cx, cy, C - 3, C - 3); ctx.strokeStyle = '#3a3026'; ctx.strokeRect(cx + 0.5, cy + 0.5, C - 4, C - 4);
     icono(e.o, cx + 2, cy + 2, C - 7, C - 7, t);
+    if ((e as any).eq) texto(T('puesto', 'worn'), cx + (C - 3) / 2, cy + C - 7, { alin: 'center', tam: 9, color: '#c8b888' });
+    { const m = ctx.getTransform(), X = cx + C / 2, Y = cy + C / 2; ((window as any).__favorCasillas ??= [])[i] = [m.a * X + m.c * Y + m.e, m.b * X + m.d * Y + m.f, e.o.uid]; } // (pruebas: en puntos del lienzo)
     if (dentro(cx, cy, C - 3, C - 3)) {
       ctx.strokeStyle = '#ffd070'; ctx.lineWidth = 2; ctx.strokeRect(cx + 1, cy + 1, C - 5, C - 5); ctx.lineWidth = 1;
       U.encima = { o: e.o, x: cx + C / 2, y: cy, comparar: false };
@@ -362,7 +367,7 @@ export function cobrarFavor(j: Juego, f: { tipo: Favor; npc: string }, e: EnBols
   const d = j.heroe.d, fs = favoresDe(d), i = fs.findIndex((q) => q.npc === f.npc && q.tipo === f.tipo);
   if (i < 0) return false;
   const n = hacerFavor(f.tipo, e.o); if (!n) { Sonido.efecto('negado'); return false; }
-  if (n !== e.o) { if (n.nivel < d.nivel && f.tipo === 'forjar') { /* el nivel se queda: es la misma pieza */ } e.o = n; }
+  if (n !== e.o) { e.o = n; const eq = (e as any).eq as string | undefined; if (eq) (d.equipo as any)[eq] = n; } // (el nivel se queda: es la misma pieza; lo puesto se cambia en su casilla)
   fs.splice(i, 1);
   Sonido.efecto(f.tipo === 'huecos' ? 'reparar' : 'transmutar' as any);
   msg(j, f.tipo === 'huecos' ? [`${e.o.nombre[0]}: ${e.o.huecos} hueco${e.o.huecos > 1 ? 's' : ''}.`, `${e.o.nombre[1]}: ${e.o.huecos} socket${e.o.huecos > 1 ? 's' : ''}.`] : [`Forjado: ${e.o.nombre[0]}.`, `Forged: ${e.o.nombre[1]}.`], '#ffc070');

@@ -87,6 +87,8 @@ export function boton(s: string, x: number, y: number, w: number, h: number, o: 
   let hx = x, hy = y, hw = w, hh = h;
   if (E.tactil && o.gotico) { const m = DEDO(); if (hw < m) { hx -= (m - hw) / 2; hw = m; } if (hh < m) { hy -= (m - hh) / 2; hh = m; } }
   anotarToque(o.id ?? s, hw, hh);
+  { // (pruebas: dónde quedó cada botón, en puntos del lienzo; las pruebas lo pasan a la página con el tamaño del lienzo)
+    const m = ctx.getTransform(); ((window as any).__botonPos ??= {})[o.id ?? s] = [m.a * hx + m.c * hy + m.e, m.b * hx + m.d * hy + m.f, m.a * hw, m.d * hh]; }
   const encima = dentro(hx, hy, hw, hh) && o.activo !== false, c = Math.min(7, h * 0.22);
   const placa = () => { ctx.beginPath(); ctx.moveTo(x + c, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w, y + h - c); ctx.lineTo(x + w - c, y + h); ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c); ctx.lineTo(x, y + c); ctx.closePath(); };
   ctx.save();

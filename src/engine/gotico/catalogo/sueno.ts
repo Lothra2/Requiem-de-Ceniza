@@ -1,6 +1,7 @@
 import { conVarianteY, type Tema } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { hacerObj, figuraVelada, vela, cascotes, ojiva, type G } from '../kit_muerte';
+import type { Comp } from '../render';
 import type { Arma } from '../objeto';
 import { campana } from './hitos_mayores';
 
@@ -45,6 +46,59 @@ function pisoRoto(g: G, a: Arma, rx: number, ry: number) {
   for (let b = 0; b < 2; b++) { let p: [number, number, number] = [r2(a, rx * 0.4), r2(a, ry * 0.4), 0.1]; for (let k = 0; k < 4; k++) { const t = a.r() * Math.PI * 2, q: [number, number, number] = [p[0] + Math.cos(t) * 5, p[1] + Math.sin(t) * 5, 0.1]; g.palo(p, q, 0.7 - k * 0.12, { mat: 'sv_herida' }); p = q; } }
 }
 
+
+MATERIALES.sv_habito = { rampa: ['#07060a', '#0e0c12', '#17141b', '#211c25', '#2c2530'], ruido: 0.18, escala: 0.4 };
+MATERIALES.sv_toca = { rampa: ['#4a4440', '#7a716a', '#a89d92', '#cfc4b6', '#ece2d2'], ruido: 0.1, escala: 0.4 };
+MATERIALES.sv_cara = { rampa: ['#5a4a42', '#8c766a', '#b8a090', '#dcc6b2', '#f2e0cc'], ruido: 0.12, escala: 0.3 };
+MATERIALES.sv_boca = { rampa: ['#000000', '#0c0203', '#1a0405'], ruido: 0.05, escala: 1 };
+
+/** Las monjas de antes (tres encapuchadas de piedra con el hueco negro de la cara). */
+function monjasViejas(b: G, a: Arma, v: string, L: number) {
+  const n = v === 'tres' ? 3 : v === 'dos' ? 2 : 0;
+  for (let i = 0; i < n; i++) {
+    const y = (i - (n - 1) / 2) * (L / (n + 0.6)) + r2(a, 2), s = b.sub(-1.5, y, 18.4, r2(a, 12));
+    const zh = figuraVelada(s, 38 + a.r() * 5, { mat: 'sv_piedra', pose: i === 1 ? 'reza' : 'pie', tono: r2(a, 0.06) });
+    s.elip(3.2, 0, zh - 2.6, 0.7, 1, 1.7, { mat: 'negro' });
+    s.caja(3.3, 0.8, zh - 10, 0.4, 0.4, 8, { mat: 'sv_herida', tono: -0.3 });
+  }
+}
+/**
+ * Una monja del coro de pie (mira a +x, que es lo que ve la cámara), de alto `h`: el hábito negro que cae en campana, las manos
+ * juntas sobre el libro de horas abierto, el velo negro, la toca blanca alrededor de la cara clara, los ojos hundidos con las
+ * lágrimas rojas y la boca negra abierta de cantar. 'cielo': la cabeza echada atrás, la cara mirando arriba y la boca al cielo.
+ */
+function monjaCoro(g: G, a: Arma, h: number, pose: 'canta' | 'cielo') {
+  const k = h / 40, s = g.esc(k), cs: Comp[] = [];
+  const zh = 34; // el centro de la cara
+  // el hábito: campana hasta el piso con sus pliegues, y los hombros
+  cs.push(s.hu([0, 0, 1], [0, 0, zh - 7], 7.6, 4.6), s.bu([0, 0, 1], [8, 7.4, 1.6]));
+  for (let i = 0; i < 6; i++) { const an = -1.4 + i * 0.56; cs.push(s.hu([Math.cos(an) * 7, Math.sin(an) * 7, 0.8], [Math.cos(an) * 4.4, Math.sin(an) * 4.4, zh - 11], 1.3, 0.6, { k: 1 })); }
+  cs.push(s.bu([0, 0, zh - 6], [4, 5.8, 2.8]));
+  // los brazos que se juntan delante del pecho
+  for (const sg of [-1, 1]) cs.push(s.hu([0.4, sg * 5, zh - 6.5], [3.6, sg * 3.6, zh - 12], 1.9, 1.6), s.hu([3.6, sg * 3.6, zh - 12], [5.2, sg * 1, zh - 13.5], 1.6, 1.4));
+  s.masa(cs, { mat: 'sv_habito', tono: r2(a, 0.04), suave: 1.8 });
+  // las manos claras y el libro de horas abierto (las hojas claras, otro punto de luz)
+  for (const sg of [-1, 1]) s.elip(5.6, sg * 0.9, zh - 13.4, 1.1, 1, 1, { mat: 'sv_cara', tono: -0.15 });
+  const lb = s.sub(6.4, 0, zh - 14.5, 0, -30, 'y');
+  lb.caja(0, 0, 0, 3.6, 5.6, 0.7, { mat: 'sv_madera', tono: 0.1 });
+  for (const sg of [-1, 1]) lb.caja(0, sg * 1.4, 0.7, 3.2, 2.5, 0.3, { mat: 'sv_toca', tono: 0.15 });
+  // la cabeza: a 'cielo' se echa atrás (la cara mira arriba y a +x)
+  const c = s.sub(0.6, 0, zh, 0, pose === 'cielo' ? 50 : 6, 'y').esc(1.2);
+  // el velo negro por detrás y arriba, que cae a los hombros
+  c.masa([c.bu([-1.6, 0, 0.6], [4.4, 4.8, 5.4]), c.hu([-2.6, 0, 1], [-3.4, 0, -7], 3.6, 4.8)], { mat: 'sv_habito', tono: 0.06, suave: 1.2 });
+  // la toca blanca: el marco de la cara y el babero sobre el pecho
+  c.elip(1.6, 0, 0, 2.2, 4, 4.6, { mat: 'sv_toca', tono: 0.05 });
+  c.elip(1.2, 0, -4.6, 2.6, 4.4, 1.8, { mat: 'sv_toca', tono: -0.05 });
+  // la cara clara, un poco hacia adelante del marco
+  c.elip(2.8, 0, -0.2, 1.6, 2.7, 3.4, { mat: 'sv_cara', tono: 0.1 });
+  // los ojos hundidos y la boca negra demasiado abierta (más alta que ancha), con el labio rojo
+  for (const sg of [-1, 1]) c.elip(4.1, sg * 1.15, 1.2, 0.5, 0.75, 0.6, { mat: 'sv_boca' });
+  c.elip(4.15, 0, -1.6, 0.7, 1.15, 1.75, { mat: 'sv_herida', tono: -0.5 });
+  c.elip(4.35, 0, -1.6, 0.6, 0.9, 1.5, { mat: 'sv_boca' });
+  // las lágrimas rojas que bajan por las mejillas
+  for (const sg of [-1, 1]) c.caja(4.15, sg * 1.2, -2.6, 0.35, 0.45, 3.4, { mat: 'sv_herida', tono: -0.2 });
+}
+
 obj('sv_banco_coro', ['Banco del coro que flota', 'Floating choir pew'], ['tres', 'dos', 'vacio'], [1, 3], true, (v, _f, g, a) => {
   // el banco largo (a lo largo de y, mira a +x) suspendido a un palmo, apenas ladeado: asiento, respaldo con su moldura, los
   // costados tallados y el reclinatorio delante; debajo el piso roto
@@ -57,15 +111,16 @@ obj('sv_banco_coro', ['Banco del coro que flota', 'Floating choir pew'], ['tres'
   b.caja(6.5, 0, 6, 3, L - 4, 2.2, { mat: 'sv_madera', tono: -0.08 });
   // pedazos del banco que se desprenden y quedaron quietos
   for (let i = 0; i < 3; i++) pedazo(b, a, r2(a, 6), r2(a, L / 2), -4 - a.r() * 6, 1.6, 'sv_madera');
-  // las monjas de piedra de pie en el banco, la boca abierta de cantar (el hueco negro bajo la capucha, demasiado grande)
-  const n = v === 'tres' ? 3 : v === 'dos' ? 2 : 0;
-  for (let i = 0; i < n; i++) {
-    const y = (i - (n - 1) / 2) * (L / (n + 0.6)) + r2(a, 2), s = b.sub(-1.5, y, 18.4, r2(a, 12));
-    const zh = figuraVelada(s, 38 + a.r() * 5, { mat: 'sv_piedra', pose: i === 1 ? 'reza' : 'pie', tono: r2(a, 0.06) });
-    s.elip(3.2, 0, zh - 2.6, 0.7, 1, 1.7, { mat: 'negro' });
-    // las lágrimas de piedra rojas, de la cara al pecho
-    s.caja(3.3, 0.8, zh - 10, 0.4, 0.4, 8, { mat: 'sv_herida', tono: -0.3 });
-  }
+  // las monjas del coro (flojo cerrado, 30 nov 2026: a la escala del juego eran bultos de piedra encapuchados). Menos y más
+  // grandes: el velo negro, la toca blanca que enmarca la cara clara y la boca negra demasiado abierta, que se lee de lejos.
+  // 'tres': dos, una que canta hacia adelante y otra con la cara vuelta hacia arriba; 'dos': una sola, de cara al cielo.
+  // (`__bancoViejo` en el horneado vuelve a las tres encapuchadas de antes)
+  if ((globalThis as any).__bancoViejo) { monjasViejas(b, a, v, L); return { piezas: g.ps, resplandor: { c: [0, 0, 4], r: 18, color: '#ff4a20' } }; }
+  const poses: ('canta' | 'cielo')[] = v === 'tres' ? ['canta', 'cielo'] : v === 'dos' ? ['cielo'] : [];
+  poses.forEach((pose, i) => {
+    const y = poses.length === 1 ? r2(a, 3) : (i - 0.5) * L * 0.5 + r2(a, 2);
+    monjaCoro(b.sub(-0.5, y, 18.4, r2(a, 10)), a, 52 + a.r() * 5, pose);
+  });
   return { piezas: g.ps, resplandor: { c: [0, 0, 4], r: 18, color: '#ff4a20' } };
 });
 conVarianteY('sv_banco_coro');

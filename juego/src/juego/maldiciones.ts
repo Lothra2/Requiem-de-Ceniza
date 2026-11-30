@@ -60,7 +60,7 @@ export function maldecir(j: Juego, tipo: TipoMal, dur?: number) {
   msg(j, [`Te maldicen: ${d.nombre[0]} (${d.efecto[0]}).`, `You are cursed: ${d.nombre[1]} (${d.efecto[1]}).`], d.color);
   j.numeros.push({ x: h.x, y: h.y, z: 74, txt: d.nombre[j.idi], color: d.color, t: 0, grande: true });
   particulas(j, h.x, h.y, 14, 'ceniza', d.color, 1.2, 50);
-  Sonido.efecto('sombra', { vol: 0.8, tono: 0.8 }); Sonido.susurro?.();
+  if ((globalThis as any).__sonidosReglasViejos) { Sonido.efecto('sombra', { vol: 0.8, tono: 0.8 }); Sonido.susurro?.(); } else Sonido.efecto('maldicion_cae');
 }
 
 /** Cada cuadro: los que maldicen buscan su momento, los sellos que se arman, y la maldición que se va en el pueblo. */
@@ -77,7 +77,7 @@ export function pasoMaldiciones(j: Juego, dt: number) {
     if (m.muerto || m.congelado > 0 || m.aturdido > 0 || m.acc !== 'lanzar') { l.fin = 'corta'; l.tf = 0; Sonido.efecto('negado', { vol: 0.3, tono: 0.7 }); continue; }
     if (l.t >= l.dur) {
       if (!h.muerto && dist(h.x, h.y, l.x, l.y) <= l.r) { l.fin = 'cae'; maldecir(j, l.tipo); }
-      else { l.fin = 'esquiva'; j.numeros.push({ x: h.x, y: h.y, z: 66, txt: j.idi ? 'Evaded' : 'Esquivada', color: '#a0a0a0', t: 0, chico: true }); }
+      else { l.fin = 'esquiva'; if (!(globalThis as any).__sonidosReglasViejos) Sonido.efecto('maldicion_esquiva', { vol: 1.3 }); j.numeros.push({ x: h.x, y: h.y, z: 66, txt: j.idi ? 'Evaded' : 'Esquivada', color: '#a0a0a0', t: 0, chico: true }); }
       l.tf = 0;
     }
   }

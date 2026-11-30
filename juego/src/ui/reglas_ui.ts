@@ -189,9 +189,12 @@ export function llaveExtremo(x: number, y: number, w: number) {
   }
 }
 /** Sobre el cartel de muerte de un héroe de una sola vida: la Marca se apagó. */
+const apagadoSono = new WeakSet<object>();
 export function muerteExtremo(d: DatosHeroe, desde: number, W: number, H: number) {
   if (!d.extremo || sinExtremo()) return;
   const k = Math.max(0, Math.min(1, (desde - 1.6) / 0.8)); if (k <= 0) return;
+  // (la Marca que se apaga suena una vez, cuando aparece la palabra; `__sonidosReglasViejos` la deja muda como antes)
+  if (!apagadoSono.has(d) && !(globalThis as any).__sonidosReglasViejos) { apagadoSono.add(d); Sonido.efecto('marca_apagada'); }
   ctx.save(); ctx.globalAlpha = k;
   texto(T('La Marca se apagó.', 'The Mark has gone out.'), W / 2, H / 2 + 50, { alin: 'center', tam: 22, color: '#ff9070' });
   texto(T('Esta vida no vuelve. Su carta queda en la vigilia.', 'This life does not return. Their card stays in the vigil.'), W / 2, H / 2 + 74, { alin: 'center', tam: 13, color: '#c8b8a0' });

@@ -35,6 +35,9 @@ let busAmbiente!: GainNode;
 let revEntrada!: GainNode;
 /** La voz del héroe (audio/voz.ts), con su volumen propio. */
 let busVoz: GainNode | null = null;
+let analizador: AnalyserNode | null = null, ultimaCarga: { combate: number; nivel: number } | null = null;
+const UMBRAL_AGACHAR = -28;
+let medidor: { id: number; aT: AnalyserNode; aV: AnalyserNode; datos: { t: number; voz: number; todo: number }[] } | null = null, agachadas = 0;
 let ruidos: AudioBuffer[] = [];
 let reloj: ReturnType<typeof setInterval> | null = null;
 
@@ -2861,6 +2864,49 @@ export const Sonido = {
       return { ac, bus: busVoz };
     } catch { return null; }
   },
+  /**
+   * (30 nov 2026) Mientras habla la voz del héroe, en una pelea cargada el resto baja un poco (`db` negativo, hasta -3,5 dB):
+   * efectos, ambiente, horror y música, con 80 ms de entrada y 0,35 s de salida al terminar la frase. Solo si la mezcla suena
+   * fuerte (más de -28 dB RMS al empezar la frase) y tanto más cuanto más fuerte. `__vozSinAgachar` lo apaga.
+   */
+  agacharPorVoz(seg: number, db = -3.5): boolean {
+    try {
+      if (!listo || ac.state !== 'running' || (globalThis as any).__vozSinAgachar) return false;
+      // la carga se mide en lo que suena: el RMS de la mezcla en los últimos ~46 ms (un analizador fijo en el maestro, que
+      // solo se lee aquí); en pelea da unos -22 dB, en el pueblo o explorando -30 o menos
+      const t = ac.currentTime;
+      if (!analizador) { analizador = ac.createAnalyser(); analizador.fftSize = 2048; maestro.connect(analizador); }
+      const b = new Float32Array(2048); analizador.getFloatTimeDomainData(b); let q = 0; for (let i = 0; i < b.length; i++) q += b[i] * b[i];
+      const nivel = 10 * Math.log10(Math.max(1e-12, q / b.length));
+      ultimaCarga = { combate: combate.objetivo, nivel: Math.round(nivel * 10) / 10 };
+      if (nivel < UMBRAL_AGACHAR) return false;
+      // cuanto más fuerte la pelea, más baja (de 1,5 a 3,5 dB): a -23 dB o más, lo entero
+      db = -Math.min(-db, Math.max(1.5, (nivel - UMBRAL_AGACHAR) * 0.7));
+      const k = Math.pow(10, db / 20), fin = t + Math.max(0.3, seg);
+      for (const [b, v] of [[busMusica, vols.musica * 0.75], [busEfectos, vols.efectos], [busAmbiente, vols.efectos * 0.65], [busHorror, vols.horror]] as [GainNode, number][]) {
+        b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t);
+        b.gain.linearRampToValueAtTime(v * k, t + 0.08); b.gain.setValueAtTime(v * k, fin); b.gain.linearRampToValueAtTime(v, fin + 0.35);
+      }
+      agachadas++;
+      return true;
+    } catch { return false; }
+  },
+  /** Solo para las pruebas (t2101): el nivel de la voz y el del resto de la mezcla cada ~46 ms, en dB (RMS de la ventana). */
+  _medirMezcla(on: boolean): { t: number; voz: number; todo: number }[] | null {
+    try {
+      if (!on) { if (medidor) { clearInterval(medidor.id); try { medidor.aT.disconnect(); medidor.aV.disconnect(); } catch { /* nada */ } } const r = medidor?.datos ?? null; medidor = null; return r; }
+      if (!listo || medidor) return null;
+      if (!busVoz) { busVoz = gan(1, maestro); busVoz.connect(gan(0.12, revEntrada)); }
+      const aT = ac.createAnalyser(), aV = ac.createAnalyser(); aT.fftSize = aV.fftSize = 2048;
+      maestro.connect(aT); busVoz.connect(aV);
+      const bT = new Float32Array(2048), bV = new Float32Array(2048), datos: { t: number; voz: number; todo: number }[] = [];
+      const db = (b: Float32Array, k = 1) => { let q = 0; for (let i = 0; i < b.length; i++) q += b[i] * b[i]; return 10 * Math.log10(Math.max(1e-12, (q / b.length) * k * k)); };
+      const id = setInterval(() => { aT.getFloatTimeDomainData(bT); aV.getFloatTimeDomainData(bV); datos.push({ t: ac.currentTime, voz: db(bV, vols.general), todo: db(bT) }); if (datos.length > 20000) datos.shift(); }, 46) as unknown as number;
+      medidor = { id, aT, aV, datos };
+      return datos;
+    } catch { return null; }
+  },
+  _agachadas(): { n: number; carga: { combate: number; nivel: number } | null } { return { n: agachadas, carga: ultimaCarga }; },
   /** La muerte del héroe: el mundo baja a casi nada `seg` segundos con un zumbido bajo, y vuelve solo. */
   silencioMuerte(seg = 4.5): void { try { if (!listo || ac.state !== 'running') return; if (ac.currentTime < silencioHasta) return; silencioDeMuerte(seg); } catch { /* nada */ } },
   latido(on: boolean): void {

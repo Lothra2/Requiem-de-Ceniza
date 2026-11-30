@@ -1,7 +1,7 @@
 // Objetos de Diablo 2 en el mundo: beber las pociones especiales, tirar los frascos, el cofre con llave, lo que cae de más,
 // la herida roja que abre el relicario en el Refugio y lo que pasa cada cuadro. Usa las funciones del mundo (mundo.ts lo
 // importa y este importa a mundo.ts: solo se llaman en tiempo de juego, nunca al cargar).
-import { efecto, particulas, msg, recalc, dirDe, type Juego } from './mundo';
+import { efecto, particulas, msg, recalc, dirDe, DIR_VEC, type Juego } from './mundo';
 import { HABILIDADES } from '../datos/clases';
 import { valorPocion, type Objeto, type Caida } from './objetos';
 import { cant } from './heroe';
@@ -15,6 +15,24 @@ import { esEspecial, esLanzable, danoFrasco, cofrePideLlave, gastarLlave, llaves
 /** Dónde está el cursor en el mundo (lo deja main.ts cada cuadro): ahí cae lo que se tira desde el cinturón. */
 let cursor: [number, number] = [0, 0];
 export function cursorMundo(x: number, y: number) { cursor = [x, y]; }
+/**
+ * (30 nov 2026) En el táctil no hay cursor: el frasco del cinturón caía donde fue el último toque. Ahora apunta solo al
+ * enemigo más cercano a tiro (9 casillas, prefiriendo el que tiene delante y el último que eligió el botón de golpe) y, sin
+ * nadie, 4 casillas hacia donde mira. main.ts pone `tiro.tactil` cada cuadro. `__tiroTactilViejo` vuelve al último toque.
+ */
+export const tiro = { tactil: false };
+export function blancoFrasco(j: Juego): [number, number] {
+  const h = j.heroe, [fx, fy] = DIR_VEC[h.dir as string] ?? [0.71, 0.71], fa = Math.atan2(fy, fx), previo = (h as any).blancoTactil;
+  let best: any = null, bd = Infinity;
+  for (const m of j.monstruos) if (!m.muerto && !m.dueno && (m as any).estado !== 'surgir') {
+    const d = dist(m.x, m.y, h.x, h.y); if (d > 9.5) continue;
+    let da = Math.abs(Math.atan2(m.y - h.y, m.x - h.x) - fa); if (da > Math.PI) da = Math.PI * 2 - da;
+    const p = d * (1 + 0.6 * (da / Math.PI)) * (m === previo ? 0.8 : 1);
+    if (p < bd) { bd = p; best = m; }
+  }
+  return best ? [best.x, best.y] : [h.x + fx * 4, h.y + fy * 4];
+}
+const tactilAhora = () => tiro.tactil && !(globalThis as any).__tiroTactilViejo;
 
 // ------------------------------------------------------------------ pociones
 /**
@@ -24,7 +42,7 @@ export function cursorMundo(x: number, y: number) { cursor = [x, y]; }
 export function beberEspecial(j: Juego, o: Objeto, destino?: [number, number]): boolean {
   if (pocionesViejas() || !esEspecial(o)) return false;
   const h = j.heroe, v = valorPocion(o), tam = o.tam ?? 0;
-  if (esLanzable(o)) { tirarFrasco(j, o, destino ?? cursor); return true; }
+  if (esLanzable(o)) { tirarFrasco(j, o, destino ?? (tactilAhora() ? blancoFrasco(j) : cursor)); return true; }
   if (o.pocion === 'antidoto') {
     h.veneno = 0; h.venenoDps = 0;
     h.buffs.antidoto = { t: v, bonos: { res_veneno: 40 + tam * 15 }, hab: 'antidoto' } as any; recalc(j);
@@ -67,17 +85,17 @@ export function tirarFrasco(j: Juego, o: Objeto, [x, y]: [number, number]) {
 /** El frasco que se va a tirar con el próximo clic en el mundo (la bolsa queda cerrada mientras se apunta). */
 export const mira: { o: Objeto | null; quitar: (() => void) | null } = { o: null, quitar: null };
 export function apuntar(o: Objeto, quitar: () => void) { mira.o = o; mira.quitar = quitar; }
+/** Tira el frasco de la mira a (x, y) (el botón «Tirar» del táctil y el clic en el mundo). */
+export function tirarMira(j: Juego, p: [number, number]) { const o = mira.o; if (!o) return; mira.o = null; tirarFrasco(j, o, p); mira.quitar?.(); mira.quitar = null; }
+/** Guarda el frasco sin tirarlo (Esc, o «Guardar» en el táctil). */
+export function guardarMira() { mira.o = null; mira.quitar = null; }
 /** Lo llama main.ts en `controlar` con el punto del mundo bajo el cursor: si se está apuntando, el clic tira. */
 export function controlTiro(j: Juego, mx: number, my: number, sobreUI: boolean, clicIzq: boolean, clicDer: boolean, esc: boolean): boolean {
   cursorMundo(mx, my);
   if (!mira.o) return false;
   if (esc || j.heroe.muerto) { mira.o = null; mira.quitar = null; return false; }
   if (sobreUI) return false;
-  if (clicIzq || clicDer) {
-    const o = mira.o; mira.o = null;
-    tirarFrasco(j, o, [mx, my]); mira.quitar?.(); mira.quitar = null;
-    return true;
-  }
+  if (clicIzq || clicDer) { tirarMira(j, [mx, my]); return true; }
   return false;
 }
 

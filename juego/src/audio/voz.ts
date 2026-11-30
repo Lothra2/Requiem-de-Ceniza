@@ -12,6 +12,7 @@
 // - Nada se guarda en la partida. `__vozVieja` la apaga entera.
 import { Sonido } from './sonido';
 import type { Juego } from '../juego/mundo';
+import { momentoDeAviso } from './aviso_voz';
 
 export type Momento = 'sin_mana' | 'sin_furia' | 'no_cargar' | 'bolsa_llena' | 'no_usar' | 'nivel' | 'zona_nueva' | 'jefe_visto'
   | 'jefe_muerto' | 'legendario' | 'vida_baja' | 'cadaver' | 'poder_nuevo' | 'relicario';
@@ -33,6 +34,12 @@ const CADUCA = 3.5;
 /** Respiro después de una frase antes de otra de prioridad 2 o menos. */
 const RESPIRO = 1.4;
 
+/**
+ * (30 nov 2026) Cuánto suena la voz contra la mezcla, medido en una pelea de verdad con la cadena del juego (t2101): ver
+ * GANANCIA en CLAUDE.md, «Voz del héroe». `__vozMezclaVieja` vuelve a lo de antes (1,1 x el volumen, sin bajar el resto).
+ */
+const GANANCIA = 1.45;
+const gananciaVoz = () => (globalThis as any).__vozMezclaVieja ? Math.min(1.2, vozOpciones.vol * 1.1) : Math.min(GANANCIA * 1.1, vozOpciones.vol * GANANCIA);
 /** Lo fija Opciones (ui/menus.ts): 0 es sin voz. */
 export const vozOpciones = { vol: 0.8 };
 
@@ -106,8 +113,9 @@ function intentar(j: Juego, m: Momento): boolean {
   if (!buf) { for (const o of ls) buffer(s.ac, o.a); return false; }
   const t = s.ac.currentTime + 0.01;
   if (actual) cortar();
-  const g = s.ac.createGain(); g.gain.value = Math.min(1.2, vozOpciones.vol * 1.1); g.connect(s.bus);
+  const g = s.ac.createGain(); g.gain.value = gananciaVoz(); g.connect(s.bus);
   const src = s.ac.createBufferSource(); src.buffer = buf; src.connect(g); src.start(t);
+  if (!(globalThis as any).__vozMezclaVieja) Sonido.agacharPorVoz(buf.duration);
   const fin = ahora() + buf.duration + 0.01;
   actual = { src, g, fin, prio: PRIORIDAD[m], m };
   src.onended = () => { if (actual?.src === src) actual = null; try { g.disconnect(); } catch { /* nada */ } };
@@ -141,8 +149,9 @@ function despachar(j: Juego) {
 }
 
 // ---------------------------------------------------------------- lo que pasa en el mundo
-// Lo que ya avisa el juego con un mensaje se reconoce por su texto (msg en juego/mundo.ts llama a vozMensaje): así no hay
-// que tocar cada sitio que lo dice.
+// Lo que ya avisa el juego con un mensaje se reconoce por la etiqueta que lleva el arreglo [es, en] (`avisoVoz` en
+// audio/aviso_voz.ts, la ponen los sitios que lo dicen): no depende del texto ni del idioma. `__vozPorTexto` vuelve a
+// reconocerlos por su texto en español (lo de antes).
 const MENSAJES: [RegExp, Momento][] = [
   [/^(No tengo suficiente maná|Sin maná)/, 'sin_mana'],
   [/^Necesito más furia/, 'sin_furia'],
@@ -154,7 +163,8 @@ const MENSAJES: [RegExp, Momento][] = [
 export function vozMensaje(j: Juego, txt: [string, string]) {
   try {
     if (apagada() || !txt) return;
-    for (const [re, m] of MENSAJES) if (re.test(txt[0])) { decir(j, m); return; }
+    if ((globalThis as any).__vozPorTexto) { for (const [re, m] of MENSAJES) if (re.test(txt[0])) { decir(j, m); return; } return; }
+    const m = momentoDeAviso(txt); if (m) decir(j, m);
   } catch { /* la voz nunca frena el juego */ }
 }
 
@@ -216,4 +226,5 @@ if (typeof window !== 'undefined') (window as any).__voz = {
   sonadas, opciones: vozOpciones,
   estado: () => ({ indice: !!indice, actual: actual ? { m: actual.m, fin: actual.fin } : null, pendiente, bajados: [...crudos.values()].filter((b) => b && b !== 'bajando').length, decodificados: [...buffers.values()].filter((b) => b && b !== 'decodificando').length }),
   olvidar: () => { for (const k of Object.keys(ultimo)) delete (ultimo as any)[k]; finUltima = 0; },
+  mezcla: (on: boolean) => Sonido._medirMezcla(on), agachadas: () => Sonido._agachadas(),
 };

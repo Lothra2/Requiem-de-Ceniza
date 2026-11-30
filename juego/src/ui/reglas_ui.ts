@@ -2,7 +2,7 @@
 // aguante en la placa de correr, la palanca y la barra de siempre, las pestañas I y II del arma, el panel del Ceniciento y lo que
 // dice Hald, la calavera del cuerpo en el mapa, la opción «Una sola vida» al crear y la carta apagada en la vigilia.
 import { ctx, E } from '../nucleo/lienzo';
-import { texto, T, TT, IDI, marco, titulo, dentro, icono } from './comun';
+import { texto, T, TT, IDI, marco, titulo, dentro, icono, dedoLocal } from './comun';
 import { ui } from './juego_ui';
 import { cuadrosMonstruo, dibujar as dibujarCuadro } from '../motor/assets';
 import { Sonido } from '../audio/sonido';
@@ -126,7 +126,11 @@ export function menuMerc(j: Juego, n: NPC, op: (s: string, f: () => void, color?
 /** Su panel, a la izquierda del de Thor: el retrato, sus números y sus tres casillas (arma de su oficio, casco y pecho). */
 export function panelMerc(j: Juego, x: number, y: number, t: number) {
   const d = j.heroe.d, mg = d.merc; if (!mg || sinMerc()) return;
-  const W2 = 122, H2 = 252, of = OFICIOS[mg.tipo];
+  // (30 nov 2026) en el táctil las tres casillas miden 44 pt de verdad (medían 23 a 27 en el teléfono): el arma a la izquierda y
+  // el casco sobre el pecho a la derecha, el panel un poco más alto. `__mercChico` lo de antes
+  const grande = E.tactil && !(window as any).__mercChico, q = grande ? Math.ceil(dedoLocal()) : 0;
+  const W2 = grande ? Math.max(122, 6 + q * 2 + 4 + 6) : 122, H2 = grande ? Math.max(252, 168 + q * 2 + 4 + 8) : 252, of = OFICIOS[mg.tipo];
+  x -= W2 - 122;
   marco(x, y, W2, H2);
   const nom = mg.nombre[IDI].split(',')[0];
   titulo(nom, x, y - 6, W2);
@@ -140,9 +144,12 @@ export function panelMerc(j: Juego, x: number, y: number, t: number) {
   linea(`${T('Nivel', 'Level')} ${d.nivel}`);
   if (m) { linea(`${T('Vida', 'Life')} ${Math.round(m.vida)} / ${m.vidaMax}`); linea(`${T('Daño', 'Damage')} ${Math.round(m.dano[0])}-${Math.round(m.dano[1])}`); linea(`${T('Armadura', 'Armor')} ${(mg.equipo.cabeza?.def ?? 0) + (mg.equipo.torso?.def ?? 0)} (−${Math.round(((m as any).reduMerc ?? 0) * 100)} % ${T('daño', 'dmg')})`); }
   else if (mg.muerto) linea(T('Revívelo con Hald', 'Raise them with Hald'), '#c08070');
-  const cas: ['arma' | 'cabeza' | 'torso', number, number, number, number][] = [['arma', x + 8, y + 176, 34, 66], ['cabeza', x + 46, y + 176, 34, 34], ['torso', x + 84, y + 176, 30, 66]];
+  const cas: ['arma' | 'cabeza' | 'torso', number, number, number, number][] = grande
+    ? [['arma', x + 6, y + 168, q, Math.round(q * 1.5)], ['cabeza', x + 10 + q, y + 168, q, q], ['torso', x + 10 + q, y + 172 + q, q, q]]
+    : [['arma', x + 8, y + 176, 34, 66], ['cabeza', x + 46, y + 176, 34, 34], ['torso', x + 84, y + 176, 30, 66]];
   for (const [c, cx, cy, w, h] of cas) {
     const o = mg.equipo[c];
+    if ((window as any).__medirBotones) try { const m = ctx.getTransform(), cr = ctx.canvas.getBoundingClientRect(), kx = cr.width / ctx.canvas.width, a = m.transformPoint({ x: cx, y: cy }), b = m.transformPoint({ x: cx + w, y: cy + h }); ((window as any).__rectsMercV ??= {})[c] = [cr.left + a.x * kx, cr.top + a.y * kx, (b.x - a.x) * kx, (b.y - a.y) * kx]; } catch { /* nada */ }
     ctx.fillStyle = '#0d0a08'; ctx.fillRect(cx, cy, w, h); ctx.strokeStyle = '#5a4630'; ctx.strokeRect(cx + 0.5, cy + 0.5, w - 1, h - 1);
     if (o) icono(o, cx, cy, w, h, t);
     else texto(c === 'arma' ? T('arma', 'weapon') : c === 'cabeza' ? T('casco', 'helm') : T('pecho', 'chest'), cx + w / 2, cy + h / 2 + 3, { color: '#6a5a40', tam: 9, alin: 'center' });
@@ -176,13 +183,13 @@ export const reiniciarCrear = () => { extremo = false; };
 /** La llave de «Una sola vida» junto a Crear. */
 export function llaveExtremo(x: number, y: number, w: number) {
   if (sinExtremo()) return;
-  const h = 28, enc = dentro(x, y, w, h);
+  const h = E.tactil && !(window as any).__mercChico ? Math.max(28, Math.ceil(dedoLocal())) : 28, enc = dentro(x, y, w, h); // (30 nov 2026: 44 pt en el táctil)
   ctx.fillStyle = extremo ? 'rgba(80,16,10,0.85)' : enc ? 'rgba(40,30,20,0.85)' : 'rgba(16,12,9,0.8)'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = extremo ? '#e05030' : '#5e4a30'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   // la casilla: una brasa encendida o un hueco de ceniza
-  const bx = x + 8, by = y + 8; ctx.fillStyle = '#0a0604'; ctx.fillRect(bx, by, 12, 12); ctx.strokeStyle = extremo ? '#ff8040' : '#7a6448'; ctx.strokeRect(bx + 0.5, by + 0.5, 11, 11);
+  const bx = x + 8, by = y + Math.round(h / 2) - 6; ctx.fillStyle = '#0a0604'; ctx.fillRect(bx, by, 12, 12); ctx.strokeStyle = extremo ? '#ff8040' : '#7a6448'; ctx.strokeRect(bx + 0.5, by + 0.5, 11, 11);
   if (extremo) { ctx.fillStyle = '#ff6a20'; ctx.fillRect(bx + 3, by + 3, 6, 6); ctx.fillStyle = '#fff0b0'; ctx.fillRect(bx + 5, by + 4, 2, 2); }
-  texto(T('Una sola vida', 'One life only'), x + 28, y + 18, { tam: 13, color: extremo ? '#ffb090' : '#c8b890' });
+  texto(T('Una sola vida', 'One life only'), x + 28, y + Math.round(h / 2) + 4, { tam: 13, color: extremo ? '#ffb090' : '#c8b890' });
   if (enc) {
     texto(T('La Marca se apaga al morir: no hay vuelta atrás.', 'The Mark goes out when you die: there is no way back.'), x, y - 8, { tam: 11, color: extremo ? '#ff9070' : '#a89878' });
     if (E.clicIzq) { E.clicIzq = false; extremo = !extremo; Sonido.efecto(extremo ? 'campana' : 'click', { vol: 0.5 }); }
@@ -216,3 +223,5 @@ export function vigiliaApagada(hx: number, hy: number, alto: number) {
   ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(16,14,14,0.28)'; ctx.fillRect(hx - r * 1.4, hy - alto - r * 0.4, r * 2.8, alto + r * 0.8);
   ctx.restore();
 }
+
+(window as any).__rectsMerc = () => (window as any).__rectsMercV ?? null;

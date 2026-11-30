@@ -5,15 +5,16 @@
 //   Abajo al centro: el cinturón de pociones y la experiencia en una línea fina.
 //   Abajo a la izquierda: un joystick que aparece donde apoyas el pulgar.
 // Todo en tamaños de dedo (44 pt o más), lejos de los bordes laterales (notch e isla) y respetando el área segura.
-import { aguanteAro, glifoArmas } from './reglas_ui';
+import { aguanteAro, glifoArmas, fraccionAguante } from './reglas_ui';
 import { cambiarArmas, sinArmas2 } from '../juego/armas2';
 import { ctx, W, H, E, ESCALA, SEGURO, hudForja } from '../nucleo/lienzo';
 import { alternarRegistro } from './registro';
 import { disposicionForja, dibujarBaseForja, pocionForja, type DispForja } from './hud_forja_tactil';
 import { iconoPixel } from './forja_habilidad';
-import { texto, T, TT, dentro, icono, envolver as envolverT, TITULO, cacheRaster } from './comun';
+import { texto, T, TT, dentro, icono, envolver as envolverT, TITULO, cacheRaster, tooltip } from './comun';
 import { botonForjado } from '../../../src/engine/gotico/hud';
-import { ui, alternar, discoHab, orbeHud, selloNivel, recursoClase, rumboMision, COLOR_POCION, cambiarAgresivo } from './juego_ui';
+import { ui, alternar, discoHab, orbeHud, selloNivel, recursoClase, rumboMision, COLOR_POCION, cambiarAgresivo, lineasNivel } from './juego_ui';
+import { tituloDe } from '../juego/titulos';
 import { hud, type Rect } from './hud_rects';
 import { habilidadDe, costoMana, usarPocion, caminarA, type Juego } from '../juego/mundo';
 import type { Habilidad } from '../datos/clases';
@@ -23,11 +24,12 @@ import { Sonido } from '../audio/sonido';
 
 /** Puntos de pantalla a píxeles del lienzo. */
 const L = (pt: number) => pt / Math.max(0.1, ESCALA);
-const CLAVES = ['armasBtn', 'registroBtn', 'reliquia', 'casaVida', 'casaMana', 'cartel', 'orbes', 'rastreo', 'botones', 'mini', 'golpe', 'poder', 'hab1', 'hab2', 'hab3', 'agresivo', 'cinturon', 'xp', 'jefe'];
+const CLAVES = ['roseton', 'armasBtn', 'registroBtn', 'reliquia', 'casaVida', 'casaMana', 'cartel', 'orbes', 'rastreo', 'botones', 'mini', 'golpe', 'poder', 'hab1', 'hab2', 'hab3', 'agresivo', 'cinturon', 'xp', 'jefe'];
 /** Los objetivos de toque de este cuadro, para la auditoría (cada uno debe medir 44 pt o más). */
 export const toques: { id: string; r: Rect }[] = [];
 let joy: { x0: number; y0: number; activo: boolean; repath: number } | null = null;
-let miniOculto = false;
+let miniOculto = false, joyUlt: [number, number] | null = null;
+(window as any).__aguanteVisto = () => performance.now() - ((window as any).__aguanteVistoT ?? 0) < 300;
 let cartel: { txt: [string, string]; t0: number } | null = null;
 /** Muestra un consejo en el cartel centrado (en táctil los consejos no van a la lista de mensajes). */
 export function consejoTactil(txt: [string, string]) { cartel = { txt, t0: performance.now() }; }
@@ -210,7 +212,7 @@ function habsArco(j: Juego): (string | null)[] {
 export function dibujarHudTactil(j: Juego, t: number) {
   (window as any).__toques = toques;
   for (const k of CLAVES) delete hud[k];
-  toques.length = 0;
+  toques.length = 0; pistaTactil = null;
   // con un panel abierto no se dibuja nada encima (los paneles tienen su X y se cierran tocando fuera)
   if (ui.izq || ui.der) { joy = null; return; }
   const h = j.heroe, d = h.d, P = disposicion(), f = Math.floor(t * 8) % 8;
@@ -219,6 +221,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
   if (P.orbV) {
     // el HUD forjado: marco, orbes en sus casas, rosetón y recurso (hud_forja_tactil.ts); la misión arriba a la izquierda
     dibujarBaseForja(j, P as DispForja, t);
+    pistaTactil = rosetonToque(j, P.orbV![0], P.orbV![1] - P.O / 2 - L(22), L(18), t);
     misionArriba(j);
     // el registro entero: un botón junto a la misión (los mensajes se van solos, pero nada se pierde)
     { const r = (P as DispForja).registro; boton('registroBtn', r, () => { const x0 = Math.round(r[0] + r[2] / 2 - 9), y0 = Math.round(r[1] + r[3] / 2 - 8); ctx.fillStyle = '#d0aa5c'; for (let q = 0; q < 4; q++) ctx.fillRect(x0, y0 + q * 5, q === 3 ? 11 : 18, 2); }, () => { alternarRegistro(); Sonido.efecto('click'); }, false, false, 'registro'); }
@@ -236,10 +239,14 @@ export function dibujarHudTactil(j: Juego, t: number) {
     // el tamaño más cerca de unos 36 pt (iPad 1, teléfono 1,5)
     { const obj = L(36) / 27, esc = [1, 1.5, 2, 2.5, 3].reduce((m, e) => (Math.abs(e - obj) < Math.abs(m - obj) ? e : m), 1);
       selloNivel(d, x + P.O + P.gap / 2, y + P.O * 0.93, esc, j.t);
+      pistaTactil = rosetonToque(j, x + P.O + P.gap / 2, y + P.O * 0.93, 14 * esc, t);
       // los nombres del mundo esquivan también los lóbulos de abajo del rosetón
       const fondo = y + P.O * 0.93 + 19 * esc; if (fondo > P.orbes[1] + P.orbes[3]) hud.orbes = [P.orbes[0], P.orbes[1], P.orbes[2], fondo - P.orbes[1]]; }
     recursoClase(j, x, P.orbes[1] + P.orbes[3] + L(4), P.orbes[2] + L(60));
     misionArriba(j);
+    // (30 nov 2026) el cambio de arma también en el clásico: a la derecha de la misión, a la altura de su renglón de arriba
+    // (`__armasClasicoViejo` lo quita, como antes)
+    if (!sinArmas2() && !(window as any).__armasClasicoViejo) { const r: Rect = [P.rastreo[0] + P.rastreo[2] + L(8), P.rastreo[1], P.B, P.B]; boton('armasBtn', r, () => glifoArmas(j, r), () => { cambiarArmas(j); }); }
   }
 
   // ---------------- arriba a la derecha: cinco botones y el minimapa
@@ -318,7 +325,15 @@ export function dibujarHudTactil(j: Juego, t: number) {
     if (E.clicIzq && !ui.sobreUI && zona(E.x, E.y)) joy = { x0: E.x, y0: E.y, activo: false, repath: 0 };
     // al soltar no se clava: da el último medio paso frenando
     if (joy && !E.izq) { if (joy.activo && h.camino?.length) { const [cx, cy] = h.camino[0], l = Math.hypot(cx - h.x, cy - h.y) || 1, q = Math.min(0.45, l); h.camino = [[h.x + ((cx - h.x) / l) * q, h.y + ((cy - h.y) / l) * q]]; } joy = null; h.correr = true; }
+    // (30 nov 2026) el aguante con la palanca suelta: mientras no está lleno, su aro tenue queda donde estuvo el pulgar
+    // (o en la zona del pulgar si todavía no se usó), así se ve también al caminar tocando el suelo. `__aguanteTactilViejo`
+    if (!joy?.activo && !(window as any).__aguanteTactilViejo) {
+      const cx = joyUlt?.[0] ?? Math.max(P.m.l + L(60), W * 0.16), cy = joyUlt?.[1] ?? H * 0.72;
+      ctx.save(); ctx.globalAlpha = 0.7; aguanteAro(j, cx, cy, L(26), t); ctx.restore();
+      { const a = fraccionAguante(j); if (a.k < 0.999 || a.agotado) (window as any).__aguanteVistoT = performance.now(); }
+    }
     if (joy) {
+      joyUlt = [joy.x0, joy.y0];
       const dx = E.x - joy.x0, dy = E.y - joy.y0, dd = Math.hypot(dx, dy), rad = L(48);
       // (responde al primer movimiento del pulgar: 8 puntos, no 14)
       if (!joy.activo && dd > L(8)) { joy.activo = true; h.objetivo = null; }
@@ -353,7 +368,31 @@ export function dibujarHudTactil(j: Juego, t: number) {
       }
     }
   }
+  // la pista del rosetón (tocado), encima de todo lo del HUD
+  if (pistaTactil) { pistaTactil(); pistaTactil = null; }
 }
+
+/**
+ * (30 nov 2026) El rosetón del nivel se toca: abre la misma pista que en PC (el nombre con su título, el nivel y la
+ * experiencia) unos 5 s; otro toque la cierra. Con título, una brasa chica late junto al rosetón. `__tituloTactilViejo` lo
+ * deja como antes (sin toque ni brasa). Devuelve lo que se dibuja al final del HUD (la pista va encima de todo).
+ */
+let pistaT = -99, pistaTactil: (() => void) | null = null;
+function rosetonToque(j: Juego, cx: number, cy: number, rr: number, t: number): (() => void) | null {
+  if ((window as any).__tituloTactilViejo) return null;
+  const d = j.heroe.d, r = Math.max(rr, L(22)), rect: Rect = [cx - r, cy - r, r * 2, r * 2];
+  hud.roseton = rect; toques.push({ id: 'roseton', r: rect });
+  if (Math.hypot(E.x - cx, E.y - cy) <= r) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; const ah = performance.now(); pistaT = ah - pistaT < 5000 ? -99 : ah; Sonido.efecto('click'); } }
+  if (tituloDe(d)) {
+    // la brasa del título: un rombo de pixel arriba a la derecha del rosetón, que respira
+    const q = Math.max(2, Math.round(L(3.5))), bx = Math.round(cx + rr * 0.95), by = Math.round(cy - rr * 0.95), a = 0.65 + 0.35 * Math.sin(t * 3.1);
+    ctx.save(); ctx.fillStyle = '#1a0c06'; ctx.beginPath(); ctx.moveTo(bx, by - q - 1); ctx.lineTo(bx + q + 1, by); ctx.lineTo(bx, by + q + 1); ctx.lineTo(bx - q - 1, by); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = a; ctx.fillStyle = '#ff9040'; ctx.beginPath(); ctx.moveTo(bx, by - q); ctx.lineTo(bx + q, by); ctx.lineTo(bx, by + q); ctx.lineTo(bx - q, by); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffe0a0'; ctx.fillRect(bx - 1, by - 1, 2, 2); ctx.restore();
+  }
+  if (performance.now() - pistaT >= 5000) return null;
+  return () => tooltip(lineasNivel(d), cx, cy - r);
+}
+(window as any).__pistaTactil = () => performance.now() - pistaT < 5000;
 
 /** La misión en curso (arriba a la izquierda, debajo de los orbes o, con el HUD forjado, en la esquina). */
 function misionArriba(j: Juego) {

@@ -12,7 +12,7 @@ import { pintarHeroe, progresoPintura } from './motor/pintor';
 import { vigiliaOcupada } from './motor/vigilia';
 import { precalentarVigilia } from './ui/vigilia';
 import { Sonido } from './audio/sonido';
-import { T, TT, texto, IDI, fijarIdioma, tooltip, TITULO } from './ui/comun';
+import { T, TT, texto, IDI, fijarIdioma, tooltip, TITULO, pasoPrecalentar } from './ui/comun';
 import { dibujarFinal, dibujarEntreacto, dibujarRevelacion, dibujarCiclo } from './ui/menus';
 import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine, soltarCine } from './ui/cine';
 import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion } from './ui/director';
@@ -34,7 +34,7 @@ import { fijarAvisoLuz } from './render/luz_gpu';
 import { medir, empezarCuadro, terminarCuadro, dibujarRendimiento } from './nucleo/rendimiento';
 import { cargarOpciones, opciones, guardarOpciones, dibujarIntro, menuPrincipal, dibujarSeleccion, dibujarCrear, dibujarOpciones, pantallaCarga } from './ui/menus';
 import { hud, etiquetasMundo } from './ui/hud_rects';
-import { abrirTienda, cerrarPaneles, cambiarAgresivo, rectPanel, compacto, teclaAtajo } from './ui/juego_ui';
+import { abrirTienda, cerrarPaneles, cambiarAgresivo, rectPanel, compacto, teclaAtajo, precalentarHeroe, pistaRosetonT } from './ui/juego_ui';
 import { empezarCarga, pantallaViaje, precargarViaje } from './ui/carga';
 import { arrancarPasoMenu, dibujarPasoMenu, pasoMenuTapa } from './ui/paso_menu';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
@@ -78,7 +78,7 @@ import { crearJuego, volcarBrasero, entrarZona, actualizar, usarHabilidad, habil
 import { xpPara, nuevoHeroe, nivelHab, firmaVisual, equipoVisual, cuerpoDe, type DatosHeroe, type EnBolsa, nivelEnDificultad, volverAEmpezar } from './juego/heroe';
 import { botin, colorObj, crearObjeto } from './juego/objetos';
 import { mejoraCacheada } from './juego/mejora';
-import { controlTiro, abrirConLlave, pasoD2 } from './juego/objetos_d2_mundo';
+import { controlTiro, abrirConLlave, pasoD2, tiro } from './juego/objetos_d2_mundo';
 import { cofrePideLlave } from './juego/objetos_d2';
 import { nombreVisto } from './juego/identificar';
 import { dibujarD2, cancelarId } from './ui/objetos_d2_ui';
@@ -87,7 +87,7 @@ import { esperaMuerte } from './juego/heroe_vivo';
 import { ZONAS, PUEBLO_DE, MUSICA_ACTO, ENTRADA_ZONA, MISIONES, POBL_ZONA, VOZ_MARCA, conPelicula } from './mundo/actos';
 import { POBLACION, MONSTRUOS } from './datos/monstruos';
 import { GENTE } from './datos/npcs';
-import { CLASES } from './datos/clases';
+import { CLASES, nombreClase } from './datos/clases';
 import { dist, R, elegir } from './nucleo/azar';
 import { pasable, lineaLibre, puntoSalida, type ObjZ, type Salida } from './mundo/zona';
 // (reglas de Diablo 2, 29 nov 2026: cambio de arma, cadáver, una sola vida y el Ceniciento)
@@ -306,6 +306,7 @@ let presaEnMenu = false;
 /** El clic izquierdo sostenido empezó sobre un monstruo: si ese muere, sigue con el que esté bajo el cursor. */
 let mantenerMonstruo = false;
 /** Colchón de entrada: un clic de habilidad durante un golpe o un hechizo se guarda y sale apenas termina la animación. */
+let preIconosT = -9;
 let colchon: { lado: 'izq' | 'der'; x: number; y: number; obj: Monstruo | null; t: number } | null = null;
 const COLCHON_T = 0.3;
 const ocupado = (jj: Juego) => jj.heroe.acc === 'atacar' || jj.heroe.acc === 'lanzar';
@@ -935,7 +936,7 @@ function paso(dt: number) {
       dibujarCursor('senalar');
       const inp2 = document.getElementById('nombre') as HTMLInputElement;
       if ((r.accion === 'crear' || (pulso('Enter') && inp2.value.trim())) && selClase !== null) {
-        const nombre = inp2.value.trim().slice(0, 16) || TT(CLASES[selClase].nombre);
+        const nombre = inp2.value.trim().slice(0, 16) || TT(nombreClase(CLASES[selClase].id, aspectoCreado(CLASES[selClase].id)?.genero));
         const d = nuevoHeroe(CLASES[selClase].id, nombre);
         if (extremoCrear()) d.extremo = true; reiniciarCrear();
         { const a = aspectoCreado(d.clase); if (a) d.aspecto = a; reiniciarAspecto(); } // (héroe propio: piel, pelo, barba y cuerpo)
@@ -957,6 +958,8 @@ function paso(dt: number) {
       if (caida) { caida.t += dt; if (caida.m) { foco.x = caida.m.x; foco.y = caida.m.y; } foco.k = Math.min(1, caida.t / 0.4); if (caida.t >= DUR_CAIDA) { const c = caida; caida = null; foco.k = 0; empezarCine(c.acto, c.despues); } }
       const dtMundo = presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
       if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
+      // (30 nov 2026) los íconos 3D de lo que lleva y de lo nuevo de la tienda se pintan antes, de a uno y con calma; en el táctil el frasco del cinturón apunta solo
+      try { tiro.tactil = E.tactil; if (jj.t - preIconosT > 2 || preIconosT > jj.t) { preIconosT = jj.t; precalentarHeroe(jj); } pasoPrecalentar(jj.zona.tipo === 'pueblo' || !!ui.izq || !!ui.der); } catch { /* nada */ }
       medir('mundo', () => enMundo(() => { dibujarMundo(jj, dtMundo, tiempo); dibujarMiedo(jj, tiempo); dibujarHistoria(jj, tiempo); }));
       // los blancos del clic salen del pase del mundo: se llevan a puntos del HUD, que es donde está el puntero
       if (ZM !== 1) for (const p of picks) { p.x0 *= ZM; p.y0 *= ZM; p.x1 *= ZM; p.y1 *= ZM; }
@@ -1019,7 +1022,7 @@ function paso(dt: number) {
       dibujarTooltipObjeto(jj);
       dibujarFicha(jj, tiempo);
       if (pickEncima && !ui.sobreUI) etiquetaPick(jj, pickEncima);
-      if (progresoPintura < 1) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(progresoPintura * 100)}%`, W / 2, E.tactil ? H - 6 : H - ALTO_HUD - 30, { tam: 11, color: '#a08050', alin: 'center' });
+      if (progresoPintura < 1 && performance.now() - pistaRosetonT > 100) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(progresoPintura * 100)}%`, W / 2, E.tactil ? H - 6 : H - ALTO_HUD - 30, { tam: 11, color: '#a08050', alin: 'center' });
       // pintar al héroe nuevo si cambió el equipo
       const firma = firmaVisual(jj.heroe.d);
       if (firma !== (jj as any).firma) { (jj as any).firma = firma; pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d), equipoVisual(jj.heroe.d), firma, jj.heroe.dir); }

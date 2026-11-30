@@ -12,8 +12,8 @@ import { iconoPixel } from './forja_habilidad';
 import { marcaNpc } from '../juego/historia';
 import { marcoForjado, botonForjado, barraInferior, orbe, zonasBarra, ladoOrbe, barraJefe, cursores, cartelMuerte, panelInventario, EQUIPO as EQUIPO_HUD, CELDA_INV, BOLSA as BOLSA_HUD, type ObjetoInv } from '../../../src/engine/gotico/hud';
 import { aLoot, arma3dDe } from './loot';
-import { texto, T, TT, IDI, marco, titulo, boton, dentro, icono, iconoThor, lineasObjeto, tooltip, cacheRaster, rasterACanvas, envolver, ancho, TITULO, FUENTE } from './comun';
-import { CLASES, HABILIDADES, habilidadesDe, ATAQUE, TIERS, ESCALA_HECHIZOS, type Habilidad } from '../datos/clases';
+import { texto, T, TT, IDI, marco, titulo, boton, dentro, icono, precalentarIconos, DEDO, dedoLocal, iconoThor, lineasObjeto, tooltip, cacheRaster, rasterACanvas, envolver, ancho, TITULO, FUENTE } from './comun';
+import { CLASES, nombreClaseDe, HABILIDADES, habilidadesDe, ATAQUE, TIERS, ESCALA_HECHIZOS, type Habilidad } from '../datos/clases';
 import { NPCS } from '../datos/npcs';
 import { MISIONES, ZONAS, PUEBLO_DE, type Mision, type Premio } from '../mundo/actos';
 import { rumboSalida, nombreDestino, verboRumbo, nivelMazmorra, variosNiveles, type Rumbo } from '../mundo/rumbos';
@@ -25,6 +25,7 @@ import { miniTactil, rectJefeTactil, disposicion } from './hud_tactil';
 import { EPILOGOS } from '../mundo/decisiones';
 import { cuantoMejora, mejoraCacheada, type Mejora } from '../juego/mejora';
 import { colorObj, crearObjeto, crearPocion, crearPergamino, engarzar, baseDe, textoStat, crearUnicoId, type Objeto } from '../juego/objetos';
+import { avisoVoz } from '../audio/aviso_voz';
 import { BASES } from '../datos/objetos_datos';
 import type { DatosHeroe } from '../juego/heroe';
 import { pilaCinturon, CASILLAS, BOLSA_W, BOLSA_H, equipoVisual, ropaBase, cuerpoDe, libre, cumpleReq, nivelHab, puedeAprender, xpPara, NIVEL_MAX, recoger, type Casilla, type EnBolsa, nivelEnDificultad, cant, apilable, partir, alCinturon, meterEnBolsa, tiposCinturon, PILA_BOLSA, type TipoPocion } from '../juego/heroe';
@@ -47,7 +48,7 @@ export const ui = {
 };
 export const COFRE_W = 10, COFRE_H = 8;
 import { hud } from './hud_rects';
-import { registrarUI, encimaRejilla, clicIzqBolsaD2, clicDerBolsaD2, soltarSobreD2, clicEquipoD2, panelRelicario, panelFavor, premioD2, alHablarD2, opcionesD2, precioVentaD2, noSeVende, lineasD2, modoId } from './objetos_d2_ui';
+import { registrarUI, puedeIdentificarYa, identificarYa, encimaRejilla, clicIzqBolsaD2, clicDerBolsaD2, soltarSobreD2, clicEquipoD2, panelRelicario, panelFavor, premioD2, alHablarD2, opcionesD2, precioVentaD2, noSeVende, lineasD2, modoId } from './objetos_d2_ui';
 import { stockCurandera, reponer, esTomo, esPergaminoId, esRelicario, esLanzable } from '../juego/objetos_d2';
 import { sinIdentificar } from '../juego/identificar';
 // (reglas de Diablo 2, 29 nov 2026: ver reglas_ui.ts)
@@ -122,6 +123,8 @@ export function iconoHab(hb: Habilidad, x: number, y: number, s: number, apagado
  * entre los orbes). Al subir de nivel arde unos segundos. Ver ui/sello_nivel.ts.
  */
 let pistaNivel: (() => void) | null = null;
+/** (30 nov 2026) Cuándo se mostró la pista del rosetón: «Forjando tu equipo» (main.ts) no se dibuja encima. */
+export let pistaRosetonT = -1e9;
 export function selloNivel(d: DatosHeroe, cx: number, cy: number, esc: number, t: number) {
   const a = xpPara(d.nivel), b = xpPara(d.nivel + 1);
   dibujarRoseton(d.nivel, d.nivel >= NIVEL_MAX ? 1 : (d.xp - a) / Math.max(1, b - a), cx, cy, esc, t);
@@ -129,10 +132,16 @@ export function selloNivel(d: DatosHeroe, cx: number, cy: number, esc: number, t
 
 /** La pista del rosetón (nivel y experiencia) si el puntero está a menos de r del centro: se dibuja al final de la barra. */
 export function pistaRoseton(d: DatosHeroe, cx: number, cy: number, r: number) {
+  (window as any).__roseton = [cx, cy, r];
   if (ui.mano || Math.hypot(E.x - cx, E.y - cy) >= r) return;
+  pistaRosetonT = performance.now();
+  pistaNivel = () => tooltip(lineasNivel(d), cx, cy - r);
+}
+/** Las líneas de la pista del rosetón: el nombre con su título, el nivel y la experiencia. */
+export function lineasNivel(d: DatosHeroe): [string, string][] {
   const x0 = xpPara(d.nivel), x1 = xpPara(d.nivel + 1), max = d.nivel >= NIVEL_MAX;
-  pistaNivel = () => tooltip([...(tituloDe(d) ? [[nombreConTitulo(d, IDI), '#ffb050'] as [string, string]] : []), [`${T('Nivel', 'Level')} ${d.nivel}`, '#f0d078'], max ? [T('Nivel máximo', 'Maximum level'), '#c8b890'] : [`${T('Experiencia', 'Experience')}: ${d.xp.toLocaleString()} / ${x1.toLocaleString()}  (${Math.floor((100 * (d.xp - x0)) / Math.max(1, x1 - x0))} %)`, '#d8c8a0'],
-    ...(max ? [] : [[`${T('Faltan', 'Next level in')} ${Math.max(0, x1 - d.xp).toLocaleString()}`, '#a09070'] as [string, string]])], cx, cy - r);
+  return [...(tituloDe(d) ? [[nombreConTitulo(d, IDI), '#ffb050'] as [string, string]] : []), [`${T('Nivel', 'Level')} ${d.nivel}`, '#f0d078'], max ? [T('Nivel máximo', 'Maximum level'), '#c8b890'] : [`${T('Experiencia', 'Experience')}: ${d.xp.toLocaleString()} / ${x1.toLocaleString()}  (${Math.max(0, Math.min(100, Math.floor((100 * (d.xp - x0)) / Math.max(1, x1 - x0))))} %)`, '#d8c8a0'],
+    ...(max ? [] : [[`${T('Faltan', 'Next level in')} ${Math.max(0, x1 - d.xp).toLocaleString()}`, '#a09070'] as [string, string]])];
 }
 /** Lo que hace el botón de un poder (izquierdo o derecho) bajo el puntero: su ficha y, con clic, la elección. */
 export function casillaPoder(j: Juego, lado: 'izq' | 'der', x: number, y: number, w: number, h: number) {
@@ -314,7 +323,7 @@ const TIPOS_POCION: TipoPocion[] = (globalThis as any).__pocionesViejas ? ['vida
 export const COLOR_POCION: Record<TipoPocion, string> = { vida: '#d02828', mana: '#3050e0', rejuv: '#b040d0', antidoto: '#40c050', deshielo: '#ff8a3a', aguante: '#e8b020', fuego: '#ff6020', veneno: '#80d030' };
 const NOMBRE_POCION: Record<TipoPocion, [string, string]> = { vida: ['vida', 'life'], mana: ['maná', 'mana'], rejuv: ['rejuvenecer', 'rejuvenation'], antidoto: ['antídoto', 'antidote'], deshielo: ['deshielo', 'thawing'], aguante: ['aguante', 'stamina'], fuego: ['frascos de fuego', 'fire flasks'], veneno: ['frascos de veneno', 'poison flasks'] };
 const lineaCantidad = (o: Objeto): [string, string][] => (o.tipo === 'pocion' && cant(o) > 1 ? [[`${T('Cantidad', 'Quantity')}: ${cant(o)}`, '#e0d0a0']] : []);
-const cinturonLleno = (j: Juego) => { Sonido.efecto('negado'); msg(j, ['Cinturón lleno.', 'Belt is full.'], '#ff8060'); };
+const cinturonLleno = (j: Juego) => { Sonido.efecto('negado'); msg(j, avisoVoz('no_cargar', ['Cinturón lleno.', 'Belt is full.']), '#ff8060'); };
 /** Suelta lo que hay en la mano (una poción) en la columna i: se apila, entra en el hueco o se intercambia. */
 function soltarEnCinturon(j: Juego, i: number) {
   const d = j.heroe.d, m = ui.mano!, o = d.cinturon[i];
@@ -334,7 +343,7 @@ function soltarEnCinturon(j: Juego, i: number) {
 function cinturonABolsa(j: Juego, i: number) {
   const d = j.heroe.d, o = d.cinturon[i]; if (!o) return;
   d.cinturon[i] = null; noRellenar(j, i);
-  if (!meterEnBolsa(d, o)) { d.cinturon[i] = o; Sonido.efecto('negado'); msg(j, ['No tengo lugar.', 'I have no room.'], '#ff8060'); return; }
+  if (!meterEnBolsa(d, o)) { d.cinturon[i] = o; Sonido.efecto('negado'); msg(j, avisoVoz('bolsa_llena', ['No tengo lugar.', 'I have no room.']), '#ff8060'); return; }
   Sonido.efecto('click');
 }
 /** Indicador chico de la mecánica de clase, arriba de los atajos. */
@@ -572,10 +581,12 @@ export function dibujarPaneles(j: Juego, t: number) {
   // recién cerrados los paneles con un toque, el toque siguiente (el dedo que iba al panel) no hace caminar
   if (E.tactil && (ui as any).guardaToque > performance.now()) { ui.sobreUI = true; if (E.clicIzq) E.clicIzq = false; }
   if (ui.confirmar) {
-    const w = 360, h = 110, x = W / 2 - w / 2, y = H / 2 - h / 2 - 40;
-    marco(x, y, w, h); envolver(ui.confirmar.txt, w - 30).forEach((l, i) => texto(l, W / 2, y + 30 + i * 16, { alin: 'center' }));
-    if (boton(T('Sí', 'Yes'), x + 40, y + h - 40, 120, 28)) { ui.confirmar.si(); ui.confirmar = null; E.clicIzq = false; }
-    if (boton(T('No', 'No'), x + w - 160, y + h - 40, 120, 28)) { ui.confirmar = null; E.clicIzq = false; }
+    // (30 nov 2026) en el táctil el Sí y el No miden 44 pt de verdad (medían 22) y la losa crece; `__dialogoViejo` lo de antes
+    const hS = E.tactil && !(window as any).__dialogoViejo ? Math.max(28, Math.ceil(dedoLocal())) : 28, lsC = envolver(ui.confirmar.txt, 330);
+    const w = 360, h = Math.max(110, 30 + lsC.length * 16 + 16 + hS + 12), x = W / 2 - w / 2, y = Math.max(8, H / 2 - h / 2 - 40), yS = y + h - 12 - hS;
+    marco(x, y, w, h); lsC.forEach((l, i) => texto(l, W / 2, y + 30 + i * 16, { alin: 'center' }));
+    if (boton(T('Sí', 'Yes'), x + 40, yS, 120, hS)) { ui.confirmar.si(); ui.confirmar = null; E.clicIzq = false; }
+    if (boton(T('No', 'No'), x + w - 160, yS, 120, hS)) { ui.confirmar = null; E.clicIzq = false; }
     ui.sobreUI = true;
   }
 }
@@ -730,7 +741,7 @@ function clicEquipo(j: Juego, cas: Casilla) {
     // gema en un objeto con huecos
     if ((ui.mano.tipo === 'gema' || ui.mano.tipo === 'runa') && actual && actual.huecos > actual.engarces.length) { if (engarzar(actual, ui.mano)) { ui.mano = null; Sonido.efecto('equipar'); recalc(j); } return; }
     if (!ranuraCasa(ui.mano, cas)) { Sonido.efecto('negado'); return; }
-    if (!cumpleReq(h.d, h.c, ui.mano)) { Sonido.efecto('negado'); msg(j, ['No cumplo los requisitos.', 'I do not meet the requirements.'], '#ff5050'); return; }
+    if (!cumpleReq(h.d, h.c, ui.mano)) { Sonido.efecto('negado'); msg(j, avisoVoz('no_usar', ['No cumplo los requisitos.', 'I do not meet the requirements.']), '#ff5050'); return; }
     // dos manos y escudo
     const b = baseDe(ui.mano)!;
     if (cas === 'izq' && h.d.equipo.arma && baseDe(h.d.equipo.arma)?.dosManos) { Sonido.efecto('negado'); msg(j, ['Llevo un arma a dos manos.', 'I am wielding a two-handed weapon.']); return; }
@@ -762,7 +773,7 @@ function casillaPara(j: Juego, o: Objeto): Casilla | null {
 export function equiparRapido(j: Juego, e: EnBolsa, todos: EnBolsa[]): boolean {
   const h = j.heroe, d = h.d, o = e.o, b = baseDe(o);
   const cas = casillaPara(j, o); if (!cas || !b) return false;
-  if (!cumpleReq(d, h.c, o)) { Sonido.efecto('negado'); msg(j, ['No cumplo los requisitos para llevar eso.', 'I do not meet the requirements to wear that.'], '#ff5050'); return false; }
+  if (!cumpleReq(d, h.c, o)) { Sonido.efecto('negado'); msg(j, avisoVoz('no_usar', ['No cumplo los requisitos para llevar eso.', 'I do not meet the requirements to wear that.']), '#ff5050'); return false; }
   const sale: Objeto[] = [];
   if (d.equipo[cas]) sale.push(d.equipo[cas]!);
   if (cas === 'arma' && b.dosManos && d.equipo.izq) sale.push(d.equipo.izq);
@@ -774,7 +785,7 @@ export function equiparRapido(j: Juego, e: EnBolsa, todos: EnBolsa[]): boolean {
     const p: [number, number, number] | null = k === 0 && e.x + s2.w <= BOLSA_W && e.y + s2.h <= BOLSA_H && libre(todos, e.x, e.y, s2.w, s2.h, undefined, bb) ? [e.x, e.y, bb] : lugarBolsa(todos, s2);
     if (!p) {
       for (const q of puestos) todos.splice(todos.indexOf(q), 1);
-      todos.push(e); Sonido.efecto('negado'); msg(j, ['No tengo lugar en la bolsa para cambiarlo.', 'I have no room in the bag to swap it.'], '#ff5050');
+      todos.push(e); Sonido.efecto('negado'); msg(j, avisoVoz('bolsa_llena', ['No tengo lugar en la bolsa para cambiarlo.', 'I have no room in the bag to swap it.']), '#ff5050');
       return false;
     }
     const nb: EnBolsa = { o: s2, x: p[0], y: p[1], b: p[2] }; todos.push(nb); puestos.push(nb);
@@ -875,7 +886,7 @@ function rejillaObjetos(j: Juego, todos: EnBolsa[], x: number, y: number, cw: nu
     if (tipo === 'tienda') { comprar(j, bajo); return; }
     if (tipo === 'bolsa' && (ui.izq === 'tienda')) { quitar(bajo); ui.mano = bajo.o; venderMano(j); return; }
     if (tipo === 'bolsa' && ui.izq === 'cofre') { const p = lugarEn(ui.cofre, bajo.o, COFRE_W, COFRE_H); if (p) { quitar(bajo); ui.cofre.push({ o: bajo.o, x: p[0], y: p[1] }); } return; }
-    if (tipo === 'cofre') { if (meterEnBolsa(j.heroe.d, bajo.o)) quitar(bajo); else { Sonido.efecto('negado'); msg(j, ['No tengo lugar.', 'I have no room.'], '#ff8060'); } return; }
+    if (tipo === 'cofre') { if (meterEnBolsa(j.heroe.d, bajo.o)) quitar(bajo); else { Sonido.efecto('negado'); msg(j, avisoVoz('bolsa_llena', ['No tengo lugar.', 'I have no room.']), '#ff8060'); } return; }
     if (tipo !== 'bolsa') return;
     if (clicDerBolsaD2(j, bajo, todos)) return;
     const o = bajo.o;
@@ -903,7 +914,7 @@ export function lugarBolsa(lista: EnBolsa[], o: Objeto): [number, number, number
 export function dibujarTooltipObjeto(j: Juego) {
   const e = ui.encima; if (!e || ui.mano) return;
   const h = j.heroe;
-  const l = [...lineasObjeto(e.o, { nivel: h.d.nivel, fue: h.c.fue, des: h.c.des, clase: h.d.clase, conjuntos: h.c.conjuntos }), ...lineaCantidad(e.o)];
+  const l = [...lineasObjeto(e.o, { nivel: h.d.nivel, fue: h.c.fue, des: h.c.des, clase: h.d.clase, conjuntos: h.c.conjuntos, genero: h.d.aspecto?.genero }), ...lineaCantidad(e.o)];
   if (e.tienda) { const p = ui.tiendaTipo === 'vidente' ? precioApuesta(e.o) : precioCompra(e.o); l.push([`${T('Precio', 'Price')}: ${p.toLocaleString()} ${T('de oro', 'gold')}`, h.d.oro >= p ? '#e8c050' : '#ff4040']); }
   else if (ui.izq === 'tienda') l.push([`${T('Clic derecho: vender por', 'Right click: sell for')} ${precioVenta(e.o)}`, '#e8c050']);
   else if (e.bolsa && e.o.tipo === 'equipo' && ui.izq !== 'cofre') l.push([T('Clic derecho o doble clic: equipar', 'Right click or double click: equip'), '#a09070']);
@@ -953,7 +964,7 @@ function comparacion(j: Juego, o: Objeto): [string, string][] | undefined {
 interface BotonFicha { txt: string; r: [number, number, number, number]; acc: () => void; color?: string }
 function armarFicha(j: Juego) {
   const f = ui.ficha!; const h = j.heroe, o = f.e.o;
-  const l: [string, string][] = [...lineasObjeto(o, { nivel: h.d.nivel, fue: h.c.fue, des: h.c.des, clase: h.d.clase, conjuntos: h.c.conjuntos }), ...lineaCantidad(o)];
+  const l: [string, string][] = [...lineasObjeto(o, { nivel: h.d.nivel, fue: h.c.fue, des: h.c.des, clase: h.d.clase, conjuntos: h.c.conjuntos, genero: h.d.aspecto?.genero }), ...lineaCantidad(o)];
   if (f.tipo === 'tienda') { const p = ui.tiendaTipo === 'vidente' ? precioApuesta(o) : precioCompra(o); l.push([`${T('Precio', 'Price')}: ${p.toLocaleString()} ${T('de oro', 'gold')}`, h.d.oro >= p ? '#e8c050' : '#ff4040']); }
   else if (ui.izq === 'tienda') l.push([`${T('Se vende por', 'Sells for')} ${precioVenta(o).toLocaleString()} ${T('de oro', 'gold')}`, '#e8c050']);
   const cmp = o.tipo === 'equipo' ? comparacion(j, o) : undefined;
@@ -965,15 +976,18 @@ function armarFicha(j: Juego) {
     if (o.tipo === 'equipo' && ui.izq !== 'tienda' && ui.izq !== 'cofre') acc.push({ txt: T('Equipar', 'Equip'), fn: () => { equiparRapido(j, f.e, f.todos); }, color: '#80e080' });
     if (o.base === 'pergamino_portal') acc.push({ txt: T('Usar', 'Use'), fn: () => abrirPortal(j) });
     if (esOlvido(o)) acc.push({ txt: T('Usar', 'Use'), fn: () => { if (reinicioViejo() && !esCirio(o)) { quitar(); olvidar(j); } else usarOlvido(j, o, quitar); } });
-    if (esTomo(o) || esPergaminoId(o) || esRelicario(o) || esLanzable(o)) acc.push({ txt: esLanzable(o) ? T('Tirar', 'Throw') : esRelicario(o) ? T('Abrir', 'Open') : T('Identificar', 'Identify'), fn: () => { clicDerBolsaD2(j, f.e, f.todos); } });
+    if (puedeIdentificarYa(j, o)) acc.push({ txt: T('Identificar', 'Identify'), fn: () => identificarYa(j, o, [W / 2 - 60, H / 2 - 30, 120, 60]), color: '#ffd070' });
+    if (ui.izq === 'relicario' && !esRelicario(o)) acc.push({ txt: T('Al relicario', 'To reliquary'), fn: () => { clicDerBolsaD2(j, f.e, f.todos); } });
+    else if (esTomo(o) || esPergaminoId(o) || esRelicario(o) || esLanzable(o)) acc.push({ txt: esLanzable(o) ? T('Tirar', 'Throw') : esRelicario(o) ? T('Abrir', 'Open') : T('Identificar', 'Identify'), fn: () => { clicDerBolsaD2(j, f.e, f.todos); } });
     else if (o.tipo === 'pocion') acc.push({ txt: T('Beber', 'Drink'), fn: () => { beberPocion(j, o); if (cant(o) > 1) o.cantidad = cant(o) - 1; else quitar(); } });
     if (ui.izq === 'tienda') acc.push({ txt: T('Vender', 'Sell'), fn: () => { quitar(); ui.mano = o; venderMano(j); }, color: '#e8c050' });
     acc.push({ txt: T('Mover', 'Move'), fn: () => { quitar(); ui.mano = o; levantadoDe(f.e); } });
   }
   acc.push({ txt: T('Cerrar', 'Close'), fn: () => { /* nada */ } });
   let w = 0; for (const [s2] of todas) w = Math.max(w, ancho(s2, 14));
-  w = Math.min(W - 16, Math.max(w + 32, acc.length * 96 + 16));
-  const lh = 17, bh = 44, hh = todas.length * lh + 22 + bh + 12;
+  w = Math.min(W - 16, Math.max(w + 32, acc.length * Math.max(96, (window as any).__fichaChica ? 0 : Math.ceil(DEDO()) + 8) + 16));
+  // (30 nov 2026) los botones de la ficha miden 44 pt en la pantalla de verdad (medían 34 en el teléfono); `__fichaChica` lo de antes
+  const lh = 17, bh = (window as any).__fichaChica ? 44 : Math.max(44, Math.ceil(DEDO())), hh = todas.length * lh + 22 + bh + 12;
   const x = Math.round(W / 2 - w / 2), y = Math.round(Math.max(8, Math.min(H - hh - 8, H / 2 - hh / 2)));
   const bw = (w - 16 - (acc.length - 1) * 8) / acc.length;
   const botones: BotonFicha[] = acc.map((a, i) => ({ txt: a.txt, r: [x + 8 + i * (bw + 8), y + hh - bh - 8, bw, bh], acc: a.fn, color: a.color }));
@@ -1008,10 +1022,9 @@ export function dibujarFicha(j: Juego, t: number) {
 function panelPers(j: Juego, x: number, y: number) {
   const h = j.heroe, d = h.d, c = h.c;
   marco(x, y, 320, 432); titulo(T('Personaje', 'Character'), x, y, 320);
-  const cl = CLASES.find((q) => q.id === d.clase)!;
   texto(d.nombre, x + 20, y + 54, { tam: 16, color: '#f0e0b0', fuente: TITULO });
   tituloFicha(d, x + 28 + ancho(d.nombre, 16, TITULO), y + 53, 292 - 28 - ancho(d.nombre, 16, TITULO)); botonHoja(x + 196, y + 82); // (héroe propio: el título y la hoja de vida)
-  texto(`${TT(cl.nombre)} · ${T('Nivel', 'Level')} ${d.nivel}`, x + 20, y + 72, { color: '#c0b090' });
+  texto(`${TT(nombreClaseDe(d))} · ${T('Nivel', 'Level')} ${d.nivel}`, x + 20, y + 72, { color: '#c0b090' });
   texto(`${T('Experiencia', 'Experience')}: ${d.xp.toLocaleString()}`, x + 20, y + 90, { tam: 12 });
   texto(`${T('Siguiente', 'Next')}: ${xpPara(d.nivel + 1).toLocaleString()}`, x + 20, y + 104, { tam: 12 });
   const atr: [string, string, keyof typeof d, number][] = [[T('Fuerza', 'Strength'), 'fue', 'fue', c.fue], [T('Destreza', 'Dexterity'), 'des', 'des', c.des], [T('Vitalidad', 'Vitality'), 'vit', 'vit', c.vit], [T('Energía', 'Energy'), 'ene', 'ene', c.ene]];
@@ -1279,6 +1292,22 @@ function panelCofre(j: Juego, x: number, y: number, t: number) {
 }
 
 // ---------------- tiendas
+/**
+ * (30 nov 2026) Pone en la cola de precalentar los íconos de lo que el héroe lleva (al tamaño de la rejilla y de la mano) y,
+ * en el pueblo, lo nuevo de la curandera de este nivel. main.ts lo llama cada 2 s; lo que ya está pintado o en cola no se repite.
+ */
+let preTienda = '';
+export function precalentarHeroe(j: Juego) {
+  const d = j.heroe.d, C = CELDA_INV * escPanel();
+  const tam = (o: Objeto): [number, number][] => [[o.w * CELDA_INV - 1, o.h * CELDA_INV - 1], [Math.round(o.w * C), Math.round(o.h * C)]];
+  const otro = (d as any).armas2 ? Object.values((d as any).armas2) as Objeto[] : [];
+  precalentarIconos([...d.equipo ? Object.values(d.equipo) : [], ...d.bolsa.map((e) => e.o), ...d.cinturon, ...otro], tam);
+  if (j.zona?.tipo === 'pueblo' && preTienda !== j.zona.id + d.nivel) {
+    preTienda = j.zona.id + d.nivel;
+    const nivel = Math.max(1, Math.min(100, d.nivel + 2)), t = nivel < 8 ? 0 : nivel < 18 ? 1 : nivel < 30 ? 2 : 3;
+    precalentarIconos([...stockCurandera(nivel), crearPergamino('portal'), crearPocion('vida', t), crearPocion('mana', t)], tam);
+  }
+}
 export function abrirTienda(j: Juego, tipo: 'herrero' | 'curandera' | 'vidente') {
   const h = j.heroe, nivel = Math.max(1, Math.min(100, Math.max(h.d.nivel, nivelEnDificultad(ZONAS[j.zona.id].nivel, h.d.dificultad)) + 2));
   ui.tiendaTipo = tipo; ui.tienda = [];
@@ -1316,7 +1345,7 @@ function comprar(j: Juego, b: EnBolsa) {
     // la vidente repone lo apostado
     const n = crearObjeto(b.o.nivel, 'normal'); n.nombre = [`${baseDe(n)!.nombre[0]} ?`, `${baseDe(n)!.nombre[1]} ?`]; const i = ui.tienda.indexOf(b); ui.tienda.splice(i, 1); const pl = lugarEn(ui.tienda, n, 10, 10); if (pl) ui.tienda.push({ o: n, x: pl[0], y: pl[1] });
   }
-  if (!recoger(h.d, o)) { Sonido.efecto('negado'); msg(j, ['No tengo lugar.', 'I have no room.']); return; }
+  if (!recoger(h.d, o)) { Sonido.efecto('negado'); msg(j, avisoVoz('bolsa_llena', ['No tengo lugar.', 'I have no room.'])); return; }
   h.d.oro -= p;
   if (!vid && o.tipo === 'equipo') ui.tienda.splice(ui.tienda.indexOf(b), 1);
   else if (!vid) { const c = { ...o, uid: o.uid + 1 }; void c; ui.tienda.splice(ui.tienda.indexOf(b), 1); const n = reponer(o) ?? (o.tipo === 'pocion' ? crearPocion(o.pocion!, o.tam!) : crearPergamino('portal')); const pl = lugarEn(ui.tienda, n, 10, 10); if (pl) ui.tienda.push({ o: n, x: pl[0], y: pl[1] }); }
@@ -1420,13 +1449,36 @@ function panelDialogo(j: Juego, x: number, y: number) {
   const eleccion = MISIONES.find((m) => m.id === (ui as any).eleccion && m.eleccion);
   const oferta = MISIONES.find((m) => m.id === (ui as any).oferta);
   if (eleccion || oferta) texto(TT((eleccion ?? oferta)!.nombre), x + 160, y + 52, { alin: 'center', tam: 12, color: eleccion ? '#ffd080' : '#80c0ff' });
-  envolver(ui.dialogoTexto ?? '', 280, 14).slice(0, 12).forEach((l, i) => texto(l, x + 20, y + 72 + i * 18, { tam: 14, color: '#e0d0b0' }));
+  // (30 nov 2026) en el táctil las opciones se juntan primero y se acomodan al final: cada una de 44 pt de verdad (medían 20 en
+  // el teléfono), en dos columnas si son más de tres, pegadas abajo, y el texto se corta donde empiezan. `__dialogoViejo` lo de antes
+  const grandes = E.tactil && !(window as any).__dialogoViejo, lista: { s: string; f: () => void; color?: string }[] = [];
   let by = y + 300;
-  const op = (s: string, f: () => void, color?: string) => { if (boton(s, x + 15, by, 290, 26, { tam: 12, color })) { E.clicIzq = false; f(); } by += 30; };
+  const op = (s: string, f: () => void, color?: string) => { if (grandes) { lista.push({ s, f, color }); return; } if (boton(s, x + 15, by, 290, 26, { tam: 12, color })) { E.clicIzq = false; f(); } by += 30; };
+  const lineas = envolver(ui.dialogoTexto ?? '', 280, 14);
+  if (!grandes) lineas.slice(0, 12).forEach((l, i) => texto(l, x + 20, y + 72 + i * 18, { tam: 14, color: '#e0d0b0' }));
+  try { opcionesDialogo(j, n, d, x, by, op, eleccion, oferta); } finally {
+    if (grandes) {
+      // con más de tres van de a dos por fila; lo que no entra en media fila (el texto de la opción) va solo en la suya
+      const hB = Math.ceil(dedoLocal()), dos = lista.length > 3, wM = 143, pos: [number, number, number][] = [];
+      let fila = 0, col = 0;
+      for (const q of lista) {
+        const cabe = dos && ancho(q.s, 12, TITULO) <= wM - 14;
+        if (!cabe) { if (col) { fila++; col = 0; } pos.push([fila, 0, 290]); fila++; continue; }
+        pos.push([fila, col, wM]); if (col) { fila++; col = 0; } else col = 1;
+      }
+      const filas = fila + (col ? 1 : 0);
+      const y0 = eleccion?.eleccion ? y + 300 : Math.min(y + 300, y + 432 - 12 - filas * (hB + 4));
+      lineas.slice(0, Math.max(2, Math.floor((y0 - 6 - (y + 72)) / 18) + 1)).forEach((l, i) => texto(l, x + 20, y + 72 + i * 18, { tam: 14, color: '#e0d0b0' }));
+      let hecho = false;
+      lista.forEach((q, i) => { const [f, c, wB] = pos[i]; if (boton(q.s, x + 15 + c * (wM + 4), y0 + f * (hB + 4), wB, hB, { tam: 12, color: q.color }) && !hecho) { hecho = true; E.clicIzq = false; q.f(); } });
+    }
+  }
+}
+function opcionesDialogo(j: Juego, n: (typeof NPCS)[string], d: DatosHeroe, x: number, by: number, op: (s: string, f: () => void, color?: string) => void, eleccion: (typeof MISIONES)[number] | undefined, oferta: (typeof MISIONES)[number] | undefined) {
   if (menuMerc(j, n, op)) return; // (Hald, capitán de los Cenicientos: contratar y levantar al Ceniciento)
   if (eleccion?.eleccion) {
     eleccion.eleccion.opciones.forEach((o, i) => {
-      const ls = envolver(TT(o.texto), 270, 12), hb = 14 + ls.length * 15;
+      const ls = envolver(TT(o.texto), 270, 12), hb = Math.max(14 + ls.length * 15, E.tactil && !(window as any).__dialogoViejo ? Math.ceil(dedoLocal()) : 0);
       if (boton('', x + 15, by, 290, hb, { tam: 12 })) { E.clicIzq = false; entregar(j, eleccion, i); }
       ls.forEach((l, k) => texto(l, x + 160, by + 17 + k * 15, { alin: 'center', tam: 12, color: '#ffd080' }));
       by += hb + 6;

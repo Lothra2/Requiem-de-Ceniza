@@ -40,11 +40,12 @@ const fallas = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'FALLA ') + m); 
   const sonadas = () => p.evaluate(() => window.__voz.sonadas.slice());
   const marca = () => p.evaluate(() => window.__voz.sonadas.length);
   const espera = (s) => p.waitForTimeout(s * 1000);
-  const MSG = (es, en) => p.evaluate(([es, en]) => { const j = window.__juego(); window.__mundo.msg(j, [es, en]); }, [es, en]);
+  // (30 nov 2026) los avisos llevan su etiqueta de voz (audio/aviso_voz.ts): la prueba los manda etiquetados como el juego
+  const MSG = (es, en, m) => p.evaluate(([es, en, m]) => { const j = window.__juego(); window.__mundo.msg(j, window.__avisoVoz(m, [es, en])); }, [es, en, m]);
 
   // 1. sin maná: 20 pedidos en 3 s, una sola frase (y por el camino de verdad: usarHabilidad sin maná)
   let n0 = await marca();
-  for (let i = 0; i < 20; i++) { await p.evaluate(() => { const j = window.__juego(), h = j.heroe; h.mana = 0; const hb = window.__mundo; const id = Object.keys(h.d.habs).find((k) => h.d.habs[k] > 0 && hb.costoMana(j, hb.habilidadDe(k)) > 0); hb.msg(j, ['No tengo suficiente maná.', 'Not enough mana.']); }); await espera(0.15); }
+  for (let i = 0; i < 20; i++) { await p.evaluate(() => { const j = window.__juego(), h = j.heroe; h.mana = 0; const hb = window.__mundo; const id = Object.keys(h.d.habs).find((k) => h.d.habs[k] > 0 && hb.costoMana(j, hb.habilidadDe(k)) > 0); hb.msg(j, window.__avisoVoz('sin_mana', ['No tengo suficiente maná.', 'Not enough mana.'])); }); await espera(0.15); }
   await espera(1.5);
   let s = (await sonadas()).slice(n0);
   ok(s.length === 1 && s[0].m === 'sin_mana', `sin maná pedido 20 veces suena una vez (${s.map((x) => x.m).join(',')})`);
@@ -61,7 +62,7 @@ const fallas = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'FALLA ') + m); 
 
   // 3. prioridad: la bolsa llena empieza y un legendario que cae la corta
   n0 = await marca();
-  await MSG('No tengo lugar.', 'I have no room.');
+  await MSG('No tengo lugar.', 'I have no room.', 'bolsa_llena');
   await espera(0.25);
   await p.evaluate(() => { const j = window.__juego(), h = j.heroe; const o = window.__T.O.crearObjeto(30, 'legendario'); window.__mundo.soltar(j, h.x + 1, h.y + 1, [{ obj: o }]); });
   await espera(3);
@@ -71,9 +72,9 @@ const fallas = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'FALLA ') + m); 
 
   // 4. pedidos de poca prioridad mientras suena otra: se descartan (nunca encimadas)
   n0 = await marca();
-  await MSG('Cinturón lleno.', 'Belt is full.');
+  await MSG('Cinturón lleno.', 'Belt is full.', 'no_cargar');
   await espera(0.2);
-  await MSG('No cumplo los requisitos.', 'I do not meet the requirements.');
+  await MSG('No cumplo los requisitos.', 'I do not meet the requirements.', 'no_usar');
   await espera(3);
   s = (await sonadas()).slice(n0);
   ok(s.length === 1 && s[0].m === 'no_cargar', `lo de igual prioridad no pisa a la que suena (${s.map((x) => x.m).join(',')})`);
@@ -117,6 +118,23 @@ const fallas = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'FALLA ') + m); 
   await p.evaluate(() => window.__voz.decir('poder_nuevo')); await espera(2.5);
   s = (await sonadas()).slice(n0);
   ok(s.length === 1 && s[0].a.startsWith(clase + '/en/'), `en inglés sale la voz inglesa (${s[0] && s[0].a} "${s[0] && s[0].t}")`);
+  // 7c. (30 nov 2026) en inglés, cada aviso por su etiqueta: con el texto cambiado sigue hablando, y un texto sin etiqueta
+  // (aunque diga lo de siempre) no hace hablar a nadie. Y sin maná por el camino de verdad, en inglés.
+  for (const [m, es, en] of [['sin_mana', 'xx', 'Mana? none.'], ['bolsa_llena', 'yy', 'Bag?'], ['no_cargar', 'zz', 'Belt.'], ['no_usar', 'ww', 'Nope.'], ...(clase === 'berserker' ? [['sin_furia', 'vv', 'Fury.']] : [])]) {
+    await p.evaluate(() => window.__voz.olvidar()); await espera(1.6); n0 = await marca();
+    await MSG(es, en, m); await espera(2.2);
+    s = (await sonadas()).slice(n0);
+    ok(s.length === 1 && s[0].m === m && s[0].a.includes('/en/'), `en inglés el aviso ${m} habla por su etiqueta (${s[0] && s[0].a} "${s[0] && s[0].t}")`);
+  }
+  await p.evaluate(() => window.__voz.olvidar()); await espera(1.6); n0 = await marca();
+  await p.evaluate(() => { const j = window.__juego(); window.__mundo.msg(j, ['No tengo lugar.', 'I have no room.']); }); await espera(2);
+  s = (await sonadas()).slice(n0);
+  ok(s.length === 0, `un mensaje sin etiqueta no la hace hablar aunque diga lo mismo (${s.length})`);
+  await p.evaluate(() => window.__voz.olvidar()); await espera(1.6); n0 = await marca();
+  const conPoderEn = await p.evaluate(() => { const j = window.__juego(), h = j.heroe, M = window.__mundo; const id = Object.keys(h.d.habs).find((k) => h.d.habs[k] > 0 && M.habilidadDe(k).tipo !== 'pasiva' && M.habilidadDe(k).tipo !== 'aura' && M.costoMana(j, M.habilidadDe(k)) > 0); if (!id || j.zona.tipo === 'pueblo') return null; h.mana = 0; M.usarHabilidad(j, id, h.x + 2, h.y + 2, null, false); return id; });
+  await espera(2.2);
+  s = (await sonadas()).slice(n0);
+  if (conPoderEn) ok(s.some((x) => x.m === 'sin_mana' && x.a.includes('/en/')), `en inglés, usar ${conPoderEn} sin maná lo dice (${s.map((x) => x.a).join(',')})`);
   await p.evaluate(() => { window.__juego().idi = 0; });
 
   // 7b. el otro cuerpo: con aspecto.genero distinto al de la clase habla la segunda voz (<clase>_h o <clase>_m)

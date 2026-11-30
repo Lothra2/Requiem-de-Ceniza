@@ -3046,9 +3046,9 @@ cofres con llave, la herida roja), `ui/objetos_d2_ui.ts` (paneles, identificar, 
 - **Flojo**: los textos nuevos (nombres, lore, encargos, el Sueño y las frases de los sabios) esperan que Rick los lea. El Sueño
   no tiene piezas nuevas horneadas: es el abismo vestido con lo de la abadía y su luz roja (no se horneó nada por el disco), y la
   monja hueca sale de cada dos (el primero de la población manda en `poblar`). La herida no se guarda: al recargar hay que fundir
-  los trofeos de nuevo (se gastan). En el táctil el frasco del cinturón cae donde fue el último toque. El momento de identificar
-  con el sabio va en fila sobre el centro (no sobre cada casilla). Los íconos 3D de lo nuevo (llave, pergamino, tomo) tardan
-  un poco en aparecer la primera vez como todos los 3D (el dibujo de siempre mientras tanto). Nada se oyó con oídos humanos.
+  los trofeos de nuevo (se gastan). El momento de identificar con el sabio va en fila sobre el centro (no sobre cada casilla).
+  Nada se oyó con oídos humanos. (El frasco del cinturón en el táctil y los íconos 3D que tardaban: cerrado en «Lo flojo del
+  táctil y la voz».)
 ## Reglas de Diablo 2 (29 nov 2026, rama `reglas-d2`)
 
 Rick: sumar las reglas de combate y de partida que Diablo 2 tiene y el juego no, originales en nombres y estética. Todo va en
@@ -3127,10 +3127,9 @@ bandera para volver a lo de antes, y lo que se guarda son campos opcionales nuev
   `--zonas` y `--niveles` a mano).
 - Pasaron: tsc, t1600 (todo), t500, t1001, t440, t450, t961, t520, t810, t880, t995 (0 atascados, 0 pegados) y t1011 `todas 2`
   (`SEMILLA=5000`: 0 atascados, objetiva 0).
-- **Flojo**: el botón del cambio de arma solo está en el táctil forjado (el táctil clásico no lo tiene). El aguante del táctil se ve
-  solo mientras se usa la palanca. El cuerpo del héroe caído es su muerte horneada con el equipo de salida, no con lo que llevaba
+- **Flojo**: el cuerpo del héroe caído es su muerte horneada con el equipo de salida, no con lo que llevaba
   (el pintor no pinta muertos). El Ceniciento no muestra su equipo en el cuerpo (como en Diablo 2) y su panel es otra columna a la
-  izquierda de Thor: en el teléfono queda angosto, no se miró con oídos ni en el teléfono. Hald usa el cuerpo del bandido (no tiene
+  izquierda de Thor: en el teléfono sus casillas ya miden 44 pt (ver «Lo flojo del táctil y la voz»); no se miró con oídos. Hald usa el cuerpo del bandido (no tiene
   sprite propio, no se horneó nada). Los textos nuevos (nombres de maldiciones, de Hald y sus líneas, los oficios, «Una sola vida»)
   esperan que Rick los lea. Nada se oyó con oídos humanos: los sonidos son los que ya había.
 
@@ -3139,8 +3138,8 @@ bandera para volver a lo de antes, y lo que se guarda son campos opcionales nuev
 Frases cortas del héroe, como en Diablo 2: una voz por clase y por idioma, grabadas con FishAudio (TTS, modelo `s2.1-pro`).
 Nada se guarda en la partida salvo el campo opcional `opciones.voz` en `marca.opciones` (volumen 0 a 1, sin el campo 0,8).
 
-- **Dónde**: `juego/src/audio/voz.ts` (todo), un gancho en `msg` de `juego/mundo.ts` (`vozMensaje`, reconoce los avisos por su
-  texto en español: «No tengo suficiente maná», «Sin maná», «Necesito más furia», «No me quedan frascos», «No tengo lugar»,
+- **Dónde**: `juego/src/audio/voz.ts` (todo), un gancho en `msg` de `juego/mundo.ts` (`vozMensaje`, reconoce los avisos por la etiqueta
+  que lleva el arreglo, `avisoVoz` en `audio/aviso_voz.ts`; antes por su texto en español: «No tengo suficiente maná», «Sin maná», «Necesito más furia», «No me quedan frascos», «No tengo lugar»,
   «Cinturón lleno», «No cumplo los requisitos»), `pasoVoz(jj)` en el bucle de `main.ts` (mira cada cuadro qué cambió: la zona,
   el nivel, un poder aprendido, el cuerpo recuperado, `__fundidos` del relicario, `j.jefe` al despertar y al morir, lo único,
   legendario o de conjunto que cae al piso sin `botado`, la vida bajo 25 % y de nuevo arriba de 45 %), `Sonido.vozSalida()` en
@@ -3196,8 +3195,7 @@ Nada se guarda en la partida salvo el campo opcional `opciones.voz` en `marca.op
   t500, t1001, t440, t450 y t961.
 - **Flojo**: nadie las oyó con oídos humanos: las voces se eligieron por descripción y medidas, y el acento latino solo se infiere
   del texto de ejemplo de cada voz (usan «ustedes», «andar con juegos»). Son voces de la comunidad de FishAudio: pueden ser clones
-  de alguien aunque el título no lo diga. El volumen relativo contra los efectos se fijó a ojo (-19 dB RMS y el bus a 1,1 x el
-  volumen de la voz). Los avisos se reconocen por el texto del mensaje: si alguien cambia esos textos, la voz deja de oírlos. No
+  de alguien aunque el título no lo diga. (El volumen contra la pelea y los avisos por su texto: cerrado en «Lo flojo del táctil y la voz».) No
   hay voz para el oro, las pociones ni los pasos (los pasos siguen sintetizados en `audio/pasos.ts`).
 
 - **La voz del otro cuerpo** (30 nov 2026, al juntar con el héroe propio): con `aspecto.genero` distinto al de la clase (arcanista,
@@ -3264,8 +3262,7 @@ módulos nuevos con ganchos de una línea en los archivos grandes. Lo que se gua
   El lab pinta un cuadro de la vigilia a K 2 en unos 1,4 s.
 - **Flojo**: la primera vez que se entra al mundo con un aspecto propio, mientras el pintor trabaja se ve el héroe horneado de la
   clase (el mismo hueco que con el equipo nuevo). Las huellas del héroe salen del cuerpo de la clase (no cambia nada que se vea).
-  El cuerpo caído de Pesadilla e Infierno es la muerte horneada (ya era así con el equipo). Los nombres de las clases siguen en su
-  género («Cazadora» aunque sea él). Los textos nuevos (frases de las curanderas, el cirio y su receta, los títulos y su porqué,
+  El cuerpo caído de Pesadilla e Infierno es la muerte horneada (ya era así con el equipo). Los textos nuevos (frases de las curanderas, el cirio y su receta, los títulos y su porqué,
   la hoja) esperan que Rick los lea. Nada se oyó: los sonidos son los de siempre (campana, misión).
 ## Pulido visual (30 nov 2026, rama `pulido-visual`)
 

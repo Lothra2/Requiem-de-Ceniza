@@ -8,7 +8,7 @@ import { baseDe, colorObj, textoStat, type Objeto } from '../juego/objetos';
 import { reqNivel, FILAS_CINTO, PILA_CINTURON } from '../juego/heroe';
 import { CONJUNTOS } from '../datos/objetos_datos';
 import { afinidadDe, EFECTO_LEGENDARIO } from '../datos/arsenal';
-import { CLASES } from '../datos/clases';
+import { nombreClaseDe } from '../datos/clases';
 import type { Raster } from '../../../src/engine/core/raster';
 import { iconoObjeto3D, iconoDeLoot, iconoDeArma } from '../../../src/engine/gotico/iconos3d';
 import { aLoot, arma3dDe } from './loot';
@@ -78,6 +78,14 @@ export function anotarToque(id: string, w: number, h: number) { ((window as any)
 /** Los puntos lógicos que miden 44 puntos de pantalla (el dedo). */
 export const DEDO = () => 44 / Math.max(0.1, ESCALA);
 /**
+ * (30 nov 2026) 44 puntos CSS en las unidades de lo que se dibuja ahora (con la transformación del panel: los paneles se
+ * achican en las pantallas bajas y DEDO medía 44 antes de achicarse, 34 a 35 de verdad en el teléfono). `__dedoViejo` usa DEDO.
+ */
+export function dedoLocal(): number {
+  if ((window as any).__dedoViejo) return DEDO();
+  try { const m = ctx.getTransform(), cr = ctx.canvas.getBoundingClientRect(), k = Math.hypot(m.a, m.b) * (cr.width / ctx.canvas.width); return k > 0 ? 44 / k : DEDO(); } catch { return DEDO(); }
+}
+/**
  * Botón: devuelve true si se hizo clic. En táctil, los de los menús (`gotico`) miden para el dedo al menos 44 puntos de pantalla por lado aunque la placa
  * se vea más chica (crece parejo alrededor). Con `gotico` el rótulo va en la letra gótica de pixel (tono `tono`, el
  * encendido de brasa con el puntero encima).
@@ -85,8 +93,14 @@ export const DEDO = () => 44 / Math.max(0.1, ESCALA);
 export function boton(s: string, x: number, y: number, w: number, h: number, o: { activo?: boolean; tam?: number; color?: string; gotico?: boolean; tono?: TonoGotico; id?: string } = {}): boolean {
   // una placa grabada de esquinas cortadas: hierro oscuro, filo de oro viejo y, con el puntero encima, la brasa que la enciende
   let hx = x, hy = y, hw = w, hh = h;
-  if (E.tactil && o.gotico) { const m = DEDO(); if (hw < m) { hx -= (m - hw) / 2; hw = m; } if (hh < m) { hy -= (m - hh) / 2; hh = m; } }
+  if (E.tactil && o.gotico) { const m = dedoLocal(); if (hw < m) { hx -= (m - hw) / 2; hw = m; } if (hh < m) { hy -= (m - hh) / 2; hh = m; } }
   anotarToque(o.id ?? s, hw, hh);
+  // (las pruebas del táctil: dónde quedó de verdad en la pantalla, con la transformación del panel, en puntos CSS)
+  if ((window as any).__medirBotones) try {
+    const m = ctx.getTransform(), cr = ctx.canvas.getBoundingClientRect(), kx = cr.width / ctx.canvas.width, ky = cr.height / ctx.canvas.height;
+    const a = m.transformPoint({ x: hx, y: hy }), b = m.transformPoint({ x: hx + hw, y: hy + hh });
+    ((window as any).__botonesVistos ??= {})[o.id ?? s] = { r: [cr.left + a.x * kx, cr.top + a.y * ky, (b.x - a.x) * kx, (b.y - a.y) * ky], t: performance.now(), activo: o.activo !== false };
+  } catch { /* nada */ }
   const encima = dentro(hx, hy, hw, hh) && o.activo !== false, c = Math.min(7, h * 0.22);
   const placa = () => { ctx.beginPath(); ctx.moveTo(x + c, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w, y + h - c); ctx.lineTo(x + w - c, y + h); ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c); ctx.lineTo(x, y + c); ctx.closePath(); };
   ctx.save();
@@ -151,6 +165,42 @@ function icono3D(o: Objeto, x: number, y: number, w: number, h: number): boolean
   ctx.drawImage(c, Math.round(x + (w - c.width) / 2), Math.round(y + (h - c.height) / 2));
   return true;
 }
+/**
+ * (30 nov 2026) Precalentar los íconos 3D: lo que el héroe lleva (bolsa, equipo, cinturón, el otro juego de armas) y lo nuevo
+ * de la curandera (llaves, pergaminos y tomo de identificar, pociones especiales, frascos) se pintan antes de que hagan falta,
+ * de a uno cada `PASO_PRE` ms y solo cuando main.ts dice que hay calma (en el pueblo o con un panel abierto: uno puede tardar 140 ms), así
+ * la primera vez que se abre la tienda o se toma algo con la mano ya está. `__iconosFrios` lo apaga (lo de antes).
+ */
+const colaPre: { d: any; k: string; w: number; h: number }[] = [], pedidosPre = new Set<string>();
+let ultimoPre = 0;
+const PASO_PRE = 90;
+export const estadoPrecalentar = { hechos: 0, ms: 0, max: 0 };
+/** Pone en la cola los íconos de estos objetos a los tamaños dados (por omisión, el de la rejilla: w x h casillas de 29). */
+export function precalentarIconos(objs: (Objeto | null | undefined)[], tam?: (o: Objeto) => [number, number][]) {
+  if ((window as any).__iconosFrios) return;
+  for (const o of objs) {
+    if (!o || o.tipo === 'thor') continue;
+    let d: any; try { d = desc3D(o); } catch { d = null; } if (!d) continue;
+    for (const [w, h] of tam ? tam(o) : [[o.w * 29 - 1, o.h * 29 - 1] as [number, number]]) {
+      const k = JSON.stringify(d) + '|' + Math.round(w) + '|' + Math.round(h);
+      if (iconos3d.has(k) || pedidosPre.has(k)) continue;
+      pedidosPre.add(k); colaPre.push({ d, k, w: Math.round(w), h: Math.round(h) });
+    }
+  }
+}
+/** Un paso de la cola (lo llama main.ts cada cuadro con `calma`): pinta a lo sumo uno. */
+export function pasoPrecalentar(calma: boolean) {
+  if (!colaPre.length || !calma || (window as any).__iconosFrios) return;
+  const ahora = performance.now(); if (ahora - ultimoPre < PASO_PRE || ahora - ultimoIcono < 60) return;
+  const q = colaPre.shift()!; pedidosPre.delete(q.k);
+  if (iconos3d.has(q.k)) return;
+  let c: HTMLCanvasElement | undefined;
+  try { c = rasterACanvas(q.d.arma ? iconoArma3D(q.d.arma, q.w, q.h) : iconoObjeto3D(q.d, q.w, q.h)); } catch { c = undefined; }
+  const fin = performance.now(); ultimoPre = fin;
+  estadoPrecalentar.hechos++; estadoPrecalentar.ms += fin - ahora; estadoPrecalentar.max = Math.max(estadoPrecalentar.max, fin - ahora);
+  if (c) { iconos3d.set(q.k, c); if (iconos3d.size > 300) iconos3d.delete(iconos3d.keys().next().value!); }
+}
+(window as any).__precalentar = { estado: estadoPrecalentar, cola: () => colaPre.length, listo: (o: Objeto, w?: number, h?: number) => { const d = desc3D(o); if (!d) return null; return iconos3d.has(JSON.stringify(d) + '|' + Math.round(w ?? o.w * 29 - 1) + '|' + Math.round(h ?? o.h * 29 - 1)); } };
 /** Ícono horneado de la Forja para el equipo de Thor (collar animado, barda fija). */
 export function iconoThor(o: Objeto, x: number, y: number, w: number, h: number, t = 0): boolean {
   const m = objetoMeta(o.base === 'thor_collar' ? 'thor_icono_collar' : 'thor_icono_barda', 'icono'); if (!m || !m.f.length) return false;
@@ -254,7 +304,7 @@ export function icono(o: Objeto, x: number, y: number, w: number, h: number, t =
 }
 
 // ------------------------------------------------------------------ tooltip de objeto
-export function lineasObjeto(o: Objeto, h?: { nivel: number; fue: number; des: number; clase: string; conjuntos?: Record<string, number> }): [string, string][] {
+export function lineasObjeto(o: Objeto, h?: { nivel: number; fue: number; des: number; clase: string; conjuntos?: Record<string, number>; genero?: 'h' | 'm' }): [string, string][] {
   // (objetos de Diablo 2) lo no identificado y lo nuevo tienen su ficha
   { const d2 = lineasD2(o, h); if (d2) return d2; }
   const b = baseDe(o);
@@ -280,7 +330,7 @@ export function lineasObjeto(o: Objeto, h?: { nivel: number; fue: number; des: n
   if (o.dano && b) { const v = (b as any).vel ?? 0; out.push([`${T('Velocidad', 'Speed')}: ${v <= -20 ? T('muy rápida', 'very fast') : v < 0 ? T('rápida', 'fast') : v === 0 ? T('normal', 'normal') : v <= 10 ? T('lenta', 'slow') : T('muy lenta', 'very slow')}`, '#e8e0d0']); }
   // afinidad con la clase del que mira
   if (h && b?.ranura === 'arma') {
-    const af = afinidadDe(b, h.clase), cn = TT(CLASES.find((c) => c.id === h.clase)?.nombre ?? ['', '']);
+    const af = afinidadDe(b, h.clase), cn = TT(nombreClaseDe({ clase: h.clase, aspecto: h.genero ? { genero: h.genero } : null }));
     if (af === 'afin') out.push([T(`Afinidad: ${cn} (+15 % daño, +10 % velocidad)`, `Affinity: ${cn} (+15% damage, +10% speed)`), '#60e060']);
     else if (af === 'torpe') out.push([T(`Torpe en manos de ${cn} (−15 % daño)`, `Clumsy for a ${cn} (−15% damage)`), '#ff6050']);
   }

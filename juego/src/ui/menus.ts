@@ -15,7 +15,7 @@ import { texto, T, TT, IDI, boton, dentro, envolver, TITULO, fijarIdioma, anotar
 import { textoGotico, gotica, medirGotico } from './texto_gotico';
 import { cuadrosHeroe, cuadrosPiso, variantePiso, cuadrosRetrato, RETRATO_ALTO, objetoMeta, dibujar, dibujarTenido, cuadrosMonstruo } from '../motor/assets';
 import { generarPaisaje, type MapaGotico } from '../../../src/engine/gotico/index';
-import { CLASES } from '../datos/clases';
+import { CLASES, nombreClaseDe } from '../datos/clases';
 import { INTRO, ENTREACTO, REVELACION, OPCIONES_BRASA, TRAS_ELEGIR, type FinalElegido } from '../mundo/actos';
 import { EPILOGOS, type Final } from '../mundo/decisiones';
 import { siguienteCiclo, type DatosHeroe } from '../juego/heroe';
@@ -334,9 +334,9 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
   const dt = Math.min(0.05, Math.max(0, t - menuP.ult)); menuP.ult = t;
   const filas: { id: string; s: string; sub?: string; sub2?: [string, string] }[] = [];
   const subG = !(window as any).__menuViejo && !(window as any).__letraVieja;
-  if (ultimo) filas.push({ id: 'continuar', s: T('Continuar', 'Continue'), sub: `${ultimo.nombre} · ${TT(CLASES.find((c) => c.id === ultimo.clase)!.nombre)} · ${T('Nivel', 'Level')} ${ultimo.nivel} · ${T('Acto', 'Act')} ${ultimo.acto}`,
+  if (ultimo) filas.push({ id: 'continuar', s: T('Continuar', 'Continue'), sub: `${ultimo.nombre} · ${TT(nombreClaseDe(ultimo))} · ${T('Nivel', 'Level')} ${ultimo.nivel} · ${T('Acto', 'Act')} ${ultimo.acto}`,
     // (en la letra gótica el detalle va en dos renglones: el nombre, y debajo la clase, el nivel y el acto; en uno no entraba)
-    sub2: [ultimo.nombre, `${TT(CLASES.find((c) => c.id === ultimo.clase)!.nombre)} · ${T('Nivel', 'Level')} ${ultimo.nivel} · ${T('Acto', 'Act')} ${ultimo.acto}`] });
+    sub2: [ultimo.nombre, `${TT(nombreClaseDe(ultimo))} · ${T('Nivel', 'Level')} ${ultimo.nivel} · ${T('Acto', 'Act')} ${ultimo.acto}`] });
   filas.push({ id: 'jugar', s: hayPartidas ? T('Héroes', 'Heroes') : T('Nueva partida', 'New game') });
   filas.push({ id: 'intro', s: T('Ver la intro', 'Watch intro') });
   filas.push({ id: 'opciones', s: T('Opciones', 'Options') });
@@ -534,7 +534,6 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     // la letra gótica y con jerarquía: el nombre en oro grande con su resplandor, la clase en su color (la dificultad y el
     // ciclo en sangre), el nivel destacado a la izquierda en su nicho y el resto en dos filas más chicas, y los botones.
     const fx = Math.round(chico ? W * 0.47 : W * 0.54), fw = Math.min(W - fx - (chico ? 52 : 20), chico ? 380 : 470); let fy = Math.round(chico ? 50 : H * 0.19);
-    const clase = CLASES.find((c) => c.id === hr.clase)!;
     const lc = FICHA[hr.clase]?.luz ?? [200, 176, 136], colC: [number, number, number] = [Math.round(lc[0] * 0.55 + 200 * 0.45), Math.round(lc[1] * 0.55 + 176 * 0.45), Math.round(lc[2] * 0.55 + 136 * 0.45)];
     const dif = hr.dificultad ? [T('Normal', 'Normal'), T('Pesadilla', 'Nightmare'), T('Infierno', 'Hell')][hr.dificultad] : '', cic = hr.ciclo ? T('Ciclo', 'Cycle') + ' ' + (hr.ciclo + 1) : '';
     ctx.save(); ctx.globalAlpha = entra;
@@ -544,7 +543,7 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
       { const ti = tituloDe(hr); if (ti) { fy += chico ? 16 : 24; textoGotico(TT(ti.n), fx + 2 + (1 - entra) * 18, fy, chico ? 12 : 17, { tono: 'brasa', brillo: 0.3, max: fw }); } } // (héroe propio: su título)
       fy += chico ? 20 : 30;
       let xx = fx + 2; const tc = chico ? 12 : 16;
-      xx += textoGotico(TT(clase.nombre), xx, fy, tc, { tono: viejo ? 'hueso' : colC });
+      xx += textoGotico(TT(nombreClaseDe(hr)), xx, fy, tc, { tono: viejo ? 'hueso' : colC });
       for (const extra of [dif, cic]) if (extra) { xx += textoGotico(' · ', xx, fy, tc, { tono: 'ceniza' }); xx += textoGotico(extra, xx, fy, tc, { tono: 'sangre' }); }
       fy += chico ? 9 : 14; { const g = ctx.createLinearGradient(fx, 0, fx + fw, 0); g.addColorStop(0, 'rgba(214,168,88,0.9)'); g.addColorStop(1, 'rgba(214,168,88,0)'); ctx.fillStyle = g; ctx.fillRect(fx, fy, fw, 1.5); rombo2(fx, fy + 0.75, 4, '#e8ba64'); }
       // el nivel en su nicho: la cifra grande, con el rótulo encima
@@ -570,7 +569,7 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
       const tn = chico ? 24 : Math.min(44, Math.max(30, H * 0.058));
       fy += tn; grabado(hr.nombre, fx + (1 - entra) * 18, fy, tn, { brillo: 0.5 });
       const colClase = viejo ? '#c8b088' : `rgb(${colC[0]},${colC[1]},${colC[2]})`;
-      fy += chico ? 17 : 24; texto(`${TT(clase.nombre)}${dif ? ' · ' + dif : ''}${cic ? ' · ' + cic : ''}`, fx + 2, fy, { tam: chico ? 12 : 15, color: hr.dificultad ? '#ff9070' : colClase, fuente: TITULO });
+      fy += chico ? 17 : 24; texto(`${TT(nombreClaseDe(hr))}${dif ? ' · ' + dif : ''}${cic ? ' · ' + cic : ''}`, fx + 2, fy, { tam: chico ? 12 : 15, color: hr.dificultad ? '#ff9070' : colClase, fuente: TITULO });
       fy += chico ? 8 : 14; { const g = ctx.createLinearGradient(fx, 0, fx + fw, 0); g.addColorStop(0, 'rgba(214,168,88,0.9)'); g.addColorStop(1, 'rgba(214,168,88,0)'); ctx.fillStyle = g; ctx.fillRect(fx, fy, fw, 1.5); rombo2(fx, fy + 0.75, 4, '#e8ba64'); }
       const datos: [string, string][] = [[String(hr.nivel), T('Nivel', 'Level')], [String(hr.acto), T('Acto', 'Act')], [horas(hr.jugado), T('Jugado', 'Played')], [String(hr.muertes ?? 0), T('Muertes', 'Deaths')], [String((hr as any).oro ?? 0), T('Oro', 'Gold')], [String((hr.actosHechos ?? []).length) + ' / 7', T('Actos hechos', 'Acts done')]];
       const cols = chico ? 6 : 3, cw = fw / cols, dh = chico ? 34 : 58; fy += chico ? 8 : 18;

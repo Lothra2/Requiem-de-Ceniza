@@ -4,14 +4,14 @@ import { ctx, W, H, E, RES, pulso } from '../nucleo/lienzo';
 import { texto, T, TT, boton, marco, dentro, envolver, TITULO } from './comun';
 import { SEL_N, SEL_ENT, SEL_FPS } from '../motor/vigilia';
 import { cuadrosHeroe, cuadrosPiso, cuadrosRetrato, RETRATO_ALTO, cuadrosSel, metaSel, objetoMeta, dibujar, dibujarTenido, type Cuadro } from '../motor/assets';
-import { CLASES, HABILIDADES, type Habilidad } from '../datos/clases';
+import { CLASES, HABILIDADES, nombreClase, type Habilidad } from '../datos/clases';
 import { iconoHab } from './juego_ui';
 import { fuegoMundo, dibujarFuegosMundo } from '../render/fuego';
 import { fuegoSuelto, dibujarVivos } from '../render/fuego_vivo';
 import { R } from '../nucleo/azar';
 import { spriteConLuz } from '../render/luz_gpu';
 import { Sonido } from '../audio/sonido';
-import { vistaViva, pestanaAspecto, heroeAspecto, pestanas, fichaAspecto } from './crear_aspecto';
+import { vistaViva, pestanaAspecto, heroeAspecto, pestanas, fichaAspecto, aspectoCreado } from './crear_aspecto';
 import type { Clase } from '../juego/tipos_objetos';
 
 type Rol = 'cuerpo' | 'distancia' | 'invocador' | 'apoyo';
@@ -276,7 +276,7 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   ctx.restore();
   particulas(f, cx, cy, dt, t, 'adelante');
   // nombre y frase sobre el héroe
-  texto(TT(c.nombre).toUpperCase(), cx, angosto ? 60 : 70, { alin: 'center', tam: 34, color: `rgb(${lc})`, fuente: TITULO });
+  texto(TT(nombreClase(c.id, aspectoCreado(c.id as Clase)?.genero)).toUpperCase(), cx, angosto ? 60 : 70, { alin: 'center', tam: 34, color: `rgb(${lc})`, fuente: TITULO });
   texto('« ' + TT(f.frase) + ' »', cx, angosto ? 84 : 96, { alin: 'center', tam: 15, color: '#d8c8a0' });
   // lista de clases a la izquierda
   let accion: 'crear' | 'volver' | null = null;
@@ -288,7 +288,7 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
     ctx.strokeStyle = es ? '#c8a050' : '#4a3a26'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     const fs = cuadrosHeroe(cl.id, 'quieto', 's'); const mq = fs[Math.floor(t * 6) % Math.max(1, fs.length)];
     if (mq) { ctx.save(); ctx.beginPath(); ctx.rect(x + 1, y + 1, angosto ? w - 2 : 36, h - 2); ctx.clip(); dibujar(ctx, mq, x + (angosto ? w / 2 : 19), y + h + (angosto ? 8 : 24), angosto ? 0.55 : 0.6); ctx.restore(); }
-    if (!angosto) { texto(TT(cl.nombre), x + 44, y + 19, { tam: 14, color: es ? '#ffd080' : '#c0b090', fuente: TITULO }); texto(FICHA[cl.id].rol.map((r) => TT(ROL[r])).join(' · '), x + 44, y + 34, { tam: 10, color: '#8a7a60' }); }
+    if (!angosto) { texto(TT(nombreClase(cl.id, aspectoCreado(cl.id as Clase)?.genero)), x + 44, y + 19, { tam: 14, color: es ? '#ffd080' : '#c0b090', fuente: TITULO }); texto(FICHA[cl.id].rol.map((r) => TT(ROL[r])).join(' · '), x + 44, y + 34, { tam: 10, color: '#8a7a60' }); }
     if (sobre && E.clicIzq) { sel = i; E.clicIzq = false; Sonido.efecto('click'); }
   });
   // ficha a la derecha

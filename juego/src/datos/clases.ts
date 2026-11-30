@@ -84,6 +84,21 @@ export const CLASES: { id: Clase; nombre: [string, string]; ramas: [string, stri
     historia: ['Quiere un pedazo de la brasa para su crisol. Jura que con eso puede destilar la muerte.', 'She wants a piece of the ember for her crucible. She swears she can distill death with it.'] },
 ];
 
+// (30 nov 2026) El nombre de la clase sigue al cuerpo elegido al crearse (aspecto.genero): «Cazador» si es él, «Templaria» si
+// es ella. El id de la clase no cambia nunca (la partida, los atlas y las voces van por el id). `__nombreClaseViejo` vuelve al
+// nombre de siempre.
+const CLASE_ELLA = new Set<string>(['arcanista', 'cazadora', 'alquimista']);
+const NOMBRE_OTRO: Partial<Record<string, [string, string]>> = { templario: ['Templaria', 'Templar'], cazadora: ['Cazador', 'Hunter'], monje: ['Monja', 'Monk'] };
+/** El nombre de la clase con el cuerpo que se ve: `genero` el del aspecto (sin él, el de la clase). */
+export function nombreClase(clase: string, genero?: 'h' | 'm' | null): [string, string] {
+  const c = CLASES.find((x) => x.id === clase); const base: [string, string] = c?.nombre ?? [clase, clase];
+  if (!genero || (globalThis as any).__nombreClaseViejo) return base;
+  const propio: 'h' | 'm' = CLASE_ELLA.has(clase) ? 'm' : 'h';
+  return genero !== propio ? NOMBRE_OTRO[clase] ?? base : base;
+}
+/** Lo mismo para un héroe guardado (lee su aspecto). */
+export const nombreClaseDe = (d: { clase: string; aspecto?: { genero?: 'h' | 'm' } | null }): [string, string] => nombreClase(d.clase, d.aspecto?.genero);
+
 export const HABILIDADES: Habilidad[] = [
   // =========================================================== BERSERKER · mecánica: furia (sube al pegar y al recibir golpes, se apaga fuera de combate)
   // ---- rama 0: Furia

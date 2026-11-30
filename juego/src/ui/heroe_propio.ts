@@ -6,7 +6,7 @@ import { T, TT, IDI, texto, marco, titulo, boton, envolver, dentro } from './com
 import { textoGotico } from './texto_gotico';
 import { Sonido } from '../audio/sonido';
 import { NPCS } from '../datos/npcs';
-import { CLASES } from '../datos/clases';
+import { nombreClaseDe } from '../datos/clases';
 import { MONSTRUOS } from '../datos/monstruos';
 import { ZONAS } from '../mundo/actos';
 import { COLOR_RAREZA } from '../juego/objetos';
@@ -98,14 +98,14 @@ function mejorQueLleva(d: DatosHeroe) {
 // ------------------------------------------------------------------ el panel de la hoja de vida
 /** El panel (320 x 432, lo dibuja dibujarPanel de juego_ui.ts con el caso 'hoja'). */
 export function panelHoja(j: Juego, x: number, y: number) {
-  const d = j.heroe.d, hj = hojaDe(d), cl = CLASES.find((c) => c.id === d.clase)!, tit = tituloDe(d);
+  const d = j.heroe.d, hj = hojaDe(d), tit = tituloDe(d);
   marco(x, y, 320, 432); titulo(T('Hoja de vida', 'Record'), x, y, 320);
   // el nombre, el título y la clase
   let yy = y + 64;
   textoGotico(d.nombre, x + 160, yy, 22, { alin: 'center', tono: 'oro', brillo: 0.4, max: 280 });
   yy += 18;
   if (tit) { textoGotico(TT(tit.n), x + 160, yy, 13, { alin: 'center', tono: 'brasa', max: 280 }); yy += 16; }
-  texto(`${TT(cl.nombre)} · ${T('Nivel', 'Level')} ${d.nivel} · ${TT(DIF[d.dificultad ?? 0])}${d.ciclo ? ' · ' + T('ciclo', 'cycle') + ' ' + (d.ciclo + 1) : ''}${d.extremo ? ' · ' + T('una sola vida', 'one life') : ''}`, x + 160, yy, { alin: 'center', tam: 11, color: '#a89878', max: 290 });
+  texto(`${TT(nombreClaseDe(d))} · ${T('Nivel', 'Level')} ${d.nivel} · ${TT(DIF[d.dificultad ?? 0])}${d.ciclo ? ' · ' + T('ciclo', 'cycle') + ' ' + (d.ciclo + 1) : ''}${d.extremo ? ' · ' + T('una sola vida', 'one life') : ''}`, x + 160, yy, { alin: 'center', tam: 11, color: '#a89878', max: 290 });
   yy += 8;
   ctx.fillStyle = 'rgba(200,160,80,0.45)'; ctx.fillRect(x + 40, yy, 240, 1);
   // las filas

@@ -3,7 +3,7 @@
 // los renglones de la ficha y los íconos de pixel. juego_ui.ts la llama en pocos sitios (ganchos chicos) y le pasa lo suyo con
 // `registrarUI` (la rejilla de objetos, el estado de la interfaz y dónde está el panel), así este módulo no importa juego_ui.
 import { ctx, E, W, H } from '../nucleo/lienzo';
-import { texto, T, TT, IDI, marco, titulo, boton, dentro, envolver, icono, tooltip, TITULO } from './comun';
+import { texto, T, TT, IDI, marco, titulo, boton, dentro, envolver, icono, tooltip, TITULO, DEDO } from './comun';
 import { CELDA_INV } from '../../../src/engine/gotico/hud';
 import { Sonido } from '../audio/sonido';
 import { msg, recalc, type Juego } from '../juego/mundo';
@@ -17,7 +17,8 @@ import {
   esTomo, esPergaminoId, esRelicario, esLanzable, esEspecial, fuenteIdentificar, gastarIdentificar, cargarTomo, transmutar, crearRelicario,
   RECETAS, RELICARIO_W, RELICARIO_H, SABIO, favoresDe, sirveFavor, hacerFavor, TOPE_TOMO, relicarioViejo, favoresViejos, type Favor,
 } from '../juego/objetos_d2';
-import { apuntar, abrirHerida, mira } from '../juego/objetos_d2_mundo';
+import { apuntar, abrirHerida, mira, blancoFrasco, tirarMira, guardarMira } from '../juego/objetos_d2_mundo';
+import { aPantUI } from '../render/escena';
 import { pintarIconoD2, idIconoD2 } from './iconos_d2';
 
 // ------------------------------------------------------------------ lo que juego_ui.ts le pasa
@@ -111,6 +112,16 @@ export function identificarConMomento(j: Juego, o: Objeto, r: [number, number, n
   msg(j, [`${T('Identificado', 'Identified')}: ${o.nombre[0]}`, `Identified: ${o.nombre[1]}`], colorObj(o));
   recalc(j);
   (window as any).__identificados = ((window as any).__identificados ?? 0) + 1;
+}
+/**
+ * (30 nov 2026) Identificar desde la ficha del táctil: el objeto sin identificar trae su propio botón si hay tomo con cargas o
+ * pergamino en la bolsa (antes había que tocar el tomo, «Identificar» y después el objeto). `r`: dónde mostrar el momento.
+ */
+export function puedeIdentificarYa(j: Juego, o: Objeto) { return sinIdentificar(o) && !!fuenteIdentificar(j.heroe.d) && !(window as any).__fichaIdVieja; }
+export function identificarYa(j: Juego, o: Objeto, r: [number, number, number, number] | null) {
+  const d = j.heroe.d, f = fuenteIdentificar(d);
+  if (!f || !gastarIdentificar(d, f)) { Sonido.efecto('negado'); return; }
+  identificarConMomento(j, o, r);
 }
 /** Clic izquierdo sobre una casilla de la bolsa con el modo identificar puesto. true si lo atendió. */
 export function clicIzqBolsaD2(j: Juego, b: EnBolsa, rLocal: [number, number, number, number]): boolean {
@@ -403,12 +414,27 @@ export function dibujarD2(j: Juego, t: number) {
   }
   // la mira del frasco
   if (mira.o) {
-    const x = Math.round(E.x), y = Math.round(E.y), p = 0.5 + 0.5 * Math.sin(t * 8), c = mira.o.pocion === 'fuego' ? '#ff8a30' : '#80e040';
+    // (30 nov 2026) en el táctil no hay cursor: la mira se planta sobre el enemigo más cercano (o adelante) y abajo van
+    // «Tirar» (ahí) y «Guardar»; tocar el suelo o a otro enemigo lo tira donde se tocó. `__tiroTactilViejo` lo de antes.
+    const tact = E.tactil && !(window as any).__tiroTactilViejo, bl = tact ? blancoFrasco(j) : null;
+    const [px, py] = bl ? aPantUI(bl[0], bl[1]) : [E.x, E.y];
+    const x = Math.round(px), y = Math.round(py), p = 0.5 + 0.5 * Math.sin(t * 8), c = mira.o.pocion === 'fuego' ? '#ff8a30' : '#80e040';
     ctx.save(); ctx.strokeStyle = c; ctx.globalAlpha = 0.6 + 0.4 * p; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, 14 + p * 3, 8 + p * 2, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = c; for (const [dx, dy] of [[-20, 0], [20, 0], [0, -12], [0, 12]]) ctx.fillRect(x + dx - 1, y + dy - 1, 3, 3); ctx.restore();
-    texto(T('Clic: tirar · Esc: guardar', 'Click: throw · Esc: put away'), x, y + 28, { tam: 11, alin: 'center', color: c });
+    if (!tact) texto(T('Clic: tirar · Esc: guardar', 'Click: throw · Esc: put away'), x, y + 28, { tam: 11, alin: 'center', color: c });
+    else {
+      // a la izquierda, a media altura (entre la misión y la casa de la vida, lejos de los botones de arriba y del cinturón):
+      // el letrero y «Tirar» y «Guardar» uno debajo del otro
+      const m = DEDO(), bw = Math.max(m * 2.6, 120), gap = m * 0.25, x0 = Math.round(Math.max(m * 1.15, 50)), tam = Math.max(12, Math.round(m * 0.3));
+      const ls = envolver(T('Toca el suelo o un enemigo para tirarlo', 'Tap the ground or a foe to throw it'), bw + 20, tam), lh = tam * 1.25;
+      const y0 = Math.round(H * 0.34), by = Math.round(y0 + ls.length * lh + 10);
+      ctx.save(); ctx.fillStyle = 'rgba(8,6,4,0.78)'; ctx.fillRect(x0 - 8, y0 - tam - 4, bw + 36, ls.length * lh + 10); ctx.restore();
+      ls.forEach((l, i) => texto(l, x0, y0 + i * lh, { tam, color: c }));
+      if (boton(T('Tirar', 'Throw'), x0, by, bw, m, { tam, gotico: true, tono: 'brasa', id: 'mira_tirar' })) { E.clicIzq = false; ui().sobreUI = true; tirarMira(j, bl!); }
+      else if (boton(T('Guardar', 'Put away'), x0, by + m + gap, bw, m, { tam, gotico: true, id: 'mira_guardar' })) { E.clicIzq = false; ui().sobreUI = true; guardarMira(); }
+      if (dentro(x0, by, bw, m * 2 + gap)) ui().sobreUI = true;
+    }
   }
-  void j;
 }
 
 // ------------------------------------------------------------------ tienda

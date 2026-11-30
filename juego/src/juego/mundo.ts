@@ -1,5 +1,6 @@
 // La simulación: héroe, monstruos, invocados, proyectiles, áreas, botín y efectos de una zona.
 import { vozMensaje } from '../audio/voz';
+import { avisoVoz } from '../audio/aviso_voz';
 import { contarBaja, anotarCaida } from './hoja';
 import { npcVivo } from './historia';
 import { generarZona, pasable, buscarCamino, lineaLibre, lineaPasable, libreCerca, type Zona, type ObjZ } from '../mundo/zona';
@@ -1317,14 +1318,14 @@ export function usarHabilidad(j: Juego, id: string, tx: number, ty: number, obj:
     const ok = hb.forma === 'lobo' ? !!h.buffs.forma_lobo : hb.forma === 'oso' ? !!h.buffs.forma_oso : !!(h.buffs.forma_lobo || h.buffs.forma_oso);
     if (!ok) { aviso(j, hb.forma === 'lobo' ? ['Solo puedo hacerlo como lobo.', 'I can only do that as a wolf.'] : hb.forma === 'oso' ? ['Solo puedo hacerlo como oso.', 'I can only do that as a bear.'] : ['Tengo que estar transformado.', 'I must be transformed.']); return false; }
   }
-  if (hb.furia && h.furia < hb.furia) { aviso(j, ['Necesito más furia.', 'I need more fury.'], '#ff8060'); letrero(j, h, [`Furia ${Math.floor(h.furia)} de ${hb.furia}`, `Fury ${Math.floor(h.furia)} of ${hb.furia}`], '#ff8060'); return !alAire && !!obj && usarHabilidad(j, 'ataque', tx, ty, obj, alAire); }
+  if (hb.furia && h.furia < hb.furia) { aviso(j, avisoVoz('sin_furia', ['Necesito más furia.', 'I need more fury.']), '#ff8060'); letrero(j, h, [`Furia ${Math.floor(h.furia)} de ${hb.furia}`, `Fury ${Math.floor(h.furia)} of ${hb.furia}`], '#ff8060'); return !alAire && !!obj && usarHabilidad(j, 'ataque', tx, ty, obj, alAire); }
   // (Rick, 20 nov 2026: "no me funciona la habilidad". Sin cargas se negaba con un aviso y parecía rota: ahora sin cargas
   // dispara un rayo prismático simple, y con cargas uno de cada elemento guardado, más fuerte)
   if (hb.id === 'picada' && !mios(j, 'halcon').length) { aviso(j, ['Mi halcón no está conmigo.', 'My hawk is not with me.']); return false; }
   const conFrascos = hb.tipo === 'bomba' && h.d.clase === 'alquimista' && !h.buffs.panacea_negra;
-  if (conFrascos && h.frascos < 1) { aviso(j, ['No me quedan frascos.', 'I have no flasks left.'], '#ffb040'); return false; }
+  if (conFrascos && h.frascos < 1) { aviso(j, avisoVoz('sin_mana', ['No me quedan frascos.', 'I have no flasks left.']), '#ffb040'); return false; }
   const costo = basico ? 0 : costoMana(j, hb);
-  if (h.mana < costo) { if ((h.avisos.mana ?? -99) < j.t - 1.5) { h.avisos.mana = j.t; sonar(j, 'mana_falta'); msg(j, h.d.clase === 'berserker' ? ['Sin maná. La furia no lo paga: cada golpe normal me devuelve un poco.', 'No mana. Fury does not pay for it: every normal blow gives a little back.'] : ['No tengo suficiente maná.', 'Not enough mana.'], '#8080ff'); } letrero(j, h, ['Sin maná', 'No mana'], '#8090ff');
+  if (h.mana < costo) { if ((h.avisos.mana ?? -99) < j.t - 1.5) { h.avisos.mana = j.t; sonar(j, 'mana_falta'); msg(j, avisoVoz('sin_mana', h.d.clase === 'berserker' ? ['Sin maná. La furia no lo paga: cada golpe normal me devuelve un poco.', 'No mana. Fury does not pay for it: every normal blow gives a little back.'] : ['No tengo suficiente maná.', 'Not enough mana.']), '#8080ff'); } letrero(j, h, ['Sin maná', 'No mana'], '#8090ff');
     // un golpe de arma que no se puede pagar sale igual como golpe normal: el botón nunca se queda sin hacer nada
     return hb.tipo === 'golpe' && !basico ? usarHabilidad(j, 'ataque', tx, ty, obj, alAire) : false; }
   const melee = hb.tipo === 'golpe' && !(basico && h.c.distancia);
@@ -3381,7 +3382,7 @@ export function recogerSuelo(j: Juego, s: Suelo, solo = false): boolean {
   const h = j.heroe;
   if (s.oro) { h.d.oro += s.oro; sonar(j, 'oro'); j.suelo.splice(j.suelo.indexOf(s), 1); return true; }
   if (s.o && recoger(h.d, s.o)) { sonar(j, 'objeto_cae', undefined, undefined, 0.5); j.suelo.splice(j.suelo.indexOf(s), 1); return true; }
-  msg(j, ['No tengo lugar.', 'I have no room.'], '#ff8080');
+  msg(j, avisoVoz('bolsa_llena', ['No tengo lugar.', 'I have no room.']), '#ff8080');
   if (!solo) sonar(j, 'negado');
   return false;
 }

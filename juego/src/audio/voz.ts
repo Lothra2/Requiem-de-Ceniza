@@ -57,6 +57,13 @@ function pedirIndice() {
   pidiendoIndice = true;
   fetch(BASE + 'indice.json').then((r) => (r.ok ? r.json() : null)).then((d) => { indice = d; }).catch(() => { /* sin voz */ }).finally(() => { pidiendoIndice = false; });
 }
+// (30 nov 2026) Con el otro cuerpo elegido al crearse (aspecto.genero), la clase habla con su segunda voz: <clase>_h o <clase>_m.
+const CLASE_MUJER = new Set(['arcanista', 'cazadora', 'alquimista']);
+function vozDe(d: { clase: string; aspecto?: { genero?: 'h' | 'm' } }): string {
+  const g = d.aspecto?.genero; if (!g || (globalThis as any).__vozUnGenero) return d.clase;
+  const base: 'h' | 'm' = CLASE_MUJER.has(d.clase) ? 'm' : 'h';
+  return g !== base && indice?.clases[d.clase + '_' + g] ? d.clase + '_' + g : d.clase;
+}
 function lineas(clase: string, idi: 0 | 1, m: Momento): Linea[] { return indice?.clases[clase]?.[idi ? 'en' : 'es']?.[m] ?? []; }
 
 /** Baja (sin decodificar) los archivos de una clase en un idioma: son pocos y chicos, así la frase sale en el momento. */
@@ -89,10 +96,10 @@ function cortar(seg = 0.12) {
 
 /** Intenta sonar el momento ya. true si sonó (o si no hay nada que decir y se descarta). */
 function intentar(j: Juego, m: Momento): boolean {
-  const ls = lineas(j.heroe.d.clase, j.idi, m); if (!ls.length) return true;
+  const ls = lineas(vozDe(j.heroe.d), j.idi, m); if (!ls.length) return true;
   const s = Sonido.vozSalida(); if (!s) return false;
   // la variante: al azar, sin repetir la última del mismo momento
-  const k = j.heroe.d.clase + (j.idi ? 'en' : 'es') + m;
+  const k = vozDe(j.heroe.d) + (j.idi ? 'en' : 'es') + m;
   let i = Math.floor(Math.random() * ls.length);
   if (ls.length > 1 && i === ultimaVariante[k]) i = (i + 1 + Math.floor(Math.random() * (ls.length - 1))) % ls.length;
   const l = ls[i], buf = buffer(s.ac, l.a);
@@ -175,9 +182,9 @@ function paso(j: Juego) {
   }
   if (apagada()) { s.nivel = d.nivel; s.habs = habsAprendidas(d); s.cad = d.cadaveres?.length ?? 0; s.fund = (globalThis as any).__fundidos ?? 0; s.zona = j.zona; for (const x of j.suelo) s.suelo.add(x); if (actual) cortar(); pendiente = null; return; }
   pedirIndice();
-  if (indice && (s.clase !== d.clase || s.idi !== j.idi)) { s.clase = d.clase; s.idi = j.idi; s.listo = false; precargar(d.clase, j.idi); }
+  if (indice && (s.clase !== vozDe(d) || s.idi !== j.idi)) { s.clase = vozDe(d); s.idi = j.idi; s.listo = false; precargar(vozDe(d), j.idi); }
   // con el audio andando se decodifica de a poco lo que ya bajó de la clase (así la primera frase no espera)
-  if (indice && !s.listo) { const sv = Sonido.vozSalida(); if (sv) { let falta = false; for (const ls of Object.values(indice.clases[d.clase]?.[j.idi ? 'en' : 'es'] ?? {})) for (const l of ls ?? []) { const b = buffers.get(l.a); if (b === undefined) { buffer(sv.ac, l.a); falta = true; } else if (b === 'decodificando') falta = true; } s.listo = !falta; } }
+  if (indice && !s.listo) { const sv = Sonido.vozSalida(); if (sv) { let falta = false; for (const ls of Object.values(indice.clases[vozDe(d)]?.[j.idi ? 'en' : 'es'] ?? {})) for (const l of ls ?? []) { const b = buffers.get(l.a); if (b === undefined) { buffer(sv.ac, l.a); falta = true; } else if (b === 'decodificando') falta = true; } s.listo = !falta; } }
   // la zona: la primera vez que se pisa (los pueblos no)
   if (j.zona !== s.zona) {
     s.zona = j.zona; const z: any = j.zona;

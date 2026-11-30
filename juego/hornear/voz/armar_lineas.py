@@ -126,6 +126,23 @@ c('alquimista',
   cadaver=[('Mi cuerpo, todavía tibio.', 'My body, still warm.')],
   poder_nuevo=[('Receta nueva.', 'A new recipe.')],
   relicario=[('Fundido limpio. Perfecto.', 'A clean melt. Perfect.')])
+# (30 nov 2026) El héroe puede elegir el otro cuerpo al crearse (aspecto.genero): cada clase tiene una segunda voz del otro
+# género, con las mismas líneas (las pocas que llevan género en español se cambian). Clave: <clase>_h (hombre) o <clase>_m (mujer).
+ALT = {
+ 'es': {'berserker_m': ('ae02302b7595492eb90c7b75153dd9ba', 'Dama Oscura'), 'templario_m': ('a422a93284444af6940a6ba676b682d8', 'Bruja (voz espiritual serena)'),
+        'nigromante_m': ('e2fea74b8b1d4e57b4d7f9763b68e6e0', 'anciana misteriosa'), 'monje_m': ('4a2b3a14d6854c83954759f6a062891c', 'Julianna Sabia'),
+        'druida_m': ('40b173f0b3ad45e58f5cbbd615bfbe39', 'Anciana sabia'), 'arcanista_h': ('46bfb46832754b6aa5715c95c9b24f94', 'Voz Narrativa Misteriosa'),
+        'cazadora_h': ('2b4db48e9839408eb53bbaf7c293f67a', 'Sombra Misteriosa'), 'alquimista_h': ('7d3c67fef27e42b8bd81b163c1c479de', 'viejo')},
+ 'en': {'berserker_m': ('c658211cfb424cdb98589550e2a89010', 'Commanding Warrior Voice'), 'templario_m': ('71559f976d224015a32329a1a6eec3fe', 'Island Priestess'),
+        'nigromante_m': ('d056e4cabd094165b66a1acd65e00cc0', 'Witch'), 'monje_m': ('866a2a22a0d5450c9186cdde6c553548', 'priestess'),
+        'druida_m': ('343741ff232043e59418cd26aa16606f', 'Old Woman'), 'arcanista_h': ('d81ec0b7872747f9ac31e73e638076d7', 'Mysterious Narrator'),
+        'cazadora_h': ('d01e60ed7363400b8d9a501f03235dfe', 'Mysterious Baritone'), 'alquimista_h': ('8c499bed99de472790d5cb25d8597206', 'Wise Alchemist')},
+}
+CAMBIO_GENERO = {'druida_m': {'No me cabe otra poción.': 'No me cabe ni un frasco más.'}, 'cazadora_h': {'Voy demasiado cargada.': 'Voy demasiado cargado.', 'Pesa mucho. Me hace lenta.': 'Pesa mucho. Me hace lento.'}}
+for i, d in ALT.items(): V[i].update(d)
+for k in ALT['es']:
+    base = k.rsplit('_', 1)[0]; cam = CAMBIO_GENERO.get(k, {})
+    L[k] = {m: [((cam.get(l[0], l[0]),) + tuple(l[1:])) for l in v] for m, v in L[base].items()}
 out = {'voces': {i: {k: {'id': a, 'titulo': b} for k, (a, b) in d.items()} for i, d in V.items()}, 'tono': TONO, 'lineas': {}}
 for cl, ms in L.items():
     out['lineas'][cl] = {m: [{'es': l[0], 'en': l[1], **(l[2] if len(l) > 2 else {})} for l in v] for m, v in ms.items()}

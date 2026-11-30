@@ -119,6 +119,16 @@ const fallas = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'FALLA ') + m); 
   ok(s.length === 1 && s[0].a.startsWith(clase + '/en/'), `en inglés sale la voz inglesa (${s[0] && s[0].a} "${s[0] && s[0].t}")`);
   await p.evaluate(() => { window.__juego().idi = 0; });
 
+  // 7b. el otro cuerpo: con aspecto.genero distinto al de la clase habla la segunda voz (<clase>_h o <clase>_m)
+  n0 = await marca();
+  const otro = await p.evaluate(() => { const d = window.__juego().heroe.d, m = ['arcanista', 'cazadora', 'alquimista'].includes(d.clase); d.aspecto = { ...(d.aspecto || {}), genero: m ? 'h' : 'm' }; window.__voz.olvidar(); return d.clase + '_' + (m ? 'h' : 'm'); });
+  await espera(2.5);
+  await p.evaluate(() => window.__voz.decir('poder_nuevo')); await espera(2.5);
+  s = (await sonadas()).slice(n0);
+  ok(s.length === 1 && s[0].a.startsWith(otro + '/es/'), `con el otro cuerpo habla la otra voz (${s[0] && s[0].a})`);
+  await p.evaluate(() => { const d = window.__juego().heroe.d; delete d.aspecto; window.__voz.olvidar(); });
+  await espera(1.5);
+
   // 8. apagada: __vozVieja y el volumen en 0
   n0 = await marca();
   await p.evaluate(() => { window.__vozVieja = true; window.__voz.olvidar(); window.__voz.decir('relicario'); }); await espera(1.6);

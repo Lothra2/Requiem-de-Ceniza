@@ -3155,7 +3155,7 @@ Nada se guarda en la partida salvo el campo opcional `opciones.voz` en `marca.op
   medidas, sin oírlas; se evitaron las que clonan a gente real o personajes conocidos y las de acento de España o Argentina):
   | clase | español | inglés |
   | - | - | - |
-  | berserker | `f35802b0656a4390a01e6231b8626dd8` Marcus («la voz de un hombre guerrero», ronca) | `f8dfe9c83081432386f143e2fe9767ef` BOOK RECORD REGULAR (grave, rasposa) |
+  | berserker | `f35802b0656a4390a01e6231b8626dd8` Marcus («la voz de un hombre guerrero», ronca) | `1d6c5254aad84af9a8089b6662435bec` Gritty Storyteller (áspera, intensa; la primera, BOOK RECORD REGULAR, era de audiolibro lenta, y Warrior Chant metía gritos y cantos que no estaban en el texto) |
   | templario | `8d2c17a9b26d4d83888ea67a1ee565b2` Valentino Narración Bíblica (madura, solemne) | `bf322df2096a46f18c579d0baa36f41d` Adrian (grave, pausada) |
   | arcanista | `edbe850c6b7d40f195edd8c043b18748` Voz de mujer muy real (grave, calma) | `e3cd384158934cc9a01029cd7d278634` Laura (grave, segura) |
   | cazadora | `c34f5b3f8aca4192981d8e4325d8f7ca` Narradora (joven, latina) | `cb2f8b64574743a5ac1d6c95cd9795be` Shadow Huntress |

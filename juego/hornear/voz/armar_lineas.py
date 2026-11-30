@@ -5,7 +5,7 @@ V = {  # voz por clase e idioma: id de FishAudio y su título (elegidas el 30 no
         'arcanista': ('edbe850c6b7d40f195edd8c043b18748', 'Voz de mujer muy real y no artificial'), 'cazadora': ('c34f5b3f8aca4192981d8e4325d8f7ca', 'Narradora'),
         'nigromante': ('f9488c0dd5b84b748fd51c6deda08846', 'Narrador Terror'), 'monje': ('dc0746cd45dd40deb6bca32dc87fd7f5', 'Elite'), 'druida': ('f53102becdf94a51af6d64010bc658f2', 'jesus narrador'),
         'alquimista': ('2a16794d7f324e73a71dffafdb688aab', 'Secreto de bruja')},
- 'en': {'berserker': ('f8dfe9c83081432386f143e2fe9767ef', 'BOOK RECORD REGULAR'), 'templario': ('bf322df2096a46f18c579d0baa36f41d', 'Adrian'), 'arcanista': ('e3cd384158934cc9a01029cd7d278634', 'Laura'),
+ 'en': {'berserker': ('1d6c5254aad84af9a8089b6662435bec', 'Gritty Storyteller'), 'templario': ('bf322df2096a46f18c579d0baa36f41d', 'Adrian'), 'arcanista': ('e3cd384158934cc9a01029cd7d278634', 'Laura'),
         'cazadora': ('cb2f8b64574743a5ac1d6c95cd9795be', 'Shadow Huntress'), 'nigromante': ('ef9c79b62ef34530bf452c0e50e3c260', 'horror'), 'monje': ('0327fdb5da9e4fd782899a8058c8ae2b', 'Narrator'),
         'druida': ('d6f4a2aa61ed424693e81f01e1b46f5f', 'Mysterious Guide'), 'alquimista': ('26de115f3ab4476bbc529906d4675a6d', 'Grandma')},
 }

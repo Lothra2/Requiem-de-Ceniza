@@ -10,6 +10,7 @@
 // d entero) y se pega a la pantalla sin suavizado, con la transformación del aparato. El héroe viene pintado a K veces su
 // alto (motor/muneco.ts) para que llene el nicho sin ampliar el sprite chico: en 1280 × 720 K≈1,4 y d=1, en 1920 × 1080
 // K≈2,1 y d=1, en el iPad y el teléfono d=2 o 3.
+import { capaDesgaste, desgasteDe, pegarDesgaste } from '../render/desgaste';
 import { ctx, E, pulso } from '../nucleo/lienzo';
 import { NICHO } from '../../../src/engine/gotico/hud';
 import { cuadrosMuneco, RUMBOS, type CuadroM } from '../motor/muneco';
@@ -110,6 +111,12 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
     if (vivo) { c.save(); c.translate(px, py); c.scale(kc, kc); llamaArmaAtras(c, portador, qv, 0, 0, 1, el!, h.c.tipoArma, t, dt, 0, 0); c.restore(); }
     if (q) c.drawImage(q.cv, px - q.ax, py - q.ay);
     else if (qm) dibujar(c, qm, px, py, s);
+    // el equipo gastado (render/desgaste.ts), lo mismo que en el mundo
+    { const [ga, gr] = desgasteDe(d0); if (ga || gr) {
+      const cd = q ? capaDesgaste({ img: q.cv, x: 0, y: 0, w: q.cv.width, h: q.cv.height, ax: q.ax, ay: q.ay, hoja: q.hoja }, ga, gr, K) : qm ? capaDesgaste(qm as any, ga, gr) : null;
+      if (cd && q) pegarDesgaste(c, cd, px - q.ax, py - q.ay, q.cv.width, q.cv.height);
+      else if (cd && qm) pegarDesgaste(c, cd, Math.round(px - qm.ax * s), Math.round(py - qm.ay * s), qm.w * s, qm.h * s);
+    } }
     if (vivo) {
       c.save(); c.translate(px, py); c.scale(kc, kc);
       armaViva(c, portador, qv, 0, 0, 1, el!, h.c.tipoArma, t, dt, 0, 0, 1, false);

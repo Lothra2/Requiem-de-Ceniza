@@ -149,6 +149,23 @@ export const NPCS: Record<string, NPC> = Object.fromEntries(([
     relato: ['Todas las estatuas del jardín miran al trono. Ninguna mira hacia abajo. A veces pienso que no es que no puedan. Es que ya no quieren volver.', 'Every statue in the garden faces the throne. None look down. Sometimes I think it is not that they cannot. It is that they no longer want to return.'] },
 ] as NPC[]).map((n) => [n.id, n]));
 
+/**
+ * La figura de Hald, capitán de los Cenicientos (pulido visual, 30 nov 2026; antes era el bandido horneado). Un veterano: pelo
+ * gris rapado y barba corta, el cuero oscuro tachonado de años, pieles grises en los hombros, la capa ceniza con el forro color
+ * vino, botas altas, la espada vieja colgada de la mano y, en el cinto, la brasa de los Cenicientos encendida en la hebilla.
+ * Va aquí (y no en juego/merc.ts, que pone sus textos) para que el horneador la vea: `GRUPOS=n SOLO=hald`.
+ */
+export const FIGURA_HALD: { cuerpo: Cuerpo; equipo: Equipo } = {
+  cuerpo: { genero: 'h', piel: 'cu_piel', pelo: 'cu_pelo_blanco', peinado: 'rapado', barba: 'corta', ojos: 'cu_ojo', musculo: 0.65, ancho: 1.06, joroba: 0.12, alto: 1.02 },
+  equipo: {
+    torso: { tipo: 'cuero_tachonado', mat: 'cu_cuero_oscuro' }, piernas: { tipo: 'pantalon', mat: 'cu_tela_ceniza' }, pies: { tipo: 'botas_altas', mat: 'cu_cuero_negro' },
+    manos: { tipo: 'guantes', mat: 'cu_cuero_oscuro' }, hombros: { tipo: 'pieles', mat: 'cu_pelaje_gris' }, capa: { mat: 'cu_tela_ceniza', largo: 0.8, forro: 'cu_tela_vino' },
+    cinturon: { mat: 'cu_cuero_negro', hebilla: 'cu_ojo_brasa' }, arma: { tipo: 'espada', mat: 'hierro', mango: 'cu_cuero' },
+  } as Equipo,
+};
+// (la fila para hornear; juego/merc.ts la completa con lo que dice)
+NPCS.hald = { id: 'hald', nombre: ['Hald, capitán de los Cenicientos', 'Hald, captain of the Ashen'], oficio: 'relato', ...FIGURA_HALD, saludo: [], relato: ['', ''] };
+
 /** Quién está en cada campamento (en este orden alrededor del fuego). */
 export const GENTE: Record<number, string[]> = {
   1: ['odran', 'lys', 'brannoc', 'ysolde', 'tomas'],

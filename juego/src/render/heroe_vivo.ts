@@ -14,6 +14,8 @@ import { acc } from '../nucleo/accesible';
 import { pintarSuelto, progresoPintura } from '../motor/pintor';
 import { cuerpoDe, equipoVisual, firmaVisual } from '../juego/heroe';
 import { GESTO_CUADROS } from '../../../src/engine/gotico/figura';
+import { capaDesgaste, desgasteDe, pegarDesgaste } from './desgaste';
+import { filoGolpe } from './filo_golpe';
 
 const W_ = () => window as any;
 const hsh = (a: number, b: number, c = 0) => { let x = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
@@ -23,7 +25,7 @@ const hsh = (a: number, b: number, c = 0) => { let x = (a * 374761393 + b * 6682
 const MORIR_N = 22;
 const pintados = new Map<string, Cuadro[] | 'pintando' | null>();
 function pedir(j: Juego, acc: 'gesto' | 'morir', dir: string): Cuadro[] | null {
-  const d = j.heroe.d, firma = (j as any).firma ?? firmaVisual(d), k = `${d.clase}|${firma}|${acc}|${dir}`;
+  const d = j.heroe.d, firma = (j as any).firma ?? firmaVisual(d), k = `${d.clase}|${firma}|${acc}|${dir}${acc === "gesto" && W_().__gestoSutil ? "|sutil" : ""}`;
   const v = pintados.get(k);
   if (v === undefined) {
     // (esperan a que el pintor de siempre termine: los dos a la vez se pelean los núcleos)
@@ -164,6 +166,8 @@ const marca = { x: 0, y: 0, k: 0 };
 
 /** Lo llama escena.ts después de dibujar al héroe (vivo o caído). */
 export function dibujarHeroeVivo(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cuadro, px: number, py: number, esc: number, tiempo: number) {
+  // el equipo gastado (render/desgaste.ts): va primero, debajo de la suciedad y la sangre
+  if (e.tipo === 'heroe') { const [ga, gr] = desgasteDe(j.heroe.d); const cd = ga || gr ? capaDesgaste(q as any, ga, gr) : null; if (cd && !j.heroe.buffs.forma_oso && !j.heroe.buffs.forma_lobo) pegarDesgaste(ctx, cd, Math.round(px - q.ax * esc), Math.round(py - q.ay * esc), q.w * esc, q.h * esc); }
   if (!heroeVivo() || e.tipo !== 'heroe') { marca.k = 0; return; }
   const dt = Math.max(0, Math.min(0.1, tiempo - ultT)); ultT = tiempo;
   const ox = Math.round(px - q.ax * esc), oy = Math.round(py - q.ay * esc), w = q.w * esc, h = q.h * esc;
@@ -174,9 +178,21 @@ export function dibujarHeroeVivo(ctx: CanvasRenderingContext2D, j: Juego, e: Ent
     const c = capaSucia(j, q); if (c) ctx.drawImage(c, ox, oy, w, h);
   }
   // el destello rojo en el filo de la silueta: 4 cuadros (0,16 s), más fuerte y más largo el grave
-  const dg = j.t - vivo.golpeT, dur = 0.12 + 0.08 * vivo.golpeK;
+  const dg = j.t - vivo.golpeT, dur = (0.12 + 0.08 * vivo.golpeK) * (W_().__filoPlano ? 1 : 1.4);
   if (!e.muerto && dg >= 0 && dg < dur && !W_().__golpeViejo) {
-    const f = filo(q);
+    const Mf = W_().__filoPlano ? null : mascaraDe(q);
+    if (Mf) {
+      // el filo trabajado (render/filo_golpe.ts): el canto que cae en dos tiempos, lo de adentro se apaga primero
+      const u = dg / dur, k = (0.55 + 0.45 * vivo.golpeK) * Math.max(0.35, acc.destellos);
+      const sx = vivo.golpeDx - vivo.golpeDy, sy = (vivo.golpeDx + vivo.golpeDy) * 0.5, l = Math.hypot(sx, sy);
+      const fg = filoGolpe(q, Mf, l ? sx / l : 0, l ? sy / l : 0), x0 = ox - esc, y0 = oy - esc, W = (q.w + 2) * esc, H = (q.h + 2) * esc;
+      ctx.globalAlpha = k * Math.max(0, 1 - u * 1.5) ** 0.8; ctx.drawImage(fg.dentro, x0, y0, W, H);
+      ctx.globalAlpha = k * (1 - u * u); ctx.drawImage(fg.canto, x0, y0, W, H);
+      // un poco de luz sumada solo al principio (el brillo del rojo, no un contorno de historieta)
+      if (u < 0.45) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * 0.4 * (1 - u / 0.45); ctx.drawImage(fg.canto, x0, y0, W, H); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.globalAlpha = 1;
+    }
+    const f = Mf ? null : filo(q);
     if (f) { const k = (1 - dg / dur) * (0.55 + 0.45 * vivo.golpeK) * Math.max(0.35, acc.destellos);
       ctx.globalAlpha = k; ctx.drawImage(f, ox, oy, w, h);
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * 0.5; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1]]) ctx.drawImage(f, ox + dx, oy + dy, w, h);

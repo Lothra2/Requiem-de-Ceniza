@@ -16,6 +16,8 @@ import { pose, TAU, GESTO_CUADROS, type Pose, type ArmaPose, type Presentacion, 
  */
 // (figura.ts importa este archivo y este importa figura: nada de figura se lee al cargar el módulo, solo al llamar)
 const suave = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+/** El gesto de antes del templario y del nigromante (lo pasa el obrero: `__gestoSutil` en la página). */
+const sutil = () => !!(globalThis as { __gestoSutil?: boolean }).__gestoSutil;
 const clonar = (p: Pose): Pose => JSON.parse(JSON.stringify(p)) as Pose;
 type Brazo = [number, number, number] | [number, number, number, number];
 function mezclar(p: Pose, a: Pose, b: Pose, w: number) {
@@ -54,13 +56,29 @@ export function gesto(p: Pose, f: number, arma: ArmaPose, estilo?: Presentacion,
       break;
     }
     case 'guardia': {
-      // se apoya: el peso adelante sobre el escudo plantado (o la espada), la cabeza baja, respira hondo una vez
-      const hondo = Math.sin(Math.PI * s);
-      t.torso = (base.torso ?? 0) + 9; t.bajar = (base.bajar ?? 0) + 1.6; t.avanza = (base.avanza ?? 0) + 1.2;
-      t.cabeza = (base.cabeza ?? 0) + 12 * suave(s / 0.3) - 6 * suave((s - 0.7) / 0.3);
-      t.respira = 0.3 + 0.7 * hondo; t.hombros = [0.6 * hondo, 0.6 * hondo];
-      if (mano === 'escudo') t.hombroI = add(base.hombroI, [6, -2, -28, 0]);
-      t.hombroD = add(base.hombroD, [10, 2, 6, 0]);
+      if (sutil()) {
+        // (el de antes: se apoya apenas y baja la cabeza; a la escala del juego casi no se leía)
+        const hondo = Math.sin(Math.PI * s);
+        t.torso = (base.torso ?? 0) + 9; t.bajar = (base.bajar ?? 0) + 1.6; t.avanza = (base.avanza ?? 0) + 1.2;
+        t.cabeza = (base.cabeza ?? 0) + 12 * suave(s / 0.3) - 6 * suave((s - 0.7) / 0.3);
+        t.respira = 0.3 + 0.7 * hondo; t.hombros = [0.6 * hondo, 0.6 * hondo];
+        if (mano === 'escudo') t.hombroI = add(base.hombroI, [6, -2, -28, 0]);
+        t.hombroD = add(base.hombroD, [10, 2, 6, 0]);
+        break;
+      }
+      // la vela de armas (30 nov 2026): clava el arma delante, punta al piso, apoya las dos manos en el pomo (o la de la
+      // espada en el pomo y el escudo plantado al lado) y hinca una rodilla con la cabeza bien gacha; respira hondo una vez y
+      // se levanta. Se lee de lejos: la figura baja casi un tercio y el arma queda vertical delante del cuerpo.
+      const hinca = suave(s / 0.22) * (1 - suave((s - 0.8) / 0.2)), hondo = Math.sin(Math.PI * s);
+      base.manoD = base.manoD ?? [4, 7, 30]; base.armaD = base.armaD ?? [150, -4];
+      t.bajar = (base.bajar ?? 0) + 9 * hinca; t.torso = (base.torso ?? 0) + 14 * hinca; t.avanza = (base.avanza ?? 0) + 0.6 * hinca;
+      t.plantado = true; t.pasos = [-5 * hinca + (base.pasos?.[0] ?? 0) * (1 - hinca), 2.4 * hinca + (base.pasos?.[1] ?? 0) * (1 - hinca)];
+      t.puntillas = [hinca, 0];
+      t.cabeza = (base.cabeza ?? 0) + 30 * hinca * (s < 0.72 ? 1 : 0.6); t.ladeoCabeza = 3 * hinca;
+      t.manoD = [13, 1.5, 33 - 7 * hinca]; t.armaD = [172, 0]; t.pisoArma = 1; t.filoAbajo = 1;
+      t.respira = 0.2 + 0.8 * hondo; t.hombros = [0.8 * hondo, 0.8 * hondo];
+      if (mano === 'escudo') t.hombroI = add(base.hombroI, [24, 4, -18, 0]);
+      else { base.manoI = base.manoI ?? [3, -8, 30]; t.manoI = [13, -0.5, 35 - 7 * hinca]; t.codoI = [-0.2, -1, -0.3]; }
       break;
     }
     case 'conjuro': {
@@ -71,10 +89,23 @@ export function gesto(p: Pose, f: number, arma: ArmaPose, estilo?: Presentacion,
       break;
     }
     case 'invoca': {
-      // escucha a los muertos: la cabeza ladeada hacia el piso, la garra se abre sobre la tierra y tiembla
-      t.ladeoCabeza = 16; t.cabeza = (base.cabeza ?? 0) + 14; t.giroCabeza = 12;
-      t.torso = (base.torso ?? 0) + 6; t.hombros = [0.2, 0.9];
-      if (arma !== 'dos' && arma !== 'baculo') t.hombroI = [34 + 2 * va(4), 14, 46 + 3 * va(5), 10];
+      if (sutil()) {
+        t.ladeoCabeza = 16; t.cabeza = (base.cabeza ?? 0) + 14; t.giroCabeza = 12;
+        t.torso = (base.torso ?? 0) + 6; t.hombros = [0.2, 0.9];
+        if (arma !== 'dos' && arma !== 'baculo') t.hombroI = [34 + 2 * va(4), 14, 46 + 3 * va(5), 10];
+        break;
+      }
+      // escucha a los muertos (30 nov 2026, más marcado): se encorva sobre la tierra con la cabeza ladeada hasta el hombro,
+      // la garra baja abierta casi a la rodilla y tiembla, y después sube despacio como si tirara de algo de abajo, con el
+      // brazo bien afuera del cuerpo; al final la sacude y vuelve.
+      const baja = suave(s / 0.25), tira = suave((s - 0.45) / 0.35), tiembla = (s > 0.2 && s < 0.85 ? 1 : 0) * Math.sin(s * TAU * 11);
+      t.ladeoCabeza = 26 * baja; t.cabeza = (base.cabeza ?? 0) + 22 * baja - 10 * tira; t.giroCabeza = 18 * baja;
+      t.torso = (base.torso ?? 0) + 16 * baja - 6 * tira; t.bajar = (base.bajar ?? 0) + 3.2 * baja - 1.2 * tira; t.ladeo = -6 * baja;
+      t.hombros = [0.2, 1.4 * baja]; t.giroTorso = (base.giroTorso ?? 0) + 8 * baja;
+      if (arma !== 'dos' && arma !== 'baculo') {
+        base.manoI = base.manoI ?? [3, -8, 30];
+        t.manoI = [12 + 2 * tira, -12 - 3 * tira + 0.6 * tiembla, 22 + 22 * tira + 0.8 * tiembla]; t.codoI = [-0.2, -1, 0.2];
+      }
       break;
     }
     case 'apunta': {

@@ -5,6 +5,7 @@ import { hojaDe } from './hoja';
 import { tinte } from '../../../src/engine/gotico/apariencia';
 import { luzVigilia, conGrano } from './luz_retrato';
 import { intermedio } from './intermedio';
+import '../juego/aspecto'; // (registra la piel oscura del aspecto propio: el obrero no ve los materiales del hilo principal)
 
 // (luz por GPU: el motor saca también la normal y el alto de cada punto, para reiluminar al héroe con su equipo)
 (globalThis as any).__relieve = true;

@@ -1,4 +1,5 @@
 // Fuera del juego: intro, menú principal, elegir y crear héroe, opciones y pantalla de carga.
+import { tituloDe } from '../juego/titulos';
 import { cartaApagada, etiquetaApagada, vigiliaApagada } from './reglas_ui';
 import { sinExtremo } from '../juego/cadaveres';
 import { cuadrosDeFirma, retratoVivo, RETRATO_K } from '../motor/pintor';
@@ -422,7 +423,7 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
       ctx.fillStyle = lg; ctx.fillRect(hx - 130, hy - 130, 260, 200);
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.ellipse(hx, hy, 30 * esc * 0.5, 9 * esc * 0.5, 0, 0, Math.PI * 2); ctx.fill();
       // en grande y con su equipo (retrato pintado a ese tamaño); mientras se pinta, el sprite del juego ampliado
-      const ret = retratoVivo(ultimo.clase, cuerpoDe(ultimo.clase as any), equipoVisual(ultimo as any), firmaVisual(ultimo as any));
+      const ret = retratoVivo(ultimo.clase, cuerpoDe(ultimo as any), equipoVisual(ultimo as any), firmaVisual(ultimo as any));
       if (ret?.length) { ctx.imageSmoothingEnabled = true; (ctx as any).imageSmoothingQuality = 'high'; dibujar(ctx, ret[Math.floor(t * 2.6) % ret.length], hx, hy, (esc * 1.25) / RETRATO_K); }
       else { ctx.imageSmoothingEnabled = false; dibujar(ctx, fs[Math.floor(t * 6) % fs.length], hx, hy, esc); }
     }
@@ -521,7 +522,7 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     const vivo = cuadrosDeFirma((window as any).__firmaSel ?? '', 'quieto', 's');
     const fs = vivo?.length ? vivo : cuadrosHeroe(hr.clase, 'quieto', 's');
     ctx.fillStyle = `rgba(0,0,0,${0.6 * entra})`; ctx.beginPath(); ctx.ellipse(hx, hy, 26 * esc * 0.62, 8 * esc * 0.62, 0, 0, Math.PI * 2); ctx.fill();
-    const ret = retratoVivo(hr.clase, cuerpoDe(hr.clase as any), equipoVisual(hr as any), firmaVisual(hr as any));
+    const ret = retratoVivo(hr.clase, cuerpoDe(hr as any), equipoVisual(hr as any), firmaVisual(hr as any));
     if (ret?.length) { ctx.save(); ctx.globalAlpha = entra; ctx.imageSmoothingEnabled = true; (ctx as any).imageSmoothingQuality = 'high'; dibujar(ctx, ret[Math.floor(t * 2.6) % ret.length], hx, hy + (1 - entra) * 10, esc / RETRATO_K); ctx.restore(); }
     else if (fs.length) { ctx.save(); ctx.globalAlpha = entra; ctx.imageSmoothingEnabled = false; dibujar(ctx, fs[Math.floor(t * 6) % fs.length], hx, hy + (1 - entra) * 10, esc); ctx.restore(); }
     // la brasa a sus pies y las chispas que suben
@@ -539,6 +540,7 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     if (gotica()) {
       const tn = chico ? 30 : Math.min(52, Math.max(36, H * 0.066));
       fy += Math.round(tn * 0.78); textoGotico(hr.nombre, fx + (1 - entra) * 18, fy, tn, { tono: 'oro', brillo: 0.5, max: fw });
+      { const ti = tituloDe(hr); if (ti) { fy += chico ? 16 : 24; textoGotico(TT(ti.n), fx + 2 + (1 - entra) * 18, fy, chico ? 12 : 17, { tono: 'brasa', brillo: 0.3, max: fw }); } } // (héroe propio: su título)
       fy += chico ? 20 : 30;
       let xx = fx + 2; const tc = chico ? 12 : 16;
       xx += textoGotico(TT(clase.nombre), xx, fy, tc, { tono: viejo ? 'hueso' : colC });
@@ -634,6 +636,9 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
       if (nueva) {
         // el nombre en la letra gótica (oro la elegida, hueso las demás) y el nivel menudo debajo; lo que no entra se achica
         textoGotico(h2.nombre, x + nichoW / 2, y + nichoH - (chico ? 12 : 18), chico ? 10 : 12, { alin: 'center', tono: act ? 'oro' : 'hueso', talla: tallaCarta, encendido: act ? 0 : Math.max(0, kh - 0.3) * 0.8, max: nichoW - 10 });
+        // (héroe propio: el título va menudo entre los pies y el nombre; en el teléfono no entra y va una brasa en la carta)
+        const ti2 = tituloDe(h2); if (ti2 && chico) rombo2(x + nichoW - 8, y + nichoH - 6, 2.5, '#ff9040');
+        else if (ti2) textoGotico(TT(ti2.n), x + nichoW / 2, y + nichoH - 31, 8, { alin: 'center', tono: 'brasa', talla: 'menuda', max: nichoW - 12 });
         textoGotico(h2.apagado && !sinExtremo() ? etiquetaApagada() : `${T('Nv', 'Lv')} ${h2.nivel}`, x + nichoW / 2, y + nichoH - (chico ? 3 : 6), chico ? 8 : 9, { alin: 'center', tono: h2.apagado || h2.dificultad ? 'sangre' : 'ceniza', talla: 'menuda' });
       } else {
         texto(h2.nombre.toUpperCase(), x + nichoW / 2, y + nichoH - (chico ? 9 : 15), { alin: 'center', tam: chico ? 9 : 11, color: act ? '#fff0c0' : '#c8b890', fuente: TITULO, max: nichoW - 8 });

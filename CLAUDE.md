@@ -37,6 +37,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   morir esperan que Rick las lea.
 - **Reglas de Diablo 2** (rama `reglas-d2`, 29 nov 2026): inmunidades con quiebre, maldiciones al héroe, aguante, dos juegos de
   armas, cadáver, una sola vida y el Ceniciento (Hald). Ver "Reglas de Diablo 2". Los textos nuevos esperan que Rick los lea.
+- **Héroe propio** (rama `heroe-propio`, 30 nov 2026): aspecto al crear (piel, pelo, peinado, barba, él o ella) con el héroe vivo
+  de la vigilia, reinicio de puntos (curandera gratis una vez por dificultad y el Cirio del Primer Abad del Relicario), títulos
+  por vencer a Aun-Saar y la hoja de vida con las caídas en el mapa. Ver "Héroe propio". Los textos nuevos esperan que Rick los lea.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -3124,3 +3127,61 @@ bandera para volver a lo de antes, y lo que se guarda son campos opcionales nuev
   izquierda de Thor: en el teléfono queda angosto, no se miró con oídos ni en el teléfono. Hald usa el cuerpo del bandido (no tiene
   sprite propio, no se horneó nada). Los textos nuevos (nombres de maldiciones, de Hald y sus líneas, los oficios, «Una sola vida»)
   esperan que Rick los lea. Nada se oyó con oídos humanos: los sonidos son los que ya había.
+
+## Héroe propio (30 nov 2026, rama `heroe-propio`)
+
+Rick pidió las cuatro cosas juntas: apariencia al crear, reiniciar puntos como en Diablo 2, títulos y una hoja de vida. Todo en
+módulos nuevos con ganchos de una línea en los archivos grandes. Lo que se guarda son campos opcionales nuevos del héroe
+(`aspecto`, `reinicios`, `vitDon`, `hoja`): una partida vieja carga y se ve igual (t500 y t1001 pasan). **No se tocó nada de
+`src/engine/gotico/`, `visual.ts`, `motor/pintor.ts` ni `motor/hoja.ts`: `__PINTOR__` no cambia y nadie se repinta.**
+
+- **Aspecto** (`juego/aspecto.ts`, la pantalla en `ui/crear_aspecto.ts`, ganchos en `ui/seleccion.ts`; `__aspectoViejo` lo apaga
+  todo). Pestañas «Clase» y «Aspecto» sobre la ficha de la pantalla de crear. Cuerpo (él o ella), piel (pálida, clara, trigueña,
+  morena y oscura: `cu_piel_oscura` se registra en `aspecto.ts`, fuera del motor, y el obrero lo importa en `pintor.worker.ts`),
+  pelo (negro, castaño, rojizo, rubio, ceniza), peinado (los nueve del motor) y barba (sin, bigote, corta, larga, trenzada; ella
+  sin barba). «Al azar» y «Como la clase». Se guarda solo lo que difiere de la clase (`aspectoPropio`). `cuerpoDe(d)` (ahora
+  acepta el héroe) pone el aspecto sobre el cuerpo de la clase y `firmaVisual` le suma la clave (`base|a:...` con el equipo de
+  salida): un héroe con aspecto nunca es el horneado, así que el mundo, el muñeco, la vigilia, las cartas, la muerte con
+  intermedios y el primer plano de las cinemáticas lo pintan en vivo, como con el equipo (todas las llamadas pasan el héroe).
+  El héroe de la pestaña es el grande de la vigilia (`heroeVigilia`, `pedidoGrande` acepta ahora el alto) junto a la fogata, a
+  0,6 del alto de la pantalla (puntos dobles a 720, como la presentación). El pedido nuevo sale cuando el aspecto se queda
+  quieto 0,35 s y se muestra cuando tiene su boceto; mientras, se ve el anterior con tres brasas a los pies. En el táctil piel y
+  pelo van en selectores ‹ muestra › (las pastillas no llegaban a 44 pt) y todo va en dos columnas.
+- **Reinicio** (`juego/reinicio.ts`, `juego/cirio.ts`, la interfaz en `ui/heroe_propio.ts`; `__reinicioViejo` vuelve a la Lágrima
+  de antes, `__sinCirio` quita la receta). La curandera del campamento (Lys, Nahla, Tlalli, Vigdis; donde no hay curandera, el
+  sabio del acto: Odrán, Sor Salitre, Mira) ofrece «Olvidar lo aprendido (gratis)» una vez por dificultad, con confirmación y su
+  frase propia; la segunda vez dice que ya y nombra el cirio del Relicario. Receta nueva del Relicario: diamante perfecto,
+  calavera perfecta y una runa de Thessa en adelante dan el **Cirio del Primer Abad** (1 x 1, ícono de pixel en `iconos_d2.ts`),
+  que se enciende con clic derecho o «Usar» y pide confirmación; la Lágrima del Olvido pasa por lo mismo. Devuelve atributos y
+  habilidades (queda la de arranque, que fue gratis), saca mejoras, aura, formas e invocados de habilidades (Thor y el Ceniciento
+  se quedan) y deja los atajos con la de arranque. **La vitalidad de las misiones no se devuelve** (`vitDon`: antes la Lágrima la
+  devolvía como puntos); se anota al entregar y en una partida vieja se estima una vez (lo de esta vuelta y la cadena principal
+  de las vueltas anteriores, nunca más que la vitalidad sobre la base). De paso: en el táctil, tocar el «Sí» de una
+  confirmación con un panel abierto cerraba los paneles y se comía el toque (`!ui.confirmar` en `dibujarPaneles`).
+- **Títulos** (`juego/titulos.ts`, `__titulosViejos`): salen del guardado (dificultad, ciclo, actos hechos, `extremo`), no se
+  guarda nada. Pesadilla vencida «Brasa Fría», Infierno «Marca sin Dueño», una sola vida «Una Sola Llama» (y en el Infierno «Llama
+  sin Ceniza»). Bajo el nombre en la vigilia (gótica en brasa), menudo entre los pies y el nombre en la carta (en el teléfono una
+  brasa), junto al nombre en la ficha del personaje y en la pista del rosetón del HUD. Al ganarlo, un aviso con campana.
+- **Hoja de vida** (`juego/hoja.ts`, el panel `hoja` en `ui/heroe_propio.ts`, botón en la ficha; `__hojaVieja` no cuenta nada nuevo,
+  `__sinMarcasCaida` quita las cruces). Horas, monstruos muertos (comunes, élites, jefes; `contarBaja` en `morirMonstruo`), muertes
+  y quién lo mató más veces (`matador` en `danar`, `anotarCaida` en `morirHeroe`; sangre y veneno con su nombre), actos, zonas
+  pisadas de las del juego con su barra (lo anotado más los viajes y los mapas de la partida), lo mejor que encontró
+  (`notarHallazgo` en `recoger`; en una partida vieja, lo mejor que lleva) y las últimas caídas. En el mapa cada caída de la zona
+  es una cruz de sangre seca («Cayó aquí», la más nueva más viva). Todo acotado: 6 caídas, 16 asesinos, las zonas del juego.
+- **Pruebas**: `t1700_aspecto.cjs [pc|movil] <clase> <etiqueta>` (pestaña, cada mando con clic o toque de verdad, el héroe vivo,
+  crear con Enter, guardado, firma, pintado en el mundo y el muñeco; falla con mandos de menos de 44 pt en el táctil),
+  `npx tsx juego/herramientas/t1701_aspecto_lab.mts <clase> [K]` + `python3 juego/herramientas/t1701_lamina.py <clase>` (cada opción
+  pintada con el motor, sin servidor), `t1702_heroe_propio.cjs [pc|movil]` (título, la hoja abierta desde la ficha, bajas, caída
+  con quién y su cruz, reinicio de Lys con el «Sí», el segundo que ya no es gratis, la receta del cirio y su uso, guardado) y
+  `t1703_vigilia_titulos.cjs [pc|movil]` (cuatro héroes: los títulos y uno con aspecto). Capturas en
+  `/tmp/requiem-pruebas/heroe_propio`. Ganchos: `__aspectoCrear`, `__aspectoMandos`, `__heroePropio`, `__guardar`.
+- **Costo**: el aspecto no cuesta nada por cuadro; lo que cuesta es pintar: un héroe con aspecto propio y el equipo de salida se
+  pinta en vivo la primera vez como cualquier héroe con equipo (la vigilia y el mundo, decenas de segundos en la nube; después
+  sale de IndexedDB). En la pestaña, el boceto del aspecto nuevo sale en 0,9 a 2,7 s desde el último toque (pc y teléfono, nube).
+  El lab pinta un cuadro de la vigilia a K 2 en unos 1,4 s.
+- **Flojo**: la primera vez que se entra al mundo con un aspecto propio, mientras el pintor trabaja se ve el héroe horneado de la
+  clase (el mismo hueco que con el equipo nuevo). Las huellas del héroe salen del cuerpo de la clase (no cambia nada que se vea).
+  El cuerpo caído de Pesadilla e Infierno es la muerte horneada (ya era así con el equipo). Los nombres de las clases siguen en su
+  género («Cazadora» aunque sea él). Los textos nuevos (frases de las curanderas, el cirio y su receta, los títulos y su porqué,
+  la hoja) esperan que Rick los lea. Nada se oyó: los sonidos son los de siempre (campana, misión).
+

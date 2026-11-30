@@ -9,6 +9,8 @@ import { BASES, CONJUNTOS } from '../datos/objetos_datos';
 import type { Clase, Elemento } from './tipos_objetos';
 import { crearBase, crearPocion, crearPergamino, baseDe, nuevoUid, type Objeto } from './objetos';
 import { efectivo } from './identificar';
+import { cuerpoConAspecto, claveAspecto } from './aspecto';
+import { notarHallazgo } from './hoja';
 
 export type Casilla = 'cabeza' | 'torso' | 'arma' | 'izq' | 'manos' | 'cinturon' | 'pies' | 'amuleto' | 'anillo1' | 'anillo2' | 'talisman';
 export const CASILLAS: Casilla[] = ['cabeza', 'torso', 'arma', 'izq', 'manos', 'cinturon', 'pies', 'amuleto', 'anillo1', 'anillo2', 'talisman'];
@@ -60,6 +62,15 @@ export interface DatosHeroe {
   apagado?: { t: number; zona: string; nivel: number };
   /** El Ceniciento contratado. */
   merc?: MercGuardado;
+  // ---- héroe propio (30 nov 2026), todo opcional (ver juego/aspecto.ts, reinicio.ts, titulos.ts y hoja.ts)
+  /** Lo que eligió al crearlo y difiere de su clase (piel, pelo, peinado, barba, cuerpo). Sin esto, el de la clase. */
+  aspecto?: import('./aspecto').Aspecto;
+  /** Las dificultades (0, 1, 2) en que ya gastó el reinicio gratis de la curandera. */
+  reinicios?: number[];
+  /** La vitalidad que le dieron las misiones (no se devuelve al reiniciar los puntos). */
+  vitDon?: number;
+  /** La hoja de vida: lo que no sale del guardado, contado desde que existe (juego/hoja.ts, todo acotado). */
+  hoja?: import('./hoja').HojaVida;
 }
 export interface CadaverGuardado { zona: string; x: number; y: number; t: number; equipo: Partial<Record<Casilla, Objeto>>; armas2?: { arma?: Objeto; izq?: Objeto } }
 export interface MercGuardado { tipo: 'tirador' | 'lancero' | 'vela'; nombre: [string, string]; equipo: { arma?: Objeto; cabeza?: Objeto; torso?: Objeto }; muerto?: boolean; vida?: number }
@@ -197,6 +208,7 @@ export function rellenarColumna(h: DatosHeroe, i: number): boolean {
 }
 /** Las pociones van primero al cinturón (a su columna), y lo que sobre a la bolsa. */
 export function recoger(h: DatosHeroe, o: Objeto): boolean {
+  notarHallazgo(h, o);
   if (o.tipo === 'pocion' && alCinturon(h, o)) return true;
   return meterEnBolsa(h, o);
 }
@@ -368,9 +380,13 @@ export function firmaVisual(h: DatosHeroe): string {
   // 'base' = lo que lleva un héroe recién creado de esa clase, que es lo que está horneado (hornear.mts usa esta misma cuenta)
   const s = canon(equipoVisual(h));
   let b = firmaSalida.get(h.clase); if (b === undefined) { b = canon(equipoVisual(nuevoHeroe(h.clase, 'x'))); firmaSalida.set(h.clase, b); }
-  return s === b ? 'base' : s;
+  // (el aspecto propio va en la firma: un héroe con otra piel, pelo o barba nunca es el horneado y lo pinta el aparato)
+  const a = claveAspecto(cuerpoClase(h.clase), h.aspecto);
+  return s === b ? (a ? 'base|' + a : 'base') : a ? s + '|' + a : s;
 }
-export const cuerpoDe = (clase: Clase) => HEROES.find((x) => x.id === clase)!.cuerpo;
+const cuerpoClase = (clase: Clase) => HEROES.find((x) => x.id === clase)!.cuerpo;
+/** El cuerpo que se pinta: el de la clase, o el del héroe con su aspecto propio encima (juego/aspecto.ts). */
+export const cuerpoDe = (q: Clase | DatosHeroe) => (typeof q === 'string' ? cuerpoClase(q) : cuerpoConAspecto(cuerpoClase(q.clase), q.aspecto));
 
 // ------------------------------------------------------------------ habilidades
 export function puedeAprender(h: DatosHeroe, hb: Habilidad): boolean {

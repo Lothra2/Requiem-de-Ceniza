@@ -1,5 +1,8 @@
 // La interfaz dentro del juego: barra de abajo con orbes, cinturón y habilidades; inventario, ficha, habilidades,
 // cofre, tiendas, diálogos, piedras de viaje, misiones, mapa y menú.
+import { panelHoja, botonHoja, tituloFicha, opcionesHeroePropio, usarOlvido, marcasCaida } from './heroe_propio';
+import { esOlvido, esCirio, reinicioViejo, prepararVitDon, sumarVitDon } from '../juego/reinicio';
+import { tituloDe, nombreConTitulo } from '../juego/titulos';
 import { iconoPintado } from './iconos_hab';
 import { ctx, W, H, E, RES, pulso, ESCALA, hudForja } from '../nucleo/lienzo';
 import { barraJefeForja } from './forja_jefe';
@@ -33,7 +36,7 @@ import { dibujarRoseton } from './sello_nivel';
 import { munecoInventario } from './muneco';
 import { textoPixel, anchoPixel } from './letra_pixel';
 
-export type PanelId = 'inv' | 'pers' | 'habs' | 'cofre' | 'tienda' | 'dialogo' | 'viaje' | 'misiones' | 'codice' | 'menu' | 'elegirHab' | 'relicario' | 'favor' | null;
+export type PanelId = 'inv' | 'pers' | 'habs' | 'cofre' | 'tienda' | 'dialogo' | 'viaje' | 'misiones' | 'codice' | 'menu' | 'elegirHab' | 'relicario' | 'favor' | 'hoja' | null;
 export const ui = {
   izq: null as PanelId, der: null as PanelId, mapa: false, mano: null as Objeto | null,
   npc: null as string | null, dialogoTexto: null as string | null, tienda: [] as EnBolsa[], tiendaTipo: 'herrero' as 'herrero' | 'curandera' | 'vidente', pestana: 0,
@@ -128,7 +131,7 @@ export function selloNivel(d: DatosHeroe, cx: number, cy: number, esc: number, t
 export function pistaRoseton(d: DatosHeroe, cx: number, cy: number, r: number) {
   if (ui.mano || Math.hypot(E.x - cx, E.y - cy) >= r) return;
   const x0 = xpPara(d.nivel), x1 = xpPara(d.nivel + 1), max = d.nivel >= NIVEL_MAX;
-  pistaNivel = () => tooltip([[`${T('Nivel', 'Level')} ${d.nivel}`, '#f0d078'], max ? [T('Nivel máximo', 'Maximum level'), '#c8b890'] : [`${T('Experiencia', 'Experience')}: ${d.xp.toLocaleString()} / ${x1.toLocaleString()}  (${Math.floor((100 * (d.xp - x0)) / Math.max(1, x1 - x0))} %)`, '#d8c8a0'],
+  pistaNivel = () => tooltip([...(tituloDe(d) ? [[nombreConTitulo(d, IDI), '#ffb050'] as [string, string]] : []), [`${T('Nivel', 'Level')} ${d.nivel}`, '#f0d078'], max ? [T('Nivel máximo', 'Maximum level'), '#c8b890'] : [`${T('Experiencia', 'Experience')}: ${d.xp.toLocaleString()} / ${x1.toLocaleString()}  (${Math.floor((100 * (d.xp - x0)) / Math.max(1, x1 - x0))} %)`, '#d8c8a0'],
     ...(max ? [] : [[`${T('Faltan', 'Next level in')} ${Math.max(0, x1 - d.xp).toLocaleString()}`, '#a09070'] as [string, string]])], cx, cy - r);
 }
 /** Lo que hace el botón de un poder (izquierdo o derecho) bajo el puntero: su ficha y, con clic, la elección. */
@@ -564,7 +567,7 @@ export function dibujarPaneles(j: Juego, t: number) {
     // en táctil, tocar fuera de los paneles los cierra (y ese toque no camina)
     // con la tienda o el baúl abiertos, un toque que se sale del panel no cierra nada ni hace caminar: se cierra con la X
     else if (E.tactil && clic && E.clicIzq && (ui.izq === 'tienda' || ui.izq === 'cofre')) { E.clicIzq = false; ui.sobreUI = true; }
-    else if (E.tactil && clic && E.clicIzq && !ui.mano) { E.clicIzq = false; ui.sobreUI = true; cerrarPaneles(); (ui as any).guardaToque = performance.now() + 350; }
+    else if (E.tactil && clic && E.clicIzq && !ui.mano && !ui.confirmar) { E.clicIzq = false; ui.sobreUI = true; cerrarPaneles(); (ui as any).guardaToque = performance.now() + 350; }
   }
   // recién cerrados los paneles con un toque, el toque siguiente (el dedo que iba al panel) no hace caminar
   if (E.tactil && (ui as any).guardaToque > performance.now()) { ui.sobreUI = true; if (E.clicIzq) E.clicIzq = false; }
@@ -591,6 +594,7 @@ function dibujarPanel(j: Juego, p: PanelId, x: number, t: number, y = panelY()) 
     case 'menu': return panelMenu(j, x, y);
     case 'relicario': return panelRelicario(j, x, y, t);
     case 'favor': return panelFavor(j, x, y, t);
+    case 'hoja': return panelHoja(j, x, y);
     case 'pagina' as any: {
       // La pista o la página arrancada: el título de la serie en latón, cuál es de cuántas, una raya, y el texto en letra
       // de libro (sentencia normal, no versalitas), centrado en una columna. El panel mide lo que mide el texto.
@@ -630,7 +634,7 @@ function panelInv(j: Juego, x: number, y: number, t: number) {
       return { it: aLoot(e.o), arma3d: arma3dDe(e.o), x: e.x, y: e.y, w: e.o.w, h: e.o.h, durabilidad: e.o.durabMax ? e.o.durab / e.o.durabMax : undefined, engastes: e.o.huecos ? Array.from({ length: e.o.huecos }, (_, i) => gemaDe(e.o.engarces[i])) : undefined, compara } as ObjetoInv;
     });
     const ocup = d.bolsa.reduce((s2, e) => s2 + e.o.w * e.o.h, 0);
-    const p = panelInventario(IDI ? 'en' : 'es', { heroe: { cuerpo: cuerpoDe(d.clase), equipo: equipoVisual(d), ropaBase: ropaBase(d.clase) }, sinHeroe: true, equipo, bolsa, bolsaActiva: act, oro: d.oro, resumen: { danio: h.c.dano, defensa: h.c.def, res: [h.c.res.fuego, h.c.res.frio, h.c.res.rayo, h.c.res.veneno], peso: [ocup, BOLSA_W * BOLSA_H * 3] }, cuadro: 0 });
+    const p = panelInventario(IDI ? 'en' : 'es', { heroe: { cuerpo: cuerpoDe(d), equipo: equipoVisual(d), ropaBase: ropaBase(d.clase) }, sinHeroe: true, equipo, bolsa, bolsaActiva: act, oro: d.oro, resumen: { danio: h.c.dano, defensa: h.c.def, res: [h.c.res.fuego, h.c.res.frio, h.c.res.rayo, h.c.res.veneno], peso: [ocup, BOLSA_W * BOLSA_H * 3] }, cuadro: 0 });
     cacheInv = { k: firma, c: rasterACanvas(p.img) };
   }
   ctx.drawImage(cacheInv.c, x, y);
@@ -878,7 +882,7 @@ function rejillaObjetos(j: Juego, todos: EnBolsa[], x: number, y: number, cw: nu
     // clic derecho en una poción de la bolsa: tomarse una
     if (o.tipo === 'pocion') { beberPocion(j, o); if (cant(o) > 1) o.cantidad = cant(o) - 1; else quitar(bajo); return; }
     if (o.base === 'pergamino_portal') { abrirPortal(j); return; }
-    if (o.base === 'pergamino_olvido') { quitar(bajo); olvidar(j); return; }
+    if (esOlvido(o)) { if (reinicioViejo() && !esCirio(o)) { quitar(bajo); olvidar(j); } else usarOlvido(j, o, () => quitar(bajo)); return; }
     if (o.tipo === 'thor') { // ponérselo a Thor: lo que tenía vuelve a la bolsa
       quitar(bajo); const viejo = ponerThor(j, o.base === 'thor_collar' ? 'collar' : 'barda', o);
       if (viejo) { const p = lugarBolsa(todos, viejo); if (p) todos.push({ o: viejo, x: p[0], y: p[1], b: p[2] }); else ui.mano = viejo; }
@@ -960,7 +964,7 @@ function armarFicha(j: Juego) {
   else {
     if (o.tipo === 'equipo' && ui.izq !== 'tienda' && ui.izq !== 'cofre') acc.push({ txt: T('Equipar', 'Equip'), fn: () => { equiparRapido(j, f.e, f.todos); }, color: '#80e080' });
     if (o.base === 'pergamino_portal') acc.push({ txt: T('Usar', 'Use'), fn: () => abrirPortal(j) });
-    if (o.base === 'pergamino_olvido') acc.push({ txt: T('Usar', 'Use'), fn: () => { quitar(); olvidar(j); } });
+    if (esOlvido(o)) acc.push({ txt: T('Usar', 'Use'), fn: () => { if (reinicioViejo() && !esCirio(o)) { quitar(); olvidar(j); } else usarOlvido(j, o, quitar); } });
     if (esTomo(o) || esPergaminoId(o) || esRelicario(o) || esLanzable(o)) acc.push({ txt: esLanzable(o) ? T('Tirar', 'Throw') : esRelicario(o) ? T('Abrir', 'Open') : T('Identificar', 'Identify'), fn: () => { clicDerBolsaD2(j, f.e, f.todos); } });
     else if (o.tipo === 'pocion') acc.push({ txt: T('Beber', 'Drink'), fn: () => { beberPocion(j, o); if (cant(o) > 1) o.cantidad = cant(o) - 1; else quitar(); } });
     if (ui.izq === 'tienda') acc.push({ txt: T('Vender', 'Sell'), fn: () => { quitar(); ui.mano = o; venderMano(j); }, color: '#e8c050' });
@@ -1006,6 +1010,7 @@ function panelPers(j: Juego, x: number, y: number) {
   marco(x, y, 320, 432); titulo(T('Personaje', 'Character'), x, y, 320);
   const cl = CLASES.find((q) => q.id === d.clase)!;
   texto(d.nombre, x + 20, y + 54, { tam: 16, color: '#f0e0b0', fuente: TITULO });
+  tituloFicha(d, x + 28 + ancho(d.nombre, 16, TITULO), y + 53, 292 - 28 - ancho(d.nombre, 16, TITULO)); botonHoja(x + 196, y + 82); // (héroe propio: el título y la hoja de vida)
   texto(`${TT(cl.nombre)} · ${T('Nivel', 'Level')} ${d.nivel}`, x + 20, y + 72, { color: '#c0b090' });
   texto(`${T('Experiencia', 'Experience')}: ${d.xp.toLocaleString()}`, x + 20, y + 90, { tam: 12 });
   texto(`${T('Siguiente', 'Next')}: ${xpPara(d.nivel + 1).toLocaleString()}`, x + 20, y + 104, { tam: 12 });
@@ -1383,13 +1388,14 @@ function darPremio(j: Juego, p: Premio) {
   if (p.habilidad) d.puntosHab += p.habilidad;
   if (p.atributos) d.puntosAtrib += p.atributos;
   if (p.oro) d.oro += p.oro;
-  if (p.vida) d.vit += Math.round(p.vida / 3);
+  if (p.vida) { if (!reinicioViejo()) sumarVitDon(d, p.vida); d.vit += Math.round(p.vida / 3); }
   if (p.unico) { const o = crearUnicoId(p.unico, Math.max(d.nivel, 5)); if (o) { if (!recoger(d, o)) j.suelo.push({ o, oro: 0, x: j.heroe.x - 1, y: j.heroe.y + 1, t: 0, id: Date.now() + 2 }); msg(j, [`Recibes ${o.nombre[0]}.`, `You receive ${o.nombre[1]}.`], '#ff9a30'); } }
   if (p.objeto) { const o = crearObjeto(Math.max(d.nivel, 5), p.objeto); if (!recoger(d, o)) j.suelo.push({ o, oro: 0, x: j.heroe.x + 1, y: j.heroe.y + 1, t: 0, id: Date.now() }); }
   if (p.olvido) { const o = crearPergamino('olvido'); if (!recoger(d, o)) j.suelo.push({ o, oro: 0, x: j.heroe.x + 1, y: j.heroe.y - 1, t: 0, id: Date.now() + 1 }); msg(j, ['Te dieron una Lágrima del Olvido. Bébela para repartir de nuevo tus habilidades y atributos.', 'You received a Tear of Oblivion. Drink it to reassign your skills and attributes.'], '#c8a060'); }
 }
 function entregar(j: Juego, m: Mision, opcion?: number) {
   const d = j.heroe.d;
+  if (!reinicioViejo()) prepararVitDon(d); // (la vitalidad de las misiones no se devuelve al reiniciar, juego/reinicio.ts)
   d.misiones[m.id] = 3;
   if (opcion !== undefined && m.eleccion) {
     hist(d).elecciones ??= {}; hist(d).elecciones![m.id] = opcion;
@@ -1437,6 +1443,7 @@ function panelDialogo(j: Juego, x: number, y: number) {
   if (act) op(`${T('Sobre', 'About')}: ${TT(act.nombre)}`, () => { ui.dialogoTexto = TT(act.pedido); });
   else if (n.oficio === 'misiones') op(T('Misiones', 'Quests'), () => { revisarMisiones(j, n.id); });
   for (const q of opcionesD2(j, n.id)) op(q.txt, q.fn, q.color);
+  for (const q of opcionesHeroePropio(j, n.id)) op(q.txt, q.fn, q.color); // (el reinicio de la curandera, ui/heroe_propio.ts)
   if (n.oficio === 'herrero') op(T('Comerciar y reparar', 'Trade and repair'), () => abrirTienda(j, 'herrero'));
   if (n.oficio === 'curandera') op(T('Curarme y comprar remedios', 'Heal me and buy remedies'), () => { j.heroe.vida = j.heroe.vidaMax; j.heroe.mana = j.heroe.c.manaMax; j.heroe.veneno = 0; Sonido.efecto('curar'); abrirTienda(j, 'curandera'); });
   if (n.oficio === 'vidente') op(T('Probar suerte', 'Try my luck'), () => abrirTienda(j, 'vidente'));
@@ -1748,6 +1755,7 @@ export function dibujarMapa(j: Juego, grande: boolean) {
     if ((m.calidad >= 2 || m.dueno) && dist2(m.x, m.y, h.x, h.y) < 400) { const [a, b] = p(m.x, m.y); ctx.fillStyle = '#000'; ctx.fillRect(Math.round(a) - 2, Math.round(b) - 2, 4, 4); ctx.fillStyle = m.dueno ? '#50ff50' : '#ff5028'; ctx.fillRect(Math.round(a) - 1, Math.round(b) - 1, 2, 2); }
   }
   // tu cuerpo (Pesadilla e Infierno): una calavera de hueso donde caíste, para volver a buscarlo
+  marcasCaida(h.d, z.id, p, k, grande, (a, b) => Math.abs(a - cx) <= 84 && Math.abs(b - cy) <= 76, etiqueta); // (cayó aquí: la hoja de vida)
   for (const { c } of cadaveresEn(h.d, z.id)) { const [a, b] = p(c.x, c.y); if (!grande && (Math.abs(a - cx) > 84 || Math.abs(b - cy) > 76)) continue; calaveraCuerpo(a, b, k, j.t); if (grande) etiqueta(T('Tu cuerpo', 'Your corpse'), a, b - 7 * k - 2, '#e8dcc0'); }
   for (const n of j.npcs) {
     const [a, b] = p(n.x, n.y), mq = marcaNpc(n.npc, h.d);

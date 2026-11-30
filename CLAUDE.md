@@ -3196,6 +3196,18 @@ Nada se guarda en la partida salvo el campo opcional `opciones.voz` en `marca.op
   de alguien aunque el título no lo diga. El volumen relativo contra los efectos se fijó a ojo (-19 dB RMS y el bus a 1,1 x el
   volumen de la voz). Los avisos se reconocen por el texto del mensaje: si alguien cambia esos textos, la voz deja de oírlos. No
   hay voz para el oro, las pociones ni los pasos (los pasos siguen sintetizados en `audio/pasos.ts`).
+
+- **La voz del otro cuerpo** (30 nov 2026, al juntar con el héroe propio): con `aspecto.genero` distinto al de la clase (arcanista,
+  cazadora y alquimista son ella; los demás él) habla la segunda voz de la clase (`vozDe` en `audio/voz.ts`, carpetas
+  `<clase>_h` y `<clase>_m`, `ALT` en `armar_lineas.py`; `__vozUnGenero` la apaga). Las mismas líneas; las que llevan género en
+  español cambian (`CAMBIO_GENERO`: cargado, lento) y la druida dice «No me cabe ni un frasco más» (la voz se comía «poción»).
+  Voces: es berserker_m Dama Oscura, templario_m voz espiritual serena, nigromante_m anciana misteriosa, monje_m Julianna Sabia,
+  druida_m Anciana sabia, arcanista_h Voz Narrativa Misteriosa, cazadora_h Sombra Misteriosa, alquimista_h viejo rasposo; en
+  Commanding Warrior Voice, Island Priestess, Witch, priestess, Old Woman, Mysterious Narrator, Mysterious Baritone, Wise
+  Alchemist. Las 386 pasaron la transcripción de FishAudio contra su texto (10 rehechas). Ojo: la transcripción a veces
+  devuelve vacío por saturación: volver a pedir esa sola antes de rehacerla. 772 archivos, 9,5 MB. Crédito al terminar: 1,99.
+  t1800 lo prueba (7b).
+
 ## Héroe propio (30 nov 2026, rama `heroe-propio`)
 
 Rick pidió las cuatro cosas juntas: apariencia al crear, reiniciar puntos como en Diablo 2, títulos y una hoja de vida. Todo en

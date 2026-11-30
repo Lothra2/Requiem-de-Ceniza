@@ -96,7 +96,7 @@ export function gesto(p: Pose, f: number, arma: ArmaPose, estilo?: Presentacion,
         break;
       }
       // escucha a los muertos (30 nov 2026, más marcado): se encorva sobre la tierra con la cabeza ladeada hasta el hombro,
-      // la garra baja abierta casi a la rodilla y tiembla, y después sube despacio como si tirara de algo de abajo, con el
+      // la garra baja abierta casi a la rodilla y tiembla, y después sube despacio hasta el pecho (no más: por encima de la cabeza se leía como un saludo) como si tirara de algo de abajo, con el
       // brazo bien afuera del cuerpo; al final la sacude y vuelve.
       const baja = suave(s / 0.25), tira = suave((s - 0.45) / 0.35), tiembla = (s > 0.2 && s < 0.85 ? 1 : 0) * Math.sin(s * TAU * 11);
       t.ladeoCabeza = 26 * baja; t.cabeza = (base.cabeza ?? 0) + 22 * baja - 10 * tira; t.giroCabeza = 18 * baja;
@@ -104,7 +104,7 @@ export function gesto(p: Pose, f: number, arma: ArmaPose, estilo?: Presentacion,
       t.hombros = [0.2, 1.4 * baja]; t.giroTorso = (base.giroTorso ?? 0) + 8 * baja;
       if (arma !== 'dos' && arma !== 'baculo') {
         base.manoI = base.manoI ?? [3, -8, 30];
-        t.manoI = [12 + 2 * tira, -12 - 3 * tira + 0.6 * tiembla, 22 + 22 * tira + 0.8 * tiembla]; t.codoI = [-0.2, -1, 0.2];
+        t.manoI = [12 + 5 * tira, -12 - 4 * tira + 0.6 * tiembla, 22 + 10 * tira + 0.8 * tiembla]; t.codoI = [-0.2, -1, 0.2];
       }
       break;
     }

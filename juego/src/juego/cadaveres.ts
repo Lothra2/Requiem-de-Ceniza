@@ -70,7 +70,7 @@ export function recuperarCadaver(j: Juego, c: CadaverGuardado): boolean {
   // lo que se ve y se oye: el cuerpo se deshace en ceniza y el equipo vuelve con un fogonazo
   particulas(j, c.x, c.y, 26, 'ceniza', '#c8b8a0', 1.3, 18);
   efecto(j, 'chispas_curacion', h.x, h.y, 0, 1);
-  Sonido.efecto('equipar', { vol: 0.9 }); Sonido.efecto('santuario', { vol: 0.5 });
+  if ((globalThis as any).__sonidosReglasViejos) { Sonido.efecto('equipar', { vol: 0.9 }); Sonido.efecto('santuario', { vol: 0.5 }); } else Sonido.efecto('cadaver_recupera');
   msg(j, alPiso ? [`Recuperas lo tuyo. ${alPiso} pieza${alPiso > 1 ? 's' : ''} no cupo en la bolsa y quedó en el piso.`, `You take back what is yours. ${alPiso} piece${alPiso > 1 ? 's' : ''} did not fit and lies on the ground.`]
     : ['Recuperas lo tuyo. El cuerpo se deshace en ceniza.', 'You take back what is yours. The body crumbles to ash.'], '#d8c8a0');
   return true;

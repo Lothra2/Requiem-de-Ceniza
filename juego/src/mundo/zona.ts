@@ -50,6 +50,8 @@ export interface Zona {
   explorado: Uint8Array;
   /** A cielo abierto: la altura del terreno por celda (0 a 1). El piso se pinta con ella (lomas, sombra de ladera) y donde cambia de terraza van escalones de roca. */
   alturas?: Float32Array;
+  /** Los coros del Sueño de Vesperio (zona_secreta.ts): dos bancos y el atril. Se genera, no se guarda. */
+  coros?: [number, number][];
   /** Cavernas: celdas de roca maciza dentro de baldosas con piso (se pintan de negro; los peñascos del borde van encima). */
   hueco?: Uint8Array;
   /** Cavernas: baldosas sin piso rellenas de roca encerrada (la niebla no las tapa una vez visto lo de al lado). */
@@ -2452,6 +2454,8 @@ export function generarZona(def: DefZona, semilla: number): Zona {
   ponerTrampas(z, def);
   alumbrarVias(z, def);
   desmontarFinal(z, def);
+  // (lo que una zona pone por su cuenta, con su propio azar: el coro del Sueño, que va en filas a propósito)
+  varianteDe(def.id)?.tras?.(z, def);
   rocaViva(z, def);
   esquinasMuro(z);
   despegarDeMuros(z);

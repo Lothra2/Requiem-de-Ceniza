@@ -132,7 +132,10 @@ function limpiar(d: any, zid: string, entrada: string, tope: number, tMax: numbe
   }
   const esJefe = (m: any) => m.def.jefe || m.def.ia === 'jefe' || m.calidad >= 3 || m.jefeZona;
   const vetados = new Set<any>();
+  let saltados = 0;
   const todos0 = j.monstruos.filter((m: any) => !m.dueno && !esJefe(m));
+  // (DIAGINM=1: cuántos salen inmunes y a qué, por zona, para el balance de Infierno)
+  if (process.env.DIAGINM) { const c: Record<string, number> = { total: todos0.length, elites: todos0.filter((m: any) => m.calidad >= 1).length }; for (const m of todos0) for (const e of (m as any).inmunes ?? []) { const k = (m.calidad >= 1 ? 'E_' : 'c_') + e; c[k] = (c[k] || 0) + 1; } console.log('inmunes', zid, JSON.stringify(c)); }
   const blancos = () => j.monstruos.filter((m: any) => !m.muerto && !m.dueno && !esJefe(m) && !vetados.has(m));
   const total0 = blancos().length, x0 = h.x, y0 = h.y;
   const out: Corrida = { t: 0, bajas: 0, muertes: 0, pociones: 0, vidaMin: 1, tramos: [], xp: 0, equipo: 0, caidas: 0, oro: 0 };
@@ -169,6 +172,15 @@ function limpiar(d: any, zid: string, entrada: string, tope: number, tMax: numbe
     if (!(h.acc === 'atacar' || h.acc === 'lanzar' || h.acc === 'herido') && !h.salto && !(h.torbellino > 0)) {
       let obj: any = null, bd = 1e9;
       for (const m of encima.length ? encima : bl) { const dd = Math.hypot(m.x - h.x, m.y - h.y); if (dd < bd) { bd = dd; obj = m; } }
+      // (30 nov 2026) si el más cercano es inmune al poder, el jugador le tira al que no lo es (hasta 8 casillas más lejos): uno de
+      // verdad no deja de tirar bolas de fuego porque haya un inmune en el montón. Antes el simulador se quedaba pegándole con la
+      // varita al inmune más cercano y la arcanista de fuego perdía un 30 % con 1 a 4 inmunes al fuego en 150 cuerpos.
+      // `SIM_INMUNE_VIEJO=1` vuelve a lo de antes.
+      const inm = (m: any, e: string) => (m.inmunes ?? []).includes(e) && (m.res?.[e] ?? 0) >= 100 && !(m.rotos?.[e]);
+      if (obj && hab !== 'ataque' && !process.env.SIM_INMUNE_VIEJO && inm(obj, MU.habilidadDe(hab).elem)) {
+        let alt: any = null, ad = bd + 8; for (const m of encima.length ? encima : bl) { if (inm(m, MU.habilidadDe(hab).elem)) continue; const dd = Math.hypot(m.x - h.x, m.y - h.y); if (dd < ad) { ad = dd; alt = m; } }
+        if (alt) { obj = alt; bd = ad; }
+      }
       if (obj) {
         let id = hab;
         // (reglas de Diablo 2) contra un inmune al elemento del poder, el jugador cambia a otro de sus poderes con daño de otro
@@ -177,6 +189,9 @@ function limpiar(d: any, zid: string, entrada: string, tope: number, tMax: numbe
           let mejor = 'ataque', nv = 0;
           for (const [k, n] of Object.entries(h.d.habs) as [string, number][]) { const q = MU.habilidadDe(k); if (!q.dano || q.tipo === 'pasiva' || q.tipo === 'aura' || q.tipo === 'buff' || q.tipo === 'invocar' || q.tipo === 'trampa' || (obj.inmunes ?? []).includes(q.elem)) continue; if (n > nv) { nv = n; mejor = k; } }
           id = mejor;
+          // (30 nov 2026) contra un inmune a todo lo suyo, con el arma, uno de verdad lo deja a los 10 s (en Diablo 2 los inmunes se
+          // saltean): el simulador se quedaba hasta 7 minutos con la daga contra un trío de campeones. `SIM_SIN_SALTAR=1` no los deja
+          if (id === 'ataque' && !process.env.SIM_SIN_SALTAR) { obj.__tInm ??= t; if (t - obj.__tInm > 10) { vetados.add(obj); saltados++; } }
         }
         if (id !== 'ataque' && ((h.recargas[id] ?? 0) > 0 || h.mana < MU.costoMana(j, MU.habilidadDe(id)))) id = 'ataque';
         const hb = MU.habilidadDe(id);
@@ -198,7 +213,7 @@ function limpiar(d: any, zid: string, entrada: string, tope: number, tMax: numbe
   for (const m of todos0) if (m.muerto && !vetados.has(m)) { if (m.calidad >= 2) cuenta.unicos++; else if (m.calidad === 1) cuenta.campeones++; else cuenta.comunes++; }
   for (const m of todos0) { if (m.calidad >= 2) cuenta.unicosZona++; else if (m.calidad === 1) cuenta.campeonesZona++; else cuenta.comunesZona++; }
   if (tr && tr.dur > 0) { tr.cuerpos = todos0.filter((m: any) => m.muerto && !vetados.has(m)).length - vivos0; if (tr.cuerpos > 0) out.tramos.push(tr); }
-  void atasco;
+  void atasco; if (process.env.DIAGINM && saltados) console.log('saltados', zid, saltados);
   return out;
 }
 

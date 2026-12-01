@@ -123,7 +123,7 @@ export function contratar(j: Juego, tipo: TipoMerc, gratis = false): [string, st
   // el que estaba se despide y devuelve lo suyo a la bolsa (o al piso)
   const viejo = d.merc; d.merc = nuevoMerc(tipo);
   if (viejo) { const m = mercDe(j); if (m) { m.muerto = true; m.tMuerto = 999; } d.merc.equipo = viejo.equipo; for (const cas of ['arma', 'cabeza', 'torso'] as const) { const o = d.merc.equipo[cas]; if (o && !sirveMerc(d.merc, cas, o, d.nivel)) { delete d.merc.equipo[cas]; if (!meterEnBolsa(d, o)) soltar(j, j.heroe.x, j.heroe.y, [{ obj: o } as any]); } } }
-  Sonido.efecto('oro'); Sonido.efecto('mision', { vol: 0.6 });
+  if ((globalThis as any).__sonidosReglasViejos) { Sonido.efecto('oro'); Sonido.efecto('mision', { vol: 0.6 }); } else Sonido.efecto('merc_contrata');
   msg(j, [`${d.merc.nombre[0]} se suma. «Donde vayas.»`, `${d.merc.nombre[1]} joins you. "Wherever you go."`], '#d8c8a0');
   return null;
 }

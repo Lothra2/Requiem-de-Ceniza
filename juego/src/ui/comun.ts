@@ -101,6 +101,8 @@ export function boton(s: string, x: number, y: number, w: number, h: number, o: 
     const a = m.transformPoint({ x: hx, y: hy }), b = m.transformPoint({ x: hx + hw, y: hy + hh });
     ((window as any).__botonesVistos ??= {})[o.id ?? s] = { r: [cr.left + a.x * kx, cr.top + a.y * ky, (b.x - a.x) * kx, (b.y - a.y) * ky], t: performance.now(), activo: o.activo !== false };
   } catch { /* nada */ }
+  { // (pruebas: dónde quedó cada botón, en puntos del lienzo; las pruebas lo pasan a la página con el tamaño del lienzo)
+    const m = ctx.getTransform(); ((window as any).__botonPos ??= {})[o.id ?? s] = [m.a * hx + m.c * hy + m.e, m.b * hx + m.d * hy + m.f, m.a * hw, m.d * hh]; }
   const encima = dentro(hx, hy, hw, hh) && o.activo !== false, c = Math.min(7, h * 0.22);
   const placa = () => { ctx.beginPath(); ctx.moveTo(x + c, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w, y + h - c); ctx.lineTo(x + w - c, y + h); ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c); ctx.lineTo(x, y + c); ctx.closePath(); };
   ctx.save();

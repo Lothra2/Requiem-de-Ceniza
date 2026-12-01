@@ -681,7 +681,7 @@ function procesarEventos(jj: Juego) {
     else if (e.tipo === 'salir') { guardar(); Sonido.musica('menu'); estado = 'seleccion'; j = null; cargarPartidas(); return; }
     else if (e.tipo === 'opciones') { opcionesDesde = 'juego'; estado = 'opciones'; ui.izq = null; }
     else if (e.tipo === 'presentar') { presenta = { m: e.dato, t: 0 }; Sonido.efecto('rugido_jefe' as any, { vol: 0.9 }); }
-    else if (e.tipo === 'mision') { const m = MISIONES.find((q) => q.id === e.dato); if (m) { msg(jj, [`Misión cumplida: ${m.nombre[0]}. Vuelve al campamento.`, `Quest fulfilled: ${m.nombre[1]}. Return to camp.`], '#80ff80'); Sonido.efecto('mision'); } }
+    else if (e.tipo === 'mision') { const m = MISIONES.find((q) => q.id === e.dato); if (m) { if ((m as any).alMatar && !(globalThis as any).__favoresViejos) msg(jj, (m as any).alMatar, '#ffc070'); msg(jj, [`Misión cumplida: ${m.nombre[0]}. Vuelve al campamento.`, `Quest fulfilled: ${m.nombre[1]}. Return to camp.`], '#80ff80'); Sonido.efecto('mision'); } }
     else if (e.tipo === 'jefe_muerto' && JEFE_CIERRA[e.dato]) {
       // el jefe que cierra el acto: cámara lenta sobre su caída, la cinemática y después lo de siempre
       guardar();

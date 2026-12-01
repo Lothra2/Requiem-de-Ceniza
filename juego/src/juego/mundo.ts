@@ -56,6 +56,7 @@ import { SENSACION, sensacionDe } from './sensacion';
 import { golpeEnClase, zancadaClase, golpesClase } from './anim';
 // (reglas de Diablo 2, 29 nov 2026: inmunidades, maldiciones al héroe, aguante, cambio de arma, cadáver, una sola vida y el Ceniciento)
 import { asignarInmunidad, resMonstruo, inmuneGolpe, vigilarQuiebres } from './inmunes';
+import { componerSueno } from './sueno_coro';
 import { asignarMaldiciente, pasoMaldiciones } from './maldiciones';
 import { gastoAguante, puedeCorrer } from './aguante';
 import { actualizarMerc, mercMuere } from './merc';
@@ -593,6 +594,8 @@ function poblar(z: Zona, d: DatosHeroe, entrada?: string): Monstruo[] {
     let ep: [number, number] | undefined = entrada ? z.entradas[entrada] ?? z.entradas['salida_' + d.zona] : undefined;
     if (entrada === 'viaje') { const mv = z.marcas.find((q) => q.tipo === 'viaje'); if (mv) ep = [mv.cx + 2, mv.cy + 2]; }
     repartir(z, sitios as any, ep ?? z.entradas.centro ?? Object.values(z.entradas)[0], bienv, dens?.sep ?? 1);
+    // (el Sueño de Vesperio: quién es cada grupo según dónde quedó, el coro junto a los bancos; juego/sueno_coro.ts)
+    if (z.id === 'zs_sueno') componerSueno(z, out, (m, id) => rehacerMonstruo(m, id, dif), R);
     // con más cuerpos, cada baja común da menos experiencia y suelta botín menos seguido (por hora queda como antes)
     if (dens) for (const m of out) if (m.calidad === 0 && !m.def.jefe) { m.xp *= dens.xp; (m as any).fBotin = dens.botin; }
   }
@@ -620,6 +623,17 @@ function alertarCampamento(j: Juego, m: Monstruo, obj: Ent) {
     // Medido con t1010: todos juntos, el único pegaba el triple de tiempo y esas peleas daban 4 veces más muertes
     if (elite && (o as any).escolta && !(globalThis as any).__frenteViejo) { (o as any).alerta += 14 + entre(0, 2); (o as any).espera = true; }
   }
+}
+/** El mismo cuerpo (sitio, grupo, calidad, nivel, mods, nombre de único) con otra ficha. */
+function rehacerMonstruo(m: Monstruo, id: string, dif: number): Monstruo {
+  const dm = MONSTRUOS[id]; if (!dm) return m;
+  const n = crearMonstruo(dm, m.nivel, m.x, m.y, m.calidad, dif);
+  n.ox = m.ox; n.oy = m.oy; n.camp = m.camp; n.lider = m.lider; n.mods = m.mods.slice();
+  for (const k of ['escolta', 'espera', 'alerta', 'ronda']) if ((m as any)[k] !== undefined) (n as any)[k] = (m as any)[k];
+  n.escala = (m.escala / (m.def.escala ?? 1)) * (dm.escala ?? 1);
+  if (m.calidad === 2) n.nombre = m.nombre; else if (m.calidad === 1) n.nombre = [`${dm.nombre[0]} campeón`, `Champion ${dm.nombre[1]}`];
+  aplicarMods(n);
+  return n;
 }
 function aplicarMods(m: Monstruo) {
   for (const id of m.mods) {

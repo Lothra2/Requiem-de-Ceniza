@@ -511,7 +511,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
           const br = q.ay > 200 && !monumentoPieza(o.id) ? conBruma(q, colorBruma) : null;
           if (kRec > 0.01 && t.prof > h.x + h.y && hx + RX_REC > x0 && hx - RX_REC < x0 + sub.w) {
             if (recCv === undefined) recCv = piezaRecortada(q, br, px, py, hx, hy - ALTO_PECHO, kRec);
-            if (recCv) { ctx.drawImage(recCv, t.a, 0, t.b - t.a, q.h, Math.round(px - q.ax) + t.a, Math.round(py - q.ay), t.b - t.a, q.h); const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - 0.5 * kRec); relieveDe(ctx, sub, px, py); ctx.globalAlpha = a0; }
+            if (recCv) { ctx.drawImage(recCv, t.a, 0, t.b - t.a, q.h, Math.round(px - q.ax) + t.a, Math.round(py - q.ay), t.b - t.a, q.h); if (!br || (window as any).__relieveVentana) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - 0.5 * kRec); relieveDe(ctx, sub, px, py); ctx.globalAlpha = a0; } }
           } else if (br) ctx.drawImage(br, t.a, 0, t.b - t.a, q.h, Math.round(px - q.ax) + t.a, Math.round(py - q.ay), t.b - t.a, q.h); else dibujar(ctx, sub, px, py);
           if (alfa < 1) ctx.globalAlpha = 1;
         } });
@@ -547,7 +547,10 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
         if (ciz) { ctx.save(); ctx.transform(1, 0, ciz, 1, -ciz * (cuelga ? py - q.ay : corte ? py - PISO_QUIETO : py), 0); }
         ctx.drawImage(rec, 0, 0, q.w, corte || q.h, X, Y, q.w, corte || q.h);
         if (ciz) ctx.restore();
-        const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - 0.5 * kRec); relieveDe(ctx, q, px, py); ctx.globalAlpha = a0;
+        // (la pieza con bruma de altura no lleva relieve: sin ventana se pinta sin él. Antes la ventana se lo pintaba en el
+        // rectángulo entero del cuadro y la luz del arma, con el héroe detrás de la catedral, encendía bloques de bordes duros
+        // sobre la fachada y el piso de al lado. `__relieveVentana` vuelve a lo de antes)
+        if (!br || (window as any).__relieveVentana) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - 0.5 * kRec); relieveDe(ctx, q, px, py); ctx.globalAlpha = a0; }
       }
       else if (ciz && !cuelga && !br && alto > PISO_QUIETO + 4) {
         const corte = q.ay - PISO_QUIETO; // fila del cuadro donde empieza lo quieto

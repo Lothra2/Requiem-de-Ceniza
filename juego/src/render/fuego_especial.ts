@@ -100,6 +100,7 @@ export function cuerpoArde(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: C
 // grilla por posición de la hoja y cada cuadro del golpe arrancaba en frío: el fuego se apagaba justo al pegar. Así la
 // llama que ya subió sigue viva donde estaba la hoja y el vuelo deja su cola de fuego sola.
 const GC = 2, GW = 76, GH = 76, GX = -76, GY = -128;
+let cuadroArma = 0;
 const hogueras = new WeakMap<object, Suelto>();
 /** El pulso de la última hoguera dibujada (para la luz). */
 export let pulsoArma = 1;
@@ -124,14 +125,28 @@ export function armaArdeViva(ctx: CanvasRenderingContext2D, e: object, pal: D.No
   }
   const f = s.f, fu = f.fuente; fu.fill(0);
   // más alta pegando
-  f.decay = D.decayPara(1, 7 + 5 * act);
+  { const dx = Math.abs(h[2] - h[0]), dy = Math.abs(h[3] - h[1]), parada = (window as any).__llamaFina ? 0 : dy / (dx + dy + 1e-6); f.decay = D.decayPara(1, 7 + 5 * act + (parada > 0.5 ? 3 * (parada - 0.5) / 0.5 : 0)); }
+  // (la hoja parada, mirando al sur o pegando con el arma arriba, daba una base de una celda: el fuego subía pegado al filo y se
+  // veía como palitos amarillos. Cuanto más parada, más ancha la base a los lados, con lenguas sueltas que cambian, para que
+  // el fuego tenga cuerpo y suba en lenguas como con la hoja acostada. `__llamaFina` vuelve a lo de antes)
+  const fina = !!(window as any).__llamaFina;
   const marca = (hx0: number, hy0: number, hx1: number, hy1: number, v: number) => {
-    const L = Math.max(Math.abs(hx1 - hx0), Math.abs(hy1 - hy0)) / GC, n = Math.max(2, Math.ceil(L * 1.5));
+    const dxh = Math.abs(hx1 - hx0), dyh = Math.abs(hy1 - hy0);
+    const L = Math.max(dxh, dyh) / GC, n = Math.max(2, Math.ceil(L * 1.5));
+    const parada = fina ? 0 : dyh / (dxh + dyh + 1e-6), ancho = parada > 0.72 ? 3 : parada > 0.5 ? 2 : parada > 0.32 ? 1 : 0;
+    const t8 = (cuadroArma++ >> 2) * 7919;
     for (let i = 0; i <= n; i++) {
       const u = i / n; if (u < 0.12 || !((ve >> Math.min(5, Math.floor(u * 6))) & 1)) continue;
       const cx = Math.round((hx0 + (hx1 - hx0) * u - GX) / GC), cy = Math.round((hy0 + (hy1 - hy0) * u - GY) / GC);
       if (cx < 3 || cx >= GW - 3 || cy < 3 || cy >= GH - 1) continue;
       const k = cy * GW + cx; if (v > fu[k]) fu[k] = v;
+      for (let d = 1; d <= ancho; d++) for (const sg of [-1, 1]) {
+        const X = cx + sg * d; if (X < 3 || X >= GW - 3) continue;
+        // lenguas sueltas: cada lado prende a ratos (cambia cada 4 cuadros), más seguido cerca del filo
+        const hz = Math.sin((cy * 12.9898 + X * 78.233 + t8) * 0.0174533 * 57.3) * 43758.5453, r = hz - Math.floor(hz);
+        if (r > 0.95 - 0.22 * d) continue;
+        const vv = v * (d === 1 ? 0.9 : d === 2 ? 0.75 : 0.6), kk = cy * GW + X; if (vv > fu[kk]) fu[kk] = vv;
+      }
     }
   };
   marca(h[0], h[1], h[2], h[3], 1);

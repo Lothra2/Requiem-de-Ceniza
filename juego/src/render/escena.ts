@@ -45,6 +45,10 @@ import { itemsReglas } from './reglas_mundo';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { siluetaCuadro } from '../motor/assets';
+import { rumboVisto, parVisto, k16De } from './giro_vista';
+import { equipoNuevo, esDeFirma } from './equipo_nuevo';
+/** El rumbo en 8 con que se dibuja el monstruo que se está pintando (el que se ve al girar, no siempre el de la lógica). */
+let dirMon = 's';
 import { cuerpoArde, seguirSuelo, itemsSuelo, ozmarenArde, cometa, llamaViva } from './fuego_especial';
 let dtCuadro = 1 / 60;
 // bruma de altura: cada cuadro alto se pinta una vez con el degradado del color de la niebla de la zona
@@ -163,7 +167,11 @@ function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
     }
     (window as any).__fino = k;
   }
-  if (!base) { const vivos = cuadrosVivos(acc, dir); base = vivos && vivos.length ? vivos : cuadrosHeroe(j.heroe.d.clase, acc, dir); }
+  if (!base) {
+    const vivos = cuadrosVivos(acc, dir); base = vivos && vivos.length ? vivos : cuadrosHeroe(j.heroe.d.clase, acc, dir);
+    // (el equipo nuevo de a rumbo, apenas está pintado: render/equipo_nuevo.ts)
+    const fj = (j as any).firma as string | undefined; if (fj) { const nv = equipoNuevo(fj, acc, dir); if (nv) base = nv; }
+  }
   // con los medios cuadros ya pintados, el paso va a 24 por ciclo: el del motor y el intermedio, alternados
   if (k >= 0 && !(window as any).__sinMedios) {
     const med = cuadrosFinos(acc, k + '~');
@@ -1237,20 +1245,25 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     const av = (m as any).accVis; if (av && (av === 'quieto' || av === 'caminar' || av === 'correr') && (acc === 'quieto' || acc === 'caminar' || acc === 'correr')) acc = av;
     if ((m as any).surgiendo > 0) acc = 'morir';
     if (acc === 'lanzar' && m.def.sprite.startsWith('jefe_') && ((m as any).fase ?? 0) >= 1) acc = 'especial' as any;
-    fs = framesMonstruo(m.def.sprite, acc, e.dir);
-    // caminando: el rumbo real en 16, si la Forja lo horneó para este cuerpo (los ocho intermedios van como 'r22.5'...)
-    if ((acc === 'caminar' || acc === 'correr') && !(window as any).__sinFino) {
+    // el rumbo que se quiere mirar (en 16): caminando, el real si la Forja lo horneó para este cuerpo (los ocho intermedios
+    // van como 'r22.5'...); si no, el de la lógica. El que se ve gira hacia él pasando por los de en medio (render/giro_vista.ts)
+    let obj = k16De(e.dir);
+    const anda = (acc === 'caminar' || acc === 'correr') && !(window as any).__sinFino;
+    if (anda) {
       const ru = (e as any).rumbo as number | undefined;
       if (ru !== undefined) {
-        const g = ((ru * 180) / Math.PI + 360) % 360, k = Math.round(g / 22.5) % 16, D8 = ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'];
-        if (Math.abs(((k * 22.5 - D8.indexOf(e.dir) * 45 + 540) % 360) - 180) <= 34) {
-          const df = k % 2 ? 'r' + k * 22.5 : D8[k / 2];
-          let ff = cuadrosMonstruo(m.def.sprite, acc, df); if (!ff.length && acc === 'correr') ff = cuadrosMonstruo(m.def.sprite, 'caminar', df);
-          if (ff.length) fs = ff;
-        }
+        const g = ((ru * 180) / Math.PI + 360) % 360, k = Math.round(g / 22.5) % 16;
+        if (Math.abs(((k * 22.5 - obj * 22.5 + 540) % 360) - 180) <= 34) obj = k;
       }
     }
+    const kv = rumboVisto(e, obj, j.t, acc === 'atacar' || acc === 'lanzar' || acc === ('especial' as any), !!e.muerto);
+    let fino: Cuadro[] | null = null;
+    if (anda && kv % 2) { fino = cuadrosMonstruo(m.def.sprite, acc, 'r' + kv * 22.5); if (!fino.length && acc === 'correr') fino = cuadrosMonstruo(m.def.sprite, 'caminar', 'r' + kv * 22.5); if (!fino.length) fino = null; }
+    dirMon = fino ? e.dir : kv % 2 && (window as any).__giroSeco ? e.dir : parVisto(e, kv);
+    fs = fino ?? framesMonstruo(m.def.sprite, acc, dirMon);
+    { const dv = (window as any).__dirVistos; if (dv) dv.set(e.id, fino ? kv : k16De(dirMon)); }
   }
+  if (e.tipo === 'heroe' && !formaVista && (window as any).__equipoVistoLog) { const fj = (j as any).firma as string | undefined; (window as any).__equipoVistoLog.push([performance.now() / 1000, fj ? esDeFirma(fj, acc, fs) : false, acc, e.dir]); }
   if (!fs.length) return;
   let i: number;
   if ((e.tipo === 'monstruo' || e.tipo === 'invocado') && (m as any).surgiendo > 0) { const T = (m as any).surgeT ?? 1.2; i = Math.max(0, fs.length - 1 - Math.floor(((T - (m as any).surgiendo) / T) * 1.05 * fs.length)); }

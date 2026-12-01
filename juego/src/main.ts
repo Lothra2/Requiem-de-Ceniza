@@ -9,6 +9,7 @@ import { ctx, W, H, E, ZM, ajustar, instalarEntrada, finCuadro, pulso, alPrimerG
 import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, precargar, marcarCuadro } from './motor/assets';
 import * as Assets from './motor/assets';
 import { pintarHeroe, progresoPintura } from './motor/pintor';
+import { accionPreferida } from './motor/pintor_orden';
 import { vigiliaOcupada } from './motor/vigilia';
 import { precalentarVigilia } from './ui/vigilia';
 import { Sonido } from './audio/sonido';
@@ -1028,7 +1029,7 @@ function paso(dt: number) {
       if (progresoPintura < 1 && performance.now() - pistaRosetonT > 100) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(progresoPintura * 100)}%`, W / 2, E.tactil ? H - 6 : H - ALTO_HUD - 30, { tam: 11, color: '#a08050', alin: 'center' });
       // pintar al héroe nuevo si cambió el equipo
       const firma = firmaVisual(jj.heroe.d);
-      if (firma !== (jj as any).firma) { (jj as any).firma = firma; pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d), equipoVisual(jj.heroe.d), firma, jj.heroe.dir); }
+      if (firma !== (jj as any).firma) { (jj as any).firma = firma; accionPreferida(jj.heroe.acc); pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d), equipoVisual(jj.heroe.d), firma, jj.heroe.dir); }
       procesarEventos(jj);
       // capa de combate de la música según cuántos monstruos despiertos hay cerca
       if (Math.floor(tiempo * 2) !== Math.floor((tiempo - dt) * 2)) { let n = 0; for (const m of jj.monstruos) if (!m.muerto && !m.dueno && m.estado === 'perseguir' && dist(m.x, m.y, jj.heroe.x, jj.heroe.y) < 12) n++; Sonido.combate(Math.min(1, n / 6)); }

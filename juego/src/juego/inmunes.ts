@@ -25,12 +25,14 @@ export const NOMBRE_INMUNE: Record<string, [string, string]> = {
 export const COLOR_INMUNE: Record<string, string> = { fuego: '#ff8030', frio: '#80c8ff', rayo: '#ffff90', veneno: '#80ff60', sombra: '#c070ff', luz: '#fff0b0' };
 
 /** Qué parte sale inmune: [común, élite] por dificultad. Los jefes de acto nunca. */
-// (30 nov 2026, medido con t1010 en Infierno, nivel 88, 3 zonas y 3 semillas por clase: con 13 % y 34 % la arcanista, la cazadora,
-//  la nigromante y la druida mataban un 33 a 42 % menos por minuto que sin inmunes. Con lo de ahora ninguna baja más de un
-//  25 %. `__inmunesInfiernoViejos` vuelve a los números de antes)
-const PROB: Record<number, [number, number]> = { 1: [0.06, 0.16], 2: [0.08, 0.24] };
+// (30 nov 2026, flojo de contenido: medido con t1010 en Infierno, nivel 88, Selva, Glaciar y Llanuras, mismo dado con y sin
+//  inmunes. Con 13 % y 34 % la arcanista de fuego y la nigromante de hueso mataban un 37 y un 46 % menos por minuto que sin
+//  inmunes; con lo de ahora, -13 y -18 %, y ninguna clase baja más de un 12 % fuera de esas. Pesadilla baja a la par para que
+//  Infierno siga teniendo más. `__inmunesInfiernoViejos` vuelve a los números y los pesos de antes)
+const PROB: Record<number, [number, number]> = { 1: [0.04, 0.14], 2: [0.05, 0.17] };
 const PROB_VIEJA: Record<number, [number, number]> = { 1: [0.07, 0.2], 2: [0.13, 0.34] };
-const DOS_INFIERNO = () => ((globalThis as any).__inmunesInfiernoViejos ? 0.33 : 0.25);
+const vjI = () => !!(globalThis as any).__inmunesInfiernoViejos;
+const DOS_INFIERNO = () => ((globalThis as any).__inmunesInfiernoViejos ? 0.33 : 0.2);
 
 // el afijo nuevo, que rompe inmunidades: en armas, orbes, varitas, báculos, cetros y amuletos, desde el nivel 38 del objeto
 // (como los talismanes, se suma a la lista al importarse: objetos_datos no se toca)
@@ -47,23 +49,33 @@ ponerAfijoQuiebre();
 
 /** Al poblar: a quién le toca ser inmune y a qué. Se elige por lo que el monstruo ya es (el de fuego al fuego, el helado al frío). */
 export function asignarInmunidad(m: Monstruo, dif: number) {
-  if (sinInmunes() || dif < 1 || m.dueno || m.def.jefe) return;
+  // (con `__inmunesViejos` se tira el mismo dado y no se pone nada: así el resto de la partida sale igual y t1010 compara lo mismo)
+  if (dif < 1 || m.dueno || m.def.jefe) return;
   const p = ((globalThis as any).__inmunesInfiernoViejos ? PROB_VIEJA : PROB)[Math.min(2, dif)]; if (!p) return;
   const elite = m.calidad >= 1;
   if (R() > (elite ? p[1] : p[0])) return;
-  const pesos: Record<string, number> = {}; for (const e of ELEM_INMUNE) pesos[e] = e === 'luz' ? 0.5 : 1;
+  // (la sombra, como la luz, sale la mitad: es el hueso del nigromante, que en Diablo 2 es magia y casi nadie la para)
+  const pesos: Record<string, number> = {}; for (const e of ELEM_INMUNE) pesos[e] = e === 'luz' || (e === 'sombra' && !vjI()) ? 0.5 : 1;
   // (30 nov 2026: en Infierno los del frío del Glaciar salían casi todos inmunes al frío y la druida y la arcanista de frío perdían
   //  la mitad: lo propio de cada uno pesa menos, así se reparte; los mods del élite siguen mandando. `__inmunesInfiernoViejos`)
   const vj = !!(globalThis as any).__inmunesInfiernoViejos, kE = vj ? 4 : 1.5, kR = vj ? 3 : 1;
   if (m.def.elem && pesos[m.def.elem] !== undefined) pesos[m.def.elem] += kE;
   for (const [e, v] of Object.entries(m.def.res ?? {})) if (pesos[e] !== undefined && (v ?? 0) >= 40) pesos[e] += kR;
-  if (m.mods.includes('ardiente')) pesos.fuego += 5; if (m.mods.includes('helado')) pesos.frio += 5; if (m.mods.includes('electrico')) pesos.rayo += 5;
+  // (los mods pesan menos que antes: el trío de campeones ardientes salía entero inmune al fuego y una clase de un solo elemento se
+  //  quedaba un minuto pegándole con la varita)
+  const kM = vj ? 5 : 2;
+  if (m.mods.includes('ardiente')) pesos.fuego += kM; if (m.mods.includes('helado')) pesos.frio += kM; if (m.mods.includes('electrico')) pesos.rayo += kM;
   if (m.mods.includes('espectral')) pesos.sombra += 2;
+  // (los comunes no salen inmunes a la sombra: con uno de cada cien la nigromante de hueso perdía un tercio de lo que mata,
+  //  pegándole con la daga a uno que no se le moría; contra un élite inmune a la sombra le quedan sus muertos y la daga)
+  if (!elite && !vjI()) pesos.sombra = 0;
   const tirar = (): Elemento => { let s = 0; for (const v of Object.values(pesos)) s += v; let q = R() * s; for (const [e, v] of Object.entries(pesos)) { q -= v; if (q <= 0) return e as Elemento; } return 'fuego'; };
   const lista: Elemento[] = [tirar()];
   // en Infierno un élite de cada cuatro trae dos (antes uno de cada tres)
   if (dif >= 2 && elite && R() < DOS_INFIERNO()) { pesos[lista[0]] = 0; lista.push(tirar()); }
-  for (const e of lista) m.res[e] = Math.max(m.res[e] ?? 0, dif >= 2 ? 105 + Math.round(R() * 20) : 100 + Math.round(R() * 10));
+  const vals = lista.map(() => (dif >= 2 ? 105 + Math.round(R() * 20) : 100 + Math.round(R() * 10)));
+  if (sinInmunes()) return;
+  lista.forEach((e, i) => { m.res[e] = Math.max(m.res[e] ?? 0, vals[i]); });
   (m as any).inmunes = lista;
 }
 export const inmunesDe = (m: Monstruo): Elemento[] => ((m as any).inmunes as Elemento[] | undefined) ?? [];

@@ -43,6 +43,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Héroe propio** (rama `heroe-propio`, 30 nov 2026): aspecto al crear (piel, pelo, peinado, barba, él o ella) con el héroe vivo
   de la vigilia, reinicio de puntos (curandera gratis una vez por dificultad y el Cirio del Primer Abad del Relicario), títulos
   por vencer a Aun-Saar y la hoja de vida con las caídas en el mapa. Ver "Héroe propio". Los textos nuevos esperan que Rick los lea.
+- **Flojo de contenido** (rama `flojo-contenido`, 30 nov 2026): el Sueño de Vesperio con su coro y la población pareja, las monjas
+  del banco que se leen, los dos encargos de los herreros jugados de punta a punta, sonidos propios de las reglas y los objetos y
+  las inmunidades de Infierno medidas y bajadas. Ver "Flojo de contenido (30 nov 2026)". Los sonidos nuevos nadie los oyó.
 - **Pulido visual** (rama `pulido-visual`, 30 nov 2026): el cuerpo caído con su equipo, Hald con figura propia, piezas propias del
   Sueño de Vesperio, el equipo gastado que se nota, el gesto del templario y del nigromante más marcado y el filo rojo del golpe
   trabajado. Ver "Pulido visual (30 nov 2026)". Toca `gesto.ts` y `pintor.ts`: los héroes con equipo se repintan solos una vez.
@@ -3044,8 +3047,7 @@ cofres con llave, la herida roja), `ui/objetos_d2_ui.ts` (paneles, identificar, 
   del cinturón y la mira contra zombis) y `npx tsx juego/herramientas/t1503_iconos_lab.mts && python3
   juego/herramientas/t1503_lamina.py` (los íconos sin servidor). Capturas y láminas en `/tmp/requiem-pruebas/objetos`.
 - **Flojo**: los textos nuevos (nombres, lore, encargos, el Sueño y las frases de los sabios) esperan que Rick los lea. El Sueño
-  no tiene piezas nuevas horneadas: es el abismo vestido con lo de la abadía y su luz roja (no se horneó nada por el disco), y la
-  monja hueca sale de cada dos (el primero de la población manda en `poblar`). La herida no se guarda: al recargar hay que fundir
+  ya tiene piezas propias y su población pareja con el coro junto a los bancos (ver "Flojo de contenido"). La herida no se guarda: al recargar hay que fundir
   los trofeos de nuevo (se gastan). En el táctil el frasco del cinturón cae donde fue el último toque. El momento de identificar
   con el sabio va en fila sobre el centro (no sobre cada casilla). Los íconos 3D de lo nuevo (llave, pergamino, tomo) tardan
   un poco en aparecer la primera vez como todos los 3D (el dibujo de siempre mientras tanto). Nada se oyó con oídos humanos.
@@ -3058,7 +3060,7 @@ bandera para volver a lo de antes, y lo que se guarda son campos opcionales nuev
 
 - **Inmunidades** (`juego/inmunes.ts`, `__inmunesViejos`). En Pesadilla e Infierno una parte de los monstruos sale inmune a un
   elemento (resistencia de 100 a 110 en Pesadilla, 105 a 125 en Infierno): comunes 7 y 13 %, élites 20 y 34 %, y un élite de cada
-  tres en Infierno con dos (medido con 1.500 por caso: 6,5, 20, 13, 33 %). En Normal ninguno, ni los jefes de acto. Se elige por lo
+  tres en Infierno con dos (bajado el 30 nov a 4 y 5 %, 14 y 17 %, uno de cada cinco: ver "Flojo de contenido") (medido con 1.500 por caso: 6,5, 20, 13, 33 %). En Normal ninguno, ni los jefes de acto. Se elige por lo
   que el monstruo ya es (su elemento, su resistencia alta, el mod ardiente, helado o eléctrico). **Nunca a lo físico ni a la
   sangre**: el golpe del arma de cualquier clase siempre entra. Lo asigna `poblar` al final (`asignarInmunidad`); `danar` pregunta
   `resMonstruo` y si da 100 o más ese daño no entra ni su estado (veneno, quemadura, frío) y flota «Inmune» del color del elemento
@@ -3132,7 +3134,7 @@ bandera para volver a lo de antes, y lo que se guarda son campos opcionales nuev
   (el pintor no pinta muertos). El Ceniciento no muestra su equipo en el cuerpo (como en Diablo 2) y su panel es otra columna a la
   izquierda de Thor: en el teléfono queda angosto, no se miró con oídos ni en el teléfono. Hald usa el cuerpo del bandido (no tiene
   sprite propio, no se horneó nada). Los textos nuevos (nombres de maldiciones, de Hald y sus líneas, los oficios, «Una sola vida»)
-  esperan que Rick los lea. Nada se oyó con oídos humanos: los sonidos son los que ya había.
+  esperan que Rick los lea. Los sonidos propios de lo nuevo están en "Flojo de contenido" (nadie los oyó con oídos humanos).
 
 ## Voz del héroe (30 nov 2026, rama `voz-heroe`)
 
@@ -3329,7 +3331,86 @@ guarda). Prueba de todo en el juego: `t1900_pulido.cjs <etiqueta> [pc|movil] [go
 - **Flojo**: el cuerpo caído espera al pintor del héroe (si se acaba de cambiar de equipo, hasta un minuto con el de salida). El
   desgaste de la armadura va por todo el cuerpo (cara incluida, apenas): las capas no saben qué punto es de qué prenda. El filo
   del golpe se lee mejor en cámara lenta que a velocidad real (dura unos 7 cuadros) y sobre el héroe blanqueado por el golpe lo de
-  adentro se nota poco. Las monjas del banco se leen como bultos de piedra encapuchados a la escala del juego (la boca abierta se
-  ve de cerca). El nigromante termina el gesto con la garra por encima de la cabeza, que se puede leer como saludo. Hald no tiene
+  adentro se nota poco. (Las monjas del banco se rehicieron: ver "Flojo de contenido".) El nigromante termina el gesto con la garra por encima de la cabeza, que se puede leer como saludo. Hald no tiene
   gesto ni más cuadros que su reposo (como toda la gente). Nada se oyó (no hay sonidos nuevos).
 
+
+## Flojo de contenido (30 nov 2026, rama `flojo-contenido`)
+
+Rick: "Corrige lo flojo, no quiero nada flojo." Lo flojo de "Objetos de Diablo 2", "Reglas de Diablo 2" y "Pulido visual". Todo con
+su bandera y sin tocar la partida (nada nuevo se guarda).
+
+- **El Sueño de Vesperio, quién está** (`juego/sueno_coro.ts`, gancho en `poblar` después de `repartir`; `__suenoPobladoViejo`
+  vuelve al dado de antes). El primero de la población salía el 55 % de las veces y la monja hueca era 25 de 43. Ahora, ya
+  repartidos, cada grupo (`camp`) toma quién es por dónde quedó: los grupos a 7 celdas de un banco del coro o del atril son
+  monjas huecas (el coro, hasta un 150 % de lo que les toca, con a lo sumo un élite: la que lo lleva), el grupo común más cercano al jefe son sus cultistas (la corte) y
+  la escolta que llega por oleadas es su coro y su corte (`CORTE_SUENO`: monjas, cultistas y un sin rostro); lo demás y los élites,
+  por turno, lo que más le falta a la mezcla (`MEZCLA_SUENO`: monja 28 %, penitente y sin rostro 19, aparecida y cultista 12,
+  ahogado 10; un élite de monja pesa menos). Se rehace el cuerpo con otra ficha (`rehacerMonstruo` en mundo.ts: sitio, grupo,
+  calidad, nivel, mods y nombre de único quedan; los que seguían a un líder siguen al nuevo).
+- **El coro** (`coroSueno` en `mundo/zona_secreta.ts`, `tras` nuevo en `VarianteZona`, lo llama `generarZona` después de
+  `desmontarFinal`; `__suenoSinCoro`). Con el riego salía un banco por zona, a veces ninguno. Ahora, con su azar propio, dos a
+  cuatro coros: dos bancos en fila a tres celdas (más juntos el de atrás quedaba montado) y el atril de Vesperio cinco celdas
+  delante, mirando a +x (o con los bancos `_y` a +y), en lo abierto, a 12 de las puertas y 14 de otro coro, también en la isla del
+  jefe fuera de su ruedo (el que dirige el coro tiene su coro). Si no salen dos, coros de un banco. Lo suelto y chico del riego
+  (riego, vida, macabro, horror, refugio, pie; sin tag, de 6 celdas o menos) le cede el sitio; la caja de dibujo de cada pieza no
+  pisa más del 45 % la de otro adorno ni la otra pieza del coro más del 50 %, y un coro que corta el paso no se pone (se cuenta lo
+  que se alcanza antes y después). `z.coros` (no se guarda).
+- **Las monjas del banco que se leen** (`monjaCoro` en `catalogo/sueno.ts`; al hornear, `__bancoViejo` vuelve a las tres
+  encapuchadas). Eran tres bultos de piedra encapuchados con un hueco negro. Ahora dos (o una) monjas más grandes (52 a 57 de
+  alto, antes 38 a 43): hábito y velo casi negros, la toca blanca que enmarca la cara clara, ojos hundidos, la boca negra
+  demasiado abierta con el labio rojo, las lágrimas rojas, las manos y el libro de horas claros. 'tres' es una que canta hacia
+  adelante y otra con la cabeza echada atrás, la boca al cielo; 'dos' una sola de cara al cielo. Horneado de las cuatro piezas del
+  Sueño juntas (`RELIEVE=1 GRUPOS=o SOLO=sv_banco_coro,sv_atril,sv_campana_congelada,sv_vitral`, 7 s, 184 KB; el atlas viejo se
+  borró con sus gemelos) y `t1013_cajas.mjs`. Lab: `/tmp/requiem-pruebas/sueno/lamina_banco.png` (arriba antes).
+- **Medidas del Sueño** (`t2200_sueno_coro.cjs <etiqueta> [vueltas]`: entra varias veces, olvidando la zona, y suma; fotos del
+  banco con más monjas y del jefe en `/tmp/requiem-pruebas/sueno/<etiqueta>`; `BANDERAS=__suenoPobladoViejo,__suenoSinCoro` el
+  antes). 4 y 6 entradas, antes y ahora: monja hueca 56 a 30 % (penitente 13 a 17, sin rostro 5 a 18, aparecida 6 a 13, cultista 12,
+  ahogado 8 a 9), de lo que queda a 7 celdas de un banco o del atril las monjas 48 a 93 %, la escolta del jefe al azar a su corte.
+  t1000 en zs_sueno (3 semillas): montados 9, 6 y 4 % (antes 9, 6 y 4 sin coro; con la primera vuelta del coro 21 %), adornos por
+  pantalla 53 a 54. Con los coros hay más sitios densos y entran unos 50 cuerpos (antes unos 43; la zona pide 2,2 de densidad).
+- **Los encargos de los herreros, jugados** (`t2201_encargos.cjs [yunque,taladro] [pc|movil]`, con clics de verdad: hablarle al
+  herrero, aceptar, ir, matar al blanco, volver, entregar y cobrar el favor eligiendo la pieza; capturas en
+  `/tmp/requiem-pruebas/encargos`). Andaban, pero dos cosas no se entendían: (1) al matar a Gorm o a Hassur salía solo "Misión
+  cumplida", sin decir que ya llevabas el pico o el taladro: ahora `alMatar` en la misión (lo muestra main.ts con la misión
+  cumplida); (2) el favor miraba solo la bolsa y, con el hacha común en la mano, decía «No llevas ninguna pieza común»: ahora
+  entra también lo puesto, marcado «puesto», y al forjarlo se cambia en su casilla (`__favorSoloBolsa`). Gorm (nivel 8, 300 de
+  vida) cae en unos 20 s con el nivel 14; Hassur (nivel 20, 756) pide un arma de su nivel (con el hacha de salida, más de un
+  minuto). El blanco queda a 77 a 120 casillas de la entrada, sin marca (se explora). Ganchos nuevos: `__botonPos` (cada botón,
+  en puntos del lienzo) y `__favorCasillas`. `comun_pruebas.cjs` acepta `BANDERAS=` desde el arranque.
+- **Sonidos propios** (síntesis en `audio/sonido.ts`; `__sonidosReglasViejos` vuelve a los de siempre en cada gancho):
+  `maldicion_cae` (golpe hueco de campana tapada, dos voces graves a medio tono que bajan, el soplo y la ceniza),
+  `maldicion_esquiva` (el soplo que sube y se corta, el aro que se cierra vacío y dos notas de vidrio que suben), `inmune_quiebra`
+  (crujido, golpe con campanazo agudo, lluvia de esquirlas y un zumbido grave que baja), `cambio_arma` (cuero, el acero que sale,
+  el clic del agarre y el golpe de la otra a la espalda), `llave` rehecha (el paletón que raspa, tres guardas que ceden, el
+  pestillo de hierro y la bisagra), `cerrado` rehecho (la tapa sacudida tres veces contra el pestillo, el candado que tiembla),
+  `cadaver_recupera` (el aliento, la tela, el metal que vuelve de a una pieza y la brasa tibia), `merc_contrata` (la bolsa en la
+  mesa, las monedas, el apretón y el acero que se envaina), `antidoto` (el trago y lo amargo que hierve), `deshielo` (el trago, el
+  hielo que se raja, gotas y el soplo tibio) y `marca_apagada` (la brasa que sisea y se ahoga, el último latido, una campana muy
+  grave y lejana, el aire; suena una vez cuando aparece «La Marca se apagó»). Medido con t1120 (`reglas`), la ventana de 100 ms
+  más fuerte con la cadena del juego: entre -24 y -13 dB (maldición -16,7, esquiva -23,9 y se llama a 1,3, quiebre -16,1, cambio
+  -20,3, llave -18,7, cerrado -18,8, cadáver -22,6, Hald -19,8, antídoto y deshielo -21,1, la Marca -13,2), contra sombra -11,5,
+  poción -21,5, identificar -20,2, misión -14,7 y rugido del jefe -14,3. WAV y espectrogramas en `/tmp/requiem-pruebas/sonidos`
+  (`reglas_*.wav`, `reglas_lamina.png`).
+- **Hald no camina ni gesticula**: ningún PNJ lo hace (todos se pintan con su reposo, `escena.ts`), así que Hald queda como los demás.
+- **Inmunes en Infierno, medidos de verdad** (`juego/inmunes.ts`; `__inmunesInfiernoViejos` vuelve a los números y pesos de
+  antes, `__inmunesViejos` sigue apagando todo). La medida de antes era de una semilla y engañaba por tres lados: (1) con
+  `__inmunesViejos` no se tiraba el dado de la inmunidad y todo lo que venía después salía distinto (la misma clase sin inmunes
+  daba 32 o 43 bajas por minuto según eso): ahora se tira igual y no se pone; (2) el jugador de t1010 se quedaba pegándole con la
+  varita al inmune más cercano aunque al lado hubiera diez que se morían con su bola de fuego: ahora le tira al que no es inmune
+  (hasta 8 casillas más lejos, `SIM_INMUNE_VIEJO=1` lo de antes) y (3) contra un inmune a todo lo suyo lo deja a los 10 s, como se
+  hace en Diablo 2 (`SIM_SIN_SALTAR=1`). `DIAGINM=1` imprime cuántos salen inmunes y a qué por zona. Medido así (nivel 88, Selva,
+  Glaciar y Llanuras, 5 semillas, 12 la arcanista y la nigromante), bajas por minuto contra sin inmunes, con los números de antes
+  y los de ahora: berserker -2 y -3 %, templario -2 y -3, arcanista -37 y -13, cazadora +2 y -5, nigromante -46 y -18, monje -6
+  y -9, druida +28 y +6 (la druida sin inmunes va de 11 a 18 según la tanda: es ruido), alquimista -23 y -12. Lo que cambió: menos
+  inmunes (Pesadilla 7 y 20 % a 4 y 14; Infierno 13 y 34 % a 5 y 17; el élite con dos en Infierno uno de cada cinco, antes uno de
+  cada tres), lo propio de cada monstruo pesa menos al elegir a qué (su elemento +4 a +1,5, su resistencia alta +3 a +1, los mods
+  +5 a +2: en el Glaciar casi todos los inmunes eran al frío y los tríos de campeones ardientes salían enteros inmunes al fuego),
+  la sombra sale la mitad (como la luz: es el hueso del nigromante) y nunca en un común. Muertes por hora dentro del ruido.
+- **Pruebas**: tsc, t2200 (antes y ahora), t2201 pc (los dos encargos), t1120 + t1120_espectro (`reglas`), t1010 (arriba), t1000
+  (todo en su piso), t1014 (98 iguales), t1015 (0 tapados), t1600 (todo), t1501 pc, t1502, t500, t1001, t440, t450, t961, t370,
+  conectividad 20 y t855. `__botonPos` se arma en cada botón (cuesta una lectura de la transformación por botón).
+- **Flojo**: nadie oyó los sonidos nuevos con oídos humanos (solo WAV, espectrograma y volumen). La arcanista de fuego sola y la
+  nigromante de hueso sola siguen perdiendo un 13 a 18 % en Infierno: es la regla (con otro poder o el arma vuelven), y el
+  simulador ya saltea los inmunes. El coro sale dos a cuatro veces por Sueño según cuánto lugar dejan las islas (en las chicas, de
+  un banco). Los textos nuevos (`alMatar` de Gorm y Hassur, «puesto») esperan que Rick los lea. t2201 no se corrió en el teléfono.

@@ -3608,3 +3608,25 @@ trabajaba, y en los actos 6 y 7 (ocho o nueve PNJ para siete lugares) Hald queda
   `npx tsx juego/herramientas/t2500_oficios_lab.mts <id[:acc]>,... [rumbos] [salida]` (láminas en `/tmp/requiem-pruebas/dinamica/lab`).
 - **Atlas de los pueblos** (`atlasZona` en main.ts): de cada PNJ su reposo y solo lo que hace en ese pueblo (su oficio o su
   andar). Ojo: con `SOLO` cada PNJ queda en un atlas con todas sus acciones nuevas, así que se baja entero igual.
+- **Pruebas**: `t2500_pueblo_vivo.cjs [pc|movil] [zonas] [etiqueta]` (en los siete pueblos: nadie pisa nada en 24 s de juego,
+  cada uno con oficio trabaja, el que camina camina y no se va lejos, y con un clic o un toque de verdad a cada PNJ mientras
+  trabaja o camina se le habla, deja lo suyo, mira al héroe y vuelve a lo suyo al irse; espera en tiempo del juego porque la
+  nube cargada lo corre a un tercio; `FOTOS=1` las tiras de cada PNJ, `BANDERAS=__puebloQuieto` el antes) y
+  `python3 juego/herramientas/t2500_lamina.py <etiqueta>_<vista>` (una lámina por pueblo en
+  `/tmp/requiem-pruebas/dinamica/pueblo`). `t2501_pueblo_costo.cjs [pc|movil]`: memoria de los atlas, lo que cuesta el paso
+  (`__puebloMs`) y el cuadro. Ganchos: `__pueblo()` (qué hace cada uno), `__memoriaAtlas()`.
+- **Medidas** (1 dic 2026, la nube cargada por otras sesiones): el paso del pueblo vivo 0,03 a 0,08 ms por cuadro de media
+  (peor 0,4 a 4,7 ms, picos de la máquina). Atlas nuevos: 12,5 MB en webp; decodificados, lo que suma cada pueblo 4,5 a 7,6 MB
+  (16 en el Refugio, que tiene más gente). En el teléfono los pueblos quedan en 364 a 380 MB con y sin lo nuevo (lo sujeta
+  `cuidarMemoria` en 380). El cuadro entero en la nube va de 25 a 77 ms con y sin, sin diferencia que se pueda separar del
+  ruido. Con `__puebloQuieto` t2500 da 3 fallas que ya estaban: a Tomás (chico) no se le podía hacer clic y en el Barco Varado
+  el clic a Hald le hablaba a Lys (estaban uno encima del otro).
+- Pasaron: tsc, t2500 pc y movil (los siete pueblos, 250 revisiones cada uno, 0 fallas), t500, t1001, t960, t961, t1501 pc,
+  t1600 merc, t370 (294, 0 malas), t855 (0 distintas en 196), t1014 (98 iguales), conectividad 20 (1960) y t1000 (todo en su
+  piso). La generación de las zonas no cambia: el taller y los lugares nuevos se ponen al entrar, como la tumba.
+- **Flojo**: los oficios se hornearon en tres rumbos (so, s, se): para mirar al héroe usan su reposo, y el que tiene el taller
+  de costado trabaja en el rumbo más cercano. En una de cada pocas sesiones a Nahla no le cabe la olla (el asador es de 3 x 2
+  con su anillo libre) y se queda en su reposo. En el bastión todavía algún estandarte tapa las piernas de Hald. El yunque suena
+  con el `golpe_metal` de siempre, un poco más agudo: nadie lo oyó con oídos humanos. Vigdis viva (actos 5 a 7) no trabaja.
+  Los poses se miraron en láminas a escala del juego; de cerca, el `of_remover` sin vara se lee poco (las manos juntas en
+  círculo) y la olla lo explica. No hay textos nuevos.

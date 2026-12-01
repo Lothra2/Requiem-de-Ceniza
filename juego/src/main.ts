@@ -37,6 +37,8 @@ import { hud, etiquetasMundo } from './ui/hud_rects';
 import { abrirTienda, cerrarPaneles, cambiarAgresivo, rectPanel, compacto, teclaAtajo, precalentarHeroe, pistaRosetonT } from './ui/juego_ui';
 import { empezarCarga, pantallaViaje, precargarViaje } from './ui/carga';
 import { arrancarPasoMenu, dibujarPasoMenu, pasoMenuTapa } from './ui/paso_menu';
+import { estadoPueblo } from './juego/pueblo_vivo';
+import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
 import { panoramicaActiva, dibujarMundo, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
 import { vinetaSangre, dibujarPresentacion, dibujarCaida, DUR_PRESENTA } from './ui/horror';
@@ -196,7 +198,10 @@ function atlasZona(zid: string): Set<string> {
   // del iPhone mataba la página)
   if (!E.tactil) for (const id of mons) for (const a of atlasDe('m', clavesCon('m', `${id}/`))) s.add(a);
   else if (def.jefe) for (const a of atlasDe('m', clavesCon('m', `${MONSTRUOS[def.jefe]?.sprite}/`))) s.add(a);
-  if (def.tipo === 'pueblo') for (const n of GENTE[def.acto] ?? []) for (const a of atlasDe('m', clavesCon('m', `${NPCS[n]?.sprite ?? n}/`))) s.add(a);
+  // (pueblo vivo: de cada PNJ, su reposo y solo lo que hace en este pueblo: su oficio o su andar, no los de otros pueblos)
+  if (def.tipo === 'pueblo') for (const n of GENTE[def.acto] ?? []) { const sp = NPCS[n]?.sprite ?? n, quieto = (window as any).__puebloQuieto, anda = CAMINANTES[def.acto]?.includes(n);
+    const usa = (k: string) => { const acc = k.split('/')[1]; return acc === 'quieto' || !acc?.startsWith('of_') && acc !== 'caminar' || !quieto && (anda ? acc === 'caminar' : acc === OFICIO_PNJ[sp]?.acc); };
+    for (const a of atlasDe('m', clavesCon('m', `${sp}/`).filter(usa))) s.add(a); }
   for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a);
   // kit de gore (sangre, pedazos, reventón) y los sustos: siempre, son livianos
   for (const k of Object.keys(m.o)) if (k.startsWith('gore_') && !k.startsWith('gore_pared') && !k.startsWith('gore_huellas') || /^hor_(ojos|sombra|manos|susurro)\|/.test(k)) for (const e of m.o[k].f) s.add(e[0]);
@@ -533,6 +538,8 @@ function controlar(jj: Juego, dt: number) {
   const llega = (x: number, y: number, r = 1.6) => dist(h.x, h.y, x, y) <= r;
   if (h.recoger && llega(h.recoger.x, h.recoger.y, 1.3)) { recogerSuelo(jj, h.recoger); h.recoger = null; h.camino = null; pista('botin', E.tactil ? ['Toca la bolsa, arriba a la derecha, para ver tu inventario. Toca dos veces un objeto para ponértelo.', 'Tap the bag, top right, to see your inventory. Double tap an item to equip it.'] : ['Pulsa I para ver tu inventario. Clic derecho sobre un objeto para ponértelo.', 'Press I for your inventory. Right click an item to equip it.']); }
   if (h.hablar && llega(h.hablar.x, h.hablar.y, 2)) { hablarCon(jj, h.hablar.npc); h.hablar = null; h.camino = null; }
+  // (pueblo vivo: el que te habla, te vende o te cura deja lo suyo y te mira mientras tengas su panel abierto)
+  for (const n of jj.npcs) n.hablando = ui.npc === n.npc && !!(ui.izq || ui.der);
   if (h.usar && llega(h.usar.cx + 0.5, h.usar.cy + 0.5, 2.2 + Math.max(h.usar.hw, h.usar.hh) / 2)) { usarObjeto(jj, h.usar); h.usar = null; h.camino = null; }
   // puertas selladas por la historia: la variante del objeto sigue a la misión y no se puede pasar antes
   for (const s of jj.zona.salidas) if (s.sello && s.obj) {
@@ -1079,6 +1086,8 @@ async function arrancar() {
   // ganchos para las pruebas del build de producción
   Promise.all([import('./juego/heroe'), import('./juego/objetos'), import('./datos/objetos_datos'), import('./motor/pintor'), import('./juego/objetos_d2'), import('./juego/identificar'), import('./juego/objetos_d2_mundo'), import('./datos/monstruos')]).then(([H, O, D, P, D2, ID, D2M, MON]) => { (window as any).__T = { H, O, D, P, D2, ID, D2M, MON }; });
   (window as any).__ir = (id: string, e: string) => irAZona(id, e);
+  (window as any).__memoriaAtlas = () => Assets.memoriaAtlas();
+  (window as any).__pueblo = () => (j ? estadoPueblo(j) : []); // (pueblo vivo: qué hace cada PNJ, para las pruebas)
   (window as any).__ui = ui; (window as any).__guardar = () => guardar();
   (window as any).__mejora = (o: any) => { const j = (window as any).__juego?.(); return j ? mejoraCacheada(j.heroe.d, o) : null; };
   (window as any).__historia = { entreacto: (n: number) => empezarEntreacto(n), revelacion: (luegoFinal = false) => empezarRevelacion(luegoFinal), final: () => { estado = 'final'; finalT = 0; }, t: (s: number) => { entreT = s; revT = s; finalT = s; } };

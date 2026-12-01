@@ -14,6 +14,8 @@ const { REGISTRO, huellaDe } = await import(join(raiz, 'objeto.ts'));
 const { PISOS } = await import(join(raiz, 'pisos.ts'));
 const { fuenteDe } = await import(join(raiz, 'mapa.ts'));
 const { HEROES, MONSTRUOS } = await import(join(raiz, 'catalogo/personajes.ts'));
+const pueblo = await import('../src/datos/pueblo_vivo.ts');
+const oficios = await import(join(raiz, 'catalogo/oficios.ts'));
 const { CUADROS, DIRS, cuadrosDe } = await import(join(raiz, 'figura.ts'));
 const extras = await import('../src/datos/hornear_extra.ts');
 const { NPCS } = await import('../src/datos/npcs.ts');
@@ -86,8 +88,19 @@ if (GRUPOS.includes('m')) for (const m of [...MONSTRUOS, ...extras.MONSTRUOS_EXT
 }
 if (GRUPOS.includes('n')) for (const n of Object.values(NPCS) as any[]) {
   if (SOLO && !SOLO.includes(n.id)) continue;
-  for (const dir of DIRS) jobs.push({ id_job: nid++, grupo: 'n', clave: `${n.id}/quieto/${dir}`, tipo: 'personaje', cuerpo: n.cuerpo, equipo: n.equipo, dir, acc: 'quieto', cuadros: CUADROS.quieto });
+  // (pueblo vivo: OFICIOS=1 hornea solo los oficios y el andar, sin volver a pintar el reposo de siempre)
+  if (!process.env.OFICIOS) for (const dir of DIRS) jobs.push({ id_job: nid++, grupo: 'n', clave: `${n.id}/quieto/${dir}`, tipo: 'personaje', cuerpo: n.cuerpo, equipo: n.equipo, dir, acc: 'quieto', cuadros: CUADROS.quieto });
+  if (n.sprite) continue;
+  pnjVivo(n.id, n.cuerpo, n.equipo);
 }
+// Pueblo vivo (1 dic 2026): el oficio de cada PNJ en los rumbos que miran a la cámara y el andar de los que caminan, en los 8.
+// Ciro se dibuja con el penitente: su oficio se hornea con el cuerpo del monstruo y la clave `penitente/...`.
+function pnjVivo(id: string, cuerpo: any, equipo: any) {
+  const of = pueblo.OFICIO_PNJ[id];
+  if (of) for (const dir of pueblo.RUMBOS_OFICIO) jobs.push({ id_job: nid++, grupo: 'n', clave: `${id}/${of.acc}/${dir}`, tipo: 'personaje', cuerpo, equipo, dir, acc: of.acc, cuadros: (oficios.CUADROS_OFICIO as any)[of.acc] });
+  if (pueblo.PNJ_CAMINAN.includes(id)) for (const dir of DIRS) jobs.push({ id_job: nid++, grupo: 'n', clave: `${id}/caminar/${dir}`, tipo: 'personaje', cuerpo, equipo, dir, acc: 'caminar', cuadros: CUADROS.caminar });
+}
+if (GRUPOS.includes('n')) for (const m of MONSTRUOS as any[]) if (pueblo.OFICIO_PNJ[m.id] && (!SOLO || SOLO.includes(m.id))) pnjVivo(m.id, m.cuerpo, m.equipo);
 const { BESTIAS: BESTIAS1 } = await import(join(raiz, 'catalogo/bestias.ts'));
 // Thor (el perro de la familia): un monstruo por tramo de armadura, thor_0 a thor_5
 const { THOR_MONSTRUOS } = await import(join(raiz, 'catalogo/thor.ts'));
@@ -295,6 +308,7 @@ man.za = { ...(man.za ?? {}) };
 for (const h of HEROES) man.za[h.id] = h.cuerpo.alto ?? 1;
 for (const m of [...MONSTRUOS, ...extras.MONSTRUOS_EXTRA]) man.za[m.id] = m.cuerpo?.alto ?? 1;
 for (const jf of JEFES as any[]) man.za['jefe_' + jf.id] = jf.alto / 75;
+for (const id of pueblo.PNJ_CAMINAN) man.za[id] = (NPCS as any)[id]?.cuerpo?.alto ?? 1;
 if (GRUPOS.includes('w')) man.wm = { ...(man.wm ?? {}), ...poderMeta };
 writeFileSync(manPath, JSON.stringify(man));
 console.log('listo en', ((Date.now() - t0) / 1000).toFixed(0), 's');

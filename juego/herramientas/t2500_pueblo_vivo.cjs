@@ -1,0 +1,94 @@
+// Pueblo vivo en el juego (1 dic 2026): en los siete pueblos, cada PNJ con oficio trabaja junto a su taller, los que
+// caminan van y vuelven por su ruta sin meterse en nada ni irse lejos, al acercarse el héroe lo miran, y se les puede hablar
+// con un clic (o un toque) de verdad mientras trabajan o caminan: dejan lo suyo, lo miran y vuelven a lo suyo al irse.
+// Uso: CHROMIUM=... URL=http://127.0.0.1:5206/ node juego/herramientas/t2500_pueblo_vivo.cjs [pc|movil] [zonas] [etiqueta]
+//   FOTOS=1 saca las tiras de cada PNJ (12 cuadros) y la vista de cada pueblo en /tmp/requiem-pruebas/dinamica/pueblo/<etiqueta>.
+//   BANDERAS=__puebloQuieto el antes (no se revisa el oficio, solo los clics).
+const { entrar } = require('./comun_pruebas.cjs');
+const fs = require('fs');
+const vista = process.argv[2] || 'pc';
+const ZONAS = (process.argv[3] || 'a1_refugio,a2_oasis,a3_muelle,a4_fortin,a5_bastion,a6_barco,a7_campamento').split(',');
+const ET = process.argv[4] || 'ahora';
+const DIR = `/tmp/requiem-pruebas/dinamica/pueblo/${ET}_${vista}`; fs.mkdirSync(DIR, { recursive: true });
+const ANTES = (process.env.BANDERAS || '').includes('__puebloQuieto');
+let fallas = 0; const ok = (n, c, x = '') => { console.log((c ? 'ok   ' : 'FALLA') + ' ' + n + ' ' + (typeof x === 'string' ? x : JSON.stringify(x))); if (!c) fallas++; };
+(async () => {
+  const { b, p, tap, errs, tactil } = await entrar(vista, 'templario', 40, process.env.URL || 'http://127.0.0.1:5206/', 'd.actosHechos=[1,2,3,4,5,6];d.acto=7;d.misiones=Object.assign(d.misiones||{}, {});');
+  const est = () => p.evaluate(() => window.__pueblo());
+  // el héroe a un sitio libre a `r` celdas de (x, y) por el lado de la cámara (así queda en pantalla y lejos del panel)
+  const ponerHeroe = (x, y, r) => p.evaluate(([x, y, r]) => { const j = window.__juego(), z = j.zona; for (let k = 0; k < 40; k++) { const a = 0.6 + k * 0.37, X = Math.floor(x + Math.cos(a) * r), Y = Math.floor(y + Math.sin(a) * r); if (X > 2 && Y > 2 && X < z.W - 2 && Y < z.H - 2 && !z.bloq[Y * z.W + X]) { const h = j.heroe; h.x = X + 0.5; h.y = Y + 0.5; h.camino = null; h.destino = null; h.hablar = null; return [X, Y]; } } return null; }, [x, y, r]);
+  // (la nube va cargada y el juego corre a veces a un tercio: se espera en tiempo del juego, no del reloj)
+  const esperar = (seg) => p.evaluate(async (seg) => { const t0 = window.__juego().t, r0 = performance.now(); while (window.__juego().t - t0 < seg && performance.now() - r0 < seg * 6000) await new Promise((r) => setTimeout(r, 50)); }, seg);
+  const resumen = [];
+  for (const zid of ZONAS) {
+    await p.evaluate((z) => window.__ir(z, 'centro'), zid); await p.waitForTimeout(2500);
+    let e0 = await est();
+    // el héroe lejos de todos (a 16 del medio del pueblo) para ver a cada uno en lo suyo
+    const cx = e0.reduce((a, n) => a + n.x, 0) / e0.length, cy = e0.reduce((a, n) => a + n.y, 0) / e0.length;
+    await p.evaluate(([x, y]) => { const j = window.__juego(), z = j.zona, h = j.heroe; let mejor = null, md = -1;
+      // el sitio libre a 15 a 24 del medio que quede más lejos de todos los PNJ y de las rutas de los que caminan
+      const gente = window.__pueblo().flatMap((n) => n.ruta ? [[n.ruta[0][0], n.ruta[0][1]], [n.ruta[1][0], n.ruta[1][1]], [n.x, n.y]] : [[n.x, n.y]]);
+      for (let k = 0; k < 160; k++) { const a = k * 0.39, r = 15 + (k % 10), X = Math.floor(x + Math.cos(a) * r), Y = Math.floor(y + Math.sin(a) * r); if (X < 3 || Y < 3 || X > z.W - 3 || Y > z.H - 3 || z.bloq[Y * z.W + X]) continue; const d = Math.min(...gente.map(([a, b]) => Math.hypot(a - X, b - Y))); if (d > md) { md = d; mejor = [X, Y]; } }
+      if (mejor) { h.x = mejor[0] + 0.5; h.y = mejor[1] + 0.5; h.camino = null; h.destino = null; } }, [cx, cy]); await esperar(4);
+    // 24 s de muestras cada 0,25 s: dónde está cada uno, qué hace y si pisa algo
+    const muestras = await p.evaluate(async () => { const out = []; for (let i = 0; i < 96; i++) { const t0 = window.__juego().t, r0 = performance.now(); while (window.__juego().t - t0 < 0.25 && performance.now() - r0 < 2000) await new Promise((r) => setTimeout(r, 30)); const j = window.__juego(), z = j.zona; out.push(window.__pueblo().map((n) => ({ ...n, bloq: z.bloq[Math.floor(n.y) * z.W + Math.floor(n.x)] }))); } return out; });
+    const ids = muestras[0].map((n) => n.id);
+    for (const id of ids) {
+      const s = muestras.map((m) => m.find((n) => n.id === id)).filter(Boolean);
+      const of = s[0].oficio, ruta = s[0].ruta;
+      const accs = [...new Set(s.map((n) => n.acc))];
+      const pisa = s.filter((n) => n.bloq === 1 || n.bloq === 2).length;
+      const x0 = Math.min(...s.map((n) => n.x)), x1 = Math.max(...s.map((n) => n.x)), y0 = Math.min(...s.map((n) => n.y)), y1 = Math.max(...s.map((n) => n.y));
+      const anda = s.filter((n) => n.acc === 'caminar').length;
+      let pasos = 0; for (let i = 1; i < s.length; i++) pasos += Math.hypot(s[i].x - s[i - 1].x, s[i].y - s[i - 1].y);
+      resumen.push({ zid, id, of, accs, ruta: ruta ? ruta[2] : 0, pasos: +pasos.toFixed(1), caja: +Math.max(x1 - x0, y1 - y0).toFixed(1) });
+      ok(`${zid} ${id} no pisa nada`, pisa === 0, `${pisa} muestras sobre algo`);
+      if (ANTES) continue;
+      if (of) ok(`${zid} ${id} trabaja (${of})`, s.filter((n) => n.acc === of).length > s.length * 0.7, accs);
+      if (ruta) { ok(`${zid} ${id} camina`, anda > 10 && pasos > 6, `anda ${anda}/${s.length}, ${pasos.toFixed(1)} celdas`); ok(`${zid} ${id} no se va lejos`, Math.max(x1 - x0, y1 - y0) < 17, `caja ${Math.max(x1 - x0, y1 - y0).toFixed(1)}`); }
+      if (!of && !ruta && !ANTES) console.log(`     ${zid} ${id}: en su reposo`);
+    }
+    // ¿tiene cada pueblo quien camine?
+    if (!ANTES) ok(`${zid} alguien camina`, resumen.some((r) => r.zid === zid && r.ruta > 0));
+    if (process.env.FOTOS) {
+      await p.screenshot({ path: `${DIR}/${zid}_lejos.png` });
+      // tiras: 12 cuadros de cada PNJ (cada 0,14 s), recortados alrededor de él
+      for (const id of ids) {
+        const pos = await p.evaluate((id) => { const n = window.__juego().npcs.find((q) => q.npc === id); return n ? [n.x, n.y] : null; }, id); if (!pos) continue;
+        await ponerHeroe(pos[0], pos[1], 9); await esperar(3.2);
+        for (let k = 0; k < 12; k++) {
+          const c = await p.evaluate((id) => { const n = window.__juego().npcs.find((q) => q.npc === id); return window.__aPant(n.x, n.y - 0.9); }, id);
+          await p.screenshot({ path: `${DIR}/tira_${zid}_${id}_${String(k).padStart(2, '0')}.png`, clip: { x: Math.max(0, c[0] - 70), y: Math.max(0, c[1] - 90), width: 140, height: 150 } });
+          await esperar(0.14);
+        }
+      }
+    }
+    // clic de verdad en cada uno mientras trabaja o camina: le habla, deja lo suyo y lo mira; al irse vuelve a lo suyo
+    for (const id of ids) {
+      const pos = await p.evaluate((id) => { const n = window.__juego().npcs.find((q) => q.npc === id); return [n.x, n.y]; }, id);
+      await ponerHeroe(pos[0], pos[1], 5.6); await esperar(3);
+      const antes = (await est()).find((n) => n.id === id);
+      const c = await p.evaluate((id) => { const n = window.__juego().npcs.find((q) => q.npc === id); return window.__aPant(n.x, n.y - 0.45); }, id);
+      if (tactil) await p.touchscreen.tap(c[0], c[1]); else { await p.mouse.move(c[0], c[1]); await p.waitForTimeout(120); await p.mouse.click(c[0], c[1]); }
+      let abierto = false;
+      for (let k = 0; k < 60 && !abierto; k++) { await p.waitForTimeout(200); abierto = await p.evaluate((id) => window.__ui.npc === id && !!(window.__ui.izq || window.__ui.der), id); }
+      const mientras = (await est()).find((n) => n.id === id);
+      const mira = await p.evaluate((id) => { const j = window.__juego(), n = j.npcs.find((q) => q.npc === id), h = j.heroe; const a = Math.atan2(h.y - n.y, h.x - n.x), V = { se: [1, 0], s: [1, 1], so: [0, 1], o: [-1, 1], no: [-1, 0], n: [-1, -1], ne: [0, -1], e: [1, -1] }[n.dir]; const b = Math.atan2(V[1], V[0]); return Math.abs(((a - b) * 180 / Math.PI + 540) % 360 - 180); }, id);
+      const pk = abierto ? null : await p.evaluate(() => [window.__pick && window.__pick(), window.__ui.izq, window.__ui.der, window.__ui.npc]);
+      if (!abierto) await p.screenshot({ path: `${DIR}/falla_${zid}_${id}.png` });
+      ok(`${zid} ${id} se le habla con ${tactil ? 'un toque' : 'un clic'} mientras ${antes.acc}`, abierto, abierto ? antes.acc : { acc: antes.acc, pick: pk });
+      if (!ANTES && abierto) ok(`${zid} ${id} deja lo suyo y mira al héroe`, mientras.acc === 'quieto' && mira <= 46, `${mientras.acc}, ${mira.toFixed(0)}°`);
+      if (process.env.FOTOS && abierto) await p.screenshot({ path: `${DIR}/habla_${zid}_${id}.png` });
+      await p.evaluate(() => { window.__ui.izq = null; window.__ui.mapa = false; window.__ui.der = null; window.__ui.npc = null; });
+      if (!ANTES && (antes.oficio || antes.ruta)) {
+        const hp = await p.evaluate(() => [window.__juego().heroe.x, window.__juego().heroe.y]);
+        await ponerHeroe(hp[0], hp[1], 0.01); await p.evaluate((id) => { const j = window.__juego(), n = j.npcs.find((q) => q.npc === id), h = j.heroe; const dx = h.x - n.x, dy = h.y - n.y, l = Math.hypot(dx, dy) || 1; for (let k = 0; k < 48; k++) { const r = [12, 10, 8][k % 3], an = Math.atan2(dy, dx) + Math.floor(k / 3) * 0.4 * (k % 2 ? 1 : -1), X = Math.floor(n.x + Math.cos(an) * r), Y = Math.floor(n.y + Math.sin(an) * r); if (X > 1 && Y > 1 && X < j.zona.W - 1 && Y < j.zona.H - 1 && !j.zona.bloq[Y * j.zona.W + X]) { h.x = X + 0.5; h.y = Y + 0.5; h.camino = null; h.destino = null; return; } } }, id);
+        let vuelve = false; for (let k = 0; k < 80 && !vuelve; k++) { await p.waitForTimeout(250); const n = (await est()).find((q) => q.id === id); vuelve = n.acc !== 'quieto' || (n.ruta && !n.conHeroe); }
+        ok(`${zid} ${id} vuelve a lo suyo`, vuelve);
+      }
+    }
+  }
+  fs.writeFileSync(`${DIR}/resumen.json`, JSON.stringify(resumen, null, 1));
+  const malos = errs.filter((e) => !/favicon|ERR_ABORTED/.test(e)); ok('sin errores en la página', !malos.length, malos.slice(0, 4));
+  console.log(fallas ? `${fallas} FALLAS` : 'TODO BIEN'); await b.close(); process.exit(fallas ? 1 : 0);
+})();

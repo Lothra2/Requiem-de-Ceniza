@@ -11,6 +11,7 @@ import { LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { cuadrosPiso, variantePiso, cuadrosHeroe, cuadrosMonstruo, objetoMeta, dibujar, dibujarTenido, manifiesto, precargar, relDe, siSePierdeLaTarjeta, type Cuadro } from '../motor/assets';
 import type { Juego, Ent, Monstruo, Efecto, Mancha } from '../juego/mundo';
 import { CUADROS, DIRS, DIR_VEC, ZANCADA, ALTO_CLASE } from '../juego/mundo';
+import { vistaPnj, FPS_OFICIO } from '../juego/pueblo_vivo';
 import { sensacionDe, cuadroAtaque } from '../juego/sensacion';
 import { animClase, zancadaClase, zancadaCorrerMonstruo } from '../juego/anim';
 import ZANCADA_MONSTRUO from '../../../src/engine/gotico/datos/zancada_monstruos.json';
@@ -125,6 +126,8 @@ function zancadaDe(e: Ent, acc: string): number {
 }
 /** Cuánto tarda en caer un cuerpo horneado con intermedios: el jefe más (su peso se ve en la caída). */
 const durMorir = (e?: Ent) => ((e as any)?.def?.jefe || (e as any)?.def?.sprite?.startsWith?.('jefe_') ? 1.3 : 0.8);
+/** El PNJ que se está dibujando trabaja o camina (pueblo vivo): su acción y su reloj. */
+let npcVivo: { sprite: string; acc: string; t: number } | null = null;
 const fr = (acc: string, t: number, dur: number, e?: Ent, accPies?: string, nReal?: number) => {
   // los cuadros que de verdad tiene la animación (los héroes traen 12 al atacar y correr, los monstruos 8)
   const n = nReal || (CUADROS[acc as keyof typeof CUADROS] ?? 8);
@@ -1228,7 +1231,13 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   formaVista = vf?.cuerpo ?? null;
   if (e.tipo === 'heroe' && formaVista) { acc = accForma(acc) as any; fs = cuadrosForma(formaVista, acc, e.dir, (e as any).rumbo); }
   else if (e.tipo === 'heroe') fs = sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir);
-  else if (e.tipo === 'npc') fs = cuadrosMonstruo(NPCS[(e as any).npc]?.sprite ?? (e as any).npc, 'quieto', e.dir);
+  else if (e.tipo === 'npc') {
+    // (pueblo vivo: el oficio o el andar, si está horneado; si no, el reposo de siempre)
+    const vp = vistaPnj(e as any);
+    npcVivo = null;
+    if (vp) { const ff = cuadrosMonstruo(vp.sprite, vp.acc, e.dir); if (ff.length) { fs = ff; npcVivo = vp; acc = vp.acc as any; } else fs = cuadrosMonstruo(NPCS[(e as any).npc]?.sprite ?? (e as any).npc, 'quieto', e.dir); }
+    else fs = cuadrosMonstruo(NPCS[(e as any).npc]?.sprite ?? (e as any).npc, 'quieto', e.dir);
+  }
   else {
     // el monstruo se dibuja con su estado visible (con tiempo mínimo entre quieto y caminar)
     const av = (m as any).accVis; if (av && (av === 'quieto' || av === 'caminar' || av === 'correr') && (acc === 'quieto' || acc === 'caminar' || acc === 'correr')) acc = av;
@@ -1252,6 +1261,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   let i: number;
   if ((e.tipo === 'monstruo' || e.tipo === 'invocado') && (m as any).surgiendo > 0) { const T = (m as any).surgeT ?? 1.2; i = Math.max(0, fs.length - 1 - Math.floor(((T - (m as any).surgiendo) / T) * 1.05 * fs.length)); }
   else if ((e as any).estado === 'surgir') return;
+  else if (e.tipo === 'npc' && npcVivo) i = npcVivo.acc === 'caminar' ? Math.floor((npcVivo.t / (ZANCADA.caminar * ((manifiesto().za as any)?.[npcVivo.sprite] ?? 1))) * fs.length) % fs.length : Math.floor(npcVivo.t * (FPS_OFICIO[npcVivo.acc] ?? 7)) % fs.length;
   else i = fr(acc, e.muerto && (e as any).mElem === 'frio' ? Math.max(0, e.t - 0.45) : e.muerto && (e as any).mElem === 'rayo' ? Math.max(0, e.t - 0.55) : e.t, e.dur, e, acc === 'correr' && e.tipo !== 'heroe' && !cuadrosMonstruo(m.def.sprite, 'correr', e.dir).length ? 'caminar' : acc, fs.length);
   // (héroe vivo: el gesto del reposo y la caída lenta, render/heroe_vivo.ts)
   if (e.tipo === 'heroe' && !formaVista) { const cv = cuadrosHeroeVivo(j, e, acc, fs); if (cv) { fs = cv.fs; i = cv.i; } }
@@ -1442,7 +1452,10 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (e.tipo === 'heroe' && !e.muerto && !camCine.on) { auraHeroe(j, px, py, tiempo, false); if (!tajoPend) torbellinoAro(ctx, j, px, py, tiempo, false); }
   // zona de clic
   // los aliados (Thor, invocados, escoltas) no se eligen con el clic: el clic los atraviesa
-  if (!e.muerto && e.tipo !== 'heroe' && !(e as any).dueno) picks.push({ tipo: e.tipo === 'npc' ? 'npc' : 'monstruo', ref: e, x0: px - q.ax * esc + q.w * esc * 0.2, y0: py - q.ay * esc, x1: px - q.ax * esc + q.w * esc * 0.8, y1: py + 6, prof: e.x + e.y });
+  // (pueblo vivo: la gente que camina o trabaja se toca más fácil, con una caja pareja alrededor del cuerpo y no del cuadro, que
+  // cambia con el martillo en alto; los chicos como Tomás no se escapan del clic)
+  if (!e.muerto && e.tipo === 'npc' && !(window as any).__puebloQuieto) { const ax = Math.max(q.w * esc * 0.3, 13 * esc), alto = Math.max(q.ay * esc, 52 * esc); picks.push({ tipo: 'npc', ref: e, x0: px - ax, y0: py - alto, x1: px + ax, y1: py + 8, prof: e.x + e.y }); }
+  else if (!e.muerto && e.tipo !== 'heroe' && !(e as any).dueno) picks.push({ tipo: e.tipo === 'npc' ? 'npc' : 'monstruo', ref: e, x0: px - q.ax * esc + q.w * esc * 0.2, y0: py - q.ay * esc, x1: px - q.ax * esc + q.w * esc * 0.8, y1: py + 6, prof: e.x + e.y });
   // frase del jefe
   // (la frase del jefe ya no se escribe acá, dentro del orden del mundo: las rocas de delante la tapaban. Va encima, ver frasesMonstruos)
   // la barra de vida va a la altura de la cabeza del cuerpo quieto (el de ataque sube y bajaba la barra a cada cuadro)

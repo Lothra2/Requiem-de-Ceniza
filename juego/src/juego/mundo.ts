@@ -60,6 +60,7 @@ import { componerSueno } from './sueno_coro';
 import { asignarMaldiciente, pasoMaldiciones } from './maldiciones';
 import { gastoAguante, puedeCorrer } from './aguante';
 import { actualizarMerc, mercMuere } from './merc';
+import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
 /** Rumbo en el piso: 0° = se (x+), 45° = s, 90° = so ... */
 export function dirDe(dx: number, dy: number): Dir {
@@ -391,6 +392,7 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
   h.d.zona = zid; h.d.acto = def.acto;
   if (def.tipo === 'pueblo') { h.vida = h.vidaMax; h.mana = h.c.manaMax; }
   j.npcs = def.tipo === 'pueblo' ? crearNpcs(j.zona, j.heroe.d) : [];
+  if (def.tipo === 'pueblo') prepararPueblo(j); // (pueblo vivo: oficios, talleres y los que caminan; `__puebloQuieto` lo apaga)
   j.jefe = null;
   if (def.tipo === 'pueblo' && !h.d.viajes.includes(zid)) h.d.viajes.push(zid);
   // misión de llegar
@@ -725,6 +727,8 @@ function gastarCargas(h: Heroe, e?: Elemento): Elemento[] {
 }
 const mios = (j: Juego, id?: string) => j.monstruos.filter((m) => m.dueno && !m.muerto && (!id || m.invocaId === id));
 
+/** El sonido de algo del mundo, con su paneo y su distancia al héroe (lo usa también el pueblo vivo). */
+export const sonarEn = (j: Juego, id: string, x: number, y: number, vol = 1, tono?: number) => sonar(j, id, x, y, vol, tono);
 function sonar(j: Juego, id: string, x?: number, y?: number, vol = 1, tono?: number) {
   const h = j.heroe;
   let pan = 0, d = 0;
@@ -2126,11 +2130,8 @@ export function actualizar(j: Juego, dt: number) {
     if (dist(m.x, m.y, o.rx, o.ry) > 0.8) { ponerMancha(j, { x: m.x + (R() - 0.5) * 0.3, y: m.y + (R() - 0.5) * 0.3, r: 0.12 + R() * 0.12, color: colorSangre(m), t: 0, tipo: 'sangre', forma: 'rastro', ang: Math.atan2(m.y - o.ry, m.x - o.rx), sem: Math.floor(R() * 8), pal: paletaDe(m) }); o.rx = m.x; o.ry = m.y; }
   }
   // los PNJ te siguen con la mirada cuando te acercas (giran por sectores, sin saltos) y vuelven a lo suyo cuando te vas
-  for (const n of j.npcs) {
-    n.t += dt; const o = n as any; o.dir0 ??= n.dir;
-    if (dist(n.x, n.y, h.x, h.y) < 5) { o.tCerca = j.t; girarHacia(n, h.x - n.x, h.y - n.y, dt * 0.45); }
-    else if (j.t - (o.tCerca ?? -9) > 2.5 && n.dir !== o.dir0) { const [vx, vy] = DIR_VEC[o.dir0] ?? [0, 1]; girarHacia(n, vx, vy, dt * 0.3); }
-  }
+  // (pueblo vivo, juego/pueblo_vivo.ts: trabajan, caminan y te miran; con `__puebloQuieto`, lo de antes)
+  if (!actualizarPueblo(j, dt)) for (const n of j.npcs) { n.t += dt; quietoMirando(j, n, dt); }
   actualizarProyectiles(j, dt);
   actualizarAreas(j, dt);
   // cuervos

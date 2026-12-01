@@ -396,6 +396,8 @@ function controlar(jj: Juego, dt: number) {
   if (ui.izq === 'cofre' && dist(h.x, h.y, (ui as any).cofreX ?? h.x, (ui as any).cofreY ?? h.y) > 4) ui.izq = null;
   if (ui.izq !== 'cofre' && (ui as any).baul) { (ui as any).baul.v = 'cerrado'; (ui as any).baul = null; Sonido.efecto('puerta', { vol: 0.5 }); }
   pickEncima = ui.sobreUI ? null : encimaDe();
+  // (pueblo vivo: el que camina se para mientras tengas el puntero encima, así no se escapa del clic)
+  for (const n of jj.npcs) (n as any).encima = pickEncima?.tipo === 'npc' && pickEncima.ref === n;
   const [mx, my] = aMundo(E.x / ZM, E.y / ZM);
   // (objetos de Diablo 2) apuntando un frasco: el clic en el mundo lo tira
   if (controlTiro(jj, mx, my, ui.sobreUI, E.clicIzq, E.clicDer, pulso('Escape'))) { E.clicIzq = false; E.clicDer = false; return; }

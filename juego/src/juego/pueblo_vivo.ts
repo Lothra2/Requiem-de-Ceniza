@@ -102,10 +102,13 @@ export function prepararPueblo(j: Juego) {
   // 1) nadie encima de otro ni detrás de algo: en los actos 6 y 7 hay más gente que lugares en el anillo y Hald quedaba
   //    parado sobre Lys, y Hollin quedaba detrás de un estandarte
   /** ¿Algo que bloquea justo delante, del lado de la cámara (un estandarte, una carpa)? Lo taparía. */
-  const tapado = (x: number, y: number) => !pasable(z, Math.floor(x) + 1, Math.floor(y) + 1) || !pasable(z, Math.floor(x) + 1, Math.floor(y)) || !pasable(z, Math.floor(x), Math.floor(y) + 1) || !pasable(z, Math.floor(x) + 2, Math.floor(y) + 2);
+  const altos = z.objetos.filter((o) => !/decal|charco|planta|flores|sendero|escalon|alfombra|sangre|mancha|huella|charca|toldo/.test(o.id));
+  const tapado = (x: number, y: number) => !pasable(z, Math.floor(x) + 1, Math.floor(y) + 1) || !pasable(z, Math.floor(x) + 1, Math.floor(y)) || !pasable(z, Math.floor(x), Math.floor(y) + 1) || !pasable(z, Math.floor(x) + 2, Math.floor(y) + 2)
+    // (y lo alto que no bloquea pero se pinta delante: un estandarte, una barricada de tablas)
+    || altos.some((o) => { const dp = o.cx + o.cy - x - y, dl = Math.abs(o.cx - o.cy - x + y); return dp > 0.3 && dp < 6 + (o.hw + o.hh) / 2 && dl < 1.1 + (o.hw + o.hh) / 2; });
   for (const n of j.npcs) if (gente(n.x, n.y, n) || tapado(n.x, n.y)) {
     let mejor: [number, number] | null = null, md = 1e9;
-    for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) { const X = Math.floor(n.x) + dx, Y = Math.floor(n.y) + dy; if (!holgada(z, X, Y) || gente(X + 0.5, Y + 0.5, n) || tapado(X + 0.5, Y + 0.5)) continue; const d = Math.hypot(dx, dy); if (d < md) { md = d; mejor = [X, Y]; } }
+    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) { const X = Math.floor(n.x) + dx, Y = Math.floor(n.y) + dy; if (!holgada(z, X, Y) || gente(X + 0.5, Y + 0.5, n) || tapado(X + 0.5, Y + 0.5)) continue; const d = Math.hypot(dx, dy); if (d < md) { md = d; mejor = [X, Y]; } }
     if (mejor) { n.x = mejor[0] + 0.5; n.y = mejor[1] + 0.5; }
   }
   for (const n of j.npcs) ocupadas.add(Math.floor(n.y) * z.W + Math.floor(n.x));
@@ -147,12 +150,14 @@ function rutaEntre(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [numb
   // de la orilla de uno (del lado del otro) y llega a la orilla del otro
   const cand = z.objetos.filter((o) => LUGAR.test(o.id) && Math.hypot(o.cx - n.x, o.cy - n.y) < (flojo ? 26 : 20));
   let mejor: [number, number][] | null = null, mlen = 0;
-  const orilla = (A: ObjZ, B: ObjZ) => { const dx = B.cx - A.cx, dy = B.cy - A.cy, l = Math.hypot(dx, dy) || 1, r = Math.max(A.hw, A.hh) / 2 + 1.5; return celdaHolgada(z, A.cx + (dx / l) * r, A.cy + (dy / l) * r, ocupadas, 3); };
+  const orilla = (A: ObjZ, B: ObjZ) => { const dx = B.cx - A.cx, dy = B.cy - A.cy, l = Math.hypot(dx, dy) || 1, r = Math.max(A.hw, A.hh) / 2 + 1.5; return celdaHolgada(z, A.cx + (dx / l) * r, A.cy + (dy / l) * r, ocupadas, flojo ? 5 : 3); };
+  // (en las puntas se queda parado 3 a 7 s: ni cerca de otro ni delante o detrás de él en la pantalla, que se roba el clic)
+  const tapa = (q: [number, number]) => otros.some(([a, b]) => { const dx = a - q[0] - 0.5, dy = b - q[1] - 0.5; return Math.hypot(dx, dy) < (flojo ? 2 : 2.6) || (!flojo && Math.abs(dx - dy) < 1.7 && Math.abs(dx + dy) < 4.6); });
   for (let a = 0; a < cand.length; a++) for (let b = a + 1; b < cand.length; b++) {
     const A = cand[a], B = cand[b], d = Math.hypot(A.cx - B.cx, A.cy - B.cy);
-    if (d < 6 || d > 20) continue;
+    if (d < 6 || d > (flojo ? 24 : 20)) continue;
     const pa = orilla(A, B), pb = orilla(B, A);
-    if (!pa || !pb || Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) < 4) continue;
+    if (!pa || !pb || Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) < 4 || tapa(pa) || tapa(pb)) continue;
     const c = buscarCamino(z, pa[0] + 0.5, pa[1] + 0.5, pb[0] + 0.5, pb[1] + 0.5, 3000);
     if (!c || (c as { parcial?: boolean }).parcial) continue;
     // (el camino viene en tramos rectos: se mide y se revisa a media celda)
@@ -232,6 +237,8 @@ function avanzarOficio(j: Juego, n: Npc, v: Vivo, dt: number) {
 
 function caminar(j: Juego, n: Npc, v: Vivo, dt: number) {
   const r = v.ruta!;
+  // con el puntero encima se queda donde está (y te mira de reojo si estás cerca)
+  if ((n as unknown as { encima?: boolean }).encima) { v.accVis = 'quieto'; return; }
   if ((v.pausa ?? 0) > 0) {
     v.pausa! -= dt; v.accVis = 'quieto';
     // en la parada mira hacia lo que vino a ver (el fuego, el pozo) y respira

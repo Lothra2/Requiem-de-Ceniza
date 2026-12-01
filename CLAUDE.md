@@ -3765,3 +3765,23 @@ trabajaba, y en los actos 6 y 7 (ocho o nueve PNJ para siete lugares) Hald queda
   con el `golpe_metal` de siempre, un poco más agudo: nadie lo oyó con oídos humanos. Vigdis viva (actos 5 a 7) no trabaja.
   Los poses se miraron en láminas a escala del juego; de cerca, el `of_remover` sin vara se lee poco (las manos juntas en
   círculo) y la olla lo explica. No hay textos nuevos.
+
+## Arreglos del 1 dic 2026 (rama `arreglos`)
+
+- **La catedral con bloques de luz** (Rick: el héroe detrás de la catedral, al pegar con la espada de fuego "sale algo raro").
+  Al abrir la ventana de lo alto (`render/recorte.ts`), la pieza con bruma (`q.ay > 200`, que se pinta sin relieve con `conBruma`)
+  pintaba su relieve encima de todo el rectángulo del sprite, y la luz del arma encendía bloques de canto duro. Ahora la ventana
+  no pinta relieve en una pieza con bruma (`escena.ts`). `__relieveVentana` vuelve a lo de antes. Publicado en `8dac76e`.
+- **La llama del arma con la hoja parada** (Rick: "desde este ángulo la flama no se ve bien", el templario mirando al sur, y
+  por eso en la vigilia). El fuego de Doom del arma (`armaArdeViva` en `fuego_especial.ts`) siembra calor a lo largo del tramo
+  vivo: con la hoja de lado son muchas celdas y sube una llama ancha, pero con la hoja parada en pantalla (rumbos s, so, n y el
+  golpe de arriba) la siembra era una columna de una celda y salían palitos amarillos. Ahora, según lo parada que está la hoja
+  (`dy / (dx + dy)`), siembra 1 a 3 celdas a cada lado (más tibias y con huecos que cambian cada 4 cuadros) y la llama sube un
+  poco más alta. Con la hoja de lado no cambia. `__llamaFina` vuelve a lo de antes. Revisado con t870 en las 18 familias de
+  arma, fuego y sombra, rumbos s, so, n y e, quieto, golpe y caminar (láminas en `/tmp/requiem-pruebas/armas/lam_<elemento>_<rumbo>_p*.png`,
+  fino arriba y nuevo abajo), los demás elementos (frío, rayo, veneno, luz, sangre, acero; `lam_otros_*.png`, sin cambios) y la
+  vigilia en pc y teléfono (t1100).
+- **El clic a la gente del pueblo** (`encimaDe` en `main.ts`): con la gente que camina, dos cajas de clic se enciman y ganaba la
+  de más profundidad (Qadir pasando delante de Nahla se llevaba el clic). Entre dos PNJ gana el que tiene el cuerpo más cerca del
+  cursor (5 puntos de empate, ahí la profundidad). `__pickPnjViejo` vuelve a lo de antes. t2500 pc y movil pasan (antes fallaba
+  en el Oasis).

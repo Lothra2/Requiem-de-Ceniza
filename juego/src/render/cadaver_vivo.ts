@@ -5,7 +5,7 @@
 // segunda vez sale al toque. Mientras se pinta va el horneado de salida. Con el equipo de salida, lo horneado tal cual.
 // `__cadaverSalida` vuelve a lo de antes (siempre lo horneado).
 import type { Cuadro } from '../motor/assets';
-import { pintarSuelto, progresoPintura } from '../motor/pintor';
+import { pintarSuelto, cuadrosDeFirma, progresoPintura } from '../motor/pintor';
 import { cuerpoDe, equipoVisual, firmaVisual, type CadaverGuardado, type DatosHeroe } from '../juego/heroe';
 
 const VER = 'p' + __PINTOR__;
@@ -36,32 +36,64 @@ async function escribir(k: string, v: any) {
 const aLienzo = (data: Uint8ClampedArray, w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), w, h), 0, 0); return c; };
 const deCrudo = (r: any): Cuadro => ({ img: aLienzo(r.data, r.w, r.h), atlas: '', x: 0, y: 0, w: r.w, h: r.h, ax: r.ax, ay: r.ay } as Cuadro);
 
+function guardar(k: string, q: Cuadro) { try { const cv = q.img as HTMLCanvasElement, data = cv.getContext('2d')!.getImageData(q.x, q.y, q.w, q.h).data; void escribir(k, { w: q.w, h: q.h, ax: q.ax, ay: q.ay, data }); } catch { /* nada */ } }
+
+/**
+ * Al caer (render/heroe_vivo.ts, una vez por muerte): el cuerpo que va a quedar es el de ahora, con lo puesto. Se guarda ya el
+ * último cuadro de morir de cada rumbo que el pintor del mundo tenga pintado (el rumbo del cuerpo sale al revivir), y los que
+ * falten se pintan de a uno mientras dura la muerte: al volver a la zona el cuerpo ya está.
+ */
+export async function precalentarCadaver(d: DatosHeroe) {
+  if ((window as any).__cadaverSalida || (window as any).__cadaverEspera) return;
+  const firma = firmaVisual(d); if (firma === 'base') return;
+  const faltan: string[] = [];
+  for (const dir of ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se']) {
+    const k = `${VER}|${d.clase}|${firma}|${dir}`; if (listos.get(k)) continue;
+    const ya = cuadrosDeFirma(firma, 'morir', dir);
+    if (ya?.length) { listos.set(k, ya[ya.length - 1]); guardar(k, ya[ya.length - 1]); } else faltan.push(dir);
+  }
+  for (const dir of faltan) {
+    const k = `${VER}|${d.clase}|${firma}|${dir}`; if (listos.get(k)) continue;
+    const vieja = await leer(k); if (vieja) { listos.set(k, deCrudo(vieja)); continue; }
+    const fs = await pintarSuelto(cuerpoDe(d), equipoVisual(d), 'morir', dir, 1, undefined, [ULTIMO_MORIR]);
+    if (fs?.[0]) { listos.set(k, fs[0]); guardar(k, fs[0]); }
+  }
+}
+
 /** El equipo visible de un cadáver (sus casillas, como si lo llevara puesto un héroe de esa clase). */
-const datosDe = (clase: string, c: CadaverGuardado) => ({ clase, equipo: c.equipo } as unknown as DatosHeroe);
+// (flojo del héroe: con el aspecto del héroe; antes salía con el cuerpo y la barba de la clase)
+const datosDe = (clase: string, c: CadaverGuardado, h?: DatosHeroe | null) => ({ clase, equipo: c.equipo, armas2: c.armas2, aspecto: (h as any)?.aspecto } as unknown as DatosHeroe);
 
 /**
  * El último cuadro de morir del cuerpo con lo que llevaba, si ya está pintado. Null: usar el horneado (equipo de salida,
  * mientras se pinta, o con la bandera). Pide pintarlo cuando el pintor de siempre terminó (no se pelean los núcleos).
  */
-export function cuadroCadaver(clase: string, c: CadaverGuardado, dir: string): Cuadro | null {
+export function cuadroCadaver(clase: string, c: CadaverGuardado, dir: string, h?: DatosHeroe | null): Cuadro | null {
   if ((window as any).__cadaverSalida) return null;
-  const d = datosDe(clase, c), firma = firmaVisual(d);
+  const d = datosDe(clase, c, (window as any).__cadaverEspera ? null : h), firma = firmaVisual(d);
   if (firma === 'base') return null;
   const k = `${VER}|${clase}|${firma}|${dir}`, v = listos.get(k);
   if (v !== undefined) return v === 'pintando' ? null : v;
-  if (pintando || progresoPintura < 1) return null;
+  // (flojo del héroe) el último cuadro de morir que ya pintó el pintor del mundo con ese mismo equipo, si está
+  const ya = cuadrosDeFirma(firma, 'morir', dir);
+  if (ya?.length && !(window as any).__cadaverEspera) { listos.set(k, ya[ya.length - 1]); guardar(k, ya[ya.length - 1]); return ya[ya.length - 1]; }
+  // (antes esperaba a que el pintor del mundo terminara: con el equipo recién cambiado, hasta un minuto con el de salida. Un
+  // cuadro solo cuesta poco: va ya, en su propio obrero. `__cadaverEspera` vuelve a lo de antes)
+  if (pintando || ((window as any).__cadaverEspera && progresoPintura < 1)) return null;
   listos.set(k, 'pintando'); pintando++;
   const fin = (q: Cuadro | null) => { listos.set(k, q); pintando--; (window as any).__cadaverPintados = ((window as any).__cadaverPintados ?? 0) + (q ? 1 : 0); };
   void (async () => {
     const t0 = performance.now();
     const ya = await leer(k);
     if (ya) { fin(deCrudo(ya)); (window as any).__cadaverMs = { idb: performance.now() - t0 }; return; }
-    const fs = await pintarSuelto(cuerpoDe(clase as any), equipoVisual(d), 'morir', dir, 1, undefined, [ULTIMO_MORIR]);
+    const fs = await pintarSuelto((window as any).__cadaverEspera ? cuerpoDe(clase as any) : cuerpoDe(d), equipoVisual(d), 'morir', dir, 1, undefined, [ULTIMO_MORIR]);
     const q = fs?.[0] ?? null;
     (window as any).__cadaverMs = { pinta: performance.now() - t0 };
-    if (q) { try { const cv = q.img as HTMLCanvasElement, data = cv.getContext('2d')!.getImageData(0, 0, q.w, q.h).data; void escribir(k, { w: q.w, h: q.h, ax: q.ax, ay: q.ay, data }); } catch { /* nada */ } }
+    if (q) guardar(k, q);
     fin(q);
   })();
   return null;
 }
 (window as any).__cadaverVivo = () => [...listos.entries()].map(([k, v]) => [k.slice(-40), v === 'pintando' ? 'pintando' : v ? `${v.w}x${v.h}` : null]);
+/** Las pruebas: olvida lo listo en memoria (lo de la IndexedDB queda). */
+(window as any).__olvidarCadaver = () => listos.clear();

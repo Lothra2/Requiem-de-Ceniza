@@ -276,6 +276,9 @@ function pista(id: string, txt: [string, string]) {
 
 async function empezarPartida(d: DatosHeroe) {
   try { localStorage.setItem('marca.ultimo', String(d.id)); } catch { /* nada */ }
+  // (flojo del héroe) el héroe del mundo se empieza a pintar ya, mientras carga la zona: la primera vez con un aspecto propio o
+  // un equipo nuevo así sale antes (lo que falte va en silueta, render/heroe_cuadros.ts, nunca el héroe de otro)
+  if (!(window as any).__sinPrecalentarHeroe) pintarHeroe(d.clase, cuerpoDe(d), equipoVisual(d), firmaVisual(d));
   olvidarZonas();
   // atajos: los que no tengan, se llenan con las habilidades aprendidas
   while (d.atajos.length < 10) d.atajos.push(null);

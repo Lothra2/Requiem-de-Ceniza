@@ -40,11 +40,13 @@ const hsh = (a: number, b: number, c = 0) => { let x = (a * 374761393 + b * 6682
 const lz = (w: number, h: number, d: Uint8ClampedArray) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.putImageData(new ImageData(d as any, w, h), 0, 0); return cv; };
 
 /** Las capas del desgaste de este cuadro (null si no hace falta o si no se pudo leer todavía). `esc`: puntos del cuadro por punto del cuadro del juego (el muñeco va a K). */
-export function capaDesgaste(q: Img, arma: number, armadura: number, esc = 1): CapasDesgaste | null {
+export function capaDesgaste(q: Img, arma: number, armadura: number, esc = 1, fuera?: Uint8Array | null): CapasDesgaste | null {
+  // (`fuera`: los puntos que no son armadura, del esqueleto del cuadro (render/partes_heroe.ts): la cara, la cabeza sin casco y
+  // las manos sin guantes. Sin eso el desgaste de la armadura apagaba también la cara)
   if (!arma && !armadura) return null;
   const im = q.img as any; if (!im || q.w < 2 || q.h < 2) return null;
   let m = capas.get(im); if (!m) { m = new Map(); capas.set(im, m); }
-  const k = `${q.x},${q.y},${q.w},${q.h}|${arma}${armadura}`;
+  const k = `${q.x},${q.y},${q.w},${q.h}|${arma}${armadura}${fuera ? 'f' + fuera.length : ''}`;
   if (m.has(k)) return m.get(k)!;
   const ahora = performance.now(); if (ahora - tic > 8) { tic = ahora; hechas = 0; }
   if (hechas >= 2) return null;
@@ -85,7 +87,7 @@ export function capaDesgaste(q: Img, arma: number, armadura: number, esc = 1): C
       else if (borde && hsh(cel, 18, arma) < 0.18) pon(MAR, o, 52, 44, 38, 230);
       else if (hsh(Math.floor(x / g), Math.floor(y / g), 31) < (rota ? 0.17 : 0.06)) pon(MAR, o, 116, 60, 28, 235);
       else if (rota && Math.abs(u - 0.58) * largo < 0.8 * g) pon(MAR, o, 30, 24, 20, 240);
-    } else if (armadura) {
+    } else if (armadura && !(fuera && fuera[i])) {
       // la armadura apagada: pierde saturación y sobre todo el brillo (lo claro no pasa del tope); rota, rayones y óxido
       const rota = armadura === 2, tp = rota ? 150 : 182;
       pon(MUL, o, rota ? 214 : 236, rota ? 206 : 230, rota ? 194 : 222, al);

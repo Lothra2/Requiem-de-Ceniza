@@ -164,6 +164,12 @@ const VOZ_MUERTE_DIOS: [string, string][] = [
   ['Duerme. Yo bebo por los dos.', 'Sleep. I will drink for both of us.'],
 ];
 let vozIdx = 0;
+/**
+ * La caída lenta está puesta: entonces al morir no va la quemadura de pantalla entera (`fx_trans_quemar`, un manto de bloques
+ * pardos sobre todo que tapaba al héroe justo cuando empieza a doblar las rodillas; va en tiempo real, así que con la cámara
+ * lenta lo tapaba aún más). La muerte ya tiene lo suyo: la caída, la Marca, el silencio. `__quemarMuerte` la vuelve a poner.
+ */
+export const muerteLenta = () => heroeVivo() && !W().__muerteVieja && !W().__quemarMuerte;
 /** Cuántos segundos tarda en caer el héroe (antes 0,57 s, a 14 cuadros por segundo). */
 export const CAE_S = 1.7;
 /** Desde cuándo se puede despertar (y cuándo sale el cartel): primero cae, calla el mundo y habla la Marca. */

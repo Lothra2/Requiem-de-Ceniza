@@ -79,8 +79,16 @@ export const ANIM_HEROE: Record<ClaseHeroe, Record<Accion, AnimAccion>> = Object
   }));
   return [c, accs];
 })) as Record<ClaseHeroe, Record<Accion, AnimAccion>>;
+/**
+ * Acciones de fuera del motor: los oficios de la gente de los pueblos (pueblo vivo, 1 dic 2026). Viven en
+ * `catalogo/oficios.ts`, que las registra aquí al cargarse: así se tocan sin cambiar la huella del pintor (`__PINTOR__`
+ * solo mira los .ts de esta carpeta) y nadie repinta su héroe. Arman la pose entera desde el cuadro, como el gesto.
+ */
+export interface AccionExtra { cuadros: number; pose: (p: Pose, f: number, arma: ArmaPose, mano?: ManoPose, porte?: Porte) => void }
+export const ACCIONES_EXTRA: Record<string, AccionExtra> = {};
 /** Cuadros de una acción: los del héroe si el cuerpo tiene estilo de clase, si no los de los monstruos (CUADROS). */
 export function cuadrosDe(acc: Accion, estilo?: Presentacion): number {
+  const ex = ACCIONES_EXTRA[acc as string]; if (ex) return ex.cuadros;
   return estilo ? ANIM_HEROE[CLASE_ESTILO[estilo]][acc].cuadros : CUADROS[acc];
 }
 /** Cuadro clave de una acción del héroe en el tiempo de la animación (0..1): el impacto cae justo en impacto / cuadros. */
@@ -237,6 +245,7 @@ export function pose(acc: Accion, f: number, arma: ArmaPose = 'una', estilo?: Pr
   const p: Pose = { torso: 4, giroTorso: 0, cabeza: 0, bajar: 0, avanza: 0, hombroD: [8, 10, 18], hombroI: [6, 10, 16], caderaD: [2, 4], caderaI: [-2, 4], caida: 0 };
   if ((arma === 'asta' || arma === 'segur') && acc !== 'atacar') arma = 'dos';
   // el tiempo de la acción (0..1): cada clase de héroe tiene sus cuadros (ANIM_HEROE); los monstruos, los de CUADROS
+  const ex = ACCIONES_EXTRA[acc as string]; if (ex) { ex.pose(p, f, arma, mano, porte); return p; }
   const n = cuadrosDe(acc, estilo), u = f / n;
   // morir va por tablas de 8 cuadros: si una clase tuviera otros, se reparte en esas 8 poses
   const f8 = acc === 'morir' ? (f * 8) / n : f;

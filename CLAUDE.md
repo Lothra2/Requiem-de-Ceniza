@@ -62,6 +62,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **El giro y el equipo nuevo** (rama `dinamica-giro`, 1 dic 2026): los monstruos giran pasando por los rumbos de en medio (nada
   de media vuelta de un cuadro al otro) y el equipo nuevo se ve de a rumbo apenas está pintado, empezando por hacia donde mira. Ver
   "El giro y el equipo nuevo (1 dic 2026)". No cambia `__PINTOR__`: nadie se repinta.
+- **Pueblo vivo** (rama `pueblo-vivo`, 1 dic 2026): la gente de los siete pueblos trabaja en su oficio (yunque, olla, libro,
+  esfera, guardia, canto, el azote de Ciro), uno por pueblo camina entre dos lugares y todos dejan lo suyo para mirar al héroe y
+  hablarle. Ver "Pueblo vivo". Toca `figura.ts` (el gancho de los oficios): los héroes con equipo se repintan solos una vez.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -3684,3 +3687,81 @@ guarda y **no se tocó `src/engine/gotico/` ni `motor/pintor.ts`**: `__PINTOR__`
   dio 1,32 a 1,75 con dos casos). Las poses se leen de a poco (4 por cuadro): el primer cambio de un cuerpo nuevo puede
   salir sin puente o con el arranque elegido entre lo que ya se leyó.
 
+## Pueblo vivo (1 dic 2026, rama `pueblo-vivo`)
+
+Rick quiere la dinámica de los personajes premium. Antes toda la gente de los siete pueblos se quedaba en su reposo (`quieto`,
+4 cuadros) donde la ponía el anillo de siete lugares alrededor del fuego, y solo giraba hacia el héroe. Nadie caminaba ni
+trabajaba, y en los actos 6 y 7 (ocho o nueve PNJ para siete lugares) Hald quedaba parado encima de Lys.
+
+- **Auditoría** (`datos/npcs.ts`, `GENTE`; el lugar sale de `pueblo()` en `zona.ts`: siete marcas `npc` en anillo, y
+  `crearNpcs` en `juego/mundo.ts` reparte por índice). Horneado: solo `quieto` en 8 rumbos (grupo `n`). Ciro va con el dibujo
+  del penitente y Vigdis viva con el de Vigdis. Por pueblo: 1 Odrán, Lys, Brannoc, Ysolde, Tomás, Ciro, Hald; 2 Qadir, Nahla,
+  Barzin, Ysolde, el cartógrafo, Hald; 3 Oyá, Tlalli, Jorun, Ysolde, Ixel, Hald; 4 Sigrun, Vigdis, Hakon, Ysolde, el niño de la
+  nieve, Hald; 5 Auren, Lys, Brannoc, Ysolde, Odrán, Hald (y Vigdis viva); 6 Oyá, Lys, Brannoc, Ysolde, Tarn, Nerea, Sor
+  Salitre, Hald (y Vigdis viva); 7 Auren, Lys, Brannoc, Ysolde, Mira, Eskel, Hollin, Hald (y Vigdis viva).
+- **Los oficios** (`src/engine/gotico/catalogo/oficios.ts`): `of_forjar` (12 cuadros, el martillo grande a dos manos por encima
+  de la cabeza y abajo sobre el yunque, rebota y mira la pieza; a una mano la izquierda sujeta la pieza y pega más corto),
+  `of_leer` (16, el libro delante del pecho, la cabeza baja y sigue los renglones, levanta la vista; con la derecha libre pasa la
+  hoja), `of_rezar` (16, el libro o las manos contra el pecho, la reverencia lenta y la mirada que sube), `of_remover` (12,
+  inclinada sobre la olla, las manos o la vara dan dos vueltas), `of_orbe` (16, la esfera alzada y la otra mano que la rodea),
+  `of_vigilar` (16, el peso de una pierna a la otra, la mirada que barre de lado a lado y el arma que se alza para mirarle el
+  filo), `of_cantar` (16, la cabeza arriba, el pecho que se llena y la mano libre que se abre) y `of_azotar` (12, el penitente
+  se echa el mangual por encima del hombro). Todos salen del reposo y vuelven a él. **Van en `catalogo/` a propósito**: figura.ts
+  solo tiene el gancho (`ACCIONES_EXTRA`, que mira `pose()` y `cuadrosDe()`) y los oficios se registran al cargarse ese archivo,
+  así que tocar un oficio no cambia `__PINTOR__`. El gancho sí lo cambió una vez: los héroes con equipo se repintan solos una vez.
+- **Quién hace qué** (`datos/pueblo_vivo.ts`, `OFICIO_PNJ` por id del dibujo y `CAMINANTES` por acto): forjan Brannoc, Barzin,
+  Jorun, Hakon y Tarn (este sobre un bote volcado); remueven la olla Nahla, Tlalli (con su vara) y Vigdis; rezan Lys, Sor Salitre
+  y Hollin; leen Odrán y el cartógrafo ciego; la esfera Ysolde y Mira; de guardia Hald, Sigrun y Oyá; canta Auren; Ciro se
+  azota. Caminan Tomás (1), Qadir (2), Ixel (3), el niño de la nieve (4), Odrán (5, en el acto 1 lee), Nerea (6) y Eskel (7).
+  Vigdis viva se queda en su reposo (es otro id).
+- **En el juego** (`juego/pueblo_vivo.ts`, `prepararPueblo` al entrar y `actualizarPueblo` cada cuadro; `__puebloQuieto`
+  vuelve a todo lo de antes): (1) nadie encima de otro ni tapado: el que tiene a otro a menos de 2,6 celdas, o delante o detrás
+  en la pantalla (el de adelante se robaba el clic), o algo que bloquea justo delante del lado de la cámara, o algo alto que
+  se pinta delante aunque no bloquee (Hollin quedaba detrás de un estandarte, Hald detrás de una barricada de tablas), se corre a la celda holgada más cercana. (2) El que trabaja con taller va al del pueblo más cercano a 20 celdas,
+  solo piezas bajas (`camp_yunque`, `camp_asador`, `mue_caldero`: detrás de la forja de piedra del bastión Brannoc quedaba
+  tapado entero), y si no hay, se le pone uno al lado con todo el anillo
+  libre (`tag: 'taller'`, `dato.npc`; el yunque, la olla con su asador o el bote volcado de Tarn; bloquea sus celdas). Se para
+  detrás del taller mirándolo en uno de los tres rumbos hacia la cámara (`RUMBOS_OFICIO`: so, s, se, los únicos horneados del
+  oficio). Los que trabajan sin taller lo hacen en su rumbo de siempre. (3) El que camina va y vuelve entre dos lugares del
+  pueblo (fuego, pozo, fuente, carpa, puesto, asador, carreta) a 6 a 20 celdas uno del otro, por un camino de 4 a 22 celdas
+  donde cada punto tiene 6 de sus 8 vecinas libres y no pasa a menos de 2,4 de otro PNJ, y las puntas (donde se para 3 a 7 s
+  mirando el lugar) no quedan delante ni detrás de nadie en la pantalla. Si no hay, una segunda vuelta más floja (los
+  pueblos apretados: el Barco Varado a veces). Nada de eso se guarda (la tumba y el taller viven en la zona mientras dura la sesión, como la tumba de siempre).
+- **Mirar al héroe**: a menos de 4,5 celdas el PNJ termina lo que hacía si le falta menos de 0,9 s (el martillo no se queda en
+  el aire), se da vuelta y lo mira en su reposo. Si el héroe va hacia él (`h.hablar`) o tiene su panel abierto (`hablando`, lo
+  pone main.ts cada cuadro con `ui.npc`) se queda quieto mirándolo aunque se aleje; el que camina se para ahí. Al irse (1,2 a
+  2,5 s lejos) vuelve a su rumbo de trabajo y retoma el bucle desde el primer cuadro.
+- **El yunque suena y echa chispas**: en el cuadro del golpe (`GOLPE_FORJA`) el metal (`golpe_metal`, 0,32, un poco agudo) y
+  nueve chispas de la pieza, solo a menos de 22 celdas del héroe.
+- **El que camina se para con el puntero encima** (`encima`, lo pone main.ts con `pickEncima`): así no se escapa del clic.
+- **El clic**: la gente del pueblo tiene una caja de clic pareja alrededor del cuerpo (al menos 26 puntos de ancho y 52 de
+  alto a escala 1), no del cuadro: el martillo en alto ya no la cambia y Tomás, que es chico, no se escapa.
+- **Horneado**: `OFICIOS=1 RELIEVE=1 GRUPOS=n SOLO=<ids> npx tsx juego/hornear/hornear.mts && python3
+  juego/hornear/atlas_webp.py` (`OFICIOS=1` no vuelve a pintar el reposo; con `SOLO` van a sus propios atlas). Los 26 ids
+  (los de `OFICIO_PNJ` más los que caminan, `penitente` incluido) en unos 2 min 20 s, 12,5 MB en webp. Un PNJ nuevo con oficio
+  necesita su fila en `OFICIO_PNJ`; uno que camina, en `CAMINANTES` (y su zancada sale de `man.za`). Lab sin servidor:
+  `npx tsx juego/herramientas/t2500_oficios_lab.mts <id[:acc]>,... [rumbos] [salida]` (láminas en `/tmp/requiem-pruebas/dinamica/lab`).
+- **Atlas de los pueblos** (`atlasZona` en main.ts): de cada PNJ su reposo y solo lo que hace en ese pueblo (su oficio o su
+  andar). Ojo: con `SOLO` cada PNJ queda en un atlas con todas sus acciones nuevas, así que se baja entero igual.
+- **Pruebas**: `t2500_pueblo_vivo.cjs [pc|movil] [zonas] [etiqueta]` (en los siete pueblos: nadie pisa nada en 24 s de juego,
+  cada uno con oficio trabaja, el que camina camina y no se va lejos, y con un clic o un toque de verdad a cada PNJ mientras
+  trabaja o camina se le habla, deja lo suyo, mira al héroe y vuelve a lo suyo al irse; espera en tiempo del juego porque la
+  nube cargada lo corre a un tercio; `FOTOS=1` las tiras de cada PNJ, `BANDERAS=__puebloQuieto` el antes) y
+  `python3 juego/herramientas/t2500_lamina.py <etiqueta>_<vista>` (una lámina por pueblo en
+  `/tmp/requiem-pruebas/dinamica/pueblo`). `t2501_pueblo_costo.cjs [pc|movil]`: memoria de los atlas, lo que cuesta el paso
+  (`__puebloMs`) y el cuadro. Ganchos: `__pueblo()` (qué hace cada uno), `__memoriaAtlas()`.
+- **Medidas** (1 dic 2026, la nube cargada por otras sesiones): el paso del pueblo vivo 0,03 a 0,08 ms por cuadro de media
+  (peor 0,4 a 4,7 ms, picos de la máquina). Atlas nuevos: 12,5 MB en webp; decodificados, lo que suma cada pueblo 4,5 a 7,6 MB
+  (16 en el Refugio, que tiene más gente). En el teléfono los pueblos quedan en 364 a 380 MB con y sin lo nuevo (lo sujeta
+  `cuidarMemoria` en 380). El cuadro entero en la nube va de 25 a 77 ms con y sin, sin diferencia que se pueda separar del
+  ruido. Con `__puebloQuieto` t2500 da 3 fallas que ya estaban: a Tomás (chico) no se le podía hacer clic y en el Barco Varado
+  el clic a Hald le hablaba a Lys (estaban uno encima del otro).
+- Pasaron: tsc, t2500 pc y movil (los siete pueblos, 250 revisiones cada uno, 0 fallas), t500, t1001, t960, t961, t1501 pc,
+  t1600 merc, t370 (294, 0 malas), t855 (0 distintas en 196), t1014 (98 iguales), conectividad 20 (1960) y t1000 (todo en su
+  piso). La generación de las zonas no cambia: el taller y los lugares nuevos se ponen al entrar, como la tumba.
+- **Flojo**: los oficios se hornearon en tres rumbos (so, s, se): para mirar al héroe usan su reposo, y el que tiene el taller
+  de costado trabaja en el rumbo más cercano. En una de cada pocas sesiones a Nahla no le cabe la olla (el asador es de 3 x 2
+  con su anillo libre) y se queda en su reposo. En el bastión todavía algún estandarte tapa las piernas de Hald. El yunque suena
+  con el `golpe_metal` de siempre, un poco más agudo: nadie lo oyó con oídos humanos. Vigdis viva (actos 5 a 7) no trabaja.
+  Los poses se miraron en láminas a escala del juego; de cerca, el `of_remover` sin vara se lee poco (las manos juntas en
+  círculo) y la olla lo explica. No hay textos nuevos.

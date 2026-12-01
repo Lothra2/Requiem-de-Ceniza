@@ -70,6 +70,9 @@ import { acc } from '../nucleo/accesible';
 import { empezarRelieve, aplicarLuzGPU, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, lab } from './luz_gpu';
 import { tramo, cerrarTramos, rend } from '../nucleo/rendimiento';
 import { fijarGanchoRelieve, relieveDe } from '../motor/assets';
+import { puente, reaccion, reaccionViva, empujon, distanciaPose, type Peso } from './dinamica';
+/** El peso de un cuerpo para la reacción al golpe (render/dinamica.ts): los jefes (de acto y de zona) y los de calidad 3 casi no se mueven. */
+const pesoDe = (e: Ent): Peso => e.tipo === 'heroe' ? 'heroe' : (e as Monstruo).def?.jefe || (e as Monstruo).def?.ia === 'jefe' || ((e as Monstruo).calidad ?? 0) >= 3 ? 'jefe' : ((e as Monstruo).calidad ?? 0) >= 1 ? 'elite' : 'comun';
 import { brilloPuas } from './puas';
 import { aperturaRecorte, piezaRecortada, ALTO_PECHO, RX_REC } from './recorte';
 import { luzMonumento, PIEZA_MONUMENTO } from '../mundo/monumentos';
@@ -1214,7 +1217,9 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     // recogida del golpe con los pies plantados. Solo queda el retroceso al disparar, que es corto y del cuerpo entero)
     if (k && lejos) { px += (vx - vy) * 0.71 * k; py += (vx + vy) * 0.71 * k * 0.5; }
     const sc = e.sacud;
-    if (sc) { const ed = j.t - sc.t; if (ed >= 0 && ed < 0.2) { const q = (1 - ed / 0.2) ** 2 * ((e as Monstruo).calidad >= 3 ? 2 : 4.5) * (sc.k ?? 1); px += (sc.dx - sc.dy) * 0.71 * q; py += (sc.dx + sc.dy) * 0.71 * q * 0.5; } }
+    // (dinámica del golpe: el pesado empuja más y lo sostiene antes de volver, el jefe casi nada; `__empujeViejo` lo de antes)
+    if (sc && reaccionViva() && !(window as any).__empujeViejo) { const q = empujon(sc, j.t, pesoDe(e)); if (q) { px += (sc.dx - sc.dy) * 0.71 * q; py += (sc.dx + sc.dy) * 0.71 * q * 0.5; } }
+    else if (sc) { const ed = j.t - sc.t; if (ed >= 0 && ed < 0.2) { const q = (1 - ed / 0.2) ** 2 * ((e as Monstruo).calidad >= 3 ? 2 : 4.5) * (sc.k ?? 1); px += (sc.dx - sc.dy) * 0.71 * q; py += (sc.dx + sc.dy) * 0.71 * q * 0.5; } }
   } else if (e.sacud?.lanz) {
     // el que murió de un golpe sale despedido: ya está donde cayó, pero se lo ve llegar desde donde estaba
     const sc = e.sacud, ed = j.t - sc.t;
@@ -1255,6 +1260,10 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   else i = fr(acc, e.muerto && (e as any).mElem === 'frio' ? Math.max(0, e.t - 0.45) : e.muerto && (e as any).mElem === 'rayo' ? Math.max(0, e.t - 0.55) : e.t, e.dur, e, acc === 'correr' && e.tipo !== 'heroe' && !cuadrosMonstruo(m.def.sprite, 'correr', e.dir).length ? 'caminar' : acc, fs.length);
   // (héroe vivo: el gesto del reposo y la caída lenta, render/heroe_vivo.ts)
   if (e.tipo === 'heroe' && !formaVista) { const cv = cuadrosHeroeVivo(j, e, acc, fs); if (cv) { fs = cv.fs; i = cv.i; } }
+  // (dinámica del golpe, render/dinamica.ts: al pararse el paso termina hasta la pose más parecida al reposo, y al arrancar el ciclo
+  // empieza en fase con el reposo que se veía; cuadros horneados de verdad, nada mezclado. `__sinPuentes` lo de antes)
+  let puVisto = false, accVisto: string = acc;
+  if (e.tipo !== 'npc') { const i0 = Math.min(fs.length - 1, i), pu = puente(e, acc, e.dir, fs, i0, j.t, e.muerto || (m as any).surgiendo > 0, e.t, e.golpeEn); if (pu.fs !== fs || pu.i !== i0) { fs = pu.fs; i = pu.i; puVisto = true; } if (pu.de) accVisto = pu.de; }
   if (e.tipo === 'monstruo' && m.estado === 'surgir') return;
   if (e.tipo === 'heroe') pisadaHeroe.bestia = formaVista ?? '';
   if (e.tipo === 'heroe' && !formaVista) { const P = pisadaHeroe; P.acc = acc; P.dir = e.dir; P.i = i; P.n = fs.length; P.resto = 0; P.esc = e.escala ?? 1; const ru = (e as any).rumbo as number | undefined, [ux, uy] = ru !== undefined ? [Math.cos(ru), Math.sin(ru)] : DIR_VEC[e.dir] ?? [0, 0], ul = Math.hypot(ux, uy) || 1; P.vx = ux / ul; P.vy = uy / ul; P.listo = true; }
@@ -1271,7 +1280,15 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
       if (esH) pisadaHeroe.resto = resto;
     }
   }
-  const q = e.tipo === 'heroe' && !formaVista ? respirar(j, e, fs[Math.min(fs.length - 1, i)])! : fs[Math.min(fs.length - 1, i)];
+  // (dinámica del golpe, render/dinamica.ts: la reacción al golpe según de dónde viene)
+  let q = e.tipo === 'heroe' && !formaVista ? respirar(j, e, fs[Math.min(fs.length - 1, i)])! : fs[Math.min(fs.length - 1, i)];
+  const qSin = q;
+  if (e.tipo !== 'npc' && e.sacud) q = reaccion(e.sacud, q, j.t, pesoDe(e), e.muerto);
+  // (pruebas: qué cuadro se vio de verdad, t770 y t2300 lo anotan)
+  if ((window as any).__anotarCuadros) { const qv = fs[Math.min(fs.length - 1, i)], qa = (e as any).vistoQ as Cuadro | undefined;
+    // (cuánto cambió la pose del último cambio de cuadro, sin el fondo: t2300 mide los saltos con esto; la pantalla se pinta más
+    // seguido que lo que cambia el cuadro, así que con el mismo cuadro queda la del último cambio)
+    (e as any).visto = { acc: accVisto, i: Math.min(fs.length - 1, i), n: fs.length, pu: puVisto, re: q !== qSin, dp: !qa ? 0 : qa !== qv ? distanciaPose(qa, qv) : (e as any).visto?.dp ?? 0 }; (e as any).vistoQ = qv; }
   const esc = vf && vf.cuerpo ? ESC_FORMA[vf.cuerpo] * vf.k : vf && vf.u < 1 ? (e.escala ?? 1) * vf.k : e.escala;
 
   if (!e.muerto) sombras(ctx, e, q, px, py, esc);

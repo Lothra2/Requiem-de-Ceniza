@@ -92,7 +92,7 @@ export interface Ent {
   /** Movimiento natural: impulso de arranque (0.4 a 1), último momento en que caminó y espera entre sectores de giro. */
   impulso?: number; tMov?: number; giroT?: number;
   /** Retroceso visual al recibir un golpe: dirección en el mundo y cuándo fue. */
-  sacud?: { dx: number; dy: number; t: number; k?: number; lanz?: number };
+  sacud?: { dx: number; dy: number; t: number; k?: number; lanz?: number; /** (solo lo que se ve) cuánto se llevó de la vida y si fue crítico */ f?: number; crit?: boolean };
 }
 export interface Monstruo extends Ent {
   tipo: 'monstruo' | 'invocado';
@@ -825,7 +825,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   if ((v as any).invocaId === 'thor') total *= 1 - Math.min(45, ((v as any).tramoThor ?? 0) * 8) / 100;
   else if ((v as any).reduMerc) total *= 1 - (v as any).reduMerc; // (el Ceniciento: su casco y su pecho, merc.ts)
   // el golpe se siente en el cuerpo: un retroceso corto (solo visual) lejos de quien pega
-  if (total > 0 && g.fuente && g.fuente !== v) { const sx = v.x - g.fuente.x, sy = v.y - g.fuente.y, sl = Math.hypot(sx, sy) || 1; v.sacud = { dx: sx / sl, dy: sy / sl, t: j.t, k: Math.max(0.5, Math.min(1.8, sensacionDe(g.fuente).peso / sensacionDe(v).peso)) }; }
+  if (total > 0 && g.fuente && g.fuente !== v) { const sx = v.x - g.fuente.x, sy = v.y - g.fuente.y, sl = Math.hypot(sx, sy) || 1; v.sacud = { dx: sx / sl, dy: sy / sl, t: j.t, k: Math.max(0.5, Math.min(1.8, sensacionDe(g.fuente).peso / sensacionDe(v).peso)), f: total / Math.max(1, v.vidaMax), crit }; }
   v.vida -= total;
   v.destello = 0.12;
   if (total > 0) {
@@ -871,6 +871,9 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
     if (!m.dueno && !(globalThis as any).__campamentos && j.t - ((m as any).oyeT ?? -9) > 0.6) { (m as any).oyeT = j.t; oir(j, m, g.fuente ?? j.heroe); }
     else if ((m as any).alerta > 0.3) { (m as any).alerta = 0.3; (m as any).espera = false; }
     if (total > m.vidaMax * 0.12 && m.acc !== 'atacar' && m.acc !== 'lanzar' && m.calidad < 3) { m.acc = 'herido'; m.t = 0; m.dur = 0.3; }
+    // (dinámica del golpe: el crítico hace trastabillar al común y al campeón que no está pegando, aunque el golpe sea chico;
+    // lo de verse lo hace render/dinamica.ts. Nunca a los jefes ni a los únicos. `__golpeParejo` lo de antes)
+    if (crit && total > 0 && m.vida > 0 && m.acc !== 'atacar' && m.acc !== 'lanzar' && m.calidad < 2 && !m.def.jefe && m.def.ia !== 'jefe' && !(globalThis as any).__golpeParejo) { m.acc = 'herido'; m.t = 0; m.dur = 0.42; }
     if (crit || total > m.vidaMax * 0.3) j.sacudida = Math.max(j.sacudida, 0.1);
     if (g.arma && total > 0 && (g.parte === undefined || g.parte === 2)) efectoLegGolpe(j, m, total, crit);
     if (m.vida <= 0 && (m as any).huye) m.vida = 1; // historia: el heraldo no muere antes de su acto, huye

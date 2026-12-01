@@ -53,6 +53,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Pulido visual** (rama `pulido-visual`, 30 nov 2026): el cuerpo caído con su equipo, Hald con figura propia, piezas propias del
   Sueño de Vesperio, el equipo gastado que se nota, el gesto del templario y del nigromante más marcado y el filo rojo del golpe
   trabajado. Ver "Pulido visual (30 nov 2026)". Toca `gesto.ts` y `pintor.ts`: los héroes con equipo se repintan solos una vez.
+- **Dinámica del golpe** (rama `dinamica-golpe`, 1 dic 2026): puentes entre acciones con cuadros horneados de verdad (el paso
+  que termina, el arranque y la vuelta al reposo en fase) y la reacción al golpe según de dónde viene (se echa atrás, el pesado
+  empuja y sostiene, el crítico hace trastabillar). Ver "Dinámica del golpe (1 dic 2026)". No toca `src/engine/gotico/`.
 - **Lo flojo del táctil y la voz** (rama `flojo-tactil`, 30 nov 2026): lo nuevo probado con toques de verdad en el teléfono y el
   iPad y llevado a 44 pt, frascos que apuntan en el táctil, armas y rosetón en los dos HUD táctiles, el nombre de la clase según el
   cuerpo, la voz que oye los avisos por etiqueta y medida contra la pelea, íconos precalentados. Ver «Lo flojo del táctil y la voz».
@@ -3548,3 +3551,79 @@ su bandera y sin tocar la partida (nada nuevo se guarda).
   nigromante de hueso sola siguen perdiendo un 13 a 18 % en Infierno: es la regla (con otro poder o el arma vuelven), y el
   simulador ya saltea los inmunes. El coro sale dos a cuatro veces por Sueño según cuánto lugar dejan las islas (en las chicas, de
   un banco). Los textos nuevos (`alMatar` de Gorm y Hassur, «puesto») esperan que Rick los lea. t2201 no se corrió en el teléfono.
+
+## Dinámica del golpe (1 dic 2026, rama `dinamica-golpe`)
+
+Pedido: que los cuerpos se sientan premium, con Diablo 2 remasterizado como vara. Dos cosas: lo que pasa entre una acción y la
+otra, y la reacción al golpe según de dónde viene. Todo es de lo que se ve, salvo una cosa chica del crítico (abajo). Nada se
+guarda y **no se tocó `src/engine/gotico/` ni `motor/pintor.ts`**: `__PINTOR__` no cambia y nadie se repinta.
+
+- **Dónde**: `render/dinamica.ts` (todo), con ganchos de una línea en `dibujarEnt0` de `escena.ts` (`puente` sobre los cuadros que
+  se van a ver, `reaccion` sobre el cuadro, `empujon` en el corrimiento del golpe, `pesoDe`), `imgDe` en `motor/assets.ts`,
+  `relieveActivo` en `render/luz_gpu.ts` y en `danar` (`juego/mundo.ts`) el golpe anota en `sacud` cuánto se llevó (`f`) y si fue
+  crítico (`crit`).
+- **La auditoría** (antes de tocar nada, con `t770_video.cjs` con `VID=` y `BANDERAS=`, la medida nueva `t2300_saltos.py`): el juego
+  anota con `__anotarCuadros` qué cuadro se vio de verdad y cuánto cambió la pose desde el cuadro anterior (`distanciaPose`:
+  silueta y luz alineadas por el ancla, sin el fondo, 0 iguales). El salto de un cambio de acción se divide por la mediana de los
+  cambios de cuadro dentro de una acción: 1 es tan suave como un cuadro más, 2 es un tirón. Lo que salió: el héroe al pararse 1,87
+  (berserker) y 2,06 (arcanista), al arrancar 1,89 y 1,90, al pararse corriendo 2,12 y 2,36, de caminar a pegar 2,32 (t2301). El
+  zombi al pararse 1,73, al arrancar 1,71, de pegar a quieto 2,09 y de caminar a pegar 2,30. El Verdugo de pegar a quieto 2,97, de
+  quieto a pegar 2,53 y al arrancar 2,02. Lo que ya era suave: el héroe de quieto a pegar 0,2 (el primer cuadro del golpe es casi
+  el reposo) y de pegar a quieto 0,74. **La reacción al golpe**: el cuadro `herido` horneado del rumbo en que mira, igual venga de
+  donde venga, y el cuerpo entero corrido 4,5 puntos (2 los de calidad 3) en el rumbo del golpe, que se iba en 0,2 s. El crítico
+  era un golpe más (herido solo si se llevaba más del 12 % de la vida).
+- **Los puentes** (`puente`, `__sinPuentes` lo de antes), solo con cuadros horneados (el grano de pixel tal cual):
+  - **El paso que termina**: al pararse, o al ir de caminar a pegar, el ciclo de caminar sigue hacia adelante (a lo sumo un cuarto
+    de ciclo, nunca para atrás) hasta la pose más parecida a lo que sigue, en 1 a 3 cuadros de 45 ms. Al pegar, a lo sumo dos
+    cuadros y hasta un tercio del tiempo al impacto: **el golpe no se atrasa** (el cuadro del impacto sale a la misma hora).
+  - **El arranque en fase**: de quieto a caminar o correr (mismo rumbo o uno al lado) el ciclo de caminar empieza en la pose más
+    parecida al reposo que se veía. Se corre por cuadros enteros: el pie clavado y las huellas siguen igual.
+  - **La vuelta en fase**: al volver al reposo (de pegar, de lanzar, de herido o después del paso que termina) el ciclo del reposo
+    empieza en la pose más parecida a lo último que se vio. Se decide en el primer cuadro del reposo (si no se pudo leer, nada:
+    correrlo después sería un salto). No toca el gesto del reposo.
+  - Las poses se leen una vez por cuadro (`huella`, como mucho 12 lecturas por cuadro de pantalla) y la distancia una vez por par.
+  - **Se probó y se descartó** fundir las dos poses punto a punto con el dado de `motor/intermedio.ts` (sin seguir el movimiento):
+    en la lámina se leía como estática de televisor.
+- **La reacción al golpe** (`reaccion`, `__golpeParejo` lo de antes, también el trastabillar):
+  - **Se echa atrás**: lo de arriba del cuerpo se corre en el rumbo del golpe en x de pantalla, a puntos enteros por franjas (cada
+    franja entera, como `respirar`), y el último 22 % sobre el ancla (los pies) no se mueve. Sale en 0,04 s, el pesado (más del 18 %
+    de la vida) lo sostiene y vuelve. Un golpe que viene de frente o de atrás en pantalla además encoge lo de arriba un punto. Común
+    de 2,4 + 9 x lo que se llevó (+1,5 el crítico) por el alto (70 puntos es 1), hasta 6, el élite por 0,75, el héroe por 0,55 y hasta 3, el
+    jefe (de acto o de zona, `ia: 'jefe'`, o calidad 3) un punto y nada más. Con la luz avanzada la copia lleva su relieve, con la
+    clásica no se pide (no baja nada de más).
+  - **El pesado empuja** (`empujon`, `__empujeViejo` el de antes): 8 puntos el común con un golpe pesado o crítico, sostenido hasta
+    0,4 del tiempo y de vuelta (antes 4,5 que se iban solos). 4,5 el común, 3 el élite, 3,5 el héroe y 1,5 el jefe. Solo de dibujo:
+    x e y no cambian (el `lanz` del que muere sigue como estaba).
+  - **El crítico hace trastabillar**: se va, vuelve pasándose del medio y se asienta (0,46 s). Y lo único que no es de dibujo: el
+    crítico deja `herido` 0,42 s al común y al campeón que no está pegando aunque el golpe sea chico (como el "hit recovery" de
+    Diablo 2). Nunca a los únicos ni a los jefes. `__golpeParejo` lo apaga también.
+- **Medidas** (t770, antes con `BANDERAS=__sinPuentes,__golpeParejo,__empujeViejo` y ahora, misma medida): el berserker al pararse
+  1,87 a 1,44, al arrancar 1,89 a 0,73, al arrancar a correr 1,56 a 1,03, de pegar a quieto 0,74 a 0,11, de herido a quieto 1,33 a
+  1,23. La arcanista al pararse 2,06 a 1,64, al arrancar 1,90 a 1,46, de pegar a quieto 0,92 a 0,13 y de lanzar a quieto 0,93 a 0,15
+  (al arrancar a correr 0,97 a 1,46, con dos casos). El Verdugo al pararse 1,76 a 1,26 y al arrancar 2,02 a 1,08. El lobo de
+  caminar a pegar a 1,00. En t2301 (berserker, camina, pega y se para en línea recta): de caminar a pegar 2,32 a 1,95, al arrancar
+  2,27 a 1,70, de pegar a caminar 2,06 a 0,70. t2302: el zombi se inclina 2 puntos con un golpe común, 5 con uno pesado y 4 con el
+  crítico (y queda herido 0,42 s), el Verdugo 0 a 1 y no trastabilla, el golpe del héroe sale a la misma hora con y sin (golpeEn
+  0,329 de 0,564). t1411 del clic al golpe, 15 clics con y sin, alternados: mediana 39,6 y 40,4 ms (uno o dos cuadros en la nube,
+  igual que antes), y B, C y D iguales. Lo que cuesta leer las poses: unas 190 lecturas al caminar por el Páramo con sus monstruos, 0,15
+  a 0,18 ms cada una, la peor 2 a 6 ms (tope de 4 por cuadro de pantalla: con 12 una lectura de 32 ms subía el clic al golpe a 140
+  y 207 ms en dos casos, por eso el tope y el lienzo de lectura que se arma y se lee una vez al cargar).
+- **Pruebas**: `t2300_saltos.py <clip> [h|m|s]` (con `VID=` la carpeta de t770 o de t2301, `FILAS=1` cada cambio, `IMAGEN=1` la
+  diferencia de imagen en vez de la de pose), `t2301_dinamica.cjs <etiqueta> heroe [clase]` (camina hacia un zombi, le pega, se
+  para y vuelve a caminar en dos rumbos, y le pegan cuatro zombis desde los cuatro rumbos: común, pesado y crítico) y
+  `t2301_dinamica.cjs <etiqueta> golpes berserker <ids>` (el monstruo quieto y el héroe le pega desde los cuatro rumbos), con
+  `BANDERAS=` el antes, y `python3 juego/herramientas/t2301_lamina.py antes ahora <clip>` (láminas en
+  `/tmp/requiem-pruebas/dinamica/golpe/lamina_<clip>.png` y `_secuencia`, el antes y el ahora de cada evento juntos).
+  `t2302_dinamica_chequeo.cjs [clase]` falla si algo no se cumple (banderas sin nada, puentes, rumbo de la inclinación, jefe
+  contenido, el crítico, la hora del golpe). Ganchos: `__anotarCuadros`, `__dinamica` (lo contado, `distanciaPose`, `huella`).
+- Pasaron: tsc, t2302 (berserker y arcanista), t1411, t440, t450, t500, t1001, t995 (48 lugares, 0 atascados, 0 pegados), t223
+  berserker (22, 0 malos) y arcanista (24, 0 malos), t1410, t961 y t2000 pc (todo ok).
+- **Flojo**: lo que más salta sigue siendo el arranque del golpe (de quieto o de caminar a pegar, 1,9 a 2,5 en el zombi, el
+  Verdugo y la arcanista): el primer cuadro del golpe es el que es y no se puede atrasar, arreglarlo es hornear un cuadro de
+  entrada por golpe. Los monstruos al volver de pegar casi no mejoran (zombi 2,09 a 2,01, Verdugo 2,97 a 2,81): su reposo tiene
+  4 cuadros y ninguno se parece al final del golpe. Correr a quieto en el héroe no mejora (2,12 a 2,00 y 2,36 a 2,38: el cuarto de ciclo de
+  correr no llega a una pose de reposo). La inclinación se lee en la lámina de cerca (2 a 5 puntos de un cuerpo de 70), a velocidad real
+  es un tirón chico, a propósito. Los puentes se midieron con 1 a 9 casos por tipo: hay ruido (en t2301 el berserker al pararse
+  dio 1,32 a 1,75 con dos casos). Las poses se leen de a poco (4 por cuadro): el primer cambio de un cuerpo nuevo puede
+  salir sin puente o con el arranque elegido entre lo que ya se leyó.
+

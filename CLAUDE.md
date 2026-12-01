@@ -3591,4 +3591,18 @@ vuelta de golpe (90 y 180° de un cuadro al otro) y con un equipo nuevo se veía
   el antes). Láminas: `python3 juego/herramientas/t2400_lamina.py giro antes ahora` y `... equipo antes ahora pc,movil`, en
   `/tmp/requiem-pruebas/dinamica/giro`. `t770_video.cjs` ahora anota también el rumbo dibujado (`kv`) y `t770_lineas.py` cuenta
   sus saltos de 67,5° o más (el salto entre el muerto de un clip y el monstruo del siguiente no es un giro).
-
+- **Medidas** (en la nube, con la máquina cargada por otros agentes, carga 9 a 14 en 4 núcleos). t2400, 12 cuerpos (zombi,
+  esqueleto, chacal, momia, hombre de la ciénaga, escarchado, diablillo, ahogado, ángel sediento, lobo sombrío, araña y el
+  Verdugo), 550 cuadros cada uno, antes y ahora: saltos del rumbo dibujado de 67,5° o más 85 a 2, de 90° o más 26 a 1, medias
+  vueltas 7 a 0, el salto más grande 180° a 45° en 11 de 12 (el que quedaba, un chacal lanzando a 90°, era un cuadro largo que se
+  comía cuatro rumbos: de ahí el tope de dos por cuadro; con el tope, 4 cuerpos más, 0 saltos de más de 45°). Los saltos de 45°
+  que quedan son de la prueba (a 25 por segundo caben dos rumbos entre foto y foto) y del paso de caminar en 16 a pegar en 8.
+  t2401 (templario, equipo de reliquias a uno de legendarios, antes y ahora): pc, el primer cuadro con el equipo nuevo 36,4 a
+  13,4 s (11 trabajos del pintor a 3), atacar 85,5 a 32,3 s, de lo que se ve pegando el 36 al 68 % ya nuevo, vueltas del nuevo
+  al viejo 29 a 10; teléfono, 34 a 12,9 s, atacar 76,8 a 32,4 s, vueltas 29 a 15. El pintor tarda lo mismo (112 y 121 s en pc,
+  107 y 105 en el teléfono: ruido de la carga). Lámina `equipo_lamina.png`: a los 20 s el de antes sigue con el escudo viejo.
+- **Flojo**: atacar, quieto, herido y morir siguen en 8 rumbos (el giro pasa por el par de al lado, no por un cuadro propio). El 90 %
+  del equipo nuevo sostenido no mejora (pc 85 a 102 s, teléfono 76 a 50 s): mientras se pinta, girar hacia un rumbo que todavía
+  no está vuelve al viejo, sobre todo en lo que va al final (herido, lanzar, morir). El primer trabajo del pintor tarda 10 a 19 s
+  en la nube (arrancar el obrero y el motor): eso no se tocó (está en pintor.ts y cambiaría la huella). Nadie lo miró jugando:
+  solo fotos, números y láminas.

@@ -332,7 +332,17 @@ function encimaDe(): Pick | null {
   let best: Pick | null = null;
   // las etiquetas del botín ganan: si el nombre está a la vista, el clic es para recogerlo (antes un monstruo detrás se lo robaba)
   const prio = (p: Pick) => (p.tipo === 'suelo' ? 5 : p.tipo === 'monstruo' ? 4 : p.tipo === 'npc' ? 3 : p.tipo === 'portal' ? 2.5 : p.tipo === 'objeto' ? 2 : 1);
-  for (const p of picks) if (E.x >= p.x0 && E.x <= p.x1 && E.y >= p.y0 && E.y <= p.y1) if (!best || prio(p) > prio(best) || (prio(p) === prio(best) && p.prof > best.prof)) best = p;
+  // (dos PNJ encimados, el que camina pasando delante del que trabaja: gana aquel cuyo cuerpo queda más cerca del cursor, y
+  // solo si están casi parejos el de delante. Antes el de delante se robaba el clic aunque se apuntara al de atrás.
+  // `__pickPnjViejo` lo de antes)
+  const cerca = (p: Pick) => Math.abs(E.x - (p.x0 + p.x1) / 2) + 0.35 * Math.abs(E.y - (p.y0 * 0.45 + p.y1 * 0.55));
+  const pnjPar = !(window as any).__pickPnjViejo;
+  for (const p of picks) if (E.x >= p.x0 && E.x <= p.x1 && E.y >= p.y0 && E.y <= p.y1) {
+    if (!best || prio(p) > prio(best)) { best = p; continue; }
+    if (prio(p) !== prio(best)) continue;
+    if (pnjPar && p.tipo === 'npc' && best.tipo === 'npc') { const dc = cerca(p) - cerca(best); if (dc < -5 || (Math.abs(dc) <= 5 && p.prof > best.prof)) best = p; }
+    else if (p.prof > best.prof) best = p;
+  }
   return best;
 }
 /** Flecha de pixel (9 x 9): verde con canto oscuro, la punta encendida. */

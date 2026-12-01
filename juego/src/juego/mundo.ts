@@ -18,7 +18,7 @@ import { oirLibro } from './libro_oido';
 import { beberEspecial, caidasExtra, alSoltar } from './objetos_d2_mundo';
 import { repartir, pasoRonda, densidad, type SitioTirado } from './reparto';
 import { zancada } from '../../../src/engine/gotico/figura';
-import { golpeAlHeroe, salpicaAlHeroe, vivirHeroe, heroeVivo } from './heroe_vivo';
+import { golpeAlHeroe, salpicaAlHeroe, vivirHeroe, heroeVivo, muerteLenta } from './heroe_vivo';
 import { manifiesto, objetoMeta } from '../motor/assets';
 /**
  * Qué celdas tapan un tiro: solo los objetos altos (muros, árboles, columnas, casas). Las cosas bajas (cercas, piedras,
@@ -1219,7 +1219,7 @@ export function ganarXp(j: Juego, xp: number) {
 function morirHeroe(j: Juego) {
   const h = j.heroe;
   if (h.muerto) return;
-  h.muerto = true; h.acc = 'morir'; h.t = 0; h.vida = 0; (h as any).murioEn = j.t; transicionPfx('fx_trans_quemar');
+  h.muerto = true; h.acc = 'morir'; h.t = 0; h.vida = 0; (h as any).murioEn = j.t; if (!muerteLenta()) transicionPfx('fx_trans_quemar');
   h.d.muertes++;
   anotarCaida(h.d, j.zona.id, h.x, h.y, (h as any).matador ?? (h.sangrado > 0 ? 'sangre' : h.veneno > 0 ? 'veneno' : 'otro')); (h as any).matador = undefined; // (la hoja de vida)
   sonar(j, 'muerte_heroe');

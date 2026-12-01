@@ -3377,6 +3377,10 @@ respiración) y `render/partes_heroe.ts` (dónde está cada parte del cuerpo en 
   cuadro del motor bien contado (antes usaba 8 cuadros por paso para un ciclo de 12: el pie que apoya salía corrido de fase).
 - **El filo sobre el blanqueado** (`__filoSinBlanco`): con el cuerpo blanco del golpe se multiplica primero una silueta roja (a
   media fuerza) y lo de adentro del filo, y lo de adentro va más fuerte.
+- **Sin la quemadura al morir** (`muerteLenta` en juego/heroe_vivo.ts, `__quemarMuerte` la vuelve a poner): `morirHeroe` pedía la
+  transición de pantalla entera `fx_trans_quemar` (un manto de bloques pardos sobre todo, del primer commit), que tapaba al héroe
+  justo cuando empieza a doblar las rodillas (unos 0,3 s; va en tiempo real, así que con la cámara lenta de las pruebas tapaba
+  varios cuadros). Con la caída lenta puesta ya no va. El blanco del primer cuadro tras el golpe es el destello de siempre.
 - **Gestos en el teléfono** (`t2001_gestos_movil.cjs`): los ocho se leen a la escala del teléfono (el héroe mide unos 45 puntos);
   los de mano del arcanista y del alquimista se perdían: la mano que sube lleva una luz arcana con motas que giran o el frasco que
   brilla y burbujea (`acentoGesto`, `__gestoSinAcento`, en pc también).

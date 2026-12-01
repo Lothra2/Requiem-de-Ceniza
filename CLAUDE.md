@@ -56,6 +56,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Lo flojo del táctil y la voz** (rama `flojo-tactil`, 30 nov 2026): lo nuevo probado con toques de verdad en el teléfono y el
   iPad y llevado a 44 pt, frascos que apuntan en el táctil, armas y rosetón en los dos HUD táctiles, el nombre de la clase según el
   cuerpo, la voz que oye los avisos por etiqueta y medida contra la pelea, íconos precalentados. Ver «Lo flojo del táctil y la voz».
+- **El giro y el equipo nuevo** (rama `dinamica-giro`, 1 dic 2026): los monstruos giran pasando por los rumbos de en medio (nada
+  de media vuelta de un cuadro al otro) y el equipo nuevo se ve de a rumbo apenas está pintado, empezando por hacia donde mira. Ver
+  "El giro y el equipo nuevo (1 dic 2026)". No cambia `__PINTOR__`: nadie se repinta.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -3548,3 +3551,44 @@ su bandera y sin tocar la partida (nada nuevo se guarda).
   nigromante de hueso sola siguen perdiendo un 13 a 18 % en Infierno: es la regla (con otro poder o el arma vuelven), y el
   simulador ya saltea los inmunes. El coro sale dos a cuatro veces por Sueño según cuánto lugar dejan las islas (en las chicas, de
   un banco). Los textos nuevos (`alMatar` de Gorm y Hassur, «puesto») esperan que Rick los lea. t2201 no se corrió en el teléfono.
+
+## El giro y el equipo nuevo (1 dic 2026, rama `dinamica-giro`)
+
+Pedido: que la dinámica de los cuerpos se sienta premium, con Diablo 2 remasterizado como vara. Dos cosas: los monstruos se daban
+vuelta de golpe (90 y 180° de un cuadro al otro) y con un equipo nuevo se veía el viejo de 40 a 90 s mientras se pintaba.
+
+- **Auditoría de rumbos** (manifiesto, 1 dic 2026): 110 cuerpos en `m`, 74 son sprites de monstruos, bestias y jefes (los demás son
+  PNJ y cine, solo `quieto`). **Los 74 tienen caminar en 16 rumbos** (grupo `f`, `r22.5`...) y los 15 que corren también correr en
+  16. Atacar, lanzar, quieto, herido, especial y morir van en 8 en todos (67, 23, 74, 67, 12 y 67 cuerpos). Cómo se elige el rumbo
+  al dibujar (`dibujarEnt0` en escena.ts): caminando o corriendo, el rumbo real (`rumbo`, de `moverHacia`) en 16 si cae a 34° o
+  menos del `dir` de la lógica y está horneado; si no, el `dir` en 8. **No hizo falta hornear**: el hueco de caminar ya estaba
+  cerrado. Hornear atacar y quieto en 16 serían unos 250 MB más de atlas con relieve (lo que pesan hoy los de caminar), con el
+  disco en menos de 1 GB y el teléfono justo de memoria: no se hizo. Lo que se veía mal era el salto, y eso es del dibujo.
+- **El giro que se ve** (`render/giro_vista.ts`, `rumboVisto` y `parVisto`, gancho en `dibujarEnt0`; `__giroSeco` vuelve a lo de
+  antes). Solo del dibujo: la lógica (`e.dir`, `girarHacia`, los caminos) no se toca y nada frena. Cada monstruo, invocado y Thor
+  tiene su rumbo visto en 16 que va hacia el que quiere mirar de a 22,5° cada 0,03 s (180° en 0,24 s; pegando, lanzando o en su
+  especial cada 0,018 s), como mucho dos rumbos por cuadro. La media vuelta justa sigue para el lado que ya venía girando. El que
+  aparece o vuelve después de 0,3 s sin dibujarse va directo; el muerto no gira en el piso. Caminando, los rumbos impares de paso
+  salen con su cuadro fino horneado; en las acciones de 8, el impar se dibuja con el par vecino hacia donde gira. `__dirVistos`
+  (un `Map`) anota el rumbo dibujado de cada id (para las pruebas).
+- **El equipo nuevo** (`motor/pintor_orden.ts` y `render/equipo_nuevo.ts`; `__pintorEnBloque` vuelve al orden y a la muestra de
+  antes). Antes: el reposo, caminar, correr y atacar hacia donde mira, después reposo, caminar y correr en todos los rumbos y al
+  final el resto, y cada acción se cambiaba al equipo nuevo recién con sus 8 rumbos pintados (`accListas` en pintor.ts): el reposo
+  después de 11 trabajos y atacar casi al final. Ahora: (1) **el orden** (`ordenarTrabajos`): lo que hacía al pedirlo
+  (`accionPreferida`, la pone main.ts) y el reposo hacia donde mira, después sus dos vecinos, y después caminar, atacar y correr de
+  a anillos alrededor de ese rumbo; lo demás (lanzar, herido, morir) al final como antes. (2) **La muestra** (`equipoNuevo`, en
+  `framesHeroe` de escena.ts): cada rumbo de cada acción se ve con el equipo nuevo apenas está pintado, desde que el reposo y lo que
+  hacía están listos hacia donde miraba (`__puertaAncha`: también sus dos vecinos). Lo que falta de una acción, si el rumbo de al
+  lado ya está, sale con ese (45° de más un momento, pero con el equipo nuevo: al girar un poco no vuelve al viejo;
+  `__equipoSinVecino` lo apaga); si no, con el viejo.
+- **La huella del pintor no cambia**: `pintor.ts` lleva dos líneas nuevas (el import y la llamada a `ordenarTrabajos`) marcadas
+  `/*sin huella*/`, y `vite.config.ts` saca de la huella las líneas con esa marca. Solo cambian el orden, no lo que sale: `__PINTOR__`
+  da lo mismo que antes (`16e948500a`) y nadie se repinta. Usar la marca solo para eso.
+- **Pruebas**: `t2400_giro.cjs <etiqueta> [ids]` (el héroe invulnerable da vueltas alrededor del monstruo y lo cruza por detrás,
+  reloj a 25 por segundo, 22 s por cuerpo; cuenta los saltos del rumbo dibujado entre un cuadro y el siguiente; `BANDERAS=__giroSeco`
+  el antes) y `t2401_equipo.cjs <etiqueta> [pc|movil] [clase]` (el héroe pelea con un zombi que no muere y cambia de lado cada 5 s;
+  se le pone un equipo, se espera al pintor, se le pone otro y se anota cuadro a cuadro cuál se dibuja; `BANDERAS=__pintorEnBloque`
+  el antes). Láminas: `python3 juego/herramientas/t2400_lamina.py giro antes ahora` y `... equipo antes ahora pc,movil`, en
+  `/tmp/requiem-pruebas/dinamica/giro`. `t770_video.cjs` ahora anota también el rumbo dibujado (`kv`) y `t770_lineas.py` cuenta
+  sus saltos de 67,5° o más (el salto entre el muerto de un clip y el monstruo del siguiente no es un giro).
+

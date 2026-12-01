@@ -2,6 +2,7 @@
 import { cuadrosHeroeFinos, hayFinosHorneados, type Cuadro } from './assets';
 import Obrero from './pintor.worker.ts?worker&inline';
 import { accionesClase } from '../juego/anim';
+import { ordenarTrabajos } from './pintor_orden'; /*sin huella*/
 
 /** Sin datos de la clase: los cuadros de siempre. Cada clase trae los suyos (ver juego/anim.ts). */
 const ACCS_BASE: [string, number][] = [['quieto', 4], ['caminar', 8], ['correr', 8], ['atacar', 8], ['lanzar', 8], ['herido', 4], ['morir', 8]];
@@ -135,6 +136,7 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   poner('quieto', dirPref); poner('caminar', dirPref); poner('correr', dirPref); poner('atacar', dirPref);
   for (const acc of ['quieto', 'caminar', 'correr']) for (const dir of DIRS) poner(acc, dir);
   for (const [acc] of ACCS) for (const dir of DIRS) poner(acc, dir);
+  ordenarTrabajos(trabajos, dirPref, firma); /*sin huella*/
   const nuevos = new Map<string, Cuadro[]>();
   nuevosVivos = nuevos; accListas.clear();
   const faltan: Record<string, number> = {}; for (const t of trabajos) faltan[t.acc] = (faltan[t.acc] ?? 0) + 1;

@@ -43,6 +43,8 @@ let esHeroe = false;
 /** Mientras se pinta el héroe: su silueta va en el azul del lienzo de altura (B no lo usa nada más) y el pase de luz no
  * lo hunde con las luces de atrás (quedaba gris y se perdía, Rick quiere su héroe siempre legible). */
 export const marcarHeroe = (on: boolean) => { esHeroe = on; };
+/** Si en este cuadro se pinta el relieve (la luz avanzada): lo que arma copias de cuadros pide el relieve solo entonces. */
+export const relieveActivo = () => activo;
 /** Lo llama dibujar() después de pintar un sprite en el lienzo principal. */
 export function ganchoRelieve(c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, escala: number) {
   if (!activo || c !== principal || !relC) return;

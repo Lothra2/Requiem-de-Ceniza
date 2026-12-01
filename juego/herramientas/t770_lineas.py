@@ -1,6 +1,7 @@
-import json,glob,re,sys
+import json,glob,re,sys,os
+DIR=os.environ.get('VID','/tmp/requiem-pruebas/vid')
 M={'quieto':'.','caminar':'c','lanzar':'L','atacar':'A','herido':'h','morir':'M','especial':'E','correr':'r'}
-for f in sorted(glob.glob('/tmp/requiem-pruebas/vid/mon_*.json')):
+for f in sorted(glob.glob(DIR+'/mon_*.json')):
     d=json.load(open(f))['datos']; s=''.join(M.get(x['m']['acc'],'?') if x['m'] else ' ' for x in d)
     tr=[len(m.group()) for m in re.finditer('[cr]+',s)]; at=[len(m.group()) for m in re.finditer('A+|L+',s)]
     dirs=sum(1 for i in range(1,len(d)) if d[i]['m'] and d[i-1]['m'] and d[i]['m']['dir']!=d[i-1]['m']['dir'])

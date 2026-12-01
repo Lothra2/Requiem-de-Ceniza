@@ -223,6 +223,8 @@ let gancho: ((c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: 
 export const fijarGanchoRelieve = (f: typeof gancho) => { gancho = f; };
 /** El relieve de un cuadro sin pintar su color (lo que se pintó aparte, como la pieza recortada alrededor del héroe). */
 export function relieveDe(c: CanvasRenderingContext2D, q: Cuadro, x: number, y: number) { const im = q.img ?? imgs.get(q.atlas); if (gancho && im) gancho(c, q, im, x, y, 1); }
+/** La imagen del cuadro si su atlas ya bajó (sin pedirlo): para leerlo o armar una copia antes de dibujarlo. */
+export function imgDe(q: Cuadro): CanvasImageSource | null { if (!q.img) q.img = imgs.get(q.atlas) ?? null; return q.img; }
 export function dibujar(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, escala = 1): boolean {
   if (!q) return false;
   let im = q.img;

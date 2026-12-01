@@ -2,7 +2,7 @@
 # velocidad, cambios de rumbo, cuánto cambia la imagen en reposo, duración de cada acción.
 import sys, json, glob, os
 from PIL import Image, ImageDraw, ImageChops
-DIR = '/tmp/requiem-pruebas/vid'
+DIR = os.environ.get('VID', '/tmp/requiem-pruebas/vid')
 def tiras(nombre, quien='m', lado=150):
     d = json.load(open(f'{DIR}/{nombre}.json')); caja = d['caja']; dat = d['datos']
     fs = sorted(glob.glob(f'{DIR}/{nombre}/*.jpg'))

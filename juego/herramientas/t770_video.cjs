@@ -2,7 +2,7 @@
 // velocidad real aunque la máquina sea lenta. Uso: node vid.cjs heroe <clase> | monstruos <id,id,...> | jefes <id,...>
 const { entrar } = require('./comun_pruebas.cjs');
 const fs = require('fs'), { execSync } = require('child_process');
-const DIR = '/tmp/requiem-pruebas/vid';
+const DIR = process.env.VID || '/tmp/requiem-pruebas/vid';
 (async () => {
   const modo = process.argv[2], lista = (process.argv[3] || '').split(',').filter(Boolean);
   process.on('unhandledRejection', (e) => { console.log('FALLA', String(e).slice(0, 300)); process.exit(1); });
@@ -26,7 +26,7 @@ const DIR = '/tmp/requiem-pruebas/vid';
     for (const id of lista) { await p.evaluate(async (id) => { const j = window.__juego(), h = j.heroe, M = window.__mundo, D = await import('/src/datos/monstruos.ts'); h.vida = h.vidaMax = 1e6; j.monstruos = j.monstruos.filter(() => false); const df = D.MONSTRUOS[id] ?? Object.values(D.MONSTRUOS).find((x) => x.sprite === id); (h.d.jefesVistos ??= []).push(df.id); const m = M.crearMonstruo(df, 20, h.x + 2.2, h.y + 0.6, 0, 0); m.estado = 'perseguir'; m.objetivo = h; j.monstruos.push(m); window.__m = m; }, id);
       await p.waitForTimeout(modo === 'jefes' ? 6000 : 2600); if (modo === 'jefes') { await p.evaluate(() => { const j = window.__juego(); j.monstruos = j.monstruos.filter(() => false); j.jefe = null; }); continue; } await p.evaluate(() => { const j = window.__juego(), m = window.__m; for (let k = 0; k < 3; k++) { m.vida = 1; window.__mundo.danar(j, m, { min: 50, max: 50, elem: 'fisico', fuente: j.heroe, deHeroe: true }); } }); await p.waitForTimeout(1500); }
   }
-  await p.evaluate(() => { window.__dirVistos = new Map(); }); await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 500)); for (let i = 0; i < 40; i++) await p.clock.runFor(40);
+  await p.evaluate((b) => { window.__dirVistos = new Map(); window.__anotarCuadros = true; for (const x of b) window[x.split('=')[0]] = x.includes('=') ? +x.split('=')[1] : true; }, (process.env.BANDERAS || '').split(',').filter(Boolean)); await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 500)); for (let i = 0; i < 40; i++) await p.clock.runFor(40);
   const clip = async (nombre, cuadros, guion, caja) => {
     const d = `${DIR}/${nombre}`; fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
     const datos = []; for (let i = 0; i < 30; i++) await p.clock.runFor(40);   // que la cámara llegue
@@ -34,7 +34,7 @@ const DIR = '/tmp/requiem-pruebas/vid';
       const acc = guion[i]; if (acc) await p.evaluate(acc[0], acc[1]);
       await p.clock.runFor(40);
       await p.screenshot({ path: `${d}/f${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92, clip: caja });
-      datos.push(await p.evaluate(async () => { const E = { aPantUI: (x, y) => window.__aPant(x, y) }, j = window.__juego(), h = j.heroe, m = window.__m; const q = (e) => e ? { kv: window.__dirVistos ? window.__dirVistos.get(e.id) ?? -1 : -1, x: +e.x.toFixed(3), y: +e.y.toFixed(3), acc: e.acc, t: +(e.t ?? 0).toFixed(3), dir: e.dir, p: E.aPantUI(e.x, e.y).map(Math.round), muerto: !!e.muerto, est: e.estado } : null; return { h: q(h), m: q(m) }; }));
+      datos.push(await p.evaluate(async () => { const E = { aPantUI: (x, y) => window.__aPant(x, y) }, j = window.__juego(), h = j.heroe, m = window.__m; const q = (e) => e ? { kv: window.__dirVistos ? window.__dirVistos.get(e.id) ?? -1 : -1, x: +e.x.toFixed(3), y: +e.y.toFixed(3), acc: e.acc, t: +(e.t ?? 0).toFixed(3), dir: e.dir, p: E.aPantUI(e.x, e.y).map(Math.round), muerto: !!e.muerto, est: e.estado, v: e.visto ? [e.visto.acc, e.visto.i, e.visto.n, e.visto.pu ? 1 : 0, e.visto.re ? 1 : 0, e.visto.dp ?? null] : null } : null; return { h: q(h), m: q(m) }; }));
     }
     try { execSync(`ffmpeg -y -loglevel error -framerate 25 -i ${d}/f%04d.jpg -c:v libx264 -pix_fmt yuv420p -crf 18 ${DIR}/${nombre}.mp4`); } catch (e) { console.log('ffmpeg', String(e).slice(0, 200)); }
     fs.writeFileSync(`${DIR}/${nombre}.json`, JSON.stringify({ caja, datos })); console.log('clip', nombre, cuadros);

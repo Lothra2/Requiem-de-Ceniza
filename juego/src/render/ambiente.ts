@@ -11,6 +11,7 @@ import { mapita, escalaEntera } from './mapitas';
 import { esqueleto } from '../../../src/engine/gotico/cuerpo';
 import { cuerpoDe, equipoVisual } from '../juego/heroe';
 import { CUADROS } from '../juego/mundo';
+import { claveCuerpo, cuadrosClase } from './partes_heroe';
 
 /**
  * Dónde pisa el héroe de verdad: lo deja escena.ts en cada cuadro (la acción, el rumbo, el cuadro que se ve, el rumbo
@@ -22,12 +23,15 @@ export const pisadaHeroe = { acc: '', dir: '', i: 0, n: 0, resto: 0, vx: 0, vy: 
 type Pie = { x: number; y: number; ang: number };
 const cachePies = new Map<string, { lado: number; pie: [number, number, number, number] } | null>();
 /** El pie que apoya en este cuadro: lado (0 der, 1 izq) y talón/punta en el piso, en el marco del cuerpo (adelante, derecha). */
-function pieApoyado(clase: string, arma: string, izq: string | undefined, dir: string, acc: string, f: number) {
-  const k = `${clase}|${arma}|${izq}|${dir}|${acc}|${f.toFixed(2)}`;
+function pieApoyado(d: any, arma: string, izq: string | undefined, dir: string, acc: string, f: number) {
+  // (flojo del héroe, 30 nov 2026: el cuerpo con su aspecto, él o ella cambia el paso; antes salía del cuerpo de la clase.
+  // `__huellaClase` vuelve a lo de antes)
+  const viejo = !!(window as any).__huellaClase, clase = d.clase as string;
+  const k = `${viejo ? clase : claveCuerpo(d)}|${arma}|${izq}|${dir}|${acc}|${f.toFixed(2)}`;
   let v = cachePies.get(k);
   if (v !== undefined) return v;
   try {
-    const e: any = esqueleto(cuerpoDe(clase as any) as any, dir as any, acc as any, f, arma as any, izq as any);
+    const e: any = esqueleto((viejo ? cuerpoDe(clase as any) : cuerpoDe(d)) as any, dir as any, acc as any, f, arma as any, izq as any);
     const F = e.F, R = e.R, ps = e.piernas as { s: number; talon: number[]; punta: number[] }[];
     let mejor = -1, zMin = 1e9;
     ps.forEach((p, i) => { const z = Math.min(p.talon[2], p.punta[2]); if (z < zMin) { zMin = z; mejor = i; } });
@@ -46,8 +50,8 @@ let ladoAnt = -1;
 function pisadaNueva(h: any): Pie | null {
   const P = pisadaHeroe;
   if (!P.listo || (P.acc !== 'caminar' && P.acc !== 'correr') || !P.n) { ladoAnt = -1; return null; }
-  const eq = equipoVisual(h.d) as any, f = P.i * ((CUADROS as any)[P.acc] ?? 8) / P.n;
-  const a = pieApoyado(h.d.clase, eq.arma?.tipo ?? 'nada', eq.izq?.tipo, P.dir.startsWith('r') ? 'se' : P.dir, P.acc, f);
+  const eq = equipoVisual(h.d) as any, f = P.i * ((window as any).__huellaClase ? ((CUADROS as any)[P.acc] ?? 8) : cuadrosClase(h.d.clase, P.acc)) / P.n;
+  const a = pieApoyado(h.d, eq.arma?.tipo ?? 'nada', eq.izq?.tipo, P.dir.startsWith('r') ? 'se' : P.dir, P.acc, f);
   if (!a) return null;
   if (a.lado === ladoAnt) return null;
   ladoAnt = a.lado;
@@ -65,8 +69,8 @@ let ladoSon = -1;
 export function pieQueApoya(h: any): number {
   const P = pisadaHeroe;
   if (!P.listo || (P.acc !== 'caminar' && P.acc !== 'correr') || !P.n || P.bestia) { ladoSon = -1; return -1; }
-  const eq = equipoVisual(h.d) as any, f = P.i * ((CUADROS as any)[P.acc] ?? 8) / P.n;
-  const a = pieApoyado(h.d.clase, eq.arma?.tipo ?? 'nada', eq.izq?.tipo, P.dir.startsWith('r') ? 'se' : P.dir, P.acc, f);
+  const eq = equipoVisual(h.d) as any, f = P.i * ((window as any).__huellaClase ? ((CUADROS as any)[P.acc] ?? 8) : cuadrosClase(h.d.clase, P.acc)) / P.n;
+  const a = pieApoyado(h.d, eq.arma?.tipo ?? 'nada', eq.izq?.tipo, P.dir.startsWith('r') ? 'se' : P.dir, P.acc, f);
   if (!a || a.lado === ladoSon) return -1;
   ladoSon = a.lado; return a.lado;
 }

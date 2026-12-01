@@ -34,6 +34,7 @@ const ENCIMA = /^fx_(aturdido|confundido|maldito|presa_marcada)$/;
 import { itemsAmbiente, dibujarClimaPfx } from './pfx_mundo';
 import { pisadaHeroe } from './ambiente';
 import { cuadrosHeroeVivo, dibujarHeroeVivo } from './heroe_vivo';
+import { sinMentira, respirar } from './heroe_cuadros';
 import { varianteDe } from '../mundo/zonas_propias';
 import { ambienteSuelo, ambienteAire, ambienteCfg } from './ambiente';
 import { seguirPoderes, itemsPoderes, dibujarArcos, dibujarCombustion, poderesVivos, sinHorneado } from './poderes_vivos';
@@ -1226,7 +1227,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   const vf = e.tipo === 'heroe' ? vistaForma(j, j.t) : null;
   formaVista = vf?.cuerpo ?? null;
   if (e.tipo === 'heroe' && formaVista) { acc = accForma(acc) as any; fs = cuadrosForma(formaVista, acc, e.dir, (e as any).rumbo); }
-  else if (e.tipo === 'heroe') fs = framesHeroe(j, acc, e.dir);
+  else if (e.tipo === 'heroe') fs = sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir);
   else if (e.tipo === 'npc') fs = cuadrosMonstruo(NPCS[(e as any).npc]?.sprite ?? (e as any).npc, 'quieto', e.dir);
   else {
     // el monstruo se dibuja con su estado visible (con tiempo mínimo entre quieto y caminar)
@@ -1270,7 +1271,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
       if (esH) pisadaHeroe.resto = resto;
     }
   }
-  const q = fs[Math.min(fs.length - 1, i)];
+  const q = e.tipo === 'heroe' && !formaVista ? respirar(j, e, fs[Math.min(fs.length - 1, i)])! : fs[Math.min(fs.length - 1, i)];
   const esc = vf && vf.cuerpo ? ESC_FORMA[vf.cuerpo] * vf.k : vf && vf.u < 1 ? (e.escala ?? 1) * vf.k : e.escala;
 
   if (!e.muerto) sombras(ctx, e, q, px, py, esc);

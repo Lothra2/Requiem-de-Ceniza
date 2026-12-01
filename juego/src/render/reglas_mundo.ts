@@ -35,7 +35,7 @@ export function itemsReglas(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: nu
   const out: Item[] = [], h = j.heroe;
   // ---- los cuerpos: el héroe caído (el último cuadro de su muerte), oscurecido, con la ceniza alrededor
   for (const { c: cad, o } of cadaveresEn(h.d, j.zona.id)) {
-    const [px, py] = aP(cad.x, cad.y), dir = D8[Math.abs(Math.floor(cad.t / 997)) % 8], fs = cuadrosHeroe(h.d.clase, 'morir', dir), q = cuadroCadaver(h.d.clase, cad, dir) ?? fs[fs.length - 1];
+    const [px, py] = aP(cad.x, cad.y), dir = D8[Math.abs(Math.floor(cad.t / 997)) % 8], fs = cuadrosHeroe(h.d.clase, 'morir', dir), q = cuadroCadaver(h.d.clase, cad, dir, h.d) ?? fs[fs.length - 1];
     if (q) picks.push({ tipo: 'objeto', ref: o, x0: px - 22, y0: py - 26, x1: px + 22, y1: py + 8, prof: cad.x + cad.y });
     out.push({ prof: -1e6 + cad.x + cad.y + 0.6, draw: () => {
       // el charco de ceniza y una brasa que todavía no se apaga del todo

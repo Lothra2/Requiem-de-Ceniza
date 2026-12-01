@@ -11,6 +11,9 @@
 // alto (motor/muneco.ts) para que llene el nicho sin ampliar el sprite chico: en 1280 × 720 K≈1,4 y d=1, en 1920 × 1080
 // K≈2,1 y d=1, en el iPad y el teléfono d=2 o 3.
 import { capaDesgaste, desgasteDe, pegarDesgaste } from '../render/desgaste';
+import { fueraArmadura, metaDe, cuadrosClase } from '../render/partes_heroe';
+import { mascaraDe } from '../render/electro';
+const dsgQ = new WeakMap<object, Cuadro>();
 import { ctx, E, pulso } from '../nucleo/lienzo';
 import { NICHO } from '../../../src/engine/gotico/hud';
 import { cuadrosMuneco, RUMBOS, type CuadroM } from '../motor/muneco';
@@ -113,7 +116,11 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
     else if (qm) dibujar(c, qm, px, py, s);
     // el equipo gastado (render/desgaste.ts), lo mismo que en el mundo
     { const [ga, gr] = desgasteDe(d0); if (ga || gr) {
-      const cd = q ? capaDesgaste({ img: q.cv, x: 0, y: 0, w: q.cv.width, h: q.cv.height, ax: q.ax, ay: q.ay, hoja: q.hoja }, ga, gr, K) : qm ? capaDesgaste(qm as any, ga, gr) : null;
+      // (la cara, la cabeza sin casco y las manos sin guantes no se gastan: el esqueleto del cuadro, render/partes_heroe.ts)
+      const qd = q ? (dsgQ.get(q) ?? (dsgQ.set(q, { img: q.cv, atlas: '', x: 0, y: 0, w: q.cv.width, h: q.cv.height, ax: q.ax, ay: q.ay, hoja: q.hoja } as Cuadro), dsgQ.get(q)!)) : qm;
+      const nf = q ? r.fs!.length : 0, meta = qd ? (q ? { acc: 'quieto', dir, f: ((fase % nf) * cuadrosClase(d0.clase, 'quieto')) / nf } : metaDe(qd)) : null, Mq = qd && gr ? mascaraDe(qd) : null;
+      const fu = Mq ? fueraArmadura(d0, qd!, meta, Mq.a, Mq.w, Mq.h, q ? K : 1) : null;
+      const cd = q ? capaDesgaste(qd as any, ga, gr, K, fu) : qm ? capaDesgaste(qm as any, ga, gr, 1, fu) : null;
       if (cd && q) pegarDesgaste(c, cd, px - q.ax, py - q.ay, q.cv.width, q.cv.height);
       else if (cd && qm) pegarDesgaste(c, cd, Math.round(px - qm.ax * s), Math.round(py - qm.ay * s), qm.w * s, qm.h * s);
     } }

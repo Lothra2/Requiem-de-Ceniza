@@ -43,6 +43,10 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Héroe propio** (rama `heroe-propio`, 30 nov 2026): aspecto al crear (piel, pelo, peinado, barba, él o ella) con el héroe vivo
   de la vigilia, reinicio de puntos (curandera gratis una vez por dificultad y el Cirio del Primer Abad del Relicario), títulos
   por vencer a Aun-Saar y la hoja de vida con las caídas en el mapa. Ver "Héroe propio". Los textos nuevos esperan que Rick los lea.
+- **Flojo del héroe** (rama `flojo-heroe`, 30 nov 2026): la muerte con intermedios en los 8 rumbos, el cuerpo caído sin esperar
+  al pintor, el héroe que no miente mientras se pinta su aspecto, el cansado que respira, lo mojado, las manchas por prenda, las
+  huellas del cuerpo con aspecto, el filo sobre el blanqueado y el acento del gesto en el teléfono. Ver "Flojo del héroe (30 nov
+  2026)". No toca `src/engine/gotico/` ni `motor/pintor.ts`: nadie se repinta.
 - **Pulido visual** (rama `pulido-visual`, 30 nov 2026): el cuerpo caído con su equipo, Hald con figura propia, piezas propias del
   Sueño de Vesperio, el equipo gastado que se nota, el gesto del templario y del nigromante más marcado y el filo rojo del golpe
   trabajado. Ver "Pulido visual (30 nov 2026)". Toca `gesto.ts` y `pintor.ts`: los héroes con equipo se repintan solos una vez.
@@ -2977,13 +2981,8 @@ tiempos de golpe, movimiento ni nada de la partida (nada se guarda, el estado vi
   mojado, nieve, ceniza, el golpe en cámara lenta y cansado), `lamina_muerte.png` (0,4, 0,9, 1,6 y 2,5 s después de caer, antes y
   ahora) y `lamina_gestos.png` (las 8 clases, el reposo y cuatro momentos del gesto).
 - **Flojo**: nada se oyó con oídos humanos (pasos, aliento, silencio de la muerte: síntesis revisada solo en el código y por
-  conteo). El gesto del templario y del nigromante se lee poco a la escala del juego (se apoya y ladea la cabeza: es sutil); el del
-  monje solo se miró en el laboratorio después de rehacerlo con las manos. El destello rojo del golpe es un filo duro de un punto:
-  a velocidad real dura 4 o 5 cuadros, en cámara lenta se ve como contorno de historieta. Los hombros del cansado no suben y bajan
-  (solo el aliento, el vaho y el paso). La mojadura del agua se nota poco. Las manchas se reparten por la altura de la silueta, no
-  por la pieza de ropa: al cambiar de rumbo una mancha puede caer en otro lado del cuerpo. La muerte con intermedios y el gesto se
-  pintan en vivo en el rumbo en que mira el héroe: si muere mirando hacia otro lado antes de que se pinte, cae con los 8 cuadros de
-  siempre a ese ritmo (se ve a saltos). Las líneas de la Marca al morir son nuevas y no están aprobadas.
+  conteo). Las líneas de la Marca al morir son nuevas y no están aprobadas. Lo demás que quedaba flojo (hombros del cansado,
+  mojadura, manchas por altura, la muerte a saltos en un rumbo sin pintar) se cerró en "Flojo del héroe (30 nov 2026)".
 
 ## Objetos de Diablo 2 (29 nov 2026, rama `objetos-d2`)
 
@@ -3263,9 +3262,9 @@ módulos nuevos con ganchos de una línea en los archivos grandes. Lo que se gua
   pinta en vivo la primera vez como cualquier héroe con equipo (la vigilia y el mundo, decenas de segundos en la nube; después
   sale de IndexedDB). En la pestaña, el boceto del aspecto nuevo sale en 0,9 a 2,7 s desde el último toque (pc y teléfono, nube).
   El lab pinta un cuadro de la vigilia a K 2 en unos 1,4 s.
-- **Flojo**: la primera vez que se entra al mundo con un aspecto propio, mientras el pintor trabaja se ve el héroe horneado de la
-  clase (el mismo hueco que con el equipo nuevo). Las huellas del héroe salen del cuerpo de la clase (no cambia nada que se vea).
-  El cuerpo caído de Pesadilla e Infierno es la muerte horneada (ya era así con el equipo). Los textos nuevos (frases de las curanderas, el cirio y su receta, los títulos y su porqué,
+- **Flojo**: el héroe horneado de la clase mientras se pinta el aspecto, las huellas del cuerpo de la clase y el cuerpo caído
+  horneado se cerraron (ver "Pulido visual" y "Flojo del héroe").
+  Los textos nuevos (frases de las curanderas, el cirio y su receta, los títulos y su porqué,
   la hoja) esperan que Rick los lea. Nada se oyó: los sonidos son los de siempre (campana, misión).
 ## Pulido visual (30 nov 2026, rama `pulido-visual`)
 
@@ -3326,10 +3325,8 @@ guarda). Prueba de todo en el juego: `t1900_pulido.cjs <etiqueta> [pc|movil] [go
 - Pasaron: tsc, t1900 (pc y movil, todas las partes, antes y ahora), t500, t1001, t440, t450, t961, t1600 (todo), t1501 pc,
   t1000 (todo en su piso; zs_sueno solo 49 a 53 adornos por pantalla y montados 6 a 9 %), t1014 (98 iguales), t1015 (0
   tapados), t370 (294, 0 malas), conectividad 20 (1960) y t855 (0 de 196).
-- **Flojo**: el cuerpo caído espera al pintor del héroe (si se acaba de cambiar de equipo, hasta un minuto con el de salida). El
-  desgaste de la armadura va por todo el cuerpo (cara incluida, apenas): las capas no saben qué punto es de qué prenda. El filo
-  del golpe se lee mejor en cámara lenta que a velocidad real (dura unos 7 cuadros) y sobre el héroe blanqueado por el golpe lo de
-  adentro se nota poco. Las monjas del banco se leen como bultos de piedra encapuchados a la escala del juego (la boca abierta se
+- **Flojo**: el cuerpo caído que esperaba al pintor, el desgaste en la cara y el filo sobre el héroe blanqueado se cerraron en
+  "Flojo del héroe (30 nov 2026)". El filo del golpe se lee mejor en cámara lenta que a velocidad real (dura unos 7 cuadros). Las monjas del banco se leen como bultos de piedra encapuchados a la escala del juego (la boca abierta se
   ve de cerca). El nigromante termina el gesto con la garra por encima de la cabeza, que se puede leer como saludo. Hald no tiene
   gesto ni más cuadros que su reposo (como toda la gente). Nada se oyó (no hay sonidos nuevos).
 
@@ -3395,3 +3392,67 @@ Rick: "Corrige lo flojo, no quiero nada flojo." Lo que dejaban flojo «Objetos d
   voz suena 2,4 dB más que antes. Precalentar un ícono puede tardar 140 ms (un tirón, solo en el pueblo o con un panel abierto). La
   brasa del título en el rosetón táctil es chica (el título se lee al tocarlo). Todo se probó con Chromium y toques por CDP, no en un
   teléfono de verdad.
+
+## Flojo del héroe (30 nov 2026, rama `flojo-heroe`)
+
+Rick: "Corrige lo flojo, no quiero nada flojo." Lo que "Héroe vivo", "Héroe propio" y "Pulido visual" dejaron flojo. Todo con su
+bandera, nada nuevo se guarda en la partida y **no se tocó `src/engine/gotico/`, `motor/pintor.ts` ni `motor/hoja.ts`**: `__PINTOR__`
+no cambia y nadie se repinta. Módulos nuevos: `render/heroe_cuadros.ts` (lo pintado aparte, la muerte, el héroe que no miente, la
+respiración) y `render/partes_heroe.ts` (dónde está cada parte del cuerpo en el cuadro). Ganchos de una línea en `escena.ts`
+(`sinMentira` sobre `framesHeroe` y `respirar` sobre el cuadro del héroe) y en `main.ts` (`empezarPartida` pinta ya).
+
+- **Partes del cuerpo en el cuadro** (`partes_heroe.ts`): el ancla del cuadro es el origen del mundo y el motor proyecta con
+  `aPantalla`, así que cada articulación del `esqueleto` (cabeza, cuello, pecho, cadera, hombros, codos, manos, piernas) cae en
+  (ax + sx, ay + sy) a puntos del cuadro. `mapaPartes` da por punto de la silueta cabeza, cara, manos, brazos, torso, piernas y pies
+  (y `pierna`: 0 en la cadera, 1 en el tobillo) una vez por cuadro. La pose de cada cuadro la anota `respirar` (`metaDe`): acción
+  (el gesto y la muerte con intermedios aparte), rumbo (el fino de 16 al caminar) y cuadro con medios.
+- **La muerte en los 8 rumbos** (`precalentarMorir`, `__morirSinPrecalentar`): apenas el pintor del mundo termina, se pinta la caída
+  con intermedios (22 cuadros) en cada rumbo, de a uno, el que mira primero. Se guarda en su IndexedDB (`marca_vivo`, los últimos
+  40). Si al caer falta el rumbo: el de al lado (45°) y si tampoco, los intermedios se arman de las 8 claves que se ven en un obrero
+  (`armarMuerte`, el `entre` de pintor.worker.ts con `intermedio`, desde que la vida baja de la mitad en ese rumbo), y mientras
+  llegan va la clave más cercana. `__morirSaltos` es lo de antes (las 8 a saltos), `__morirSinArmar` sin armar. `__fuenteMuerte()`
+  dice cuál fue (pintada, vecina, armada, claves). Medido (t2000, nube cargada): los 8 rumbos tardan 81 s en pc y 100 s en el
+  teléfono después del pintor (unos 10 s cada uno); la segunda vez salen de la IndexedDB en 0,6 y 5 s; armar los 14 intermedios en
+  el obrero 2,8 a 4,9 s (los primeros llegan a tiempo para el principio de la caída; antes de eso, la clave).
+- **El cuerpo caído sin esperar** (`cadaver_vivo.ts`, `__cadaverEspera` lo de antes): toma el último cuadro de morir que ya pintó el
+  pintor del mundo con ese equipo; si no está, lo pinta ya en su obrero (no espera al pintor del mundo). Al caer (`precalentarCadaver`,
+  una vez por muerte en Pesadilla e Infierno) guarda ese cuadro de los 8 rumbos o pinta los que faltan mientras dura la muerte. El
+  cuerpo lleva además el aspecto del héroe (antes salía con el cuerpo de la clase). Con el equipo recién cambiado: antes 50 a 91 s
+  (esperaba al pintor), ahora 1,2 a 5,2 s (pc y teléfono).
+- **El héroe que no miente** (`sinMentira`, `__heroeMiente` lo de antes): con aspecto propio, si lo que se va a ver es de otro cuerpo
+  (lo horneado de la clase, que trae atlas, o el último héroe pintado de la clase), va lo suyo de ese rumbo si ya está pintado y si
+  no su silueta oscura con un hilo de brasa en el canto de arriba. Además `empezarPartida` pide pintar al héroe antes de cargar la
+  zona (`__sinPrecalentarHeroe`). Con el equipo nuevo sin aspecto nuevo no cambia nada (se ve el equipo de antes, que es el mismo
+  cuerpo, mientras dice "Forjando tu equipo").
+- **El cansado respira** (`respirar`, `__respiroViejo`): con poca vida, en reposo, caminando o herido, la cabeza y los hombros suben
+  1 o 2 puntos del cuadro (cansado de más de 0,7 y quieto, 2: el pecho 1) cada 1,05 a 0,75 s, tomar aire corto y soltarlo largo.
+  Es una copia del cuadro corrida desde un corte bajo los hombros (del esqueleto), con su relieve para la luz avanzada. Medido sobre
+  las capturas: lo de arriba se mueve 0 a 2 puntos y lo de abajo 0.
+- **Lo mojado** (`capaSucia`, `goteo`; `__sinGoteo`): el agua sube por las piernas hasta su marca con una línea de agua, oscurece más
+  y brilla en los cantos de arriba y de la izquierda y en gotas sueltas; bajo la lluvia todo el cuerpo un poco y solo brilla el
+  canto de arriba. Recién salido del agua o bajo la lluvia caen gotas del canto de abajo de la silueta que revientan en el piso.
+- **Manchas por prenda** (`puntoMancha`, `__manchasViejas`): cada mancha lleva su prenda (torso, un brazo o una pierna), su altura y
+  hacia dónde mira; se pone en su hueso del esqueleto del cuadro, se pega al punto de su prenda más cercano y no se ve si queda de
+  espaldas (la de frente no sale en la espalda al girar). El barro, el agua, la nieve, la ceniza y el polvo suben por las piernas
+  del esqueleto (el ruedo de la capa por abajo), no por la altura de la silueta.
+- **El desgaste no toca la cara** (`fueraArmadura`, `__desgasteCara`): ni la cara, ni la cabeza sin casco, ni las manos sin guantes;
+  también en el muñeco (las partes a K).
+- **Huellas del cuerpo con aspecto** (`pieApoyado` en ambiente.ts, `__huellaClase`): el esqueleto del cuerpo con su aspecto, y el
+  cuadro del motor bien contado (antes usaba 8 cuadros por paso para un ciclo de 12: el pie que apoya salía corrido de fase).
+- **El filo sobre el blanqueado** (`__filoSinBlanco`): con el cuerpo blanco del golpe se multiplica primero una silueta roja (a
+  media fuerza) y lo de adentro del filo, y lo de adentro va más fuerte.
+- **Gestos en el teléfono** (`t2001_gestos_movil.cjs`): los ocho se leen a la escala del teléfono (el héroe mide unos 45 puntos);
+  los de mano del arcanista y del alquimista se perdían: la mano que sube lleva una luz arcana con motas que giran o el frasco que
+  brilla y burbujea (`acentoGesto`, `__gestoSinAcento`, en pc también).
+- Pruebas: `t2000_heroe_flojo.cjs <etiqueta> [pc|movil] [aspecto,muerte,cadaver,respira,agua,manchas,cara,filo,huellas] [clase]`
+  (antes y ahora de cada cosa en la misma corrida, capturas en `/tmp/requiem-pruebas/heroe_flojo/<etiqueta>/<vista>`),
+  `t2001_gestos_movil.cjs <etiqueta> [clases] [vista]` y `python3 juego/herramientas/t2001_lamina.py gestos <etiqueta> [antes] [vista]`
+  o `serie <etiqueta> <vista> <prefijo>` (láminas en `/tmp/requiem-pruebas/heroe_flojo`). Ganchos: `__pintadosVivo`,
+  `__pintadosMedidas`, `__olvidarPintados`, `__armadoMedidas`, `__fuenteMuerte`, `__mentira`, `__respiros`, `__gotas`,
+  `__olvidarCadaver`.
+- **Flojo**: los intermedios armados (solo cuando falta la caída pintada) tienen algo de grano donde el cuerpo se mueve mucho y en un
+  par de cuadros el arma fina se pierde. Los 8 rumbos tardan un minuto y medio en la nube después del pintor: si se muere antes en
+  un rumbo nuevo va lo armado. Con un equipo nuevo, mientras se pinta, se ve el equipo de antes (es el mismo cuerpo: se dejó así a
+  propósito, mezclar rumbos se veía peor). Las manchas van a una distancia fija del hueso (el torso a 4,2 de radio): en un cuerpo
+  muy ancho o con capa la mancha se pega al punto más cercano. El acento del gesto es solo del arcanista y del alquimista. Nada se
+  oyó (no hay sonidos nuevos).

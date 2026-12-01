@@ -14,7 +14,11 @@ const W = () => window as any;
 export const heroeVivo = () => !W().__heroeVivoViejo;
 
 /** Una mancha en el cuerpo: dónde (u de lado a lado de la silueta, v de la cabeza a los pies), su tamaño y su semilla. */
-export interface Mancha { u: number; v: number; r: number; s: number; t: number; arma?: boolean; propia?: boolean }
+export interface Mancha { u: number; v: number; r: number; s: number; t: number; arma?: boolean; propia?: boolean;
+  /** (flojo del héroe) la prenda donde cayó, del esqueleto: el torso, un brazo (0 der, 1 izq) o una pierna, a qué altura del
+   * hueso (`alt`, 0 arriba) y hacia dónde mira su cara alrededor del hueso (`ang`, 0 adelante, en radianes): así sigue a la
+   * prenda al girar y no se ve si queda de espaldas. Lo dibuja render/heroe_vivo.ts (`__manchasViejas` las de antes). */
+  parte?: 'torso' | 'brazo' | 'pierna'; lado?: number; alt?: number; ang?: number }
 
 export const vivo = {
   /** El último golpe fuerte: cuándo (j.t), cuánto (0 a 1, 1 el de jefe o el que se lleva un quinto de la vida) y de dónde viene. */
@@ -71,7 +75,11 @@ function sumarManchas(j: Juego, n: number, propia: boolean) {
   for (let i = 0; i < n; i++) {
     const arma = !propia && Math.random() < 0.35;
     // la sangre del otro va de frente al pecho, los brazos y las piernas; la propia donde pega (más arriba)
-    vivo.manchas.push({ u: 0.18 + Math.random() * 0.64, v: propia ? 0.2 + Math.random() * 0.4 : 0.22 + Math.random() * 0.7, r: Math.random() < 0.25 ? 2 : 1, s: (Math.random() * 1e9) | 0, t: j.t, arma, propia });
+    // la del otro salpica de frente (el pecho, los brazos y un poco las piernas); la propia donde pega (torso y brazos, a la vuelta)
+    const r = Math.random(), parte = propia ? (r < 0.7 ? 'torso' : 'brazo') : r < 0.55 ? 'torso' : r < 0.85 ? 'brazo' : 'pierna';
+    const ang = propia ? (Math.random() - 0.5) * 2 * Math.PI : (Math.random() - 0.5) * (parte === 'torso' ? 2.2 : 2.6);
+    vivo.manchas.push({ u: 0.18 + Math.random() * 0.64, v: propia ? 0.2 + Math.random() * 0.4 : 0.22 + Math.random() * 0.7, r: Math.random() < 0.25 ? 2 : 1, s: (Math.random() * 1e9) | 0, t: j.t, arma, propia,
+      parte, lado: Math.random() < 0.5 ? 0 : 1, alt: parte === 'torso' ? 0.15 + Math.random() * 0.75 : parte === 'pierna' ? 0.1 + Math.random() * 0.6 : 0.1 + Math.random() * 0.85, ang });
   }
   if (vivo.manchas.length > 46) vivo.manchas.splice(0, vivo.manchas.length - 46);
 }

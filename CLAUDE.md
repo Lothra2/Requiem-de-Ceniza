@@ -46,6 +46,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Pulido visual** (rama `pulido-visual`, 30 nov 2026): el cuerpo caído con su equipo, Hald con figura propia, piezas propias del
   Sueño de Vesperio, el equipo gastado que se nota, el gesto del templario y del nigromante más marcado y el filo rojo del golpe
   trabajado. Ver "Pulido visual (30 nov 2026)". Toca `gesto.ts` y `pintor.ts`: los héroes con equipo se repintan solos una vez.
+- **Lo flojo del táctil y la voz** (rama `flojo-tactil`, 30 nov 2026): lo nuevo probado con toques de verdad en el teléfono y el
+  iPad y llevado a 44 pt, frascos que apuntan en el táctil, armas y rosetón en los dos HUD táctiles, el nombre de la clase según el
+  cuerpo, la voz que oye los avisos por etiqueta y medida contra la pelea, íconos precalentados. Ver «Lo flojo del táctil y la voz».
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -3330,3 +3333,65 @@ guarda). Prueba de todo en el juego: `t1900_pulido.cjs <etiqueta> [pc|movil] [go
   ve de cerca). El nigromante termina el gesto con la garra por encima de la cabeza, que se puede leer como saludo. Hald no tiene
   gesto ni más cuadros que su reposo (como toda la gente). Nada se oyó (no hay sonidos nuevos).
 
+
+## Lo flojo del táctil y la voz (30 nov 2026, rama `flojo-tactil`)
+
+Rick: "Corrige lo flojo, no quiero nada flojo." Lo que dejaban flojo «Objetos de Diablo 2», «Reglas de Diablo 2», «Héroe propio» y
+«Voz del héroe» en la interfaz, el teléfono y la voz. Nada nuevo se guarda (la partida no cambia). Cada cosa con su bandera.
+
+- **Toques de 44 pt de verdad** (`dedoLocal` en `ui/comun.ts`, `__dedoViejo`): los paneles se achican en las pantallas bajas y `DEDO`
+  medía 44 antes de achicarse (34 a 35 pt en el teléfono). Ahora los botones góticos crecen a 44 pt en la pantalla de verdad. La ficha
+  táctil del objeto (botones de 34 a 44 pt, `__fichaChica`), las opciones del diálogo (20 pt: se juntan y van al final, de a dos por
+  fila si son más de tres y el texto entra en media, pegadas abajo, el texto del NPC se corta donde empiezan; `__dialogoViejo`), el Sí y
+  el No de las confirmaciones (22 pt, la losa crece), las tres casillas del Ceniciento (23 a 27 pt: el arma a la izquierda y el casco
+  sobre el pecho, el panel un poco más ancho y alto; `__mercChico`) y la llave «Una sola vida» al crear. `__medirBotones` hace que
+  `boton` anote dónde quedó cada uno en puntos CSS con la transformación del panel (`__botonesVistos`), y `__rectsMerc`.
+- **Identificar en el táctil**: el objeto sin identificar trae «Identificar» en su ficha si hay tomo con cargas o pergamino
+  (`identificarYa`, `__fichaIdVieja`); el tomo y el sabio siguen igual (probados con toques). Con el relicario abierto, la ficha de lo
+  de la bolsa dice «Al relicario».
+- **Frascos en el táctil** (`blancoFrasco`, `tiro` en `juego/objetos_d2_mundo.ts`; `__tiroTactilViejo`): el del cinturón apunta solo al
+  enemigo más cercano a tiro (9,5 casillas, prefiriendo el que tiene delante y el último que eligió el golpe) y sin nadie 4 casillas
+  adelante (antes caía donde fue el último toque). La mira de la bolsa se planta sobre ese enemigo, con «Tirar» y «Guardar» a la
+  izquierda a media altura y «Toca el suelo o un enemigo para tirarlo»: un toque en el suelo lo tira ahí.
+- **Cambio de arma en el HUD táctil clásico**: a la derecha de la misión (`__armasClasicoViejo`).
+- **El rosetón se toca en el táctil** (los dos HUD, `rosetonToque` en `ui/hud_tactil.ts`, `__tituloTactilViejo`): abre la misma pista de
+  PC (el nombre con su título, el nivel y la experiencia) 5 s, otro toque la cierra; con título, una brasa chica late junto al
+  rosetón. `lineasNivel` en juego_ui.ts arma las líneas para los dos. En PC la pista se miró en pantalla
+  (`t2104_roseton_pc.cjs`): «Forjando tu equipo» ya no se pinta encima y el porcentaje no baja de 0.
+- **El aguante del táctil con la palanca suelta**: mientras no está lleno, su aro tenue queda donde estuvo el pulgar (o en la zona
+  del pulgar) y se ve también al caminar tocando el suelo (`__aguanteTactilViejo`).
+- **El nombre de la clase sigue al cuerpo** (`nombreClase` y `nombreClaseDe` en `datos/clases.ts`, `__nombreClaseViejo`): Cazador, Templaria,
+  Monja (Hunter en inglés; Templar y Monk igual); las de nombre común (Arcanista, Alquimista, Druida, Nigromante, Berserker) no cambian.
+  En la pantalla de crear, la lista de clases, Continuar, la vigilia, la ficha, la hoja de vida, la afinidad del arma y el nombre por
+  omisión. El id no cambia.
+- **La voz oye los avisos por su etiqueta** (`audio/aviso_voz.ts`: `avisoVoz(m, [es, en])` marca el mismo arreglo que se le pasa a
+  `msg`; `__vozPorTexto` vuelve al texto en español). Los nueve sitios que dicen sin maná, sin furia, sin frascos, sin lugar, cinturón
+  lleno y no cumplo los requisitos lo llevan. Si alguien cambia la frase, sigue hablando; un texto sin etiqueta no la hace hablar.
+- **El volumen de la voz, medido** (`t2101_voz_mezcla.cjs [clase] [idioma]`, `ANTES=1`): pelea de verdad en el Páramo con doce enemigos
+  que se reponen y el héroe pegando, la cadena del juego, un analizador en el bus de la voz y otro en el maestro cada ~46 ms (el resto
+  es todo menos la voz). Antes la voz quedaba **0 dB sobre la pelea** (mediana: berserker −0,7, templario 0, arcanista en inglés 0,1;
+  la pelea sin voz a unos −22 dB RMS). Ahora la voz sube 2,4 dB (`GANANCIA` 1,45 en `voz.ts`, antes 1,1) y **mientras habla, si la
+  mezcla suena a más de −28 dB, el resto baja** de 1,5 a 3,5 dB según lo fuerte (`agacharPorVoz` en `sonido.ts`, 80 ms de entrada y
+  0,35 s de salida; `__vozSinAgachar`). Mediana de voz sobre el resto: berserker 5,8, arcanista en inglés 5,2, templario 3,3 dB (meta 3
+  a 6). `__vozMezclaVieja` vuelve a todo lo de antes.
+- **Íconos 3D precalentados** (`precalentarIconos` y `pasoPrecalentar` en `ui/comun.ts`, `precalentarHeroe` en juego_ui.ts;
+  `__iconosFrios`): cada 2 s lo que el héroe lleva (bolsa, equipo, cinturón, el otro juego de armas) al tamaño de la rejilla y de la
+  mano y, en el pueblo, lo nuevo de la curandera de su nivel, a la cola; se pinta uno cada 90 ms solo en el pueblo o con un panel
+  abierto (uno puede tardar 140 ms). `t2103_iconos_pre.cjs` (pc, 12 s en el pueblo): bolsa 0 de 5 a 5 de 5 listos, lo nuevo de la
+  tienda 0 de 18 a 18 de 18, 26 ms por ícono de media.
+- **Pruebas nuevas**: `t2100_tactil.cjs [movil|ipad] [partes]` (todo con toques de verdad por CDP: nombre, identificar con la ficha, el
+  tomo y el sabio, relicario, frascos con la mira y el cinturón, cofre con llave, Hald, la palanca con el aguante, armas forjado y
+  clásico, cadáver, reinicio con el Sí, hoja, rosetón; mide cada objetivo y falla con menos de 44 pt), `t2102_vigilia_tactil.cjs`
+  (carta apagada, nombres, toques de la vigilia), `t2103_iconos_pre.cjs`, `t2104_roseton_pc.cjs` y `t2101_voz_mezcla.cjs`. t1800
+  ahora manda los avisos etiquetados y prueba cada aviso en inglés con el texto cambiado, el mensaje sin etiqueta y sin maná en inglés
+  por `usarHabilidad`. Capturas en `/tmp/requiem-pruebas/tactil/{movil,ipad,pc}`.
+- Pasaron: tsc, t2100 movil e ipad (todo, 0 toques chicos), t2102 movil e ipad, t2103, t2104, t2101 (berserker, templario y
+  arcanista en inglés, antes y ahora), t500, t1001, t440, t450, t961, t1102 (pc y movil: 29 y 7 toques, todos de 44 o más), t1500 pc
+  y movil, t1501 pc, t1502 pc, t1600 (todo; el tramo de una sola vida esperaba 3,2 s para el clic y la muerte lenta del héroe vivo pide
+  3,4: la prueba espera 4,6), t1700 pc y movil, t1702 pc y movil, t1800 pc, movil y pc berserker.
+- **Flojo**: las casillas de la bolsa, el baúl y el equipo miden 22,6 pt en el teléfono (34,8 en el iPad): la rejilla de 10 x 4 con el
+  panel entero no entra en 390 pt de alto; el arrastre con el objeto alzado sobre el dedo lo hace usable pero no llega a 44 (las de
+  Thor, 31 a 37). La voz se midió con instrumentos, no con oídos: el templario queda en el borde de abajo (3,3 dB) y fuera de pelea la
+  voz suena 2,4 dB más que antes. Precalentar un ícono puede tardar 140 ms (un tirón, solo en el pueblo o con un panel abierto). La
+  brasa del título en el rosetón táctil es chica (el título se lee al tocarlo). Todo se probó con Chromium y toques por CDP, no en un
+  teléfono de verdad.

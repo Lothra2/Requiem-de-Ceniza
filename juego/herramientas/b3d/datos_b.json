@@ -1,0 +1,6936 @@
+{
+ "heroes": {
+  "berserker": {
+   "cuerpo": {
+    "presentacion": "rugido",
+    "genero": "h",
+    "alto": 1.03,
+    "ancho": 1.14,
+    "musculo": 0.95,
+    "piel": "cu_piel",
+    "pelo": "cu_pelo_negro",
+    "peinado": "melena",
+    "barba": "trenzada"
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_parda"
+    },
+    "pies": {
+     "tipo": "vendas",
+     "mat": "cu_tela_blanca"
+    },
+    "cinturon": {
+     "mat": "cu_cuero"
+    },
+    "arma": {
+     "tipo": "hacha",
+     "mat": "hierro_oxido",
+     "mango": "madera"
+    }
+   },
+   "claves": {
+    "atacar": {
+     "se": 12,
+     "e": 12,
+     "s": 12,
+     "ne": 12,
+     "n": 12,
+     "so": 12,
+     "o": 12,
+     "no": 12
+    },
+    "caminar": {
+     "n": 12,
+     "s": 12,
+     "so": 12,
+     "no": 12,
+     "ne": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "correr": {
+     "n": 12,
+     "no": 12,
+     "ne": 12,
+     "s": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "quieto": {
+     "se": 8,
+     "s": 8,
+     "so": 8,
+     "o": 8,
+     "no": 8,
+     "e": 8,
+     "ne": 8,
+     "n": 8
+    },
+    "lanzar": {
+     "s": 12,
+     "se": 12,
+     "so": 12,
+     "o": 12,
+     "no": 12,
+     "e": 12,
+     "n": 12,
+     "ne": 12
+    },
+    "herido": {
+     "se": 6,
+     "s": 6,
+     "so": 6,
+     "o": 6,
+     "no": 6,
+     "e": 6,
+     "n": 6,
+     "ne": 6
+    },
+    "morir": {
+     "s": 8,
+     "se": 8,
+     "so": 8,
+     "n": 8,
+     "ne": 8,
+     "e": 8,
+     "no": 8,
+     "o": 8
+    }
+   }
+  },
+  "templario": {
+   "cuerpo": {
+    "presentacion": "guardia",
+    "genero": "h",
+    "ancho": 1.06,
+    "musculo": 0.6,
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_castano",
+    "peinado": "corto",
+    "barba": "corta"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "malla",
+     "mat": "cu_malla"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_parda"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero"
+    },
+    "cinturon": {
+     "mat": "cu_cuero"
+    },
+    "arma": {
+     "tipo": "espada",
+     "mat": "cu_placa"
+    }
+   },
+   "claves": {
+    "lanzar": {
+     "ne": 12,
+     "e": 12,
+     "se": 12,
+     "n": 12,
+     "s": 12,
+     "no": 12,
+     "so": 12,
+     "o": 12
+    },
+    "atacar": {
+     "n": 12,
+     "ne": 12,
+     "se": 12,
+     "e": 12,
+     "no": 12,
+     "s": 12,
+     "so": 12,
+     "o": 12
+    },
+    "correr": {
+     "n": 12,
+     "no": 12,
+     "ne": 12,
+     "s": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "caminar": {
+     "n": 12,
+     "s": 12,
+     "so": 12,
+     "no": 12,
+     "ne": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "herido": {
+     "se": 6,
+     "s": 6,
+     "no": 6,
+     "so": 6,
+     "o": 6,
+     "e": 6,
+     "n": 6,
+     "ne": 6
+    },
+    "quieto": {
+     "se": 8,
+     "s": 8,
+     "so": 8,
+     "o": 8,
+     "no": 8,
+     "e": 8,
+     "n": 8,
+     "ne": 8
+    },
+    "morir": {
+     "s": 8,
+     "so": 8,
+     "n": 8,
+     "ne": 8,
+     "se": 8,
+     "e": 8,
+     "o": 8,
+     "no": 8
+    }
+   }
+  },
+  "arcanista": {
+   "cuerpo": {
+    "presentacion": "conjuro",
+    "genero": "m",
+    "ancho": 0.9,
+    "musculo": 0.15,
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_rojo",
+    "peinado": "largo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_ciruela"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero"
+    },
+    "cinturon": {
+     "mat": "cu_cuero"
+    },
+    "arma": {
+     "tipo": "varita",
+     "mango": "madera"
+    }
+   },
+   "claves": {
+    "atacar": {
+     "e": 12,
+     "ne": 12,
+     "se": 12,
+     "s": 12,
+     "n": 12,
+     "no": 12,
+     "so": 12,
+     "o": 12
+    },
+    "lanzar": {
+     "n": 12,
+     "ne": 12,
+     "se": 12,
+     "s": 12,
+     "no": 12,
+     "e": 12,
+     "so": 12,
+     "o": 12
+    },
+    "herido": {
+     "se": 6,
+     "s": 6,
+     "no": 6,
+     "o": 6,
+     "n": 6,
+     "ne": 6,
+     "e": 6,
+     "so": 6
+    },
+    "morir": {
+     "s": 8,
+     "se": 8,
+     "so": 8,
+     "e": 8,
+     "ne": 8,
+     "no": 8,
+     "o": 8,
+     "n": 8
+    },
+    "caminar": {
+     "s": 12,
+     "n": 12,
+     "so": 12,
+     "se": 12,
+     "no": 12,
+     "ne": 12,
+     "o": 12,
+     "e": 12
+    },
+    "correr": {
+     "n": 12,
+     "no": 12,
+     "ne": 12,
+     "s": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "quieto": {
+     "se": 8,
+     "s": 8,
+     "e": 8,
+     "so": 8,
+     "o": 8,
+     "no": 8,
+     "ne": 8,
+     "n": 8
+    }
+   }
+  },
+  "cazadora": {
+   "cuerpo": {
+    "presentacion": "apunta",
+    "genero": "m",
+    "alto": 1.02,
+    "ancho": 0.9,
+    "musculo": 0.3,
+    "piel": "cu_piel",
+    "pelo": "cu_pelo_rubio",
+    "peinado": "cola"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "cuero",
+     "mat": "cu_cuero_oscuro"
+    },
+    "piernas": {
+     "tipo": "calzas",
+     "mat": "cu_tela_musgo"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero"
+    },
+    "cinturon": {
+     "mat": "cu_cuero"
+    },
+    "capa": {
+     "mat": "cu_tela_musgo",
+     "largo": 0.5
+    },
+    "arma": {
+     "tipo": "arco",
+     "mango": "madera"
+    }
+   },
+   "claves": {
+    "atacar": {
+     "n": 12,
+     "no": 12,
+     "ne": 12,
+     "se": 12,
+     "s": 12,
+     "o": 12,
+     "e": 12,
+     "so": 12
+    },
+    "lanzar": {
+     "n": 12,
+     "no": 12,
+     "ne": 12,
+     "se": 12,
+     "s": 12,
+     "e": 12,
+     "so": 12,
+     "o": 12
+    },
+    "herido": {
+     "no": 6,
+     "n": 6,
+     "o": 6,
+     "s": 6,
+     "se": 6,
+     "so": 6,
+     "e": 6,
+     "ne": 6
+    },
+    "correr": {
+     "n": 12,
+     "no": 12,
+     "ne": 12,
+     "s": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "caminar": {
+     "n": 12,
+     "s": 12,
+     "no": 12,
+     "ne": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "morir": {
+     "no": 8,
+     "e": 8,
+     "s": 8,
+     "o": 8,
+     "so": 8,
+     "n": 8,
+     "ne": 8,
+     "se": 8
+    },
+    "quieto": {
+     "se": 8,
+     "s": 8,
+     "e": 8,
+     "so": 8,
+     "o": 8,
+     "no": 8,
+     "n": 8,
+     "ne": 8
+    }
+   }
+  },
+  "nigromante": {
+   "cuerpo": {
+    "presentacion": "invoca",
+    "genero": "h",
+    "alto": 1.03,
+    "ancho": 0.84,
+    "musculo": 0.05,
+    "piel": "cu_piel_palida",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_luto",
+     "ribete": "cu_tela_parda"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_luto"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero_negro"
+    },
+    "cinturon": {
+     "mat": "cu_cuero"
+    },
+    "arma": {
+     "tipo": "daga",
+     "mat": "cu_hueso"
+    }
+   },
+   "claves": {
+    "atacar": {
+     "e": 12,
+     "se": 12,
+     "n": 12,
+     "ne": 12,
+     "s": 12,
+     "no": 12,
+     "so": 12,
+     "o": 12
+    },
+    "lanzar": {
+     "no": 12,
+     "n": 12,
+     "se": 12,
+     "s": 12,
+     "so": 12,
+     "o": 12,
+     "ne": 12,
+     "e": 12
+    },
+    "caminar": {
+     "n": 12,
+     "no": 12,
+     "ne": 12,
+     "s": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "correr": {
+     "n": 12,
+     "no": 12,
+     "ne": 12,
+     "s": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "herido": {
+     "s": 6,
+     "se": 6,
+     "o": 6,
+     "no": 6,
+     "n": 6,
+     "so": 6,
+     "e": 6,
+     "ne": 6
+    },
+    "morir": {
+     "s": 8,
+     "se": 8,
+     "so": 8,
+     "e": 8,
+     "ne": 8,
+     "o": 8,
+     "no": 8,
+     "n": 8
+    },
+    "quieto": {
+     "se": 8,
+     "s": 8,
+     "e": 8,
+     "so": 8,
+     "o": 8,
+     "no": 8,
+     "n": 8,
+     "ne": 8
+    }
+   }
+  },
+  "monje": {
+   "cuerpo": {
+    "presentacion": "kata",
+    "genero": "h",
+    "ancho": 0.98,
+    "musculo": 0.75,
+    "piel": "cu_piel_morena",
+    "peinado": "calvo",
+    "pelo": "cu_pelo_negro"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_ocre",
+     "manga": "corta"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_ceniza"
+    },
+    "pies": {
+     "tipo": "vendas",
+     "mat": "cu_venda"
+    },
+    "arma": {
+     "tipo": "puno"
+    }
+   },
+   "claves": {
+    "correr": {
+     "n": 12,
+     "no": 12,
+     "ne": 12,
+     "s": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "caminar": {
+     "s": 12,
+     "n": 12,
+     "so": 12,
+     "se": 12,
+     "no": 12,
+     "ne": 12,
+     "o": 12,
+     "e": 12
+    },
+    "lanzar": {
+     "se": 12,
+     "s": 12,
+     "o": 12,
+     "no": 12,
+     "n": 12,
+     "so": 12,
+     "e": 12,
+     "ne": 12
+    },
+    "herido": {
+     "se": 6,
+     "s": 6,
+     "o": 6,
+     "so": 6,
+     "no": 6,
+     "e": 6,
+     "n": 6,
+     "ne": 6
+    },
+    "atacar": {
+     "se": 12,
+     "s": 12,
+     "o": 12,
+     "no": 12,
+     "e": 12,
+     "so": 12,
+     "n": 12,
+     "ne": 12
+    },
+    "morir": {
+     "s": 8,
+     "so": 8,
+     "n": 8,
+     "ne": 8,
+     "e": 8,
+     "se": 8,
+     "o": 8,
+     "no": 8
+    },
+    "quieto": {
+     "o": 8,
+     "se": 8,
+     "no": 8,
+     "e": 8,
+     "s": 8,
+     "so": 8,
+     "n": 8,
+     "ne": 8
+    }
+   }
+  },
+  "druida": {
+   "cuerpo": {
+    "presentacion": "naturaleza",
+    "genero": "h",
+    "ancho": 1.08,
+    "musculo": 0.5,
+    "piel": "cu_piel",
+    "pelo": "cu_pelo_castano",
+    "peinado": "largo",
+    "barba": "larga"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_verde",
+     "ribete": "cu_tela_parda"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_cuero"
+    },
+    "pies": {
+     "tipo": "sandalias",
+     "mat": "cu_cuero"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "arma": {
+     "tipo": "baculo",
+     "mango": "madera",
+     "gema": "fuego_verde"
+    }
+   },
+   "claves": {
+    "atacar": {
+     "se": 12,
+     "n": 12,
+     "e": 12,
+     "s": 12,
+     "no": 12,
+     "ne": 12,
+     "o": 12,
+     "so": 12
+    },
+    "lanzar": {
+     "e": 12,
+     "se": 12,
+     "ne": 12,
+     "s": 12,
+     "so": 12,
+     "n": 12,
+     "o": 12,
+     "no": 12
+    },
+    "caminar": {
+     "ne": 12,
+     "n": 12,
+     "e": 12,
+     "se": 12,
+     "no": 12,
+     "s": 12,
+     "so": 12,
+     "o": 12
+    },
+    "correr": {
+     "ne": 12,
+     "n": 12,
+     "e": 12,
+     "no": 12,
+     "s": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12
+    },
+    "morir": {
+     "ne": 8,
+     "n": 8,
+     "se": 8,
+     "e": 8,
+     "s": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "quieto": {
+     "e": 8,
+     "ne": 8,
+     "se": 8,
+     "s": 8,
+     "so": 8,
+     "n": 8,
+     "o": 8,
+     "no": 8
+    },
+    "herido": {
+     "e": 6,
+     "ne": 6,
+     "se": 6,
+     "so": 6,
+     "n": 6,
+     "s": 6,
+     "o": 6,
+     "no": 6
+    }
+   }
+  },
+  "alquimista": {
+   "cuerpo": {
+    "presentacion": "frasco",
+    "genero": "m",
+    "ancho": 0.95,
+    "musculo": 0.3,
+    "piel": "cu_piel",
+    "pelo": "cu_pelo_negro",
+    "peinado": "trenzas"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "camisa",
+     "mat": "cu_lino"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_parda"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero"
+    },
+    "cinturon": {
+     "mat": "cu_cuero"
+    },
+    "arma": {
+     "tipo": "ballesta",
+     "mat": "hierro",
+     "mango": "madera"
+    }
+   },
+   "claves": {
+    "caminar": {
+     "n": 12,
+     "s": 12,
+     "no": 12,
+     "ne": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "correr": {
+     "n": 12,
+     "no": 12,
+     "ne": 12,
+     "s": 12,
+     "so": 12,
+     "se": 12,
+     "o": 12,
+     "e": 12
+    },
+    "quieto": {
+     "se": 8,
+     "s": 8,
+     "e": 8,
+     "so": 8,
+     "o": 8,
+     "no": 8,
+     "n": 8,
+     "ne": 8
+    },
+    "atacar": {
+     "s": 12,
+     "se": 12,
+     "so": 12,
+     "e": 12,
+     "o": 12,
+     "no": 12,
+     "n": 12,
+     "ne": 12
+    },
+    "lanzar": {
+     "se": 12,
+     "n": 12,
+     "s": 12,
+     "so": 12,
+     "no": 12,
+     "ne": 12,
+     "e": 12,
+     "o": 12
+    },
+    "herido": {
+     "s": 6,
+     "se": 6,
+     "so": 6,
+     "o": 6,
+     "no": 6,
+     "n": 6,
+     "e": 6,
+     "ne": 6
+    },
+    "morir": {
+     "s": 8,
+     "so": 8,
+     "o": 8,
+     "no": 8,
+     "n": 8,
+     "ne": 8,
+     "se": 8,
+     "e": 8
+    }
+   }
+  }
+ },
+ "monstruos": {
+  "esqueleto": {
+   "cuerpo": {
+    "oseo": true,
+    "piel": "cu_hueso",
+    "ojos": "cu_ojo_brasa",
+    "ancho": 0.95
+   },
+   "equipo": {
+    "arma": {
+     "tipo": "espada",
+     "mat": "hierro_oxido",
+     "mango": "cu_cuero"
+    },
+    "izq": {
+     "tipo": "escudo_redondo",
+     "mat": "madera_vieja",
+     "mat2": "hierro_oxido"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "s": 8,
+     "n": 8,
+     "e": 8,
+     "ne": 8,
+     "so": 8,
+     "no": 8,
+     "o": 8
+    },
+    "herido": {
+     "ne": 4,
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "e": 4
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "no": 16,
+     "ne": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "e": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "morir": {
+     "no": 22,
+     "s": 22,
+     "n": 22,
+     "se": 22,
+     "so": 22,
+     "o": 22,
+     "ne": 22,
+     "e": 22
+    }
+   }
+  },
+  "esqueleto_arquero": {
+   "cuerpo": {
+    "oseo": true,
+    "piel": "cu_hueso",
+    "ojos": "cu_ojo_verde",
+    "ancho": 0.92
+   },
+   "equipo": {
+    "arma": {
+     "tipo": "arco",
+     "mango": "madera_vieja"
+    },
+    "cabeza": {
+     "tipo": "casco",
+     "mat": "hierro_oxido"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "n": 8,
+     "no": 8,
+     "ne": 8,
+     "o": 8,
+     "e": 8,
+     "se": 8,
+     "s": 8,
+     "so": 8
+    },
+    "herido": {
+     "no": 4,
+     "n": 4,
+     "o": 4,
+     "s": 4,
+     "se": 4,
+     "so": 4,
+     "ne": 4,
+     "e": 4
+    },
+    "morir": {
+     "no": 22,
+     "n": 22,
+     "o": 22,
+     "s": 22,
+     "so": 22,
+     "se": 22,
+     "ne": 22,
+     "e": 22
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "no": 16,
+     "ne": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "ne": 4
+    }
+   }
+  },
+  "zombi": {
+   "cuerpo": {
+    "boca": "fauces",
+    "heridas": true,
+    "demacrado": true,
+    "piel": "cu_piel_verde",
+    "parches": "cu_piel_gris",
+    "ojos": "cu_ojo_brasa",
+    "joroba": 0.6,
+    "musculo": 0.2,
+    "grasa": 0.4,
+    "ancho": 1.05,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "harapos",
+     "mat": "cu_tela_parda"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_negra"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "caminar": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "so": 16,
+     "se": 16,
+     "s": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "herido": {
+     "no": 4,
+     "se": 4,
+     "s": 4,
+     "n": 4,
+     "so": 4,
+     "o": 4,
+     "ne": 4,
+     "e": 4
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "ne": 22,
+     "e": 22,
+     "so": 22,
+     "no": 22,
+     "se": 22,
+     "o": 22
+    },
+    "quieto": {
+     "no": 4,
+     "se": 4,
+     "e": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4,
+     "s": 4,
+     "so": 4
+    },
+    "atacar": {
+     "no": 8,
+     "n": 8,
+     "e": 8,
+     "se": 8,
+     "o": 8,
+     "ne": 8,
+     "so": 8,
+     "s": 8
+    }
+   }
+  },
+  "necrofago": {
+   "cuerpo": {
+    "boca": "colmillos",
+    "demacrado": true,
+    "garras": true,
+    "piel": "cu_piel_gris",
+    "ojos": "cu_ojo_brasa",
+    "joroba": 0.9,
+    "musculo": 0.7,
+    "ancho": 0.9,
+    "orejas": "puntiagudas",
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "taparrabo",
+     "mat": "cu_tela_parda"
+    },
+    "arma": {
+     "tipo": "garras",
+     "mat": "cu_hueso"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "caminar": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "so": 16,
+     "o": 16,
+     "e": 16,
+     "se": 16,
+     "s": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "herido": {
+     "no": 4,
+     "ne": 4,
+     "e": 4,
+     "n": 4,
+     "se": 4,
+     "s": 4,
+     "o": 4,
+     "so": 4
+    },
+    "correr": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "o": 16,
+     "e": 16,
+     "so": 16,
+     "se": 16,
+     "s": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16,
+     "r22.5": 16,
+     "r67.5": 16
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "ne": 22,
+     "so": 22,
+     "no": 22,
+     "e": 22,
+     "se": 22,
+     "o": 22
+    },
+    "quieto": {
+     "no": 4,
+     "n": 4,
+     "ne": 4,
+     "e": 4,
+     "se": 4,
+     "o": 4,
+     "s": 4,
+     "so": 4
+    },
+    "atacar": {
+     "n": 8,
+     "no": 8,
+     "e": 8,
+     "ne": 8,
+     "o": 8,
+     "se": 8,
+     "so": 8,
+     "s": 8
+    }
+   }
+  },
+  "diablillo": {
+   "cuerpo": {
+    "boca": "colmillos",
+    "alto": 0.62,
+    "ancho": 0.82,
+    "musculo": 0.6,
+    "piel": "cu_piel_roja",
+    "ojos": "cu_ojo_brasa",
+    "cuernos": "cortos",
+    "orejas": "puntiagudas",
+    "cola": "cu_piel_roja",
+    "cabeza": 1.25
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "taparrabo",
+     "mat": "cu_cuero"
+    },
+    "arma": {
+     "tipo": "lanza",
+     "mat": "hierro_oxido",
+     "mango": "madera_vieja"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "n": 4,
+     "ne": 4,
+     "o": 4,
+     "e": 4,
+     "so": 4,
+     "no": 4
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "ne": 22,
+     "no": 22,
+     "o": 22,
+     "se": 22,
+     "e": 22
+    },
+    "caminar": {
+     "no": 16,
+     "ne": 16,
+     "n": 16,
+     "so": 16,
+     "se": 16,
+     "s": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "correr": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "o": 16,
+     "e": 16,
+     "so": 16,
+     "se": 16,
+     "s": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16,
+     "r22.5": 16,
+     "r67.5": 16
+    },
+    "atacar": {
+     "n": 8,
+     "ne": 8,
+     "no": 8,
+     "se": 8,
+     "s": 8,
+     "so": 8,
+     "o": 8,
+     "e": 8
+    },
+    "quieto": {
+     "n": 4,
+     "se": 4,
+     "no": 4,
+     "s": 4,
+     "so": 4,
+     "ne": 4,
+     "e": 4,
+     "o": 4
+    }
+   }
+  },
+  "brujo_diablillo": {
+   "cuerpo": {
+    "alto": 0.68,
+    "ancho": 0.82,
+    "musculo": 0.3,
+    "piel": "cu_piel_roja",
+    "ojos": "cu_ojo_verde",
+    "cuernos": "carnero",
+    "orejas": "puntiagudas",
+    "cola": "cu_piel_roja",
+    "cabeza": 1.2
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_verde"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_verde"
+    },
+    "arma": {
+     "tipo": "baculo",
+     "mango": "cu_hueso",
+     "gema": "fuego_verde"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "n": 8,
+     "se": 8,
+     "s": 8,
+     "ne": 8,
+     "e": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "lanzar": {
+     "n": 8,
+     "no": 8,
+     "ne": 8,
+     "se": 8,
+     "e": 8,
+     "s": 8,
+     "so": 8,
+     "o": 8
+    },
+    "herido": {
+     "e": 4,
+     "se": 4,
+     "ne": 4,
+     "n": 4,
+     "s": 4,
+     "so": 4,
+     "no": 4,
+     "o": 4
+    },
+    "morir": {
+     "ne": 22,
+     "e": 22,
+     "n": 22,
+     "se": 22,
+     "s": 22,
+     "so": 22,
+     "no": 22,
+     "o": 22
+    },
+    "caminar": {
+     "n": 16,
+     "ne": 16,
+     "no": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r247.5": 16,
+     "r202.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "e": 4,
+     "no": 4,
+     "s": 4,
+     "se": 4,
+     "so": 4,
+     "o": 4
+    }
+   }
+  },
+  "satiro": {
+   "cuerpo": {
+    "boca": "colmillos",
+    "alto": 1.06,
+    "ancho": 1.12,
+    "musculo": 0.85,
+    "piel": "cu_pelaje",
+    "ojos": "cu_ojo_brasa",
+    "cuernos": "carnero",
+    "barba": "corta",
+    "pelo": "cu_pelaje",
+    "peinado": "calvo",
+    "orejas": "puntiagudas"
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_pelaje"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_tela_negra"
+    },
+    "cinturon": {
+     "mat": "cu_cuero"
+    },
+    "arma": {
+     "tipo": "alabarda",
+     "mat": "hierro_oxido",
+     "mango": "madera_vieja"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "no": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "morir": {
+     "n": 22,
+     "ne": 22,
+     "no": 22,
+     "s": 22,
+     "so": 22,
+     "o": 22,
+     "se": 22,
+     "e": 22
+    },
+    "caminar": {
+     "ne": 16,
+     "se": 16,
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "no": 16,
+     "e": 16,
+     "o": 16,
+     "r247.5": 16,
+     "r292.5": 16,
+     "r202.5": 16,
+     "r337.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r157.5": 16
+    },
+    "quieto": {
+     "e": 4,
+     "se": 4,
+     "ne": 4,
+     "so": 4,
+     "s": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4
+    },
+    "atacar": {
+     "n": 8,
+     "no": 8,
+     "se": 8,
+     "o": 8,
+     "e": 8,
+     "s": 8,
+     "so": 8,
+     "ne": 8
+    }
+   }
+  },
+  "momia": {
+   "cuerpo": {
+    "boca": "fauces",
+    "demacrado": true,
+    "piel": "cu_venda",
+    "parches": "cu_piel_gris",
+    "ojos": "cu_ojo_brasa",
+    "joroba": 0.3,
+    "musculo": 0.1,
+    "ancho": 0.95,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "manos": {
+     "tipo": "vendas",
+     "mat": "cu_venda"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "caminar": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "no": 4,
+     "n": 4,
+     "o": 4,
+     "so": 4,
+     "ne": 4,
+     "e": 4
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "no": 4,
+     "e": 4,
+     "so": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "ne": 22,
+     "se": 22,
+     "no": 22,
+     "e": 22,
+     "o": 22
+    },
+    "atacar": {
+     "n": 8,
+     "no": 8,
+     "o": 8,
+     "ne": 8,
+     "e": 8,
+     "se": 8,
+     "s": 8,
+     "so": 8
+    }
+   }
+  },
+  "caballero_muerto": {
+   "cuerpo": {
+    "oseo": true,
+    "alto": 1.06,
+    "piel": "cu_hueso",
+    "ojos": "cu_ojo_hielo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "placas",
+     "mat": "hierro_oxido",
+     "mat2": "hierro_oxido"
+    },
+    "hombros": {
+     "tipo": "placas",
+     "mat": "hierro_oxido"
+    },
+    "cabeza": {
+     "tipo": "yelmo",
+     "mat": "hierro_oxido"
+    },
+    "capa": {
+     "mat": "cu_tela_roja",
+     "largo": 0.9
+    },
+    "arma": {
+     "tipo": "mandoble",
+     "mat": "hierro_oxido",
+     "encanto": "hielo"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "s": 8,
+     "e": 8,
+     "so": 8,
+     "n": 8,
+     "ne": 8,
+     "o": 8,
+     "no": 8
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "morir": {
+     "o": 22,
+     "n": 22,
+     "s": 22,
+     "ne": 22,
+     "se": 22,
+     "so": 22,
+     "no": 22,
+     "e": 22
+    },
+    "caminar": {
+     "n": 16,
+     "ne": 16,
+     "s": 16,
+     "so": 16,
+     "no": 16,
+     "se": 16,
+     "e": 16,
+     "o": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r292.5": 16,
+     "r337.5": 16,
+     "r112.5": 16,
+     "r157.5": 16
+    },
+    "quieto": {
+     "e": 4,
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "ne": 4,
+     "no": 4,
+     "n": 4
+    }
+   }
+  },
+  "espectro": {
+   "cuerpo": {
+    "flota": true,
+    "boca": "fauces",
+    "demacrado": true,
+    "garras": true,
+    "piel": "cu_piel_azul",
+    "ojos": "cu_ojo_hielo",
+    "ancho": 0.95,
+    "musculo": 0.1,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_azul"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_azul"
+    },
+    "manos": {
+     "tipo": "vendas",
+     "mat": "cu_tela_negra"
+    },
+    "izq": {
+     "tipo": "orbe",
+     "mat": "cu_ojo_hielo"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "morir": {
+     "n": 22,
+     "no": 22,
+     "s": 22,
+     "ne": 22,
+     "se": 22,
+     "so": 22,
+     "e": 22,
+     "o": 22
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "e": 4,
+     "so": 4,
+     "ne": 4
+    },
+    "lanzar": {
+     "n": 8,
+     "s": 8,
+     "no": 8,
+     "se": 8,
+     "o": 8,
+     "e": 8,
+     "so": 8,
+     "ne": 8
+    },
+    "atacar": {
+     "n": 8,
+     "no": 8,
+     "o": 8,
+     "ne": 8,
+     "e": 8,
+     "se": 8,
+     "so": 8,
+     "s": 8
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "o": 4,
+     "no": 4,
+     "e": 4,
+     "so": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "caminar": {
+     "no": 16,
+     "n": 16,
+     "ne": 16,
+     "o": 16,
+     "e": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r337.5": 16,
+     "r22.5": 16,
+     "r67.5": 16
+    }
+   }
+  },
+  "cultista": {
+   "cuerpo": {
+    "piel": "cu_piel_palida",
+    "ojos": "cu_ojo",
+    "musculo": 0.2,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_roja"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_roja"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_roja"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "arma": {
+     "tipo": "daga",
+     "mat": "cu_placa_oscura"
+    },
+    "izq": {
+     "tipo": "libro",
+     "mat": "cu_cuero_negro"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "ne": 8,
+     "se": 8,
+     "n": 8,
+     "e": 8,
+     "s": 8,
+     "no": 8,
+     "o": 8,
+     "so": 8
+    },
+    "lanzar": {
+     "ne": 8,
+     "n": 8,
+     "e": 8,
+     "no": 8,
+     "se": 8,
+     "s": 8,
+     "o": 8,
+     "so": 8
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "no": 22,
+     "se": 22,
+     "so": 22,
+     "ne": 22,
+     "e": 22,
+     "o": 22
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "ne": 4,
+     "e": 4,
+     "so": 4
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "no": 16,
+     "ne": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "no": 4,
+     "e": 4,
+     "so": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4
+    }
+   }
+  },
+  "bruja": {
+   "cuerpo": {
+    "garras": true,
+    "boca": "colmillos",
+    "genero": "m",
+    "piel": "cu_piel_verde",
+    "ojos": "cu_ojo_verde",
+    "joroba": 0.7,
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo",
+    "orejas": "grandes",
+    "musculo": 0
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "harapos",
+     "mat": "cu_tela_negra"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_negra"
+    },
+    "arma": {
+     "tipo": "baculo",
+     "mango": "corteza_muerta",
+     "gema": "fuego_verde"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "s": 8,
+     "e": 8,
+     "ne": 8,
+     "n": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "herido": {
+     "e": 4,
+     "se": 4,
+     "ne": 4,
+     "n": 4,
+     "s": 4,
+     "no": 4,
+     "o": 4,
+     "so": 4
+    },
+    "lanzar": {
+     "n": 8,
+     "no": 8,
+     "ne": 8,
+     "e": 8,
+     "se": 8,
+     "s": 8,
+     "so": 8,
+     "o": 8
+    },
+    "morir": {
+     "ne": 22,
+     "e": 22,
+     "se": 22,
+     "n": 22,
+     "no": 22,
+     "s": 22,
+     "so": 22,
+     "o": 22
+    },
+    "quieto": {
+     "e": 4,
+     "ne": 4,
+     "no": 4,
+     "n": 4,
+     "se": 4,
+     "o": 4,
+     "so": 4,
+     "s": 4
+    },
+    "caminar": {
+     "ne": 16,
+     "n": 16,
+     "e": 16,
+     "no": 16,
+     "o": 16,
+     "se": 16,
+     "so": 16,
+     "s": 16,
+     "r247.5": 16,
+     "r202.5": 16,
+     "r292.5": 16,
+     "r337.5": 16,
+     "r157.5": 16,
+     "r112.5": 16,
+     "r22.5": 16,
+     "r67.5": 16
+    }
+   }
+  },
+  "desollado": {
+   "cuerpo": {
+    "piel": "carne",
+    "parches": "sangre",
+    "ojos": "cu_ojo_brasa",
+    "boca": "fauces",
+    "demacrado": true,
+    "garras": true,
+    "joroba": 0.5,
+    "musculo": 0.9,
+    "ancho": 0.92,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "taparrabo",
+     "mat": "cu_tela_negra"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "caminar": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "herido": {
+     "no": 4,
+     "se": 4,
+     "s": 4,
+     "n": 4,
+     "o": 4,
+     "ne": 4,
+     "e": 4,
+     "so": 4
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "se": 22,
+     "no": 22,
+     "ne": 22,
+     "e": 22,
+     "o": 22
+    },
+    "quieto": {
+     "se": 4,
+     "no": 4,
+     "e": 4,
+     "s": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4,
+     "so": 4
+    },
+    "atacar": {
+     "no": 8,
+     "n": 8,
+     "o": 8,
+     "ne": 8,
+     "e": 8,
+     "se": 8,
+     "so": 8,
+     "s": 8
+    }
+   }
+  },
+  "sin_rostro": {
+   "cuerpo": {
+    "alto": 1.32,
+    "ancho": 0.74,
+    "musculo": 0,
+    "piel": "cu_piel_palida",
+    "ojos": "cu_piel_palida",
+    "garras": true,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_negra"
+    },
+    "cabeza": {
+     "tipo": "mascara",
+     "mat": "cu_piel_palida"
+    },
+    "manos": {
+     "tipo": "vendas",
+     "mat": "cu_tela_negra"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "no": 22,
+     "ne": 22,
+     "se": 22,
+     "so": 22,
+     "e": 22,
+     "o": 22
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "no": 16,
+     "ne": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r337.5": 16
+    },
+    "herido": {
+     "no": 4,
+     "se": 4,
+     "s": 4,
+     "n": 4,
+     "o": 4,
+     "e": 4,
+     "ne": 4,
+     "so": 4
+    },
+    "lanzar": {
+     "no": 8,
+     "n": 8,
+     "s": 8,
+     "se": 8,
+     "o": 8,
+     "ne": 8,
+     "e": 8,
+     "so": 8
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "atacar": {
+     "no": 8,
+     "n": 8,
+     "ne": 8,
+     "o": 8,
+     "e": 8,
+     "se": 8,
+     "s": 8,
+     "so": 8
+    }
+   }
+  },
+  "penitente": {
+   "cuerpo": {
+    "heridas": true,
+    "demacrado": true,
+    "piel": "cu_piel_palida",
+    "ojos": "cu_ojo",
+    "joroba": 0.8,
+    "musculo": 0.3
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "faldon",
+     "mat": "cu_tela_parda",
+     "mat2": "cu_tela_negra"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_parda"
+    },
+    "arma": {
+     "tipo": "mangual",
+     "mat": "hierro_oxido",
+     "mango": "madera_vieja",
+     "encanto": "sangre"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "e": 8,
+     "s": 8,
+     "n": 8,
+     "ne": 8,
+     "so": 8,
+     "no": 8,
+     "o": 8
+    },
+    "caminar": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "so": 16,
+     "o": 16,
+     "s": 16,
+     "se": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r22.5": 16,
+     "r292.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "so": 4,
+     "no": 4,
+     "n": 4,
+     "s": 4,
+     "se": 4,
+     "ne": 4,
+     "e": 4,
+     "o": 4
+    },
+    "herido": {
+     "n": 4,
+     "no": 4,
+     "se": 4,
+     "ne": 4,
+     "s": 4,
+     "o": 4,
+     "e": 4,
+     "so": 4
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "ne": 22,
+     "e": 22,
+     "so": 22,
+     "no": 22,
+     "se": 22,
+     "o": 22
+    },
+    "of_azotar": {
+     "se": 12,
+     "so": 12,
+     "s": 12
+    }
+   }
+  },
+  "aparecida": {
+   "cuerpo": {
+    "flota": true,
+    "genero": "m",
+    "piel": "cu_piel_azul",
+    "pelo": "cu_pelo_negro",
+    "peinado": "melena",
+    "ojos": "cu_ojo_hielo",
+    "boca": "fauces",
+    "garras": true,
+    "musculo": 0
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_blanca"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "herido": {
+     "no": 4,
+     "se": 4,
+     "s": 4,
+     "o": 4,
+     "n": 4,
+     "e": 4,
+     "so": 4,
+     "ne": 4
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "no": 22,
+     "ne": 22,
+     "so": 22,
+     "e": 22,
+     "se": 22,
+     "o": 22
+    },
+    "lanzar": {
+     "no": 8,
+     "n": 8,
+     "se": 8,
+     "s": 8,
+     "o": 8,
+     "e": 8,
+     "ne": 8,
+     "so": 8
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "e": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "atacar": {
+     "no": 8,
+     "n": 8,
+     "ne": 8,
+     "o": 8,
+     "e": 8,
+     "se": 8,
+     "so": 8,
+     "s": 8
+    },
+    "caminar": {
+     "so": 16,
+     "o": 16,
+     "no": 16,
+     "n": 16,
+     "ne": 16,
+     "e": 16,
+     "se": 16,
+     "s": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r292.5": 16,
+     "r337.5": 16
+    }
+   }
+  },
+  "bandido": {
+   "cuerpo": {
+    "piel": "cu_piel",
+    "pelo": "cu_pelo_negro",
+    "peinado": "corto",
+    "barba": "corta",
+    "musculo": 0.5,
+    "ojos": "cu_ojo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "cuero",
+     "mat": "cu_cuero"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_parda"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_parda"
+    },
+    "arma": {
+     "tipo": "cimitarra",
+     "mat": "hierro_oxido",
+     "mango": "cu_cuero"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "s": 8,
+     "n": 8,
+     "ne": 8,
+     "e": 8,
+     "so": 8,
+     "no": 8,
+     "o": 8
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "no": 16,
+     "ne": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r337.5": 16,
+     "r157.5": 16,
+     "r292.5": 16
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "no": 22,
+     "ne": 22,
+     "e": 22,
+     "se": 22,
+     "o": 22
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "e": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "ne": 4,
+     "no": 4,
+     "so": 4,
+     "o": 4,
+     "n": 4,
+     "e": 4
+    }
+   }
+  },
+  "ballestero_oscuro": {
+   "cuerpo": {
+    "piel": "cu_piel_palida",
+    "ojos": "cu_ojo_brasa",
+    "musculo": 0.4,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "malla",
+     "mat": "cu_malla"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_negra"
+    },
+    "pies": {
+     "tipo": "botas_altas",
+     "mat": "cu_cuero_negro"
+    },
+    "cabeza": {
+     "tipo": "casco",
+     "mat": "cu_placa_oscura"
+    },
+    "tabardo": {
+     "mat": "cu_tela_negra",
+     "borde": "cu_tela_roja"
+    },
+    "arma": {
+     "tipo": "ballesta",
+     "mat": "cu_placa_oscura",
+     "mango": "madera_vieja"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "no": 16,
+     "ne": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r337.5": 16
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "se": 22,
+     "no": 22,
+     "ne": 22,
+     "e": 22,
+     "o": 22
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "atacar": {
+     "se": 8,
+     "s": 8,
+     "so": 8,
+     "o": 8,
+     "no": 8,
+     "n": 8,
+     "ne": 8,
+     "e": 8
+    },
+    "herido": {
+     "s": 4,
+     "se": 4,
+     "no": 4,
+     "so": 4,
+     "o": 4,
+     "n": 4,
+     "e": 4,
+     "ne": 4
+    }
+   }
+  },
+  "gigante_helado": {
+   "cuerpo": {
+    "alto": 2.1,
+    "ancho": 1.4,
+    "musculo": 0.9,
+    "piel": "cu_piel_azul",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "melena",
+    "barba": "trenzada",
+    "ojos": "cu_ojo_hielo",
+    "boca": "colmillos"
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "taparrabo",
+     "mat": "cu_pelaje_gris"
+    },
+    "pies": {
+     "tipo": "vendas",
+     "mat": "cu_pelaje_gris"
+    },
+    "hombros": {
+     "tipo": "puas",
+     "mat": "hielo"
+    },
+    "manos": {
+     "tipo": "brazales",
+     "mat": "cu_cuero_negro"
+    },
+    "cinturon": {
+     "mat": "cu_cuero_negro",
+     "hebilla": "hielo"
+    },
+    "arma": {
+     "tipo": "martillo",
+     "mat": "hielo",
+     "mango": "cu_hueso",
+     "encanto": "hielo"
+    }
+   },
+   "magia": false,
+   "jefe": true,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "s": 8,
+     "e": 8,
+     "ne": 8,
+     "so": 8,
+     "n": 8,
+     "o": 8,
+     "no": 8
+    },
+    "herido": {
+     "se": 4,
+     "e": 4,
+     "s": 4,
+     "no": 4,
+     "o": 4,
+     "so": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "no": 16,
+     "ne": 16,
+     "o": 16,
+     "e": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r112.5": 16,
+     "r337.5": 16,
+     "r157.5": 16,
+     "r292.5": 16
+    },
+    "morir": {
+     "n": 22,
+     "ne": 22,
+     "so": 22,
+     "s": 22,
+     "o": 22,
+     "se": 22,
+     "no": 22,
+     "e": 22
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "e": 4,
+     "o": 4,
+     "no": 4,
+     "ne": 4,
+     "n": 4
+    }
+   }
+  },
+  "guardia_corrupto": {
+   "cuerpo": {
+    "piel": "cu_piel_gris",
+    "ojos": "cu_ojo_verde",
+    "musculo": 0.6,
+    "boca": "colmillos"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "placas",
+     "mat": "hierro_oxido",
+     "mat2": "cu_malla"
+    },
+    "piernas": {
+     "tipo": "grebas",
+     "mat": "hierro_oxido",
+     "mat2": "cu_malla"
+    },
+    "pies": {
+     "tipo": "sabatones",
+     "mat": "hierro_oxido"
+    },
+    "cabeza": {
+     "tipo": "casco",
+     "mat": "hierro_oxido"
+    },
+    "tabardo": {
+     "mat": "cu_tela_verde"
+    },
+    "arma": {
+     "tipo": "alabarda",
+     "mat": "hierro_oxido",
+     "mango": "madera_vieja",
+     "encanto": "veneno"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "no": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "morir": {
+     "n": 22,
+     "ne": 22,
+     "o": 22,
+     "no": 22,
+     "s": 22,
+     "so": 22,
+     "se": 22,
+     "e": 22
+    },
+    "caminar": {
+     "ne": 16,
+     "se": 16,
+     "e": 16,
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "no": 16,
+     "o": 16,
+     "r247.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r202.5": 16,
+     "r337.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r157.5": 16
+    },
+    "quieto": {
+     "se": 4,
+     "e": 4,
+     "ne": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4
+    },
+    "atacar": {
+     "n": 8,
+     "no": 8,
+     "se": 8,
+     "s": 8,
+     "o": 8,
+     "so": 8,
+     "e": 8,
+     "ne": 8
+    }
+   }
+  },
+  "sacerdote_caido": {
+   "cuerpo": {
+    "piel": "cu_piel_palida",
+    "ojos": "cu_ojo_brasa",
+    "demacrado": true,
+    "heridas": true,
+    "musculo": 0.1,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_blanca"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_blanca"
+    },
+    "cabeza": {
+     "tipo": "corona",
+     "mat": "hierro_oxido",
+     "mat2": "cu_sangre_viva"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "arma": {
+     "tipo": "cetro",
+     "mango": "hierro_oxido",
+     "gema": "cu_sombra",
+     "encanto": "sombra"
+    },
+    "izq": {
+     "tipo": "libro",
+     "mat": "cu_cuero_negro"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "herido": {
+     "e": 4,
+     "ne": 4,
+     "se": 4,
+     "s": 4,
+     "no": 4,
+     "o": 4,
+     "n": 4,
+     "so": 4
+    },
+    "atacar": {
+     "se": 8,
+     "e": 8,
+     "s": 8,
+     "n": 8,
+     "ne": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "lanzar": {
+     "n": 8,
+     "ne": 8,
+     "no": 8,
+     "e": 8,
+     "se": 8,
+     "o": 8,
+     "s": 8,
+     "so": 8
+    },
+    "morir": {
+     "ne": 22,
+     "e": 22,
+     "n": 22,
+     "s": 22,
+     "se": 22,
+     "so": 22,
+     "no": 22,
+     "o": 22
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "no": 16,
+     "ne": 16,
+     "so": 16,
+     "o": 16,
+     "e": 16,
+     "se": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "no": 4,
+     "e": 4,
+     "o": 4,
+     "se": 4,
+     "s": 4,
+     "n": 4,
+     "ne": 4,
+     "so": 4
+    }
+   }
+  },
+  "segador": {
+   "cuerpo": {
+    "oseo": true,
+    "flota": true,
+    "alto": 1.3,
+    "piel": "cu_hueso",
+    "ojos": "cu_ojo_verde"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "harapos",
+     "mat": "cu_tela_negra"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_negra"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_negra"
+    },
+    "capa": {
+     "mat": "cu_tela_negra"
+    },
+    "arma": {
+     "tipo": "guadana",
+     "mat": "cu_placa_oscura",
+     "mango": "cu_hueso",
+     "encanto": "sombra"
+    }
+   },
+   "magia": true,
+   "jefe": true,
+   "claves": {
+    "atacar": {
+     "e": 8,
+     "ne": 8,
+     "se": 8,
+     "n": 8,
+     "no": 8,
+     "s": 8,
+     "o": 8,
+     "so": 8
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "ne": 4,
+     "no": 4,
+     "o": 4,
+     "n": 4
+    },
+    "lanzar": {
+     "se": 8,
+     "e": 8,
+     "s": 8,
+     "ne": 8,
+     "so": 8,
+     "n": 8,
+     "no": 8,
+     "o": 8
+    },
+    "morir": {
+     "n": 22,
+     "ne": 22,
+     "s": 22,
+     "so": 22,
+     "no": 22,
+     "e": 22,
+     "se": 22,
+     "o": 22
+    },
+    "quieto": {
+     "ne": 4,
+     "e": 4,
+     "se": 4,
+     "n": 4,
+     "no": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4
+    },
+    "caminar": {
+     "n": 16,
+     "ne": 16,
+     "s": 16,
+     "so": 16,
+     "no": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r247.5": 16,
+     "r202.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    }
+   }
+  },
+  "trol_pantano": {
+   "cuerpo": {
+    "alto": 1.8,
+    "ancho": 1.3,
+    "musculo": 0.7,
+    "grasa": 0.3,
+    "joroba": 0.8,
+    "piel": "cu_piel_verde",
+    "parches": "musgo",
+    "ojos": "cu_ojo_brasa",
+    "orejas": "grandes",
+    "boca": "colmillos",
+    "garras": true,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "taparrabo",
+     "mat": "cu_tela_parda"
+    },
+    "arma": {
+     "tipo": "maza",
+     "mat": "roca",
+     "mango": "corteza_muerta"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "s": 8,
+     "e": 8,
+     "ne": 8,
+     "so": 8,
+     "n": 8,
+     "o": 8,
+     "no": 8
+    },
+    "herido": {
+     "no": 4,
+     "ne": 4,
+     "n": 4,
+     "e": 4,
+     "o": 4,
+     "se": 4,
+     "s": 4,
+     "so": 4
+    },
+    "caminar": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "so": 16,
+     "se": 16,
+     "s": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "e": 22,
+     "ne": 22,
+     "so": 22,
+     "se": 22,
+     "no": 22,
+     "o": 22
+    },
+    "quieto": {
+     "no": 4,
+     "n": 4,
+     "e": 4,
+     "ne": 4,
+     "se": 4,
+     "o": 4,
+     "so": 4,
+     "s": 4
+    }
+   }
+  },
+  "hechicera_sangre": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_palida",
+    "pelo": "cu_pelo_negro",
+    "peinado": "largo",
+    "ojos": "cu_ojo_brasa",
+    "musculo": 0.1
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_roja"
+    },
+    "cabeza": {
+     "tipo": "diadema",
+     "mat": "hierro_oxido",
+     "mat2": "cu_sangre_viva"
+    },
+    "manos": {
+     "tipo": "guantes",
+     "mat": "cu_cuero_negro"
+    },
+    "capa": {
+     "mat": "cu_tela_negra"
+    },
+    "arma": {
+     "tipo": "daga",
+     "mat": "cu_hueso",
+     "encanto": "sangre"
+    },
+    "izq": {
+     "tipo": "orbe",
+     "mat": "cu_sangre_viva"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "ne": 8,
+     "se": 8,
+     "n": 8,
+     "e": 8,
+     "s": 8,
+     "no": 8,
+     "o": 8,
+     "so": 8
+    },
+    "lanzar": {
+     "ne": 8,
+     "n": 8,
+     "e": 8,
+     "no": 8,
+     "se": 8,
+     "s": 8,
+     "o": 8,
+     "so": 8
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "no": 22,
+     "ne": 22,
+     "so": 22,
+     "e": 22,
+     "se": 22,
+     "o": 22
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "no": 4,
+     "ne": 4,
+     "o": 4,
+     "e": 4,
+     "n": 4,
+     "so": 4
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "no": 16,
+     "ne": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "se": 4,
+     "no": 4,
+     "e": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4
+    }
+   }
+  },
+  "caballero_espectral": {
+   "cuerpo": {
+    "flota": true,
+    "piel": "cu_ectoplasma",
+    "ojos": "cu_ojo_hielo",
+    "musculo": 0.5
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "placas",
+     "mat": "cu_placa_oscura",
+     "mat2": "cu_ectoplasma"
+    },
+    "hombros": {
+     "tipo": "placas",
+     "mat": "cu_placa_oscura"
+    },
+    "cabeza": {
+     "tipo": "gran_yelmo",
+     "mat": "cu_placa_oscura",
+     "mat2": "cu_ectoplasma"
+    },
+    "capa": {
+     "mat": "cu_tela_azul"
+    },
+    "arma": {
+     "tipo": "espada",
+     "mat": "cu_ectoplasma",
+     "encanto": "hielo"
+    },
+    "izq": {
+     "tipo": "escudo_cometa",
+     "mat": "cu_placa_oscura",
+     "mat2": "cu_ectoplasma"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "ne": 8,
+     "s": 8,
+     "n": 8,
+     "e": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "caminar": {
+     "so": 16,
+     "s": 16,
+     "o": 16,
+     "no": 16,
+     "n": 16,
+     "ne": 16,
+     "se": 16,
+     "e": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r22.5": 16,
+     "r247.5": 16,
+     "r202.5": 16,
+     "r292.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "so": 4,
+     "s": 4,
+     "n": 4,
+     "o": 4,
+     "no": 4,
+     "ne": 4,
+     "e": 4,
+     "se": 4
+    },
+    "herido": {
+     "ne": 4,
+     "n": 4,
+     "no": 4,
+     "e": 4,
+     "s": 4,
+     "se": 4,
+     "so": 4,
+     "o": 4
+    },
+    "morir": {
+     "no": 22,
+     "n": 22,
+     "o": 22,
+     "ne": 22,
+     "s": 22,
+     "so": 22,
+     "se": 22,
+     "e": 22
+    }
+   }
+  },
+  "carcelero": {
+   "cuerpo": {
+    "alto": 1.2,
+    "ancho": 1.35,
+    "musculo": 0.6,
+    "grasa": 0.6,
+    "piel": "cu_piel",
+    "parches": "sangre",
+    "ojos": "cu_ojo",
+    "peinado": "calvo",
+    "boca": "colmillos"
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_cuero_negro"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero_negro"
+    },
+    "cabeza": {
+     "tipo": "mascara",
+     "mat": "cu_cuero_negro"
+    },
+    "cinturon": {
+     "mat": "cu_cuero_negro",
+     "hebilla": "hierro_oxido"
+    },
+    "hombros": {
+     "tipo": "puas",
+     "mat": "hierro_oxido"
+    },
+    "arma": {
+     "tipo": "mangual",
+     "mat": "hierro_oxido",
+     "mango": "madera_vieja"
+    },
+    "izq": {
+     "tipo": "antorcha"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "ne": 8,
+     "s": 8,
+     "e": 8,
+     "n": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "morir": {
+     "no": 22,
+     "o": 22,
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "se": 22,
+     "ne": 22,
+     "e": 22
+    },
+    "herido": {
+     "no": 4,
+     "se": 4,
+     "s": 4,
+     "n": 4,
+     "o": 4,
+     "e": 4,
+     "so": 4,
+     "ne": 4
+    },
+    "caminar": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "se": 4,
+     "e": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "ne": 4,
+     "n": 4
+    }
+   }
+  },
+  "lich": {
+   "cuerpo": {
+    "oseo": true,
+    "alto": 1.25,
+    "piel": "cu_hueso",
+    "ojos": "cu_ojo_hielo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_morada"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_morada"
+    },
+    "hombros": {
+     "tipo": "puas",
+     "mat": "cu_oro"
+    },
+    "cabeza": {
+     "tipo": "corona",
+     "mat": "cu_oro",
+     "mat2": "cu_ojo_hielo"
+    },
+    "capa": {
+     "mat": "cu_tela_negra"
+    },
+    "arma": {
+     "tipo": "cetro",
+     "mango": "cu_oro",
+     "gema": "cu_ojo_hielo",
+     "encanto": "sombra"
+    },
+    "izq": {
+     "tipo": "orbe",
+     "mat": "cu_ectoplasma"
+    }
+   },
+   "magia": true,
+   "jefe": true,
+   "claves": {
+    "herido": {
+     "e": 4,
+     "ne": 4,
+     "se": 4,
+     "no": 4,
+     "s": 4,
+     "o": 4,
+     "n": 4,
+     "so": 4
+    },
+    "atacar": {
+     "se": 8,
+     "e": 8,
+     "ne": 8,
+     "n": 8,
+     "s": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "lanzar": {
+     "n": 8,
+     "ne": 8,
+     "no": 8,
+     "e": 8,
+     "se": 8,
+     "o": 8,
+     "s": 8,
+     "so": 8
+    },
+    "morir": {
+     "ne": 22,
+     "e": 22,
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "no": 22,
+     "se": 22,
+     "o": 22
+    },
+    "quieto": {
+     "e": 4,
+     "no": 4,
+     "se": 4,
+     "o": 4,
+     "ne": 4,
+     "s": 4,
+     "n": 4,
+     "so": 4
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "no": 16,
+     "ne": 16,
+     "so": 16,
+     "o": 16,
+     "e": 16,
+     "se": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    }
+   }
+  },
+  "verdugo": {
+   "cuerpo": {
+    "heridas": true,
+    "alto": 1.45,
+    "ancho": 1.5,
+    "musculo": 0.7,
+    "grasa": 0.8,
+    "piel": "cu_piel_palida",
+    "parches": "cu_piel_gris",
+    "ojos": "cu_ojo_brasa",
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_cuero_negro"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero_negro"
+    },
+    "cinturon": {
+     "mat": "cu_cuero_negro",
+     "hebilla": "hierro_oxido"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_cuero_negro"
+    },
+    "manos": {
+     "tipo": "guantes",
+     "mat": "cu_cuero_negro"
+    },
+    "arma": {
+     "tipo": "hacha_doble",
+     "mat": "hierro_oxido",
+     "mango": "madera_vieja",
+     "encanto": "sangre"
+    }
+   },
+   "magia": false,
+   "jefe": true,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "e": 8,
+     "no": 8,
+     "n": 8,
+     "s": 8,
+     "ne": 8,
+     "o": 8,
+     "so": 8
+    },
+    "herido": {
+     "se": 4,
+     "e": 4,
+     "s": 4,
+     "no": 4,
+     "so": 4,
+     "o": 4,
+     "ne": 4,
+     "n": 4
+    },
+    "morir": {
+     "n": 22,
+     "ne": 22,
+     "o": 22,
+     "s": 22,
+     "so": 22,
+     "no": 22,
+     "e": 22,
+     "se": 22
+    },
+    "caminar": {
+     "ne": 16,
+     "n": 16,
+     "e": 16,
+     "no": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "r247.5": 16,
+     "r292.5": 16,
+     "r202.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r337.5": 16,
+     "r157.5": 16,
+     "r112.5": 16
+    },
+    "quieto": {
+     "e": 4,
+     "ne": 4,
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4
+    }
+   }
+  },
+  "ogro": {
+   "cuerpo": {
+    "boca": "colmillos",
+    "alto": 1.7,
+    "ancho": 1.6,
+    "musculo": 0.8,
+    "grasa": 0.7,
+    "piel": "cu_piel_gris",
+    "ojos": "cu_ojo",
+    "orejas": "grandes",
+    "peinado": "mono",
+    "pelo": "cu_pelo_negro",
+    "cabeza": 0.9
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "taparrabo",
+     "mat": "cu_pelaje"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "hombros": {
+     "tipo": "pieles",
+     "mat": "cu_pelaje"
+    },
+    "arma": {
+     "tipo": "maza",
+     "mat": "roca",
+     "mango": "corteza"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "e": 8,
+     "s": 8,
+     "ne": 8,
+     "so": 8,
+     "n": 8,
+     "o": 8,
+     "no": 8
+    },
+    "herido": {
+     "ne": 4,
+     "e": 4,
+     "no": 4,
+     "o": 4,
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "n": 4
+    },
+    "caminar": {
+     "no": 16,
+     "n": 16,
+     "ne": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "e": 4,
+     "o": 4,
+     "no": 4,
+     "ne": 4,
+     "n": 4
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "ne": 22,
+     "so": 22,
+     "se": 22,
+     "no": 22,
+     "e": 22,
+     "o": 22
+    }
+   }
+  },
+  "caballero_abismo": {
+   "cuerpo": {
+    "alto": 1.35,
+    "ancho": 1.2,
+    "musculo": 0.8,
+    "piel": "cu_piel_roja",
+    "ojos": "cu_ojo_brasa",
+    "cuernos": "demonio"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "placas",
+     "mat": "cu_placa_oscura",
+     "mat2": "cu_lava"
+    },
+    "piernas": {
+     "tipo": "grebas",
+     "mat": "cu_placa_oscura",
+     "mat2": "cu_malla"
+    },
+    "pies": {
+     "tipo": "sabatones",
+     "mat": "cu_placa_oscura"
+    },
+    "manos": {
+     "tipo": "guanteletes",
+     "mat": "cu_placa_oscura"
+    },
+    "hombros": {
+     "tipo": "puas",
+     "mat": "cu_placa_oscura"
+    },
+    "cabeza": {
+     "tipo": "gran_yelmo",
+     "mat": "cu_placa_oscura",
+     "mat2": "cu_lava"
+    },
+    "capa": {
+     "mat": "cu_tela_roja"
+    },
+    "arma": {
+     "tipo": "mandoble",
+     "mat": "cu_placa_oscura",
+     "encanto": "fuego"
+    }
+   },
+   "magia": false,
+   "jefe": true,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "o": 8,
+     "no": 8,
+     "so": 8,
+     "e": 8,
+     "s": 8,
+     "n": 8,
+     "ne": 8
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "ne": 4,
+     "n": 4
+    },
+    "quieto": {
+     "e": 4,
+     "se": 4,
+     "ne": 4,
+     "so": 4,
+     "o": 4,
+     "s": 4,
+     "no": 4,
+     "n": 4
+    },
+    "caminar": {
+     "e": 16,
+     "ne": 16,
+     "so": 16,
+     "se": 16,
+     "s": 16,
+     "no": 16,
+     "n": 16,
+     "o": 16,
+     "r337.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r292.5": 16,
+     "r67.5": 16,
+     "r202.5": 16,
+     "r112.5": 16,
+     "r157.5": 16
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "ne": 22,
+     "no": 22,
+     "se": 22,
+     "o": 22,
+     "e": 22
+    }
+   }
+  },
+  "senor_demonio": {
+   "cuerpo": {
+    "boca": "fauces",
+    "garras": true,
+    "alto": 2.6,
+    "ancho": 1.45,
+    "cabeza": 1.25,
+    "musculo": 1,
+    "piel": "cu_piel_roja",
+    "ojos": "cu_ojo_brasa",
+    "cuernos": "demonio",
+    "cola": "cu_piel_roja",
+    "alas": "cu_piel_roja",
+    "orejas": "puntiagudas",
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "taparrabo",
+     "mat": "cu_cuero_negro"
+    },
+    "hombros": {
+     "tipo": "puas",
+     "mat": "cu_hueso"
+    },
+    "cinturon": {
+     "mat": "cu_hueso",
+     "hebilla": "cu_lava"
+    },
+    "manos": {
+     "tipo": "brazales",
+     "mat": "cu_placa_oscura"
+    },
+    "arma": {
+     "tipo": "garras",
+     "mat": "cu_hueso"
+    }
+   },
+   "magia": true,
+   "jefe": true,
+   "claves": {
+    "quieto": {
+     "se": 4,
+     "e": 4,
+     "o": 4,
+     "so": 4,
+     "no": 4,
+     "n": 4,
+     "s": 4,
+     "ne": 4
+    },
+    "caminar": {
+     "se": 16,
+     "e": 16,
+     "so": 16,
+     "o": 16,
+     "no": 16,
+     "ne": 16,
+     "n": 16,
+     "s": 16,
+     "r337.5": 16,
+     "r112.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r67.5": 16
+    },
+    "atacar": {
+     "se": 8,
+     "o": 8,
+     "e": 8,
+     "no": 8,
+     "ne": 8,
+     "n": 8,
+     "s": 8,
+     "so": 8
+    },
+    "lanzar": {
+     "se": 8,
+     "o": 8,
+     "n": 8,
+     "no": 8,
+     "e": 8,
+     "so": 8,
+     "ne": 8,
+     "s": 8
+    },
+    "herido": {
+     "se": 4,
+     "o": 4,
+     "so": 4,
+     "n": 4,
+     "e": 4,
+     "s": 4,
+     "ne": 4,
+     "no": 4
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "ne": 22,
+     "no": 22,
+     "se": 22,
+     "e": 22,
+     "o": 22
+    }
+   }
+  },
+  "monja_hueca": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_palida",
+    "ojos": "cu_ojo_hielo",
+    "musculo": 0,
+    "ancho": 0.9,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_negra"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_negra"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_blanca"
+    },
+    "manos": {
+     "tipo": "vendas",
+     "mat": "cu_venda"
+    },
+    "izq": {
+     "tipo": "libro",
+     "mat": "cu_cuero_negro"
+    },
+    "arma": {
+     "tipo": "varita",
+     "mango": "cu_hueso",
+     "gema": "cu_ojo_hielo"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "ne": 8,
+     "se": 8,
+     "n": 8,
+     "e": 8,
+     "s": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "lanzar": {
+     "n": 8,
+     "ne": 8,
+     "e": 8,
+     "no": 8,
+     "se": 8,
+     "s": 8,
+     "o": 8,
+     "so": 8
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "no": 22,
+     "ne": 22,
+     "se": 22,
+     "so": 22,
+     "e": 22,
+     "o": 22
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "ne": 4,
+     "n": 4,
+     "o": 4,
+     "no": 4,
+     "e": 4,
+     "so": 4
+    },
+    "caminar": {
+     "s": 16,
+     "n": 16,
+     "so": 16,
+     "no": 16,
+     "ne": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "no": 4,
+     "e": 4,
+     "so": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4
+    }
+   }
+  },
+  "ahogado": {
+   "cuerpo": {
+    "piel": "cu_piel_azul",
+    "parches": "cu_piel_verde",
+    "ojos": "cu_ojo_verde",
+    "grasa": 0.9,
+    "joroba": 0.4,
+    "ancho": 1.15,
+    "peinado": "largo",
+    "pelo": "cu_pelo_negro"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "harapos",
+     "mat": "cu_tela_azul"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_negra"
+    },
+    "arma": {
+     "tipo": "garras",
+     "mat": "cu_hueso"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "caminar": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "herido": {
+     "se": 4,
+     "no": 4,
+     "e": 4,
+     "s": 4,
+     "ne": 4,
+     "n": 4,
+     "so": 4,
+     "o": 4
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "no": 22,
+     "ne": 22,
+     "e": 22,
+     "se": 22,
+     "o": 22
+    },
+    "quieto": {
+     "se": 4,
+     "no": 4,
+     "e": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "ne": 4,
+     "n": 4
+    },
+    "atacar": {
+     "no": 8,
+     "n": 8,
+     "se": 8,
+     "o": 8,
+     "ne": 8,
+     "e": 8,
+     "so": 8,
+     "s": 8
+    }
+   }
+  },
+  "abadesa": {
+   "cuerpo": {
+    "genero": "m",
+    "alto": 1.45,
+    "ancho": 1.05,
+    "piel": "cu_piel_palida",
+    "ojos": "cu_ojo_brasa",
+    "musculo": 0.1,
+    "peinado": "largo",
+    "pelo": "cu_pelo_blanco",
+    "alas": "cu_tela_negra"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_roja"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_roja"
+    },
+    "hombros": {
+     "tipo": "huesos",
+     "mat": "cu_hueso"
+    },
+    "cabeza": {
+     "tipo": "corona",
+     "mat": "cu_oro",
+     "mat2": "cu_ojo_brasa"
+    },
+    "capa": {
+     "mat": "cu_tela_negra",
+     "largo": 1
+    },
+    "arma": {
+     "tipo": "cetro",
+     "mango": "cu_oro",
+     "gema": "cu_lava"
+    },
+    "izq": {
+     "tipo": "orbe",
+     "mat": "cu_lava"
+    }
+   },
+   "magia": true,
+   "jefe": true,
+   "claves": {
+    "atacar": {
+     "o": 8,
+     "se": 8,
+     "e": 8,
+     "so": 8,
+     "ne": 8,
+     "no": 8,
+     "s": 8,
+     "n": 8
+    },
+    "quieto": {
+     "e": 4,
+     "se": 4,
+     "o": 4,
+     "so": 4,
+     "no": 4,
+     "s": 4,
+     "ne": 4,
+     "n": 4
+    },
+    "caminar": {
+     "o": 16,
+     "e": 16,
+     "se": 16,
+     "so": 16,
+     "s": 16,
+     "no": 16,
+     "ne": 16,
+     "n": 16,
+     "r112.5": 16,
+     "r337.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r202.5": 16,
+     "r247.5": 16
+    },
+    "lanzar": {
+     "o": 8,
+     "se": 8,
+     "e": 8,
+     "so": 8,
+     "ne": 8,
+     "no": 8,
+     "n": 8,
+     "s": 8
+    },
+    "herido": {
+     "e": 4,
+     "o": 4,
+     "se": 4,
+     "so": 4,
+     "ne": 4,
+     "no": 4,
+     "s": 4,
+     "n": 4
+    },
+    "morir": {
+     "so": 22,
+     "ne": 22,
+     "n": 22,
+     "e": 22,
+     "o": 22,
+     "no": 22,
+     "s": 22,
+     "se": 22
+    }
+   }
+  },
+  "saqueador": {
+   "cuerpo": {
+    "piel": "cu_piel_morena",
+    "ojos": "cu_ojo",
+    "musculo": 0.55,
+    "barba": "corta",
+    "pelo": "cu_pelo_negro",
+    "peinado": "corto"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "cuero",
+     "mat": "cu_cuero"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_parda"
+    },
+    "pies": {
+     "tipo": "sandalias",
+     "mat": "cu_cuero"
+    },
+    "cabeza": {
+     "tipo": "turbante",
+     "mat": "cu_tela_blanca"
+    },
+    "cinturon": {
+     "mat": "cu_tela_roja"
+    },
+    "arma": {
+     "tipo": "cimitarra",
+     "mat": "cu_placa"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "s": 8,
+     "n": 8,
+     "ne": 8,
+     "e": 8,
+     "so": 8,
+     "no": 8,
+     "o": 8
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "no": 16,
+     "ne": 16,
+     "o": 16,
+     "e": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r112.5": 16,
+     "r337.5": 16,
+     "r157.5": 16,
+     "r292.5": 16
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "ne": 4,
+     "no": 4,
+     "so": 4,
+     "o": 4,
+     "e": 4,
+     "n": 4
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "e": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "morir": {
+     "s": 22,
+     "n": 22,
+     "so": 22,
+     "se": 22,
+     "no": 22,
+     "ne": 22,
+     "e": 22,
+     "o": 22
+    }
+   }
+  },
+  "chacal": {
+   "cuerpo": {
+    "piel": "cu_pelaje",
+    "ojos": "cu_ojo_brasa",
+    "orejas": "puntiagudas",
+    "cabeza": 1.1,
+    "musculo": 0.4,
+    "peinado": "calvo",
+    "pelo": "cu_pelaje",
+    "cola": "cu_pelaje"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "sin_mangas",
+     "mat": "cu_tela_blanca"
+    },
+    "piernas": {
+     "tipo": "faldon",
+     "mat": "cu_tela_blanca",
+     "mat2": "cu_oro"
+    },
+    "hombros": {
+     "tipo": "placas",
+     "mat": "cu_oro"
+    },
+    "arma": {
+     "tipo": "cetro",
+     "mango": "cu_oro",
+     "gema": "fuego_verde"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "n": 8,
+     "se": 8,
+     "ne": 8,
+     "s": 8,
+     "e": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "lanzar": {
+     "n": 8,
+     "no": 8,
+     "ne": 8,
+     "se": 8,
+     "e": 8,
+     "s": 8,
+     "o": 8,
+     "so": 8
+    },
+    "herido": {
+     "e": 4,
+     "ne": 4,
+     "se": 4,
+     "n": 4,
+     "no": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4
+    },
+    "correr": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "caminar": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "morir": {
+     "ne": 22,
+     "e": 22,
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "se": 22,
+     "no": 22,
+     "o": 22
+    },
+    "quieto": {
+     "n": 4,
+     "no": 4,
+     "se": 4,
+     "ne": 4,
+     "s": 4,
+     "so": 4,
+     "e": 4,
+     "o": 4
+    }
+   }
+  },
+  "rey_sin_sombra": {
+   "cuerpo": {
+    "piel": "cu_venda",
+    "parches": "cu_piel_gris",
+    "ojos": "cu_ojo_verde",
+    "alto": 1.5,
+    "ancho": 1.2,
+    "musculo": 0.4,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "placas",
+     "mat": "cu_oro",
+     "mat2": "cu_venda"
+    },
+    "piernas": {
+     "tipo": "faldon",
+     "mat": "cu_tela_azul",
+     "mat2": "cu_venda"
+    },
+    "hombros": {
+     "tipo": "placas",
+     "mat": "cu_oro"
+    },
+    "cabeza": {
+     "tipo": "mascara",
+     "mat": "cu_oro"
+    },
+    "capa": {
+     "mat": "cu_tela_azul"
+    },
+    "arma": {
+     "tipo": "guadana",
+     "mat": "cu_oro",
+     "mango": "cu_placa_oscura"
+    }
+   },
+   "magia": true,
+   "jefe": true,
+   "claves": {
+    "atacar": {
+     "e": 8,
+     "ne": 8,
+     "se": 8,
+     "n": 8,
+     "s": 8,
+     "no": 8,
+     "o": 8,
+     "so": 8
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "ne": 4,
+     "no": 4,
+     "o": 4,
+     "n": 4
+    },
+    "lanzar": {
+     "se": 8,
+     "e": 8,
+     "s": 8,
+     "so": 8,
+     "ne": 8,
+     "no": 8,
+     "o": 8,
+     "n": 8
+    },
+    "caminar": {
+     "n": 16,
+     "ne": 16,
+     "no": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "e": 16,
+     "o": 16,
+     "r247.5": 16,
+     "r202.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r337.5": 16,
+     "r112.5": 16,
+     "r157.5": 16
+    },
+    "morir": {
+     "n": 22,
+     "so": 22,
+     "ne": 22,
+     "s": 22,
+     "se": 22,
+     "no": 22,
+     "o": 22,
+     "e": 22
+    },
+    "quieto": {
+     "ne": 4,
+     "e": 4,
+     "se": 4,
+     "n": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4
+    }
+   }
+  },
+  "cazacabezas": {
+   "cuerpo": {
+    "piel": "cu_piel_morena",
+    "ojos": "cu_ojo_brasa",
+    "musculo": 0.7,
+    "alto": 0.9,
+    "peinado": "cresta",
+    "pelo": "cu_pelo_rojo"
+   },
+   "equipo": {
+    "piernas": {
+     "tipo": "taparrabo",
+     "mat": "cu_pelaje"
+    },
+    "cabeza": {
+     "tipo": "mascara",
+     "mat": "cu_hueso"
+    },
+    "hombros": {
+     "tipo": "huesos",
+     "mat": "cu_hueso"
+    },
+    "arma": {
+     "tipo": "lanza",
+     "mat": "cu_hueso",
+     "mango": "madera_vieja"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "no": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "morir": {
+     "n": 22,
+     "ne": 22,
+     "s": 22,
+     "no": 22,
+     "so": 22,
+     "se": 22,
+     "o": 22,
+     "e": 22
+    },
+    "caminar": {
+     "ne": 16,
+     "s": 16,
+     "n": 16,
+     "se": 16,
+     "so": 16,
+     "no": 16,
+     "e": 16,
+     "o": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r292.5": 16,
+     "r337.5": 16,
+     "r112.5": 16,
+     "r157.5": 16
+    },
+    "correr": {
+     "n": 16,
+     "ne": 16,
+     "no": 16,
+     "s": 16,
+     "so": 16,
+     "e": 16,
+     "se": 16,
+     "o": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r157.5": 16,
+     "r337.5": 16,
+     "r112.5": 16
+    },
+    "quieto": {
+     "e": 4,
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "ne": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4
+    },
+    "atacar": {
+     "n": 8,
+     "s": 8,
+     "no": 8,
+     "se": 8,
+     "so": 8,
+     "o": 8,
+     "ne": 8,
+     "e": 8
+    }
+   }
+  },
+  "hombre_cienaga": {
+   "cuerpo": {
+    "piel": "cu_piel_verde",
+    "parches": "cu_pelaje",
+    "ojos": "cu_ojo_verde",
+    "alto": 1.2,
+    "ancho": 1.3,
+    "musculo": 0.6,
+    "grasa": 0.5,
+    "joroba": 0.8,
+    "peinado": "calvo"
+   },
+   "equipo": {
+    "hombros": {
+     "tipo": "pieles",
+     "mat": "cu_piel_verde"
+    },
+    "arma": {
+     "tipo": "garras",
+     "mat": "corteza_muerta"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "caminar": {
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r157.5": 16,
+     "r292.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r112.5": 16,
+     "r337.5": 16
+    },
+    "herido": {
+     "e": 4,
+     "no": 4,
+     "ne": 4,
+     "se": 4,
+     "n": 4,
+     "s": 4,
+     "o": 4,
+     "so": 4
+    },
+    "morir": {
+     "n": 22,
+     "e": 22,
+     "s": 22,
+     "ne": 22,
+     "no": 22,
+     "se": 22,
+     "so": 22,
+     "o": 22
+    },
+    "quieto": {
+     "no": 4,
+     "e": 4,
+     "o": 4,
+     "n": 4,
+     "se": 4,
+     "ne": 4,
+     "so": 4,
+     "s": 4
+    },
+    "atacar": {
+     "se": 8,
+     "no": 8,
+     "n": 8,
+     "e": 8,
+     "o": 8,
+     "ne": 8,
+     "s": 8,
+     "so": 8
+    }
+   }
+  },
+  "madre_cienaga": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_verde",
+    "ojos": "cu_ojo_verde",
+    "alto": 2,
+    "ancho": 1.3,
+    "joroba": 0.9,
+    "grasa": 0.6,
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo",
+    "orejas": "grandes",
+    "cuernos": "carnero"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "harapos",
+     "mat": "cu_tela_verde"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_negra"
+    },
+    "hombros": {
+     "tipo": "huesos",
+     "mat": "cu_hueso"
+    },
+    "arma": {
+     "tipo": "baculo",
+     "mango": "corteza_muerta",
+     "gema": "fuego_verde"
+    }
+   },
+   "magia": true,
+   "jefe": true,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "e": 8,
+     "ne": 8,
+     "s": 8,
+     "n": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "herido": {
+     "e": 4,
+     "ne": 4,
+     "se": 4,
+     "n": 4,
+     "s": 4,
+     "no": 4,
+     "o": 4,
+     "so": 4
+    },
+    "lanzar": {
+     "n": 8,
+     "ne": 8,
+     "e": 8,
+     "se": 8,
+     "no": 8,
+     "s": 8,
+     "o": 8,
+     "so": 8
+    },
+    "morir": {
+     "e": 22,
+     "ne": 22,
+     "se": 22,
+     "n": 22,
+     "no": 22,
+     "so": 22,
+     "s": 22,
+     "o": 22
+    },
+    "quieto": {
+     "e": 4,
+     "ne": 4,
+     "no": 4,
+     "se": 4,
+     "n": 4,
+     "o": 4,
+     "so": 4,
+     "s": 4
+    },
+    "caminar": {
+     "ne": 16,
+     "n": 16,
+     "e": 16,
+     "no": 16,
+     "o": 16,
+     "se": 16,
+     "so": 16,
+     "s": 16,
+     "r247.5": 16,
+     "r292.5": 16,
+     "r202.5": 16,
+     "r337.5": 16,
+     "r157.5": 16,
+     "r112.5": 16,
+     "r22.5": 16,
+     "r67.5": 16
+    }
+   }
+  },
+  "escarchado": {
+   "cuerpo": {
+    "piel": "cu_piel_azul",
+    "parches": "cu_piel_palida",
+    "ojos": "cu_ojo_hielo",
+    "musculo": 0.6,
+    "ancho": 1.1,
+    "barba": "larga",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "melena"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "cuero",
+     "mat": "cu_pelaje_gris"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_pelaje_gris"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_pelaje"
+    },
+    "hombros": {
+     "tipo": "pieles",
+     "mat": "cu_pelaje_gris"
+    },
+    "arma": {
+     "tipo": "hacha",
+     "mat": "cu_ojo_hielo",
+     "mango": "madera_vieja"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "atacar": {
+     "se": 8,
+     "n": 8,
+     "ne": 8,
+     "e": 8,
+     "s": 8,
+     "no": 8,
+     "so": 8,
+     "o": 8
+    },
+    "herido": {
+     "ne": 4,
+     "e": 4,
+     "se": 4,
+     "s": 4,
+     "n": 4,
+     "no": 4,
+     "so": 4,
+     "o": 4
+    },
+    "caminar": {
+     "s": 16,
+     "n": 16,
+     "so": 16,
+     "se": 16,
+     "no": 16,
+     "ne": 16,
+     "o": 16,
+     "e": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r112.5": 16,
+     "r337.5": 16,
+     "r157.5": 16,
+     "r292.5": 16
+    },
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "e": 4,
+     "no": 4,
+     "ne": 4,
+     "n": 4
+    },
+    "morir": {
+     "n": 22,
+     "s": 22,
+     "so": 22,
+     "no": 22,
+     "ne": 22,
+     "e": 22,
+     "se": 22,
+     "o": 22
+    }
+   }
+  },
+  "rey_escarcha": {
+   "cuerpo": {
+    "oseo": true,
+    "alto": 1.6,
+    "ancho": 1.3,
+    "piel": "cu_hueso",
+    "ojos": "cu_ojo_hielo"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "placas",
+     "mat": "cu_placa",
+     "mat2": "cu_ojo_hielo"
+    },
+    "hombros": {
+     "tipo": "puas",
+     "mat": "cu_ojo_hielo"
+    },
+    "cabeza": {
+     "tipo": "corona",
+     "mat": "cu_placa",
+     "mat2": "cu_ojo_hielo"
+    },
+    "capa": {
+     "mat": "cu_tela_azul"
+    },
+    "arma": {
+     "tipo": "mandoble",
+     "mat": "cu_ojo_hielo"
+    }
+   },
+   "magia": true,
+   "jefe": true,
+   "claves": {
+    "atacar": {
+     "s": 8,
+     "se": 8,
+     "e": 8,
+     "ne": 8,
+     "so": 8,
+     "n": 8,
+     "no": 8,
+     "o": 8
+    },
+    "herido": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "no": 4,
+     "so": 4,
+     "o": 4,
+     "ne": 4,
+     "n": 4
+    },
+    "lanzar": {
+     "se": 8,
+     "s": 8,
+     "so": 8,
+     "e": 8,
+     "no": 8,
+     "o": 8,
+     "n": 8,
+     "ne": 8
+    },
+    "morir": {
+     "n": 22,
+     "o": 22,
+     "ne": 22,
+     "s": 22,
+     "se": 22,
+     "so": 22,
+     "e": 22,
+     "no": 22
+    },
+    "caminar": {
+     "n": 16,
+     "ne": 16,
+     "no": 16,
+     "s": 16,
+     "so": 16,
+     "se": 16,
+     "e": 16,
+     "o": 16,
+     "r202.5": 16,
+     "r247.5": 16,
+     "r22.5": 16,
+     "r67.5": 16,
+     "r292.5": 16,
+     "r337.5": 16,
+     "r157.5": 16,
+     "r112.5": 16
+    },
+    "quieto": {
+     "e": 4,
+     "se": 4,
+     "s": 4,
+     "o": 4,
+     "so": 4,
+     "ne": 4,
+     "no": 4,
+     "n": 4
+    }
+   }
+  },
+  "cine_auren": {
+   "cuerpo": {
+    "genero": "h",
+    "alto": 1.1,
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo",
+    "ojos": "cu_ojo_hielo",
+    "musculo": 0.3
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "placas",
+     "mat": "cu_oro",
+     "mat2": "cu_tela_blanca"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_blanca"
+    },
+    "hombros": {
+     "tipo": "placas",
+     "mat": "cu_oro"
+    },
+    "capa": {
+     "mat": "cu_tela_negra"
+    },
+    "izq": {
+     "tipo": "libro",
+     "mat": "cu_tela_negra"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "quieto": {
+     "se": 4,
+     "e": 4,
+     "s": 4,
+     "o": 4,
+     "no": 4,
+     "so": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "caminar": {
+     "s": 16,
+     "n": 16,
+     "no": 16,
+     "ne": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16
+    }
+   }
+  },
+  "cine_monje": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel_clara",
+    "ojos": "cu_ojo",
+    "musculo": 0.15,
+    "peinado": "calvo",
+    "joroba": 0.15
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_parda"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_parda"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_parda"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "izq": {
+     "tipo": "antorcha"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "no": 16,
+     "ne": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16
+    },
+    "quieto": {
+     "no": 4,
+     "e": 4,
+     "se": 4,
+     "s": 4,
+     "o": 4,
+     "n": 4,
+     "so": 4,
+     "ne": 4
+    }
+   }
+  },
+  "cine_vigdis": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo",
+    "musculo": 0.2
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_azul"
+    },
+    "hombros": {
+     "tipo": "pieles",
+     "mat": "cu_pelaje"
+    },
+    "cinturon": {
+     "mat": "cu_cuero"
+    },
+    "izq": {
+     "tipo": "antorcha"
+    }
+   },
+   "magia": false,
+   "jefe": false,
+   "claves": {
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "so": 16,
+     "no": 16,
+     "ne": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16
+    },
+    "quieto": {
+     "se": 4,
+     "no": 4,
+     "e": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4
+    }
+   }
+  },
+  "cine_mira": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_morena",
+    "pelo": "cu_pelo_castano",
+    "peinado": "cola",
+    "musculo": 0.1
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_morada"
+    },
+    "cabeza": {
+     "tipo": "aro",
+     "mat": "cu_oro"
+    },
+    "cinturon": {
+     "mat": "cu_cuero",
+     "hebilla": "cu_oro"
+    }
+   },
+   "magia": true,
+   "jefe": false,
+   "claves": {
+    "lanzar": {
+     "no": 8,
+     "n": 8,
+     "se": 8,
+     "s": 8,
+     "o": 8,
+     "e": 8,
+     "ne": 8,
+     "so": 8
+    },
+    "caminar": {
+     "n": 16,
+     "s": 16,
+     "no": 16,
+     "ne": 16,
+     "so": 16,
+     "se": 16,
+     "o": 16,
+     "e": 16
+    },
+    "quieto": {
+     "se": 4,
+     "no": 4,
+     "e": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4
+    }
+   }
+  }
+ },
+ "gente": {
+  "odran": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo",
+    "barba": "larga",
+    "joroba": 0.3,
+    "musculo": 0.1
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_parda"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_parda"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "arma": {
+     "tipo": "baculo",
+     "mango": "madera_vieja",
+     "gema": "luz_vela"
+    },
+    "izq": {
+     "tipo": "libro",
+     "mat": "cu_cuero"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_leer"
+   },
+   "claves": {
+    "quieto": {
+     "ne": 4,
+     "n": 4,
+     "e": 4,
+     "no": 4,
+     "o": 4,
+     "so": 4,
+     "s": 4,
+     "se": 4
+    },
+    "caminar": {
+     "n": 8,
+     "ne": 8,
+     "e": 8,
+     "no": 8,
+     "s": 8,
+     "so": 8,
+     "o": 8,
+     "se": 8
+    },
+    "of_leer": {
+     "se": 16,
+     "s": 16,
+     "so": 16
+    }
+   }
+  },
+  "lys": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_castano",
+    "peinado": "trenzas",
+    "musculo": 0.1,
+    "ancho": 0.92
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_blanca"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_blanca"
+    },
+    "cinturon": {
+     "mat": "cu_cuero",
+     "hebilla": "cu_oro"
+    },
+    "izq": {
+     "tipo": "libro",
+     "mat": "cu_cuero"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_rezar"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "o": 4,
+     "no": 4,
+     "e": 4,
+     "s": 4,
+     "so": 4,
+     "se": 4
+    },
+    "of_rezar": {
+     "s": 16,
+     "se": 16,
+     "so": 16
+    }
+   }
+  },
+  "brannoc": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel",
+    "pelo": "cu_pelo_rojo",
+    "peinado": "rapado",
+    "barba": "trenzada",
+    "musculo": 0.9,
+    "ancho": 1.15,
+    "grasa": 0.3
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "sin_mangas",
+     "mat": "cu_cuero"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_cuero_negro"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero"
+    },
+    "manos": {
+     "tipo": "guantes",
+     "mat": "cu_cuero"
+    },
+    "cinturon": {
+     "mat": "cu_cuero_negro",
+     "hebilla": "hierro"
+    },
+    "arma": {
+     "tipo": "martillo",
+     "mat": "hierro",
+     "mango": "madera"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_forjar",
+    "taller": "yunque"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "no": 4,
+     "so": 4,
+     "o": 4,
+     "e": 4,
+     "s": 4,
+     "se": 4
+    },
+    "of_forjar": {
+     "se": 12,
+     "s": 12,
+     "so": 12
+    }
+   }
+  },
+  "ysolde": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_morena",
+    "pelo": "cu_pelo_negro",
+    "peinado": "largo",
+    "musculo": 0,
+    "ancho": 0.9
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_morada"
+    },
+    "cabeza": {
+     "tipo": "turbante",
+     "mat": "cu_tela_negra",
+     "mat2": "cu_ojo_verde"
+    },
+    "cinturon": {
+     "mat": "cu_oro",
+     "hebilla": "magia"
+    },
+    "izq": {
+     "tipo": "orbe",
+     "mat": "magia"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_orbe"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "o": 4,
+     "no": 4,
+     "e": 4,
+     "s": 4,
+     "so": 4,
+     "se": 4
+    },
+    "of_orbe": {
+     "se": 16,
+     "so": 16,
+     "s": 16
+    }
+   }
+  },
+  "tomas": {
+   "cuerpo": {
+    "genero": "h",
+    "alto": 0.72,
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_rubio",
+    "peinado": "corto",
+    "musculo": 0,
+    "ancho": 0.85,
+    "cabeza": 1.12
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "camisa",
+     "mat": "cu_tela_parda"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_parda"
+    },
+    "pies": {
+     "tipo": "vendas",
+     "mat": "cu_tela_blanca"
+    }
+   },
+   "sprite": null,
+   "oficio": null,
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "s": 4,
+     "so": 4,
+     "no": 4,
+     "o": 4,
+     "e": 4,
+     "se": 4
+    },
+    "caminar": {
+     "n": 8,
+     "no": 8,
+     "ne": 8,
+     "s": 8,
+     "so": 8,
+     "se": 8,
+     "o": 8,
+     "e": 8
+    }
+   }
+  },
+  "qadir": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel_morena",
+    "pelo": "cu_pelo_negro",
+    "peinado": "corto",
+    "barba": "larga",
+    "musculo": 0.4
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_blanca"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_blanca"
+    },
+    "cabeza": {
+     "tipo": "turbante",
+     "mat": "cu_tela_azul",
+     "mat2": "cu_oro"
+    },
+    "cinturon": {
+     "mat": "cu_tela_roja"
+    },
+    "arma": {
+     "tipo": "baculo",
+     "mango": "madera_lisa",
+     "gema": "cu_ojo_hielo"
+    }
+   },
+   "sprite": null,
+   "oficio": null,
+   "claves": {
+    "quieto": {
+     "ne": 4,
+     "n": 4,
+     "e": 4,
+     "no": 4,
+     "o": 4,
+     "so": 4,
+     "s": 4,
+     "se": 4
+    },
+    "caminar": {
+     "n": 8,
+     "ne": 8,
+     "e": 8,
+     "s": 8,
+     "so": 8,
+     "no": 8,
+     "se": 8,
+     "o": 8
+    }
+   }
+  },
+  "nahla": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_morena",
+    "pelo": "cu_pelo_negro",
+    "peinado": "cola",
+    "musculo": 0.2
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_roja"
+    },
+    "cabeza": {
+     "tipo": "aro",
+     "mat": "cu_oro"
+    },
+    "cinturon": {
+     "mat": "cu_oro"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_remover",
+    "taller": "olla"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "o": 4,
+     "no": 4,
+     "e": 4,
+     "so": 4,
+     "s": 4,
+     "se": 4
+    },
+    "of_remover": {
+     "se": 12,
+     "so": 12,
+     "s": 12
+    }
+   }
+  },
+  "barzin": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel_morena",
+    "peinado": "calvo",
+    "pelo": "cu_pelo_negro",
+    "barba": "bigote",
+    "musculo": 0.8,
+    "ancho": 1.1
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "sin_mangas",
+     "mat": "cu_tela_parda"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_parda"
+    },
+    "pies": {
+     "tipo": "sandalias",
+     "mat": "cu_cuero"
+    },
+    "manos": {
+     "tipo": "brazales",
+     "mat": "cu_oro"
+    },
+    "arma": {
+     "tipo": "martillo",
+     "mat": "bronce",
+     "mango": "madera"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_forjar",
+    "taller": "yunque"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "no": 4,
+     "so": 4,
+     "s": 4,
+     "o": 4,
+     "e": 4,
+     "se": 4
+    },
+    "of_forjar": {
+     "se": 12,
+     "s": 12,
+     "so": 12
+    }
+   }
+  },
+  "cartografo": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo",
+    "barba": "corta",
+    "joroba": 0.5,
+    "musculo": 0
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_azul"
+    },
+    "cabeza": {
+     "tipo": "mascara",
+     "mat": "cu_tela_negra"
+    },
+    "izq": {
+     "tipo": "libro",
+     "mat": "cu_cuero"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_leer"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "no": 4,
+     "so": 4,
+     "o": 4,
+     "e": 4,
+     "s": 4,
+     "se": 4
+    },
+    "of_leer": {
+     "se": 16,
+     "s": 16,
+     "so": 16
+    }
+   }
+  },
+  "oya": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_morena",
+    "pelo": "cu_pelo_negro",
+    "peinado": "trenzas",
+    "musculo": 0.6,
+    "ancho": 1
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "cuero",
+     "mat": "cu_cuero_negro"
+    },
+    "piernas": {
+     "tipo": "calzas",
+     "mat": "cu_tela_roja"
+    },
+    "pies": {
+     "tipo": "botas_altas",
+     "mat": "cu_cuero"
+    },
+    "cinturon": {
+     "mat": "cu_cuero",
+     "hebilla": "cu_oro"
+    },
+    "capa": {
+     "mat": "cu_tela_roja",
+     "largo": 0.7
+    },
+    "arma": {
+     "tipo": "cimitarra",
+     "mat": "cu_placa"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_vigilar"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "so": 4,
+     "s": 4,
+     "o": 4,
+     "no": 4,
+     "e": 4,
+     "se": 4
+    },
+    "of_vigilar": {
+     "se": 16,
+     "so": 16,
+     "s": 16
+    }
+   }
+  },
+  "tlalli": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_morena",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo",
+    "joroba": 0.4,
+    "musculo": 0
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "harapos",
+     "mat": "cu_tela_verde"
+    },
+    "cabeza": {
+     "tipo": "aro",
+     "mat": "cu_hueso"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "arma": {
+     "tipo": "baculo",
+     "mango": "corteza",
+     "gema": "fuego_verde"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_remover",
+    "taller": "olla"
+   },
+   "claves": {
+    "quieto": {
+     "ne": 4,
+     "n": 4,
+     "e": 4,
+     "no": 4,
+     "so": 4,
+     "s": 4,
+     "o": 4,
+     "se": 4
+    },
+    "of_remover": {
+     "se": 12,
+     "s": 12,
+     "so": 12
+    }
+   }
+  },
+  "jorun": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_castano",
+    "peinado": "melena",
+    "barba": "corta",
+    "musculo": 0.6
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "cuero_tachonado",
+     "mat": "cu_cuero"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_verde"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero"
+    },
+    "arma": {
+     "tipo": "hacha",
+     "mat": "hierro",
+     "mango": "madera"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_forjar",
+    "taller": "yunque"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "so": 4,
+     "s": 4,
+     "o": 4,
+     "e": 4,
+     "no": 4,
+     "se": 4
+    },
+    "of_forjar": {
+     "se": 12,
+     "s": 12,
+     "so": 12
+    }
+   }
+  },
+  "ixel": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel_palida",
+    "peinado": "calvo",
+    "pelo": "cu_pelo_negro",
+    "musculo": 0.1,
+    "ancho": 0.9
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "tunica",
+     "mat": "cu_tela_negra"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_negra"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_negra"
+    }
+   },
+   "sprite": null,
+   "oficio": null,
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "no": 4,
+     "o": 4,
+     "e": 4,
+     "s": 4,
+     "so": 4,
+     "se": 4
+    },
+    "caminar": {
+     "n": 8,
+     "s": 8,
+     "so": 8,
+     "se": 8,
+     "no": 8,
+     "ne": 8,
+     "o": 8,
+     "e": 8
+    }
+   }
+  },
+  "sigrun": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_rubio",
+    "peinado": "trenzas",
+    "musculo": 0.7,
+    "alto": 1.05
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "malla",
+     "mat": "cu_malla"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_pelaje_gris"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_pelaje"
+    },
+    "hombros": {
+     "tipo": "pieles",
+     "mat": "cu_pelaje_gris"
+    },
+    "capa": {
+     "mat": "cu_tela_azul"
+    },
+    "arma": {
+     "tipo": "hacha",
+     "mat": "cu_placa",
+     "mango": "madera"
+    },
+    "izq": {
+     "tipo": "escudo_redondo",
+     "mat": "madera",
+     "mat2": "hierro"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_vigilar"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "e": 4,
+     "s": 4,
+     "se": 4
+    },
+    "of_vigilar": {
+     "se": 16,
+     "so": 16,
+     "s": 16
+    }
+   }
+  },
+  "vigdis": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo",
+    "musculo": 0.2
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_azul"
+    },
+    "hombros": {
+     "tipo": "pieles",
+     "mat": "cu_pelaje"
+    },
+    "cinturon": {
+     "mat": "cu_cuero"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_remover",
+    "taller": "olla"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "o": 4,
+     "no": 4,
+     "e": 4,
+     "so": 4,
+     "s": 4,
+     "se": 4
+    },
+    "of_remover": {
+     "se": 12,
+     "so": 12,
+     "s": 12
+    }
+   }
+  },
+  "hakon": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "melena",
+    "barba": "trenzada",
+    "musculo": 0.7,
+    "ancho": 1.1,
+    "joroba": 0.2
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "cuero",
+     "mat": "cu_pelaje_gris"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_cuero"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_pelaje"
+    },
+    "manos": {
+     "tipo": "guantes",
+     "mat": "cu_cuero"
+    },
+    "arma": {
+     "tipo": "martillo",
+     "mat": "cu_placa",
+     "mango": "madera"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_forjar",
+    "taller": "yunque"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "no": 4,
+     "so": 4,
+     "s": 4,
+     "o": 4,
+     "e": 4,
+     "se": 4
+    },
+    "of_forjar": {
+     "se": 12,
+     "s": 12,
+     "so": 12
+    }
+   }
+  },
+  "nino_nieve": {
+   "cuerpo": {
+    "genero": "h",
+    "alto": 0.7,
+    "piel": "cu_piel_azul",
+    "ojos": "cu_ojo_hielo",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "corto",
+    "cabeza": 1.15,
+    "musculo": 0
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "camisa",
+     "mat": "cu_tela_blanca"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_blanca"
+    },
+    "pies": {
+     "tipo": "vendas",
+     "mat": "cu_tela_blanca"
+    }
+   },
+   "sprite": null,
+   "oficio": null,
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "s": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "e": 4,
+     "se": 4
+    },
+    "caminar": {
+     "n": 8,
+     "no": 8,
+     "ne": 8,
+     "s": 8,
+     "so": 8,
+     "se": 8,
+     "o": 8,
+     "e": 8
+    }
+   }
+  },
+  "auren": {
+   "cuerpo": {
+    "genero": "h",
+    "alto": 1.1,
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo",
+    "ojos": "cu_ojo_hielo",
+    "musculo": 0.3,
+    "alas": "cu_tela_blanca"
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "placas",
+     "mat": "cu_oro",
+     "mat2": "cu_tela_blanca"
+    },
+    "piernas": {
+     "tipo": "tunica_larga",
+     "mat": "cu_tela_blanca"
+    },
+    "hombros": {
+     "tipo": "placas",
+     "mat": "cu_oro"
+    },
+    "capa": {
+     "mat": "cu_tela_blanca"
+    },
+    "arma": {
+     "tipo": "espada",
+     "mat": "cu_oro"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_cantar"
+   },
+   "claves": {
+    "quieto": {
+     "o": 4,
+     "e": 4,
+     "so": 4,
+     "se": 4,
+     "ne": 4,
+     "no": 4,
+     "s": 4,
+     "n": 4
+    },
+    "of_cantar": {
+     "se": 16,
+     "so": 16,
+     "s": 16
+    }
+   }
+  },
+  "tarn": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel",
+    "pelo": "cu_pelo_castano",
+    "peinado": "rapado",
+    "barba": "corta",
+    "musculo": 0.6,
+    "ancho": 1.05,
+    "joroba": 0.15
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "cuero",
+     "mat": "cu_cuero"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_azul"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_cuero_negro"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "arma": {
+     "tipo": "martillo",
+     "mat": "hierro",
+     "mango": "madera"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_forjar",
+    "taller": "bote"
+   },
+   "claves": {
+    "quieto": {
+     "n": 4,
+     "ne": 4,
+     "no": 4,
+     "e": 4,
+     "se": 4,
+     "s": 4,
+     "o": 4,
+     "so": 4
+    },
+    "of_forjar": {
+     "se": 12,
+     "s": 12,
+     "so": 12
+    }
+   }
+  },
+  "nerea": {
+   "cuerpo": {
+    "genero": "m",
+    "alto": 0.74,
+    "piel": "cu_piel_palida",
+    "pelo": "cu_pelo_negro",
+    "peinado": "largo",
+    "musculo": 0,
+    "ancho": 0.85,
+    "cabeza": 1.1
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_azul"
+    },
+    "pies": {
+     "tipo": "vendas",
+     "mat": "cu_tela_blanca"
+    }
+   },
+   "sprite": null,
+   "oficio": null,
+   "claves": {
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "e": 4,
+     "so": 4,
+     "o": 4,
+     "no": 4,
+     "n": 4,
+     "ne": 4
+    },
+    "caminar": {
+     "n": 8,
+     "no": 8,
+     "ne": 8,
+     "s": 8,
+     "so": 8,
+     "se": 8,
+     "o": 8,
+     "e": 8
+    }
+   }
+  },
+  "sor_salitre": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_azul",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "largo",
+    "musculo": 0.1,
+    "ancho": 0.9
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_negra"
+    },
+    "cabeza": {
+     "tipo": "capucha",
+     "mat": "cu_tela_azul"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "izq": {
+     "tipo": "libro",
+     "mat": "cu_cuero"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_rezar"
+   },
+   "claves": {
+    "quieto": {
+     "no": 4,
+     "e": 4,
+     "se": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4,
+     "s": 4,
+     "so": 4
+    },
+    "of_rezar": {
+     "s": 16,
+     "se": 16,
+     "so": 16
+    }
+   }
+  },
+  "mira": {
+   "cuerpo": {
+    "genero": "m",
+    "piel": "cu_piel_morena",
+    "pelo": "cu_pelo_castano",
+    "peinado": "cola",
+    "musculo": 0.1
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "vestido",
+     "mat": "cu_tela_morada"
+    },
+    "cabeza": {
+     "tipo": "aro",
+     "mat": "cu_oro"
+    },
+    "cinturon": {
+     "mat": "cu_cuero",
+     "hebilla": "cu_oro"
+    },
+    "izq": {
+     "tipo": "orbe",
+     "mat": "magia"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_orbe"
+   },
+   "claves": {
+    "quieto": {
+     "e": 4,
+     "no": 4,
+     "se": 4,
+     "o": 4,
+     "n": 4,
+     "ne": 4,
+     "s": 4,
+     "so": 4
+    },
+    "of_orbe": {
+     "se": 16,
+     "so": 16,
+     "s": 16
+    }
+   }
+  },
+  "eskel": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel_clara",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "melena",
+    "barba": "larga",
+    "joroba": 0.4,
+    "musculo": 0.3
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "malla",
+     "mat": "cu_malla"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_pelaje_gris"
+    },
+    "pies": {
+     "tipo": "botas",
+     "mat": "cu_pelaje"
+    },
+    "capa": {
+     "mat": "cu_tela_parda",
+     "largo": 0.6
+    },
+    "arma": {
+     "tipo": "espada",
+     "mat": "hierro"
+    }
+   },
+   "sprite": null,
+   "oficio": null,
+   "claves": {
+    "quieto": {
+     "e": 4,
+     "se": 4,
+     "no": 4,
+     "n": 4,
+     "o": 4,
+     "ne": 4,
+     "s": 4,
+     "so": 4
+    },
+    "caminar": {
+     "n": 8,
+     "no": 8,
+     "ne": 8,
+     "s": 8,
+     "so": 8,
+     "se": 8,
+     "o": 8,
+     "e": 8
+    }
+   }
+  },
+  "hollin": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "calvo",
+    "barba": "larga",
+    "joroba": 0.5,
+    "musculo": 0,
+    "ancho": 0.85
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "harapos",
+     "mat": "cu_tela_parda"
+    },
+    "cinturon": {
+     "mat": "cuerda"
+    },
+    "arma": {
+     "tipo": "baculo",
+     "mango": "corteza",
+     "gema": "luz_vela"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_rezar"
+   },
+   "claves": {
+    "quieto": {
+     "ne": 4,
+     "n": 4,
+     "e": 4,
+     "no": 4,
+     "se": 4,
+     "o": 4,
+     "s": 4,
+     "so": 4
+    },
+    "of_rezar": {
+     "se": 16,
+     "so": 16,
+     "s": 16
+    }
+   }
+  },
+  "hald": {
+   "cuerpo": {
+    "genero": "h",
+    "piel": "cu_piel",
+    "pelo": "cu_pelo_blanco",
+    "peinado": "rapado",
+    "barba": "corta",
+    "ojos": "cu_ojo",
+    "musculo": 0.65,
+    "ancho": 1.06,
+    "joroba": 0.12,
+    "alto": 1.02
+   },
+   "equipo": {
+    "torso": {
+     "tipo": "cuero_tachonado",
+     "mat": "cu_cuero_oscuro"
+    },
+    "piernas": {
+     "tipo": "pantalon",
+     "mat": "cu_tela_ceniza"
+    },
+    "pies": {
+     "tipo": "botas_altas",
+     "mat": "cu_cuero_negro"
+    },
+    "manos": {
+     "tipo": "guantes",
+     "mat": "cu_cuero_oscuro"
+    },
+    "hombros": {
+     "tipo": "pieles",
+     "mat": "cu_pelaje_gris"
+    },
+    "capa": {
+     "mat": "cu_tela_ceniza",
+     "largo": 0.8,
+     "forro": "cu_tela_vino"
+    },
+    "cinturon": {
+     "mat": "cu_cuero_negro",
+     "hebilla": "cu_ojo_brasa"
+    },
+    "arma": {
+     "tipo": "espada",
+     "mat": "hierro",
+     "mango": "cu_cuero"
+    }
+   },
+   "sprite": null,
+   "oficio": {
+    "acc": "of_vigilar"
+   },
+   "claves": {
+    "quieto": {
+     "se": 4,
+     "s": 4,
+     "so": 4,
+     "e": 4,
+     "o": 4,
+     "no": 4,
+     "ne": 4,
+     "n": 4
+    },
+    "of_vigilar": {
+     "se": 16,
+     "so": 16,
+     "s": 16
+    }
+   }
+  }
+ },
+ "anim": {
+  "berserker": {
+   "quieto": {
+    "cuadros": 8,
+    "t": 4
+   },
+   "caminar": {
+    "cuadros": 12,
+    "t": 2
+   },
+   "correr": {
+    "cuadros": 12,
+    "t": 1.5
+   },
+   "atacar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 7
+   },
+   "lanzar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 6
+   },
+   "herido": {
+    "cuadros": 6,
+    "t": 2
+   },
+   "morir": {
+    "cuadros": 8,
+    "t": 3
+   },
+   "presentar": {
+    "cuadros": 16,
+    "t": 3
+   },
+   "seleccion": {
+    "cuadros": 82,
+    "t": 2
+   },
+   "gesto": {
+    "cuadros": 24,
+    "t": 3
+   }
+  },
+  "templario": {
+   "quieto": {
+    "cuadros": 8,
+    "t": 7
+   },
+   "caminar": {
+    "cuadros": 12,
+    "t": 2
+   },
+   "correr": {
+    "cuadros": 12,
+    "t": 1.5
+   },
+   "atacar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 5
+   },
+   "lanzar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 6
+   },
+   "herido": {
+    "cuadros": 6,
+    "t": 2
+   },
+   "morir": {
+    "cuadros": 8,
+    "t": 3
+   },
+   "presentar": {
+    "cuadros": 16,
+    "t": 3
+   },
+   "seleccion": {
+    "cuadros": 82,
+    "t": 2
+   },
+   "gesto": {
+    "cuadros": 24,
+    "t": 3
+   }
+  },
+  "arcanista": {
+   "quieto": {
+    "cuadros": 8,
+    "t": 6
+   },
+   "caminar": {
+    "cuadros": 12,
+    "t": 2
+   },
+   "correr": {
+    "cuadros": 12,
+    "t": 1.5
+   },
+   "atacar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 6
+   },
+   "lanzar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 7
+   },
+   "herido": {
+    "cuadros": 6,
+    "t": 2
+   },
+   "morir": {
+    "cuadros": 8,
+    "t": 3
+   },
+   "presentar": {
+    "cuadros": 16,
+    "t": 3
+   },
+   "seleccion": {
+    "cuadros": 82,
+    "t": 2
+   },
+   "gesto": {
+    "cuadros": 24,
+    "t": 3
+   }
+  },
+  "cazadora": {
+   "quieto": {
+    "cuadros": 8,
+    "t": 5
+   },
+   "caminar": {
+    "cuadros": 12,
+    "t": 2
+   },
+   "correr": {
+    "cuadros": 12,
+    "t": 1.5
+   },
+   "atacar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 6
+   },
+   "lanzar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 6
+   },
+   "herido": {
+    "cuadros": 6,
+    "t": 2
+   },
+   "morir": {
+    "cuadros": 8,
+    "t": 3
+   },
+   "presentar": {
+    "cuadros": 16,
+    "t": 3
+   },
+   "seleccion": {
+    "cuadros": 82,
+    "t": 2
+   },
+   "gesto": {
+    "cuadros": 24,
+    "t": 3
+   }
+  },
+  "nigromante": {
+   "quieto": {
+    "cuadros": 8,
+    "t": 8
+   },
+   "caminar": {
+    "cuadros": 12,
+    "t": 2.5
+   },
+   "correr": {
+    "cuadros": 12,
+    "t": 1.5
+   },
+   "atacar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 7
+   },
+   "lanzar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 8
+   },
+   "herido": {
+    "cuadros": 6,
+    "t": 2
+   },
+   "morir": {
+    "cuadros": 8,
+    "t": 3
+   },
+   "presentar": {
+    "cuadros": 16,
+    "t": 3
+   },
+   "seleccion": {
+    "cuadros": 82,
+    "t": 2
+   },
+   "gesto": {
+    "cuadros": 24,
+    "t": 3
+   }
+  },
+  "monje": {
+   "quieto": {
+    "cuadros": 8,
+    "t": 4
+   },
+   "caminar": {
+    "cuadros": 12,
+    "t": 2
+   },
+   "correr": {
+    "cuadros": 12,
+    "t": 1.5
+   },
+   "atacar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 5,
+    "golpes": [
+     2,
+     5,
+     8
+    ]
+   },
+   "lanzar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 5
+   },
+   "herido": {
+    "cuadros": 6,
+    "t": 2
+   },
+   "morir": {
+    "cuadros": 8,
+    "t": 3
+   },
+   "presentar": {
+    "cuadros": 16,
+    "t": 3
+   },
+   "seleccion": {
+    "cuadros": 82,
+    "t": 2
+   },
+   "gesto": {
+    "cuadros": 24,
+    "t": 3
+   }
+  },
+  "druida": {
+   "quieto": {
+    "cuadros": 8,
+    "t": 7
+   },
+   "caminar": {
+    "cuadros": 12,
+    "t": 2
+   },
+   "correr": {
+    "cuadros": 12,
+    "t": 1.5
+   },
+   "atacar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 7
+   },
+   "lanzar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 7
+   },
+   "herido": {
+    "cuadros": 6,
+    "t": 2
+   },
+   "morir": {
+    "cuadros": 8,
+    "t": 3
+   },
+   "presentar": {
+    "cuadros": 16,
+    "t": 3
+   },
+   "seleccion": {
+    "cuadros": 82,
+    "t": 2
+   },
+   "gesto": {
+    "cuadros": 24,
+    "t": 3
+   }
+  },
+  "alquimista": {
+   "quieto": {
+    "cuadros": 8,
+    "t": 4
+   },
+   "caminar": {
+    "cuadros": 12,
+    "t": 2
+   },
+   "correr": {
+    "cuadros": 12,
+    "t": 1.5
+   },
+   "atacar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 5
+   },
+   "lanzar": {
+    "cuadros": 12,
+    "t": 2,
+    "impacto": 6
+   },
+   "herido": {
+    "cuadros": 6,
+    "t": 2
+   },
+   "morir": {
+    "cuadros": 8,
+    "t": 3
+   },
+   "presentar": {
+    "cuadros": 16,
+    "t": 3
+   },
+   "seleccion": {
+    "cuadros": 82,
+    "t": 2
+   },
+   "gesto": {
+    "cuadros": 24,
+    "t": 3
+   }
+  }
+ }
+}

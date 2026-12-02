@@ -8,7 +8,7 @@ async function abrir(pagina, q = '') {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage();
   p.on('pageerror', (e) => console.log('ERR', e.message));
-  p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('CON', m.text()); });
+  p.on('console', (m) => { if (m.type() === "error" && !/GPU stall/.test(m.text())) console.log('CON', m.text()); });
   await p.route('http://b3d.local/**', async (r) => {
     const u = new URL(r.request().url()).pathname;
     let f = u.startsWith('/node_modules/') || u.endsWith('.glb') ? path.join(BASE, u) : path.join(__dirname, u);

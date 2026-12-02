@@ -1,0 +1,37 @@
+// Junta lo que el modo B necesita del motor y del juego en datos_b.json: el Cuerpo y el Equipo de cada héroe (con su equipo
+// de salida), de cada monstruo humanoide y de la gente, y las claves y cuadros del manifiesto de siempre que hay que igualar.
+// Uso: npx tsx juego/herramientas/b3d/datos_b.mts
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const aqui = dirname(fileURLToPath(import.meta.url));
+const raiz = join(aqui, '../../../src/engine/gotico');
+for (const f of readdirSync(join(raiz, 'catalogo'))) await import(join(raiz, 'catalogo', f));
+const { HEROES, MONSTRUOS } = await import(join(raiz, 'catalogo/personajes.ts'));
+const { ANIM_HEROE } = await import(join(raiz, 'figura.ts'));
+const { MATERIALES } = await import(join(raiz, 'materiales.ts'));
+const extras = await import('../../src/datos/hornear_extra.ts');
+const { NPCS } = await import('../../src/datos/npcs.ts');
+const pueblo = await import('../../src/datos/pueblo_vivo.ts');
+const juegoHeroe = await import('../../src/juego/heroe.ts');
+const man = JSON.parse(readFileSync(join(aqui, '../../public/assets/manifiesto.json'), 'utf8'));
+
+const ACCS = ['quieto', 'caminar', 'correr', 'atacar', 'lanzar', 'herido', 'morir'];
+const claves = (grupo: 'h' | 'm', id: string) => {
+  const o: Record<string, Record<string, number>> = {};
+  for (const [k, v] of Object.entries(man[grupo] as Record<string, unknown[]>)) { const [i, acc, dir] = k.split('/'); if (i !== id || acc.includes('@')) continue; (o[acc] ??= {})[dir] = v.length; }
+  return o;
+};
+const out: any = { heroes: {}, monstruos: {}, gente: {}, anim: {} };
+for (const h of HEROES as any[]) {
+  out.heroes[h.id] = { cuerpo: h.cuerpo, equipo: juegoHeroe.equipoVisual(juegoHeroe.nuevoHeroe(h.id, 'x')), claves: claves('h', h.id) };
+  out.anim[h.id] = ANIM_HEROE[h.id];
+}
+for (const m of [...MONSTRUOS, ...extras.MONSTRUOS_EXTRA] as any[]) out.monstruos[m.id] = { cuerpo: m.cuerpo, equipo: m.equipo, magia: !!m.magia, jefe: !!m.jefe, claves: claves('m', m.id) };
+for (const n of Object.values(NPCS) as any[]) out.gente[n.id] = { cuerpo: n.cuerpo, equipo: n.equipo, sprite: n.sprite ?? null, oficio: (pueblo.OFICIO_PNJ as any)[n.id] ?? null, claves: claves('m', n.id) };
+// las rampas de los materiales (el color de cada punto sale de ahí)
+const mats: Record<string, string[]> = {};
+for (const [k, v] of Object.entries(MATERIALES as any)) if ((v as any).rampa) mats[k] = (v as any).rampa;
+writeFileSync(join(aqui, 'materiales.json'), JSON.stringify(mats));
+writeFileSync(join(aqui, 'datos_b.json'), JSON.stringify(out, null, 1));
+console.log('héroes', Object.keys(out.heroes).length, 'monstruos', Object.keys(out.monstruos).length, 'gente', Object.keys(out.gente).length);

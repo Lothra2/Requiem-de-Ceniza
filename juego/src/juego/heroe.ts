@@ -377,6 +377,8 @@ export function equipoVisual(h: DatosHeroe): Equipo {
 const canon = (v: any): string => (Array.isArray(v) ? `[${v.map(canon).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',')}}` : JSON.stringify(v));
 const firmaSalida = new Map<string, string>();
 export function firmaVisual(h: DatosHeroe): string {
+  // (prueba de movimiento, modo B: el modelo 3D está horneado con el equipo de salida y no se pinta en vivo: siempre 'base')
+  if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b') return 'base';
   // 'base' = lo que lleva un héroe recién creado de esa clase, que es lo que está horneado (hornear.mts usa esta misma cuenta)
   const s = canon(equipoVisual(h));
   let b = firmaSalida.get(h.clase); if (b === undefined) { b = canon(equipoVisual(nuevoHeroe(h.clase, 'x'))); firmaSalida.set(h.clase, b); }

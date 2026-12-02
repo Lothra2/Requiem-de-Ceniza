@@ -1,0 +1,60 @@
+# Junta los cuadros sueltos de hornear_b.cjs en atlas webp y escribe juego/public_prueba/mov/b/manifiesto.json con el
+# mismo formato del manifiesto de siempre: { atlas: { nombre: [archivo, w, h] }, h: {...}, m: {...} }.
+# Cada cuadro: [atlas, x, y, w, h, ax, ay(, hx1, hy1, hx2, hy2)]. Uso: python3 juego/herramientas/b3d/empacar_b.py [calidad]
+import json, os, sys
+from PIL import Image
+CUADROS = os.environ.get('CUADROS_B', '/tmp/requiem-pruebas/b/cuadros')
+SAL = os.path.join(os.path.dirname(__file__), '../../public_prueba/mov/b')
+# sin pérdida por omisión: con tan pocos colores (unos 750 por atlas) pesa menos que con pérdida 85 y no lava el pixel;
+# `python3 empacar_b.py 85` lo hace con pérdida
+Q = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+ANCHO = 2048
+os.makedirs(SAL, exist_ok=True)
+for f in os.listdir(SAL):
+    if f.endswith('.webp') or f == 'manifiesto.json': os.remove(os.path.join(SAL, f))
+man = {'atlas': {}, 'h': {}, 'm': {}}
+total = 0
+for id_ in sorted(os.listdir(CUADROS)):
+    mf = os.path.join(CUADROS, id_, 'meta.json')
+    if not os.path.exists(mf): continue
+    meta = json.load(open(mf)); g = meta['grupo']
+    # todos los cuadros del cuerpo, del más alto al más bajo, en estantes
+    items = []
+    for acc, dirs in meta['acc'].items():
+        for d, frs in dirs.items():
+            for i, c in enumerate(frs): items.append((acc, d, i, c))
+    imgs = {}
+    for (acc, d, i, c) in items:
+        if c['f']: imgs[(acc, d, i)] = Image.open(os.path.join(CUADROS, id_, c['f'])).convert('RGBA')
+    orden = sorted(items, key=lambda it: -(it[3]['h'] or 0))
+    hojas = []; pos = {}
+    x = y = fila = 0; hoja = []
+    for it in orden:
+        im = imgs.get(it[:3])
+        if im is None: continue
+        w, h = im.size
+        if x + w > ANCHO: x = 0; y += fila + 1; fila = 0
+        if y + h > ANCHO: hojas.append((hoja, y + fila)); hoja = []; x = y = fila = 0
+        pos[it[:3]] = (len(hojas), x, y); hoja.append((im, x, y)); x += w + 1; fila = max(fila, h)
+    hojas.append((hoja, y + fila))
+    nombres = []
+    for k, (hoja, alto) in enumerate(hojas):
+        ancho = max(xx + im.width for im, xx, yy in hoja)
+        a = Image.new('RGBA', (ancho, alto + 1), (0, 0, 0, 0))
+        for im, xx, yy in hoja: a.paste(im, (xx, yy))
+        nom = f'b_{id_}_{k}'; arch = nom + '.webp'
+        a.save(os.path.join(SAL, arch), 'WEBP', **({'quality': Q, 'method': 6, 'alpha_quality': 100} if Q else {'lossless': True, 'method': 4}))
+        man['atlas'][nom] = [arch, a.width, a.height]; nombres.append(nom)
+    for acc, dirs in meta['acc'].items():
+        for d, frs in dirs.items():
+            lista = []
+            for i, c in enumerate(frs):
+                if (acc, d, i) not in pos: lista.append([nombres[0], 0, 0, 1, 1, 0, 0]); continue
+                k, xx, yy = pos[(acc, d, i)]
+                f = [nombres[k], xx, yy, c['w'], c['h'], c['ax'], c['ay']]
+                if c.get('hoja'): f += c['hoja']
+                lista.append(f)
+            man[g][f'{id_}/{acc}/{d}'] = lista; total += len(lista)
+json.dump(man, open(os.path.join(SAL, 'manifiesto.json'), 'w'), separators=(',', ':'))
+peso = sum(os.path.getsize(os.path.join(SAL, f)) for f in os.listdir(SAL))
+print('cuadros', total, 'claves h', len(man['h']), 'm', len(man['m']), 'atlas', len(man['atlas']), f'{peso / 1e6:.1f} MB')

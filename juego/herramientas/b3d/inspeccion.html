@@ -3,7 +3,7 @@
 import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const L = (u) => new Promise((ok) => new GLTFLoader().load(u, ok));
 const out = {};
-for (const f of ['UAL1_Standard_RM.glb', 'Mannequin_F.glb']) { const g = await L('/' + f); const n = []; const pos = {};
+for (const f of ['UAL1_Standard_RM.glb', 'UAL2_Standard_RM.glb', 'Mannequin_F.glb']) { const g = await L('/' + f); const n = []; const pos = {};
   g.scene.updateMatrixWorld(true);
   g.scene.traverse((o) => { if (o.isBone) { n.push(o.name); const v = new THREE.Vector3(); o.getWorldPosition(v); pos[o.name] = v.toArray().map((x) => +x.toFixed(3)); } if (o.isMesh) n.push('MESH ' + o.name + ' v=' + o.geometry.attributes.position.count + ' skinned=' + !!o.isSkinnedMesh); });
   const b = new THREE.Box3().setFromObject(g.scene); out[f] = { n, pos, box: [b.min.toArray(), b.max.toArray()], anims: g.animations.map((a) => a.name + ':' + a.duration.toFixed(2)) }; }

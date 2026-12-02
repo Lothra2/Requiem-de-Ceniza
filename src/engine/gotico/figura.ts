@@ -12,7 +12,7 @@ import { caja, cilindro, elipsoide, esfera, palo, poliedro, type Pieza, type V3 
  * Proporciones de un adulto de 61 unidades (75 px): cabeza de 9 de alto, hombros a 47, cadera a 31, rodilla a 16.
  */
 
-import { modoA, poseA, zancadaA } from './mocap';
+import { modoA, modoMocap, poseA, zancadaA } from './mocap';
 export type Dir = 's' | 'so' | 'o' | 'no' | 'n' | 'ne' | 'e' | 'se';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
 /** Hacia dónde mira cada dirección (en grados sobre el piso; 45 = hacia el que mira la pantalla). */
@@ -230,7 +230,7 @@ const LARGO_MUSLO = 14.5, LARGO_PIERNA = 14;
  * mueve al personaje a esa velocidad (zancada × alto por ciclo) y los pies no patinan.
  */
 export function zancada(acc: 'caminar' | 'correr', alto = 1, estilo?: Presentacion): number {
-  if (modoA()) return zancadaA(acc) * alto;
+  if (modoMocap()) return zancadaA(acc) * alto;
   const correr = acc === 'correr', ap = correr ? APOYO.correr : APOYO.caminar, amp = ampDe(estilo, correr);
   const x = (p: number) => { const [m, r] = piernaMarcha(p, correr, amp); const a1 = (m * Math.PI) / 180, a2 = ((m - r) * Math.PI) / 180; return LARGO_MUSLO * Math.sin(a1) + LARGO_PIERNA * Math.sin(a2); };
   return ((x(0) - x(ap - 1e-6)) / ap) * alto;

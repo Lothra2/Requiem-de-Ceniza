@@ -80,7 +80,8 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   // (el equipo visual y su firma se arman solo cuando cambia lo puesto, no en cada cuadro)
   const ke = d0.clase + '|' + (d0.aspecto ? JSON.stringify(d0.aspecto) : '') + '|' + Object.entries(d0.equipo).map(([k, o]) => k + ':' + (o ? o.uid + '.' + o.engarces.length : '')).join(',');
   if (!vestido || vestido.k !== ke) vestido = { k: ke, eq: equipoVisual(d0), f: firmaVisual(d0) };
-  const r = cuadrosMuneco(d0.clase, cuerpoDe(d0), vestido.eq, vestido.f, K, dir);
+  // (prueba de movimiento, modo B: el muñeco es el modelo horneado agrandado, no el cuerpo del motor)
+  const r = (globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? { fs: null as CuadroM[] | null, viejo: false, listo: true, progreso: 1 } : cuadrosMuneco(d0.clase, cuerpoDe(d0), vestido.eq, vestido.f, K, dir);
   let q: CuadroM | null = null, qm: Cuadro | null = null, s = 1;
   const fase = Math.floor(t * 5.4);
   if (r.fs?.length) q = r.fs[fase % r.fs.length];

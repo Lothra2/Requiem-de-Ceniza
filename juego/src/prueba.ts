@@ -36,3 +36,10 @@ export function fijarModoAnim(m: ModoAnim) { try { localStorage.setItem(PRE + 'm
 
 // el motor lee el modo al pintar (mocap.ts); va antes de que se importe nada más
 (globalThis as { __modoAnim?: string }).__modoAnim = modoAnim();
+
+// en B el héroe sale entero del modelo horneado: lo que el motor pinta en vivo encima (el gesto del reposo, la muerte con
+// intermedios, sus rumbos) se apaga, si no se mezclaba el cuerpo de siempre con el del modelo
+if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b' && typeof window !== 'undefined') {
+  const w = window as unknown as Record<string, boolean>;
+  w.__gestoViejo = true; w.__morirSinPrecalentar = true; w.__morirSaltos = true; w.__morirSinArmar = true;
+}

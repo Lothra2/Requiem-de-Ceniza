@@ -122,7 +122,8 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
     if (yo !== trabajo) return;
     escribir(clave, crudos);
   };
-  if (firma === 'base') { if (hayFinosHorneados(clase)) return; if (cache) ponerFinos(cache); void afinar(cache ?? {}); return; }
+  // (prueba de movimiento, modo B: el héroe es el modelo horneado; nada se pinta en vivo con el motor, ni los rumbos finos)
+  if (firma === 'base') { if (hayFinosHorneados(clase) || (globalThis as { __modoAnim?: string }).__modoAnim === 'b') return; if (cache) ponerFinos(cache); void afinar(cache ?? {}); return; }
   if (cache) { vivos = aMapa(cache); firmaVivos = firma; nuevosVivos = null; accListas.clear(); progresoPintura = 1; cambioVisible = performance.now() / 1000; recordar(clase, clave); ponerFinos(cache); void afinar(cache); return; }
   // sin nada pintado todavía (partida recién abierta): mostrar el último héroe completo de esta clase en vez del horneado
   if (!vivos) { const ult = ultima(clase); const c2 = ult && ult.startsWith(VER + '|') ? await leer(ult) : null; if (yo !== trabajo) return; if (c2) { vivos = aMapa(c2); firmaVivos = ult!.slice((VER + '|' + clase + '|').length); } }

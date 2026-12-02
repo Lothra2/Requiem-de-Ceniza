@@ -672,7 +672,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (px < -120 || px > W + 120 || py < -140 || py > H + 80) continue;
     const pulso = 0.5 + 0.5 * Math.sin(tiempo * 2.2 + sa.cx), r = rumboSalida(z.id, sa.destino);
     items.push({ prof: wx + wy, draw: () => umbralVivo(px, py, !sa.obj, ZONAS[sa.destino], tiempo, pulso, sa.cx * 7.3 + sa.cy * 3.1, dtCuadro, r) });
-    halosUmbral.push([px, py, ZONAS[sa.destino], pulso, r, !sa.obj]);
+    // (sellada: sin las flechas de bajar, que prometían un paso que no hay)
+    halosUmbral.push([px, py, ZONAS[sa.destino], pulso, sa.sello && (j.heroe.d.misiones[sa.sello] ?? 0) === 0 && !(window as any).__puertaVieja ? undefined as any : r, !sa.obj]);
   }
   // (las trampas armadas las dibuja render/presencias.ts: la torreta es una ballesta que apunta, el cepo, la runa, la brasa y el corro)
   if (!presenciasVivas()) for (const tr of j.torretas) items.push({ prof: tr.x + tr.y, draw: () => { const [px, py] = aPant(tr.x, tr.y); ctx.fillStyle = '#3a3430'; ctx.fillRect(px - 6, py - 20, 12, 20); ctx.fillStyle = '#80786c'; ctx.fillRect(px - 9, py - 24, 18, 5); ctx.fillStyle = '#ff9040'; ctx.fillRect(px - 1, py - 22, 2, 2); } });
@@ -798,13 +799,15 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (kn <= 0) continue;
     ctx.font = '13px Georgia, serif'; ctx.textAlign = 'center';
     const rb = rumboSalida(z.id, sa.destino);
-    const txt = (window as any).__sinRumbos ? '» ' + sa.nombre[opciones.idi] + ' «' : '» ' + verboRumbo(rb, opciones.idi) + ' ' + nombreDestino(sa.destino, sa.nombre, opciones.idi) + ' «', tw2 = ctx.measureText(txt).width;
+    // la puerta sellada por la historia dice qué falta, no adónde lleva (`__puertaVieja` lo de antes)
+    const sellada = !!sa.sello && (j.heroe.d.misiones[sa.sello] ?? 0) === 0 && !(window as any).__puertaVieja;
+    const txt = sellada ? (opciones.idi ? '» Sealed: speak with Odran at the Refuge «' : '» Sellada: habla con Odrán en el Refugio «') : (window as any).__sinRumbos ? '» ' + sa.nombre[opciones.idi] + ' «' : '» ' + verboRumbo(rb, opciones.idi) + ' ' + nombreDestino(sa.destino, sa.nombre, opciones.idi) + ' «', tw2 = ctx.measureText(txt).width;
     let lx = Math.max(tw2 / 2 + 6, Math.min(W - tw2 / 2 - 6, px)), ly = Math.max(16, Math.min(H - 130, py - (sa.obj ? 96 : 100)));
     ly = esquivarHud([lx - tw2 / 2, ly - 12, tw2, 16]) + 12;
     etiquetasMundo.push({ txt, r: [lx - tw2 / 2, ly - 12, tw2, 16] });
     ctx.globalAlpha = kn; ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(lx - tw2 / 2 - 5, ly - 13, tw2 + 10, 18);
     const cr = colorUmbral(ZONAS[sa.destino], rb);
-    ctx.fillStyle = (window as any).__sinRumbos ? '#e8c070' : `rgb(${(cr[0] + 255 * 2) / 3 | 0},${(cr[1] + 255 * 2) / 3 | 0},${(cr[2] + 255 * 2) / 3 | 0})`; ctx.fillText(txt, lx, ly); ctx.globalAlpha = 1; ctx.textAlign = 'left';
+    ctx.fillStyle = sellada ? '#c8a8a0' : (window as any).__sinRumbos ? '#e8c070' : `rgb(${(cr[0] + 255 * 2) / 3 | 0},${(cr[1] + 255 * 2) / 3 | 0},${(cr[2] + 255 * 2) / 3 | 0})`; ctx.fillText(txt, lx, ly); ctx.globalAlpha = 1; ctx.textAlign = 'left';
   }
   // clima
   tramo('clima');

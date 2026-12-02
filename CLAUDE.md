@@ -3772,6 +3772,12 @@ trabajaba, y en los actos 6 y 7 (ocho o nueve PNJ para siete lugares) Hald queda
   Al abrir la ventana de lo alto (`render/recorte.ts`), la pieza con bruma (`q.ay > 200`, que se pinta sin relieve con `conBruma`)
   pintaba su relieve encima de todo el rectángulo del sprite, y la luz del arma encendía bloques de canto duro. Ahora la ventana
   no pinta relieve en una pieza con bruma (`escena.ts`). `__relieveVentana` vuelve a lo de antes. Publicado en `8dac76e`.
+- **La puerta sellada de la catedral** (Rick: sin "la llave" para bajar, el clic iba a la puerta, el héroe caminaba hasta ella, no
+  podía entrar y quedaba metido junto a la catedral; ahí pegaba y salían los bloques de arriba). La "llave" es la misión de las
+  campanas (`m1_campanas`, la da Odrán). Antes el clic llevaba al héroe al pie de la fachada y recién ahí decía "sellada".
+  Ahora el clic avisa en el acto con el sonido `cerrado` y el héroe no camina. El aviso nombra a Odrán. La pista del ratón y el
+  letrero del mundo dicen "Sellada: habla con Odrán en el Refugio" y la puerta sellada no lleva las flechas de bajar
+  (`main.ts`, `escena.ts`). `__puertaVieja` vuelve a lo de antes.
 - **La llama del arma con la hoja parada** (Rick: "desde este ángulo la flama no se ve bien", el templario mirando al sur, y
   por eso en la vigilia). El fuego de Doom del arma (`armaArdeViva` en `fuego_especial.ts`) siembra calor a lo largo del tramo
   vivo: con la hoja de lado son muchas celdas y sube una llama ancha, pero con la hoja parada en pantalla (rumbos s, so, n y el

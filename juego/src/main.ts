@@ -435,6 +435,9 @@ function controlar(jj: Juego, dt: number) {
       else if (p?.tipo === 'npc') h.hablar = p.ref as Npc;
       else if (p?.tipo === 'suelo') h.recoger = p.ref as Suelo;
       else if (p?.tipo === 'objeto') h.usar = p.ref as ObjZ;
+      // una puerta sellada por la historia avisa en el acto y el héroe no camina hasta ella (antes caminaba hasta el pie de la
+      // fachada, quedaba metido bajo la catedral y nada le decía qué faltaba). `__puertaVieja` lo de antes
+      else if (p?.tipo === 'salida' && (p.ref as Salida).sello && estadoMision(h.d, (p.ref as Salida).sello!) === 0 && !(window as any).__puertaVieja) { h.camino = null; h.destino = null; msg(jj, ['La puerta está sellada. Habla con Maestre Odrán, en el Refugio: él sabe cómo abrirla.', 'The door is sealed. Speak with Master Odran at the Refuge: he knows how to open it.']); Sonido.efecto('cerrado', { vol: 0.6 }); }
       else if (p?.tipo === 'salida') (h as any).salida = p.ref as Salida;
       else if (p?.tipo === 'portal') (h as any).portal = true;
       else caminarA(jj, mx, my);
@@ -563,7 +566,7 @@ function controlar(jj: Juego, dt: number) {
   // a una salida elegida (clic o toque) se entra al llegar a su umbral; a una puerta, al llegar a ella
   if ((h as any).salida && (() => { const s = (h as any).salida as Salida, [sx, sy] = puntoSalida(jj.zona, s); return llega(sx, sy, s.obj ? 2.5 : 1.2); })()) {
     const s = (h as any).salida as Salida; (h as any).salida = null;
-    if (s.sello && estadoMision(h.d, s.sello) === 0) msg(jj, ['La puerta está sellada. Alguien en el Refugio sabrá qué hacer.', 'The door is sealed. Someone at the Refuge will know what to do.']);
+    if (s.sello && estadoMision(h.d, s.sello) === 0) msg(jj, ['La puerta está sellada. Habla con Maestre Odrán, en el Refugio: él sabe cómo abrirla.', 'The door is sealed. Speak with Master Odran at the Refuge: he knows how to open it.']);
     else zonaPendiente = { id: s.destino, entrada: s.entrada };
   }
   if ((h as any).portal) {
@@ -1067,7 +1070,7 @@ function paso(dt: number) {
 }
 function etiquetaPick(jj: Juego, p: Pick) {
   if (p.tipo === 'npc') { const n = (p.ref as Npc); import('./datos/npcs').then(() => { }); texto(TT(npcsNombre(n.npc)), (p.x0 + p.x1) / 2, p.y0 - 6, { alin: 'center', color: '#e0e0ff' }); }
-  else if (p.tipo === 'salida') tooltip([[TT((p.ref as Salida).nombre), '#ffd060']], (p.x0 + p.x1) / 2, p.y0 + 20);
+  else if (p.tipo === 'salida') { const sa = p.ref as Salida, sel = !!sa.sello && !!j && estadoMision(j.heroe.d, sa.sello) === 0 && !(window as any).__puertaVieja; tooltip(sel ? [[TT(sa.nombre), '#ffd060'], [TT(['Sellada: habla con Maestre Odrán en el Refugio', 'Sealed: speak with Master Odran at the Refuge']), '#d09080']] : [[TT(sa.nombre), '#ffd060']], (p.x0 + p.x1) / 2, p.y0 + 20); }
   else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.tag === 'cadaver' ? T('Tu cuerpo (clic: recuperar lo tuyo)', 'Your corpse (click: take back your gear)') : o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : ''; if (n) texto(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
   else if (p.tipo === 'portal') texto(T('Portal', 'Portal'), (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#80b0ff' });
   void jj;

@@ -125,3 +125,17 @@ python3 juego/herramientas/b3d/lamina_bestias.py todos <acc> <dir> <cuadro> <sal
 ```
 
 La gárgola va fuera de `todo`: la hornea hornear_b.cjs con el maniquí. Su versión de bestia se pide por nombre a otra carpeta.
+
+### Bestias, segunda vuelta (2 dic 2026)
+
+- El grano y el relieve del material van en cada punto, en los sombreadores (MAT_ID y MAT_LUZ de pintar_bestias.html): el fbm
+  del motor a la escala de cada material entra al tono y `relieveDe` (copiado de render.ts) tuerce la normal. Pesan 2,6 y 2,2
+  (`GRANO_PX`, `GRANO=` y `RELIEVE=` para probar); el metal lleva menos.
+- El metal en la clave baja del motor (tope 0,56 y poca contraluz fría). El brillo de cada material (quitina, cuerno, garra)
+  se suma a la luz como en el motor.
+- Lo que emite va a 0,8 de su rampa. El resplandor de cada cuadro (`res` en las piezas: la boca del perro, el veneno de la
+  reina, el núcleo del dragón, el escudo de Thor) tiñe y aclara lo que tiene cerca, con su propia pasada.
+- El chorro sale de arriba del cuerpo, en un reguero de gotas de 2 a 3 puntos. Las astillas de oro de la mano son más grandes y brillan.
+- Exposición por bestia: la luz media del reposo igual a la del sprite de siempre (`lum_viejo.py` → `lum_viejo.json`,
+  `meta.expo`; `EXPO=1` la apaga).
+- Lámina de tres filas (el de siempre, el B de antes y el de ahora): `CUADROS_ANTES=<carpeta> lamina_bestias.py compara`.

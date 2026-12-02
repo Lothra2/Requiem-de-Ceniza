@@ -799,7 +799,7 @@ const ALA_PLEGADA = { d1: [0.32, 0.9, -0.32], d2: [0.06, -0.96, -0.22], f: [[0.0
 const ALA_ABIERTA = { d1: [0.84, 0.48, -0.3], d2: [0.97, 0.16, -0.18], f: [[0.55, 0.83, -0.1], [0.9, 0.38, -0.14], [0.98, -0.12, -0.14], [0.74, -0.64, -0.12]] };
 function alaPuntos(s, e, A) {
   // recoge: en el golpe el ala se encoge (A.recoge, cuánto) para no tapar el cuerpo
-  const E = (A.env ?? 1) * (1 - (A.recoge ?? 0) * (e.r ?? 0)), t = Math.max(0, Math.min(1, e.a ?? 0));
+  const E = (A.env ?? 1) * (1 - (A.recogeRumbo?.[H.rumboAct] ?? A.recoge ?? 0) * (e.r ?? 0)), t = Math.max(0, Math.min(1, e.a ?? 0));
   const dir = (k, i) => { const p = i === undefined ? ALA_PLEGADA[k] : ALA_PLEGADA[k][i], o = i === undefined ? ALA_ABIERTA[k] : ALA_ABIERTA[k][i]; return V(p[0] * s, p[1], p[2]).lerp(V(o[0] * s, o[1], o[2]), t).normalize(); };
   const R = V(s * (A.rx ?? 0.09), A.ry ?? 1.37, A.rz ?? -0.12);
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -s * (e.c ?? 0) * 0.55, s * (e.b ?? 0) * 0.8, 'YXZ'));
@@ -1439,6 +1439,7 @@ window.__cuadros = (pd) => {
     if (pd.joroba) { girarMundo(H.hueso.spine_02, V(1, 0, 0), pd.joroba * 0.35); girarMundo(H.hueso.neck_01, V(1, 0, 0), pd.joroba * 0.15); }
     if (pd.alzar) girarMundo(H.hueso.Head, V(1, 0, 0), -pd.alzar);
     H.bajada = 0; if (pd.porte) aplicarPorte(pd.porte, pd.acc);
+    H.rumboAct = dir; // (las alas pueden encogerse distinto por rumbo en el golpe: A.recogeRumbo)
     if (pd.est || H.anim?.length || H.cu.encoger) animarB(pd, fi);
     // los pies en el marco del cuerpo (unidades del juego: adelante, derecha; con el espejo la izquierda del modelo es la
     // derecha del sprite) y su alto: de acá salen las huellas y la zancada

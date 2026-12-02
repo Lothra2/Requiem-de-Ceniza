@@ -729,7 +729,9 @@
     "mat2": "cu_piel_roja",
     "env": 1.25,
     "reposo": 0.4,
-    "alza": 0.3
+    "alza": 0.3,
+    "recogeRumbo": { "so": 0.16, "ne": 0.08, "s": 0.04 },
+    "batido": 0.35
    },
    "forma": "demonio",
    "cuerpo": {
@@ -776,7 +778,8 @@
     "tipo": "murcielago",
     "mat": "be_membrana_roja",
     "mat2": "cu_piel_roja",
-    "env": 1.2
+    "env": 1.2,
+    "recogeRumbo": { "o": 0.22, "e": 0.12, "no": 0.06 }
    },
    "forma": "demonio"
   },
@@ -823,8 +826,7 @@
     "env": 1.0,
     "rotas": -1,
     "ancho": 2.2,
-    "alza": 0.12,
-    "recoge": 0.35
+    "alza": 0.12
    },
    "forma": "angel"
   },

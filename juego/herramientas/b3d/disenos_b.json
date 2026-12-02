@@ -477,11 +477,6 @@
    }
   },
   "bruja": {
-   "cabeza": {
-    "tipo": "sombrero",
-    "mat": "cu_tela_negra",
-    "mat2": "cu_tela_vino"
-   },
    "prendas": [
     {
      "tipo": "frascos",

@@ -200,7 +200,7 @@ const MOV_ENEMIGO = {
   caballero_muerto: { quieto: 'Idle_Loop', caminar: WF, porte: { '*': { pecho: -4, abre: 7, cabeza: -4 } } },
   espectro: { quieto: 'Spell_Simple_Idle_Loop', porte: { '*': { pecho: 14, cabeza: 10, adelante: 30 } } },
   cultista: { quieto: 'Idle_Talking_Loop', caminar: WF, porte: { '*': { pecho: 8, cabeza: 14, cuello: 6 } } },
-  bruja: { quieto: 'Idle_Loop', caminar: mez([WF, 0.5], [Z, 0.5]), porte: { '*': { pecho: 24, cuello: 14, cabeza: -8, inclina: 5 } } },
+  bruja: { quieto: 'Idle_Loop', caminar: mez([WF, 0.5], [Z, 0.5]), porte: { '*': { pecho: 10, cuello: -4, cabeza: -6, inclina: 5 } } }, // (B7: con la joroba y el pecho a 24 la cabeza quedaba tendida hacia adelante)
   desollado: { quieto: 'Idle_Loop', caminar: WL, correr: 'Sprint_Loop', porte: { '*': { pecho: 12, agacha: 5, abre: 7, adelante: 14, cabeza: -6 } } },
   sin_rostro: { quieto: 'Idle_No_Loop', caminar: WF, porte: { '*': { cabeza: 12, ladeoCab: 16, hombros: 10 } } },
   penitente: { quieto: 'Idle_Rail_Loop', caminar: mez([Z, 0.5], [WF, 0.5]), porte: { '*': { pecho: 15, cuello: 8, cabeza: 6 } } },

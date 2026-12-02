@@ -27,7 +27,7 @@ const SUELTA = {
 };
 /** (jefes4) Lo propio de cada bestia para componer: el tope del metal (la mano es de oro: con el tope de 0,56 de la clave baja
  *  del motor quedaba apagada aunque la exposición llegara a 1,45). */
-const META_EXTRA = { mano_dorada: { metalTope: 0.82, metalK: 0.78 } };
+const META_EXTRA = { mano_dorada: { metalTope: 0.82, metalK: 0.78 }, golem_de_piedra: { piv: 0.68 } }; // (el gólem: casi todo su piso mira a la luz, abrir alrededor del medio lo aclaraba y la exposición caía al tope)
 /** Dónde nace el golpe: la boca o la garra de adelante (también la boca del gusano, que se tira adelante); el aguijón del escorpión, lo más alto. */
 const GOLPE_ALTO = new Set(['escorpion_gigante']);
 const hashId = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);

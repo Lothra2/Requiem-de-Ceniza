@@ -433,7 +433,7 @@ function componer(TAM, SS, ox, oy, pd) {
     const j = y * TAM + x, m = mat[j]; if (m < 0) continue;
     const R = rampa(m), n = R.length;
     // (jefes4) la clave dura: la luz se abre alrededor del medio (el grano, que va en el tono, no se agranda); pd.duro por bestia
-    const kk = pd.duro ? Math.max(0, Math.min(1, 0.5 + (key[j] - 0.5) * pd.duro)) : key[j];
+    const pv = pd.piv ?? 0.5, kk = pd.duro ? Math.max(0, Math.min(1, pv + (key[j] - pv) * pd.duro)) : key[j]; // (piv: alrededor de qué luz se abre)
     let L = lo + (hi - lo) * Math.pow(kk, gam) + ton[j] * 0.6;
     // lo que brilla: los ojos arriba de su rampa; la lava, las grietas y la luz de adentro a media rampa (si no, se queman a amarillo)
     // lo que brilla, como el motor: 0,8 de su rampa más su grano (fbm del material) y su tono; no lo toca la luz

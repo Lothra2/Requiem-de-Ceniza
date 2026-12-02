@@ -53,11 +53,15 @@ for (const id of pedidos) {
   for (const [acc, dirs] of Object.entries(cl)) {
     const d = REGISTRO.find((x: any) => x.id === `mon_${id}_${acc}`); if (!d) { console.log('FALTA', id, acc); continue; }
     const n = Object.values(dirs)[0], paso = pasoDe(acc, d.cuadros ?? 1, n);
+    const res: any[] = [];
     out.acc[acc] = Array.from({ length: n }, (_, i) => {
       const a = d.armar('se', i * paso, herramientas(1)); const ps = (Array.isArray(a) ? a : a.piezas) as any[];
+      // el resplandor del cuadro (la boca del perro del infierno, el veneno de la reina...): lo pinta componer
+      res.push(!Array.isArray(a) && a.resplandor ? { c: v3(a.resplandor.c), r: r3(a.resplandor.r), color: a.resplandor.color } : null);
       for (const p of ps) { usados.add(p.mat); if (p.comps) for (const c of p.comps) if (c.mat) usados.add(c.mat); }
       return ps.map(limpia);
     });
+    if (res.some(Boolean)) (out.res ??= {})[acc] = res;
   }
   // la zancada: la misma que el juego usaba para estos cuerpos (unidades del juego por ciclo de caminar, como meta.zb del B)
   const zcam = zancada('caminar') / 16, zcor = zancada('correr') / 16;
@@ -68,6 +72,8 @@ for (const id of pedidos) {
 }
 // los materiales que usan: si emiten luz y su grano (el color sale de las rampas de materiales.json)
 const mats: Record<string, any> = {};
-for (const m of usados) { const x = (MATERIALES as any)[m]; if (x) mats[m] = { e: x.emite ? 1 : 0, ru: x.ruido ?? 0, es: x.escala ?? 1, b: x.brillo ?? 0, rampa: x.rampa }; }
+// (el patrón del material es una función: se mide cuánto mueve el tono, su desvío, y la página lo pone como ruido fino)
+const patronDe = (x: any) => { if (!x.patron) return 0; let s = 0, s2 = 0; const N = 400; for (let k = 0; k < N; k++) { const p = [Math.sin(k * 12.9898) * 40, Math.sin(k * 78.233) * 40, Math.sin(k * 37.719) * 40]; const v = x.patron(p, [0, 0, 1]); s += v; s2 += v * v; } return r3(Math.sqrt(Math.max(0, s2 / N - (s / N) ** 2))); };
+for (const m of usados) { const x = (MATERIALES as any)[m]; if (x) mats[m] = { e: x.emite ? 1 : 0, ru: x.ruido ?? 0, es: x.escala ?? 1, b: x.brillo ?? 0, pa: patronDe(x), rampa: x.rampa }; }
 let viejo: any = {}; try { viejo = JSON.parse(readFileSync(join(SALIDA, '_mats.json'), 'utf8')); } catch { /* primera vez */ }
 writeFileSync(join(SALIDA, '_mats.json'), JSON.stringify({ ...viejo, ...mats }));

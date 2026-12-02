@@ -2,6 +2,7 @@
 # medida de cada bestia (las grandes no entran en el lienzo de 160 de lamina_b.py).
 #   python3 lamina_bestias.py acciones <id> <dir> <salida.png> [esc] [acc,acc]   cada acción, todos sus cuadros, en un rumbo
 #   python3 lamina_bestias.py rumbos <id> <acc> <cuadro> <salida.png> [esc]       los 8 rumbos de un cuadro
+#   CUADROS_ANTES=<carpeta> python3 lamina_bestias.py compara <id> <acc> <dir> <salida.png> [esc]   el de siempre, el B de antes y el de ahora
 #   python3 lamina_bestias.py todos <acc> <dir> <cuadro> <salida.png> [esc] [ids]  muchas bestias lado a lado (nuevo abajo)
 import sys, json, os
 from PIL import Image
@@ -20,10 +21,11 @@ def viejo(clave, i):
     if p not in _cache: _cache[p] = Image.open(p).convert('RGBA')
     return _cache[p].crop((f[1], f[2], f[1] + f[3], f[2] + f[4])), f[5], f[6]
 
-def nuevo(id_, acc, d, i):
-    c = json.load(open(f'{CUADROS}/{id_}/meta.json'))['acc'][acc][d][i]
+def nuevo(id_, acc, d, i, base=None):
+    base = base or CUADROS
+    c = json.load(open(f'{base}/{id_}/meta.json'))['acc'][acc][d][i]
     if not c['f']: return None
-    return Image.open(f"{CUADROS}/{id_}/{c['f']}").convert('RGBA'), c['ax'], c['ay']
+    return Image.open(f"{base}/{id_}/{c['f']}").convert('RGBA'), c['ax'], c['ay']
 
 def medida(lista):
     l = [x for x in lista if x]
@@ -35,6 +37,15 @@ def pegar(o, x, y, c, C, CY):
     if c: im, ax, ay = c; o.paste(im, (x + C // 2 - ax, y + CY - ay), im)
 
 modo = sys.argv[1]
+if modo == 'compara':
+    id_, a, d, out = sys.argv[2:6]; esc = int(sys.argv[6]) if len(sys.argv) > 6 else 3
+    n = len(json.load(open(f'{CUADROS}/{id_}/meta.json'))['acc'][a][d])
+    filas = [[viejo(f'{id_}/{a}/{d}', i) for i in range(n)], [nuevo(id_, a, d, i, os.environ['CUADROS_ANTES']) for i in range(n)], [nuevo(id_, a, d, i) for i in range(n)]]
+    C, H, L, U = medida([c for f in filas for c in f])
+    o = Image.new('RGBA', (n * C, H * 3), FONDO)
+    for r, f in enumerate(filas):
+        for k, c in enumerate(f): pegar(o, k * C, r * H, c, C, U)
+    o.resize((o.width * esc, o.height * esc), Image.NEAREST).save(out); sys.exit(0)
 if modo in ('acciones', 'rumbos'):
     if modo == 'acciones':
         id_, d, out = sys.argv[2:5]; esc = int(sys.argv[5]) if len(sys.argv) > 5 else 2

@@ -18,7 +18,7 @@ const IDS = ['thor_0', 'thor_1', 'thor_2', 'thor_3', 'thor_4', 'thor_5', 'lobo_s
 
 /** Lo que suelta cada cuerpo: sangre la carne, icor los de caparazón, astillas los de hueso, piedra u oro. */
 const SUELTA = {
-  perro_infernal: { tipo: 'sangre', mat: 'gore_sangre_oscura' },
+  perro_infernal: { tipo: 'sangre', mat: 'sangre' },
   arana_cueva: { tipo: 'icor', mat: 'gore_icor_verde' }, arana_reina: { tipo: 'icor', mat: 'gore_icor_verde' }, escorpion_gigante: { tipo: 'icor', mat: 'gore_icor_verde' },
   cangrejo_cripta: { tipo: 'icor', mat: 'gore_icor_negro' }, cangrejo_relicario: { tipo: 'icor', mat: 'gore_icor_negro' }, gusano_de_arena: { tipo: 'icor', mat: 'gore_icor_negro' },
   dragon_oseo: { tipo: 'hueso', mat: 'cu_hueso' }, golem_de_piedra: { tipo: 'piedra', mat: 'cu_roca' }, gargola: { tipo: 'piedra', mat: 'be_piedra_garg' }, mano_dorada: { tipo: 'oro', mat: 'm67_oro' },
@@ -58,7 +58,7 @@ async function hornear(p, id) {
       res = [];
       // de a pocos cuadros (las respuestas traen los PNG)
       for (let i0 = 0; i0 < cuadros.length; i0 += 4) {
-        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente' });
+        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente' });
         for (const c of r) res.push({ ...c, i: c.i + i0 });
       }
       if (!res.some((c) => c.toca)) break; tam = par(tam * 1.3); oyPx = Math.round(oyPx * 1.15);

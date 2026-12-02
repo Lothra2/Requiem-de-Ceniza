@@ -717,6 +717,9 @@
     "jirones": true,
     "reposo": 0.5,
     "alza": 0.45
+   },
+   "cuerpo": {
+    "alto": 1.362
    }
   },
   "senor_demonio": {
@@ -733,12 +736,13 @@
     "grosor": 1.45,
     "escalaHueso": {
      "spine_01": 1.1
-    }
+    },
+    "alto": 2.122
    }
   },
   "demonio_alado": {
    "cuerpo": {
-    "alto": 2.0,
+    "alto": 2.123,
     "ancho": 1.6,
     "musculo": 1,
     "piel": "cu_piel_roja",
@@ -809,7 +813,8 @@
     "flota": true,
     "sinOjos": true,
     "elevar": 10,
-    "vuela": true
+    "vuela": true,
+    "alto": 1.394
    },
    "alas": {
     "tipo": "plumas",
@@ -818,7 +823,7 @@
     "env": 1.0,
     "rotas": -1,
     "ancho": 2.2,
-    "alza": 0.35
+    "alza": 0.12
    },
    "forma": "angel"
   },
@@ -833,7 +838,7 @@
    "cuerpo": {
     "astillas": "m67_marmol",
     "ancho": 1.15,
-    "alto": 1.1
+    "alto": 1.006
    },
    "hombros": {
     "tipo": "laminas",
@@ -852,7 +857,8 @@
   "ahogado_campanero": {
    "cuerpo": {
     "parches": "m67_lividez",
-    "joroba": 0.3
+    "joroba": 0.3,
+    "alto": 0.939
    },
    "arma": {
     "tipo": "campanita",
@@ -862,7 +868,10 @@
    "forma": "campanero"
   },
   "marinero_percebe": {
-   "forma": "marinero"
+   "forma": "marinero",
+   "cuerpo": {
+    "alto": 0.955
+   }
   },
   "sacerdote_marea": {
    "arma": {
@@ -873,20 +882,23 @@
    },
    "forma": "sacerdote",
    "cuerpo": {
-    "joroba": 0.2
+    "joroba": 0.2,
+    "alto": 1.017
    }
   },
   "sediento": {
    "forma": "sediento",
    "cuerpo": {
     "piel": "gore_piel_momia",
-    "parches": "m67_piel_seca"
+    "parches": "m67_piel_seca",
+    "alto": 1.045
    }
   },
   "suplicante_animado": {
    "cuerpo": {
     "astillas": "m67_marmol",
-    "joroba": 0.2
+    "joroba": 0.2,
+    "alto": 1.013
    },
    "forma": "suplicante"
   },
@@ -901,7 +913,8 @@
     "elevar": 7,
     "pelo": "m67_alga",
     "peinado": "largo",
-    "desliza": true
+    "desliza": true,
+    "alto": 0.958
    },
    "extras": {
     "costillas": true
@@ -910,7 +923,7 @@
   },
   "jefe_verdugo": {
    "cuerpo": {
-    "alto": 1.85,
+    "alto": 1.994,
     "ancho": 1.7,
     "musculo": 0.95,
     "grasa": 1,
@@ -947,7 +960,7 @@
   },
   "jefe_rey_escarcha": {
    "cuerpo": {
-    "alto": 2.4,
+    "alto": 2.312,
     "ancho": 1.3,
     "musculo": 0.9,
     "piel": "jf_piel_escarcha",
@@ -1040,7 +1053,7 @@
   "jefe_abadesa": {
    "cuerpo": {
     "genero": "m",
-    "alto": 1.65,
+    "alto": 1.724,
     "ancho": 0.95,
     "musculo": 0.1,
     "demacrado": true,
@@ -1096,7 +1109,7 @@
   "jefe_madre_cienaga": {
    "cuerpo": {
     "genero": "m",
-    "alto": 2.1,
+    "alto": 2.298,
     "ancho": 1.7,
     "grasa": 0.5,
     "musculo": 0.2,
@@ -1122,7 +1135,7 @@
   },
   "jefe_ozmaren": {
    "cuerpo": {
-    "alto": 2.9,
+    "alto": 2.661,
     "ancho": 2.0,
     "musculo": 1,
     "piel": "jf_piel_fuego",
@@ -1211,6 +1224,9 @@
     "env": 1.0,
     "reposo": 0.3,
     "alza": 0.2
+   },
+   "cuerpo": {
+    "alto": 1.169
    }
   }
  }

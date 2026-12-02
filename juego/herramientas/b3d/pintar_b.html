@@ -809,46 +809,93 @@ function alaPuntos(s, e, A) {
   const puntas = dirs.map((d, i) => muneca.clone().addScaledVector(d, LF[i]));
   return { R, codo, muneca, puntas, dirs, ancla: V(s * 0.05, A.ay ?? 1.0, (A.rz ?? -0.12) - 0.02), t, E, LF, d2: muneca.clone().sub(codo).normalize() };
 }
-/** La membrana del murciélago (o de tela, o de piedra): dedos, el borde en festón y lo que se rompe. */
+/** Una superficie de nu × nv celdas: fn(u, v) da el punto (u, v en 0..1); `fuera(i, j)` deja una celda sin poner (un agujero). */
+function rejillaG(fn, nu, nv, fuera) {
+  const P = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(fn(i / nu, j / nv));
+  const t = []; const at = (i, j) => P[j * (nu + 1) + i];
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (fuera && fuera(i, j)) continue; t.push(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1)); }
+  return t.length ? trisG(t) : null;
+}
+/** Un hueso del ala con volumen: la caña que se afina y el nudo de la articulación. */
+function huesoAla(L, a, b, r0, r1, mat, tono) { L.push([tuboG(a, b, r0, r1, 7), mat, tono, 1], [esferaG(a, r0 * 1.25, 1, 1, 1, 7), mat, tono + 0.06, 1]); }
+/**
+ * La membrana del murciélago (o de piedra, o de tela vieja): cada paño entre dos dedos es una tela con comba (se hunde entre los
+ * huesos), el borde en festón (cada paño se recoge hacia la muñeca entre dos puntas) y grosor (dos caras y el canto oscuro).
+ * Los dedos llevan dos falanges con su nudo; el pulgar, la garra. `jirones` rompe el borde y abre agujeros; `rotas` desgarra un ala.
+ */
 function alaMembrana(s, P, A, rs) {
-  const L = [], E = P.E, m = A.mat, mh = A.mat2 || m, prof = A.prof ?? (A.jirones ? 0.24 : 0.16);
-  const w = P.muneca, tips = P.puntas, med = (a, b, k) => a.clone().lerp(b, 0.5).lerp(w, k);
-  const B = [P.codo, tips[0]]; const cortes = [];
-  for (let i = 0; i < 3; i++) { const k = prof * (0.8 + rs() * 0.45); B.push(med(tips[i], tips[i + 1], k)); if (A.jirones) cortes.push(B.length - 1); B.push(tips[i + 1]); }
-  B.push(med(tips[3], P.ancla, prof * 0.7)); B.push(P.ancla); B.push(P.R);
-  const tri = []; for (let i = 0; i + 1 < B.length; i++) { tri.push(w, B[i], B[i + 1]); } tri.push(w, P.R, P.codo);
-  L.push([trisG(tri), m, -0.06, 0]);
-  if (A.jirones) for (const ci of cortes) { const c = B[ci]; const o = c.clone().lerp(w, 0.22 + rs() * 0.2); L.push([trisG([c, o, B[ci - 1].clone().lerp(c, 0.6), c, B[ci + 1].clone().lerp(c, 0.6), o]), m, -0.16, 0]); }
-  // los huesos del ala: brazo, antebrazo, los dedos y la garra del pulgar
-  L.push([tuboG(P.R, P.codo, 0.034 * E, 0.026 * E), mh, 0.05, 1], [tuboG(P.codo, P.muneca, 0.026 * E, 0.02 * E), mh, 0.08, 1], [esferaG(P.codo, 0.034 * E), mh, 0.1, 1]);
-  for (let i = 0; i < 4; i++) L.push([tuboG(w, tips[i], 0.014 * E, 0.006 * E, 4), mh, 0.1, 1]);
-  L.push([prismaG(w, P.d2.clone().add(V(0, 0.8, 0.4)), 0.016 * E, 0.09 * E, 4), A.garra || 'cu_hueso', 0.1, 1]);
+  const L = [], E = P.E, m = A.mat, mh = A.mat2 || m, w = P.muneca, tips = P.puntas;
+  const prof = A.prof ?? (A.jirones ? 0.3 : 0.22), comba = A.comba ?? 0.11, grueso = 0.012 * E, rota = A.rotas === s;
+  // los dedos con su nudo a la mitad, un poco doblados hacia atrás: la membrana va de nudo en nudo
+  const nudos = tips.map((t, i) => w.clone().lerp(t, 0.48).addScaledVector(P.d2, 0.05 * E * (i + 1) * 0.25));
+  const dedo = (i, x) => (x < 0.48 ? w.clone().lerp(nudos[i], x / 0.48) : nudos[i].clone().lerp(tips[i], (x - 0.48) / 0.52));
+  const nAla = P.d2.clone().cross(P.dirs[1]).normalize();
+  const paño = (A0, B0, borde, tono, fuera) => { // A0(r), B0(r): las dos orillas desde la muñeca (r de 0 a 1); borde(u): cuánto se recoge
+    const pt = (u, v, lado) => { const a = A0(v), b = B0(v), k = borde(u) * v * v; const q = a.clone().lerp(b, u).lerp(w, k);
+      const ancho = a.distanceTo(b); return q.addScaledVector(nAla, (lado * grueso * 0.5) - comba * ancho * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 1.1)) * 0.6); };
+    for (const lado of [1, -1]) { const g = rejillaG((u, v) => pt(u, v, lado), 6, 5, fuera); if (g) L.push([g, m, tono + (lado > 0 ? 0 : -0.06), 0]); }
+    // el canto del borde: una tira entre las dos caras, oscura
+    const cs = []; for (let i = 0; i < 6; i++) { const u0 = i / 6, u1 = (i + 1) / 6; if (fuera && fuera(i, 4)) continue; const a0 = pt(u0, 1, 1), a1 = pt(u1, 1, 1), b0 = pt(u0, 1, -1), b1 = pt(u1, 1, -1); cs.push(a0, a1, b1, a0, b1, b0); }
+    if (cs.length) L.push([trisG(cs), m, tono - 0.25, 0]);
+  };
+  const fest = (k) => (u) => Math.sin(Math.PI * u) * k * (A.jirones ? 0.75 + 0.5 * Math.abs(Math.sin(u * 9 + k * 31)) : 1);
+  const agujeros = (sem) => (A.jirones ? (i, j) => j >= 2 && ((i * 7 + j * 13 + sem * 5) % 11 === 0 || (j === 4 && (i + sem) % 4 === 0)) : null);
+  // el paño de adelante (del antebrazo al primer dedo), los tres entre dedos y el grande de atrás (del último dedo al cuerpo)
+  paño((v) => P.codo.clone().lerp(w, 1 - v * 0.0).lerp(P.codo, v), (v) => dedo(0, v), (u) => 0.08 * Math.sin(Math.PI * u), 0.02, null);
+  for (let i = 0; i < 3; i++) {
+    if (rota && i === 1) { paño((v) => dedo(1, v * 0.55), (v) => dedo(2, v * 0.45), fest(prof * 1.6), -0.04, (ii, j) => j > 2 && ii > 1 && ii < 5); continue; }
+    paño((v) => dedo(i, v), (v) => dedo(i + 1, v), fest(prof * (0.85 + 0.15 * i)), -0.02 - 0.02 * i, agujeros(i)); }
+  const lado0 = (v) => dedo(3, v), lado1 = (v) => w.clone().lerp(P.ancla, v);
+  paño(lado0, lado1, fest(prof * 0.8), -0.08, agujeros(7));
+  paño((v) => w.clone().lerp(P.ancla, v), (v) => w.clone().lerp(P.R, v), (u) => 0, -0.1, null); // lo de junto al cuerpo
+  paño((v) => w.clone().lerp(P.R, v), (v) => w.clone().lerp(P.codo, v), (u) => 0, -0.04, null);
+  // los huesos: brazo, antebrazo, los dedos en dos falanges y la garra del pulgar
+  huesoAla(L, P.R, P.codo, 0.045 * E, 0.032 * E, mh, 0.06); huesoAla(L, P.codo, w, 0.034 * E, 0.024 * E, mh, 0.08);
+  L.push([esferaG(w, 0.032 * E, 1, 1, 1, 7), mh, 0.12, 1]);
+  for (let i = 0; i < 4; i++) { const tt = rota && i === 2 ? tips[i].clone().lerp(w, 0.45) : tips[i]; huesoAla(L, w, nudos[i], 0.02 * E, 0.015 * E, mh, 0.1); huesoAla(L, nudos[i], tt, 0.015 * E, 0.006 * E, mh, 0.12); }
+  L.push([prismaG(w, P.d2.clone().add(V(0, 0.8, 0.4)), 0.02 * E, 0.11 * E, 5), A.garra || 'cu_hueso', 0.1, 1]);
   if (A.filo) for (let i = 0; i < 4; i++) { const p = tips[i], h = (0.06 + rs() * 0.05) * E; L.push([prismaG(p, V(0, 1, 0).add(P.dirs[i].clone().multiplyScalar(0.4)), 0.02 * E, h, 5), A.filo, 0.1 * rs(), 2], [prismaG(p, V(0, 1, 0), 0.01 * E, h * 0.6, 4), 'cu_ojo_brasa', 0.1, 2]); }
-  if (A.rotas && A.rotas === s) { /* el ala rota: un desgarrón entre el segundo y el tercer dedo */ L.push([trisG([tips[1].clone().lerp(w, 0.4), tips[2].clone().lerp(w, 0.3), w.clone().lerp(tips[1], 0.25)]), 'negro', 0, 0]); }
   return L;
 }
-/** El ala de plumas (ángel, Auren) o de piedra: remeras desde la muñeca, secundarias del antebrazo, terciarias y cobijas. */
+/** Una pluma de verdad: el cálamo, el raquis que sube por el medio y las dos barbas (la de afuera más angosta), redondeada en la punta
+ *  y apenas curva; cada barba baja un tono hacia el borde para que la pluma se lea entera. */
+function plumaG(L, base, dir, nrm, ancho, largo, mat, tono, o = {}) {
+  const y = dir.clone().normalize(); const z = nrm.clone().sub(y.clone().multiplyScalar(nrm.dot(y))).normalize(); const x = y.clone().cross(z).normalize();
+  const N = 7, curva = o.curva ?? 0.12, asim = o.asim ?? 0.62, rota = o.rota ?? 0;
+  const c = (t) => base.clone().addScaledVector(y, t * largo).addScaledVector(z, -curva * largo * t * t);
+  const an = (t) => { const k = t < 0.12 ? 0.35 + t / 0.12 * 0.5 : Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.12) / 0.88, 2.4))); return ancho * 0.5 * Math.max(0.05, k); };
+  const izq = [], der = [], raq = [];
+  for (let k = 0; k <= N; k++) { const t = (k / N) * (1 - rota); const p = c(t); raq.push(p.clone().addScaledVector(z, ancho * 0.07)); izq.push(p.clone().addScaledVector(x, an(t) * asim).addScaledVector(z, -ancho * 0.04)); der.push(p.clone().addScaledVector(x, -an(t)).addScaledVector(z, -ancho * 0.04)); }
+  const tri = (A0, B0) => { const t = []; for (let k = 0; k < N; k++) t.push(raq[k], A0[k], A0[k + 1], raq[k], A0[k + 1], raq[k + 1]); for (let k = 0; k < N; k++) t.push(raq[k], B0[k + 1], B0[k], raq[k], raq[k + 1], B0[k + 1]); return trisG(t); };
+  L.push([tri(izq, der), mat, tono, 0]);
+  L.push([tuboG(base.clone().addScaledVector(y, -largo * 0.04), c(0.85 * (1 - rota)).addScaledVector(z, ancho * 0.08), ancho * 0.06, ancho * 0.02, 4), o.raquis || mat, tono + 0.18, 1]);
+}
+/** El ala de plumas (el ángel, Auren): remeras desde la mano, secundarias del antebrazo, terciarias junto al cuerpo, y encima dos
+ *  filas de cobertoras (mayores y menores) y el álula; cada capa con su largo, su forma y su tono. */
 function alaPlumas(s, P, A, rs) {
-  const AN = A.ancho ?? 1, L = [], E = P.E, m = A.mat, m2 = A.mat2 || m, w = P.muneca;
+  const AN = A.ancho ?? 1, L = [], E = P.E, m = A.mat, m2 = A.mat2 || m, w = P.muneca, rota = A.rotas === s;
   const nrm = P.d2.clone().cross(P.dirs[1]).normalize().multiplyScalar(s);
-  const rota = A.rotas === s;
-  // debajo, la membrana del ala entera (sin huesos): las plumas no dejan huecos entre ellas
-  { const tips = P.puntas.map((t, i) => (rota && i > 1 ? t.clone().lerp(w, 0.5) : t.clone().lerp(w, 0.12))); const B = [P.codo, ...tips, P.ancla, P.R]; const tri = []; for (let i = 0; i + 1 < B.length; i++) tri.push(w, B[i], B[i + 1]); tri.push(w, P.R, P.codo); L.push([trisG(tri), m, -0.12, 0]); }
-  // remeras: de la primera a la última dirección de los dedos
-  const NP = rota ? 5 : 8;
-  for (let i = 0; i < NP; i++) { const t = i / 7, k = Math.min(2.999, t * 3), j = Math.floor(k); const d = P.dirs[j].clone().lerp(P.dirs[j + 1], k - j).normalize(); const Lp = 0.78 * E * (1 - 0.22 * t) * (rota && i > 2 ? 0.45 + rs() * 0.2 : 1);
-    L.push([hojaG(w.clone().addScaledVector(P.d2, -0.03 * i * E), d, nrm, 0.1 * E * AN, Lp, 0.016 * E, rota && i > 2 ? 0.8 : 0.2), m, 0.06 - t * 0.12 + (i % 2 ? 0.04 : -0.03), 0]); }
-  // secundarias a lo largo del antebrazo, hacia atrás y abajo
-  const atras = P.dirs[3].clone().lerp(V(0, -1, -0.3), 0.55).normalize();
-  for (let i = 0; i < 7; i++) { const t = (i + 0.5) / 7; const p = P.codo.clone().lerp(w, t); const d = atras.clone().lerp(P.dirs[3], t * 0.5).normalize();
-    L.push([hojaG(p, d, nrm, 0.11 * E * AN, 0.52 * E * (0.85 + 0.15 * t), 0.016 * E, 0.35), m, -0.02 + (i % 2 ? 0.05 : -0.04), 0]); }
-  // terciarias del brazo y la cobija (una capa más corta encima)
-  for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4; const p = P.R.clone().lerp(P.codo, t); L.push([hojaG(p, atras, nrm, 0.11 * E * AN, 0.4 * E * (0.7 + 0.3 * t), 0.016 * E, 0.4), m, -0.06, 0]); }
-  for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6; const p = P.codo.clone().lerp(w, t).addScaledVector(nrm, 0.022 * E); L.push([hojaG(p, atras.clone().lerp(P.dirs[2], 0.3), nrm, 0.12 * E * AN, 0.24 * E, 0.016 * E, 0.5), m2, 0.1, 0]); }
-  for (let i = 0; i < 3; i++) { const t = (i + 0.5) / 3; const p = P.R.clone().lerp(P.codo, t).addScaledVector(nrm, 0.024 * E); L.push([hojaG(p, atras, nrm, 0.13 * E * AN, 0.2 * E, 0.016 * E, 0.55), m2, 0.12, 0]); }
-  // el borde de ataque, grueso
-  L.push([tuboG(P.R, P.codo, 0.045 * E, 0.035 * E), m2, 0.12, 0], [tuboG(P.codo, w, 0.035 * E, 0.025 * E), m2, 0.14, 0], [esferaG(P.codo, 0.045 * E), m2, 0.14, 0]);
-  if (rota) L.push([esferaG(w.clone().addScaledVector(P.dirs[1], 0.25 * E), 0.05 * E, 1.3, 0.7, 1), m2, -0.08, 0]);
+  const capa = (k) => nrm.clone().multiplyScalar(k * 0.012 * E);
+  // hacia el borde de fuga, en el plano del ala (perpendicular al antebrazo): ahí miran las secundarias y las cobertoras
+  let atras = P.dirs[3].clone().addScaledVector(P.d2, -P.dirs[3].dot(P.d2)); if (atras.lengthSq() < 0.04) atras = nrm.clone().cross(P.d2).multiplyScalar(s); if (atras.y > 0.3) atras.negate(); atras.normalize();
+  // primarias: diez desde la mano, de la del borde (más larga) a la última, abiertas en abanico
+  for (let i = 0; i < 10; i++) { const t = i / 9, k = Math.min(2.999, t * 3), j = Math.floor(k); const d = P.dirs[j].clone().lerp(P.dirs[j + 1], k - j).normalize();
+    const p = w.clone().addScaledVector(P.d2, -0.035 * i * E).addScaledVector(nrm, -0.004 * i * E); const corta = rota && i > 3;
+    plumaG(L, p, d, nrm, 0.17 * E * AN, 0.8 * E * (1 - 0.25 * t) * (corta ? 0.4 + rs() * 0.2 : 1), m, 0.04 - 0.1 * t + (i % 2 ? 0.05 : -0.03), { asim: 0.45, curva: 0.1, rota: corta ? 0.3 : 0 }); }
+  // secundarias a lo largo del antebrazo, más anchas y romas
+  for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9; const p = P.codo.clone().lerp(w, t).add(capa(-1)); const d = atras.clone().lerp(P.dirs[3], t * 0.6).normalize();
+    plumaG(L, p, d, nrm, 0.15 * E * AN, 0.55 * E * (0.82 + 0.18 * t), m, -0.04 + (i % 2 ? 0.05 : -0.03), { asim: 0.8, curva: 0.08 }); }
+  // terciarias junto al cuerpo
+  for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4; const p = P.R.clone().lerp(P.codo, t).add(capa(-1)); plumaG(L, p, atras, nrm, 0.14 * E * AN, 0.42 * E * (0.75 + 0.25 * t), m, -0.08 + (i % 2 ? 0.04 : 0), { asim: 0.9 }); }
+  // cobertoras mayores (media fila encima de las secundarias) y menores (escamas cortas junto al borde de ataque)
+  for (const lado of [1, -1]) {
+    for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9; const p = P.codo.clone().lerp(w, t).add(capa(lado * 1.6)); plumaG(L, p, atras.clone().lerp(P.dirs[3], 0.15 + 0.2 * t).normalize(), nrm, 0.14 * E * AN, 0.27 * E, m2, 0.1 + (i % 2 ? 0.04 : 0), { asim: 0.85, curva: 0.05 }); }
+    for (let i = 0; i < 10; i++) { const t = (i + 0.5) / 10; const p = (t < 0.4 ? P.R.clone().lerp(P.codo, t / 0.4) : P.codo.clone().lerp(w, (t - 0.4) / 0.6)).add(capa(lado * 2.4)); plumaG(L, p, atras.clone().lerp(P.d2, 0.25).normalize(), nrm, 0.11 * E * AN, 0.13 * E, m2, 0.16 + (i % 2 ? 0.05 : 0), { asim: 1, curva: 0.03 }); }
+    for (let i = 0; i < 3; i++) plumaG(L, w.clone().add(capa(lado * 2)), P.dirs[0].clone().lerp(P.d2, 0.4 - i * 0.1).normalize(), nrm, 0.07 * E * AN, (0.18 + i * 0.04) * E, m2, 0.12, { asim: 0.6 });
+  }
+  // el borde de ataque, redondo: el hombro, el codo y la mano cubiertos de plumón
+  huesoAla(L, P.R, P.codo, 0.05 * E, 0.04 * E, m2, 0.14); huesoAla(L, P.codo, w, 0.04 * E, 0.03 * E, m2, 0.16); L.push([esferaG(w, 0.035 * E), m2, 0.16, 0]);
+  if (rota) L.push([esferaG(w.clone().addScaledVector(P.dirs[1], 0.28 * E), 0.05 * E, 1.3, 0.7, 1), 'm67_vacio', 0, 2]);
   return L;
 }
 /** Arma las alas del cuerpo (cu.alas: el material, o eq.alas: { tipo, mat, mat2, env, filo, jirones, rotas }) y las rearma por cuadro. */
@@ -1013,12 +1060,22 @@ FORMAS.campana = (H, P, r) => {
   for (let k = 0; k < 26; k++) { const a = r() * TAU, y = 0.06 + r() * 0.85, rr = rb(y) + 0.005; const p = V(Math.sin(a) * rr, y, Math.cos(a) * rr);
     if (k % 3) pieza(H, 'root', cono(0.022, 0.03, 5), 'j2_percebe', p, [Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1], [1, 1, 1], 0.1);
     else { pieza(H, 'root', esfera(0.02, 1, 0.6, 1, 6), 'j2_bio', p, [0, 0, 0], [1, 1, 1], 0, 2); for (let q = 0; q < 4; q++) pieza(H, 'root', cono(0.005, 0.04, 3), 'j2_bio', p.clone().add(V(Math.sin(a + q) * 0.015, 0.02, Math.cos(a + q) * 0.015)), [0.4 * Math.cos(q), 0, 0.4 * Math.sin(q)], [1, 1, 1], 0.1, 2); } }
+  // la raja: se abre en el bronce al morir (zigzag de vacío con su borde de luz de mar), de a tramos
+  H.rajas = []; { let p = V(0.12, 0.9, 0), a = 0.6; for (let k = 0; k < 9; k++) { const y = 0.9 - k * 0.1, rr = rb(y) + 0.004; a += (k % 2 ? 0.22 : -0.16); const q = V(Math.sin(a) * rr, y, Math.cos(a) * rr);
+    for (const [mat, gr, fl] of [['j2_bio', 0.03, 2], ['j2_vacio', 0.016, 2]]) { const m = piezaEje(H, 'root', caja(gr, p.distanceTo(q) + 0.012, gr), mat, p.clone().lerp(q, 0.5).multiplyScalar(1.004), q.clone().sub(p), null, 0, fl); m.userData.esc = m.scale.clone(); m.scale.setScalar(1e-4); H.rajas.push([k, m]); } p = q; } }
+  // al morir la campana se raja, tiembla, se vence hacia adelante y cae de costado sobre el labio (rebota una vez)
+  H.anim.unshift((e) => { for (const [k, m] of H.rajas) { const v = e.acc === 'morir' && e.u > 0.04 + k * 0.025; m.scale.copy(v ? m.userData.esc : V(1e-4, 1e-4, 1e-4)); m.updateMatrixWorld(true); }
+    if (e.acc !== 'morir') return; const u = e.u, R = Math.PI / 180;
+    const ang = u < 0.22 ? 5 * Math.sin(u * 55) * (u / 0.22) : u < 0.6 ? 76 * Math.pow((u - 0.22) / 0.38, 2) : u < 0.74 ? 76 - 9 * Math.sin(Math.PI * (u - 0.6) / 0.14) : 76;
+    const b = H.hueso.root; b.updateMatrixWorld(true); const piv = V(0.06, 0, 0.53);
+    const M = new THREE.Matrix4().makeTranslation(piv.x, piv.y, piv.z).multiply(new THREE.Matrix4().makeRotationAxis(V(1, 0, 0.12).normalize(), ang * R)).multiply(new THREE.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
+    const N = M.multiply(b.matrixWorld.clone()); b.parent.updateMatrixWorld(true); new THREE.Matrix4().copy(b.parent.matrixWorld).invert().multiply(N).decompose(b.position, b.quaternion, b.scale); b.updateMatrixWorld(true); H.raiz.updateMatrixWorld(true); });
   // la estola que cae del cuello
   for (const s of [1, -1]) pieza(H, 'spine_03', caja(0.06, 0.45, 0.012), 'j2_estola', V(s * 0.06, 1.2, H.zF(s * 0.06, 1.2) + 0.01), [0.08, 0, s * 0.05], [1, 1, 1], 0.05);
   // los grilletes y las cadenas que se arrastran hasta la campana y al piso; el tañido abre ondas en el agua
   for (const s of ['l', 'r']) pieza(H, 'lowerarm_' + s, cil(0.042, 0.042, 0.06, 10), 'j2_hierro', P('hand_' + s).add(V(s === 'l' ? -0.06 : 0.06, 0, 0)), [0, 0, Math.PI / 2], [1, 1, 1], 0.05, 1);
   const g = grupoEn(H, 'root');
-  H.anim.push((e) => { const L = []; for (const s of ['l', 'r']) { const m = huesoEn(H, g, 'hand_' + s); const sx = s === 'l' ? 1 : -1; const f = V(sx * 0.62 + 0.05 * Math.sin(e.u * TAU), e.suelo ?? 0, 0.1 + 0.08 * Math.cos(e.u * TAU)); L.push(...cadenaG(comba(m, f, 0.12, 9), 0.05, 0.009, 'j2_hierro', 0, 1)); }
+  H.anim.push((e) => { const L = []; for (const s of ['l', 'r']) { const m = huesoEn(H, g, 'hand_' + s); const sx = s === 'l' ? 1 : -1; const f = g.worldToLocal(H.raiz.localToWorld(V(sx * 0.62 + 0.05 * Math.sin(e.u * TAU), e.suelo ?? 0, 0.1 + 0.08 * Math.cos(e.u * TAU)))); L.push(...cadenaG(comba(m, f, 0.12, 9), 0.05, 0.009, 'j2_hierro', 0, 1)); }
     if (e.acc === 'especial' || e.acc === 'lanzar') for (let i = 0; i < 3; i++) { const k = ((e.u * 1.5 + i / 3) % 1); const gg = new THREE.TorusGeometry(0.6 + k * 1.0, 0.018 * (1 - k) + 0.006, 3, 32); gg.rotateX(Math.PI / 2); gg.translate(0, (e.suelo ?? 0) + 0.02, 0); L.push([gg, 'j2_bio', 0.1 - k * 0.3, 2]); }
     rellenar(g, L); });
 };
@@ -1028,26 +1085,36 @@ FORMAS.madre_cienaga = (H, P, r) => {
   pieza(H, 'root', esfera(0.66, 1, 0.36, 0.85, 18), 'jf_barro', V(0, -0.02, -0.05), [0, 0, 0], [1, 1, 1], -0.05);
   for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + r() * 0.3; piezaEje(H, 'root', cil(0.04, 0.01, 0.4, 5), 'corteza_muerta', V(Math.sin(a) * 0.6, 0.07, Math.cos(a) * 0.5), V(Math.sin(a), -0.15, Math.cos(a)), null, r() * 0.1, 0); }
   for (let k = 0; k < 18; k++) { const a = r() * TAU; pieza(H, 'root', esfera(0.06 + r() * 0.07, 1, 0.45, 1, 6), r() < 0.6 ? 'musgo' : 'jf_enredadera', V(Math.sin(a) * 0.5, 0.15 + r() * 0.08, Math.cos(a) * 0.42), [0, 0, 0], [1, 1, 1], 0); }
-  // el buche de sapo: el vientre hinchado con verrugas y ojos que se abren en la piel
-  const bu = pieza(H, 'pelvis', esfera(0.3, 1.1, 0.8, 0.85, 16), 'jf_vientre_sapo', V(0, 0.96, 0.17), [0, 0, 0], [1, 1, 1], -0.3); H.buche = bu; bu.userData.esc = bu.scale.clone();
-  for (let k = 0; k < 14; k++) { const a = (r() - 0.5) * 2.4, y = 0.85 + r() * 0.3; pieza(H, 'pelvis', esfera(0.022 + r() * 0.015), 'jf_piel_sapo', V(Math.sin(a) * 0.35, y, 0.2 + Math.cos(a) * 0.3), [0, 0, 0], [1, 1, 1], 0.1); }
-  for (const [x, y] of [[0.16, 1.0], [-0.12, 0.88], [0.02, 1.1]]) { pieza(H, 'pelvis', esfera(0.03, 1.3, 0.8, 0.5, 8), 'cu_ojo_verde', V(x, y, 0.52), [0, 0, 0], [1, 1, 1], 0, 2); pieza(H, 'pelvis', caja(0.01, 0.04, 0.01), 'negro', V(x, y, 0.535)); }
-  // la boca de rana que le parte la cara y los ojos saltones
-  pieza(H, 'Head', caja(0.17, 0.03, 0.06), 'negro', V(0, 1.625, 0.1)); for (let k = 0; k < 9; k++) pieza(H, 'Head', cono(0.008, 0.028, 4), 'm67_diente', V(-0.07 + k * 0.0175, 1.638, 0.128), [Math.PI, 0, 0], [1, 1, 1], 0.1, 1);
-  pieza(H, 'Head', toro(0.1, 0.012, 12, Math.PI), 'jf_piel_sapo', V(0, 1.63, 0.1), [Math.PI / 2, 0, Math.PI], [1, 0.5, 1], 0.08);
-  for (const s of [1, -1]) { pieza(H, 'Head', esfera(0.03, 1, 0.9, 0.8, 10), 'jf_piel_sapo', V(s * 0.05, 1.715, 0.105)); pieza(H, 'Head', esfera(0.018), 'cu_ojo_verde', V(s * 0.05, 1.716, 0.128), [0, 0, 0], [1, 1, 1], 0, 2); }
-  // el pelo de algas largo hasta el barro
-  pieza(H, 'Head', new THREE.SphereGeometry(1, 14, 9, Math.PI * 0.68, Math.PI * 1.64, 0, Math.PI * 0.75), 'jf_pelo_cienaga', cab0.clone().add(V(0, 0.01, -0.012)), [0, 0, 0], [0.138, 0.152, 0.148], 0);
-  for (let k = 0; k < 14; k++) { const a = (k / 13 - 0.5) * 4.2; pieza(H, 'Head', cil(0.045, 0.016, 0.2 + r() * 0.08, 5), 'jf_pelo_cienaga', V(Math.sin(a) * 0.12, 1.5, -Math.cos(a) * 0.1 - 0.02), [0.25 * Math.cos(a) - 0.1, 0, -0.25 * Math.sin(a)], [1, 1, 0.7], (k % 2 ? -0.05 : 0.05)); }
+  // el buche de sapo: el vientre hinchado, pálido, con verrugas y ojos que se abren en la piel (adelante y a los costados)
+  const bu = pieza(H, 'pelvis', esfera(0.34, 1.15, 0.85, 0.95, 18), 'jf_vientre_sapo', V(0, 0.97, 0.16), [0, 0, 0], [1, 1, 1], 0.05); H.buche = bu; bu.userData.esc = bu.scale.clone();
+  const enBuche = (a, y, z0 = 0) => { const rx = 0.34 * 1.15, rz = 0.34 * 0.95, ry = 0.34 * 0.85, k = Math.sqrt(Math.max(0, 1 - Math.pow((y - 0.97) / ry, 2))); return V(Math.sin(a) * rx * k, y, 0.16 + Math.cos(a) * rz * k + z0); };
+  for (let k = 0; k < 16; k++) { const a = (r() - 0.5) * 3.6, y = 0.82 + r() * 0.3; pieza(H, 'pelvis', esfera(0.022 + r() * 0.015), 'jf_piel_sapo', enBuche(a, y), [0, 0, 0], [1, 1, 1], 0.1); }
+  for (const [a, y] of [[0.45, 1.02], [-0.35, 0.9], [0.05, 1.12], [1.25, 0.98], [-1.3, 0.95]]) { const p = enBuche(a, y); pieza(H, 'pelvis', esfera(0.034, 1, 1, 0.6, 8), 'jf_piel_sapo', p, [0, a, 0], [1, 1, 1], -0.1); pieza(H, 'pelvis', esfera(0.024, 1.3, 0.8, 0.5, 8), 'cu_ojo_verde', enBuche(a, y, 0.012), [0, a, 0], [1, 1, 1], 0, 2); pieza(H, 'pelvis', caja(0.008, 0.032, 0.01), 'negro', enBuche(a, y, 0.022), [0, a, 0]); }
+  // la cara de rana: la boca que la parte de oreja a oreja (se ve también de costado), labios claros, dientes, y los ojos saltones
+  // arriba de la cabeza (se ven desde atrás)
+  pieza(H, 'Head', toro(0.118, 0.026, 16, Math.PI * 1.25), 'negro', V(0, 1.632, 0.012), [Math.PI / 2, 0, Math.PI * 0.125], [1, 1, 0.55]);
+  pieza(H, 'Head', toro(0.128, 0.013, 16, Math.PI * 1.25), 'jf_vientre_sapo', V(0, 1.652, 0.012), [Math.PI / 2, 0, Math.PI * 0.125], [1, 1, 1], 0.1);
+  pieza(H, 'Head', toro(0.124, 0.012, 16, Math.PI * 1.25), 'jf_vientre_sapo', V(0, 1.612, 0.012), [Math.PI / 2, 0, Math.PI * 0.125], [1, 1, 1], 0.05);
+  for (let k = 0; k < 13; k++) { const a = (k / 12 - 0.5) * Math.PI * 1.1; pieza(H, 'Head', cono(0.008, 0.026, 4), 'm67_diente', V(Math.sin(a) * 0.12, 1.643, 0.012 + Math.cos(a) * 0.12), [Math.PI, 0, 0], [1, 1, 1], 0.1, 1); }
+  for (const s of [1, -1]) { pieza(H, 'Head', esfera(0.05, 1, 0.85, 1, 10), 'jf_piel_sapo', V(s * 0.06, 1.79, 0.05), [0, 0, 0], [1, 1, 1], 0.08); pieza(H, 'Head', esfera(0.036), 'cu_ojo_verde', V(s * 0.062, 1.8, 0.075), [0, 0, 0], [1, 1, 1], 0, 2); pieza(H, 'Head', caja(0.01, 0.04, 0.01), 'negro', V(s * 0.062, 1.8, 0.11)); }
+  // el pelo de algas: solo atrás y a los costados de la nuca (la cara queda a la vista), largo hasta el barro
+  pieza(H, 'Head', new THREE.SphereGeometry(1, 14, 9, Math.PI * 0.85, Math.PI * 1.3, Math.PI * 0.12, Math.PI * 0.58), 'jf_pelo_cienaga', cab0.clone().add(V(0, 0.0, -0.014)), [0, 0, 0], [0.138, 0.152, 0.148], 0);
+  for (let k = 0; k < 14; k++) { const a = (k / 13 - 0.5) * 3.4; pieza(H, 'Head', cil(0.045, 0.016, 0.24 + r() * 0.1, 5), 'jf_pelo_cienaga', V(Math.sin(a) * 0.12, 1.5, -Math.cos(a) * 0.1 - 0.03), [0.25 * Math.cos(a) - 0.1, 0, -0.25 * Math.sin(a)], [1, 1, 0.7], (k % 2 ? -0.05 : 0.05)); }
   // las seis enredaderas con espinas que se retuercen (de la espalda y del montículo)
   const g = grupoEn(H, 'root');
+  H.anim.unshift((e) => { if (e.acc !== 'morir') return; const k = suave01((e.u - 0.12) / 0.75), pe = H.hueso.pelvis; // se hunde en su barro
+    const p = pe.getWorldPosition(V()); p.y -= 1.2 * k; pe.position.copy(pe.parent.worldToLocal(p)); pe.updateMatrixWorld(true); H.raiz.updateMatrixWorld(true); });
   H.anim.push((e) => { const L = [], su = e.suelo ?? 0; const latigo = e.acc === 'atacar' ? camp(e.u, 0.3, 0.85) : 0;
+    const cae = e.acc === 'morir' ? suave01((e.u - 0.2) / 0.7) : 0;
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.5, b0 = V(Math.sin(a) * 0.45, su + 0.35 + (i % 2) * 0.1, Math.cos(a) * 0.35 - 0.1); const pts = [b0];
-      const largo = 0.7 + (i % 3) * 0.18, alza = i % 2 ? 0.6 : 1.0;
+      const largo = (0.7 + (i % 3) * 0.18) * (1 - 0.25 * cae), alza = (i % 2 ? 0.6 : 1.0) * (1 - cae) - 0.75 * cae; b0.y -= 0.12 * cae;
       for (let k = 1; k <= 9; k++) { const t = k / 9, w = Math.sin(e.u * TAU + i * 1.7 + t * 3.5) * 0.35 * t; const dir = V(Math.sin(a + w), alza * (1 - t * 1.4) + 0.2, Math.cos(a + w)).normalize();
-        if (latigo > 0 && i < 2) dir.lerp(V(0, 0.2, 1), latigo * t).normalize(); pts.push(pts[k - 1].clone().addScaledVector(dir, largo / 9)); }
+        if (latigo > 0 && i < 2) dir.lerp(V(0, 0.2, 1), latigo * t).normalize(); const q = pts[k - 1].clone().addScaledVector(dir, largo / 9); if (cae > 0) q.y = Math.max(su + 0.03 + 0.2 * Math.max(0, 1 - Math.hypot(q.x, q.z) / 0.66), q.y); pts.push(q); }
       for (let k = 0; k + 1 < pts.length; k++) { const t = k / pts.length; L.push([tuboG(pts[k], pts[k + 1], 0.045 * (1 - t) + 0.01, 0.045 * (1 - t - 0.1) + 0.008, 5), 'jf_enredadera', (k % 2) * 0.05, 0]);
         if (k % 2) L.push([prismaG(pts[k], V(Math.sin(k * 2.1 + i), 0.4, Math.cos(k * 1.7 + i)), 0.012, 0.06, 4), 'cu_hueso', 0, 1]); } }
+    if (cae > 0) { // el barro se cierra encima: un charco que crece en lo alto del montículo y burbujas que revientan
+      L.push([esferaG(V(0, su + 0.16, -0.05), 0.42 * Math.min(1, cae * 1.3), 1, 0.22, 0.9, 12), 'jf_barro', 0.08, 0]);
+      for (let i = 0; i < 7; i++) { const b = ((e.u * 3 + i * 0.37) % 1), a = i * 2.4; L.push([esferaG(V(Math.sin(a) * 0.22, su + 0.2 + b * 0.04, Math.cos(a) * 0.18 - 0.05), 0.035 * cae * (1 - b), 1, 0.8, 1, 6), i % 2 ? 'jf_barro' : 'fuego_verde', 0.1, i % 2 ? 0 : 2]); } }
     // el especial infla el buche y eructa la nube de veneno
     const kb = e.acc === 'especial' ? camp(e.u, 0.05, 0.75) : e.acc === 'lanzar' ? camp(e.u, 0.1, 0.6, 0.4) : 0; H.buche.scale.copy(H.buche.userData.esc).multiplyScalar(1 + 0.4 * kb); H.buche.updateMatrixWorld(true);
     if (e.acc === 'especial' && e.u > 0.5) { const k = (e.u - 0.5) / 0.5, bo = huesoEn(H, g, 'Head', V(0, -0.1, 0)); for (let i = 0; i < 9; i++) { const a = i * 2.3; L.push([esferaG(bo.clone().add(V(Math.sin(a) * 0.4 * k, 0.1 * Math.cos(a * 2), 0.35 + 0.9 * k + Math.cos(a) * 0.2 * k)), 0.08 + 0.22 * k * (0.6 + 0.4 * Math.sin(i)), 1, 0.8, 1, 7), 'fuego_verde', -0.1 - 0.3 * k, 2]); } }
@@ -1063,13 +1130,14 @@ FORMAS.ozmaren = (H, P, r) => {
   for (const s of [1, -1]) pieza(H, 'Head', cono(0.03, 0.1, 5), 'jf_piel_fuego', V(s * 0.115, 1.71, -0.01), [0, 0, -s * 1.2], [1, 1, 0.5]);
   pieza(H, 'Head', caja(0.11, 0.03, 0.03), 'cu_ojo_brasa', V(0, 1.61, 0.12), [0, 0, 0], [1, 1, 1], 0, 2); // la mandíbula partida con su brasa
   for (let k = 0; k < 6; k++) pieza(H, 'Head', cono(0.008, 0.03, 4), 'jf_garra', V(-0.045 + k * 0.018, 1.627, 0.128), [Math.PI, 0, 0], [1, 1, 1], 0.1, 1);
-  // el costillar hueco con el corazón de fuego preso
-  for (let k = 0; k < 5; k++) for (const s of [1, -1]) pieza(H, 'spine_03', toro(0.09, 0.014, 8, Math.PI * 0.55), 'jf_costilla', V(s * 0.03, 1.38 - k * 0.05, H.zF(s * 0.06, 1.38 - k * 0.05) - 0.01), [0, s > 0 ? 0 : Math.PI, -0.4], [1, 0.6, 1], 0.05 - k * 0.02, 1);
-  const cor = pieza(H, 'spine_03', esfera(0.1, 1, 1.1, 0.8, 10), 'cu_lava', V(0, 1.27, H.zF(0, 1.27) - 0.02), [0, 0, 0], [1, 1, 1], 0, 2); H.corazon = cor; cor.userData.esc = cor.scale.clone();
+  // el costillar hueco con el corazón de fuego preso (se arma por cuadro: en el especial las costillas se abren como puertas)
+  const costillas = []; for (let k = 0; k < 6; k++) for (const s of [1, -1]) { const y = 1.4 - k * 0.048, sx = s * (0.03 + 0.004 * k);
+    costillas.push({ s, k, S: V(sx, y, H.zF(sx, y) + 0.008), M: V(s * 0.1, y - 0.012, H.zF(s * 0.1, y - 0.012) + 0.02), T: V(s * 0.175, y - 0.035, H.zF(s * 0.175, y - 0.035) - 0.03) }); }
+  const pechoZ = H.zF(0, 1.27);
   // las pezuñas
   for (const s of ['l', 'r']) { const f = P('foot_' + s); pieza(H, 'foot_' + s, cil(0.075, 0.09, 0.08, 8), 'jf_una_negra', f.clone().add(V(0, -0.05, 0.05)), [0, 0, 0], [1, 1, 1.3], 0.05, 1); pieza(H, 'foot_' + s, caja(0.012, 0.09, 0.08), 'negro', f.clone().add(V(0, -0.05, 0.14))); }
   grietasCuerpo(H, 14, 'cu_lava', null, r);
-  const g = grupoEn(H, 'spine_02'), gs = grupoEn(H, 'root');
+  const g = grupoEn(H, 'spine_02'), gs = grupoEn(H, 'root'), gc = grupoEn(H, 'spine_03');
   H.anim.push((e) => { const L = [];
     // el segundo par de brazos: del costado a la altura de las costillas, sigue a los de arriba más bajo y con la cadena al rojo
     for (const s of ['l', 'r']) { const sx = s === 'l' ? 1 : -1; const h = puntoDe(H, g, 'spine_02', V(sx * 0.17, 1.2, -0.02)); const mano = huesoEn(H, g, 'hand_' + s).add(huesoEn(H, g, 'spine_02').multiplyScalar(0)).add(V(0, -0.3, 0.06)).lerp(h, 0.25);
@@ -1079,10 +1147,17 @@ FORMAS.ozmaren = (H, P, r) => {
     // las llamas en las puntas de los cuernos y los hombros
     for (const p of H.puntas) L.push(...llamasG(puntoDe(H, g, 'Head', p), 0.22, 0.05, 3, e.u, p.x * 10));
     for (const s of ['l', 'r']) L.push(...llamasG(huesoEn(H, g, 'upperarm_' + s, V(0, 0.14, -0.03)), 0.45, 0.09, 5, e.u, s === 'l' ? 1 : 2));
-    // el especial abre el pecho: el corazón crece y arde
-    const k = e.acc === 'especial' ? camp(e.u, 0.15, 0.95) : e.acc === 'lanzar' ? camp(e.u, 0.2, 0.8, 0.5) : 0; H.corazon.scale.copy(H.corazon.userData.esc).multiplyScalar(1 + 1.4 * k); H.corazon.updateMatrixWorld(true);
-    if (k > 0.1) L.push(...llamasG(puntoDe(H, g, 'spine_03', V(0, 1.27, 0.18)), 0.4 * k, 0.12 * k, 5, e.u, 9));
-    rellenar(g, L.filter((x) => x[0])); });
+    rellenar(g, L.filter((x) => x[0]));
+    // el especial abre el pecho: las costillas giran hacia afuera sobre su arranque, el hueco arde y la brasa sale del pecho
+    const k = e.acc === 'especial' ? suave01((e.u - 0.08) / 0.3) * (1 - suave01((e.u - 0.8) / 0.2)) : e.acc === 'lanzar' ? camp(e.u, 0.2, 0.85, 0.45) : 0;
+    const C = [];
+    for (const c of costillas) { const th = c.s * k * (1.45 + 0.1 * Math.sin(c.k * 2.3)), rotY = (v) => { const d = v.clone().sub(c.T); return c.T.clone().add(V(d.x * Math.cos(th) + d.z * Math.sin(th), d.y, -d.x * Math.sin(th) + d.z * Math.cos(th))); };
+      const S = rotY(c.S), M = rotY(c.M); C.push([tuboG(c.T, M, 0.017, 0.015, 5), 'jf_costilla', 0.05 - c.k * 0.02, 1], [tuboG(M, S, 0.015, 0.011, 5), 'jf_costilla', 0.08 - c.k * 0.02, 1], [esferaG(S, 0.014), 'jf_costilla', 0.1, 1]); }
+    C.push([esferaG(V(0, 1.27, pechoZ - 0.01), 0.15, 0.75 + 0.35 * k, 1.05 + 0.2 * k, 0.25, 10), 'jf_brasa_honda', -0.1 + 0.2 * k, 2]); // el hueco del pecho
+    const cz = pechoZ - 0.02 + 0.3 * k * k, rr = 0.085 * (1 + 0.9 * k);
+    C.push([esferaG(V(0, 1.27 + 0.03 * k, cz), rr, 1, 1.1, 0.85, 10), 'cu_lava', 0.05 * Math.sin(e.u * TAU * 3), 2], [esferaG(V(0, 1.28, cz + rr * 0.4), rr * 0.45, 1, 1, 1, 8), 'cu_ojo_brasa', 0.2, 2]);
+    if (k > 0.1) { C.push(...llamasG(V(0, 1.3, cz), 0.5 * k, 0.15 * k, 6, e.u, 9)); for (let i = 0; i < 8; i++) { const a = i * 0.785 + e.u * 6, d = 0.15 + 0.35 * k * ((i * 0.37 + e.u * 2) % 1); C.push([esferaG(V(Math.sin(a) * d, 1.27 + Math.cos(a) * d * 0.7, cz + 0.05 + d * 0.3), 0.018, 1, 1, 1, 5), 'fuego', 0.1, 2]); } }
+    rellenar(gc, C); });
 };
 /** Aun-Saar, el Dios Sediento: torso de mármol con oro fundido y grietas de vacío, la boca vertical del pecho, el faldón en punta,
  *  los brazos rotos al codo, seis manos de oro que flotan y tres halos partidos. */
@@ -1110,19 +1185,36 @@ FORMAS.aun_saar = (H, P, r) => {
   pieza(H, 'pelvis', new THREE.LatheGeometry(lat.reverse().map((v) => v), 16), 'j2_marmol', V(0, 0, 0), [0, 0, 0], [1.1, 1, 0.95], -0.03);
   for (let k = 0; k < 4; k++) { const y = 0.8 - k * 0.24, rr = rf * Math.pow(1 - (0.9 - y) / 1.2, 0.8); pieza(H, 'pelvis', toro(rr + 0.01, 0.02, 16), 'j2_oro', V(0, y, 0), [Math.PI / 2, 0, 0], [1.1, 0.95, 1], 0.05, 1); }
   for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; piezaEje(H, 'pelvis', caja(0.04, 0.5, 0.015), 'j2_oro_viejo', V(Math.sin(a) * rf * 0.72, 0.42, Math.cos(a) * rf * 0.72), V(-Math.sin(a) * rf * 0.7, 1.2, -Math.cos(a) * rf * 0.7), null, 0, 1); }
+  // de cerca: el oro que se fundió y chorrea desde las hombreras, las pulseras de oro en los muñones, el collar de placas y las
+  // runas grabadas en las bandas del faldón
+  for (const s of [1, -1]) { const sd = s > 0 ? 'l' : 'r', h = P('upperarm_' + sd);
+    for (let k = 0; k < 4; k++) piezaEje(H, 'upperarm_' + sd, cil(0.016 - k * 0.002, 0.006, 0.07 + k * 0.03, 5), 'j2_oro', h.clone().add(V(s * (0.02 + k * 0.045), -0.05 - k * 0.015, 0.06 - k * 0.03)), V(0, -1, 0), null, 0.1, 1);
+    pieza(H, 'upperarm_' + sd, toro(0.06, 0.016, 12), 'j2_oro', P('lowerarm_' + sd).add(V(-s * 0.06, 0, 0)), [0, Math.PI / 2, 0], [1, 1, 1], 0.08, 1); }
+  for (let k = 0; k < 11; k++) { const a = (k / 10 - 0.5) * 2.6, x = Math.sin(a) * 0.17, y = 1.44 - Math.cos(a) * 0.05; pieza(H, 'spine_03', caja(0.045, 0.06, 0.012), k % 2 ? 'j2_oro' : 'j2_oro_viejo', V(x, y, H.zF(x, y) + 0.006), [0.3, 0, -a * 0.4], [1, 1, 1], 0.08, 1); }
+  for (let k = 0; k < 3; k++) { const y = 0.68 - k * 0.24, rr = rf * Math.pow(1 - (0.9 - y) / 1.2, 0.8); for (let q = 0; q < 10; q++) { const a = q / 10 * TAU; pieza(H, 'pelvis', caja(0.018, 0.035, 0.008), 'j2_borde_vacio', V(Math.sin(a) * (rr * 1.1 + 0.006), y + 0.035, Math.cos(a) * (rr * 0.95 + 0.006)), [0, a, (q % 3) * 0.6], [1, 1, 1], 0, 2); } }
   // los halos partidos y las seis manos de oro (por cuadro)
-  const g = grupoEn(H, 'spine_03'), gp = grupoEn(H, 'pelvis');
+  const g = grupoEn(H, 'spine_03'), gp = grupoEn(H, 'pelvis'), gr = grupoEn(H, 'root');
+  // al morir: el mármol se parte (pedazos que saltan del torso) y al dar contra el piso levanta polvo de mármol y esquirlas de oro
+  H.anim.push((e) => { const L = []; if (e.acc === 'morir') { const su = e.suelo ?? 0, rs2 = rnd(91);
+      for (let i = 0; i < 14; i++) { const a = rs2() * TAU, t0 = 0.18 + rs2() * 0.25, t = e.u - t0; if (t < 0) continue; const v = 0.6 + rs2() * 1.2, vy = 1 + rs2() * 1.6, T = t * 1.8;
+        const x = Math.sin(a) * (0.25 + v * T), z = Math.cos(a) * (0.2 + v * T), y = Math.max(su + 0.025, su + 1.2 - 0.6 * (i % 3) + vy * T - 4.2 * T * T);
+        L.push([esferaG(V(x, y, z), 0.04 + rs2() * 0.05, 1.3, 0.8, 1, 4), i % 4 ? 'j2_marmol' : 'j2_oro', 0.05 - (i % 3) * 0.05, i % 4 ? 0 : 1]); }
+      const kp = e.u > 0.55 ? (e.u - 0.55) / 0.45 : 0; if (kp > 0) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.3, d = 0.4 + 1.1 * Math.sqrt(kp) * (0.7 + 0.3 * Math.sin(i * 3.1));
+        L.push([esferaG(V(Math.sin(a) * d, su + 0.06 + 0.25 * kp * (i % 2), Math.cos(a) * d * 0.8), (0.1 + 0.18 * kp) * (1 - 0.6 * kp), 1, 0.55, 1, 7), i % 3 ? 'm67_polvo_marmol' : 'j2_ceniza', -0.1 * kp, 0]); } }
+    rellenar(gr, L); });
   H.anim.push((e) => { const L = [], hc = V(0, 1.86, -0.3);
     for (let i = 0; i < 3; i++) { const R = 0.36 + i * 0.16, giro = e.u * TAU * (i % 2 ? -0.25 : 0.2) + i; const rompe = e.acc === 'morir' ? suave01((e.u - 0.15) / 0.5) : 0;
       for (let k = 0; k < 5; k++) { const a0 = giro + k * TAU / 5, arco = TAU / 5 * (0.55 + 0.1 * ((k + i) % 3)); const tg = new THREE.TorusGeometry(R + rompe * 0.3 * (k % 2 ? 1 : -1), 0.018, 4, 10, arco); tg.rotateZ(a0); tg.translate(hc.x + rompe * Math.cos(a0) * 0.3, hc.y - rompe * (0.5 + k * 0.15), hc.z - rompe * 0.2); L.push([tg, 'j2_luz_oro', 0.05 - 0.1 * i, 2]); } }
     rellenar(g, L);
-    const M = [], ab = e.acc === 'especial' ? camp(e.u, 0.1, 0.95) : e.acc === 'lanzar' ? camp(e.u, 0.2, 0.8, 0.5) : e.acc === 'atacar' ? camp(e.u, 0.3, 0.75, 0.3) : 0.05 + 0.03 * Math.sin(e.u * TAU);
+    const M = [], ab = e.acc === 'morir' ? camp(e.u, 0.0, 0.5, 1.2) : e.acc === 'especial' ? camp(e.u, 0.1, 0.95) : e.acc === 'lanzar' ? camp(e.u, 0.2, 0.8, 0.5) : e.acc === 'atacar' ? camp(e.u, 0.3, 0.75, 0.3) : 0.05 + 0.03 * Math.sin(e.u * TAU);
     H.boca.scale.copy(H.boca.userData.esc).multiply(V(1 + 0.9 * ab, 1 + 0.15 * ab, 1)); H.boca.updateMatrixWorld(true);
     for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, fila = Math.floor(i / 2); let a = s * (0.85 + fila * 0.5), R = 0.66 + fila * 0.1, y = 1.35 - fila * 0.28 + 0.05 * Math.sin(e.u * TAU + i);
       let p = V(Math.sin(a) * R, y, Math.cos(a) * R * 0.6 + 0.08); const dir = V(Math.sin(a) * 0.4, -0.3, 1).normalize();
       if (e.acc === 'atacar' && fila === 0) { const k = camp(e.u, 0.25, 0.85); p.lerp(V(s * 0.15, 1.15, 0.95), k); }
       if (e.acc === 'lanzar' || e.acc === 'especial') { const k = e.acc === 'lanzar' ? camp(e.u, 0.15, 0.9) : camp(e.u, 0.05, 0.95); p.add(V(Math.sin(a) * 0.35 * k, 0.25 * k, 0)); }
-      if (e.acc === 'morir') { const k = suave01((e.u - 0.1) / 0.6); p.lerp(V(Math.sin(a) * (R + 0.3), -0.8, Math.cos(a) * R), k); }
+      if (e.acc === 'morir') { // las manos pierden lo que las sostenía: caen al piso con su peso, rebotan y quedan abiertas
+        const t = Math.max(0, (e.u - 0.08 - 0.03 * i) / 0.42), k = Math.min(1, t * t), rebote = t > 1 ? 0.12 * Math.max(0, Math.sin(Math.PI * (t - 1) / 0.35)) : 0;
+        const piso = gp.worldToLocal(H.raiz.localToWorld(V(Math.sin(a) * (R + 0.35), (e.suelo ?? 0) + 0.06 + rebote, Math.cos(a) * (R + 0.2)))); p.lerp(piso, k); }
       M.push(...manoOroB(p, dir, s, ab)); }
     rellenar(gp, M); });
 };
@@ -1272,10 +1364,14 @@ function escalar() {
  * Un pedido: { clip, tiempos: [s...], rumbos: {dir: grados}, tam, ss, cabeza, elevar, joroba } → por rumbo y tiempo, el cuadro
  * ya en pixel art: { png, ax, ay, w, h, hoja: [x1, y1, x2, y2] | null } (el ancla y la hoja en puntos del cuadro recortado).
  */
+const CLIPS_DUP = {};
 function pose(cn, t) {
   // [clip, t] o la mezcla de varios [[clip, t, peso], ...]
   const lista = Array.isArray(cn) ? cn : [[cn, t, 1]]; H.mezcla.stopAllAction();
-  for (const [c, tt, w] of lista) { const clip = CLIPS[c]; const a = H.mezcla.clipAction(clip); a.reset(); a.setLoop(THREE.LoopRepeat); a.setEffectiveWeight(w); a.play(); a.time = Math.max(0, Math.min(tt, clip.duration - 1e-4)); }
+  // (B5) el mismo clip dos veces en una mezcla era una sola acción: el peso no sumaba 1 y se colaba la pose de armado (los brazos en
+  // cruz un cuadro). Con H.clonarMezcla cada repetición va con su copia del clip.
+  const vistos = {};
+  for (const [c, tt, w] of lista) { let clip = CLIPS[c]; if (H.clonarMezcla) { const k = (vistos[c] = (vistos[c] || 0) + 1); if (k > 1) clip = (CLIPS_DUP[c + '#' + k] ||= CLIPS[c].clone()); } const a = H.mezcla.clipAction(clip); a.reset(); a.setLoop(THREE.LoopRepeat); a.setEffectiveWeight(w); a.play(); a.time = Math.max(0, Math.min(tt, clip.duration - 1e-4)); }
   H.mezcla.update(0);
   // con escudo, al caminar y correr el brazo del escudo queda en guardia (el clip lo balancea como si estuviera vacío)
   if (H.escudo) { const w = lista.reduce((a, [c, , ww]) => a + (/Walk|Jog|Run|Sprint/.test(c) ? ww * (/Walk/.test(c) ? 0.75 : 0.88) : 0), 0);
@@ -1306,6 +1402,7 @@ function tensarArco(k) {
   for (const [m, p] of [[c1, arriba], [c2, abajo]]) { const d = nudo.clone().sub(p); m.position.copy(p).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); m.scale.set(1, d.length(), 1); m.updateMatrixWorld(true); }
 }
 window.__cuadros = (pd) => {
+  H.clonarMezcla = !!pd.clonarMezcla;
   const y0 = escalar();
   const TAM = pd.tam, SS = pd.ss || 3, W = TAM * SS; blanco(W, W);
   const k = 1 / Math.SQRT2 / (pd.zoom || 1); // unidades del juego por punto
@@ -1341,11 +1438,21 @@ window.__cuadros = (pd) => {
       if (g) { const [u0, u1] = H.arma.vivo || [0.12, 1]; hoja.push(0, ...enCuadro(V(0, H.arma.largo * u0, 0).applyMatrix4(g.matrixWorld)), ...enCuadro(V(0, H.arma.largo * u1, 0).applyMatrix4(g.matrixWorld))); }
       hoja = hoja.map((x) => Math.round(x)); }
     const cmp = componer(TAM, SS, ox, oy, pd, hoja);
-    out.push({ dir, t, ...cmp, hoja, pies });
+    let tapa; if (pd.medirAlas && H.alas) tapa = tapaAlas(); // (B5) cuánto del cuerpo tapan las alas en este cuadro
+    out.push({ dir, t, ...cmp, hoja, pies, tapa });
   }
   return out;
 };
 
+/** (B5) La parte del cuerpo (lo que se ve sin las alas) que queda detrás de un ala: hondura con y sin alas, punto a punto. */
+function tapaAlas() {
+  const n = RTW * RTH * 4, sin = new Uint8Array(n), solo = new Uint8Array(n);
+  H.alas.g.visible = false; pasada(MAT_HONDO, sin); H.alas.g.visible = true;
+  const ocultos = []; escena.traverse((o) => { if (o.isMesh && o.visible) { let x = o, es = false; while (x) { if (x === H.alas.g) { es = true; break; } x = x.parent; } if (!es) { o.visible = false; ocultos.push(o); } } });
+  pasada(MAT_HONDO, solo); for (const o of ocultos) o.visible = true;
+  let cuerpo = 0, tapado = 0; for (let i = 0; i < n; i += 4) { if (sin[i + 3] < 128) continue; cuerpo++; if (solo[i + 3] >= 128 && solo[i] > sin[i] + 1) tapado++; }
+  return cuerpo ? +(tapado / cuerpo).toFixed(3) : 0;
+}
 function componer(TAM, SS, ox, oy, pd, hoja) {
   const W = TAM * SS, id = bufs.id, lz = bufs.luz, ho = bufs.hondo;
   const N = TAM * TAM, mat = new Int16Array(N).fill(-1), key = new Float32Array(N), spe = new Float32Array(N), rim = new Float32Array(N), ton = new Float32Array(N), flg = new Uint8Array(N), dep = new Float32Array(N);

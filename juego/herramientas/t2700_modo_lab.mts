@@ -1,6 +1,7 @@
 // Prueba de movimiento: el héroe (o un monstruo humanoide) pintado con el motor en el modo que se pida, cuadro por cuadro,
 // sin servidor. Uso: MODO=a npx tsx juego/herramientas/t2700_modo_lab.mts <clase> <acciones> <rumbos> <salida>
 (globalThis as any).__modoAnim = process.env.MODO ?? 'actual';
+if (process.env.CLIP) (globalThis as any).__clipA = JSON.parse(process.env.CLIP);
 const { writeFileSync, mkdirSync } = await import('node:fs');
 const { encode } = await import('fast-png');
 const { nuevoHeroe, equipoVisual, cuerpoDe } = await import('../src/juego/heroe');

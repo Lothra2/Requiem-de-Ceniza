@@ -10,6 +10,7 @@ import { acc } from '../nucleo/accesible';
 import { lab, hayGPU } from '../render/luz_gpu';
 import { prefsRecoger } from '../juego/mundo';
 import { barrasVida } from '../render/barras_vida';
+import { PRUEBA, modoAnim, fijarModoAnim } from '../prueba';
 import { ctx, W, H, E, RES, ESCALA, SEGURO, vistaActual, fijarVista, hudForja, fijarHud, ajustar } from '../nucleo/lienzo';
 import { texto, T, TT, IDI, boton, dentro, envolver, TITULO, fijarIdioma, anotarToque, DEDO } from './comun';
 import { textoGotico, gotica, medirGotico } from './texto_gotico';
@@ -771,8 +772,16 @@ export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
   const lr = llave(T('Recoger equipo', 'Pick up gear'), [T('Con clic', 'On click'), T('Al pasar', 'Walk over')], opciones.recogerEquipo === 1 ? 1 : 0, 'recoger');
   if (lr !== null) { opciones.recogerEquipo = lr as 0 | 1; guardarOpciones(); E.clicIzq = false; }
   const completa = typeof document !== 'undefined' && !!document.fullscreenElement;
-  const lp = llave(T('Pantalla', 'Screen'), [T('Ventana', 'Window'), T('Completa', 'Full')], completa ? 1 : 0, 'pantalla');
-  if (lp !== null) { E.clicIzq = false; try { if (lp === 0) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* nada */ } }
+  if (PRUEBA || import.meta.env.DEV) {
+    // la prueba de movimiento: en el lugar de Pantalla (no cambia la rejilla del teléfono), cómo se mueven los cuerpos.
+    // Cambiar recarga el juego (los atlas del modo y lo pintado son otros); la partida de la prueba se guarda antes.
+    const MODOS = ['actual', 'a', 'b'] as const;
+    const lm = llave(T('Movimiento', 'Movement'), [T('Actual', 'Current'), 'A', 'B'], MODOS.indexOf(modoAnim()), 'movimiento');
+    if (lm !== null) { E.clicIzq = false; fijarModoAnim(MODOS[lm]); try { (window as any).__guardarYa?.(); } catch { /* nada */ } setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('modo'); location.replace(u.toString()); }, 150); }
+  } else {
+    const lp = llave(T('Pantalla', 'Screen'), [T('Ventana', 'Window'), T('Completa', 'Full')], completa ? 1 : 0, 'pantalla');
+    if (lp !== null) { E.clicIzq = false; try { if (lp === 0) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* nada */ } }
+  }
   // la partida: sacarla como código o traerla de otro sitio (el guardado es de cada dirección web)
   const lt = llave(T('Partida', 'Save'), [T('Sacar', 'Export'), T('Traer', 'Import'), T('Copias', 'Backups')], -1, 'partida');
   if (lt !== null) { E.clicIzq = false; E.izq = false; if (lt === 0) void abrirExportar(IDI === 1); else if (lt === 1) abrirImportar(IDI === 1); else abrirCopias(IDI === 1); }

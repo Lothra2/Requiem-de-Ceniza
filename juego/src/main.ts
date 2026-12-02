@@ -1106,6 +1106,7 @@ async function arrancar() {
   // ganchos para las pruebas del build de producción
   Promise.all([import('./juego/heroe'), import('./juego/objetos'), import('./datos/objetos_datos'), import('./motor/pintor'), import('./juego/objetos_d2'), import('./juego/identificar'), import('./juego/objetos_d2_mundo'), import('./datos/monstruos')]).then(([H, O, D, P, D2, ID, D2M, MON]) => { (window as any).__T = { H, O, D, P, D2, ID, D2M, MON }; });
   (window as any).__ir = (id: string, e: string) => irAZona(id, e);
+  (window as any).__guardarYa = () => { try { guardar(); } catch { /* nada */ } };
   (window as any).__memoriaAtlas = () => Assets.memoriaAtlas();
   (window as any).__pueblo = () => (j ? estadoPueblo(j) : []); // (pueblo vivo: qué hace cada PNJ, para las pruebas)
   (window as any).__ui = ui; (window as any).__guardar = () => guardar();

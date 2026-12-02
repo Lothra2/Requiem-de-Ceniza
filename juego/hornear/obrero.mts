@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '../../src/engine/gotico');
 if (process.env.RELIEVE) (globalThis as any).__relieve = true;
+// prueba de movimiento: MODO_ANIM=a pinta con el movimiento capturado (src/engine/gotico/mocap.ts)
+if (process.env.MODO_ANIM) (globalThis as any).__modoAnim = process.env.MODO_ANIM;
 for (const f of readdirSync(join(raiz, 'catalogo'))) await import(join(raiz, 'catalogo', f));
 const { pintarObjeto, objeto, herramientas } = await import(join(raiz, 'objeto.ts'));
 const { pintarPiso } = await import(join(raiz, 'pisos.ts'));

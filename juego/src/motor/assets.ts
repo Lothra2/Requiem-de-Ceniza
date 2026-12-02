@@ -27,6 +27,31 @@ const aCuadro = (e: any[]): Cuadro => ({ img: null, atlas: e[0], x: e[1], y: e[2
 export async function cargarManifiesto(): Promise<void> {
   const r = await fetch(BASE + 'manifiesto.json');
   man = await r.json();
+  await capaDeModo();
+}
+/** La dirección de un archivo de atlas: los de la capa de la prueba de movimiento empiezan con '@' y viven en ./mov/. */
+const urlDe = (archivo: string) => (archivo.startsWith('@') ? './mov/' + archivo.slice(1) : BASE + archivo);
+/**
+ * Prueba de movimiento: en el modo A o B se lee la capa del modo (./mov/<modo>/manifiesto.json, mismo formato) encima de
+ * la de siempre. Lo que la capa trae (héroes y cuerpos) manda; lo demás sale igual. Si la capa trae una acción, se borran
+ * los rumbos finos de siempre de esa acción (no se mezclan los dos movimientos).
+ */
+async function capaDeModo() {
+  const modo = (globalThis as { __modoAnim?: string }).__modoAnim;
+  if (!man || !modo || modo === 'actual') return;
+  let c: any = null;
+  try { const r = await fetch(`./mov/${modo}/manifiesto.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) c = await r.json(); } catch { /* sin capa */ }
+  if (!c) return;
+  const M = man as any;
+  for (const k of ['atlas', 'rel']) for (const [n, v] of Object.entries(c[k] ?? {})) { (M[k] ??= {})[n] = ['@' + modo + '/' + (v as any)[0], ...(v as any).slice(1)]; }
+  for (const k of ['h', 'm']) {
+    const capa = c[k] ?? {}, base = M[k] ?? {};
+    const acciones = new Set(Object.keys(capa).map((q) => q.split('/').slice(0, 2).join('/')));
+    for (const q of Object.keys(base)) { const [id, acc, dir] = q.split('/'); const a0 = acc?.split('@')[0]; if ((acc?.includes('@') || /^r[\d.]+$/.test(dir ?? '')) && acciones.has(id + '/' + a0)) delete base[q]; }
+    Object.assign(base, capa); M[k] = base;
+  }
+  for (const k of ['za']) if (c[k]) Object.assign((M[k] ??= {}), c[k]);
+  (globalThis as any).__capaModo = { modo, h: Object.keys(c.h ?? {}).length, m: Object.keys(c.m ?? {}).length };
 }
 export const manifiesto = () => man!;
 
@@ -106,7 +131,7 @@ export function cargarAtlas(nombre: string): Promise<void> {
     for (let i = 0; i < REINTENTOS; i++) {
       if (i) await new Promise((r) => setTimeout(r, 300 * 2 ** i));
       await turno();
-      const im = await bajar(BASE + archivo + (i ? `?r=${i}` : ''));
+      const im = await bajar(urlDe(archivo) + (i ? `?r=${i}` : ''));
       soltarTurno();
       if (im) { imgs.set(nombre, im); usado.set(nombre, performance.now()); fallo.delete(nombre); cargando.delete(nombre); return; }
     }
@@ -218,7 +243,7 @@ export const relBajando = (nombre: string) => rels.get(nombre) === 'bajando';
 export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanvasElement | null {
   const r = rels.get(nombre); if (r !== undefined) return r === 'bajando' ? null : r;
   const a = (man as any)?.rel?.[nombre]; if (!a) { rels.set(nombre, null); return null; }
-  rels.set(nombre, 'bajando'); void bajar(BASE + a[0]).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
+  rels.set(nombre, 'bajando'); void bajar(urlDe(a[0])).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
 }
 let gancho: ((c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, escala: number) => void) | null = null;
 export const fijarGanchoRelieve = (f: typeof gancho) => { gancho = f; };

@@ -7,7 +7,8 @@ import json, os
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 
-D = os.path.join(os.path.dirname(__file__), '..', 'public', 'assets')
+# (prueba de movimiento: DIR=<carpeta> convierte la capa de un modo; ahí todo va con pérdida, para que pese poco)
+D = os.environ.get('DIR') or os.path.join(os.path.dirname(__file__), '..', 'public', 'assets')
 
 def convertir(archivo):
     src = os.path.join(D, archivo); dst = src[:-4] + '.webp'
@@ -15,7 +16,8 @@ def convertir(archivo):
     # (los f_, el andar de los monstruos en los rumbos intermedios, iban sin pérdida por descuido: 34 MB que son 12)
     # (el relieve, normales y altura, va SIN pérdida: Rick no quiere bajar nada. De la altura el shader lee R, G y A;
     # B no lo usa nadie y se pone en cero, que no cambia nada en pantalla y pesa menos)
-    if archivo[:-4].endswith('_h'):
+    if os.environ.get('DIR'): im.save(dst, 'WEBP', quality=88, alpha_quality=100, method=5)
+    elif archivo[:-4].endswith('_h'):
         r, g, b, a = im.convert('RGBA').split()
         Image.merge('RGBA', (r, g, b.point(lambda v: 0), a)).save(dst, 'WEBP', lossless=True, method=6)
     elif archivo[:-4].endswith('_n'): im.save(dst, 'WEBP', lossless=True, method=6)

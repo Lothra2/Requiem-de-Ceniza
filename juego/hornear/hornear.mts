@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
+if (process.env.MODO_ANIM) (globalThis as any).__modoAnim = process.env.MODO_ANIM;
 const raiz = join(aqui, '../../src/engine/gotico');
 for (const f of readdirSync(join(raiz, 'catalogo'))) await import(join(raiz, 'catalogo', f));
 const { REGISTRO, huellaDe } = await import(join(raiz, 'objeto.ts'));
@@ -20,7 +21,8 @@ const { CUADROS, DIRS, cuadrosDe } = await import(join(raiz, 'figura.ts'));
 const extras = await import('../src/datos/hornear_extra.ts');
 const { NPCS } = await import('../src/datos/npcs.ts');
 
-const SALIDA = join(aqui, '../public/assets');
+// (prueba de movimiento: con MODO_ANIM los atlas van a la capa del modo, public_prueba/mov/<modo>, y los de siempre no se tocan)
+const SALIDA = process.env.MODO_ANIM ? join(aqui, '../public_prueba/mov', process.env.MODO_ANIM) : join(aqui, '../public/assets');
 mkdirSync(SALIDA, { recursive: true });
 const GRUPOS = (process.env.GRUPOS ?? 'h,m,n,b,w,o,p').split(',');
 const { PODERES, DIRS_PODER } = await import(join(raiz, 'poderes.ts'));

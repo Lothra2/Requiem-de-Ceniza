@@ -10,6 +10,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const { abrir } = require('./navegador.cjs');
 const SALIDA = process.env.CUADROS_B || '/tmp/requiem-pruebas/b/cuadros';
 const PIEZAS = process.env.PIEZAS_B || '/tmp/requiem-pruebas/b/bestias_piezas';
+let CON_VIEJO = {}; try { CON_VIEJO = JSON.parse(fs.readFileSync(path.join(__dirname, 'con_viejo.json'), 'utf8')); } catch { /* sin calibrar */ }
 let LUM_VIEJO = {}; try { LUM_VIEJO = JSON.parse(fs.readFileSync(path.join(__dirname, 'lum_viejo.json'), 'utf8')); } catch { /* sin calibrar */ }
 const RUMBO = { se: 0, s: 45, so: 90, o: 135, no: 180, n: 225, ne: 270, e: 315 };
 const ACCS_SOLO = process.env.ACCS ? process.env.ACCS.split(',') : null;
@@ -24,6 +25,9 @@ const SUELTA = {
   cangrejo_cripta: { tipo: 'icor', mat: 'gore_icor_negro' }, cangrejo_relicario: { tipo: 'icor', mat: 'gore_icor_negro' }, gusano_de_arena: { tipo: 'icor', mat: 'gore_icor_negro' },
   dragon_oseo: { tipo: 'hueso', mat: 'cu_hueso' }, golem_de_piedra: { tipo: 'piedra', mat: 'cu_roca' }, gargola: { tipo: 'piedra', mat: 'be_piedra_garg' }, mano_dorada: { tipo: 'oro', mat: 'm67_oro' },
 };
+/** (jefes4) Lo propio de cada bestia para componer: el tope del metal (la mano es de oro: con el tope de 0,56 de la clave baja
+ *  del motor quedaba apagada aunque la exposición llegara a 1,45). */
+const META_EXTRA = { mano_dorada: { metalTope: 0.82, metalK: 0.78 } };
 /** Dónde nace el golpe: la boca o la garra de adelante (también la boca del gusano, que se tira adelante); el aguijón del escorpión, lo más alto. */
 const GOLPE_ALTO = new Set(['escorpion_gigante']);
 const hashId = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -53,6 +57,18 @@ async function hornear(p, id) {
       const l = r.reduce((a, c) => a + c.lum, 0) / r.length; expo = Math.max(0.85, Math.min(1.45, expo * Math.pow(LUM_VIEJO[id] / l, 1.15))); }
     meta.expo = +expo.toFixed(3); console.log('  ', id, 'exposición', meta.expo);
   }
+  // (jefes4) la clave dura: el contraste del reposo (p90 - p10 de la luz) igual al del sprite de siempre, junto con la luz media
+  // (el B salía más parejo: la luz de relleno aplanaba la piedra y el pelo). Entre 1 y 2,2; DURO=0 la apaga, DURO=<n> la fija.
+  let duro = 0;
+  if (process.env.DURO && process.env.DURO !== '0') duro = +process.env.DURO;
+  else if (process.env.DURO !== '0' && CON_VIEJO[id] && LUM_VIEJO[id]) {
+    const q = datos.acc.quieto, base = { cuadros: [q[0]], rumbos: { ...RUMBO }, tam: 400, oyPx: 300, ss: 3, clave: id + '/_expo' }; duro = 1;
+    for (let k = 0; k < 4; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, ...(META_EXTRA[id] || {}) });
+      const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length;
+      if (k) console.log('    ', id, 'luz', l.toFixed(1), '/', LUM_VIEJO[id], 'contraste', c.toFixed(1), '/', CON_VIEJO[id]);
+      duro = Math.max(1, Math.min(2.2, duro * Math.pow(CON_VIEJO[id] / c, 0.9))); if (process.env.EXPO !== '1') expo = Math.max(0.85, Math.min(1.45, expo * Math.pow(LUM_VIEJO[id] / l, 1.15))); }
+    meta.expo = +expo.toFixed(3); meta.duro = +duro.toFixed(3); console.log('  ', id, 'exposición', meta.expo, 'clave dura', meta.duro);
+  }
   for (const [acc, dirs] of Object.entries(datos.claves)) {
     if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
     if (meta.acc[acc] && !ACCS_SOLO && !process.env.FORZAR) continue;
@@ -68,7 +84,7 @@ async function hornear(p, id) {
       res = [];
       // de a pocos cuadros (las respuestas traen los PNG)
       for (let i0 = 0; i0 < cuadros.length; i0 += 4) {
-        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, expo, grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente' });
+        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, expo, duro, ...(META_EXTRA[id] || {}), grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente' });
         for (const c of r) res.push({ ...c, i: c.i + i0 });
       }
       if (!res.some((c) => c.toca)) break; tam = par(tam * 1.3); oyPx = Math.round(oyPx * 1.15);

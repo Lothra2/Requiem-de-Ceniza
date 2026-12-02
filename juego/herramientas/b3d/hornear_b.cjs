@@ -206,6 +206,21 @@ Object.assign(MOV_ENEMIGO, {
   jefe_aun_saar: { quieto: 'Idle_Loop', caminar: 'Idle_Loop', atacar: ESPELL, especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -16, cabeza: -22 } },
     porte: { '*': { pecho: -6, cabeza: -6, codos: 40, hombros: -6 } }, morir: [['Idle_Loop', 0, 1.2]], morirPorte: { pecho: 24, cabeza: 22, codos: 30 }, morirCurva: 'peso' },
 });
+// ------------------------------------------------------------------ los 40 humanoides comunes, pulidos (B7)
+/** Con la mezcla arreglada, su propio reposo en las transiciones y el golpe recibido parejo (como los de B5), y un golpe que se
+ *  lee: anticipación arriba, el tajo y la vuelta. Antes cada familia tenía un clip de combo (Sword_Regular_C, _B con su
+ *  recuperación, Sword_Heavy_Combo) que en 8 cuadros se veía como un salto, un giro o el cuerpo tendido en el piso.
+ *  `HUM_VIEJO=1` los deja como estaban. */
+const PULIDO = new Set(process.env.HUM_VIEJO === '1' ? [] : ['esqueleto', 'esqueleto_arquero', 'zombi', 'necrofago', 'diablillo', 'brujo_diablillo', 'satiro', 'momia', 'caballero_muerto', 'espectro', 'cultista', 'bruja', 'desollado', 'sin_rostro', 'penitente', 'aparecida', 'bandido', 'ballestero_oscuro', 'gigante_helado', 'guardia_corrupto', 'sacerdote_caido', 'segador', 'trol_pantano', 'hechicera_sangre', 'caballero_espectral', 'carcelero', 'lich', 'verdugo', 'ogro', 'caballero_abismo', 'monja_hueca', 'ahogado', 'saqueador', 'chacal', 'rey_sin_sombra', 'cazacabezas', 'hombre_cienaga', 'madre_cienaga', 'escarchado', 'rey_escarcha']);
+/** El golpe de un humanoide pulido según lo que lleva en la mano (si su entrada no trae `atacar`). */
+function ataquePulido(e) {
+  const a = tipoArma(e.def.equipo || {}), cu = e.def.cuerpo || {};
+  if (ZOMBIS.has(e.id) || a === 'garras' || (a === 'nada' && cu.garras)) return [['Zombie_Scratch', 0.2, 1.5]];
+  if (a === 'nada' || a === 'puno') return [['Punch_Cross', 0.05, 0.95]];
+  if (a === 'arco' || a === 'ballesta') return { tiro: true };
+  if (/lanza|alabarda|daga|varita/.test(a)) return [['Sword_Regular_B', 0, undefined, 'g'], ['Sword_Regular_B_Rec', 0, 0.55]];
+  return { hachazo: 'Sword_Regular_A' }; // espadas, hachas, mazas, mayales, mandobles, cetros, báculos y la guadaña: de arriba abajo
+}
 /** El estado de las alas en cada cuadro: `a` abre, `b` alza (el aleteo), `c` barre atrás. Lo que vuela aletea despacio al caminar. */
 function alaDe(acc, u, uk, vuela, rep = 0.06, alz = 0, bat = 1) {
   const S = Math.sin, sv = suave;
@@ -245,6 +260,7 @@ function estDe(e, acc, n) {
 }
 /** Los cuerpos de B5 (alas, jefes y los de los actos 6 y 7): con la mezcla arreglada y su propio reposo en las transiciones. */
 const B5 = new Set(['abadesa', 'auren', 'senor_demonio', 'demonio_alado', 'angel_sediento', 'guardian_halo', 'jefe_abadesa', 'jefe_aun_saar', 'jefe_campana_ahoga', 'jefe_madre_cienaga', 'jefe_ozmaren', 'jefe_rey_escarcha', 'jefe_rey_sin_sombra', 'jefe_verdugo', 'ahogado_campanero', 'marinero_percebe', 'sacerdote_marea', 'sediento', 'suplicante_animado', 'sirena_hueca']);
+for (const id of PULIDO) B5.add(id); // (los pulidos van con todo lo de B5: mezcla, reposo propio y golpe recibido)
 const esB5 = (e) => B5.has(e.id) || process.env.MEZCLA_FIX === '1';
 /** El reposo del que sale y al que vuelve cada acción (B5: el quieto propio; antes, siempre Idle_Loop). */
 function reposoDe(e) { if (B5.has(e.id)) { const q = movDe(e).quieto; if (typeof q === 'string') return q; } return ZOMBIS.has(e.id) ? 'Zombie_Idle_Loop' : 'Idle_Loop'; }
@@ -255,6 +271,7 @@ function movDe(e) {
   if (e.gente) return MOV_GENTE[e.id] || { porte: {} };
   const f = MOV_FAMILIA[familia(e)] || {}, pe = MOV_ENEMIGO[e.id] || {}; const m = { ...f, ...pe };
   const lista = f.muertes || ['atras']; m.morir = pe.morir || MUERTE[lista[hashId(e.id) % lista.length]];
+  if (PULIDO.has(e.id) && !pe.atacar) m.atacar = ataquePulido(e);
   return m;
 }
 /** El gesto del reposo (24 cuadros a 8 por segundo): cada clase el suyo, sale del reposo y vuelve. */

@@ -1393,6 +1393,10 @@ function girarMundo(b, eje, ang) { b.parent.updateMatrixWorld(true); const pq = 
 function aplicarPorte(pt, acc) {
   if (acc === 'morir') return; // (cayendo, el porte tuerce el cuerpo)
   { const g = { ...(pt['*'] || {}), ...(pt[acc] || {}) }; const R = Math.PI / 180;
+    // `giro` (0 a 1): le quita al clip esa parte de lo que la cadera gira sobre sí misma respecto del reposo (los golpes de los clips
+    // de espada dan media vuelta y el héroe quedaba de espaldas); `giroPecho` lo mismo con el pecho encima de la cadera
+    if (g.giro && H.pelvRef) { const q = H.hueso.pelvis.getWorldQuaternion(new THREE.Quaternion()).multiply(H.pelvRef.clone().invert()); const f = V(0, 0, 1).applyQuaternion(q); const yaw = Math.atan2(f.x, f.z); girarMundo(H.hueso.pelvis, V(0, 1, 0), -yaw * g.giro); }
+    if (g.giroPecho && H.pechoRef) { const q = H.hueso.spine_03.getWorldQuaternion(new THREE.Quaternion()).multiply(H.pechoRef.clone().invert()); const f = V(0, 0, 1).applyQuaternion(q); const yaw = Math.atan2(f.x, f.z); girarMundo(H.hueso.spine_02, V(0, 1, 0), -yaw * g.giroPecho); }
     if (g.pecho) { girarMundo(H.hueso.spine_02, V(1, 0, 0), g.pecho * 0.6 * R); girarMundo(H.hueso.spine_03, V(1, 0, 0), g.pecho * 0.4 * R); }
     if (g.cuello) girarMundo(H.hueso.neck_01, V(1, 0, 0), g.cuello * R);
     if (g.cabeza) girarMundo(H.hueso.Head, V(1, 0, 0), g.cabeza * R);
@@ -1414,7 +1418,8 @@ window.__clips = () => Object.fromEntries(Object.entries(CLIPS).map(([k, c]) => 
 let ESC = 1;
 function escalar() {
   const a = H.mezcla.clipAction(CLIPS.Idle_Loop); H.mezcla.stopAllAction(); a.reset().play(); H.mezcla.setTime(0); H.raiz.scale.setScalar(1); H.raiz.position.set(0, 0, 0); H.raiz.rotation.y = 0; H.raiz.updateMatrixWorld(true);
-  const p = V(); H.hueso.pelvis.getWorldPosition(p); ESC = 31 * (H.cu.alto ?? 1) / p.y; return p.y;
+  const p = V(); H.hueso.pelvis.getWorldPosition(p); ESC = 31 * (H.cu.alto ?? 1) / p.y;
+  H.pelvRef = H.hueso.pelvis.getWorldQuaternion(new THREE.Quaternion()); H.pechoRef = H.hueso.spine_03.getWorldQuaternion(new THREE.Quaternion()); return p.y;
 }
 /**
  * Un pedido: { clip, tiempos: [s...], rumbos: {dir: grados}, tam, ss, cabeza, elevar, joroba } → por rumbo y tiempo, el cuadro

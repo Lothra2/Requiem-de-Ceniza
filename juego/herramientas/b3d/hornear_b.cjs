@@ -338,8 +338,14 @@ async function hachazoDe(p, e, acc, n, durs, clip = 'Sword_Regular_A') {
   });
 }
 /** El golpe recibido: el pecho que se va atrás (el clip de cada uno con un poco del empujón de Hit_Knockback) y vuelve al reposo. */
+const HERIDO_K = { 4: (process.env.HERIDO_K || '0.5,0.85,0.6,0.3').split(',').map(Number), 6: [0.4, 0.75, 0.9, 0.65, 0.38, 0.15] };
+const HERIDO_CLIP = process.env.HERIDO_CLIP || 'Hit_Chest', HERIDO_KB = +(process.env.HERIDO_KB ?? 0.15);
 function heridoDe(e, n, clip = 'Hit_Chest') {
   const reposo = reposoDe(e), ini = clip === 'Hit_Knockback' ? 0.05 : 0.08;
+  // los jefes y alados de la segunda tanda (B5): el golpe entra y sale parejo y el arma no se va lejos (el Hit_Knockback tiraba el
+  // brazo del arma 90° y volvía de un cuadro al siguiente)
+  if (B5.has(e.id)) { const kb = HERIDO_K[n] || [0.5, 0.85, 0.6, 0.3]; const ck = HERIDO_CLIP;
+    return Array.from({ length: n }, (_, i) => { const w = kb[Math.min(i, kb.length - 1)]; return [[[reposo, 0, 1 - w], [ck, 0.08 + 0.04 * Math.min(1, i / 2), w * (1 - HERIDO_KB)], ['Hit_Knockback', 0.07, w * HERIDO_KB]], 0]; }); }
   const k = n >= 6 ? [0.55, 1, 0.85, 0.55, 0.28, 0.08] : [0.7, 1, 0.5, 0.15];
   return Array.from({ length: n }, (_, i) => { const w = k[Math.min(i, k.length - 1)]; return [[[reposo, 0, 1 - w], [clip, ini + 0.05 * Math.min(1, i / 2), w * 0.65], ['Hit_Knockback', 0.1, w * 0.35]], 0]; });
 }

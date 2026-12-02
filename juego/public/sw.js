@@ -78,6 +78,7 @@ self.addEventListener('fetch', (e) => {
   const rel = decodeURIComponent(url.pathname.slice(new URL(raiz()).pathname.length));
   if (rel === 'version.json' || rel === 'lista.json' || rel === 'sw.js') return;
   if (rel.startsWith('luz/')) return; // (la versión con luz avanzada tiene su propio service worker en /luz/)
+  if (rel.startsWith('prueba/')) return; // (la prueba de movimiento va aparte, con su propia partida: no se guarda ni pisa la página)
   if (req.mode === 'navigate' || rel === '' || rel === 'index.html') { e.respondWith(pagina(req)); return; }
   e.respondWith(archivo(rel, req));
 });

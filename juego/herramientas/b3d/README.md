@@ -94,3 +94,34 @@ los modelos con `page.route`.
 - La ropa sobresale según el material (`VOL`), el sobretodo es un caparazón con piel (`sobreCuerpo`) y faldas partidas.
 - La luz sale de un ShaderMaterial: rojo la principal con relleno de frente, verde la contraluz, azul el brillo del metal.
 - `ZOOM_B=3` hornea de cerca (para videos, no para el juego). `?sinVolumen` en la página apaga el volumen.
+
+## Las bestias (2 dic 2026)
+
+Thor (thor_0 a thor_5), lobo sombrío, lobo del druida, oso pardo, perro del infierno, jabalí demonio, araña de cueva, araña
+reina, escorpión, cangrejo de cripta, cangrejo relicario, gusano de arena, murciélago, dragón de hueso, mano dorada y gólem.
+
+- **El esqueleto y el movimiento son los de cada bestia del motor** (`catalogo/bestias.ts`, `thor.ts`, `monstruos67.ts`): ya
+  tienen su armazón por tipo (cuadrúpedo con IK de patas, marcha en diagonal y galope, arañas con dos grupos de patas que
+  alternan, escorpión, cangrejos de lado, gusano que ondula, alas que baten, gólem de rocas) y su animación hecha a mano con
+  claves (mordida con salto, embestida, zarpazo del oso alzado, aullido, caídas de costado). `bestias_datos.mts` llama al
+  `armar` de cada acción cuadro a cuadro (los mismos `f` que hornear.mts: andar al doble de cuadros, morir con 22) en el rumbo
+  'se' y guarda las piezas 3D (masas, elipsoides, conos, poliedros) en `/tmp/requiem-pruebas/b/bestias_piezas/<id>.json`.
+  Los demás rumbos son la misma figura girada (se comprobó que coincide salvo motas sembradas por posición).
+- **pintar_bestias.html** vuelve malla cada masa (superficie de red sobre la distancia con signo del motor, con su unión suave,
+  el material del componente más cercano, el grano del material y su relieve en la normal), lo restado (la garganta del
+  gusano; el piso bajo el gusano y la mano va por un plano de corte) y lo demás como mallas exactas, y la pinta con la cámara,
+  las tres pasadas y `componer` de pintar_b.html (copiados, sin espejo: la figura ya viene en el marco del motor). Lo que
+  brilla va a media rampa (los ojos arriba). Sangre del B: chorro al recibir el golpe, heridas que se abren y charco al
+  morir; icor verde en arañas y escorpión, negro en cangrejos y gusano; astillas en el dragón (hueso), el gólem (roca) y la
+  mano (oro). `hoja` es del cuerpo a la boca o la garra de adelante (el aguijón del escorpión: lo más alto).
+- `zb`: la zancada que el juego ya usaba para cada una (zancada_monstruos.json; Thor, 0,55 de la del humanoide); el cangrejo
+  relicario, el gusano y la mano no traen (el juego sigue con su cuenta de siempre).
+
+```
+NODE_PATH=$(npm root -g) HILOS=4 node juego/herramientas/b3d/hornear_bestias.cjs todo     # unos 40 min (saca las piezas primero)
+python3 juego/herramientas/b3d/lamina_bestias.py acciones <id> <dir> <salida.png> [esc] [acc,...]
+python3 juego/herramientas/b3d/lamina_bestias.py rumbos <id> <acc> <cuadro> <salida.png> [esc]
+python3 juego/herramientas/b3d/lamina_bestias.py todos <acc> <dir> <cuadro> <salida.png> [esc] [ids]
+```
+
+La gárgola va fuera de `todo`: la hornea hornear_b.cjs con el maniquí. Su versión de bestia se pide por nombre a otra carpeta.

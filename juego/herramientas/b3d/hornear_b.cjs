@@ -21,7 +21,8 @@ const ACCS_SOLO = process.env.ACCS ? process.env.ACCS.split(',') : null;
 
 // ------------------------------------------------------------------ qué cuerpos van y cuáles no
 /** Humanoides que no van: alas (el maniquí no las tiene) y el señor demonio de 2,6 de alto con alas y cola. */
-const FUERA = { senor_demonio: 'alas y cuerpo de demonio de 2,6: el maniquí no da', abadesa: 'alas de tela: el maniquí no las tiene', auren: 'alas (la gente con alas va con el sprite de siempre)' };
+/** (B5: el maniquí ya tiene alas; el señor demonio, la abadesa y Auren entran) */
+const FUERA = {};
 const ZOMBIS = new Set(['zombi', 'momia', 'ahogado', 'necrofago', 'desollado', 'hombre_cienaga']);
 /** Oficios de la gente: el clip que más se le parece. */
 const OFICIO_CLIP = { of_forjar: 'TreeChopping_Loop', of_vigilar: 'Idle_FoldArms_Loop', of_orbe: 'Spell_Simple_Idle_Loop', of_cantar: 'Idle_Talking_Loop', of_leer: 'Idle_Lantern_Loop', of_rezar: 'Idle_Rail_Call', of_remover: 'Idle_Rail_Loop', of_azotar: 'Sword_Regular_A' };
@@ -29,9 +30,11 @@ const OFICIO_CLIP = { of_forjar: 'TreeChopping_Loop', of_vigilar: 'Idle_FoldArms
 function entradas(sel) {
   const o = [];
   const quiere = (id, g) => sel === 'todo' || sel === g || sel.split(',').includes(id);
-  for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo }, heroe: true });
-  for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) o.push({ id, grupo: 'm', def: { ...d, equipo: { ...(d.equipo || {}), ...((DISENO.monstruos || {})[id] || {}) } } });
-  for (const [id, d] of Object.entries(D.gente)) if (quiere(id, 'gente') && !d.sprite && !FUERA[id]) o.push({ id, grupo: 'm', def: d, gente: true });
+  for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo, claves: { ...d.claves, gesto: Object.fromEntries(Object.keys(d.claves.quieto).map((k) => [k, 24])) } }, heroe: true });
+  // el diseño de cada enemigo va encima de su equipo (y desde B5, si trae `cuerpo`, también encima de su cuerpo)
+  const conDiseno = (d, ds) => { if (!ds) return d; const { cuerpo, ...eq } = ds; return { ...d, cuerpo: cuerpo ? { ...(d.cuerpo || {}), ...cuerpo } : d.cuerpo, equipo: { ...(d.equipo || {}), ...eq } }; };
+  for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) o.push({ id, grupo: 'm', def: conDiseno(d, (DISENO.monstruos || {})[id]) });
+  for (const [id, d] of Object.entries(D.gente)) if (quiere(id, 'gente') && !d.sprite && !FUERA[id]) o.push({ id, grupo: 'm', def: conDiseno(d, (DISENO.gente || {})[id]), gente: true });
   return o;
 }
 
@@ -45,6 +48,33 @@ const tipoArma = (eq) => eq.arma?.tipo || 'nada';
  * Las muertes salen de una lista y cada cuerpo toma la suya por su nombre (no caen todos igual).
  */
 const MUERTE = { atras: ['Death01', 0.5, 1.45], vuela: ['Hit_Knockback', 0.05, 0.83], desploma: ['LayToIdle', 1.0, 0.0] };
+/** La gente: cada uno con su cuerpo de siempre (el viejo encorvado, el soldado plantado, la que reza con la cabeza baja) y su andar. */
+const MOV_GENTE = {
+  odran: { porte: { '*': { pecho: 10, cabeza: 8, agacha: 5, hombros: 4, inclina: 3 } }, quieto: 'Idle_Lantern_Loop', caminar: 'Walk_Formal_Loop' },
+  eskel: { porte: { '*': { pecho: 14, cabeza: 10, agacha: 6, hombros: 6 } }, quieto: 'Idle_Loop', caminar: 'Walk_Formal_Loop' },
+  cartografo: { porte: { '*': { pecho: 8, cabeza: -6, agacha: 3 } }, quieto: 'Idle_Lantern_Loop' },
+  lys: { porte: { '*': { cabeza: 9, hombros: 3, codos: -3 } }, quieto: 'Idle_Loop' },
+  sor_salitre: { porte: { '*': { cabeza: 8, pecho: 4, hombros: 3 } }, quieto: 'Idle_Loop' },
+  hollin: { porte: { '*': { cabeza: 7, pecho: 5 } }, quieto: 'Idle_Loop' },
+  brannoc: { porte: { '*': { pecho: -4, abre: 6, hombros: -5, codos: 6 } }, quieto: 'Idle_FoldArms_Loop' },
+  barzin: { porte: { '*': { pecho: 4, abre: 5, codos: 5 } }, quieto: 'Idle_FoldArms_Loop' },
+  jorun: { porte: { '*': { pecho: -3, abre: 7, hombros: -6, codos: 6 } }, quieto: 'Idle_FoldArms_Loop' },
+  hakon: { porte: { '*': { pecho: -5, abre: 8, hombros: -6, codos: 7 } }, quieto: 'Idle_FoldArms_Loop' },
+  tarn: { porte: { '*': { pecho: 3, abre: 5, ladeo: 3 } }, quieto: 'Idle_FoldArms_Loop' },
+  hald: { porte: { '*': { pecho: -5, abre: 6, cabeza: -3 } }, quieto: 'Idle_Shield_Loop' },
+  sigrun: { porte: { '*': { pecho: -6, abre: 5, cabeza: -4 } }, quieto: 'Idle_Shield_Loop' },
+  oya: { porte: { '*': { pecho: -3, abre: 4, ladeo: 3 } }, quieto: 'Idle_FoldArms_Loop' },
+  qadir: { porte: { '*': { pecho: 3, ladeo: 2, codos: 4 } }, quieto: 'Idle_Talking_Loop', caminar: { mezcla: [['Walk_Carry_Loop', 0.45], ['Walk_Loop', 0.55]] } },
+  nahla: { porte: { '*': { cabeza: 4, ladeo: -3 } }, quieto: 'Idle_Talking_Loop' },
+  tlalli: { porte: { '*': { pecho: 6, cabeza: 5, agacha: 3 } }, quieto: 'Idle_Loop' },
+  vigdis: { porte: { '*': { cabeza: 3, ladeo: 2 } }, quieto: 'Idle_Loop' },
+  ysolde: { porte: { '*': { pecho: -4, cabeza: -5 } }, quieto: 'Spell_Simple_Idle_Loop' },
+  mira: { porte: { '*': { cabeza: -6, ladeoCab: 4 } }, quieto: 'Idle_Loop' },
+  ixel: { porte: { '*': { pecho: -3, cabeza: -2, codos: -3 } }, quieto: 'Idle_Loop', caminar: 'Walk_Formal_Loop' },
+  tomas: { porte: { '*': { pecho: 2, ladeoCab: -3 } }, quieto: 'Idle_No_Loop', caminar: 'Walk_Loop' },
+  nino_nieve: { porte: { '*': { pecho: 4, cabeza: 5, hombros: 5, codos: -4 } }, quieto: 'Idle_Loop', caminar: 'Walk_Loop' },
+  nerea: { porte: { '*': { cabeza: 3, ladeo: -3 } }, quieto: 'Idle_Loop', caminar: 'Walk_Loop' },
+};
 const MOV_HEROE = {
   berserker: { porte: { '*': { pecho: 12, abre: 7, agacha: 8, hombros: -6, cabeza: -4 }, correr: { pecho: 18 } },
     quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Sprint_Loop', atacar: { hachazo: 'Sword_Heavy_Combo' }, lanzar: ['Idle_Rail_Call', 0.2, 1.7],
@@ -141,15 +171,94 @@ const MOV_ENEMIGO = {
   escarchado: { quieto: 'Idle_Loop', caminar: WL, porte: { '*': { pecho: 6, hombros: -4, abre: 6 } } },
   rey_escarcha: { quieto: 'Idle_Loop', caminar: WF, porte: { '*': { pecho: -5, abre: 8, cabeza: -5 } } },
 };
+// B5: los de alas, los de los actos 6 y 7 y los jefes. `especial` es la acción propia de cada jefe; `morir` fija su muerte;
+// `estPorte` y `morirPorte` doblan el cuerpo cuadro a cuadro (rugir, abrir el pecho, la campana que se vence).
+const ZS = 'Zombie_Scratch', HZ = 'Sword_Heavy_Combo';
+const ESPELL = [['Spell_Simple_Enter', 0.1], ['Spell_Simple_Shoot', 0, undefined, 'g'], ['Spell_Simple_Exit']];
+Object.assign(MOV_ENEMIGO, {
+  abadesa: { quieto: 'Idle_Lantern_Loop', caminar: WF, atacar: [['Punch_Jab', 0.05, undefined, 'g']], porte: { '*': { pecho: 4, cabeza: -4 } } },
+  senor_demonio: { quieto: 'Idle_Loop', caminar: mez([WC, 0.6], [WL, 0.4]), atacar: { hachazo: HZ }, porte: { '*': { pecho: 16, abre: 12, agacha: 8, hombros: -8, cabeza: -8 } } },
+  demonio_alado: { quieto: 'Idle_Loop', caminar: mez([WC, 0.6], [WL, 0.4]), atacar: [[ZS, 0.2, 1.5]], especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -26, cabeza: -30, hombros: -14, codos: 85 } },
+    porte: { '*': { pecho: 22, abre: 12, agacha: 10, hombros: -8, adelante: 12, cabeza: -12 } }, morir: MUERTE.vuela },
+  gargola: { quieto: 'Crouch_Idle_Loop', caminar: 'Crouch_Fwd_Loop', atacar: [[ZS, 0.2, 1.5]], porte: { '*': { pecho: 26, adelante: 30, cabeza: -22, abre: 14, agacha: 6 }, atacar: { agacha: 48, pecho: 34, abre: 20 }, herido: { agacha: 52, pecho: 30, abre: 18 } }, morir: MUERTE.atras },
+  angel_sediento: { quieto: 'Idle_Loop', caminar: WF, correr: WF, atacar: [[ZS, 0.2, 1.5]], porte: { '*': { pecho: 10, adelante: 12, cabeza: 6 }, correr: { pecho: 22 } }, morir: MUERTE.atras },
+  guardian_halo: { quieto: 'Idle_Loop', caminar: WF, correr: 'Jog_Fwd_Loop', atacar: [['Sword_Regular_B', 0, undefined, 'g'], ['Sword_Regular_B_Rec', 0, 0.7]], porte: { '*': { pecho: -3, abre: 5, cabeza: -3 } }, morir: MUERTE.atras },
+  ahogado_campanero: { quieto: 'Idle_Loop', caminar: mez([Z, 0.4], [WL, 0.6]), correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Regular_A' }, porte: { '*': { ladeoCab: 12, cabeza: -10, cuello: -6, pecho: 2, adelante: 6, abre: 6 } }, morir: MUERTE.vuela },
+  marinero_percebe: { atacar: { hachazo: 'Sword_Regular_A' }, morir: MUERTE.atras, quieto: 'Idle_Loop', caminar: mez([WF, 0.6], [Z, 0.4]), porte: { '*': { pecho: 8, cabeza: 10, ladeoCab: -8, hombros: 6 } } },
+  sacerdote_marea: { quieto: 'Idle_Lantern_Loop', caminar: mez([WF, 0.6], [Z, 0.4]), correr: 'Jog_Fwd_Loop', lanzar: ['Idle_Rail_Call', 0.2, 1.9], porte: { '*': { pecho: 6, cuello: 2, cabeza: -6 } }, morir: MUERTE.atras },
+  sediento: { quieto: 'Zombie_Idle_Loop', caminar: mez([Z, 0.5], [WL, 0.5]), correr: 'Sprint_Loop', atacar: [[ZS, 0.2, 1.5]], porte: { '*': { pecho: 12, cuello: 0, cabeza: -24, adelante: 12 }, correr: { pecho: 24, cabeza: -30 } }, morir: MUERTE.vuela },
+  suplicante_animado: { quieto: 'Idle_Loop', caminar: mez([WF, 0.5], [Z, 0.5]), correr: WF, atacar: { hachazo: 'Sword_Regular_A' }, porte: { '*': { pecho: 8, cabeza: -10, adelante: 15 } }, morir: MUERTE.atras },
+  sirena_hueca: { quieto: 'Idle_Loop', caminar: 'Idle_Loop', correr: 'Idle_Loop', atacar: [[ZS, 0.2, 1.5]], lanzar: ['Idle_Rail_Call', 0.2, 1.9], porte: { '*': { pecho: 6, cabeza: -4, adelante: 14, codos: 10 }, caminar: { pecho: 14 }, correr: { pecho: 22 } }, morir: MUERTE.atras },
+  jefe_verdugo: { quieto: 'Idle_Loop', caminar: mez([WC, 0.55], [WL, 0.45]), atacar: { hachazo: HZ }, lanzar: ['OverhandThrow', 0.1, 1.2], especial: 'Idle_Torch_Loop',
+    herido: { herido: 'Hit_Knockback' }, porte: { '*': { pecho: 3, abre: 11, agacha: 4, hombros: -10, cabeza: -6 } }, morir: MUERTE.vuela },
+  jefe_rey_escarcha: { quieto: 'Idle_Loop', caminar: mez([WF, 0.6], [WC, 0.4]), atacar: { hachazo: HZ }, especial: ['Jump_Land', 0, 1.27], herido: { herido: 'Hit_Knockback' },
+    porte: { '*': { pecho: -4, abre: 9, cabeza: -6, hombros: -4 } }, morir: MUERTE.atras },
+  jefe_rey_sin_sombra: { quieto: 'Idle_Loop', caminar: mez([WF, 0.7], [Z, 0.3]), atacar: { hachazo: 'Sword_Regular_A' }, especial: ['Push_Loop', 0.0, 1.3], porte: { '*': { pecho: -4, cabeza: -6 } }, morir: MUERTE.atras },
+  jefe_abadesa: { quieto: 'Idle_Loop', caminar: WF, atacar: [[ZS, 0.2, 1.5]], especial: ['Idle_Rail_Call', 0.2, 1.9], estPorte: { especial: { cabeza: -20, pecho: -8 } },
+    porte: { '*': { pecho: 8, cabeza: 10, adelante: 10 } }, morir: MUERTE.atras },
+  jefe_campana_ahoga: { quieto: 'Zombie_Idle_Loop', caminar: 'Idle_Talking_Loop', atacar: [[ZS, 0.2, 1.5]], especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { cabeza: -26, pecho: -12, codos: 80, hombros: -10 } },
+    porte: { '*': { pecho: 2, cabeza: -6, codos: 38 } }, morir: [['Zombie_Idle_Loop', 0, 1.2]], morirPorte: { pecho: 62, cabeza: 30, cuello: 14, adelante: -50 } },
+  jefe_madre_cienaga: { quieto: 'Zombie_Idle_Loop', caminar: 'Zombie_Idle_Loop', atacar: [[ZS, 0.2, 1.5]], especial: ['Idle_Rail_Call', 0.2, 1.9], estPorte: { especial: { pecho: -26, cabeza: -30 } },
+    porte: { '*': { pecho: 16, cuello: 0, cabeza: -32, hombros: 10, adelante: 38, codos: 18 } }, morir: [['Zombie_Idle_Loop', 0, 1.2]], morirPorte: { pecho: 45, cabeza: 40, adelante: -60 } },
+  jefe_ozmaren: { quieto: 'Idle_Loop', caminar: mez([WC, 0.6], [WL, 0.4]), atacar: { hachazo: HZ }, especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -24, cabeza: -26, hombros: -12, codos: 80 } },
+    herido: { herido: 'Hit_Knockback' }, porte: { '*': { pecho: 20, abre: 18, agacha: 14, hombros: -8, cabeza: -14, codos: 12 } }, morir: MUERTE.atras },
+  jefe_aun_saar: { quieto: 'Idle_Loop', caminar: 'Idle_Loop', atacar: ESPELL, especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -16, cabeza: -22 } },
+    porte: { '*': { pecho: -6, cabeza: -6, codos: 40, hombros: -6 } }, morir: [['Idle_Loop', 0, 1.2]], morirPorte: { pecho: 50, cabeza: 30, adelante: -40 } },
+});
+/** El estado de las alas en cada cuadro: `a` abre, `b` alza (el aleteo), `c` barre atrás. Lo que vuela aletea despacio al caminar. */
+function alaDe(acc, u, uk, vuela, rep = 0.06, alz = 0) {
+  const S = Math.sin, sv = suave;
+  switch (acc) {
+    case 'quieto': return vuela ? { a: 0.55, b: alz + 0.3 * S(TAU * u) } : { a: rep + 0.04 * S(TAU * u), b: alz + 0.06 * S(TAU * u) };
+    case 'caminar': return vuela ? { a: 0.72, b: alz * 0.6 + 0.55 * S(TAU * u) } : { a: Math.max(0.12, rep * 0.85), b: alz + 0.08 * S(2 * TAU * u) };
+    case 'correr': return vuela ? { a: 0.85, b: 0.6 * S(2 * TAU * u), c: 0.25 } : { a: 0.25, b: 0.15 * S(2 * TAU * u), c: 0.5 };
+    case 'atacar': if (!vuela) { const k = u <= uk ? sv(u / uk) : 1 - sv((u - uk) / (1 - uk)); return { a: Math.max(0.1, rep * (1 - 0.6 * k)), b: alz * (1 - k), c: 0.6 * k }; } // (en el golpe las alas se recogen: el cuerpo gira y no barren)
+      return u <= uk ? { a: 0.15 + 0.85 * sv(u / uk), b: 0.55 * sv(u / uk) } : { a: 1 - 0.85 * sv((u - uk) / (1 - uk)), b: 0.55 - 1.1 * sv((u - uk) / 0.3) + 0.55 * sv((u - uk - 0.3) / 0.4) };
+    case 'lanzar': case 'especial': { const a = sv(u / 0.3) * (1 - 0.75 * sv((u - 0.82) / 0.18)); return { a: Math.max(0.08, a), b: (acc === 'especial' ? 0.5 : 0.3) * S(2 * TAU * u) * a }; }
+    case 'herido': return { a: 0.12 + 0.45 * S(Math.PI * u), b: -0.4 * S(Math.PI * u), c: 0.3 };
+    case 'morir': return { a: Math.min(1, u / 0.22) * (1 - 0.2 * sv((u - 0.6) / 0.4)), b: 0.4 - 1.0 * sv((u - 0.2) / 0.6) };
+  }
+  return { a: 0.06, b: 0 };
+}
+const TAU = Math.PI * 2;
+/** Lo de cada cuadro para pintar_b (alas, porte que cambia, cuánto baja lo que flota al morir). Null si el cuerpo no lo usa. */
+function estDe(e, acc, n) {
+  const cu = e.def.cuerpo || {}, eq = e.def.equipo || {}, mv = movDe(e);
+  const alas = !!(eq.alas || cu.alas), elev = cu.elevar ?? (cu.flota ? 5 : 0);
+  if (!alas && !eq.forma && !mv.estPorte && !mv.morirPorte && !cu.elevar) return null; // (null: los de antes se pintan igual que antes)
+  const ki = e.heroe ? D.anim[e.id][acc]?.impacto ?? 4 : 4, bucle = acc === 'quieto' || acc === 'caminar' || acc === 'correr' || acc.startsWith('of_');
+  const por = (p, k) => Object.fromEntries(Object.entries(p).map(([kk, v]) => [kk, v * k]));
+  return Array.from({ length: n }, (_, i) => {
+    const u = bucle ? i / n : i / Math.max(1, n - 1), o = { u };
+    if (alas) o.ala = alaDe(acc.startsWith('of_') ? 'quieto' : acc, u, ki / Math.max(1, n - 1), !!cu.vuela, (eq.alas || {}).reposo, (eq.alas || {}).alza);
+    const ep = mv.estPorte?.[acc]; if (ep) o.porte = por(ep, Math.sin(Math.PI * Math.min(1, u * 1.15)));
+    if (acc === 'morir') { if (mv.morirPorte) o.porte = por(mv.morirPorte, suave(u * 1.25)); if (cu.elevar) o.baja = elev * 0.917 / 31 * suave((u - 0.1) / 0.6); } // (solo los de B5: lo que ya flotaba muere como antes)
+    return o;
+  });
+}
 const hashId = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 /** El movimiento de un cuerpo: { porte, spec por acción } (los héroes por clase, los enemigos por familia). */
 function movDe(e) {
   if (e.heroe) return MOV_HEROE[e.id] || {};
-  if (e.gente) return { porte: {} };
+  if (e.gente) return MOV_GENTE[e.id] || { porte: {} };
   const f = MOV_FAMILIA[familia(e)] || {}, pe = MOV_ENEMIGO[e.id] || {}; const m = { ...f, ...pe };
-  const lista = f.muertes || ['atras']; m.morir = MUERTE[lista[hashId(e.id) % lista.length]];
+  const lista = f.muertes || ['atras']; m.morir = pe.morir || MUERTE[lista[hashId(e.id) % lista.length]];
   return m;
 }
+/** El gesto del reposo (24 cuadros a 8 por segundo): cada clase el suyo, sale del reposo y vuelve. */
+const GESTO_HEROE = {
+  berserker: [['Idle_Shield_Break', 0.1]], // se estira, sacude el brazo y rueda los hombros
+  templario: [['Fixing_Kneeling']], // la vela de armas: hinca la rodilla, la cabeza gacha, y se levanta
+  arcanista: [['Spell_Simple_Enter'], ['Spell_Simple_Idle_Loop', 0, 1.0], ['Spell_Simple_Exit']], // alza la mano y la mira arder
+  nigromante: [['Farm_PlantSeed']], // se encorva sobre la tierra y tira de algo de abajo
+  cazadora: [['Idle_TalkingPhone_Loop', 0, 2.6]], // la mano de visera y otea
+  monje: [['Idle_Rail_Call', 0, 2.2]], // junta las manos contra el pecho y respira hondo
+  druida: [['Farm_Watering', 0.1]], // le habla a la tierra: la mano baja y riega lo que no se ve
+  alquimista: [['Consume']], // alza el frasco a los ojos y lo agita
+};
+for (const [k, g] of Object.entries(GESTO_HEROE)) if (MOV_HEROE[k]) MOV_HEROE[k].gesto = g;
+// el monje erguido (sin esto el clip lo encoge), la cazadora sale de su reposo agachado y vuelve a él
+MOV_HEROE.monje.porte.gesto = { pecho: -12, cabeza: -8, abre: 3 };
 /** Una entrada de la tabla a la forma de tramosDe. */
 function specATramos(sp, bucle) {
   if (typeof sp === 'string') return { tramos: [[sp]], bucle };
@@ -181,6 +290,7 @@ function tramosViejo(e, acc) {
       if (/lanza|alabarda|daga|varita/.test(a)) return { tramos: [['Sword_Regular_B', 0, undefined, 'g'], ['Sword_Regular_B_Rec', 0, 0.7]] };
       if (/guadana/.test(a)) return { tramos: [['Sword_Regular_A', 0, undefined, 'g'], ['Sword_Regular_A_Rec', 0, 0.7]] };
       return { hachazo: true }; // espadas, hachas, mazas, martillos, mayales y varas: de arriba abajo
+    case 'especial':
     case 'lanzar':
       if (e.heroe && cu.presentacion === 'frasco') return { tramos: [['OverhandThrow', 0.1, 1.2]] };
       if (e.heroe && tiro) return { tiro: true };
@@ -231,7 +341,7 @@ async function cuadrosDe(p, e, acc, n, durs) {
   const en = (g) => { for (const [c, a, b] of tr) { const L = Math.abs(b - a); if (g <= L + 1e-9) return [c, a + Math.sign(b - a) * g]; g -= L; } const u = tr[tr.length - 1]; return [u[0], u[2]]; };
   if (bucle) return Array.from({ length: n }, (_, i) => en(T * i / n));
   let us = Array.from({ length: n }, (_, i) => i / (n - 1));
-  if (acc === 'atacar' || acc === 'lanzar') {
+  if (acc === 'atacar' || acc === 'lanzar' || acc === 'especial') {
     const ki = e.heroe ? D.anim[e.id][acc].impacto : 4;
     const mano = (acc === 'atacar' && tipoArma(e.def.equipo || {}) === 'arco') ? 'hand_r' : 'hand_r';
     // el golpe: el segundo de más velocidad de la mano dentro del primer tramo
@@ -242,19 +352,27 @@ async function cuadrosDe(p, e, acc, n, durs) {
   }
   const lista = us.map((u) => en(u * T));
   // que arranque y termine cerca del reposo (el juego pasa de quieto a la acción y de vuelta)
-  if (acc === 'atacar' || acc === 'lanzar') {
-    const reposo = ZOMBIS.has(e.id) ? 'Zombie_Idle_Loop' : 'Idle_Loop';
+  if (acc === 'atacar' || acc === 'lanzar' || acc === 'especial' || acc === 'gesto') {
+    const q = acc === 'gesto' ? movDe(e).quieto : null, reposo = typeof q === 'string' ? q : ZOMBIS.has(e.id) ? 'Zombie_Idle_Loop' : 'Idle_Loop';
     const mez = (i, w) => { const [c, t] = lista[i]; lista[i] = [[[c, t, 1 - w], [reposo, 0, w]], 0]; };
-    mez(0, 0.75); if (n > 6) mez(1, 0.3); mez(n - 1, 0.6); if (n > 6) mez(n - 2, 0.25);
+    if (acc === 'gesto') { const m = Math.min(5, n >> 2); for (let i = 0; i < m; i++) { mez(i, 1 - suave((i + 0.5) / m)); mez(n - 1 - i, 1 - suave((i + 0.5) / m)); } }
+    else { mez(0, 0.75); if (n > 6) mez(1, 0.3); mez(n - 1, 0.6); if (n > 6) mez(n - 2, 0.25); }
   }
   return lista;
 }
 
+/** Cuánto se tensa el arco por cuadro: crece mientras apunta, suelta en el cuadro del tiro (y en el reposo queda floja). */
+function tensaDe(e, acc, n) {
+  if (tipoArma(e.def.equipo || {}) !== 'arco' || (acc !== 'atacar' && acc !== 'lanzar')) return null;
+  const tt = tramosDe(e, acc); if (!tt.tiro) return null;
+  const ki = e.heroe ? D.anim[e.id][acc]?.impacto ?? 4 : 4, uk = ki / Math.max(1, n - 1);
+  return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return u < uk ? suave(u / uk * 1.15) : 0; });
+}
 /** La sangre por cuadro: al recibir un golpe, el chorro; al morir, el chorro, las heridas que se abren y el charco que crece. */
 function sangreDe(acc, n, e) {
   if (process.env.SANGRE === '0') return null;
   // uno de cada tres enemigos de carne pierde la cabeza al morir (y los esqueletos el cráneo); los héroes y lo que flota, nunca
-  const deg = e && !e.heroe && !e.gente && !(e.def.cuerpo || {}).flota && hashId(e.id + 'cabeza') % 3 === 0 && process.env.GORE !== '0';
+  const deg = e && !e.heroe && !e.gente && !(e.def.cuerpo || {}).flota && !e.def.jefe && !e.def.aMano && !(e.def.cuerpo || {}).astillas && !(e.def.cuerpo || {}).quitar && hashId(e.id + 'cabeza') % 3 === 0 && process.env.GORE !== '0';
   if (acc === 'morir' && deg) return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return { h: suave((u - 0.15) / 0.5) * 0.7, c: suave((u - 0.4) / 0.6), g: u < 0.75 ? u / 0.75 : -1, d: u > 0.18 ? (u - 0.18) / 0.82 : 0 }; });
   if (acc === 'herido') return Array.from({ length: n }, (_, i) => ({ h: 0, c: 0, g: i / Math.max(1, n - 1) * 1.05 }));
   if (acc === 'morir') return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return { h: suave((u - 0.1) / 0.45), c: suave((u - 0.5) / 0.5), g: u < 0.55 ? u / 0.55 : -1 }; });
@@ -278,14 +396,16 @@ async function hornear(p, e, durs) {
     const dirs = { ...dirs0 }; const fino = e.heroe && (acc === 'caminar' || acc === 'correr') && process.env.FINO !== '0';
     if (fino) for (let k = 0; k < 16; k++) { if (k % 2) dirs['@' + k] = n; dirs['@' + k + '~'] = n; }
     const rumbos = Object.fromEntries(Object.keys(dirs).map((d) => [d, d.startsWith('@') ? parseInt(d.slice(1)) * 22.5 : RUMBO[d] ?? +d.slice(1)]));
-    if (acc === 'caminar' || acc === 'correr') { const ciclo = lista; meta.zb = meta.zb || {}; meta.zb[acc] = +(await p.evaluate(([c, k]) => window.__zancada(c, k), [ciclo, escala])).toFixed(2);
+    if (acc === 'caminar' || acc === 'correr') { const ciclo = lista; meta.zb = meta.zb || {}; meta.zb[acc] = cu.desliza ? 0 : +(await p.evaluate(([c, k]) => window.__zancada(c, k), [ciclo, escala])).toFixed(2); // (lo que se desliza no pisa: el juego usa su zancada de siempre)
       // los medios cuadros: el mismo ciclo corrido medio cuadro
       if (fino) { const tt = tramosDe(e, acc); const tr = tt.tramos.map(([c, a = 0, b]) => [c, a, b ?? durs[c]]); const [c, a, b] = tr[0]; lista = lista.concat(lista.map((_, i) => [c, a + (b - a) * (i + 0.5) / n])); } }
     let tam = Math.ceil(200 * Math.max(1, alto) * (ZOOM || 1) / 2) * 2, res;
     for (let intento = 0; intento < 3; intento++) {
-      res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.flota ? 5 : 0 });
+      res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estDe(e, acc, lista.length), tensa: tensaDe(e, acc, lista.length) });
       if (!res.some((c) => c.toca)) break; tam = Math.ceil(tam * 1.4 / 2) * 2;
     }
+    // la receta: lo mismo que se le pidió a la página, para que el juego repinte al héroe con su equipo y su aspecto (pintor_b.ts)
+    if (e.heroe) { meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, medios: fino ? n : 0, rumbos: Object.fromEntries(Object.keys(dirs0).map((d) => [d, RUMBO[d]])), sangre: sangreDe(acc, lista.length, e), tensa: tensaDe(e, acc, lista.length), porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: 1.25 }; }
     const fr = {};
     if (acc === 'caminar' || acc === 'correr') { meta.pies = meta.pies || {}; meta.pies[acc] = res.filter((c) => c.dir === Object.keys(dirs0)[0]).map((c) => c.pies); }
     res.forEach((c) => { const k = (fr[c.dir] ??= []).length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); fr[c.dir].push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
@@ -298,7 +418,7 @@ async function hornear(p, e, durs) {
     const n = 8, lista = await cuadrosDe(p, e, 'quieto', n, durs), dirs = acc === 'muneco26' ? ['so', 's'] : ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'];
     const res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, rumbos: Object.fromEntries(dirs.map((d) => [d, RUMBO[d]])), porte: mov.porte, acc: 'quieto', escala, tam: Math.ceil(220 * z / 2) * 2, ss: 3, zoom: z, cabeza: 1.25 });
     const fr = {}; res.forEach((c) => { const k = (fr[c.dir] ??= []).length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); fr[c.dir].push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
-    meta.acc[acc] = fr; fs.writeFileSync(metaF, JSON.stringify(meta));
+    meta.acc[acc] = fr; meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, rumbos: Object.fromEntries(dirs.map((d) => [d, RUMBO[d]])), porte: mov.porte, acc: 'quieto', escala, tam: Math.ceil(220 * z / 2) * 2, zoom: z, cabeza: 1.25 }; fs.writeFileSync(metaF, JSON.stringify(meta));
   }
   return r;
 }

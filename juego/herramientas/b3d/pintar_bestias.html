@@ -1,0 +1,384 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Modo B, las bestias: el esqueleto propio de cada bestia del motor (cuadrúpedos con la marcha en diagonal y el galope,
+  arañas de ocho patas en ondas alternas, escorpión, cangrejos, gusano que ondula, murciélago y dragón que aletean, gólem,
+  gárgola, la mano dorada y Thor), ya animado cuadro a cuadro por bestias_datos.mts, vuelto malla 3D y pintado con lo mismo
+  que los humanoides del B (pintar_b.html): la cámara del juego, las tres pasadas (material, luz y hondura) y `componer`
+  (moda del material, rampas del motor, trama Bayer, contraluz fría, borde de adentro, oclusión y contorno de un punto).
+  Las masas del motor (huesos y bultos fundidos con unión suave) se vuelven malla con superficies de red sobre su distancia
+  con signo, así quedan con la misma forma orgánica; elipsoides, conos y poliedros van como mallas exactas.
+  La sangre como en el B: el chorro al recibir un golpe, las heridas que se abren, el charco que crece; los de hueso, piedra
+  u oro sueltan astillas. Lo maneja hornear_bestias.cjs: __preparar(mats) y __cuadros(pedido).
+-->
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
+
+const KZ = Math.sqrt(1.5);
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+// ------------------------------------------------------------------ materiales: índice por nombre, rampas del motor
+let MATS = {}, INFO = {}; const NOMBRES = ['_vacio']; const IDX = { _vacio: 0 };
+const idxMat = (n) => { if (!(n in IDX)) { IDX[n] = NOMBRES.length; NOMBRES.push(n); if (NOMBRES.length > 250) throw new Error('demasiados materiales'); } return IDX[n]; };
+const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+let RAMPAS = [];
+const rampa = (i) => RAMPAS[i] || (RAMPAS[i] = (MATS[NOMBRES[i]] || MATS.hierro || ['#202020', '#404040', '#606060', '#808080']).map(rgb));
+/** El color de vértice codifica material, tono y banderas (1 fino: gana aunque cubra poco; 2 brilla). */
+const EMISIVOS = /^(cu_ojo|fuego|cu_lava|lava|magia|cu_sangre_viva|cu_ectoplasma|cu_luz_santa|cu_rayo|ar_fuego|ar_rayo|luz_vela|runa|cristal|cu_halo)/;
+const emite = (m) => !!(INFO[m]?.e) || EMISIVOS.test(m || '');
+
+// ------------------------------------------------------------------ escena, cámara del juego, luces y blancos (como pintar_b.html)
+const escena = new THREE.Scene();
+const raiz = new THREE.Group(); escena.add(raiz);
+const DIR_CAM = new THREE.Vector3(1, 1 / KZ, 1).normalize();
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000);
+const DIST = 500; cam.position.copy(DIR_CAM.clone().multiplyScalar(DIST)); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
+// juego (x, y, z alto) → three (x, z, y): sin espejo, el cuadro sale como el del motor (la luz del motor [-0.45, 0.3, 0.85])
+const LUZ = new THREE.Vector3(-0.45, 0.85, 0.3).normalize();
+const MAT_ID = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+// la luz en un solo pase: rojo la principal (lambert con relleno de frente), verde la contraluz fría, azul el brillo (Blinn).
+// (las normales salen del gradiente de la distancia y miran siempre afuera: no se dan vuelta por la cara de atrás)
+const MAT_LUZ = new THREE.ShaderMaterial({
+  uniforms: { uL: { value: V() }, uR: { value: V() }, uH: { value: V() } }, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vN; void main() { vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 uL; uniform vec3 uR; uniform vec3 uH; varying vec3 vN;
+void main() { vec3 n = normalize(vN);
+  gl_FragColor = vec4(min(1.0, max(dot(n, uL), 0.0) * 0.85 + max(n.z, 0.0) * 0.28), max(dot(n, uR), 0.0), pow(max(dot(n, uH), 0.0), 22.0), 1.0); }`,
+});
+function lucesVista(L) { const iv = cam.matrixWorldInverse; const l = L.clone().normalize().transformDirection(iv), rr = V(-70, 35, -70).normalize().transformDirection(iv); MAT_LUZ.uniforms.uL.value.copy(l); MAT_LUZ.uniforms.uR.value.copy(rr); MAT_LUZ.uniforms.uH.value.copy(l.clone().add(V(0, 0, 1)).normalize()); }
+const MAT_HONDO = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+const rend = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+rend.outputColorSpace = THREE.LinearSRGBColorSpace; rend.setClearColor(0x000000, 0);
+let RT = null, RTW = 0, RTH = 0; const bufs = {};
+function blanco(w, h) { if (RT && RTW === w && RTH === h) return; RT?.dispose(); RT = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); RTW = w; RTH = h; for (const k of ['id', 'luz', 'hondo']) bufs[k] = new Uint8Array(w * h * 4); }
+function pasada(mat, buf) { escena.overrideMaterial = mat; rend.setRenderTarget(RT); rend.clear(); rend.render(escena, cam); rend.readRenderTargetPixels(RT, 0, 0, RTW, RTH, buf); rend.setRenderTarget(null); }
+
+// ------------------------------------------------------------------ ruido para el grano del material (sobre la malla)
+function hash3(x, y, z) { let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function ruido(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), fx = x - xi, fy = y - yi, fz = z - zi;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz); let s = 0;
+  for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) s += hash3(xi + i, yi + j, zi + k) * (i ? u : 1 - u) * (j ? v : 1 - v) * (k ? w : 1 - w);
+  return s;
+}
+/** El tono de un punto del material: el grano del motor (ruido y escala de cada material), en dos escalas. */
+function grano(m, x, y, z) { const I = INFO[m]; if (!I || !I.ru) return 0; const k = GRANO.k / Math.max(0.2, I.es); return (ruido(x * k, y * k, z * k) * 0.6 + ruido(x * k * 2.3 + 17, y * k * 2.3, z * k * 2.3) * 0.4 - 0.5) * I.ru * GRANO.amp; }
+/** El relieve del grano: la normal se tuerce con el gradiente del ruido (pelo, roca, quitina), como el relieve del motor. */
+function relieve(m, x, y, z, n) { const I = INFO[m]; if (!I || !I.ru || !GRANO.rel) return n; const k = GRANO.k * 1.6 / Math.max(0.2, I.es), e = 0.35 / k, f = (a, b, c) => ruido(a * k + 5, b * k, c * k);
+  const r0 = f(x, y, z), gx = (f(x + e, y, z) - r0) / e, gy = (f(x, y + e, z) - r0) / e, gz = (f(x, y, z + e) - r0) / e, a = I.ru * GRANO.rel / k;
+  const o = [n[0] - gx * a, n[1] - gy * a, n[2] - gz * a], l = Math.hypot(...o) || 1; return [o[0] / l, o[1] / l, o[2] / l]; }
+const GRANO = { k: 0.8, amp: 0.9, rel: 0.9 };
+
+// ------------------------------------------------------------------ distancias con signo (las del motor: render.ts)
+function prepComp(c) {
+  if (c.f === 'h') { const [bx, by, bz] = [c.b[0] - c.a[0], c.b[1] - c.a[1], c.b[2] - c.a[2]], l2 = bx * bx + by * by + bz * bz, rr = c.r0 - c.r1;
+    c.pre = [bx, by, bz, l2, rr, l2 - rr * rr, l2 > 1e-9 ? 1 / l2 : 0]; c.sc = [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, (c.a[2] + c.b[2]) / 2]; c.sr = Math.sqrt(l2) / 2 + Math.max(c.r0, c.r1); c.rmin = Math.min(c.r0, c.r1); }
+  else { c.sc = c.c; c.sr = Math.max(...c.r); c.rmin = Math.min(...c.r); }
+}
+function dHueso(c, x, y, z) {
+  const [bx, by, bz, l2, rr, a2, il2] = c.pre; const px = x - c.a[0], py = y - c.a[1], pz = z - c.a[2];
+  if (l2 < 1e-9) return Math.sqrt(px * px + py * py + pz * pz) - Math.max(c.r0, c.r1);
+  const yy = px * bx + py * by + pz * bz, zz = yy - l2;
+  const qx = px * l2 - bx * yy, qy = py * l2 - by * yy, qz = pz * l2 - bz * yy, x2 = qx * qx + qy * qy + qz * qz;
+  const y2 = yy * yy * l2, z2 = zz * zz * l2, k = Math.sign(rr) * rr * rr * x2;
+  if (Math.sign(zz) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - c.r1;
+  if (Math.sign(yy) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - c.r0;
+  return (Math.sqrt(x2 * a2 * il2) + yy * rr) * il2 - c.r0;
+}
+function dBulto(c, x, y, z) {
+  const qx = x - c.c[0], qy = y - c.c[1], qz = z - c.c[2];
+  const lx = (qx * c.ex[0] + qy * c.ex[1] + qz * c.ex[2]) / c.r[0], ly = (qx * c.ey[0] + qy * c.ey[1] + qz * c.ey[2]) / c.r[1], lz = (qx * c.ez[0] + qy * c.ez[1] + qz * c.ez[2]) / c.r[2];
+  const k0 = Math.sqrt(lx * lx + ly * ly + lz * lz), mx = lx / c.r[0], my = ly / c.r[1], mz = lz / c.r[2], k1 = Math.sqrt(mx * mx + my * my + mz * mz);
+  return k1 < 1e-9 ? -Math.min(c.r[0], c.r[1], c.r[2]) : (k0 * (k0 - 1)) / k1;
+}
+let MEJOR = 0;
+function dMasa(m, x, y, z) {
+  let d = Infinity, md = Infinity; MEJOR = 0; const cs = m.comps;
+  for (let i = 0; i < cs.length; i++) {
+    const c = cs[i], k = c.k ?? m.suave, ux = x - c.sc[0], uy = y - c.sc[1], uz = z - c.sc[2];
+    const lb = Math.sqrt(ux * ux + uy * uy + uz * uz) - c.sr;
+    if (lb > d + k && lb > md) continue;
+    const di = c.f === 'h' ? dHueso(c, x, y, z) : dBulto(c, x, y, z);
+    if (di < md) { md = di; MEJOR = i; }
+    if (d === Infinity) d = di; else if (k <= 0) d = Math.min(d, di); else { const h = Math.max(k - Math.abs(d - di), 0) / k; d = Math.min(d, di) - h * h * k * 0.25; }
+  }
+  return d;
+}
+/** La distancia de lo que se resta (la garganta del gusano, lo que queda bajo el piso). */
+function dResta(p, x, y, z) {
+  if (p.k === 'conv') { let d = -Infinity; for (const [nx, ny, nz, e] of p.planos) d = Math.max(d, nx * x + ny * y + nz * z - e); return d; }
+  if (p.k === 'elip') return dBulto(p, x, y, z);
+  if (p.k === 'cono') { if (!p._h) { p._h = { f: 'h', a: p.o, b: [p.o[0] + p.ez[0] * p.h, p.o[1] + p.ez[1] * p.h, p.o[2] + p.ez[2] * p.h], r0: p.r0, r1: p.r1 }; prepComp(p._h); } return dHueso(p._h, x, y, z); }
+  return Infinity;
+}
+
+// ------------------------------------------------------------------ superficies de red: la masa vuelta malla
+/**
+ * Superficie de red (naive surface nets) de una distancia con signo en la caja [x0..] con paso h: un vértice por celda que
+ * cruza la superficie (el promedio de los cruces de sus aristas) y un cuadrilátero por cada arista que la cruza.
+ * Devuelve posiciones (marco del juego) y triángulos; las normales y el material los pone quien llama.
+ */
+function redSuperficie(fn, x0, y0, z0, nx, ny, nz, h) {
+  const N = nx * ny * nz, Vv = new Float32Array(N);
+  for (let k = 0, q = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, q++) Vv[q] = fn(x0 + i * h, y0 + j * h, z0 + k * h);
+  const cx = nx - 1, cy = ny - 1, cz = nz - 1, celda = new Int32Array(cx * cy * cz).fill(-1), pos = [];
+  const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
+  const A = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const val = new Float32Array(8);
+  for (let k = 0; k < cz; k++) for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) {
+    let m = 0; for (let c = 0; c < 8; c++) { const v = Vv[(i + C[c][0]) + nx * ((j + C[c][1]) + ny * (k + C[c][2]))]; val[c] = v; if (v < 0) m |= 1 << c; }
+    if (m === 0 || m === 255) continue;
+    let sx = 0, sy = 0, sz = 0, n = 0;
+    for (const [a, b] of A) { const va = val[a], vb = val[b]; if ((va < 0) === (vb < 0)) continue; const t = va / (va - vb);
+      sx += C[a][0] + (C[b][0] - C[a][0]) * t; sy += C[a][1] + (C[b][1] - C[a][1]) * t; sz += C[a][2] + (C[b][2] - C[a][2]) * t; n++; }
+    celda[i + cx * (j + cy * k)] = pos.length / 3; pos.push(x0 + (i + sx / n) * h, y0 + (j + sy / n) * h, z0 + (k + sz / n) * h);
+  }
+  const tri = []; const ce = (i, j, k) => (i < 0 || j < 0 || k < 0 || i >= cx || j >= cy || k >= cz ? -1 : celda[i + cx * (j + cy * k)]);
+  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) tri.push(a, c, b, a, d, c); else tri.push(a, b, c, a, c, d); };
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const q = i + nx * (j + ny * k), v0 = Vv[q] < 0;
+    if (i < nx - 1 && v0 !== (Vv[q + 1] < 0)) quad(ce(i, j - 1, k - 1), ce(i, j, k - 1), ce(i, j, k), ce(i, j - 1, k), v0);
+    if (j < ny - 1 && v0 !== (Vv[q + nx] < 0)) quad(ce(i - 1, j, k - 1), ce(i - 1, j, k), ce(i, j, k), ce(i, j, k - 1), v0);
+    if (k < nz - 1 && v0 !== (Vv[q + nx * ny] < 0)) quad(ce(i - 1, j - 1, k), ce(i, j - 1, k), ce(i, j, k), ce(i - 1, j, k), v0);
+  }
+  return { pos, tri };
+}
+
+// ------------------------------------------------------------------ el cuadro: piezas del motor → una malla (marco 'se' del juego)
+/** Acumula triángulos con su normal y su color de vértice (material, tono, banderas) en el marco del juego. */
+class Malla {
+  constructor() { this.p = []; this.n = []; this.c = []; }
+  tri(a, b, c, na, nb, nc, ca, cb, cc) { this.p.push(...a, ...b, ...c); this.n.push(...na, ...nb, ...nc); this.c.push(...ca, ...cb, ...cc); }
+  /** Una geometría de three ya colocada en el marco del juego (posiciones y normales), toda de un color. */
+  geo(g, col) { const ng = g.index ? g.toNonIndexed() : g; if (!ng.attributes.normal) ng.computeVertexNormals(); const P = ng.attributes.position.array, Nn = ng.attributes.normal.array; for (let i = 0; i < P.length; i += 3) { this.p.push(P[i], P[i + 1], P[i + 2]); this.n.push(Nn[i], Nn[i + 1], Nn[i + 2]); this.c.push(...col); } }
+  /** A three: (x, y, z) del juego → (x, z, y). */
+  aThree() { const g = new THREE.BufferGeometry(); const P = new Float32Array(this.p.length), Nn = new Float32Array(this.n.length);
+    for (let i = 0; i < this.p.length; i += 3) { P[i] = this.p[i]; P[i + 1] = this.p[i + 2]; P[i + 2] = this.p[i + 1]; Nn[i] = this.n[i]; Nn[i + 1] = this.n[i + 2]; Nn[i + 2] = this.n[i + 1]; }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.c), 3)); return g; }
+}
+const col = (mat, tono = 0, fl = 0) => [idxMat(mat) / 255, Math.max(0, Math.min(1, 0.5 + tono)), (fl | (emite(mat) ? 2 : 0)) / 255];
+/** Matriz de un marco (ejes ex, ey, ez como columnas) con centro c, en el marco del juego. */
+const marco = (c, ex, ey, ez) => new THREE.Matrix4().set(ex[0], ey[0], ez[0], c[0], ex[1], ey[1], ez[1], c[1], ex[2], ey[2], ez[2], c[2], 0, 0, 0, 1);
+const PASO = { min: 0.3, max: 1.1 };
+function masaAMalla(M, p, restas) {
+  for (const c of p.comps) prepComp(c);
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, rmin = Infinity;
+  for (const c of p.comps) { x0 = Math.min(x0, c.sc[0] - c.sr); y0 = Math.min(y0, c.sc[1] - c.sr); z0 = Math.min(z0, c.sc[2] - c.sr); x1 = Math.max(x1, c.sc[0] + c.sr); y1 = Math.max(y1, c.sc[1] + c.sr); z1 = Math.max(z1, c.sc[2] + c.sr); rmin = Math.min(rmin, c.rmin); }
+  const L = Math.max(x1 - x0, y1 - y0, z1 - z0);
+  let h = Math.max(PASO.min, Math.min(PASO.max, L / 120, Math.max(PASO.min, rmin * 0.9)));
+  const vol = (x1 - x0) * (y1 - y0) * (z1 - z0); h = Math.max(h, Math.cbrt(vol / 2.6e6));
+  const pad = 2 * h + p.suave * 0.3; x0 -= pad; y0 -= pad; z0 -= pad;
+  const nx = Math.ceil((x1 - x0 + pad) / h) + 1, ny = Math.ceil((y1 - y0 + pad) / h) + 1, nz = Math.ceil((z1 - z0 + pad) / h) + 1;
+  const rr = restas.filter((r) => true);
+  const fn = rr.length ? (x, y, z) => { let d = dMasa(p, x, y, z); for (const r of rr) d = Math.max(d, -dResta(r, x, y, z)); return d; } : (x, y, z) => dMasa(p, x, y, z);
+  const { pos, tri } = redSuperficie(fn, x0, y0, z0, nx, ny, nz, h);
+  const nv = pos.length / 3, nor = new Float32Array(pos.length), cs = new Array(nv), e = h * 0.5;
+  for (let v = 0; v < nv; v++) {
+    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
+    let gx = fn(x + e, y, z) - fn(x - e, y, z), gy = fn(x, y + e, z) - fn(x, y - e, z), gz = fn(x, y, z + e) - fn(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1;
+    const dm = dMasa(p, x, y, z); const c = p.comps[MEJOR]; let m = c.mat || p.mat, t0 = c.tono ?? p.tono ?? 0;
+    // la cara que deja lo que se resta (la garganta del gusano) toma el material de lo restado, como en el motor
+    for (const r of rr) if (-dResta(r, x, y, z) > dm) { m = r.mat; t0 = r.tono || 0; }
+    const t = t0 + grano(m, x, y, z);
+    const nr = relieve(m, x, y, z, [gx / l, gy / l, gz / l]); nor[v * 3] = nr[0]; nor[v * 3 + 1] = nr[1]; nor[v * 3 + 2] = nr[2];
+    cs[v] = col(m, t, 0);
+  }
+  for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = [tri[i], tri[i + 1], tri[i + 2]];
+    M.tri([pos[a * 3], pos[a * 3 + 1], pos[a * 3 + 2]], [pos[b * 3], pos[b * 3 + 1], pos[b * 3 + 2]], [pos[c * 3], pos[c * 3 + 1], pos[c * 3 + 2]], [nor[a * 3], nor[a * 3 + 1], nor[a * 3 + 2]], [nor[b * 3], nor[b * 3 + 1], nor[b * 3 + 2]], [nor[c * 3], nor[c * 3 + 1], nor[c * 3 + 2]], cs[a], cs[b], cs[c]); }
+  return { x0, y0, z0, x1, y1, z1 };
+}
+/** Una pieza del motor a la malla. Lo fino (púas, dientes, ojos, patas de araña) gana aunque cubra poco al bajar a pixel. */
+function piezaAMalla(M, p, restas) {
+  if (p.k === 'masa') return masaAMalla(M, p, restas);
+  if (p.k === 'elip') { const rm = Math.max(...p.r), seg = rm < 2 ? 8 : rm < 6 ? 12 : 16; const g = new THREE.SphereGeometry(1, seg, Math.max(6, seg * 0.75 | 0)); g.scale(...p.r); g.applyMatrix4(marco(p.c, p.ex, p.ey, p.ez)); M.geo(g, col(p.mat, p.tono || 0, rm < 1.6 ? 1 : 0)); return; }
+  if (p.k === 'cono') { const rm = Math.max(p.r0, p.r1), seg = rm < 1.5 ? 6 : rm < 5 ? 10 : 14; const g = new THREE.CylinderGeometry(p.r1, p.r0, p.h, seg, 1, false); g.translate(0, p.h / 2, 0);
+    // el eje Y del cilindro va por ez
+    g.applyMatrix4(marco(p.o, p.ex, p.ez, p.ey)); M.geo(g, col(p.mat, p.tono || 0, rm < 1.4 ? 1 : 0)); return; }
+  if (p.k === 'conv') { try { const g = new ConvexGeometry(p.pts.map((q) => V(...q))); M.geo(g, col(p.mat, p.tono || 0, 0)); } catch (e) { /* poliedro chato */ } }
+}
+
+// ------------------------------------------------------------------ la sangre del B (heridas, charco, chorro) y las astillas
+/** El cuerpo de un cuadro: el centro y el tamaño de su masa mayor (para la sangre y el golpe). */
+function cuerpoDe(piezas) {
+  let mej = null, mv = -1;
+  for (const p of piezas) if (p.k === 'masa' && !p.resta) { let v = 0; for (const c of p.comps) v += c.f === 'b' ? c.r[0] * c.r[1] * c.r[2] : Math.PI * ((c.r0 + c.r1) / 2) ** 2 * Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1], c.b[2] - c.a[2]) * 0.75; if (v > mv) { mv = v; mej = p; } }
+  if (!mej) { // (sin masas, como el gólem de rocas: el centro y el tamaño de todas sus piezas)
+    const cs = piezas.filter((p) => !p.resta).map((p) => (p.k === 'conv' ? p.pts.reduce((a, q) => [a[0] + q[0] / p.pts.length, a[1] + q[1] / p.pts.length, a[2] + q[2] / p.pts.length], [0, 0, 0]) : p.k === 'elip' ? p.c : p.o));
+    if (!cs.length) return null; const c = [0, 1, 2].map((k) => cs.reduce((a, q) => a + q[k], 0) / cs.length);
+    const R = Math.max(...cs.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]))); return { c, tam: R * 0.6, bultos: [] }; }
+  let sx = 0, sy = 0, sz = 0, sw = 0; const bultos = [];
+  for (const c of mej.comps) { const w = c.f === 'b' ? c.r[0] * c.r[1] * c.r[2] : 1; const cc = c.f === 'b' ? c.c : [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, (c.a[2] + c.b[2]) / 2]; sx += cc[0] * w; sy += cc[1] * w; sz += cc[2] * w; sw += w; if (c.f === 'b') bultos.push(c); }
+  bultos.sort((a, b) => b.r[0] * b.r[1] * b.r[2] - a.r[0] * a.r[1] * a.r[2]);
+  return { c: [sx / sw, sy / sw, sz / sw], tam: Math.cbrt(mv), bultos: bultos.slice(0, 4) };
+}
+function rnd(s) { let x = s | 0 || 1; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 100000) / 100000; }; }
+/**
+ * La sangre de un cuadro (s = { h: heridas 0..1, c: charco 0..1, g: chorro 0..1 o -1 }) en el marco del juego.
+ * `S.tipo`: 'sangre' (carne), 'icor' (arácnidos y bichos de caparazón), o las astillas: 'hueso', 'piedra', 'oro'.
+ */
+function sangreAMalla(M, s, cu, S) {
+  if (!s || !cu) return; const r = rnd(S.semilla || 7), astillas = /hueso|piedra|oro/.test(S.tipo), T = cu.tam;
+  const mat = S.mat, tono = S.tono || 0;
+  // las heridas: manchas aplastadas en la superficie de los bultos mayores (lo de arriba y los costados), que se abren
+  if (s.h > 0.02 && !astillas) cu.bultos.forEach((b, i) => {
+    const lado = i % 2 ? 1 : -1, u = [0.15 * (i - 1.5), 0.6 * lado, 0.8]; const t = 1 / Math.hypot(u[0] / b.r[0], u[1] / b.r[1], u[2] / b.r[2]);
+    const loc = u.map((x) => x * t * 1.02), n = [u[0] / b.r[0] ** 2, u[1] / b.r[1] ** 2, u[2] / b.r[2] ** 2], ln = Math.hypot(...n);
+    const w = (a) => [b.ex[0] * a[0] + b.ey[0] * a[1] + b.ez[0] * a[2], b.ex[1] * a[0] + b.ey[1] * a[1] + b.ez[1] * a[2], b.ex[2] * a[0] + b.ey[2] * a[1] + b.ez[2] * a[2]];
+    const pc = w(loc), nn = w(n.map((x) => x / ln)), c = [b.c[0] + pc[0], b.c[1] + pc[1], b.c[2] + pc[2]];
+    const ez = nn, ex0 = Math.abs(ez[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]; let ex = [ex0[1] * ez[2] - ex0[2] * ez[1], ex0[2] * ez[0] - ex0[0] * ez[2], ex0[0] * ez[1] - ex0[1] * ez[0]]; const le = Math.hypot(...ex); ex = ex.map((x) => x / le);
+    const ey = [ez[1] * ex[2] - ez[2] * ex[1], ez[2] * ex[0] - ez[0] * ex[2], ez[0] * ex[1] - ez[1] * ex[0]];
+    if (i > 2) return; const k = Math.min(1, s.h * (1.25 - i * 0.15)), R = Math.min(b.r[0], b.r[1], b.r[2]) * (0.2 + 0.12 * r()) * k;
+    if (R < 0.4) return; const g = new THREE.SphereGeometry(1, 10, 7); g.scale(R * 1.5, R * 0.8, Math.max(0.4, R * 0.22)); g.applyMatrix4(marco(c, ex, ey, ez)); M.geo(g, col(mat, tono - 0.15 + r() * 0.1, 0));
+  });
+  // el charco: manchas redondas encimadas en el piso bajo el cuerpo, que crecen
+  if (s.c > 0.02 && !astillas) { const rc = rnd((S.semilla || 7) + 3); for (let k = 0; k < 8; k++) { const a = rc() * 6.28, d = k ? (0.25 + rc() * 0.45) * T * 0.9 : 0, R = (k ? 0.25 + rc() * 0.3 : 0.55) * T * (0.3 + 0.7 * s.c);
+      const g = new THREE.CircleGeometry(R, 14); g.applyMatrix4(marco([cu.c[0] + Math.cos(a) * d * s.c, cu.c[1] + Math.sin(a) * d * s.c, 0.06 + k * 0.004], [1, 0, 0], [0, 1, 0], [0, 0, 1])); M.geo(g, col(mat, tono - 0.12, 0)); } }
+  // el chorro: gotas (o astillas) que salen del cuerpo hacia atrás y a los lados, suben y caen
+  if (s.g >= 0) { const rg = rnd((S.semilla || 7) + 11); for (let i = 0; i < 16; i++) {
+      const lx = rg() - 0.5, up = rg() * 0.8 + 0.4, sp = rg() * 0.9 + 0.5, ta = 0.6 + rg() * 0.8, k = s.g - i * 0.012; if (k <= 0 || k >= 1) continue;
+      const d = k * sp * T * 1.1, c = [cu.c[0] - d * 0.9, cu.c[1] + lx * d * 1.4, cu.c[2] + (up * k - 1.4 * k * k) * T * 1.1]; if (c[2] < 0.3) continue;
+      const R = Math.max(0.75, T * 0.075 * ta * (1 - 0.4 * k)) * (astillas ? 1.3 : 1);
+      const g = astillas ? new THREE.BoxGeometry(R * 1.8, R * 0.8, R * 0.7) : new THREE.SphereGeometry(R, 6, 5);
+      if (astillas) g.rotateX(i * 1.7 + k * 6).rotateZ(i * 2.3 + k * 4);
+      g.translate(...c); M.geo(g, col(mat, tono + (rg() - 0.5) * 0.2, 1)); } }
+  // las astillas que quedan en el piso alrededor del caído (hueso, piedra u oro)
+  if (astillas && s.c > 0.02) { const rc = rnd((S.semilla || 7) + 5); for (let k = 0; k < 10; k++) { const a = rc() * 6.28, d = (0.3 + rc() * 0.7) * T * s.c, R = T * (0.05 + rc() * 0.05);
+      const g = new THREE.BoxGeometry(R * 1.8, R * 1.1, R * 0.7); g.rotateZ(rc() * 6.28); g.translate(cu.c[0] + Math.cos(a) * d, cu.c[1] + Math.sin(a) * d, R * 0.35); M.geo(g, col(mat, tono - 0.05 + rc() * 0.1, 0)); } }
+}
+
+// ------------------------------------------------------------------ armar un cuadro y pintarlo en sus rumbos
+let actual = null;
+/** Las mallas ya armadas de una acción (medir y pintar usan las mismas: armar una masa grande lleva segundos). */
+const CACHE = new Map(); let cacheDe = '';
+function armarCuadro(piezas, sangre, S, clave) {
+  if (actual) { raiz.remove(actual); if (!actual.userData.guardada) actual.geometry.dispose(); }
+  if (clave) { const pre = clave.split('#')[0]; if (pre !== cacheDe) { for (const v of CACHE.values()) v.mesh.geometry.dispose(); CACHE.clear(); cacheDe = pre; }
+    const c = CACHE.get(clave); if (c) { actual = c.mesh; raiz.add(actual); rend.clippingPlanes = c.clip; return c.r; } }
+  const M = new Malla(), restas = [], clip = [];
+  for (const p of piezas) if (p.resta) {
+    // lo que se resta y es enorme (el piso bajo el gusano o bajo la mano) corta todo lo de abajo: un plano de corte
+    const zs = p.k === 'conv' ? p.pts.map((q) => q[2]) : null, ancho = p.k === 'conv' ? Math.max(...p.pts.map((q) => q[0])) - Math.min(...p.pts.map((q) => q[0])) : p.k === 'cono' ? p.r0 * 2 : 0;
+    if (ancho > 300) clip.push(p.k === 'conv' ? Math.max(...zs) : p.o[2] + p.h); else restas.push(p);
+  }
+  for (const p of piezas) if (!p.resta) piezaAMalla(M, p, restas);
+  const cu = cuerpoDe(piezas); if (sangre) sangreAMalla(M, sangre, cu, S);
+  rend.clippingPlanes = clip.length ? [new THREE.Plane(V(0, 1, 0), -Math.max(...clip))] : [];
+  actual = new THREE.Mesh(M.aThree(), MAT_ID); raiz.add(actual);
+  const r = { cu, malla: { p: Float32Array.from(M.p) } };
+  if (clave) { actual.userData.guardada = true; CACHE.set(clave, { mesh: actual, clip: rend.clippingPlanes, r }); }
+  return r;
+}
+/** El origen del golpe de un cuadro (en el marco del juego): la boca, la garra o el aguijón. */
+function golpeDe(M, cu, regla) {
+  const P = M.p; let mej = -Infinity, E = null; let zmax = 0; for (let i = 2; i < P.length; i += 3) zmax = Math.max(zmax, P[i]);
+  for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; const v = regla === 'alto' ? z + x * 0.15 : x + (z > zmax * 0.25 ? 0.25 * z : -999); if (v > mej) { mej = v; E = [x, y, z]; } }
+  if (!E || !cu) return null; const A = [cu.c[0] + (E[0] - cu.c[0]) * 0.65, cu.c[1] + (E[1] - cu.c[1]) * 0.65, cu.c[2] + (E[2] - cu.c[2]) * 0.65];
+  return [A, E];
+}
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const METAL = /placa|hierro|acero|malla|oro|plata|bronce|laton|metal|cota/;
+window.__preparar = (mats, info) => { MATS = mats; INFO = info || {}; RAMPAS = []; for (const [k, v] of Object.entries(INFO)) if (v.rampa && !MATS[k]) MATS[k] = v.rampa; return true; };
+/**
+ * Un pedido: { cuadros: [piezas...], rumbos: { dir: grados }, sangre: [s...] | null, S: { tipo, mat, tono, semilla },
+ * golpe: 'frente' | 'alto', tam, ss } → por rumbo y cuadro { dir, i, png, w, h, ax, ay, hoja, toca }.
+ */
+window.__cuadros = (pd) => {
+  const TAM = pd.tam, SS = pd.ss || 3, W = TAM * SS; blanco(W, W);
+  const k = 1 / Math.SQRT2; // unidades del juego por punto (la escala del motor)
+  const ox = TAM / 2, oy = pd.oyPx ?? Math.round(TAM * 0.7);
+  cam.left = -ox * k; cam.right = (TAM - ox) * k; cam.top = oy * k; cam.bottom = -(TAM - oy) * k; cam.near = DIST - 300; cam.far = DIST + 300; cam.updateProjectionMatrix();
+  rend.setSize(W, W, false); lucesVista(LUZ);
+  const out = [];
+  pd.cuadros.forEach((piezas, i) => {
+    const { cu, malla } = armarCuadro(piezas, pd.sangre ? pd.sangre[i] : null, pd.S || {}, pd.clave && pd.clave + '#' + (i + (pd.i0 || 0)));
+    const gp = golpeDe(malla, cu, pd.golpe);
+    for (const [dir, grados] of Object.entries(pd.rumbos)) {
+      // el rumbo del motor es un giro alrededor de la vertical del juego; en three, alrededor de Y y al revés
+      raiz.rotation.set(0, -grados * Math.PI / 180, 0); raiz.updateMatrixWorld(true);
+      pasada(MAT_ID, bufs.id); pasada(MAT_LUZ, bufs.luz); pasada(MAT_HONDO, bufs.hondo);
+      const enCuadro = (a) => { const v = V(a[0], a[2], a[1]).applyMatrix4(raiz.matrixWorld).project(cam); return [Math.round((v.x + 1) / 2 * TAM - ox), Math.round((1 - v.y) / 2 * TAM - oy)]; };
+      const hoja = gp ? [...enCuadro(gp[0]), ...enCuadro(gp[1])] : null;
+      out.push({ dir, i, ...componer(TAM, SS, ox, oy, pd), hoja });
+    }
+  });
+  return out;
+};
+/** Solo medir: la caja en pantalla de unos cuadros en unos rumbos (para elegir el tamaño del lienzo). */
+window.__medir = (pd) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const p = V();
+  pd.cuadros.forEach((piezas, i) => { armarCuadro(piezas, pd.sangre ? pd.sangre[i] : null, pd.S || {}, pd.clave && pd.clave + '#' + i);
+    const P = actual.geometry.attributes.position.array;
+    for (const grados of Object.values(pd.rumbos)) { raiz.rotation.set(0, -grados * Math.PI / 180, 0); raiz.updateMatrixWorld(true);
+      for (let q = 0; q < P.length; q += 9) { p.set(P[q], P[q + 1], P[q + 2]).applyMatrix4(raiz.matrixWorld); const sx = p.x - p.z, sy = (p.x + p.z) / 2 - p.y * KZ; if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy; } } });
+  return { x0, y0, x1, y1 };
+};
+
+// ------------------------------------------------------------------ componer: el pixel art (el mismo de pintar_b.html, sin espejo)
+function componer(TAM, SS, ox, oy, pd) {
+  const W = TAM * SS, id = bufs.id, lz = bufs.luz, ho = bufs.hondo;
+  const N = TAM * TAM, mat = new Int16Array(N).fill(-1), key = new Float32Array(N), spe = new Float32Array(N), rim = new Float32Array(N), ton = new Float32Array(N), flg = new Uint8Array(N), dep = new Float32Array(N);
+  const cnt = new Map();
+  for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) {
+    cnt.clear(); let cubre = 0, fino = -1, finoN = 0;
+    for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
+      const X = x * SS + sx, Y = (TAM - 1 - y) * SS + (SS - 1 - sy); const i = (Y * W + X) * 4; // (el blanco sale de abajo arriba)
+      if (id[i + 3] < 128) continue; cubre++;
+      const m = id[i]; const e = cnt.get(m) || { n: 0, k: 0, r: 0, s: 0, t: 0, f: id[i + 2], d: 0 }; e.n++; e.k += lz[i]; e.r += lz[i + 1]; e.s = Math.max(e.s, lz[i + 2]); e.t += id[i + 1]; e.d = Math.max(e.d, ho[i]); e.f |= id[i + 2]; cnt.set(m, e);
+      if (id[i + 2] & 1) { if (fino < 0 || m === fino) { fino = m; finoN++; } }
+    }
+    const umbral = Math.ceil(SS * SS * 0.45);
+    let elegido = -1;
+    if (fino >= 0 && finoN >= Math.max(2, SS - 1)) elegido = fino;
+    else if (cubre >= umbral) { let bn = -1; for (const [m, e] of cnt) if (e.n > bn) { bn = e.n; elegido = m; } }
+    if (elegido < 0) continue;
+    const e = cnt.get(elegido), j = y * TAM + x;
+    mat[j] = elegido; key[j] = e.k / e.n / 255; spe[j] = e.s / 255; rim[j] = e.r / e.n / 255; ton[j] = e.t / e.n / 255 - 0.5; flg[j] = e.f; dep[j] = e.d;
+  }
+  const o = new Uint8ClampedArray(N * 4);
+  const P = pd.paleta || {};
+  const lo = P.lo ?? 0.16, hi = P.hi ?? 0.88, gam = P.gam ?? 0.95, rimK = P.rim ?? 0.5, dith = P.dith ?? 0.38, borde = P.borde ?? 2.2;
+  for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) {
+    const j = y * TAM + x, m = mat[j]; if (m < 0) continue;
+    const R = rampa(m), n = R.length;
+    let L = lo + (hi - lo) * Math.pow(key[j], gam) + ton[j] * 0.6;
+    // lo que brilla: los ojos arriba de su rampa; la lava, las grietas y la luz de adentro a media rampa (si no, se queman a amarillo)
+    if (flg[j] & 2) L = (/ojo/.test(NOMBRES[m]) ? 0.7 : 0.46) + 0.3 * key[j];
+    const cr = rim[j] > 0.25 ? rimK * (rim[j] - 0.25) : 0;
+    L += cr * 0.35;
+    let hondoBorde = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (y + dy) * TAM + x + dx; if (x + dx < 0 || y + dy < 0 || x + dx >= TAM || y + dy >= TAM) continue; if (mat[q] >= 0 && dep[q] - dep[j] > borde) { hondoBorde = true; break; } }
+    let ao = 0; if (!(flg[j] & 2)) { let sd = 0, nd = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= TAM || yy >= TAM) continue; const q = yy * TAM + xx; if (mat[q] < 0) continue; sd += dep[q]; nd++; } if (nd > 6 && sd / nd - dep[j] > (P.ao ?? 2.2)) ao = 1; }
+    const metal = METAL.test(NOMBRES[m]);
+    if (metal) L = 0.12 + 0.8 * Math.pow(key[j], 1.25) + ton[j] * 0.6;
+    let f = L * (n - 1) + (BAYER[(x & 3) + (y & 3) * 4] / 16 - 0.5) * dith;
+    let ix = Math.max(0, Math.min(n - 1, Math.round(f)));
+    if (hondoBorde) ix = Math.max(0, ix - 2); else if (ao) ix = Math.max(0, ix - 1);
+    const brillo = metal ? spe[j] : spe[j] * 0.25 * (1 + 2 * (INFO[NOMBRES[m]]?.b || 0));
+    if (!(flg[j] & 2) && brillo > 0.45) ix = Math.min(n - 1, ix + (brillo > 0.7 ? 3 : 2));
+    const c = R[ix];
+    let rr = c[0], gg = c[1], bb = c[2];
+    if (cr > 0.06 && !(flg[j] & 2)) { const a = Math.min(0.45, cr * 1.4); rr = rr * (1 - a) + 120 * a; gg = gg * (1 - a) + 146 * a; bb = bb * (1 - a) + 190 * a; }
+    if (metal && brillo > 0.85 && !(flg[j] & 2)) { rr = Math.min(255, rr * 0.5 + 128); gg = Math.min(255, gg * 0.5 + 126); bb = Math.min(255, bb * 0.5 + 120); }
+    o[j * 4] = rr; o[j * 4 + 1] = gg; o[j * 4 + 2] = bb; o[j * 4 + 3] = 255;
+  }
+  const o2 = new Uint8ClampedArray(o);
+  for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) {
+    const j = y * TAM + x; if (mat[j] >= 0) continue;
+    let q = -1; for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= TAM || yy >= TAM) continue; if (mat[yy * TAM + xx] >= 0) { q = yy * TAM + xx; break; } }
+    if (q < 0) continue;
+    const c0 = rampa(mat[q])[0];
+    o2[j * 4] = c0[0] * 0.55 + 3; o2[j * 4 + 1] = c0[1] * 0.5 + 2; o2[j * 4 + 2] = c0[2] * 0.55 + 6; o2[j * 4 + 3] = 255;
+  }
+  let x0 = TAM, y0 = TAM, x1 = -1, y1 = -1;
+  for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) if (o2[(y * TAM + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return { png: null, ax: 0, ay: 0, w: 0, h: 0, toca: false };
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d');
+  const im = cx.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(o2.subarray(((y + y0) * TAM + x0) * 4, ((y + y0) * TAM + x0 + w) * 4), y * w * 4); cx.putImageData(im, 0, 0);
+  return { png: cv.toDataURL('image/png'), ax: ox - x0, ay: oy - y0, w, h, toca: x0 === 0 || y0 === 0 || x1 === TAM - 1 || y1 === TAM - 1 };
+}
+window.__grano = GRANO;
+window.__listo = true;
+</script>

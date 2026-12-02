@@ -1,0 +1,90 @@
+// Hornea las bestias del modo B: el esqueleto propio de cada bestia del motor, animado cuadro a cuadro (bestias_datos.mts),
+// vuelto malla y pintado por pintar_bestias.html con la cámara, las pasadas y el pixel art de los humanoides del B. Deja
+// los cuadros sueltos y su meta en /tmp/requiem-pruebas/b/cuadros/<id>/ con el mismo formato que hornear_b.cjs (las mismas
+// acciones, rumbos, finos 'r22.5'... y cuadros que el manifiesto de siempre). empacar_b.py los junta en atlas.
+//
+//   NODE_PATH=$(npm root -g) node juego/herramientas/b3d/hornear_bestias.cjs [todo|id,id...]
+//   HILOS=3 (navegadores a la vez)  ACCS=atacar,morir (solo esas acciones)  FORZAR=1 (rehace aunque ya estén)
+//   SANGRE=0 (sin sangre ni astillas)  DATOS=0 (no vuelve a sacar las piezas del motor)
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const { abrir } = require('./navegador.cjs');
+const SALIDA = process.env.CUADROS_B || '/tmp/requiem-pruebas/b/cuadros';
+const PIEZAS = process.env.PIEZAS_B || '/tmp/requiem-pruebas/b/bestias_piezas';
+const RUMBO = { se: 0, s: 45, so: 90, o: 135, no: 180, n: 225, ne: 270, e: 315 };
+const ACCS_SOLO = process.env.ACCS ? process.env.ACCS.split(',') : null;
+const IDS = ['thor_0', 'thor_1', 'thor_2', 'thor_3', 'thor_4', 'thor_5', 'lobo_sombrio', 'lobo_druida', 'oso_pardo', 'perro_infernal', 'jabali_demonio', 'arana_cueva', 'arana_reina', 'escorpion_gigante', 'cangrejo_cripta', 'cangrejo_relicario', 'gusano_de_arena', 'murcielago_gigante', 'dragon_oseo', 'mano_dorada', 'golem_de_piedra'];
+// (la gárgola la hornea hornear_b.cjs con el maniquí agachado, alas y piezas: va fuera de 'todo' para no pisarla. Con su
+// esqueleto de bestia se pide por nombre a otra carpeta: CUADROS_B=/tmp/requiem-pruebas/bestias/gargola_bestia ... gargola)
+
+/** Lo que suelta cada cuerpo: sangre la carne, icor los de caparazón, astillas los de hueso, piedra u oro. */
+const SUELTA = {
+  perro_infernal: { tipo: 'sangre', mat: 'gore_sangre_oscura' },
+  arana_cueva: { tipo: 'icor', mat: 'gore_icor_verde' }, arana_reina: { tipo: 'icor', mat: 'gore_icor_verde' }, escorpion_gigante: { tipo: 'icor', mat: 'gore_icor_verde' },
+  cangrejo_cripta: { tipo: 'icor', mat: 'gore_icor_negro' }, cangrejo_relicario: { tipo: 'icor', mat: 'gore_icor_negro' }, gusano_de_arena: { tipo: 'icor', mat: 'gore_icor_negro' },
+  dragon_oseo: { tipo: 'hueso', mat: 'cu_hueso' }, golem_de_piedra: { tipo: 'piedra', mat: 'cu_roca' }, gargola: { tipo: 'piedra', mat: 'be_piedra_garg' }, mano_dorada: { tipo: 'oro', mat: 'm67_oro' },
+};
+/** Dónde nace el golpe: la boca o la garra de adelante (también la boca del gusano, que se tira adelante); el aguijón del escorpión, lo más alto. */
+const GOLPE_ALTO = new Set(['escorpion_gigante']);
+const hashId = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const suave = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+/** La sangre por cuadro, como sangreDe de hornear_b.cjs: el chorro al recibir el golpe; al morir el chorro, las heridas y el charco. */
+function sangreDe(acc, n) {
+  if (process.env.SANGRE === '0') return null;
+  if (acc === 'herido') return Array.from({ length: n }, (_, i) => ({ h: 0, c: 0, g: i / Math.max(1, n - 1) * 1.05 }));
+  if (acc === 'morir') return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return { h: suave((u - 0.1) / 0.45), c: suave((u - 0.5) / 0.5), g: u < 0.55 ? u / 0.55 : -1 }; });
+  return null;
+}
+const par = (x) => Math.ceil(x / 2) * 2;
+
+async function hornear(p, id) {
+  const datos = JSON.parse(fs.readFileSync(path.join(PIEZAS, id + '.json'), 'utf8'));
+  const dir = path.join(SALIDA, id); fs.mkdirSync(dir, { recursive: true });
+  const metaF = path.join(dir, 'meta.json');
+  const meta = fs.existsSync(metaF) && !process.env.FORZAR ? JSON.parse(fs.readFileSync(metaF, 'utf8')) : { grupo: 'm', acc: {} };
+  meta.grupo = 'm'; if (Object.keys(datos.zb).length) meta.zb = datos.zb;
+  const S = { ...(SUELTA[id] || { tipo: 'sangre', mat: 'sangre' }), semilla: hashId(id) & 0xffff };
+  for (const [acc, dirs] of Object.entries(datos.claves)) {
+    if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
+    if (meta.acc[acc] && !ACCS_SOLO && !process.env.FORZAR) continue;
+    const cuadros = datos.acc[acc]; if (!cuadros) { console.log('  falta', id, acc); continue; }
+    const rumbos = Object.fromEntries(Object.keys(dirs).map((d) => [d, RUMBO[d] ?? +d.slice(1)]));
+    const sangre = sangreDe(acc, cuadros.length);
+    // el lienzo a la medida de la acción: la caja en pantalla de todos sus cuadros y rumbos, con aire alrededor
+    const caja = await p.evaluate((pd) => window.__medir(pd), { cuadros, sangre, S, rumbos, clave: id + '/' + acc });
+    let tam = par(Math.max(2 * Math.max(-caja.x0, caja.x1), caja.y1 - caja.y0) + 24), oyPx = Math.ceil(-caja.y0) + 12;
+    tam = Math.max(tam, par(oyPx + caja.y1 + 12));
+    let res;
+    for (let intento = 0; intento < 3; intento++) {
+      res = [];
+      // de a pocos cuadros (las respuestas traen los PNG)
+      for (let i0 = 0; i0 < cuadros.length; i0 += 4) {
+        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente' });
+        for (const c of r) res.push({ ...c, i: c.i + i0 });
+      }
+      if (!res.some((c) => c.toca)) break; tam = par(tam * 1.3); oyPx = Math.round(oyPx * 1.15);
+    }
+    const fr = {};
+    for (const d of Object.keys(dirs)) fr[d] = [];
+    res.sort((a, b) => a.i - b.i).forEach((c) => { const k = fr[c.dir].length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); fr[c.dir].push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
+    for (const [d, n] of Object.entries(dirs)) if (fr[d].length !== n) console.log('  OJO', id, acc, d, fr[d].length, '!=', n);
+    meta.acc[acc] = fr; fs.writeFileSync(metaF, JSON.stringify(meta));
+    console.log('  ', id, acc, cuadros.length + ' x ' + Object.keys(dirs).length, 'lienzo', tam);
+  }
+}
+
+(async () => {
+  const sel = process.argv[2] || 'todo';
+  const ids = sel === 'todo' ? IDS : sel.split(',');
+  if (process.env.DATOS !== '0') execFileSync('npx', ['tsx', path.join(__dirname, 'bestias_datos.mts'), ids.join(',')], { cwd: path.join(__dirname, '../../..'), stdio: 'inherit' });
+  const mats = JSON.parse(fs.readFileSync(path.join(__dirname, 'materiales.json'), 'utf8'));
+  const info = JSON.parse(fs.readFileSync(path.join(PIEZAS, '_mats.json'), 'utf8'));
+  const cola = [...ids].sort((a, b) => fs.statSync(path.join(PIEZAS, b + '.json')).size - fs.statSync(path.join(PIEZAS, a + '.json')).size);
+  const hilos = Math.max(1, +(process.env.HILOS || 3)), t0 = Date.now();
+  await Promise.all(Array.from({ length: Math.min(hilos, cola.length) }, async () => {
+    const { b, p } = await abrir('pintar_bestias.html'); await p.waitForFunction(() => window.__listo, null, { timeout: 180000 });
+    await p.evaluate(([m, i]) => window.__preparar(m, i), [mats, info]);
+    for (let id; (id = cola.shift());) { const t1 = Date.now(); try { await hornear(p, id); console.log('listo', id, ((Date.now() - t1) / 1000).toFixed(0) + ' s'); } catch (err) { console.log('FALLO', id, err.message); } }
+    await b.close();
+  }));
+  console.log('todo en', ((Date.now() - t0) / 60000).toFixed(1), 'min');
+})();

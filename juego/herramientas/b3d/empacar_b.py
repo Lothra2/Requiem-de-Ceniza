@@ -59,6 +59,16 @@ for id_ in sorted(os.listdir(CUADROS)):
             man[g][f'{id_}/{acc}{d}' if d.startswith('@') else f'{id_}/{acc}/{d}'] = lista; total += len(lista)
     if meta.get('zb'): man.setdefault('zb', {})[id_] = meta['zb']
     if meta.get('pies'): man.setdefault('pies', {})[id_] = meta['pies']
+    if meta.get('recetas'): man.setdefault('recetas', {})[id_] = meta['recetas']
+# el pintor en vivo del juego (pintor_b.ts): la página, three.js, los modelos y los materiales, y las recetas y diseños de los héroes
+import shutil, time
+BASE3D = os.environ.get('B3D_BASE', '/home/user/b3d_base'); R = os.path.join(SAL, '..', 'b3d')
+for rel in ['node_modules/three/build/three.module.js', 'node_modules/three/examples/jsm/loaders/GLTFLoader.js', 'node_modules/three/examples/jsm/utils/SkeletonUtils.js', 'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js', 'UAL1_Standard_RM.glb', 'UAL2_Standard_RM.glb', 'Mannequin_F.glb', 'UAL_License.txt']:
+    os.makedirs(os.path.dirname(os.path.join(R, rel)), exist_ok=True); shutil.copy(os.path.join(BASE3D, rel), os.path.join(R, rel))
+for f in ['pintar_b.html', 'materiales.json']: shutil.copy(os.path.join(os.path.dirname(__file__), f), os.path.join(R, f))
+dis = json.load(open(os.path.join(os.path.dirname(__file__), 'disenos_b.json')))
+man['disenos'] = {k: v for k, v in dis.items() if not k.startswith('_') and k != 'monstruos'}
+man['versionB'] = time.strftime('%Y%m%d%H%M%S')
 json.dump(man, open(os.path.join(SAL, 'manifiesto.json'), 'w'), separators=(',', ':'))
 peso = sum(os.path.getsize(os.path.join(SAL, f)) for f in os.listdir(SAL))
 print('cuadros', total, 'claves h', len(man['h']), 'm', len(man['m']), 'atlas', len(man['atlas']), f'{peso / 1e6:.1f} MB')

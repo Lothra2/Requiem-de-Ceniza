@@ -28,6 +28,13 @@ for (const h of HEROES as any[]) {
   out.anim[h.id] = ANIM_HEROE[h.id];
 }
 for (const m of [...MONSTRUOS, ...extras.MONSTRUOS_EXTRA] as any[]) out.monstruos[m.id] = { cuerpo: m.cuerpo, equipo: m.equipo, magia: !!m.magia, jefe: !!m.jefe, claves: claves('m', m.id) };
+// los humanoides de los actos 6 y 7 armados a mano (traen Cuerpo y Equipo) y, sin Cuerpo, los jefes y las dos bestias de alas
+// que el B arma con el maniquí: su forma sale de disenos_b.json (monstruos.<id>.cuerpo y el resto del equipo)
+const { MONSTRUOS67 } = await import(join(raiz, 'catalogo/monstruos67.ts'));
+for (const m of MONSTRUOS67 as any[]) if (!out.monstruos[m.id]) out.monstruos[m.id] = { cuerpo: m.cuerpo, equipo: m.equipo, magia: !!m.magia, jefe: false, claves: claves('m', m.id), m67: true };
+for (const id of ['jefe_abadesa', 'jefe_aun_saar', 'jefe_campana_ahoga', 'jefe_madre_cienaga', 'jefe_ozmaren', 'jefe_rey_escarcha', 'jefe_rey_sin_sombra', 'jefe_verdugo'])
+  out.monstruos[id] = { cuerpo: {}, equipo: {}, magia: true, jefe: true, claves: claves('m', id), aMano: 'jefe' };
+for (const id of ['demonio_alado', 'gargola']) out.monstruos[id] = { cuerpo: {}, equipo: {}, magia: false, jefe: false, claves: claves('m', id), aMano: 'bestia' };
 for (const n of Object.values(NPCS) as any[]) out.gente[n.id] = { cuerpo: n.cuerpo, equipo: n.equipo, sprite: n.sprite ?? null, oficio: (pueblo.OFICIO_PNJ as any)[n.id] ?? null, claves: claves('m', n.id) };
 // las rampas de los materiales (el color de cada punto sale de ahí)
 const mats: Record<string, string[]> = {};

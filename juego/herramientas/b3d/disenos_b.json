@@ -500,6 +500,9 @@
    },
    "extras": {
     "tiras": "cu_tela_negra"
+   },
+   "cuerpo": {
+    "sinOjos": true
    }
   },
   "penitente": {
@@ -559,6 +562,12 @@
    },
    "cuerpo": {
     "grosor": 1.2
+   },
+   "arma": {
+    "tipo": "martillo",
+    "mat": "a4m_hierro",
+    "mango": "cu_hueso",
+    "encanto": "hielo"
    }
   },
   "guardia_corrupto": {
@@ -702,14 +711,20 @@
     "mat": "cu_cuero_negro"
    },
    "cuerpo": {
-    "parches": "cu_piel_palida",
-    "grosor": 1.25
+    "parches": "jf_piel_verdugo",
+    "grosor": 1.25,
+    "piel": "jf_piel_verdugo"
    },
    "arma": {
     "tipo": "hacha_doble",
     "mat": "sub_hierro_viejo",
     "mango": "madera_vieja",
     "encanto": "sangre"
+   },
+   "cabeza": {
+    "tipo": "capucha",
+    "mat": "cu_cuero_negro",
+    "agujeros": true
    }
   },
   "ogro": {
@@ -723,7 +738,10 @@
    },
    "cuerpo": {
     "grosor": 1.35,
-    "peinado": "calvo"
+    "peinado": "calvo",
+    "piel": "gore_piel_livida",
+    "parches": "gore_piel_muerta",
+    "caraBruta": true
    }
   },
   "caballero_abismo": {
@@ -751,7 +769,10 @@
      "tipo": "rosario",
      "mat": "cu_hueso"
     }
-   ]
+   ],
+   "cuerpo": {
+    "cuencas": true
+   }
   },
   "ahogado": {
    "extras": {
@@ -806,6 +827,9 @@
    "extras": {
     "algas": "musgo",
     "craneos": true
+   },
+   "cuerpo": {
+    "joroba": 0.5
    }
   },
   "escarchado": {

@@ -139,3 +139,19 @@ La gárgola va fuera de `todo`: la hornea hornear_b.cjs con el maniquí. Su vers
 - Exposición por bestia: la luz media del reposo igual a la del sprite de siempre (`lum_viejo.py` → `lum_viejo.json`,
   `meta.expo`; `EXPO=1` la apaga).
 - Lámina de tres filas (el de siempre, el B de antes y el de ahora): `CUADROS_ANTES=<carpeta> lamina_bestias.py compara`.
+
+### Jefes, alados y bestias, cuarta vuelta (2 dic 2026)
+
+- **La clave dura** (`pd.duro`, `pd.piv`): la luz se abre alrededor de un punto (la mediana de la luz del cuerpo en los jefes,
+  0,5 o `piv` en las bestias) antes de pasar a la rampa; el grano del tono no se agranda. Se calibra con la luz media y el
+  contraste (p90 - p10) del reposo del sprite de siempre (`lum_viejo.py` escribe `lum_viejo.json` y `con_viejo.json`, ahora
+  también de los jefes). Bestias: `meta.expo` y `meta.duro` (`DURO=0` lo apaga, `DURO=<n>` lo fija). Jefes y alados (`CALIBRAR`
+  en hornear_b.cjs): `meta.luz` (`LUZ_JEFE=0` lo apaga, con `ACCS` reusa la calibración del meta salvo `RECALIBRAR=1`). Con la
+  clave dura la oclusión honda baja dos tonos (las juntas entre las rocas del gólem).
+- **El metal con su tope por bestia** (`META_EXTRA` en hornear_bestias.cjs: la mano de oro con `metalTope` 0,82; el gólem con
+  `piv` 0,68): ninguna queda en el borde de la exposición.
+- **Las alas que acompañan** (`alas.sigue` en disenos_b.json, 0 a 1): en atacar, lanzar, especial y herido el ala sigue solo
+  esa parte del giro del cuerpo desde el primer cuadro (el reposo), contra el mundo y alrededor de su raíz entre los omóplatos.
+  El señor demonio 0,35, el demonio alado 0,35, Ozmaren 0,4. Lanzar, especial, herido y morir salen del reposo de las alas.
+- **Ozmaren abierto**: cuatro costillas por lado, gruesas, de hueso con luz y el canto al rojo, contra el hueco oscuro; el
+  corazón de lóbulos que reciben la luz y una sola brasa. `__ozCostillasE6` en la página vuelve a lo de antes.

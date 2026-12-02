@@ -138,7 +138,7 @@ const MOV_HEROE = {
     // el báculo parado en la mano y la otra mano encendida (con Idle_Lantern_Loop el báculo le quedaba acostado sobre los hombros)
     // y corre con el paso más corto (el trote entero le abría el vestido en dos perneras y lo arrastraba en disco)
     quieto: 'Idle_Torch_Loop', caminar: 'Walk_Formal_Loop', correr: { mezcla: [['Jog_Fwd_Loop', 0.62], ['Walk_Formal_Loop', 0.38]] }, atacar: { hachazo: 'TreeChopping_Loop', arriba: 0, abajo: 0.3 }, lanzar: [['Spell_Simple_Enter', 0.1], ['Spell_Simple_Shoot', 0, undefined, 'g'], ['Spell_Simple_Exit']],
-    estPorte: { lanzar: { pecho: -12, cabeza: -16, codos: 45, hombros: -10 } }, // (HB2) el conjuro con el cuerpo: arquea el pecho y abre los brazos
+    estPorte: { lanzar: { pecho: -16, cabeza: -22, codos: 70, hombros: -16 } }, // (HB2) el conjuro con el cuerpo: arquea el pecho y abre los brazos
     herido: { herido: 'Hit_Head' }, morir: MUERTE.atras /* (HB) sentada con las rodillas arriba el vestido se veía como un tubo hueco */ },
   cazadora: { porte: { '*': { agacha: 4, pecho: 6, cabeza: -8 }, quieto: { agacha: 0, pecho: 4 }, correr: { pecho: 6, agacha: 0 } },
     quieto: 'Pistol_Idle_Loop', caminar: 'Walk_Loop', correr: 'Jog_Fwd_Loop', atacar: { tiro: 'Pistol_Aim_Neutral' }, lanzar: { tiro: 'Pistol_Aim_Up' }, // (HB) de pie con el arco listo: agachada en el reposo se leía tirada en el piso
@@ -156,8 +156,8 @@ const MOV_HEROE = {
   druida: { porte: { '*': { pecho: 5, abre: 4, cabeza: -12 }, atacar: { giro: 1, giroPecho: 0.6, pecho: 10 }, lanzar: { giro: 1 } },
     // (HB) el báculo en alto, de través, que baja y golpea de frente (el Sword_Attack entero lo abría de piernas en el suelo); el poder
     // con el báculo parado delante (Farm_PlantSeed lo doblaba de espaldas a la cámara)
-    quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.31, abajo: 0.41 }, lanzar: { claves: [[0, 'R', 0], [3, 'Sword_Regular_A', 0.36], [5, 'Sword_Regular_A', 0.42, 'lin'], [8, 'Sword_Regular_A', 0.42], [11, 'R', 0]] }, // (HB2) el báculo al cielo y la cara arriba
-    estPorte: { lanzar: { pecho: -10, cabeza: -22, codos: 28 }, gesto: { cabeza: -24, pecho: -8 } },
+    quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.31, abajo: 0.41 }, lanzar: { claves: [[0, 'R', 0], [4, 'Spell_Simple_Enter', 0.53], [7, 'Spell_Simple_Shoot', 0.25], [8, 'Spell_Simple_Shoot', 0.4], [11, 'R', 0]] }, // (HB2) erguido, la mano libre que llama y suelta, la cara arriba
+    estPorte: { lanzar: { pecho: -6, cabeza: -18, codos: 16 }, gesto: { cabeza: -24, pecho: -8 } },
     herido: { herido: 'Hit_Knockback' }, morir: MUERTE.atras },
   alquimista: { porte: { '*': { pecho: 4, cabeza: -8 }, lanzar: { giro: 1, giroPecho: 0.5 } },
     quieto: 'Idle_Lantern_Loop', caminar: 'Walk_Carry_Loop', correr: 'Jog_Fwd_Loop', atacar: { tiro: 'Pistol_Aim_Neutral' }, lanzar: { claves: [[0, 'R', 0], [3, 'Punch_Jab', 0.12], [5, 'Punch_Jab', 0.15], [6, 'Punch_Jab', 0.21, 'in'], [8, 'Punch_Jab', 0.33], [11, 'R', 0]] }, // (HB2) el frasco con la mano libre: OverhandThrow tiraba con la de la ballesta
@@ -230,7 +230,7 @@ const MOV_ENEMIGO = {
   rey_sin_sombra: { quieto: 'Idle_Loop', caminar: mez([WF, 0.7], [Z, 0.3]), porte: { '*': { pecho: -4, cabeza: -6 } } },
   cazacabezas: { quieto: 'Idle_Loop', caminar: WL, correr: 'Sprint_Loop', porte: { '*': { pecho: 9, agacha: 7, abre: 6 }, correr: { pecho: 18, agacha: 2 } } }, // (B7: el acecho agachado lo dejaba de 0,7 del alto)
   hombre_cienaga: { quieto: 'Idle_Loop', caminar: mez([WC, 0.55], [WL, 0.45]), porte: { '*': { pecho: 13, adelante: 11, abre: 8, ladeoCab: 8 } } },
-  madre_cienaga: { quieto: 'Idle_Lantern_Loop', caminar: mez([WF, 0.5], [Z, 0.5]), porte: { '*': { pecho: 22, cuello: 2, cabeza: -14 } } }, // (B7: la cara de la vieja a la vista; antes la cúpula del pelo)
+  madre_cienaga: { quieto: 'Idle_Lantern_Loop', caminar: mez([WF, 0.5], [Z, 0.5]), porte: { '*': { pecho: 16, cuello: -6, cabeza: -18 } } }, // (B7: la cara de la vieja a la vista; antes la cúpula del pelo)
   escarchado: { quieto: 'Idle_Loop', caminar: WL, porte: { '*': { pecho: 6, hombros: -4, abre: 6 } } },
   rey_escarcha: { quieto: 'Idle_Loop', caminar: WF, porte: { '*': { pecho: -5, abre: 8, cabeza: -5 } } },
 };
@@ -352,6 +352,8 @@ function movDe(e) {
   if (PULIDO.has(e.id)) { if (!pe.atacar) m.atacar = ataquePulido(e);
     // el que salía volando (Hit_Knockback) terminaba sentado, con el pecho alzado: no se leía muerto. Cae de espaldas o se desploma
     if (!pe.morir && m.morir === MUERTE.vuela) m.morir = hashId(e.id + 'muere') % 2 ? MUERTE.atras : MUERTE.desploma;
+    // Death01 hasta 1,45 s dejaba el pecho y las rodillas alzados (recostado): sigue hasta que queda plano en el piso
+    if (m.morir === MUERTE.atras && process.env.MORIR_RECOSTADO !== '1') m.morir = ['Death01', 0.5, 2.3];
     // la cara a la vista: con la cámara desde arriba, la cabeza gacha dejaba ver solo la coronilla (un huevo calvo, la capucha o
     // la cúpula del pelo); el sprite de siempre muestra la cara de todos
     if (process.env.CABEZA_GACHA !== '1') { const pt = { ...(m.porte || {}) }; if (!pt['*']) pt['*'] = {}; for (const k of Object.keys(pt)) pt[k] = { ...pt[k], cabeza: Math.min(pt[k].cabeza ?? 0, 4) - CABEZA_ALZA }; m.porte = pt; }
@@ -550,8 +552,24 @@ function agarreDe(e, acc, n) {
   if (acc === 'morir') return Array.from({ length: n }, (_, i) => K * (1 - suave(u(i) / 0.3)));
   return null;
 }
+/** (B7) El golpe no baja la cabeza más que TOPE_AGACHA del alto del reposo (el hachazo de Sword_Regular_A con el porte encorvado
+ *  dejaba a medio alto al esqueleto, al gigante, al bandido; el zarpazo doblaba en dos a la aparecida): en el cuadro que se pasa
+ *  se mezcla lo justo del reposo. TOPE_AGACHA=1 lo apaga. */
+const TOPE_AGACHA = +(process.env.TOPE_AGACHA ?? 0.86);
+async function topeAgacha(p, e, acc, lista, porte) {
+  const R0 = ZOMBIS.has(e.id) ? reposoDe(e) : 'Idle_Loop', jor = ZOMBIS.has(e.id) ? 0 : Math.max(0, ((e.def.cuerpo || {}).joroba ?? 0) - 0.2);
+  const alto = (l) => p.evaluate(([l, po, a, j]) => window.__altoCabeza(l, po, a, j), [l, porte || null, acc, jor]);
+  const [ref] = await alto([[R0, 0]]); const hs = await alto(lista);
+  const mezcla = ([cn, t], w) => (Array.isArray(cn) ? [[...cn.map(([c, tt, ww]) => [c, tt, ww * (1 - w)]), [R0, 0, w]], 0] : [[[cn, t, 1 - w], [R0, 0, w]], 0]);
+  const out = lista.slice();
+  const desde = Math.max(0, Math.round(4 * (lista.length - 1) / 7)); // (solo del tajo en adelante: la carga arriba queda entera)
+  for (let i = desde; i < lista.length; i++) { if (hs[i] >= ref * TOPE_AGACHA) continue;
+    const ws = [0.15, 0.3, 0.42, 0.55, 0.68, 0.8, 0.9], cand = ws.map((w) => mezcla(lista[i], w)); const hc = await alto(cand);
+    const k = hc.findIndex((h) => h >= ref * TOPE_AGACHA); out[i] = cand[k >= 0 ? k : ws.length - 1]; }
+  return out;
+}
 const CABEZA_ALZA = +(process.env.CABEZA_ALZA ?? 7);
-const AGARRE_CUELGA = +(process.env.AGARRE_CUELGA ?? 0.7);
+const AGARRE_CUELGA = +(process.env.AGARRE_CUELGA ?? 0.85); // (B7: ahora apunta la hoja al piso en el mundo; `__cuelgaVieja` en la página vuelve al agarre de antes)
 /** La sangre por cuadro: al recibir un golpe, el chorro; al morir, el chorro, las heridas que se abren y el charco que crece. */
 function sangreDe(acc, n, e) {
   if (process.env.SANGRE === '0') return null;
@@ -593,6 +611,7 @@ async function hornear(p, e, durs) {
     if (meta.acc[acc] && !ACCS_SOLO) continue;
     const n = Object.values(dirs0)[0];
     let lista = await cuadrosDe(p, e, acc, n, durs);
+    if (PULIDO.has(e.id) && acc === 'atacar' && TOPE_AGACHA < 1) lista = await topeAgacha(p, e, acc, lista, mov.porte);
     // el héroe camina y corre en 16 rumbos (@1, @3...) y con los medios cuadros (@k~): 24 por ciclo, como el de siempre
     const dirs = { ...dirs0 }; const fino = e.heroe && (acc === 'caminar' || acc === 'correr') && process.env.FINO !== '0';
     if (fino) for (let k = 0; k < 16; k++) { if (k % 2) dirs['@' + k] = n; dirs['@' + k + '~'] = n; }

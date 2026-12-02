@@ -366,7 +366,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // Rampas con cambio de matiz (lo oscuro al frío, lo claro al cálido, menos saturación en las puntas, lo claro sin llegar al
 // blanco), bandas planas con trama solo en la franja donde se juntan dos, sin puntos sueltos y el contorno selectivo (del tono
 // hondo del propio material, más claro del lado de la luz). pd.colorViejo o window.__colorViejo vuelven a lo de antes.
-const COLOR = { rot: 34, tinte: 0.022, satPunta: 0.15, lMax: 0.93, frio: 262, calido: 50, banda: 0.1, suave: 2, canto: 2 };
+const COLOR = { rot: 24, tinte: 0.018, satPunta: 0.15, lMax: 0.93, frio: 262, calido: 50, banda: 0.1, suave: 2, canto: 2 };
 const _lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
 const _gam = (c) => { c = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; return Math.max(0, Math.min(255, Math.round(c * 255))); };
 function aOklab([r, g, b]) { r = _lin(r); g = _lin(g); b = _lin(b);
@@ -381,7 +381,7 @@ function rampaColor(R, emite) {
   if (emite || R.length < 3) { RAMPAS_C.set(R, R); return R; }
   const n = R.length, out = [];
   for (let k = 0; k < n; k++) {
-    const t = k / (n - 1), u = 2 * t - 1, w = Math.pow(Math.abs(u), 1.1); // -1 lo más hondo, 1 lo más claro
+    const t = k / (n - 1), u = 2 * t - 1, w = Math.pow(Math.abs(u), 1.5); // -1 lo más hondo, 1 lo más claro
     let [L, a, b] = aOklab(R[k]); let C = Math.hypot(a, b), h = Math.atan2(b, a) * 180 / Math.PI;
     const tgt = u < 0 ? COLOR.frio : COLOR.calido;
     let d = ((tgt - h + 540) % 360) - 180; const giro = Math.sign(d) * Math.min(Math.abs(d), COLOR.rot * w);
@@ -400,7 +400,7 @@ function rampaColor(R, emite) {
 function suavizarTono(TAM, mat, ton, r) {
   const t2 = new Float32Array(ton);
   for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) { const j = y * TAM + x, m = mat[j]; if (m < 0) continue; let s = 0, k = 0;
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= TAM || yy >= TAM) continue; const q = yy * TAM + xx; if (mat[q] !== m) continue; s += ton[q]; k++; }
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= TAM || yy >= TAM) continue; const q = yy * TAM + xx; if (mat[q] !== m || Math.abs(ton[q] - ton[j]) > 0.14) continue; s += ton[q]; k++; } // (bilateral: los tonos a propósito, como el cráneo o una franja, se quedan)
     t2[j] = s / k; }
   ton.set(t2);
 }
@@ -417,19 +417,22 @@ function indiceBanda(f, x, y, n) {
   const fl = Math.floor(f), fr = f - fl; let ix = fr < 0.5 - COLOR.banda ? fl : fr > 0.5 + COLOR.banda ? fl + 1 : ((x + y) & 1 ? fl + 1 : fl);
   return Math.max(0, Math.min(n - 1, ix));
 }
-/** Saca los puntos sueltos (sin vecino del mismo color en los 8): toman el color más repetido de sus vecinos del mismo material.
- *  Lo que brilla (ojos) y lo fino (hojas, astas) se quedan. */
+/** Saca los puntos sueltos (sin vecino del mismo color en los 8): toman el color más repetido de sus vecinos del mismo grupo
+ *  (su material, o el contorno). Un punto que no tiene ninguno de su material toma el de los de al lado, salvo lo que brilla
+ *  (un ojo se queda). */
 function sinSueltos(TAM, mat, flg, o) {
+  const grupo = (q) => mat[q] >= 0 ? mat[q] : o[q * 4 + 3] ? -2 : -1;
   for (let pas = 0; pas < 2; pas++) {
-    const c = new Uint8ClampedArray(o); const cuenta = new Map();
+    const c = new Uint8ClampedArray(o); const cuenta = new Map(), todos = new Map();
     for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) {
-      const j = y * TAM + x; if (mat[j] < 0 || (flg[j] & 3)) continue;
-      const cj = (c[j * 4] << 16) | (c[j * 4 + 1] << 8) | c[j * 4 + 2]; let igual = 0; cuenta.clear();
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= TAM || yy >= TAM) continue;
-        const q = yy * TAM + xx; if (mat[q] < 0) continue; const cq = (c[q * 4] << 16) | (c[q * 4 + 1] << 8) | c[q * 4 + 2];
-        if (cq === cj) { igual++; break; } if (mat[q] === mat[j]) cuenta.set(cq, (cuenta.get(cq) || 0) + 1); }
+      const j = y * TAM + x, gj = grupo(j); if (gj === -1) continue;
+      const cj = (c[j * 4] << 16) | (c[j * 4 + 1] << 8) | c[j * 4 + 2]; let igual = 0; cuenta.clear(); todos.clear();
+      for (let dy = -1; dy <= 1 && !igual; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= TAM || yy >= TAM) continue;
+        const q = yy * TAM + xx, gq = grupo(q); if (gq === -1) continue; const cq = (c[q * 4] << 16) | (c[q * 4 + 1] << 8) | c[q * 4 + 2];
+        if (cq === cj) { igual++; break; } if (gq === gj) cuenta.set(cq, (cuenta.get(cq) || 0) + 1); else if (gj >= 0 && gq >= 0) todos.set(cq, (todos.get(cq) || 0) + 1); }
       if (igual) continue;
       let mejor = -1, bn = 1; for (const [k, v] of cuenta) if (v > bn) { bn = v; mejor = k; }
+      if (mejor < 0 && !cuenta.size && gj >= 0 && !(flg[j] & 2)) { bn = 2; for (const [k, v] of todos) if (v > bn) { bn = v; mejor = k; } }
       if (mejor < 0) continue;
       o[j * 4] = mejor >> 16; o[j * 4 + 1] = (mejor >> 8) & 255; o[j * 4 + 2] = mejor & 255;
     }
@@ -444,7 +447,9 @@ function contornoSel(TAM, mat, key, ixA, o2, rampaDe) {
     for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= TAM || yy >= TAM) continue; if (mat[yy * TAM + xx] >= 0) { q = yy * TAM + xx; luz = dx > 0 || dy > 0; break; } }
     if (q < 0) continue;
     const R = rampaDe(mat[q]), n = R.length; let c;
-    if (luz && key[q] > 0.5) c = R[Math.max(0, Math.min(ixA[q] - 2, Math.floor((n - 1) * 0.45)))];
+    const M = (dx, dy) => { const xx = x + dx, yy = y + dy; return xx >= 0 && yy >= 0 && xx < TAM && yy < TAM && mat[yy * TAM + xx] >= 0; };
+    const hueco = (M(-1, 0) && M(1, 0)) || (M(0, -1) && M(0, 1)); // (entre dos partes: es una grieta, va oscuro)
+    if (luz && !hueco && key[q] > 0.5) c = R[Math.max(0, Math.min(ixA[q] - 3, Math.floor((n - 1) * 0.35)))];
     else { const c0 = R[0]; c = [c0[0] * 0.62, c0[1] * 0.6, c0[2] * 0.7 + 4]; }
     o2[j * 4] = c[0]; o2[j * 4 + 1] = c[1]; o2[j * 4 + 2] = c[2]; o2[j * 4 + 3] = 255;
   }
@@ -516,9 +521,8 @@ function componer(TAM, SS, ox, oy, pd) {
   const o = new Uint8ClampedArray(N * 4);
   const P = pd.paleta || {};
   const nuevo = !(pd.colorViejo || window.__colorViejo), ixA = new Uint8Array(N); // (color) la pasada de color nueva
-  if (nuevo) suavizarTono(TAM, mat, ton, COLOR.suave);
+  if (nuevo) suavizarTono(TAM, mat, ton, 1); // (las bestias guardan más grano: el pelo y la piedra)
   const canto = nuevo ? cantoDe(TAM, mat, COLOR.canto) : null;
-  if (nuevo) suavizarTono(TAM, mat, key, 1);
   const lo = P.lo ?? 0.16, hi = P.hi ?? 0.88, gam = P.gam ?? 0.95, rimK = P.rim ?? 0.5, dith = P.dith ?? 0.38, borde = P.borde ?? 2.2;
   for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) {
     const j = y * TAM + x, m = mat[j]; if (m < 0) continue;
@@ -557,9 +561,9 @@ function componer(TAM, SS, ox, oy, pd) {
     if (metal && brillo > 0.85 && !(flg[j] & 2)) { rr = Math.min(255, rr * 0.5 + 128); gg = Math.min(255, gg * 0.5 + 126); bb = Math.min(255, bb * 0.5 + 120); }
     o[j * 4] = rr; o[j * 4 + 1] = gg; o[j * 4 + 2] = bb; o[j * 4 + 3] = 255;
   }
-  if (nuevo) sinSueltos(TAM, mat, flg, o);
   const o2 = new Uint8ClampedArray(o);
   if (nuevo) contornoSel(TAM, mat, key, ixA, o2, (m) => rampaColor(rampa(m), emite(NOMBRES[m])));
+  if (nuevo) sinSueltos(TAM, mat, flg, o2);
   for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) {
     const j = y * TAM + x; if (nuevo || mat[j] >= 0) continue;
     let q = -1; for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= TAM || yy >= TAM) continue; if (mat[yy * TAM + xx] >= 0) { q = yy * TAM + xx; break; } }

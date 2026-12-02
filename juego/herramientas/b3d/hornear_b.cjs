@@ -129,8 +129,8 @@ const MOV_HEROE = {
     quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Sprint_Loop', atacar: { hachazo: 'TreeChopping_Loop', arriba: 0, abajo: 0.3 }, lanzar: { claves: [[0, 'R', 0], [3, 'Jump_Start', 0.14], [6, 'R', 0.6], [11, 'R', 1.4]] },
     estPorte: { lanzar: { pecho: -26, cabeza: -30, hombros: -16, codos: 70, abre: 4 } },
     herido: { herido: 'Hit_Knockback' }, morir: MUERTE.vuela },
-  templario: { porte: { '*': { pecho: -3, cabeza: -5 }, atacar: { pecho: 2, giro: 1, giroPecho: 0.8, guardia: 1 }, lanzar: { giro: 1, guardia: 0.8 } },
-    quieto: 'Idle_Shield_Loop', caminar: 'Walk_Formal_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.33, abajo: 0.43 }, // (HB) la espada en alto y el tajo de frente con el escudo en guardia
+  templario: { porte: { '*': { pecho: -3, cabeza: -5 }, atacar: { pecho: -9, cabeza: -10, giro: 1, giroPecho: 0.8, guardia: 1 }, lanzar: { giro: 1, guardia: 0.8 } },
+    quieto: 'Idle_Shield_Loop', caminar: 'Walk_Formal_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.33, abajo: 0.405 }, // (HB2: el tajo termina a la altura de la cadera, no doblado) (HB) la espada en alto y el tajo de frente con el escudo en guardia
     lanzar: { claves: [[0, 'R', 0], [3, 'Sword_Regular_A', 0.36], [5, 'Sword_Regular_A', 0.43, 'lin'], [8, 'Sword_Regular_A', 0.43], [11, 'R', 0]] }, // (HB) alza la espada al cielo (con Sword_Block el escudo quedaba de canto)
     herido: { herido: 'Hit_Chest' }, morir: MUERTE.atras },
   arcanista: { porte: { '*': { cabeza: -10, codos: 4 }, atacar: { giro: 1, giroPecho: 0.5, codos: 0 } },
@@ -138,9 +138,11 @@ const MOV_HEROE = {
     // el báculo parado en la mano y la otra mano encendida (con Idle_Lantern_Loop el báculo le quedaba acostado sobre los hombros)
     // y corre con el paso más corto (el trote entero le abría el vestido en dos perneras y lo arrastraba en disco)
     quieto: 'Idle_Torch_Loop', caminar: 'Walk_Formal_Loop', correr: { mezcla: [['Jog_Fwd_Loop', 0.62], ['Walk_Formal_Loop', 0.38]] }, atacar: { hachazo: 'TreeChopping_Loop', arriba: 0, abajo: 0.3 }, lanzar: [['Spell_Simple_Enter', 0.1], ['Spell_Simple_Shoot', 0, undefined, 'g'], ['Spell_Simple_Exit']],
+    estPorte: { lanzar: { pecho: -12, cabeza: -16, codos: 45, hombros: -10 } }, // (HB2) el conjuro con el cuerpo: arquea el pecho y abre los brazos
     herido: { herido: 'Hit_Head' }, morir: MUERTE.atras /* (HB) sentada con las rodillas arriba el vestido se veía como un tubo hueco */ },
   cazadora: { porte: { '*': { agacha: 4, pecho: 6, cabeza: -8 }, quieto: { agacha: 0, pecho: 4 }, correr: { pecho: 6, agacha: 0 } },
     quieto: 'Pistol_Idle_Loop', caminar: 'Walk_Loop', correr: 'Jog_Fwd_Loop', atacar: { tiro: 'Pistol_Aim_Neutral' }, lanzar: { tiro: 'Pistol_Aim_Up' }, // (HB) de pie con el arco listo: agachada en el reposo se leía tirada en el piso
+    estPorte: { gesto: { cabeza: 10 } },
     herido: { herido: 'Hit_Chest' }, morir: MUERTE.atras },
   nigromante: { porte: { '*': { pecho: 9, cuello: 2, cabeza: -10, hombros: 5 }, atacar: { giro: 1, giroPecho: 0.6, pecho: 6 }, lanzar: { giro: 1, pecho: -4, cuello: -4, cabeza: -18 } },
     // (HB) la cabeza menos gacha: con cuello 8 y cabeza 6 desde arriba se veía solo la coronilla blanca, una bola gris sin cara
@@ -154,10 +156,12 @@ const MOV_HEROE = {
   druida: { porte: { '*': { pecho: 5, abre: 4, cabeza: -12 }, atacar: { giro: 1, giroPecho: 0.6, pecho: 10 }, lanzar: { giro: 1 } },
     // (HB) el báculo en alto, de través, que baja y golpea de frente (el Sword_Attack entero lo abría de piernas en el suelo); el poder
     // con el báculo parado delante (Farm_PlantSeed lo doblaba de espaldas a la cámara)
-    quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.31, abajo: 0.41 }, lanzar: ['Sword_Block', 0.05, 1.1], estPorte: { lanzar: { pecho: -12, cabeza: -16, codos: 30, hombros: -6 } },
+    quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.31, abajo: 0.41 }, lanzar: { claves: [[0, 'R', 0], [3, 'Sword_Regular_A', 0.36], [5, 'Sword_Regular_A', 0.42, 'lin'], [8, 'Sword_Regular_A', 0.42], [11, 'R', 0]] }, // (HB2) el báculo al cielo y la cara arriba
+    estPorte: { lanzar: { pecho: -10, cabeza: -22, codos: 28 }, gesto: { cabeza: -24, pecho: -8 } },
     herido: { herido: 'Hit_Knockback' }, morir: MUERTE.atras },
   alquimista: { porte: { '*': { pecho: 4, cabeza: -8 }, lanzar: { giro: 1, giroPecho: 0.5 } },
-    quieto: 'Idle_Lantern_Loop', caminar: 'Walk_Carry_Loop', correr: 'Jog_Fwd_Loop', atacar: { tiro: 'Pistol_Aim_Neutral' }, lanzar: { claves: [[0, 'R', 0], [3, 'OverhandThrow', 0.2], [5, 'OverhandThrow', 0.27], [6, 'OverhandThrow', 0.325, 'in'], [7, 'OverhandThrow', 0.345], [11, 'R', 0]] }, // (HB) el frasco atrás, arriba y suelta (el final del clip la doblaba de espaldas al piso)
+    quieto: 'Idle_Lantern_Loop', caminar: 'Walk_Carry_Loop', correr: 'Jog_Fwd_Loop', atacar: { tiro: 'Pistol_Aim_Neutral' }, lanzar: { claves: [[0, 'R', 0], [3, 'Punch_Jab', 0.12], [5, 'Punch_Jab', 0.15], [6, 'Punch_Jab', 0.21, 'in'], [8, 'Punch_Jab', 0.33], [11, 'R', 0]] }, // (HB2) el frasco con la mano libre: OverhandThrow tiraba con la de la ballesta
+    estPorte: { atacar: { pecho: -9, ladeo: -12, adelante: 14, cabeza: -3 }, lanzar: { ladeo: -20, pecho: 4 } }, estCurva: { atacar: 'retroceso', lanzar: 'lanza' },
     herido: { herido: 'Hit_Head' }, morir: MUERTE.desploma },
 };
 /** La familia de un enemigo: por su cuerpo, su arma y su magia. */
@@ -321,7 +325,9 @@ function estDe(e, acc, n) {
   return Array.from({ length: n }, (_, i) => {
     const u = bucle ? i / n : i / Math.max(1, n - 1), o = { u };
     if (alas) o.ala = alaDe(acc.startsWith('of_') ? 'quieto' : acc, u, ki / Math.max(1, n - 1), !!cu.vuela, (eq.alas || {}).reposo, (eq.alas || {}).alza, (eq.alas || {}).batido ?? 1);
-    const ep = mv.estPorte?.[acc]; if (ep) o.porte = por(ep, Math.sin(Math.PI * Math.min(1, u * 1.15)));
+    const ep = mv.estPorte?.[acc], cv = mv.estCurva?.[acc], uk = ki / Math.max(1, n - 1); // (HB2) 'retroceso': la patada del arma justo después del tiro y vuelve
+    // 'lanza': el hombro se va atrás mientras se carga (el porte al revés) y en el tiro se va adelante y vuelve
+    if (ep) o.porte = por(ep, cv === 'retroceso' ? (u < uk - 1e-6 ? 0 : Math.exp(-(u - uk) / 0.16)) : cv === 'lanza' ? (u < uk ? -Math.sin(Math.PI * Math.min(1, u / uk * 0.75)) : Math.exp(-(u - uk) / 0.2)) : Math.sin(Math.PI * Math.min(1, u * 1.15)));
     const ef = mv.estFn?.[acc]; if (ef) o.porte = { ...(o.porte || {}), ...ef(u) }; // (gente: el oficio armado a mano)
     if (acc === 'morir') { // 'peso': tiembla quieto, cae con la gravedad (se acelera), golpea el piso y rebota una vez
       const kc = mv.morirCurva === 'peso' ? (u < 0.28 ? 0 : u < 0.62 ? Math.pow((u - 0.28) / 0.34, 2) : 1 - 0.1 * Math.max(0, Math.sin(Math.PI * (u - 0.62) / 0.16)) * (u < 0.78 ? 1 : 0)) : suave(u * 1.25);
@@ -359,12 +365,25 @@ const GESTO_HEROE = {
   templario: [['Fixing_Kneeling']], // la vela de armas: hinca la rodilla, la cabeza gacha, y se levanta
   arcanista: [['Spell_Simple_Enter'], ['Spell_Simple_Idle_Loop', 0, 1.0], ['Spell_Simple_Exit']], // alza la mano y la mira arder
   nigromante: [['Farm_PlantSeed']], // se encorva sobre la tierra y tira de algo de abajo
-  cazadora: [['Idle_TalkingPhone_Loop', 0, 2.6]], // la mano de visera y otea
+  cazadora: [['Pistol_Reload', 0.05, 1.6]], // (HB2) alza el arco parado y prueba la cuerda (la visera no se leía a 1:1)
   monje: [['Punch_Jab', 0.05], ['Punch_Cross', 0.05]], // la forma lenta: dos golpes al aire en cámara lenta, plantado y abierto
-  druida: [['Farm_Watering', 0.1]], // le habla a la tierra: la mano baja y riega lo que no se ve
+  druida: [['Idle_Rail_Call', 0.2, 2.3]], // (HB2) alza la cara y llama a las bestias con el báculo cruzado (antes se doblaba a la tierra)
   alquimista: [['Consume']], // alza el frasco a los ojos y lo agita
 };
 for (const [k, g] of Object.entries(GESTO_HEROE)) if (MOV_HEROE[k]) MOV_HEROE[k].gesto = g;
+/** (HB2) Correr erguido, como el sprite de siempre: el trote y el sprint de los clips van casi a gatas (rodillas arriba y el pecho
+ *  adelante); mezclados con el paso del mismo largo quedan erguidos y con el paso corto. El porte de correr endereza el pecho. */
+const CORRER_HEROE = {
+  berserker: [['Sprint_Loop', 0.55], ['Walk_Loop', 0.45], { pecho: 4, agacha: 2, abre: 5 }],
+  templario: [['Jog_Fwd_Loop', 0.5], ['Walk_Formal_Loop', 0.5], { pecho: -4 }],
+  arcanista: [['Jog_Fwd_Loop', 0.5], ['Walk_Formal_Loop', 0.5], { pecho: -2 }],
+  nigromante: [['Jog_Fwd_Loop', 0.5], ['Walk_Formal_Loop', 0.5], { pecho: 2, cuello: 0, hombros: 3 }],
+  cazadora: [['Jog_Fwd_Loop', 0.42], ['Walk_Loop', 0.58], { pecho: -2, agacha: 0 }],
+  monje: [['Sprint_Loop', 0.5], ['Walk_Loop', 0.5], { pecho: 0 }],
+  druida: [['Jog_Fwd_Loop', 0.5], ['Walk_Loop', 0.5], { pecho: 0 }],
+  alquimista: [['Jog_Fwd_Loop', 0.5], ['Walk_Loop', 0.5], { pecho: -2 }],
+};
+if (process.env.CORRER_VIEJO !== '1') for (const [k, [a, b, pt]] of Object.entries(CORRER_HEROE)) if (MOV_HEROE[k]) { MOV_HEROE[k].correr = { mezcla: [a, b] }; MOV_HEROE[k].porte.correr = { ...(MOV_HEROE[k].porte.correr || {}), ...pt }; }
 // el monje erguido (sin esto el clip lo encoge), la cazadora sale de su reposo agachado y vuelve a él
 MOV_HEROE.monje.porte.gesto = { abre: 9, agacha: 7, pecho: -4, cabeza: -3 };
 /** Una entrada de la tabla a la forma de tramosDe. */
@@ -561,10 +580,12 @@ async function hornear(p, e, durs) {
     if (meta.luz && ACCS_SOLO && !process.env.RECALIBRAR) luzJ = meta.luz;
     else { const q = (await cuadrosDe(p, e, 'quieto', 4, durs))[0]; let expo = 1, duro = 1;
       const base = { cuadros: [q], rumbos: { ...RUMBO }, porte: process.env.MOV === '0' ? null : mov.porte, acc: 'quieto', escala, tam: Math.ceil(280 * Math.max(1, alto) / 2) * 2, ss: 3, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: (estDe(e, 'quieto', 4) || null)?.slice(0, 1) ?? null, clonarMezcla: esB5(e), medirLuz: true };
-      for (let k = 0; k < 4; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro });
+      // (la luz se abre alrededor de la mediana del cuerpo: si no, en un cuerpo oscuro lo de abajo se iba al negro y el contraste bajaba)
+      const r0 = await p.evaluate((pd) => window.__cuadros(pd), { ...base }); const piv = +(r0.reduce((a, c) => a + c.kmed, 0) / r0.length).toFixed(3);
+      for (let k = 0; k < 4; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, piv });
         const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length; console.log('    ', e.id, 'luz', l.toFixed(1), '/', LUM_VIEJO[e.id], 'contraste', c.toFixed(1), '/', CON_VIEJO[e.id]);
         duro = Math.max(1, Math.min(2.2, duro * Math.pow(CON_VIEJO[e.id] / c, 0.9))); expo = Math.max(0.85, Math.min(1.4, expo * Math.pow(LUM_VIEJO[e.id] / l, 1.1))); }
-      luzJ = { expo: +expo.toFixed(3), duro: +duro.toFixed(3) }; console.log('  ', e.id, 'luz', JSON.stringify(luzJ)); }
+      luzJ = { expo: +expo.toFixed(3), duro: +duro.toFixed(3), piv }; console.log('  ', e.id, 'luz', JSON.stringify(luzJ)); }
     meta.luz = luzJ;
   }
   for (const [acc, dirs0] of Object.entries(e.def.claves)) {

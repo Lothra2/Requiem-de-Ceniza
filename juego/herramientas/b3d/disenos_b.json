@@ -700,7 +700,7 @@
     }
    ],
    "extras": {
-    "cadenas": "hierro_oxido"
+    "cadenas": "sub_hierro_viejo"
    },
    "manos": {
     "tipo": "guantes",
@@ -849,7 +849,7 @@
     "tipo": "murcielago",
     "mat": "cu_tela_negra",
     "mat2": "jf_hueso_negro",
-    "env": 1.0,
+    "env": 0.78,
     "jirones": true,
     "reposo": 0.5,
     "alza": 0.45
@@ -917,7 +917,8 @@
     "mat": "be_membrana_roja",
     "mat2": "cu_piel_roja",
     "env": 1.2,
-    "recogeRumbo": { "o": 0.22, "e": 0.12, "no": 0.06 }
+    "recogeRumbo": { "o": 0.22, "e": 0.12, "no": 0.06 },
+    "sigue": 0.35
    },
    "forma": "demonio"
   },
@@ -1146,7 +1147,8 @@
     "tipo": "hacha",
     "mat": "jf_hielo_azul",
     "mango": "cu_cuero_oscuro",
-    "escala": 1.45
+    "escala": 1.45,
+    "hojaEscala": 1.7
    },
    "forma": "rey_escarcha"
   },
@@ -1374,10 +1376,10 @@
  },
  "_gente": "La gente del modo B que necesita algo más que su equipo (Auren con sus alas de plumas; los herreros con el cuero que no se confunde con la piel, el delantal de Brannoc, la barba de cada uno, la venda del cartógrafo y la tiara con su gema).",
  "gente": {
-  "brannoc": {"cuerpo": {"barbaK": 1.15}, "torso": {"tipo": "sin_mangas", "mat": "cu_cuero", "tono": -0.32}, "delantal": {"mat": "cu_cuero_oscuro", "manchas": "cu_cuero_negro", "borde": "cu_cuero_negro", "de": 1.36, "ancho": 0.38, "sobre": 0.04, "vientre": 0.04}},
+  "brannoc": {"cuerpo": {"barbaK": 1.15, "sinCarrillos": 1, "rapadoAlto": 1.76, "rapadoTono": -0.3}, "torso": {"tipo": "sin_mangas", "mat": "cu_cuero", "tono": -0.32}, "delantal": {"mat": "cu_cuero_oscuro", "manchas": "cu_cuero_negro", "borde": "cu_cuero_negro", "de": 1.36, "ancho": 0.38, "sobre": 0.04, "vientre": 0.04}},
   "barzin": {"cuerpo": {"barbaK": 1.25}, "torso": {"tipo": "sin_mangas", "mat": "cu_tela_parda", "tono": -0.15}},
   "jorun": {"cuerpo": {"barbaK": 1.1}, "torso": {"tipo": "cuero_tachonado", "mat": "cu_cuero", "tono": -0.32}},
-  "tarn": {"cuerpo": {"barbaK": 1.15}, "torso": {"tipo": "cuero", "mat": "cu_cuero", "tono": -0.32}},
+  "tarn": {"cuerpo": {"barbaK": 1.15, "barbaTono": -0.3, "pielTono": 0.1, "rapadoTono": -0.25, "rapadoAlto": 1.77}, "torso": {"tipo": "cuero", "mat": "cu_cuero_oscuro", "tono": -0.05}},
   "hakon": {"cuerpo": {"barbaK": 1.15}},
   "odran": {"cuerpo": {"barbaK": 1.1}},
   "qadir": {"cuerpo": {"barbaK": 1.1}},
@@ -1391,8 +1393,8 @@
   "auren": {
    "alas": {
     "tipo": "plumas",
-    "mat": "cu_tela_blanca",
-    "mat2": "cu_tela_blanca",
+    "mat": "cu_tela_ceniza",
+    "mat2": "cu_pelaje_gris",
     "env": 1.0,
     "reposo": 0.3,
     "alza": 0.2

@@ -182,7 +182,8 @@ Object.assign(MOV_ENEMIGO, {
     porte: { '*': { pecho: 22, abre: 12, agacha: 10, hombros: -8, adelante: 12, cabeza: -12 } }, morir: MUERTE.vuela },
   gargola: { quieto: 'Crouch_Idle_Loop', caminar: 'Crouch_Fwd_Loop', atacar: [[ZS, 0.2, 1.5]], porte: { '*': { pecho: 26, adelante: 30, cabeza: -22, abre: 14, agacha: 6 }, atacar: { agacha: 48, pecho: 34, abre: 20 }, herido: { agacha: 52, pecho: 30, abre: 18 } }, morir: MUERTE.atras },
   angel_sediento: { quieto: 'Idle_Loop', caminar: WF, correr: WF, atacar: [['Punch_Cross', 0.05, undefined, 'g'], ['Punch_Cross', 0.5, 0.95]], porte: { '*': { pecho: 10, adelante: 12, cabeza: 6 }, correr: { pecho: 22 } }, morir: MUERTE.atras },
-  guardian_halo: { quieto: 'Idle_Loop', caminar: WF, correr: 'Jog_Fwd_Loop', atacar: [['Sword_Regular_B', 0, undefined, 'g'], ['Sword_Regular_B_Rec', 0, 0.7]], porte: { '*': { pecho: -3, abre: 5, cabeza: -3 } }, morir: MUERTE.atras },
+  guardian_halo: { quieto: 'Idle_Loop', caminar: WF, correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Regular_A' }, // (B con su _Rec daba un latigazo de la lanza al cambiar de clip)
+    porte: { '*': { pecho: -3, abre: 5, cabeza: -3 } }, morir: MUERTE.atras },
   ahogado_campanero: { quieto: 'Idle_Loop', caminar: mez([Z, 0.4], [WL, 0.6]), correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Regular_A' }, porte: { '*': { ladeoCab: 12, cabeza: -10, cuello: -6, pecho: 2, adelante: 6, abre: 6 } }, morir: MUERTE.vuela },
   marinero_percebe: { atacar: { hachazo: 'Sword_Regular_A' }, morir: MUERTE.atras, quieto: 'Idle_Loop', caminar: mez([WF, 0.6], [Z, 0.4]), porte: { '*': { pecho: 8, cabeza: 10, ladeoCab: -8, hombros: 6 } } },
   sacerdote_marea: { quieto: 'Idle_Lantern_Loop', caminar: mez([WF, 0.6], [Z, 0.4]), correr: 'Jog_Fwd_Loop', lanzar: ['Idle_Rail_Call', 0.2, 1.9], porte: { '*': { pecho: 6, cuello: 2, cabeza: -6 } }, morir: MUERTE.atras },
@@ -338,13 +339,13 @@ async function hachazoDe(p, e, acc, n, durs, clip = 'Sword_Regular_A') {
   });
 }
 /** El golpe recibido: el pecho que se va atrás (el clip de cada uno con un poco del empujón de Hit_Knockback) y vuelve al reposo. */
-const HERIDO_K = { 4: (process.env.HERIDO_K || '0.5,0.85,0.6,0.3').split(',').map(Number), 6: [0.4, 0.75, 0.9, 0.65, 0.38, 0.15] };
+const HERIDO_K = { 4: (process.env.HERIDO_K || '0.45,0.8,0.8,0.35').split(',').map(Number), 6: [0.4, 0.75, 0.9, 0.65, 0.38, 0.15] };
 const HERIDO_CLIP = process.env.HERIDO_CLIP || 'Hit_Chest', HERIDO_KB = +(process.env.HERIDO_KB ?? 0.15);
 function heridoDe(e, n, clip = 'Hit_Chest') {
   const reposo = reposoDe(e), ini = clip === 'Hit_Knockback' ? 0.05 : 0.08;
   // los jefes y alados de la segunda tanda (B5): el golpe entra y sale parejo y el arma no se va lejos (el Hit_Knockback tiraba el
   // brazo del arma 90° y volvía de un cuadro al siguiente)
-  if (B5.has(e.id)) { const kb = HERIDO_K[n] || [0.5, 0.85, 0.6, 0.3]; const ck = HERIDO_CLIP;
+  if (B5.has(e.id)) { const kb = HERIDO_K[n] || [0.45, 0.8, 0.8, 0.35]; const ck = HERIDO_CLIP;
     return Array.from({ length: n }, (_, i) => { const w = kb[Math.min(i, kb.length - 1)]; return [[[reposo, 0, 1 - w], [ck, 0.08 + 0.04 * Math.min(1, i / 2), w * (1 - HERIDO_KB)], ['Hit_Knockback', 0.07, w * HERIDO_KB]], 0]; }); }
   const k = n >= 6 ? [0.55, 1, 0.85, 0.55, 0.28, 0.08] : [0.7, 1, 0.5, 0.15];
   return Array.from({ length: n }, (_, i) => { const w = k[Math.min(i, k.length - 1)]; return [[[reposo, 0, 1 - w], [clip, ini + 0.05 * Math.min(1, i / 2), w * 0.65], ['Hit_Knockback', 0.1, w * 0.35]], 0]; });

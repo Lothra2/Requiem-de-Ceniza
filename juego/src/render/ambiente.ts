@@ -6,7 +6,7 @@ import { varianteDe } from '../mundo/zonas_propias';
 import { ctx, W, H, E } from '../nucleo/lienzo';
 import { ZONAS } from '../mundo/actos';
 import type { Juego, Ent } from '../juego/mundo';
-import { objetoMeta } from '../motor/assets';
+import { objetoMeta, manifiesto } from '../motor/assets';
 import { mapita, escalaEntera } from './mapitas';
 import { esqueleto } from '../../../src/engine/gotico/cuerpo';
 import { cuerpoDe, equipoVisual } from '../juego/heroe';
@@ -24,6 +24,14 @@ type Pie = { x: number; y: number; ang: number };
 const cachePies = new Map<string, { lado: number; pie: [number, number, number, number] } | null>();
 /** El pie que apoya en este cuadro: lado (0 der, 1 izq) y talón/punta en el piso, en el marco del cuerpo (adelante, derecha). */
 function pieApoyado(d: any, arma: string, izq: string | undefined, dir: string, acc: string, f: number) {
+  // (prueba de movimiento B: el pie que apoya sale del cuadro del 3D, medido al hornear: [talón adelante, derecha, alto,
+  // punta adelante, derecha, alto] de cada pie; apoya el que está más bajo)
+  const pb = (manifiesto() as any).pies?.[d.clase]?.[acc] as number[][][] | undefined;
+  if (pb?.length) {
+    const fr = pb[Math.floor((f / cuadrosClase(d.clase, acc)) * pb.length) % pb.length] ?? pb[0];
+    const [l, r] = fr, zl = Math.min(l[2], l[5]), zr = Math.min(r[2], r[5]), p = zl <= zr ? l : r;
+    return { lado: zl <= zr ? 1 : 0, pie: [p[0], p[1], p[3], p[4]] as [number, number, number, number] };
+  }
   // (flojo del héroe, 30 nov 2026: el cuerpo con su aspecto, él o ella cambia el paso; antes salía del cuerpo de la clase.
   // `__huellaClase` vuelve a lo de antes)
   const viejo = !!(window as any).__huellaClase, clase = d.clase as string;

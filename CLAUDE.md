@@ -3844,3 +3844,19 @@ Se juega en https://lothra2.github.io/Requiem-de-Ceniza/prueba/ (Opciones, Movim
     cejas, nariz y boca. Con escudo, al caminar y correr el brazo queda en guardia (`BRAZO_I`).
   - `liso`: menos ruido por cara y una rampa más abierta (va en todos). `ZOOM_B=3` hornea de cerca para videos.
   - Video de muestra: `video.py` en el scratchpad de la sesión (de cerca y 8 rumbos a tamaño de juego).
+- **B3 (2 dic 2026)**, Rick: "16 direcciones", "corre pero no al ritmo", "a medida", "pisadas saliendo del pie", "no repitas
+  cosas por héroe", enemigos, gore y sangre:
+  - **16 rumbos**: el héroe camina y corre con `@k` (impares) y los medios cuadros `@k~` como el de siempre (`FINO=0` los saca).
+  - **Zancada medida** (`__zancada`, `meta.zb`, `zb` en el manifiesto del B): `zancadaDe` (escena.ts) la usa si está. El juego
+    usaba la del motor (correr 47 contra 78 del trote 3D): por eso patinaba.
+  - **Pisadas**: cada cuadro de caminar y correr guarda dónde están los dos pies (`pies` en el manifiesto: talón y punta,
+    adelante y derecha, y el alto); `pieApoyado` (ambiente.ts) apoya el más bajo. Medido: una huella por paso, alternando.
+  - **A medida**: el héroe del B a 0,95 (`ESCALA_HEROE`: con la cabeza grande quedaba un 5 % más alto) y horneado de cerca
+    (`muneco14`, `muneco21` en 8 rumbos, `muneco26` en so y s) para el inventario (muneco.ts) y la vigilia (vigilia.ts), sin agrandar.
+  - **Movimiento propio** (`MOV_HEROE`, `MOV_FAMILIA`, `familia` en hornear_b.cjs): cada clase con su reposo, su andar, su golpe,
+    su poder, su golpe recibido y su muerte, y un porte encima (`aplicarPorte` en pintar_b.html: pecho, cabeza, hombros, piernas,
+    rodillas). Los enemigos por familia (zombi, flota, tirador, bruto, hueso, brujo, caballero, rápido, soldado) y la muerte de
+    cada uno por su nombre entre tres (`MUERTE`: de espaldas, sale volando, se desploma). `MOV=0` vuelve a lo de antes.
+  - **Sangre** (`prepararSangre`, `ponerSangre`, `sangreDe`): al recibir un golpe, el chorro; al morir, el chorro, las heridas que
+    se abren y el charco que crece. Los que caminan muertos sangran oscuro, los esqueletos sueltan astillas y lo que flota nada.
+    `SANGRE=0` la saca.

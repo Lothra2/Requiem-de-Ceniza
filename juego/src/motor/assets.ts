@@ -50,7 +50,7 @@ async function capaDeModo() {
     for (const q of Object.keys(base)) { const [id, acc, dir] = q.split('/'); const a0 = acc?.split('@')[0]; if ((acc?.includes('@') || /^r[\d.]+$/.test(dir ?? '')) && acciones.has(id + '/' + a0)) delete base[q]; }
     Object.assign(base, capa); M[k] = base;
   }
-  for (const k of ['za']) if (c[k]) Object.assign((M[k] ??= {}), c[k]);
+  for (const k of ['za', 'zb', 'pies']) if (c[k]) Object.assign((M[k] ??= {}), c[k]);
   (globalThis as any).__capaModo = { modo, h: Object.keys(c.h ?? {}).length, m: Object.keys(c.m ?? {}).length };
 }
 export const manifiesto = () => man!;

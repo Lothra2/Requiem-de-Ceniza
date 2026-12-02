@@ -118,6 +118,9 @@ function zancadaDe(e: Ent, acc: string): number {
   const za = manifiesto().za as Record<string, number> | undefined;
   // el héroe: la zancada de su clase (cada estilo pisa distinto) por su alto
   if (e.tipo === 'heroe' && formaVista) return zancadaForma(formaVista, acc);
+  // (prueba de movimiento B: la zancada medida en el 3D de cada cuerpo, ya con su alto: si no, los pies patinan)
+  const zb = (manifiesto() as any).zb as Record<string, Record<string, number>> | undefined;
+  if (zb) { const id = e.tipo === 'heroe' ? (e as any).d?.clase : (e as Monstruo).def?.sprite, z = id && zb[id]?.[acc === 'correr' ? 'correr' : 'caminar']; if (z) return (z / 16) * (e.tipo === 'heroe' ? 1 : ((e as Monstruo).escala ?? 1)); }
   if (e.tipo === 'heroe') { const cl = (e as any).d?.clase; return (zancadaClase(cl, acc === 'correr' ? 'correr' : 'caminar') ?? base) * (za?.[cl] ?? ALTO_CLASE[cl] ?? 1); }
   const m = e as Monstruo;
   // Thor trota a la cintura del héroe: su zancada es más corta que la de un humanoide de su alto

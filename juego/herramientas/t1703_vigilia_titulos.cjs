@@ -30,7 +30,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const firma = await p.evaluate(() => window.__T.H.firmaVisual(JSON.parse(localStorage.getItem('marca.heroes'))[0]));
   console.log('firma del de aspecto propio:', firma);
   // el grande del primero: esperar a que salga
-  for (let i = 0; i < 120; i++) { await p.waitForTimeout(1000); const v = await p.evaluate(() => window.__vigilia && window.__vigilia()); if (v && v.hechos > 6) break; }
+  for (let i = 0; i < (process.env.RAPIDO ? 8 : 120); i++) { await p.waitForTimeout(1000); const v = await p.evaluate(() => window.__vigilia && window.__vigilia()); if (v && v.hechos > 6) break; }
   await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/t1703_${vista}_1.png` });
   const pt = await p.evaluate(() => window.__pantalla); await tap(pt.heroe1[0], pt.heroe1[1]); await p.waitForTimeout(6000); await p.screenshot({ path: `${OUT}/t1703_${vista}_2.png` });
   await tap(pt.heroe2[0], pt.heroe2[1]); await p.waitForTimeout(4000); await p.screenshot({ path: `${OUT}/t1703_${vista}_3.png` });

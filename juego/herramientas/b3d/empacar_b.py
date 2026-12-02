@@ -56,7 +56,9 @@ for id_ in sorted(os.listdir(CUADROS)):
                 f = [nombres[k], xx, yy, c['w'], c['h'], c['ax'], c['ay']]
                 if c.get('hoja'): f += c['hoja']
                 lista.append(f)
-            man[g][f'{id_}/{acc}/{d}'] = lista; total += len(lista)
+            man[g][f'{id_}/{acc}{d}' if d.startswith('@') else f'{id_}/{acc}/{d}'] = lista; total += len(lista)
+    if meta.get('zb'): man.setdefault('zb', {})[id_] = meta['zb']
+    if meta.get('pies'): man.setdefault('pies', {})[id_] = meta['pies']
 json.dump(man, open(os.path.join(SAL, 'manifiesto.json'), 'w'), separators=(',', ':'))
 peso = sum(os.path.getsize(os.path.join(SAL, f)) for f in os.listdir(SAL))
 print('cuadros', total, 'claves h', len(man['h']), 'm', len(man['m']), 'atlas', len(man['atlas']), f'{peso / 1e6:.1f} MB')

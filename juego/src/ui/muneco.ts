@@ -82,9 +82,14 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   if (!vestido || vestido.k !== ke) vestido = { k: ke, eq: equipoVisual(d0), f: firmaVisual(d0) };
   // (prueba de movimiento, modo B: el muñeco es el modelo horneado agrandado, no el cuerpo del motor)
   const r = (globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? { fs: null as CuadroM[] | null, viejo: false, listo: true, progreso: 1 } : cuadrosMuneco(d0.clase, cuerpoDe(d0), vestido.eq, vestido.f, K, dir);
-  let q: CuadroM | null = null, qm: Cuadro | null = null, s = 1;
+  let q: CuadroM | null = null, qm: Cuadro | null = null, s = 1, zB = 0;
   const fase = Math.floor(t * 5.4);
   if (r.fs?.length) q = r.fs[fase % r.fs.length];
+  else if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b' && cuadrosHeroe(d0.clase, 'muneco14', dir).length) {
+    // (modo B: el héroe horneado de cerca, del tamaño más cercano al nicho, sin agrandar: nítido y a medida)
+    const z = K >= 1.75 ? 2.1 : 1.4, fs = cuadrosHeroe(d0.clase, z > 2 ? 'muneco21' : 'muneco14', dir);
+    qm = fs[fase % Math.max(1, fs.length)] ?? null; s = 1; zB = z;
+  }
   else { const fs = cuadrosVivos('quieto', dir) ?? cuadrosHeroe(d0.clase, 'quieto', dir); qm = fs[fase % Math.max(1, fs.length)] ?? null; s = Math.max(1, Math.round(K)); }
 
   // ---- el escenario
@@ -94,7 +99,7 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false;
   c.clearRect(0, 0, sw, sh);
   const px = Math.round(sw / 2), py = sh - Math.max(6, Math.round(sh * 0.085));
-  const kc = q ? K : s; // tamaño del cuerpo respecto del sprite del mundo
+  const kc = q ? K : zB || s; // tamaño del cuerpo respecto del sprite del mundo
   // luz de la antorcha detrás, a la altura del pecho: separa la silueta del fondo oscuro del nicho
   {
     const cy = py - ref * kc * 0.55, rr = ref * kc * 0.75, pul = 0.92 + 0.05 * Math.sin(t * 7.3) + 0.03 * Math.sin(t * 17.1);

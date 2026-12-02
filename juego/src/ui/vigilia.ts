@@ -112,6 +112,7 @@ export function medidasVigilia() {
  * El pedido del grande de un héroe, el mismo que pinta la vigilia (misma K, mismo equipo: sale de IndexedDB si ya se
  * pintó al elegirlo). Lo usa el primer plano de las cinemáticas (ui/cine_rostro.ts). `prio` 0 en segundo plano.
  */
+const modoB = () => (globalThis as { __modoAnim?: string }).__modoAnim === 'b';
 export function pedidoGrande(hr: DatosHeroe, prio = 0, alto = medidasVigilia().alto) {
   const v = vestido(hr), { K } = escalaGrande(alto, ctx.getTransform().a);
   return pedirVigilia('grande', hr.clase, v.cuerpo, v.eq, v.firma, K, prio);
@@ -138,12 +139,14 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
   let gestoListo = true; for (let f = 0; f < SEL_ENT; f++) if (!p.crudos[f]) { gestoListo = false; break; }
   const want = cuadroVigilia(tc, gestoListo);
   const fd = want.gesto ? want.f : cercano(p, want.f, SEL_ENT, SEL_N);
-  const q = fd !== null ? cuadroV(p, fd) : null;
+  // (prueba de movimiento B: el héroe del 3D horneado de cerca, el mismo que camina en el mundo)
+  const bB = modoB() ? cuadrosHeroe(hr.clase, 'muneco26', 'so') : null, hayB = !!bB?.length;
+  const q = hayB ? null : fd !== null ? cuadroV(p, fd) : null;
   // sin ningún cuadro del reposo todavía: el boceto (el arranque del reposo a media K, sale en un segundo)
-  const qb = q ? null : bocetoV(p);
-  if ((q || qb) && estado.tAp < 0) estado.tAp = tc < 0.15 ? 0 : tc;
+  const qb = q || hayB ? null : bocetoV(p);
+  if ((q || qb || hayB) && estado.tAp < 0) estado.tAp = tc < 0.15 ? 0 : tc;
   // la entrada: la luz sube desde la penumbra en 0,9 s desde que hay héroe que mostrar
-  const luzK = q || qb ? suave((tc - estado.tAp) / 0.9) : 0;
+  const luzK = q || qb || hayB ? suave((tc - estado.tAp) / 0.9) : 0;
   const pulF = 0.78 + 0.14 * Math.sin(t * 9.1) * Math.sin(t * 3.7 + 1) + 0.08 * Math.sin(t * 23);
   const aviva = 1 + 0.5 * Math.exp(-Math.max(0, tc - (estado.tAp < 0 ? tc : estado.tAp) - 0.25) * 3) * (q ? 1 : 0.3);
   // ---- la fogata: delante y a la izquierda de su cara (la luz horneada viene de ahí)
@@ -206,6 +209,9 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
       if (!gpu) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = luzK * Math.max(0, 0.1 + 0.55 * (pulF - 0.7)) * (0.8 + 0.4 * (aviva - 1)); c.drawImage(q.calor!, px - q.ax, py - q.ay); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
       // la penumbra de la entrada: la silueta oscura que se va con la luz
       if (luzK < 1) { c.globalAlpha = (1 - luzK) * 0.94; c.drawImage(q.sil!, px - q.ax, py - q.ay); c.globalAlpha = 1; }
+    } else if (hayB) {
+      const qB = bB![Math.floor(t * 5.4) % bB!.length], zz = K / 2.6;
+      if (dibujar(c, qB, px, py, zz) && luzK < 1) { c.globalAlpha = (1 - luzK) * 0.94; dibujarTenido(c, qB, px, py, '#0a0708', 1, zz); c.globalAlpha = 1; }
     } else {
       // todavía no está el grande: el de su carta (ya vestido, sale en un segundo) agrandado a puntos enteros y en la
       // penumbra; si tampoco, su silueta (la del mundo, con su equipo si el pintor ya la tiene)
@@ -405,6 +411,14 @@ const cartaDe = new Map<string, Pedido>();
 export function heroeCarta(h2: DatosHeroe, cx: number, piesY: number, alto: number, t: number, vivo: boolean, luz: number, i: number): boolean {
   const v = vestido(h2), m = ctx.getTransform(), s = m.a, meta = alto * s;
   const d = Math.max(1, Math.ceil(meta / (REF_C * 2))), K = Math.max(0.6, Math.round((meta / (REF_C * d)) * 20) / 20);
+  // (prueba de movimiento B: el héroe del 3D de cerca en la carta)
+  const bC = modoB() ? cuadrosHeroe(h2.clase, 'muneco14', 'so') : null;
+  if (bC?.length) {
+    const qB = bC[vivo ? Math.floor(t * 5.4 + i * 2) % bC.length : 0], X = Math.round(m.a * cx + m.e), Y = Math.round(m.d * piesY + m.f);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    const ok = dibujar(ctx, qB, X, Y, (K * d) / 1.4);
+    ctx.restore(); return ok;
+  }
   const p: Pedido = pedirVigilia('carta', h2.clase, v.cuerpo, v.eqMundo, v.firmaMundo, K, vivo ? 1.5 : 1);
   cartaDe.set(h2.id, p);
   const f0 = vivo ? Math.floor(t * 6 + i * 2) % CARTA_N : 0, f = cercano(p, f0, 0, CARTA_N);

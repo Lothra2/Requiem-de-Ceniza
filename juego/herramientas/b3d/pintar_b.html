@@ -798,7 +798,8 @@ function puntoDe(H, g, hb, p0) { const b = H.hueso[hb]; if (!b.userData.inv0) re
 const ALA_PLEGADA = { d1: [0.32, 0.9, -0.32], d2: [0.06, -0.96, -0.22], f: [[0.04, -0.98, -0.18], [0.1, -0.99, -0.08], [0.16, -0.98, 0.02], [0.22, -0.95, 0.08]] };
 const ALA_ABIERTA = { d1: [0.84, 0.48, -0.3], d2: [0.97, 0.16, -0.18], f: [[0.55, 0.83, -0.1], [0.9, 0.38, -0.14], [0.98, -0.12, -0.14], [0.74, -0.64, -0.12]] };
 function alaPuntos(s, e, A) {
-  const E = A.env ?? 1, t = Math.max(0, Math.min(1, e.a ?? 0));
+  // recoge: en el golpe el ala se encoge (A.recoge, cuánto) para no tapar el cuerpo
+  const E = (A.env ?? 1) * (1 - (A.recoge ?? 0) * (e.r ?? 0)), t = Math.max(0, Math.min(1, e.a ?? 0));
   const dir = (k, i) => { const p = i === undefined ? ALA_PLEGADA[k] : ALA_PLEGADA[k][i], o = i === undefined ? ALA_ABIERTA[k] : ALA_ABIERTA[k][i]; return V(p[0] * s, p[1], p[2]).lerp(V(o[0] * s, o[1], o[2]), t).normalize(); };
   const R = V(s * (A.rx ?? 0.09), A.ry ?? 1.37, A.rz ?? -0.12);
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -s * (e.c ?? 0) * 0.55, s * (e.b ?? 0) * 0.8, 'YXZ'));
@@ -1067,8 +1068,8 @@ FORMAS.campana = (H, P, r) => {
   H.anim.unshift((e) => { for (const [k, m] of H.rajas) { const v = e.acc === 'morir' && e.u > 0.04 + k * 0.025; m.scale.copy(v ? m.userData.esc : V(1e-4, 1e-4, 1e-4)); m.updateMatrixWorld(true); }
     if (e.acc !== 'morir') return; const u = e.u, R = Math.PI / 180;
     const ang = u < 0.22 ? 5 * Math.sin(u * 55) * (u / 0.22) : u < 0.6 ? 76 * Math.pow((u - 0.22) / 0.38, 2) : u < 0.74 ? 76 - 9 * Math.sin(Math.PI * (u - 0.6) / 0.14) : 76;
-    const b = H.hueso.root; b.updateMatrixWorld(true); const piv = V(0.06, 0, 0.53);
-    const M = new THREE.Matrix4().makeTranslation(piv.x, piv.y, piv.z).multiply(new THREE.Matrix4().makeRotationAxis(V(1, 0, 0.12).normalize(), ang * R)).multiply(new THREE.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
+    const b = H.hueso.root; b.updateMatrixWorld(true); const piv = V(0.53, 0, 0.08);
+    const M = new THREE.Matrix4().makeTranslation(piv.x, piv.y, piv.z).multiply(new THREE.Matrix4().makeRotationAxis(V(0.15, 0, 1).normalize(), -ang * R)).multiply(new THREE.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
     const N = M.multiply(b.matrixWorld.clone()); b.parent.updateMatrixWorld(true); new THREE.Matrix4().copy(b.parent.matrixWorld).invert().multiply(N).decompose(b.position, b.quaternion, b.scale); b.updateMatrixWorld(true); H.raiz.updateMatrixWorld(true); });
   // la estola que cae del cuello
   for (const s of [1, -1]) pieza(H, 'spine_03', caja(0.06, 0.45, 0.012), 'j2_estola', V(s * 0.06, 1.2, H.zF(s * 0.06, 1.2) + 0.01), [0.08, 0, s * 0.05], [1, 1, 1], 0.05);
@@ -1076,6 +1077,7 @@ FORMAS.campana = (H, P, r) => {
   for (const s of ['l', 'r']) pieza(H, 'lowerarm_' + s, cil(0.042, 0.042, 0.06, 10), 'j2_hierro', P('hand_' + s).add(V(s === 'l' ? -0.06 : 0.06, 0, 0)), [0, 0, Math.PI / 2], [1, 1, 1], 0.05, 1);
   const g = grupoEn(H, 'root');
   H.anim.push((e) => { const L = []; for (const s of ['l', 'r']) { const m = huesoEn(H, g, 'hand_' + s); const sx = s === 'l' ? 1 : -1; const f = g.worldToLocal(H.raiz.localToWorld(V(sx * 0.62 + 0.05 * Math.sin(e.u * TAU), e.suelo ?? 0, 0.1 + 0.08 * Math.cos(e.u * TAU)))); L.push(...cadenaG(comba(m, f, 0.12, 9), 0.05, 0.009, 'j2_hierro', 0, 1)); }
+    if (e.acc === 'morir' && e.u > 0.58) for (let i = 0; i < 2; i++) { const k = Math.min(1, (e.u - 0.58 - i * 0.12) / 0.4); if (k <= 0) continue; const gg = new THREE.TorusGeometry(0.4 + k * 1.3, 0.02 * (1 - k) + 0.006, 3, 32); gg.rotateX(Math.PI / 2); gg.translate(0, (e.suelo ?? 0) + 0.02, 0); gg.applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(H.raiz.matrixWorld)); L.push([gg, 'j2_espuma', 0.1 - k * 0.3, 0]); }
     if (e.acc === 'especial' || e.acc === 'lanzar') for (let i = 0; i < 3; i++) { const k = ((e.u * 1.5 + i / 3) % 1); const gg = new THREE.TorusGeometry(0.6 + k * 1.0, 0.018 * (1 - k) + 0.006, 3, 32); gg.rotateX(Math.PI / 2); gg.translate(0, (e.suelo ?? 0) + 0.02, 0); L.push([gg, 'j2_bio', 0.1 - k * 0.3, 2]); }
     rellenar(g, L); });
 };
@@ -1103,7 +1105,7 @@ FORMAS.madre_cienaga = (H, P, r) => {
   // las seis enredaderas con espinas que se retuercen (de la espalda y del montículo)
   const g = grupoEn(H, 'root');
   H.anim.unshift((e) => { if (e.acc !== 'morir') return; const k = suave01((e.u - 0.12) / 0.75), pe = H.hueso.pelvis; // se hunde en su barro
-    const p = pe.getWorldPosition(V()); p.y -= 1.2 * k; pe.position.copy(pe.parent.worldToLocal(p)); pe.updateMatrixWorld(true); H.raiz.updateMatrixWorld(true); });
+    const p = pe.getWorldPosition(V()); p.y -= 1.55 * k; pe.position.copy(pe.parent.worldToLocal(p)); pe.updateMatrixWorld(true); H.raiz.updateMatrixWorld(true); });
   H.anim.push((e) => { const L = [], su = e.suelo ?? 0; const latigo = e.acc === 'atacar' ? camp(e.u, 0.3, 0.85) : 0;
     const cae = e.acc === 'morir' ? suave01((e.u - 0.2) / 0.7) : 0;
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.5, b0 = V(Math.sin(a) * 0.45, su + 0.35 + (i % 2) * 0.1, Math.cos(a) * 0.35 - 0.1); const pts = [b0];
@@ -1113,8 +1115,8 @@ FORMAS.madre_cienaga = (H, P, r) => {
       for (let k = 0; k + 1 < pts.length; k++) { const t = k / pts.length; L.push([tuboG(pts[k], pts[k + 1], 0.045 * (1 - t) + 0.01, 0.045 * (1 - t - 0.1) + 0.008, 5), 'jf_enredadera', (k % 2) * 0.05, 0]);
         if (k % 2) L.push([prismaG(pts[k], V(Math.sin(k * 2.1 + i), 0.4, Math.cos(k * 1.7 + i)), 0.012, 0.06, 4), 'cu_hueso', 0, 1]); } }
     if (cae > 0) { // el barro se cierra encima: un charco que crece en lo alto del montículo y burbujas que revientan
-      L.push([esferaG(V(0, su + 0.16, -0.05), 0.42 * Math.min(1, cae * 1.3), 1, 0.22, 0.9, 12), 'jf_barro', 0.08, 0]);
-      for (let i = 0; i < 7; i++) { const b = ((e.u * 3 + i * 0.37) % 1), a = i * 2.4; L.push([esferaG(V(Math.sin(a) * 0.22, su + 0.2 + b * 0.04, Math.cos(a) * 0.18 - 0.05), 0.035 * cae * (1 - b), 1, 0.8, 1, 6), i % 2 ? 'jf_barro' : 'fuego_verde', 0.1, i % 2 ? 0 : 2]); } }
+      const hc = huesoEn(H, g, 'Head'); L.push([esferaG(V(hc.x * 0.8, su + 0.17, hc.z * 0.8 - 0.02), 0.45 * Math.min(1, cae * 1.3), 1, 0.2, 1, 12), 'jf_barro', 0.08, 0]);
+      for (let i = 0; i < 7; i++) { const b = ((e.u * 3 + i * 0.37) % 1), a = i * 2.4; L.push([esferaG(V(hc.x * 0.8 + Math.sin(a) * 0.22, su + 0.21 + b * 0.04, hc.z * 0.8 + Math.cos(a) * 0.18), 0.035 * cae * (1 - b), 1, 0.8, 1, 6), i % 2 ? 'jf_barro' : 'fuego_verde', 0.1, i % 2 ? 0 : 2]); } }
     // el especial infla el buche y eructa la nube de veneno
     const kb = e.acc === 'especial' ? camp(e.u, 0.05, 0.75) : e.acc === 'lanzar' ? camp(e.u, 0.1, 0.6, 0.4) : 0; H.buche.scale.copy(H.buche.userData.esc).multiplyScalar(1 + 0.4 * kb); H.buche.updateMatrixWorld(true);
     if (e.acc === 'especial' && e.u > 0.5) { const k = (e.u - 0.5) / 0.5, bo = huesoEn(H, g, 'Head', V(0, -0.1, 0)); for (let i = 0; i < 9; i++) { const a = i * 2.3; L.push([esferaG(bo.clone().add(V(Math.sin(a) * 0.4 * k, 0.1 * Math.cos(a * 2), 0.35 + 0.9 * k + Math.cos(a) * 0.2 * k)), 0.08 + 0.22 * k * (0.6 + 0.4 * Math.sin(i)), 1, 0.8, 1, 7), 'fuego_verde', -0.1 - 0.3 * k, 2]); } }
@@ -1146,7 +1148,7 @@ FORMAS.ozmaren = (H, P, r) => {
       const su = huesoEn(H, gs, 'root'); const f = gs.localToWorld(V(sx * 0.4, (e.suelo ?? 0) + 0.02, 0.4 + 0.1 * Math.sin(e.u * TAU + sx))); L.push(...cadenaG(comba(mano, g.worldToLocal(f), 0.15, 10), 0.06, 0.012, 'jf_hierro_rojo', 0, 2)); void su; }
     // las llamas en las puntas de los cuernos y los hombros
     for (const p of H.puntas) L.push(...llamasG(puntoDe(H, g, 'Head', p), 0.22, 0.05, 3, e.u, p.x * 10));
-    for (const s of ['l', 'r']) L.push(...llamasG(huesoEn(H, g, 'upperarm_' + s, V(0, 0.14, -0.03)), 0.45, 0.09, 5, e.u, s === 'l' ? 1 : 2));
+    for (const s of ['l', 'r']) L.push(...llamasG(huesoEn(H, g, 'upperarm_' + s, V(0, 0.14, -0.03)), 0.3, 0.06, 5, e.u, s === 'l' ? 1 : 2));
     rellenar(g, L.filter((x) => x[0]));
     // el especial abre el pecho: las costillas giran hacia afuera sobre su arranque, el hueco arde y la brasa sale del pecho
     const k = e.acc === 'especial' ? suave01((e.u - 0.08) / 0.3) * (1 - suave01((e.u - 0.8) / 0.2)) : e.acc === 'lanzar' ? camp(e.u, 0.2, 0.85, 0.45) : 0;
@@ -1154,9 +1156,9 @@ FORMAS.ozmaren = (H, P, r) => {
     for (const c of costillas) { const th = c.s * k * (1.45 + 0.1 * Math.sin(c.k * 2.3)), rotY = (v) => { const d = v.clone().sub(c.T); return c.T.clone().add(V(d.x * Math.cos(th) + d.z * Math.sin(th), d.y, -d.x * Math.sin(th) + d.z * Math.cos(th))); };
       const S = rotY(c.S), M = rotY(c.M); C.push([tuboG(c.T, M, 0.017, 0.015, 5), 'jf_costilla', 0.05 - c.k * 0.02, 1], [tuboG(M, S, 0.015, 0.011, 5), 'jf_costilla', 0.08 - c.k * 0.02, 1], [esferaG(S, 0.014), 'jf_costilla', 0.1, 1]); }
     C.push([esferaG(V(0, 1.27, pechoZ - 0.01), 0.15, 0.75 + 0.35 * k, 1.05 + 0.2 * k, 0.25, 10), 'jf_brasa_honda', -0.1 + 0.2 * k, 2]); // el hueco del pecho
-    const cz = pechoZ - 0.02 + 0.3 * k * k, rr = 0.085 * (1 + 0.9 * k);
+    const cz = pechoZ - 0.02 + 0.32 * k * k, rr = 0.085 * (1 + 1.1 * k);
     C.push([esferaG(V(0, 1.27 + 0.03 * k, cz), rr, 1, 1.1, 0.85, 10), 'cu_lava', 0.05 * Math.sin(e.u * TAU * 3), 2], [esferaG(V(0, 1.28, cz + rr * 0.4), rr * 0.45, 1, 1, 1, 8), 'cu_ojo_brasa', 0.2, 2]);
-    if (k > 0.1) { C.push(...llamasG(V(0, 1.3, cz), 0.5 * k, 0.15 * k, 6, e.u, 9)); for (let i = 0; i < 8; i++) { const a = i * 0.785 + e.u * 6, d = 0.15 + 0.35 * k * ((i * 0.37 + e.u * 2) % 1); C.push([esferaG(V(Math.sin(a) * d, 1.27 + Math.cos(a) * d * 0.7, cz + 0.05 + d * 0.3), 0.018, 1, 1, 1, 5), 'fuego', 0.1, 2]); } }
+    if (k > 0.1) { C.push(...llamasG(V(0, 1.27 + rr * 0.7, cz - 0.02), 0.22 * k, 0.05 * k, 4, e.u, 9)); for (let i = 0; i < 8; i++) { const a = i * 0.785 + e.u * 6, d = 0.15 + 0.35 * k * ((i * 0.37 + e.u * 2) % 1); C.push([esferaG(V(Math.sin(a) * d, 1.27 + Math.cos(a) * d * 0.7, cz + 0.05 + d * 0.3), 0.018, 1, 1, 1, 5), 'fuego', 0.1, 2]); } }
     rellenar(gc, C); });
 };
 /** Aun-Saar, el Dios Sediento: torso de mármol con oro fundido y grietas de vacío, la boca vertical del pecho, el faldón en punta,
@@ -1298,6 +1300,19 @@ FORMAS.sirena = (H, P, r) => { // la cola de peces muertos: baja de la cadera al
     rellenar(g, L); });
 };
 
+/** (B5) Volcar el cuerpo entero sobre un punto del piso (la estatua que se viene abajo): `cu.vuelco` = { pivote, eje, ang }. Con la
+ *  curva de peso (tiembla, cae acelerando, golpea y rebota) y al final apoyado en el piso, no metido ni flotando. */
+function vuelco(e) {
+  const V0_ = H.cu.vuelco; if (!V0_ || e.acc !== 'morir') return; const u = e.u;
+  const kc = u < 0.28 ? 0 : u < 0.62 ? Math.pow((u - 0.28) / 0.34, 2) : 1 - 0.1 * Math.max(0, Math.sin(Math.PI * (u - 0.62) / 0.16)) * (u < 0.78 ? 1 : 0);
+  const b = H.hueso.root; b.updateMatrixWorld(true); const piv = V(...V0_.pivote);
+  const M = new THREE.Matrix4().makeTranslation(piv.x, piv.y, piv.z).multiply(new THREE.Matrix4().makeRotationAxis(V(...V0_.eje).normalize(), V0_.ang * Math.PI / 180 * kc)).multiply(new THREE.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
+  b.parent.updateMatrixWorld(true); const N_ = M.clone().multiply(b.matrixWorld.clone()); new THREE.Matrix4().copy(b.parent.matrixWorld).invert().multiply(N_).decompose(b.position, b.quaternion, b.scale); b.updateMatrixWorld(true); H.raiz.updateMatrixWorld(true);
+  // que lo de más abajo quede apoyado en el piso
+  let lo = Infinity; for (const n of ['Head', 'neck_01', 'spine_03', 'spine_02', 'upperarm_l', 'upperarm_r', 'pelvis']) lo = Math.min(lo, H.hueso[n].getWorldPosition(V()).y);
+  const dy = (lo - ((e.suelo ?? 0) + (V0_.radio ?? 0.16))) * Math.min(1, kc * 1.2);
+  const w = b.getWorldPosition(V()); w.y -= dy; b.position.copy(b.parent.worldToLocal(w)); b.updateMatrixWorld(true); H.raiz.updateMatrixWorld(true);
+}
 /** Llamado desde __armar: las alas, la forma propia y lo que hace falta para mover las piezas por cuadro. */
 function formasB(H, P, r) {
   H.anim = [];
@@ -1312,12 +1327,16 @@ function formasB(H, P, r) {
 }
 /** Por cuadro, con el cuerpo ya en su pose (raíz sin escala ni giro): lo que se rearma, los huesos que se encogen y el porte del cuadro. */
 function animarB(pd, fi) {
+  H.raiz.position.set(0, 0, 0); H.raiz.updateMatrixWorld(true); // (el cuadro anterior la dejó alzada: acá todo va en el marco del maniquí)
+  // el hueso raíz no lo mueve ningún clip (solo su posición): lo que le haga un cuadro (volcar) no puede quedar para el siguiente
+  { const b = H.hueso.root; if (b) { const r0 = (b.userData.rep ||= [b.position.clone(), b.quaternion.clone(), b.scale.clone()]); b.quaternion.copy(r0[1]); b.scale.copy(r0[2]); b.updateMatrixWorld(true); } }
   const e = { ...(pd.est?.[fi] || {}), acc: pd.acc, u: pd.est?.[fi]?.u ?? 0 };
   e.suelo = -(pd.elevar || 0) * 0.917 / 31 + (e.baja || 0); // el piso en metros del maniquí (lo que flota se alza; al morir baja)
   if (e.porte) aplicarPorte({ x: e.porte }, 'x');
   if (e.baja) H.bajada += e.baja;
   for (const hb of H.cu.encoger || []) if (H.hueso[hb]) H.hueso[hb].scale.setScalar(1e-3);
   for (const [hb, k] of Object.entries(H.cu.escalaHueso || {})) if (H.hueso[hb]) H.hueso[hb].scale.setScalar(k);
+  H.raiz.updateMatrixWorld(true); vuelco(e);
   H.raiz.updateMatrixWorld(true);
   for (const f of H.anim || []) f(e);
   H.raiz.updateMatrixWorld(true);
@@ -1429,6 +1448,8 @@ window.__cuadros = (pd) => {
     H.raiz.scale.setScalar(ESC * (pd.escala || 1)); H.raiz.rotation.y = (90 - (pd.sinEspejo ? grados : 90 - grados)) * Math.PI / 180; H.raiz.position.set(0, (pd.elevar || 0) * (H.cu.alto ?? 1) - H.bajada * ESC * (pd.escala || 1), 0);
     luz.position.copy((pd.sinEspejo ? LUZ : V(LUZ.z, LUZ.y, LUZ.x)).clone().multiplyScalar(100));
     H.raiz.updateMatrixWorld(true); ponerSangre(pd.sangre ? pd.sangre[fi] : null); tensarArco(pd.tensa ? pd.tensa[fi] : 0); lucesVista(pd.sinEspejo ? LUZ : V(LUZ.z, LUZ.y, LUZ.x));
+    // (B5) lo que se hunde (la Madre Ciénaga en su barro) se corta en el piso: lo de abajo no se ve
+    if (H.cu.recortarSuelo) { rend.localClippingEnabled = true; const pl = [new THREE.Plane(V(0, 1, 0), 0.01)]; for (const m of [MAT_ID, MAT_LUZ, MAT_HONDO]) m.clippingPlanes = pl; }
     pasada(MAT_ID, bufs.id); pasada(MAT_LUZ, bufs.luz); pasada(MAT_HONDO, bufs.hondo);
     let hoja = null;
     // la hoja: del puño a la punta, y el tramo vivo (lo que arde o se hiela: la hoja, la cabeza del hacha, el remate del báculo)
@@ -1438,7 +1459,8 @@ window.__cuadros = (pd) => {
       if (g) { const [u0, u1] = H.arma.vivo || [0.12, 1]; hoja.push(0, ...enCuadro(V(0, H.arma.largo * u0, 0).applyMatrix4(g.matrixWorld)), ...enCuadro(V(0, H.arma.largo * u1, 0).applyMatrix4(g.matrixWorld))); }
       hoja = hoja.map((x) => Math.round(x)); }
     const cmp = componer(TAM, SS, ox, oy, pd, hoja);
-    let tapa; if (pd.medirAlas && H.alas) tapa = tapaAlas(); // (B5) cuánto del cuerpo tapan las alas en este cuadro
+    let tapa; if (pd.medirAlas && H.alas) tapa = tapaAlas();
+    for (const m of [MAT_ID, MAT_LUZ, MAT_HONDO]) m.clippingPlanes = null; // (B5) cuánto del cuerpo tapan las alas en este cuadro
     out.push({ dir, t, ...cmp, hoja, pies, tapa });
   }
   return out;

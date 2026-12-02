@@ -814,7 +814,7 @@
     "sinOjos": true,
     "elevar": 10,
     "vuela": true,
-    "alto": 1.394
+    "alto": 1.437
    },
    "alas": {
     "tipo": "plumas",
@@ -823,7 +823,8 @@
     "env": 1.0,
     "rotas": -1,
     "ancho": 2.2,
-    "alza": 0.12
+    "alza": 0.12,
+    "recoge": 0.35
    },
    "forma": "angel"
   },
@@ -1011,7 +1012,7 @@
   },
   "jefe_rey_sin_sombra": {
    "cuerpo": {
-    "alto": 1.75,
+    "alto": 1.85,
     "ancho": 1.05,
     "musculo": 0.5,
     "demacrado": true,
@@ -1077,7 +1078,7 @@
   "jefe_campana_ahoga": {
    "cuerpo": {
     "genero": "m",
-    "alto": 1.95,
+    "alto": 2.0,
     "ancho": 1.15,
     "grasa": 0.6,
     "musculo": 0.2,
@@ -1129,7 +1130,8 @@
     "grosor": 1.25,
     "escalaHueso": {
      "spine_01": 1.45
-    }
+    },
+    "recortarSuelo": true
    },
    "forma": "madre_cienaga"
   },
@@ -1209,6 +1211,20 @@
     "grosor": 1.7,
     "escalaHueso": {
      "spine_01": 1.35
+    },
+    "vuelco": {
+     "pivote": [
+      0,
+      -0.28,
+      0.05
+     ],
+     "eje": [
+      1,
+      0,
+      0.7
+     ],
+     "ang": 84,
+     "radio": 0.22
     }
    },
    "forma": "aun_saar"

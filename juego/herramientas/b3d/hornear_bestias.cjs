@@ -10,6 +10,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const { abrir } = require('./navegador.cjs');
 const SALIDA = process.env.CUADROS_B || '/tmp/requiem-pruebas/b/cuadros';
 const PIEZAS = process.env.PIEZAS_B || '/tmp/requiem-pruebas/b/bestias_piezas';
+let LUM_VIEJO = {}; try { LUM_VIEJO = JSON.parse(fs.readFileSync(path.join(__dirname, 'lum_viejo.json'), 'utf8')); } catch { /* sin calibrar */ }
 const RUMBO = { se: 0, s: 45, so: 90, o: 135, no: 180, n: 225, ne: 270, e: 315 };
 const ACCS_SOLO = process.env.ACCS ? process.env.ACCS.split(',') : null;
 const IDS = ['thor_0', 'thor_1', 'thor_2', 'thor_3', 'thor_4', 'thor_5', 'lobo_sombrio', 'lobo_druida', 'oso_pardo', 'perro_infernal', 'jabali_demonio', 'arana_cueva', 'arana_reina', 'escorpion_gigante', 'cangrejo_cripta', 'cangrejo_relicario', 'gusano_de_arena', 'murcielago_gigante', 'dragon_oseo', 'mano_dorada', 'golem_de_piedra'];
@@ -43,6 +44,15 @@ async function hornear(p, id) {
   const meta = fs.existsSync(metaF) && !process.env.FORZAR ? JSON.parse(fs.readFileSync(metaF, 'utf8')) : { grupo: 'm', acc: {} };
   meta.grupo = 'm'; if (Object.keys(datos.zb).length) meta.zb = datos.zb;
   const S = { ...(SUELTA[id] || { tipo: 'sangre', mat: 'sangre' }), semilla: hashId(id) & 0xffff };
+  // la exposición de cada bestia: la luz media de su reposo en los 8 rumbos igual a la del sprite de siempre (lum_viejo.json,
+  // de lum_viejo.py), así se lee igual de bien en la penumbra de una cueva. Entre 0,85 y 1,45 (EXPO=1 la apaga).
+  let expo = 1;
+  if (process.env.EXPO !== '1' && LUM_VIEJO[id]) {
+    const q = datos.acc.quieto, rumbos8 = Object.fromEntries(Object.entries(RUMBO)), base = { cuadros: [q[0]], rumbos: rumbos8, tam: 400, oyPx: 300, ss: 3, clave: id + '/_expo' };
+    for (let k = 0; k < 3; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo });
+      const l = r.reduce((a, c) => a + c.lum, 0) / r.length; expo = Math.max(0.85, Math.min(1.45, expo * Math.pow(LUM_VIEJO[id] / l, 1.15))); }
+    meta.expo = +expo.toFixed(3); console.log('  ', id, 'exposición', meta.expo);
+  }
   for (const [acc, dirs] of Object.entries(datos.claves)) {
     if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
     if (meta.acc[acc] && !ACCS_SOLO && !process.env.FORZAR) continue;
@@ -58,7 +68,7 @@ async function hornear(p, id) {
       res = [];
       // de a pocos cuadros (las respuestas traen los PNG)
       for (let i0 = 0; i0 < cuadros.length; i0 += 4) {
-        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente' });
+        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, expo, grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente' });
         for (const c of r) res.push({ ...c, i: c.i + i0 });
       }
       if (!res.some((c) => c.toca)) break; tam = par(tam * 1.3); oyPx = Math.round(oyPx * 1.15);

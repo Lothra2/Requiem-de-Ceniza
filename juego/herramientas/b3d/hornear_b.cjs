@@ -178,10 +178,10 @@ const ESPELL = [['Spell_Simple_Enter', 0.1], ['Spell_Simple_Shoot', 0, undefined
 Object.assign(MOV_ENEMIGO, {
   abadesa: { quieto: 'Idle_Lantern_Loop', caminar: WF, atacar: [['Punch_Jab', 0.05, undefined, 'g']], porte: { '*': { pecho: 4, cabeza: -4 } } },
   senor_demonio: { quieto: 'Idle_Loop', caminar: mez([WC, 0.6], [WL, 0.4]), atacar: { hachazo: HZ }, porte: { '*': { pecho: 16, abre: 12, agacha: 8, hombros: -8, cabeza: -8 } } },
-  demonio_alado: { quieto: 'Idle_Loop', caminar: mez([WC, 0.6], [WL, 0.4]), atacar: [[ZS, 0.2, 1.5]], especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -26, cabeza: -30, hombros: -14, codos: 85 } },
+  demonio_alado: { quieto: 'Idle_Loop', caminar: mez([WC, 0.6], [WL, 0.4]), atacar: [['Punch_Cross', 0.05, undefined, 'g'], ['Punch_Cross', 0.5, 0.95]], especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -26, cabeza: -30, hombros: -14, codos: 85 } },
     porte: { '*': { pecho: 22, abre: 12, agacha: 10, hombros: -8, adelante: 12, cabeza: -12 } }, morir: MUERTE.vuela },
   gargola: { quieto: 'Crouch_Idle_Loop', caminar: 'Crouch_Fwd_Loop', atacar: [[ZS, 0.2, 1.5]], porte: { '*': { pecho: 26, adelante: 30, cabeza: -22, abre: 14, agacha: 6 }, atacar: { agacha: 48, pecho: 34, abre: 20 }, herido: { agacha: 52, pecho: 30, abre: 18 } }, morir: MUERTE.atras },
-  angel_sediento: { quieto: 'Idle_Loop', caminar: WF, correr: WF, atacar: [[ZS, 0.2, 1.5]], porte: { '*': { pecho: 10, adelante: 12, cabeza: 6 }, correr: { pecho: 22 } }, morir: MUERTE.atras },
+  angel_sediento: { quieto: 'Idle_Loop', caminar: WF, correr: WF, atacar: [['Punch_Jab', 0.05, undefined, 'g']], porte: { '*': { pecho: 10, adelante: 12, cabeza: 6 }, correr: { pecho: 22 } }, morir: MUERTE.atras },
   guardian_halo: { quieto: 'Idle_Loop', caminar: WF, correr: 'Jog_Fwd_Loop', atacar: [['Sword_Regular_B', 0, undefined, 'g'], ['Sword_Regular_B_Rec', 0, 0.7]], porte: { '*': { pecho: -3, abre: 5, cabeza: -3 } }, morir: MUERTE.atras },
   ahogado_campanero: { quieto: 'Idle_Loop', caminar: mez([Z, 0.4], [WL, 0.6]), correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Regular_A' }, porte: { '*': { ladeoCab: 12, cabeza: -10, cuello: -6, pecho: 2, adelante: 6, abre: 6 } }, morir: MUERTE.vuela },
   marinero_percebe: { atacar: { hachazo: 'Sword_Regular_A' }, morir: MUERTE.atras, quieto: 'Idle_Loop', caminar: mez([WF, 0.6], [Z, 0.4]), porte: { '*': { pecho: 8, cabeza: 10, ladeoCab: -8, hombros: 6 } } },
@@ -199,11 +199,11 @@ Object.assign(MOV_ENEMIGO, {
   jefe_campana_ahoga: { quieto: 'Zombie_Idle_Loop', caminar: 'Idle_Talking_Loop', atacar: [[ZS, 0.2, 1.5]], especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { cabeza: -26, pecho: -12, codos: 80, hombros: -10 } },
     porte: { '*': { pecho: 2, cabeza: -6, codos: 38 } }, morir: [['Zombie_Idle_Loop', 0, 1.2]], morirPorte: { pecho: 22, cabeza: 26, adelante: 40, codos: -20 } },
   jefe_madre_cienaga: { quieto: 'Zombie_Idle_Loop', caminar: 'Zombie_Idle_Loop', atacar: [[ZS, 0.2, 1.5]], especial: ['Idle_Rail_Call', 0.2, 1.9], estPorte: { especial: { pecho: -26, cabeza: -30 } },
-    porte: { '*': { pecho: 16, cuello: 0, cabeza: -32, hombros: 10, adelante: 38, codos: 18 } }, morir: [['Zombie_Idle_Loop', 0, 1.2]], morirPorte: { adelante: 80, cabeza: -30, pecho: -12, codos: 15 } },
+    porte: { '*': { pecho: 16, cuello: 0, cabeza: -32, hombros: 10, adelante: 38, codos: 18 } }, morir: [['Zombie_Idle_Loop', 0, 1.2]], morirPorte: { adelante: 70, cabeza: -10, pecho: -32, codos: 15 } },
   jefe_ozmaren: { quieto: 'Idle_Loop', caminar: mez([WC, 0.6], [WL, 0.4]), atacar: { hachazo: HZ }, especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -24, cabeza: -26, hombros: -12, codos: 80 } },
     herido: { herido: 'Hit_Knockback' }, porte: { '*': { pecho: 20, abre: 18, agacha: 14, hombros: -8, cabeza: -14, codos: 12 } }, morir: MUERTE.atras },
   jefe_aun_saar: { quieto: 'Idle_Loop', caminar: 'Idle_Loop', atacar: ESPELL, especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -16, cabeza: -22 } },
-    porte: { '*': { pecho: -6, cabeza: -6, codos: 40, hombros: -6 } }, morir: [['Idle_Loop', 0, 1.2]], morirPorte: { pecho: 62, cabeza: 28, cuello: 10, codos: 25 }, morirCurva: 'peso' },
+    porte: { '*': { pecho: -6, cabeza: -6, codos: 40, hombros: -6 } }, morir: [['Idle_Loop', 0, 1.2]], morirPorte: { pecho: 24, cabeza: 22, codos: 30 }, morirCurva: 'peso' },
 });
 /** El estado de las alas en cada cuadro: `a` abre, `b` alza (el aleteo), `c` barre atrás. Lo que vuela aletea despacio al caminar. */
 function alaDe(acc, u, uk, vuela, rep = 0.06, alz = 0) {
@@ -212,8 +212,10 @@ function alaDe(acc, u, uk, vuela, rep = 0.06, alz = 0) {
     case 'quieto': return vuela ? { a: 0.55, b: alz + 0.3 * S(TAU * u) } : { a: rep + 0.04 * S(TAU * u), b: alz + 0.06 * S(TAU * u) };
     case 'caminar': return vuela ? { a: 0.72, b: alz * 0.6 + 0.55 * S(TAU * u) } : { a: Math.max(0.12, rep * 0.85), b: alz + 0.08 * S(2 * TAU * u) };
     case 'correr': return vuela ? { a: 0.85, b: 0.6 * S(2 * TAU * u), c: 0.25 } : { a: 0.25, b: 0.15 * S(2 * TAU * u), c: 0.5 };
-    case 'atacar': if (!vuela) { const k = u <= uk ? sv(u / uk) : 1 - sv((u - uk) / (1 - uk)); return { a: Math.max(0.1, rep * (1 - 0.6 * k)), b: alz * (1 - k), c: 0.6 * k }; } // (en el golpe las alas se recogen: el cuerpo gira y no barren)
-      return u <= uk ? { a: 0.15 + 0.85 * sv(u / uk), b: 0.55 * sv(u / uk) } : { a: 1 - 0.85 * sv((u - uk) / (1 - uk)), b: 0.55 - 1.1 * sv((u - uk) / 0.3) + 0.55 * sv((u - uk - 0.3) / 0.4) };
+    case 'atacar': { // en el golpe las alas se recogen detrás de la espalda (el cuerpo gira mucho y abiertas lo tapaban): salen del
+      // reposo, quedan plegadas y altas mientras pega y vuelven al final
+      const r0 = vuela ? { a: 0.55, b: alz } : { a: rep, b: alz }, k = sv(Math.min(1, u / 0.22)) * (1 - sv((u - 0.86) / 0.14));
+      return { a: r0.a + (0.08 - r0.a) * k, b: r0.b + (0.75 - r0.b) * k, c: 0.1 * k, r: k }; }
     case 'lanzar': case 'especial': { const a = sv(u / 0.3) * (1 - 0.75 * sv((u - 0.82) / 0.18)); return { a: Math.max(0.08, a), b: (acc === 'especial' ? 0.5 : 0.3) * S(2 * TAU * u) * a }; }
     case 'herido': return { a: 0.12 + 0.45 * S(Math.PI * u), b: -0.4 * S(Math.PI * u), c: 0.3 };
     case 'morir': return { a: Math.min(1, u / 0.22) * (1 - 0.2 * sv((u - 0.6) / 0.4)), b: 0.4 - 1.0 * sv((u - 0.2) / 0.6) };
@@ -235,7 +237,7 @@ function estDe(e, acc, n) {
     if (acc === 'morir') { // 'peso': tiembla quieto, cae con la gravedad (se acelera), golpea el piso y rebota una vez
       const kc = mv.morirCurva === 'peso' ? (u < 0.28 ? 0 : u < 0.62 ? Math.pow((u - 0.28) / 0.34, 2) : 1 - 0.1 * Math.max(0, Math.sin(Math.PI * (u - 0.62) / 0.16)) * (u < 0.78 ? 1 : 0)) : suave(u * 1.25);
       if (mv.morirPorte) o.porte = por(mv.morirPorte, kc); if (mv.morirCurva === 'peso' && u < 0.3) o.porte = { ...(o.porte || {}), ladeo: 3 * Math.sin(u * 70) * (u / 0.3) };
-      if (cu.elevar) o.baja = elev * 0.917 / 31 * (mv.morirCurva === 'peso' ? kc : suave((u - 0.1) / 0.6)); } // (solo los de B5: lo que ya flotaba muere como antes)
+      if (cu.elevar && !cu.vuelco) o.baja = elev * 0.917 / 31 * (mv.morirCurva === 'peso' ? kc : suave((u - 0.1) / 0.6)); } // (solo los de B5: lo que ya flotaba muere como antes)
     return o;
   });
 }
@@ -396,7 +398,8 @@ function sangreDe(acc, n, e) {
 async function hornear(p, e, durs) {
   const dir = path.join(SALIDA, e.id); fs.mkdirSync(dir, { recursive: true });
   const metaF = path.join(dir, 'meta.json');
-  const meta = fs.existsSync(metaF) && !process.env.FORZAR ? JSON.parse(fs.readFileSync(metaF, 'utf8')) : { grupo: e.grupo, acc: {} };
+  // con ACCS se rehacen solo esas acciones: lo demás del meta se guarda aunque vaya FORZAR
+  const meta = fs.existsSync(metaF) && (!process.env.FORZAR || ACCS_SOLO) ? JSON.parse(fs.readFileSync(metaF, 'utf8')) : { grupo: e.grupo, acc: {} };
   const cu = e.def.cuerpo || {};
   const r = await p.evaluate((d) => window.__armar(d), { cuerpo: cu, equipo: e.def.equipo || {}, liso: true, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
   const alto = cu.alto ?? 1;

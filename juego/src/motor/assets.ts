@@ -51,6 +51,8 @@ async function capaDeModo() {
     Object.assign(base, capa); M[k] = base;
   }
   for (const k of ['za', 'zb', 'pies']) if (c[k]) Object.assign((M[k] ??= {}), c[k]);
+  // (modo B: las recetas y los diseños de los héroes para pintarlos en vivo con su equipo, motor/pintor_b.ts)
+  if (c.recetas) (globalThis as any).__capaB = { recetas: c.recetas, disenos: c.disenos ?? {}, version: c.versionB ?? '' };
   (globalThis as any).__capaModo = { modo, h: Object.keys(c.h ?? {}).length, m: Object.keys(c.m ?? {}).length };
 }
 export const manifiesto = () => man!;

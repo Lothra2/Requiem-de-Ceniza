@@ -87,7 +87,7 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   if (r.fs?.length) q = r.fs[fase % r.fs.length];
   else if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b' && cuadrosHeroe(d0.clase, 'muneco14', dir).length) {
     // (modo B: el héroe horneado de cerca, del tamaño más cercano al nicho, sin agrandar: nítido y a medida)
-    const z = K >= 1.75 ? 2.1 : 1.4, fs = cuadrosHeroe(d0.clase, z > 2 ? 'muneco21' : 'muneco14', dir);
+    const z = K >= 1.75 ? 2.1 : 1.4, ac = z > 2 ? 'muneco21' : 'muneco14', fs = cuadrosVivos(ac, dir) ?? cuadrosHeroe(d0.clase, ac, dir); // (con su equipo si ya está pintado)
     qm = fs[fase % Math.max(1, fs.length)] ?? null; s = 1; zB = z;
   }
   else { const fs = cuadrosVivos('quieto', dir) ?? cuadrosHeroe(d0.clase, 'quieto', dir); qm = fs[fase % Math.max(1, fs.length)] ?? null; s = Math.max(1, Math.round(K)); }

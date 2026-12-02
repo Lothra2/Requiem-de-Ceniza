@@ -71,6 +71,11 @@ export function yaPintado(clase: string, firma: string, acc: string, dir: string
 /** Pide pintar (o leer de la IndexedDB) una acción en un rumbo. Solo uno a la vez y nunca mientras trabaja el pintor del mundo. */
 export function pedir(j: Juego, acc: 'gesto' | 'morir', dir: string): Cuadro[] | null {
   const d = j.heroe.d, firma = firmaDe(j), k = claveDe(d.clase, firma, acc, dir);
+  // (modo B: el gesto y la caída son los del 3D, horneados con el diseño o pintados en vivo con el equipo; nunca el motor)
+  if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b') {
+    const fs = cuadrosVivos(acc, dir) ?? (firmaVisual(d) === 'base' ? cuadrosHeroe(d.clase, acc, dir) : null);
+    return fs?.length ? fs : null;
+  }
   const v = pintados.get(k);
   if (v !== undefined) return v === 'pintando' ? null : v;
   // (esperan a que el pintor de siempre termine: los dos a la vez se pelean los núcleos)
@@ -96,6 +101,7 @@ export function pedir(j: Juego, acc: 'gesto' | 'morir', dir: string): Cuadro[] |
 
 /** La muerte con intermedios en los 8 rumbos, de a uno, el que mira primero. */
 export function precalentarMorir(j: Juego, dir: string) {
+  if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b') return;
   if (W_().__morirSinPrecalentar || W_().__muerteVieja) return;
   const d = j.heroe.d, f = firmaDe(j), i0 = Math.max(0, D8.indexOf(dir));
   for (const n of [0, 1, -1, 2, -2, 3, -3, 4]) { const dd = D8[(i0 + n + 8) % 8]; if (pintados.get(claveDe(d.clase, f, 'morir', dd)) === undefined) { pedir(j, 'morir', dd); return; } }

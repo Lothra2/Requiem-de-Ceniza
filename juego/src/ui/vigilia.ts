@@ -140,7 +140,7 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
   const want = cuadroVigilia(tc, gestoListo);
   const fd = want.gesto ? want.f : cercano(p, want.f, SEL_ENT, SEL_N);
   // (prueba de movimiento B: el héroe del 3D horneado de cerca, el mismo que camina en el mundo)
-  const bB = modoB() ? cuadrosHeroe(hr.clase, 'muneco26', 'so') : null, hayB = !!bB?.length;
+  const bB = modoB() ? (cuadrosDeFirma(v.firmaMundo, 'muneco26', 'so') ?? cuadrosHeroe(hr.clase, 'muneco26', 'so')) : null, hayB = !!bB?.length;
   const q = hayB ? null : fd !== null ? cuadroV(p, fd) : null;
   // sin ningún cuadro del reposo todavía: el boceto (el arranque del reposo a media K, sale en un segundo)
   const qb = q || hayB ? null : bocetoV(p);
@@ -412,7 +412,7 @@ export function heroeCarta(h2: DatosHeroe, cx: number, piesY: number, alto: numb
   const v = vestido(h2), m = ctx.getTransform(), s = m.a, meta = alto * s;
   const d = Math.max(1, Math.ceil(meta / (REF_C * 2))), K = Math.max(0.6, Math.round((meta / (REF_C * d)) * 20) / 20);
   // (prueba de movimiento B: el héroe del 3D de cerca en la carta)
-  const bC = modoB() ? cuadrosHeroe(h2.clase, 'muneco14', 'so') : null;
+  const bC = modoB() ? (cuadrosDeFirma(v.firmaMundo, 'muneco14', 'so') ?? cuadrosHeroe(h2.clase, 'muneco14', 'so')) : null;
   if (bC?.length) {
     const qB = bC[vivo ? Math.floor(t * 5.4 + i * 2) % bC.length : 0], X = Math.round(m.a * cx + m.e), Y = Math.round(m.d * piesY + m.f);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;

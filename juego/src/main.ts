@@ -79,7 +79,7 @@ function empezarCine(acto: number, despues: () => void, clave = claveCine(acto))
   Sonido.musica('intro');
 }
 import { crearJuego, volcarBrasero, entrarZona, actualizar, usarHabilidad, habilidadDe, costoMana, DIR_VEC, caminarA, usarPocion, curarEnTiempo, recogerSuelo, abrirPortal, recalc, soltar, efecto, msg, particulas, olvidarZonas, anotarMapas, esDistancia, aspectoThor, thorDe, type Juego, type Monstruo, type Npc, type Suelo } from './juego/mundo';
-import { xpPara, nuevoHeroe, nivelHab, firmaVisual, equipoVisual, cuerpoDe, type DatosHeroe, type EnBolsa, nivelEnDificultad, volverAEmpezar } from './juego/heroe';
+import { xpPara, nuevoHeroe, nivelHab, firmaVisual, equipoDibujo, cuerpoDe, type DatosHeroe, type EnBolsa, nivelEnDificultad, volverAEmpezar } from './juego/heroe';
 import { botin, colorObj, crearObjeto } from './juego/objetos';
 import { mejoraCacheada } from './juego/mejora';
 import { controlTiro, abrirConLlave, pasoD2, tiro } from './juego/objetos_d2_mundo';
@@ -285,7 +285,7 @@ async function empezarPartida(d: DatosHeroe) {
   try { localStorage.setItem('marca.ultimo', String(d.id)); } catch { /* nada */ }
   // (flojo del héroe) el héroe del mundo se empieza a pintar ya, mientras carga la zona: la primera vez con un aspecto propio o
   // un equipo nuevo así sale antes (lo que falte va en silueta, render/heroe_cuadros.ts, nunca el héroe de otro)
-  if (!(window as any).__sinPrecalentarHeroe) pintarHeroe(d.clase, cuerpoDe(d), equipoVisual(d), firmaVisual(d));
+  if (!(window as any).__sinPrecalentarHeroe) pintarHeroe(d.clase, cuerpoDe(d), equipoDibujo(d), firmaVisual(d));
   olvidarZonas();
   // atajos: los que no tengan, se llenan con las habilidades aprendidas
   while (d.atajos.length < 10) d.atajos.push(null);
@@ -302,7 +302,7 @@ async function empezarPartida(d: DatosHeroe) {
       if (Math.hypot(cx + 0.5 - pos[0], cy + 0.5 - pos[1]) < 6) { jj.heroe.x = cx + 0.5; jj.heroe.y = cy + 0.5; jj.heroe.camino = null; jj.heroe.destino = null; }
       jj.monstruos = jj.monstruos.filter((m) => !!m.dueno || m.def.jefe || m.calidad >= 3 || Math.hypot(m.x - jj.heroe.x, m.y - jj.heroe.y) > 10);
     } }
-  pintarHeroe(d.clase, cuerpoDe(d), equipoVisual(d), firmaVisual(d));
+  pintarHeroe(d.clase, cuerpoDe(d), equipoDibujo(d), firmaVisual(d));
   if (!d.misiones.m1_hambre && d.nivel === 1) msg(j, ['Habla con el Maestre Odrán junto al fuego.', 'Speak with Master Odran by the fire.'], '#ffd080');
   // héroe nuevo: la carta del acto 1 antes de empezar
   if (d.acto === 1 && !Object.keys(d.misiones).length && !(d as any).vioCarta1) { (d as any).vioCarta1 = true; empezarEntreacto(0); }
@@ -949,7 +949,7 @@ function paso(dt: number) {
     case 'seleccion': {
       // el héroe elegido se pinta con su equipo (el mismo pintor del juego, así además queda listo en caché al entrar),
       // después de que la vigilia termine de pintar al grande (motor/vigilia.ts): los dos a la vez se peleaban los núcleos
-      if (heroes[sel] && !vigiliaOcupada()) { const d = heroes[sel]; const f = firmaVisual(d); if ((window as any).__firmaSel !== f) { (window as any).__firmaSel = f; pintarHeroe(d.clase, cuerpoDe(d), equipoVisual(d), f, 's'); } }
+      if (heroes[sel] && !vigiliaOcupada()) { const d = heroes[sel]; const f = firmaVisual(d); if ((window as any).__firmaSel !== f) { (window as any).__firmaSel = f; pintarHeroe(d.clase, cuerpoDe(d), equipoDibujo(d), f, 's'); } }
       const r = dibujarSeleccion(tiempo, heroes, sel);
       sel = r.sel;
       dibujarCursor('senalar');
@@ -1055,7 +1055,7 @@ function paso(dt: number) {
       if (progresoPintura < 1 && performance.now() - pistaRosetonT > 100) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(progresoPintura * 100)}%`, W / 2, E.tactil ? H - 6 : H - ALTO_HUD - 30, { tam: 11, color: '#a08050', alin: 'center' });
       // pintar al héroe nuevo si cambió el equipo
       const firma = firmaVisual(jj.heroe.d);
-      if (firma !== (jj as any).firma) { (jj as any).firma = firma; accionPreferida(jj.heroe.acc); pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d), equipoVisual(jj.heroe.d), firma, jj.heroe.dir); }
+      if (firma !== (jj as any).firma) { (jj as any).firma = firma; accionPreferida(jj.heroe.acc); pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d), equipoDibujo(jj.heroe.d), firma, jj.heroe.dir); }
       procesarEventos(jj);
       // capa de combate de la música según cuántos monstruos despiertos hay cerca
       if (Math.floor(tiempo * 2) !== Math.floor((tiempo - dt) * 2)) { let n = 0; for (const m of jj.monstruos) if (!m.muerto && !m.dueno && m.estado === 'perseguir' && dist(m.x, m.y, jj.heroe.x, jj.heroe.y) < 12) n++; Sonido.combate(Math.min(1, n / 6)); }

@@ -5,8 +5,11 @@
 // segunda vez sale al toque. Mientras se pinta va el horneado de salida. Con el equipo de salida, lo horneado tal cual.
 // `__cadaverSalida` vuelve a lo de antes (siempre lo horneado).
 import type { Cuadro } from '../motor/assets';
-import { pintarSuelto, cuadrosDeFirma, progresoPintura } from '../motor/pintor';
-import { cuerpoDe, equipoVisual, firmaVisual, type CadaverGuardado, type DatosHeroe } from '../juego/heroe';
+import { pintarSuelto, pintarSueltoB, cuadrosDeFirma, progresoPintura } from '../motor/pintor';
+const modoB = () => (globalThis as { __modoAnim?: string }).__modoAnim === 'b';
+/** El último cuadro de morir pintado aparte: en el modo B con el 3D (su último cuadro), si no con el motor. */
+const ultimoMorir = (d: DatosHeroe, cu: any, firma: string, dir: string) => (modoB() ? pintarSueltoB(d.clase, cu, equipoDibujo(d), firma, 'morir', dir, [-1]) : pintarSuelto(cu, equipoVisual(d), 'morir', dir, 1, undefined, [ULTIMO_MORIR]));
+import { cuerpoDe, equipoVisual, equipoDibujo, firmaVisual, type CadaverGuardado, type DatosHeroe } from '../juego/heroe';
 
 const VER = 'p' + __PINTOR__;
 /** El último cuadro de morir en el motor (las 8 claves, `CUADROS.morir`). */
@@ -55,7 +58,7 @@ export async function precalentarCadaver(d: DatosHeroe) {
   for (const dir of faltan) {
     const k = `${VER}|${d.clase}|${firma}|${dir}`; if (listos.get(k)) continue;
     const vieja = await leer(k); if (vieja) { listos.set(k, deCrudo(vieja)); continue; }
-    const fs = await pintarSuelto(cuerpoDe(d), equipoVisual(d), 'morir', dir, 1, undefined, [ULTIMO_MORIR]);
+    const fs = await ultimoMorir(d, cuerpoDe(d), firma, dir);
     if (fs?.[0]) { listos.set(k, fs[0]); guardar(k, fs[0]); }
   }
 }
@@ -86,7 +89,7 @@ export function cuadroCadaver(clase: string, c: CadaverGuardado, dir: string, h?
     const t0 = performance.now();
     const ya = await leer(k);
     if (ya) { fin(deCrudo(ya)); (window as any).__cadaverMs = { idb: performance.now() - t0 }; return; }
-    const fs = await pintarSuelto((window as any).__cadaverEspera ? cuerpoDe(clase as any) : cuerpoDe(d), equipoVisual(d), 'morir', dir, 1, undefined, [ULTIMO_MORIR]);
+    const fs = await ultimoMorir(d, (window as any).__cadaverEspera ? cuerpoDe(clase as any) : cuerpoDe(d), firma, dir);
     const q = fs?.[0] ?? null;
     (window as any).__cadaverMs = { pinta: performance.now() - t0 };
     if (q) guardar(k, q);

@@ -3,6 +3,7 @@ import { cuadrosHeroeFinos, hayFinosHorneados, type Cuadro } from './assets';
 import Obrero from './pintor.worker.ts?worker&inline';
 import { accionesClase } from '../juego/anim';
 import { ordenarTrabajos } from './pintor_orden'; /*sin huella*/
+import { motorB, armarSi, cuadroB, RUMBO_B } from './pintor_b'; /*sin huella*/
 
 /** Sin datos de la clase: los cuadros de siempre. Cada clase trae los suyos (ver juego/anim.ts). */
 const ACCS_BASE: [string, number][] = [['quieto', 4], ['caminar', 8], ['correr', 8], ['atacar', 8], ['lanzar', 8], ['herido', 4], ['morir', 8]];
@@ -130,6 +131,8 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   // si el equipo cambia varias veces seguidas, esperar a que se quede quieto antes de pintar
   await new Promise((r) => setTimeout(r, 350));
   if (yo !== trabajo) return;
+  // (prueba de movimiento, modo B: el modelo 3D con su equipo y su aspecto, motor/pintor_b.ts)
+  if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b') { await pintarConB(yo, clase, cuerpo, equipo, firma, clave, dirPref); return; }
   // prioridad: quieto y caminar hacia donde mira, después quieto, caminar y correr en todas, al final el resto
   const trabajos: { acc: string; dir: string; n: number }[] = [];
   const N_ = Object.fromEntries(ACCS) as Record<string, number>;
@@ -168,6 +171,69 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   if (nuevos.size) { vivos = nuevos; firmaVivos = firma; nuevosVivos = null; accListas.clear(); escribir(clave, crudos); recordar(clase, clave); }
   progresoPintura = 1;
   if (nuevos.size) void afinar(crudos);
+}
+
+/**
+ * Modo B: pinta al héroe con el modelo 3D (la misma receta con que se horneó, pero con su equipo y su aspecto), cuadro por
+ * cuadro con respiro, en el orden en que se ve: quieto, caminar y correr hacia donde mira, después en todos los rumbos, el resto,
+ * el de cerca del inventario y la vigilia, y al final los rumbos finos. Mientras tanto se ve el diseño horneado.
+ */
+async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, firma: string, clave: string, dirPref: string) {
+  const R = (globalThis as any).__capaB?.recetas?.[clase] as Record<string, any> | undefined; if (!R) return;
+  let w: any; try { w = await motorB(); } catch { return; }
+  if (yo !== trabajo) return;
+  armarSi(w, firma, clase, cuerpo, equipo);
+  const D8 = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'], tr: { acc: string; dir: string; g: number; medio?: boolean; clave: string }[] = [];
+  const poner = (acc: string, dir: string, g?: number, medio = false, k?: string) => { const c = k ?? acc + '/' + dir; if (R[acc] && !tr.some((t) => t.clave === c)) tr.push({ acc, dir, g: g ?? RUMBO_B[dir], medio, clave: c }); };
+  for (const acc of ['quieto', 'caminar', 'correr', 'atacar']) poner(acc, dirPref);
+  for (const acc of ['quieto', 'caminar', 'correr']) for (const d of D8) poner(acc, d);
+  for (const acc of Object.keys(R)) if (!acc.startsWith('muneco')) for (const d of D8) poner(acc, d);
+  for (const acc of ['muneco14', 'muneco21']) for (const d of D8) poner(acc, d);
+  for (const d of ['so', 's']) poner('muneco26', d);
+  for (const acc of ['correr', 'caminar']) if (R[acc]?.medios) { for (let k = 1; k < FINO_RUMBOS; k += 2) poner(acc, '@' + k, k * 22.5, false, acc + '@' + k); for (let k = 0; k < FINO_RUMBOS; k++) poner(acc, '@' + k + '~', k * 22.5, true, acc + '@' + k + '~'); }
+  const nuevos = new Map<string, Cuadro[]>(); nuevosVivos = nuevos; accListas.clear(); firmaFinos = firma;
+  const faltan: Record<string, number> = {}; for (const t of tr) if (!t.clave.includes('@')) faltan[t.acc] = (faltan[t.acc] ?? 0) + 1;
+  const crudos: Record<string, any[]> = {};
+  progresoPintura = 0;
+  for (let ti = 0; ti < tr.length; ti++) {
+    const t = tr[ti], rc = R[t.acc], n = rc.n ?? rc.cuadros.length, fs: Cuadro[] = [], cr: any[] = [];
+    for (let i = 0; i < n; i++) {
+      if (yo !== trabajo) return;
+      // (un cuadro por vez y un respiro: el juego sigue andando mientras se pinta)
+      await new Promise((r) => setTimeout(r, document.hidden ? 0 : 12));
+      if (yo !== trabajo) return;
+      let q; try { armarSi(w, firma, clase, cuerpo, equipo); q = cuadroB(w, rc, i, t.dir, t.g, t.medio); } catch { q = null; }
+      if (!q?.cv) { fs.push({ img: document.createElement('canvas'), atlas: '', x: 0, y: 0, w: 1, h: 1, ax: 0, ay: 0 } as Cuadro); continue; }
+      fs.push({ img: q.cv, atlas: '', x: 0, y: 0, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja ?? undefined } as Cuadro);
+      try { cr.push({ data: q.cv.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja }); } catch { /* sin crudo: no se guarda */ }
+    }
+    crudos[t.clave] = cr;
+    if (t.clave.includes('@')) { finos.set(t.clave, fs); (window as any).__finos = finos.size; }
+    else { nuevos.set(t.clave, fs); if (--faltan[t.acc] <= 0) { accListas.add(t.acc); if (t.acc === 'quieto') cambioVisible = performance.now() / 1000; } }
+    progresoPintura = (ti + 1) / tr.length;
+    // en cuanto las acciones de siempre están todas, el héroe pasa a lo nuevo (y se guarda de a poco)
+    if (ti % 12 === 11) escribir(clave, crudos);
+  }
+  if (yo !== trabajo) return;
+  vivos = nuevos; firmaVivos = firma; nuevosVivos = null; accListas.clear(); progresoPintura = 1;
+  escribir(clave, crudos); recordar(clase, clave);
+}
+
+/**
+ * Modo B: unos cuadros sueltos de una acción horneada con receta (el cuerpo caído con su equipo), con el pintor del 3D. Se turna
+ * la página con el héroe (cada uno arma lo suyo antes de pintar). `indices` elige cuadros (por omisión todos).
+ */
+export async function pintarSueltoB(clase: string, cuerpo: any, equipo: any, clave: string, acc: string, dir: string, indices?: number[]): Promise<Cuadro[] | null> {
+  const rc = (globalThis as any).__capaB?.recetas?.[clase]?.[acc]; if (!rc) return null;
+  let w: any; try { w = await motorB(); } catch { return null; }
+  const n = rc.n ?? rc.cuadros.length, l = indices ?? Array.from({ length: n }, (_, i) => i), out: Cuadro[] = [];
+  for (const i0 of l) {
+    const i = Math.max(0, Math.min(n - 1, i0 < 0 ? n + i0 : i0));
+    await new Promise((r) => setTimeout(r, 12));
+    let q; try { armarSi(w, 'suelto|' + clave, clase, cuerpo, equipo); q = cuadroB(w, rc, i, dir, RUMBO_B[dir]); } catch { q = null; }
+    if (q?.cv) out.push({ img: q.cv, atlas: '', x: 0, y: 0, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja ?? undefined } as Cuadro);
+  }
+  return out.length ? out : null;
 }
 
 // ------------------------------------------------------------------ el retrato de los menús

@@ -1,5 +1,7 @@
 // El héroe que se guarda: clase, atributos, habilidades, equipo, bolsa y progreso. Y el cálculo de sus números.
 import { equipoDeInventario, type Puesto } from '../../../src/engine/gotico/apariencia';
+import { formaCasco } from '../../../src/engine/gotico/iconos3d';
+import { tinte, metalTraje } from '../../../src/engine/gotico/tintes';
 import { afinidadDe, BONO_AFINIDAD } from '../datos/arsenal';
 import { aLoot, arma3dDe } from '../ui/loot';
 import { HEROES } from '../../../src/engine/gotico/catalogo/personajes';
@@ -376,9 +378,42 @@ export function equipoVisual(h: DatosHeroe): Equipo {
 /** JSON con las claves ordenadas: dos equipos iguales dan la misma firma aunque se armen en otro orden. */
 const canon = (v: any): string => (Array.isArray(v) ? `[${v.map(canon).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',')}}` : JSON.stringify(v));
 const firmaSalida = new Map<string, string>();
+/**
+ * Modo B: el equipo con que se pinta el modelo 3D. La base es el diseño de la clase (lo horneado); cada casilla donde el héroe
+ * lleva algo distinto de lo de salida toma lo que lleva (así una armadura nueva se ve puesta y la de salida no borra el diseño).
+ */
+/** El casco que cae, en las palabras del B: la forma de su ícono (`formaCasco`) y su ribete. */
+function cabezaB(c: any): any {
+  const ic = c.icono, f = formaCasco(ic);
+  const rb = ic.ribete ? (ic.ribete.startsWith('#') ? tinte(ic.ribete, 'tela') : metalTraje(ic.ribete)) : undefined;
+  if (c.tipo === 'corona') return { tipo: 'corona', mat: c.mat, ...(ic.gema ? { mat2: 'magia' } : {}) };
+  if (f === 'capucha' || f === 'turbante') return { tipo: f, mat: c.mat, ...(rb ? { mat2: rb } : {}) };
+  if (f === 'calavera') return { tipo: 'calavera', mat: 'cu_hueso' };
+  return { tipo: 'casco', forma: f ?? 'celada', mat: c.mat, ...(rb ? { mat2: rb } : {}) };
+}
+export function equipoParaB(h: DatosHeroe): Equipo {
+  const dis = (globalThis as any).__capaB?.disenos?.[h.clase] ?? {};
+  const vis = equipoVisual(h) as any, sal = equipoVisual(nuevoHeroe(h.clase, 'x')) as any, out: any = { ...dis };
+  for (const k of new Set([...Object.keys(vis), ...Object.keys(sal)])) if (vis[k] !== undefined && canon(vis[k]) !== canon(sal[k])) out[k] = vis[k];
+  // un pecho que cae reemplaza el traje del diseño: fuera su sobretodo, su tabardo y lo que era de su armadura; va el tabardo del traje
+  if (vis.torso && canon(vis.torso) !== canon(sal.torso)) {
+    delete out.sobretodo; delete out.tabardo;
+    if (vis.tabardo) out.tabardo = vis.tabardo;
+    if (!vis.hombros) delete out.hombros;
+    if (!/placas|malla/.test(vis.torso.tipo ?? '')) { delete out.gorguera; delete out.codales; delete out.rodilleras; delete out.faldon_pieles; }
+  }
+  if (out.cabeza?.icono) out.cabeza = cabezaB(out.cabeza);
+  return out;
+}
+/** El equipo que se dibuja: en el modo B el de equipoParaB, si no el visual de siempre. */
+export const equipoDibujo = (h: DatosHeroe): Equipo => ((globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? equipoParaB(h) : equipoVisual(h));
 export function firmaVisual(h: DatosHeroe): string {
-  // (prueba de movimiento, modo B: el modelo 3D está horneado con el equipo de salida y no se pinta en vivo: siempre 'base')
-  if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b') return 'base';
+  // (prueba de movimiento, modo B: 'base' es el diseño horneado; con equipo propio o aspecto propio se pinta en vivo con el 3D)
+  if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b') {
+    const dis = (globalThis as any).__capaB?.disenos?.[h.clase]; if (!dis) return 'base';
+    const e = canon(equipoParaB(h)), a = claveAspecto(cuerpoClase(h.clase), h.aspecto);
+    return e === canon(dis) && !a ? 'base' : 'b' + ((globalThis as any).__capaB?.version ?? '') + '|' + e + (a ? '|' + a : '');
+  }
   // 'base' = lo que lleva un héroe recién creado de esa clase, que es lo que está horneado (hornear.mts usa esta misma cuenta)
   const s = canon(equipoVisual(h));
   let b = firmaSalida.get(h.clase); if (b === undefined) { b = canon(equipoVisual(nuevoHeroe(h.clase, 'x'))); firmaSalida.set(h.clase, b); }

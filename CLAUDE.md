@@ -3872,3 +3872,23 @@ Se juega en https://lothra2.github.io/Requiem-de-Ceniza/prueba/ (Opciones, Movim
   - **Arma viva**: la hoja del B trae la máscara de lo que se ve y el tramo vivo (`hoja[4..8]`, como el pintor del motor): el
     fuego o el hielo del arma ya no cubre el mango ni se pinta cuando el arma queda detrás del cuerpo.
   - **Crear héroe** (seleccion.ts): en el B, el héroe del 3D de cerca en vez del retrato.
+- **B5 (2 dic 2026)**, Rick: "quiero que quede perfecto, haz TODO":
+  - **El héroe con su equipo y su aspecto, en vivo con el 3D** (`motor/pintor_b.ts`, `pintarConB` en pintor.ts): un iframe escondido
+    con la misma página del horneado (`mov/b3d/pintar_b.html`, la copia `empacar_b.py` con three.js, los modelos y los materiales)
+    pinta cada cuadro con la receta con que se horneó (`recetas` en el manifiesto del B), uno por vez y con respiro. En el B,
+    `firmaVisual` da 'base' si el equipo es el del diseño y no hay aspecto; si no, `'b' + versión + equipo + aspecto` y lo pinta
+    el 3D. `equipoParaB` (heroe.ts) pone encima del diseño cada casilla que difiere del equipo de salida; un pecho que cae saca el
+    sobretodo, el tabardo y lo de la armadura del diseño y pone el suyo; el casco que cae va con la forma de su ícono
+    (`cabezaB`: `formaCasco` y su ribete) y pintar_b.html tiene cada forma (gorro, nasal, celada, bacinete, astado, gran yelmo,
+    máscara, abierto, cofia, ciervo; los cerrados tapan el pelo y la barba). Los materiales teñidos de lo que cae (no están en
+    materiales.json) van con su rampa del motor (`armarB`). El gesto, la caída y el cuerpo caído del héroe en el B salen del 3D
+    (`pedir` en heroe_cuadros.ts, `pintarSueltoB` para el cadáver), nunca del motor. Medido: templario con pecho y casco raros
+    y piel morena, 100 % pintado en unos 3 a 4 min en la nube (GL por software), sin errores.
+  - **El gesto del reposo** (`GESTO_HEROE` en hornear_b.cjs, 24 cuadros, sale del reposo y vuelve en 5 cuadros): berserker se
+    estira y sacude el brazo, templario hinca la rodilla, arcanista alza la mano y conjura, nigromante se encorva sobre la tierra,
+    cazadora otea con la mano de visera, monje junta las manos, druida riega la tierra, alquimista alza el frasco.
+  - **El arco de verdad** (`armaGeo` y `tensarArco` en pintar_b.html; `__arcoAcostado` el de antes): el lomo en la mano, de pie y
+    con el lomo hacia el blanco, las puntas atadas a la cuerda; al apuntar la cuerda se abre en V hasta la cara (`tensa` por cuadro,
+    `tensaDe`) y suelta en el cuadro del tiro. El de antes iba acostado a lo largo del brazo y la vara no tocaba la cuerda.
+  - **La gente** (`MOV_GENTE`): cada uno con su porte y su reposo (Odrán y Eskel encorvados, los herreros de brazos cruzados, las
+    que rezan con la cabeza baja, Hald y Sigrun plantados con escudo, Qadir hablando) y los que caminan con su andar (Qadir carga).

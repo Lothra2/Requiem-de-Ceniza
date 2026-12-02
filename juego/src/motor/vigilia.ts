@@ -178,7 +178,7 @@ function dar(w: Worker) {
 function trabajar() {
   while (libres.length) { const w = libres.pop()!; dar(w); if (!enMano.has(w)) return; }
   while (obreros.length < N_OBREROS()) {
-    let w: Worker; try { w = new Obrero(); } catch { return; }
+    let w: Worker; try { w = new Obrero(); w.postMessage({ tipo: 'modoAnim', modo: (globalThis as any).__modoAnim ?? 'actual' }); } catch { return; }
     obreros.push(w);
     w.onmessage = (ev) => {
       const m = ev.data, t = enMano.get(w);

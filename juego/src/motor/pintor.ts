@@ -107,7 +107,7 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
     await new Promise<void>((fin) => {
       // (con 2 obreros el paso fino tardaba lo mismo que todo el resto: el héroe caminaba en 8 rumbos casi un minuto más)
       for (let i = 0; i < Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)); i++) {
-        let w: Worker; try { w = new Obrero(); } catch { fin(); return; }
+        let w: Worker; try { w = new Obrero(); w.postMessage({ tipo: 'modoAnim', modo: (globalThis as any).__modoAnim ?? 'actual' }); } catch { fin(); return; }
         obreros.push(w);
         const dar = () => { if (sig2 < tr.length) { const t = tr[sig2++]; w.postMessage({ id: yo, cuerpo, equipo, acc: t.acc, dir: 'r' + (t.k * 360) / FINO_RUMBOS, cuadros: base12[t.acc], base: base12[t.acc], desfase: t.medio ? 0.5 : 0, calidad: 1, clave: t.acc + '@' + t.k + (t.medio ? '~' : '') }); } else w.terminate(); };
         w.onmessage = (ev) => { const m = ev.data; if (m.id !== yo) return; if (!m.error) { finos.set(m.clave, m.out.map(aCuadro)); crudos[m.clave] = m.out; (window as any).__finos = finos.size; }
@@ -147,7 +147,7 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   await new Promise<void>((fin) => {
     for (let i = 0; i < N; i++) {
       let w: Worker;
-      try { w = new Obrero(); } catch { fin(); return; }
+      try { w = new Obrero(); w.postMessage({ tipo: 'modoAnim', modo: (globalThis as any).__modoAnim ?? 'actual' }); } catch { fin(); return; }
       obreros.push(w);
       const dar = () => { if (sig < trabajos.length) { const t = trabajos[sig++]; w.postMessage({ id: yo, cuerpo, equipo, acc: t.acc, dir: t.dir, cuadros: t.n, calidad: 1 }); } else { w.terminate(); } };
       w.onmessage = (ev) => {
@@ -189,7 +189,7 @@ export function retratoVivo(clase: string, cuerpo: any, equipo: any, firma: stri
     await new Promise<void>((fin) => {
       const N = Math.max(1, Math.min(2, (navigator.hardwareConcurrency || 4) - 2));
       for (let w0 = 0; w0 < N; w0++) {
-        let w: Worker; try { w = new Obrero(); } catch { fin(); return; }
+        let w: Worker; try { w = new Obrero(); w.postMessage({ tipo: 'modoAnim', modo: (globalThis as any).__modoAnim ?? 'actual' }); } catch { fin(); return; }
         let sig = w0;
         const dar = () => { if (sig < 4) { w.postMessage({ id: clave, cuerpo, equipo, acc: 'quieto', dir: 'so', retrato: RETRATO_K, fs: [fs[sig]], clave: String(sig), calidad: 1 }); sig += N; } else w.terminate(); };
         w.onmessage = (ev) => { const m = ev.data; if (!m.error && m.out?.[0]) out[+m.clave] = m.out[0]; if (++hechos >= 4) fin(); dar(); };
@@ -211,7 +211,7 @@ export function retratoVivo(clase: string, cuerpo: any, equipo: any, firma: stri
  */
 export function pintarSuelto(cuerpo: any, equipo: any, acc: string, dir: string, cuadros: number, base?: number, fs?: number[]): Promise<Cuadro[] | null> {
   return new Promise((ok) => {
-    let w: Worker; try { w = new Obrero(); } catch { ok(null); return; }
+    let w: Worker; try { w = new Obrero(); w.postMessage({ tipo: 'modoAnim', modo: (globalThis as any).__modoAnim ?? 'actual' }); } catch { ok(null); return; }
     const fin = (v: Cuadro[] | null) => { try { w.terminate(); } catch { /* nada */ } ok(v); };
     w.onmessage = (ev) => { const m = ev.data; fin(m.error ? null : m.out.map(aCuadro)); };
     w.onerror = () => fin(null);

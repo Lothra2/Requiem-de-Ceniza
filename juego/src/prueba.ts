@@ -22,7 +22,7 @@ if (PRUEBA) {
   S.setItem = function (this: Storage, k: string, v: string) { return set.call(this, cambia(k), v); };
   S.removeItem = function (this: Storage, k: string) { return rem.call(this, cambia(k)); };
   const abrir = IDBFactory.prototype.open;
-  IDBFactory.prototype.open = function (this: IDBFactory, n: string, v?: number) { return abrir.call(this, 'prueba_' + n, v as number); } as typeof abrir;
+  IDBFactory.prototype.open = function (this: IDBFactory, n: string, v?: number) { return abrir.call(this, 'prueba_' + modoAnim() + '_' + n, v as number); } as typeof abrir;
 }
 
 /** El modo de animación elegido en Opciones (en la página de siempre, siempre 'actual'). `?modo=a` en la dirección manda. */
@@ -33,3 +33,6 @@ export function modoAnim(): ModoAnim {
   return 'actual';
 }
 export function fijarModoAnim(m: ModoAnim) { try { localStorage.setItem(PRE + 'modo', m); } catch { /* nada */ } }
+
+// el motor lee el modo al pintar (mocap.ts); va antes de que se importe nada más
+(globalThis as { __modoAnim?: string }).__modoAnim = modoAnim();

@@ -123,7 +123,7 @@ function trabajar(e: Estado) {
     w.postMessage({ id: e.clave, cuerpo: e.cuerpo, equipo: e.equipo, acc: 'quieto', dir: t.dir, muneco: e.K, fs: [(t.i * n) / e.nf], clave: t.dir + '#' + t.i, calidad: 1 });
   };
   while (e.obreros.length < N && e.cola.length) {
-    let w: Worker; try { w = new Obrero(); } catch { return; }
+    let w: Worker; try { w = new Obrero(); w.postMessage({ tipo: 'modoAnim', modo: (globalThis as any).__modoAnim ?? 'actual' }); } catch { return; }
     e.obreros.push(w);
     w.onmessage = (ev) => {
       const m = ev.data; if (!e.vivo || m.id !== e.clave) return;

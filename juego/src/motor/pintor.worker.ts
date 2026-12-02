@@ -23,6 +23,8 @@ function recortado(r: any, bufs: ArrayBuffer[], extra: Record<string, unknown> =
 }
 
 self.onmessage = (ev: MessageEvent) => {
+  // (prueba de movimiento: el modo de animación llega primero, antes de cualquier pedido)
+  if (ev.data && ev.data.tipo === 'modoAnim') { (globalThis as any).__modoAnim = ev.data.modo; return; }
   const { id, cuerpo, equipo, acc, dir, cuadros, calidad, base, clave, retrato, fs, desfase, muneco, vigilia, entre } = ev.data;
   // (el gesto de antes del templario y del nigromante, 30 nov 2026: la página lo pide con `__gestoSutil`)
   (self as any).__gestoSutil = !!ev.data.gestoSutil;

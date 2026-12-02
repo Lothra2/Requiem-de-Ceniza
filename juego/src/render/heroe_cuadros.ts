@@ -117,7 +117,7 @@ export function armarMuerte(j: Juego, fs: Cuadro[], dir: string, n = MORIR_N) {
   for (const q of fs) if (!q.img && q.atlas) { siluetaCuadro(q, '#000'); if (!q.img) { void cargarAtlas(q.atlas); return; } }
   const l: (Cuadro | null | 'pidiendo')[] = new Array(n).fill(null); armados.set(fs, l);
   const d = j.heroe.d, cu = cuerpoDe(d), eq = equipoVisual(d), crudos = fs.map((q) => aCrudo(q));
-  if (!obreroArm) { try { obreroArm = new Obrero(); } catch { return; } }
+  if (!obreroArm) { try { obreroArm = new Obrero(); obreroArm.postMessage({ tipo: 'modoAnim', modo: (globalThis as any).__modoAnim ?? 'actual' }); } catch { return; } }
   for (let i = 1; i < n - 1; i++) {
     const u = (i * (fs.length - 1)) / (n - 1), k = Math.floor(u), t = u - k;
     if (t < 0.08 || t > 0.92 || k >= fs.length - 1) continue;

@@ -46,7 +46,7 @@ export const vozOpciones = { vol: 0.8 };
 interface Linea { a: string; t: string }
 type Indice = { v: number; clases: Record<string, Record<string, Partial<Record<Momento, Linea[]>>>> };
 let indice: Indice | null = null, pidiendoIndice = false;
-const BASE = './assets/voz/';
+const BASE = (typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ ? '../' : './') + 'assets/voz/';
 const crudos = new Map<string, ArrayBuffer | 'bajando' | null>();
 const buffers = new Map<string, AudioBuffer | 'decodificando' | null>();
 const ultimo: Partial<Record<Momento, number>> = {}, ultimaVariante: Partial<Record<string, number>> = {};

@@ -20,7 +20,7 @@ const PINTOR = (() => { const h = createHash('sha1'), d = fileURLToPath(new URL(
   return h.digest('hex').slice(0, 10); })();
 
 export default defineConfig({
-  define: { __VERSION__: JSON.stringify(VERSION), __PINTOR__: JSON.stringify(PINTOR) },
+  define: { __VERSION__: JSON.stringify(VERSION), __PINTOR__: JSON.stringify(PINTOR), __PRUEBA__: JSON.stringify(!!process.env.PRUEBA) },
   plugins: [{ name: 'version', apply: 'build', closeBundle() {
     const d = fileURLToPath(new URL('./dist', import.meta.url)); mkdirSync(d, { recursive: true }); writeFileSync(d + '/version.json', JSON.stringify({ v: VERSION }));
     // lista.json: cada archivo del juego con su huella y su peso, para guardarlo entero en el equipo (public/sw.js y
@@ -32,7 +32,7 @@ export default defineConfig({
   } }],
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: './',
-  publicDir: 'public',
+  publicDir: process.env.PRUEBA ? 'public_prueba' : 'public',
   worker: { format: 'es' },
   server: { port: 5190, fs: { allow: ['..'] } },
   build: { outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0, chunkSizeWarningLimit: 4000, target: 'es2022' },

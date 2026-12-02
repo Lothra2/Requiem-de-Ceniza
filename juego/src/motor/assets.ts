@@ -19,7 +19,8 @@ const imgs = new Map<string, HTMLImageElement | ImageBitmap | HTMLCanvasElement>
 const cargando = new Map<string, Promise<void>>();
 const cuadros = new Map<string, Cuadro[]>();
 const objetos = new Map<string, ObjMeta>();
-export const BASE = './assets/';
+// (en la prueba de movimiento, /prueba/, los atlas de siempre se leen del juego publicado, uno arriba)
+export const BASE = typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ ? '../assets/' : './assets/';
 
 const aCuadro = (e: any[]): Cuadro => ({ img: null, atlas: e[0], x: e[1], y: e[2], w: e[3], h: e[4], ax: e[5], ay: e[6], hoja: e.length >= 12 ? e.slice(7) : e.length >= 11 ? [e[7], e[8], e[9], e[10]] : undefined });
 

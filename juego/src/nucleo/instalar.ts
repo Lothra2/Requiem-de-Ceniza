@@ -27,7 +27,7 @@ export const esIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navi
 export const instalada = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as any).standalone === true;
 
 export function registrar() {
-  if (import.meta.env.DEV || !('serviceWorker' in navigator) || !('caches' in window)) return;
+  if (import.meta.env.DEV || (typeof __PRUEBA__ !== 'undefined' && __PRUEBA__) || !('serviceWorker' in navigator) || !('caches' in window)) return;
   inst.soportado = true;
   (window as any).__inst = inst; (window as any).__descargar = descargar; (window as any).__abrirInstalar = abrirInstalar;
   navigator.serviceWorker.register('./sw.js').catch(() => { inst.soportado = false; });

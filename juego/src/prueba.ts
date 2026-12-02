@@ -1,0 +1,35 @@
+// La prueba de movimiento (rama `movimiento`): se publica aparte en /prueba/ y no toca la partida de verdad.
+// - La partida: toda clave `marca.*` de localStorage se lee y se escribe como `prueba.marca.*`. La primera vez se copia la
+//   partida de verdad a esas claves (la de verdad no se vuelve a escribir desde aquí).
+// - Las bases de IndexedDB (héroes pintados, muñeco, vigilia...) llevan el prefijo `prueba_`: el caché de la página de
+//   siempre no se poda ni se pisa.
+// - El modo de animación (Actual, A, B) vive en `prueba.modo` (fuera de la partida).
+// Este módulo va primero en main.ts: los demás leen la partida al cargar.
+export const PRUEBA: boolean = typeof __PRUEBA__ !== 'undefined' && __PRUEBA__;
+export type ModoAnim = 'actual' | 'a' | 'b';
+
+const PRE = 'prueba.';
+if (PRUEBA) {
+  const S = Storage.prototype, get = S.getItem, set = S.setItem, rem = S.removeItem;
+  const cambia = (k: string) => (typeof k === 'string' && k.startsWith('marca.') ? PRE + k : k);
+  try {
+    if (!get.call(localStorage, PRE + 'copiada')) {
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('marca.')) { const v = get.call(localStorage, k); if (v !== null) set.call(localStorage, PRE + k, v); } }
+      set.call(localStorage, PRE + 'copiada', String(Date.now()));
+    }
+  } catch { /* sin almacenamiento */ }
+  S.getItem = function (this: Storage, k: string) { return get.call(this, cambia(k)); };
+  S.setItem = function (this: Storage, k: string, v: string) { return set.call(this, cambia(k), v); };
+  S.removeItem = function (this: Storage, k: string) { return rem.call(this, cambia(k)); };
+  const abrir = IDBFactory.prototype.open;
+  IDBFactory.prototype.open = function (this: IDBFactory, n: string, v?: number) { return abrir.call(this, 'prueba_' + n, v as number); } as typeof abrir;
+}
+
+/** El modo de animación elegido en Opciones (en la página de siempre, siempre 'actual'). `?modo=a` en la dirección manda. */
+export function modoAnim(): ModoAnim {
+  if (!PRUEBA && !import.meta.env.DEV) return 'actual';
+  try { const q = new URLSearchParams(location.search).get('modo'); if (q === 'a' || q === 'b' || q === 'actual') return q; } catch { /* nada */ }
+  try { const m = localStorage.getItem(PRE + 'modo'); if (m === 'a' || m === 'b') return m; } catch { /* nada */ }
+  return 'actual';
+}
+export function fijarModoAnim(m: ModoAnim) { try { localStorage.setItem(PRE + 'modo', m); } catch { /* nada */ } }

@@ -3860,3 +3860,15 @@ Se juega en https://lothra2.github.io/Requiem-de-Ceniza/prueba/ (Opciones, Movim
   - **Sangre** (`prepararSangre`, `ponerSangre`, `sangreDe`): al recibir un golpe, el chorro; al morir, el chorro, las heridas que
     se abren y el charco que crece. Los que caminan muertos sangran oscuro, los esqueletos sueltan astillas y lo que flota nada.
     `SANGRE=0` la saca.
+- **B4 (2 dic 2026)**, Rick: "haz todo, no quiero nada a medias", "ajusta posturas dependiendo del enemigo":
+  - **Cada enemigo con lo suyo** (`monstruos` en disenos_b.json, encima de su equipo del juego): el cráneo con quijada, pómulos,
+    dientes y vértebras de los esqueletos; el sombrero de la bruja (`sombrero`); la cabeza del chacal (`chacal`); y `extras`
+    (cadenas, cráneos de trofeo, algas, percebes, vendas que cuelgan, espinazo con púas, pañuelo, costillas al aire, mechones,
+    collar, corona de espinas). Los caballeros con yelmo cerrado, hombreras en láminas, gola, codales y rodilleras.
+  - **Postura y andar por enemigo** (`MOV_ENEMIGO` en hornear_b.cjs, encima de su familia): su reposo, su andar (o una mezcla
+    de dos clips del mismo largo: `mez`) y su porte, con `ladeoCab`, `adelante` (brazos adelante, la momia) e `inclina`.
+  - **Gore**: uno de cada tres enemigos de carne pierde la cabeza al morir (`d` en la sangre: sale volando y rueda, el cuello es
+    la fuente); `GORE=0` lo saca.
+  - **Arma viva**: la hoja del B trae la máscara de lo que se ve y el tramo vivo (`hoja[4..8]`, como el pintor del motor): el
+    fuego o el hielo del arma ya no cubre el mango ni se pinta cuando el arma queda detrás del cuerpo.
+  - **Crear héroe** (seleccion.ts): en el B, el héroe del 3D de cerca en vez del retrato.

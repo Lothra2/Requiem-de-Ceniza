@@ -339,5 +339,374 @@
    "mat": "hierro",
    "mango": "madera"
   }
+ },
+ "_monstruos": "Lo de cada enemigo en el modo B: se suma encima de su equipo del juego (lo que se nombra acá reemplaza esa casilla).",
+ "monstruos": {
+  "zombi": {
+   "extras": {
+    "costillas": true,
+    "tiras": "cu_tela_parda"
+   }
+  },
+  "necrofago": {
+   "extras": {
+    "espinazo": "cu_hueso"
+   }
+  },
+  "diablillo": {
+   "extras": {
+    "collar": "cu_hueso"
+   }
+  },
+  "brujo_diablillo": {
+   "extras": {
+    "craneos": true,
+    "collar": "cu_hueso"
+   }
+  },
+  "satiro": {
+   "hombros": {
+    "tipo": "pieles",
+    "mat": "cu_pelaje"
+   },
+   "extras": {
+    "collar": "cu_bronce"
+   }
+  },
+  "momia": {
+   "extras": {
+    "tiras": "cu_venda"
+   },
+   "cinturon": {
+    "mat": "cu_venda",
+    "hebilla": "cu_oro"
+   }
+  },
+  "caballero_muerto": {
+   "cabeza": {
+    "tipo": "gran_yelmo",
+    "forma": "cerrado",
+    "mat": "hierro_oxido",
+    "mat2": "cu_bronce"
+   },
+   "hombros": {
+    "tipo": "laminas",
+    "mat": "hierro_oxido",
+    "ribete": "cu_bronce"
+   },
+   "gorguera": "cu_malla",
+   "codales": "hierro_oxido",
+   "rodilleras": "hierro_oxido",
+   "sobretodo": {
+    "mat": "cu_tela_roja",
+    "borde": "cu_tela_negra",
+    "largo": 0.15
+   },
+   "capa": {
+    "mat": "cu_tela_roja",
+    "largo": 0.9,
+    "ribete": "cu_tela_negra"
+   }
+  },
+  "espectro": {
+   "extras": {
+    "tiras": "cu_tela_azul"
+   }
+  },
+  "cultista": {
+   "extras": {
+    "craneos": true,
+    "collar": "cu_hueso"
+   },
+   "capa": {
+    "mat": "cu_tela_vino",
+    "largo": 0.7
+   }
+  },
+  "bruja": {
+   "cabeza": {
+    "tipo": "sombrero",
+    "mat": "cu_tela_negra",
+    "mat2": "cu_tela_vino"
+   },
+   "prendas": [
+    {
+     "tipo": "frascos",
+     "mat": "vidrio",
+     "mat2": "fuego_verde"
+    }
+   ],
+   "extras": {
+    "collar": "cu_hueso"
+   }
+  },
+  "desollado": {
+   "extras": {
+    "cadenas": "hierro_oxido"
+   }
+  },
+  "sin_rostro": {
+   "capa": {
+    "mat": "cu_tela_negra",
+    "largo": 1.0
+   },
+   "extras": {
+    "tiras": "cu_tela_negra"
+   }
+  },
+  "penitente": {
+   "extras": {
+    "cadenas": "hierro_oxido",
+    "corona_espinas": "corteza_muerta"
+   }
+  },
+  "aparecida": {
+   "extras": {
+    "tiras": "cu_tela_blanca"
+   }
+  },
+  "bandido": {
+   "torso": {
+    "tipo": "cuero_tachonado",
+    "mat": "cu_cuero"
+   },
+   "capa": {
+    "mat": "cu_tela_parda",
+    "largo": 0.55
+   },
+   "manos": {
+    "tipo": "brazales",
+    "mat": "cu_cuero"
+   },
+   "cinturon": {
+    "mat": "cu_cuero_oscuro",
+    "hebilla": "hierro"
+   },
+   "extras": {
+    "panuelo": "cu_tela_roja"
+   }
+  },
+  "ballestero_oscuro": {
+   "gorguera": "cu_malla",
+   "capa": {
+    "mat": "cu_tela_negra",
+    "largo": 0.7,
+    "ribete": "cu_tela_roja"
+   }
+  },
+  "gigante_helado": {
+   "extras": {
+    "collar": "cu_hueso"
+   }
+  },
+  "guardia_corrupto": {
+   "cabeza": {
+    "tipo": "yelmo",
+    "mat": "hierro_oxido"
+   },
+   "hombros": {
+    "tipo": "laminas",
+    "mat": "hierro_oxido"
+   },
+   "gorguera": "cu_malla",
+   "codales": "hierro_oxido",
+   "rodilleras": "hierro_oxido"
+  },
+  "sacerdote_caido": {
+   "sobretodo": {
+    "mat": "cu_tela_blanca",
+    "cruz": "cu_tela_vino",
+    "borde": "cu_oro",
+    "largo": 0.3
+   },
+   "extras": {
+    "corona_espinas": "hierro_oxido"
+   }
+  },
+  "segador": {
+   "extras": {
+    "tiras": "cu_tela_negra"
+   }
+  },
+  "trol_pantano": {
+   "extras": {
+    "espinazo": "cu_hueso",
+    "algas": "musgo",
+    "collar": "cu_hueso"
+   }
+  },
+  "hechicera_sangre": {
+   "extras": {
+    "collar": "cu_sangre_viva"
+   },
+   "cinturon": {
+    "mat": "cu_cuero_negro",
+    "hebilla": "cu_sangre_viva"
+   }
+  },
+  "caballero_espectral": {
+   "cabeza": {
+    "tipo": "gran_yelmo",
+    "forma": "cerrado",
+    "mat": "cu_placa_oscura",
+    "mat2": "cu_ectoplasma"
+   },
+   "hombros": {
+    "tipo": "laminas",
+    "mat": "cu_placa_oscura",
+    "ribete": "cu_ectoplasma"
+   },
+   "gorguera": "cu_malla",
+   "codales": "cu_placa_oscura"
+  },
+  "carcelero": {
+   "prendas": [
+    {
+     "tipo": "delantal",
+     "mat": "cu_cuero_negro"
+    }
+   ],
+   "extras": {
+    "cadenas": "hierro_oxido"
+   }
+  },
+  "lich": {
+   "hombros": {
+    "tipo": "laminas",
+    "mat": "cu_oro",
+    "ribete": "cu_ojo_hielo"
+   },
+   "gorguera": "cu_oro",
+   "sobretodo": {
+    "mat": "cu_tela_morada",
+    "borde": "cu_oro",
+    "largo": 0.0
+   }
+  },
+  "verdugo": {
+   "prendas": [
+    {
+     "tipo": "delantal",
+     "mat": "cu_cuero_negro"
+    }
+   ],
+   "extras": {
+    "cadenas": "hierro_oxido"
+   },
+   "manos": {
+    "tipo": "guantes",
+    "mat": "cu_cuero_negro"
+   }
+  },
+  "ogro": {
+   "extras": {
+    "craneos": true,
+    "collar": "cu_hueso"
+   },
+   "manos": {
+    "tipo": "brazales",
+    "mat": "cu_cuero"
+   }
+  },
+  "caballero_abismo": {
+   "cabeza": {
+    "tipo": "gran_yelmo",
+    "forma": "cerrado",
+    "mat": "cu_placa_oscura",
+    "mat2": "cu_lava"
+   },
+   "hombros": {
+    "tipo": "laminas",
+    "mat": "cu_placa_oscura",
+    "ribete": "cu_lava"
+   },
+   "gorguera": "cu_malla",
+   "codales": "cu_placa_oscura",
+   "rodilleras": "cu_placa_oscura"
+  },
+  "monja_hueca": {
+   "extras": {
+    "collar": "cu_hueso"
+   },
+   "prendas": [
+    {
+     "tipo": "rosario",
+     "mat": "cu_hueso"
+    }
+   ]
+  },
+  "ahogado": {
+   "extras": {
+    "algas": "cu_alga",
+    "percebes": "cu_percebe"
+   }
+  },
+  "saqueador": {
+   "capa": {
+    "mat": "cu_tela_ocre",
+    "largo": 0.5
+   },
+   "prendas": [
+    {
+     "tipo": "faja",
+     "mat": "cu_tela_roja"
+    }
+   ],
+   "extras": {
+    "panuelo": "cu_tela_blanca"
+   }
+  },
+  "chacal": {
+   "cabeza": {
+    "tipo": "chacal",
+    "mat": "cu_pelaje",
+    "mat2": "cu_tela_azul"
+   },
+   "extras": {
+    "collar": "cu_oro"
+   }
+  },
+  "rey_sin_sombra": {
+   "gorguera": "cu_oro",
+   "extras": {
+    "tiras": "cu_venda",
+    "collar": "cu_oro"
+   }
+  },
+  "cazacabezas": {
+   "extras": {
+    "craneos": true
+   }
+  },
+  "hombre_cienaga": {
+   "extras": {
+    "algas": "musgo",
+    "espinazo": "corteza_muerta"
+   }
+  },
+  "madre_cienaga": {
+   "extras": {
+    "algas": "musgo",
+    "craneos": true
+   }
+  },
+  "escarchado": {
+   "capa": {
+    "mat": "cu_pelaje_gris",
+    "largo": 0.6
+   },
+   "extras": {
+    "collar": "cu_hueso"
+   }
+  },
+  "rey_escarcha": {
+   "hombros": {
+    "tipo": "laminas",
+    "mat": "cu_placa",
+    "ribete": "cu_ojo_hielo"
+   },
+   "gorguera": "cu_placa",
+   "codales": "cu_placa"
+  }
  }
 }

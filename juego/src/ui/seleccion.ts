@@ -215,7 +215,9 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   // el héroe en grande, con su pose de presentación
   const k = Math.min(1, (t - tCambio) * 3);
   const vista = nivelVista;
-  const ret = cuadrosRetrato(c.id, vista);
+  // (prueba de movimiento B: el héroe del 3D horneado de cerca, el mismo que camina en el mundo, en vez del retrato)
+  const retB = (globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? cuadrosHeroe(c.id, 'muneco26', 'so') : [];
+  const ret = retB.length ? [] : cuadrosRetrato(c.id, vista);
   const esc = Math.min(1.3, (H * 0.56) / 240);
   let q: Cuadro | undefined = ret.length ? ret[cuadroPresentar(t - tCambio, ret.length)] : undefined;
   // la presentación es pixel art: cada pixel suyo ocupa un número entero de puntos del lienzo (en un monitor de 1080, cuatro)
@@ -228,6 +230,7 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
     q = sl[n < ent ? n : ent + ((n - ent) % (sl.length - ent))];
     escQ = 1; // la Forja lo hornea al tamaño final (unos 195 px): a ×1 exacto los píxeles quedan parejos
   }
+  if (!q && retB.length) { q = retB[Math.floor(t * 5.4) % retB.length]; escQ = Math.max(1, Math.round((H * RES * 0.55) / Math.max(60, q.ay))) / RES; }
   if (!q) { const fs = cuadrosHeroe(c.id, 'quieto', 'so'); q = fs[Math.floor(t * 6) % Math.max(1, fs.length)]; escQ = esc * 2.3; }
   // una sola sombra, la que tira la fogata: la silueta del mismo cuadro que se ve, echada en el piso hacia el lado
   // contrario al fuego, que se alarga y se acorta con la llama (antes eran dos sombras de luces distintas y ninguna

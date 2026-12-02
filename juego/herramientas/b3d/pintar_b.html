@@ -246,6 +246,14 @@ function vestir(H, P, r) {
     pieza(H, 'Head', caja(0.04, 0.008, 0.01), cu.genero === 'm' ? 'cu_tela_vino' : 'negro', V(0, 1.632, 0.118), [0, 0, 0], [1, 1, 1], -0.1);
   }
   if (cu.boca === 'fauces' || cu.oseo) pieza(H, 'Head', caja(0.05, 0.02, 0.02), 'negro', V(0, 1.63, 0.118));
+  if (cu.oseo && !(eq.cabeza && /yelmo|mascara/.test(eq.cabeza.tipo))) { // el cráneo: pómulos, el hueco de la nariz, la quijada suelta con sus dientes
+    for (const s of [1, -1]) pieza(H, 'Head', esfera(0.03, 1.4, 0.7, 0.8, 6), cu.piel || 'cu_hueso', V(s * 0.058, 1.665, 0.095), [0, 0, 0], [1, 1, 1], 0.08);
+    pieza(H, 'Head', cono(0.016, 0.03, 3), 'negro', V(0, 1.668, 0.12), [Math.PI, 0, 0]);
+    pieza(H, 'Head', caja(0.1, 0.035, 0.075), cu.piel || 'cu_hueso', V(0, 1.598, 0.06), [0.15, 0, 0], [1, 1, 1], -0.06);
+    for (let k = 0; k < 6; k++) pieza(H, 'Head', caja(0.011, 0.018, 0.01), 'cu_hueso', V(-0.035 + k * 0.014, 1.622, 0.112), [0, 0, 0], [1, 1, 1], 0.15);
+    pieza(H, 'neck_01', cil(0.022, 0.022, 0.1, 6), cu.piel || 'cu_hueso', V(0, 1.52, -0.01)); // las vértebras del cuello
+    for (let k = 0; k < 5; k++) pieza(H, k < 3 ? 'spine_02' : 'spine_01', caja(0.04, 0.025, 0.035), cu.piel || 'cu_hueso', V(0, 1.22 - k * 0.055, -0.07), [0, 0, 0], [1, 1, 1], -0.05);
+  }
   // --- orejas, cuernos, cola, garras
   if (cu.orejas === 'puntiagudas' || cu.orejas === 'grandes') for (const s of [1, -1]) pieza(H, 'Head', cono(0.022, cu.orejas === 'grandes' ? 0.08 : 0.1, 4), piel, V(s * 0.115, 1.7, -0.0), [0, 0, -s * 1.1], [1, 1, 0.5]);
   if (cu.cuernos) for (const s of [1, -1]) {
@@ -331,6 +339,19 @@ function vestir(H, P, r) {
         const tramo = (p0, dir, L, r0) => { const e = dir.clone().normalize(); piezaEje(H, 'Head', cil(r0, r0 * 0.55, L, 5), m, p0.clone().addScaledVector(e, L / 2), e); return p0.clone().addScaledVector(e, L); };
         const p1 = tramo(b0, V(s2 * 0.6, 1, -0.2), 0.12, 0.014), p2 = tramo(p1, V(s2 * 0.9, 0.9, -0.3), 0.11, 0.01); tramo(p2, V(s2 * 0.3, 1, 0.1), 0.08, 0.007);
         tramo(p1, V(s2 * 0.1, 1, 0.5), 0.08, 0.008); tramo(p2, V(s2 * 1, 0.3, -0.4), 0.07, 0.006); }
+    } else if (ca.tipo === 'sombrero') {
+      // el sombrero de bruja: ala ancha caída y la copa en cono que se dobla a mitad
+      pieza(H, 'Head', cil(0.21, 0.2, 0.012, 18), m, cab.clone().add(V(0, 0.085, -0.005)), [-0.12, 0, 0.06], [1, 1, 1], -0.05);
+      pieza(H, 'Head', cil(0.11, 0.07, 0.16, 12), m, cab.clone().add(V(0, 0.17, -0.02)), [-0.18, 0, 0]);
+      pieza(H, 'Head', cono(0.07, 0.16, 10), m, cab.clone().add(V(0.035, 0.29, -0.07)), [-0.7, 0, -0.35], [1, 1, 1], 0.04);
+      if (m2 !== m) pieza(H, 'Head', cil(0.112, 0.112, 0.025, 12), m2, cab.clone().add(V(0, 0.105, -0.008)), [-0.18, 0, 0], [1, 1, 1], 0.05, 1);
+    } else if (ca.tipo === 'chacal') {
+      // la cabeza del chacal: hocico largo, nariz negra, orejas altas en punta y la melena de tela del tocado
+      pieza(H, 'Head', cil(0.045, 0.03, 0.16, 8), m, V(0, 1.665, 0.17), [Math.PI / 2 - 0.15, 0, 0], [1, 1, 0.85]);
+      pieza(H, 'Head', esfera(0.016), 'negro', V(0, 1.66, 0.25));
+      pieza(H, 'Head', caja(0.06, 0.012, 0.13), 'negro', V(0, 1.632, 0.18), [-0.15, 0, 0]);
+      for (const s of [1, -1]) pieza(H, 'Head', cono(0.035, 0.17, 4), m, V(s * 0.06, 1.85, -0.01), [0, 0, -s * 0.18], [1, 1, 0.45]);
+      if (m2 !== m) { pieza(H, 'Head', caja(0.25, 0.2, 0.08), m2, V(0, 1.6, -0.06), [0.1, 0, 0]); for (const s of [1, -1]) pieza(H, 'Head', caja(0.06, 0.24, 0.06), m2, V(s * 0.12, 1.55, 0.04)); }
     } else if (ca.tipo === 'mascara') {
       pieza(H, 'Head', esfera(0.11, 1, 1.15, 0.5, 10), m, V(0, 1.68, 0.075));
       for (const s of [1, -1]) pieza(H, 'Head', esfera(0.015, 1.3, 0.8, 0.6, 6), 'negro', V(s * 0.04, 1.7, 0.13));
@@ -373,6 +394,19 @@ function vestir(H, P, r) {
   if (eq.capa) capaPiel(H, P, eq.capa);
   if (eq.cinturon?.hebilla) pieza(H, 'pelvis', caja(0.05, 0.045, 0.02), eq.cinturon.hebilla, V(0, 0.975, 0.14 * (1 + 0.15 * ((cu.grasa ?? 0)))), [0, 0, 0], [1, 1, 1], 0.1, EMISIVOS.test(eq.cinturon.hebilla) ? 2 : 0);
   if (to && to.tipo === 'vestido' || to?.tipo === 'tunica') { if (to.ribete) pieza(H, 'spine_03', toro(0.09, 0.012, 12), to.ribete, V(0, 1.5, 0.0), [Math.PI / 2 + 0.15, 0, 0], [1.2, 1, 1]); }
+  // --- lo de cada enemigo (B4): cadenas, cráneos de trofeo, algas, vendas que cuelgan, espinazo, pañuelo, costillas al aire
+  const ex = eq.extras || {};
+  if (ex.cadenas) for (let k = 0; k < 3; k++) pieza(H, k ? 'spine_02' : 'spine_03', toro(0.17 - k * 0.006, 0.012, 16), ex.cadenas, V(0, 1.36 - k * 0.12, 0.0), [Math.PI / 2 + (k - 1) * 0.35, 0.3 * (k - 1), 0], [1.05, 0.95, 1], 0.05 * k, 1);
+  if (ex.craneos) for (let k = 0; k < 3; k++) { const a = -0.9 + k * 0.9; pieza(H, 'pelvis', esfera(0.04, 1, 1.1, 1, 8), 'cu_hueso', V(Math.sin(a) * 0.19, 0.91, Math.cos(a) * 0.15 + 0.02), [0, 0, 0], [1, 1, 1], 0.05); pieza(H, 'pelvis', caja(0.03, 0.01, 0.01), 'negro', V(Math.sin(a) * 0.2, 0.915, Math.cos(a) * 0.15 + 0.06)); }
+  if (ex.algas) for (let k = 0; k < 8; k++) { const a = k * 0.8; pieza(H, k % 2 ? 'spine_03' : 'spine_01', cil(0.018, 0.004, 0.22, 4), ex.algas, V(Math.sin(a) * 0.15, 1.25 - (k % 3) * 0.12, Math.cos(a) * 0.12), [0.2 * Math.cos(a), 0, -0.25 * Math.sin(a)], [1, 1, 0.5], (k % 3) * 0.06); }
+  if (ex.percebes) for (let k = 0; k < 7; k++) { const a = k * 1.3; pieza(H, 'spine_02', cono(0.018, 0.025, 5), ex.percebes, V(Math.sin(a) * 0.15, 1.12 + (k % 3) * 0.08, Math.cos(a) * 0.13), [Math.cos(a) * 1.2, 0, -Math.sin(a) * 1.2], [1, 1, 1], 0.1); }
+  if (ex.tiras) for (let k = 0; k < 7; k++) { const hb = ['lowerarm_l', 'lowerarm_r', 'spine_01', 'thigh_l', 'thigh_r', 'spine_02', 'upperarm_l'][k]; const p0 = P(hb).add(V((k % 2 ? 0.05 : -0.05), -0.05, 0.06)); pieza(H, hb, caja(0.03, 0.16, 0.006), ex.tiras, p0.add(V(0, -0.08, 0)), [0.15, 0, (k - 3) * 0.12], [1, 1, 1], -0.05 + (k % 3) * 0.05); }
+  if (ex.espinazo) for (let k = 0; k < 6; k++) pieza(H, k < 3 ? 'spine_03' : 'spine_02', cono(0.022, 0.09 - k * 0.006, 5), ex.espinazo, V(0, 1.38 - k * 0.07, -0.13), [-1.3, 0, 0], [1, 1, 1], 0.05);
+  if (ex.panuelo) pieza(H, 'Head', esfera(0.11, 1, 0.55, 1.05, 10), ex.panuelo, V(0, 1.625, 0.03), [0.25, 0, 0], [1, 1, 1], -0.05);
+  if (ex.costillas) for (let k = 0; k < 3; k++) pieza(H, 'spine_02', toro(0.07, 0.008, 10, Math.PI), 'cu_hueso', V(0.05, 1.3 - k * 0.04, 0.115), [0, 0, Math.PI], [1, 0.4, 1], 0.1);
+  if (ex.mechones) for (let k = 0; k < 5; k++) { const a = k * 1.25; pieza(H, 'spine_03', cono(0.04, 0.08, 4), ex.mechones, V(Math.sin(a) * 0.16, 1.4, Math.cos(a) * 0.12 - 0.04), [-0.5, a, 0], [1, 1, 0.6], (k % 2) * 0.08); }
+  if (ex.collar) pieza(H, 'spine_03', toro(0.11, 0.014, 14), ex.collar, V(0, 1.42, 0.04), [1.25, 0, 0], [1, 1, 1], 0.08, 1);
+  if (ex.corona_espinas) for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28; pieza(H, 'Head', cono(0.008, 0.045, 4), ex.corona_espinas, cab.clone().add(V(Math.sin(a) * 0.125, 0.07, Math.cos(a) * 0.125)), [Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6]); }
   // --- prendas sueltas de los héroes
   for (const pr of eq.prendas || []) {
     if (pr.tipo === 'carcaj') pieza(H, 'spine_03', cil(0.045, 0.04, 0.42, 8), pr.mat, V(0.08, 1.35, -0.15), [0.15, 0, -0.5]);
@@ -519,7 +553,8 @@ function armar(H, P) {
     const y = eje.clone(); let x = lado.clone(); x.sub(y.clone().multiplyScalar(x.dot(y))).normalize(); const z = x.clone().cross(y).normalize();
     grupo.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); grupo.position.copy(pf.c);
     H.raiz.add(grupo); grupo.updateMatrixWorld(true); H.hueso['hand_' + s].attach(grupo);
-    H.arma = { grupo, largo, base: a.tipo === 'baculo' || a.tipo === 'lanza' || a.tipo === 'alabarda' || a.tipo === 'guadana' ? -0.3 : 0 };
+    const vivo = /espada|mandoble|cimitarra|daga/.test(a.tipo) ? [0.14, 1] : /hacha|maza|martillo|mangual/.test(a.tipo) ? [0.72, 1] : /baculo|cetro|varita/.test(a.tipo) ? [0.9, 1.02] : /lanza|alabarda|guadana/.test(a.tipo) ? [0.82, 1] : [0.2, 1];
+    H.arma = { vivo, grupo, largo, base: a.tipo === 'baculo' || a.tipo === 'lanza' || a.tipo === 'alabarda' || a.tipo === 'guadana' ? -0.3 : 0 };
   }
   if (iz) {
     const pf = puno(P, 'l');
@@ -612,8 +647,15 @@ function prepararSangre(H, P) {
   const charco = new THREE.Mesh(conColor(juntar(L), cod(mat, tono - 0.1, 0)), MAT_ID); charco.visible = false; escena.add(charco);
   // el chorro: gotas (o astillas) que salen del pecho
   const gotas = []; for (let k = 0; k < 14; k++) { const g = new THREE.Mesh(conColor(hueso ? caja(0.6, 0.25, 0.25) : esfera(0.45, 1, 1, 1, 6), cod(mat, tono + (rs() - 0.5) * 0.2, 1)), MAT_ID); g.visible = false; g.userData.v = [rs() - 0.5, rs() * 0.8 + 0.4, rs() * 0.9 + 0.5, 0.6 + rs() * 0.8]; escena.add(g); gotas.push(g); }
-  H.sangre = { heridas, charco, gotas, hueso };
-  H.limpiar = () => { escena.remove(charco); for (const g of gotas) escena.remove(g); };
+  // la cabeza suelta (para los que la pierden al morir): el cráneo o la cabeza con su pelo, y el muñón rojo
+  const cs = new THREE.Group(); cs.add(new THREE.Mesh(conColor(esfera(0.12, 1, 1.1, 1, 10), cod(cu.piel || 'cu_piel', 0.05, 4)), MAT_ID));
+  if (!hueso && cu.pelo && cu.peinado !== 'calvo') { const ph = new THREE.Mesh(conColor(casquete(0.13, 0.5, 10), cod(cu.pelo, 0, 0)), MAT_ID); ph.position.y = 0.01; cs.add(ph); }
+  if (H.eq.cabeza && /capucha|casco|yelmo|mascara|sombrero|corona/.test(H.eq.cabeza.tipo)) { const ch = new THREE.Mesh(conColor(casquete(0.14, 0.55, 10), cod(H.eq.cabeza.mat || 'hierro', 0, 0)), MAT_ID); ch.position.y = 0.015; cs.add(ch); }
+  for (const s of [1, -1]) { const o = new THREE.Mesh(conColor(esfera(0.018), cod(cu.ojos && EMISIVOS.test(cu.ojos) ? cu.ojos : 'negro', 0, cu.ojos && EMISIVOS.test(cu.ojos) ? 2 : 0)), MAT_ID); o.position.set(s * 0.04, 0.01, 0.11); cs.add(o); }
+  if (!hueso) { const mu = new THREE.Mesh(conColor(new THREE.CircleGeometry(0.07, 10), cod(mat, tono + 0.1, 0)), MAT_ID); mu.rotation.x = Math.PI / 2; mu.position.y = -0.12; cs.add(mu); }
+  cs.visible = false; escena.add(cs);
+  H.sangre = { heridas, charco, gotas, hueso, cabeza: cs };
+  H.limpiar = () => { escena.remove(charco); escena.remove(cs); for (const g of gotas) escena.remove(g); };
 }
 /** La sangre de un cuadro: `s` = { h: heridas 0..1, c: charco 0..1, g: chorro 0..1 (o -1) }. Ya con el cuerpo en su lugar. */
 function ponerSangre(s) {
@@ -622,10 +664,18 @@ function ponerSangre(s) {
   const pech = H.hueso.spine_03.getWorldPosition(V()), pel = H.hueso.pelvis.getWorldPosition(V()), u = H.raiz.scale.x;
   const kc = s?.c ?? 0; S.charco.visible = kc > 0.02 && !S.hueso;
   if (S.charco.visible) { const c = pech.clone().lerp(pel, 0.5); S.charco.position.set(c.x, 0.05, c.z); S.charco.scale.setScalar(u * 0.6 * (0.25 + 0.75 * kc)); S.charco.updateMatrixWorld(true); }
-  const kg = s?.g ?? -1, atras = V(0, 0, -1).applyQuaternion(H.raiz.quaternion);
+  const atras = V(0, 0, -1).applyQuaternion(H.raiz.quaternion);
+  // el degüello: la cabeza se va (el hueso a cero) y sale volando hacia atrás y al costado, rebota y rueda; el cuello es la fuente
+  const kd = s?.d ?? 0, cue = H.hueso.neck_01.getWorldPosition(V()); S.cabeza.visible = kd > 0.001;
+  if (kd > 0.001) { H.hueso.Head.scale.setScalar(1e-3); H.hueso.Head.updateMatrixWorld(true);
+    if (!S.cabezaDe || kd < S.cabezaK) S.cabezaDe = cue.clone(); S.cabezaK = kd; const o = S.cabezaDe, lado = V(-atras.z, 0, atras.x), k = Math.min(1, kd * 1.6);
+    const sube = k < 0.6 ? (k / 0.6) * (1 - k / 0.6) * 4 * 0.6 : (k < 0.8 ? 0.12 * Math.sin((k - 0.6) / 0.2 * Math.PI) : 0);
+    S.cabeza.position.copy(o).addScaledVector(atras, k * 1.1 * u).addScaledVector(lado, k * 0.45 * u); S.cabeza.position.y = Math.max(0.12 * u * 1.0, o.y * (1 - k) + (sube * 0.9) * u + 0.12 * u * k);
+    S.cabeza.rotation.set(k * 9, k * 3, k * 5); S.cabeza.scale.setScalar(u * (H.hueso.Head.userData.esc || 1.15)); S.cabeza.updateMatrixWorld(true); } else S.cabezaDe = null;
+  const kg = s?.g ?? -1;
   S.gotas.forEach((g, i) => { const [lx, up, sp, ta] = g.userData.v; const k = kg - i * 0.012; g.visible = kg >= 0 && k > 0 && k < 1;
     if (!g.visible) return; const lado = V(-atras.z, 0, atras.x), d = k * sp * u * 0.7;
-    g.position.copy(pech).addScaledVector(atras, d).addScaledVector(lado, lx * d).add(V(0, (up * k - 1.4 * k * k) * u * 0.55, 0)); g.scale.setScalar(u * 0.06 * ta * (1 - 0.4 * k)); g.updateMatrixWorld(true); });
+    const o0 = kd > 0.001 ? cue : pech, alza = kd > 0.001 ? 1.7 : 1; g.position.copy(o0).addScaledVector(atras, d * (kd > 0.001 ? 0.4 : 1)).addScaledVector(lado, lx * d).add(V(0, (up * alza * k - 1.4 * k * k) * u * 0.55, 0)); g.scale.setScalar(u * 0.06 * ta * (1 - 0.4 * k)); g.updateMatrixWorld(true); });
 }
 
 // ------------------------------------------------------------------ pintar
@@ -646,6 +696,9 @@ function aplicarPorte(pt, acc) {
     if (g.cuello) girarMundo(H.hueso.neck_01, V(1, 0, 0), g.cuello * R);
     if (g.cabeza) girarMundo(H.hueso.Head, V(1, 0, 0), g.cabeza * R);
     if (g.ladeo) girarMundo(H.hueso.spine_03, V(0, 1, 0), g.ladeo * R);
+    if (g.ladeoCab) girarMundo(H.hueso.Head, V(0, 0, 1), g.ladeoCab * R);
+    if (g.adelante) for (const s of ['l', 'r']) girarMundo(H.hueso['upperarm_' + s], V(1, 0, 0), -g.adelante * R);
+    if (g.inclina) girarMundo(H.hueso.pelvis, V(0, 0, 1), g.inclina * R);
     if (g.hombros) for (const s of [1, -1]) girarMundo(H.hueso[s > 0 ? 'clavicle_l' : 'clavicle_r'], V(0, 0, 1), s * g.hombros * R);
     if (g.codos) for (const s of [1, -1]) girarMundo(H.hueso[s > 0 ? 'upperarm_l' : 'upperarm_r'], V(0, 0, 1), s * g.codos * R);
     if (g.abre) for (const s of [1, -1]) girarMundo(H.hueso[s > 0 ? 'thigh_l' : 'thigh_r'], V(0, 0, 1), s * g.abre * R);
@@ -710,13 +763,19 @@ window.__cuadros = (pd) => {
     H.raiz.updateMatrixWorld(true); ponerSangre(pd.sangre ? pd.sangre[fi] : null); lucesVista(pd.sinEspejo ? LUZ : V(LUZ.z, LUZ.y, LUZ.x));
     pasada(MAT_ID, bufs.id); pasada(MAT_LUZ, bufs.luz); pasada(MAT_HONDO, bufs.hondo);
     let hoja = null;
-    { const g = H.arma?.grupo; const p0 = g ? V(0, 0, 0).applyMatrix4(g.matrixWorld).project(cam) : H.hueso.hand_r.getWorldPosition(V()).project(cam), p1 = g ? V(0, H.arma.largo, 0).applyMatrix4(g.matrixWorld).project(cam) : p0.clone(); hoja = [(p0.x + 1) / 2 * TAM - ox, (1 - p0.y) / 2 * TAM - oy, (p1.x + 1) / 2 * TAM - ox, (1 - p1.y) / 2 * TAM - oy]; if (!pd.sinEspejo) { hoja[0] = -hoja[0]; hoja[2] = -hoja[2]; } hoja = hoja.map((x) => Math.round(x)); }
-    out.push({ dir, t, ...componer(TAM, SS, ox, oy, pd), hoja, pies });
+    // la hoja: del puño a la punta, y el tramo vivo (lo que arde o se hiela: la hoja, la cabeza del hacha, el remate del báculo)
+    const enCuadro = (v) => { const q = v.project(cam); const r = [(q.x + 1) / 2 * TAM - ox, (1 - q.y) / 2 * TAM - oy]; if (!pd.sinEspejo) r[0] = -r[0]; return r; };
+    { const g = H.arma?.grupo; const a0 = g ? enCuadro(V(0, 0, 0).applyMatrix4(g.matrixWorld)) : enCuadro(H.hueso.hand_r.getWorldPosition(V())), a1 = g ? enCuadro(V(0, H.arma.largo, 0).applyMatrix4(g.matrixWorld)) : a0.slice();
+      hoja = [...a0, ...a1];
+      if (g) { const [u0, u1] = H.arma.vivo || [0.12, 1]; hoja.push(0, ...enCuadro(V(0, H.arma.largo * u0, 0).applyMatrix4(g.matrixWorld)), ...enCuadro(V(0, H.arma.largo * u1, 0).applyMatrix4(g.matrixWorld))); }
+      hoja = hoja.map((x) => Math.round(x)); }
+    const cmp = componer(TAM, SS, ox, oy, pd, hoja);
+    out.push({ dir, t, ...cmp, hoja, pies });
   }
   return out;
 };
 
-function componer(TAM, SS, ox, oy, pd) {
+function componer(TAM, SS, ox, oy, pd, hoja) {
   const W = TAM * SS, id = bufs.id, lz = bufs.luz, ho = bufs.hondo;
   const N = TAM * TAM, mat = new Int16Array(N).fill(-1), key = new Float32Array(N), spe = new Float32Array(N), rim = new Float32Array(N), ton = new Float32Array(N), flg = new Uint8Array(N), dep = new Float32Array(N);
   const cnt = new Map();
@@ -775,6 +834,11 @@ function componer(TAM, SS, ox, oy, pd) {
     const c0 = rampa(mat[q])[0];
     o2[j * 4] = c0[0] * 0.55 + 3; o2[j * 4 + 1] = c0[1] * 0.5 + 2; o2[j * 4 + 2] = c0[2] * 0.55 + 6; o2[j * 4 + 3] = 255;
   }
+  // qué tramos del tramo vivo se ven (6 tramos, bit a bit): el punto del arma (lo fino) está a la vista o lo tapa el cuerpo
+  if (hoja && hoja.length >= 9) { let ve = 0; for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6, X = Math.round(ox + hoja[5] + (hoja[7] - hoja[5]) * u), Y = Math.round(oy + hoja[6] + (hoja[8] - hoja[6]) * u);
+      let si = false; for (let dy = -1; dy <= 1 && !si; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = X + dx, yy = Y + dy; if (xx < 0 || yy < 0 || xx >= TAM || yy >= TAM) continue; const q = yy * TAM + xx; if (mat[q] >= 0 && (flg[q] & 1)) { si = true; break; } }
+      if (si || X < 0 || Y < 0 || X >= TAM || Y >= TAM || mat[Y * TAM + X] < 0) ve |= 1 << i; }
+    hoja[4] = ve; }
   // recorte
   let x0 = TAM, y0 = TAM, x1 = -1, y1 = -1;
   for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) if (o2[(y * TAM + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }

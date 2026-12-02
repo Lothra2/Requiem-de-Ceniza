@@ -7,6 +7,7 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 async function abrir(pagina, q = '') {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage();
+  if (process.env.COLOR_VIEJO === '1') await p.addInitScript(() => { window.__colorViejo = true; }); // (color) la pasada de color de antes
   p.on('pageerror', (e) => console.log('ERR', e.message));
   p.on('console', (m) => { if (m.type() === "error" && !/GPU stall/.test(m.text())) console.log('CON', m.text()); });
   await p.route('http://b3d.local/**', async (r) => {

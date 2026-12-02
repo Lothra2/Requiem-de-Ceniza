@@ -744,6 +744,7 @@
   },
   "demonio_alado": {
    "cuerpo": {
+    "armaFija": true,
     "alto": 2.123,
     "ancho": 1.6,
     "musculo": 1,
@@ -1139,6 +1140,7 @@
   },
   "jefe_ozmaren": {
    "cuerpo": {
+    "armaFija": true,
     "alto": 2.661,
     "ancho": 2.0,
     "musculo": 1,

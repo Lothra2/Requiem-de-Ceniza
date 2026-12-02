@@ -3797,3 +3797,34 @@ trabajaba, y en los actos 6 y 7 (ocho o nueve PNJ para siete lugares) Hald queda
   de más profundidad (Qadir pasando delante de Nahla se llevaba el clic). Entre dos PNJ gana el que tiene el cuerpo más cerca del
   cursor (5 puntos de empate, ahí la profundidad). `__pickPnjViejo` vuelve a lo de antes. t2500 pc y movil pasan (antes fallaba
   en el Oasis).
+
+## Prueba de movimiento A y B (2 dic 2026, rama `movimiento`, en /prueba/)
+
+Rick: "quiero que lo hagas en una rama paralela todo completo a y b. Quiero ver cómo se siente jugarlo", "no dañes nada actual".
+Se juega en https://lothra2.github.io/Requiem-de-Ceniza/prueba/ (Opciones, Movimiento: Actual / A / B; o `?modo=a|b`).
+
+- **No toca lo actual**: la rama no se mezcla con main. En main solo entró una línea en `public/sw.js` (el juego instalado no
+  guarda ni pisa nada de `/prueba/`). La prueba se arma con `PRUEBA=1` (`__PRUEBA__`): `prueba.ts` va primero en main.ts y pasa
+  toda clave `marca.*` a `prueba.marca.*` (la primera vez copia la partida de verdad) y las bases de IndexedDB a
+  `prueba_<modo>_*`; no registra service worker; lee los atlas de siempre de `../assets/` (BASE en motor/assets.ts) y solo sube
+  lo nuevo (`public_prueba`, unos 110 MB). Se publica con `.github/workflows/prueba.yml` en cada push a `movimiento`, a
+  `gh-pages/prueba/` sin tocar lo demás. **Cada publicación de main borra /prueba/**: volver a correr ese workflow.
+- **El movimiento capturado**: la biblioteca libre de Quaternius (Universal Animation Library, CC0), extraída a
+  `src/engine/gotico/datos/mocap_ual.json` (30 clips, posiciones de huesos por cuadro).
+- **A** (`src/engine/gotico/mocap.ts`, `poseA` en `pose()` de figura.ts cuando `__modoAnim === 'a'`): cada cuadro del clip se
+  traduce a la Pose del motor (pies plantados donde pisó, cadera, columna y cabeza con sus giros medidos respecto de hacia dónde
+  mira el cuerpo, manos a su punto con el codo, la hoja con la muñeca en el golpe). Golpe de una mano `Sword_Regular_A`, a dos
+  `Sword_Heavy_Combo`, puños `Punch_*`, lanzar `Spell_Simple_Shoot` (alquimista `OverhandThrow`), herido `Hit_Chest`, morir
+  `Death01` con la caída del motor, zombis `Zombie_*`. Arco, ballesta, báculo y astas siguen con el golpe del motor. El impacto
+  del clip cae en el cuadro de impacto del juego. El cuerpo, la ropa y el equipo son los del motor (el héroe con equipo se pinta
+  en vivo en A). Horneado: `MODO_ANIM=a GRUPOS=h,g|m|f npx tsx juego/hornear/hornear.mts` escribe en `public_prueba/mov/a` y
+  `DIR=... python3 juego/hornear/atlas_webp.py` (sin relieve, para que pese poco). Lab: `MODO=a t2700_modo_lab.mts`.
+- **B** (`juego/herramientas/b3d/`, su README): el maniquí 3D vestido por clase y por cuerpo, con los clips, pasado a pixel
+  con las rampas de los materiales del motor, la cámara de `aPantalla`, borde y trama. 8 héroes, 43 humanoides y 24 de la gente.
+  Sin el equipo puesto (en B `firmaVisual` es siempre 'base'). Fuera: alas, bestias, jefes armados a mano.
+- **A y B caminan con la zancada del clip** (`zancada` en figura.ts con `modoMocap`). La capa de cada modo
+  (`public_prueba/mov/<modo>/manifiesto.json`) se mezcla encima del manifiesto (`capaDeModo` en assets.ts) y borra los rumbos
+  finos de siempre de lo que reemplaza.
+- Flojo: A y B sin mapas de relieve (con luz avanzada se ven algo más planos); en A los golpes siguen siendo dinámicos de más
+  (agacha mucho); en B las caras son lisas, el arco es aproximado y los oficios son clips parecidos. Nadie lo jugó con manos
+  humanas todavía.

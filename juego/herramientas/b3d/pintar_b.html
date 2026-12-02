@@ -218,6 +218,8 @@ window.__armar = (def) => {
       const bn = bones[bi].name, reg = regionDe(bn, c);
       let [m, t, fl] = matDe(reg, c, c.x > 0 ? 'l' : 'r');
       t += (r() - 0.5) * (fl & 4 ? 0.06 : (H.def.liso ? 0.07 : 0.24));
+      // (B7, enemigos) la piel con grano y manchas de carne (lisa se leía como maniquí); los esqueletos no
+      if (cu.pulido && (fl & 4) && !oseo && !window.__pielLisa) t += (r() - 0.5) * 0.07 + 0.07 * Math.sin(c.x * 23 + c.y * 31) * Math.cos(c.z * 19 - c.y * 27) + 0.04 * Math.sin(c.x * 61 - c.z * 53 + c.y * 47);
       (H.cajas[reg] ||= new THREE.Box3()).expandByPoint(c);
       // esqueleto: costillas y huecos
       if (oseo && reg === 'torso' && !(to && m === to.mat)) { const yy = c.y; if (yy > 1.08 && yy < 1.43 && Math.abs(c.x) > 0.028) keep[f] = 0; if (yy < 1.1 && yy > 0.98 && Math.abs(c.x) > 0.03) keep[f] = 0; }
@@ -306,7 +308,7 @@ function vestir(H, P, r) {
     const largo = /largo|melena|trenzas/.test(pein);
     if (largo && cu.pulido) { const NM = 11; // (B7) mechones largos de la nuca que caen por detrás de los hombros, la cara despejada
       for (let k = 0; k < NM; k++) { const an = (k / (NM - 1) - 0.5) * 2.6, L = (pein === 'melena' ? 0.36 : 0.3) * (0.8 + rr() * 0.35); const x = Math.sin(an) * 0.115, z = -Math.cos(an) * 0.1 - 0.025;
-        pieza(H, 'Head', cil(0.03, 0.006, L, 5), pelo, V(x * 1.15, 1.66 - L * 0.42, z - 0.03), [-0.3 - 0.1 * Math.cos(an), 0, -0.3 * Math.sin(an)], [1, 1, 0.75], (k % 2 ? -0.08 : 0.05) + rr() * 0.04); } }
+        pieza(H, 'Head', cil(0.034, 0.008, L, 5), pelo, V(x * 1.2, 1.63 - L * 0.45, z - 0.06), [0.32 + 0.12 * Math.cos(an), 0, 0.24 * Math.sin(an)], [1, 1, 0.75], (k % 2 ? -0.08 : 0.05) + rr() * 0.04); } }
     else if (largo) { const L = pein === 'melena' ? 0.3 : 0.34, NM = 9; // la melena: mechones de la nuca a los hombros, separados y con punta
       for (let k = 0; k < NM; k++) { const an = (k / (NM - 1) - 0.5) * 2.4; const x = Math.sin(an) * 0.11, z = -Math.cos(an) * 0.09 - 0.02;
         pieza(H, 'Head', cil(0.035, 0.008, L * (0.8 + rr() * 0.3), 5), pelo, V(x * 1.1, 1.64 - L * 0.4, z - 0.015), [0.22 * Math.cos(an) - 0.05, 0, -0.18 * Math.sin(an)], [1, 1, 0.8], (k % 2 ? -0.06 : 0.04)); } }
@@ -382,8 +384,8 @@ function vestir(H, P, r) {
       pieza(H, 'Head', caja(0.17, 0.1, 0.02), 'negro', V(0, 1.68, 0.06));
       // (B7, enemigos) la capucha del verdugo: cerrada por delante con los dos agujeros de los ojos, la sombra adentro y el brillo
       if (ca.agujeros) { pieza(H, 'Head', esfera(0.122, 1, 1.12, 0.62, 14), m, cab.clone().add(V(0, -0.012, 0.055)), [0, 0, 0], [1, 1, 1], -0.02);
-        for (const s of [1, -1]) { pieza(H, 'Head', esfera(0.027, 1.25, 0.8, 0.45, 8), 'negro', V(s * 0.042, 1.703, 0.128), [0, 0, s * 0.2], [1, 1, 1], -0.3);
-          pieza(H, 'Head', esfera(0.011, 1.2, 0.8, 0.6, 6), H.cu.ojos || 'cu_ojo_brasa', V(s * 0.042, 1.7, 0.134), [0, 0, 0], [1, 1, 1], 0, 2); } }
+        for (const s of [1, -1]) { pieza(H, 'Head', esfera(0.03, 1.3, 0.85, 0.45, 8), 'negro', V(s * 0.044, 1.703, 0.142), [0, 0, s * 0.2], [1, 1, 1], -0.3);
+          pieza(H, 'Head', esfera(0.012, 1.2, 0.8, 0.6, 6), H.cu.ojos || 'cu_ojo_brasa', V(s * 0.044, 1.7, 0.152), [0, 0, 0], [1, 1, 1], 0, 2); } }
     } else if (/casco|cuernos|gorro|calavera/.test(ca.tipo)) {
       // (HB) los cuernos del berserker van en una vincha sobre la melena, no en un casquete que le tapaba la frente y los ojos
       const vincha = ca.tipo === 'cuernos' && H.cu.presentacion && !window.__cuernosCasco;
@@ -447,7 +449,9 @@ function vestir(H, P, r) {
       if (m2 !== m) pieza(H, 'Head', esfera(0.017, 1, 1.2, 0.7, 8), m2, V(0, 1.745, 0.118), [0, 0, 0], [1, 1, 1], 0, EMISIVOS.test(m2) ? 2 : 0);
     } else if (ca.tipo === 'mascara') {
       pieza(H, 'Head', esfera(0.11, 1, 1.15, 0.5, 10), m, V(0, 1.68, 0.075));
-      for (const s of [1, -1]) pieza(H, 'Head', esfera(0.015, 1.3, 0.8, 0.6, 6), 'negro', V(s * 0.04, 1.7, 0.13));
+      // (B7) el sin rostro: la cara lisa, sin agujeros, y el moño recogido arriba como el sprite de siempre
+      if (H.cu.sinOjos) pieza(H, 'Head', esfera(0.055, 1, 0.85, 1, 10), H.cu.pelo || 'cu_pelo_blanco', V(0, 1.815, -0.035), [0, 0, 0], [1, 1, 1], 0.04);
+      else for (const s of [1, -1]) pieza(H, 'Head', esfera(0.015, 1.3, 0.8, 0.6, 6), 'negro', V(s * 0.04, 1.7, 0.13));
     }
   }
   // --- hombros

@@ -353,7 +353,8 @@ function movDe(e) {
     // el que salía volando (Hit_Knockback) terminaba sentado, con el pecho alzado: no se leía muerto. Cae de espaldas o se desploma
     if (!pe.morir && m.morir === MUERTE.vuela) m.morir = hashId(e.id + 'muere') % 2 ? MUERTE.atras : MUERTE.desploma;
     // Death01 hasta 1,45 s dejaba el pecho y las rodillas alzados (recostado): sigue hasta que queda plano en el piso
-    if (m.morir === MUERTE.atras && process.env.MORIR_RECOSTADO !== '1') m.morir = ['Death01', 0.5, 2.3];
+    // LayToIdle al revés (se desploma) también terminaba recostado en los codos con las rodillas alzadas
+    if (!pe.morir && process.env.MORIR_RECOSTADO !== '1' && (m.morir === MUERTE.atras || m.morir === MUERTE.desploma)) m.morir = ['Death01', 0.5, 2.3];
     // la cara a la vista: con la cámara desde arriba, la cabeza gacha dejaba ver solo la coronilla (un huevo calvo, la capucha o
     // la cúpula del pelo); el sprite de siempre muestra la cara de todos
     if (process.env.CABEZA_GACHA !== '1') { const pt = { ...(m.porte || {}) }; if (!pt['*']) pt['*'] = {}; for (const k of Object.keys(pt)) pt[k] = { ...pt[k], cabeza: Math.min(pt[k].cabeza ?? 0, 4) - CABEZA_ALZA }; m.porte = pt; }
@@ -513,6 +514,8 @@ async function cuadrosDe(p, e, acc, n, durs) {
     const up = Math.max(0.05, Math.min(0.95, tp / T)), uk = ki / (n - 1);
     us = us.map((u) => (u <= uk ? (u / uk) * up : up + ((u - uk) / (1 - uk)) * (1 - up)));
   }
+  // (B7) la caída hasta quedar plano: el 68 % de los cuadros para caer (hasta 1,45 s del clip) y el resto para asentarse en el piso
+  if (acc === 'morir' && PULIDO.has(e.id) && tr.length === 1 && tr[0][0] === 'Death01' && tr[0][2] > 2) { const k = (1.45 - tr[0][1]) / (tr[0][2] - tr[0][1]); us = us.map((u) => (u < 0.68 ? u / 0.68 * k : k + (u - 0.68) / 0.32 * (1 - k))); }
   const lista = us.map((u) => en(u * T));
   // que arranque y termine cerca del reposo (el juego pasa de quieto a la acción y de vuelta)
   // la caída empieza de pie: los primeros cuadros salen del reposo (si no, el primer cuadro ya está agachado o en el aire)

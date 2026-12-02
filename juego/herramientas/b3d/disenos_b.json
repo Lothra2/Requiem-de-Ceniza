@@ -342,6 +342,32 @@
  },
  "_monstruos": "Lo de cada enemigo en el modo B: se suma encima de su equipo del juego (lo que se nombra acá reemplaza esa casilla).",
  "monstruos": {
+  "esqueleto_arquero": {
+   "cuerpo": {
+    "fino": 0.8,
+    "cuencas": true
+   },
+   "cabeza": {
+    "tipo": "casco",
+    "mat": "sub_hierro_viejo"
+   }
+  },
+  "esqueleto": {
+   "cuerpo": {
+    "fino": 0.8,
+    "cuencas": true
+   },
+   "arma": {
+    "tipo": "espada",
+    "mat": "hierro",
+    "mango": "cu_cuero"
+   },
+   "izq": {
+    "tipo": "escudo_redondo",
+    "mat": "madera_vieja",
+    "mat2": "sub_hierro_viejo"
+   }
+  },
   "zombi": {
    "extras": {
     "costillas": true,
@@ -356,12 +382,24 @@
   "diablillo": {
    "extras": {
     "collar": "cu_hueso"
+   },
+   "cuerpo": {
+    "peinado": "calvo",
+    "cuernos": "demonio"
+   },
+   "arma": {
+    "tipo": "lanza",
+    "mat": "hierro",
+    "mango": "madera_vieja"
    }
   },
   "brujo_diablillo": {
    "extras": {
     "craneos": true,
     "collar": "cu_hueso"
+   },
+   "cuerpo": {
+    "peinado": "calvo"
    }
   },
   "satiro": {
@@ -371,6 +409,11 @@
    },
    "extras": {
     "collar": "cu_bronce"
+   },
+   "arma": {
+    "tipo": "alabarda",
+    "mat": "hierro",
+    "mango": "madera_vieja"
    }
   },
   "momia": {
@@ -386,17 +429,17 @@
    "cabeza": {
     "tipo": "gran_yelmo",
     "forma": "cerrado",
-    "mat": "hierro_oxido",
-    "mat2": "cu_bronce"
+    "mat": "sub_hierro_viejo",
+    "mat2": "mu_oxido"
    },
    "hombros": {
     "tipo": "laminas",
-    "mat": "hierro_oxido",
-    "ribete": "cu_bronce"
+    "mat": "sub_hierro_viejo",
+    "ribete": "mu_oxido"
    },
    "gorguera": "cu_malla",
-   "codales": "hierro_oxido",
-   "rodilleras": "hierro_oxido",
+   "codales": "sub_hierro_viejo",
+   "rodilleras": "sub_hierro_viejo",
    "sobretodo": {
     "mat": "cu_tela_roja",
     "borde": "cu_tela_negra",
@@ -406,6 +449,16 @@
     "mat": "cu_tela_roja",
     "largo": 0.9,
     "ribete": "cu_tela_negra"
+   },
+   "torso": {
+    "tipo": "placas",
+    "mat": "sub_hierro_viejo",
+    "mat2": "mu_oxido"
+   },
+   "arma": {
+    "tipo": "mandoble",
+    "mat": "hierro",
+    "encanto": "hielo"
    }
   },
   "espectro": {
@@ -458,6 +511,12 @@
    "extras": {
     "cadenas": "hierro_oxido",
     "corona_espinas": "corteza_muerta"
+   },
+   "arma": {
+    "tipo": "mangual",
+    "mat": "sub_hierro_viejo",
+    "mango": "madera_vieja",
+    "encanto": "sangre"
    }
   },
   "aparecida": {
@@ -484,6 +543,11 @@
    },
    "extras": {
     "panuelo": "cu_tela_roja"
+   },
+   "arma": {
+    "tipo": "cimitarra",
+    "mat": "hierro",
+    "mango": "cu_cuero"
    }
   },
   "ballestero_oscuro": {
@@ -497,20 +561,43 @@
   "gigante_helado": {
    "extras": {
     "collar": "cu_hueso"
+   },
+   "cuerpo": {
+    "grosor": 1.2
    }
   },
   "guardia_corrupto": {
    "cabeza": {
     "tipo": "yelmo",
-    "mat": "hierro_oxido"
+    "mat": "sub_hierro_viejo"
    },
    "hombros": {
     "tipo": "laminas",
-    "mat": "hierro_oxido"
+    "mat": "sub_hierro_viejo"
    },
    "gorguera": "cu_malla",
-   "codales": "hierro_oxido",
-   "rodilleras": "hierro_oxido"
+   "codales": "sub_hierro_viejo",
+   "rodilleras": "sub_hierro_viejo",
+   "torso": {
+    "tipo": "placas",
+    "mat": "sub_hierro_viejo",
+    "mat2": "cu_malla"
+   },
+   "piernas": {
+    "tipo": "grebas",
+    "mat": "sub_hierro_viejo",
+    "mat2": "cu_malla"
+   },
+   "pies": {
+    "tipo": "sabatones",
+    "mat": "sub_hierro_viejo"
+   },
+   "arma": {
+    "tipo": "alabarda",
+    "mat": "hierro",
+    "mango": "madera_vieja",
+    "encanto": "veneno"
+   }
   },
   "sacerdote_caido": {
    "sobretodo": {
@@ -533,6 +620,9 @@
     "espinazo": "cu_hueso",
     "algas": "musgo",
     "collar": "cu_hueso"
+   },
+   "cuerpo": {
+    "grosor": 1.25
    }
   },
   "hechicera_sangre": {
@@ -548,16 +638,26 @@
    "cabeza": {
     "tipo": "gran_yelmo",
     "forma": "cerrado",
-    "mat": "cu_placa_oscura",
+    "mat": "ar_hielo",
     "mat2": "cu_ectoplasma"
    },
    "hombros": {
     "tipo": "laminas",
-    "mat": "cu_placa_oscura",
+    "mat": "ar_hielo",
     "ribete": "cu_ectoplasma"
    },
-   "gorguera": "cu_malla",
-   "codales": "cu_placa_oscura"
+   "gorguera": "hie2_escarcha",
+   "codales": "ar_hielo",
+   "torso": {
+    "tipo": "placas",
+    "mat": "ar_hielo",
+    "mat2": "cu_ectoplasma"
+   },
+   "izq": {
+    "tipo": "escudo_cometa",
+    "mat": "ar_hielo",
+    "mat2": "cu_ectoplasma"
+   }
   },
   "carcelero": {
    "prendas": [
@@ -568,6 +668,15 @@
    ],
    "extras": {
     "cadenas": "hierro_oxido"
+   },
+   "arma": {
+    "tipo": "mangual",
+    "mat": "sub_hierro_viejo",
+    "mango": "madera_vieja"
+   },
+   "hombros": {
+    "tipo": "puas",
+    "mat": "sub_hierro_viejo"
    }
   },
   "lich": {
@@ -596,6 +705,16 @@
    "manos": {
     "tipo": "guantes",
     "mat": "cu_cuero_negro"
+   },
+   "cuerpo": {
+    "parches": "cu_piel_palida",
+    "grosor": 1.25
+   },
+   "arma": {
+    "tipo": "hacha_doble",
+    "mat": "sub_hierro_viejo",
+    "mango": "madera_vieja",
+    "encanto": "sangre"
    }
   },
   "ogro": {
@@ -606,6 +725,10 @@
    "manos": {
     "tipo": "brazales",
     "mat": "cu_cuero"
+   },
+   "cuerpo": {
+    "grosor": 1.35,
+    "peinado": "calvo"
    }
   },
   "caballero_abismo": {
@@ -702,11 +825,24 @@
   "rey_escarcha": {
    "hombros": {
     "tipo": "laminas",
-    "mat": "cu_placa",
+    "mat": "ar_hielo",
     "ribete": "cu_ojo_hielo"
    },
-   "gorguera": "cu_placa",
-   "codales": "cu_placa"
+   "gorguera": "ar_hielo",
+   "codales": "ar_hielo",
+   "torso": {
+    "tipo": "placas",
+    "mat": "ar_hielo",
+    "mat2": "cu_ojo_hielo"
+   },
+   "cabeza": {
+    "tipo": "corona",
+    "mat": "ar_hielo",
+    "mat2": "cu_ojo_hielo"
+   },
+   "cuerpo": {
+    "cuencas": true
+   }
   },
   "abadesa": {
    "alas": {
@@ -731,7 +867,8 @@
     "reposo": 0.4,
     "alza": 0.3,
     "recogeRumbo": { "so": 0.16, "ne": 0.08, "s": 0.04 },
-    "batido": 0.35
+    "batido": 0.35,
+    "sigue": 0.35
    },
    "forma": "demonio",
    "cuerpo": {
@@ -1186,7 +1323,8 @@
     "filo": "fuego",
     "rotas": 1,
     "reposo": 0.6,
-    "alza": 0.35
+    "alza": 0.35,
+    "sigue": 0.4
    },
    "forma": "ozmaren"
   },
@@ -1234,8 +1372,22 @@
    "forma": "aun_saar"
   }
  },
- "_gente": "La gente del modo B que necesita algo más que su equipo (Auren con sus alas de plumas).",
+ "_gente": "La gente del modo B que necesita algo más que su equipo (Auren con sus alas de plumas; los herreros con el cuero que no se confunde con la piel, el delantal de Brannoc, la barba de cada uno, la venda del cartógrafo y la tiara con su gema).",
  "gente": {
+  "brannoc": {"cuerpo": {"barbaK": 1.15}, "torso": {"tipo": "sin_mangas", "mat": "cu_cuero", "tono": -0.32}, "delantal": {"mat": "cu_cuero_oscuro", "manchas": "cu_cuero_negro", "borde": "cu_cuero_negro", "de": 1.36, "ancho": 0.38, "sobre": 0.04, "vientre": 0.04}},
+  "barzin": {"cuerpo": {"barbaK": 1.25}, "torso": {"tipo": "sin_mangas", "mat": "cu_tela_parda", "tono": -0.15}},
+  "jorun": {"cuerpo": {"barbaK": 1.1}, "torso": {"tipo": "cuero_tachonado", "mat": "cu_cuero", "tono": -0.32}},
+  "tarn": {"cuerpo": {"barbaK": 1.15}, "torso": {"tipo": "cuero", "mat": "cu_cuero", "tono": -0.32}},
+  "hakon": {"cuerpo": {"barbaK": 1.15}},
+  "odran": {"cuerpo": {"barbaK": 1.1}},
+  "qadir": {"cuerpo": {"barbaK": 1.1}},
+  "eskel": {"cuerpo": {"barbaK": 1.1}},
+  "hollin": {"cuerpo": {"barbaK": 1.15}},
+  "cartografo": {"cabeza": {"tipo": "venda", "mat": "cu_tela_negra"}},
+  "nahla": {"cabeza": {"tipo": "tiara", "mat": "cu_oro", "mat2": "cu_ojo_verde"}},
+  "mira": {"cabeza": {"tipo": "tiara", "mat": "cu_oro", "mat2": "cu_ojo_verde"}},
+  "tlalli": {"cabeza": {"tipo": "tiara", "mat": "cu_hueso", "mat2": "cu_ojo_verde"}},
+  "sigrun": {"torso": {"tipo": "malla", "mat": "cu_malla", "tono": -0.3}},
   "auren": {
    "alas": {
     "tipo": "plumas",

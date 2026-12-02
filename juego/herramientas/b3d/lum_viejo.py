@@ -15,5 +15,4 @@ for i in IDS + JEFES:
         L = sorted(0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b, al in im.getdata() if al > 200); s += sum(L) / len(L); n += 1; c += L[int(len(L) * 0.9)] - L[int(len(L) * 0.1)]
     out[i] = round(s / n, 2); con[i] = round(c / n, 2)
 json.dump(con, open(os.path.join(os.path.dirname(__file__), 'con_viejo.json'), 'w'), indent=1); print(con)
-out = {k: v for k, v in out.items() if k in IDS}
 json.dump(out, open(os.path.join(os.path.dirname(__file__), 'lum_viejo.json'), 'w'), indent=1); print(out)

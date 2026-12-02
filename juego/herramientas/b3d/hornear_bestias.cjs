@@ -58,7 +58,7 @@ async function hornear(p, id) {
     meta.expo = +expo.toFixed(3); console.log('  ', id, 'exposición', meta.expo);
   }
   // (jefes4) la clave dura: el contraste del reposo (p90 - p10 de la luz) igual al del sprite de siempre, junto con la luz media
-  // (el B salía más parejo: la luz de relleno aplanaba la piedra y el pelo). Entre 1 y 2,2; DURO=0 la apaga, DURO=<n> la fija.
+  // (el B salía más parejo: la luz de relleno aplanaba la piedra y el pelo). Entre 1 y 2,6 (con ella la exposición baja hasta 0,75); DURO=0 la apaga, DURO=<n> la fija.
   let duro = 0;
   if (process.env.DURO && process.env.DURO !== '0') duro = +process.env.DURO;
   else if (process.env.DURO !== '0' && CON_VIEJO[id] && LUM_VIEJO[id]) {
@@ -66,7 +66,7 @@ async function hornear(p, id) {
     for (let k = 0; k < 4; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, ...(META_EXTRA[id] || {}) });
       const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length;
       if (k) console.log('    ', id, 'luz', l.toFixed(1), '/', LUM_VIEJO[id], 'contraste', c.toFixed(1), '/', CON_VIEJO[id]);
-      duro = Math.max(1, Math.min(2.2, duro * Math.pow(CON_VIEJO[id] / c, 0.9))); if (process.env.EXPO !== '1') expo = Math.max(0.85, Math.min(1.45, expo * Math.pow(LUM_VIEJO[id] / l, 1.15))); }
+      duro = Math.max(1, Math.min(2.6, duro * Math.pow(CON_VIEJO[id] / c, 0.9))); if (process.env.EXPO !== '1') expo = Math.max(0.75, Math.min(1.45, expo * Math.pow(LUM_VIEJO[id] / l, 1.15))); }
     meta.expo = +expo.toFixed(3); meta.duro = +duro.toFixed(3); console.log('  ', id, 'exposición', meta.expo, 'clave dura', meta.duro);
   }
   for (const [acc, dirs] of Object.entries(datos.claves)) {

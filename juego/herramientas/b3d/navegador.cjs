@@ -1,0 +1,21 @@
+// Abre Chromium con WebGL por software y sirve las páginas de b3d sin servidor: http://b3d.local/<archivo> sale de esta
+// carpeta, /node_modules/ y los .glb de /home/user/b3d_base (three y los modelos de Quaternius, CC0).
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const BASE = process.env.B3D_BASE || '/home/user/b3d_base';
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png' };
+async function abrir(pagina, q = '') {
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage();
+  p.on('pageerror', (e) => console.log('ERR', e.message));
+  p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('CON', m.text()); });
+  await p.route('http://b3d.local/**', async (r) => {
+    const u = new URL(r.request().url()).pathname;
+    let f = u.startsWith('/node_modules/') || u.endsWith('.glb') ? path.join(BASE, u) : path.join(__dirname, u);
+    if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: 'no' });
+    r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': TIPOS[path.extname(f)] || 'application/octet-stream' } });
+  });
+  await p.goto('http://b3d.local/' + pagina + q);
+  return { b, p };
+}
+module.exports = { abrir };

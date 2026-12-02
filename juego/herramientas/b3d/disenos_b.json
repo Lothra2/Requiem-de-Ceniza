@@ -1,0 +1,343 @@
+{
+ "_nota": "Los héroes del modo B no siguen el equipo (firmaVisual da 'base'): cada clase va con su diseño propio, el que la representa.",
+ "templario": {
+  "torso": {
+   "tipo": "malla",
+   "mat": "cu_malla"
+  },
+  "piernas": {
+   "tipo": "grebas",
+   "mat": "cu_placa",
+   "mat2": "cu_malla"
+  },
+  "pies": {
+   "tipo": "sabatones",
+   "mat": "cu_placa"
+  },
+  "manos": {
+   "tipo": "guanteletes",
+   "mat": "cu_placa"
+  },
+  "cabeza": {
+   "tipo": "gran_yelmo",
+   "forma": "cerrado",
+   "mat": "cu_placa",
+   "mat2": "cu_oro"
+  },
+  "gorguera": "cu_malla",
+  "hombros": {
+   "tipo": "laminas",
+   "mat": "cu_placa",
+   "ribete": "cu_oro"
+  },
+  "codales": "cu_placa",
+  "rodilleras": "cu_placa",
+  "sobretodo": {
+   "mat": "cu_tela_blanca",
+   "cruz": "cu_tela_roja",
+   "borde": "cu_oro",
+   "largo": 0.2
+  },
+  "capa": {
+   "mat": "cu_tela_roja",
+   "largo": 0.95,
+   "ribete": "cu_oro",
+   "broche": "cu_oro"
+  },
+  "cinturon": {
+   "mat": "cu_cuero_oscuro",
+   "hebilla": "cu_oro"
+  },
+  "arma": {
+   "tipo": "espada",
+   "mat": "cu_placa",
+   "mango": "cu_cuero_oscuro",
+   "guarda": "cu_oro"
+  },
+  "izq": {
+   "tipo": "escudo_templario",
+   "mat": "cu_tela_blanca",
+   "cruz": "cu_tela_roja",
+   "borde": "cu_oro"
+  }
+ },
+ "berserker": {
+  "piernas": {
+   "tipo": "pantalon",
+   "mat": "cu_cuero_oscuro"
+  },
+  "pies": {
+   "tipo": "botas_altas",
+   "mat": "cu_pelaje"
+  },
+  "manos": {
+   "tipo": "brazales",
+   "mat": "cu_cuero"
+  },
+  "cabeza": {
+   "tipo": "cuernos",
+   "mat": "hierro_oxido"
+  },
+  "hombros": {
+   "tipo": "pieles",
+   "mat": "cu_pelaje"
+  },
+  "cinturon": {
+   "mat": "cu_cuero",
+   "hebilla": "hierro"
+  },
+  "prendas": [
+   {
+    "tipo": "cruce",
+    "mat": "cu_cuero_oscuro"
+   }
+  ],
+  "faldon_pieles": "cu_pelaje_gris",
+  "arma": {
+   "tipo": "hacha_doble",
+   "mat": "hierro",
+   "mango": "madera"
+  }
+ },
+ "arcanista": {
+  "torso": {
+   "tipo": "vestido",
+   "mat": "cu_tela_indigo",
+   "ribete": "cu_oro"
+  },
+  "pies": {
+   "tipo": "botas",
+   "mat": "cu_cuero_oscuro"
+  },
+  "cabeza": {
+   "tipo": "diadema",
+   "mat": "cu_oro",
+   "mat2": "magia"
+  },
+  "capa": {
+   "mat": "cu_tela_ciruela",
+   "largo": 0.85,
+   "ribete": "cu_oro",
+   "broche": "cu_oro"
+  },
+  "cinturon": {
+   "mat": "cu_tela_ciruela",
+   "hebilla": "cu_oro"
+  },
+  "prendas": [
+   {
+    "tipo": "libro",
+    "mat": "cu_cuero_tenido"
+   }
+  ],
+  "arma": {
+   "tipo": "baculo",
+   "mango": "madera_vieja",
+   "gema": "magia"
+  }
+ },
+ "cazadora": {
+  "torso": {
+   "tipo": "cuero_tachonado",
+   "mat": "cu_cuero_oscuro"
+  },
+  "piernas": {
+   "tipo": "calzas",
+   "mat": "cu_tela_musgo"
+  },
+  "pies": {
+   "tipo": "botas_altas",
+   "mat": "cu_cuero"
+  },
+  "manos": {
+   "tipo": "brazales",
+   "mat": "cu_cuero"
+  },
+  "cabeza": {
+   "tipo": "capucha",
+   "mat": "cu_tela_verde"
+  },
+  "capa": {
+   "mat": "cu_tela_verde",
+   "largo": 0.65
+  },
+  "cinturon": {
+   "mat": "cu_cuero",
+   "hebilla": "cu_bronce"
+  },
+  "prendas": [
+   {
+    "tipo": "carcaj",
+    "mat": "cu_cuero"
+   },
+   {
+    "tipo": "cruce",
+    "mat": "cu_cuero"
+   }
+  ],
+  "arma": {
+   "tipo": "arco",
+   "mango": "madera"
+  }
+ },
+ "nigromante": {
+  "torso": {
+   "tipo": "tunica",
+   "mat": "cu_tela_luto",
+   "ribete": "cu_hueso"
+  },
+  "piernas": {
+   "tipo": "tunica_larga",
+   "mat": "cu_tela_negra"
+  },
+  "pies": {
+   "tipo": "botas",
+   "mat": "cu_cuero_negro"
+  },
+  "manos": {
+   "tipo": "guantes",
+   "mat": "cu_cuero_negro"
+  },
+  "hombros": {
+   "tipo": "huesos",
+   "mat": "cu_hueso"
+  },
+  "capa": {
+   "mat": "cu_tela_negra",
+   "largo": 0.95,
+   "ribete": "cu_tela_vino"
+  },
+  "cinturon": {
+   "mat": "cu_cuero_negro",
+   "hebilla": "cu_hueso"
+  },
+  "prendas": [
+   {
+    "tipo": "rosario",
+    "mat": "cu_hueso"
+   }
+  ],
+  "arma": {
+   "tipo": "baculo",
+   "mango": "cu_hueso",
+   "gema": "fuego_verde"
+  }
+ },
+ "monje": {
+  "torso": {
+   "tipo": "tunica",
+   "mat": "cu_tela_azafran",
+   "manga": "corta"
+  },
+  "piernas": {
+   "tipo": "pantalon",
+   "mat": "cu_tela_ocre"
+  },
+  "pies": {
+   "tipo": "vendas",
+   "mat": "cu_venda"
+  },
+  "manos": {
+   "tipo": "vendas",
+   "mat": "cu_venda"
+  },
+  "prendas": [
+   {
+    "tipo": "faja",
+    "mat": "cu_tela_roja"
+   },
+   {
+    "tipo": "rosario",
+    "mat": "madera"
+   }
+  ],
+  "arma": {
+   "tipo": "puno"
+  }
+ },
+ "druida": {
+  "torso": {
+   "tipo": "tunica",
+   "mat": "cu_tela_musgo",
+   "ribete": "cu_tela_parda"
+  },
+  "piernas": {
+   "tipo": "pantalon",
+   "mat": "cu_cuero"
+  },
+  "pies": {
+   "tipo": "botas",
+   "mat": "cu_pelaje"
+  },
+  "hombros": {
+   "tipo": "pieles",
+   "mat": "cu_pelaje"
+  },
+  "cabeza": {
+   "tipo": "astas",
+   "mat": "cu_cuerno"
+  },
+  "capa": {
+   "mat": "cu_pelaje",
+   "largo": 0.8
+  },
+  "cinturon": {
+   "mat": "cuerda"
+  },
+  "arma": {
+   "tipo": "baculo",
+   "mango": "madera_vieja",
+   "gema": "fuego_verde"
+  }
+ },
+ "alquimista": {
+  "torso": {
+   "tipo": "camisa",
+   "mat": "cu_lino"
+  },
+  "piernas": {
+   "tipo": "pantalon",
+   "mat": "cu_tela_parda"
+  },
+  "pies": {
+   "tipo": "botas_altas",
+   "mat": "cu_cuero"
+  },
+  "manos": {
+   "tipo": "guantes",
+   "mat": "cu_cuero_tenido"
+  },
+  "capa": {
+   "mat": "cu_tela_ocre",
+   "largo": 0.6
+  },
+  "cinturon": {
+   "mat": "cu_cuero",
+   "hebilla": "cu_bronce"
+  },
+  "prendas": [
+   {
+    "tipo": "delantal",
+    "mat": "cu_cuero_tenido"
+   },
+   {
+    "tipo": "gafas",
+    "mat": "cu_bronce"
+   },
+   {
+    "tipo": "frascos",
+    "mat": "vidrio",
+    "mat2": "fuego_verde"
+   },
+   {
+    "tipo": "cruce",
+    "mat": "cu_cuero"
+   }
+  ],
+  "arma": {
+   "tipo": "ballesta",
+   "mat": "hierro",
+   "mango": "madera"
+  }
+ }
+}

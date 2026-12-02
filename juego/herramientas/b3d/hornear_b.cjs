@@ -9,6 +9,9 @@
 const fs = require('fs'), path = require('path');
 const { abrir } = require('./navegador.cjs');
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, 'datos_b.json'), 'utf8'));
+/** Cada héroe con su diseño propio (en el modo B no sigue el equipo): disenos_b.json. DISENO=0 vuelve al equipo de salida. */
+const DISENO = process.env.DISENO === '0' ? {} : JSON.parse(fs.readFileSync(path.join(__dirname, 'disenos_b.json'), 'utf8'));
+const ZOOM = +(process.env.ZOOM_B || 0) || undefined; // para las vistas de cerca (no para el juego)
 const MATS = JSON.parse(fs.readFileSync(path.join(__dirname, 'materiales.json'), 'utf8'));
 const SALIDA = process.env.CUADROS_B || '/tmp/requiem-pruebas/b/cuadros';
 const RUMBO = { se: 0, s: 45, so: 90, o: 135, no: 180, n: 225, ne: 270, e: 315 };
@@ -24,7 +27,7 @@ const OFICIO_CLIP = { of_forjar: 'TreeChopping_Loop', of_vigilar: 'Idle_FoldArms
 function entradas(sel) {
   const o = [];
   const quiere = (id, g) => sel === 'todo' || sel === g || sel.split(',').includes(id);
-  for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, cuerpo: d.cuerpo }, heroe: true });
+  for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo }, heroe: true });
   for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) o.push({ id, grupo: 'm', def: d });
   for (const [id, d] of Object.entries(D.gente)) if (quiere(id, 'gente') && !d.sprite && !FUERA[id]) o.push({ id, grupo: 'm', def: d, gente: true });
   return o;
@@ -121,7 +124,7 @@ async function hornear(p, e, durs) {
   const metaF = path.join(dir, 'meta.json');
   const meta = fs.existsSync(metaF) && !process.env.FORZAR ? JSON.parse(fs.readFileSync(metaF, 'utf8')) : { grupo: e.grupo, acc: {} };
   const cu = e.def.cuerpo || {};
-  const r = await p.evaluate((d) => window.__armar(d), { cuerpo: cu, equipo: e.def.equipo || {}, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
+  const r = await p.evaluate((d) => window.__armar(d), { cuerpo: cu, equipo: e.def.equipo || {}, liso: true, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
   const alto = cu.alto ?? 1;
   for (const [acc, dirs] of Object.entries(e.def.claves)) {
     if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
@@ -129,9 +132,9 @@ async function hornear(p, e, durs) {
     const n = Object.values(dirs)[0];
     const lista = await cuadrosDe(p, e, acc, n, durs);
     const rumbos = Object.fromEntries(Object.keys(dirs).map((d) => [d, RUMBO[d] ?? +d.slice(1)]));
-    let tam = Math.ceil(200 * Math.max(1, alto) / 2) * 2, res;
+    let tam = Math.ceil(200 * Math.max(1, alto) * (ZOOM || 1) / 2) * 2, res;
     for (let intento = 0; intento < 3; intento++) {
-      res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, rumbos, tam, ss: 3, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.flota ? 5 : 0 });
+      res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, rumbos, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.flota ? 5 : 0 });
       if (!res.some((c) => c.toca)) break; tam = Math.ceil(tam * 1.4 / 2) * 2;
     }
     const fr = {};

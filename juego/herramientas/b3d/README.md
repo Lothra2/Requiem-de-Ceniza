@@ -87,3 +87,10 @@ los modelos con `page.route`.
 - Las mezclas entre clips (de quieto al golpe y de vuelta) interpolan rotaciones: en algún cuadro el arma barre ancho.
 - Las faldas largas al caer quedan como un disco (la tela va pegada a los muslos con pesos fijos).
 - Los esqueletos llevan costillas de anillo y la columna; de cerca se leen bien, a 1x poco.
+
+## B2: diseño propio, volumen y luz (2 dic 2026)
+
+- Los héroes van con `disenos_b.json` (su diseño de clase) en vez del equipo de salida (`DISENO=0` lo de antes).
+- La ropa sobresale según el material (`VOL`), el sobretodo es un caparazón con piel (`sobreCuerpo`) y faldas partidas.
+- La luz sale de un ShaderMaterial: rojo la principal con relleno de frente, verde la contraluz, azul el brillo del metal.
+- `ZOOM_B=3` hornea de cerca (para videos, no para el juego). `?sinVolumen` en la página apaga el volumen.

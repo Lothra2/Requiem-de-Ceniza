@@ -3828,3 +3828,19 @@ Se juega en https://lothra2.github.io/Requiem-de-Ceniza/prueba/ (Opciones, Movim
 - Flojo: A y B sin mapas de relieve (con luz avanzada se ven algo más planos); en A los golpes siguen siendo dinámicos de más
   (agacha mucho); en B las caras son lisas, el arco es aproximado y los oficios son clips parecidos. Nadie lo jugó con manos
   humanas todavía.
+- **B2 (2 dic 2026)**, Rick: "el B parece un maniquí", "lúcete". Todo en `pintar_b.html` y `hornear_b.cjs`:
+  - **Diseño propio por clase** (`disenos_b.json`): en B el héroe no sigue el equipo, así que cada clase va con lo que la
+    representa (el templario con yelmo cerrado, sobretodo blanco con la cruz, hombreras en láminas, capa roja y escudo de
+    lágrima; el berserker con pieles, cuernos y hacha doble; la arcanista con vestido, diadema y báculo; la cazadora con capucha,
+    capa y carcaj; el nigromante con túnica, hombreras de hueso y báculo de hueso; el monje con faja y vendas; el druida con
+    astas, pieles y báculo; la alquimista con delantal, gafas y frascos). `DISENO=0` vuelve al equipo de salida.
+  - **Volumen**: la ropa sobresale del cuerpo según el material (`VOL`: placa 3 cm con lamas, malla, cuero, tela), sobre la
+    malla indexada (sin grietas). El sobretodo es un caparazón de las caras del torso con los mismos pesos de piel
+    (`sobreCuerpo`) y faldas partidas que van con cada pierna (`faldasPartidas`). `?sinVolumen` lo apaga.
+  - **Luz**: un solo pase (`MAT_LUZ`, ShaderMaterial con piel) da la luz principal con un relleno de frente, la contraluz y el
+    brillo del metal (Blinn); el metal va con su curva y su destello, y una oclusión por hondura baja un tono lo hundido.
+  - Piezas nuevas: yelmo cerrado (`forma: 'cerrado'`), gola, hombreras `laminas`, codales y rodilleras, `escudo_templario`
+    (lágrima abombada), capa con pliegues y cuello, astas, faldón de pieles, hacha de media luna, pelo en mechones, cara con
+    cejas, nariz y boca. Con escudo, al caminar y correr el brazo queda en guardia (`BRAZO_I`).
+  - `liso`: menos ruido por cara y una rampa más abierta (va en todos). `ZOOM_B=3` hornea de cerca para videos.
+  - Video de muestra: `video.py` en el scratchpad de la sesión (de cerca y 8 rumbos a tamaño de juego).

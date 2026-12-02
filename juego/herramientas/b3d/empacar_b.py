@@ -1,7 +1,7 @@
 # Junta los cuadros sueltos de hornear_b.cjs en atlas webp y escribe juego/public_prueba/mov/b/manifiesto.json con el
 # mismo formato del manifiesto de siempre: { atlas: { nombre: [archivo, w, h] }, h: {...}, m: {...} }.
 # Cada cuadro: [atlas, x, y, w, h, ax, ay(, hx1, hy1, hx2, hy2)]. Uso: python3 juego/herramientas/b3d/empacar_b.py [calidad]
-import json, os, sys
+import hashlib, json, os, sys
 from PIL import Image
 CUADROS = os.environ.get('CUADROS_B', '/tmp/requiem-pruebas/b/cuadros')
 SAL = os.path.join(os.path.dirname(__file__), '../../public_prueba/mov/b')
@@ -42,8 +42,10 @@ for id_ in sorted(os.listdir(CUADROS)):
         ancho = max(xx + im.width for im, xx, yy in hoja)
         a = Image.new('RGBA', (ancho, alto + 1), (0, 0, 0, 0))
         for im, xx, yy in hoja: a.paste(im, (xx, yy))
-        nom = f'b_{id_}_{k}'; arch = nom + '.webp'
-        a.save(os.path.join(SAL, arch), 'WEBP', **({'quality': Q, 'method': 6, 'alpha_quality': 100} if Q else {'lossless': True, 'method': 4}))
+        nom = f'b_{id_}_{k}'; tmp = os.path.join(SAL, nom + '.tmp.webp')
+        a.save(tmp, 'WEBP', **({'quality': Q, 'method': 6, 'alpha_quality': 100} if Q else {'lossless': True, 'method': 4}))
+        # la huella en el nombre: el navegador y GitHub Pages guardan 10 min, y un atlas viejo con el manifiesto nuevo se rompe
+        arch = f'{nom}.{hashlib.md5(open(tmp, "rb").read()).hexdigest()[:8]}.webp'; os.replace(tmp, os.path.join(SAL, arch))
         man['atlas'][nom] = [arch, a.width, a.height]; nombres.append(nom)
     for acc, dirs in meta['acc'].items():
         for d, frs in dirs.items():

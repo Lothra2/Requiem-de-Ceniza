@@ -3892,3 +3892,22 @@ Se juega en https://lothra2.github.io/Requiem-de-Ceniza/prueba/ (Opciones, Movim
     `tensaDe`) y suelta en el cuadro del tiro. El de antes iba acostado a lo largo del brazo y la vara no tocaba la cuerda.
   - **La gente** (`MOV_GENTE`): cada uno con su porte y su reposo (Odrán y Eskel encorvados, los herreros de brazos cruzados, las
     que rezan con la cabeza baja, Hald y Sigrun plantados con escudo, Qadir hablando) y los que caminan con su andar (Qadir carga).
+- **B6 (2 dic 2026)**, Rick: "no dejes nada flojo":
+  - **Muertes desde el reposo** (hornear_b.cjs, todos los cuerpos; `MORIR_SECO=1` lo de antes): los primeros cuadros de morir se
+    mezclan desde el reposo, así nadie empieza la caída ya agachado o en el aire. Héroes con 22 cuadros por rumbo.
+  - **El arma se suelta al morir** (`soltarArma` en pintar_b.html, después de `animarB`): entre u 0,3 y 0,72 sale de la mano, cae
+    con aceleración y queda de plano en el piso junto al puño, como `armaMez` del motor. `armaFija` en el cuerpo la deja (Ozmaren,
+    el demonio alado), `__armaFija` la deja en todos. Ojo al mirar la lámina de frente: la hoja tendida hacia atrás se ve vertical.
+  - **Bestias, segunda vuelta** (`pintar_bestias.html`, `hornear_bestias.cjs`): el grano y el relieve del motor por punto (pelo,
+    piedra, hueso, quitina), el metal de Thor en clave baja, lo emisivo y el `resplandor` del motor (boca del perro infernal,
+    veneno de la reina, núcleo del dragón), el chorro de sangre que se lee y las astillas de oro de la mano, y una exposición por
+    bestia (`expo` en su meta, 0,85 a 1,45) que iguala la luz media del reposo con la del sprite de siempre (las arañas de la
+    guarida ya no se pierden). La gárgola va con la versión de bestia (`FUERA` en hornear_b.cjs).
+  - **Jefes y alados, segunda y tercera vuelta**: alas con grosor, membrana con dedos y festón, plumas del ángel y de Auren por
+    filas; en el golpe las alas quedan abiertas y baten (sin²) y solo encogen en los rumbos donde taparían el cuerpo
+    (`recogeRumbo`, tope 0,38 del cuerpo tapado, `MEDIR_ALAS=1`); tamaños a ±3 % del sprite; la Campana se raja y se vuelca, la
+    Madre se hunde en su barro (`recortarSuelo`), Aun-Saar cae con peso; el especial de Ozmaren abre las costillas sobre la
+    cavidad de lava con el corazón de cinco lóbulos; el herido de los jefes con Hit_Chest y meseta (`HERIDO_K`, `HERIDO_CLIP`);
+    sin el mismo clip dos veces en una mezcla (se colaba la pose de T). `picos.py` y `tapa.py` (scratchpad) lo miden.
+  - Flojo: el senor_demonio en `so` pasa el ala de canto a vertical en un cuadro (el giro del hachazo); a la escala del juego las
+    costillas de Ozmaren se leen como trazos; la gárgola y el gólem tienen menos contraste que el sprite viejo; nada se oyó.

@@ -23,9 +23,10 @@ export const anclaCruz = (z: Zona): [number, number] => { const o = z.objetos.fi
 /** La pieza de adelante de la catedral (la fachada). */
 const fachadaDe = (z: Zona) => { const ps = piezasDe(z, 'a1_abadia1'); return ps.find((o) => /fachada/.test(o.id)) ?? ps[ps.length - 1] ?? null; };
 /** Los vitrales: los puntos más oscuros de la fachada (los vanos y la rosa), en una máscara roja que se enciende de abajo arriba. */
-let vitral: { c: HTMLCanvasElement; w: number; h: number } | null = null;
+// (una por cuadro del atlas: la intro usa la fachada entera y el cierre la sellada)
+const vitrales = new Map<any, HTMLCanvasElement>();
 function mascaraVitral(q: any): HTMLCanvasElement | null {
-  if (vitral) return vitral.c; if (!q?.img) return null;
+  const ya = vitrales.get(q); if (ya) return ya; if (!q?.img) return null;
   const c = document.createElement('canvas'); c.width = q.w; c.height = q.h; const g = c.getContext('2d', { willReadFrequently: true })!;
   g.drawImage(q.img, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h);
   const im = g.getImageData(0, 0, q.w, q.h), d = im.data;
@@ -35,10 +36,10 @@ function mascaraVitral(q: any): HTMLCanvasElement | null {
     const v = d[i + 3] > 230 && l < 15 && y < q.h * 0.86 ? Math.min(1, (15 - l) / 7) : 0;
     d[i] = 255; d[i + 1] = 70 + 60 * v; d[i + 2] = 20; d[i + 3] = Math.round(v * 255);
   }
-  g.putImageData(im, 0, 0); vitral = { c, w: q.w, h: q.h }; return c;
+  g.putImageData(im, 0, 0); vitrales.set(q, c); return c;
 }
 /** Los vitrales que arden: la máscara de la fachada sumada en su lugar, encendida hasta `sube` (0 a 1 del alto) y latiendo. */
-function vitralesArden(z: Zona, sube: number, k: number, t: number) {
+export function vitralesArden(z: Zona, sube: number, k: number, t: number) {
   const f = fachadaDe(z); if (!f || k <= 0.01) return; const q = metaDe(f.id, f.v); const c = mascaraVitral(q); if (!c || !q) return;
   const [px, py] = aPant(f.cx + 0.5, f.cy + 0.5), x = Math.round(px - q.ax), y = Math.round(py - q.ay), corte = Math.round(q.h * (1 - Math.min(1, sube)));
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = false;

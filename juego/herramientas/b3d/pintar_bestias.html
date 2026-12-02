@@ -123,7 +123,8 @@ void main() {
 #include <clipping_planes_fragment>
   gl_FragColor = vec4(clamp(1.0 - distance(vP, uC) / uR, 0.0, 1.0), 0.0, 0.0, 1.0); }`,
 });
-function lucesVista(L) { const iv = cam.matrixWorldInverse; const l = L.clone().normalize().transformDirection(iv), rr = V(-70, 35, -70).normalize().transformDirection(iv); MAT_LUZ.uniforms.uL.value.copy(l); MAT_LUZ.uniforms.uR.value.copy(rr); MAT_LUZ.uniforms.uH.value.copy(l.clone().add(V(0, 0, 1)).normalize()); }
+function lucesVista(L) { cam.updateMatrixWorld(); const iv = cam.matrixWorldInverse; // (color) sin esto el primer cuadro de cada página iba con la luz mal girada (la cámara todavía sin matriz)
+  const l = L.clone().normalize().transformDirection(iv), rr = V(-70, 35, -70).normalize().transformDirection(iv); MAT_LUZ.uniforms.uL.value.copy(l); MAT_LUZ.uniforms.uR.value.copy(rr); MAT_LUZ.uniforms.uH.value.copy(l.clone().add(V(0, 0, 1)).normalize()); }
 const MAT_HONDO = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
 const rend = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
 rend.outputColorSpace = THREE.LinearSRGBColorSpace; rend.setClearColor(0x000000, 0);
@@ -366,7 +367,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // Rampas con cambio de matiz (lo oscuro al frío, lo claro al cálido, menos saturación en las puntas, lo claro sin llegar al
 // blanco), bandas planas con trama solo en la franja donde se juntan dos, sin puntos sueltos y el contorno selectivo (del tono
 // hondo del propio material, más claro del lado de la luz). pd.colorViejo o window.__colorViejo vuelven a lo de antes.
-const COLOR = { rot: 24, tinte: 0.018, satPunta: 0.15, lMax: 0.93, frio: 262, calido: 50, banda: 0.1, suave: 2, canto: 2 };
+const COLOR = { rot: 20, tinte: 0.016, satPunta: 0.15, lMax: 0.93, frio: 285, calido: 95, banda: 0.1, suave: 2, canto: 2, baja: 0.025 } // (baja: el filo y el contorno de la luz suben la luz media; esto la deja como antes);
 const _lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
 const _gam = (c) => { c = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; return Math.max(0, Math.min(255, Math.round(c * 255))); };
 function aOklab([r, g, b]) { r = _lin(r); g = _lin(g); b = _lin(b);
@@ -384,7 +385,7 @@ function rampaColor(R, emite) {
     const t = k / (n - 1), u = 2 * t - 1, w = Math.pow(Math.abs(u), 1.5); // -1 lo más hondo, 1 lo más claro
     let [L, a, b] = aOklab(R[k]); let C = Math.hypot(a, b), h = Math.atan2(b, a) * 180 / Math.PI;
     const tgt = u < 0 ? COLOR.frio : COLOR.calido;
-    let d = ((tgt - h + 540) % 360) - 180; const giro = Math.sign(d) * Math.min(Math.abs(d), COLOR.rot * w);
+    let d = ((tgt - h + 540) % 360) - 180; const giro = Math.sign(d) * Math.min(Math.abs(d), COLOR.rot * w * (1 - 0.5 * Math.min(1, C / 0.18))); // (lo muy saturado gira menos: el rojo no se vuelve óxido)
     h += C > 0.01 ? giro : 0;
     C *= 1 - COLOR.satPunta * w;
     let A = C * Math.cos(h * Math.PI / 180), B = C * Math.sin(h * Math.PI / 180);
@@ -547,7 +548,7 @@ function componer(TAM, SS, ox, oy, pd) {
     // el brillo del material, como el motor (brillo × un lóbulo ancho de exponente 12, sumado a la luz): la quitina, el
     // cuerno y la garra brillan, el pelo y la piel casi nada. El canal azul trae el lóbulo de 22: pow(·, 12/22) lo abre.
     if (!metal && !(flg[j] & 2)) L += (INFO[NOMBRES[m]]?.b || 0) * Math.pow(spe[j], 0.545) * 0.85 * key[j] ** 0.3;
-    let f = L * (n - 1) + (nuevo ? 0 : (BAYER[(x & 3) + (y & 3) * 4] / 16 - 0.5) * dith);
+    let f = (L - (nuevo ? COLOR.baja : 0)) * (n - 1) + (nuevo ? 0 : (BAYER[(x & 3) + (y & 3) * 4] / 16 - 0.5) * dith);
     let ix = nuevo ? indiceBanda(f, x, y, n) : Math.max(0, Math.min(n - 1, Math.round(f)));
     if (nuevo && !(flg[j] & 2) && key[j] > 0.55 && ((x > 0 && mat[j - 1] < 0) || (y > 0 && mat[j - TAM] < 0))) ix = Math.min(n - 1, ix + 1); // (color) el filo del lado de la luz
     if (hondoBorde) ix = Math.max(0, ix - 2); else if (ao) ix = Math.max(0, ix - ao); // (con la clave dura la grieta honda baja dos)

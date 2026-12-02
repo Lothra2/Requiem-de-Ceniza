@@ -10,7 +10,7 @@
 // partida), la luz de luces.ts con las luces de la toma, el clima, la niebla, los fuegos y la oscuridad de la zona. Nada se
 // guarda. Se evalúa por tiempo (las posiciones y las animaciones salen del instante, así se puede saltar a cualquier
 // segundo para las pruebas: `__cineT`); lo que vuela suelto (chispas, partículas) se integra cuadro a cuadro.
-import { ctx, W, H, E, RES, enMundoA, MW, MH } from '../nucleo/lienzo';
+import { ctx, W, H, E, RES, ZM, ALTO_HUD, enMundoA, MW, MH } from '../nucleo/lienzo';
 import { dibujarMundo, camCine, aPant, cam } from '../render/escena';
 import { crearJuego, crearMonstruo, spriteThor, aspectoThor, particulas as soltarParticulas, type Juego, type Monstruo, type Dir, DIR_VEC } from '../juego/mundo';
 import { generarZona, type Zona } from '../mundo/zona';
@@ -103,6 +103,13 @@ export interface Toma {
   mundo?: (e: EstadoToma, tl: number, dt: number) => void;
   /** Lo que se dibuja encima del mundo, ya en la pantalla (o en vez del mundo, si la toma no tiene zona). */
   pantalla?: (e: EstadoToma, tl: number, dt: number) => void;
+  /** La antorcha del héroe como en el juego (la llegada al campamento: el corte al juego no cambia la luz). */
+  antorcha?: boolean;
+  /**
+   * Los últimos `alJuego` segundos de la toma las franjas y la viñeta se van (la película termina en lo que ve el juego: la
+   * llegada al campamento). Con `zoom: 0` en la cámara el acercamiento es el de la vista del jugador.
+   */
+  alJuego?: number;
 }
 export interface Guion { id: string; acto: number; tomas: Toma[]; musica?: string }
 
@@ -208,7 +215,7 @@ function montar(i: number): EstadoToma | null {
   const actores = new Map<string, any>();
   if (j && z) {
     j.monstruos = []; j.particulas = []; j.efectos = []; j.manchas = []; j.numeros = []; j.proyectiles = []; j.areas = [];
-    (j as any).lucesCine = []; (j as any).lucesZonaCine = tm.lucesZona; j.heroe.x = -500; j.heroe.y = -500; j.sacudida = 0;
+    (j as any).lucesCine = []; (j as any).lucesZonaCine = tm.lucesZona; (j as any).sinAntorcha = !tm.antorcha; j.heroe.x = -500; j.heroe.y = -500; j.sacudida = 0;
     z.oscuridad = tm.oscuridad ?? (ZONAS[z.id].oscuridad ?? z.oscuridad);
     for (const a of tm.actores ?? []) {
       if (a.tipo === 'heroe') { actores.set(a.id, j.heroe); continue; }
@@ -331,26 +338,31 @@ function primerTermino(e: EstadoToma, tl: number, Tz: number) {
 const franja = () => Math.round(H * 0.105);
 /** La viñeta de cine: los bordes se hunden (el ojo va al medio). */
 let vin: { c: HTMLCanvasElement; w: number; h: number } | null = null;
-function vineta() {
+function vineta(kv = 1) {
+  if (kv <= 0.01) return;
   if (!vin || vin.w !== W || vin.h !== H) {
     const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W / 4)); c.height = Math.max(1, Math.round(H / 4));
     const g = c.getContext('2d')!, R = Math.hypot(c.width, c.height) / 2, gr = g.createRadialGradient(c.width / 2, c.height * 0.5, R * 0.42, c.width / 2, c.height * 0.5, R);
     gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0.78)');
     g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height); vin = { c, w: W, h: H };
   }
-  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(vin.c, 0, 0, W, H); ctx.restore();
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = kv; ctx.drawImage(vin.c, 0, 0, W, H); ctx.restore();
 }
-/** Las franjas de cine. */
-function franjas() { ctx.save(); ctx.fillStyle = '#000'; const b = franja(); ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b + 1); ctx.restore(); }
+/** Las franjas de cine (con `k` < 1 se van: se encogen hacia los bordes). */
+function franjas(k = 1) { if (k <= 0.001) return; ctx.save(); ctx.fillStyle = '#000'; const b = Math.round(franja() * k); ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b + 1); ctx.restore(); }
+/** Cuánto queda de las franjas y la viñeta en la toma (1, salvo en los últimos segundos de una toma `alJuego`). */
+const kCine = (tm: Toma, tl: number) => (tm.alJuego ? Math.min(1, Math.max(0, (tm.dur - tl) / tm.alJuego)) ** 1.5 : 1);
 /** Un texto en la letra gótica de pixel, centrado en la franja de abajo (o arriba), con su entrada y salida. */
 function dibujarTexto(tx: Texto, tl: number) {
   const k = Math.min(1, Math.max(0, (tl - tx.t0) / 0.7), Math.max(0, (tx.t1 - tl) / 0.6)); if (k <= 0) return;
   let s = IDI ? tx.en : tx.es; if (tx.voz) s = IDI ? `“${s}”` : `«${s}»`;
-  const b = franja(), tam = Math.max(E.tactil ? 18 : 17, Math.round(H / 29)), max = W * 0.86;
-  // en uno o dos renglones, partido por palabras
-  const ren: string[] = [];
-  if (medirGotico(s, tam).w <= max) ren.push(s);
-  else { const ps = s.split(' '); let a = ''; for (const p of ps) { const n = a ? a + ' ' + p : p; if (medirGotico(n, tam).w > max && a) { ren.push(a); a = p; } else a = n; } if (a) ren.push(a); }
+  const b = franja(), max = W * 0.86;
+  let tam = Math.max(E.tactil ? 18 : 17, Math.round(H / 29));
+  // en uno o dos renglones, partido por palabras (una línea larga, como las de la intro, baja la letra hasta caber en dos)
+  let ren: string[] = [];
+  const partir = () => { ren = []; if (medirGotico(s, tam).w <= max) { ren.push(s); return; } const ps = s.split(' '); let a = ''; for (const p of ps) { const n = a ? a + ' ' + p : p; if (medirGotico(n, tam).w > max && a) { ren.push(a); a = p; } else a = n; } if (a) ren.push(a); };
+  partir();
+  while (ren.length > 2 && tam > 12) { tam--; partir(); }
   const lh = Math.round(tam * 1.25), y0 = tx.arriba ? Math.round(b * 0.5 - ((ren.length - 1) * lh) / 2 + tam * 0.36) : Math.round(H - b * 0.5 - ((ren.length - 1) * lh) / 2 + tam * 0.36);
   ctx.save(); ctx.globalAlpha = k;
   ren.forEach((r, i) => textoGotico(r, W / 2, y0 + i * lh, tam, { alin: 'center', tono: tx.tono ?? [242, 230, 204], max, brillo: tx.voz ? 0.1 : 0.2 }));
@@ -373,7 +385,6 @@ export function dibujarPelicula(g: Guion, d: DatosHeroe, t: number): boolean {
 function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   prepararPelicula(g, d);
   const dt = tAnt < 0 || t < tAnt ? 1 / 30 : Math.min(0.1, t - tAnt); tAnt = t;
-  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
   let t0 = 0, i = 0;
   const durDe = (k: number) => (omitidas.has(k) ? 0 : g.tomas[k].dur);
   // (cada toma que se alcanza decide si se omite, también las que un salto pasa de largo: si no, el salto caía corrido)
@@ -381,7 +392,9 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   while (i < g.tomas.length) { decide(i); if (t < t0 + durDe(i)) break; t0 += durDe(i); i++; }
   // (la toma que no tiene lo que necesita se salta sin aviso: la que sigue empieza en su lugar)
   if (listo && i < g.tomas.length && i !== tomaViva && g.tomas[i].omitir?.({ toma: g.tomas[i], j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: reiniciarBrasa(), mem: {}, heroe: d })) { omitidas.add(i); return dibujarPeli(g, d, t); }
-  if (i >= g.tomas.length) { terminar(2.5); return true; }
+  // (la que termina en lo que ve el juego no deja un cuadro negro al cortar: el último cuadro queda hasta que el juego pinta)
+  if (i >= g.tomas.length) { const ult = g.tomas[g.tomas.length - 1]; terminar(ult.alJuego ? 0.8 : 2.5); if (!ult.alJuego) { ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); } return true; }
+  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
   const tm = g.tomas[i], tl = t - t0;
   if (!listo) { franjas(); return false; }
   if (i !== tomaViva || !estado) {
@@ -402,6 +415,9 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
     camCine.x = (entre(cl, tl, (k) => k.x) ?? 0) + e.ax; camCine.y = (entre(cl, tl, (k) => k.y) ?? 0) + e.ay;
     camCine.alt = entre(cl, tl, (k) => k.alt) ?? 0; camCine.fx = entre(cl, tl, (k) => k.fx) ?? 0.5; camCine.fy = entre(cl, tl, (k) => k.fy) ?? 0.5;
     const zk = ultima(cl, tl, (k) => k.zoom)?.zoom ?? 1;
+    // (con la vista del jugador el héroe queda donde lo pone el juego: en el medio de lo que se ve arriba del HUD)
+    if (zk <= 0) camCine.fy = 0.5 - ALTO_HUD / (2 * ZM * MH);
+    // (zoom 0: el de la vista del jugador, para terminar en lo que ve el juego)
     // el temblor: corrido entero de puntos del dibujo
     let sx = 0, sy = 0;
     for (const [ts, td, f] of tm.temblores ?? []) if (tl >= ts && tl < ts + td) { const q = f * (1 - (tl - ts) / td) * acc.temblor; sx += Math.round((Math.random() - 0.5) * 2 * q); sy += Math.round((Math.random() - 0.5) * 2 * q); }
@@ -410,7 +426,7 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
     if (!(window as any).__camaraQuieta) { camCine.x += Math.sin(tl * 0.41 + i) * 0.1 + Math.sin(tl * 0.17) * 0.06; camCine.y += Math.cos(tl * 0.33 + i * 2) * 0.08; camCine.alt += Math.sin(tl * 0.27 + i) * 2; }
     // (el acercamiento es respecto de la pantalla, no de la vista del jugador: zoom 1 deja unos 640 puntos del dibujo de
     //  alto, en cualquier pantalla; siempre a puntos enteros del aparato)
-    const Tz = Math.max(1, Math.round((zk * H * RES) / 640));
+    const Tz = zk <= 0 ? Math.max(1, Math.round(ZM * RES)) : Math.max(1, Math.round((zk * H * RES) / 640));
     const w0 = (window as any).__sinBarras, a0 = (window as any).__sinAmbientePfx, c0 = (window as any).__climaFuera;
     (window as any).__sinBarras = true; (window as any).__sinAmbientePfx = true; (window as any).__climaFuera = tm.sinClima; (window as any).__sinBruma = !!tm.sinBruma; (window as any).__filoK = tm.filo;
     try {
@@ -426,7 +442,7 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
       });
     } finally { (window as any).__sinBarras = w0; (window as any).__sinAmbientePfx = a0; (window as any).__climaFuera = c0; (window as any).__sinBruma = false; (window as any).__filoK = undefined; camCine.on = false; }
     if (tm.primer?.length) primerTermino(e, tl, Tz);
-    vineta();
+    vineta(kCine(tm, tl));
   } else tm.paso?.(e, tl, dt);
   tm.pantalla?.(e, tl, dt);
   // fundidos
@@ -434,9 +450,9 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   const kE = fe > 0 ? Math.min(1, tl / fe) : 1, kS = fs > 0 ? Math.min(1, Math.max(0, (tm.dur - tl) / fs)) : 1;
   if (kE < 1) { ctx.save(); ctx.globalAlpha = 1 - kE; ctx.fillStyle = tm.colorEntra ?? '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   if (kS < 1) { ctx.save(); ctx.globalAlpha = 1 - kS; ctx.fillStyle = tm.colorSale ?? '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
-  franjas();
+  franjas(kCine(tm, tl));
   for (const tx of tm.textos ?? []) dibujarTexto(tx, tl);
-  if (t > 1.2 && !tm.pausa) pistaSaltar();
+  if (t > 1.2 && !tm.pausa && kCine(tm, tl) > 0.5) pistaSaltar();
   (window as any).__cineToma = { id: tm.id, i, tl };
   return false;
 }

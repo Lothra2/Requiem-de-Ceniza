@@ -2827,6 +2827,14 @@ const CINE: Record<string, (o: AudioNode, t: number, p: number) => number> = {
     for (const [n, d] of fr) { const g = gan(0, o); env(g.gain, t + x, 0.004, 0.06, 1.2); const lp = filt('lowpass', 2000, 1.2, g); osc('sawtooth', mtof(n), t + x, t + x + 1.4, lp); osc('triangle', mtof(n) * 2.001, t + x, t + x + 0.8, gan(0.3, lp)); x += d; }
     return x + 2;
   },
+  // la intro (ui/cine_intro.ts): el valle en paz, la de antes (re dórico, bajo y lento, el coro lejos)
+  organo_valle(o, t) { const cs = [[38, 45, 50, 53], [36, 43, 48, 55], [41, 45, 50, 57], [38, 45, 50, 52]]; cs.forEach((c, i) => organoCine(o, t + i * 2.3, c, 2.6, 0.07, 800)); coroCine(o, t + 1.5, [57, 62], 7, 0.035, 'o'); return 12; },
+  // los monjes al alba: una sola voz de hombres, al unísono, sobre un bordón (canto llano)
+  canto_alba(o, t) { organoCine(o, t, [38, 45], 9, 0.045, 420); [50, 52, 53, 55, 53, 52, 50, 48, 50].forEach((n, i) => coroCine(o, t + 0.4 + i * 0.9, [n, n - 12], 1.15, 0.05, i % 3 === 1 ? 'a' : 'o')); return 10; },
+  // el cielo que se abre: un racimo grave que crece y un coro roto arriba
+  cielo_abre(o, t) { organoCine(o, t, [26, 27, 33, 38], 6, 0.11, 520); coroCine(o, t + 0.6, [62, 63, 68], 4.5, 0.07, 'a'); timbalCine(o, t + 1.9, 0.8); return 8; },
+  // lo del fondo del pozo: un bordón hondo que se abre en un acorde roto
+  fondo_pozo(o, t) { organoCine(o, t, [24, 31], 9, 0.1, 300); organoCine(o, t + 4.5, [36, 37, 43], 5, 0.08, 600); coroCine(o, t + 5.2, [55, 56, 62], 4, 0.06, 'u'); return 11; },
   titulo(o, t) { timbalCine(o, t, 0.85); organoCine(o, t, [40, 47, 52, 56, 59], 6.5, 0.1, 1600); coroCine(o, t + 0.2, [64, 68, 71], 6, 0.06, 'a'); return 9; },
 };
 

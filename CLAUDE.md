@@ -3778,6 +3778,12 @@ trabajaba, y en los actos 6 y 7 (ocho o nueve PNJ para siete lugares) Hald queda
   Ahora el clic avisa en el acto con el sonido `cerrado` y el héroe no camina. El aviso nombra a Odrán. La pista del ratón y el
   letrero del mundo dicen "Sellada: habla con Odrán en el Refugio" y la puerta sellada no lleva las flechas de bajar
   (`main.ts`, `escena.ts`). `__puertaVieja` vuelve a lo de antes.
+- **Las puertas de los monumentos no dejaban entrar** (`main.ts`, la llegada a una salida con obra). La puerta queda metida en la
+  huella que bloquea, y en el Paso del Glaciar, el Río de Lava y el Barrio de las Campanas lo más cerca que se llega queda a 3 o 4
+  casillas (un hueco cerrado delante de la puerta): el héroe se quedaba parado delante sin entrar. Ahora llega también si ya no
+  tiene camino por delante y quedó a 6,5 o menos (y no está pegando). `__puertaVieja` lo de antes. Prueba
+  `t2600_puertas.cjs`: antes 6 de 14 no entraban, ahora 14 de 14. Ojo: la primera vez cerca de un monumento la panorámica se come
+  el primer clic (a propósito: un clic la corta); la prueba la apaga con `__sinPanoramica`.
 - **La llama del arma con la hoja parada** (Rick: "desde este ángulo la flama no se ve bien", el templario mirando al sur, y
   por eso en la vigilia). El fuego de Doom del arma (`armaArdeViva` en `fuego_especial.ts`) siembra calor a lo largo del tramo
   vivo: con la hoja de lado son muchas celdas y sube una llama ancha, pero con la hoja parada en pantalla (rumbos s, so, n y el

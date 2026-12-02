@@ -564,7 +564,10 @@ function controlar(jj: Juego, dt: number) {
     for (const o of s.piezas ?? [s.obj]) { const v = objetoMeta(o.id, quiere) ? quiere : quiere === 'entera' && objetoMeta(o.id, 'abierta') ? 'abierta' : o.v; if (v !== o.v) o.v = v; }
   }
   // a una salida elegida (clic o toque) se entra al llegar a su umbral; a una puerta, al llegar a ella
-  if ((h as any).salida && (() => { const s = (h as any).salida as Salida, [sx, sy] = puntoSalida(jj.zona, s); return llega(sx, sy, s.obj ? 2.5 : 1.2); })()) {
+  // la puerta de una obra (la catedral, los monumentos) queda metida en la huella que bloquea: a veces lo más cerca que se llega
+  // queda a 3 o 4 casillas y el héroe se quedaba parado delante sin entrar (en a5_rio, a6_barrio2 y otros). Si ya no tiene
+  // camino por delante y quedó a 6,5 o menos de la puerta, llegó. `__puertaVieja` lo de antes
+  if ((h as any).salida && (() => { const s = (h as any).salida as Salida, [sx, sy] = puntoSalida(jj.zona, s); return llega(sx, sy, s.obj ? 2.5 : 1.2) || (!!s.obj && !(window as any).__puertaVieja && !(h.camino && h.camino.length) && h.acc !== 'atacar' && h.acc !== 'lanzar' && llega(sx, sy, 6.5)); })()) {
     const s = (h as any).salida as Salida; (h as any).salida = null;
     if (s.sello && estadoMision(h.d, s.sello) === 0) msg(jj, ['La puerta está sellada. Habla con Maestre Odrán, en el Refugio: él sabe cómo abrirla.', 'The door is sealed. Speak with Master Odran at the Refuge: he knows how to open it.']);
     else zonaPendiente = { id: s.destino, entrada: s.entrada };

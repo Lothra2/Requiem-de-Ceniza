@@ -178,6 +178,7 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
  * cuadro con respiro, en el orden en que se ve: quieto, caminar y correr hacia donde mira, después en todos los rumbos, el resto,
  * el de cerca del inventario y la vigilia, y al final los rumbos finos. Mientras tanto se ve el diseño horneado.
  */
+let ultimoB = 0;
 async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, firma: string, clave: string, dirPref: string) {
   const R = (globalThis as any).__capaB?.recetas?.[clase] as Record<string, any> | undefined; if (!R) return;
   let w: any; try { w = await motorB(); } catch { return; }
@@ -200,9 +201,10 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
     for (let i = 0; i < n; i++) {
       if (yo !== trabajo) return;
       // (un cuadro por vez y un respiro: el juego sigue andando mientras se pinta)
-      await new Promise((r) => setTimeout(r, document.hidden ? 0 : 12));
+      // (el respiro se ajusta: si el cuadro salió rápido, apenas cede el turno; si tardó, deja respirar al juego)
+      await new Promise((r) => setTimeout(r, document.hidden ? 0 : ultimoB > 40 ? 10 : 3));
       if (yo !== trabajo) return;
-      let q; try { armarSi(w, firma, clase, cuerpo, equipo); q = cuadroB(w, rc, i, t.dir, t.g, t.medio); } catch { q = null; }
+      const t0b = performance.now(); let q; try { armarSi(w, firma, clase, cuerpo, equipo); q = cuadroB(w, rc, i, t.dir, t.g, t.medio); } catch { q = null; } ultimoB = performance.now() - t0b;
       if (!q?.cv) { fs.push({ img: document.createElement('canvas'), atlas: '', x: 0, y: 0, w: 1, h: 1, ax: 0, ay: 0 } as Cuadro); continue; }
       fs.push({ img: q.cv, atlas: '', x: 0, y: 0, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja ?? undefined } as Cuadro);
       try { cr.push({ data: q.cv.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja }); } catch { /* sin crudo: no se guarda */ }

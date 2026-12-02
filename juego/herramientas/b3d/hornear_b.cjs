@@ -22,7 +22,7 @@ const ACCS_SOLO = process.env.ACCS ? process.env.ACCS.split(',') : null;
 // ------------------------------------------------------------------ qué cuerpos van y cuáles no
 /** Humanoides que no van: alas (el maniquí no las tiene) y el señor demonio de 2,6 de alto con alas y cola. */
 /** (B5: el maniquí ya tiene alas; el señor demonio, la abadesa y Auren entran) */
-const FUERA = {};
+const FUERA = { gargola: 'va con la versión de bestia (hornear_bestias.cjs)' };
 const ZOMBIS = new Set(['zombi', 'momia', 'ahogado', 'necrofago', 'desollado', 'hombre_cienaga']);
 /** Oficios de la gente: el clip que más se le parece. */
 const OFICIO_CLIP = { of_forjar: 'TreeChopping_Loop', of_vigilar: 'Idle_FoldArms_Loop', of_orbe: 'Spell_Simple_Idle_Loop', of_cantar: 'Idle_Talking_Loop', of_leer: 'Idle_Lantern_Loop', of_rezar: 'Idle_Rail_Call', of_remover: 'Idle_Rail_Loop', of_azotar: 'Sword_Regular_A' };
@@ -30,7 +30,7 @@ const OFICIO_CLIP = { of_forjar: 'TreeChopping_Loop', of_vigilar: 'Idle_FoldArms
 function entradas(sel) {
   const o = [];
   const quiere = (id, g) => sel === 'todo' || sel === g || sel.split(',').includes(id);
-  for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo, claves: { ...d.claves, gesto: Object.fromEntries(Object.keys(d.claves.quieto).map((k) => [k, 24])) } }, heroe: true });
+  for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo, claves: { ...d.claves, gesto: Object.fromEntries(Object.keys(d.claves.quieto).map((k) => [k, 24])), morir: Object.fromEntries(Object.keys(d.claves.morir).map((k) => [k, 22])) } }, heroe: true });
   // el diseño de cada enemigo va encima de su equipo (y desde B5, si trae `cuerpo`, también encima de su cuerpo)
   const conDiseno = (d, ds) => { if (!ds) return d; const { cuerpo, ...eq } = ds; return { ...d, cuerpo: cuerpo ? { ...(d.cuerpo || {}), ...cuerpo } : d.cuerpo, equipo: { ...(d.equipo || {}), ...eq } }; };
   for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) o.push({ id, grupo: 'm', def: conDiseno(d, (DISENO.monstruos || {})[id]) });
@@ -236,6 +236,11 @@ function estDe(e, acc, n) {
     return o;
   });
 }
+/** Los cuerpos de B5 (alas, jefes y los de los actos 6 y 7): con la mezcla arreglada y su propio reposo en las transiciones. */
+const B5 = new Set(['abadesa', 'auren', 'senor_demonio', 'demonio_alado', 'angel_sediento', 'guardian_halo', 'jefe_abadesa', 'jefe_aun_saar', 'jefe_campana_ahoga', 'jefe_madre_cienaga', 'jefe_ozmaren', 'jefe_rey_escarcha', 'jefe_rey_sin_sombra', 'jefe_verdugo', 'ahogado_campanero', 'marinero_percebe', 'sacerdote_marea', 'sediento', 'suplicante_animado', 'sirena_hueca']);
+const esB5 = (e) => B5.has(e.id) || process.env.MEZCLA_FIX === '1';
+/** El reposo del que sale y al que vuelve cada acción (B5: el quieto propio; antes, siempre Idle_Loop). */
+function reposoDe(e) { if (B5.has(e.id)) { const q = movDe(e).quieto; if (typeof q === 'string') return q; } return ZOMBIS.has(e.id) ? 'Zombie_Idle_Loop' : 'Idle_Loop'; }
 const hashId = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 /** El movimiento de un cuerpo: { porte, spec por acción } (los héroes por clase, los enemigos por familia). */
 function movDe(e) {
@@ -252,13 +257,13 @@ const GESTO_HEROE = {
   arcanista: [['Spell_Simple_Enter'], ['Spell_Simple_Idle_Loop', 0, 1.0], ['Spell_Simple_Exit']], // alza la mano y la mira arder
   nigromante: [['Farm_PlantSeed']], // se encorva sobre la tierra y tira de algo de abajo
   cazadora: [['Idle_TalkingPhone_Loop', 0, 2.6]], // la mano de visera y otea
-  monje: [['Idle_Rail_Call', 0, 2.2]], // junta las manos contra el pecho y respira hondo
+  monje: [['Punch_Jab', 0.05], ['Punch_Cross', 0.05]], // la forma lenta: dos golpes al aire en cámara lenta, plantado y abierto
   druida: [['Farm_Watering', 0.1]], // le habla a la tierra: la mano baja y riega lo que no se ve
   alquimista: [['Consume']], // alza el frasco a los ojos y lo agita
 };
 for (const [k, g] of Object.entries(GESTO_HEROE)) if (MOV_HEROE[k]) MOV_HEROE[k].gesto = g;
 // el monje erguido (sin esto el clip lo encoge), la cazadora sale de su reposo agachado y vuelve a él
-MOV_HEROE.monje.porte.gesto = { pecho: -12, cabeza: -8, abre: 3 };
+MOV_HEROE.monje.porte.gesto = { abre: 9, agacha: 7, pecho: -4, cabeza: -3 };
 /** Una entrada de la tabla a la forma de tramosDe. */
 function specATramos(sp, bucle) {
   if (typeof sp === 'string') return { tramos: [[sp]], bucle };
@@ -314,20 +319,21 @@ function tiroDe(e, acc, n, durs, apunta = 'Pistol_Aim_Neutral') {
 /** El hachazo de arriba abajo: del reposo al arma en alto (el final de Sword_Regular_A), el tajo al revés del clip hasta
  *  abajo en el cuadro del golpe y de vuelta al reposo. */
 async function hachazoDe(p, e, acc, n, durs, clip = 'Sword_Regular_A') {
+  const R0 = B5.has(e.id) ? reposoDe(e) : 'Idle_Loop';
   // el arma en lo más alto del clip y el punto más bajo al que llega después (medidos en la mano del arma)
   let A = durs.Sword_Regular_A, bajo = 0.15;
   if (clip !== 'Sword_Regular_A') { const r = await p.evaluate(([c]) => window.__arribaAbajo(c), [clip]); A = r[0]; bajo = r[1]; }
   const ki = e.heroe ? D.anim[e.id][acc].impacto : 4, uk = ki / (n - 1), dl = 2 / (n - 1);
   return Array.from({ length: n }, (_, i) => {
     const u = i / (n - 1);
-    if (u < uk - dl) { const s = suave(u / (uk - dl)); return [[['Idle_Loop', 0, 1 - s], [clip, A, s]], 0]; }
+    if (u < uk - dl) { const s = suave(u / (uk - dl)); return [[[R0, 0, 1 - s], [clip, A, s]], 0]; }
     if (u <= uk) return [clip, A + (u - (uk - dl)) / dl * (bajo - A)];
-    const s = suave((u - uk) / (1 - uk) * 1.1); return [[[clip, bajo, 1 - s], ['Idle_Loop', 0, s]], 0];
+    const s = suave((u - uk) / (1 - uk) * 1.1); return [[[clip, bajo, 1 - s], [R0, 0, s]], 0];
   });
 }
 /** El golpe recibido: el pecho que se va atrás (el clip de cada uno con un poco del empujón de Hit_Knockback) y vuelve al reposo. */
 function heridoDe(e, n, clip = 'Hit_Chest') {
-  const reposo = ZOMBIS.has(e.id) ? 'Zombie_Idle_Loop' : 'Idle_Loop', ini = clip === 'Hit_Knockback' ? 0.05 : 0.08;
+  const reposo = reposoDe(e), ini = clip === 'Hit_Knockback' ? 0.05 : 0.08;
   const k = n >= 6 ? [0.55, 1, 0.85, 0.55, 0.28, 0.08] : [0.7, 1, 0.5, 0.15];
   return Array.from({ length: n }, (_, i) => { const w = k[Math.min(i, k.length - 1)]; return [[[reposo, 0, 1 - w], [clip, ini + 0.05 * Math.min(1, i / 2), w * 0.65], ['Hit_Knockback', 0.1, w * 0.35]], 0]; });
 }
@@ -352,8 +358,13 @@ async function cuadrosDe(p, e, acc, n, durs) {
   }
   const lista = us.map((u) => en(u * T));
   // que arranque y termine cerca del reposo (el juego pasa de quieto a la acción y de vuelta)
+  // la caída empieza de pie: los primeros cuadros salen del reposo (si no, el primer cuadro ya está agachado o en el aire)
+  if (acc === 'morir' && process.env.MORIR_SECO !== '1') {
+    const q = movDe(e).quieto, reposo = typeof q === 'string' ? q : ZOMBIS.has(e.id) ? 'Zombie_Idle_Loop' : 'Idle_Loop', m = Math.max(2, Math.round(n * 0.18));
+    for (let i = 0; i < m; i++) { const w = 1 - suave((i + 0.6) / (m + 0.6)); const [c, t] = lista[i]; if (Array.isArray(c)) continue; lista[i] = [[[c, t, 1 - w], [reposo, 0, w]], 0]; }
+  }
   if (acc === 'atacar' || acc === 'lanzar' || acc === 'especial' || acc === 'gesto') {
-    const q = acc === 'gesto' ? movDe(e).quieto : null, reposo = typeof q === 'string' ? q : ZOMBIS.has(e.id) ? 'Zombie_Idle_Loop' : 'Idle_Loop';
+    const q = acc === 'gesto' || B5.has(e.id) ? movDe(e).quieto : null, reposo = typeof q === 'string' ? q : ZOMBIS.has(e.id) ? 'Zombie_Idle_Loop' : 'Idle_Loop';
     const mez = (i, w) => { const [c, t] = lista[i]; lista[i] = [[[c, t, 1 - w], [reposo, 0, w]], 0]; };
     if (acc === 'gesto') { const m = Math.min(5, n >> 2); for (let i = 0; i < m; i++) { mez(i, 1 - suave((i + 0.5) / m)); mez(n - 1 - i, 1 - suave((i + 0.5) / m)); } }
     else { mez(0, 0.75); if (n > 6) mez(1, 0.3); mez(n - 1, 0.6); if (n > 6) mez(n - 2, 0.25); }
@@ -401,14 +412,14 @@ async function hornear(p, e, durs) {
       if (fino) { const tt = tramosDe(e, acc); const tr = tt.tramos.map(([c, a = 0, b]) => [c, a, b ?? durs[c]]); const [c, a, b] = tr[0]; lista = lista.concat(lista.map((_, i) => [c, a + (b - a) * (i + 0.5) / n])); } }
     let tam = Math.ceil(200 * Math.max(1, alto) * (ZOOM || 1) / 2) * 2, res;
     for (let intento = 0; intento < 3; intento++) {
-      res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estDe(e, acc, lista.length), tensa: tensaDe(e, acc, lista.length) });
+      res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estDe(e, acc, lista.length), tensa: tensaDe(e, acc, lista.length), clonarMezcla: esB5(e), medirAlas: process.env.MEDIR_ALAS === '1' });
       if (!res.some((c) => c.toca)) break; tam = Math.ceil(tam * 1.4 / 2) * 2;
     }
     // la receta: lo mismo que se le pidió a la página, para que el juego repinte al héroe con su equipo y su aspecto (pintor_b.ts)
     if (e.heroe) { meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, medios: fino ? n : 0, rumbos: Object.fromEntries(Object.keys(dirs0).map((d) => [d, RUMBO[d]])), sangre: sangreDe(acc, lista.length, e), tensa: tensaDe(e, acc, lista.length), porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: 1.25 }; }
     const fr = {};
     if (acc === 'caminar' || acc === 'correr') { meta.pies = meta.pies || {}; meta.pies[acc] = res.filter((c) => c.dir === Object.keys(dirs0)[0]).map((c) => c.pies); }
-    res.forEach((c) => { const k = (fr[c.dir] ??= []).length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); fr[c.dir].push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
+    res.forEach((c) => { const k = (fr[c.dir] ??= []).length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); fr[c.dir].push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja, ...(c.tapa !== undefined ? { tapa: c.tapa } : {}) }); });
     meta.acc[acc] = fr; meta.clips = meta.clips || {}; meta.clips[acc] = lista.map(([c, t]) => (Array.isArray(c) ? c.map((x) => x[0] + '@' + x[1].toFixed(2) + '*' + x[2].toFixed(2)).join('+') : c + '@' + t.toFixed(3)));
     fs.writeFileSync(metaF, JSON.stringify(meta));
   }

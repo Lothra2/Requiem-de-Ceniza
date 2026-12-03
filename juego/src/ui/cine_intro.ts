@@ -13,14 +13,14 @@
 // `__introVieja` vuelve a las dos de antes. Canon: CLAUDE.md, "Historia y canon".
 import { ctx, W, H } from '../nucleo/lienzo';
 import { acc } from '../nucleo/accesible';
-import { aPant } from '../render/escena';
+import { aPant, olvidarCubetas } from '../render/escena';
 import { libreCerca, pasable, type Zona } from '../mundo/zona';
 import { INTRO } from '../mundo/actos';
 import { nuevoHeroe, type DatosHeroe } from '../juego/heroe';
 import type { Npc } from '../juego/mundo';
 import { estallido } from '../render/brasa_cine';
 import type { Guion, Toma, Texto, EstadoToma } from './director';
-import { anclaFachada, anclaCruz, anclaCamino, vitralesArden } from './cine_acto1';
+import { anclaFachada, anclaCruz, vitralesArden } from './cine_acto1';
 import { piezasDe, despejarPiezas, vez, soltarCuervos, dibujarCuervos, latido, cartel, despejarPies, charco } from './cine_kit';
 
 /** ¿La intro y la llegada van como películas del motor? (`__introVieja` vuelve a las de antes) */
@@ -111,7 +111,7 @@ const MONJE = (id: string, x: number, y: number, extra: Partial<{ dx: number; dy
 /** Saca lo suelto de alrededor de un punto (la copia de la zona de la película) sin tocar lo que da luz ni lo que es obra. */
 function despejar(e: EstadoToma, x: number, y: number, r: number, guardar = /hito|catedral|muro|verja|cerca|arb_|macizo|fogata|columna|pilar|velas/) {
   const z = e.z; if (!z) return; const X = e.ax + x, Y = e.ay + y;
-  z.objetos = z.objetos.filter((o) => guardar.test(o.id) || Math.hypot(o.cx + 0.5 - X, o.cy + 0.5 - Y) > r);
+  z.objetos = z.objetos.filter((o) => guardar.test(o.id) || Math.hypot(o.cx + 0.5 - X, o.cy + 0.5 - Y) > r); olvidarCubetas(z);
 }
 /** El tiempo de la toma (la copia de la zona: lo de la zona vuelve en las tomas que no lo piden): lluvia, nieve o ceniza que cae. */
 function tiempo(e: EstadoToma, o: { lluvia?: boolean; nieve?: boolean; ceniza?: boolean } | null) {
@@ -120,7 +120,7 @@ function tiempo(e: EstadoToma, o: { lluvia?: boolean; nieve?: boolean; ceniza?: 
 }
 /** El valle de antes: sin los muertos, la sangre ni los castigos que la zona tiene ahora (la copia de la zona de la película). */
 const MUERTE = /gore|sangre|cadaver|muert|ahorcad|empalad|desollad|calaver|craneo|osamenta|hueso|horca|jaula|patibulo|potro|pica|estaca|tumba_abierta|charca|fosa|restos|bandido|carreta_rota|caravana|^mis_|^mon_|^sed_|barricada|cuervos|bebido/;
-function sinMuerte(e: EstadoToma) { const z = e.z; if (!z) return; z.objetos = z.objetos.filter((o) => !(o.capa && /matanza|horror|relato|macabro|castigo|vineta|trampa/.test(o.capa)) && !MUERTE.test(o.id)); }
+function sinMuerte(e: EstadoToma) { const z = e.z; if (!z) return; z.objetos = z.objetos.filter((o) => !(o.capa && /matanza|horror|relato|macabro|castigo|vineta|trampa/.test(o.capa)) && !MUERTE.test(o.id)); olvidarCubetas(z); }
 /** El lugar más abierto cerca de (x, y): la celda con más piso libre a su alrededor (radio 3), buscando hasta `busca` celdas. */
 function abierto(z: Zona, x: number, y: number, busca = 12): [number, number] {
   let mejor: [number, number] = [x, y], nota = -1e9;
@@ -154,12 +154,12 @@ const HERMANOS: [number, number][] = [[-1.4, -0.4], [0.4, -1.6], [1.3, 0.8], [-0
 const tomasIntro: Toma[] = [
   {
     // el valle antes: el páramo en paz bajo la nieve fina; la cámara corre despacio por el camino
-    id: 'valle', dur: 8, zona: 'a1_paramo', ancla: anclaCamino, entra: 2.2, sale: 0.8, oscuridad: 0.52, hundir: 0.28, sinClima: ['fx_lluvia'],
+    id: 'valle', dur: 8, zona: 'a1_paramo', ancla: anclaCruz, entra: 2.2, sale: 0.8, oscuridad: 0.52, hundir: 0.28, sinClima: ['fx_lluvia'],
     preparar: (e) => { tiempo(e, { nieve: true }); sinMuerte(e); },
-    cam: [{ t: 0, x: 10, y: 2, alt: 90, zoom: 0.8, fy: 0.55 }, { t: 8, x: 0, y: 10, alt: 100, c: 'suave' }],
-    luces: [{ id: 'luna', color: [150, 165, 210], claves: [{ t: 0, x: 0, y: 0, z: 500, r: 900, k: 0.45 }] }],
+    cam: [{ t: 0, x: 6, y: 11, alt: 100, zoom: 0.9, fy: 0.6 }, { t: 8, x: 2.4, y: 6.4, alt: 120, c: 'suave' }],
+    luces: [{ id: 'luna', color: [170, 185, 230], claves: [{ t: 0, x: 0, y: 0, z: 500, r: 900, k: 0.6 }] }],
     sonidos: [{ t: 0, id: 'organo_valle', cine: true }],
-    paso: (e, _tl, dt) => { seguirCam(e); nieve(e, dt, 70); },
+    paso: (e, _tl, dt) => { seguirCam(e); nieve(e, dt, 140); },
     textos: [L(0, 1.4, 7.4)],
   },
   {
@@ -224,7 +224,7 @@ const tomasIntro: Toma[] = [
   {
     // cayó en el claustro: dos hermanos en el patio de noche alzan la cabeza, y el golpe
     id: 'claustro', dur: 5.5, zona: 'a1_abadia2', ancla: anclaAbierta, entra: 0.25, sale: 0.15, oscuridad: 0.88, hundir: 0.5,
-    preparar: (e) => despejar(e, 0, 0, 6, /muro|arco/),
+    preparar: (e) => { despejar(e, 0, 0, 6, /muro|arco/); despejar(e, 6, 6, 6.5, /muro|arco/); },
     cam: [{ t: 0, x: 3, y: 3, alt: 80, zoom: 2, fy: 0.55 }, { t: 1.4, x: 2.6, y: 2.6, alt: 90 }, { t: 1.41, x: 1.5, y: 1.5, alt: 40, zoom: 3 }, { t: 5.5, x: 1.2, y: 1.2, alt: 36, c: 'sale' }],
     actores: [MONJE('c1', 2.2, -0.4, { mira: [0, 0] }), MONJE('c2', -0.6, 2.3, { mira: [0, 0] })], filo: 0.35,
     brasa: [{ t: 0, x: 0, y: 0, z: 420, k: 1, tam: 1.8 }, { t: 1.4, z: 4, k: 1, tam: 1.8, c: 'entra' }, { t: 5.5, z: 3, k: 0.8, tam: 1.2 }],
@@ -261,7 +261,7 @@ const tomasIntro: Toma[] = [
     id: 'vacia', dur: 8, zona: 'a1_abadia1', ancla: anclaAbierta, objetos: ['cem_velas_sin_llama|tres'], entra: 0.9, sale: 0.7, oscuridad: 0.8, hundir: 0.5,
     preparar: (e) => {
       sinMuerte(e); despejar(e, 0, 0, 4.5, /muro|columna|pilar/); if (!e.z) return;
-      for (const [x, y] of VELAS_HERMANOS) e.z.objetos.push({ id: 'cem_velas_sin_llama', v: 'tres', cx: Math.floor(e.ax + x), cy: Math.floor(e.ay + y), hw: 1, hh: 1, bloquea: false } as any);
+      olvidarCubetas(e.z); for (const [x, y] of VELAS_HERMANOS) e.z.objetos.push({ id: 'cem_velas_sin_llama', v: 'tres', cx: Math.floor(e.ax + x), cy: Math.floor(e.ay + y), hw: 1, hh: 1, bloquea: false } as any);
     },
     cam: [{ t: 0, x: 3.2, y: 2.6, alt: 36, zoom: 3, fy: 0.56 }, { t: 8, x: 0.9, y: 0.6, alt: 52, c: 'suave' }],
     focos: [{ de: [0.3, 0.2], z: 24, r: 240, k: 0.8 }],
@@ -392,4 +392,4 @@ const tomasLlegada: Toma[] = [
     sonidos: [{ t: 0.2, id: 'organo_sur', cine: true, vol: 0.6 }],
   },
 ];
-export const GUION_LLEGADA: Guion = { id: 'llegada', acto: 1, tomas: tomasLlegada };
+export const GUION_LLEGADA: Guion = { id: 'llegada', acto: 1, tomas: tomasLlegada, sinEsperarPintor: true };

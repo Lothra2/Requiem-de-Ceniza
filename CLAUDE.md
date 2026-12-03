@@ -3911,3 +3911,44 @@ Se juega en https://lothra2.github.io/Requiem-de-Ceniza/prueba/ (Opciones, Movim
     sin el mismo clip dos veces en una mezcla (se colaba la pose de T). `picos.py` y `tapa.py` (scratchpad) lo miden.
   - Flojo: el senor_demonio en `so` pasa el ala de canto a vertical en un cuadro (el giro del hachazo); a la escala del juego las
     costillas de Ozmaren se leen como trazos; la gárgola y el gólem tienen menos contraste que el sprite viejo; nada se oyó.
+
+## La intro y la llegada en el motor (2 y 3 dic 2026, rama `movimiento`)
+
+Rick: "los videos intro están como geométricos", "la catedral sale como pegada ahí en el video". Había dos cosas viejas: la intro
+(once diapositivas 3D de la Forja, `ui/cine.ts` con la clave `intro` de portada.json, que además mostraba las páginas de atlas a
+cuadros mientras bajaban) y, al crear un héroe, la carta ilustrada del acto 1 (`dibujarEntreacto(0)`: la catedral recortada
+encima de un cielo). Las dos son ahora películas del director (`ui/cine_intro.ts`), en las zonas de verdad del acto 1.
+`__introVieja` vuelve a las dos de antes (el resto de `ui/cine.ts` solo corre con `__cineViejo`).
+
+- **La intro** (`GUION_INTRO`, 83 s, las once líneas de siempre de portada.json, sin texto nuevo): el páramo con nieve fina junto a
+  la cruz del camino; Santa Oria entera (`catedralEntera`: las piezas de la copia de la zona pasan a la variante `entera`) con
+  los monjes (`cine_monje`) que suben a la puerta y las campanas del alba; la nave de noche con los hermanos en silencio y sus
+  velas; la misma cruz en la tormenta con la luz roja que baja de arriba del cuadro (el cielo que se abrió, sin pintar un cielo:
+  el mundo no tiene); la brasa que cae lenta sobre la catedral; el golpe en el claustro con dos hermanos; los vitrales que se
+  encienden y las campanas solas; la nave vacía al amanecer con las velas donde estaban y brasas que suben del piso; la gente del
+  Refugio alrededor del fuego bajo la ceniza; "tú": el héroe de muestra junto al fuego con la Marca que late; el fondo del pozo
+  con un latido rojo debajo y dos ojos de brasa que se abren (`ojos`). Sin partida, el héroe es `heroeIntro` (templario de
+  salida, id fijo `intro_cine`: las zonas salen siempre iguales). Se prepara en el cartel de "Haz clic para comenzar"; al
+  terminar o saltarla, el título forjado como antes y `marca.intro`.
+- **La llegada** (`GUION_LLEGADA`, 31,5 s, la línea de la carta del acto 1 partida en sus dos frases): Santa Oria herida en su
+  niebla con los vitrales que laten, el páramo con los muertos que andan, el cartel "Acto I" y el héroe con Thor que llega
+  caminando por el camino del este hasta el fuego del Refugio. **Termina en lo que ve el juego**: `prepararLlegada` anota dónde
+  dejó el juego al héroe, a Thor y a la gente (`main.ts`, `empezarLlegada`), la última toma los pone ahí, con la antorcha
+  (`antorcha` en la Toma), el acercamiento del jugador (`zoom: 0` en la cámara) y el héroe en el mismo punto de la pantalla
+  (`fy` con `ALTO_HUD`), y en su último 1,6 s se van las franjas y la viñeta (`alJuego`); el último cuadro no pasa por negro.
+  Medido cuadro a cuadro en pc y móvil: el mundo queda en el mismo lugar al aparecer el HUD (Thor a unos pocos puntos). No espera
+  al pintor del héroe (`sinEsperarPintor`: el héroe sale recién al final). `vioCarta1` se guarda como siempre.
+- Director (`ui/director.ts`): `zoom: 0`, `antorcha`, `alJuego`, `sinEsperarPintor`; un texto que no entra en dos renglones baja
+  la letra hasta entrar (antes se salía de la franja). `olvidarCubetas` (render/escena.ts) cuando una película cambia los objetos
+  de su copia de la zona. La máscara de los vitrales de `cine_acto1.ts` va por cuadro del atlas (la intro usa la fachada
+  entera y el cierre la sellada). Música nueva en `CINE` (sonido.ts): `organo_valle`, `canto_alba`, `cielo_abre`, `fondo_pozo`.
+- No se horneó nada: todo sale de piezas y cuerpos que ya estaban (`cine_monje`, la gente del Refugio, `cem_velas`).
+- Pruebas: `t1401_intro.cjs <etiqueta> [intro|llegada] [pc|pc1080|movil]` (`LAMINA=1`, `DESDE=s` graba desde ese segundo; el
+  video de la llegada sigue un segundo dentro del juego) + `python3 juego/herramientas/t1401_lamina.py <etiqueta>/<vista>`, y
+  `t1402_intro_flujo.cjs [vista]` (la primera vez, saltar, Ver la intro, la llegada que termina en el juego en el mismo lugar,
+  `vioCarta1`, y `__introVieja`). Láminas en `/tmp/requiem-pruebas/intro2` (`lamina_intro_antes_ahora.jpg`,
+  `lamina_llegada_antes_ahora.jpg`).
+- Flojo: la nieve del valle es poca y el páramo no se lee de invierno; los monjes de cerca son bultos (el cuerpo de película
+  `cine_monje` no aguanta ×3); los ojos del pozo son pixel a mano; en el teléfono los acercamientos de ×2 y ×3 quedan en ×1 o ×2
+  (el director es así para todos); la toma "tú" es con el templario de muestra (no hay partida); la gente del Refugio y la aura
+  de Thor aparecen con el HUD al cortar (en la película no van los aros). La música nueva nadie la oyó.

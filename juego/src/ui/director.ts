@@ -111,7 +111,7 @@ export interface Toma {
    */
   alJuego?: number;
 }
-export interface Guion { id: string; acto: number; tomas: Toma[]; musica?: string }
+export interface Guion { id: string; acto: number; tomas: Toma[]; musica?: string; /** No espera al pintor del héroe (la llegada: el héroe sale recién en la última toma, y mientras tanto se pinta). */ sinEsperarPintor?: boolean }
 
 // ------------------------------------------------------------------ el estado
 export interface EstadoToma {
@@ -186,7 +186,7 @@ let tPide = 0;
  * ¿Puede correr? Las zonas generadas, lo que pinta bajado y el héroe de la partida pintado con su equipo (si el pintor está
  * en medio, se espera: nunca la silueta de mientras se pinta). Con 30 s de espera sigue igual (algo se trabó).
  */
-export const peliculaLista = () => listo && (Pintor.progresoPintura >= 1 || performance.now() - tPide > 60000);
+export const peliculaLista = () => listo && (!!guionVivo?.sinEsperarPintor || Pintor.progresoPintura >= 1 || performance.now() - tPide > 60000);
 export const duracionPelicula = (g: Guion) => g.tomas.reduce((a, t) => a + t.dur, 0);
 
 // ------------------------------------------------------------------ curvas e interpolación

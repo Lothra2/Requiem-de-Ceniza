@@ -33,7 +33,7 @@ const URL = process.env.URL || 'http://127.0.0.1:5190/';
     ok(await esperar(p, async () => (await estado(p)) === 'menu', 10000), 'Esc la salta y queda el menú');
     ok((await p.evaluate(() => localStorage.getItem('marca.intro'))) === '1', 'marca.intro guardado');
     // "Ver la intro" desde el menú
-    await p.waitForTimeout(2500);
+    await esperar(p, () => p.evaluate(() => !!(window.__menuFilas && window.__menuFilas.intro)), 15000); await p.waitForTimeout(1500);
     const fila = await p.evaluate(() => window.__menuFilas && window.__menuFilas.intro);
     if (fila) { await tocar(p, fila[0] * (await p.evaluate(() => { const c = document.getElementById('juego'); return c.getBoundingClientRect().width / window.__vista().W; })), fila[1] * (await p.evaluate(() => { const c = document.getElementById('juego'); return c.getBoundingClientRect().width / window.__vista().W; }))); }
     ok(!!fila && await esperar(p, async () => (await estado(p)) === 'cine', 15000), 'Ver la intro la vuelve a pasar como película');
@@ -48,7 +48,7 @@ const URL = process.env.URL || 'http://127.0.0.1:5190/';
     await p.goto(URL); await esperar(p, async () => (await estado(p)) === 'menu');
     await p.waitForFunction(() => window.__T && window.__T.H, null, { timeout: 60000 });
     await p.evaluate(() => { const d = window.__T.H.nuevoHeroe('arcanista', 'Nueva'); localStorage.setItem('marca.heroes', JSON.stringify([d])); localStorage.setItem('marca.ultimo', String(d.id)); });
-    await p.reload(); await esperar(p, async () => (await estado(p)) === 'menu'); await p.waitForTimeout(3000);
+    await p.reload(); await esperar(p, async () => (await estado(p)) === 'menu'); await esperar(p, () => p.evaluate(() => !!(window.__menuFilas && window.__menuFilas.continuar)), 20000); await p.waitForTimeout(1500);
     const k = await p.evaluate(() => { const c = document.getElementById('juego'); return c.getBoundingClientRect().width / window.__vista().W; });
     const c = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); await tocar(p, c[0] * k, c[1] * k);
     ok(await esperar(p, async () => (await estado(p)) === 'cine', 30000), 'el héroe nuevo entra con la película de la llegada');
@@ -72,7 +72,7 @@ const URL = process.env.URL || 'http://127.0.0.1:5190/';
     await p.keyboard.press('Escape'); await esperar(p, async () => (await estado(p)) === 'menu', 10000);
     await p.waitForFunction(() => window.__T && window.__T.H, null, { timeout: 60000 });
     await p.evaluate(() => { const d = window.__T.H.nuevoHeroe('monje', 'Vieja'); localStorage.setItem('marca.heroes', JSON.stringify([d])); localStorage.setItem('marca.ultimo', String(d.id)); });
-    await p.reload(); await esperar(p, async () => (await estado(p)) === 'menu'); await p.waitForTimeout(3000);
+    await p.reload(); await esperar(p, async () => (await estado(p)) === 'menu'); await esperar(p, () => p.evaluate(() => !!(window.__menuFilas && window.__menuFilas.continuar)), 20000); await p.waitForTimeout(1500);
     const k = await p.evaluate(() => { const c = document.getElementById('juego'); return c.getBoundingClientRect().width / window.__vista().W; });
     const c = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); await tocar(p, c[0] * k, c[1] * k);
     ok(await esperar(p, async () => (await estado(p)) === 'entreacto', 30000), '__introVieja: el héroe nuevo ve la carta del acto 1');

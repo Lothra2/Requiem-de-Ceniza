@@ -1115,6 +1115,8 @@ const ambJefe: { k: number; m: { x: number; y: number; v: number; f: number; s: 
 // eran miles por cuadro) y los rasgos que salen del nombre se calculan una vez por objeto, no en cada cuadro.
 const CUB = 8;
 const cubetas = new WeakMap<object, { n: number; W: number; H: number; c: (typeof objsTipo)[] }>();
+/** Las películas cambian los objetos de su copia de la zona (sacan lo que tapa, ponen velas): que las cubetas se rearmen. */
+export function olvidarCubetas(z: object) { cubetas.delete(z); }
 let objsTipo: any[] = [];
 function objetosVisibles(z: Juego['zona']): any[] {
   let cb = cubetas.get(z);

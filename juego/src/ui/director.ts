@@ -490,5 +490,7 @@ export function pausaEn(g: Guion, d: DatosHeroe): number | null {
 (window as any).__peliJ = () => estado?.j;
 (window as any).__peliEstado = () => ({ listo, cargando, toma: tomaViva, escenas: [...escenas.keys()] });
 (window as any).__peliE = () => estado;
+/** Las pruebas: vuelve a decidir qué tomas se omiten (después de que llegó lo que faltaba). */
+(window as any).__peliOlvidar = () => { omitidas.clear(); evaluadas.clear(); tomaViva = -1; };
 export { soltarParticulas };
 (window as any).__peliLista = () => peliculaLista();

@@ -12,7 +12,9 @@ ANCHO = 2048
 os.makedirs(SAL, exist_ok=True)
 for f in os.listdir(SAL):
     if f.endswith('.webp') or f == 'manifiesto.json': os.remove(os.path.join(SAL, f))
-man = {'atlas': {}, 'h': {}, 'm': {}}
+man = {'atlas': {}, 'rel': {}, 'h': {}, 'm': {}}
+# (relieve) los gemelos _n y _h de cada cuadro, si el horneado los trae (RELIEVE_B): mismos lugares en atlas gemelos, como los de siempre
+SIN_REL = os.environ.get('RELIEVE_B') == '0'
 total = 0
 for id_ in sorted(os.listdir(CUADROS)):
     mf = os.path.join(CUADROS, id_, 'meta.json')
@@ -26,6 +28,12 @@ for id_ in sorted(os.listdir(CUADROS)):
     imgs = {}
     for (acc, d, i, c) in items:
         if c['f']: imgs[(acc, d, i)] = Image.open(os.path.join(CUADROS, id_, c['f'])).convert('RGBA')
+    rels = {}
+    if not SIN_REL:
+        for (acc, d, i, c) in items:
+            if not c['f']: continue
+            fn, fh = (os.path.join(CUADROS, id_, c['f'][:-4] + suf + '.png') for suf in ('_n', '_h'))
+            if os.path.exists(fn) and os.path.exists(fh): rels[(acc, d, i)] = (Image.open(fn).convert('RGBA'), Image.open(fh).convert('RGBA'))
     orden = sorted(items, key=lambda it: -(it[3]['h'] or 0))
     hojas = []; pos = {}
     x = y = fila = 0; hoja = []
@@ -35,14 +43,22 @@ for id_ in sorted(os.listdir(CUADROS)):
         w, h = im.size
         if x + w > ANCHO: x = 0; y += fila + 1; fila = 0
         if y + h > ANCHO: hojas.append((hoja, y + fila)); hoja = []; x = y = fila = 0
-        pos[it[:3]] = (len(hojas), x, y); hoja.append((im, x, y)); x += w + 1; fila = max(fila, h)
+        pos[it[:3]] = (len(hojas), x, y); hoja.append((im, x, y, rels.get(it[:3]))); x += w + 1; fila = max(fila, h)
     hojas.append((hoja, y + fila))
     nombres = []
     for k, (hoja, alto) in enumerate(hojas):
-        ancho = max(xx + im.width for im, xx, yy in hoja)
+        ancho = max(xx + im.width for im, xx, yy, _ in hoja)
         a = Image.new('RGBA', (ancho, alto + 1), (0, 0, 0, 0))
-        for im, xx, yy in hoja: a.paste(im, (xx, yy))
+        for im, xx, yy, _ in hoja: a.paste(im, (xx, yy))
         nom = f'b_{id_}_{k}'; tmp = os.path.join(SAL, nom + '.tmp.webp')
+        if any(r for _, _, _, r in hoja):
+            for suf, ii in (('_n', 0), ('_h', 1)):
+                g = Image.new('RGBA', (ancho, alto + 1), (0, 0, 0, 0))
+                for im, xx, yy, r in hoja:
+                    if r: g.paste(r[ii], (xx, yy))
+                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); g.save(t2, 'WEBP', lossless=True, method=4, exact=True)
+                arch2 = f'{nom}{suf}.{hashlib.md5(open(t2, "rb").read()).hexdigest()[:8]}.webp'; os.replace(t2, os.path.join(SAL, arch2))
+                man['rel'][nom + suf] = [arch2, g.width, g.height]
         a.save(tmp, 'WEBP', **({'quality': Q, 'method': 6, 'alpha_quality': 100} if Q else {'lossless': True, 'method': 4}))
         # la huella en el nombre: el navegador y GitHub Pages guardan 10 min, y un atlas viejo con el manifiesto nuevo se rompe
         arch = f'{nom}.{hashlib.md5(open(tmp, "rb").read()).hexdigest()[:8]}.webp'; os.replace(tmp, os.path.join(SAL, arch))

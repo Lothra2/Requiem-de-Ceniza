@@ -126,10 +126,17 @@ void main() {
 function lucesVista(L) { cam.updateMatrixWorld(); const iv = cam.matrixWorldInverse; // (color) sin esto el primer cuadro de cada página iba con la luz mal girada (la cámara todavía sin matriz)
   const l = L.clone().normalize().transformDirection(iv), rr = V(-70, 35, -70).normalize().transformDirection(iv); MAT_LUZ.uniforms.uL.value.copy(l); MAT_LUZ.uniforms.uR.value.copy(rr); MAT_LUZ.uniforms.uH.value.copy(l.clone().add(V(0, 0, 1)).normalize()); }
 const MAT_HONDO = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+// (relieve) la normal del mundo (rgb) y el alto en unidades del juego (a: el alto / 256): los gemelos _n y _h (ver pintar_b.html)
+const MAT_NRM = new THREE.ShaderMaterial({ side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vW; varying float vY;
+void main() { vW = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position, 1.0); vY = wp.y; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+  fragmentShader: `varying vec3 vW; varying float vY;
+void main() { vec3 n = normalize(vW); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n * 0.5 + 0.5, clamp(vY / 256.0, 0.0, 1.0)); }`,
+});
 const rend = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
 rend.outputColorSpace = THREE.LinearSRGBColorSpace; rend.setClearColor(0x000000, 0);
 let RT = null, RTW = 0, RTH = 0; const bufs = {};
-function blanco(w, h) { if (RT && RTW === w && RTH === h) return; RT?.dispose(); RT = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); RTW = w; RTH = h; for (const k of ['id', 'luz', 'hondo', 'resp']) bufs[k] = new Uint8Array(w * h * 4); }
+function blanco(w, h) { if (RT && RTW === w && RTH === h) return; RT?.dispose(); RT = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); RTW = w; RTH = h; for (const k of ['id', 'luz', 'hondo', 'resp', 'nrm']) bufs[k] = new Uint8Array(w * h * 4); }
 function pasada(mat, buf) { escena.overrideMaterial = mat; rend.setRenderTarget(RT); rend.clear(); rend.render(escena, cam); rend.readRenderTargetPixels(RT, 0, 0, RTW, RTH, buf); rend.setRenderTarget(null); }
 
 // ------------------------------------------------------------------ ruido para el grano del material (sobre la malla)
@@ -477,6 +484,7 @@ window.__cuadros = (pd) => {
       raiz.rotation.set(0, -grados * Math.PI / 180, 0); raiz.updateMatrixWorld(true);
       actualizarTexMat(); MAT_LUZ.uniforms.uNM.value.getNormalMatrix(new THREE.Matrix4().multiplyMatrices(cam.matrixWorldInverse, actual.matrixWorld));
       pasada(MAT_ID, bufs.id); pasada(MAT_LUZ, bufs.luz); pasada(MAT_HONDO, bufs.hondo);
+      if (pd.gemelos) pasada(MAT_NRM, bufs.nrm);
       const rs = pd.res && pd.res[i]; pd._resp = rs ? rgb(rs.color) : null;
       if (rs) { MAT_RESP.uniforms.uC.value.set(rs.c[0], rs.c[2], rs.c[1]); MAT_RESP.uniforms.uR.value = rs.r; pasada(MAT_RESP, bufs.resp); }
       const enCuadro = (a) => { const v = V(a[0], a[2], a[1]).applyMatrix4(raiz.matrixWorld).project(cam); return [Math.round((v.x + 1) / 2 * TAM - ox), Math.round((1 - v.y) / 2 * TAM - oy)]; };
@@ -498,16 +506,16 @@ window.__medir = (pd) => {
 
 // ------------------------------------------------------------------ componer: el pixel art (el mismo de pintar_b.html, sin espejo)
 function componer(TAM, SS, ox, oy, pd) {
-  const W = TAM * SS, id = bufs.id, lz = bufs.luz, ho = bufs.hondo;
+  const W = TAM * SS, id = bufs.id, lz = bufs.luz, ho = bufs.hondo, nb = pd.gemelos ? bufs.nrm : null;
   const re = bufs.resp, rsp = new Float32Array(TAM * TAM);
   const N = TAM * TAM, mat = new Int16Array(N).fill(-1), key = new Float32Array(N), spe = new Float32Array(N), rim = new Float32Array(N), ton = new Float32Array(N), flg = new Uint8Array(N), dep = new Float32Array(N);
-  const cnt = new Map();
+  const cnt = new Map(), nrm = nb ? new Float32Array(N * 3) : null, alt = nb ? new Float32Array(N) : null;
   for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) {
     cnt.clear(); let cubre = 0, fino = -1, finoN = 0;
     for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
       const X = x * SS + sx, Y = (TAM - 1 - y) * SS + (SS - 1 - sy); const i = (Y * W + X) * 4; // (el blanco sale de abajo arriba)
       if (id[i + 3] < 128) continue; cubre++;
-      const m = id[i]; const e = cnt.get(m) || { n: 0, k: 0, r: 0, s: 0, t: 0, f: id[i + 2], d: 0 }; e.n++; e.k += lz[i]; e.r += lz[i + 1]; e.s = Math.max(e.s, lz[i + 2]); e.t += id[i + 1]; e.d = Math.max(e.d, ho[i]); e.f |= id[i + 2]; cnt.set(m, e);
+      const m = id[i]; const e = cnt.get(m) || { n: 0, k: 0, r: 0, s: 0, t: 0, f: id[i + 2], d: 0, nx: 0, ny: 0, nz: 0, z: 0 }; e.n++; if (nb) { e.nx += nb[i] - 127.5; e.ny += nb[i + 1] - 127.5; e.nz += nb[i + 2] - 127.5; e.z += nb[i + 3]; } e.k += lz[i]; e.r += lz[i + 1]; e.s = Math.max(e.s, lz[i + 2]); e.t += id[i + 1]; e.d = Math.max(e.d, ho[i]); e.f |= id[i + 2]; cnt.set(m, e);
       if (id[i + 2] & 1) { if (fino < 0 || m === fino) { fino = m; finoN++; } }
     }
     const umbral = Math.ceil(SS * SS * 0.45);
@@ -516,6 +524,7 @@ function componer(TAM, SS, ox, oy, pd) {
     else if (cubre >= umbral) { let bn = -1; for (const [m, e] of cnt) if (e.n > bn) { bn = e.n; elegido = m; } }
     if (elegido < 0) continue;
     const e = cnt.get(elegido), j = y * TAM + x;
+    if (nb) { const l = Math.hypot(e.nx, e.ny, e.nz) || 1; nrm[j * 3] = e.nx / l; nrm[j * 3 + 1] = e.nz / l; nrm[j * 3 + 2] = e.ny / l; alt[j] = e.z / e.n / 255 * 256; } // (three (x, y alto, z) → juego (x, y, z alto))
     if (pd._resp) { const X = x * SS + (SS >> 1), Y = (TAM - 1 - y) * SS + (SS >> 1); rsp[j] = re[(Y * W + X) * 4] / 255; }
     mat[j] = elegido; key[j] = e.k / e.n / 255; spe[j] = e.s / 255; rim[j] = e.r / e.n / 255; ton[j] = e.t / e.n / 255 - 0.5; flg[j] = e.f; dep[j] = e.d;
   }
@@ -580,7 +589,20 @@ function componer(TAM, SS, ox, oy, pd) {
   lums.sort((a, b) => a - b); const con = lums.length ? lums[Math.floor(lums.length * 0.9)] - lums[Math.floor(lums.length * 0.1)] : 0; // (el contraste: p90 - p10)
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d');
   const im = cx.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(o2.subarray(((y + y0) * TAM + x0) * 4, ((y + y0) * TAM + x0 + w) * 4), y * w * 4); cx.putImageData(im, 0, 0);
-  return { lum: nl ? sl / nl : 0, con, png: cv.toDataURL('image/png'), ax: ox - x0, ay: oy - y0, w, h, toca: x0 === 0 || y0 === 0 || x1 === TAM - 1 || y1 === TAM - 1 };
+  let rel = null, altP = null;
+  if (nb) { // (relieve) los gemelos; el contorno de afuera toma la normal del vecino del cuerpo
+    const cvN = document.createElement('canvas'), cvH = document.createElement('canvas'); cvN.width = cvH.width = w; cvN.height = cvH.height = h;
+    const iN = cvN.getContext('2d').createImageData(w, h), iH = cvH.getContext('2d').createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let j = (y + y0) * TAM + x + x0; if (!o2[j * 4 + 3]) continue;
+      if (mat[j] < 0) { let q = -1; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const xx = x + x0 + dx, yy = y + y0 + dy; if (xx < 0 || yy < 0 || xx >= TAM || yy >= TAM) continue; if (mat[yy * TAM + xx] >= 0) { q = yy * TAM + xx; break; } } if (q < 0) continue; j = q; }
+      const o = (y * w + x) * 4, z = Math.max(0, Math.min(255.99, alt[j]));
+      iN.data[o] = (nrm[j * 3] * 0.5 + 0.5) * 255; iN.data[o + 1] = (nrm[j * 3 + 1] * 0.5 + 0.5) * 255; iN.data[o + 2] = (nrm[j * 3 + 2] * 0.5 + 0.5) * 255; iN.data[o + 3] = flg[j] & 2 ? 128 : 255;
+      iH.data[o] = Math.floor(z); iH.data[o + 1] = Math.floor((z % 1) * 255); iH.data[o + 3] = 255;
+    }
+    cvN.getContext('2d').putImageData(iN, 0, 0); cvH.getContext('2d').putImageData(iH, 0, 0); rel = cvN.toDataURL('image/png'); altP = cvH.toDataURL('image/png');
+  }
+  return { lum: nl ? sl / nl : 0, con, rel, alt: altP, png: cv.toDataURL('image/png'), ax: ox - x0, ay: oy - y0, w, h, toca: x0 === 0 || y0 === 0 || x1 === TAM - 1 || y1 === TAM - 1 };
 }
 window.__grano = GRANO;
 window.__listo = true;

@@ -208,6 +208,7 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
       if (!q?.cv) { fs.push({ img: document.createElement('canvas'), atlas: '', x: 0, y: 0, w: 1, h: 1, ax: 0, ay: 0 } as Cuadro); continue; }
       fs.push({ img: q.cv, atlas: '', x: 0, y: 0, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja ?? undefined } as Cuadro);
       try { cr.push({ data: q.cv.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja }); } catch { /* sin crudo: no se guarda */ }
+      if (q.rel && q.alt) { Object.assign(fs[fs.length - 1], { rel: q.rel, alt: q.alt }); const c0 = cr[cr.length - 1]; if (c0 && c0.w === q.w) try { c0.rel = q.rel.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer; c0.alt = q.alt.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer; } catch { /* nada */ } } /*sin huella*/ // (relieve del B: la luz avanzada)
     }
     crudos[t.clave] = cr;
     if (t.clave.includes('@')) { finos.set(t.clave, fs); (window as any).__finos = finos.size; }
@@ -234,6 +235,7 @@ export async function pintarSueltoB(clase: string, cuerpo: any, equipo: any, cla
     await new Promise((r) => setTimeout(r, 12));
     let q; try { armarSi(w, 'suelto|' + clave, clase, cuerpo, equipo); q = cuadroB(w, rc, i, dir, RUMBO_B[dir]); } catch { q = null; }
     if (q?.cv) out.push({ img: q.cv, atlas: '', x: 0, y: 0, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja ?? undefined } as Cuadro);
+    if (q?.cv && q.rel && q.alt) Object.assign(out[out.length - 1], { rel: q.rel, alt: q.alt }); /*sin huella*/
   }
   return out.length ? out : null;
 }

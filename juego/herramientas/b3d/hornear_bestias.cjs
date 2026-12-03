@@ -84,14 +84,14 @@ async function hornear(p, id) {
       res = [];
       // de a pocos cuadros (las respuestas traen los PNG)
       for (let i0 = 0; i0 < cuadros.length; i0 += 4) {
-        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, expo, duro, ...(META_EXTRA[id] || {}), grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente' });
+        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, expo, duro, ...(META_EXTRA[id] || {}), grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente', gemelos: process.env.RELIEVE_B !== '0' });
         for (const c of r) res.push({ ...c, i: c.i + i0 });
       }
       if (!res.some((c) => c.toca)) break; tam = par(tam * 1.3); oyPx = Math.round(oyPx * 1.15);
     }
     const fr = {};
     for (const d of Object.keys(dirs)) fr[d] = [];
-    res.sort((a, b) => a.i - b.i).forEach((c) => { const k = fr[c.dir].length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); fr[c.dir].push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
+    res.sort((a, b) => a.i - b.i).forEach((c) => { const k = fr[c.dir].length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); for (const [suf, u] of [['_n', c.rel], ['_h', c.alt]]) { const g = path.join(dir, f.replace(/\.png$/, suf + '.png')); if (c.png && u) fs.writeFileSync(g, Buffer.from(u.split(',')[1], 'base64')); else if (fs.existsSync(g)) fs.unlinkSync(g); } fr[c.dir].push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
     for (const [d, n] of Object.entries(dirs)) if (fr[d].length !== n) console.log('  OJO', id, acc, d, fr[d].length, '!=', n);
     meta.acc[acc] = fr; fs.writeFileSync(metaF, JSON.stringify(meta));
     console.log('  ', id, acc, cuadros.length + ' x ' + Object.keys(dirs).length, 'lienzo', tam);

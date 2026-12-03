@@ -3952,3 +3952,27 @@ encima de un cielo). Las dos son ahora películas del director (`ui/cine_intro.t
   `cine_monje` no aguanta ×3); los ojos del pozo son pixel a mano; en el teléfono los acercamientos de ×2 y ×3 quedan en ×1 o ×2
   (el director es así para todos); la toma "tú" es con el templario de muestra (no hay partida); la gente del Refugio y la aura
   de Thor aparecen con el HUD al cortar (en la película no van los aros). La música nueva nadie la oyó.
+- **Segunda vuelta** (el coordinador: "perdió drama, varias tomas no se leen"). Lo de arriba que cambió:
+  - **El cielo se abre de verdad** (`cieloAbre`, toma `cielo`, 7,2 s, `pantalla`): las capas de pixel de la portada (cielo, gas
+    alto y bajo que corren con la tormenta y se tiñen de rojo, montes, niebla), la grieta de la portada (`grieta_luz.png`)
+    encima del gas alto, a puntos de 2 y después de 3 de la escena, tres relámpagos de pixel de la herida al valle con su
+    fogonazo, y desde los 4,4 s la cámara baja hasta los montes.
+  - **La brasa es un cometa** (toma `cae`): cruza el cuadro en línea recta de arriba a la izquierda hasta la aguja, más grande
+    (`tam` 3,6) y con su estela larga; los cuervos salen de la torre.
+  - **El claustro**: el piso sin la sangre pintada (`repisar` a la variante 0), dos hermanos que alzan la cabeza; al golpe uno cae
+    (`morir`) y el otro recula y se cubre (`herido`), fogonazo, temblor, piedras que saltan, chispas y la marca quemada. Se
+    hornearon `herido` y `morir` de `cine_monje` (`RELIEVE=1 ACCS=herido,morir SOLO=cine_monje GRUPOS=m`).
+  - **Las campanas se mueven**: pieza nueva `cine_campanil` (`catalogo/cine_intro.ts`, tema `cine`, `s0`..`s7`): campanil de
+    roble con tejadillo y tres campanas de bronce con verdín que se mecen cada una a su ritmo, el badajo atrasado y las sogas
+    sueltas (`mecer` pasa los cuadros). Va en la toma del alba (despacio) y en "las campanas doblaron solas" (fuerte), a la
+    izquierda de la fachada (`anclaCampanil`). `despejar` no lo saca.
+  - **"Tú también la tienes" es el primer plano** (`cine_rostro`, el grande de la vigilia, `pedirRostro` en `prepararIntro`); sin
+    el grande va la toma "tú" de antes. Las dos se deciden juntas (`vioRostro`): nunca salen las dos ni ninguna.
+    `__peliOlvidar` (director) vuelve a decidir las omitidas, para las pruebas que esperan el grande.
+  - **El pozo** (`caraPozo`): una cara enorme sugerida por la luz roja del latido en su canto de abajo, las cuencas hondas y dos
+    ojos de almendra al doble, párpado pesado que se abre, iris de brasa, pupila de raya que se cierra con el latido y el brillo
+    húmedo; la roca se ve (no es casi negra).
+  - **El valle es de invierno**: la copia del páramo con nieve en el piso (`repisar` a `nieve`), nieve que cae y el aliento.
+  - Los monjes van a ×1,6 o ×2 (no ×3). Al cortar al juego el aro de Thor entra en 1,2 s (`aroEntra` en escena.ts con
+    `__finCineJuego`), la gente del Refugio sigue en su oficio desde la película (`actualizarPueblo` en la toma) y el círculo de
+    llegada de Thor no se dispara (`empezarLlegada`).

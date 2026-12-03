@@ -1427,6 +1427,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   else ok = dibujar(ctx, q, px, py, esc);
   if (escY !== 1) ctx.restore();
   if (hin > 0) ctx.restore();
+  // (pruebas de coherencia, t2800: dónde quedó cada cuerpo en el lienzo, para medirlo contra lo de alrededor)
+  if (ok && (window as any).__cajas) (window as any).__cajas.push({ tipo: e.tipo, id: e.id, sp: (m as any)?.def?.sprite ?? (e as any).npcId ?? '', q, x: px, y: py, esc: esc ?? 1, m: ctx.getTransform() });
   // realce del personaje: el sprite viene pintado en clave baja y encima cae la oscuridad de la zona, así que el cuerpo
   // quedaba como una mancha parda al lado de un piso bien iluminado. Se suma el sprite sobre sí mismo (en su lugar del
   // orden de dibujo: lo que lo tapa lo sigue tapando): sube la luz y el contraste, los cantos de metal saltan y lo oscuro

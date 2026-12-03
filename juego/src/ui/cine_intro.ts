@@ -18,9 +18,12 @@ import { libreCerca, pasable, type Zona } from '../mundo/zona';
 import { INTRO } from '../mundo/actos';
 import { nuevoHeroe, type DatosHeroe } from '../juego/heroe';
 import type { Npc } from '../juego/mundo';
+import { actualizarPueblo } from '../juego/pueblo_vivo';
 import { estallido } from '../render/brasa_cine';
 import type { Guion, Toma, Texto, EstadoToma } from './director';
-import { anclaFachada, anclaCruz, vitralesArden } from './cine_acto1';
+import { anclaFachada, vitralesArden } from './cine_acto1';
+import { dibujarRostro, rostroListo, pedirRostro } from './cine_rostro';
+import { BASE } from '../motor/assets';
 import { piezasDe, despejarPiezas, vez, soltarCuervos, dibujarCuervos, latido, cartel, despejarPies, charco } from './cine_kit';
 
 /** ¿La intro y la llegada van como películas del motor? (`__introVieja` vuelve a las de antes) */
@@ -77,30 +80,6 @@ function ceniza(e: EstadoToma, dt: number, n: number, sube = false, r = 18) {
 /** La cámara de la toma en casillas (para centrar lo que cae alrededor de lo que se ve). */
 function seguirCam(e: EstadoToma) { const c = (window as any).__cineMundo; if (!c) return; e.mem.cx = (c.cam.x / 16 + c.cam.y / 8) / 2 + (c.MW / 32 + c.MH / 16) / 2; e.mem.cy = (c.cam.y / 8 - c.cam.x / 16) / 2 + (c.MH / 16 - c.MW / 32) / 2; }
 
-// ------------------------------------------------------------------ los ojos que se abren en el fondo del pozo
-function ojos(e: EstadoToma, tl: number, t0: number, z = 140, sep = 30) {
-  const k = Math.max(0, Math.min(1, (tl - t0) / 1.6)); if (k <= 0) return;
-  const [px, py] = aPant(e.ax, e.ay), y = Math.round(py - z);
-  const ab = k < 0.25 ? k / 0.25 * 0.35 : 0.35 + 0.65 * Math.min(1, (k - 0.25) / 0.75), parpa = Math.sin(tl * 0.8) > 0.985 ? 0.2 : 1;
-  ctx.save(); ctx.imageSmoothingEnabled = false;
-  // un resplandor rojo hondo detrás (es luz: blando)
-  { ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(px, y, 0, px, y, 110); g.addColorStop(0, `rgba(160,30,10,${0.35 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(px - 110, y - 110, 220, 220); ctx.globalCompositeOperation = 'source-over'; }
-  for (const s of [-1, 1]) {
-    const cx = Math.round(px + s * sep), alto = Math.max(1, Math.round(9 * ab * parpa)), largo = 18;
-    // la cuenca: un óvalo rasgado, más ancho que alto, inclinado hacia el medio
-    for (let i = -largo; i <= largo; i++) {
-      const u = i / largo, hh = Math.round(alto * Math.sqrt(Math.max(0, 1 - u * u))), yy = y + Math.round(-s * u * 2);
-      if (hh <= 0) continue;
-      ctx.fillStyle = '#7a1206'; ctx.fillRect(cx + i, yy - hh - 1, 1, hh * 2 + 2);
-      ctx.fillStyle = '#e0501a'; ctx.fillRect(cx + i, yy - hh, 1, hh * 2);
-      if (Math.abs(u) < 0.6) { ctx.fillStyle = '#ffd890'; ctx.fillRect(cx + i, yy - Math.max(0, hh - 2), 1, Math.max(1, (hh - 2) * 2)); }
-    }
-    // la pupila: una raya negra vertical
-    if (alto >= 3) { ctx.fillStyle = '#140302'; ctx.fillRect(cx - 1, y - alto + 1, 2, alto * 2 - 2); }
-  }
-  ctx.restore();
-}
-
 // ------------------------------------------------------------------ los monjes
 const MONJE = (id: string, x: number, y: number, extra: Partial<{ dx: number; dy: number; t1: number; mira: [number, number]; alfa: number }> = {}) => ({
   id, tipo: 'sprite' as const, sprite: 'cine_monje', sombra: ['#0e0906', 0.6] as [string, number],
@@ -109,7 +88,7 @@ const MONJE = (id: string, x: number, y: number, extra: Partial<{ dx: number; dy
 
 // ------------------------------------------------------------------ la intro
 /** Saca lo suelto de alrededor de un punto (la copia de la zona de la película) sin tocar lo que da luz ni lo que es obra. */
-function despejar(e: EstadoToma, x: number, y: number, r: number, guardar = /hito|catedral|muro|verja|cerca|arb_|macizo|fogata|columna|pilar|velas/) {
+function despejar(e: EstadoToma, x: number, y: number, r: number, guardar = /hito|catedral|muro|verja|cerca|arb_|macizo|fogata|columna|pilar|velas|campanil/) {
   const z = e.z; if (!z) return; const X = e.ax + x, Y = e.ay + y;
   z.objetos = z.objetos.filter((o) => guardar.test(o.id) || Math.hypot(o.cx + 0.5 - X, o.cy + 0.5 - Y) > r); olvidarCubetas(z);
 }
@@ -160,6 +139,8 @@ const imgCielo = new Map<string, HTMLImageElement>();
 const cieloImg = (a: string) => { let im = imgCielo.get(a); if (!im) { im = new Image(); im.decoding = 'async'; im.src = RAIZ_CIELO + a; imgCielo.set(a, im); } return im.complete && im.naturalWidth ? im : null; };
 const CAPAS_CIELO = ['cielo.png', 'gas_alto.png', 'montes.png', 'gas_bajo.png', 'niebla.png', 'grieta_luz.png'];
 export const cieloListo = () => CAPAS_CIELO.every((a) => !!cieloImg(a));
+/** Lo que la intro necesita además de sus zonas: las capas del cielo y el grande del héroe para el primer plano. */
+export function prepararIntro(d: DatosHeroe) { olvidarRostro(); cieloListo(); pedirRostro(d); }
 let lzC: HTMLCanvasElement | null = null, rojoGas = new Map<string, HTMLCanvasElement>();
 /** El gas teñido de la luz de la herida (una vez por capa). */
 function gasRojo(a: string): HTMLCanvasElement | null {
@@ -183,7 +164,7 @@ function cieloAbre(tl: number, dur: number) {
   if (!lzC) lzC = document.createElement('canvas'); if (lzC.width !== Wl || lzC.height !== Hl) { lzC.width = Wl; lzC.height = Hl; }
   const q = lzC.getContext('2d')!; q.imageSmoothingEnabled = false; q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
   // la cámara: arriba con la herida en el tercio de arriba, y desde los 3,6 s baja despacio hasta el valle
-  const baja = Math.max(0, Math.min(1, (tl - 3.6) / (dur - 3.8))), eb = baja * baja * (3 - 2 * baja);
+  const baja = Math.max(0, Math.min(1, (tl - 4.4) / (dur - 4.5))), eb = baja * baja * (3 - 2 * baja);
   const yTop = Math.max(0, Math.min(SH - Hl, GY - Hl * 0.34)), yBot = SH - Hl;
   const x0 = Math.round(Math.max(0, Math.min(SW - Wl, GX - Wl * 0.55 - tl * 4))), y0 = Math.round(yTop + (yBot - yTop) * eb);
   const abre = Math.max(0, Math.min(1, (tl - 1.5) / 1.4)), rojo = Math.min(1, abre * 1.3);
@@ -194,7 +175,10 @@ function cieloAbre(tl: number, dur: number) {
     q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
   };
   pega('cielo.png');
-  // la herida: la grieta de la portada, a puntos de 2 y después de 3 de la escena, cada vez más abierta
+  // el gas corre con la tormenta, y donde lo alcanza la luz de la herida se pone rojo
+  pega('gas_alto.png', 1, -16); pega('gas_alto.png', rojo * 0.7, -16, false, gasRojo('gas_alto.png'));
+  // la herida: la grieta de la portada, a puntos de 2 y después de 3 de la escena, cada vez más abierta (encima del gas
+  // alto: la luz rompe las nubes, si no el gas la tapaba)
   const gi = cieloImg('grieta_luz.png');
   if (gi && abre > 0) {
     const k = abre < 0.5 ? 2 : 3, bw = 197, bh = 137, bx = 1262, by = 127, lat = 0.8 + 0.2 * Math.sin(tl * 9) * Math.sin(tl * 3.3);
@@ -203,8 +187,6 @@ function cieloAbre(tl: number, dur: number) {
     q.globalAlpha = 0.5 * abre; q.drawImage(gi, bx, by, bw, bh, Math.round(GX - x0 - (bw * k) / 2), Math.round(GY - y0 - (bh * k) / 2) + 1, bw * k, bh * k);
     q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
   }
-  // el gas corre con la tormenta, y donde lo alcanza la luz de la herida se pone rojo
-  pega('gas_alto.png', 1, -16); pega('gas_alto.png', rojo * 0.7, -16, false, gasRojo('gas_alto.png'));
   pega('montes.png'); pega('gas_bajo.png', 1, -26); pega('gas_bajo.png', rojo * 0.55, -26, false, gasRojo('gas_bajo.png')); pega('niebla.png', 0.9, 14);
   // la luz de la herida en el aire (blanda: es luz)
   if (abre > 0) { q.globalCompositeOperation = 'lighter'; const R = 160 + 260 * abre, g = q.createRadialGradient(GX - x0, GY - y0, 0, GX - x0, GY - y0, R); g.addColorStop(0, `rgba(255,90,30,${0.35 * abre})`); g.addColorStop(0.4, `rgba(160,30,12,${0.18 * abre})`); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, Wl, Hl); q.globalCompositeOperation = 'source-over'; }
@@ -226,50 +208,53 @@ function cieloAbre(tl: number, dur: number) {
 // hacia el canto, la pupila de raya que se cierra cuando la luz late y el brillo húmedo. Todo en el pase del mundo.
 function caraPozo(e: EstadoToma, tl: number, t0: number, lat: number) {
   const k = Math.max(0, Math.min(1, (tl - t0) / 2.2)); if (k <= 0) return;
-  const [px, py] = aPant(e.ax, e.ay), cy = Math.round(py - 150), sep = 34;
+  const [px, py] = aPant(e.ax, e.ay), cy = Math.round(py - 150), sep = 58, P = 2;
   ctx.save(); ctx.imageSmoothingEnabled = false;
   // la forma: un óvalo enorme más oscuro que la roca, con el canto de abajo (frente y pómulos) que la luz del piso enciende en trama
-  const RX = 150, RY = 110, luz = (0.25 + 0.75 * lat) * k;
+  const RX = 190, RY = 130, luz = (0.25 + 0.75 * lat) * k;
   for (let y = -RY; y <= RY; y += 2) for (let x = -RX; x <= RX; x += 2) {
     const d = (x / RX) ** 2 + (y / RY) ** 2; if (d > 1) continue;
     const borde = d > 0.82, abajo = y > 0 ? y / RY : 0, b = BAYER[(((y >> 1) & 3) * 4) + ((x >> 1) & 3)];
     // el hueco de los ojos y el puente de la nariz: lo más hondo no recibe luz
-    const cuenca = Math.min(Math.hypot((x - sep) / 30, (y - 6) / 18), Math.hypot((x + sep) / 30, (y - 6) / 18)) < 1;
+    const cuenca = Math.min(Math.hypot((x - sep) / 48, (y - 6) / 26), Math.hypot((x + sep) / 48, (y - 6) / 26)) < 1;
     let col: string | null = null, a = 0;
     if (!cuenca && borde && y > -RY * 0.2 && b < luz * (0.5 + abajo)) { col = '#6a1408'; a = 0.9; }
     else if (!cuenca && abajo > 0.15 && b < luz * abajo * 0.7) { col = '#2c0806'; a = 0.85; }
-    else if (b < 0.55 * k) { col = '#050203'; a = 0.6; }
+    else { col = '#050203'; a = 0.42 * k * Math.min(1, (1 - d) * 4); }
     if (col) { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(px + x, cy + y, 2, 2); }
   }
   ctx.globalAlpha = 1;
   // los ojos
   const ab = Math.min(1, Math.max(0, (tl - t0 - 0.6) / 1.4)), parpado = ab < 1 ? ab : 1 - 0.85 * Math.max(0, Math.sin((tl - t0) * 0.9) > 0.992 ? 1 : 0);
   for (const s of [-1, 1]) {
-    const ex = px + s * sep, ey = cy + 6, L = 19, Hmax = 9;
+    const ex = px + s * sep, ey = cy + 6, L = 19, Hmax = 9, X = (i: number) => ex + i * P, Y = (y: number) => ey + (y - ey) * P;
     for (let i = -L; i <= L; i++) {
       const u = i / L, inner = s * u < 0; // el lagrimal (hacia el medio) más bajo y en punta
       const arr = Hmax * parpado * Math.pow(Math.max(0, 1 - u * u), inner ? 1.1 : 0.7), abj = Hmax * 0.55 * Math.pow(Math.max(0, 1 - u * u), 0.9);
       const y0 = Math.round(ey - arr + (inner ? 1 : 0)), y1 = Math.round(ey + abj * (0.4 + 0.6 * parpado));
-      if (y1 <= y0) { ctx.fillStyle = '#3a0a05'; ctx.fillRect(ex + i, ey, 1, 1); continue; }
+      if (y1 <= y0) { ctx.fillStyle = '#3a0a05'; ctx.fillRect(X(i), ey, P, P); continue; }
       for (let y = y0; y <= y1; y++) {
         const v = (y - ey) / Hmax, r = Math.hypot(u * 1.15, v * 1.6);
         const pup = Math.abs(i) <= Math.max(1, Math.round(2.2 - lat * 1.2)) && Math.abs(v) < 0.95 * parpado;
         let c = r < 0.28 ? '#ffe7a0' : r < 0.55 ? '#ffb040' : r < 0.8 ? '#d0561a' : '#7c1a08';
         if (pup) c = '#120202';
         if (y === y0) c = '#2a0603'; // el canto del párpado de arriba: corta el ojo
-        ctx.fillStyle = c; ctx.fillRect(ex + i, y, 1, 1);
+        ctx.fillStyle = c; ctx.fillRect(X(i), Y(y), P, P);
       }
       // el párpado de abajo, encendido por la luz que viene del piso
-      ctx.fillStyle = '#8a2a0e'; ctx.fillRect(ex + i, y1 + 1, 1, 1);
+      ctx.fillStyle = '#8a2a0e'; ctx.fillRect(X(i), Y(y1 + 1), P, P);
     }
     // el brillo húmedo, arriba hacia afuera
-    if (parpado > 0.5) { ctx.fillStyle = '#fffbe8'; ctx.fillRect(ex + s * 5, ey - 5, 2, 1); ctx.fillRect(ex + s * 5, ey - 4, 1, 1); }
+    if (parpado > 0.5) { ctx.fillStyle = '#fffbe8'; ctx.fillRect(X(s * 5), Y(ey - 5), 2 * P, P); ctx.fillRect(X(s * 5), Y(ey - 4), P, P); }
   }
   // un resplandor rojo hondo alrededor de los ojos (blando: es luz)
   ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(px, cy + 6, 0, px, cy + 6, 120); g.addColorStop(0, `rgba(180,40,12,${0.28 * k * (0.6 + 0.4 * lat)})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(px - 120, cy - 114, 240, 240);
   ctx.restore();
 }
+/** Lo que decidió la toma del primer plano (la de abajo va solo si esa no fue: nunca las dos ni ninguna). */
+let vioRostro: boolean | null = null;
+export const olvidarRostro = () => { vioRostro = null; };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
 // ------------------------------------------------------------------ el campanil
@@ -346,7 +331,7 @@ const tomasIntro: Toma[] = [
   },
   {
     // la noche de la última cosecha: el cielo de la portada, la herida que se abre, los relámpagos, y la cámara que baja al valle
-    id: 'cielo', dur: 6.5, entra: 0.5, sale: 0.4,
+    id: 'cielo', dur: 7.2, entra: 0.5, sale: 0.4,
     sonidos: [{ t: 0, id: 'cielo_abre', cine: true }, { t: 1.95, id: 'trueno', vol: 1 }, { t: 3.15, id: 'trueno', vol: 0.7 }, { t: 5.0, id: 'trueno', vol: 0.55 }],
     pantalla: (e, tl) => { cieloAbre(tl, e.toma.dur); },
     textos: [L(3, 2.3, 6.3)],
@@ -356,7 +341,7 @@ const tomasIntro: Toma[] = [
     id: 'cae', dur: 7, zona: 'a1_cementerio', ancla: anclaFachada, objetos: CATEDRAL_ENTERA, entra: 0.3, sale: 0.5, oscuridad: 0.82, hundir: 0.4,
     preparar: (e) => { if (e.z) { catedralEntera(e.z); despejarPiezas(e.z, 'a1_abadia1'); } },
     cam: [{ t: 0, x: 0, y: 2, alt: 380, zoom: 0.75, fy: 0.52 }, { t: 7, x: 0.6, y: 1.4, alt: 400, c: 'suave' }],
-    brasa: [{ t: 0, x: -34, y: 6, z: 1000, k: 1, tam: 2.6 }, { t: 6.6, x: 0.5, y: -1.5, z: 470, k: 1, tam: 2.8, c: 'sale' }, { t: 7, x: 0.5, y: -1.5, z: 460, k: 1, tam: 2.8 }],
+    brasa: [{ t: 0, x: -26, y: 5, z: 820, k: 1, tam: 3.6 }, { t: 6.5, x: 0.5, y: -1.5, z: 470, k: 1, tam: 3.8, c: 'lineal' }, { t: 7, x: 0.5, y: -1.5, z: 462, k: 1, tam: 3.8 }],
     focos: [{ de: 'brasa', r: 360 }, { de: [0, 0], z: 300, r: 400, k: 0.5 }],
     luces: [{ id: 'cielo', color: [255, 60, 24], claves: [{ t: 0, x: -8, y: -8, z: 900, r: 1400, k: 0.35 }, { t: 7, k: 0.25 }] }],
     sonidos: [{ t: 0.3, id: 'brasa_vuela', cine: true }, { t: 3.5, id: 'brasa_vuela', cine: true, vol: 0.7 }],
@@ -439,8 +424,26 @@ const tomasIntro: Toma[] = [
     textos: [L(8, 0.9, 7.1)],
   },
   {
-    // tú también la tienes: alguien de pie junto al fuego, de espaldas, a contraluz; la Marca le late en el brazo
-    id: 'tu', dur: 8, zona: 'a1_refugio', ancla: anclaFogata, entra: 0.6, sale: 0.5, oscuridad: 0.9, hundir: 0.66, filo: 0.8, sinClima: ['fx_lluvia'],
+    // tú también la tienes: el primer plano del héroe (el grande de la vigilia, el de muestra si no hay partida) en lo oscuro,
+    // alumbrado solo por la Marca que late (cine_rostro, como en el cierre del acto 1). Si el grande no llegó a pintarse, va la
+    // toma de abajo
+    id: 'rostro', dur: 8, entra: 0.4, sale: 0.6,
+    omitir: (e) => !(vioRostro = rostroListo(e.heroe)),
+    sonidos: [...[0.6, 1.7, 2.8, 3.9, 5.0, 6.1, 7.2].map((t, i) => ({ t, id: 'latido', cine: true, vol: 0.8 + i * 0.08 }))],
+    pantalla: (e, tl) => {
+      ctx.save(); ctx.fillStyle = '#030202'; ctx.fillRect(0, 0, W, H); ctx.restore();
+      dibujarRostro(e.heroe, tl, latido(tl - 0.6), Math.min(1, tl / 1.4));
+      const ch: { x: number; y: number; v: number; s: number }[] = (e.mem.chispas ??= []);
+      if (ch.length < 34 && Math.random() < 0.45) ch.push({ x: W * (0.3 + Math.random() * 0.4), y: H, v: 20 + Math.random() * 40, s: Math.random() < 0.3 ? 2 : 1 });
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = ch.length - 1; i >= 0; i--) { const p = ch[i]; p.y -= p.v / 60; p.x += Math.sin(p.y * 0.05 + i) * 0.3; if (p.y < H * 0.35) { ch.splice(i, 1); continue; } ctx.globalAlpha = Math.min(1, (p.y - H * 0.35) / (H * 0.3)) * Math.min(1, tl / 1.2); ctx.fillStyle = p.y > H * 0.7 ? '#ffb060' : '#d04018'; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s * 2, p.s * 2); }
+      ctx.restore();
+    },
+    textos: [L(9, 1.4, 7.6)],
+  },
+  {
+    // (sin el grande pintado) alguien de pie junto al fuego, a contraluz; la Marca le late en el brazo
+    id: 'tu', dur: 8, omitir: (e) => vioRostro ?? rostroListo(e.heroe), zona: 'a1_refugio', ancla: anclaFogata, entra: 0.6, sale: 0.5, oscuridad: 0.9, hundir: 0.66, filo: 0.8, sinClima: ['fx_lluvia'],
     preparar: (e) => { tiempo(e, { ceniza: true }); despejar(e, 2.6, 0.6, 2.5); despejar(e, 4.5, 2.5, 3); },
     cam: [{ t: 0, x: 3.6, y: 1.8, alt: 36, zoom: 2, fy: 0.58 }, { t: 3.8, x: 3.2, y: 1.3, alt: 32, c: 'suave' }, { t: 3.81, x: 2.9, y: 0.9, alt: 30, zoom: 3 }, { t: 8, x: 2.85, y: 0.85, alt: 28 }],
     actores: [{ id: 'heroe', tipo: 'heroe', claves: [{ t: 0, x: 2.6, y: 0.6, mira: [0, 0] }] }],
@@ -452,18 +455,21 @@ const tomasIntro: Toma[] = [
   },
   {
     // el fondo del pozo: lo que enterraron los primeros hermanos; algo late debajo de la piedra y abre los ojos
-    id: 'pozo', dur: 9.5, zona: 'a1_pozo', ancla: anclaPozo, entra: 1.2, sale: 2.2, oscuridad: 0.96, hundir: 0.78,
+    id: 'pozo', dur: 9.5, zona: 'a1_pozo', ancla: anclaPozo, entra: 1.2, sale: 2.2, oscuridad: 0.86, hundir: 0.5,
     preparar: (e) => despejar(e, 0, 0, 6),
-    cam: [{ t: 0, x: 2.6, y: 2.6, alt: 70, zoom: 2.5, fy: 0.6 }, { t: 9.5, x: 1.0, y: 1.0, alt: 120, c: 'suave' }],
-    focos: [{ de: [0, 0], z: 20, r: 200, k: 0.5 }],
-    luces: [{ id: 'sello', color: [255, 50, 20], sombra: true, claves: [{ t: 0, x: 0, y: 0, z: 2, r: 140, k: 0 }, { t: 1.5, k: 0.15 }, { t: 6, r: 260, k: 0.7, c: 'entra' }] }],
+    cam: [{ t: 0, x: 3.4, y: 3.4, alt: 70, zoom: 1.5, fy: 0.62 }, { t: 5.2, x: 2.2, y: 2.2, alt: 110, c: 'suave' }, { t: 5.21, x: 1.6, y: 1.6, alt: 140, zoom: 2.2 }, { t: 9.5, x: 1.2, y: 1.2, alt: 150, c: 'suave' }],
+    focos: [{ de: [0, 0], z: 60, r: 320, k: 0.6 }],
+    luces: [
+      { id: 'sello', color: [255, 50, 20], sombra: true, claves: [{ t: 0, x: 0, y: 0, z: 4, r: 200, k: 0.15 }, { t: 1.5, k: 0.3 }, { t: 6, r: 340, k: 0.9, c: 'entra' }] },
+      { id: 'frio', color: [90, 110, 150], claves: [{ t: 0, x: 4, y: 4, z: 260, r: 520, k: 0.28 }] },
+    ],
     sonidos: [{ t: 0, id: 'fondo_pozo', cine: true }, { t: 1.6, id: 'latido', cine: true }, { t: 2.7, id: 'latido', cine: true }, { t: 2.2, id: 'trueno', vol: 0.7 }, { t: 3.8, id: 'latido', cine: true }, { t: 4.9, id: 'latido', cine: true, vol: 1.2 }, { t: 6.0, id: 'rugido_jefe', vol: 0.9 }],
     temblores: [[2.2, 0.8, 2], [6.0, 1.0, 3]],
     paso: (e, tl, dt) => {
       const Ls = (e.j as any)?.lucesCine as any[] | undefined; const m = Ls?.find((l) => l.id === 'sello'); if (m && tl > 1.5) m.k *= 0.6 + 0.6 * latido(tl - 1.6);
       e.mem.cx = e.ax; e.mem.cy = e.ay; if (tl > 2) ceniza(e, dt, 6 + tl * 3, true, 2.5);
     },
-    mundo: (e, tl) => ojos(e, tl, 5.6),
+    mundo: (e, tl) => caraPozo(e, tl, 5.2, latido(tl - 1.6)),
     textos: [L(10, 1.4, 8.8)],
   },
 ];
@@ -525,7 +531,8 @@ const tomasLlegada: Toma[] = [
     preparar: (e) => {
       if (!e.z || !e.j) return;
       // la gente del pueblo donde la puso el juego (y Thor, que llega con el héroe)
-      e.j.npcs = (destino?.npcs ?? []).map((n) => ({ ...n }));
+      // (los mismos PNJ del juego, no copias: trabajan en su oficio durante la toma y siguen igual al cortar, sin saltar)
+      e.j.npcs = destino?.npcs ?? [];
       const [x0, y0] = desde(e.z, e.ax, e.ay), h = e.toma.actores![0];
       const fx = x0 - e.ax, fy = y0 - e.ay, L0 = Math.hypot(fx, fy) || 1, cerca = Math.min(0.9, L0 * 0.1);
       // (a paso parejo, como camina en el juego; el último trecho frena)
@@ -538,6 +545,7 @@ const tomasLlegada: Toma[] = [
     cam: [{ t: 0, x: 0, y: 0, alt: 60, zoom: 0 }, { t: 7.9, x: 0, y: 0, alt: 0, c: 'suave' }],
     actores: [{ id: 'heroe', tipo: 'heroe', claves: [{ t: 0, x: 0, y: 0 }] }, { id: 'thor', tipo: 'thor', claves: [{ t: 0, x: 1, y: 0.6 }] }],
     sonidos: [{ t: 0.2, id: 'organo_sur', cine: true, vol: 0.6 }],
+    paso: (e, _tl, dt) => { if (e.j) actualizarPueblo(e.j, dt); },
   },
 ];
 export const GUION_LLEGADA: Guion = { id: 'llegada', acto: 1, tomas: tomasLlegada, sinEsperarPintor: true };

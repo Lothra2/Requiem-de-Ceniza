@@ -33,9 +33,10 @@ const VESTIR = `const O = window.__T.O; let u = 7000;
   for (let i = 0; i < 900; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.__peliLista() && window.__T.P.progresoPintura >= 1)) break; }
   console.log('película lista en', ((Date.now() - t0w) / 1000).toFixed(0), 's, pintor', await p.evaluate(() => window.__T.P.progresoPintura));
   t0w = Date.now();
-  if (false) for (let i = 0; i < 400; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.__rostroListo())) break; }
+  if (!process.env.SIN_ROSTRO && CUAL === 'intro') for (let i = 0; i < 400; i++) { await p.waitForTimeout(500); if (await p.evaluate(async () => { const M = await import('/src/ui/cine_intro.ts'); return window.__rostroListo(M.heroeIntro()); })) break; }
   console.log('primer plano listo:', await p.evaluate(() => window.__rostroListo()), 'en', ((Date.now() - t0w) / 1000).toFixed(0), 's');
-  await p.evaluate(() => window.__cineT(0)); await p.waitForTimeout(1500);
+  // (la película corrió mientras se esperaba el primer plano: lo que decidió omitir se vuelve a decidir con lo que ya llegó)
+  await p.evaluate(() => { window.__peliOlvidar?.(); window.__cineT(0); }); await p.waitForTimeout(1500);
   const tomas = await p.evaluate(async ([c]) => { const M = await import('/src/ui/cine_intro.ts'); const e = window.__peliE(); return (c === 'intro' ? M.GUION_INTRO : M.GUION_LLEGADA).tomas.filter((t) => !(t.omitir && e && t.omitir({ ...e, toma: t }))).map((t) => [t.id, t.dur]); }, [CUAL]);
   const total = tomas.reduce((s, t) => s + t[1], 0);
   console.log('tomas', JSON.stringify(tomas), 'total', total);

@@ -87,7 +87,9 @@ function luzPecho(q: CuadroV): { c: HTMLCanvasElement; base: HTMLCanvasElement }
     const kd = Math.min(1.25, cae * 1.5);
     o[i] = Math.min(255, (lr * 1.05 + 40) * kd + 150 * filo); o[i + 1] = Math.min(255, (lg * 0.42 + 8) * kd + 34 * filo); o[i + 2] = Math.min(255, (lb * 0.26 + 2) * kd + 16 * filo); o[i + 3] = d[i + 3];
     // la penumbra: los colores de verdad, fríos y bajos (se lee la malla, la tela y la cara)
-    b[i] = d[i] * 0.3; b[i + 1] = d[i + 1] * 0.31; b[i + 2] = d[i + 2] * 0.4; b[i + 3] = d[i + 3];
+    // (lo gris, la malla y el metal, frío y algo más claro que la piel: si no, la malla a oscuras se leía como torso desnudo)
+    const gris = 1 - Math.min(1, (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) / 60);
+    b[i] = d[i] * (0.3 + 0.04 * gris); b[i + 1] = d[i + 1] * (0.31 + 0.08 * gris); b[i + 2] = d[i + 2] * (0.4 + 0.16 * gris); b[i + 3] = d[i + 3];
   }
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.putImageData(out, 0, 0);
   const bc = document.createElement('canvas'); bc.width = w; bc.height = h; bc.getContext('2d')!.putImageData(base, 0, 0);

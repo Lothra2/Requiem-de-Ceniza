@@ -209,8 +209,8 @@ function cieloAbre(tl: number, dur: number) {
 function grietaEnNieve(e: EstadoToma, tl: number, x: number, y: number, k: number) {
   const gi = cieloImg('grieta_luz.png'); if (!gi || k <= 0.01) return;
   const [px, py] = aPant(e.ax + x, e.ay + y), bw = 197, bh = 137, bx = 1262, by = 127, lat = 0.75 + 0.25 * Math.sin(tl * 9) * Math.sin(tl * 3.3);
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, k) * 0.55 * lat;
-  ctx.translate(Math.round(px), Math.round(py)); ctx.scale(1.4, -0.42);
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, k) * 0.9 * lat;
+  ctx.translate(Math.round(px), Math.round(py)); ctx.scale(2.6, -0.8);
   ctx.drawImage(gi, bx, by, bw, bh, -bw / 2, -bh / 2, bw, bh);
   ctx.restore();
 }
@@ -352,18 +352,19 @@ const tomasIntro: Toma[] = [
   {
     // y el cielo que se abrió, visto desde abajo: el mismo valle de la primera toma, ahora bajo la luz roja de la herida, con la
     // grieta reflejada en la nieve y un relámpago que lo blanquea
-    id: 'valle_rojo', dur: 3.6, zona: 'a1_paramo', ancla: anclaValle, entra: 0, sale: 0.4, oscuridad: 0.72, hundir: 0.3,
+    id: 'valle_rojo', dur: 3.6, zona: 'a1_paramo', ancla: anclaValle, entra: 0, sale: 0.4, oscuridad: 0.9, hundir: 0.3,
     preparar: (e) => { tiempo(e, { nieve: true }); sinMuerte(e); repisar(e, /^par_suelo$/, 'nieve'); if (e.z) { e.z.objetos = e.z.objetos.filter((o) => !/par_decal|hierba|pasto|juncos|brezo/.test(o.id)); olvidarCubetas(e.z); } despejar(e, 0, 0, 3); },
     cam: [{ t: 0, x: 2.5, y: 2.5, alt: 150, zoom: 0.9, fy: 0.62 }, { t: 3.6, x: 1.5, y: 1.5, alt: 120, c: 'suave' }],
     luces: [
-      { id: 'herida', color: [255, 60, 24], claves: [{ t: 0, x: -10, y: -10, z: 700, r: 1400, k: 0.9 }, { t: 3.6, k: 0.75 }] },
-      { id: 'luna', color: [130, 120, 150], claves: [{ t: 0, x: 0, y: 0, z: 500, r: 900, k: 0.3 }] },
+      { id: 'herida', color: [255, 60, 24], claves: [{ t: 0, x: -6, y: -6, z: 500, r: 900, k: 0.5 }, { t: 3.6, k: 0.42 }] },
+      { id: 'luna', color: [110, 100, 130], claves: [{ t: 0, x: 0, y: 0, z: 500, r: 900, k: 0.15 }] },
     ],
     sonidos: [{ t: 0.7, id: 'trueno', vol: 0.8 }],
     temblores: [[0.7, 0.5, 2]],
     paso: (_e, _tl, dt) => { nieve(_e, dt, 120); },
-    mundo: (e, tl) => grietaEnNieve(e, tl, 1.5, 3.5, Math.min(1, tl / 0.6)),
-    pantalla: (_e, tl) => { resplandorArriba(0.75); const u = tl - 0.7; if (u >= 0 && u < 0.3) fogonazo((0.3 - u) / 0.3 * 0.3, '255,200,170'); },
+    // (la nieve devuelve toda la luz: la noche roja se baja a mano, multiplicada sobre el mundo, y encima la grieta reflejada)
+    mundo: (e, tl) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(150,62,58)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); grietaEnNieve(e, tl, 0.9, 0.9, Math.min(1, tl / 0.6)); },
+    pantalla: (_e, tl) => { resplandorArriba(0.4); const u = tl - 0.7; if (u >= 0 && u < 0.3) fogonazo((0.3 - u) / 0.3 * 0.3, '255,200,170'); },
   },
   {
     // la brasa cae, lenta, como un cometa: cruza el cielo del cuadro desde arriba a la izquierda hasta las agujas de Santa Oria

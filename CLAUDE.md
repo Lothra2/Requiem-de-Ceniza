@@ -4002,3 +4002,16 @@ encima de un cielo). Las dos son ahora películas del director (`ui/cine_intro.t
   del templo con tabardo, gran yelmo de acero, guanteletes y sabatones de malla (piezas de base mágicas con su uid fijo, así el
   traje sale siempre igual). Con héroes guardados la intro usa el del jugador (`heroeDeIntro` en main.ts: el de Continuar);
   `__peliIntro` sigue con el de muestra para las pruebas. Lámina: `/tmp/requiem-pruebas/intro2/vuelta4_rostro.jpg`.
+- **B7 (3 dic 2026)**, Rick: "dale con furia, que no se sienta inconsistencia con los mundos":
+  - Héroes, los 40 humanoides, la gente y jefes, alados y bestias pulidos de nuevo (golpes por claves, correr erguido,
+    oficios a mano, agarre de astas, tope de agachado, muertes planas, alas que siguen al pecho, clave dura de contraste).
+  - **Pasada de color** (`COLOR` en pintar_b.html y pintar_bestias.html, `__colorViejo` la apaga): rampas con cambio de matiz
+    (sombras frías, luces cálidas, sin llegar al blanco), bandas con dither solo en el borde, sin puntos sueltos y contorno
+    selectivo. Ideas de las skills Codixel y Pixel Art Studio (medido con su `quality_check.py`). Arreglo de paso: el primer
+    cuadro de cada página salía con la luz girada (`cam.updateMatrixWorld`).
+  - **Coherencia con los mundos**: el B lleva su relieve (_n, _h) para que la luz del juego le pegue como al escenario; el
+    relieve va con pérdida (`REL_Q`, 80 por omisión: sin pérdida pesaba unos 800 MB). La prueba pesa unos 465 MB.
+  - **Capa extra de la prueba** (`juego/herramientas/capa_extra.py`, `capaExtra` en motor/assets.ts): /prueba lee los atlas
+    del juego publicado; lo horneado en esta rama que main no tiene va en public_prueba/mov/extra. Correrlo antes de publicar.
+  - Flojo: el agente de coherencia se cortó por cuota antes de su informe (el horneado completo sí terminó); el ogro con
+    manchas de su piel; Ozmaren con la mitad del contraste del sprite; nada se oyó.

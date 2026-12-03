@@ -55,7 +55,7 @@ const LL = (n: number, t0: number, t1: number): Texto => ({ t0, t1, es: LLEGA[n]
 export function heroeIntro(): DatosHeroe {
   const d = nuevoHeroe('templario', 'Muestra'); (d as any).id = 'intro_cine';
   const pieza = (id: string, uid: number) => { const b = BASE_POR_ID.get(id); if (!b) return undefined; const o = crearBase(b, 20); o.uid = uid; o.rareza = 'magico'; o.durab = o.durabMax; return o; };
-  d.equipo.torso = pieza('placas_templo', 9157) ?? d.equipo.torso; d.equipo.cabeza = pieza('yelmo_cruzado', 9657) ?? d.equipo.cabeza;
+  d.equipo.torso = pieza('placas_templo', 9157) ?? d.equipo.torso; d.equipo.cabeza = pieza('yelmo_cruzado', 9661) ?? d.equipo.cabeza;
   d.equipo.manos = pieza('guanteletes_malla', 9701) ?? d.equipo.manos; d.equipo.pies = pieza('sabatones_malla', 9702) ?? d.equipo.pies;
   return d;
 }

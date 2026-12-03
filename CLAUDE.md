@@ -3998,3 +3998,7 @@ encima de un cielo). Las dos son ahora películas del director (`ui/cine_intro.t
   - **El portal blanco del corte** era la salida al Páramo (el único umbral del Refugio, con su remolino de siempre), no un
     portal: en la película no van los umbrales y aparecía de golpe con el HUD. Ahora el umbral y sus cheurones entran en 1,2 s
     con el aro de Thor (`aroEntra`).
+- **Cuarta vuelta**: el héroe de muestra (`heroeIntro`, sin partida) va armado como la referencia del cierre del acto 1: placas
+  del templo con tabardo, gran yelmo de acero, guanteletes y sabatones de malla (piezas de base mágicas con su uid fijo, así el
+  traje sale siempre igual). Con héroes guardados la intro usa el del jugador (`heroeDeIntro` en main.ts: el de Continuar);
+  `__peliIntro` sigue con el de muestra para las pruebas. Lámina: `/tmp/requiem-pruebas/intro2/vuelta4_rostro.jpg`.

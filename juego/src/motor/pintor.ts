@@ -241,6 +241,18 @@ export async function pintarSueltoB(clase: string, cuerpo: any, equipo: any, cla
 }
 
 // ------------------------------------------------------------------ el retrato de los menús
+/**
+ * Modo B de la prueba: el héroe del menú con su equipo de verdad, pintado por el 3D (cuatro cuadros del reposo grande,
+ * `muneco26`). Con el equipo del diseño va lo horneado. null mientras se pinta.
+ */
+const retratosB = new Map<string, Cuadro[] | 'pintando'>();
+export function retratoB(clase: string, cuerpo: any, equipo: any, firma: string): Cuadro[] | null {
+  const ya = retratosB.get(firma);
+  if (ya) return ya === 'pintando' ? null : ya;
+  retratosB.set(firma, 'pintando');
+  void pintarSueltoB(clase, cuerpo, equipo, firma, 'muneco26', 'so', [0, 2, 4, 6]).then((fs) => { if (fs?.length) retratosB.set(firma, fs); else retratosB.delete(firma); });
+  return null;
+}
 /** Cuánto más grande que el sprite del juego se pinta el retrato. */
 export const RETRATO_K = 2.6;
 const retratos = new Map<string, Cuadro[] | 'pintando'>();

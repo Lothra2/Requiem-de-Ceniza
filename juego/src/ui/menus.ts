@@ -2,8 +2,8 @@
 import { tituloDe } from '../juego/titulos';
 import { cartaApagada, etiquetaApagada, vigiliaApagada } from './reglas_ui';
 import { sinExtremo } from '../juego/cadaveres';
-import { cuadrosDeFirma, retratoVivo, RETRATO_K } from '../motor/pintor';
-import { equipoVisual, firmaVisual, cuerpoDe } from '../juego/heroe';
+import { cuadrosDeFirma, retratoVivo, retratoB, RETRATO_K } from '../motor/pintor';
+import { equipoVisual, equipoDibujo, firmaVisual, cuerpoDe } from '../juego/heroe';
 import { abrirExportar, abrirImportar, abrirCopias } from './traslado';
 import { renglonMenu } from '../nucleo/instalar';
 import { acc } from '../nucleo/accesible';
@@ -30,6 +30,7 @@ import { FICHA } from './seleccion';
 import { lienzoGotico, puntoGotico } from './letra_gotica';
 import { pegarPixel } from './fuego_pixel';
 import { opcionesForja, precalentarOpciones, type ItemOpc } from './opciones_forja';
+import { menusViejos, pegar as pegarForja, zocalo, nicho, selloCaliente } from './forja_menu';
 export { reiniciarOpciones } from './opciones_forja';
 
 export interface Opciones { general: number; musica: number; efectos: number; horror: number; idioma: 0 | 1; brillo: number; vista?: number; temblor?: number; destellos?: 0 | 1; luz?: 0 | 1; recogerEquipo?: 0 | 1; /** el HUD: 'forja' (por omisión) o 'clasico' (la barra de siempre) */ hud?: 'forja' | 'clasico'; /** barras de vida sobre los enemigos (sin el campo: 'pelea') */ barras?: 'siempre' | 'pelea' | 'nunca'; /** volumen de la voz del héroe, 0 a 1 (0 sin voz; sin el campo 0,8) */ voz?: number }
@@ -430,7 +431,9 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
       // en grande y con su equipo (retrato pintado a ese tamaño); mientras se pinta, el sprite del juego ampliado
       const ret = retratoVivo(ultimo.clase, cuerpoDe(ultimo as any), equipoVisual(ultimo as any), firmaVisual(ultimo as any));
       // (modo B de la prueba: el héroe del 3D en pixel, no el retrato liso del motor)
-      const retB = modoAnim() === 'b' ? cuadrosHeroe(ultimo.clase, 'muneco26', 'so') : [];
+      // (con su equipo de verdad: pintado por el 3D; mientras se pinta, el del diseño)
+      const fB = modoAnim() === 'b' ? firmaVisual(ultimo as any) : '';
+      const retB = !fB ? [] : (fB === 'base' ? null : retratoB(ultimo.clase, cuerpoDe(ultimo as any), equipoDibujo(ultimo as any), fB)) ?? cuadrosHeroe(ultimo.clase, 'muneco26', 'so');
       if (retB.length) { ctx.imageSmoothingEnabled = false; dibujar(ctx, retB[Math.floor(t * 6) % retB.length], hx, hy, Math.max(1, Math.round(esc * 1.25 / 2.6 * 2) / 2)); }
       else if (ret?.length) { ctx.imageSmoothingEnabled = true; (ctx as any).imageSmoothingQuality = 'high'; dibujar(ctx, ret[Math.floor(t * 2.6) % ret.length], hx, hy, (esc * 1.25) / RETRATO_K); }
       else { ctx.imageSmoothingEnabled = false; dibujar(ctx, fs[Math.floor(t * 6) % fs.length], hx, hy, esc); }
@@ -556,8 +559,9 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
       // el nivel en su nicho: la cifra grande, con el rótulo encima
       fy += chico ? 10 : 18;
       const nw = chico ? 70 : 112, nh = chico ? 58 : 86;
-      { const g = ctx.createLinearGradient(0, fy, 0, fy + nh); g.addColorStop(0, 'rgba(60,34,16,0.55)'); g.addColorStop(1, 'rgba(10,6,4,0.25)'); ctx.fillStyle = g; ctx.fillRect(fx, fy, nw, nh); }
-      ctx.strokeStyle = 'rgba(214,168,88,0.55)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(fx) + 0.5, Math.round(fy) + 0.5, nw - 1, nh - 1);
+      if (!menusViejos()) pegarForja(zocalo(nw, nh), fx - 2, fy - 2); // (menús forjados: el nivel en su nicho hundido de hierro y latón)
+      else { const g = ctx.createLinearGradient(0, fy, 0, fy + nh); g.addColorStop(0, 'rgba(60,34,16,0.55)'); g.addColorStop(1, 'rgba(10,6,4,0.25)'); ctx.fillStyle = g; ctx.fillRect(fx, fy, nw, nh);
+        ctx.strokeStyle = 'rgba(214,168,88,0.55)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(fx) + 0.5, Math.round(fy) + 0.5, nw - 1, nh - 1); }
       rombo2(fx + nw / 2, fy, 3.5, '#e8ba64'); rombo2(fx + nw / 2, fy + nh, 3.5, '#e8ba64');
       textoGotico(T('Nivel', 'Level'), fx + nw / 2, fy + (chico ? 15 : 22), chico ? 10 : 12, { alin: 'center', tono: 'ceniza', talla: 'menuda' });
       textoGotico(String(hr.nivel), fx + nw / 2, fy + nh * 0.62, chico ? 30 : 44, { alin: 'center', medio: true, tono: 'oro', brillo: 0.35, max: nw - 8 });
@@ -590,7 +594,7 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     if (hr.apagado && !sinExtremo()) { textoGotico(T('La Marca se apagó', 'The Mark has gone out'), fx, fy + jh * 0.62, chico ? 14 : 20, { tono: 'ceniza', max: fw }); texto(T(`Cayó en el nivel ${hr.apagado.nivel}. Una sola vida.`, `Fell at level ${hr.apagado.nivel}. One life only.`), fx, fy + jh - 1, { tam: chico ? 10 : 12, color: '#a89888' }); }
     else if (boton(T('Jugar', 'Play'), fx, fy, jw, jh, { tam: chico ? 18 : 24, color: '#ffe9b0', gotico: true, tono: 'oro', id: 'jugar' })) accion = 'jugar';
     pant.jugar = [fx + jw / 2, fy + jh / 2];
-    const lat = 0.6 + 0.4 * Math.sin(t * 3); if (!hr.apagado || sinExtremo()) { ctx.strokeStyle = `rgba(255,150,50,${0.35 * lat})`; ctx.lineWidth = 2; ctx.strokeRect(fx - 3, fy - 3, jw + 6, jh + 6); }
+    const lat = 0.6 + 0.4 * Math.sin(t * 3); if ((!hr.apagado || sinExtremo()) && menusViejos()) { ctx.strokeStyle = `rgba(255,150,50,${0.35 * lat})`; ctx.lineWidth = 2; ctx.strokeRect(fx - 3, fy - 3, jw + 6, jh + 6); }
     if (hr.extremo && !hr.apagado && !sinExtremo()) texto(T('Una sola vida', 'One life only'), fx + jw + 10, fy + jh / 2 + 4, { tam: 12, color: '#ff9070' });
     const seguro = (window as any).__borrar === hr.id, bh2 = chico ? (tact ? 44 : 30) : 32;
     const bw2 = chico ? 130 : 160, by2 = chico ? fy + (jh - bh2) / 2 : fy + jh + 14, bx2 = chico ? fx + jw + 12 : fx;
@@ -621,7 +625,12 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     // la elegida respira (su luz sube y baja como la brasa) y la que tiene el ratón encima se enciende
     const resp = act && !viejo ? 0.75 + 0.25 * Math.sin(t * 2.1) : 1;
     if (!nuevo || k > 0.02) { ctx.save(); arco(); ctx.clip(); const lg = ctx.createRadialGradient(x + nichoW / 2, y + nichoH * 0.86, 2, x + nichoW / 2, y + nichoH * 0.86, nichoH * 0.8); lg.addColorStop(0, `rgba(255,130,40,${(0.16 + 0.3 * k) * resp + 0.22 * kh})`); lg.addColorStop(1, 'rgba(255,110,30,0)'); ctx.fillStyle = lg; ctx.fillRect(x, y, nichoW, nichoH); ctx.restore(); }
-    ctx.lineWidth = act ? 2 : 1; ctx.strokeStyle = act ? '#f0c060' : k > 0.3 || kh > 0.3 ? '#c09a58' : '#5e4c30'; arco(); ctx.stroke();
+    if (menusViejos()) { ctx.lineWidth = act ? 2 : 1; ctx.strokeStyle = act ? '#f0c060' : k > 0.3 || kh > 0.3 ? '#c09a58' : '#5e4c30'; arco(); ctx.stroke(); }
+    else { // (menús forjados) el arco de hierro con su filete de latón; la elegida al rojo que respira, la del ratón tibia
+      const nc = nicho(nichoW, nichoH); pegarForja(nc, x - 2, y - 2);
+      const kc = act ? 0.55 + 0.2 * Math.sin(t * 2.1) : 0.35 * Math.max(k, kh);
+      if (kc > 0.02) pegarForja(selloCaliente(nc), x - 2, y - 2, kc);
+    }
     if (act && !viejo) brasaCanto(caminoArco(x, y, nichoW, nichoH), t, 0.9);
     rombo2(x + nichoW / 2, y, act ? 5 : 3.5, act ? '#ffb050' : '#8a7046');
     if (nuevo) {

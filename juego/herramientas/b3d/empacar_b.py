@@ -53,12 +53,12 @@ for id_ in sorted(os.listdir(CUADROS)):
         nom = f'b_{id_}_{k}'; tmp = os.path.join(SAL, nom + '.tmp.webp')
         if any(r for _, _, _, r in hoja):
             for suf, ii in (('_n', 0), ('_h', 1)):
-                g = Image.new('RGBA', (ancho, alto + 1), (0, 0, 0, 0))
+                gr = Image.new('RGBA', (ancho, alto + 1), (0, 0, 0, 0))
                 for im, xx, yy, r in hoja:
-                    if r: g.paste(r[ii], (xx, yy))
-                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); g.save(t2, 'WEBP', lossless=True, method=4, exact=True)
+                    if r: gr.paste(r[ii], (xx, yy))
+                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); gr.save(t2, 'WEBP', lossless=True, method=4, exact=True)
                 arch2 = f'{nom}{suf}.{hashlib.md5(open(t2, "rb").read()).hexdigest()[:8]}.webp'; os.replace(t2, os.path.join(SAL, arch2))
-                man['rel'][nom + suf] = [arch2, g.width, g.height]
+                man['rel'][nom + suf] = [arch2, gr.width, gr.height]
         a.save(tmp, 'WEBP', **({'quality': Q, 'method': 6, 'alpha_quality': 100} if Q else {'lossless': True, 'method': 4}))
         # la huella en el nombre: el navegador y GitHub Pages guardan 10 min, y un atlas viejo con el manifiesto nuevo se rompe
         arch = f'{nom}.{hashlib.md5(open(tmp, "rb").read()).hexdigest()[:8]}.webp'; os.replace(tmp, os.path.join(SAL, arch))

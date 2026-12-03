@@ -1606,6 +1606,7 @@ function panelMenu(j: Juego, x: number, y: number) {
   const tac = E.tactil && !(window as any).__menusViejos, hB = tac ? Math.max(30, Math.ceil(dedoLocal())) : 30; let nOp = 0;
   const op = (s: string, f: () => void) => {
     const bx = tac ? x + 14 + (nOp % 2) * 150 : x + 40, by = tac ? y + 74 + Math.floor(nOp / 2) * (hB + 6) : yy; nOp++;
+    if (tac) s = s.replace(/ \([A-Z]\)$/, '');
     if (boton(s, bx, by, tac ? 142 : 240, hB, { gotico: !(window as any).__menusViejos, tam: tac ? 13 : 14, id: 'pausa' + nOp })) { E.clicIzq = false; f(); } yy += 34; };
   op(T('Volver al juego', 'Return to game'), () => { ui.izq = null; });
   op(T('Guardar partida', 'Save game'), () => { (ui as any).guardarAhora = true; });

@@ -69,7 +69,7 @@ export function abrir(titulo: string): HTMLDivElement {
   }
   for (const ev of ['mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'keydown', 'keyup', 'wheel']) capa.addEventListener(ev, (e) => e.stopPropagation());
   capa.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape' && (e.target as HTMLElement)?.tagName !== 'TEXTAREA') cerrar(); });
-  capa.tabIndex = -1; try { capa.focus({ preventScroll: true }); } catch { /* nada */ }
+  capa.tabIndex = -1; capa.style.outline = 'none'; try { capa.focus({ preventScroll: true }); } catch { /* nada */ }
   return caja;
 }
 export const parrafo = (c: HTMLElement, s: string, color = '#b8a888') => { const p = document.createElement('div'); p.textContent = s; p.style.cssText = `font-size:14px;line-height:1.35;margin:6px 0;color:${color}`; c.appendChild(p); return p; };

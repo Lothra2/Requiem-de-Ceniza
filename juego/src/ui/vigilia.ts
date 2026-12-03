@@ -57,11 +57,15 @@ const vestidos = new Map<string, Vestido>();
  * pintó el pintor del mundo para esa firma, o lo horneado. Cada firma y acción se pinta una vez por sesión.
  */
 const pintadosB = new Map<string, Cuadro[] | 'pintando'>();
+/** ¿Lo último que dio `cuadrosB` es un relleno mientras se pinta el de verdad? (va en silueta: nunca el equipo que no lleva) */
+let pendienteB = false;
 function cuadrosB(d: DatosHeroe, firma: string, acc: 'muneco26' | 'muneco21' | 'muneco14', indices: number[]): Cuadro[] {
-  const base = () => cuadrosDeFirma(firma, acc, 'so') ?? cuadrosHeroe(d.clase, acc, 'so');
-  if (firma === 'base' || (window as any).__vigiliaBHorneada) return base();
+  pendienteB = false;
+  const propio = cuadrosDeFirma(firma, acc, 'so'), base = () => { if (!propio) pendienteB = true; return propio ?? cuadrosHeroe(d.clase, acc, 'so'); };
+  if (firma === 'base' || (window as any).__vigiliaBHorneada) { pendienteB = false; return propio ?? cuadrosHeroe(d.clase, acc, 'so'); }
   const k = firma + '|' + acc, ya = pintadosB.get(k);
   if (ya && ya !== 'pintando') return ya;
+  if (propio) return propio;
   if (!ya) {
     pintadosB.set(k, 'pintando');
     void pintarSueltoB(d.clase, cuerpoDe(d), equipoDibujo(d), firma, acc, 'so', indices).then((fs) => { if (fs?.length) pintadosB.set(k, fs); else pintadosB.delete(k); });
@@ -158,7 +162,7 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
   const want = cuadroVigilia(tc, gestoListo);
   const fd = want.gesto ? want.f : cercano(p, want.f, SEL_ENT, SEL_N);
   // (prueba de movimiento B: el héroe del 3D horneado de cerca, el mismo que camina en el mundo)
-  const bB = modoB() ? cuadrosB(hr, v.firmaMundo, 'muneco26', [0, 2, 4, 6, 8, 10]) : null, hayB = !!bB?.length;
+  const bB = modoB() ? cuadrosB(hr, v.firmaMundo, 'muneco26', [0, 2, 4, 6, 8, 10]) : null, hayB = !!bB?.length, silB = pendienteB;
   const q = hayB ? null : fd !== null ? cuadroV(p, fd) : null;
   // sin ningún cuadro del reposo todavía: el boceto (el arranque del reposo a media K, sale en un segundo)
   const qb = q || hayB ? null : bocetoV(p);
@@ -229,7 +233,8 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
       if (luzK < 1) { c.globalAlpha = (1 - luzK) * 0.94; c.drawImage(q.sil!, px - q.ax, py - q.ay); c.globalAlpha = 1; }
     } else if (hayB) {
       const qB = bB![Math.floor(t * 5.4) % bB!.length], zz = K / 2.6;
-      if (dibujar(c, qB, px, py, zz) && luzK < 1) { c.globalAlpha = (1 - luzK) * 0.94; dibujarTenido(c, qB, px, py, '#0a0708', 1, zz); c.globalAlpha = 1; }
+      if (silB) dibujarTenido(c, qB, px, py, '#0a0708', 1, zz); // (mientras el 3D pinta su equipo: la silueta, no el de salida)
+      else if (dibujar(c, qB, px, py, zz) && luzK < 1) { c.globalAlpha = (1 - luzK) * 0.94; dibujarTenido(c, qB, px, py, '#0a0708', 1, zz); c.globalAlpha = 1; }
     } else {
       // todavía no está el grande: el de su carta (ya vestido, sale en un segundo) agrandado a puntos enteros y en la
       // penumbra; si tampoco, su silueta (la del mundo, con su equipo si el pintor ya la tiene)
@@ -434,7 +439,7 @@ export function heroeCarta(h2: DatosHeroe, cx: number, piesY: number, alto: numb
   if (bC?.length) {
     const qB = bC[vivo ? Math.floor(t * 5.4 + i * 2) % bC.length : 0], X = Math.round(m.a * cx + m.e), Y = Math.round(m.d * piesY + m.f);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-    const ok = dibujar(ctx, qB, X, Y, (K * d) / 1.4);
+    const ok = pendienteB ? (dibujarTenido(ctx, qB, X, Y, '#0a0708', 1, (K * d) / 1.4), false) : dibujar(ctx, qB, X, Y, (K * d) / 1.4);
     ctx.restore(); return ok;
   }
   const p: Pedido = pedirVigilia('carta', h2.clase, v.cuerpo, v.eqMundo, v.firmaMundo, K, vivo ? 1.5 : 1);

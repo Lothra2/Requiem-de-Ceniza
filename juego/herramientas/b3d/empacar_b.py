@@ -15,6 +15,8 @@ for f in os.listdir(SAL):
 man = {'atlas': {}, 'rel': {}, 'h': {}, 'm': {}}
 # (relieve) los gemelos _n y _h de cada cuadro, si el horneado los trae (RELIEVE_B): mismos lugares en atlas gemelos, como los de siempre
 SIN_REL = os.environ.get('RELIEVE_B') == '0'
+# el relieve sin pérdida pesaba unos 800 MB: va con pérdida (REL_Q=0 lo deja sin pérdida)
+REL_Q = int(os.environ.get('REL_Q', '80'))
 total = 0
 for id_ in sorted(os.listdir(CUADROS)):
     mf = os.path.join(CUADROS, id_, 'meta.json')
@@ -56,7 +58,7 @@ for id_ in sorted(os.listdir(CUADROS)):
                 gr = Image.new('RGBA', (ancho, alto + 1), (0, 0, 0, 0))
                 for im, xx, yy, r in hoja:
                     if r: gr.paste(r[ii], (xx, yy))
-                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); gr.save(t2, 'WEBP', lossless=True, method=4, exact=True)
+                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); gr.save(t2, 'WEBP', **({'quality': REL_Q, 'method': 6, 'alpha_quality': 60} if REL_Q else {'lossless': True, 'method': 4, 'exact': True}))
                 arch2 = f'{nom}{suf}.{hashlib.md5(open(t2, "rb").read()).hexdigest()[:8]}.webp'; os.replace(t2, os.path.join(SAL, arch2))
                 man['rel'][nom + suf] = [arch2, gr.width, gr.height]
         a.save(tmp, 'WEBP', **({'quality': Q, 'method': 6, 'alpha_quality': 100} if Q else {'lossless': True, 'method': 4}))

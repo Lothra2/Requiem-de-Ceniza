@@ -374,7 +374,8 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // Rampas con cambio de matiz (lo oscuro al frío, lo claro al cálido, menos saturación en las puntas, lo claro sin llegar al
 // blanco), bandas planas con trama solo en la franja donde se juntan dos, sin puntos sueltos y el contorno selectivo (del tono
 // hondo del propio material, más claro del lado de la luz). pd.colorViejo o window.__colorViejo vuelven a lo de antes.
-const COLOR = { rot: 20, tinte: 0.016, satPunta: 0.15, lMax: 0.93, frio: 285, calido: 95, banda: 0.1, suave: 2, canto: 2, baja: 0.025 } // (baja: el filo y el contorno de la luz suben la luz media; esto la deja como antes);
+const COLOR = { cSombra: 0.66, cLuz: 0.22, rot: 20, tinte: 0.016, satPunta: 0.15, lMax: 0.93, frio: 285, calido: 95, banda: 0.1, suave: 2, canto: 2, baja: 0.025 } // (baja: el filo y el contorno de la luz suben la luz media; esto la deja como antes);
+const COLOR_0 = { ...COLOR }; let COLOR_PD = null;
 const _lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
 const _gam = (c) => { c = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; return Math.max(0, Math.min(255, Math.round(c * 255))); };
 function aOklab([r, g, b]) { r = _lin(r); g = _lin(g); b = _lin(b);
@@ -382,7 +383,7 @@ function aOklab([r, g, b]) { r = _lin(r); g = _lin(g); b = _lin(b);
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]; }
 function deOklab([L, a, b]) { const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
   return [_gam(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), _gam(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), _gam(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)]; }
-const RAMPAS_C = new WeakMap();
+let RAMPAS_C = new WeakMap(); const RAMPAS_C_LIMPIAR = () => { RAMPAS_C = new WeakMap(); };
 /** La rampa del material con el matiz corrido: cada tono gira hacia el frío (abajo) o el cálido (arriba) según su lugar. */
 function rampaColor(R, emite) {
   const ya = RAMPAS_C.get(R); if (ya) return ya;
@@ -448,7 +449,7 @@ function sinSueltos(TAM, mat, flg, o) {
 }
 /** El contorno selectivo: del tono hondo de la rampa del vecino; del lado de la luz (arriba a la izquierda) y sobre lo
  *  alumbrado, dos tonos bajo el del vecino; del lado de la sombra, el más hondo y más oscuro todavía. */
-function contornoSel(TAM, mat, key, ixA, o2, rampaDe) {
+function contornoSel(TAM, mat, key, ixA, o2, rampaDe, suave) {
   for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) {
     const j = y * TAM + x; if (mat[j] >= 0) continue;
     let q = -1, luz = false;
@@ -457,7 +458,9 @@ function contornoSel(TAM, mat, key, ixA, o2, rampaDe) {
     const R = rampaDe(mat[q]), n = R.length; let c;
     const M = (dx, dy) => { const xx = x + dx, yy = y + dy; return xx >= 0 && yy >= 0 && xx < TAM && yy < TAM && mat[yy * TAM + xx] >= 0; };
     const hueco = (M(-1, 0) && M(1, 0)) || (M(0, -1) && M(0, 1)); // (entre dos partes: es una grieta, va oscuro)
-    if (luz && !hueco && key[q] > 0.5) c = R[Math.max(0, Math.min(ixA[q] - 3, Math.floor((n - 1) * 0.35)))];
+    if (suave && !hueco) { // (coherencia) el contorno de los cuerpos del motor, ver pintar_b.html
+      const k = luz ? COLOR.cLuz : COLOR.cSombra; c = [o2[q * 4] + (10 - o2[q * 4]) * k, o2[q * 4 + 1] + (8 - o2[q * 4 + 1]) * k, o2[q * 4 + 2] + (16 - o2[q * 4 + 2]) * k];
+    } else if (luz && !hueco && key[q] > 0.5) c = R[Math.max(0, Math.min(ixA[q] - 3, Math.floor((n - 1) * 0.35)))];
     else { const c0 = R[0]; c = [c0[0] * 0.62, c0[1] * 0.6, c0[2] * 0.7 + 4]; }
     o2[j * 4] = c[0]; o2[j * 4 + 1] = c[1]; o2[j * 4 + 2] = c[2]; o2[j * 4 + 3] = 255;
   }
@@ -469,6 +472,7 @@ window.__preparar = (mats, info) => { MATS = mats; INFO = info || {}; RAMPAS = [
  * golpe: 'frente' | 'alto', tam, ss } → por rumbo y cuadro { dir, i, png, w, h, ax, ay, hoja, toca }.
  */
 window.__cuadros = (pd) => {
+  if (pd.color && JSON.stringify(pd.color) !== JSON.stringify(COLOR_PD)) { Object.assign(COLOR, COLOR_0, pd.color); COLOR_PD = pd.color; RAMPAS_C_LIMPIAR(); } // (pruebas: otra pasada de color)
   const TAM = pd.tam, SS = pd.ss || 3, W = TAM * SS; blanco(W, W);
   const k = 1 / Math.SQRT2; // unidades del juego por punto (la escala del motor)
   const ox = TAM / 2, oy = pd.oyPx ?? Math.round(TAM * 0.7);
@@ -572,7 +576,7 @@ function componer(TAM, SS, ox, oy, pd) {
     o[j * 4] = rr; o[j * 4 + 1] = gg; o[j * 4 + 2] = bb; o[j * 4 + 3] = 255;
   }
   const o2 = new Uint8ClampedArray(o);
-  if (nuevo) contornoSel(TAM, mat, key, ixA, o2, (m) => rampaColor(rampa(m), emite(NOMBRES[m])));
+  if (nuevo) contornoSel(TAM, mat, key, ixA, o2, (m) => rampaColor(rampa(m), emite(NOMBRES[m])), !(pd.contornoDuro || window.__contornoDuro));
   if (nuevo) sinSueltos(TAM, mat, flg, o2);
   for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) {
     const j = y * TAM + x; if (nuevo || mat[j] >= 0) continue;

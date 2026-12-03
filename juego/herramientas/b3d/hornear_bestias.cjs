@@ -84,7 +84,7 @@ async function hornear(p, id) {
       res = [];
       // de a pocos cuadros (las respuestas traen los PNG)
       for (let i0 = 0; i0 < cuadros.length; i0 += 4) {
-        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, expo, duro, ...(META_EXTRA[id] || {}), grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente', gemelos: process.env.RELIEVE_B !== '0' });
+        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, expo, duro, ...(META_EXTRA[id] || {}), grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente', gemelos: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined });
         for (const c of r) res.push({ ...c, i: c.i + i0 });
       }
       if (!res.some((c) => c.toca)) break; tam = par(tam * 1.3); oyPx = Math.round(oyPx * 1.15);

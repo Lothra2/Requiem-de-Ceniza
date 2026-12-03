@@ -41,14 +41,16 @@ const DIR = `/tmp/requiem-pruebas/coherencia/${et}/${modo}`; fs.mkdirSync(DIR, {
       const vivos = j.monstruos.filter((m) => !m.muerto && !m.dueno);
       vivos.sort((a, c) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(c.x - h.x, c.y - h.y));
       const jefe = vivos.find((m) => m.def.jefe || m.calidad >= 3);
-      const elegidos = vivos.filter((m) => m !== jefe).slice(0, 4); if (jefe) elegidos.push(jefe);
+      // (los mismos tipos en cada corrida: uno de cada tipo de la zona, por nombre; la población cambia de sesión a sesión)
+      const tipos = new Map(); for (const m of vivos) if (m !== jefe && !tipos.has(m.def.sprite)) tipos.set(m.def.sprite, m);
+      const elegidos = [...tipos.keys()].sort().slice(0, 4).map((k) => tipos.get(k)); if (jefe) elegidos.push(jefe);
       const offs = [[-2.5, 1.5], [2, -2.5], [2.8, 1.6], [-1.5, -3], [3.2, 3.4]];
       elegidos.forEach((m, i) => { const [dx, dy] = offs[i]; m.x = h.x + dx; m.y = h.y + dy; m.acc = 'quieto'; m.estado = 'dormido'; m.dir = 's'; m.t = 0; });
-      return { n: elegidos.length, jefe: jefe?.def?.sprite ?? null, npcs: j.npcs.length, osc: z.oscuridad };
+      return { n: elegidos.length, ids: elegidos.map((m) => m.id), tipos: elegidos.map((m) => m.def.sprite), jefe: jefe?.def?.sprite ?? null, npcs: j.npcs.length, osc: z.oscuridad };
     });
     // que bajen los atlas de los que se movieron
     for (let i = 0; i < 6; i++) { await p.evaluate(() => { const j = window.__juego(); window.__pintarMundo(j, false, false, 100); }); await p.waitForTimeout(700); }
-    const med = await p.evaluate(() => {
+    const med = await p.evaluate((ids) => {
       const j = window.__juego(); const cv = document.getElementById('juego'); window.__cajas = [];
       window.__pintarMundo(j, false, false, 100);
       const cajas = window.__cajas; window.__cajas = null;
@@ -71,7 +73,7 @@ const DIR = `/tmp/requiem-pruebas/coherencia/${et}/${modo}`; fs.mkdirSync(DIR, {
       const S = (i) => { const r = px[i * 4], gg = px[i * 4 + 1], bb = px[i * 4 + 2], mx = Math.max(r, gg, bb), mn = Math.min(r, gg, bb); return mx > 6 ? (mx - mn) / mx : 0; };
       const RB = (i) => px[i * 4] - px[i * 4 + 2];
       const hc = cuerpos.find((c) => c.tipo === 'heroe'); const hx = hc ? (hc.x0 + hc.x1) / 2 : W / 2, hy = hc ? hc.pie : H / 2;
-      for (let i = cuerpos.length - 1; i >= 0; i--) { const c = cuerpos[i]; if (Math.abs((c.x0 + c.x1) / 2 - hx) > 330 || Math.abs(c.pie - hy) > 230) cuerpos.splice(i, 1); }
+      for (let i = cuerpos.length - 1; i >= 0; i--) { const c = cuerpos[i]; if (c.tipo === 'monstruo' && !ids.includes(cajas[c.k].id)) { cuerpos.splice(i, 1); continue; } if (Math.abs((c.x0 + c.x1) / 2 - hx) > 330 || Math.abs(c.pie - hy) > 230) cuerpos.splice(i, 1); }
       const sal = [];
       for (const c of cuerpos) {
         let n = 0, sl = 0, ss = 0, srb = 0, ne = 0, se = 0, nb = 0, sb = 0, nr = 0, rl = 0, rs = 0, rrb = 0;
@@ -95,7 +97,7 @@ const DIR = `/tmp/requiem-pruebas/coherencia/${et}/${modo}`; fs.mkdirSync(DIR, {
         sal.push({ tipo: c.tipo, sp: c.sp, n, luz: sl / n, con: ls[Math.floor(n * 0.9)] - ls[Math.floor(n * 0.1)], sat: ss / n, rb: srb / n, canto: ne ? se / ne : 0, borde: nb ? sb / nb : 0, fondo: rl / nr, fsat: rs / nr, frb: rrb / nr });
       }
       return { sal, hx, hy, W, H };
-    });
+    }, info.ids);
     await p.screenshot({ path: `${DIR}/${zz.replace('@', '_')}.png` });
     res[zz] = { info, med: med.sal, hx: med.hx, hy: med.hy, W: med.W, H: med.H };
     const f = (v) => v.toFixed(0);

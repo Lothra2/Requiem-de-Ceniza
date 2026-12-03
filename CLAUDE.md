@@ -3976,3 +3976,11 @@ encima de un cielo). Las dos son ahora películas del director (`ui/cine_intro.t
   - Los monjes van a ×1,6 o ×2 (no ×3). Al cortar al juego el aro de Thor entra en 1,2 s (`aroEntra` en escena.ts con
     `__finCineJuego`), la gente del Refugio sigue en su oficio desde la película (`actualizarPueblo` en la toma) y el círculo de
     llegada de Thor no se dispara (`empezarLlegada`).
+  - Pasaron tsc, t500, t1001, t961 y t1402 en pc y móvil (en pc la primera corrida, con la máquina en carga 12, dio 3 fallas
+    que no quedaron anotadas; las dos siguientes, todo bien). Láminas de la vuelta en `/tmp/requiem-pruebas/intro2/v10/{pc,pc1080,movil}`,
+    antes y ahora en `vuelta2_antes_ahora_{1,2}.jpg` y el corte al juego en `l8/pc/corte.png`.
+  - Flojo: al bajar del cielo la cámara termina en los montes y la niebla de la portada, no en el valle de verdad (el corte va
+    después a la catedral); en el primer plano el templario de muestra sale sin camisa y con el grano de la piel muy marcado a
+    la luz de la Marca (es el mismo `cine_rostro` del cierre del acto 1); el campanil se mece a ocho cuadros por vuelta (en el
+    video se ve el paso); la cara del pozo debajo de los ojos se lee como una trama de puntos rojos más que como rasgos. La
+    música y los sonidos nuevos no los oyó nadie.

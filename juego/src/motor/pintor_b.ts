@@ -46,7 +46,7 @@ export function armarB(w: any, clase: string, cuerpo: any, equipo: any) {
 /** Un cuadro de una receta en un rumbo (grados del B); `medio` toma el medio cuadro del paso fino. */
 export function cuadroB(w: any, receta: any, i: number, dir: string, grados: number, medio = false): { cv: HTMLCanvasElement | null; rel: HTMLCanvasElement | null; alt: HTMLCanvasElement | null; w: number; h: number; ax: number; ay: number; hoja: number[] | null } {
   const k = medio && receta.medios ? receta.n + i : i;
-  const pd = { ...receta, cuadros: [receta.cuadros[k]], sangre: receta.sangre ? [receta.sangre[k]] : null, tensa: receta.tensa ? [receta.tensa[k]] : null, est: receta.est ? [receta.est[k]] : undefined, medios: 0, rumbos: { [dir]: grados }, lienzo: true, uCuadro: receta.n > 1 ? i / (receta.n - 1) : 0, colorViejo: !!(globalThis as any).__colorViejo, relieve: !(globalThis as any).__bSinRelieve }; // (color) __colorViejo vuelve a la pasada de color de antes
+  const pd = { ...receta, cuadros: [receta.cuadros[k]], sangre: receta.sangre ? [receta.sangre[k]] : null, tensa: receta.tensa ? [receta.tensa[k]] : null, est: receta.est ? [receta.est[k]] : undefined, medios: 0, rumbos: { [dir]: grados }, lienzo: true, uCuadro: receta.n > 1 ? i / (receta.n - 1) : 0, colorViejo: !!(globalThis as any).__colorViejo, relieve: !(globalThis as any).__bSinRelieve, contornoDuro: !!(globalThis as any).__contornoDuro }; // (color) __colorViejo vuelve a la pasada de color de antes
   const r = w.__cuadros(pd)[0];
   // (relieve: la normal y el alto de cada punto, para que la luz avanzada le pegue al héroe pintado en vivo como a lo horneado;
   // `__bSinRelieve` lo apaga)

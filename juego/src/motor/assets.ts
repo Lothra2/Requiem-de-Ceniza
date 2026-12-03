@@ -27,7 +27,22 @@ const aCuadro = (e: any[]): Cuadro => ({ img: null, atlas: e[0], x: e[1], y: e[2
 export async function cargarManifiesto(): Promise<void> {
   const r = await fetch(BASE + 'manifiesto.json');
   man = await r.json();
+  await capaExtra();
   await capaDeModo();
+}
+/**
+ * Prueba de movimiento: lo horneado en esta rama que el juego publicado todavía no tiene (piezas nuevas de películas, pisos,
+ * muros) viaja en ./mov/extra/ con su propio manifiesto (`juego/herramientas/capa_extra.py`). Va en todos los modos, debajo
+ * de la capa del modo.
+ */
+async function capaExtra() {
+  if (!man || !(typeof __PRUEBA__ !== 'undefined' && __PRUEBA__)) return;
+  let c: any = null;
+  try { const r = await fetch(`./mov/extra/manifiesto.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) c = await r.json(); } catch { /* sin capa */ }
+  if (!c) return;
+  const M = man as any;
+  for (const k of ['atlas', 'rel']) for (const [n, v] of Object.entries(c[k] ?? {})) { (M[k] ??= {})[n] = ['@extra/' + (v as any)[0], ...(v as any).slice(1)]; }
+  for (const [k, v] of Object.entries(c)) if (k !== 'atlas' && k !== 'rel' && v && typeof v === 'object' && !Array.isArray(v)) Object.assign((M[k] ??= {}), v);
 }
 /** La dirección de un archivo de atlas: los de la capa de la prueba de movimiento empiezan con '@' y viven en ./mov/. */
 const urlDe = (archivo: string) => (archivo.startsWith('@') ? './mov/' + archivo.slice(1) : BASE + archivo);

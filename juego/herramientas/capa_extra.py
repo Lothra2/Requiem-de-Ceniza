@@ -1,0 +1,67 @@
+# capa_extra.py: lo horneado en esta rama que el juego publicado (main) todavía no tiene, para la prueba de movimiento.
+# La prueba (/prueba/) lee los atlas de siempre del juego publicado (../assets/). Lo que cambió aquí (piezas nuevas de las
+# películas, pisos, muros) se copia a juego/public_prueba/mov/extra/ con un manifiesto que trae solo lo distinto; el juego de
+# la prueba lo pone encima (capaExtra en motor/assets.ts). Correrlo después de hornear y antes de subir la rama.
+#   python3 juego/herramientas/capa_extra.py [rama-publicada (origin/main)]
+import json, os, shutil, subprocess, sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ASSETS = os.path.join(RAIZ, 'juego/public/assets')
+SALIDA = os.path.join(RAIZ, 'juego/public_prueba/mov/extra')
+rama = sys.argv[1] if len(sys.argv) > 1 else 'origin/main'
+
+pub = json.loads(subprocess.check_output(['git', '-C', RAIZ, 'show', f'{rama}:juego/public/assets/manifiesto.json']))
+aqui = json.load(open(os.path.join(ASSETS, 'manifiesto.json')))
+
+def archivo_publicado(nombre):
+    try:
+        return subprocess.check_output(['git', '-C', RAIZ, 'rev-parse', f'{rama}:juego/public/assets/{nombre}'], stderr=subprocess.DEVNULL).decode().strip()
+    except subprocess.CalledProcessError:
+        return None
+
+def huella(nombre):
+    return subprocess.check_output(['git', '-C', RAIZ, 'hash-object', os.path.join(ASSETS, nombre)]).decode().strip()
+
+# atlas (y relieves) cuyo archivo no está publicado o cambió
+atlas_nuevos = {}
+for k in ('atlas', 'rel'):
+    for n, v in aqui.get(k, {}).items():
+        f = v[0]
+        if not os.path.exists(os.path.join(ASSETS, f)):
+            continue
+        if pub.get(k, {}).get(n) != v or archivo_publicado(f) != huella(f):
+            atlas_nuevos.setdefault(k, {})[n] = v
+
+def usa_nuevo(x):
+    if isinstance(x, str):
+        return x in atlas_nuevos.get('atlas', {})
+    if isinstance(x, list):
+        return any(usa_nuevo(y) for y in x)
+    if isinstance(x, dict):
+        return any(usa_nuevo(y) for y in x.values())
+    return False
+
+capa = {k: v for k, v in atlas_nuevos.items()}
+for k, v in aqui.items():
+    if k in ('atlas', 'rel', 'v') or not isinstance(v, dict):
+        continue
+    d = {n: e for n, e in v.items() if pub.get(k, {}).get(n) != e or usa_nuevo(e)}
+    if d:
+        capa[k] = d
+
+# los relieves de un atlas nuevo viajan con él
+for n in list(capa.get('atlas', {})):
+    for s in ('_n', '_h'):
+        r = aqui.get('rel', {}).get(n + s)
+        if r:
+            capa.setdefault('rel', {})[n + s] = r
+
+shutil.rmtree(SALIDA, ignore_errors=True)
+os.makedirs(SALIDA)
+peso = 0
+for k in ('atlas', 'rel'):
+    for v in capa.get(k, {}).values():
+        shutil.copy2(os.path.join(ASSETS, v[0]), os.path.join(SALIDA, v[0]))
+        peso += os.path.getsize(os.path.join(SALIDA, v[0]))
+json.dump(capa, open(os.path.join(SALIDA, 'manifiesto.json'), 'w'), separators=(',', ':'))
+print('capa extra:', {k: len(v) for k, v in capa.items()}, f'{peso / 1e6:.1f} MB')

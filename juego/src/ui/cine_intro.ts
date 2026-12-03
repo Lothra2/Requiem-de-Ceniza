@@ -17,6 +17,7 @@ import { aPant, olvidarCubetas } from '../render/escena';
 import { libreCerca, pasable, type Zona } from '../mundo/zona';
 import { INTRO } from '../mundo/actos';
 import { nuevoHeroe, type DatosHeroe } from '../juego/heroe';
+import { BASE_POR_ID, crearBase } from '../juego/objetos';
 import type { Npc } from '../juego/mundo';
 import { actualizarPueblo } from '../juego/pueblo_vivo';
 import { estallido } from '../render/brasa_cine';
@@ -46,7 +47,18 @@ const LLEGA: [string, string][] = [
 const LL = (n: number, t0: number, t1: number): Texto => ({ t0, t1, es: LLEGA[n][0], en: LLEGA[n][1] });
 
 /** El héroe de la intro (no hay partida todavía): siempre el mismo, así las zonas salen iguales. */
-export function heroeIntro(): DatosHeroe { const d = nuevoHeroe('templario', 'Muestra'); (d as any).id = 'intro_cine'; return d; }
+/**
+ * El héroe de muestra (sin partida): un templario armado como el de la referencia del cierre del acto 1, con placas y tabardo
+ * azul, yelmo, guanteletes y sabatones (piezas de base con su uid fijo: el traje sale siempre igual). Con la cota de salida
+ * sola, a la luz de la Marca, se leía como un hombre a pecho pelado.
+ */
+export function heroeIntro(): DatosHeroe {
+  const d = nuevoHeroe('templario', 'Muestra'); (d as any).id = 'intro_cine';
+  const pieza = (id: string, uid: number) => { const b = BASE_POR_ID.get(id); if (!b) return undefined; const o = crearBase(b, 20); o.uid = uid; o.rareza = 'magico'; o.durab = o.durabMax; return o; };
+  d.equipo.torso = pieza('placas_templo', 9157) ?? d.equipo.torso; d.equipo.cabeza = pieza('yelmo_cruzado', 9657) ?? d.equipo.cabeza;
+  d.equipo.manos = pieza('guanteletes_malla', 9701) ?? d.equipo.manos; d.equipo.pies = pieza('sabatones_malla', 9702) ?? d.equipo.pies;
+  return d;
+}
 
 // ------------------------------------------------------------------ anclas
 /** El centro de la sala más grande de una mazmorra (donde se paran los grupos más grandes). */

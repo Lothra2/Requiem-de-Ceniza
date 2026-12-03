@@ -10,6 +10,7 @@ import { CONJUNTOS } from '../datos/objetos_datos';
 import { afinidadDe, EFECTO_LEGENDARIO } from '../datos/arsenal';
 import { nombreClaseDe } from '../datos/clases';
 import type { Raster } from '../../../src/engine/core/raster';
+import { dibujarSello } from './forja_menu';
 import { iconoObjeto3D, iconoDeLoot, iconoDeArma } from '../../../src/engine/gotico/iconos3d';
 import { aLoot, arma3dDe } from './loot';
 import { iconoArma3D } from '../../../src/engine/gotico/hud';
@@ -104,6 +105,14 @@ export function boton(s: string, x: number, y: number, w: number, h: number, o: 
   { // (pruebas: dónde quedó cada botón, en puntos del lienzo; las pruebas lo pasan a la página con el tamaño del lienzo)
     const m = ctx.getTransform(); ((window as any).__botonPos ??= {})[o.id ?? s] = [m.a * hx + m.c * hy + m.e, m.b * hx + m.d * hy + m.f, m.a * hw, m.d * hh]; }
   const encima = dentro(hx, hy, hw, hh) && o.activo !== false, c = Math.min(7, h * 0.22);
+  // (menús forjados, 3 dic 2026: los botones con la letra gótica son sellos de hierro tallados; con el puntero encima la
+  // brasa los calienta. `__menusViejos` vuelve a la placa plana de antes)
+  if (o.gotico && gotica() && !(window as any).__menusViejos && w >= 24 && h >= 18) {
+    const sel = o.tono === 'oro' || o.tono === 'brasa';
+    dibujarSello(x, y, w, h, { levantado: o.activo !== false || sel, brasa: sel ? 1 : 0, enc: encima, alfa: o.activo === false ? 0.6 : 1 });
+    textoGotico(s, x + w / 2, y + h / 2, o.tam ?? 14, { alin: 'center', medio: true, max: w - (w > 90 ? 30 : 10), tono: o.activo === false ? 'ceniza' : sel ? 'hueso' : o.tono === 'ceniza' ? 'hueso' : o.tono ?? 'hueso', encendido: encima && !sel ? 1 : 0 });
+    return encima && E.clicIzq;
+  }
   const placa = () => { ctx.beginPath(); ctx.moveTo(x + c, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w, y + h - c); ctx.lineTo(x + w - c, y + h); ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c); ctx.lineTo(x, y + c); ctx.closePath(); };
   ctx.save();
   if (encima) { ctx.shadowColor = 'rgba(255,130,40,0.55)'; ctx.shadowBlur = 14; }

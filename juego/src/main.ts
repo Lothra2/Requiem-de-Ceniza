@@ -34,7 +34,7 @@ import { dibujarLibro, libroAbierto, alternarLibro, pasoLibro, iconoLibro, reini
 import { FANTASMAS, HERALDO, type FinalElegido } from './mundo/actos';
 import { fijarAvisoLuz } from './render/luz_gpu';
 import { medir, empezarCuadro, terminarCuadro, dibujarRendimiento } from './nucleo/rendimiento';
-import { cargarOpciones, opciones, guardarOpciones, dibujarIntro, menuPrincipal, dibujarSeleccion, dibujarCrear, dibujarOpciones, pantallaCarga, reiniciarOpciones } from './ui/menus';
+import { cargarOpciones, opciones, guardarOpciones, dibujarIntro, menuPrincipal, dibujarSeleccion, dibujarCrear, dibujarOpciones, pantallaCarga, reiniciarOpciones, precalentarMenus } from './ui/menus';
 import { hud, etiquetasMundo } from './ui/hud_rects';
 import { abrirTienda, cerrarPaneles, cambiarAgresivo, rectPanel, compacto, teclaAtajo, precalentarHeroe, pistaRosetonT } from './ui/juego_ui';
 import { empezarCarga, pantallaViaje, precargarViaje } from './ui/carga';
@@ -287,6 +287,8 @@ async function empezarPartida(d: DatosHeroe) {
   // (flojo del héroe) el héroe del mundo se empieza a pintar ya, mientras carga la zona: la primera vez con un aspecto propio o
   // un equipo nuevo así sale antes (lo que falte va en silueta, render/heroe_cuadros.ts, nunca el héroe de otro)
   if (!(window as any).__sinPrecalentarHeroe) pintarHeroe(d.clase, cuerpoDe(d), equipoDibujo(d), firmaVisual(d));
+  // (menús forjados) el tablero de Opciones se hornea ya, detrás de la pantalla de carga: así abrirlo desde la pausa no da tirón
+  try { precalentarMenus(); } catch { /* nada */ }
   olvidarZonas();
   // atajos: los que no tengan, se llenan con las habilidades aprendidas
   while (d.atajos.length < 10) d.atajos.push(null);

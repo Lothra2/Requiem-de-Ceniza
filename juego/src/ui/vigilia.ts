@@ -30,9 +30,9 @@
 // `__vigiliaVieja = true` vuelve a lo de antes. `__tSel` fija el reloj de esta pantalla (las pruebas).
 import { ctx, W, H } from '../nucleo/lienzo';
 import { cuadrosHeroe, objetoMeta, dibujar, dibujarTenido, type Cuadro } from '../motor/assets';
-import { cuadrosDeFirma } from '../motor/pintor';
+import { cuadrosDeFirma, pintarSueltoB } from '../motor/pintor';
 import { pedirVigilia, cuadroV, bocetoV, kBoceto, cercano, SEL_N, SEL_ENT, SEL_FPS, CARTA_N, type CuadroV, type Pedido } from '../motor/vigilia';
-import { equipoVisual, firmaVisual, cuerpoDe, calcular, type DatosHeroe } from '../juego/heroe';
+import { equipoVisual, equipoDibujo, firmaVisual, cuerpoDe, calcular, type DatosHeroe } from '../juego/heroe';
 import { armaViva, llamaArmaAtras, dibujarDerrames, pozoArma, type ElemArma } from '../render/arma_viva';
 import { spriteConLuz, lab } from '../render/luz_gpu';
 import { luzFogataSprite, FICHA } from './seleccion';
@@ -51,6 +51,24 @@ export const vigiliaVieja = () => !!(window as any).__vigiliaVieja;
 // ------------------------------------------------------------------ lo que lleva puesto (se arma solo cuando cambia)
 interface Vestido { k: string; eq: any; firma: string; eqMundo: any; firmaMundo: string; el: ElemArma | null; tipo: string; cuerpo: any }
 const vestidos = new Map<string, Vestido>();
+/**
+ * Modo B: el héroe del 3D de cerca con su equipo y su aspecto de verdad (la firma del mundo). Con el equipo del diseño y sin
+ * aspecto ('base') va lo horneado; si no, lo pinta el 3D (`pintarSueltoB`, unos cuadros del reposo) y mientras tanto lo que
+ * pintó el pintor del mundo para esa firma, o lo horneado. Cada firma y acción se pinta una vez por sesión.
+ */
+const pintadosB = new Map<string, Cuadro[] | 'pintando'>();
+function cuadrosB(d: DatosHeroe, firma: string, acc: 'muneco26' | 'muneco21' | 'muneco14', indices: number[]): Cuadro[] {
+  const base = () => cuadrosDeFirma(firma, acc, 'so') ?? cuadrosHeroe(d.clase, acc, 'so');
+  if (firma === 'base' || (window as any).__vigiliaBHorneada) return base();
+  const k = firma + '|' + acc, ya = pintadosB.get(k);
+  if (ya && ya !== 'pintando') return ya;
+  if (!ya) {
+    pintadosB.set(k, 'pintando');
+    void pintarSueltoB(d.clase, cuerpoDe(d), equipoDibujo(d), firma, acc, 'so', indices).then((fs) => { if (fs?.length) pintadosB.set(k, fs); else pintadosB.delete(k); });
+  }
+  return base();
+}
+(window as any).__vigiliaB = () => [...pintadosB.entries()].map(([k, v]) => [k, v === 'pintando' ? 'pintando' : v.length]);
 function vestido(d: DatosHeroe): Vestido {
   const k = d.clase + '|' + (d.aspecto ? JSON.stringify(d.aspecto) : '') + '|' + Object.entries(d.equipo).map(([c, o]) => c + ':' + (o ? o.uid + '.' + (o.engarces?.length ?? 0) + '.' + (o as any).vivo : '')).join(',');
   let v = vestidos.get(d.id);
@@ -140,7 +158,7 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
   const want = cuadroVigilia(tc, gestoListo);
   const fd = want.gesto ? want.f : cercano(p, want.f, SEL_ENT, SEL_N);
   // (prueba de movimiento B: el héroe del 3D horneado de cerca, el mismo que camina en el mundo)
-  const bB = modoB() ? (cuadrosDeFirma(v.firmaMundo, 'muneco26', 'so') ?? cuadrosHeroe(hr.clase, 'muneco26', 'so')) : null, hayB = !!bB?.length;
+  const bB = modoB() ? cuadrosB(hr, v.firmaMundo, 'muneco26', [0, 2, 4, 6, 8, 10]) : null, hayB = !!bB?.length;
   const q = hayB ? null : fd !== null ? cuadroV(p, fd) : null;
   // sin ningún cuadro del reposo todavía: el boceto (el arranque del reposo a media K, sale en un segundo)
   const qb = q || hayB ? null : bocetoV(p);
@@ -412,7 +430,7 @@ export function heroeCarta(h2: DatosHeroe, cx: number, piesY: number, alto: numb
   const v = vestido(h2), m = ctx.getTransform(), s = m.a, meta = alto * s;
   const d = Math.max(1, Math.ceil(meta / (REF_C * 2))), K = Math.max(0.6, Math.round((meta / (REF_C * d)) * 20) / 20);
   // (prueba de movimiento B: el héroe del 3D de cerca en la carta)
-  const bC = modoB() ? (cuadrosDeFirma(v.firmaMundo, 'muneco14', 'so') ?? cuadrosHeroe(h2.clase, 'muneco14', 'so')) : null;
+  const bC = modoB() ? cuadrosB(h2, v.firmaMundo, 'muneco14', [0, 2, 4, 6]) : null;
   if (bC?.length) {
     const qB = bC[vivo ? Math.floor(t * 5.4 + i * 2) % bC.length : 0], X = Math.round(m.a * cx + m.e), Y = Math.round(m.d * piesY + m.f);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;

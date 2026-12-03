@@ -9,6 +9,7 @@
 import { ctx, E, W, H } from '../nucleo/lienzo';
 import { T, TT, texto, marco, boton, dentro, anotarToque, DEDO } from './comun';
 import { textoGotico } from './texto_gotico';
+import { menusViejos, dibujarPanel, pegar, zocalo } from './forja_menu';
 import { Sonido } from '../audio/sonido';
 import { nuevoHeroe, cuerpoDe, type DatosHeroe } from '../juego/heroe';
 import { PIELES, PELOS, PEINADOS, BARBAS, aspectoVisto, aspectoPropio, aspectoAzar, aspectoApagado, claveAspecto, type Aspecto } from '../juego/aspecto';
@@ -78,11 +79,13 @@ function pastillas(clase: Clase, campo: 'piel' | 'pelo', ops: { id: string; c: s
   ops.forEach((o, i) => {
     const px = x + i * (lado + sep), es = o.id === actual, enc = dentro(px, y, lado, lado);
     anotarToque(campo + i, lado, lado); reg(campo + i, px, y, lado, lado);
+    if (!menusViejos()) pegar(zocalo(lado + 8, lado + 8), px - 4 - 2, y - 4 - 2);
     ctx.fillStyle = '#000'; ctx.fillRect(px - 1, y - 1, lado + 2, lado + 2);
     const g = ctx.createLinearGradient(px, y, px, y + lado); g.addColorStop(0, o.c); g.addColorStop(1, '#0c0806'); ctx.fillStyle = o.c; ctx.fillRect(px, y, lado, lado);
     ctx.fillStyle = g; ctx.globalAlpha = 0.45; ctx.fillRect(px, y + lado * 0.5, lado, lado * 0.5); ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(255,240,210,0.25)'; ctx.fillRect(px + 2, y + 2, lado - 4, 2);
     ctx.lineWidth = es ? 2 : 1; ctx.strokeStyle = es ? '#ffd070' : enc ? '#c09a58' : '#5e4c30'; ctx.strokeRect(px + 0.5, y + 0.5, lado - 1, lado - 1); ctx.lineWidth = 1;
+    if (es && !menusViejos()) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const pl = 0.7 + 0.3 * Math.sin(performance.now() / 300); ctx.strokeStyle = `rgba(255,120,30,${0.6 * pl})`; ctx.lineWidth = 2; ctx.strokeRect(px - 2, y - 2, lado + 4, lado + 4); ctx.restore(); }
     if (es) { ctx.fillStyle = '#ffb050'; ctx.beginPath(); ctx.moveTo(px + lado / 2, y + lado + 3); ctx.lineTo(px + lado / 2 + 4, y + lado + 7); ctx.lineTo(px + lado / 2 - 4, y + lado + 7); ctx.closePath(); ctx.fill(); }
     if (enc && E.clicIzq) { E.clicIzq = false; fijar(clase, { [campo]: o.id }); }
   });
@@ -114,7 +117,7 @@ function selector(clase: Clase, campo: 'peinado' | 'barba', ops: { id: string; n
  */
 export function fichaAspecto(clase: Clase, x: number, y: number, w: number, h: number, chico: boolean) {
   const v = aspectoVisto(cuerpoDe(clase), elegido.get(clase)), m = Math.max(chico ? DEDO() : 26, 26), lado = Math.max(chico ? DEDO() : 30, 30);
-  marco(x, y, w, h, 0.9);
+  if (menusViejos()) marco(x, y, w, h, 0.9); else dibujarPanel(x, y, w, h);
   const ix = x + 16, iw = w - 32;
   let yy = y + (chico ? 10 : 18);
   const rot = (s: string) => { textoGotico(s, ix, yy + 8, chico ? 10 : 12, { tono: 'ceniza', talla: 'menuda' }); yy += chico ? 12 : 16; };

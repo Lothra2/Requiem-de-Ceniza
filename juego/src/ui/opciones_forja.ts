@@ -6,10 +6,11 @@
 // cosa al pasar o tocar. Lo que guarda es lo de siempre: quien arma las filas (menus.ts) pone y guarda cada opción.
 // `__menusViejos` vuelve a la losa de antes. No va en src/engine/gotico (cambiaría __PINTOR__).
 import { ctx, W, H, E, RES, SEGURO, pulso } from '../nucleo/lienzo';
-import { T, IDI, dentro, anotarToque, DEDO, texto, envolver, rasterACanvas } from './comun';
+import { T, IDI, dentro, anotarToque, DEDO, texto, envolver } from './comun';
 import { textoGotico } from './texto_gotico';
 import { Taller, M, hash } from './forja_taller';
 import { Sonido } from '../audio/sonido';
+import { pieza, pegar, enChaf, D_, hornearCalido, dibujarSello } from './forja_menu';
 
 export interface ItemOpc {
   id: string; sec: number; nom: string; tipo: 'vara' | 'llave' | 'accion';
@@ -55,7 +56,7 @@ function plan(items: ItemOpc[], tel: boolean): Plan {
       }
     });
   } else {
-    w = Math.min(W - 32, 1000); h = Math.min(H - 10, 706); x = Math.round(W / 2 - w / 2); y = Math.round(H / 2 - h / 2); yT = y + 22;
+    w = Math.min(W - 32, 930); h = Math.min(H - 10, 706); x = Math.round(W / 2 - w / 2); y = Math.round(H / 2 - h / 2); yT = y + 22;
     const cab = 76, pie = 76, hh = 30, sg = 10, sp = 8, A = h - cab - pie;
     const rh = Math.max(24, Math.min(50, Math.floor((A - (2 * hh + sg + 2 * sp)) / 9), Math.floor((A - (4 * hh + 3 * sg + 4 * sp)) / 7)));
     const cw = 330; cresta = [W / 2 - cw / 2, y, cw, cab - 12];
@@ -84,9 +85,6 @@ function plan(items: ItemOpc[], tel: boolean): Plan {
 // ------------------------------------------------------------------ lo tallado
 const hornos = new Map<string, HTMLCanvasElement>();
 const MARGEN = 12;
-const D_ = () => Math.max(1, Math.round(RES * 1.15));
-/** Dentro de un rectángulo de esquinas cortadas. */
-const enChaf = (px: number, py: number, x0: number, y0: number, x1: number, y1: number, c: number) => px >= x0 && py >= y0 && px <= x1 && py <= y1 && px - x0 + (py - y0) >= c && x1 - px + (py - y0) >= c && px - x0 + (y1 - py) >= c && x1 - px + (y1 - py) >= c;
 function tablero(p: Plan): HTMLCanvasElement {
   const D = D_(), f = RES / D;
   const k = `${p.w}x${p.h}|${p.tel}|${D}|${RES}|` + p.filas.map((q) => q.ctl.map(Math.round).join(',') + q.it.tipo + (q.it.ops?.length ?? 0)).join(';');
@@ -153,39 +151,14 @@ function tablero(p: Plan): HTMLCanvasElement {
     tl.forma(a, bq, cc, d, (px, py) => enChaf(px, py, a, bq, cc, d, L(7)), M.LATON, 3, Math.max(1, L(1.5)), { alto: 1.5 });
     const i = Math.max(1.5, L(2.5)); tl.forma(a + i, bq + i, cc - i, d - i, (px, py) => enChaf(px, py, a + i, bq + i, cc - i, d - i, L(6)), M.HIERRO, 4.5, Math.max(1.5, L(3)), { alto: 3 });
     for (const px of [a + L(9), cc - L(9)]) tl.elipsoide(px, (bq + d) / 2, L(2), L(2), 2, M.LATON, 7.5); }
-  const cv = rasterACanvas(tl.hornear({ sombraMundo: Math.max(4, Math.round(L(12))) }).r);
-  c = D > 1 ? (() => { const z = document.createElement('canvas'); z.width = cv.width * D; z.height = cv.height * D; const g = z.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, z.width, z.height); return z; })() : cv;
+  c = hornearCalido(tl, Math.max(4, Math.round(L(12))), D);
   hornos.set(k, c); if (hornos.size > 4) hornos.delete(hornos.keys().next().value!);
   (window as any).__opcionesMs = performance.now() - t0;
   return c;
 }
-/** Una pieza chica horneada aparte (el sello de una llave, la perilla de la vara). */
-function pieza(k: string, w: number, h: number, f: (tl: Taller, L: (v: number) => number, tw: number, th: number) => void): HTMLCanvasElement {
-  const D = D_(), ff = RES / D, kk = `${k}|${Math.round(w)}x${Math.round(h)}|${D}|${RES}`;
-  let c = hornos.get(kk); if (c) return c;
-  const tw = Math.max(4, Math.round((w + 4) * ff)), th = Math.max(4, Math.round((h + 4) * ff)), tl = new Taller(tw, th);
-  f(tl, (v) => v * ff, tw, th);
-  const cv = rasterACanvas(tl.hornear({ sombraMundo: Math.max(2, Math.round(3 * ff)) }).r);
-  c = D > 1 ? (() => { const z = document.createElement('canvas'); z.width = cv.width * D; z.height = cv.height * D; const g = z.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, z.width, z.height); return z; })() : cv;
-  hornos.set(kk, c); if (hornos.size > 60) { const pr = [...hornos.keys()].find((q) => q.includes('|') && !q.startsWith('sello') && !q.startsWith('perilla')); if (pr) hornos.delete(pr); }
-  return c;
-}
-const sello = (w: number, h: number) => pieza('sello', w, h, (tl, L, tw, th) => {
-  const a = L(2), b = L(2), c = tw - L(2) - 1, d = th - L(2) - 1;
-  tl.forma(a, b, c, d, (px, py) => enChaf(px, py, a, b, c, d, L(4)), M.LATON, 0, Math.max(1, L(1.4)), { alto: 1.6 });
-  const i = Math.max(1.5, L(2)); tl.forma(a + i, b + i, c - i, d - i, (px, py) => enChaf(px, py, a + i, b + i, c - i, d - i, L(3.5)), M.HIERRO, 1.6, Math.max(1.5, L(2.5)), { alto: 3 });
-  if (w > 40) for (const px of [a + L(6), c - L(6)]) tl.elipsoide(px, (b + d) / 2, L(1.6), L(1.6), 1.4, M.LATON, 4.4);
-});
 const perilla = (r: number) => pieza('perilla', r * 2, r * 2, (tl, L, tw, th) => {
   const cx = tw / 2, cy = th / 2; tl.anillo(cx, cy, L(r) * 0.6, L(r), M.LATON, 0, 2); tl.elipsoide(cx, cy, L(r) * 0.66, L(r) * 0.66, 3, M.HIERRO, 1.5); tl.elipsoide(cx - L(r) * 0.15, cy - L(r) * 0.15, L(r) * 0.2, L(r) * 0.2, 1, M.LATON, 4);
 });
-/** Pega lo horneado a puntos enteros del aparato (su esquina de arriba a la izquierda en (x, y) lógicos). */
-function pegar(c: HTMLCanvasElement, x: number, y: number, alfa = 1) {
-  const su = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * alfa;
-  ctx.drawImage(c, Math.round(x * RES) / RES, Math.round(y * RES) / RES, c.width / RES, c.height / RES);
-  ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = su;
-}
-
 // ------------------------------------------------------------------ la brasa que corre por la canaleta
 const BRASA = ['#2a0703', '#5a1205', '#8e2408', '#c0400e', '#e8691c', '#ff9a3a', '#ffcc70', '#fff0b8'].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 let lava: HTMLCanvasElement | null = null;
@@ -243,8 +216,9 @@ export function opcionesForja(t: number, fondo: boolean, items: ItemOpc[], dibuj
   const libre = est.sale < 0;
   // detrás: la portada viva (sin el título: lo tapa la cresta) o el mundo, con el velo y la viñeta
   if (fondo && !dibujarFondo()) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
-  ctx.fillStyle = `rgba(6,4,4,${(fondo ? 0.5 : 0.62) * k})`; ctx.fillRect(0, 0, W, H);
-  { const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${0.55 * k})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  // (el velo deja leer la portada a los lados: oscuro detrás del tablero, liviano en los costados)
+  { const g = ctx.createLinearGradient(0, 0, W, 0), a = (fondo ? 0.16 : 0.45) * k, b = (fondo ? 0.62 : 0.7) * k;
+    g.addColorStop(0, `rgba(6,4,4,${a})`); g.addColorStop(0.2, `rgba(6,4,4,${b})`); g.addColorStop(0.8, `rgba(6,4,4,${b})`); g.addColorStop(1, `rgba(6,4,4,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   const tel = E.tactil && H < 520 && W >= 600;
   const p = plan(items, tel);
   const pant: Record<string, [number, number]> = ((window as any).__pantalla = {});
@@ -324,17 +298,10 @@ export function opcionesForja(t: number, fondo: boolean, items: ItemOpc[], dibuj
         const bx = vx + qq * (tw + gp), sel = qq === cual, enc = libre && enY([bx, vy, tw, vh]), kf = foc && est.sub === qq, no = it.no?.(qq);
         anotarToque(it.id + qq, tw, vh);
         const gT = est.golpe[it.id] ?? -9, gk = sel ? Math.max(0, 1 - (ahora - gT) / 0.18) : 0;
-        if (sel || it.tipo === 'accion') {
-          const sc = sello(tw - 4, vh - 4); pegar(sc, bx + 2 - 2 - gk * 0, vy + 2 - 2 - gk * 3, no ? 0.5 : 1);
-          if (sel) { // el sello encendido: la brasa que lo calienta desde adentro
-            ctx.save(); ctx.globalCompositeOperation = 'lighter'; const pl = 0.8 + 0.2 * Math.sin(t * 4 + qq);
-            const g = ctx.createRadialGradient(bx + tw / 2, vy + vh / 2, 2, bx + tw / 2, vy + vh / 2, tw * 0.6); g.addColorStop(0, `rgba(255,110,20,${0.12 * pl + gk * 0.5})`); g.addColorStop(1, 'rgba(200,60,10,0)');
-            ctx.fillStyle = g; ctx.fillRect(bx, vy, tw, vh);
-            ctx.strokeStyle = `rgba(255,150,50,${0.55 * pl})`; ctx.lineWidth = 1; ctx.strokeRect(Math.round(bx * RES) / RES + 4.5, Math.round(vy * RES) / RES + 4.5, tw - 9, vh - 9); ctx.restore();
-          }
-        }
+        // el sello puesto: el elegido al rojo que respira (la brasa viva), las acciones en hierro frío
+        if (sel || it.tipo === 'accion') dibujarSello(bx + 2, vy + 2, tw - 4, vh - 4, { levantado: true, brasa: sel ? 1 : 0, golpe: gk, t: t + qq * 0.7, alfa: no ? 0.5 : 1, enc: enc && it.tipo === 'accion' });
         if (enc || kf) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,170,80,${kf ? 0.75 : 0.45})`; ctx.lineWidth = 1; ctx.strokeRect(Math.round(bx * RES) / RES + 1.5, Math.round(vy * RES) / RES + 1.5, tw - 3, vh - 3); ctx.restore(); }
-        textoGotico(o, bx + tw / 2, vy + vh / 2 - (gk * 3), p.tamOp, { alin: 'center', medio: true, max: tw - 10, tono: no ? 'ceniza' : sel ? 'brasa' : enc || kf ? 'hueso' : it.tipo === 'accion' ? 'hueso' : 'ceniza', encendido: sel ? 0.35 + 0.2 * Math.sin(t * 4) : enc && it.tipo === 'accion' ? 0.6 : 0 });
+        textoGotico(o, bx + tw / 2, vy + vh / 2 - (gk * 3), p.tamOp, { alin: 'center', medio: true, max: tw - 10, tono: no ? 'ceniza' : sel ? 'hueso' : enc || kf ? 'hueso' : it.tipo === 'accion' ? 'hueso' : 'ceniza', encendido: !sel && enc && it.tipo === 'accion' ? 0.6 : 0 });
         if (enc && E.clicIzq && !no) {
           est.foco = q.idx; est.sub = qq;
           if (it.tipo === 'accion') { Sonido.efecto('click', { vol: 0.5 }); E.clicIzq = false; E.izq = false; it.fijar(qq); }
@@ -354,7 +321,7 @@ export function opcionesForja(t: number, fondo: boolean, items: ItemOpc[], dibuj
   // la ayuda de lo que tiene el foco (o cómo se maneja con el teclado)
   { const [ax, ay, aw, ah] = p.ayuda, f = p.filas[est.foco], s = f ? AYUDA[f.it.id] : est.foco === p.filas.length ? null : PISTA;
     if (s) { const tam = p.tel ? 12 : 13, ls = envolver(T(s[0], s[1]), aw - 24, tam).slice(0, p.tel ? 2 : 2), lh = tam + 3, y0 = ay + ah / 2 - (ls.length * lh) / 2 + tam * 0.8;
-      ls.forEach((l, i) => texto(l, ax + 12, y0 + i * lh, { tam, color: f ? '#e0caa0' : '#9a8868' })); } }
+      ls.forEach((l, i) => texto(l, ax + 14, y0 + i * lh, { tam, color: f ? '#ecd6a8' : '#b09c78', sombra: true })); } }
   // brasas sueltas que suben de la cresta
   { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const [cx, cy, cw] = p.cresta;
     for (let i = 0; i < 14; i++) { const ph = (t * (0.18 + hash(i, 1, 3) * 0.2) + hash(i, 2, 3)) % 1, x = cx + cw * (0.15 + 0.7 * hash(i, 3, 3)) + Math.sin(t * 1.3 + i) * 6, y = cy + 20 - ph * 60, a = (1 - ph) * 0.8;

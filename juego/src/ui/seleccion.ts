@@ -1,7 +1,7 @@
 // Crear héroe: cada clase se presenta en grande con su pose, su luz y su ficha (rol, dificultad, atributos y ramas).
 import { llaveExtremo } from './reglas_ui';
 import { ctx, W, H, E, RES, pulso } from '../nucleo/lienzo';
-import { texto, T, TT, boton, marco, dentro, envolver, TITULO } from './comun';
+import { texto, T, TT, boton, marco, dentro, envolver, TITULO, anotarToque } from './comun';
 import { SEL_N, SEL_ENT, SEL_FPS } from '../motor/vigilia';
 import { cuadrosHeroe, cuadrosPiso, cuadrosRetrato, RETRATO_ALTO, cuadrosSel, metaSel, objetoMeta, dibujar, dibujarTenido, type Cuadro } from '../motor/assets';
 import { CLASES, HABILIDADES, nombreClase, type Habilidad } from '../datos/clases';
@@ -11,6 +11,8 @@ import { fuegoSuelto, dibujarVivos } from '../render/fuego_vivo';
 import { R } from '../nucleo/azar';
 import { spriteConLuz } from '../render/luz_gpu';
 import { Sonido } from '../audio/sonido';
+import { menusViejos, dibujarSello, dibujarPanel, pegar, zocalo } from './forja_menu';
+import { textoGotico } from './texto_gotico';
 import { vistaViva, pestanaAspecto, heroeAspecto, pestanas, fichaAspecto, aspectoCreado } from './crear_aspecto';
 import type { Clase } from '../juego/tipos_objetos';
 
@@ -279,58 +281,73 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   ctx.restore();
   particulas(f, cx, cy, dt, t, 'adelante');
   // nombre y frase sobre el héroe
-  texto(TT(nombreClase(c.id, aspectoCreado(c.id as Clase)?.genero)).toUpperCase(), cx, angosto ? 60 : 70, { alin: 'center', tam: 34, color: `rgb(${lc})`, fuente: TITULO });
+  const forja = !menusViejos();
+  if (forja) textoGotico(TT(nombreClase(c.id, aspectoCreado(c.id as Clase)?.genero)), cx, angosto ? 56 : 62, 34, { alin: 'center', medio: true, tono: [Math.min(255, f.luz[0] * 0.9 + 30), Math.min(255, f.luz[1] * 0.8 + 30), Math.min(255, f.luz[2] * 0.8 + 30)], brillo: 0.5 });
+  else texto(TT(nombreClase(c.id, aspectoCreado(c.id as Clase)?.genero)).toUpperCase(), cx, angosto ? 60 : 70, { alin: 'center', tam: 34, color: `rgb(${lc})`, fuente: TITULO });
   texto('« ' + TT(f.frase) + ' »', cx, angosto ? 84 : 96, { alin: 'center', tam: 15, color: '#d8c8a0' });
   // lista de clases a la izquierda
   let accion: 'crear' | 'volver' | null = null;
-  const lx = 14, ly = angosto ? H - 64 : 120, paso = angosto ? Math.min(60, (W - 28) / CLASES.length) : 46;
+  // (en el teléfono, con los menús forjados, las clases van en dos columnas de placas de 44 pt y la ficha entra en la pantalla)
+  const tel2 = forja && E.tactil && H < 520 && !angosto, cw2 = 142, ch2 = 56;
+  const lx = 14, ly = tel2 ? 70 : angosto ? H - 64 : 120, paso = angosto ? Math.min(60, (W - 28) / CLASES.length) : tel2 ? ch2 + 4 : 46;
   CLASES.forEach((cl, i) => {
-    const x = angosto ? lx + i * paso : lx, y = angosto ? ly : ly + i * paso, w = angosto ? paso - 4 : 168, h = angosto ? 56 : 42;
+    const x = angosto ? lx + i * paso : tel2 ? lx + (i % 2) * (cw2 + 4) : lx, y = angosto ? ly : tel2 ? ly + Math.floor(i / 2) * paso : ly + i * paso, w = angosto ? paso - 4 : tel2 ? cw2 : 168, h = angosto ? 56 : tel2 ? ch2 : 42;
+    if (forja) anotarToque('clase' + i, w, h);
     const sobre = dentro(x, y, w, h), es = i === sel;
-    ctx.fillStyle = es ? 'rgba(80,60,30,0.75)' : sobre ? 'rgba(50,40,28,0.7)' : 'rgba(18,14,10,0.7)'; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = es ? '#c8a050' : '#4a3a26'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    if (forja) { // una placa forjada por clase: la elegida al rojo, con el héroe chico en su nicho hundido como emblema
+      dibujarSello(x, y, w, h, { levantado: true, brasa: es ? 1 : 0, enc: sobre, t: t + i });
+      if (!angosto) pegar(zocalo(32, h - 10), x + 5 - 2, y + 5 - 2);
+    } else {
+      ctx.fillStyle = es ? 'rgba(80,60,30,0.75)' : sobre ? 'rgba(50,40,28,0.7)' : 'rgba(18,14,10,0.7)'; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = es ? '#c8a050' : '#4a3a26'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    }
     const fs = cuadrosHeroe(cl.id, 'quieto', 's'); const mq = fs[Math.floor(t * 6) % Math.max(1, fs.length)];
-    if (mq) { ctx.save(); ctx.beginPath(); ctx.rect(x + 1, y + 1, angosto ? w - 2 : 36, h - 2); ctx.clip(); dibujar(ctx, mq, x + (angosto ? w / 2 : 19), y + h + (angosto ? 8 : 24), angosto ? 0.55 : 0.6); ctx.restore(); }
-    if (!angosto) { texto(TT(nombreClase(cl.id, aspectoCreado(cl.id as Clase)?.genero)), x + 44, y + 19, { tam: 14, color: es ? '#ffd080' : '#c0b090', fuente: TITULO }); texto(FICHA[cl.id].rol.map((r) => TT(ROL[r])).join(' · '), x + 44, y + 34, { tam: 10, color: '#8a7a60' }); }
+    if (mq) { ctx.save(); ctx.beginPath(); if (forja && !angosto) ctx.rect(x + 7, y + 7, 28, h - 14); else ctx.rect(x + 1, y + 1, angosto ? w - 2 : 36, h - 2); ctx.clip(); dibujar(ctx, mq, x + (angosto ? w / 2 : 21), y + h + (angosto ? 8 : 24), angosto ? 0.55 : 0.6); ctx.restore(); }
+    if (!angosto && forja) { textoGotico(TT(nombreClase(cl.id, aspectoCreado(cl.id as Clase)?.genero)), x + 44, tel2 ? y + h / 2 : y + 16, tel2 ? 12 : 14, { medio: true, tono: es ? 'oro' : sobre ? 'hueso' : 'hueso', encendido: sobre && !es ? 0.6 : 0, max: w - 52 }); if (!tel2) textoGotico(FICHA[cl.id].rol.map((r) => TT(ROL[r])).join(' · '), x + 44, y + 31, 9, { medio: true, talla: 'menuda', tono: es ? 'hueso' : 'ceniza', max: w - 52 }); }
+    else if (!angosto) { texto(TT(nombreClase(cl.id, aspectoCreado(cl.id as Clase)?.genero)), x + 44, y + 19, { tam: 14, color: es ? '#ffd080' : '#c0b090', fuente: TITULO }); texto(FICHA[cl.id].rol.map((r) => TT(ROL[r])).join(' · '), x + 44, y + 34, { tam: 10, color: '#8a7a60' }); }
     if (sobre && E.clicIzq) { sel = i; E.clicIzq = false; Sonido.efecto('click'); }
   });
   // ficha a la derecha
-  if (!angosto && asp) { const pw = Math.min(400, W * 0.36), px = W - pw - 14; pestanas(px, 74, pw); fichaAspecto(c.id as Clase, px, 110, pw, E.tactil ? 330 : 400, E.tactil); }
+  if (!angosto && asp) { const pw = Math.min(400, W * 0.36), px = W - pw - 14; pestanas(px, 74, pw); fichaAspecto(c.id as Clase, px, 110, pw, tel2 ? H - 110 - 76 : E.tactil ? 330 : 400, E.tactil); }
   else if (angosto && asp) { const ax = Math.round(W * 0.5), aw = W - ax - 10; pestanas(ax, 8, aw); fichaAspecto(c.id as Clase, ax, 8 + (E.tactil ? 36 : 32), aw, H - 8 - (E.tactil ? 36 : 32) - 70, true); }
   else if (!angosto) {
-    const pw = Math.min(400, W * 0.36), px = W - pw - 14, py = 110, ph = 400;
+    const pw = Math.min(400, W * 0.36), px = W - pw - 14, py = 110, ph = tel2 ? H - 110 - 76 : 400;
     pestanas(px, 74, pw);
-    marco(px, py, pw, ph, 0.88);
+    if (forja) dibujarPanel(px, py, pw, ph); else marco(px, py, pw, ph, 0.88);
     let y = py + 26;
-    texto(f.rol.map((r) => TT(ROL[r])).join(' · ').toUpperCase(), px + 16, y, { tam: 12, color: `rgb(${lc})`, fuente: TITULO });
+    const tit = (s2: string, x2: number, y2: number, tono: 'oro' | [number, number, number] = 'oro') => { if (forja) textoGotico(s2, x2, y2 - 4, 12, { medio: true, tono, max: pw - 120 }); else texto(s2.toUpperCase(), x2, y2, { tam: 12, color: tono === 'oro' ? '#c8a050' : `rgb(${lc})`, fuente: TITULO }); };
+    tit(f.rol.map((r) => TT(ROL[r])).join(' · '), px + 16, y, [Math.min(255, f.luz[0] * 0.9 + 30), Math.min(255, f.luz[1] * 0.8 + 30), Math.min(255, f.luz[2] * 0.8 + 30)]);
     if (f.rol.length < 2) texto(T('Dificultad', 'Difficulty'), px + pw - 80, y, { tam: 11, color: '#8a7a60', alin: 'right' }); calaveras(f.dif, px + pw - 62, y - 4);
     y += 12;
-    for (const l of envolver(TT(c.descripcion), pw - 32, 13).slice(0, 4)) { y += 16; texto(l, px + 16, y, { tam: 13, color: '#d8ccb0' }); }
-    y += 24; texto(T('Mecánica propia', 'Signature mechanic'), px + 16, y, { tam: 12, color: '#c8a050', fuente: TITULO });
+    for (const l of envolver(TT(c.descripcion), pw - 32, 13).slice(0, tel2 ? 2 : 4)) { y += 16; texto(l, px + 16, y, { tam: 13, color: '#d8ccb0' }); }
+    y += 24; tit(T('Mecánica propia', 'Signature mechanic'), px + 16, y);
     for (const l of envolver(TT(f.mecanica), pw - 32, 12).slice(0, 2)) { y += 15; texto(l, px + 16, y, { tam: 12, color: '#b0a080' }); }
-    y += 18; grafico(c, px + 16, y, pw - 32, k); y += 96;
-    texto(T('Ramas de habilidades', 'Skill trees'), px + 16, y, { tam: 12, color: '#c8a050', fuente: TITULO }); y += 8;
+    if (!tel2) { y += 18; grafico(c, px + 16, y, pw - 32, k); y += 96; } else y += 22;
+    tit(T('Ramas de habilidades', 'Skill trees'), px + 16, y); y += 8;
     let tip: Habilidad | undefined; let tipY = 0;
     for (let r = 0; r < 3; r++) {
-      const hb = firmaRama(c.id, r); const yy = y + r * 42;
+      const hb = firmaRama(c.id, r); const yy = y + r * (tel2 ? 38 : 42);
       if (hb) iconoHab(hb, px + 16, yy, 34);
-      texto(TT(c.ramas[r] as [string, string]), px + 58, yy + 14, { tam: 14, color: '#e8d8b0', fuente: TITULO });
+      if (forja) textoGotico(TT(c.ramas[r] as [string, string]), px + 58, yy + 10, 13, { medio: true, tono: 'hueso', max: pw - 80 });
+      else texto(TT(c.ramas[r] as [string, string]), px + 58, yy + 14, { tam: 14, color: '#e8d8b0', fuente: TITULO });
       if (hb) texto(`${TT(hb.nombre)} · ${T('nivel', 'level')} ${hb.nivelReq}`, px + 58, yy + 29, { tam: 11, color: '#9a8a70' });
       if (hb && dentro(px + 10, yy, pw - 20, 38)) { tip = hb; tipY = yy; }
     }
     if (tip) {
       const lines = envolver(TT(tip.desc), 240, 12);
       const tw = 260, th = 30 + lines.length * 15, tx = px - tw - 8, ty = Math.min(H - th - 10, tipY);
-      marco(tx, ty, tw, th, 0.95); texto(TT(tip.nombre), tx + 10, ty + 18, { tam: 13, color: '#ffd080' });
+      if (forja) dibujarPanel(tx, ty, tw, th); else marco(tx, ty, tw, th, 0.95);
+      if (forja) textoGotico(TT(tip.nombre), tx + 12, ty + 16, 12, { medio: true, tono: 'oro', max: tw - 24 }); else texto(TT(tip.nombre), tx + 10, ty + 18, { tam: 13, color: '#ffd080' });
       lines.forEach((l, n) => texto(l, tx + 10, ty + 34 + n * 15, { tam: 12 }));
     }
     // ver al héroe como novato o como leyenda
-    const bw = 82, by = ly + CLASES.length * paso + 6;
-    if (boton(T('Novato', 'Novice'), lx, by, bw, 26, { tam: 12, color: vista === 0 ? '#ffd080' : undefined })) { nivelVista = 0; tCambio = t; }
-    if (boton(T('Leyenda', 'Legend'), lx + bw + 4, by, bw, 26, { tam: 12, color: vista === 2 ? '#ffd080' : undefined })) { nivelVista = 2; tCambio = t; }
+    const bw = tel2 ? cw2 : 82, by = tel2 ? ly + 4 * paso + 2 : ly + CLASES.length * paso + 6;
+    const bh2 = forja ? (tel2 ? ch2 : 30) : 26;
+    if (boton(T('Novato', 'Novice'), lx, by, bw, bh2, { tam: 12, color: vista === 0 ? '#ffd080' : undefined, gotico: forja, tono: vista === 0 ? 'oro' : 'hueso', id: 'novato' })) { nivelVista = 0; tCambio = t; E.clicIzq = false; }
+    if (boton(T('Leyenda', 'Legend'), lx + bw + 4, by, bw, bh2, { tam: 12, color: vista === 2 ? '#ffd080' : undefined, gotico: forja, tono: vista === 2 ? 'oro' : 'hueso', id: 'leyenda' })) { nivelVista = 2; tCambio = t; E.clicIzq = false; }
   } else {
     pestanas(14, H * 0.58 - (E.tactil ? 34 : 30), Math.min(260, W - 28));
-    marco(14, H * 0.58, W - 28, 92, 0.85);
+    if (forja) dibujarPanel(14, H * 0.58, W - 28, 92); else marco(14, H * 0.58, W - 28, 92, 0.85);
     texto(f.rol.map((r) => TT(ROL[r])).join(' · '), 28, H * 0.58 + 22, { tam: 12, color: `rgb(${lc})` }); calaveras(f.dif, W - 70, H * 0.58 + 18);
     envolver(TT(c.descripcion), W - 56, 12).slice(0, 3).forEach((l, n) => texto(l, 28, H * 0.58 + 42 + n * 15, { tam: 12 }));
   }
@@ -339,9 +356,32 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   const r = (document.getElementById('juego') as HTMLCanvasElement).getBoundingClientRect();
   const kk = r.width / W;
   const iy = angosto ? 104 : H - 60;
-  inp.style.display = 'block'; inp.style.left = `${r.left + (cx - 160) * kk}px`; inp.style.top = `${r.top + iy * kk}px`; inp.style.width = `${220 * kk - 16}px`; inp.placeholder = T('Nombre del héroe', 'Hero name');
-  if (boton(T('Crear', 'Create'), cx + 70, iy - 2, 90, 32, { activo: inp.value.trim().length > 0 }) && inp.value.trim()) accion = 'crear';
-  llaveExtremo(W < 760 ? cx - 160 : cx + 168, W < 760 ? iy + 38 : iy, 150); // (una sola vida: la Marca se apaga al morir, reglas de Diablo 2)
-  if (boton(T('Volver', 'Back'), 16, 16, 90, 30, { tam: 13 })) accion = 'volver';
+  inp.placeholder = T('Nombre del héroe', 'Hero name');
+  if (forja) {
+    // el nombre en una placa grabada del tablero: un hueco de hierro con labio de latón; el campo del navegador va encima,
+    // transparente (sigue ahí para el teclado del teléfono). Crear es un sello grande que se enciende cuando hay nombre.
+    const nh = E.tactil ? Math.max(36, Math.ceil(44 / Math.max(0.1, kk))) : 36, nw = 230, nx = cx - 170, ny = iy - 4, foc = document.activeElement === inp;
+    estiloNombre(); inp.classList.add('forja');
+    pegar(zocalo(nw, nh), nx - 2, ny - 2);
+    if (foc) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,140,50,${0.45 + 0.2 * Math.sin(t * 5)})`; ctx.lineWidth = 1; ctx.strokeRect(Math.round(nx * RES) / RES + 3.5, Math.round(ny * RES) / RES + 3.5, nw - 7, nh - 7); ctx.restore(); }
+    if (!inp.value && !foc) textoGotico(T('Nombre del héroe', 'Hero name'), nx + 14, ny + nh / 2, 12, { medio: true, tono: 'ceniza', max: nw - 28 });
+    inp.style.display = 'block'; inp.style.left = `${r.left + (nx + 6) * kk}px`; inp.style.top = `${r.top + (ny + 3) * kk}px`; inp.style.width = `${(nw - 12) * kk}px`; inp.style.height = `${(nh - 6) * kk}px`;
+    const hay = inp.value.trim().length > 0;
+    if (boton(T('Crear', 'Create'), nx + nw + 10, ny, 120, nh, { activo: hay, gotico: true, tono: hay ? 'oro' : 'ceniza', tam: 16, id: 'crear' }) && hay) accion = 'crear';
+  } else {
+    inp.classList.remove('forja');
+    inp.style.display = 'block'; inp.style.left = `${r.left + (cx - 160) * kk}px`; inp.style.top = `${r.top + iy * kk}px`; inp.style.width = `${220 * kk - 16}px`; inp.style.height = '';
+    if (boton(T('Crear', 'Create'), cx + 70, iy - 2, 90, 32, { activo: inp.value.trim().length > 0 }) && inp.value.trim()) accion = 'crear';
+  }
+  llaveExtremo(W < 760 ? cx - 160 : forja ? cx + 192 : cx + 168, W < 760 ? iy + 38 : forja ? iy - 4 : iy, 150); // (una sola vida: la Marca se apaga al morir, reglas de Diablo 2)
+  if (boton((forja ? '‹ ' : '') + T('Volver', 'Back'), 16, 16, forja ? 110 : 90, forja ? 34 : 30, { tam: 13, gotico: forja, id: 'volver' })) accion = 'volver';
   return { accion, sel };
+}
+/** El campo del nombre sin cara de navegador: transparente, en la letra del tablero (una vez). */
+let estiloPuesto = false;
+function estiloNombre() {
+  if (estiloPuesto) return; estiloPuesto = true;
+  const st = document.createElement('style');
+  st.textContent = '#nombre.forja{background:transparent;border:none;box-shadow:none;color:#f2dca4;font:700 17px "Cinzel",Georgia,serif;letter-spacing:1px;text-shadow:0 0 6px rgba(255,120,30,0.45),0 1px 0 #000;caret-color:#ffb050;padding:0 8px;box-sizing:border-box}#nombre.forja::placeholder{color:transparent;text-shadow:none}';
+  document.head.appendChild(st);
 }

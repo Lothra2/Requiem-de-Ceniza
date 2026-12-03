@@ -6,6 +6,8 @@ import { texto, T, TT, IDI, marco, titulo, dentro, icono, dedoLocal } from './co
 import { ui } from './juego_ui';
 import { cuadrosMonstruo, dibujar as dibujarCuadro } from '../motor/assets';
 import { Sonido } from '../audio/sonido';
+import { dibujarSello } from './forja_menu';
+import { textoGotico } from './texto_gotico';
 import type { Juego, Monstruo } from '../juego/mundo';
 import type { NPC } from '../datos/npcs';
 import type { DatosHeroe } from '../juego/heroe';
@@ -184,6 +186,15 @@ export const reiniciarCrear = () => { extremo = false; };
 export function llaveExtremo(x: number, y: number, w: number) {
   if (sinExtremo()) return;
   const h = E.tactil && !(window as any).__mercChico ? Math.max(28, Math.ceil(dedoLocal())) : 28, enc = dentro(x, y, w, h); // (30 nov 2026: 44 pt en el táctil)
+  if (!(window as any).__menusViejos) { // (menús forjados) un sello: apagado en su zócalo, o puesto y al rojo con la Marca que se juega entera
+    const h2 = Math.max(h, 36); dibujarSello(x, y, w, h2, { levantado: extremo, brasa: extremo ? 1 : 0, enc });
+    textoGotico(T('Una sola vida', 'One life only'), x + w / 2, y + h2 / 2, 12, { alin: 'center', medio: true, tono: extremo ? 'hueso' : enc ? 'hueso' : 'ceniza', max: w - 16 });
+    if (enc) {
+      texto(T('La Marca se apaga al morir: no hay vuelta atrás.', 'The Mark goes out when you die: there is no way back.'), x, y - 8, { tam: 11, color: extremo ? '#ff9070' : '#a89878' });
+      if (E.clicIzq) { E.clicIzq = false; extremo = !extremo; Sonido.efecto(extremo ? 'campana' : 'click', { vol: 0.5 }); }
+    }
+    return;
+  }
   ctx.fillStyle = extremo ? 'rgba(80,16,10,0.85)' : enc ? 'rgba(40,30,20,0.85)' : 'rgba(16,12,9,0.8)'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = extremo ? '#e05030' : '#5e4a30'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   // la casilla: una brasa encendida o un hueco de ceniza

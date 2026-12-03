@@ -34,7 +34,7 @@ import { dibujarLibro, libroAbierto, alternarLibro, pasoLibro, iconoLibro, reini
 import { FANTASMAS, HERALDO, type FinalElegido } from './mundo/actos';
 import { fijarAvisoLuz } from './render/luz_gpu';
 import { medir, empezarCuadro, terminarCuadro, dibujarRendimiento } from './nucleo/rendimiento';
-import { cargarOpciones, opciones, guardarOpciones, dibujarIntro, menuPrincipal, dibujarSeleccion, dibujarCrear, dibujarOpciones, pantallaCarga } from './ui/menus';
+import { cargarOpciones, opciones, guardarOpciones, dibujarIntro, menuPrincipal, dibujarSeleccion, dibujarCrear, dibujarOpciones, pantallaCarga, reiniciarOpciones } from './ui/menus';
 import { hud, etiquetasMundo } from './ui/hud_rects';
 import { abrirTienda, cerrarPaneles, cambiarAgresivo, rectPanel, compacto, teclaAtajo, precalentarHeroe, pistaRosetonT } from './ui/juego_ui';
 import { empezarCarga, pantallaViaje, precargarViaje } from './ui/carga';
@@ -719,7 +719,7 @@ function procesarEventos(jj: Juego) {
     if (e.tipo === 'jefe_muerto') avisoTitulo(jj); // (héroe propio: el título que se gana al vencer a Aun-Saar)
     if (e.tipo === 'viajar') zonaPendiente = { id: e.dato, entrada: 'viaje' };
     else if (e.tipo === 'salir') { guardar(); Sonido.musica('menu'); estado = 'seleccion'; j = null; cargarPartidas(); return; }
-    else if (e.tipo === 'opciones') { opcionesDesde = 'juego'; estado = 'opciones'; ui.izq = null; }
+    else if (e.tipo === 'opciones') { opcionesDesde = 'juego'; estado = 'opciones'; ui.izq = null; reiniciarOpciones(); }
     else if (e.tipo === 'presentar') { presenta = { m: e.dato, t: 0 }; Sonido.efecto('rugido_jefe' as any, { vol: 0.9 }); }
     else if (e.tipo === 'mision') { const m = MISIONES.find((q) => q.id === e.dato); if (m) { if ((m as any).alMatar && !(globalThis as any).__favoresViejos) msg(jj, (m as any).alMatar, '#ffc070'); msg(jj, [`Misión cumplida: ${m.nombre[0]}. Vuelve al campamento.`, `Quest fulfilled: ${m.nombre[1]}. Return to camp.`], '#80ff80'); Sonido.efecto('mision'); } }
     else if (e.tipo === 'jefe_muerto' && JEFE_CIERRA[e.dato]) {
@@ -957,7 +957,7 @@ function paso(dt: number) {
       else dibujarCursor('senalar');
       if (r === 'jugar') { estado = heroes.length ? 'seleccion' : 'crear'; selClase = null; tEstado = 0; }
       if (r === 'intro') { estado = 'intro'; introT = 0; tEstado = 0; if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(GUION_INTRO, hi); prepararIntro(hi); } else { precargarCine('intro', 0); Sonido.musica('intro'); } }
-      if (r === 'opciones') { opcionesDesde = 'menu'; estado = 'opciones'; }
+      if (r === 'opciones') { opcionesDesde = 'menu'; estado = 'opciones'; reiniciarOpciones(); }
       if (r === 'instalar') abrirInstalar(IDI === 1);
       if (r === 'idioma') { opciones.idioma = IDI ? 0 : 1; fijarIdioma(opciones.idioma); guardarOpciones(); }
       if (r) E.clicIzq = false;
@@ -967,7 +967,7 @@ function paso(dt: number) {
       if (opcionesDesde === 'juego' && j) { const jo = j; enMundo(() => dibujarMundo(jo, 0, tiempo)); }
       const r = dibujarOpciones(tiempo, opcionesDesde !== 'juego');
       dibujarCursor('senalar');
-      if (r || pulso('Escape')) { estado = opcionesDesde; if (j) j.idi = IDI; }
+      if (r || ((window as any).__menusViejos && pulso('Escape'))) { estado = opcionesDesde; if (j) j.idi = IDI; }
       break;
     }
     case 'seleccion': {

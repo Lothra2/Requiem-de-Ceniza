@@ -29,6 +29,8 @@ import { heroeVigilia, heroeCarta, brasaCanto, forjaNueva, vigiliaVieja, infoVig
 import { FICHA } from './seleccion';
 import { lienzoGotico, puntoGotico } from './letra_gotica';
 import { pegarPixel } from './fuego_pixel';
+import { opcionesForja, precalentarOpciones, type ItemOpc } from './opciones_forja';
+export { reiniciarOpciones } from './opciones_forja';
 
 export interface Opciones { general: number; musica: number; efectos: number; horror: number; idioma: 0 | 1; brillo: number; vista?: number; temblor?: number; destellos?: 0 | 1; luz?: 0 | 1; recogerEquipo?: 0 | 1; /** el HUD: 'forja' (por omisión) o 'clasico' (la barra de siempre) */ hud?: 'forja' | 'clasico'; /** barras de vida sobre los enemigos (sin el campo: 'pelea') */ barras?: 'siempre' | 'pelea' | 'nunca'; /** volumen de la voz del héroe, 0 a 1 (0 sin voz; sin el campo 0,8) */ voz?: number }
 export const opciones: Opciones = { general: 0.8, musica: 0.6, efectos: 0.8, horror: 0.8, idioma: 0, brillo: 1, temblor: 1, destellos: 0 };
@@ -296,7 +298,7 @@ export function dibujarFondoMenu(t: number) {
   vineta();
 }
 /** Estado del menú de la portada: qué renglón está encendido y cuánto lleva así (para que la raya crezca y la brasa prenda). */
-const menuP = { sel: 0, k: [0, 0, 0, 0, 0, 0], t0: -1, ult: 0 };
+const menuP = { sel: 0, k: [0, 0, 0, 0, 0, 0], t0: -1, ult: 0, precal: false };
 /** La franja tibia del renglón encendido (hecha una vez por tamaño): se apaga a la derecha y se funde arriba y abajo. */
 const franjas = new Map<string, HTMLCanvasElement>();
 function franjaMenu(w: number, h: number) {
@@ -332,6 +334,7 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
   if (!pt) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); brasas(t, 30); return null; }
   const alfa = pt.botones; if (alfa <= 0) { menuP.t0 = -1; return null; }
   if (menuP.t0 < 0) menuP.t0 = t;
+  if (t - menuP.t0 > 2.5 && !menuP.precal) { menuP.precal = true; precalentarMenus(); }
   const dt = Math.min(0.05, Math.max(0, t - menuP.ult)); menuP.ult = t;
   const filas: { id: string; s: string; sub?: string; sub2?: [string, string] }[] = [];
   const subG = !(window as any).__menuViejo && !(window as any).__letraVieja;
@@ -670,7 +673,37 @@ const opcP = { agarra: '' };
  * Opciones: una losa grabada en el centro. Cada volumen es una vara de hierro con su tramo al rojo y una brasa por
  * perilla (se arrastra, y muestra su tanto por ciento); el idioma y la pantalla completa son llaves de dos posiciones.
  */
+/** Las filas de Opciones para el tablero forjado (opciones_forja.ts): cada una pone y guarda lo de siempre. */
+function itemsOpciones(): ItemOpc[] {
+  const g = () => { guardarOpciones(); };
+  const vara = (id: keyof Opciones, sec: number, nom: string): ItemOpc => ({ id: id as string, sec, nom, tipo: 'vara', ayuda: '', val: () => (opciones[id] as number | undefined) ?? (id === 'voz' ? 0.8 : 0), fijar: (v) => { (opciones as any)[id] = v; aplicarVolumen(); g(); } });
+  const llave = (id: string, sec: number, nom: string, ops: string[], val: () => number, fijar: (q: number) => void, no?: (q: number) => boolean): ItemOpc => ({ id, sec, nom, tipo: 'llave', ops, ayuda: '', val, fijar, no });
+  const MODOS = ['actual', 'a', 'b'] as const;
+  const its: ItemOpc[] = [
+    vara('general', 0, T('General', 'Master')), vara('musica', 0, T('Música', 'Music')), vara('efectos', 0, T('Efectos', 'Effects')),
+    vara('horror', 0, T('Horror', 'Horror')), vara('voz', 0, T('Voz del héroe', 'Hero voice')),
+    vara('brillo', 1, T('Brillo', 'Brightness')),
+    llave('vista', 1, T('Vista', 'View'), [T('Lejos', 'Far'), T('Cerca', 'Near'), T('Muy cerca', 'Closest')], () => vistaActual(), (q) => { opciones.vista = q; g(); fijarVista(q); }),
+    llave('luz', 1, T('Luz', 'Light'), [T('Clásica', 'Classic'), hayGPU ? T('Avanzada', 'Advanced') : T('Sin GPU', 'No GPU')], () => (hayGPU && (opciones.luz ?? 1) === 1 ? 1 : 0), (q) => { opciones.luz = q as 0 | 1; g(); }, (q) => q === 1 && !hayGPU),
+    PRUEBA || import.meta.env.DEV
+      ? llave('movimiento', 1, T('Movimiento', 'Movement'), [T('Actual', 'Current'), 'A', 'B'], () => MODOS.indexOf(modoAnim()), (q) => { fijarModoAnim(MODOS[q]); try { (window as any).__guardarYa?.(); } catch { /* nada */ } setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('modo'); location.replace(u.toString()); }, 150); })
+      : llave('pantalla', 1, T('Pantalla', 'Screen'), [T('Ventana', 'Window'), T('Completa', 'Full')], () => (typeof document !== 'undefined' && document.fullscreenElement ? 1 : 0), (q) => { try { if (q === 0) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* nada */ } }),
+    llave('idioma', 2, T('Idioma', 'Language'), ['Español', 'English'], () => (IDI ? 1 : 0), (q) => { opciones.idioma = q as 0 | 1; fijarIdioma(opciones.idioma); g(); }),
+    llave('recoger', 2, T('Recoger equipo', 'Pick up gear'), [T('Con clic', 'On click'), T('Al pasar', 'Walk over')], () => (opciones.recogerEquipo === 1 ? 1 : 0), (q) => { opciones.recogerEquipo = q as 0 | 1; g(); }),
+    llave('hud', 3, 'HUD', [T('Forjado', 'Forged'), T('Clásico', 'Classic')], () => (hudForja() ? 0 : 1), (q) => { opciones.hud = q === 0 ? 'forja' : 'clasico'; fijarHud(opciones.hud); ajustar(); g(); }),
+    llave('barras', 3, T('Barras de vida', 'Health bars'), [T('Siempre', 'Always'), T('En pelea', 'In combat'), T('Nunca', 'Never')], () => (opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1), (q) => { opciones.barras = (['siempre', 'pelea', 'nunca'] as const)[q]; g(); }),
+    vara('temblor', 4, T('Temblor', 'Shake')),
+    llave('destellos', 4, T('Destellos', 'Flashes'), [T('Normales', 'Normal'), T('Suaves', 'Soft')], () => (opciones.destellos ? 1 : 0), (q) => { opciones.destellos = q as 0 | 1; g(); }),
+    { id: 'partida', sec: 5, nom: T('Guardado', 'Save file'), tipo: 'accion', ops: [T('Sacar', 'Export'), T('Traer', 'Import'), T('Copias', 'Backups')], ayuda: '', val: () => 0, fijar: (q) => { if (q === 0) void abrirExportar(IDI === 1); else if (q === 1) abrirImportar(IDI === 1); else abrirCopias(IDI === 1); } },
+  ];
+  return its;
+}
+const fondoOpciones = () => { const pt = dibujarPortada(performance.now() / 1000, { sinTitulo: true }); if (!pt) { fondoVigilia(performance.now() / 1000, W / 2, H * 0.62, 320); } return true; };
+/** Hornea el tablero de Opciones mientras la portada está quieta (así al abrir no hay tirón). */
+export function precalentarMenus() { if (!(window as any).__menusViejos) precalentarOpciones(itemsOpciones()); }
 export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
+  // (el tablero forjado; `__menusViejos` vuelve a la losa de antes)
+  if (!(window as any).__menusViejos) return opcionesForja(t, fondo, itemsOpciones(), fondoOpciones);
   const chico = H < 520, got = gotica();
   // en el teléfono (táctil y bajo) va en rejilla de tres columnas con el rótulo encima: así cada mando mide 44 puntos de
   // pantalla (en una columna de 15 filas cada fila quedaba en 18 puntos: no se podía tocar bien)

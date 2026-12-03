@@ -119,7 +119,7 @@ export function reiniciarPortada() { t0 = -1; proxRayo = 1.4; rayo = -1; trueno 
 export function durForjaTitulo() { const rv = man?.titulo?.[IDI ? 'en' : 'es']?.revelar?.['800']; return 2.2 + (rv ? rv.cuadros / rv.fps : 3); }
 
 /** Dibuja la portada. Devuelve el alfa de los botones (0 a 1) y dónde van, o null si todavía no está lista. */
-export function dibujarPortada(tReal: number): { botones: number; yBotones: number } | null {
+export function dibujarPortada(tReal: number, o: { sinTitulo?: boolean } = {}): { botones: number; yBotones: number } | null {
   prepararPortada();
   if (!portadaLista()) return null;
   if (t0 < 0) t0 = tReal;
@@ -145,7 +145,7 @@ export function dibujarPortada(tReal: number): { botones: number; yBotones: numb
     dibujarPixel(t, fondoK, gp);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     const m1 = performance.now();
-    dibujarTitulo(t - 2.2, vertical, gp.destello, gp.bocanada);
+    if (!o.sinTitulo) dibujarTitulo(t - 2.2, vertical, gp.destello, gp.bocanada);
     ctx.restore();
     medirPortada(m1 - m0, performance.now() - m1);
     return { botones: Math.min(1, Math.max(0, (t - 4) / 0.5)), yBotones: H * 0.62 };

@@ -1602,7 +1602,7 @@ function panelMenu(j: Juego, x: number, y: number) {
   marco(x, y, 320, 432); titulo(T('Pausa', 'Paused'), x, y, 320);
   texto(T('El mundo está detenido', 'The world is on hold'), x + 160, y + 62, { alin: 'center', tam: 11, color: '#a09070' });
   let yy = y + 74;
-  const op = (s: string, f: () => void) => { if (boton(s, x + 40, yy, 240, 30)) { E.clicIzq = false; f(); } yy += 34; };
+  const op = (s: string, f: () => void) => { if (boton(s, x + 40, yy, 240, 30, { gotico: !E.tactil && !(window as any).__menusViejos })) { E.clicIzq = false; f(); } yy += 34; };
   op(T('Volver al juego', 'Return to game'), () => { ui.izq = null; });
   op(T('Guardar partida', 'Save game'), () => { (ui as any).guardarAhora = true; });
   op(T('Opciones', 'Options'), () => j.eventos.push({ tipo: 'opciones' }));

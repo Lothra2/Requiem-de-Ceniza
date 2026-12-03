@@ -426,7 +426,10 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.ellipse(hx, hy, 30 * esc * 0.5, 9 * esc * 0.5, 0, 0, Math.PI * 2); ctx.fill();
       // en grande y con su equipo (retrato pintado a ese tamaño); mientras se pinta, el sprite del juego ampliado
       const ret = retratoVivo(ultimo.clase, cuerpoDe(ultimo as any), equipoVisual(ultimo as any), firmaVisual(ultimo as any));
-      if (ret?.length) { ctx.imageSmoothingEnabled = true; (ctx as any).imageSmoothingQuality = 'high'; dibujar(ctx, ret[Math.floor(t * 2.6) % ret.length], hx, hy, (esc * 1.25) / RETRATO_K); }
+      // (modo B de la prueba: el héroe del 3D en pixel, no el retrato liso del motor)
+      const retB = modoAnim() === 'b' ? cuadrosHeroe(ultimo.clase, 'muneco26', 'so') : [];
+      if (retB.length) { ctx.imageSmoothingEnabled = false; dibujar(ctx, retB[Math.floor(t * 6) % retB.length], hx, hy, Math.max(1, Math.round(esc * 1.25 / 2.6 * 2) / 2)); }
+      else if (ret?.length) { ctx.imageSmoothingEnabled = true; (ctx as any).imageSmoothingQuality = 'high'; dibujar(ctx, ret[Math.floor(t * 2.6) % ret.length], hx, hy, (esc * 1.25) / RETRATO_K); }
       else { ctx.imageSmoothingEnabled = false; dibujar(ctx, fs[Math.floor(t * 6) % fs.length], hx, hy, esc); }
     }
   }

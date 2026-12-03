@@ -790,7 +790,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     for (const [hx, hy, dest, pul, rb] of halosUmbral) { const c = colorUmbral(dest, rb).join(',');
       const g = ctx.createRadialGradient(hx, hy - 44, 6, hx, hy - 44, 64); g.addColorStop(0, `rgba(${c},${0.26 + pul * 0.1})`); g.addColorStop(0.5, `rgba(${c},0.09)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(hx, hy - 40, 44, 66, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore(); }
-  for (const [hx, hy, dest, , rb, arco] of halosUmbral) if (rb) cheuronesRumbo(hx, hy, !!arco, colorUmbral(dest, rb), rb, tiempo);
+  { const ka = aroEntra(); if (ka < 1) { ctx.save(); ctx.globalAlpha = ka; } for (const [hx, hy, dest, , rb, arco] of halosUmbral) if (rb) cheuronesRumbo(hx, hy, !!arco, colorUmbral(dest, rb), rb, tiempo); if (ka < 1) ctx.restore(); }
   // (en las películas, ui/director.ts, ningún letrero: ni de cerca ni con Alt)
   for (const sa of camCine.on ? [] : z.salidas) {
     const [px, py] = aPant(...puntoSalida(z, sa));
@@ -832,7 +832,7 @@ function umbralVivo(px: number, py: number, conArco: boolean, dest: { tipo?: str
   const c = colorUmbral(dest, rb), fuego = /infierno|lava|fragua|ceniza/.test(dest?.tema ?? '');
   const pal: 'sagrado' | 'animas' | 'infierno' | 'corona_fria' = dest?.tipo === 'pueblo' ? 'sagrado' : rb === 'bajar' || rb === 'guarida' || fuego ? 'infierno' : rb === 'subir' || rb === 'superficie' ? 'corona_fria' : dest?.tipo === 'mazmorra' ? 'animas' : 'corona_fria';
   const rgba = (a: number, k = 1) => `rgba(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)},${Math.max(0, Math.min(1, a))})`;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = aroEntra(); // (al cortar de una película al juego entra de a poco, como el aro de Thor)
   // la luz que se derrama en el piso
   const g = ctx.createRadialGradient(px, py, 3, px, py, 52); g.addColorStop(0, rgba(0.3 + pulso * 0.1)); g.addColorStop(0.5, rgba(0.1)); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py, 52, 26, 0, 0, Math.PI * 2); ctx.fill();

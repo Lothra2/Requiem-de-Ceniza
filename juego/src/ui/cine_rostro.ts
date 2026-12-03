@@ -18,8 +18,9 @@ export function rostroListo(d: DatosHeroe): boolean {
 const nrm = (a: number, b: number, c: number): [number, number, number] => { const l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l]; };
 /** La luz de la Marca sobre un cuadro: dónde (la mano del arma, un poco hacia el cuerpo y adelante) y cuánto a cada punto. */
 const rojos = new Map<string, { c: HTMLCanvasElement; base: HTMLCanvasElement }>();
-function luzMarca(q: CuadroV): { c: HTMLCanvasElement; base: HTMLCanvasElement } {
-  const k = q.atlas; const ya = rojos.get(k); if (ya) return ya;
+function luzMarca(q: CuadroV, pecho = false): { c: HTMLCanvasElement; base: HTMLCanvasElement } {
+  const k = q.atlas + (pecho ? '|pecho' : ''); const ya = rojos.get(k); if (ya) return ya;
+  if (pecho) { const r = luzPecho(q); rojos.set(k, r); if (rojos.size > 24) rojos.delete(rojos.keys().next().value!); return r; }
   const w = q.w, h = q.h, g = q.cv.getContext('2d')!, d = g.getImageData(0, 0, w, h).data;
   const rel = q.rel ? q.rel.getContext('2d')!.getImageData(0, 0, w, h).data : null;
   // la Marca: en el antebrazo del arma (la mano que sale de la hoja, corrida hacia el pecho); sin arma, a media altura
@@ -57,14 +58,51 @@ function luzMarca(q: CuadroV): { c: HTMLCanvasElement; base: HTMLCanvasElement }
 }
 
 /**
+ * La Marca en el pecho (la intro, con el héroe de muestra): una luz chica y suave en el medio del pecho que no hace hervir el
+ * grano (la tela, la malla y la piel se alumbran con su color alisado, sin normales sacadas del brillo de cada punto), la cara
+ * y lo demás en penumbra fría con sus colores, y el filo rojo del contorno de arriba (cabeza y hombros), como un canto que
+ * devuelve la luz de abajo.
+ */
+function luzPecho(q: CuadroV): { c: HTMLCanvasElement; base: HTMLCanvasElement } {
+  const w = q.w, h = q.h, d = q.cv.getContext('2d')!.getImageData(0, 0, w, h).data;
+  // el color alisado (caja de 5 x 5 sobre lo que no es transparente): la luz lo toma de ahí y el grano no late
+  const A = (x: number, y: number) => d[(y * w + x) * 4 + 3] >= 10;
+  const lis = new Float32Array(w * h * 3), R2 = 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!A(x, y)) continue; let r = 0, g = 0, b = 0, n = 0;
+    for (let yy = Math.max(0, y - R2); yy <= Math.min(h - 1, y + R2); yy++) for (let xx = Math.max(0, x - R2); xx <= Math.min(w - 1, x + R2); xx++) { const j = (yy * w + xx) * 4; if (d[j + 3] < 10) continue; r += d[j]; g += d[j + 1]; b += d[j + 2]; n++; }
+    const i = (y * w + x) * 3; lis[i] = r / n; lis[i + 1] = g / n; lis[i + 2] = b / n;
+  }
+  // dónde está la Marca: el medio del pecho
+  const mx = q.ax, my = q.ay * 0.37, R = q.ay * 0.13, cab = q.ay * 0.62;
+  const out = new ImageData(w, h), o = out.data, base = new ImageData(w, h), b = base.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4; if (d[i + 3] < 10) continue;
+    const li = (y * w + x) * 3, lr = lis[li], lg = lis[li + 1], lb = lis[li + 2];
+    // la luz: cae suave con la distancia (el núcleo chico), más arriba que abajo (sube por el pecho y se pierde en el cuello)
+    const dd = Math.hypot((x - mx) * 1.05, (y - my) * (y < my ? 0.85 : 1.25)), cae = Math.exp(-((dd / R) ** 2));
+    // el filo: lo que tiene un vacío a dos puntos, de los hombros para arriba
+    let filo = 0;
+    if (y < cab) { for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [-1, -1], [1, -1], [-2, -1], [2, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h || !A(xx, yy)) { filo = 1; break; } } filo *= Math.min(1, (cab - y) / (q.ay * 0.12)) * (x < mx ? 0.55 : 1); }
+    const kd = Math.min(1.25, cae * 1.5);
+    o[i] = Math.min(255, (lr * 1.05 + 40) * kd + 150 * filo); o[i + 1] = Math.min(255, (lg * 0.42 + 8) * kd + 34 * filo); o[i + 2] = Math.min(255, (lb * 0.26 + 2) * kd + 16 * filo); o[i + 3] = d[i + 3];
+    // la penumbra: los colores de verdad, fríos y bajos (se lee la malla, la tela y la cara)
+    b[i] = d[i] * 0.3; b[i + 1] = d[i + 1] * 0.31; b[i + 2] = d[i + 2] * 0.4; b[i + 3] = d[i + 3];
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.putImageData(out, 0, 0);
+  const bc = document.createElement('canvas'); bc.width = w; bc.height = h; bc.getContext('2d')!.putImageData(base, 0, 0);
+  return { c, base: bc };
+}
+
+/**
  * El primer plano: la figura grande, de la cabeza al pecho y la mano, en la oscuridad, alumbrada por la Marca que late (`lat`,
  * 0 a 1). `k` es la entrada (la luz sube desde el negro). Devuelve false si todavía no hay nada pintado.
  */
-export function dibujarRostro(d: DatosHeroe, tl: number, lat: number, k: number): boolean {
+export function dibujarRostro(d: DatosHeroe, tl: number, lat: number, k: number, pecho = false): boolean {
   const p = pedidoGrande(d, 2);
   const f = cercano(p, SEL_ENT + (Math.floor(tl * 6) % (SEL_N - SEL_ENT)), SEL_ENT, SEL_N); if (f === null) return false;
   const q = cuadroV(p, f); if (!q) return false;
-  const { c, base } = luzMarca(q);
+  const { c, base } = luzMarca(q, pecho);
   // a puntos enteros del aparato: la figura de algo más que la pantalla de alto (se ve de la cabeza a la cintura)
   const dev = Math.max(1, Math.round((H * RES * 1.25) / q.h)), esc = dev / RES;
   const acerca = tl * 0.6;
@@ -77,8 +115,8 @@ export function dibujarRostro(d: DatosHeroe, tl: number, lat: number, k: number)
   // un poco más encendido cerca de la Marca en el golpe del latido (el brazo arde un instante)
   ctx.restore();
   // el resplandor de la Marca en el aire (blando: es luz), donde está en la pantalla
-  const hx = q.hoja ? q.ax + q.hoja[0] : q.w * 0.5;
-  const mx = x + (hx + (q.ax - hx) * 0.5) * esc, my = y + q.ay * 0.4 * esc, R = q.h * esc * (0.18 + 0.05 * lat);
+  const hx = pecho ? q.ax : q.hoja ? q.ax + q.hoja[0] : q.w * 0.5;
+  const mx = x + (pecho ? q.ax : hx + (q.ax - hx) * 0.5) * esc, my = y + q.ay * (pecho ? 0.37 : 0.4) * esc, R = q.h * esc * (pecho ? 0.1 + 0.03 * lat : 0.18 + 0.05 * lat);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(mx, my, 0, mx, my, R); g.addColorStop(0, `rgba(255,70,24,${0.32 * k * (0.5 + 0.6 * lat)})`); g.addColorStop(1, 'rgba(120,10,0,0)');
   ctx.fillStyle = g; ctx.fillRect(mx - R, my - R, R * 2, R * 2); ctx.restore();

@@ -164,7 +164,7 @@ function cieloAbre(tl: number, dur: number) {
   if (!lzC) lzC = document.createElement('canvas'); if (lzC.width !== Wl || lzC.height !== Hl) { lzC.width = Wl; lzC.height = Hl; }
   const q = lzC.getContext('2d')!; q.imageSmoothingEnabled = false; q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
   // la cámara: arriba con la herida en el tercio de arriba, y desde los 3,6 s baja despacio hasta el valle
-  const baja = Math.max(0, Math.min(1, (tl - 4.4) / (dur - 4.5))), eb = baja * baja * (3 - 2 * baja);
+  const baja = Math.max(0, Math.min(1, (tl - 3.4) / (dur - 3.4))), eb = 0.45 * baja * baja * (3 - 2 * baja);
   const yTop = Math.max(0, Math.min(SH - Hl, GY - Hl * 0.34)), yBot = SH - Hl;
   const x0 = Math.round(Math.max(0, Math.min(SW - Wl, GX - Wl * 0.55 - tl * 4))), y0 = Math.round(yTop + (yBot - yTop) * eb);
   const abre = Math.max(0, Math.min(1, (tl - 1.5) / 1.4)), rojo = Math.min(1, abre * 1.3);
@@ -200,6 +200,19 @@ function cieloAbre(tl: number, dur: number) {
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lzC, 0, 0, Wl, Hl, 0, 0, Wl * s, Hl * s); ctx.restore();
   // el fogonazo de cada relámpago
   for (const t0 of [1.95, 3.15, 5.0]) { const u = tl - t0; if (u >= 0 && u < 0.25) fogonazo((0.25 - u) / 0.25 * (t0 < 2 ? 0.35 : 0.2), '255,200,170'); }
+}
+
+/**
+ * La herida reflejada en el valle: la grieta de la portada dada vuelta y aplastada sobre la nieve (como en hielo mojado), en el
+ * pase del mundo, a puntos enteros y sumada; late con la herida.
+ */
+function grietaEnNieve(e: EstadoToma, tl: number, x: number, y: number, k: number) {
+  const gi = cieloImg('grieta_luz.png'); if (!gi || k <= 0.01) return;
+  const [px, py] = aPant(e.ax + x, e.ay + y), bw = 197, bh = 137, bx = 1262, by = 127, lat = 0.75 + 0.25 * Math.sin(tl * 9) * Math.sin(tl * 3.3);
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, k) * 0.55 * lat;
+  ctx.translate(Math.round(px), Math.round(py)); ctx.scale(1.4, -0.42);
+  ctx.drawImage(gi, bx, by, bw, bh, -bw / 2, -bh / 2, bw, bh);
+  ctx.restore();
 }
 
 // ------------------------------------------------------------------ lo que mira desde el fondo del pozo
@@ -331,10 +344,26 @@ const tomasIntro: Toma[] = [
   },
   {
     // la noche de la última cosecha: el cielo de la portada, la herida que se abre, los relámpagos, y la cámara que baja al valle
-    id: 'cielo', dur: 7.2, entra: 0.5, sale: 0.4,
+    id: 'cielo', dur: 5.6, entra: 0.5, sale: 0.4,
     sonidos: [{ t: 0, id: 'cielo_abre', cine: true }, { t: 1.95, id: 'trueno', vol: 1 }, { t: 3.15, id: 'trueno', vol: 0.7 }, { t: 5.0, id: 'trueno', vol: 0.55 }],
     pantalla: (e, tl) => { cieloAbre(tl, e.toma.dur); },
-    textos: [L(3, 2.3, 6.3)],
+    textos: [L(3, 2.3, 5.4)],
+  },
+  {
+    // y el cielo que se abrió, visto desde abajo: el mismo valle de la primera toma, ahora bajo la luz roja de la herida, con la
+    // grieta reflejada en la nieve y un relámpago que lo blanquea
+    id: 'valle_rojo', dur: 3.6, zona: 'a1_paramo', ancla: anclaValle, entra: 0, sale: 0.4, oscuridad: 0.72, hundir: 0.3,
+    preparar: (e) => { tiempo(e, { nieve: true }); sinMuerte(e); repisar(e, /^par_suelo$/, 'nieve'); if (e.z) { e.z.objetos = e.z.objetos.filter((o) => !/par_decal|hierba|pasto|juncos|brezo/.test(o.id)); olvidarCubetas(e.z); } despejar(e, 0, 0, 3); },
+    cam: [{ t: 0, x: 2.5, y: 2.5, alt: 150, zoom: 0.9, fy: 0.62 }, { t: 3.6, x: 1.5, y: 1.5, alt: 120, c: 'suave' }],
+    luces: [
+      { id: 'herida', color: [255, 60, 24], claves: [{ t: 0, x: -10, y: -10, z: 700, r: 1400, k: 0.9 }, { t: 3.6, k: 0.75 }] },
+      { id: 'luna', color: [130, 120, 150], claves: [{ t: 0, x: 0, y: 0, z: 500, r: 900, k: 0.3 }] },
+    ],
+    sonidos: [{ t: 0.7, id: 'trueno', vol: 0.8 }],
+    temblores: [[0.7, 0.5, 2]],
+    paso: (_e, _tl, dt) => { nieve(_e, dt, 120); },
+    mundo: (e, tl) => grietaEnNieve(e, tl, 1.5, 3.5, Math.min(1, tl / 0.6)),
+    pantalla: (_e, tl) => { resplandorArriba(0.75); const u = tl - 0.7; if (u >= 0 && u < 0.3) fogonazo((0.3 - u) / 0.3 * 0.3, '255,200,170'); },
   },
   {
     // la brasa cae, lenta, como un cometa: cruza el cielo del cuadro desde arriba a la izquierda hasta las agujas de Santa Oria
@@ -432,7 +461,7 @@ const tomasIntro: Toma[] = [
     sonidos: [...[0.6, 1.7, 2.8, 3.9, 5.0, 6.1, 7.2].map((t, i) => ({ t, id: 'latido', cine: true, vol: 0.8 + i * 0.08 }))],
     pantalla: (e, tl) => {
       ctx.save(); ctx.fillStyle = '#030202'; ctx.fillRect(0, 0, W, H); ctx.restore();
-      dibujarRostro(e.heroe, tl, latido(tl - 0.6), Math.min(1, tl / 1.4));
+      dibujarRostro(e.heroe, tl, latido(tl - 0.6), Math.min(1, tl / 1.4), true);
       const ch: { x: number; y: number; v: number; s: number }[] = (e.mem.chispas ??= []);
       if (ch.length < 34 && Math.random() < 0.45) ch.push({ x: W * (0.3 + Math.random() * 0.4), y: H, v: 20 + Math.random() * 40, s: Math.random() < 0.3 ? 2 : 1 });
       ctx.save(); ctx.globalCompositeOperation = 'lighter';

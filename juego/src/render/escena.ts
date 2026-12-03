@@ -1115,6 +1115,8 @@ const ambJefe: { k: number; m: { x: number; y: number; v: number; f: number; s: 
 // eran miles por cuadro) y los rasgos que salen del nombre se calculan una vez por objeto, no en cada cuadro.
 const CUB = 8;
 const cubetas = new WeakMap<object, { n: number; W: number; H: number; c: (typeof objsTipo)[] }>();
+/** Al volver de una película que termina en el juego (la llegada), el aro de los aliados entra de a poco (1,2 s), no de golpe. */
+const aroEntra = () => { const t0 = (window as any).__finCineJuego as number | undefined; return t0 ? Math.min(1, Math.max(0, (performance.now() - t0) / 1200)) : 1; };
 /** Las películas cambian los objetos de su copia de la zona (sacan lo que tapa, ponen velas): que las cubetas se rearmen. */
 export function olvidarCubetas(z: object) { cubetas.delete(z); }
 let objsTipo: any[] = [];
@@ -1331,7 +1333,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (!e.muerto && (e as any).dueno && !camCine.on) {
     // (el collar de Thor se ve: el aro toma el color de su rareza y una gema le brilla al cuello)
     const thor = (e as any).invocaId === 'thor', col = thor ? (j.heroe.d as any).thor?.collar : null, cCol = !col ? null : col.rareza === 'legendario' ? '255,140,40' : col.rareza === 'unico' ? '230,190,90' : col.rareza === 'raro' ? '255,240,110' : '110,170,255';
-    const c = thor ? cCol ?? '255,205,120' : aroInvocado(e) ?? '120,225,150', rr = 13 * Math.max(0.8, esc), kk = 0.5 + 0.2 * Math.sin(tiempo * 3 + e.x);
+    const c = thor ? cCol ?? '255,205,120' : aroInvocado(e) ?? '120,225,150', rr = 13 * Math.max(0.8, esc), kk = (0.5 + 0.2 * Math.sin(tiempo * 3 + e.x)) * aroEntra();
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const ga = ctx.createRadialGradient(px, py, rr * 0.3, px, py, rr); ga.addColorStop(0, `rgba(${c},0)`); ga.addColorStop(0.75, `rgba(${c},${0.22 * kk})`); ga.addColorStop(1, `rgba(${c},0)`);
     ctx.fillStyle = ga; ctx.beginPath(); ctx.ellipse(px, py, rr, rr / 2, 0, 0, Math.PI * 2); ctx.fill();

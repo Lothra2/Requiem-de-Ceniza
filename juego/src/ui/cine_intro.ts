@@ -151,108 +151,256 @@ function fogonazo(k: number, color = '255,90,40') { if (k <= 0.01) return; ctx.s
 const VELAS_HERMANOS: [number, number][] = [[-1.4, -0.4], [0.4, -1.6], [1.3, 0.8], [-0.4, 1.8], [2.4, -0.6], [-2.2, 1.0]];
 const HERMANOS: [number, number][] = [[-1.4, -0.4], [0.4, -1.6], [1.3, 0.8], [-0.4, 1.8], [2.4, -0.6], [-2.2, 1.0]];
 
+// ------------------------------------------------------------------ el cielo que se abre (la misma noche pintada de la portada)
+// El mundo de juego no tiene cielo: la toma del cielo es una capa de pantalla con el cielo de pixel de la portada (las mismas capas
+// horneadas: la noche con su luna, el gas en dos alturas que ahora corre con la tormenta, los montes del valle y la niebla) y su
+// grieta, que acá se abre del todo: crece a puntos enteros, tiñe las nubes de rojo, suelta relámpagos y la cámara baja al valle.
+const RAIZ_CIELO = BASE + 'portada/pixel/';
+const imgCielo = new Map<string, HTMLImageElement>();
+const cieloImg = (a: string) => { let im = imgCielo.get(a); if (!im) { im = new Image(); im.decoding = 'async'; im.src = RAIZ_CIELO + a; imgCielo.set(a, im); } return im.complete && im.naturalWidth ? im : null; };
+const CAPAS_CIELO = ['cielo.png', 'gas_alto.png', 'montes.png', 'gas_bajo.png', 'niebla.png', 'grieta_luz.png'];
+export const cieloListo = () => CAPAS_CIELO.every((a) => !!cieloImg(a));
+let lzC: HTMLCanvasElement | null = null, rojoGas = new Map<string, HTMLCanvasElement>();
+/** El gas teñido de la luz de la herida (una vez por capa). */
+function gasRojo(a: string): HTMLCanvasElement | null {
+  const ya = rojoGas.get(a); if (ya) return ya; const im = cieloImg(a); if (!im) return null;
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d')!;
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#c8381a'; g.globalAlpha = 0.85; g.fillRect(0, 0, c.width, c.height);
+  rojoGas.set(a, c); return c;
+}
+/** Un relámpago quebrado de la herida al valle (puntos de la escena, con su semilla). */
+function rayoCielo(sem: number, x0: number, y0: number, y1: number): [number, number][] {
+  let s = sem; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const P: [number, number][] = [[x0, y0]]; let x = x0, y = y0;
+  while (y < y1) { y += 6 + r() * 14; x += (r() - 0.5) * 26; P.push([Math.round(x), Math.round(y)]); }
+  return P;
+}
+function cieloAbre(tl: number, dur: number) {
+  ctx.save(); ctx.fillStyle = '#060608'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  if (!cieloListo()) return;
+  const DW = ctx.canvas.width, DH = ctx.canvas.height, SW = 1920, SH = 816, GX = 1360, GY = 195;
+  const s = Math.max(1, Math.round(DH / 400)), Wl = Math.min(SW, Math.ceil(DW / s)), Hl = Math.min(SH, Math.ceil(DH / s));
+  if (!lzC) lzC = document.createElement('canvas'); if (lzC.width !== Wl || lzC.height !== Hl) { lzC.width = Wl; lzC.height = Hl; }
+  const q = lzC.getContext('2d')!; q.imageSmoothingEnabled = false; q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
+  // la cámara: arriba con la herida en el tercio de arriba, y desde los 3,6 s baja despacio hasta el valle
+  const baja = Math.max(0, Math.min(1, (tl - 3.6) / (dur - 3.8))), eb = baja * baja * (3 - 2 * baja);
+  const yTop = Math.max(0, Math.min(SH - Hl, GY - Hl * 0.34)), yBot = SH - Hl;
+  const x0 = Math.round(Math.max(0, Math.min(SW - Wl, GX - Wl * 0.55 - tl * 4))), y0 = Math.round(yTop + (yBot - yTop) * eb);
+  const abre = Math.max(0, Math.min(1, (tl - 1.5) / 1.4)), rojo = Math.min(1, abre * 1.3);
+  const pega = (a: string, alfa = 1, deriva = 0, sumar = false, im0?: HTMLCanvasElement | HTMLImageElement | null) => {
+    const im = im0 ?? cieloImg(a); if (!im || alfa <= 0.003) return; q.globalAlpha = Math.min(1, alfa); q.globalCompositeOperation = sumar ? 'lighter' : 'source-over';
+    const w = (im as any).naturalWidth ?? im.width;
+    if (deriva) { const d = Math.round(((tl * deriva) % w + w) % w); q.drawImage(im, -x0 + d - w, -y0); q.drawImage(im, -x0 + d, -y0); } else q.drawImage(im, -x0, -y0);
+    q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
+  };
+  pega('cielo.png');
+  // la herida: la grieta de la portada, a puntos de 2 y después de 3 de la escena, cada vez más abierta
+  const gi = cieloImg('grieta_luz.png');
+  if (gi && abre > 0) {
+    const k = abre < 0.5 ? 2 : 3, bw = 197, bh = 137, bx = 1262, by = 127, lat = 0.8 + 0.2 * Math.sin(tl * 9) * Math.sin(tl * 3.3);
+    q.globalCompositeOperation = 'lighter'; q.globalAlpha = Math.min(1, 0.4 + abre) * lat;
+    q.drawImage(gi, bx, by, bw, bh, Math.round(GX - x0 - (bw * k) / 2), Math.round(GY - y0 - (bh * k) / 2), bw * k, bh * k);
+    q.globalAlpha = 0.5 * abre; q.drawImage(gi, bx, by, bw, bh, Math.round(GX - x0 - (bw * k) / 2), Math.round(GY - y0 - (bh * k) / 2) + 1, bw * k, bh * k);
+    q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
+  }
+  // el gas corre con la tormenta, y donde lo alcanza la luz de la herida se pone rojo
+  pega('gas_alto.png', 1, -16); pega('gas_alto.png', rojo * 0.7, -16, false, gasRojo('gas_alto.png'));
+  pega('montes.png'); pega('gas_bajo.png', 1, -26); pega('gas_bajo.png', rojo * 0.55, -26, false, gasRojo('gas_bajo.png')); pega('niebla.png', 0.9, 14);
+  // la luz de la herida en el aire (blanda: es luz)
+  if (abre > 0) { q.globalCompositeOperation = 'lighter'; const R = 160 + 260 * abre, g = q.createRadialGradient(GX - x0, GY - y0, 0, GX - x0, GY - y0, R); g.addColorStop(0, `rgba(255,90,30,${0.35 * abre})`); g.addColorStop(0.4, `rgba(160,30,12,${0.18 * abre})`); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, Wl, Hl); q.globalCompositeOperation = 'source-over'; }
+  // los relámpagos: de la herida al valle, un cuadro blanco y tres que se apagan en rojo
+  for (const [t0, sem] of [[1.95, 7], [3.15, 31], [5.0, 53]] as [number, number][]) {
+    const u = tl - t0; if (u < 0 || u > 0.32) continue;
+    const P = rayoCielo(sem, GX - x0 + (sem % 5) * 6 - 12, GY - y0 + 20, SH - y0 - 150);
+    q.fillStyle = u < 0.06 ? '#fff6e0' : u < 0.16 ? '#ffb070' : '#b8381a';
+    for (let n = 1; n < P.length; n++) { const [ax, ay] = P[n - 1], [bx, by] = P[n], L = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay))); for (let m = 0; m <= L; m++) { const xx = Math.round(ax + ((bx - ax) * m) / L), yy = Math.round(ay + ((by - ay) * m) / L); q.fillRect(xx - 1, yy, u < 0.1 ? 2 : 1, 1); } }
+  }
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lzC, 0, 0, Wl, Hl, 0, 0, Wl * s, Hl * s); ctx.restore();
+  // el fogonazo de cada relámpago
+  for (const t0 of [1.95, 3.15, 5.0]) { const u = tl - t0; if (u >= 0 && u < 0.25) fogonazo((0.25 - u) / 0.25 * (t0 < 2 ? 0.35 : 0.2), '255,200,170'); }
+}
+
+// ------------------------------------------------------------------ lo que mira desde el fondo del pozo
+// Una cara enorme apenas sugerida: la luz roja del latido le enciende el canto de abajo de la frente y los pómulos (en trama, a
+// puntos del mundo), y los ojos, almendras con el párpado de arriba pesado que se abre de a poco, el iris de brasa que se enfría
+// hacia el canto, la pupila de raya que se cierra cuando la luz late y el brillo húmedo. Todo en el pase del mundo.
+function caraPozo(e: EstadoToma, tl: number, t0: number, lat: number) {
+  const k = Math.max(0, Math.min(1, (tl - t0) / 2.2)); if (k <= 0) return;
+  const [px, py] = aPant(e.ax, e.ay), cy = Math.round(py - 150), sep = 34;
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  // la forma: un óvalo enorme más oscuro que la roca, con el canto de abajo (frente y pómulos) que la luz del piso enciende en trama
+  const RX = 150, RY = 110, luz = (0.25 + 0.75 * lat) * k;
+  for (let y = -RY; y <= RY; y += 2) for (let x = -RX; x <= RX; x += 2) {
+    const d = (x / RX) ** 2 + (y / RY) ** 2; if (d > 1) continue;
+    const borde = d > 0.82, abajo = y > 0 ? y / RY : 0, b = BAYER[(((y >> 1) & 3) * 4) + ((x >> 1) & 3)];
+    // el hueco de los ojos y el puente de la nariz: lo más hondo no recibe luz
+    const cuenca = Math.min(Math.hypot((x - sep) / 30, (y - 6) / 18), Math.hypot((x + sep) / 30, (y - 6) / 18)) < 1;
+    let col: string | null = null, a = 0;
+    if (!cuenca && borde && y > -RY * 0.2 && b < luz * (0.5 + abajo)) { col = '#6a1408'; a = 0.9; }
+    else if (!cuenca && abajo > 0.15 && b < luz * abajo * 0.7) { col = '#2c0806'; a = 0.85; }
+    else if (b < 0.55 * k) { col = '#050203'; a = 0.6; }
+    if (col) { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(px + x, cy + y, 2, 2); }
+  }
+  ctx.globalAlpha = 1;
+  // los ojos
+  const ab = Math.min(1, Math.max(0, (tl - t0 - 0.6) / 1.4)), parpado = ab < 1 ? ab : 1 - 0.85 * Math.max(0, Math.sin((tl - t0) * 0.9) > 0.992 ? 1 : 0);
+  for (const s of [-1, 1]) {
+    const ex = px + s * sep, ey = cy + 6, L = 19, Hmax = 9;
+    for (let i = -L; i <= L; i++) {
+      const u = i / L, inner = s * u < 0; // el lagrimal (hacia el medio) más bajo y en punta
+      const arr = Hmax * parpado * Math.pow(Math.max(0, 1 - u * u), inner ? 1.1 : 0.7), abj = Hmax * 0.55 * Math.pow(Math.max(0, 1 - u * u), 0.9);
+      const y0 = Math.round(ey - arr + (inner ? 1 : 0)), y1 = Math.round(ey + abj * (0.4 + 0.6 * parpado));
+      if (y1 <= y0) { ctx.fillStyle = '#3a0a05'; ctx.fillRect(ex + i, ey, 1, 1); continue; }
+      for (let y = y0; y <= y1; y++) {
+        const v = (y - ey) / Hmax, r = Math.hypot(u * 1.15, v * 1.6);
+        const pup = Math.abs(i) <= Math.max(1, Math.round(2.2 - lat * 1.2)) && Math.abs(v) < 0.95 * parpado;
+        let c = r < 0.28 ? '#ffe7a0' : r < 0.55 ? '#ffb040' : r < 0.8 ? '#d0561a' : '#7c1a08';
+        if (pup) c = '#120202';
+        if (y === y0) c = '#2a0603'; // el canto del párpado de arriba: corta el ojo
+        ctx.fillStyle = c; ctx.fillRect(ex + i, y, 1, 1);
+      }
+      // el párpado de abajo, encendido por la luz que viene del piso
+      ctx.fillStyle = '#8a2a0e'; ctx.fillRect(ex + i, y1 + 1, 1, 1);
+    }
+    // el brillo húmedo, arriba hacia afuera
+    if (parpado > 0.5) { ctx.fillStyle = '#fffbe8'; ctx.fillRect(ex + s * 5, ey - 5, 2, 1); ctx.fillRect(ex + s * 5, ey - 4, 1, 1); }
+  }
+  // un resplandor rojo hondo alrededor de los ojos (blando: es luz)
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(px, cy + 6, 0, px, cy + 6, 120); g.addColorStop(0, `rgba(180,40,12,${0.28 * k * (0.6 + 0.4 * lat)})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(px - 120, cy - 114, 240, 240);
+  ctx.restore();
+}
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+
+// ------------------------------------------------------------------ el campanil
+/** Dónde va el campanil de Santa Oria: a la izquierda de la fachada (desde la cámara), en lo abierto. */
+const anclaCampanil = (z: Zona): [number, number] => { const [fx, fy] = anclaFachada(z); return abierto(z, fx - 7, fy + 4, 5); };
+/** Pone el campanil en la copia de la zona (una vez) y lo devuelve. */
+function ponerCampanil(e: EstadoToma, x: number, y: number) {
+  const z = e.z; if (!z) return null; let o = z.objetos.find((q) => q.id === 'cine_campanil') as any;
+  if (!o) { o = { id: 'cine_campanil', v: 's0', cx: Math.floor(x), cy: Math.floor(y), hw: 5, hh: 2, bloquea: false }; z.objetos = z.objetos.filter((q) => Math.hypot(q.cx - x, q.cy - y) > 3.5 || /catedral|muro|verja/.test(q.id)); z.objetos.push(o); olvidarCubetas(z); }
+  return o;
+}
+/** Las campanas se mecen: el cuadro del vaivén según el tiempo (`per` segundos la vuelta). */
+const mecer = (o: any, tl: number, per: number) => { if (o) o.v = 's' + (Math.floor((tl / per) * 8) % 8); };
+/** Un piso de la copia de la zona a otro (la nieve del valle, el claustro sin la sangre pintada). */
+function repisar(e: EstadoToma, de: RegExp, a: string | null, v?: number) { const z = e.z; if (!z) return; for (const p of z.pisos) if (p && de.test(p.id)) { if (a) p.id = a; if (v !== undefined) p.v = v; } }
+/** Piedras que saltan del golpe: pedazos de losa que suben y caen rebotando. */
+function piedras(e: EstadoToma, n: number) {
+  const j = e.j; if (!j) return;
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 4; j.particulas.push({ x: e.ax + Math.cos(a) * 0.4, y: e.ay + Math.sin(a) * 0.4, z: 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 60 + Math.random() * 120, t: 0, dur: 2.2 + Math.random(), color: Math.random() < 0.5 ? '#6e6660' : '#4a443f', tam: Math.random() < 0.4 ? 3 : 2, grav: 300, tipo: 'ceniza' } as any); }
+}
+/** El aliento que sale de alguien con frío (una bocanada cada tanto). */
+function aliento(e: EstadoToma, id: string, tl: number, dt: number) {
+  const m = e.actores.get(id) as any, j = e.j; if (!m || !j) return; const f = (tl * 0.8) % 1;
+  if (f < 0.25 && Math.random() < dt * 30) j.particulas.push({ x: m.x + 0.25, y: m.y + 0.25, z: 36, vx: 0.25, vy: 0.1, vz: 3, t: 0, dur: 1.4, color: '#c8ccd6', tam: 1.5, grav: -2, tipo: 'ceniza' } as any);
+}
+/** Un punto del camino empedrado cerca del medio del mapa (el valle de lejos, sin el borde negro del mapa). */
+const anclaValle = (z: Zona): [number, number] => {
+  let mejor: [number, number] = [z.W / 2, z.H / 2], d0 = 1e9;
+  for (let ty = 0; ty < z.th; ty++) for (let tx = 0; tx < z.tw; tx++) { const p = z.pisos[ty * z.tw + tx]; if (!p || !/empedrado|camino/.test(p.id)) continue; const d = Math.hypot(tx * 5 + 2.5 - z.W / 2, ty * 5 + 2.5 - z.H / 2); if (d < d0) { d0 = d; mejor = [tx * 5 + 2.5, ty * 5 + 2.5]; } }
+  return abierto(z, mejor[0], mejor[1], 4);
+};
+
 const tomasIntro: Toma[] = [
   {
-    // el valle antes: el páramo en paz bajo la nieve fina; la cámara corre despacio por el camino
-    id: 'valle', dur: 8, zona: 'a1_paramo', ancla: anclaCruz, entra: 2.2, sale: 0.8, oscuridad: 0.52, hundir: 0.28, sinClima: ['fx_lluvia'],
-    preparar: (e) => { tiempo(e, { nieve: true }); sinMuerte(e); },
-    cam: [{ t: 0, x: 6, y: 11, alt: 100, zoom: 0.9, fy: 0.6 }, { t: 8, x: 2.4, y: 6.4, alt: 120, c: 'suave' }],
-    luces: [{ id: 'luna', color: [170, 185, 230], claves: [{ t: 0, x: 0, y: 0, z: 500, r: 900, k: 0.6 }] }],
+    // el valle antes, en invierno: el páramo blanco de nieve que cae, un hermano que vuelve por el camino echando vaho
+    id: 'valle', dur: 8, zona: 'a1_paramo', ancla: anclaValle, objetos: ['cine_campanil|s0'], entra: 2.2, sale: 0.8, oscuridad: 0.42, hundir: 0.22,
+    preparar: (e) => { tiempo(e, { nieve: true }); sinMuerte(e); repisar(e, /^par_suelo$/, 'nieve'); if (e.z) { e.z.objetos = e.z.objetos.filter((o) => !/par_decal|hierba|pasto|juncos|brezo/.test(o.id)); olvidarCubetas(e.z); } despejar(e, 0, 0, 3); },
+    cam: [{ t: 0, x: 4, y: 4, alt: 70, zoom: 1.1, fy: 0.55 }, { t: 8, x: 0.5, y: 1.5, alt: 60, c: 'suave' }],
+    actores: [{ ...MONJE('m', 2.5, 3.5, { dx: -3.2, dy: -2.4, t1: 8 }), sombra: ['#0e0906', 0.45] as [string, number] }],
+    luces: [{ id: 'luna', color: [190, 205, 240], claves: [{ t: 0, x: 0, y: 0, z: 500, r: 900, k: 0.7 }] }, { id: 'vela', color: [255, 170, 90], titila: 0.2, claves: [{ t: 0, x: 2.8, y: 3.8, z: 30, r: 80, k: 0.6 }, { t: 8, x: -0.4, y: 1.4, c: 'lineal' }] }],
     sonidos: [{ t: 0, id: 'organo_valle', cine: true }],
-    paso: (e, _tl, dt) => { seguirCam(e); nieve(e, dt, 140); },
+    paso: (e, tl, dt) => { seguirCam(e); nieve(e, dt, 160); aliento(e, 'm', tl, dt); },
     textos: [L(0, 1.4, 7.4)],
   },
   {
-    // Santa Oria al alba: la catedral entera en su camposanto y los hermanos que suben con sus velas a la puerta; las campanas
-    id: 'abadia', dur: 8.5, zona: 'a1_cementerio', ancla: anclaFachada, objetos: CATEDRAL_ENTERA, entra: 0.8, sale: 0.7, oscuridad: 0.5, hundir: 0.3,
-    preparar: (e) => { tiempo(e, null); sinMuerte(e); if (e.z) { catedralEntera(e.z); despejarPiezas(e.z, 'a1_abadia1'); despejar(e, 0.4, 5, 4); } },
-    cam: [{ t: 0, x: 5, y: 7, alt: 200, zoom: 0.9, fy: 0.55 }, { t: 8.5, x: 3, y: 4.5, alt: 250, c: 'suave' }],
+    // Santa Oria al alba: el campanil de madera con sus tres campanas que se mecen, la catedral entera detrás y los hermanos que
+    // suben con sus velas a la puerta
+    id: 'abadia', dur: 8.5, zona: 'a1_cementerio', ancla: anclaFachada, objetos: [...CATEDRAL_ENTERA, ...Array.from({ length: 8 }, (_, i) => 'cine_campanil|s' + i)], entra: 0.8, sale: 0.7, oscuridad: 0.5, hundir: 0.28,
+    preparar: (e) => { tiempo(e, null); sinMuerte(e); if (e.z) { catedralEntera(e.z); despejarPiezas(e.z, 'a1_abadia1'); despejar(e, 0.4, 5, 4); const [cx, cy] = anclaCampanil(e.z); e.mem.camp = ponerCampanil(e, cx, cy); } },
+    cam: [{ t: 0, x: -3, y: 6, alt: 150, zoom: 1.1, fy: 0.55 }, { t: 8.5, x: 0, y: 4, alt: 230, c: 'suave' }],
     actores: [MONJE('m1', 0.9, 7.4, { dx: -0.5, dy: -4.2, t1: 8.5 }), MONJE('m2', -0.4, 8.6, { dx: -0.5, dy: -4.2, t1: 8.5 }), MONJE('m3', 1.0, 9.8, { dx: -0.5, dy: -4.2, t1: 8.5 }), MONJE('m4', -0.2, 11.0, { dx: -0.5, dy: -4.2, t1: 8.5 })],
     focos: [{ de: [0, 0], z: 240, r: 460, k: 0.6 }, { de: 'm2', z: 30, r: 180, k: 0.7 }],
     luces: [
-      { id: 'alba', color: [200, 175, 170], claves: [{ t: 0, x: 8, y: 8, z: 420, r: 900, k: 0.42 }] },
+      { id: 'alba', color: [200, 175, 170], claves: [{ t: 0, x: 8, y: 8, z: 420, r: 900, k: 0.45 }] },
       { id: 'velas', color: [255, 170, 90], sombra: true, titila: 0.15, claves: [{ t: 0, x: 0.4, y: 8.6, z: 34, r: 140, k: 0.7 }, { t: 8.5, x: -0.1, y: 4.4, c: 'lineal' }] },
     ],
-    sonidos: [{ t: 0.2, id: 'canto_alba', cine: true }, { t: 1.7, id: 'campana', cine: true }, { t: 4.0, id: 'campana', cine: true, tono: 0.94 }, { t: 6.3, id: 'campana', cine: true, tono: 0.89 }],
+    sonidos: [{ t: 0.2, id: 'canto_alba', cine: true }, { t: 0.8, id: 'campana', cine: true }, { t: 2.4, id: 'campana', cine: true, tono: 0.94 }, { t: 4.0, id: 'campana', cine: true, tono: 0.89 }, { t: 5.6, id: 'campana', cine: true }],
+    paso: (e, tl) => mecer(e.mem.camp, tl, 3.2),
     textos: [L(1, 1.0, 8.0)],
   },
   {
-    // la nave de noche: los hermanos de pie en silencio con sus velas, mirando el altar; la cámara pasa entre ellos
-    id: 'hermanos', dur: 7.5, zona: 'a1_abadia1', ancla: anclaAbierta, entra: 0.7, sale: 0.7, oscuridad: 0.9, hundir: 0.55,
+    // la nave de noche: los hermanos de pie en silencio con sus velas, mirando el altar
+    id: 'hermanos', dur: 7.5, zona: 'a1_abadia1', ancla: anclaAbierta, entra: 0.7, sale: 0.7, oscuridad: 0.88, hundir: 0.5,
     preparar: (e) => { sinMuerte(e); despejar(e, 0, 0, 4.5, /muro|columna|pilar/); },
-    cam: [{ t: 0, x: 3.2, y: 2.6, alt: 40, zoom: 2.2, fy: 0.56 }, { t: 7.5, x: 1.6, y: 1.0, alt: 44, c: 'suave' }],
-    actores: HERMANOS.map(([x, y], i) => ({ ...MONJE('h' + i, x, y, { mira: [-6, -6] }), sombra: ['#0a0604', 0.72] as [string, number] })),
-    focos: [{ de: [0.3, 0.2], z: 30, r: 220 }],
+    cam: [{ t: 0, x: 4.2, y: 3.4, alt: 44, zoom: 1.6, fy: 0.56 }, { t: 7.5, x: 2.4, y: 1.6, alt: 48, c: 'suave' }],
+    actores: HERMANOS.map(([x, y], i) => ({ ...MONJE('h' + i, x, y, { mira: [-6, -6] }), sombra: ['#0a0604', 0.6] as [string, number] })),
+    focos: [{ de: [0.3, 0.2], z: 30, r: 240 }],
     luces: [
-      ...HERMANOS.map(([x, y], i) => ({ id: 'vela' + i, color: [255, 150, 70] as [number, number, number], titila: 0.2, claves: [{ t: 0, x: x + 0.35, y: y + 0.35, z: 26, r: 56, k: 0.45 }] })),
-      { id: 'frio', color: [100, 120, 180], claves: [{ t: 0, x: -3, y: -3, z: 220, r: 300, k: 0.2 }] },
+      ...HERMANOS.map(([x, y], i) => ({ id: 'vela' + i, color: [255, 150, 70] as [number, number, number], titila: 0.2, claves: [{ t: 0, x: x + 0.35, y: y + 0.35, z: 26, r: 60, k: 0.5 }] })),
+      { id: 'frio', color: [100, 120, 180], claves: [{ t: 0, x: -3, y: -3, z: 220, r: 300, k: 0.22 }] },
     ],
     sonidos: [{ t: 0, id: 'sub', cine: true, vol: 0.5 }],
     textos: [L(2, 0.9, 7.1)],
   },
   {
-    // la noche de la última cosecha: tormenta sobre el páramo, y desde arriba (fuera del cuadro) una luz roja que lo baña todo
-    // y echa las sombras hacia abajo: el cielo se abrió; los cuervos se espantan
-    id: 'cielo', dur: 6.5, zona: 'a1_paramo', ancla: anclaCruz, entra: 0.5, sale: 0.3, oscuridad: 0.86, hundir: 0.25,
-    preparar: (e) => tiempo(e, null),
-    cam: [{ t: 0, x: 2, y: 6, alt: 110, zoom: 1.2, fy: 0.6 }, { t: 6.5, x: 1.6, y: 5.2, alt: 150, c: 'sale' }],
-    luces: [
-      { id: 'cielo', color: [255, 60, 24], sombra: true, claves: [{ t: 0, x: -8, y: -8, z: 700, r: 1400, k: 0 }, { t: 1.9, k: 0 }, { t: 2.0, k: 1.0, c: 'entra' }, { t: 3.2, k: 0.7 }, { t: 6.5, k: 0.65 }] },
-      { id: 'luna', color: [110, 120, 170], claves: [{ t: 0, x: 4, y: 4, z: 400, r: 700, k: 0.25 }, { t: 2.0, k: 0.05 }] },
-    ],
-    sonidos: [{ t: 0, id: 'cielo_abre', cine: true }, { t: 1.95, id: 'trueno', vol: 1 }],
-    temblores: [[1.95, 0.7, 4]],
-    paso: (e, tl) => { vez(e, 'soltar_cuervos', tl, 2.05, () => soltarCuervos(e, 0, 0, 14)); },
-    mundo: (e, _tl, dt) => dibujarCuervos(e, dt),
-    pantalla: (_e, tl) => { resplandorArriba(tl < 1.9 ? 0 : Math.min(1, (tl - 1.9) / 0.3) * (0.75 + 0.25 * Math.sin(tl * 7))); fogonazo(tl > 1.95 && tl < 2.3 ? (2.3 - tl) / 0.35 * 0.22 : 0); },
-    textos: [L(3, 2.4, 6.3)],
+    // la noche de la última cosecha: el cielo de la portada, la herida que se abre, los relámpagos, y la cámara que baja al valle
+    id: 'cielo', dur: 6.5, entra: 0.5, sale: 0.4,
+    sonidos: [{ t: 0, id: 'cielo_abre', cine: true }, { t: 1.95, id: 'trueno', vol: 1 }, { t: 3.15, id: 'trueno', vol: 0.7 }, { t: 5.0, id: 'trueno', vol: 0.55 }],
+    pantalla: (e, tl) => { cieloAbre(tl, e.toma.dur); },
+    textos: [L(3, 2.3, 6.3)],
   },
   {
-    // la brasa cae, lenta, sobre el valle: entra por arriba del cuadro y la cámara la sigue bajar hasta Santa Oria
-    id: 'cae', dur: 7, zona: 'a1_cementerio', ancla: anclaFachada, objetos: CATEDRAL_ENTERA, entra: 0.3, sale: 0.5, oscuridad: 0.82, hundir: 0.45,
+    // la brasa cae, lenta, como un cometa: cruza el cielo del cuadro desde arriba a la izquierda hasta las agujas de Santa Oria
+    id: 'cae', dur: 7, zona: 'a1_cementerio', ancla: anclaFachada, objetos: CATEDRAL_ENTERA, entra: 0.3, sale: 0.5, oscuridad: 0.82, hundir: 0.4,
     preparar: (e) => { if (e.z) { catedralEntera(e.z); despejarPiezas(e.z, 'a1_abadia1'); } },
-    cam: [{ t: 0, x: 7, y: 7, alt: 620, zoom: 0.8, fy: 0.5 }, { t: 6.6, x: 4, y: 4, alt: 330, c: 'suave' }, { t: 7, x: 4, y: 4, alt: 320 }],
-    brasa: [{ t: 0, x: 3, y: -2, z: 1000, k: 1, tam: 3 }, { t: 7, x: 0.6, y: -1.2, z: 460, k: 1, tam: 3.2, c: 'sale' }],
-    focos: [{ de: 'brasa', r: 320 }],
-    luces: [{ id: 'cielo', color: [255, 60, 24], claves: [{ t: 0, x: -8, y: -8, z: 900, r: 1400, k: 0.4 }, { t: 7, k: 0.25 }] }],
-    sonidos: [{ t: 0.3, id: 'brasa_vuela', cine: true }],
-    paso: (e, tl) => { vez(e, 'soltar_cuervos', tl, 3.5, () => soltarCuervos(e, 1, 4, 8)); },
+    cam: [{ t: 0, x: 0, y: 2, alt: 380, zoom: 0.75, fy: 0.52 }, { t: 7, x: 0.6, y: 1.4, alt: 400, c: 'suave' }],
+    brasa: [{ t: 0, x: -34, y: 6, z: 1000, k: 1, tam: 2.6 }, { t: 6.6, x: 0.5, y: -1.5, z: 470, k: 1, tam: 2.8, c: 'sale' }, { t: 7, x: 0.5, y: -1.5, z: 460, k: 1, tam: 2.8 }],
+    focos: [{ de: 'brasa', r: 360 }, { de: [0, 0], z: 300, r: 400, k: 0.5 }],
+    luces: [{ id: 'cielo', color: [255, 60, 24], claves: [{ t: 0, x: -8, y: -8, z: 900, r: 1400, k: 0.35 }, { t: 7, k: 0.25 }] }],
+    sonidos: [{ t: 0.3, id: 'brasa_vuela', cine: true }, { t: 3.5, id: 'brasa_vuela', cine: true, vol: 0.7 }],
+    paso: (e, tl) => { vez(e, 'soltar_cuervos', tl, 4.8, () => soltarCuervos(e, 1, 4, 10)); },
     mundo: (e, _tl, dt) => dibujarCuervos(e, dt),
-    pantalla: () => resplandorArriba(0.5),
+    pantalla: () => resplandorArriba(0.4),
     textos: [L(4, 1.0, 6.6)],
   },
   {
-    // cayó en el claustro: dos hermanos en el patio de noche alzan la cabeza, y el golpe
-    id: 'claustro', dur: 5.5, zona: 'a1_abadia2', ancla: anclaAbierta, entra: 0.25, sale: 0.15, oscuridad: 0.88, hundir: 0.5,
-    preparar: (e) => { despejar(e, 0, 0, 6, /muro|arco/); despejar(e, 6, 6, 6.5, /muro|arco/); },
-    cam: [{ t: 0, x: 3, y: 3, alt: 80, zoom: 2, fy: 0.55 }, { t: 1.4, x: 2.6, y: 2.6, alt: 90 }, { t: 1.41, x: 1.5, y: 1.5, alt: 40, zoom: 3 }, { t: 5.5, x: 1.2, y: 1.2, alt: 36, c: 'sale' }],
-    actores: [MONJE('c1', 2.2, -0.4, { mira: [0, 0] }), MONJE('c2', -0.6, 2.3, { mira: [0, 0] })], filo: 0.35,
-    brasa: [{ t: 0, x: 0, y: 0, z: 420, k: 1, tam: 1.8 }, { t: 1.4, z: 4, k: 1, tam: 1.8, c: 'entra' }, { t: 5.5, z: 3, k: 0.8, tam: 1.2 }],
-    focos: [{ de: 'brasa', r: 260 }],
-    luces: [{ id: 'golpe', color: [255, 110, 40], sombra: true, claves: [{ t: 0, x: 0, y: 0, z: 14, r: 100, k: 0 }, { t: 1.4, k: 0 }, { t: 1.45, r: 420, k: 1.4 }, { t: 2.6, r: 240, k: 0.7 }, { t: 5.5, r: 200, k: 0.55 }] }],
+    // cayó en el claustro: dos hermanos en el patio alzan la cabeza; el golpe los tira, salta la losa y el patio arde
+    id: 'claustro', dur: 5.5, zona: 'a1_abadia2', ancla: anclaAbierta, entra: 0.25, sale: 0.15, oscuridad: 0.86, hundir: 0.45, filo: 0.35,
+    preparar: (e) => { despejar(e, 0, 0, 6, /muro|arco/); despejar(e, 6, 6, 6.5, /muro|arco/); repisar(e, /^a1_claustro$/, null, 0); },
+    cam: [{ t: 0, x: 3, y: 3, alt: 90, zoom: 1.4, fy: 0.55 }, { t: 1.4, x: 2.6, y: 2.6, alt: 96 }, { t: 1.41, x: 1.6, y: 1.6, alt: 46, zoom: 2 }, { t: 5.5, x: 1.3, y: 1.3, alt: 40, c: 'sale' }],
+    actores: [
+      { ...MONJE('c1', 2.0, -0.6, { mira: [0, 0] }), claves: [{ t: 0, x: 2.0, y: -0.6, mira: [0, 0] }, { t: 1.42, acc: 'morir', ritmo: 1.1, mira: [0, 0] }] },
+      { ...MONJE('c2', -0.8, 2.2, { mira: [0, 0] }), claves: [{ t: 0, x: -0.8, y: 2.2, mira: [0, 0] }, { t: 1.42, x: -0.8, y: 2.2, acc: 'herido', dur: 0.8, ritmo: 0.6, mira: [0, 0] }, { t: 2.2, x: -1.6, y: 3.0, c: 'sale', mira: [0, 0] }, { t: 2.3, acc: 'herido', dur: 0.8, ritmo: 0.35, bucle: true, mira: [0, 0] }] },
+    ],
+    brasa: [{ t: 0, x: 0, y: 0, z: 440, k: 1, tam: 2 }, { t: 1.4, z: 4, k: 1, tam: 2, c: 'entra' }, { t: 5.5, z: 3, k: 0.85, tam: 1.3 }],
+    focos: [{ de: 'brasa', r: 280 }],
+    luces: [{ id: 'golpe', color: [255, 110, 40], sombra: true, claves: [{ t: 0, x: 0, y: 0, z: 14, r: 100, k: 0 }, { t: 1.4, k: 0 }, { t: 1.45, r: 460, k: 1.5 }, { t: 2.6, r: 260, k: 0.75 }, { t: 5.5, r: 220, k: 0.6 }] }],
     sonidos: [{ t: 1.4, id: 'explosion', vol: 1 }, { t: 1.55, id: 'trueno', vol: 1 }, { t: 1.42, id: 'golpe', cine: true }, { t: 1.42, id: 'sub', cine: true }],
-    temblores: [[1.4, 0.9, 7]],
+    temblores: [[1.4, 1.0, 9], [1.9, 0.6, 3]],
     paso: (e, tl, dt) => {
-      vez(e, 'golpe', tl, 1.4, () => { estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 4, 90, 1.5); charco(e, 'quema', 0, 0, 1.2, 2.4); const m = e.j?.manchas[e.j.manchas.length - 1] as any; if (m) { m.color = '#140a06'; m.pal = 'ceniza'; } });
-      if (tl > 1.4) { e.mem.cx = e.ax; e.mem.cy = e.ay; ceniza(e, dt, 30, true, 1.6); }
+      vez(e, 'golpe', tl, 1.4, () => { estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 4, 140, 1.8); piedras(e, 26); charco(e, 'quema', 0, 0, 1.2, 2.4); const m = e.j?.manchas[e.j.manchas.length - 1] as any; if (m) { m.color = '#140a06'; m.pal = 'ceniza'; } });
+      vez(e, 'golpe2', tl, 1.55, () => estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 20, 60, 1.2));
+      if (tl > 1.4) { e.mem.cx = e.ax; e.mem.cy = e.ay; ceniza(e, dt, 34, true, 1.8); }
     },
-    pantalla: (_e, tl) => fogonazo(tl > 1.4 && tl < 1.75 ? (1.75 - tl) / 0.35 * 0.6 : 0, '255,140,60'),
-    textos: [L(5, 1.7, 5.4)],
+    pantalla: (_e, tl) => fogonazo(tl > 1.4 && tl < 1.8 ? (1.8 - tl) / 0.4 * 0.75 : 0, '255,150,70'),
+    textos: [L(5, 1.8, 5.4)],
   },
   {
-    // y las campanas doblaron solas: la fachada de noche, los vitrales que se encienden de abajo arriba, los cuervos
-    id: 'campanas', dur: 7, zona: 'a1_cementerio', ancla: anclaFachada, objetos: CATEDRAL_ENTERA, entra: 0.2, sale: 0.7, oscuridad: 0.66, hundir: 0.5,
-    preparar: (e) => { if (e.z) { catedralEntera(e.z); despejarPiezas(e.z, 'a1_abadia1'); } },
-    cam: [{ t: 0, x: 3.0, y: 3.0, alt: 360, zoom: 1.1, fy: 0.5 }, { t: 7, x: 2.4, y: 1.8, alt: 420, c: 'suave' }],
-    focos: [{ de: [0, 0], z: 330, r: 420 }],
-    primer: [{ id: 'abo_arbol_muerto|retorcido', fx: 0.06, fy: 1.08, par: 1.7 }, { id: 'cem2_cruz_celta_alta|musgo', fx: 0.95, fy: 1.1, par: 2.1, mas: 2 }],
+    // y las campanas doblaron solas: el campanil de noche con las tres campanas que se mecen fuerte sin nadie en las sogas, los
+    // vitrales que se encienden detrás y los cuervos
+    id: 'campanas', dur: 7, zona: 'a1_cementerio', ancla: anclaCampanil, objetos: [...CATEDRAL_ENTERA, ...Array.from({ length: 8 }, (_, i) => 'cine_campanil|s' + i)], entra: 0.2, sale: 0.7, oscuridad: 0.66, hundir: 0.45,
+    preparar: (e) => { if (e.z) { catedralEntera(e.z); despejarPiezas(e.z, 'a1_abadia1'); e.mem.camp = ponerCampanil(e, e.ax, e.ay); despejar(e, 2, 2, 3); } },
+    cam: [{ t: 0, x: 1.4, y: 1.4, alt: 120, zoom: 1.9, fy: 0.52 }, { t: 3.4, x: 1.2, y: 1.0, alt: 130, c: 'suave' }, { t: 3.41, x: 3.5, y: -1.5, alt: 260, zoom: 1.1 }, { t: 7, x: 4.5, y: -3, alt: 320, c: 'suave' }],
+    focos: [{ de: [0, 0], z: 120, r: 260 }],
     luces: [
-      { id: 'nave', color: [255, 60, 24], sombra: true, claves: [{ t: 0, x: 1.5, y: 1.5, z: 80, r: 280, k: 0.3 }, { t: 3.5, z: 320, r: 400, k: 0.8 }, { t: 7, z: 360, r: 420, k: 0.65 }] },
-      { id: 'luna', color: [130, 150, 210], claves: [{ t: 0, x: 6, y: 6, z: 500, r: 900, k: 0.42 }] },
+      { id: 'nave', color: [255, 60, 24], sombra: true, claves: [{ t: 0, x: 4, y: -4, z: 200, r: 380, k: 0.4 }, { t: 3.5, z: 320, r: 460, k: 0.8 }, { t: 7, k: 0.65 }] },
+      { id: 'luna', color: [130, 150, 210], claves: [{ t: 0, x: 6, y: 6, z: 500, r: 900, k: 0.45 }] },
     ],
-    sonidos: [{ t: 0.6, id: 'campana', cine: true }, { t: 3.3, id: 'campana', cine: true, tono: 0.94 }, { t: 5.9, id: 'campana', cine: true, tono: 0.89 }, { t: 3.4, id: 'zumbido', cine: true }],
-    temblores: [[0.6, 0.35, 1], [3.3, 0.35, 1], [5.9, 0.35, 1]],
-    paso: (e, tl) => { vez(e, 'soltar_cuervos', tl, 0.7, () => soltarCuervos(e, 0, 0, 16)); },
+    sonidos: [{ t: 0.3, id: 'campana', cine: true }, { t: 1.4, id: 'campana', cine: true, tono: 0.94 }, { t: 2.5, id: 'campana', cine: true, tono: 1.06 }, { t: 3.6, id: 'campana', cine: true, tono: 0.89 }, { t: 4.7, id: 'campana', cine: true }, { t: 5.8, id: 'campana', cine: true, tono: 0.94 }, { t: 3.4, id: 'zumbido', cine: true }],
+    temblores: [[0.3, 0.3, 1], [2.5, 0.3, 1], [4.7, 0.3, 1]],
+    paso: (e, tl) => { mecer(e.mem.camp, tl, 2.2); vez(e, 'soltar_cuervos', tl, 0.5, () => soltarCuervos(e, 0, 0, 16)); },
     mundo: (e, tl, dt) => { if (e.z) vitralesArden(e.z, Math.min(1, tl / 3.5), 0.5 + 0.5 * Math.min(1, tl / 3.5), tl); dibujarCuervos(e, dt); },
     textos: [L(6, 0.9, 6.6)],
   },
@@ -263,8 +411,8 @@ const tomasIntro: Toma[] = [
       sinMuerte(e); despejar(e, 0, 0, 4.5, /muro|columna|pilar/); if (!e.z) return;
       olvidarCubetas(e.z); for (const [x, y] of VELAS_HERMANOS) e.z.objetos.push({ id: 'cem_velas_sin_llama', v: 'tres', cx: Math.floor(e.ax + x), cy: Math.floor(e.ay + y), hw: 1, hh: 1, bloquea: false } as any);
     },
-    cam: [{ t: 0, x: 3.2, y: 2.6, alt: 36, zoom: 3, fy: 0.56 }, { t: 8, x: 0.9, y: 0.6, alt: 52, c: 'suave' }],
-    focos: [{ de: [0.3, 0.2], z: 24, r: 240, k: 0.8 }],
+    cam: [{ t: 0, x: 4.2, y: 3.4, alt: 44, zoom: 1.6, fy: 0.56 }, { t: 8, x: 1.4, y: 1.0, alt: 56, c: 'suave' }],
+    focos: [{ de: [0.3, 0.2], z: 24, r: 260, k: 0.8 }],
     luces: [
       { id: 'alba', color: [140, 150, 190], claves: [{ t: 0, x: -3, y: -4, z: 300, r: 500, k: 0.1 }] },
       { id: 'ascuas', color: [255, 80, 30], sombra: true, claves: [{ t: 0, x: 0.3, y: 0.3, z: 4, r: 120, k: 0 }, { t: 3.5, k: 0 }, { t: 7.5, r: 300, k: 0.7 }] },

@@ -393,7 +393,7 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   // (la toma que no tiene lo que necesita se salta sin aviso: la que sigue empieza en su lugar)
   if (listo && i < g.tomas.length && i !== tomaViva && g.tomas[i].omitir?.({ toma: g.tomas[i], j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: reiniciarBrasa(), mem: {}, heroe: d })) { omitidas.add(i); return dibujarPeli(g, d, t); }
   // (la que termina en lo que ve el juego no deja un cuadro negro al cortar: el último cuadro queda hasta que el juego pinta)
-  if (i >= g.tomas.length) { const ult = g.tomas[g.tomas.length - 1]; terminar(ult.alJuego ? 0.8 : 2.5); if (!ult.alJuego) { ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); } return true; }
+  if (i >= g.tomas.length) { const ult = g.tomas[g.tomas.length - 1]; terminar(ult.alJuego ? 0.8 : 2.5); if (ult.alJuego) (window as any).__finCineJuego = performance.now(); if (!ult.alJuego) { ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); } return true; }
   ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
   const tm = g.tomas[i], tl = t - t0;
   if (!listo) { franjas(); return false; }

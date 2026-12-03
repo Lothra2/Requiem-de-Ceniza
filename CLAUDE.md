@@ -3984,3 +3984,17 @@ encima de un cielo). Las dos son ahora películas del director (`ui/cine_intro.t
     la luz de la Marca (es el mismo `cine_rostro` del cierre del acto 1); el campanil se mece a ocho cuadros por vuelta (en el
     video se ve el paso); la cara del pozo debajo de los ojos se lee como una trama de puntos rojos más que como rasgos. La
     música y los sonidos nuevos no los oyó nadie.
+- **Tercera vuelta** (el coordinador):
+  - **El primer plano con la Marca en el pecho** (`dibujarRostro(..., pecho)`, `luzPecho` en `ui/cine_rostro.ts`, solo la intro;
+    los cierres de los actos siguen con la luz de siempre): una luz chica y suave en el medio del pecho que toma el color
+    alisado (caja de 5 x 5), sin las normales sacadas del brillo de cada punto, que con la malla hacían hervir el grano como un
+    sarpullido; la cara y lo demás en penumbra fría (lo gris, la malla, más frío y un poco más claro que la piel) y el filo rojo
+    del contorno de los hombros para arriba. El héroe de muestra lleva lo de salida de verdad (`equipoVisual`: la cota de malla,
+    el pantalón, las botas, el cinto y la espada; el tabardo y el escudo del diseño de la clase no los da `nuevoHeroe` y tampoco
+    los lleva un héroe nuevo en el juego).
+  - **El cielo baja al valle**: la toma del cielo (5,6 s) baja solo hasta los montes y corta a `valle_rojo` (3,6 s): el mismo
+    páramo nevado de la primera toma bajo la luz roja de la herida (la nieve devuelve toda la luz: la noche roja se baja con un
+    `multiply` sobre el mundo), un relámpago y la grieta reflejada en la nieve (`grietaEnNieve`). La intro dura 85,7 s.
+  - **El portal blanco del corte** era la salida al Páramo (el único umbral del Refugio, con su remolino de siempre), no un
+    portal: en la película no van los umbrales y aparecía de golpe con el HUD. Ahora el umbral y sus cheurones entran en 1,2 s
+    con el aro de Thor (`aroEntra`).

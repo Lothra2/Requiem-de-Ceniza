@@ -4002,6 +4002,21 @@ encima de un cielo). Las dos son ahora películas del director (`ui/cine_intro.t
   del templo con tabardo, gran yelmo de acero, guanteletes y sabatones de malla (piezas de base mágicas con su uid fijo, así el
   traje sale siempre igual). Con héroes guardados la intro usa el del jugador (`heroeDeIntro` en main.ts: el de Continuar);
   `__peliIntro` sigue con el de muestra para las pruebas. Lámina: `/tmp/requiem-pruebas/intro2/vuelta4_rostro.jpg`.
+- **Quinta vuelta** (4 dic 2026, "no quiero nada flojo"): los monjes con hábito propio (`cu_habito`, lana casi negra y lisa,
+  registrada en `catalogo/cine_intro.ts` porque los obreros del horneado cargan el catálogo; rehorneados `cine_monje` quieto,
+  caminar, lanzar, herido y morir) y en la nave de perfil hacia el altar con las velas más fuertes; el campanil a 16 cuadros por
+  vuelta (`s0`..`s15`, `mecer` a 16); la cara del pozo es un relieve medido una vez (`relieveCara`: arco de la frente sobre cada
+  ojo, pómulos, lomo de la nariz, labio) pasado a seis tonos lisos sin trama (`__caraTrama` la de antes); el reflejo de la grieta
+  en la nieve es la grieta dada vuelta en tiras de 2 puntos que el aire corre de lado, con su charco de luz (`__reflejoViejo`);
+  el primer plano con penumbra más clara, una luna fría arriba a la izquierda, la Marca que sube por el cuello y sin motas azules
+  en la malla (`__rostroOscuro`). Láminas en `/tmp/requiem-pruebas/intro3`.
+- **Menús, tercera vuelta** (4 dic 2026): crear héroe con el emblema de cada clase pintado con el pintor de los íconos
+  (`ui/emblema_clase.ts`) y cada placa con su detalle tallado (`placaClase` en forja_menu.ts: mellas, cruz, runa, vendas, hueso,
+  cuentas, rama, caño); los atributos en canaletas de hierro con la brasa del color de cada uno; las calaveras de la dificultad
+  pintadas; la ficha de la vigilia en su panel de piedra; en el modo B el héroe junto a Continuar va en silueta mientras el 3D
+  pinta; la pausa con su sello y la letra gótica; los títulos de Copias, Sacar, Traer e Instalar en la letra gótica de pixel; las
+  cartas de los viajes rehechas con curva y trama solo donde el tono cambia despacio (`cargas.py`; en /prueba van en
+  `mov/extra/portada/carga`, que copia `capa_extra.py`). Láminas en `/tmp/requiem-pruebas/menus3`.
 - **B7 (3 dic 2026)**, Rick: "dale con furia, que no se sienta inconsistencia con los mundos":
   - Héroes, los 40 humanoides, la gente y jefes, alados y bestias pulidos de nuevo (golpes por claves, correr erguido,
     oficios a mano, agarre de astas, tope de agachado, muertes planas, alas que siguen al pecho, clave dura de contraste).

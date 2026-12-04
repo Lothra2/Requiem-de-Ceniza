@@ -1,16 +1,22 @@
 import { registrar, type Arma, type Pieza } from '../objeto';
 import { G } from '../kit_muerte';
 import { campana } from './hitos_mayores';
+import { MATERIALES } from '../materiales';
+
+// El hábito de los monjes de la intro (`cine_monje` en juego/src/datos/hornear_extra.ts): lana parda casi negra y lisa. Con el
+// ruido de la tela de siempre, a ×1,6 y ×2 de la película el hábito se leía como pelo o paja. Va acá porque los obreros del
+// horneado cargan el catálogo.
+if (!MATERIALES.cu_habito) MATERIALES.cu_habito = { rampa: ['#0a0706', '#141010', '#1f1916', '#2b231e', '#382e27', '#473a31', '#57483c'], ruido: 0.04, escala: 0.6, local: true } as any;
 
 // Piezas de la intro hecha película (juego/src/ui/cine_intro.ts): no las pone ningún mapa, las pone la toma en su copia de la zona.
 
 /**
  * El campanil de madera de Santa Oria: cuatro postes de roble con sus tornapuntas sobre zapatas de piedra, la viga de las
  * campanas, un tejadillo a dos aguas y tres campanas de bronce con verdín (grande, mediana y chica) que se mecen cada una a su
- * ritmo, con el badajo que se atrasa. `s0`..`s7` son los ocho cuadros de una vuelta del vaivén (la toma los pasa en orden):
+ * ritmo, con el badajo que se atrasa. `s0`..`s15` son los dieciséis cuadros de una vuelta del vaivén (la toma los pasa en orden):
  * tocan solas, sin nadie en las sogas, que cuelgan sueltas y se mecen con ellas.
  */
-const N = 8;
+const N = 16;
 const CAMPANAS: { x: number; R: number; A: number; f: number }[] = [
   { x: -25, R: 11, A: 34, f: 0.25 },
   { x: 0, R: 16, A: 28, f: 0 },

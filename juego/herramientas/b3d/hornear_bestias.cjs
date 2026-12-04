@@ -63,10 +63,12 @@ async function hornear(p, id) {
   if (process.env.DURO && process.env.DURO !== '0') duro = +process.env.DURO;
   else if (process.env.DURO !== '0' && CON_VIEJO[id] && LUM_VIEJO[id]) {
     const q = datos.acc.quieto, base = { cuadros: [q[0]], rumbos: { ...RUMBO }, tam: 400, oyPx: 300, ss: 3, clave: id + '/_expo' }; duro = 1;
-    for (let k = 0; k < 4; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, ...(META_EXTRA[id] || {}) });
+    // (E3) seis vueltas y el tope en 3,2: con cuatro y 2,6 las arañas, el escorpión y Thor quedaban 10 a 25 puntos de contraste abajo
+    const VUELTAS = +(process.env.VUELTAS_DURO || 6), TOPE = +(process.env.DURO_MAX || 3.2);
+    for (let k = 0; k < VUELTAS; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, ...(META_EXTRA[id] || {}) });
       const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length;
       if (k) console.log('    ', id, 'luz', l.toFixed(1), '/', LUM_VIEJO[id], 'contraste', c.toFixed(1), '/', CON_VIEJO[id]);
-      duro = Math.max(1, Math.min(2.6, duro * Math.pow(CON_VIEJO[id] / c, 0.9))); if (process.env.EXPO !== '1') expo = Math.max(0.75, Math.min(1.45, expo * Math.pow(LUM_VIEJO[id] / l, 1.15))); }
+      duro = Math.max(1, Math.min(TOPE, duro * Math.pow(CON_VIEJO[id] / c, 0.9))); if (process.env.EXPO !== '1') expo = Math.max(0.75, Math.min(1.45, expo * Math.pow(LUM_VIEJO[id] / l, 1.15))); }
     meta.expo = +expo.toFixed(3); meta.duro = +duro.toFixed(3); console.log('  ', id, 'exposición', meta.expo, 'clave dura', meta.duro);
   }
   for (const [acc, dirs] of Object.entries(datos.claves)) {

@@ -65,3 +65,7 @@ for k in ('atlas', 'rel'):
         peso += os.path.getsize(os.path.join(SALIDA, v[0]))
 json.dump(capa, open(os.path.join(SALIDA, 'manifiesto.json'), 'w'), separators=(',', ':'))
 print('capa extra:', {k: len(v) for k, v in capa.items()}, f'{peso / 1e6:.1f} MB')
+# las cartas de los viajes entre zonas (portada/carga) rehechas en esta rama: el juego de la prueba las pide en mov/extra/portada
+os.makedirs(os.path.join(SALIDA, 'portada', 'carga'))
+for f in sorted(os.listdir(os.path.join(ASSETS, 'portada', 'carga'))):
+    shutil.copy2(os.path.join(ASSETS, 'portada', 'carga', f), os.path.join(SALIDA, 'portada', 'carga', f))

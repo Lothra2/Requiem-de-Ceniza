@@ -147,11 +147,17 @@ const MOV_HEROE = {
   nigromante: { porte: { '*': { pecho: 9, cuello: 2, cabeza: -10, hombros: 5 }, atacar: { giro: 1, giroPecho: 0.6, pecho: 6 }, lanzar: { giro: 1, pecho: -4, cuello: -4, cabeza: -18 } },
     // (HB) la cabeza menos gacha: con cuello 8 y cabeza 6 desde arriba se veía solo la coronilla blanca, una bola gris sin cara
     // (HB) la estocada con el báculo (Punch_Jab) y la invocación con el báculo en alto (Idle_Rail_Call); Push_Loop lo dejaba empujando
-    quieto: 'Spell_Simple_Idle_Loop', caminar: 'Walk_Formal_Loop', correr: 'Jog_Fwd_Loop', atacar: { claves: [[0, 'R', 0], [3, 'Punch_Cross', 0.14], [7, 'Punch_Cross', 0.29, 'in'], [9, 'Punch_Cross', 0.42], [11, 'R', 0]] }, lanzar: ['Idle_Rail_Call', 0.2, 1.7],
+    quieto: 'Spell_Simple_Idle_Loop', caminar: 'Walk_Formal_Loop', correr: 'Jog_Fwd_Loop', atacar: { claves: [[0, 'R', 0], [3, 'Punch_Cross', 0.14], [7, 'Punch_Cross', 0.29, 'in'], [9, 'Punch_Cross', 0.42], [11, 'R', 0]] },
+    // (HB3) la invocación erguido: alza el báculo y abre la garra hacia el piso donde se levantan los muertos (con Idle_Rail_Call se
+    // doblaba en dos sobre el báculo de través y la capa quedaba tiesa como una tabla); LANZAR_NIGRO_VIEJO=1 lo de antes
+    lanzar: process.env.LANZAR_NIGRO_VIEJO === '1' ? ['Idle_Rail_Call', 0.2, 1.7] : { claves: [[0, 'R', 0], [4, 'Spell_Simple_Enter', 0.53], [7, 'Spell_Simple_Shoot', 0.25], [8, 'Spell_Simple_Shoot', 0.4], [11, 'R', 0]] },
     herido: { herido: 'Hit_Head' }, morir: MUERTE.vuela /* (HB) la túnica larga, sentado, era un tubo hueco */ },
   monje: { porte: { '*': { abre: 5, cabeza: -8 }, caminar: { pecho: 4 }, atacar: { giro: 1, giroPecho: 0.4, agacha: 4 }, lanzar: { giro: 1 } },
     // (HB) los tres golpes del juego (golpes 2, 5 y 8): directo, cruzado y directo, de frente (Melee_Hook lo tiraba al piso de espaldas)
-    quieto: 'Idle_FoldArms_Loop', caminar: 'Walk_Loop', correr: 'Sprint_Loop', atacar: { claves: [[0, 'R', 0], [1, 'Punch_Jab', 0.14], [2, 'Punch_Jab', 0.22], [3, 'Punch_Jab', 0.45], [4, 'Punch_Cross', 0.17], [5, 'Punch_Cross', 0.27], [6, 'Punch_Cross', 0.55], [7, 'Punch_Jab', 0.15], [8, 'Punch_Jab', 0.21], [9, 'Punch_Jab', 0.42], [11, 'R', 0]] }, lanzar: ['Shield_Dash', 0.0, 1.1],
+    quieto: 'Idle_FoldArms_Loop', caminar: 'Walk_Loop', correr: 'Sprint_Loop', atacar: { claves: [[0, 'R', 0], [1, 'Punch_Jab', 0.14], [2, 'Punch_Jab', 0.22], [3, 'Punch_Jab', 0.45], [4, 'Punch_Cross', 0.17], [5, 'Punch_Cross', 0.27], [6, 'Punch_Cross', 0.55], [7, 'Punch_Jab', 0.15], [8, 'Punch_Jab', 0.21], [9, 'Punch_Jab', 0.42], [11, 'R', 0]] },
+    // (HB3) el poder: planta los pies abiertos, junta el aire y suelta las palmas adelante (Shield_Dash lo tiraba de rodillas, y erguido
+    // a la fuerza quedaba doblado en dos); LANZAR_MONJE_VIEJO=1 lo de antes
+    lanzar: process.env.LANZAR_MONJE_VIEJO === '1' ? ['Shield_Dash', 0.0, 1.1] : { claves: [[0, 'R', 0], [4, 'Spell_Simple_Enter', 0.5], [6, 'Spell_Simple_Shoot', 0.22, 'in'], [8, 'Spell_Simple_Shoot', 0.42], [11, 'R', 0]] }, estPorte: { lanzar: { abre: 9, agacha: 7, pecho: 3, cabeza: -6 } },
     herido: { herido: 'Hit_Chest' }, morir: MUERTE.vuela },
   druida: { porte: { '*': { pecho: 5, abre: 4, cabeza: -12 }, atacar: { giro: 1, giroPecho: 0.6, pecho: 10 }, lanzar: { giro: 1 } },
     // (HB) el báculo en alto, de través, que baja y golpea de frente (el Sword_Attack entero lo abría de piernas en el suelo); el poder
@@ -246,7 +252,7 @@ Object.assign(MOV_ENEMIGO, {
   gargola: { quieto: 'Crouch_Idle_Loop', caminar: 'Crouch_Fwd_Loop', atacar: [[ZS, 0.2, 1.5]], porte: { '*': { pecho: 26, adelante: 30, cabeza: -22, abre: 14, agacha: 6 }, atacar: { agacha: 48, pecho: 34, abre: 20 }, herido: { agacha: 52, pecho: 30, abre: 18 } }, morir: MUERTE.atras },
   angel_sediento: { quieto: 'Idle_Loop', caminar: WF, correr: WF, atacar: [['Punch_Cross', 0.05, undefined, 'g'], ['Punch_Cross', 0.5, 0.95]], porte: { '*': { pecho: 10, adelante: 12, cabeza: 6 }, correr: { pecho: 22 } }, morir: MUERTE.atras },
   guardian_halo: { quieto: 'Idle_Loop', caminar: WF, correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Regular_A' }, // (B con su _Rec daba un latigazo de la lanza al cambiar de clip)
-    porte: { '*': { pecho: -3, abre: 5, cabeza: -3 } }, morir: MUERTE.atras },
+    porte: { '*': { pecho: -3, abre: 5, cabeza: -3 }, atacar: process.env.GUARDIAN_GIRA === '1' ? {} : { giro: 0.9, giroPecho: 0.7 } }, morir: MUERTE.atras }, // (E3: sin el giro daba la espalda en `so` dos cuadros del golpe)
   ahogado_campanero: { quieto: 'Idle_Loop', caminar: mez([Z, 0.4], [WL, 0.6]), correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Regular_A' }, porte: { '*': { ladeoCab: 12, cabeza: -10, cuello: -6, pecho: 2, adelante: 6, abre: 6 } }, morir: MUERTE.vuela },
   marinero_percebe: { atacar: { hachazo: 'Sword_Regular_A' }, morir: MUERTE.atras, quieto: 'Idle_Loop', caminar: mez([WF, 0.6], [Z, 0.4]), porte: { '*': { pecho: 8, cabeza: 10, ladeoCab: -8, hombros: 6 } } },
   sacerdote_marea: { quieto: 'Idle_Lantern_Loop', caminar: mez([WF, 0.6], [Z, 0.4]), correr: 'Jog_Fwd_Loop', lanzar: ['Idle_Rail_Call', 0.2, 1.9], porte: { '*': { pecho: 6, cuello: 2, cabeza: -6 } }, morir: MUERTE.atras },
@@ -311,15 +317,25 @@ const TAU = Math.PI * 2;
 const ALA_RECOGE = +(process.env.ALA_RECOGE ?? 0);
 /** (jefes4) Los que se calibran contra la luz del sprite de siempre (ver hornear). */
 const CALIBRAR = new Set(['senor_demonio', 'demonio_alado', 'abadesa', 'angel_sediento', 'guardian_halo', 'jefe_abadesa', 'jefe_aun_saar', 'jefe_campana_ahoga', 'jefe_madre_cienaga', 'jefe_ozmaren', 'jefe_rey_escarcha', 'jefe_rey_sin_sombra', 'jefe_verdugo']);
+/** (E3) el tope de la clave dura por cuerpo: el mármol del ángel no llegaba al contraste del sprite con 2,2 (105 contra 141). */
+const DURO_MAX = { angel_sediento: 3.4, jefe_ozmaren: 3.2 };
+/** (E3) el pivote más alto y la exposición sin bajar: así la luz media baja con lo hondo, no apagando lo claro (la exposición baja
+ *  aplasta el contraste hacia lo oscuro). */
+const CALIB_EXTRA = { angel_sediento: { pivMas: 0.16, expoMin: 0.95 }, jefe_ozmaren: { pivMas: 0.14, expoMin: 0.95 } };
+
 const leerJ = (f) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')); } catch { return {}; } };
 const LUM_VIEJO = leerJ('lum_viejo.json'), CON_VIEJO = leerJ('con_viejo.json');
 /** (gente, segunda vuelta) La luz y el contraste del sprite de siempre de cada persona (lum_gente.py): la gente sale calibrada igual que los jefes. */
+/** (E3) los enemigos comunes también con la luz y el contraste del sprite de siempre (lum_comunes.py): salían más claros y planos
+ *  (el caballero del abismo 73 de contraste contra 170, el escarchado 89 contra 153, el esqueleto 21 de luz de más). Se calibra
+ *  moviendo el pivote (lo de abajo se hunde, lo claro queda) y la clave dura, con la exposición cerca de 1. `CAL_COMUNES=0` lo apaga. */
+const LUM_COMUNES = process.env.CAL_COMUNES === '0' ? {} : leerJ('lum_comunes.json');
 const LUM_GENTE = leerJ('lum_gente.json'); for (const [id, [l, c]] of Object.entries(LUM_GENTE)) { LUM_VIEJO[id] ??= l; CON_VIEJO[id] ??= c; }
 /** Lo de cada cuadro para pintar_b (alas, porte que cambia, cuánto baja lo que flota al morir). Null si el cuerpo no lo usa. */
 function estDe(e, acc, n) {
   const cu = e.def.cuerpo || {}, eq = e.def.equipo || {}, mv = movDe(e);
   const alas = !!(eq.alas || cu.alas), elev = cu.elevar ?? (cu.flota ? 5 : 0);
-  if (!alas && !eq.forma && !mv.estPorte && !mv.morirPorte && !cu.elevar && !mv.estFn?.[acc]) return null; // (null: los de antes se pintan igual que antes)
+  if (!alas && !eq.forma && !mv.estPorte && !mv.morirPorte && !cu.elevar && !mv.estFn?.[acc] && !ikDe(e, acc, 0, n) && !e.piernas?.[acc]) return null; // (null: los de antes se pintan igual que antes)
   const ki = e.heroe ? D.anim[e.id][acc]?.impacto ?? 4 : 4, bucle = acc === 'quieto' || acc === 'caminar' || acc === 'correr' || acc.startsWith('of_');
   const por = (p, k) => Object.fromEntries(Object.entries(p).map(([kk, v]) => [kk, v * k]));
   return Array.from({ length: n }, (_, i) => {
@@ -329,12 +345,42 @@ function estDe(e, acc, n) {
     // 'lanza': el hombro se va atrás mientras se carga (el porte al revés) y en el tiro se va adelante y vuelve
     if (ep) o.porte = por(ep, cv === 'retroceso' ? (u < uk - 1e-6 ? 0 : Math.exp(-(u - uk) / 0.16)) : cv === 'lanza' ? (u < uk ? -Math.sin(Math.PI * Math.min(1, u / uk * 0.75)) : Math.exp(-(u - uk) / 0.2)) : Math.sin(Math.PI * Math.min(1, u * 1.15)));
     const ef = mv.estFn?.[acc]; if (ef) o.porte = { ...(o.porte || {}), ...ef(u) }; // (gente: el oficio armado a mano)
+    { const ik = ikDe(e, acc, bucle ? i % n : i, bucle ? n : n); if (ik) Object.assign(o, ik); } // (HB3) brazos por IK
+    if (e.piernas?.[acc]?.[i]) o.piernas = e.piernas[acc][i]; // (HB3) el tope de agachado: las piernas hacia el reposo
     if (acc === 'morir') { // 'peso': tiembla quieto, cae con la gravedad (se acelera), golpea el piso y rebota una vez
       const kc = mv.morirCurva === 'peso' ? (u < 0.28 ? 0 : u < 0.62 ? Math.pow((u - 0.28) / 0.34, 2) : 1 - 0.1 * Math.max(0, Math.sin(Math.PI * (u - 0.62) / 0.16)) * (u < 0.78 ? 1 : 0)) : suave(u * 1.25);
       if (mv.morirPorte) o.porte = por(mv.morirPorte, kc); if (mv.morirCurva === 'peso' && u < 0.3) o.porte = { ...(o.porte || {}), ladeo: 3 * Math.sin(u * 70) * (u / 0.3) };
       if (cu.elevar && !cu.vuelco) o.baja = elev * 0.917 / 31 * (mv.morirCurva === 'peso' ? kc : suave((u - 0.1) / 0.6)); } // (solo los de B5: lo que ya flotaba muere como antes)
     return o;
   });
+}
+/** (HB3) Los brazos por IK de los héroes (pintar_b.html, brazosB): el arco tendido con la cuerda a la cara, el arco bajo al correr y
+ *  el frasco que se lanza por delante. Va en `est` (la receta lo lleva al pintor en vivo). IK=0 lo apaga. */
+const ALQ_TIRO = [ // [cuadro, x, y, z, w] la mano libre respecto del hombro, en largos de brazo (x hacia afuera del cuerpo)
+  [0, 0.2, -0.7, 0.2, 0], [2, 0.35, 0.05, -0.1, 0.8], [3, 0.38, 0.5, -0.22, 1], [4, 0.32, 0.6, -0.2, 1], [5, 0.15, 0.5, 0.35, 1],
+  [6, 0.0, 0.18, 0.92, 1], [7, -0.05, -0.12, 0.85, 1], [8, 0.0, -0.4, 0.6, 0.8], [10, 0.15, -0.65, 0.3, 0.3], [11, 0.2, -0.7, 0.2, 0]];
+function claveIK(K, i) { let k = K.findIndex((x, j) => j < K.length - 1 && i >= x[0] && i <= K[j + 1][0]); if (k < 0) k = i < K[0][0] ? 0 : K.length - 2;
+  const a = K[k], b = K[k + 1], u = b[0] > a[0] ? suave((i - a[0]) / (b[0] - a[0])) : 0; return a.slice(1).map((v, j) => +(v + (b[j + 1] - v) * u).toFixed(3)); }
+function ikDe(e, acc, i, n) {
+  if (!e.heroe || process.env.IK === '0') return null;
+  const o = ikDe0(e, acc, i, n);
+  // el hachazo del héroe: si se pone un asta (lanza, báculo, guadaña), sube por detrás y cae adelante como espada (agarrarAsta, `hz`);
+  // con la del diseño no cambia nada (la página solo lo usa con astas). Antes la lanza del berserker cruzaba la cabeza en el golpe.
+  if (acc === 'atacar' && tramosDe(e, acc).hachazo) { const ki = D.anim[e.id][acc]?.impacto ?? 6, u = i / Math.max(1, n - 1), uk = ki / Math.max(1, n - 1), dl = 2 / Math.max(1, n - 1);
+    const hz = u <= uk ? suave(u / Math.max(0.05, uk - dl)) : 1 - suave((u - uk) / (1 - uk) * 1.25); return { ...(o || {}), hz: +hz.toFixed(3) }; }
+  return o;
+}
+function ikDe0(e, acc, i, n) {
+  const a = tipoArma(e.def.equipo || {}), ki = D.anim[e.id][acc]?.impacto ?? Math.round(n / 2);
+  if (a === 'arco' && (acc === 'atacar' || acc === 'lanzar')) {
+    const A = Math.min(suave(i / Math.max(1, ki - 3)), 1 - suave((i - (ki + 2)) / Math.max(1, n - 1 - (ki + 2))));
+    const t = i < ki ? suave((i - 1) / Math.max(1, ki - 1.5)) : 0, sl = i >= ki ? Math.exp(-(i - ki) / 2.5) * A : 0;
+    return { arco: { a: +A.toFixed(3), t: +t.toFixed(3), s: +sl.toFixed(3), alza: acc === 'lanzar' ? 20 : 0 } };
+  }
+  if (a === 'arco' && (acc === 'correr' || acc === 'caminar')) return { arcoBajo: acc === 'correr' ? 1 : 0.7 }; // (no `baja`: es lo que baja lo que flota al morir)
+  if (e.id === 'alquimista' && acc === 'lanzar' && n === 12) { const [x, y, z, w] = claveIK(ALQ_TIRO, i);
+    return { ik: { l: [x, y, z, w, 1, -0.6, -0.4], r: [-0.12, -0.72, 0.38, i >= 1 && i <= 10 ? 0.85 : i === 0 || i === 11 ? 0.3 : 0, -0.3, -1, -0.6] }, frasco: i < ki ? 1 : 0 }; }
+  return null;
 }
 /** Los cuerpos de B5 (alas, jefes y los de los actos 6 y 7): con la mezcla arreglada y su propio reposo en las transiciones. */
 const B5 = new Set(['abadesa', 'auren', 'senor_demonio', 'demonio_alado', 'angel_sediento', 'guardian_halo', 'jefe_abadesa', 'jefe_aun_saar', 'jefe_campana_ahoga', 'jefe_madre_cienaga', 'jefe_ozmaren', 'jefe_rey_escarcha', 'jefe_rey_sin_sombra', 'jefe_verdugo', 'ahogado_campanero', 'marinero_percebe', 'sacerdote_marea', 'sediento', 'suplicante_animado', 'sirena_hueca']);
@@ -495,6 +541,15 @@ function comboDe(e, acc, n, tt) {
     return w ? [[[c, t, 1 - w], [R0, 0, w]], 0] : [c, t];
   });
 }
+/** (E3) La caída con peso: se dobla despacio (las rodillas ceden, el 40 % del tiempo para el primer 18 % de la caída), después cae
+ *  cada vez más rápido hasta el golpe contra el piso (al 74 %), un rebote chico y se asienta. Con la caída pareja (B7) a 0,8 s se
+ *  leía seca: 15 cuadros de 22 al mismo paso. `MORIR_B7=1` vuelve a la de antes. */
+const caidaPeso = (k) => (u) => {
+  const U = 0.74;
+  if (u < U) { const x = u / U; const f = x < 0.4 ? 0.45 * x : 0.18 + 0.45 * (x - 0.4) + 0.55 * Math.pow((x - 0.4) / 0.6, 2.5); return f * k; }
+  const y = (u - U) / (1 - U); const reb = 0.06 * Math.sin(Math.PI * Math.min(1, y / 0.35)) * (y < 0.35 ? 1 : 0);
+  return Math.max(0, k - reb * k * 0.5 + (1 - k) * suave(y));
+};
 async function cuadrosDe(p, e, acc, n, durs) {
   const tt = tramosDe(e, acc); if (tt.tiro) return tiroDe(e, acc, n, durs, tt.tiro === true ? undefined : tt.tiro); if (tt.hachazo) return hachazoDe(p, e, acc, n, durs, tt.hachazo === true ? undefined : tt.hachazo, tt); if (tt.combo) return comboDe(e, acc, n, tt); if (tt.claves) return clavesDe(e, n, tt.claves); if (tt.herido) return heridoDe(e, n, tt.herido === true ? undefined : tt.herido);
   if (tt.mezcla) return Array.from({ length: n }, (_, i) => [tt.mezcla.map(([c, w]) => [c, durs[c] * i / n, w]), 0]);
@@ -515,7 +570,7 @@ async function cuadrosDe(p, e, acc, n, durs) {
     us = us.map((u) => (u <= uk ? (u / uk) * up : up + ((u - uk) / (1 - uk)) * (1 - up)));
   }
   // (B7) la caída hasta quedar plano: el 68 % de los cuadros para caer (hasta 1,45 s del clip) y el resto para asentarse en el piso
-  if (acc === 'morir' && PULIDO.has(e.id) && tr.length === 1 && tr[0][0] === 'Death01' && tr[0][2] > 2) { const k = (1.45 - tr[0][1]) / (tr[0][2] - tr[0][1]); us = us.map((u) => (u < 0.68 ? u / 0.68 * k : k + (u - 0.68) / 0.32 * (1 - k))); }
+  if (acc === 'morir' && PULIDO.has(e.id) && tr.length === 1 && tr[0][0] === 'Death01' && tr[0][2] > 2) { const k = (1.45 - tr[0][1]) / (tr[0][2] - tr[0][1]); us = process.env.MORIR_B7 === '1' ? us.map((u) => (u < 0.68 ? u / 0.68 * k : k + (u - 0.68) / 0.32 * (1 - k))) : us.map(caidaPeso(k)); }
   const lista = us.map((u) => en(u * T));
   // que arranque y termine cerca del reposo (el juego pasa de quieto a la acción y de vuelta)
   // la caída empieza de pie: los primeros cuadros salen del reposo (si no, el primer cuadro ya está agachado o en el aire)
@@ -537,6 +592,7 @@ function tensaDe(e, acc, n) {
   if (tipoArma(e.def.equipo || {}) !== 'arco' || (acc !== 'atacar' && acc !== 'lanzar')) return null;
   const tt = tramosDe(e, acc); if (!tt.tiro) return null;
   const ki = e.heroe ? D.anim[e.id][acc]?.impacto ?? 4 : 4, uk = ki / Math.max(1, n - 1);
+  if (e.heroe && process.env.IK !== '0') return Array.from({ length: n }, (_, i) => ikDe(e, acc, i, n)?.arco?.t ?? 0);
   return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return u < uk ? suave(u / uk * 1.15) : 0; });
 }
 /** (B7) En el golpe de arriba abajo, el asta de los enemigos pulidos se toma como espada: sube por detrás y cae adelante (de
@@ -559,17 +615,31 @@ function agarreDe(e, acc, n) {
  *  dejaba a medio alto al esqueleto, al gigante, al bandido; el zarpazo doblaba en dos a la aparecida): en el cuadro que se pasa
  *  se mezcla lo justo del reposo. TOPE_AGACHA=1 lo apaga. */
 const TOPE_AGACHA = +(process.env.TOPE_AGACHA ?? 0.86);
+const TOPE_HEROE = +(process.env.TOPE_HEROE ?? 0.9); // (HB3) los héroes también: el templario en so bajaba a media altura al pegar
 async function topeAgacha(p, e, acc, lista, porte) {
-  const R0 = ZOMBIS.has(e.id) ? reposoDe(e) : 'Idle_Loop', jor = ZOMBIS.has(e.id) ? 0 : Math.max(0, ((e.def.cuerpo || {}).joroba ?? 0) - 0.2);
+  const R0 = ZOMBIS.has(e.id) || e.heroe ? reposoDe(e) : 'Idle_Loop', jor = ZOMBIS.has(e.id) ? 0 : Math.max(0, ((e.def.cuerpo || {}).joroba ?? 0) - 0.2);
   const alto = (l) => p.evaluate(([l, po, a, j]) => window.__altoCabeza(l, po, a, j), [l, porte || null, acc, jor]);
   const [ref] = await alto([[R0, 0]]); const hs = await alto(lista);
   const mezcla = ([cn, t], w) => (Array.isArray(cn) ? [[...cn.map(([c, tt, ww]) => [c, tt, ww * (1 - w)]), [R0, 0, w]], 0] : [[[cn, t, 1 - w], [R0, 0, w]], 0]);
   const out = lista.slice();
-  const desde = Math.max(0, Math.round(4 * (lista.length - 1) / 7)); // (solo del tajo en adelante: la carga arriba queda entera)
-  for (let i = desde; i < lista.length; i++) { if (hs[i] >= ref * TOPE_AGACHA) continue;
+  const desde = e.heroe ? Math.max(1, (D.anim[e.id][acc]?.impacto ?? 6) - 1) : Math.max(0, Math.round(4 * (lista.length - 1) / 7)); // (solo del tajo en adelante: la carga arriba queda entera)
+  const tope = e.heroe ? TOPE_HEROE : TOPE_AGACHA;
+  for (let i = desde; i < lista.length; i++) { if (hs[i] >= ref * tope) continue;
     const ws = [0.15, 0.3, 0.42, 0.55, 0.68, 0.8, 0.9], cand = ws.map((w) => mezcla(lista[i], w)); const hc = await alto(cand);
-    const k = hc.findIndex((h) => h >= ref * TOPE_AGACHA); out[i] = cand[k >= 0 ? k : ws.length - 1]; }
+    const k = hc.findIndex((h) => h >= ref * tope); out[i] = cand[k >= 0 ? k : ws.length - 1]; }
   return out;
+}
+/** (HB3) El tope de agachado de los héroes: en el cuadro que baja la cabeza de más, solo las piernas y la cadera vuelven hacia el reposo
+ *  (pintar_b.html, piernasDe): el tajo y la espada en alto quedan como venían. Devuelve por cuadro [reposo, w] o null. */
+async function topePiernas(p, e, acc, lista, porte) {
+  const R0 = reposoDe(e), alto = (l, pi) => p.evaluate(([l, po, a, pi]) => window.__altoCabeza(l, po, a, 0, pi), [l, porte || null, acc, pi || null]);
+  const [ref] = await alto([[R0, 0]]); const hs = await alto(lista); const out = lista.map(() => null);
+  for (let i = 1; i < lista.length; i++) { if (hs[i] >= ref * TOPE_HEROE) continue;
+    const ws = [0.2, 0.4, 0.6, 0.8, 1]; const hc = await alto(ws.map(() => lista[i]), ws.map((w) => [R0, w])); const k = hc.findIndex((h) => h >= ref * TOPE_HEROE); out[i] = [R0, ws[k >= 0 ? k : ws.length - 1]]; }
+  // que entre y salga parejo (sin saltos de un cuadro al siguiente)
+  const w = out.map((x) => x?.[1] ?? 0), ws = w.map((x, i) => Math.max(x, 0.6 * (w[i - 1] ?? 0), 0.6 * (w[i + 1] ?? 0)));
+  if (process.env.LOG_TOPE) console.log('   tope', e.id, acc, ws.map((x) => x.toFixed(1)).join(' '));
+  return ws.map((x) => (x > 0.01 ? [R0, +x.toFixed(2)] : null));
 }
 const CABEZA_ALZA = +(process.env.CABEZA_ALZA ?? 7);
 const AGARRE_CUELGA = +(process.env.AGARRE_CUELGA ?? 0.85); // (B7: ahora apunta la hoja al piso en el mundo; `__cuelgaVieja` en la página vuelve al agarre de antes)
@@ -597,15 +667,29 @@ async function hornear(p, e, durs) {
   // (lum_viejo.json, con_viejo.json de lum_viejo.py): salían más oscuros y parejos (el señor demonio 33 contra 48 de luz y la mitad
   // de contraste). pd.duro abre la luz alrededor del medio (el grano no se agranda) y pd.expo la sube. LUZ_JEFE=0 lo apaga.
   let luzJ = {};
+  const comun = !e.heroe && !e.gente && !CALIBRAR.has(e.id) && LUM_COMUNES[e.id];
+  if (comun) {
+    if (meta.luz && ACCS_SOLO && !process.env.RECALIBRAR) luzJ = meta.luz;
+    else { const [LT, CT] = LUM_COMUNES[e.id]; const q = (await cuadrosDe(p, e, 'quieto', 4, durs))[0];
+      const base = { cuadros: [q], rumbos: { ...RUMBO }, porte: process.env.MOV === '0' ? null : mov.porte, acc: 'quieto', escala, tam: Math.ceil(280 * Math.max(1, alto) / 2) * 2, ss: 3, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: (estDe(e, 'quieto', 4) || null)?.slice(0, 1) ?? null, clonarMezcla: esB5(e), medirLuz: true };
+      const r0 = await p.evaluate((pd) => window.__cuadros(pd), { ...base }); let piv = r0.reduce((a, c) => a + c.kmed, 0) / r0.length, duro = 1, expo = 1, mejor = null;
+      for (let k = 0; k < 6; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, piv });
+        const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length; const err = Math.abs(l - LT) / LT + Math.abs(c - CT) / CT;
+        console.log('    ', e.id, 'luz', l.toFixed(1), '/', LT, 'contraste', c.toFixed(1), '/', CT); if (!mejor || err < mejor.err) mejor = { err, expo, duro, piv };
+        duro = Math.max(1, Math.min(3, duro * Math.pow(CT / c, 0.9))); piv = Math.max(0.15, Math.min(0.9, piv + (l - LT) / 230));
+        if (piv >= 0.9 || piv <= 0.15) expo = Math.max(0.75, Math.min(1.35, expo * Math.pow(LT / l, 0.8))); }
+      luzJ = { expo: +mejor.expo.toFixed(3), duro: +mejor.duro.toFixed(3), piv: +mejor.piv.toFixed(3) }; console.log('  ', e.id, 'luz', JSON.stringify(luzJ), 'error', mejor.err.toFixed(3)); }
+    meta.luz = luzJ;
+  }
   if ((CALIBRAR.has(e.id) || (e.gente && LUM_GENTE[e.id] && process.env.LUZ_GENTE !== '0')) && process.env.LUZ_JEFE !== '0' && LUM_VIEJO[e.id] && CON_VIEJO[e.id]) {
     if (meta.luz && ACCS_SOLO && !process.env.RECALIBRAR) luzJ = meta.luz;
     else { const q = (await cuadrosDe(p, e, 'quieto', 4, durs))[0]; let expo = 1, duro = 1;
       const base = { cuadros: [q], rumbos: { ...RUMBO }, porte: process.env.MOV === '0' ? null : mov.porte, acc: 'quieto', escala, tam: Math.ceil(280 * Math.max(1, alto) / 2) * 2, ss: 3, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: (estDe(e, 'quieto', 4) || null)?.slice(0, 1) ?? null, clonarMezcla: esB5(e), medirLuz: true };
       // (la luz se abre alrededor de la mediana del cuerpo: si no, en un cuerpo oscuro lo de abajo se iba al negro y el contraste bajaba)
-      const r0 = await p.evaluate((pd) => window.__cuadros(pd), { ...base }); const piv = +(r0.reduce((a, c) => a + c.kmed, 0) / r0.length).toFixed(3);
+      const r0 = await p.evaluate((pd) => window.__cuadros(pd), { ...base }); const piv = +(r0.reduce((a, c) => a + c.kmed, 0) / r0.length + (CALIB_EXTRA[e.id]?.pivMas ?? 0)).toFixed(3);
       for (let k = 0; k < 4; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, piv });
         const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length; console.log('    ', e.id, 'luz', l.toFixed(1), '/', LUM_VIEJO[e.id], 'contraste', c.toFixed(1), '/', CON_VIEJO[e.id]);
-        duro = Math.max(1, Math.min(2.2, duro * Math.pow(CON_VIEJO[e.id] / c, 0.9))); expo = Math.max(0.85, Math.min(1.4, expo * Math.pow(LUM_VIEJO[e.id] / l, 1.1))); }
+        duro = Math.max(1, Math.min(DURO_MAX[e.id] ?? 2.2, duro * Math.pow(CON_VIEJO[e.id] / c, 0.9))); expo = Math.max(CALIB_EXTRA[e.id]?.expoMin ?? +(process.env.EXPO_MIN || 0.6), Math.min(1.4, expo * Math.pow(LUM_VIEJO[e.id] / l, 1.1))); }
       luzJ = { expo: +expo.toFixed(3), duro: +duro.toFixed(3), piv }; console.log('  ', e.id, 'luz', JSON.stringify(luzJ)); }
     meta.luz = luzJ;
   }
@@ -615,6 +699,7 @@ async function hornear(p, e, durs) {
     const n = Object.values(dirs0)[0];
     let lista = await cuadrosDe(p, e, acc, n, durs);
     if (PULIDO.has(e.id) && acc === 'atacar' && TOPE_AGACHA < 1) lista = await topeAgacha(p, e, acc, lista, mov.porte);
+    else if (e.heroe && (acc === 'atacar' || acc === 'lanzar') && TOPE_HEROE < 1) { (e.piernas ||= {})[acc] = await topePiernas(p, e, acc, lista, mov.porte); }
     // el héroe camina y corre en 16 rumbos (@1, @3...) y con los medios cuadros (@k~): 24 por ciclo, como el de siempre
     const dirs = { ...dirs0 }; const fino = e.heroe && (acc === 'caminar' || acc === 'correr') && process.env.FINO !== '0';
     if (fino) for (let k = 0; k < 16; k++) { if (k % 2) dirs['@' + k] = n; dirs['@' + k + '~'] = n; }

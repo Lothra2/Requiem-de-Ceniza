@@ -401,6 +401,8 @@ export function equipoParaB(h: DatosHeroe): Equipo {
     if (vis.tabardo) out.tabardo = vis.tabardo;
     if (!vis.hombros) delete out.hombros;
     if (!/placas|malla/.test(vis.torso.tipo ?? '')) { delete out.gorguera; delete out.codales; delete out.rodilleras; delete out.faldon_pieles; }
+    // (HB3) el vestido del diseño (la arcanista) era también las piernas: con un pecho que cae quedaban desnudas; van calzas de su tela
+    if (!out.piernas && /vestido|tunica_larga/.test(dis.torso?.tipo ?? '') && !(globalThis as any).__piernasDesnudas) out.piernas = { tipo: 'calzas', mat: dis.torso.mat };
   }
   if (out.cabeza?.icono) out.cabeza = cabezaB(out.cabeza);
   return out;

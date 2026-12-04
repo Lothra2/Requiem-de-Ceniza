@@ -11,13 +11,15 @@ import { acc } from '../nucleo/accesible';
 import { prepararPixel, pixelLista, portadaPixel, dibujarPixel } from './portada_pixel';
 
 const RAIZ = BASE + 'portada/';
+/** (la prueba de movimiento lee la portada publicada; las cartas de los viajes rehechas en esta rama van en su capa extra) */
+const raizDe = (ruta: string) => (typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ && ruta.startsWith('carga/') ? './mov/extra/portada/' : RAIZ);
 let man: any = null;
 let pidio = false;
 const imgs = new Map<string, HTMLImageElement>();
 const pedir = (ruta: string) => {
   if (imgs.has(ruta)) return imgs.get(ruta)!;
   // (decode() la deja decodificada fuera del hilo antes de dibujarla: sin eso la primera hoja del título trababa 0,2 s)
-  const im = new Image(); im.decoding = 'async'; im.src = RAIZ + ruta; imgs.set(ruta, im); im.decode?.().catch(() => { /* nada */ }); return im;
+  const im = new Image(); im.decoding = 'async'; im.src = raizDe(ruta) + ruta; imgs.set(ruta, im); im.decode?.().catch(() => { /* nada */ }); return im;
 };
 /** Una imagen de la carpeta de la portada (null mientras baja). */
 export const imagenPortada = (ruta: string) => lista(ruta);

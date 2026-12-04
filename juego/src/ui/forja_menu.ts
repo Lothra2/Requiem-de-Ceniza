@@ -54,6 +54,55 @@ export const sello = (w: number, h: number) => pieza('sello', w, h, (tl, L, tw, 
   const i = Math.max(1.5, L(2)); tl.forma(a + i, b + i, c - i, d - i, (px, py) => enChaf(px, py, a + i, b + i, c - i, d - i, L(3.5)), M.HIERRO, 1.6, Math.max(1.5, L(2.5)), { alto: 3 });
   if (w > 40) for (const px of [a + L(6), c - L(6)]) tl.elipsoide(px, (b + d) / 2, L(1.6), L(1.6), 1.4, M.LATON, 4.4);
 });
+/**
+ * La placa de una clase en crear héroe: el mismo sello, cada una con su detalle tallado (no todas iguales). A la derecha su
+ * pieza (cruz de latón, aro de runa, punta de flecha, botón de hueso, nudo, hoja, caño de cobre, clavo de hierro) y en el
+ * canto lo suyo: mellas de hacha, runas, vendas de cuero, cuentas de cuerda, la rama.
+ */
+export const placaClase = (w: number, h: number, clase: string) => pieza('placa_' + clase, w, h, (tl, L, tw, th) => {
+  const a = L(2), b = L(2), c = tw - L(2) - 1, d = th - L(2) - 1, my0 = (b + d) / 2, r1 = Math.max(1, L(1.4));
+  // (la pieza de la clase va arriba a la derecha, junto al nombre: el renglón del rol corre abajo y no la pisa)
+  const rx = c - L(8), my = h > 48 ? b + (d - b) * 0.76 : b + (d - b) * 0.36, E = (v: number) => L(v * 1.45);
+  tl.forma(a, b, c, d, (px, py) => enChaf(px, py, a, b, c, d, L(4)), M.LATON, 0, Math.max(1, L(1.4)), { alto: 1.6 });
+  const i = Math.max(1.5, L(2)); tl.forma(a + i, b + i, c - i, d - i, (px, py) => enChaf(px, py, a + i, b + i, c - i, d - i, L(3.5)), M.HIERRO, 1.6, Math.max(1.5, L(2.5)), { alto: 3 });
+  const angosta = w < 80, lx = a + L(6);
+  if (!angosta) tl.elipsoide(lx, my0, r1, r1, 1.4, M.LATON, 4.4);
+  const alto = Math.min((d - b) * 0.5, E(4.6));
+  switch (clase) {
+    case 'berserker': // mellas de hacha en los dos cantos y un clavo de hierro grueso
+      for (const f of [0.38, 0.55, 0.8]) for (const yy of [b + i * 0.6, d - i * 0.6]) tl.pozo(a + (c - a) * f, yy, Math.max(1, L(1.6)), 3, M.HUECO);
+      if (!angosta) { tl.elipsoide(rx, my, E(2.4), E(2.4), 2.4, M.HIERRO, 4.6); tl.elipsoide(rx - E(0.6), my - E(0.6), E(0.8), E(0.8), 0.6, M.HIERRO, 7); }
+      break;
+    case 'templario': // la cruz de latón y los cuatro remaches del canto
+      if (!angosta) { tl.capsula(rx, my - alto * 0.62, rx, my + alto * 0.62, E(0.9), E(0.9), M.LATON, 4.4, 1.2); tl.capsula(rx - E(2.6), my - alto * 0.18, rx + E(2.6), my - alto * 0.18, E(0.9), E(0.9), M.LATON, 4.4, 1.2); }
+      for (const xx of [a + L(4.5), c - L(4.5)]) for (const yy of [b + L(3.5), d - L(3.5)]) tl.elipsoide(xx, yy, L(0.9), L(0.9), 0.8, M.LATON, 4.2);
+      break;
+    case 'arcanista': // el aro de runa y tres runas hundidas en el canto de arriba
+      if (!angosta) { tl.anillo(rx, my, E(1.4), E(2.8), M.LATON, 4.2, 1.2); tl.pozo(rx, my, E(1), 1.5, M.HUECO); }
+      for (const f of [0.42, 0.6, 0.78]) { const xx = a + (c - a) * f; tl.surco([[xx - L(1), b + i * 0.5], [xx, b + i * 0.5 + L(1)], [xx + L(1), b + i * 0.5]], 1.6, M.HUECO); }
+      break;
+    case 'cazadora': // vendas de cuero cruzando el hierro y la punta de flecha
+      for (const xx of [a + (c - a) * 0.84, a + (c - a) * 0.78]) tl.capsula(xx - L(1.2), b + i, xx + L(1.2), d - i, L(0.9), L(0.9), M.TALLA, 4, 0.8);
+      if (!angosta) tl.forma(rx - E(2.4), my - E(3), rx + E(2.4), my + E(3), (px, py) => { const u = (py - (my - E(3))) / E(6); return u >= 0 && u <= 1 && Math.abs(px + 0.5 - rx) <= E(2.4) * u; }, M.LATON, 4.2, Math.max(1, E(1.2)), { alto: 1.4 });
+      break;
+    case 'nigromante': // botones de hueso: uno grande a la derecha y dos en las esquinas
+      if (!angosta) { tl.elipsoide(rx, my - E(0.4), E(2.3), E(2.1), 1.8, M.CERA, 4.4); tl.pozo(rx - E(0.8), my - E(0.6), E(0.5), 1.2, M.HUECO); tl.pozo(rx + E(0.8), my - E(0.6), E(0.5), 1.2, M.HUECO); }
+      for (const yy of [b + L(3.5), d - L(3.5)]) tl.elipsoide(a + L(4.5), yy, L(1), L(1), 0.8, M.CERA, 4.2);
+      break;
+    case 'monje': // la cuerda de cuentas por el canto de abajo y el nudo
+      for (let xx = a + L(10); xx < c - L(4); xx += L(3.2)) tl.elipsoide(xx, d - i * 0.55, L(1), L(0.8), 0.8, M.LATON, 3.6);
+      if (!angosta) { tl.elipsoide(rx, my - E(1.2), E(1.5), E(1.5), 1.2, M.LATON, 4.2); tl.elipsoide(rx, my + E(1.4), E(1.2), E(1.5), 1, M.LATON, 4); }
+      break;
+    case 'druida': { // la rama que corre por el canto de arriba y la hoja de latón
+      const pts: [number, number][] = []; for (let xx = a + L(10); xx < c - L(4); xx += 0.5) pts.push([xx, b + i * 0.6 + Math.sin(xx / L(3.2)) * L(0.7)]);
+      tl.surco(pts, 1.6, M.HUECO);
+      if (!angosta) tl.forma(rx - E(2.2), my - E(3.4), rx + E(2.2), my + E(3.4), (px, py) => { const dy = (py + 0.5 - my) / E(3.4), ww = E(2.2) * Math.sqrt(Math.max(0, 1 - dy * dy)) * (0.75 + 0.25 * (1 - dy)); return Math.abs(px + 0.5 - rx) <= ww; }, M.LATON, 4.2, Math.max(1, E(1.3)), { alto: 1.4 });
+      break; }
+    case 'alquimista': // el caño de cobre con sus dos pernos
+      if (!angosta) { tl.capsula(rx, my - alto * 0.66, rx, my + alto * 0.66, E(1.1), E(1.1), M.LATON, 4.2, 1.3); for (const yy of [my - alto * 0.66, my + alto * 0.66]) tl.elipsoide(rx, yy, E(1.6), E(1.6), 1.2, M.HIERRO, 4.6); }
+      break;
+  }
+});
 /** El zócalo: un hueco hundido con labio de latón (donde se apoya un sello que no está puesto, o un campo de texto). */
 export const zocalo = (w: number, h: number) => pieza('zocalo', w, h, (tl, L, tw, th) => {
   const a = L(2), b = L(2), c = tw - L(2) - 1, d = th - L(2) - 1;
@@ -95,10 +144,10 @@ export function selloCaliente(s: HTMLCanvasElement): HTMLCanvasElement {
  * Un sello en (x, y, w, h): puesto (`levantado`), encendido (`brasa` de 0 a 1: el hierro se pone al rojo y respira) o el
  * zócalo vacío. `golpe` (0 a 1) lo hunde un par de puntos: recién puesto.
  */
-export function dibujarSello(x: number, y: number, w: number, h: number, o: { levantado?: boolean; brasa?: number; t?: number; golpe?: number; alfa?: number; enc?: boolean } = {}) {
+export function dibujarSello(x: number, y: number, w: number, h: number, o: { levantado?: boolean; brasa?: number; t?: number; golpe?: number; alfa?: number; enc?: boolean; clase?: string } = {}) {
   const gk = o.golpe ?? 0, t = o.t ?? performance.now() / 1000;
   if (!o.levantado) { pegar(zocalo(w, h), x - 2, y - 2, o.alfa ?? 1); return; }
-  const s = sello(w, h), oy = gk * 2;
+  const s = o.clase ? placaClase(w, h, o.clase) : sello(w, h), oy = gk * 2;
   pegar(s, x - 2, y - 2 + oy, o.alfa ?? 1);
   const b = o.brasa ?? 0;
   if (b > 0.01) {

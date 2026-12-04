@@ -30,7 +30,7 @@ import { FICHA } from './seleccion';
 import { lienzoGotico, puntoGotico } from './letra_gotica';
 import { pegarPixel } from './fuego_pixel';
 import { opcionesForja, precalentarOpciones, type ItemOpc } from './opciones_forja';
-import { menusViejos, pegar as pegarForja, zocalo, nicho, selloCaliente } from './forja_menu';
+import { menusViejos, pegar as pegarForja, zocalo, nicho, selloCaliente, dibujarPanel } from './forja_menu';
 export { reiniciarOpciones } from './opciones_forja';
 
 export interface Opciones { general: number; musica: number; efectos: number; horror: number; idioma: 0 | 1; brillo: number; vista?: number; temblor?: number; destellos?: 0 | 1; luz?: 0 | 1; recogerEquipo?: 0 | 1; /** el HUD: 'forja' (por omisión) o 'clasico' (la barra de siempre) */ hud?: 'forja' | 'clasico'; /** barras de vida sobre los enemigos (sin el campo: 'pelea') */ barras?: 'siempre' | 'pelea' | 'nunca'; /** volumen de la voz del héroe, 0 a 1 (0 sin voz; sin el campo 0,8) */ voz?: number }
@@ -433,8 +433,15 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
       // (modo B de la prueba: el héroe del 3D en pixel, no el retrato liso del motor)
       // (con su equipo de verdad: pintado por el 3D; mientras se pinta, el del diseño)
       const fB = modoAnim() === 'b' ? firmaVisual(ultimo as any) : '';
-      const retB = !fB ? [] : (fB === 'base' ? null : retratoB(ultimo.clase, cuerpoDe(ultimo as any), equipoDibujo(ultimo as any), fB)) ?? cuadrosHeroe(ultimo.clase, 'muneco26', 'so');
-      if (retB.length) { ctx.imageSmoothingEnabled = false; dibujar(ctx, retB[Math.floor(t * 6) % retB.length], hx, hy, Math.max(1, Math.round(esc * 1.25 / 2.6 * 2) / 2)); }
+      const pintadoB = !fB || fB === 'base' ? null : retratoB(ultimo.clase, cuerpoDe(ultimo as any), equipoDibujo(ultimo as any), fB);
+      const retB = !fB ? [] : pintadoB ?? cuadrosHeroe(ultimo.clase, 'muneco26', 'so');
+      // (mientras el 3D pinta su equipo: su silueta oscura con el filo de la fogata, como la vigilia; nunca el del diseño)
+      const silB = !!fB && fB !== 'base' && !pintadoB && !(window as any).__menusViejos;
+      if (retB.length) {
+        ctx.imageSmoothingEnabled = false; const qb = retB[Math.floor(t * 6) % retB.length], eb = Math.max(1, Math.round(esc * 1.25 / 2.6 * 2) / 2);
+        if (silB) { ctx.globalAlpha = 0.5 + 0.12 * Math.sin(t * 5); dibujarTenido(ctx, qb, hx + 1, hy, '#ff7a2a', 1, eb); ctx.globalAlpha = 1; dibujarTenido(ctx, qb, hx, hy, '#0a0708', 1, eb); }
+        else dibujar(ctx, qb, hx, hy, eb);
+      }
       else if (ret?.length) { ctx.imageSmoothingEnabled = true; (ctx as any).imageSmoothingQuality = 'high'; dibujar(ctx, ret[Math.floor(t * 2.6) % ret.length], hx, hy, (esc * 1.25) / RETRATO_K); }
       else { ctx.imageSmoothingEnabled = false; dibujar(ctx, fs[Math.floor(t * 6) % fs.length], hx, hy, esc); }
     }
@@ -546,6 +553,23 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     const fx = Math.round(chico ? W * 0.47 : W * 0.54), fw = Math.min(W - fx - (chico ? 52 : 20), chico ? 380 : 470); let fy = Math.round(chico ? 50 : H * 0.19);
     const lc = FICHA[hr.clase]?.luz ?? [200, 176, 136], colC: [number, number, number] = [Math.round(lc[0] * 0.55 + 200 * 0.45), Math.round(lc[1] * 0.55 + 176 * 0.45), Math.round(lc[2] * 0.55 + 136 * 0.45)];
     const dif = hr.dificultad ? [T('Normal', 'Normal'), T('Pesadilla', 'Nightmare'), T('Infierno', 'Hell')][hr.dificultad] : '', cic = hr.ciclo ? T('Ciclo', 'Cycle') + ' ' + (hr.ciclo + 1) : '';
+    // (menús forjados: la ficha va en su panel de piedra y hierro, no flotando sobre el campamento; el alto se cuenta antes)
+    if (gotica() && !menusViejos()) {
+      const tn0 = chico ? 30 : Math.min(52, Math.max(36, H * 0.066)), fin0 = (hr.actosHechos ?? []).includes(7), tact0 = E.tactil;
+      const jh0 = chico ? (tact0 ? 44 : 36) : 50, bh0 = chico ? (tact0 ? 44 : 30) : 32;
+      let alto = Math.round(tn0 * 0.78) + (tituloDe(hr) ? (chico ? 16 : 24) : 0) + (chico ? 20 : 30) + (chico ? 9 : 14) + (chico ? 10 : 18) + (chico ? 58 : 86) + (chico ? 12 : 22) + jh0;
+      if (!chico) alto += 14 + bh0 + (fin0 ? 40 : 0); else if (fin0) alto += 8 + bh0;
+      const px0 = chico ? 14 : 26, py0 = chico ? 10 : 22, pw0 = fw + px0 * 2, ph0 = alto + py0 * 2 - (chico ? 2 : 4);
+      // detrás, un velo de noche que lo despega del campamento; el panel encima, con la luz de la fogata que le pega de lado
+      const gv = ctx.createRadialGradient(fx + fw / 2, fy + alto / 2, 20, fx + fw / 2, fy + alto / 2, Math.max(pw0, ph0) * 0.85); gv.addColorStop(0, 'rgba(4,3,3,0.55)'); gv.addColorStop(1, 'rgba(4,3,3,0)');
+      ctx.fillStyle = gv; ctx.fillRect(fx - px0 - 60, fy - py0 - 60, pw0 + 120, ph0 + 120);
+      dibujarPanel(Math.round(fx - px0), Math.round(fy - py0), Math.round(pw0), Math.round(ph0));
+      // la piedra en penumbra (es de noche junto al fuego): el campo se hunde un poco más que el marco, para que el oro se lea
+      { const ix = Math.round(fx - px0) + 7, iy = Math.round(fy - py0) + 7, iw = Math.round(pw0) - 14, ih = Math.round(ph0) - 14, gd = ctx.createLinearGradient(ix, 0, ix + iw, 0);
+        gd.addColorStop(0, 'rgba(10,6,4,0.30)'); gd.addColorStop(1, 'rgba(10,6,4,0.52)'); ctx.fillStyle = gd; const ch = 12; ctx.beginPath(); ctx.moveTo(ix + ch, iy); ctx.lineTo(ix + iw - ch, iy); ctx.lineTo(ix + iw, iy + ch); ctx.lineTo(ix + iw, iy + ih - ch); ctx.lineTo(ix + iw - ch, iy + ih); ctx.lineTo(ix + ch, iy + ih); ctx.lineTo(ix, iy + ih - ch); ctx.lineTo(ix, iy + ch); ctx.closePath(); ctx.fill(); }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gl = ctx.createLinearGradient(fx - px0, 0, fx - px0 + pw0 * 0.45, 0); gl.addColorStop(0, `rgba(255,120,40,${0.07 + 0.02 * Math.sin(t * 7)})`); gl.addColorStop(1, 'rgba(255,90,30,0)');
+      ctx.fillStyle = gl; ctx.fillRect(fx - px0, fy - py0, pw0 * 0.45, ph0); ctx.restore();
+    }
     ctx.save(); ctx.globalAlpha = entra;
     if (gotica()) {
       const tn = chico ? 30 : Math.min(52, Math.max(36, H * 0.066));
@@ -636,7 +660,7 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     if (nuevo) {
       const cx = x + nichoW / 2, cy = y + nichoH * 0.5, q2 = nichoH * 0.13;
       if (!viejo) { ctx.save(); arco(); ctx.clip(); forjaNueva(cx, cy, y + nichoH * 0.9, nichoW, t, Math.max(k, kh)); ctx.restore(); } ctx.strokeStyle = k > 0.3 ? '#ffd080' : '#8a7046'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - q2, cy); ctx.lineTo(cx + q2, cy); ctx.moveTo(cx, cy - q2); ctx.lineTo(cx, cy + q2); ctx.stroke();
-      if (gotica()) textoGotico(T('Nuevo héroe', 'New hero'), cx, y + nichoH - (chico ? 9 : 14), chico ? 9 : 11, { alin: 'center', tono: k > 0.3 ? 'oro' : 'ceniza', encendido: Math.max(0, kh - 0.3), max: nichoW - 10 });
+      if (gotica()) textoGotico(T('Nuevo héroe', 'New hero'), cx, y + nichoH - (chico ? 12 : 14), chico ? 9 : 11, { alin: 'center', tono: k > 0.3 ? 'oro' : 'ceniza', encendido: Math.max(0, kh - 0.3), max: nichoW - 10 });
       else texto(T('Nuevo héroe', 'New hero').toUpperCase(), cx, y + nichoH - (chico ? 8 : 14), { alin: 'center', tam: chico ? 8 : 10, color: k > 0.3 ? '#ffe0a0' : '#9a8866', fuente: TITULO });
       anotarToque('crear', nichoW, nichoH);
       pant.crear = [cx, galY + nichoH / 2];
@@ -651,11 +675,11 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
       cartaApagada(h2, x, y, nichoW, nichoH, t); ctx.restore();
       if (nueva) {
         // el nombre en la letra gótica (oro la elegida, hueso las demás) y el nivel menudo debajo; lo que no entra se achica
-        textoGotico(h2.nombre, x + nichoW / 2, y + nichoH - (chico ? 12 : 18), chico ? 10 : 12, { alin: 'center', tono: act ? 'oro' : 'hueso', talla: tallaCarta, encendido: act ? 0 : Math.max(0, kh - 0.3) * 0.8, max: nichoW - 10 });
+        textoGotico(h2.nombre, x + nichoW / 2, y + nichoH - (chico ? 19 : 18), chico ? 10 : 12, { alin: 'center', tono: act ? 'oro' : 'hueso', talla: tallaCarta, encendido: act ? 0 : Math.max(0, kh - 0.3) * 0.8, max: nichoW - 10 });
         // (héroe propio: el título va menudo entre los pies y el nombre; en el teléfono no entra y va una brasa en la carta)
         const ti2 = tituloDe(h2); if (ti2 && chico) rombo2(x + nichoW - 8, y + nichoH - 6, 2.5, '#ff9040');
         else if (ti2) textoGotico(TT(ti2.n), x + nichoW / 2, y + nichoH - 31, 8, { alin: 'center', tono: 'brasa', talla: 'menuda', max: nichoW - 12 });
-        textoGotico(h2.apagado && !sinExtremo() ? etiquetaApagada() : `${T('Nv', 'Lv')} ${h2.nivel}`, x + nichoW / 2, y + nichoH - (chico ? 3 : 6), chico ? 8 : 9, { alin: 'center', tono: h2.apagado || h2.dificultad ? 'sangre' : 'ceniza', talla: 'menuda' });
+        textoGotico(h2.apagado && !sinExtremo() ? etiquetaApagada() : `${T('Nv', 'Lv')} ${h2.nivel}`, x + nichoW / 2, y + nichoH - (chico ? 7 : 6), chico ? 8 : 9, { alin: 'center', tono: h2.apagado || h2.dificultad ? 'sangre' : 'ceniza', talla: 'menuda' });
       } else {
         texto(h2.nombre.toUpperCase(), x + nichoW / 2, y + nichoH - (chico ? 9 : 15), { alin: 'center', tam: chico ? 9 : 11, color: act ? '#fff0c0' : '#c8b890', fuente: TITULO, max: nichoW - 8 });
         texto(`${T('Nv', 'Lv')} ${h2.nivel}`, x + nichoW / 2, y + nichoH - (chico ? 1 : 4), { alin: 'center', tam: chico ? 8 : 9, color: h2.dificultad ? '#ff9070' : '#8a7a5a', fuente: TITULO });

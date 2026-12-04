@@ -221,9 +221,23 @@ function cieloAbre(tl: number, dur: number) {
 function grietaEnNieve(e: EstadoToma, tl: number, x: number, y: number, k: number) {
   const gi = cieloImg('grieta_luz.png'); if (!gi || k <= 0.01) return;
   const [px, py] = aPant(e.ax + x, e.ay + y), bw = 197, bh = 137, bx = 1262, by = 127, lat = 0.75 + 0.25 * Math.sin(tl * 9) * Math.sin(tl * 3.3);
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, k) * 0.9 * lat;
-  ctx.translate(Math.round(px), Math.round(py)); ctx.scale(2.6, -0.8);
-  ctx.drawImage(gi, bx, by, bw, bh, -bw / 2, -bh / 2, bw, bh);
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'lighter';
+  if ((window as any).__reflejoViejo || (window as any).__introVieja) {
+    ctx.globalAlpha = Math.min(1, k) * 0.9 * lat; ctx.translate(Math.round(px), Math.round(py)); ctx.scale(2.6, -0.8);
+    ctx.drawImage(gi, bx, by, bw, bh, -bw / 2, -bh / 2, bw, bh); ctx.restore(); return;
+  }
+  // el reflejo: la grieta dada vuelta, menos aplastada (se lee su forma), cortada en tiras de 2 puntos que el aire mueve de lado
+  // como el brillo sobre la nieve mojada, cada vez más tenue y más corrida hacia abajo; debajo un charco de luz blando (es luz)
+  const E = 2.1, V = 0.8, tira = 2;
+  { const g = ctx.createRadialGradient(px, py + bh * V * 0.2, 4, px, py + bh * V * 0.2, bw * E * 0.55); g.addColorStop(0, `rgba(200,40,14,${0.22 * k * lat})`); g.addColorStop(1, 'rgba(120,20,8,0)');
+    ctx.save(); ctx.translate(px, py + bh * V * 0.2); ctx.scale(1, 0.42); ctx.fillStyle = g; ctx.fillRect(-bw * E * 0.6, -bw * E * 0.6, bw * E * 1.2, bw * E * 1.2); ctx.restore(); }
+  for (let sy = 0; sy < bh; sy += tira) {
+    const f = sy / bh, onda = Math.round(Math.sin(sy * 0.37 + tl * 3.1) * (1 + f * 5) + Math.sin(sy * 0.11 - tl * 1.7) * f * 4);
+    const a = Math.min(1, Math.min(1, k) * 1.25 * lat * (1 - 0.6 * f)); if (a < 0.02) continue;
+    // la fila de la grieta que queda a sy del canto de abajo (el reflejo empieza por lo que está más cerca del piso)
+    const srcY = by + bh - tira - sy;
+    ctx.globalAlpha = a; for (let pasa = 0; pasa < 2; pasa++) ctx.drawImage(gi, bx, srcY, bw, tira, Math.round(px - (bw * E) / 2 + onda * 2), Math.round(py - bh * V * 0.45 + sy * V), Math.round(bw * E), Math.max(1, Math.round(tira * V)));
+  }
   ctx.restore();
 }
 
@@ -231,22 +245,62 @@ function grietaEnNieve(e: EstadoToma, tl: number, x: number, y: number, k: numbe
 // Una cara enorme apenas sugerida: la luz roja del latido le enciende el canto de abajo de la frente y los pómulos (en trama, a
 // puntos del mundo), y los ojos, almendras con el párpado de arriba pesado que se abre de a poco, el iris de brasa que se enfría
 // hacia el canto, la pupila de raya que se cierra cuando la luz late y el brillo húmedo. Todo en el pase del mundo.
+/** El relieve de la cara del pozo (una vez): cuánto le da a cada punto la luz que sube del piso, de 0 a 1 (-2 fuera del óvalo). */
+let relCara: { w: number; v: Float32Array; borde: Float32Array } | null = null;
+function relieveCara(RX: number, RY: number, sep: number) {
+  if (relCara) return relCara;
+  const w = Math.floor((2 * RX) / 2) + 1, hh = Math.floor((2 * RY) / 2) + 1, v = new Float32Array(w * hh).fill(-2), borde = new Float32Array(w * hh);
+  const ex = sep / RX, g = (a: number, b: number) => Math.exp(-(a * a + b * b));
+  const alto = (u: number, t: number) => {
+    const d = u * u + t * t; if (d >= 1) return 0;
+    let h = Math.sqrt(1 - d) * 0.55;
+    { const au = Math.abs(u), tb = -0.07 - 0.1 * Math.exp(-(((au - ex) / 0.2) ** 2)) + 0.05 * Math.exp(-((u / 0.1) ** 2)); // el arco de la frente: sube sobre cada ojo y baja al entrecejo
+      h += 0.2 * Math.exp(-(((t - tb) / 0.07) ** 2)) * Math.max(0, 1 - (u / 0.78) ** 2); }
+    h += 0.16 * g((Math.abs(u) - 0.44) / 0.15, (t - 0.3) / 0.11); // los pómulos
+    h += 0.24 * Math.exp(-((u / 0.075) ** 2)) * Math.max(0, Math.min(1, (t + 0.02) / 0.1)) * Math.max(0, Math.min(1, (0.44 - t) / 0.06)); // el lomo de la nariz
+    h -= 0.3 * g((Math.abs(u) - ex) / 0.17, (t - 0.05) / 0.12); // las cuencas
+    h += 0.06 * g(u / 0.2, (t - 0.68) / 0.06); // el labio de abajo (la boca no se dibuja: se adivina)
+    return h;
+  };
+  const L = [0, 0.86, 0.5];
+  for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) {
+    const x = -RX + i * 2, y = -RY + j * 2, u = x / RX, t = y / RY, d = u * u + t * t; if (d > 1) continue;
+    const e = 0.012, hu = (alto(u + e, t) - alto(u - e, t)) / (2 * e), ht = (alto(u, t + e) - alto(u, t - e)) / (2 * e);
+    const nx = -hu * 0.55, ny = -ht * 0.55, nz = 1, nl = Math.hypot(nx, ny, nz);
+    let l = Math.max(0, (nx * L[0] + ny * L[1] + nz * L[2]) / nl - 0.48) / 0.52; // solo lo que mira hacia abajo
+    l *= Math.max(0, Math.min(1, (t + 0.45) / 0.5)); // arriba se pierde en lo oscuro
+    const cue = g((Math.abs(u) - ex) / 0.15, (t - 0.05) / 0.1); l *= 1 - Math.min(1, cue * 1.4); // lo hondo de las cuencas no recibe luz
+    v[j * w + i] = Math.min(1, l * 1.25); borde[j * w + i] = 1 - d;
+  }
+  relCara = { w, v, borde }; return relCara;
+}
 function caraPozo(e: EstadoToma, tl: number, t0: number, lat: number) {
   const k = Math.max(0, Math.min(1, (tl - t0) / 2.2)); if (k <= 0) return;
   const [px, py] = aPant(e.ax, e.ay), cy = Math.round(py - 150), sep = 58, P = 2;
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  // la forma: un óvalo enorme más oscuro que la roca, con el canto de abajo (frente y pómulos) que la luz del piso enciende en trama
-  const RX = 190, RY = 130, luz = (0.25 + 0.75 * lat) * k;
-  for (let y = -RY; y <= RY; y += 2) for (let x = -RX; x <= RX; x += 2) {
+  // la forma: un óvalo enorme más oscuro que la roca, y encima lo que la luz roja de abajo enciende de la cara (el canto de abajo
+  // de la frente, los pómulos, el lomo de la nariz, el labio): un relieve medido una vez y pasado a cuatro tonos lisos, sin trama
+  // (en trama Bayer se leía como una red de puntos rojos). `__caraTrama` vuelve a la de antes.
+  const RX = 190, RY = 130, luz = (0.25 + 0.75 * lat) * k, vieja = !!(window as any).__caraTrama || !!(window as any).__introVieja;
+  if (vieja) for (let y = -RY; y <= RY; y += 2) for (let x = -RX; x <= RX; x += 2) {
     const d = (x / RX) ** 2 + (y / RY) ** 2; if (d > 1) continue;
     const borde = d > 0.82, abajo = y > 0 ? y / RY : 0, b = BAYER[(((y >> 1) & 3) * 4) + ((x >> 1) & 3)];
-    // el hueco de los ojos y el puente de la nariz: lo más hondo no recibe luz
     const cuenca = Math.min(Math.hypot((x - sep) / 48, (y - 6) / 26), Math.hypot((x + sep) / 48, (y - 6) / 26)) < 1;
     let col: string | null = null, a = 0;
     if (!cuenca && borde && y > -RY * 0.2 && b < luz * (0.5 + abajo)) { col = '#6a1408'; a = 0.9; }
     else if (!cuenca && abajo > 0.15 && b < luz * abajo * 0.7) { col = '#2c0806'; a = 0.85; }
     else { col = '#050203'; a = 0.42 * k * Math.min(1, (1 - d) * 4); }
     if (col) { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(px + x, cy + y, 2, 2); }
+  }
+  else {
+    const rel = relieveCara(RX, RY, sep), TON = ['#160403', '#240705', '#380b06', '#521108', '#701a0a', '#94270c'];
+    for (let j = 0, y = -RY; y <= RY; y += 2, j++) for (let i = 0, x = -RX; x <= RX; x += 2, i++) {
+      const q = rel.v[j * rel.w + i]; if (q < -1.5) continue;
+      ctx.globalAlpha = 0.42 * k * Math.min(1, rel.borde[j * rel.w + i] * 4); ctx.fillStyle = '#050203'; ctx.fillRect(px + x, cy + y, 2, 2);
+      const v = q * luz; if (v < 0.12) continue;
+      const tn = Math.min(5, Math.floor((v - 0.12) / 0.15));
+      ctx.globalAlpha = Math.min(1, 0.5 + v * 0.6) * k; ctx.fillStyle = TON[tn]; ctx.fillRect(px + x, cy + y, 2, 2);
+    }
   }
   ctx.globalAlpha = 1;
   // los ojos
@@ -292,7 +346,7 @@ function ponerCampanil(e: EstadoToma, x: number, y: number) {
   return o;
 }
 /** Las campanas se mecen: el cuadro del vaivén según el tiempo (`per` segundos la vuelta). */
-const mecer = (o: any, tl: number, per: number) => { if (o) o.v = 's' + (Math.floor((tl / per) * 8) % 8); };
+const mecer = (o: any, tl: number, per: number) => { if (o) o.v = 's' + (Math.floor((tl / per) * 16) % 16); }; // (16 cuadros por vuelta: con 8 se veía el paso)
 /** Un piso de la copia de la zona a otro (la nieve del valle, el claustro sin la sangre pintada). */
 function repisar(e: EstadoToma, de: RegExp, a: string | null, v?: number) { const z = e.z; if (!z) return; for (const p of z.pisos) if (p && de.test(p.id)) { if (a) p.id = a; if (v !== undefined) p.v = v; } }
 /** Piedras que saltan del golpe: pedazos de losa que suben y caen rebotando. */
@@ -327,7 +381,7 @@ const tomasIntro: Toma[] = [
   {
     // Santa Oria al alba: el campanil de madera con sus tres campanas que se mecen, la catedral entera detrás y los hermanos que
     // suben con sus velas a la puerta
-    id: 'abadia', dur: 8.5, zona: 'a1_cementerio', ancla: anclaFachada, objetos: [...CATEDRAL_ENTERA, ...Array.from({ length: 8 }, (_, i) => 'cine_campanil|s' + i)], entra: 0.8, sale: 0.7, oscuridad: 0.5, hundir: 0.28,
+    id: 'abadia', dur: 8.5, zona: 'a1_cementerio', ancla: anclaFachada, objetos: [...CATEDRAL_ENTERA, ...Array.from({ length: 16 }, (_, i) => 'cine_campanil|s' + i)], entra: 0.8, sale: 0.7, oscuridad: 0.5, hundir: 0.28,
     preparar: (e) => { tiempo(e, null); sinMuerte(e); if (e.z) { catedralEntera(e.z); despejarPiezas(e.z, 'a1_abadia1'); despejar(e, 0.4, 5, 4); const [cx, cy] = anclaCampanil(e.z); e.mem.camp = ponerCampanil(e, cx, cy); } },
     cam: [{ t: 0, x: -3, y: 6, alt: 150, zoom: 1.1, fy: 0.55 }, { t: 8.5, x: 0, y: 4, alt: 230, c: 'suave' }],
     actores: [MONJE('m1', 0.9, 7.4, { dx: -0.5, dy: -4.2, t1: 8.5 }), MONJE('m2', -0.4, 8.6, { dx: -0.5, dy: -4.2, t1: 8.5 }), MONJE('m3', 1.0, 9.8, { dx: -0.5, dy: -4.2, t1: 8.5 }), MONJE('m4', -0.2, 11.0, { dx: -0.5, dy: -4.2, t1: 8.5 })],
@@ -345,10 +399,10 @@ const tomasIntro: Toma[] = [
     id: 'hermanos', dur: 7.5, zona: 'a1_abadia1', ancla: anclaAbierta, entra: 0.7, sale: 0.7, oscuridad: 0.88, hundir: 0.5,
     preparar: (e) => { sinMuerte(e); despejar(e, 0, 0, 4.5, /muro|columna|pilar/); },
     cam: [{ t: 0, x: 4.2, y: 3.4, alt: 44, zoom: 1.6, fy: 0.56 }, { t: 7.5, x: 2.4, y: 1.6, alt: 48, c: 'suave' }],
-    actores: HERMANOS.map(([x, y], i) => ({ ...MONJE('h' + i, x, y, { mira: [-6, -6] }), sombra: ['#0a0604', 0.6] as [string, number] })),
+    actores: HERMANOS.map(([x, y], i) => ({ ...MONJE('h' + i, x, y, { mira: [-6, 1.5] }), sombra: ['#0a0604', 0.6] as [string, number] })),
     focos: [{ de: [0.3, 0.2], z: 30, r: 240 }],
     luces: [
-      ...HERMANOS.map(([x, y], i) => ({ id: 'vela' + i, color: [255, 150, 70] as [number, number, number], titila: 0.2, claves: [{ t: 0, x: x + 0.35, y: y + 0.35, z: 26, r: 60, k: 0.5 }] })),
+      ...HERMANOS.map(([x, y], i) => ({ id: 'vela' + i, color: [255, 150, 70] as [number, number, number], titila: 0.2, claves: [{ t: 0, x: x + 0.35, y: y + 0.35, z: 26, r: 72, k: 0.72 }] })),
       { id: 'frio', color: [100, 120, 180], claves: [{ t: 0, x: -3, y: -3, z: 220, r: 300, k: 0.22 }] },
     ],
     sonidos: [{ t: 0, id: 'sub', cine: true, vol: 0.5 }],
@@ -375,7 +429,7 @@ const tomasIntro: Toma[] = [
     temblores: [[0.7, 0.5, 2]],
     paso: (_e, _tl, dt) => { nieve(_e, dt, 120); },
     // (la nieve devuelve toda la luz: la noche roja se baja a mano, multiplicada sobre el mundo, y encima la grieta reflejada)
-    mundo: (e, tl) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(150,62,58)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); grietaEnNieve(e, tl, 0.9, 0.9, Math.min(1, tl / 0.6)); },
+    mundo: (e, tl) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(150,62,58)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); grietaEnNieve(e, tl, (window as any).__reflejoViejo ? 0.9 : -0.2, (window as any).__reflejoViejo ? 0.9 : -0.2, Math.min(1, tl / 0.6)); },
     pantalla: (_e, tl) => { resplandorArriba(0.4); const u = tl - 0.7; if (u >= 0 && u < 0.3) fogonazo((0.3 - u) / 0.3 * 0.3, '255,200,170'); },
   },
   {
@@ -417,7 +471,7 @@ const tomasIntro: Toma[] = [
   {
     // y las campanas doblaron solas: el campanil de noche con las tres campanas que se mecen fuerte sin nadie en las sogas, los
     // vitrales que se encienden detrás y los cuervos
-    id: 'campanas', dur: 7, zona: 'a1_cementerio', ancla: anclaCampanil, objetos: [...CATEDRAL_ENTERA, ...Array.from({ length: 8 }, (_, i) => 'cine_campanil|s' + i)], entra: 0.2, sale: 0.7, oscuridad: 0.66, hundir: 0.45,
+    id: 'campanas', dur: 7, zona: 'a1_cementerio', ancla: anclaCampanil, objetos: [...CATEDRAL_ENTERA, ...Array.from({ length: 16 }, (_, i) => 'cine_campanil|s' + i)], entra: 0.2, sale: 0.7, oscuridad: 0.66, hundir: 0.45,
     preparar: (e) => { if (e.z) { catedralEntera(e.z); despejarPiezas(e.z, 'a1_abadia1'); e.mem.camp = ponerCampanil(e, e.ax, e.ay); despejar(e, 2, 2, 3); } },
     cam: [{ t: 0, x: 1.4, y: 1.4, alt: 120, zoom: 1.9, fy: 0.52 }, { t: 3.4, x: 1.2, y: 1.0, alt: 130, c: 'suave' }, { t: 3.41, x: 3.5, y: -1.5, alt: 260, zoom: 1.1 }, { t: 7, x: 4.5, y: -3, alt: 320, c: 'suave' }],
     focos: [{ de: [0, 0], z: 120, r: 260 }],

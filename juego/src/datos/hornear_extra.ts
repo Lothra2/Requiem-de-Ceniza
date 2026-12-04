@@ -1,6 +1,7 @@
 // Monstruos propios del juego armados con los cuerpos del motor (cuerpo.ts), y el equipo con que arranca cada clase.
 // Se hornean junto con los monstruos del catálogo.
 import type { Cuerpo, Equipo } from '../../../src/engine/gotico/cuerpo';
+// (el hábito de los monjes de la intro, `cu_habito`, se registra en catalogo/cine_intro.ts: los obreros del horneado cargan el catálogo)
 
 export interface MonstruoExtra { id: string; nombre: [string, string]; cuerpo: Cuerpo; equipo: Equipo; magia?: boolean; jefe?: boolean; huella?: number }
 
@@ -43,7 +44,7 @@ export const MONSTRUOS_EXTRA: MonstruoExtra[] = [
     equipo: { torso: { tipo: 'placas', mat: 'cu_oro', mat2: 'cu_tela_blanca' }, piernas: { tipo: 'tunica_larga', mat: 'cu_tela_blanca' }, hombros: { tipo: 'placas', mat: 'cu_oro' }, capa: { mat: 'cu_tela_negra' }, izq: { tipo: 'libro', mat: 'cu_tela_negra' } } },
   // un monje de Santa Oria: hábito pardo oscuro con capucha, cordón y una vela encendida en la mano
   { id: 'cine_monje', nombre: ['Monje', 'Monk'], cuerpo: { genero: 'h', piel: 'cu_piel_clara', ojos: 'cu_ojo', musculo: 0.15, peinado: 'calvo', joroba: 0.15 },
-    equipo: { torso: { tipo: 'tunica', mat: 'cu_tela_parda' }, piernas: { tipo: 'tunica_larga', mat: 'cu_tela_parda' }, cabeza: { tipo: 'capucha', mat: 'cu_tela_parda' }, cinturon: { mat: 'cuerda' }, izq: { tipo: 'antorcha' } } },
+    equipo: { torso: { tipo: 'tunica', mat: 'cu_habito' }, piernas: { tipo: 'tunica_larga', mat: 'cu_habito' }, cabeza: { tipo: 'capucha', mat: 'cu_habito' }, cinturon: { mat: 'cuerda' }, izq: { tipo: 'antorcha' } } },
   // Vigdis con su lámpara (la del Paso del Glaciar)
   { id: 'cine_vigdis', nombre: ['Vigdis', 'Vigdis'], cuerpo: { genero: 'm', piel: 'cu_piel_clara', pelo: 'cu_pelo_blanco', peinado: 'largo', musculo: 0.2 },
     equipo: { torso: { tipo: 'vestido', mat: 'cu_tela_azul' }, hombros: { tipo: 'pieles', mat: 'cu_pelaje' }, cinturon: { mat: 'cu_cuero' }, izq: { tipo: 'antorcha' } } },

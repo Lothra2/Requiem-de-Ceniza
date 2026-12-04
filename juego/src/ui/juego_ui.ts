@@ -13,6 +13,8 @@ import { marcaNpc } from '../juego/historia';
 import { marcoForjado, botonForjado, barraInferior, orbe, zonasBarra, ladoOrbe, barraJefe, cursores, cartelMuerte, panelInventario, EQUIPO as EQUIPO_HUD, CELDA_INV, BOLSA as BOLSA_HUD, type ObjetoInv } from '../../../src/engine/gotico/hud';
 import { aLoot, arma3dDe } from './loot';
 import { texto, T, TT, IDI, marco, titulo, boton, dentro, icono, precalentarIconos, DEDO, dedoLocal, iconoThor, lineasObjeto, tooltip, cacheRaster, rasterACanvas, envolver, ancho, TITULO, FUENTE } from './comun';
+import { textoGotico } from './texto_gotico';
+import { dibujarSello } from './forja_menu';
 import { CLASES, nombreClaseDe, HABILIDADES, habilidadesDe, ATAQUE, TIERS, ESCALA_HECHIZOS, type Habilidad } from '../datos/clases';
 import { NPCS } from '../datos/npcs';
 import { MISIONES, ZONAS, PUEBLO_DE, type Mision, type Premio } from '../mundo/actos';
@@ -1599,8 +1601,10 @@ function panelMisiones(j: Juego, x: number, y: number) {
   }
 }
 function panelMenu(j: Juego, x: number, y: number) {
-  marco(x, y, 320, 432); titulo(T('Pausa', 'Paused'), x, y, 320);
-  texto(T('El mundo está detenido', 'The world is on hold'), x + 160, y + 62, { alin: 'center', tam: 11, color: '#a09070' });
+  marco(x, y, 320, 432);
+  // (menús forjados: el título en su sello de hierro con la letra gótica en oro, como Opciones; antes la plaquita de siempre)
+  if (!(window as any).__menusViejos) { dibujarSello(x + 70, y + 12, 180, 36, { levantado: true }); textoGotico(T('Pausa', 'Paused'), x + 160, y + 30, 18, { alin: 'center', medio: true, tono: 'oro', brillo: 0.35 }); textoGotico(T('El mundo está detenido', 'The world is on hold'), x + 160, y + 61, 9, { alin: 'center', medio: true, tono: 'ceniza', talla: 'menuda' }); }
+  else { titulo(T('Pausa', 'Paused'), x, y, 320); texto(T('El mundo está detenido', 'The world is on hold'), x + 160, y + 62, { alin: 'center', tam: 11, color: '#a09070' }); }
   let yy = y + 74;
   // (menús forjados: sellos de hierro; en el táctil en dos columnas de 44 pt, sin la lista de teclas, que ahí no sirve)
   const tac = E.tactil && !(window as any).__menusViejos, hB = tac ? Math.max(30, Math.ceil(dedoLocal())) : 30; let nOp = 0;

@@ -502,7 +502,9 @@
     "tiras": "cu_tela_negra"
    },
    "cuerpo": {
-    "sinOjos": true
+    "sinOjos": true,
+    "telaCae": true,
+    "brazosCaen": true
    }
   },
   "penitente": {
@@ -561,7 +563,8 @@
     "collar": "cu_hueso"
    },
    "cuerpo": {
-    "grosor": 1.2
+    "grosor": 1.2,
+    "melenaK": 2
    },
    "arma": {
     "tipo": "martillo",
@@ -739,8 +742,7 @@
    "cuerpo": {
     "grosor": 1.35,
     "peinado": "calvo",
-    "piel": "gore_piel_livida",
-    "parches": "gore_piel_muerta",
+    "pielGrano": 0.09,
     "caraBruta": true
    }
   },
@@ -975,11 +977,13 @@
     "sinOjos": true,
     "elevar": 10,
     "vuela": true,
-    "alto": 1.437
+    "alto": 1.437,
+    "vetasLuz": { "mats": ["m67_marmol", "m67_marmol_gris"], "fuerza": 0.85, "esc": 10, "ancho": 0.22, "grano": 0.22 }
    },
+   "piernas": { "tipo": "tunica_larga", "mat": "m67_marmol" },
    "alas": {
     "tipo": "plumas",
-    "mat": "m67_marmol_gris",
+    "mat": "m67_marmol",
     "mat2": "m67_marmol",
     "env": 1.0,
     "rotas": -1,
@@ -1167,7 +1171,8 @@
     "mat": "jf_hielo_azul",
     "mango": "cu_cuero_oscuro",
     "escala": 1.45,
-    "hojaEscala": 1.7
+    "hojaEscala": 1.7,
+    "hielo": true
    },
    "forma": "rey_escarcha"
   },
@@ -1313,7 +1318,9 @@
     "grosor": 1.55,
     "escalaHueso": {
      "spine_01": 1.18
-    }
+    },
+    "placas": { "esc": 8, "mat": "jf_lava_fria", "tono": 0.1, "oscuras": 0, "grieta": 0.035, "lavaDesde": 0.82, "pecho": 0.12, "var": 0 },
+    "vetasLuz": { "mats": ["jf_piel_fuego"], "fuerza": 0, "grano": 0.08, "placas": 1, "placasEsc": 11 }
    },
    "piernas": {
     "tipo": "taparrabo",

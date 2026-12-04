@@ -11,8 +11,10 @@ import { fuegoSuelto, dibujarVivos } from '../render/fuego_vivo';
 import { R } from '../nucleo/azar';
 import { spriteConLuz } from '../render/luz_gpu';
 import { Sonido } from '../audio/sonido';
-import { menusViejos, dibujarSello, dibujarPanel, pegar, zocalo } from './forja_menu';
+import { menusViejos, dibujarSello, dibujarPanel, pegar, zocalo, pieza, enChaf } from './forja_menu';
+import { M } from './forja_taller';
 import { textoGotico } from './texto_gotico';
+import { emblemaClase, calaveraDificultad } from './emblema_clase';
 import { vistaViva, pestanaAspecto, heroeAspecto, pestanas, fichaAspecto, aspectoCreado } from './crear_aspecto';
 import type { Clase } from '../juego/tipos_objetos';
 
@@ -141,6 +143,11 @@ function dibujarParts(f: Ficha, t: number, atras: boolean) {
 }
 
 function calaveras(n: number, x: number, y: number) {
+  if (!menusViejos()) { // (menús forjados: tres calaveras de pixel pintadas como los íconos, de hueso o de ceniza)
+    const su = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < 3; i++) { const c = calaveraDificultad(i < n, 16 * RES), w = c.width / RES; ctx.drawImage(c, Math.round((x - 8 + i * 17) * RES) / RES, Math.round((y - 9) * RES) / RES, w, w); }
+    ctx.imageSmoothingEnabled = su; return;
+  }
   for (let i = 0; i < 3; i++) {
     const on = i < n;
     ctx.fillStyle = on ? '#e8d8b0' : '#3a3228';
@@ -149,15 +156,55 @@ function calaveras(n: number, x: number, y: number) {
   }
 }
 
+/** La canaleta forjada de un atributo: marco de hierro levantado, el canal hundido y tres marcas de latón (como las varas de Opciones). */
+const canaleta = (w: number) => pieza('canaleta_attr', w, 14, (tl, L, tw, th) => {
+  const a = L(2) + L(3), cc = tw - L(2) - L(3) - 1, cy = th / 2, hh = Math.max(4, L(9)), bq = cy - hh / 2, d = bq + hh;
+  tl.forma(a - L(3), bq - L(2), cc + L(3), d + L(2), (px, py) => enChaf(px, py, a - L(3), bq - L(2), cc + L(3), d + L(2), L(3)), M.HIERRO, 1.5, Math.max(1, L(1.5)), { alto: 2 });
+  tl.forma(a, bq + L(1.2), cc, d - L(1.2), () => true, M.HUECO, 3.5, Math.max(1, L(1.2)), { hundido: true, alto: 3 });
+}, 2);
+const hexRGB = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const tirasAttr = new Map<string, HTMLCanvasElement>();
+/** La brasa del color del atributo en pixel (64 x 8, vetas que se mueven, más viva en el medio), rehecha 12 veces por segundo. */
+function tiraAttr(col: string, t: number): HTMLCanvasElement {
+  const q = Math.floor(t * 12); let c = tirasAttr.get(col);
+  if (c && (c as any).q === q) return c;
+  if (!c) { c = document.createElement('canvas'); c.width = 64; c.height = 8; tirasAttr.set(col, c); }
+  const [r, g, b] = hexRGB(col), pal: number[][] = [];
+  for (let k = 0; k < 8; k++) { const u = k / 7; pal.push(u < 0.6 ? [r * (0.12 + u * 1.45), g * (0.12 + u * 1.45), b * (0.12 + u * 1.45)] : [r + (255 - r) * (u - 0.6) * 1.6, g + (255 - g) * (u - 0.6) * 1.6, b + (255 - b) * (u - 0.6) * 1.4]); }
+  const gx = c.getContext('2d')!, im = gx.createImageData(64, 8), BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 64; x++) {
+    const mid = 1 - Math.abs(y - 3.5) / 4.2, vet = 0.5 + 0.5 * Math.sin((x + q * 0.7) * 0.55 + Math.sin(x * 0.21 + q * 0.13) * 2 + y * 0.6);
+    const v = Math.max(0, Math.min(1, mid * 0.6 + vet * 0.34)), tt = v * 7, b0 = Math.floor(tt), p = pal[Math.min(7, tt - b0 > (BY[(y & 3) * 4 + (x & 3)] + 0.5) / 16 ? b0 + 1 : b0)], i = (y * 64 + x) * 4;
+    im.data[i] = p[0]; im.data[i + 1] = p[1]; im.data[i + 2] = p[2]; im.data[i + 3] = 255;
+  }
+  gx.putImageData(im, 0, 0); (c as any).q = q; return c;
+}
 /** Gráfico de los cuatro atributos: barras con el valor y una marca del promedio de las clases. */
-function grafico(c: (typeof CLASES)[number], x: number, y: number, w: number, k: number) {
+function grafico(c: (typeof CLASES)[number], x: number, y: number, w: number, k: number, forja = false) {
   const ats: [keyof typeof c.base, [string, string], string][] = [['fue', ['Fuerza', 'Strength'], '#d06040'], ['des', ['Destreza', 'Dexterity'], '#60c060'], ['vit', ['Vitalidad', 'Vitality'], '#d0a040'], ['ene', ['Energía', 'Energy'], '#5080e0']];
-  const max = 35;
+  const max = 35, t = performance.now() / 1000;
   ats.forEach(([a, nom, col], i) => {
     const yy = y + i * 20, v = c.base[a] as number;
     const prom = CLASES.reduce((s, x) => s + (x.base[a] as number), 0) / CLASES.length;
-    texto(TT(nom), x, yy + 11, { tam: 12, color: '#c0b090' });
+    if (forja) textoGotico(TT(nom), x, yy + 7, 10, { medio: true, tono: 'hueso', max: 74 }); else texto(TT(nom), x, yy + 11, { tam: 12, color: '#c0b090' });
     const bx = x + 78, bw = w - 78 - 30;
+    if (forja) {
+      // la canaleta de hierro con la brasa del color del atributo que corre hasta el valor, y la marca del promedio en latón
+      pegar(canaleta(bw + 10), bx - 5 - 2, yy - 2 - 2 + 3);
+      const cy = yy + 7, hh = 6, fw = Math.round(bw * (v / max) * Math.min(1, k) * RES) / RES;
+      if (fw > 0) {
+        const tl = tiraAttr(col, t + i * 0.37), cel = Math.max(1, Math.round(RES * 1.15)) / RES, su = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+        ctx.save(); ctx.beginPath(); ctx.rect(bx, cy - hh / 2, fw, hh); ctx.clip();
+        const desp = (t * 7 + i * 13) % 64; for (let xx = bx - desp * cel; xx < bx + fw; xx += 64 * cel) ctx.drawImage(tl, xx, cy - 4 * cel, 64 * cel, 8 * cel);
+        ctx.restore(); ctx.imageSmoothingEnabled = su;
+        const [r, g, b] = hexRGB(col), lat = 0.75 + 0.25 * Math.sin(t * 5 + i);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createLinearGradient(bx, 0, bx + fw, 0); gr.addColorStop(0, `rgba(${r},${g},${b},0)`); gr.addColorStop(1, `rgba(${r},${g},${b},${0.3 * lat})`);
+        ctx.fillStyle = gr; ctx.fillRect(bx, cy - hh, fw, hh * 2); ctx.fillStyle = `rgba(255,240,210,${0.55 * lat})`; ctx.fillRect(Math.round((bx + fw - 1) * RES) / RES, cy - hh / 2, 1, hh); ctx.restore();
+      }
+      const mx = Math.round((bx + bw * (prom / max)) * RES) / RES; ctx.fillStyle = '#e8ba64'; ctx.fillRect(mx - 1, cy - hh / 2 - 3, 2, 2); ctx.fillRect(mx - 1, cy + hh / 2 + 1, 2, 2);
+      textoGotico(String(v), x + w, yy + 7, 11, { medio: true, alin: 'right', tono: 'oro' });
+      return;
+    }
     ctx.fillStyle = '#0a0806'; ctx.fillRect(bx, yy + 2, bw, 11);
     const g = ctx.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, col + '60'); g.addColorStop(1, col);
     ctx.fillStyle = g; ctx.fillRect(bx, yy + 2, bw * (v / max) * Math.min(1, k), 11);
@@ -293,17 +340,26 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   CLASES.forEach((cl, i) => {
     const x = angosto ? lx + i * paso : tel2 ? lx + (i % 2) * (cw2 + 4) : lx, y = angosto ? ly : tel2 ? ly + Math.floor(i / 2) * paso : ly + i * paso, w = angosto ? paso - 4 : tel2 ? cw2 : 168, h = angosto ? 56 : tel2 ? ch2 : 42;
     if (forja) anotarToque('clase' + i, w, h);
+    ((window as any).__placasClase ??= [])[i] = [x + w / 2, y + h / 2]; // (pruebas: el centro de cada placa)
     const sobre = dentro(x, y, w, h), es = i === sel;
     if (forja) { // una placa forjada por clase: la elegida al rojo, con el héroe chico en su nicho hundido como emblema
-      dibujarSello(x, y, w, h, { levantado: true, brasa: es ? 1 : 0, enc: sobre, t: t + i });
-      if (!angosto) pegar(zocalo(32, h - 10), x + 5 - 2, y + 5 - 2);
+      dibujarSello(x, y, w, h, { levantado: true, brasa: es ? 1 : 0, enc: sobre, t: t + i, clase: cl.id });
+      // el nicho hundido con el emblema de la clase (pintado como los íconos de habilidad), alumbrado de su color
+      const nw = angosto ? w - 10 : 32, nh = h - 10; pegar(zocalo(nw, nh), x + 5 - 2, y + 5 - 2);
+      const fl = FICHA[cl.id].luz, kl = es ? 0.5 : sobre ? 0.34 : 0.16;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gn = ctx.createRadialGradient(x + 5 + nw / 2, y + 5 + nh / 2, 1, x + 5 + nw / 2, y + 5 + nh / 2, Math.max(nw, nh) * 0.6);
+      gn.addColorStop(0, `rgba(${fl[0]},${fl[1]},${fl[2]},${kl})`); gn.addColorStop(1, `rgba(${fl[0]},${fl[1]},${fl[2]},0)`); ctx.fillStyle = gn; ctx.fillRect(x + 6, y + 6, nw - 2, nh - 2); ctx.restore();
+      const lado = Math.min(nw, nh) - 1, em = emblemaClase(cl.id, lado * RES), ew = em.width / RES, su0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+      const ea = ctx.globalAlpha; ctx.globalAlpha = ea * (es || sobre ? 1 : 0.78);
+      ctx.drawImage(em, Math.round((x + 5 + (nw - ew) / 2) * RES) / RES, Math.round((y + 5 + (nh - ew) / 2) * RES) / RES, ew, ew);
+      ctx.globalAlpha = ea; ctx.imageSmoothingEnabled = su0;
     } else {
       ctx.fillStyle = es ? 'rgba(80,60,30,0.75)' : sobre ? 'rgba(50,40,28,0.7)' : 'rgba(18,14,10,0.7)'; ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = es ? '#c8a050' : '#4a3a26'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     }
-    const fs = cuadrosHeroe(cl.id, 'quieto', 's'); const mq = fs[Math.floor(t * 6) % Math.max(1, fs.length)];
+    const fs = forja ? [] : cuadrosHeroe(cl.id, 'quieto', 's'); const mq = fs[Math.floor(t * 6) % Math.max(1, fs.length)];
     if (mq) { ctx.save(); ctx.beginPath(); if (forja && !angosto) ctx.rect(x + 7, y + 7, 28, h - 14); else ctx.rect(x + 1, y + 1, angosto ? w - 2 : 36, h - 2); ctx.clip(); dibujar(ctx, mq, x + (angosto ? w / 2 : 21), y + h + (angosto ? 8 : 24), angosto ? 0.55 : 0.6); ctx.restore(); }
-    if (!angosto && forja) { textoGotico(TT(nombreClase(cl.id, aspectoCreado(cl.id as Clase)?.genero)), x + 44, tel2 ? y + h / 2 : y + 16, tel2 ? 12 : 14, { medio: true, tono: es ? 'oro' : sobre ? 'hueso' : 'hueso', encendido: sobre && !es ? 0.6 : 0, max: w - 52 }); if (!tel2) textoGotico(FICHA[cl.id].rol.map((r) => TT(ROL[r])).join(' · '), x + 44, y + 31, 9, { medio: true, talla: 'menuda', tono: es ? 'hueso' : 'ceniza', max: w - 52 }); }
+    if (!angosto && forja) { textoGotico(TT(nombreClase(cl.id, aspectoCreado(cl.id as Clase)?.genero)), x + 44, tel2 ? y + h / 2 : y + 16, tel2 ? 12 : 14, { medio: true, tono: es ? 'oro' : sobre ? 'hueso' : 'hueso', encendido: sobre && !es ? 0.6 : 0, max: w - (tel2 ? 48 : 62) }); if (!tel2) textoGotico(FICHA[cl.id].rol.map((r) => TT(ROL[r])).join(' · '), x + 44, y + 31, 9, { medio: true, talla: 'menuda', tono: es ? 'hueso' : 'ceniza', max: w - 50 }); }
     else if (!angosto) { texto(TT(nombreClase(cl.id, aspectoCreado(cl.id as Clase)?.genero)), x + 44, y + 19, { tam: 14, color: es ? '#ffd080' : '#c0b090', fuente: TITULO }); texto(FICHA[cl.id].rol.map((r) => TT(ROL[r])).join(' · '), x + 44, y + 34, { tam: 10, color: '#8a7a60' }); }
     if (sobre && E.clicIzq) { sel = i; E.clicIzq = false; Sonido.efecto('click'); }
   });
@@ -317,12 +373,12 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
     let y = py + 26;
     const tit = (s2: string, x2: number, y2: number, tono: 'oro' | [number, number, number] = 'oro') => { if (forja) textoGotico(s2, x2, y2 - 4, 12, { medio: true, tono, max: pw - 120 }); else texto(s2.toUpperCase(), x2, y2, { tam: 12, color: tono === 'oro' ? '#c8a050' : `rgb(${lc})`, fuente: TITULO }); };
     tit(f.rol.map((r) => TT(ROL[r])).join(' · '), px + 16, y, [Math.min(255, f.luz[0] * 0.9 + 30), Math.min(255, f.luz[1] * 0.8 + 30), Math.min(255, f.luz[2] * 0.8 + 30)]);
-    if (f.rol.length < 2) texto(T('Dificultad', 'Difficulty'), px + pw - 80, y, { tam: 11, color: '#8a7a60', alin: 'right' }); calaveras(f.dif, px + pw - 62, y - 4);
+    if (f.rol.length < 2) { if (forja) textoGotico(T('Dificultad', 'Difficulty'), px + pw - 74, y - 4, 9, { medio: true, alin: 'right', tono: 'ceniza', talla: 'menuda' }); else texto(T('Dificultad', 'Difficulty'), px + pw - 80, y, { tam: 11, color: '#8a7a60', alin: 'right' }); } calaveras(f.dif, px + pw - 62, y - 4);
     y += 12;
     for (const l of envolver(TT(c.descripcion), pw - 32, 13).slice(0, tel2 ? 2 : 4)) { y += 16; texto(l, px + 16, y, { tam: 13, color: '#d8ccb0' }); }
     y += 24; tit(T('Mecánica propia', 'Signature mechanic'), px + 16, y);
     for (const l of envolver(TT(f.mecanica), pw - 32, 12).slice(0, 2)) { y += 15; texto(l, px + 16, y, { tam: 12, color: '#b0a080' }); }
-    if (!tel2) { y += 18; grafico(c, px + 16, y, pw - 32, k); y += 96; } else y += 22;
+    if (!tel2) { y += 18; grafico(c, px + 16, y, pw - 32, k, forja); y += 96; } else y += 22;
     tit(T('Ramas de habilidades', 'Skill trees'), px + 16, y); y += 8;
     let tip: Habilidad | undefined; let tipY = 0;
     for (let r = 0; r < 3; r++) {

@@ -2,6 +2,7 @@
 // de sitio no viaja solo. Acá se saca como un código (o un enlace que lo lleva puesto) y se mete en el otro lado.
 // Antes de pisar nada se deja un respaldo en 'marca.respaldo'.
 import { Sonido } from '../audio/sonido';
+import { lienzoGotico } from './letra_gotica';
 const CLAVES = ['marca.heroes', 'marca.cofre', 'marca.ultimo', 'marca.opciones', 'marca.intro'];
 const SITIO = 'https://lothra2.github.io/Requiem-de-Ceniza/';
 const b64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -61,6 +62,11 @@ export function abrir(titulo: string): HTMLDivElement {
     ? 'font:700 21px "Cinzel",Georgia,serif;color:#f0c870;text-align:center;letter-spacing:2px;text-transform:uppercase;margin:0 0 12px;padding-bottom:9px;text-shadow:0 0 12px rgba(255,120,30,0.55),0 2px 0 #000;'
       + 'background:linear-gradient(90deg,rgba(176,138,74,0),#b08a4a 30%,#f0c870 50%,#b08a4a 70%,rgba(176,138,74,0)) bottom/100% 1px no-repeat'
     : 'font-size:20px;color:#f0c870;text-align:center;letter-spacing:1px;margin-bottom:10px';
+  if (f) try { // (el título en la letra gótica de pixel de los menús, en oro, a puntos dobles sin suavizar; antes Cinzel liso)
+    const lg = lienzoGotico(titulo, 'oro').c, im = document.createElement('img'); im.src = lg.toDataURL(); im.alt = titulo;
+    im.style.cssText = `display:block;margin:0 auto;height:${lg.height * 2}px;width:${lg.width * 2}px;max-width:100%;image-rendering:pixelated;filter:drop-shadow(0 0 6px rgba(255,120,30,0.45))`;
+    h.textContent = ''; h.appendChild(im); h.style.paddingBottom = '11px';
+  } catch { /* sigue el título de texto */ }
   caja.appendChild(h); capa.appendChild(caja); document.body.appendChild(capa);
   if (f) { // los remaches de latón de las esquinas y la entrada: el velo entra y la placa baja con un rebote corto
     for (const [l, t] of [[6, 6], [-1, 6], [6, -1], [-1, -1]]) { const r = document.createElement('div'); r.style.cssText = `position:absolute;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f8dc98,#9a7434 60%,#3a2810);box-shadow:0 1px 1px #000;${l >= 0 ? 'left' : 'right'}:6px;${t >= 0 ? 'top' : 'bottom'}:6px`; caja.appendChild(r); }

@@ -19,7 +19,7 @@ const nrm = (a: number, b: number, c: number): [number, number, number] => { con
 /** La luz de la Marca sobre un cuadro: dónde (la mano del arma, un poco hacia el cuerpo y adelante) y cuánto a cada punto. */
 const rojos = new Map<string, { c: HTMLCanvasElement; base: HTMLCanvasElement }>();
 function luzMarca(q: CuadroV, pecho = false): { c: HTMLCanvasElement; base: HTMLCanvasElement } {
-  const k = q.atlas + (pecho ? '|pecho' : ''); const ya = rojos.get(k); if (ya) return ya;
+  const k = q.atlas + (pecho ? '|pecho' : '') + ((window as any).__rostroOscuro ? '|o' : ''); const ya = rojos.get(k); if (ya) return ya;
   if (pecho) { const r = luzPecho(q); rojos.set(k, r); if (rojos.size > 24) rojos.delete(rojos.keys().next().value!); return r; }
   const w = q.w, h = q.h, g = q.cv.getContext('2d')!, d = g.getImageData(0, 0, w, h).data;
   const rel = q.rel ? q.rel.getContext('2d')!.getImageData(0, 0, w, h).data : null;
@@ -74,7 +74,10 @@ function luzPecho(q: CuadroV): { c: HTMLCanvasElement; base: HTMLCanvasElement }
     const i = (y * w + x) * 3; lis[i] = r / n; lis[i + 1] = g / n; lis[i + 2] = b / n;
   }
   // dónde está la Marca: el medio del pecho
-  const mx = q.ax, my = q.ay * 0.37, R = q.ay * 0.13, cab = q.ay * 0.62;
+  // (intro, cuarta vuelta: salía oscuro. Ahora la Marca alumbra un poco más ancho, sube por la barbilla hasta la cara, y la
+  // penumbra es más clara con una luz fría de luna arriba a la izquierda que dibuja la cara y los hombros; `__rostroOscuro` lo de antes)
+  const osc = !!(window as any).__rostroOscuro;
+  const mx = q.ax, my = q.ay * 0.37, R = q.ay * (osc ? 0.13 : 0.16), cab = q.ay * 0.62, top = q.ay * 0.05;
   const out = new ImageData(w, h), o = out.data, base = new ImageData(w, h), b = base.data;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * 4; if (d[i + 3] < 10) continue;
@@ -84,12 +87,21 @@ function luzPecho(q: CuadroV): { c: HTMLCanvasElement; base: HTMLCanvasElement }
     // el filo: lo que tiene un vacío a dos puntos, de los hombros para arriba
     let filo = 0;
     if (y < cab) { for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [-1, -1], [1, -1], [-2, -1], [2, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h || !A(xx, yy)) { filo = 1; break; } } filo *= Math.min(1, (cab - y) / (q.ay * 0.12)) * (x < mx ? 0.55 : 1); }
-    const kd = Math.min(1.25, cae * 1.5);
+    // lo que sube de la Marca por el cuello a la cara: tenue, solo arriba del pecho, cerca del eje del cuerpo
+    const sube = osc || y >= my ? 0 : 0.32 * Math.exp(-(((x - mx) / (q.ay * 0.11)) ** 2)) * Math.min(1, (my - y) / (q.ay * 0.08)) * Math.max(0, 1 - (my - y) / (my - top));
+    const kd = Math.min(1.25, cae * 1.5 + sube);
     o[i] = Math.min(255, (lr * 1.05 + 40) * kd + 150 * filo); o[i + 1] = Math.min(255, (lg * 0.42 + 8) * kd + 34 * filo); o[i + 2] = Math.min(255, (lb * 0.26 + 2) * kd + 16 * filo); o[i + 3] = d[i + 3];
     // la penumbra: los colores de verdad, fríos y bajos (se lee la malla, la tela y la cara)
     // (lo gris, la malla y el metal, frío y algo más claro que la piel: si no, la malla a oscuras se leía como torso desnudo)
     const gris = 1 - Math.min(1, (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) / 60);
-    b[i] = d[i] * (0.3 + 0.04 * gris); b[i + 1] = d[i + 1] * (0.31 + 0.08 * gris); b[i + 2] = d[i + 2] * (0.4 + 0.16 * gris); b[i + 3] = d[i + 3];
+    if (osc) { b[i] = d[i] * (0.3 + 0.04 * gris); b[i + 1] = d[i + 1] * (0.31 + 0.08 * gris); b[i + 2] = d[i + 2] * (0.4 + 0.16 * gris); }
+    else {
+      // la luna: de arriba a la izquierda, más en lo alto (la cabeza, los hombros) y del lado izquierdo de la figura
+      // (el color medio entre el alisado y el de cada punto: la malla a la luz fría hervía en motas azules)
+      const luna = 0.16 * Math.max(0, Math.min(1, (cab * 1.15 - y) / cab)) * (x < mx ? 1 : 0.6), r0 = lr * 0.55 + d[i] * 0.45, g0 = lg * 0.55 + d[i + 1] * 0.45, b0 = lb * 0.55 + d[i + 2] * 0.45;
+      b[i] = r0 * (0.5 + 0.03 * gris + luna * 0.8); b[i + 1] = g0 * (0.5 + 0.06 * gris + luna); b[i + 2] = b0 * (0.6 + 0.1 * gris + luna * 1.35);
+    }
+    b[i + 3] = d[i + 3];
   }
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.putImageData(out, 0, 0);
   const bc = document.createElement('canvas'); bc.width = w; bc.height = h; bc.getContext('2d')!.putImageData(base, 0, 0);
@@ -112,7 +124,7 @@ export function dibujarRostro(d: DatosHeroe, tl: number, lat: number, k: number,
   const y = Math.round((H * 0.12 - acerca) * RES) / RES;
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = k; ctx.drawImage(base, 0, 0, q.w, q.h, x, y, q.w * esc, q.h * esc);
-  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * (0.45 + 0.55 * lat);
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * (pecho && !(window as any).__rostroOscuro ? 0.62 + 0.5 * lat : 0.45 + 0.55 * lat);
   ctx.drawImage(c, 0, 0, q.w, q.h, x, y, q.w * esc, q.h * esc);
   // un poco más encendido cerca de la Marca en el golpe del latido (el brazo arde un instante)
   ctx.restore();

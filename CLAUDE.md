@@ -4030,3 +4030,17 @@ encima de un cielo). Las dos son ahora películas del director (`ui/cine_intro.t
     del juego publicado; lo horneado en esta rama que main no tiene va en public_prueba/mov/extra. Correrlo antes de publicar.
   - Flojo: el agente de coherencia se cortó por cuota antes de su informe (el horneado completo sí terminó); el ogro con
     manchas de su piel; Ozmaren con la mitad del contraste del sprite; nada se oyó.
+- **B8 (4 dic 2026)**, lo flojo de enemigos, jefes y bestias (láminas en `/tmp/requiem-pruebas/enemigos_b3`, el B de antes en
+  `antes/`):
+  - Ogro con la piel del sprite y grano propio, y los parches de todos los enemigos en manchas chicas (`__parchesGrandes`).
+  - Ángel en mármol claro con vetas (`cu.vetasLuz`), guardián que no da la espalda al atacar (`GUARDIAN_GIRA=1` lo de antes),
+    hacha del Rey de Escarcha en facetas de hielo (`"hielo": true`, `__hachaLisa`), Madre Ciénaga de una sola masa
+    (`__madreTresPisos`), el sin rostro con la tela que cae al morir (`telaCae`), muertes con peso (`caidaPeso`,
+    `MORIR_B7=1`), verdugo con capucha en pliegues y esclavina (`__capuchaLisa`), gigante con melena (`melenaK`).
+  - Los 46 comunes calibrados contra el sprite de siempre (`lum_comunes.py`, `CAL_COMUNES=0` la apaga): error de luz 8,3 a
+    4,7 y de contraste 20,3 a 10,6.
+  - **Ozmaren va con el B de antes**: las placas quemadas nuevas se leían como camuflaje naranja y ruidoso; se copió su
+    carpeta de `antes/` sobre la de cuadros antes de empacar. Si se vuelve a hornear, sale con las placas.
+  - Flojo: el ángel queda 9 puntos más claro que el sprite; la araña, el escorpión y Thor por debajo de contraste; los dos
+    caballeros tienen otro diseño que el sprite; el sin rostro tendido es una sábana plana; la melena del gigante se lee como
+    tiras de papel blanco de cerca. Nada se miró en un teléfono de verdad ni con una tarjeta gráfica, y nada se oyó.

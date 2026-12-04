@@ -21,6 +21,7 @@ import { anilloPiso, chispasLibres } from './energia';
 import { nochePfx } from './pfx';
 import { HABILIDADES, type Habilidad } from '../datos/clases';
 import { M as V, poderesVivos } from './poderes_vivos';
+import { templarioVivo } from './templario';
 import { alCambiarForma, formasVivas, DUR_CAMBIO, type Forma } from './formas';
 
 type RGB = [number, number, number];
@@ -320,6 +321,8 @@ function estallidoBuff(j: Juego, est: EstBuff, id: string) {
   // las definitivas ya traen su golpe propio (poderes_vivos.ts): acá solo el canto y las motas
   for (let i = 0; i < 14 * KT(); i++) { const an = R() * 6.283, v = rnd(0.6, 1.8); mota(est.mota, x + Math.cos(an) * 0.2, y + Math.sin(an) * 0.2, rnd(10, 40), p, { vx: Math.cos(an) * v, vy: Math.sin(an) * v, d: rnd(0.6, 1.1) }); }
   if (def) return;
+  // (los del templario tienen su golpe propio en render/templario.ts: el haz blanco de 'luz' lavaba al héroe)
+  if (templarioVivo() && /^(aura_avivada|juramento_renovado|rezo_alivio|egida_alba)$/.test(id)) return;
   switch (est.burst) {
     case 'grito': anilloPiso(x, y, { d: 0.45, r0: 0.4, r1: 3, c: p.rgb, g: 3, a: 0.75 }); anilloPiso(x, y, { d: 0.6, r0: 0.2, r1: 2.2, c: p.rgb, g: 2, a: 0.5, t: -0.1 });
       mk({ k: 'rayos', x, y, d: 0.35, p, r: 1, z: 46 }); V.polvo(x, y, 6, '#8a7a62', 5, 10, 2.2); break;

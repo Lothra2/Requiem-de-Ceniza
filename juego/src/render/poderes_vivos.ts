@@ -20,6 +20,7 @@ import { HABILIDADES } from '../datos/clases';
 import { ponerMancha } from '../juego/mundo';
 import { nochePfx, efectoPfx } from './pfx';
 import { estiloTajo, estiloTajoDe, tajosVivos } from './tajos';
+import { seguirTemplario, golpeTemplario, efectoTemplario, ocultoTemplario } from './templario';
 
 type P = [number, number];
 /** Azar con semilla (el mismo de electro.ts). */
@@ -526,6 +527,7 @@ export function sinHorneado(e: Efecto): boolean {
   // el cambio lo cuentan su silueta y el estallido de presencias.ts
   if (formasVivas() && (e.id === 'transformacion_bestia' || (e.id === 'pfx:fx_torbellino_hojas' && /^forma_/.test((e as any).hab ?? '')))) return true;
   const hab = (e as any).hab as string | undefined; if (!conMateria() || !hab) return false;
+  if (ocultoTemplario(e)) return true;
   if (e.id === 'salpicadura_sangre') return true;
   // (sexta pasada) la columna horneada del Coro de los sellos y del Ascenso del espíritu que nace en el héroe: aun detrás y a
   // menos de la mitad, sumada sobre la arena rodeaba la cabeza de blanco, y el castigo horneado dejaba su estrella blanca
@@ -632,8 +634,10 @@ function seguirMateria(j: Juego, dt: number) {
   jRef = j;
   const gp = (j as any).golpesPoder as any[] | undefined;
   if (!conMateria()) { if (gp) gp.length = 0; piezas.length = marcas.length = 0; return; }
-  if (gp?.length) { const k = Math.max(0.35, 1 / Math.sqrt(gp.length)); for (const ev of gp) materiaGolpe(ev, k); gp.length = 0; }
-  for (const e of j.efectos as any[]) { if (!e.hab || vistosHab.has(e)) continue; vistosHab.add(e); if (e.t < 0.2) materiaEfecto(j, e); }
+  // (los poderes del templario tienen su propia materia: render/templario.ts, `__templarioViejo` la apaga)
+  seguirTemplario(j, dt);
+  if (gp?.length) { const k = Math.max(0.35, 1 / Math.sqrt(gp.length)); for (const ev of gp) if (!golpeTemplario(ev)) materiaGolpe(ev, k); gp.length = 0; }
+  for (const e of j.efectos as any[]) { if (!e.hab || vistosHab.has(e)) continue; vistosHab.add(e); if (e.t < 0.2 && !efectoTemplario(j, e)) materiaEfecto(j, e); }
   // (sexta pasada) la onda triple del Puño de dios: cada área, al caer, corre por el piso como un aro de rayo
   for (const a of j.areas as any[]) if (a.hab === 'puno_dios' && a.retraso <= 0 && !vistosHab.has(a) && !(window as any).__blancoQuinta) { vistosHab.add(a); ondaRayo(j, a.x, a.y, a.radio); }
   enVuelo(j, dt);

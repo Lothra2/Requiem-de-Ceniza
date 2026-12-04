@@ -76,11 +76,13 @@ import { acc } from '../nucleo/accesible';
 import { empezarRelieve, aplicarLuzGPU, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, lab } from './luz_gpu';
 import { tramo, cerrarTramos, rend } from '../nucleo/rendimiento';
 import { fijarGanchoRelieve, relieveDe } from '../motor/assets';
+import { carrera48 } from './carrera_fina';
 import { tablaCuerpo, tablaHeroe, cuadroPorDistancia, clavar, corrido, anotar, viejo as piesViejos } from './pies_clavados';
 import { puente, reaccion, reaccionViva, empujon, distanciaPose, type Peso } from './dinamica';
 /** El peso de un cuerpo para la reacción al golpe (render/dinamica.ts): los jefes (de acto y de zona) y los de calidad 3 casi no se mueven. */
 const pesoDe = (e: Ent): Peso => e.tipo === 'heroe' ? 'heroe' : (e as Monstruo).def?.jefe || (e as Monstruo).def?.ia === 'jefe' || ((e as Monstruo).calidad ?? 0) >= 3 ? 'jefe' : ((e as Monstruo).calidad ?? 0) >= 1 ? 'elite' : 'comun';
 import { brilloPuas } from './puas';
+import { proyectilTemplario, itemsTemplario } from './templario';
 import { pesoHeroe, dibujarGolpesPoder, desdeMano, lujoArma, posturaPoder, alfaNacer } from './peso_poder';
 import { tramoCabeza } from './tramo_b';
 import { posePoder } from './poses_b';
@@ -195,6 +197,8 @@ function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
   // con los medios cuadros ya pintados, el paso va a 24 por ciclo: el del motor y el intermedio, alternados
   if (k >= 0 && !(window as any).__sinMedios) {
     const med = cuadrosFinos(acc, k + '~');
+    // (la carrera con el doble de cuadros: 48 por ciclo apenas están pintados el cuarto y los tres cuartos, render/carrera_fina.ts; `__correrCorto` lo de antes)
+    if (acc === 'correr' && med && med.length === base.length) { const l48 = carrera48(j, k, base, med); if (l48) { (window as any).__medios = 4; return l48; } }
     if (med && med.length === base.length) { let it = intercalados.get(med); if (!it || it.base !== base) { const lista: Cuadro[] = []; for (let i = 0; i < base.length; i++) lista.push(base[i], med[i]); it = { base, lista }; intercalados.set(med, it); } (window as any).__medios = true; return it.lista; }
     (window as any).__medios = false;
   }
@@ -705,6 +709,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // los hechizos lanzados arden en vivo (cometas de fuego de Doom); flechas y virotes llevan además su sprite
     // (el peso de los poderes: lo que nace en anillo alrededor del héroe, las espadas votivas, entra de a poco: sus halos juntos lo
     // tapaban de blanco justo en el cuadro del golpe)
+    // (los proyectiles del templario: espadas de luz, la saeta con cabeza de cruz y el mazo que gira, render/templario.ts)
+    if (proyectilTemplario(ctx, p, px, py, aPant)) return;
     ctx.globalAlpha = alfaNacer(p);
     if (!(window as any).__sinCometa && cometa(ctx, p, px, py, dtCuadro) === 'solo') return;
     if (id.startsWith('pfx:')) { if (dibujarPfx(ctx, id.slice(4), p.t, px, py, { dir: dirPfx(p.vx, p.vy) })) return; }
@@ -723,6 +729,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsSuelo(ctx, aPant, dtCuadro)) items.push(it);
   for (const it of itemsPoderes(ctx, aPant)) items.push(it);
   for (const it of itemsPresencias(ctx, j, aPant, tiempo)) items.push(it);
+  for (const it of itemsTemplario(ctx, j, aPant)) items.push(it);
   for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
   tajoPend = null;
   // el tajo del héroe va justo después de su cuerpo (lo de delante, un muro o una columna, lo tapa) salvo sobre los

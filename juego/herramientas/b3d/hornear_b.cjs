@@ -768,7 +768,8 @@ async function hornear(p, e, durs) {
   for (const [acc, dirs0] of Object.entries(e.def.claves)) {
     if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
     if (meta.acc[acc] && !ACCS_SOLO) continue;
-    const n = Object.values(dirs0)[0];
+    let n = Object.values(dirs0)[0];
+    if (process.env.CORRER_DOBLE === '1' && !e.heroe && acc === 'correr') n *= 2; // (carrera fluida, 4 dic 2026: los monstruos corren con el doble de cuadros; sin CORRER_DOBLE, lo de siempre)
     let lista = await cuadrosDe(p, e, acc, n, durs);
     if (((PULIDO.has(e.id) && acc === 'atacar') || (mov.topeEn?.includes(acc) && process.env.VERDUGO_B9 !== '1')) && TOPE_AGACHA < 1) lista = await topeAgacha(p, e, acc, lista, mov.porte); // (B10) `topeEn`: también en esas acciones
     if (mov.calmar?.[acc] && process.env.VERDUGO_B9 !== '1') { const R0 = reposoDe(e, true); // (B10) `calmar`: esos cuadros mezclados con el reposo (el amague que mecía la cuchilla alzada)

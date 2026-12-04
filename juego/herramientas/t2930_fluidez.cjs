@@ -38,6 +38,11 @@ const URL = (process.env.URL || 'http://127.0.0.1:5196/') + (modo === 'b' ? '?mo
   console.log('sitio', JSON.stringify(sitio)); if (!sitio || !sitio[1]) { console.log('sin pasillo'); process.exit(1); }
   // que el pintor y los finos estén
   for (let i = 0; i < 12; i++) { await p.evaluate((i) => { const j = window.__juego(); j.heroe.correr = i % 2 === 1; window.__mundo.caminarA(j, window.__sitio[0] + 3 * Math.cos(i * 0.5), window.__sitio[1] + 3 * Math.sin(i * 0.5)); }, i); await p.waitForTimeout(900); }
+  // (la carrera de 48, render/carrera_fina.ts: que esté pintado el rumbo 'se' antes de medir; corre de ida y vuelta mientras tanto)
+  if (!/__correrCorto/.test(process.env.BANDERAS || '')) { const t0 = Date.now();
+    for (let i = 0; i < 400; i++) { const ok = await p.evaluate((i) => { const c = window.__carreraFina?.(); if (!c) return true; if (c.claves.includes('0§a') && c.claves.includes('0§b')) return true;
+      const j = window.__juego(); j.heroe.correr = true; window.__mundo.caminarA(j, window.__sitio[0] + (i % 2 ? 6 : -6), window.__sitio[1]); return false; }, i); if (ok) break; await p.waitForTimeout(1500); }
+    console.log('carrera fina', JSON.stringify(await p.evaluate(() => { const c = window.__carreraFina?.(); return c && { hechos: c.hechos, cuadros: c.cuadros, msMedio: Math.round(c.msMedio) }; })), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); }
   const res = {};
   if (R60) { await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 4000)); }
   for (const acc of ['caminar', 'correr']) {
@@ -47,7 +52,7 @@ const URL = (process.env.URL || 'http://127.0.0.1:5196/') + (modo === 'b' ? '?mo
     await p.evaluate(() => { const j = window.__juego(), h = j.heroe; window.__mundo.caminarA(j, h.x + 34, h.y); window.__fl = []; const f0 = [h.x + 3, h.y + 3];
       const tok = (window.__flTok = (window.__flTok || 0) + 1); const paso = () => { if (tok !== window.__flTok) return; const h = window.__juego().heroe, L = (window.__piesLog || []).filter((q) => q.e === h.id), u = L.length ? L[L.length - 1] : null; window.__piesLog = [];
         const dib = u && u.e === h.id ? window.__aPant(u.x, u.y) : null, log = window.__aPant(h.x, h.y), fon = window.__aPant(f0[0], f0[1]);
-        window.__fl.push([performance.now(), dib ? dib[0] : null, dib ? dib[1] : null, log[0], log[1], fon[0], fon[1], u ? u.k : -1, h.acc]); if (window.__fl.length < 2000) requestAnimationFrame(paso); };
+        window.__fl.push([performance.now(), dib ? dib[0] : null, dib ? dib[1] : null, log[0], log[1], fon[0], fon[1], u ? u.k : -1, h.acc, u ? u.n : -1]); if (window.__fl.length < 2000) requestAnimationFrame(paso); };
       requestAnimationFrame(paso); });
     if (!R60) await p.waitForTimeout(6000);
     else {
@@ -72,6 +77,7 @@ const URL = (process.env.URL || 'http://127.0.0.1:5196/') + (modo === 'b' ? '?mo
     const q = (x, p) => { const s = [...x].sort((a, b) => a - b); return s.length ? s[Math.floor(p * (s.length - 1))] : 0; }, med = (x) => x.reduce((a, b) => a + b, 0) / (x.length || 1);
     // el cuerpo contra la cámara: lo que el cuerpo dibujado se corre respecto de donde está de verdad (la cámara sigue a ese)
     const off = v.map((r) => [r[1] - r[3], r[2] - r[4]]), pp = off.length ? Math.max(...off.map((o) => o[0])) - Math.min(...off.map((o) => o[0])) : 0;
+    console.log(`  cuadros por ciclo: ${[...new Set(v.map((r) => r[9]))].join(',')}`);
     console.log(`${acc}: ${v.length} cuadros pintados, ${(1000 / med(dt)).toFixed(1)} por segundo; cuadro de la animación cambia ${(cambios.length / ((v[v.length - 1][0] - v[0][0]) / 1000)).toFixed(1)} veces por segundo`);
     console.log(`  fondo   por cuadro pintado: medio ${med(df).toFixed(2)} px, p95 ${q(df, 0.95).toFixed(2)}`);
     console.log(`  héroe   por cuadro pintado: medio ${med(dh).toFixed(2)} px, p95 ${q(dh, 0.95).toFixed(2)}, máx ${q(dh, 1).toFixed(2)}`);

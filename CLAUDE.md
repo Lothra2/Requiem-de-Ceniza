@@ -4266,6 +4266,26 @@ todo lo de antes (también la marcha y el arranque de abajo).
   corriendo 2,09 a 0,83 (p95 4,32 a 2,51). Sin deriva (vaivén en 6 s, corriendo, 9,6 y 7,1 a 5,2 y 4,0). Flojo: corriendo el p95
   queda en 2,5 a 3,5 px porque la animación cambia solo 17 a 18 veces por segundo y con el pie clavado el cuerpo salta lo que va
   de un cuadro (3,5 px) menos lo que aguanta el roce; para bajar de 1,5 hace falta hornear la carrera con más cuadros.
+- **La carrera de 48** (`render/carrera_fina.ts`, el gancho en `framesHeroe` de escena.ts; `__correrCorto` vuelve a la de 24): el
+  héroe del B corría con 24 cuadros por ciclo (12 y sus medios) y la animación cambiaba 17 a 22 veces por segundo. Ahora se pintan en
+  vivo con el 3D y la misma receta dos juegos más por rumbo, a un cuarto y a tres cuartos del paso (`entre`: el tiempo del clip entre
+  el cuadro y su medio), y se intercalan: 48 por ciclo, 35 a 44 cambios por segundo. Va para el héroe de salida y el que lleva equipo,
+  después de lo de siempre (`progresoPintura` en 1 y las poses de los poderes libres), primero el rumbo en que corre y sus vecinos;
+  mientras falta un rumbo va la carrera de 24. Los pies de los cuadros nuevos salen entre los del manifiesto (`aLista` con 4n). No se
+  guarda en IndexedDB: se repintan al cargar (384 cuadros, 46 a 65 ms cada uno en la nube: 18 a 25 s de pintar, 44 a 55 s de reloj).
+  t2930 (`RELOJ=60`, sin los primeros 0,5 s), corriendo, héroe contra la cámara, p95 antes y ahora: berserker 3,51 a 1,15, templario
+  2,51 a 0,94, arcanista 2,43 a 1,02, monje 3,31 a 1,13 (máx 3,7 a 4,4 a 1,3 a 1,5); caminando igual (0,75 a 1,0). t2910 héroes:
+  todos 0,9 o menos caminando y corriendo. `__carreraFina()` dice qué hay pintado. Videos y láminas en `/tmp/requiem-pruebas/carrera/`
+  (`par_<clase>.mp4`: antes a la izquierda; `lamina_<clase>.png`: 16 cuadros seguidos a 60 por segundo, arriba antes).
+- **El doble apoyo de la alquimista** (`armar` en pies_clavados.ts, `__dobleViejo`): en los de dos pies, si los dos están apoyados de
+  un cuadro al siguiente pero uno retrocede más de 0,4 menos que el otro (el de atrás ya rueda sobre la punta), ese deja de contar como
+  apoyado en el cuadro que sigue y el peso pasa al de adelante. t2910 alquimista caminando 2,1 a 0,9.
+- **Los monstruos corriendo** (`CORRER_DOBLE=1` en hornear_b.cjs: el doble de cuadros solo en `correr`, sin eso lo de siempre): los
+  nueve humanoides con carrera propia (`ahogado_campanero, angel_sediento, cazacabezas, diablillo, guardian_halo, necrofago,
+  sacerdote_marea, sediento, suplicante_animado`) se hornearon a 32 por ciclo en `/tmp/requiem-pruebas/carrera/cuadros_monstruos` en
+  4,5 min con 2 hilos (uno solo: 22 s a 32 s). **No entran al juego hasta empacar** (`empacar_b.py` no se corrió en esta vuelta): para
+  meterlos, hornear con `CORRER_DOBLE=1 ACCS=correr FORZAR=1` sobre la carpeta de siempre y empacar. Los demás humanoides corren con
+  su caminar.
 - **Segunda vuelta de las poses** (con el juego): en el juego las poses nuevas del héroe de salida tardan unos 60 s en pintarse los 8
   rumbos de atacar y lanzar (`__posesB()`); lo que el 3D no pudo pintar se vuelve a pedir hasta tres veces. Las espadas votivas (y todo
   lo que nace en anillo alrededor del héroe) entran de a poco en 0,3 s (`alfaNacer`): sus halos juntos dejaban al héroe en blanco
@@ -4276,3 +4296,74 @@ todo lo de antes (también la marcha y el arranque de abajo).
 - **La sombra oscura en la cadera** del templario B en las láminas de armas vivas (`armas_vivas/lamina_templario_actual_vs_b.png`)
   era el escudo del diseño visto de espaldas (madera oscura): el héroe de la prueba no llevaba escudo pero `equipoParaB` dejaba el del
   diseño. Con el `__izqDiseno` de la otra rama ya no sale (`armas_vivas/cadera_ahora.png`).
+
+## Poderes del templario rehechos (4 dic 2026, rama `movimiento`)
+
+Rick jugando el templario en el B: "pasamos a 3D, todo debería verse mejor". A la escala del juego los 24 poderes se veían casi
+iguales en los tres modos y modestos (un arco fino de oro y una columna fina en casi todos, la Embestida casi sin nada, las Espadas
+votivas lavando la pantalla a blanco, el Veredicto y la Sentencia como montones de luz con números). Ahora cada uno tiene su forma.
+Todo vive en `render/templario.ts` (de pixel a puntos enteros, por capas: cuerpo oscuro que tapa, el color y el filo; formas
+armadas una vez por rumbo y tamaño en lienzos, `spriteGira` y `spriteFrente`; lo del piso queda un rato). Solo de lo que se ve y se
+oye: daño, alcance, tiempos y la partida no cambian. **`__templarioViejo` vuelve a todo lo de antes** (también los tajos y lo que se
+ocultó). Funciona igual en el actual y en el B. No toca `src/engine/gotico/`.
+
+- **Ganchos** (una línea cada uno): `seguirMateria` de `poderes_vivos.ts` llama `seguirTemplario` y le pasa primero cada golpe
+  (`golpeTemplario`) y cada efecto nuevo (`efectoTemplario`) de un poder del templario; `sinHorneado` no pinta lo horneado de esos
+  poderes (`ocultoTemplario`: castigo, columna, pilar, martillazo, estocada, impacto y saeta sagrados, pilar sagrado, lluvia de
+  astros, bendición, polvo de la carga), `energia.ts` no los hace estallar ni pone la cinta a sus proyectiles y `luces.ts` no los
+  alumbra (`lucesTemplario` da su luz, más contenida); `escena.ts` dibuja sus proyectiles (`proyectilTemplario`, antes del cometa) y
+  mete `itemsTemplario` en el orden del mundo; `tajos.ts` usa `TAJO_T` (la media luna de cada golpe más ancha y con su color; el
+  golpe con el arma del templario en acero con filo de oro pálido); `presencias.ts` no hace el haz blanco de la mejora del Corte, el
+  Juramento, el Rezo ni la Égida (lavaba al héroe).
+- **Cada poder**: Golpe sagrado, un mazo de luz que cae sobre el blanco (rayas de la caída encima, se levanta y se apaga), el sello de
+  la orden marcado en el piso que se enfría de oro a marca oscura, dos ondas, grietas que brillan y la luz que le sale de adentro.
+  Racha devota, tres tajos rectos de acero (el último de oro) que se ven de a uno, cada 0,09 s, con su chispa y su golpe de metal (el
+  daño cae junto, como siempre). Filo del alba, la raya de horizonte y el sol rosa y naranja que sube detrás del blanco con sus
+  rayos, y la vida que vuelve en motas. Embestida, el escudo de lágrima por delante, la luz en franjas atrás y polvo en el camino; al
+  llegar el choque del escudo, tres cuñas de aire, la onda, grietas y los surcos del blanco que se arrastra. Corte del sello, el sello
+  de la orden queda en el aire sobre el blanco, gira como una moneda, vuela al héroe y le aviva el aura con un aro. Veredicto, la
+  espada de luz enorme que cae y se clava (hundida en el piso), el círculo del juicio del radio del estallido y grietas. Espadas
+  votivas, seis espadas que se forman en corro mientras conjura, giran alrededor del héroe y salen por su rumbo; en el blanco se
+  clavan con un destello en cruz. Sentencia final, la campana de bronce que cae sobre el lugar, tres ondas, el sello grande y ocho
+  espadas que se clavan en corro una tras otra. Saeta de fe, la lanza con cabeza de cruz y su estela. Mazo de la vigilia, el mazo que
+  gira con su rastro. Campana de penitencia, la campana sobre el héroe que tañe (las ondas del tañido en el aire) y tres ondas por el
+  piso. Cielo abierto, cada columna con su mira que se cierra antes de caer, el haz con canto oscuro y el sello donde pega. Coro de
+  los sellos, siete sellos que suben en corro con su hilo de luz, giran, y la ola. Juramento, la espada clavada delante del héroe y
+  las cruces del aura que suben. Rezo, la cruz verde sobre la cabeza y las motas que entran. Égida, el escudo grande de luz delante
+  que se achica hacia el héroe. Embate de escudo, el escudo que golpea, las cuñas y el blanco que se arrastra. Las auras, cada una
+  con lo suyo de pie alrededor del héroe además del sello de siempre: brío, cinco espadas rojas que giran; vigilia, el halo sobre la
+  cabeza y cruces que suben; zarzal, púas que salen del piso; firmeza, seis escudos que giran; brasa santa, lenguas de fuego;
+  presteza, cheurones de viento; sentencia, el ojo sobre la cabeza y un grillete de runas sobre cada enemigo adentro.
+- **Sonidos** (revisados uno por uno con una sonda que intercepta `Sonido.efecto`): los golpes de poder (`anim: 'atacar'`) solo
+  sonaban `tajo` al empezar y el del elemento al pegar; el Veredicto y la Sentencia declaran `explosion` y el Embate `bloqueo` y
+  nunca sonaban. Ahora suenan al pegar, y además: Golpe sagrado metal y luz, Racha los dos golpes de metal escalonados, Filo luz y
+  curar, Embestida metal al salir y escudo al chocar, Corte luz al pegar y al llegar el sello, Sentencia la campana, Campana de
+  penitencia la campana (antes `luz`), Coro dos campanas, Juramento metal, Égida luz, Mazo metal al pegar, Cielo luz y metal por
+  columna. Nada nuevo de síntesis. Nadie lo oyó con oídos.
+- **Pruebas**: `t2963_templario.cjs <etiqueta> [ids]` (URL con `?modo=b` o `?modo=actual`; los 24 y el golpe, el Embate con un
+  escudo puesto solo al pedirlo, los zombis a un lado para que no tapen al héroe, la Embestida con los blancos lejos;
+  `BANDERAS=__templarioViejo` el antes; salida `/tmp/requiem-pruebas/templario/<et>/<modo>`, con `<id>_pos.json`),
+  `python3 t2963_lamina.py antes ahora b|actual` (tres cuadros alrededor del golpe, antes y ahora: `lamina_<modo>_<n>.png`;
+  `CERCA=ids` al doble), `python3 t2963_blanco.py <et> <modo>` (el t996_blanco de estas capturas), `t2964_combo.cjs <et>` (combo
+  a velocidad real en mp4: `combo_<et>.mp4`) y `t2965_templario_costo.cjs <ids>` (ms de JS por cuadro con un poder activo,
+  `__medirTemplario`, `POR=1` por pieza, `TACTIL=1` el teléfono, `INTERVALO=`). Ganchos: `__templarioMs`.
+- t223 templario: `golpe_escudo` fallaba porque el héroe de la prueba no lleva escudo (el poder lo pide y avisa: es lo que tiene
+  que pasar). La prueba le pone uno para ese poder.
+- **Medidas** (4 dic 2026, en la nube cargada). Blanco (t2963_blanco, el peor cuadro, héroe / blanco, B antes y ahora): Espadas
+  votivas 40,3 / 11,2 a 1,2 / 0,8 (el lavado era la luz de la salva de saetas sagradas junto a la mano y su cinta de energia.ts, no
+  el dibujo), Sentencia 6,9 / 17,8 a 2,5 / 4,2, Veredicto 3,3 / 12,1 a 2,4 / 4,6, Juramento 12,6 a 3,7, Égida 10,4 a 3,0, Rezo 9,2
+  a 2,2, Coro 9,0 a 2,4, Cielo abierto 8,9 a 5,6, Mazo 7,1 a 1,3, Campana 6,5 a 4,4, Corte 5,9 a 0,9; los demás quedan igual o
+  bajan; todo bajo 6 % en los dos modos (en el actual lo mismo). Costo (`t2965`, un poder activo a la vez, ms de JS por cuadro de
+  este módulo): de 0,02 a 0,3 casi todos, Embestida 0,2 a 0,7 (el polvo del camino), Coro 0,38, Cielo abierto 0,52 a 0,64 (ocho
+  columnas con sello y grietas), auras 0,07 a 0,18; con el poder lanzado cada 0,35 s (varios encima) Cielo y Coro llegan a 2 a 3 ms
+  con la máquina a 9 cuadros por segundo. Teléfono (`TACTIL=1`): Cielo 0,52, Espadas 0,12, aura de sentencia 0,14 (la mitad de
+  chispas, aros con menos tramos, grilletes sobre 4). Lo caro era el sello del piso armado cada cuadro: ahora sale de un lienzo por
+  tamaño y calor (`selloImg`), y los aros van por tramos (`aro`).
+- Láminas: `/tmp/requiem-pruebas/templario/lamina_{b,actual}_{1..5}.png` (cada poder, tres cuadros alrededor del golpe, antes a la
+  izquierda), `cerca_b.png` (los seis más fuertes al doble), `combo_{antes,ahora}.mp4` y `combo_*_tira.png`.
+- Pasaron: tsc, t223 templario (24, 0 malos), t440, t450, t500, t1001 y t760 templario (24, sin errores).
+- Flojo: el héroe y los blancos de las pruebas quedan muy pegados en la pantalla y el mazo y la campana caen encima de los dos: se
+  leen, pero tapan un instante al héroe (el blanco de los dos queda bajo 5 %). El golpe con el arma cambió poco (acero con filo de
+  oro y una cruz chica al pegar). Las auras se ven chicas a la escala del juego (son de pie y alrededor, a 1,6 casillas); el aro del
+  sello grande de siempre sigue siendo lo que más dice el color. El Filo del alba se lee como una rueda rosa más que como un sol si
+  el blanco es alto. Los sonidos son los que había (nadie los oyó). Nada se miró con tarjeta ni en un teléfono de verdad.

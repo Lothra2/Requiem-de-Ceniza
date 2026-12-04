@@ -29,6 +29,7 @@ import { HABILIDADES } from '../datos/clases';
 const GOLPES = new Set(HABILIDADES.filter((h) => h.tipo === 'golpe' && !h.definitiva).map((h) => h.id));
 import { nochePfx } from './pfx';
 import { lucesPresencias } from './presencias';
+import { lucesTemplario, ocultoTemplario, proyTemplario } from './templario';
 import { luzPuas } from './puas';
 /** Las losas de púas de la zona (una vez por zona). */
 const puasZona = new WeakMap<object, { cx: number; cy: number; v: string }[]>();
@@ -169,6 +170,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   // proyectiles: la luz viaja con ellos (tabla de la Forja: color, radio, curva, parpadeo); un abanico de más de 3 es una sola luz
   const salvas = new Map<any, { x: number; y: number; n: number; p: any }>();
   for (const p of j.proyectiles) {
+    if (proyTemplario(p)) continue; // (las espadas, la saeta y el mazo del templario alumbran en render/templario.ts)
     const LE = luzDe(p.efecto);
     if (p.salva && LE?.enVuelo) { const s = salvas.get(p.salva) ?? { x: 0, y: 0, n: 0, p }; s.x += p.x; s.y += p.y; s.n++; salvas.set(p.salva, s); }
   }
@@ -176,6 +178,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (const [k, s] of salvas) if (s.n > 3) unaPorSalva.add(k);
   const hechas = new Set<any>();
   for (const p of j.proyectiles) {
+    if (proyTemplario(p)) continue;
     const LE = luzDe(p.efecto);
     let x = p.x, y = p.y, rk = 1;
     if (p.salva && unaPorSalva.has(p.salva)) { if (hechas.has(p.salva)) continue; hechas.add(p.salva); const s = salvas.get(p.salva)!; x = s.x / s.n; y = s.y / s.n; rk = 1.3; }
@@ -197,6 +200,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   }
   // trampas armadas, el aura y los sellos de las invocaciones (render/presencias.ts)
   for (const lz of lucesPresencias(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 2 });
+  for (const lz of lucesTemplario(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1 });
   // fogonazo en la mano del héroe al lanzar
   for (const fg of ((j as any).fogonazos ?? []) as { t: number; dur: number; r: number; k: number; id: string }[]) {
     const q = Math.max(0, 1 - fg.t / fg.dur); if (q <= 0) continue;
@@ -207,7 +211,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   const L0 = L.length;
   const colH = new Set<string>(); // (la columna del Coro y del Ascenso nace en el héroe: de día su luz lo lavaba a blanco)
   for (const e of j.efectos) {
-    if ((e as any).sinLuz) continue; // (los rayitos de la onda del Puño de dios: su luz la da el área, de a veinte encendían los cuerpos)
+    if ((e as any).sinLuz || ocultoTemplario(e)) continue; // (los rayitos de la onda del Puño de dios: su luz la da el área, de a veinte encendían los cuerpos)
     const [px, py] = aPant(e.x, e.y);
     if (!dentro(px, py, 300)) continue;
     { const hb = (e as any).hab; if ((hb === 'coro_sellos' || hb === 'ascenso_espiritu') && Math.hypot(e.x - j.heroe.x, e.y - j.heroe.y) < 0.6) { colH.add(idDe(e)); colH.add(idDe(e) + 'b'); } }

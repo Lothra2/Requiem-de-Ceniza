@@ -16,6 +16,8 @@ const { entrar } = require('./comun_pruebas.cjs');
       j.monstruos.forEach((o) => { if (!o.dueno) { o.vida = 0; o.muerto = true; o.tMuerto = 999; } });
       const ms = [0, 1, 2].map((i) => { const m = M.crearMonstruo(D.MONSTRUOS['zombi'], 10, h.x + 1.3 + i * 0.7, h.y + 0.4 - i * 0.4, 0, 0); m.vida = m.vidaMax = 5000; j.monstruos.push(m); return m; });
       window.__ms = ms; window.__k0 = ms.map((m) => Object.keys(m).filter((k) => m[k] && typeof m[k] !== 'function').join(',')); window.__antes = { mana: h.mana, mios: j.monstruos.filter((m) => m.dueno).length, buffs: Object.keys(h.buffs).length, aura: h.d.aura };
+      // (el Embate de escudo pide escudo de verdad: sin él avisa y no sale, que es lo que tiene que pasar. Se le da uno)
+      if (hb.id === 'golpe_escudo' && !h.d.equipo.izq) { const T = window.__T; h.d.equipo.izq = T.O.crearBase(T.D.BASES.find((x) => x.ranura === 'izq'), 12); M.recalc(j); }
       window.__id = id; const ok = M.usarHabilidad(j, id, ms[0].x, ms[0].y, ms[0], false);
       return { ok, tipo: hb.tipo };
     }, id);

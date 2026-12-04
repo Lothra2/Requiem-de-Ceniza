@@ -52,6 +52,14 @@ function armar(frames: C[][]): Tabla | null {
     const a = fr[(k + n - 1) % n].get(c[0]), b = fr[(k + 1) % n].get(c[0]);
     return !(a && b && b[1] - a[1] > 0.4);
   }).map((c) => c[0])));
+  // (dos pies, los dos apoyados de un cuadro al otro pero uno retrocede menos: es el de atrás, que ya rueda sobre la punta para
+  // despegar (la alquimista caminando). Clavado, el otro se corría hasta 2 px; ese ya no cuenta como apoyado en el cuadro que
+  // sigue y el peso pasa al de adelante. Solo en los de dos pies. `__dobleViejo` lo de antes)
+  if (!(globalThis as any).__dobleViejo && frames.every((f) => f.length === 2)) for (let k = 0; k < n; k++) {
+    const k1 = (k + 1) % n, ids = [...plant[k]].filter((id) => plant[k1].has(id)); if (ids.length < 2) continue;
+    const r = ids.map((id) => fr[k].get(id)![1] - fr[k1].get(id)![1]), m = Math.max(...r);
+    ids.forEach((id, i) => { if (m - r[i] > 0.4) plant[k1].delete(id); });
+  }
   // el pie que manda en cada cuadro (el que se clava): sigue el mismo mientras está apoyado; si se levanta, el más bajo apoyado
   const cont: (number | null)[] = new Array(n).fill(null); let cur: number | null = null;
   for (let v = 0; v < 2 * n; v++) { const k = v % n; if (cur === null || !plant[k].has(cur)) { let mejor: number | null = null, z = Infinity; for (const id of plant[k]) { const c = fr[k].get(id)!; if (c[3] < z) { z = c[3]; mejor = id; } } cur = mejor; } if (v >= n) cont[k] = cur; }
@@ -72,6 +80,8 @@ function armar(frames: C[][]): Tabla | null {
 function aLista(f: C[][], nV: number): C[][] {
   const n = f.length; if (nV === n) return f;
   if (nV === 2 * n) { const out: C[][] = []; for (let i = 0; i < n; i++) { const a = f[i], b = f[(i + 1) % n]; out.push(a, a.map((c) => { const q = b.find((x) => x[0] === c[0]); return q ? [c[0], (c[1] + q[1]) / 2, (c[2] + q[2]) / 2, (c[3] + q[3]) / 2] : c; })); } return out; }
+  // (la carrera de 48: el cuadro, el cuarto, el medio y los tres cuartos, render/carrera_fina.ts)
+  if (nV === 4 * n) { const out: C[][] = []; for (let i = 0; i < n; i++) { const a = f[i], b = f[(i + 1) % n]; for (const u of [0, 0.25, 0.5, 0.75]) out.push(u === 0 ? a : a.map((c) => { const q = b.find((x) => x[0] === c[0]); return q ? [c[0], c[1] + (q[1] - c[1]) * u, c[2] + (q[2] - c[2]) * u, c[3] + (q[3] - c[3]) * u] : c; })); } return out; }
   return Array.from({ length: nV }, (_, k) => f[Math.floor((k * n) / nV) % n]);
 }
 /** Los pies del 3D (B) de un cuerpo: la punta (bola) de cada pie. */
@@ -82,7 +92,7 @@ function deB(id: string, acc: string): C[][] | null {
 }
 /** La tabla de un cuerpo (monstruo, gente, bestia, Thor, la forma del druida) y acción, para la lista que se ve. */
 export function tablaCuerpo(id: string, acc: string, nV: number): Tabla | null {
-  const k = id + '|' + acc + '|' + nV + '|' + ((manifiesto() as any).pies ? 'b' : 'm');
+  const k = id + '|' + acc + '|' + nV + '|' + ((manifiesto() as any).pies ? 'b' : 'm') + ((globalThis as any).__dobleViejo ? '|v' : '');
   let t = tablas.get(k);
   if (t === undefined) { const f = deB(id, acc) ?? ((PIES_MOTOR as any)[id]?.[acc] as C[][] | undefined) ?? null; t = f ? armar(aLista(f, nV)) : null; tablas.set(k, t); }
   return t;
@@ -91,7 +101,7 @@ export function tablaCuerpo(id: string, acc: string, nV: number): Tabla | null {
 export function tablaHeroe(d: any, acc: string, nV: number): Tabla | null {
   const b = deB(d.clase, acc);
   const eq = equipoVisual(d) as any, arma = eq.arma?.tipo ?? 'nada', izq = eq.izq?.tipo;
-  const k = 'H|' + (b ? 'b|' + d.clase : claveCuerpo(d) + '|' + arma + '|' + izq) + '|' + acc + '|' + nV;
+  const k = 'H|' + (b ? 'b|' + d.clase : claveCuerpo(d) + '|' + arma + '|' + izq) + '|' + acc + '|' + nV + ((globalThis as any).__dobleViejo ? '|v' : '');
   let t = tablas.get(k);
   if (t === undefined) {
     let f: C[][] | null = b ? aLista(b, nV) : null;

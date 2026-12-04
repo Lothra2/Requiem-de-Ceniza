@@ -17,6 +17,7 @@ import { nochePfx } from './pfx';
 import { HABILIDADES } from '../datos/clases';
 import { poderesVivos } from './poderes_vivos';
 import { formaDe, formasVivas, bocaForma, type Forma as FormaDruida } from './formas';
+import { heroeTemplario } from './templario';
 
 type Forma = 'arco' | 'estocada' | 'garra' | 'mordida' | 'puno' | 'escudo';
 export interface EstTajo { forma: Forma; cuerpo: string; medio: string; filo: string; k: number; ancho: number; dur: number; extra?: 'barrido' | 'runas' | 'rasgar' | 'rayo' | 'fuego' | 'piedra' | 'eco' | 'doble' }
@@ -62,11 +63,21 @@ const formaJ = (j?: Juego | null) => (j && formasVivas() ? formaDe(j) : null);
 // sí sigue con él. Los colmillos y las garras toman el color del elemento de su arma (`__formaSinVivo` lo apaga)
 const VIVO_FORMA: Record<string, [string, string]> = { fuego: ['#ff7a24', '#ffd890'], frio: ['#7ac4ff', '#e4f6ff'], rayo: ['#7a98ff', '#d8e4ff'], veneno: ['#6ac838', '#d4ff98'], sombra: ['#9a5aff', '#e4d0ff'], luz: ['#ffcc50', '#fff2c0'], sangre: ['#d81818', '#ffa090'], acero: ['#c8ccd8', '#ffffff'] };
 const tajoVivo = new Map<string, EstTajo>();
-export function estiloTajoDe(id: string, j?: Juego | null): EstTajo | null { const f = formaJ(j); if (f && (id === 'ataque' || !TAJO[id])) { const hb = HABS.get(id); if (id === 'ataque' || hb?.tipo === 'golpe') { const el = (j!.heroe as any).c?.vivo as string | undefined, c = el && !(window as any).__formaSinVivo ? VIVO_FORMA[el] : undefined; if (!c) return TAJO_FORMA[f]; const k = f + el; let e = tajoVivo.get(k); if (!e) { e = { ...TAJO_FORMA[f], medio: c[0], filo: c[1] }; tajoVivo.set(k, e); } return e; } } return TAJO[id] ?? null; }
+export function estiloTajoDe(id: string, j?: Juego | null): EstTajo | null { const f = formaJ(j); if (f && (id === 'ataque' || !TAJO[id])) { const hb = HABS.get(id); if (id === 'ataque' || hb?.tipo === 'golpe') { const el = (j!.heroe as any).c?.vivo as string | undefined, c = el && !(window as any).__formaSinVivo ? VIVO_FORMA[el] : undefined; if (!c) return TAJO_FORMA[f]; const k = f + el; let e = tajoVivo.get(k); if (!e) { e = { ...TAJO_FORMA[f], medio: c[0], filo: c[1] }; tajoVivo.set(k, e); } return e; } } return estiloTajo(id); }
 const HABS = new Map(HABILIDADES.map((h) => [h.id, h]));
 export const tajosVivos = () => poderesVivos() && !(window as any).__sinTajos;
 /** El estilo del tajo de un poder (o del golpe con el arma), si es cuerpo a cuerpo. */
-export function estiloTajo(id: string): EstTajo | null { return TAJO[id] ?? null; }
+export function estiloTajo(id: string): EstTajo | null { if (id === 'ataque') return heroeTemplario() ? TAJO_T.ataque_templario : TAJO.ataque; return (TAJO_T[id] && !(window as any).__templarioViejo && !(window as any).__sinMateria ? TAJO_T[id] : TAJO[id]) ?? null; }
+// (los poderes del templario rehechos, render/templario.ts: la media luna del golpe más ancha y con el color de cada uno; `__templarioViejo`)
+const TAJO_T: Record<string, EstTajo> = {
+  ataque_templario: T('arco', '#1c2030', '#b8c2dc', '#fff0c0', 1.32, 10, 0.22), // (el acero consagrado: el filo de oro pálido)
+  golpe_sagrado: T('arco', '#3a2206', '#f0b440', '#fff0b0', 1.6, 19, 0.3),
+  celo: T('arco', '#1c2030', '#c8d0e8', '#fff8e8', 1.4, 12, 0.18, 'doble'),
+  filo_alba: T('arco', '#4a1008', '#ff7a4a', '#ffe0b0', 1.65, 18, 0.3),
+  corte_sello: T('arco', '#2a1a04', '#e8b040', '#fff4c8', 1.6, 16, 0.32, 'runas'),
+  juicio: T('arco', '#3a2204', '#f0c050', '#fff0b8', 1.8, 22, 0.32),
+  sentencia_final: T('arco', '#2a1604', '#d88a30', '#ffe0a0', 1.95, 26, 0.36),
+};
 
 type Muestra = [number, number, number, number, number]; // mano x, y, punta x, y, segundos
 interface Estado { s: Muestra[]; ult: string; atq: number; hab: string }
@@ -117,12 +128,12 @@ export function tajoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: any, q: Cu
   if (!tajosVivos()) return false;
   const h = j.heroe, id = h.habActual, hb = HABS.get(id), fm = formaJ(j);
   if (h.c.distancia && !fm && (id === 'ataque' || !hb)) return false;
-  const est = (fm ? estiloTajoDe(id, j) : TAJO[id]) ?? (hb && (hb.tipo === 'golpe') ? T('arco', '#2c2e38', hb.color, '#ffffff', 1.35, 10) : null); if (!est) return false;
+  const est = (fm ? estiloTajoDe(id, j) : estiloTajo(id)) ?? (hb && (hb.tipo === 'golpe') ? T('arco', '#2c2e38', hb.color, '#ffffff', 1.35, 10) : null); if (!est) return false;
   let st = estados.get(e); if (!st) { st = { s: [], ult: '', atq: -1, hab: id }; estados.set(e, st); }
   const pegando = e.acc === 'atacar';
   if (pegando && e.t < 0.05 && st.atq !== Math.floor(tiempo * 4)) { st.s.length = 0; st.atq = Math.floor(tiempo * 4); st.hab = id; }
   if (pegando && st.hab !== id) { st.s.length = 0; st.hab = id; }
-  const e2 = (fm ? estiloTajoDe(st.hab, j) : TAJO[st.hab]) ?? est;
+  const e2 = (fm ? estiloTajoDe(st.hab, j) : estiloTajo(st.hab)) ?? est;
   if (!pegando && (!st.s.length || tiempo - st.s[st.s.length - 1][4] > e2.dur)) { st.s.length = 0; return st.hab !== 'ataque' || !!TAJO.ataque; }
   const hj = q.hoja; let fx: number, fy: number;
   [fx, fy] = frente(e.dir);

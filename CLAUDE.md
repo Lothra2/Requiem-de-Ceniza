@@ -4044,3 +4044,54 @@ encima de un cielo). Las dos son ahora películas del director (`ui/cine_intro.t
   - Flojo: el ángel queda 9 puntos más claro que el sprite; la araña, el escorpión y Thor por debajo de contraste; los dos
     caballeros tienen otro diseño que el sprite; el sin rostro tendido es una sábana plana; la melena del gigante se lee como
     tiras de papel blanco de cerca. Nada se miró en un teléfono de verdad ni con una tarjeta gráfica, y nada se oyó.
+- **B9 (4 dic 2026)**, lo flojo de B8: cada cuerpo al menos como su sprite (láminas en `/tmp/requiem-pruebas/enemigos_b4`, el B8
+  en `b8/`; en las láminas `q_*.png` las filas son sprite, B de antes de B8, B8 y ahora):
+  - **La piel se pintaba en polígonos planos**: `__armar` hacía `computeVertexNormals` sobre la malla sin índice (una normal por
+    cara). Con `cuerpo.suave` (o `musculos`, o `tonoVertice`) queda la normal suave de la malla indexada (`__normalPlana` lo de
+    antes). Va en los rehechos y en los jefes de abajo; los demás cuerpos siguen igual.
+  - **Músculo esculpido** (`cuerpo.musculos`, `musculoEn`, `posMusculo`, `normalesSuaves`; `__musculosViejos`): bultos y surcos de
+    anatomía sobre la malla en reposo (deltoides, bíceps, tríceps, antebrazo, cuádriceps, gemelos, pectorales, abdomen en cuadros,
+    oblicuos, dorsales, trapecios, lumbares) y las normales rehechas juntando los vértices de las costuras. `tonoVertice`: el tono de
+    la piel por vértice (`__tonoCara`). `luzDura` ({relleno, lamb}: menos relleno de frente; `__luzBlanda`).
+  - **Diseños con su forma de antes**: `cuerpo.antesB9 = { cuerpo, equipo }` (null borra) y `__disenoB8` vuelve a ese diseño. Las
+    banderas de la página se pasan con `BANDERAS=__a,__b=1` (navegador.cjs).
+  - Ozmaren: sin las placas, músculo 2,6, cara de demonio (ceño en V, pómulos, hocico, quijada; `__ozCaraVieja`), cabeza 1,22,
+    cuernos más cortos, curvos y oscuros (`__cuernoGrande`), grietas de brasa por los surcos del músculo (`grietasMusculo`,
+    `__grietasSueltas`), cinto de obsidiana. `DURO_MAX` 5 (`OZ_B8=1` 3,2).
+  - Caballero del abismo como el sprite: yelmo con cuernos de hueso (`cuernos` del yelmo cerrado, `__yelmoSinCuernos`), peto de
+    cuero oscuro con la lava en los brazos, hombreras de púas, mandoble de fuego (`ar_fuego_1`), grosor 1,25, todo en placa oscura.
+    Caballero espectral: placa oscura con el ectoplasma (el diseño de hielo claro no era el del sprite) y la falda de ectoplasma
+    (`cuerpo.faldaMat`).
+  - Gigante: melena de mechones con masa (`melenaMechones`, `cintaCurva`; `cuerpo.mechones`, `__melenaPapel`) y la barba del
+    mismo pelo con la trenza; músculo 0,9. Verdugo: la capucha con punta caída de tela gruesa (`cabeza.punta`, `__capuchaRedonda`).
+    Sin rostro: la tela tendida con pliegues y peso (`__telaSabana`). Ángel: venas más anchas, exposición mínima 0,78 y clave dura
+    hasta 4,6 (`ANGEL_B8=1`), músculo 0,7 y labios de oro gruesos en la boca del pecho (`__bocaFina`).
+  - Jefes: suaves y con músculo Aun-Saar (1,4), el Verdugo (0,8), el Rey sin Sombra (0,6) y el Rey de Escarcha (1,2: sin la placa
+    del pecho, con la capa de pelaje pardo como el sprite); suaves la Abadesa, la Madre y la Campana.
+  - Calibración (`hornear_b.cjs`): `PESO_CON` (los rehechos pesan más el contraste, clave dura hasta 4,5, 9 vueltas, se miden al
+    tamaño del cuadro y apuntan a un 20 % más de contraste porque la medida de la calibración da eso de más), `LUZ_K` (el caballero
+    del abismo a 0,82 de la luz del sprite), `ITER_JEFE` (vueltas de los jefes). `CAL_B8=1` vuelve a la de antes.
+  - Probado: la campana con mechones quedaba con el pelo tieso hacia atrás (va inclinada sobre la campana): se sacó.
+  - **Segunda vuelta** (el coordinador): Ozmaren en rojo sangre (piel `cu_piel_roja`, paleta 0,98; las piezas de carne de su forma
+    toman la piel del cuerpo), alas de membrana oscura (`jf_membrana_fuego`) con dedos de hueso rojo, más chicas (env 0,9) y con
+    comba, hombreras de roca (`hombros.tipo: 'roca'`) con llamas grandes (`__llamaHombroChica`), garras largas de hueso
+    (`garrasK`, `garrasMat`, `__garrasCortas`), costillas en relieve de la piel con el surco de brasa (`__costillasPalito`) y el
+    torso ensanchado alrededor de un solo eje (`cuerpo.torsoEje`, `__torsoTramos`: por hueso dejaba rollos; también el Verdugo
+    jefe). Caballero del abismo con el mandoble alzado (`cuerpo.hojaAlta`, `__hojaColgando`; la calibración lo mide alzado),
+    hoja de `fuego` y hombreras en láminas con ribete de lava. Ángel con cara de estatua (`cuerpo.caraEstatua`, `__caraLisa`).
+    Verdugo jefe con la cuchilla alzada de acero. Rey sin Sombra con paleta 1 y clave dura hasta 3,6.
+    Números (sprite, B8, ahora): Ozmaren 36/96, 42/64, 39/99; caballero del abismo 58/170, 57/119, 48/116; ángel 72/140,
+    81/130, 72/137; Verdugo jefe 43/81, 42/81, 43/81; Rey sin Sombra 55/115, 56/103, 55/113. Láminas en `final2/`. Picos iguales a
+    B8 salvo el caballero del abismo (3 a 5, en el tajo de lado del clip). Ozmaren queda más bajo que el sprite (cuernos más cortos).
+  - `cuerpo.paleta` ({hi, lo, gam}: el tope de la rampa por cuerpo; los brillos de Ozmaren no llegaban al naranja del sprite) y
+    `cuerpo.brilloPiel` (la piel que brilla, `__pielMate`); los dos se apagan con `__disenoB8`.
+  - Luz / contraste del reposo (sprite, B8, ahora): Ozmaren 36/96, 42/64, 38/91; caballero del abismo 58/170, 57/119, 45/110;
+    espectral 104/210, 104/189, 101/223; ángel 72/140, 81/130, 72/137; gigante 70/162, 74/130, 69/152; verdugo 36/63, 37/54,
+    36/66; sin rostro 38/71, 36/56, 38/57; Aun-Saar 87/156, 97/145, 93/147; Rey de Escarcha 57/114, 58/109, 57/116.
+  - Hornear: `cd juego/herramientas/b3d && ITER_JEFE=6 NODE_PATH=$(npm root -g) HILOS=2 FORZAR=1 node hornear_b.cjs <ids>`.
+    chequeo 0 faltantes, picos iguales a B8. No se corrió empacar_b.py.
+  - Flojo: el caballero del abismo sostiene el mandoble hacia abajo (el sprite lo alza) y tiene menos lava a la vista, por eso su
+    contraste queda en 110; el sin rostro sigue en 57 de contraste (la tela negra no da más); Ozmaren es más naranja que el rojo del
+    sprite; la cabeza del ángel sigue lisa (sin cara, como el diseño B); el verdugo jefe sigue con el torso en rollos y la cuchilla
+    baja; el golpe de varios cuerpos B pega antes que el del sprite (ya era así); los mechones del gigante son rígidos con la
+    cabeza (no caen con la gravedad); nada se miró en un teléfono ni con tarjeta, nada se oyó.

@@ -318,10 +318,15 @@ const ALA_RECOGE = +(process.env.ALA_RECOGE ?? 0);
 /** (jefes4) Los que se calibran contra la luz del sprite de siempre (ver hornear). */
 const CALIBRAR = new Set(['senor_demonio', 'demonio_alado', 'abadesa', 'angel_sediento', 'guardian_halo', 'jefe_abadesa', 'jefe_aun_saar', 'jefe_campana_ahoga', 'jefe_madre_cienaga', 'jefe_ozmaren', 'jefe_rey_escarcha', 'jefe_rey_sin_sombra', 'jefe_verdugo']);
 /** (E3) el tope de la clave dura por cuerpo: el mármol del ángel no llegaba al contraste del sprite con 2,2 (105 contra 141). */
-const DURO_MAX = { angel_sediento: 3.4, jefe_ozmaren: 3.2 };
+/** (B9) los rehechos que pesan más el contraste al calibrarse contra el sprite (y la clave dura sube hasta 4,5): salían planos. CAL_B8=1 lo de antes. */
+/** (B9) la luz a la que se calibra, respecto del sprite: el caballero del abismo tiene menos lava a la vista que el sprite y, para llegar a su luz, la armadura se aclaraba a gris. */
+const LUZ_K = { caballero_abismo: 0.82 };
+const PESO_CON = process.env.CAL_B8 === '1' ? {} : { caballero_abismo: 2.5, caballero_espectral: 2, gigante_helado: 2, verdugo: 2.5, sin_rostro: 2 };
+const DURO_MAX = { jefe_rey_sin_sombra: process.env.CAL_B8 === '1' ? 2.2 : 3.6, angel_sediento: process.env.ANGEL_B8 === '1' ? 3.4 : 4.6, jefe_ozmaren: process.env.OZ_B8 === '1' ? 3.2 : 5 }; // (B9: con el músculo esculpido la clave dura puede abrir más sin ensuciar; OZ_B8=1 el tope de antes)
 /** (E3) el pivote más alto y la exposición sin bajar: así la luz media baja con lo hondo, no apagando lo claro (la exposición baja
  *  aplasta el contraste hacia lo oscuro). */
-const CALIB_EXTRA = { angel_sediento: { pivMas: 0.16, expoMin: 0.95 }, jefe_ozmaren: { pivMas: 0.14, expoMin: 0.95 }, jefe_rey_escarcha: { expoMin: 0.6 } };
+const CALIB_EXTRA = { angel_sediento: { pivMas: 0.16, expoMin: process.env.ANGEL_B8 === '1' ? 0.95 : 0.78 }, // (B9: el ángel salía 9 puntos más claro que el sprite; ANGEL_B8=1 lo de antes)
+  jefe_ozmaren: { pivMas: 0.14, expoMin: process.env.OZ_B8 === '1' ? 0.95 : 0.8 }, jefe_rey_escarcha: { expoMin: 0.6 } };
 
 const leerJ = (f) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')); } catch { return {}; } };
 const LUM_VIEJO = leerJ('lum_viejo.json'), CON_VIEJO = leerJ('con_viejo.json');
@@ -599,7 +604,7 @@ function tensaDe(e, acc, n) {
  *  pie va parada a lo largo del brazo y en el hachazo quedaba apuntando al cielo justo en el tajo). */
 function agarreDe(e, acc, n) {
   const a = tipoArma(e.def.equipo || {});
-  if (!PULIDO.has(e.id) || /nada|garras|puno|arco|ballesta/.test(a)) return null;
+  if ((!PULIDO.has(e.id) && !((e.def.cuerpo || {}).hojaAlta && process.env.CAL_B8 !== '1')) || /nada|garras|puno|arco|ballesta/.test(a)) return null; // (B9) hojaAlta: la hoja alzada también en los jefes
   const asta = /baculo|lanza|alabarda|guadana/.test(a), u = (i) => i / Math.max(1, n - 1);
   if (asta) { if (acc !== 'atacar' || !tramosDe(e, acc).hachazo) return null;
     const uk = 4 / (n - 1), dl = 2 / (n - 1);
@@ -607,6 +612,7 @@ function agarreDe(e, acc, n) {
   // la hoja colgando: de pie, al andar y al recibir el golpe; en el golpe sale de ahí y vuelve
   const K = AGARRE_CUELGA;
   if (acc === 'quieto' || acc === 'caminar' || acc === 'correr' || acc === 'herido') return Array(n).fill(K);
+  if ((acc === 'atacar' || acc === 'lanzar' || acc === 'morir') && (e.def.cuerpo || {}).hojaAlta && process.env.CAL_B8 !== '1') return null; // (B9) con la hoja alzada el golpe y la muerte siguen al clip: mezclar la alzada dejaba picos en la punta
   if (acc === 'atacar' || acc === 'lanzar') return Array.from({ length: n }, (_, i) => K * Math.max(1 - suave(u(i) / 0.28), suave((u(i) - 0.72) / 0.28)));
   if (acc === 'morir') return Array.from({ length: n }, (_, i) => K * (1 - suave(u(i) / 0.3)));
   return null;
@@ -670,13 +676,13 @@ async function hornear(p, e, durs) {
   const comun = !e.heroe && !e.gente && !CALIBRAR.has(e.id) && LUM_COMUNES[e.id];
   if (comun) {
     if (meta.luz && ACCS_SOLO && !process.env.RECALIBRAR) luzJ = meta.luz;
-    else { const [LT, CT] = LUM_COMUNES[e.id]; const q = (await cuadrosDe(p, e, 'quieto', 4, durs))[0];
-      const base = { cuadros: [q], rumbos: { ...RUMBO }, porte: process.env.MOV === '0' ? null : mov.porte, acc: 'quieto', escala, tam: Math.ceil(280 * Math.max(1, alto) / 2) * 2, ss: 3, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: (estDe(e, 'quieto', 4) || null)?.slice(0, 1) ?? null, clonarMezcla: esB5(e), medirLuz: true };
+    else { const LT = LUM_COMUNES[e.id][0] * (process.env.CAL_B8 === '1' ? 1 : LUZ_K[e.id] ?? 1), CT = LUM_COMUNES[e.id][1] * (PESO_CON[e.id] ? 1.2 : 1); /* (B9: la medida de la calibración da un 20 % más de contraste que el cuadro recortado) */ const q = (await cuadrosDe(p, e, 'quieto', 4, durs))[0];
+      const base = { cuadros: [q], rumbos: { ...RUMBO }, porte: process.env.MOV === '0' ? null : mov.porte, acc: 'quieto', escala, tam: Math.ceil((PESO_CON[e.id] ? 200 : 280) * Math.max(1, alto) / 2) * 2, ss: 3, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: (estDe(e, 'quieto', 4) || null)?.slice(0, 1) ?? null, clonarMezcla: esB5(e), medirLuz: true, agarre: cu.hojaAlta && process.env.CAL_B8 !== '1' ? agarreDe(e, 'quieto', 4)?.slice(0, 1) : undefined }; // (B9) con la hoja alzada la calibración la mide alzada
       const r0 = await p.evaluate((pd) => window.__cuadros(pd), { ...base }); let piv = r0.reduce((a, c) => a + c.kmed, 0) / r0.length, duro = 1, expo = 1, mejor = null;
-      for (let k = 0; k < 6; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, piv });
-        const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length; const err = Math.abs(l - LT) / LT + Math.abs(c - CT) / CT;
+      for (let k = 0; k < (PESO_CON[e.id] ? 9 : 6); k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, piv });
+        const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length; const err = Math.abs(l - LT) / LT + (PESO_CON[e.id] ?? 1) * Math.abs(c - CT) / CT;
         console.log('    ', e.id, 'luz', l.toFixed(1), '/', LT, 'contraste', c.toFixed(1), '/', CT); if (!mejor || err < mejor.err) mejor = { err, expo, duro, piv };
-        duro = Math.max(1, Math.min(3, duro * Math.pow(CT / c, 0.9))); piv = Math.max(0.15, Math.min(0.9, piv + (l - LT) / 230));
+        duro = Math.max(1, Math.min(PESO_CON[e.id] ? 4.5 : 3, duro * Math.pow(CT / c, 0.9))); piv = Math.max(0.15, Math.min(0.9, piv + (l - LT) / 230));
         if (piv >= 0.9 || piv <= 0.15) expo = Math.max(0.75, Math.min(1.35, expo * Math.pow(LT / l, 0.8))); }
       luzJ = { expo: +mejor.expo.toFixed(3), duro: +mejor.duro.toFixed(3), piv: +mejor.piv.toFixed(3) }; console.log('  ', e.id, 'luz', JSON.stringify(luzJ), 'error', mejor.err.toFixed(3)); }
     meta.luz = luzJ;
@@ -684,10 +690,10 @@ async function hornear(p, e, durs) {
   if ((CALIBRAR.has(e.id) || (e.gente && LUM_GENTE[e.id] && process.env.LUZ_GENTE !== '0')) && process.env.LUZ_JEFE !== '0' && LUM_VIEJO[e.id] && CON_VIEJO[e.id]) {
     if (meta.luz && ACCS_SOLO && !process.env.RECALIBRAR) luzJ = meta.luz;
     else { const q = (await cuadrosDe(p, e, 'quieto', 4, durs))[0]; let expo = 1, duro = 1;
-      const base = { cuadros: [q], rumbos: { ...RUMBO }, porte: process.env.MOV === '0' ? null : mov.porte, acc: 'quieto', escala, tam: Math.ceil(280 * Math.max(1, alto) / 2) * 2, ss: 3, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: (estDe(e, 'quieto', 4) || null)?.slice(0, 1) ?? null, clonarMezcla: esB5(e), medirLuz: true };
+      const base = { cuadros: [q], rumbos: { ...RUMBO }, porte: process.env.MOV === '0' ? null : mov.porte, acc: 'quieto', escala, tam: Math.ceil((PESO_CON[e.id] ? 200 : 280) * Math.max(1, alto) / 2) * 2, ss: 3, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: (estDe(e, 'quieto', 4) || null)?.slice(0, 1) ?? null, clonarMezcla: esB5(e), medirLuz: true, agarre: cu.hojaAlta && process.env.CAL_B8 !== '1' ? agarreDe(e, 'quieto', 4)?.slice(0, 1) : undefined }; // (B9) con la hoja alzada la calibración la mide alzada
       // (la luz se abre alrededor de la mediana del cuerpo: si no, en un cuerpo oscuro lo de abajo se iba al negro y el contraste bajaba)
       const r0 = await p.evaluate((pd) => window.__cuadros(pd), { ...base }); const piv = +(r0.reduce((a, c) => a + c.kmed, 0) / r0.length + (CALIB_EXTRA[e.id]?.pivMas ?? 0)).toFixed(3);
-      for (let k = 0; k < 4; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, piv });
+      for (let k = 0; k < (process.env.ITER_JEFE ? +process.env.ITER_JEFE : 4); k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, piv });
         const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length; console.log('    ', e.id, 'luz', l.toFixed(1), '/', LUM_VIEJO[e.id], 'contraste', c.toFixed(1), '/', CON_VIEJO[e.id]);
         duro = Math.max(1, Math.min(DURO_MAX[e.id] ?? 2.2, duro * Math.pow(CON_VIEJO[e.id] / c, 0.9))); expo = Math.max(CALIB_EXTRA[e.id]?.expoMin ?? +(process.env.EXPO_MIN || 0.85), Math.min(1.4, expo * Math.pow(LUM_VIEJO[e.id] / l, 1.1))); }
       luzJ = { expo: +expo.toFixed(3), duro: +duro.toFixed(3), piv }; console.log('  ', e.id, 'luz', JSON.stringify(luzJ)); }

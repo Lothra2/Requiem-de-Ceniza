@@ -321,7 +321,7 @@ const CALIBRAR = new Set(['senor_demonio', 'demonio_alado', 'abadesa', 'angel_se
 const DURO_MAX = { angel_sediento: 3.4, jefe_ozmaren: 3.2 };
 /** (E3) el pivote más alto y la exposición sin bajar: así la luz media baja con lo hondo, no apagando lo claro (la exposición baja
  *  aplasta el contraste hacia lo oscuro). */
-const CALIB_EXTRA = { angel_sediento: { pivMas: 0.16, expoMin: 0.95 }, jefe_ozmaren: { pivMas: 0.14, expoMin: 0.95 } };
+const CALIB_EXTRA = { angel_sediento: { pivMas: 0.16, expoMin: 0.95 }, jefe_ozmaren: { pivMas: 0.14, expoMin: 0.95 }, jefe_rey_escarcha: { expoMin: 0.6 } };
 
 const leerJ = (f) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')); } catch { return {}; } };
 const LUM_VIEJO = leerJ('lum_viejo.json'), CON_VIEJO = leerJ('con_viejo.json');
@@ -689,7 +689,7 @@ async function hornear(p, e, durs) {
       const r0 = await p.evaluate((pd) => window.__cuadros(pd), { ...base }); const piv = +(r0.reduce((a, c) => a + c.kmed, 0) / r0.length + (CALIB_EXTRA[e.id]?.pivMas ?? 0)).toFixed(3);
       for (let k = 0; k < 4; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, piv });
         const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length; console.log('    ', e.id, 'luz', l.toFixed(1), '/', LUM_VIEJO[e.id], 'contraste', c.toFixed(1), '/', CON_VIEJO[e.id]);
-        duro = Math.max(1, Math.min(DURO_MAX[e.id] ?? 2.2, duro * Math.pow(CON_VIEJO[e.id] / c, 0.9))); expo = Math.max(CALIB_EXTRA[e.id]?.expoMin ?? +(process.env.EXPO_MIN || 0.6), Math.min(1.4, expo * Math.pow(LUM_VIEJO[e.id] / l, 1.1))); }
+        duro = Math.max(1, Math.min(DURO_MAX[e.id] ?? 2.2, duro * Math.pow(CON_VIEJO[e.id] / c, 0.9))); expo = Math.max(CALIB_EXTRA[e.id]?.expoMin ?? +(process.env.EXPO_MIN || 0.85), Math.min(1.4, expo * Math.pow(LUM_VIEJO[e.id] / l, 1.1))); }
       luzJ = { expo: +expo.toFixed(3), duro: +duro.toFixed(3), piv }; console.log('  ', e.id, 'luz', JSON.stringify(luzJ)); }
     meta.luz = luzJ;
   }

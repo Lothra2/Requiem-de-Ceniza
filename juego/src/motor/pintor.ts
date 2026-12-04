@@ -187,6 +187,8 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
   const D8 = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'], tr: { acc: string; dir: string; g: number; medio?: boolean; clave: string }[] = [];
   const poner = (acc: string, dir: string, g?: number, medio = false, k?: string) => { const c = k ?? acc + '/' + dir; if (R[acc] && !tr.some((t) => t.clave === c)) tr.push({ acc, dir, g: g ?? RUMBO_B[dir], medio, clave: c }); };
   for (const acc of ['quieto', 'caminar', 'correr', 'atacar']) poner(acc, dirPref);
+  // (el de cerca del inventario va temprano: con el equipo nuevo se abre la bolsa enseguida, y el horneado de salida mentía; __munecoAlFinal lo de antes)
+  if (!(globalThis as any).__munecoAlFinal) for (const acc of ['muneco14', 'muneco21']) { poner(acc, dirPref); poner(acc, 'so'); }
   for (const acc of ['quieto', 'caminar', 'correr']) for (const d of D8) poner(acc, d);
   for (const acc of Object.keys(R)) if (!acc.startsWith('muneco')) for (const d of D8) poner(acc, d);
   for (const acc of ['muneco14', 'muneco21']) for (const d of D8) poner(acc, d);

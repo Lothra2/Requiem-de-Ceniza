@@ -82,13 +82,19 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   if (!vestido || vestido.k !== ke) vestido = { k: ke, eq: equipoVisual(d0), f: firmaVisual(d0) };
   // (prueba de movimiento, modo B: el muñeco es el modelo horneado agrandado, no el cuerpo del motor)
   const r = (globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? { fs: null as CuadroM[] | null, viejo: false, listo: true, progreso: 1 } : cuadrosMuneco(d0.clase, cuerpoDe(d0), vestido.eq, vestido.f, K, dir);
-  let q: CuadroM | null = null, qm: Cuadro | null = null, s = 1, zB = 0;
+  let q: CuadroM | null = null, qm: Cuadro | null = null, s = 1, zB = 0, sombraMuneco = false;
   const fase = Math.floor(t * 5.4);
   if (r.fs?.length) q = r.fs[fase % r.fs.length];
   else if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b' && cuadrosHeroe(d0.clase, 'muneco14', dir).length) {
     // (modo B: el héroe horneado de cerca, del tamaño más cercano al nicho, sin agrandar: nítido y a medida)
-    const z = K >= 1.75 ? 2.1 : 1.4, ac = z > 2 ? 'muneco21' : 'muneco14', fs = cuadrosVivos(ac, dir) ?? cuadrosHeroe(d0.clase, ac, dir); // (con su equipo si ya está pintado)
-    qm = fs[fase % Math.max(1, fs.length)] ?? null; s = 1; zB = z;
+    const z = K >= 1.75 ? 2.1 : 1.4, ac = z > 2 ? 'muneco21' : 'muneco14', vv = cuadrosVivos(ac, dir);
+    // (con su equipo si ya está pintado. Mientras no, nunca el horneado de salida si lleva otra cosa: el reposo del mundo con su
+    // equipo agrandado a puntos enteros, y si tampoco está, la silueta oscura. __munecoMiente lo de antes)
+    const base = /^base(\||$)/.test(vestido.f) && !d0.aspecto, miente = (window as any).__munecoMiente;
+    const vq = !vv && !base && !miente ? cuadrosVivos('quieto', dir) : null;
+    if (vv || base || miente) { const fs = vv ?? cuadrosHeroe(d0.clase, ac, dir); qm = fs[fase % Math.max(1, fs.length)] ?? null; s = 1; zB = z; }
+    else if (vq?.length) { qm = vq[fase % vq.length] ?? null; s = Math.max(1, Math.round(z)); zB = s; }
+    else { const fs = cuadrosHeroe(d0.clase, ac, dir); qm = fs[fase % Math.max(1, fs.length)] ?? null; s = 1; zB = z; sombraMuneco = true; }
   }
   else { const fs = cuadrosVivos('quieto', dir) ?? cuadrosHeroe(d0.clase, 'quieto', dir); qm = fs[fase % Math.max(1, fs.length)] ?? null; s = Math.max(1, Math.round(K)); }
 
@@ -119,6 +125,7 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   try {
     if (vivo) { c.save(); c.translate(px, py); c.scale(kc, kc); llamaArmaAtras(c, portador, qv, 0, 0, 1, el!, h.c.tipoArma, t, dt, 0, 0); c.restore(); }
     if (q) c.drawImage(q.cv, px - q.ax, py - q.ay);
+    else if (qm && sombraMuneco) { c.save(); c.filter = 'brightness(0.12)'; dibujar(c, qm, px, py, s); c.restore(); }
     else if (qm) dibujar(c, qm, px, py, s);
     // el equipo gastado (render/desgaste.ts), lo mismo que en el mundo
     { const [ga, gr] = desgasteDe(d0); if (ga || gr) {

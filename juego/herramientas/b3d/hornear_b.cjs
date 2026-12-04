@@ -541,12 +541,12 @@ function comboDe(e, acc, n, tt) {
     return w ? [[[c, t, 1 - w], [R0, 0, w]], 0] : [c, t];
   });
 }
-/** (E3) La caída con peso: se dobla despacio (las rodillas ceden, el 40 % del tiempo para el primer 18 % de la caída), después cae
- *  cada vez más rápido hasta el golpe contra el piso (al 74 %), un rebote chico y se asienta. Con la caída pareja (B7) a 0,8 s se
+/** (E3) La caída con peso: el tambaleo del clip al paso de siempre, la caída en unos cinco cuadros cada vez más rápida hasta el golpe
+ *  contra el piso (al 74 %), un rebote chico y se asienta. Con la caída pareja (B7) a 0,8 s se
  *  leía seca: 15 cuadros de 22 al mismo paso. `MORIR_B7=1` vuelve a la de antes. */
 const caidaPeso = (k) => (u) => {
   const U = 0.74;
-  if (u < U) { const x = u / U; const f = x < 0.4 ? 0.45 * x : 0.18 + 0.45 * (x - 0.4) + 0.55 * Math.pow((x - 0.4) / 0.6, 2.5); return f * k; }
+  if (u < U) { const x = u / U; const f = x < 0.5 ? 0.53 * x / 0.5 : 0.53 + 0.47 * Math.pow((x - 0.5) / 0.5, 1.4); return f * k; } // (la primera mitad del clip ya es el tambaleo)
   const y = (u - U) / (1 - U); const reb = 0.06 * Math.sin(Math.PI * Math.min(1, y / 0.35)) * (y < 0.35 ? 1 : 0);
   return Math.max(0, k - reb * k * 0.5 + (1 - k) * suave(y));
 };

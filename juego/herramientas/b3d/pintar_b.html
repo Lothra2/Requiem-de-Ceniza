@@ -204,6 +204,7 @@ window.__armar = (def) => {
     if ((reg === 'muslo' || reg === 'pierna' || reg === 'tobillo') && pi && /pantalon|calzas|grebas|tunica_larga/.test(pi.tipo)) ropa(pi.tipo === 'grebas' && reg === 'muslo' ? (pi.mat2 || pi.mat) : pi.mat);
     if ((reg === 'muslo' || reg === 'pierna' || reg === 'tobillo') && pi && pi.tipo === 'faldon' && pi.mat2) ropa(pi.mat2);
     if (!pi && to && /vestido|tunica/.test(to.tipo) && (reg === 'muslo')) ropa(to.mat, -0.08);
+    if (cu.telaCae && !pi && to && /vestido/.test(to.tipo) && /pierna|tobillo/.test(reg)) ropa(to.mat, -0.12); // (E3) bajo el vestido las piernas van de tela: al caer la tela se aplana y no asoman piernas peladas
     if (pe) {
       if (reg === 'pie') ropa(pe.mat, pe.tipo === 'sandalias' ? -0.1 : 0);
       if (reg === 'tobillo' && /botas|sabatones|vendas/.test(pe.tipo)) ropa(pe.mat);
@@ -829,7 +830,7 @@ function armaGeo(a) {
     const cabHielo = (s) => { const R = [0, s > 0 ? 0 : Math.PI, 0];
       // la hoja en facetas: cada triángulo del contorno a uno de tres vértices alzados del medio (el filo de la talla), con su tono
       const OUT = [[0, -0.045], [0.06, -0.06], [0.1, -0.1], [0.14, -0.115], [0.165, -0.17], [0.2, -0.13], [0.215, -0.06], [0.205, 0], [0.222, 0.07], [0.2, 0.13], [0.17, 0.175], [0.14, 0.12], [0.1, 0.095], [0.055, 0.065], [0, 0.045]];
-      const CEN = [[0.07, 0.0], [0.15, -0.07], [0.155, 0.075]], TON = [0.05, -0.12, 0.22, 0.32, -0.05, 0.14, -0.2, 0.26, 0.0, 0.18, -0.08, 0.3, 0.08, -0.15, 0.2];
+      const CEN = [[0.07, 0.0], [0.15, -0.07], [0.155, 0.075]], TON = [0.15, 0.0, 0.3, 0.38, 0.08, 0.24, -0.05, 0.32, 0.1, 0.26, 0.04, 0.36, 0.18, 0.0, 0.28];
       for (const zs of [1, -1]) for (let i = 0; i < OUT.length; i++) { const p0 = OUT[i], p1 = OUT[(i + 1) % OUT.length], mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2;
         let c = CEN[0], bd = 9; for (const q of CEN) { const d = Math.hypot(q[0] - mx, q[1] - my); if (d < bd) { bd = d; c = q; } }
         const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([p0[0], p0[1], 0.004 * zs, p1[0], p1[1], 0.004 * zs, c[0], c[1], 0.03 * zs], 3)); tri.computeVertexNormals();
@@ -838,7 +839,7 @@ function armaGeo(a) {
         for (const zs of [1, -1]) { const t2 = new THREE.BufferGeometry(); t2.setAttribute('position', new THREE.Float32BufferAttribute([a0[0], a0[1], 0.03 * zs, a1[0], a1[1], 0.03 * zs, a2[0], a2[1], 0.03 * zs], 3)); t2.computeVertexNormals(); add(t2, m, V(s * 0.02, 0.62, 0), R, [hs, hs, 1], 0.35, 1); } void tri; }
       // grietas oscuras adentro del hielo
       for (const [x0, y0, x1, y1] of [[0.07, 0.0, 0.15, -0.07], [0.07, 0.0, 0.155, 0.075], [0.15, -0.07, 0.205, 0.0]]) { const dx = x1 - x0, dy = y1 - y0, Ls = Math.hypot(dx, dy);
-        add(caja(0.006, Ls, 0.066), 'hie2_hielo', V(s * (0.02 + hs * (x0 + x1) / 2), 0.62 + hs * (y0 + y1) / 2, 0), [0, 0, -s * Math.atan2(dx, dy)], [1, hs, 1], -0.25, 1); }
+        add(caja(0.004, Ls, 0.064), 'hie2_hielo', V(s * (0.02 + hs * (x0 + x1) / 2), 0.62 + hs * (y0 + y1) / 2, 0), [0, 0, -s * Math.atan2(dx, dy)], [1, hs, 1], 0.05, 1); }
       // el canto: una tira clara y fina a lo largo del filo
       const C = [[0.165, -0.17], [0.2, -0.13], [0.215, -0.06], [0.205, 0], [0.222, 0.07], [0.2, 0.13], [0.17, 0.175]];
       for (let i = 0; i < C.length - 1; i++) { const [x0, y0] = C[i], [x1, y1] = C[i + 1]; const dx = x1 - x0, dy = y1 - y0, Ls = Math.hypot(dx, dy);
@@ -1611,7 +1612,7 @@ function telaCae(H, P) {
   const gem = telas.map((t) => { const g = t.geometry.clone(); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); const m = new THREE.Mesh(g, MAT_ID); m.frustumCulled = false; m.visible = false; t.parent.add(m); return m; });
   const v = V(), M = new THREE.Matrix4(), Mi = new THREE.Matrix4();
   H.anim.push((e) => { const su = e.suelo ?? 0;
-    const py = H.hueso.pelvis.getWorldPosition(V()).y - su, k = e.acc === 'morir' ? Math.max(0, Math.min(1, (pel0 * 0.85 - py) / (pel0 * 0.6))) : 0, kk = k * k * (3 - 2 * k);
+    const py = H.hueso.pelvis.getWorldPosition(V()).y - su, k = e.acc === 'morir' ? Math.max(0, Math.min(1, (pel0 * 0.6 - py) / (pel0 * 0.38))) : 0, kk = k * k * (3 - 2 * k);
     if (H.cu.brazosCaen && kk > 0) for (const sd of ['l', 'r']) { // los brazos al costado del cuerpo, del hombro hacia la cadera
       const ua = H.hueso['upperarm_' + sd], la = H.hueso['lowerarm_' + sd], ha = H.hueso['hand_' + sd]; if (!ua || !la || !ha) continue;
       const cuello = H.hueso.neck_01.getWorldPosition(V()), cad = H.hueso.pelvis.getWorldPosition(V()), eje = cad.clone().sub(cuello).normalize();

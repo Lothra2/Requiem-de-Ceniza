@@ -250,13 +250,13 @@ Object.assign(MOV_ENEMIGO, {
   demonio_alado: { quieto: 'Idle_Loop', caminar: mez([WC, 0.6], [WL, 0.4]), atacar: [['Punch_Cross', 0.05, undefined, 'g'], ['Punch_Cross', 0.5, 0.95]], especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -26, cabeza: -30, hombros: -14, codos: 85 } },
     porte: { '*': { pecho: 22, abre: 12, agacha: 10, hombros: -8, adelante: 12, cabeza: -12 } }, morir: MUERTE.vuela },
   gargola: { quieto: 'Crouch_Idle_Loop', caminar: 'Crouch_Fwd_Loop', atacar: [[ZS, 0.2, 1.5]], porte: { '*': { pecho: 26, adelante: 30, cabeza: -22, abre: 14, agacha: 6 }, atacar: { agacha: 48, pecho: 34, abre: 20 }, herido: { agacha: 52, pecho: 30, abre: 18 } }, morir: MUERTE.atras },
-  angel_sediento: { quieto: 'Idle_Loop', caminar: WF, correr: WF, atacar: [['Punch_Cross', 0.05, undefined, 'g'], ['Punch_Cross', 0.5, 0.95]], porte: { '*': { pecho: 10, adelante: 12, cabeza: 6 }, correr: { pecho: 22 } }, morir: MUERTE.atras },
+  angel_sediento: { quieto: 'Idle_Loop', caminar: WF, correr: WF, atacar: [['Punch_Cross', 0.05, undefined, 'g'], ['Punch_Cross', 0.5, 0.95]], porte: { '*': { pecho: 10, adelante: 12, cabeza: process.env.ANGEL_B9 === '1' ? 6 : -22 }, correr: { pecho: 22 } }, morir: MUERTE.atras }, // (B10: la cabeza alzada, que la cara se vea desde arriba; ANGEL_B9=1 la gacha)
   guardian_halo: { quieto: 'Idle_Loop', caminar: WF, correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Regular_A' }, // (B con su _Rec daba un latigazo de la lanza al cambiar de clip)
     porte: { '*': { pecho: -3, abre: 5, cabeza: -3 }, atacar: process.env.GUARDIAN_GIRA === '1' ? {} : { giro: 0.9, giroPecho: 0.7 } }, morir: MUERTE.atras }, // (E3: sin el giro daba la espalda en `so` dos cuadros del golpe)
   ahogado_campanero: { quieto: 'Idle_Loop', caminar: mez([Z, 0.4], [WL, 0.6]), correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Regular_A' }, porte: { '*': { ladeoCab: 12, cabeza: -10, cuello: -6, pecho: 2, adelante: 6, abre: 6 } }, morir: MUERTE.vuela },
   marinero_percebe: { atacar: { hachazo: 'Sword_Regular_A' }, morir: MUERTE.atras, quieto: 'Idle_Loop', caminar: mez([WF, 0.6], [Z, 0.4]), porte: { '*': { pecho: 8, cabeza: 10, ladeoCab: -8, hombros: 6 } } },
   sacerdote_marea: { quieto: 'Idle_Lantern_Loop', caminar: mez([WF, 0.6], [Z, 0.4]), correr: 'Jog_Fwd_Loop', lanzar: ['Idle_Rail_Call', 0.2, 1.9], porte: { '*': { pecho: 6, cuello: 2, cabeza: -6 } }, morir: MUERTE.atras },
-  sediento: { quieto: 'Zombie_Idle_Loop', caminar: mez([Z, 0.5], [WL, 0.5]), correr: 'Sprint_Loop', atacar: [[ZS, 0.2, 1.5]], porte: { '*': { pecho: 12, cuello: 0, cabeza: -24, adelante: 12 }, correr: { pecho: 24, cabeza: -30 } }, morir: MUERTE.vuela },
+  sediento: { quieto: process.env.SEDIENTO_B9 === '1' ? 'Zombie_Idle_Loop' : 'Idle_Loop', caminar: mez([Z, 0.5], [WL, 0.5]), correr: 'Sprint_Loop', atacar: [[ZS, 0.2, 1.5]], porte: { '*': process.env.SEDIENTO_B9 === '1' ? { pecho: 12, cuello: 0, cabeza: -24, adelante: 12 } : { pecho: 5, cuello: 0, cabeza: -16, adelante: 4 }, correr: { pecho: 24, cabeza: -30 } }, morir: MUERTE.vuela }, // (B10: más erguido y con la piel seca clara del sprite; SEDIENTO_B9=1 el doblado de antes)
   suplicante_animado: { quieto: 'Idle_Loop', caminar: mez([WF, 0.5], [Z, 0.5]), correr: WF, atacar: { hachazo: 'Sword_Regular_A' }, porte: { '*': { pecho: 8, cabeza: -10, adelante: 15 } }, morir: MUERTE.atras },
   sirena_hueca: { quieto: 'Idle_Loop', caminar: 'Idle_Loop', correr: 'Idle_Loop', atacar: [[ZS, 0.2, 1.5]], lanzar: ['Idle_Rail_Call', 0.2, 1.9], porte: { '*': { pecho: 6, cabeza: -4, adelante: 14, codos: 10 }, caminar: { pecho: 14 }, correr: { pecho: 22 } }, morir: MUERTE.atras },
   jefe_verdugo: { quieto: 'Idle_Loop', caminar: mez([WC, 0.55], [WL, 0.45]), atacar: { hachazo: 'Sword_Regular_A' } /* (jefes4: el tajo de HZ lo doblaba hasta el piso y la cuchilla saltaba de la cara al suelo) */, lanzar: ['OverhandThrow', 0.1, 1.2], especial: 'Idle_Torch_Loop',
@@ -272,10 +272,27 @@ Object.assign(MOV_ENEMIGO, {
   jefe_madre_cienaga: { quieto: 'Zombie_Idle_Loop', caminar: 'Zombie_Idle_Loop', atacar: [[ZS, 0.2, 1.5]], especial: ['Idle_Rail_Call', 0.2, 1.9], estPorte: { especial: { pecho: -26, cabeza: -30 } },
     porte: { '*': { pecho: 16, cuello: 0, cabeza: -32, hombros: 10, adelante: 38, codos: 18 } }, morir: [['Zombie_Idle_Loop', 0, 1.2]], morirPorte: { adelante: 70, cabeza: -10, pecho: -32, codos: 15 } },
   jefe_ozmaren: { quieto: 'Idle_Loop', caminar: mez([WC, 0.6], [WL, 0.4]), atacar: { hachazo: HZ }, especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -24, cabeza: -26, hombros: -12, codos: 80 } },
-    herido: { herido: 'Hit_Knockback' }, porte: { '*': { pecho: 20, abre: 18, agacha: 14, hombros: -8, cabeza: -14, codos: 12 } }, morir: MUERTE.atras },
+    herido: { herido: 'Hit_Knockback' }, porte: { '*': process.env.OZ_B9 === '1' ? { pecho: 20, abre: 18, agacha: 14, hombros: -8, cabeza: -14, codos: 12 } : (process.env.OZ_B10 === '1' ? { pecho: 4, abre: 9, agacha: 2, hombros: -2, cabeza: -18, codos: 40 } : { pecho: 26, abre: 9, agacha: 6, hombros: 10, cabeza: -4, codos: 12, adelante: 18 }) }, morir: MUERTE.atras }, /* (B10 cuarta: la joroba del sprite, los hombros arriba y los brazos colgando; OZ_B10=1 la tercera) */ // (B10: erguido como el sprite, las piernas largas a la vista; OZ_B9=1 el agazapado de antes)
   jefe_aun_saar: { quieto: 'Idle_Loop', caminar: 'Idle_Loop', atacar: ESPELL, especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -16, cabeza: -22 } },
     porte: { '*': { pecho: -6, cabeza: -6, codos: 40, hombros: -6 } }, morir: [['Idle_Loop', 0, 1.2]], morirPorte: { pecho: 24, cabeza: 22, codos: 30 }, morirCurva: 'peso' },
 });
+// (B10) El conjuro sale del reposo y vuelve a él (claves con 'R'): con Push_Loop la bruja y los suyos se doblaban hasta el piso y
+// terminaban agachados, y el Spell_Simple de siempre terminaba con la mano arriba (el cuadro siguiente saltaba al reposo).
+// LANZAR_B9=1 lo de antes.
+if (process.env.LANZAR_B9 !== '1') {
+  const LANZA8 = { claves: [[0, 'R', 0], [3, 'Spell_Simple_Enter', 0.53], [4, 'Spell_Simple_Shoot', 0.25], [5, 'Spell_Simple_Shoot', 0.42], [6, 'Spell_Simple_Exit', 0.35], [7, 'R', 0]] }; // (la vuelta por el Exit: mezclar el tiro con el reposo de golpe llevaba la mano de lado)
+  for (const id of ['bruja', 'cultista', 'brujo_diablillo', 'hechicera_sangre', 'abadesa']) MOV_ENEMIGO[id].lanzar = LANZA8;
+  MOV_ENEMIGO.cine_mira = { ...(MOV_ENEMIGO.cine_mira || {}), lanzar: LANZA8, porte: { '*': { cabeza: -6, ladeoCab: 4 } } }; // (la cara alzada como Mira: gacha se veía la coronilla)
+}
+// (B10) El verdugo jefe alza la cuchilla con el brazo abierto al costado y el codo doblado, como el sprite: con el brazo del clip
+// colgando, la cuchilla alzada quedaba delante de la cara y el brazo se perdía detrás del torso. En el golpe, el lanzar y el especial
+// sale de ahí y vuelve; al morir se suelta. VERDUGO_B9=1 lo de antes.
+if (process.env.VERDUGO_B9 !== '1') {
+  const BR = (k) => (k > 0.001 ? { apunta: { upperarm_r: [-0.95, -0.25, 0.08, k], lowerarm_r: [-0.7, 0.62, 0.25, k] } } : {});
+  const sost = (u) => BR(1), ida = (u) => BR(Math.max(1 - suave((u - 0.2) / 0.3), suave((u - 0.72) / 0.28))), cae = (u) => BR(1 - suave(u / 0.3));
+  MOV_ENEMIGO.jefe_verdugo.estFn = { quieto: sost, caminar: sost, correr: sost, herido: sost, atacar: ida, lanzar: sost, especial: sost, morir: cae };
+  MOV_ENEMIGO.jefe_verdugo.sostener = ['lanzar', 'especial']; MOV_ENEMIGO.jefe_verdugo.topeEn = ['lanzar']; MOV_ENEMIGO.jefe_verdugo.calmar = { lanzar: [0, 0.45, 0.6, 0.45, 0.15] }; // (con la cuchilla alzada, el tiro doblado hasta el piso la barría de arriba abajo) // (la cadena va en la izquierda: la cuchilla sigue alzada)
+}
 // ------------------------------------------------------------------ los 40 humanoides comunes, pulidos (B7)
 /** Con la mezcla arreglada, su propio reposo en las transiciones y el golpe recibido parejo (como los de B5), y un golpe que se
  *  lee: anticipación arriba, el tajo y la vuelta. Antes cada familia tenía un clip de combo (Sword_Regular_C, _B con su
@@ -320,13 +337,13 @@ const CALIBRAR = new Set(['senor_demonio', 'demonio_alado', 'abadesa', 'angel_se
 /** (E3) el tope de la clave dura por cuerpo: el mármol del ángel no llegaba al contraste del sprite con 2,2 (105 contra 141). */
 /** (B9) los rehechos que pesan más el contraste al calibrarse contra el sprite (y la clave dura sube hasta 4,5): salían planos. CAL_B8=1 lo de antes. */
 /** (B9) la luz a la que se calibra, respecto del sprite: el caballero del abismo tiene menos lava a la vista que el sprite y, para llegar a su luz, la armadura se aclaraba a gris. */
-const LUZ_K = { caballero_abismo: 0.82 };
-const PESO_CON = process.env.CAL_B8 === '1' ? {} : { caballero_abismo: 2.5, caballero_espectral: 2, gigante_helado: 2, verdugo: 2.5, sin_rostro: 2 };
-const DURO_MAX = { jefe_rey_sin_sombra: process.env.CAL_B8 === '1' ? 2.2 : 3.6, angel_sediento: process.env.ANGEL_B8 === '1' ? 3.4 : 4.6, jefe_ozmaren: process.env.OZ_B8 === '1' ? 3.2 : 5 }; // (B9: con el músculo esculpido la clave dura puede abrir más sin ensuciar; OZ_B8=1 el tope de antes)
+const LUZ_K = process.env.CAL_B9 === '1' ? { caballero_abismo: 0.82 } : {}; // (B10: con el yugo y la hoja de lava la luz del sprite se alcanza sin apagar; CAL_B9=1 lo de antes)
+const PESO_CON = process.env.CAL_B8 === '1' ? {} : { caballero_abismo: process.env.CAL_B9 === '1' ? 2.5 : 1.6, caballero_espectral: 2, gigante_helado: 2, verdugo: 2.5, sin_rostro: 2, ...(process.env.CAL_B9 === '1' ? {} : { sediento: 2, marinero_percebe: 2, esqueleto: 1.5, esqueleto_arquero: 1.5, saqueador: 1.5, rey_escarcha: 1.5, cine_mira: 2, cine_vigdis: 2 }) }; // (B10: los que quedaban 10 % o más bajo el contraste del sprite)
+const DURO_MAX = { jefe_rey_sin_sombra: process.env.CAL_B8 === '1' ? 2.2 : 3.6, angel_sediento: process.env.ANGEL_B8 === '1' ? 3.4 : 4.6, jefe_ozmaren: process.env.OZ_B8 === '1' ? 3.2 : 5, ...(process.env.CAL_B9 === '1' ? {} : { lys: 3.4, mira: 3.4, ysolde: 3.4, abadesa: 3.4, guardian_halo: 3.4 }) }; // (B9: con el músculo esculpido la clave dura puede abrir más sin ensuciar; OZ_B8=1 el tope de antes)
 /** (E3) el pivote más alto y la exposición sin bajar: así la luz media baja con lo hondo, no apagando lo claro (la exposición baja
  *  aplasta el contraste hacia lo oscuro). */
 const CALIB_EXTRA = { angel_sediento: { pivMas: 0.16, expoMin: process.env.ANGEL_B8 === '1' ? 0.95 : 0.78 }, // (B9: el ángel salía 9 puntos más claro que el sprite; ANGEL_B8=1 lo de antes)
-  jefe_ozmaren: { pivMas: 0.14, expoMin: process.env.OZ_B8 === '1' ? 0.95 : 0.8 }, jefe_rey_escarcha: { expoMin: 0.6 } };
+  jefe_ozmaren: process.env.OZ_B10 === '1' ? { pivMas: 0.14, expoMin: 0.95 } : { pivMas: 0.14, expoMin: process.env.OZ_B8 === '1' ? 0.95 : process.env.OZ_B9 === '1' ? 0.8 : 1.0 }, /* (B10 tercera: la piel al rojo vivo del sprite, mas clara; OZ_B10=1 la segunda vuelta) */ jefe_rey_escarcha: { expoMin: 0.6 } };
 
 const leerJ = (f) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')); } catch { return {}; } };
 const LUM_VIEJO = leerJ('lum_viejo.json'), CON_VIEJO = leerJ('con_viejo.json');
@@ -335,6 +352,9 @@ const LUM_VIEJO = leerJ('lum_viejo.json'), CON_VIEJO = leerJ('con_viejo.json');
  *  (el caballero del abismo 73 de contraste contra 170, el escarchado 89 contra 153, el esqueleto 21 de luz de más). Se calibra
  *  moviendo el pivote (lo de abajo se hunde, lo claro queda) y la clave dura, con la exposición cerca de 1. `CAL_COMUNES=0` lo apaga. */
 const LUM_COMUNES = process.env.CAL_COMUNES === '0' ? {} : leerJ('lum_comunes.json');
+/** (B10) La luz del caído: tendido quedaba 10 a 75 % más oscuro que el sprite aunque se saque el charco (luz_morir.json: luz del último
+ *  cuadro del sprite sobre la del B sin lo rojo, tope 1,4); se abre de a poco a lo largo de la muerte. MUERTE_B9=1 lo apaga. */
+const LUZ_MORIR = leerJ('luz_morir.json');
 const LUM_GENTE = leerJ('lum_gente.json'); for (const [id, [l, c]] of Object.entries(LUM_GENTE)) { LUM_VIEJO[id] ??= l; CON_VIEJO[id] ??= c; }
 /** Lo de cada cuadro para pintar_b (alas, porte que cambia, cuánto baja lo que flota al morir). Null si el cuerpo no lo usa. */
 function estDe(e, acc, n) {
@@ -440,6 +460,34 @@ const CORRER_HEROE = {
 if (process.env.CORRER_VIEJO !== '1') for (const [k, [a, b, pt]] of Object.entries(CORRER_HEROE)) if (MOV_HEROE[k]) { MOV_HEROE[k].correr = { mezcla: [a, b] }; MOV_HEROE[k].porte.correr = { ...(MOV_HEROE[k].porte.correr || {}), ...pt }; }
 // el monje erguido (sin esto el clip lo encoge), la cazadora sale de su reposo agachado y vuelve a él
 MOV_HEROE.monje.porte.gesto = { abre: 9, agacha: 7, pecho: -4, cabeza: -3 };
+// ------------------------------------------------------------------ (PODER_B, 4 dic 2026) el peso de los poderes de los héroes
+// Rick: "los poderes dejan mucho que desear". Lanzar y los golpes de poder iban de una pose a otra parejo y sin cuerpo: el templario
+// alzaba la espada y la sostenía, el conjuro salía con el pecho quieto. Acá cada clase carga (el peso atrás, el hombro que se
+// recoge), suelta hacia el blanco en el cuadro del golpe (el pecho y el hombro que se van adelante) y vuelve. El cuerpo lo da la
+// curva 'lanza' de estDe (el porte al revés mientras carga, adelante al soltar y se apaga). PODER_B=0 vuelve a lo de antes.
+const PODER_B = process.env.PODER_B !== '0';
+if (PODER_B) {
+  const H = MOV_HEROE, curva = (id, acc) => { (H[id].estCurva ||= {})[acc] = 'lanza'; };
+  // templario: el castigo de lo alto. Alza la espada recogiendo el peso atrás, la sostiene un instante arriba y la descarga hacia el
+  // blanco de un golpe seco en el cuadro del golpe (6), la sigue un poco más abajo y vuelve a la guardia
+  H.templario.lanzar = { claves: [[0, 'R', 0], [4, 'Sword_Attack', 0.33], [5, 'Sword_Attack', 0.31, 'in'], [6, 'Sword_Attack', 0.405, 'out'], [8, 'Sword_Attack', 0.43], [11, 'R', 0]] };
+  (H.templario.estPorte ||= {}).lanzar = { pecho: 10, agacha: 5, hombros: 6, cabeza: 4 }; curva('templario', 'lanzar');
+  H.templario.estPorte.atacar = { pecho: 12, agacha: 6, hombros: 5 }; curva('templario', 'atacar');
+  // berserker: el grito con el pecho echado adelante al cargar y abierto atrás al soltar (el porte que ya tenía, con su curva)
+  curva('berserker', 'lanzar'); (H.berserker.estPorte ||= {}).atacar = { pecho: 14, agacha: 7 }; curva('berserker', 'atacar');
+  // arcanista: recoge el brazo y el pecho, suelta con el pecho y el brazo hacia adelante
+  // (su porte del conjuro, al revés en la carga, la doblaba hacia adelante con la cabeza gacha: va con la curva de siempre)
+  H.arcanista.estPorte.atacar = { pecho: 12, agacha: 5 }; curva('arcanista', 'atacar');
+  // los que conjuran con la mano libre (arcanista, nigromante, druida): su reposo ya tiene el brazo afuera y el conjuro de siempre lo
+  // dejaba ahí de punta a punta. Ahora la mano se recoge al hombro (el jab armado), se sostiene y sale de golpe hacia el blanco en el
+  // cuadro del golpe (Spell_Simple_Shoot), con el remate y la vuelta
+  const mano = (ki) => ({ claves: [[0, 'R', 0], [3, 'Punch_Jab', 0.1], [ki - 1, 'Punch_Jab', 0.15, 'in'], [ki, 'Spell_Simple_Shoot', 0.3, 'out'], [ki + 1, 'Spell_Simple_Shoot', 0.42], [11, 'R', 0]] });
+  H.arcanista.lanzar = mano(7); H.druida.lanzar = mano(7); H.nigromante.lanzar = mano(8);
+  // nigromante: se encorva sobre la garra al cargar y la empuja hacia el blanco al soltar
+  (H.nigromante.estPorte ||= {}).lanzar = { pecho: 12, hombros: 8, agacha: 6, codos: 30 }; curva('nigromante', 'lanzar');
+  // monje y druida: el cuerpo entero detrás de las palmas y del báculo
+  curva('monje', 'lanzar'); H.druida.estPorte.atacar = { pecho: 12, agacha: 6 }; curva('druida', 'atacar');
+}
 /** Una entrada de la tabla a la forma de tramosDe. */
 function specATramos(sp, bucle) {
   if (typeof sp === 'string') return { tramos: [[sp]], bucle };
@@ -495,6 +543,21 @@ function tiroDe(e, acc, n, durs, apunta = 'Pistol_Aim_Neutral') {
 /** El hachazo de arriba abajo: del reposo al arma en alto (el final de Sword_Regular_A), el tajo al revés del clip hasta
  *  abajo en el cuadro del golpe y de vuelta al reposo. */
 async function hachazoDe(p, e, acc, n, durs, clip = 'Sword_Regular_A', tt = {}) {
+  // (PODER_B) los héroes: el arma llega arriba, se sostiene un cuadro (la anticipación), baja de un golpe seco en un solo cuadro hasta el
+  // cuadro del golpe, sigue un poco más abajo (el remate) y recién después vuelve al reposo. Antes subía y bajaba parejo en dos cuadros.
+  if (PODER_B && e.heroe) {
+    const R0 = reposoDe(e, tt.reposo); let A = durs.Sword_Regular_A, bajo = 0.15;
+    if (clip !== 'Sword_Regular_A') { const r = await p.evaluate(([c]) => window.__arribaAbajo(c), [clip]); A = r[0]; bajo = r[1]; }
+    if (tt.arriba !== undefined) A = tt.arriba; if (tt.abajo !== undefined) bajo = tt.abajo;
+    const ki = D.anim[e.id][acc].impacto, sube = Math.max(1, ki - 2), remate = bajo + (bajo - A) * 0.18;
+    return Array.from({ length: n }, (_, i) => {
+      if (i <= sube) { const s = suave(i / sube); return s >= 0.999 ? [clip, A] : [[[R0, 0, 1 - s], [clip, A, s]], 0]; }
+      if (i < ki) return [clip, A - (bajo - A) * 0.06]; // (arriba, un poco más atrás: se carga)
+      if (i === ki) return [clip, bajo];
+      if (i === ki + 1) return [clip, remate];
+      const s = suave((i - ki - 1) / Math.max(1, n - 1 - ki - 1)); return [[[clip, remate, 1 - s], [R0, 0, s]], 0];
+    });
+  }
   const R0 = B5.has(e.id) || tt.reposo || e.heroe ? reposoDe(e, tt.reposo) : 'Idle_Loop';
   // el arma en lo más alto del clip y el punto más bajo al que llega después (medidos en la mano del arma)
   let A = durs.Sword_Regular_A, bajo = 0.15;
@@ -612,8 +675,11 @@ function agarreDe(e, acc, n) {
   // la hoja colgando: de pie, al andar y al recibir el golpe; en el golpe sale de ahí y vuelve
   const K = AGARRE_CUELGA;
   if (acc === 'quieto' || acc === 'caminar' || acc === 'correr' || acc === 'herido') return Array(n).fill(K);
-  if ((acc === 'atacar' || acc === 'lanzar' || acc === 'morir') && (e.def.cuerpo || {}).hojaAlta && process.env.CAL_B8 !== '1') return null; // (B9) con la hoja alzada el golpe y la muerte siguen al clip: mezclar la alzada dejaba picos en la punta
-  if (acc === 'atacar' || acc === 'lanzar') return Array.from({ length: n }, (_, i) => K * Math.max(1 - suave(u(i) / 0.28), suave((u(i) - 0.72) / 0.28)));
+  if ((acc === 'atacar' || acc === 'lanzar' || acc === 'morir') && (e.def.cuerpo || {}).hojaAlta && process.env.CAL_B8 !== '1' && process.env.HOJA_B9 === '1') return null; // (B9) con la hoja alzada el golpe y la muerte siguen al clip: mezclar la alzada dejaba picos en la punta
+  const alta = (e.def.cuerpo || {}).hojaAlta && process.env.HOJA_B9 !== '1';
+  if (alta && movDe(e).sostener?.includes(acc)) return Array(n).fill(K); // (B10) lo que se hace con la otra mano: la hoja sigue alzada
+  if (alta && acc === 'atacar') return Array.from({ length: n }, (_, i) => K * Math.max(1 - suave((u(i) - 0.2) / 0.3), suave((u(i) - 0.72) / 0.28))); // (B10) la alzada se sostiene hasta arriba del tajo (al soltarla antes pasaba por abajo: un pico)
+  if (acc === 'atacar' || acc === 'lanzar' || (acc === 'especial' && alta)) return Array.from({ length: n }, (_, i) => K * Math.max(1 - suave(u(i) / 0.28), suave((u(i) - 0.72) / 0.28))); // (B10: el especial de los de hoja alzada también sale y vuelve a la alzada)
   if (acc === 'morir') return Array.from({ length: n }, (_, i) => K * (1 - suave(u(i) / 0.3)));
   return null;
 }
@@ -666,7 +732,7 @@ async function hornear(p, e, durs) {
   // con ACCS se rehacen solo esas acciones: lo demás del meta se guarda aunque vaya FORZAR
   const meta = fs.existsSync(metaF) && (!process.env.FORZAR || ACCS_SOLO) ? JSON.parse(fs.readFileSync(metaF, 'utf8')) : { grupo: e.grupo, acc: {} };
   const cu = e.def.cuerpo || {};
-  const r = await p.evaluate((d) => window.__armar(d), { cuerpo: e.gente ? { ...cu, gente: 1 } : PULIDO.has(e.id) && process.env.CABEZA_GACHA !== '1' ? { frente: 1, pulido: 1, ...cu } : cu, equipo: e.def.equipo || {}, liso: true, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
+  const r = await p.evaluate((d) => window.__armar(d), { cuerpo: e.gente ? { ...cu, gente: 1 } : PULIDO.has(e.id) && process.env.CABEZA_GACHA !== '1' ? { frente: 1, pulido: 1, ...cu } : cu, equipo: e.def.equipo || {}, granoTodo: !e.heroe && process.env.GRANO_B9 !== '1' ? +(process.env.GRANO_TODO || 1.1) : 0 /* (B10) el grano del sprite en la ropa y la piel; GRANO_B9=1 lo apaga */, liso: true, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
   const alto = cu.alto ?? 1;
   const mov = movDe(e), escala = e.heroe ? ESCALA_HEROE : 1;
   // (jefes4) la luz de los jefes y alados: la luz media y el contraste del reposo (8 rumbos) iguales a los del sprite de siempre
@@ -704,7 +770,9 @@ async function hornear(p, e, durs) {
     if (meta.acc[acc] && !ACCS_SOLO) continue;
     const n = Object.values(dirs0)[0];
     let lista = await cuadrosDe(p, e, acc, n, durs);
-    if (PULIDO.has(e.id) && acc === 'atacar' && TOPE_AGACHA < 1) lista = await topeAgacha(p, e, acc, lista, mov.porte);
+    if (((PULIDO.has(e.id) && acc === 'atacar') || (mov.topeEn?.includes(acc) && process.env.VERDUGO_B9 !== '1')) && TOPE_AGACHA < 1) lista = await topeAgacha(p, e, acc, lista, mov.porte); // (B10) `topeEn`: también en esas acciones
+    if (mov.calmar?.[acc] && process.env.VERDUGO_B9 !== '1') { const R0 = reposoDe(e, true); // (B10) `calmar`: esos cuadros mezclados con el reposo (el amague que mecía la cuchilla alzada)
+      lista = lista.map((x, i) => { const w = mov.calmar[acc][i] || 0; if (!w) return x; const [cn, t] = x; return Array.isArray(cn) ? [[...cn.map(([c, tt, ww]) => [c, tt, ww * (1 - w)]), [R0, 0, w]], 0] : [[[cn, t, 1 - w], [R0, 0, w]], 0]; }); }
     else if (e.heroe && (acc === 'atacar' || acc === 'lanzar') && TOPE_HEROE < 1) { (e.piernas ||= {})[acc] = await topePiernas(p, e, acc, lista, mov.porte); }
     // el héroe camina y corre en 16 rumbos (@1, @3...) y con los medios cuadros (@k~): 24 por ciclo, como el de siempre
     const dirs = { ...dirs0 }; const fino = e.heroe && (acc === 'caminar' || acc === 'correr') && process.env.FINO !== '0';
@@ -716,7 +784,7 @@ async function hornear(p, e, durs) {
       else if (fino) { const tt = tramosDe(e, acc); const tr = tt.tramos.map(([c, a = 0, b]) => [c, a, b ?? durs[c]]); const [c, a, b] = tr[0]; lista = lista.concat(lista.map((_, i) => [c, a + (b - a) * (i + 0.5) / n])); } }
     let tam = Math.ceil(200 * Math.max(1, alto) * (ZOOM || 1) / 2) * 2, res;
     for (let intento = 0; intento < 3; intento++) {
-      res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estDe(e, acc, lista.length), tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length), clonarMezcla: esB5(e), medirAlas: process.env.MEDIR_ALAS === '1', relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined, ...luzJ });
+      res = await p.evaluate((pd) => window.__cuadros(pd), { luzMorir: acc === 'morir' && process.env.MUERTE_B9 !== '1' ? LUZ_MORIR[e.id] : undefined, cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estDe(e, acc, lista.length), tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length), clonarMezcla: esB5(e), medirAlas: process.env.MEDIR_ALAS === '1', relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined, ...luzJ });
       if (!res.some((c) => c.toca)) break; tam = Math.ceil(tam * 1.4 / 2) * 2;
     }
     // la receta: lo mismo que se le pidió a la página, para que el juego repinte al héroe con su equipo y su aspecto (pintor_b.ts)

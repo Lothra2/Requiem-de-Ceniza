@@ -207,7 +207,7 @@ const inclinados = new Map<string, Cuadro>();
 /** El cuadro echado hacia atrás `n` puntos arriba (con signo, en x de pantalla), los pies plantados. Las filas se corren a
  * puntos enteros por franjas (cada franja entera, como `respirar`): el grano no se toca. Y lo de arriba baja `baja` puntos (el
  * golpe que viene de frente o de atrás en pantalla encoge, no inclina). */
-function inclinar(q: Cuadro, n: number, baja: number): Cuadro | null {
+export function inclinar(q: Cuadro, n: number, baja: number): Cuadro | null {
   if (!n && !baja) return q;
   const clave = `${idDe(q)}|${n}|${baja}`; const ya = inclinados.get(clave); if (ya) return ya;
   const f = fuentes(q); if (!f) return null;

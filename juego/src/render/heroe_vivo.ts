@@ -217,7 +217,14 @@ function acentoGesto(ctx: CanvasRenderingContext2D, j: Juego, q: Cuadro, ox: num
   const u = (j.t - vivo.gestoT0) / GESTO_S, k = Math.max(0, Math.min(1, Math.min((u - 0.12) / 0.15, (0.88 - u) / 0.15)));
   if (k <= 0) return;
   // la mano que está más alta (la que sube en el gesto)
-  const m = P.mano.reduce((a, b) => (b[1] < a[1] ? b : a));
+  let m = P.mano.reduce((a, b) => (b[1] < a[1] ? b : a));
+  // (modo B: el cuerpo es el del 3D y las manos del esqueleto del motor no caen sobre él: la luz flotaba en el pecho. La arcanista
+  // del B alza la vara: la luz va en su remate, el tramo vivo de la hoja del cuadro. El gesto de la alquimista del B no alza el
+  // frasco: no lleva acento. `__acentoBMotor` vuelve a la mano del motor)
+  if (W_().__modoAnim === 'b' && !W_().__acentoBMotor) {
+    const hj = q.hoja; if (cl !== 'arcanista' || !hj || hj.length < 9) return;
+    m = hj[6] <= hj[8] ? [hj[5], hj[6] + 1] : [hj[7], hj[8] + 1];
+  }
   const cx = Math.round(ox + (q.ax + m[0]) * esc), cy = Math.round(oy + (q.ay + m[1] - 1) * esc), Pp = Math.max(1, Math.round(esc));
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if (cl === 'arcanista') {
@@ -356,7 +363,10 @@ export function dibujarHeroeVivo(ctx: CanvasRenderingContext2D, j: Juego, e: Ent
   const bm = brasaMuerte(j);
   if (e.muerto && bm > 0 && M) {
     // el pecho del caído: el medio de la silueta, un poco hacia arriba
-    let sx = 0, sy = 0, n = 0; for (let i = 0; i < M.dentro.length; i++) { const k = M.dentro[i]; sx += k % M.w; sy += (k / M.w) | 0; n++; }
+    // (modo B: el cuerpo del 3D cae sentado o recostado y el medio de la silueta quedaba en el vientre o entre las piernas; el
+    // pecho es el medio de los dos tercios de arriba de la silueta. `__marcaCentroViejo` lo de antes)
+    const yTope = W_().__modoAnim === 'b' && !W_().__marcaCentroViejo ? M.arriba + 0.62 * (M.abajo - M.arriba) : Infinity;
+    let sx = 0, sy = 0, n = 0; for (let i = 0; i < M.dentro.length; i++) { const k = M.dentro[i], y = (k / M.w) | 0; if (y > yTope) continue; sx += k % M.w; sy += y; n++; }
     if (n) {
       const cx = Math.round(ox + (sx / n) * esc), cy = Math.round(oy + (sy / n - 2) * esc);
       marca.x = cx; marca.y = cy; marca.k = bm;

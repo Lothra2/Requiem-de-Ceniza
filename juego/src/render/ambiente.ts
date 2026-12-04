@@ -66,7 +66,7 @@ function pisadaNueva(h: any): Pie | null {
   // del marco del cuerpo al mundo con el rumbo real (16 rumbos): adelante = (vx, vy), derecha = la perpendicular
   const vx = P.vx, vy = P.vy, rx = -vy, ry = vx, k = P.esc / 16;
   const [ta, td, pa, pd] = a.pie, mA = (ta + pa) / 2, mD = (td + pd) / 2;
-  const x = h.x - vx * P.resto + (vx * mA + rx * mD) * k, y = h.y - vy * P.resto + (vy * mA + ry * mD) * k;
+  const x = h.x - vx * P.resto + ((P as any).ox ?? 0) + (vx * mA + rx * mD) * k, y = h.y - vy * P.resto + ((P as any).oy ?? 0) + (vy * mA + ry * mD) * k;
   const dx = vx * (pa - ta) + rx * (pd - td), dy = vy * (pa - ta) + ry * (pd - td);
   return { x, y, ang: Math.atan2((dx + dy) / 2, dx - dy) };
 }

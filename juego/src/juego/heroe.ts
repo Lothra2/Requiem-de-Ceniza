@@ -391,6 +391,9 @@ function cabezaB(c: any): any {
   if (f === 'calavera') return { tipo: 'calavera', mat: 'cu_hueso' };
   return { tipo: 'casco', forma: f ?? 'celada', mat: c.mat, ...(rb ? { mat2: rb } : {}) };
 }
+const TIPO_ARMA_B: Record<string, string> = { katana: 'cimitarra', falcata: 'cimitarra', estoque: 'espada', katar: 'daga', tridente: 'lanza', lanza_dragon: 'lanza', jabalina: 'lanza', maza_estrella: 'mangual', arco_largo: 'arco', arco_corto: 'arco', gran_baculo: 'baculo', orbe_mano: 'varita', cestus: 'garras' };
+/** Versión del 3D vivo de los héroes (4 dic: los escudos que caen, parados en el brazo). */
+const REV_B = 'r3';
 export function equipoParaB(h: DatosHeroe): Equipo {
   const dis = (globalThis as any).__capaB?.disenos?.[h.clase] ?? {};
   const vis = equipoVisual(h) as any, sal = equipoVisual(nuevoHeroe(h.clase, 'x')) as any, out: any = { ...dis };
@@ -404,6 +407,15 @@ export function equipoParaB(h: DatosHeroe): Equipo {
     // (HB3) el vestido del diseño (la arcanista) era también las piernas: con un pecho que cae quedaban desnudas; van calzas de su tela
     if (!out.piernas && /vestido|tunica_larga/.test(dis.torso?.tipo ?? '') && !(globalThis as any).__piernasDesnudas) out.piernas = { tipo: 'calzas', mat: dis.torso.mat };
   }
+  // (4 dic) el escudo del diseño es del héroe de salida: en cuanto lleva algo propio, la izquierda es lo que de verdad lleva (Rick:
+  // el templario con vara y nada en la izquierda salía con escudo). `__izqDiseno` lo de antes
+  if (vis.izq === undefined && out.izq && canon(out) !== canon(dis) && !(globalThis as any).__izqDiseno) delete out.izq;
+  // (4 dic) las armas del arsenal que el 3D no tiene por su nombre van con la forma de su familia (antes salían como una barra);
+  // la rodela es un escudo redondo chico. `__armaTipoCrudo` lo de antes
+  if (!(globalThis as any).__armaTipoCrudo) {
+    if (out.arma?.tipo && TIPO_ARMA_B[out.arma.tipo]) out.arma = { ...out.arma, tipo: TIPO_ARMA_B[out.arma.tipo] };
+    if (out.izq?.tipo === 'rodela') out.izq = { ...out.izq, tipo: 'escudo_rodela' };
+  }
   if (out.cabeza?.icono) out.cabeza = cabezaB(out.cabeza);
   return out;
 }
@@ -414,7 +426,8 @@ export function firmaVisual(h: DatosHeroe): string {
   if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b') {
     const dis = (globalThis as any).__capaB?.disenos?.[h.clase]; if (!dis) return 'base';
     const e = canon(equipoParaB(h)), a = claveAspecto(cuerpoClase(h.clase), h.aspecto);
-    return e === canon(dis) && !a ? 'base' : 'b' + ((globalThis as any).__capaB?.version ?? '') + '|' + e + (a ? '|' + a : '');
+    // (REV_B: sube cuando cambia cómo pinta el 3D vivo lo que cae, mov/b3d/pintar_b.html; el héroe guardado en IndexedDB se repinta)
+    return e === canon(dis) && !a ? 'base' : 'b' + ((globalThis as any).__capaB?.version ?? '') + REV_B + '|' + e + (a ? '|' + a : '');
   }
   // 'base' = lo que lleva un héroe recién creado de esa clase, que es lo que está horneado (hornear.mts usa esta misma cuenta)
   const s = canon(equipoVisual(h));

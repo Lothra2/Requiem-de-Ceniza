@@ -1,7 +1,8 @@
 // Lo que se ve en el mundo de las reglas de Diablo 2 (29 nov 2026): el cuerpo que dejó el héroe, el sello de la maldición que
 // se abre bajo sus pies (con el hilo hasta la mano del que maldice), el glifo sobre su cabeza mientras le dura, la inmunidad que
 // se quiebra y el tajo de luz del cambio de arma. Todo a puntos enteros y en el orden del mundo (cada cosa con su profundidad).
-import { cuadrosHeroe, dibujar, dibujarTenido } from '../motor/assets';
+import { cuadrosHeroe, cuadrosMonstruo, dibujar, dibujarTenido } from '../motor/assets';
+import { altoCabeza } from './barras_vida';
 import type { Juego, Monstruo } from '../juego/mundo';
 import { cadaveresEn } from '../juego/cadaveres';
 import { lanzamientos, malActiva, MALES } from '../juego/maldiciones';
@@ -81,7 +82,11 @@ export function itemsReglas(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: nu
     if (m.invocaId !== 'merc' || m.muerto || /^n/.test(m.dir)) continue;
     const [px, py] = aP(m.x, m.y), es = m.escala ?? 1, k = 0.5 + 0.5 * Math.sin(t * 3.1 + m.id);
     out.push({ prof: m.x + m.y + 0.012, draw: () => {
-      const x = Math.round(px + (m.dir === 'so' || m.dir === 'o' ? -2 : m.dir === 'se' || m.dir === 'e' ? 2 : 0)), y = Math.round(py - 31 * es);
+      // (modo B: el cuerpo del 3D es más alto que el sprite de siempre y la brasa a 31 puntos caía en la cadera; va a la misma
+      // altura del cuerpo, 0,43 de lo que sube la cabeza. `__barraAlturaVieja` lo de antes)
+      const fq = (globalThis as any).__modoAnim === 'b' && !(window as any).__barraAlturaVieja ? cuadrosMonstruo(m.def.sprite, 'quieto', 's')[0] : undefined;
+      const alto = fq ? Math.min(150, altoCabeza(fq, fq)) * 0.43 : 31;
+      const x = Math.round(px + (m.dir === 'so' || m.dir === 'o' ? -2 : m.dir === 'se' || m.dir === 'e' ? 2 : 0)), y = Math.round(py - alto * es);
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.18 + 0.14 * k; c.fillStyle = '#ff7a2a'; c.fillRect(x - 2, y - 1, 5, 3); c.fillRect(x - 1, y - 2, 3, 5);
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = '#5a1a08'; c.fillRect(x - 1, y - 1, 3, 3);
       c.fillStyle = k > 0.7 ? '#ffd070' : '#ff8a2a'; c.fillRect(x, y, 1, 1); c.fillStyle = '#e0561a'; c.fillRect(x - 1, y, 1, 1); c.fillRect(x + 1, y, 1, 1);

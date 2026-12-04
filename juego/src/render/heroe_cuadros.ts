@@ -175,7 +175,7 @@ const firmasVistas: string[] = [];
 const siluetas = new WeakMap<Cuadro, Cuadro>(), silLista = new WeakMap<Cuadro[], Cuadro[]>();
 export const mentira = { silueta: 0, propio: 0 };
 /** La silueta oscura del cuadro: lo que hay ahí es el héroe, pero todavía sin su cara, su pelo ni su ropa. */
-function silueta(q: Cuadro): Cuadro {
+export function silueta(q: Cuadro): Cuadro {
   const ya = siluetas.get(q); if (ya) return ya;
   // (lo horneado recién tiene su imagen cuando se dibuja una vez: se la pide; si el atlas no bajó, nada todavía, nunca el otro)
   if (!q.img && q.atlas) { siluetaCuadro(q, '#000'); if (!q.img) { void cargarAtlas(q.atlas); return { ...q, img: vacio(), atlas: '', x: 0, y: 0, w: 1, h: 1, ax: 0, ay: 0 }; } }

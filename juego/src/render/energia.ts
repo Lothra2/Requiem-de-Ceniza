@@ -11,6 +11,7 @@ import type { Juego, Efecto, Proyectil, Monstruo } from '../juego/mundo';
 import { COLOR_ELEM } from './luces';
 import { rgbLuz, LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { HABILIDADES } from '../datos/clases';
+import { pesoPlano } from './peso_poder';
 import { pasable } from '../mundo/zona';
 import { E } from '../nucleo/lienzo';
 import { nochePfx } from './pfx';
@@ -115,7 +116,9 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     // (quinta pasada: el de la definitiva también va detrás del cuerpo; delante lavaba al héroe a blanco de noche)
     const gp = h.acc === 'atacar' && !vj; // (el golpe de un poder: el fogonazo del héroe a menos de la mitad y detrás)
     const def6 = oscuro > 0.2 && q6; // (la definitiva: el fogonazo chico y el anillo del pie también del color hondo)
-    flashes.push({ x: h.x, y: h.y, z: 34, t: 0, d: 0.14, r: 26, c: def6 ? cAn : cHab, a: gp ? 0.2 : 0.45, tras: (oscuro > 0.2 || gp) && !vj, hondo: def6 });
+    // (el peso de los poderes: el fogonazo propio va en la mano de verdad, render/peso_poder.ts; el del pecho queda detrás y a media fuerza)
+    const pm = !pesoPlano();
+    flashes.push({ x: h.x, y: h.y, z: 34, t: 0, d: 0.14, r: 26, c: def6 ? cAn : cHab, a: (gp ? 0.2 : 0.45) * (pm ? 0.5 : 1), tras: (oscuro > 0.2 || gp || pm) && !vj, hondo: def6 });
     anillos.push({ x: h.x, y: h.y, t: 0, d: 0.3, r0: 0.3, r1: 1.7, c: def6 ? cAn : cHab, g: 2.2, a: 0.6 });
     for (let i = 0; i < (E.tactil ? 5 : 9); i++) { const a = R() * Math.PI * 2, v = 1.5 + R() * 2.5; chispas.push({ x: h.x, y: h.y, z: 30 + R() * 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 40 + R() * 90, t: 0, d: 0.35 + R() * 0.3, c: cHab, s: 2, reb: 0 }); }
   }

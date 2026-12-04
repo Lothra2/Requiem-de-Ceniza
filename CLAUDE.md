@@ -4095,3 +4095,184 @@ encima de un cielo). Las dos son ahora películas del director (`ui/cine_intro.t
     sprite; la cabeza del ángel sigue lisa (sin cara, como el diseño B); el verdugo jefe sigue con el torso en rollos y la cuchilla
     baja; el golpe de varios cuerpos B pega antes que el del sprite (ya era así); los mechones del gigante son rígidos con la
     cabeza (no caen con la gravedad); nada se miró en un teléfono ni con tarjeta, nada se oyó.
+- **B10 (4 dic 2026)**, lo flojo de B9 (láminas en `/tmp/requiem-pruebas/b10/final`: arriba el sprite, al medio B9, abajo ahora; el B9
+  entero en `/tmp/requiem-pruebas/b10/b9`, lo horneado en `b10/exp` y copiado a `b/cuadros`). Cada cambio con su bandera:
+  - Diseño: `cuerpo.antesB10` (como `antesB9`) y `__disenoB9` en pintar_b vuelven al diseño de B9. Nuevo en pintar_b: `torso.yugo`
+    (la lava entre las placas del caballero del abismo, `__yugoViejo`), `arma.brilla` (la hoja que emite, `__hojaMate`),
+    `cuernoGrande` (Ozmaren), `ojosGrandes`, `caraMarcada` y `caraClara` (el ángel, Mira, Ysolde).
+  - hornear_b: la hoja alzada (`hojaAlta`) sale y vuelve a la alzada en golpe, muerte y especial (`HOJA_B9=1`); el verdugo jefe con el
+    brazo abierto y la cuchilla alzada (`estFn` con `apunta`, `sostener`, `topeEn`; `VERDUGO_B9=1`); el conjuro de la bruja, el
+    cultista, el brujo diablillo, la hechicera, la abadesa y cine_mira por claves desde y hasta el reposo (`LANZAR_B9=1`); el ángel
+    con la cabeza alzada (`ANGEL_B9=1`); el sediento erguido (`SEDIENTO_B9=1`); calibración (`CAL_B9=1`).
+  - hornear_bestias: rampas propias por bestia (`rampas`, `__rampasB9`; `RELICARIO_B9`, `ESCORPION_B9`), dedos separados de la mano
+    (`MANO_B9`), juntas del escorpión y su moteado (`granoCap`, `__granoCapB9`), Thor con menos grano (`THOR_B9`, también el tope de
+    exposición de thor_4). Arreglo: el `grano` y el `relieve` de META_EXTRA ya no los pisaba un undefined.
+  - **Segunda vuelta** (el coordinador):
+    - **El grano fino** (todos los humanoides comunes, jefes y gente; los héroes no): el ruido pegado al cuerpo va en el alfa del pase
+      de luz (`uGrTodo`) y `componer` lo suma después de suavizar, sin que `sinSueltos` lo borre (`granoFijo`). Sumarlo a la luz se perdía
+      en el suavizado y la rampa. `GRANO_TODO` (1,1 por omisión), `GRANO_B9=1` o `__granoTodoNo` lo apagan. Los cuerpos con `vetasLuz`
+      siguen con su grano propio.
+    - **La luz del caído** (`luz_morir.json`, `pd.luzMorir`, `MUERTE_B9=1`, `__muerteOscura`): medido sin lo rojo, el B tendido quedaba
+      10 a 75 % más oscuro que el sprite aunque se saque el charco (no era solo la sangre). La exposición sube de a poco a lo largo de
+      la muerte hasta el factor de la tabla (r^1,8 de lo medido, tope 2).
+    - **Ozmaren a la talla del sprite**: erguido (porte nuevo, `OZ_B9=1` el agazapado), piernas largas (`cuerpo.piernasK`: los muslos
+      más largos y el cuerpo alzado lo que crecen; la zancada se mide con ellas), el cuerpo entero un 8 % más grande
+      (`cuerpo.escalaB10`), el torso sin agrandar (`spine_01` 1), la cabeza 1,38, los brazos abiertos con las cadenas, hombreras
+      chicas, cuernos más cortos. La zancada de su meta (`zb.caminar`) pasa de 117,5 a 152,5.
+      Tercera vuelta: cintura y panza angostas (`cuerpo.cintura`, el ancho de `spine`/`pelvis` por alto, sin barril), piernas más
+      finas (`cuerpo.piernaGrosor` 0,68), un solo par de brazos con las cadenas en las manos (`cuerpo.unPar`), brazos y hombreras
+      más finos (grosor 1,15, hombreras 0,85), alas abiertas a lo ancho y atrás (`alza` 0), la piel al rojo del sprite
+      (`jf_piel_ozmaren` en materiales.json, sin las placas de luz) y la exposición mínima 1 (`OZ_B10=1` la calibración de la
+      segunda vuelta; `antesB10` sigue volviendo a B9). Cuarta vuelta: joroba y hombros arriba (porte `pecho` 26, `hombros` 10,
+      `adelante` 18; `OZ_B10=1` el porte de la tercera), hombros anchos y brazos largos (`escalaHueso` de clavícula 1,15, brazo
+      1,1 y antebrazo 1,32), sin brazales, los cuernos un 30 % más chicos (`cuerpo.cuernoK` 0,7), el costillar como costillas de
+      hueso con la brasa entre una y otra, los ojos rasgados en su cuenca y la boca oscura (`cuerpo.costillarSprite`,
+      `cuerpo.ojosSprite`), las pezuñas hendidas, las llamas de los hombros más chicas y, de espaldas, las alas bajas
+      (`alas.bajaAtras` 0,5). El porte acepta además `estira` (el codo estirado), probado y descartado para él.
+    - **Escarchado rehecho**: pelaje claro con grano y escarcha, pelo y barba blancos en mechones (`melenaK`, `mechones`), sin capa ni
+      hombreras de piel, el pantalón gris oscuro.
+    - **Verdugo jefe**: el lanzar mezclado con el reposo en el amague (`calmar`), así la cuchilla alzada no se mece.
+  - Flojo: ver el informe de B10.
+
+## El peso de los poderes (4 dic 2026, rama `movimiento`)
+
+Rick jugó el modo B: "los poderes de verdad dejan mucho que desear", "smooth movements". Todo es de lo que se ve, más un respiro de
+cámara al soltar: daño, alcance y el momento del golpe no cambian. Vive en `render/peso_poder.ts`, con ganchos de una línea en
+`escena.ts` (`pesoHeroe` y `dibujarGolpesPoder` después del cuerpo, `posturaPoder` junto a `reaccion`, `desdeMano` en
+`dibujarProyectil`, `lujoArma` en `estelaArma`), `energia.ts` (el fogonazo del pecho va detrás y a media fuerza) y `mundo.ts`
+(`soltarPoder` al resolver un poder que se lanza). `inclinar` de `dinamica.ts` ahora se exporta. **`__poderesPlanos` vuelve a todo
+lo de antes**, en el modo actual y en el B.
+
+- **Lo que estaba mal** (videos de t2950 a 25 por segundo): el conjuro salía de un punto fijo (media casilla adelante, a 34 puntos
+  del piso), que en el B cae en la cadera mientras la mano está extendida a la altura del pecho; durante la carga no pasaba nada
+  en la mano; al soltar, nada en la mano (el fogonazo iba en el pecho y lavaba al héroe); el cuerpo no se echaba atrás ni salía al
+  soltar. Los cuadros horneados del B y del motor caen bien con el `golpeEn` del juego (impacto 5 a 8 de 12): la sincronía no era.
+- **La mano de verdad** (`manoDe`): el punto de la silueta del cuadro que se ve más adelantado hacia el blanco, en la banda del
+  pecho y los brazos (sirve para el sprite y para el B). El templario conjura por la punta de la hoja alzada; gritos, novas, auras,
+  mejoras, maldiciones e invocaciones nacen en el pecho. Lo lanzado nace ahí y en 0,16 s se funde con su vuelo de siempre.
+- **La carga**: motas del color del poder acuden a la mano, un núcleo de pixel que crece con su halo en rombo que late; en los
+  golpes de poder la hoja se carga del color del poder. **Al soltar**: fogonazo en disco de pixel, aro que se abre y se rompe y
+  chispas en cono hacia el blanco, del tamaño del poder (`pesoHab`: maná, recarga, definitiva), empujón de cámara hacia el blanco
+  y, si pesa (definitivas), un congelado de 0,02 a 0,08 s. **El cuerpo**: lo de arriba se echa atrás 1 a 3 puntos al final de la
+  carga y sale hacia el blanco al soltar (franjas enteras, los pies quietos).
+- **El arma que luce** (`lujoArma`: rareza y nivel): la estela del golpe dura más, es más viva y toma el color de la rareza (mágico
+  azul, raro amarillo, conjunto verde, único oro, legendario naranja); el golpe común con un arma rara o mejor se carga y suelta
+  su chispa en la punta.
+- Pruebas: `t2950_poderes_b.cjs <etiqueta> <clase> [ids]` (graba cada poder con el reloj a 25 por segundo, anota cuadro, golpe,
+  dónde nace lo lanzado y la mano; `BANDERAS=__poderesPlanos` el antes; videos y cuadros en `/tmp/requiem-pruebas/poderes_b/<et>/
+  <clase>`), `t2951_templario_armas.cjs <etiqueta> [armas]` (el templario con espada, maza, lanza, cetro, martillo y mandoble en
+  el B: espera que el 3D lo pinte y graba un golpe y un poder en cámara lenta) y `t2952_peso_costo.cjs <clase> <ids>`
+  (`__pesoMs`: lo que cuesta por cuadro). Ojo: con muchos servidores de Vite andando el vigilante de archivos deja de ver los
+  cambios (el servidor sirve el código viejo): reiniciar el servidor antes de creerle a una corrida.
+- **El tramo vivo de las cabezas anchas en el B** (`render/tramo_b.ts`, `tramoCabeza`, gancho junto a `respirar` en `dibujarEnt0`;
+  `__tramoEje` lo de antes): el horneado del 3D deja el tramo vivo (`hoja[5..8]`) a lo largo del eje, del 72 % a la punta; en el
+  hacha doble, la maza, el martillo y el mangual eso es una raya fina por el medio de la cabeza y las hojas quedaban sin fuego, sin
+  filo y sin desgaste. Con la silueta del cuadro que se ve, el tramo pasa a cruzar la cabeza de canto a canto (perpendicular al
+  mango, hasta 13 puntos por lado) y su máscara de lo que se ve se rehace. Solo modo B; espada, lanza y báculo quedan igual (su
+  tramo ya cae en la hoja y el remate: `hoja_check.py` en el scratchpad de la sesión, 0 puntos fuera del cuerpo en quieto y lanzar).
+  Prueba: `t2953_tramo_b.cjs [clase]` (hacha rota y en llamas, antes y ahora, en `/tmp/requiem-pruebas/poderes_b/armas_vivas/tramo`).
+- **Medidas**: lo que cuesta (`t2952`, ms de JS por cuadro del héroe lanzando cada 0,35 s): bola de fuego 0,33, combustión 0,21,
+  espadas votivas 0,19, golpe sagrado 0,18, canto del último invierno 0,9 la primera vez (se arman las inclinaciones) y 0,18 después.
+  El templario con espada, maza, lanza, cetro, martillo y mandoble en el B: el 3D lo pinta con cada arma en 83 a 104 s y cada cuadro
+  de atacar y lanzar lleva el arma de verdad (`lamina_templario_armas_golpe.png`). Las armas vivas del templario, actual contra B
+  (`armas_vivas/lamina_templario_actual_vs_b.png`): fuego, frío, rayo y veneno sobre la hoja en el B igual que en el actual.
+- Pasaron tsc, t223 de las ocho clases (el templario falla `golpe_escudo` también con `__poderesPlanos`: no es de esto), t440,
+  t450 y t500.
+- Flojo: las poses de lanzar del B las hace el horneado y algunas casi no se mueven (el nigromante tiene el brazo afuera desde el
+  reposo, la arcanista abre el brazo desde el primer cuadro, el templario alza la espada y la sostiene): eso pide recetas nuevas en
+  `hornear_b.cjs` y empacar, que no se hizo. El gran fogonazo blanco de las espadas votivas sigue (es del proyectil horneado). El
+  desgaste del hacha rota sobre el tramo nuevo se lee poco a la escala del juego. Nada se miró con tarjeta ni en un teléfono.
+- **Las poses de lanzar y de los golpes del B** (bloque `PODER_B` en `juego/herramientas/b3d/hornear_b.cjs`, `PODER_B=0` lo de antes):
+  el templario descarga la espada de lo alto en el cuadro del golpe al lanzar (antes la alzaba y la sostenía), los golpes de arma de
+  los héroes (`hachazoDe`) llegan arriba, se sostienen un cuadro, bajan de un solo cuadro y rematan antes de volver (antes subían y
+  bajaban parejo en dos cuadros), y arcanista, druida y nigromante recogen la mano y el arma y sueltan con el brazo hacia el blanco
+  (antes el brazo del reposo quedaba afuera de punta a punta). El cuerpo carga y suelta con la curva `lanza` de `estDe`. Sin empacar:
+  se hornea solo atacar y lanzar a otra carpeta (`CUADROS_B=/tmp/requiem-pruebas/poderes_b/cuadros_b ACCS=atacar,lanzar FORZAR=1
+  node hornear_b.cjs <clases>`, 20 s por clase) y `b3d/poses_poder.py` junta esas recetas en `public_prueba/mov/b/poses_poder.json`
+  (ojo: vuelve a poner atacar de nigromante y monje, que no cambian: sacarlos). El juego las pone encima de las del empaque
+  (`motor/assets.ts`, cambia la versión del B para que el héroe con equipo se repinte en vivo con ellas) y `render/poses_b.ts`
+  repinta en segundo plano solo atacar y lanzar del héroe de salida (`pintarSueltoB`, unos 60 s los 8 rumbos; mientras, lo
+  horneado). `__posesViejas` lo de antes. Láminas de las poses: `/tmp/requiem-pruebas/poderes_b/pose_<clase>_<acc>_so.png` (arriba
+  el empaque, abajo lo nuevo).
+
+## Pies sin deslizar (4 dic 2026, rama `movimiento`)
+
+Rick: "que respeten físicas al caminar, no quiero deslizamientos" y, jugando el B, "cuando camina a sus 16 posiciones desliza de
+lado, quiero que se mueva a donde es". Nada se guarda: es dónde se dibuja el cuerpo y hacia dónde camina. `__piesViejos` vuelve a
+todo lo de antes (también la marcha y el arranque de abajo).
+
+- **Las causas** (medidas, no supuestas):
+  - El cuadro salía de lo recorrido con una zancada pareja (`zancadaDe`: `zb` del B, que es dos veces lo que va y viene el tobillo, o
+    la tabla de la Forja) y el cuerpo se corría medio cuadro para clavar el pie (`resto`; los monstruos solo a medias, `kc` 0,5).
+    Pero el pie apoyado no retrocede parejo: en la punta, al despegar, se queda; al correr retrocede 2 a 2,4 veces lo que suponía
+    `zb` (el vuelo es largo); el zombi del B arrastra un pie pegado al piso.
+  - El cuerpo caminaba en cualquier rumbo y se dibuja en 16 (8 mientras el paso fino del equipo nuevo no está pintado): hasta 11°
+    de lado, 33° con el paso fino sin pintar y más al girar. Medido en pantalla (t2920): error medio 5,8° a 6,7°, p95 13° a 22°,
+    entre 7 % y 25 % de los cuadros con más de 12°. Los cuadros están bien: medido el pie apoyado en los pixeles de cada rumbo del
+    B (`@k` y `@k~` incluidos), cada uno mira a su rumbo con 0 a 6° de error (ruido del pixel).
+  - El monstruo que echaba a andar seguía 0,2 s con el reposo de pie mientras se corría (`accVis`) y el paso atrás de la embestida
+    pasaba el ciclo hacia adelante mientras el cuerpo retrocedía.
+- **Los pies de cada cuerpo, cuadro a cuadro**: del B, `pies` de su manifiesto (la bola de cada pie); del motor,
+  `juego/src/datos/pies_motor.json` (`npx tsx juego/herramientas/t2900_pies_motor.mts`: humanoides y gente por el esqueleto,
+  bestias, Thor y jefes por lo más bajo de cada pieza; las bestias del B son esas mismas poses); del héroe del modo de siempre, su
+  esqueleto en vivo con su aspecto y su arma. Apoya el pie cerca del piso que no va hacia adelante (el que se arrastra no apoya) y
+  que va y viene (la panza de la araña toca el piso pero no es pie).
+- **Pies clavados** (`render/pies_clavados.ts`, el gancho en `dibujarEnt0` de escena.ts): el cuadro sale de lo recorrido por una
+  tabla de lo que retrocede el pie apoyado entre cada par de cuadros (`cuadroPorDistancia`) y el cuerpo se dibuja donde hace falta
+  para que ese pie no se mueva del piso (`clavar`). Si otro pie ya estaba apoyado el peso pasa sin mover nada; la diferencia con
+  donde está el cuerpo de verdad se corrige solo cuando un pie aterriza sin que el otro siga apoyado (o en el vuelo de la carrera).
+  Al girar pivota sobre el pie clavado (o sobre sí mismo si se iría lejos). Lo corrido al pararse se queda hasta el próximo paso.
+  Las huellas del héroe salen de ese mismo corrimiento.
+- **Camina hacia donde mira** (`marchaHeroe` en `moverHacia`, `__marchaLibre` lo de antes): el héroe, los monstruos, los
+  invocados y Thor caminan por uno de los rumbos que tienen pintados (`__rumbosHeroe`, `__rumbosCuerpo` en escena.ts: 16, u 8 sin
+  paso fino); cambian de rumbo solo si el destino se corre más de medio rumbo y 4° y a más de 0,3 casillas de la línea (sin zigzag),
+  giran de a un rumbo cada 20 ms (30 los monstruos) trazando la curva, la última media casilla siguen por su rumbo hasta quedar a
+  la par (`__puntaLibre`: a lo sumo 0,08 casillas del clic) y si el rumbo los mete contra un muro, ese paso va derecho. La simulación
+  sin pantalla (t1010, t1011) no tiene los ganchos y camina como antes. La gente del pueblo no (camina en 8 sobre su ruta).
+- Además: echar a andar se ve al toque (`__accVisViejo`) y el paso atrás de la embestida va con el ciclo al revés.
+- **Pruebas**: `t2910_pies.cjs <et> [b|actual] [cuerpos|heroes]` (el banco: cada cuerpo camina y corre en varios rumbos con el reloj
+  controlado; `CUERPOS=`, `CLASES=`, `BANDERAS=__piesViejos MARCHA_LIBRE=1` el antes) y `python3 juego/herramientas/t2910_tabla.py
+  <log> [otro]` (por cuerpo y acción, cuánto se mueve en la pantalla de 720 cada pie mientras sigue apoyado: máximo, p95, y aparte
+  lo que se mueve al girar de rumbo); `t2920_rumbo.cjs <et> [b|actual] [clase]` (el héroe con la lógica de verdad: clic en 32
+  rumbos, el botón apretado, la palanca y en círculo; el error en pantalla entre la marcha y el cuadro, `VIDEO=1` el mp4, y
+  `pies.json` para t2910_tabla); `t2911_pies_video.cjs <et> [b|actual] <cuerpo:acc:grados,...>` + `t2911_lamina.py <carpetas>`
+  (video al doble y lámina cuadro a cuadro con una cruz donde aterrizó cada pie). Todo en `/tmp/requiem-pruebas/pies/`.
+- **Medidas** (pantalla de 720, el pie apoyado mientras sigue apoyado, máximo de cada cuerpo; antes con `__piesViejos` y la marcha
+  libre, `/tmp/requiem-pruebas/pies/tabla_*.txt`):
+  - B, 106 filas de cuerpo y acción (todos los humanoides, la gente, jefes, bestias, Thor 0 a 5): antes de 1,8 a 34,4 (humanoides 4
+    a 8 caminando y 13 a 34 corriendo, la gente de las películas 14 a 18, el ogro 15, el cangrejo del relicario 16); ahora 0 en los
+    humanoides, jefes y gente, 0,1 a 0,7 en bestias y Thor, 1,2 el cangrejo del relicario y el escorpión.
+  - Modo de siempre (18 filas de muestra): antes 1 a 16 (Odrán 16, Ozmaren 15, zombi 8,7); ahora 0 a 0,6 y el escorpión 1,2.
+  - Héroes B, las ocho clases caminando y corriendo en cinco rumbos: antes 3,6 a 5,4 caminando y 12 a 21 corriendo (berserker,
+    cazadora y monje); ahora 0, salvo la alquimista caminando 1,7 (al pasar el peso los dos pies apoyan y el del clip no va parejo).
+  - El héroe con la lógica de verdad (t2920, berserker en B y templario en el de siempre): pie apoyado 0 en clic, botón apretado,
+    palanca y círculo. Rumbo contra marcha en pantalla, antes medio 5,8° a 6,7° y p95 13° a 22°; ahora 0° (los únicos cuadros de
+    más de 12° son el cuadro en que cambia de rumbo: corriendo hacia un destino entre dos rumbos corrige una o dos veces).
+  - Video (t2911, 9 cuerpos de cada familia): antes 0,4 a 5,8 px, ahora 0 a 0,22.
+  - Lo que se mueve al girar de rumbo (aparte: el cuerpo pivota sobre el pie): 0 a 13 px en el cuadro del giro.
+- Pruebas que pasaron: tsc, t440, t450, t500, t1001, t995 (0 atascados, 0 pegados; con la nube cargada dio 1 o 2 también con la
+  marcha libre: es la carga), t1011 `todas 2` `SEMILLA=5000` (0 atascados, objetiva 0).
+- Flojo: el escorpión y el cangrejo del relicario quedan en 1,2 px (sus patas apoyadas no retroceden todas al mismo paso en el
+  motor: se arregla en el armado de la bestia, no en el juego) y la alquimista 1,7 en el cuadro en que pasa el peso (su clip). Al
+  girar el pie no queda clavado (pivota). La gente del pueblo camina en 8 rumbos y se ve de lado un instante al doblar en su ruta.
+  Corriendo hacia un destino entre dos rumbos el héroe corrige el rumbo una o dos veces (se ve el giro, no patina). Nada se probó con manos humanas ni en un teléfono de verdad.
+- **El cuerpo entre cuadros** (`clavar`, `__pasoSeco` vuelve al paso a saltos): la cámara ya seguía la posición de verdad, suave; el
+  que saltaba era el cuerpo, de a un cuadro. En el aire (correr sin pie apoyado) el cuerpo sigue el paso de verdad y se acerca de a
+  poco a la posición de su cuadro (así al caer casi no corrige y no se atrasa), y con el pie apoyado se corre a lo sumo 0,45 px a
+  720 hacia su promedio (`ROCE`). Medido con `t2930_fluidez.cjs <et> b <clase>` (`RELOJ=60`: la página a 60 cuadros por segundo
+  con el reloj de la prueba, un pasillo libre de las dunas, video y `datos.json` en `/tmp/requiem-pruebas/pies/fluidez/`; con el
+  reloj de verdad la nube no pasa de 12 a 16): el héroe contra la cámara, por cuadro pintado, antes y ahora. Berserker caminando
+  0,92 a 0,46 px (p95 1,11 a 0,75), corriendo 2,10 a 1,00 (p95 4,04 a 3,51); templario caminando 0,94 a 0,52 (p95 1,12 a 0,77),
+  corriendo 2,09 a 0,83 (p95 4,32 a 2,51). Sin deriva (vaivén en 6 s, corriendo, 9,6 y 7,1 a 5,2 y 4,0). Flojo: corriendo el p95
+  queda en 2,5 a 3,5 px porque la animación cambia solo 17 a 18 veces por segundo y con el pie clavado el cuerpo salta lo que va
+  de un cuadro (3,5 px) menos lo que aguanta el roce; para bajar de 1,5 hace falta hornear la carrera con más cuadros.
+- **Segunda vuelta de las poses** (con el juego): en el juego las poses nuevas del héroe de salida tardan unos 60 s en pintarse los 8
+  rumbos de atacar y lanzar (`__posesB()`); lo que el 3D no pudo pintar se vuelve a pedir hasta tres veces. Las espadas votivas (y todo
+  lo que nace en anillo alrededor del héroe) entran de a poco en 0,3 s (`alfaNacer`): sus halos juntos dejaban al héroe en blanco
+  justo en el cuadro del golpe. Láminas: `t2950` con `TODOS=1` (todos los poderes; los zombis a la derecha, el héroe de tres
+  cuartos) y `lamina3.py`/`cerca3.py` (scratchpad de la sesión): `/tmp/requiem-pruebas/poderes_b/lamina3_<clase>_<n>.png` (cada
+  poder en una fila: actual, B de antes y B ahora, cinco cuadros alrededor del golpe) y `cerca_<clase>_<poder>.png` (once cuadros de
+  cerca de los tres modos).
+- **La sombra oscura en la cadera** del templario B en las láminas de armas vivas (`armas_vivas/lamina_templario_actual_vs_b.png`)
+  era el escudo del diseño visto de espaldas (madera oscura): el héroe de la prueba no llevaba escudo pero `equipoParaB` dejaba el del
+  diseño. Con el `__izqDiseno` de la otra rama ya no sale (`armas_vivas/cadera_ahora.png`).

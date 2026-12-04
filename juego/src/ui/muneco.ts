@@ -92,6 +92,7 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
     // equipo agrandado a puntos enteros, y si tampoco está, la silueta oscura. __munecoMiente lo de antes)
     const base = /^base(\||$)/.test(vestido.f) && !d0.aspecto, miente = (window as any).__munecoMiente;
     const vq = !vv && !base && !miente ? cuadrosVivos('quieto', dir) : null;
+    (window as any).__munecoFuente = vv ? 'propio' : base ? 'base' : miente ? 'miente' : vq?.length ? 'reposo' : 'silueta'; // (para las pruebas)
     if (vv || base || miente) { const fs = vv ?? cuadrosHeroe(d0.clase, ac, dir); qm = fs[fase % Math.max(1, fs.length)] ?? null; s = 1; zB = z; }
     else if (vq?.length) { qm = vq[fase % vq.length] ?? null; s = Math.max(1, Math.round(z)); zB = s; }
     else { const fs = cuadrosHeroe(d0.clase, ac, dir); qm = fs[fase % Math.max(1, fs.length)] ?? null; s = 1; zB = z; sombraMuneco = true; }

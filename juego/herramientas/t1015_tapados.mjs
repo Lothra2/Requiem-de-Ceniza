@@ -18,7 +18,8 @@ const Z = await s.ssrLoadModule('/src/mundo/zona.ts'), A = await s.ssrLoadModule
 const man = JSON.parse(fs.readFileSync(raiz + 'public/assets/manifiesto.json', 'utf8'));
 const solo = process.env.SOLO ? new Set(process.env.SOLO.split(',')) : null;
 // (el mismo criterio que `pisable` en render/escena.ts: lo grande que se pisa por dentro se ordena por su borde de atrás)
-const pisable = (z, o) => { let libres = 0, total = 0; if (o.hw * o.hh >= 12) for (let y = Math.floor(o.cy - (o.hh - 1) / 2); y <= o.cy + (o.hh - 1) / 2; y++) for (let x = Math.floor(o.cx - (o.hw - 1) / 2); x <= o.cx + (o.hw - 1) / 2; x++) { total++; if (x >= 0 && y >= 0 && x < z.W && y < z.H && !z.bloq[y * z.W + x]) libres++; } return total > 0 && libres / total > 0.33; };
+// (4 dic) la huella donde zona.ts la bloquea (Math.round), como escena.ts; PISABLE_VIEJO=1 la de antes (floor, corrida en las pares)
+const pisable = (z, o) => { let libres = 0, total = 0; if (!process.env.PISABLE_VIEJO && /toldo|pabellon|carpa|tienda|lona|dosel|porche|puesto|mercado/.test(o.id)) return false; if (o.hw * o.hh >= 12) { if (process.env.PISABLE_VIEJO) { for (let y = Math.floor(o.cy - (o.hh - 1) / 2); y <= o.cy + (o.hh - 1) / 2; y++) for (let x = Math.floor(o.cx - (o.hw - 1) / 2); x <= o.cx + (o.hw - 1) / 2; x++) { total++; if (x >= 0 && y >= 0 && x < z.W && y < z.H && !z.bloq[y * z.W + x]) libres++; } } else { const x0 = Math.round(o.cx - (o.hw - 1) / 2), y0 = Math.round(o.cy - (o.hh - 1) / 2); for (let y = y0; y < y0 + o.hh; y++) for (let x = x0; x < x0 + o.hw; x++) { total++; if (x >= 0 && y >= 0 && x < z.W && y < z.H && !z.bloq[y * z.W + x]) libres++; } } } return total > 0 && libres / total > 0.33; };
 const zonas = [];
 for (const d of Object.values(A.ZONAS)) {
   if (solo && !solo.has(d.id)) continue;

@@ -68,6 +68,14 @@ async function capaDeModo() {
   for (const k of ['za', 'zb', 'pies']) if (c[k]) Object.assign((M[k] ??= {}), c[k]);
   // (modo B: las recetas y los diseños de los héroes para pintarlos en vivo con su equipo, motor/pintor_b.ts)
   if (c.recetas) (globalThis as any).__capaB = { recetas: c.recetas, disenos: c.disenos ?? {}, version: c.versionB ?? '' };
+  // (el peso de los poderes, 4 dic 2026: las recetas nuevas de atacar y lanzar de los héroes, horneadas aparte con PODER_B y juntadas en
+  // mov/b/poses_poder.json, van encima de las del empaque; la versión cambia para que el héroe pintado en vivo se repinte. render/poses_b.ts
+  // repinta solo esas acciones del héroe de salida. `__posesViejas` lo de antes)
+  if (c.recetas && modo === 'b' && !(globalThis as any).__posesViejas) {
+    try { const r = await fetch(`./mov/b/poses_poder.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) { const pp = await r.json(), B = (globalThis as any).__capaB;
+      for (const [cl, accs] of Object.entries(pp.recetas ?? {})) for (const [acc, rc] of Object.entries(accs as any)) if (B.recetas[cl]) B.recetas[cl][acc] = rc;
+      B.version += '~p' + (pp.v ?? 1); B.poses = pp.recetas ?? {}; } } catch { /* sin poses nuevas */ }
+  }
   (globalThis as any).__capaModo = { modo, h: Object.keys(c.h ?? {}).length, m: Object.keys(c.m ?? {}).length };
 }
 export const manifiesto = () => man!;

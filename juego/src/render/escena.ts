@@ -18,7 +18,7 @@ import ZANCADA_MONSTRUO from '../../../src/engine/gotico/datos/zancada_monstruos
 import { baseDe } from '../juego/objetos';
 import { icono, TITULO, envolver } from '../ui/comun';
 import { dibujarNumeros } from './numeros';
-import { anotarBarra, dibujarBarras } from './barras_vida';
+import { anotarBarra, dibujarBarras, altoCabeza } from './barras_vida';
 import { cuadrosVivos, cuadrosFinos, cambioVisible, FINO_RUMBOS } from '../motor/pintor';
 import { energiaSuelo, energiaAire, itemsEnergia } from './energia';
 import { dibujarMarca } from './marcas';
@@ -40,7 +40,7 @@ import { varianteDe } from '../mundo/zonas_propias';
 import { ambienteSuelo, ambienteAire, ambienteCfg } from './ambiente';
 import { seguirPoderes, itemsPoderes, dibujarArcos, dibujarCombustion, poderesVivos, sinHorneado } from './poderes_vivos';
 import { seguirPresencias, itemsPresencias, presenciasVivas, alfaInvocado, aroInvocado, rimHeroe, tieneEstilo } from './presencias';
-import { vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, type Forma } from './formas';
+import { vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FORMA, type Forma } from './formas';
 import { tajoHeroe, torbellinoAro, tajoAplica } from './tajos';
 import { itemsReglas } from './reglas_mundo';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
@@ -48,6 +48,7 @@ let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { siluetaCuadro } from '../motor/assets';
 import { rumboVisto, parVisto, k16De } from './giro_vista';
 import { equipoNuevo, esDeFirma } from './equipo_nuevo';
+import { veraz } from './heroe_veraz';
 /** El rumbo en 8 con que se dibuja el monstruo que se está pintando (el que se ve al girar, no siempre el de la lógica). */
 let dirMon = 's';
 import { cuerpoArde, seguirSuelo, itemsSuelo, ozmarenArde, cometa, llamaViva } from './fuego_especial';
@@ -75,10 +76,14 @@ import { acc } from '../nucleo/accesible';
 import { empezarRelieve, aplicarLuzGPU, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, lab } from './luz_gpu';
 import { tramo, cerrarTramos, rend } from '../nucleo/rendimiento';
 import { fijarGanchoRelieve, relieveDe } from '../motor/assets';
+import { tablaCuerpo, tablaHeroe, cuadroPorDistancia, clavar, corrido, anotar, viejo as piesViejos } from './pies_clavados';
 import { puente, reaccion, reaccionViva, empujon, distanciaPose, type Peso } from './dinamica';
 /** El peso de un cuerpo para la reacción al golpe (render/dinamica.ts): los jefes (de acto y de zona) y los de calidad 3 casi no se mueven. */
 const pesoDe = (e: Ent): Peso => e.tipo === 'heroe' ? 'heroe' : (e as Monstruo).def?.jefe || (e as Monstruo).def?.ia === 'jefe' || ((e as Monstruo).calidad ?? 0) >= 3 ? 'jefe' : ((e as Monstruo).calidad ?? 0) >= 1 ? 'elite' : 'comun';
 import { brilloPuas } from './puas';
+import { pesoHeroe, dibujarGolpesPoder, desdeMano, lujoArma, posturaPoder, alfaNacer } from './peso_poder';
+import { tramoCabeza } from './tramo_b';
+import { posePoder } from './poses_b';
 import { aperturaRecorte, piezaRecortada, ALTO_PECHO, RX_REC } from './recorte';
 import { luzMonumento, PIEZA_MONUMENTO } from '../mundo/monumentos';
 import { recolectar, sombras, reflejos, luces, destello, destelloColor, luzFuerte } from './luces';
@@ -158,6 +163,10 @@ const fr = (acc: string, t: number, dur: number, e?: Ent, accPies?: string, nRea
   return Math.min(n - 1, Math.floor((t / Math.max(0.05, dur)) * n));
 };
 
+// (pies sin deslizar) cuántos rumbos tiene pintados el héroe para caminar o correr: el héroe camina solo por ellos (mundo.ts,
+// `marchaHeroe`). 16 si el paso fino de esa acción ya se ve; si no, 8 (mientras se pinta el fino del equipo nuevo).
+(globalThis as any).__rumbosCuerpo = (sp: string, acc: string) => !sp || (window as any).__sinFino ? 8 : cuadrosMonstruo(sp, acc, 'r22.5').length || (acc === 'correr' && !cuadrosMonstruo(sp, 'correr', 's').length && cuadrosMonstruo(sp, 'caminar', 'r22.5').length) ? 16 : 8;
+(globalThis as any).__rumbosHeroe = (acc: string) => { if ((window as any).__sinFino) return 8; if (formaVista) return 16; const f = cuadrosFinos(acc, 1), g = cuadrosFinos(acc, 9); return f && f.length && g && g.length ? 16 : 8; };
 const intercalados = new WeakMap<Cuadro[], { base: Cuadro[]; lista: Cuadro[] }>();
 function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
   const D8 = ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'];
@@ -178,6 +187,8 @@ function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
   }
   if (!base) {
     const vivos = cuadrosVivos(acc, dir); base = vivos && vivos.length ? vivos : cuadrosHeroe(j.heroe.d.clase, acc, dir);
+    // (modo B: las poses nuevas de atacar y lanzar del héroe de salida, render/poses_b.ts; `__posesViejas` lo de antes)
+    if (!(vivos && vivos.length)) { const pp = posePoder(j, acc, dir); if (pp) base = pp; }
     // (el equipo nuevo de a rumbo, apenas está pintado: render/equipo_nuevo.ts)
     const fj = (j as any).firma as string | undefined; if (fj) { const nv = equipoNuevo(fj, acc, dir); if (nv) base = nv; }
   }
@@ -454,7 +465,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   }
   tramo('lista');
   // lista de cosas a ordenar (t: de qué es, para el medidor F3)
-  type Item = { prof: number; draw: () => void; t?: string };
+  type Item = { prof: number; draw: () => void; t?: string; o?: object };
   energiaSuelo(ctx, j, aPant);
   const items: Item[] = [];
   const cerca = (x: number, y: number, m = 3) => { const [px, py] = aPant(x, y); return px > -220 * m / 3 && px < W + 220 && py > -60 && py < H + 320; };
@@ -462,6 +473,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   const pisan: Ent[] = [h]; for (const m of j.monstruos) if (!m.muerto && Math.abs(m.x - h.x) + Math.abs(m.y - h.y) < 22) pisan.push(m);
   const fViento = (window as any).__sinViento ? 0 : z.tipo === 'mazmorra' ? 0.25 : z.lluvia ? 1.9 : 1;
   let nMecen = 0, nDoblan = 0;
+  // (el número con que se ordena el héroe contra lo grande, profHeroe; con él se decide también qué pieza le abre la ventana)
+  const hp = (window as any).__heroProfFijo ? h.x + h.y : profHeroe(j, h);
   // objetos del mapa
   let nCerca = 0;
   for (const o of (window as any).__sinCubetas ? z.objetos : objetosVisibles(z)) {
@@ -512,7 +525,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       if (alto > 60) {
         const lx = hx - (px - q.ax);
         const t = tiras.find((f) => lx >= f.a && lx < f.b);
-        if (t && t.prof > h.x + h.y && hy - 30 > py - q.ay && hy - 30 < py - q.ay + q.h * 0.85 && opacoSobre(q, lx, hy - (py - q.ay))) cubre = true;
+        if (t && t.prof > hp && hy - 30 > py - q.ay && hy - 30 < py - q.ay + q.h * 0.85 && opacoSobre(q, lx, hy - (py - q.ay))) cubre = true;
       }
       // (entrega 6) con el héroe detrás se abre una ventana a su alrededor en las franjas que están delante de él (ver recorte.ts)
       const viejo = (window as any).__alfaViejo, kRec = viejo ? 0 : aperturaRecorte(o, cubre, tiempo);
@@ -522,23 +535,23 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       let recCv: HTMLCanvasElement | null | undefined;
       for (const t of tiras) {
         const sub = { ...q, x: q.x + t.a, w: t.b - t.a, ax: q.ax - t.a } as Cuadro;
-        items.push({ prof: t.prof, t: 'objetos', draw: () => {
+        items.push({ prof: t.prof, t: 'objetos', o, draw: () => {
           const x0 = px - sub.ax; if (x0 + sub.w < 0 || x0 > W || py - q.ay > H || py - q.ay + q.h < 0) return;
           if (alfa < 1) ctx.globalAlpha = alfa;
           const br = q.ay > 200 && !monumentoPieza(o.id) ? conBruma(q, colorBruma) : null;
-          if (kRec > 0.01 && t.prof > h.x + h.y && hx + RX_REC > x0 && hx - RX_REC < x0 + sub.w) {
+          if (kRec > 0.01 && t.prof > hp && hx + RX_REC > x0 && hx - RX_REC < x0 + sub.w) {
             if (recCv === undefined) recCv = piezaRecortada(q, br, px, py, hx, hy - ALTO_PECHO, kRec);
             if (recCv) { ctx.drawImage(recCv, t.a, 0, t.b - t.a, q.h, Math.round(px - q.ax) + t.a, Math.round(py - q.ay), t.b - t.a, q.h); if (!br || (window as any).__relieveVentana) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - 0.5 * kRec); relieveDe(ctx, sub, px, py); ctx.globalAlpha = a0; } }
           } else if (br) ctx.drawImage(br, t.a, 0, t.b - t.a, q.h, Math.round(px - q.ax) + t.a, Math.round(py - q.ay), t.b - t.a, q.h); else dibujar(ctx, sub, px, py);
           if (alfa < 1) ctx.globalAlpha = 1;
         } });
       }
-    } else items.push({ prof, t: 'objetos', draw: () => {
+    } else items.push({ prof, t: 'objetos', o, draw: () => {
       // transparencia si tapa al héroe
       let alfa = 1, cubre = false;
       const [hx, hy] = aPant(h.x, h.y);
       if (alto > 60) {
-        if (prof > h.x + h.y && hx > px - q.ax && hx < px - q.ax + q.w && hy - 30 > py - q.ay && hy - 30 < py - q.ay + q.h * 0.85 && opacoSobre(q, hx - (px - q.ax), hy - (py - q.ay))) cubre = true;
+        if (prof > hp && hx > px - q.ax && hx < px - q.ax + q.w && hy - 30 > py - q.ay && hy - 30 < py - q.ay + q.h * 0.85 && opacoSobre(q, hx - (px - q.ax), hy - (py - q.ay))) cubre = true;
       }
       // (entrega 6) antes la pieza entera bajaba a 0,45 y el hito quedaba como un fantasma: ahora solo se abre una ventana
       // alrededor del héroe (recorte.ts). `__alfaViejo` vuelve a lo de antes
@@ -623,7 +636,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const e of ents) {
     if (!cerca(e.x, e.y)) continue;
     const muerto = e.muerto;
-    items.push({ prof: (muerto ? e.x + e.y - 0.6 : e.x + e.y) + (sobrePuente(j, e) > 0 ? 4 : 0), t: 'cuerpos', draw: () => dibujarEnt(j, e, tiempo) });
+    items.push({ prof: (muerto ? e.x + e.y - 0.6 : e.tipo === 'heroe' ? (e === h ? hp : profHeroe(j, e)) : e.x + e.y) + (sobrePuente(j, e) > 0 ? 4 : 0), t: 'cuerpos', draw: () => dibujarEnt(j, e, tiempo) });
   }
   // visiones
   for (const v of j.visiones) {
@@ -685,10 +698,14 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsAmbiente(ctx, j, aPant, W, H, tiempo)) items.push(it);
   // los proyectiles también van en el orden del mundo: el que pasa por detrás de un muro o de un árbol queda tapado
   const dibujarProyectil = (p: (typeof j.proyectiles)[number]) => {
-    const [px, py] = aPant(p.x, p.y);
+    // (el peso de los poderes: lo lanzado nace en la mano del cuadro que se ve, render/peso_poder.ts)
+    const [px, py] = desdeMano(j, p, ...aPant(p.x, p.y));
     if (p.arco) { const [ax, ay] = [px, py - p.z * 1.2]; ctx.fillStyle = p.elem === 'frio' ? '#a0e0ff' : p.elem === 'veneno' ? '#80ff60' : '#ffa040'; ctx.beginPath(); ctx.arc(ax, ay, 4, 0, Math.PI * 2); ctx.fill(); return; }
     const id = p.efecto;
     // los hechizos lanzados arden en vivo (cometas de fuego de Doom); flechas y virotes llevan además su sprite
+    // (el peso de los poderes: lo que nace en anillo alrededor del héroe, las espadas votivas, entra de a poco: sus halos juntos lo
+    // tapaban de blanco justo en el cuadro del golpe)
+    ctx.globalAlpha = alfaNacer(p);
     if (!(window as any).__sinCometa && cometa(ctx, p, px, py, dtCuadro) === 'solo') return;
     if (id.startsWith('pfx:')) { if (dibujarPfx(ctx, id.slice(4), p.t, px, py, { dir: dirPfx(p.vx, p.vy) })) return; }
     ctx.globalCompositeOperation = LUZ_EFECTO[id]?.mezcla === 'normal' ? 'source-over' : 'lighter';
@@ -734,6 +751,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     moverDerrames(dtCuadro);
     for (const d of derramesDelMundo()) items.push({ prof: d.piso ? -1e6 + d.prof + 0.5 : d.prof + 0.3, draw: () => d.dibujar(ctx, ox, oy) } as any);
   }
+  if (subirTras.length) for (const it of items) { const o = (it as any).o; if (o) for (const st of subirTras) if (st.o === o && it.prof < st.p) it.prof = st.p; }
   items.sort((a, b) => a.prof - b.prof);
   if (rend.on) { let cur = ''; for (const it of items) { const t = it.t ?? 'otros'; if (t !== cur) tramo(cur = t); it.draw(); } }
   else for (const it of items) it.draw();
@@ -1002,7 +1020,9 @@ function estelaArma(j: Juego, e: Ent, q: Cuadro, px: number, py: number, esc: nu
   }
   // con arma viva el arco es de su materia: cuerpo del color del elemento, más espeso, y el filo de su color caliente
   const viva = e.tipo === 'heroe' && j.heroe.c.vivo ? estiloEstela(j.heroe.c.vivo) : null;
-  const DUR = viva ? 0.24 : 0.2, rgb = viva?.cuerpo ?? (e.tipo === 'heroe' ? '235,240,255' : '255,214,190'), filo = viva?.filo ?? '255,255,255', kv = viva ? viva.k : 1;
+  // (el arma que luce: la de rareza y nivel altos deja una estela más larga, más viva y del color de su rareza, render/peso_poder.ts)
+  const lujo = e.tipo === 'heroe' ? lujoArma(j) : null;
+  const DUR = (viva ? 0.24 : 0.2) * (1 + 0.5 * (lujo?.k ?? 0)), rgb = viva?.cuerpo ?? (e.tipo === 'heroe' ? lujo && lujo.k > 0.15 ? lujo.rgb : '235,240,255' : '255,214,190'), filo = viva?.filo ?? '255,255,255', kv = (viva ? viva.k : 1) * (1 + 0.6 * (lujo?.k ?? 0));
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if ((st as any).puno) {
     // el golpe de puño: tres líneas de velocidad detrás del puño en el cuadro en que sale, y un destello chico en el nudillo
@@ -1159,6 +1179,28 @@ function pajaro(x: number, y: number, t: number) {
 /** Cuánto se mezcla cada sprite sobre sí mismo en modo 'screen' (0 = como viene horneado). Levanta sombras y medios sin quemar los claros. */
 // (13 nov: la luz de los personajes ahora sale bien desde el motor; queda un realce suave fuera del pueblo, donde la oscuridad de la zona los apaga)
 const REALCE = { heroe: 0.4, aliado: 0.22, monstruo: 0.22 };
+/**
+ * (4 dic) El realce (una copia del cuerpo en 'screen') es para lo oscuro: sobre lo que ya es claro (el oro blanco, el mármol, la
+ * placa pulida) lavaba todo a un blanco rosado sin sombras (el berserker de nivel 80 del modo B). Baja con la luz media del cuadro:
+ * entero hasta 0,42, nada desde 0,72. Se mide una vez por cuadro, a 12 x 12. `__realceFijo` lo de antes.
+ */
+const lumCuadros = new WeakMap<object, number>();
+let lumCv: HTMLCanvasElement | null = null;
+function claveRealce(q: Cuadro): number {
+  if ((window as any).__realceFijo || !q.img) return 1;
+  let l = lumCuadros.get(q);
+  if (l === undefined) {
+    try {
+      lumCv ??= document.createElement('canvas'); lumCv.width = lumCv.height = 12; const c = lumCv.getContext('2d', { willReadFrequently: true })!;
+      c.clearRect(0, 0, 12, 12); c.drawImage(q.img as CanvasImageSource, q.x, q.y, q.w, q.h, 0, 0, 12, 12);
+      const d = c.getImageData(0, 0, 12, 12).data; let s = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; n++; }
+      l = n ? s / n : 0;
+    } catch { l = 0; }
+    lumCuadros.set(q, l);
+  }
+  return Math.max(0, Math.min(1, 1 - (l - 0.42) / 0.3));
+}
 /** Si un objeto grande (12 casillas o más) se puede pisar por dentro en al menos un tercio de su huella. */
 /**
  * Las franjas de lo largo: una por celda a lo largo del eje largo, de 16 puntos de ancho (la de cada punta llega al borde del
@@ -1197,10 +1239,62 @@ function brilloPuasViejo(c: CanvasRenderingContext2D, px: number, py: number, t:
   }
   c.globalCompositeOperation = op;
 }
+/**
+ * (4 dic) El orden del héroe contra lo grande: un solo número (x + y) no basta junto a una pieza ancha. Al costado de delante de
+ * una carpa (x más allá de su huella) el héroe sumaba menos que la punta de delante de la carpa y la carpa lo tapaba; detrás de
+ * algo que se pinta como suelo quedaba encima. Con cada pieza alta cuyo dibujo pisa el suyo: si está del todo delante de la
+ * huella va justo después de la pieza, si está del todo detrás va justo antes (a lo sumo 3 de corrimiento). `__heroProfFijo`
+ * lo de antes.
+ */
+/** (4 dic) Las piezas que van después del héroe aunque sumen menos (ver profHeroe, el choque): escena.ts les sube el número. */
+let subirTras: { o: object; p: number }[] = [];
+const cajaPant = (o: { cx: number; cy: number }, q: Cuadro) => { const px = (o.cx - o.cy) * 16, py = (o.cx + o.cy + 1) * 8; return [px - q.ax, py - q.ay, px - q.ax + q.w, py - q.ay + q.h]; };
+const seTocan = (a: number[], b: number[]) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
+function profHeroe(j: Juego, e: Ent): number {
+  const base = e.x + e.y; subirTras = [];
+  if ((window as any).__heroProfFijo) return base;
+  const z = j.zona; let lo = -Infinity, hi = Infinity;
+  const dels: { pr: number; c: number[] }[] = [], dets: { pr: number; c: number[]; o: object }[] = [];
+  for (const o of z.objetos) {
+    if (Math.abs(o.cx - e.x) > o.hw / 2 + 4 || Math.abs(o.cy - e.y) > o.hh / 2 + 4) continue;
+    const meta = objetoMeta(o.id, o.v); if (!meta || !meta.f.length || meta.plano || o.id === 'par_arroyo' || o.id === 'inf2_rio_lava') continue;
+    const x0 = Math.round(o.cx - (o.hw - 1) / 2), y0 = Math.round(o.cy - (o.hh - 1) / 2), x1 = x0 + o.hw, y1 = y0 + o.hh;
+    const delante = e.x >= x1 || e.y >= y1, detras = e.x < x0 || e.y < y0;
+    if (delante === detras) continue; // (dentro de la huella o en una esquina de lado: queda como está)
+    // ¿se pisan los dibujos? (la caja del cuadro contra el cuerpo del héroe)
+    const q = meta.f[0], c = cajaPant(o, q), hx = (e.x - e.y) * 16, hy = (e.x + e.y) * 8;
+    if (q.ay < 30 || Math.min(c[2], hx + 12) - Math.max(c[0], hx - 12) <= 2 || Math.min(c[3], hy) - Math.max(c[1], hy - 56) <= 4) continue;
+    const pr = pisable(z, o) ? o.cx + o.cy - (o.hw + o.hh) / 2 + 1 : o.cx + o.cy + (o.hw + o.hh) / 2 - 1;
+    if (delante) { lo = Math.max(lo, pr + 0.02); dels.push({ pr, c }); }
+    else { hi = Math.min(hi, pr - 0.02); dets.push({ pr, c, o }); }
+  }
+  let p = base;
+  if (lo > p) p = Math.min(lo, base + 4.5);
+  if (hi < p) {
+    // el choque: delante de una pieza y detrás de otra que suma lo mismo o menos (dos piezas vecinas). Si la de detrás no toca en
+    // pantalla a ninguna de las que tiene delante, el héroe va después de las de delante y esa pieza sube justo después de él.
+    // `__choqueViejo` lo de antes (gana estar detrás)
+    const malas = dets.filter((d) => d.pr - 0.02 < p), delantes = dels.filter((d) => d.pr + 0.02 > hi);
+    // (si se tocan también: el héroe está delante de una y detrás de la otra, así que la de delante del héroe va detrás de la otra y
+    // pintarla antes sigue siendo lo justo; `__choqueTocan` vuelve a exigir que no se toquen)
+    if (!(window as any).__choqueViejo && malas.length && ((window as any).__choqueTocan ? malas.every((d) => !delantes.some((a) => seTocan(d.c, a.c))) : true)) subirTras = malas.map((d) => ({ o: d.o, p: p + 0.005 }));
+    else p = Math.max(hi, base - 3);
+  }
+  (window as any).__profHeroeUlt = p; (window as any).__profHeroeDbg = [base, lo, hi, subirTras.length]; (window as any).__subirTrasUlt = subirTras.map((st) => { const o = st.o as any; return o.id + '|' + o.cx + '|' + o.cy + '|' + st.p; });
+  return p;
+}
+const TECHO = /toldo|pabellon|carpa|tienda|lona|dosel|porche|puesto|mercado/;
 function pisable(z: Juego['zona'], o: { cx: number; cy: number; hw: number; hh: number; _pis?: boolean }): boolean {
   if (o._pis !== undefined) return o._pis;
+  // (4 dic) lo que se camina por debajo (toldos, pabellones, carpas, tiendas, puestos) nunca se pinta como suelo: el héroe debajo o
+  // detrás queda tapado por el techo (con la ventana de lo alto), no encima. `__pisableViejo` lo de antes
+  if (TECHO.test((o as any).id ?? '') && !(window as any).__pisableViejo) return (o._pis = false);
   let libres = 0, total = 0;
-  if (o.hw * o.hh >= 12) for (let y = Math.floor(o.cy - (o.hh - 1) / 2); y <= o.cy + (o.hh - 1) / 2; y++) for (let x = Math.floor(o.cx - (o.hw - 1) / 2); x <= o.cx + (o.hw - 1) / 2; x++) { total++; if (x >= 0 && y >= 0 && x < z.W && y < z.H && !z.bloq[y * z.W + x]) libres++; }
+    // (4 dic) la huella se cuenta donde zona.ts la bloquea (Math.round, como franjasDe y el bloqueo): con floor, en las huellas pares
+  // se miraba corrida una celda y una carpa de 4 x 6 bloqueada entera daba 38 % libre: se pintaba como suelo y el héroe quedaba
+  // encima de la tienda (Rick, el Refugio). `__pisableViejo` lo de antes
+  if (o.hw * o.hh >= 12 && !(window as any).__pisableViejo) { const x0 = Math.round(o.cx - (o.hw - 1) / 2), y0 = Math.round(o.cy - (o.hh - 1) / 2); for (let y = y0; y < y0 + o.hh; y++) for (let x = x0; x < x0 + o.hw; x++) { total++; if (x >= 0 && y >= 0 && x < z.W && y < z.H && !z.bloq[y * z.W + x]) libres++; } }
+  else if (o.hw * o.hh >= 12) for (let y = Math.floor(o.cy - (o.hh - 1) / 2); y <= o.cy + (o.hh - 1) / 2; y++) for (let x = Math.floor(o.cx - (o.hw - 1) / 2); x <= o.cx + (o.hw - 1) / 2; x++) { total++; if (x >= 0 && y >= 0 && x < z.W && y < z.H && !z.bloq[y * z.W + x]) libres++; }
   return (o._pis = total > 0 && libres / total > 0.33);
 }
 /**
@@ -1252,11 +1346,12 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   let fs: Cuadro[];
   let acc = e.acc;
   const m = e as Monstruo;
+  let kvPies = -1;
   // el druida transformado es la bestia: sus cuadros, su ritmo de patas y su tamaño (render/formas.ts)
   const vf = e.tipo === 'heroe' ? vistaForma(j, j.t) : null;
   formaVista = vf?.cuerpo ?? null;
   if (e.tipo === 'heroe' && formaVista) { acc = accForma(acc) as any; fs = cuadrosForma(formaVista, acc, e.dir, (e as any).rumbo); }
-  else if (e.tipo === 'heroe') fs = sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir);
+  else if (e.tipo === 'heroe') fs = veraz(j, sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir), acc, e.dir);
   else if (e.tipo === 'npc') {
     // (pueblo vivo: el oficio o el andar, si está horneado; si no, el reposo de siempre)
     const vp = vistaPnj(e as any);
@@ -1284,6 +1379,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     let fino: Cuadro[] | null = null;
     if (anda && kv % 2) { fino = cuadrosMonstruo(m.def.sprite, acc, 'r' + kv * 22.5); if (!fino.length && acc === 'correr') fino = cuadrosMonstruo(m.def.sprite, 'caminar', 'r' + kv * 22.5); if (!fino.length) fino = null; }
     dirMon = fino ? e.dir : kv % 2 && (window as any).__giroSeco ? e.dir : parVisto(e, kv);
+    kvPies = fino ? kv : -1;
     fs = fino ?? framesMonstruo(m.def.sprite, acc, dirMon);
     { const dv = (window as any).__dirVistos; if (dv) dv.set(e.id, fino ? kv : k16De(dirMon)); }
   }
@@ -1294,6 +1390,19 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   else if ((e as any).estado === 'surgir') return;
   else if (e.tipo === 'npc' && npcVivo) i = npcVivo.acc === 'caminar' ? Math.floor((npcVivo.t / (ZANCADA.caminar * ((manifiesto().za as any)?.[npcVivo.sprite] ?? 1))) * fs.length) % fs.length : Math.floor(npcVivo.t * (FPS_OFICIO[npcVivo.acc] ?? 7)) % fs.length;
   else i = fr(acc, e.muerto && (e as any).mElem === 'frio' ? Math.max(0, e.t - 0.45) : e.muerto && (e as any).mElem === 'rayo' ? Math.max(0, e.t - 0.55) : e.t, e.dur, e, acc === 'correr' && e.tipo !== 'heroe' && !cuadrosMonstruo(m.def.sprite, 'correr', e.dir).length ? 'caminar' : acc, fs.length);
+  // (pies sin deslizar, render/pies_clavados.ts: el cuadro de caminar y correr sale de lo recorrido por lo que retrocede el pie
+  // apoyado de verdad en cada cuadro, no por una zancada pareja. `__piesViejos` lo de antes)
+  const escPies = vf && vf.cuerpo ? ESC_FORMA[vf.cuerpo] * vf.k : vf && vf.u < 1 ? (e.escala ?? 1) * vf.k : e.escala ?? 1;
+  const D8P = ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'];
+  let angPies = Math.max(0, D8P.indexOf(e.dir)) * (Math.PI / 4), piesId = '', piesK0 = -1;
+  if (e.tipo === 'heroe' && !formaVista) { const k = (window as any).__fino; if (typeof k === 'number' && k >= 0 && (acc === 'caminar' || acc === 'correr')) angPies = k * Math.PI / 8; piesId = 'H'; }
+  else if (e.tipo === 'heroe' && formaVista) { piesId = SPRITE_FORMA[formaVista]; const ru = (e as any).rumbo as number | undefined; if (ru !== undefined && (acc === 'caminar' || acc === 'correr')) { const g = ((ru * 180) / Math.PI + 360) % 360, k = Math.round(g / 22.5) % 16; if (Math.abs(((k * 22.5 - D8P.indexOf(e.dir) * 45 + 540) % 360) - 180) <= 34) angPies = k * Math.PI / 8; } }
+  else if (e.tipo === 'npc') { piesId = npcVivo?.sprite ?? ''; }
+  else { piesId = m.def?.sprite ?? ''; angPies = kvPies >= 0 ? kvPies * Math.PI / 8 : Math.max(0, D8P.indexOf(dirMon)) * Math.PI / 4; }
+  const accP = (a: string) => (a === 'correr' && e.tipo !== 'heroe' && !(e.tipo === 'npc') && !cuadrosMonstruo(piesId, 'correr', e.dir).length ? 'caminar' : a);
+  const tablaDe = (a: string, n: number) => !piesId ? null : piesId === 'H' ? tablaHeroe(j.heroe.d, a, n) : tablaCuerpo(piesId, accP(a), n);
+  const andaP = !e.muerto && (acc === 'caminar' || acc === 'correr') && !((m as any).surgiendo > 0);
+  if (andaP && !piesViejos()) { const t = tablaDe(acc, fs.length); if (t) { piesK0 = cuadroPorDistancia(t, e.recorrido ?? 0, escPies); i = piesK0; } }
   // (héroe vivo: el gesto del reposo y la caída lenta, render/heroe_vivo.ts)
   if (e.tipo === 'heroe' && !formaVista) { const cv = cuadrosHeroeVivo(j, e, acc, fs); if (cv) { fs = cv.fs; i = cv.i; } }
   // (dinámica del golpe, render/dinamica.ts: al pararse el paso termina hasta la pose más parecida al reposo, y al arrancar el ciclo
@@ -1307,19 +1416,36 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // avanzando (hasta 6 píxeles) y el pie apoyado se corría con él, para volver de un salto en el cuadro siguiente. El
   // cuerpo se dibuja donde corresponde al cuadro que se ve (a lo sumo media zancada de cuadro atrás o adelante de donde
   // está): el pie no se mueve del piso y el cuerpo avanza al ritmo de su animación.
+  let shX = 0, shY = 0; // (lo que se corre el cuerpo para clavar el pie, en casillas del mundo)
+  if (piesViejos()) {
+    if (e.tipo === 'heroe') { (pisadaHeroe as any).ox = 0; (pisadaHeroe as any).oy = 0; }
   if (!e.muerto && (acc === 'caminar' || acc === 'correr') && !(window as any).__sinClavo && e.tipo !== 'npc') {
     const esH = e.tipo === 'heroe', zp = zancadaDe(e, acc === 'correr' && !esH && !cuadrosMonstruo(m.def.sprite, 'correr', e.dir).length ? 'caminar' : acc) / fs.length;
     if (zp > 0.02 && zp < 0.8) {
       const resto = ((e.recorrido ?? 0) % zp) - zp / 2, ru = (e as any).rumbo as number | undefined, [vx, vy] = ru !== undefined ? [Math.cos(ru), Math.sin(ru)] : DIR_VEC[e.dir] ?? [0, 0];
       // (los monstruos tienen 8 cuadros por ciclo: clavados del todo avanzaban a tirones; van a medias)
-      const kc = esH ? 1 : 0.5; px -= (vx - vy) * 16 * resto * kc; py -= (vx + vy) * 8 * resto * kc;
+      const kc = esH ? 1 : 0.5; shX = -vx * resto * kc; shY = -vy * resto * kc;
       if (esH) pisadaHeroe.resto = resto;
     }
   }
+  } else if (!(window as any).__sinClavo) {
+    // (el que se ve caminando o corriendo, también el paso que termina del puente: el pie apoyado clavado; si no, lo que quedó corrido)
+    const accV = acc === 'caminar' || acc === 'correr' ? acc : puVisto && (accVisto === 'caminar' || accVisto === 'correr') ? accVisto : '';
+    const t = accV && !e.muerto && !((m as any).surgiendo > 0) ? tablaDe(accV, fs.length) : null;
+    if (t) { const k = Math.min(fs.length - 1, i); [shX, shY] = clavar(e, t, piesId + '|' + accV + '|' + fs.length, accV === acc ? (piesK0 >= 0 ? piesK0 : k) : -1, k, angPies, (e as any).rumbo, escPies); }
+    else [shX, shY] = corrido(e);
+    if (e.tipo === 'heroe' && !formaVista) { pisadaHeroe.resto = 0; (pisadaHeroe as any).ox = shX; (pisadaHeroe as any).oy = shY; }
+  }
+  if (shX || shY) { px += (shX - shY) * 16; py += (shX + shY) * 8; }
+  if ((window as any).__piesLog && !e.muerto) { const accV = acc === 'caminar' || acc === 'correr' ? acc : puVisto && (accVisto === 'caminar' || accVisto === 'correr') ? accVisto : ''; if (accV) anotar(e, piesId, accV, tablaDe(accV, fs.length), Math.min(fs.length - 1, i), fs.length, angPies, escPies, shX, shY); }
   // (dinámica del golpe, render/dinamica.ts: la reacción al golpe según de dónde viene)
   let q = e.tipo === 'heroe' && !formaVista ? respirar(j, e, fs[Math.min(fs.length - 1, i)])! : fs[Math.min(fs.length - 1, i)];
+  // (modo B: el tramo vivo de las armas de cabeza ancha cruza la cabeza entera, render/tramo_b.ts; `__tramoEje` lo de antes)
+  if (e.tipo === 'heroe' && !formaVista) q = tramoCabeza(q, j.heroe.c.tipoArma);
   const qSin = q;
   if (e.tipo !== 'npc' && e.sacud) q = reaccion(e.sacud, q, j.t, pesoDe(e), e.muerto);
+  // (el peso de los poderes: se echa atrás al cargar y suelta hacia el blanco, render/peso_poder.ts)
+  if (e.tipo === 'heroe' && !formaVista) { const t0 = performance.now(); q = posturaPoder(j, e, q); const mp = (window as any).__pesoMs; if (mp) mp.ms += performance.now() - t0; }
   // (pruebas: qué cuadro se vio de verdad, t770 y t2300 lo anotan)
   if ((window as any).__anotarCuadros) { const qv = fs[Math.min(fs.length - 1, i)], qa = (e as any).vistoQ as Cuadro | undefined;
     // (cuánto cambió la pose del último cambio de cuadro, sin el fondo: t2300 mide los saltos con esto; la pantalla se pinta más
@@ -1435,7 +1561,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // sigue oscuro. El héroe más que los demás: es el que se mira todo el tiempo
   if (ok && !e.muerto && alfaM >= 1 && !(window as any).__sinRealce) {
     // junto a un fuego el realce baja: el cuerpo queda en clave baja y lo dibuja el filo de luz (ver reflejos)
-    const k = ((window as any).__realce ?? (e.tipo === 'heroe' ? REALCE.heroe : (e as any).dueno || e.tipo === 'npc' ? REALCE.aliado : REALCE.monstruo)) * (1 - 0.55 * luzFuerte(e, px, py));
+    const k = ((window as any).__realce ?? (e.tipo === 'heroe' ? REALCE.heroe : (e as any).dueno || e.tipo === 'npc' ? REALCE.aliado : REALCE.monstruo)) * (1 - 0.55 * luzFuerte(e, px, py)) * claveRealce(q);
     // (en el pueblo hay luz de sobra: nada)
     if (k > 0) { ctx.save(); ctx.globalCompositeOperation = (window as any).__realceModo ?? 'screen'; ctx.globalAlpha = k * tapa * (j.zona.tipo === 'pueblo' ? 0 : 1); dibujar(ctx, q, px, py, esc); ctx.restore(); }
   }
@@ -1484,6 +1610,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     const ar = j.heroe.d.equipo.arma as any, el = (j.heroe.c.vivo ?? (ar && (ar.rareza === 'unico' || ar.rareza === 'legendario') ? 'acero' : null)) as ElemArma | null;
     if (el && el !== ('fisico' as any)) { const [ox, oy] = aPant(0, 0); armaViva(ctx, e as any, q, px, py, esc, el, j.heroe.c.tipoArma, tiempo, dtCuadro, ox, oy, 1, true); }
   }
+  // (el peso de los poderes: la mano, la carga y el golpe al soltar, render/peso_poder.ts; `__poderesPlanos` lo de antes)
+  if (ok && e.tipo === 'heroe' && !formaVista) { const t0 = performance.now(); pesoHeroe(ctx, j, e, q, px, py, esc); dibujarGolpesPoder(ctx, px, py, dtCuadro, esc); const mp = (window as any).__pesoMs; if (mp) { mp.ms += performance.now() - t0; mp.n++; } }
   // (prueba: la hoja en magenta y el tramo vivo en verde, con lo tapado más oscuro)
   if (ok && q.hoja && (window as any).__verHoja && e.tipo === 'heroe') { const h = q.hoja as number[]; ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = '#ff00ff'; ctx.fillRect(px + h[0], py + h[1], 1, 1); ctx.fillRect(px + h[2], py + h[3], 1, 1);
     if (h.length >= 9) for (let i = 0; i <= 12; i++) { const u = i / 12, s2 = Math.min(5, Math.floor(u * 6)); ctx.fillStyle = (h[4] >> s2) & 1 ? '#00ff00' : '#006000'; ctx.fillRect(Math.round(px + h[5] + (h[7] - h[5]) * u), Math.round(py + h[6] + (h[8] - h[6]) * u), 1, 1); } ctx.restore(); }
@@ -1504,7 +1632,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // frase del jefe
   // (la frase del jefe ya no se escribe acá, dentro del orden del mundo: las rocas de delante la tapaban. Va encima, ver frasesMonstruos)
   // la barra de vida va a la altura de la cabeza del cuerpo quieto (el de ataque sube y bajaba la barra a cada cuadro)
-  if (!e.muerto && (e.tipo === 'monstruo' || e.tipo === 'invocado')) { const fq = cuadrosMonstruo(m.def.sprite, 'quieto', 's')[0], alto = Math.min(150, (fq ?? q).ay) * (esc ?? 1); anotarBarra(m, px, py - alto); }
+  if (!e.muerto && (e.tipo === 'monstruo' || e.tipo === 'invocado')) { const fq = cuadrosMonstruo(m.def.sprite, 'quieto', 's')[0], alto = Math.min(150, altoCabeza(fq, q)) * (esc ?? 1); anotarBarra(m, px, py - alto); }
   if (e.tipo === 'monstruo' && m.habla && m !== j.jefe) frasesPendientes.push({ txt: m.habla, x: px, y: py - 95 * esc, a: Math.min(1, ((m as any).hablaT ?? 1) / 0.6) });
 }
 
@@ -1615,10 +1743,14 @@ function dibujarLuz(j: Juego, t: number) {
   // clave baja: la antorcha del héroe ya no abre la oscuridad del todo (el misterio vuelve); en el pueblo casi no hay
   // oscuridad y en las mazmorras más negras se deja un poco más para que el héroe no se pierda. Su radio no cambia
   const kHeroe = z.tipo === 'pueblo' ? 0.75 : z.oscuridad >= 0.9 ? 0.6 : 0.52;
+  if ((window as any).__lucesDbgOn) (window as any).__lucesDbg = luces.map((l) => [Math.round(l.x), Math.round(l.y), Math.round(l.r), l.c, +(+l.k).toFixed(2), l.blanca ? 1 : 0, (l as any).id ?? '']);
   for (const l of luces) {
     const cy = l.y - Math.min(40, l.h * 0.45);
     hueco(l.x, cy, l.r, l.blanca ? kHeroe : Math.min(0.85, 0.5 + l.k * 0.4));
-    if (!l.blanca) tinte(l.x, l.y - Math.min(30, l.h * 0.3), l.r * 0.85, `rgb(${l.c[0]},${l.c[1]},${l.c[2]})`, Math.min(0.5, 0.18 + l.k * 0.28));
+    // (4 dic) la luz que lleva el héroe encima (la del arma viva en la mano, el aura legendaria) tiñe el piso, no a él: sumada entera
+    // sobre su cuerpo, el oro blanco y la placa clara salían lilas (el rayo) o rosados (la sangre) y no se parecían al muñeco.
+    // `__tinteHeroeFuerte` lo de antes
+    if (!l.blanca) tinte(l.x, l.y - Math.min(30, l.h * 0.3), l.r * 0.85, `rgb(${l.c[0]},${l.c[1]},${l.c[2]})`, Math.min(0.5, 0.18 + l.k * 0.28) * ((l as any).de === j.heroe && !(window as any).__tinteHeroeFuerte ? 0.3 : 1));
   }
   ctx.drawImage(luz, 0, 0);
   // (de día el piso ya es claro: el tinte de las luces sumado entero lo quemaba a blanco, así que baja con la claridad)

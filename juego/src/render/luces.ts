@@ -112,7 +112,9 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   if (gv && eg >= 0 && eg < 0.16) { const [ox, oy] = aPant(0, 0); L.push({ x: ox + gv.x, y: oy + gv.y, h: 30, r: 110, c: gv.c, k: 0.75 * (1 - eg / 0.16), sinSombra: true }); }
   // equipo legendario: el héroe mismo da una luz de su color
   const au = auraEquipo(h.d.equipo as any);
-  if (au) L.push({ x: hx, y: hy, h: 45, r: 110 + au.k * 70, c: au.color, k: (0.35 + au.k * 0.35) * (0.85 + Math.sin(t * 3) * 0.15), de: h, sinSombra: true });
+  // (4 dic) a media fuerza y a ras del piso: con seis piezas legendarias la luz a la altura del pecho teñía al héroe entero del color
+  // del tema (morado el oscuro, rosado el de sangre) y lo lavaba; ahora alumbra el piso y apenas el cuerpo. `__auraFuerte` lo de antes
+  if (au && !(window as any).__sinAura) { const fu = (window as any).__auraFuerte; L.push({ x: hx, y: hy, h: fu ? 45 : 10, r: 110 + au.k * 70, c: au.color, k: (fu ? 0.35 + au.k * 0.35 : 0.16 + au.k * 0.14) * (0.85 + Math.sin(t * 3) * 0.15), de: h, sinSombra: true }); }
   // las piezas ancla (la catedral) tapan las luces que quedan detrás: sin esto un farol del otro lado pinta la torre
   const tapan: { x0: number; y0: number; x1: number; y1: number; prof: number }[] = [];
   for (const sa of z.salidas) for (const p of sa.piezas ?? []) {

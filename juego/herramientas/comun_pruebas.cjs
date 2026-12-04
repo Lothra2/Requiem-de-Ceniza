@@ -16,7 +16,7 @@ async function entrar(vista, clase, nivel, URL = process.env.URL || 'http://127.
   const tactil = !/^pc/.test(vista);
   const tap = async (x, y) => { if (tactil) await p.touchscreen.tap(L.l + x * L.k, L.t + y * L.k); else await p.mouse.click(L.l + x * L.k, L.t + y * L.k); };
   // el menú de la portada: Continuar entra directo con el héroe guardado
-  { const c = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); await tap(c[0], c[1]); }
+  { let c = null; for (let i = 0; i < 100 && !c; i++) { c = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); if (!c) await p.waitForTimeout(200); } await tap(c[0], c[1]); }
   for (let i = 0; i < 80; i++) { await p.waitForTimeout(400); const e = await p.evaluate(() => window.__estado()); if (e === 'juego') break; if (e === 'entreacto') await tap(L.W / 2, L.H / 2); }
   return { b, p, L, tap, errs, tactil };
 }

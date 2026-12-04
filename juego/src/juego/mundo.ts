@@ -54,6 +54,7 @@ export type Dir = 's' | 'so' | 'o' | 'no' | 'n' | 'ne' | 'e' | 'se';
 export type Accion = 'quieto' | 'caminar' | 'correr' | 'atacar' | 'lanzar' | 'herido' | 'morir';
 import { SENSACION, sensacionDe } from './sensacion';
 import { golpeEnClase, zancadaClase, golpesClase } from './anim';
+import { soltarPoder } from '../render/peso_poder'; // (el respiro de cámara al soltar un poder: solo de lo que se ve)
 // (reglas de Diablo 2, 29 nov 2026: inmunidades, maldiciones al héroe, aguante, cambio de arma, cadáver, una sola vida y el Ceniciento)
 import { asignarInmunidad, resMonstruo, inmuneGolpe, vigilarQuiebres } from './inmunes';
 import { componerSueno } from './sueno_coro';
@@ -990,7 +991,9 @@ function avanzarManiobra(j: Juego, m: Monstruo, mn: Maniobra, dt: number) {
       m.dir = dirDe(Math.cos(mn.ang), Math.sin(mn.ang)); m.acc = 'quieto';
       const bx = m.x - Math.cos(mn.ang) * 0.55 * dt, by = m.y - Math.sin(mn.ang) * 0.55 * dt; if (pasable(j.zona, bx, by)) { m.x = bx; m.y = by; }
       // (el paso atrás de la carga: los pies se mueven, no se corre el cuadro quieto)
-      if (mn.tipo === 'embestida') { m.acc = 'caminar'; m.recorrido = (m.recorrido ?? 0) + 0.55 * dt; (m as any).rumbo = mn.ang + Math.PI; (m as any).accVis = 'caminar'; }
+      // (pies sin deslizar: el paso atrás es el paso hacia atrás, el ciclo al revés mirando al frente; antes iba hacia adelante
+      // mientras el cuerpo retrocedía y los pies patinaban el doble. `__piesViejos` lo de antes)
+      if (mn.tipo === 'embestida') { m.acc = 'caminar'; const atras = !(window as any).__piesViejos; m.recorrido = (m.recorrido ?? 0) + (atras ? -0.55 : 0.55) * dt; (m as any).rumbo = atras ? mn.ang : mn.ang + Math.PI; (m as any).accVis = 'caminar'; }
       if (R() < dt * 14) particulas(j, m.x, m.y, 1, 'humo', '#6a5a48', 0.5, 4);
     } else { m.acc = lanza ? 'lanzar' : 'atacar'; m.dur = mn.aviso / 0.5; m.t = mn.t; if (mn.tipo === 'abanico') { mn.ang = Math.atan2(obj.y - m.y, obj.x - m.x); m.dir = dirDe(Math.cos(mn.ang), Math.sin(mn.ang)); } }
     m.destello = Math.max(m.destello, k > 0.75 ? 0.05 : 0);
@@ -2263,17 +2266,61 @@ export function girarHacia(e: Ent, dx: number, dy: number, dt: number, paso = PA
  * Un paso hacia (tx, ty). El cuerpo tiene peso: arranca al 40 % y llega a su velocidad en ~0.16 s, afloja mientras se da
  * vuelta y, si es el final del camino (`ultimo`), frena en la última media casilla en vez de clavarse.
  */
+/**
+ * Hacia dónde camina el héroe: uno de los rumbos que se dibujan (16, u 8 si el paso fino de esa acción no está pintado todavía).
+ * Sigue en el que va mientras el destino no se le corra más de medio rumbo y 4° (si no, iría cambiando de cuadro a cada paso) y
+ * gira de a un rumbo cada 20 ms (media vuelta en 0,16 s): al dar la vuelta traza la curva mirando siempre hacia donde va.
+ */
+function marchaHeroe(e: Ent, dx: number, dy: number, dt: number, t: number): [number, number] | null {
+  // (cuántos rumbos tiene pintados lo dice el dibujo, render/escena.ts; sin él, la simulación sin pantalla, camina libre)
+  const o = e as any, G = globalThis as any, acc = o.acc === 'correr' ? 'correr' : 'caminar';
+  const n = e.tipo === 'heroe' ? G.__rumbosHeroe?.(acc) : (G.__marchaMonstruos === false ? undefined : G.__rumbosCuerpo?.(o.def?.sprite, acc));
+  if (!n) return null;
+  const paso = (Math.PI * 2) / n;
+  const a = Math.atan2(dy, dx), dif = (b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  const ki = Math.round(a / paso);
+  if (o.marchaN !== n || o.marchaK === undefined || o.tMarcha === undefined || t - o.tMarcha > 0.25 || t < o.tMarcha) { o.marchaK = ki; o.marchaN = n; o.marchaT = 0; }
+  o.tMarcha = t;
+  let kq = o.marchaK as number;
+  const d = dif(kq * paso);
+  // (cambia de rumbo solo si el destino se le corre de verdad: más de medio rumbo y 4°, y a más de 0,3 casillas de la línea por la
+  // que va, o más de un rumbo entero. Si no, cerca del destino zigzagueaba de un rumbo al otro cada pocos pasos)
+  const lejosLinea = Math.abs(Math.cos(kq * paso) * dy - Math.sin(kq * paso) * dx) > 0.3;
+  if ((Math.abs(d) > paso / 2 + (4 * Math.PI) / 180 && lejosLinea) || Math.abs(d) > paso * 1.02) {
+    o.marchaT = (o.marchaT ?? 0) - dt;
+    if (o.marchaT <= 0) { kq += d > 0 ? 1 : -1; o.marchaT = e.tipo === 'heroe' ? 0.02 : 0.03; }
+  } else o.marchaT = 0;
+  o.marchaK = kq;
+  return [Math.cos(kq * paso), Math.sin(kq * paso)];
+}
 function moverHacia(j: Juego, e: Ent, tx: number, ty: number, vel: number, dt: number, ultimo = false): boolean {
   const dx = tx - e.x, dy = ty - e.y, l = Math.hypot(dx, dy);
   if (l < 0.05) return true;
   if (j.t - (e.tMov ?? -9) > 0.12) e.impulso = 0.4;
   const S = sensacionDe(e);
   e.impulso = Math.min(1, (e.impulso ?? 0.4) + (dt / S.arranque) * 0.6); e.tMov = j.t;
-  const falta = girarHacia(e, dx, dy, dt, S.giro);
+  // (el héroe mira y camina por uno de sus rumbos pintados: el giro sigue a ese rumbo, no al destino, ver `marchaHeroe`)
+  const conMarcha = e.tipo !== 'npc' && !(window as any).__marchaLibre && !(window as any).__piesViejos, o = e as any;
+  let marcha = conMarcha && l > 0.3 ? marchaHeroe(e, dx, dy, dt, j.t) : null;
+  // (la última media casilla: sigue por el mismo rumbo hasta quedar a la par del destino, sin torcer de lado para clavarlo;
+  // queda a lo sumo a 0,08 casillas de donde se tocó. `__puntaLibre` lo de antes)
+  let alCabo = -1;
+  if (!marcha && conMarcha && !(window as any).__puntaLibre && o.marchaK !== undefined && o.marchaN && j.t - (o.tMarcha ?? -9) < 0.25) {
+    const pa = (Math.PI * 2) / o.marchaN, u: [number, number] = [Math.cos(o.marchaK * pa), Math.sin(o.marchaK * pa)];
+    alCabo = dx * u[0] + dy * u[1]; if (alCabo <= 0.02) return true;
+    marcha = u; o.tMarcha = j.t;
+  }
+  const falta = marcha ? girarHacia(e, marcha[0], marcha[1], dt, S.giro) : girarHacia(e, dx, dy, dt, S.giro);
   let k = e.impulso * (falta >= 2 ? 0.5 : falta === 1 ? 0.8 : 1);
   if (ultimo && l < 0.5) k *= Math.max(0.45, l / 0.5);
-  const paso = Math.min(l, vel * k * dt);
-  const nx = e.x + (dx / l) * paso, ny = e.y + (dy / l) * paso;
+  const paso = Math.min(alCabo >= 0 ? alCabo : l, vel * k * dt);
+  // (pies sin deslizar, Rick: "cuando camina a sus 16 posiciones desliza de lado, quiero que se mueva a donde es". El cuerpo se
+  // dibuja en 16 rumbos y caminaba en cualquiera: hasta 11° de lado, y hasta 33° mientras el paso fino no estaba pintado. El
+  // héroe camina hacia donde mira el cuadro que se ve, `marchaHeroe`. `__marchaLibre` lo de antes)
+  // (si por su rumbo pintado se mete contra un muro o una esquina, ese paso va derecho al destino: nunca se traba por mirar bien)
+  if (marcha && !lineaPasable(j.zona, e.x, e.y, e.x + marcha[0] * Math.min(l, 1.2), e.y + marcha[1] * Math.min(l, 1.2))) marcha = null;
+  const [ux, uy] = marcha ?? [dx / l, dy / l];
+  const nx = e.x + ux * paso, ny = e.y + uy * paso;
   const x0 = e.x, y0 = e.y;
   if (pasable(j.zona, nx, ny)) { e.x = nx; e.y = ny; }
   else if (pasable(j.zona, nx, e.y)) e.x = nx;
@@ -2282,7 +2329,7 @@ function moverHacia(j: Juego, e: Ent, tx: number, ty: number, vel: number, dt: n
   e.recorrido = (e.recorrido ?? 0) + Math.hypot(e.x - x0, e.y - y0);
   // hacia dónde va de verdad (el héroe se dibuja en 16 rumbos al caminar: ver escena)
   if (e.x !== x0 || e.y !== y0) (e as any).rumbo = Math.atan2(e.y - y0, e.x - x0);
-  return l <= paso + 0.01;
+  return (alCabo >= 0 ? alCabo : l) <= paso + 0.01;
 }
 
 function actualizarHeroe(j: Juego, dt: number) {
@@ -2364,7 +2411,7 @@ function actualizarHeroe(j: Juego, dt: number) {
   if (h.acc === 'atacar' || h.acc === 'lanzar' || h.acc === 'herido') {
     const cb = (h as any).combo3 as { i: number; t: number[]; remate: boolean } | null;
     if (cb && h.acc === 'atacar') { while (cb.i < cb.t.length && h.t >= cb.t[cb.i]) { resolverHabilidad(j, cb.i, cb); cb.i++; } if (cb.i >= cb.t.length) h.golpeo = true; }
-    else if ((h.acc === 'atacar' || h.acc === 'lanzar') && !h.golpeo && h.t >= h.golpeEn) { h.golpeo = true; resolverHabilidad(j); if (h.acc === 'atacar') romperCerca(j); }
+    else if ((h.acc === 'atacar' || h.acc === 'lanzar') && !h.golpeo && h.t >= h.golpeEn) { h.golpeo = true; resolverHabilidad(j); if (h.acc === 'atacar') romperCerca(j); else soltarPoder(j); }
     if (h.t >= h.dur) { h.acc = 'quieto'; h.t = 0; }
     return;
   }
@@ -2387,6 +2434,8 @@ function actualizarHeroe(j: Juego, dt: number) {
 }
 
 function actualizarMonstruo(j: Juego, m: Monstruo, dt: number) {
+  // (pruebas: t2910 y t2911 mueven el cuerpo a mano; la lógica no lo toca)
+  if ((m as any).__banco) return;
   // (red de seguridad: una posición que no es número rompía el dibujo en cada cuadro; vuelve a la última buena o a su sitio)
   if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) { const b = (m as any).bueno; m.x = b ? b[0] : m.ox; m.y = b ? b[1] : m.oy; m.camino = null; } else (m as any).bueno = [m.x, m.y];
   m.t += dt; m.destello = Math.max(0, m.destello - dt);
@@ -2403,7 +2452,10 @@ function actualizarMonstruo(j: Juego, m: Monstruo, dt: number) {
   // lo que se ve: entre quieto y caminar hace falta un mínimo de 0.2 s en cada estado (sin vaivén de un cuadro a otro)
   const o = m as any; o.tVis = (o.tVis ?? 0) + dt;
   const suave = (a: string) => a === 'quieto' || a === 'caminar' || a === 'correr';
-  if (o.accVis !== m.acc) { if (!(suave(m.acc) && suave(o.accVis ?? '') && o.tVis < 0.2)) { o.accVis = m.acc; o.tVis = 0; } }
+  // (pies sin deslizar: echar a andar se ve al toque; si no, durante esos 0,2 s el cuerpo se corría con el reposo de pie. Lo que
+  // sostiene el mínimo es pararse: quieto el paso no avanza, así que no patina. `__accVisViejo` lo de antes)
+  const arranca = !(window as any).__accVisViejo && !(window as any).__piesViejos && o.accVis === 'quieto' && (m.acc === 'caminar' || m.acc === 'correr');
+  if (o.accVis !== m.acc) { if (arranca || !(suave(m.acc) && suave(o.accVis ?? '') && o.tVis < 0.2)) { o.accVis = m.acc; o.tVis = 0; } }
 }
 function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   const h = j.heroe;

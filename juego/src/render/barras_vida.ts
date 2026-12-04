@@ -16,6 +16,8 @@
 // suavizado por barra (sin saltos entre cuadros) y un margen más ancho para soltar la pila que para armarla (no tiembla en el
 // borde). `__barrasEncimadas` vuelve a lo de antes (sin apilar), `__barrasChicas` al tamaño de antes.
 import { gemasInmune } from './reglas_mundo';
+import { mascaraDe, arribaCuerpo } from './electro';
+import { imgDe, type Cuadro } from '../motor/assets';
 import { ctx, W, H } from '../nucleo/lienzo';
 import type { Juego, Monstruo } from '../juego/mundo';
 
@@ -27,6 +29,21 @@ interface Estado { k: number; tras: number; trasT: number; golpeT: number; a: nu
 const estados = new WeakMap<Monstruo, Estado>();
 const medida = { t: -1e9, k: 1 };
 const pendientes: { m: Monstruo; x: number; y: number }[] = [];
+
+/**
+ * Cuánto sube la cabeza sobre los pies en el cuadro del reposo (puntos del cuadro). Lo de siempre es el alto del cuadro (`ay`).
+ * En el modo B los cuerpos del 3D llevan el arma de asta parada en el reposo (el guardia, los lanceros, los de báculo): el
+ * cuadro llega a la punta y la barra quedaba 25 a 30 puntos sobre la cabeza. Ahí la cabeza es la primera fila de la silueta
+ * con un ancho de cuerpo (un tercio del más ancho; el asta o la vara son de 2 o 3 puntos). `__barraAlturaVieja` lo de antes.
+ */
+const cabezas = new WeakMap<object, number>();
+export function altoCabeza(fq: Cuadro | undefined, q: { ay: number }): number {
+  const b = fq ?? q;
+  if ((globalThis as any).__modoAnim !== 'b' || (window as any).__barraAlturaVieja || !fq || !imgDe(fq)) return b.ay;
+  const ya = cabezas.get(fq); if (ya !== undefined) return ya;
+  const M = mascaraDe(fq); if (!M) return b.ay;
+  const r = fq.ay - arribaCuerpo(M); cabezas.set(fq, r); return r;
+}
 
 /** Lo llama escena.ts al pintar un monstruo o un invocado vivo: dónde queda su cabeza en el mundo visible. */
 export function anotarBarra(m: Monstruo, x: number, y: number) {

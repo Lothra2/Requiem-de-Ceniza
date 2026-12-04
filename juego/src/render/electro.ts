@@ -141,7 +141,40 @@ export function dibujarElectro(ctx: CanvasRenderingContext2D, id: number, q: Cua
 
 /** Dónde empieza la cabeza del cuerpo en pantalla (el punto más alto de su silueta), o null si todavía no se leyó. */
 export function cabezaDe(q: Cuadro, py: number, esc: number): number | null {
-  const M = mascaraDe(q); return M ? py - (q.ay - M.arriba) * esc : null;
+  const M = mascaraDe(q); return M ? py - (q.ay - arribaCuerpo(M)) * esc : null;
+}
+/**
+ * La fila más alta del cuerpo. Lo de siempre es la punta de la silueta. En el modo B el arma de asta o la vara van paradas en
+ * el reposo y la punta de la silueta era la del asta: las estrellas del aturdido y la mira de la presa flotaban sobre el arma.
+ * Ahí es la primera fila con un ancho de cuerpo (un tercio del más ancho). `__barraAlturaVieja` lo de antes.
+ */
+const arribas = new WeakMap<Mascara, number>();
+export function arribaCuerpo(M: Mascara): number {
+  if ((globalThis as any).__modoAnim !== 'b' || (globalThis as any).__barraAlturaVieja) return M.arriba;
+  const ya = arribas.get(M); if (ya !== undefined) return ya;
+  // el eje del cuerpo: el medio de lo que hay en los dos tercios de abajo. Desde la fila más ancha se sube por el tramo continuo
+  // que pasa por el eje mientras no se angoste de golpe: el asta que sale de la cabeza mide 3 a 5 puntos contra los 9 a 15 del
+  // yelmo de abajo (se corta ahí); el cuello contra los hombros se angosta menos
+  const alto = M.abajo - M.arriba + 1, y0 = M.arriba + Math.floor(alto / 3);
+  let sx = 0, n = 0; for (let y = y0; y <= M.abajo; y++) for (let x = 0; x < M.w; x++) if (M.a[y * M.w + x]) { sx += x; n++; }
+  if (!n) { arribas.set(M, M.arriba); return M.arriba; }
+  const cx = Math.round(sx / n);
+  let px = cx;
+  const tramo = (y: number) => {
+    let c = -1; for (const d of [0, 1, -1, 2, -2, 3, -3]) { const x = px + d; if (x >= 0 && x < M.w && M.a[y * M.w + x]) { c = x; break; } }
+    if (c < 0) return 0; let a = c, b = c; while (a > 0 && M.a[y * M.w + a - 1]) a--; while (b < M.w - 1 && M.a[y * M.w + b + 1]) b++;
+    px = (a + b) >> 1; return b - a + 1;
+  };
+  const anchos = new Map<number, number>();
+  let yMax = M.abajo, wMax = 0; for (let y = y0; y <= M.abajo; y++) { px = cx; const w = tramo(y); if (w > wMax) { wMax = w; yMax = y; } }
+  px = cx; let r = yMax;
+  for (let y = yMax; y >= M.arriba; y--) {
+    const w = tramo(y); anchos.set(y, w);
+    const abajo3 = anchos.get(y + 3) ?? w;
+    if (w <= 3 || w < 0.35 * abajo3) break;
+    r = y;
+  }
+  arribas.set(M, r); return r;
 }
 
 // El frío y el veneno también van sobre la silueta de verdad: fx_congelado traía una figura humana oscura y

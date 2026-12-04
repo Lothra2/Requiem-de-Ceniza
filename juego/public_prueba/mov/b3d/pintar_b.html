@@ -297,10 +297,18 @@ window.__armar = (def) => {
       if (reg === 'pierna' && /botas_altas|sabatones/.test(pe.tipo)) ropa(pe.mat);
       if (reg === 'pierna' && pe.tipo === 'botas' && c.y < 0.36) ropa(pe.mat);
     }
+    // (4 dic) los guantes y las botas que caen con su puño y su caña, y el ribete de la rareza (bronce o acero lo mágico, oro o plata
+    // lo raro: `ribete` de trajes.ts) en el borde; la cota teñida con su grano de anillas. `__ribeteViejo` lo de antes
+    if (!window.__ribeteViejo && cu.presentacion) {
+      const ax = Math.abs(c.x);
+      if (reg === 'antebrazo' && ma && /guantes|vendas/.test(ma.tipo) && ax > 0.69) ropa(ma.ribete && ax < 0.715 ? ma.ribete : ma.mat, 0.04);
+      if (reg === 'antebrazo' && ma && /brazales|guanteletes/.test(ma.tipo) && ma.ribete && ax > 0.55 && ax < 0.585) ropa(ma.ribete, 0.06);
+      if (pe && pe.ribete && reg === 'pierna' && (pe.tipo === 'botas' ? c.y > 0.325 && c.y < 0.36 : /botas_altas|sabatones/.test(pe.tipo) && c.y > 0.47 && c.y < 0.515)) ropa(pe.ribete, 0.06);
+    }
     // el cinto
     if (eq.cinturon && (reg === 'torso' || reg === 'cadera') && Math.abs(c.y - 0.975) < 0.03) ropa(eq.cinturon.mat, 0.05);
     // grano y roturas
-    if (m === 'cu_malla') t += (((Math.floor(c.y * 60) + Math.floor((c.x + c.z) * 60)) & 1) ? 0.08 : -0.06);
+    if (m === 'cu_malla' || (!window.__ribeteViejo && cu.presentacion && /^cu_tinte_malla/.test(m))) t += (((Math.floor(c.y * 60) + Math.floor((c.x + c.z) * 60)) & 1) ? 0.08 : -0.06);
     if (to && to.tipo === 'placas' && m === to.mat && reg === 'torso') t += Math.floor(c.y * 18) % 2 ? 0.08 : -0.04;
     if (to && to.tipo === 'harapos' && m === to.mat && r_() < 0.22) { m = piel; fl = 4; }
     if (to && to.tipo === 'cuero_tachonado' && m === to.mat && r_() < 0.07) m = 'hierro';
@@ -873,7 +881,8 @@ function armar(H, P) {
   if (a && a.tipo !== 'garras' && a.tipo !== 'puno' && a.tipo !== 'nada') {
     const arco = a.tipo === 'arco';
     const s = 'r'; const pf = puno(P, s);
-    const { g, largo, mats } = armaGeo(a);
+    // (4 dic, héroes) la hoja de hierro oxidado lleva el filo de acero: toda parda se leía como un palo de madera (`__filoOxido`)
+    const { g, largo, mats } = armaGeo(H.cu.presentacion && !window.__filoOxido && /oxido/.test(a.mat || '') ? { ...a, filoMat: 'hierro' } : a);
     // la hoja sale del lado del pulgar y se inclina hacia donde sigue el antebrazo; las astas van casi a lo largo del brazo
     const asta = /baculo|lanza|alabarda|guadana/.test(a.tipo);
     // (HB) la ballesta del héroe va como se empuña: la caja a lo largo del antebrazo hacia adelante y las palas de lado (antes salía
@@ -913,6 +922,25 @@ function armar(H, P) {
       add(cuerpo, iz.mat || 'cu_tela_blanca', 0.05); add(filo, iz.borde || 'cu_oro', 0.05, 1);
       if (iz.cruz) { const zc = 0.042; add(caja(0.05, 0.42, 0.01).translate(0, -0.03, zc), iz.cruz, 0, 1); add(caja(0.3, 0.05, 0.01).translate(0, 0.09, zc - 0.012), iz.cruz, 0, 1); }
       grupo.rotation.set(Math.PI / 2, 0, Math.PI, 'ZYX'); grupo.position.copy(c); H.raiz.add(grupo); grupo.updateMatrixWorld(true); H.hueso.lowerarm_l.attach(grupo);
+    } else if (/escudo/.test(iz.tipo) && !window.__escudoPlano && H.cu.presentacion) { // (solo los héroes: los enemigos se hornean aparte)
+      // (4 dic) los escudos que caen, parados en el antebrazo como el de lágrima (la cara hacia afuera, la punta hacia la mano). Antes
+      // la rodela iba echada como un plato y la cometa como una flecha azul a lo largo del brazo. `__escudoPlano` lo de antes
+      const la = P('lowerarm_l'), h = P('hand_l'); const c = la.clone().lerp(h, 0.42).add(V(0, 0.075, 0));
+      const t = iz.tipo, grupo = new THREE.Group();
+      const add = (g, mat, tono = 0, fl = 0) => { const m = new THREE.Mesh(conColor(g, cod(mat, tono, fl)), MAT_ID); grupo.add(m); };
+      const forma = new THREE.Shape();
+      if (t === 'escudo_cometa') { forma.moveTo(-0.17, 0.26); forma.quadraticCurveTo(0, 0.31, 0.17, 0.26); forma.lineTo(0.15, -0.06); forma.quadraticCurveTo(0.08, -0.24, 0, -0.42); forma.quadraticCurveTo(-0.08, -0.24, -0.15, -0.06); forma.lineTo(-0.17, 0.26); }
+      else if (/torre|pavés|paves|muro/.test(t)) { forma.moveTo(-0.2, 0.34); forma.lineTo(0.2, 0.34); forma.lineTo(0.2, -0.3); forma.quadraticCurveTo(0, -0.38, -0.2, -0.3); forma.lineTo(-0.2, 0.34); }
+      else if (/heater|calor|templo|lagrima|lágrima/.test(t)) { forma.moveTo(-0.2, 0.24); forma.lineTo(0.2, 0.24); forma.quadraticCurveTo(0.21, -0.06, 0, -0.33); forma.quadraticCurveTo(-0.21, -0.06, -0.2, 0.24); }
+      else forma.absarc(0, 0, /rodela|broquel|pequen/.test(t) ? 0.17 : 0.22, 0, Math.PI * 2, false); // (redondo: rodela, broquel, de madera...)
+      const cuerpo = new THREE.ExtrudeGeometry(forma, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 14 });
+      const filo = new THREE.ExtrudeGeometry(forma, { depth: 0.02, bevelEnabled: false, curveSegments: 14 }); filo.scale(1.07, 1.05, 1); filo.translate(0, 0, -0.006);
+      for (const g of [cuerpo, filo]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.3 * (p.getX(i) * p.getX(i) + (t === 'escudo_cometa' ? 0 : 0.6 * p.getY(i) * p.getY(i)))); g.computeVertexNormals(); }
+      add(cuerpo, iz.mat || 'madera', 0.04); add(filo, iz.mat2 || iz.borde || 'hierro', 0.05, 1);
+      // el umbo (o la cruz de refuerzo de la cometa)
+      if (t === 'escudo_cometa') { add(caja(0.035, 0.5, 0.012).translate(0, -0.06, 0.04), iz.mat2 || 'hierro', 0.05, 1); add(caja(0.26, 0.035, 0.012).translate(0, 0.14, 0.035), iz.mat2 || 'hierro', 0.05, 1); }
+      else add(esfera(0.055, 1, 1, 0.5, 8).translate(0, 0, 0.03), iz.mat2 || 'hierro', 0.1, 1);
+      grupo.rotation.set(Math.PI / 2, 0, Math.PI, 'ZYX'); grupo.position.copy(c); H.raiz.add(grupo); grupo.updateMatrixWorld(true); H.hueso.lowerarm_l.attach(grupo);
     } else if (/escudo/.test(iz.tipo)) {
       const la = P('lowerarm_l'), h = P('hand_l'); const c = la.clone().lerp(h, 0.55).add(V(0, 0.07, 0));
       const cometa = iz.tipo === 'escudo_cometa';
@@ -935,7 +963,7 @@ function armaGeo(a) {
   if (t === 'espada' || t === 'mandoble' || t === 'cimitarra' || t === 'daga') {
     const k = t === 'mandoble' ? 1.3 : t === 'daga' ? 0.45 : 0.82; largo = 0.86 * k + 0.08;
     add(caja(0.042 * (t === 'mandoble' ? 1.2 : 1), 0.86 * k, 0.012), m, V(0, 0.08 + 0.43 * k, 0), [0, 0, t === 'cimitarra' ? 0.12 : 0], [1, 1, 1], 0.1, 1);
-    add(caja(0.012, 0.8 * k, 0.018), m, V(0, 0.08 + 0.4 * k, 0), [0, 0, 0], [1, 1, 1], -0.15, 1);
+    add(caja(0.012, 0.8 * k, 0.018), a.filoMat || m, V(0, 0.08 + 0.4 * k, 0), [0, 0, 0], [1, 1, 1], a.filoMat ? 0.1 : -0.15, 1);
     add(caja(0.22 * Math.min(1, k + 0.2), 0.03, 0.035), a.guarda || 'hierro', V(0, 0.07, 0), [0, 0, 0], [1, 1, 1], 0, 1);
     add(caja(0.032, t === 'mandoble' ? 0.26 : 0.15, 0.032), a.mango || 'cu_cuero', V(0, -0.03 * k, 0), [0, 0, 0], [1, 1, 1], 0, 1);
     add(esfera(0.03, 1, 1, 1, 6), a.guarda || 'hierro', V(0, t === 'mandoble' ? -0.17 : -0.1, 0), [0, 0, 0], [1, 1, 1], 0, 1);
@@ -1013,6 +1041,10 @@ function armaGeo(a) {
   } else if (t === 'hoz') { // el garfio de abordaje: asta corta, el gancho y la púa
     largo = 0.85; add(cil(0.018, 0.016, 0.9, 6), mg, V(0, 0.32, 0), [0, 0, 0], [1, 1, 1], 0, 1);
     add(toro(0.12, 0.02, 10, Math.PI * 1.25), m, V(0.1, 0.78, 0), [0, 0, -0.3], [1, 1, 1], 0.05, 1); add(cono(0.02, 0.16, 4), m, V(0, 0.86, 0), [0, 0, 0], [1, 1, 0.5], 0.1, 1);
+  } else if (t === 'frasco' && !window.__armaTipoCrudo) { // (4 dic) el frasco del alquimista que cae: vidrio panzón, cuello, corcho y lo de adentro
+    largo = 0.24; add(esfera(0.06, 1, 1.1, 1, 10), 'vidrio', V(0, 0.1, 0), [0, 0, 0], [1, 1, 1], 0.08, 1);
+    add(esfera(0.05, 1, 0.9, 1, 8), a.gema || 'fuego_verde', V(0, 0.09, 0), [0, 0, 0], [1, 1, 1], 0, 2);
+    add(cil(0.018, 0.022, 0.07, 8), 'vidrio', V(0, 0.18, 0), [0, 0, 0], [1, 1, 1], 0.05, 1); add(cil(0.02, 0.018, 0.03, 8), 'madera', V(0, 0.225, 0), [0, 0, 0], [1, 1, 1], 0, 1);
   } else if (t === 'campanita') { // la campanita de mano de los ahogados
     largo = 0.3; add(cil(0.014, 0.016, 0.16, 6), mg === 'madera' ? 'madera_vieja' : mg, V(0, 0.05, 0), [0, 0, 0], [1, 1, 1], 0, 1);
     const pr = []; for (let k = 0; k <= 8; k++) { const q = k / 8; pr.push(new THREE.Vector2(0.03 + 0.06 * q * q, -q * 0.13)); } const gb = new THREE.LatheGeometry(pr, 12); gb.translate(0, 0.27, 0); gb.rotateZ(Math.PI); gb.translate(0, 0.42, 0); L.push([gb, m, 0.05, 1]);

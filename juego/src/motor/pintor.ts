@@ -40,6 +40,10 @@ export let cambioVisible = -10;
 /** Los cuadros pintados solo si son de esta firma (para no mostrar el héroe anterior mientras se pinta el nuevo). */
 export const cuadrosDeFirma = (firma: string, acc: string, dir: string) => (firma === firmaVivos ? cuadrosVivos(acc, dir) : nuevosVivos && firma === firmaActual ? nuevosVivos.get(acc + '/' + dir) ?? null : null);
 let firmaVivos = '';
+export const firmaVivosAhora = () => firmaVivos; /*sin huella*/
+/** (B) lo que va pintado de cada rumbo, aunque falten cuadros: render/heroe_veraz.ts lo muestra antes que otro rumbo */ /*sin huella*/
+const parcialesB = new Map<string, Cuadro[]>(); /*sin huella*/
+export const parcialB = (firma: string, acc: string, dir: string) => (firma === firmaActual ? parcialesB.get(acc + '/' + dir) ?? null : null); /*sin huella*/
 export const cuadrosVivos = (acc: string, dir: string) => (accListas.has(acc) ? nuevosVivos?.get(acc + '/' + dir) : null) ?? vivos?.get(acc + '/' + dir) ?? (vivos ? null : nuevosVivos?.get(acc + '/' + dir)) ?? null;
 
 const lienzoDe = (data: any, w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), w, h), 0, 0); return c; };
@@ -83,7 +87,10 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   if (firma === firmaActual && (firma !== 'base' || claseFina === clase)) return;
   firmaActual = firma; claseFina = clase;
   const yo = ++trabajo;
+  // (4 dic) lo que iba pintado del equipo anterior no es de esta firma: cuadrosDeFirma lo daba como del nuevo mientras arrancaba /*sin huella*/
+  if (!(globalThis as any).__nuevosViejos) { nuevosVivos = null; accListas.clear(); parcialesB.clear(); } /*sin huella*/
   for (const o of obreros) o.terminate();
+  ((globalThis as any).__fasesB ??= []).push(['inicio', Math.round(performance.now())]); /*sin huella*/
   obreros = [];
   finos.clear(); firmaFinos = '';
   // (con el equipo de salida se usa lo horneado, pero el paso fino se pinta igual: un héroe nuevo tampoco patina)
@@ -91,6 +98,7 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   const ACCS = accionesClase(clase).length ? accionesClase(clase) : ACCS_BASE;
   const clave = VER + '|' + clase + '|' + firma;
   const cache = await leer(clave);
+  ((globalThis as any).__fasesB ??= []).push(['leido', Math.round(performance.now())]); /*sin huella*/
   if (yo !== trabajo) return;
   const aMapa = (c: Record<string, any[]>) => { const m = new Map<string, Cuadro[]>(); for (const [k, fs] of Object.entries(c)) if (!k.includes('@')) m.set(k, fs.map(aCuadro)); return m; };
   const base12 = Object.fromEntries(ACCS) as Record<string, number>;
@@ -129,7 +137,9 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   // sin nada pintado todavía (partida recién abierta): mostrar el último héroe completo de esta clase en vez del horneado
   if (!vivos) { const ult = ultima(clase); const c2 = ult && ult.startsWith(VER + '|') ? await leer(ult) : null; if (yo !== trabajo) return; if (c2) { vivos = aMapa(c2); firmaVivos = ult!.slice((VER + '|' + clase + '|').length); } }
   // si el equipo cambia varias veces seguidas, esperar a que se quede quieto antes de pintar
+  if ((globalThis as any).__modoAnim === 'b' && !(globalThis as any).__esperaBLarga) await new Promise((r) => setTimeout(r, 150)); else /*sin huella*/
   await new Promise((r) => setTimeout(r, 350));
+  ((globalThis as any).__fasesB ??= []).push(['espera', Math.round(performance.now())]); /*sin huella*/
   if (yo !== trabajo) return;
   // (prueba de movimiento, modo B: el modelo 3D con su equipo y su aspecto, motor/pintor_b.ts)
   if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b') { await pintarConB(yo, clase, cuerpo, equipo, firma, clave, dirPref); return; }
@@ -179,11 +189,23 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
  * el de cerca del inventario y la vigilia, y al final los rumbos finos. Mientras tanto se ve el diseño horneado.
  */
 let ultimoB = 0;
+/** Pone primero el trabajo del B que se ve ahora: lo que se ve ahora del héroe (render/heroe_veraz.ts, `vistaHeroe`) antes que el orden fijo; `__ordenBFijo` lo de antes. */ /*sin huella*/
+function adelantarB<T extends { acc: string; dir: string; clave: string }>(tr: T[], ti: number) { /*sin huella*/
+  const v = (globalThis as any).__vistaHeroeB, D = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se']; /*sin huella*/
+  if (!v || (globalThis as any).__ordenBFijo) return; /*sin huella*/
+  let mejor = ti, pm = 0; /*sin huella*/
+  for (let i = ti; i < tr.length; i++) { const t = tr[i]; if (t.clave.includes('@') || !D.includes(t.dir) || (t.acc !== v.acc && t.acc !== 'quieto')) continue; /*sin huella*/
+    const a = Math.min((D.indexOf(t.dir) - D.indexOf(v.dir) + 8) % 8, (D.indexOf(v.dir) - D.indexOf(t.dir) + 8) % 8); if (a > 1) continue; /*sin huella*/
+    const pr = -1000 + a * 100 + (t.acc === v.acc ? 0 : 1); if (pr < pm) { pm = pr; mejor = i; } } /*sin huella*/
+  if (mejor !== ti) { const [x] = tr.splice(mejor, 1); tr.splice(ti, 0, x); } /*sin huella*/
+} /*sin huella*/
 async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, firma: string, clave: string, dirPref: string) {
   const R = (globalThis as any).__capaB?.recetas?.[clase] as Record<string, any> | undefined; if (!R) return;
   let w: any; try { w = await motorB(); } catch { return; }
   if (yo !== trabajo) return;
+  ((globalThis as any).__fasesB ??= []).push(['motor', Math.round(performance.now())]); /*sin huella*/
   armarSi(w, firma, clase, cuerpo, equipo);
+  ((globalThis as any).__fasesB ??= []).push(['armado', Math.round(performance.now())]); /*sin huella*/
   const D8 = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'], tr: { acc: string; dir: string; g: number; medio?: boolean; clave: string }[] = [];
   const poner = (acc: string, dir: string, g?: number, medio = false, k?: string) => { const c = k ?? acc + '/' + dir; if (R[acc] && !tr.some((t) => t.clave === c)) tr.push({ acc, dir, g: g ?? RUMBO_B[dir], medio, clave: c }); };
   for (const acc of ['quieto', 'caminar', 'correr', 'atacar']) poner(acc, dirPref);
@@ -198,7 +220,9 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
   const faltan: Record<string, number> = {}; for (const t of tr) if (!t.clave.includes('@')) faltan[t.acc] = (faltan[t.acc] ?? 0) + 1;
   const crudos: Record<string, any[]> = {};
   progresoPintura = 0;
+  parcialesB.clear(); /*sin huella*/
   for (let ti = 0; ti < tr.length; ti++) {
+    adelantarB(tr, ti); /*sin huella*/
     const t = tr[ti], rc = R[t.acc], n = rc.n ?? rc.cuadros.length, fs: Cuadro[] = [], cr: any[] = [];
     for (let i = 0; i < n; i++) {
       if (yo !== trabajo) return;
@@ -207,8 +231,10 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
       await new Promise((r) => setTimeout(r, document.hidden ? 0 : ultimoB > 40 ? 10 : 3));
       if (yo !== trabajo) return;
       const t0b = performance.now(); let q; try { armarSi(w, firma, clase, cuerpo, equipo); q = cuadroB(w, rc, i, t.dir, t.g, t.medio); } catch { q = null; } ultimoB = performance.now() - t0b;
+      (globalThis as any).__msBLog?.push([t.clave, i, Math.round(ultimoB), Math.round(performance.now())]); /*sin huella*/
       if (!q?.cv) { fs.push({ img: document.createElement('canvas'), atlas: '', x: 0, y: 0, w: 1, h: 1, ax: 0, ay: 0 } as Cuadro); continue; }
       fs.push({ img: q.cv, atlas: '', x: 0, y: 0, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja ?? undefined } as Cuadro);
+      if (i === 0) parcialesB.set(t.clave, fs); /*sin huella*/
       try { cr.push({ data: q.cv.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja }); } catch { /* sin crudo: no se guarda */ }
       if (q.rel && q.alt) { Object.assign(fs[fs.length - 1], { rel: q.rel, alt: q.alt }); const c0 = cr[cr.length - 1]; if (c0 && c0.w === q.w) try { c0.rel = q.rel.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer; c0.alt = q.alt.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer; } catch { /* nada */ } } /*sin huella*/ // (relieve del B: la luz avanzada)
     }

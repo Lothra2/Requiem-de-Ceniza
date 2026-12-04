@@ -12,6 +12,7 @@ const SALIDA = process.env.CUADROS_B || '/tmp/requiem-pruebas/b/cuadros';
 const PIEZAS = process.env.PIEZAS_B || '/tmp/requiem-pruebas/b/bestias_piezas';
 let CON_VIEJO = {}; try { CON_VIEJO = JSON.parse(fs.readFileSync(path.join(__dirname, 'con_viejo.json'), 'utf8')); } catch { /* sin calibrar */ }
 let LUM_VIEJO = {}; try { LUM_VIEJO = JSON.parse(fs.readFileSync(path.join(__dirname, 'lum_viejo.json'), 'utf8')); } catch { /* sin calibrar */ }
+const BANDERAS = process.env.BANDERAS_B ? process.env.BANDERAS_B.split(',') : undefined; // (window.__xxx de pintar_bestias.html: el antes de cada cambio)
 const RUMBO = { se: 0, s: 45, so: 90, o: 135, no: 180, n: 225, ne: 270, e: 315 };
 const ACCS_SOLO = process.env.ACCS ? process.env.ACCS.split(',') : null;
 const IDS = ['thor_0', 'thor_1', 'thor_2', 'thor_3', 'thor_4', 'thor_5', 'lobo_sombrio', 'lobo_druida', 'oso_pardo', 'perro_infernal', 'jabali_demonio', 'arana_cueva', 'arana_reina', 'escorpion_gigante', 'cangrejo_cripta', 'cangrejo_relicario', 'gusano_de_arena', 'murcielago_gigante', 'dragon_oseo', 'mano_dorada', 'golem_de_piedra'];
@@ -27,7 +28,7 @@ const SUELTA = {
 };
 /** (jefes4) Lo propio de cada bestia para componer: el tope del metal (la mano es de oro: con el tope de 0,56 de la clave baja
  *  del motor quedaba apagada aunque la exposición llegara a 1,45). */
-const META_EXTRA = { mano_dorada: { metalTope: 0.82, metalK: 0.78 }, golem_de_piedra: { piv: 0.68 } }; // (el gólem: casi todo su piso mira a la luz, abrir alrededor del medio lo aclaraba y la exposición caía al tope)
+const META_EXTRA = { mano_dorada: process.env.MANO_VIEJA ? { metalTope: 0.82, metalK: 0.78 } : { metalTope: 0.7, metalK: 0.72 }, golem_de_piedra: { piv: 0.68 } }; // (el gólem: casi todo su piso mira a la luz, abrir alrededor del medio lo aclaraba y la exposición caía al tope)
 /** Dónde nace el golpe: la boca o la garra de adelante (también la boca del gusano, que se tira adelante); el aguijón del escorpión, lo más alto. */
 const GOLPE_ALTO = new Set(['escorpion_gigante']);
 const hashId = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -52,8 +53,8 @@ async function hornear(p, id) {
   // de lum_viejo.py), así se lee igual de bien en la penumbra de una cueva. Entre 0,85 y 1,45 (EXPO=1 la apaga).
   let expo = 1;
   if (process.env.EXPO !== '1' && LUM_VIEJO[id]) {
-    const q = datos.acc.quieto, rumbos8 = Object.fromEntries(Object.entries(RUMBO)), base = { cuadros: [q[0]], rumbos: rumbos8, tam: 400, oyPx: 300, ss: 3, clave: id + '/_expo' };
-    for (let k = 0; k < 3; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo });
+    const q = datos.acc.quieto, rumbos8 = Object.fromEntries(Object.entries(RUMBO)), base = { cuadros: [q[0]], rumbos: rumbos8, tam: 400, oyPx: 300, ss: 3, clave: id + '/_expo', res: process.env.RES_CAL === '0' ? undefined : datos.res?.quieto?.slice(0, 1) } /* (el resplandor también al calibrar: sin él la mano y el relicario salían más claros que el sprite) */;
+    for (let k = 0; k < 3; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, banderas: BANDERAS });
       const l = r.reduce((a, c) => a + c.lum, 0) / r.length; expo = Math.max(0.85, Math.min(1.45, expo * Math.pow(LUM_VIEJO[id] / l, 1.15))); }
     meta.expo = +expo.toFixed(3); console.log('  ', id, 'exposición', meta.expo);
   }
@@ -62,10 +63,10 @@ async function hornear(p, id) {
   let duro = 0;
   if (process.env.DURO && process.env.DURO !== '0') duro = +process.env.DURO;
   else if (process.env.DURO !== '0' && CON_VIEJO[id] && LUM_VIEJO[id]) {
-    const q = datos.acc.quieto, base = { cuadros: [q[0]], rumbos: { ...RUMBO }, tam: 400, oyPx: 300, ss: 3, clave: id + '/_expo' }; duro = 1;
+    const q = datos.acc.quieto, base = { cuadros: [q[0]], rumbos: { ...RUMBO }, tam: 400, oyPx: 300, ss: 3, clave: id + '/_expo', res: process.env.RES_CAL === '0' ? undefined : datos.res?.quieto?.slice(0, 1) } /* (el resplandor también al calibrar: sin él la mano y el relicario salían más claros que el sprite) */; duro = 1;
     // (E3) seis vueltas y el tope en 3,2: con cuatro y 2,6 las arañas, el escorpión y Thor quedaban 10 a 25 puntos de contraste abajo
     const VUELTAS = +(process.env.VUELTAS_DURO || 6), TOPE = +(process.env.DURO_MAX || 3.2);
-    for (let k = 0; k < VUELTAS; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, ...(META_EXTRA[id] || {}) });
+    for (let k = 0; k < VUELTAS; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, duro, banderas: BANDERAS, ...(META_EXTRA[id] || {}) });
       const l = r.reduce((a, c) => a + c.lum, 0) / r.length, c = r.reduce((a, c) => a + c.con, 0) / r.length;
       if (k) console.log('    ', id, 'luz', l.toFixed(1), '/', LUM_VIEJO[id], 'contraste', c.toFixed(1), '/', CON_VIEJO[id]);
       duro = Math.max(1, Math.min(TOPE, duro * Math.pow(CON_VIEJO[id] / c, 0.9))); if (process.env.EXPO !== '1') expo = Math.max(0.75, Math.min(1.45, expo * Math.pow(LUM_VIEJO[id] / l, 1.15))); }
@@ -86,7 +87,7 @@ async function hornear(p, id) {
       res = [];
       // de a pocos cuadros (las respuestas traen los PNG)
       for (let i0 = 0; i0 < cuadros.length; i0 += 4) {
-        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, expo, duro, ...(META_EXTRA[id] || {}), grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente', gemelos: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined });
+        const r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: cuadros.slice(i0, i0 + 4), sangre: sangre && sangre.slice(i0, i0 + 4), res: datos.res?.[acc]?.slice(i0, i0 + 4), S, rumbos, tam, oyPx, ss: 3, clave: id + '/' + acc, i0, expo, duro, banderas: BANDERAS, ...(META_EXTRA[id] || {}), grano: process.env.GRANO ? +process.env.GRANO : undefined, relieve: process.env.RELIEVE ? +process.env.RELIEVE : undefined, golpe: GOLPE_ALTO.has(id) ? 'alto' : 'frente', gemelos: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined });
         for (const c of r) res.push({ ...c, i: c.i + i0 });
       }
       if (!res.some((c) => c.toca)) break; tam = par(tam * 1.3); oyPx = Math.round(oyPx * 1.15);

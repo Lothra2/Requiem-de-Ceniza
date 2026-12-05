@@ -9,6 +9,8 @@ import { teclasRegistro, panelRegistro } from './ui/registro';
 import { ctx, W, H, E, ZM, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, hudForja, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
 import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, precargar, marcarCuadro } from './motor/assets';
 import * as Assets from './motor/assets';
+import { memoriaJusta, topeImagenes } from './motor/memoria_tactil';
+import { anotarMemoria, avisoFallo } from './nucleo/fallos_pantalla';
 import { pintarHeroe, progresoPintura } from './motor/pintor';
 import { accionPreferida } from './motor/pintor_orden';
 import { vigiliaOcupada } from './motor/vigilia';
@@ -173,6 +175,10 @@ async function cargarBase() {
   const temas = ['campamento', 'monasterio', 'cementerio', 'arboles', 'campo', 'comun', 'armas'];
   const atl = new Set<string>([...atlasDe('p', Object.keys(m.p)), ...atlasDe('o', Object.keys(m.o).filter((k) => temas.includes(m.o[k].tema))), ...atlasDe('m', clavesCon('m', 'zombi/')), ...atlasDe('m', clavesCon('m', 'cultista/'))]);
   for (const c of CLASES) for (const k of ['quieto', 'atacar']) for (const a of atlasDe('h', clavesCon('h', `${c.id}/${k}/`))) atl.add(a);
+  // (teléfono, 5 dic 2026, motor/memoria_tactil.ts: en el B esto eran 772 MB de imágenes de una, antes de la portada: los atlas del B son de
+  // 2048 x 2048 y cada clase trae 3 o 4. En el teléfono solo los pisos y la clase del último héroe; lo demás baja al dibujarse o al entrar
+  // a la zona, como ya bajaban los monstruos. En el PC lo de siempre)
+  if (memoriaJusta()) { atl.clear(); for (const a of atlasDe('p', Object.keys(m.p))) atl.add(a); const cl = heroes.length ? heroeDeIntro().clase : null; if (cl) for (const k of ['quieto']) for (const a of atlasDe('h', clavesCon('h', `${cl}/${k}/`))) atl.add(a); }
   await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; });
 }
 function atlasZona(zid: string): Set<string> {
@@ -246,7 +252,7 @@ async function irAZona(id: string, entrada: string) {
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone
   // mata la página pasados los 600 a 700 MB de imágenes ("A problem repeatedly occurred", Rick, 19 nov 2026), y una zona
   // con lo de la anterior encima llegaba a 720. Volver atrás recarga del caché del navegador (rápido).
-  liberarAtlas(atl, E.tactil ? 0 : 500, E.tactil ? 0 : 5000);
+  liberarAtlas(atl, E.tactil ? 0 : 500, E.tactil ? 0 : 5000, memoriaJusta());
   await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; });
   const z = ZONAS[id];
   // el jefe de las zonas vecinas se baja en segundo plano, para que nunca aparezca sin cuerpo
@@ -794,8 +800,11 @@ function heroeDeIntro(): DatosHeroe { let ultId = ''; try { ultId = localStorage
 const TOPE_TACTIL_MB = 380;
 let ultimaPoda = 0;
 function cuidarMemoria(ahora: number) {
-  if (!E.tactil || ahora - ultimaPoda < 1500) return;
+  if (!(E.tactil || memoriaJusta()) || ahora - ultimaPoda < 1500) return;
   ultimaPoda = ahora;
+  // (teléfono, 5 dic: el tope cuenta también los relieves de la luz avanzada, que antes no se soltaban, y se anota la memoria para el informe
+  // de fallos; motor/memoria_tactil.ts)
+  if (memoriaJusta()) { liberarAtlas(new Set(), topeImagenes(), 4000, true); anotarMemoria(); return; }
   liberarAtlas(new Set(), (window as any).__topeTactil ?? TOPE_TACTIL_MB, 4000);
 }
 /** Un error en un cuadro no puede congelar el juego (Rick, 27 nov 2026: se le quedó todo congelado en el Pozo de los Nombres).
@@ -808,6 +817,7 @@ function reportarFallo(e: unknown, donde: string) {
   const m = String((e as any)?.message ?? e).slice(0, 120), pila = String((e as any)?.stack ?? '').split('\n').slice(1, 3).map((l) => l.trim().replace(/\(.*\/(.*?):(\d+):\d+\)/, '$1:$2')).join(' < ');
   const clave = donde + '|' + m; if (fallosVistos.has(clave)) return; fallosVistos.add(clave);
   try { const a = JSON.parse(localStorage.getItem('marca.fallos') ?? '[]'); a.push({ v: __VERSION__, f: new Date().toISOString(), donde, zona: j?.zona.id, m, pila }); localStorage.setItem('marca.fallos', JSON.stringify(a.slice(-12))); } catch { /* nada */ }
+  avisoFallo(donde, m, pila); // (teléfono: el recuadro para la foto, nucleo/fallos_pantalla.ts)
   if (j && estado === 'juego') try { msg(j, [`Fallo del juego (${donde}): ${m}. Si algo se traba, mándale una foto de esto a Claude.`, `Game error (${donde}): ${m}. If anything freezes, send a photo of this to Claude.`], '#ff8060'); } catch { /* nada */ }
 }
 (window as any).__fallos = () => { try { return JSON.parse(localStorage.getItem('marca.fallos') ?? '[]'); } catch { return []; } };
@@ -1134,6 +1144,7 @@ async function arrancar() {
   (window as any).__ir = (id: string, e: string) => irAZona(id, e);
   (window as any).__guardarYa = () => { try { guardar(); } catch { /* nada */ } };
   (window as any).__memoriaAtlas = () => Assets.memoriaAtlas();
+  (window as any).__memoriaRel = () => Assets.memoriaRel();
   (window as any).__pueblo = () => (j ? estadoPueblo(j) : []); // (pueblo vivo: qué hace cada PNJ, para las pruebas)
   (window as any).__ui = ui; (window as any).__guardar = () => guardar();
   (window as any).__mejora = (o: any) => { const j = (window as any).__juego?.(); return j ? mejoraCacheada(j.heroe.d, o) : null; };

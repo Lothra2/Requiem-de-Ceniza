@@ -3,12 +3,53 @@ import { MATERIALES } from '../../../src/engine/gotico/materiales';
 // (herramientas/b3d/pintar_b.html, copiada a mov/b3d/ por empacar_b.py) en un iframe escondido: arma el maniquí con el
 // equipo y el aspecto del héroe y pinta cada cuadro con la receta con que se horneó (las recetas vienen en el manifiesto
 // del B). Un cuadro por vez y con respiro entre uno y otro, para que el juego no se trabe mientras pinta.
+import { memoriaJusta } from './memoria_tactil';
 let ifr: HTMLIFrameElement | null = null;
 let listo: Promise<any> | null = null;
 let base: Record<string, string[]> = {};
+const G = globalThis as any;
+/**
+ * (teléfono, 5 dic 2026) ¿Puede andar el 3D en este aparato? La página usa un importmap (Safari 16.4 en adelante) y WebGL. Si no puede,
+ * `motorB` falla enseguida y el héroe queda con lo horneado del diseño (`__pintorBMuerto` dice por qué). Antes esperaba 3 minutos y
+ * mientras tanto el héroe con equipo era una silueta. `__pintorBSinMirar` no mira.
+ */
+function porQueNoB(): string {
+  if (G.__pintorBSinMirar) return '';
+  try { if (typeof HTMLScriptElement === 'undefined' || !(HTMLScriptElement as any).supports?.('importmap')) return 'sin importmap (Safari anterior a 16.4)'; } catch { return 'sin importmap'; }
+  try { const c = document.createElement('canvas'); const g = c.getContext('webgl2') ?? c.getContext('webgl'); if (!g) return 'sin WebGL'; (g as any).getExtension('WEBGL_lose_context')?.loseContext(); c.width = c.height = 0; } catch { return 'sin WebGL'; }
+  return '';
+}
+/** Cuándo se usó la página por última vez (para soltarla en el teléfono si nadie pinta). */
+let ultimoUso = 0;
+const usar = () => { ultimoUso = performance.now(); };
+/**
+ * (teléfono) La página del 3D (three.js, los tres modelos, WebGL: unos 100 a 150 MB entre todo) se suelta si nadie la usa en 30 s; se
+ * vuelve a abrir sola cuando haga falta (unos segundos: los modelos salen del caché del navegador). En el PC queda abierta como siempre.
+ * `__pintorBQueda` la deja abierta también en el teléfono; `__pintorBOcioso` cambia los segundos.
+ */
+export function soltarMotorB() {
+  const w = ifr?.contentWindow as any;
+  try { w?.__soltarGL?.(); } catch { /* nada */ }
+  ifr?.remove(); ifr = null; listo = null; armado = ''; G.__pintorBSuelto = (G.__pintorBSuelto ?? 0) + 1;
+}
+if (typeof window !== 'undefined') setInterval(() => {
+  if (!ifr || !memoriaJusta() || G.__pintorBQueda) return;
+  if (performance.now() - ultimoUso > (G.__pintorBOcioso ?? 30) * 1000) soltarMotorB();
+}, 5000);
+/** (teléfono) El lienzo que pinta el 3D nace en el documento del iframe: se copia a uno de la página (copia exacta) para poder soltar el iframe. */
+function adoptar(cv: HTMLCanvasElement | null | undefined): HTMLCanvasElement | null {
+  if (!cv || !memoriaJusta() || cv.ownerDocument === document) return cv ?? null;
+  const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+  const g = c.getContext('2d'); if (!g) return cv;
+  g.globalCompositeOperation = 'copy'; g.drawImage(cv, 0, 0); cv.width = cv.height = 0;
+  return c;
+}
 /** La página del pintor, lista para pintar (la primera vez baja three.js y los modelos: unos 17 MB). */
 export function motorB(): Promise<any> {
+  usar();
   if (listo) return listo;
+  if (G.__pintorBMuerto) return Promise.reject(new Error(G.__pintorBMuerto));
+  { const no = porQueNoB(); if (no) { G.__pintorBMuerto = no; return Promise.reject(new Error(no)); } }
   listo = new Promise((ok, mal) => {
     ifr = document.createElement('iframe');
     ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
@@ -18,11 +59,14 @@ export function motorB(): Promise<any> {
     const t0 = performance.now();
     const mirar = async () => {
       const w = ifr?.contentWindow as any;
+      // (la página avisa si su módulo falló al cargar: `__falloB`, ver pintar_b.html; antes se esperaba 3 minutos)
+      if (w?.__falloB && !w.__listo) { G.__pintorBMuerto = String(w.__falloB).slice(0, 160); listo = null; ifr?.remove(); ifr = null; mal(new Error(G.__pintorBMuerto)); return; }
       if (w?.__listo) {
         try { base = await (await fetch('./mov/b3d/materiales.json')).json(); w.__preparar(base); ok(w); } catch (e) { listo = null; mal(e); }
         return;
       }
-      if (performance.now() - t0 > 180000) { listo = null; mal(new Error('el pintor del B no cargó')); return; }
+      if (performance.now() - t0 > 180000) { listo = null; ifr?.remove(); ifr = null; mal(new Error('el pintor del B no cargó')); return; }
+      usar();
       setTimeout(mirar, 250);
     };
     mirar();
@@ -35,7 +79,7 @@ let armado = '';
 /** Arma solo si lo que está armado es otro (el pintor del héroe y el del cuerpo caído se turnan la misma página). */
 export function armarSi(w: any, clave: string, clase: string, cuerpo: any, equipo: any) { if (armado !== clave) { armarB(w, clase, cuerpo, equipo); armado = clave; } }
 export function armarB(w: any, clase: string, cuerpo: any, equipo: any) {
-  armado = '';
+  armado = ''; usar();
   // los materiales teñidos de lo que cae (tela, cuero, metal del traje) no están en materiales.json: van con su rampa del motor
   const extra: Record<string, string[]> = {};
   const mirar = (v: any) => { if (typeof v === 'string') { if (!base[v] && (MATERIALES as any)[v]?.rampa) extra[v] = (MATERIALES as any)[v].rampa; } else if (v && typeof v === 'object') for (const x of Object.values(v)) mirar(x); };
@@ -47,7 +91,10 @@ export function armarB(w: any, clase: string, cuerpo: any, equipo: any) {
 export function cuadroB(w: any, receta: any, i: number, dir: string, grados: number, medio = false): { cv: HTMLCanvasElement | null; rel: HTMLCanvasElement | null; alt: HTMLCanvasElement | null; w: number; h: number; ax: number; ay: number; hoja: number[] | null } {
   const k = medio && receta.medios ? receta.n + i : i;
   const pd = { ...receta, cuadros: [receta.cuadros[k]], sangre: receta.sangre ? [receta.sangre[k]] : null, tensa: receta.tensa ? [receta.tensa[k]] : null, est: receta.est ? [receta.est[k]] : undefined, medios: 0, rumbos: { [dir]: grados }, lienzo: true, uCuadro: receta.n > 1 ? i / (receta.n - 1) : 0, colorViejo: !!(globalThis as any).__colorViejo, relieve: !(globalThis as any).__bSinRelieve, contornoDuro: !!(globalThis as any).__contornoDuro }; // (color) __colorViejo vuelve a la pasada de color de antes
+  usar();
+  if (w !== ifr?.contentWindow) throw new Error('el pintor del B se soltó'); // (teléfono: la página se soltó por ociosa; quien llama vuelve a pedir)
   const r = w.__cuadros(pd)[0];
+  if (r && memoriaJusta()) { r.cv = adoptar(r.cv); r.cvRel = adoptar(r.cvRel); r.cvAlt = adoptar(r.cvAlt); }
   // (relieve: la normal y el alto de cada punto, para que la luz avanzada le pegue al héroe pintado en vivo como a lo horneado;
   // `__bSinRelieve` lo apaga)
   return { cv: r?.cv ?? null, rel: r?.cvRel ?? null, alt: r?.cvAlt ?? null, w: r?.w ?? 0, h: r?.h ?? 0, ax: r?.ax ?? 0, ay: r?.ay ?? 0, hoja: r?.hoja ?? null };

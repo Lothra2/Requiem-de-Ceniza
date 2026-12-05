@@ -8,6 +8,7 @@
   contraluz fría en verde) y hondura. Se pinta a SS veces y se baja a 1 con la moda del material.
 -->
 <script type="importmap">{"imports":{"three":"./lib3/build/three.module.js","three/addons/":"./lib3/examples/jsm/"}}</script>
+<script>/* (teléfono, 5 dic 2026) si el módulo falla al cargar, el juego lo sabe enseguida (motor/pintor_b.ts) */ addEventListener('error', (e) => { window.__falloB ||= String(e.message || e.error); }); addEventListener('unhandledrejection', (e) => { window.__falloB ||= String(e.reason?.message || e.reason); });</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -2398,5 +2399,7 @@ function componer(TAM, SS, ox, oy, pd, hoja) {
 window.__huesos = () => { const o = {}; const g = SkeletonUtils.clone(BASES.h); g.updateMatrixWorld(true); g.traverse((b) => { if (b.isBone && /hand_|lowerarm|upperarm|calf|thigh|foot|Head|neck|spine|pelvis|clavicle/.test(b.name)) { const v = V(); b.getWorldPosition(v); o[b.name] = v.toArray().map((x) => +x.toFixed(3)); } }); return o; };
 /** (HB) Por clip: cada 1/30 s, cuánto adelante (z) y alto (y) están las dos manos respecto de la cadera (para poner los golpes a mano). */
 window.__alcance = (cn) => { H.raiz.rotation.y = 0; H.raiz.scale.setScalar(1); const D = CLIPS[cn].duration, o = []; for (let t = 0; t <= D + 1e-6; t += 1 / 30) { pose(cn, t); const pv = H.hueso.pelvis.getWorldPosition(V()); const f = (h) => { const v = H.hueso[h].getWorldPosition(V()).sub(pv); return [+v.z.toFixed(2), +v.y.toFixed(2)]; }; o.push([+t.toFixed(2), ...f('hand_r'), ...f('hand_l')]); } return o.map((x) => x.join(',')).join(' | '); };
+// (teléfono, 5 dic 2026: el juego suelta la página cuando nadie pinta; antes de quitar el iframe se suelta el contexto de WebGL)
+window.__soltarGL = () => { try { RT?.dispose(); rend.renderLists?.dispose(); rend.dispose(); rend.forceContextLoss(); } catch { /* nada */ } };
 window.__listo = true;
 </script>

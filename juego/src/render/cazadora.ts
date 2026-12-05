@@ -67,7 +67,6 @@ const C_HIELO: RGB[] = [[140, 186, 236], [100, 156, 226], [64, 112, 200]];
 const C_RAYO: RGB[] = [[120, 140, 250], [96, 120, 240], [66, 84, 220]];
 const C_MADERA: RGB[] = [[160, 120, 70], [110, 80, 46], [200, 168, 120]];
 const C_ACERO: RGB[] = [[200, 200, 190], [150, 156, 170], [230, 210, 150]];
-const C_ORO: RGB[] = [[240, 200, 110], [220, 160, 60], [180, 110, 30]];
 const C_TIERRA: RGB[] = [[140, 120, 90], [110, 92, 68], [170, 150, 116]];
 const LA = new Lote(), LB = new Lote();
 
@@ -267,7 +266,7 @@ export function golpeCazadora(ev: any): boolean {
       return true;
     }
     case 'jabalina_rayo': {
-      fx({ k: 'quemaRayo', x, y, d: 2.8, r: 0.7, p: PAL.rayo }); fx({ k: 'estrella', x, y, z, d: 0.18, s: 1.2, p: PAL.rayo });
+      fx({ k: 'quemaRayo', x, y, d: 2.8, r: 0.7, p: PAL.rayo }); fx({ k: 'onda', x, y, d: 0.28, r: 0.9, p: PAL.rayo });
       fx({ k: 'chispaArco', x, y, z, d: 0.22, p: PAL.rayo });
       chispas(x, y, z, 12, C_RAYO, 2, 5, ev.ux, ev.uy, 2.2, 120, 1, 0.15, 0.4); return true;
     }
@@ -338,7 +337,7 @@ export function efectoCazadora(j: Juego, e: Efecto & { hab?: string }): boolean 
         fx({ k: 'cornamenta', x: h.x, y: h.y, d: 1.4, p: PAL.oro });
         fx({ k: 'sigilo', x: h.x, y: h.y, d: 1.2, r: 1.8, p: PAL.oro });
         for (const m of j.monstruos as any[]) { if (m.muerto || m.dueno) continue; const d = Math.hypot(m.x - h.x, m.y - h.y); if (d < r) ponerMira(m, 0.1 + d * 0.06); }
-        chispas(h.x, h.y, 50, 18, C_ORO, 1.5, 4, 0, 0, 6.3, 120, 1, 0.4, 0.8); sacude(0.3); try { Sonido.cine('cuerno', { vol: 0.8 }); } catch { /* sin audio */ } }
+        chispas(h.x, h.y, 70, 8, [[190, 130, 50], [150, 90, 30]], 1.5, 4, 0, 0, 6.3, 120, 1, 0.4, 0.8); sacude(0.3); try { Sonido.cine('cuerno', { vol: 0.8 }); } catch { /* sin audio */ } }
       return true;
     case 'picada': if (/garras/.test(id) && unaVez('picada' + Math.round(x * 2) + Math.round(y * 2), t, 0.3)) picada(x, y); return true;
     case 'furia_tormenta': return false;
@@ -354,7 +353,18 @@ function picada(x: number, y: number) {
   fx({ k: 'polvo', x, y, d: 0.9, t: -0.32, r: 1.2, p: PAL.tierra });
 }
 /** Lo horneado que estos poderes reemplazan (no se pinta, no revienta en energia.ts ni alumbra). */
+// (el rayo del pilar de chispas: la torreta tira sin poder en curso y su impacto llega sin hab; el estallido horneado y el de
+// energía dejaban un disco blanco en el piso a los pies del blanco. Va con la marca del rayo y sus chispas, una vez)
+const pilarVisto = new WeakSet<object>();
+function pilarPega(e: any): boolean {
+  if (e?.hab || e?.id !== 'impacto_rayo' || !heroeCazadora()) return false;
+  let cerca = false; for (const [, q] of trampas) if ((q.hab === 'trampa_chispas' || (q.hab === 'coto_caza' && q.elem === 'rayo')) && Math.hypot(q.x - e.x, q.y - e.y) < 10) { cerca = true; break; }
+  if (!cerca) return false;
+  if (!pilarVisto.has(e)) { pilarVisto.add(e); fx({ k: 'quemaRayo', x: e.x, y: e.y, d: 1.4, r: 0.35, p: PAL.rayo }); chispas(e.x, e.y, 26, 4, C_RAYO, 1.2, 3, 0, 0, 6.3, 90, 1, 0.12, 0.3); }
+  return true;
+}
 export function ocultoCazadora(e: any): boolean {
+  if (cazadoraViva() && pilarPega(e)) return true;
   if (!cazadoraViva() || !esCazadora(e?.hab)) return false;
   const id = e.id as string;
   if (/presa_marcada/.test(id)) return true;
@@ -362,6 +372,7 @@ export function ocultoCazadora(e: any): boolean {
   if (e.hab === 'picada') return /garras/.test(id);
   if (e.hab === 'flecha_racimo') return /explosion|onda/.test(id);
   if (e.hab === 'caceria_salvaje') return /grito_guerra/.test(id);
+  if (e.hab === 'trampa_chispas' && /impacto_rayo|chispa_cargada/.test(id)) return true; // (el pilar pega con su marca de rayo y sus chispas; el estallido horneado era un disco blanco en el piso)
   if (e.hab === 'cepo_dientes' || e.hab === 'mina_brasa' || e.hab === 'coto_caza' || e.hab === 'trampa_chispas') return /glifo_trampa|onda_aterrizaje|campo_estatico/.test(id);
   if (e.hab === 'jabalina_rayo') return /chispa_cargada|impacto_rayo/.test(id);
   if (e.hab === 'furia_tormenta') return /relampago|trueno|impacto_rayo/.test(id);
@@ -422,7 +433,7 @@ function seguir0(j: Juego, dt: number) {
     if (ahora && !golpeoAnt && h.habActual === 'furia_tormenta') { const m = h.tobj ?? h.objetivo, tx = m && !m.muerto ? m.x : h.tx ?? h.x + 2, ty = m && !m.muerto ? m.y : h.ty ?? h.y;
       fx({ k: 'jabalinaVuela', x: h.x, y: h.y, z: modoB() ? 60 : 44, d: 0.14, x2: tx, y2: ty, z2: pecho(Math.min(60, 18 + (m?.radio ?? 0.4) * 40)), p: PAL.rayo }); }
     if (ahora && !golpeoAnt && h.habActual === 'furia_tormenta') { tFuria = j.t; son('flecha', h.x, h.y, 0.45, 0.8); son('trueno', h.x, h.y, 0.25, 1.4); }
-    if (j.t - tFuria < 1.2) for (const e of j.efectos as any[]) if (e.id === 'arco_cadena' && !e.suave && e.t < 0.05) e.suave = true;
+    if (j.t - tFuria < 1.2) for (const e of j.efectos as any[]) if (e.id === 'arco_cadena' && !e.suave && e.t < 0.05) { e.suave = true; e.arca = true; }
     golpeoAnt = ahora;
     // el halcón que llega: baja en picada desde lo alto (el halcón grande de pixel) a su sitio, con plumas
     for (const m of j.monstruos as any[]) if (m.dueno && m.invocaId === 'halcon' && !m.muerto && j.t - (m.nace ?? -9) < 0.1 && unaVez('hal' + m.id, j.t, 5)) { fx({ k: 'picada', x: m.x, y: m.y, d: 0.5, p: PAL.oro, s: 0 }); son('chillido', m.x, m.y, 0.3, 1.1); }
@@ -887,7 +898,7 @@ export function itemsCazadora(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): 
   const out: Item[] = [], hp = j.heroe.x + j.heroe.y;
   for (const f of fxs) { if (f.t < 0 && f.k !== 'mira' && f.k !== 'garras' && f.k !== 'onda') continue; if (f.t < 0) continue; const pr = f.x + f.y;
     const plano = f.k === 'quema' || f.k === 'quemaRayo' || f.k === 'onda' || f.k === 'grietas' || f.k === 'escarcha' || f.k === 'metralla' || f.k === 'sigilo' || f.k === 'cuerno' || f.k === 'raices' || f.k === 'polvo' || (f.k === 'cae' && f.hecho) || (f.k === 'tiesto' && f.hecho) || (f.k === 'clavada' && !f.m);
-    const prof = plano ? -1e6 + pr + 0.6 : f.k === 'clavada' && f.m ? f.m.x + f.m.y + 0.05 : f.k === 'cepoMuerde' ? (f.m ? f.m.x + f.m.y + 0.04 : pr) : f.k === 'mira' && f.m ? f.m.x + f.m.y + 0.1 : f.k === 'estocada' ? hp + 0.45 : f.k === 'cornamenta' ? hp + 0.3 : f.k === 'picada' || f.k === 'cae' ? pr + 0.5 : pr + 0.3;
+    const prof = plano ? -1e6 + pr + 0.6 : f.k === 'clavada' && f.m ? f.m.x + f.m.y + 0.05 : f.k === 'cepoMuerde' ? (f.m ? f.m.x + f.m.y + 0.04 : pr) : f.k === 'mira' && f.m ? f.m.x + f.m.y + 0.1 : f.k === 'estocada' ? Math.max(hp, (f.x2 ?? f.x) + (f.y2 ?? f.y)) + 0.5 : f.k === 'cornamenta' ? hp + 0.3 : f.k === 'picada' || f.k === 'cae' ? pr + 0.5 : pr + 0.3;
     out.push({ prof, draw: () => dibFx(ctx, f, aP, j) }); }
   if (j.heroe.d.clase === 'cazadora') { const n0 = out.length; itemsEnCurso(ctx, j, aP, out); for (let i = n0; i < out.length; i++) { const d = out[i].draw; out[i].draw = () => { try { d(); } catch (e) { console.warn('cazadora', e); } }; } }
   const w = W_(); if (w.__medirCazadora) { w.__cazadoraMs ??= { ms: 0, cuadros: 0 }; w.__cazadoraMs.cuadros++; for (const it of out) { const d = it.draw; it.draw = () => { const t0 = performance.now(); d(); w.__cazadoraMs.ms += performance.now() - t0; }; } }
@@ -901,12 +912,12 @@ export function lucesCazadora(j: Juego, aP: AP): { x: number; y: number; h: numb
   for (const f of fxs) { if (f.t < 0) continue; const u = f.t / f.d, [px, py] = aP(f.x, f.y);
     if (f.k === 'quema' && f.t < 1.5) out.push({ x: px, y: py, h: 8, r: 40 + f.r * 30, c: PAL.fuego.rgb, k: 0.35 * (1 - f.t / 1.5) });
     else if (f.k === 'estrella' && f.p !== PAL.acero) out.push({ x: px, y: py, h: f.z, r: 40, c: f.p.rgb, k: 0.25 * (1 - u) });
-    else if (f.k === 'cuerno' && u < 0.5) out.push({ x: px, y: py, h: 20, r: 120, c: PAL.oro.rgb, k: 0.12 * (1 - u * 2) });
-    else if (f.k === 'cornamenta') out.push({ x: px, y: py, h: 130, r: 50, c: PAL.oro.rgb, k: 0.12 * (1 - u) });
-    else if (f.k === 'chispaArco') out.push({ x: px, y: py, h: f.z, r: 50, c: PAL.rayo.rgb, k: 0.3 * (1 - u) }); }
+    else if (f.k === 'cuerno' && u < 0.5) out.push({ x: px, y: py, h: 20, r: 120, c: PAL.oro.rgb, k: 0.07 * (1 - u * 2) });
+    else if (f.k === 'cornamenta') out.push({ x: px, y: py, h: 130, r: 50, c: PAL.oro.rgb, k: 0.06 * (1 - u) });
+    else if (f.k === 'chispaArco') out.push({ x: px, y: py, h: f.z, r: 50, c: PAL.rayo.rgb, k: 0.15 * (1 - u) }); }
   for (const [, q] of trampas) { const [x, y] = aP(q.x, q.y); if (q.hab === 'cepo_dientes') continue; const rayo = q.hab === 'trampa_chispas' || q.elem === 'rayo';
     out.push({ x, y, h: rayo ? 36 : 10, r: rayo ? 50 : 40, c: rayo ? PAL.rayo.rgb : PAL.fuego.rgb, k: 0.3 + 0.1 * Math.sin(j.t * 3 + q.ang * 7) }); }
-  for (const p of j.proyectiles as any[]) { const tipo = tipoProy(p); if (!tipo || (tipo !== 'jabalina' && tipo !== 'helada')) continue; const [px, py] = aP(p.x, p.y); out.push({ x: px, y: py, h: 40, r: tipo === 'jabalina' ? 60 : 40, c: tipo === 'jabalina' ? PAL.rayo.rgb : PAL.hielo.rgb, k: 0.4 }); }
+  for (const p of j.proyectiles as any[]) { const tipo = tipoProy(p); if (!tipo || (tipo !== 'jabalina' && tipo !== 'helada')) continue; const [px, py] = aP(p.x, p.y); out.push({ x: px, y: py, h: 40, r: tipo === 'jabalina' ? 60 : 40, c: tipo === 'jabalina' ? PAL.rayo.rgb : PAL.hielo.rgb, k: 0.3 }); }
   return out.slice(0, 16);
 }
 // (peso_poder.ts: la carga y el fogonazo de la mano de sus poderes en el color hondo de cada uno, y tapan en vez de sumarse; con los
@@ -916,6 +927,13 @@ W_().__tinteCazadora = (j: Juego, hab: string | undefined, col: number[] | null)
   if (col) { const hb = HAB.get(hab ?? ''), el = hb?.elem, p = el === 'fuego' ? PAL.fuego : el === 'frio' ? PAL.hielo : el === 'rayo' ? PAL.rayo : el === 'veneno' ? PAL.bosque : el === 'luz' ? PAL.espiritu : hab === 'marca_presa' ? PAL.presa : PAL.oro;
     col[0] = p.rgb[0] * 0.85; col[1] = p.rgb[1] * 0.85; col[2] = p.rgb[2] * 0.85; }
   return true;
+};
+// (energia.ts: las motas que acuden, el anillo del pie y el fogonazo del pecho de sus conjuros; con el color del poder (la Ira del cielo
+// es '#ffffff', la Cacería '#ffd080') sumados sobre la arena le dejaban el pecho y las piernas blancos)
+W_().__colorConjuroCazadora = (j: Juego, hab: string | undefined): RGB | null => {
+  if (!cazadoraViva() || j.heroe.d.clase !== 'cazadora' || !esCazadora(hab)) return null;
+  const hb = HAB.get(hab ?? ''), el = hb?.elem, p = el === 'fuego' ? PAL.fuego : el === 'frio' ? PAL.hielo : el === 'rayo' ? PAL.rayo : el === 'veneno' ? PAL.bosque : el === 'luz' ? PAL.espiritu : hab === 'marca_presa' ? PAL.presa : PAL.oro;
+  return [Math.round(p.rgb[0] * 0.7), Math.round(p.rgb[1] * 0.7), Math.round(p.rgb[2] * 0.7)];
 };
 // (para las pruebas)
 W_().__cazadoraPrueba = { fx, flechaImg, halconImg, PAL, metralla, revientaCometa };

@@ -75,6 +75,7 @@ const LARGOS = { lamento_osario: 56, condena_osario: 56, legion_ceniza: 60, marc
       const r = await p.evaluate(() => window.__nigromanteMs); costo[id] = +(r.ms / Math.max(1, r.cuadros)).toFixed(3); console.log('costo', id, costo[id], 'ms por cuadro', r.cuadros, 'cuadros');
       if (process.env.PARTES) console.log('  partes', JSON.stringify(await p.evaluate((n) => { const o = {}; for (const [k, v] of Object.entries(window.__nigromanteKind ?? {})) o[k] = +(v / n).toFixed(3); window.__nigromanteKind = {}; return o; }, r.cuadros))); }
     await p.evaluate(() => { window.__medirNigromante = false; }); fs.writeFileSync(`${D}/costo.json`, JSON.stringify(costo)); }
+  if (process.env.SOLO_COSTO) { await b.close(); process.exit(0); }
   // la sonda de sonidos: cada Sonido.efecto pedido con el reloj del juego (para ver que cada poder suena a su hora)
   await p.evaluate(async () => { const S = (await import('/src/audio/sonido.ts')).Sonido; if (S.__sonda) return; const o = S.efecto.bind(S); S.__sonda = true; window.__sonidos = []; S.efecto = (id, op) => { try { window.__sonidos.push([id, +window.__juego().t.toFixed(3)]); } catch {} return o(id, op); }; });
   await p.evaluate(() => { window.__anotarCuadros = true; }); await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 5000)); for (let i = 0; i < 20; i++) await p.clock.runFor(40);

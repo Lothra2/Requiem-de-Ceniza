@@ -18,7 +18,7 @@ import type { Juego, Efecto } from '../juego/mundo';
 import { ponerMancha } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
-import { Lote, aro, grietasDe, pintaMat, pega, aura, mezcla, type Pal, type Grieta } from './templario';
+import { Lote, aro, grietasDe, pintaMat, aura, mezcla, type Pal, type Grieta } from './templario';
 import { manoAhora } from './peso_poder';
 
 type AP = (x: number, y: number) => [number, number];
@@ -303,10 +303,13 @@ export function efectoBerserker(j: Juego, e: Efecto & { hab?: string }): boolean
       // el canto del remero: tres tiempos de remo, cada uno una onda verde lenta y su aro
       for (let i = 0; i < 3; i++) { fx({ k: 'grito', x: h.x, y: h.y, d: 0.9, t: -i * 0.42, r: 3.6, p: PAL.remero, jag: 0, m: h, n: 1 }); fx({ k: 'onda', x: h.x, y: h.y, d: 0.85, t: -i * 0.42, r: 3.4, p: PAL.remero, s: 1 }); }
       for (let i = 0; i < 3; i++) sonLuego('curar', h.x, h.y, 0.22, 0.75 + i * 0.12, i * 0.42);
+      // la vida que sube con el canto: motas verdes que suben del piso alrededor, a compás
+      for (let i = 0, n = Math.round(24 * KT()); i < n; i++) { const an = R() * 6.2832, rr = rnd(0.3, 1.6); fx({ k: 'estallido', x: h.x + Math.cos(an) * rr, y: h.y + Math.sin(an) * rr, z: rnd(2, 20), d: rnd(0.8, 1.3), t: -(i % 3) * 0.42 - R() * 0.15, s: 0, p: PAL.remero, n: 0, vz: rnd(40, 80) }); }
+      fx({ k: 'onda', x: h.x, y: h.y, d: 1.6, r: 1.2, p: PAL.remero, s: 0, m: { runas: true } });
       return true;
     case 'piel_hierro': if (!enH || !unaVez('piel', t, 0.5)) return true;
       // las placas de hierro que se le cierran encima con su chispa, y el grito gris
-      grito(h, 2.4, PAL.hierro, 2, 0.5, 0.1, 0.12);
+      grito(h, 2.6, PAL.hierro, 3, 0.55, 0.1, 0.1); fx({ k: 'onda', x: h.x, y: h.y, d: 1.2, r: 1.1, p: PAL.hierro, s: 0, m: { runas: true } });
       for (let i = 0, n = 6; i < n; i++) fx({ k: 'placa', x: h.x, y: h.y, d: 0.75, t: -i * 0.03, ang: (i / n) * 6.2832, z: altoHeroe() * rnd(0.55, 1.2), m: h });
       son('golpe_metal', h.x, h.y, 0.45, 0.7); sonLuego('bloqueo', h.x, h.y, 0.4, 0.8, 0.3); return true;
     case 'cuerno_ancestros': if (!enH || !unaVez('cuer', t, 0.5)) return true;
@@ -334,15 +337,15 @@ export function efectoBerserker(j: Juego, e: Efecto & { hab?: string }): boolean
       fx({ k: 'estallido', x: h.x, y: h.y, z: altoHeroe() * 0.8, d: 0.45, s: 1.6, p: PAL.furia, n: 16 });
       fx({ k: 'onda', x: h.x, y: h.y, d: 0.45, r: 3.5, p: PAL.furia, s: 1.5 }); fx({ k: 'onda', x: h.x, y: h.y, d: 0.55, t: -0.08, r: 2.4, p: PAL.sangre, s: 1.2 });
       fx({ k: 'grieta', x: h.x, y: h.y, d: 2.6, g: grietasDe(9, 4.62, Math.floor(R() * 1e6)), p: PAL.furia, s: 9 });
-      rocas(h.x, h.y, 14, 2, 5, 220, 1.5); polvo(h.x, h.y, 10, 3, 7, 1.1);
+      rocas(h.x, h.y, 12, 2, 5, 220, 1.5); polvo(h.x, h.y, 7, 3, 8, 1.1);
       sacude(0.45); respiro(0.06); patada(0, 1, 4); son('explosion', h.x, h.y, 0.35, 0.8); son('grito_guerra', h.x, h.y, 0.3, 0.8); return true;
     case 'ira_jarl': if (!enH || !unaVez('jarl', t, 0.8)) return true;
       // el pisotón del jarl: la tierra se abre a su radio (grietas que brillan de furia), tres ondas, el muro de polvo y las piedras
       fx({ k: 'grieta', x: h.x, y: h.y, d: 3.4, g: grietasDe(14, 6.44, Math.floor(R() * 1e6)), p: PAL.furia, s: 9 });
       fx({ k: 'grieta', x: h.x, y: h.y, d: 3.0, g: grietasDe(7, 3.08, Math.floor(R() * 1e6)), p: PAL.tierra, s: 9 });
       for (let i = 0; i < 3; i++) fx({ k: 'onda', x: h.x, y: h.y, d: 0.6, t: -i * 0.1, r: 4.5 - i * 1.1, p: i ? PAL.tierra : PAL.furia, s: 1.8 });
-      fx({ k: 'estallido', x: h.x, y: h.y, z: altoHeroe() * 0.6, d: 0.5, s: 1.8, p: PAL.furia, n: 18 });
-      polvo(h.x, h.y, 16, 4.2, 9, 1.4); rocas(h.x, h.y, 22, 2, 6, 260, 3);
+      fx({ k: 'estallido', x: h.x, y: h.y, z: altoHeroe() * 0.45, d: 0.5, s: 1.8, p: PAL.sangre, n: 18 });
+      polvo(h.x, h.y, 10, 4.2, 10, 1.4); rocas(h.x, h.y, 16, 2, 6, 260, 3);
       sacude(0.8); respiro(0.08); patada(0, 1, 7); son('explosion', h.x, h.y, 0.5, 0.6); return true;
     case 'marea_roja': if (!enH || !unaVez('marea', t, 0.4)) return true;
       ola(h.x, h.y, 3.5, 0.6); polvo(h.x, h.y, 6, 1.5, 6, 0.8, 1); for (let i = 0; i < 5; i++) { const an = (i / 5) * 6.2832 + R(), rr = rnd(1.5, 3.2); mancha(h.x + Math.cos(an) * rr, h.y + Math.sin(an) * rr, rnd(0.4, 0.7), 'salpicadura', an); }
@@ -423,7 +426,7 @@ function seguir0(j: Juego, dt: number) {
       if (f.z <= 0) { f.z = 0; if (f.k === 'roca' && (f.vz ?? 0) < -120 && !f.m) { f.vz = -(f.vz ?? 0) * 0.3; f.vx = (f.vx ?? 0) * 0.4; f.vy = (f.vy ?? 0) * 0.4; f.m = 1; } else { f.hecho = true; f.t = 0; f.d = f.k === 'gota' ? 0.9 : f.s === 1 ? 0.15 : 1.1; if (f.k === 'gota' && R() < 0.22) mancha(f.x, f.y, rnd(0.15, 0.3), 'gota'); } } }
     if (f.k === 'polvo') { f.x += (f.vx ?? 0) * dt; f.y += (f.vy ?? 0) * dt; f.vx = (f.vx ?? 0) * (1 - 2 * dt); f.vy = (f.vy ?? 0) * (1 - 2 * dt); f.z += 14 * dt; }
     if (f.k === 'estallido' && f.n === 0) f.z += (f.vz ?? 40) * dt;
-    if (f.k === 'sangra') { const m = f.m; if (m) { if (m.muerto && m !== j.heroe) f.d = Math.min(f.d, f.t); f.x = m.x; f.y = m.y; } if (R() < dt * (E.tactil ? 7 : 14)) fx({ k: 'gota', x: f.x + rnd(-0.12, 0.12), y: f.y + rnd(-0.12, 0.12), z: f.z * rnd(0.6, 1), vx: rnd(-0.3, 0.3), vy: rnd(-0.3, 0.3), vz: rnd(-10, 20), d: 2, s: R() < 0.3 ? 2 : 1, c: C_SANGRE[Math.floor(R() * 3)] }); }
+    if (f.k === 'sangra') { const m = f.m; if (m) { if (m.muerto && m !== j.heroe) f.d = Math.min(f.d, f.t); f.x = m.x; f.y = m.y; } if (R() < dt * (E.tactil ? 10 : 20)) fx({ k: 'gota', x: f.x + rnd(-0.12, 0.12), y: f.y + rnd(-0.12, 0.12), z: f.z * rnd(0.6, 1), vx: rnd(-0.3, 0.3), vy: rnd(-0.3, 0.3), vz: rnd(-10, 20), d: 2, s: 2, c: C_SANGRE[Math.floor(R() * 3)] }); }
     if (f.k === 'hacha' && !f.hecho && f.t >= 0.17) { f.hecho = true; const fu = !!f.m?.fuerte, ang = f.ang ?? 0, ux = Math.cos(ang), uy = Math.sin(ang);
       // el hacha llega: lo pesado cae con ella (la raja, la sangre, las piedras, la cámara y el respiro largo)
       fx({ k: 'grieta', x: f.x, y: f.y, d: 2.6, g: grietasDe(7, 2.66, Math.floor(R() * 1e6)), p: PAL.sangre, s: 9 });
@@ -446,6 +449,10 @@ function grietasB(L: Lote, cx: number, cy: number, gs: Grieta[], u: number, calo
         L.r(x - 1 - gr, y - 1, 3 + gr * 2, 2 + (gr > 1 ? 1 : 0), p.o, a * 0.85);
         L.r(x - (gr >> 1), y, 1 + gr, 1, calor > 0.45 && fin < 0.5 ? p.l : calor > 0.1 ? p.c : p.e, a * (calor > 0.1 ? 1 : 0.7)); } } }
 }
+/** Pegar un lienzo horneado sin save/restore (con decenas de piedras, polvo y púas a la vez el save/restore costaba más que el dibujo). */
+function pegaR(ctx: CanvasRenderingContext2D, s: { c: HTMLCanvasElement; ox: number; oy: number }, x: number, y: number, a: number) {
+  if (a <= 0.03) return; const op = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled; ctx.globalAlpha = Math.min(1, a); ctx.imageSmoothingEnabled = false; ctx.drawImage(s.c, Math.round(x - s.ox), Math.round(y - s.oy)); ctx.globalAlpha = op; ctx.imageSmoothingEnabled = sm;
+}
 /** Qué mitad del aro del grito se pinta (1 la de atrás, 2 la de adelante, 0 todo): cada una va en su lugar del orden. */
 let mitadGrito = 0;
 /** La altura del centro de la onda de un grito (sale del pecho y baja hacia el piso mientras se abre). */
@@ -456,7 +463,7 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
     case 'grieta': { const ab = Math.min(1, f.t * (f.s || 3)), calor = Math.max(0, 1 - f.t / (f.d * 0.55)), al = Math.min(1, fin * 2.2);
       // (abierta del todo se pega horneada: solo tiene tres tonos, al rojo, del color y fría; armarla punto a punto cada cuadro costaba)
       if (ab >= 1) { const cq = calor > 0.45 ? 0.5 : calor > 0.1 ? 0.2 : 0; let M = 4; for (const g of f.g!) for (const [gx, gy] of g.pts) M = Math.max(M, Math.abs((gx - gy) * 16), Math.abs((gx + gy) * 8)); M = Math.ceil(M) + 6;
-        pega(ctx, hornea(`gr|${f.sem}|${cq}|${p.c}`, M * 2, M * 2, M, M, (Lq, ox, oy) => grietasB(Lq, ox, oy, f.g!, 1, cq, p, 1)), px, py, al); break; }
+        pegaR(ctx, hornea(`gr|${f.sem}|${cq}|${p.c}`, M * 2, M * 2, M, M, (Lq, ox, oy) => grietasB(Lq, ox, oy, f.g!, 1, cq, p, 1)), px, py, al); break; }
       grietasB(L, px, py, f.g!, ab, calor, p, al); L.pinta(ctx); break; }
     case 'onda': { const e = 1 - (1 - Math.min(1, u * 1.15)) ** 3, r = Math.max(0.15, f.r * e);
       if (f.m?.runas) { const k = Math.min(1, f.t / 0.25); aro(L, px, py, f.r, 2, p, fin * 0.9 * k); for (let i = 0; i < 12; i++) { const an = (i / 12) * 6.2832 + f.t * 0.6, x = px + Math.cos(an) * rx(f.r), y = py + Math.sin(an) * ry(f.r); L.r(x - 2, y - 3, 5, 6, p.o, fin * 0.8 * k); L.r(x - 1, y - 2, 3, 4, (i % 3) ? p.c : p.l, fin * k); L.r(x, y - 3, 1, 6, p.l, fin * 0.8 * k); } L.pinta(ctx); break; }
@@ -489,9 +496,9 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
       L.pinta(ctx); break; }
     case 'raya': { const ang = f.ang ?? 0, sx = Math.cos(ang) * 16 - Math.sin(ang) * 16, sy = (Math.cos(ang) + Math.sin(ang)) * 8, l = Math.hypot(sx, sy) || 1, al = Math.min(1, fin * 1.5), n = Math.round(10 * f.s);
       for (let q = -n; q <= n; q++) { const x = px + (sx / l) * q, y = py + (sy / l) * q; L.r(x - 1, y, 3, 2, p.o, al * 0.85); L.r(x, y, 2, 1, Math.abs(q) < 3 && u < 0.3 ? p.l : p.c, al); } L.pinta(ctx); break; }
-    case 'polvo': { const cols = f.m as string[], s = f.s * (0.6 + u * 0.9), img = bocanada(s, cols[0], cols[1], cols[2]); pega(ctx, img, px, py - f.z, fin * 0.8); break; }
-    case 'roca': { const z = py - f.z, s = f.s, al = f.hecho ? fin : 1; if (!f.hecho && f.z > 1) L.r(px - 1, py, s + 1, 1, '#000000', 0.3); L.r(px - 1, z - 1, s + 2, s + 2, '#120c08', al * 0.85); L.r(px, z, s, s, f.c!, al); L.r(px, z, s, 1, mezcla(f.c!, '#ffffff', 0.25), al); L.pinta(ctx); break; }
-    case 'gota': { const z = py - f.z, al = f.hecho ? fin * 0.8 : 1; if (f.hecho) { L.r(px - 1, py, 3, 1, f.c!, al); } else { L.r(px, z, f.s, f.s + ((f.vz ?? 0) < -60 ? 1 : 0), f.c!, al); } L.pinta(ctx); break; }
+    case 'polvo': { const cols = f.m as string[], s = f.s * (0.6 + u * 0.9), img = bocanada(s, cols[0], cols[1], cols[2]); pegaR(ctx, img, px, py - f.z, fin * 0.8); break; }
+    case 'roca': { const z = py - f.z, s = f.s, al = f.hecho ? fin : 1, op = ctx.globalAlpha; ctx.globalAlpha = 0.3; if (!f.hecho && f.z > 1) { ctx.fillStyle = '#000000'; ctx.fillRect(Math.round(px) - 1, Math.round(py), s + 1, 1); } ctx.globalAlpha = al * 0.85; ctx.fillStyle = '#120c08'; ctx.fillRect(Math.round(px) - 1, Math.round(z) - 1, s + 2, s + 2); ctx.globalAlpha = al; ctx.fillStyle = f.c!; ctx.fillRect(Math.round(px), Math.round(z), s, s); ctx.globalAlpha = op; break; }
+    case 'gota': { const z = py - f.z, al = f.hecho ? fin * 0.8 : 1, op = ctx.globalAlpha; ctx.globalAlpha = al; ctx.fillStyle = f.c!; if (f.hecho) ctx.fillRect(Math.round(px) - 1, Math.round(py), 3, 1); else ctx.fillRect(Math.round(px), Math.round(z), f.s, f.s + ((f.vz ?? 0) < -60 ? 1 : 0)); ctx.globalAlpha = op; break; }
     case 'estallido': {
       if (f.n === 0) { const z = py - f.z, al = fin; L.r(px - 1, z - 1, 3, 3, p.o, al * 0.6); L.r(px, z, 2, 2, u < 0.4 ? p.l : p.c, al); L.pinta(ctx); break; }
       // la furia que revienta: rayos quebrados que salen del cuerpo y corren hacia afuera (cada uno un tramo que se va), por capas,
@@ -504,10 +511,10 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
       L.pinta(ctx); break; }
     case 'hacha': { const ang = f.ang ?? 0, k = Math.min(1, f.t / 0.17), e = k * k, z = (1 - e) * 170, giro = -1.2 + 1.2 * e + Math.PI / 2 + (Math.cos(ang) > 0 ? 0 : 0), al = f.t > f.d - 0.25 ? (f.d - f.t) / 0.25 : 1;
       // el hacha cae girando, llega con el filo abajo y se queda clavada (hundida un tercio en el piso)
-      if (k < 1) { for (let g = 1; g <= 3; g++) pega(ctx, spriteGira('hacha', giro - g * 0.18, 1.35, HACHA, PAL.sangre.c), px, py - z - 50 - g * 14, 0.18 * (4 - g)); L.r(px - 22 * e, py - 1, 44 * e, 3, '#000000', 0.35 * e); L.pinta(ctx); }
+      if (k < 1) { for (let g = 1; g <= 3; g++) pegaR(ctx, spriteGira('hacha', giro - g * 0.18, 1.35, HACHA, PAL.sangre.c), px, py - z - 50 - g * 14, 0.18 * (4 - g)); L.r(px - 22 * e, py - 1, 44 * e, 3, '#000000', 0.35 * e); L.pinta(ctx); }
       else { const sh = Math.min(1, (f.t - 0.17) / 0.06), tiembla = f.t < 0.35 ? Math.round(Math.sin(f.t * 90) * 2 * (1 - (f.t - 0.17) / 0.18)) : 0; L.r(px - 18, py, 36, 3, '#000000', 0.4 * al); L.pinta(ctx);
-        ctx.save(); ctx.beginPath(); ctx.rect(px - 80, py - 180, 160, 180 + 2); ctx.clip(); pega(ctx, spriteGira('hacha', giro, 1.35, HACHA, PAL.sangre.c), px + tiembla, py - 50 + 10 * sh, al); ctx.restore(); break; }
-      pega(ctx, spriteGira('hacha', giro, 1.35, HACHA, PAL.sangre.c), px, py - z - 50, 1); break; }
+        ctx.save(); ctx.beginPath(); ctx.rect(px - 80, py - 180, 160, 180 + 2); ctx.clip(); pegaR(ctx, spriteGira('hacha', giro, 1.35, HACHA, PAL.sangre.c), px + tiembla, py - 50 + 10 * sh, al); ctx.restore(); break; }
+      pegaR(ctx, spriteGira('hacha', giro, 1.35, HACHA, PAL.sangre.c), px, py - z - 50, 1); break; }
     case 'fuente': { const al = fin, s = f.s, alto = Math.round(46 * s * Math.sin(Math.min(1, u * 1.6) * Math.PI * 0.85 + 0.15));
       // el chorro de sangre que sube del blanco y se abre arriba en gotas
       for (let k = 0; k < alto; k += 2) { const w = Math.max(1, Math.round((3 + 2 * s) * (1 - k / alto * 0.6))), wob = Math.round(Math.sin(k * 0.3 + f.t * 20) * 1.2); L.r(px - w + wob - 1, py - k - 1, w * 2 + 2, 3, PAL.sangre.o, al * 0.8); L.r(px - w + wob, py - k, w * 2, 2, k > alto * 0.7 ? PAL.sangre.l : PAL.sangre.c, al); }
@@ -527,11 +534,11 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
       for (let r = 0; r < 2; r++) { const rr = R0 * (1 - r * 0.35), n = 24; for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832, x = hx + Math.cos(an) * rr, y = z + Math.sin(an) * rr * 0.75; L.r(x - 1, y, 3, 2, PAL.sangre.o, al * 0.7); L.r(x, y, 2, 1, r ? PAL.sangre.l : PAL.sangre.c, al); } }
       L.pinta(ctx); break; }
     case 'placa': { const h = f.m ?? j.heroe, [hx, hy] = aP(h.x, h.y), k = Math.min(1, f.t / 0.28), e = k * k, an = (f.ang ?? 0) + f.t * 2, rr = 34 * (1 - e) + 8, x = hx + Math.cos(an) * rr, y = hy - f.z + Math.sin(an) * rr * 0.5, al = f.t > f.d - 0.2 ? (f.d - f.t) / 0.2 : 1;
-      pega(ctx, spriteGira('placa', an + 1.57, 1, PAL.hierro), x, y, al);
-      if (k >= 1 && f.t < 0.36) { L.r(x - 3, y - 1, 7, 2, PAL.hierro.l, 0.8); L.r(x - 1, y - 3, 2, 7, PAL.hierro.l, 0.8); L.pinta(ctx); } break; }
-    case 'sello': { const k = Math.min(1, f.t / 0.2), al = Math.min(1, fin * 1.6) * k; pega(ctx, selloSangre(f.r * (0.7 + 0.3 * k)), px, py, al * 0.9); break; }
-    case 'escarcha': { const k = Math.min(1, f.t / 0.35), al = Math.min(1, fin * 1.8); pega(ctx, escarchaImg(f.r * (0.4 + 0.6 * k)), px, py, al); break; }
-    case 'pua': { const k = Math.min(1, f.t / 0.12), sale = k < 1 ? k : 1, al = f.t > f.d - 0.4 ? (f.d - f.t) / 0.4 : 1, h0 = f.s * sale * (f.t > f.d - 0.4 ? 0.6 + 0.4 * al : 1); pega(ctx, pua(h0, Math.max(2, Math.round(f.s / 7)), f.r), px, py, al); break; }
+      pegaR(ctx, spriteGira('placa', an + 1.57, 1.5, PAL.hierro), x, y, al);
+      if (k >= 1 && f.t < 0.4) { const q = (f.t - 0.28) / 0.12; for (let c = 0; c < 4; c++) { const a2 = c * 1.57 + f.sem, d2 = 3 + q * 9; L.r(x + Math.cos(a2) * d2, y + Math.sin(a2) * d2 * 0.7, 2, 2, c & 1 ? PAL.furia.l : PAL.furia.c, 1 - q); } L.r(x - 3, y - 1, 7, 2, PAL.hierro.l, 0.8 * (1 - q)); L.pinta(ctx); } break; }
+    case 'sello': { const k = Math.min(1, f.t / 0.2), al = Math.min(1, fin * 1.6) * k; pegaR(ctx, selloSangre(f.r * (0.7 + 0.3 * k)), px, py, al * 0.9); break; }
+    case 'escarcha': { const k = Math.min(1, f.t / 0.35), al = Math.min(1, fin * 1.8); pegaR(ctx, escarchaImg(f.r * (0.4 + 0.6 * k)), px, py, al); break; }
+    case 'pua': { const k = Math.min(1, f.t / 0.12), sale = k < 1 ? k : 1, al = f.t > f.d - 0.4 ? (f.d - f.t) / 0.4 : 1, h0 = f.s * sale * (f.t > f.d - 0.4 ? 0.6 + 0.4 * al : 1); pegaR(ctx, pua(h0, Math.max(2, Math.round(f.s / 7)), f.r), px, py, al); break; }
     case 'nieve': { const n = Math.round(30 * KT()), al = Math.min(1, fin * 2) * Math.min(1, f.t / 0.3);
       for (let i = 0; i < n; i++) { const fase = (f.t * 0.6 + hsh(f.sem, i)) % 1, an = hsh(f.sem, i + 5) * 6.2832, d = Math.sqrt(hsh(f.sem, i + 11)) * f.r, x = px + Math.cos(an) * rx(d) + Math.sin(f.t * 2 + i) * 4, y = py + Math.sin(an) * ry(d) - (1 - fase) * 120;
         L.r(x, y, 2, 2, i % 3 ? PAL.escarcha.l : PAL.hielo.c, al * (fase < 0.9 ? 1 : (1 - fase) * 10)); }
@@ -580,7 +587,7 @@ export function itemsBerserker(ctx: CanvasRenderingContext2D, j: Juego, aP: AP):
       out.push({ prof: hp - 0.05, draw: mitad(false), k: 'grito' } as Item, { prof: hp + 0.3, draw: mitad(true), k: 'grito' } as Item); continue; }
     out.push({ prof, draw: () => dibFx(ctx, f, aP, j), k: f.k } as Item); }
   for (const [m, v] of marcas) { const [mx, my] = aP(m.x, m.y), z = altoCuerpo(m) + 10 + Math.round(Math.sin(j.t * 6 + m.id) * 2), al = Math.min(1, (v.hasta - j.t) * 2);
-    out.push({ prof: m.x + m.y + 0.4, draw: () => pega(ctx, marcaImg(v.k, v.p), mx, my - z, al), k: 'marca' } as Item); }
+    out.push({ prof: m.x + m.y + 0.4, draw: () => pegaR(ctx, marcaImg(v.k, v.p), mx, my - z, al), k: 'marca' } as Item); }
   const w = window as any; if (w.__medirBerserker) { w.__berserkerMs ??= { ms: 0, cuadros: 0 }; w.__berserkerMs.cuadros++; for (const it of out) { const d = it.draw, k = (it as any).k ?? 'otro'; it.draw = () => { const t0 = performance.now(); d(); const dt = performance.now() - t0; w.__berserkerMs.ms += dt; const pk = (w.__berserkerKind ??= {}); pk[k] = (pk[k] ?? 0) + dt; }; } }
   return out;
 }
@@ -591,7 +598,7 @@ export function lucesBerserker(j: Juego, aP: AP): { x: number; y: number; h: num
   const out: { x: number; y: number; h: number; r: number; c: RGB; k: number }[] = [];
   for (const f of fxs) { if (f.t < 0) continue; const u = f.t / f.d, [px, py] = aP(f.x, f.y);
     if (f.k === 'impacto') out.push({ x: px, y: py, h: f.z, r: 40 + 30 * f.s, c: f.p.rgb, k: 0.45 * (1 - u) });
-    else if (f.k === 'estallido' && f.n) out.push({ x: px, y: py, h: f.z, r: 60 + 30 * f.s, c: f.p.rgb, k: 0.3 * (1 - u) });
+    else if (f.k === 'estallido' && f.n) out.push({ x: px, y: py, h: f.z, r: 60 + 30 * f.s, c: f.p.rgb, k: 0.2 * (1 - u) });
     else if (f.k === 'grieta' && f.p === PAL.furia && f.t < f.d * 0.5) out.push({ x: px, y: py, h: 4, r: 60 + 20 * (f.s ?? 1), c: PAL.furia.rgb, k: 0.35 * (1 - f.t / (f.d * 0.5)) });
     else if (f.k === 'escarcha' && f.r > 2) out.push({ x: px, y: py, h: 10, r: 200, c: PAL.hielo.rgb, k: 0.3 * (1 - u) });
     else if (f.k === 'grito' && f.n !== 1 && u < 0.4) out.push({ x: px, y: py, h: 40, r: 70, c: f.p.rgb, k: 0.18 * (1 - u / 0.4) }); }

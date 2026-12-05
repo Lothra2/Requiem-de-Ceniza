@@ -172,15 +172,19 @@ const bytesAtlas = (n: string) => { const a = man?.atlas[n]; return a ? a[1] * a
 export const memoriaAtlas = () => { let t = 0; for (const n of imgs.keys()) t += bytesAtlas(n); return t / 1e6; };
 /** Libera atlas que no están en `mantener`, del menos usado al más reciente, hasta quedar bajo el tope (MB).
  *  Lo de la zona anterior suele sobrevivir si cabe, así volver atrás no recarga nada. */
-export function liberarAtlas(mantener: Set<string>, topeMB = 500, edadMs = 5000): string[] {
-  let total = memoriaAtlas() * 1e6;
+export function liberarAtlas(mantener: Set<string>, topeMB = 500, edadMs = 5000, conRel = false): string[] {
+  // (teléfono, 5 dic 2026: `conRel` cuenta también los relieves de la luz avanzada, que antes no se soltaban nunca: con la luz encendida
+  // en el iPhone pasaban de 1 GB. Un relieve se suelta con su atlas o cuando lleva un rato sin dibujarse. En el PC no se pasa: igual que antes)
+  let total = memoriaAtlas() * 1e6 + (conRel ? memoriaRel() * 1e6 : 0);
   const tope = topeMB * 1e6;
+  if (conRel) total -= soltarRelieves(mantener, tope, total, edadMs);
   if (total <= tope) return [];
   const ahora = performance.now();
   const cand = [...imgs.keys()].filter((n) => !mantener.has(n) && ahora - (usado.get(n) ?? 0) > edadMs).sort((a, b) => (usado.get(a) ?? 0) - (usado.get(b) ?? 0));
   const fuera = new Set<string>();
-  for (const n of cand) { if (total <= tope) break; total -= bytesAtlas(n); fuera.add(n); }
+  for (const n of cand) { if (total <= tope) break; total -= bytesAtlas(n) + (conRel ? bytesRel(n + '_n') + bytesRel(n + '_h') : 0); fuera.add(n); }
   if (!fuera.size) return [];
+  if (conRel) for (const n of fuera) { soltarRel(n + '_n'); soltarRel(n + '_h'); }
   for (const n of fuera) { const im = imgs.get(n); imgs.delete(n); usado.delete(n); if (im instanceof HTMLImageElement) im.src = ''; else if (im instanceof HTMLCanvasElement) im.width = im.height = 0; else (im as ImageBitmap)?.close?.(); }
   // los cuadros guardan la imagen: soltarla para que se pueda recoger y se vuelva a pedir al dibujar
   const limpiar = (q: Cuadro) => { if (q.img && fuera.has(q.atlas)) q.img = null; };
@@ -268,7 +272,22 @@ const rels = new Map<string, ImageBitmap | HTMLImageElement | HTMLCanvasElement 
 /** Hay atlas o relieves bajando o decodificándose (la guardia de la luz no cuenta esos cuadros). */
 export const bajandoAlgo = () => cargando.size > 0 || [...rels.values()].some((r) => r === 'bajando');
 export const relBajando = (nombre: string) => rels.get(nombre) === 'bajando';
+/** Memoria de los relieves decodificados en MB (aprox.; pruebas de memoria del teléfono, t3010). */
+export const memoriaRel = () => { let t = 0; for (const r of rels.values()) if (r && r !== 'bajando') t += (r as any).width * (r as any).height * 4; return t / 1e6; };
+const relUsado = new Map<string, number>();
+const bytesRel = (n: string) => { const r = rels.get(n); return r && r !== 'bajando' ? (r as any).width * (r as any).height * 4 : 0; };
+function soltarRel(n: string) { const r = rels.get(n); if (!r || r === 'bajando') return; rels.delete(n); relUsado.delete(n); if (r instanceof HTMLImageElement) r.src = ''; else if (r instanceof HTMLCanvasElement) r.width = r.height = 0; else (r as ImageBitmap).close?.(); }
+/** (teléfono) Suelta los relieves sin su atlas de color, y los que llevan `edadMs` sin dibujarse si todavía se pasa del tope. Devuelve lo soltado (bytes). */
+function soltarRelieves(mantener: Set<string>, tope: number, total: number, edadMs: number): number {
+  let fuera = 0; const ahora = performance.now();
+  for (const n of [...rels.keys()]) { const a = n.slice(0, -2); if (!imgs.has(a) && !cargando.has(a) && !mantener.has(a)) { fuera += bytesRel(n); soltarRel(n); } }
+  if (total - fuera <= tope) return fuera;
+  const cand = [...rels.keys()].filter((n) => bytesRel(n) && !mantener.has(n.slice(0, -2)) && ahora - (relUsado.get(n) ?? 0) > edadMs).sort((a, b) => (relUsado.get(a) ?? 0) - (relUsado.get(b) ?? 0));
+  for (const n of cand) { if (total - fuera <= tope) break; fuera += bytesRel(n); soltarRel(n); }
+  return fuera;
+}
 export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanvasElement | null {
+  relUsado.set(nombre, ahoraCuadro);
   const r = rels.get(nombre); if (r !== undefined) return r === 'bajando' ? null : r;
   const a = (man as any)?.rel?.[nombre]; if (!a) { rels.set(nombre, null); return null; }
   rels.set(nombre, 'bajando'); void bajar(urlDe(a[0])).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;

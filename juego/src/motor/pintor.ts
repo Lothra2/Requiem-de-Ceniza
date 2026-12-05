@@ -4,6 +4,7 @@ import Obrero from './pintor.worker.ts?worker&inline';
 import { accionesClase } from '../juego/anim';
 import { ordenarTrabajos } from './pintor_orden'; /*sin huella*/
 import { motorB, armarSi, cuadroB, RUMBO_B } from './pintor_b'; /*sin huella*/
+import { memoriaJusta } from './memoria_tactil'; /*sin huella*/
 
 /** Sin datos de la clase: los cuadros de siempre. Cada clase trae los suyos (ver juego/anim.ts). */
 const ACCS_BASE: [string, number][] = [['quieto', 4], ['caminar', 8], ['correr', 8], ['atacar', 8], ['lanzar', 8], ['herido', 4], ['morir', 8]];
@@ -51,6 +52,7 @@ export const cuadrosVivos = (acc: string, dir: string) => (accListas.has(acc) ? 
 
 const lienzoDe = (data: any, w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), w, h), 0, 0); return c; };
 function aCuadro(f: any): Cuadro {
+  if (f && f.img) return f; /*sin huella*/ // (teléfono: lo leído en trozos ya viene hecho lienzo, ver `expandir`)
   // (con la luz por GPU cada cuadro pintado trae también su relieve y su alto)
   return { img: lienzoDe(f.data, f.w, f.h), atlas: '', x: 0, y: 0, w: f.w, h: f.h, ax: f.ax, ay: f.ay, hoja: f.hoja, rel: f.rel ? lienzoDe(f.rel, f.w, f.h) : undefined, alt: f.alt ? lienzoDe(f.alt, f.w, f.h) : undefined };
 }
@@ -77,10 +79,24 @@ async function escribir(k: string, v: any) {
     const st = d.transaction('sprites', 'readwrite').objectStore('sprites');
     st.put(v, k);
     // guardar solo los últimos 6
-    const ks = st.getAllKeys(); ks.onsuccess = () => { const ret = k.startsWith('R|'), all = (ks.result as string[]).filter((x) => x.startsWith('R|') === ret); if (all.length > 3) for (const x of all.slice(0, all.length - 3)) if (x !== k) st.delete(x); };
+    const ks = st.getAllKeys(); ks.onsuccess = () => { const ret = k.startsWith('R|'), all = (ks.result as string[]).filter((x) => x.startsWith('R|') === ret && !x.includes('§')); if (all.length > 3) for (const x of all.slice(0, all.length - 3)) if (x !== k) { st.delete(x); st.delete(IDBKeyRange.bound(x + '§', x + '§\uffff')); } }; /*sin huella*/ // (los trozos del teléfono van con su clave)
   } catch { /* sin espacio */ }
 }
 
+/** (teléfono, 5 dic 2026, motor/memoria_tactil.ts) En el B el héroe pintado son unos 2.000 cuadros con su relieve (unos 140 MB): guardarlo de una */ /*sin huella*/
+// pedía tenerlo todo copiado en la pila mientras se pintaba y clonarlo entero cada 12 juegos. En el teléfono cada juego se guarda en su /*sin huella*/
+// propio registro (`clave§acc/dir`) apenas se pinta, y la clave lleva solo la lista; al leer se arma de a un juego. En el PC como siempre. /*sin huella*/
+const enTrozos = () => memoriaJusta() && (globalThis as any).__modoAnim === 'b'; /*sin huella*/
+async function escribirTrozo(k: string, sub: string, v: any) { const d = await db(); if (!d) return; try { d.transaction('sprites', 'readwrite').objectStore('sprites').put(v, k + '§' + sub); } catch { /* sin espacio */ } } /*sin huella*/
+/** Lo leído: si viene en trozos, cada juego leído y hecho lienzo de a uno (lo crudo se suelta enseguida). */ /*sin huella*/
+async function expandir(k: string, c: any): Promise<any> { if (!c || !Array.isArray(c.__trozos)) return c; const d = await db(); if (!d) return null; /*sin huella*/
+  const quiero = new Set<string>(c.__trozos), o: Record<string, any[]> = {}; /*sin huella*/
+  const ok = await new Promise<boolean>((fin) => { const tt = setTimeout(() => fin(false), 20000); /*sin huella*/
+    try { const r = d.transaction('sprites').objectStore('sprites').openCursor(IDBKeyRange.bound(k + '§', k + '§\uffff')); /*sin huella*/
+      r.onsuccess = () => { const cu = r.result; if (!cu) { clearTimeout(tt); fin(true); return; } const sub = String(cu.key).slice(k.length + 1); /*sin huella*/
+        if (quiero.has(sub) && Array.isArray(cu.value)) try { o[sub] = cu.value.map(aCuadro); } catch { /* nada */ } cu.continue(); }; /*sin huella*/
+      r.onerror = () => { clearTimeout(tt); fin(false); }; } catch { clearTimeout(tt); fin(false); } }); /*sin huella*/
+  return ok && [...quiero].every((q) => o[q]) ? o : null; } /*sin huella*/
 const recordar = (clase: string, clave: string) => { try { localStorage.setItem('pintor.ultima|' + clase, clave); } catch { /* sin almacenamiento */ } };
 const ultima = (clase: string) => { try { return localStorage.getItem('pintor.ultima|' + clase); } catch { return null; } };
 
@@ -100,7 +116,7 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   if (firma === 'base') { vivos = null; firmaVivos = 'base'; nuevosVivos = null; accListas.clear(); progresoPintura = 1; cambioVisible = performance.now() / 1000; }
   const ACCS = accionesClase(clase).length ? accionesClase(clase) : ACCS_BASE;
   const clave = VER + '|' + clase + '|' + firma;
-  const cache = await leer(clave);
+  const cache = await expandir(clave, await leer(clave)); /*sin huella*/
   ((globalThis as any).__fasesB ??= []).push(['leido', Math.round(performance.now())]); /*sin huella*/
   if (yo !== trabajo) return;
   const aMapa = (c: Record<string, any[]>) => { const m = new Map<string, Cuadro[]>(); for (const [k, fs] of Object.entries(c)) if (!k.includes('@')) m.set(k, fs.map(aCuadro)); return m; };
@@ -138,7 +154,7 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   if (firma === 'base') { if (hayFinosHorneados(clase) || (globalThis as { __modoAnim?: string }).__modoAnim === 'b') return; if (cache) ponerFinos(cache); void afinar(cache ?? {}); return; }
   if (cache) { vivos = aMapa(cache); firmaVivos = firma; nuevosVivos = null; accListas.clear(); progresoPintura = 1; cambioVisible = performance.now() / 1000; recordar(clase, clave); ponerFinos(cache); void afinar(cache); return; }
   // sin nada pintado todavía (partida recién abierta): mostrar el último héroe completo de esta clase en vez del horneado
-  if (!vivos) { const ult = ultima(clase); const c2 = ult && ult.startsWith(VER + '|') ? await leer(ult) : null; if (yo !== trabajo) return; if (c2) { vivos = aMapa(c2); firmaVivos = ult!.slice((VER + '|' + clase + '|').length); } }
+  if (!vivos) { const ult = ultima(clase); const c2 = ult && ult.startsWith(VER + '|') ? await expandir(ult, await leer(ult)) : null; if (yo !== trabajo) return; if (c2) { vivos = aMapa(c2); firmaVivos = ult!.slice((VER + '|' + clase + '|').length); } } /*sin huella*/
   // si el equipo cambia varias veces seguidas, esperar a que se quede quieto antes de pintar
   if ((globalThis as any).__modoAnim === 'b' && !(globalThis as any).__esperaBLarga) await new Promise((r) => setTimeout(r, 150)); else /*sin huella*/
   await new Promise((r) => setTimeout(r, 350));
@@ -204,7 +220,7 @@ function adelantarB<T extends { acc: string; dir: string; clave: string }>(tr: T
 } /*sin huella*/
 async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, firma: string, clave: string, dirPref: string) {
   const R = (globalThis as any).__capaB?.recetas?.[clase] as Record<string, any> | undefined; if (!R) return;
-  let w: any; try { w = await motorB(); } catch { return; }
+  let w: any; try { w = await motorB(); } catch { if (yo === trabajo) progresoPintura = 1; return; } /*sin huella*/ // (sin el 3D se queda lo horneado, sin «Forjando» para siempre)
   if (yo !== trabajo) return;
   ((globalThis as any).__fasesB ??= []).push(['motor', Math.round(performance.now())]); /*sin huella*/
   armarSi(w, firma, clase, cuerpo, equipo);
@@ -249,16 +265,17 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
       if (q.rel && q.alt) { Object.assign(fs[fs.length - 1], { rel: q.rel, alt: q.alt }); const c0 = cr[cr.length - 1]; if (c0 && c0.w === q.w) try { c0.rel = q.rel.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer; c0.alt = q.alt.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer; } catch { /* nada */ } } /*sin huella*/ // (relieve del B: la luz avanzada)
     }
     if (t.acc.startsWith('carrera@')) { (globalThis as any).__ponerCarrera?.(clase, firma, +t.acc.slice(8, -1), t.acc.slice(-1), fs); progresoPintura = (ti + 1) / tr.length; continue; } /*sin huella*/
+    if (enTrozos()) { void escribirTrozo(clave, t.clave, cr); crudos[t.clave] = null as any; } else /*sin huella*/
     crudos[t.clave] = cr;
     if (t.clave.includes('@')) { finos.set(t.clave, fs); (window as any).__finos = finos.size; }
     else { nuevos.set(t.clave, fs); if (--faltan[t.acc] <= 0) { accListas.add(t.acc); if (t.acc === 'quieto') cambioVisible = performance.now() / 1000; } }
     progresoPintura = (ti + 1) / tr.length;
     // en cuanto las acciones de siempre están todas, el héroe pasa a lo nuevo (y se guarda de a poco)
-    if (ti % 12 === 11) escribir(clave, crudos);
+    if (ti % 12 === 11) escribir(clave, enTrozos() ? { __trozos: Object.keys(crudos) } : crudos); /*sin huella*/
   }
   if (yo !== trabajo) return;
   vivos = nuevos; firmaVivos = firma; nuevosVivos = null; accListas.clear(); progresoPintura = 1;
-  escribir(clave, crudos); recordar(clase, clave);
+  escribir(clave, enTrozos() ? { __trozos: Object.keys(crudos) } : crudos); recordar(clase, clave); /*sin huella*/
 }
 
 /**

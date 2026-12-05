@@ -101,7 +101,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
   }
   // ---- el héroe conjura: motas que acuden a las manos; al soltar, fogonazo y onda
   const hb = HAB.get(h.habActual), cast = !h.muerto && (h.acc === 'lanzar' || (h.acc === 'atacar' && !!hb && h.habActual !== 'ataque')) && !h.golpeo;
-  const cHab = colorDe(h.habActual ?? '', (hb as any)?.elem);
+  const cHab: RGB = (globalThis as any).__colorConjuroCazadora?.(j, h.habActual) ?? colorDe(h.habActual ?? '', (hb as any)?.elem); // (la cazadora: las motas, el anillo y el fogonazo de sus conjuros en el color hondo de cada uno, render/cazadora.ts)
   // las definitivas: mientras cargan el mundo se oscurece y tiembla; al soltarlas, un estallido de pantalla entera
   definitiva = cast && !!hb && /^Definitiva/.test((hb as any).desc?.[0] ?? '');
   oscuro += ((definitiva ? 0.42 : 0) - oscuro) * Math.min(1, dt * (definitiva ? 7 : 4));
@@ -129,6 +129,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     flashes.push({ x: h.x, y: h.y, z: 34, t: 0, d: 0.14, r: 26, c: def6 ? cAn : cHab, a: (gp ? 0.2 : 0.45) * (pm ? 0.5 : 1), tras: (oscuro > 0.2 || gp || pm) && !vj, hondo: def6 });
     anillos.push({ x: h.x, y: h.y, t: 0, d: 0.3, r0: 0.3, r1: 1.7, c: def6 ? cAn : cHab, g: 2.2, a: 0.6 });
     for (let i = 0; i < (E.tactil ? 5 : 9); i++) { const a = R() * Math.PI * 2, v = 1.5 + R() * 2.5; chispas.push({ x: h.x, y: h.y, z: 30 + R() * 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 40 + R() * 90, t: 0, d: 0.35 + R() * 0.3, c: cHab, s: 2, reb: 0 }); }
+    if ((globalThis as any).__colorConjuroCazadora?.(j, h.habActual)) { anillos[anillos.length - 1].a *= 0.3; flashes[flashes.length - 1].a *= 0.5; chispas.splice(chispas.length - (E.tactil ? 5 : 9) + 3); } // (la cazadora: sumados sobre la arena y el acero el anillo del pie y las chispas del pecho quedaban blancos, render/cazadora.ts)
   }
   conjurando = cast;
   // ---- proyectiles: la cinta de luz y las brasas que sueltan

@@ -4654,3 +4654,18 @@ enteras de Ozmaren, el escorpión, el cangrejo y el chacal, la carrera de 32 de 
 - Pruebas nuevas: `t2931_fluidez_monstruo.cjs <et> <cuerpos> [correr]` (un monstruo corre a 60 cuadros por segundo con el reloj de la
   prueba: tirón del cuerpo contra donde está de verdad y cambios de cuadro por segundo; `BANDERAS=__correrCaminando` el antes) y en el
   scratchpad de la sesión `zcorrer.cjs` (lo que avanza un ciclo para cualquier mezcla de clips) y `chequeo_correr.py`.
+- **Medidas** (modo B, servidor fresco): t2910 cuerpos (20 cuerpos, caminar y correr), el pie apoyado como mucho 0,9 px en todos; antes
+  el escorpión 1,9 y el cangrejo relicario 2,0, ahora 0,9 los dos; las carreras nuevas 0,4 a 0,9. t2931 (correr a 4,6 casillas por
+  segundo, 60 cuadros por segundo; antes con su andar, ahora su carrera): esqueleto tirón p95 0,86 a 0,79 px y 28 a 47 cambios de cuadro
+  por segundo, ogro 2,10 a 0,86 y 18 a 40, bandido 0,80 a 1,22 y 30 a 44, Verdugo 2,76 a 1,00 y 15 a 33, necrófago 0,89 y 42 (sin el
+  paso corto, con la carrera de 32 entera, el esqueleto daba p95 2,35 y 15 cambios por segundo: la cámara lenta). Horneado: la carrera de
+  los 36 en 15,7 min con 3 hilos y la segunda vuelta con el paso corto (40 cuerpos) en 17,5 min; Ozmaren entero 17 min; las dos bestias
+  7,5 min. Empacar 17 a 21 min. El paquete del B pasó de 568,8 MB a 689,1 MB (los 112 MB de carreras nuevas, ya sin los 142 MB de cuadros
+  de `jefe_ozmaren.prev`, que empacaba sin pasar al juego). Pasaron tsc, t440, t450, t500 y t1001.
+- **Ojo con el disco**: la nube se quedó sin espacio a mitad de un empacar (el paquete quedó a medias, sin manifiesto): volver a correr
+  `empacar_b.py` lo arregla. Antes de empacar mirar `df -h /` (pide unos 700 MB).
+- **Flojo**: el paso corto es un arreglo (las piernas a un 28 % de la zancada del trote, el pecho y los brazos enteros): se lee como trote
+  corto y apurado, no como carrera larga; los jefes grandes (Ozmaren, Rey de Escarcha, Rey sin Sombra) quedan en ciclos de 2 a 2,6 s
+  porque son lentos y enormes. Corriendo, las alas del demonio alado y de Ozmaren se mecen de canto con el pecho. Las manos de Ozmaren
+  llegan a la rodilla con las garras pero el brazo queda más pegado al cuerpo que en el sprite. El video de una manada persiguiendo
+  (`manada.cjs` del scratchpad) no salió bien: la cámara no la siguió. Nada se miró con tarjeta ni en un teléfono, ni se jugó a mano.

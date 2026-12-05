@@ -168,8 +168,8 @@ function reventar(x: number, y: number, s: number, ofrenda = false) {
   if (!ofrenda) fx({ k: 'charco', x, y, d: 6, r: 0.75 * s, p: PAL.sangre });
   fx({ k: 'grietas', x, y, d: 2.4, g: grietasDe(6, 1.3 * s, Math.floor(R() * 1e6)), p: ofrenda ? PAL.alma : PAL.sangre });
   puasEn(x, y, 9, 0.35 * s, 1.15 * s, 30 * s, 1.6, 0.03, 0.12);
-  piezas(x, y, 14, 18, C_HUESO, 1.5, 4.5, 0, 0, 6.3, 160, 0.6, 1.2, 2, 0.35);
-  if (!ofrenda) piezas(x, y, 12, 16, C_SANGRE, 1.2, 4, 0, 0, 6.3, 120, 0.5, 1, 2, 0.4);
+  piezas(x, y, 14, 12, C_HUESO, 1.5, 4.5, 0, 0, 6.3, 160, 0.6, 1.2, 2, 0.35);
+  if (!ofrenda) piezas(x, y, 12, 10, C_SANGRE, 1.2, 4, 0, 0, 6.3, 120, 0.5, 1, 2, 0.4);
   else almas(x, y, 14, 12);
   fx({ k: 'craneo', x, y, z: 16, d: 0.9, s, ang: rnd(-1, 1) });
   astillasPiso(x, y, 10, 1.1 * s, 4);
@@ -224,8 +224,8 @@ export function efectoNigromante(j: Juego, e: Efecto & { hab?: string }): boolea
       if (/llanto_animas/.test(id) && unaVez('lam', t, 0.5)) {
         // el corro de picas que brota en dos olas hacia afuera, las almas y la grieta morada
         fx({ k: 'onda', x: h.x, y: h.y, d: 0.6, r: 5.5, p: PAL.alma, s: 1.5 }); fx({ k: 'onda', x: h.x, y: h.y, d: 0.5, r: 3, p: PAL.hueso, t: -0.08 });
-        puasEn(h.x, h.y, 18, 1.4, 3.2, 46, 2.2, 0.02, 0.35); puasEn(h.x, h.y, 14, 3.2, 5.2, 36, 2, 0.22, 0.25);
-        fx({ k: 'grietas', x: h.x, y: h.y, d: 3, g: grietasDe(10, 3.5, Math.floor(R() * 1e6)), p: PAL.alma });
+        puasEn(h.x, h.y, 15, 1.4, 3.2, 46, 2.2, 0.02, 0.35); puasEn(h.x, h.y, 12, 3.2, 5.2, 36, 2, 0.22, 0.25);
+        fx({ k: 'grietas', x: h.x, y: h.y, d: 3, g: grietasDe(8, 3.2, Math.floor(R() * 1e6)), p: PAL.alma });
         almas(h.x, h.y, 20, 24); piezas(h.x, h.y, 10, 24, C_HUESO, 2, 6, 0, 0, 6.3, 180, 0.6, 1.2, 2, 0.4);
         sacude(0.55); son('hueso_cruje', h.x, h.y, 0.75, 0.75); son('golpe_hueso', h.x, h.y, 0.6, 0.7);
       } else if (/prision_hueso/.test(id) && unaVez('lamC' + Math.round(x * 3) + Math.round(y * 3), t, 0.15)) { reventar(x, y, 0.9); puasEn(x, y, 8, 0.2, 1.1, 40, 1.8); }
@@ -284,7 +284,7 @@ function sigilo(j: Juego, id: string, x: number, y: number, r: number) {
 }
 
 // ---------------------------------------------------------------- lo que sigue cada cuadro
-let invVistos = new WeakSet<object>(), golpeoAnt = false, tAlmaCad = 0;
+let invVistos = new WeakSet<object>(), golpeoAnt = false, tAlmaCad = 0, invLegion = 0;
 export function seguirNigromante(j: Juego, dt: number) {
   const t0 = performance.now(); seguir0(j, dt); const w = window as any; if (w.__medirNigromante && w.__nigromanteMs) { const d = performance.now() - t0; w.__nigromanteMs.ms += d; const pk = (w.__nigromanteKind ??= {}); pk.seguir = (pk.seguir ?? 0) + d; }
 }
@@ -306,6 +306,9 @@ function seguir0(j: Juego, dt: number) {
     // (la Condena: el maldito revienta al morir, mundo.ts; aquí su reventón de hueso y carne)
     for (const [m, mk] of marcas) if (m.muerto && mk.id === 'condena_osario' && j.t <= mk.hasta) reventar(m.x, m.y, 0.9);
     for (const [m, mk] of marcas) { if (m.muerto || j.t > mk.hasta || (mk.id !== 'toque_putrido' && mk.id !== 'jaula_costillas' && !m.maldicion && j.t - mk.t0 > 0.3)) marcas.delete(m); else if (m.maldicion) m.maldicion.sinHumo = true; }
+    // los malditos que se le escaparon al sello (quedaron en el borde del radio): su marca sale de lo que les hace la maldición
+    for (const m of j.monstruos as any[]) { const mm = m.maldicion; if (!mm || m.muerto || m.dueno || marcas.has(m) || mm.t <= 0) continue;
+      const id = mm.condena ? 'condena_osario' : mm.sifon ? 'sifon_vida' : mm.lento ? 'decrepitud' : mm.res < 0 ? 'huesos_vidrio' : mm.debilitar ? 'debilidad' : mm.amplificar ? 'amplificar' : null; if (id) marcar(m, id, mm.t); }
     // los cadáveres que se pueden usar: un alma que sube de vez en cuando
     tAlmaCad -= dt; if (tAlmaCad <= 0) { tAlmaCad = E.tactil ? 0.9 : 0.45; const cs = (j.monstruos as any[]).filter((m) => cadaverUsable(m) && Math.hypot(m.x - h.x, m.y - h.y) < 13); if (cs.length) { const c = cs[Math.floor(R() * cs.length)]; almas(c.x + rnd(-0.2, 0.2), c.y + rnd(-0.2, 0.2), 4, 1); } }
   }
@@ -330,9 +333,9 @@ function subeSiervo(j: Juego, m: any) {
     son('reventon', x, y, 0.5, 0.7); return;
   }
   const p = legion ? PAL.brasa : PAL.tierra;
-  fx({ k: 'hoyo', x, y, d: 1.35, r: 0.82 * esc, m, p }); fx({ k: 'velo', x, y, d: 0.9, p: legion ? PAL.brasa : PAL.alma, s: 1.2 });
+  fx({ k: 'hoyo', x, y, d: 1.35, r: 0.82 * esc, m, p }); if (!legion || invLegion++ % 3 === 0) fx({ k: 'velo', x, y, d: 0.9, p: legion ? PAL.brasa : PAL.alma, s: 1.2 });
   fx({ k: 'mano', x: x + 0.2, y: y + 0.15, d: 0.55, s: esc * 1.3, p: PAL.hueso }); fx({ k: 'mano', x: x - 0.2, y: y - 0.05, d: 0.5, s: esc * 1.1, p: PAL.hueso, t: -0.08 });
-  fx({ k: 'grietas', x, y, d: 1.8, g: grietasDe(5, 0.9 * esc, Math.floor(R() * 1e6)), p: legion ? PAL.brasa : PAL.alma });
+  // (la grieta morada ya la abre presencias.ts al llegar: aquí no se repite)
   piezas(x, y, 4, 26, C_TIERRA, 1, 3.4, 0, 0, 6.3, 200, 0.5, 1.1, 2, 0.45); sacude(0.1); piezas(x, y, 4, 6, C_HUESO, 0.8, 2.4, 0, 0, 6.3, 140, 0.5, 0.9, 2, 0.4);
   if (legion) piezas(x, y, 4, 6, ['#ffb060', '#c04a14', '#5a1a0a'], 0.6, 1.6, 0, 0, 6.3, 120, 0.4, 0.8);
   son('hueso_cruje', x, y, legion ? 0.35 : 0.5, 0.9 + R() * 0.2);
@@ -373,7 +376,7 @@ function manchaP(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numbe
 }
 /** Una púa de hueso de pie: el canto oscuro, la cara de la luz, la de la sombra, el nudo al pie y la punta astillada. Horneada por alto (de a 2), ancho e inclinación. */
 function pua(ctx: CanvasRenderingContext2D, x: number, y: number, al: number, an: number, a: number, inclina: number) {
-  const h = Math.round(al / 2) * 2; if (h < 2) return; const iq = Math.round(inclina * 5) / 5, W = an * 2 + Math.ceil(Math.abs(iq) * h) * 2 + 8, p = PAL.hueso;
+  const h = Math.round(al / 4) * 4; if (h < 4) return; const iq = Math.round(inclina * 5) / 5, W = an * 2 + Math.ceil(Math.abs(iq) * h) * 2 + 8, p = PAL.hueso;
   pegaL(ctx, hornea(`p|${h}|${an}|${iq}`, W, h + 4, W / 2, h + 2, (L, ox, oy) => {
     L.r(ox - an - 2, oy, an * 2 + 4, 2, '#140e08', 0.55); // la sombra al pie
     for (let k = 0; k < h; k++) { const u = k / h, w = Math.max(1, Math.round(an * (u < 0.12 ? 1.25 - u : u < 0.7 ? 1 - u * 0.35 : (1 - u) * 2.5))), xo = ox + Math.round(iq * k);
@@ -471,10 +474,11 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
         for (let yy = -br; yy <= br; yy++) { const w = Math.round(br * Math.sqrt(1 - (yy / (br + 0.5)) ** 2)); L.r(bx - w - 1, by + yy, w * 2 + 2, 1, p.o, se); L.r(bx - w, by + yy, w * 2, 1, yy < -br * 0.3 ? p.l : p.c, se * (t < 0.2 ? 1 : 0.85)); } }
       if (t < 0.08) { L.r(px - 4, y0 - 3, 8, 6, p.l, 1 - t / 0.08); }
       L.pinta(ctx); break; }
-    case 'charco': { const a = Math.min(1, (1 - u) * 2.5), r = f.r * Math.min(1, 0.3 + t / 0.4); manchaP(ctx, px, py, r, p.e, a * 0.85, f.sem, 0.3); manchaP(ctx, px, py, r * 0.7, p.o, a * 0.7, f.sem + 3, 0.3);
+    case 'charco': { const a = Math.min(1, (1 - u) * 2.5), r = Math.round(f.r * Math.min(1, 0.3 + t / 0.4) * 6) / 6; manchaP(ctx, px, py, r, p.e, a * 0.85, f.sem, 0.3); manchaP(ctx, px, py, r * 0.7, p.o, a * 0.7, f.sem + 3, 0.3);
       if (t < 1) { L.r(px - Math.round(rx(r) * 0.3), py - 1, Math.round(rx(r) * 0.25), 1, p.c, a * (1 - t)); L.pinta(ctx); } break; }
     case 'grietas': { // (horneadas por cuánto se abrieron y su calor, de a cuartos: pintarlas punto por punto cada cuadro costaba)
-      const ab = Math.ceil(Math.min(1, t / 0.15) * 4) / 4, calor = Math.round(Math.max(0, 1 - t / 1.2) * 3) / 3, W = 260, H = 140;
+      const ab = Math.ceil(Math.min(1, t / 0.15) * 4) / 4, calor = Math.round(Math.max(0, 1 - t / 1.2) * 3) / 3;
+      let ex = 0, ey = 0; for (const g of f.g ?? []) for (const [a0, b0] of g.pts) { ex = Math.max(ex, Math.abs(a0 - b0) * 16); ey = Math.max(ey, Math.abs(a0 + b0) * 8); } const W = Math.ceil(ex) * 2 + 12, H = Math.ceil(ey) * 2 + 12;
       if (ab > 0) pegaL(ctx, hornea(`gr|${f.sem}|${ab}|${calor}`, W, H, W / 2, H / 2, (Lq, cx, cy) => pintaGrietas(Lq, cx, cy, f.g ?? [], ab, calor, p, 1)), px, py, Math.min(1, (1 - u) * 2)); break; }
     case 'onda': { if (t < 0) break; aro(L, px, py, f.r * (0.2 + 0.8 * Math.sqrt(u)), Math.max(1, Math.round(3 * f.s * (1 - u))), p, (1 - u) * 0.9); L.pinta(ctx); break; }
     case 'hilo': { // el sifón: un hilo de sangre del maldito al héroe, con gotas que corren hacia él

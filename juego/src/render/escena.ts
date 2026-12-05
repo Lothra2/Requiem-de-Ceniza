@@ -8,6 +8,7 @@ import { rumboSalida, nombreDestino, verboRumbo, colorUmbral, type Rumbo } from 
 import { esquivarHud, etiquetasMundo, hud } from '../ui/hud_rects';
 import { NPCS } from '../datos/npcs';
 import { LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
+import { memoriaJusta } from '../motor/memoria_tactil';
 import { cuadrosPiso, variantePiso, cuadrosHeroe, cuadrosMonstruo, objetoMeta, dibujar, dibujarTenido, manifiesto, precargar, relDe, siSePierdeLaTarjeta, type Cuadro } from '../motor/assets';
 import type { Juego, Ent, Monstruo, Efecto, Mancha } from '../juego/mundo';
 import { CUADROS, DIRS, DIR_VEC, ZANCADA, ALTO_CLASE } from '../juego/mundo';
@@ -1996,7 +1997,7 @@ function lienzoTrozo(lado: number): HTMLCanvasElement {
   if (c.width !== lado || c.height !== lado) { c.width = lado; c.height = lado; }
   return c;
 }
-function soltarTrozo(t: Trozo) { poolTrozos.push(t.cv); if (t.rel) poolTrozos.push(t.rel); if (t.alt) poolTrozos.push(t.alt); if (poolTrozos.length > 24) poolTrozos.length = 24; }
+function soltarTrozo(t: Trozo) { poolTrozos.push(t.cv); if (t.rel) poolTrozos.push(t.rel); if (t.alt) poolTrozos.push(t.alt); const tp = memoriaJusta() ? 6 : 24; if (poolTrozos.length > tp) { for (const c of poolTrozos.slice(tp)) if (memoriaJusta()) c.width = c.height = 0; poolTrozos.length = tp; } }
 siSePierdeLaTarjeta(() => vaciarTrozos());
 export function vaciarTrozos() { for (const e of trozos.values()) for (const t of e.f) soltarTrozo(t); trozos.clear(); }
 (window as any).__trozos = () => ({ n: trozos.size, lienzos: [...trozos.values()].reduce((s, e) => s + e.f.length, 0), clave: trozosDe });
@@ -2098,7 +2099,9 @@ function trozosPiso(j: Juego, f25: number): boolean {
     const e = trozos.get((ty + 4096) * 8192 + (tx + 4096)); if (!e || !e.f.length) conseguir(tx, ty, ph, false);
   }
   // tope de memoria: unos 48 trozos de 512 x 512 (los que no se usan hace más rato se van)
-  const tope = Math.max(2 * (tx1 - tx0 + 3) * (ty1 - ty0 + 3), 48);
+  // (teléfono, 5 dic 2026, motor/memoria_tactil.ts: con la luz avanzada cada trozo son tres lienzos de 1 MB y se juntaban más de 100 MB; en el
+  // teléfono los que se ven, su anillo y unos pocos más. En el PC como siempre)
+  const tope = memoriaJusta() ? (tx1 - tx0 + 3) * (ty1 - ty0 + 3) + 6 : Math.max(2 * (tx1 - tx0 + 3) * (ty1 - ty0 + 3), 48);
   let n = 0; for (const e of trozos.values()) n += e.f.length;
   if (n > tope) {
     const lista = [...trozos.entries()].sort((a, b) => a[1].usado - b[1].usado);

@@ -40,7 +40,7 @@ const URL = (process.env.URL || 'http://127.0.0.1:5196/') + (modo === 'b' ? '?mo
   for (let i = 0; i < 12; i++) { await p.evaluate((i) => { const j = window.__juego(); j.heroe.correr = i % 2 === 1; window.__mundo.caminarA(j, window.__sitio[0] + 3 * Math.cos(i * 0.5), window.__sitio[1] + 3 * Math.sin(i * 0.5)); }, i); await p.waitForTimeout(900); }
   // (la carrera de 48, render/carrera_fina.ts: que esté pintado el rumbo 'se' antes de medir; corre de ida y vuelta mientras tanto)
   if (!/__correrCorto/.test(process.env.BANDERAS || '')) { const t0 = Date.now();
-    for (let i = 0; i < 400; i++) { const ok = await p.evaluate((i) => { const c = window.__carreraFina?.(); if (!c) return true; if (c.claves.includes('0§a') && c.claves.includes('0§b')) return true;
+    for (let i = 0; i < 400; i++) { const ok = await p.evaluate((i) => { const c = window.__carreraFina?.(); if (!c) return true; if ((c.claves.includes('0§a') && c.claves.includes('0§b')) || (c.listos && c.listos[0] !== undefined)) return true; // (o horneada en el paquete, o leída de la IndexedDB)
       const j = window.__juego(); j.heroe.correr = true; window.__mundo.caminarA(j, window.__sitio[0] + (i % 2 ? 6 : -6), window.__sitio[1]); return false; }, i); if (ok) break; await p.waitForTimeout(1500); }
     console.log('carrera fina', JSON.stringify(await p.evaluate(() => { const c = window.__carreraFina?.(); return c && { hechos: c.hechos, cuadros: c.cuadros, msMedio: Math.round(c.msMedio) }; })), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); }
   const res = {};

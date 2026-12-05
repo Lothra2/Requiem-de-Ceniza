@@ -76,7 +76,7 @@ import { acc } from '../nucleo/accesible';
 import { empezarRelieve, aplicarLuzGPU, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, lab } from './luz_gpu';
 import { tramo, cerrarTramos, rend } from '../nucleo/rendimiento';
 import { fijarGanchoRelieve, relieveDe } from '../motor/assets';
-import { carrera48 } from './carrera_fina';
+import { carrera48, vigilarCarrera } from './carrera_fina';
 import { tablaCuerpo, tablaHeroe, cuadroPorDistancia, clavar, corrido, anotar, viejo as piesViejos } from './pies_clavados';
 import { puente, reaccion, reaccionViva, empujon, distanciaPose, type Peso } from './dinamica';
 /** El peso de un cuerpo para la reacción al golpe (render/dinamica.ts): los jefes (de acto y de zona) y los de calidad 3 casi no se mueven. */
@@ -171,6 +171,7 @@ const fr = (acc: string, t: number, dur: number, e?: Ent, accPies?: string, nRea
 (globalThis as any).__rumbosHeroe = (acc: string) => { if ((window as any).__sinFino) return 8; if (formaVista) return 16; const f = cuadrosFinos(acc, 1), g = cuadrosFinos(acc, 9); return f && f.length && g && g.length ? 16 : 8; };
 const intercalados = new WeakMap<Cuadro[], { base: Cuadro[]; lista: Cuadro[] }>();
 function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
+  vigilarCarrera(j); // (la carrera de 48 guardada de este equipo: se lee de la IndexedDB apenas se sabe la firma)
   const D8 = ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'];
   let k = -1, base: Cuadro[] | null = null;
   // caminando o corriendo: el rumbo real en 16 (si ya está pintado y el cuerpo ya giró hasta ahí), para que no patine de lado

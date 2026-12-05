@@ -23,6 +23,9 @@ let firmaFinos = '', claseFina = '';
 export const cuadrosFinos = (acc: string, k: number | string): Cuadro[] | null => {
   // con el equipo de salida el paso fino viene horneado en los archivos del juego: está desde el primer paso
   if (firmaActual === 'base' && !vivos && claseFina) { const h = cuadrosHeroeFinos(claseFina, acc, k); if (h) return h; }
+  // (B, 4 dic) mientras se pinta el equipo nuevo, con esa acción ya entera del equipo nuevo sus medios cuadros también valen (el del rumbo /*sin huella*/
+  // hacia donde mira se pinta temprano, con su carrera de 48); `__finosTarde` lo de antes, recién al terminar todo /*sin huella*/
+  if (!(globalThis as any).__finosTarde && firmaFinos !== firmaVivos && firmaFinos === firmaActual && accListas.has(acc)) return finos.get(acc + '@' + k) ?? null; /*sin huella*/
   return firmaFinos === firmaVivos ? finos.get(acc + '@' + k) ?? null : null;
 };
 const DIRS = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
@@ -209,6 +212,13 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
   const D8 = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'], tr: { acc: string; dir: string; g: number; medio?: boolean; clave: string }[] = [];
   const poner = (acc: string, dir: string, g?: number, medio = false, k?: string) => { const c = k ?? acc + '/' + dir; if (R[acc] && !tr.some((t) => t.clave === c)) tr.push({ acc, dir, g: g ?? RUMBO_B[dir], medio, clave: c }); };
   for (const acc of ['quieto', 'caminar', 'correr', 'atacar']) poner(acc, dirPref);
+  // (la carrera de 48 hacia donde mira, 4 dic: justo después del reposo, el andar y la carrera de ese rumbo van su medio cuadro y el cuarto /*sin huella*/
+  // y los tres cuartos del paso, render/carrera_fina.ts; antes salía casi un minuto después de terminar todo. `__carreraTarde` lo de antes) /*sin huella*/
+  { const GB = globalThis as any, kp = Math.round((RUMBO_B[dirPref] ?? 0) / 22.5), ia = tr.findIndex((t) => t.clave === 'atacar/' + dirPref), extra: typeof tr = []; /*sin huella*/
+    if (!GB.__carreraTarde && R.correr?.medios && GB.__recetaCarrera) { extra.push({ acc: 'correr', dir: '@' + kp + '~', g: kp * 22.5, medio: true, clave: 'correr@' + kp + '~' }); /*sin huella*/
+      for (const parte of ['a', 'b']) { const rc = GB.__recetaCarrera(clase, parte), ac = 'carrera@' + kp + parte; if (!rc || GB.__carreraYa?.(clase, firma, kp, parte)) continue; /*sin huella*/
+        Object.defineProperty(R, ac, { value: rc, enumerable: false, configurable: true, writable: true }); extra.push({ acc: ac, dir: '@' + kp + parte, g: kp * 22.5, clave: ac }); } /*sin huella*/
+      tr.splice(ia < 0 ? tr.length : ia, 0, ...extra); } } /*sin huella*/
   // (el de cerca del inventario va temprano: con el equipo nuevo se abre la bolsa enseguida, y el horneado de salida mentía; __munecoAlFinal lo de antes)
   if (!(globalThis as any).__munecoAlFinal) for (const acc of ['muneco14', 'muneco21']) { poner(acc, dirPref); poner(acc, 'so'); }
   for (const acc of ['quieto', 'caminar', 'correr']) for (const d of D8) poner(acc, d);
@@ -238,6 +248,7 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
       try { cr.push({ data: q.cv.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja }); } catch { /* sin crudo: no se guarda */ }
       if (q.rel && q.alt) { Object.assign(fs[fs.length - 1], { rel: q.rel, alt: q.alt }); const c0 = cr[cr.length - 1]; if (c0 && c0.w === q.w) try { c0.rel = q.rel.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer; c0.alt = q.alt.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer; } catch { /* nada */ } } /*sin huella*/ // (relieve del B: la luz avanzada)
     }
+    if (t.acc.startsWith('carrera@')) { (globalThis as any).__ponerCarrera?.(clase, firma, +t.acc.slice(8, -1), t.acc.slice(-1), fs); progresoPintura = (ti + 1) / tr.length; continue; } /*sin huella*/
     crudos[t.clave] = cr;
     if (t.clave.includes('@')) { finos.set(t.clave, fs); (window as any).__finos = finos.size; }
     else { nuevos.set(t.clave, fs); if (--faltan[t.acc] <= 0) { accListas.add(t.acc); if (t.acc === 'quieto') cambioVisible = performance.now() / 1000; } }

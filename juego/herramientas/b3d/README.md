@@ -15,6 +15,10 @@ NODE_PATH=$(npm root -g) HILOS=4 node juego/herramientas/b3d/hornear_b.cjs todo 
 python3 juego/herramientas/b3d/empacar_b.py                            # atlas webp sin pérdida y manifiesto (con un número, con pérdida)
 ```
 
+La carrera de 48 de los héroes (el cuarto y los tres cuartos del paso, `correr@<k>a` y `@<k>b`) va aparte, con la receta de correr
+ya horneada: `CORRER48=1 NODE_PATH=$(npm root -g) HILOS=3 node juego/herramientas/b3d/hornear_b.cjs berserker,templario,...` y después
+empacar. `empacar_b.py` copia three.js a `mov/b3d/lib3/` (no a node_modules, que git ignora) y apunta ahí el importmap de la página.
+
 `hornear_b.cjs` acepta `todo`, `heroes`, `monstruos`, `gente` o una lista de ids (`templario,zombi`); `ACCS=atacar,lanzar` rehace
 solo esas acciones y `FORZAR=1` rehace aunque ya estén. Los cuadros sueltos quedan en `/tmp/requiem-pruebas/b/cuadros/<id>/`
 (`CUADROS_B=` otra carpeta). No hace falta servidor: `navegador.cjs` abre Chromium (WebGL por software) y le sirve la página y

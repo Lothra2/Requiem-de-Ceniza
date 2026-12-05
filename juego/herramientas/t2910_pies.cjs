@@ -92,7 +92,7 @@ async function lote(p, casos, cuadros) {
       // que el pintor termine (los 16 rumbos y los medios cuadros) en tiempo real, caminando un poco
       for (let i = 0; i < 16; i++) { await p.evaluate(([i]) => { const j = window.__juego(), h = j.heroe; h.correr = i % 2 === 1; window.__mundo.caminarA(j, window.__sitio[0] + 3 * Math.cos(i * 0.4), window.__sitio[1] + 3 * Math.sin(i * 0.4)); }, [i]); await p.waitForTimeout(700); }
       // (la carrera de 48, render/carrera_fina.ts: que estén los 16 rumbos, hasta 4 min)
-      if (!BANDERAS.some((x) => x.startsWith('__correrCorto'))) for (let i = 0; i < 160; i++) { const c = await p.evaluate(() => window.__carreraFina?.()); if (!c || c.hechos >= 32) break; await p.waitForTimeout(1500); }
+      if (!BANDERAS.some((x) => x.startsWith('__correrCorto'))) for (let i = 0; i < 160; i++) { const c = await p.evaluate(() => window.__carreraFina?.()); if (!c || c.hechos >= 32 || c.horneados > 0) break; /* (o horneada en el paquete) */ await p.waitForTimeout(1500); }
       await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 4000)); await p.evaluate(() => { window.__camaraLenta = 0; });
       for (const acc of ['caminar', 'correr']) for (const g of (process.env.RUMBOS_H || '0,67.5,146.25,202.5,292.5').split(',').map(Number)) {
         const cs = [{ cu: 'H', clase, acc, ang: (g * Math.PI) / 180, v: (acc === 'correr' ? 5.4 : 3.4) * LENTO, libre: !!process.env.MARCHA_LIBRE }];

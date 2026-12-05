@@ -4271,12 +4271,46 @@ todo lo de antes (también la marcha y el arranque de abajo).
   vivo con el 3D y la misma receta dos juegos más por rumbo, a un cuarto y a tres cuartos del paso (`entre`: el tiempo del clip entre
   el cuadro y su medio), y se intercalan: 48 por ciclo, 35 a 44 cambios por segundo. Va para el héroe de salida y el que lleva equipo,
   después de lo de siempre (`progresoPintura` en 1 y las poses de los poderes libres), primero el rumbo en que corre y sus vecinos;
-  mientras falta un rumbo va la carrera de 24. Los pies de los cuadros nuevos salen entre los del manifiesto (`aLista` con 4n). No se
-  guarda en IndexedDB: se repintan al cargar (384 cuadros, 46 a 65 ms cada uno en la nube: 18 a 25 s de pintar, 44 a 55 s de reloj).
+  mientras falta un rumbo va la carrera de 24. Los pies de los cuadros nuevos salen entre los del manifiesto (`aLista` con 4n). Pintar
+  los 384 cuadros cuesta 46 a 65 ms cada uno en la nube (18 a 25 s de pintar, 44 a 55 s de reloj): ahora se hornea y se guarda (abajo).
   t2930 (`RELOJ=60`, sin los primeros 0,5 s), corriendo, héroe contra la cámara, p95 antes y ahora: berserker 3,51 a 1,15, templario
   2,51 a 0,94, arcanista 2,43 a 1,02, monje 3,31 a 1,13 (máx 3,7 a 4,4 a 1,3 a 1,5); caminando igual (0,75 a 1,0). t2910 héroes:
   todos 0,9 o menos caminando y corriendo. `__carreraFina()` dice qué hay pintado. Videos y láminas en `/tmp/requiem-pruebas/carrera/`
   (`par_<clase>.mp4`: antes a la izquierda; `lamina_<clase>.png`: 16 cuadros seguidos a 60 por segundo, arriba antes).
+- **La carrera de 48 casi siempre** (4 dic 2026, segunda vuelta de `render/carrera_fina.ts`; antes se pintaba en vivo al final de todo,
+  unos 50 s por sesión, y no se guardaba):
+  - **Horneada para el héroe de salida**: `CORRER48=1 NODE_PATH=$(npm root -g) HILOS=3 node juego/herramientas/b3d/hornear_b.cjs
+    <clases>` pinta solo el cuarto y los tres cuartos del paso de correr (`correr@<k>a` y `@<k>b`, 16 rumbos) con la receta de correr
+    que ya está en el meta (la misma cuenta `entre` del juego), sin tocar lo demás (los 8 héroes en 1 min con 3 hilos); después
+    `empacar_b.py`. carrera_fina mira si el paquete trae `<clase>/correr@0a` y entonces no pinta nada para la firma 'base'
+    (`__carreraSinHorno` la pinta como antes). `empacar_b.py` ahora copia three.js a `mov/b3d/lib3/` y le pone ese importmap a la
+    página publicada (nada en node_modules, que git ignora). Empacar movió solo los atlas de los 8 héroes (el resto sale idéntico).
+  - **Guardada para el héroe con equipo o aspecto**: su propia IndexedDB (`marca_carrera`; en /prueba `prueba_b_marca_carrera`), una
+    fila por rumbo y juego con clave `__PINTOR__|versión del B|clase|firma§k§parte`, los últimos 3 equipos (`_orden`). Se lee apenas
+    se conoce la firma (`vigilarCarrera`, desde `framesHeroe`), el rumbo en que mira primero. Abrir la base espera hasta 10 s y vuelve a
+    probar si no contestó (con 1,5 s y la nube cargada no abría nunca y no se guardaba nada). `__carreraSinCache` no lee ni guarda.
+  - **Antes en la cola**: el pintor del héroe (`pintarConB`) pinta, después del reposo, el andar y la carrera del rumbo hacia donde mira,
+    el medio cuadro de ese rumbo y su cuarto y tres cuartos (ganchos `__recetaCarrera`, `__ponerCarrera`, `__carreraYa`; líneas
+    `/*sin huella*/`: no cambia `__PINTOR__`). Y con la carrera del equipo nuevo ya entera, sus medios cuadros valen aunque el pintor
+    no haya terminado (`cuadrosFinos`, `__finosTarde` lo de antes). El resto de los rumbos, cuando el pintor termina. `__carreraTarde`
+    lo de antes.
+  - **Arreglo**: `bombear` dejaba un reloj de 500 ms nuevo en cada cuadro mientras esperaba al pintor (carrera48 pide en cada cuadro):
+    miles de relojes. Ahora uno solo.
+  - **Medidas** (`t2967_carrera_cache.cjs <et> [base|equipo] [clase]`, modo B: el héroe corre de ida y vuelta en las dunas apenas entra,
+    segundos desde que empieza la partida, que incluyen 3 s de cambio de zona; la segunda sesión es recargar la página):
+    - Héroe de salida (berserker y templario): antes la primera lista de 48 a los 7 a 9 s y los 16 rumbos a los 47 s, en las dos
+      sesiones; ahora 3,9 a 5,5 s (lo que tarda en echar a correr) y los 16 rumbos a la vez, sin pintar nada.
+    - Templario con casco, pecho y arma raros, segunda sesión: antes 8,9 s el rumbo en que corre y 44,5 s los 16 (repintados); ahora
+      5,9 a 6,5 s y los 16 a los 15 s, todo de la IndexedDB (4 a 5 s de leer y armar los 384 cuadros con la nube cargada).
+    - Primera sesión con equipo: el rumbo hacia donde miraba al entrar está a los 35 a 54 s (antes recién al terminar el pintor); los
+      demás siguen esperando al pintor del B, que en la nube tarda 200 a 520 s según la carga (con la carrera de 48 adentro, un 10 %
+      más: 224 contra 201 s corriendo las dos versiones a la vez).
+    - t2930 `RELOJ=60` (carrera horneada, lista a los 3 s), corriendo, héroe contra la cámara p95: berserker 1,16, templario 0,94 (igual
+      que pintada en vivo). t2910 héroes: los 8 corren con 48 por ciclo, el pie apoyado 0,9 px o menos caminando y corriendo.
+  - Flojo: con dos navegadores y otra sesión probando a la vez, la IndexedDB del pintor de siempre (`marca_ceniza`, 1,2 s y se da por
+    muerta) no abre y en la segunda sesión el pintor repinta todo: la carrera guardada está pero no se ve hasta que el pintor rehace la
+    carrera y los medios de ese equipo (131 s en esa prueba). Arreglarlo es tocar `db()` de pintor.ts, que cambia `__PINTOR__` y
+    repinta a todos: no se hizo. La primera sesión con equipo sigue dependiendo del pintor para todos los rumbos menos uno.
 - **El doble apoyo de la alquimista** (`armar` en pies_clavados.ts, `__dobleViejo`): en los de dos pies, si los dos están apoyados de
   un cuadro al siguiente pero uno retrocede más de 0,4 menos que el otro (el de atrás ya rueda sobre la punta), ese deja de contar como
   apoyado en el cuadro que sigue y el peso pasa al de adelante. t2910 alquimista caminando 2,1 a 0,9.
@@ -4367,3 +4401,79 @@ ocultó). Funciona igual en el actual y en el B. No toca `src/engine/gotico/`.
   oro y una cruz chica al pegar). Las auras se ven chicas a la escala del juego (son de pie y alrededor, a 1,6 casillas); el aro del
   sello grande de siempre sigue siendo lo que más dice el color. El Filo del alba se lee como una rueda rosa más que como un sol si
   el blanco es alto. Los sonidos son los que había (nadie los oyó). Nada se miró con tarjeta ni en un teléfono de verdad.
+
+## Las auras del templario a su radio (5 dic 2026, rama `movimiento`)
+
+Las siete auras del templario se veían chicas: un sello del tamaño del héroe y piezas de pie a 1,6 casillas, cuando el efecto llega
+a 5 casillas (brasa santa), 6 (brío, vigilia, zarzal, firmeza, presteza) o 7 (sentencia), según `radio` en `datos/clases.ts`.
+Ahora vive en `render/aura_grande.ts`, con ganchos de una línea en `presencias.ts`: `itemsAuraGrande` en vez de `dibAura`,
+`seguirAuraGrande` en `seguirPresencias` y `rimAura` al final de `rimHeroe`. Lo de pie de `templario.ts` sigue igual (espadas, halo,
+zarza, escudos, llamas, viento, el ojo y los grilletes). **`__aurasChicas` vuelve a todo lo de antes.** Solo es dibujo: el juego y
+la partida no cambian, no toca `src/engine/gotico` y el druida (roble) sigue con lo de siempre.
+
+- **El campo consagrado en el piso, al radio de verdad**, en el color del aura. Se arma punto por punto según la distancia al borde
+  en puntos de pantalla:
+  - un velo que se espesa hacia el borde, con trama Bayer 4 x 4: 4 % en el medio y 55 % junto al borde;
+  - un resplandor de 6 puntos por dentro del borde;
+  - el borde, de 3 puntos, con el canto de afuera más claro y la sombra oscura por fuera.
+
+  Así se lee como un área y no como un aro de puntería. Encima van:
+  - lo propio de cada aura en el borde: las puntas de espada del brío, las cruces de la vigilia, las púas del zarzal, los remaches
+    de la firmeza, las lenguas de la brasa santa, los tramos en remolino de la presteza y la cadena de la sentencia;
+  - un aro de adentro a trazos y los rayos del centro;
+  - un corro de runas de 7 x 7 que gira (la presteza rápido, la sentencia al revés);
+  - cada 3 s, un latido que corre del centro al borde; el borde se enciende al llegar.
+
+  Va en la capa del piso: debajo de los cuerpos y tapado por los muros.
+- **Solo sobre el piso explorado.** El sello se recorta con una máscara de las casillas pisables y exploradas:
+  - La máscara es por casilla, a media resolución. Se rehace solo cuando el héroe cambia de casilla o se explora algo nuevo cerca
+    (la firma de lo explorado alrededor).
+  - Está erosionada medio paso alrededor de lo que no es piso. El recorte se arma centrado en la casilla y se pega corrido con el
+    héroe, que se mueve hasta media casilla dentro de ella, así que el sello nunca se pasa al muro. A cambio, junto a un muro se
+    queda hasta media casilla antes.
+  - El recorte se arma en un lienzo de reserva en dos cuadros (la mitad de arriba y la de abajo), nunca en el mismo cuadro que la
+    máscara. Mientras tanto se ve el de antes.
+  - Con todo el piso explorado alrededor, el sello se pega tal cual, sin recorte.
+- **Partículas por todo el campo**, del material de cada aura: filos rojos que suben (brío), cruces azules (vigilia), púas que
+  brotan (zarzal), escudos que flotan y destellan (firmeza), brasas con su estela y lenguas de fuego (brasa santa), cheurones que
+  dan la vuelta (presteza) y runas que caen (sentencia). Son 18 a 38 en PC y la mitad en táctil, y solo nacen sobre piso explorado.
+- **La brasa santa** va más cálida y clara que las otras (`#ff9a2c` con el canto `#ffde70`), pegada un 25 % más fuerte y con 38
+  brasas más grandes.
+- **La marca sobre los aliados de adentro**: la runa del aura flota sobre Thor y los invocados, 6 como mucho (3 en táctil), más arriba en
+  el B porque sus cuerpos son más altos. La sentencia no la pone, porque es contra los enemigos: su grillete ya lo pone
+  `templario.ts` (8 como mucho, 4 en táctil).
+- **El canto del héroe** toma el color del aura (`rimAura`) cuando no hay otra mejora puesta.
+- **Prueba**: `t2966_auras.cjs <etiqueta> [pc|pc1080|movil] [auras]`, **en el modo B por omisión** (`?modo=b`; `MODO=actual` el de los
+  sprites viejos).
+  - Viste al templario con equipo raro de nivel 30, siempre el mismo, y espera al pintor del 3D: `progresoPintura` en 1 y
+    `__fuenteVeraz.ult === 'propio'`. En la nube son 140 a 200 s.
+  - Pone ocho zombis quietos alrededor y a Thor, en las dunas, con un héroe de id fijo (`auras1`) para que salga el mismo sitio.
+  - Mide lo que cuesta en tiempo real (`__medirAura`, y `__templarioMs` de lo de pie) y con `__auraBanco = n`, que repite n veces en
+    un cuadro el dibujo y el seguir. Con `MOVER=1`, el banco rehace la máscara (`mascara`) y medio recorte en cada vuelta.
+  - Graba cuadros con el reloj controlado. `VIDEO=1` agrega 3 s por aura con los zombis sueltos, `ZONA=` usa otra zona y
+    `BANDERAS=__aurasChicas` saca el antes.
+  - Deja mudo el websocket de Vite, para que otra sesión que edita no recargue la página a mitad. Las pruebas de siempre se pueden
+    correr igual con un `node -r` que haga lo mismo.
+  - Láminas y blanco: `PREF=b_ python3 t2966_lamina.py <antes> <ahora> <vista> [cuadro]` y `python3 t2966_lamina.py blanco <et> <vista>`.
+  - Todo queda en `/tmp/requiem-pruebas/auras/`: `lamina_b_{pc,movil,pc1080}.png` (antes a la izquierda) y `auras_b_pc.mp4` (antes y
+    ahora lado a lado).
+- **Medidas en el B** (5 dic 2026, en la nube con la carga en 5 a 7 en 4 núcleos):
+  - **Blanco** (puntos casi blancos, el peor cuadro, héroe / zombi): pc 1,1 / 0,2 como mucho (antes 1,5 / 0,3), movil 0,4 / 0,2
+    (antes 0,5 / 0,3), pc1080 1,4 / 0,2 (antes 1,4 / 0,3).
+  - **Costo** con el banco y el sello quieto, ms de JS por cuadro: pc 0,11 a 0,36, movil 0,11 a 0,19, pc1080 0,16 a 0,38.
+  - **Con `MOVER=1`**, en una catacumba, junto a los muros: la máscara 0,23 a 0,34 ms, y el cuadro con medio recorte 0,29 a 0,45 ms
+    con todo lo demás del aura incluido. Antes de esta vuelta el recorte entero costaba 0,5 a 1,7 ms y se rehacía cada 4 o 5
+    cuadros caminando.
+  - **Medido cuadro a cuadro en tiempo real**: 0,8 a 2 ms. Con la máquina cargada, el reloj de cada pieza chica cuenta los cortes
+    del procesador.
+- Pasaron tsc, t223 templario (24, 0 malos), t440, t450, t500 y t1001. Ojo: la primera corrida de t223 se cayó porque otra sesión
+  editaba `escena.ts` y Vite recargó la página; con el websocket mudo pasó.
+- **Flojo**:
+  - En el cuadro en que se rehace la máscara, máscara más dibujo quedan cerca de 0,5 ms.
+  - Junto a un muro el sello se queda hasta media casilla antes (la erosión).
+  - En las láminas, el héroe del antes y el del ahora llevan otro equipo, aunque las dos corridas usan la misma semilla: el
+    `R = Math.random` que el juego guarda al cargar también reparte. Las auras y los zombis sí son los mismos.
+  - En la firmeza mandan los escudos blancos grandes de pie de `templario.ts`, que no se tocaron.
+  - El zarzal va en un verde vivo para leerse sobre la arena.
+  - Las runas se ven como puntos a la escala del juego.
+  - Nada se miró con tarjeta de verdad ni en un teléfono de verdad.

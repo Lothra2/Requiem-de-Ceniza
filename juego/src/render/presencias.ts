@@ -23,6 +23,7 @@ import { HABILIDADES, type Habilidad } from '../datos/clases';
 import { M as V, poderesVivos } from './poderes_vivos';
 import { templarioVivo } from './templario';
 import { alCambiarForma, formasVivas, DUR_CAMBIO, type Forma } from './formas';
+import { auraGrande, seguirAuraGrande, itemsAuraGrande, rimAura } from './aura_grande';
 
 type RGB = [number, number, number];
 type AP = (x: number, y: number) => [number, number];
@@ -348,7 +349,7 @@ export function rimHeroe(j: Juego): [RGB, number] | null {
     // la última que se pidió manda el color; las que tienen canto propio (rim) se ven más
     const t0 = buffT0.get(k) ?? 0; if (t0 > tMax) { tMax = t0; const nace = Math.min(1, (ahora - t0) / 0.25), sale = Math.min(1, b.t / 0.7); mejor = [est.p.rgb, (est.rim ? 0.75 : 0.45) * Math.max(0.15, nace) * sale * (0.82 + 0.18 * Math.sin(ahora * 4))]; } }
   if (!mejor && rimFin) { const u = (ahora - rimFin.t0) / 0.7; if (u < 1) return [rimFin.c, 0.5 * (1 - u)]; rimFin = null; }
-  return mejor;
+  return mejor ?? rimAura(j); // (el aura grande del templario tiñe el canto cuando no hay otra mejora)
 }
 const buffT0 = new Map<string, number>();
 
@@ -375,10 +376,11 @@ export function seguirPresencias(j: Juego) {
       else mk({ k: 'pulso', x: q.x, y: q.y, d: 0.5, p: q.elem === 'rayo' ? PAL.rayo : PAL.fuego, r: 0.6, sale: true }); } }
   // el aura: motas en el campo, el latido y lo que toca
   const au = auraDe(j);
+  seguirAuraGrande(j); const grande = !!auraGrande(j);
   if (au) { const [hb, est] = au, r = hb.radio ?? 5, p = est.p;
-    if (R() < dt * 7 * KT()) { const an = R() * 6.283, rr = Math.sqrt(R()) * r * 0.85, x = h.x + Math.cos(an) * rr, y = h.y + Math.sin(an) * rr; if (piso(j, x, y)) mota(est.mota, x, y, rnd(0, 6), p, { d: rnd(1, 1.6) }); }
+    if (!grande && R() < dt * 7 * KT()) { const an = R() * 6.283, rr = Math.sqrt(R()) * r * 0.85, x = h.x + Math.cos(an) * rr, y = h.y + Math.sin(an) * rr; if (piso(j, x, y)) mota(est.mota, x, y, rnd(0, 6), p, { d: rnd(1, 1.6) }); }
     if (R() < dt * 5 * KT()) { const an = R() * 6.283, rr = rnd(0.4, 1.1); mota(est.mota, h.x + Math.cos(an) * rr, h.y + Math.sin(an) * rr, rnd(0, 8), p); }
-    latido += dt; if (latido > 2.4) { latido = 0; mk({ k: 'pulso', x: h.x, y: h.y, d: 0.9, p, r, sale: false, g: 'campo' });
+    latido += dt; if (latido > 2.4) { latido = 0; if (!grande) mk({ k: 'pulso', x: h.x, y: h.y, d: 0.9, p, r, sale: false, g: 'campo' });
       if (hb.id === 'aura_conviccion') for (const m of j.monstruos) if (!m.muerto && !m.dueno && Math.hypot(m.x - h.x, m.y - h.y) < r) pulsoAura(j, { x: m.x, y: m.y, k: 'ojo' }, est);
       if (hb.id === 'aura_oracion' || hb.id === 'roble_sabio') pulsoAura(j, { x: h.x, y: h.y, k: 'cura' }, est); }
     if (pa?.length) for (const ev of pa.slice(0, 8)) pulsoAura(j, ev, est);
@@ -439,7 +441,7 @@ export function itemsPresencias(ctx: CanvasRenderingContext2D, j: Juego, aP: AP,
     out.push({ prof: plano ? -1e6 + pr + 0.62 : pr + (m.k === 'cepo' || m.k === 'hongos' || m.k === 'torreta' ? 0 : 0.08), draw: () => dibMarca(ctx, j, m, aP) }); }
   // el aura bajo los pies (en el piso, lo tapan el cuerpo y los muros)
   const au = auraDe(j);
-  if (au && !h.muerto) out.push({ prof: -1e6 + h.x + h.y + 0.61, draw: () => dibAura(ctx, j, au[0], au[1], aP, tiempo) });
+  if (au && !h.muerto) { if (auraGrande(j)) itemsAuraGrande(ctx, j, aP, out); else out.push({ prof: -1e6 + h.x + h.y + 0.61, draw: () => dibAura(ctx, j, au[0], au[1], aP, tiempo) }); }
   // las trampas armadas
   for (const tr of j.torretas as any[]) { const est = estiloTrampa(tr.hab ?? 'torreta', tr.elem ?? 'fisico'), plano = est === 'brasa' || est === 'brasa_oro' || est === 'runa_rayo';
     out.push({ prof: plano ? -1e6 + tr.x + tr.y + 0.63 : tr.x + tr.y, draw: () => dibTrampa(ctx, j, tr, est, aP, tiempo) }); }

@@ -726,6 +726,27 @@ function sangreDe(acc, n, e) {
   return null;
 }
 // ------------------------------------------------------------------ hornear un cuerpo
+/** Un punto de la receta entre el cuadro i y su medio (f 0,5: el cuarto; 1,5: los tres cuartos). Igual que carrera_fina.ts. */
+function entreReceta(a, b, f) {
+  if (typeof a[0] === 'string') return [a[0], a[1] + (b[1] - a[1]) * f];
+  return [a[0].map((c, ci) => [c[0], c[1] + (b[0][ci][1] - c[1]) * f, c[2]]), a[1]];
+}
+async function correr48(p, e, meta, dir, metaF, cu) {
+  const rc = meta.recetas?.correr; if (!rc?.medios) { console.log('  ', e.id, 'sin receta de correr con medios'); return; }
+  const n = rc.n ?? 12, fr = meta.acc.correr ||= {};
+  for (const parte of ['a', 'b']) {
+    const f = parte === 'a' ? 0.5 : 1.5, cuadros = Array.from({ length: n }, (_, i) => entreReceta(rc.cuadros[i], rc.cuadros[n + i], f));
+    const rumbos = Object.fromEntries(Array.from({ length: 16 }, (_, k) => ['@' + k + parte, k * 22.5]));
+    const ag = agarreDe(e, 'correr', 2 * n);
+    const res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros, sangre: rc.sangre ? rc.sangre.slice(0, n) : null, rumbos, medios: 0, porte: rc.porte, acc: 'correr', escala: rc.escala, tam: rc.tam, ss: 3, zoom: ZOOM, cabeza: 1.25, joroba: Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: rc.est ? rc.est.slice(0, n) : undefined, tensa: rc.tensa ? rc.tensa.slice(0, n) : null, agarre: ag ? ag.slice(0, n) : null, clonarMezcla: esB5(e), relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro' });
+    for (const k of Object.keys(rumbos)) delete fr[k];
+    res.forEach((c) => { const i = (fr[c.dir] ??= []).length; const fn = `correr_${c.dir}_${i}.png`; if (c.png) fs.writeFileSync(path.join(dir, fn), Buffer.from(c.png.split(',')[1], 'base64'));
+      for (const [suf, u] of [['_n', c.rel], ['_h', c.alt]]) { const g = path.join(dir, fn.replace(/\.png$/, suf + '.png')); if (c.png && u) fs.writeFileSync(g, Buffer.from(u.split(',')[1], 'base64')); else if (fs.existsSync(g)) fs.unlinkSync(g); }
+      fr[c.dir].push({ f: c.png ? fn : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
+  }
+  fs.writeFileSync(metaF, JSON.stringify(meta));
+}
+
 async function hornear(p, e, durs) {
   const dir = path.join(SALIDA, e.id); fs.mkdirSync(dir, { recursive: true });
   const metaF = path.join(dir, 'meta.json');
@@ -735,6 +756,10 @@ async function hornear(p, e, durs) {
   const r = await p.evaluate((d) => window.__armar(d), { cuerpo: e.gente ? { ...cu, gente: 1 } : PULIDO.has(e.id) && process.env.CABEZA_GACHA !== '1' ? { frente: 1, pulido: 1, ...cu } : cu, equipo: e.def.equipo || {}, granoTodo: !e.heroe && process.env.GRANO_B9 !== '1' ? +(process.env.GRANO_TODO || 1.1) : 0 /* (B10) el grano del sprite en la ropa y la piel; GRANO_B9=1 lo apaga */, liso: true, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
   const alto = cu.alto ?? 1;
   const mov = movDe(e), escala = e.heroe ? ESCALA_HEROE : 1;
+  // (carrera de 48, 4 dic 2026) CORRER48=1: solo el cuarto y los tres cuartos del paso de correr del héroe, en los 16 rumbos
+  // (`@ka`, `@kb`), con la receta con que se horneó la carrera (la misma cuenta que el juego en render/carrera_fina.ts). Lo demás
+  // del meta no se toca. Sin CORRER48, lo de siempre.
+  if (process.env.CORRER48 === '1') { if (e.heroe) await correr48(p, e, meta, dir, metaF, cu); return r; }
   // (jefes4) la luz de los jefes y alados: la luz media y el contraste del reposo (8 rumbos) iguales a los del sprite de siempre
   // (lum_viejo.json, con_viejo.json de lum_viejo.py): salían más oscuros y parejos (el señor demonio 33 contra 48 de luz y la mitad
   // de contraste). pd.duro abre la luz alrededor del medio (el grano no se agranda) y pd.expo la sube. LUZ_JEFE=0 lo apaga.

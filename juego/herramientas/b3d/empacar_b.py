@@ -81,9 +81,15 @@ for id_ in sorted(os.listdir(CUADROS)):
 # el pintor en vivo del juego (pintor_b.ts): la página, three.js, los modelos y los materiales, y las recetas y diseños de los héroes
 import shutil, time
 BASE3D = os.environ.get('B3D_BASE', '/home/user/b3d_base'); R = os.path.join(SAL, '..', 'b3d')
+# (three.js va en lib3/, no en node_modules/: git ignora node_modules y en /prueba el pintor no cargaba; la página publicada apunta
+# su importmap a ./lib3/)
 for rel in ['node_modules/three/build/three.module.js', 'node_modules/three/examples/jsm/loaders/GLTFLoader.js', 'node_modules/three/examples/jsm/utils/SkeletonUtils.js', 'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js', 'UAL1_Standard_RM.glb', 'UAL2_Standard_RM.glb', 'Mannequin_F.glb', 'UAL_License.txt']:
-    os.makedirs(os.path.dirname(os.path.join(R, rel)), exist_ok=True); shutil.copy(os.path.join(BASE3D, rel), os.path.join(R, rel))
+    dst = os.path.join(R, rel.replace('node_modules/three/', 'lib3/'))
+    os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy(os.path.join(BASE3D, rel), dst)
+shutil.rmtree(os.path.join(R, 'node_modules'), ignore_errors=True)
 for f in ['pintar_b.html', 'materiales.json']: shutil.copy(os.path.join(os.path.dirname(__file__), f), os.path.join(R, f))
+_pag = os.path.join(R, 'pintar_b.html'); _t = open(_pag, encoding='utf-8').read().replace('./node_modules/three/', './lib3/')
+open(_pag, 'w', encoding='utf-8').write(_t)
 dis = json.load(open(os.path.join(os.path.dirname(__file__), 'disenos_b.json')))
 man['disenos'] = {k: v for k, v in dis.items() if not k.startswith('_') and k != 'monstruos'}
 man['versionB'] = time.strftime('%Y%m%d%H%M%S')

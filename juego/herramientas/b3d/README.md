@@ -159,3 +159,15 @@ La gárgola va fuera de `todo`: la hornea hornear_b.cjs con el maniquí. Su vers
   El señor demonio 0,35, el demonio alado 0,35, Ozmaren 0,4. Lanzar, especial, herido y morir salen del reposo de las alas.
 - **Ozmaren abierto**: cuatro costillas por lado, gruesas, de hueso con luz y el canto al rojo, contra el hueco oscuro; el
   corazón de lóbulos que reciben la luz y una sola brasa. `__ozCostillasE6` en la página vuelve a lo de antes.
+
+## Hornear lo que faltaba (5 dic 2026)
+
+- **La carrera de todos los humanoides que corren**: `CORRER_TODOS=1 ACCS=correr FORZAR=1 NODE_PATH=$(npm root -g) HILOS=3 node
+  hornear_b.cjs <ids>` agrega `correr` (los mismos 16 rumbos del andar, 32 cuadros por ciclo) con la carrera de `CORRER_ENEMIGO`
+  (pesados: trote con el andar cargado; ligeros: esprint; soldados: trote; túnica: trote con el andar formal; lo que flota: su andar
+  echado adelante). Sin `CORRER_TODOS` nada cambia. La gárgola (bestia) y lo que se desliza (Aun-Saar, la Campana, la Madre, la sirena)
+  no van.
+- **Patas parejas** (`patasParejas` en hornear_bestias.cjs, escorpión y cangrejo relicario; `PATAS_B10=1` lo de antes): las puntas
+  apoyadas van derechas hacia atrás al paso común y el meta lleva `pies.caminar` para que el juego las clave.
+- **Ozmaren con las manos a la rodilla** (`BRAZO_LARGO` y `estFn` de jefe_ozmaren; `OZ_MANOS_B10=1` lo de antes). `MEDIR_MANOS=1`
+  imprime a qué altura quedan las muñecas (contra rodilla y cadera).

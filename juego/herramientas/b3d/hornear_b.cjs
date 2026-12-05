@@ -33,7 +33,7 @@ function entradas(sel) {
   for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo, claves: { ...d.claves, gesto: Object.fromEntries(Object.keys(d.claves.quieto).map((k) => [k, 24])), morir: Object.fromEntries(Object.keys(d.claves.morir).map((k) => [k, 22])) } }, heroe: true });
   // el diseño de cada enemigo va encima de su equipo (y desde B5, si trae `cuerpo`, también encima de su cuerpo)
   const conDiseno = (d, ds) => { if (!ds) return d; const { cuerpo, ...eq } = ds; return { ...d, cuerpo: cuerpo ? { ...(d.cuerpo || {}), ...cuerpo } : d.cuerpo, equipo: { ...(d.equipo || {}), ...eq } }; };
-  for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) o.push({ id, grupo: 'm', def: conDiseno(d, (DISENO.monstruos || {})[id]) });
+  for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) { const def = conDiseno(d, (DISENO.monstruos || {})[id]); if (CORRER_TODOS && CORRER_ENEMIGO[id] && d.claves.caminar) def.claves = { ...d.claves, correr: { ...d.claves.caminar } }; o.push({ id, grupo: 'm', def }); } // (hornear2) la carrera con los mismos rumbos que el andar
   for (const [id, d] of Object.entries(D.gente)) if (quiere(id, 'gente') && !d.sprite && !FUERA[id]) o.push({ id, grupo: 'm', def: conDiseno(d, (DISENO.gente || {})[id]), gente: true });
   return o;
 }
@@ -293,6 +293,22 @@ if (process.env.VERDUGO_B9 !== '1') {
   MOV_ENEMIGO.jefe_verdugo.estFn = { quieto: sost, caminar: sost, correr: sost, herido: sost, atacar: ida, lanzar: sost, especial: sost, morir: cae };
   MOV_ENEMIGO.jefe_verdugo.sostener = ['lanzar', 'especial']; MOV_ENEMIGO.jefe_verdugo.topeEn = ['lanzar']; MOV_ENEMIGO.jefe_verdugo.calmar = { lanzar: [0, 0.45, 0.6, 0.45, 0.15] }; // (con la cuchilla alzada, el tiro doblado hasta el piso la barría de arriba abajo) // (la cadena va en la izquierda: la cuchilla sigue alzada)
 }
+// (hornear2, 5 dic 2026) Ozmaren con las manos a la rodilla, como el sprite: con el brazo del reposo (el codo doblado, el brazo
+// adelante y abierto) las muñecas quedaban a la altura de la cadera y las garras a medio muslo. `estira` (el codo recto) alzaba las
+// manos porque el brazo apuntaba adelante. Ahora brazo y antebrazo cuelgan (`apunta`, por cuadro en `est`, así va encima del porte):
+// enteros en el reposo, a OZ_K_ANDA al andar y correr (queda algo del vaivén), y en el golpe, el conjuro y el especial salen de ahí y
+// vuelven (al golpe no se le toca el medio). OZ_MANOS_B10=1 lo de antes; OZ_APUNTA='{"u":[x,y,z],"l":[x,y,z]}' para probar.
+/** (hornear2) Ozmaren: brazo y antebrazo más largos (la mano sin agrandar), para que colgando lleguen a la rodilla. */
+const BRAZO_LARGO = process.env.OZ_MANOS_B10 === '1' ? {} : { jefe_ozmaren: process.env.OZ_BRAZO ? JSON.parse(process.env.OZ_BRAZO) : { upperarm: 1.25, lowerarm: 1.4, hand: 0.83 } };
+function brazoLargo(id, cu) { const b = BRAZO_LARGO[id]; if (!b) return cu; const eh = { ...(cu.escalaHueso || {}) }; // (los valores van tal cual: upperarm 1,1 y lowerarm 1,32 eran los de B10)
+  for (const s of ['l', 'r']) for (const [h, k] of Object.entries(b)) eh[h + '_' + s] = k;
+  return { ...cu, escalaHueso: eh }; }
+if (process.env.OZ_MANOS_B10 !== '1') {
+  const A = process.env.OZ_APUNTA ? JSON.parse(process.env.OZ_APUNTA) : { u: [0.62, -1, 0.12], l: [0.28, -1, 0.22] }, KA = +(process.env.OZ_K_ANDA || 0.8);
+  const ap = (k) => (k > 0.001 ? { apunta: { upperarm_l: [A.u[0], A.u[1], A.u[2], k], upperarm_r: [-A.u[0], A.u[1], A.u[2], k], lowerarm_l: [A.l[0], A.l[1], A.l[2], k], lowerarm_r: [-A.l[0], A.l[1], A.l[2], k] } } : {});
+  const sale = (u) => ap(Math.max(1 - suave(u / 0.3), suave((u - 0.75) / 0.25)));
+  MOV_ENEMIGO.jefe_ozmaren.estFn = { quieto: () => ap(1), caminar: () => ap(KA), correr: () => ap(KA), herido: () => ap(0.85), atacar: sale, lanzar: sale, especial: sale, morir: (u) => ap(1 - suave(u / 0.35)) };
+}
 // ------------------------------------------------------------------ los 40 humanoides comunes, pulidos (B7)
 /** Con la mezcla arreglada, su propio reposo en las transiciones y el golpe recibido parejo (como los de B5), y un golpe que se
  *  lee: anticipación arriba, el tajo y la vuelta. Antes cada familia tenía un clip de combo (Sword_Regular_C, _B con su
@@ -365,7 +381,7 @@ function estDe(e, acc, n) {
   const por = (p, k) => Object.fromEntries(Object.entries(p).map(([kk, v]) => [kk, v * k]));
   return Array.from({ length: n }, (_, i) => {
     const u = bucle ? i / n : i / Math.max(1, n - 1), o = { u };
-    if (alas) o.ala = alaDe(acc.startsWith('of_') ? 'quieto' : acc, u, ki / Math.max(1, n - 1), !!cu.vuela, (eq.alas || {}).reposo, (eq.alas || {}).alza, (eq.alas || {}).batido ?? 1);
+    if (alas) o.ala = alaDe(acc.startsWith('of_') ? 'quieto' : acc === 'correr' && CORRER_TODOS && !cu.vuela ? 'caminar' : acc, /* (hornear2: corriendo, las alas como al andar; con las de correr se mecían de canto como un balancín) */ u, ki / Math.max(1, n - 1), !!cu.vuela, (eq.alas || {}).reposo, (eq.alas || {}).alza, (eq.alas || {}).batido ?? 1);
     const ep = mv.estPorte?.[acc], cv = mv.estCurva?.[acc], uk = ki / Math.max(1, n - 1); // (HB2) 'retroceso': la patada del arma justo después del tiro y vuelve
     // 'lanza': el hombro se va atrás mientras se carga (el porte al revés) y en el tiro se va adelante y vuelve
     if (ep) o.porte = por(ep, cv === 'retroceso' ? (u < uk - 1e-6 ? 0 : Math.exp(-(u - uk) / 0.16)) : cv === 'lanza' ? (u < uk ? -Math.sin(Math.PI * Math.min(1, u / uk * 0.75)) : Math.exp(-(u - uk) / 0.2)) : Math.sin(Math.PI * Math.min(1, u * 1.15)));
@@ -415,11 +431,50 @@ const esB5 = (e) => B5.has(e.id) || process.env.MEZCLA_FIX === '1';
 function reposoDe(e, forzar) { if (B5.has(e.id) || forzar || e.heroe) { const q = movDe(e).quieto; if (typeof q === 'string') return q; } return ZOMBIS.has(e.id) ? 'Zombie_Idle_Loop' : 'Idle_Loop'; }
 const hashId = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 /** El movimiento de un cuerpo: { porte, spec por acción } (los héroes por clase, los enemigos por familia). */
+/** (hornear2, 5 dic 2026) La carrera de cada humanoide que corre en el juego (los que llegan a 2,6 de paso, también de campeón
+ *  rápido o de jefe enfurecido): antes solo nueve tenían carrera propia y los demás corrían con su andar. [clip o mezcla, lo que se
+ *  le suma al porte de siempre al correr]. Los pesados trotan pesado (el trote mezclado con el andar cargado), los ligeros esprintan,
+ *  los soldados trotan firmes, los de túnica apuran el paso y lo que flota se echa adelante con su mismo andar ('anda'). Solo con
+ *  CORRER_TODOS=1 (y entonces a 32 cuadros por ciclo, como CORRER_DOBLE). Lo que se desliza sin pasos (Aun-Saar, la Campana, la
+ *  Madre Ciénaga, la sirena) no va: no tiene paso que correr. */
+const CORRER_TODOS = process.env.CORRER_TODOS === '1';
+/** (hornear2) El paso corto de la carrera. El trote y el esprint del maniquí van a unas 10 casillas por segundo: con los pies clavados, un
+ *  monstruo que corre a 3 o 4 casillas por segundo los pasaba en cámara lenta (un ciclo de 32 cuadros tardaba 2 a 4 s, la zancada larga y
+ *  flotando). Las piernas se acercan al reposo (`piernas` en est, `piernasDe` de pintar_b: la zancada y el vuelo más cortos, el pecho y
+ *  los brazos del trote enteros) lo que haga falta para que el ciclo dure CORRER_CICLO s (0,9) a su paso de carrera, con tope
+ *  CORRER_WMAX (0,72). Lo que flota o se desliza no. CORRER_CORTO_B=0 lo apaga (la zancada entera del clip). */
+const VEL_CORRER = { necrofago: 3.4, diablillo: 3.8, cazacabezas: 3.2, sediento: 4.6, guardian_halo: 2.6, ahogado_campanero: 2.0, sacerdote_marea: 2.2, suplicante_animado: 2.0, chacal: 2.6,
+  ogro: 1.9, trol_pantano: 2.2, gigante_helado: 2.0, carcelero: 2.2, hombre_cienaga: 1.8, demonio_alado: 3.2, bandido: 3.2, saqueador: 3.2, desollado: 3.2, satiro: 2.9, guardia_corrupto: 2.6,
+  escarchado: 2.6, ballestero_oscuro: 2.8, caballero_abismo: 2.4, caballero_muerto: 2.0, esqueleto: 2.4, esqueleto_arquero: 2.4, marinero_percebe: 2.4, monja_hueca: 2.6, sin_rostro: 2.6,
+  cultista: 2.6, sacerdote_caido: 2.6, hechicera_sangre: 2.6, lich: 2.4, brujo_diablillo: 2.8, bruja: 2.4, penitente: 2.2, jefe_verdugo: 2.1 };
+const VEL_JEFE = { jefe_ozmaren: 2.6, jefe_rey_escarcha: 2.4, jefe_rey_sin_sombra: 2.4 }; // (los jefes de acto corren al enfurecerse: x1,15 y x1,32)
+const velCorrer = (id) => (VEL_JEFE[id] ? VEL_JEFE[id] * 1.15 : VEL_CORRER[id] >= 2.6 ? VEL_CORRER[id] : (VEL_CORRER[id] ?? 2.6) * 1.5); // (los de menos de 2,6 corren de campeón rápido)
+/** Lo que avanza un ciclo con los pies clavados: la misma cuenta que `armar` de render/pies_clavados.ts. */
+function zCiclo(frames) { const n = frames.length; const fr = frames.map((f) => new Map(f.map((c) => [c[0], c])));
+  const bajos = frames.map((f) => Math.min(...f.map((c) => c[3]))).sort((a, b) => a - b); const tope = bajos[Math.floor(n * 0.25)] + 1.3;
+  const al = new Map(); for (const f of frames) for (const c of f) { if (!al.has(c[0])) al.set(c[0], []); al.get(c[0]).push(c[3]); } const pr = new Map(); for (const [k, a] of al) { a.sort((x, y) => x - y); pr.set(k, a[Math.floor(a.length * 0.25)]); }
+  const plant = frames.map((f, k) => new Set(f.filter((c) => { if (c[3] > Math.min(tope, pr.get(c[0]) + 0.35)) return false; const a = fr[(k + n - 1) % n].get(c[0]), b = fr[(k + 1) % n].get(c[0]); return !(a && b && b[1] - a[1] > 0.4); }).map((c) => c[0])));
+  const d = []; for (let k = 0; k < n; k++) { const k1 = (k + 1) % n; let v = NaN; for (const i of plant[k]) if (plant[k1].has(i)) { v = fr[k].get(i)[1] - fr[k1].get(i)[1]; break; } d.push(v); }
+  const vale = d.filter((x) => x > 0); if (!vale.length) return 0; const medio = vale.reduce((a, b) => a + b, 0) / vale.length; return d.map((x) => (Number.isFinite(x) ? Math.max(0, x) : medio)).reduce((a, b) => a + b, 0); }
+const CORRER_ENEMIGO = (() => { const J = 'Jog_Fwd_Loop', SP = 'Sprint_Loop', WCa = 'Walk_Carry_Loop', WFo = 'Walk_Formal_Loop', ZW = 'Zombie_Walk_Fwd_Loop', m = (...l) => ({ mezcla: l }), o = {};
+  const pesado = [m([J, 0.5], [WCa, 0.5]), { pecho: 6, agacha: 2 }], soldado = [J, { pecho: 6 }], blindado = [m([J, 0.7], [WFo, 0.3]), { pecho: 5 }], tunica = [m([J, 0.65], [WFo, 0.35]), { pecho: 8 }];
+  for (const id of ['ogro', 'trol_pantano', 'gigante_helado', 'carcelero', 'hombre_cienaga', 'jefe_ozmaren', 'jefe_verdugo', 'jefe_rey_escarcha', 'demonio_alado']) o[id] = pesado;
+  for (const id of ['bandido', 'saqueador', 'desollado', 'satiro']) o[id] = [SP, { pecho: 8 }];
+  // (la gárgola va con su versión de bestia, FUERA: corre con su andar del motor)
+  for (const id of ['guardia_corrupto', 'escarchado', 'ballestero_oscuro', 'chacal']) o[id] = soldado;
+  for (const id of ['caballero_abismo', 'caballero_muerto', 'jefe_rey_sin_sombra']) o[id] = blindado;
+  o.esqueleto = [m([J, 0.75], [ZW, 0.25]), { pecho: 5 }]; o.esqueleto_arquero = [m([J, 0.8], [ZW, 0.2]), { pecho: 5 }]; o.marinero_percebe = [m([J, 0.75], [ZW, 0.25]), { pecho: 6 }];
+  for (const id of ['monja_hueca', 'sin_rostro', 'cultista', 'sacerdote_caido', 'hechicera_sangre', 'lich', 'brujo_diablillo', 'suplicante_animado']) o[id] = tunica; // (el suplicante corría con su andar formal)
+  o.bruja = [m([J, 0.55], [ZW, 0.45]), { pecho: 8 }]; o.penitente = [m([J, 0.6], [ZW, 0.4]), { pecho: 7 }];
+  for (const id of ['espectro', 'aparecida', 'segador', 'caballero_espectral', 'jefe_abadesa']) o[id] = ['anda', { pecho: 14 }];
+  return o; })();
 function movDe(e) {
   if (e.heroe) return MOV_HEROE[e.id] || {};
   if (e.gente) return MOV_GENTE[e.id] || { porte: {} };
   const f = MOV_FAMILIA[familia(e)] || {}, pe = MOV_ENEMIGO[e.id] || {}; const m = { ...f, ...pe };
   const lista = f.muertes || ['atras']; m.morir = pe.morir || MUERTE[lista[hashId(e.id) % lista.length]];
+  if (CORRER_TODOS && CORRER_ENEMIGO[e.id]) { const [sp, dt] = CORRER_ENEMIGO[e.id], g = (m.porte || {})['*'] || {}; // (hornear2) la carrera propia de cada uno
+    m.correr = sp === 'anda' ? (m.caminar || 'Walk_Formal_Loop') : sp; const pc = { ...g, ...((m.porte || {}).correr || {}) }; for (const [k, v] of Object.entries(dt)) pc[k] = (pc[k] || 0) + v; m.porte = { ...(m.porte || {}), correr: pc }; }
   if (PULIDO.has(e.id)) { if (!pe.atacar) m.atacar = ataquePulido(e);
     // el que salía volando (Hit_Knockback) terminaba sentado, con el pecho alzado: no se leía muerto. Cae de espaldas o se desploma
     if (!pe.morir && m.morir === MUERTE.vuela) m.morir = hashId(e.id + 'muere') % 2 ? MUERTE.atras : MUERTE.desploma;
@@ -753,7 +808,7 @@ async function hornear(p, e, durs) {
   // con ACCS se rehacen solo esas acciones: lo demás del meta se guarda aunque vaya FORZAR
   const meta = fs.existsSync(metaF) && (!process.env.FORZAR || ACCS_SOLO) ? JSON.parse(fs.readFileSync(metaF, 'utf8')) : { grupo: e.grupo, acc: {} };
   const cu = e.def.cuerpo || {};
-  const r = await p.evaluate((d) => window.__armar(d), { cuerpo: e.gente ? { ...cu, gente: 1 } : PULIDO.has(e.id) && process.env.CABEZA_GACHA !== '1' ? { frente: 1, pulido: 1, ...cu } : cu, equipo: e.def.equipo || {}, granoTodo: !e.heroe && process.env.GRANO_B9 !== '1' ? +(process.env.GRANO_TODO || 1.1) : 0 /* (B10) el grano del sprite en la ropa y la piel; GRANO_B9=1 lo apaga */, liso: true, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
+  const r = await p.evaluate((d) => window.__armar(d), { cuerpo: e.gente ? { ...cu, gente: 1 } : PULIDO.has(e.id) && process.env.CABEZA_GACHA !== '1' ? { frente: 1, pulido: 1, ...cu } : brazoLargo(e.id, cu), equipo: e.def.equipo || {}, granoTodo: !e.heroe && process.env.GRANO_B9 !== '1' ? +(process.env.GRANO_TODO || 1.1) : 0 /* (B10) el grano del sprite en la ropa y la piel; GRANO_B9=1 lo apaga */, liso: true, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
   const alto = cu.alto ?? 1;
   const mov = movDe(e), escala = e.heroe ? ESCALA_HEROE : 1;
   // (carrera de 48, 4 dic 2026) CORRER48=1: solo el cuarto y los tres cuartos del paso de correr del héroe, en los 16 rumbos
@@ -794,7 +849,7 @@ async function hornear(p, e, durs) {
     if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
     if (meta.acc[acc] && !ACCS_SOLO) continue;
     let n = Object.values(dirs0)[0];
-    if (process.env.CORRER_DOBLE === '1' && !e.heroe && acc === 'correr') n *= 2; // (carrera fluida, 4 dic 2026: los monstruos corren con el doble de cuadros; sin CORRER_DOBLE, lo de siempre)
+    if ((process.env.CORRER_DOBLE === '1' || CORRER_TODOS) && !e.heroe && acc === 'correr') n *= 2; // (carrera fluida, 4 dic 2026: los monstruos corren con el doble de cuadros; sin CORRER_DOBLE, lo de siempre)
     let lista = await cuadrosDe(p, e, acc, n, durs);
     if (((PULIDO.has(e.id) && acc === 'atacar') || (mov.topeEn?.includes(acc) && process.env.VERDUGO_B9 !== '1')) && TOPE_AGACHA < 1) lista = await topeAgacha(p, e, acc, lista, mov.porte); // (B10) `topeEn`: también en esas acciones
     if (mov.calmar?.[acc] && process.env.VERDUGO_B9 !== '1') { const R0 = reposoDe(e, true); // (B10) `calmar`: esos cuadros mezclados con el reposo (el amague que mecía la cuchilla alzada)
@@ -809,10 +864,21 @@ async function hornear(p, e, durs) {
       if (fino && tramosDe(e, acc).mezcla) { const mz = tramosDe(e, acc).mezcla; lista = lista.concat(lista.map((_, i) => [mz.map(([c, w]) => [c, durs[c] * (i + 0.5) / n, w]), 0])); } // (HB: la mezcla también lleva sus medios cuadros)
       else if (fino) { const tt = tramosDe(e, acc); const tr = tt.tramos.map(([c, a = 0, b]) => [c, a, b ?? durs[c]]); const [c, a, b] = tr[0]; lista = lista.concat(lista.map((_, i) => [c, a + (b - a) * (i + 0.5) / n])); } }
     let tam = Math.ceil(200 * Math.max(1, alto) * (ZOOM || 1) / 2) * 2, res;
+    let estAcc = estDe(e, acc, lista.length);
+    if (acc === 'correr' && CORRER_TODOS && !e.heroe && !cu.flota && !cu.desliza && process.env.CORRER_CORTO_B !== '0') { // (hornear2) el paso corto
+      const base = { cuadros: lista, rumbos: { se: 0 }, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 1, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? 0, clonarMezcla: esB5(e), relieve: false };
+      const conP = (w) => (estAcc || lista.map((_, i) => ({ u: i / lista.length }))).map((o) => (w > 0 ? { ...o, piernas: [reposoDe(e, true), w] } : o));
+      const zDe = async (w) => zCiclo((await p.evaluate((pd) => window.__cuadros(pd), { ...base, est: conP(w) })).map((c) => c.pies.map((q, k) => [k, q[3], q[4], q[5]])));
+      const z0 = await zDe(0), z5 = await zDe(0.5), Zt = velCorrer(e.id) * 16 * +(process.env.CORRER_CICLO || 0.9), WMAX = +(process.env.CORRER_WMAX || 0.72);
+      let w = z0 > Zt && z0 > z5 ? Math.max(0, Math.min(WMAX, (z0 - Zt) / ((z0 - z5) / 0.5))) : 0; w = +w.toFixed(3);
+      const zw = w ? await zDe(w) : z0; meta.correrCorto = { w, z0: +z0.toFixed(1), z: +zw.toFixed(1), meta: +Zt.toFixed(1), vel: velCorrer(e.id) };
+      console.log('  ', e.id, 'paso corto', JSON.stringify(meta.correrCorto), 'ciclo', (zw / 16 / velCorrer(e.id)).toFixed(2) + ' s');
+      if (w) { estAcc = conP(w); if (meta.zb?.correr && z0 > 0) meta.zb.correr = +(meta.zb.correr * zw / z0).toFixed(2); } }
     for (let intento = 0; intento < 3; intento++) {
-      res = await p.evaluate((pd) => window.__cuadros(pd), { luzMorir: acc === 'morir' && process.env.MUERTE_B9 !== '1' ? LUZ_MORIR[e.id] : undefined, cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estDe(e, acc, lista.length), tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length), clonarMezcla: esB5(e), medirAlas: process.env.MEDIR_ALAS === '1', relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined, ...luzJ });
+      res = await p.evaluate((pd) => window.__cuadros(pd), { luzMorir: acc === 'morir' && process.env.MUERTE_B9 !== '1' ? LUZ_MORIR[e.id] : undefined, cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estAcc, tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length), clonarMezcla: esB5(e), medirAlas: process.env.MEDIR_ALAS === '1', medirManos: process.env.MEDIR_MANOS === '1', relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined, ...luzJ });
       if (!res.some((c) => c.toca)) break; tam = Math.ceil(tam * 1.4 / 2) * 2;
     }
+    if (process.env.MEDIR_MANOS === '1') for (const c of res) if (c.manos && (c.dir === 'se' || c.dir === 's')) console.log('  MANOS', e.id, acc, c.dir, JSON.stringify(c.manos), 'mano/rodilla', ((c.manos.mano_r - c.manos.pie) / Math.max(1e-3, c.manos.rodilla - c.manos.pie)).toFixed(2)); // (hornear2) Ozmaren: a qué altura llegan las manos
     // la receta: lo mismo que se le pidió a la página, para que el juego repinte al héroe con su equipo y su aspecto (pintor_b.ts)
     if (e.heroe) { meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, medios: fino ? n : 0, rumbos: Object.fromEntries(Object.keys(dirs0).map((d) => [d, RUMBO[d]])), sangre: sangreDe(acc, lista.length, e), est: estDe(e, acc, lista.length) || (acc === 'morir' ? lista.map((_, i) => ({ u: i / Math.max(1, lista.length - 1) })) : undefined), tensa: tensaDe(e, acc, lista.length), porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: 1.25 }; }
     const fr = {};

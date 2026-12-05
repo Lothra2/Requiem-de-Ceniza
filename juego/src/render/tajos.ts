@@ -19,6 +19,8 @@ import { poderesVivos } from './poderes_vivos';
 import { formaDe, formasVivas, bocaForma, type Forma as FormaDruida } from './formas';
 import { heroeTemplario } from './templario';
 import { heroeArcanista } from './arcanista';
+import { cazadoraViva } from './cazadora';
+import { heroeNigromante } from './nigromante';
 
 type Forma = 'arco' | 'estocada' | 'garra' | 'mordida' | 'puno' | 'escudo';
 export interface EstTajo { forma: Forma; cuerpo: string; medio: string; filo: string; k: number; ancho: number; dur: number; extra?: 'barrido' | 'runas' | 'rasgar' | 'rayo' | 'fuego' | 'piedra' | 'eco' | 'doble' }
@@ -68,11 +70,12 @@ export function estiloTajoDe(id: string, j?: Juego | null): EstTajo | null { con
 const HABS = new Map(HABILIDADES.map((h) => [h.id, h]));
 export const tajosVivos = () => poderesVivos() && !(window as any).__sinTajos;
 /** El estilo del tajo de un poder (o del golpe con el arma), si es cuerpo a cuerpo. */
-export function estiloTajo(id: string): EstTajo | null { if (id === 'ataque') return heroeTemplario() ? TAJO_T.ataque_templario : heroeArcanista() ? TAJO_T.ataque_arcanista : TAJO.ataque; return (TAJO_T[id] && !(window as any).__templarioViejo && !(window as any).__sinMateria ? TAJO_T[id] : TAJO[id]) ?? null; }
+export function estiloTajo(id: string): EstTajo | null { if (id === 'ataque' && heroeNigromante()) return TAJO_T.ataque_nigromante; if (id === 'ataque') return heroeTemplario() ? TAJO_T.ataque_templario : heroeArcanista() ? TAJO_T.ataque_arcanista : TAJO.ataque; return (TAJO_T[id] && !(window as any).__templarioViejo && !(window as any).__sinMateria ? TAJO_T[id] : TAJO[id]) ?? null; }
 // (los poderes del templario rehechos, render/templario.ts: la media luna del golpe más ancha y con el color de cada uno; `__templarioViejo`)
 const TAJO_T: Record<string, EstTajo> = {
   ataque_templario: T('arco', '#1c2030', '#b8c2dc', '#fff0c0', 1.32, 10, 0.22), // (el acero consagrado: el filo de oro pálido)
   ataque_arcanista: T('arco', '#1a0a30', '#9a6ae8', '#f0dcff', 1.25, 9, 0.22), // (el báculo de la arcanista: el arco arcano violeta, render/arcanista.ts)
+  ataque_nigromante: T('arco', '#120a1c', '#b8a888', '#e6dcc0', 1.2, 8, 0.24), // (el cetro del nigromante: el arco de hueso con el canto morado, render/nigromante.ts)
   golpe_sagrado: T('arco', '#3a2206', '#f0b440', '#fff0b0', 1.6, 19, 0.3),
   celo: T('arco', '#1c2030', '#c8d0e8', '#fff8e8', 1.4, 12, 0.18, 'doble'),
   filo_alba: T('arco', '#4a1008', '#ff7a4a', '#ffe0b0', 1.65, 18, 0.3),
@@ -130,6 +133,7 @@ export function tajoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: any, q: Cu
   if (!tajosVivos()) return false;
   const h = j.heroe, id = h.habActual, hb = HABS.get(id), fm = formaJ(j);
   if (h.c.distancia && !fm && (id === 'ataque' || !hb)) return false;
+  if (h.d.clase === 'cazadora' && h.c.distancia && cazadoraViva() && (id === 'estocada' || id === 'furia_lanza')) return false; // (con el arco: la estocada de la cazadora es suya, render/cazadora.ts)
   const est = (fm ? estiloTajoDe(id, j) : estiloTajo(id)) ?? (hb && (hb.tipo === 'golpe') ? T('arco', '#2c2e38', hb.color, '#ffffff', 1.35, 10) : null); if (!est) return false;
   let st = estados.get(e); if (!st) { st = { s: [], ult: '', atq: -1, hab: id }; estados.set(e, st); }
   const pegando = e.acc === 'atacar';

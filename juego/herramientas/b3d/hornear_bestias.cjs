@@ -47,6 +47,49 @@ function sangreDe(acc, n) {
 }
 const par = (x) => Math.ceil(x / 2) * 2;
 
+/** (hornear2, 5 dic 2026) Las patas apoyadas del escorpión y del cangrejo relicario retroceden todas al mismo paso. En el motor, al
+ *  apoyar y al despegar cada pata trae otra velocidad (1,2 o 0,9 en vez de 1,3 por cuadro) y unas van un poco de lado: clavado un pie,
+ *  los demás apoyados se corrían 1,2 px. Acá, sin tocar el motor, cada punta apoyada va derecha hacia atrás al paso común (la mediana)
+ *  y la diferencia se reparte por la pata (la cadera queda, la punta se corre entera; lo que cuelga de la pata va con ella); en el
+ *  vuelo la corrección pasa de a poco de un apoyo al siguiente. Devuelve los pies nuevos (formato `pies` del B: [0, 0, 0, adelante,
+ *  derecha, alto] por pata) para que el juego clave estos y no los del motor. PATAS_B10=1 lo de antes. */
+const PATAS_PAREJAS = new Set(process.env.PATAS_B10 === '1' ? [] : ['escorpion_gigante', 'cangrejo_relicario']);
+function patasParejas(frames) {
+  const n = frames.length, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cadena = (pz) => pz.comps.filter((c) => c.f === 'h');
+  const punta = (pz) => { const h = cadena(pz); if (h.length < 2) return null; const c = h[h.length - 1]; return [c.b[0], c.b[1], c.b[2] - (c.r1 ?? c.r0 ?? 0)]; };
+  const cand = frames[0].map((pz, pi) => (pz.k === 'masa' && cadena(pz).length >= 2 ? pi : -1)).filter((x) => x >= 0);
+  const P = Object.fromEntries(cand.map((pi) => [pi, frames.map((f) => punta(f[pi]))]));
+  let zmin = Infinity; for (const pi of cand) for (const q of P[pi]) zmin = Math.min(zmin, q[2]);
+  const patas = cand.filter((pi) => { const xs = P[pi].map((q) => q[0]); return Math.min(...P[pi].map((q) => q[2])) <= zmin + 1.2 && Math.max(...xs) - Math.min(...xs) >= 1.5; });
+  if (patas.length < 2) return null;
+  const bajos = frames.map((_, k) => Math.min(...patas.map((pi) => P[pi][k][2]))).sort((a, b) => a - b), tope = bajos[Math.floor(n * 0.25)] + 1.3;
+  const apoyo = {}; const pasos = [];
+  for (const pi of patas) { const zs = P[pi].map((q) => q[2]).sort((a, b) => a - b), propio = zs[Math.floor(n * 0.25)];
+    apoyo[pi] = P[pi].map((q, k) => q[2] <= Math.min(tope, propio + 0.35) && !(P[pi][(k + 1) % n][0] - P[pi][(k + n - 1) % n][0] > 0.4));
+    for (let k = 0; k < n; k++) if (apoyo[pi][k] && apoyo[pi][(k + 1) % n]) pasos.push(P[pi][k][0] - P[pi][(k + 1) % n][0]); }
+  pasos.sort((a, b) => a - b); const v = pasos[pasos.length >> 1]; if (!(v > 0)) return null;
+  for (const pi of patas) {
+    const ap = apoyo[pi], d = new Array(n).fill(null); if (!ap.some(Boolean) || ap.every(Boolean)) continue;
+    const k0 = ap.findIndex((x, k) => x && !ap[(k + n - 1) % n]); // el primer cuadro de un apoyo
+    for (let s = 0; s < n; s++) { const k = (k0 + s) % n; if (!ap[k] || (s > 0 && ap[(k + n - 1) % n])) continue;
+      const run = []; for (let t = 0; t < n && ap[(k + t) % n]; t++) run.push(k + t);
+      const kb = run.reduce((a, b) => a + b, 0) / run.length, X0 = run.reduce((a, j) => a + P[pi][j % n][0] + v * (j - kb), 0) / run.length, Y0 = run.reduce((a, j) => a + P[pi][j % n][1], 0) / run.length;
+      for (const j of run) { const q = P[pi][j % n]; d[j % n] = [X0 - v * (j - kb) - q[0], Y0 - q[1], 0]; } }
+    for (let k = 0; k < n; k++) if (!d[k]) { let a = k, b = k, ia = 0, ib = 0; while (!d[(a + n) % n]) { a--; ia++; } while (!d[b % n]) { b++; ib++; } const da = d[(a + n) % n], db = d[b % n], u = ia / (ia + ib); d[k] = [da[0] + (db[0] - da[0]) * u, da[1] + (db[1] - da[1]) * u, 0]; }
+    frames.forEach((f, k) => { const pz = f[pi], h = cadena(pz), dk = d[k]; if (!dk[0] && !dk[1]) return;
+      const pts = [h[0].a, ...h.map((c) => c.b)], L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(...sub(pts[i], pts[i - 1])));
+      const peso = (q) => { let mejor = Infinity, w = 0; for (let i = 1; i < pts.length; i++) { const ab = sub(pts[i], pts[i - 1]), l2 = dot(ab, ab) || 1, t = Math.max(0, Math.min(1, dot(sub(q, pts[i - 1]), ab) / l2)), e = sub(q, [pts[i - 1][0] + ab[0] * t, pts[i - 1][1] + ab[1] * t, pts[i - 1][2] + ab[2] * t]), dd = dot(e, e); if (dd < mejor) { mejor = dd; w = (L[i - 1] + (L[i] - L[i - 1]) * t) / L[L.length - 1]; } } return [w, Math.sqrt(mejor)]; };
+      const mover = (q, w) => { q[0] += dk[0] * w; q[1] += dk[1] * w; };
+      const ws = h.map((c, i) => [L[i] / L[L.length - 1], L[i + 1] / L[L.length - 1]]);
+      h.forEach((c, i) => { mover(c.a, ws[i][0]); mover(c.b, ws[i][1]); });
+      for (const c of pz.comps) if (c.f !== 'h' && c.c) mover(c.c, peso(c.c)[0]);
+      // lo que cuelga de la pata (las púas del cangrejo): las piezas sueltas pegadas a ella en este cuadro
+      f.forEach((o, oi) => { if (oi === pi || o.k === 'masa') return; const q = o.k === 'cono' ? o.o : o.k === 'elip' ? o.c : null; if (!q) return; const [w, dist] = peso(q); if (dist < 3.2 && w > 0.05) { if (o.k === 'cono') mover(o.o, w); else mover(o.c, w); } });
+    });
+  }
+  return frames.map((f) => patas.map((pi) => { const q = punta(f[pi]); return [0, 0, 0, +q[0].toFixed(2), +q[1].toFixed(2), +q[2].toFixed(2)]; }));
+}
 async function hornear(p, id) {
   const datos = JSON.parse(fs.readFileSync(path.join(PIEZAS, id + '.json'), 'utf8'));
   // (B10) la mano dorada con los dedos separados como el sprite: los cuatro dedos (comps 9 a 32 de su masa) más finos y con la unión
@@ -57,10 +100,12 @@ async function hornear(p, id) {
   // en un rollo liso); ESCORPION_B9=1 la de antes
   if (id === 'escorpion_gigante' && process.env.ESCORPION_B9 !== '1') for (const frs of Object.values(datos.acc)) for (const q of frs) for (const pz of q) if (pz.k === 'masa')
     for (const c of pz.comps) if (c.k != null && c.k < 0.7) c.k *= 0.45;
+  let piesNuevos = null; if (PATAS_PAREJAS.has(id) && datos.acc.caminar) { piesNuevos = patasParejas(datos.acc.caminar); console.log('  ', id, 'patas parejas', piesNuevos ? piesNuevos[0].length + ' patas' : 'no'); }
   const dir = path.join(SALIDA, id); fs.mkdirSync(dir, { recursive: true });
   const metaF = path.join(dir, 'meta.json');
   const meta = fs.existsSync(metaF) && !process.env.FORZAR ? JSON.parse(fs.readFileSync(metaF, 'utf8')) : { grupo: 'm', acc: {} };
   meta.grupo = 'm'; if (Object.keys(datos.zb).length) meta.zb = datos.zb;
+  if (piesNuevos) meta.pies = { caminar: piesNuevos }; else if (PATAS_PAREJAS.size === 0 && meta.pies) delete meta.pies; // (hornear2) los pies del B para clavar
   const S = { ...(SUELTA[id] || { tipo: 'sangre', mat: 'sangre' }), semilla: hashId(id) & 0xffff };
   // la exposición de cada bestia: la luz media de su reposo en los 8 rumbos igual a la del sprite de siempre (lum_viejo.json,
   // de lum_viejo.py), así se lee igual de bien en la penumbra de una cueva. Entre 0,85 y 1,45 (EXPO=1 la apaga).

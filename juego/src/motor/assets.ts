@@ -215,7 +215,10 @@ export function cuadrosHeroeFinos(clase: string, acc: string, k: number | string
 }
 export const hayFinosHorneados = (clase: string) => lista('h', `${clase}/caminar@1`).length > 0;
 export const cuadrosHeroe = (clase: string, acc: string, dir: string) => lista('h', `${clase}/${acc}/${dir}`);
-export const cuadrosMonstruo = (id: string, acc: string, dir: string) => lista('m', `${id}/${acc}/${dir}`);
+/** (hornear2, 5 dic 2026) Los humanoides del B que ahora corren con su carrera propia (32 cuadros por ciclo). `__correrCaminando` vuelve a
+ *  lo de antes: corren con su andar (sin cuadros de correr, el juego toma los de caminar). */
+const CORRER_B_NUEVO = new Set('ogro,trol_pantano,gigante_helado,carcelero,hombre_cienaga,jefe_ozmaren,jefe_verdugo,jefe_rey_escarcha,demonio_alado,bandido,saqueador,desollado,satiro,guardia_corrupto,escarchado,ballestero_oscuro,chacal,caballero_abismo,caballero_muerto,jefe_rey_sin_sombra,esqueleto,esqueleto_arquero,marinero_percebe,monja_hueca,sin_rostro,cultista,sacerdote_caido,hechicera_sangre,lich,brujo_diablillo,bruja,penitente,espectro,aparecida,segador,caballero_espectral,jefe_abadesa'.split(','));
+export const cuadrosMonstruo = (id: string, acc: string, dir: string) => (acc === 'correr' && (globalThis as any).__correrCaminando && CORRER_B_NUEVO.has(id) && id !== 'chacal' ? [] : lista('m', `${id}/${acc}/${dir}`));
 export const cuadrosPiso = (id: string, v: number) => lista('p', `${id}|${v}`);
 /** Pisos cuya textura se repite cada dos baldosas (ver pisos.ts de la Forja): la variante sale de la posición de la baldosa. */
 const PISO_DOBLE = new Set(['a1_hojarasca', 'a1_paja', 'a1_roida', 'a1_roca_honda', 'a1_claustro', 'a1_brasa_caida', 'a5_ceniza', 'a5_basalto', 'a5_vacio_piedra', 'a5_hierro', 'a5_herida', 'a5_brasa_viva', 'a4_nieve_pizarra', 'a4_hielo_glaciar', 'a4_socavon', 'a4_veta_madre', 'a4_losas_tumulo', 'a4_grieta_hielo', 'a4_escarcha_roca', 'a4_tablas_heladas', 'a3_hojarasca', 'a3_agua_negra', 'a3_lodo', 'a3_cueva_agua', 'a3_telarana', 'a3_mosaico', 'a3_escalones', 'a3_carne', 'pasto', 'pasto_seco', 'tierra', 'empedrado', 'lajas', 'lajas_musgo', 'baldosa_catedral', 'madera', 'cueva', 'arena', 'arenisca', 'ladrillo_cloaca', 'nieve', 'hielo', 'selva', 'hueso', 'tierra_infierno',

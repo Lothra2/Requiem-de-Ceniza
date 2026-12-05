@@ -4615,3 +4615,42 @@ de las dos pasadas; `__arcanistaVieja2` (de prueba) vuelve solo lo de esta a la 
   sigue leyéndose algo de dibujo animado (bocanadas redondas). El Sol negro propio se lee menos de lejos que el remolino horneado de
   la Forja (es un disco con corona, no un remolino de media pantalla). Sin la bola de Doom en el aire el reventón de la Esfera es
   más chico que antes. Los sonidos siguen siendo los de siempre y nada se miró con tarjeta de verdad ni en un teléfono de verdad.
+
+## Lo que faltaba hornear del B (5 dic 2026, rama `movimiento`)
+
+Rick: "todo lo pendiente del B horneado ya". Tres frentes y lo que salió en el camino. Todo en `juego/herramientas/b3d/`, cada cosa con su
+variable para volver atrás, nada de la partida. Lo reemplazado está en `/tmp/requiem-pruebas/b/antes_hornear2` (metas, las carpetas
+enteras de Ozmaren, el escorpión, el cangrejo y el chacal, la carrera de 32 de los nueve de antes y el manifiesto del B de antes).
+
+- **La carrera de todos los humanoides que corren** (`CORRER_TODOS=1` en hornear_b.cjs, `CORRER_ENEMIGO`, `velCorrer`, `zCiclo`): en el
+  juego corre todo monstruo con 2,6 de paso o más (`lejos` en mundo.ts), y con el campeón rápido (x1,5) o el jefe enfurecido (x1,15 y
+  x1,32) llegan casi todos: salvo el zombi, la momia y el ahogado (no pasan de 2,4), todos los humanoides corren alguna vez. Antes solo
+  nueve tenían carrera y los demás corrían con su andar. Ahora 45 cuerpos con carrera propia de 32 cuadros por ciclo en los 16 rumbos
+  del andar: pesados (ogro, trol, gigante, carcelero, hombre ciénaga, demonio alado, Ozmaren, Verdugo, Rey de Escarcha) trote mezclado
+  con el andar cargado; ligeros (bandido, saqueador, desollado, sátiro) esprint; soldados (guardia, escarchado, ballestero, chacal)
+  trote; blindados (caballeros, Rey sin Sombra) trote con algo del andar formal; esqueletos y marinero trote con el arrastre; túnicas
+  (monja, sin rostro, cultista, sacerdotes, hechicera, liche, brujo diablillo, suplicante) trote con el andar formal; bruja y penitente
+  con la cojera; lo que flota (espectro, aparecida, segador, caballero espectral, Abadesa) su andar echado adelante. La gárgola (va
+  como bestia) y lo que se desliza (Aun-Saar, la Campana, la Madre Ciénaga, la sirena) no: no tienen paso.
+- **El paso corto** (`CORRER_CORTO_B=0` lo apaga, `CORRER_CICLO` 0,9 s, `CORRER_WMAX` 0,72): el trote y el esprint del maniquí van a
+  unas 10 casillas por segundo y los monstruos corren a 3 o 4: con los pies clavados la carrera de 32 cuadros se veía en cámara lenta
+  (un ciclo de 2 a 4 s, zancada larga, 12 a 15 cambios de cuadro por segundo; la de los nueve de antes también). Se mide lo que avanza un
+  ciclo con la misma cuenta que pies_clavados (`zCiclo`) y las piernas se acercan al reposo (`piernas` en est, `piernasDe`: zancada y
+  vuelo más cortos, el pecho y los brazos del trote enteros) hasta que el ciclo dure 0,9 s a su paso de carrera. `meta.correrCorto` guarda
+  el peso. Los comunes quedan en ciclos de 0,84 a 1,56 s (antes 2,3 a 4,4), los jefes grandes en 1,4 a 2,6 s (el tope). `meta.zb.correr`
+  se escala igual.
+- **Patas parejas** (`patasParejas` en hornear_bestias.cjs, `PATAS_B10=1` lo de antes): en el motor las patas del escorpión y del
+  cangrejo relicario apoyan y despegan a otra velocidad que el resto del apoyo. Sin tocar el motor, cada punta apoyada va derecha hacia
+  atrás al paso común, la diferencia se reparte por la pata (y lo que cuelga de ella) y en el vuelo pasa de a poco de un apoyo al otro.
+  El meta lleva `pies.caminar` con esas puntas para que el juego clave esas y no las del motor.
+- **Ozmaren con las manos a la rodilla** (`BRAZO_LARGO`, `estFn` de jefe_ozmaren; `OZ_MANOS_B10=1` lo de antes; `MEDIR_MANOS=1` imprime
+  las alturas): las muñecas quedaban a la altura de la cadera (`estira` alzaba la mano porque el brazo iba adelante). Ahora brazo 1,25 y
+  antebrazo 1,4 (la mano 0,83, no crece) y el brazo cuelga un poco abierto (`apunta` por cuadro): muñeca a 1,2 a 1,35 veces la altura de la
+  rodilla quieto (antes 1,9, la cadera es 2) y a la rodilla al andar; en el golpe, el conjuro y el especial sale de ahí y vuelve.
+- **Lo que no era**: `jefe_ozmaren.prev` (un respaldo viejo de 142 MB de cuadros) estaba dentro de la carpeta de cuadros y se empacaba
+  en el B; se movió al respaldo. Corriendo, las alas del demonio alado y de Ozmaren siguen al pecho del trote y se mecen de canto.
+- **En el juego** (`motor/assets.ts`): `__correrCaminando` vuelve a lo de antes (los 37 que no tenían carrera corren con su andar).
+  escena.ts y pies_clavados.ts ya leían carreras de cualquier largo (los nueve de antes iban a 32).
+- Pruebas nuevas: `t2931_fluidez_monstruo.cjs <et> <cuerpos> [correr]` (un monstruo corre a 60 cuadros por segundo con el reloj de la
+  prueba: tirón del cuerpo contra donde está de verdad y cambios de cuadro por segundo; `BANDERAS=__correrCaminando` el antes) y en el
+  scratchpad de la sesión `zcorrer.cjs` (lo que avanza un ciclo para cualquier mezcla de clips) y `chequeo_correr.py`.

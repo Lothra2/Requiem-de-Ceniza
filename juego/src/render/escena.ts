@@ -84,6 +84,9 @@ const pesoDe = (e: Ent): Peso => e.tipo === 'heroe' ? 'heroe' : (e as Monstruo).
 import { brilloPuas } from './puas';
 import { proyectilTemplario, itemsTemplario } from './templario';
 import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
+import { proyectilNigromante, itemsNigromante } from './nigromante';
+import { itemsBerserker } from './berserker';
+import { proyectilCazadora, itemsCazadora, halconCazadora, marcaCazadora } from './cazadora';
 import { pesoHeroe, dibujarGolpesPoder, desdeMano, lujoArma, posturaPoder, alfaNacer } from './peso_poder';
 import { tramoCabeza } from './tramo_b';
 import { posePoder } from './poses_b';
@@ -715,6 +718,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (proyectilTemplario(ctx, p, px, py, aPant)) return;
     // (los de la arcanista: la lanza de magma, el carámbano, la astilla y el orbe; la Descarga suma su prisma, render/arcanista.ts)
     if (proyectilArcanista(ctx, p, px, py)) return;
+    if (proyectilNigromante(ctx, p, px, py)) return; // (la pica, los dientes y las vértebras del nigromante, render/nigromante.ts)
+    if (proyectilCazadora(ctx, p, px, py)) return; // (las flechas y la jabalina de la cazadora, render/cazadora.ts)
     ctx.globalAlpha = alfaNacer(p);
     if (!(window as any).__sinCometa && cometa(ctx, p, px, py, dtCuadro) === 'solo') return;
     if (id.startsWith('pfx:')) { if (dibujarPfx(ctx, id.slice(4), p.t, px, py, { dir: dirPfx(p.vx, p.vy) })) return; }
@@ -735,6 +740,9 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsPresencias(ctx, j, aPant, tiempo)) items.push(it);
   for (const it of itemsTemplario(ctx, j, aPant)) items.push(it);
   for (const it of itemsArcanista(ctx, j, aPant)) items.push(it);
+  for (const it of itemsNigromante(ctx, j, aPant)) items.push(it);
+  for (const it of itemsBerserker(ctx, j, aPant)) items.push(it); // (render/berserker.ts)
+  for (const it of itemsCazadora(ctx, j, aPant)) items.push(it); // (render/cazadora.ts)
   for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
   tajoPend = null;
   // el tajo del héroe va justo después de su cuerpo (lo de delante, un muro o una columna, lo tapa) salvo sobre los
@@ -1329,6 +1337,7 @@ function dibujarEnt(j: Juego, e: Ent, tiempo: number) {
 function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // reventado por exceso de daño: no queda cuerpo (los gibs de la Forja irán en su lugar)
   if (e.muerto && (e as any).reventado) return;
+  if (halconCazadora(e)) return; // (el halcón de la cazadora es de pixel: render/cazadora.ts)
   let [px, py] = aPant(e.x, e.y);
   py -= sobrePuente(j, e);
   py -= (e as any).alto ?? 0; // en el aire durante un salto (maniobra de monstruo)
@@ -1554,6 +1563,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (vf && vf.tinte > 0.02) { ok = dibujarTenido(ctx, q, px, py, '#7ac850', vf.tinte, esc);
     if (ok && vf.brillo > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = vf.brillo * nocheLuz(); dibujarTenido(ctx, q, px, py, '#a8f070', 1, esc); ctx.restore(); } }
   else if (cambio >= 0 && cambio < 0.45) ok = dibujarTenido(ctx, q, px, py, '#fff2d0', 0.25 * (1 - cambio / 0.45), esc);
+  else if (e.destello > 0.05 && !(window as any).__sinDestello && e.tipo === 'monstruo' && marcaCazadora()) ok = dibujarTenido(ctx, q, px, py, '#d8ccb8', 0.16 * Math.min(1, (e.destello - 0.05) / 0.07), esc); // (la cazadora: el destello del golpe pardo claro a 0,16; con las flechas de a varias el blanco quedaba blanco, render/cazadora.ts)
   // (con la arcanista, segunda pasada: el destello del golpe un gris frío a 0,18; con sus rayos de a varios sobre el mismo cuerpo, más la luz, llegaba a blanco)
   else if (e.destello > 0.05 && !(window as any).__sinDestello) ok = (window as any).__electroSuave && e.tipo === 'monstruo' ? dibujarTenido(ctx, q, px, py, '#c4c8dc', 0.18 * Math.min(1, (e.destello - 0.05) / 0.07), esc) : dibujarTenido(ctx, q, px, py, '#ffffff', 0.3 * Math.min(1, (e.destello - 0.05) / 0.07), esc);
   // los estados tiñen sin tapar el sprite: como mucho 40 % (salvo petrificado, que es piedra)
@@ -1588,6 +1598,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     for (const id of ests) {
       if (id === 'fx_congelado') { dibujarEscarcha(ctx, e.id, q, px, py, esc, tiempo, e.congelado > 0); continue; }
       if (id === 'fx_envenenado') { dibujarVeneno(ctx, e.id, q, px, py, esc, tiempo); continue; }
+      if (id === marca && marcaCazadora()) continue; // (la marca de la presa de la cazadora: render/cazadora.ts)
       if (id === marca && poderesVivos()) { dibujarMarcaPresa(ctx, e.id, px, cab ?? py - q.ay * esc * 0.9, tiempo); continue; }
       if (id === 'fx_aturdido' && poderesVivos()) { dibujarAturdido(ctx, e.id, px, cab ?? py - q.ay * esc * 0.9, k, tiempo); continue; }
       dibujarPfx(ctx, id, tiempo + (e.id % 7) * 0.31, px, py, { escala: k, cabeza: ENCIMA.test(id) || id === marca ? cab : undefined });

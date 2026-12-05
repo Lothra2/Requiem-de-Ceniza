@@ -76,6 +76,7 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
   if (pesoPlano() || e.muerto) { manoVista = null; puntaVista = null; return; }
   // (la punta del arma, la gema del báculo de la arcanista: render/arcanista.ts la enciende del elemento que conjura)
   puntaVista = q.hoja ? { x: px + q.hoja[2] * esc, y: py + q.hoja[3] * esc, t: j.t, esc } : null;
+  if (j.heroe.d.clase === 'cazadora') (globalThis as any).__arcoVisto = q.hoja ? { x: px + q.hoja[0] * esc, y: py + q.hoja[1] * esc, x2: px + q.hoja[2] * esc, y2: py + q.hoja[3] * esc, t: j.t, f: (() => { const [sx, sy] = rumboPant(j, e), mn = manoDe(q, sx, sy); return mn ? [px + mn[0] * esc, py + mn[1] * esc] : null; })() } : null; // (el arco de la cazadora: la flecha nace en el puño del arco, render/cazadora.ts)
   const h = j.heroe as any, accion = e.acc as string;
   const lanza = accion === 'lanzar' || (accion === 'atacar' && (j.heroe.c.distancia || (h.habActual && h.habActual !== 'ataque' && habDe(h.habActual)?.anim === 'lanzar')));
   // (el golpe con el arma de rareza o nivel alto también se carga y suelta su chispa: el arma que luce)
@@ -97,6 +98,8 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
   // (la arcanista: el color de su elemento, no el del poder: la Edad del hielo, la Tempestad y la Furia traían casi blanco)
   const hb = habDe(h.habActual), arcaC = j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja && hb ? ({ fuego: '#ff7418', frio: '#78c4f4', rayo: '#6c8cff' } as Record<string, string>)[hb.elem] : undefined;
   const col: [number, number, number] = lujo ? (lujo.rgb.split(',').map(Number) as [number, number, number]) : hex(arcaC ?? hb?.color ?? '#ffd890');
+  (globalThis as any).__tinteBerserker?.(j, h.habActual, col); // (el berserker: sus gritos traían el color del poder casi blanco y lavaban el pecho, render/berserker.ts)
+  (globalThis as any).__tinteCazadora?.(j, h.habActual, col); // (la cazadora: el color de sus poderes más hondo, render/cazadora.ts)
   // (lo que pesa: el del poder, más lo que luce el arma; el golpe común solo con lo del arma)
   const la = lujoArma(j)?.k ?? 0, w = lujo ? 0.35 + 0.6 * lujo.k : pesoHab(h.habActual) + (lanza ? 0 : 0.5 * la);
   const u = e.dur > 0 ? Math.min(1, e.t / e.dur) : 1, g = e.dur > 0 ? Math.max(0.05, Math.min(0.95, e.golpeEn / e.dur)) : 0.5;
@@ -119,6 +122,8 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
     const cb = j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja ? `${(col[0] + 200) >> 1},${(col[1] + 200) >> 1},${(col[2] + 200) >> 1}` : '255,248,230';
     // (segunda pasada de la arcanista: el núcleo tapa en vez de sumarse; sumado sobre el halo y la luz quedaba blanco en la mano)
     const tapaA = j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja && !(globalThis as any).__arcanistaVieja2; if (tapaA) ctx.globalCompositeOperation = 'source-over';
+    if ((globalThis as any).__tinteBerserker?.(j, h.habActual, null)) ctx.globalCompositeOperation = 'source-over'; // (render/berserker.ts: el núcleo tapa)
+    if ((globalThis as any).__tinteCazadora?.(j, h.habActual, null)) ctx.globalCompositeOperation = 'source-over'; // (render/cazadora.ts: el núcleo tapa)
     if (rr >= 1) { disco(ctx, Math.round(mx), Math.round(my), rr, `rgba(${col[0]},${col[1]},${col[2]},${0.35 + 0.4 * x})`);
       disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${cb},${0.5 + 0.4 * x})`); }
     ctx.restore();
@@ -132,6 +137,7 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
     for (let i = 0; i < n; i++) { const s = id + i * 3.7, a = an0 + (azar(s) - 0.5) * (lanza ? 1.5 : 2.6), v = (60 + 120 * azar(s + 1)) * (0.8 + 0.3 * w); ch.push([Math.cos(a) * v, Math.sin(a) * v * 0.7, 0.12 + 0.18 * azar(s + 2)]); }
     golpes.push({ x: mx - px, y: my - py, t: 0, col, peso: w, ux: sx, uy: sy, chispas: ch, aro: true, ...(j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja ? { arca: true } : {}) } as Golpe);
     (golpes[golpes.length - 1] as any).ent = e; if (golpes.length > 6) golpes.shift();
+    if ((globalThis as any).__tinteCazadora?.(j, h.habActual, null)) (golpes[golpes.length - 1] as any).arca = true; // (la cazadora: el fogonazo de la mano tapa a 0,6, como el de la arcanista; sumado le lavaba el pecho, render/cazadora.ts)
   }
 
 }

@@ -23,6 +23,7 @@ import { HABILIDADES, type Habilidad } from '../datos/clases';
 import { M as V, poderesVivos } from './poderes_vivos';
 import { templarioVivo } from './templario';
 import { arcanistaViva } from './arcanista';
+import { trampaCazadora, heroeCazadora } from './cazadora';
 import { alCambiarForma, formasVivas, DUR_CAMBIO, type Forma } from './formas';
 import { auraGrande, seguirAuraGrande, itemsAuraGrande, rimAura } from './aura_grande';
 
@@ -152,6 +153,7 @@ export function aroInvocado(m: any): string | null {
   return k === 'muerto' ? '170,120,255' : k === 'ceniza' ? '255,150,80' : k === 'sangre' ? '255,70,60' : k === 'espiritu' ? '255,225,130' : k === 'ave' ? '240,200,130' : null;
 }
 function llegada(j: Juego, m: Monstruo) {
+  if (claseInv(m) === 'ave' && heroeCazadora()) return; // (el halcón de la cazadora llega con lo suyo: render/cazadora.ts)
   const k = claseInv(m), x = m.x, y = m.y, esc = Math.max(0.8, m.escala ?? 1);
   if (k === 'muerto' || k === 'ceniza') {
     const p = k === 'ceniza' ? PAL.ceniza : PAL.muerto;
@@ -236,6 +238,7 @@ function estiloTrampa(hab: string, elem: string): string {
   return elem === 'rayo' ? 'runa_rayo' : elem === 'veneno' ? 'hongos' : 'brasa';
 }
 function puestaTrampa(tr: any) {
+  if (trampaCazadora(tr.hab)) return; // (los aparatos de la cazadora: render/cazadora.ts)
   const est = estiloTrampa(tr.hab ?? 'torreta', tr.elem ?? 'fisico'), x = tr.x, y = tr.y;
   V.polvo(x, y, 4, '#8a7a62', 4, 8, 0.8);
   const p = est === 'pilar' || est === 'runa_rayo' ? PAL.rayo : est === 'hongos' ? PAL.veneno : est === 'cepo' || est === 'torreta' ? PAL.acero : est === 'brasa_oro' ? PAL.oro : PAL.fuego;
@@ -243,6 +246,7 @@ function puestaTrampa(tr: any) {
   if (est === 'torreta') V.astillas(x, y, 8, 4, ['#6a5030', '#8a7050'], '#2a1c10', 1.5, 2);
 }
 function saltaTrampa(j: Juego, ev: { x: number; y: number; hab: string; elem: string; r: number; blancos: [number, number][] }) {
+  if (trampaCazadora(ev.hab)) return; // (render/cazadora.ts)
   const est = estiloTrampa(ev.hab, ev.elem), x = ev.x, y = ev.y;
   if (est === 'cepo') {
     // las mandíbulas se cierran de golpe: chispas de hierro, polvo y sangre si mordió
@@ -320,6 +324,8 @@ const BUFF: Record<string, EstBuff> = {
 };
 function estallidoBuff(j: Juego, est: EstBuff, id: string) {
   const h = j.heroe, x = h.x, y = h.y, p = est.p, def = HABS.get(id)?.definitiva;
+  if ((globalThis as any).__heroeBerserker?.() && /^(grito_guerra|canto_remero|piel_hierro|cuerno_ancestros|pacto_herida)$/.test(id)) return; // (sus gritos y sus placas son de render/berserker.ts)
+  if (id === 'caceria_salvaje' && heroeCazadora()) return; // (la Cacería de la cazadora suena con su cuerno: render/cazadora.ts)
   // las definitivas ya traen su golpe propio (poderes_vivos.ts): acá solo el canto y las motas
   for (let i = 0; i < 14 * KT(); i++) { const an = R() * 6.283, v = rnd(0.6, 1.8); mota(est.mota, x + Math.cos(an) * 0.2, y + Math.sin(an) * 0.2, rnd(10, 40), p, { vx: Math.cos(an) * v, vy: Math.sin(an) * v, d: rnd(0.6, 1.1) }); }
   if (def) return;
@@ -368,6 +374,7 @@ export function seguirPresencias(j: Juego) {
     let s = vistos.get(m); if (!s) { s = { k: claseInv(m) }; vistos.set(m, s); if (!m.muerto && j.t - ((m as any).nace ?? -9) < 0.4) llegada(j, m); }
     if (m.muerto && !s.ido) { s.ido = true; despedida(j, m); } }
   // la Picada: el halcón baja en picada sobre el blanco con tres garras
+  if (heroeCazadora()) for (const e of j.efectos as any[]) if (e.hab === 'picada' && e.id === 'tajo_garras') vistosPicada.add(e); // (la Picada de la cazadora: render/cazadora.ts)
   for (const e of j.efectos as any[]) if (e.hab === 'picada' && e.id === 'tajo_garras' && !vistosPicada.has(e)) { vistosPicada.add(e); picadaHalcon(j, e.x, e.y, 1.4); V.garras(e.x, e.y, 22, -0.9, '#d8a060', '#fff4e0', '#2a1a0a', 1.3, 0.28); }
   // trampas: puestas, disparadas y gastadas
   for (const tr of j.torretas as any[]) if (!trampasVivas.some((q) => q.tr === tr)) { trampasVivas.push({ tr, x: tr.x, y: tr.y, hab: tr.hab ?? 'torreta', elem: tr.elem ?? 'fisico' }); if (tr.t < 0.3) puestaTrampa(tr); }
@@ -492,6 +499,7 @@ function dibAura(ctx: CanvasRenderingContext2D, j: Juego, hb: Habilidad, est: Es
   ctx.restore();
 }
 function dibTrampa(ctx: CanvasRenderingContext2D, j: Juego, tr: any, est: string, aP: AP, t: number) {
+  if (trampaCazadora(tr.hab)) return; // (render/cazadora.ts)
   const [px0, py0] = aP(tr.x, tr.y), px = Math.round(px0), py = Math.round(py0), kd = luzDia(), nace = Math.min(1, tr.t / 0.3), vida = tr.dur - tr.t, lat = 0.5 + 0.5 * Math.sin(t * 4 + tr.x * 3);
   const brillo = ((t * 0.65 + tr.x * 0.37) % 1.6) / 1.6; // el destello que corre cada 1,6 s
   ctx.save(); ctx.imageSmoothingEnabled = false;
@@ -576,6 +584,7 @@ function dibHongos(ctx: CanvasRenderingContext2D, px: number, py: number, k: num
   for (let i = 0; i < 3; i++) { const f = (t * 0.4 + i * 0.33 + sem) % 1; ctx.fillRect(Math.round(px + Math.sin(f * 7 + i * 2) * 8), Math.round(py - 3 - f * 14), 1, 1); }
 }
 function dibCoto(ctx: CanvasRenderingContext2D, coto: any[], aP: AP, t: number) {
+  if (trampaCazadora('coto_caza')) return; // (render/cazadora.ts)
   // las seis trampas del coto unidas por un hilo de runas de oro que corre
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 * luzDia(); ctx.fillStyle = '#ffd060'; ctx.beginPath();
   for (let i = 0; i < coto.length; i++) { const a = coto[i], b = coto[(i + 1) % coto.length], [ax, ay] = aP(a.x, a.y), [bx, by] = aP(b.x, b.y), n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2);
@@ -778,6 +787,7 @@ export function spriteAve(esp: 'cuervo' | 'halcon', ang: number, fase: number, p
   g.putImageData(img, 0, 0); avesHechas.set(k, c); return c;
 }
 function dibSombraAve(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, c: any, t: number) {
+  if (c.marca && heroeCazadora()) return; // (los halcones del Cielo de halcones: render/cazadora.ts)
   const [px, py] = aP(c.x, c.y), a = Math.min(1, c.t * 4) * Math.min(1, (c.dur - c.t) * 3); ctx.save(); ctx.globalAlpha = 0.3 * a; ctx.fillStyle = '#000000';
   // (quinta pasada: la sombra del tamaño del pájaro nuevo, más chica y clara cuanto más alto vuela)
   if ((window as any).__avesViejas) { ctx.fillRect(Math.round(px) - 3, Math.round(py), 7, 2); ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 1); }
@@ -785,6 +795,7 @@ function dibSombraAve(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, c: any, t
   ctx.restore();
 }
 function dibAve(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, c: any, t: number) {
+  if (c.marca && heroeCazadora()) return; // (render/cazadora.ts)
   const [px0, py0] = aP(c.x, c.y), prev = avesPrev.get(c) ?? [px0, py0]; avesPrev.set(c, [px0, py0]);
   const mira = px0 - prev[0] < -0.05 ? -1 : px0 - prev[0] > 0.05 ? 1 : (c.mira ?? 1); c.mira = mira;
   const halcon = !!c.marca, x = Math.round(px0), y = Math.round(py0 - altoAve(j, c, t)), a = Math.min(1, c.t * 4) * Math.min(1, (c.dur - c.t) * 3);

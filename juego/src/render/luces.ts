@@ -31,6 +31,9 @@ import { nochePfx } from './pfx';
 import { lucesPresencias } from './presencias';
 import { lucesTemplario, ocultoTemplario, proyTemplario } from './templario';
 import { lucesArcanista, ocultoArcanista, proyArcanista, esArcanista, arcanistaViva } from './arcanista';
+import { lucesBerserker, ocultoBerserker } from './berserker';
+import { lucesCazadora, ocultoCazadora, proyCazadora } from './cazadora';
+import { lucesNigromante, ocultoNigromante, proyNigromante } from './nigromante';
 import { luzPuas } from './puas';
 /** Las losas de púas de la zona (una vez por zona). */
 const puasZona = new WeakMap<object, { cx: number; cy: number; v: string }[]>();
@@ -171,7 +174,9 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   // proyectiles: la luz viaja con ellos (tabla de la Forja: color, radio, curva, parpadeo); un abanico de más de 3 es una sola luz
   const salvas = new Map<any, { x: number; y: number; n: number; p: any }>();
   for (const p of j.proyectiles) {
+    if (proyNigromante(p)) continue; // (render/nigromante.ts)
     if (proyTemplario(p) || proyArcanista(p)) continue; // (las espadas, la saeta y el mazo del templario alumbran en render/templario.ts)
+    if (proyCazadora(p) && p.elem === 'rayo') continue; // (la jabalina de la cazadora alumbra en render/cazadora.ts)
     const LE = luzDe(p.efecto);
     if (p.salva && LE?.enVuelo) { const s = salvas.get(p.salva) ?? { x: 0, y: 0, n: 0, p }; s.x += p.x; s.y += p.y; s.n++; salvas.set(p.salva, s); }
   }
@@ -179,7 +184,9 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (const [k, s] of salvas) if (s.n > 3) unaPorSalva.add(k);
   const hechas = new Set<any>();
   for (const p of j.proyectiles) {
+    if (proyNigromante(p)) continue; // (render/nigromante.ts)
     if (proyTemplario(p) || proyArcanista(p)) continue;
+    if (proyCazadora(p) && p.elem === 'rayo') continue; // (la jabalina de la cazadora alumbra en render/cazadora.ts)
     const LE = luzDe(p.efecto);
     let x = p.x, y = p.y, rk = 1;
     if (p.salva && unaPorSalva.has(p.salva)) { if (hechas.has(p.salva)) continue; hechas.add(p.salva); const s = salvas.get(p.salva)!; x = s.x / s.n; y = s.y / s.n; rk = 1.3; }
@@ -202,7 +209,10 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   // trampas armadas, el aura y los sellos de las invocaciones (render/presencias.ts)
   for (const lz of lucesPresencias(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k * ((window as any).__lucesArcaK ?? 1), sinSombra: true, prio: 2 });
   for (const lz of lucesTemplario(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k * ((window as any).__lucesArcaK ?? 1), sinSombra: true, prio: 1 });
+  for (const lz of lucesNigromante(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1 }); // (render/nigromante.ts)
   for (const lz of lucesArcanista(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k * ((window as any).__lucesArcaK ?? 1), sinSombra: true, prio: 1, ...((window as any).__electroSuave ? { filoSuave: true } : {}) } as any); // (render/arcanista.ts)
+  for (const lz of lucesBerserker(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/berserker.ts)
+  for (const lz of lucesCazadora(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/cazadora.ts)
   // fogonazo en la mano del héroe al lanzar
   for (const fg of ((j as any).fogonazos ?? []) as { t: number; dur: number; r: number; k: number; id: string }[]) {
     const q = Math.max(0, 1 - fg.t / fg.dur); if (q <= 0) continue;
@@ -213,7 +223,10 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   const L0 = L.length;
   const colH = new Set<string>(); // (la columna del Coro y del Ascenso nace en el héroe: de día su luz lo lavaba a blanco)
   for (const e of j.efectos) {
+    if (ocultoNigromante(e)) continue; // (render/nigromante.ts)
     if ((e as any).sinLuz || ocultoTemplario(e) || ocultoArcanista(e)) continue; // (los rayitos de la onda del Puño de dios: su luz la da el área, de a veinte encendían los cuerpos)
+    if (ocultoBerserker(e)) continue; // (render/berserker.ts: sus gritos y aterrizajes alumbran ahí)
+    if (ocultoCazadora(e)) continue; // (render/cazadora.ts)
     const [px, py] = aPant(e.x, e.y);
     if (!dentro(px, py, 300)) continue;
     { const hb = (e as any).hab; if ((hb === 'coro_sellos' || hb === 'ascenso_espiritu') && Math.hypot(e.x - j.heroe.x, e.y - j.heroe.y) < 0.6) { colH.add(idDe(e)); colH.add(idDe(e) + 'b'); } }

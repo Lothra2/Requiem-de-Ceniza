@@ -70,12 +70,12 @@ function procesos() { const o = { render: 0, gpu: 0, otros: 0 }; for (const p of
   await p.evaluate(() => { setInterval(() => { const j = window.__juego && window.__juego(); if (j && j.heroe) { j.heroe.vida = j.heroe.vidaMax; j.heroe.muerto = false; } }, 50); });
 
   const fmt = (r) => `t${r.t} ${r.fase} ${r.zona} atlas ${r.atlas} rel ${r.rel} lienzos ${r.lienzos?.n}/${r.lienzos?.mb}MB bm ${r.lienzos?.bn}/${r.lienzos?.bmb}MB ifr ${r.ifr ? (r.ifr.n ?? '?') + '/' + (r.ifr.mb ?? '?') + 'MB' : '-'} heap ${r.heap} | render ${r.render} gpu ${r.gpu} prog ${r.prog}`;
-  const pelear = async () => p.evaluate(() => { const j = window.__juego(), z = j.zona, h = j.heroe; const cc = {}; for (const m of j.monstruos) if (m.camp != null && !m.dueno) cc[m.camp] = (cc[m.camp] || 0) + 1; const k = Object.entries(cc).sort((a, b) => b[1] - a[1])[0]; if (!k) return 0; const m0 = j.monstruos.find((m) => m.camp === +k[0]); h.x = m0.x + 2.5; h.y = m0.y + 0.5; h.camino = null; return k[1]; });
+  const pelear = async () => p.evaluate((PREF) => { const j = window.__juego(), z = j.zona, h = j.heroe; const cc = {}; for (const m of j.monstruos) if (m.camp != null && !m.dueno && !m.muerto) cc[m.camp] = (cc[m.camp] || 0) + 1 + (PREF && m.def && m.def.sprite === PREF ? 100 : 0); const k = Object.entries(cc).sort((a, b) => b[1] - a[1])[0]; if (!k) return 0; const m0 = j.monstruos.find((m) => m.camp === +k[0]); h.x = m0.x + 2.5; h.y = m0.y + 0.5; h.camino = null; return k[1] + (PREF ? ' ' + j.monstruos.filter((m) => m.def && m.def.sprite === PREF && !m.muerto).length + ' ' + PREF : ''); }, process.env.PELEA || '');
   const irA = async (z) => { fase = 'carga ' + z; await p.evaluate((z) => window.__ir(z, 'arriba'), z); await p.waitForFunction((z) => window.__estado() === 'juego' && window.__juego().zona.id === z, z, { timeout: 120000 }).catch(() => {}); };
   console.log(fmt(await muestra(true)));
   for (const z of ZONAS) {
     await irA(z); fase = 'entrar'; await p.waitForTimeout(3000); console.log(fmt(await muestra(true)));
-    fase = 'pelea'; const n = await pelear(); await p.waitForTimeout(8000); const r = await muestra(true); console.log(fmt(r), '(campamento ' + n + ')');
+    fase = 'pelea'; const n = await pelear(); for (let s2 = 0; s2 < +(process.env.PELEA_S || 8); s2 += 4) { await p.waitForTimeout(4000); if (process.env.PELEA) await pelear(); } const r = await muestra(true); console.log(fmt(r), '(campamento ' + n + ')');
   }
   if (EQUIPO > 0) {
     fase = 'equipo';

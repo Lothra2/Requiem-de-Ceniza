@@ -19,7 +19,6 @@ import { poderesVivos } from './poderes_vivos';
 import { formaDe, formasVivas, bocaForma, type Forma as FormaDruida } from './formas';
 import { heroeTemplario } from './templario';
 import { heroeArcanista } from './arcanista';
-import { cazadoraViva } from './cazadora';
 import { heroeNigromante } from './nigromante';
 
 type Forma = 'arco' | 'estocada' | 'garra' | 'mordida' | 'puno' | 'escudo';
@@ -133,7 +132,6 @@ export function tajoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: any, q: Cu
   if (!tajosVivos()) return false;
   const h = j.heroe, id = h.habActual, hb = HABS.get(id), fm = formaJ(j);
   if (h.c.distancia && !fm && (id === 'ataque' || !hb)) return false;
-  if (h.d.clase === 'cazadora' && h.c.distancia && cazadoraViva() && (id === 'estocada' || id === 'furia_lanza')) return false; // (con el arco: la estocada de la cazadora es suya, render/cazadora.ts)
   const est = (fm ? estiloTajoDe(id, j) : estiloTajo(id)) ?? (hb && (hb.tipo === 'golpe') ? T('arco', '#2c2e38', hb.color, '#ffffff', 1.35, 10) : null); if (!est) return false;
   let st = estados.get(e); if (!st) { st = { s: [], ult: '', atq: -1, hab: id }; estados.set(e, st); }
   const pegando = e.acc === 'atacar';

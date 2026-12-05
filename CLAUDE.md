@@ -4827,11 +4827,18 @@ con 600 a 720 MB de imágenes (un proceso de unos 1.000 a 1.100 MB); la meta es 
   createImageBitmap, IndexedDB solo en la página. El 3D pide importmap (16.4) y WebGL (three r160 todavía acepta WebGL 1).
 - **Medidas** (B, templario nivel 30; `est` = imágenes + lienzos + pila):
   - Al abrir: imágenes 772 a 97 MB.
-  - Sin luz avanzada, 5 zonas, cambio de equipo pintado entero y 10 min jugando (`b_antes`, `b_ahora`): pila máxima 798 a 270 a 400 MB
-    (sin la copia de lo pintado), el iframe se suelta al terminar, est andando de 950 a 1.225 a unos 915 a 950 (las Llanuras 1.100 a 1.200).
+  - Sin luz avanzada, 5 zonas, cambio de equipo pintado entero y 10 min jugando (`b_antes`, `b_ahora`, `b_ahora3`): pila máxima 798 a
+    270 a 400 MB (sin la copia de lo pintado), el iframe se suelta 30 s después de terminar y la pila baja a 230 a 240 (antes quedaba en
+    290 a 300 aunque terminara), est andando de 950 a 1.225 a unos 850 a 950 (las Llanuras, con el demonio alado, 1.050 a 1.200).
+  - Ojo, arreglado en el camino: la primera versión soltaba el iframe a mitad de pintar y lo que faltaba salía vacío (lienzos de 300 x
+    150); ahora no se suelta mientras pinta el héroe, las poses o la carrera (`__pintandoB`) y si igual pasa vuelve a abrirlo y repite el
+    cuadro. El vacío es de 1 x 1.
   - Con la luz avanzada (`IPHONE_GPU=1` finge la tarjeta del iPhone; `bgpu1`, `bgpu_ahora`): relieves 1.056 MB y creciendo a 450 a 570
     acotados; imágenes andando unos 650 a 900.
-  - En el PC nada cambia (todo mira `memoriaJusta`).
+  - En el PC nada cambia (todo mira `memoriaJusta`): t891 en el PC con `ANTES=__memoriaTactilVieja` da la misma diferencia que pintar
+    dos veces lo mismo (el B no sale idéntico ni contra sí mismo cuadro a cuadro), y t3011 confirma que en el PC no sale el recuadro.
+  - Pasaron tsc, t500, t1001, t440, t450, t2100 movil (actual y B; una corrida del B falló una vez el cuerpo caído y pasó en las tres
+    siguientes, también con `__memoriaTactilVieja`) y t3011.
 - **Lo que queda pesado**: (1) en una pelea grande con cuerpos grandes del B (el demonio alado, los jefes) lo que se dibuja en 4 s pasa
   de 600 MB: los atlas del B mezclan los cuadros por alto y el demonio alado que camina hacia un lado toca 6 de sus 23 atlas. El arreglo
   es empacar agrupado por rumbo (`AGRUPAR_B=rumbo` en empacar_b.py, 6 a 8 % más de atlas; simulado con `iph/simpack.py` del scratchpad:
@@ -4842,3 +4849,81 @@ con 600 a 720 MB de imágenes (un proceso de unos 1.000 a 1.100 MB); la meta es 
 - Pruebas: `t3010_memoria_iphone.cjs <et> [b|actual]` (`ZONAS`, `EQUIPO`, `LARGA`, `IPHONE_GPU=1`, `BANDERAS=__memoriaTactilVieja` el
   antes, `PC=1`; curvas en `/tmp/requiem-pruebas/iphone/<et>.json`) y `t3011_fallo_iphone.cjs` (sin importmap, error suelto, cierre de
   golpe, nada en el PC). Nada se probó en un iPhone de verdad.
+- **Medidas** (5 dic 2026, en la nube cargada, modo B comprobado en cada cuadro por t2976, la cazadora pintada por el 3D con el mismo
+  equipo de `equipo.json` antes y después; peor cuadro de puntos casi blancos, héroe / blanco). PC, antes y ahora: Andanada 10,8 / 10,7
+  a 0,1 / 1,4; Ira del cielo 8,0 / 11,2 a 5,1 a 6,1 / 2,2; Jabalina de rayo 4,4 / 14,0 a 1,1 / 1,3; Flecha helada 5,0 / 1,6 a 1,0 /
+  1,2; Pilar de chispas 1,7 / 7,6 a 2,1 / 1,9; Racimo 1,3 / 5,5 a 0,4 / 1,0; Savia 4,0 / 0 a 2,7 / 0; Cacería 2,8 / 0 a 5,0 / 0,1 (los
+  anillos del cuerno a sus pies); el resto bajo 3 / 2. Pasan de 6 solo los de fuego, por la regla del fuego de Doom: Mina 3,4 / 39,6 a
+  3,4 / 27,0 (la Combustión de la casa), Coto 1,4 / 8,4 a 1,0 / 11,5, Cometa 1,4 / 4,2 a 1,2 / 6,5. Teléfono: todos bajo 6 menos la
+  Mina (30,4 sobre el blanco) y la Jabalina (6,3 sobre el blanco un cuadro). Costo (ms de JS por cuadro de este módulo, el poder cada
+  1,6 s, encimados los que duran más): casi todos 0,05 a 0,7; Andanada 0,45 a 0,98, Cometa 0,66 (con las manchas horneadas a quintos;
+  antes 0,9 a 2), Cielo de astas 1,2 a 1,3 con dos encimados (unos 0,6 uno solo), Cielo de halcones 0,5 a 0,7 con 48 halcones (en la
+  corrida de `COSTO=1`, con la máquina cargada, 2,2). Táctil: la mitad de partículas, la lluvia a la mitad.
+- Archivos en `/tmp/requiem-pruebas/cazadora/`: `lamina_pc_{1..4}.png` y `lamina_movil_{1..4}.png` (antes a la izquierda),
+  `cerca_pc.png` (Cometa, Cielo de astas, Racimo, Coto, Cacería y Picada al doble), `blanco_*.txt`, `costo.txt`, `combo_ahora.mp4`.
+- Pasaron: tsc, t223 cazadora (23, 0 malos), t440, t450, t500, t1001 y t760 cazadora (23, sin errores).
+- **Flojo**: en el B la pose de tensar lleva el arco alto y algo atrás, así que la flecha encajada sale de la mano de adelante y no
+  siempre de la cuerda (la pose no se puede cambiar sin hornear). A la escala del juego la certera, la de rastro y la helada se leen
+  más finas que el fogonazo de antes (son flechas, no bolas de luz): de cerca se ven mucho mejor, de lejos menos llamativas. La cabeza
+  del halcón es chica, el cepo se lee algo como una reja. El destello blanco teñido del zombi golpeado y el reventón rojo de la
+  sangre son de antes. La Ira del cielo queda en el borde (5 a 6 % un cuadro). Los sonidos son de la casa y nadie los oyó; nada se
+  miró con tarjeta de verdad ni en un teléfono de verdad.
+
+## Poderes del berserker rehechos (5 dic 2026, rama `movimiento`)
+
+Como el templario y la arcanista: a la escala del juego los golpes del berserker no pesaban (una media luna y algo de sangre) y los
+gritos eran el mismo aro horneado naranja en todos. Todo vive en `render/berserker.ts` (de pixel a puntos enteros, por capas: cuerpo
+oscuro, color, filo; lo que no cambia se hornea una vez y se pega sin save/restore, `pegaR`). Solo dibujo y sonido: daño, alcance,
+tiempos y la partida no cambian. **`__berserkerVieja` vuelve a todo lo de antes.** No toca `src/engine/gotico`.
+
+- **Ganchos** (una línea cada uno): `poderes_vivos.ts` (`seguirBerserker`, los golpes con `golpeBerserker`, que devuelve false en los
+  golpes de arma para que la media luna y la sangre de siempre sigan, y los efectos con `efectoBerserker`; `sinHorneado` con
+  `ocultoBerserker`: las ondas horneadas de los gritos, el aro del aterrizaje y de la carga, las novas de sangre y de escarcha),
+  `energia.ts` y `luces.ts` (no revientan ni alumbran lo oculto; `lucesBerserker` con `filoSuave`), `escena.ts` (`itemsBerserker` en
+  el orden), `presencias.ts` (el estallido de las mejoras de grito, sangre y la piel de yunque no va: `__heroeBerserker`) y
+  `peso_poder.ts` (`__tinteBerserker`: la carga del pecho con un color hondo por poder y el núcleo y el fogonazo tapan, como los de la
+  arcanista; el color de cada poder casi blanco lavaba la túnica clara del B). Esos dos van por `globalThis`: importar el módulo desde
+  `peso_poder.ts` armaba un ciclo con `templario.ts` y la página no cargaba (`Cannot access 'Lote' before initialization`).
+- **El golpe pesado** (`golpePesado`, todos los golpes y el golpe con el hacha): el reventón por capas hacia donde iba el golpe, la
+  raja que se abre en una décima hacia adelante (al rojo cerca del golpe y fría a marca después, `grietasB`, gruesa: las de un punto de
+  templario.ts no se leían en la arena), la sangre en abanico con su peso que cae y mancha (`ponerMancha`, 14 por segundo como mucho),
+  piedras que saltan y rebotan, polvo, golpe de cámara hacia el blanco y un respiro corto. Tajo salvaje la raja más larga; Hachazo
+  gemelo la cruz de los dos tajos en el aire; Hachazo de barrido el surco en el piso; Desgarro el blanco que queda sangrando 2,4 s;
+  Sangría los hilos de sangre que vuelven y el latido en el pecho; **Ejecución** el hacha del verdugo que empieza a caer antes del
+  golpe y se clava justo cuando pega (fuente de sangre, charco, raja, respiro largo); Remolino de hierro las rayas que el filo raya en
+  el piso, chispas de lado y la sangre tangente; Salto del lobo la sombra que crece donde va a caer y el cráter; Torrente de sangre el
+  reguero por donde pasa y la ola hacia adelante; Desatar la furia los rayos rojos quebrados que corren hacia afuera, dos ondas y el
+  piso partido que brilla; **Ira del jarl** la tierra abierta a su radio, tres ondas, piedras y polvo, y la furia (brasas) que le sale
+  del cuerpo mientras dura.
+- **Los gritos se ven alrededor de él** (`grito`): ondas de sonido en el aire que salen del pecho y se abren a su radio, trazo de pixel
+  quebrado en tramos con su estela y el aire que tiembla, la mitad de atrás detrás del héroe y la de adelante delante (`mitadGrito`),
+  y el aro en el piso. Rugido dentado de ocre y polvo; Bramido de bronce y la marca del valor encogido sobre cada uno (sin el humo
+  morado del maldito, que es del nigromante: `sinHumo`); Clamor de sangre rojo con el estallido; Canto del remero tres tiempos de remo
+  verdes con las motas de vida y el aro de runas; Piel de yunque las placas de hierro que se le cierran encima con su chispa; Cuerno de
+  los ancestros ondas de oro largas y el aro de runas; Alarido dentado y rápido que raja el piso; Pacto de la herida el sello de sangre
+  bajo los pies; **Canto del último invierno** ondas frías a 8 casillas, la escarcha a su radio, púas de hielo que salen en olas y la
+  nieve. **Marea roja** y **Río carmesí**: la ola de sangre con su lámina detrás, la cresta desigual que suelta gotas y los charcos;
+  el río además el charco que hierve, las fuentes en cada uno y la sangre de todos que vuelve.
+- **Sonidos** (`son` y `sonLuego`, con el reloj del juego): cada poder suena al pegar o al soltar con lo suyo además del de siempre
+  (golpe de metal grave en los golpes, la explosión baja en los pisotones y el salto, el rugido en el Rugido, campana grave en el
+  Bramido, el aliento curativo a compás en el Canto del remero, metal y bloqueo en la Piel, cuerno con trueno lejano, hielo en el
+  Canto). Nada de síntesis nueva. Nadie lo oyó con oídos.
+- **Pruebas** (siempre en el modo B, falla si `__modoAnim` no es `'b'` o si el héroe no es el pintado por el 3D con su equipo):
+  `t2974_berserker.cjs <et> [pc|movil] [ids]` (copia de t2970: `EQUIPO=` el mismo equipo raro de nivel 30 con hacha,
+  `/tmp/requiem-pruebas/berserker/equipo.json`; `COSTO=1`, `INTERVALO=`, `PARTES=1`, `COMBO=1`, `VARIOS=`; `__berserkerMs`) y las
+  láminas con `DIR=/tmp/requiem-pruebas/berserker python3 t2970_lamina.py antes ahora pc|movil` (y `blanco`, `CERCA=`).
+- **Medidas** (5 dic 2026, en la nube cargada; el antes de PC es el código sin el módulo, el del teléfono `__berserkerVieja`; héroe /
+  blanco, peor cuadro de puntos casi blancos). PC: Ira del jarl 11,2 a 5,0 a 7,1 según la corrida; Canto del último invierno 10,2 a
+  3,6 a 4,0 (el blanco 0,8 a 14,6: la escarcha horneada del estado frío y las calaveras del miedo, que son del juego); Piel de yunque
+  8,6 a 6,0 a 6,3; Alarido 7,4 a 3,3 a 4,1; Rugido 6,9 a 3,4; Cuerno 5,6 a 3,0; los demás bajo 3. Teléfono, el peor de todos 4,2 a 2,6.
+  Costo (ms de JS por cuadro del módulo, el poder relanzado cada 1,6 s, dos o tres encimados): 0,17 a 0,75 casi todos; Ejecución,
+  Desatar y Canto 1,1 a 1,4; Ira del jarl 2,3. De a uno (cada 4 s): Ira 0,57, Canto 1,19, Desatar 0,38, Piel 0,12. En táctil va la
+  mitad de partículas (`KT`), sin medir en un teléfono.
+- Archivos: `/tmp/requiem-pruebas/berserker/lamina_pc_{1..4}.png` y `lamina_movil_{1..4}.png` (antes a la izquierda),
+  `cerca_pc.png` (Ejecución, Ira, Salto, Canto, Río y Desatar), `blanco_*.txt`, `costo.txt`, `combo_ahora.mp4`.
+- Pasaron: tsc, t223 berserker (22, 0 malos), t440, t450, t500, t1001 y t760 berserker (22, sin errores).
+- **Flojo**: la Ira del jarl y la Piel de yunque dejan al héroe en 5 a 7 % un cuadro (su túnica es casi blanca en el B y el canto de
+  la mejora de presencias.ts la aclara: no se tocó); el Canto lo relanzado encima pasa de 1 ms. Los golpes de arma ganaron raja,
+  sangre y peso pero a la escala del juego siguen chicos al lado de la media luna. El hacha del verdugo clavada queda en parte detrás
+  de los otros zombis. Las ondas del grito se leen mejor en movimiento que en un cuadro suelto. Nada se miró con tarjeta de verdad
+  ni en un teléfono de verdad, y nadie oyó los sonidos.

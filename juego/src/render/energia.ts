@@ -12,7 +12,7 @@ import { COLOR_ELEM } from './luces';
 import { rgbLuz, LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { ocultoTemplario, proyTemplario } from './templario';
 import { ocultoArcanista, proyArcanista } from './arcanista';
-import { ocultoCazadora, proyCazadora } from './cazadora';
+import { ocultoCazadora, proyCazadora, flechaCasaCazadora } from './cazadora';
 import { ocultoMonje, proyMonje } from './monje';
 import { ocultoBerserker } from './berserker';
 import { ocultoNigromante, proyNigromante } from './nigromante';
@@ -138,7 +138,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
   for (const p of j.proyectiles as Proyectil[]) {
     if (proyNigromante(p)) continue; // (render/nigromante.ts)
     if (p.arco || proyTemplario(p) || proyArcanista(p)) continue;
-    if (proyCazadora(p)) continue; // (las flechas de la cazadora llevan su estela: render/cazadora.ts)
+    if (proyCazadora(p) && !flechaCasaCazadora(p)) continue; // (las flechas de la cazadora llevan su estela; las de fuego, la certera, la de rastro y la helada, la de siempre: render/cazadora.ts)
     if (proyMonje(p)) continue; // (render/monje.ts)
     let es = estelas.get(p); if (!es) { es = { p: [], c: colorDe(p.efecto, p.elem) }; estelas.set(p, es); }
     es.p.push([p.x, p.y, p.z ?? 20]); if (es.p.length > 9) es.p.shift();

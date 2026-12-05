@@ -354,6 +354,7 @@ function estallidoBuff(j: Juego, est: EstBuff, id: string) {
 /** El canto del cuerpo del héroe con una mejora puesta: [color, fuerza 0..1] o null. Lo dibuja escena.ts detrás del cuerpo. */
 export function rimHeroe(j: Juego): [RGB, number] | null {
   if (!presenciasVivas()) return null;
+  { const rb = (globalThis as any).__rimBerserker?.(j); if (rb !== undefined) return rb; } // (el berserker con la Ira o la Piel: el canto hondo, render/berserker.ts)
   const ahora = j.t; let mejor: [RGB, number] | null = null, tMax = -1;
   for (const [k, b] of Object.entries(j.heroe.buffs)) { if (b.t > 9000) continue; const est = BUFF[k]; if (!est) continue; if (formasVivas() && k.startsWith('forma_')) continue; // (la bestia ya dice la forma: sin canto)
     // la última que se pidió manda el color; las que tienen canto propio (rim) se ven más

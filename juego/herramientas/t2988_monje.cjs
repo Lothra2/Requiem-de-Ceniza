@@ -50,10 +50,10 @@ const LARGOS = { puno_dios: 50, ojo_tifon: 56, ascenso_espiritu: 56, mil_palmas:
   const ids = ids0 ? ids0.split(',') : await p.evaluate(async () => { const C = await import('/src/datos/clases.ts'); return ['ataque', ...C.HABILIDADES.filter((x) => x.clase === 'monje' && x.tipo !== 'pasiva').map((x) => x.id)]; });
   console.log('poderes', ids.join(','));
   if (process.env.BANDERAS) await p.evaluate((bs) => { for (const x of bs) window[x.split('=')[0]] = x.includes('=') ? +x.split('=')[1] : true; }, process.env.BANDERAS.split(',').filter(Boolean));
-  const preparar = (id) => p.evaluate(async (id) => { const j = window.__juego(), h = j.heroe, M = window.__mundo, Dm = await import('/src/datos/monstruos.ts'), C = await import('/src/datos/clases.ts');
+  const preparar = (id) => p.evaluate(async ([id, process_REM]) => { const j = window.__juego(), h = j.heroe, M = window.__mundo, Dm = await import('/src/datos/monstruos.ts'), C = await import('/src/datos/clases.ts');
     for (const x of C.HABILIDADES) if (x.clase === h.d.clase) h.d.habs[x.id] = 8;
     h.x = window.__sitio[0]; h.y = window.__sitio[1]; h.camino = null; h.destino = null; h.objetivo = null; h.acc = 'quieto'; h.t = 0; h.muerto = false; h.vida = h.vidaMax = 1e6; h.mana = h.c.manaMax = 1e5; h.recargas = {}; h.buffs = {}; h.dir = 'se';
-    h.tempestad = 0; h.huracan = 0; h.combo && (h.combo.paso = 0); h.salto = null;  M.recalc(j); (h.d.thor ??= {}).descanso = 1e9;
+    h.tempestad = 0; h.huracan = 0; if (h.combo) { const hbx = C.HABILIDADES.find((x) => x.id === id); h.combo.paso = process_REM && hbx?.tipo === 'golpe' ? (id === 'puno_eco' ? 1 : 2) : 0; h.combo.t = j.t + 0.6; } h.salto = null;  M.recalc(j); (h.d.thor ??= {}).descanso = 1e9;
     j.sacudida = 0; j.congela = 0; j.patada = null; j.monstruos = []; j.efectos.length = 0; j.proyectiles.length = 0; j.areas.length = 0; j.particulas.length = 0; j.numeros.length = 0; j.manchas.length = 0; j.suelo && (j.suelo.length = 0);
     if (j.cadenas) j.cadenas.length = 0; if (j.golpesPoder) j.golpesPoder.length = 0; window.__apagarSuelos?.(); for (const f of window.__limpiadores ?? []) f();
     const hb = C.HABILIDADES.find((x) => x.id === id), cerca = id === 'ataque' || (hb && (hb.tipo === 'nova' || hb.tipo === 'golpe' || hb.tipo === 'buff' || hb.enHeroe));
@@ -63,7 +63,7 @@ const LARGOS = { puno_dios: 50, ojo_tifon: 56, ascenso_espiritu: 56, mil_palmas:
     // los cadáveres: para lo que los pide (reventar, comer, levantar) cuatro zombis muertos junto al primer blanco
     if (hb && (hb.efecto === 'cadaver' || (hb.tipo === 'invocar' && id !== 'legion_ceniza'))) { window.__cads = []; for (let i = 0; i < 4; i++) { const c = M.crearMonstruo(Dm.MONSTRUOS['zombi'], 10, h.x + 3.6 + (i % 2) * 0.9, h.y + 1.0 + (i >> 1) * 0.8, 0, 0); c.vida = 0; c.muerto = true; c.estado = 'dormido'; c.acc = 'morir'; c.t = 5; c.tMuerto = 5; j.monstruos.push(c); window.__cads.push(c); } }
     // la Ofrenda pide siervos: dos esqueletos levantados de antemano
-    if (id === 'ataque' || hb?.tipo === 'golpe') window.__ms[0].x0 = window.__ms[0].x = h.x + 1.0, window.__ms[0].y0 = window.__ms[0].y = h.y - 0.9; }, id);
+    if (id === 'ataque' || hb?.tipo === 'golpe') window.__ms[0].x0 = window.__ms[0].x = h.x + 1.0, window.__ms[0].y0 = window.__ms[0].y = h.y - 0.9; }, [id, !!process.env.REMATE]);
   await p.evaluate(() => { window.__usar = (j, id, m) => { const h = j.heroe; if (/^(explosion_cadaver|cosecha_osario|festin_tumba|alzar_esqueleto|sabueso_osario|mago_hueso|marcha_fosa|golem_sangre)$/.test(id) && window.__cads?.length) { const c = window.__cads.find((q) => !q.usado) ?? window.__cads[0]; window.__mundo.usarHabilidad(j, id, c.x + 0.4, c.y + 0.3, null, false); return; } if (id === 'ofrenda') { window.__mundo.usarHabilidad(j, id, h.x + 4, h.y + 1.3, null, false); return; } window.__mundo.usarHabilidad(j, id, m.x, m.y, m, false); }; });
   // calentamiento en tiempo real: que bajen los atlas de lanzar y de cada efecto
   if (!process.env.RAPIDO) for (const id of ids) { await preparar(id); await p.evaluate((id) => { const j = window.__juego(), m = window.__ms[0]; window.__usar(j, id, m); }, id); await p.waitForTimeout(1400); }

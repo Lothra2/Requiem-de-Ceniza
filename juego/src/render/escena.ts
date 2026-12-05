@@ -83,6 +83,7 @@ import { puente, reaccion, reaccionViva, empujon, distanciaPose, type Peso } fro
 const pesoDe = (e: Ent): Peso => e.tipo === 'heroe' ? 'heroe' : (e as Monstruo).def?.jefe || (e as Monstruo).def?.ia === 'jefe' || ((e as Monstruo).calidad ?? 0) >= 3 ? 'jefe' : ((e as Monstruo).calidad ?? 0) >= 1 ? 'elite' : 'comun';
 import { brilloPuas } from './puas';
 import { proyectilTemplario, itemsTemplario } from './templario';
+import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
 import { pesoHeroe, dibujarGolpesPoder, desdeMano, lujoArma, posturaPoder, alfaNacer } from './peso_poder';
 import { tramoCabeza } from './tramo_b';
 import { posePoder } from './poses_b';
@@ -712,6 +713,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // tapaban de blanco justo en el cuadro del golpe)
     // (los proyectiles del templario: espadas de luz, la saeta con cabeza de cruz y el mazo que gira, render/templario.ts)
     if (proyectilTemplario(ctx, p, px, py, aPant)) return;
+    // (los de la arcanista: la lanza de magma, el carámbano, la astilla y el orbe; la Descarga suma su prisma, render/arcanista.ts)
+    if (proyectilArcanista(ctx, p, px, py)) return;
     ctx.globalAlpha = alfaNacer(p);
     if (!(window as any).__sinCometa && cometa(ctx, p, px, py, dtCuadro) === 'solo') return;
     if (id.startsWith('pfx:')) { if (dibujarPfx(ctx, id.slice(4), p.t, px, py, { dir: dirPfx(p.vx, p.vy) })) return; }
@@ -731,6 +734,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsPoderes(ctx, aPant)) items.push(it);
   for (const it of itemsPresencias(ctx, j, aPant, tiempo)) items.push(it);
   for (const it of itemsTemplario(ctx, j, aPant)) items.push(it);
+  for (const it of itemsArcanista(ctx, j, aPant)) items.push(it);
   for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
   tajoPend = null;
   // el tajo del héroe va justo después de su cuerpo (lo de delante, un muro o una columna, lo tapa) salvo sobre los
@@ -1515,7 +1519,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (alfaM * tapa < 1) ctx.globalAlpha = alfaM * tapa;
   if (!e.muerto) { const cg = (e as any).congelado > 0; const preso = (e as any).preso as string | undefined;
     // (lo que lo sujeta no siempre es hielo: las raíces del druida y la jaula de hueso inmovilizan igual, pero se ven como lo que son)
-    if (cg && !congelados.has(e)) { if (preso === 'raices') j.efectos.push({ id: 'pfx:fx_raices_atrapan', x: e.x, y: e.y, t: 0, dir: 0, escala: Math.max(0.6, Math.min(1.6, (q.ay * esc) / 75)), z: 0, dur: Math.max(1, (e as any).congelado) } as Efecto); else if (!preso) j.efectos.push({ id: 'pfx:fx_congelar', x: e.x, y: e.y, t: 0, dir: 0, escala: Math.max(0.6, Math.min(3, (q.ay * esc) / 75)), z: 0, dur: 3.8 } as Efecto); }
+    if (cg && !congelados.has(e)) { if (preso === 'raices') j.efectos.push({ id: 'pfx:fx_raices_atrapan', x: e.x, y: e.y, t: 0, dir: 0, escala: Math.max(0.6, Math.min(1.6, (q.ay * esc) / 75)), z: 0, dur: Math.max(1, (e as any).congelado) } as Efecto); else if (!preso && !congelaArcanista(e)) j.efectos.push({ id: 'pfx:fx_congelar', x: e.x, y: e.y, t: 0, dir: 0, escala: Math.max(0.6, Math.min(3, (q.ay * esc) / 75)), z: 0, dur: 3.8 } as Efecto); }
     if (cg) congelados.add(e); else { congelados.delete(e); if (preso) (e as any).preso = undefined; } }
   if (!e.muerto && e.tipo === 'monstruo' && (m.fase ?? 0) >= 1 && (m.def.jefe || m.calidad >= 2) && m.def.sprite !== 'jefe_ozmaren') { ctx.save(); ctx.globalAlpha = 0.22 + 0.2 * Math.sin(tiempo * 6); for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) dibujarTenido(ctx, q, px + ox, py + oy, '#ff2a14', 1, esc); ctx.restore(); }
   // Ozmaren sobre su lava: un borde rojo brillante en la silueta (detrás del cuerpo) para que se despegue del piso

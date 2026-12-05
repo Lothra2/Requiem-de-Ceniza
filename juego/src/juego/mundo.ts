@@ -682,7 +682,8 @@ export function efecto(j: Juego, id: string, x: number, y: number, dir = 0, esca
   j.efectos.push({ id, x, y, t: 0, dir, escala, z, dur, ...(partido ? { partido: true } : {}), ...(habEnCurso ? { hab: habEnCurso, de: deDonde } : {}) } as Efecto);
   // el relámpago que cae (Tempestad, Furia del firmamento, el lanzar de los poderes de rayo): además del horneado, un
   // rayo de pixel de verdad que baja del cielo, se quiebra y se abre en el piso (el mismo dibujo del Rayo saltarín)
-  if (id === 'relampago') j.efectos.push({ id: 'arco_cadena', x: x + (R() - 0.5) * 1.2, y: y - 0.6 - R() * 0.6, x2: x, y2: y, t: 0, dir: 0, escala: 1, z: 0, dur: 0.3, za: 230 + R() * 60, zb: 0, suelo: true, cielo: true, sem: Math.floor(R() * 1e6) } as Efecto);
+  // (la Tempestad y la Furia de la arcanista traen su rayo propio, render/arcanista.ts)
+  if (id === 'relampago' && ((globalThis as any).__arcanistaVieja || !/^(tempestad|furia_firmamento)$/.test(habEnCurso ?? ''))) j.efectos.push({ id: 'arco_cadena', x: x + (R() - 0.5) * 1.2, y: y - 0.6 - R() * 0.6, x2: x, y2: y, t: 0, dir: 0, escala: 1, z: 0, dur: 0.3, za: 230 + R() * 60, zb: 0, suelo: true, cielo: true, sem: Math.floor(R() * 1e6) } as Efecto);
 }
 export function particulas(j: Juego, x: number, y: number, n: number, tipo: Particula['tipo'], color: string, fuerza = 1, z = 30) {
   if (j.particulas.length > 900) return;
@@ -1836,7 +1837,7 @@ function resolverHabilidad0(j: Juego, parte?: number, cb?: { remate: boolean }) 
         break;
       }
       // salto a salto, uno cada 0,06 s: se ve el rayo ir de uno a otro (antes salían todos en el mismo cuadro)
-      const c: Cadena = { desde: h, blanco, golpeados: new Set(), rebotes, dh, t: 0, n: 0, zona: j.zona.id };
+      const c: Cadena = { desde: h, blanco, golpeados: new Set(), rebotes, dh, t: 0, n: 0, zona: j.zona.id, hab: hb.id };
       saltoCadena(j, c);
       if (c.blanco) ((j as any).cadenas ??= []).push(c);
       break;
@@ -2034,17 +2035,21 @@ function masCercano(j: Juego, x: number, y: number, r: number, salvo: Set<number
 const ALCANCE_CADENA = 13;
 /** Segundos entre un salto y el siguiente. */
 const PASO_CADENA = 0.06;
-interface Cadena { desde: Ent; blanco: Ent | null; golpeados: Set<number>; rebotes: number; dh: [number, number]; t: number; n: number; zona: string }
+interface Cadena { desde: Ent; blanco: Ent | null; golpeados: Set<number>; rebotes: number; dh: [number, number]; t: number; n: number; zona: string; hab?: string }
 const altoPecho = (e: Ent) => 30 * Math.max(0.8, Math.min(2.5, (e as any).escala ?? 1));
 /** Un arco del rayo: sigue a los dos cuerpos que une mientras dura (lo mueve `actualizar`); `a` null cae a tierra en (x2, y2). */
-function arcoCadena(j: Juego, de: Ent, a: Ent | null, x2: number, y2: number) {
+function arcoCadena(j: Juego, de: Ent, a: Ent | null, x2: number, y2: number, hab = habEnCurso) {
   const mano = de === j.heroe;
-  j.efectos.push({ id: 'arco_cadena', x: de.x, y: de.y, t: 0, dir: 0, escala: 1, z: 0, dur: a ? 0.42 : 0.34, x2, y2, de, a, deMano: mano, za: mano ? 44 : altoPecho(de), zb: a ? altoPecho(a) : 0, suelo: !a, sem: Math.floor(R() * 1e6) } as Efecto);
+  // (solo lo que se ve: el Arco voltaico de la arcanista va violeta, render/poderes_vivos.ts)
+  j.efectos.push({ id: 'arco_cadena', x: de.x, y: de.y, t: 0, dir: 0, escala: 1, z: 0, dur: a ? 0.42 : 0.34, x2, y2, de, a, deMano: mano, za: mano ? 44 : altoPecho(de), zb: a ? altoPecho(a) : 0, suelo: !a, sem: Math.floor(R() * 1e6), ...(!(globalThis as any).__arcanistaVieja && /^(arco_voltaico|rayo_cadena|latido_galvanico)$/.test(hab ?? '') ? { violeta: hab === 'arco_voltaico', suave: true } : {}) } as Efecto);
 }
 function saltoCadena(j: Juego, c: Cadena) {
   const b = c.blanco!;
+  // (solo lo que se ve: cada salto lleva su poder, para la marca y las chispas de render/arcanista.ts)
+  const hab0 = habEnCurso, de0 = deDonde; if (c.hab && !habEnCurso) { habEnCurso = c.hab; deDonde = [c.desde.x, c.desde.y]; }
   arcoCadena(j, c.desde, b, b.x, b.y);
   danar(j, b, { min: c.dh[0], max: c.dh[1], elem: 'rayo', deHeroe: true, fuente: j.heroe, sinFallo: true });
+  habEnCurso = hab0; deDonde = de0;
   // el estallido horneado solo en el primero: en cada salto tapaba el arco con una bola blanca (la estrella del arco y
   // el cuerpo electrocutado ya dicen dónde pegó)
   if (!c.n) efecto(j, 'impacto_rayo', b.x, b.y, 0, 0.6);
@@ -2364,7 +2369,7 @@ function actualizarHeroe(j: Juego, dt: number) {
     if (auraId === 'aura_conviccion') for (const e of enRadio(j, h.x, h.y, auraHb.radio ?? 7)) { e.maldicion = { amplificar: 0, debilitar: 0, lento: 0, ...((e.maldicion ?? { sinHumo: true }) as any), t: Math.max(0.5, e.maldicion?.t ?? 0), res: val(auraHb.bonos?.enemigo_res, n) * kp } as any; }
   }
   // tempestad y huracán
-  if (h.tempestad > 0) { h.tempestad -= dt; if (R() < dt * 2.5) { const m = masCercano(j, h.x, h.y, 6, new Set()); if (m) { const hb = habilidadDe('tempestad'), dh = danoHab(j, hb, nivelHab(h.d, 'tempestad', h.c)); efecto(j, 'relampago', m.x, m.y, 0, 1); danar(j, m, { min: dh[0], max: dh[1], elem: 'rayo', deHeroe: true, fuente: h, sinFallo: true }); sonar(j, 'trueno', m.x, m.y, 0.6); } } }
+  if (h.tempestad > 0) { h.tempestad -= dt; if (R() < dt * 2.5) { const m = masCercano(j, h.x, h.y, 6, new Set()); if (m) { const hb = habilidadDe('tempestad'), dh = danoHab(j, hb, nivelHab(h.d, 'tempestad', h.c)); habEnCurso = 'tempestad'; deDonde = [h.x, h.y]; /* (solo lo que se ve: la nube descarga, render/arcanista.ts) */ efecto(j, 'relampago', m.x, m.y, 0, 1); danar(j, m, { min: dh[0], max: dh[1], elem: 'rayo', deHeroe: true, fuente: h, sinFallo: true }); habEnCurso = null; deDonde = null; sonar(j, 'trueno', m.x, m.y, 0.6); } } }
   if (h.huracan > 0) { h.huracan -= dt; if (Math.floor(j.t * 2) !== Math.floor((j.t - dt) * 2)) { const hb = habilidadDe(h.huracanHab), dh = danoHab(j, hb, Math.max(1, nivelHab(h.d, hb.id, h.c))); for (const e of enRadio(j, h.x, h.y, hb.radio ?? 5)) danar(j, e, { min: dh[0] / 2, max: dh[1] / 2, elem: 'frio', deHeroe: true, fuente: h, sinFallo: true }); particulas(j, h.x, h.y, 6, 'nieve', '#e0f0ff', 2, 20); } }
   actualizarMecanicas(j, dt);
   // regeneración

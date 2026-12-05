@@ -4477,3 +4477,79 @@ la partida no cambian, no toca `src/engine/gotico` y el druida (roble) sigue con
   - El zarzal va en un verde vivo para leerse sobre la arena.
   - Las runas se ven como puntos a la escala del juego.
   - Nada se miró con tarjeta de verdad ni en un teléfono de verdad.
+
+## Poderes de la arcanista rehechos (5 dic 2026, rama `movimiento`)
+
+Rick juega la arcanista en el modo B. Como con el templario: a la escala del juego sus poderes se leían poco o lavaban a blanco (el
+Latido galvánico, la Furia del firmamento, la Tempestad y la Descarga pasaban de 20 a 49 % de puntos casi blancos sobre el héroe o el
+blanco), lo de escarcha y rayo dejaba poco en el piso y nada decía qué carga se guardaba. Todo vive en `render/arcanista.ts` (de
+pixel a puntos enteros, por capas: cuerpo oscuro, color del elemento, filo claro; lo que no cambia se hornea una vez en su lienzo,
+`hornea`, y se pega). Solo dibujo y luz: daño, alcance, tiempos y la partida no cambian. **`__arcanistaVieja` vuelve a todo lo de
+antes** (también los rayos violetas, el alma celeste de los rayos, la nube y lo oculto). No toca `src/engine/gotico`.
+
+- **Ganchos** (una línea cada uno, como los del templario): `seguirMateria` de `poderes_vivos.ts` llama `seguirArcanista` y le pasa
+  cada golpe (`golpeArcanista`) y cada efecto nuevo (`efectoArcanista`); `sinHorneado`, `energia.ts` y `luces.ts` saltan lo horneado
+  que se reemplaza (`ocultoArcanista`: el destello del teletransporte, el relámpago, el estallido de copos, la nova de escarcha, el
+  latido y el trueno, el estallido galvánico, el bloque `fx_congelar`, la carga de rayo, el impacto del rayo, los arcos de la
+  tempestad, la explosión oscura del Sol negro, el estallido de hielo); `escena.ts` dibuja sus proyectiles (`proyectilArcanista`) y
+  mete `itemsArcanista` en el orden; el bloque horneado del congelado no sale si la heroína es la arcanista (`congelaArcanista`: el
+  congelado queda en su sepulcro); `luces.ts` pone `lucesArcanista` y baja a 0,55 lo que alumbra lo suyo; `tajos.ts` usa
+  `ataque_arcanista` (el arco violeta del báculo); `peso_poder.ts` exporta `manoAhora` y `puntaAhora` (la mano y la punta del arma
+  del cuadro que se ve) y en la arcanista el centro de la carga y del fogonazo es del color del elemento aclarado, no blanco;
+  `presencias.ts` no tira el rayo sobre ella al pedir la Tempestad ni su estallido a la Armadura de escarcha; `fuego_especial.ts`
+  `prender` acepta paleta y duración (el piso que arde con el fuego de Doom de la casa, `sombra` para el Sol negro); `mundo.ts`
+  anota (solo para el dibujo) de qué poder es cada salto del rayo (`Cadena.hab`, `violeta` y `suave` en el arco) y la descarga de
+  la Tempestad (`habEnCurso = 'tempestad'`), y no echa el rayo genérico del relámpago de la Tempestad y la Furia. En
+  `poderes_vivos.ts` el arco con `suave` lleva el alma celeste (no blanca), tapa en vez de sumarse y alumbra a 0,42; con `violeta`,
+  violeta.
+- **Fuego**: Dardo de brasa y Brasas saltarinas revientan en un disco que se enfría por capas, una marca quemada con brasas que se
+  apagan y lenguas de fuego de pixel (tres por fuego, horneadas en 8 cuadros de vaivén). Esfera ígnea: el reventón grande, dos ondas,
+  el piso ardiendo con el fuego de Doom (`prender`), la marca negra, grietas al rojo y humo. Cerco de llamas: la marca en anillo,
+  lenguas en el borde y humo encima del fuego de Doom de siempre. Combustión: la de siempre más la marca, grietas y un corro de
+  lenguas. Lanza de magma: lanza de roca con costra y grietas al rojo que gotea magma (las gotas caen y quedan en charcos que se
+  enfrían a costra negra). Astro caído: la sombra que crece con la mira antes de caer y, donde cae, cráter, grietas, fuego de Doom,
+  lenguas, dos ondas, humo y roca que salta. Sol negro: el agujero horneado de la Forja (se lee bien) y donde cae lo mismo en fuego
+  negro (paleta `sombra`, lenguas moradas con punta naranja).
+- **Escarcha**: cristales de pie que crecen del piso, se quedan y se derriten (horneados por alto y ancho), la escarcha del piso en
+  estrellas, la niebla fría. Astilla y carámbano de verdad (formas que giran), el orbe facetado que gira con seis astillas alrededor y
+  revienta al final (nova, corro de cristales, niebla). Anillo gélido: el frente de cristal grueso con cristales en el borde y 26
+  cristales que salen con el frente. Sepulcro de hielo: un prisma facetado translúcido sobre cada blanco de verdad (a su alto y su
+  escala), que se rompe en esquirlas; lo usa todo congelado de la arcanista. Tormenta blanca: escarcha a su radio, niebla y
+  carámbanos que caen y se rompen. Edad del hielo: el glaciar (escarcha a 7 casillas, 34 cristales altos en olas, dos novas, niebla,
+  cada blanco en su sepulcro). Armadura de escarcha: cristales y nova a los pies y tres astillas que giran mientras dura.
+- **Rayo**: la marca del rayo en estrella con las puntas al azul que se enfrían. Chispas errantes: nudo de pixel que chisporrotea
+  (sin la bola blanca) y quema el piso por donde corre. Latido galvánico: el aro quebrado que chisporrotea a su radio y rayos chicos a
+  tierra. Arco voltaico violeta, Rayo saltarín azul (cada salto con su marca y su aro). Paso de tormenta: un rayo del cielo donde sale
+  y donde llega. Tempestad: la nube (cuatro filas de bocanadas con su canto) sobre ella mientras dura, y cada descarga sale de la nube.
+  Furia del firmamento: cada rayo del cielo con su marca, su aro y grietas, el aro grande a sus pies. Descarga prismática: los tres
+  aros de colores en la mano y cada proyectil con su prisma (bola de fuego de pixel, carámbano, nudo de rayo).
+- **Las cargas** giran como tres gemas de su color alrededor del pecho (la de atrás detrás del cuerpo) y, al gastarse, revientan en
+  la mano en su elemento. **La gema del báculo** se enciende del elemento que conjura (y en fuego echa una lengua). **En la mano**,
+  mientras carga: lenguas (fuego), astillas que se juntan girando (escarcha) o arcos chicos (rayo). **El golpe con el báculo**: el
+  arco violeta y una estrella del color de la última carga.
+- **Pruebas** (siempre en el modo B: `?modo=b`, falla si `__modoAnim` no es `'b'` en algún cuadro):
+  `t2970_arcanista.cjs <et> [pc|movil] [ids]` (la arcanista con equipo raro de nivel 30, espera al pintor del 3D hasta
+  `__fuenteVeraz.ult === 'propio'`, los zombis del B quietos a un lado, sin las salidas cerca ni los números; `BANDERAS=__arcanistaVieja`
+  el antes; `COSTO=1` lo que cuesta en tiempo real con el poder cada 1,6 s, `__medirArcanista`/`__arcanistaMs`; `COMBO=1` el combo a
+  velocidad real) y `python3 t2970_lamina.py antes ahora pc|movil` (tres cuadros alrededor del golpe; `CERCA=ids` al doble; `blanco
+  <et> <vista>` el peor cuadro de puntos casi blancos). Todo en `/tmp/requiem-pruebas/arcanista/`. Ganchos: `__arcanistaFx`,
+  `__arcanistaPrueba`.
+- **Medidas** (5 dic 2026, en la nube, modo B comprobado en cada cuadro; héroe / blanco, el peor cuadro de puntos casi blancos, sin
+  números). PC, antes y ahora: Furia 37,1 / 48,8 a 4,6 / 9,1, Latido 32 / 28,5 a 5,3 / 6,6, Descarga 21,9 / 27,9 a 1,9 / 6,2, Chispas
+  21,5 / 21,9 a 2,3 / 0,6, Tempestad 18,1 / 27,5 a 3,0 / 4,1, Sepulcro 4,3 / 29,9 a 1,6 / 1,3, Edad del hielo 12,9 / 28,4 a 4,9 / 1,1,
+  Tormenta blanca 6,1 / 23,5 a 3,7 / 3,2, Orbe 14,6 / 16,2 a 2,2 / 2,8, Sol negro 14 / 23,8 a 1,3 / 8,0, Astro 1,9 / 14,3 a 1,0 / 6,8;
+  el peor de todos 48,8 a 9,1 (teléfono 35,7 a 8,5). El héroe queda bajo 6 % en los 25; los blancos que pasan de 6 lo hacen un cuadro
+  (la media de todos queda bajo 3 %), y entre corridas el mismo poder varía 2 a 3 puntos. Costo (`COSTO=1`, el poder lanzado cada
+  1,6 s, ms de JS por cuadro de este módulo): 0,2 a 0,9 casi todos; los que duran 3 a 4 s y quedan encimados (dos o tres a la vez):
+  Cerco de llamas 1,3 a 2,3, Sol negro 1,3 a 1,8, Astro 1,0 a 1,5, Furia 1,4, Edad del hielo 1,0 a 1,1. Teléfono (la mitad de chispas,
+  menos lenguas y cristales) 0,2 a 1,4. Lo caro era armar cristales, escarcha, manchas, grietas, humo, lenguas y sepulcros con
+  rectángulos cada cuadro: ahora salen de `hornea` (Edad del hielo de 5,7 a 1,0 ms).
+- Láminas: `/tmp/requiem-pruebas/arcanista/lamina_pc_{1..5}.png` y `lamina_movil_{1..4}.png` (cada poder, tres cuadros, antes a la
+  izquierda), `cerca_pc.png` (Esfera ígnea, Astro, Edad del hielo, Sepulcro, Furia y Tempestad al doble), `combo_ahora.mp4`.
+- Pasaron: tsc, t223 arcanista (24, 0 malos), t440, t450, t500, t1001 y t760 arcanista (24, sin errores).
+- **Flojo**: el Astro y el Sol negro dejan un cuadro de 7 a 9 % sobre el blanco (el impacto horneado del meteoro y el fuego de Doom
+  encimado); la Furia sobre cuatro zombis juntos llega a 9 % un cuadro. La nube de la Tempestad a la escala del juego se lee como una
+  nube oscura chata. En las láminas el antes y el ahora llevan otro equipo (el `R = Math.random` guardado reparte distinto) y algún
+  báculo trae arma viva de veneno (verde). Las lenguas de pixel se mezclan con el fuego de Doom y a la escala del juego se notan sobre
+  todo en el Cerco y donde cae el Astro. El Sol negro usa el agujero horneado de la Forja (no se rehízo). Los sonidos son los de
+  siempre (nadie los oyó). Nada se miró con tarjeta de verdad ni en un teléfono de verdad.

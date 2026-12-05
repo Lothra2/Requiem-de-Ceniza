@@ -180,13 +180,13 @@ export function seguirSuelo(j: Juego, dt: number) {
   }
 }
 /** Prende un charco de fuego en el piso (x, y en casillas). */
-export function prender(x: number, y: number, radio: number, frio = false) {
+export function prender(x: number, y: number, radio: number, frio = false, paleta?: D.NombrePaleta, dura?: number) {
   const esp = ESPECIALES.suelo_ardiente, c = esp.celda;
   if (charcos.length >= (E.tactil ? 4 : 8)) charcos.shift();
   const rpx = Math.min(80, radio * nVal(esp.radio_px_por_casilla, 16)), rc = rpx / c;
   const w = Math.ceil(2 * rc + 6), h = Math.ceil(rc + 14);
-  const s = suelto({ ancho: w, alto: h, forma: { tipo: 'circulo', radio: rc, relleno: esp.relleno }, paleta: frio ? 'animas' : 'infierno', decay: D.decayPara(esp.altura, h), humo: esp.humo, turbulencia: esp.turbulencia, ruido: esp.ruido, hueco: frio ? 0.5 : 0, brillo: nVal(esp.brillo, 1.5), pegada: nVal(esp.pegada, 0.6), semilla: Math.floor(x * 31 + y * 17), margen: 0 }, c);
-  charcos.push({ s, x, y, t: 0, dura: nVal(esp.dura_s, 4), apagado: false, rpx });
+  const s = suelto({ ancho: w, alto: h, forma: { tipo: 'circulo', radio: rc, relleno: esp.relleno }, paleta: paleta ?? (frio ? 'animas' : 'infierno'), decay: D.decayPara(esp.altura, h), humo: esp.humo, turbulencia: esp.turbulencia, ruido: esp.ruido, hueco: frio ? 0.5 : 0, brillo: nVal(esp.brillo, 1.5), pegada: nVal(esp.pegada, 0.6), semilla: Math.floor(x * 31 + y * 17), margen: 0 }, c);
+  charcos.push({ s, x, y, t: 0, dura: dura ?? nVal(esp.dura_s, 4), apagado: false, rpx });
 }
 /** Los charcos en pantalla (van debajo de los cuerpos: se llaman antes de ordenar por profundidad). */
 export function dibujarSuelo(ctx: CanvasRenderingContext2D, aPant: (x: number, y: number) => [number, number], dt: number) {

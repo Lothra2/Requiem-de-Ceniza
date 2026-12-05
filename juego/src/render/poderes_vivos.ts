@@ -21,6 +21,7 @@ import { ponerMancha } from '../juego/mundo';
 import { nochePfx, efectoPfx } from './pfx';
 import { estiloTajo, estiloTajoDe, tajosVivos } from './tajos';
 import { seguirTemplario, golpeTemplario, efectoTemplario, ocultoTemplario } from './templario';
+import { seguirArcanista, golpeArcanista, efectoArcanista, ocultoArcanista, proyArcanista } from './arcanista';
 
 type P = [number, number];
 /** Azar con semilla (el mismo de electro.ts). */
@@ -89,23 +90,28 @@ function arco(ctx: CanvasRenderingContext2D, e: any, aP: (x: number, y: number) 
   // a tierra: tres lenguas que corren por el piso desde donde cae
   // (sexta pasada: los del corro no echan lenguas: llegaban a los pies del héroe)
   if (e.suelo && !e.corro) for (let i = 0; i < 3; i++) { const an = r() * 6.283, ll = 14 + r() * 18; ramas.push(quebrar(b, [b[0] + Math.cos(an) * ll, b[1] + 34 * 0 + Math.sin(an) * ll * 0.5], r, 0.6, 3)); }
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  if (!e.chico) { ctx.fillStyle = `rgba(60,95,255,${0.2 * k})`; ctx.beginPath(); trazo(ctx, princ, 5, 2); ctx.fill(); }
-  const kh = e.hondo ? 0.4 : 1; // (sexta pasada: los rayitos hondos, sumados entre sí y sobre la arena, llegaban a blanco)
-  ctx.fillStyle = `rgba(110,150,255,${(e.chico ? 0.45 : 0.75) * k * kh})`; ctx.beginPath(); trazo(ctx, princ, 3); for (const q of ramas) trazo(ctx, q, 2, 1, 0, 0.6); ctx.fill();
-  ctx.fillStyle = `rgba(160,190,255,${0.6 * k * kh})`; ctx.beginPath(); trazo(ctx, hebra, 1); for (const q of ramas) trazo(ctx, q, 1); ctx.fill();
+  // (los de la arcanista, `suave`, tapan en vez de sumarse: de a varios en el mismo blanco la suma llegaba a blanco puro)
+  ctx.save(); ctx.globalCompositeOperation = e.suave ? 'source-over' : 'lighter';
+  // (el Arco voltaico de la arcanista va violeta, render/arcanista.ts: así no se confunde con el Rayo saltarín)
+  const V = !!e.violeta;
+  if (!e.chico) { ctx.fillStyle = V ? `rgba(120,60,255,${0.24 * k})` : `rgba(60,95,255,${0.2 * k})`; ctx.beginPath(); trazo(ctx, princ, 5, 2); ctx.fill(); }
+  const kh = e.hondo ? 0.4 : e.suave ? 0.8 : 1; // (sexta pasada: los rayitos hondos, sumados entre sí y sobre la arena, llegaban a blanco)
+  ctx.fillStyle = V ? `rgba(170,110,255,${(e.chico ? 0.45 : 0.75) * k * kh})` : `rgba(110,150,255,${(e.chico ? 0.45 : 0.75) * k * kh})`; ctx.beginPath(); trazo(ctx, princ, 3); for (const q of ramas) trazo(ctx, q, 2, 1, 0, 0.6); ctx.fill();
+  ctx.fillStyle = V ? `rgba(210,170,255,${0.6 * k * kh})` : `rgba(160,190,255,${0.6 * k * kh})`; ctx.beginPath(); trazo(ctx, hebra, 1); for (const q of ramas) trazo(ctx, q, 1); ctx.fill();
   const chico = !!e.chico; // (los del puño: el alma blanca solo en la rama principal y a media fuerza)
   // (sexta pasada: los rayitos de la onda y del contacto del Puño de dios van con el alma celeste: blancos y de a veinte, a la
   // altura de los pies, dejaban la maraña blanca sobre el blanco)
-  ctx.fillStyle = e.hondo ? `rgba(120,150,255,${0.45 * k})` : `rgba(255,255,255,${Math.min(1, k * (chico ? 0.6 : 1.4))})`; ctx.beginPath(); trazo(ctx, princ, nace && !chico ? 2 : 1); if (!chico) for (const q of ramas) trazo(ctx, q, 1, 1, 0, 0.35); ctx.fill();
+  // (los de la arcanista, `suave`: el alma celeste y no blanca; sumados sobre los cuerpos los dejaban en blanco)
+  ctx.fillStyle = e.hondo ? `rgba(120,150,255,${0.45 * k})` : e.suave ? (V ? `rgba(220,190,255,${Math.min(1, k * 0.8)})` : `rgba(190,210,255,${Math.min(1, k * 0.8)})`) : `rgba(255,255,255,${Math.min(1, k * (chico ? 0.6 : 1.4))})`; ctx.beginPath(); trazo(ctx, princ, nace && !chico ? 2 : 1); if (!chico) for (const q of ramas) trazo(ctx, q, 1, 1, 0, 0.35); ctx.fill();
   // donde nace y donde pega: resplandor y una estrella de pixel que late
   // (de día el resplandor del rayo suma menos: el Puño de dios quemaba a blanco)
-  const hr = haloRayo(), kd = (0.4 + 0.6 * nochePfx()) * (e.corro ? 0.55 : 1);
+  ctx.globalCompositeOperation = 'lighter';
+  const hr = haloRayo(), kd = (0.4 + 0.6 * nochePfx()) * (e.corro ? 0.55 : 1) * (e.suave ? 0.3 : 1);
   if (!chico) { ctx.globalAlpha = k * 0.6 * kd; ctx.drawImage(hr, a[0] - 8, a[1] - 8, 16, 16); }
   const rb = (chico ? 5 : nace ? 22 : 11) + r() * (chico ? 2 : 4); ctx.globalAlpha = k * (chico ? 0.5 : 0.85) * kd; ctx.drawImage(hr, b[0] - rb, b[1] - rb, rb * 2, rb * 2);
-  ctx.globalAlpha = 1; ctx.fillStyle = `rgba(255,255,255,${k})`;
+  ctx.globalAlpha = 1; ctx.fillStyle = e.suave ? `rgba(190,210,255,${k * 0.85})` : `rgba(255,255,255,${k})`;
   if (chico) ctx.fillStyle = `rgba(200,220,255,${k * 0.8})`;
-  const bxr = Math.round(b[0]), byr = Math.round(b[1]), lx = Math.round(chico ? 2 + r() * 2 : (nace ? 9 : 4) + r() * 5), ly = Math.round(lx * 0.7);
+  const bxr = Math.round(b[0]), byr = Math.round(b[1]), lx = Math.round((chico ? 2 + r() * 2 : (nace ? 9 : 4) + r() * 5) * (e.suave ? 0.6 : 1)), ly = Math.round(lx * 0.7);
   ctx.fillRect(bxr - lx, byr, lx * 2 + 1, 1); ctx.fillRect(bxr, byr - ly, 1, ly * 2 + 1);
   if (nace && !chico) { ctx.fillRect(bxr - 1, byr - 1, 3, 3); ctx.fillStyle = `rgba(150,190,255,${k * 0.8})`; for (const [dx, dy] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) ctx.fillRect(bxr + dx, byr + dy, 1, 1); }
   ctx.restore();
@@ -527,7 +533,7 @@ export function sinHorneado(e: Efecto): boolean {
   // el cambio lo cuentan su silueta y el estallido de presencias.ts
   if (formasVivas() && (e.id === 'transformacion_bestia' || (e.id === 'pfx:fx_torbellino_hojas' && /^forma_/.test((e as any).hab ?? '')))) return true;
   const hab = (e as any).hab as string | undefined; if (!conMateria() || !hab) return false;
-  if (ocultoTemplario(e)) return true;
+  if (ocultoTemplario(e) || ocultoArcanista(e)) return true;
   if (e.id === 'salpicadura_sangre') return true;
   // (sexta pasada) la columna horneada del Coro de los sellos y del Ascenso del espíritu que nace en el héroe: aun detrás y a
   // menos de la mitad, sumada sobre la arena rodeaba la cabeza de blanco, y el castigo horneado dejaba su estrella blanca
@@ -636,8 +642,10 @@ function seguirMateria(j: Juego, dt: number) {
   if (!conMateria()) { if (gp) gp.length = 0; piezas.length = marcas.length = 0; return; }
   // (los poderes del templario tienen su propia materia: render/templario.ts, `__templarioViejo` la apaga)
   seguirTemplario(j, dt);
-  if (gp?.length) { const k = Math.max(0.35, 1 / Math.sqrt(gp.length)); for (const ev of gp) if (!golpeTemplario(ev)) materiaGolpe(ev, k); gp.length = 0; }
-  for (const e of j.efectos as any[]) { if (!e.hab || vistosHab.has(e)) continue; vistosHab.add(e); if (e.t < 0.2 && !efectoTemplario(j, e)) materiaEfecto(j, e); }
+  // (los de la arcanista también: render/arcanista.ts, `__arcanistaVieja` la apaga)
+  seguirArcanista(j, dt);
+  if (gp?.length) { const k = Math.max(0.35, 1 / Math.sqrt(gp.length)); for (const ev of gp) if (!golpeTemplario(ev) && !golpeArcanista(ev)) materiaGolpe(ev, k); gp.length = 0; }
+  for (const e of j.efectos as any[]) { if (!e.hab || vistosHab.has(e)) continue; vistosHab.add(e); if (e.t < 0.2 && !efectoTemplario(j, e) && !efectoArcanista(j, e)) materiaEfecto(j, e); }
   // (sexta pasada) la onda triple del Puño de dios: cada área, al caer, corre por el piso como un aro de rayo
   for (const a of j.areas as any[]) if (a.hab === 'puno_dios' && a.retraso <= 0 && !vistosHab.has(a) && !(window as any).__blancoQuinta) { vistosHab.add(a); ondaRayo(j, a.x, a.y, a.radio); }
   enVuelo(j, dt);
@@ -674,7 +682,7 @@ function itemsMateria(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) 
   for (const q of piezas) { if (q.t < 0) continue; out.push({ prof: q.x + q.y + (q.z <= 0.5 && q.k !== 'polvo' ? -0.3 : 0.08), draw: () => dibPieza(ctx, q, aP) }); }
   // la cabeza viva de los proyectiles chicos: el dardo de brasa y las brasas saltarinas arden en pixel, las chispas
   // errantes chisporrotean en arcos que cambian 24 veces por segundo, la astilla de escarcha destella
-  if (jRef) for (const p of jRef.proyectiles as any[]) { if (!p.deHeroe || p.arco) continue; const id = p.hab?.id ?? p.habVivo; if (!id) continue;
+  if (jRef) for (const p of jRef.proyectiles as any[]) { if (!p.deHeroe || p.arco || proyArcanista(p)) continue; const id = p.hab?.id ?? p.habVivo; if (!id) continue;
     if (p.elem === 'fuego' && !/bola_fuego|fuego_grande/.test(p.efecto)) out.push({ prof: p.x + p.y + 0.09, draw: () => cabezaFuego(ctx, p, aP) });
     else if (p.elem === 'rayo' && /chispa/.test(p.efecto)) out.push({ prof: p.x + p.y + 0.09, draw: () => cabezaRayo(ctx, p, aP) });
     else if (p.elem === 'frio' && !/orbe/.test(id)) out.push({ prof: p.x + p.y + 0.09, draw: () => cabezaHielo(ctx, p, aP) }); }

@@ -11,6 +11,7 @@ import type { Juego, Efecto, Proyectil, Monstruo } from '../juego/mundo';
 import { COLOR_ELEM } from './luces';
 import { rgbLuz, LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { ocultoTemplario, proyTemplario } from './templario';
+import { ocultoArcanista, proyArcanista } from './arcanista';
 import { HABILIDADES } from '../datos/clases';
 import { pesoPlano } from './peso_poder';
 import { pasable } from '../mundo/zona';
@@ -82,7 +83,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
   // ---- efectos nuevos: cada golpe de poder revienta
   for (const e of j.efectos as Efecto[]) {
     if (vistos.has(e)) continue; vistos.add(e);
-    if (e.t > 0.25 || SIN_ESTALLIDO.test(e.id) || ocultoTemplario(e)) continue;
+    if (e.t > 0.25 || SIN_ESTALLIDO.test(e.id) || ocultoTemplario(e) || ocultoArcanista(e)) continue;
     const esc = Math.max(0.5, Math.min(2.4, e.escala ?? 1)), meta = LUZ_EFECTO[e.id] as any;
     // (quinta pasada: el golpe cuerpo a cuerpo de un poder ya revienta con su materia, la onda del puño o la media luna, en
     // poderes_vivos.ts: el estallido de energía va a menos de la mitad. Con todo junto el Puño de rayo dejaba blanco al blanco)
@@ -126,7 +127,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
   conjurando = cast;
   // ---- proyectiles: la cinta de luz y las brasas que sueltan
   for (const p of j.proyectiles as Proyectil[]) {
-    if (p.arco || proyTemplario(p)) continue;
+    if (p.arco || proyTemplario(p) || proyArcanista(p)) continue;
     let es = estelas.get(p); if (!es) { es = { p: [], c: colorDe(p.efecto, p.elem) }; estelas.set(p, es); }
     es.p.push([p.x, p.y, p.z ?? 20]); if (es.p.length > 9) es.p.shift();
     if (dt > 0 && R() < dt * (E.tactil ? 14 : 30) && chispas.length < 380) chispas.push({ x: p.x, y: p.y, z: (p.z ?? 20) + 4, vx: -p.vx * 0.08 + (R() - 0.5), vy: -p.vy * 0.08 + (R() - 0.5), vz: 10 + R() * 30, t: 0, d: 0.3 + R() * 0.35, c: es.c, s: 2, reb: 0 });

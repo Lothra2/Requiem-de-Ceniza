@@ -22,6 +22,7 @@ import { nochePfx } from './pfx';
 import { HABILIDADES, type Habilidad } from '../datos/clases';
 import { M as V, poderesVivos } from './poderes_vivos';
 import { templarioVivo } from './templario';
+import { arcanistaViva } from './arcanista';
 import { alCambiarForma, formasVivas, DUR_CAMBIO, type Forma } from './formas';
 import { auraGrande, seguirAuraGrande, itemsAuraGrande, rimAura } from './aura_grande';
 
@@ -324,6 +325,7 @@ function estallidoBuff(j: Juego, est: EstBuff, id: string) {
   if (def) return;
   // (los del templario tienen su golpe propio en render/templario.ts: el haz blanco de 'luz' lavaba al héroe)
   if (templarioVivo() && /^(aura_avivada|juramento_renovado|rezo_alivio|egida_alba)$/.test(id)) return;
+  if (arcanistaViva() && id === 'armadura_escarcha') return; // (su cristal y su nova son de render/arcanista.ts)
   switch (est.burst) {
     case 'grito': anilloPiso(x, y, { d: 0.45, r0: 0.4, r1: 3, c: p.rgb, g: 3, a: 0.75 }); anilloPiso(x, y, { d: 0.6, r0: 0.2, r1: 2.2, c: p.rgb, g: 2, a: 0.5, t: -0.1 });
       mk({ k: 'rayos', x, y, d: 0.35, p, r: 1, z: 46 }); V.polvo(x, y, 6, '#8a7a62', 5, 10, 2.2); break;
@@ -332,7 +334,8 @@ function estallidoBuff(j: Juego, est: EstBuff, id: string) {
     case 'luz': V.haz(x, y, 0.9, 0.55, 0, p.c2); mk({ k: 'sello', x, y, d: 1, p, r: 1.3, g: 'sello' }); break;
     case 'cura': mk({ k: 'sello', x, y, d: 0.9, p, r: 1.1, g: 'cruz' }); for (let i = 0; i < 10 * KT(); i++) mota('cura', x + rnd(-0.5, 0.5), y + rnd(-0.5, 0.5), rnd(0, 30), p, { d: rnd(0.8, 1.2) }); break;
     case 'frio': V.astillas(x, y, 30, 14, ['#f0faff', '#bfe6ff', '#86c4f0'], '#3a6a98', 3.5, 3, 0, 0, true); anilloPiso(x, y, { d: 0.5, r0: 0.3, r1: 2, c: p.rgb, g: 2, a: 0.7 }); mk({ k: 'sello', x, y, d: 0.8, p, r: 1, g: 'copo' }); break;
-    case 'rayo': j.efectos.push({ id: 'arco_cadena', x: x + 0.3, y: y - 0.7, x2: x, y2: y, t: 0, dir: 0, escala: 1, z: 0, dur: 0.3, za: 240, zb: 40, cielo: true, sem: Math.floor(R() * 1e6) } as any); V.estrella(x, y, 40, '#d8e4ff', 12, 0.25); break;
+    // (la Tempestad de la arcanista: el rayo no cae sobre ella, le nace la nube encima, render/arcanista.ts)
+    case 'rayo': if (id === 'tempestad' && arcanistaViva()) break; j.efectos.push({ id: 'arco_cadena', x: x + 0.3, y: y - 0.7, x2: x, y2: y, t: 0, dir: 0, escala: 1, z: 0, dur: 0.3, za: 240, zb: 40, cielo: true, sem: Math.floor(R() * 1e6) } as any); V.estrella(x, y, 40, '#d8e4ff', 12, 0.25); break;
     case 'viento': V.remolino(x, y, 0.8, '#d8f0ff', 1.6); V.polvo(x, y, 4, '#b8b0a0', 4, 8, 1.6); break;
     case 'bestia': V.polvo(x, y, 9, '#7a6a50', 6, 12, 2.2); V.hojas(x, y, 10); anilloPiso(x, y, { d: 0.45, r0: 0.3, r1: 2.4, c: p.rgb, g: 3, a: 0.6 }); mk({ k: 'rayos', x, y, d: 0.35, p, r: 1, z: 40 }); j.sacudida = Math.max(j.sacudida, 0.2); break;
     case 'vidrio': V.astillas(x, y, 44, 12, ['#e8faff', '#a8dcef', '#ffffff'], '#4a7890', 2.5, 3, 0, 0, true); V.puf(x + 0.15, y + 0.15, 44, HABS.get(id)?.elem === 'fuego' ? 'fuego' : 'veneno', 0.8); V.burbujas(x, y, 6, 0.4, p.c); break;

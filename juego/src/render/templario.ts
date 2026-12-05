@@ -40,7 +40,7 @@ const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a);
 const KT = () => (E.tactil ? 0.5 : 1);
 
 // ---------------------------------------------------------------- paletas: cuerpo oscuro, color, filo
-interface Pal { o: string; c: string; l: string; e: string; rgb: RGB }
+export interface Pal { o: string; c: string; l: string; e: string; rgb: RGB }
 const PAL: Record<string, Pal> = {
   oro: { o: '#3a2206', c: '#e0a632', l: '#ffe88a', e: '#b8401c', rgb: [255, 196, 90] },
   bronce: { o: '#2a1606', c: '#c07a2a', l: '#ffd27a', e: '#6a3010', rgb: [240, 160, 70] },
@@ -62,7 +62,7 @@ function rgba(hex: string, a: number): string {
   if (!v) { const n = parseInt(hex.slice(1), 16); v = []; for (let i = 0; i <= 8; i++) v.push(i === 8 ? hex : `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${i / 8})`); cols.set(hex, v); }
   return v[q];
 }
-class Lote {
+export class Lote {
   m = new Map<string, number[]>();
   r(x: number, y: number, w: number, h: number, c: string, a = 1) { if (a <= 0.06) return; const k = rgba(c, a); let v = this.m.get(k); if (!v) this.m.set(k, (v = [])); v.push(Math.round(x), Math.round(y), w, h); }
   pinta(ctx: CanvasRenderingContext2D, suma = false) {
@@ -74,7 +74,7 @@ class Lote {
 const LA = new Lote(), LB = new Lote();
 
 /** Un aro en el piso (radio en casillas), por capas: el cuerpo oscuro abajo, el color y el filo arriba. */
-function aro(L: Lote, cx: number, cy: number, r: number, g: number, p: Pal, a: number, conFilo = true, desde = 0, hasta = 6.2832, oscuro = true) {
+export function aro(L: Lote, cx: number, cy: number, r: number, g: number, p: Pal, a: number, conFilo = true, desde = 0, hasta = 6.2832, oscuro = true) {
   // (por tramos: cada rectángulo cubre de un punto al siguiente; en los aros grandes son menos y más largos)
   const rx = r * 22.6, ry = r * 11.3, n = Math.max(14, Math.min(E.tactil ? 32 : 48, Math.round(rx * 0.45)));
   let x0 = cx + Math.cos(desde) * rx, y0 = cy + Math.sin(desde) * ry;
@@ -87,8 +87,8 @@ function aro(L: Lote, cx: number, cy: number, r: number, g: number, p: Pal, a: n
     x0 = x1; y0 = y1; }
 }
 /** Rayas que salen del centro por el piso y se quiebran (grietas que brillan). */
-interface Grieta { pts: [number, number][] }
-function grietasDe(n: number, largo: number, sem: number): Grieta[] {
+export interface Grieta { pts: [number, number][] }
+export function grietasDe(n: number, largo: number, sem: number): Grieta[] {
   let s = sem | 0; const r = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
   const gs: Grieta[] = [];
   for (let i = 0; i < n; i++) { let an = (i / n) * 6.2832 + r() * 0.6, x = 0, y = 0; const pts: [number, number][] = [[0, 0]], tramos = 4 + Math.floor(r() * 3), l = largo * (0.6 + r() * 0.5);
@@ -96,7 +96,7 @@ function grietasDe(n: number, largo: number, sem: number): Grieta[] {
     gs.push({ pts }); }
   return gs;
 }
-function pintaGrietas(L: Lote, cx: number, cy: number, gs: Grieta[], u: number, calor: number, p: Pal, a: number) {
+export function pintaGrietas(L: Lote, cx: number, cy: number, gs: Grieta[], u: number, calor: number, p: Pal, a: number) {
   // u: cuánto se abrió (0 a 1); calor 1 recién abierta (filo claro), 0 fría (la marca oscura)
   for (const g of gs) { const tope = Math.max(1, Math.round((g.pts.length - 1) * u));
     for (let k = 0; k < tope; k++) { const [x0, y0] = g.pts[k], [x1, y1] = g.pts[k + 1]; const sx0 = (x0 - y0) * 16, sy0 = (x0 + y0) * 8, sx1 = (x1 - y1) * 16, sy1 = (x1 + y1) * 8;
@@ -164,7 +164,7 @@ function spriteFrente(nom: string, esc: number, p: Pal, emb = '#b8401c', ancho =
   for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) mat[py * W + px] = F.f((px - W / 2 + 0.5) / ek / Math.max(0.15, ak), (py - 2 + 0.5) / ek);
   pintaMat(x, mat, W, H, p, emb); s = { c, ox: W / 2, oy: 2 }; sprites.set(k, s); return s;
 }
-function pintaMat(x: CanvasRenderingContext2D, mat: Uint8Array, W: number, H: number, p: Pal, emb: string) {
+export function pintaMat(x: CanvasRenderingContext2D, mat: Uint8Array, W: number, H: number, p: Pal, emb: string) {
   // contorno oscuro de un punto alrededor y una sombra corrida abajo a la derecha: se lee sobre arena y sobre nieve
   for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) { if (mat[py * W + px]) continue;
     let borde = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const qx = px + dx, qy = py + dy; if (qx >= 0 && qy >= 0 && qx < W && qy < H && mat[qy * W + qx]) borde = true; }
@@ -177,16 +177,16 @@ function pintaMat(x: CanvasRenderingContext2D, mat: Uint8Array, W: number, H: nu
     const sombra = m === 2 && ((py < H - 1 && !mat[(py + 1) * W + px]) || (px < W - 1 && !mat[py * W + px + 1]));
     x.fillStyle = sombra ? mezcla(p.c, p.o, 0.45) : colorMat(m, p, emb); x.fillRect(px, py, 1, 1); }
 }
-function mezcla(a: string, b: string, k: number): string {
+export function mezcla(a: string, b: string, k: number): string {
   const na = parseInt(a.slice(1), 16), nb = parseInt(b.slice(1), 16), c = (sh: number) => Math.round(((na >> sh) & 255) * (1 - k) + ((nb >> sh) & 255) * k);
   return '#' + ((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0');
 }
 /** Una mancha llena en el piso (elipse de radio r casillas): la quemadura bajo el sello, para que se lea sobre arena y nieve. */
-function disco(L: Lote, cx: number, cy: number, r: number, c: string, a: number) {
+export function disco(L: Lote, cx: number, cy: number, r: number, c: string, a: number) {
   const rx = r * 22.6, ry = r * 11.3; for (let y = -Math.floor(ry); y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))); if (w > 0) L.r(cx - w, cy + y, w * 2, 1, c, a); }
 }
 /** El aire que se enciende alrededor de algo de luz: tres escalones de elipse sumados (de pixel, no un degradé). */
-function aura(L: Lote, x: number, y: number, rx: number, ry: number, c: string, a: number) {
+export function aura(L: Lote, x: number, y: number, rx: number, ry: number, c: string, a: number) {
   for (const [k, aa] of [[1, 0.1], [0.72, 0.12], [0.45, 0.14]] as [number, number][]) { const ex = rx * k, ey = ry * k;
     for (let yy = -Math.floor(ey); yy <= ey; yy++) { const w = Math.round(ex * Math.sqrt(Math.max(0, 1 - (yy / ey) ** 2))); if (w > 0) L.r(x - w, y + yy, w * 2, 1, c, a * aa); } }
 }
@@ -204,7 +204,7 @@ function selloImg(r: number, nivel: number, p: Pal) {
     L.r(xx - 1, yy - 1, 3, 1, q.c, 0.9); L.r(xx, yy - 2, 1, 3, q.c, 0.9); }
   L.pinta(x); s = { c, ox: cx, oy: cy }; if (sellos.size > 80) sellos.clear(); sellos.set(k, s); return s;
 }
-function pega(ctx: CanvasRenderingContext2D, s: { c: HTMLCanvasElement; ox: number; oy: number }, x: number, y: number, a: number, suma = false) {
+export function pega(ctx: CanvasRenderingContext2D, s: { c: HTMLCanvasElement; ox: number; oy: number }, x: number, y: number, a: number, suma = false) {
   if (a <= 0.03) return; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, a); if (suma) ctx.globalCompositeOperation = 'lighter';
   ctx.drawImage(s.c, Math.round(x - s.ox), Math.round(y - s.oy)); ctx.restore();
 }

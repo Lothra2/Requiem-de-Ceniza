@@ -30,6 +30,7 @@ const GOLPES = new Set(HABILIDADES.filter((h) => h.tipo === 'golpe' && !h.defini
 import { nochePfx } from './pfx';
 import { lucesPresencias } from './presencias';
 import { lucesTemplario, ocultoTemplario, proyTemplario } from './templario';
+import { lucesArcanista, ocultoArcanista, proyArcanista, esArcanista, arcanistaViva } from './arcanista';
 import { luzPuas } from './puas';
 /** Las losas de púas de la zona (una vez por zona). */
 const puasZona = new WeakMap<object, { cx: number; cy: number; v: string }[]>();
@@ -170,7 +171,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   // proyectiles: la luz viaja con ellos (tabla de la Forja: color, radio, curva, parpadeo); un abanico de más de 3 es una sola luz
   const salvas = new Map<any, { x: number; y: number; n: number; p: any }>();
   for (const p of j.proyectiles) {
-    if (proyTemplario(p)) continue; // (las espadas, la saeta y el mazo del templario alumbran en render/templario.ts)
+    if (proyTemplario(p) || proyArcanista(p)) continue; // (las espadas, la saeta y el mazo del templario alumbran en render/templario.ts)
     const LE = luzDe(p.efecto);
     if (p.salva && LE?.enVuelo) { const s = salvas.get(p.salva) ?? { x: 0, y: 0, n: 0, p }; s.x += p.x; s.y += p.y; s.n++; salvas.set(p.salva, s); }
   }
@@ -178,7 +179,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (const [k, s] of salvas) if (s.n > 3) unaPorSalva.add(k);
   const hechas = new Set<any>();
   for (const p of j.proyectiles) {
-    if (proyTemplario(p)) continue;
+    if (proyTemplario(p) || proyArcanista(p)) continue;
     const LE = luzDe(p.efecto);
     let x = p.x, y = p.y, rk = 1;
     if (p.salva && unaPorSalva.has(p.salva)) { if (hechas.has(p.salva)) continue; hechas.add(p.salva); const s = salvas.get(p.salva)!; x = s.x / s.n; y = s.y / s.n; rk = 1.3; }
@@ -201,17 +202,18 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   // trampas armadas, el aura y los sellos de las invocaciones (render/presencias.ts)
   for (const lz of lucesPresencias(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 2 });
   for (const lz of lucesTemplario(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1 });
+  for (const lz of lucesArcanista(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1 }); // (render/arcanista.ts)
   // fogonazo en la mano del héroe al lanzar
   for (const fg of ((j as any).fogonazos ?? []) as { t: number; dur: number; r: number; k: number; id: string }[]) {
     const q = Math.max(0, 1 - fg.t / fg.dur); if (q <= 0) continue;
-    L.push({ x: hx + 8, y: hy, h: 46, r: fg.r, c: rgbLuz(fg.id), k: fg.k * q, de: h, sinSombra: true, prio: 1 });
+    L.push({ x: hx + 8, y: hy, h: 46, r: fg.r, c: rgbLuz(fg.id), k: fg.k * q * (h.d.clase === 'arcanista' && arcanistaViva() ? 0.5 : 1), de: h, sinSombra: true, prio: 1 }); // (la arcanista: a la mitad, su rayo y su escarcha la encendían a blanco)
   }
   // hechizos y explosiones: luz que se apaga; los impactos dan un destello
   let fl = 0; let flc: [number, number, number] = destelloColor;
   const L0 = L.length;
   const colH = new Set<string>(); // (la columna del Coro y del Ascenso nace en el héroe: de día su luz lo lavaba a blanco)
   for (const e of j.efectos) {
-    if ((e as any).sinLuz || ocultoTemplario(e)) continue; // (los rayitos de la onda del Puño de dios: su luz la da el área, de a veinte encendían los cuerpos)
+    if ((e as any).sinLuz || ocultoTemplario(e) || ocultoArcanista(e)) continue; // (los rayitos de la onda del Puño de dios: su luz la da el área, de a veinte encendían los cuerpos)
     const [px, py] = aPant(e.x, e.y);
     if (!dentro(px, py, 300)) continue;
     { const hb = (e as any).hab; if ((hb === 'coro_sellos' || hb === 'ascenso_espiritu') && Math.hypot(e.x - j.heroe.x, e.y - j.heroe.y) < 0.6) { colH.add(idDe(e)); colH.add(idDe(e) + 'b'); } }
@@ -246,14 +248,15 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     if (impacto && meta.elem !== 'fisico' && meta.elem !== 'hueso') { const f = golpe * Math.min(1, (e.escala ?? 1)); if (f > fl) { fl = f; flc = c; } }
     if (e.id === 'arco_cadena' && (e as any).x2 !== undefined) {
       const [bx, by] = aPant((e as any).x2, (e as any).y2);
-      const ch = (e as any).chico; L.push({ id: idDe(e) + 'b', x: (px + bx) / 2, y: (py + by) / 2, h: 34, r: ch ? 70 : 220, c: COLOR_ELEM.rayo, k: ch ? k * 0.4 : k });
+      // (los rayos de la arcanista, `suave`, alumbran menos: de a varios sobre los cuerpos los encendían a blanco, render/arcanista.ts)
+      const ch = (e as any).chico, sv = (e as any).suave; L.push({ id: idDe(e) + 'b', x: (px + bx) / 2, y: (py + by) / 2, h: 34, r: ch ? 70 : sv ? 130 : 220, c: COLOR_ELEM.rayo, k: ch ? k * 0.4 : sv ? k * 0.42 : k });
     }
   }
   for (const a of j.areas) if (a.retraso <= 0 && a.elem && a.elem !== 'fisico') {
     const [px, py] = aPant(a.x, a.y);
     if (!dentro(px, py, 300)) continue;
     // (sexta pasada) la onda triple del Puño de dios son tres áreas de rayo de una décima: juntas encendían el sitio a blanco
-    const kp = a.hab === 'puno_dios' && !(window as any).__blancoQuinta ? 0.3 : 1;
+    const kp = a.hab === 'puno_dios' && !(window as any).__blancoQuinta ? 0.3 : esArcanista(a.hab) && arcanistaViva() ? 0.5 : 1;
     L.push({ id: idDe(a), x: px, y: py, h: 20, r: a.radio * 32 + 40, c: COLOR_ELEM[a.elem] ?? COLOR_ELEM.fuego, k: (0.6 + Math.sin(t * 11 + a.x) * 0.08) * kp });
   }
   // (tercera pasada) de día la luz de los poderes suma menos: las definitivas (el Coro de los sellos, el Juicio, la
@@ -261,6 +264,8 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   // (quinta pasada: de noche la columna del Coro y del Ascenso tampoco va entera, 0,55; antes subía a 1 y el sitio quedaba
   // blanco, 49 a 55 % de puntos casi blancos en el héroe)
   if (!(window as any).__fogonazoParejo) { const n = nochePfx(), kd = 0.45 + 0.55 * n, kc = (window as any).__blancoViejo ? 0.4 + 0.6 * n : 0.3 + 0.2 * n; for (let i = L0; i < L.length; i++) L[i].k *= kd * (colH.has(L[i].id ?? "") ? kc : 1); }
+  // (lo que deja la arcanista alumbra a 0,55: de a varios sobre el mismo blanco lo encendían a blanco, render/arcanista.ts)
+  if (arcanistaViva()) { const idsA = new Set<string>(); for (const e of j.efectos as any[]) if (esArcanista(e.hab)) idsA.add(idDe(e)); if (idsA.size) for (let i = L0; i < L.length; i++) { const id = L[i].id ?? ''; if (idsA.has(id) || idsA.has(id.replace(/b$/, ''))) L[i].k *= 0.55; } }
   // el cuerpo sacudido por el rayo alumbra azul a tirones (render/electro.ts)
   for (const m of [h as any, ...j.monstruos]) {
     const f = m.muerto ? 0 : fuerzaElectro(m, j.t); if (f <= 0) continue;

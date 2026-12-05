@@ -102,15 +102,19 @@ function arco(ctx: CanvasRenderingContext2D, e: any, aP: (x: number, y: number) 
   // (sexta pasada: los rayitos de la onda y del contacto del Puño de dios van con el alma celeste: blancos y de a veinte, a la
   // altura de los pies, dejaban la maraña blanca sobre el blanco)
   // (los de la arcanista, `suave`: el alma celeste y no blanca; sumados sobre los cuerpos los dejaban en blanco)
-  ctx.fillStyle = e.hondo ? `rgba(120,150,255,${0.45 * k})` : e.suave ? (V ? `rgba(220,190,255,${Math.min(1, k * 0.8)})` : `rgba(190,210,255,${Math.min(1, k * 0.8)})`) : `rgba(255,255,255,${Math.min(1, k * (chico ? 0.6 : 1.4))})`; ctx.beginPath(); trazo(ctx, princ, nace && !chico ? 2 : 1); if (!chico) for (const q of ramas) trazo(ctx, q, 1, 1, 0, 0.35); ctx.fill();
+  ctx.fillStyle = e.hondo ? `rgba(120,150,255,${0.45 * k})` : e.suave ? (V ? `rgba(196,160,255,${Math.min(1, k * 0.8)})` : `rgba(165,186,255,${Math.min(1, k * 0.8)})`) : `rgba(255,255,255,${Math.min(1, k * (chico ? 0.6 : 1.4))})`; ctx.beginPath(); trazo(ctx, princ, nace && !chico ? 2 : 1); if (!chico) for (const q of ramas) trazo(ctx, q, 1, 1, 0, 0.35); ctx.fill();
   // donde nace y donde pega: resplandor y una estrella de pixel que late
   // (de día el resplandor del rayo suma menos: el Puño de dios quemaba a blanco)
   ctx.globalCompositeOperation = 'lighter';
   const hr = haloRayo(), kd = (0.4 + 0.6 * nochePfx()) * (e.corro ? 0.55 : 1) * (e.suave ? 0.3 : 1);
   if (!chico) { ctx.globalAlpha = k * 0.6 * kd; ctx.drawImage(hr, a[0] - 8, a[1] - 8, 16, 16); }
   const rb = (chico ? 5 : nace ? 22 : 11) + r() * (chico ? 2 : 4); ctx.globalAlpha = k * (chico ? 0.5 : 0.85) * kd; ctx.drawImage(hr, b[0] - rb, b[1] - rb, rb * 2, rb * 2);
-  ctx.globalAlpha = 1; ctx.fillStyle = e.suave ? `rgba(190,210,255,${k * 0.85})` : `rgba(255,255,255,${k})`;
-  if (chico) ctx.fillStyle = `rgba(200,220,255,${k * 0.8})`;
+  // (segunda pasada de la arcanista: el alma y la estrella de sus rayos, `suave`, un escalón más honda: con la luz encima y de a
+  // varios sobre el mismo blanco pasaban de 6 % de puntos casi blancos)
+  // (y la estrella tapa: se pintaba con el 'lighter' del resplandor de debajo y llegaba a blanco)
+  if (e.suave) ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1; ctx.fillStyle = e.suave ? `rgba(165,186,255,${k * 0.85})` : `rgba(255,255,255,${k})`;
+  if (chico) ctx.fillStyle = e.suave ? `rgba(150,172,250,${k * 0.8})` : `rgba(200,220,255,${k * 0.8})`;
   const bxr = Math.round(b[0]), byr = Math.round(b[1]), lx = Math.round((chico ? 2 + r() * 2 : (nace ? 9 : 4) + r() * 5) * (e.suave ? 0.6 : 1)), ly = Math.round(lx * 0.7);
   ctx.fillRect(bxr - lx, byr, lx * 2 + 1, 1); ctx.fillRect(bxr, byr - ly, 1, ly * 2 + 1);
   if (nace && !chico) { ctx.fillRect(bxr - 1, byr - 1, 3, 3); ctx.fillStyle = `rgba(150,190,255,${k * 0.8})`; for (const [dx, dy] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) ctx.fillRect(bxr + dx, byr + dy, 1, 1); }
@@ -244,7 +248,8 @@ export function dibujarCombustion(ctx: CanvasRenderingContext2D, e: Efecto, px: 
       ctx.globalAlpha = 1; }
     // la bola de fuego de Doom: crece, se alimenta un tercio de segundo y se apaga subiendo en humo
     ctx.globalCompositeOperation = 'lighter';
-    bolaFuego(ctx, e, s, px, py, esc, dt);
+    // (la de la arcanista, segunda pasada: con su alfa, sin sumarse; sumada sobre el blanco lo lavaba, render/arcanista.ts)
+    bolaFuego(ctx, e, s, px, py, esc, dt, !!(window as any).__electroSuave);
     // la bola de pixel del estallido: cuatro capas que crecen de golpe y se enfrían de adentro hacia afuera
     if (s < 0.55) {
       const crece = 1 - (1 - Math.min(1, s / 0.09)) ** 3, enfria = Math.max(0, (s - 0.06) / 0.49), r0 = Rb * (0.35 + 0.65 * crece) * (1 + enfria * 0.25), yb = cy - enfria * 22 * esc;

@@ -17,7 +17,7 @@
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { chispasLibres } from './energia';
-import { prender } from './fuego_especial';
+import { prender, bolaFuego } from './fuego_especial';
 import { Sonido } from '../audio/sonido';
 import { Lote, aro, grietasDe, pintaGrietas, aura, pega, mezcla, pintaMat, type Pal, type Grieta } from './templario';
 import { manoAhora, puntaAhora } from './peso_poder';
@@ -44,19 +44,25 @@ const PAL: Record<string, Pal> = {
   fuego: { o: '#3a0c02', c: '#ff7418', l: '#ffe27a', e: '#c42a08', rgb: [255, 130, 40] },
   magma: { o: '#1c0a06', c: '#ff5410', l: '#ffc850', e: '#5a2418', rgb: [255, 100, 30] },
   negro: { o: '#050208', c: '#3a1238', l: '#ff8a3a', e: '#b81c0a', rgb: [200, 70, 40] },
+  rajaNegra: { o: '#050208', c: '#8a1c10', l: '#ff7424', e: '#3a0c08', rgb: [255, 90, 30] },
   hielo: { o: '#0e2440', c: '#78c4f4', l: '#d6eefc', e: '#3a78b8', rgb: [150, 210, 255] },
   escarcha: { o: '#24425e', c: '#a8d0ec', l: '#d4eaf8', e: '#6aa2cc', rgb: [190, 225, 255] },
-  rayo: { o: '#0a1040', c: '#6c8cff', l: '#c8d6ff', e: '#3a50d0', rgb: [130, 160, 255] },
-  volt: { o: '#180836', c: '#a47cff', l: '#dcc6ff', e: '#6a4ad0', rgb: [170, 120, 255] },
+  rayo: { o: '#0a1040', c: '#6c8cff', l: '#a8bcff', e: '#3a50d0', rgb: [130, 160, 255] },
+  volt: { o: '#180836', c: '#a47cff', l: '#c4a8ff', e: '#6a4ad0', rgb: [170, 120, 255] },
   arcano: { o: '#1a0a30', c: '#b070ff', l: '#dcc4ff', e: '#7040d0', rgb: [180, 120, 255] },
 };
+const ROCA: Pal = { o: '#120806', c: '#4a3028', l: '#7a5440', e: '#2c1a12', rgb: [255, 100, 30] };
 const palElem = (el: string | undefined): Pal => el === 'fuego' ? PAL.fuego : el === 'frio' ? PAL.hielo : el === 'rayo' ? PAL.rayo : PAL.arcano;
-const C_FUEGO: RGB[] = [[255, 230, 140], [255, 140, 40], [220, 60, 16]];
-const C_HIELO: RGB[] = [[210, 236, 252], [150, 205, 250], [100, 160, 225]];
-const C_RAYO: RGB[] = [[190, 208, 255], [130, 160, 255], [90, 110, 240]];
+// (las chispas se suman, energia.ts: segunda pasada, un escalón más hondas; de a treinta sobre la heroína o el blanco llegaban a blanco)
+const C_FUEGO: RGB[] = [[240, 170, 80], [230, 110, 30], [190, 50, 14]];
+const C_HIELO: RGB[] = [[140, 186, 236], [100, 156, 226], [64, 112, 200]];
+const C_RAYO: RGB[] = [[120, 140, 250], [96, 120, 240], [66, 84, 220]];
 const C_NEGRO: RGB[] = [[255, 140, 60], [180, 40, 20], [40, 14, 30]];
-const C_VOLT: RGB[] = [[240, 220, 255], [180, 130, 255], [110, 70, 230]];
+const C_VOLT: RGB[] = [[170, 130, 250], [140, 100, 240], [96, 60, 210]];
+const C_BRASA: RGB[] = [[255, 196, 90], [240, 110, 30], [180, 50, 14], [90, 30, 16]];
 const LA = new Lote(), LB = new Lote();
+/** `__arcanistaVieja2`: lo de la segunda pasada (reventón de capas, nube, sol negro propio, sin lenguas sobre el fuego de Doom) vuelve a la primera. */
+const vieja2 = () => !!(window as any).__arcanistaVieja2;
 
 // ---------------------------------------------------------------- formas de pixel que giran (armadas una vez por rumbo y tamaño)
 // 0 nada, 1 cuerpo oscuro, 2 color, 3 filo claro, 4 lo encendido (grietas de lava, el alma del hielo), 5 el color en sombra
@@ -72,17 +78,20 @@ const FORMAS: Record<string, { f: FnForma; R: number }> = {
   // el carámbano: largo, facetado (la cara de la luz y la de la sombra), el alma clara y la cola quebrada
   carambano: { R: 26, f: (u, v) => { if (u < -18 || u > 22) return 0; const hw = u > -12 ? 4.6 * (22 - u) / 34 : 4.6 * (1 - (-12 - u) / 10) + (hsh(Math.floor(v), 3) > 0.5 ? 1 : 0); const a = Math.abs(v);
     if (a > hw) return 0; if (a < 0.6 && u > -10) return 4; if (a > hw - 0.9) return v < 0 ? 3 : 1; return v < 0 ? 2 : 5; } },
+  // la roca del Astro: un canto rodado irregular con la costra oscura y las grietas al rojo
+  roca: { R: 14, f: (u, v) => { const an = Math.atan2(v, u), d = Math.hypot(u, v), rr = 9.5 + 2.2 * Math.sin(an * 3 + 1) + 1.3 * Math.sin(an * 5 + 2.4); if (d > rr) return 0;
+    if (Math.abs(Math.sin(an * 4 + d * 0.5)) < 0.12 && d < rr - 1.5) return 4; if (Math.abs(u * 0.6 + v * 0.8 - 2 + Math.sin(u * 0.7) * 1.5) < 0.6) return 4; if (d > rr - 1.4) return v < 0 ? 3 : 1; return hsh(Math.floor(u / 2.5), Math.floor(v / 2.5)) > 0.55 ? 5 : 2; } },
   // la astilla de escarcha: chica, dos caras
   astilla: { R: 12, f: (u, v) => { if (u < -7 || u > 9) return 0; const hw = u > -2 ? 2.6 * (9 - u) / 11 : 2.6 * (u + 7) / 5; const a = Math.abs(v); if (a > hw) return 0; if (a > hw - 0.8) return v < 0 ? 3 : 1; return v < 0 ? 2 : 5; } },
 };
 const sprites = new Map<string, { c: HTMLCanvasElement; ox: number; oy: number }>();
-function spriteGira(nom: string, ang: number, esc: number, p: Pal) {
-  const st = ((Math.round(ang / (Math.PI / 16)) % 32) + 32) % 32, ek = Math.round(esc * 4) / 4, k = `${nom}|${st}|${ek}|${p.c}`;
+function spriteGira(nom: string, ang: number, esc: number, p: Pal, emb = p.l) {
+  const st = ((Math.round(ang / (Math.PI / 16)) % 32) + 32) % 32, ek = Math.round(esc * 4) / 4, k = `${nom}|${st}|${ek}|${p.c}|${emb}`;
   let s = sprites.get(k); if (s) return s;
   const F = FORMAS[nom], R0 = Math.ceil(F.R * ek) + 3, W = R0 * 2, c = document.createElement('canvas'); c.width = c.height = W;
   const x = c.getContext('2d')!, an = (st * Math.PI) / 16, ca = Math.cos(an), sa = Math.sin(an), mat = new Uint8Array(W * W);
   for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) { const dx = (px - R0 + 0.5) / ek, dy = (py - R0 + 0.5) / ek; mat[py * W + px] = F.f(dx * ca + dy * sa, -dx * sa + dy * ca); }
-  pintaMat(x, mat, W, W, p, p.l); s = { c, ox: R0, oy: R0 }; sprites.set(k, s); return s;
+  pintaMat(x, mat, W, W, p, emb); s = { c, ox: R0, oy: R0 }; sprites.set(k, s); return s;
 }
 /** El orbe glacial de frente: una esfera facetada (las caras giran con el cuadro), el canto oscuro, la luz arriba a la izquierda. */
 function orbeImg(fr: number, esc: number) {
@@ -96,7 +105,7 @@ function orbeImg(fr: number, esc: number) {
 
 // ---------------------------------------------------------------- lo que pasa en el mundo
 type K = 'quema' | 'quemaRayo' | 'llamas' | 'humo' | 'onda' | 'grietas' | 'estallido' | 'cristales' | 'escarcha' | 'niebla' | 'sepulcro' | 'charco' | 'gota' | 'cae'
-  | 'sombraCae' | 'solNegro' | 'estatica' | 'prisma' | 'chispaArcana' | 'nova';
+  | 'sombraCae' | 'solNegro' | 'estatica' | 'prisma' | 'chispaArcana' | 'nova' | 'reventon' | 'atrae' | 'astro' | 'critico';
 interface Fx { k: K; x: number; y: number; z: number; t: number; d: number; s: number; r: number; sem: number; p: Pal; g?: Grieta[]; m?: any; vz?: number; pts?: number[][]; hecho?: boolean; ang?: number; fr?: number }
 const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 70 : 140);
@@ -126,7 +135,9 @@ const pecho = (alto: number) => (modoB() ? alto * 1.25 : alto);
 function fuegoQueda(x: number, y: number, r: number, d: number, n: number, p = PAL.fuego) {
   fx({ k: 'quema', x, y, d: d + 2.5, r, p });
   // (lo grande deja además el piso ardiendo con el fuego de Doom de la casa, render/fuego_especial.ts)
-  if (r >= 0.9) prender(x, y, r, false, p === PAL.negro ? 'sombra' : 'infierno', d + 0.6);
+  // (con su alfa, sin sumarse: sumado sobre el blanco lo lavaba a blanco; y sobre el fuego de Doom las lenguas de pixel no se leían: no van)
+  if (r >= 0.9) { prender(x, y, r, false, p === PAL.negro ? 'sombra' : 'infierno', d + 0.6, !vieja2() && (p === PAL.negro || !!(window as any).__fuegoTapa)); if (!vieja2()) return; }
+  if (n <= 0) return;
   const pts: number[][] = []; for (let i = 0; i < n; i++) { const an = R() * 6.2832, rr = Math.sqrt(R()) * r * 0.9; pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.6, 1.2), rnd(0, 0.25)]); }
   fx({ k: 'llamas', x, y, d, r, p, pts });
 }
@@ -142,7 +153,8 @@ function hieloQueda(x: number, y: number, r: number, n: number, alto: number, d:
 function rayoQueda(x: number, y: number, r: number, p = PAL.rayo) { fx({ k: 'quemaRayo', x, y, d: 3.2, r, p }); }
 /** Un rayo de pixel de (x, y) en el aire a (x2, y2): lo dibuja el arco del Rayo saltarín (poderes_vivos.ts). */
 function rayoDe(j: Juego, x: number, y: number, za: number, x2: number, y2: number, zb: number, o: Record<string, unknown> = {}) {
-  j.efectos.push({ id: 'arco_cadena', x, y, x2, y2, t: 0, dir: 0, escala: 1, z: 0, dur: 0.36, za, zb, suelo: true, suave: true, sem: Math.floor(R() * 1e6), ...o } as any);
+  // (`arca`: luces.ts lo cuenta entre lo de la arcanista, a media luz y con el filo suave)
+  j.efectos.push({ id: 'arco_cadena', x, y, x2, y2, t: 0, dir: 0, escala: 1, z: 0, dur: 0.36, za, zb, suelo: true, suave: true, arca: true, sem: Math.floor(R() * 1e6), ...o } as any);
 }
 const cerca = (j: Juego, x: number, y: number) => { let b: any = null, bd = 0.9; for (const m of j.monstruos as any[]) { if (m.muerto || m.dueno) continue; const d = Math.hypot(m.x - x, m.y - y); if (d < bd) { bd = d; b = m; } } return b; };
 
@@ -150,6 +162,8 @@ const cerca = (j: Juego, x: number, y: number) => { let b: any = null, bd = 0.9;
 export function golpeArcanista(ev: any): boolean {
   if (!arcanistaViva() || !esArcanista(ev.hab) || !jRef) return false;
   const j = jRef, x = ev.x, y = ev.y, z = pecho(ev.alto ?? 30), fuerte = ev.crit || ev.mata, t = j.t, hab = ev.hab as string;
+  // el crítico: la estrella del color del poder (la horneada `fx_critico` es blanca: con los rayos de a varios llegaba a blanco, va oculta)
+  if (ev.crit && !vieja2() && unaVez('crit' + Math.round(x * 3) + Math.round(y * 3), t, 0.2)) { const hb = HAB.get(hab); fx({ k: 'critico', x, y, z, d: 0.22, p: hab === 'sol_negro' ? PAL.negro : hab === 'arco_voltaico' ? PAL.volt : palElem(hb?.elem) }); }
   switch (hab) {
     case 'saeta_ignea': case 'brasas_saltarinas': {
       const s = hab === 'saeta_ignea' ? 0.8 : 0.6;
@@ -160,13 +174,11 @@ export function golpeArcanista(ev: any): boolean {
     case 'bola_fuego': case 'descarga_prismatica': {
       if (hab === 'descarga_prismatica') return golpePrisma(j, ev, z);
       if (ev.area) { if (unaVez('bolaA' + Math.round(x * 4) + Math.round(y * 4), t, 0.2)) chispas(x, y, z, 4, C_FUEGO, 1, 2.5); return true; }
-      if (!unaVez('bola', t, 0.12)) return true;
-      estallidoFuego(x, y, z, 1.6);
-      fx({ k: 'onda', x, y, d: 0.42, r: 2.1, p: PAL.fuego, t: -0.04 });
-      fuegoQueda(x, y, 1.2, 1.6, 8);
-      fx({ k: 'humo', x, y, z: z * 0.6, d: 1.6, s: 1, p: PAL.fuego });
-      fx({ k: 'grietas', x, y, d: 2.2, g: grietasDe(6, 1.4, Math.floor(R() * 1e6)), p: PAL.fuego });
-      sacude(fuerte ? 0.32 : 0.24); son('explosion', x, y, 0.35, 1.25); return true;
+      // (el reventón grande va con el efecto de la explosión, en efectoArcanista: revienta aunque choque contra un muro; aquí, lo del blanco)
+      if (vieja2()) { if (!unaVez('bola', t, 0.12)) return true; estallidoFuego(x, y, z, 1.6); fx({ k: 'onda', x, y, d: 0.42, r: 2.1, p: PAL.fuego, t: -0.04 }); fuegoQueda(x, y, 1.2, 1.6, 8);
+        fx({ k: 'humo', x, y, z: z * 0.6, d: 1.6, s: 1, p: PAL.fuego }); fx({ k: 'grietas', x, y, d: 2.2, g: grietasDe(6, 1.4, Math.floor(R() * 1e6)), p: PAL.fuego }); sacude(fuerte ? 0.32 : 0.24); son('explosion', x, y, 0.35, 1.25); return true; }
+      chispas(x, y, z, fuerte ? 8 : 5, C_BRASA, 1.5, 3.5, ev.ux, ev.uy, 2.4, 110, 1, 0.3, 0.6);
+      return true;
     }
     case 'lanza_magma': {
       chispas(x, y, z, 12, [[255, 200, 90], [255, 90, 20], [90, 30, 14]], 2, 5, ev.ux, ev.uy, 1.8, 120, 2, 0.4, 0.9);
@@ -179,7 +191,8 @@ export function golpeArcanista(ev: any): boolean {
       if (!unaVez('comb', t, 0.3)) return true;
       fx({ k: 'quema', x, y, d: 5, r: 1.7, p: PAL.fuego });
       fx({ k: 'grietas', x, y, d: 2.4, g: grietasDe(9, 1.9, Math.floor(R() * 1e6)), p: PAL.fuego });
-      { const pts: number[][] = []; for (let i = 0; i < 9; i++) { const an = (i / 9) * 6.2832 + R() * 0.3, rr = rnd(0.9, 1.7); pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.7, 1.3), 0.05 + rr * 0.08]); } fx({ k: 'llamas', x, y, d: 2.2, r: 1.7, p: PAL.fuego, pts }); }
+      // (el corro de lenguas va solo en la primera pasada: la Combustión ya deja su fuego de Doom y encima no se leían)
+      if (vieja2()) { const pts: number[][] = []; for (let i = 0; i < 9; i++) { const an = (i / 9) * 6.2832 + R() * 0.3, rr = rnd(0.9, 1.7); pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.7, 1.3), 0.05 + rr * 0.08]); } fx({ k: 'llamas', x, y, d: 2.2, r: 1.7, p: PAL.fuego, pts }); }
       return true;
     }
     case 'meteoro': case 'sol_negro': {
@@ -234,21 +247,40 @@ export function golpeArcanista(ev: any): boolean {
 /** Donde cae el Astro o el Sol negro: el cráter quemado, las grietas al rojo, el fuego que queda, dos ondas, el reventón, el humo y la roca que salta. */
 function impactoAstro(cx: number, cy: number, sol: boolean) {
   const p = sol ? PAL.negro : PAL.fuego;
-  prender(cx, cy, sol ? 2.8 : 2.2, false, sol ? 'sombra' : 'infierno', sol ? 4 : 3.2);
+  prender(cx, cy, sol ? 2.8 : 2.2, false, sol ? 'sombra' : 'infierno', sol ? 4 : 3.2, !vieja2() && (sol || !!(window as any).__fuegoTapa));
     fx({ k: 'quema', x: cx, y: cy, d: sol ? 7 : 6, r: sol ? 3.3 : 2.5, p });
     fx({ k: 'grietas', x: cx, y: cy, d: sol ? 3.6 : 3, g: grietasDe(sol ? 14 : 10, sol ? 3.4 : 2.6, Math.floor(R() * 1e6)), p });
-    { const pts: number[][] = []; const n = Math.round((sol ? 13 : 10) * KT()), rr0 = sol ? 3 : 2.2; for (let i = 0; i < n; i++) { const an = R() * 6.2832, rr = Math.sqrt(R()) * rr0; pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.8, 1.6), rr * 0.06]); } fx({ k: 'llamas', x: cx, y: cy, d: sol ? 3.6 : 3, r: rr0, p, pts }); }
+    if (vieja2()) { const pts: number[][] = []; const n = Math.round((sol ? 13 : 10) * KT()), rr0 = sol ? 3 : 2.2; for (let i = 0; i < n; i++) { const an = R() * 6.2832, rr = Math.sqrt(R()) * rr0; pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.8, 1.6), rr * 0.06]); } fx({ k: 'llamas', x: cx, y: cy, d: sol ? 3.6 : 3, r: rr0, p, pts }); }
     for (let i = 0; i < 2; i++) fx({ k: 'onda', x: cx, y: cy, d: 0.55, r: (sol ? 4.4 : 3.4) - i * 1.1, t: -i * 0.1, p, s: 1.6 });
-    fx({ k: 'estallido', x: cx, y: cy, z: 24, d: 0.45, s: sol ? 2.6 : 2.2, p });
+    if (vieja2()) fx({ k: 'estallido', x: cx, y: cy, z: 24, d: 0.45, s: sol ? 2.6 : 2.2, p });
+    else fx({ k: 'reventon', x: cx, y: cy, z: 30, d: 1.8, s: sol ? 1.9 : 1.6, p, m: { sinBola: true } }); // (sin la bola de Doom: ya arde el cráter con el fuego de Doom)
     fx({ k: 'humo', x: cx, y: cy, z: 20, d: 2.6, s: sol ? 2 : 1.6, p });
     chispas(cx, cy, 10, 26, sol ? C_NEGRO : [[255, 200, 90], [255, 110, 30], [70, 40, 30], [40, 30, 26]], 2, 7, 0, 0, 6.3, 240, 2, 0.5, 1.1);
     sacude(sol ? 0.7 : 0.55); if (sol) son('explosion', cx, cy, 0.6, 0.6);
+}
+/** La Esfera ígnea revienta: un núcleo caliente un instante, el fuego de Doom de la casa (con su alfa, sin sumarse), las bocanadas de
+ *  fuego que se enfrían por capas a humo oscuro que sube, la onda en el piso, la marca, el piso ardiendo y las grietas al rojo. */
+function reventonEsfera(x: number, y: number, z: number, s = 1) {
+  fx({ k: 'reventon', x, y, z, d: 1.6, s, p: PAL.fuego });
+  fx({ k: 'onda', x, y, d: 0.42, r: 2.1 * s, p: PAL.fuego, t: -0.03 });
+  fuegoQueda(x, y, 1.2 * s, 1.6, 0);
+  fx({ k: 'grietas', x, y, d: 2.2, g: grietasDe(6, 1.4 * s, Math.floor(R() * 1e6)), p: PAL.fuego });
+  chispas(x, y, z, 14 * s, C_BRASA, 1.5, 4.5, 0, 0, 6.3, 150, 1, 0.35, 0.8);
+  sacude(0.26 * s); son('explosion', x, y, 0.35, 1.25);
+}
+/** El Sol negro cae: el disco con su corona que baja y se traga el aire (dibFx 'solNegro'), y el piso que se raja bajo él antes de
+ *  que pegue (las grietas se abren en dos tandas, la segunda más larga). Lo de cuando pega va en impactoAstro. */
+function solNegroCae(x: number, y: number) {
+  fx({ k: 'solNegro', x, y, d: 0.95, p: PAL.negro });
+  fx({ k: 'grietas', x, y, d: 4.2, t: -0.08, s: 2.5, g: grietasDe(7, 1.6, Math.floor(R() * 1e6)), p: PAL.rajaNegra });
+  fx({ k: 'grietas', x, y, d: 4.0, t: -0.24, s: 2, g: grietasDe(9, 3.2, Math.floor(R() * 1e6)), p: PAL.rajaNegra });
+  son('trueno', x, y, 0.25, 0.5);
 }
 /** La Descarga prismática: cada proyectil revienta en su elemento. */
 function golpePrisma(j: Juego, ev: any, z: number): boolean {
   const x = ev.x, y = ev.y, el = ev.elem as string;
   if (!unaVez('pr' + el, j.t, 0.15)) { chispas(x, y, z, 4, el === 'fuego' ? C_FUEGO : el === 'frio' ? C_HIELO : C_RAYO, 1, 3); return true; }
-  if (el === 'fuego') { estallidoFuego(x, y, z, 1.1); fuegoQueda(x, y, 0.7, 1.2, 5); }
+  if (el === 'fuego') { if (vieja2()) estallidoFuego(x, y, z, 1.1); else { fx({ k: 'reventon', x, y, z, d: 1.2, s: 0.7, p: PAL.fuego, m: { sinBola: true } }); chispas(x, y, z, 8, C_BRASA, 1.5, 3.5); } fuegoQueda(x, y, 0.7, 1.2, 5); }
   else if (el === 'frio') { fx({ k: 'nova', x, y, d: 0.4, r: 1.2, p: PAL.hielo }); hieloQueda(x, y, 0.8, 7, 18, 1.8); chispas(x, y, z, 10, C_HIELO, 1.5, 4); }
   else { rayoQueda(x, y, 0.7); fx({ k: 'estatica', x, y, d: 0.5, r: 1.2, p: PAL.rayo }); chispas(x, y, z, 10, C_RAYO, 2, 4.5); }
   sacude(0.14); return true;
@@ -268,7 +300,7 @@ export function efectoArcanista(j: Juego, e: Efecto & { hab?: string }): boolean
       // el glaciar: la escarcha a todo el radio, cristales altos que salen en olas hacia afuera, dos novas y la niebla
       fx({ k: 'nova', x: h.x, y: h.y, d: 0.7, r: 7, p: PAL.hielo, s: 1.6 }); fx({ k: 'nova', x: h.x, y: h.y, d: 0.8, r: 4.6, p: PAL.escarcha, t: -0.12 });
       fx({ k: 'escarcha', x: h.x, y: h.y, d: 5, r: 7.2, p: PAL.escarcha });
-      fx({ k: 'cristales', x: h.x, y: h.y, d: 3.6, r: 7, p: PAL.hielo, pts: corroCristales(Math.round(34 * (E.tactil ? 0.6 : 1)), 1.4, 6.6, 54, 0.02, 0.55) });
+      fx({ k: 'cristales', x: h.x, y: h.y, d: 3.6, r: 7, p: PAL.hielo, pts: corroCristales(Math.round((vieja2() ? 34 : 26) * (E.tactil ? 0.6 : 1)), 1.4, 6.6, 54, 0.02, 0.55) });
       fx({ k: 'niebla', x: h.x, y: h.y, d: 4, r: 6, p: PAL.escarcha });
       chispas(h.x, h.y, 30, 30, C_HIELO, 2, 7, 0, 0, 6.3, 200, 1, 0.5, 1);
       sacude(0.6); son('hielo_impacto', h.x, h.y, 0.6, 0.7); return true;
@@ -294,13 +326,16 @@ export function efectoArcanista(j: Juego, e: Efecto & { hab?: string }): boolean
     } return true;
     case 'furia_firmamento': if (/relampago/.test(id)) {
       rayoDe(j, x + rnd(-0.6, 0.6), y - 0.8, 340, x, y, 0, { dur: 0.34 });
-      rayoQueda(x, y, 0.9); fx({ k: 'onda', x, y, d: 0.32, r: 1.4, p: PAL.rayo });
+      if (vieja2()) rayoQueda(x, y, 0.9); else fx({ k: 'quemaRayo', x, y, d: 2, r: 0.9, p: PAL.rayo }); fx({ k: 'onda', x, y, d: 0.32, r: 1.4, p: PAL.rayo });
       if (unaVez('furiaG', t, 0.3)) fx({ k: 'grietas', x, y, d: 1.6, g: grietasDe(4, 1, Math.floor(R() * 1e6)), p: PAL.rayo }); sacude(0.18);
     } else if (enH && unaVez('furia', t, 0.8)) { fx({ k: 'estatica', x: h.x, y: h.y, d: 0.7, r: 5, p: PAL.rayo }); fx({ k: 'onda', x: h.x, y: h.y, d: 0.7, r: 7, p: PAL.rayo, s: 1.5 }); }
       return true;
     case 'descarga_prismatica': if (enH && unaVez('prisma', t, 0.3)) { const mn = manoAhora(); fx({ k: 'prisma', x: h.x, y: h.y, d: 0.42, m: mn ? { x: mn.x, y: mn.y } : null }); } return true;
-    case 'sol_negro': return true; // (el sol que se traga el aire es el horneado de la Forja, que se lee bien; lo de aquí es donde cae)
-    case 'meteoro': if (/meteoro/.test(id) && unaVez('met', t, 0.5)) fx({ k: 'sombraCae', x, y, d: 0.66, r: 2.6, p: PAL.fuego }); return true;
+    case 'bola_fuego': if (!vieja2() && /explosion_fuego/.test(id) && unaVez('bolaR' + Math.round(x * 2) + Math.round(y * 2), t, 0.15)) reventonEsfera(x, y, pecho(30)); return true;
+    case 'sol_negro': // (la primera pasada: el agujero horneado de la Forja; ahora el sol negro propio que cae, se traga el aire y raja el piso)
+      if (!vieja2() && /agujero_negro/.test(id) && unaVez('sol', t, 0.5)) solNegroCae(x, y);
+      return true;
+    case 'meteoro': if (/meteoro/.test(id) && unaVez('met', t, 0.5)) { fx({ k: 'sombraCae', x, y, d: 0.66, r: 2.6, p: PAL.fuego }); if (!vieja2()) fx({ k: 'astro', x, y, d: 0.64, p: PAL.magma }); } return true;
     case 'muro_fuego': case 'combustion': return false; // (su fuego de Doom y la combustión de siempre siguen: lo de aquí va encima)
   }
   return true;
@@ -312,6 +347,11 @@ export function ocultoArcanista(e: any): boolean {
   if (e.hab === 'nova_escarcha' || e.hab === 'edad_hielo' || e.hab === 'sepulcro_hielo' || e.hab === 'orbe_glacial') return /nova|congelar|estallido_hielo/.test(e.id);
   if (e.hab === 'descarga_prismatica' && /explosion_chica|explosion_fuego|estallido_hielo/.test(e.id)) return true;
   if (e.hab === 'sol_negro' && /explosion_oscura|gran_explosion/.test(e.id)) return true;
+  if (!vieja2() && e.hab === 'sol_negro' && /agujero_negro/.test(e.id)) return true;
+  if (!vieja2() && (e.hab === 'meteoro' || e.hab === 'sol_negro') && /crater_ardiente/.test(e.id)) return true; // (el cráter horneado sumado encima del fuego de Doom: lavaba al blanco)
+  if (!vieja2() && e.hab === 'meteoro' && /fx_meteoro/.test(e.id)) return true;
+  if (!vieja2() && /fx_critico/.test(e.id)) return true; // (la estrella blanca del crítico: va la del color del poder, 'critico') // (la roca horneada y su impacto blanco: ahora la roca de pixel y el reventón por capas)
+  if (!vieja2() && e.hab === 'bola_fuego' && /explosion_fuego|suelo_ardiente/.test(e.id)) return true;
   if (/^(esquirla|carambano|orbe_glacial|orbe_glacial_esquirla)$/.test(e.hab) && /estallido_hielo|muerte_helada/.test(e.id)) return true;
   return OCULTO.test(e.id);
 }
@@ -320,10 +360,11 @@ export function ocultoArcanista(e: any): boolean {
 let cargasAnt = 0, cargasPrev: string[] = [], nubeT = 0, nubeLuz = 0, golpeoAnt = false, tVent = 0, tGota = 0, tChispa = 0;
 const areasVistas = new WeakSet<object>();
 export function seguirArcanista(j: Juego, dt: number) {
-  const t0 = performance.now(); seguir0(j, dt); const w = window as any; if (w.__medirArcanista && w.__arcanistaMs) w.__arcanistaMs.ms += performance.now() - t0;
+  const t0 = performance.now(); seguir0(j, dt); const w = window as any; if (w.__medirArcanista && w.__arcanistaMs) { const d = performance.now() - t0; w.__arcanistaMs.ms += d; const pk = (w.__arcanistaKind ??= {}); pk.seguir = (pk.seguir ?? 0) + d; }
 }
 function seguir0(j: Juego, dt: number) {
   jRef = j;
+  (window as any).__electroSuave = heroeArcanista() && !vieja2(); // (electro.ts y luces.ts: el cuerpo sacudido por sus rayos, más hondo y a media luz)
   if (!arcanistaViva()) { fxs.length = 0; return; }
   const h = j.heroe as any, mia = h.d.clase === 'arcanista';
   if (mia) {
@@ -346,15 +387,22 @@ function seguir0(j: Juego, dt: number) {
   // las áreas: el Astro y el Sol negro donde caen; la Tormenta blanca suelta carámbanos; el Cerco de llamas, al nacer, quema su anillo
   for (const a of j.areas as any[]) {
     if ((a.hab === 'meteoro' || a.hab === 'sol_negro') && a.caida && a.retraso <= 0 && !areasVistas.has(a)) { areasVistas.add(a); impactoAstro(a.x, a.y, a.hab === 'sol_negro'); }
+    // (el cráter que queda ardiendo al terminar el área: con su alfa, y el del Sol negro en fuego negro; sumado lavaba al blanco a blanco)
+    if ((a.hab === 'sol_negro' || ((a.hab === 'meteoro' || a.hab === 'muro_fuego') && (window as any).__fuegoTapa)) && !vieja2() && !a.tapaFuego) { a.tapaFuego = true; if (a.hab === 'sol_negro') a.paletaFuego = 'sombra'; } // (Rick: el fuego con su brillo se queda; `__fuegoTapa` lo pinta sin sumar)
     if (a.hab === 'ventisca' && a.retraso <= 0 && a.t < a.dur) {
       if (!areasVistas.has(a)) { areasVistas.add(a); fx({ k: 'escarcha', x: a.x, y: a.y, d: a.dur + 1.5, r: a.radio * 1.05, p: PAL.escarcha }); fx({ k: 'niebla', x: a.x, y: a.y, d: a.dur + 0.5, r: a.radio, p: PAL.escarcha }); }
       tVent -= dt; while (tVent <= 0) { tVent += E.tactil ? 0.16 : 0.08; const an = R() * 6.2832, rr = Math.sqrt(R()) * a.radio; fx({ k: 'cae', x: a.x + Math.cos(an) * rr, y: a.y + Math.sin(an) * rr, z: rnd(150, 200), vz: rnd(380, 480), d: 1.3, p: PAL.hielo, ang: rnd(-0.3, 0.3) }); }
     }
     if (a.hab === 'muro_fuego' && a.retraso <= 0 && !areasVistas.has(a)) { areasVistas.add(a);
       fx({ k: 'quema', x: a.x, y: a.y, d: a.dur + 3, r: a.radio * 1.1, p: PAL.fuego, s: 0.6 });
-      const pts: number[][] = []; const n = Math.round(15 * KT()); for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.15, rr = a.radio * rnd(0.82, 1.02); pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.9, 1.5), (i / n) * 0.25]); }
-      fx({ k: 'llamas', x: a.x, y: a.y, d: a.dur, r: a.radio, p: PAL.fuego, pts, s: 1.25 });
-      fx({ k: 'humo', x: a.x, y: a.y, z: 30, d: a.dur, s: 1.4, p: PAL.fuego }); }
+      // (las lenguas de pixel encima del fuego de Doom del cerco no se leían: en la segunda pasada no van; el borde lo marcan las brasas del anillo)
+      if (vieja2()) { const pts: number[][] = []; const n = Math.round(15 * KT()); for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.15, rr = a.radio * rnd(0.82, 1.02); pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.9, 1.5), (i / n) * 0.25]); }
+        fx({ k: 'llamas', x: a.x, y: a.y, d: a.dur, r: a.radio, p: PAL.fuego, pts, s: 1.25 }); }
+      else { fx({ k: 'quema', x: a.x, y: a.y, d: a.dur + 2, r: a.radio * 1.02, p: PAL.fuego, s: 0, m: { anillo: true } });
+        // la cerca: pocas lenguas grandes con su canto oscuro grueso, solo en el borde (adentro el fuego de Doom ya llena y ahí no se leían)
+        const pts: number[][] = []; const n = Math.round(10 * KT()); for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.2, rr = a.radio * rnd(0.98, 1.08); pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(1.0, 1.4), (i / n) * 0.2]); }
+        fx({ k: 'llamas', x: a.x, y: a.y, d: a.dur, r: a.radio, p: PAL.fuego, pts, s: 1.4, m: { uno: true } }); }
+      if (vieja2()) fx({ k: 'humo', x: a.x, y: a.y, z: 30, d: a.dur, s: 1.4, p: PAL.fuego }); } // (el humo del cerco ya lo echa su fuego de Doom)
   }
   // lo que vuela: la lanza de magma gotea, las chispas errantes queman el piso por donde corren; el orbe glacial que se va revienta
   tGota -= dt; tChispa -= dt; gemaT = Math.max(0, gemaT - dt);
@@ -399,7 +447,7 @@ const ry = (r: number) => r * 11.3, rx = (r: number) => r * 22.6;
 // varios ms con la Edad del hielo y el Cerco de llamas)
 const horno = new Map<string, { c: HTMLCanvasElement; ox: number; oy: number }>();
 function hornea(k: string, w: number, h: number, ox: number, oy: number, fn: (L: Lote, ox: number, oy: number) => void) {
-  let s = horno.get(k); if (s) return s; if (horno.size > 700) horno.clear();
+  let s = horno.get(k); if (s) return s; if (horno.size > 1400) horno.clear();
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); const L = new Lote(); fn(L, ox, oy); L.pinta(c.getContext('2d')!);
   s = { c, ox, oy }; horno.set(k, s); return s;
 }
@@ -418,9 +466,11 @@ function lengua1(L: Lote, x: number, y: number, al: number, an: number, t: numbe
   // una lengua de fuego de pixel: la base redonda del color hondo, el cuerpo, el alma clara adentro y la punta que se suelta.
   // Horneada por alto (de a 2 puntos), ancho y uno de 8 cuadros del vaivén.
   const h = Math.max(4, 2 * Math.round(al * (0.82 + 0.22 * Math.sin(t * 11 + sem)) / 2)), w0 = Math.max(1, Math.round(an)), fr = (((Math.floor(t * 8 + sem) % 8) + 8) % 8);
-  const W = w0 + 12, img = hornea(`l|${h}|${w0}|${fr}|${p.c}`, W, h + 2, W / 2, h + 1, (Lq, ox, oy) => {
+  // (segunda pasada: el canto oscuro más grueso y entero, así la lengua se recorta sobre la arena y sobre lo que arde detrás)
+  const v2 = !vieja2(), W = w0 + 12, img = hornea(`l|${h}|${w0}|${fr}|${p.c}|${v2 ? 2 : 1}`, W, h + 3, W / 2, h + 1, (Lq, ox, oy) => {
     for (let k = 0; k < h; k++) { const u = k / h, w = Math.max(1, Math.round(w0 * (u < 0.18 ? 0.7 + u * 1.7 : 1.0 * (1 - u) ** 0.75))), sw = Math.round(Math.sin(fr * 0.785 + k * 0.35) * u * u * 3.5), xx = ox - (w >> 1) + sw;
-      Lq.r(xx - 1, oy - k, w + 2, 1, p.o, 0.6); Lq.r(xx, oy - k, w, 1, u < 0.12 ? p.e : p.c, 1);
+      if (v2) { Lq.r(xx - 2, oy - k, w + 4, 1, p.o, 0.55); Lq.r(xx - 1, oy - k, w + 2, 1, p.o, 0.9); if (k === h - 1) Lq.r(xx - 1, oy - k - 1, w + 2, 1, p.o, 0.9); } else Lq.r(xx - 1, oy - k, w + 2, 1, p.o, 0.6);
+      Lq.r(xx, oy - k, w, 1, u < 0.12 ? p.e : p.c, 1);
       if (u < 0.6 && w > 2) { const wi = Math.max(1, Math.round(w * 0.45)); Lq.r(ox - (wi >> 1) + sw, oy - k, wi, 1, p.l, 1); } } });
   if (ctxL) pegaL(ctxL, img, x, y, a);
   // la punta que se suelta y sube
@@ -434,8 +484,9 @@ function lengua(L: Lote, x: number, y: number, al: number, an: number, t: number
 }
 function cristal(L: Lote, x: number, y: number, al: number, an: number, p: Pal, a: number, inclina: number) {
   // un cristal de hielo de pie: el canto oscuro, la cara de la luz, la de la sombra, el alma clara y la punta (horneado por alto y ancho)
-  const h = Math.round(al); if (h < 2) return;
-  if (ctxL) { const iq = Math.round(inclina * 10) / 10, W = an * 2 + Math.ceil(Math.abs(iq) * h) * 2 + 6;
+  // (de a dos puntos de alto y la inclinación en quintos: menos hornadas distintas mientras crecen y se derriten)
+  const h = Math.round(al / 2) * 2; if (h < 2) return;
+  if (ctxL) { const iq = Math.round(inclina * 5) / 5, W = an * 2 + Math.ceil(Math.abs(iq) * h) * 2 + 6;
     pegaL(ctxL, hornea(`c|${h}|${an}|${iq}|${p.c}`, W, h + 3, W / 2, h + 1, (Lq, ox, oy) => cristal0(Lq, ox, oy, h, an, p, 1, iq)), x, y, a); return; }
   cristal0(L, x, y, h, an, p, a, inclina);
 }
@@ -446,9 +497,39 @@ function cristal0(L: Lote, x: number, y: number, h: number, an: number, p: Pal, 
     if (k > 1 && u < 0.8) L.r(x - 1 + ox, y - k, 1, 1, p.l, a * 0.85); }
   L.r(x - an - 1, y, an * 2 + 2, 1, p.o, a * 0.6); }
 }
+/** Una bocanada redonda de pixel: el canto oscuro, el cuerpo y el tercio de arriba más claro, con el borde que hierve. Horneada por radio y colores. */
+function bocanada(r: number, cuerpo: string, luz: string, canto: string) {
+  const rq = Math.max(1, Math.round(r)), W = rq * 2 + 4;
+  return hornea(`bo|${rq}|${cuerpo}|${luz}|${canto}`, W, W, W / 2, W / 2, (Lq, ox, oy) => {
+    const ry2 = rq * 0.86; for (let yy = -Math.ceil(ry2) - 1; yy <= ry2 + 1; yy++) { const k = 1 - (yy / (ry2 + 1)) ** 2; if (k <= 0) continue; const w = Math.round((rq + 1) * Math.sqrt(k) * (0.88 + 0.12 * hsh(rq + yy, 4))); Lq.r(ox - w, oy + yy, w * 2, 1, canto, 0.85); }
+    for (let yy = -Math.floor(ry2); yy <= ry2; yy++) { const k = 1 - (yy / ry2) ** 2; if (k <= 0) continue; const w = Math.round(rq * Math.sqrt(k) * (0.86 + 0.14 * hsh(rq + yy, 2))); if (w <= 0) continue;
+      Lq.r(ox - w, oy + yy, w * 2, 1, cuerpo, 1); if (yy < -ry2 * 0.3) Lq.r(ox - Math.round(w * 0.8), oy + yy, Math.round(w * 1.1), 1, luz, 1); }
+  });
+}
+/** La corona del sol negro: lenguas de fuego oscuro que salen del disco (violeta negro, rojo hondo y la punta naranja), el halo
+ *  oscuro, el disco apagado con su canto rojo y el creciente morado. Horneada por radio y cuadro del vaivén. */
+function coronaNegra(R0: number, fr: number) {
+  const Rq = Math.max(8, Math.round(R0 / 4) * 4), M = Math.ceil(Rq * 2.4) + 4, W = M * 2; // (de a 4 puntos: menos hornadas mientras baja)
+  return hornea(`sn|${Rq}|${fr}`, W, W, M, M, (Lq, ox, oy) => {
+    const p = PAL.negro;
+    // el halo oscuro que se come el aire alrededor
+    for (let yy = -Math.floor(Rq * 1.55); yy <= Rq * 1.55; yy++) { const w = Math.round(Rq * 1.55 * Math.sqrt(Math.max(0, 1 - (yy / (Rq * 1.55)) ** 2))); Lq.r(ox - w, oy + Math.round(yy * 0.85), w * 2, 1, '#14061a', 0.45); }
+    // las lenguas: cada una del disco hacia afuera, gruesas al pie, con el vaivén del cuadro
+    const n = 26; for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + hsh(i, 5) * 0.2, l = Rq * (0.5 + 0.6 * hsh(i, fr + 1)) * (0.8 + 0.3 * Math.sin(fr * 0.785 + i * 1.9)), bend = (hsh(i, 9) - 0.5) * 0.5 + Math.sin(fr * 0.785 + i) * 0.12;
+      for (let k = 0; k < l; k++) { const u = k / l, a2 = an + bend * u * u, x = ox + Math.cos(a2) * (Rq + k - 1), y = oy + Math.sin(a2) * (Rq + k - 1) * 0.85, w = Math.max(1, Math.round(4.2 * (1 - u)));
+        Lq.r(x - w / 2 - 1, y - 1, w + 2, 3, '#060208', 0.7); Lq.r(x - w / 2, y, w, 2, u < 0.3 ? '#2a0c34' : u < 0.5 ? '#5a1440' : u < 0.82 ? p.e : p.l, 1); } }
+    // el aro de fuego oscuro pegado al disco (lo que arde de verdad: rojo hondo y morado)
+    for (let i = 0; i < 64; i++) { const an = (i / 64) * 6.2832, rr = Rq + 1 + (i % 3 === 0 ? 1 : 0); Lq.r(ox + Math.cos(an) * rr - 1, oy + Math.sin(an) * rr * 0.92 - 1, 3, 2, i % 2 ? '#8a1c30' : '#b81c0a', 0.9); }
+    // el disco apagado: el canto rojo de eclipse, el negro y el creciente morado arriba a la izquierda
+    for (let yy = -Rq; yy <= Rq; yy++) { const w = Math.round(Rq * Math.sqrt(1 - (yy / Rq) ** 2)), y = oy + Math.round(yy * 0.92); if (w <= 0) continue;
+      Lq.r(ox - w - 1, y, w * 2 + 2, 1, p.e, 1); Lq.r(ox - w, y, w * 2, 1, p.o, 1);
+      if (yy < -Rq * 0.25) { const c0 = Math.round(w * 0.9); Lq.r(ox - c0, y, Math.max(1, Math.round(c0 * 0.35)), 1, '#3e1a3c', 1); } }
+    Lq.r(ox - Math.round(Rq * 0.55), oy - Math.round(Rq * 0.62), Math.max(2, Math.round(Rq * 0.3)), 1, '#6a3460', 1);
+  });
+}
 function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 0) {
-  ctx.save(); ctx.imageSmoothingEnabled = false; pegaLigero = true;
-  try { dibFx0(ctx, f, aP, j, mitad); } finally { pegaLigero = false; ctx.restore(); }
+  ctx.save(); ctx.imageSmoothingEnabled = false; pegaLigero = true; const w = window as any, t0 = w.__medirArcanista ? performance.now() : 0;
+  try { dibFx0(ctx, f, aP, j, mitad); } finally { pegaLigero = false; ctx.restore(); if (t0) { const pk = (w.__arcanistaKind ??= {}); pk[f.k] = (pk[f.k] ?? 0) + performance.now() - t0; } }
 }
 let pegaLigero = false;
 /** Pegar sin guardar el estado del lienzo (dentro de dibFx ya se guardó una vez). */
@@ -461,27 +542,35 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
   switch (f.k) {
     case 'quema': { // el piso quemado: la marca negra comida en el borde, el anillo chamuscado y brasas que se enfrían
       const a = Math.min(1, (1 - u) * 2.5) * Math.min(1, t / 0.08), r = f.r * Math.min(1, 0.4 + t / 0.15);
-      manchaP(ctx, px, py, r * 1.08, '#1a0e08', a * 0.32 * f.s, f.sem, 0.3); manchaP(ctx, px, py, r * 0.86, '#0c0604', a * 0.5 * f.s, f.sem + 9, 0.25); manchaP(ctx, px, py, r * 0.42, p.o, a * 0.45, f.sem + 3, 0.3);
-      const calor = Math.max(0, 1 - t / 2.2), n = Math.max(4, Math.round(f.r * 14 * KT()));
+      const ani = !!f.m?.anillo;
+      if (!ani) { manchaP(ctx, px, py, r * 1.08, '#1a0e08', a * 0.32 * f.s, f.sem, 0.3); manchaP(ctx, px, py, r * 0.86, '#0c0604', a * 0.5 * f.s, f.sem + 9, 0.25); manchaP(ctx, px, py, r * 0.42, p.o, a * 0.45, f.sem + 3, 0.3); }
+      const calor = ani ? Math.max(0, 1 - t / (f.d - 1.5)) : Math.max(0, 1 - t / 2.2), n = Math.max(4, Math.min(vieja2() ? 999 : ani ? 12 : 16, Math.round(f.r * (ani ? 10 : 14) * KT())));
+      // (el anillo del Cerco: brasas gordas con su canto oscuro a lo largo del borde, que marcan hasta dónde quema)
+      if (ani) { for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + hsh(f.sem, i) * 0.3, rr = r * (0.9 + 0.14 * hsh(i, f.sem)), x = px + Math.cos(an) * rx(rr), y = py + Math.sin(an) * ry(rr), late = 0.65 + 0.35 * Math.sin(t * 5 + i * 1.7);
+          L.r(x - 2, y - 1, 5, 3, '#0c0604', a * 0.8); L.r(x - 1, y - 1, 3, 2, calor > 0.3 ? p.c : p.e, a * (late > 0.8 ? 1 : 0.7)); } L.pinta(ctx); break; }
       for (let i = 0; i < n; i++) { const an = hsh(f.sem, i) * 6.2832, rr = Math.sqrt(hsh(i, f.sem)) * r * 0.95, x = px + Math.cos(an) * rx(rr), y = py + Math.sin(an) * ry(rr), late = 0.6 + 0.4 * Math.sin(t * 6 + i);
         if (calor > 0) L.r(x, y, 2, 1, calor > 0.6 ? p.l : calor > 0.25 ? p.c : p.e, a * late * Math.min(1, calor * 1.6)); else L.r(x, y, 2, 1, '#3a2a20', a * 0.6); }
       L.pinta(ctx); break; }
     case 'quemaRayo': { // la marca del rayo: estrella de rayas negras con las puntas al blanco azul que se enfrían
       const a = Math.min(1, (1 - u) * 2.5), calor = Math.max(0, 1 - t / 0.6), n = 9, nk = Math.max(8, Math.round(f.r * 18));
-      manchaP(ctx, px, py, f.r * 0.55, '#0c0a10', a * 0.6, f.sem, 0.35); manchaP(ctx, px, py, f.r * 1.05, '#1a1622', a * 0.25, f.sem + 7, 0.4);
-      const rr = Math.round(f.r * 8) / 8, W = Math.ceil(rx(rr * 2)) * 2 + 8, H = Math.ceil(ry(rr * 2)) * 2 + 8, sm = f.sem % 64;
-      pegaL(ctx, hornea(`qr|${rr}|${sm}`, W, H, W / 2, H / 2, (Lq, ox, oy) => { for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + hsh(sm, i) * 0.7, l = rr * (1.0 + 0.8 * hsh(i, sm)); let x = 0, y = 0; for (let k = 0; k < nk; k++) { const ang = an + (hsh(i, k + sm) - 0.5) * 1.1; x += Math.cos(ang) * rx(l) / nk; y += Math.sin(ang) * ry(l) / nk; Lq.r(ox + x - 1, oy + y, k < nk * 0.5 ? 3 : 2, 1, '#08060c', 0.75 * (1 - k / (nk + 2))); } } }), px, py, a);
-      if (calor > 0) for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + hsh(sm, i) * 0.7, l = rr * (1.0 + 0.8 * hsh(i, sm)); let x = 0, y = 0; for (let k = 0; k < nk; k++) { const ang = an + (hsh(i, k + sm) - 0.5) * 1.1; x += Math.cos(ang) * rx(l) / nk; y += Math.sin(ang) * ry(l) / nk;
-        if (k > nk * 0.45) L.r(px + x, py + y - 1, 2, 1, calor > 0.55 ? p.l : p.c, a * calor); } }
-      if (calor > 0) { mancha(L, px, py, f.r * 0.28 * (0.6 + calor * 0.4), p.c, a * calor * 0.9, f.sem + 1, 0.3); mancha(L, px, py, f.r * 0.13, p.l, a * calor, f.sem + 2, 0.3); }
+      const v2 = !vieja2(), rr = Math.round(f.r * 8) / 8, W = Math.ceil(rx(rr * 2)) * 2 + 8, H = Math.ceil(ry(rr * 2)) * 2 + 8, sm = f.sem % 64;
+      // (segunda pasada: la mancha oscura va en la misma hornada que la estrella; con la Furia eran 20 a 30 marcas a la vez, cuatro pegadas cada una)
+      if (!v2) { manchaP(ctx, px, py, f.r * 0.55, '#0c0a10', a * 0.6, f.sem, 0.35); manchaP(ctx, px, py, f.r * 1.05, '#1a1622', a * 0.25, f.sem + 7, 0.4); }
+      pegaL(ctx, hornea(`qr|${rr}|${sm}|${v2 ? 2 : 1}`, W, H, W / 2, H / 2, (Lq, ox, oy) => { if (v2) { mancha(Lq, ox, oy, rr * 1.05, '#1a1622', 0.25, sm + 7, 0.4); mancha(Lq, ox, oy, rr * 0.55, '#0c0a10', 0.6, sm, 0.35); } for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + hsh(sm, i) * 0.7, l = rr * (1.0 + 0.8 * hsh(i, sm)); let x = 0, y = 0; for (let k = 0; k < nk; k++) { const ang = an + (hsh(i, k + sm) - 0.5) * 1.1; x += Math.cos(ang) * rx(l) / nk; y += Math.sin(ang) * ry(l) / nk; Lq.r(ox + x - 1, oy + y, k < nk * 0.5 ? 3 : 2, 1, '#08060c', 0.75 * (1 - k / (nk + 2))); } } }), px, py, a);
+      // (las puntas calientes horneadas una vez por marca y color; antes se trazaban punto por punto cada cuadro: con la Furia, ocho marcas a la vez)
+      if (calor > 0) { const cc = calor > 0.55 ? p.l : p.c; pegaL(ctx, hornea(`qrc|${rr}|${sm}|${cc}`, W, H, W / 2, H / 2, (Lq, ox, oy) => { for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + hsh(sm, i) * 0.7, l = rr * (1.0 + 0.8 * hsh(i, sm)); let x = 0, y = 0; for (let k = 0; k < nk; k++) { const ang = an + (hsh(i, k + sm) - 0.5) * 1.1; x += Math.cos(ang) * rx(l) / nk; y += Math.sin(ang) * ry(l) / nk;
+        if (k > nk * 0.45) Lq.r(ox + x, oy + y - 1, 2, 1, cc, 1); } } }), px, py, a * calor); }
+      if (calor > 0 && v2) { const cq = calor > 0.66 ? 1 : calor > 0.33 ? 0.8 : 0.65; pegaL(ctx, hornea(`qrn|${rr}|${cq}|${p.c}`, W, H, W / 2, H / 2, (Lq, ox, oy) => { mancha(Lq, ox, oy, rr * 0.28 * cq, p.c, 0.9, 1, 0.3); mancha(Lq, ox, oy, rr * 0.13, p.l, 1, 2, 0.3); }), px, py, a * calor); }
+      else if (calor > 0) { mancha(L, px, py, f.r * 0.28 * (0.6 + calor * 0.4), p.c, a * calor * 0.9, f.sem + 1, 0.3); mancha(L, px, py, f.r * 0.13, p.l, a * calor, f.sem + 2, 0.3); }
       L.pinta(ctx); break; }
     case 'llamas': { // lenguas de fuego de pixel que se quedan ardiendo: crecen, arden y se apagan; mitad de atrás y de adelante
       const vive = Math.min(1, t / 0.12) * (u > 0.75 ? Math.max(0, (1 - u) / 0.25) : 1), n = f.pts!.length;
       for (let i = 0; i < n; i++) { const [dx, dy, k, ret] = f.pts![i]; if (t < ret || (mitad && Math.sign(dy + dx * 0.001 || 1) !== mitad)) continue; const x = px + (dx - dy) * 16, y = py + (dx + dy) * 8, h = (modoB() ? 30 : 22) * k * f.s * vive;
-        lengua(L, Math.round(x), Math.round(y), h, Math.round(5 * f.s + k * 2), j.t, f.sem + i * 7, p, Math.min(1, vive * 1.3)); }
+        if (f.m?.uno) lengua1(L, Math.round(x), Math.round(y), h * 1.1, Math.round(6 * f.s + k * 2), j.t, f.sem + i * 7, p, Math.min(1, vive * 1.3)); // (la cerca: una lengua sola, más ancha)
+        else lengua(L, Math.round(x), Math.round(y), h, Math.round(5 * f.s + k * 2), j.t, f.sem + i * 7, p, Math.min(1, vive * 1.3)); }
       L.pinta(ctx); break; }
     case 'humo': { // humo que sube en bocanadas oscuras que se abren y se aclaran
-      const n = Math.round(9 * f.s * KT()), vive = u < 0.8 ? 1 : (1 - u) / 0.2;
+      const n = Math.min(vieja2() ? 99 : 6, Math.round(9 * f.s * KT())), vive = u < 0.8 ? 1 : (1 - u) / 0.2;
       for (let i = 0; i < n; i++) { const v = ((t * 0.55 + i / n) % 1), r = Math.round((5 + v * 14) * f.s), x = px + Math.sin(i * 2.3 + t) * 8 * f.s + v * 10, y = py - f.z - v * 90 * f.s, aa = (1 - v) * 0.34 * vive * Math.min(1, t / 0.2);
         // (cada bocanada horneada por radio: el canto de arriba más claro)
         pegaL(ctx, hornea(`hu|${r}`, r * 2 + 2, Math.ceil(r * 1.5) + 2, r + 1, Math.ceil(r * 0.75) + 1, (Lq, ox, oy) => { for (let yy = -Math.floor(r * 0.7); yy <= r * 0.7; yy++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (yy / (r * 0.7)) ** 2))); if (w > 0) Lq.r(ox - w, oy + yy, w * 2, 1, yy < -r * 0.3 ? '#4a4038' : '#221c18', 1); } }), x, y, aa); }
@@ -490,12 +579,40 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
     case 'nova': { // la nova de hielo: el frente grueso de cristal con su canto y el aro de adentro a trazos
       if (t < 0) break; const e = 1 - (1 - u) ** 2, r = f.r * (0.1 + 0.9 * e), a = (1 - u) ** 0.7;
       aro(L, px, py, r, 4 + Math.round(f.s), p, a); aro(L, px, py, r * 0.93, 2, PAL.escarcha, a * 0.7, true, 0, 6.2832, false);
-      const nn = Math.round(28 * KT()); for (let i = 0; i < nn; i++) { if (i % 2) continue; const an = (i / nn) * 6.2832, x = px + Math.cos(an) * rx(r) * 1.02, y = py + Math.sin(an) * ry(r) * 1.02; cristal(L, Math.round(x), Math.round(y), 7 + (i % 3) * 3, 2, p, a * 0.9, 0); }
+      const nn = Math.round((vieja2() ? 28 : 20) * KT()); for (let i = 0; i < nn; i++) { if (i % 2) continue; const an = (i / nn) * 6.2832, x = px + Math.cos(an) * rx(r) * 1.02, y = py + Math.sin(an) * ry(r) * 1.02; cristal(L, Math.round(x), Math.round(y), 7 + (i % 3) * 3, 2, p, a * 0.9, 0); }
       L.pinta(ctx); break; }
     case 'grietas': { // horneadas por cuánto se abrieron (6 pasos) y su calor (al rojo, tibia, fría)
-      const ab = Math.ceil(Math.min(1, t / 0.12) * 6) / 6, cr = Math.max(0, 1 - t / (f.d * 0.55)), calor = cr > 0.5 ? 1 : cr > 0.15 ? 0.4 : 0, R0 = 4.2;
+      const ab = Math.ceil(Math.min(1, t / (0.12 * f.s)) * 6) / 6, cr = Math.max(0, 1 - t / (f.d * 0.55)), calor = cr > 0.5 ? 1 : cr > 0.15 ? 0.4 : 0, R0 = 4.2;
       const W = Math.ceil(rx(R0) * 2), H = Math.ceil(ry(R0) * 2), g = f.g!;
       pegaL(ctx, hornea(`gr|${f.sem}|${ab}|${calor}|${p.c}`, W, H, W / 2, H / 2, (Lq, ox, oy) => pintaGrietas(Lq, ox, oy, g, ab, calor, p, 1)), px, py, Math.min(1, (1 - u) * 2)); break; }
+    case 'reventon': { // la Esfera ígnea revienta por capas: el fuego de Doom de la casa con su alfa, bocanadas de fuego que se enfrían a humo oscuro que sube y un núcleo caliente solo un instante
+      if (t < 0) break; const s = f.s, cy = Math.round(py - f.z), sem = f.sem, dtl = Math.max(0, Math.min(0.1, j.t - (f.fr ?? j.t))), negro = p === PAL.negro, P = negro ? PAL.negro : PAL.fuego; f.fr = j.t;
+      const e = 1 - (1 - Math.min(1, t / 0.22)) ** 2, Rb = (11 + 17 * s) * e, sube = t * 46 * s, n = Math.min(9, Math.round(9 * s * (E.tactil ? 0.7 : 1)));
+      // 1) el humo: bocanadas oscuras con el canto de arriba más claro que suben, se abren y se apagan (lo de atrás)
+      for (let i = 0, nS = Math.max(4, n - 2); i < nS; i++) { const an = hsh(sem, i) * 6.2832, dd = 0.3 + 0.6 * hsh(i, sem), tl = t - 0.07 - 0.08 * hsh(i, 3); if (tl < 0) continue;
+        const x = px + Math.cos(an) * Rb * dd * 1.1, y = cy - 5 * s + Math.sin(an) * Rb * dd * 0.55 - sube * (0.8 + 0.6 * hsh(i, 7)), r = Math.round((5 + 6 * hsh(i, 11)) * s * (0.7 + e * 0.5 + t * 1.1));
+        const a = Math.min(1, tl / 0.08) * Math.max(0, 1 - u * 1.05) * 0.92; if (a > 0.05) pegaL(ctx, negro ? bocanada(r, '#1a0c1c', '#34183a', '#060208') : bocanada(r, '#1e1410', '#3a2c24', '#0a0604'), x, y, a); }
+      // 2) (la bola de fuego de Doom en el aire costaba más de medio ms por reventón: el fuego de Doom de la casa va en el piso, `prender` con su alfa; `m.conBola` la vuelve a poner)
+      if (t < 1.5 && !negro && !(window as any).__sinBolaFuego) bolaFuego(ctx, f, t, px, cy + 24 * 0.85 * s, 0.85 * s, dtl, !!(window as any).__fuegoTapa); // (la bola de fuego vivo vuelve con su brillo, como la quiere Rick)
+      // 3) las bocanadas de fuego: cada una con su canto oscuro, rojo hondo, naranja y, al principio, el alma amarilla; se enfrían de adentro afuera
+      for (let i = 0; i < n; i++) { const an = hsh(sem + 1, i) * 6.2832, dd = 0.2 + 0.8 * hsh(i, sem + 2), calor = 1 - t / (0.34 + 0.22 * hsh(i, 5)); if (calor <= 0) continue;
+        const x = px + Math.cos(an) * Rb * dd, y = cy + Math.sin(an) * Rb * dd * 0.68 - sube * 0.6, r = Math.round((4.5 + 5 * hsh(i, 13)) * s * (0.75 + 0.5 * e));
+        pegaL(ctx, bocanada(r, calor > 0.55 ? P.c : P.e, calor > 0.7 && t < 0.16 ? P.l : P.c, P.o), x, y, Math.min(1, calor * 2.2)); }
+      // 4) el núcleo caliente: solo los primeros cuadros, chico
+      if (t < 0.09) { const k = 1 - t / 0.09, r = Math.round((4 + 6 * Math.min(1, t / 0.03)) * s); pegaL(ctx, bocanada(r + 2, P.c, P.c, P.e), px, cy, k); pegaL(ctx, bocanada(r, P.l, P.l, P.c), px, cy, k); }
+      // 5) los pedazos de fuego que salen despedidos: rayas cortas que se enfrían a brasa
+      if (t < 0.4) { const k = t / 0.4; for (let i = 0; i < 10 * s; i++) { const an = (i / (10 * s)) * 6.2832 + hsh(sem, i + 30), l = Rb * (1 + 0.9 * k); L.r(px + Math.cos(an) * l, cy + Math.sin(an) * l * 0.7 + k * k * 14, 2, 2, k < 0.4 ? P.c : P.e, 1 - k); } L.pinta(ctx); }
+      break; }
+    case 'astro': { // el Astro cae: la roca de pixel que gira con su cola de fuego que se enfría a humo, desde arriba a la derecha, acelerando
+      const pos = (tt: number) => { const k = Math.max(0, Math.min(1, tt / f.d)), q = k ** 1.5; return [px + 100 * (1 - q), py - 250 * (1 - q)] as [number, number]; };
+      // la cola: bocanadas seguidas por donde pasó (las de recién, calientes; las de antes, rojo hondo y al final humo)
+      const nC = E.tactil ? 10 : 16, paso = E.tactil ? 0.024 : 0.016;
+      for (let i = nC; i >= 1; i--) { const tt = t - i * paso; if (tt < 0) continue; const [qx, qy] = pos(tt), v = i / nC, r = Math.round(6 + v * 10), sm = hsh(f.sem, i), ox = (sm - 0.5) * 5 + Math.sin(t * 20 + i) * 1.5;
+        const c = v < 0.18 ? bocanada(r, PAL.fuego.c, PAL.fuego.l, PAL.fuego.o) : v < 0.45 ? bocanada(r, PAL.fuego.e, PAL.fuego.c, PAL.fuego.o) : bocanada(r, '#2c1e18', '#46362c', '#0e0806');
+        pegaL(ctx, c, qx + ox, qy - i * 0.4, v < 0.45 ? 1 : 0.85 * (1 - (v - 0.45) / 0.55)); }
+      const [rx0, ry0] = pos(t); pega(ctx, spriteGira('roca', t * 9, 1.8, ROCA, '#ff7a20'), rx0, ry0, 1);
+      // el filo de abajo encendido por el roce con el aire
+      L.r(rx0 - 9, ry0 + 13, 18, 2, PAL.fuego.c, 0.9); L.r(rx0 - 6, ry0 + 15, 12, 1, PAL.fuego.e, 0.8); L.pinta(ctx); break; }
     case 'estallido': { // el reventón en el blanco: el disco del elemento que nace grande y se enfría por capas de afuera adentro
       if (t < 0) break; const [cx, cy] = f.m ? [f.m.x, f.m.y] : [px, py - f.z], e = Math.min(1, t / (f.d * 0.35)), R0 = (8 + 13 * f.s) * (0.5 + 0.5 * e), a = Math.min(1, (1 - u) * 1.8);
       // (el centro claro solo en el fuego: en el hielo y el rayo, el color aclarado; con la luz encima llegaba a blanco)
@@ -519,10 +636,11 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
           for (let b = 0; b < 6; b++) { const ab = (b / 6) * 6.2832; for (let k = 0; k < l; k++) Lq.r(x0 + Math.cos(ab) * k, y0 + Math.sin(ab) * k * 0.5, 1, 1, k < 2 ? p.l : p.c, 0.75 * (1 - k / (l + 1))); } } }), px, py, a);
       break; }
     case 'niebla': { // la niebla fría a ras del piso: bocanadas pálidas que se abren y derivan hacia afuera
-      const a = Math.min(1, t / 0.4) * Math.min(1, (1 - u) * 2.2), n = Math.round(10 * KT() * Math.min(1.6, f.r / 3 + 0.5));
+      const a = Math.min(1, t / 0.4) * Math.min(1, (1 - u) * 2.2), n = Math.min(vieja2() ? 99 : 10, Math.round(10 * KT() * Math.min(1.6, f.r / 3 + 0.5)));
       for (let i = 0; i < n; i++) { const an = hsh(f.sem, i) * 6.2832 + t * 0.15, rr = (0.3 + 0.7 * hsh(i, f.sem)) * f.r * (0.7 + u * 0.4), x = px + Math.cos(an) * rx(rr), y = py + Math.sin(an) * ry(rr) - 6, w = 10 + hsh(i, 2) * 14;
-        for (let yy = -3; yy <= 3; yy++) { const ww = Math.round(w * Math.sqrt(1 - (yy / 4) ** 2)); L.r(x - ww, y + yy, ww * 2, 1, yy < 0 ? p.l : p.c, a * 0.13); } }
-      L.pinta(ctx); break; }
+        // (cada bocanada horneada por ancho: antes siete filas por bocanada en cada cuadro)
+        const wq = Math.round(w); pegaL(ctx, hornea(`nf|${wq}|${p.c}`, wq * 2 + 2, 9, wq + 1, 4, (Lq, ox, oy) => { for (let yy = -3; yy <= 3; yy++) { const ww = Math.round(wq * Math.sqrt(1 - (yy / 4) ** 2)); Lq.r(ox - ww, oy + yy, ww * 2, 1, yy < 0 ? p.l : p.c, 1); } }), x, y, a * 0.13); }
+      break; }
     case 'sepulcro': { // el sepulcro de hielo sobre el blanco de verdad: un prisma facetado translúcido, cantos claros y destellos
       const m = f.m, [mx, my] = m ? aP(m.x, m.y) : [px, py], al = altoCuerpo(m) * 1.08, an = 13 * Math.max(0.8, Math.min(2, m?.escala ?? 1)) * (modoB() ? 1.15 : 1), cre = Math.min(1, t / 0.14), h = al * cre;
       const a = 0.9 * (u > 0.9 ? (1 - u) / 0.1 : 1);
@@ -550,28 +668,42 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
     case 'sombraCae': { // la sombra del astro que crece en el piso hasta que cae, con la mira que se cierra
       const k = Math.min(1, t / f.d), a = 0.2 + 0.55 * k; mancha(L, px, py, f.r * (0.25 + 0.75 * k), '#0c0604', a * 0.6, f.sem, 0.12);
       aro(L, px, py, f.r * (1.5 - k * 0.5), 1, p, 0.35 + 0.5 * k, false); L.pinta(ctx); break; }
-    case 'solNegro': { // el sol negro: un disco apagado que baja, la corona de fuego que gira hacia afuera y el aire que se traga
-      const cae = Math.min(1, t / f.d), z = 130 * (1 - cae) + 40, cy = py - z, R0 = 13 + 13 * cae, sem = f.sem;
-      for (let i = 0, n = Math.round(26 * KT()); i < n; i++) { const an = hsh(sem, i) * 6.2832 + t * 2, v = ((t * 2.2 + hsh(i, sem)) % 1), rr = R0 + 54 * (1 - v); for (let k = 0; k < 4; k++) L.r(px + Math.cos(an) * (rr + k * 2), cy + Math.sin(an) * (rr + k * 2) * 0.8, 1, 1, k ? p.c : p.l, 0.8 * v); }
-      L.pinta(ctx, true);
-      aura(LB, px, cy, R0 * 2.4, R0 * 2, '#5a1838', 0.9); LB.pinta(ctx);
-      for (let i = 0; i < 16; i++) { const an = (i / 16) * 6.2832 + t * 3, l = R0 * (0.35 + 0.25 * Math.sin(t * 17 + i * 1.7)); for (let k = 0; k < l; k++) L.r(px + Math.cos(an) * (R0 + k), cy + Math.sin(an) * (R0 + k) * 0.85, 2, 2, k < l * 0.35 ? p.e : k < l * 0.7 ? p.c : p.l, 1 - k / (l + 1)); }
-      for (let yy = -R0; yy <= R0; yy++) { const w = Math.round(R0 * Math.sqrt(1 - (yy / R0) ** 2)); L.r(px - w - 1, cy + yy, 1, 1, p.e, 0.9); L.r(px + w, cy + yy, 1, 1, p.e, 0.9); L.r(px - w, cy + yy, w * 2, 1, p.o, 1); }
-      L.r(px - Math.round(R0 * 0.5), cy - Math.round(R0 * 0.6), Math.round(R0 * 0.4), 1, '#5a2a4a', 0.9);
-      L.pinta(ctx); mancha(LB, px, py, 0.6 + 1.6 * cae, '#0a0406', 0.5 * cae, sem, 0.1); LB.pinta(ctx); break; }
+    case 'solNegro': { // el sol negro: un disco apagado que baja con su corona de fuego negro, se traga el aire y el polvo, y raja el piso
+      const PEGA = 0.34, cae = Math.min(1, t / PEGA), ee = cae * cae, sem = f.sem, tic = Math.floor(t * 16);
+      const z = t < PEGA ? 150 * (1 - ee) + 44 : 44 - Math.min(30, (t - PEGA) * 70), cy = Math.round(py - z), fin = t < PEGA ? 1 : Math.max(0, 1 - (t - PEGA) / (f.d - PEGA));
+      const R0 = Math.round((t < PEGA ? 20 + 18 * cae : 38 + 8 * (1 - fin)) * (fin < 1 ? 0.55 + 0.45 * fin : 1));
+      // la sombra que crece en el piso y la mira que se cierra
+      manchaP(ctx, px, py, 0.5 + 2.2 * cae, '#08030a', (0.15 + 0.2 * cae) * (0.4 + 0.6 * fin), sem, 0.15);
+      if (t < PEGA) { aro(L, px, py, 3.2 - cae * 1.6, 2, PAL.rajaNegra, 0.35 + 0.55 * cae, false); L.pinta(ctx); }
+      // el aire que se traga: motas y hebras de polvo que caen en espiral hacia el sol (cada una con su cola)
+      if (fin > 0.05) { const n = Math.round(26 * KT()); for (let i = 0; i < n; i++) { const v = (t * 1.9 + hsh(i, sem)) % 1, an = hsh(sem, i) * 6.2832 + v * 2.6, rr = (R0 + 4) + 120 * (1 - v) ** 1.5, c = i % 3 === 0 ? PAL.negro.l : i % 3 === 1 ? '#a03a2a' : '#7a3a6a';
+        for (let k = 0; k < 4; k++) { const an2 = an - k * 0.08, r2 = rr + k * 5; L.r(px + Math.cos(an2) * r2 - 1, cy + Math.sin(an2) * r2 * 0.72 - 1, k ? 2 : 3, 2, k === 0 ? '#120408' : k < 3 ? c : '#3a1430', (0.45 + 0.55 * v) * fin * (1 - k * 0.14));
+          if (!k) L.r(px + Math.cos(an2) * r2, cy + Math.sin(an2) * r2 * 0.72 - 1, 2, 1, c, (0.45 + 0.55 * v) * fin); } } L.pinta(ctx); }
+      // la corona de fuego negro (horneada por radio y uno de 8 cuadros) y el disco apagado con su canto rojo de eclipse
+      pegaL(ctx, coronaNegra(R0, (tic >> 1) % 4 * 2), px, cy, Math.min(1, fin * 1.4));
+      break; }
     case 'estatica': { // el piso que chisporrotea: un aro quebrado que se abre, con los dientes que cambian 24 veces por segundo
-      const e = 1 - (1 - u) ** 2.5, r = f.r * (0.15 + 0.85 * e), a = Math.min(1, (1 - u) ** 0.6 * 1.2), tic = Math.floor(j.t * 24), n = Math.max(20, Math.round(rx(r) * 0.32));
-      // el aro quebrado de tramos que se unen (dos puntos de grueso), y lo de adentro que chisporrotea
-      let x0 = 0, y0 = 0;
-      for (let i = 0; i <= n; i++) { const an = (i / n) * 6.2832, j2 = (hsh(tic * 7 + (i % n), f.sem) - 0.5) * 14, x = px + Math.cos(an) * (rx(r) + j2), y = py + Math.sin(an) * (ry(r) + j2 * 0.5);
-        if (i) { const pasos = Math.max(1, Math.round(Math.max(Math.abs(x - x0), Math.abs(y - y0)))), br = hsh(i, tic) > 0.75; for (let q = 0; q <= pasos; q += 2) { const xx = x0 + ((x - x0) * q) / pasos, yy = y0 + ((y - y0) * q) / pasos; L.r(xx - 3, yy - 2, 7, 5, p.e, a * 0.22); L.r(xx - 1, yy + 2, 4, 1, p.o, a * 0.75); L.r(xx - 1, yy - 1, 3, 3, p.c, a); if (br) L.r(xx, yy, 1, 1, p.l, a); } }
-        if (hsh(i + 9, tic) > 0.82) for (let k = 0; k < 7; k++) L.r(x + Math.round((hsh(k, i + tic) - 0.5) * 3), y - k * 1.5, 1, 2, k < 3 ? p.l : p.c, a * (1 - k / 8));
-        x0 = x; y0 = y; }
+      const e = 1 - (1 - u) ** 2.5, r = f.r * (0.15 + 0.85 * e), a = Math.min(1, (1 - u) ** 0.6 * 1.2), tic = Math.floor(j.t * 24);
+      // el aro quebrado de tramos que se unen (dos puntos de grueso) con las chispas que saltan. Segunda pasada: horneado por radio (de a
+      // un cuarto de casilla) y uno de 4 dientes; antes se trazaba punto por punto cada cuadro (la Furia, a 5 casillas, pasaba de 1 ms)
+      const aroE = (Lq: Lote, cx: number, cy: number, rr: number, tk: number, al: number, v1: boolean) => { const n = Math.max(20, Math.min(v1 ? 999 : 26, Math.round(rx(rr) * 0.32))); let x0 = 0, y0 = 0;
+        for (let i = 0; i <= n; i++) { const an = (i / n) * 6.2832, j2 = (hsh(tk * 7 + (i % n), f.sem % 16) - 0.5) * 14, x = cx + Math.cos(an) * (rx(rr) + j2), y = cy + Math.sin(an) * (ry(rr) + j2 * 0.5);
+          if (i) { const pasos = Math.max(1, Math.round(Math.max(Math.abs(x - x0), Math.abs(y - y0)))), br = hsh(i, tk) > 0.75, paso = v1 ? 2 : 4; for (let q = 0; q <= pasos; q += paso) { const xx = x0 + ((x - x0) * q) / pasos, yy = y0 + ((y - y0) * q) / pasos; if (v1 || q % 8 === 0) Lq.r(xx - 3, yy - 2, 7, 5, p.e, al * 0.22); Lq.r(xx - 1, yy + 2, 4, 1, p.o, al * 0.75); Lq.r(xx - 1, yy - 1, paso + 1, 3, p.c, al); if (br) Lq.r(xx, yy, 1, 1, p.l, al); } }
+          if (hsh(i + 9, tk) > 0.82) for (let k = 0; k < 7; k++) Lq.r(x + Math.round((hsh(k, i + tk) - 0.5) * 3), y - k * 1.5, 1, 2, k < 3 ? p.l : p.c, al * (1 - k / 8));
+          x0 = x; y0 = y; } };
+      // (horneado por radio de a media casilla y dos dientes que se turnan 12 veces por segundo: se hornea en el primer lanzamiento y después es una sola pegada)
+      if (vieja2()) aroE(L, px, py, r, tic, a, true);
+      else { const rq = Math.max(0.5, Math.round(r * 2) / 2), tk = (tic >> 1) % 2, W = Math.ceil(rx(rq) * 2) + 40, H = Math.ceil(ry(rq) * 2) + 40; pegaL(ctx, hornea(`et|${rq}|${tk}|${f.sem % 16}|${p.c}`, W, H, W / 2, H / 2 + 6, (Lq, ox, oy) => aroE(Lq, ox, oy, rq, tk, 1, false)), px, py, a); }
       for (let i = 0; i < 10 * KT(); i++) { const an = hsh(i, tic) * 6.2832, rr = hsh(tic, i) * r * 0.9; L.r(px + Math.cos(an) * rx(rr), py + Math.sin(an) * ry(rr), 2, 1, p.l, a * 0.7); }
       L.pinta(ctx); break; }
     case 'prisma': { // la Descarga prismática sale de la mano: tres aros de los tres colores que se abren corridos y las chispas
       const h = j.heroe, [hx, hy] = aP(h.x, h.y), cx = f.m ? f.m.x : hx, cy = f.m ? f.m.y : hy - 50, a = 1 - u;
       [PAL.fuego, PAL.hielo, PAL.rayo].forEach((q, i) => { const r = 4 + u * (22 + i * 6); for (let k = 0; k < 24; k++) { const an = (k / 24) * 6.2832 + i * 0.5; L.r(cx + Math.cos(an) * r, cy + Math.sin(an) * r * 0.8, 2, 2, k % 3 ? q.c : q.l, a * 0.9); } });
+      L.pinta(ctx); break; }
+    case 'critico': { // la estrella del crítico: cuatro puntas del color del poder con su canto oscuro y el centro claro de un punto (tapa, no se suma)
+      if (t < 0) break; const a = (1 - u) ** 0.8, cy = Math.round(py - f.z), l = Math.round(5 + 7 * Math.min(1, t / 0.04));
+      L.r(px - l - 1, cy - 1, l * 2 + 3, 3, p.o, a * 0.8); L.r(px - 1, cy - Math.round(l * 0.8) - 1, 3, Math.round(l * 1.6) + 3, p.o, a * 0.8);
+      L.r(px - l, cy, l * 2 + 1, 1, p.c, a); L.r(px, cy - Math.round(l * 0.8), 1, Math.round(l * 1.6) + 1, p.c, a); L.r(px - 1, cy - 1, 3, 3, p.c, a); L.r(px, cy, 1, 1, p.l, a);
       L.pinta(ctx); break; }
     case 'chispaArcana': { // el golpe con el báculo: la estrella arcana del color de la última carga y su media luna corta
       if (t < 0) break; const a = (1 - u) ** 1.2, cy = py - f.z, l = 6 + 10 * Math.min(1, t / 0.05);
@@ -594,8 +726,15 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
   if (h.buffs?.armadura_escarcha) for (const lado of [-1, 1]) out.push({ prof: pr + lado * 0.32, draw: () => {
     for (let i = 0; i < 3; i++) { const an = -t * 1.5 + (i / 3) * 6.2832, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; const tg = Math.atan2(Math.cos(an) * 0.4, -Math.sin(an));
       pega(ctx, spriteGira('astilla', tg, 1.5, PAL.hielo), hx + Math.cos(an) * 26, hy - cab * 0.45 + sy * 10, 0.95); } } });
-  // la nube de la Tempestad sobre la cabeza: bocanadas oscuras con la luz que late adentro
-  if (nubeT > 0.01) out.push({ prof: pr + 0.45, draw: () => { const L = LA, cy = hy - cab - 50, k = nubeT, fl = nubeLuz > 0.05 ? 1 : Math.sin(t * 23) > 0.94 ? 0.5 : 0;
+  // la nube de la Tempestad sobre la cabeza (segunda pasada: con volumen, el borde que rueda, relámpagos adentro y la lluvia debajo)
+  if (nubeT > 0.01 && !vieja2()) { const cy = hy - cab - 62, k = nubeT;
+    // la lluvia y las chispas que caen de la panza hasta el piso alrededor de ella (lo de atrás va antes que ella)
+    // la sombra de la nube en el piso (le da peso y altura) y la lluvia de atrás y de adelante
+    out.push({ prof: -1e6 + pr + 0.5, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; manchaP(ctx, hx, hy + 2, 3.2, '#0a0c18', 0.22 * k, 77, 0.12); ctx.restore(); } });
+    for (const lado of [-1, 1]) out.push({ prof: pr + lado * 0.5, draw: () => { lluviaNube(LA, hx, hy, cy + 20, t, k, lado, nubeLuz > 0.05); LA.pinta(ctx); } });
+    out.push({ prof: pr + 0.45, draw: () => { const tic = Math.floor(t * 10), luz = nubeLuz > 0.05 ? 1 + (Math.floor(t * 12) % 3) : Math.sin(t * 23) > 0.93 ? 1 + (tic % 3) : 0;
+      pega(ctx, nubeImg(tic % 16, luz), Math.round(hx), Math.round(cy), Math.min(1, k * 1.2)); } }); }
+  if (nubeT > 0.01 && vieja2()) out.push({ prof: pr + 0.45, draw: () => { const L = LA, cy = hy - cab - 50, k = nubeT, fl = nubeLuz > 0.05 ? 1 : Math.sin(t * 23) > 0.94 ? 0.5 : 0;
     // tres filas de bocanadas: la de atrás más alta y clara, la del medio, la panza oscura que cuelga; giran despacio
     const filas: [number, number, number, string, string][] = [[-16, 3, 13, '#5a6080', '#8088aa'], [-7, 5, 13, '#3a3e5a', '#5a6080'], [3, 6, 11, '#22253c', '#363a56'], [10, 4, 8, '#14162a', '#22253c']];
     for (const [dy, n, r0, c, cl] of filas) for (let i = 0; i < n; i++) { const ox = (i - (n - 1) / 2) * (r0 * 1.15) + Math.sin(t * 0.7 + i * 1.3 + dy) * 3 + (hsh(i, dy) - 0.5) * 6, r = Math.round(r0 * (0.7 + 0.45 * hsh(i, dy + 9)) * (0.9 + 0.1 * Math.sin(t * 1.1 + i))), ody = Math.round((hsh(dy, i) - 0.5) * 6);
@@ -623,6 +762,47 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
   }
 }
 let gemaEl: string | undefined, gemaT = 0;
+// la nube de la Tempestad: bocanadas en tres pisos con volumen (luz arriba a la izquierda, la panza en sombra, el canto oscuro), que
+// ruedan por el borde en 16 cuadros; con relámpago (luz 1 a 3) las de cerca del rayo se encienden de azul y el rayo se ve adentro
+const NUBE: [number, number, number, number][] = (() => { const o: [number, number, number, number][] = [];
+  // [x, y, radio, piso] en puntos desde el centro de la nube: el piso 0 arriba y atrás (las torres que suben), 1 el medio, 2 la panza que cuelga
+  const filas: [number, number, number, number][] = [[-20, 4, 15, 0], [-8, 7, 16, 1], [5, 7, 12, 2]];
+  for (const [dy, n, r0, piso] of filas) for (let i = 0; i < n; i++) { const t = (i + 0.5) / n - 0.5, w = piso === 2 ? 96 : piso === 1 ? 124 : 74; o.push([t * w + (hsh(i, dy) - 0.5) * 8, dy + (hsh(dy, i) - 0.5) * 6 + Math.abs(t) * (piso === 2 ? -6 : 12), r0 * (0.78 + 0.42 * hsh(i, dy + 3)) * (1 - Math.abs(t) * 0.45), piso]); }
+  return o; })();
+function nubeImg(fr: number, luz: number) {
+  const W = 184, H = 112, ox = 92, oy = 56;
+  return hornea(`nb|${fr}|${luz}`, W, H, ox, oy, (Lq) => {
+    const fa = (fr / 16) * 6.2832, rayoX = luz ? [-30, 8, 32][luz - 1] : 0;
+    // [cuerpo, la cara de la luz, la sombra, el canto encendido por el rayo] por piso
+    const TON: [string, string, string, string][] = [['#4c5476', '#7c86ae', '#323854', '#a4b0dc'], ['#323852', '#5a6488', '#1e2238', '#8090c4'], ['#1c2034', '#2e3450', '#0e1120', '#5a6696']];
+    const ps = NUBE.map(([x, y, r, piso], i) => { const ro = Math.sin(fa + i * 1.7) * 2.6, x2 = x + Math.sin(fa + i * 0.9) * 3 * (piso === 1 ? 1 : -1), r2 = Math.round(r + ro * 0.7); return [x2, y + ro * 0.5, r2, piso] as [number, number, number, number]; });
+    // la silueta: abajo y a los lados el canto casi negro; arriba un canto del cuerpo (la nube no se recorta en negro contra el cielo)
+    for (const [x, y, r, piso] of ps) for (let yy = -r - 1; yy <= r * 0.82 + 1; yy++) { const w = Math.round((r + 1) * Math.sqrt(Math.max(0, 1 - (yy / (r + 1)) ** 2))); if (w > 0) Lq.r(ox + x - w, oy + y + yy, w * 2, 1, yy < -r * 0.3 ? TON[piso][2] : '#080912', 0.9); }
+    for (const [x, y, r, piso] of ps) { const [c, cl, cs, ce] = TON[piso], cerca = luz ? Math.max(0, 1 - Math.abs(x - rayoX) / 30) : 0;
+      for (let yy = -r; yy <= r * 0.82; yy++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (yy / r) ** 2))); if (w <= 0) continue; const v = yy / r;
+        // volumen por filas: la cara de la luz arriba a la izquierda, el cuerpo y la sombra abajo a la derecha; el rayo enciende lo de cerca
+        const cuerpo = cerca > 0.45 ? ce : c, claro = cerca > 0.45 ? '#b4c2ee' : cl, sombra = cerca > 0.6 ? c : cs;
+        Lq.r(ox + x - w, oy + y + yy, w * 2, 1, v > 0.3 ? sombra : cuerpo, 1);
+        if (v < -0.15) Lq.r(ox + x - w + 1, oy + y + yy, Math.max(1, Math.round(w * (0.95 + v * 0.9))), 1, claro, 1);
+        if (v < -0.55) Lq.r(ox + x - Math.round(w * 0.7), oy + y + yy, Math.max(1, Math.round(w * 0.6)), 1, cerca > 0.45 ? '#d0dcff' : mezcla(cl, '#c8d0ec', 0.35), 1);
+        else if (v > -0.15 && v < 0.3) Lq.r(ox + x + Math.round(w * 0.35), oy + y + yy, Math.max(1, w - Math.round(w * 0.35)), 1, sombra, 0.7); } }
+    // la panza: una banda oscura y chata que cuelga, con la base rota
+    for (let x = -50; x <= 50; x += 2) { const h = 3 + Math.round(3 * hsh(x, fr >> 2)); Lq.r(ox + x, oy + 15, 2, h, '#0c0e1a', 0.9); }
+    // el rayo adentro: quebrado, de la panza hacia arriba, con su halo azul
+    if (luz) { let x = rayoX, y = 16; const sm = luz * 7 + fr; for (let k = 0; k < 11; k++) { const nx = x + (hsh(k, sm) - 0.5) * 11, ny = y - 3.6; for (let q = 0; q < 4; q++) { const xx = x + (nx - x) * q / 4, yy = y + (ny - y) * q / 4; Lq.r(ox + xx - 2, oy + yy - 1, 5, 3, PAL.rayo.e, 0.55); Lq.r(ox + xx, oy + yy, 2, 1, k < 7 ? PAL.rayo.l : PAL.rayo.c, 1); } x = nx; y = ny; } }
+    // hebras de lluvia que cuelgan de la panza
+    for (let i = 0; i < 16; i++) { const x = -58 + i * 8 + Math.round(hsh(i, 2) * 4), l = 3 + Math.round(6 * hsh(i, fr)); for (let q = 0; q < l; q++) Lq.r(ox + x, oy + 19 + q * 2, 1, 1, '#3a4264', 0.7 * (1 - q / l)); }
+  });
+}
+/** La lluvia de la Tempestad: rayas que caen de la panza de la nube al piso alrededor de ella, el golpe en el piso y, con relámpago, chispas azules. */
+function lluviaNube(L: Lote, hx: number, hy: number, y0: number, t: number, k: number, lado: number, luz: boolean) {
+  const n = Math.round(40 * KT());
+  for (let i = 0; i < n; i++) { const fy = hsh(i, 41) * 2 - 1; if ((fy > 0 ? 1 : -1) !== lado) continue; const x = hx + (hsh(41, i) * 2 - 1) * 70, yp = hy + fy * 20, v = (t * (1.7 + 0.5 * hsh(i, 7)) + hsh(i, 9)) % 1, y = y0 + (yp - y0) * v;
+    // (dos tonos: el cuerpo gris azul oscuro se lee sobre la arena y la nieve, la cabeza clara sobre el piso oscuro)
+    if (v < 0.92) { const xx = x - Math.round(v * 4); L.r(xx, y, 1, 6, '#3c4a70', 0.75 * k); L.r(xx, y + 5, 1, 2, '#a8b6dc', 0.7 * k); }
+    else { L.r(x - 3, yp, 2, 1, '#3c4a70', 0.7 * k); L.r(x + 1, yp - 1, 2, 1, '#a8b6dc', 0.6 * k); L.r(x - 1, yp - 2, 1, 1, '#a8b6dc', 0.5 * k); }
+    if (luz && i % 3 === 0) L.r(x + Math.round(Math.sin(t * 40 + i) * 2), y + 3, 1, 1, PAL.rayo.c, 0.9 * k); }
+}
 function gema(L: Lote, x: number, y: number, p: Pal, a: number) {
   // una gema de 5 x 7: el canto oscuro, la cara clara arriba a la izquierda y el color
   L.r(x - 3, y - 3, 7, 7, p.o, a * 0.7); L.r(x - 2, y - 4, 5, 9, p.o, a * 0.7);
@@ -699,11 +879,14 @@ export function lucesArcanista(j: Juego, aP: AP): { x: number; y: number; h: num
   for (const f of fxs) { if (f.t < 0) continue; const u = f.t / f.d, [px, py] = aP(f.x, f.y);
     if (f.k === 'llamas') out.push({ x: px, y: py, h: 16, r: 50 + f.r * 30, c: f.p.rgb, k: 0.4 * (u > 0.75 ? (1 - u) / 0.25 : 1) });
     else if (f.k === 'estallido' && !f.m) out.push({ x: px, y: py, h: f.z, r: 40 + 24 * f.s, c: f.p.rgb, k: 0.32 * (1 - u) });
-    else if (f.k === 'solNegro') out.push({ x: px, y: py, h: 120, r: 180, c: [255, 90, 40], k: 0.5 * u });
+    else if (f.k === 'solNegro') { if (vieja2()) out.push({ x: px, y: py, h: 120, r: 180, c: [255, 90, 40], k: 0.5 * u }); else out.push({ x: px, y: py, h: 60, r: 150, c: [150, 50, 120], k: 0.28 * Math.min(1, f.t / 0.34) }); }
+    else if (f.k === 'astro') { const q = Math.min(1, f.t / f.d) ** 1.5; out.push({ x: px + 100 * (1 - q), y: py, h: 250 * (1 - q), r: 70, c: PAL.fuego.rgb, k: 0.35 }); }
+    else if (f.k === 'reventon') out.push({ x: px, y: py, h: f.z, r: 60 + 30 * f.s, c: f.p.rgb, k: 0.4 * Math.max(0, 1 - f.t / 0.6) });
     else if (f.k === 'charco' && f.t < f.d * 0.5) out.push({ x: px, y: py, h: 6, r: 40, c: PAL.magma.rgb, k: 0.4 * (1 - f.t / (f.d * 0.5)) });
     else if (f.k === 'nova') out.push({ x: px, y: py, h: 10, r: 50 + f.r * 22, c: PAL.hielo.rgb, k: 0.25 * (1 - u) });
  }
-  if (nubeLuz > 0) { const [hx, hy] = aP(j.heroe.x, j.heroe.y); out.push({ x: hx, y: hy, h: 140, r: 160, c: PAL.rayo.rgb, k: nubeLuz * 2 }); }
+  // (la nube que descarga: en la segunda pasada a 0,9 y no 2, alta; de lleno sobre ella la dejaba en blanco)
+  if (nubeLuz > 0) { const [hx, hy] = aP(j.heroe.x, j.heroe.y); out.push({ x: hx, y: hy, h: 140, r: 160, c: PAL.rayo.rgb, k: nubeLuz * (vieja2() ? 2 : 0.9) }); }
   for (const p of j.proyectiles as any[]) { const id = p.hab?.id ?? p.habVivo; if (!p.deHeroe || !proyArcanista(p)) continue; const [px, py] = aP(p.x, p.y); out.push({ x: px, y: py, h: 30, r: id === 'lanza_magma' ? 80 : id === 'orbe_glacial' ? 90 : 50, c: id === 'lanza_magma' ? PAL.magma.rgb : palElem(p.elem).rgb, k: id === 'lanza_magma' ? 0.7 : 0.45 }); }
   return out.slice(0, 20);
 }

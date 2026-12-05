@@ -65,9 +65,11 @@ export function tinteElectro(id: number, f: number, ahora: number): [string, num
   // la radiografía: casi blanco un instante (quinta pasada: celeste y a 0,4, el Puño de rayo dejaba al blanco en blanco)
   // (sexta pasada: el titileo va más azul y más bajo; con la luz del rayo encima, el cuerpo sacudido se aclaraba a blanco)
   const q6 = !(window as any).__blancoQuinta && !(window as any).__blancoViejo;
-  if (x < 0.12) return (window as any).__blancoViejo ? ['#eef4ff', 0.55 * f] : q6 ? ['#9eb2ff', 0.3 * f] : ['#c4d2ff', 0.4 * f];
+  // (la arcanista, segunda pasada: más hondo y más bajo todavía; sus rayos caen de a varios sobre el mismo blanco, `__electroSuave` lo pone render/arcanista.ts)
+  const sv = q6 && (window as any).__electroSuave;
+  if (x < 0.12) return (window as any).__blancoViejo ? ['#eef4ff', 0.55 * f] : sv ? ['#6a80e6', 0.2 * f] : q6 ? ['#9eb2ff', 0.3 * f] : ['#c4d2ff', 0.4 * f];
   if (x < 0.32) return null; // ventana apagada: el chisporroteo corta
-  return q6 ? ['#7c92ff', (0.1 + r() * 0.12) * f] : ['#a9b8ff', (0.12 + r() * 0.16) * f];
+  return sv ? ['#5a6ed8', (0.06 + r() * 0.08) * f] : q6 ? ['#7c92ff', (0.1 + r() * 0.12) * f] : ['#a9b8ff', (0.12 + r() * 0.16) * f];
 }
 
 /** Los arcos sobre el cuerpo y las chispas que saltan. (px, py) el ancla en pantalla, esc puntos por punto del dibujo. */
@@ -117,7 +119,8 @@ export function dibujarElectro(ctx: CanvasRenderingContext2D, id: number, q: Cua
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   // halo: un punto alrededor de cada punto del arco
-  ctx.globalAlpha = 0.28 * f; ctx.fillStyle = '#4a62ff';
+  const sv0 = !(window as any).__blancoQuinta && (window as any).__electroSuave; // (la arcanista: el halo sumado más bajo y más hondo; sobre el canto del cuerpo, con la luz, quedaba blanco)
+  ctx.globalAlpha = (sv0 ? 0.16 : 0.28) * f; ctx.fillStyle = sv0 ? '#3442c0' : '#4a62ff';
   for (let i = 0; i < pts.length; i += 2) ctx.fillRect(ox + Math.round((pts[i] - 1) * esc), oy + Math.round((pts[i + 1] - 1) * esc), s * 3, s * 3);
   // (sexta pasada: el cuerpo del arco y su núcleo tapan, no se suman: sumados sobre el halo y sobre un cuerpo que la luz del
   // rayo ya aclaraba llegaban a blanco puro, y con cinco golpes seguidos, el Puño de dios, el cuerpo entero quedaba en una
@@ -126,11 +129,12 @@ export function dibujarElectro(ctx: CanvasRenderingContext2D, id: number, q: Cua
   ctx.globalAlpha = (q6 ? 0.75 : 0.55) * f; ctx.fillStyle = q6 ? '#4a62dc' : '#8fa6ff';
   for (let i = 0; i < pts.length; i += 2) ctx.fillRect(ox + Math.round(pts[i] * esc) - (s >> 1), oy + Math.round(pts[i + 1] * esc), s * 2, s);
   // núcleo casi blanco
-  ctx.globalAlpha = (q6 ? 0.9 : 0.95) * f; ctx.fillStyle = q6 ? '#9aaeff' : '#f2f6ff'; // (la luz del rayo pasa después y lo aclara: el alma queda celeste)
+  const sv = q6 && (window as any).__electroSuave;
+  ctx.globalAlpha = (q6 ? 0.9 : 0.95) * f; ctx.fillStyle = sv ? '#7e94f2' : q6 ? '#9aaeff' : '#f2f6ff'; // (la luz del rayo pasa después y lo aclara: el alma queda celeste)
   for (let i = 0; i < pts.length; i += 2) ctx.fillRect(ox + Math.round(pts[i] * esc), oy + Math.round(pts[i + 1] * esc), s, s);
   // chispas sueltas que vuelan desde el borde, con su recorrido dentro de la ventana
   const fr = ahora * 16 - ventana;
-  ctx.fillStyle = q6 ? '#b0c0ff' : '#ffffff';
+  ctx.fillStyle = sv ? '#90a4f8' : q6 ? '#b0c0ff' : '#ffffff';
   for (let i = 0; i < 3 + (alto > 70 ? 3 : 0); i++) {
     const b = borde[Math.floor(r() * borde.length)], bx = b % w, by = (b / w) | 0, vx = (r() - 0.5) * 16, vy = -2 - r() * 8;
     ctx.globalAlpha = (1 - fr) * 0.9 * f;

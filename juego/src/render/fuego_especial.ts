@@ -31,10 +31,11 @@ function avanzar(s: Suelto, dt: number) {
   D.pintar(f, s.humo!.img.data, f.w, f.h, 1, { capa: 'humo' }); s.humo!.g.putImageData(s.humo!.img, 0, 0);
 }
 /** Dibuja con la esquina de arriba a la izquierda en (x, y) y celdas de `celda * esc` px. */
-function pintarEn(ctx: CanvasRenderingContext2D, s: Suelto, x: number, y: number, esc = 1, alfa = 1) {
+function pintarEn(ctx: CanvasRenderingContext2D, s: Suelto, x: number, y: number, esc = 1, alfa = 1, tapa = false) {
   const w = s.f.w * s.celda * esc, h = s.f.h * s.celda * esc;
-  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = alfa;
-  if (s.normal) ctx.drawImage(s.llama.cv, x, y, w, h);
+  ctx.save(); ctx.imageSmoothingEnabled = !tapa; ctx.globalAlpha = alfa;
+  // (tapa: la llama con su alfa, sin sumarse: no pasa del color más caliente de la paleta, nunca lava a blanco lo que tiene detrás)
+  if (s.normal || tapa) { if (tapa && s.humo) ctx.drawImage(s.humo.cv, x, y, w, h); ctx.drawImage(s.llama.cv, x, y, w, h); }
   else { ctx.drawImage(s.humo!.cv, x, y, w, h); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(s.llama.cv, x, y, w, h); }
   ctx.restore();
 }
@@ -160,9 +161,9 @@ export function armaArdeViva(ctx: CanvasRenderingContext2D, e: object, pal: D.No
 }
 
 // ------------------------------------------------------------------ suelo que sigue ardiendo
-interface Charco { s: Suelto; x: number; y: number; t: number; dura: number; apagado: boolean; rpx: number }
+interface Charco { s: Suelto; x: number; y: number; t: number; dura: number; apagado: boolean; rpx: number; tapa?: boolean }
 const charcos: Charco[] = [];
-const areasFuego = new Map<object, { x: number; y: number; radio: number; frio: boolean }>();
+const areasFuego = new Map<object, { x: number; y: number; radio: number; frio: boolean; pal?: D.NombrePaleta; tapa?: boolean }>();
 const QUEDA_ARDIENDO = /crater_ardiente|muro_llamas|cerco_llamas|muro_infierno|suelo_ardiente|meteoro|llanto_animas/;
 /** Cuando un poder de fuego termina, el piso sigue ardiendo unos segundos (un charco por área). */
 export function seguirSuelo(j: Juego, dt: number) {
@@ -171,8 +172,11 @@ export function seguirSuelo(j: Juego, dt: number) {
   for (const a of j.areas as any[]) {
     if (!a.efecto || !QUEDA_ARDIENDO.test(a.efecto) || a.radio < 0.8) continue;
     vistas.add(a); if (!areasFuego.has(a)) areasFuego.set(a, { x: a.x, y: a.y, radio: a.radio, frio: a.efecto === 'llanto_animas' });
+    const d = areasFuego.get(a)!; d.pal = a.paletaFuego; d.tapa = !!a.tapaFuego; // (se leen en cada cuadro: quien los pone puede correr después)
   }
-  for (const [a, d] of areasFuego) if (!vistas.has(a)) { areasFuego.delete(a); prender(d.x, d.y, d.radio, d.frio); }
+  // (`paletaFuego` y `tapaFuego` los pone en el área quien la dibuja, solo para el dibujo: el cráter del Sol negro arde en fuego negro y
+  // los de la arcanista con su alfa, render/arcanista.ts)
+  for (const [a, d] of areasFuego) if (!vistas.has(a)) { areasFuego.delete(a); prender(d.x, d.y, d.radio, d.frio, d.pal, undefined, d.tapa); }
   for (let i = charcos.length - 1; i >= 0; i--) {
     const c = charcos[i]; c.t += dt;
     if (!c.apagado && c.t > c.dura) { D.apagar(c.s.f); c.apagado = true; }
@@ -180,13 +184,13 @@ export function seguirSuelo(j: Juego, dt: number) {
   }
 }
 /** Prende un charco de fuego en el piso (x, y en casillas). */
-export function prender(x: number, y: number, radio: number, frio = false, paleta?: D.NombrePaleta, dura?: number) {
+export function prender(x: number, y: number, radio: number, frio = false, paleta?: D.NombrePaleta, dura?: number, tapa = false) {
   const esp = ESPECIALES.suelo_ardiente, c = esp.celda;
   if (charcos.length >= (E.tactil ? 4 : 8)) charcos.shift();
   const rpx = Math.min(80, radio * nVal(esp.radio_px_por_casilla, 16)), rc = rpx / c;
   const w = Math.ceil(2 * rc + 6), h = Math.ceil(rc + 14);
   const s = suelto({ ancho: w, alto: h, forma: { tipo: 'circulo', radio: rc, relleno: esp.relleno }, paleta: paleta ?? (frio ? 'animas' : 'infierno'), decay: D.decayPara(esp.altura, h), humo: esp.humo, turbulencia: esp.turbulencia, ruido: esp.ruido, hueco: frio ? 0.5 : 0, brillo: nVal(esp.brillo, 1.5), pegada: nVal(esp.pegada, 0.6), semilla: Math.floor(x * 31 + y * 17), margen: 0 }, c);
-  charcos.push({ s, x, y, t: 0, dura: dura ?? nVal(esp.dura_s, 4), apagado: false, rpx });
+  charcos.push({ s, x, y, t: 0, dura: dura ?? nVal(esp.dura_s, 4), apagado: false, rpx, tapa });
 }
 /** Los charcos en pantalla (van debajo de los cuerpos: se llaman antes de ordenar por profundidad). */
 export function dibujarSuelo(ctx: CanvasRenderingContext2D, aPant: (x: number, y: number) => [number, number], dt: number) {
@@ -194,12 +198,12 @@ export function dibujarSuelo(ctx: CanvasRenderingContext2D, aPant: (x: number, y
     const [px, py] = aPant(c.x, c.y);
     avanzar(c.s, dt);
     const w = c.s.f.w * c.s.celda, h = c.s.f.h * c.s.celda;
-    pintarEn(ctx, c.s, px - w / 2, py + c.rpx / 4 - h, 1, Math.min(1, (c.dura + 1.5 - c.t) / 1));
+    pintarEn(ctx, c.s, px - w / 2, py + c.rpx / 4 - h, 1, Math.min(1, (c.dura + 1.5 - c.t) / 1), c.tapa);
   }
 }
 /** El piso que sigue ardiendo, como piezas del orden de pintado: las llamas son altas y antes iban debajo de todo (las tapaba lo de atrás). */
 export function itemsSuelo(ctx: CanvasRenderingContext2D, aPant: (x: number, y: number) => [number, number], dt: number): { prof: number; draw: () => void }[] {
-  return charcos.map((c) => ({ prof: c.x + c.y + 0.04, draw: () => { const [px, py] = aPant(c.x, c.y); avanzar(c.s, dt); const w = c.s.f.w * c.s.celda, h = c.s.f.h * c.s.celda; pintarEn(ctx, c.s, px - w / 2, py + c.rpx / 4 - h, 1, Math.min(1, (c.dura + 1.5 - c.t) / 1)); } }));
+  return charcos.map((c) => ({ prof: c.x + c.y + 0.04, draw: () => { const [px, py] = aPant(c.x, c.y); avanzar(c.s, dt); const w = c.s.f.w * c.s.celda, h = c.s.f.h * c.s.celda; pintarEn(ctx, c.s, px - w / 2, py + c.rpx / 4 - h, 1, Math.min(1, (c.dura + 1.5 - c.t) / 1), c.tapa); } }));
 }
 /** Luces de los charcos para luces.ts. */
 export function lucesSuelo(aPant: (x: number, y: number) => [number, number]) {
@@ -310,7 +314,7 @@ export function llamaViva(ctx: CanvasRenderingContext2D, pal: D.NombrePaleta, x:
 const BW = 46, BH = 58, BCY = 42;
 const bolas = new WeakMap<object, { s: Suelto; apagada: boolean; ultimo: number }>();
 let bolasVivas = 0, cuadroBolas = -1;
-export function bolaFuego(ctx: CanvasRenderingContext2D, clave: object, seg: number, px: number, py: number, esc: number, dt: number): number {
+export function bolaFuego(ctx: CanvasRenderingContext2D, clave: object, seg: number, px: number, py: number, esc: number, dt: number, tapa = false): number {
   if (cuadroBolas !== cuadro) { cuadroBolas = cuadro; bolasVivas = 0; }
   let b = bolas.get(clave);
   if (!b) {
@@ -330,7 +334,7 @@ export function bolaFuego(ctx: CanvasRenderingContext2D, clave: object, seg: num
   b.ultimo = cuadro;
   avanzar(b.s, dt);
   const w = BW * 2 * esc, h = BH * 2 * esc;
-  pintarEn(ctx, b.s, Math.round(px - w / 2), Math.round(py - h + 8 * esc), esc, Math.max(0, Math.min(0.9, (1.5 - seg) / 0.7)));
+  pintarEn(ctx, b.s, Math.round(px - w / 2), Math.round(py - h + 8 * esc), esc, Math.max(0, Math.min(0.9, (1.5 - seg) / 0.7)), tapa);
   return D.pulsoLuz(f, 0.5).k;
 }
 

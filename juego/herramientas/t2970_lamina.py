@@ -4,7 +4,7 @@
 #      python3 t2970_lamina.py blanco <et> [pc|movil]                  -> % de puntos casi blancos en la caja del héroe y del blanco (peor cuadro)
 import glob, json, os, sys
 from PIL import Image, ImageDraw
-B = '/tmp/requiem-pruebas/arcanista'
+B = os.environ.get('DIR', '/tmp/requiem-pruebas/arcanista')
 
 def golpe(datos):
     for k, d in enumerate(datos):

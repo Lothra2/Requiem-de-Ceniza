@@ -108,7 +108,7 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
       const s = id * 0.013 + i * 7.31, a = azar(s) * Math.PI * 2, f = (x * (1.4 + azar(s + 1)) + azar(s + 2)) % 1, r = (1 - f) * (14 + 10 * w) * esc;
       const ax = Math.round(mx + Math.cos(a) * r), ay = Math.round(my + Math.sin(a) * r * 0.75), al = 0.35 + 0.6 * f;
       ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${al})`; ctx.fillRect(ax, ay, P, P);
-      if (f > 0.6) { ctx.fillStyle = `rgba(255,250,235,${al * 0.7})`; ctx.fillRect(ax, ay, 1, 1); }
+      if (f > 0.6 && !(arcaC && !(globalThis as any).__arcanistaVieja2)) { ctx.fillStyle = `rgba(255,250,235,${al * 0.7})`; ctx.fillRect(ax, ay, 1, 1); }
     }
     // el núcleo que se aprieta en la mano
     const rr = Math.round((1.5 + 3 * w * x ** 1.5) * esc);
@@ -117,6 +117,8 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
       for (let k = -H; k <= H; k++) { const ww = H - Math.abs(k); ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${al})`; ctx.fillRect(Math.round(mx) - ww, Math.round(my) + Math.round(k * 0.8), ww * 2 + 1, 1); } }
     // (la arcanista: el centro del color de su elemento aclarado, no blanco: sus cargas de rayo y escarcha dejaban la mano en blanco)
     const cb = j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja ? `${(col[0] + 200) >> 1},${(col[1] + 200) >> 1},${(col[2] + 200) >> 1}` : '255,248,230';
+    // (segunda pasada de la arcanista: el núcleo tapa en vez de sumarse; sumado sobre el halo y la luz quedaba blanco en la mano)
+    const tapaA = j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja && !(globalThis as any).__arcanistaVieja2; if (tapaA) ctx.globalCompositeOperation = 'source-over';
     if (rr >= 1) { disco(ctx, Math.round(mx), Math.round(my), rr, `rgba(${col[0]},${col[1]},${col[2]},${0.35 + 0.4 * x})`);
       disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${cb},${0.5 + 0.4 * x})`); }
     ctx.restore();
@@ -156,9 +158,11 @@ export function dibujarGolpesPoder(ctx: CanvasRenderingContext2D, px: number, py
     const g = golpes[i]; g.t += dt; const T = 0.16 + 0.1 * g.peso; if (g.t > T + 0.2) { golpes.splice(i, 1); continue; }
     const x0 = Math.round(px + g.x), y0 = Math.round(py + g.y), u = Math.min(1, g.t / T), [r, gg, b] = g.col;
     // fogonazo: un disco de pixel que nace grande y se encoge (dos tonos: el color y el centro blanco)
-    if (u < 1) { const R = Math.round((3 + 4.5 * g.peso) * (1 - u * 0.7) * P), al = (1 - u) * (0.55 + 0.25 * dest);
+    if (u < 1) { const R = Math.round((3 + 4.5 * g.peso) * (1 - u * 0.7) * P), al = (1 - u) * (0.55 + 0.25 * dest) * ((g as any).arca && !(globalThis as any).__arcanistaVieja2 ? 0.6 : 1); // (la arcanista: el fogonazo de la mano a 0,6, sumado sobre la carga quedaba blanco)
       for (let yy = -R; yy <= R; yy += P) { const ww = Math.round(Math.sqrt(Math.max(0, R * R - yy * yy)) / P) * P; ctx.fillStyle = `rgba(${r},${gg},${b},${al})`; ctx.fillRect(x0 - ww, y0 + yy, ww * 2 + P, P); }
-      const R2 = Math.max(P, Math.round(R * 0.45)); ctx.fillStyle = (g as any).arca ? `rgba(${(r + 200) >> 1},${(gg + 200) >> 1},${(b + 200) >> 1},${al})` : `rgba(255,252,240,${al})`; ctx.fillRect(x0 - R2, y0 - R2, R2 * 2, R2 * 2);
+      const R2 = Math.max(P, Math.round(R * 0.45)); ctx.fillStyle = (g as any).arca ? `rgba(${(r + 200) >> 1},${(gg + 200) >> 1},${(b + 200) >> 1},${al})` : `rgba(255,252,240,${al})`;
+      // (la arcanista: el centro tapa, no se suma al disco)
+      if ((g as any).arca && !(globalThis as any).__arcanistaVieja2) { ctx.globalCompositeOperation = 'source-over'; ctx.fillRect(x0 - R2, y0 - R2, R2 * 2, R2 * 2); ctx.globalCompositeOperation = 'lighter'; } else ctx.fillRect(x0 - R2, y0 - R2, R2 * 2, R2 * 2);
       // el aro que se abre y se rompe en trazos
       const A = Math.round((4 + (10 + 10 * g.peso) * u) * P), seg = 14;
       for (let k = 0; k < seg; k++) { if ((k + Math.floor(u * 5)) % 3 === 0) continue; const a = (k / seg) * Math.PI * 2; ctx.fillStyle = `rgba(${r},${gg},${b},${(1 - u) * 0.8})`; ctx.fillRect(Math.round(x0 + Math.cos(a) * A), Math.round(y0 + Math.sin(a) * A * 0.6), P, P); }

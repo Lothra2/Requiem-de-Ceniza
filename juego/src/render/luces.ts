@@ -200,13 +200,13 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     L.push({ id: idDe(p), x: px, y: py, h: Math.max(18, (p.z ?? 0) * 1.2 + 30), r: 200 * fuerte * rk + Math.sin(t * 30 + p.x) * 10, c, k: Math.min(1, 0.85 * fuerte), prio: 1 });
   }
   // trampas armadas, el aura y los sellos de las invocaciones (render/presencias.ts)
-  for (const lz of lucesPresencias(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 2 });
-  for (const lz of lucesTemplario(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1 });
-  for (const lz of lucesArcanista(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1 }); // (render/arcanista.ts)
+  for (const lz of lucesPresencias(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k * ((window as any).__lucesArcaK ?? 1), sinSombra: true, prio: 2 });
+  for (const lz of lucesTemplario(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k * ((window as any).__lucesArcaK ?? 1), sinSombra: true, prio: 1 });
+  for (const lz of lucesArcanista(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k * ((window as any).__lucesArcaK ?? 1), sinSombra: true, prio: 1, ...((window as any).__electroSuave ? { filoSuave: true } : {}) } as any); // (render/arcanista.ts)
   // fogonazo en la mano del héroe al lanzar
   for (const fg of ((j as any).fogonazos ?? []) as { t: number; dur: number; r: number; k: number; id: string }[]) {
     const q = Math.max(0, 1 - fg.t / fg.dur); if (q <= 0) continue;
-    L.push({ x: hx + 8, y: hy, h: 46, r: fg.r, c: rgbLuz(fg.id), k: fg.k * q * (h.d.clase === 'arcanista' && arcanistaViva() ? 0.5 : 1), de: h, sinSombra: true, prio: 1 }); // (la arcanista: a la mitad, su rayo y su escarcha la encendían a blanco)
+    L.push({ x: hx + 8, y: hy, h: 46, r: fg.r, c: rgbLuz(fg.id), k: fg.k * q * (h.d.clase === 'arcanista' && arcanistaViva() ? ((window as any).__electroSuave ? 0.3 : 0.5) : 1), de: h, sinSombra: true, prio: 1, ...((window as any).__electroSuave ? { filoSuave: true } : {}) } as any); // (la arcanista: a la mitad, su rayo y su escarcha la encendían a blanco)
   }
   // hechizos y explosiones: luz que se apaga; los impactos dan un destello
   let fl = 0; let flc: [number, number, number] = destelloColor;
@@ -265,14 +265,14 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   // blanco, 49 a 55 % de puntos casi blancos en el héroe)
   if (!(window as any).__fogonazoParejo) { const n = nochePfx(), kd = 0.45 + 0.55 * n, kc = (window as any).__blancoViejo ? 0.4 + 0.6 * n : 0.3 + 0.2 * n; for (let i = L0; i < L.length; i++) L[i].k *= kd * (colH.has(L[i].id ?? "") ? kc : 1); }
   // (lo que deja la arcanista alumbra a 0,55: de a varios sobre el mismo blanco lo encendían a blanco, render/arcanista.ts)
-  if (arcanistaViva()) { const idsA = new Set<string>(); for (const e of j.efectos as any[]) if (esArcanista(e.hab)) idsA.add(idDe(e)); if (idsA.size) for (let i = L0; i < L.length; i++) { const id = L[i].id ?? ''; if (idsA.has(id) || idsA.has(id.replace(/b$/, ''))) L[i].k *= 0.55; } }
+  if (arcanistaViva()) { const idsA = new Set<string>(); for (const e of j.efectos as any[]) if (esArcanista(e.hab) || e.arca) idsA.add(idDe(e)); if (idsA.size) for (let i = L0; i < L.length; i++) { const id = L[i].id ?? ''; if (idsA.has(id) || idsA.has(id.replace(/b$/, ''))) { L[i].k *= ((window as any).__electroSuave ? 0.42 : 0.55) * ((window as any).__lucesArcaK ?? 1); if ((window as any).__electroSuave) (L[i] as any).filoSuave = true; } } }
   // el cuerpo sacudido por el rayo alumbra azul a tirones (render/electro.ts)
   for (const m of [h as any, ...j.monstruos]) {
     const f = m.muerto ? 0 : fuerzaElectro(m, j.t); if (f <= 0) continue;
     const [px, py] = aPant(m.x, m.y); if (!dentro(px, py, 300)) continue;
     // (sexta pasada: a media luz y más azul; tres cuerpos sacudidos juntos se encendían unos a otros hasta el blanco)
     const q6 = !(window as any).__blancoQuinta;
-    L.push({ id: 'el' + m.id, x: px, y: py, h: 34 * (m.escala ?? 1), r: 80 + 40 * (m.escala ?? 1), c: q6 ? [110, 135, 255] : [150, 170, 255], k: f * (0.16 + 0.22 * R()) * (q6 ? 0.55 : 1), de: m, sinSombra: true, prio: 1 });
+    L.push({ id: 'el' + m.id, x: px, y: py, h: 34 * (m.escala ?? 1), r: 80 + 40 * (m.escala ?? 1), c: q6 ? [110, 135, 255] : [150, 170, 255], k: f * (0.16 + 0.22 * R()) * (q6 ? 0.55 : 1) * (q6 && (window as any).__electroSuave ? 0.25 * ((window as any).__lucesArcaK ?? 1) : 1), de: m, sinSombra: true, prio: 1, ...(q6 && (window as any).__electroSuave ? { filoSuave: true } : {}) } as any);
   }
   // Ozmaren arde: una luz naranja que palpita, más fuerte cuando abre el pecho
   for (const m of j.monstruos) {
@@ -506,7 +506,10 @@ export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: n
     // sobre todo el FILO: los puntos del borde de la silueta que dan al fuego se encienden. El cuerpo sigue oscuro
     // y la forma se lee por el canto de luz (antes era un degradado ancho que aplanaba la figura).
     const dx = i.d > 1 ? -i.gx / i.d : 0, dy = i.d > 1 ? (-i.gy / i.d) * 0.5 : -1, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
-    const fuerza = Math.min(0.2, i.f * 0.24);
+    // (las luces de los poderes de la arcanista, `filoSuave`: el filo y el baño a menos de la mitad; sumados con el destello del golpe
+    // dejaban los cuerpos que reciben de a varios rayos en blanco, segunda pasada de render/arcanista.ts)
+    const fs = (i.l as any).filoSuave ? 0.4 : 1;
+    const fuerza = Math.min(0.2, i.f * 0.24) * fs;
     if (fuerza >= 0.03) {
       const mx = q.ax, my = q.ay * 0.55, ext = Math.max(q.w, q.h) * 0.6;
       const g = gctx.createLinearGradient(mx + ux * ext, my + uy * ext - (i.l.h > 30 ? ext * 0.3 : 0), mx - ux * ext, my - uy * ext);
@@ -516,7 +519,7 @@ export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: n
     // (más fuerte cuando la luz viene de un costado; las figuras flacas, como un esqueleto, son casi todo borde: con la
     // luz encima o detrás el filo las contorneaba enteras como un fantasma, así que ahí baja)
     const flaca = (() => { const a = q.w * q.h; return a > 0 ? Math.min(1, (q.w * 0.5) / Math.max(1, q.h * 0.42)) : 1; })();
-    const filo = Math.min(0.6, i.f * 0.8) * (0.3 + 0.7 * Math.abs(ux)) * (0.55 + 0.45 * flaca) * (((window as any).__filoK as number | undefined) ?? 1); // (__filoK: las películas lo bajan en un plano cerrado)
+    const filo = Math.min(0.6, i.f * 0.8) * (0.3 + 0.7 * Math.abs(ux)) * (0.55 + 0.45 * flaca) * (((window as any).__filoK as number | undefined) ?? 1) * fs; // (__filoK: las películas lo bajan en un plano cerrado)
     if ((window as any).__sinFilo || filo < 0.06 || !silueta(q, `rgb(${Math.min(255, i.l.c[0] + 40)},${Math.min(255, i.l.c[1] + 30)},${Math.min(255, i.l.c[2] + 20)})`)) continue;
     // lo que queda de la silueta después de restarle ella misma corrida hacia la luz es el canto que la mira
     const k = Math.max(1, Math.round(1.6 / Math.max(0.5, esc)));

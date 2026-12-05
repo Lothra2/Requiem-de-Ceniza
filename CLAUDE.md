@@ -4553,3 +4553,65 @@ antes** (también los rayos violetas, el alma celeste de los rayos, la nube y lo
   báculo trae arma viva de veneno (verde). Las lenguas de pixel se mezclan con el fuego de Doom y a la escala del juego se notan sobre
   todo en el Cerco y donde cae el Astro. El Sol negro usa el agujero horneado de la Forja (no se rehízo). Los sonidos son los de
   siempre (nadie los oyó). Nada se miró con tarjeta de verdad ni en un teléfono de verdad.
+
+### Segunda pasada de la arcanista (5 dic 2026)
+
+Lo flojo de la primera: la Esfera ígnea seguía reventando en una bola amarilla y blanca que lavaba al blanco, siete poderes pasaban
+de 6 % de puntos casi blancos sobre el blanco, la nube de la Tempestad era una mancha chata, el Sol negro era el agujero horneado
+de la Forja, cinco poderes encimados pasaban de 1 ms y las lenguas de pixel se perdían en el fuego de Doom. Todo sigue en
+`render/arcanista.ts` y lo de cada archivo compartido es de una o dos líneas. `__arcanistaVieja` sigue volviendo a todo lo de antes
+de las dos pasadas; `__arcanistaVieja2` (de prueba) vuelve solo lo de esta a la primera, salvo los colores y las luces de
+`electro.ts`, `luces.ts` y `poderes_vivos.ts`, que no la miran. Nada de la partida cambia.
+
+- **El reventón por capas** (`reventon`, `reventonEsfera`, `bocanada`): la Esfera ígnea ya no lleva las dos `explosion_fuego`
+  horneadas ni el `suelo_ardiente` (`ocultoArcanista`) y revienta desde el efecto de la explosión (también contra un muro): humo
+  oscuro con el canto claro que sube detrás, el fuego de Doom de la casa en el piso pintado **con su alfa** (`prender(..., tapa)`,
+  `pintarEn(..., tapa)` en `fuego_especial.ts`: no pasa del color más caliente de la paleta, nunca suma a blanco; la bola de Doom
+  en el aire, `bolaFuego(..., tapa)`, costaba 0,7 ms por reventón y va solo con `m.conBola`), bocanadas de
+  fuego que se enfrían de naranja a rojo hondo, el núcleo amarillo solo tres cuadros, pedazos que salen, la onda, la marca, las
+  grietas y el piso ardiendo. El Astro y el Sol negro revientan igual (sin la bola de Doom: ya arde el cráter), la Descarga de fuego
+  con uno chico.
+- **El Astro cae de pixel** (`astro`, forma `roca`): la roca horneada `fx_meteoro` y su impacto blanco van ocultos; cae una roca
+  facetada con grietas al rojo que gira, desde arriba a la derecha, con su cola de bocanadas que se enfrían a humo y su luz.
+- **El Sol negro propio** (`solNegroCae`, `solNegro`, `coronaNegra`): `fx_agujero_negro` va oculto. Un disco apagado con el canto
+  rojo de eclipse y el creciente morado baja creciendo (20 a 38 puntos de radio) con su corona de fuego oscuro (26 lenguas de
+  violeta negro a rojo hondo con la punta naranja, horneadas por radio de a 4 puntos y 4 cuadros), el halo oscuro, motas y hebras de
+  polvo que caen en espiral hacia él, la sombra que crece y la mira roja que se cierra en el piso, y el piso que se raja en dos tandas
+  antes de que pegue (`rajaNegra`, grietas que se abren en 0,3 s). Al pegar, el reventón negro y el fuego negro (paleta `sombra`).
+- **La nube de la Tempestad** (`nubeImg`, `lluviaNube`, horneada en 16 cuadros y 3 de relámpago): tres pisos de bocanadas con volumen
+  (cara de luz arriba a la izquierda, sombra abajo, la panza chata y oscura, el canto negro solo abajo), el borde que rueda, el rayo
+  quebrado que la enciende por dentro, su sombra en el piso, la lluvia de dos tonos que cae alrededor (40 rayas, 20 en táctil) con su
+  golpe en el piso y chispas azules con el relámpago.
+- **Las lenguas**: sobre el fuego de Doom ya no van (Esfera, Astro, Sol negro, Combustión, el piso de `fuegoQueda` de 0,9 casillas o
+  más). En el Cerco quedan 13 lenguas solas y anchas en el borde (`m.uno`), con el canto oscuro de dos puntos: marcan la cerca; el
+  anillo lleva sus brasas gordas. En el Dardo y las Brasas siguen (es su único fuego), con el canto más grueso.
+- **El blanco** (lo que lavaba, medido quitando cosas de a una con `VARIOS`): el `crater_ardiente` horneado y el fuego que deja el área
+  al terminar, sumados (ahora con su alfa: `tapaFuego` y `paletaFuego` en el área, solo dibujo, los lee `seguirSuelo`); el destello
+  blanco del golpe (`escena.ts`: con la arcanista, gris frío a 0,18); el filo de las luces de sus poderes (`filoSuave` en `luces.ts`: a
+  0,4); los arcos de `rayoDe` sin `hab` que no contaban como suyos (`arca`); la estrella del arco que se pintaba sumada; el alma y la
+  estrella de sus rayos `suave` un escalón más honda; el tinte y la luz del cuerpo sacudido (`__electroSuave`, lo pone `seguir0`); la
+  estrella blanca horneada del crítico (`fx_critico` oculto: va `critico`, del color del poder); el núcleo y el fogonazo de la mano
+  (`peso_poder.ts`: tapan, a 0,6); la luz de la nube (0,9 y no 2); las chispas, que se suman, un escalón más hondas; la bola de la
+  Combustión con su alfa.
+- **Costo**: se hornea lo que se repite (las puntas calientes de la marca del rayo, la estática ya abierta, la corona, la niebla, la
+  nube, los cristales de a 2 puntos) y se topan las partículas (humo 10, reventón 12, brasas 22, motas 26, cola del Astro 16).
+- **Pruebas**: t2970 ahora acepta `EQUIPO=<json>` (el mismo equipo antes y después: el `R` de `objetos.ts` es el `Math.random`
+  guardado al cargar y la semilla no alcanzaba; si no existe lo escribe), `DIR=`, `VARIOS='et1:__a,__b;et2:'` (varios juegos de
+  banderas en la misma sesión: mismo equipo, sitio y pintor) y `RAPIDO=1` (sin esperar al pintor, solo para depurar). El antes se
+  midió con una copia de `HEAD` servida aparte (`git worktree`), no con la bandera.
+- **Medidas** (5 dic 2026, en la nube, modo B comprobado en cada cuadro por t2970, la arcanista pintada por el 3D con el mismo
+  equipo raro de `equipo.json` antes y después; peor cuadro de puntos casi blancos, héroe / blanco). Antes (HEAD, una corrida) y
+  ahora (dos corridas en la misma sesión), PC: Esfera 1,4 / 9,3 a 1,6 / 0,3; Sol negro 1,3 / 15,8 a 0,9 / 1,4; Astro 0,9 / 6,8 a
+  0,5 / 0,6; Latido 6,0 / 7,8 a 4,4 / 3,9; Arco voltaico 3,7 / 5,4 a 3,9 / 4,4; Furia 3,4 / 5,7 a 4,2 / 2,0; Descarga 2,6 / 3,1 a
+  2,8 / 2,8; Edad del hielo 4,7 / 2,0 a 5,4 / 1,8; Tempestad 3,5 / 4,4 a 3,1 / 0,8. Teléfono: el peor de todos 7,1 a 2,0 (Esfera 6,5 a
+  0,8, Sol negro 7,1 a 0,5). Costo (`COSTO=1 SEG=10 PARTES=1`, el poder cada 1,6 s, ms de JS por cuadro de este módulo, antes con la
+  copia de HEAD en el mismo rato): Cerco 2,47 a 0,93, Sol negro 1,76 a 0,93, Astro 1,19 a 0,58, Furia 1,26 a 0,76, Edad del hielo
+  1,07 a 0,73, Esfera 0,80 a 0,35, Tempestad 0,58 a 0,49; ninguno pasa de 1 ms (entre corridas varía 0,1 a 0,3). Archivos en
+  `/tmp/requiem-pruebas/arcanista2/` (`lamina_{pc,movil}_{1,2}.png` antes a la izquierda, `cerca_pc.png`, `blanco_*.txt`,
+  `costo.txt`, `combo_ahora.mp4`).
+- Pasaron: tsc, t223 arcanista (24, 0 malos), t440, t450, t500, t1001 y t760 arcanista (24, sin errores).
+- **Flojo**: la Edad del hielo deja a la heroína en 4,5 a 5,7 % un cuadro (las chispas y el disco de la mano), cerca del tope; la
+  Combustión llegó a 6,2 una vez (con la bola de Doom con su alfa queda en 3,5 a 4,8). La nube de la Tempestad tiene volumen pero
+  sigue leyéndose algo de dibujo animado (bocanadas redondas). El Sol negro propio se lee menos de lejos que el remolino horneado de
+  la Forja (es un disco con corona, no un remolino de media pantalla). Sin la bola de Doom en el aire el reventón de la Esfera es
+  más chico que antes. Los sonidos siguen siendo los de siempre y nada se miró con tarjeta de verdad ni en un teléfono de verdad.

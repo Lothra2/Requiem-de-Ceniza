@@ -12,7 +12,7 @@ const LARGOS = { tempestad: 70, ventisca: 56, meteoro: 56, sol_negro: 64, furia_
 (async () => {
   const [et, vista = 'pc', ids0] = process.argv.slice(2);
   const URLB = (process.env.URL || 'http://127.0.0.1:5219/').replace(/\?.*$/, '') + '?modo=b';
-  const D = `/tmp/requiem-pruebas/arcanista/${et}/${vista}`; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
+  const BASE = process.env.DIR || '/tmp/requiem-pruebas/arcanista', D0 = `${BASE}/${et}/${vista}`; let D = D0; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
   process.on('unhandledRejection', (e) => { console.log('FALLA', String(e).slice(0, 300)); process.exit(1); });
   const { b, p, errs } = await entrar(vista, 'arcanista', 30, URLB, "d.id = 'arca1';");
   await p.evaluate(() => window.__ir('a2_dunas')); await p.waitForTimeout(5000);
@@ -22,9 +22,16 @@ const LARGOS = { tempestad: 70, ventisca: 56, meteoro: 56, sol_negro: 64, furia_
       let o = null; for (let k = 0; k < 12 && !o; k++) { try { o = T.O.crearObjeto(30, 'raro', f); } catch { o = null; } if (o && T.D.BASES && !f(T.D.BASES.find((x) => x.id === o.base) ?? { ranura: sl })) o = null; }
       if (o) { o.identificado = true; o.durab = o.durabMax; d.equipo[sl] = o; } }
     Math.random = R0; window.__mundo.recalc(j); window.__firmaEsperada = T.H.firmaVisual(d); window.__armaArca = d.equipo.arma?.base; });
+  // EQUIPO=archivo.json: el mismo equipo siempre (el azar de objetos.ts es el Math.random guardado al cargar: la semilla no alcanza).
+  // Si el archivo no existe se escribe con el que salió; si existe, se pone ese equipo tal cual (antes y después visten igual).
+  if (process.env.EQUIPO) { if (fs.existsSync(process.env.EQUIPO)) { const eq = JSON.parse(fs.readFileSync(process.env.EQUIPO, 'utf8'));
+      await p.evaluate((eq) => { const T = window.__T, j = window.__juego(), d = j.heroe.d; for (const sl of Object.keys(eq)) d.equipo[sl] = eq[sl]; window.__mundo.recalc(j); window.__firmaEsperada = T.H.firmaVisual(d); window.__armaArca = d.equipo.arma?.base; }, eq);
+      console.log('equipo de', process.env.EQUIPO); }
+    else { fs.writeFileSync(process.env.EQUIPO, JSON.stringify(await p.evaluate(() => { const d = window.__juego().heroe.d, o = {}; for (const sl of ['arma', 'cabeza', 'torso', 'manos', 'cinturon', 'pies']) if (d.equipo[sl]) o[sl] = d.equipo[sl]; return o; }))); console.log('equipo escrito en', process.env.EQUIPO); } }
+  console.log('firma', await p.evaluate(() => window.__firmaEsperada));
   console.log('arma', await p.evaluate(() => window.__armaArca));
-  { const t0 = Date.now(); let r = null; for (let i = 0; i < 600; i++) { await p.waitForTimeout(500); r = await p.evaluate(() => { const j = window.__juego(); return { modo: window.__modoAnim, f: j.firma === window.__firmaEsperada, pr: window.__T.P.progresoPintura }; }); if (r.f && r.pr >= 1) break; }
-    console.log('pintor', JSON.stringify(r), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); if (r.modo !== 'b') { console.log('FALLA no es el modo B'); process.exit(1); } }
+  { const t0 = Date.now(); let r = null; for (let i = 0; i < (process.env.RAPIDO ? 1 : 600); i++) { await p.waitForTimeout(500); r = await p.evaluate(() => { const j = window.__juego(); return { modo: window.__modoAnim, f: j.firma === window.__firmaEsperada, pr: window.__T.P.progresoPintura }; }); if (r.f && r.pr >= 1) break; }
+    console.log('pintor', JSON.stringify(r), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); if (process.env.RAPIDO) console.log('RAPIDO: sin esperar al pintor (solo para depurar el dibujo, no vale como medida)'); if (r.modo !== 'b') { console.log('FALLA no es el modo B'); process.exit(1); } }
   await p.evaluate(() => { const j = window.__juego(), z = j.zona, h = j.heroe; window.__sinLluvia = true; window.__sinNumeros = true; window.__sinAmbientePfx = true; let mejor = null, md = 0;
     for (const [rl, ls] of [[10, 24], [8, 18], [7, 12]]) { if (mejor) break; for (let y = 20; y < z.H - 20; y += 2) for (let x = 20; x < z.W - 20; x += 2) { let libre = true; for (let dy = -rl; dy <= rl && libre; dy++) for (let dx = -rl; dx <= rl; dx++) if (z.bloq[(y + dy) * z.W + x + dx] || !z.pisos?.length && false) { libre = false; break; } if (!libre) continue;
       let lejos = true; for (const sa of z.salidas) if (Math.hypot(sa.cx - x, sa.cy - y) < ls) lejos = false; if (!lejos) continue;
@@ -36,7 +43,7 @@ const LARGOS = { tempestad: 70, ventisca: 56, meteoro: 56, sol_negro: 64, furia_
     // (las salidas cerca no: su umbral giraba detrás de la heroína y tapaba los poderes; solo en la prueba)
     z.salidas = z.salidas.filter((sa) => Math.hypot(sa.cx - h.x, sa.cy - h.y) > 20); });
   console.log('sitio', await p.evaluate(() => [window.__sitioOk, window.__sitio]));
-  { const t0 = Date.now(); let v = null; for (let i = 0; i < 600; i++) { await p.waitForTimeout(500); v = await p.evaluate(() => { const j = window.__juego(), h = j.heroe; h.dir = 'se'; h.acc = 'quieto'; return { fuente: window.__fuenteVeraz?.ult, pr: window.__T.P.progresoPintura, f: j.firma === window.__firmaEsperada }; }); if (v.fuente === 'propio' && v.pr >= 1 && v.f) break; }
+  { const t0 = Date.now(); let v = null; for (let i = 0; i < (process.env.RAPIDO ? 1 : 600); i++) { await p.waitForTimeout(500); v = await p.evaluate(() => { const j = window.__juego(), h = j.heroe; h.dir = 'se'; h.acc = 'quieto'; return { fuente: window.__fuenteVeraz?.ult, pr: window.__T.P.progresoPintura, f: j.firma === window.__firmaEsperada }; }); if (v.fuente === 'propio' && v.pr >= 1 && v.f) break; }
     console.log('pintado', JSON.stringify(v), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); await p.waitForTimeout(2000); }
   const ids = ids0 ? ids0.split(',') : await p.evaluate(async () => { const C = await import('/src/datos/clases.ts'); return ['ataque', ...C.HABILIDADES.filter((x) => x.clase === 'arcanista' && x.tipo !== 'pasiva').map((x) => x.id)]; });
   console.log('poderes', ids.join(','));
@@ -54,18 +61,26 @@ const LARGOS = { tempestad: 70, ventisca: 56, meteoro: 56, sol_negro: 64, furia_
     if (id === 'ataque') window.__ms[0].x0 = window.__ms[0].x = h.x + 1.0, window.__ms[0].y0 = window.__ms[0].y = h.y - 0.9; }, id);
   await p.evaluate(() => { window.__usar = (j, id, m) => { const h = j.heroe; if (id === 'paso_tormenta') { window.__mundo.usarHabilidad(j, id, h.x + 2.5, h.y - 2.2, null, false); return; } window.__mundo.usarHabilidad(j, id, m.x, m.y, m, false); }; });
   // calentamiento en tiempo real: que bajen los atlas de lanzar y de cada efecto
-  for (const id of ids) { await preparar(id); await p.evaluate((id) => { const j = window.__juego(), m = window.__ms[0]; window.__usar(j, id, m); }, id); await p.waitForTimeout(1400); }
+  if (!process.env.RAPIDO) for (const id of ids) { await preparar(id); await p.evaluate((id) => { const j = window.__juego(), m = window.__ms[0]; window.__usar(j, id, m); }, id); await p.waitForTimeout(1400); }
   await p.evaluate(() => { const j = window.__juego(), m = window.__ms?.[0]; if (m) { j.heroe.recargas = {}; window.__mundo.usarHabilidad(j, 'ataque', m.x, m.y, m, false); } });
-  for (let i = 0; i < 60; i++) { const r = await p.evaluate(() => { const f = window.__posesB; if (!f || window.__posesViejas || !window.__capaB?.poses?.[window.__juego().heroe.d.clase]) return null; const x = f(); return x.hechos.length && !x.cola && !x.ocupado ? x.hechos.length : x.hechos.length ? -x.hechos.length : 0; }); if (r === null || r > 0) break; await p.waitForTimeout(4000); }
+  for (let i = 0; i < (process.env.RAPIDO ? 0 : 60); i++) { const r = await p.evaluate(() => { const f = window.__posesB; if (!f || window.__posesViejas || !window.__capaB?.poses?.[window.__juego().heroe.d.clase]) return null; const x = f(); return x.hechos.length && !x.cola && !x.ocupado ? x.hechos.length : x.hechos.length ? -x.hechos.length : 0; }); if (r === null || r > 0) break; await p.waitForTimeout(4000); }
   // COSTO=1: lo que cuesta render/arcanista.ts por cuadro, en tiempo real, con el poder lanzado cada 1,6 s contra los zombis (`__arcanistaMs`)
   if (process.env.COSTO) { const costo = {};
-    for (const id of ids) { if (id === 'ataque') continue; await preparar(id); await p.evaluate(() => { window.__medirArcanista = true; window.__arcanistaMs = { ms: 0, cuadros: 0 }; });
+    for (const id of ids) { if (id === 'ataque') continue; await preparar(id); await p.evaluate(() => { window.__medirArcanista = true; window.__arcanistaMs = { ms: 0, cuadros: 0 }; window.__arcanistaKind = {}; });
       const t0 = Date.now(); while (Date.now() - t0 < +(process.env.SEG || 5) * 1000) { await p.evaluate((id) => { const j = window.__juego(), h = j.heroe, m = window.__ms[0]; h.recargas = {}; h.mana = 1e5; h.cargas = ['fuego', 'frio', 'rayo']; for (const q of window.__ms) { q.x = q.x0; q.y = q.y0; q.vida = q.vidaMax; } if (h.acc !== 'lanzar' && h.acc !== 'atacar') window.__usar(j, id, m); }, id); await p.waitForTimeout(+(process.env.INTERVALO || 1600)); }
-      const r = await p.evaluate(() => window.__arcanistaMs); costo[id] = +(r.ms / Math.max(1, r.cuadros)).toFixed(3); console.log('costo', id, costo[id], 'ms por cuadro', r.cuadros, 'cuadros'); }
+      const r = await p.evaluate(() => window.__arcanistaMs); costo[id] = +(r.ms / Math.max(1, r.cuadros)).toFixed(3); console.log('costo', id, costo[id], 'ms por cuadro', r.cuadros, 'cuadros');
+      if (process.env.PARTES) console.log('  partes', JSON.stringify(await p.evaluate((n) => { const o = {}; for (const [k, v] of Object.entries(window.__arcanistaKind ?? {})) o[k] = +(v / n).toFixed(3); window.__arcanistaKind = {}; return o; }, r.cuadros))); }
     await p.evaluate(() => { window.__medirArcanista = false; }); fs.writeFileSync(`${D}/costo.json`, JSON.stringify(costo)); }
   await p.evaluate(() => { window.__anotarCuadros = true; }); await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 5000)); for (let i = 0; i < 20; i++) await p.clock.runFor(40);
   const VW = vista === 'movil' ? 844 : 1280, VH = vista === 'movil' ? 390 : 720;
-  const caja = vista === 'movil' ? { x: 0, y: 0, width: VW, height: VH } : { x: 640 - 260, y: 300 - 200, width: 520, height: 400 }, N0 = +(process.env.N || 36), todos = {};
+  const caja = vista === 'movil' ? { x: 0, y: 0, width: VW, height: VH } : { x: 640 - 260, y: 300 - 200, width: 520, height: 400 }, N0 = +(process.env.N || 36);
+  // VARIOS='et1:__a,__b;et2:' captura los mismos poderes con cada juego de banderas en la misma sesión (mismo equipo, mismo sitio,
+  // mismo pintor): cada uno en <DIR>/<et_i>/<vista>. Sin VARIOS, una sola pasada con la etiqueta de siempre.
+  const variantes = process.env.VARIOS ? process.env.VARIOS.split(';').filter(Boolean).map((v) => { const [e, b = ''] = v.split(':'); return [e, b.split(',').filter(Boolean)]; }) : [[et, null]];
+  let banderasAnt = [];
+  for (const [etv, bvs] of variantes) { const D = etv === et ? D0 : `${BASE}/${etv}/${vista}`; if (etv !== et) { fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true }); }
+  if (bvs) { await p.evaluate(([a, b]) => { for (const x of a) delete window[x.split("=")[0]]; for (const x of b) window[x.split('=')[0]] = x.includes('=') ? +x.split('=')[1] : true; }, [banderasAnt, bvs]); banderasAnt = bvs; console.log('variante', etv, bvs.join(',') || '(ninguna)'); }
+  const todos = {};
   for (const id of ids) {
     await preparar(id); for (let i = 0; i < 15; i++) await p.clock.runFor(40);
     const datos = [], N = LARGOS[id] ?? N0;
@@ -85,6 +100,7 @@ const LARGOS = { tempestad: 70, ventisca: 56, meteoro: 56, sol_negro: 64, furia_
     console.log(id, 'golpe en cuadro', g, 'modo', datos[5]?.modo, 'se ve', datos[5]?.fuente, 'visto', g >= 0 ? `${datos[g].vi} ${datos[g].i}` : '-');
   }
   fs.writeFileSync(`${D}/datos.json`, JSON.stringify({ caja, ids, todos }));
+  }
   // COMBO=1: un combo a velocidad real (el reloj a 25 por segundo), los zombis sueltos que mueren y vuelven, en mp4
   if (process.env.COMBO) { const C = `${D}/combo`; fs.mkdirSync(C, { recursive: true }); let n = 0;
     await preparar('ataque'); await p.evaluate(async () => { const j = window.__juego(), h = j.heroe, M = window.__mundo, Dm = await import('/src/datos/monstruos.ts'); j.monstruos = [];
@@ -93,7 +109,7 @@ const LARGOS = { tempestad: 70, ventisca: 56, meteoro: 56, sol_negro: 64, furia_
     const COMBO = [['armadura_escarcha', 18], ['saeta_ignea', 12], ['bola_fuego', 18], ['lanza_magma', 16], ['rayo_cadena', 16], ['arco_voltaico', 14], ['orbe_glacial', 30], ['sepulcro_hielo', 22], ['nova_escarcha', 22], ['meteoro', 34], ['combustion', 22], ['latido_galvanico', 16], ['edad_hielo', 34], ['sol_negro', 40], ['furia_firmamento', 44]];
     for (let i = 0; i < 8; i++) await cuadro();
     for (const [id, k] of COMBO) { await p.evaluate((id) => { const j = window.__juego(), h = j.heroe, m = window.__ms.filter((q) => !q.muerto)[1] ?? window.__ms[0]; h.recargas = {}; h.cargas = ['fuego', 'frio', 'rayo']; window.__usar(j, id, m); }, id); for (let i = 0; i < k; i++) await cuadro(); }
-    execSync(`ffmpeg -y -loglevel error -framerate 25 -i ${C}/c_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 /tmp/requiem-pruebas/arcanista/combo_${et}.mp4`); console.log('combo', n, 'cuadros', `/tmp/requiem-pruebas/arcanista/combo_${et}.mp4`); }
+    execSync(`ffmpeg -y -loglevel error -framerate 25 -i ${C}/c_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 ${BASE}/combo_${et}.mp4`); console.log('combo', n, 'cuadros', `${BASE}/combo_${et}.mp4`); }
   console.log('errores', errs.filter((e) => !/404/.test(e)).slice(0, 3));
   await b.close();
 })();

@@ -2068,6 +2068,7 @@ function aplicarPorte(pt, acc) {
 /** La zancada de un ciclo (unidades del juego, ya con el alto y la escala): lo que va y vuelve el pie de adelante atrás, dos veces. */
 window.__zancada = (cuadros, escala = 1) => { escalar(); let mn = Infinity, mx = -Infinity; for (const [cn, t] of cuadros) { pose(cn, t); piernasLargas(); H.raiz.scale.setScalar(ESC * escala); H.raiz.rotation.y = 0; H.raiz.position.set(0, 0, 0); H.raiz.updateMatrixWorld(true); const z = H.hueso.foot_r.getWorldPosition(V()).z; mn = Math.min(mn, z); mx = Math.max(mx, z); } return 2 * (mx - mn); };
 window.__preparar = (mats) => { MATS = mats; RAMPAS = []; return true; };
+window.__fasePie = (cn) => { H.raiz.rotation.y = 0; H.raiz.scale.setScalar(1); H.raiz.position.set(0, 0, 0); const D = CLIPS[cn].duration; return Array.from({ length: 8 }, (_, i) => { pose(cn, D * i / 8); H.raiz.updateMatrixWorld(true); return +(H.hueso.foot_r.getWorldPosition(V()).z - H.hueso.foot_l.getWorldPosition(V()).z).toFixed(2); }); }; // (hornear2) la fase del paso de un clip: el pie derecho menos el izquierdo, adelante
 window.__clips = () => Object.fromEntries(Object.entries(CLIPS).map(([k, c]) => [k, c.duration]));
 /** (B10) `piernasK`: los muslos (y lo que cuelga de ellos) más largos, y el cuerpo alzado lo que crecen (Ozmaren con las piernas largas
  *  del sprite); `__disenoB9` lo apaga. La zancada se mide con ellas. */
@@ -2270,7 +2271,8 @@ window.__cuadros = (pd) => {
     const cmp = componer(TAM, SS, ox, oy, pd, hoja);
     let tapa; if (pd.medirAlas && H.alas) tapa = tapaAlas();
     for (const m of [MAT_ID, MAT_LUZ, MAT_HONDO]) m.clippingPlanes = null; // (B5) cuánto del cuerpo tapan las alas en este cuadro
-    out.push({ dir, t, ...cmp, hoja, pies, tapa });
+    let manos; if (pd.medirManos) { const y = (n) => +H.hueso[n].getWorldPosition(V()).y.toFixed(3); manos = { mano_r: y('hand_r'), mano_l: y('hand_l'), rodilla: y('calf_r'), cadera: y('thigh_r'), pie: y('foot_r') }; } // (hornear2) dónde llegan las manos (Ozmaren: a la rodilla)
+    out.push({ dir, t, ...cmp, hoja, pies, tapa, manos });
   }
   return out;
 };

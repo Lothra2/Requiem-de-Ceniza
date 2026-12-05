@@ -4669,3 +4669,176 @@ enteras de Ozmaren, el escorpión, el cangrejo y el chacal, la carrera de 32 de 
   porque son lentos y enormes. Corriendo, las alas del demonio alado y de Ozmaren se mecen de canto con el pecho. Las manos de Ozmaren
   llegan a la rodilla con las garras pero el brazo queda más pegado al cuerpo que en el sprite. El video de una manada persiguiendo
   (`manada.cjs` del scratchpad) no salió bien: la cámara no la siguió. Nada se miró con tarjeta ni en un teléfono, ni se jugó a mano.
+
+## Poderes de la cazadora rehechos (5 dic 2026, rama `movimiento`)
+
+Como el templario y la arcanista: a la escala del juego, en el modo B, las flechas de la cazadora eran un fogonazo blanco sin asta
+(la Andanada dejaba 10,8 % de puntos casi blancos sobre la heroína, la Ira del cielo 8 y 11, la Jabalina de rayo 14 sobre el
+blanco), las trampas eran los glifos horneados, el halcón un murciélago gigante teñido y la marca de la presa traía corazones.
+Todo vive en `render/cazadora.ts` (pixel a puntos enteros, por capas: canto oscuro, color, filo; lo que se repite se hornea en su
+lienzo y se gira en 32 pasos). Solo dibujo, luz y algunos sonidos: daño, alcance, tiempos y la partida no cambian. **`__cazadoraVieja`
+vuelve a todo lo de antes.** No toca `src/engine/gotico` ni el fuego de Doom (la Flecha ígnea, la Cometa, la Mina y el Coto siguen
+con su fuego de Doom y su resplandor sumado de siempre).
+
+- **Ganchos** (una línea cada uno y solo con la cazadora): `poderes_vivos.ts` llama `seguirCazadora`, le pasa cada golpe
+  (`golpeCazadora`) y cada efecto nuevo (`efectoCazadora`) y salta lo horneado que se reemplaza (`ocultoCazadora`); `energia.ts` y
+  `luces.ts` saltan lo mismo y las estelas y luces de sus flechas (`proyCazadora`, `rayoTrampaCazadora` para las chispas del pilar,
+  que salen sin el poder en curso); en `energia.ts` el color de las motas, el anillo del pie y el fogonazo de sus conjuros sale de
+  `__colorConjuroCazadora` (el color hondo de cada poder: el de la Ira del cielo era `#ffffff`) y con ella el anillo y las chispas
+  del pecho van más bajos; `escena.ts` dibuja sus proyectiles (`proyectilCazadora`), mete `itemsCazadora` en el orden, el halcón
+  (`halconCazadora`) y la mira de la presa en vez de la marca de siempre (`marcaCazadora`), con el destello del golpe en hueso a 0,16;
+  `presencias.ts` deja a la cazadora la llegada del halcón, las trampas, las aves y el estallido de la Cacería; `tajos.ts` no echa
+  la media luna de la estocada y la Furia de lanza; `peso_poder.ts` anota el arco y la mano del cuadro que se ve (`__arcoVisto`) y
+  tiñe el núcleo y el fogonazo de la mano al color hondo (`__tinteCazadora`), que tapan en vez de sumarse.
+- **Las flechas** (`flechaImg`, horneadas por tipo y en 32 rumbos): asta de madera, punta de hierro, plumas y atadura, a 1,2 a 1,5
+  veces lo de antes. Nacen en el arco de verdad (la punta encajada en la cuerda mientras tensa, `__arcoVisto.f`) y se funden con su
+  vuelo en 0,16 s. Cada una deja lo suyo: la certera una estela fina de acero, la de rastro gotas de sangre y la marca roja, la ígnea
+  el fuego de Doom de la casa (la cometa de siempre) con la flecha de pixel adentro, la helada escarcha que cae y cristales que crecen
+  y se derriten en el blanco, la cometa el reventón con el piso ardiendo. Al pegar: rayos cortos que se abren, la flecha clavada que
+  tiembla (o de canto en el piso), polvo, astillas por material (madera, sangre, hielo, acero, tierra). La Andanada sale en abanico
+  de flechas de verdad (se lee la tanda), el Racimo revienta con su estallido y pica el piso en corro (metralla con su hoyo).
+- **Cielo de astas**: el sello del coto a su radio, una tanda de seis flechas que sube con su chasquido y la lluvia que cae (cada
+  0,025 s, la mitad en táctil) y queda clavada en el piso. **Estocada y Furia de lanza**: la cuña larga del pecho a través del blanco
+  en rayas paralelas (cinco seguidas en la Furia, cada una con su sonido). **Jabalina de rayo** y **Ira del cielo**: la jabalina de
+  pixel con rayos chicos que saltan a tierra, la marca del rayo en estrella y arcos `suave` (alma azul, tapan).
+- **Las trampas** son aparatos: el cepo un aro de dientes que se cierra de golpe (las dos mandíbulas que muerden, la cadena), el
+  pilar de chispas un tótem de cobre con su runa que tira chispas (su impacto, que llega como del arco, va con su marca y no con el
+  disco blanco), la mina un cántaro de barro enterrado que respira y revienta en tiestos con el fuego de Doom de la Combustión, el
+  coto seis semillas que vuelan en arco desde la mano y se clavan.
+- **El halcón** (`halconImg`): una rapaz vista desde arriba, alas en M que aletean, cola a bandas, cabeza clara con el ojo de oro y
+  el pico amarillo, su sombra; la Picada cae plegado con su estela y tres garras, el Cielo de halcones con aves de pixel que bajan.
+  **La marca de la presa** es una mira roja con pluma que llega girando y se cierra sobre la cabeza (sin corazones). **Espíritu**,
+  **Savia del bosque** (raíces, gotas de ámbar, hojas) y **Cacería salvaje** (tres anillos del cuerno de oro, la cornamenta del ciervo
+  que se alza sobre ella, la mira sobre cada presa del radio, `Sonido.cine('cuerno')`).
+- **Sonidos** pedidos a su hora (mirado con `SONDA=1`): la flecha y el trueno en la Ira del cielo, la flecha en la tanda del Cielo
+  de astas, el golpe de metal en la estocada, la explosión de la Cometa, el chillido del halcón, el cuerno de la Cacería.
+- **Pruebas** (siempre en el modo B, `?modo=b`; falla si `__modoAnim` no es `'b'` en algún cuadro; espera al pintor del 3D hasta
+  `__fuenteVeraz.ult === 'propio'`): `t2976_cazadora.cjs <et> [pc|movil] [ids]` (la cazadora con arco y el equipo fijo de
+  `EQUIPO=<json>`, zombis quietos delante, las trampas armadas antes del blanco que un zombi pisa, el halcón llamado antes de la
+  Picada; `VARIOS='antes:__cazadoraVieja;ahora:'` el antes y el ahora en la misma sesión, `COSTO=1 SEG=10 PARTES=1`, `COMBO=1`,
+  `SONDA=1`) y `python3 t2976_lamina.py antes ahora pc|movil` (`CERCA=ids`, `blanco <et> <vista>`). Todo en
+  `/tmp/requiem-pruebas/cazadora/`. Ganchos: `__cazadoraFx`, `__cazadoraPrueba`, `__medirCazadora`/`__cazadoraMs`.
+
+## Poderes del nigromante rehechos (5 dic 2026, rama `movimiento`)
+
+Como el templario y la arcanista: a la escala del juego los poderes del nigromante eran cometas blancos y lavanda que se parecían
+entre sí (la Pica, los Dientes y las Vértebras eran la misma bola con estela), las seis maldiciones de sombra levantaban el humo
+morado con la calavera de siempre más un horneado grande y blanco (el reloj de la Decrepitud, la bola negra de la Mano marchita) y
+el Lamento del osario dejaba la pantalla en blanco (48 % de puntos casi blancos sobre el héroe). Todo vive en `render/nigromante.ts`
+(de pixel a puntos enteros, por capas: cuerpo oscuro, color, filo; lo que no cambia se hornea una vez y se pega). Solo dibujo, luz y
+sonido: daño, alcance, tiempos y la partida no cambian. **`__nigromanteVieja` vuelve a todo lo de antes.** No toca `src/engine/gotico`.
+
+- **Ganchos** (una línea cada uno): `poderes_vivos.ts` llama `seguirNigromante`, le pasa primero cada golpe (`golpeNigromante`, saca
+  del arreglo los que atiende) y cada efecto nuevo (`efectoNigromante`, los marca vistos), y `sinHorneado` salta lo oculto
+  (`ocultoNigromante`); `energia.ts` no hace estallar lo oculto ni pone la cinta a sus proyectiles (`proyNigromante`); `luces.ts` no
+  alumbra lo oculto y suma `lucesNigromante` (contenidas); `escena.ts` dibuja sus proyectiles (`proyectilNigromante`) y mete
+  `itemsNigromante` en el orden; `tajos.ts` usa `ataque_nigromante` (el arco de hueso del cetro). Ningún otro archivo compartido.
+- **Hueso**: la Pica de osario es una pica de hueso de verdad (epífisis con médula, nudo a media vara, vena de alma, punta astillada
+  con barbas) con su estela de polvo de hueso; al pegar, astillas que saltan y quedan clavadas en el piso y cuatro púas que brotan.
+  Los Dientes de la tumba son colmillos curvos que giran con su reguero de sangre. El Enjambre de vértebras, vértebras que giran con
+  su estela de almas moradas. La Jaula de costillas, siete costillas por blanco que salen del piso curvándose hacia el centro (las de
+  atrás en sombra), con la tierra removida al pie; se parten en astillas al irse. La Coraza de costillas suelta un corro de púas a los
+  pies (los huesos que giran siguen siendo los de `presencias.ts`). El Lamento: dos olas de púas en corro hasta 5 casillas, la grieta
+  morada, las almas y el corro de picas de hueso (sin el fogonazo blanco de antes).
+- **Muerte**: el Estallido fúnebre, la Cosecha y la Ofrenda revientan el cuerpo en carne oscura (o en sombra el siervo), con el
+  cráneo que salta, el corro de púas, el charco, la grieta roja y las astillas; la Cosecha además manda las almas al héroe. Los dos de
+  fuego **conservan su estallido horneado con su brillo sumado** (regla del fuego). Los siervos que suben (Despertar, Sabueso, Arquero,
+  Marcha, Legión) abren un hoyo con el borde de tierra levantada, sueltan la tierra, asoman dos manos de hueso y, al terminar de subir,
+  dan el golpe sordo con polvo y temblor; la grieta morada horneada de siempre se queda (se lee bien y no lava). El Coloso de sangre
+  brota de un charco en cinco chorros. La Legión pone además el sello de brasa en corro. El Festín de tumba es el de siempre.
+- **Maldiciones**: cada una con su sello en el piso (un pozo oscuro con el aro de su color y su dibujo: heridas en corro y el ojo de
+  carne, la podredumbre, la mano marchita, la espiral del pavor, las gotas que beben hacia adentro, el vidrio rajado, el reloj, la
+  condena con dos aros y cruces), la marca grande que baja sobre el sello y se clava, el humo de su color que sube de cada maldito, y
+  **mientras dura** una marca de pixel con su forma sobre la cabeza de cada maldito (`GLIFO`: herida, hongo que gotea, mano seca, cara
+  que grita, gota, esquirla, reloj de arena, cráneo coronado) y un aro de su color a los pies. El humo morado con calavera genérico ya
+  no va sobre ellos (`sinHumo`, solo dibujo). Extras: tajos abiertos en el pecho (Carne abierta), el hilo de sangre al héroe (Sifón),
+  esquirlas de vidrio (Huesos de vidrio), polvo de los siglos (Peso de los siglos), rayas que huyen y el cráneo que grita (Pavor). La
+  Condena: el sello grande, el corro de púas, la jaula sobre cada uno, el cráneo coronado y, al morir cada maldito, su reventón.
+- **Cadáveres que se leen** (solo con el nigromante): cada cadáver que todavía se puede usar a 14 casillas lleva un charco de sombra con
+  el canto a trazos de hueso y morado y, de vez en cuando, un alma que sube.
+- **Sonidos** (sonda en t2984: cada `Sonido.efecto` con su hora): el de cada poder sigue sonando al empezar a lanzar; además el
+  reventón y los huesos que crujen cuando el muerto revienta (antes solo la `explosion` al empezar), los huesos al brotar la jaula y la
+  condena, el crujido al abrirse el hoyo y el golpe al terminar de subir cada siervo, el golpe de hueso al pegar la pica, los dientes y
+  las vértebras, y el de cada maldición (sombra, susurro, veneno) cuando cae el sello. Nada nuevo de síntesis; nadie lo oyó con oídos.
+- **Pruebas** (siempre en el B, falla si `__modoAnim` no es `'b'` en algún cuadro, si la firma del equipo sale `base` o si el héroe no
+  queda pintado con lo suyo): `t2984_nigromante.cjs <et> [pc|movil] [ids]` (copia de t2970: el nigromante con el equipo raro de
+  `EQUIPO=/tmp/requiem-pruebas/nigromante/equipo.json`, cuatro cadáveres para lo que los pide, dos esqueletos levantados de verdad para
+  la Ofrenda, la sonda de sonidos `<id>_sonidos.json`, `COSTO=1`, `SOLO_COSTO=1`, `COMBO=1`, `VARIOS=`) y `python3 t2984_lamina.py antes
+  ahora pc|movil` (`CERCA=ids`, `blanco <et> <vista>`). Ganchos: `__nigromanteFx`, `__nigromantePrueba`, `__medirNigromante`.
+  Ojo: el antes y el ahora se corren en sesiones nuevas a la par (en una misma sesión, a los tantos minutos el sol cambia las sombras y
+  la comparación miente), y no con el B empacándose (sin `manifiesto.json` del B la firma sale `base`).
+- **Medidas** (5 dic 2026, en la nube cargada por otras sesiones, B comprobado en cada cuadro, el nigromante pintado por el 3D con el
+  mismo equipo antes y después; antes con `__nigromanteVieja`). Blanco (el peor cuadro de puntos casi blancos, héroe / blanco), PC
+  antes y ahora: Lamento 48,1 / 31,2 a 1,1 / 0,2; Mano marchita 11,2 / 42,2 a 1,2 / 0,0; Enjambre 14,5 / 9,3 a 0,6 / 0,0; Dientes
+  9,7 / 10,1 a 0,5 / 0,0; Legión 10,7 / 3,9 a 3,6 / 2,5; el peor de todos 48,1 a 3,6 (teléfono 35,2 a 2,2). Costo (ms de JS por
+  cuadro de este módulo): con un poder activo a la vez (`INTERVALO=6000 SEG=12`) Lamento 1,1, Estallido 0,65, Cosecha 0,45, Legión
+  0,45, Condena 0,41, Carne abierta 0,18; lanzado cada 1,6 s (dos o tres encima, la máquina a unos 20 cuadros por segundo) de 0,2 a
+  1 casi todos y Lamento 2,4, Condena 1,8, Legión 1,8, Estallido 1,6, Cosecha 1,35; en el teléfono (la mitad de piezas, menos púas y
+  humo) de 0,06 a 0,8 casi todos, Lamento 1,5, Condena 1,6 (la Legión 4,5 antes de sacarle la grieta repetida, que ya pone
+  `presencias.ts`). Lo caro eran las piezas sueltas de a una con su alfa (ahora en cuartos y por franjas de una casilla), las astillas
+  y las grietas armadas cada cuadro (ahora horneadas) y la grieta de cada siervo de la Legión.
+- Archivos en `/tmp/requiem-pruebas/nigromante/`: `lamina_pc_{1..5}.png` y `lamina_movil_{1..3}.png` (cada poder, tres cuadros
+  alrededor del golpe, antes a la izquierda), `cerca_pc.png` (Lamento, Condena, Estallido, Jaula, Legión y Cosecha al doble),
+  `blanco_{antes,ahora}_{pc,movil}.txt`, `costo_pc.txt`, `costo_uno_pc.txt`, `combo_ahora.mp4`.
+- Pasaron: tsc, t223 nigromante (24, 0 malos), t440, t450, t500, t1001 y t760 nigromante (24, sin errores).
+- **Flojo**: las maldiciones se leen distintas y no lavan, pero tienen menos espectáculo que los horneados de antes (el reloj gigante,
+  la bola negra): son un sello oscuro, la marca que baja y el humo. Las marcas sobre las cabezas se amontonan cuando los malditos están
+  pegados. El Enjambre de vértebras sigue chico a la escala del juego. La Jaula se lee como estacas pálidas más que como costillas de
+  lejos. Los siervos que suben dependen de que su cuerpo del B suba del piso (`surgiendo`): el hoyo y las manos se tapan con los
+  cadáveres si hay muchos. Con varios poderes encimados el Lamento y la Condena pasan de 1 ms. Nada se oyó con oídos, nada se miró
+  con tarjeta de verdad ni en un teléfono de verdad.
+
+## El B en el iPhone: la memoria (5 dic 2026, rama `movimiento`)
+
+Rick: "/prueba/?modo=b no abre en el iPhone". Sin WebKit acá: medido en Chromium con la vista de un iPhone 13 acostado (844 x 390,
+táctil, DPR 3) con `t3010_memoria_iphone.cjs`, por partes (atlas, relieves, lienzos vivos con los del iframe del 3D, ImageBitmap, pila
+de JS, RSS de render y GPU). El RSS de Chromium en desarrollo trae 1 GB de base (Vite, el compositor por software): no sirve para
+comparar con el iPhone; vale la suma de lo propio (imágenes + lienzos + pila). Referencia: en noviembre Safari mataba el modo de siempre
+con 600 a 720 MB de imágenes (un proceso de unos 1.000 a 1.100 MB); la meta es imágenes bajo 400 MB andando y 500 de pico.
+
+- **Las causas**: (1) **al abrir**, `cargarBase` bajaba de una los atlas de reposo y golpe de las 8 clases: en el B son 2048 x 2048 y
+  cada clase trae 3 o 4, **772 MB de imágenes antes de la portada** (el modo de siempre, 373). Eso solo ya mata un iPhone: es el "no
+  abre". (2) Con la luz avanzada (el iPhone tiene tarjeta: `infoGPU` la enciende) los relieves `_n` y `_h` **no se soltaban nunca** ni
+  contaban en el tope: 1.056 MB en tres zonas (también en el modo de siempre, 808). (3) El pintor del 3D guardaba todo lo pintado
+  copiado en la pila mientras pintaba y lo clonaba entero cada 12 juegos: la pila llegaba a 800 MB al terminar. (4) El iframe del 3D
+  (three.js, los modelos, WebGL) quedaba abierto para siempre. (5) Los lienzos de trabajo y los trozos del piso solo crecían.
+- **Lo que se hizo, solo en el teléfono** (`motor/memoria_tactil.ts`: `esTelefono` = puntero grueso al cargar o iOS; un PC con
+  pantalla táctil no lo es; **`__memoriaTactilVieja` vuelve a todo lo de antes**):
+  - Al abrir: solo los pisos y el reposo de la clase del último héroe (lo demás baja al dibujarse o al entrar a la zona).
+  - `liberarAtlas(..., conRel)`: el tope (`TOPE_IMAGENES_MB` 400, `__topeImagenes`) cuenta los relieves; un relieve se va con su atlas
+    o si no se dibujó en 4 s (`relUsado`). Al entrar a una zona se va todo lo que esa zona no usa.
+  - Al entrar a una zona no bajan de entrada los íconos de armas del piso (83 MB) ni los cuerpos de las invocaciones si la clase no
+    invoca (nigromante, druida y cazadora sí).
+  - El pintor del 3D (`motor/pintor_b.ts`): cada lienzo que pinta se copia exacto a uno de la página y la hoja a un arreglo de la
+    página (un objeto del iframe guardado en el juego mantiene viva toda su página: 140 MB que no bajaban); la página se suelta si nadie
+    pinta en 30 s (`__pintorBQueda`, `__pintorBOcioso`; antes suelta su WebGL, `__soltarGL` en pintar_b.html) y se vuelve a abrir sola.
+    En pintor.ts (líneas `/*sin huella*/`, no repinta a nadie) cada juego pintado se guarda en su propio registro apenas sale
+    (`clave§acc/dir`, la clave lleva la lista `__trozos`) y se lee con un cursor de a uno (`expandir`). El héroe horneado no calienta el
+    3D al entrar.
+  - Los lienzos de trabajo (`motor/lienzos.ts`) que son 4 veces más grandes que el pedido vuelven al tamaño del pedido; los trozos del
+    piso: los que se ven, su anillo y 6 más (antes 48 o más, con la luz avanzada tres lienzos de 1 MB cada uno).
+- **Falla con gracia**: sin importmap (Safari anterior a 16.4) o sin WebGL el 3D no arranca (`__pintorBMuerto` dice por qué) y el héroe
+  queda con lo horneado del diseño, sin «Forjando» para siempre; si el módulo del 3D falla al cargar se sabe enseguida (`__falloB`),
+  no a los 3 minutos. **Informe en pantalla** (`nucleo/fallos_pantalla.ts`, solo teléfono, `__sinAvisoFallos`): los errores que se
+  escapan van a `marca.fallos` y a un recuadro arriba con la versión, para sacarle foto; cada 5 s se anota la memoria (`marca.memoria`)
+  y una marca de abierto (`marca.viva`) que se borra al cerrar o esconder la página: si al abrir sigue ahí, avisa "La última vez el juego
+  se cerró de golpe" con la última foto de la memoria. Nada de la partida cambia.
+- **Compatibilidad de iOS**: el juego compila a es2022 (await de arriba: iOS 15), sin OffscreenCanvas, sin opciones de
+  createImageBitmap, IndexedDB solo en la página. El 3D pide importmap (16.4) y WebGL (three r160 todavía acepta WebGL 1).
+- **Medidas** (B, templario nivel 30; `est` = imágenes + lienzos + pila):
+  - Al abrir: imágenes 772 a 97 MB.
+  - Sin luz avanzada, 5 zonas, cambio de equipo pintado entero y 10 min jugando (`b_antes`, `b_ahora`): pila máxima 798 a 270 a 400 MB
+    (sin la copia de lo pintado), el iframe se suelta al terminar, est andando de 950 a 1.225 a unos 915 a 950 (las Llanuras 1.100 a 1.200).
+  - Con la luz avanzada (`IPHONE_GPU=1` finge la tarjeta del iPhone; `bgpu1`, `bgpu_ahora`): relieves 1.056 MB y creciendo a 450 a 570
+    acotados; imágenes andando unos 650 a 900.
+  - En el PC nada cambia (todo mira `memoriaJusta`).
+- **Lo que queda pesado**: (1) en una pelea grande con cuerpos grandes del B (el demonio alado, los jefes) lo que se dibuja en 4 s pasa
+  de 600 MB: los atlas del B mezclan los cuadros por alto y el demonio alado que camina hacia un lado toca 6 de sus 23 atlas. El arreglo
+  es empacar agrupado por rumbo (`AGRUPAR_B=rumbo` en empacar_b.py, 6 a 8 % más de atlas; simulado con `iph/simpack.py` del scratchpad:
+  la suma por rumbo de los monstruos baja de 3.017 a 1.337 MB, el demonio alado de 237 a 32): **no se corrió** porque cambia los 682 MB
+  del paquete en git y vuelve a comprimir el relieve con pérdida en otro lugar (cambia un poco la luz avanzada también en el PC).
+  (2) Con la luz avanzada encendida el B pide el triple de imágenes; si el iPhone se cierra, la luz Clásica es la salida. (3) Los
+  ~6.000 lienzos del héroe pintado (114 MB) cuentan en el tope de lienzos de iOS (un cuarto de la RAM en iOS nuevos, 384 MB en viejos).
+- Pruebas: `t3010_memoria_iphone.cjs <et> [b|actual]` (`ZONAS`, `EQUIPO`, `LARGA`, `IPHONE_GPU=1`, `BANDERAS=__memoriaTactilVieja` el
+  antes, `PC=1`; curvas en `/tmp/requiem-pruebas/iphone/<et>.json`) y `t3011_fallo_iphone.cjs` (sin importmap, error suelto, cierre de
+  golpe, nada en el PC). Nada se probó en un iPhone de verdad.

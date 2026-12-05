@@ -37,6 +37,15 @@ for id_ in sorted(os.listdir(CUADROS)):
             fn, fh = (os.path.join(CUADROS, id_, c['f'][:-4] + suf + '.png') for suf in ('_n', '_h'))
             if os.path.exists(fn) and os.path.exists(fh): rels[(acc, d, i)] = (Image.open(fn).convert('RGBA'), Image.open(fh).convert('RGBA'))
     orden = sorted(items, key=lambda it: -(it[3]['h'] or 0))
+    # (teléfono, 5 dic 2026) AGRUPAR_B=rumbo: los cuadros de un mismo rumbo (todas las acciones) juntos, los grupos del más alto al más bajo.
+    # Con todo mezclado por alto, un monstruo grande que camina y pega hacia un lado tocaba 6 a 16 atlas de 2048 (el demonio alado unos
+    # 240 MB decodificados por rumbo; 30 MB agrupado) y en el teléfono no se podía soltar nada en una pelea. Ocupa un 6 a 8 % más de atlas.
+    # Los cuadros salen iguales (el color va sin pérdida), pero el relieve con pérdida se vuelve a comprimir en otro lugar: cambia un poco.
+    # Sin la variable, lo de siempre. Simulado con el manifiesto de ahora: scratchpad de la sesión, iph/simpack.py
+    if os.environ.get('AGRUPAR_B') == 'rumbo':
+        alto = {}
+        for it in items: alto[it[1]] = max(alto.get(it[1], 0), it[3]['h'] or 0)
+        orden = sorted(items, key=lambda it: (-alto[it[1]], it[1], -(it[3]['h'] or 0)))
     hojas = []; pos = {}
     x = y = fila = 0; hoja = []
     for it in orden:

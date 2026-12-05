@@ -24,6 +24,7 @@ import { seguirTemplario, golpeTemplario, efectoTemplario, ocultoTemplario } fro
 import { seguirArcanista, golpeArcanista, efectoArcanista, ocultoArcanista, proyArcanista } from './arcanista';
 import { seguirBerserker, golpeBerserker, efectoBerserker, ocultoBerserker } from './berserker';
 import { seguirCazadora, golpeCazadora, efectoCazadora, ocultoCazadora } from './cazadora';
+import { seguirMonje, golpeMonje, efectoMonje, ocultoMonje } from './monje';
 import { seguirNigromante, golpeNigromante, efectoNigromante, ocultoNigromante } from './nigromante';
 
 type P = [number, number];
@@ -545,6 +546,7 @@ export function sinHorneado(e: Efecto): boolean {
   if (ocultoNigromante(e)) return true; // (los del nigromante: render/nigromante.ts)
   if (ocultoBerserker(e)) return true; // (los del berserker: render/berserker.ts)
   if (ocultoCazadora(e)) return true; // (los de la cazadora: render/cazadora.ts)
+  if (ocultoMonje(e)) return true; // (los del monje: render/monje.ts)
   if (e.id === 'salpicadura_sangre') return true;
   // (sexta pasada) la columna horneada del Coro de los sellos y del Ascenso del espíritu que nace en el héroe: aun detrás y a
   // menos de la mitad, sumada sobre la arena rodeaba la cabeza de blanco, y el castigo horneado dejaba su estrella blanca
@@ -658,6 +660,7 @@ function seguirMateria(j: Juego, dt: number) {
   seguirNigromante(j, dt); if (gp?.length) for (let i = gp.length - 1; i >= 0; i--) if (golpeNigromante(gp[i])) gp.splice(i, 1); for (const e of j.efectos as any[]) if (e.hab && !vistosHab.has(e) && e.t < 0.2 && efectoNigromante(j, e)) vistosHab.add(e); // (los del nigromante: render/nigromante.ts, `__nigromanteVieja` la apaga)
   seguirBerserker(j, dt); if (gp?.length) for (let i = gp.length - 1; i >= 0; i--) if (golpeBerserker(gp[i])) gp.splice(i, 1); for (const e of j.efectos as any[]) if (e.hab && !vistosHab.has(e) && e.t < 0.2 && efectoBerserker(j, e)) vistosHab.add(e); // (los del berserker: render/berserker.ts, `__berserkerVieja` la apaga)
   seguirCazadora(j, dt); if (gp?.length) for (let i = gp.length - 1; i >= 0; i--) if (golpeCazadora(gp[i])) gp.splice(i, 1); for (const e of j.efectos as any[]) if (e.hab && !vistosHab.has(e) && e.t < 0.2 && efectoCazadora(j, e)) vistosHab.add(e); // (los de la cazadora: render/cazadora.ts, `__cazadoraVieja` la apaga)
+  seguirMonje(j, dt); if (gp?.length) for (let i = gp.length - 1; i >= 0; i--) if (golpeMonje(gp[i])) gp.splice(i, 1); for (const e of j.efectos as any[]) if (e.hab && !vistosHab.has(e) && e.t < 0.2 && efectoMonje(j, e)) vistosHab.add(e); // (los del monje: render/monje.ts, `__monjeVieja` la apaga)
   if (gp?.length) { const k = Math.max(0.35, 1 / Math.sqrt(gp.length)); for (const ev of gp) if (!golpeTemplario(ev) && !golpeArcanista(ev)) materiaGolpe(ev, k); gp.length = 0; }
   for (const e of j.efectos as any[]) { if (!e.hab || vistosHab.has(e)) continue; vistosHab.add(e); if (e.t < 0.2 && !efectoTemplario(j, e) && !efectoArcanista(j, e)) materiaEfecto(j, e); }
   // (sexta pasada) la onda triple del Puño de dios: cada área, al caer, corre por el piso como un aro de rayo

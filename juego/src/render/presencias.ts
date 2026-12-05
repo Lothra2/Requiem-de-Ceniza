@@ -326,6 +326,7 @@ function estallidoBuff(j: Juego, est: EstBuff, id: string) {
   const h = j.heroe, x = h.x, y = h.y, p = est.p, def = HABS.get(id)?.definitiva;
   if ((globalThis as any).__heroeBerserker?.() && /^(grito_guerra|canto_remero|piel_hierro|cuerno_ancestros|pacto_herida)$/.test(id)) return; // (sus gritos y sus placas son de render/berserker.ts)
   if (id === 'caceria_salvaje' && heroeCazadora()) return; // (la Cacería de la cazadora suena con su cuerno: render/cazadora.ts)
+  if ((globalThis as any).__heroeMonje?.() && /^(cortina_viento|ojo_tifon|palma_serena|mantra_piedra|grulla|loto_dorado|ascenso_espiritu)$/.test(id)) return; // (los del monje: render/monje.ts)
   // las definitivas ya traen su golpe propio (poderes_vivos.ts): acá solo el canto y las motas
   for (let i = 0; i < 14 * KT(); i++) { const an = R() * 6.283, v = rnd(0.6, 1.8); mota(est.mota, x + Math.cos(an) * 0.2, y + Math.sin(an) * 0.2, rnd(10, 40), p, { vx: Math.cos(an) * v, vy: Math.sin(an) * v, d: rnd(0.6, 1.1) }); }
   if (def) return;

@@ -34,7 +34,10 @@ export function soltarMotorB() {
 }
 if (typeof window !== 'undefined') setInterval(() => {
   if (!ifr || !memoriaJusta() || G.__pintorBQueda) return;
-  if (performance.now() - ultimoUso > (G.__pintorBOcioso ?? 30) * 1000) soltarMotorB();
+  // (nadie pintando: ni el héroe, ni las poses, ni la carrera de 48)
+  const ahora = performance.now(), quieto = (G.__pintorBOcioso ?? 30) * 1000;
+  if (ahora - (G.__pintandoB ?? 0) < quieto || G.__posesB?.().ocupado || G.__carreraFina?.().ocupado) return;
+  if (ahora - ultimoUso > quieto) soltarMotorB();
 }, 5000);
 /** (teléfono) El lienzo que pinta el 3D nace en el documento del iframe: se copia a uno de la página (copia exacta) para poder soltar el iframe. */
 function adoptar(cv: HTMLCanvasElement | null | undefined): HTMLCanvasElement | null {
@@ -94,7 +97,9 @@ export function cuadroB(w: any, receta: any, i: number, dir: string, grados: num
   usar();
   if (w !== ifr?.contentWindow) throw new Error('el pintor del B se soltó'); // (teléfono: la página se soltó por ociosa; quien llama vuelve a pedir)
   const r = w.__cuadros(pd)[0];
-  if (r && memoriaJusta()) { r.cv = adoptar(r.cv); r.cvRel = adoptar(r.cvRel); r.cvAlt = adoptar(r.cvAlt); }
+  // (teléfono: también la hoja, que es un arreglo del iframe: cualquier objeto del iframe guardado en el juego mantiene viva toda su página,
+  // three.js y los modelos, aunque el iframe se haya quitado; medido: unos 140 MB de pila que no bajaban)
+  if (r && memoriaJusta()) { r.cv = adoptar(r.cv); r.cvRel = adoptar(r.cvRel); r.cvAlt = adoptar(r.cvAlt); if (r.hoja) r.hoja = Array.from(r.hoja as number[]); }
   // (relieve: la normal y el alto de cada punto, para que la luz avanzada le pegue al héroe pintado en vivo como a lo horneado;
   // `__bSinRelieve` lo apaga)
   return { cv: r?.cv ?? null, rel: r?.cvRel ?? null, alt: r?.cvAlt ?? null, w: r?.w ?? 0, h: r?.h ?? 0, ax: r?.ax ?? 0, ay: r?.ay ?? 0, hoja: r?.hoja ?? null };

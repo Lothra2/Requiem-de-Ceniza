@@ -5263,3 +5263,22 @@ conservan entera su materia de fuego y su brillo sumado (la columna de fuego, la
   redondos: los dos son de dibujo simple. La nube de la Granizada y del Trueno es de bocanadas redondas y se puede leer como de dibujo
   animado. Las raíces se leen como estacas de corteza de lejos. La Ira encimada pasa de 1 ms. En el sitio de la prueba los zombis tapan
   al héroe en los golpes de cerca (igual antes y ahora). Nada se oyó con oídos, nada se miró con tarjeta de verdad ni en un teléfono de verdad.
+
+## La ficha larga del objeto (6 dic 2026, rama `movimiento`)
+
+Rick (iPhone acostado y PC): con un raro, único, legendario o de conjunto lleno de afijos, huecos, bonos y la comparación, la ficha
+crecía más que la pantalla y los botones (Equipar, Vender, Mover...) quedaban fuera: no se podía equipar ni vender. Nada se guarda.
+`__fichaSinScroll` vuelve a todo lo de antes.
+
+- **Táctil** (`armarFicha`, `entradaFicha`, `dibujarFicha` en `ui/juego_ui.ts`): si entra, sale igual que antes. Si no, la ficha mide
+  lo que da la pantalla (8 de margen), los botones quedan fijos (en columna abajo a la derecha si la pantalla es apaisada, en filas
+  abajo si no) y siempre de 44 pt, la comparación va en una segunda columna si hay ancho, y el texto se desliza con el dedo (con
+  inercia) o la rueda, con barra de latón y velo en los cantos (`ui/ficha_scroll.ts`: `deslizar`, `marcoDesliz`; el estado vive en
+  `window.__deslizEstados`). Nuevo: tocar lo puesto con la mano vacía abre su ficha (Quitar, Mover; antes lo levantaba sin poder
+  leerlo), tocar algo del baúl abre la suya (A la bolsa, Mover) y con el baúl abierto la ficha de la bolsa trae «Al baúl».
+- **PC** (`tooltip` y `tooltipLargo` en `ui/comun.ts`): si no entra, la comparación va al lado, lo que hace el clic (precio, vender,
+  equipar) va en un pie fijo abajo y lo demás se desliza con la rueda con el puntero sobre el objeto (dice «Rueda del ratón: ver
+  más»). Va al costado del objeto. Ojo, de antes: `ui.encima` guarda la posición en puntos del panel, no de la pantalla, así que el
+  tooltip de lo del panel derecho sale del lado izquierdo de la pantalla (así era también el corto).
+- Ganchos: `__fichaGeo()`, `__ficha()`, `__desliz(id)` ('ficha' o 'tooltip'), `__tooltipGeo`. Prueba: `t3030_ficha_larga.cjs
+  [movil|ipad|pc|pc1080]` (`ANTES=1` las fotos de antes), capturas en `/tmp/requiem-pruebas/ficha_larga/<vista>/{antes,ahora}`.

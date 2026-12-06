@@ -15,6 +15,7 @@ import { iconoObjeto3D, iconoDeLoot, iconoDeArma } from '../../../src/engine/got
 import { aLoot, arma3dDe } from './loot';
 import { iconoArma3D } from '../../../src/engine/gotico/hud';
 import { iconoD2, lineasD2 } from './objetos_d2_ui';
+import { deslizar, marcoDesliz, sinScroll } from './ficha_scroll';
 
 export let IDI: 0 | 1 = 0;
 export const fijarIdioma = (i: 0 | 1) => { IDI = i; };
@@ -372,8 +373,13 @@ export function lineasObjeto(o: Objeto, h?: { nivel: number; fue: number; des: n
   if (o.lore) for (const l of envolver(TT(o.lore), 260, 12)) out.push([l, '#b09060']);
   return out;
 }
-export function tooltip(lineas: [string, string][], x: number, y: number, extra?: [string, string][]) {
-  const todas = extra ? [...lineas, ['', '#000'] as [string, string], ...extra] : lineas;
+export function tooltip(lineas: [string, string][], x: number, y: number, extra?: [string, string][], op: { pie?: [string, string][]; clave?: string } = {}) {
+  const pie = op.pie ?? [];
+  // (6 dic 2026) lo de siempre mientras entra en la pantalla; si no, la comparación al lado, el pie fijo abajo y el resto se
+  // desliza con la rueda (`tooltipLargo`). `__fichaSinScroll` lo deja crecer como antes.
+  const conPie = pie.length ? [...lineas, ...pie] : lineas;
+  const todas = extra ? [...conPie, ['', '#000'] as [string, string], ...extra] : conPie;
+  if (!sinScroll() && todas.length * 16 + 12 > LH - 8) { tooltipLargo(lineas, x, y, extra, pie, op.clave ?? (lineas[0]?.[0] ?? '')); return; }
   let w = 0; for (const [s] of todas) w = Math.max(w, ancho(s, 13));
   w += 24; const h = todas.length * 16 + 12;
   let tx = x - w / 2, ty = y - h - 10;
@@ -381,10 +387,58 @@ export function tooltip(lineas: [string, string][], x: number, y: number, extra?
   tx = Math.max(4, Math.min(LW - w - 4, tx)); ty = Math.max(4, Math.min(LH - h - 4, ty));
   // la ficha: fondo de piedra oscura, canto negro, filete de latón y cuatro remaches, el mismo lenguaje de los paneles
   tx = Math.round(tx); ty = Math.round(ty);
+  (window as any).__tooltipGeo = { x: tx, y: ty, w, h, largo: false, t: performance.now() };
+  fondoTooltip(tx, ty, w, h);
+  todas.forEach(([s, c], i) => texto(s, tx + w / 2, ty + 20 + i * 16, { color: c, alin: 'center', tam: 13 }));
+}
+function fondoTooltip(tx: number, ty: number, w: number, h: number) {
   ctx.fillStyle = 'rgba(10,8,7,0.95)'; ctx.fillRect(tx, ty, w, h);
   ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.strokeRect(tx - 0.5, ty - 0.5, w + 1, h + 1);
   ctx.strokeStyle = '#3a3630'; ctx.strokeRect(tx + 0.5, ty + 0.5, w - 1, h - 1);
   ctx.strokeStyle = '#7a6236'; ctx.strokeRect(tx + 2.5, ty + 2.5, w - 5, h - 5);
   ctx.fillStyle = '#c8a860'; for (const [qx, qy] of [[tx + 2, ty + 2], [tx + w - 4, ty + 2], [tx + 2, ty + h - 4], [tx + w - 4, ty + h - 4]]) ctx.fillRect(qx, qy, 2, 2);
-  todas.forEach(([s, c], i) => texto(s, tx + w / 2, ty + 20 + i * 16, { color: c, alin: 'center', tam: 13 }));
+}
+/**
+ * El tooltip que no entra (un legendario con todos sus afijos, huecos, conjunto y la comparación): la comparación va en una
+ * segunda columna al lado si hay ancho, el pie (lo que hace el clic) queda fijo abajo, y lo demás se desliza con la rueda
+ * del ratón (con el puntero sobre el objeto), con su barra y el velo en los cantos cortados. Va al costado del objeto.
+ */
+function tooltipLargo(lineas: [string, string][], x: number, y: number, extra: [string, string][] | undefined, pie: [string, string][], clave: string) {
+  const anchoDe = (l: [string, string][]) => { let w = 0; for (const [s] of l) w = Math.max(w, ancho(s, 13)); return w; };
+  const wA = anchoDe(lineas), wB = extra ? anchoDe(extra) : 0, wP = anchoDe(pie), BARRA = 12;
+  const dos = !!extra && wA + wB + 36 + 24 + BARRA <= LW - 8;
+  const cols: { l: [string, string][]; w: number }[] = dos ? [{ l: lineas, w: wA }, { l: extra!, w: wB }] : [{ l: extra ? [...lineas, ['', '#000'], ...extra] : lineas, w: Math.max(wA, wB) }];
+  const filas = Math.max(...cols.map((c) => c.l.length)), alto = filas * 16 + 4;
+  const ayuda: [string, string] = [T('Rueda del ratón: ver más', 'Mouse wheel: see more'), '#7a6a50'];
+  const pieT = [...pie];
+  const maxH = LH - 8, pieH0 = pieT.length * 16;
+  const corta = alto + 12 + pieH0 + (pieH0 ? 8 : 0) > maxH;
+  if (corta) pieT.push(ayuda);
+  const pieH = pieT.length * 16 + (pieT.length ? 8 : 0);
+  const vh = Math.min(alto, maxH - 12 - pieH);
+  const textoW = dos ? wA + 36 + wB : cols[0].w;
+  const w = Math.min(LW - 8, Math.max(textoW + 24 + (corta ? BARRA : 0), Math.max(wP, ancho(ayuda[0], 11)) + 24));
+  const h = vh + 12 + pieH;
+  // al costado del objeto (encima o debajo lo taparía entero)
+  let tx = x - 34 - w; if (tx < 4) tx = x + 34 + w <= LW - 4 ? x + 34 : Math.max(4, Math.min(LW - w - 4, x - w / 2));
+  const ty = Math.round(Math.max(4, Math.min(LH - h - 4, y - h / 2))); tx = Math.round(tx);
+  fondoTooltip(tx, ty, w, h);
+  (window as any).__tooltipGeo = { x: tx, y: ty, w, h, largo: true, dos, corta, pieY: ty + 6 + vh + 4, t: performance.now() };
+  const vista: [number, number, number, number] = [tx + 6, ty + 6, w - 12 - (corta ? BARRA : 0), vh];
+  const sy = deslizar('tooltip', clave, vista, alto, { rueda: true, siempreRueda: true, paso: 48 });
+  ctx.save(); ctx.beginPath(); ctx.rect(vista[0], vista[1], vista[2], vista[3]); ctx.clip();
+  let cx0 = tx + 12 + (w - 24 - (corta ? BARRA : 0) - textoW) / 2;
+  cols.forEach((c, k) => {
+    const cx = cx0 + c.w / 2;
+    c.l.forEach(([s, col], i) => { const yy = ty + 20 + i * 16 - sy; if (yy > vista[1] - 4 && yy < vista[1] + vh + 16) texto(s, cx, yy, { color: col, alin: 'center', tam: 13, max: c.w + 4 }); });
+    if (dos && k === 0) { ctx.fillStyle = '#3a3024'; ctx.fillRect(Math.round(cx0 + c.w + 18), vista[1] + 4, 1, Math.max(vh, Math.min(alto, vh)) - 8); }
+    cx0 += c.w + 36;
+  });
+  ctx.restore();
+  marcoDesliz(vista, alto, sy, [10, 8, 7], { bx: tx + w - 4 - BARRA + 3 });
+  if (pieT.length) {
+    const py = ty + 6 + vh + 4;
+    ctx.fillStyle = '#3a3024'; ctx.fillRect(tx + 10, py, w - 20, 1);
+    pieT.forEach(([s, c], i) => texto(s, tx + w / 2, py + 16 + i * 16, { color: c, alin: 'center', tam: s === ayuda[0] ? 11 : 13, max: w - 16 }));
+  }
 }

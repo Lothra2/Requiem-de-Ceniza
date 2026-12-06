@@ -12,6 +12,7 @@ import { iconoPixel } from './forja_habilidad';
 import { marcaNpc } from '../juego/historia';
 import { marcoForjado, botonForjado, barraInferior, orbe, zonasBarra, ladoOrbe, barraJefe, cursores, cartelMuerte, panelInventario, EQUIPO as EQUIPO_HUD, CELDA_INV, BOLSA as BOLSA_HUD, type ObjetoInv } from '../../../src/engine/gotico/hud';
 import { aLoot, arma3dDe } from './loot';
+import { deslizar, marcoDesliz, olvidarDesliz, sinScroll } from './ficha_scroll';
 import { texto, T, TT, IDI, marco, titulo, boton, dentro, icono, precalentarIconos, DEDO, dedoLocal, iconoThor, lineasObjeto, tooltip, cacheRaster, rasterACanvas, envolver, ancho, TITULO, FUENTE } from './comun';
 import { textoGotico } from './texto_gotico';
 import { dibujarSello } from './forja_menu';
@@ -46,7 +47,7 @@ export const ui = {
   elegirLado: 'izq' as 'izq' | 'der', /** El atajo que se está llenando desde la elección (clic derecho en una casilla), o -1. */ elegirAtajo: -1, ramaHab: 0, cofre: [] as EnBolsa[], encima: null as any, sobreUI: false,
   confirmar: null as null | { txt: string; si: () => void },
   /** Táctil: la ficha del objeto tocado en la tienda o la bolsa (comprar, equipar, mover... con botones aparte). */
-  ficha: null as null | { e: EnBolsa; tipo: 'tienda' | 'bolsa'; todos: EnBolsa[] },
+  ficha: null as null | { e: EnBolsa; tipo: 'tienda' | 'bolsa' | 'cofre' | 'equipo'; todos: EnBolsa[]; cas?: Casilla },
 };
 export const COFRE_W = 10, COFRE_H = 8;
 import { hud } from './hud_rects';
@@ -671,7 +672,11 @@ function panelInv(j: Juego, x: number, y: number, t: number) {
     if (dentro(ex, ey, e.w, e.h)) {
       if (ui.mano) { const ok = ranuraCasa(ui.mano, cas) && cumpleReq(h.d, h.c, ui.mano); ctx.strokeStyle = ok ? '#40ff40' : '#ff4040'; ctx.strokeRect(ex + 1, ey + 1, e.w - 2, e.h - 2); }
       else if (o) ui.encima = { o, x: ex + e.w / 2, y: ey, comparar: false };
-      if (E.clicIzq) { E.clicIzq = false; if (!clicEquipoD2(j, o, [ex, ey, e.w, e.h])) clicEquipo(j, cas); }
+      if (E.clicIzq) { E.clicIzq = false; if (!clicEquipoD2(j, o, [ex, ey, e.w, e.h])) {
+        // (6 dic 2026) en el táctil, tocar lo puesto con la mano vacía abre su ficha (antes no había cómo leerlo)
+        if (E.tactil && o && !ui.mano && !sinScroll()) { ui.ficha = { e: { o, x: 0, y: 0 }, tipo: 'equipo', todos: [], cas }; ui.ficha.todos.push(ui.ficha.e); olvidarDesliz('ficha'); ui.encima = null; Sonido.efecto('click'); }
+        else clicEquipo(j, cas);
+      } }
     }
   }
   { const ea = EQUIPO_HUD.find((e) => e.id === 'arma'); if (ea) pestanasArmas(j, x + ea.x, y + ea.y, ea.w); }
@@ -870,7 +875,7 @@ function rejillaObjetos(j: Juego, todos: EnBolsa[], x: number, y: number, cw: nu
   // (objetos de Diablo 2) con el modo identificar, el clic (o el toque) sobre la casilla identifica
   if (E.clicIzq && tipo === 'bolsa' && modoId()) { E.clicIzq = false; clicIzqBolsaD2(j, bajo, [x + bajo.x * C, y + bajo.y * C, bajo.o.w * C, bajo.o.h * C]); return; }
   // táctil: tocar un objeto de la tienda o de la bolsa abre su ficha (no compra ni lo levanta de un toque)
-  if (E.clicIzq && E.tactil && (tipo === 'tienda' || tipo === 'bolsa')) { E.clicIzq = false; ui.ficha = { e: bajo, tipo, todos }; ui.encima = null; Sonido.efecto('click'); return; }
+  if (E.clicIzq && E.tactil && (tipo === 'tienda' || tipo === 'bolsa' || (tipo === 'cofre' && !sinScroll()))) { E.clicIzq = false; ui.ficha = { e: bajo, tipo, todos }; olvidarDesliz('ficha'); ui.encima = null; Sonido.efecto('click'); return; }
   if (E.clicIzq) {
     E.clicIzq = false;
     if (tipo === 'tienda') { comprar(j, bajo); return; }
@@ -917,11 +922,13 @@ export function dibujarTooltipObjeto(j: Juego) {
   const e = ui.encima; if (!e || ui.mano) return;
   const h = j.heroe;
   const l = [...lineasObjeto(e.o, { nivel: h.d.nivel, fue: h.c.fue, des: h.c.des, clase: h.d.clase, conjuntos: h.c.conjuntos, genero: h.d.aspecto?.genero }), ...lineaCantidad(e.o)];
-  if (e.tienda) { const p = ui.tiendaTipo === 'vidente' ? precioApuesta(e.o) : precioCompra(e.o); l.push([`${T('Precio', 'Price')}: ${p.toLocaleString()} ${T('de oro', 'gold')}`, h.d.oro >= p ? '#e8c050' : '#ff4040']); }
-  else if (ui.izq === 'tienda') l.push([`${T('Clic derecho: vender por', 'Right click: sell for')} ${precioVenta(e.o)}`, '#e8c050']);
-  else if (e.bolsa && e.o.tipo === 'equipo' && ui.izq !== 'cofre') l.push([T('Clic derecho o doble clic: equipar', 'Right click or double click: equip'), '#a09070']);
-  else if (e.bolsa && e.o.tipo === 'pocion' && ui.izq !== 'cofre') l.push([T('Shift + clic: al cinturón', 'Shift + click: to belt'), '#a09070']);
-  tooltip(l, e.x, e.y, e.comparar ? comparacion(j, e.o) : undefined);
+  // (6 dic 2026) el precio y lo que hace el clic van al pie: si la ficha no entra, el pie queda fijo y lo demás se desliza
+  const pie: [string, string][] = [];
+  if (e.tienda) { const p = ui.tiendaTipo === 'vidente' ? precioApuesta(e.o) : precioCompra(e.o); pie.push([`${T('Precio', 'Price')}: ${p.toLocaleString()} ${T('de oro', 'gold')}`, h.d.oro >= p ? '#e8c050' : '#ff4040']); }
+  else if (ui.izq === 'tienda') pie.push([`${T('Clic derecho: vender por', 'Right click: sell for')} ${precioVenta(e.o)}`, '#e8c050']);
+  else if (e.bolsa && e.o.tipo === 'equipo' && ui.izq !== 'cofre') pie.push([T('Clic derecho o doble clic: equipar', 'Right click or double click: equip'), '#a09070']);
+  else if (e.bolsa && e.o.tipo === 'pocion' && ui.izq !== 'cofre') pie.push([T('Shift + clic: al cinturón', 'Shift + click: to belt'), '#a09070']);
+  tooltip(l, e.x, e.y, e.comparar ? comparacion(j, e.o) : undefined, { pie, clave: String(e.o.uid) });
 }
 /** Los renglones grandes de la comparación: daño por segundo (o de hechizos), defensa y vida, con ▲ o ▼. */
 function titularMejora(clase: string, m: Mejora): [string, string][] {
@@ -962,19 +969,35 @@ function comparacion(j: Juego, o: Objeto): [string, string][] | undefined {
   return extra;
 }
 
-// ---------------- ficha táctil del objeto (tienda y bolsa)
+// ---------------- ficha táctil del objeto (tienda, bolsa, baúl y lo puesto)
+// (6 dic 2026) Rick, en el iPhone acostado: un legendario con todos sus afijos, huecos, conjunto y la comparación hacía la ficha
+// tan alta que los botones (Equipar, Vender, Mover...) quedaban fuera de la pantalla. Ahora la ficha nunca pasa del alto de la
+// pantalla: los botones quedan fijos abajo (o en una columna al lado si la pantalla es baja y ancha), la comparación va en una
+// segunda columna si hay ancho, y el texto que no entra se desliza con el dedo (con inercia), con la rueda y una barra de latón.
+// Lo corto sale igual que antes. `__fichaSinScroll` vuelve a la ficha de antes.
 interface BotonFicha { txt: string; r: [number, number, number, number]; acc: () => void; color?: string }
-function armarFicha(j: Juego) {
+interface GeoFicha { x: number; y: number; w: number; hh: number; lh: number; cols: { l: [string, string][]; cx: number; w: number }[]; vista: [number, number, number, number]; alto: number; barra: boolean; sep?: number; botones: BotonFicha[]; o: Objeto }
+let fichaY = 0;
+const claveFicha = (f: NonNullable<typeof ui.ficha>) => `${f.tipo}:${f.e.o.uid}`;
+function armarFicha(j: Juego): GeoFicha {
   const f = ui.ficha!; const h = j.heroe, o = f.e.o;
   const l: [string, string][] = [...lineasObjeto(o, { nivel: h.d.nivel, fue: h.c.fue, des: h.c.des, clase: h.d.clase, conjuntos: h.c.conjuntos, genero: h.d.aspecto?.genero }), ...lineaCantidad(o)];
   if (f.tipo === 'tienda') { const p = ui.tiendaTipo === 'vidente' ? precioApuesta(o) : precioCompra(o); l.push([`${T('Precio', 'Price')}: ${p.toLocaleString()} ${T('de oro', 'gold')}`, h.d.oro >= p ? '#e8c050' : '#ff4040']); }
-  else if (ui.izq === 'tienda') l.push([`${T('Se vende por', 'Sells for')} ${precioVenta(o).toLocaleString()} ${T('de oro', 'gold')}`, '#e8c050']);
+  else if (ui.izq === 'tienda' && f.tipo === 'bolsa') l.push([`${T('Se vende por', 'Sells for')} ${precioVenta(o).toLocaleString()} ${T('de oro', 'gold')}`, '#e8c050']);
   const cmp = o.tipo === 'equipo' ? comparacion(j, o) : undefined;
   const todas = cmp ? [...l, ['', '#000'] as [string, string], ...cmp] : l;
   const quitar = () => { const i = f.todos.indexOf(f.e); if (i >= 0) f.todos.splice(i, 1); };
   const acc: { txt: string; fn: () => void; color?: string }[] = [];
   if (f.tipo === 'tienda') acc.push({ txt: T('Comprar', 'Buy'), fn: () => comprar(j, f.e), color: '#e8c050' });
-  else {
+  else if (f.tipo === 'cofre') {
+    acc.push({ txt: T('A la bolsa', 'To bag'), fn: () => { if (meterEnBolsa(h.d, o)) { quitar(); Sonido.efecto('objeto_cae', { vol: 0.5 }); } else { Sonido.efecto('negado'); msg(j, avisoVoz('bolsa_llena', ['No tengo lugar.', 'I have no room.']), '#ff8060'); } }, color: '#80e080' });
+    acc.push({ txt: T('Mover', 'Move'), fn: () => { quitar(); ui.mano = o; } });
+  } else if (f.tipo === 'equipo') {
+    const cas = f.cas!;
+    acc.push({ txt: T('Quitar', 'Unequip'), fn: () => { if (h.d.equipo[cas] !== o) return; if (meterEnBolsa(h.d, o)) { delete h.d.equipo[cas]; Sonido.efecto('equipar'); recalc(j); } else { Sonido.efecto('negado'); msg(j, avisoVoz('bolsa_llena', ['No tengo lugar.', 'I have no room.']), '#ff8060'); } } });
+    if (puedeIdentificarYa(j, o)) acc.push({ txt: T('Identificar', 'Identify'), fn: () => identificarYa(j, o, [W / 2 - 60, H / 2 - 30, 120, 60]), color: '#ffd070' });
+    acc.push({ txt: T('Mover', 'Move'), fn: () => { if (h.d.equipo[cas] === o) clicEquipo(j, cas); } });
+  } else {
     if (o.tipo === 'equipo' && ui.izq !== 'tienda' && ui.izq !== 'cofre') acc.push({ txt: T('Equipar', 'Equip'), fn: () => { equiparRapido(j, f.e, f.todos); }, color: '#80e080' });
     if (o.base === 'pergamino_portal') acc.push({ txt: T('Usar', 'Use'), fn: () => abrirPortal(j) });
     if (esOlvido(o)) acc.push({ txt: T('Usar', 'Use'), fn: () => { if (reinicioViejo() && !esCirio(o)) { quitar(); olvidar(j); } else usarOlvido(j, o, quitar); } });
@@ -983,30 +1006,71 @@ function armarFicha(j: Juego) {
     else if (esTomo(o) || esPergaminoId(o) || esRelicario(o) || esLanzable(o)) acc.push({ txt: esLanzable(o) ? T('Tirar', 'Throw') : esRelicario(o) ? T('Abrir', 'Open') : T('Identificar', 'Identify'), fn: () => { clicDerBolsaD2(j, f.e, f.todos); } });
     else if (o.tipo === 'pocion') acc.push({ txt: T('Beber', 'Drink'), fn: () => { beberPocion(j, o); if (cant(o) > 1) o.cantidad = cant(o) - 1; else quitar(); } });
     if (ui.izq === 'tienda') acc.push({ txt: T('Vender', 'Sell'), fn: () => { quitar(); ui.mano = o; venderMano(j); }, color: '#e8c050' });
+    if (ui.izq === 'cofre' && !(window as any).__fichaSinScroll) acc.push({ txt: T('Al baúl', 'To chest'), fn: () => { const p = lugarEn(ui.cofre, o, COFRE_W, COFRE_H); if (p) { quitar(); ui.cofre.push({ o, x: p[0], y: p[1] }); Sonido.efecto('objeto_cae', { vol: 0.5 }); } else { Sonido.efecto('negado'); msg(j, ['El baúl está lleno.', 'The chest is full.'], '#ff8060'); } }, color: '#80e080' });
     acc.push({ txt: T('Mover', 'Move'), fn: () => { quitar(); ui.mano = o; levantadoDe(f.e); } });
   }
   acc.push({ txt: T('Cerrar', 'Close'), fn: () => { /* nada */ } });
   let w = 0; for (const [s2] of todas) w = Math.max(w, ancho(s2, 14));
-  w = Math.min(W - 16, Math.max(w + 32, acc.length * Math.max(96, (window as any).__fichaChica ? 0 : Math.ceil(DEDO()) + 8) + 16));
+  const minB = Math.max(96, (window as any).__fichaChica ? 0 : Math.ceil(DEDO()) + 8);
+  w = Math.min(W - 16, Math.max(w + 32, acc.length * minB + 16));
   // (30 nov 2026) los botones de la ficha miden 44 pt en la pantalla de verdad (medían 34 en el teléfono); `__fichaChica` lo de antes
   const lh = 17, bh = (window as any).__fichaChica ? 44 : Math.max(44, Math.ceil(DEDO())), hh = todas.length * lh + 22 + bh + 12;
-  const x = Math.round(W / 2 - w / 2), y = Math.round(Math.max(8, Math.min(H - hh - 8, H / 2 - hh / 2)));
-  const bw = (w - 16 - (acc.length - 1) * 8) / acc.length;
-  const botones: BotonFicha[] = acc.map((a, i) => ({ txt: a.txt, r: [x + 8 + i * (bw + 8), y + hh - bh - 8, bw, bh], acc: a.fn, color: a.color }));
-  return { x, y, w, hh, todas, lh, botones, o };
+  const sinS = sinScroll();
+  if (sinS || hh <= H - 16) {
+    // lo de siempre: entra entero
+    const x = Math.round(W / 2 - w / 2), y = Math.round(Math.max(8, Math.min(H - hh - 8, H / 2 - hh / 2)));
+    const bw = (w - 16 - (acc.length - 1) * 8) / acc.length;
+    const botones: BotonFicha[] = acc.map((a, i) => ({ txt: a.txt, r: [x + 8 + i * (bw + 8), y + hh - bh - 8, bw, bh], acc: a.fn, color: a.color }));
+    return { x, y, w, hh, lh, cols: [{ l: todas, cx: x + w / 2, w: w - 16 }], vista: [x + 4, y + 8, w - 8, hh - bh - 24], alto: todas.length * lh + 4, barra: false, botones, o };
+  }
+  // no entra: la ficha mide lo que da la pantalla
+  const disp = H - 16, BARRA = 14, pad = 14;
+  const anchoDe = (q: [string, string][]) => { let m = 0; for (const [s2] of q) m = Math.max(m, ancho(s2, 14)); return m; };
+  let wBot = minB; for (const a of acc) wBot = Math.max(wBot, ancho(a.txt, 15) + 28);
+  // apaisada (el teléfono acostado): los botones en columna al costado, abajo, donde llega el pulgar
+  const lateral = W >= H * 1.25;
+  let bcols = 1; if (lateral && acc.length * (bh + 8) - 8 > disp - 16) bcols = 2;
+  const bfilasLat = Math.ceil(acc.length / bcols), botW = lateral ? bcols * wBot + (bcols - 1) * 8 : 0;
+  const textoMax = W - 16 - pad * 2 - BARRA - (lateral ? botW + 12 : 0);
+  const wA = anchoDe(l), wB = cmp ? anchoDe(cmp) : 0;
+  const dos = !!cmp && wA + wB + 30 <= textoMax;
+  const colsT: { l: [string, string][]; w: number }[] = dos ? [{ l, w: wA }, { l: cmp!, w: wB }] : [{ l: todas, w: Math.min(textoMax, anchoDe(todas)) }];
+  const textoW = dos ? wA + 30 + wB : colsT[0].w;
+  const filas = Math.max(...colsT.map((c) => c.l.length)), alto = filas * lh + 6;
+  // abajo: los botones en filas (si no entran en una), siempre a la vista
+  let porFila = acc.length, bfilas = 1;
+  let wCard = Math.min(W - 16, Math.max(textoW + pad * 2 + BARRA + (lateral ? botW + 12 : 0), lateral ? 0 : Math.min(W - 16, acc.length * minB + 16)));
+  if (!lateral) { porFila = Math.max(1, Math.min(acc.length, Math.floor((wCard - 16 + 8) / (minB + 8)))); bfilas = Math.ceil(acc.length / porFila); }
+  const pieH = lateral ? 0 : bfilas * (bh + 8) + 8;
+  const hCard = Math.min(disp, lateral ? Math.max(alto + 16, bfilasLat * (bh + 8) + 8) : alto + 16 + pieH);
+  const x = Math.round(W / 2 - wCard / 2), y = Math.round(Math.max(8, H / 2 - hCard / 2));
+  const vista: [number, number, number, number] = [x + pad - 6, y + 8, wCard - pad * 2 + 12 - BARRA - (lateral ? botW + 12 : 0), hCard - 16 - pieH];
+  const izqT = vista[0] + 6 + (vista[2] - 12 - textoW) / 2;
+  const cols = dos ? [{ l, cx: izqT + wA / 2, w: wA + 6 }, { l: cmp!, cx: izqT + wA + 30 + wB / 2, w: wB + 6 }] : [{ l: todas, cx: vista[0] + vista[2] / 2, w: vista[2] - 8 }];
+  const botones: BotonFicha[] = [];
+  if (lateral) {
+    const bx0 = x + wCard - 8 - botW, by0 = y + hCard - 8 - bfilasLat * (bh + 8) + 8;
+    acc.forEach((a, i) => { const c = Math.floor(i / bfilasLat), r = i % bfilasLat; botones.push({ txt: a.txt, r: [bx0 + c * (wBot + 8), by0 + r * (bh + 8), wBot, bh], acc: a.fn, color: a.color }); });
+  } else {
+    const bw = (wCard - 16 - (porFila - 1) * 8) / porFila;
+    acc.forEach((a, i) => { const r = Math.floor(i / porFila), c = i % porFila; botones.push({ txt: a.txt, r: [x + 8 + c * (bw + 8), y + hCard - pieH + 4 + r * (bh + 8), bw, bh], acc: a.fn, color: a.color }); });
+  }
+  return { x, y, w: wCard, hh: hCard, lh, cols, vista, alto, barra: alto > vista[3], sep: dos ? izqT + wA + 15 : undefined, botones, o };
 }
 (window as any).__ficha = () => (ui.ficha && (window as any).__juego ? armarFicha((window as any).__juego()).botones.map((q) => ({ txt: q.txt, r: q.r })) : null);
-/** Antes de los paneles: la ficha se queda con el toque (un botón, o fuera de la ficha la cierra). */
+(window as any).__fichaGeo = () => { if (!ui.ficha || !(window as any).__juego) return null; const g = armarFicha((window as any).__juego()); return { x: g.x, y: g.y, w: g.w, hh: g.hh, vista: g.vista, alto: g.alto, barra: g.barra, cols: g.cols.length, W, H, y0: fichaY }; };
+/** Antes de los paneles: la ficha se queda con el toque (un botón, arrastrar el texto, o fuera de la ficha la cierra). */
 export function entradaFicha(j: Juego) {
   if (!ui.ficha) return;
-  if (!ui.ficha.todos.includes(ui.ficha.e) || (ui.ficha.tipo === 'tienda' && ui.izq !== 'tienda')) { ui.ficha = null; return; }
+  if (!ui.ficha.todos.includes(ui.ficha.e) || (ui.ficha.tipo === 'tienda' && ui.izq !== 'tienda') || (ui.ficha.tipo === 'cofre' && ui.izq !== 'cofre') || (ui.ficha.tipo === 'equipo' && j.heroe.d.equipo[ui.ficha.cas!] !== ui.ficha.e.o)) { ui.ficha = null; return; }
   ui.sobreUI = true;
+  const f = armarFicha(j);
+  // primero los botones (están fuera del texto: nunca se deslizan)
+  if (E.clicIzq) { const b = f.botones.find((q) => dentro(q.r[0], q.r[1], q.r[2], q.r[3])); if (b) { E.clicIzq = false; Sonido.efecto('click'); ui.ficha = null; olvidarDesliz('ficha'); b.acc(); return; } }
+  fichaY = sinScroll() ? 0 : deslizar('ficha', claveFicha(ui.ficha), f.vista, f.alto, { toque: true, rueda: true, paso: f.lh * 3 });
   if (!E.clicIzq) return;
   E.clicIzq = false;
-  const f = armarFicha(j);
-  const b = f.botones.find((q) => dentro(q.r[0], q.r[1], q.r[2], q.r[3]));
-  if (b) { Sonido.efecto('click'); ui.ficha = null; b.acc(); }
-  else if (!dentro(f.x, f.y, f.w, f.hh)) ui.ficha = null;
+  if (!dentro(f.x, f.y, f.w, f.hh)) { ui.ficha = null; olvidarDesliz('ficha'); }
 }
 /** Después de los paneles: la ficha encima de todo. */
 export function dibujarFicha(j: Juego, t: number) {
@@ -1014,7 +1078,12 @@ export function dibujarFicha(j: Juego, t: number) {
   const f = armarFicha(j);
   ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(8,6,5,0.97)'; ctx.fillRect(f.x, f.y, f.w, f.hh); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.strokeRect(f.x + 1, f.y + 1, f.w - 2, f.hh - 2);
-  f.todas.forEach(([s2, c], i) => texto(s2, f.x + f.w / 2, f.y + 24 + i * f.lh, { color: c, alin: 'center', tam: 14 }));
+  const sy = f.barra ? fichaY : 0;
+  if (f.barra || f.cols.length > 1) { ctx.save(); ctx.beginPath(); ctx.rect(f.vista[0], f.vista[1], f.vista[2], f.vista[3]); ctx.clip(); }
+  for (const c of f.cols) c.l.forEach(([s2, col], i) => { const yy = f.y + 24 + i * f.lh - sy; if (yy > f.vista[1] - 4 && yy < f.vista[1] + f.vista[3] + 18) texto(s2, c.cx, yy, { color: col, alin: 'center', tam: 14, max: c.w }); });
+  if (f.sep !== undefined) { ctx.fillStyle = '#3a3024'; ctx.fillRect(Math.round(f.sep), f.vista[1] + 6, 1, f.vista[3] - 12); }
+  if (f.barra || f.cols.length > 1) ctx.restore();
+  if (f.barra) marcoDesliz(f.vista, f.alto, sy, [8, 6, 5], { ancho: E.tactil ? 6 : 5 });
   for (const b of f.botones) { boton(b.txt, b.r[0], b.r[1], b.r[2], b.r[3], { tam: 15, color: b.color }); }
   ctx.restore();
   void t;

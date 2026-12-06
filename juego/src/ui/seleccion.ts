@@ -93,6 +93,35 @@ export function luzFogataSprite(dx: number, dy: number, esc: number, t: number, 
     rim: { dir: [-0.2, -0.8, 0.6] as [number, number, number], color: [0.28, 0.36, 0.55] as [number, number, number], fuerza: a.rim ?? 0.12 },
   };
 }
+/**
+ * Modo B: qué horneado de cerca del 3D (muneco26, 21 o 14) y a cuántos puntos del aparato por punto, para que el héroe mida lo
+ * que mide el retrato del modo de siempre (la misma regla: el 55 % del alto, redondeado a puntos enteros) sin pasar de `tope`
+ * (de los pies a la frase, en puntos lógicos). Del 85 al 110 % de ese alto, el de puntos más finos; si ninguno, el más cercano (pasarse pesa más).
+ */
+function elegirB(clase: string, vista: number, hDisp: number, res: number, tope: number): { fs: Cuadro[]; esc: number; acc: string; alto: number } | null {
+  const r0 = cuadrosRetrato(clase, vista)[0], altoRet = r0?.ay ?? 180;
+  const meta = Math.min(tope, (Math.max(1, Math.round((hDisp * 0.55) / RETRATO_ALTO)) / res) * altoRet);
+  type Op = { fs: Cuadro[]; esc: number; acc: string; alto: number; n: number; err?: number };
+  let mejor = null as (Op & { err: number }) | null, menor = null as Op | null;
+  for (const acc of ['muneco26', 'muneco21', 'muneco14']) {
+    const fs = cuadrosHeroe(clase, acc, 'so'); if (!fs.length) continue;
+    const ay = Math.max(40, fs[0].ay);
+    for (let n = 1; n <= 8; n++) {
+      const alto = (ay * n) / res, c: Op = { fs, esc: n / res, acc, alto, n };
+      if (alto > Math.min(tope, meta * 1.12)) break;
+      const r = alto / meta, err = r < 1 ? 1 - r : (r - 1) * 1.5; // (pasarse pesa más que quedarse corto)
+      // dentro del 85 al 110 % del alto del retrato: el de puntos más finos (más detalle) y, a igual, el más cercano
+      if (r >= 0.85 && r <= 1.1 && (!mejor || n < mejor.n || (n === mejor.n && err < mejor.err))) mejor = { ...c, err };
+      if (!menor || err < (menor.err ?? 9)) menor = { ...c, err };
+    }
+  }
+  const el = mejor ?? menor;
+  if (el) { (window as any).__selB = { acc: el.acc, n: el.n, alto: Math.round(el.alto), meta: Math.round(meta), tope: Math.round(tope) }; return el; }
+  // ni el más chico entra a un punto por punto (pantalla muy baja): el más chico achicado justo al tope, nunca cortado
+  const fs = cuadrosHeroe(clase, 'muneco14', 'so'); if (!fs.length) return null;
+  const esc = tope / Math.max(40, fs[0].ay); (window as any).__selB = { acc: 'muneco14', n: esc * res, alto: Math.round(tope), meta: Math.round(meta), tope: Math.round(tope) };
+  return { fs, esc, acc: 'muneco14', alto: tope };
+}
 const USAR_SEL = false; // (la pose 'sel' encorvaba al héroe con los brazos cruzados y tapaba la mano: va la de retrato)
 /** Las partículas del aura en dos pasadas: `atras` se dibuja antes del héroe y la de adelante después. */
 function particulas(f: Ficha, cx: number, cy: number, dt: number, t: number, pasada: 'atras' | 'adelante') {
@@ -265,7 +294,12 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   const k = Math.min(1, (t - tCambio) * 3);
   const vista = nivelVista;
   // (prueba de movimiento B: el héroe del 3D horneado de cerca, el mismo que camina en el mundo, en vez del retrato)
-  const retB = (globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? cuadrosHeroe(c.id, 'muneco26', 'so') : [];
+  // (6 dic 2026, Rick en un iPhone grande: con la escala del retrato redondeada sobre el alto del 3D, que es un 12 % más alto que el
+  // retrato, la cazadora salía al doble, cortada arriba y borrosa. Ahora el horneado de cerca que a puntos enteros queda del alto del
+  // retrato del modo de siempre y entra entero bajo la frase; `__selBVieja` vuelve a lo de antes)
+  const esB = (globalThis as { __modoAnim?: string }).__modoAnim === 'b';
+  const pickB = esB && !(window as any).__selBVieja ? elegirB(c.id, vista, H * RES, RES, cy - ((angosto ? 84 : 96) + 16)) : null;
+  const retB = pickB ? pickB.fs : esB ? cuadrosHeroe(c.id, 'muneco26', 'so') : [];
   const ret = retB.length ? [] : cuadrosRetrato(c.id, vista);
   const esc = Math.min(1.3, (H * 0.56) / 240);
   let q: Cuadro | undefined = ret.length ? ret[cuadroPresentar(t - tCambio, ret.length)] : undefined;
@@ -279,7 +313,7 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
     q = sl[n < ent ? n : ent + ((n - ent) % (sl.length - ent))];
     escQ = 1; // la Forja lo hornea al tamaño final (unos 195 px): a ×1 exacto los píxeles quedan parejos
   }
-  if (!q && retB.length) { q = retB[Math.floor(t * 5.4) % retB.length]; escQ = Math.max(1, Math.round((H * RES * 0.55) / Math.max(60, q.ay))) / RES; }
+  if (!q && retB.length) { q = retB[Math.floor(t * 5.4) % retB.length]; escQ = pickB ? pickB.esc : Math.max(1, Math.round((H * RES * 0.55) / Math.max(60, q.ay))) / RES; }
   if (!q) { const fs = cuadrosHeroe(c.id, 'quieto', 'so'); q = fs[Math.floor(t * 6) % Math.max(1, fs.length)]; escQ = esc * 2.3; }
   // una sola sombra, la que tira la fogata: la silueta del mismo cuadro que se ve, echada en el piso hacia el lado
   // contrario al fuego, que se alarga y se acorta con la llama (antes eran dos sombras de luces distintas y ninguna

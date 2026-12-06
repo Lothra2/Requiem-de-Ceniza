@@ -5282,3 +5282,20 @@ crecía más que la pantalla y los botones (Equipar, Vender, Mover...) quedaban 
   tooltip de lo del panel derecho sale del lado izquierdo de la pantalla (así era también el corto).
 - Ganchos: `__fichaGeo()`, `__ficha()`, `__desliz(id)` ('ficha' o 'tooltip'), `__tooltipGeo`. Prueba: `t3030_ficha_larga.cjs
   [movil|ipad|pc|pc1080]` (`ANTES=1` las fotos de antes), capturas en `/tmp/requiem-pruebas/ficha_larga/<vista>/{antes,ahora}`.
+
+## El héroe de crear en el B, a su tamaño (6 dic 2026, rama `movimiento`)
+
+Rick en su iPhone acostado (`?modo=b`): la cazadora de la pantalla de crear salía gigante, cortada arriba y borrosa. La causa:
+`dibujarSeleccion` (ui/seleccion.ts) usaba en el B el horneado de cerca `muneco26` con la escala del retrato,
+`round(H × 0,55 / ay)`, sobre su alto (199 a 236 puntos, el retrato 175 a 185). En un iPhone grande (932 x 430 da H 551) las clases
+de ay de 202 o menos (cazadora, nigromante, monje, alquimista) pasaban de 1,49 a 1,5 y salían al doble (unos 400 de 551, con los
+pies en 0,7 H): la cabeza fuera de la pantalla. En el PC a 720 salían al doble todas, pegadas a la frase. Ahora `elegirB` elige entre
+`muneco26`, `muneco21` y `muneco14` y un número entero de puntos del aparato por punto para que el héroe mida lo que el retrato del
+modo de siempre (85 a 110 %, el de puntos más finos), nunca más que de los pies a la frase (si nada entra, el más chico achicado al
+tope). Queda casi siempre `muneco21` (a 1 en el teléfono, 2 en el PC a 720, 3 a 1080; arcanista y druida `muneco26` a 2 en 1080).
+`__selB` dice qué eligió, `__selBVieja` vuelve a lo de antes. La vigilia y la pestaña Aspecto ya entraban (el grande de la vigilia
+manda el alto), pero achicaban `muneco26` a K / 2,6 con vecino más cercano: ahora `accVigiliaB` toma el horneado de cerca que mejor
+llena K sin pasarse, a un punto por punto. El modo de siempre no cambia. Fotos (antes y ahora, `promax` es 932 x 430) en
+`/tmp/requiem-pruebas/seleccion_b/` (`lamina_{antes,ahora}_<vista>_b.png`, `cmp_vigilia.png`, `cmp_aspecto.png`).
+Flojo: en el teléfono el lienzo entero va a 1 punto por 2,34 del aparato (como el retrato del modo de siempre): nítido entre puntos
+del lienzo, no a puntos enteros del aparato. Nada se miró en un iPhone de verdad.

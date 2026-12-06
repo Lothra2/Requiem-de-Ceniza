@@ -115,6 +115,11 @@ export function cuadroVigilia(tc: number, gestoListo: boolean): { f: number; ges
 }
 
 /** K (el tamaño al que se pinta el grande) y d (puntos del aparato por punto suyo, entero) para `alto` puntos lógicos. */
+/** Modo B: el horneado de cerca del 3D (2,6, 2,1 o 1,4 veces el del juego) que mejor llena la K del grande sin pasarse. */
+function accVigiliaB(K: number): { acc: 'muneco26' | 'muneco21' | 'muneco14'; f: number } {
+  for (const [acc, f] of [['muneco26', 2.6], ['muneco21', 2.1], ['muneco14', 1.4]] as const) if (f <= K * 1.04) return { acc, f };
+  return { acc: 'muneco14', f: 1.4 };
+}
 function escalaGrande(alto: number, s: number) {
   // (redondeado: un poco más alto que el tope va a K tope y un punto por punto; recién pasando 1,5 veces, puntos dobles)
   const meta = alto * s, d = Math.max(1, Math.round(meta / (REF * KMAX)));
@@ -162,7 +167,10 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
   const want = cuadroVigilia(tc, gestoListo);
   const fd = want.gesto ? want.f : cercano(p, want.f, SEL_ENT, SEL_N);
   // (prueba de movimiento B: el héroe del 3D horneado de cerca, el mismo que camina en el mundo)
-  const bB = modoB() ? cuadrosB(hr, v.firmaMundo, 'muneco26', [0, 2, 4, 6, 8, 10]) : null, hayB = !!bB?.length, silB = pendienteB;
+  // (6 dic 2026: antes siempre muneco26 achicado a K / 2,6 con vecino más cercano, filas y columnas salteadas; ahora el horneado de cerca
+  // cuyo tamaño es el más cercano a K sin pasarse, a un punto por punto: nítido y nunca más grande. `__selBVieja` lo de antes)
+  const accB = (window as any).__selBVieja ? { acc: 'muneco26' as const, f: 2.6 } : accVigiliaB(K);
+  const bB = modoB() ? cuadrosB(hr, v.firmaMundo, accB.acc, [0, 2, 4, 6, 8, 10]) : null, hayB = !!bB?.length, silB = pendienteB;
   const q = hayB ? null : fd !== null ? cuadroV(p, fd) : null;
   // sin ningún cuadro del reposo todavía: el boceto (el arranque del reposo a media K, sale en un segundo)
   const qb = q || hayB ? null : bocetoV(p);
@@ -232,7 +240,7 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
       // la penumbra de la entrada: la silueta oscura que se va con la luz
       if (luzK < 1) { c.globalAlpha = (1 - luzK) * 0.94; c.drawImage(q.sil!, px - q.ax, py - q.ay); c.globalAlpha = 1; }
     } else if (hayB) {
-      const qB = bB![Math.floor(t * 5.4) % bB!.length], zz = K / 2.6;
+      const qB = bB![Math.floor(t * 5.4) % bB!.length], zz = !(window as any).__selBVieja && accB.f <= K * 1.04 ? 1 : K / accB.f;
       if (silB) dibujarTenido(c, qB, px, py, '#0a0708', 1, zz); // (mientras el 3D pinta su equipo: la silueta, no el de salida)
       else if (dibujar(c, qB, px, py, zz) && luzK < 1) { c.globalAlpha = (1 - luzK) * 0.94; dibujarTenido(c, qB, px, py, '#0a0708', 1, zz); c.globalAlpha = 1; }
     } else {

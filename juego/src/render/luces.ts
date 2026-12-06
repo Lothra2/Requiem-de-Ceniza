@@ -34,6 +34,7 @@ import { lucesArcanista, ocultoArcanista, proyArcanista, esArcanista, arcanistaV
 import { lucesBerserker, ocultoBerserker } from './berserker';
 import { lucesCazadora, ocultoCazadora, proyCazadora, rayoTrampaCazadora } from './cazadora';
 import { lucesMonje, ocultoMonje, proyMonje } from './monje';
+import { lucesAlquimista, ocultoAlquimista, proyAlquimista } from './alquimista';
 import { lucesNigromante, ocultoNigromante, proyNigromante } from './nigromante';
 import { luzPuas } from './puas';
 /** Las losas de púas de la zona (una vez por zona). */
@@ -179,6 +180,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     if (proyTemplario(p) || proyArcanista(p)) continue; // (las espadas, la saeta y el mazo del templario alumbran en render/templario.ts)
     if ((proyCazadora(p) || rayoTrampaCazadora(p)) && p.elem === 'rayo') continue; // (la jabalina y las chispas del pilar de la cazadora alumbran en render/cazadora.ts)
     if (proyMonje(p)) continue; // (render/monje.ts)
+    if (proyAlquimista(p)) continue; // (render/alquimista.ts)
     const LE = luzDe(p.efecto);
     if (p.salva && LE?.enVuelo) { const s = salvas.get(p.salva) ?? { x: 0, y: 0, n: 0, p }; s.x += p.x; s.y += p.y; s.n++; salvas.set(p.salva, s); }
   }
@@ -190,6 +192,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     if (proyTemplario(p) || proyArcanista(p)) continue;
     if ((proyCazadora(p) || rayoTrampaCazadora(p)) && p.elem === 'rayo') continue; // (la jabalina y las chispas del pilar de la cazadora alumbran en render/cazadora.ts)
     if (proyMonje(p)) continue; // (render/monje.ts)
+    if (proyAlquimista(p)) continue; // (render/alquimista.ts)
     const LE = luzDe(p.efecto);
     let x = p.x, y = p.y, rk = 1;
     if (p.salva && unaPorSalva.has(p.salva)) { if (hechas.has(p.salva)) continue; hechas.add(p.salva); const s = salvas.get(p.salva)!; x = s.x / s.n; y = s.y / s.n; rk = 1.3; }
@@ -217,6 +220,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (const lz of lucesBerserker(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/berserker.ts)
   for (const lz of lucesCazadora(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/cazadora.ts)
   for (const lz of lucesMonje(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/monje.ts)
+  for (const lz of lucesAlquimista(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/alquimista.ts)
   // fogonazo en la mano del héroe al lanzar
   for (const fg of ((j as any).fogonazos ?? []) as { t: number; dur: number; r: number; k: number; id: string }[]) {
     const q = Math.max(0, 1 - fg.t / fg.dur); if (q <= 0) continue;
@@ -233,6 +237,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     if (ocultoBerserker(e)) continue; // (render/berserker.ts: sus gritos y aterrizajes alumbran ahí)
     if (ocultoCazadora(e)) continue; // (render/cazadora.ts)
     if (ocultoMonje(e)) continue; // (render/monje.ts)
+    if (ocultoAlquimista(e)) continue; // (render/alquimista.ts)
     const [px, py] = aPant(e.x, e.y);
     if (!dentro(px, py, 300)) continue;
     { const hb = (e as any).hab; if ((hb === 'coro_sellos' || hb === 'ascenso_espiritu') && Math.hypot(e.x - j.heroe.x, e.y - j.heroe.y) < 0.6) { colH.add(idDe(e)); colH.add(idDe(e) + 'b'); } }

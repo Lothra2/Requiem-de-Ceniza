@@ -5092,3 +5092,172 @@ alcance, tiempos y la partida no cambian. **`__monjeVieja` vuelve a todo lo de a
   lado de los cinco rayos en corro. La Rodilla queda en 11 % de blanco sobre el blanco por el fuego de siempre (regla del fuego). El costo
   y el combo en video son de la segunda vuelta (lo nuevo suma la nova del eco y los cristales: sin medir aparte). Nada se oyó con oídos,
   nada se miró con tarjeta ni en un teléfono de verdad.
+
+## Poderes del alquimista rehechos (6 dic 2026, rama `movimiento`)
+
+Como el templario, la arcanista, el nigromante, la cazadora y el monje: a la escala del juego, en el modo B, el frasco que se tira era
+un punto de color de 4 puntos (`p.arco` en escena.ts), las nubes de veneno, de peste y de humo eran la misma nube verde horneada (la
+bomba de humo salía verde), el virote de escarcha pasaba con una lanza de hielo horneada gigante por encima del héroe, la torreta era la
+ballesta de trípode de siempre, los cuatro tragos (Destilado, Elixir, Tónico, Panacea) el mismo estallido de vidrio, y el Frasco helado,
+el de relámpago y la Tormenta de virotes lavaban a blanco (14,8, 20,3 y 13,5 % sobre el blanco o el héroe). Todo vive en
+`render/alquimista.ts` (pixel a puntos enteros, por capas: cuerpo oscuro, color, filo; lo que se repite se hornea una vez y se pega).
+Solo dibujo, luz y sonido: daño, alcance, tiempos y la partida no cambian. **`__alquimistaVieja` vuelve a todo lo de antes.** No toca
+`src/engine/gotico` ni el fuego de Doom: el virote de pólvora, el del dragón, la bomba ígnea, la de racimo y el gran crisol conservan su
+estallido, su piso que arde, su cometa y su brillo sumado de siempre; lo nuevo va encima (vidrio, quemadura, grietas al rojo, aceite,
+humo que sale cuando el fuego ya pasó su golpe, la columna de humo negro del crisol).
+
+- **Ganchos** (una línea cada uno, guardados por la clase del héroe): `poderes_vivos.ts` (`seguirAlquimista`, `golpeAlquimista`,
+  `efectoAlquimista`; `sinHorneado` con `ocultoAlquimista`), `escena.ts` (`proyectilAlquimista` justo después de `desdeMano`, antes del
+  punto de color de los frascos; `itemsAlquimista`), `energia.ts` y `luces.ts` (saltan lo oculto y los proyectiles que dibuja entero
+  este módulo; `lucesAlquimista`, contenidas), `peso_poder.ts` (`__tinteAlquimista`: la carga y el fogonazo de la mano del color hondo
+  del poder y tapando), `presencias.ts` (sin el estallido genérico de sus tragos, `__rimAlquimista` el canto hondo de su color mientras
+  dura el trago, y la torreta de la casa no se pinta: va la de relojería). Las áreas que deja el frasco de peste y la bomba de humo y el
+  bloque de hielo horneado del congelado (`pfx:fx_congelar`) no traen su poder: `seguir` se lo pone solo para el dibujo.
+- **La ballesta**: virotes de pixel (asta gruesa, punta de bodoque, aletas de cuero) en 32 rumbos que nacen en la mano del cuadro que se
+  ve. Cada uno con su carga: el perforante de acero con su estela larga (atraviesa: lo arrancado sale por delante, sin clavarse), el
+  lastrado con su bola de plomo (onda, polvo y dos surcos donde arrastra), la ampolla azul del de escarcha (revienta en vidrio, el aro de
+  hielo que brota a su radio, la escarcha y el agua), el saquito y la mecha que chisporrotea del de pólvora, la bobina de cobre con rayos
+  del de tormenta (un rayo a tierra y su quemadura en cada uno que atraviesa), el envenenado que gotea (el charco que burbujea) y el del
+  dragón con su corazón de brasa. Al pegar, el golpe de rayos de su color (más largos por donde siguió el virote), la onda y el virote que
+  queda clavado y tiembla. El de escarcha y el envenenado: el cometa de Doom de la casa lo pinta este módulo tal cual (`cometa`), sin la
+  lanza horneada que pasaba sobre el héroe.
+- **Los frascos**: el frasco de vidrio que gira en su arco con el líquido de su color, el brillo arriba a la izquierda, el corcho (la
+  mecha en los de fuego), su sombra en el piso que crece al bajar y lo que gotea (y mancha). Al romperse: el vidrio que salta y queda
+  brillando en el piso, lo derramado y su charco. Helado: el aro de hielo de prismas a su radio, la escarcha en estrella, la niebla fría,
+  el agua. Relámpago: rayos violetas a cada enemigo del radio y en estrella al piso, la quemadura, las grietas y la estática que queda.
+  Humo: la nube gris que se queda (no verde). Peste: la nube amarilla parda con sus moscas y el charco que hierve. Racimo: el frasco
+  enjaulado en latón y los cinco chicos (los chicos con menos encima). Gran crisol: el alambique con fajas de latón, el cráter, tres
+  ondas y la columna de humo negro.
+- **Las mezclas**: la nube tóxica de bocanadas de gas (centro lleno con su cara de luz y el borde que se deshace en trama Bayer, sin
+  contorno) que rueda a su radio sobre un charco hondo que burbujea; la lluvia ácida (la nube chata arriba, las gotas que caen y salpican,
+  el piso que se quema con su vaho); el miasma que se arrastra y se le pega a los pies de cada maldito (sin el humo morado con calavera).
+  Los tragos: Destilado, seis frascos chicos que nacen en corro (los de atrás detrás del héroe), se llenan de ámbar y entran; Elixir,
+  tres zarpazos en el piso, ondas y bocanadas de ámbar; Tónico, las limaduras que acuden, ocho tuercas que suben y se cierran sobre el
+  pecho con su golpe de latón y el anillo de placas a los pies mientras dura; Panacea, el icor negro que se derrama en hilos, el humo
+  negro en anillo, la fuente de icor y la sangre que vuelve. **La torreta** de relojería: tres patas de hierro con pie de latón, la
+  caldera de latón con fajas, remaches, manómetro y chimenea, la rueda dentada que gira y encima la ballesta que apunta, retrocede y
+  recarga su virote; al tirar echa vapor y chispas de latón; sus tiros son virotes.
+- **Sonidos** (sonda de t2996, cada `Sonido.efecto` con su hora): el vidrio que estalla en cada frasco (`hielo_impacto` agudo), el hielo,
+  el rayo y el trueno del de relámpago, la sombra del humo, el veneno de la nube y del miasma, el siseo de la lluvia cada segundo,
+  `transmutar` y la poción del Destilado, el trago amargo (`antidoto`) y el gruñido del Elixir, el metal y el bloqueo del Tónico, la
+  sombra y la explosión baja de la Panacea, el metal y la trampa al plantar la torreta, el metal grave del lastrado, el metal del
+  perforante. Nada nuevo de síntesis; nadie lo oyó con oídos.
+- **Pruebas** (siempre en el B: falla si `__modoAnim` no es `'b'` en algún cuadro, si la firma del equipo sale `base` o si el héroe no
+  queda pintado con lo suyo, `__fuenteVeraz.ult === 'propio'`): `t2996_alquimista.cjs <et> [pc|movil] [ids]` (copia de t2988: el
+  alquimista con la ballesta y el equipo raro fijo de `EQUIPO=/tmp/requiem-pruebas/alquimista/equipo.json`, el sitio a 34 casillas de
+  las salidas, frascos de sobra, la torreta a un lado; `COSTO=1`, `SOLO_COSTO=1`, `COMBO=1`, `DBG=1`) y `python3 t2996_lamina.py antes
+  ahora pc|movil` (`CERCA=ids`, `blanco <et> <vista>`). Ganchos: `__alquimistaPrueba`, `__medirAlquimista`, `__alquimistaMs`.
+- **Medidas** (6 dic 2026, en la nube, B comprobado en cada cuadro, el mismo equipo antes y ahora en sesiones nuevas a la par; antes con
+  `__alquimistaVieja`). Blanco (peor cuadro, héroe / blanco), PC antes y ahora: Frasco helado 4,3 / 14,8 a 0,6 / 0,1; Frasco de
+  relámpago 2,7 / 20,3 a 1,0 / 0,4; Tormenta de virotes 11,2 / 13,5 a 0,6 / 0,0; Tónico 5,1 a 0,6; Virote de tormenta blanco 10,7 a 0,0;
+  todos los que no son de fuego bajo 2 %. Los de fuego (regla del fuego, el brillo de la casa entero): la bomba de racimo sobre el héroe va de 1,9 a
+  24 % según la corrida (un frasquito del racimo cae al azar junto a él y revienta con el fuego de la casa), gran crisol 6,2 a 6,3. Costo (ms de JS por
+  cuadro del módulo, el poder relanzado cada 1,6 s, dos o tres encimados): 0,1 a 0,9 casi todos; Frasco helado 0,97, Frasco de peste
+  0,9, Bomba de racimo 1,28 (seis estallidos encimados). En táctil va la mitad de piezas (`KT`), sin medir en un teléfono.
+- Archivos en `/tmp/requiem-pruebas/alquimista/`: `lamina_pc_{1..5}.png` y `lamina_movil_{1..5}.png` (antes a la izquierda),
+  `cerca_pc.png` (Gran crisol, Frasco helado, Frasco de relámpago, Lluvia ácida, Virote del dragón y Torreta), `blanco_*.txt`,
+  `costo_pc.txt` y `costo2_pc.txt`, `combo_combo.mp4`.
+- Pasaron: tsc, t223 alquimista (24, 0 malos), t760 alquimista (24, sin errores), t440, t450, t500 y t1001.
+- **Segunda vuelta** (lo que el coordinador pidió): la **lluvia ácida** es una nube de tormenta chata y ancha (`nubeChataImg`: bocanadas
+  anchas, arriba oscuras y con la panza encendida de amarillo verdoso por donde cae la lluvia, el borde deshecho en trama y en jirones, y
+  algunas más chicas arriba en el medio que le dan alto), con jirones que se le van por el borde, más gotas, salpicaduras más anchas y el
+  piso quemado y el charco ácido más fuertes. El **frasco helado** pone el aro de prismas a su radio de verdad (se abren del centro al
+  borde en 0,18 s) y una banda de escarcha con agujas hacia afuera en ese mismo radio. Costo: `manchaP` horneaba un lienzo por cuadro
+  mientras la quemadura crecía (ahora de a octavos y seis formas), los prismas salen de un lienzo por alto de a cuatro puntos, los
+  frasquitos del racimo llevan menos, y menos aceite, vidrio y escombro. Con un poder activo a la vez (`INTERVALO=4000`): racimo 0,77,
+  frasco helado 0,71, lluvia ácida 0,67 y gran crisol 0,76 ms; relanzados cada 1,6 s y encimados, el racimo queda en 1,2 a 2 ms según
+  cuánto carguen la máquina las otras sesiones (la medida salta mucho). Lámina de los tres: `lamina_pc_cambios.png`.
+- **Flojo**: a la escala de la lámina los virotes y sus golpes se leen menos que el fogonazo blanco horneado de antes (que era blanco);
+  la nube de la lluvia ácida se lee algo a matas; las bocanadas del miasma son chatas; el Destilado trae además la llama horneada de la
+  casa por el piso (su elemento es fuego: se dejó); la bomba de racimo pasa de 1 ms con varias encimadas. Nada se oyó con oídos, nada se
+  miró con tarjeta ni en un teléfono de verdad.
+
+## Poderes del druida rehechos (6 dic 2026, rama `movimiento`)
+
+Como el templario, la arcanista, el nigromante, la cazadora, el berserker y el monje: a la escala del juego, en el modo B, el druida casi no
+tenía forma propia. Los poderes de raíz eran el horneado de enredaderas verdes con el humo morado y la calavera del maldito encima (la
+Enredadera), las Lanzas de raíz y la Raíz madre casi no dejaban nada, el Espíritu del roble no se veía, el Aliento del norte y el Relámpago
+dejaban 11 y 16 % de puntos casi blancos, la Granizada eran picos de hielo horneados en fila, el Rugido una mancha blanca y el Trueno del
+valle una sombra negra con un rayito arriba. Todo vive en `render/druida.ts` (pixel a puntos enteros, por capas: cuerpo oscuro, color,
+filo; lo que no cambia se hornea una vez y se pega). Solo dibujo, luz y sonido: daño, alcance, tiempos y la partida no cambian.
+**`__druidaVieja` vuelve a todo lo de antes.** No toca `src/engine/gotico` ni el fuego de Doom: la Grieta ardiente y la Ira de la estación
+conservan entera su materia de fuego y su brillo sumado (la columna de fuego, la explosión del meteoro); lo nuevo va encima.
+
+- **Ganchos** (una línea cada uno, solo con el druida): `poderes_vivos.ts` (`seguirDruida`, los golpes con `golpeDruida`, que devuelve
+  false en el golpe de la bestia sin poder, los cuervos y los de fuego para que su materia siga, los efectos con `efectoDruida`, y
+  `ocultoDruida` en `sinHorneado`, antes de mirar el `hab`: también oculta `pfx:fx_raices_atrapan` y `pfx:fx_congelar`, que escena.ts
+  echa sin `hab`), `energia.ts` y `luces.ts` (no revientan ni alumbran lo oculto ni el remolino; `lucesDruida` con `filoSuave`),
+  `escena.ts` (`proyectilDruida` y `itemsDruida`) y `peso_poder.ts` (`__tinteDruida`: el color hondo de cada poder en la mano, el núcleo y
+  el fogonazo tapan, como los del monje). Las áreas (Granizada, Trueno, Grieta, Raíz madre, Ira) ya traen su `hab` (lo pone
+  `resolverHabilidad`). Lo que se oculta de las invocaciones y del corro **no**: el torbellino de hojas de la llegada y la nube del corro se
+  quedan y lo nuevo va encima (sin ellos se veía menos que antes).
+- **Bestias**: el golpe del lobo son las fauces de dos mandíbulas que se cierran con sus dientes y la sangre en abanico que cae y mancha;
+  el del oso, tres garras curvas rojas en diagonal con su surco en el piso. La Mordida, las fauces grandes, la fuente de sangre y los
+  hilos que vuelven al lobo. El Zarpazo, cuatro garras enormes, el surco largo hacia adelante y la pisada que raja el piso (rajas
+  oscuras: las del color de la tierra no se leían en la arena). El Frenesí, fauces de plata que se alternan en cada dentellada y los
+  aullidos. Las formas: la Piel de lobo, la luna de plata detrás (a media luz), tres aullidos y el sello de la luna; la Piel de oso, la
+  pisada y el rugido; solo cuando se piden (el estallido de pelo y luz verde sigue siendo de presencias.ts). Llamar lobos, el sello de la
+  luna donde llega, la niebla de plata, los aullidos y las huellas que llegan desde el druida. El Oso espíritu, el sello de la garra, la
+  pisada, la columna de polvo y el rugido. Los Cuervos, el remolino de plumas negras que sale del druida y el chillido. El **Rugido
+  primigenio**, tres rugidos en anillo a su radio, cuatro zarpazos en cruz que rajan el aire, la tierra que se levanta en púas de tierra
+  en corro, ondas, grietas y polvo (se probó una cabeza de oso espectral encima: se leía como un osito de peluche y después como un
+  hidrante, se sacó).
+- **Tormenta**: el Aliento del norte es niebla helada en volutas alrededor de un cristal que gira (sin la bola blanca), y al pegar escarcha
+  y cristales de pie. El Relámpago de cañada usa los arcos `suave` de la casa (alma celeste, tapan) y el cuerpo sacudido a media luz
+  (`__electroSuave`, como la arcanista) con la marca en estrella en el piso. La **Granizada**: la nube negra de bocanadas desparejas con su
+  sombra, el granizo de verdad (piedras que caen, rebotan y quedan un rato), las rayas que caen y la escarcha. El **Trueno del valle**:
+  la misma nube y cada rayo baja de ella y se clava con su marca, grietas azules, polvo y trueno. El Remolino de polvo: un embudo oscuro
+  con anillos de viento que giran (la mitad de atrás oscura, la de adelante clara) y lo que levanta, con su rastro en el piso. La
+  Galerna: bandas de nieve que giran alrededor del druida mientras dura y escarcha en el piso. La Grieta ardiente: el abismo que se abre
+  con el labio de piedra y la lava adentro (sumada), basalto que salta y brasas, encima de su fuego de siempre. La **Ira de la estación**:
+  cada roca de basalto con grietas de lava cae del cielo con su cola de fuego y su sombra que crece, y al pegar el cráter, el basalto,
+  las brasas y un charco del fuego de Doom de la casa (`prender`) además de la explosión de siempre. El congelado del druida (la Galerna,
+  el Aliento, el granizo) ya no lleva el bloque blanco horneado: le crece hielo en los pies y escarcha.
+- **Raíces**: las lanzas de raíz son púas curvas de corteza con su contorno, el filo, anillos y espinas, que asoman del piso (`pegaRaiz`:
+  la raíz entera horneada, recortada a lo que asoma). Lanzas de raíz, dos anillos alrededor del druida; Enredadera, el sello de la raíz,
+  un corro de raíces y las raíces enroscadas en los pies de cada atrapado mientras dura (sin el humo morado: `sinHumo`); Raíz madre, la
+  mancha envenenada con grietas verdes y la raíz que sale en arco, se retuerce y se hunde una y otra vez; Despertar del bosque, la
+  erupción de terrones donde sale el árbol y dos olas de raíces en corro a su radio con todos enredados. La Zarza que gira con espinas y
+  gotea (encima del cometa verde de la casa), y al pegar las espinas, la savia y tres raíces chicas. La Piel de corteza, las placas que
+  vuelan y se le cierran encima. El Espíritu del roble, el roble fantasma detrás del druida mientras dura el aura. El corro de hongos,
+  el sello del hongo al plantarlo y, al saltar, la nube de esporas que se abre y sube.
+- **Sonidos** (sonda de t2992 en `<id>_sonidos.json`): el de cada poder sigue al lanzar; además desgarro en la Mordida, el Zarpazo y cada
+  dentellada del Frenesí, el golpe sordo de tierra (la explosión grave y baja: ojo, 'tierra' y 'piedra' son pasos y por
+  `Sonido.efecto` suenan a un pitido genérico; el monje los usa) en la pisada, las raíces y el rugido, hielo en el granizo (cada 0,28 s) y
+  la galerna, trueno en cada rayo del Trueno del valle, fuego al abrirse la grieta, bloqueo y tierra al cerrarse la corteza, veneno y
+  chapoteo al reventar el corro, chillido en los cuervos y al llegar los lobos. Nada nuevo de síntesis; nadie lo oyó con oídos.
+- **Pruebas** (siempre en el B: falla si `__modoAnim` no es `'b'` en algún cuadro, si la firma del equipo sale `base` o si el héroe no queda
+  pintado con lo suyo, `__fuenteVeraz.ult === 'propio'`): `t2992_druida.cjs <et> [pc|movil] [ids]` (copia de t2988 con las trampas de
+  t2976: el druida con el equipo raro de `EQUIPO=/tmp/requiem-pruebas/druida/equipo.json`, báculo de raíz negra; `ataque_lobo` y
+  `ataque_oso` son el golpe en forma; los de forma se lanzan ya transformados; el corro se planta delante del blanco y un zombi lo pisa; el
+  aura se apaga entre poderes; `VARIOS='antes:__druidaVieja;ahora:'`, `COSTO=1`, `SOLO_COSTO=1`, `PARTES=1`, `COMBO=1`) y las láminas
+  con `python3 t2992_lamina.py antes ahora pc|movil` (`CERCA=ids`, `blanco <et> <vista>`). Ganchos: `__druidaFx`, `__druidaPrueba`,
+  `__medirDruida`, `__druidaMs`, `__druidaKind`.
+- **Medidas** (6 dic 2026, la nube cargada, B comprobado en cada cuadro, antes y ahora en la misma sesión con `VARIOS`). Blanco, el peor
+  cuadro de puntos casi blancos (héroe / blanco), PC antes y ahora: Ira 16,7 / 31,3 a 6,3 / 30,9 (es fuego: su explosión de siempre se
+  queda); Aliento 10,7 / 7,5 a 2,7 / 0,2; Relámpago 8,6 / 19,4 a 2,3 / 4,5; Granizada 2,6 / 16,6 a 1,8 / 0,0; Galerna 5,9 / 12,7 a 2,4 /
+  1,0; Corro 2,3 / 7,9 a 1,3 / 1,2; Rugido 6,2 / 1,5 a 3,4 / 0,8; Despertar 5,6 / 3,2 a 1,6 / 1,1; Lanzas 4,7 / 0,6 a 1,5 / 0,5; Frenesí
+  3,6 / 6,1 a 1,0 / 2,7; Zarpazo 1,6 / 5,3 a 0,7 / 1,6; Grieta 1,6 / 26,9 a 1,8 / 23,9 (fuego); los demás bajo 5 (la Zarza 4,8 / 2,7,
+  por el cometa verde de la casa, que se quedó). Teléfono: todo bajo 5,1 salvo la Ira (2,4 / 12,6) y la Grieta (0,2 / 22): fuego. Costo en
+  `/tmp/requiem-pruebas/druida/costo_pc.txt`: con un poder activo a la vez de 0,3 a 1,3 ms (la Ira y la Raíz madre arriba de 1); relanzado
+  cada 1,6 s con dos o tres encimados, 0,1 a 2 ms (las Lanzas llegaron a 3 en una corrida con otra sesión a la par). Lo caro era rehornear
+  las raíces en cada alto (ahora `pegaRaiz`), las grietas de semilla única (ahora ocho formas por tamaño, `grs`), la sombra de la roca que
+  crecía punto a punto y su cola de fuego (ahora horneada).
+- **Segunda vuelta** (el coordinador rebotó tres): el **Trueno del valle** usa el relámpago de pixel de la casa (`arco_cadena` con `cielo`,
+  el de la Tempestad, `suave`) que cae de una nube de tormenta grande horneada (`nubeImg`: bocanadas anchas con su canto, más oscura
+  abajo, jirones que cuelgan, y el canto de abajo encendido de azul cuando cae cada rayo), centrada en el punto pedido; los rayos
+  ondulados de antes se leían de caricatura. La **Granizada**: la misma nube, ancha y baja sobre su radio, granizo más tupido y grande que
+  se lee cayendo y rebotando, y el hielo que queda a su radio (cristales altos en corro, escarcha y una onda). El **Rugido primigenio**: las
+  púas son lajas de roca (`piedraImg`, piedra en cuña facetada parda y gris con el canto claro y tierra al pie) en dos anillos y polvo; los
+  cuatro zarpazos en cruz se sacaron (rojos y blancos curvos, parecían bastones de caramelo). Blanco (héroe / blanco), PC antes y ahora:
+  Trueno 3,8 / 4,7 a 2,1 / 1,2; Granizada 3,5 / 2,5 a 1,6 / 0,0; Rugido 5,3 / 1,1 a 2,9 / 0,7; teléfono bajo 1,2. Láminas de los tres:
+  `lamina_pc_tres.png`. t223 y t760 druida otra vez sin errores.
+- Archivos en `/tmp/requiem-pruebas/druida/`: `lamina_pc_{1..4}.png` y `lamina_movil_{1..4}.png` (cada poder y los tres golpes, tres
+  cuadros alrededor del golpe, antes a la izquierda), `cerca_pc.png` (Despertar, Rugido, Ira, Granizada, Raíz madre y Trueno al doble),
+  `blanco_{antes,ahora}_{pc,movil}.txt`, `costo_pc.txt`, `combo_ahora.mp4`.
+- **Flojo**: el golpe con el bastón (sin forma), las dos formas y el Oso espíritu cambiaron poco (la transformación de presencias.ts y el
+  torbellino de hojas de la llegada siguen mandando). El Remolino de polvo se lee como remolino en movimiento pero en un cuadro suelto es
+  una columna de puntos. La luna de la Piel de lobo es un disco de frente (a media luz) y el Espíritu del roble un roble de bultos
+  redondos: los dos son de dibujo simple. La nube de la Granizada y del Trueno es de bocanadas redondas y se puede leer como de dibujo
+  animado. Las raíces se leen como estacas de corteza de lejos. La Ira encimada pasa de 1 ms. En el sitio de la prueba los zombis tapan
+  al héroe en los golpes de cerca (igual antes y ahora). Nada se oyó con oídos, nada se miró con tarjeta de verdad ni en un teléfono de verdad.

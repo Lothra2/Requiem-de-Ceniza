@@ -89,6 +89,7 @@ import { proyectilNigromante, itemsNigromante } from './nigromante';
 import { itemsBerserker } from './berserker';
 import { proyectilCazadora, itemsCazadora, halconCazadora, marcaCazadora, tinteGolpeCazadora } from './cazadora';
 import { proyectilMonje, itemsMonje } from './monje';
+import { proyectilAlquimista, itemsAlquimista } from './alquimista';
 import { pesoHeroe, dibujarGolpesPoder, desdeMano, lujoArma, posturaPoder, alfaNacer } from './peso_poder';
 import { tramoCabeza } from './tramo_b';
 import { posePoder } from './poses_b';
@@ -711,6 +712,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   const dibujarProyectil = (p: (typeof j.proyectiles)[number]) => {
     // (el peso de los poderes: lo lanzado nace en la mano del cuadro que se ve, render/peso_poder.ts)
     const [px, py] = desdeMano(j, p, ...aPant(p.x, p.y));
+    if (proyectilAlquimista(ctx, p, px, py)) return; // (los virotes y los frascos del alquimista, render/alquimista.ts)
     if (p.arco) { const [ax, ay] = [px, py - p.z * 1.2]; ctx.fillStyle = p.elem === 'frio' ? '#a0e0ff' : p.elem === 'veneno' ? '#80ff60' : '#ffa040'; ctx.beginPath(); ctx.arc(ax, ay, 4, 0, Math.PI * 2); ctx.fill(); return; }
     const id = p.efecto;
     // los hechizos lanzados arden en vivo (cometas de fuego de Doom); flechas y virotes llevan además su sprite
@@ -747,6 +749,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsBerserker(ctx, j, aPant)) items.push(it); // (render/berserker.ts)
   for (const it of itemsCazadora(ctx, j, aPant)) items.push(it); // (render/cazadora.ts)
   for (const it of itemsMonje(ctx, j, aPant)) items.push(it); // (render/monje.ts)
+  for (const it of itemsAlquimista(ctx, j, aPant)) items.push(it); // (render/alquimista.ts)
   for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
   tajoPend = null;
   // el tajo del héroe va justo después de su cuerpo (lo de delante, un muro o una columna, lo tapa) salvo sobre los

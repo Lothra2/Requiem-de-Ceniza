@@ -14,6 +14,7 @@ import { ocultoTemplario, proyTemplario } from './templario';
 import { ocultoArcanista, proyArcanista } from './arcanista';
 import { ocultoCazadora, proyCazadora, flechaCasaCazadora } from './cazadora';
 import { ocultoMonje, proyMonje } from './monje';
+import { ocultoAlquimista, proyAlquimista } from './alquimista';
 import { ocultoBerserker } from './berserker';
 import { ocultoNigromante, proyNigromante } from './nigromante';
 import { HABILIDADES } from '../datos/clases';
@@ -91,6 +92,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     if (ocultoBerserker(e)) continue; // (render/berserker.ts)
     if (ocultoCazadora(e)) continue; // (render/cazadora.ts)
     if (ocultoMonje(e)) continue; // (render/monje.ts)
+    if (ocultoAlquimista(e)) continue; // (render/alquimista.ts)
     if (e.t > 0.25 || SIN_ESTALLIDO.test(e.id) || ocultoTemplario(e) || ocultoArcanista(e)) continue;
     const esc = Math.max(0.5, Math.min(2.4, e.escala ?? 1)), meta = LUZ_EFECTO[e.id] as any;
     // (quinta pasada: el golpe cuerpo a cuerpo de un poder ya revienta con su materia, la onda del puño o la media luna, en
@@ -142,6 +144,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     if (p.arco || proyTemplario(p) || proyArcanista(p)) continue;
     if (proyCazadora(p) && !flechaCasaCazadora(p)) continue; // (las flechas de la cazadora llevan su estela; las de fuego, la certera, la de rastro y la helada, la de siempre: render/cazadora.ts)
     if (proyMonje(p)) continue; // (render/monje.ts)
+    if (proyAlquimista(p)) continue; // (render/alquimista.ts)
     let es = estelas.get(p); if (!es) { es = { p: [], c: colorDe(p.efecto, p.elem) }; estelas.set(p, es); }
     es.p.push([p.x, p.y, p.z ?? 20]); if (es.p.length > 9) es.p.shift();
     if (dt > 0 && R() < dt * (E.tactil ? 14 : 30) && chispas.length < 380) chispas.push({ x: p.x, y: p.y, z: (p.z ?? 20) + 4, vx: -p.vx * 0.08 + (R() - 0.5), vy: -p.vy * 0.08 + (R() - 0.5), vz: 10 + R() * 30, t: 0, d: 0.3 + R() * 0.35, c: es.c, s: 2, reb: 0 });

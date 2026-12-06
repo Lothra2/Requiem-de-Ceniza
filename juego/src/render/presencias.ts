@@ -327,6 +327,7 @@ function estallidoBuff(j: Juego, est: EstBuff, id: string) {
   if ((globalThis as any).__heroeBerserker?.() && /^(grito_guerra|canto_remero|piel_hierro|cuerno_ancestros|pacto_herida|ira_jarl)$/.test(id)) return; // (sus gritos, sus placas y la furia del jarl son de render/berserker.ts)
   if (id === 'caceria_salvaje' && heroeCazadora()) return; // (la Cacería de la cazadora suena con su cuerno: render/cazadora.ts)
   if ((globalThis as any).__heroeMonje?.() && /^(cortina_viento|ojo_tifon|palma_serena|mantra_piedra|grulla|loto_dorado|ascenso_espiritu)$/.test(id)) return; // (los del monje: render/monje.ts)
+  if ((globalThis as any).__heroeAlquimista?.() && /^(destilar|elixir|tonico_hierro|panacea_negra)$/.test(id)) return; // (los tragos del alquimista: render/alquimista.ts)
   // las definitivas ya traen su golpe propio (poderes_vivos.ts): acá solo el canto y las motas
   for (let i = 0; i < 14 * KT(); i++) { const an = R() * 6.283, v = rnd(0.6, 1.8); mota(est.mota, x + Math.cos(an) * 0.2, y + Math.sin(an) * 0.2, rnd(10, 40), p, { vx: Math.cos(an) * v, vy: Math.sin(an) * v, d: rnd(0.6, 1.1) }); }
   if (def) return;
@@ -355,6 +356,7 @@ function estallidoBuff(j: Juego, est: EstBuff, id: string) {
 export function rimHeroe(j: Juego): [RGB, number] | null {
   if (!presenciasVivas()) return null;
   { const rb = (globalThis as any).__rimBerserker?.(j); if (rb !== undefined) return rb; } // (el berserker con la Ira o la Piel: el canto hondo, render/berserker.ts)
+  { const ra = (globalThis as any).__rimAlquimista?.(j); if (ra !== undefined) return ra; } // (los tragos del alquimista: el canto hondo de su color, render/alquimista.ts)
   const ahora = j.t; let mejor: [RGB, number] | null = null, tMax = -1;
   for (const [k, b] of Object.entries(j.heroe.buffs)) { if (b.t > 9000) continue; const est = BUFF[k]; if (!est) continue; if (formasVivas() && k.startsWith('forma_')) continue; // (la bestia ya dice la forma: sin canto)
     // la última que se pidió manda el color; las que tienen canto propio (rim) se ven más
@@ -508,6 +510,7 @@ function dibTrampa(ctx: CanvasRenderingContext2D, j: Juego, tr: any, est: string
   ctx.save(); ctx.imageSmoothingEnabled = false;
   switch (est) {
     case 'torreta': {
+      if ((globalThis as any).__heroeAlquimista?.()) break; // (la torreta de relojería del alquimista: render/alquimista.ts)
       // ballesta de torreta: trípode de madera, caja de hierro con remaches, los brazos del arco que apuntan al blanco
       const ang: number = tr.ang ?? 0.6, [sx, sy] = (() => { const ux = Math.cos(ang), uy = Math.sin(ang), x = ux - uy, y = (ux + uy) / 2, l = Math.hypot(x, y) || 1; return [x / l, y / l]; })();
       const ret = tr.tiro !== undefined ? Math.max(0, 1 - (j.t - tr.tiro) / 0.12) : 0, se = vida < 0.5 ? Math.max(0, vida / 0.5) : 1, alto = Math.round(18 * nace * se);

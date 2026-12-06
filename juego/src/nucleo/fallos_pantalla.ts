@@ -41,7 +41,8 @@ export function avisoFallo(donde: string, m: string, pila = '') { mostrar('Fallo
 /** Lo que no es un fallo del juego (el audio sin permiso, una descarga cortada, un script de otro dominio). */
 const ruido = (m: string) => /NotAllowedError|AbortError|play\(\)|The operation was aborted|^Script error\.?$|ResizeObserver/i.test(m);
 function anotar(donde: string, e: any) {
-  if (ruido(String(e?.name ?? '') + ' ' + String(e?.message ?? e ?? ''))) return;
+  // (el nombre y el mensaje por separado: juntos, con el nombre vacío, " Script error." no casaba con ^Script y salía el recuadro en el iPhone)
+  if (ruido(String(e?.name ?? '')) || ruido(String(e?.message ?? e ?? '').trim())) return;
   const m = String(e?.message ?? e ?? '').slice(0, 160), pila = String(e?.stack ?? '').split('\n').slice(1, 3).map((l) => l.trim().replace(/\(.*\/(.*?):(\d+):\d+\)/, '$1:$2')).join(' < ');
   const a = leerJ('marca.fallos', []); a.push({ v: ver(), f: new Date().toISOString(), donde, zona: G.__juego?.()?.zona?.id, m, pila, mem: { ...foto() } }); escribirJ('marca.fallos', a.slice(-12));
   avisoFallo(donde, m, pila);

@@ -33,15 +33,15 @@ const LARGOS = { puno_dios: 50, ojo_tifon: 56, ascenso_espiritu: 56, mil_palmas:
   console.log('arma', await p.evaluate(() => window.__armaMonje));
   { const t0 = Date.now(); let r = null; for (let i = 0; i < (process.env.RAPIDO ? 1 : 600); i++) { await p.waitForTimeout(500); r = await p.evaluate(() => { const j = window.__juego(); return { modo: window.__modoAnim, f: j.firma === window.__firmaEsperada, pr: window.__T.P.progresoPintura }; }); if (r.f && r.pr >= 1) break; }
     console.log('pintor', JSON.stringify(r), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); if (process.env.RAPIDO) console.log('RAPIDO: sin esperar al pintor (solo para depurar el dibujo, no vale como medida)'); if (r.modo !== 'b') { console.log('FALLA no es el modo B'); process.exit(1); } }
-  await p.evaluate((n) => { window.__limpio = n; }, +process.env.LIMPIO || 13);
+  await p.evaluate((n) => { window.__limpio = n; }, +process.env.LIMPIO || 20);
   await p.evaluate(() => { const j = window.__juego(), z = j.zona, h = j.heroe; window.__sinLluvia = true; window.__sinNumeros = true; window.__sinAmbientePfx = true; let mejor = null, md = 0;
-    for (const [rl, ls] of [[10, 24], [8, 18], [7, 12]]) { if (mejor) break; for (let y = 20; y < z.H - 20; y += 2) for (let x = 20; x < z.W - 20; x += 2) { let libre = true; for (let dy = -rl; dy <= rl && libre; dy++) for (let dx = -rl; dx <= rl; dx++) if (z.bloq[(y + dy) * z.W + x + dx] || !z.pisos?.length && false) { libre = false; break; } if (!libre) continue;
+    for (const [rl, ls] of [[10, 34], [9, 28], [8, 22], [7, 12]]) { if (mejor) break; for (let y = 20; y < z.H - 20; y += 2) for (let x = 20; x < z.W - 20; x += 2) { let libre = true; for (let dy = -rl; dy <= rl && libre; dy++) for (let dx = -rl; dx <= rl; dx++) if (z.bloq[(y + dy) * z.W + x + dx] || !z.pisos?.length && false) { libre = false; break; } if (!libre) continue;
       let lejos = true; for (const sa of z.salidas) if (Math.hypot(sa.cx - x, sa.cy - y) < ls) lejos = false; if (!lejos) continue;
       let d = 99; for (const o of z.objetos) d = Math.min(d, Math.hypot(o.cx - x, o.cy - y)); if (d > md) { md = d; mejor = [x, y]; } } }
     window.__sitioOk = !!mejor;
     if (!mejor) mejor = [Math.floor(h.x), Math.floor(h.y)];
     h.x = mejor[0] + 0.5; h.y = mejor[1] + 0.5; h.camino = null; window.__sitio = [h.x, h.y]; j.monstruos = []; j.npcs.length = 0; j.portal = null;
-    z.objetos = z.objetos.filter((o) => Math.hypot(o.cx + 0.5 - h.x, o.cy + 0.5 - h.y) > (window.__limpio || 13)); if (z.explorado) z.explorado.fill(1);
+    z.objetos = z.objetos.filter((o) => Math.hypot(o.cx + 0.5 - h.x, o.cy + 0.5 - h.y) > (window.__limpio || 20)); if (z.explorado) z.explorado.fill(1);
     // (las salidas cerca no: su umbral giraba detrás de la heroína y tapaba los poderes; solo en la prueba)
     z.salidas = z.salidas.filter((sa) => Math.hypot(sa.cx - h.x, sa.cy - h.y) > 20); });
   console.log('sitio', await p.evaluate(() => [window.__sitioOk, window.__sitio]));

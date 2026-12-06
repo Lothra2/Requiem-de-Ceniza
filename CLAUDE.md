@@ -5063,12 +5063,26 @@ alcance, tiempos y la partida no cambian. **`__monjeVieja` vuelve a todo lo de a
   1,6 a 0,3 / 1,7; los demás bajo 3,5. Teléfono: el peor 23,2 a 6,1 (la Rodilla, fuego de siempre); los demás bajo 3. Costo
   (ms de JS por cuadro del módulo, el poder relanzado cada 1,6 s con dos o tres encimados, unos 25 cuadros por segundo): 0,13 a 0,67
   casi todos; Puño del eco 0,98, Ojo del tifón 1,10, Ascenso 1,08, Puño del dios 1,24, Rodilla 1,24. En táctil va la mitad de piezas.
+- **Tercera vuelta** (6 dic 2026, lo que el coordinador no aceptó): el **Puño del eco** es una nova de verdad: en cada latido siete y
+  después diez rayos que corren por el piso hasta 2 a 4,6 casillas (cuerpo oscuro, color y alma, no sumados), el sello grande, dos ondas
+  con grietas, tres rayos que suben y el puño que late; la luz de esos rayos va contenida (diez juntas lavaban al héroe). El **Puño del
+  dios** cae de verdad: el puño de perfil con los nudillos abajo, en luz azul honda (`PAL.hondo`), baja 120 puntos en 0,2 s sobre el
+  blanco con una columna honda que lo sigue desde arriba, y al clavarse abre dos aros (hondo y oro); el trueno y la campana suenan al
+  caer (antes aparecía arriba de la pantalla como un ícono pegado). El **Puño de viento** es más grande, deja su raya en el piso al volar y
+  al pegar abre dos remolinos, la escarcha grande, el hielo que brota (`cristales`: prismas de pixel que crecen y se hunden a los 2,6 s) y
+  tres rayas de viento hacia donde empuja. La **Ola de escarcha** deja escarcha por donde pasa y al pegar brota hielo y queda la escarcha
+  3,6 s. `t2988` busca el sitio a 34 casillas de las salidas y limpia 20 alrededor (en el sitio de antes una casa tapaba los poderes).
+- **Medidas de la tercera vuelta** (sitio nuevo, B comprobado en cada cuadro, antes con `__monjeVieja` a la par). Blanco, PC (héroe /
+  blanco): Mil palmas 32,6 / 7,9 a 1,2 / 0,0; Paso del viento 8,3 / 9,2 a 3,6 / 4,0; Patada 7,2 / 7,1 a 2,9 / 2,4; Puño del eco 3,8 / 5,9
+  a 1,8 / 2,4; Puño del dios 6,7 / 6,4 a 4,3 / 2,2; Ola de escarcha 4,6 / 4,5 a 2,2 / 0,5; Puño de viento 1,6 / 1,9 a 1,1 / 0,3; Rodilla
+  5,0 / 15,2 a 5,5 / 11,1 (el estallido de fuego de siempre). Teléfono: el peor 22,0 a 6,7 (la Rodilla), el resto bajo 4.
 - Archivos en `/tmp/requiem-pruebas/monje/`: `lamina_pc_{1..4}.png` y `lamina_movil_{1..4}.png` (cada poder y el golpe, tres cuadros
-  alrededor del golpe, antes a la izquierda), `cerca_pc.png` (Puño del dios, Ascenso, Rodilla, Ojo del tifón, Puño del eco y Mil palmas
-  al doble), `blanco_{antes,ahora}_{pc,movil}.txt`, `costo_pc.txt`, `combo_ahora.mp4`.
-- Pasaron: tsc, t223 monje (23, 0 malos), t760 monje (23, sin errores), t440, t450, t500 y t1001.
-- **Flojo**: el Puño del eco ya no lava la pantalla pero tiene menos espectáculo que el estallido horneado de antes; el puño del dios se lee como un puño de luz chico y algo de dibujo animado (cae en 0,13 s y casi siempre se ve
-  ya clavado); la Rodilla sigue en 12 % de blanco sobre el blanco por el estallido de fuego de siempre (regla del fuego) y el Ojo del
-  tifón en 6,5 por el bloque de hielo del estado congelado (del juego); el Puño del dios deja al héroe en 6,3 un cuadro por los cinco
-  rayos en corro de `poderes_vivos.ts`, que no se tocaron. En el sitio de la prueba hay una casa delante que tapa parte de los poderes
-  en las láminas (el antes y el ahora salen en el mismo sitio). Nada se oyó con oídos, nada se miró con tarjeta ni en un teléfono.
+  alrededor del golpe, antes a la izquierda; capturas en `antes4/` y `ahora4/`), `cerca_pc.png` (Puño del eco, Puño del dios, Puño de
+  viento, Ola de escarcha, Ascenso y Rodilla al doble), `blanco_{antes,ahora}_{pc,movil}.txt`, `costo_pc.txt` (de la segunda vuelta),
+  `combo_ahora.mp4` (de la segunda vuelta).
+- Pasaron: tsc, t223 monje (23, 0 malos), t760 monje (23, sin errores); en la segunda vuelta también t440, t450, t500 y t1001.
+- **Flojo**: la nova del eco llega a unas 4,6 casillas y el aro de antes era más ancho; el viento y la escarcha ganaron hielo y marcas en
+  el piso, pero no tienen el remolino de humo grande del horneado de antes (que era gris y lavaba); el puño del dios sigue siendo chico al
+  lado de los cinco rayos en corro. La Rodilla queda en 11 % de blanco sobre el blanco por el fuego de siempre (regla del fuego). El costo
+  y el combo en video son de la segunda vuelta (lo nuevo suma la nova del eco y los cristales: sin medir aparte). Nada se oyó con oídos,
+  nada se miró con tarjeta ni en un teléfono de verdad.

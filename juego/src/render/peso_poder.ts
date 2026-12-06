@@ -129,6 +129,7 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
     if (rr >= 1) { disco(ctx, Math.round(mx), Math.round(my), rr, `rgba(${col[0]},${col[1]},${col[2]},${0.35 + 0.4 * x})`);
       disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${cb},${0.5 + 0.4 * x})`); }
     if (rr >= 1 && (globalThis as any).__tinteCazadora?.(j, h.habActual, null)) disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${Math.min(255, col[0] + 30)},${Math.min(255, col[1] + 30)},${Math.min(255, col[2] + 20)},${0.6 + 0.3 * x})`); // (la cazadora: el centro del color de su poder, no blanco, render/cazadora.ts)
+    if (rr >= 1 && (globalThis as any).__tinteBerserker?.(j, h.habActual, null)) disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${Math.min(255, col[0] + 30)},${Math.min(255, col[1] + 30)},${Math.min(255, col[2] + 20)},${0.6 + 0.3 * x})`); // (el berserker: el centro de su color, no blanco, render/berserker.ts)
     if (rr >= 1 && (globalThis as any).__tinteMonje?.(j, h.habActual, null)) disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${Math.min(255, col[0] + 30)},${Math.min(255, col[1] + 30)},${Math.min(255, col[2] + 20)},${0.6 + 0.3 * x})`); // (el monje: el centro del color de su poder, no blanco, render/monje.ts)
     ctx.restore();
     if (poderMelee) cargarHoja(ctx, q, px, py, esc, col, x);
@@ -141,6 +142,7 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
     for (let i = 0; i < n; i++) { const s = id + i * 3.7, a = an0 + (azar(s) - 0.5) * (lanza ? 1.5 : 2.6), v = (60 + 120 * azar(s + 1)) * (0.8 + 0.3 * w); ch.push([Math.cos(a) * v, Math.sin(a) * v * 0.7, 0.12 + 0.18 * azar(s + 2)]); }
     golpes.push({ x: mx - px, y: my - py, t: 0, col, peso: w, ux: sx, uy: sy, chispas: ch, aro: true, ...(j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja ? { arca: true } : {}) } as Golpe);
     if ((globalThis as any).__tinteBerserker?.(j, h.habActual, null)) (golpes[golpes.length - 1] as any).arca = true; // (el berserker: el fogonazo del pecho a 0,6 y el centro tapa, como el de la arcanista; sumado le lavaba la túnica clara, render/berserker.ts)
+    if ((globalThis as any).__tinteBerserker?.(j, h.habActual, null)) (golpes[golpes.length - 1] as any).chispas = []; // (el berserker: sin el cono de chispas de punta blanca; sus gritos y golpes traen lo suyo, render/berserker.ts)
     (golpes[golpes.length - 1] as any).ent = e; if (golpes.length > 6) golpes.shift();
     if ((globalThis as any).__tinteCazadora?.(j, h.habActual, null)) (golpes[golpes.length - 1] as any).arca = true; // (la cazadora: el fogonazo de la mano tapa a 0,6, como el de la arcanista; sumado le lavaba el pecho, render/cazadora.ts)
     if ((globalThis as any).__tinteMonje?.(j, h.habActual, null)) (golpes[golpes.length - 1] as any).arca = true; // (el monje: el fogonazo tapa a 0,6, render/monje.ts)

@@ -112,6 +112,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     if (definitiva) tMota -= dt * 1.5;
     tMota -= dt;
     while (tMota <= 0 && motas.length < 60) { tMota += E.tactil ? 0.035 : 0.02; motas.push({ ang: R() * Math.PI * 2, r: 1.1 + R() * 1.3, z: R() * 46, t: 0, d: Math.max(0.12, Math.min(0.5, h.golpeEn - h.t)), c: cHab, giro: (R() < 0.5 ? -1 : 1) * (3 + R() * 4) }); }
+    { const cb = (globalThis as any).__conjuroBerserker?.(j, h.habActual); if (cb) for (const m of motas) if (m.c === cHab) m.c = cb; } // (el berserker: las motas que acuden en su color hondo; claras, sobre su túnica casi blanca del B la dejaban blanca, render/berserker.ts)
     if (!conjurando) anillos.push({ x: h.x, y: h.y, t: 0, d: Math.max(0.15, h.golpeEn), r0: 1.9, r1: 0.3, c: cHab, g: 1.6, a: 0.55 });
   } else if (conjurando && h.golpeo && (h.acc === 'lanzar' || h.acc === 'atacar')) {
     // (quinta pasada: la pantalla, los tres anillos y el fogonazo de la definitiva más contenidos; de noche dejaban al
@@ -132,6 +133,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     anillos.push({ x: h.x, y: h.y, t: 0, d: 0.3, r0: 0.3, r1: 1.7, c: def6 ? cAn : cHab, g: 2.2, a: 0.6 });
     for (let i = 0; i < (E.tactil ? 5 : 9); i++) { const a = R() * Math.PI * 2, v = 1.5 + R() * 2.5; chispas.push({ x: h.x, y: h.y, z: 30 + R() * 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 40 + R() * 90, t: 0, d: 0.35 + R() * 0.3, c: cHab, s: 2, reb: 0 }); }
     if ((globalThis as any).__colorConjuroCazadora?.(j, h.habActual)) { anillos[anillos.length - 1].a *= 0.3; flashes[flashes.length - 1].a *= 0.5; chispas.splice(chispas.length - (E.tactil ? 5 : 9) + 3); } // (la cazadora: sumados sobre la arena y el acero el anillo del pie y las chispas del pecho quedaban blancos, render/cazadora.ts)
+    { const cb = (globalThis as any).__conjuroBerserker?.(j, h.habActual); if (cb) { anillos[anillos.length - 1].c = cb; flashes[flashes.length - 1].c = cb; flashes[flashes.length - 1].a *= 0.5; for (const c of chispas) if (c.c === cHab) c.c = cb; } } // (el berserker: el fogonazo y las chispas del pecho de su color hondo, render/berserker.ts)
   }
   conjurando = cast;
   // ---- proyectiles: la cinta de luz y las brasas que sueltan

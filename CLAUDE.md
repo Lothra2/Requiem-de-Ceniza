@@ -4985,16 +4985,22 @@ tiempos y la partida no cambian. **`__berserkerVieja` vuelve a todo lo de antes.
   - **El Canto en los congelados**: el bloque de hielo horneado del juego (`pfx:fx_congelar`, casi blanco) lo toma este módulo y no lo
     pinta; quedan la escarcha sobre la silueta (electro.ts), la escarcha y las púas del Canto.
   - **Costo**: la escarcha grande se hornea una vez a su radio y se agranda mientras crece (antes un horneado por radio, 1 ms por
-    cuadro); las grietas abiertas en dos tonos y en su propio cajón (`hornoGr`); las púas cortadas a seis alturas horneadas (el recorte
-    que cambiaba cada cuadro costaba casi 1 ms); el grito grande con menos puntos; la Ira con menos piedras, polvo y rayos.
-- **Medidas, segunda vuelta** (en la nube cargada, mismo equipo, misma sesión el antes con `__berserkerVieja`; héroe, peor cuadro de
-  puntos casi blancos). PC antes y ahora: Ira 9,2 a 3,1; Piel 8,2 a 5,0; Canto 9,4 a 2,7; Alarido 7,4 a 2,8; Rugido 6,8 a 2,8; Bramido
-  3,3 a 1,1; Remolino 2,5 a 1,1; todos los demás bajo 3. Teléfono: el peor 5,9 a 5,0 (el Canto; Ira 0,6, Piel 2,1). El blanco del Canto
-  llegaba a 13,8 en una corrida por el bloque de hielo horneado del congelado: ya no se pinta (ver arriba, la cifra final abajo).
-  Costo (ms de JS del módulo por cuadro): ver la línea de costo final abajo.
+    cuadro); las grietas abiertas en dos tonos y en su propio cajón (`hornoGr`); las púas a puntos en el lote, menos y
+    más cortas de vida; el grito grande con menos puntos; la Ira con menos piedras, polvo y rayos.
+- **Medidas, segunda vuelta** (en la nube cargada, mismo equipo; el antes en la misma sesión con `__berserkerVieja`; héroe / blanco,
+  peor cuadro de puntos casi blancos). PC antes y ahora: Ira 9,2 a 2,6 a 3,1; Piel 8,2 a 4,7 a 5,0; Canto 9,4 a 2,7 a 3,0 (el blanco
+  13,8 en una corrida por el bloque de hielo horneado, ahora 0,6 a 1,6); Alarido 7,4 a 2,8; Rugido 6,8 a 2,8; Bramido 3,3 a 0,9;
+  Remolino 2,5 a 1,0; todos los demás bajo 3. Teléfono: Ira 4,4 a 0,5; Piel 3,4 a 2,2; Canto 5,9 a 0,5; el peor de todos 2,2.
+  Costo (ms de JS del módulo por cuadro, `RAPIDO=1 COSTO=1`: el costo del módulo no depende de que el héroe esté pintado). De a uno
+  (cada 4 s, `INTERVALO=4000 SEG=8`): PC casi todos 0,2 a 0,9, Canto 1,0 a 1,6 según la corrida (el mismo código), Ira 0,5 a 0,9,
+  Bramido 0,3 a 0,8, Remolino 0,4 a 0,9; teléfono 0,1 a 0,9, Canto 0,3 a 0,6. Encimados (cada 1,6 s): Ira 1,6 (antes 2,3 a 3),
+  Ejecución 1,1 a 1,8, Desatar 0,8 a 1,5, Canto 0,9, los demás bajo 1. El ruido de la nube mueve cada cifra ±50 %: la misma prueba
+  del Canto dio 1,0 y 1,6. `PARTES=1` además cuenta cuántas cosas de cada clase se pintan (`n_*`) y los horneados nuevos (`hornos`).
+  Las púas del Canto van a puntos en el lote, de a dos filas (pegar quince lienzos chicos o recortarlos costaba más de 1 ms).
 - Archivos: `/tmp/requiem-pruebas/berserker/lamina_pc_{1..4}.png` y `lamina_movil_{1..4}.png` (antes a la izquierda), `cerca_pc.png`
-  (Bramido, Remolino, Tajo, Ira, Piel y Canto), `blanco_{antes3,ahora3}_{pc,movil}.txt`, `costo_*.log`, `combo_ahora3.mp4`.
-- Pasaron: tsc, t223 berserker (22, 0 malos), t760 berserker (22, sin errores), t440, t450, t500 y t1001.
+  (Bramido, Remolino, Tajo, Ira, Piel y Canto, el ahora es `ahora5`), `blanco_{antes3,ahora3,ahora5}_{pc,movil}.txt`, `cst_*.log` y
+  `cs1_*.log` (costo encimado y de a uno), `combo_ahora3.mp4` (antes de los últimos retoques del Remolino y del Canto).
+- Pasaron (segunda vuelta): tsc, t223 berserker (22, 0 malos), t760 berserker (22, sin errores), t440, t450, t500 y t1001.
 - **Flojo**: el Bramido arranca un poco más chico que el de antes y lo pasa a la mitad; el Remolino en la prueba dura poco (el héroe
   llega al blanco y para); las calaveras blancas del miedo sobre los enemigos son del juego (estado, no se tocó). El hacha del
   verdugo clavada queda en parte detrás de los otros zombis. Nada se miró con tarjeta de verdad ni en un teléfono de verdad, y nadie

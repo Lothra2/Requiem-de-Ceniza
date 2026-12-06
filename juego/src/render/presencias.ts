@@ -410,6 +410,7 @@ export function seguirPresencias(j: Juego) {
   // mientras dura: pocas motas (de las dos últimas) y el orbe que gira de las que lo tienen
   const orden = [...ahora.keys()].sort((a, b) => (buffT0.get(b) ?? 0) - (buffT0.get(a) ?? 0)).slice(0, 2);
   for (const k of orden) { const est = BUFF[k];
+    if (k === 'piel_hierro' && (globalThis as any).__heroeBerserker?.()) continue; // (la Piel del berserker: sin las chispas claras sobre la túnica casi blanca del B; sus placas son de render/berserker.ts)
     if (R() < dt * 3.2 * KT()) { const an = R() * 6.283, rr = rnd(0.2, 0.5); mota(est.mota, h.x + Math.cos(an) * rr, h.y + Math.sin(an) * rr, rnd(4, 40), est.p, { d: rnd(0.7, 1.1) }); }
     if (est.orb && R() < dt * 6 * KT()) mota(est.mota === 'viento' ? 'viento' : est.mota, h.x, h.y, rnd(8, 44), est.p, { orb: { cx: h.x, cy: h.y, r: rnd(0.55, 0.8), an: R() * 6.283, w: rnd(4, 6) }, vz: rnd(-4, 4), d: rnd(0.5, 0.8) }); }
   // el cambio de forma del druida: lo que quedó para el medio del cambio

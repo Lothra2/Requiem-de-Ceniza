@@ -221,6 +221,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (const fg of ((j as any).fogonazos ?? []) as { t: number; dur: number; r: number; k: number; id: string }[]) {
     const q = Math.max(0, 1 - fg.t / fg.dur); if (q <= 0) continue;
     L.push({ x: hx + 8, y: hy, h: 46, r: fg.r, c: rgbLuz(fg.id), k: fg.k * q * (h.d.clase === 'arcanista' && arcanistaViva() ? ((window as any).__electroSuave ? 0.3 : 0.5) : 1), de: h, sinSombra: true, prio: 1, ...((window as any).__electroSuave ? { filoSuave: true } : {}) } as any); // (la arcanista: a la mitad, su rayo y su escarcha la encendían a blanco)
+    if ((globalThis as any).__heroeBerserker?.()) { const u = L[L.length - 1] as any; u.k *= 0.45; u.filoSuave = true; } // (el berserker: su túnica casi blanca del B quedaba blanca con la Ira y la Piel, render/berserker.ts)
   }
   // hechizos y explosiones: luz que se apaga; los impactos dan un destello
   let fl = 0; let flc: [number, number, number] = destelloColor;

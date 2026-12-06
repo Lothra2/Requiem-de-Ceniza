@@ -148,6 +148,8 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
   const meta = pega ? 1 : e.acc === 'caminar' || e.acc === 'correr' ? 0.62 : 0.5;
   st.act += (meta - st.act) * Math.min(1, d * (meta > st.act ? 14 : 3));
   const act = st.act * k;
+  // (6 dic 2026: en reposo la escarcha, el rayo y la luz eran finos y casi no se veían a la escala del juego; `__armaVivaSuave` lo de antes)
+  const mas = !(globalThis as any).__armaVivaSuave && (el === 'frio' || el === 'rayo' || el === 'luz');
   const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
   const ve_ = (u: number) => (ve >> Math.min(5, Math.floor(u * 6))) & 1;
   const en = (u: number): [number, number] => [x0 + dx * u, y0 + dy * u];
@@ -175,7 +177,7 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
     for (let s = 0; s < 6; s++) {
       if (!((ve >> s) & 1)) continue;
       const [ax, ay] = en(s / 6), [bx, by] = en((s + 1) / 6);
-      ctx.strokeStyle = r[2]; ctx.globalAlpha = (el === 'sombra' ? 0.1 : 0.16) * act; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.strokeStyle = r[2]; ctx.globalAlpha = (el === 'sombra' ? 0.1 : mas ? 0.27 : 0.16) * act; ctx.lineWidth = mas ? 8 : 6; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
     }
   }
   // ---------------------------------------------------------------- el filo
@@ -206,11 +208,11 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
       // cristales clavados en el filo, alternando de lado, que crecen hacia la punta y destellan de a uno
       for (let c = 0; c < 6; c++) {
         const u = 0.2 + c * 0.14; if (!ve_(u)) continue;
-        const [cx, cy] = en(u), lado = c % 2 ? 1 : -1, lg = 2 + (c % 3 === 1 ? 1 : 0) + (pega ? 1 : 0), ia = 0.35 * (c % 2 ? 1 : -1);
+        const [cx, cy] = en(u), lado = c % 2 ? 1 : -1, lg = 2 + (c % 3 === 1 ? 1 : 0) + (pega ? 1 : 0) + (mas ? 1 + (c % 2) : 0), ia = 0.35 * (c % 2 ? 1 : -1);
         const ux = nx * lado + (dx / L) * ia, uy = ny * lado + (dy / L) * ia;
         ctx.globalCompositeOperation = 'source-over'; linea(ctx, cx + ux, cy + uy, cx + ux * lg, cy + uy * lg, r[3], 0.85);
         ctx.globalCompositeOperation = 'lighter'; punto(ctx, cx + ux * (lg + 0.4), cy + uy * (lg + 0.4), r[4], 0.9);
-        const gl = Math.max(0, Math.sin(t * 2.2 - c * 1.3)) ** 12;
+        const gl = Math.max(0, Math.sin(t * 2.2 - c * 1.3)) ** (mas ? 5 : 12);
         if (gl > 0.2) { const tx = Math.round(cx + ux * lg), ty = Math.round(cy + uy * lg); punto(ctx, tx - 1, ty, r[4], gl * 0.7); punto(ctx, tx + 1, ty, r[4], gl * 0.7); punto(ctx, tx, ty - 1, r[4], gl * 0.7); punto(ctx, tx, ty + 1, r[4], gl * 0.7); }
       }
       // el vaho que cae pesado de la hoja y la escarcha que titila al caer
@@ -221,12 +223,12 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
     }
     case 'rayo': {
       // arcos quebrados que corren por el filo: cambian de forma 18 veces por segundo; alguno salta afuera del filo
-      const paso = Math.floor(t * 18), nArcos = pega ? 3 : 2;
+      const paso = Math.floor(t * 18), nArcos = pega || mas ? 3 : 2;
       for (let a = 0; a < nArcos; a++) {
-        const f = H(paso * 3.1 + a * 17.7 + sg); if (f < (pega ? 0.15 : 0.35)) continue;
+        const f = H(paso * 3.1 + a * 17.7 + sg); if (f < (pega ? 0.15 : mas ? 0.2 : 0.35)) continue;
         const u0 = 0.12 + H(paso + a * 5.3) * 0.5, u1 = Math.min(1, u0 + 0.22 + H(paso * 1.7 + a) * 0.35);
         if (!ve_(u0) || !ve_(u1)) continue;
-        const sale = H(paso * 2.3 + a * 9.1) < 0.3, [ax, ay] = en(u0), [bx0, by0] = en(u1), lado = H(paso + a) < 0.5 ? -1 : 1;
+        const sale = H(paso * 2.3 + a * 9.1) < (mas ? 0.45 : 0.3), [ax, ay] = en(u0), [bx0, by0] = en(u1), lado = H(paso + a) < 0.5 ? -1 : 1;
         const bx = sale ? bx0 + nx * lado * (5 + H(paso * 4.1 + a) * 6) : bx0, by = sale ? by0 + ny * lado * (5 + H(paso * 4.1 + a) * 6) : by0;
         let lx = ax, ly = ay; const N = 5;
         for (let q2 = 1; q2 <= N; q2++) {
@@ -237,7 +239,7 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
         }
       }
       // la descarga a tierra: de la punta al piso, un instante, con su chispazo
-      if (cuota(sg + 'r1', pega ? 2.4 : 0.9, d) > 0 && ve_(0.95)) { st.arcoT = t; st.rayo = H(t * 91) * 2 - 1; }
+      if (cuota(sg + 'r1', pega ? 2.4 : mas ? 1.5 : 0.9, d) > 0 && ve_(0.95)) { st.arcoT = t; st.rayo = H(t * 91) * 2 - 1; }
       const dr = t - st.arcoT;
       if (dr >= 0 && dr < 0.1) {
         const tx = x1 + st.rayo * 12, ty = py - 1, al = 1 - dr / 0.1; let lx = x1, ly = y1;
@@ -289,10 +291,10 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
     case 'luz': {
       // runas que se encienden de a una por la hoja y la estrella de la punta (cuatro rayos largos y cuatro cortos)
       ctx.globalCompositeOperation = 'lighter';
-      for (let c = 0; c < 4; c++) { const u = 0.25 + c * 0.17; if (!ve_(u)) continue; const [cx, cy] = en(u), w = Math.max(0, Math.sin(t * 2.6 - c * 0.9)) ** 4; if (w < 0.05) continue; punto(ctx, cx - 1, cy, r[3], w * 0.8); punto(ctx, cx + 1, cy, r[3], w * 0.8); punto(ctx, cx, cy - 1, r[4], w); punto(ctx, cx, cy + 1, r[3], w * 0.8); }
+      for (let c = 0; c < 4; c++) { const u = 0.25 + c * 0.17; if (!ve_(u)) continue; const [cx, cy] = en(u), w = Math.max(mas ? 0.3 : 0, Math.max(0, Math.sin(t * 2.6 - c * 0.9)) ** 4); if (w < 0.05) continue; punto(ctx, cx - 1, cy, r[3], w * 0.8); punto(ctx, cx + 1, cy, r[3], w * 0.8); punto(ctx, cx, cy - 1, r[4], w); punto(ctx, cx, cy + 1, r[3], w * 0.8); }
       if (ve_(0.95)) {
         const pul = 0.7 + 0.3 * Math.sin(t * 3.1), giro = t * 0.6, tx = Math.round(x1), ty = Math.round(y1);
-        for (let i = 0; i < 8; i++) { const a = giro + (i * Math.PI) / 4, l = ((i % 2 ? 2.5 : 5) + (pega ? 3 : 0)) * pul; for (let s = 1; s <= Math.round(l); s++) punto(ctx, tx + Math.cos(a) * s, ty + Math.sin(a) * s, s < l * 0.5 ? r[4] : r[3], (1 - s / (l + 1)) * 0.85); }
+        for (let i = 0; i < 8; i++) { const a = giro + (i * Math.PI) / 4, l = ((i % 2 ? 2.5 : 5) + (pega ? 3 : mas ? 2 : 0)) * pul; for (let s = 1; s <= Math.round(l); s++) punto(ctx, tx + Math.cos(a) * s, ty + Math.sin(a) * s, s < l * 0.5 ? r[4] : r[3], (1 - s / (l + 1)) * 0.85); }
         punto(ctx, tx, ty, r[4], 1);
       }
       for (let i = cuota(sg + 'l1', 6 + 14 * act, d); i > 0; i--) nace('mota', uAzar(0.2), (A() - 0.5) * 8, -6 - A() * 10, 0.5 + A() * 0.5);

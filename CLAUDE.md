@@ -5246,7 +5246,9 @@ conservan entera su materia de fuego y su brillo sumado (la columna de fuego, la
 - **Segunda vuelta** (el coordinador rebotó tres): el **Trueno del valle** usa el relámpago de pixel de la casa (`arco_cadena` con `cielo`,
   el de la Tempestad, `suave`) que cae de una nube de tormenta grande horneada (`nubeImg`: bocanadas anchas con su canto, más oscura
   abajo, jirones que cuelgan, y el canto de abajo encendido de azul cuando cae cada rayo), centrada en el punto pedido; los rayos
-  ondulados de antes se leían de caricatura. La **Granizada**: la misma nube, ancha y baja sobre su radio, granizo más tupido y grande que
+  ondulados de antes se leían de caricatura. Tercera vuelta: la nube es gas (como las mezclas del alquimista): un campo de densidad sin
+  contorno, el borde que se deshace en trama Bayer y deja ver el piso, la masa a media luz hacia afuera, seis grises pizarra con la
+  cara de luz arriba y la panza oscura, horneada en cuatro formas que se funden mientras deriva (`nubeImg` con `fase`). La **Granizada**: la misma nube, ancha y baja sobre su radio, granizo más tupido y grande que
   se lee cayendo y rebotando, y el hielo que queda a su radio (cristales altos en corro, escarcha y una onda). El **Rugido primigenio**: las
   púas son lajas de roca (`piedraImg`, piedra en cuña facetada parda y gris con el canto claro y tierra al pie) en dos anillos y polvo; los
   cuatro zarpazos en cruz se sacaron (rojos y blancos curvos, parecían bastones de caramelo). Blanco (héroe / blanco), PC antes y ahora:

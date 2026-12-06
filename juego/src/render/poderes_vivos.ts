@@ -25,6 +25,7 @@ import { seguirArcanista, golpeArcanista, efectoArcanista, ocultoArcanista, proy
 import { seguirBerserker, golpeBerserker, efectoBerserker, ocultoBerserker } from './berserker';
 import { seguirCazadora, golpeCazadora, efectoCazadora, ocultoCazadora } from './cazadora';
 import { seguirMonje, golpeMonje, efectoMonje, ocultoMonje } from './monje';
+import { seguirDruida, golpeDruida, efectoDruida, ocultoDruida } from './druida';
 import { seguirAlquimista, golpeAlquimista, efectoAlquimista, ocultoAlquimista } from './alquimista';
 import { seguirNigromante, golpeNigromante, efectoNigromante, ocultoNigromante } from './nigromante';
 
@@ -542,6 +543,7 @@ export function sinHorneado(e: Efecto): boolean {
   // (quinta pasada) el remolino horneado del cambio de forma: el druida se vuelve la bestia de verdad (render/formas.ts) y
   // el cambio lo cuentan su silueta y el estallido de presencias.ts
   if (formasVivas() && (e.id === 'transformacion_bestia' || (e.id === 'pfx:fx_torbellino_hojas' && /^forma_/.test((e as any).hab ?? '')))) return true;
+  if (ocultoDruida(e)) return true; // (los del druida: render/druida.ts)
   if (ocultoAlquimista(e)) return true; // (los del alquimista: render/alquimista.ts)
   const hab = (e as any).hab as string | undefined; if (!conMateria() || !hab) return false;
   if (ocultoTemplario(e) || ocultoArcanista(e)) return true;
@@ -663,6 +665,7 @@ function seguirMateria(j: Juego, dt: number) {
   seguirBerserker(j, dt); if (gp?.length) for (let i = gp.length - 1; i >= 0; i--) if (golpeBerserker(gp[i])) gp.splice(i, 1); for (const e of j.efectos as any[]) if (e.hab && !vistosHab.has(e) && e.t < 0.2 && efectoBerserker(j, e)) vistosHab.add(e); // (los del berserker: render/berserker.ts, `__berserkerVieja` la apaga)
   seguirCazadora(j, dt); if (gp?.length) for (let i = gp.length - 1; i >= 0; i--) if (golpeCazadora(gp[i])) gp.splice(i, 1); for (const e of j.efectos as any[]) if (e.hab && !vistosHab.has(e) && e.t < 0.2 && efectoCazadora(j, e)) vistosHab.add(e); // (los de la cazadora: render/cazadora.ts, `__cazadoraVieja` la apaga)
   seguirMonje(j, dt); if (gp?.length) for (let i = gp.length - 1; i >= 0; i--) if (golpeMonje(gp[i])) gp.splice(i, 1); for (const e of j.efectos as any[]) if (e.hab && !vistosHab.has(e) && e.t < 0.2 && efectoMonje(j, e)) vistosHab.add(e); // (los del monje: render/monje.ts, `__monjeVieja` la apaga)
+  seguirDruida(j, dt); if (gp?.length) for (let i = gp.length - 1; i >= 0; i--) if (golpeDruida(gp[i])) gp.splice(i, 1); for (const e of j.efectos as any[]) if (e.hab && !vistosHab.has(e) && e.t < 0.2 && efectoDruida(j, e)) vistosHab.add(e); // (los del druida: render/druida.ts, `__druidaVieja` la apaga)
   seguirAlquimista(j, dt); if (gp?.length) for (let i = gp.length - 1; i >= 0; i--) if (golpeAlquimista(gp[i])) gp.splice(i, 1); for (const e of j.efectos as any[]) if ((e.hab || e.deArea) && !vistosHab.has(e) && e.t < 0.2 && efectoAlquimista(j, e)) vistosHab.add(e); // (los del alquimista: render/alquimista.ts, `__alquimistaVieja` la apaga)
   if (gp?.length) { const k = Math.max(0.35, 1 / Math.sqrt(gp.length)); for (const ev of gp) if (!golpeTemplario(ev) && !golpeArcanista(ev)) materiaGolpe(ev, k); gp.length = 0; }
   for (const e of j.efectos as any[]) { if (!e.hab || vistosHab.has(e)) continue; vistosHab.add(e); if (e.t < 0.2 && !efectoTemplario(j, e) && !efectoArcanista(j, e)) materiaEfecto(j, e); }

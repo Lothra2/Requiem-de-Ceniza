@@ -101,6 +101,7 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
   (globalThis as any).__tinteBerserker?.(j, h.habActual, col); // (el berserker: sus gritos traían el color del poder casi blanco y lavaban el pecho, render/berserker.ts)
   (globalThis as any).__tinteCazadora?.(j, h.habActual, col); // (la cazadora: el color de sus poderes más hondo, render/cazadora.ts)
   (globalThis as any).__tinteMonje?.(j, h.habActual, col); // (el monje: el color de sus poderes más hondo, render/monje.ts)
+  (globalThis as any).__tinteDruida?.(j, h.habActual, col); // (el druida: el color de sus poderes más hondo, render/druida.ts)
   (globalThis as any).__tinteAlquimista?.(j, h.habActual, col); // (el alquimista: el color de sus poderes más hondo, render/alquimista.ts)
   // (lo que pesa: el del poder, más lo que luce el arma; el golpe común solo con lo del arma)
   const la = lujoArma(j)?.k ?? 0, w = lujo ? 0.35 + 0.6 * lujo.k : pesoHab(h.habActual) + (lanza ? 0 : 0.5 * la);
@@ -127,12 +128,14 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
     if ((globalThis as any).__tinteBerserker?.(j, h.habActual, null)) ctx.globalCompositeOperation = 'source-over'; // (render/berserker.ts: el núcleo tapa)
     if ((globalThis as any).__tinteCazadora?.(j, h.habActual, null)) ctx.globalCompositeOperation = 'source-over'; // (render/cazadora.ts: el núcleo tapa)
     if ((globalThis as any).__tinteMonje?.(j, h.habActual, null)) ctx.globalCompositeOperation = 'source-over'; // (render/monje.ts: el núcleo tapa)
+    if ((globalThis as any).__tinteDruida?.(j, h.habActual, null)) ctx.globalCompositeOperation = 'source-over'; // (render/druida.ts: el núcleo tapa)
     if ((globalThis as any).__tinteAlquimista?.(j, h.habActual, null)) ctx.globalCompositeOperation = 'source-over'; // (render/alquimista.ts: el núcleo tapa)
     if (rr >= 1) { disco(ctx, Math.round(mx), Math.round(my), rr, `rgba(${col[0]},${col[1]},${col[2]},${0.35 + 0.4 * x})`);
       disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${cb},${0.5 + 0.4 * x})`); }
     if (rr >= 1 && (globalThis as any).__tinteCazadora?.(j, h.habActual, null)) disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${Math.min(255, col[0] + 30)},${Math.min(255, col[1] + 30)},${Math.min(255, col[2] + 20)},${0.6 + 0.3 * x})`); // (la cazadora: el centro del color de su poder, no blanco, render/cazadora.ts)
     if (rr >= 1 && (globalThis as any).__tinteBerserker?.(j, h.habActual, null)) disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${Math.min(255, col[0] + 30)},${Math.min(255, col[1] + 30)},${Math.min(255, col[2] + 20)},${0.6 + 0.3 * x})`); // (el berserker: el centro de su color, no blanco, render/berserker.ts)
     if (rr >= 1 && (globalThis as any).__tinteMonje?.(j, h.habActual, null)) disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${Math.min(255, col[0] + 30)},${Math.min(255, col[1] + 30)},${Math.min(255, col[2] + 20)},${0.6 + 0.3 * x})`); // (el monje: el centro del color de su poder, no blanco, render/monje.ts)
+    if (rr >= 1 && (globalThis as any).__tinteDruida?.(j, h.habActual, null)) disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${Math.min(255, col[0] + 30)},${Math.min(255, col[1] + 30)},${Math.min(255, col[2] + 20)},${0.6 + 0.3 * x})`); // (el druida: el centro del color de su poder, no blanco, render/druida.ts)
     if (rr >= 1 && (globalThis as any).__tinteAlquimista?.(j, h.habActual, null)) disco(ctx, Math.round(mx), Math.round(my), Math.max(1, rr >> 1), `rgba(${Math.min(255, col[0] + 30)},${Math.min(255, col[1] + 30)},${Math.min(255, col[2] + 20)},${0.6 + 0.3 * x})`); // (el alquimista: el centro de su color, no blanco, render/alquimista.ts)
     ctx.restore();
     if (poderMelee) cargarHoja(ctx, q, px, py, esc, col, x);
@@ -149,6 +152,7 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
     (golpes[golpes.length - 1] as any).ent = e; if (golpes.length > 6) golpes.shift();
     if ((globalThis as any).__tinteCazadora?.(j, h.habActual, null)) (golpes[golpes.length - 1] as any).arca = true; // (la cazadora: el fogonazo de la mano tapa a 0,6, como el de la arcanista; sumado le lavaba el pecho, render/cazadora.ts)
     if ((globalThis as any).__tinteMonje?.(j, h.habActual, null)) (golpes[golpes.length - 1] as any).arca = true; // (el monje: el fogonazo tapa a 0,6, render/monje.ts)
+    if ((globalThis as any).__tinteDruida?.(j, h.habActual, null)) (golpes[golpes.length - 1] as any).arca = true; // (el druida: el fogonazo tapa a 0,6, render/druida.ts)
     if ((globalThis as any).__tinteAlquimista?.(j, h.habActual, null)) (golpes[golpes.length - 1] as any).arca = true; // (el alquimista: el fogonazo tapa a 0,6, render/alquimista.ts)
   }
 

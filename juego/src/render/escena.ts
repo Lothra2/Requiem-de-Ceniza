@@ -89,6 +89,7 @@ import { proyectilNigromante, itemsNigromante } from './nigromante';
 import { itemsBerserker } from './berserker';
 import { proyectilCazadora, itemsCazadora, halconCazadora, marcaCazadora, tinteGolpeCazadora } from './cazadora';
 import { proyectilMonje, itemsMonje } from './monje';
+import { proyectilDruida, itemsDruida } from './druida';
 import { proyectilAlquimista, itemsAlquimista } from './alquimista';
 import { pesoHeroe, dibujarGolpesPoder, desdeMano, lujoArma, posturaPoder, alfaNacer } from './peso_poder';
 import { tramoCabeza } from './tramo_b';
@@ -725,6 +726,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (proyectilNigromante(ctx, p, px, py)) return; // (la pica, los dientes y las vértebras del nigromante, render/nigromante.ts)
     if (proyectilCazadora(ctx, p, px, py)) return; // (las flechas y la jabalina de la cazadora, render/cazadora.ts)
     if (proyectilMonje(ctx, p, px, py)) return; // (el puño de viento, las medias lunas, la navaja, las palmas y la lanza del monje, render/monje.ts)
+    if (proyectilDruida(ctx, p, px, py)) return; // (el aliento helado, la zarza y el remolino de polvo del druida, render/druida.ts)
     ctx.globalAlpha = alfaNacer(p);
     if (!(window as any).__sinCometa && cometa(ctx, p, px, py, dtCuadro) === 'solo') return;
     if (id.startsWith('pfx:')) { if (dibujarPfx(ctx, id.slice(4), p.t, px, py, { dir: dirPfx(p.vx, p.vy) })) return; }
@@ -749,6 +751,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsBerserker(ctx, j, aPant)) items.push(it); // (render/berserker.ts)
   for (const it of itemsCazadora(ctx, j, aPant)) items.push(it); // (render/cazadora.ts)
   for (const it of itemsMonje(ctx, j, aPant)) items.push(it); // (render/monje.ts)
+  for (const it of itemsDruida(ctx, j, aPant)) items.push(it); // (render/druida.ts)
   for (const it of itemsAlquimista(ctx, j, aPant)) items.push(it); // (render/alquimista.ts)
   for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
   tajoPend = null;

@@ -3,14 +3,16 @@
 # 2 x 2 en 1080) y las lleva a una paleta de abandono (grises ocres, verdes de moho, óxido, hueso) con trama Bayer.
 # Las nubes son gas de verdad: densidad con el dominio torcido y la luz que la atraviesa hacia el sol tapado (barriga
 # oscura, canto encendido). Delante, el árbol de la horca con sus ahorcados, las urracas, el camposanto y la niebla.
+# (dic 2026: las capas van a portada/pixel2/; portada/pixel/ queda con la escena de antes para `__portadaAnterior`)
 # Antes: W=560 H=600 X=300 Y=520 ALTO=470 SS=3 npx tsx juego/hornear/portada_pixel/catedral.mts
-# Uso: python3 juego/hornear/portada_pixel/pixel.py   -> juego/public/assets/portada/pixel/*.png y escena.json
+# Antes también: npx tsx juego/hornear/portada_pixel/piezas.mts && npx tsx juego/hornear/portada_pixel/colgados.mts
+# Uso: python3 juego/hornear/portada_pixel/pixel.py   -> juego/public/assets/portada/pixel2/*.png y escena.json
 import os, json, math
 import numpy as np
 from PIL import Image
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-SAL = os.path.join(AQUI, '..', '..', 'public', 'assets', 'portada', 'pixel')
+SAL = os.path.join(AQUI, '..', '..', 'public', 'assets', 'portada', 'pixel2')
 TMP = os.environ.get('TMP_CAT', '/tmp/requiem-pixel/')
 os.makedirs(SAL, exist_ok=True)
 for f in os.listdir(SAL):
@@ -136,8 +138,9 @@ LUNA_R = 24
 CAT = (440, -48)                                 # esquina de la caja de 560 x 600 de la catedral
 GRI_A, GRI_B = (812, 22), (948, 92)              # la grieta, chica y casi cerrada, en un claro de nubes
 ARBOL = (58, 492)                                # el pie del árbol de la horca
-CUELGAN = [(132, 0, 28), (198, 0, 42), (264, 0, 32)]   # x de la soga, y de la rama, largo de la soga
+CUELGAN = [(132, 0, 20), (198, 0, 26), (264, 0, 22)]   # x de la soga, y de la rama, largo de la soga
 CAMINANTE_X = 520
+ALTO_COLG = [110, 106, 112]                        # alto de cada cuerpo (sin soga) en la escena
 
 
 def dv(x, y): return (x + OX, y + OY)          # de la vista de diseño a la escena
@@ -173,7 +176,7 @@ GRIETA = trazar(dv(*GRI_A), dv(*GRI_B), 31, 0.1, 5)
 # ------------------------------------------------------------------ el cielo: cubierto, ocre gris, con el sol tapado
 def cielo():
   v = sat(VYS / 470)
-  arriba, medio, abajo = np.array([9, 10, 13]), np.array([24, 27, 32]), np.array([54, 56, 58])
+  arriba, medio, abajo = np.array([6, 7, 10]), np.array([22, 25, 31]), np.array([54, 56, 60])
   c = lerp(arriba, medio, sat(v / 0.6)[..., None])
   c = lerp(c, abajo, (sat((v - 0.6) / 0.4) ** 1.4)[..., None])
   sx, sy = dv(*SOL)
@@ -185,6 +188,15 @@ def cielo():
   c += np.array([40, 6, 8]) * np.exp(-d / 22)[..., None]
   c *= (0.94 + 0.1 * fbm2(xs, ys, 300, 5, 4, 2.0))[..., None]
   rgb = cuantizar(c, 5, GRIS + PIZ + FRIA)
+  # (dic 2026) estrellas: pocas, frías, solo arriba y lejos de la luna; se asoman por donde el gas se abre
+  rs = np.random.default_rng(404)
+  for _ in range(260):
+    x, y = int(rs.integers(0, SW)), int(rs.integers(0, OY + 300))
+    if math.hypot(x - sx, y - sy) < 90: continue
+    b = rs.random()
+    rgb[y, x] = PAL[FRIA[8]] if b > 0.85 else PAL[FRIA[7]] if b > 0.5 else PAL[FRIA[6]]
+    if b > 0.95 and 1 <= x < SW - 1 and 1 <= y < SH - 1:
+      for dx_, dy_ in ((1, 0), (-1, 0), (0, 1), (0, -1)): rgb[y + dy_, x + dx_] = PAL[FRIA[5]]
   ancho = 0.4 + 2.2 * np.sin(np.pi * np.clip(t, 0, 1)) ** 1.4
   rgb[d < ancho + 1.4] = PAL[37]
   rgb[d < ancho + 0.6] = PAL[38]
@@ -290,7 +302,7 @@ def catedral():
   frio, cal, mat = c[..., 0] / A, c[..., 1] / A, c[..., 2] / A
   al = ((c[..., 3] > 0.5) & (tie < 0.5)).astype(np.float32)
   # la luz fría a la rampa de piedra (con una curva que abre los medios), lo alto se pierde un poco en la bruma
-  vf = sat(frio * 4.2) ** 0.8
+  vf = sat(frio * 4.5) ** 0.95
   yy = np.arange(h)[:, None] / h
   vf = vf * (0.72 + 0.28 * sat(yy / 0.35)) + 0.1 * sat((0.3 - yy) / 0.3)
   techo = (mat > 0.2) & (mat < 0.5)
@@ -443,60 +455,7 @@ def frente():
   return cuantizar(rgb, 3), a, top, rx
 
 
-# ------------------------------------------------------------------ los ahorcados: cada uno con su soga, 10 cuadros de mecerse
-def ahorcado(largo_soga, sem, alto=56):
-  r = np.random.default_rng(sem)
-  W_, H_ = 40, largo_soga + alto + 8
-  cx = W_ // 2
-  M = np.zeros((H_, W_), np.int8)   # 0 nada, 1 cuerpo, 2 soga, 3 piel
-  for y in range(largo_soga + 4):
-    M[y, cx] = 2
-  y0 = largo_soga
-  ladeo = int(r.choice([-1, 1]))
-  for y in range(7):
-    for x in range(-3, 4):
-      if (x / 3.9) ** 2 + ((y - 3) / 4.2) ** 2 < 1: M[y0 + y, cx + x + ladeo * (y // 3)] = 1
-  M[y0 + 1:y0 + 4, cx] = 2
-  t0 = y0 + 7
-  for y in range(alto - 7):
-    k = y / (alto - 7)
-    if k < 0.07: half = 1.5
-    elif k < 0.16: half = 1.5 + (k - 0.07) / 0.09 * 6.5
-    elif k < 0.55: half = 8.0 - (k - 0.16) * 4.5
-    elif k < 0.62: half = 6.4 + r.random() * 2.2
-    else: half = 0
-    for x in range(-int(half), int(half) + 1): M[t0 + y, cx + x] = 1
-    if k >= 0.6:
-      for x in (-2, -1, 1, 2): M[t0 + y, cx + x] = 1
-  for lado in (-1, 1):
-    for y in range(int((alto - 7) * 0.5)):
-      x = cx + lado * (7.5 + y * 0.05)
-      M[t0 + 4 + y, int(round(x))] = 1; M[t0 + 4 + y, int(round(x)) - lado] = 1
-    M[t0 + 4 + int((alto - 7) * 0.5):t0 + 7 + int((alto - 7) * 0.5), int(round(cx + lado * 9.2))] = 3
-  for x in range(-6, 7):
-    if r.random() < 0.4:
-      for y in range(int(r.integers(1, 5))): M[t0 + int((alto - 7) * 0.6) + y, cx + x] = 1
-  fy = t0 + alto - 9
-  for x in (-2, -1, 1, 2): M[fy:fy + 2, cx + x] = 3
-  def colorear(Mr):
-    out = np.zeros(Mr.shape + (3,), np.float32); al = np.zeros(Mr.shape, np.float32)
-    cuerpo = Mr == 1
-    out[cuerpo] = PAL[2]; al[Mr > 0] = 1
-    out[Mr == 2] = PAL[22]; out[Mr == 3] = PAL[11]
-    izq = cuerpo & ~np.roll(cuerpo, 1, 1); arr = cuerpo & ~np.roll(cuerpo, 1, 0)
-    out[izq] = PAL[6]; out[arr] = PAL[8]; out[izq & arr] = PAL[9]
-    return out, al
-  cuadros = []; N = 10
-  for f in range(N):
-    ang = 6 * math.sin(f / N * 2 * math.pi)
-    im = Image.fromarray(M.astype(np.uint8) * 60)
-    rot = np.asarray(im.rotate(ang, resample=Image.NEAREST, center=(cx, 0))) // 60
-    cuadros.append(colorear(rot.astype(np.int8)))
-  hoja = np.concatenate([c[0] for c in cuadros], 1); al = np.concatenate([c[1] for c in cuadros], 1)
-  return hoja, al, W_, H_, N, cx
-
-
-# ------------------------------------------------------------------ los ahorcados pintados por el motor
+# ------------------------------------------------------------------ piezas pintadas por el motor (piezas.mts)
 PZ = '/tmp/requiem-pixel/piezas/'
 def pieza(n):
   m = {p['n']: p for p in json.load(open(PZ + 'piezas.json'))}[n]
@@ -504,59 +463,183 @@ def pieza(n):
   return a, m
 
 
-def ahorcado_motor(n, largo, alto):
-  """El cuerpo del motor (render de 260 de alto) con su soga, girado en alta para cada cuadro de mecerse y achicado a
-  `alto` puntos; a contraluz (casi silueta, el filo del lado del sol tapado) y a la paleta."""
-  a, m = pieza(n)
-  h, w = a.shape[:2]
-  k = alto / h
-  L = int(round(largo / k))
-  # dónde va la soga: lo más alto de la cabeza, en el medio de lo que hay arriba
-  fila = np.where(a[..., 3].max(1) > 0.5)[0][0]
-  cols = np.where(a[fila:fila + 6, :, 3].max(0) > 0.5)[0]; cx = int(cols.mean())
-  W2 = int(w * 1.6); H2 = h + L + 10
-  hoja = np.zeros((H2, W2, 4), np.float32)
-  ox = W2 // 2 - cx
-  hoja[L + 6:L + 6 + h, ox:ox + w] = a
-  # la soga: de arriba al nudo, de unos 3 puntos del render (1 al achicar), con el nudo y el lazo que muerde
-  for y in range(0, L + 6 + fila + 18):
-    hoja[y, W2 // 2 - 4:W2 // 2 + 4] = [0.5, 0.38, 0.22, 1] if y < L + 6 + fila else hoja[y, W2 // 2 - 4:W2 // 2 + 4]
-  hoja[L + 6 + fila - 10:L + 6 + fila + 4, W2 // 2 - 8:W2 // 2 + 8] = [0.42, 0.31, 0.18, 1]
-  cuadros = []; N = 10
-  for f in range(N):
-    ang = 5.5 * math.sin(f / N * 2 * math.pi)
-    im = Image.fromarray((np.clip(hoja, 0, 1) * 255).astype(np.uint8), 'RGBA')
-    im = im.rotate(ang, resample=Image.BICUBIC, center=(W2 // 2, 0))
-    ww, hh = max(2, int(round(W2 * k))), max(2, int(round(H2 * k)))
-    im = im.resize((ww, hh), Image.LANCZOS)
-    q = np.asarray(im).astype(np.float32)
-    al = q[..., 3] / 255
-    col = q[..., :3] / np.maximum(al[..., None], 1e-3)
-    # a contraluz: el cuerpo se va a casi negro, queda el filo frío de arriba a la izquierda y la piel cerúlea
-    lum = col.mean(-1, keepdims=True)
-    soga = (col[..., 0] > col[..., 2] * 1.6) & (col[..., 0] > 90)
-    col = np.where(soga[..., None], col * 0.62, col * 0.42 + lum * 0.1)
-    m_ = al > 0.45
-    izq = m_ & ~np.roll(m_, 1, 1); arr = m_ & ~np.roll(m_, 1, 0)
-    col[izq] = col[izq] * 0.6 + np.array([70, 68, 58]) * 0.6
-    col[arr] = col[arr] * 0.6 + np.array([86, 82, 70]) * 0.6
-    rgb = cuantizar(col, 5, GRIS + OCRE + MOHO + HUESO[:1])
-    cuadros.append((rgb, m_.astype(np.float32)))
-  wq = max(c[0].shape[1] for c in cuadros); hq = max(c[0].shape[0] for c in cuadros)
-  hoja2 = np.zeros((hq, wq * N, 3), np.float32); al2 = np.zeros((hq, wq * N), np.float32)
-  for i, (r_, a_) in enumerate(cuadros): hoja2[:r_.shape[0], i * wq:i * wq + r_.shape[1]] = r_; al2[:a_.shape[0], i * wq:i * wq + a_.shape[1]] = a_
-  return hoja2, al2, wq, hq, N, wq // 2
+# ------------------------------------------------------------------ los ahorcados de cuerpo entero (dic 2026)
+# El motor los pinta de costado en cinco giros sobre la soga (colgados.mts). Acá cada giro se parte en dos: arriba
+# (la soga, la cabeza, el torso y los brazos, que giran desde la rama) y las piernas (que giran desde la cadera, con
+# retraso). Cada parte se gira en alta, de medio en medio grado, se achica y se lleva a la paleta, con el canto de luna
+# del lado de la luna y la soga con su nudo. El juego elige el cuadro de cada parte por el ángulo que da su péndulo.
+CG = '/tmp/requiem-pixel/colgados/'
+TH = [round(-7 + 0.5 * i, 2) for i in range(29)]       # giro de arriba (grados)
+PH = [round(-11 + 0.5 * i, 2) for i in range(45)]      # giro de las piernas (grados)
+SOLO_GIRO = None                                       # (laboratorio: un solo giro)
+CUERPO_PAL = GRIS + OCRE[:6] + MOHO + PIZ + FRIA[:8] + HUESO[:2] + SANGRE[:3]
+
+
+def _gira(arr, ang, cx, cy):
+  """Gira una imagen RGBA premultiplicada en flotantes `ang` grados (como PIL: positivo = contra el reloj)
+  alrededor de (cx, cy), canal por canal en flotantes."""
+  out = np.zeros_like(arr)
+  for ch in range(4):
+    im = Image.fromarray(arr[..., ch], 'F')
+    out[..., ch] = np.asarray(im.rotate(ang, resample=Image.BICUBIC, center=(cx, cy)))
+  return np.clip(out, 0, None)
+
+
+def _achica(arr, k):
+  h, w = arr.shape[:2]; ww, hh = max(1, int(round(w * k))), max(1, int(round(h * k)))
+  out = np.zeros((hh, ww, 4), np.float32)
+  for ch in range(4):
+    out[..., ch] = np.asarray(Image.fromarray(arr[..., ch], 'F').resize((ww, hh), Image.LANCZOS))
+  return np.clip(out, 0, None), ww / w, hh / h
+
+
+def _a_pixel(arr, luna_dir):
+  """De flotantes premultiplicados a pixel art: color a la paleta del cuerpo (valores abiertos, sin aplastar: se leen
+  pliegues, la cara y las manos), y el canto de luna de un punto solo donde el borde mira a la luna (no un contorno)."""
+  al = arr[..., 3]
+  m = al > 0.5
+  col = arr[..., :3] / np.maximum(al[..., None], 1e-3) * 255
+  lum = col.mean(-1, keepdims=True)
+  # a contraluz (la luna está detrás): oscuros y fríos, pero con los medios abiertos; lo muy claro (el pelo blanco) baja
+  col = np.minimum(lerp(col, lum, 0.5) * (0.5 + 0.42 * np.clip(lum / 140, 0, 1)) + np.array([2, 3, 6]), 92)
+  rgb = cuantizar(col, 1.5, CUERPO_PAL)
+  # el borde y hacia dónde mira (gradiente del alfa suavizado)
+  from PIL import ImageFilter
+  b = np.asarray(Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32) / 255
+  gy, gx = np.gradient(b)
+  gl = np.hypot(gx, gy) + 1e-6
+  nx, ny = -gx / gl, -gy / gl                          # normal hacia afuera
+  dx, dy = luna_dir; dl = math.hypot(dx, dy); dx, dy = dx / dl, dy / dl
+  cara = nx * dx + ny * dy
+  borde = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
+  luz1 = borde & (cara > 0.55)
+  luz2 = borde & (cara > 0.85)
+  rgb[luz1] = rgb[luz1] * 0.35 + PAL[FRIA[6]] * 0.65
+  rgb[luz2] = PAL[FRIA[7]]
+  # el resto del borde, un punto más oscuro (contorno selectivo: la figura se recorta sin una raya alrededor)
+  sombra = borde & (cara < 0.2)
+  rgb[sombra] = rgb[sombra] * 0.62
+  rgb = cuantizar(rgb, 0.5, CUERPO_PAL)
+  return rgb, m.astype(np.float32)
+
+
+def colgado_hojas(n, largo, alto, luna_dir):
+  meta = sorted([p for p in json.load(open(CG + 'colgados.json')) if p['hombre'] == n], key=lambda p: p['giro'])
+  H0 = meta[0]['h']; k = alto / H0
+  L = int(round(largo / k))                           # la soga en alta
+  W2 = int(max(p['w'] for p in meta) * 2.2) + 40
+  H2 = L + H0 + 30
+  piv = (W2 / 2, 2.0)
+  giros = []
+  # cada giro sale con su luz (la clave del motor va con la pantalla): se igualan al brillo medio del giro del medio,
+  # así al girar sobre la soga no cambia de tono de golpe
+  def brillo(a):
+    m_ = a[..., 3] > 0.5
+    return float((a[..., :3][m_] / a[..., 3:4][m_]).mean()) if m_.any() else 1.0
+  ref = brillo(np.fromfile(CG + meta[len(meta) // 2]['n'] + '.f32', np.float32).reshape(meta[len(meta) // 2]['h'], meta[len(meta) // 2]['w'], 4))
+  for p in meta:
+    if SOLO_GIRO is not None and p['giro'] != SOLO_GIRO: continue
+    a = np.fromfile(CG + p['n'] + '.f32', np.float32).reshape(p['h'], p['w'], 4)
+    a[..., :3] *= ref / max(1e-4, brillo(a))
+    # el nudo: entre la nuca y el cuello, del lado contrario a donde cae la cabeza; la soga baja derecha hasta ahí
+    nx = p['nuca'][0] * 0.55 + p['cuello'][0] * 0.45 + (6 if p['cabeza'][0] < p['cuello'][0] else -6)
+    ny = p['nuca'][1] * 0.55 + p['cuello'][1] * 0.45
+    ox, oy = int(round(piv[0] - nx)), int(round(L + piv[1] - ny))
+    lienzo = np.zeros((H2, W2, 4), np.float32)
+    # la soga (detrás del cuerpo): cáñamo con su torcido, canto claro del lado de la luna
+    cx0 = int(round(piv[0]))
+    for y in range(0, int(round(L + piv[1])) + 2):
+      for x in range(cx0 - 4, cx0 + 5):
+        t = (x - cx0 + 4) / 8
+        v = 0.30 + 0.16 * (1 - abs(t - 0.4) * 2) + (0.07 if (y + (x - cx0) * 2) % 9 < 3 else 0)
+        lienzo[y, x] = [v * 1.15, v * 0.9, v * 0.6, 1]
+    # el cuerpo encima
+    hh, ww = a.shape[:2]
+    y0, x0 = max(0, oy), max(0, ox)
+    sub = lienzo[y0:oy + hh, x0:ox + ww]
+    src = a[y0 - oy:y0 - oy + sub.shape[0], x0 - ox:x0 - ox + sub.shape[1]]
+    sub[:] = src + sub * (1 - src[..., 3:4])
+    # el lazo: una banda oscura de cáñamo que muerde el cuello, y el nudo gordo del lado de la soga
+    cy = int(round(p['cuello'][1] + oy - 3)); cxn = p['cuello'][0] + ox
+    for y in range(cy - 2, cy + 3):
+      fila = np.where(lienzo[y, :, 3] > 0.5)[0]
+      fila = fila[np.abs(fila - cxn) < 16]
+      if len(fila): lienzo[y, fila.min():fila.max() + 1] = [0.24, 0.18, 0.11, 1] if y != cy - 2 else [0.38, 0.3, 0.19, 1]
+    yy, xx = np.mgrid[0:H2, 0:W2]
+    nudo = (xx - piv[0]) ** 2 / 30 + (yy - (L + piv[1] + 2)) ** 2 / 55 < 1
+    lienzo[nudo] = [0.36, 0.28, 0.17, 1]
+    lienzo[nudo & ((yy + xx) % 5 == 0)] = [0.22, 0.17, 0.1, 1]
+    cad = (p['cad'][0] + ox, p['cad'][1] + oy)
+    corte = int(round(cad[1]))
+    arriba = lienzo.copy(); arriba[corte:] = 0
+    piernas = lienzo.copy(); piernas[:corte - 10] = 0
+    giros.append((arriba, piernas, cad))
+  sup, inf = [], []
+  for (arriba, piernas, cad) in giros:
+    fs = []
+    for th in TH:
+      r = _gira(arriba, -th, piv[0], piv[1])
+      q, kx, ky = _achica(r, k)
+      rgb, m = _a_pixel(q, luna_dir)
+      a_ = math.radians(th)
+      hx, hy = cad[0] - piv[0], cad[1] - piv[1]
+      cadg = (piv[0] + hx * math.cos(a_) - hy * math.sin(a_), piv[1] + hx * math.sin(a_) + hy * math.cos(a_))
+      fs.append((rgb, m, (piv[0] * kx, piv[1] * ky), (cadg[0] * kx, cadg[1] * ky)))
+    sup.append(fs)
+    fs = []
+    for ph in PH:
+      r = _gira(piernas, -ph, cad[0], cad[1])
+      q, kx, ky = _achica(r, k)
+      rgb, m = _a_pixel(q, luna_dir)
+      fs.append((rgb, m, (cad[0] * kx, cad[1] * ky)))
+    inf.append(fs)
+  return sup, inf
+
+
+def empacar(cuadros, ancho=1024):
+  """Recorta cada cuadro a lo que tiene y lo pone en una hoja por estantes. Devuelve la hoja, su alfa y por cuadro
+  [x, y, w, h, dx, dy] con (dx, dy) = la esquina del recorte menos el punto de referencia (en puntos de la escena)."""
+  cajas = []
+  for rgb, m, ref in cuadros:
+    ys_, xs_ = np.where(m > 0)
+    if len(ys_) == 0: cajas.append((rgb[:1, :1], m[:1, :1], 0, 0, ref)); continue
+    y0, y1, x0, x1 = ys_.min(), ys_.max() + 1, xs_.min(), xs_.max() + 1
+    cajas.append((rgb[y0:y1, x0:x1], m[y0:y1, x0:x1], x0, y0, ref))
+  x = y = fila = 0; pos = []
+  for c in cajas:
+    h, w = c[1].shape
+    if x + w > ancho: x = 0; y += fila; fila = 0
+    pos.append((x, y)); x += w + 1; fila = max(fila, h + 1)
+  H = y + fila
+  hoja = np.zeros((H, ancho, 3), np.float32); al = np.zeros((H, ancho), np.float32); info = []
+  for (rgb, m, x0, y0, ref), (px, py) in zip(cajas, pos):
+    h, w = m.shape
+    hoja[py:py + h, px:px + w] = rgb; al[py:py + h, px:px + w] = m
+    info.append([px, py, w, h, round(x0 - ref[0], 2), round(y0 - ref[1], 2)])
+  return hoja, al, info
 
 
 # ------------------------------------------------------------------ el pueblo abandonado (casas del catálogo en la bruma)
 def pueblo():
   rgb = np.zeros((SH, SW, 3), np.float32); al = np.zeros((SH, SW), np.float32)
   niebla = np.array([62, 66, 72], np.float32)
+  oscuro = np.array([22, 25, 31], np.float32)
+  def silueta(C, A, bruma):
+    """(dic 2026) El pueblo se perdía en la niebla: ahora va oscuro contra la niebla clara de atrás, con lo que trae el
+    render a media fuerza (vigas, ventanas, tejas) y el canto de luna arriba y a la izquierda."""
+    L = C.mean(-1, keepdims=True)
+    C = lerp(oscuro + (C - L) * 0.25, C * 0.55, 0.4)
+    C = lerp(C, niebla, bruma * 0.45)
+    m_ = A > 0.5
+    arriba_ = m_ & ~np.roll(m_, 1, 0); izq_ = m_ & ~np.roll(m_, 1, 1) & ~arriba_
+    C[arriba_] = C[arriba_] * 0.35 + np.array([98, 104, 116]) * 0.65
+    C[izq_] = C[izq_] * 0.7 + np.array([80, 86, 98]) * 0.3
+    return C
   def poner(n, x, base, alto, bruma):
     a, m = pieza(n); h, w = a.shape[:2]; k = alto / h
     im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGBA').resize((max(1, int(w * k)), max(1, int(h * k))), Image.LANCZOS)
     q = np.asarray(im).astype(np.float32); A = q[..., 3] / 255; C = q[..., :3] / np.maximum(A[..., None], 1e-3)
-    C = lerp(C * 0.75, niebla, bruma)
+    C = silueta(C, A, bruma)
     hh, ww = A.shape; X, Y = x + OX - ww // 2, base + OY - hh
     sub = (A > 0.5)
     rgb[Y:Y + hh, X:X + ww][sub] = C[sub]; al[Y:Y + hh, X:X + ww][sub] = 1
@@ -569,9 +652,9 @@ def pueblo():
     a, m = pieza('molino' + str(f)); h, w = a.shape[:2]; k = 66 / h
     im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGBA').resize((max(1, int(w * k)), max(1, int(h * k))), Image.LANCZOS)
     q = np.asarray(im).astype(np.float32); A = q[..., 3] / 255; C = q[..., :3] / np.maximum(A[..., None], 1e-3)
-    C = lerp(C * 0.75, niebla, 0.6)
-    hoja.append((cuantizar(C, 5, GRIS + OCRE + MOHO + PIZ), (A > 0.5).astype(np.float32)))
-  return cuantizar(rgb, 5, GRIS + OCRE + MOHO + PIZ), al, hoja
+    C = silueta(C, A, 0.6)
+    hoja.append((cuantizar(C, 3, GRIS + OCRE + MOHO + PIZ + FRIA), (A > 0.5).astype(np.float32)))
+  return cuantizar(rgb, 3, GRIS + OCRE + MOHO + PIZ + FRIA), al, hoja
 
 
 # ------------------------------------------------------------------ urracas: posadas (3 cuadros) y en vuelo (4 cuadros)
@@ -678,7 +761,7 @@ def main():
   def av(s): print(f'{time.time() - t0:5.1f}s', s, flush=True)
   av('cielo'); guardar('cielo.png', cielo())
   g, ga = grieta_luz(); guardar('grieta_luz.png', g, ga)
-  av('gas alto'); n, na = gas(101, -40, 250, 120, 0.6, 3.2, (11, 12, 15), (150, 156, 164), 1.0, 0.35); guardar('gas_alto.png', n, na)
+  av('gas alto'); n, na = gas(101, -40, 250, 120, 0.6, 3.2, (8, 9, 12), (172, 178, 188), 1.15, 0.45); guardar('gas_alto.png', n, na)
   av('montes'); mo, ma = montes(); guardar('montes.png', mo, ma)
   pu, pua, mol = pueblo(); guardar('pueblo.png', pu, pua)
   mw, mh = mol[0][0].shape[1], mol[0][0].shape[0]
@@ -690,13 +773,24 @@ def main():
   co, coa = colina(m, tie); guardar('colina.png', co, coa)
   av('niebla cerca'); n, na = gas(404, 430, 520, 30, 0.48, 6.0, (34, 36, 40), (80, 84, 90), 0.6, 0.0, 0.8); guardar('niebla_cerca.png', n, na)
   av('frente'); fr, fa, top, rx = frente(); guardar('frente.png', fr, fa)
+  # (dic 2026) la niebla que se queda al pie del pueblo y la que corre baja sobre el camposanto, delante de todo
+  av('nieblas bajas'); n, na = gas(505, 424, 452, 14, 0.5, 7.0, (52, 56, 62), (96, 102, 110), 0.6, 0.0, 0.6); guardar('niebla_pueblo.png', n, na)
+  n, na = gas(606, 488, 560, 22, 0.46, 7.5, (30, 32, 36), (74, 78, 86), 0.6, 0.0, 0.5); guardar('niebla_suelo.png', n, na)
   colgados = []
   for i, (x, yr, largo) in enumerate(CUELGAN):
     sx = x + OX
     ry = rx.get(sx, yr + OY)
-    h, a, w_, h_, n_, cx = ahorcado_motor(f'ahorcado{i}', largo, 84 + i * 4)
-    guardar(f'ahorcado{i}.png', h, a)
-    colgados.append({'archivo': f'ahorcado{i}.png', 'x': sx - cx, 'y': ry, 'w': w_, 'h': h_, 'n': n_, 'fase': round(i * 1.7, 2), 'periodo': round(4.6 + i * 0.9, 2)})
+    n = 'abc'[i]
+    sup, inf = colgado_hojas(n, largo, ALTO_COLG[i], (1 if x < SOL[0] - 20 else -1 if x > SOL[0] + 20 else 0, -1))
+    cuadros = [(rgb, m, piv) for fs in sup for (rgb, m, piv, cad) in fs] + [(rgb, m, cad) for fs in inf for (rgb, m, cad) in fs]
+    hoja, al, info = empacar(cuadros)
+    guardar(f'colgado_{n}.png', hoja, al)
+    nt, nf = len(TH), len(PH)
+    arriba = [[info[g * nt + j] + [round(sup[g][j][3][0] - sup[g][j][2][0], 2), round(sup[g][j][3][1] - sup[g][j][2][1], 2)] for j in range(nt)] for g in range(len(sup))]
+    base = len(sup) * nt
+    piernas = [[info[base + g * nf + j] for j in range(nf)] for g in range(len(inf))]
+    colgados.append({'archivo': f'colgado_{n}.png', 'x': sx, 'y': ry, 'th': [TH[0], 0.5, nt], 'ph': [PH[0], 0.5, nf], 'arriba': arriba, 'piernas': piernas})
+    av(f'colgado {n}: {hoja.shape[1]}x{hoja.shape[0]}')
   (up, upa), (uv, uva) = urracas(); guardar('urraca.png', up, upa); guardar('urraca_vuelo.png', uv, uva)
   cm, cma, cw, ch, cn = caminante(); guardar('caminante.png', cm, cma)
   perchas = []
@@ -723,17 +817,31 @@ def main():
       {'archivo': 'grieta_luz.png', 'par': 0.02, 'sumar': True, 'id': 'grieta'},
       {'archivo': 'gas_alto.png', 'par': 0.05, 'deriva': -3.0},
       {'archivo': 'montes.png', 'par': 0.1},
+      {'archivo': 'gas_bajo.png', 'par': 0.11, 'deriva': -6.0},
+      {'archivo': 'niebla.png', 'par': 0.115, 'deriva': 4.0},
       {'archivo': 'pueblo.png', 'par': 0.12, 'id': 'pueblo'},
-      {'archivo': 'gas_bajo.png', 'par': 0.14, 'deriva': -6.0},
-      {'archivo': 'niebla.png', 'par': 0.2, 'deriva': 4.0},
+      {'archivo': 'niebla_pueblo.png', 'par': 0.14, 'deriva': 5.0},
       {'archivo': 'colina.png', 'par': 0.3},
       {'archivo': 'catedral.png', 'par': 0.3, 'x': cat[0], 'y': cat[1]},
       {'archivo': 'catedral_halo.png', 'par': 0.3, 'x': cat[0], 'y': cat[1], 'sumar': True, 'id': 'halo'},
       {'archivo': 'catedral_vidrios.png', 'par': 0.3, 'x': cat[0], 'y': cat[1], 'sumar': True, 'id': 'vidrios'},
       {'archivo': 'niebla_cerca.png', 'par': 0.45, 'deriva': 9.0, 'id': 'niebla_media'},
       {'archivo': 'frente.png', 'par': 1.0, 'id': 'frente'},
+      {'archivo': 'niebla_suelo.png', 'par': 1.15, 'deriva': 11.0, 'id': 'niebla_suelo'},
     ],
   }
+  # (dic 2026) cada capa recortada a lo que tiene (las que derivan conservan el ancho, que empalma): las bandas de gas y
+  # de niebla eran hojas de 1920 x 816 casi vacías que se pegaban enteras (dos veces las que derivan) en cada cuadro
+  for c in esc['capas']:
+    ruta = os.path.join(SAL, c['archivo']); im = Image.open(ruta)
+    if im.mode != 'RGBA': continue
+    a = np.asarray(im)[..., 3]; filas = np.where(a.max(1) > 0)[0]; cols = np.where(a.max(0) > 0)[0]
+    if not len(filas): continue
+    y0, y1 = int(filas[0]), int(filas[-1]) + 1
+    x0, x1 = (0, im.width) if c.get('deriva') else (int(cols[0]), int(cols[-1]) + 1)
+    if (y0, y1, x0, x1) == (0, im.height, 0, im.width): continue
+    im.crop((x0, y0, x1, y1)).save(ruta, optimize=True)
+    c['x'] = c.get('x', 0) + x0; c['y'] = c.get('y', 0) + y0
   json.dump(esc, open(os.path.join(SAL, 'escena.json'), 'w'))
   av('listo')
 

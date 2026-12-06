@@ -6,12 +6,19 @@
 // gas que deriva a distintas velocidades, los rayos que respiran, la grieta que late débil, los vitrales, el humo, los
 // ahorcados que se mecen, las urracas (posadas: sacuden la cola y picotean; una bandada que cruza), el caminante, la ceniza.
 // `__portadaVieja` vuelve a la portada de antes. `__brasaYa` hace caer la brasa ahora, `__bandadaYa` la bandada (pruebas).
+// Los ahorcados (dic 2026) son cuerpos del motor pintados de costado, en dos partes (arriba desde la rama y las piernas
+// desde la cadera) y en cinco giros sobre la soga: cada uno tiene su péndulo (las piernas van con retraso, el viento
+// sopla en ráfagas y los hace girar despacio) y de cada parte se elige el cuadro horneado de su ángulo, a medio grado.
+// `__portadaAnterior` vuelve a la escena de pixel de antes de eso (portada_pixel_anterior.ts, capas en portada/pixel/).
 import { ctx, E, W, H } from '../nucleo/lienzo';
 import { BASE } from '../motor/assets';
 import { acc } from '../nucleo/accesible';
 import { Sonido } from '../audio/sonido';
+import * as anterior from './portada_pixel_anterior';
 
-const RAIZ = BASE + 'portada/pixel/';
+/** (la prueba de movimiento lee los assets del juego publicado: las capas nuevas van en su carpeta extra) */
+const RAIZ = typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ ? './mov/extra/portada/pixel2/' : BASE + 'portada/pixel2/';
+const usarAnterior = () => !!(window as any).__portadaAnterior;
 let esc: any = null, pidio = false;
 const imgs = new Map<string, HTMLImageElement>();
 const pedir = (a: string) => { let im = imgs.get(a); if (im) return im; im = new Image(); im.decoding = 'async'; im.src = RAIZ + a; imgs.set(a, im); im.decode?.().catch(() => { /* nada */ }); return im; };
@@ -19,11 +26,12 @@ const lista = (a: string) => { const im = pedir(a); return im.complete && im.nat
 const archivos = (m: any): string[] => [...m.capas.map((c: any) => c.archivo), ...(m.colgados ?? []).map((c: any) => c.archivo), 'caminante.png', 'urraca.png', 'urraca_vuelo.png', ...(m.molino ? ['molino.png'] : [])];
 
 export function prepararPixel() {
+  if (usarAnterior()) { anterior.prepararPixel(); return; }
   if (pidio) return; pidio = true;
   fetch(RAIZ + 'escena.json').then((r) => r.json()).then((m) => { esc = m; for (const a of archivos(m)) pedir(a); })
     .catch(() => { pidio = false; });
 }
-export const pixelLista = () => !!esc && archivos(esc).every((a) => !!lista(a));
+export const pixelLista = () => (usarAnterior() ? anterior.pixelLista() : !!esc && archivos(esc).every((a) => !!lista(a)));
 export const portadaPixel = () => !(window as any).__portadaVieja;
 
 // ------------------------------------------------------------------ la paleta de lo que se pinta en vivo
@@ -69,15 +77,60 @@ export let puertaPant: [number, number] | null = null;
 let brasa = { t0: -1, prox: 7.5, golpe: -1 };
 let bandada = { t0: -1, prox: 3.5, y: 0, n: 5, dir: -1 };
 interface Rastro { x: number; y: number; t: number }
+let colgadosVistos: number[][] = [];
+
+/** El viento: ráfagas cada 11 a 20 s (sube en 1,8 s y se calma en unos 3); 0 en calma, hasta 1. Sale del tiempo (cuadro
+ * a cuadro da lo mismo, como pide la prueba con el reloj fijo). */
+function rafaga(t: number): number {
+  let g = 0;
+  const k0 = Math.floor((t - 6) / 15);
+  for (let kk = k0 - 2; kk <= k0 + 1; kk++) {
+    if (kk < 0) continue;
+    const u = t - (6 + kk * 15 + hsh(kk + 3) * 6), f = 0.55 + 0.45 * hsh(kk + 11);
+    if (u > 0) g += f * (u < 1.8 ? 0.5 - 0.5 * Math.cos(Math.PI * u / 1.8) : Math.exp(-(u - 1.8) / 3.2));
+  }
+  return Math.min(1, g);
+}
+const giroCol: number[] = [];
+/**
+ * El péndulo de cada ahorcado: el cuerpo (desde la rama) se mece con su período y su amplitud sube con la ráfaga, que
+ * además lo empuja al lado del viento; las piernas siguen al cuerpo con retraso y se pasan un poco; y gira despacio sobre
+ * la soga (cinco giros horneados, con histéresis para que no titile). Devuelve el giro y el cuadro de cada parte.
+ */
+function mece(t: number, i: number, c: any) {
+  const T = [4.3, 5.1, 4.7][i % 3], w = (2 * Math.PI) / T, f0 = [0.3, 2.2, 4.1][i % 3];
+  const r = rafaga(t - i * 0.35), rL = rafaga(t - i * 0.35 - 0.45);
+  const A = 2.3 + 3.1 * r, AL = 2.3 + 3.1 * rL;
+  const empuje = 1.4 * r;
+  // (en el horneado el ángulo positivo lleva los pies a la izquierda; el viento sopla a la derecha)
+  const th = -(A * Math.sin(w * t + f0) + empuje);
+  const ph = -(1.3 * AL * Math.sin(w * t + f0 - 0.7) + 1.6 * empuje + 0.35 * Math.sin(w * 2.7 * t + i));
+  const [t0, tp, tn] = c.th, [p0, pp, pn] = c.ph;
+  const ja = Math.max(0, Math.min(tn - 1, Math.round((th - t0) / tp)));
+  const jp = Math.max(0, Math.min(pn - 1, Math.round((ph - p0) / pp)));
+  // el giro: lento y propio, y la ráfaga lo empuja
+  const ng = c.arriba.length, psi = 13 * Math.sin((2 * Math.PI * t) / (16 + 3.5 * i) + 2 * i) + 9 * r * Math.sin((2 * Math.PI * t) / 5.3 + i);
+  const gv = Math.max(0, Math.min(ng - 1, (psi + 24) / 12));
+  let g = giroCol[i] ?? Math.round(gv);
+  if (Math.abs(gv - g) > 0.65) g = Math.round(gv);
+  giroCol[i] = g;
+  return { g, ja, jp, cede: Math.round(Math.abs(th) / 6) };
+}
 let rastro: Rastro[] = [];
 
 /** Dibuja la escena entera en la pantalla. `t` en segundos desde que arranca la portada, `k` la entrada desde negro. */
 export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: number }) {
+  if (usarAnterior()) { anterior.dibujarPixel(t, k, sacude); puertaPant = anterior.puertaPant; return; }
   if (!esc) return;
   const DW = ctx.canvas.width, DH = ctx.canvas.height;
   // cuántos puntos del aparato por punto de la escena: unos 540 de alto (2 en 1080, 1 en 720 y en el teléfono)
   let s = Math.max(1, Math.floor(DH / 500)); while (DW / s > esc.w || DH / s > esc.h) s++;
-  const Wl = Math.ceil(DW / s), Hl = Math.min(esc.h, Math.ceil(DH / s));
+  // en el teléfono (acostado el lienzo mide unos 1082 x 500) a 1 punto la escena se veía chica y con media escena de más a
+  // los lados: se acerca hasta ver unos 900 x 420 (como la vista de diseño). El navegador ya agranda el lienzo por un
+  // número no entero en el teléfono, así que acá no se pierde la nitidez que sí se cuida en el PC (que sigue entero).
+  const zf = E.tactil && !(window as any).__portadaLejos ? Math.max(1, Math.min(DW / s / 900, DH / s / 420)) : 1;
+  const sf = s * zf;
+  const Wl = Math.ceil(DW / sf), Hl = Math.min(esc.h, Math.ceil(DH / sf));
   if (!lz) { lz = document.createElement('canvas'); g = lz.getContext('2d')!; }
   if (lz.width !== Wl || lz.height !== Hl) { lz.width = Wl; lz.height = Hl; }
   const q = g!; q.imageSmoothingEnabled = false; q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
@@ -158,12 +211,21 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
     }
   }
 
-  // ---- los ahorcados: cada uno se mece a su ritmo
-  for (const c of esc.colgados ?? []) {
-    const im = lista(c.archivo); if (!im) continue;
-    const f = Math.floor(fr(t / c.periodo + c.fase) * c.n) % c.n, [x, y] = P(c.x, c.y, 1);
-    q.drawImage(im, f * c.w, 0, c.w, c.h, x, y, c.w, c.h);
-  }
+  // ---- los ahorcados: un péndulo por cuerpo (arriba desde la rama, las piernas desde la cadera, con retraso) y el giro
+  // lento sobre la soga; de cada parte va el cuadro horneado de su ángulo
+  colgadosVistos = [];
+  (esc.colgados ?? []).forEach((c: any, i: number) => {
+    const im = lista(c.archivo); if (!im || !c.arriba) return;
+    const m = mece(t, i, c);
+    const fa = c.arriba[m.g][m.ja], fl = c.piernas[m.g][m.jp];
+    const [px, py] = P(c.x, c.y + m.cede, 1);
+    const ux = Math.round(px + fa[4]), uy = Math.round(py + fa[5]);
+    const hx = ux - fa[4] + fa[6], hy = uy - fa[5] + fa[7];
+    const lx = Math.round(hx + fl[4]), ly = Math.round(hy + fl[5]);
+    q.drawImage(im, fl[0], fl[1], fl[2], fl[3], lx, ly, fl[2], fl[3]);
+    q.drawImage(im, fa[0], fa[1], fa[2], fa[3], ux, uy, fa[2], fa[3]);
+    colgadosVistos.push([m.g, m.ja, m.jp]);
+  });
   // ---- las urracas posadas: casi quietas, a ratos sacuden la cola o picotean; cada tanto una se agacha, despega, se va
   // volando y al rato vuelve y se posa en el mismo sitio
   { const im = lista('urraca.png'), iv = lista('urraca_vuelo.png');
@@ -221,11 +283,11 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
   const ka = Math.abs(ctx.getTransform().a) || 1;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, DW, DH);
-  const ox = Math.floor((DW - Wl * s) / 2) + Math.round(sacude.dx * ka), oy = Math.floor((DH - Hl * s) / 2) + Math.round(sacude.dy * ka);
-  ctx.globalAlpha = Math.min(1, Math.max(0, k)); ctx.drawImage(lz, 0, 0, Wl, Hl, ox, oy, Wl * s, Hl * s);
+  const ox = Math.floor((DW - Wl * sf) / 2) + Math.round(sacude.dx * ka), oy = Math.floor((DH - Hl * sf) / 2) + Math.round(sacude.dy * ka);
+  ctx.globalAlpha = Math.min(1, Math.max(0, k)); ctx.drawImage(lz, 0, 0, Wl, Hl, ox, oy, Wl * sf, Hl * sf);
   ctx.restore();
-  { const [px, py] = P(C.puerta[0], C.puerta[1] - 18, 0.3); puertaPant = [ox + px * s, oy + py * s]; }
-  w.__portadaPixel = { s, Wl, Hl, x0, y0, brasa: brasa.t0 >= 0, bandada: bandada.t0 >= 0 };
+  { const [px, py] = P(C.puerta[0], C.puerta[1] - 18, 0.3); puertaPant = [ox + px * sf, oy + py * sf]; }
+  w.__portadaPixel = { s, zf: +zf.toFixed(3), Wl, Hl, x0, y0, brasa: brasa.t0 >= 0, bandada: bandada.t0 >= 0, colgados: colgadosVistos };
 
   // la brasa: cabeza blanca, anillo, estela que se enfría; el golpe en la nave y lo que queda ardiendo
   // el incendio del claustro alumbra el techo y los pináculos de la nave (por delante, sumado y suave)

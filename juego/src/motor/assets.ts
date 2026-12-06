@@ -290,6 +290,13 @@ export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanv
   relUsado.set(nombre, ahoraCuadro);
   const r = rels.get(nombre); if (r !== undefined) return r === 'bajando' ? null : r;
   const a = (man as any)?.rel?.[nombre]; if (!a) { rels.set(nombre, null); return null; }
+  // (iPhone, 7 dic 2026: el páramo se cerró con 372 MB de atlas y 308 de relieves. Lo que está en pantalla no se puede soltar, así que el
+  // tope no alcanzaba: en el teléfono un relieve nuevo no se baja si con él se pasa del tope; ese sprite va con la luz de siempre.
+  // No se anota como nulo: se vuelve a probar cuando haya sitio. `__relSinTope` lo de antes)
+  if (memoriaJusta() && !(globalThis as any).__relSinTope) {
+    let pend = 0; for (const [n, r] of rels) if (r === 'bajando') pend += bytesAtlas(n.slice(0, -2));
+    if (memoriaAtlas() * 1e6 + memoriaRel() * 1e6 + pend + bytesAtlas(nombre.slice(0, -2)) > topeImagenes() * 1e6) return null;
+  }
   rels.set(nombre, 'bajando'); void bajar(urlDe(a[0])).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
 }
 let gancho: ((c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, escala: number) => void) | null = null;
@@ -310,6 +317,7 @@ export function dibujar(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: n
 }
 
 // lienzo de trabajo para teñir sprites (golpe, hielo, veneno, campeones)
+import { memoriaJusta, topeImagenes } from './memoria_tactil';
 import { lienzoTrabajo } from './lienzos';
 export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {
   if (!q) return false;

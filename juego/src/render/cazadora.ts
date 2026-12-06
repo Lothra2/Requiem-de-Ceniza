@@ -233,7 +233,7 @@ function pegaFlecha(j: Juego, m: any, x: number, y: number, z: number, ang: numb
 export function golpeCazadora(ev: any): boolean {
   if (!cazadoraViva() || !esCazadora(ev.hab) || !jRef) return false;
   const j = jRef, x = ev.x, y = ev.y, z = pecho(ev.alto ?? 30), fuerte = ev.crit || ev.mata, t = j.t, hab = ev.hab as string, m = cerca(j, x, y, 0.4);
-  const ang = angPant(ev.ux ?? 1, ev.uy ?? 0); ev0 = ev; if (m && fuegoC(hab) && ev.elem !== 'rayo') golpeFuego.set(m, t);
+  const ang = angPant(ev.ux ?? 1, ev.uy ?? 0); ev0 = ev; if (m && (fuegoC(hab) || hab === 'flecha_racimo') && ev.elem !== 'rayo') golpeFuego.set(m, t);
   if (m && TINTE_FLECHA[hab]) golpeTinte.set(m, [TINTE_FLECHA[hab], 0.55, t]);
   switch (hab) {
     case 'flecha_certera': case 'flecha_rastro': case 'andanada': {
@@ -241,7 +241,7 @@ export function golpeCazadora(ev: any): boolean {
       if (hab === 'flecha_certera' && fuerte) fx({ k: 'onda', x, y, d: 0.25, r: 0.6, p: PAL.oro });
       if (hab === 'flecha_rastro' && m) ponerMira(m, 0);
       // (a la escala del juego se leían finas: el golpe de la de poder se abre grande, con su estrella y su onda en el piso)
-      if (hab === 'flecha_certera') { fx({ k: 'impacto', x, y, z, d: 0.3, s: 2.6, p: PAL.oro }); fx({ k: 'estrella', x, y, z, d: 0.18, s: 1.5, p: PAL.oro }); fx({ k: 'onda', x, y, d: 0.32, r: 0.85, p: PAL.oro, s: 1.4 }); chispas(x, y, z, 8, [[230, 170, 70], [190, 120, 40]], 2, 5, ev.ux ?? 0, ev.uy ?? 0, 1.4, 90, 1, 0.2, 0.45); }
+      if (hab === 'flecha_certera') { fx({ k: 'impacto', x, y, z, d: 0.34, s: 3.4, p: PAL.oro }); fx({ k: 'onda', x, y, d: 0.4, r: 1.3, t: -0.04, p: PAL.oro, s: 1.5 }); fx({ k: 'estrella', x, y, z, d: 0.18, s: 1.5, p: PAL.oro }); fx({ k: 'onda', x, y, d: 0.32, r: 0.85, p: PAL.oro, s: 1.4 }); chispas(x, y, z, 8, [[230, 170, 70], [190, 120, 40]], 2, 5, ev.ux ?? 0, ev.uy ?? 0, 1.4, 90, 1, 0.2, 0.45); }
       if (hab === 'flecha_rastro') { fx({ k: 'impacto', x, y, z, d: 0.36, s: 3.6, p: PAL.presa }); fx({ k: 'impacto', x, y, z, d: 0.3, s: 2.3, p: PAL.sangre }); fx({ k: 'estrella', x, y, z, d: 0.2, s: 1.6, p: PAL.presa }); fx({ k: 'onda', x, y, d: 0.36, r: 1.15, p: PAL.presa, s: 1.6 }); fx({ k: 'onda', x, y, d: 0.3, r: 0.7, t: -0.06, p: PAL.sangre, s: 1.2 }); chispas(x, y, z, 18, [[170, 22, 14], [120, 12, 8], [210, 60, 40]], 2, 5, ev.ux ?? 0, ev.uy ?? 0, 1.3, 80, 0, 0.3, 0.7); }
       return hab === 'andanada'; // (la certera y la de rastro dejan además la materia de la casa)
     }
@@ -256,7 +256,7 @@ export function golpeCazadora(ev: any): boolean {
       if (unaVez('hel' + Math.round(x * 3) + Math.round(y * 3), t, 0.3)) { const pts: number[][] = []; for (let i = 0; i < Math.round(7 * KT() + 2); i++) { const an = (i / 7) * 6.28 + R() * 0.5, rr = rnd(0.35, 0.75); pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(12, 26), Math.round(rnd(4, 6)), Math.cos(an) * 0.2]); } fx({ k: 'cristales', x, y, d: 1.8, pts }); }
       for (let i = 0; i < Math.round(5 * KT()); i++) { const an = R() * 6.28, v = rnd(1.5, 3.5); fx({ k: 'tiesto', x, y, z, d: 1, vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: rnd(60, 140), ang: rnd(0, 6.28), p: PAL.hielo }); }
       chispas(x, y, z, 12, C_HIELO, 1.5, 4.5, 0, 0, 6.3, 110, 1, 0.3, 0.6);
-      fx({ k: 'impacto', x, y, z, d: 0.3, s: 2.6, p: PAL.hielo }); fx({ k: 'estrella', x, y, z, d: 0.18, s: 1.4, p: PAL.hielo }); // (el golpe que se lee de lejos)
+      fx({ k: 'impacto', x, y, z, d: 0.34, s: 3.4, p: PAL.hielo }); fx({ k: 'estrella', x, y, z, d: 0.2, s: 1.7, p: PAL.hielo }); fx({ k: 'onda', x, y, d: 0.4, r: 1.5, t: -0.04, p: PAL.hielo, s: 1.6 }); // (el golpe que se lee de lejos)
       for (let i = 0; i < 5 * KT(); i++) fx({ k: 'motaFria', x: x + rnd(-0.4, 0.4), y: y + rnd(-0.4, 0.4), z: rnd(10, z + 10), d: rnd(0.6, 1.1), vz: rnd(-10, 10), p: PAL.hielo });
       return false; // (y la materia de hielo de la casa)
     }
@@ -301,7 +301,7 @@ export function golpeCazadora(ev: any): boolean {
 /** La metralla de la Flecha de metralla: esquirlas en corro que pican el piso, la estrella de acero, el polvo y la onda. */
 function metralla(x: number, y: number, z: number, r: number, fuerte: boolean) {
   // (a la escala del juego se leía chico: el reventón de cobre, el de acero y una bocanada de humo más grande)
-  fx({ k: 'impacto', x, y, z, d: 0.3, s: 3.4, p: PAL.cobre }); fx({ k: 'impacto', x, y, z, d: 0.24, s: 2.2, p: PAL.acero }); fx({ k: 'humo', x, y, z: z * 0.6, d: 1.6, s: 2.3, p: PAL.tierra });
+  fx({ k: 'impacto', x, y, z, d: 0.3, s: 3.4, p: PAL.cobre }); fx({ k: 'impacto', x, y, z, d: 0.24, s: 2.2, p: PAL.acero }); fx({ k: 'humo', x, y, z: z * 0.6, d: 1.6, t: -0.35, s: 2.3, p: PAL.tierra }); // (el humo sale cuando el fuego de la casa se apaga: encima lo tapaba)
   fx({ k: 'onda', x, y, d: 0.35, r: r * 0.95, p: PAL.tierra, s: 1.6 }); fx({ k: 'onda', x, y, d: 0.3, r: r * 0.6, t: -0.05, p: PAL.acero, s: 1.2 });
   fx({ k: 'metralla', x, y, d: 2.8, r, p: PAL.tierra });
   fx({ k: 'polvo', x, y, d: 0.9, r: 1.1, p: PAL.tierra });
@@ -868,7 +868,7 @@ function dibTrampa(ctx: CanvasRenderingContext2D, j: Juego, q: Trampa, aP: AP, t
 /** El halcón de la cazadora no se pinta con el cuerpo de siempre (el murciélago teñido): lo pinta render/cazadora.ts. */
 export function halconCazadora(e: any): boolean { return !!e && e.invocaId === 'halcon' && !!e.dueno && heroeCazadora(); }
 /** La marca de la presa sobre la cabeza la pinta render/cazadora.ts (no la de electro.ts). */
-// (los golpes de fuego dejan el destello de la casa entero en el blanco: el fuego no se baja, ver golpeCazadora)
+// (los golpes de fuego (y la metralla, que revienta en el fuego naranja de la casa) dejan el destello de la casa entero en el blanco: el fuego no se baja, ver golpeCazadora)
 const golpeFuego = new WeakMap<object, number>();
 // (la certera, la de rastro y la helada: el blanco se tiñe fuerte del color de la flecha al pegar, sin blanquear; de lejos se leía fino)
 const golpeTinte = new WeakMap<object, [string, number, number]>();
@@ -878,7 +878,7 @@ export function tinteGolpeCazadora(e: any): [string, number] { if (jRef) for (co
 export function marcaCazadora(e?: any): boolean {
   if (!heroeCazadora()) return false; if (!e || !jRef) return true; if (jRef.t - (golpeFuego.get(e) ?? -9) < 0.5) return false;
   // (el golpe de fuego que todavía no pasó por golpeCazadora en este cuadro)
-  for (const g of ((jRef as any).golpesPoder ?? []) as any[]) if (fuegoC(g.hab) && g.elem !== 'rayo' && Math.abs(g.x - e.x) < 0.3 && Math.abs(g.y - e.y) < 0.3) { golpeFuego.set(e, jRef.t); return false; }
+  for (const g of ((jRef as any).golpesPoder ?? []) as any[]) if ((fuegoC(g.hab) || g.hab === 'flecha_racimo') && g.elem !== 'rayo' && Math.abs(g.x - e.x) < 0.3 && Math.abs(g.y - e.y) < 0.3) { golpeFuego.set(e, jRef.t); return false; }
   return true;
 }
 
@@ -923,8 +923,8 @@ function estelaFlecha(ctx: CanvasRenderingContext2D, p: any, tipo: string, x: nu
   if (glo && !(sobreCasa && tipo === 'helada')) { const gr2 = tipo === 'certera' || tipo === 'rastro' || tipo === 'helada', hel = tipo === 'helada'; aura(LB, x + ca * 6, y + sa * 6, hel ? 30 : gr2 ? 24 : 16, hel ? 16 : gr2 ? 14 : 10, glo, tipo === 'abanico' ? 0.35 : gr2 ? 0.8 : 0.6); if (hel) aura(LB, x - ca * 14, y - sa * 14, 22, 11, '#3a78d0', 0.5); LB.pinta(ctx, true); }
 }
 const fuegoVisto = new WeakMap<object, [number, number, number]>();
-const fuegoTipo = (t: string) => t === 'ignea' || t === 'cometa';
-const CASA_F = new Set(['ignea', 'cometa', 'certera', 'rastro', 'helada']);
+const fuegoTipo = (t: string) => t === 'ignea' || t === 'cometa' || t === 'racimo'; // (la de metralla revienta en el fuego naranja de la casa: su estela sumada también queda)
+const CASA_F = new Set(['ignea', 'cometa', 'certera', 'rastro', 'helada', 'racimo']);
 /** La flecha que dibuja la casa (con su estela y su brillo de siempre) y la de pixel encima. */
 export function flechaCasaCazadora(p: any): boolean { const t = cazadoraViva() ? tipoProy(p) : null; return !!t && CASA_F.has(t); }
 /** Todo lo de la cazadora en el orden del mundo. */

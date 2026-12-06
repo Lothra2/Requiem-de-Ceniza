@@ -4718,6 +4718,38 @@ con su fuego de Doom y su resplandor sumado de siempre).
   Picada; `VARIOS='antes:__cazadoraVieja;ahora:'` el antes y el ahora en la misma sesión, `COSTO=1 SEG=10 PARTES=1`, `COMBO=1`,
   `SONDA=1`) y `python3 t2976_lamina.py antes ahora pc|movil` (`CERCA=ids`, `blanco <et> <vista>`). Todo en
   `/tmp/requiem-pruebas/cazadora/`. Ganchos: `__cazadoraFx`, `__cazadoraPrueba`, `__medirCazadora`/`__cazadoraMs`.
+- **Segunda vuelta** (6 dic 2026, el coordinador rebotó la primera: el fuego había bajado, la Furia de lanza pesaba menos y la
+  certera, la de rastro y la helada se leían finas de lejos). Lo que cambió:
+  - **El fuego, igual que con `__cazadoraVieja`**: el estallido de la mina y del coto lo echa otra vez la casa a su hora
+    (`saltaTrampa` de `presencias.ts` deja pasar las de fuego; la cazadora ya no empuja su propia `combustion`, solo suma encima
+    los tiestos, las grietas y la quemadura) y la casa dibuja otra vez la olla y las brasas de la mina debajo del cántaro
+    (`dibTrampa`); el coto de fuego queda con las brasas de oro y el hilo de la casa (las semillas vuelan de la mano hasta ahí, pero no se
+    dibujan encima). La mancha negra de la quemadura no va sobre el fuego (solo las brasas). Los golpes de fuego (y la metralla, que revienta en
+    el fuego naranja de la casa) dejan entero el destello del golpe en el blanco (`marcaCazadora(e)`, mira también los golpes que
+    todavía no pasaron por `golpeCazadora` en ese cuadro): bajarlo a 0,16 era bajar el fuego. La Flecha de metralla va con la flecha
+    y la estela sumada de la casa (`CASA_F`) y el humo de la metralla sale cuando el fuego se apaga (encima lo tapaba).
+    Medido con t2976 en la misma sesión (`VARIOS='antes:__cazadoraVieja;ahora:'`) y los puntos de fuego de cada poder sumados en
+    todos los cuadros (`r > 190, g > 90, r > b + 50`; el scratchpad tiene `cz/comp.py`): teléfono ígnea 256 a 253 mil, cometa 434 a
+    434, mina 519 a 513, coto 681 a 675, metralla 278 a 267; PC (una corrida, varía unos 10 % entre corridas) cometa 377 a 429,
+    mina 345 a 360 y 338 a 327, coto 596 a 596. Blanco casi blanco sobre el blanco en la mina (es fuego) PC 41,1 a 40,3, teléfono
+    32,8 a 31,1.
+  - **Furia de lanza**: el fogonazo de oro de la mano y el anillo del pie vuelven a ser los de la casa (`__tinteCazadora` y
+    `__colorConjuroCazadora` no la tocan), las cinco estocadas son de oro, más gruesas y largas con su filo sumado (`luz` en el
+    efecto), cada una revienta en el blanco (impacto, onda y chispas) y el blanco se tiñe de oro al golpe. Blanco: héroe 1,0 %,
+    blanco 1,7 % (antes 1,1 y 2,1).
+  - **Certera, rastro y helada**: además de la flecha de la casa, la estela de pixel encima (`estelaFlecha`, con su canto oscuro
+    para la arena; la de rastro roja), el golpe más grande (impacto 3,4, onda que se abre) y el blanco teñido del color de la flecha
+    al pegar (`tinteGolpeCazadora`: oro, rojo o celeste a 0,55, nunca blanco). Sobre la lanza de hielo de la casa no va el aire
+    sumado propio (la dejaba blanca). Blanco PC certera 0,3 / 0,7, rastro 0,2 / 1,2, helada 5,7 / 2,2 (lo de la helada sobre la
+    heroína es la lanza de hielo horneada de la casa que le pasa por encima; antes 5,9 / 10,4).
+  - Banderas nuevas para comparar: `__estelaFina` (sin la estela de pixel sobre las flechas de la casa) y `__golpeFino` (sin el
+    tinte del golpe).
+  - Costo (t2976 `COSTO=1 SEG=6`, PC en la nube, ms por cuadro de `render/cazadora.ts` con el poder lanzado cada 1,6 s): todos
+    entre 0,08 y 0,75 menos el Cielo de halcones, 2,5 (ya daba 2,2 en la primera vuelta: los halcones de pixel de a muchos; queda
+    por bajar).
+  - Pruebas: tsc, t2976 pc y teléfono (todo en el B, firma del equipo fijo, `__fuenteVeraz.ult === 'propio'`), t223 cazadora (23,
+    0 malos), t760 cazadora, t440, t450, t500 y t1001. Láminas `lamina_{pc,movil}_*.png` y `cerca_pc.png` (el antes a la
+    izquierda), `combo_ahora.mp4`, blanco en `blanco_pc_r2.txt` y `blanco_movil_final.txt`, todo en `/tmp/requiem-pruebas/cazadora/`.
 
 ## Poderes del nigromante rehechos (5 dic 2026, rama `movimiento`)
 
@@ -4931,8 +4963,112 @@ tiempos y la partida no cambian. **`__berserkerVieja` vuelve a todo lo de antes.
 - Archivos: `/tmp/requiem-pruebas/berserker/lamina_pc_{1..4}.png` y `lamina_movil_{1..4}.png` (antes a la izquierda),
   `cerca_pc.png` (Ejecución, Ira, Salto, Canto, Río y Desatar), `blanco_*.txt`, `costo.txt`, `combo_ahora.mp4`.
 - Pasaron: tsc, t223 berserker (22, 0 malos), t440, t450, t500, t1001 y t760 berserker (22, sin errores).
-- **Flojo**: la Ira del jarl y la Piel de yunque dejan al héroe en 5 a 7 % un cuadro (su túnica es casi blanca en el B y el canto de
-  la mejora de presencias.ts la aclara: no se tocó); el Canto lo relanzado encima pasa de 1 ms. Los golpes de arma ganaron raja,
-  sangre y peso pero a la escala del juego siguen chicos al lado de la media luna. El hacha del verdugo clavada queda en parte detrás
-  de los otros zombis. Las ondas del grito se leen mejor en movimiento que en un cuadro suelto. Nada se miró con tarjeta de verdad
-  ni en un teléfono de verdad, y nadie oyó los sonidos.
+- **Segunda vuelta (6 dic 2026)**, lo que el coordinador rebotó de la primera (Ira, Canto, Pacto y Ejecución quedaron aceptados):
+  - **Bramido**: en la primera eran cheurones chicos y un aro fino, más flojo que los aros naranjas horneados de antes. Ahora cuatro
+    **anillos gruesos de bronce** que barren el piso hasta 7 casillas (`anillo`/`anilloBanda`: la sombra fina por fuera, el resplandor
+    ancho, el cuerpo y el filo sumados como luz, en el piso: el héroe se pinta encima y no se lava; `ANILLO_BRONCE`, más rojo que el
+    bronce de las ondas porque sumado sobre la arena el otro quedaba amarillo), las ondas en el aire del mismo bronce y la marca del
+    valor encogido. Sin el humo morado.
+  - **Remolino de hierro** (`giroAcero`): dos hojas de hierro que dejan detrás su abanico de acero lleno (de 0,95 a 2,1 casillas, a la
+    altura de la cintura, que se apaga hacia la cola, con rayas de luz que corren, el filo claro afuera y la sangre a media banda), la
+    cabeza maciza de cada hoja, la sombra pesada en el piso y el aro que tiembla; al arrancar, un anillo de acero, arena en corro,
+    piedras y golpe de cámara; cada media vuelta el silbido del hierro (`tajo`) y un golpe chico de cámara; en cada blanco el reventón
+    de acero, el tajo marcado y piedras. Mitad de atrás detrás del cuerpo, la de adelante delante.
+  - **Los golpes de arma** (`golpePesado`): el reventón más grande y con forma (núcleo chico, halo oscuro, nueve rayos gruesos y
+    quebrados hacia donde iba el golpe; antes un disco naranja que se leía como mancha), el tajo marcado sobre el blanco cruzado al
+    golpe (`cicatriz`) y un anillo de furia o de sangre en el piso a su pie.
+  - **El blanco del héroe**: sin el canto de la mejora en la Ira y la Piel (`rimBerserker` devuelve null; aun a 0,3 la llevaba sobre el
+    6 %), y cuatro ganchos de una línea guardados por el berserker: `peso_poder.ts` (el centro de la carga de su color, no blanco, y sin
+    el cono de chispas de punta blanca al soltar), `energia.ts` (las motas que acuden y el fogonazo y las chispas del pecho en el color
+    hondo del poder, `__conjuroBerserker`), `luces.ts` (el fogonazo de la mano a 0,45) y `presencias.ts` (sin las chispas claras de la
+    Piel). Lo que dejaba la Ira en 5 % era la columna de motas claras que acuden al pecho al cargar.
+  - **El Canto en los congelados**: el bloque de hielo horneado del juego (`pfx:fx_congelar`, casi blanco) lo toma este módulo y no lo
+    pinta; quedan la escarcha sobre la silueta (electro.ts), la escarcha y las púas del Canto.
+  - **Costo**: la escarcha grande se hornea una vez a su radio y se agranda mientras crece (antes un horneado por radio, 1 ms por
+    cuadro); las grietas abiertas en dos tonos y en su propio cajón (`hornoGr`); las púas cortadas a seis alturas horneadas (el recorte
+    que cambiaba cada cuadro costaba casi 1 ms); el grito grande con menos puntos; la Ira con menos piedras, polvo y rayos.
+- **Medidas, segunda vuelta** (en la nube cargada, mismo equipo, misma sesión el antes con `__berserkerVieja`; héroe, peor cuadro de
+  puntos casi blancos). PC antes y ahora: Ira 9,2 a 3,1; Piel 8,2 a 5,0; Canto 9,4 a 2,7; Alarido 7,4 a 2,8; Rugido 6,8 a 2,8; Bramido
+  3,3 a 1,1; Remolino 2,5 a 1,1; todos los demás bajo 3. Teléfono: el peor 5,9 a 5,0 (el Canto; Ira 0,6, Piel 2,1). El blanco del Canto
+  llegaba a 13,8 en una corrida por el bloque de hielo horneado del congelado: ya no se pinta (ver arriba, la cifra final abajo).
+  Costo (ms de JS del módulo por cuadro): ver la línea de costo final abajo.
+- Archivos: `/tmp/requiem-pruebas/berserker/lamina_pc_{1..4}.png` y `lamina_movil_{1..4}.png` (antes a la izquierda), `cerca_pc.png`
+  (Bramido, Remolino, Tajo, Ira, Piel y Canto), `blanco_{antes3,ahora3}_{pc,movil}.txt`, `costo_*.log`, `combo_ahora3.mp4`.
+- Pasaron: tsc, t223 berserker (22, 0 malos), t760 berserker (22, sin errores), t440, t450, t500 y t1001.
+- **Flojo**: el Bramido arranca un poco más chico que el de antes y lo pasa a la mitad; el Remolino en la prueba dura poco (el héroe
+  llega al blanco y para); las calaveras blancas del miedo sobre los enemigos son del juego (estado, no se tocó). El hacha del
+  verdugo clavada queda en parte detrás de los otros zombis. Nada se miró con tarjeta de verdad ni en un teléfono de verdad, y nadie
+  oyó los sonidos.
+
+## Poderes del monje rehechos (5 y 6 dic 2026, rama `movimiento`)
+
+Como el templario, la arcanista, el nigromante y el berserker: a la escala del juego los poderes del monje eran casi todos el mismo
+fogonazo blanco de puño con la onda de choque horneada, los de viento el mismo remolino de humo gris y los de espíritu columnas de
+luz blanca (el Puño del eco lavaba la pantalla, el Ojo del tifón dejaba al héroe blanco). Todo vive en `render/monje.ts` (de pixel a
+puntos enteros, por capas: cuerpo oscuro, color, filo; lo que no cambia se hornea una vez y se pega). Solo dibujo, luz y sonido: daño,
+alcance, tiempos y la partida no cambian. **`__monjeVieja` vuelve a todo lo de antes.** No toca `src/engine/gotico`.
+
+- **Ganchos** (una línea cada uno): `poderes_vivos.ts` llama `seguirMonje`, le pasa cada golpe (`golpeMonje`) y cada efecto nuevo
+  (`efectoMonje`), y `sinHorneado` salta lo oculto (`ocultoMonje`); `energia.ts` no hace estallar lo oculto ni pone la cinta a sus
+  proyectiles (`proyMonje`); `luces.ts` no alumbra lo oculto y suma `lucesMonje`; `escena.ts` dibuja sus proyectiles
+  (`proyectilMonje`) y mete `itemsMonje` en el orden; `peso_poder.ts` toma el color hondo de cada poder en la mano (`__tinteMonje`);
+  `presencias.ts` no pone el estallido genérico de las mejoras del monje (`__heroeMonje`). El fuego (Palma del dragón, Rodilla de
+  volcán) conserva su materia de siempre entera con su brillo sumado: lo nuevo va encima, también sumado.
+- **El golpe** (puños o garras, el combo de tres): en cada golpe una media luna de choque de cara al golpe con sus rayas de
+  velocidad y piedrecitas; con garras, tres rayas de acero; el remate del combo pone el sello octogonal del monasterio (con los ocho
+  trigramas) del color del poder, que se enfría a marca en el piso.
+- **Puño**: el Puño de rayo, el impacto y un rayo fino que atraviesa al blanco y se clava detrás con su quemadura azul y ramas; la
+  Ráfaga, tres puños fantasma chicos que llegan de a uno desde ángulos distintos con su imagen que se queda atrás; el Codo de piedra,
+  la losa que se raja (pozo, grietas, lajas que saltan, polvo); el Puño del eco, el puño que se queda sobre el blanco y late dos veces,
+  cada latido con su media luna, cinco rayos cortos, el sello y las grietas violetas; la Patada voladora, el polvo al despegar y el
+  cráter con el sello al caer; el Puño del dios dormido, un puño de luz azul y oro que cae de lo alto (el antebrazo se funde, solo el
+  puño entero) sobre el mandala del monasterio, con los cinco rayos en corro de siempre.
+- **Fuego**: la Palma del dragón suelta una cabeza de dragón de fuego que cruza al blanco y deja la palma que humea en el piso; la
+  Rodilla de volcán, una columna de magma que sube a bocanadas desparejas, se abre arriba en gotas, y deja las grietas de lava, el
+  basalto que salta y las brasas.
+- **Viento y escarcha**: el Puño de viento es el puño helado con tres remolinos y rayas; la Ola de escarcha, medias lunas de hielo; la
+  Navaja de viento, una media luna finísima que raya el piso a su paso; el Ciclón, el remolino doble con la escarcha en el piso; la
+  Cortina de viento, el viento que gira alrededor (atrás antes que el héroe, adelante después) con la tierra que levanta; el Ojo del
+  tifón, el tifón con sus paredes de nieve y la escarcha.
+- **Espíritu**: las Mil palmas, palmas de oro con el ojo en el medio que vuelan y quedan estampadas sobre el blanco; la Lanza del
+  espíritu, la lanza de oro con hilo de jade; la Campana interior, la campana del templo que baja sobre el héroe y tañe tres ondas de
+  oro; la Palma serena, el loto de jade; el Mantra de piedra, las tablillas de piedra en corro con sus trazos encendidos; la Grulla,
+  dos alas blancas de puntas negras que se abren detrás del héroe; el Loto dorado, el loto de oro que se abre; el Ascenso del
+  espíritu, el espíritu sentado en loto que se eleva, el mandala grande y seis pilares de luz que nunca caen en la columna del héroe.
+- **Sonidos** (sonda en t2988): el de cada poder sigue al empezar; además el golpe de carne de cada puño fantasma y de cada latido del
+  eco a su hora, el rayo al clavarse, la piedra al rajarse la losa, el trueno y la campana cuando cae el puño del dios, el tañido de la
+  campana (dos veces), el hielo del ciclón y del tifón, la tierra del mantra. Nada nuevo de síntesis; nadie lo oyó con oídos.
+- **Pruebas** (siempre en el B: falla si `__modoAnim` no es `'b'` en algún cuadro, si la firma del equipo sale `base` o si el héroe no
+  queda pintado con lo suyo, `__fuenteVeraz.ult === 'propio'`): `t2988_monje.cjs <et> [pc|movil] [ids]` (copia de t2984, el monje con
+  el equipo raro de `EQUIPO=/tmp/requiem-pruebas/monje/equipo.json`, katar; `REMATE=1` lanza los golpes con el combo listo para el
+  remate; `COSTO=1`, `SOLO_COSTO=1`, `COMBO=1`) y las láminas con `DIR=/tmp/requiem-pruebas/monje python3 t2984_lamina.py antes ahora
+  pc|movil` (`CERCA=ids`, `blanco <et> <vista>`). Ganchos: `__monjeFx`, `__monjePrueba`, `__medirMonje`, `__monjeMs`.
+- **Segunda vuelta** (6 dic 2026, lo que la primera dejó a medias, mirado cuadro a cuadro en el B): el puño de pixel era una caja con
+  fajas que se leía como un cajón (la Ráfaga lo ponía grande junto a la cadera del héroe, apuntando al revés): ahora es un puño de
+  perfil (nudillos redondos, masa redondeada con los surcos de los dedos, pulgar que cruza, muñeca corta) y los fantasmas de la Ráfaga
+  son chicos, llegan desde 20 puntos antes del blanco con dos imágenes detrás. El destello del impacto crecía con la fuerza del golpe
+  hasta un disco lleno de 37 puntos (en el Codo y en los latidos del eco se leía como un escudo o una lente): tope de 1,35 y la media
+  luna de choque solo adelante y más fina. **El Puño del eco no hacía su eco**: el golpe a veces no llega a la tercera parte (el eco
+  cuenta dos pasos del combo) y el puño que retumba (`eco`) no se creaba nunca; ahora sale con la segunda parte: el puño que late, tres
+  rayos que suben, cinco que salen por el piso, dos ondas grandes con grietas y el sonido del rayo y de los dos latidos. El Puño de
+  rayo con un rayo fino (eran grumos azules) y otro espectral al lado. El Puño del dios: el antebrazo a 0,4 y solo el puño entero
+  (todo a la misma fuerza era una columna de máquina azul). La columna de la Rodilla con huecos y bocanadas desparejas y las gotas
+  regadas (el aro de gotas arriba se leía como una aureola). La luz de la cabeza de dragón y de la columna de magma baja a la mitad
+  (sobre el fuego de siempre quemaba al blanco a 11,5 % de blanco; el fuego de siempre no se tocó).
+- **Medidas** (6 dic 2026, la nube cargada por otras sesiones, B comprobado en cada cuadro, el monje pintado por el 3D con el mismo
+  equipo antes y ahora, antes con `__monjeVieja` en una sesión nueva a la par). Blanco (peor cuadro de puntos casi blancos, héroe /
+  blanco), PC: Mil palmas 34,0 / 4,2 a 1,3 / 0,0; Ascenso 8,6 / 1,1 a 1,6 / 0,1; Paso del viento 8,0 / 8,6 a 3,4 / 3,9; Ojo del tifón
+  7,5 / 6,1 a 1,5 / 6,5; Patada 7,3 / 7,1 a 2,7 / 2,5; Ola de escarcha 6,9 / 7,5 a 2,3 / 0,0; Puño del dios 3,9 / 6,3 a 6,3 / 2,8;
+  Rodilla de volcán 5,9 / 14,5 a 5,4 / 11,9 (es el estallido de fuego de siempre, que se queda con su brillo); Palma del dragón 0,2 /
+  1,6 a 0,3 / 1,7; los demás bajo 3,5. Teléfono: el peor 23,2 a 6,1 (la Rodilla, fuego de siempre); los demás bajo 3. Costo
+  (ms de JS por cuadro del módulo, el poder relanzado cada 1,6 s con dos o tres encimados, unos 25 cuadros por segundo): 0,13 a 0,67
+  casi todos; Puño del eco 0,98, Ojo del tifón 1,10, Ascenso 1,08, Puño del dios 1,24, Rodilla 1,24. En táctil va la mitad de piezas.
+- Archivos en `/tmp/requiem-pruebas/monje/`: `lamina_pc_{1..4}.png` y `lamina_movil_{1..4}.png` (cada poder y el golpe, tres cuadros
+  alrededor del golpe, antes a la izquierda), `cerca_pc.png` (Puño del dios, Ascenso, Rodilla, Ojo del tifón, Puño del eco y Mil palmas
+  al doble), `blanco_{antes,ahora}_{pc,movil}.txt`, `costo_pc.txt`, `combo_ahora.mp4`.
+- Pasaron: tsc, t223 monje (23, 0 malos), t760 monje (23, sin errores), t440, t450, t500 y t1001.
+- **Flojo**: el Puño del eco ya no lava la pantalla pero tiene menos espectáculo que el estallido horneado de antes; el puño del dios se lee como un puño de luz chico y algo de dibujo animado (cae en 0,13 s y casi siempre se ve
+  ya clavado); la Rodilla sigue en 12 % de blanco sobre el blanco por el estallido de fuego de siempre (regla del fuego) y el Ojo del
+  tifón en 6,5 por el bloque de hielo del estado congelado (del juego); el Puño del dios deja al héroe en 6,3 un cuadro por los cinco
+  rayos en corro de `poderes_vivos.ts`, que no se tocaron. En el sitio de la prueba hay una casa delante que tapa parte de los poderes
+  en las láminas (el antes y el ahora salen en el mismo sitio). Nada se oyó con oídos, nada se miró con tarjeta ni en un teléfono.

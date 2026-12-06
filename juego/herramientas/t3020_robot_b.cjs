@@ -41,6 +41,8 @@ const fs = require('fs');
   res.push(await pelear('a1_paramo', 'paramo'));
   // cambio de equipo: un arma rara de su clase y una armadura, y se espera a que el pintor 3D lo pinte
   info.firmaAntes = await p.evaluate(() => window.__T.H.firmaVisual(window.__juego().heroe.d));
+  // (el druida puede quedar en forma de lobo u oso: así no se pinta con equipo; vuelve a su cuerpo antes de mirar)
+  await p.evaluate(() => { const h = window.__juego().heroe; delete h.buffs.forma_lobo; delete h.buffs.forma_oso; });
   await p.evaluate(() => { const T = window.__T, j = window.__juego(), d = j.heroe.d, O = T.O;
     const afin = (bb) => bb.ranura === 'arma' && (!bb.clases || bb.clases.includes(d.clase));
     const arma = T.D.BASES.filter(afin).sort((a, b) => (b.nivel || 0) - (a.nivel || 0)).find((x) => (x.nivel || 0) <= 30) || T.D.BASES.find((x) => x.ranura === 'arma');

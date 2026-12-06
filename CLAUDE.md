@@ -5299,3 +5299,14 @@ llena K sin pasarse, a un punto por punto. El modo de siempre no cambia. Fotos (
 `/tmp/requiem-pruebas/seleccion_b/` (`lamina_{antes,ahora}_<vista>_b.png`, `cmp_vigilia.png`, `cmp_aspecto.png`).
 Flojo: en el teléfono el lienzo entero va a 1 punto por 2,34 del aparato (como el retrato del modo de siempre): nítido entre puntos
 del lienzo, no a puntos enteros del aparato. Nada se miró en un iPhone de verdad.
+
+## Revisión de armas y armaduras en el B (6 dic 2026, rama `movimiento`)
+
+- Armas vivas: en reposo la escarcha, el rayo y la luz eran finos y casi no se veían. Ahora resplandor más ancho, cristales más
+  largos, más arcos que saltan y runas siempre encendidas (`mas` en `armaViva`, `__armaVivaSuave` lo de antes). Mirado con
+  `t870_armas_vivas.cjs templario espada,maza` y `cazadora arco` (láminas con `t870_lamina.py hoja`).
+- Las seis armas del templario (`t2951_templario_armas.cjs`) y el equipo por nivel de las ocho clases (`t2951_equipo_niveles.cjs`)
+  se ven puestos en el mundo y en el muñeco. Ojo: esa última prueba marca FALLA "mundo: muneco:" en todos porque espera
+  `muneco21` y lee los ganchos antes de tiempo: es de la prueba (las capturas salen bien). Falta arreglarla.
+- Flojo sin tocar: los números de daño se enciman sobre el héroe en peleas grandes, las Dunas van muy cargadas y la nube de la
+  Tempestad llueve bajo techo. Nadie lo probó en un iPhone ni en un PC con tarjeta de verdad, ni oyó los sonidos.

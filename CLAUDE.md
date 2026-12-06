@@ -4839,11 +4839,20 @@ con 600 a 720 MB de imágenes (un proceso de unos 1.000 a 1.100 MB); la meta es 
     dos veces lo mismo (el B no sale idéntico ni contra sí mismo cuadro a cuadro), y t3011 confirma que en el PC no sale el recuadro.
   - Pasaron tsc, t500, t1001, t440, t450, t2100 movil (actual y B; una corrida del B falló una vez el cuerpo caído y pasó en las tres
     siguientes, también con `__memoriaTactilVieja`) y t3011.
-- **Lo que queda pesado**: (1) en una pelea grande con cuerpos grandes del B (el demonio alado, los jefes) lo que se dibuja en 4 s pasa
-  de 600 MB: los atlas del B mezclan los cuadros por alto y el demonio alado que camina hacia un lado toca 6 de sus 23 atlas. El arreglo
-  es empacar agrupado por rumbo (`AGRUPAR_B=rumbo` en empacar_b.py, 6 a 8 % más de atlas; simulado con `iph/simpack.py` del scratchpad:
-  la suma por rumbo de los monstruos baja de 3.017 a 1.337 MB, el demonio alado de 237 a 32): **no se corrió** porque cambia los 682 MB
-  del paquete en git y vuelve a comprimir el relieve con pérdida en otro lugar (cambia un poco la luz avanzada también en el PC).
+- **Reempaque por rumbo** (6 dic 2026, `juego/herramientas/b3d/reempacar_b.py`): en la pelea grande con cuerpos grandes del B lo que se
+  dibujaba en 4 s pasaba de 600 MB porque los atlas mezclaban los cuadros por alto (el demonio alado caminando hacia un lado tocaba 6 de
+  sus 23 atlas). El reempaque recorta cada cuadro (color, `_n`, `_h`) del atlas YA DECODIFICADO y lo pega agrupado por rumbo, sin pérdida
+  (`exact`): no vuelve a hornear ni a comprimir con pérdida, así cada cuadro decodificado sale idéntico, también el relieve que antes iba
+  con pérdida. 67 cuerpos de más de un atlas; los de uno quedan como estaban. Se arma en `mov/b_nuevo` y se cambia de golpe (`CAMBIAR=1`,
+  renameat2 con intercambio). **El paquete pasó de 689 a 2.764 MB**: el color baja de 180 a 173, pero el relieve con pérdida guardado
+  sin pérdida sube de 502 a 2.584 (el ruido de la compresión no se comprime). `t3012_reempaque_igual.cjs <antes> <ahora> [cuerpos]`
+  compara en Chromium de PC, por el mismo camino del juego, cada cuadro de color y relieve: 9.216 cuadros (templario, berserker, demonio
+  alado, Rey de Escarcha, Aun-Saar, ogro, esqueleto) x 3, 0 distintos. t3010 en el iPhone emulado, pelea con unos 10 demonios alados en
+  las Llanuras y 10 min jugando (`pack_viejo`, `pack_nuevo`): atlas en las Llanuras mediana 615 a 437 MB, p90 663 a 577; en las demás zonas
+  igual (unos 395); el pico al entrar a la zona sigue en unos 700 (lo que baja de una al entrar). `AGRUPAR_B=rumbo` en empacar_b.py hace
+  lo mismo al empacar de cero (ahí el relieve sí vuelve a comprimirse con pérdida y cambia un poco). El paquete de antes quedó en
+  `/tmp/requiem-pruebas/b_viejo_iphone` (fuera del repo).
+- **Lo que queda pesado**: (1) el pico al entrar a una zona grande y el peso del paquete (2,8 GB: más descarga y más repositorio).
   (2) Con la luz avanzada encendida el B pide el triple de imágenes; si el iPhone se cierra, la luz Clásica es la salida. (3) Los
   ~6.000 lienzos del héroe pintado (114 MB) cuentan en el tope de lienzos de iOS (un cuarto de la RAM en iOS nuevos, 384 MB en viejos).
 - Pruebas: `t3010_memoria_iphone.cjs <et> [b|actual]` (`ZONAS`, `EQUIPO`, `LARGA`, `IPHONE_GPU=1`, `BANDERAS=__memoriaTactilVieja` el

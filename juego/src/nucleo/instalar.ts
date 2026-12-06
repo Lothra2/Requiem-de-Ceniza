@@ -10,7 +10,9 @@
 // En el iPad no: la app de la pantalla de inicio tiene su propio guardado (por eso el aviso y el traslado de partida).
 import { abrir, parrafo, botonD, cerrar, abrirExportar, abrirImportar } from '../ui/traslado';
 
-const JUEGO = 'requiem-juego';
+const ES_PRUEBA = typeof __PRUEBA__ !== 'undefined' && __PRUEBA__;
+// (la prueba del modo B tiene su propio service worker y sus cajas: public_prueba/sw.js)
+const JUEGO = ES_PRUEBA ? 'prueba-juego' : 'requiem-juego';
 export const inst = {
   soportado: false,
   /** Ya está todo guardado para la versión que hay. */
@@ -27,7 +29,7 @@ export const esIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navi
 export const instalada = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as any).standalone === true;
 
 export function registrar() {
-  if (import.meta.env.DEV || (typeof __PRUEBA__ !== 'undefined' && __PRUEBA__) || !('serviceWorker' in navigator) || !('caches' in window)) return;
+  if (import.meta.env.DEV || !('serviceWorker' in navigator) || !('caches' in window)) return;
   inst.soportado = true;
   (window as any).__inst = inst; (window as any).__descargar = descargar; (window as any).__abrirInstalar = abrirInstalar;
   navigator.serviceWorker.register('./sw.js').catch(() => { inst.soportado = false; });
@@ -38,7 +40,17 @@ export function registrar() {
 }
 
 async function traerLista(): Promise<{ v: string; f: Record<string, string>; s: Record<string, number> } | null> {
-  try { const r = await fetch('./lista.json?t=' + Date.now(), { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; }
+  try {
+    const r = await fetch('./lista.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null;
+    const l = await r.json(); if (!ES_PRUEBA) return l;
+    // la prueba lee los atlas de siempre del juego publicado (../assets/): van con '../' adelante (como en public_prueba/sw.js)
+    const rm = await fetch('../lista.json?t=' + Date.now(), { cache: 'no-store' }); if (!rm.ok) return null;
+    const lm = await rm.json();
+    for (const k of Object.keys(lm.f)) if (k.startsWith('assets/')) { l.f['../' + k] = lm.f[k]; l.s['../' + k] = lm.s[k] ?? 0; }
+    // (la lista del juego no trae los .txt de los efectos: van con la versión del juego como huella, igual que en sw.js)
+    for (const k of ['assets/fx/pfx_base.txt', 'assets/fx/pfx_poderes.txt', 'assets/fx/pfx_extra.txt', 'assets/fx/pfx_clima.txt']) if (!l.f['../' + k]) { l.f['../' + k] = 'v' + lm.v; l.s['../' + k] = 0; }
+    return l;
+  } catch { return null; }
 }
 const claveDe = (rel: string, h: string) => new URL(rel + '?h=' + h, new URL('./', location.href)).href;
 
@@ -71,7 +83,8 @@ export async function descargar() {
       while (sig < falta.length) {
         const [rel, h] = falta[sig++];
         let ok = false;
-        for (let intento = 0; intento < 3 && !ok; intento++) {
+        for (let intento = 0; intento < 6 && !ok; intento++) {
+          if (intento) await new Promise((r) => setTimeout(r, 800 * intento)); // (en un wifi de aeropuerto se corta: se espera y se vuelve a pedir)
           try {
             const r = await fetch('./' + rel, { cache: 'no-store', headers: { 'x-requiem': '1' } });
             if (r.ok) { await c.put(claveDe(rel, h), r); ok = true; }

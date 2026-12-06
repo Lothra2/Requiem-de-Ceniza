@@ -87,7 +87,7 @@ import { proyectilTemplario, itemsTemplario } from './templario';
 import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
 import { proyectilNigromante, itemsNigromante } from './nigromante';
 import { itemsBerserker } from './berserker';
-import { proyectilCazadora, itemsCazadora, halconCazadora, marcaCazadora } from './cazadora';
+import { proyectilCazadora, itemsCazadora, halconCazadora, marcaCazadora, tinteGolpeCazadora } from './cazadora';
 import { proyectilMonje, itemsMonje } from './monje';
 import { pesoHeroe, dibujarGolpesPoder, desdeMano, lujoArma, posturaPoder, alfaNacer } from './peso_poder';
 import { tramoCabeza } from './tramo_b';
@@ -1567,7 +1567,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (vf && vf.tinte > 0.02) { ok = dibujarTenido(ctx, q, px, py, '#7ac850', vf.tinte, esc);
     if (ok && vf.brillo > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = vf.brillo * nocheLuz(); dibujarTenido(ctx, q, px, py, '#a8f070', 1, esc); ctx.restore(); } }
   else if (cambio >= 0 && cambio < 0.45) ok = dibujarTenido(ctx, q, px, py, '#fff2d0', 0.25 * (1 - cambio / 0.45), esc);
-  else if (e.destello > 0.05 && !(window as any).__sinDestello && e.tipo === 'monstruo' && marcaCazadora()) ok = dibujarTenido(ctx, q, px, py, '#d8ccb8', 0.16 * Math.min(1, (e.destello - 0.05) / 0.07), esc); // (la cazadora: el destello del golpe pardo claro a 0,16; con las flechas de a varias el blanco quedaba blanco, render/cazadora.ts)
+  else if (e.destello > 0.05 && !(window as any).__sinDestello && e.tipo === 'monstruo' && marcaCazadora(e)) ok = dibujarTenido(ctx, q, px, py, tinteGolpeCazadora(e)[0], tinteGolpeCazadora(e)[1] * Math.min(1, (e.destello - 0.05) / 0.07), esc); // (la cazadora: el destello del golpe pardo claro a 0,16; con las flechas de a varias el blanco quedaba blanco, render/cazadora.ts)
   // (con la arcanista, segunda pasada: el destello del golpe un gris frío a 0,18; con sus rayos de a varios sobre el mismo cuerpo, más la luz, llegaba a blanco)
   else if (e.destello > 0.05 && !(window as any).__sinDestello) ok = (window as any).__electroSuave && e.tipo === 'monstruo' ? dibujarTenido(ctx, q, px, py, '#c4c8dc', 0.18 * Math.min(1, (e.destello - 0.05) / 0.07), esc) : dibujarTenido(ctx, q, px, py, '#ffffff', 0.3 * Math.min(1, (e.destello - 0.05) / 0.07), esc);
   // los estados tiñen sin tapar el sprite: como mucho 40 % (salvo petrificado, que es piedra)

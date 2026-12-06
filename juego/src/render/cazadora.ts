@@ -187,7 +187,7 @@ function halconImg(ang: number, fase: number, plegado: number, esc: number): HTM
 type K = 'impacto' | 'cristales' | 'humo' | 'clavada' | 'estrella' | 'polvo' | 'quema' | 'escarcha' | 'quemaRayo' | 'onda' | 'grietas' | 'metralla' | 'estocada' | 'cae' | 'mira' | 'sigilo' | 'raices' | 'cuerno'
   | 'jabalinaVuela' | 'tiesto' | 'garras' | 'picada' | 'semilla' | 'pluma' | 'cepoMuerde' | 'motaFria' | 'chispaArco' | 'sube' | 'cornamenta';
 interface Fx { k: K; x: number; y: number; z: number; t: number; d: number; s: number; r: number; sem: number; p: Pal; ang?: number; tipo?: string; m?: any; pts?: number[][]; ox?: number; oy?: number; vx?: number; vy?: number; vz?: number;
-  x2?: number; y2?: number; z2?: number; g?: Grieta[]; hecho?: boolean; cuelga?: boolean }
+  x2?: number; y2?: number; z2?: number; g?: Grieta[]; hecho?: boolean; cuelga?: boolean; luz?: number }
 const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 90 : 180);
 function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.acero, ...o } as Fx; fxs.push(f); return f; }
@@ -233,7 +233,8 @@ function pegaFlecha(j: Juego, m: any, x: number, y: number, z: number, ang: numb
 export function golpeCazadora(ev: any): boolean {
   if (!cazadoraViva() || !esCazadora(ev.hab) || !jRef) return false;
   const j = jRef, x = ev.x, y = ev.y, z = pecho(ev.alto ?? 30), fuerte = ev.crit || ev.mata, t = j.t, hab = ev.hab as string, m = cerca(j, x, y, 0.4);
-  const ang = angPant(ev.ux ?? 1, ev.uy ?? 0); ev0 = ev;
+  const ang = angPant(ev.ux ?? 1, ev.uy ?? 0); ev0 = ev; if (m && fuegoC(hab) && ev.elem !== 'rayo') golpeFuego.set(m, t);
+  if (m && TINTE_FLECHA[hab]) golpeTinte.set(m, [TINTE_FLECHA[hab], 0.55, t]);
   switch (hab) {
     case 'flecha_certera': case 'flecha_rastro': case 'andanada': {
       pegaFlecha(j, m, x, y, z, ang, tipoDe(hab), fuerte);
@@ -241,7 +242,7 @@ export function golpeCazadora(ev: any): boolean {
       if (hab === 'flecha_rastro' && m) ponerMira(m, 0);
       // (a la escala del juego se leían finas: el golpe de la de poder se abre grande, con su estrella y su onda en el piso)
       if (hab === 'flecha_certera') { fx({ k: 'impacto', x, y, z, d: 0.3, s: 2.6, p: PAL.oro }); fx({ k: 'estrella', x, y, z, d: 0.18, s: 1.5, p: PAL.oro }); fx({ k: 'onda', x, y, d: 0.32, r: 0.85, p: PAL.oro, s: 1.4 }); chispas(x, y, z, 8, [[230, 170, 70], [190, 120, 40]], 2, 5, ev.ux ?? 0, ev.uy ?? 0, 1.4, 90, 1, 0.2, 0.45); }
-      if (hab === 'flecha_rastro') { fx({ k: 'impacto', x, y, z, d: 0.3, s: 2.4, p: PAL.sangre }); fx({ k: 'onda', x, y, d: 0.32, r: 0.8, p: PAL.presa, s: 1.4 }); chispas(x, y, z, 12, [[170, 22, 14], [120, 12, 8], [210, 60, 40]], 2, 5, ev.ux ?? 0, ev.uy ?? 0, 1.3, 80, 0, 0.3, 0.7); }
+      if (hab === 'flecha_rastro') { fx({ k: 'impacto', x, y, z, d: 0.36, s: 3.6, p: PAL.presa }); fx({ k: 'impacto', x, y, z, d: 0.3, s: 2.3, p: PAL.sangre }); fx({ k: 'estrella', x, y, z, d: 0.2, s: 1.6, p: PAL.presa }); fx({ k: 'onda', x, y, d: 0.36, r: 1.15, p: PAL.presa, s: 1.6 }); fx({ k: 'onda', x, y, d: 0.3, r: 0.7, t: -0.06, p: PAL.sangre, s: 1.2 }); chispas(x, y, z, 18, [[170, 22, 14], [120, 12, 8], [210, 60, 40]], 2, 5, ev.ux ?? 0, ev.uy ?? 0, 1.3, 80, 0, 0.3, 0.7); }
       return hab === 'andanada'; // (la certera y la de rastro dejan además la materia de la casa)
     }
     case 'flecha_ignea': {
@@ -285,6 +286,7 @@ export function golpeCazadora(ev: any): boolean {
       const ux = ev.ux ?? 1, uy = ev.uy ?? 0;
       chispas(x + ux * 0.2, y + uy * 0.2, z, fuerte ? 9 : 5, m?.huesos ? [[230, 220, 190], [180, 170, 150]] : [[170, 22, 14], [120, 12, 8], [210, 60, 40]], 2, 5, ux, uy, 0.9, 70, 0, 0.3, 0.6);
       fx({ k: 'estrella', x, y, z, d: 0.14, s: hab === 'estocada' ? 1.1 : 0.85, p: hab === 'estocada' ? PAL.acero : PAL.oro });
+      if (hab === 'furia_lanza' && unaVez('fur' + Math.round(x * 3) + Math.round(y * 3), t, 0.06)) { fx({ k: 'impacto', x, y, z, d: 0.26, s: 2.6, p: PAL.oro }); fx({ k: 'onda', x, y, d: 0.3, r: 0.9, p: PAL.oro, s: 1.5 }); chispas(x, y, z, 6, [[255, 190, 90], [230, 130, 40]], 2, 5, ux, uy, 1.2, 90, 1, 0.2, 0.4); } // (cada estocada de la Furia revienta en el blanco: pesaba menos que antes)
       return false; // (el tajo de la casa en el blanco queda, con su peso: lo de aquí va encima)
     }
     case 'lluvia_flechas': { if (unaVez('ll' + Math.round(x * 3) + Math.round(y * 3), t, 0.3)) chispas(x, y, z * 0.7, 3, C_MADERA, 1, 2.5); return true; }
@@ -382,7 +384,8 @@ export function ocultoCazadora(e: any): boolean {
   if (e.hab === 'flecha_racimo') return /onda/.test(id); // (el estallido naranja de la casa queda, la metralla va encima)
   if (e.hab === 'caceria_salvaje') return /grito_guerra/.test(id);
   if (e.hab === 'trampa_chispas' && /impacto_rayo|chispa_cargada/.test(id)) return true; // (el pilar pega con su marca de rayo y sus chispas; el estallido horneado era un disco blanco en el piso)
-  if (e.hab === 'mina_brasa' || e.hab === 'coto_caza') return /glifo_trampa/.test(id); // (de las de fuego solo el glifo de la puesta: su estallido de fuego queda como siempre)
+  if (e.hab === 'mina_brasa') return /glifo_trampa/.test(id);
+  if (e.hab === 'coto_caza') return false; // (el coto es fuego: su glifo y su estallido quedan como siempre) // (de las de fuego solo el glifo de la puesta: su estallido de fuego queda como siempre)
   if (e.hab === 'cepo_dientes' || e.hab === 'trampa_chispas') return /glifo_trampa|onda_aterrizaje|campo_estatico/.test(id);
   if (e.hab === 'jabalina_rayo') return /chispa_cargada|impacto_rayo/.test(id);
   if (e.hab === 'furia_tormenta') return /relampago|trueno|impacto_rayo/.test(id);
@@ -413,7 +416,7 @@ function saltaTrampa(j: Juego, q: Trampa) {
     chispas(x, y, 20, 16, C_RAYO, 2, 5, 0, 0, 6.3, 140, 1, 0.15, 0.4); sacude(0.18); return;
   }
   // la vasija de brasas revienta: los tiestos, la bola de fuego de la casa (con su brillo), el piso quemado y las grietas al rojo
-  j.efectos.push({ id: 'combustion', x, y, t: 0.2, dir: 0, escala: q.hab === 'coto_caza' ? 0.85 : 0.75, z: 0, dur: 2, sinImplosion: true } as any);
+  // (la bola de fuego de Doom la echa la casa a su hora, render/presencias.ts, igual que con `__cazadoraVieja`: aquí solo lo de encima)
   for (let i = 0; i < Math.round(9 * KT()); i++) { const an = R() * 6.28, v = rnd(1.5, 3.5); fx({ k: 'tiesto', x, y, z: 6, d: 1.6, vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: rnd(120, 220), ang: rnd(0, 6.28), p: PAL.tierra }); }
   fx({ k: 'quema', x, y, d: 4, r: 1.2, p: PAL.fuego }); fx({ k: 'grietas', x, y, d: 2.4, g: grietasDe(7, 1.6, Math.floor(R() * 1e6)), p: PAL.fuego });
   fx({ k: 'onda', x, y, d: 0.4, r: r * 0.9, p: PAL.fuego }); sacude(0.24);
@@ -450,7 +453,7 @@ function seguir0(j: Juego, dt: number) {
   }
   for (let i = furiaPend.length - 1; i >= 0; i--) { const q = furiaPend[i]; if (j.t < q.t) continue; furiaPend.splice(i, 1);
     const an = (q.i - 2) * 0.09 + rnd(-0.04, 0.04), ux = q.ux * Math.cos(an) - q.uy * Math.sin(an), uy = q.ux * Math.sin(an) + q.uy * Math.cos(an);
-    fx({ k: 'estocada', x: q.x, y: q.y, z: q.z + (q.i % 2 ? 6 : -4), d: 0.16, x2: q.x + ux * 3, y2: q.y + uy * 3, p: q.i === 4 ? PAL.oro : PAL.acero, s: q.i === 4 ? 1.25 : 1 });
+    fx({ k: 'estocada', x: q.x, y: q.y, z: q.z + (q.i % 2 ? 6 : -4), d: q.i === 4 ? 0.3 : 0.22, x2: q.x + ux * 3.3, y2: q.y + uy * 3.3, p: PAL.oro, s: q.i === 4 ? 1.9 : 1.4, luz: 1 }); // (más gruesas, de oro y con su filo sumado: la Furia pesaba menos que antes)
     if (q.i) son('tajo', q.x, q.y, 0.25, 1.1 + q.i * 0.06); }
   // las flechas que vuelan: la estela que queda (plumas, escarcha, brasas, humo, chispas) y, al irse, dónde se clavan
   const vivos = new Set(j.proyectiles as any[]);
@@ -589,7 +592,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
         L.r(x - 2, y - 1, 4, 3, p.e, a * 0.7); L.r(x - 1, y - 2, 3, 2, p.l, a * 0.5); }
       L.pinta(ctx); break; }
     case 'quema': { const a = Math.min(1, (1 - u) * 2.5) * Math.min(1, t / 0.08), r = f.r * Math.min(1, 0.4 + t / 0.15);
-      manchaP(ctx, px, py, r * 1.08, '#1a0e08', a * 0.32, f.sem, 0.3); manchaP(ctx, px, py, r * 0.8, '#0c0604', a * 0.45, f.sem + 9, 0.25);
+      if (p !== PAL.fuego) { manchaP(ctx, px, py, r * 1.08, '#1a0e08', a * 0.32, f.sem, 0.3); manchaP(ctx, px, py, r * 0.8, '#0c0604', a * 0.45, f.sem + 9, 0.25); } // (sobre el fuego de Doom del piso la mancha negra lo tapaba: en lo de fuego quedan solo las brasas)
       const calor = Math.max(0, 1 - t / 2), n = Math.max(4, Math.round(f.r * 12 * KT()));
       for (let i = 0; i < n; i++) { const an = hsh(f.sem, i) * 6.2832, rr = Math.sqrt(hsh(i, f.sem)) * r * 0.95, x = px + Math.cos(an) * rx(rr), y = py + Math.sin(an) * ry(rr), late = 0.6 + 0.4 * Math.sin(t * 6 + i);
         if (calor > 0) L.r(x, y, 2, 1, calor > 0.6 ? p.l : calor > 0.25 ? p.c : p.e, a * late * Math.min(1, calor * 1.6)); else L.r(x, y, 2, 1, '#3a2a20', a * 0.6); }
@@ -622,7 +625,8 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
         for (let o = -W0; o <= W0; o++) capa(o, Math.abs(o) <= 0 ? p.l : p.c, a, 1 - Math.abs(o) / (W0 + 1) * 0.6);
         // las rayas del aire a los lados y la punta que brilla
         for (const sg of [-1, 1]) linea(L, x0 + ux * (ini + 8) + nx * sg * (W0 + 5), y0 + uy * (ini + 8) + ny * sg * (W0 + 5), x0 + ux * (fin - 14) + nx * sg * (W0 + 5), y0 + uy * (fin - 14) + ny * sg * (W0 + 5), p.l, a * 0.4);
-        L.r(x0 + ux * fin - 1, y0 + uy * fin - 1, 3, 3, p.l, a); }
+        L.r(x0 + ux * fin - 1, y0 + uy * fin - 1, 3, 3, p.l, a);
+        if (f.luz) { L.pinta(ctx); for (let o = -1; o <= 1; o++) linea(LB, x0 + ux * ini + nx * o, y0 + uy * ini + ny * o, x0 + ux * fin + nx * o, y0 + uy * fin + ny * o, p.c, a * 0.45 * f.luz * (o ? 0.6 : 1)); aura(LB, x0 + ux * fin, y0 + uy * fin, 10, 7, p.c, a * 0.5 * f.luz); LB.pinta(ctx, true); } }
       L.pinta(ctx); break; }
     case 'cae': { // una flecha del Cielo de astas que cae (o sube en la andanada) y, clavada, asoma del piso
       if (t < 0) break; if (f.hecho) { const a = Math.min(1, (1 - u) * 3); pegaL(ctx, flechaClavadaImg(f.tipo ?? 'abanico', f.ang ?? Math.PI / 2, 1.05), px - Math.cos(f.ang ?? 1.57) * 3, py - Math.sin(f.ang ?? 1.57) * 3 - 2, a); break; }
@@ -778,9 +782,9 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
       const pica = cv.pica !== undefined ? Math.max(0, 1 - (j.t - cv.pica) / 0.18) : 0, fase = Math.floor(t * 18 + cv.ang * 5) & 7, sp = halconImg(ang + pica * 0.8, fase, pica > 0.3 ? 0.75 : 0, 1.8), a = Math.min(1, cv.t * 4) * Math.min(1, (cv.dur - cv.t) * 3);
       ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a; ctx.drawImage(sp, Math.round(x0 - sp.width / 2), Math.round(y0 - altoAve(j, cv) - sp.height / 2)); ctx.restore(); } }); }
   // las trampas armadas de la cazadora
-  for (const [tr, q] of trampas) { const plano = q.hab === 'cepo_dientes';
+  for (const [tr, q] of trampas) { if (q.hab === 'coto_caza' && q.elem !== 'rayo') continue; const plano = q.hab === 'cepo_dientes';
     out.push({ prof: plano ? -1e6 + tr.x + tr.y + 0.64 : tr.x + tr.y, draw: () => dibTrampa(ctx, j, q, aP, t) }); }
-  if (trampas.size) { const coto = [...trampas.values()].filter((q) => q.hab === 'coto_caza'); if (coto.length > 2) out.push({ prof: -1e6 + coto[0].x + coto[0].y + 0.6, draw: () => dibCoto(ctx, coto, aP, t) }); }
+  // (el hilo de runas de oro del coto lo dibuja la casa como siempre, render/presencias.ts: es fuego y brasa)
   // las marcas de la presa: sobre la cabeza de cada marcado y su aro en el piso
   for (const m of j.monstruos as any[]) { if (m.muerto || m.dueno || !(m.marca > 0)) continue; const ent = m;
     if (fxs.some((f) => f.k === 'mira' && f.m === ent && f.t < 0.24)) continue;
@@ -861,17 +865,22 @@ function dibTrampa(ctx: CanvasRenderingContext2D, j: Juego, q: Trampa, aP: AP, t
   { const v = (t * 0.6 + hsh(sem, 2)) % 1; L.r(x0 + Math.round(Math.sin(t * 2 + sem) * 2), y0 - 24 - Math.round(v * 16), 3, 3, '#5a5048', (1 - v) * 0.5 * a); L.pinta(ctx); }
   ctx.restore();
 }
-function dibCoto(ctx: CanvasRenderingContext2D, coto: Trampa[], aP: AP, t: number) {
-  // las trampas del coto unidas por un hilo de runas de oro que corre (y se apaga si se gastan)
-  ctx.save(); ctx.imageSmoothingEnabled = false; const L = LA;
-  for (let i = 0; i < coto.length; i++) { const a = coto[i], b = coto[(i + 1) % coto.length], [ax, ay] = aP(a.x, a.y), [bx, by] = aP(b.x, b.y), n = Math.ceil(Math.hypot(bx - ax, by - ay) / 3);
-    for (let k = 0; k < n; k++) { const v = k / n, x = ax + (bx - ax) * v, y = ay + (by - ay) * v, on = ((k + Math.floor(t * 10)) % 6) < 2; L.r(x, y + 1, 2, 1, PAL.oro.o, 0.5); L.r(x, y, 2, 1, on ? PAL.oro.l : PAL.oro.c, on ? 0.9 : 0.5); } }
-  L.pinta(ctx); ctx.restore();
-}
 /** El halcón de la cazadora no se pinta con el cuerpo de siempre (el murciélago teñido): lo pinta render/cazadora.ts. */
 export function halconCazadora(e: any): boolean { return !!e && e.invocaId === 'halcon' && !!e.dueno && heroeCazadora(); }
 /** La marca de la presa sobre la cabeza la pinta render/cazadora.ts (no la de electro.ts). */
-export function marcaCazadora(): boolean { return heroeCazadora(); }
+// (los golpes de fuego dejan el destello de la casa entero en el blanco: el fuego no se baja, ver golpeCazadora)
+const golpeFuego = new WeakMap<object, number>();
+// (la certera, la de rastro y la helada: el blanco se tiñe fuerte del color de la flecha al pegar, sin blanquear; de lejos se leía fino)
+const golpeTinte = new WeakMap<object, [string, number, number]>();
+const TINTE_FLECHA: Record<string, string> = { flecha_certera: '#e8a830', flecha_rastro: '#d02818', flecha_helada: '#58a8f0', furia_lanza: '#f0a040' };
+export function tinteGolpeCazadora(e: any): [string, number] { if (jRef) for (const q of ((jRef as any).golpesPoder ?? []) as any[]) if (TINTE_FLECHA[q.hab] && Math.abs(q.x - e.x) < 0.3 && Math.abs(q.y - e.y) < 0.3) golpeTinte.set(e, [TINTE_FLECHA[q.hab], 0.55, jRef.t]);
+  const g = golpeTinte.get(e); return g && jRef && jRef.t - g[2] < 0.4 && !W_().__golpeFino ? [g[0], g[1]] : ['#d8ccb8', 0.16]; }
+export function marcaCazadora(e?: any): boolean {
+  if (!heroeCazadora()) return false; if (!e || !jRef) return true; if (jRef.t - (golpeFuego.get(e) ?? -9) < 0.5) return false;
+  // (el golpe de fuego que todavía no pasó por golpeCazadora en este cuadro)
+  for (const g of ((jRef as any).golpesPoder ?? []) as any[]) if (fuegoC(g.hab) && g.elem !== 'rayo' && Math.abs(g.x - e.x) < 0.3 && Math.abs(g.y - e.y) < 0.3) { golpeFuego.set(e, jRef.t); return false; }
+  return true;
+}
 
 // ---------------------------------------------------------------- los proyectiles
 const desvio = new WeakMap<object, [number, number]>();
@@ -886,10 +895,22 @@ export function proyectilCazadora(ctx: CanvasRenderingContext2D, p: any, px: num
   // (las de fuego, y la certera, la de rastro y la helada (que de lejos se leían más finas que antes): las dibuja la casa entera, el cometa de fuego de Doom y su sprite sumado como siempre; la flecha de pixel va encima
   // en su propio paso del orden, `itemsCazadora`. Regla del fuego: nada de ese fuego se cambia)
   if (CASA_F.has(tipo)) { ctx.restore(); fuegoVisto.set(p, [x, y, ang]); return false; }
+  const atras = T.L / 2;
+  estelaFlecha(ctx, p, tipo, x, y, ang);
+  pega(ctx, flechaImg(tipo, ang, ESC_F[tipo] ?? 1.25), x, y, 1);
+  if (tipo === 'jabalina') { const tic = Math.floor(p.t * 26); for (let i = 0; i < 3; i++) { const v0 = hsh(i, tic) * 2 - 1; let xx = x + ca * v0 * 20, yy = y + sa * v0 * 20; for (let s2 = 0; s2 < 7; s2++) { xx += ca * 2 + (hsh(s2 + i, tic) - 0.5) * 4; yy += sa * 2 + (hsh(tic, s2 + i) - 0.5) * 4; L.r(xx, yy, 1, 1, s2 < 2 ? PAL.rayo.l : PAL.rayo.c, 0.95); } } L.pinta(ctx); }
+  if (tipo === 'helada') { const hx = x + ca * (atras - 2), hy = y + sa * (atras - 2); if (Math.sin(p.t * 24) > 0.4) { L.r(hx - 2, hy, 5, 1, '#ffffff', 0.8); L.r(hx, hy - 2, 1, 5, '#ffffff', 0.8); } L.pinta(ctx); }
+  ctx.restore(); return true;
+}
+
+/** La estela de pixel de una flecha (detrás de ella) y el aire que se enciende alrededor de las de poder. */
+function estelaFlecha(ctx: CanvasRenderingContext2D, p: any, tipo: string, x: number, y: number, ang: number, sobreCasa = false) {
+  const L = LA, ca = Math.cos(ang), sa = Math.sin(ang), T = TIPOS[tipo];
   // la estela de cada una, detrás de la flecha
   const cola = Math.min(1, p.t / 0.12), atras = T.L / 2;
   if (tipo === 'basica' || tipo === 'abanico' || tipo === 'certera' || tipo === 'rastro' || tipo === 'racimo') {
-    const c0 = tipo === 'certera' ? '#ffe090' : tipo === 'rastro' ? '#e8b860' : tipo === 'racimo' ? '#8a8078' : '#e4dccc', n = Math.round((tipo === 'certera' ? 48 : tipo === 'rastro' ? 40 : 22) * cola), gr = tipo === 'certera' || tipo === 'rastro' ? 3 : 1; // (más larga y gruesa: de lejos se perdía)
+    const c0 = tipo === 'certera' ? '#ffe090' : tipo === 'rastro' ? '#e8603c' : tipo === 'racimo' ? '#8a8078' : '#e4dccc', n = Math.round((tipo === 'certera' ? 48 : tipo === 'rastro' ? 40 : 22) * cola), gr = tipo === 'certera' || tipo === 'rastro' ? 3 : 1; // (más larga y gruesa: de lejos se perdía)
+    if (gr > 1) for (let q = 0; q < n; q += 1) { const d = atras + q, al = (1 - q / Math.max(1, n)) * 0.5; L.r(x - ca * d - 1, y - sa * d + 1, q < n * 0.5 ? 5 : 3, q < n * 0.35 ? 3 : 2, tipo === 'rastro' ? '#3a0a06' : '#2a1a08', al); } // (el canto oscuro de la estela: sobre la arena de lejos se perdía)
     for (let q = 0; q < n; q += 1) { const d = atras + q, al = (1 - q / Math.max(1, n)) * (tipo === 'certera' ? 0.85 : 0.6); L.r(x - ca * d, y - sa * d, q < n * 0.5 ? gr : gr > 1 ? 2 : 1, q < n * 0.35 && gr > 1 ? 2 : 1, c0, al); if (q % 2 === 0) { L.r(x - ca * d - sa * 3, y - sa * d + ca * 3, 1, 1, c0, al * 0.5); L.r(x - ca * d + sa * 3, y - sa * d - ca * 3, 1, 1, c0, al * 0.35); } }
     if (tipo === 'certera') for (let r = 0; r < 3; r++) { const d = atras + 8 + r * 9 + (p.t * 60) % 9, ox = x - ca * d, oy = y - sa * d, w = 3 + r; for (let q = -w; q <= w; q++) L.r(ox - sa * q, oy + ca * q * 0.6, 1, 1, '#fff6dc', 0.4 * (1 - r / 3) * cola); }
   } else if (tipo === 'helada') { const n = Math.round(42 * cola); for (let q = 0; q < n; q++) { const d = atras + q, al = 1 - q / n; L.r(x - ca * d + Math.sin(q * 0.7 + p.t * 30) * 2, y - sa * d + Math.cos(q * 0.7 + p.t * 30), q < n * 0.4 ? 3 : 2, q < n * 0.4 ? 2 : 1, q % 4 === 0 ? PAL.escarcha.l : PAL.hielo.c, al * 0.8); } }
@@ -899,14 +920,10 @@ export function proyectilCazadora(ctx: CanvasRenderingContext2D, p: any, px: num
   L.pinta(ctx);
   // el aire que se enciende alrededor de la de poder (tres escalones de pixel sumados, chicos: no lava a nadie)
   const glo = tipo === 'certera' ? '#e8b040' : tipo === 'rastro' ? '#d89040' : tipo === 'helada' ? '#5aa8f0' : tipo === 'racimo' ? '#d07030' : tipo === 'abanico' ? '#a08060' : null;
-  if (glo) { const gr2 = tipo === 'certera' || tipo === 'rastro' || tipo === 'helada', hel = tipo === 'helada'; aura(LB, x + ca * 6, y + sa * 6, hel ? 30 : gr2 ? 24 : 16, hel ? 16 : gr2 ? 14 : 10, glo, tipo === 'abanico' ? 0.35 : gr2 ? 0.8 : 0.6); if (hel) aura(LB, x - ca * 14, y - sa * 14, 22, 11, '#3a78d0', 0.5); LB.pinta(ctx, true); }
-  pega(ctx, flechaImg(tipo, ang, ESC_F[tipo] ?? 1.25), x, y, 1);
-  if (tipo === 'jabalina') { const tic = Math.floor(p.t * 26); for (let i = 0; i < 3; i++) { const v0 = hsh(i, tic) * 2 - 1; let xx = x + ca * v0 * 20, yy = y + sa * v0 * 20; for (let s2 = 0; s2 < 7; s2++) { xx += ca * 2 + (hsh(s2 + i, tic) - 0.5) * 4; yy += sa * 2 + (hsh(tic, s2 + i) - 0.5) * 4; L.r(xx, yy, 1, 1, s2 < 2 ? PAL.rayo.l : PAL.rayo.c, 0.95); } } L.pinta(ctx); }
-  if (tipo === 'helada') { const hx = x + ca * (atras - 2), hy = y + sa * (atras - 2); if (Math.sin(p.t * 24) > 0.4) { L.r(hx - 2, hy, 5, 1, '#ffffff', 0.8); L.r(hx, hy - 2, 1, 5, '#ffffff', 0.8); } L.pinta(ctx); }
-  ctx.restore(); return true;
+  if (glo && !(sobreCasa && tipo === 'helada')) { const gr2 = tipo === 'certera' || tipo === 'rastro' || tipo === 'helada', hel = tipo === 'helada'; aura(LB, x + ca * 6, y + sa * 6, hel ? 30 : gr2 ? 24 : 16, hel ? 16 : gr2 ? 14 : 10, glo, tipo === 'abanico' ? 0.35 : gr2 ? 0.8 : 0.6); if (hel) aura(LB, x - ca * 14, y - sa * 14, 22, 11, '#3a78d0', 0.5); LB.pinta(ctx, true); }
 }
-
 const fuegoVisto = new WeakMap<object, [number, number, number]>();
+const fuegoTipo = (t: string) => t === 'ignea' || t === 'cometa';
 const CASA_F = new Set(['ignea', 'cometa', 'certera', 'rastro', 'helada']);
 /** La flecha que dibuja la casa (con su estela y su brillo de siempre) y la de pixel encima. */
 export function flechaCasaCazadora(p: any): boolean { const t = cazadoraViva() ? tipoProy(p) : null; return !!t && CASA_F.has(t); }
@@ -915,7 +932,7 @@ export function itemsCazadora(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): 
   if (!cazadoraViva()) return [];
   const out: Item[] = [], hp = j.heroe.x + j.heroe.y;
   // la flecha de pixel de las de fuego, encima de su fuego de Doom (que pinta la casa justo antes)
-  for (const p of j.proyectiles as any[]) { const tp = tipoProy(p); if (!tp || !CASA_F.has(tp)) continue; const pp = p, tq = tp; out.push({ prof: p.x + p.y + 0.075, draw: () => { const v = fuegoVisto.get(pp); if (!v) return; ctx.save(); ctx.imageSmoothingEnabled = false; pega(ctx, flechaImg(tq, v[2], ESC_F[tq] ?? 1.25), v[0], v[1], 1); ctx.restore(); } }); }
+  for (const p of j.proyectiles as any[]) { const tp = tipoProy(p); if (!tp || !CASA_F.has(tp)) continue; const pp = p, tq = tp; out.push({ prof: p.x + p.y + 0.075, draw: () => { const v = fuegoVisto.get(pp); if (!v) return; ctx.save(); ctx.imageSmoothingEnabled = false; if (!fuegoTipo(tq) && !W_().__estelaFina) estelaFlecha(ctx, pp, tq, v[0], v[1], v[2], true); pega(ctx, flechaImg(tq, v[2], ESC_F[tq] ?? 1.25), v[0], v[1], 1); ctx.restore(); } }); }
   for (const f of fxs) { if (f.t < 0 && f.k !== 'mira' && f.k !== 'garras' && f.k !== 'onda') continue; if (f.t < 0) continue; const pr = f.x + f.y;
     const plano = f.k === 'quema' || f.k === 'quemaRayo' || f.k === 'onda' || f.k === 'grietas' || f.k === 'escarcha' || f.k === 'metralla' || f.k === 'sigilo' || f.k === 'cuerno' || f.k === 'raices' || f.k === 'polvo' || (f.k === 'cae' && f.hecho) || (f.k === 'tiesto' && f.hecho) || (f.k === 'clavada' && !f.m);
     const prof = plano ? -1e6 + pr + 0.6 : f.k === 'clavada' && f.m ? f.m.x + f.m.y + 0.05 : f.k === 'cepoMuerde' ? (f.m ? f.m.x + f.m.y + 0.04 : pr) : f.k === 'mira' && f.m ? f.m.x + f.m.y + 0.1 : f.k === 'estocada' ? Math.max(hp, (f.x2 ?? f.x) + (f.y2 ?? f.y)) + 0.5 : f.k === 'cornamenta' ? hp + 0.3 : f.k === 'picada' || f.k === 'cae' ? pr + 0.5 : pr + 0.3;
@@ -944,7 +961,7 @@ export function lucesCazadora(j: Juego, aP: AP): { x: number; y: number; h: numb
 // (peso_poder.ts: la carga y el fogonazo de la mano de sus poderes en el color hondo de cada uno, y tapan en vez de sumarse; con los
 // colores del poder, casi blancos, el pecho le quedaba blanco al soltar la Cacería o la Ira del cielo)
 W_().__tinteCazadora = (j: Juego, hab: string | undefined, col: number[] | null): boolean => {
-  if (!cazadoraViva() || j.heroe.d.clase !== 'cazadora' || fuegoC(hab)) return false; // (el fuego no se toca: sigue sumado y con su color)
+  if (!cazadoraViva() || j.heroe.d.clase !== 'cazadora' || fuegoC(hab) || hab === 'furia_lanza') return false; // (el fuego no se toca: sigue sumado y con su color; la Furia de lanza tampoco: su fogonazo de oro es su peso, y no pasa de 1 % de blanco)
   if (col) { const hb = HAB.get(hab ?? ''), el = hb?.elem, p = el === 'fuego' ? PAL.fuego : el === 'frio' ? PAL.hielo : el === 'rayo' ? PAL.rayo : el === 'veneno' ? PAL.bosque : el === 'luz' ? PAL.espiritu : hab === 'marca_presa' ? PAL.presa : PAL.oro;
     col[0] = p.rgb[0] * 0.85; col[1] = p.rgb[1] * 0.85; col[2] = p.rgb[2] * 0.85; }
   return true;
@@ -952,7 +969,7 @@ W_().__tinteCazadora = (j: Juego, hab: string | undefined, col: number[] | null)
 // (energia.ts: las motas que acuden, el anillo del pie y el fogonazo del pecho de sus conjuros; con el color del poder (la Ira del cielo
 // es '#ffffff', la Cacería '#ffd080') sumados sobre la arena le dejaban el pecho y las piernas blancos)
 W_().__colorConjuroCazadora = (j: Juego, hab: string | undefined): RGB | null => {
-  if (!cazadoraViva() || j.heroe.d.clase !== 'cazadora' || !esCazadora(hab) || fuegoC(hab)) return null;
+  if (!cazadoraViva() || j.heroe.d.clase !== 'cazadora' || !esCazadora(hab) || fuegoC(hab) || hab === 'furia_lanza') return null;
   const hb = HAB.get(hab ?? ''), el = hb?.elem, p = el === 'fuego' ? PAL.fuego : el === 'frio' ? PAL.hielo : el === 'rayo' ? PAL.rayo : el === 'veneno' ? PAL.bosque : el === 'luz' ? PAL.espiritu : hab === 'marca_presa' ? PAL.presa : PAL.oro;
   return [Math.round(p.rgb[0] * 0.7), Math.round(p.rgb[1] * 0.7), Math.round(p.rgb[2] * 0.7)];
 };

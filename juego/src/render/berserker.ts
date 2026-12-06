@@ -43,9 +43,9 @@ const PAL: Record<string, Pal> = {
   tierra: { o: '#140c06', c: '#4a3a2a', l: '#9a8062', e: '#2a1e14', rgb: [200, 150, 100] },
   acero: { o: '#14161c', c: '#8a909c', l: '#e0d8c8', e: '#4a4e58', rgb: [200, 205, 215] },
   rugido: { o: '#2a1e08', c: '#c89a3c', l: '#ffdc90', e: '#6a4614', rgb: [240, 190, 90] },
-  bronce: { o: '#24140a', c: '#a86c30', l: '#f0b878', e: '#5a3414', rgb: [220, 140, 70] },
+  bronce: { o: '#24140a', c: '#c8782c', l: '#ffc070', e: '#6a3810', rgb: [240, 150, 60] },
   remero: { o: '#0a2218', c: '#4a9a6a', l: '#b8e8a0', e: '#1e5a3a', rgb: [120, 220, 150] },
-  hierro: { o: '#0e1014', c: '#6e747e', l: '#d0d4dc', e: '#3a3e46', rgb: [190, 195, 210] },
+  hierro: { o: '#0e1014', c: '#5e646e', l: '#a4aab4', e: '#33373e', rgb: [150, 155, 170] }, // (hondo: con la luz encima, sobre la túnica clara del B, el filo claro quedaba blanco)
   oro: { o: '#2a1a06', c: '#d09a38', l: '#ffdc88', e: '#7a4e14', rgb: [255, 200, 100] },
   alarido: { o: '#2a2008', c: '#e0bc60', l: '#ffe8a8', e: '#7a5a18', rgb: [255, 220, 130] },
   hielo: { o: '#0e2440', c: '#6ab4ea', l: '#cce6f8', e: '#2e6aa8', rgb: [150, 210, 255] },
@@ -88,11 +88,13 @@ function spriteGira(nom: string, ang: number, esc: number, p: Pal, emb = p.l) {
   pintaMat(x, mat, W, W, p, emb); s = { c, ox: R0, oy: R0 }; sprites.set(k, s); return s;
 }
 // (lo que no cambia de un cuadro al otro se hornea una vez en su lienzo y se pega)
-const horno = new Map<string, { c: HTMLCanvasElement; ox: number; oy: number }>();
-function hornea(k: string, w: number, h: number, ox: number, oy: number, fn: (L: Lote, ox: number, oy: number) => void) {
-  let s = horno.get(k); if (s) return s; if (horno.size > 900) horno.clear();
+const horno = new Map<string, { c: HTMLCanvasElement; ox: number; oy: number }>(), hornoGr = new Map<string, { c: HTMLCanvasElement; ox: number; oy: number }>();
+// (las grietas horneadas van en su propio cajón chico: cada golpe trae las suyas y, en el de siempre, lo llenaban y lo vaciaban, y se
+// volvían a hornear las púas, el polvo y las marcas cada pocos segundos)
+function hornea(k: string, w: number, h: number, ox: number, oy: number, fn: (L: Lote, ox: number, oy: number) => void, M = horno, tope = 900) {
+  let s = M.get(k); if (s) return s; if (M.size > tope) { if (M === horno) M.clear(); else { const k0 = M.keys().next().value; if (k0 !== undefined) M.delete(k0); } }
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); const L = new Lote(); fn(L, ox, oy); L.pinta(c.getContext('2d')!);
-  s = { c, ox, oy }; horno.set(k, s); return s;
+  s = { c, ox, oy }; M.set(k, s); return s;
 }
 /** Una bocanada de polvo redonda de pixel: el canto oscuro, el cuerpo y el tercio de arriba más claro. Horneada por radio y colores. */
 function bocanada(r: number, cuerpo: string, luz: string, canto: string) {
@@ -138,7 +140,7 @@ function selloSangre(r: number) {
 
 // ---------------------------------------------------------------- lo que pasa en el mundo
 type K = 'grieta' | 'onda' | 'grito' | 'impacto' | 'hacha' | 'cicatriz' | 'surco' | 'raya' | 'polvo' | 'roca' | 'gota' | 'estallido' | 'marca' | 'escarcha' | 'pua' | 'fuente'
-  | 'hierve' | 'bebe' | 'latido' | 'placa' | 'sello' | 'ola' | 'sangra' | 'sombraSalto' | 'nieve' | 'sonido' | 'banda';
+  | 'hierve' | 'bebe' | 'latido' | 'placa' | 'sello' | 'ola' | 'sangra' | 'sombraSalto' | 'nieve' | 'sonido' | 'banda' | 'anillo';
 interface Fx { k: K; x: number; y: number; z: number; t: number; d: number; s: number; r: number; sem: number; p: Pal; g?: Grieta[]; m?: any; vx?: number; vy?: number; vz?: number; ang?: number; hecho?: boolean; c?: string; n?: number; jag?: number; z0?: number; x0?: number; y0?: number; dd?: number }
 const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 150 : 300);
@@ -194,7 +196,9 @@ function fisura(x: number, y: number, ux: number, uy: number, largo: number, p: 
 /** El golpe pesado en el blanco: el reventón de pixel en capas, la raja hacia adelante, la sangre, las piedras y el polvo. */
 function golpePesado(j: Juego, x: number, y: number, z: number, ux: number, uy: number, peso: number, fuerte: boolean, p = PAL.furia, hueso = false) {
   const k = peso * (fuerte ? 1.35 : 1);
-  fx({ k: 'impacto', x, y, z, d: 0.26 + 0.06 * k, s: k * 1.35, p, ang: angPant(ux, uy) }); fx({ k: 'onda', x, y, d: 0.32, r: 0.8 + 0.5 * k, p, s: 1.6 });
+  fx({ k: 'impacto', x, y, z, d: 0.3 + 0.06 * k, s: 0.5 + k * 1.75, p, ang: angPant(ux, uy) }); fx({ k: 'onda', x, y, d: 0.36, r: 1 + 0.7 * k, p, s: 2.2 });
+  // el tajo que queda marcado sobre el blanco, cruzado al golpe (el hachazo se lee en el cuerpo, no solo en la media luna)
+  fx({ k: 'cicatriz', x, y, z: z + 2, d: 0.34, ang: angPant(ux, uy) + (R() < 0.5 ? 1.15 : -1.15), p, s: 0.9 + 0.35 * k });
   fisura(x, y, ux, uy, 1.6 + 1.2 * k, p === PAL.sangre ? PAL.sangre : PAL.furia, 1.6 + k);
   if (!hueso) { sangre(x, y, z, 6 + 8 * k, ux, uy, 1.4, 1.5, 3.5 + 1.5 * k, 150); mancha(x + ux * (0.5 + 0.2 * k), y + uy * (0.5 + 0.2 * k), 0.45 + 0.2 * k, 'salpicadura', Math.atan2(uy, ux)); }
   rocas(x + ux * 0.4, y + uy * 0.4, 2 + 3 * k, 1, 2.5 + k, 150);
@@ -205,7 +209,7 @@ function golpePesado(j: Juego, x: number, y: number, z: number, ux: number, uy: 
 /** Las ondas del grito alrededor del héroe (en el aire, desde el pecho) y su aro en el piso. */
 function grito(h: any, r: number, p: Pal, n: number, d: number, jag: number, gap = 0.12) {
   for (let i = 0; i < n; i++) fx({ k: 'grito', x: h.x, y: h.y, d, t: -i * gap, r, p, jag, m: h });
-  fx({ k: 'onda', x: h.x, y: h.y, d: d * 0.9, r, p, s: 2.6 }); fx({ k: 'onda', x: h.x, y: h.y, d: d, t: -gap * 1.5, r: r * 0.7, p, s: 1.6 });
+  fx({ k: 'onda', x: h.x, y: h.y, d: d * 0.9, r, p, s: 2.6, m: { suma: true } }); fx({ k: 'onda', x: h.x, y: h.y, d: d, t: -gap * 1.5, r: r * 0.7, p, s: 1.6, m: { suma: true } });
   for (let i = 0; i < Math.min(2, n); i++) fx({ k: 'banda', x: h.x, y: h.y, d: d * 0.95, t: -i * gap * 2, r, p });
 }
 /** La marca sobre cada enemigo que tocó el grito: el miedo (rugido), el valor encogido (bramido), el miedo helado (el canto). */
@@ -295,7 +299,10 @@ export function efectoBerserker(j: Juego, e: Efecto & { hab?: string }): boolean
       grito(h, 5, PAL.rugido, 4, 0.7, 0.55, 0.09); polvo(h.x, h.y, 10, 2.6, 6, 0.9);
       sacude(0.25); son('rugido_jefe', h.x, h.y, 0.32, 1.35); return true;
     case 'bramido': if (!enH || !unaVez('bram', t, 0.4)) return true;
-      grito(h, 5, PAL.bronce, 4, 0.9, 0.3, 0.13); polvo(h.x, h.y, 6, 2.2, 7, 0.9); marcar(j, h.x, h.y, 5, 'debil', 4, PAL.bronce);
+      // el bramido: cuatro anillos de bronce gruesos que barren el piso a su radio (se leen como el grito que encoge el valor), las
+      // ondas en el aire y la marca del valor encogido en cada uno
+      grito(h, 5, PAL.bronce, 3, 1.1, 0.3, 0.16); for (let i = 0; i < 4; i++) fx({ k: 'anillo', x: h.x, y: h.y, d: 0.95 - i * 0.06, t: -i * 0.13, r: 5.6 - i * 0.35, s: 0.5 - i * 0.06, p: PAL.bronce });
+      polvo(h.x, h.y, 6, 2.2, 7, 0.9); marcar(j, h.x, h.y, 5, 'debil', 4, PAL.bronce);
       sacude(0.18); son('campana', h.x, h.y, 0.3, 0.45); return true;
     case 'grito_guerra': if (!enH || !unaVez('grg', t, 0.4)) return true;
       grito(h, 3.2, PAL.furia, 3, 0.6, 0.35, 0.1); fx({ k: 'estallido', x: h.x, y: h.y, z: altoHeroe(), d: 0.4, s: 0.8, p: PAL.furia, n: 10 });
@@ -406,7 +413,9 @@ function seguir0(j: Juego, dt: number) {
     if (h.acc === 'atacar' && h.habActual === 'ejecucion' && !h.golpeo && h.tobj && !h.tobj.muerto && h.golpeEn - h.t <= 0.17 && h.golpeEn - h.t > 0 && unaVez('ejecA', j.t, 0.5)) { const m = h.tobj, ux = m.x - h.x, uy = m.y - h.y, l = Math.hypot(ux, uy) || 1; fx({ k: 'hacha', x: m.x, y: m.y, d: 0.95, t: 0.17 - (h.golpeEn - h.t), ang: angPant(ux / l, uy / l), p: HACHA, m: {} }); }
     // el Remolino: el filo raya el piso alrededor mientras gira, y las chispas del acero salen de lado
     if (h.torbellino > 0) { tRaya -= dt; while (tRaya <= 0) { tRaya += E.tactil ? 0.07 : 0.035; const an = j.t * 15 + R() * 0.4, rr = rnd(1.1, 1.8); fx({ k: 'raya', x: h.x + Math.cos(an) * rr, y: h.y + Math.sin(an) * rr, d: 1.3, ang: an + Math.PI / 2, p: PAL.tierra, s: rnd(0.7, 1.2) }); }
-      if (R() < 0.6 * KT()) polvo(h.x, h.y, 1, 1.4, 6, 0.8);
+      if (R() < 0.6 * KT()) polvo(h.x, h.y, 1, 1.9, 7, 0.9);
+      // cada media vuelta: el silbido del hierro y un golpe chico de cámara (el peso del giro)
+      if (unaVez('giroV', j.t, 0.21)) { son('tajo', h.x, h.y, 0.22, 0.5 + R() * 0.08); sacude(0.07); }
       // las chispas del acero que roza el piso, que salen de lado (tangentes al giro)
       if (R() < 0.7 * KT()) { const an = j.t * 15, rr = 1.6, cx = h.x + Math.cos(an) * rr, cy = h.y + Math.sin(an) * rr, tx = -Math.sin(an), ty = Math.cos(an); for (let q = 0; q < 3; q++) fx({ k: 'roca', x: cx, y: cy, z: 3, vx: tx * rnd(2, 4) + rnd(-0.6, 0.6), vy: ty * rnd(2, 4) + rnd(-0.6, 0.6), vz: rnd(60, 140), d: 0.5, s: 1, c: R() < 0.5 ? '#ffb050' : '#e0401a', m: 1 }); } }
     // el Torrente: el reguero de sangre por donde pasa
@@ -449,6 +458,13 @@ function grietasB(L: Lote, cx: number, cy: number, gs: Grieta[], u: number, calo
         L.r(x - 1 - gr, y - 1, 3 + gr * 2, 2 + (gr > 1 ? 1 : 0), p.o, a * 0.85);
         L.r(x - (gr >> 1), y, 1 + gr, 1, calor > 0.45 && fin < 0.5 ? p.l : calor > 0.1 ? p.c : p.e, a * (calor > 0.1 ? 1 : 0.7)); } } }
 }
+/** Un anillo lleno en el piso entre el radio r - g y r (en casillas), fila a fila: el anillo de sonido grueso de los gritos. */
+function anilloBanda(L: Lote, cx: number, cy: number, r: number, g: number, c: string, a: number, paso = 1) {
+  const RX = rx(r), RY = ry(r), ri = Math.max(0, r - g), IX = rx(ri), IY = ry(ri);
+  for (let yy = -Math.floor(RY); yy <= RY; yy += paso) { const w = Math.round(RX * Math.sqrt(Math.max(0, 1 - (yy / RY) ** 2))); if (w <= 0) continue;
+    const wi = IY > 0 && Math.abs(yy) < IY ? Math.round(IX * Math.sqrt(Math.max(0, 1 - (yy / IY) ** 2))) : 0;
+    if (wi > 0) { L.r(cx - w, cy + yy, w - wi, paso, c, a); L.r(cx + wi, cy + yy, w - wi, paso, c, a); } else L.r(cx - w, cy + yy, w * 2, paso, c, a); }
+}
 /** Pegar un lienzo horneado sin save/restore (con decenas de piedras, polvo y púas a la vez el save/restore costaba más que el dibujo). */
 function pegaR(ctx: CanvasRenderingContext2D, s: { c: HTMLCanvasElement; ox: number; oy: number }, x: number, y: number, a: number) {
   if (a <= 0.03) return; const op = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled; ctx.globalAlpha = Math.min(1, a); ctx.imageSmoothingEnabled = false; ctx.drawImage(s.c, Math.round(x - s.ox), Math.round(y - s.oy)); ctx.globalAlpha = op; ctx.imageSmoothingEnabled = sm;
@@ -463,15 +479,17 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
     case 'grieta': { const ab = Math.min(1, f.t * (f.s || 3)), calor = Math.max(0, 1 - f.t / (f.d * 0.55)), al = Math.min(1, fin * 2.2);
       // (abierta del todo se pega horneada: solo tiene tres tonos, al rojo, del color y fría; armarla punto a punto cada cuadro costaba)
       if (ab >= 1) { const cq = calor > 0.45 ? 0.5 : calor > 0.1 ? 0.2 : 0; let M = 4; for (const g of f.g!) for (const [gx, gy] of g.pts) M = Math.max(M, Math.abs((gx - gy) * 16), Math.abs((gx + gy) * 8)); M = Math.ceil(M) + 6;
-        pegaR(ctx, hornea(`gr|${f.sem}|${cq}|${p.c}`, M * 2, M * 2, M, M, (Lq, ox, oy) => grietasB(Lq, ox, oy, f.g!, 1, cq, p, 1)), px, py, al); break; }
+        pegaR(ctx, hornea(`gr|${f.sem}|${cq}|${p.c}`, M * 2, M * 2, M, M, (Lq, ox, oy) => grietasB(Lq, ox, oy, f.g!, 1, cq, p, 1), hornoGr, 48), px, py, al); break; }
       grietasB(L, px, py, f.g!, ab, calor, p, al); L.pinta(ctx); break; }
     case 'onda': { const e = 1 - (1 - Math.min(1, u * 1.15)) ** 3, r = Math.max(0.15, f.r * e);
       if (f.m?.runas) { const k = Math.min(1, f.t / 0.25); aro(L, px, py, f.r, 2, p, fin * 0.9 * k); for (let i = 0; i < 12; i++) { const an = (i / 12) * 6.2832 + f.t * 0.6, x = px + Math.cos(an) * rx(f.r), y = py + Math.sin(an) * ry(f.r); L.r(x - 2, y - 3, 5, 6, p.o, fin * 0.8 * k); L.r(x - 1, y - 2, 3, 4, (i % 3) ? p.c : p.l, fin * k); L.r(x, y - 3, 1, 6, p.l, fin * 0.8 * k); } L.pinta(ctx); break; }
-      aro(L, px, py, r, Math.max(2, Math.round(2 + f.s * (1 - u) * 2)), p, Math.min(1, fin * 1.4)); if (u < 0.5) aro(L, px, py, r * 0.86, 1, p, (0.5 - u) * 1.4, false); L.pinta(ctx); break; }
+      aro(L, px, py, r, Math.max(2, Math.round(2 + f.s * (1 - u) * 2)), p, Math.min(1, fin * 1.4)); if (u < 0.5) aro(L, px, py, r * 0.86, 1, p, (0.5 - u) * 1.4, false); L.pinta(ctx);
+      // (los gritos: encima el filo del aro sumado como luz, así se lee sobre la arena naranja)
+      if (f.m?.suma) { aro(L, px, py, r, Math.max(1, Math.round(1 + f.s * (1 - u))), { ...p, c: p.l }, Math.min(1, fin * 1.2) * 0.55, false, 0, 6.2832, false); L.pinta(ctx, true); } break; }
     case 'grito': { const m = f.m, [hx, hy] = m ? aP(m.x, m.y) : [px, py], e = 1 - (1 - u) ** 2, R0 = 0.35 + (f.r - 0.35) * e, RX = rx(R0) * 0.94, RY = RX * 0.56, cy = gritoCy(f, hy), a = Math.min(1, fin * 1.4) * (u < 0.08 ? u / 0.08 : 1);
       // la onda de sonido: un aro en el aire de trazo de pixel, quebrado en tramos (los huecos dicen que es sonido), dentado si es
       // áspero; adelante el filo claro arriba y el cuerpo oscuro abajo, atrás más tenue; se afina y se apaga al abrirse
-      const jag = f.jag ?? 0, per = 2 * Math.PI * RX, paso = 3, n = Math.max(24, Math.min(E.tactil ? 90 : 180, Math.round(per / paso))), g = fin > 0.7 ? 3 : fin > 0.35 ? 2 : 1, tramo = Math.max(6, Math.round(n / 14));
+      const jag = f.jag ?? 0, per = 2 * Math.PI * RX, paso = 3, n = Math.max(24, Math.min(E.tactil ? 70 : 130, Math.round(per / paso))), g = fin > 0.7 ? 3 : fin > 0.35 ? 2 : 1, tramo = Math.max(6, Math.round(n / 14));
       for (let i = 0; i < n; i++) { const tr = Math.floor(i / tramo); if (hsh(f.sem + tr, 3) < 0.24) continue; const an = (i / n) * 6.2832, zz = jag ? (((i % 8) < 4 ? (i % 4) : 4 - (i % 4)) - 2) * jag * 1.4 : 0,
         x = Math.round(hx + Math.cos(an) * (RX + zz)), y = Math.round(cy + Math.sin(an) * (RY + zz * 0.56)), frente = Math.sin(an) > -0.15, aa = a * (frente ? 1 : 0.55); if (mitadGrito && (Math.sin(an) >= 0) !== (mitadGrito === 2)) continue;
         L.r(x, y + g, 2, 1, p.o, aa * 0.75); L.r(x, y, 2, g, p.c, aa); if (frente && (i & 1)) L.r(x, y - 1, 2, 1, p.l, aa * 0.85);
@@ -495,7 +513,7 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
         L.r(x - 2, y, 5, th + 1, p.o, al * 0.85); L.r(x - 1, y, 3, th, p.e, al); if (i % 3 === 0) L.r(x, y - 1, 2, 1, p.l, al * 0.7); }
       L.pinta(ctx); break; }
     case 'raya': { const ang = f.ang ?? 0, sx = Math.cos(ang) * 16 - Math.sin(ang) * 16, sy = (Math.cos(ang) + Math.sin(ang)) * 8, l = Math.hypot(sx, sy) || 1, al = Math.min(1, fin * 1.5), n = Math.round(10 * f.s);
-      for (let q = -n; q <= n; q++) { const x = px + (sx / l) * q, y = py + (sy / l) * q; L.r(x - 1, y, 3, 2, p.o, al * 0.85); L.r(x, y, 2, 1, Math.abs(q) < 3 && u < 0.3 ? p.l : p.c, al); } L.pinta(ctx); break; }
+      for (let q = -n; q <= n; q++) { const cv = (q / n) ** 2 * 3, x = px + (sx / l) * q, y = py + (sy / l) * q + cv; L.r(x - 1, y, 3, 1, p.o, al * 0.8); if (Math.abs(q) < n * 0.6) L.r(x, y - 1, 2, 1, u < 0.25 ? PAL.furia.c : p.c, al * 0.8); } L.pinta(ctx); break; }
     case 'polvo': { const cols = f.m as string[], s = f.s * (0.6 + u * 0.9), img = bocanada(s, cols[0], cols[1], cols[2]); pegaR(ctx, img, px, py - f.z, fin * 0.8); break; }
     case 'roca': { const z = py - f.z, s = f.s, al = f.hecho ? fin : 1, op = ctx.globalAlpha; ctx.globalAlpha = 0.3; if (!f.hecho && f.z > 1) { ctx.fillStyle = '#000000'; ctx.fillRect(Math.round(px) - 1, Math.round(py), s + 1, 1); } ctx.globalAlpha = al * 0.85; ctx.fillStyle = '#120c08'; ctx.fillRect(Math.round(px) - 1, Math.round(z) - 1, s + 2, s + 2); ctx.globalAlpha = al; ctx.fillStyle = f.c!; ctx.fillRect(Math.round(px), Math.round(z), s, s); ctx.globalAlpha = op; break; }
     case 'gota': { const z = py - f.z, al = f.hecho ? fin * 0.8 : 1, op = ctx.globalAlpha; ctx.globalAlpha = al; ctx.fillStyle = f.c!; if (f.hecho) ctx.fillRect(Math.round(px) - 1, Math.round(py), 3, 1); else ctx.fillRect(Math.round(px), Math.round(z), f.s, f.s + ((f.vz ?? 0) < -60 ? 1 : 0)); ctx.globalAlpha = op; break; }
@@ -537,10 +555,14 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
       pegaR(ctx, spriteGira('placa', an + 1.57, 1.5, PAL.hierro), x, y, al);
       if (k >= 1 && f.t < 0.4) { const q = (f.t - 0.28) / 0.12; for (let c = 0; c < 4; c++) { const a2 = c * 1.57 + f.sem, d2 = 3 + q * 9; L.r(x + Math.cos(a2) * d2, y + Math.sin(a2) * d2 * 0.7, 2, 2, c & 1 ? PAL.furia.l : PAL.furia.c, 1 - q); } L.r(x - 3, y - 1, 7, 2, PAL.hierro.l, 0.8 * (1 - q)); L.pinta(ctx); } break; }
     case 'sello': { const k = Math.min(1, f.t / 0.2), al = Math.min(1, fin * 1.6) * k; pegaR(ctx, selloSangre(f.r * (0.7 + 0.3 * k)), px, py, al * 0.9); break; }
-    case 'escarcha': { const k = Math.min(1, f.t / 0.35), al = Math.min(1, fin * 1.8); pegaR(ctx, escarchaImg(f.r * (0.4 + 0.6 * k)), px, py, al); break; }
+    case 'escarcha': { const k = Math.min(1, f.t / 0.35), al = Math.min(1, fin * 1.8);
+      // (horneada una vez a su radio entero y agrandada a puntos enteros mientras crece: hornear cada radio de la grande costaba 1 ms por cuadro)
+      if (k >= 1) { pegaR(ctx, escarchaImg(f.r), px, py, al); break; }
+      const s0 = escarchaImg(f.r), sc = 0.4 + 0.6 * k, w = Math.round(s0.c.width * sc), hh = Math.round(s0.c.height * sc), op = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled;
+      ctx.globalAlpha = Math.min(1, al); ctx.imageSmoothingEnabled = false; ctx.drawImage(s0.c, Math.round(px - s0.ox * sc), Math.round(py - s0.oy * sc), w, hh); ctx.globalAlpha = op; ctx.imageSmoothingEnabled = sm; break; }
     case 'pua': { const k = Math.min(1, f.t / 0.12), al = f.t > f.d - 0.4 ? (f.d - f.t) / 0.4 : 1, vis = Math.min(1, k) * (f.t > f.d - 0.4 ? 0.6 + 0.4 * al : 1);
       // (la púa entera se hornea una vez; sale del piso y se hunde mostrando solo la punta: hornear cada alto costaba)
-      const img = pua(f.s, Math.max(2, Math.round(f.s / 7)), f.r), hv = Math.max(1, Math.round((img.oy + 2) * vis)); if (al <= 0.03) break;
+      const hq = Math.round(f.s / 6) * 6, img = pua(hq, Math.max(2, Math.round(hq / 7)), Math.round(f.r * 5) / 5), hv = Math.max(1, Math.round((img.oy + 2) * vis)); if (al <= 0.03) break;
       const op = ctx.globalAlpha; ctx.globalAlpha = Math.min(1, al); ctx.drawImage(img.c, 0, 0, img.c.width, hv, Math.round(px - img.ox), Math.round(py - hv + 2), img.c.width, hv); ctx.globalAlpha = op; break; }
     case 'nieve': { const n = Math.round(18 * KT()), al = Math.min(1, fin * 2) * Math.min(1, f.t / 0.3);
       for (let i = 0; i < n; i++) { const fase = (f.t * 0.6 + hsh(f.sem, i)) % 1, an = hsh(f.sem, i + 5) * 6.2832, d = Math.sqrt(hsh(f.sem, i + 11)) * f.r, x = px + Math.cos(an) * rx(d) + Math.sin(f.t * 2 + i) * 4, y = py + Math.sin(an) * ry(d) - (1 - fase) * 120;
@@ -555,11 +577,16 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
         L.r(x - w / 2, y + 1, w, 2, PAL.sangre.o, al * 0.85); L.r(x - w / 2, y - alto, w, alto + 1, hv > 0.5 ? PAL.sangre.c : '#8a0a12', al); L.r(x - w / 2, y - alto, w, 1, PAL.sangre.l, al * (hv > 0.3 ? 0.9 : 0.4));
         if (hv > 0.78) { const sube = Math.round((6 + 10 * hv) * Math.sin(Math.min(1, u * 2.5) * Math.PI)); L.r(x - 1, y - alto - sube - 1, 3, 3, PAL.sangre.o, al * 0.7); L.r(x, y - alto - sube, 2, 2, PAL.sangre.c, al); } }
       L.pinta(ctx); break; }
-    case 'banda': { const e = 1 - (1 - Math.min(1, u * 1.15)) ** 3, r = Math.max(0.2, f.r * e), al = Math.min(1, fin * 1.3) * 0.5, RX = rx(r), RY = ry(r), w0 = 0.78;
+    case 'banda': { const e = 1 - (1 - Math.min(1, u * 1.15)) ** 3, r = Math.max(0.2, f.r * e), al = Math.min(1, fin * 1.3) * 0.32, RX = rx(r), RY = ry(r), w0 = 0.8;
       // la onda que corre por el piso: una banda llena entre el 78 y el 100 % del radio, tramada en filas (se lee como el frente del grito)
       for (let yy = -Math.floor(RY); yy <= RY; yy += 2) { const k = Math.sqrt(Math.max(0, 1 - (yy / RY) ** 2)), w = Math.round(RX * k), wi = Math.abs(yy) < RY * w0 ? Math.round(RX * w0 * Math.sqrt(Math.max(0, 1 - (yy / (RY * w0)) ** 2))) : 0; if (w <= 0) continue;
         if (wi > 0) { L.r(px - w, py + yy, w - wi, 2, p.c, al); L.r(px + wi, py + yy, w - wi, 2, p.c, al); } else L.r(px - w, py + yy, w * 2, 2, p.c, al); }
-      L.pinta(ctx); break; }
+      L.pinta(ctx, true); break; }
+    case 'anillo': { const e = 1 - (1 - Math.min(1, u * 1.1)) ** 2.4, r = Math.max(0.3, f.r * e), g = Math.max(0.08, f.s * (1 - 0.55 * u)), al = Math.min(1, fin * 1.5) * (u < 0.06 ? u / 0.06 : 1);
+      // el anillo de sonido que barre el piso: la sombra fina por fuera (tapa), el resplandor ancho y tenue, el cuerpo del color y el
+      // filo sumados como luz (en el piso: el héroe se pinta encima y no se lava)
+      aro(L, px, py, r + 0.06, 1, p, al * 0.5, false, 0, 6.2832, true); L.pinta(ctx);
+      anilloBanda(L, px, py, r + g * 0.6, g * 2.6, p.e, al * 0.32, 2); anilloBanda(L, px, py, r, g, p.c, al * 0.8, 1); anilloBanda(L, px, py, r - g * 0.25, g * 0.3, p.l, al * 0.55, 1); L.pinta(ctx, true); break; }
     case 'sangra': break;
     case 'sombraSalto': { const k = Math.min(1, f.t / f.d), r = f.r * (0.3 + 0.7 * k); for (let yy = -Math.floor(ry(r)); yy <= ry(r); yy++) { const w = Math.round(rx(r) * Math.sqrt(Math.max(0, 1 - (yy / ry(r)) ** 2))); if (w > 0) L.r(px - w, py + yy, w * 2, 1, '#000000', 0.12 + 0.28 * k); }
       aro(L, px, py, r * 1.05, 1, PAL.furia, 0.4 + 0.5 * k, false); L.pinta(ctx); break; }
@@ -587,21 +614,37 @@ export function tinteBerserker(j: Juego, hab: string | undefined, col: number[] 
  *  afuera y el cuerpo oscuro adentro; las de atrás detrás del cuerpo y las de adelante delante. */
 function giroAcero(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item[]) {
   const h = j.heroe as any; if (!(h.torbellino > 0) || h.d.clase !== 'berserker') return;
-  const [hx, hy] = aP(h.x, h.y), base = j.t * 15, RXg = rx(1.55), RYg = ry(1.55), z = altoHeroe() * 0.45, hp = h.x + h.y;
-  for (let a = 0; a < 3; a++) { const an0 = base + (a / 3) * 6.2832, frente = Math.sin(an0 - 0.4) > 0;
-    out.push({ prof: frente ? hp + 0.3 : hp - 0.05, draw: () => { const L = LA;
-      for (let q = 0; q < 16; q++) { const an = an0 - q * 0.09, cola = q / 16, x = hx + Math.cos(an) * RXg, y = hy - z + Math.sin(an) * RYg, th = Math.max(1, Math.round(4 * (1 - cola))), al = (1 - cola) ** 1.3;
-        L.r(x - 2, y - 1, 4, th + 2, PAL.acero.o, al * 0.8); L.r(x - 1, y, 3, th, q < 3 ? PAL.acero.l : q < 9 ? PAL.acero.c : PAL.acero.e, al); if (q < 6) L.r(x - 1, y + th, 3, 1, PAL.furia.c, al * 0.7); }
+  const [hx, hy] = aP(h.x, h.y), base = j.t * 15, R1 = 1.95, RXg = rx(R1), RYg = ry(R1), z = altoHeroe() * 0.6, hp = h.x + h.y, cy = hy - z, tac = E.tactil;
+  // el disco del giro: el hierro pasa tan rápido que deja una rueda oscura y pesada a la altura de la cintura (de 1 a 1,95 casillas:
+  // el cuerpo queda libre adentro), con rayas de acero que corren; la mitad de atrás detrás del cuerpo y la de adelante delante
+  const disco = (frente: boolean) => () => { const L = LA, RI = rx(1.0), IY = ry(1.0), pas = tac ? 2 : 1;
+    for (let yy = frente ? 1 : -Math.floor(RYg); frente ? yy <= RYg : yy <= 0; yy += pas) { const w = Math.round(RXg * Math.sqrt(Math.max(0, 1 - (yy / RYg) ** 2))); if (w <= 0) continue;
+      const wi = Math.abs(yy) < IY ? Math.round(RI * Math.sqrt(Math.max(0, 1 - (yy / IY) ** 2))) : 0;
+      if (wi > 0) { L.r(hx - w, cy + yy, w - wi, pas, '#1a1c22', 0.26); L.r(hx + wi, cy + yy, w - wi, pas, '#1a1c22', 0.26); } else L.r(hx - w, cy + yy, w * 2, pas, '#1a1c22', 0.26); }
+    // las rayas: arcos de acero a radios distintos que dan la vuelta (el brillo que deja el filo)
+    for (let k = 0; k < 7; k++) { const rr = 0.62 + (k / 6) * 0.36, a0 = base * (1 + k * 0.04) + k * 2.1, lar = 0.9 + 0.5 * hsh(k, 3);
+      for (let q = 0; q < 12; q++) { const an = a0 - q * lar / 12, sn = Math.sin(an); if ((sn > 0) !== frente) continue; const x = hx + Math.cos(an) * RXg * rr, y = cy + sn * RYg * rr;
+        L.r(x - 1, y, 3, 1, q < 3 ? PAL.acero.l : PAL.acero.c, (1 - q / 12) * (k & 1 ? 0.5 : 0.75)); } }
+    L.pinta(ctx); };
+  out.push({ prof: hp - 0.06, draw: disco(false), k: 'giro' } as Item, { prof: hp + 0.29, draw: disco(true), k: 'giro' } as Item);
+  // las dos hojas de verdad: medias lunas gruesas de hierro con el filo claro afuera, el cuerpo oscuro adentro y la estela que se
+  // enfría a rojo (la sangre que lleva el filo)
+  for (let a = 0; a < 2; a++) { const an0 = base + a * Math.PI;
+    for (const frente of [false, true]) out.push({ prof: frente ? hp + 0.3 : hp - 0.05, draw: () => { const L = LA, n = tac ? 18 : 30;
+      for (let q = 0; q < n; q++) { const an = an0 - q * (2.2 / n), sn = Math.sin(an); if ((sn > 0) !== frente) continue; const cola = q / n, x = hx + Math.cos(an) * RXg, y = cy + sn * RYg, th = Math.max(1, Math.round(8 * (1 - cola) ** 0.8)), al = (1 - cola) ** 0.9;
+        L.r(x - 2, y - 2, 5, th + 3, PAL.acero.o, al * 0.9); L.r(x - 1, y - 1, 3, th, q < 4 ? PAL.acero.l : q < 12 ? PAL.acero.c : q < 20 ? PAL.sangre.c : PAL.sangre.e, al);
+        if (q < 10) L.r(x - 1, y - 2, 3, 1, PAL.acero.l, al * 0.9); }
       L.pinta(ctx); }, k: 'giro' } as Item); }
-  // el aro del barrido en el piso, que tiembla
-  out.push({ prof: -1e6 + hp + 0.6, draw: () => { aro(LA, hx, hy, 1.6 + 0.08 * Math.sin(j.t * 40), 2, PAL.acero, 0.5, true, base, base + 4.2); LA.pinta(ctx); }, k: 'giro' } as Item);
+  // en el piso: la sombra pesada de la rueda y el aro del barrido que tiembla, con la arena que levanta
+  out.push({ prof: -1e6 + hp + 0.6, draw: () => { const L = LA; for (let yy = -Math.floor(ry(1.8)); yy <= ry(1.8); yy += 2) { const w = Math.round(rx(1.8) * Math.sqrt(Math.max(0, 1 - (yy / ry(1.8)) ** 2))); if (w > 0) L.r(hx - w, hy + yy, w * 2, 2, '#000000', 0.16); }
+    aro(L, hx, hy, 1.9 + 0.08 * Math.sin(j.t * 40), 3, PAL.tierra, 0.75, true, base, base + 5); aro(L, hx, hy, 1.9, 2, PAL.acero, 0.55, true, base, base + 2.2); L.pinta(ctx); }, k: 'giro' } as Item);
 }
 /** Todo lo del berserker en el orden del mundo. */
 export function itemsBerserker(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): Item[] {
   if (!berserkerViva()) return [];
   const out: Item[] = [], hp = j.heroe.x + j.heroe.y;
   for (const f of fxs) { if (f.t < 0 || f.k === 'sangra' || f.k === 'marca' || f.k === 'sonido') continue;
-    const plano = f.k === 'grieta' || f.k === 'onda' || f.k === 'banda' || f.k === 'surco' || f.k === 'raya' || f.k === 'escarcha' || f.k === 'sello' || f.k === 'sombraSalto' || f.k === 'hierve' || (f.k === 'gota' && f.hecho) || (f.k === 'roca' && f.hecho), pr = f.x + f.y;
+    const plano = f.k === 'grieta' || f.k === 'onda' || f.k === 'banda' || f.k === 'anillo' || f.k === 'surco' || f.k === 'raya' || f.k === 'escarcha' || f.k === 'sello' || f.k === 'sombraSalto' || f.k === 'hierve' || (f.k === 'gota' && f.hecho) || (f.k === 'roca' && f.hecho), pr = f.x + f.y;
     const prof = plano ? -1e6 + pr + 0.6 : f.k === 'grito' ? (Math.sin(0) > 1 ? 0 : hp - 0.05) : f.k === 'bebe' || f.k === 'latido' || f.k === 'placa' ? hp + 0.2 : f.k === 'ola' ? pr + 0.1 : pr + (f.k === 'impacto' || f.k === 'cicatriz' || f.k === 'hacha' ? 0.3 : 0.05);
     // el grito: la mitad de atrás del aro va detrás del héroe y la de adelante delante (cada mitad en su lugar del orden)
     if (f.k === 'grito') { const mitad = (abajo: boolean) => () => { mitadGrito = abajo ? 2 : 1; dibFx(ctx, f, aP, j); mitadGrito = 0; };
@@ -631,7 +674,8 @@ export function lucesBerserker(j: Juego, aP: AP): { x: number; y: number; h: num
  *  la mitad (la túnica del B es casi blanca y el canto entero la dejaba blanca); undefined deja el de siempre. */
 export function rimBerserker(j: Juego): [RGB, number] | null | undefined {
   if (!heroeBerserker()) return undefined; const b = j.heroe.buffs as any; if (!b?.ira_jarl && !b?.piel_hierro) return undefined;
-  return b.ira_jarl ? [[200, 50, 20], 0.3] : [[90, 96, 110], 0.3];
+  // (sin canto: aun a 0,3 la silueta corrida sobre la túnica casi blanca del B la llevaba sobre el 6 %; la furia y las placas ya dicen la mejora)
+  return null;
 }
 (globalThis as any).__rimBerserker = rimBerserker;
 // (peso_poder.ts y presencias.ts lo llaman por aquí: importarlo armaba un ciclo de módulos con templario.ts)

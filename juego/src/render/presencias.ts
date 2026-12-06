@@ -246,7 +246,7 @@ function puestaTrampa(tr: any) {
   if (est === 'torreta') V.astillas(x, y, 8, 4, ['#6a5030', '#8a7050'], '#2a1c10', 1.5, 2);
 }
 function saltaTrampa(j: Juego, ev: { x: number; y: number; hab: string; elem: string; r: number; blancos: [number, number][] }) {
-  if (trampaCazadora(ev.hab)) return; // (render/cazadora.ts)
+  if (trampaCazadora(ev.hab) && !((ev.hab === 'mina_brasa' || ev.hab === 'coto_caza') && ev.elem !== 'rayo')) return; // (render/cazadora.ts; el estallido de fuego de la mina y del coto es el de la casa, a su hora: la cazadora suma lo suyo encima)
   const est = estiloTrampa(ev.hab, ev.elem), x = ev.x, y = ev.y;
   if (est === 'cepo') {
     // las mandíbulas se cierran de golpe: chispas de hierro, polvo y sangre si mordió
@@ -324,7 +324,7 @@ const BUFF: Record<string, EstBuff> = {
 };
 function estallidoBuff(j: Juego, est: EstBuff, id: string) {
   const h = j.heroe, x = h.x, y = h.y, p = est.p, def = HABS.get(id)?.definitiva;
-  if ((globalThis as any).__heroeBerserker?.() && /^(grito_guerra|canto_remero|piel_hierro|cuerno_ancestros|pacto_herida)$/.test(id)) return; // (sus gritos y sus placas son de render/berserker.ts)
+  if ((globalThis as any).__heroeBerserker?.() && /^(grito_guerra|canto_remero|piel_hierro|cuerno_ancestros|pacto_herida|ira_jarl)$/.test(id)) return; // (sus gritos, sus placas y la furia del jarl son de render/berserker.ts)
   if (id === 'caceria_salvaje' && heroeCazadora()) return; // (la Cacería de la cazadora suena con su cuerno: render/cazadora.ts)
   if ((globalThis as any).__heroeMonje?.() && /^(cortina_viento|ojo_tifon|palma_serena|mantra_piedra|grulla|loto_dorado|ascenso_espiritu)$/.test(id)) return; // (los del monje: render/monje.ts)
   // las definitivas ya traen su golpe propio (poderes_vivos.ts): acá solo el canto y las motas
@@ -501,7 +501,7 @@ function dibAura(ctx: CanvasRenderingContext2D, j: Juego, hb: Habilidad, est: Es
   ctx.restore();
 }
 function dibTrampa(ctx: CanvasRenderingContext2D, j: Juego, tr: any, est: string, aP: AP, t: number) {
-  if (trampaCazadora(tr.hab)) return; // (render/cazadora.ts)
+  if (trampaCazadora(tr.hab) && !((tr.hab === 'coto_caza' || tr.hab === 'mina_brasa') && tr.elem !== 'rayo')) return; // (render/cazadora.ts; las brasas de la mina y del coto, que son fuego, quedan de la casa: el cántaro de la cazadora va encima)
   const [px0, py0] = aP(tr.x, tr.y), px = Math.round(px0), py = Math.round(py0), kd = luzDia(), nace = Math.min(1, tr.t / 0.3), vida = tr.dur - tr.t, lat = 0.5 + 0.5 * Math.sin(t * 4 + tr.x * 3);
   const brillo = ((t * 0.65 + tr.x * 0.37) % 1.6) / 1.6; // el destello que corre cada 1,6 s
   ctx.save(); ctx.imageSmoothingEnabled = false;
@@ -586,7 +586,6 @@ function dibHongos(ctx: CanvasRenderingContext2D, px: number, py: number, k: num
   for (let i = 0; i < 3; i++) { const f = (t * 0.4 + i * 0.33 + sem) % 1; ctx.fillRect(Math.round(px + Math.sin(f * 7 + i * 2) * 8), Math.round(py - 3 - f * 14), 1, 1); }
 }
 function dibCoto(ctx: CanvasRenderingContext2D, coto: any[], aP: AP, t: number) {
-  if (trampaCazadora('coto_caza')) return; // (render/cazadora.ts)
   // las seis trampas del coto unidas por un hilo de runas de oro que corre
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 * luzDia(); ctx.fillStyle = '#ffd060'; ctx.beginPath();
   for (let i = 0; i < coto.length; i++) { const a = coto[i], b = coto[(i + 1) % coto.length], [ax, ay] = aP(a.x, a.y), [bx, by] = aP(b.x, b.y), n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2);

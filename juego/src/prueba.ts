@@ -28,7 +28,8 @@ if (PRUEBA) {
 /** El modo de animación elegido en Opciones (en la página de siempre, siempre 'actual'). `?modo=a` en la dirección manda. */
 export function modoAnim(): ModoAnim {
   if (!PRUEBA && !import.meta.env.DEV) return 'actual';
-  try { const q = new URLSearchParams(location.search).get('modo'); if (q === 'a' || q === 'b' || q === 'actual') return q; } catch { /* nada */ }
+  // (lo que viene en la dirección queda guardado: si el juego recarga solo por una versión nueva, o abre la app instalada, sigue en ese modo)
+  try { const q = new URLSearchParams(location.search).get('modo'); if (q === 'a' || q === 'b' || q === 'actual') { if (PRUEBA) localStorage.setItem(PRE + 'modo', q); return q; } } catch { /* nada */ }
   try { const m = localStorage.getItem(PRE + 'modo'); if (m === 'a' || m === 'b') return m; } catch { /* nada */ }
   return 'actual';
 }

@@ -14,6 +14,7 @@
 // se enciende del elemento que conjura; en la mano, mientras carga, lo del elemento (lenguas, cristales que se juntan, arcos chicos);
 // y el golpe con el báculo suelta su chispa arcana. `__arcanistaVieja` vuelve a todo lo de antes. Solo es dibujo: daño, alcance,
 // tiempos y la partida no cambian.
+import { nubeGas } from './druida';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { chispasLibres } from './energia';
@@ -733,6 +734,7 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
     out.push({ prof: -1e6 + pr + 0.5, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; manchaP(ctx, hx, hy + 2, 3.2, '#0a0c18', 0.22 * k, 77, 0.12); ctx.restore(); } });
     for (const lado of [-1, 1]) out.push({ prof: pr + lado * 0.5, draw: () => { lluviaNube(LA, hx, hy, cy + 20, t, k, lado, nubeLuz > 0.05); LA.pinta(ctx); } });
     out.push({ prof: pr + 0.45, draw: () => { const tic = Math.floor(t * 10), luz = nubeLuz > 0.05 ? 1 + (Math.floor(t * 12) % 3) : Math.sin(t * 23) > 0.93 ? 1 + (tic % 3) : 0;
+      if (!(window as any).__nubeArcaVieja) { nubeGas(ctx, Math.round(hx), Math.round(cy), 2.1, 3, t, Math.min(1, k * 1.2), luz ? 0.8 : 0); return; } // (la nube de gas de render/druida.ts: la de bolas con canto duro se leía de caricatura)
       pega(ctx, nubeImg(tic % 16, luz), Math.round(hx), Math.round(cy), Math.min(1, k * 1.2)); } }); }
   if (nubeT > 0.01 && vieja2()) out.push({ prof: pr + 0.45, draw: () => { const L = LA, cy = hy - cab - 50, k = nubeT, fl = nubeLuz > 0.05 ? 1 : Math.sin(t * 23) > 0.94 ? 0.5 : 0;
     // tres filas de bocanadas: la de atrás más alta y clara, la del medio, la panza oscura que cuelga; giran despacio

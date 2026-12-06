@@ -875,3 +875,11 @@ export function lucesDruida(j: Juego, aP: AP): { x: number; y: number; h: number
 }
 // (para las pruebas: poner cosas sueltas a mano)
 (window as any).__druidaPrueba = { fx, PAL, lanzasRaiz, enredar };
+
+/** La nube de gas de la tormenta, para quien la pida (la Tempestad de la arcanista la usa: su nube de bolas se leía de caricatura).
+ * `t` el reloj, `a` la fuerza (0 a 1), `luz` 0 a 1 el destello del rayo en la panza. (x, y) es el centro de la nube en pantalla. */
+export function nubeGas(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, sem: number, t: number, a: number, luz = 0) {
+  const ph = t * 1.2, k0 = Math.floor(ph) % 4, mz = ph - Math.floor(ph), dx = Math.round(Math.sin(t * 0.9) * 3);
+  pegaL(ctx, nubeImg(r, sem, 0, k0), x + dx, y, a * 0.95); pegaL(ctx, nubeImg(r, sem, 0, (k0 + 1) % 4), x + dx, y, a * 0.95 * mz);
+  if (luz > 0.05) pegaL(ctx, nubeImg(r, sem, 1, k0), x + dx, y, a * luz);
+}

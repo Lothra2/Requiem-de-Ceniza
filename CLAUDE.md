@@ -5310,3 +5310,23 @@ del lienzo, no a puntos enteros del aparato. Nada se miró en un iPhone de verda
   `muneco21` y lee los ganchos antes de tiempo: es de la prueba (las capturas salen bien). Falta arreglarla.
 - Flojo sin tocar: los números de daño se enciman sobre el héroe en peleas grandes, las Dunas van muy cargadas y la nube de la
   Tempestad llueve bajo techo. Nadie lo probó en un iPhone ni en un PC con tarjeta de verdad, ni oyó los sonidos.
+
+## El pueblo a la altura de la gente en el B (6 dic 2026, rama `movimiento`)
+
+Rick: "en el campamento las tiendas y casas y demás no son proporcionales al tamaño de los jugadores". Medido (puntos sobre los
+pies, `quieto/s`): el héroe del B 77 a 90 (el de siempre 75 a 82), la gente 80 a 94 (Tomás 59). Las puertas: carpa redonda 40,
+carpa de dos aguas 51, pabellón 56, casa de arenisca 66, boca de la tienda beduina 39, toldo del puesto 57 adelante (en los dos
+modos: el problema ya estaba con el héroe de siempre). Torres, portones, fraguas y casas `casa_*` de los exteriores (puertas de
+95 a 110) quedan igual.
+
+- **Gemelas altas** en el catálogo (`camp_carpa_alta`, `camp_carpa_grande_alta`, `camp_pabellon_alta` en campamento.ts,
+  `des_casa_alta` y `des_puesto_alta` en desierto.ts, `des2_tienda_alta` en desierto2.ts): el mismo armado con otras medidas
+  (`armarCarpa`, `armarCarpaGrande`, `armarPabellon`, `armarCasaD`, `armarPuesto`, `armarTienda` con su `P`; con las medidas de
+  siempre salen idénticas, comprobado pieza por pieza), la misma huella, el mismo bloqueo y las mismas variantes, la puerta de unos
+  100 puntos. La escala va en el catálogo (`escala_pueblo.ts`, la cuenta de `escalarPiezas`) para no tocar objeto.ts ni
+  `__PINTOR__`. Tema propio `pueblo_b`: ningún riego las toma (`_m_alta_azar.mjs`, no se sube: 98 zonas iguales con y sin ellas).
+- **En el juego** (`juego/pueblo_alto.ts`, llamado al generar una zona en `entrarZona`): en el B, en los pueblos, cada pieza pasa a
+  su gemela alta. La generación no cambia. El modo de siempre no lo usa. `__puebloViejo` (desde el arranque) vuelve a lo de antes.
+- Horneado: `RELIEVE=1 GRUPOS=o SOLO=camp_carpa_alta,camp_carpa_grande_alta,camp_pabellon_alta,des2_tienda_alta,des_casa_alta,des_puesto_alta`
+  (12 s) y `t1013_cajas.mjs`. Para /prueba/ el atlas va copiado a mano en `public_prueba/mov/extra` (con su fila en el manifiesto).
+- Fotos: `/tmp/requiem-pruebas/pueblo/lamina_<pueblo>.png` (antes a la izquierda), lab `lab.png` y `lab_tienda.png`.

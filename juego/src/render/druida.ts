@@ -15,13 +15,14 @@
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
+import { poderesEncima } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, pega, pintaMat, type Pal, type Grieta } from './templario';
 import { prender } from './fuego_especial';
 import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
 
 export const druidaVivo = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__druidaVieja; };
 const HABS_D = new Set(['invocar_lobo', 'forma_lobo', 'cuervos', 'mordida_rabiosa', 'forma_oso', 'oso_espiritu', 'zarpazo_oso', 'frenesi_luna', 'rugido_primigenio',
@@ -820,24 +821,25 @@ export function itemsDruida(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): It
   if (!druidaVivo() || !mio()) return [];
   const out: Item[] = [];
   for (const f of fxs) { if (f.t < 0) continue; const fxp = f.x + f.y;
-    if (f.k === 'raices') { const pts = f.pts ?? []; for (let i = 0; i < pts.length; i++) { const q = pts[i]; out.push({ prof: q[0] + q[1] + 0.05, draw: () => dibFx(ctx, f, aP, j, 0, i) }); } continue; }
-    if (f.k === 'enreda' || f.k === 'remolino' || f.k === 'corteza') { out.push({ prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ prof: fxp + 0.12, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
-    if (f.k === 'luna') { out.push({ prof: fxp - 0.3, draw: () => dibFx(ctx, f, aP, j) }); continue; }
-    if (f.k === 'tentaculo') { out.push({ prof: (f.x + f.x2! + f.y + f.y2!) / 2, draw: () => dibFx(ctx, f, aP, j) }); continue; }
+    if (f.k === 'raices') { const pts = f.pts ?? []; for (let i = 0; i < pts.length; i++) { const q = pts[i]; out.push({ ax: f.x, ay: f.y, prof: q[0] + q[1] + 0.05, draw: () => dibFx(ctx, f, aP, j, 0, i) }); } continue; }
+    if (f.k === 'enreda' || f.k === 'remolino' || f.k === 'corteza') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: fxp + 0.12, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'luna') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.3, draw: () => dibFx(ctx, f, aP, j) }); continue; }
+    if (f.k === 'tentaculo') { out.push({ ax: f.x, ay: f.y, prof: (f.x + f.x2! + f.y + f.y2!) / 2, draw: () => dibFx(ctx, f, aP, j) }); continue; }
     const plano = f.k === 'quemado' || f.k === 'grietas' || f.k === 'onda' || f.k === 'escarcha' || f.k === 'surco' || f.k === 'huellas' || f.k === 'sello' || f.k === 'falla' || f.k === 'crater';
-    out.push({ prof: plano ? -1e6 + fxp + (f.k === 'quemado' || f.k === 'crater' ? 0.4 : f.k === 'sello' ? 0.45 : 0.5) : fxp + (f.k === 'zarpa' || f.k === 'fauces' || f.k === 'estrella' || f.k === 'hilos' ? 1.2 : f.k === 'rayo' || f.k === 'nube' || f.k === 'lluvia' || f.k === 'roca' ? 1.3 : f.k === 'cabeza' || f.k === 'aullido' ? 0.95 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
+    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + fxp + (f.k === 'quemado' || f.k === 'crater' ? 0.4 : f.k === 'sello' ? 0.45 : 0.5) : fxp + (f.k === 'zarpa' || f.k === 'fauces' || f.k === 'estrella' || f.k === 'hilos' ? 1.2 : f.k === 'rayo' || f.k === 'nube' || f.k === 'lluvia' || f.k === 'roca' ? 1.3 : f.k === 'cabeza' || f.k === 'aullido' ? 0.95 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
   }
-  for (const p of j.proyectiles as any[]) if (proyEncima(p) && p.hab.id === 'zarzas') out.push({ prof: p.x + p.y + 0.09, draw: () => { const [x0, y0] = aP(p.x, p.y); dibProy(ctx, p, x0, y0); } });
+  for (const p of j.proyectiles as any[]) if (proyEncima(p) && p.hab.id === 'zarzas') out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => { const [x0, y0] = aP(p.x, p.y); dibProy(ctx, p, x0, y0); } });
   // lo que dura: la galerna que gira alrededor, el espíritu del roble detrás del druida
   const h = j.heroe as any, hp = h.x + h.y;
-  if (h.huracan > 0 && h.huracanHab === 'huracan') { const rr = 2.2; out.push({ prof: hp - 0.05, draw: () => dibGalerna(ctx, j, aP, rr, 1) }); out.push({ prof: hp + 0.9, draw: () => dibGalerna(ctx, j, aP, rr, 2) }); }
+  if (h.huracan > 0 && h.huracanHab === 'huracan') { const rr = 2.2; out.push({ ax: h.x, ay: h.y, prof: hp - 0.05, draw: () => dibGalerna(ctx, j, aP, rr, 1) }); out.push({ ax: h.x, ay: h.y, prof: hp + 0.9, draw: () => dibGalerna(ctx, j, aP, rr, 2) }); }
   if (h.buffs?.roble_sabio && !h.muerto) out.push({ prof: hp - 0.08, draw: () => { const [x0, y0] = aP(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false; const sw = Math.round(Math.sin(j.t * 1.3) * 2);
     pegaL(ctx, spriteFrente('roble', modoB() ? 1.35 : 1.1, PAL.espiritu, '#c8d870'), Math.round(x0) + 22 + sw, Math.round(y0) - 6, 0.24 + 0.05 * Math.sin(j.t * 2.2)); ctx.restore(); } });
   // las manchas de savia y sangre en el piso
   if (manchas.length) out.push({ prof: -1e6 + hp, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; for (const m of manchas) { const [x0, y0] = aP(m.x, m.y); manchaP(ctx, Math.round(x0), Math.round(y0), m.r, m.c, Math.min(0.85, (m.d - m.t) * 0.8), m.sem, 0.35); } ctx.restore(); } });
   // las piezas en franjas de media casilla
-  if (pzs.length) { const cub = new Map<number, Pz[]>(); for (const q of pzs) { if (q.t < 0) continue; const k = Math.round(q.x + q.y); let v = cub.get(k); if (!v) cub.set(k, (v = [])); v.push(q); }
-    for (const [k, v] of cub) out.push({ prof: k + 0.15, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; dibPiezas(ctx, aP, v); ctx.restore(); } }); }
+  if (pzs.length) { const cub = new Map<number, Pz[]>(), fino = !poderesEncima(); // (6 dic: con `fino`, cubetas de media casilla y a lo ancho, cada una con su ancla: bajo_lo_alto.ts)
+    for (const q of pzs) { if (q.t < 0) continue; const k = fino ? Math.round((q.x + q.y) * 2) * 1000 + Math.round((q.x - q.y) * 0.4) : Math.round(q.x + q.y); let v = cub.get(k); if (!v) cub.set(k, (v = [])); v.push(q); }
+    for (const [k, v] of cub) out.push({ ...(fino ? { ax: v[0].x, ay: v[0].y, prof: Math.round((v[0].x + v[0].y) * 2) / 2 + 0.15 } : { prof: k + 0.15 }), draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; dibPiezas(ctx, aP, v); ctx.restore(); } }); }
   const w = window as any; if (w.__medirDruida) { w.__druidaMs ??= { ms: 0, cuadros: 0 }; w.__druidaMs.cuadros++; for (const it of out) { const d = it.draw; it.draw = () => { const t0 = performance.now(); d(); w.__druidaMs.ms += performance.now() - t0; }; } }
   return out;
 }

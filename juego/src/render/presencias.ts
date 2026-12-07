@@ -29,7 +29,7 @@ import { auraGrande, seguirAuraGrande, itemsAuraGrande, rimAura } from './aura_g
 
 type RGB = [number, number, number];
 type AP = (x: number, y: number) => [number, number];
-type Item = { prof: number; draw: () => void };
+type Item = { prof: number; draw: () => void; ax?: number; ay?: number };
 const R = Math.random;
 const rnd = (a: number, b: number) => a + R() * (b - a);
 const elige = <T,>(xs: T[]) => xs[Math.floor(R() * xs.length)];
@@ -451,7 +451,7 @@ alCambiarForma((de, a) => { if (jForma && presenciasVivas() && jForma.t > 0.3) c
 export function itemsPresencias(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, tiempo: number): Item[] {
   if (!presenciasVivas()) return [];
   const out: Item[] = [], h = j.heroe;
-  for (const m of motas) if (m.t >= 0) out.push({ prof: m.x + m.y + 0.06, draw: () => dibMota(ctx, m, aP) });
+  for (const m of motas) if (m.t >= 0) out.push({ ax: m.x, ay: m.y, prof: m.x + m.y + 0.06, draw: () => dibMota(ctx, m, aP) });
   for (const m of marcas) { if (m.t < 0) continue; const pr = m.x + m.y, plano = m.k === 'pulso' || m.k === 'sello';
     out.push({ prof: plano ? -1e6 + pr + 0.62 : pr + (m.k === 'cepo' || m.k === 'hongos' || m.k === 'torreta' ? 0 : 0.08), draw: () => dibMarca(ctx, j, m, aP) }); }
   // el aura bajo los pies (en el piso, lo tapan el cuerpo y los muros)
@@ -462,9 +462,9 @@ export function itemsPresencias(ctx: CanvasRenderingContext2D, j: Juego, aP: AP,
     out.push({ prof: plano ? -1e6 + tr.x + tr.y + 0.63 : tr.x + tr.y, draw: () => dibTrampa(ctx, j, tr, est, aP, tiempo) }); }
   // la armadura de hueso: placas de hueso que giran alrededor del pecho, las de atrás detrás del cuerpo
   if ((h as any).escudoHueso > 0 && !h.muerto) for (let k = 0; k < 6; k++) { const an = tiempo * 2.6 + k * 1.047, atras = Math.sin(an) < 0;
-    out.push({ prof: h.x + h.y + (atras ? -0.03 : 0.05), draw: () => dibHueso(ctx, aP, h.x, h.y, an, k, tiempo) }); }
+    out.push({ ax: h.x, ay: h.y, prof: h.x + h.y + (atras ? -0.03 : 0.05), draw: () => dibHueso(ctx, aP, h.x, h.y, an, k, tiempo) }); }
   // los cuervos y los halcones de los poderes: pájaros de pixel con su sombra en el piso, en el orden del mundo
-  for (const c of j.cuervos as any[]) { out.push({ prof: -1e6 + c.x + c.y + 0.62, draw: () => dibSombraAve(ctx, j, aP, c, tiempo) }); out.push({ prof: c.x + c.y + 0.4, draw: () => dibAve(ctx, j, aP, c, tiempo) }); }
+  for (const c of j.cuervos as any[]) { out.push({ prof: -1e6 + c.x + c.y + 0.62, draw: () => dibSombraAve(ctx, j, aP, c, tiempo) }); out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + 0.4, draw: () => dibAve(ctx, j, aP, c, tiempo) }); }
   // las líneas del coto que unen sus trampas
   const coto = (j.torretas as any[]).filter((t) => t.hab === 'coto_caza');
   if (coto.length > 2) out.push({ prof: -1e6 + coto[0].x + coto[0].y + 0.6, draw: () => dibCoto(ctx, coto, aP, tiempo) });

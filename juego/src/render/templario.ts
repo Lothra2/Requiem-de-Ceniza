@@ -29,7 +29,7 @@ import { acc as accesible } from '../nucleo/accesible';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
 
 export const templarioVivo = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__templarioViejo; };
 const HABS_T = new Set(['golpe_sagrado', 'celo', 'filo_alba', 'carga', 'corte_sello', 'juicio', 'espadas_votivas', 'sentencia_final', 'aura_fuerza', 'aura_oracion', 'aura_espinas',
@@ -403,7 +403,7 @@ function itemsAura(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item[])
   const t = j.t, [hx, hy] = aP(h.x, h.y), cab = (window as any).__modoAnim === 'b' ? 86 : 64, p = palAura(id), pr = h.x + h.y, viva = h.buffs.aura_avivada || h.buffs.coro_sellos ? 1.35 : 1;
   // lo de atrás del cuerpo (la mitad de arriba del corro) y lo de adelante van separados en el orden
   const corro = (n: number, r: number, vel: number, f: (x: number, y: number, an: number, i: number, L: Lote) => void) => {
-    for (const lado of [-1, 1]) out.push({ prof: pr + lado * 0.3, draw: () => { const L = LA;
+    for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: pr + lado * 0.3, draw: () => { const L = LA;
       for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + t * vel, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; f(hx + Math.cos(an) * r * 22.6, hy + sy * r * 11.3, an, i, L); }
       L.pinta(ctx); } });
   };
@@ -411,7 +411,7 @@ function itemsAura(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item[])
     case 'aura_fuerza': // espadas rojas de punta arriba que giran
       corro(5, 1.6 * viva, 0.9, (x, y, an, i, L) => { const z = 16 + Math.sin(t * 3 + i) * 4; espadita(L, x, y - z, -1, 22, p, 0.95); for (let k = 0; k < 6; k++) L.r(x, y - z + 4 + k * 2, 1, 1, p.e, 0.5 - k * 0.08); }); break;
     case 'aura_oracion': // el halo sobre la cabeza y cruces que suben
-      out.push({ prof: pr + 0.31, draw: () => { const L = LA, cy = hy - cab - 6; for (let i = 0; i < 36; i++) { const an = (i / 36) * 6.2832, x = hx + Math.cos(an) * 14, y = cy + Math.sin(an) * 4.5;
+      out.push({ ax: h.x, ay: h.y, prof: pr + 0.31, draw: () => { const L = LA, cy = hy - cab - 6; for (let i = 0; i < 36; i++) { const an = (i / 36) * 6.2832, x = hx + Math.cos(an) * 14, y = cy + Math.sin(an) * 4.5;
         L.r(x, y + 1, 2, 2, p.o, 0.6); L.r(x, y, 2, 2, Math.sin(an) > 0 ? p.l : p.c, 0.9); }
         for (let i = 0; i < 8; i++) { const u = (t * 0.45 + i / 8) % 1, an = i * 2.4 + t * 0.3, x = hx + Math.cos(an) * 30, y = hy + Math.sin(an) * 14 - u * 60; cruzita(L, x, y, p, (1 - u) * 0.95); cruzita(L, x + 1, y, p, (1 - u) * 0.5); }
         L.pinta(ctx); } }); break;
@@ -419,7 +419,7 @@ function itemsAura(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item[])
       corro(18, 1.55 * viva, 0.15, (x, y, an, i, L) => { const al = 9 + ((i * 7) % 7) + Math.sin(t * 4 + i) * 2; for (let k = 0; k < al; k++) { const w = k < al - 2 ? 2 : 1; L.r(x - w / 2 + 1, y - k, w, 1, p.o, 0.8); L.r(x - w / 2, y - k, w, 1, k > al - 3 ? p.l : p.c, 0.9); }
         L.r(x + 2, y - al + 3, 2, 1, p.c, 0.8); L.r(x - 3, y - al + 5, 2, 1, p.c, 0.8); }); break;
     case 'aura_firmeza': // seis escudos de pie que giran despacio
-      for (const lado of [-1, 1]) out.push({ prof: pr + lado * 0.3, draw: () => { for (let i = 0; i < 6; i++) { const an = (i / 6) * 6.2832 + t * 0.35, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue;
+      for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: pr + lado * 0.3, draw: () => { for (let i = 0; i < 6; i++) { const an = (i / 6) * 6.2832 + t * 0.35, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue;
         const ancho = 0.35 + 0.65 * Math.abs(Math.sin(an)), s = spriteFrente('escudo', 0.75 * viva, p, '#c8a040', ancho); pega(ctx, s, hx + Math.cos(an) * 38 * viva, hy + sy * 19 * viva - 30, 0.7); } } }); break;
     case 'aura_llama': // lenguas de fuego de pixel en corro
       corro(12, 1.55 * viva, 0.5, (x, y, an, i, L) => { const al = 12 + Math.round(4 * Math.sin(t * 11 + i * 1.7)); for (let k = 0; k < al; k++) { const w = Math.max(1, Math.round(5 * (1 - k / al))), sw = Math.round(Math.sin(t * 9 + i + k * 0.6) * (k / al) * 2);
@@ -427,13 +427,13 @@ function itemsAura(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item[])
     case 'aura_presteza': // cheurones de viento que corren alrededor
       corro(8, 1.6 * viva, 3.2, (x, y, an, i, L) => { const tx = -Math.sin(an), ty = Math.cos(an) * 0.5, l = Math.hypot(tx, ty) || 1; for (const zz of [12, 26]) for (let k = 0; k < 14; k++) { const qx = x - (tx / l) * k * 1.8, qy = y - zz - (ty / l) * k * 1.8; L.r(qx, qy, 2, 2, k < 3 ? p.l : p.c, 0.9 - k * 0.06); } L.r(x - 2, y - 14, 4, 4, p.l, 0.6); }); break;
     case 'aura_conviccion': // el ojo de la sentencia sobre la cabeza y el grillete de runas sobre cada uno que está adentro
-      out.push({ prof: pr + 0.31, draw: () => { const L = LA, cy = hy - cab - 14, ab = 0.55 + 0.45 * Math.abs(Math.sin(t * 1.3));
+      out.push({ ax: h.x, ay: h.y, prof: pr + 0.31, draw: () => { const L = LA, cy = hy - cab - 14, ab = 0.55 + 0.45 * Math.abs(Math.sin(t * 1.3));
         for (let x = -14; x <= 14; x++) { const yy = Math.round(Math.sqrt(Math.max(0, 1 - (x / 14) ** 2)) * 6 * ab); L.r(hx + x, cy - yy - 1, 1, 1, p.o, 0.8); L.r(hx + x, cy + yy + 1, 1, 1, p.o, 0.8); L.r(hx + x, cy - yy, 1, 1, p.c, 0.95); L.r(hx + x, cy + yy, 1, 1, p.c, 0.95); }
         L.r(hx - 3, cy - 3, 6, 6, p.e, 0.95); L.r(hx - 1, cy - 2, 2, 2, p.l, 0.95);
         for (let k = 0; k < 5; k++) L.r(hx - 1, cy + 8 + k * 3, 2, 2, p.c, 0.7 - k * 0.12); L.pinta(ctx); } });
       // (el grillete sobre los ocho más cercanos que están adentro: con más se volvía ruido y costaba)
       for (const m of (j.monstruos as any[]).filter((q) => !q.muerto && !q.dueno && Math.hypot(q.x - h.x, q.y - h.y) <= 7).sort((p1, p2) => Math.hypot(p1.x - h.x, p1.y - h.y) - Math.hypot(p2.x - h.x, p2.y - h.y)).slice(0, E.tactil ? 4 : 8)) {
-        out.push({ prof: m.x + m.y + 0.3, draw: () => { const L = LA, [mx, my] = aP(m.x, m.y), z = 50 * (m.escala ?? 1) + 6 + Math.sin(t * 3 + m.id) * 2;
+        out.push({ ax: m.x, ay: m.y, prof: m.x + m.y + 0.3, draw: () => { const L = LA, [mx, my] = aP(m.x, m.y), z = 50 * (m.escala ?? 1) + 6 + Math.sin(t * 3 + m.id) * 2;
           for (let k = 0; k < 10; k++) { const an = (k / 10) * 6.2832 + t * 1.6, x = mx + Math.cos(an) * 10, y = my - z + Math.sin(an) * 3.5; L.r(x - 1, y, 3, 2, p.o, 0.7); L.r(x - 1, y - 1, 2, 2, k % 2 ? p.c : p.l, 0.9); }
           L.r(mx - 1, my - z - 9, 3, 5, p.c, 0.85); L.r(mx - 3, my - z - 7, 7, 1, p.c, 0.85); L.pinta(ctx); } }); }
       break;
@@ -570,18 +570,18 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
 function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item[]) {
   const h = j.heroe as any;
   if (rastro.length > 1 && h.salto?.hab?.id === 'carga') {
-    out.push({ prof: h.x + h.y - 0.05, draw: () => { const L = LA, n = rastro.length;
+    out.push({ ax: h.x, ay: h.y, prof: h.x + h.y - 0.05, draw: () => { const L = LA, n = rastro.length;
       for (let i = 1; i < n; i++) { const [x0, y0] = aP(rastro[i - 1][0], rastro[i - 1][1]), [x1, y1] = aP(rastro[i][0], rastro[i][1]), k = i / n;
         for (let q = 0; q < 4; q++) { const x = x0 + ((x1 - x0) * q) / 4, y = y0 + ((y1 - y0) * q) / 4; for (const [zz, c, aa] of [[12, PAL.oro.c, 0.5], [24, PAL.oro.l, 0.7], [36, PAL.oro.c, 0.55], [48, PAL.bronce.c, 0.35]] as [number, string, number][]) L.r(x, y - zz, 2, 2, c, aa * k * k); }
         if (i % 3 === 0 && i < n - 2) { L.r(x1 - 6, y1 - 50, 12, 48, PAL.oro.c, 0.22 * k); L.r(x1 - 6, y1 - 50, 2, 48, PAL.oro.l, 0.4 * k); L.r(x1 - 7, y1 - 2, 14, 2, '#3a2c1c', 0.5 * k); } }
       L.pinta(ctx); } });
     const s = h.salto, ang = Math.atan2(s.y1 - s.y0, s.x1 - s.x0), [px, py] = aP(h.x + Math.cos(ang) * 0.45, h.y + Math.sin(ang) * 0.45);
-    out.push({ prof: h.x + h.y + 0.4, draw: () => pega(ctx, spriteFrente('escudo', 0.95, PAL.oro, '#b8401c'), px, py - 50, 0.6) });
+    out.push({ ax: h.x, ay: h.y, prof: h.x + h.y + 0.4, draw: () => pega(ctx, spriteFrente('escudo', 0.95, PAL.oro, '#b8401c'), px, py - 50, 0.6) });
   }
   // las espadas votivas se forman en corro alrededor del héroe mientras conjura
   if (h.acc === 'lanzar' && h.habActual === 'espadas_votivas' && !h.golpeo && !h.muerto) {
     const k = Math.min(1, h.t / Math.max(0.1, h.golpeEn)), [cx, cy] = aP(h.x, h.y), n = 6;
-    for (const lado of [-1, 1]) out.push({ prof: h.x + h.y + lado * 0.3, draw: () => { for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + j.t * 2.5 * k, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue;
+    for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: h.x + h.y + lado * 0.3, draw: () => { for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + j.t * 2.5 * k, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue;
       const x = cx + Math.cos(an) * 30, y = cy + sy * 15, s = spriteGira('espada', Math.PI / 2, 0.55, PAL.oro); pega(ctx, s, x, y - 20 - 24 * k - 18, k * 0.9); } } });
   }
   // las columnas del Cielo abierto que todavía no cayeron: su mira en el piso, que se cierra
@@ -624,7 +624,7 @@ export function itemsTemplario(ctx: CanvasRenderingContext2D, j: Juego, aP: AP):
     const plano = f.k === 'sello' || f.k === 'grietas' || f.k === 'onda' || f.k === 'arrastre' || f.k === 'estela', pr = f.x + f.y;
     const delante = f.k === 'mazo' || f.k === 'tajo' || f.k === 'cruz' || f.k === 'adentro' || f.k === 'choqueEscudo' || f.k === 'clavada' && f.s < 0.9 ? 0.3 : f.k === 'campana' && f.r !== 0 ? 0.5 : 0.05;
     const hp = j.heroe.x + j.heroe.y;
-    out.push({ prof: plano ? -1e6 + pr + 0.6 : f.k === 'juramento' || f.k === 'egida' ? hp + 0.35 : f.k === 'sellosCoro' || f.k === 'rezo' ? hp - 0.1 : f.k === 'motas' || f.k === 'selloVuelo' ? Math.max(pr, hp) + 0.2 : pr + delante, draw: () => dibFx(ctx, f, aP, j), k: f.k } as Item); }
+    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + pr + 0.6 : f.k === 'juramento' || f.k === 'egida' ? hp + 0.35 : f.k === 'sellosCoro' || f.k === 'rezo' ? hp - 0.1 : f.k === 'motas' || f.k === 'selloVuelo' ? Math.max(pr, hp) + 0.2 : pr + delante, draw: () => dibFx(ctx, f, aP, j), k: f.k } as Item); }
   if (j.heroe.d.clase === 'templario') { itemsEnCurso(ctx, j, aP, out); itemsAura(ctx, j, aP, out); }
   // (`__medirTemplario`: lo que cuesta el dibujo por cuadro en `__templarioMs`, para t2965)
   const w = window as any; if (w.__medirTemplario) { w.__templarioMs ??= { ms: 0, cuadros: 0 }; w.__templarioMs.cuadros++; for (const it of out) { const d = it.draw, k = (it as any).k ?? 'otro'; it.draw = () => { const t0 = performance.now(); d(); const dt = performance.now() - t0; w.__templarioMs.ms += dt; (w.__templarioMs.por ??= {})[k] = ((w.__templarioMs.por[k] ?? 0) + dt); }; } }

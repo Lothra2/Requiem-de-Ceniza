@@ -30,7 +30,7 @@ import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
 const W_ = () => window as any;
 
 export const cazadoraViva = () => { const w = W_(); return !w.__sinPoderesVivos && !w.__sinMateria && !w.__cazadoraVieja; };
@@ -760,7 +760,7 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
   if (h.d.clase === 'cazadora' && !h.muerto && h.acc === 'atacar' && h.c?.distancia && !h.golpeo && mn) {
     const hb = HAB.get(h.habActual ?? ''), tipo = hb && (/estocada|furia_lanza/.test(hb.id)) ? null : tipoDe(hb?.id, hb?.elem), m = h.tobj ?? h.objetivo;
     if (tipo) { const tx = m && !m.muerto ? m.x : h.tx ?? h.x + 1, ty = m && !m.muerto ? m.y : h.ty ?? h.y, ang = angPant(tx - h.x, ty - h.y), k = Math.min(1, h.t / Math.max(0.05, h.golpeEn));
-      out.push({ prof: h.x + h.y + 0.37, draw: () => { const T = TIPOS[tipo], ca = Math.cos(ang), sa = Math.sin(ang), e2 = ESC_F[tipo] ?? 1.25, tira = (1 + 4 * k) * e2, x = mn.x - ca * ((T.L / 2 - T.hl * 0.5) * e2 + tira), y = mn.y - sa * ((T.L / 2 - T.hl * 0.5) * e2 + tira);
+      out.push({ ax: h.x, ay: h.y, prof: h.x + h.y + 0.37, draw: () => { const T = TIPOS[tipo], ca = Math.cos(ang), sa = Math.sin(ang), e2 = ESC_F[tipo] ?? 1.25, tira = (1 + 4 * k) * e2, x = mn.x - ca * ((T.L / 2 - T.hl * 0.5) * e2 + tira), y = mn.y - sa * ((T.L / 2 - T.hl * 0.5) * e2 + tira);
         pega(ctx, flechaImg(tipo, ang, ESC_F[tipo] ?? 1.25), x, y, 1);
         // la punta tensa: el destello del acero, la llama, el hielo o los arcos en la punta
         const hx = Math.round(mn.x + ca * 2), hy = Math.round(mn.y + sa * 2), L = LA;
@@ -774,11 +774,11 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
   for (const m of j.monstruos as any[]) { if (!halconCazadora(m)) continue; const ent = m;
     out.push({ prof: -1e6 + m.x + m.y + 0.62, draw: () => { const [x, y] = aP(ent.x, ent.y), al = altoHalcon(ent, t), k = Math.max(0.5, 1 - al / 110), w = Math.round(13 * k), a = ent.muerto ? 0 : 0.32 * k;
       ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#000000'; ctx.fillRect(Math.round(x) - w, Math.round(y), w * 2 + 1, 2); ctx.fillRect(Math.round(x) - (w >> 1), Math.round(y) - 1, w + 1, 4); ctx.restore(); } });
-    out.push({ prof: m.x + m.y + 0.5, draw: () => dibHalcon(ctx, j, aP, ent, t) }); }
+    out.push({ ax: m.x, ay: m.y, prof: m.x + m.y + 0.5, draw: () => dibHalcon(ctx, j, aP, ent, t) }); }
   // los halcones del Cielo de halcones: los mismos de pixel, un poco más chicos, con su sombra; bajan a picotear
   for (const c of j.cuervos as any[]) { if (!c.marca) continue; const cv = c;
     out.push({ prof: -1e6 + c.x + c.y + 0.62, draw: () => { const [x, y] = aP(cv.x, cv.y), al = altoAve(j, cv), k = Math.max(0.5, 1 - al / 100), w = Math.round(10 * k), a = Math.min(1, cv.t * 4) * Math.min(1, (cv.dur - cv.t) * 3); ctx.save(); ctx.globalAlpha = 0.3 * k * a; ctx.fillStyle = '#000000'; ctx.fillRect(Math.round(x) - w, Math.round(y), w * 2 + 1, 2); ctx.fillRect(Math.round(x) - (w >> 1), Math.round(y) - 1, w + 1, 4); ctx.restore(); } });
-    out.push({ prof: c.x + c.y + 0.4, draw: () => { const [x0, y0] = aP(cv.x, cv.y), pv = avePrev.get(cv) ?? [x0, y0, 0]; let ang = pv[2]; if (Math.hypot(x0 - pv[0], y0 - pv[1]) > 0.3) ang = Math.atan2((y0 - pv[1]) * 0.6, x0 - pv[0]); avePrev.set(cv, [x0, y0, ang]);
+    out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + 0.4, draw: () => { const [x0, y0] = aP(cv.x, cv.y), pv = avePrev.get(cv) ?? [x0, y0, 0]; let ang = pv[2]; if (Math.hypot(x0 - pv[0], y0 - pv[1]) > 0.3) ang = Math.atan2((y0 - pv[1]) * 0.6, x0 - pv[0]); avePrev.set(cv, [x0, y0, ang]);
       const pica = cv.pica !== undefined ? Math.max(0, 1 - (j.t - cv.pica) / 0.18) : 0, fase = Math.floor(t * 18 + cv.ang * 5) & 7, sp = halconImg(ang + pica * 0.8, fase, pica > 0.3 ? 0.75 : 0, 1.8), a = Math.min(1, cv.t * 4) * Math.min(1, (cv.dur - cv.t) * 3);
       ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a; ctx.drawImage(sp, Math.round(x0 - sp.width / 2), Math.round(y0 - altoAve(j, cv) - sp.height / 2)); ctx.restore(); } }); }
   // las trampas armadas de la cazadora
@@ -789,14 +789,14 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
   for (const m of j.monstruos as any[]) { if (m.muerto || m.dueno || !(m.marca > 0)) continue; const ent = m;
     if (fxs.some((f) => f.k === 'mira' && f.m === ent && f.t < 0.24)) continue;
     out.push({ prof: -1e6 + m.x + m.y + 0.63, draw: () => { const [x, y] = aP(ent.x, ent.y), L = LA, a = Math.min(1, ent.marca * 2); for (let i = 0; i < 4; i++) { const an = (i / 4) * 6.2832 + t * 0.8; aro(L, x, y, 0.6, 2, PAL.presa, a * 0.8, true, an, an + 1.1); } L.pinta(ctx); } });
-    out.push({ prof: m.x + m.y + 0.09, draw: () => dibMarca(ctx, aP, ent, t) }); }
+    out.push({ ax: m.x, ay: m.y, prof: m.x + m.y + 0.09, draw: () => dibMarca(ctx, aP, ent, t) }); }
   // el espíritu guardián: las motas del bosque que suben alrededor y su resplandor en el piso
   for (const m of j.monstruos as any[]) { if (m.muerto || m.invocaId !== 'espiritu' || h.d.clase !== 'cazadora') continue; const ent = m;
     out.push({ prof: -1e6 + m.x + m.y + 0.61, draw: () => { const [x, y] = aP(ent.x, ent.y), L = LA; aro(L, x, y, 0.55, 1, PAL.espiritu, 0.5 + 0.2 * Math.sin(t * 3), false); for (let i = 0; i < 6; i++) { const v = (t * 0.5 + i / 6) % 1, an = i * 1.7 + t, xx = x + Math.cos(an) * 12, yy = y - v * (modoB() ? 80 : 60) + Math.sin(an) * 4; L.r(xx, yy, 2, 2, PAL.espiritu.c, (1 - v) * 0.8); L.r(xx, yy, 1, 1, PAL.espiritu.l, (1 - v)); } L.pinta(ctx); } }); }
   // la Cacería salvaje mientras dura: los cheurones de oro a los pies de la cazadora
   if (h.buffs?.caceria_salvaje && !h.muerto) out.push({ prof: -1e6 + h.x + h.y + 0.6, draw: () => { const [x, y] = aP(h.x, h.y), L = LA; for (let i = 0; i < 6; i++) { const an = (i / 6) * 6.2832 + t * 1.4; cuna(L, Math.round(x + Math.cos(an) * 26), Math.round(y + Math.sin(an) * 13), an + Math.PI, PAL.oro, 0.55); } L.pinta(ctx); } });
   // la savia mientras dura: dos hojas que dan vueltas y una gota de ámbar que sube de vez en cuando
-  if (h.buffs?.savia_bosque && !h.muerto) for (const lado of [-1, 1]) out.push({ prof: h.x + h.y + lado * 0.3, draw: () => { const [x, y] = aP(h.x, h.y), L = LA, cab = modoB() ? 86 : 64;
+  if (h.buffs?.savia_bosque && !h.muerto) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: h.x + h.y + lado * 0.3, draw: () => { const [x, y] = aP(h.x, h.y), L = LA, cab = modoB() ? 86 : 64;
     for (let i = 0; i < 2; i++) { const an = t * 2 + i * Math.PI, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; const xx = Math.round(x + Math.cos(an) * 18), yy = Math.round(y - cab * 0.4 + sy * 6); L.r(xx - 2, yy, 5, 2, PAL.bosque.o, 0.7); L.r(xx - 1, yy, 3, 1, PAL.bosque.c, 0.95); L.r(xx + 1, yy - 1, 1, 1, PAL.bosque.l, 0.95); }
     L.pinta(ctx); } });
 }
@@ -932,11 +932,11 @@ export function itemsCazadora(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): 
   if (!cazadoraViva()) return [];
   const out: Item[] = [], hp = j.heroe.x + j.heroe.y;
   // la flecha de pixel de las de fuego, encima de su fuego de Doom (que pinta la casa justo antes)
-  for (const p of j.proyectiles as any[]) { const tp = tipoProy(p); if (!tp || !CASA_F.has(tp)) continue; const pp = p, tq = tp; out.push({ prof: p.x + p.y + 0.075, draw: () => { const v = fuegoVisto.get(pp); if (!v) return; ctx.save(); ctx.imageSmoothingEnabled = false; if (!fuegoTipo(tq) && !W_().__estelaFina) estelaFlecha(ctx, pp, tq, v[0], v[1], v[2], true); pega(ctx, flechaImg(tq, v[2], ESC_F[tq] ?? 1.25), v[0], v[1], 1); ctx.restore(); } }); }
+  for (const p of j.proyectiles as any[]) { const tp = tipoProy(p); if (!tp || !CASA_F.has(tp)) continue; const pp = p, tq = tp; out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.075, draw: () => { const v = fuegoVisto.get(pp); if (!v) return; ctx.save(); ctx.imageSmoothingEnabled = false; if (!fuegoTipo(tq) && !W_().__estelaFina) estelaFlecha(ctx, pp, tq, v[0], v[1], v[2], true); pega(ctx, flechaImg(tq, v[2], ESC_F[tq] ?? 1.25), v[0], v[1], 1); ctx.restore(); } }); }
   for (const f of fxs) { if (f.t < 0 && f.k !== 'mira' && f.k !== 'garras' && f.k !== 'onda') continue; if (f.t < 0) continue; const pr = f.x + f.y;
     const plano = f.k === 'quema' || f.k === 'quemaRayo' || f.k === 'onda' || f.k === 'grietas' || f.k === 'escarcha' || f.k === 'metralla' || f.k === 'sigilo' || f.k === 'cuerno' || f.k === 'raices' || f.k === 'polvo' || (f.k === 'cae' && f.hecho) || (f.k === 'tiesto' && f.hecho) || (f.k === 'clavada' && !f.m);
     const prof = plano ? -1e6 + pr + 0.6 : f.k === 'clavada' && f.m ? f.m.x + f.m.y + 0.05 : f.k === 'cepoMuerde' ? (f.m ? f.m.x + f.m.y + 0.04 : pr) : f.k === 'mira' && f.m ? f.m.x + f.m.y + 0.1 : f.k === 'estocada' ? Math.max(hp, (f.x2 ?? f.x) + (f.y2 ?? f.y)) + 0.5 : f.k === 'cornamenta' ? hp + 0.3 : f.k === 'picada' || f.k === 'cae' ? pr + 0.5 : pr + 0.3;
-    out.push({ prof, draw: () => dibFx(ctx, f, aP, j) }); }
+    out.push({ ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j) }); }
   W_().__nCurso = 0; if (j.heroe.d.clase === 'cazadora') { const n0 = out.length; itemsEnCurso(ctx, j, aP, out); W_().__nCurso = out.length - n0; for (let i = n0; i < out.length; i++) { const d = out[i].draw; out[i].draw = () => { try { d(); } catch (e) { console.warn('cazadora', e); } }; } }
   const w = W_(); if (w.__medirCazadora) { w.__cazadoraMs ??= { ms: 0, cuadros: 0 }; w.__cazadoraMs.cuadros++; const nF = out.length - (w.__nCurso ?? 0); out.forEach((it, i) => { const d = it.draw; it.draw = () => { const t0 = performance.now(); d(); const dd = performance.now() - t0; w.__cazadoraMs.ms += dd; if (i >= nF) { const pk = (w.__cazadoraKind ??= {}); pk.enCurso = (pk.enCurso ?? 0) + dd; } }; }); }
   return out;

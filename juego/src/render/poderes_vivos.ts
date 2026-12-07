@@ -698,23 +698,23 @@ function seguirMateria(j: Juego, dt: number) {
 }
 
 // ------------------------------------------------------------------ el dibujo
-function itemsMateria(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) => [number, number]): { prof: number; draw: () => void }[] {
+function itemsMateria(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) => [number, number]): { prof: number; draw: () => void; ax?: number; ay?: number }[] {
   if (!conMateria()) return [];
-  const out: { prof: number; draw: () => void }[] = [];
+  const out: { prof: number; draw: () => void; ax?: number; ay?: number }[] = [];
   // las piezas van en un solo item por fila de profundidad gruesa: un drawcall por pieza era caro con 400
-  for (const q of piezas) { if (q.t < 0) continue; out.push({ prof: q.x + q.y + (q.z <= 0.5 && q.k !== 'polvo' ? -0.3 : 0.08), draw: () => dibPieza(ctx, q, aP) }); }
+  for (const q of piezas) { if (q.t < 0) continue; out.push({ ax: q.x, ay: q.y, prof: q.x + q.y + (q.z <= 0.5 && q.k !== 'polvo' ? -0.3 : 0.08), draw: () => dibPieza(ctx, q, aP) }); }
   // la cabeza viva de los proyectiles chicos: el dardo de brasa y las brasas saltarinas arden en pixel, las chispas
   // errantes chisporrotean en arcos que cambian 24 veces por segundo, la astilla de escarcha destella
   if (jRef) for (const p of jRef.proyectiles as any[]) { if (!p.deHeroe || p.arco || proyArcanista(p)) continue; const id = p.hab?.id ?? p.habVivo; if (!id) continue;
-    if (p.elem === 'fuego' && !/bola_fuego|fuego_grande/.test(p.efecto)) out.push({ prof: p.x + p.y + 0.09, draw: () => cabezaFuego(ctx, p, aP) });
-    else if (p.elem === 'rayo' && /chispa/.test(p.efecto)) out.push({ prof: p.x + p.y + 0.09, draw: () => cabezaRayo(ctx, p, aP) });
-    else if (p.elem === 'frio' && !/orbe/.test(id)) out.push({ prof: p.x + p.y + 0.09, draw: () => cabezaHielo(ctx, p, aP) }); }
+    if (p.elem === 'fuego' && !/bola_fuego|fuego_grande/.test(p.efecto)) out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => cabezaFuego(ctx, p, aP) });
+    else if (p.elem === 'rayo' && /chispa/.test(p.efecto)) out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => cabezaRayo(ctx, p, aP) });
+    else if (p.elem === 'frio' && !/orbe/.test(id)) out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => cabezaHielo(ctx, p, aP) }); }
   for (const m of marcas) { if (m.t < 0) continue;
     const plano = m.k === 'grieta' || m.k === 'runas', pr = m.x + m.y;
-    if (m.k === 'ola' || m.k === 'remolino') { out.push({ prof: pr - 0.7, draw: () => dibMarca(ctx, m, aP, -1) }); out.push({ prof: pr + 0.7, draw: () => dibMarca(ctx, m, aP, 1) }); continue; }
+    if (m.k === 'ola' || m.k === 'remolino') { out.push({ ax: m.x, ay: m.y, prof: pr - 0.7, draw: () => dibMarca(ctx, m, aP, -1) }); out.push({ ax: m.x, ay: m.y, prof: pr + 0.7, draw: () => dibMarca(ctx, m, aP, 1) }); continue; }
     // (el chorro del Festín y el latido van delante del héroe y del muerto: cruzan de uno al otro)
     if ((m.k === 'chorro' || m.k === 'latido') && jRef) { out.push({ prof: Math.max(pr, jRef.heroe.x + jRef.heroe.y) + 0.12, draw: () => dibMarca(ctx, m, aP, 0) }); continue; }
-    out.push({ prof: plano ? -1e6 + pr + 0.6 : pr + (m.detras ? -0.06 : m.k === 'tajo' || m.k === 'estrella' ? 0.75 : 0.05), draw: () => dibMarca(ctx, m, aP, 0) }); }
+    out.push({ ax: m.x, ay: m.y, prof: plano ? -1e6 + pr + 0.6 : pr + (m.detras ? -0.06 : m.k === 'tajo' || m.k === 'estrella' ? 0.75 : 0.05), draw: () => dibMarca(ctx, m, aP, 0) }); }
   return out;
 }
 function cabezaFuego(ctx: CanvasRenderingContext2D, p: any, aP: (x: number, y: number) => [number, number]) {

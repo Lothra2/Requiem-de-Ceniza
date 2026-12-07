@@ -21,7 +21,7 @@ import { icono, TITULO, envolver } from '../ui/comun';
 import { dibujarNumeros } from './numeros';
 import { anotarBarra, dibujarBarras, altoCabeza } from './barras_vida';
 import { cuadrosVivos, cuadrosFinos, cambioVisible, FINO_RUMBOS } from '../motor/pintor';
-import { energiaSuelo, energiaAire, itemsEnergia } from './energia';
+import { energiaSuelo, energiaAire, itemsEnergia, energiaEnOrden } from './energia';
 import { dibujarMarca } from './marcas';
 import { R, rng } from '../nucleo/azar';
 import { armaViva, moverDerrames, derramesDelMundo, luzPisoArma, golpeVivo, estiloEstela, luzViva, LUZ_RGB, elemMonstruo, mascaraMonstruo, llamaArmaAtras, type ElemArma } from './arma_viva';
@@ -84,6 +84,7 @@ import { puente, reaccion, reaccionViva, empujon, distanciaPose, type Peso } fro
 const pesoDe = (e: Ent): Peso => e.tipo === 'heroe' ? 'heroe' : (e as Monstruo).def?.jefe || (e as Monstruo).def?.ia === 'jefe' || ((e as Monstruo).calidad ?? 0) >= 3 ? 'jefe' : ((e as Monstruo).calidad ?? 0) >= 1 ? 'elite' : 'comun';
 import { brilloPuas } from './puas';
 import { proyectilTemplario, itemsTemplario } from './templario';
+import { bajoLoAlto, poderesEncima } from './bajo_lo_alto';
 import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
 import { proyectilNigromante, itemsNigromante } from './nigromante';
 import { itemsBerserker } from './berserker';
@@ -478,7 +479,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   }
   tramo('lista');
   // lista de cosas a ordenar (t: de qué es, para el medidor F3)
-  type Item = { prof: number; draw: () => void; t?: string; o?: object };
+  type Item = { prof: number; draw: () => void; t?: string; o?: object; q?: Cuadro; fa?: number; fb?: number; ax?: number; ay?: number; banda?: boolean };
   energiaSuelo(ctx, j, aPant);
   const items: Item[] = [];
   const cerca = (x: number, y: number, m = 3) => { const [px, py] = aPant(x, y); return px > -220 * m / 3 && px < W + 220 && py > -60 && py < H + 320; };
@@ -548,7 +549,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       let recCv: HTMLCanvasElement | null | undefined;
       for (const t of tiras) {
         const sub = { ...q, x: q.x + t.a, w: t.b - t.a, ax: q.ax - t.a } as Cuadro;
-        items.push({ prof: t.prof, t: 'objetos', o, draw: () => {
+        items.push({ prof: t.prof, t: 'objetos', o, q, fa: t.a, fb: t.b, draw: () => {
           const x0 = px - sub.ax; if (x0 + sub.w < 0 || x0 > W || py - q.ay > H || py - q.ay + q.h < 0) return;
           if (alfa < 1) ctx.globalAlpha = alfa;
           const br = q.ay > 200 && !monumentoPieza(o.id) ? conBruma(q, colorBruma) : null;
@@ -559,7 +560,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
           if (alfa < 1) ctx.globalAlpha = 1;
         } });
       }
-    } else items.push({ prof, t: 'objetos', o, draw: () => {
+    } else items.push({ prof, t: 'objetos', o, q, draw: () => {
       // transparencia si tapa al héroe
       let alfa = 1, cubre = false;
       const [hx, hy] = aPant(h.x, h.y);
@@ -642,7 +643,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const meta = objetoMeta('gore_reventon', rv.pal); if (!meta || !meta.f.length) continue;
     const i = Math.floor((rv.t * 25) / (meta.t || 2)); if (i >= meta.f.length) continue;
     const [px, py] = aPant(rv.x, rv.y);
-    items.push({ prof: rv.x + rv.y + 0.3, draw: () => dibujar(ctx, meta.f[i], px, py, rv.esc ?? 1) });
+    items.push({ prof: rv.x + rv.y + 0.3, ax: rv.x, ay: rv.y, draw: () => dibujar(ctx, meta.f[i], px, py, rv.esc ?? 1) });
   }
   // personajes
   const ents: Ent[] = [...j.monstruos, ...j.npcs, h];
@@ -678,13 +679,13 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (esDePiso(e)) {
       const [, py] = aPant(e.x, e.y), F = 16, alc = Math.round(60 + 70 * Math.min(2.4, e.escala ?? 1));
       for (let y0 = -alc; y0 < alc; y0 += F) { const borde = y0 + F >= alc, arriba = y0 === -alc;
-        items.push({ prof: e.x + e.y + (y0 + F / 2) / 8 - 0.55, t: 'efectos', draw: () => { ctx.save(); ctx.beginPath(); ctx.rect(-4000, arriba ? py - 4000 : py + y0, W + 8000, arriba ? 4000 + y0 + F : borde ? 4000 : F); ctx.clip(); pinta(); ctx.restore(); } }); }
+        items.push({ prof: e.x + e.y + (y0 + F / 2) / 8 - 0.55, t: 'efectos', ax: e.x + (y0 + F / 2) / 16, ay: e.y + (y0 + F / 2) / 16, banda: true, draw: () => { ctx.save(); ctx.beginPath(); ctx.rect(-4000, arriba ? py - 4000 : py + y0, W + 8000, arriba ? 4000 + y0 + F : borde ? 4000 : F); ctx.clip(); pinta(); ctx.restore(); } }); }
     } else if (partido) {
       const [, py] = aPant(e.x, e.y), mitad = (atras: boolean) => () => { ctx.save(); ctx.beginPath(); ctx.rect(-4000, atras ? py - 4000 : py, W + 8000, 4000); ctx.clip(); pinta(); ctx.restore(); };
-      items.push({ prof: e.x + e.y - 0.03, t: 'efectos', draw: mitad(true) }, { prof: e.x + e.y + 0.03, t: 'efectos', draw: mitad(false) });
+      items.push({ prof: e.x + e.y - 0.03, t: 'efectos', draw: mitad(true), ax: e.x, ay: e.y }, { prof: e.x + e.y + 0.03, t: 'efectos', draw: mitad(false), ax: e.x, ay: e.y });
     } else { const cd = colDetras(j, e);
       // (quinta pasada: la columna horneada que nace en el héroe va a dos tercios, menos de noche: se veía como un muro blanco)
-      items.push({ prof: e.x + e.y + (cd ? -0.05 : 0.06), t: 'efectos', draw: () => { ctx.save(); alfaEf = cd && !(window as any).__blancoViejo ? 0.45 - 0.08 * nochePfx() : 1; pinta(); alfaEf = 1; ctx.restore(); } }); }
+      items.push({ prof: e.x + e.y + (cd ? -0.05 : 0.06), t: 'efectos', ax: e.x, ay: e.y, draw: () => { ctx.save(); alfaEf = cd && !(window as any).__blancoViejo ? 0.45 - 0.08 * nochePfx() : 1; pinta(); alfaEf = 1; ctx.restore(); } }); }
   }
   // Lo que está parado en el mundo y antes se pintaba al final, encima de todo: el portal del héroe, los umbrales de
   // salida, las torretas y las llamas de las fogatas sin fuego vivo. Ahora van en el orden de pintado: lo que tienen
@@ -740,7 +741,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     }
     ctx.fillStyle = '#fff'; ctx.fillRect(px - 2, py - 34, 4, 4);
   };
-  for (const p of j.proyectiles) items.push({ prof: p.x + p.y + 0.07, draw: () => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; dibujarProyectil(p); ctx.restore(); } });
+  for (const p of j.proyectiles) items.push({ prof: p.x + p.y + 0.07, ax: p.x, ay: p.y, draw: () => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; dibujarProyectil(p); ctx.restore(); } });
   for (const it of itemsEnergia(ctx, aPant)) items.push(it);
   for (const it of itemsSuelo(ctx, aPant, dtCuadro)) items.push(it);
   for (const it of itemsPoderes(ctx, aPant)) items.push(it);
@@ -782,6 +783,16 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     for (const d of derramesDelMundo()) items.push({ prof: d.piso ? -1e6 + d.prof + 0.5 : d.prof + 0.3, draw: () => d.dibujar(ctx, ox, oy) } as any);
   }
   if (subirTras.length) for (const it of items) { const o = (it as any).o; if (o) for (const st of subirTras) if (st.o === o && it.prof < st.p) it.prof = st.p; }
+  // (6 dic) las partículas (chispas, sangre, humo de los poderes) también entran en el orden: encima de todo se veían sobre la casa
+  // que tenían delante. De a cubetas de profundidad (una pieza por cubeta, cada una con su ancla), no una por partícula
+  const partEnOrden = !poderesEncima();
+  if (partEnOrden && j.particulas.length) { const cub = new Map<number, { x: number; y: number; ps: (typeof j.particulas)[number][] }>();
+    for (const p of j.particulas) { const k = Math.round((p.x + p.y) * 2) * 1000 + Math.round((p.x - p.y) * 0.5); let c = cub.get(k); if (!c) cub.set(k, c = { x: p.x, y: p.y, ps: [] }); c.ps.push(p); }
+    for (const c of cub.values()) items.push({ prof: c.x + c.y + 0.1, ax: c.x, ay: c.y, draw: () => { for (const p of c.ps) pintaParticula(p); ctx.globalAlpha = 1; } }); }
+  for (const it of energiaEnOrden(ctx, j, aPant)) items.push(it); // (las estelas de lo lanzado, las motas del conjuro y el rayo del que muere, energia.ts)
+  // (6 dic) lo de los poderes que nace detrás de una pieza alta no se pinta encima de ella (render/bajo_lo_alto.ts, `__poderesEncima`)
+  bajoLoAlto(items, aPant, W, H);
+  if ((window as any).__ordenDbg) (window as any).__ordenUlt = items.map((it) => ({ p: it.prof, t: it.t, ax: it.ax, ay: it.ay, b: it.banda, o: (it.o as any)?.id, d: String(it.draw).slice(0, 80) }));
   items.sort((a, b) => a.prof - b.prof);
   if (rend.on) { let cur = ''; for (const it of items) { const t = it.t ?? 'otros'; if (t !== cur) tramo(cur = t); it.draw(); } }
   else for (const it of items) it.draw();
@@ -796,15 +807,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   if (!presenciasVivas()) for (const c of j.cuervos) { const [px, py] = aPant(c.x, c.y); ctx.globalCompositeOperation = 'source-over'; pajaro(px, py - 50 - Math.sin(tiempo * 9 + c.ang) * 6, tiempo + c.ang); ctx.globalCompositeOperation = 'lighter'; }
   ctx.restore();
   tramo('particulas');
-  // partículas
-  for (const p of j.particulas) {
-    const [px, py] = aPant(p.x, p.y);
-    const k = 1 - p.t / p.dur;
-    ctx.globalAlpha = Math.max(0, p.tipo === 'humo' ? k * 0.35 : k);
-    ctx.fillStyle = p.color;
-    if (p.tipo === 'humo') { ctx.beginPath(); ctx.arc(px, py - p.z, p.tam * (2 - k), 0, Math.PI * 2); ctx.fill(); }
-    else ctx.fillRect(px - p.tam / 2, py - p.z - p.tam / 2, p.tam, p.tam);
-  }
+  // partículas (6 dic: van en el orden del mundo, ver `particulasEnOrden` más arriba; `__poderesEncima` las vuelve a poner acá)
+  if (!partEnOrden) for (const p of j.particulas) pintaParticula(p);
   ctx.globalAlpha = 1;
   // bruma baja al pie de la catedral, y después la luz
   tramo('luz');
@@ -984,6 +988,14 @@ function cheuronesRumbo(px: number, py: number, conArco: boolean, c: [number, nu
     }
   }
   ctx.restore();
+}
+function pintaParticula(p: Juego['particulas'][number]) {
+  const [px, py] = aPant(p.x, p.y);
+  const k = 1 - p.t / p.dur;
+  ctx.globalAlpha = Math.max(0, p.tipo === 'humo' ? k * 0.35 : k);
+  ctx.fillStyle = p.color;
+  if (p.tipo === 'humo') { ctx.beginPath(); ctx.arc(px, py - p.z, p.tam * (2 - k), 0, Math.PI * 2); ctx.fill(); }
+  else ctx.fillRect(px - p.tam / 2, py - p.z - p.tam / 2, p.tam, p.tam);
 }
 function dibujarRaw(raw: any[], x: number, y: number) {
   const q: Cuadro = { img: null, atlas: raw[0], x: raw[1], y: raw[2], w: raw[3], h: raw[4], ax: raw[5], ay: raw[6] };

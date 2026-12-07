@@ -200,24 +200,50 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
 }
 
 /** Los fogonazos de impacto como piezas del orden de pintado: el que revienta detrás de un muro o una lápida queda tapado. */
-export function itemsEnergia(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) => [number, number]): { prof: number; draw: () => void }[] {
+export function itemsEnergia(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) => [number, number]): { prof: number; draw: () => void; ax?: number; ay?: number }[] {
   if ((window as any).__sinEnergia) return [];
-  const out: { prof: number; draw: () => void }[] = [];
-  for (const q of chispas) out.push({ prof: q.x + q.y + 0.08, draw: () => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const out: { prof: number; draw: () => void; ax?: number; ay?: number }[] = [];
+  for (const q of chispas) out.push({ ax: q.x, ay: q.y, prof: q.x + q.y + 0.08, draw: () => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
     const [px, py0] = aP(q.x, q.y), py = py0 - q.z, a = Math.min(1, (1 - q.t / q.d) * 1.6);
     if (q.px !== undefined) { ctx.strokeStyle = `rgba(${q.c[0]},${q.c[1]},${q.c[2]},${a * 0.7})`; ctx.lineWidth = q.s * 0.7; ctx.beginPath(); ctx.moveTo(q.px, q.py!); ctx.lineTo(px, py); ctx.stroke(); }
     ctx.fillStyle = `rgba(${Math.min(255, q.c[0] + 90)},${Math.min(255, q.c[1] + 90)},${Math.min(255, q.c[2] + 90)},${a})`; ctx.fillRect(Math.round(px - q.s / 2), Math.round(py - q.s / 2), q.s, q.s);
     q.px = px; q.py = py;
     ctx.restore(); } });
-  return out.concat(flashes.map((q) => ({ prof: q.x + q.y + (q.tras && !(window as any).__fogonazoParejo ? -0.05 : 0.08), draw: () => { const u = q.t / q.d, [px, py] = aP(q.x, q.y), r = q.r * (0.6 + 0.7 * u); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q.a * (1 - u) ** 1.5 * (0.6 + 0.4 * nochePfx()); ctx.drawImage(luzSpr(q.c, q.hondo), px - r, py - q.z - r, r * 2, r * 2); ctx.restore(); } })));
+  return out.concat(flashes.map((q) => ({ ax: q.x, ay: q.y, prof: q.x + q.y + (q.tras && !(window as any).__fogonazoParejo ? -0.05 : 0.08), draw: () => { const u = q.t / q.d, [px, py] = aP(q.x, q.y), r = q.r * (0.6 + 0.7 * u); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q.a * (1 - u) ** 1.5 * (0.6 + 0.4 * nochePfx()); ctx.drawImage(luzSpr(q.c, q.hondo), px - r, py - q.z - r, r * 2, r * 2); ctx.restore(); } })));
 }
 /** Lo que va en el aire, sumado como luz: estelas, destellos, chispas, las motas del conjuro y el resplandor de pantalla. */
+/** (6 dic) Lo que energiaAire pintaba encima de todo, ahora en el orden del mundo con su ancla (ver bajo_lo_alto.ts). */
+export function energiaEnOrden(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: number, y: number) => [number, number]): { prof: number; ax: number; ay: number; draw: () => void }[] {
+  const out: { prof: number; ax: number; ay: number; draw: () => void }[] = [];
+  if ((window as any).__sinEnergia || (window as any).__poderesEncima) return out;
+  for (const es of estelas.values()) {
+    const n = es.p.length; if (n < 2) continue; const u = es.p[n - 1];
+    out.push({ prof: u[0] + u[1] + 0.06, ax: u[0], ay: u[1], draw: () => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (let i = 1; i < n; i++) { const [ax, ay] = aP(es.p[i - 1][0], es.p[i - 1][1]), [bx, by] = aP(es.p[i][0], es.p[i][1]), k = i / n; ctx.strokeStyle = `rgba(${es.c[0]},${es.c[1]},${es.c[2]},${0.5 * k})`; ctx.lineWidth = 1 + 5 * k; ctx.beginPath(); ctx.moveTo(ax, ay - es.p[i - 1][2]); ctx.lineTo(bx, by - es.p[i][2]); ctx.stroke(); }
+      const [ux, uy] = aP(u[0], u[1]); ctx.globalAlpha = 0.55; ctx.drawImage(luzSpr(es.c), ux - 22, uy - u[2] - 22, 44, 44); ctx.restore(); } });
+  }
+  for (const m of j.monstruos as Monstruo[]) {
+    if (!m.muerto || (m as any).mElem !== 'rayo' || m.tMuerto > 0.58) continue;
+    out.push({ prof: m.x + m.y + 0.05, ax: m.x, ay: m.y, draw: () => { const es = Math.max(0.7, m.escala ?? 1), [mx, my] = aP(m.x, m.y); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (let n = 0; n < 3; n++) { const an = R() * 6.28, d = (14 + R() * 26) * es, x1 = mx + Math.cos(an) * d, y1 = my + Math.sin(an) * d * 0.5, x0 = mx + (R() - 0.5) * 8, y0 = my - (10 + R() * 30) * es;
+        ctx.beginPath(); ctx.moveTo(x0, y0); for (let q = 1; q <= 4; q++) { const uu = q / 4; ctx.lineTo(x0 + (x1 - x0) * uu + (q < 4 ? (R() - 0.5) * 10 : 0), y0 + (y1 - y0) * uu + (q < 4 ? (R() - 0.5) * 10 : 0)); }
+        ctx.strokeStyle = 'rgba(120,160,255,0.5)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+      ctx.restore(); } });
+  }
+  if (motas.length) { const h = j.heroe; out.push({ prof: h.x + h.y + 0.1, ax: h.x, ay: h.y, draw: () => { const [hx, hy] = aP(h.x, h.y); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const q of motas) { const u = q.t / q.d, r = q.r * (1 - u) ** 1.4 * 22.6, a = q.ang + q.giro * u, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r * 0.5 - (q.z + (32 - q.z) * u); ctx.fillStyle = `rgba(${Math.min(255, q.c[0] + 70)},${Math.min(255, q.c[1] + 70)},${Math.min(255, q.c[2] + 70)},${Math.min(1, u * 3)})`; ctx.fillRect(Math.round(x), Math.round(y), 2, 2); if (u > 0.5) { ctx.globalAlpha = (u - 0.5) * 0.5; ctx.drawImage(luzSpr(q.c), x - 6, y - 6, 12, 12); ctx.globalAlpha = 1; } }
+    ctx.restore(); } }); }
+  return out;
+}
 export function energiaAire(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: number, y: number) => [number, number], W: number, H: number) {
   if ((window as any).__sinEnergia) return;
   const h = j.heroe;
   if (oscuro > 0.01) { const [ox, oy] = aP(h.x, h.y), g = ctx.createRadialGradient(ox, oy - 30, 40, ox, oy - 30, Math.max(W, H) * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${oscuro * 1.6})`); ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,0,6,${oscuro * 0.45})`; ctx.fillRect(0, 0, W, H); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-  for (const es of estelas.values()) {
+  // (6 dic: las estelas, el rayo del que muere y las motas del conjuro van en el orden del mundo, ver energiaEnOrden; encima de
+  // todo se veían sobre la casa o el muro que tenían delante. `__poderesEncima` vuelve a pintarlas acá)
+  const enOrden = !(window as any).__poderesEncima;
+  if (!enOrden) for (const es of estelas.values()) {
     const n = es.p.length; if (n < 2) continue;
     for (let i = 1; i < n; i++) { const [ax, ay] = aP(es.p[i - 1][0], es.p[i - 1][1]), [bx, by] = aP(es.p[i][0], es.p[i][1]), k = i / n; ctx.strokeStyle = `rgba(${es.c[0]},${es.c[1]},${es.c[2]},${0.5 * k})`; ctx.lineWidth = 1 + 5 * k; ctx.beginPath(); ctx.moveTo(ax, ay - es.p[i - 1][2]); ctx.lineTo(bx, by - es.p[i][2]); ctx.stroke(); }
     const u = es.p[n - 1], [ux, uy] = aP(u[0], u[1]); ctx.globalAlpha = 0.55; ctx.drawImage(luzSpr(es.c), ux - 22, uy - u[2] - 22, 44, 44); ctx.globalAlpha = 1;
@@ -226,7 +252,7 @@ export function energiaAire(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: num
   ctx.globalAlpha = 1;
   // (las chispas tampoco van acá: entran en el orden del mundo con itemsEnergia)
   // el rayo que mata: arcos que saltan del cuerpo al piso mientras se sacude (cambian cada cuadro)
-  for (const m of j.monstruos as Monstruo[]) {
+  if (!enOrden) for (const m of j.monstruos as Monstruo[]) {
     if (!m.muerto || (m as any).mElem !== 'rayo' || m.tMuerto > 0.58) continue;
     const es = Math.max(0.7, m.escala ?? 1), [mx, my] = aP(m.x, m.y);
     for (let n = 0; n < 3; n++) { const an = R() * 6.28, d = (14 + R() * 26) * es, x1 = mx + Math.cos(an) * d, y1 = my + Math.sin(an) * d * 0.5, x0 = mx + (R() - 0.5) * 8, y0 = my - (10 + R() * 30) * es;
@@ -235,7 +261,7 @@ export function energiaAire(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: num
   }
   // las motas del conjuro: giran y caen hacia las manos
   const [hx, hy] = aP(h.x, h.y);
-  for (const q of motas) { const u = q.t / q.d, r = q.r * (1 - u) ** 1.4 * 22.6, a = q.ang + q.giro * u, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r * 0.5 - (q.z + (32 - q.z) * u); ctx.fillStyle = `rgba(${Math.min(255, q.c[0] + 70)},${Math.min(255, q.c[1] + 70)},${Math.min(255, q.c[2] + 70)},${Math.min(1, u * 3)})`; ctx.fillRect(Math.round(x), Math.round(y), 2, 2); if (u > 0.5) { ctx.globalAlpha = (u - 0.5) * 0.5; ctx.drawImage(luzSpr(q.c), x - 6, y - 6, 12, 12); ctx.globalAlpha = 1; } }
+  if (!enOrden) for (const q of motas) { const u = q.t / q.d, r = q.r * (1 - u) ** 1.4 * 22.6, a = q.ang + q.giro * u, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r * 0.5 - (q.z + (32 - q.z) * u); ctx.fillStyle = `rgba(${Math.min(255, q.c[0] + 70)},${Math.min(255, q.c[1] + 70)},${Math.min(255, q.c[2] + 70)},${Math.min(1, u * 3)})`; ctx.fillRect(Math.round(x), Math.round(y), 2, 2); if (u > 0.5) { ctx.globalAlpha = (u - 0.5) * 0.5; ctx.drawImage(luzSpr(q.c), x - 6, y - 6, 12, 12); ctx.globalAlpha = 1; } }
   // (de día el resplandor de pantalla entera lavaba todo de color: baja con la claridad de la zona)
   if (pantalla > 0.004) { ctx.fillStyle = `rgba(${pantallaC[0]},${pantallaC[1]},${pantallaC[2]},${pantalla * acc.destellos * (0.2 + 0.8 * nochePfx())})`; ctx.fillRect(0, 0, W, H); }
   ctx.restore();

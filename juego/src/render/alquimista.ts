@@ -17,6 +17,7 @@
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
+import { poderesEncima } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, pega, type Pal, type Grieta } from './templario';
 import { manoAhora } from './peso_poder';
 import { cometa } from './fuego_especial';
@@ -24,7 +25,7 @@ import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
 type Spr = { c: HTMLCanvasElement; ox: number; oy: number };
 
 export const alquimistaViva = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__alquimistaVieja; };
@@ -641,17 +642,17 @@ export function itemsAlquimista(ctx: CanvasRenderingContext2D, j: Juego, aP: AP)
   if (!alquimistaViva() || !mio()) return [];
   const out: Item[] = [], tt = j.t;
   // los virotes y los frascos de fuego (y los que llevan el cometa de la casa): encima de lo que pinta la casa justo antes
-  for (const p of j.proyectiles as any[]) { const tp = tipoProy(p); if (!tp || proyAlquimista(p)) continue; const pp = p, tq = tp; out.push({ prof: p.x + p.y + 0.075, draw: () => { const v = vistoCasa.get(pp); if (!v) return; ctx.save(); ctx.imageSmoothingEnabled = false;
+  for (const p of j.proyectiles as any[]) { const tp = tipoProy(p); if (!tp || proyAlquimista(p)) continue; const pp = p, tq = tp; out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.075, draw: () => { const v = vistoCasa.get(pp); if (!v) return; ctx.save(); ctx.imageSmoothingEnabled = false;
     if (tq === 'frasco') { const id = pp.hab?.id, mini = id === 'bomba_cluster' && pp.arco && pp.arco.n === 0 && pp.arco.T < 0.5, ft = tipoFrasco(id, mini); pega(ctx, frascoImg(ft, v[2] + pp.x + pp.y, ft === 'mini' ? 1.25 : ft === 'crisol' ? 1.6 : 1.45), v[0], v[1], 1); }
     else pega(ctx, viroteImg(tq, v[2], ESC_V[tq] ?? 1.4), v[0], v[1], 1);
     ctx.restore(); } }); }
   for (const f of fxs) { if (f.t < 0) continue; const fxp = f.x + f.y;
     const plano = f.k === 'quemado' || f.k === 'grietas' || f.k === 'onda' || f.k === 'escarcha' || f.k === 'charco' || f.k === 'surco' || f.k === 'garras' || f.k === 'icor' || f.k === 'pulso';
-    if (f.k === 'frascos') { out.push({ prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ prof: fxp + 0.5, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'frascos') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: fxp + 0.5, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
     const prof = plano ? -1e6 + fxp + (f.k === 'quemado' ? 0.4 : f.k === 'charco' ? 0.42 : 0.5) : f.k === 'clavado' ? (f.m ? f.m.x + f.m.y + 0.02 : fxp) : fxp + (f.k === 'estrella' || f.k === 'golpe' || f.k === 'rayo' || f.k === 'raya' ? 1.2 : f.k === 'nube' || f.k === 'lluvia' || f.k === 'columna' ? 0.6 : f.k === 'tuercas' ? 0.3 : 0.1);
-    out.push({ prof, draw: () => dibFx(ctx, f, aP, j) }); }
+    out.push({ ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j) }); }
   // la torreta de relojería (la de la casa no se pinta con el alquimista: render/presencias.ts)
-  for (const tr of j.torretas as any[]) if ((tr.hab ?? 'torreta') === 'torreta') { const tq = tr; out.push({ prof: tr.x + tr.y, draw: () => torreta(ctx, j, tq, aP) }); }
+  for (const tr of j.torretas as any[]) if ((tr.hab ?? 'torreta') === 'torreta') { const tq = tr; out.push({ ax: tr.x, ay: tr.y, prof: tr.x + tr.y, draw: () => torreta(ctx, j, tq, aP) }); }
   // las mejoras que duran
   { const h = j.heroe as any, b = h.buffs ?? {}, hp = h.x + h.y;
     if (b.tonico_hierro && b.tonico_hierro.t < 9000) out.push({ prof: -1e6 + hp + 0.44, draw: () => { const [x0, y0] = aP(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false; const L = LA, a = 0.55; aro(L, Math.round(x0), Math.round(y0), 0.95, 1, PAL.hierro, a * 0.8);
@@ -660,8 +661,9 @@ export function itemsAlquimista(ctx: CanvasRenderingContext2D, j: Juego, aP: AP)
     if (b.panacea_negra && b.panacea_negra.t < 9000) out.push({ prof: -1e6 + hp + 0.43, draw: () => { const [x0, y0] = aP(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false; manchaP(ctx, Math.round(x0), Math.round(y0), 0.75 + 0.06 * Math.sin(tt * 3), PAL.icor.o, 0.6, 3, 0.3); manchaP(ctx, Math.round(x0), Math.round(y0), 0.4, PAL.icor.c, 0.4 + 0.15 * Math.sin(tt * 4), 5, 0.35); ctx.restore(); } });
     for (const [m] of cura) { const mm = m; out.push({ prof: -1e6 + m.x + m.y + 0.43, draw: () => { const [x0, y0] = aP(mm.x, mm.y); ctx.save(); ctx.imageSmoothingEnabled = false; manchaP(ctx, Math.round(x0), Math.round(y0) + 1, 0.5, PAL.miasma.o, 0.55, 7, 0.35); manchaP(ctx, Math.round(x0), Math.round(y0), 0.34, PAL.miasma.c, 0.55, 9, 0.35); ctx.restore(); } }); } }
   // las piezas en franjas de media casilla
-  if (pzs.length) { const cub = new Map<number, Pz[]>(); for (const q of pzs) { if (q.t < 0) continue; const k = Math.round(q.x + q.y); let v = cub.get(k); if (!v) cub.set(k, (v = [])); v.push(q); }
-    for (const [k, v] of cub) out.push({ prof: k + 0.15, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; dibPiezas(ctx, aP, v, tt); ctx.restore(); } }); }
+  if (pzs.length) { const cub = new Map<number, Pz[]>(), fino = !poderesEncima(); // (6 dic: con `fino`, cubetas de media casilla y a lo ancho, cada una con su ancla: bajo_lo_alto.ts)
+    for (const q of pzs) { if (q.t < 0) continue; const k = fino ? Math.round((q.x + q.y) * 2) * 1000 + Math.round((q.x - q.y) * 0.4) : Math.round(q.x + q.y); let v = cub.get(k); if (!v) cub.set(k, (v = [])); v.push(q); }
+    for (const [k, v] of cub) out.push({ ...(fino ? { ax: v[0].x, ay: v[0].y, prof: Math.round((v[0].x + v[0].y) * 2) / 2 + 0.15 } : { prof: k + 0.15 }), draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; dibPiezas(ctx, aP, v, tt); ctx.restore(); } }); }
   const w = window as any; if (w.__medirAlquimista) { w.__alquimistaMs ??= { ms: 0, cuadros: 0 }; w.__alquimistaMs.cuadros++; for (const it of out) { const d = it.draw; it.draw = () => { const t0 = performance.now(); d(); w.__alquimistaMs.ms += performance.now() - t0; }; } }
   return out;
 }

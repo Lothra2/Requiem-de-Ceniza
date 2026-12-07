@@ -20,13 +20,14 @@ import { E } from '../nucleo/lienzo';
 import { chispasLibres } from './energia';
 import { prender, bolaFuego } from './fuego_especial';
 import { Sonido } from '../audio/sonido';
+import { poderesEncima } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, aura, pega, mezcla, pintaMat, type Pal, type Grieta } from './templario';
 import { manoAhora, puntaAhora } from './peso_poder';
 import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
 
 export const arcanistaViva = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__arcanistaVieja; };
 const HABS_A = new Set(['saeta_ignea', 'brasas_saltarinas', 'bola_fuego', 'muro_fuego', 'combustion', 'lanza_magma', 'meteoro', 'sol_negro', 'esquirla', 'armadura_escarcha',
@@ -533,6 +534,8 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 0
   try { dibFx0(ctx, f, aP, j, mitad); } finally { pegaLigero = false; ctx.restore(); if (t0) { const pk = (w.__arcanistaKind ??= {}); pk[f.k] = (pk[f.k] ?? 0) + performance.now() - t0; } }
 }
 let pegaLigero = false;
+/** (6 dic) Solo esos elementos de las lenguas y los cristales (la cubeta de profundidad que se pinta). */
+let soloEl: Set<number> | null = null;
 /** Pegar sin guardar el estado del lienzo (dentro de dibFx ya se guardó una vez). */
 function pegaL(ctx: CanvasRenderingContext2D, s: { c: HTMLCanvasElement; ox: number; oy: number }, x: number, y: number, a: number) {
   if (!pegaLigero) { pega(ctx, s, x, y, a); return; } if (a <= 0.03) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(s.c, Math.round(x - s.ox), Math.round(y - s.oy)); ctx.globalAlpha = 1;
@@ -566,7 +569,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
       L.pinta(ctx); break; }
     case 'llamas': { // lenguas de fuego de pixel que se quedan ardiendo: crecen, arden y se apagan; mitad de atrás y de adelante
       const vive = Math.min(1, t / 0.12) * (u > 0.75 ? Math.max(0, (1 - u) / 0.25) : 1), n = f.pts!.length;
-      for (let i = 0; i < n; i++) { const [dx, dy, k, ret] = f.pts![i]; if (t < ret || (mitad && Math.sign(dy + dx * 0.001 || 1) !== mitad)) continue; const x = px + (dx - dy) * 16, y = py + (dx + dy) * 8, h = (modoB() ? 30 : 22) * k * f.s * vive;
+      for (let i = 0; i < n; i++) { const [dx, dy, k, ret] = f.pts![i]; if (t < ret || (mitad && Math.sign(dy + dx * 0.001 || 1) !== mitad) || (soloEl && !soloEl.has(i))) continue; const x = px + (dx - dy) * 16, y = py + (dx + dy) * 8, h = (modoB() ? 30 : 22) * k * f.s * vive;
         if (f.m?.uno) lengua1(L, Math.round(x), Math.round(y), h * 1.1, Math.round(6 * f.s + k * 2), j.t, f.sem + i * 7, p, Math.min(1, vive * 1.3)); // (la cerca: una lengua sola, más ancha)
         else lengua(L, Math.round(x), Math.round(y), h, Math.round(5 * f.s + k * 2), j.t, f.sem + i * 7, p, Math.min(1, vive * 1.3)); }
       L.pinta(ctx); break; }
@@ -624,7 +627,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
       L.pinta(ctx); break; }
     case 'cristales': { // cristales que crecen del piso, se quedan y se derriten (bajan y gotean); mitad de atrás y de adelante
       const fin = u > 0.7 ? (1 - u) / 0.3 : 1, n = f.pts!.length;
-      for (let i = 0; i < n; i++) { const [dx, dy, al, ret] = f.pts![i]; if (t < ret) continue; if (mitad && Math.sign(dy + dx * 0.001 || 1) !== mitad) continue; const cre = Math.min(1, (t - ret) / 0.12), x = Math.round(px + (dx - dy) * 16), y = Math.round(py + (dx + dy) * 8);
+      for (let i = 0; i < n; i++) { const [dx, dy, al, ret] = f.pts![i]; if (t < ret) continue; if (mitad && Math.sign(dy + dx * 0.001 || 1) !== mitad) continue; if (soloEl && !soloEl.has(i)) continue; const cre = Math.min(1, (t - ret) / 0.12), x = Math.round(px + (dx - dy) * 16), y = Math.round(py + (dx + dy) * 8);
         const h = al * (modoB() ? 1.15 : 1) * cre * (0.35 + 0.65 * fin); cristal(L, x, y, h, Math.max(1, Math.round(h / 7)), p, Math.min(1, 0.4 + fin), (hsh(i, f.sem) - 0.5) * 0.3);
         if (fin < 1 && hsh(i, 5) > 0.5) L.r(x, y + 1, 2, 1, PAL.escarcha.l, (1 - fin) * 0.7); }
       L.pinta(ctx); break; }
@@ -720,11 +723,11 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
   const [hx, hy] = aP(h.x, h.y), pr = h.x + h.y, cab = modoB() ? 86 : 64, t = j.t;
   // las cargas guardadas: tres gemas que giran alrededor del pecho (la de atrás detrás del cuerpo)
   const cs: string[] = h.cargas ?? [];
-  if (cs.length) for (const lado of [-1, 1]) out.push({ prof: pr + lado * 0.3, draw: () => { const L = LA;
+  if (cs.length) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: pr + lado * 0.3, draw: () => { const L = LA;
     cs.forEach((el, i) => { const an = t * 2.4 + (i / cs.length) * 6.2832, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) return; const p = palElem(el), x = Math.round(hx + Math.cos(an) * 17), y = Math.round(hy - cab * 0.55 + sy * 6 + Math.sin(t * 3 + i) * 1.5);
       gema(L, x, y, p, 1); }); L.pinta(ctx); } });
   // la armadura de escarcha: tres astillas de hielo que dan vueltas a la altura del pecho mientras dura
-  if (h.buffs?.armadura_escarcha) for (const lado of [-1, 1]) out.push({ prof: pr + lado * 0.32, draw: () => {
+  if (h.buffs?.armadura_escarcha) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: pr + lado * 0.32, draw: () => {
     for (let i = 0; i < 3; i++) { const an = -t * 1.5 + (i / 3) * 6.2832, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; const tg = Math.atan2(Math.cos(an) * 0.4, -Math.sin(an));
       pega(ctx, spriteGira('astilla', tg, 1.5, PAL.hielo), hx + Math.cos(an) * 26, hy - cab * 0.45 + sy * 10, 0.95); } } });
   // la nube de la Tempestad sobre la cabeza (segunda pasada: con volumen, el borde que rueda, relámpagos adentro y la lluvia debajo)
@@ -732,11 +735,11 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
     // la lluvia y las chispas que caen de la panza hasta el piso alrededor de ella (lo de atrás va antes que ella)
     // la sombra de la nube en el piso (le da peso y altura) y la lluvia de atrás y de adelante
     out.push({ prof: -1e6 + pr + 0.5, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; manchaP(ctx, hx, hy + 2, 3.2, '#0a0c18', 0.22 * k, 77, 0.12); ctx.restore(); } });
-    for (const lado of [-1, 1]) out.push({ prof: pr + lado * 0.5, draw: () => { lluviaNube(LA, hx, hy, cy + 20, t, k, lado, nubeLuz > 0.05); LA.pinta(ctx); } });
-    out.push({ prof: pr + 0.45, draw: () => { const tic = Math.floor(t * 10), luz = nubeLuz > 0.05 ? 1 + (Math.floor(t * 12) % 3) : Math.sin(t * 23) > 0.93 ? 1 + (tic % 3) : 0;
+    for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: pr + lado * 0.5, draw: () => { lluviaNube(LA, hx, hy, cy + 20, t, k, lado, nubeLuz > 0.05); LA.pinta(ctx); } });
+    out.push({ ax: h.x, ay: h.y, prof: pr + 0.45, draw: () => { const tic = Math.floor(t * 10), luz = nubeLuz > 0.05 ? 1 + (Math.floor(t * 12) % 3) : Math.sin(t * 23) > 0.93 ? 1 + (tic % 3) : 0;
       if (!(window as any).__nubeArcaVieja) { nubeGas(ctx, Math.round(hx), Math.round(cy), 2.1, 3, t, Math.min(1, k * 1.2), luz ? 0.8 : 0); return; } // (la nube de gas de render/druida.ts: la de bolas con canto duro se leía de caricatura)
       pega(ctx, nubeImg(tic % 16, luz), Math.round(hx), Math.round(cy), Math.min(1, k * 1.2)); } }); }
-  if (nubeT > 0.01 && vieja2()) out.push({ prof: pr + 0.45, draw: () => { const L = LA, cy = hy - cab - 50, k = nubeT, fl = nubeLuz > 0.05 ? 1 : Math.sin(t * 23) > 0.94 ? 0.5 : 0;
+  if (nubeT > 0.01 && vieja2()) out.push({ ax: h.x, ay: h.y, prof: pr + 0.45, draw: () => { const L = LA, cy = hy - cab - 50, k = nubeT, fl = nubeLuz > 0.05 ? 1 : Math.sin(t * 23) > 0.94 ? 0.5 : 0;
     // tres filas de bocanadas: la de atrás más alta y clara, la del medio, la panza oscura que cuelga; giran despacio
     const filas: [number, number, number, string, string][] = [[-16, 3, 13, '#5a6080', '#8088aa'], [-7, 5, 13, '#3a3e5a', '#5a6080'], [3, 6, 11, '#22253c', '#363a56'], [10, 4, 8, '#14162a', '#22253c']];
     for (const [dy, n, r0, c, cl] of filas) for (let i = 0; i < n; i++) { const ox = (i - (n - 1) / 2) * (r0 * 1.15) + Math.sin(t * 0.7 + i * 1.3 + dy) * 3 + (hsh(i, dy) - 0.5) * 6, r = Math.round(r0 * (0.7 + 0.45 * hsh(i, dy + 9)) * (0.9 + 0.1 * Math.sin(t * 1.1 + i))), ody = Math.round((hsh(dy, i) - 0.5) * 6);
@@ -750,13 +753,13 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
   if (conj) { gemaEl = hb!.elem; gemaT = 0.6; }
   const pt = puntaAhora();
   if (pt && gemaT > 0 && gemaEl && Math.abs(pt.t - j.t) < 0.2) { const p = palElem(gemaEl), k = Math.min(1, gemaT / 0.3), x = Math.round(pt.x), y = Math.round(pt.y);
-    out.push({ prof: pr + 0.36, draw: () => { aura(LB, x, y, 9, 8, p.c, 0.8 * k); LB.pinta(ctx, true); LA.r(x - 1, y - 1, 3, 3, p.l, k); LA.r(x - 2, y, 5, 1, p.c, 0.8 * k); LA.r(x, y - 2, 1, 5, p.c, 0.8 * k); LA.pinta(ctx);
+    out.push({ ax: h.x, ay: h.y, prof: pr + 0.36, draw: () => { aura(LB, x, y, 9, 8, p.c, 0.8 * k); LB.pinta(ctx, true); LA.r(x - 1, y - 1, 3, 3, p.l, k); LA.r(x - 2, y, 5, 1, p.c, 0.8 * k); LA.r(x, y - 2, 1, 5, p.c, 0.8 * k); LA.pinta(ctx);
       if (gemaEl === 'fuego') { lengua(LA, x, y - 1, 6 + 2 * k, 3, t, 3, PAL.fuego, k); LA.pinta(ctx); } } }); }
   // la carga en la mano: lo de cada elemento (lenguas, cristales que se juntan, arcos chicos que chisporrotean)
   const mn = manoAhora();
   if (conj && mn && !h.golpeo && Math.abs(mn.t - j.t) < 0.2 && hb!.tipo !== 'buff') {
     const x0 = Math.round(mn.x), y0 = Math.round(mn.y), k = Math.min(1, h.t / Math.max(0.05, h.golpeEn)), el = hb!.elem;
-    out.push({ prof: pr + 0.38, draw: () => { const L = LA;
+    out.push({ ax: h.x, ay: h.y, prof: pr + 0.38, draw: () => { const L = LA;
       if (el === 'fuego') { for (let i = 0; i < 4; i++) lengua(L, x0 + (i - 1.5) * 3, y0 + 2, (5 + 6 * k) * (i % 2 ? 0.8 : 1), 2, t, i * 5, hb!.id === 'sol_negro' ? PAL.negro : PAL.fuego, 0.6 + 0.4 * k); }
       else if (el === 'frio') { for (let i = 0; i < 5; i++) { const an = t * 4 + (i / 5) * 6.2832, r = 14 * (1 - k) + 4; pega(ctx, spriteGira('astilla', an + Math.PI, 0.6, PAL.hielo), x0 + Math.cos(an) * r, y0 + Math.sin(an) * r * 0.7, 0.5 + 0.5 * k); } }
       else { const tic = Math.floor(t * 24); for (let i = 0; i < 3; i++) { let x = x0, y = y0; const an = hsh(tic, i) * 6.2832, l = 6 + 10 * k; for (let s = 0; s < l; s += 2) { x += Math.cos(an + (hsh(s, tic + i) - 0.5) * 1.6) * 2; y += Math.sin(an + (hsh(s + 3, tic) - 0.5) * 1.6) * 2; L.r(x, y, 1, 1, s < 4 ? PAL.rayo.l : PAL.rayo.c, 0.9); } } }
@@ -865,9 +868,15 @@ export function itemsArcanista(ctx: CanvasRenderingContext2D, j: Juego, aP: AP):
   const out: Item[] = [], hp = j.heroe.x + j.heroe.y;
   for (const f of fxs) { if (f.t < 0 && f.k !== 'llamas' && f.k !== 'cristales') continue; const pr = f.x + f.y;
     const plano = f.k === 'quema' || f.k === 'quemaRayo' || f.k === 'onda' || f.k === 'nova' || f.k === 'grietas' || f.k === 'escarcha' || f.k === 'charco' || f.k === 'sombraCae' || f.k === 'estatica' || (f.k === 'gota' && f.hecho) || (f.k === 'cae' && f.hecho);
-    if (f.k === 'llamas' || f.k === 'cristales') { out.push({ prof: pr - 0.6, draw: () => dibFx(ctx, f, aP, j, -1) }); out.push({ prof: pr + 0.6, draw: () => dibFx(ctx, f, aP, j, 1) }); continue; }
+    // (6 dic) cada lengua y cada cristal con la profundidad de donde nace (de a cubetas): las dos mitades iban con la del centro ±0,6 y
+    // las de un costado se pintaban encima del muro o la casa que tenían delante (bajo_lo_alto.ts, `__poderesEncima`)
+    if ((f.k === 'llamas' || f.k === 'cristales') && !poderesEncima() && f.pts) { const cub = new Map<number, { x: number; y: number; s: Set<number> }>();
+      f.pts.forEach((q, i) => { const k = Math.round((q[0] + q[1]) * 2) * 1000 + Math.round((q[0] - q[1]) * 0.7); let c = cub.get(k); if (!c) cub.set(k, c = { x: f.x + q[0], y: f.y + q[1], s: new Set() }); c.s.add(i); });
+      for (const c of cub.values()) out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + 0.05, draw: () => { soloEl = c.s; try { dibFx(ctx, f, aP, j, 0); } finally { soloEl = null; } } });
+      continue; }
+    if (f.k === 'llamas' || f.k === 'cristales') { out.push({ ax: f.x, ay: f.y, prof: pr - 0.6, draw: () => dibFx(ctx, f, aP, j, -1) }); out.push({ ax: f.x, ay: f.y, prof: pr + 0.6, draw: () => dibFx(ctx, f, aP, j, 1) }); continue; }
     const prof = plano ? -1e6 + pr + 0.6 : f.k === 'sepulcro' ? (f.m ? f.m.x + f.m.y : pr) + 0.08 : f.k === 'prisma' || (f.k === 'estallido' && f.m) ? hp + 0.4 : f.k === 'niebla' ? pr + 0.9 : pr + 0.3;
-    out.push({ prof, draw: () => dibFx(ctx, f, aP, j) }); }
+    out.push({ ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j) }); }
   for (const it of out) { const d = it.draw; it.draw = () => { try { d(); } catch (e) { console.warn('arcanista', e); } }; }
   if (j.heroe.d.clase === 'arcanista') itemsEnCurso(ctx, j, aP, out);
   const w = window as any; if (w.__medirArcanista) { w.__arcanistaMs ??= { ms: 0, cuadros: 0 }; w.__arcanistaMs.cuadros++; for (const it of out) { const d = it.draw; it.draw = () => { const t0 = performance.now(); d(); w.__arcanistaMs.ms += performance.now() - t0; }; } }

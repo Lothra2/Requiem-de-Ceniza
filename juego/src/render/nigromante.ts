@@ -16,12 +16,13 @@
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
+import { poderesEncima, cubetasPts } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, pega, mezcla, pintaMat, type Pal, type Grieta } from './templario';
 import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
 
 export const nigromanteVivo = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__nigromanteVieja; };
 const HABS_N = new Set(['lanza_hueso', 'armadura_hueso', 'dientes_tumba', 'explosion_cadaver', 'jaula_costillas', 'espiral_huesos', 'cosecha_osario', 'lamento_osario',
@@ -427,6 +428,8 @@ function hoyo(ctx: CanvasRenderingContext2D, px: number, py: number, r: number, 
     mancha(L, cx, cy, rq * 0.92, '#060406', 1, sem + 5, 0.25); mancha(L, cx, cy + 2, rq * 0.5, p === PAL.tierra ? PAL.alma.e : p.e, 0.8, sem + 7, 0.3);
     for (let i = 0; i < 10; i++) { const an = (i / 10) * 6.2832 + hsh(sem, i), xx = cx + Math.cos(an) * rx(rq) * 1.12, yy = cy + Math.sin(an) * ry(rq) * 1.12; L.r(xx - 2, yy - 2, 4, 3, PAL.tierra.o, 0.9); L.r(xx - 1, yy - 2, 3, 2, i % 2 ? PAL.tierra.l : PAL.tierra.c, 1); } }), px, py, a);
 }
+/** (6 dic) Solo esas púas (la cubeta de profundidad que se pinta). */
+let soloEl: Set<number> | null = null;
 function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 0) {
   ctx.save(); ctx.imageSmoothingEnabled = false; pegaLigero = true; const w = window as any, t0 = w.__medirNigromante ? performance.now() : 0;
   try { dibFx0(ctx, f, aP, j, parte); } finally { pegaLigero = false; ctx.restore(); if (t0) { const pk = (w.__nigromanteKind ??= {}); pk[f.k] = (pk[f.k] ?? 0) + performance.now() - t0; } }
@@ -437,7 +440,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
     case 'puas': { // las púas de hueso: brotan de golpe (con su anillo de tierra), se quedan y se hunden
       const pts = f.pts ?? []; const orden = pts.map((q, i) => [q[1] + q[0], i]).sort((a, b) => a[0] - b[0]);
       // (parte 1: las de atrás del centro, 2: las de adelante; 0: todas)
-      for (const [, i] of orden) { const q = pts[i]; if (parte === 1 && q[0] + q[1] > 0) continue; if (parte === 2 && q[0] + q[1] <= 0) continue;
+      for (const [, i] of orden) { const q = pts[i]; if (parte === 1 && q[0] + q[1] > 0) continue; if (parte === 2 && q[0] + q[1] <= 0) continue; if (soloEl && !soloEl.has(i)) continue;
         const tt = t - q[3]; if (tt < 0) continue; const sale = Math.min(1, tt / 0.09), se = f.d - t < 0.5 ? Math.max(0, (f.d - t) / 0.5) : 1, h = q[2] * (sale < 1 ? sale * 1.15 : 1) * (0.35 + 0.65 * se);
         const x = px + (q[0] - q[1]) * 16, y = py + (q[0] + q[1]) * 8;
         if (tt < 0.2) { L.r(x - 5, y, 10, 2, PAL.tierra.l, 0.7 * (1 - tt / 0.2)); L.r(x - 3, y - 1, 6, 1, PAL.tierra.c, 0.8 * (1 - tt / 0.2)); }
@@ -560,20 +563,24 @@ export function itemsNigromante(ctx: CanvasRenderingContext2D, j: Juego, aP: AP)
   const out: Item[] = [];
   for (const f of fxs) { if (f.t < 0 && f.k !== 'puas') continue;
     const fxp = f.m && f.k === 'jaula' ? f.m.x + f.m.y : f.x + f.y;
-    if (f.k === 'puas') { out.push({ prof: fxp - 0.02, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ prof: fxp + (f.r ?? 1) * 0.9, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
-    if (f.k === 'jaula') { out.push({ prof: fxp - 0.04, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ prof: fxp + 0.06, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    // (6 dic) cada púa con la profundidad de donde brota (de a cubetas): la mitad de adelante iba con la del centro más 0,9 del radio
+    // y las de un costado se pintaban encima del muro o la casa que tenían delante (bajo_lo_alto.ts, `__poderesEncima`)
+    if (f.k === 'puas' && f.pts && !poderesEncima()) { cubetasPts(f.x, f.y, f.pts, out, (s) => () => { soloEl = s; try { dibFx(ctx, f, aP, j, 0); } finally { soloEl = null; } }); continue; }
+    if (f.k === 'puas') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.02, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: fxp + (f.r ?? 1) * 0.9, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'jaula') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.04, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: fxp + 0.06, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
     const plano = f.k === 'sigilo' || f.k === 'rayas' || f.k === 'charco' || f.k === 'grietas' || f.k === 'onda' || f.k === 'astillasPiso' || f.k === 'hoyo';
-    out.push({ prof: plano ? -1e6 + fxp + (f.k === 'hoyo' ? 0.7 : 0.5) : fxp + (f.k === 'mano' ? 0.02 : f.k === 'tajoHueso' ? 0.3 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
+    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + fxp + (f.k === 'hoyo' ? 0.7 : 0.5) : fxp + (f.k === 'mano' ? 0.02 : f.k === 'tajoHueso' ? 0.3 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
   }
   // las piezas en franjas de media casilla
-  if (pzs.length) { const cub = new Map<number, Pz[]>(); for (const q of pzs) { if (q.t < 0) continue; const k = Math.round(q.x + q.y); let v = cub.get(k); if (!v) cub.set(k, (v = [])); v.push(q); }
-    for (const [k, v] of cub) out.push({ prof: k + 0.15, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; dibPiezas(ctx, aP, v); ctx.restore(); } }); }
+  if (pzs.length) { const cub = new Map<number, Pz[]>(), fino = !poderesEncima(); // (6 dic: con `fino`, cubetas de media casilla y a lo ancho, cada una con su ancla: bajo_lo_alto.ts)
+    for (const q of pzs) { if (q.t < 0) continue; const k = fino ? Math.round((q.x + q.y) * 2) * 1000 + Math.round((q.x - q.y) * 0.4) : Math.round(q.x + q.y); let v = cub.get(k); if (!v) cub.set(k, (v = [])); v.push(q); }
+    for (const [k, v] of cub) out.push({ ...(fino ? { ax: v[0].x, ay: v[0].y, prof: Math.round((v[0].x + v[0].y) * 2) / 2 + 0.15 } : { prof: k + 0.15 }), draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; dibPiezas(ctx, aP, v); ctx.restore(); } }); }
   // las marcas de las maldiciones sobre cada maldito
   for (const [m, mk] of marcas) { const id = mk.id === 'jaula_costillas' ? null : mk.id; if (!id || m.muerto) continue;
     // (el aro de su color a los pies: de lejos se sabe quién está maldito y con qué)
     out.push({ prof: -1e6 + m.x + m.y + 0.45, draw: () => { const [x0, y0] = aP(m.x, m.y), p = PAL[id] ?? PAL.alma, ap = Math.min(1, (j.t - mk.t0) / 0.2) * Math.min(1, (mk.hasta - j.t) / 0.4), rr = 0.42 * Math.max(0.8, Math.min(1.8, m.escala ?? 1));
       ctx.save(); ctx.imageSmoothingEnabled = false; pegaL(ctx, hornea(`ap|${id}|${rr}`, 50, 26, 25, 13, (L, cx, cy) => { anillo(L, cx, cy, rr, 2, p.o, 0.8, 1); anillo(L, cx, cy, rr, 1, p.c, 0.95); }), Math.round(x0), Math.round(y0), ap * (0.75 + 0.25 * Math.sin(j.t * 4 + m.id))); ctx.restore(); } });
-    out.push({ prof: m.x + m.y + 0.08, draw: () => { const [x0, y0] = aP(m.x, m.y), ed = j.t - mk.t0, ap = Math.min(1, ed / 0.2), se = Math.min(1, (mk.hasta - j.t) / 0.4), esc = E.tactil ? 2 : 2, g = glifoImg(id, esc); if (!g) return;
+    out.push({ ax: m.x, ay: m.y, prof: m.x + m.y + 0.08, draw: () => { const [x0, y0] = aP(m.x, m.y), ed = j.t - mk.t0, ap = Math.min(1, ed / 0.2), se = Math.min(1, (mk.hasta - j.t) / 0.4), esc = E.tactil ? 2 : 2, g = glifoImg(id, esc); if (!g) return;
       const y = Math.round(y0 - altoCuerpo(m) - 10 - Math.round(Math.sin(j.t * 3 + m.id) * 1.5) - (ap < 1 ? (1 - ap) * 8 : 0)), x = Math.round(x0);
       ctx.save(); ctx.imageSmoothingEnabled = false;
       // (el velo oscuro detrás: la marca se lee sobre la arena y sobre la nieve)

@@ -17,7 +17,7 @@ import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
 interface PalA { o: string; c: string; l: string; rgb: RGB }
 
 // (los filos no pasan de 224 en ningún canal: nada de esto cuenta como blanco)
@@ -221,12 +221,12 @@ export function itemsAuraGrande(ctx: CanvasRenderingContext2D, j: Juego, aP: AP,
   medir(0, 1);
   out.push({ prof: -1e6 + h.x + h.y + 0.605, draw: () => { const t0 = performance.now(); dibSello(ctx, j, id, r, aP, t, viva); medir(performance.now() - t0, 0, 'sello'); } });
   const kd = luzDia(), mide = !!(window as any).__medirAura;
-  for (const q of pts) out.push({ prof: q.x + q.y + 0.06, draw: mide ? () => { const t0 = performance.now(); dibPt(ctx, q, p, aP, kd); medir(performance.now() - t0, 0, 'pts'); } : () => dibPt(ctx, q, p, aP, kd) });
+  for (const q of pts) out.push({ ax: q.x, ay: q.y, prof: q.x + q.y + 0.06, draw: mide ? () => { const t0 = performance.now(); dibPt(ctx, q, p, aP, kd); medir(performance.now() - t0, 0, 'pts'); } : () => dibPt(ctx, q, p, aP, kd) });
   // la marca sobre los aliados adentro (la sentencia es contra los enemigos: su grillete lo pone templario.ts)
   if (id !== 'aura_conviccion') {
     const al = (j.monstruos as any[]).filter((m) => m.dueno && !m.muerto && Math.hypot(m.x - h.x, m.y - h.y) <= r).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)).slice(0, E.tactil ? 3 : 6);
     const g = GL[id];
-    for (const m of al) out.push({ prof: m.x + m.y + 0.3, draw: () => { const t0 = performance.now(), [mx, my] = aP(m.x, m.y), z = Math.round(46 * (m.escala ?? 1) * (W_A().__modoAnim === 'b' ? 1.3 : 1) + 10 + Math.sin(t * 2.4 + m.id) * 1.5); // (los cuerpos del B son más altos)
+    for (const m of al) out.push({ ax: m.x, ay: m.y, prof: m.x + m.y + 0.3, draw: () => { const t0 = performance.now(), [mx, my] = aP(m.x, m.y), z = Math.round(46 * (m.escala ?? 1) * (W_A().__modoAnim === 'b' ? 1.3 : 1) + 10 + Math.sin(t * 2.4 + m.id) * 1.5); // (los cuerpos del B son más altos)
       const x0 = Math.round(mx) - 3, y0 = Math.round(my) - z;
       for (let yy = 0; yy < 7; yy++) for (let xx = 0; xx < 7; xx++) if (g[yy][xx] === '#') { pt(p.o, x0 + xx + 1, y0 + yy + 1); pt(p.o, x0 + xx - 1, y0 + yy); }
       for (let yy = 0; yy < 7; yy++) for (let xx = 0; xx < 7; xx++) if (g[yy][xx] === '#') pt(yy < 2 ? p.l : p.c, x0 + xx, y0 + yy);

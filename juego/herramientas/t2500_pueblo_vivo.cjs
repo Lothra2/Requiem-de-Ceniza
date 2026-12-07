@@ -33,6 +33,8 @@ let fallas = 0; const ok = (n, c, x = '') => { console.log((c ? 'ok   ' : 'FALLA
     // 24 s de muestras cada 0,25 s: dónde está cada uno, qué hace y si pisa algo
     const muestras = await p.evaluate(async () => { const out = []; for (let i = 0; i < 96; i++) { const t0 = window.__juego().t, r0 = performance.now(); while (window.__juego().t - t0 < 0.25 && performance.now() - r0 < 2000) await new Promise((r) => setTimeout(r, 30)); const j = window.__juego(), z = j.zona; out.push(window.__pueblo().map((n) => ({ ...n, bloq: z.bloq[Math.floor(n.y) * z.W + Math.floor(n.x)] }))); } return out; });
     const ids = muestras[0].map((n) => n.id);
+    // (el pueblo grande, 7 dic 2026: todo está 1,7 veces más lejos, la ruta también)
+    const K = await p.evaluate(() => (window.__juego().zona.objetos.some((o) => /_g$/.test(o.id)) ? 1.7 : 1));
     for (const id of ids) {
       const s = muestras.map((m) => m.find((n) => n.id === id)).filter(Boolean);
       const of = s[0].oficio, ruta = s[0].ruta;
@@ -45,7 +47,7 @@ let fallas = 0; const ok = (n, c, x = '') => { console.log((c ? 'ok   ' : 'FALLA
       ok(`${zid} ${id} no pisa nada`, pisa === 0, `${pisa} muestras sobre algo`);
       if (ANTES) continue;
       if (of) ok(`${zid} ${id} trabaja (${of})`, s.filter((n) => n.acc === of).length > s.length * 0.7, accs);
-      if (ruta) { ok(`${zid} ${id} camina`, anda > 10 && pasos > 6, `anda ${anda}/${s.length}, ${pasos.toFixed(1)} celdas`); ok(`${zid} ${id} no se va lejos`, Math.max(x1 - x0, y1 - y0) < 17, `caja ${Math.max(x1 - x0, y1 - y0).toFixed(1)}`); }
+      if (ruta) { ok(`${zid} ${id} camina`, anda > 10 && pasos > 6, `anda ${anda}/${s.length}, ${pasos.toFixed(1)} celdas`); ok(`${zid} ${id} no se va lejos`, Math.max(x1 - x0, y1 - y0) < 17 * K, `caja ${Math.max(x1 - x0, y1 - y0).toFixed(1)}`); }
       if (!of && !ruta && !ANTES) console.log(`     ${zid} ${id}: en su reposo`);
     }
     // ¿tiene cada pueblo quien camine?

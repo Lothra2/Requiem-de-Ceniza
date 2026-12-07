@@ -1,5 +1,4 @@
-import { registrar, type Arma, type Pieza, type V3, type Tema } from '../objeto';
-import { escalarPueblo } from './escala_pueblo';
+import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 
 // El campamento: empalizada, portón y torre, carpas y pabellón, fogata y asador, carretas, cajas, sacos y heno,
 // estandartes, muñeco de práctica, armero, fuente, herrería, baúl, leña, puente y bote.
@@ -205,122 +204,98 @@ registrar(
   },
 );
 
-/** La carpa de dos aguas. `P` cambia las medidas: la de siempre y la alta del pueblo del B (`camp_carpa_alta`). */
-const CARPA = { L: 19, W: 15, H: 28, puerta: 0.74, sx: 28, sy: 22, costuras: [-9, 0, 9] };
-function armarCarpa(v: string, a: Arma, P = CARPA): Pieza[] {
-  const ps: Pieza[] = [];
-  suelo(a, ps, P.sx, P.sy, 3);
-  const A = girado(a, 90 + (a.r() - 0.5) * 10);
-  const { L, W, H } = P, m = v === 'remendada' ? 'tela' : 'tela_verde';
-  ps.push(A.poliedro([[-L, -W, 0], [L, -W, 0], [-L, W, 0], [L, W, 0], [-L, 0, H], [L, 0, H]], { mat: m }));
-  // costuras y la cumbrera
-  for (const x of P.costuras) ps.push(A.poliedro([[x - 0.5, -W - 0.3, 0], [x + 0.5, -W - 0.3, 0], [x - 0.5, W + 0.3, 0], [x + 0.5, W + 0.3, 0], [x - 0.5, 0, H + 0.3], [x + 0.5, 0, H + 0.3]], { mat: m, tono: -0.12 }));
-  ps.push(A.palo([-L - 3, 0, H], [L + 3, 0, H], 1, { mat: 'madera' }));
-  for (const s of [-1, 1]) ps.push(A.palo([s * (L + 1), 0, 0], [s * (L + 1), 0, H + 2], 1, { mat: 'madera' }));
-  if (v === 'remendada') {
-    ps.push(A.poliedro([[-6, -(W * 0.5 - 0.2), H * 0.45], [2, -(W * 0.5 - 0.2), H * 0.45], [-6, -(W * 0.25), H * 0.75], [2, -(W * 0.25), H * 0.75], [-6, -(W * 0.5 + 0.8), H * 0.5], [2, -(W * 0.25 + 1), H * 0.78]], { mat: 'tela_roja', tono: -0.1 }));
-    ps.push(A.poliedro([[8, -(W * 0.75 - 0.2), H * 0.2], [13, -(W * 0.75 - 0.2), H * 0.2], [8, -(W * 0.55), H * 0.42], [13, -(W * 0.55), H * 0.42], [8, -(W * 0.75 + 0.8), H * 0.25], [13, -(W * 0.55 + 1), H * 0.46]], { mat: 'cuero' }));
-  }
-  if (v === 'abierta') {
-    // la puerta en el extremo +x: un triángulo oscuro y las alas recogidas
-    ps.push(A.poliedro([[L + 1, -W * 0.72, 0], [L + 1, W * 0.72, 0], [L + 1, 0, H * P.puerta], [L - 3, -W * 0.72, 0], [L - 3, W * 0.72, 0], [L - 3, 0, H * P.puerta]], { mat: m, resta: true }));
-    ps.push(A.poliedro([[L - 3, -W * 0.72, 0], [L - 3, W * 0.72, 0], [L - 3, 0, H * P.puerta], [L - 2, -W * 0.72, 0], [L - 2, W * 0.72, 0], [L - 2, 0, H * P.puerta]], { mat: 'negro' }));
-    for (const s of [-1, 1]) ps.push(A.poliedro([[L + 0.5, s * W * 0.72, 0], [L + 2.5, s * W * 0.75, 0], [L + 0.5, s * W * 0.2, H * P.puerta], [L + 2.5, s * W * 0.3, H * 0.5]], { mat: m, tono: 0.08 }));
-    ps.push(A.caja(L + 8, 3, 0, 8, 5, 0.8, { mat: 'tela', giro: 20 }));
-  }
-  // vientos con estacas
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) ps.push(A.palo([sx * (L + 2), 0, H], [sx * (L + 9), sy * 7, 0], 0.5, { mat: 'cuerda' }), A.caja(sx * (L + 9), sy * 7, 0, 1.4, 1.4, 3, { mat: 'madera' }));
-  return ps;
-}
-
-/** La carpa redonda. `P`: la de siempre y la alta del pueblo del B (`camp_carpa_grande_alta`), con pared y puerta a la altura de la gente. */
-const CARPA_GRANDE = { R: 26, M: 20, C: 32, Pu: 17, an: 10, suelo: 38 };
-function armarCarpaGrande(v: string, a: Arma, P = CARPA_GRANDE): Pieza[] {
-  const ps: Pieza[] = [];
-  suelo(a, ps, P.suelo, P.suelo, 4);
-  const { R, M, C, Pu } = P, m = 'tela';
-  ps.push(a.cilindro(0, 0, 0, R, M, { mat: m, r1: R - 1 }));
-  ps.push(a.cilindro(0, 0, M - 1, R + 3, C, { mat: m, r1: 2.5, tono: 0.04 }));
-  ps.push(a.cilindro(0, 0, M - 2, R + 3.2, 3, { mat: 'tela_roja', r1: R + 2.6 }));
-  for (let i = 0; i < 10; i++) { const ang = (i / 10) * Math.PI * 2; ps.push(a.palo([Math.cos(ang) * (R + 2.9), Math.sin(ang) * (R + 2.9), M - 0.5], [Math.cos(ang) * 2.4, Math.sin(ang) * 2.4, M + C - 1.5], 0.8, { mat: m, tono: -0.12 })); }
-  ps.push(a.palo([0, 0, M + C - 4], [0, 0, M + C + 10], 1.4, { mat: 'madera' }), a.caja(0.6, -0.6, M + C + 4, 9, 0.8, 5, { mat: 'tela_roja', giro: -45 }));
-  if (v === 'abierta') {
-    ps.push(a.caja((R - 2) * 0.707, (R - 2) * 0.707, 0, P.an, P.an + 2, Pu, { mat: m, giro: 45, resta: true }));
-    ps.push(a.cilindro(0, 0, 0, R - 4, Pu, { mat: 'negro' }));
-    for (const s of [-1, 1]) ps.push(a.poliedro([[R * 0.707 + s * 4.4 * 0.707, R * 0.707 - s * 4.4 * 0.707, 0], [R * 0.707 + s * 7.5 * 0.707 + 1.5, R * 0.707 - s * 7.5 * 0.707 + 1.5, 0], [R * 0.707 + s * 4.6 * 0.707, R * 0.707 - s * 4.6 * 0.707, Pu], [R * 0.707 + s * 6 * 0.707 + 1.4, R * 0.707 - s * 6 * 0.707 + 1.4, Pu - 2]], { mat: m, tono: 0.1 }));
-  } else ps.push(a.caja(R * 0.707 + 0.2, R * 0.707 + 0.2, 0, 1, 1, Pu, { mat: m, giro: 45, tono: -0.2 }));
-  for (let i = 0; i < 6; i++) { const ang = (i / 6) * Math.PI * 2 + 0.3; ps.push(a.palo([Math.cos(ang) * (R + 2), Math.sin(ang) * (R + 2), M + 1], [Math.cos(ang) * (R + 10), Math.sin(ang) * (R + 10), 0], 0.5, { mat: 'cuerda' })); }
-  return ps;
-}
-
-/** El pabellón del capitán. `P`: el de siempre y el alto del pueblo del B (`camp_pabellon_alta`). */
-const PABELLON = { L: 34, W: 26, H: 30, techo: 28, puerta: 24, ancho: 18, poste: 14, sx: 50, sy: 42 };
-function armarPabellon(v: string, a: Arma, P = PABELLON): Pieza[] {
-  const ps: Pieza[] = [];
-  suelo(a, ps, P.sx, P.sy, 5);
-  const { L, W, H } = P, T = P.techo, Pu = P.puerta, PA = P.ancho;
-  ps.push(a.caja(0, 0, 0, L * 2, W * 2, H, { mat: 'tela_roja' }));
-  // rayas en las dos caras que se ven
-  for (let i = -3; i <= 3; i++) ps.push(a.caja(i * 9.5, W + 0.1, 0, 4.5, 0.6, H, { mat: 'tela', tono: -0.05 }));
-  for (let i = -2; i <= 2; i++) ps.push(a.caja(L + 0.1, i * 10, 0, 0.6, 4.5, H, { mat: 'tela', tono: -0.05 }));
-  // techo a cuatro aguas con faldón
-  ps.push(a.poliedro([[-L - 4, -W - 4, H - 2], [L + 4, -W - 4, H - 2], [L + 4, W + 4, H - 2], [-L - 4, W + 4, H - 2], [-L + 12, 0, H + T], [L - 12, 0, H + T]], { mat: 'tela_roja', tono: 0.06 }));
-  ps.push(a.caja(0, 0, H - 6, L * 2 + 8.4, W * 2 + 8.4, 4.5, { mat: 'tela' }));
-  for (let i = 0; i < 10; i++) {
-    const t = -L - 1 + i * ((2 * L + 2) / 9);
-    ps.push(a.elipsoide(t, W + 4.2, H - 6, 2.6, 0.8, 2.2, { mat: 'tela' }));
-    if (i < 8) ps.push(a.elipsoide(L + 4.2, -W + 1 + i * ((2 * W - 2) / 7), H - 6, 0.8, 2.6, 2.2, { mat: 'tela' }));
-  }
-  ps.push(a.caja(0, 0, H - 2.2, L * 2 + 8.6, W * 2 + 8.6, 1, { mat: 'oro', tono: -0.15 }));
-  // mástiles con banderines en la cumbrera
-  for (const s of [-1, 1]) {
-    ps.push(a.palo([s * (L - 12), 0, H + T - 2], [s * (L - 12), 0, H + T + 16], 1.1, { mat: 'madera' }), a.esfera(s * (L - 12), 0, H + T + 16.5, 1.6, { mat: 'oro' }));
-    ps.push(a.poliedro([[s * (L - 12) + 0.8, -0.8, H + T + 14], [s * (L - 12) + 0.8, -0.8, H + T + 7], [s * (L - 12) + 10, -10, H + T + 11], [s * (L - 12) + 1.5, -0.1, H + T + 14], [s * (L - 12) + 1.5, -0.1, H + T + 7], [s * (L - 12) + 10.6, -9.4, H + T + 11]], { mat: 'tela_azul' }));
-  }
-  // entrada al frente (+y)
-  if (v === 'abierto') {
-    ps.push(a.caja(0, W, 0, PA, 6, Pu, { mat: 'tela_roja', resta: true }), a.caja(0, W - 2.6, 0, PA, 1, Pu, { mat: 'negro' }));
-    for (const s of [-1, 1]) ps.push(a.poliedro([[s * (PA / 2), W + 0.5, 0], [s * (PA / 2 + 4), W + 2.5, 0], [s * (PA / 2), W + 0.5, Pu], [s * (PA / 2 + 2), W + 1.5, Pu - 2], [s * (PA / 2 - 2), W + 0.5, Pu]], { mat: 'tela_roja', tono: 0.1 }));
-    ps.push(a.caja(0, W + 11, 0, 20, 18, 0.6, { mat: 'tela_morada' }), a.caja(0, W + 11, 0.2, 16, 14, 0.6, { mat: 'tela_roja', tono: -0.1 }));
-  } else {
-    ps.push(a.caja(0, W + 0.1, 0, PA, 0.8, Pu, { mat: 'tela_roja', tono: -0.08 }), a.caja(0, W + 0.4, 0, 1, 0.8, Pu, { mat: 'negro' }));
-  }
-  for (const s of [-1, 1]) {
-    ps.push(a.palo([s * P.poste, W + 6, 0], [s * P.poste, W + 6, H], 1.2, { mat: 'madera' }));
-    ps.push(a.cilindro(s * P.poste, W + 6, H, 2.4, 2.5, { mat: 'hierro', r1: 3 }));
-    ps.push(a.caja(s * P.poste, W + 7.5, H - 14, 7, 0.8, 11, { mat: 'tela_azul' }), a.caja(s * P.poste, W + 7.9, H - 11, 2.5, 0.6, 4, { mat: 'oro', tono: -0.1 }));
-  }
-  // vientos
-  for (const [x, y] of [[-L - 4, W + 4], [L + 4, W + 4], [L + 4, -W - 4], [-L - 4, -W - 4]]) ps.push(a.palo([x, y, H - 2], [x * 1.25, y * 1.3, 0], 0.5, { mat: 'cuerda' }));
-  return ps;
-}
-
 // ------------------------------------------------------------------ carpas y pabellón
 registrar(
   {
     id: 'camp_carpa', nombre: ['Carpa', 'Tent'], tema: 'campamento', variantes: ['cerrada', 'abierta', 'remendada'], huella: [2, 3], bloquea: true,
-    armar: (v, _f, a) => armarCarpa(v, a),
+    armar: (v, _f, a) => {
+      const ps: Pieza[] = [];
+      suelo(a, ps, 28, 22, 3);
+      const A = girado(a, 90 + (a.r() - 0.5) * 10);
+      const L = 19, W = 15, H = 28, m = v === 'remendada' ? 'tela' : 'tela_verde';
+      ps.push(A.poliedro([[-L, -W, 0], [L, -W, 0], [-L, W, 0], [L, W, 0], [-L, 0, H], [L, 0, H]], { mat: m }));
+      // costuras y la cumbrera
+      for (const x of [-9, 0, 9]) ps.push(A.poliedro([[x - 0.5, -W - 0.3, 0], [x + 0.5, -W - 0.3, 0], [x - 0.5, W + 0.3, 0], [x + 0.5, W + 0.3, 0], [x - 0.5, 0, H + 0.3], [x + 0.5, 0, H + 0.3]], { mat: m, tono: -0.12 }));
+      ps.push(A.palo([-L - 3, 0, H], [L + 3, 0, H], 1, { mat: 'madera' }));
+      for (const s of [-1, 1]) ps.push(A.palo([s * (L + 1), 0, 0], [s * (L + 1), 0, H + 2], 1, { mat: 'madera' }));
+      if (v === 'remendada') {
+        ps.push(A.poliedro([[-6, -(W * 0.5 - 0.2), H * 0.45], [2, -(W * 0.5 - 0.2), H * 0.45], [-6, -(W * 0.25), H * 0.75], [2, -(W * 0.25), H * 0.75], [-6, -(W * 0.5 + 0.8), H * 0.5], [2, -(W * 0.25 + 1), H * 0.78]], { mat: 'tela_roja', tono: -0.1 }));
+        ps.push(A.poliedro([[8, -(W * 0.75 - 0.2), H * 0.2], [13, -(W * 0.75 - 0.2), H * 0.2], [8, -(W * 0.55), H * 0.42], [13, -(W * 0.55), H * 0.42], [8, -(W * 0.75 + 0.8), H * 0.25], [13, -(W * 0.55 + 1), H * 0.46]], { mat: 'cuero' }));
+      }
+      if (v === 'abierta') {
+        // la puerta en el extremo +x: un triángulo oscuro y las alas recogidas
+        ps.push(A.poliedro([[L + 1, -W * 0.72, 0], [L + 1, W * 0.72, 0], [L + 1, 0, H * 0.74], [L - 3, -W * 0.72, 0], [L - 3, W * 0.72, 0], [L - 3, 0, H * 0.74]], { mat: m, resta: true }));
+        ps.push(A.poliedro([[L - 3, -W * 0.72, 0], [L - 3, W * 0.72, 0], [L - 3, 0, H * 0.74], [L - 2, -W * 0.72, 0], [L - 2, W * 0.72, 0], [L - 2, 0, H * 0.74]], { mat: 'negro' }));
+        for (const s of [-1, 1]) ps.push(A.poliedro([[L + 0.5, s * W * 0.72, 0], [L + 2.5, s * W * 0.75, 0], [L + 0.5, s * W * 0.2, H * 0.74], [L + 2.5, s * W * 0.3, H * 0.5]], { mat: m, tono: 0.08 }));
+        ps.push(A.caja(L + 8, 3, 0, 8, 5, 0.8, { mat: 'tela', giro: 20 }));
+      }
+      // vientos con estacas
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) ps.push(A.palo([sx * (L + 2), 0, H], [sx * (L + 9), sy * 7, 0], 0.5, { mat: 'cuerda' }), A.caja(sx * (L + 9), sy * 7, 0, 1.4, 1.4, 3, { mat: 'madera' }));
+      return ps;
+    },
   },
   {
     id: 'camp_carpa_grande', nombre: ['Carpa redonda', 'Round tent'], tema: 'campamento', variantes: ['cerrada', 'abierta'], huella: [4, 4], bloquea: true,
-    armar: (v, _f, a) => armarCarpaGrande(v, a),
+    armar: (v, _f, a) => {
+      const ps: Pieza[] = [];
+      suelo(a, ps, 38, 38, 4);
+      const R = 26, m = 'tela';
+      ps.push(a.cilindro(0, 0, 0, R, 20, { mat: m, r1: R - 1 }));
+      ps.push(a.cilindro(0, 0, 19, R + 3, 32, { mat: m, r1: 2.5, tono: 0.04 }));
+      ps.push(a.cilindro(0, 0, 18, R + 3.2, 3, { mat: 'tela_roja', r1: R + 2.6 }));
+      for (let i = 0; i < 10; i++) { const ang = (i / 10) * Math.PI * 2; ps.push(a.palo([Math.cos(ang) * (R + 2.9), Math.sin(ang) * (R + 2.9), 19.5], [Math.cos(ang) * 2.4, Math.sin(ang) * 2.4, 50.5], 0.8, { mat: m, tono: -0.12 })); }
+      ps.push(a.palo([0, 0, 48], [0, 0, 62], 1.4, { mat: 'madera' }), a.caja(0.6, -0.6, 56, 9, 0.8, 5, { mat: 'tela_roja', giro: -45 }));
+      if (v === 'abierta') {
+        ps.push(a.caja((R - 2) * 0.707, (R - 2) * 0.707, 0, 10, 12, 17, { mat: m, giro: 45, resta: true }));
+        ps.push(a.cilindro(0, 0, 0, R - 4, 17, { mat: 'negro' }));
+        for (const s of [-1, 1]) ps.push(a.poliedro([[R * 0.707 + s * 4.4 * 0.707, R * 0.707 - s * 4.4 * 0.707, 0], [R * 0.707 + s * 7.5 * 0.707 + 1.5, R * 0.707 - s * 7.5 * 0.707 + 1.5, 0], [R * 0.707 + s * 4.6 * 0.707, R * 0.707 - s * 4.6 * 0.707, 17], [R * 0.707 + s * 6 * 0.707 + 1.4, R * 0.707 - s * 6 * 0.707 + 1.4, 15]], { mat: m, tono: 0.1 }));
+      } else ps.push(a.caja(R * 0.707 + 0.2, R * 0.707 + 0.2, 0, 1, 1, 17, { mat: m, giro: 45, tono: -0.2 }));
+      for (let i = 0; i < 6; i++) { const ang = (i / 6) * Math.PI * 2 + 0.3; ps.push(a.palo([Math.cos(ang) * (R + 2), Math.sin(ang) * (R + 2), 21], [Math.cos(ang) * (R + 10), Math.sin(ang) * (R + 10), 0], 0.5, { mat: 'cuerda' })); }
+      return ps;
+    },
   },
   {
     id: 'camp_pabellon', nombre: ['Pabellón del capitán', 'Commander pavilion'], tema: 'campamento', variantes: ['cerrado', 'abierto'], huella: [5, 4], bloquea: true,
-    armar: (v, _f, a) => armarPabellon(v, a),
+    armar: (v, _f, a) => {
+      const ps: Pieza[] = [];
+      suelo(a, ps, 50, 42, 5);
+      const L = 34, W = 26, H = 30;
+      ps.push(a.caja(0, 0, 0, L * 2, W * 2, H, { mat: 'tela_roja' }));
+      // rayas en las dos caras que se ven
+      for (let i = -3; i <= 3; i++) ps.push(a.caja(i * 9.5, W + 0.1, 0, 4.5, 0.6, H, { mat: 'tela', tono: -0.05 }));
+      for (let i = -2; i <= 2; i++) ps.push(a.caja(L + 0.1, i * 10, 0, 0.6, 4.5, H, { mat: 'tela', tono: -0.05 }));
+      // techo a cuatro aguas con faldón
+      ps.push(a.poliedro([[-L - 4, -W - 4, H - 2], [L + 4, -W - 4, H - 2], [L + 4, W + 4, H - 2], [-L - 4, W + 4, H - 2], [-L + 12, 0, H + 28], [L - 12, 0, H + 28]], { mat: 'tela_roja', tono: 0.06 }));
+      ps.push(a.caja(0, 0, H - 6, L * 2 + 8.4, W * 2 + 8.4, 4.5, { mat: 'tela' }));
+      for (let i = 0; i < 10; i++) {
+        const t = -L - 1 + i * ((2 * L + 2) / 9);
+        ps.push(a.elipsoide(t, W + 4.2, H - 6, 2.6, 0.8, 2.2, { mat: 'tela' }));
+        if (i < 8) ps.push(a.elipsoide(L + 4.2, -W + 1 + i * ((2 * W - 2) / 7), H - 6, 0.8, 2.6, 2.2, { mat: 'tela' }));
+      }
+      ps.push(a.caja(0, 0, H - 2.2, L * 2 + 8.6, W * 2 + 8.6, 1, { mat: 'oro', tono: -0.15 }));
+      // mástiles con banderines en la cumbrera
+      for (const s of [-1, 1]) {
+        ps.push(a.palo([s * (L - 12), 0, H + 26], [s * (L - 12), 0, H + 44], 1.1, { mat: 'madera' }), a.esfera(s * (L - 12), 0, H + 44.5, 1.6, { mat: 'oro' }));
+        ps.push(a.poliedro([[s * (L - 12) + 0.8, -0.8, H + 42], [s * (L - 12) + 0.8, -0.8, H + 35], [s * (L - 12) + 10, -10, H + 39], [s * (L - 12) + 1.5, -0.1, H + 42], [s * (L - 12) + 1.5, -0.1, H + 35], [s * (L - 12) + 10.6, -9.4, H + 39]], { mat: 'tela_azul' }));
+      }
+      // entrada al frente (+y)
+      if (v === 'abierto') {
+        ps.push(a.caja(0, W, 0, 18, 6, 24, { mat: 'tela_roja', resta: true }), a.caja(0, W - 2.6, 0, 18, 1, 24, { mat: 'negro' }));
+        for (const s of [-1, 1]) ps.push(a.poliedro([[s * 9, W + 0.5, 0], [s * 13, W + 2.5, 0], [s * 9, W + 0.5, 24], [s * 11, W + 1.5, 22], [s * 7, W + 0.5, 24]], { mat: 'tela_roja', tono: 0.1 }));
+        ps.push(a.caja(0, W + 11, 0, 20, 18, 0.6, { mat: 'tela_morada' }), a.caja(0, W + 11, 0.2, 16, 14, 0.6, { mat: 'tela_roja', tono: -0.1 }));
+      } else {
+        ps.push(a.caja(0, W + 0.1, 0, 18, 0.8, 24, { mat: 'tela_roja', tono: -0.08 }), a.caja(0, W + 0.4, 0, 1, 0.8, 24, { mat: 'negro' }));
+      }
+      for (const s of [-1, 1]) {
+        ps.push(a.palo([s * 14, W + 6, 0], [s * 14, W + 6, 30], 1.2, { mat: 'madera' }));
+        ps.push(a.cilindro(s * 14, W + 6, 30, 2.4, 2.5, { mat: 'hierro', r1: 3 }));
+        ps.push(a.caja(s * 14, W + 7.5, 16, 7, 0.8, 11, { mat: 'tela_azul' }), a.caja(s * 14, W + 7.9, 19, 2.5, 0.6, 4, { mat: 'oro', tono: -0.1 }));
+      }
+      // vientos
+      for (const [x, y] of [[-L - 4, W + 4], [L + 4, W + 4], [L + 4, -W - 4], [-L - 4, -W - 4]]) ps.push(a.palo([x, y, H - 2], [x * 1.25, y * 1.3, 0], 0.5, { mat: 'cuerda' }));
+      return ps;
+    },
   },
-);
-
-// (6 dic 2026, Rick: "las tiendas y casas no son proporcionales al tamaño de los jugadores") Las mismas carpas a la altura de la
-// gente, con la misma huella y la misma escala (`escalarPueblo`): la puerta de unos 100 puntos (el héroe del B mide de 77 a 90). Solo las usa el pueblo del B
-// (juego/pueblo_alto.ts las cambia al entrar); el tema propio hace que ningún riego las tome.
-registrar(
-  { id: 'camp_carpa_alta', nombre: ['Carpa', 'Tent'], tema: 'pueblo_b' as Tema, variantes: ['cerrada', 'abierta', 'remendada'], huella: [4, 6], bloquea: true,
-    armar: (v, _f, a) => escalarPueblo(armarCarpa(v, a, { L: 22, W: 16, H: 47, puerta: 0.88, sx: 30, sy: 24, costuras: [-11, 0, 11] }), 2) },
-  { id: 'camp_carpa_grande_alta', nombre: ['Carpa redonda', 'Round tent'], tema: 'pueblo_b' as Tema, variantes: ['cerrada', 'abierta'], huella: [8, 8], bloquea: true,
-    armar: (v, _f, a) => escalarPueblo(armarCarpaGrande(v, a, { R: 29, M: 46, C: 28, Pu: 43, an: 14, suelo: 40 }), 1.9) },
-  { id: 'camp_pabellon_alta', nombre: ['Pabellón del capitán', 'Commander pavilion'], tema: 'pueblo_b' as Tema, variantes: ['cerrado', 'abierto'], huella: [10, 8], bloquea: true,
-    armar: (v, _f, a) => escalarPueblo(armarPabellon(v, a, { L: 34, W: 26, H: 46, techo: 26, puerta: 43, ancho: 22, poste: 15, sx: 50, sy: 42 }), 1.9) },
 );
 
 // ------------------------------------------------------------------ fogata y asador

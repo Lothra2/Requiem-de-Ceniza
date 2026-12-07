@@ -1,5 +1,4 @@
-import { registrar, type Arma, type Pieza, type V3, type Tema } from '../objeto';
-import { escalarPueblo } from './escala_pueblo';
+import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 
 // Desierto: el puerto de arenisca y los páramos de arena alrededor (palmeras, mercado, murallas, barcas, huesos).
@@ -232,109 +231,6 @@ function techoRayas(a: Arma, ps: Pieza[], x0: number, x1: number, yA: number, yB
   }
 }
 
-/** El puesto del mercado. `P`: el de siempre y el alto del pueblo del B (`des_puesto_alta`): el toldo por encima de la cabeza del que vende. */
-const PUESTO = { frente: 41, fondo: 53 };
-function armarPuesto(v: string, a: Arma, P = PUESTO): Pieza[] {
-  const ps: Pieza[] = [duna(a, 0, 0, 30, 20, 1.5)];
-  const X = 22, Y = 12;
-  // mostrador
-  ps.push(a.caja(0, 5, 0, 40, 12, 13, { mat: 'madera_vieja' }), a.caja(0, 5, 13, 42, 14, 1.5, { mat: 'madera' }));
-  ps.push(a.caja(0, 11.2, 2, 38, 0.6, 9, { mat: 'tela_roja', tono: -0.05 }));
-  // postes y toldo inclinado hacia el frente
-  for (const [x, y, h] of [[-X, -Y, P.fondo - 1], [X, -Y, P.fondo - 1], [-X, Y, P.frente + 1], [X, Y, P.frente + 1]]) ps.push(a.caja(x, y, 0, 2.2, 2.2, h, { mat: 'madera_vieja' }));
-  const n = 6, w = (2 * X + 4) / n;
-  for (let i = 0; i < n; i++) {
-    const xa = -X - 2 + i * w, xb = xa + w;
-    ps.push(pano(a, [[xa, -Y - 2, P.fondo], [xb, -Y - 2, P.fondo], [xa, Y + 4, P.frente], [xb, Y + 4, P.frente]], i % 2 ? 'tela' : (v === 'alfombras' ? 'tela_azul' : 'tela_roja')));
-    ps.push(a.poliedro([[xa, Y + 4, P.frente], [xb, Y + 4, P.frente], [(xa + xb) / 2, Y + 4.5, P.frente - 5], [xa, Y + 3, P.frente], [xb, Y + 3, P.frente]], { mat: i % 2 ? 'tela' : (v === 'alfombras' ? 'tela_azul' : 'tela_roja'), tono: -0.04 }));
-  }
-  if (v === 'jarras') {
-    jarra(a, ps, -14, 4, 14.5, 12, 4, 'cantaro', 'desierto_barro', 0.05);
-    jarra(a, ps, -5, 6, 14.5, 9, 3.2, 'tinaja');
-    jarra(a, ps, 4, 3, 14.5, 14, 3.4, 'anfora', 'desierto_barro', -0.05);
-    jarra(a, ps, 14, 6, 14.5, 8, 3.6, 'tinaja', 'bronce');
-    jarra(a, ps, -26, 12, 0, 18, 6, 'tinaja');
-    jarra(a, ps, 27, 8, 0, 20, 5, 'anfora');
-    ps.push(a.caja(0, -9, 26, 40, 6, 1.5, { mat: 'madera' }));
-    for (let i = 0; i < 5; i++) jarra(a, ps, -16 + i * 8, -9, 27.5, 7, 2.3, i % 2 ? 'cantaro' : 'tinaja', 'desierto_barro', (a.r() - 0.5) * 0.2);
-  } else if (v === 'alfombras') {
-    ps.push(a.palo([-X, -Y + 1, P.frente - 1], [X, -Y + 1, P.frente - 1], 0.8, { mat: 'madera' }));
-    const cols = ['tela_roja', 'tela_azul', 'tela_morada', 'tela_roja'];
-    for (let i = 0; i < 4; i++) {
-      const x = -15 + i * 10;
-      ps.push(a.caja(x, -Y + 1.5, 10 + a.r() * 4, 9, 0.8, 30 - a.r() * 4, { mat: cols[i] }));
-      ps.push(a.caja(x, -Y + 2.1, 16, 6, 0.4, 16, { mat: cols[(i + 1) % 4], tono: 0.05 }));
-    }
-    for (let i = 0; i < 3; i++) ps.push(a.caja(-6 + (a.r() - 0.5) * 3, 5, 14.5 + i * 2, 24, 10, 2, { mat: cols[i], giro: (a.r() - 0.5) * 12 }));
-    for (let i = 0; i < 3; i++) ps.push(a.cilindro(-28 + i * 2, 10 - i * 5, 3, 3, 14 + i * 2, { mat: cols[i + 1], eje: [0.1, 0.25, 1] }));
-  } else {
-    for (let i = 0; i < 4; i++) {
-      const x = -14 + i * 9;
-      ps.push(a.cilindro(x, 5, 14.5, 3.4, 3, { mat: 'paja', r1: 4.4 }));
-      ps.push(a.elipsoide(x, 5, 17.6, 3.8, 3.8, 1.8, { mat: i % 2 ? 'desierto_dorada' : 'tela_roja', tono: i % 2 ? 0 : -0.1 }));
-    }
-    for (let i = 0; i < 3; i++) ps.push(a.cilindro(-25 + i * 3, 13 + (i % 2) * 6, 0, 4.5, 8, { mat: 'tela', r1: 5 }), a.elipsoide(-25 + i * 3, 13 + (i % 2) * 6, 8, 4.4, 4.4, 2.5, { mat: 'tela', tono: 0.05 }));
-    for (let i = 0; i < 4; i++) ps.push(a.palo([-12 + i * 8, -Y + 1, 46], [-12 + i * 8, -Y + 1, 36], 0.3, { mat: 'cuerda' }), a.elipsoide(-12 + i * 8, -Y + 1, 34, 2, 2, 3, { mat: 'desierto_dorada' }));
-  }
-  return ps;
-}
-/** La casa de arenisca. `P`: la de siempre y la alta del pueblo del B (`des_casa_alta`): la misma huella con la puerta y las paredes a la altura de la gente. */
-const CASA_D = { H: 74, dz: 0, puerta: 54, anchoP: 28, madera: 48, toldo: 62 };
-function armarCasaD(v: string, a: Arma, P = CASA_D): Pieza[] {
-  const ps: Pieza[] = [];
-  const W = 120, D = 104, { H, dz } = P, m = 'arenisca_lisa';
-  const sucio = -0.05;
-  ps.push(duna(a, 0, 0, 74, 64, 3));
-  ps.push(a.caja(0, 0, 0, W, D, H, { mat: m, tono: sucio }));
-  ps.push(a.caja(0, 0, 0, W + 3, D + 3, 6, { mat: 'arenisca', tono: -0.08 }));
-  // pretil de la azotea
-  ps.push(a.caja(0, D / 2 - 1.5, H, W, 3, 6, { mat: m, tono: 0.03 }), a.caja(W / 2 - 1.5, 0, H, 3, D, 6, { mat: m, tono: -0.02 }), a.caja(0, -D / 2 + 1.5, H, W, 3, 6, { mat: m }), a.caja(-W / 2 + 1.5, 0, H, 3, D, 6, { mat: m }));
-  // piso alto
-  const ux = -26, uy = -22;
-  ps.push(a.caja(ux, uy, H, 56, 52, 32, { mat: m, tono: 0.02 }));
-  ps.push(a.caja(ux, uy, H + 32, 58, 54, 3, { mat: m, tono: 0.06 }));
-  // la puerta grande y ventanas arqueadas
-  arco(a, ps, 18, D / 2, 0, P.anchoP, P.puerta, 10);
-  arco(a, ps, -28, D / 2, 34 + dz, 10, 18, 8);
-  arco(a, ps, 46, D / 2, 38 + dz, 9, 16, 8);
-  arco(a, ps, W / 2, -20, 34 + dz, 10, 18, 8, false);
-  arco(a, ps, W / 2, 24, 34 + dz, 10, 18, 8, false);
-  arco(a, ps, ux + 10, uy + 26, H + 8, 10, 18, 8);
-  arco(a, ps, ux + 28, uy - 4, H + 8, 10, 18, 8, false);
-  ps.push(a.caja(18, D / 2 - 3, 0, P.anchoP - 2, 2, P.madera, { mat: 'madera', tono: -0.05 }));
-  for (const z of [10, P.madera - 16]) ps.push(a.caja(18, D / 2 - 1.8, z, P.anchoP - 2, 0.6, 1.5, { mat: 'hierro' }));
-  // marco de la puerta
-  ps.push(a.caja(18, D / 2 + 1, 0, P.anchoP + 8, 2, 3, { mat: 'arenisca', tono: -0.05 }));
-  for (const s of [-1, 1]) ps.push(a.caja(18 + s * (P.anchoP / 2 + 2.5), D / 2 + 0.5, 0, 3, 2, P.madera - 6, { mat: 'arenisca', tono: 0.05 }));
-  // vigas que asoman bajo la azotea
-  for (let i = 0; i < 6; i++) ps.push(a.cilindro(-W / 2 + 10 + i * 20, D / 2 - 1, H - 6, 1.4, 5, { mat: 'madera_vieja', eje: [0, 1, 0] }));
-  for (let i = 0; i < 5; i++) ps.push(a.cilindro(W / 2 - 1, -D / 2 + 12 + i * 20, H - 6, 1.4, 5, { mat: 'madera_vieja', eje: [1, 0, 0] }));
-  // escalera al costado derecho
-  ps.push(a.poliedro([[W / 2, -40, 0], [W / 2 + 12, -40, 0], [W / 2, 36, 0], [W / 2 + 12, 36, 0], [W / 2, 36, H - 4], [W / 2 + 12, 36, H - 4]], { mat: 'arenisca', tono: -0.06 }));
-  for (let i = 0; i < 7; i++) ps.push(a.caja(W / 2 + 6, -34 + i * 10, 0, 12.4, 4, 4 + (i + 1) * ((H - 9.2) / 8), { mat: 'arenisca_lisa', tono: 0.04 }));
-  // toldo sobre la puerta
-  ps.push(pano(a, [[0, D / 2, P.toldo], [36, D / 2, P.toldo], [0, D / 2 + 14, P.toldo - 7], [36, D / 2 + 14, P.toldo - 7]], 'tela_roja'));
-  for (const x of [1, 35]) ps.push(a.palo([x, D / 2 + 14, P.toldo - 7], [x, D / 2, P.toldo - 3], 0.6, { mat: 'madera' }));
-  jarra(a, ps, -10, D / 2 + 6, 0, 18, 5.5, 'tinaja');
-  if (v === 'cupula') {
-    ps.push(a.cilindro(ux, uy, H + 35, 20, 6, { mat: m, tono: 0.04 }));
-    ps.push(a.elipsoide(ux, uy, H + 41, 20, 20, 20, { mat: 'arenisca_lisa', tono: 0.1 }));
-    ps.push(a.palo([ux, uy, H + 59], [ux, uy, H + 70], 0.8, { mat: 'bronce' }), a.esfera(ux, uy, H + 66, 1.8, { mat: 'bronce' }));
-  }
-  if (v === 'azotea') {
-    // ropa tendida y una palangana en la azotea
-    ps.push(a.palo([10, 10, H + 18], [50, 10, H + 18], 0.3, { mat: 'cuerda' }));
-    for (let i = 0; i < 2; i++) ps.push(a.caja(20 + i * 14, 10, H + 6, 10, 0.6, 11, { mat: ['tela', 'tela_azul'][i] }));
-    for (const x of [10, 50]) ps.push(a.palo([x, 10, H], [x, 10, H + 19], 0.7, { mat: 'madera' }));
-  }
-  if (v === 'ruina') {
-    ps.push(a.poliedro([[-W / 2 - 4, -D / 2 - 4, H + 40], [10, -D / 2 - 4, H + 40], [-W / 2 - 4, 10, H + 40], [-W / 2 - 4, -D / 2 - 4, H + 4], [-10, -D / 2 - 4, H + 40], [-W / 2 - 4, -D / 2 - 4, H + 24]], { mat: 'negro', resta: true }));
-    ps.push(a.poliedro([[W / 2 + 4, 12, H + 8], [W / 2 + 4, D / 2 + 4, H + 8], [30, D / 2 + 4, H + 8], [W / 2 + 4, D / 2 + 4, H - 22]], { mat: 'negro', resta: true }));
-    for (let i = 0; i < 6; i++) ps.push(roca(a, 40 + a.r() * 30, D / 2 + 6 + a.r() * 12, 0, 3 + a.r() * 5, 3 + a.r() * 4, 2 + a.r() * 3, i % 3 ? 'arenisca_lisa' : 'arenisca', 9));
-  }
-  return ps;
-}
-
 registrar(
   {
     id: 'des_tienda', nombre: ['Tienda nómada', 'Nomad tent'], tema: 'desierto', variantes: ['abierta', 'cerrada', 'vieja'], huella: [4, 3], bloquea: true,
@@ -369,7 +265,50 @@ registrar(
   },
   {
     id: 'des_puesto', nombre: ['Puesto de mercado', 'Market stall'], tema: 'desierto', variantes: ['jarras', 'alfombras', 'frutas'], huella: [3, 2], bloquea: true,
-    armar: (v, _f, a) => armarPuesto(v, a),
+    armar: (v, _f, a) => {
+      const ps: Pieza[] = [duna(a, 0, 0, 30, 20, 1.5)];
+      const X = 22, Y = 12;
+      // mostrador
+      ps.push(a.caja(0, 5, 0, 40, 12, 13, { mat: 'madera_vieja' }), a.caja(0, 5, 13, 42, 14, 1.5, { mat: 'madera' }));
+      ps.push(a.caja(0, 11.2, 2, 38, 0.6, 9, { mat: 'tela_roja', tono: -0.05 }));
+      // postes y toldo inclinado hacia el frente
+      for (const [x, y, h] of [[-X, -Y, 52], [X, -Y, 52], [-X, Y, 42], [X, Y, 42]]) ps.push(a.caja(x, y, 0, 2.2, 2.2, h, { mat: 'madera_vieja' }));
+      const n = 6, w = (2 * X + 4) / n;
+      for (let i = 0; i < n; i++) {
+        const xa = -X - 2 + i * w, xb = xa + w;
+        ps.push(pano(a, [[xa, -Y - 2, 53], [xb, -Y - 2, 53], [xa, Y + 4, 41], [xb, Y + 4, 41]], i % 2 ? 'tela' : (v === 'alfombras' ? 'tela_azul' : 'tela_roja')));
+        ps.push(a.poliedro([[xa, Y + 4, 41], [xb, Y + 4, 41], [(xa + xb) / 2, Y + 4.5, 36], [xa, Y + 3, 41], [xb, Y + 3, 41]], { mat: i % 2 ? 'tela' : (v === 'alfombras' ? 'tela_azul' : 'tela_roja'), tono: -0.04 }));
+      }
+      if (v === 'jarras') {
+        jarra(a, ps, -14, 4, 14.5, 12, 4, 'cantaro', 'desierto_barro', 0.05);
+        jarra(a, ps, -5, 6, 14.5, 9, 3.2, 'tinaja');
+        jarra(a, ps, 4, 3, 14.5, 14, 3.4, 'anfora', 'desierto_barro', -0.05);
+        jarra(a, ps, 14, 6, 14.5, 8, 3.6, 'tinaja', 'bronce');
+        jarra(a, ps, -26, 12, 0, 18, 6, 'tinaja');
+        jarra(a, ps, 27, 8, 0, 20, 5, 'anfora');
+        ps.push(a.caja(0, -9, 26, 40, 6, 1.5, { mat: 'madera' }));
+        for (let i = 0; i < 5; i++) jarra(a, ps, -16 + i * 8, -9, 27.5, 7, 2.3, i % 2 ? 'cantaro' : 'tinaja', 'desierto_barro', (a.r() - 0.5) * 0.2);
+      } else if (v === 'alfombras') {
+        ps.push(a.palo([-X, -Y + 1, 40], [X, -Y + 1, 40], 0.8, { mat: 'madera' }));
+        const cols = ['tela_roja', 'tela_azul', 'tela_morada', 'tela_roja'];
+        for (let i = 0; i < 4; i++) {
+          const x = -15 + i * 10;
+          ps.push(a.caja(x, -Y + 1.5, 10 + a.r() * 4, 9, 0.8, 30 - a.r() * 4, { mat: cols[i] }));
+          ps.push(a.caja(x, -Y + 2.1, 16, 6, 0.4, 16, { mat: cols[(i + 1) % 4], tono: 0.05 }));
+        }
+        for (let i = 0; i < 3; i++) ps.push(a.caja(-6 + (a.r() - 0.5) * 3, 5, 14.5 + i * 2, 24, 10, 2, { mat: cols[i], giro: (a.r() - 0.5) * 12 }));
+        for (let i = 0; i < 3; i++) ps.push(a.cilindro(-28 + i * 2, 10 - i * 5, 3, 3, 14 + i * 2, { mat: cols[i + 1], eje: [0.1, 0.25, 1] }));
+      } else {
+        for (let i = 0; i < 4; i++) {
+          const x = -14 + i * 9;
+          ps.push(a.cilindro(x, 5, 14.5, 3.4, 3, { mat: 'paja', r1: 4.4 }));
+          ps.push(a.elipsoide(x, 5, 17.6, 3.8, 3.8, 1.8, { mat: i % 2 ? 'desierto_dorada' : 'tela_roja', tono: i % 2 ? 0 : -0.1 }));
+        }
+        for (let i = 0; i < 3; i++) ps.push(a.cilindro(-25 + i * 3, 13 + (i % 2) * 6, 0, 4.5, 8, { mat: 'tela', r1: 5 }), a.elipsoide(-25 + i * 3, 13 + (i % 2) * 6, 8, 4.4, 4.4, 2.5, { mat: 'tela', tono: 0.05 }));
+        for (let i = 0; i < 4; i++) ps.push(a.palo([-12 + i * 8, -Y + 1, 46], [-12 + i * 8, -Y + 1, 36], 0.3, { mat: 'cuerda' }), a.elipsoide(-12 + i * 8, -Y + 1, 34, 2, 2, 3, { mat: 'desierto_dorada' }));
+      }
+      return ps;
+    },
   },
   {
     id: 'des_toldo', nombre: ['Toldo', 'Canopy'], tema: 'desierto', variantes: ['rayado', 'liso', 'roto'], huella: [3, 3], bloquea: false,
@@ -424,7 +363,60 @@ function almenas(a: Arma, ps: Pieza[], x0: number, x1: number, y: number, z: num
 registrar(
   {
     id: 'des_casa', nombre: ['Casa de arenisca', 'Sandstone house'], tema: 'desierto', variantes: ['azotea', 'cupula', 'ruina'], huella: [9, 8], bloquea: true,
-    armar: (v, _f, a) => armarCasaD(v, a),
+    armar: (v, _f, a) => {
+      const ps: Pieza[] = [];
+      const W = 120, D = 104, H = 74, m = 'arenisca_lisa';
+      const sucio = -0.05;
+      ps.push(duna(a, 0, 0, 74, 64, 3));
+      ps.push(a.caja(0, 0, 0, W, D, H, { mat: m, tono: sucio }));
+      ps.push(a.caja(0, 0, 0, W + 3, D + 3, 6, { mat: 'arenisca', tono: -0.08 }));
+      // pretil de la azotea
+      ps.push(a.caja(0, D / 2 - 1.5, H, W, 3, 6, { mat: m, tono: 0.03 }), a.caja(W / 2 - 1.5, 0, H, 3, D, 6, { mat: m, tono: -0.02 }), a.caja(0, -D / 2 + 1.5, H, W, 3, 6, { mat: m }), a.caja(-W / 2 + 1.5, 0, H, 3, D, 6, { mat: m }));
+      // piso alto
+      const ux = -26, uy = -22;
+      ps.push(a.caja(ux, uy, H, 56, 52, 32, { mat: m, tono: 0.02 }));
+      ps.push(a.caja(ux, uy, H + 32, 58, 54, 3, { mat: m, tono: 0.06 }));
+      // la puerta grande y ventanas arqueadas
+      arco(a, ps, 18, D / 2, 0, 28, 54, 10);
+      arco(a, ps, -28, D / 2, 34, 10, 18, 8);
+      arco(a, ps, 46, D / 2, 38, 9, 16, 8);
+      arco(a, ps, W / 2, -20, 34, 10, 18, 8, false);
+      arco(a, ps, W / 2, 24, 34, 10, 18, 8, false);
+      arco(a, ps, ux + 10, uy + 26, H + 8, 10, 18, 8);
+      arco(a, ps, ux + 28, uy - 4, H + 8, 10, 18, 8, false);
+      ps.push(a.caja(18, D / 2 - 3, 0, 26, 2, 48, { mat: 'madera', tono: -0.05 }));
+      for (const z of [10, 32]) ps.push(a.caja(18, D / 2 - 1.8, z, 26, 0.6, 1.5, { mat: 'hierro' }));
+      // marco de la puerta
+      ps.push(a.caja(18, D / 2 + 1, 0, 36, 2, 3, { mat: 'arenisca', tono: -0.05 }));
+      for (const s of [-1, 1]) ps.push(a.caja(18 + s * 16.5, D / 2 + 0.5, 0, 3, 2, 42, { mat: 'arenisca', tono: 0.05 }));
+      // vigas que asoman bajo la azotea
+      for (let i = 0; i < 6; i++) ps.push(a.cilindro(-W / 2 + 10 + i * 20, D / 2 - 1, H - 6, 1.4, 5, { mat: 'madera_vieja', eje: [0, 1, 0] }));
+      for (let i = 0; i < 5; i++) ps.push(a.cilindro(W / 2 - 1, -D / 2 + 12 + i * 20, H - 6, 1.4, 5, { mat: 'madera_vieja', eje: [1, 0, 0] }));
+      // escalera al costado derecho
+      ps.push(a.poliedro([[W / 2, -40, 0], [W / 2 + 12, -40, 0], [W / 2, 36, 0], [W / 2 + 12, 36, 0], [W / 2, 36, H - 4], [W / 2 + 12, 36, H - 4]], { mat: 'arenisca', tono: -0.06 }));
+      for (let i = 0; i < 7; i++) ps.push(a.caja(W / 2 + 6, -34 + i * 10, 0, 12.4, 4, 4 + (i + 1) * 8.1, { mat: 'arenisca_lisa', tono: 0.04 }));
+      // toldo sobre la puerta
+      ps.push(pano(a, [[0, D / 2, 62], [36, D / 2, 62], [0, D / 2 + 14, 55], [36, D / 2 + 14, 55]], 'tela_roja'));
+      for (const x of [1, 35]) ps.push(a.palo([x, D / 2 + 14, 55], [x, D / 2, 59], 0.6, { mat: 'madera' }));
+      jarra(a, ps, -10, D / 2 + 6, 0, 18, 5.5, 'tinaja');
+      if (v === 'cupula') {
+        ps.push(a.cilindro(ux, uy, H + 35, 20, 6, { mat: m, tono: 0.04 }));
+        ps.push(a.elipsoide(ux, uy, H + 41, 20, 20, 20, { mat: 'arenisca_lisa', tono: 0.1 }));
+        ps.push(a.palo([ux, uy, H + 59], [ux, uy, H + 70], 0.8, { mat: 'bronce' }), a.esfera(ux, uy, H + 66, 1.8, { mat: 'bronce' }));
+      }
+      if (v === 'azotea') {
+        // ropa tendida y una palangana en la azotea
+        ps.push(a.palo([10, 10, H + 18], [50, 10, H + 18], 0.3, { mat: 'cuerda' }));
+        for (let i = 0; i < 2; i++) ps.push(a.caja(20 + i * 14, 10, H + 6, 10, 0.6, 11, { mat: ['tela', 'tela_azul'][i] }));
+        for (const x of [10, 50]) ps.push(a.palo([x, 10, H], [x, 10, H + 19], 0.7, { mat: 'madera' }));
+      }
+      if (v === 'ruina') {
+        ps.push(a.poliedro([[-W / 2 - 4, -D / 2 - 4, H + 40], [10, -D / 2 - 4, H + 40], [-W / 2 - 4, 10, H + 40], [-W / 2 - 4, -D / 2 - 4, H + 4], [-10, -D / 2 - 4, H + 40], [-W / 2 - 4, -D / 2 - 4, H + 24]], { mat: 'negro', resta: true }));
+        ps.push(a.poliedro([[W / 2 + 4, 12, H + 8], [W / 2 + 4, D / 2 + 4, H + 8], [30, D / 2 + 4, H + 8], [W / 2 + 4, D / 2 + 4, H - 22]], { mat: 'negro', resta: true }));
+        for (let i = 0; i < 6; i++) ps.push(roca(a, 40 + a.r() * 30, D / 2 + 6 + a.r() * 12, 0, 3 + a.r() * 5, 3 + a.r() * 4, 2 + a.r() * 3, i % 3 ? 'arenisca_lisa' : 'arenisca', 9));
+      }
+      return ps;
+    },
   },
   {
     id: 'des_muralla', nombre: ['Muralla de arenisca', 'Sandstone city wall'], tema: 'desierto', variantes: ['tramo', 'tramo_der', 'torre', 'rota'], huella: [5, 1], bloquea: true,
@@ -851,12 +843,4 @@ registrar(
       return ps;
     },
   },
-);
-
-// (la casa y el puesto altos del pueblo del B, la misma huella: ver camp_carpa_alta en campamento.ts)
-registrar(
-  { id: 'des_casa_alta', nombre: ['Casa de arenisca', 'Sandstone house'], tema: 'pueblo_b' as Tema, variantes: ['azotea', 'cupula', 'ruina'], huella: [9, 8], bloquea: true,
-    armar: (v, _f, a) => armarCasaD(v, a, { H: 98, dz: 22, puerta: 82, anchoP: 32, madera: 76, toldo: 90 }) },
-  { id: 'des_puesto_alta', nombre: ['Puesto de mercado', 'Market stall'], tema: 'pueblo_b' as Tema, variantes: ['jarras', 'alfombras', 'frutas'], huella: [4, 3], bloquea: true,
-    armar: (v, _f, a) => escalarPueblo(armarPuesto(v, a, { frente: 64, fondo: 76 }), 1.3) },
 );

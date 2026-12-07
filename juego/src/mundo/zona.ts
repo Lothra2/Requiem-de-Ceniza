@@ -17,6 +17,7 @@ import CAJAS_SPRITE from './cajas_sprite.json';
 import CAJAS_MURO_J from './cajas_muro.json';
 import CAJAS_DECO_J from './cajas_deco.json';
 import { varianteDe } from './zonas_propias';
+import { puebloGrande, FACTOR as FACTOR_PUEBLO, tamPueblo, agrandarPaisaje, tieneGrande, piezaGrande } from './pueblo_grande';
 
 export interface ObjZ { id: string; v: string; cx: number; cy: number; hw: number; hh: number; bloquea: boolean; tag?: string; dato?: any; /** De qué paso de la generación salió (riego, vida, macabro, relleno, escena, horror, jefe...): lo usa `curarAdornos`. No se guarda. */ capa?: string; }
 export interface Salida { cx: number; cy: number; destino: string; entrada: string; nombre: [string, string]; obj?: ObjZ; /** Misión que hay que haber aceptado para pasar (si no, la puerta está sellada). */ sello?: string; /** Misión que, cumplida, deja la pieza herida. */ herida?: string; /** Piezas que cambian de variante con la historia. */ piezas?: ObjZ[] }
@@ -442,6 +443,8 @@ class Constructor {
  */
 export function tamZona(def: DefZona): [number, number] {
   const t = tematica(def.tema);
+  // (el pueblo grande, 7 dic 2026: la zona crece con el trazado, ver pueblo_grande.ts)
+  if (def.tipo === 'pueblo' && puebloGrande()) return tamPueblo(def.tam, (PUEBLOS[def.tema] ?? PUEBLOS.paramo).paisaje);
   // (un mundo abierto con monumento de los actos 2 a 7 crece 4 baldosas por lado: el centro es del monumento y su atrio, y sin
   //  eso en los mapas angostos, como el Manglar Negro, el claro del jefe no tenía dónde caber con su ruedo)
   if (def.tipo === 'exterior' && !def.ancla && monumentoDe(def.id) && !(globalThis as any).__sinMonumentos) return [def.tam[0] + 4, def.tam[1] + 4];
@@ -2144,6 +2147,39 @@ const PUEBLOS: Record<string, { paisaje: string; piso: string; extra: Sel[] }> =
   nieve: { paisaje: 'campamento', piso: 'nieve', extra: [{ t: ['nieve'], p: ['pino', 'roca'] }, { t: ['nieve'], p: ['nie2_pino', 'nie2_cabana', 'nie2_lena', 'nie2_trineo', 'nie2_secadero', 'nie2_estandarte'] }, { t: ['fortaleza'], p: ['for2_pertrechos', 'for2_barricada', 'for2_catapulta'] }] },
   infierno: { paisaje: 'fortaleza', piso: 'fortaleza', extra: [{ t: ['fortaleza'], p: ['cristal', 'pilar', 'estatua'], s: ['for2_'] }, { t: ['fortaleza'], p: ['for2_armeria', 'for2_ballesta', 'for2_pertrechos', 'for2_estatua_rey', 'for2_campana', 'for2_brasero', 'for2_antorchero', 'for2_estandarte'] }] },
 };
+/** Pueblo grande: una pieza del paisaje que no cupo en su punto agrandado se prueba alrededor (hasta 8 celdas), lo más cerca. */
+function ponerCerca(k: Constructor, id: string, cx: number, cy: number, v?: string) {
+  for (let r = 1; r <= 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    if (k.poner(id, cx + dx, cy + dy, v)) return true;
+  }
+  return false;
+}
+/**
+ * Pueblo grande: lo que el riego de alrededor puso de las piezas que crecen (la tienda de bandidos, la tienda beduina, la
+ * caravana, cajas) pasa a su gemela grande en el mismo centro si cabe (piso, nada debajo, lejos de la gente, las salidas y la
+ * piedra); si no cabe, sale (así no queda una chica al lado de las grandes).
+ */
+function agrandarSueltos(z: Zona) {
+  const lejos = (x: number, y: number) => z.marcas.every((q) => Math.hypot(q.cx - x, q.cy - y) > 3) && z.salidas.every((q) => Math.hypot(q.cx - x, q.cy - y) > 6) && Object.values(z.entradas).every((e) => Math.hypot(e[0] - x, e[1] - y) > 3);
+  for (let i = z.objetos.length - 1; i >= 0; i--) {
+    const o = z.objetos[i]; if (o.tag || !tieneGrande(o.id)) continue;
+    const g = REGISTRO.find((d) => d.id === piezaGrande(o.id)); if (!g || g.id === o.id) continue;
+    const [hw, hh] = huellaDe(g, o.v), x0 = Math.round(o.cx - (hw - 1) / 2), y0 = Math.round(o.cy - (hh - 1) / 2);
+    const a0 = Math.round(o.cx - (o.hw - 1) / 2), b0 = Math.round(o.cy - (o.hh - 1) / 2), suyo = (x: number, y: number) => x >= a0 && y >= b0 && x < a0 + o.hw && y < b0 + o.hh;
+    let cabe = true;
+    for (let y = y0 - 1; y <= y0 + hh && cabe; y++) for (let x = x0 - 1; x <= x0 + hw; x++) {
+      if (x < 0 || y < 0 || x >= z.W || y >= z.H) { cabe = false; break; }
+      const borde = x < x0 || y < y0 || x >= x0 + hw || y >= y0 + hh;
+      if (!z.pisos[Math.floor(y / 5) * z.tw + Math.floor(x / 5)] || (z.bloq[y * z.W + x] && !suyo(x, y) && !(borde && z.bloq[y * z.W + x] === 3)) || !lejos(x, y)) { cabe = false; break; }
+    }
+    const libera = () => { for (let y = b0; y < b0 + o.hh; y++) for (let x = a0; x < a0 + o.hw; x++) if (z.bloq[y * z.W + x] === 1 || z.bloq[y * z.W + x] === 3) z.bloq[y * z.W + x] = 0; };
+    libera();
+    if (!cabe) { z.objetos.splice(i, 1); continue; }
+    o.id = g.id; o.hw = hw; o.hh = hh;
+    for (let y = y0; y < y0 + hh; y++) for (let x = x0; x < x0 + hw; x++) z.bloq[y * z.W + x] = o.bloquea ? 1 : 3;
+  }
+}
 function pueblo(def: DefZona, semilla: number): Zona {
   const z = nuevaZona(def, semilla), k = new Constructor(z), r = k.r;
   k.reserva = new Uint8Array(z.W * z.H);
@@ -2153,7 +2189,8 @@ function pueblo(def: DefZona, semilla: number): Zona {
     const borde = Math.min(bx, by, tw - 1 - bx, th - 1 - by);
     if (borde === 0) k.vaciar(bx, by); else k.piso(pu.piso, bx, by);
   }
-  const m = generarPaisaje(pu.paisaje, semilla);
+  // (el pueblo grande: el mismo paisaje agrandado FACTOR veces con las piezas a la altura de la gente; `__puebloViejo` el chico)
+  const G = puebloGrande() ? FACTOR_PUEBLO : 1, m0 = generarPaisaje(pu.paisaje, semilla), m = G > 1 ? agrandarPaisaje(m0, G) : m0;
   const ox = Math.floor((tw - m.ancho) / 2), oy = Math.floor((th - m.alto) / 2);
   // el piso del paisaje (tierra pisada, losas) no entra como un cuadrado: una mancha de borde irregular alrededor del centro
   const nf = ruido2(r, m.ancho, m.alto, 2.2);
@@ -2168,14 +2205,14 @@ function pueblo(def: DefZona, semilla: number): Zona {
   // lugares para NPC alrededor del centro (se reservan antes de poner objetos)
   const cx0 = (ox + m.ancho / 2) * 5, cy0 = (oy + m.alto / 2) * 5;
   const lugares: [number, number][] = [];
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.4, rr = m.ancho >= 12 ? 12 : m.ancho >= 9 ? 7.5 : 6; lugares.push([Math.round(cx0 + Math.cos(a) * rr), Math.round(cy0 + Math.sin(a) * rr)]); }
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.4, rr = (m0.ancho >= 12 ? 12 : m0.ancho >= 9 ? 7.5 : 6) * (1 + (G - 1) * 0.5); lugares.push([Math.round(cx0 + Math.cos(a) * rr), Math.round(cy0 + Math.sin(a) * rr)]); }
   for (const [x, y] of lugares) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) k.reserva[(y + dy) * z.W + x + dx] = 1;
   for (const o of m.objetos) {
     const cx = o.cx + ox * 5, cy = o.cy + oy * 5;
     if (/portal_azul/.test(o.id)) continue;
     if (/piedra_viaje/.test(o.id)) { const q = k.poner(o.id, cx, cy, 'encendida', true); if (q) z.marcas.push({ tipo: 'viaje', cx, cy }); continue; }
     if (/baul|alijo/.test(o.id)) { const q = k.poner('cofre_gg', cx, cy, 'cerrado', true, 'baul'); if (q) z.marcas.push({ tipo: 'baul', cx, cy }); continue; }
-    k.poner(o.id, cx, cy, o.v);
+    if (!k.poner(o.id, cx, cy, o.v) && G > 1 && /_g$/.test(o.id)) ponerCerca(k, o.id, cx, cy, o.v);
   }
   // la orilla de la poza: piedras del lugar a lo largo del borde del agua, para que no termine en una línea recta
   { const est = ESTILO_BORDE[def.tema], pen = REGISTRO.find((d) => d.id === 'bor_risco');
@@ -2186,13 +2223,13 @@ function pueblo(def: DefZona, semilla: number): Zona {
       if (!agua(bx, by - 1)) pon(bx * 5 + c, by * 5); if (!agua(bx, by + 1)) pon(bx * 5 + c, by * 5 + 4);
       if (!agua(bx - 1, by)) pon(bx * 5, by * 5 + c); if (!agua(bx + 1, by)) pon(bx * 5 + 4, by * 5 + c);
     } }
-  if (!z.marcas.some((q) => q.tipo === 'viaje')) { const q = k.poner('com_piedra_viaje', cx0 + 9, cy0 - 7, 'encendida', true); if (q) z.marcas.push({ tipo: 'viaje', cx: q.cx, cy: q.cy }); }
-  if (!z.marcas.some((q) => q.tipo === 'baul')) { const q = k.poner('cofre_gg', cx0 - 9, cy0 + 8, 'cerrado', true, 'baul'); if (q) z.marcas.push({ tipo: 'baul', cx: q.cx, cy: q.cy }); }
+  if (!z.marcas.some((q) => q.tipo === 'viaje')) { const q = k.poner('com_piedra_viaje', cx0 + Math.round(9 * G), cy0 - Math.round(7 * G), 'encendida', true); if (q) z.marcas.push({ tipo: 'viaje', cx: q.cx, cy: q.cy }); }
+  if (!z.marcas.some((q) => q.tipo === 'baul')) { const q = k.poner('cofre_gg', cx0 - Math.round(9 * G), cy0 + Math.round(8 * G), 'cerrado', true, 'baul'); if (q) z.marcas.push({ tipo: 'baul', cx: q.cx, cy: q.cy }); }
   lugares.forEach(([x, y], i) => z.marcas.push({ tipo: 'npc', cx: x, cy: y, dato: i }));
   // el Refugio no es un lugar alegre: afuera de la plaza cuelgan los ahorcados, arden los muertos de la peste, hay
   // cabezas en picas mirando al camino y una hilera de tumbas frescas. Todo lejos del ruedo donde se habla y se compra.
-  if (def.tema === 'paramo' && m.ancho >= 12) {
-    const T = (id: string, dx: number, dy: number, v?: string) => { for (let i = 0; i < 8; i++) { const o = k.poner(id, Math.round(cx0 + dx + (i ? (r() - 0.5) * 5 : 0)), Math.round(cy0 + dy + (i ? (r() - 0.5) * 5 : 0)), v); if (o) return o; } return null; };
+  if (def.tema === 'paramo' && m0.ancho >= 12) {
+    const T = (id: string, dx: number, dy: number, v?: string) => { dx *= G; dy *= G; for (let i = 0; i < 8; i++) { const o = k.poner(id, Math.round(cx0 + dx + (i ? (r() - 0.5) * 5 : 0)), Math.round(cy0 + dy + (i ? (r() - 0.5) * 5 : 0)), v); if (o) return o; } return null; };
     T('hor_pila_cadaveres', 22, 24); T('pue_fogata', 19, 26); T('hor_cuervos_cadaver', 25, 21); T('camp_carro_mano', 17, 23);
     for (const dx of [-9, -4, 4, 9]) T('hor_cabezas_picas', dx, 27 + Math.abs(dx) * 0.2);
     T('pue_horca', -24, 20); T('hor_colgados', -20, 24); T('par_horca', -27, 15); T('hor_cuervos_cadaver', -22, 27);
@@ -2202,7 +2239,7 @@ function pueblo(def: DefZona, semilla: number): Zona {
     for (const [dx, dy] of [[-17, -17], [20, -14], [-17, 14], [17, 16]]) T('pue_farol', dx, dy);
   }
   // alrededores
-  k.regar(pu.extra, Math.floor((z.W * z.H) / 300), 3, 3, z.W - 3, z.H - 3, (x, y) => Math.hypot(x - cx0, y - cy0) > m.ancho * 2.8);
+  k.regar(pu.extra, Math.floor((z.W * z.H) / 300), 3, 3, z.W - 3, z.H - 3, (x, y) => Math.hypot(x - cx0, y - cy0) > m0.ancho * 2.8 * G);
   // salida: hacia el lado de la primera salida
   def.salidas.forEach((s) => {
     const p: [number, number] = s.lado === 's' ? [Math.floor(z.W / 2), z.H - 8] : s.lado === 'e' ? [z.W - 8, Math.floor(z.H / 2)] : s.lado === 'n' ? [Math.floor(z.W / 2), 7] : [7, Math.floor(z.H / 2)];
@@ -2211,17 +2248,18 @@ function pueblo(def: DefZona, semilla: number): Zona {
     z.entradas['salida_' + s.destino] = z.entradas[s.lado];
   });
   // el Barco Varado: el casco grande hace de pueblo, encallado detrás del campamento
-  if (def.tema === 'ahogada') for (let i = 0; i < 12; i++) { if (k.poner('ahg_casco_pueblo', cx0 + (r() - 0.5) * 8, cy0 - 16 - r() * 6, ['chozas', 'faroles', 'mercado'][i % 3])) break; }
+  if (def.tema === 'ahogada') for (let i = 0; i < 12; i++) { if (k.poner('ahg_casco_pueblo', cx0 + (r() - 0.5) * 8 * G, cy0 - (16 + r() * 6) * G, ['chozas', 'faroles', 'mercado'][i % 3])) break; }
   if (def.amurallado) amurallar(k, z.salidas.filter((s) => s.cx < 12 || s.cy < 12).map((s) => [s.cx, s.cy] as [number, number]));
-  z.entradas.centro = [Math.round(cx0 + 2), Math.round(cy0 + 3)];
-  z.entradas.portal = [Math.round(cx0 - 3), Math.round(cy0 + 5)];
+  z.entradas.centro = [Math.round(cx0 + 2 * G), Math.round(cy0 + 3 * G)];
+  z.entradas.portal = [Math.round(cx0 - 3 * G), Math.round(cy0 + 5 * G)];
   if (def.tema === 'paramo') sueloParamo(k, [[cx0 / 5, cy0 / 5]]);
   void r;
   z.explorado.fill(1); // el campamento se conoce entero desde que llegas
   // el campamento grande queda entero: ni la costa lo muerde ni le caen escalones o matas en la plaza
-  if (m.ancho >= 12) for (let y = 0; y < z.H; y++) for (let x = 0; x < z.W; x++) if (Math.hypot(x - cx0, y - cy0) < 34) k.reserva[y * z.W + x] = 1;
+  if (m0.ancho >= 12) for (let y = 0; y < z.H; y++) for (let x = 0; x < z.W; x++) if (Math.hypot(x - cx0, y - cy0) < 34 * G) k.reserva[y * z.W + x] = 1;
   relieveMundo(k, def.tema, 0.12);
-  decorarMundo(k, ESTILO_BORDE[def.tema], Math.floor((z.W * z.H) / 220), 0, 0, m.ancho >= 12 ? (x, y) => Math.hypot(x - cx0, y - cy0) > 19 : undefined);
+  decorarMundo(k, ESTILO_BORDE[def.tema], Math.floor((z.W * z.H) / 220), 0, 0, m0.ancho >= 12 ? (x, y) => Math.hypot(x - cx0, y - cy0) > 19 * G : undefined);
+  if (G > 1) agrandarSueltos(z);
   costa(k, def.tema);
   return z;
 }

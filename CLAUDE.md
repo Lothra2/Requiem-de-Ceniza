@@ -5311,22 +5311,70 @@ del lienzo, no a puntos enteros del aparato. Nada se miró en un iPhone de verda
 - Flojo sin tocar: los números de daño se enciman sobre el héroe en peleas grandes, las Dunas van muy cargadas y la nube de la
   Tempestad llueve bajo techo. Nadie lo probó en un iPhone ni en un PC con tarjeta de verdad, ni oyó los sonidos.
 
-## El pueblo a la altura de la gente en el B (6 dic 2026, rama `movimiento`)
+## El pueblo grande, a la altura de la gente (6 y 7 dic 2026, rama `movimiento`)
 
-Rick: "en el campamento las tiendas y casas y demás no son proporcionales al tamaño de los jugadores". Medido (puntos sobre los
-pies, `quieto/s`): el héroe del B 77 a 90 (el de siempre 75 a 82), la gente 80 a 94 (Tomás 59). Las puertas: carpa redonda 40,
-carpa de dos aguas 51, pabellón 56, casa de arenisca 66, boca de la tienda beduina 39, toldo del puesto 57 adelante (en los dos
-modos: el problema ya estaba con el héroe de siempre). Torres, portones, fraguas y casas `casa_*` de los exteriores (puertas de
-95 a 110) quedan igual.
+Rick: "en el campamento las tiendas y casas y demás no son proporcionales al tamaño de los jugadores" y, tras la primera vuelta
+(gemelas altas con la misma huella: tambor alto, carpa empinada), "si quedaron altos entonces haz el campamento más grande para
+desplazarme más fácil y que se guarden todas las proporciones". Medido (puntos sobre los pies): el héroe del B 77 a 90, el de
+siempre 75 a 82, la gente 80 a 94. Puertas de antes: carpa redonda 40, carpa 51, pabellón 56, casa de arenisca 66, boca de la
+tienda beduina 39, toldo del puesto 57.
 
-- **Gemelas altas** en el catálogo (`camp_carpa_alta`, `camp_carpa_grande_alta`, `camp_pabellon_alta` en campamento.ts,
-  `des_casa_alta` y `des_puesto_alta` en desierto.ts, `des2_tienda_alta` en desierto2.ts): el mismo armado con otras medidas
-  (`armarCarpa`, `armarCarpaGrande`, `armarPabellon`, `armarCasaD`, `armarPuesto`, `armarTienda` con su `P`; con las medidas de
-  siempre salen idénticas, comprobado pieza por pieza), la misma huella, el mismo bloqueo y las mismas variantes, la puerta de unos
-  100 puntos. La escala va en el catálogo (`escala_pueblo.ts`, la cuenta de `escalarPiezas`) para no tocar objeto.ts ni
-  `__PINTOR__`. Tema propio `pueblo_b`: ningún riego las toma (`_m_alta_azar.mjs`, no se sube: 98 zonas iguales con y sin ellas).
-- **En el juego** (`juego/pueblo_alto.ts`, llamado al generar una zona en `entrarZona`): en el B, en los pueblos, cada pieza pasa a
-  su gemela alta. La generación no cambia. El modo de siempre no lo usa. `__puebloViejo` (desde el arranque) vuelve a lo de antes.
-- Horneado: `RELIEVE=1 GRUPOS=o SOLO=camp_carpa_alta,camp_carpa_grande_alta,camp_pabellon_alta,des2_tienda_alta,des_casa_alta,des_puesto_alta`
-  (12 s) y `t1013_cajas.mjs`. Para /prueba/ el atlas va copiado a mano en `public_prueba/mov/extra` (con su fila en el manifiesto).
-- Fotos: `/tmp/requiem-pruebas/pueblo/lamina_<pueblo>.png` (antes a la izquierda), lab `lab.png` y `lab_tienda.png`.
+- **Piezas grandes** (`src/engine/gotico/catalogo/zz_pueblo_grande.ts`, `PUEBLO_GRANDE`): cada pieza que quedaba chica tiene su
+  gemela `<id>_g`, el mismo armado agrandado entero (ancho, fondo y alto con la misma escala, `escala_pueblo.ts`) con la huella
+  y el bloqueo agrandados. Carpa x2,1 (puerta 107), carpa redonda x2,5 (100), pabellón x1,9 (106), casa de arenisca x1,6 (106),
+  puesto x1,6 (toldo 91 a 104), puerta del palacio x1,3, tienda beduina x2 (la boca 78, la cumbrera 106: es baja de por sí),
+  cobertizo de bandidos x1,5, y lo que se usa junto a la gente un 15 a 30 % (carretas, caravana, armero, soporte, muñeco,
+  fuente, yunque, cajas, sacos, heno, leña, mesa de guerra, catapulta, ballesta, armería, aljibe, pertrechos, barricada). Lo que
+  lleva fuego vivo (fogata, asador, fragua, braseros, caldero) y los muros y torres no cambian. Tema `pueblo_b`: ningún riego las
+  toma. El archivo importa explícito los catálogos de donde salen (así se registra después en cualquier orden). No toca objeto.ts
+  ni `__PINTOR__`.
+- **El trazado** (`juego/src/mundo/pueblo_grande.ts`, en `pueblo()` y `tamZona` de zona.ts): el paisaje de siempre (la misma
+  receta y semilla) agrandado `FACTOR` 1,7 veces: posiciones, pisos y la poza, las empalizadas y murallas tendidas otra vez
+  contiguas a lo largo del borde nuevo (`agrandarPaisaje`); la pieza que no cabe en su punto se prueba alrededor (`ponerCerca`);
+  lo del riego que crece pasa a su gemela si cabe y si no sale (`agrandarSueltos`); el anillo de la gente, la reserva de la plaza,
+  los horrores del Refugio, el casco del Barco y las entradas, por la misma escala. Zonas: a1_refugio 80 a 125 celdas de lado,
+  a2_oasis, a5_bastion y a7_campamento 70 a 105, a3, a4 y a6 70 a 115. Celdas con un cuadro de 5 x 5 libre alrededor: x4,5 a x5,7.
+  Vale en los dos modos (el héroe de siempre tenía el mismo problema). Solo cambian los siete pueblos (`_m_alta_azar.mjs`, no se
+  sube: las otras 91 zonas salen iguales). `MAPA_V` no sube: el pueblo se conoce entero al entrar y en el pueblo la partida no
+  guarda el punto (se entra por el centro). **`__puebloViejo`** (desde el arranque) vuelve al pueblo chico con las piezas de antes.
+- **Pueblo vivo**: las distancias de la ruta del que camina crecen con `FACTOR` (`rutaEntre`); t2500 mide la caja por la misma
+  escala.
+- Horneado: `RELIEVE=1 GRUPOS=o SOLO=<los _g> npx tsx juego/hornear/hornear.mts && python3 juego/hornear/atlas_webp.py` (1 min) y
+  `t1013_cajas.mjs`. Para /prueba/ los atlas van copiados a mano en `public_prueba/mov/extra` con sus filas.
+- Fotos: `/tmp/requiem-pruebas/pueblo/lamina2_<pueblo>.png` (el héroe junto a cada puerta, antes a la izquierda),
+  `general_<pueblo>.png` (cinco vistas, antes arriba), `mapa_<pueblo>.png` (bloqueo, gente y marcas, misma escala), `lab2.png`.
+  Recorrido caminando: `recorrido.cjs` del scratchpad de la sesión (en `/tmp/requiem-pruebas/pueblo/recorrido_ahora`).
+
+## Los poderes no se montan sobre lo alto (7 dic 2026, rama `movimiento`)
+
+Rick: "cuando estoy en batalla y detrás de alguna casa o edificación, algunas veces he notado que los poderes que lanzo se montan
+sobre las casas". Solo dibujo: daño, tiempos y la partida no cambian. **`__poderesEncima` vuelve a todo lo de antes.**
+
+- **Las causas** (medidas con `t3100_tapado_b.cjs`): (1) muchas piezas de los poderes van con la profundidad de donde nacen más un
+  poco (0,3 a 1,3, para pintarse delante de los cuerpos pegados: el impacto, la estrella, la nube, lo que gira alrededor) y algunas
+  con la del héroe aunque estén en el blanco; contra una franja de muro (profundidad de su celda menos 0,1) ese poco las pasaba
+  delante del muro y de las casas largas que van en franjas. (2) Lo regado alrededor (los cristales de la Nova y la Edad de hielo,
+  las lenguas del Muro de fuego, las púas del nigromante) iba en dos mitades con la profundidad del centro ±0,6 (0,9 del radio las
+  púas): las de un costado se pintaban encima de lo que tenían delante. (3) Las partículas (`j.particulas`), las estelas de lo
+  lanzado, las motas del conjuro y el rayo del que muere se pintaban encima de todo. Con la casa de dos pisos (9 x 7) entera
+  delante casi no pasa (le sobra profundidad); pasa con muros, ruinas y casas largas.
+- **Arreglo** (`render/bajo_lo_alto.ts`, lo llama escena.ts justo antes de ordenar): cada pieza de poder lleva su ancla (`ax`, `ay`:
+  dónde nace en el mundo; los módulos de clase, presencias, poderes_vivos, aura_grande, energia, el fuego del piso de fuego_especial,
+  los proyectiles y los efectos del orden). Si el ancla queda del todo detrás de la huella de una pieza alta (`q.ay` de 30 o más, como en
+  `profHeroe`), los dibujos se pisan en pantalla (110 puntos de margen a los lados: el fuego del piso y las explosiones son anchos) y la
+  pieza iba después, baja justo antes de ella. Las franjas de lo tendido en el piso (`banda`) miran el punto del piso de su fila de
+  arriba en la columna de cada pieza (antes el fuego del piso detrás de un muro se pintaba en rectángulos sobre la cara del muro). Contra los
+  cuerpos sigue igual. Lo regado va por cubetas de media celda, cada una con su profundidad y su ancla (`cubetasPts`; arcanista
+  `soloEl`, nigromante `soloEl`), las piezas sueltas de los módulos en cubetas finas con ancla, y las partículas, estelas, motas y
+  el rayo del que muere entran en el orden (`energiaEnOrden`, cubetas de partículas en escena.ts). Los objetos del orden llevan su
+  cuadro (`q`, y `fa`/`fb` las franjas). Costo (nube cargada, `__bajoLoAltoMs`): 0,02 a 0,5 ms por cuadro con un poder grande junto
+  al muro. `__bajoLoAltoN = 0` cuenta las piezas que se pintaban encima (también con `__poderesEncima`) y `__ordenDbg` deja el
+  orden del último cuadro en `__ordenUlt`.
+- **Prueba** `t3100_tapado_b.cjs <clase> [muro|muro_tras|casa|casa_tras] [b|actual]` (t781 en el B: el muro del cementerio o la casa
+  de dos pisos plantados en las dunas, el héroe y el blanco delante o detrás; `UNA=1`, `SOLO=`, `FOTO=1`; la ventana de lo alto no
+  cuenta) y `t3100_lamina.py <escenario> <etiqueta>`; `t3101_abierto.cjs <clase> <ids>` + `t3101_lamina.py` los poderes en campo
+  abierto antes y ahora. Ojo: la medida visual tiene mucho ruido con el muro chico (lo que cae delante del muro de verdad cuenta);
+  lo que dice es `montadas`. En `/tmp/requiem-pruebas/tapado_b`. Con la portada en obra, las pruebas van con `BANDERAS=__portadaVieja`.
+- Flojo: el relámpago que cae del cielo (`arco_cadena` con `cielo`) sigue después de la luz, como el rayo en cadena: si cae detrás
+  de una casa se ve encima. La luz de los poderes (luces.ts) aclara la casa que tiene delante. Lo que gira alrededor del héroe o del
+  blanco (anillos de viento, la campana, las raíces del atrapado) sigue en dos mitades: con el centro detrás de un muro baja entero.

@@ -8,6 +8,7 @@
 //    se queda quieto mirándolo, y cuando se va vuelve a lo suyo.
 // Nada se guarda: todo vive en el PNJ mientras se está en el pueblo. `__puebloQuieto` vuelve a lo de antes (todos en su
 // reposo, en el anillo, y solo giran la cabeza hacia el héroe).
+import { FACTOR as FACTOR_PUEBLO } from '../mundo/pueblo_grande';
 import { NPCS } from '../datos/npcs';
 import { OFICIO_PNJ, CAMINANTES, RUMBOS_OFICIO, type Taller } from '../datos/pueblo_vivo';
 import { buscarCamino, pasable, type Zona, type ObjZ } from '../mundo/zona';
@@ -148,14 +149,16 @@ function armarRuta(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [numb
 function rutaEntre(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [number, number][], flojo: boolean) {
   // dos lugares del pueblo a menos de 16 celdas de su sitio, separados entre sí 6 a 20, y un camino libre entre ellos: sale
   // de la orilla de uno (del lado del otro) y llega a la orilla del otro
-  const cand = z.objetos.filter((o) => LUGAR.test(o.id) && Math.hypot(o.cx - n.x, o.cy - n.y) < (flojo ? 26 : 20));
+  // (en el pueblo grande, pueblo_grande.ts, todo está FACTOR veces más lejos: las distancias de la ruta crecen igual)
+  const K = z.objetos.some((o) => /_g$/.test(o.id)) ? FACTOR_PUEBLO : 1;
+  const cand = z.objetos.filter((o) => LUGAR.test(o.id) && Math.hypot(o.cx - n.x, o.cy - n.y) < (flojo ? 26 : 20) * K);
   let mejor: [number, number][] | null = null, mlen = 0;
   const orilla = (A: ObjZ, B: ObjZ) => { const dx = B.cx - A.cx, dy = B.cy - A.cy, l = Math.hypot(dx, dy) || 1, r = Math.max(A.hw, A.hh) / 2 + 1.5; return celdaHolgada(z, A.cx + (dx / l) * r, A.cy + (dy / l) * r, ocupadas, flojo ? 5 : 3); };
   // (en las puntas se queda parado 3 a 7 s: ni cerca de otro ni delante o detrás de él en la pantalla, que se roba el clic)
   const tapa = (q: [number, number]) => otros.some(([a, b]) => { const dx = a - q[0] - 0.5, dy = b - q[1] - 0.5; return Math.hypot(dx, dy) < (flojo ? 2 : 2.6) || (!flojo && Math.abs(dx - dy) < 1.7 && Math.abs(dx + dy) < 4.6); });
   for (let a = 0; a < cand.length; a++) for (let b = a + 1; b < cand.length; b++) {
     const A = cand[a], B = cand[b], d = Math.hypot(A.cx - B.cx, A.cy - B.cy);
-    if (d < 6 || d > (flojo ? 24 : 20)) continue;
+    if (d < 6 * K || d > (flojo ? 24 : 20) * K) continue;
     const pa = orilla(A, B), pb = orilla(B, A);
     if (!pa || !pb || Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) < 4 || tapa(pa) || tapa(pb)) continue;
     const c = buscarCamino(z, pa[0] + 0.5, pa[1] + 0.5, pb[0] + 0.5, pb[1] + 0.5, 3000);
@@ -168,9 +171,9 @@ function rutaEntre(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [numb
       // que no pase rozando las cosas: cada celda con 6 de sus 8 vecinas libres
       for (let q = 0; q <= Math.ceil(l * 2); q++) { const t = q / Math.max(1, Math.ceil(l * 2)), X = x0 + (x1 - x0) * t, Y = y0 + (y1 - y0) * t; if (!holgada(z, Math.floor(X), Math.floor(Y), flojo ? 3 : 2) || otros.some(([a, b]) => Math.hypot(a - X, b - Y) < (flojo ? 1.8 : 2.4))) { holg = false; break; } }
     }
-    if (!holg || L < 4 || L > (flojo ? 28 : 22)) continue;
+    if (!holg || L < 4 * K || L > (flojo ? 28 : 22) * K) continue;
     const len = L + Math.hypot(pa[0] - n.x, pa[1] - n.y) * 0.5;
-    if (!mejor || Math.abs(len - 11) < Math.abs(mlen - 11)) { mejor = pts; mlen = len; }
+    if (!mejor || Math.abs(len - 11 * K) < Math.abs(mlen - 11 * K)) { mejor = pts; mlen = len; }
   }
   if (!mejor) return;
   // (sin el punto repetido del final del camino)

@@ -62,7 +62,6 @@ import { asignarMaldiciente, pasoMaldiciones } from './maldiciones';
 import { gastoAguante, puedeCorrer } from './aguante';
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
-import { puebloAlto } from './pueblo_alto';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
 /** Rumbo en el piso: 0° = se (x+), 45° = s, 90° = so ... */
 export function dirDe(dx: number, dy: number): Dir {
@@ -372,7 +371,6 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
   if (!viva) {
     const semilla = (hashTxt(j.heroe.d.id + zid) % 100000) + (hashTxt(zid + j.heroe.d.id + (j.heroe.d.ciclo ?? 0)) % 1000);
     const z = generarZona(def, semilla);
-    puebloAlto(z); // (en el B las carpas y casas del pueblo a la altura de la gente; `__puebloViejo` lo apaga)
     const visto = (j.heroe.d as any).mapas?.[claveMapa(z)]; if (typeof visto === 'string' && visto.startsWith((j.heroe.d.ciclo ?? 0) + '|')) desempacarMapa(visto.slice(visto.indexOf('|') + 1), z.explorado);
     viva = { z, monstruos: poblar(z, j.heroe.d, entrada), suelo: [], manchas: [] };
     // la Madre del Pozo es el primer jefe del juego y la primera misión lleva directo a ella: en la auditoría de la primera

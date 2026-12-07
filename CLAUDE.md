@@ -2651,6 +2651,11 @@ la historia ordenada por **hilos**, no por dónde se leyó.
 
 ## Publicar
 
+- **Ojo con el peso del sitio** (7 dic 2026): gh-pages ya pesa 2,45 GB (el juego más /prueba/) y GitHub Pages avisa que pasa de
+  1 GB. El despliegue de `d5557af` se cortó por tiempo (10 min) aunque el armado pasó: el sitio quedó en la versión anterior.
+  Si pasa, ver el paso "Deploy to GitHub Pages" del flujo "pages build and deployment" y volver a publicar con un commit de
+  verdad. Pendiente: bajar el peso de /prueba/ (atlas del B) antes de que deje de desplegar.
+
 - **Sitio**: cada push a `main` arma el juego y lo deja en `gh-pages` (`.github/workflows/publicar.yml`).
   Dirección: https://lothra2.github.io/Requiem-de-Ceniza/
 - **Siempre la última versión**: `vite.config.ts` graba la versión (commit y hora) en el juego y en `dist/version.json`.

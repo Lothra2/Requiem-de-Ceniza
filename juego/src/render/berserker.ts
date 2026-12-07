@@ -23,7 +23,7 @@ import { manoAhora } from './peso_poder';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
 
 export const berserkerViva = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__berserkerVieja; };
 const HABS_B = new Set(['tajo_salvaje', 'doble_golpe', 'hachazo_ancho', 'salto_lobo', 'desatar', 'ejecucion', 'torbellino', 'ira_jarl', 'rugido', 'bramido', 'grito_guerra',
@@ -637,7 +637,7 @@ function giroAcero(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item[])
     // la cabeza de la hoja: el hierro macizo en la punta del abanico
     { const sn = Math.sin(an0); if ((sn > 0) === frente) { const ca = Math.cos(an0); for (let k = 0; k <= 16; k++) { const rr = RI + (RO + 0.12 - RI) * (k / 16), x = hx + ca * rx(rr), y = cy + sn * ry(rr); L.r(x - 2, y - 2, 5, 5, PAL.acero.o, 0.9); } for (let k = 0; k <= 16; k++) { const rr = RI + (RO + 0.12 - RI) * (k / 16), x = hx + ca * rx(rr), y = cy + sn * ry(rr); L.r(x - 1, y - 1, 3, 3, k > 12 ? PAL.acero.l : k > 5 ? PAL.acero.c : PAL.acero.e, 1); } } }
     L.pinta(ctx); };
-  for (let a = 0; a < 2; a++) { const an0 = base + a * Math.PI; out.push({ ax: hx0, ay: hy0, prof: hp - 0.05, draw: hoja(an0, false), k: 'giro' } as Item, { ax: hx0, ay: hy0, prof: hp + 0.3, draw: hoja(an0, true), k: 'giro' } as Item); }
+  for (let a = 0; a < 2; a++) { const an0 = base + a * Math.PI; out.push({ ax: hx0, ay: hy0, rodea: { r: RO, lado: -1 }, prof: hp - 0.05, draw: hoja(an0, false), k: 'giro' } as Item, { ax: hx0, ay: hy0, rodea: { r: RO, lado: 1 }, prof: hp + 0.3, draw: hoja(an0, true), k: 'giro' } as Item); }
   // en el piso: la sombra pesada de la rueda y el aro del barrido que tiembla, con la arena que levanta
   out.push({ prof: -1e6 + hp + 0.6, draw: () => { const L = LA; for (let yy = -Math.floor(ry(1.9)); yy <= ry(1.9); yy += 2) { const w = Math.round(rx(1.9) * Math.sqrt(Math.max(0, 1 - (yy / ry(1.9)) ** 2))); if (w > 0) L.r(hx - w, hy + yy, w * 2, 2, '#000000', 0.18); }
     aro(L, hx, hy, 1.95 + 0.08 * Math.sin(j.t * 40), 3, PAL.tierra, 0.8, true, base, base + 5); aro(L, hx, hy, 1.95, 2, PAL.acero, 0.6, true, base, base + 2.4); L.pinta(ctx); }, k: 'giro' } as Item);
@@ -651,7 +651,7 @@ export function itemsBerserker(ctx: CanvasRenderingContext2D, j: Juego, aP: AP):
     const prof = plano ? -1e6 + pr + 0.6 : f.k === 'grito' ? (Math.sin(0) > 1 ? 0 : hp - 0.05) : f.k === 'bebe' || f.k === 'latido' || f.k === 'placa' ? hp + 0.2 : f.k === 'ola' ? pr + 0.1 : pr + (f.k === 'impacto' || f.k === 'cicatriz' || f.k === 'hacha' ? 0.3 : 0.05);
     // el grito: la mitad de atrás del aro va detrás del héroe y la de adelante delante (cada mitad en su lugar del orden)
     if (f.k === 'grito') { const mitad = (abajo: boolean) => () => { mitadGrito = abajo ? 2 : 1; dibFx(ctx, f, aP, j); mitadGrito = 0; };
-      out.push({ ax: f.x, ay: f.y, prof: hp - 0.05, draw: mitad(false), k: 'grito' } as Item, { ax: f.x, ay: f.y, prof: hp + 0.3, draw: mitad(true), k: 'grito' } as Item); continue; }
+      out.push({ ax: f.x, ay: f.y, rodea: { r: 1.5, lado: -1 }, prof: hp - 0.05, draw: mitad(false), k: 'grito' } as Item, { ax: f.x, ay: f.y, rodea: { r: 1.5, lado: 1 }, prof: hp + 0.3, draw: mitad(true), k: 'grito' } as Item); continue; }
     out.push({ ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j), k: f.k } as Item); }
   giroAcero(ctx, j, aP, out);
   for (const [m, v] of marcas) { const [mx, my] = aP(m.x, m.y), z = altoCuerpo(m) + 10 + Math.round(Math.sin(j.t * 6 + m.id) * 2), al = Math.min(1, (v.hasta - j.t) * 2);

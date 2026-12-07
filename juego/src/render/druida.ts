@@ -22,7 +22,7 @@ import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
 
 export const druidaVivo = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__druidaVieja; };
 const HABS_D = new Set(['invocar_lobo', 'forma_lobo', 'cuervos', 'mordida_rabiosa', 'forma_oso', 'oso_espiritu', 'zarpazo_oso', 'frenesi_luna', 'rugido_primigenio',
@@ -822,7 +822,7 @@ export function itemsDruida(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): It
   const out: Item[] = [];
   for (const f of fxs) { if (f.t < 0) continue; const fxp = f.x + f.y;
     if (f.k === 'raices') { const pts = f.pts ?? []; for (let i = 0; i < pts.length; i++) { const q = pts[i]; out.push({ ax: f.x, ay: f.y, prof: q[0] + q[1] + 0.05, draw: () => dibFx(ctx, f, aP, j, 0, i) }); } continue; }
-    if (f.k === 'enreda' || f.k === 'remolino' || f.k === 'corteza') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: fxp + 0.12, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'enreda' || f.k === 'remolino' || f.k === 'corteza') { const rr = f.k === 'enreda' ? 0.6 : f.k === 'corteza' ? 1 : (f.r ?? 1.5); out.push({ ax: f.x, ay: f.y, rodea: { r: rr, lado: -1 }, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, rodea: { r: rr, lado: 1 }, prof: fxp + 0.12, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
     if (f.k === 'luna') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.3, draw: () => dibFx(ctx, f, aP, j) }); continue; }
     if (f.k === 'tentaculo') { out.push({ ax: f.x, ay: f.y, prof: (f.x + f.x2! + f.y + f.y2!) / 2, draw: () => dibFx(ctx, f, aP, j) }); continue; }
     const plano = f.k === 'quemado' || f.k === 'grietas' || f.k === 'onda' || f.k === 'escarcha' || f.k === 'surco' || f.k === 'huellas' || f.k === 'sello' || f.k === 'falla' || f.k === 'crater';
@@ -831,7 +831,7 @@ export function itemsDruida(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): It
   for (const p of j.proyectiles as any[]) if (proyEncima(p) && p.hab.id === 'zarzas') out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => { const [x0, y0] = aP(p.x, p.y); dibProy(ctx, p, x0, y0); } });
   // lo que dura: la galerna que gira alrededor, el espíritu del roble detrás del druida
   const h = j.heroe as any, hp = h.x + h.y;
-  if (h.huracan > 0 && h.huracanHab === 'huracan') { const rr = 2.2; out.push({ ax: h.x, ay: h.y, prof: hp - 0.05, draw: () => dibGalerna(ctx, j, aP, rr, 1) }); out.push({ ax: h.x, ay: h.y, prof: hp + 0.9, draw: () => dibGalerna(ctx, j, aP, rr, 2) }); }
+  if (h.huracan > 0 && h.huracanHab === 'huracan') { const rr = 2.2; out.push({ ax: h.x, ay: h.y, rodea: { r: rr, lado: -1 }, prof: hp - 0.05, draw: () => dibGalerna(ctx, j, aP, rr, 1) }); out.push({ ax: h.x, ay: h.y, rodea: { r: rr, lado: 1 }, prof: hp + 0.9, draw: () => dibGalerna(ctx, j, aP, rr, 2) }); }
   if (h.buffs?.roble_sabio && !h.muerto) out.push({ prof: hp - 0.08, draw: () => { const [x0, y0] = aP(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false; const sw = Math.round(Math.sin(j.t * 1.3) * 2);
     pegaL(ctx, spriteFrente('roble', modoB() ? 1.35 : 1.1, PAL.espiritu, '#c8d870'), Math.round(x0) + 22 + sw, Math.round(y0) - 6, 0.24 + 0.05 * Math.sin(j.t * 2.2)); ctx.restore(); } });
   // las manchas de savia y sangre en el piso

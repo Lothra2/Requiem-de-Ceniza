@@ -20,6 +20,7 @@ import { HABILIDADES } from '../datos/clases';
 import { ponerMancha } from '../juego/mundo';
 import { nochePfx, efectoPfx } from './pfx';
 import { estiloTajo, estiloTajoDe, tajosVivos } from './tajos';
+import { tapasDe, siluetasTramo, reloj, costo, quedaTapado, gastarTapado } from './bajo_lo_alto';
 import { seguirTemplario, golpeTemplario, efectoTemplario, ocultoTemplario } from './templario';
 import { seguirArcanista, golpeArcanista, efectoArcanista, ocultoArcanista, proyArcanista } from './arcanista';
 import { seguirBerserker, golpeBerserker, efectoBerserker, ocultoBerserker } from './berserker';
@@ -75,9 +76,45 @@ function trazo(ctx: CanvasRenderingContext2D, pts: P[], g: number, paso = 1, des
 }
 /** Los arcos del Rayo saltarín (efectos `arco_cadena`), después de la luz. */
 export function dibujarArcos(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: number, y: number) => [number, number]) {
-  for (const e of j.efectos as any[]) if (e.id === 'arco_cadena' && e.x2 !== undefined && e.t >= 0) arco(ctx, e, aP);
+  for (const e of j.efectos as any[]) if (e.id === 'arco_cadena' && e.x2 !== undefined && e.t >= 0) arcoTapado(ctx, e, aP);
 }
-function arco(ctx: CanvasRenderingContext2D, e: any, aP: (x: number, y: number) => [number, number]) {
+/**
+ * (7 dic) El rayo va después de la luz (si no, la noche lo apaga), así que no entra en el orden del mundo: cuando la pieza alta que
+ * tiene delante (un muro, una casa) pisa su caja, el rayo se arma en un lienzo chico de su tamaño, se le borra la silueta de esa pieza
+ * y se pega. Lo que nace o cae detrás de la casa queda detrás; lo de afuera, igual que antes. `__poderesEncima` lo de antes.
+ */
+function arcoTapado(ctx: CanvasRenderingContext2D, e: any, aP: (x: number, y: number) => [number, number]) {
+  if (e.t / (e.dur ?? 0.45) >= 1) return;
+  const [ax, ay] = aP(e.x, e.y), [bx, by] = aP(e.x2, e.y2), az = ay - (e.za ?? 34), bz = by - (e.zb ?? 34), M = 72;
+  const caja: [number, number, number, number] = [Math.min(ax, bx) - M, Math.min(az, bz, ay, by) - M, Math.max(ax, bx) + M, Math.max(ay, by, az, bz) + M];
+  const ts = tapasDe(e.x, e.y, caja); for (const T of tapasDe(e.x2, e.y2, caja)) if (!ts.includes(T)) ts.push(T);
+  if (!ts.length || !quedaTapado('arco')) { arco(ctx, e, aP); return; }
+  const t0 = reloj(), tg = performance.now();
+  // solo lo que cae sobre las piezas pasa por el lienzo chico (el rayo del cielo mide 300 puntos de alto y la casa quizá 80); lo demás
+  // se pinta como siempre, con esa caja recortada
+  let rx0 = 1e9, ry0 = 1e9, rx1 = -1e9, ry1 = -1e9;
+  for (const T of ts) { rx0 = Math.min(rx0, T.l); ry0 = Math.min(ry0, T.t); rx1 = Math.max(rx1, T.r); ry1 = Math.max(ry1, T.b); }
+  rx0 = Math.floor(Math.max(rx0, caja[0])); ry0 = Math.floor(Math.max(ry0, caja[1])); rx1 = Math.ceil(Math.min(rx1, caja[2])); ry1 = Math.ceil(Math.min(ry1, caja[3]));
+  if (rx1 <= rx0 || ry1 <= ry0) { arco(ctx, e, aP); costo(t0, 'arco'); return; }
+  const m = ctx.getTransform(), k = Math.max(1, Math.hypot(m.a, m.b)), w = rx1 - rx0, h = ry1 - ry0, wk = Math.ceil(w * k), hk = Math.ceil(h * k);
+  // (los de la arcanista, `suave`, mezclan trazos que tapan con resplandores que se suman: cada cosa en su lienzo y se pega con su modo)
+  const capas: [number, GlobalCompositeOperation][] = e.suave ? [[1, 'source-over'], [2, 'lighter'], [3, 'source-over']] : [[0, 'lighter']];
+  for (const [capa, modo] of capas) {
+    ctx.save(); ctx.beginPath(); ctx.rect(-1e5, -1e5, 2e5, 2e5); ctx.rect(rx0, ry0, w, h); ctx.clip('evenodd'); arco(ctx, e, aP, capa); ctx.restore();
+    const { cv, c } = lienzoTrabajo(wk, hk);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, wk, hk);
+    c.setTransform(k, 0, 0, k, -rx0 * k, -ry0 * k); c.imageSmoothingEnabled = false;
+    arco(c, e, aP, capa);
+    c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; siluetasTramo(c, ts, 0, 0, [e.x, e.y], [e.x2, e.y2], [ax, az], [bx, bz]); c.globalCompositeOperation = 'source-over';
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.save(); ctx.globalCompositeOperation = modo; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(cv, 0, 0, wk, hk, rx0, ry0, wk / k, hk / k); ctx.restore();
+  }
+  gastarTapado('arco', tg); costo(t0, 'arco');
+}
+/** `capa` (arcoTapado): 1 solo los trazos, 2 solo los resplandores, 3 solo la estrella de donde pega; sin ella, todo. */
+function arco(ctx: CanvasRenderingContext2D, e: any, aP: (x: number, y: number) => [number, number], capa = 0) {
+  const c1 = !capa || capa === 1, c2 = !capa || capa === 2, c3 = !capa || capa === 3;
   const dur = e.dur ?? 0.45, u = e.t / dur; if (u >= 1) return;
   const [ax, ay] = aP(e.x, e.y), [bx, by] = aP(e.x2, e.y2);
   const a: P = [ax, ay - (e.za ?? 34)], b: P = [bx, by - (e.zb ?? 34)];
@@ -100,21 +137,21 @@ function arco(ctx: CanvasRenderingContext2D, e: any, aP: (x: number, y: number) 
   ctx.save(); ctx.globalCompositeOperation = e.suave ? 'source-over' : 'lighter';
   // (el Arco voltaico de la arcanista va violeta, render/arcanista.ts: así no se confunde con el Rayo saltarín)
   const V = !!e.violeta;
-  if (!e.chico) { ctx.fillStyle = V ? `rgba(120,60,255,${0.24 * k})` : `rgba(60,95,255,${0.2 * k})`; ctx.beginPath(); trazo(ctx, princ, 5, 2); ctx.fill(); }
+  if (!e.chico && c1) { ctx.fillStyle = V ? `rgba(120,60,255,${0.24 * k})` : `rgba(60,95,255,${0.2 * k})`; ctx.beginPath(); trazo(ctx, princ, 5, 2); ctx.fill(); }
   const kh = e.hondo ? 0.4 : e.suave ? 0.8 : 1; // (sexta pasada: los rayitos hondos, sumados entre sí y sobre la arena, llegaban a blanco)
-  ctx.fillStyle = V ? `rgba(170,110,255,${(e.chico ? 0.45 : 0.75) * k * kh})` : `rgba(110,150,255,${(e.chico ? 0.45 : 0.75) * k * kh})`; ctx.beginPath(); trazo(ctx, princ, 3); for (const q of ramas) trazo(ctx, q, 2, 1, 0, 0.6); ctx.fill();
-  ctx.fillStyle = V ? `rgba(210,170,255,${0.6 * k * kh})` : `rgba(160,190,255,${0.6 * k * kh})`; ctx.beginPath(); trazo(ctx, hebra, 1); for (const q of ramas) trazo(ctx, q, 1); ctx.fill();
+  if (c1) { ctx.fillStyle = V ? `rgba(170,110,255,${(e.chico ? 0.45 : 0.75) * k * kh})` : `rgba(110,150,255,${(e.chico ? 0.45 : 0.75) * k * kh})`; ctx.beginPath(); trazo(ctx, princ, 3); for (const q of ramas) trazo(ctx, q, 2, 1, 0, 0.6); ctx.fill(); }
+  if (c1) { ctx.fillStyle = V ? `rgba(210,170,255,${0.6 * k * kh})` : `rgba(160,190,255,${0.6 * k * kh})`; ctx.beginPath(); trazo(ctx, hebra, 1); for (const q of ramas) trazo(ctx, q, 1); ctx.fill(); }
   const chico = !!e.chico; // (los del puño: el alma blanca solo en la rama principal y a media fuerza)
   // (sexta pasada: los rayitos de la onda y del contacto del Puño de dios van con el alma celeste: blancos y de a veinte, a la
   // altura de los pies, dejaban la maraña blanca sobre el blanco)
   // (los de la arcanista, `suave`: el alma celeste y no blanca; sumados sobre los cuerpos los dejaban en blanco)
-  ctx.fillStyle = e.hondo ? `rgba(120,150,255,${0.45 * k})` : e.suave ? (V ? `rgba(196,160,255,${Math.min(1, k * 0.8)})` : `rgba(165,186,255,${Math.min(1, k * 0.8)})`) : `rgba(255,255,255,${Math.min(1, k * (chico ? 0.6 : 1.4))})`; ctx.beginPath(); trazo(ctx, princ, nace && !chico ? 2 : 1); if (!chico) for (const q of ramas) trazo(ctx, q, 1, 1, 0, 0.35); ctx.fill();
+  ctx.fillStyle = e.hondo ? `rgba(120,150,255,${0.45 * k})` : e.suave ? (V ? `rgba(196,160,255,${Math.min(1, k * 0.8)})` : `rgba(165,186,255,${Math.min(1, k * 0.8)})`) : `rgba(255,255,255,${Math.min(1, k * (chico ? 0.6 : 1.4))})`; if (c1) { ctx.beginPath(); trazo(ctx, princ, nace && !chico ? 2 : 1); if (!chico) for (const q of ramas) trazo(ctx, q, 1, 1, 0, 0.35); ctx.fill(); }
   // donde nace y donde pega: resplandor y una estrella de pixel que late
   // (de día el resplandor del rayo suma menos: el Puño de dios quemaba a blanco)
   ctx.globalCompositeOperation = 'lighter';
   const hr = haloRayo(), kd = (0.4 + 0.6 * nochePfx()) * (e.corro ? 0.55 : 1) * (e.suave ? 0.3 : 1);
-  if (!chico) { ctx.globalAlpha = k * 0.6 * kd; ctx.drawImage(hr, a[0] - 8, a[1] - 8, 16, 16); }
-  const rb = (chico ? 5 : nace ? 22 : 11) + r() * (chico ? 2 : 4); ctx.globalAlpha = k * (chico ? 0.5 : 0.85) * kd; ctx.drawImage(hr, b[0] - rb, b[1] - rb, rb * 2, rb * 2);
+  if (!chico && c2) { ctx.globalAlpha = k * 0.6 * kd; ctx.drawImage(hr, a[0] - 8, a[1] - 8, 16, 16); }
+  const rb = (chico ? 5 : nace ? 22 : 11) + r() * (chico ? 2 : 4); if (c2) { ctx.globalAlpha = k * (chico ? 0.5 : 0.85) * kd; ctx.drawImage(hr, b[0] - rb, b[1] - rb, rb * 2, rb * 2); }
   // (segunda pasada de la arcanista: el alma y la estrella de sus rayos, `suave`, un escalón más honda: con la luz encima y de a
   // varios sobre el mismo blanco pasaban de 6 % de puntos casi blancos)
   // (y la estrella tapa: se pintaba con el 'lighter' del resplandor de debajo y llegaba a blanco)
@@ -122,6 +159,7 @@ function arco(ctx: CanvasRenderingContext2D, e: any, aP: (x: number, y: number) 
   ctx.globalAlpha = 1; ctx.fillStyle = e.suave ? `rgba(165,186,255,${k * 0.85})` : `rgba(255,255,255,${k})`;
   if (chico) ctx.fillStyle = e.suave ? `rgba(150,172,250,${k * 0.8})` : `rgba(200,220,255,${k * 0.8})`;
   const bxr = Math.round(b[0]), byr = Math.round(b[1]), lx = Math.round((chico ? 2 + r() * 2 : (nace ? 9 : 4) + r() * 5) * (e.suave ? 0.6 : 1)), ly = Math.round(lx * 0.7);
+  if (!c3) { ctx.restore(); return; }
   ctx.fillRect(bxr - lx, byr, lx * 2 + 1, 1); ctx.fillRect(bxr, byr - ly, 1, ly * 2 + 1);
   if (nace && !chico) { ctx.fillRect(bxr - 1, byr - 1, 3, 3); ctx.fillStyle = `rgba(150,190,255,${k * 0.8})`; for (const [dx, dy] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) ctx.fillRect(bxr + dx, byr + dy, 1, 1); }
   ctx.restore();
@@ -698,9 +736,9 @@ function seguirMateria(j: Juego, dt: number) {
 }
 
 // ------------------------------------------------------------------ el dibujo
-function itemsMateria(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) => [number, number]): { prof: number; draw: () => void; ax?: number; ay?: number }[] {
+function itemsMateria(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) => [number, number]): { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }[] {
   if (!conMateria()) return [];
-  const out: { prof: number; draw: () => void; ax?: number; ay?: number }[] = [];
+  const out: { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }[] = [];
   // las piezas van en un solo item por fila de profundidad gruesa: un drawcall por pieza era caro con 400
   for (const q of piezas) { if (q.t < 0) continue; out.push({ ax: q.x, ay: q.y, prof: q.x + q.y + (q.z <= 0.5 && q.k !== 'polvo' ? -0.3 : 0.08), draw: () => dibPieza(ctx, q, aP) }); }
   // la cabeza viva de los proyectiles chicos: el dardo de brasa y las brasas saltarinas arden en pixel, las chispas
@@ -711,7 +749,7 @@ function itemsMateria(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) 
     else if (p.elem === 'frio' && !/orbe/.test(id)) out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => cabezaHielo(ctx, p, aP) }); }
   for (const m of marcas) { if (m.t < 0) continue;
     const plano = m.k === 'grieta' || m.k === 'runas', pr = m.x + m.y;
-    if (m.k === 'ola' || m.k === 'remolino') { out.push({ ax: m.x, ay: m.y, prof: pr - 0.7, draw: () => dibMarca(ctx, m, aP, -1) }); out.push({ ax: m.x, ay: m.y, prof: pr + 0.7, draw: () => dibMarca(ctx, m, aP, 1) }); continue; }
+    if (m.k === 'ola' || m.k === 'remolino') { out.push({ ax: m.x, ay: m.y, rodea: { r: (m as any).r ?? 1.5, lado: -1 }, prof: pr - 0.7, draw: () => dibMarca(ctx, m, aP, -1) }); out.push({ ax: m.x, ay: m.y, rodea: { r: (m as any).r ?? 1.5, lado: 1 }, prof: pr + 0.7, draw: () => dibMarca(ctx, m, aP, 1) }); continue; }
     // (el chorro del Festín y el latido van delante del héroe y del muerto: cruzan de uno al otro)
     if ((m.k === 'chorro' || m.k === 'latido') && jRef) { out.push({ prof: Math.max(pr, jRef.heroe.x + jRef.heroe.y) + 0.12, draw: () => dibMarca(ctx, m, aP, 0) }); continue; }
     out.push({ ax: m.x, ay: m.y, prof: plano ? -1e6 + pr + 0.6 : pr + (m.detras ? -0.06 : m.k === 'tajo' || m.k === 'estrella' ? 0.75 : 0.05), draw: () => dibMarca(ctx, m, aP, 0) }); }

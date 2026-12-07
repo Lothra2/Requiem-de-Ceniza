@@ -21,7 +21,7 @@ import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
 
 export const monjeVivo = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__monjeVieja; };
 const HABS_M = new Set(['puno_rayo', 'rafaga_golpes', 'codo_piedra', 'palma_dragon', 'puno_eco', 'rodilla_volcan', 'patada_voladora', 'puno_dios',
@@ -719,15 +719,15 @@ export function itemsMonje(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): Ite
   const out: Item[] = [];
   for (const f of fxs) { if (f.t < 0) continue; const fxp = f.x + f.y;
     // (lo que rodea al héroe: la parte de atrás antes que él, la de adelante después)
-    if (f.k === 'remolino' || f.k === 'cortina' || f.k === 'tifon' || f.k === 'tablillas') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: fxp + 0.9, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
-    if (f.k === 'campana' || f.k === 'alas' || f.k === 'espiritu') { out.push({ ax: f.x, ay: f.y, prof: fxp + (f.k === 'campana' ? 0.9 : -0.04), draw: () => dibFx(ctx, f, aP, j, 1) }); continue; }
+    if (f.k === 'remolino' || f.k === 'cortina' || f.k === 'tifon' || f.k === 'tablillas') { const rr = f.r ?? 1.2; out.push({ ax: f.x, ay: f.y, rodea: { r: rr, lado: -1 }, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, rodea: { r: rr, lado: 1 }, prof: fxp + 0.9, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'campana' || f.k === 'alas' || f.k === 'espiritu') { out.push({ ax: f.x, ay: f.y, ...(f.k === 'campana' ? { rodea: { r: f.r ?? 1.1, lado: 1 } } : {}), prof: fxp + (f.k === 'campana' ? 0.9 : -0.04), draw: () => dibFx(ctx, f, aP, j, 1) }); continue; }
     const plano = f.k === 'quemado' || f.k === 'grietas' || f.k === 'onda' || f.k === 'mandala' || f.k === 'huella' || f.k === 'loto' || f.k === 'escarcha' || (f.k === 'raya' && f.id === 'piso');
     out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + fxp + (f.k === 'quemado' ? 0.4 : f.k === 'mandala' || f.k === 'loto' ? 0.45 : 0.5) : fxp + (f.k === 'impacto' || f.k === 'fantasma' || f.k === 'zarpa' || f.k === 'tajoAire' || f.k === 'sello' || f.k === 'eco' || f.k === 'estrella' || f.k === 'arcos' ? 1.2 : f.k === 'rayo' ? 1.3 : f.k === 'dragon' || f.k === 'raya' ? 0.9 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
   }
   // las mejoras que duran: la cortina gira, el tifón ruge, el loto queda bajo los pies
   if (mio()) { const h = j.heroe as any, b = h.buffs ?? {}, hp = h.x + h.y;
-    if (b.cortina_viento && b.cortina_viento.t < 9000) { const f: Fx = { k: 'cortina', x: h.x, y: h.y, z: 0, t: 0.5 + (j.t % 1000), d: 1e9, s: 1, r: 1.05, sem: 1, p: PAL.viento }; out.push({ ax: f.x, ay: f.y, prof: hp - 0.05, draw: () => { ctx.save(); ctx.globalAlpha = 0.55; dibFx(ctx, f, aP, j, 1); ctx.restore(); } }); out.push({ ax: f.x, ay: f.y, prof: hp + 0.9, draw: () => { ctx.save(); ctx.globalAlpha = 0.45; dibFx(ctx, f, aP, j, 2); ctx.restore(); } }); }
-    if (h.huracan > 0) { const f: Fx = { k: 'tifon', x: h.x, y: h.y, z: 0, t: 0.5 + (j.t % 1000), d: 1e9, s: 1, r: (HAB.get('ojo_tifon')?.radio ?? 5) * 0.75, sem: 2, p: PAL.frio }; out.push({ ax: f.x, ay: f.y, prof: hp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: hp + 0.9, draw: () => { ctx.save(); ctx.globalAlpha = 0.6; dibFx(ctx, f, aP, j, 2); ctx.restore(); } }); }
+    if (b.cortina_viento && b.cortina_viento.t < 9000) { const f: Fx = { k: 'cortina', x: h.x, y: h.y, z: 0, t: 0.5 + (j.t % 1000), d: 1e9, s: 1, r: 1.05, sem: 1, p: PAL.viento }; out.push({ ax: f.x, ay: f.y, rodea: { r: f.r, lado: -1 }, prof: hp - 0.05, draw: () => { ctx.save(); ctx.globalAlpha = 0.55; dibFx(ctx, f, aP, j, 1); ctx.restore(); } }); out.push({ ax: f.x, ay: f.y, rodea: { r: f.r, lado: 1 }, prof: hp + 0.9, draw: () => { ctx.save(); ctx.globalAlpha = 0.45; dibFx(ctx, f, aP, j, 2); ctx.restore(); } }); }
+    if (h.huracan > 0) { const f: Fx = { k: 'tifon', x: h.x, y: h.y, z: 0, t: 0.5 + (j.t % 1000), d: 1e9, s: 1, r: (HAB.get('ojo_tifon')?.radio ?? 5) * 0.75, sem: 2, p: PAL.frio }; out.push({ ax: f.x, ay: f.y, rodea: { r: f.r, lado: -1 }, prof: hp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, rodea: { r: f.r, lado: 1 }, prof: hp + 0.9, draw: () => { ctx.save(); ctx.globalAlpha = 0.6; dibFx(ctx, f, aP, j, 2); ctx.restore(); } }); }
     if (b.loto_dorado && b.loto_dorado.t < 9000) out.push({ prof: -1e6 + hp + 0.44, draw: () => { const [x0, y0] = aP(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false; pegaL(ctx, lotoImg(0.9, 1, PAL.oro), Math.round(x0), Math.round(y0), 0.45 + 0.1 * Math.sin(j.t * 3)); ctx.restore(); } });
     if (b.mantra_piedra && b.mantra_piedra.t < 9000) out.push({ prof: -1e6 + hp + 0.43, draw: () => { const [x0, y0] = aP(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false; pegaL(ctx, hornea('mant', 70, 34, 35, 17, (L, cx, cy) => { anillo(L, cx, cy, 1.25, 2, PAL.piedra.o, 0.7, 1); for (let i = 0; i < 8; i++) { const an = (i / 8) * 6.2832 + 0.2; L.r(cx + Math.cos(an) * rx(1.25) - 2, cy + Math.sin(an) * ry(1.25) - 1, 4, 2, PAL.piedra.c, 0.9); L.r(cx + Math.cos(an) * rx(1.25) - 1, cy + Math.sin(an) * ry(1.25) - 2, 2, 1, PAL.oro.c, 0.8); } }), Math.round(x0), Math.round(y0), 0.6); ctx.restore(); } });
   }

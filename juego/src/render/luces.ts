@@ -159,8 +159,8 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     const lp = luzPuas(t, o.cx * 7 + o.cy * 13);
     L.push({ id: `p${o.cx},${o.cy}`, x: px, y: py, h: 14, r: lp.r, c: [170, 200, 240], k: lp.k, sinSombra: true });
   }
-  // el piso que sigue ardiendo
-  for (const l of lucesSuelo(aPant)) if (dentro(l.x, l.y, 200)) L.push(l);
+  // el piso que sigue ardiendo: con `__poderesEncima` acá, como antes (si no, con las luces de los poderes, más abajo)
+  if ((window as any).__poderesEncima) for (const l of lucesSuelo(aPant)) if (dentro(l.x, l.y, 200)) L.push(l);
   // la pieza ancla del mapa (la catedral): luna fría encima para que se lea de lejos, y el latido rojo de sus vitrales
   for (const sa of z.salidas) if (sa.piezas?.length) {
     const fa = sa.piezas[sa.piezas.length - 1], [px, py] = aPant(fa.cx + 0.5, fa.cy - 4); if ((fa as any).alfaCine === 0) continue;
@@ -174,6 +174,9 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     // lápidas y les saca sombras largas hacia afuera (con sombra, a propósito)
     if (fa.v !== 'sellada') { const [dx, dy] = aPant(fa.cx + 0.5, fa.cy + 2); const pulso = 0.5 + 0.5 * Math.sin(t * 1.4); L.push({ id: 'puerta', x: dx, y: dy, h: 22, r: 150 + pulso * 25, c: [255, 58, 18], k: 0.8 + pulso * 0.2 }); }
   }
+  const iPoder0 = L.length; // (7 dic: de acá a Ozmaren, las luces de los poderes y del piso que arde: escena.ts no las deja aclarar la pieza alta que tienen delante)
+  // el piso que sigue ardiendo (con `__poderesEncima`, en su sitio de antes: fuera de las luces de los poderes)
+  if (!(window as any).__poderesEncima) for (const l of lucesSuelo(aPant)) if (dentro(l.x, l.y, 200)) L.push(l);
   // proyectiles: la luz viaja con ellos (tabla de la Forja: color, radio, curva, parpadeo); un abanico de más de 3 es una sola luz
   const salvas = new Map<any, { x: number; y: number; n: number; p: any }>();
   for (const p of j.proyectiles) {
@@ -303,6 +306,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     const q6 = !(window as any).__blancoQuinta;
     L.push({ id: 'el' + m.id, x: px, y: py, h: 34 * (m.escala ?? 1), r: 80 + 40 * (m.escala ?? 1), c: q6 ? [110, 135, 255] : [150, 170, 255], k: f * (0.16 + 0.22 * R()) * (q6 ? 0.55 : 1) * (q6 && (window as any).__electroSuave ? 0.25 * ((window as any).__lucesArcaK ?? 1) : 1), de: m, sinSombra: true, prio: 1, ...(q6 && (window as any).__electroSuave ? { filoSuave: true } : {}) } as any);
   }
+  for (let i = iPoder0; i < L.length; i++) (L[i] as any).poder = true;
   // Ozmaren arde: una luz naranja que palpita, más fuerte cuando abre el pecho
   for (const m of j.monstruos) {
     if (m.muerto || m.def.sprite !== 'jefe_ozmaren') continue;

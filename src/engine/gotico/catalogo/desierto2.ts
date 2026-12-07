@@ -313,38 +313,54 @@ reg({
 });
 
 // ------------------------------------------------------------------ tiendas nómadas
+/** La tienda beduina. `P`: la de siempre y la del pueblo grande (`des2_tienda_g`), con la boca a la altura de la gente. */
+export const TIENDA: { centro: number; lado: number; cae: number; cortina: number; paredes?: boolean } = { centro: 30, lado: 22, cae: 0.35, cortina: 17 };
+export function armarTienda(v: string, a: Arma, T = TIENDA): Pieza[] {
+  const ps: Pieza[] = [];
+  sueloD(a, ps, 50, 40);
+  const X = 34, Y = 22, mad = 'madera_vieja', caida = v === 'derrumbada';
+  const lana = v === 'harapienta' ? ['des2_lana_negra', 'ext_tela_sucia', 'des2_lana_negra'] : ['des2_lana_negra', 'des2_lana_negra', 'cu_tela_parda'];
+  // postes en tres filas: el del medio más alto (la lona se comba entre ellos)
+  const alto = (x: number, y: number) => (Math.abs(y) < 1 ? T.centro : T.lado) - (caida ? Math.max(0, x) * 0.55 : 0) - (Math.abs(x) > X - 2 ? 3 : 0);
+  for (const x of [-X, 0, X]) for (const y of [-Y, 0, Y]) { if (caida && x > 0 && y !== 0) continue; ps.push(a.cilindro(x, y, -1, 1.1, (T.paredes ? alto(x, y) * (1 - Math.abs(y) / (Y + 6) * T.cae) - 1.5 : alto(x, y)) + 1, { mat: mad })); }
+  // la lona: paños entre filas con comba en el medio y bordes que bajan
+  const n = 6, m4 = 4;
+  for (let i = 0; i < n; i++) for (let j = 0; j < m4; j++) {
+    if (v === 'harapienta' && a.r() < 0.15) continue;
+    const x0 = -X - 3 + (i / n) * (2 * X + 6), x1 = x0 + (2 * X + 6) / n, y0 = -Y - 4 + (j / m4) * (2 * Y + 8), y1 = y0 + (2 * Y + 8) / m4;
+    const z = (x: number, y: number) => { const comba = 2.5 * Math.cos((x / X) * Math.PI) ** 2; return Math.max(1, alto(Math.min(X, Math.max(-X, x)), Math.abs(y) < 1 ? 0 : y) * (1 - Math.max(0, Math.abs(y) - 0) / (Y + 6) * T.cae) - comba + (Math.abs(y) > Y ? -(Math.abs(y) - Y) * 1.6 : 0)); };
+    const P: V[] = [];
+    for (const x of [x0, x1]) for (const y of [y0, y1]) P.push([x, y, z(x, y)], [x, y, z(x, y) + 0.9]);
+    ps.push(a.poliedro(P, { mat: elegir(a, lana), tono: az(a, 0.05) }));
+  }
+  // vientos con estacas
+  for (const x of [-X, 0, X]) for (const s of [-1, 1]) ps.push(a.palo([x, s * (Y + 4), 18], [x + az(a, 3), s * (Y + 16), 0], 0.3, { mat: 'cuerda' }), a.palo([x, s * (Y + 16), 2], [x, s * (Y + 17), -1], 0.6, { mat: mad }));
+  // cortina de un costado y la boca abierta al frente
+  for (let i = 0; i < 6; i++) { const x = -X + i * (X * 2 / 5); if (i > 2 && v !== 'derrumbada') continue; ps.push(a.caja(x, -Y - 3.5, 0, X * 2 / 5 + 0.5, 1, T.cortina + az(a, 2), { mat: elegir(a, lana), tono: -0.05 })); }
+  // (la alta del pueblo del B: el fondo entero y los costados cerrados hasta la lona, así se lee como una tienda donde se entra
+  //  de pie por el frente y no como un toldo en zancos)
+  if (T.paredes) {
+    if (v !== 'derrumbada') for (let i = 3; i < 6; i++) { const x = -X + i * (X * 2 / 5); ps.push(a.caja(x, -Y - 3.5, 0, X * 2 / 5 + 0.5, 1, T.cortina + az(a, 2), { mat: elegir(a, lana), tono: -0.05 })); }
+    for (const sx of [-1, 1]) {
+      if (caida && sx > 0) continue;
+      for (let j = 0; j < 4; j++) {
+        const y0 = -Y - 3.5 + j * ((Y * 1.45 + 3.5) / 4), y1 = y0 + (Y * 1.45 + 3.5) / 4, yc = (y0 + y1) / 2;
+        const h = (T.lado - 3) * (1 - Math.abs(yc) / (Y + 6) * T.cae) - 2;
+        ps.push(a.caja(sx * (X + 2.5), yc, 0, 1, y1 - y0 + 0.4, h + az(a, 1.5), { mat: elegir(a, lana), tono: -0.08 }));
+      }
+    }
+  }
+  if (v === 'con_alfombra' || v === 'beduina') {
+    ps.push(a.caja(0, 8, 0, 36, 22, 0.8, { mat: 'des2_alfombra', giro: az(a, 6) }), a.caja(-4, 26, 0, 22, 14, 0.7, { mat: 'des2_alfombra', giro: 20, tono: -0.1 }));
+    for (let i = 0; i < 4; i++) ps.push(a.elipsoide(-14 + i * 9, -6 + az(a, 2), 3, 4.5, 3, 3, { mat: elegir(a, ['tela_roja', 'tela', 'tela_azul']), giro: a.r() * 90 }));
+    ps.push(a.cilindro(12, 12, 0.6, 4, 3, { mat: 'bronce', r1: 5 }), a.cilindro(16, 6, 0.6, 2, 8, { mat: 'bronce', r1: 1 }), a.esfera(16, 6, 9, 1.8, { mat: 'bronce' }));
+  }
+  if (v === 'derrumbada') for (let i = 0; i < 3; i++) ps.push(a.palo([entre(a, 0, 30), entre(a, -20, 20), 1.2], [entre(a, 10, 40), entre(a, -20, 20), 1.5], 1.1, { mat: mad }));
+  return ps;
+}
 reg({
   id: 'des2_tienda', nombre: ['Tienda beduina', 'Bedouin tent'], tema: 'desierto', variantes: ['beduina', 'harapienta', 'con_alfombra', 'derrumbada'], huella: [5, 4], bloquea: true,
-  armar: (v, _f, a) => {
-    const ps: Pieza[] = [];
-    sueloD(a, ps, 50, 40);
-    const X = 34, Y = 22, mad = 'madera_vieja', caida = v === 'derrumbada';
-    const lana = v === 'harapienta' ? ['des2_lana_negra', 'ext_tela_sucia', 'des2_lana_negra'] : ['des2_lana_negra', 'des2_lana_negra', 'cu_tela_parda'];
-    // postes en tres filas: el del medio más alto (la lona se comba entre ellos)
-    const alto = (x: number, y: number) => (Math.abs(y) < 1 ? 30 : 22) - (caida ? Math.max(0, x) * 0.55 : 0) - (Math.abs(x) > X - 2 ? 3 : 0);
-    for (const x of [-X, 0, X]) for (const y of [-Y, 0, Y]) { if (caida && x > 0 && y !== 0) continue; ps.push(a.cilindro(x, y, -1, 1.1, alto(x, y) + 1, { mat: mad })); }
-    // la lona: paños entre filas con comba en el medio y bordes que bajan
-    const n = 6, m4 = 4;
-    for (let i = 0; i < n; i++) for (let j = 0; j < m4; j++) {
-      if (v === 'harapienta' && a.r() < 0.15) continue;
-      const x0 = -X - 3 + (i / n) * (2 * X + 6), x1 = x0 + (2 * X + 6) / n, y0 = -Y - 4 + (j / m4) * (2 * Y + 8), y1 = y0 + (2 * Y + 8) / m4;
-      const z = (x: number, y: number) => { const comba = 2.5 * Math.cos((x / X) * Math.PI) ** 2; return Math.max(1, alto(Math.min(X, Math.max(-X, x)), Math.abs(y) < 1 ? 0 : y) * (1 - Math.max(0, Math.abs(y) - 0) / (Y + 6) * 0.35) - comba + (Math.abs(y) > Y ? -(Math.abs(y) - Y) * 1.6 : 0)); };
-      const P: V[] = [];
-      for (const x of [x0, x1]) for (const y of [y0, y1]) P.push([x, y, z(x, y)], [x, y, z(x, y) + 0.9]);
-      ps.push(a.poliedro(P, { mat: elegir(a, lana), tono: az(a, 0.05) }));
-    }
-    // vientos con estacas
-    for (const x of [-X, 0, X]) for (const s of [-1, 1]) ps.push(a.palo([x, s * (Y + 4), 18], [x + az(a, 3), s * (Y + 16), 0], 0.3, { mat: 'cuerda' }), a.palo([x, s * (Y + 16), 2], [x, s * (Y + 17), -1], 0.6, { mat: mad }));
-    // cortina de un costado y la boca abierta al frente
-    for (let i = 0; i < 6; i++) { const x = -X + i * (X * 2 / 5); if (i > 2 && v !== 'derrumbada') continue; ps.push(a.caja(x, -Y - 3.5, 0, X * 2 / 5 + 0.5, 1, 17 + az(a, 2), { mat: elegir(a, lana), tono: -0.05 })); }
-    if (v === 'con_alfombra' || v === 'beduina') {
-      ps.push(a.caja(0, 8, 0, 36, 22, 0.8, { mat: 'des2_alfombra', giro: az(a, 6) }), a.caja(-4, 26, 0, 22, 14, 0.7, { mat: 'des2_alfombra', giro: 20, tono: -0.1 }));
-      for (let i = 0; i < 4; i++) ps.push(a.elipsoide(-14 + i * 9, -6 + az(a, 2), 3, 4.5, 3, 3, { mat: elegir(a, ['tela_roja', 'tela', 'tela_azul']), giro: a.r() * 90 }));
-      ps.push(a.cilindro(12, 12, 0.6, 4, 3, { mat: 'bronce', r1: 5 }), a.cilindro(16, 6, 0.6, 2, 8, { mat: 'bronce', r1: 1 }), a.esfera(16, 6, 9, 1.8, { mat: 'bronce' }));
-    }
-    if (v === 'derrumbada') for (let i = 0; i < 3; i++) ps.push(a.palo([entre(a, 0, 30), entre(a, -20, 20), 1.2], [entre(a, 10, 40), entre(a, -20, 20), 1.5], 1.1, { mat: mad }));
-    return ps;
-  },
+  armar: (v, _f, a) => armarTienda(v, a),
 });
 
 // ------------------------------------------------------------------ camellos muertos y caravanas

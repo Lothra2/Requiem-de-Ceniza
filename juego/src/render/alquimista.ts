@@ -25,7 +25,7 @@ import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
 type Spr = { c: HTMLCanvasElement; ox: number; oy: number };
 
 export const alquimistaViva = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__alquimistaVieja; };
@@ -648,7 +648,7 @@ export function itemsAlquimista(ctx: CanvasRenderingContext2D, j: Juego, aP: AP)
     ctx.restore(); } }); }
   for (const f of fxs) { if (f.t < 0) continue; const fxp = f.x + f.y;
     const plano = f.k === 'quemado' || f.k === 'grietas' || f.k === 'onda' || f.k === 'escarcha' || f.k === 'charco' || f.k === 'surco' || f.k === 'garras' || f.k === 'icor' || f.k === 'pulso';
-    if (f.k === 'frascos') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: fxp + 0.5, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'frascos') { out.push({ ax: f.x, ay: f.y, rodea: { r: 1, lado: -1 }, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, rodea: { r: 1, lado: 1 }, prof: fxp + 0.5, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
     const prof = plano ? -1e6 + fxp + (f.k === 'quemado' ? 0.4 : f.k === 'charco' ? 0.42 : 0.5) : f.k === 'clavado' ? (f.m ? f.m.x + f.m.y + 0.02 : fxp) : fxp + (f.k === 'estrella' || f.k === 'golpe' || f.k === 'rayo' || f.k === 'raya' ? 1.2 : f.k === 'nube' || f.k === 'lluvia' || f.k === 'columna' ? 0.6 : f.k === 'tuercas' ? 0.3 : 0.1);
     out.push({ ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j) }); }
   // la torreta de relojería (la de la casa no se pinta con el alquimista: render/presencias.ts)

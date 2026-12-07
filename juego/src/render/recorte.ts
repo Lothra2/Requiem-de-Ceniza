@@ -35,6 +35,7 @@ function mascaraVentana(): HTMLCanvasElement {
 const fuerza = new WeakMap<object, { k: number; t: number }>();
 /** Cuánto está abierta la ventana de una pieza (0 a 1), que sube o baja hacia `quiere` en 0,25 s. */
 export function aperturaRecorte(o: object, quiere: boolean, tiempo: number): number {
+  if ((globalThis as any).__sinVentana) return 0; // (pruebas, 7 dic: sin la ventana de lo alto, t3205 ve lo que de verdad tapa)
   let s = fuerza.get(o); if (!s) { if (!quiere) return 0; s = { k: 0, t: tiempo }; fuerza.set(o, s); }
   const dt = Math.max(0, Math.min(0.1, tiempo - s.t)); s.t = tiempo;
   s.k = Math.max(0, Math.min(1, s.k + (quiere ? 4 : -4) * dt));

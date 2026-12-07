@@ -22,7 +22,7 @@ import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
 
 export const nigromanteVivo = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__nigromanteVieja; };
 const HABS_N = new Set(['lanza_hueso', 'armadura_hueso', 'dientes_tumba', 'explosion_cadaver', 'jaula_costillas', 'espiral_huesos', 'cosecha_osario', 'lamento_osario',
@@ -567,7 +567,7 @@ export function itemsNigromante(ctx: CanvasRenderingContext2D, j: Juego, aP: AP)
     // y las de un costado se pintaban encima del muro o la casa que tenían delante (bajo_lo_alto.ts, `__poderesEncima`)
     if (f.k === 'puas' && f.pts && !poderesEncima()) { cubetasPts(f.x, f.y, f.pts, out, (s) => () => { soloEl = s; try { dibFx(ctx, f, aP, j, 0); } finally { soloEl = null; } }); continue; }
     if (f.k === 'puas') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.02, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: fxp + (f.r ?? 1) * 0.9, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
-    if (f.k === 'jaula') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.04, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: fxp + 0.06, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'jaula') { out.push({ ax: f.x, ay: f.y, rodea: { r: 0.9, lado: -1 }, prof: fxp - 0.04, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, rodea: { r: 0.9, lado: 1 }, prof: fxp + 0.06, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
     const plano = f.k === 'sigilo' || f.k === 'rayas' || f.k === 'charco' || f.k === 'grietas' || f.k === 'onda' || f.k === 'astillasPiso' || f.k === 'hoyo';
     out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + fxp + (f.k === 'hoyo' ? 0.7 : 0.5) : fxp + (f.k === 'mano' ? 0.02 : f.k === 'tajoHueso' ? 0.3 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
   }

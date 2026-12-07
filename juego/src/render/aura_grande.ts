@@ -17,7 +17,7 @@ import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
 interface PalA { o: string; c: string; l: string; rgb: RGB }
 
 // (los filos no pasan de 224 en ningún canal: nada de esto cuenta como blanco)

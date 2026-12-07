@@ -30,7 +30,7 @@ import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
 const W_ = () => window as any;
 
 export const cazadoraViva = () => { const w = W_(); return !w.__sinPoderesVivos && !w.__sinMateria && !w.__cazadoraVieja; };
@@ -796,7 +796,7 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
   // la Cacería salvaje mientras dura: los cheurones de oro a los pies de la cazadora
   if (h.buffs?.caceria_salvaje && !h.muerto) out.push({ prof: -1e6 + h.x + h.y + 0.6, draw: () => { const [x, y] = aP(h.x, h.y), L = LA; for (let i = 0; i < 6; i++) { const an = (i / 6) * 6.2832 + t * 1.4; cuna(L, Math.round(x + Math.cos(an) * 26), Math.round(y + Math.sin(an) * 13), an + Math.PI, PAL.oro, 0.55); } L.pinta(ctx); } });
   // la savia mientras dura: dos hojas que dan vueltas y una gota de ámbar que sube de vez en cuando
-  if (h.buffs?.savia_bosque && !h.muerto) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: h.x + h.y + lado * 0.3, draw: () => { const [x, y] = aP(h.x, h.y), L = LA, cab = modoB() ? 86 : 64;
+  if (h.buffs?.savia_bosque && !h.muerto) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 1, lado }, prof: h.x + h.y + lado * 0.3, draw: () => { const [x, y] = aP(h.x, h.y), L = LA, cab = modoB() ? 86 : 64;
     for (let i = 0; i < 2; i++) { const an = t * 2 + i * Math.PI, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; const xx = Math.round(x + Math.cos(an) * 18), yy = Math.round(y - cab * 0.4 + sy * 6); L.r(xx - 2, yy, 5, 2, PAL.bosque.o, 0.7); L.r(xx - 1, yy, 3, 1, PAL.bosque.c, 0.95); L.r(xx + 1, yy - 1, 1, 1, PAL.bosque.l, 0.95); }
     L.pinta(ctx); } });
 }

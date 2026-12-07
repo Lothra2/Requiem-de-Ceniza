@@ -5344,6 +5344,88 @@ tienda beduina 39, toldo del puesto 57.
 - Fotos: `/tmp/requiem-pruebas/pueblo/lamina2_<pueblo>.png` (el héroe junto a cada puerta, antes a la izquierda),
   `general_<pueblo>.png` (cinco vistas, antes arriba), `mapa_<pueblo>.png` (bloqueo, gente y marcas, misma escala), `lab2.png`.
   Recorrido caminando: `recorrido.cjs` del scratchpad de la sesión (en `/tmp/requiem-pruebas/pueblo/recorrido_ahora`).
+- **Tercera vuelta (7 dic)**: la carpa redonda con el vano rehecho (`VANO` en zz_pueblo_grande.ts: la puerta mide unos 95 sobre el
+  umbral, el héroe del B 90) y la tienda beduina con la lona alzada (`centro` 80, `lado` 64, `cae` 0,2: la boca, de poste a poste,
+  unos 105; antes 65 a 75 en la esquina). Los servicios cerca de la llegada (piedra de viaje y baúl a 12 a 16 celdas de camino
+  del centro, la gente a 17 a 27, las salidas a 24 a 34; `_m_pueblo_dist.mjs`, no se sube). Los pueblos ralos se visten
+  (`vestirPuebloGrande` y `VESTIR_PUEBLO` en zona.ts, azar propio, capa `pueblo`: racimos del tema a 16 a 34 celdas del fuego,
+  lejos de marcas, entradas y del pasillo a cada salida; `__puebloPelado` lo apaga). Solo cambian los pueblos.
+  Recorrido (`recorrido.cjs` del scratchpad: el héroe camina a cada salida, la piedra, el baúl, la celda libre más cercana a cada
+  PNJ y la puerta de cada pieza grande, con Thor y el coloso de sangre del nigromante): 109 de 109 metas, Barzin incluido; Thor
+  queda a 3 a 8 al llegar y el coloso (lento, 2,4) se atrasa hasta 14 en las caminatas largas y alcanza en unos 3 s.
+
+## El héroe debajo de las piezas (7 dic 2026, rama `movimiento`)
+
+Rick en el iPhone: "Mi jugador debajo de los objetos? Tiene que ser perfecto, detrás cuando toca, sobre o delante cuando toca".
+La arcanista entre la fuente y una pila de tablas, delante de la carpa redonda del Refugio: se le veía la cabeza.
+
+- **La causa** (medida, `t3200`): cada pieza se ordenaba entera con un número (la suma de su celda de adelante) y su dibujo trae
+  horneado lo plano del piso (el disco de tierra, la sombra, la alfombra), mucho más ancho que la huella. Al costado o detrás de
+  una pieza grande el cuerpo sumaba menos que la punta de adelante y la pieza entera, disco incluido, se pintaba encima.
+  `profHeroe` corría al héroe a lo sumo 4,5 (las piezas del pueblo grande miden hasta 20 celdas) y Thor, la gente y los monstruos
+  no tenían ni eso.
+- **El arreglo** (`render/orden_piezas.ts`, sin DOM; en `escena.ts` solo el bucle de objetos):
+  - Toda pieza de dos celdas o más se pinta en **tiras de 16 puntos, una por diagonal** de celdas (x − y), cada una con la celda
+    de más adelante de su huella en esa diagonal; lo que el dibujo echa a los lados también va en tiras de una diagonal (antes una
+    sola llegaba al borde del cuadro). Así lo alto tapa solo a quien está detrás de verdad en esa columna, para todo cuerpo.
+  - **Lo plano de cada tira** (bajo la fila más baja que todavía es alta, medida en el alto horneado: `suelo_sprite.json`,
+    `t3201_suelo_sprite.py`) va con lo plano del piso: nunca tapa un cuerpo. También bajo las franjas de los muros.
+  - **Lo de atrás dentro de cada tira** (`capas_sprite.json`, `t3202_capas_sprite.py`): con el alto horneado cada punto sabe en qué
+    diagonal de vista cae (x + y = (y + alto · KZ) / 8); cada banda de 8 filas que queda más de 0,75 celdas detrás del número de
+    su tira va con el suyo (las alas de la carpa, la copa de un árbol, el halo y las losas de la Escalera). Una pieza de una celda
+    con algo atrás (un árbol) también va en tiras. Las piezas con superficies oblicuas a la tira (la Escalera al Trono, el disco del
+    sol, el yunque de la Fragua, los hitos, el árbol jaula, las piezas de los monumentos del hielo y la Fragua, un risco del desierto:
+    `FINAS` en t3202) van con bandas de una fila y columnas de 4 puntos (2 el disco). 3.393 piezas, 1,3 MB (265 KB comprimido),
+    unos 3,4 MB ya leído.
+  - Las **anclas** de las salidas (monumentos, catedral) también van en tiras (siguen recortando la niebla con el cuadro entero);
+    lo que **se mece** se cizalla tira por tira con el mismo giro; lo que **arde** lleva el fuego encima con el número de la pieza
+    entera; lo largo y grueso (un macizo de 9 x 3, una casa alargada) en tiras por diagonal y no en franjas (las franjas son de una
+    celda de grueso).
+  - **Solo donde hay un cuerpo** (el costo): una pieza se parte solo si tiene un cuerpo cerca en pantalla (héroe, monstruos y
+    muertos, gente; caja de 80 x 150 por su escala, con 48 de margen y 0,6 s de más para que no cambie cuadro a cuadro); de sus
+    tiras, solo las columnas que pisa la caja de un cuerpo quedan partidas, y en esas solo las filas que pisa (con 8 de margen); lo
+    demás va en trozos enteros con el número de la pieza entera y lo de al lado con el mismo número se junta en una llamada
+    (`soloDondeHayCuerpo`). Las tiras se calculan una vez por pieza y cuadro de su dibujo (`_partes`, `_franjas` en el objeto).
+    `__tirasSiempre` parte toda pieza, `__tirasTodas` todas sus tiras. Una pieza en tiras abre la ventana de lo alto en todas
+    sus tiras (el óvalo se cortaba a regla en el borde de una tira; `__ventanaPartida` lo de antes).
+  - Estar detrás de algo que se pisa por dentro (fosa, círculo, puente) ya no baja al héroe (`profHeroe`): quedaba debajo de las
+    tiras de la pieza alta de al lado.
+  - Banderas: `__piezasEnteras` (todo lo de antes), `__anclaEntera`, `__meceEntera`, `__fuegoEntero`, `__franjaGruesa`,
+    `__sinCapas`, `__pisableBaja`.
+  - Después de hornear: `t1013_cajas.mjs`, `t3201_suelo_sprite.py` y `t3202_capas_sprite.py`, en ese orden.
+- **Prueba** `t3200`: `node juego/herramientas/t3200_zonas.mjs <zonas.json>` (`HEROE=<id>` la semilla de ese héroe en cada zona)
+  vuelca los 7 pueblos y 12 zonas de combate; `python3 juego/herramientas/t3200_heroe_tapado.py <zonas.json> antes|ahora b|actual`
+  pone al héroe (la arcanista del B o el templario de siempre) en cada celda que se pisa a 3 de una pieza, emula el orden de
+  escena.ts y cuenta los puntos del cuerpo tapados por una pieza que está detrás (con su alto horneado, margen 0,75 celdas; un
+  caso son 3 puntos). Ojo: emula `Math.round` de JS (el `round` de Python redondea .5 al par y corría las huellas pares).
+  Un punto mal tapado no cuenta si encima lo tapa con razón una pieza que está delante (`SIN_VISTO=1` lo cuenta). Resultado (héroe
+  `pueblofijo1`, 108.672 posiciones): B 2.514 a 0, el de siempre 2.302 a 0. Deja los puntos de cada caso en
+  `v3_t3200_<modo>_<héroe>_puntos.json`, y **`t3205_visto.cjs`** los mira en el juego: con la cámara quieta, una foto con el héroe y
+  otra sin su cuerpo (`__sinCuerpoHeroe`, su luz queda) y sin la ventana de lo alto (`__sinVentana`); un punto se ve si las dos
+  difieren. Con lo de antes da los casos de verdad tapados (1 a 28 % del cuerpo a la vista); sirve para separar un error de la
+  emulación de uno del juego.
+- **Costo** (`t3204_costo_tiras.cjs [pc|movil] [zonas]`, `GPU=1`, en la misma página alternando `__piezasEnteras`, mediana de 6 a
+  10 vueltas): llamadas por cuadro x1,02 a x1,22 (el Oasis es el de más), JS del mundo dentro del ruido de la nube (pc de -9 a
+  +9 %, el Páramo y la Selva de -8 a +17 según la corrida; teléfono de -18 a +17 %). La primera versión, que partía toda pieza
+  cerca de un cuerpo entera, daba x1,5 a x3,6 llamadas y hasta el doble de JS.
+- Fotos: `/tmp/requiem-pruebas/pueblo/v3_tapado_<vista>_<antes|ahora>_<n>_<pieza>.png` (el caso de Rick primero).
+
+## Nada sobre el río (7 dic 2026, rama `movimiento`)
+
+Rick en el iPhone (a1_paramo, 109a6d2): "tengo ahora una casa sobre el río". **No era nuevo**: las 91 zonas de combate salen
+iguales en c62b01d (antes del pueblo del B), 109a6d2 y ahora (`_m_gen_cmp.mjs`, no se sube, 98 zonas x 3 semillas). Las casas y
+las bocas se eligen antes de tender el río (`enInterior`) y se ponen a la fuerza, y el río no las mira; lo que bloquea caía en
+las celdas libres del puente.
+
+- `fueraDelAgua` (zona.ts, sin azar; `__casaSobreRio` lo de antes): justo después de poner las salidas de un exterior y otra vez al
+  final de la generación. Una casa, una boca, un hito o lo de una salida con la huella a menos de 2 celdas de un río (arroyo o
+  lava) o un puente se muda, con su salida y su punto de entrada, al sitio más cercano con la huella libre de lo que pesa (lo
+  suelto y chico de ahí sale), lejos del agua, fuera de claros, sitios de grupos y el ruedo del jefe, con la puerta alcanzable y
+  sin cortar el paso a nada; lo que bloquea y pisa el agua o un puente sale. Los monumentos no se mudan (su río ya va por un
+  costado). `lava_grietas` del piso no es agua (es roca rajada que se pisa).
+- Solo cambia a1_paramo en las semillas que tenían el caso (pisos iguales: `MAPA_V` no sube).
+- Prueba: `node juego/herramientas/t3203_estructuras_rio.mjs [zonas|todas] [semillas]` (`SEMS=`, `BANDERAS=__casaSobreRio`): 98
+  zonas x 3 semillas, 3 a 0; a1_paramo y a5_rio con 40 semillas, 78 a 0. Fotos `v3_rio_<vista>_<antes|ahora|lamina>.png`.
 
 ## Los poderes no se montan sobre lo alto (7 dic 2026, rama `movimiento`)
 
@@ -5375,6 +5457,40 @@ sobre las casas". Solo dibujo: daño, tiempos y la partida no cambian. **`__pode
   cuenta) y `t3100_lamina.py <escenario> <etiqueta>`; `t3101_abierto.cjs <clase> <ids>` + `t3101_lamina.py` los poderes en campo
   abierto antes y ahora. Ojo: la medida visual tiene mucho ruido con el muro chico (lo que cae delante del muro de verdad cuenta);
   lo que dice es `montadas`. En `/tmp/requiem-pruebas/tapado_b`. Con la portada en obra, las pruebas van con `BANDERAS=__portadaVieja`.
-- Flojo: el relámpago que cae del cielo (`arco_cadena` con `cielo`) sigue después de la luz, como el rayo en cadena: si cae detrás
-  de una casa se ve encima. La luz de los poderes (luces.ts) aclara la casa que tiene delante. Lo que gira alrededor del héroe o del
-  blanco (anillos de viento, la campana, las raíces del atrapado) sigue en dos mitades: con el centro detrás de un muro baja entero.
+- **Segunda vuelta** (7 dic 2026, lo que quedaba flojo de la primera). Todo en `render/bajo_lo_alto.ts` y con `__poderesEncima` vuelve a
+  lo de antes de la primera vuelta:
+  - **El rayo** (relámpago del cielo, rayo en cadena, arcos del monje y del druida: `arco_cadena`) va después de la luz para que la
+    noche no lo apague. Ahora, si la caja del rayo pisa una pieza alta que tiene delante, lo que cae sobre esa pieza se pinta en un
+    lienzo chico, se le borra la silueta de la pieza (`siluetasTramo`) y se pega con su mezcla (`arcoTapado` en poderes_vivos.ts; los
+    `suave` de la arcanista en tres capas: trazos, resplandores y estrella, porque mezclan tapar y sumar, `arco(..., capa)`). Si una
+    punta está detrás y la otra delante, la silueta borra solo del cruce hacia la de atrás.
+  - **La luz de los poderes** (luces.ts marca `poder` las de los proyectiles, efectos, áreas, invocados y el piso que arde, que pasó a
+    ese tramo) no aclara la cara de la pieza alta que tiene delante: escena.ts junta las luces que tienen delante las mismas piezas y
+    `luzTapada` pinta su hueco y su tinte, en la caja de esas piezas y a media resolución, con la silueta borrada. La luz avanzada (tarjeta)
+    no se tocó: por el código, el relieve no aclara lo que le da la espalda a la luz (lo hunde); no se pudo mirar sin tarjeta.
+  - **Lo que gira alrededor** (`rodea: { r, lado }` en las piezas de los módulos de clase, presencias y poderes_vivos: anillos,
+    campana, tifón, raíces, armadura de hueso, la galerna, la nube de la tempestad, las espadas votivas...) se parte en tiras de 20
+    puntos de pantalla, cada una con la profundidad de su punto del anillo; las vecinas que tienen lo mismo delante y detrás van
+    juntas (2 a 4 tiras). Solo si hay una pieza alta cerca.
+  - Lo que está DENTRO de la huella de una pieza que bloquea cuenta como detrás (el muro de fuego cruzaba el muro). Las piezas en
+    tiras por diagonal con lo de atrás por tramos (orden_piezas.ts) entran todas, con sus filas (`fy0`, `fy`). Las siluetas de las
+    tiras de una misma pieza se pintan juntas (una casa en sesenta tiras es un drawImage).
+  - Invocados y el gólem de sangre: no era el cuerpo (los cuerpos van por su x + y y quedan detrás del muro): era su salida (el sello,
+    el charco, la sangre) que antes se pintaba encima. Con las anclas ya no.
+  - Costo: las piezas altas se arman una vez por cuadro y solo cerca de lo que las pide, cada poder mira solo las de su columna de
+    pantalla. La luz y el rayo tapados tienen un tope por cuadro (`__presupuestoTapado`, 0,25 ms cada uno) solo sin tarjeta gráfica
+    (`__gpu.ok`): lo que no entra se pinta como siempre. Con tarjeta no hay tope (no se pudo medir en la nube).
+  - Medidas (`t3100` en `muro`, 8 clases, `ET=v2`; tabla con `t3102_tabla.py muro v2`): piezas montadas de 1.731 a 9.967 por clase
+    antes, 0 ahora en las 8; también 0 en la empalizada del Refugio, el muro de la cripta, la casa del Oasis (14 x 13) y la roca de la
+    mina (`pieza`), y 0 los que mueven al héroe con la cámara quieta. La luz que aclara el muro con un poder detrás: de 70 a 110 a 3 a
+    10 en los de fuego (los que siguen altos son luces que caen delante del muro de verdad: la Ira de la estación, el Coro). Costo en
+    la nube con el tope (`TOPE=1`): mediana 0,27 a 0,39 ms por cuadro, peor 0,64 a 0,92 con la máquina cargada; la cuenta sola
+    (`BANCO=1`) 0,05 a 0,55 ms. Sin tope (lo que costaría todo sin tarjeta) el relámpago de la Furia llega a 6 a 11 ms.
+  - Prueba: `t3100_tapado_b.cjs` ahora con la cámara quieta (`__camFija`, así se miden la carga, el salto, el paso del viento y el
+    teletransporte), el héroe sin gestos, la ventana de lo alto donde esté el héroe en cada cuadro, escenarios `muro_pegado` (el
+    héroe pegado a la espalda del muro: lo que gira pasa por delante) y `pieza` (`MOLDE=zona:regex`, una pieza de verdad del juego
+    plantada en las dunas), `luz` (lo que se aclara la silueta, menos lo que se aclara un rincón lejos: los fogonazos de pantalla),
+    `NOCHE=1`, `ms` (lo de bajo_lo_alto más lo que la luz tapada cuesta de más que esas luces pintadas como siempre), `BANCO=1` (la
+    cuenta corrida 30 veces sobre el mismo cuadro, sin el ruido del lienzo) y `TOPE=1` (con el tope del juego; si no, sin tope).
+    Tabla: `python3 juego/herramientas/t3102_tabla.py <escenario> <etiqueta>`. Lámina: `PREFIJO=v2_ IDS=a,b python3
+    juego/herramientas/t3100_lamina.py <escenario> <etiqueta>`.

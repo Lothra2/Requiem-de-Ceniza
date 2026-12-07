@@ -31,7 +31,30 @@ let fallas = 0; const ok = (n, c, x = '') => { console.log((c ? 'ok   ' : 'FALLA
       for (let k = 0; k < 160; k++) { const a = k * 0.39, r = 15 + (k % 10), X = Math.floor(x + Math.cos(a) * r), Y = Math.floor(y + Math.sin(a) * r); if (X < 3 || Y < 3 || X > z.W - 3 || Y > z.H - 3 || z.bloq[Y * z.W + X]) continue; const d = Math.min(...gente.map(([a, b]) => Math.hypot(a - X, b - Y))); if (d > md) { md = d; mejor = [X, Y]; } }
       if (mejor) { h.x = mejor[0] + 0.5; h.y = mejor[1] + 0.5; h.camino = null; h.destino = null; } }, [cx, cy]); await esperar(4);
     // 24 s de muestras cada 0,25 s: dónde está cada uno, qué hace y si pisa algo
-    const muestras = await p.evaluate(async () => { const out = []; for (let i = 0; i < 96; i++) { const t0 = window.__juego().t, r0 = performance.now(); while (window.__juego().t - t0 < 0.25 && performance.now() - r0 < 2000) await new Promise((r) => setTimeout(r, 30)); const j = window.__juego(), z = j.zona; out.push(window.__pueblo().map((n) => ({ ...n, bloq: z.bloq[Math.floor(n.y) * z.W + Math.floor(n.x)] }))); } return out; });
+    // (7 dic 2026) y en cada muestra, las siluetas que se dibujaron de verdad (la caja del cuadro que se ve, `__cajas` de escena.ts):
+    // ningún par de PNJ ni un PNJ con el baúl, la piedra de viaje o una salida pueden pisarse en la pantalla
+    const solapesVistos = [];
+    const muestras = await p.evaluate(async () => { const out = [], sol = []; const caja = (c) => { const e = c.esc || 1, q = c.q; return [c.x - q.ax * e, c.y - q.ay * e, c.x + (q.w - q.ax) * e, c.y + (q.h - q.ay) * e]; };
+      for (let i = 0; i < 96; i++) { const t0 = window.__juego().t, r0 = performance.now(); while (window.__juego().t - t0 < 0.25 && performance.now() - r0 < 2000) await new Promise((r) => setTimeout(r, 30)); const j = window.__juego(), z = j.zona; out.push(window.__pueblo().map((n) => ({ ...n, bloq: z.bloq[Math.floor(n.y) * z.W + Math.floor(n.x)] })));
+        window.__cajas = []; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const cs = [...new Map((window.__cajas || []).filter((c) => c.tipo === 'npc').map((c) => [c.id, c])).values()]; window.__cajas = null; // (dos cuadros: el último de cada uno)
+        const ids = new Map(j.npcs.map((n) => [n.id, n])), bs = cs.map((c) => ({ n: ids.get(c.id), b: caja(c), c })).filter((o) => o.n);
+        for (let a = 0; a < bs.length; a++) for (let b = a + 1; b < bs.length; b++) { const A = bs[a].b, B = bs[b].b; if (A[0] < B[2] && B[0] < A[2] && A[1] < B[3] && B[1] < A[3]) sol.push(bs[a].n.npc + '/' + bs[b].n.npc); }
+        // lo fijo en el mismo espacio del dibujo: el corrimiento sale de un PNJ dibujado
+        const fj = window.__cajasPueblo()?.fijos ?? [];
+        if (bs.length) { const o = bs[0], ox = o.c.x - (o.n.x - o.n.y) * 16, oy = o.c.y - (o.n.x + o.n.y) * 8;
+          for (const f of fj) { const fx = ox + (f.x - f.y) * 16, fy = oy + (f.x + f.y) * 8, F = [fx + f.c[0], fy + f.c[1], fx + f.c[2], fy + f.c[3]]; for (const q of bs) { const A = q.b; if (A[0] < F[2] && F[0] < A[2] && A[1] < F[3] && F[1] < A[3]) sol.push(q.n.npc + '/fijo@' + f.x.toFixed(0) + ',' + f.y.toFixed(0)); } } } }
+      window.__solapesMuestra = [...new Set(sol)]; return out; });
+    solapesVistos.push(...(await p.evaluate(() => window.__solapesMuestra)));
+    // y sin depender de quién quedó en la pantalla: cada PNJ (todas sus acciones y rumbos) contra los demás y lo fijo, también en
+    // cada punto de la ruta del que camina, cada cuarto de celda
+    const estatico = await p.evaluate(() => { const c = window.__cajasPueblo(), out = []; const px = (x, y) => [(x - y) * 16, (x + y) * 8];
+      const pisa = (a, x1, y1, b, x2, y2) => { const [ax, ay] = px(x1, y1), [bx, by] = px(x2, y2); return ax + a[0] < bx + b[2] && bx + b[0] < ax + a[2] && ay + a[1] < by + b[3] && by + b[1] < ay + a[3]; };
+      const puntos = (g) => { if (!g.ruta) return [[g.x, g.y]]; const r = [], R = g.ruta; for (let k = 1; k < R.length; k++) { const [x0, y0] = R[k - 1], [x1, y1] = R[k], l = Math.hypot(x1 - x0, y1 - y0), m = Math.max(1, Math.ceil(l * 4)); for (let q = 0; q <= m; q++) r.push([x0 + (x1 - x0) * q / m, y0 + (y1 - y0) * q / m]); } return r; };
+      for (let a = 0; a < c.gente.length; a++) { const A = c.gente[a], pa = puntos(A);
+        for (let b = a + 1; b < c.gente.length; b++) { const B = c.gente[b], pb = puntos(B); if (pa.some(([x, y]) => pb.some(([X, Y]) => pisa(A.c, x, y, B.c, X, Y)))) out.push(A.id + '/' + B.id); }
+        for (const f of c.fijos) if (pa.some(([x, y]) => pisa(A.c, x, y, f.c, f.x, f.y))) out.push(A.id + '/fijo@' + f.x.toFixed(0) + ',' + f.y.toFixed(0)); }
+      return out; });
+    if (!ANTES) { ok(`${zid} nadie se pisa en la pantalla (lo dibujado, 24 s)`, !solapesVistos.length, [...new Set(solapesVistos)]); ok(`${zid} nadie se pisa en la pantalla (cada acción, rumbo y punto de la ruta)`, !estatico.length, estatico); }
     const ids = muestras[0].map((n) => n.id);
     // (el pueblo grande, 7 dic 2026: todo está 1,7 veces más lejos, la ruta también)
     const K = await p.evaluate(() => (window.__juego().zona.objetos.some((o) => /_g$/.test(o.id)) ? 1.7 : 1));

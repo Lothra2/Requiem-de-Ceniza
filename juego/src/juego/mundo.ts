@@ -1549,7 +1549,7 @@ function despedidaInvocado(j: Juego, m: Monstruo) {
   const natural = /lobo|oso|halcon|arbol|espiritu/.test(m.invocaId ?? '');
   efecto(j, natural ? 'pfx:fx_humareda' : 'pfx:fx_alma_sube', m.x, m.y, 0, natural ? 1 : 0.8, 0, 3);
 }
-function crearInvocado(j: Juego, invId: string, n: number, x: number, y: number, tVida?: number, extra = 1): Monstruo | null {
+export function crearInvocado(j: Juego, invId: string, n: number, x: number, y: number, tVida?: number, extra = 1): Monstruo | null {
   const h = j.heroe, inv = INVOCADOS[invId]; if (!inv) return null;
   if (!pasable(j.zona, x, y)) { const q = libreCerca(j.zona, x, y); x = q[0] + 0.5; y = q[1] + 0.5; }
   const kk = (1 + n * 0.15) * (1 + h.c.invocados_pct / 100) * extra;

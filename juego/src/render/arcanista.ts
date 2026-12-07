@@ -27,7 +27,7 @@ import { HABILIDADES } from '../datos/clases';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
 
 export const arcanistaViva = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__arcanistaVieja; };
 const HABS_A = new Set(['saeta_ignea', 'brasas_saltarinas', 'bola_fuego', 'muro_fuego', 'combustion', 'lanza_magma', 'meteoro', 'sol_negro', 'esquirla', 'armadura_escarcha',
@@ -723,11 +723,11 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
   const [hx, hy] = aP(h.x, h.y), pr = h.x + h.y, cab = modoB() ? 86 : 64, t = j.t;
   // las cargas guardadas: tres gemas que giran alrededor del pecho (la de atrás detrás del cuerpo)
   const cs: string[] = h.cargas ?? [];
-  if (cs.length) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: pr + lado * 0.3, draw: () => { const L = LA;
+  if (cs.length) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 0.8, lado }, prof: pr + lado * 0.3, draw: () => { const L = LA;
     cs.forEach((el, i) => { const an = t * 2.4 + (i / cs.length) * 6.2832, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) return; const p = palElem(el), x = Math.round(hx + Math.cos(an) * 17), y = Math.round(hy - cab * 0.55 + sy * 6 + Math.sin(t * 3 + i) * 1.5);
       gema(L, x, y, p, 1); }); L.pinta(ctx); } });
   // la armadura de escarcha: tres astillas de hielo que dan vueltas a la altura del pecho mientras dura
-  if (h.buffs?.armadura_escarcha) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: pr + lado * 0.32, draw: () => {
+  if (h.buffs?.armadura_escarcha) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 1, lado }, prof: pr + lado * 0.32, draw: () => {
     for (let i = 0; i < 3; i++) { const an = -t * 1.5 + (i / 3) * 6.2832, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; const tg = Math.atan2(Math.cos(an) * 0.4, -Math.sin(an));
       pega(ctx, spriteGira('astilla', tg, 1.5, PAL.hielo), hx + Math.cos(an) * 26, hy - cab * 0.45 + sy * 10, 0.95); } } });
   // la nube de la Tempestad sobre la cabeza (segunda pasada: con volumen, el borde que rueda, relámpagos adentro y la lluvia debajo)
@@ -735,7 +735,7 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
     // la lluvia y las chispas que caen de la panza hasta el piso alrededor de ella (lo de atrás va antes que ella)
     // la sombra de la nube en el piso (le da peso y altura) y la lluvia de atrás y de adelante
     out.push({ prof: -1e6 + pr + 0.5, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; manchaP(ctx, hx, hy + 2, 3.2, '#0a0c18', 0.22 * k, 77, 0.12); ctx.restore(); } });
-    for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: pr + lado * 0.5, draw: () => { lluviaNube(LA, hx, hy, cy + 20, t, k, lado, nubeLuz > 0.05); LA.pinta(ctx); } });
+    for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 3.1, lado }, prof: pr + lado * 0.5, draw: () => { lluviaNube(LA, hx, hy, cy + 20, t, k, lado, nubeLuz > 0.05); LA.pinta(ctx); } });
     out.push({ ax: h.x, ay: h.y, prof: pr + 0.45, draw: () => { const tic = Math.floor(t * 10), luz = nubeLuz > 0.05 ? 1 + (Math.floor(t * 12) % 3) : Math.sin(t * 23) > 0.93 ? 1 + (tic % 3) : 0;
       if (!(window as any).__nubeArcaVieja) { nubeGas(ctx, Math.round(hx), Math.round(cy), 2.1, 3, t, Math.min(1, k * 1.2), luz ? 0.8 : 0); return; } // (la nube de gas de render/druida.ts: la de bolas con canto duro se leía de caricatura)
       pega(ctx, nubeImg(tic % 16, luz), Math.round(hx), Math.round(cy), Math.min(1, k * 1.2)); } }); }

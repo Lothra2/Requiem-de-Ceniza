@@ -15,6 +15,7 @@ import { buscarCamino, pasable, type Zona, type ObjZ } from '../mundo/zona';
 import { girarHacia, dirDe, DIR_VEC, sonarEn, type Juego, type Npc } from './mundo';
 import type { Dir } from '../../../src/engine/gotico/figura';
 import { GOLPE_FORJA, CUADROS_OFICIO } from '../../../src/engine/gotico/catalogo/oficios';
+import { cuadrosMonstruo, objetoMeta } from '../motor/assets';
 
 export const puebloQuieto = () => !!(globalThis as { __puebloQuieto?: boolean }).__puebloQuieto;
 
@@ -50,6 +51,44 @@ interface Vivo {
   accVis: string;
 }
 const vivo = (n: Npc) => (n as unknown as { vivo?: Vivo }).vivo;
+
+// (7 dic 2026, t2500 en el B: al hacer clic en Mira el juego agarraba a Eskel. La cuenta de "no se tapan" iba en celdas, con un
+//  rombo de 1,7 x 4,6 que era de los cuerpos chicos de antes: los del B miden 52 x 85 puntos y Eskel, al caminar, pasaba por
+//  delante de Mira con la esfera. Ahora se mide en la pantalla con las cajas de los cuadros de verdad (cada acción que puede
+//  hacer: el reposo en los 8 rumbos, su oficio y, si camina, el caminar), contra los demás, el baúl, la piedra de viaje y las
+//  salidas, en el sitio de cada uno y en cada punto de la ruta del que camina. `__solapeViejo` vuelve a la cuenta de antes.)
+/** Caja en pantalla alrededor de los pies (izquierda, arriba, derecha, abajo), en puntos del mundo. */
+type Caja = [number, number, number, number];
+const MARGEN = 4;
+const solapeViejo = () => !!(globalThis as { __solapeViejo?: boolean }).__solapeViejo;
+const RUMBOS8: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
+function unirCajas(c: Caja | null, l: number, u: number, r: number, b: number): Caja { return c ? [Math.min(c[0], l), Math.min(c[1], u), Math.max(c[2], r), Math.max(c[3], b)] : [l, u, r, b]; }
+/** La silueta que puede ocupar un PNJ: todas sus acciones y rumbos (o, sin cuadros todavía, la de una persona del B). */
+function cajaPnj(n: Npc): Caja {
+  const sp = NPCS[n.npc]?.sprite ?? n.npc, of = OFICIO_PNJ[sp], camina = Object.values(CAMINANTES).some((l) => l.includes(n.npc));
+  const accs = ['quieto', ...(of ? [of.acc] : []), ...(camina ? ['caminar'] : [])], e = (n as unknown as { escala?: number }).escala ?? 1;
+  let c: Caja | null = null;
+  for (const a of accs) for (const d of RUMBOS8) for (const q of cuadrosMonstruo(sp, a, d)) c = unirCajas(c, -q.ax * e, -q.ay * e, (q.w - q.ax) * e, (q.h - q.ay) * e);
+  return c ?? [-28 * e, -90 * e, 28 * e, 8 * e];
+}
+/** Lo fijo que una persona no puede tapar ni tener encima: el baúl, la piedra de viaje y cada salida (su pieza y el umbral). */
+function fijosPueblo(z: Zona): { x: number; y: number; c: Caja }[] {
+  const out: { x: number; y: number; c: Caja }[] = [];
+  const deObj = (o: ObjZ) => { const f = objetoMeta(o.id, o.v ?? '')?.f?.[0]; if (f) out.push({ x: o.cx + 0.5, y: o.cy + 0.5, c: [-f.ax, -f.ay, f.w - f.ax, f.h - f.ay] }); };
+  for (const o of z.objetos) if (o.tag === 'baul' || /piedra_viaje/.test(o.id)) deObj(o);
+  for (const s of z.salidas) { out.push({ x: s.cx + 0.5, y: s.cy + 0.5, c: [-34, -74, 34, 12] }); if (s.obj && !/muro|empaliz|palizad|muralla/.test(s.obj.id)) deObj(s.obj); }
+  return out;
+}
+const pantX = (x: number, y: number) => (x - y) * 16, pantY = (x: number, y: number) => (x + y) * 8;
+/** ¿Se pisan en la pantalla la caja A en (x1, y1) y la B en (x2, y2)? */
+function seTapan(a: Caja, x1: number, y1: number, b: Caja, x2: number, y2: number, m = MARGEN) {
+  const ax = pantX(x1, y1), ay = pantY(x1, y1), bx = pantX(x2, y2), by = pantY(x2, y2);
+  return ax + a[0] < bx + b[2] + m && bx + b[0] < ax + a[2] + m && ay + a[1] < by + b[3] + m && by + b[1] < ay + a[3] + m;
+}
+/** Para las pruebas (t2500): las cajas de cada PNJ y de lo fijo, en celdas y puntos del mundo. */
+export function cajasPueblo(j: Juego) {
+  return { gente: j.npcs.map((n) => ({ id: n.npc, x: n.x, y: n.y, c: cajaPnj(n), ruta: vivo(n)?.ruta ?? null })), fijos: fijosPueblo(j.zona) };
+}
 
 /** La celda libre más cercana a (x, y) con un anillo de vecinos pasables (para que nadie quede pegado a nada). */
 function celdaHolgada(z: Zona, x: number, y: number, ocupadas: Set<number>, radio = 6): [number, number] | null {
@@ -99,7 +138,10 @@ export function prepararPueblo(j: Juego) {
   const camina = new Set(CAMINANTES[z.acto] ?? []);
   /** ¿Hay otro PNJ a menos de 2,6 celdas de (x, y), o uno delante o detrás en la pantalla que lo tape? (se leen pegados y el
    *  de adelante se queda con el clic del de atrás) */
-  const gente = (x: number, y: number, yo: Npc) => j.npcs.some((m) => { if (m === yo) return false; const dx = m.x - x, dy = m.y - y; return Math.hypot(dx, dy) < 2.6 || (Math.abs(dx - dy) < 1.7 && Math.abs(dx + dy) < 4.6); });
+  const viejo = solapeViejo(), cajas = new Map(j.npcs.map((n) => [n, cajaPnj(n)] as [Npc, Caja])), fijos = viejo ? [] : fijosPueblo(z);
+  /** ¿Se pisa en la pantalla con alguien (salvo los que caminan, que se ponen al final con su ruta) o con lo fijo? */
+  const enPantalla = (x: number, y: number, yo: Npc, conCaminantes = false) => !viejo && (j.npcs.some((m) => m !== yo && (conCaminantes || !camina.has(m.npc)) && seTapan(cajas.get(yo)!, x, y, cajas.get(m)!, m.x, m.y)) || fijos.some((f) => seTapan(cajas.get(yo)!, x, y, f.c, f.x, f.y)));
+  const gente = (x: number, y: number, yo: Npc, conCaminantes = false) => enPantalla(x, y, yo, conCaminantes) || j.npcs.some((m) => { if (m === yo || (!viejo && !conCaminantes && camina.has(m.npc))) return false; const dx = m.x - x, dy = m.y - y; return Math.hypot(dx, dy) < 2.6 || (Math.abs(dx - dy) < 1.7 && Math.abs(dx + dy) < 4.6); });
   // 1) nadie encima de otro ni detrás de algo: en los actos 6 y 7 hay más gente que lugares en el anillo y Hald quedaba
   //    parado sobre Lys, y Hollin quedaba detrás de un estandarte
   /** ¿Algo que bloquea justo delante, del lado de la cámara (un estandarte, una carpa)? Lo taparía. */
@@ -107,11 +149,14 @@ export function prepararPueblo(j: Juego) {
   const tapado = (x: number, y: number) => !pasable(z, Math.floor(x) + 1, Math.floor(y) + 1) || !pasable(z, Math.floor(x) + 1, Math.floor(y)) || !pasable(z, Math.floor(x), Math.floor(y) + 1) || !pasable(z, Math.floor(x) + 2, Math.floor(y) + 2)
     // (y lo alto que no bloquea pero se pinta delante: un estandarte, una barricada de tablas)
     || altos.some((o) => { const dp = o.cx + o.cy - x - y, dl = Math.abs(o.cx - o.cy - x + y); return dp > 0.3 && dp < 6 + (o.hw + o.hh) / 2 && dl < 1.1 + (o.hw + o.hh) / 2; });
-  for (const n of j.npcs) if (gente(n.x, n.y, n) || tapado(n.x, n.y)) {
+  /** Lo corre a la celda más cercana donde no se pisa con nadie ni lo tapa nada (hasta `R` celdas). */
+  const correr = (n: Npc, R: number, conCaminantes = false) => {
     let mejor: [number, number] | null = null, md = 1e9;
-    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) { const X = Math.floor(n.x) + dx, Y = Math.floor(n.y) + dy; if (!holgada(z, X, Y) || gente(X + 0.5, Y + 0.5, n) || tapado(X + 0.5, Y + 0.5)) continue; const d = Math.hypot(dx, dy); if (d < md) { md = d; mejor = [X, Y]; } }
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const d = Math.hypot(dx, dy); if (d >= md) continue; const X = Math.floor(n.x) + dx, Y = Math.floor(n.y) + dy; if (!holgada(z, X, Y) || gente(X + 0.5, Y + 0.5, n, conCaminantes) || tapado(X + 0.5, Y + 0.5)) continue; md = d; mejor = [X, Y]; }
     if (mejor) { n.x = mejor[0] + 0.5; n.y = mejor[1] + 0.5; }
-  }
+    return !!mejor;
+  };
+  for (const n of j.npcs) if (!(!viejo && camina.has(n.npc)) && (gente(n.x, n.y, n) || tapado(n.x, n.y))) correr(n, 7) || (!viejo && correr(n, 14));
   for (const n of j.npcs) ocupadas.add(Math.floor(n.y) * z.W + Math.floor(n.x));
   const vivos: [Npc, Vivo][] = j.npcs.map((n) => { const v: Vivo = { sprite: NPCS[n.npc]?.sprite ?? n.npc, tOficio: 0, accVis: 'quieto' }; (n as unknown as { vivo: Vivo }).vivo = v; return [n, v]; });
   // 2) los que trabajan: a su taller
@@ -137,16 +182,20 @@ export function prepararPueblo(j: Juego) {
     v.accVis = v.acc!; v.tOficio = Math.random() * 3;
   }
   // 3) los que caminan, con todos los demás ya en su lugar (la ruta no pasa por encima de nadie)
-  for (const [n, v] of vivos) if (camina.has(n.npc)) armarRuta(z, n, v, ocupadas, j.npcs.filter((m) => m !== n).map((m) => [m.x, m.y] as [number, number]));
+  for (const [n, v] of vivos) if (camina.has(n.npc)) {
+    armarRuta(z, n, v, ocupadas, j.npcs.filter((m) => m !== n).map((m) => [m.x, m.y] as [number, number]), viejo ? undefined : (x, y) => enPantalla(x, y, n, true));
+    // (sin ruta se queda parado: también lejos de todos en la pantalla)
+    if (!v.ruta && !viejo && (gente(n.x, n.y, n, true) || tapado(n.x, n.y))) correr(n, 7, true) || correr(n, 14, true);
+  }
 }
 
 /** Los lugares a donde va el que camina: el fuego, el pozo, la fuente, una carpa, los puestos. */
 const LUGAR = /fogata|brasero|pozo|fuente|aljibe|carpa|tienda|puesto|asador|carreta|casco_pueblo|estatua_rey|mesa_guerra/;
-function armarRuta(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [number, number][]) {
+function armarRuta(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [number, number][], estorba?: (x: number, y: number) => boolean) {
   // (dos vueltas: la segunda más floja, en los pueblos apretados, para que siempre haya alguien que camine)
-  for (const flojo of [false, true]) { if (v.ruta) return; rutaEntre(z, n, v, ocupadas, otros, flojo); }
+  for (const flojo of [false, true]) { if (v.ruta) return; rutaEntre(z, n, v, ocupadas, otros, flojo, estorba); }
 }
-function rutaEntre(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [number, number][], flojo: boolean) {
+function rutaEntre(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [number, number][], flojo: boolean, estorba?: (x: number, y: number) => boolean) {
   // dos lugares del pueblo a menos de 16 celdas de su sitio, separados entre sí 6 a 20, y un camino libre entre ellos: sale
   // de la orilla de uno (del lado del otro) y llega a la orilla del otro
   // (en el pueblo grande, pueblo_grande.ts, todo está FACTOR veces más lejos: las distancias de la ruta crecen igual)
@@ -160,7 +209,7 @@ function rutaEntre(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [numb
     const A = cand[a], B = cand[b], d = Math.hypot(A.cx - B.cx, A.cy - B.cy);
     if (d < 6 * K || d > (flojo ? 24 : 20) * K) continue;
     const pa = orilla(A, B), pb = orilla(B, A);
-    if (!pa || !pb || Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) < 4 || tapa(pa) || tapa(pb)) continue;
+    if (!pa || !pb || Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) < 4 || tapa(pa) || tapa(pb) || estorba?.(pa[0] + 0.5, pa[1] + 0.5) || estorba?.(pb[0] + 0.5, pb[1] + 0.5)) continue;
     const c = buscarCamino(z, pa[0] + 0.5, pa[1] + 0.5, pb[0] + 0.5, pb[1] + 0.5, 3000);
     if (!c || (c as { parcial?: boolean }).parcial) continue;
     // (el camino viene en tramos rectos: se mide y se revisa a media celda)
@@ -169,7 +218,7 @@ function rutaEntre(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [numb
     for (let k = 1; k < pts.length && holg; k++) {
       const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], l = Math.hypot(x1 - x0, y1 - y0); L += l;
       // que no pase rozando las cosas: cada celda con 6 de sus 8 vecinas libres
-      for (let q = 0; q <= Math.ceil(l * 2); q++) { const t = q / Math.max(1, Math.ceil(l * 2)), X = x0 + (x1 - x0) * t, Y = y0 + (y1 - y0) * t; if (!holgada(z, Math.floor(X), Math.floor(Y), flojo ? 3 : 2) || otros.some(([a, b]) => Math.hypot(a - X, b - Y) < (flojo ? 1.8 : 2.4))) { holg = false; break; } }
+      for (let q = 0; q <= Math.ceil(l * 2); q++) { const t = q / Math.max(1, Math.ceil(l * 2)), X = x0 + (x1 - x0) * t, Y = y0 + (y1 - y0) * t; if (!holgada(z, Math.floor(X), Math.floor(Y), flojo ? 3 : 2) || otros.some(([a, b]) => Math.hypot(a - X, b - Y) < (flojo ? 1.8 : 2.4)) || estorba?.(X, Y)) { holg = false; break; } }
     }
     if (!holg || L < 4 * K || L > (flojo ? 28 : 22) * K) continue;
     const len = L + Math.hypot(pa[0] - n.x, pa[1] - n.y) * 0.5;

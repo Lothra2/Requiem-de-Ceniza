@@ -29,7 +29,7 @@ import { auraGrande, seguirAuraGrande, itemsAuraGrande, rimAura } from './aura_g
 
 type RGB = [number, number, number];
 type AP = (x: number, y: number) => [number, number];
-type Item = { prof: number; draw: () => void; ax?: number; ay?: number };
+type Item = { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } };
 const R = Math.random;
 const rnd = (a: number, b: number) => a + R() * (b - a);
 const elige = <T,>(xs: T[]) => xs[Math.floor(R() * xs.length)];
@@ -462,7 +462,7 @@ export function itemsPresencias(ctx: CanvasRenderingContext2D, j: Juego, aP: AP,
     out.push({ prof: plano ? -1e6 + tr.x + tr.y + 0.63 : tr.x + tr.y, draw: () => dibTrampa(ctx, j, tr, est, aP, tiempo) }); }
   // la armadura de hueso: placas de hueso que giran alrededor del pecho, las de atrás detrás del cuerpo
   if ((h as any).escudoHueso > 0 && !h.muerto) for (let k = 0; k < 6; k++) { const an = tiempo * 2.6 + k * 1.047, atras = Math.sin(an) < 0;
-    out.push({ ax: h.x, ay: h.y, prof: h.x + h.y + (atras ? -0.03 : 0.05), draw: () => dibHueso(ctx, aP, h.x, h.y, an, k, tiempo) }); }
+    out.push({ ax: h.x, ay: h.y, rodea: { r: 0.8, lado: atras ? -1 : 1 }, prof: h.x + h.y + (atras ? -0.03 : 0.05), draw: () => dibHueso(ctx, aP, h.x, h.y, an, k, tiempo) }); }
   // los cuervos y los halcones de los poderes: pájaros de pixel con su sombra en el piso, en el orden del mundo
   for (const c of j.cuervos as any[]) { out.push({ prof: -1e6 + c.x + c.y + 0.62, draw: () => dibSombraAve(ctx, j, aP, c, tiempo) }); out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + 0.4, draw: () => dibAve(ctx, j, aP, c, tiempo) }); }
   // las líneas del coto que unen sus trampas

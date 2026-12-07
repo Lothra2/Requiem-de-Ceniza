@@ -41,7 +41,7 @@ import { hud, etiquetasMundo } from './ui/hud_rects';
 import { abrirTienda, cerrarPaneles, cambiarAgresivo, rectPanel, compacto, teclaAtajo, precalentarHeroe, pistaRosetonT } from './ui/juego_ui';
 import { empezarCarga, pantallaViaje, precargarViaje } from './ui/carga';
 import { arrancarPasoMenu, dibujarPasoMenu, pasoMenuTapa } from './ui/paso_menu';
-import { estadoPueblo } from './juego/pueblo_vivo';
+import { estadoPueblo, cajasPueblo } from './juego/pueblo_vivo';
 import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
 import { panoramicaActiva, dibujarMundo, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
@@ -1150,6 +1150,7 @@ async function arrancar() {
   (window as any).__memoriaAtlas = () => Assets.memoriaAtlas();
   (window as any).__memoriaRel = () => Assets.memoriaRel();
   (window as any).__pueblo = () => (j ? estadoPueblo(j) : []); // (pueblo vivo: qué hace cada PNJ, para las pruebas)
+  (window as any).__cajasPueblo = () => (j ? cajasPueblo(j) : null); // (t2500: las siluetas de la gente y de lo fijo)
   (window as any).__ui = ui; (window as any).__guardar = () => guardar();
   (window as any).__mejora = (o: any) => { const j = (window as any).__juego?.(); return j ? mejoraCacheada(j.heroe.d, o) : null; };
   (window as any).__historia = { entreacto: (n: number) => empezarEntreacto(n), revelacion: (luegoFinal = false) => empezarRevelacion(luegoFinal), final: () => { estado = 'final'; finalT = 0; }, t: (s: number) => { entreT = s; revT = s; finalT = s; } };

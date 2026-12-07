@@ -776,6 +776,8 @@ function exterior(def: DefZona, semilla: number): Zona {
     z.entradas[lk] = [cx + (s.lado === 'o' ? 3 : s.lado === 'e' ? -3 : 0), cy + (s.lado === 'n' ? 3 : s.lado === 's' ? -3 : s.lado === 'abajo' || s.lado === 'casa' ? 3 : 0)];
     z.entradas['salida_' + s.destino] = z.entradas[lk];
   });
+  // (7 dic) la casa o la boca que cayó en el río se muda ya, antes de regar lo demás alrededor (ver fueraDelAgua)
+  if (fueraDelAgua(z) && z.salidas.length === def.salidas.length) z.salidas.forEach((sa, i) => { if (def.salidas[i].lado === 'abajo' || def.salidas[i].lado === 'casa') puntos[i] = [sa.cx, sa.cy]; });
   if (def.piedraViaje) {
     const [cx, cy] = puntos[0];
     const o = ponerPiedra(k, cx, cy);
@@ -2147,6 +2149,55 @@ const PUEBLOS: Record<string, { paisaje: string; piso: string; extra: Sel[] }> =
   nieve: { paisaje: 'campamento', piso: 'nieve', extra: [{ t: ['nieve'], p: ['pino', 'roca'] }, { t: ['nieve'], p: ['nie2_pino', 'nie2_cabana', 'nie2_lena', 'nie2_trineo', 'nie2_secadero', 'nie2_estandarte'] }, { t: ['fortaleza'], p: ['for2_pertrechos', 'for2_barricada', 'for2_catapulta'] }] },
   infierno: { paisaje: 'fortaleza', piso: 'fortaleza', extra: [{ t: ['fortaleza'], p: ['cristal', 'pilar', 'estatua'], s: ['for2_'] }, { t: ['fortaleza'], p: ['for2_armeria', 'for2_ballesta', 'for2_pertrechos', 'for2_estatua_rey', 'for2_campana', 'for2_brasero', 'for2_antorchero', 'for2_estandarte'] }] },
 };
+/**
+ * Lo que vive en el anillo del pueblo grande (7 dic 2026): con el campamento 1,7 veces más ancho, entre la plaza y el borde
+ * quedaba tierra pelada (el riego de alrededor solo entra pasadas 34 celdas). Aquí van grupos de cosas del tema, con su propio
+ * azar, SOLO en el anillo habitado (16 a 34 celdas del fuego), nunca en la plaza, ni a menos de 5 celdas de la gente, el baúl,
+ * la piedra o una entrada, ni en el corredor de 7 celdas hacia cada salida, ni cerrando un paso (la pieza que bloquea necesita
+ * 6 de sus 8 vecinas libres). Dos o tres piezas por grupo, de la misma fila, 7 celdas entre grupos. `__puebloPelado` lo apaga.
+ */
+const VESTIR_PUEBLO: Record<string, Sel[]> = {
+  paramo: [{ t: ['campamento'], p: ['camp_cajas', 'camp_sacos', 'camp_heno', 'camp_lena', 'camp_carro_mano'] }, { t: ['campamento'], p: ['camp_armero', 'camp_soporte_armadura', 'camp_muneco', 'camp_estandarte'] }, { t: ['paramo' as Tema], p: ['par_brezo', 'par_tronco', 'par_pozo'] }],
+  selva: [{ t: ['campamento'], p: ['camp_cajas', 'camp_sacos', 'camp_heno', 'camp_carro_mano', 'camp_lena'] }, { t: ['campamento'], p: ['camp_armero', 'camp_soporte_armadura', 'camp_estandarte'] }, { t: ['selva'], p: ['sel2_bambu', 'sel2_planta', 'sel2_barca'] }],
+  nieve: [{ t: ['campamento'], p: ['camp_cajas', 'camp_sacos', 'camp_lena', 'camp_carro_mano'] }, { t: ['campamento'], p: ['camp_armero', 'camp_soporte_armadura', 'camp_muneco', 'camp_estandarte'] }, { t: ['nieve'], p: ['nie2_lena', 'nie2_trineo', 'nie2_secadero', 'nie2_estandarte'] }],
+  ahogada: [{ t: ['campamento'], p: ['camp_cajas', 'camp_sacos', 'camp_heno', 'camp_lena'] }, { t: ['ahogada' as Tema], p: ['ahg_barril_marino', 'ahg_nasa', 'ahg_red_huesos', 'ahg_farol_pescador'] }, { t: ['ahogada' as Tema], p: ['ahg_bote_roto', 'ahg_ancla', 'ahg_cruz_marinos'] }],
+  desierto: [{ t: ['desierto'], p: ['des_jarras', 'des_cajas', 'des_alfombras'] }, { t: ['desierto'], p: ['des2_cactus', 'des2_arbusto', 'des2_fogata', 'des2_craneo_cuernos'] }, { t: ['desierto'], p: ['des_puesto', 'des_toldo'] }],
+  infierno: [{ t: ['fortaleza'], p: ['for2_pertrechos', 'for2_barricada', 'for2_caldero_aceite'] }, { t: ['fortaleza'], p: ['for2_armeria', 'for2_estandarte', 'for2_antorchero'] }, { t: ['fortaleza'], p: ['for2_escombros', 'for2_ballesta', 'for2_aljibe'] }],
+  celestial: [{ t: ['fortaleza'], p: ['for2_pertrechos', 'for2_barricada', 'for2_estandarte'] }, { t: ['celestial' as Tema], p: ['cel_brasero_blanco', 'cel_anfora_oro', 'cel_escombros_marmol'] }, { t: ['celestial' as Tema], p: ['cel_columna_rota', 'cel_estatua_suplica', 'cel_estandarte'] }],
+};
+function vestirPuebloGrande(k: Constructor, z: Zona, def: DefZona, cx0: number, cy0: number) {
+  const ss = VESTIR_PUEBLO[def.tema]; if (!ss || (globalThis as any).__puebloPelado) return;
+  const r = rng(z.semilla * 7717 + 991), c0 = k.capa; k.capa = 'pueblo';
+  const evita: [number, number][] = [...z.marcas.map((q) => [q.cx, q.cy] as [number, number]), ...Object.values(z.entradas)];
+  // el corredor del centro a cada salida queda libre (7 celdas de ancho)
+  const corredor = (x: number, y: number) => z.salidas.some((s) => {
+    const dx = s.cx - cx0, dy = s.cy - cy0, l = Math.hypot(dx, dy) || 1, t = ((x - cx0) * dx + (y - cy0) * dy) / (l * l);
+    if (t < 0 || t > 1) return false;
+    return Math.abs((x - cx0) * (dy / l) - (y - cy0) * (dx / l)) < 3.5;
+  });
+  const libreAlrededor = (x: number, y: number) => { let n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!(a === 0 && b === 0) && !z.bloq[(y + b) * z.W + x + a]) n++; return n >= 6; };
+  const centros: [number, number][] = [];
+  const n = Math.round((z.W * z.H) / 1500);
+  for (let i = 0, t = 0; i < n && t < n * 16; t++) {
+    const ang = r() * Math.PI * 2, d = 16 + r() * 18, x = Math.round(cx0 + Math.cos(ang) * d), y = Math.round(cy0 + Math.sin(ang) * d);
+    if (x < 4 || y < 4 || x >= z.W - 4 || y >= z.H - 4) continue;
+    if (centros.some(([a, b]) => Math.hypot(a - x, b - y) < 7)) continue;
+    if (evita.some(([a, b]) => Math.hypot(a - x, b - y) < 5.5) || corredor(x, y)) continue;
+    const fila = ss[Math.floor(r() * ss.length)], op = k.sel([fila]); if (!op.length) continue;
+    const a = op[Math.floor(r() * op.length)], b = op[Math.floor(r() * op.length)];
+    let puestos = 0;
+    for (let q = 0, w = 0; q < 2 + Math.floor(r() * 2) && w < 12; w++) {
+      const o = r() < 0.65 ? a : b, vs = o.d.variantes.filter(o.v); if (!vs.length) continue;
+      const an = r() * Math.PI * 2, dd = 0.8 + r() * 2.6, X = Math.round(x + Math.cos(an) * dd), Y = Math.round(y + Math.sin(an) * dd);
+      if (X < 3 || Y < 3 || X >= z.W - 3 || Y >= z.H - 3) continue;
+      if (evita.some(([e, f]) => Math.hypot(e - X, f - Y) < 5) || corredor(X, Y) || !libreAlrededor(X, Y)) continue;
+      const puesto = k.poner(o.d, X, Y, vs[Math.floor(r() * vs.length)]);
+      if (puesto) { q++; puestos++; if (puesto.bloquea && !libreAlrededor(X, Y)) { /* la siguiente ya lo ve */ } }
+    }
+    if (puestos) { centros.push([x, y]); i++; }
+  }
+  k.capa = c0;
+}
 /** Pueblo grande: una pieza del paisaje que no cupo en su punto agrandado se prueba alrededor (hasta 8 celdas), lo más cerca. */
 function ponerCerca(k: Constructor, id: string, cx: number, cy: number, v?: string) {
   for (let r = 1; r <= 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -2205,11 +2256,13 @@ function pueblo(def: DefZona, semilla: number): Zona {
   // lugares para NPC alrededor del centro (se reservan antes de poner objetos)
   const cx0 = (ox + m.ancho / 2) * 5, cy0 = (oy + m.alto / 2) * 5;
   const lugares: [number, number][] = [];
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.4, rr = (m0.ancho >= 12 ? 12 : m0.ancho >= 9 ? 7.5 : 6) * (1 + (G - 1) * 0.5); lugares.push([Math.round(cx0 + Math.cos(a) * rr), Math.round(cy0 + Math.sin(a) * rr)]); }
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.4, rr = (m0.ancho >= 12 ? 12 : m0.ancho >= 9 ? 7.5 : 6) * (1 + (G - 1) * 0.15); lugares.push([Math.round(cx0 + Math.cos(a) * rr), Math.round(cy0 + Math.sin(a) * rr)]); }
   for (const [x, y] of lugares) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) k.reserva[(y + dy) * z.W + x + dx] = 1;
   for (const o of m.objetos) {
     const cx = o.cx + ox * 5, cy = o.cy + oy * 5;
     if (/portal_azul/.test(o.id)) continue;
+    // (pueblo grande: la piedra y el baúl van junto al centro de llegada, ver más abajo; el espacio de más queda alrededor)
+    if (G > 1 && /piedra_viaje|baul|alijo/.test(o.id)) continue;
     if (/piedra_viaje/.test(o.id)) { const q = k.poner(o.id, cx, cy, 'encendida', true); if (q) z.marcas.push({ tipo: 'viaje', cx, cy }); continue; }
     if (/baul|alijo/.test(o.id)) { const q = k.poner('cofre_gg', cx, cy, 'cerrado', true, 'baul'); if (q) z.marcas.push({ tipo: 'baul', cx, cy }); continue; }
     if (!k.poner(o.id, cx, cy, o.v) && G > 1 && /_g$/.test(o.id)) ponerCerca(k, o.id, cx, cy, o.v);
@@ -2223,8 +2276,8 @@ function pueblo(def: DefZona, semilla: number): Zona {
       if (!agua(bx, by - 1)) pon(bx * 5 + c, by * 5); if (!agua(bx, by + 1)) pon(bx * 5 + c, by * 5 + 4);
       if (!agua(bx - 1, by)) pon(bx * 5, by * 5 + c); if (!agua(bx + 1, by)) pon(bx * 5 + 4, by * 5 + c);
     } }
-  if (!z.marcas.some((q) => q.tipo === 'viaje')) { const q = k.poner('com_piedra_viaje', cx0 + Math.round(9 * G), cy0 - Math.round(7 * G), 'encendida', true); if (q) z.marcas.push({ tipo: 'viaje', cx: q.cx, cy: q.cy }); }
-  if (!z.marcas.some((q) => q.tipo === 'baul')) { const q = k.poner('cofre_gg', cx0 - Math.round(9 * G), cy0 + Math.round(8 * G), 'cerrado', true, 'baul'); if (q) z.marcas.push({ tipo: 'baul', cx: q.cx, cy: q.cy }); }
+  if (!z.marcas.some((q) => q.tipo === 'viaje')) { const q = k.poner('com_piedra_viaje', cx0 + (G > 1 ? 7 : 9), cy0 - 7, 'encendida', true); if (q) z.marcas.push({ tipo: 'viaje', cx: q.cx, cy: q.cy }); }
+  if (!z.marcas.some((q) => q.tipo === 'baul')) { const q = k.poner('cofre_gg', cx0 - (G > 1 ? 8 : 9), cy0 + (G > 1 ? 2 : 8), 'cerrado', true, 'baul'); if (q) z.marcas.push({ tipo: 'baul', cx: q.cx, cy: q.cy }); }
   lugares.forEach(([x, y], i) => z.marcas.push({ tipo: 'npc', cx: x, cy: y, dato: i }));
   // el Refugio no es un lugar alegre: afuera de la plaza cuelgan los ahorcados, arden los muertos de la peste, hay
   // cabezas en picas mirando al camino y una hilera de tumbas frescas. Todo lejos del ruedo donde se habla y se compra.
@@ -2242,7 +2295,12 @@ function pueblo(def: DefZona, semilla: number): Zona {
   k.regar(pu.extra, Math.floor((z.W * z.H) / 300), 3, 3, z.W - 3, z.H - 3, (x, y) => Math.hypot(x - cx0, y - cy0) > m0.ancho * 2.8 * G);
   // salida: hacia el lado de la primera salida
   def.salidas.forEach((s) => {
-    const p: [number, number] = s.lado === 's' ? [Math.floor(z.W / 2), z.H - 8] : s.lado === 'e' ? [z.W - 8, Math.floor(z.H / 2)] : s.lado === 'n' ? [Math.floor(z.W / 2), 7] : [7, Math.floor(z.H / 2)];
+    // (pueblo grande: la salida queda al borde de lo habitado, a 32 celdas del centro, y no al filo del mapa: el espacio de
+    //  más es campo alrededor, no camino que cruzar. `__puebloViejo` la deja al filo)
+    const B = 8, LEJOS = 26;
+    const px0 = G > 1 ? Math.round(Math.min(z.W - B, Math.max(B, cx0 + (s.lado === 'e' ? LEJOS : s.lado === 'o' ? -LEJOS : 0)))) : (s.lado === 'e' ? z.W - 8 : s.lado === 'o' ? 7 : Math.floor(z.W / 2));
+    const py0 = G > 1 ? Math.round(Math.min(z.H - B, Math.max(B, cy0 + (s.lado === 's' ? LEJOS : s.lado === 'n' ? -LEJOS : 0)))) : (s.lado === 's' ? z.H - 8 : s.lado === 'n' ? 7 : Math.floor(z.H / 2));
+    const p: [number, number] = [G > 1 && (s.lado === 'n' || s.lado === 's') ? Math.round(cx0) : px0, G > 1 && (s.lado === 'e' || s.lado === 'o') ? Math.round(cy0) : py0];
     z.salidas.push({ cx: p[0], cy: p[1], destino: s.destino, entrada: s.entrada, nombre: s.nombre });
     z.entradas[s.lado] = [p[0] + (s.lado === 'e' ? -3 : s.lado === 'o' ? 3 : 0), p[1] + (s.lado === 's' ? -3 : s.lado === 'n' ? 3 : 0)];
     z.entradas['salida_' + s.destino] = z.entradas[s.lado];
@@ -2254,6 +2312,7 @@ function pueblo(def: DefZona, semilla: number): Zona {
   z.entradas.portal = [Math.round(cx0 - 3 * G), Math.round(cy0 + 5 * G)];
   if (def.tema === 'paramo') sueloParamo(k, [[cx0 / 5, cy0 / 5]]);
   void r;
+  if (G > 1) vestirPuebloGrande(k, z, def, cx0, cy0); // (el pueblo grande se vive: grupos de cosas del tema en el anillo habitado)
   z.explorado.fill(1); // el campamento se conoce entero desde que llegas
   // el campamento grande queda entero: ni la costa lo muerde ni le caen escalones o matas en la plaza
   if (m0.ancho >= 12) for (let y = 0; y < z.H; y++) for (let x = 0; x < z.W; x++) if (Math.hypot(x - cx0, y - cy0) < 34 * G) k.reserva[y * z.W + x] = 1;
@@ -2500,7 +2559,94 @@ export function generarZona(def: DefZona, semilla: number): Zona {
   asentarAtrio(z);
   // (con un monumento, lo suelto de su atrio y su avenida se pone al final: el ruedo del jefe se vuelve a asegurar)
   if (!def.ancla && monumentoDe(def.id)) asentarJefe(z);
+  fueraDelAgua(z);
   return z;
+}
+/**
+ * (7 dic 2026, Rick en el iPhone, a1_paramo: "tengo ahora una casa sobre el río, mosca con esos detalles") Nada se planta en el agua.
+ * Las casas y las bocas de mazmorra se eligen antes de tender el río (`enInterior`) y se ponen a la fuerza, así que el cauce y sus
+ * puentes podían pasar por debajo de su frente; lo que bloquea y se riega después caía en las celdas libres del puente. Ya pasaba
+ * antes del pueblo grande: 91 zonas de combate salen iguales en c62b01d, 109a6d2 y ahora (t3203, _m_gen_cmp.mjs).
+ * Al final de todo, sin azar: una casa, una boca, el hito o lo de una salida con la huella a menos de 2 celdas de un río (arroyo o lava) o un puente
+ * se muda (con su salida, su umbral y su punto de entrada) al sitio más cercano con la huella libre, lejos del agua, sin
+ * pisar claros, sitios de grupos ni el ruedo del jefe y con la puerta alcanzable desde la entrada; lo demás que bloquea y pisa el
+ * agua o un puente sale. `__casaSobreRio` lo de antes. Prueba: t3203_estructuras_rio.mjs.
+ */
+const AGUA_RIO = /^(par_arroyo|inf2_rio_lava)$/, PUENTE_RIO = /^(par_puente|inf2_puente)$/;
+// lo suelto que una casa mudada puede quitar de su sitio nuevo: sin tag, chico y de ninguna capa que pese
+const sueltoRio = (q: ObjZ) => !q.tag && q.hw * q.hh <= 12 && !AGUA_RIO.test(q.id) && !PUENTE_RIO.test(q.id) && !GRANDE_RIO.test(q.id) && !/muro|muralla|empalizada|reja|^mon_|puerta|escalera|portal|piedra_viaje/.test(q.id) && !['jefe', 'escena', 'relato', 'monumento', 'umbral', 'escondido', 'matanza', 'horror', 'desvio'].includes(q.capa ?? '');
+const GRANDE_RIO = /^(casa_|cem_entrada_cripta|tum_entrada|cue_entrada|tem_escalinata|inf_portal_rojo|com_cueva|acto_hito)/;
+function fueraDelAgua(z: Zona): boolean {
+  if ((globalThis as any).__casaSobreRio) return false;
+  const { W, H } = z, N = W * H, x0De = (o: ObjZ) => Math.round(o.cx - (o.hw - 1) / 2), y0De = (o: ObjZ) => Math.round(o.cy - (o.hh - 1) / 2);
+  const agua = new Uint8Array(N); // 1 río (arroyo o lava), 2 puente
+  for (const o of z.objetos) { const m = AGUA_RIO.test(o.id) ? 1 : PUENTE_RIO.test(o.id) ? 2 : 0; if (!m) continue; const a = x0De(o), b = y0De(o); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) if (x >= 0 && y >= 0 && x < W && y < H) agua[y * W + x] = Math.max(agua[y * W + x], m); }
+  // (la lava que corre es el río de lava: `lava_grietas` del piso es roca rajada que se pisa)
+  if (!agua.some((v) => v)) return false;
+  let movio = false;
+  const tocaAgua = (a: number, b: number, hw: number, hh: number, m: number) => { for (let y = b - m; y < b + hh + m; y++) for (let x = a - m; x < a + hw + m; x++) if (x >= 0 && y >= 0 && x < W && y < H && agua[y * W + x]) return true; return false; };
+  const salidaDe = new Map<ObjZ, Salida>(); for (const s of z.salidas) { if (s.obj) salidaDe.set(s.obj, s); for (const p of s.piezas ?? []) salidaDe.set(p, s); }
+  const plano = (id: string) => !!REGISTRO.find((q) => q.id === id)?.plano;
+  // qué bloquea cada celda sin el objeto `sin` (para devolver su celda a lo que era al quitarlo o mudarlo)
+  const rehacer = (celdas: number[], sin: ObjZ) => {
+    const c = new Map<number, number>(); for (const i of celdas) c.set(i, 0);
+    for (const o of z.objetos) { if (o === sin || plano(o.id)) continue; const a = x0De(o), b = y0De(o); if (a > W || b > H) continue;
+      for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) { const i = y * W + x; const v = c.get(i); if (v === undefined) continue; c.set(i, Math.max(v, o.bloquea ? 1 : 3)); } }
+    for (const [i, v] of c) { if (z.bloq[i] === 2) continue; if (agua[i] === 1 || agua[i] === 3) continue; z.bloq[i] = v; }
+  };
+  const celdasDe = (o: ObjZ) => { const a = x0De(o), b = y0De(o), out: number[] = []; for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) if (x >= 0 && y >= 0 && x < W && y < H) out.push(y * W + x); return out; };
+  // lo que se alcanza caminando desde la entrada
+  const alcanza = (): Uint8Array => { const v = new Uint8Array(N), e0 = z.entradas.arriba ?? Object.values(z.entradas)[0]; if (!e0) return v; const i0 = Math.floor(e0[1]) * W + Math.floor(e0[0]); if (z.bloq[i0] === 1 || z.bloq[i0] === 2) return v;
+    const pila = [i0]; v[i0] = 1; while (pila.length) { const i = pila.pop()!, x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (!v[j] && (z.bloq[j] === 0 || z.bloq[j] === 3)) { v[j] = 1; pila.push(j); } } } return v; };
+  const jefe = z.spawns.find((s) => s.tipo === 'jefe');
+  for (const o of [...z.objetos]) {
+    if (AGUA_RIO.test(o.id) || PUENTE_RIO.test(o.id) || plano(o.id)) continue;
+    const sal = salidaDe.get(o), grande = !!sal || GRANDE_RIO.test(o.id);
+    if (!grande && !o.bloquea) continue;
+    if (!tocaAgua(x0De(o), y0De(o), o.hw, o.hh, grande ? 2 : 0)) continue;
+    if (sal && sal.piezas?.length) continue; // (un monumento o la catedral no se mudan: su río ya va por un costado)
+    if (!grande) { const cs = celdasDe(o); z.objetos.splice(z.objetos.indexOf(o), 1); rehacer(cs, o); continue; }
+    // mudarlo: el sitio libre más cercano (por anillos), con la puerta alcanzable
+    const viejas = celdasDe(o); rehacer(viejas, o); // (sus celdas, como si no estuviera)
+    const ok = alcanza(), ox = o.cx, oy = o.cy, ddx = sal ? o.cx - sal.cx : 0, ddy = sal ? o.cy - sal.cy : 0;
+    let dest: [number, number] | null = null;
+    for (let rr = 1; rr <= 70 && !dest; rr++) for (let dy = -rr; dy <= rr && !dest; dy++) for (let dx = -rr; dx <= rr; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
+      const cx = ox + dx, cy = oy + dy, a = Math.round(cx - (o.hw - 1) / 2), b = Math.round(cy - (o.hh - 1) / 2);
+      if (a < 4 || b < 4 || a + o.hw > W - 4 || b + o.hh > H - 4 || tocaAgua(a, b, o.hw, o.hh, 2)) continue;
+      let libre = true;
+      for (let y = b - 1; y < b + o.hh + 1 && libre; y++) for (let x = a - 1; x < a + o.hw + 1; x++) { const i = y * W + x, dentro = x >= a && x < a + o.hw && y >= b && y < b + o.hh; if (dentro ? z.bloq[i] === 2 || (z.claros && z.claros[i]) || !z.pisos[Math.floor(y / 5) * z.tw + Math.floor(x / 5)] : z.bloq[i] === 2) { libre = false; break; } }
+      if (!libre) continue;
+      // lo que ya está ahí: solo lo suelto y chico (se quita); una celda bloqueada sin objeto (roca, agua del pueblo) no se toca
+      const enc = z.objetos.filter((q) => q !== o && !plano(q.id) && x0De(q) < a + o.hw && x0De(q) + q.hw > a && y0De(q) < b + o.hh && y0De(q) + q.hh > b);
+      if (enc.some((q) => !sueltoRio(q))) continue;
+      { let tapado = false; for (let y = b; y < b + o.hh && !tapado; y++) for (let x = a; x < a + o.hw; x++) { const i = y * W + x; if (z.bloq[i] === 1 && !enc.some((q) => x >= x0De(q) && x < x0De(q) + q.hw && y >= y0De(q) && y < y0De(q) + q.hh)) { tapado = true; break; } } if (tapado) continue; }
+      if (z.spawns.some((s) => Math.hypot(s.cx - cx, s.cy - cy) < (s.tipo === 'jefe' ? 14 : 6) + Math.max(o.hw, o.hh) / 2)) continue;
+      if (jefe && Math.hypot(jefe.cx - cx, jefe.cy - cy) < 14 + Math.max(o.hw, o.hh) / 2) continue;
+      if (z.lugares?.some((l) => !(o.id === 'acto_hito' && l.papel === 'hito') && Math.hypot(l.cx - cx, l.cy - cy) < l.r + Math.max(o.hw, o.hh) / 2)) continue;
+      // la puerta (el punto de la salida) y el de entrada, libres y alcanzables
+      if (sal) { const px = cx - ddx, py = cy - ddy, ex = Math.round(px), ey = Math.round(py + 3); if (ex < 0 || ey < 0 || ex >= W || ey >= H || !ok[ey * W + ex] || agua[ey * W + ex] || tocaAgua(ex, ey, 1, 1, 1)) continue; }
+      // y que no corte el paso: lo que se alcanzaba se sigue alcanzando (salvo su huella)
+      { const guard = new Map<number, number>(); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) { const i = y * W + x; guard.set(i, z.bloq[i]); z.bloq[i] = 1; }
+        const ok2 = alcanza(); let perdidas = 0; for (let i = 0; i < N; i++) if (ok[i] && !ok2[i] && !guard.has(i)) perdidas++;
+        for (const [i, v] of guard) z.bloq[i] = v;
+        if (perdidas > 0) continue; }
+      dest = [cx, cy];
+    }
+    if (!dest) { for (const i of viejas) if (!agua[i] && z.bloq[i] === 0) z.bloq[i] = o.bloquea ? 1 : 3; continue; } // (sin sitio: se queda como estaba)
+    o.cx = dest[0]; o.cy = dest[1]; movio = true;
+    { const a = x0De(o), b = y0De(o), sueltas: number[] = []; for (const q of [...z.objetos]) { if (q === o || plano(q.id)) continue; const qa = x0De(q), qb = y0De(q); if (qa < a + o.hw && qa + q.hw > a && qb < b + o.hh && qb + q.hh > b) { sueltas.push(...celdasDe(q)); z.objetos.splice(z.objetos.indexOf(q), 1); } } if (sueltas.length) rehacer(sueltas, o); }
+    for (const i of celdasDe(o)) if (z.bloq[i] !== 2) z.bloq[i] = o.bloquea ? 1 : 3;
+    if (sal) {
+      const ncx = dest[0] - ddx, ncy = dest[1] - ddy, ddx2 = ncx - sal.cx, ddy2 = ncy - sal.cy;
+      const viejo = z.entradas['salida_' + sal.destino];
+      for (const k of Object.keys(z.entradas)) { const e = z.entradas[k]; if (viejo && e[0] === viejo[0] && e[1] === viejo[1]) z.entradas[k] = [Math.round(e[0] + ddx2), Math.round(e[1] + ddy2)]; }
+      sal.cx = ncx; sal.cy = ncy;
+    }
+    // (el hito lleva su explanada delante: se marca otra vez la del sitio nuevo como claro)
+    if (o.id === 'acto_hito') { const lh = z.lugares?.find((l) => l.papel === 'hito'); if (lh) { lh.cx = o.cx; lh.cy = o.cy; } }
+  }
+  return movio;
 }
 /**
  * (entrega 10, Rick 22 nov 2026: "las paredes de roca de las minas y las cuevas se leen como pared") La roca viva. Va al final

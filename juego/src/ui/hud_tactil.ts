@@ -339,7 +339,9 @@ export function dibujarHudTactil(j: Juego, t: number) {
       if (!joy.activo && dd > L(8)) { joy.activo = true; h.objetivo = null; }
       if (joy.activo) {
         ui.sobreUI = true;
-        joy.repath -= 1 / 60;
+        // (movimiento vivo: la cuenta va por el reloj y no por cuadros a 60: con el teléfono a 30 cuadros el rumbo se rehacía cada 0,16 s
+        //  y el héroe tardaba el doble en seguir al pulgar. `__palancaVieja` lo de antes)
+        { const ah = performance.now(), w = window as any; joy.repath -= w.__palancaVieja || w.__movVivoViejo ? 1 / 60 : Math.min(0.1, Math.max(0, (ah - (w.__joyT ?? ah)) / 1000)); w.__joyT = ah; }
         // la palanca es sensible a cuánto la empujas: hasta el anillo de adentro camina, pasado el anillo corre
         // (con un poco de holgura para que no cambie de paso a cada rato justo en el borde)
         { const kk = dd / rad; if (h.correr ? kk < 0.56 : kk > 0.66) h.correr = !h.correr; }
@@ -350,7 +352,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
           const a = Math.atan2(dy, dx);
           const [hx, hy] = aPant(h.x, h.y);
           const [wx, wy] = aMundo(hx + Math.cos(a) * 140, hy + Math.sin(a) * 140);
-          caminarA(j, wx, wy);
+          caminarA(j, wx, wy); (h as any).palancaT = j.t; // (movimiento vivo: con la palanca el rumbo sigue al pulgar sin la holgura del clic, ver `marchaHeroe`)
         }
         const k = Math.min(1, dd / rad), kx = joy.x0 + (dx / (dd || 1)) * rad * k, ky = joy.y0 + (dy / (dd || 1)) * rad * k;
         // la palanca habla el mismo idioma: base de vidrio oscuro con filo de bronce y cuatro marcas, y un pomo de bronce

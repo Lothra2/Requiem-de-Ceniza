@@ -60,6 +60,7 @@ import { asignarInmunidad, resMonstruo, inmuneGolpe, vigilarQuiebres } from './i
 import { componerSueno } from './sueno_coro';
 import { asignarMaldiciente, pasoMaldiciones } from './maldiciones';
 import { gastoAguante, puedeCorrer } from './aguante';
+import { depsMovVivo, tiroReacomoda, tiroCostado, tiroTopa, topando, puntoFlanco, cobardeHuye, separarDe, movVivo } from './mov_vivo'; // (movimiento vivo, 11 dic 2026: `__movVivoViejo`)
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
@@ -2291,13 +2292,18 @@ function marchaHeroe(e: Ent, dx: number, dy: number, dt: number, t: number): [nu
   // (cambia de rumbo solo si el destino se le corre de verdad: más de medio rumbo y 4°, y a más de 0,3 casillas de la línea por la
   // que va, o más de un rumbo entero. Si no, cerca del destino zigzagueaba de un rumbo al otro cada pocos pasos)
   const lejosLinea = Math.abs(Math.cos(kq * paso) * dy - Math.sin(kq * paso) * dx) > 0.3;
-  if ((Math.abs(d) > paso / 2 + (4 * Math.PI) / 180 && lejosLinea) || Math.abs(d) > paso * 1.02) {
+  // (movimiento vivo: con la palanca del táctil el destino siempre está 4,4 casillas adelante y la holgura del clic (medio rumbo y 4°, y
+  //  0,3 casillas de la línea) dejaba al héroe hasta 15° fuera de donde apunta el pulgar: va por el rumbo más cercano, con 1,5° de
+  //  holgura para no temblar en el borde. `__palancaVieja` lo de antes)
+  const palanca = e.tipo === 'heroe' && t - (o.palancaT ?? -9) < 0.3 && !G.__palancaVieja && !G.__movVivoViejo;
+  if (palanca ? Math.abs(d) > paso / 2 + (1.5 * Math.PI) / 180 : (Math.abs(d) > paso / 2 + (4 * Math.PI) / 180 && lejosLinea) || Math.abs(d) > paso * 1.02) {
     o.marchaT = (o.marchaT ?? 0) - dt;
     if (o.marchaT <= 0) { kq += d > 0 ? 1 : -1; o.marchaT = e.tipo === 'heroe' ? 0.02 : 0.03; }
   } else o.marchaT = 0;
   o.marchaK = kq;
   return [Math.cos(kq * paso), Math.sin(kq * paso)];
 }
+depsMovVivo({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol) });
 function moverHacia(j: Juego, e: Ent, tx: number, ty: number, vel: number, dt: number, ultimo = false): boolean {
   const dx = tx - e.x, dy = ty - e.y, l = Math.hypot(dx, dy);
   if (l < 0.05) return true;
@@ -2559,6 +2565,8 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
     m.objetivo = mejor;
     if (dh > 22) { m.estado = 'deambular'; m.objetivo = null; return; }
   }
+  // (movimiento vivo: el cobarde huye una vez al quedar bajo de vida, ver mov_vivo.ts)
+  if (cobardeHuye(j, m, dh, dt, lento)) return;
   if (m.miedo > 0) {
     m.miedo -= dt;
     const a = Math.atan2(m.y - h.y, m.x - h.x);
@@ -2673,6 +2681,8 @@ function pelear(j: Juego, m: Monstruo, obj: Ent, dt: number, lento: number) {
   const alcance = m.radio + obj.radio + 0.75 + (m.def.area ? 0.2 : 0);
   if (distancia && m.def.rango) {
     const ver = lineaLibre(j.zona, m.x, m.y, obj.x, obj.y);
+    // (movimiento vivo: con el blanco encima se reacomoda a un sitio libre a tiro en vez de tirar a quemarropa o retroceder contra el muro)
+    if (tiroReacomoda(j, m, obj, d, dt, lento)) return;
     if (d < m.def.rango && ver && m.cd <= 0) {
       // la andanada: los de tiro de un campamento no sueltan todos en el mismo instante (ver `enFrente`)
       if (obj === j.heroe && !m.dueno && m.calidad < 1 && !m.def.jefe && !(globalThis as any).__frenteViejo) {
@@ -2684,7 +2694,8 @@ function pelear(j: Juego, m: Monstruo, obj: Ent, dt: number, lento: number) {
       iniciarAtaque(j, m, obj, true); return;
     }
     if (d < 3.5 && m.def.ia !== 'invocador' && !m.def.jefe) { const a = Math.atan2(m.y - obj.y, m.x - obj.x); moverHacia(j, m, m.x + Math.cos(a) * 2, m.y + Math.sin(a) * 2, m.vel * lento, dt); m.acc = 'caminar'; return; }
-    if (d >= m.def.rango - 1 || !ver) { avanzar(j, m, obj, dt, lento); return; }
+    if (d >= m.def.rango - 1 || !ver) { if (tiroTopa(j, m, obj, d, dt, lento)) return; avanzar(j, m, obj, dt, lento); return; }
+    if (tiroCostado(j, m, obj, dt, lento)) return; // (movimiento vivo: entre tiro y tiro, un paso al costado)
     m.acc = 'quieto'; return;
   }
   // el frente: contra el héroe solo se echan encima unos cuantos a la vez; el resto del campamento cierra el corro y espera su hueco
@@ -2751,11 +2762,13 @@ function enFrente(j: Juego, m: Monstruo, d: number): boolean {
 }
 /** El que espera su hueco: cierra el corro a 3 o 4 casillas del héroe, lo ronda despacio y no le quita la cara. */
 function rondar(j: Juego, m: Monstruo, obj: Ent, d: number, dt: number, lento: number) {
+  if (topando(j, m)) { m.acc = 'quieto'; girarHacia(m, obj.x - m.x, obj.y - m.y, dt, sensacionDe(m).giro); return; } // (movimiento vivo: topó con otro, se para un momento)
   const rr = 3.1 + (m.id % 4) * 0.45, giro = (m.id % 2 ? 1 : -1) * 0.22;
   const a = Math.atan2(m.y - obj.y, m.x - obj.x) + giro;
   const tx = obj.x + Math.cos(a) * rr, ty = obj.y + Math.sin(a) * rr;
   if ((d > rr + 0.5 || d < rr - 0.7 || ((m.id + Math.floor(j.t * 0.5)) % 3 === 0)) && lineaPasable(j.zona, m.x, m.y, tx, ty)) {
     moverHacia(j, m, tx, ty, m.vel * lento * (d > rr + 0.5 ? 0.9 : 0.45), dt); m.acc = 'caminar';
+    if (movVivo('__encimadosViejo')) { separarDe(j, m, dt); apartarDeMuros(j.zona, m); } // (movimiento vivo: el que ronda también se separa)
   } else if (d > rr + 1.5) avanzar(j, m, obj, dt, lento);
   else { m.acc = 'quieto'; }
   if (m.acc === 'quieto') m.dir = dirDe(obj.x - m.x, obj.y - m.y);
@@ -2945,6 +2958,8 @@ function avanzar(j: Juego, m: Monstruo, obj: Ent, dt: number, lento: number) {
   //  grilla llevaba al cuerpo a rodear el muro hasta la cara de atrás, donde no se llega, y volvía; así iba y venía en
   //  a7_islas2. Si el punto no se ve desde el objetivo con el cuerpo entero, apunta al objetivo)
   if (off && !(window as any).__colaE6 && !lineaPasable(j.zona, obj.x, obj.y, tx, ty)) { tx = obj.x; ty = obj.y; }
+  // (movimiento vivo: los rápidos y los de enjambre, todavía lejos, se abren hacia un costado del blanco en vez de llegar en fila)
+  if (!off) { const f = puntoFlanco(j, m, obj, dh); if (f) { tx = f[0]; ty = f[1]; } }
   // (entrega 6: t1011 daba 1 o 2 atascados por corrida, siempre igual: a 3 casillas del héroe pegado a un muro chico, con el
   //  lado que da a este cuerpo ya lleno de otros. El camino de la grilla no ve los cuerpos: rodeaba el muro por un lado, se
   //  topaba con los que ya pegaban, rehacía el camino por el otro lado y así, caminando sin llegar nunca. Trabado o sin
@@ -3110,12 +3125,8 @@ function avanzar(j: Juego, m: Monstruo, obj: Ent, dt: number, lento: number) {
     }
     apartarDeMuros(z, m);
   }
-  // separarse de los otros
-  for (const o of j.monstruos) {
-    if (o === m || o.muerto) continue;
-    const dx = m.x - o.x, dy = m.y - o.y, dd = Math.hypot(dx, dy), min = m.radio + o.radio;
-    if (dd < min && dd > 0.001) { const k = (min - dd) * 0.5; const nx = m.x + (dx / dd) * k, ny = m.y + (dy / dd) * k; if (pasable(j.zona, nx, ny)) { m.x = nx; m.y = ny; } }
-  }
+  // separarse de los otros (movimiento vivo: del que está quieto o pegando se aparta del todo, `__encimadosViejo` lo de antes)
+  separarDe(j, m, dt);
   // (entrega 10) el empujón de los otros también puede arrimarlo al muro (el que está pegando no pasa por `avanzar`): se vuelve a
   // apartar después de separarse
   if (!(globalThis as any).__esquinaVieja) apartarDeMuros(j.zona, m);

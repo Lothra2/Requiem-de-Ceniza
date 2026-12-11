@@ -5672,3 +5672,15 @@ se mueven: daño, vida, alcance, experiencia, botín y la partida no cambian. **
   0,1 s detrás de la marcha (8 rumbos a 32 ms contra 8 a 20 ms); t2920 no mostró más deslizamiento por eso.
   Pruebas: tsc, t1011 `todas 2` `SEMILLA=5000` (0 atascados, objetiva 0), t995 (0 y 0), t440, t450, t500, t223 templario (24, 0
   malos) y t2500 (una corrida dio 1 falla que no quedó a la vista y la siguiente, entera, TODO BIEN; el pueblo no pasa por este dibujo).
+
+## El informe de la sesión (11 dic 2026, rama `movimiento`)
+
+Rick juega en el iPhone y las fallas que guarda el juego (`marca.fallos`) no salían del teléfono. Pausa, **Enviar informe**
+(`juego/src/nucleo/informe.ts`, el botón en `panelMenu` de `ui/juego_ui.ts`; `__informeViejo` lo saca) arma un texto corto: versión
+y modo, minutos de sesión, cuadros por segundo de media y el porcentaje de cuadros de más de 33 ms, los cuadros más lentos con su
+zona, memoria de atlas, relieves y JS, las fallas guardadas y los cuadros por zona; abajo los datos en JSON (aparato, pantalla,
+histograma de cuadros, las 8 fallas más nuevas, la última foto de memoria, `__imagenesCerradas`). No lleva el nombre del héroe ni
+nada de la partida. Lo comparte con la hoja de compartir del teléfono; si no hay, lo copia; si tampoco, lo muestra en un recuadro
+para copiar a mano. El medidor es un requestAnimationFrame propio (no cuenta con la pestaña escondida). Ganchos: `__informe()` (el
+texto), `__informeUltimo`, `__informeSinCompartir` y `__informeSinCopiar` (pruebas). Prueba: `t3300_informe.cjs [pc|movil]`
+(toca el botón de verdad, sale el recuadro, el botón mide 44 pt en el teléfono).

@@ -57,6 +57,7 @@ import { sinIdentificar } from '../juego/identificar';
 // (reglas de Diablo 2, 29 nov 2026: ver reglas_ui.ts)
 import { lineaInmune, pestanasArmas, panelMerc, menuMerc, calaveraCuerpo, malesSuelto, fraccionAguante } from './reglas_ui';
 import { cadaveresEn } from '../juego/cadaveres';
+import { enviarInforme } from '../nucleo/informe';
 const BAR_H = 120;
 const barraY = () => H - BAR_H;
 const barraX = () => Math.round((W - 800) / 2);
@@ -1709,6 +1710,8 @@ function panelMenu(j: Juego, x: number, y: number) {
   op(T('Misiones (Q)', 'Quests (Q)'), () => { ui.izq = 'misiones'; });
   op(T('Libro de Odrán (J)', 'Book of Odran (J)'), () => { ui.izq = null; alternarLibro(j.heroe.d); });
   if (j.zona.tipo !== 'pueblo') op(T('Portal al campamento (B)', 'Portal to camp (B)'), () => { ui.izq = null; abrirPortal(j); });
+  // (el informe de la sesión: fallas, cuadros por segundo y memoria, para mandárselo a quien arregla; `__informeViejo` lo saca)
+  if (!(window as any).__informeViejo) op(T('Enviar informe', 'Send report'), () => { ui.izq = null; void enviarInforme((s) => msg(j, [s, s === 'Informe listo para enviar.' ? 'Report ready to send.' : 'Report copied: paste it in a message.'])); });
   op(T('Guardar y salir', 'Save and quit'), () => j.eventos.push({ tipo: 'salir' }));
   texto(`${T('Versión', 'Version')} ${__VERSION__.split('-')[0]}`, x + 312, y + 424, { alin: 'right', tam: 9, color: '#6a5a40' });
   if (!tac) texto(T('Teclas: clic izq. caminar/atacar · clic der. habilidad · 1-4 pociones · 5-0 atajos · I inventario · C personaje · T habilidades · Q misiones · Tab mapa · Alt botín · R correr · Shift atacar sin moverse · B portal', 'Keys: left click walk/attack · right click skill · 1-4 potions · I inventory · C character · T skills · Q quests · Tab map · Alt loot · R run · Shift attack in place · B portal'), x + 18, y + 330, { tam: 1 });

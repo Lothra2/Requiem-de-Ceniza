@@ -19,18 +19,19 @@ const zonas = new Map<string, { n: number; ms: number; lentos: number }>();
 function cuadro(ahora: number) {
   if (G.__informeViejo) return;
   if (!arranque) arranque = ahora;
-  if (ultimo && !document.hidden) {
+  if (ultimo && !document.hidden) try {
     const dt = ahora - ultimo;
     if (dt < 2000) { // más que eso es la pestaña escondida o el teléfono bloqueado
       nCuadros++; sumaMs += dt;
       let i = 0; while (dt > CUBETAS[i]) i++; hist[i]++;
-      const z = G.__juego?.()?.zona?.id ?? (G.__pantalla?.() ?? 'menú');
+      const est = typeof G.__estado === 'function' ? G.__estado() : 'menú';
+      const z = (est === 'juego' && typeof G.__juego === 'function' ? G.__juego()?.zona?.id : null) ?? String(est ?? 'menú');
       const zz = zonas.get(z) ?? { n: 0, ms: 0, lentos: 0 }; zz.n++; zz.ms += dt; if (dt > 50) zz.lentos++; zonas.set(z, zz);
       if (dt > 60 && (peores.length < 8 || dt > peores[peores.length - 1].ms)) {
         peores.push({ ms: Math.round(dt), zona: String(z), t: Math.round((ahora - arranque) / 1000) }); peores.sort((a, b) => b.ms - a.ms); peores.length = Math.min(8, peores.length);
       }
     }
-  }
+  } catch { /* el medidor nunca corta su propio bucle */ }
   ultimo = ahora; requestAnimationFrame(cuadro);
 }
 if (typeof requestAnimationFrame !== 'undefined' && !G.__informeViejo) requestAnimationFrame(cuadro);
@@ -39,7 +40,7 @@ const leerJ = (k: string, d: any) => { try { return JSON.parse(localStorage.getI
 
 /** El texto del informe: corto arriba para leerlo de un vistazo y los datos en JSON abajo. */
 export function textoInforme(): string {
-  const j = G.__juego?.();
+  const j = typeof G.__juego === 'function' ? G.__juego() : null;
   const h = j?.heroe?.d;
   const fps = sumaMs ? Math.round((nCuadros * 1000) / sumaMs) : 0;
   const pct = (n: number) => (nCuadros ? Math.round((n * 1000) / nCuadros) / 10 : 0);

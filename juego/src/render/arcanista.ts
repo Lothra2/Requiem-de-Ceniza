@@ -15,6 +15,7 @@
 // y el golpe con el báculo suelta su chispa arcana. `__arcanistaVieja` vuelve a todo lo de antes. Solo es dibujo: daño, alcance,
 // tiempos y la partida no cambian.
 import { nubeGas } from './druida';
+import { ZONAS } from '../mundo/actos';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { chispasLibres } from './energia';
@@ -718,6 +719,13 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
 }
 
 // ---------------------------------------------------------------- cada cuadro: las cargas, la gema, la mano, la nube
+/** Bajo techo: las mazmorras de obra, las cuevas y las minas (las islas del abismo y del cielo están a cielo abierto). */
+function bajoTecho(j: Juego): boolean {
+  if ((window as any).__tempestadLlueveViejo) return false;
+  const z: any = j.zona; if (z.tipo !== 'mazmorra') return false;
+  const tema = String((ZONAS as any)[z.id]?.tema ?? '');
+  return !/abismo|islas/.test(tema);
+}
 function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item[]) {
   const h = j.heroe as any; if (h.muerto) return;
   const [hx, hy] = aP(h.x, h.y), pr = h.x + h.y, cab = modoB() ? 86 : 64, t = j.t;
@@ -731,13 +739,15 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
     for (let i = 0; i < 3; i++) { const an = -t * 1.5 + (i / 3) * 6.2832, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; const tg = Math.atan2(Math.cos(an) * 0.4, -Math.sin(an));
       pega(ctx, spriteGira('astilla', tg, 1.5, PAL.hielo), hx + Math.cos(an) * 26, hy - cab * 0.45 + sy * 10, 0.95); } } });
   // la nube de la Tempestad sobre la cabeza (segunda pasada: con volumen, el borde que rueda, relámpagos adentro y la lluvia debajo)
-  if (nubeT > 0.01 && !vieja2()) { const cy = hy - cab - 62, k = nubeT;
+  if (nubeT > 0.01 && !vieja2()) { const techo = bajoTecho(j), cy = hy - cab - (techo ? 40 : 62), k = nubeT;
     // la lluvia y las chispas que caen de la panza hasta el piso alrededor de ella (lo de atrás va antes que ella)
     // la sombra de la nube en el piso (le da peso y altura) y la lluvia de atrás y de adelante
-    out.push({ prof: -1e6 + pr + 0.5, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; manchaP(ctx, hx, hy + 2, 3.2, '#0a0c18', 0.22 * k, 77, 0.12); ctx.restore(); } });
-    for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 3.1, lado }, prof: pr + lado * 0.5, draw: () => { lluviaNube(LA, hx, hy, cy + 20, t, k, lado, nubeLuz > 0.05); LA.pinta(ctx); } });
+    // (bajo techo, en las mazmorras de obra y las cuevas, no llueve: la nube es una carga de tormenta apretada contra el techo, sin sombra
+    //  ni lluvia, que suelta sus rayos igual. `__tempestadLlueveViejo` vuelve a la lluvia en todas partes)
+    if (!techo) out.push({ prof: -1e6 + pr + 0.5, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; manchaP(ctx, hx, hy + 2, 3.2, '#0a0c18', 0.22 * k, 77, 0.12); ctx.restore(); } });
+    if (!techo) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 3.1, lado }, prof: pr + lado * 0.5, draw: () => { lluviaNube(LA, hx, hy, cy + 20, t, k, lado, nubeLuz > 0.05); LA.pinta(ctx); } });
     out.push({ ax: h.x, ay: h.y, prof: pr + 0.45, draw: () => { const tic = Math.floor(t * 10), luz = nubeLuz > 0.05 ? 1 + (Math.floor(t * 12) % 3) : Math.sin(t * 23) > 0.93 ? 1 + (tic % 3) : 0;
-      if (!(window as any).__nubeArcaVieja) { nubeGas(ctx, Math.round(hx), Math.round(cy), 2.1, 3, t, Math.min(1, k * 1.2), luz ? 0.8 : 0); return; } // (la nube de gas de render/druida.ts: la de bolas con canto duro se leía de caricatura)
+      if (!(window as any).__nubeArcaVieja) { nubeGas(ctx, Math.round(hx), Math.round(cy), techo ? 1.45 : 2.1, techo ? 2 : 3, t, Math.min(1, k * (techo ? 0.95 : 1.2)), luz ? 0.8 : 0); return; } // (la nube de gas de render/druida.ts: la de bolas con canto duro se leía de caricatura)
       pega(ctx, nubeImg(tic % 16, luz), Math.round(hx), Math.round(cy), Math.min(1, k * 1.2)); } }); }
   if (nubeT > 0.01 && vieja2()) out.push({ ax: h.x, ay: h.y, prof: pr + 0.45, draw: () => { const L = LA, cy = hy - cab - 50, k = nubeT, fl = nubeLuz > 0.05 ? 1 : Math.sin(t * 23) > 0.94 ? 0.5 : 0;
     // tres filas de bocanadas: la de atrás más alta y clara, la del medio, la panza oscura que cuelga; giran despacio

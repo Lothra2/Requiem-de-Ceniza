@@ -907,7 +907,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // barras de vida de los enemigos (render/barras_vida.ts): encima del mundo y de la luz, debajo de números y frases
   dibujarBarras(j);
   // números de daño (encima de la oscuridad para que se lean)
-  if (!(window as any).__sinNumeros) dibujarNumeros(ctx, j.numeros, aPant, TITULO); // (`__sinNumeros`: las pruebas que miden el blanco)
+  if (!(window as any).__sinNumeros) dibujarNumeros(ctx, j.numeros, aPant, TITULO, j.heroe as any); // (`__sinNumeros`: las pruebas que miden el blanco)
   frasesMonstruos();
   // salidas: se leen de lejos. Sin puerta, un umbral de luz (dos pilares y un arco, aro en el piso y motas que suben);
   // con puerta o escalera, el objeto es el marco y lleva solo el aro y las motas. La luz propia que tiñe el piso va en luces.ts.

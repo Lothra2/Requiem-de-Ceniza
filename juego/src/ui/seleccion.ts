@@ -242,6 +242,7 @@ function grafico(c: (typeof CLASES)[number], x: number, y: number, w: number, k:
   });
 }
 
+let pideNombre = -99;
 export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' | 'volver' | null; sel: number | null } {
   if (sel === null) sel = 0;
   if (sel !== ultima) { ultima = sel; tCambio = t; parts.length = 0; const f0 = FICHA[CLASES[sel].id]; if (f0 && t > 0.5) Sonido.efecto(f0.sonido, { vol: 0.6 }); }
@@ -409,7 +410,11 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
     tit(f.rol.map((r) => TT(ROL[r])).join(' · '), px + 16, y, [Math.min(255, f.luz[0] * 0.9 + 30), Math.min(255, f.luz[1] * 0.8 + 30), Math.min(255, f.luz[2] * 0.8 + 30)]);
     if (f.rol.length < 2) { if (forja) textoGotico(T('Dificultad', 'Difficulty'), px + pw - 74, y - 4, 9, { medio: true, alin: 'right', tono: 'ceniza', talla: 'menuda' }); else texto(T('Dificultad', 'Difficulty'), px + pw - 80, y, { tam: 11, color: '#8a7a60', alin: 'right' }); } calaveras(f.dif, px + pw - 62, y - 4);
     y += 12;
-    for (const l of envolver(TT(c.descripcion), pw - 32, 13).slice(0, tel2 ? 2 : 4)) { y += 16; texto(l, px + 16, y, { tam: 13, color: '#d8ccb0' }); }
+    { // (en el teléfono la descripción se cortaba a media frase en el segundo renglón: ahora tres renglones a 12 y, si igual no entra,
+      //  el último termina en «…». `__descCortadaVieja` lo de antes)
+      const vieja = (window as any).__descCortadaVieja, tm = tel2 && !vieja ? 12 : 13, n = tel2 ? (vieja ? 2 : 3) : 4, ls = envolver(TT(c.descripcion), pw - 32, tm);
+      const vs = ls.slice(0, n); if (!vieja && ls.length > n) vs[n - 1] = vs[n - 1].replace(/[\s,.;:]*\S*$/, '') + '…';
+      for (const l of vs) { y += tm === 12 ? 15 : 16; texto(l, px + 16, y, { tam: tm, color: '#d8ccb0' }); } }
     y += 24; tit(T('Mecánica propia', 'Signature mechanic'), px + 16, y);
     for (const l of envolver(TT(f.mecanica), pw - 32, 12).slice(0, 2)) { y += 15; texto(l, px + 16, y, { tam: 12, color: '#b0a080' }); }
     if (!tel2) { y += 18; grafico(c, px + 16, y, pw - 32, k, forja); y += 96; } else y += 22;
@@ -457,7 +462,12 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
     if (!inp.value && !foc) textoGotico(T('Nombre del héroe', 'Hero name'), nx + 14, ny + nh / 2, 12, { medio: true, tono: 'ceniza', max: nw - 28 });
     inp.style.display = 'block'; inp.style.left = `${r.left + (nx + 6) * kk}px`; inp.style.top = `${r.top + (ny + 3) * kk}px`; inp.style.width = `${(nw - 12) * kk}px`; inp.style.height = `${(nh - 6) * kk}px`;
     const hay = inp.value.trim().length > 0;
-    if (boton(T('Crear', 'Create'), nx + nw + 10, ny, 120, nh, { activo: hay, gotico: true, tono: hay ? 'oro' : 'ceniza', tam: 16, id: 'crear' }) && hay) accion = 'crear';
+    if (boton(T('Crear', 'Create'), nx + nw + 10, ny, 120, nh, { activo: hay, gotico: true, tono: hay ? 'oro' : 'ceniza', tam: 16, id: 'crear' })) { if (hay) accion = 'crear'; else pideNombre = t; }
+    // (11 dic 2026: tocar Crear sin nombre no hacía nada y no se entendía por qué; ahora la placa del nombre late en rojo y lo
+    //  pide. `__crearMudoViejo` lo de antes)
+    if (!hay && t - pideNombre < 2.2 && !(window as any).__crearMudoViejo) { const k = Math.max(0, 1 - (t - pideNombre) / 2.2), lat = 0.5 + 0.5 * Math.sin((t - pideNombre) * 12);
+      ctx.save(); ctx.strokeStyle = `rgba(230,60,40,${(0.5 + 0.5 * lat) * k})`; ctx.lineWidth = 2; ctx.strokeRect(nx + 1, ny + 1, nw - 2, nh - 2); ctx.restore();
+      ctx.save(); ctx.globalAlpha = k; textoGotico(T('Escribe un nombre', 'Type a name'), nx + nw / 2, ny - 12, 11, { alin: 'center', medio: true, tono: 'sangre', max: nw + 40 }); ctx.restore(); }
   } else {
     inp.classList.remove('forja');
     inp.style.display = 'block'; inp.style.left = `${r.left + (cx - 160) * kk}px`; inp.style.top = `${r.top + iy * kk}px`; inp.style.width = `${220 * kk - 16}px`; inp.style.height = '';

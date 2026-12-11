@@ -69,6 +69,10 @@ function cajaPnj(n: Npc): Caja {
   const accs = ['quieto', ...(of ? [of.acc] : []), ...(camina ? ['caminar'] : [])], e = (n as unknown as { escala?: number }).escala ?? 1;
   let c: Caja | null = null;
   for (const a of accs) for (const d of RUMBOS8) for (const q of cuadrosMonstruo(sp, a, d)) c = unirCajas(c, -q.ax * e, -q.ay * e, (q.w - q.ax) * e, (q.h - q.ay) * e);
+  // (11 dic 2026: si los cuadros todavía no bajaron cuando se arma el pueblo, la caja de antes, de 56 x 98, era más chica que la de
+  //  la gente del B con lo que lleva en la mano: Hald, con la espada colgada, quedaba encima del baúl o de la salida de a3_muelle una
+  //  vez de cada cuatro. Sin cuadros va una caja holgada. `__cajaPnjVieja` lo de antes)
+  if (!c && !(globalThis as { __cajaPnjVieja?: boolean }).__cajaPnjVieja) return [-40 * e, -104 * e, 40 * e, 10 * e];
   return c ?? [-28 * e, -90 * e, 28 * e, 8 * e];
 }
 /** Lo fijo que una persona no puede tapar ni tener encima: el baúl, la piedra de viaje y cada salida (su pieza y el umbral). */

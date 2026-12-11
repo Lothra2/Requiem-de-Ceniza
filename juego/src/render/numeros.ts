@@ -33,10 +33,17 @@ const azar = new WeakMap<object, number>();
 const lado = (n: object) => { let v = azar.get(n); if (v === undefined) { v = Math.random() * 2 - 1; azar.set(n, v); } return v; };
 
 /** Dibuja los números del cuadro. `aPant` lleva del mundo a la pantalla; `fuente` es la letra de los títulos. */
-export function dibujarNumeros(ctx: CanvasRenderingContext2D, numeros: Numero[], aPant: (x: number, y: number) => [number, number], fuente: string) {
+export function dibujarNumeros(ctx: CanvasRenderingContext2D, numeros: Numero[], aPant: (x: number, y: number) => [number, number], fuente: string, heroe?: { x: number; y: number; escala?: number; muerto?: boolean }) {
   const su = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.textAlign = 'center';
   const puestos: [number, number, number, number][] = [];
+  const viejo = (window as any).__numerosHeroeViejo;
+  if (!viejo) fundirHeroe(numeros);
+  // (la caja del cuerpo del héroe en pantalla: los números de los que le pegan pegados a él no se pintan encima de su cuerpo)
+  let caja: [number, number, number, number] | null = null;
+  if (!viejo && heroe && !heroe.muerto) { const [hx, hy] = aPant(heroe.x, heroe.y), e = heroe.escala ?? 1; caja = [hx - 17 * e, hy - 92 * e, 34 * e, 92 * e]; puestos.push(caja); }
+  let nNum = 0;
   for (const n of numeros) {
+    if (!viejo && esDelHeroe(n)) { numeroHeroe(ctx, n, aPant); continue; }
     const [px, py] = aPant(n.x, n.y), t = n.t, vida = 1.1;
     const alfa = t > 0.78 ? Math.max(0, (vida - t) / (vida - 0.78)) : 1;
     const s = lado(n), abre = 1 - Math.exp(-4.5 * t), brinco = Math.sin(Math.min(1, t / 0.3) * Math.PI) * (n.grande ? 9 : 6);
@@ -48,7 +55,20 @@ export function dibujarNumeros(ctx: CanvasRenderingContext2D, numeros: Numero[],
       const k = n.grande ? (t < 0.09 ? 4 : 3) : n.menor ? 1.5 : 2, w = Math.round(c.width * k), h = Math.round(c.height * k);
       // que no se encimen: si este cae sobre uno ya puesto en el cuadro, sube un renglón (hasta cuatro)
       let x0 = Math.round(x - w / 2), y0 = Math.round(y - h);
-      for (let v = 0; v < 4 && puestos.some((q) => x0 < q[0] + q[2] + 2 && x0 + w + 2 > q[0] && y0 < q[1] + q[3] + 1 && y0 + h + 1 > q[1]); v++) y0 -= h + 2;
+      const pisa = (xa: number, ya: number) => puestos.some((q) => xa < q[0] + q[2] + 2 && xa + w + 2 > q[0] && ya < q[1] + q[3] + 1 && ya + h + 1 > q[1]);
+      if (viejo || !caja) { for (let v = 0; v < 4 && pisa(x0, y0); v++) y0 -= h + 2; }
+      else {
+        // (antes subía de renglón en renglón hasta cuatro: con una pelea pegada al héroe la columna de cifras le tapaba la cabeza.
+        //  Ahora prueba a los lados antes de subir, nunca encima del cuerpo del héroe, y con más de ocho a la vez los golpes menores
+        //  se callan: el crítico y el que mata se leen igual. `__numerosHeroeViejo` vuelve a lo de antes)
+        if (pisa(x0, y0)) {
+          const s0 = s >= 0 ? 1 : -1, cand: [number, number][] = [];
+          for (let v = 0; v < 3; v++) for (const lado of [0, s0, -s0, 2 * s0, -2 * s0]) cand.push([x0 + lado * (w + 3), y0 - v * (h + 2)]);
+          const libre = cand.find(([xa, ya]) => !pisa(xa, ya));
+          if (libre) [x0, y0] = libre; else if (!n.grande) continue; else y0 = Math.min(y0, caja[1] - h - 2);
+        }
+        if (++nNum > 8 && !n.grande && (n.menor || t > 0.35)) continue;
+      }
       puestos.push([x0, y0, w, h]);
       ctx.drawImage(c, x0, y0, w, h); y = y0 + h;
       if (n.grande && t < 0.22) { const q = 1 - t / 0.22, l = Math.round(6 + q * 8); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q * 0.9; ctx.fillStyle = '#fff6c0'; ctx.fillRect(Math.round(x) - l, Math.round(y - h / 2), l * 2 + 1, 1); ctx.fillRect(Math.round(x), Math.round(y - h / 2) - l, 1, l * 2 + 1); ctx.globalCompositeOperation = 'source-over'; }
@@ -60,4 +80,29 @@ export function dibujarNumeros(ctx: CanvasRenderingContext2D, numeros: Numero[],
     }
   }
   ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.imageSmoothingEnabled = su;
+}
+
+// ---- lo que recibe el héroe (11 dic 2026). Antes cada golpe recibido era un número rojo sobre su cabeza y, con cuatro o cinco
+//  pegándole, la pila de rojos (hasta cuatro renglones) le tapaba la cabeza y los golpes que él daba. Ahora los golpes que le
+//  llegan juntos (medio segundo) se suman en un solo número, que va chico a su izquierda, a la altura del pecho, y cae.
+//  `__numerosHeroeViejo` vuelve a lo de antes.
+const esDelHeroe = (n: Numero) => n.color === '#ff4040' && /^[0-9]+$/.test(n.txt);
+const fundidos = new WeakSet<Numero>();
+function fundirHeroe(numeros: Numero[]) {
+  let i = 0;
+  for (const n of numeros) {
+    if (!esDelHeroe(n) || fundidos.has(n)) { numeros[i++] = n; continue; }
+    const q = numeros.find((o) => o !== n && fundidos.has(o) && o.t < 0.5 && Math.abs(o.x - n.x) < 2.5 && Math.abs(o.y - n.y) < 2.5);
+    if (q) { q.txt = String(+q.txt + +n.txt); q.t = Math.min(q.t, 0.18); (q as any).pulso = 1; continue; } // (se suma y vuelve a latir)
+    fundidos.add(n); (n as any).z0 = n.z - 30 * n.t; numeros[i++] = n;
+  }
+  numeros.length = i;
+}
+function numeroHeroe(ctx: CanvasRenderingContext2D, n: Numero, aPant: (x: number, y: number) => [number, number]) {
+  const [px, py] = aPant(n.x, n.y), t = n.t, vida = 1.1, z0 = Math.max(30, (n as any).z0 ?? n.z - 30 * t);
+  const alfa = t > 0.7 ? Math.max(0, (vida - t) / (vida - 0.7)) : 1;
+  const c = sello(n.txt, '#ff4040', false), pul = (n as any).pulso ? Math.max(0, 1 - t / 0.12) : 0;
+  const k = 1.5 + (pul > 0.5 ? 0.5 : 0), w = Math.round(c.width * k), h = Math.round(c.height * k);
+  const x0 = Math.round(px - 22 - w), y0 = Math.round(py - z0 * 0.62 + t * 16 - h / 2);
+  ctx.globalAlpha = alfa * 0.92; ctx.drawImage(c, x0, y0, w, h);
 }

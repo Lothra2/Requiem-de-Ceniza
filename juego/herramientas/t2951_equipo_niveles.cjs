@@ -34,7 +34,9 @@ const RAREZA = { 1: 'normal', 15: 'magico', 30: 'raro', 50: 'unico', 80: 'legend
     const t0 = Date.now(); let listo = null;
     for (let i = 0; i < 400; i++) { await p.waitForTimeout(500); listo = await p.evaluate(() => { const P = window.__T.P, f = window.__juego().firma; if (f !== window.__firmaEsperada) return { q: false, m: false }; return { f: f.slice(0, 20), q: !!P.cuadrosDeFirma(f, 'quieto', 's') || f === 'base', m: !!P.cuadrosDeFirma(f, 'muneco21', 's') || !!P.cuadrosDeFirma(f, 'muneco14', 's') || f === 'base', pr: P.progresoPintura }; }); if (listo.q && listo.m) break; }
     const seg = ((Date.now() - t0) / 1000).toFixed(1);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    // (11 dic 2026: Esc sin nada abierto abre el menú de pausa, y con la pausa el mundo no anota su fuente ni la I abre el muñeco:
+    //  la prueba daba "mundo: muneco:" de mentira. Se cierran los paneles a mano)
+    await p.evaluate(() => { const u = window.__ui; if (u) { u.izq = null; u.der = null; u.mapa = false; u.confirmar = null; } }); await p.waitForTimeout(300);
     const q = await p.evaluate(() => { const h = window.__juego().heroe; h.dir = 's'; h.acc = 'quieto'; return window.__aPant(h.x, h.y); });
     // lo que escena.ts dibuja de verdad (render/heroe_veraz.ts): tiene que ser lo propio de esta firma, no la silueta ni otro rumbo
     let fuente = ''; for (let i = 0; i < 240; i++) { await p.waitForTimeout(250); fuente = await p.evaluate(() => { const h = window.__juego().heroe; h.dir = 's'; h.acc = 'quieto'; return window.__fuenteVeraz?.ult ?? ''; }); if (fuente === 'propio' || (await p.evaluate(() => window.__juego().firma === 'base'))) break; }

@@ -5499,3 +5499,41 @@ sobre las casas". Solo dibujo: daño, tiempos y la partida no cambian. **`__pode
     cuenta corrida 30 veces sobre el mismo cuadro, sin el ruido del lienzo) y `TOPE=1` (con el tope del juego; si no, sin tope).
     Tabla: `python3 juego/herramientas/t3102_tabla.py <escenario> <etiqueta>`. Lámina: `PREFIJO=v2_ IDS=a,b python3
     juego/herramientas/t3100_lamina.py <escenario> <etiqueta>`.
+
+## Revisión jugando (11 dic 2026, rama `movimiento`)
+
+Rick: "pégale una buena revisada al juego, corrige errores y mejora cosas". Un bot jugó en el B (`?modo=b`) con la vista del teléfono
+(844 x 390, táctil) y en PC: la intro, partida nueva por la interfaz (nombre tecleado, Crear), el Refugio, hablar con Odrán, Lys y
+Brannoc, pelear tocando a los enemigos en el Páramo, los Túneles, la Guarida, la Cripta, el Camposanto y las Catacumbas, morir y
+revivir (cuatro veces), guardar, recargar y Continuar. Sin errores de página. Los scripts quedan en el scratchpad de la sesión
+(`rv_juega.cjs`, `rv_ver.cjs`); las capturas en `/tmp/requiem-pruebas/revision`. El movimiento (andar, girar, el corro) es del otro
+frente y no se tocó. Lo arreglado, cada cosa con su bandera:
+
+- **Números de daño sobre el héroe** (`render/numeros.ts`; en escena.ts solo se le pasa el héroe a `dibujarNumeros`;
+  `__numerosHeroeViejo` lo de antes): lo que recibe el héroe se suma en un solo número por medio segundo (`fundirHeroe`) y va chico
+  a su izquierda, a la altura del pecho, cayendo (`numeroHeroe`). Los demás números ya no suben en columna sobre su cabeza: prueban
+  a los lados antes de subir, nunca encima de la caja de su cuerpo, y con más de ocho a la vez los golpes menores se callan (el
+  crítico y el que mata se leen igual).
+- **La Tempestad bajo techo** (`bajoTecho` y la nube en `itemsEnCurso` de `render/arcanista.ts`, `__tempestadLlueveViejo`): en las
+  mazmorras de obra, las cuevas y las minas no llueve ni hay sombra de nube; la nube va más chica y más baja. Las islas del abismo
+  y del cielo cuentan como cielo abierto. Ojo: en las zonas oscuras la nube casi no se ve (la oscuridad la tapa), y eso es de antes.
+- **Las Dunas recargadas**: los remolinos de arena del ambiente (`fx_tornado`, la mitad de lo que vivía en la zona: cinco a la vez
+  en la pantalla) quedan uno de cada cuatro y a 20 celdas uno de otro (`armar` en `render/pfx_mundo.ts`, `__tornadosViejos`); y
+  al final de la generación sale lo suelto, chico y sin tag de huesos, restos de batalla, osamentas, esqueletos, matas, fogatas y
+  ruinas que queda a menos de 4,5 celdas de otro igual o, uno de cada dos, por un dado propio por posición (`ralearDunas`, `tras`
+  de a2_dunas en `mundo/acto2_zonas.ts`, `__dunasRecargadas`). t1000 (3 semillas): adornos por pantalla 43 a 36, piso legible 46
+  a 47,5 %, arena igual. No toca pisos ni el azar de lo demás (`MAPA_V` igual).
+- **Hald encima de lo fijo** (`cajaPnj` en `juego/pueblo_vivo.ts`, `__cajaPnjVieja`): cuando el pueblo se arma antes de que bajen
+  los cuadros de alguien, su caja era la chica de antes (56 x 98) y Hald, con la espada, podía quedar sobre el baúl o una salida
+  (t2500 1 de 4 en a3_muelle). Sin cuadros va una caja holgada (80 x 114).
+- **El cartel de la muerte en el teléfono** (`dibujarMuerte` y `cartelTactil` en `ui/juego_ui.ts`, `__muerteEscVieja`): decía
+  "Pulsa Esc para volver al pueblo"; en el táctil dice "Toca para volver al pueblo". El cartel horneado vive en el motor
+  (`hud.ts`) y no se tocó para no cambiar `__PINTOR__`: se cambia el renglón sobre una copia.
+- **La placa del enemigo en el teléfono** (`ui/juego_ui.ts`, `__placaTapadaVieja`): el botón de cambiar armas tapaba el principio
+  del nombre («[I II]eleto de la cripta campeón»); la placa se corre a su derecha.
+- **Crear sin nombre** (`dibujarCrear` en `ui/seleccion.ts`, `__crearMudoViejo`): tocar Crear sin nombre no hacía nada; ahora la
+  placa del nombre late en rojo y dice "Escribe un nombre".
+- **La descripción de la clase en el teléfono** (`ui/seleccion.ts`, `__descCortadaVieja`): se cortaba a media frase en el segundo
+  renglón ("lo paga con"); ahora tres renglones a 12 y, si igual no entra, termina en «…».
+- **t2951 daba "mundo: muneco:" de mentira**: apretaba Esc sin nada abierto, eso abre la pausa y con la pausa el mundo no anota su
+  fuente ni la I abre el muñeco. Ahora cierra los paneles a mano.

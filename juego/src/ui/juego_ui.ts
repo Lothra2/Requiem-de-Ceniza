@@ -465,14 +465,17 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
       lin.forEach((l, i) => texto(l, bx + bw / 2, y0 + 6 + tam + i * tam * 1.35 - 3, { alin: 'center', tam, color: '#ffb080' }));
     }
   } else if (encima && !encima.muerto) {
-    const m = encima, w = 220, x = W / 2 - w / 2, y = 10;
+    const m = encima, w = 220, y = 10; let x = W / 2 - w / 2;
+    // (11 dic 2026: en el teléfono el botón de cambiar armas, a la derecha del registro, tapaba el principio del nombre: «[I II]eleto de
+    //  la cripta campeón». La placa se corre a su derecha. `__placaTapadaVieja` lo de antes)
+    if (E.tactil && !(window as any).__placaTapadaVieja) { const a = ((window as any).__toques || []).find((q: any) => q.id === 'armasBtn')?.r; if (a && x < a[0] + a[2] + 8 && x + w > a[0]) x = Math.min(W - w - 4, a[0] + a[2] + 8); }
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x, y, w, 30);
     ctx.fillStyle = '#400808'; ctx.fillRect(x + 4, y + 20, w - 8, 6);
     ctx.fillStyle = '#c01818'; ctx.fillRect(x + 4, y + 20, (w - 8) * Math.max(0, m.vida / m.vidaMax), 6);
     const col = m.calidad >= 2 ? '#c8a050' : m.calidad === 1 ? '#6c8cff' : m.dueno ? '#80ff80' : '#e0e0e0';
-    texto(TT(m.nombre) || TT(m.def.nombre), W / 2, y + 15, { alin: 'center', color: col });
-    if (m.mods.length && m.calidad >= 1) texto(m.mods.map((id) => ({ rapido: T('Veloz', 'Swift'), piel_piedra: T('Piel de piedra', 'Stoneskin'), ardiente: T('Ardiente', 'Fire Enchanted'), helado: T('Helado', 'Cold Enchanted'), electrico: T('Eléctrico', 'Lightning'), vampiro: T('Sediento', 'Thirsting'), maldito: T('Maldito', 'Cursed'), fuerte: T('Bruto', 'Brute'), espectral: T('Espectral', 'Spectral'), agorero: T('Agorero', 'Doomcaller') } as any)[id]).join(', '), W / 2, y + 44, { alin: 'center', color: '#c8a050', tam: 11 });
-    lineaInmune(m, W / 2, y + (m.mods.length && m.calidad >= 1 ? 58 : 44));
+    texto(TT(m.nombre) || TT(m.def.nombre), x + w / 2, y + 15, { alin: 'center', color: col });
+    if (m.mods.length && m.calidad >= 1) texto(m.mods.map((id) => ({ rapido: T('Veloz', 'Swift'), piel_piedra: T('Piel de piedra', 'Stoneskin'), ardiente: T('Ardiente', 'Fire Enchanted'), helado: T('Helado', 'Cold Enchanted'), electrico: T('Eléctrico', 'Lightning'), vampiro: T('Sediento', 'Thirsting'), maldito: T('Maldito', 'Cursed'), fuerte: T('Bruto', 'Brute'), espectral: T('Espectral', 'Spectral'), agorero: T('Agorero', 'Doomcaller') } as any)[id]).join(', '), x + w / 2, y + 44, { alin: 'center', color: '#c8a050', tam: 11 });
+    lineaInmune(m, x + w / 2, y + (m.mods.length && m.calidad >= 1 ? 58 : 44));
   }
   // mensajes
   if (E.tactil && !hud.forjaMsg) { mensajesTactil(j); return; }
@@ -522,10 +525,22 @@ function mensajesTactil(j: Juego) {
   }
   if (ultimos.length) hud.mensajes = [mx, y0, Math.min(anchoMax, anchoM), y - y0 - lh + tam + 4]; else delete hud.mensajes;
 }
+let cartelT: [HTMLCanvasElement, HTMLCanvasElement, number] | null = null;
+function cartelTactil(c: HTMLCanvasElement): HTMLCanvasElement {
+  if (cartelT && cartelT[0] === c && cartelT[2] === IDI) return cartelT[1];
+  const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; const x = n.getContext('2d')!;
+  x.drawImage(c, 0, 0); x.clearRect(84, 64, c.width - 168, 22); x.fillStyle = 'rgba(14,2,4,0.85)'; x.fillRect(84, 64, c.width - 168, 22);
+  x.font = `13px ${TITULO}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; const s = IDI ? 'Tap to return to town' : 'Toca para volver al pueblo';
+  x.fillText(s, c.width / 2 + 1, 76); x.fillStyle = '#e0d4b8'; x.fillText(s, c.width / 2, 75);
+  cartelT = [c, n, IDI]; return n;
+}
 /** El cartel de la muerte entra después de la caída: primero se ve morir al héroe (1,1 s) y recién entonces aparece, de a poco. */
 export function dibujarMuerte(desde = 9) {
   const k = Math.max(0, Math.min(1, (desde - 1.1) / 0.5)); if (k <= 0) return;
-  const c = cacheRaster('muerte' + IDI, () => cartelMuerte(IDI ? 'en' : 'es'));
+  let c = cacheRaster('muerte' + IDI, () => cartelMuerte(IDI ? 'en' : 'es'));
+  // (11 dic 2026: en el teléfono decía "Pulsa Esc para volver al pueblo" y no hay Esc: ahí va "Toca para volver al pueblo".
+  //  `__muerteEscVieja` lo de antes)
+  if (E.tactil && !(window as any).__muerteEscVieja) c = cartelTactil(c);
   ctx.save(); ctx.globalAlpha = k; ctx.drawImage(c, Math.round(W / 2 - c.width / 2), Math.round(H / 2 - c.height / 2 - 40 + (1 - k) * 10)); ctx.restore();
 }
 

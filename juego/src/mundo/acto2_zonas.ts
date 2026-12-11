@@ -12,6 +12,22 @@ import type { VarianteZona, Sel, Muro } from './zonas_propias';
 import { suave } from './ruido_zona';
 
 const A2 = ['acto2'];
+// (11 dic 2026, revisión jugando: las Dunas se leían recargadas. En arena lisa nada se esconde y cada hueso, osamenta, resto de
+//  batalla, cuerpo seco y fogata se ve; sumaban unos 80 por zona encima de los relatos y las escenas. Al final de la generación
+//  sale lo suelto, chico y sin tag de esas familias que queda a menos de 4,5 celdas de otro igual o, uno de cada dos, sin más,
+//  con un dado propio por posición (no mueve el azar de nada). No sale lo que bloquea ni lo de la escena, el relato, el jefe o
+//  una matanza. `__dunasRecargadas` vuelve a lo de antes)
+const SUELTO_DUNAS = /^(des2_huesos|des2_restos_batalla|des2_osamenta|des2_craneo_cuernos|des_esqueleto|dec_planta|des2_arbusto|des2_escarabajos|des2_fogata|dec_ruina)$/;
+function ralearDunas(z: any) {
+  if ((globalThis as any).__dunasRecargadas) return;
+  const dado = (x: number, y: number) => { let h = Math.imul(Math.floor(x) + 977, 374761393) ^ Math.imul(Math.floor(y) + 131, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const quedan: any[] = [];
+  z.objetos = z.objetos.filter((o: any) => {
+    if (o.bloquea || o.tag || !SUELTO_DUNAS.test(o.id) || !/^(riego|macabro|relleno|\(riego\))$/.test(o.capa ?? '') || o.hw > 2 || o.hh > 2) return true;
+    if (quedan.some((q) => Math.abs(q.cx - o.cx) + Math.abs(q.cy - o.cy) < 4.5) || dado(o.cx, o.cy) < 0.5) return false;
+    quedan.push(o); return true;
+  });
+}
 const TUMBA_LUZ: Sel[] = [{ t: ['tumba'], p: ['antorcha'] }];
 // (en el desierto el obelisco de runas moradas se leía como una pieza de otro mundo: los santuarios de la arena son el altar de
 //  cuernos con su fuego y el monolito pálido con su llama)
@@ -31,6 +47,7 @@ export const ZONAS_ACTO2: Record<string, VarianteZona> = {
     extra: [{ t: ['desierto'], p: ['des2_duna', 'des2_arenas_movedizas', 'des2_remolino', 'des2_osamenta', 'des2_caravana'] }],
     castigo: [['des2_caravana', 'emboscada'], ['des2_camello_muerto', 'con_buitres'], ['des_esqueleto', 'enterrado']],
     silueta: { ens: [3, 1], mac: [0, 1], hondo: 0.75 },
+    tras: ralearDunas,
   },
   // El Oasis Muerto: era un lago. En el medio, el lecho seco en placas de barro con su orilla de tierra; alrededor la arena.
   // Palmeras muertas y quebradas, la barca varada, camellos, buitres y pozos secos.

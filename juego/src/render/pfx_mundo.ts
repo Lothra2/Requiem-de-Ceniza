@@ -54,6 +54,11 @@ function armar(j: Juego) {
       break;
     }
   }
+  // (11 dic 2026: en las Dunas la mitad del ambiente eran remolinos de arena, uno cada 30 celdas: cinco a la vez en la pantalla, con la
+  //  caravana, los huesos y la pelea, la recargaban. Queda uno de cada cuatro y ninguno a menos de 20 celdas de otro.
+  //  `__tornadosViejos` lo de antes)
+  if (!(window as any).__tornadosViejos) { const quedan: { x: number; y: number }[] = []; let k = 0;
+    plantas = plantas.filter((p) => { if (p.id !== 'fx_tornado') return true; if (k++ % 4) return false; if (quedan.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 20)) return false; quedan.push(p); return true; }); }
   precargarPfx([...clima, ...amb]);
 }
 

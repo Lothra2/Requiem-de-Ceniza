@@ -307,15 +307,21 @@ export function dibujarHudTactil(j: Juego, t: number) {
     if (ts > 6) { cartel = null; delete hud.cartel; }
     else {
       // abajo al centro, encima del cinturón y entre la zona del pulgar y el arco: no tapa al héroe ni la misión
-      const izq = P.m.l, der = Math.min(...P.habs.map(([hx]) => hx)) - P.S / 2 - L(10);
-      const tam = Math.round(L(13)), w = Math.min(L(360), der - izq), ls = TT(cartel.txt), lin = envolverT(ls, w - L(28), tam);
-      const hgt = Math.max(L(44), lin.length * tam * 1.35 + L(22)), x = Math.max(izq, Math.min(W / 2 - w / 2, der - w)), y = P.cinturon[1] - L(12) - hgt;
-      hud.cartel = [x, y, w, hgt];
+      // (los primeros 10 minutos: abajo al centro es donde está la pelea; va arriba, al centro, bajo la fila de botones, más chico, y se
+      //  va solo a los 6 s o con el primer toque en cualquier lado, sin comerse el toque. `__consejoViejo` el de antes)
+      const cv = !!(window as any).__consejoViejo || !!(window as any).__primeros10Viejo;
+      const izq = cv ? P.m.l : P.m.l, der = cv ? Math.min(...P.habs.map(([hx]) => hx)) - P.S / 2 - L(10) : P.botones[0] - L(8);
+      const tam = Math.round(L(cv ? 13 : 11)), w = Math.min(L(cv ? 360 : 300), der - izq), ls = TT(cartel.txt), lin = envolverT(ls, w - L(cv ? 28 : 20), tam);
+      const hgt = Math.max(L(cv ? 44 : 30), lin.length * tam * 1.35 + L(cv ? 22 : 14)), x = Math.max(izq, Math.min(W / 2 - w / 2, der - w)), y = cv ? P.cinturon[1] - L(12) - hgt : P.botones[1] + P.B + L(10);
+      if (!cv && ts > 0.3 && (E.clicIzq || E.izq)) { cartel = null; delete hud.cartel; }
+      if (cv) hud.cartel = [x, y, w, hgt]; else delete hud.cartel;
       const a = Math.min(1, ts / 0.25, (6 - ts) / 0.5);
-      ctx.save(); ctx.globalAlpha = 0.88 * a; ctx.fillStyle = '#100c08'; ctx.fillRect(x, y, w, hgt); ctx.globalAlpha = a; ctx.strokeStyle = '#a08050'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, hgt);
-      lin.forEach((l, i) => texto(l, x + w / 2, y + L(14) + tam + i * tam * 1.35 - tam * 0.2, { alin: 'center', tam, color: '#e8dcc0' }));
-      ctx.restore();
-      if (dentro(x, y, w, hgt)) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; cartel = null; delete hud.cartel; } }
+      if (cartel) {
+        ctx.save(); ctx.globalAlpha = 0.88 * a; ctx.fillStyle = '#100c08'; ctx.fillRect(x, y, w, hgt); ctx.globalAlpha = a; ctx.strokeStyle = '#a08050'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, hgt);
+        lin.forEach((l, i) => texto(l, x + w / 2, y + L(cv ? 14 : 9) + tam + i * tam * 1.35 - tam * 0.2, { alin: 'center', tam, color: '#e8dcc0' }));
+        ctx.restore();
+        if (cv && dentro(x, y, w, hgt)) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; cartel = null; delete hud.cartel; } }
+      }
     }
   }
 

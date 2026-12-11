@@ -44,6 +44,7 @@ import { seguirPresencias, itemsPresencias, presenciasVivas, alfaInvocado, aroIn
 import { vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FORMA, type Forma } from './formas';
 import { tajoHeroe, torbellinoAro, tajoAplica } from './tajos';
 import { itemsReglas } from './reglas_mundo';
+import { itemsFamilias } from './familias_mundo';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { siluetaCuadro } from '../motor/assets';
@@ -707,7 +708,9 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   (window as any).__viento = { mecen: nMecen, doblan: nDoblan, cerca: nCerca };
   // salidas (las puertas/escaleras ya están como objetos; aquí solo la zona de clic)
   // la zona de clic de una salida es chica y centrada: el umbral, no todo el borde (antes se robaba clics para caminar)
-  for (const s of z.salidas) { const [px, py] = aPant(...puntoSalida(z, s)); picks.push({ tipo: 'salida', ref: s, x0: px - 26, y0: py - 70, x1: px + 26, y1: py + 12, prof: s.cx + s.cy - 2 }); }
+  // (los primeros 10 minutos: la caja del umbral es la del remolino, no un pedazo de suelo alrededor; `__umbralViejo` la de antes)
+  { const uv = !!(window as any).__umbralViejo || !!(window as any).__primeros10Viejo, ax = uv ? 26 : 19, ar = uv ? 70 : 62, ab = uv ? 12 : 6;
+    for (const s of z.salidas) { const [px, py] = aPant(...puntoSalida(z, s)); picks.push({ tipo: 'salida', ref: s, x0: px - ax, y0: py - ar, x1: px + ax, y1: py + ab, prof: s.cx + s.cy - 2 }); } }
   // botín en el suelo
   for (const s of j.suelo) {
     if (!cerca(s.x, s.y)) continue;
@@ -838,6 +841,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsDruida(ctx, j, aPant)) items.push(it); // (render/druida.ts)
   for (const it of itemsAlquimista(ctx, j, aPant)) items.push(it); // (render/alquimista.ts)
   for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
+  for (const it of itemsFamilias(ctx, j, aPant, tiempo)) items.push(it); // (familias con firma: render/familias_mundo.ts)
   tajoPend = null;
   // el tajo del héroe va justo después de su cuerpo (lo de delante, un muro o una columna, lo tapa) salvo sobre los
   // enemigos pegados que tiene delante (hasta 1,1 casillas): ahí se pinta otra vez justo después de cada uno, recortado a
@@ -1701,6 +1705,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (alfaM * tapa < 1) ctx.globalAlpha = 1;
   if (ok && !e.muerto && !(window as any).__sinReflejos) reflejos(ctx, e, q, px, py, esc);
   if (ok && e.tipo === 'heroe') dibujarHeroeVivo(ctx, j, e, q, px, py, esc, tiempo);
+  // (los primeros 10 minutos: cuánto mide el héroe en el mundo visible, para las pruebas; alto del cuerpo en puntos del mundo)
+  if (ok && e.tipo === 'heroe' && !camCine.on) (window as any).__heroeDib = { alto: altoCabeza(q, q) * (esc ?? 1), px, py };
   if (ok && fEl > 0) dibujarElectro(ctx, e.id, q, px, py, esc, fEl, j.t);
   if (ok && ests.length && !(window as any).__estadosViejos) {
     // el frío y el veneno se dibujan sobre la silueta de verdad (render/electro.ts); lo de encima de la cabeza, a su cabeza

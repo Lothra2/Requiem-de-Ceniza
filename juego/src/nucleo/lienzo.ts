@@ -36,12 +36,26 @@ function leerSeguro() {
  * Se guarda con las opciones.
  */
 const ZOOMS = [1, 1.3, 1.6];
-let vista = 0;
-try { vista = Math.max(0, Math.min(2, JSON.parse(localStorage.getItem('marca.opciones') ?? '{}').vista ?? 0)); } catch { /* nada */ }
+let vista = 0, vistaGuardada = false;
+try { const v = JSON.parse(localStorage.getItem('marca.opciones') ?? '{}').vista; vistaGuardada = v != null; vista = Math.max(0, Math.min(2, v ?? 0)); } catch { /* nada */ }
+/**
+ * (los primeros 10 minutos, 11 dic 2026) En el teléfono el héroe quedaba chico: sin una vista elegida por el jugador, el
+ * teléfono (táctil y con el lado corto de menos de 600 puntos) arranca en "Muy cerca" (×1,6). La vista que el jugador ya
+ * guardó manda siempre; el PC y la tableta no cambian. `__zoomMovilViejo` (o `__primeros10Viejo`) lo de antes.
+ */
+function vistaPorOmision() {
+  const w = globalThis as any;
+  if (vistaGuardada || w.__zoomMovilViejo || w.__primeros10Viejo) return;
+  const tactil = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  if (tactil && Math.min(window.innerWidth, window.innerHeight) < 600) vista = 2;
+}
 export const vistaActual = () => vista;
-export function fijarVista(v: number) { vista = Math.max(0, Math.min(2, v | 0)); ajustar(); }
+export function fijarVista(v: number) { vistaGuardada = true; vista = Math.max(0, Math.min(2, v | 0)); ajustar(); }
+let vistaMirada = false;
 export function ajustar() {
   leerSeguro();
+  // (las banderas de las pruebas se ponen antes de cargar: se mira una vez, al primer ajuste)
+  if (!vistaMirada) { vistaMirada = true; vistaPorOmision(); }
   const ww = window.innerWidth, wh = window.innerHeight;
   // altura lógica cerca de 620 (como los juegos de 800x600): en pantallas grandes se agranda
   const k0 = Math.max(wh / 640, 0.78);

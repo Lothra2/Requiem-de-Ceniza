@@ -59,14 +59,19 @@ const DUR_CAIDA = 2.8;
 /** Qué jefe cierra cada acto (el de la misión que cierra el acto). */
 const JEFE_CIERRA: Record<string, number> = {};
 for (const m of MISIONES) if (m.cierraActo && m.objetivo.tipo === 'matar') JEFE_CIERRA[m.objetivo.monstruo] = m.acto;
-import { GUION_INTRO, GUION_LLEGADA, heroeIntro, introPeli, prepararLlegada, prepararIntro } from './ui/cine_intro';
+import { momentoNivel, dibujarMomentoNivel, nivelViejo } from './ui/momento_nivel';
+import { umbralQuieto } from './juego/primeros10';
+import { GUION_INTRO, GUION_LLEGADA, GUION_INTRO_CORTA, GUION_LLEGADA_CORTA, introCorta, llegadaCorta, heroeIntro, introPeli, prepararLlegada, prepararIntro } from './ui/cine_intro';
+/** (los primeros 10 minutos) La intro de la primera vez va corta; la de "Ver la intro" del menú, entera. */
+let introEntera = false;
+const guionIntro = () => (introEntera || !introCorta() ? GUION_INTRO : GUION_INTRO_CORTA);
 /** Las películas de cierre hechas en el motor (ui/director.ts), por acto. Las demás siguen con ui/cine.ts. */
 const PELICULAS: Record<number, Guion> = { 1: CINE_ACTO1, 2: CINE_ACTO2, 3: CINE_ACTO3, 4: CINE_ACTO4, 5: CINE_ACTO5, 6: CINE_ACTO6, 7: CINE_ACTO7 };
 /** El héroe de la película: el de la partida o uno de muestra (desde el menú). */
 let heroePeli: DatosHeroe | null = null;
 /** La película del final (7b, ui/cine_acto7.ts): se arma al entregar la Corona, con la Vigdis y los ecos del héroe. */
 let guionFin: Guion | null = null;
-const peliDe = (clave: string) => { if (clave === 'fin') return guionFin; if (clave === 'intro') return GUION_INTRO; if (clave === 'llegada') return GUION_LLEGADA; const m = /^peli_(\d)$/.exec(clave); return m ? PELICULAS[+m[1]] ?? null : null; };
+const peliDe = (clave: string) => { if (clave === 'fin') return guionFin; if (clave === 'intro') return guionIntro(); if (clave === 'llegada') return llegadaCorta() ? GUION_LLEGADA_CORTA : GUION_LLEGADA; const m = /^peli_(\d)$/.exec(clave); return m ? PELICULAS[+m[1]] ?? null : null; };
 /** Lo que sigue al final (el de la película o la pantalla de texto): el ciclo la primera vez, o de vuelta al juego. */
 (window as any).__peliFin = () => { if (!j) return false; const d = j.heroe.d, g = guionFinal(finalCompleto(d), d, decisionDe(d, 'vigdis'), ecosFinal(d)); if (!g) return false; guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; return true; };
 (window as any).__guionFin = () => guionFin;
@@ -329,9 +334,9 @@ function empezarLlegada(jj: Juego) {
   prepararLlegada({ x: jj.heroe.x, y: jj.heroe.y, dir: jj.heroe.dir, thor: th ? [th.x, th.y] : null, thorDir: th?.dir, npcs: jj.npcs });
   // (Thor ya llegó caminando en la película: el círculo con que aparece al entrar a la zona saltaba al cortar)
   jj.efectos = jj.efectos.filter((f: any) => (f.id ?? f.tipo) !== 'circulo_invocacion');
-  heroePeli = jj.heroe.d; prepararPelicula(GUION_LLEGADA, jj.heroe.d);
+  heroePeli = jj.heroe.d; prepararPelicula(llegadaCorta() ? GUION_LLEGADA_CORTA : GUION_LLEGADA, jj.heroe.d);
   cine = { clave: 'llegada', acto: 1, t: 0, despues: () => { if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } };
-  estado = 'cine'; ui.izq = ui.der = null; E.clicIzq = false; Sonido.musica(null as any);
+  estado = 'cine'; tEstado = 0; ui.izq = ui.der = null; E.clicIzq = false; Sonido.musica(null as any);
 }
 
 // ------------------------------------------------------------------ control del héroe
@@ -500,7 +505,8 @@ function controlar(jj: Juego, dt: number) {
     if (E.clicIzq) {
       mantenerT = 0; mantenerMonstruo = false;
       h.objetivo = null; (h as any).usarDer = false; (h as any).usarId = null; h.recoger = null; h.hablar = null; h.usar = null; (h as any).salida = null; (h as any).portal = false;
-      const p = pickEncima;
+      // (los primeros 10 minutos: recién llegado, el umbral de vuelta no se toma: el toque es suelo. `__umbralViejo`)
+      const p = pickEncima?.tipo === 'salida' && umbralQuieto(jj) ? null : pickEncima;
       // Shift + clic: atacar en el sitio hacia el cursor, sin caminar
       if (E.shift) { h.camino = null; h.destino = null; enSitio(jj, 'izq', mx, my, p?.tipo === 'monstruo' ? p.ref as Monstruo : null, true); }
       else if (p?.tipo === 'monstruo') { h.objetivo = p.ref as Monstruo; mantenerMonstruo = true; }
@@ -799,7 +805,7 @@ function procesarEventos(jj: Juego) {
     else if (e.tipo === 'jefe_muerto') { Sonido.musica(MUSICA_ACTO(jj.zona.acto, jj.zona.tipo) as any); msg(jj, ['El sello se rompe. Algo escapa hacia lo alto.', 'The seal breaks. Something escapes upward.'], '#ffb060'); guardar(); }
     else if (e.tipo === 'muerte') { Sonido.musica(null as any); tEstado = 0; }
     else if (e.tipo === 'spawn') { import('./juego/mundo').then((mm) => { const m = mm.crearMonstruo(MONSTRUOS[e.dato.id], nivelEnDificultad(jj.zona.nivel, jj.heroe.d.dificultad) + 1, e.dato.x, e.dato.y, 1, jj.heroe.d.dificultad); m.estado = 'perseguir'; m.objetivo = jj.heroe; m.acc = 'morir'; (m as any).surgiendo = 1.2; jj.monstruos.push(m); }); }
-    else if (e.tipo === 'nivel') { guardar(); pista('nivel', E.tactil ? ['Subiste de nivel: el botón del personaje y el de la estrella parpadean cuando tienes puntos.', 'Level up: the character and star buttons blink when you have points.'] : ['Subiste de nivel: pulsa C para tus atributos y T para tus habilidades.', 'Level up: press C for attributes and T for skills.']); }
+    else if (e.tipo === 'nivel') { guardar(); momentoNivel(jj, tiempo, (id, x, y, _z, esc) => efecto(jj, id, x, y, 0, esc ?? 1), (id, vol, tono) => Sonido.efecto(id, { vol, tono })); ((f: () => void) => (E.tactil && !nivelViejo() ? setTimeout(f, 3300) : f()))(() => pista('nivel', E.tactil ? ['Subiste de nivel: el botón del personaje y el de la estrella parpadean cuando tienes puntos.', 'Level up: the character and star buttons blink when you have points.'] : ['Subiste de nivel: pulsa C para tus atributos y T para tus habilidades.', 'Level up: press C for attributes and T for skills.'])); }
     else if (e.tipo === 'mision_hecha') {
       guardar(); const m = MISIONES.find((q) => q.id === e.dato);
       if (m?.cierraActo && m.acto < 7) entreActoPendiente = m.acto;
@@ -838,7 +844,7 @@ function cartelComenzar(t: number) {
 // (pruebas: la intro y la llegada hechas película, ui/cine_intro.ts)
 /** El héroe de la intro: con héroes guardados, el último con que se jugó (como Continuar); sin partida, el de muestra. */
 function heroeDeIntro(): DatosHeroe { let ultId = ''; try { ultId = localStorage.getItem('marca.ultimo') ?? ''; } catch { /* nada */ } const vivos = heroes.filter((q) => !q.apagado); return vivos.find((q) => String(q.id) === ultId) ?? [...vivos].sort((a, b) => (b.jugado ?? 0) - (a.jugado ?? 0))[0] ?? heroeIntro(); }
-(window as any).__peliIntro = () => { heroePeli = heroeIntro(); prepararPelicula(GUION_INTRO, heroePeli); prepararIntro(heroePeli); cine = { clave: 'intro', acto: 0, t: 0, despues: () => { reiniciarPortada(); } }; estado = 'cine'; ui.izq = ui.der = null; Sonido.musica(null as any); };
+(window as any).__peliIntro = () => { introEntera = !(window as any).__peliIntroCorta; heroePeli = heroeIntro(); prepararPelicula(guionIntro(), heroePeli); prepararIntro(heroePeli); cine = { clave: 'intro', acto: 0, t: 0, despues: () => { introEntera = false; reiniciarPortada(); } }; estado = 'cine'; ui.izq = ui.der = null; Sonido.musica(null as any); };
 (window as any).__peliLlegada = () => { if (j) empezarLlegada(j); };
 (window as any).__peli = (acto = 1) => { const antes = estado; empezarCine(acto, () => { estado = antes; }); };
 (window as any).__cine = (clave: string, acto = 1, marcas: string[] = []) => { marcasCine(marcas); const antes = estado; cine = { clave, acto, t: 0, despues: () => { estado = antes; } }; precargarCine(clave, acto); estado = 'cine'; };
@@ -961,7 +967,7 @@ function paso(dt: number) {
       }
       else if (pausa !== null && cine.t < pausa - 0.05 && cine.t > 0.6 && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter'))) { E.clicIzq = false; cine.t = pausa - 1.5; }
       else if (pausa !== null && cine.t >= pausa - 0.05) { /* en la elección: los clics son de los botones */ if (!E.tactil) dibujarCursor('senalar'); }
-      else if (fin || (cine.t > 0.6 && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {
+      else if (fin || ((cine.t > 0.6 || (tEstado > 0.6 && !(window as any).__saltarViejo && !(window as any).__primeros10Viejo)) && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {
         E.clicIzq = false; const c = cine; cine = null; estado = j ? 'juego' : 'menu'; tEstado = 0;
         if (peli) { terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); } else soltarCine(); c.despues();
       }
@@ -990,8 +996,8 @@ function paso(dt: number) {
       }
       // la intro hecha película en el motor (ui/cine_intro.ts); al terminar o saltarla, el título forjado como siempre
       if (introPeli()) {
-        heroePeli = heroeDeIntro(); prepararPelicula(GUION_INTRO, heroePeli); prepararIntro(heroePeli);
-        cine = { clave: 'intro', acto: 0, t: 0, despues: () => { reiniciarPortada(); musicaMenuEn = tiempo + durForjaTitulo(); try { localStorage.setItem('marca.intro', '1'); } catch { /* */ } } };
+        heroePeli = heroeDeIntro(); prepararPelicula(guionIntro(), heroePeli); prepararIntro(heroePeli);
+        cine = { clave: 'intro', acto: 0, t: 0, despues: () => { introEntera = false; reiniciarPortada(); musicaMenuEn = tiempo + durForjaTitulo(); try { localStorage.setItem('marca.intro', '1'); } catch { /* */ } } };
         estado = 'cine'; tEstado = 0; E.clicIzq = false; Sonido.musica(null as any); break;
       }
       introT += dt;
@@ -1018,7 +1024,7 @@ function paso(dt: number) {
       if (r === 'jugar') arrancarPasoMenu();
       else dibujarCursor('senalar');
       if (r === 'jugar') { estado = heroes.length ? 'seleccion' : 'crear'; selClase = null; tEstado = 0; }
-      if (r === 'intro') { estado = 'intro'; introT = 0; tEstado = 0; if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(GUION_INTRO, hi); prepararIntro(hi); } else { precargarCine('intro', 0); Sonido.musica('intro'); } }
+      if (r === 'intro') { estado = 'intro'; introT = 0; tEstado = 0; introEntera = true; if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(GUION_INTRO, hi); prepararIntro(hi); } else { precargarCine('intro', 0); Sonido.musica('intro'); } }
       if (r === 'opciones') { opcionesDesde = 'menu'; estado = 'opciones'; reiniciarOpciones(); }
       if (r === 'instalar') abrirInstalar(IDI === 1);
       if (r === 'idioma') { opciones.idioma = IDI ? 0 : 1; fijarIdioma(opciones.idioma); guardarOpciones(); }
@@ -1096,6 +1102,7 @@ function paso(dt: number) {
       // brillo general
       if (opciones.brillo < 0.95 || opciones.brillo > 1.05) { ctx.save(); ctx.globalCompositeOperation = opciones.brillo > 1 ? 'lighter' : 'source-over'; ctx.fillStyle = opciones.brillo > 1 ? `rgba(40,36,30,${(opciones.brillo - 1) * 0.6})` : `rgba(0,0,0,${(1 - opciones.brillo) * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
       if (ui.mapa) dibujarMapa(jj, true); else dibujarMapa(jj, false);
+      dibujarMomentoNivel(tiempo); // (los primeros 10 minutos: el cartel de la subida de nivel, ui/momento_nivel.ts)
       dibujarArriba(jj, pickEncima?.tipo === 'monstruo' ? pickEncima.ref : null);
       ui.sobreUI = false;
       // arrastrar y soltar: si se agarró algo con el botón apretado y se suelta en otro lado, cuenta como clic ahí
@@ -1181,7 +1188,7 @@ async function arrancar() {
   } catch (e) { console.error(e); cargaMsg = 'Error: ' + e; return; }
   prepararHud();
   let vista = false; try { vista = localStorage.getItem('marca.intro') === '1'; } catch { /* */ }
-  estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(GUION_INTRO, hi); prepararIntro(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
+  estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntro(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
   aplicarMusicaEstado();
   (window as any).__juego = () => j;
   (window as any).__estado = () => estado;

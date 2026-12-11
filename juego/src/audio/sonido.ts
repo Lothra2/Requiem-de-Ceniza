@@ -341,7 +341,7 @@ const REVERB_EXTRA: Record<string, number> = {
   campana: 0.55, trueno: 0.4, muerte_heroe: 0.5, santuario: 0.5, mision: 0.4, rugido_jefe: 0.35,
   portal: 0.35, nivel: 0.35, objeto_unico: 0.35, invocar: 0.3, sombra: 0.3, luz: 0.3, nova: 0.2,
   explosion: 0.2, susurro: 0.6, teletransporte: 0.3, chillido: 0.25, forma_lobo: 0.15, forma_oso: 0.25, forma_hombre: 0.2, festin: 0.15,
-  maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15,
+  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15,
 };
 
 function hayHueco(): boolean {
@@ -1126,6 +1126,50 @@ const EFECTOS: Record<string, Fx> = {
     silbido(o, t + 0.78, 4200 * p, 2600 * p, 1900 * p, 0.3, 3, 0.1);
     golpeMetalico(o, t + 1.06, 1500 * p, 0.35, 0.3); golpeSordo(o, t + 1.06, 200 * p, 110 * p, 0.3, 0.06);
     return 1.5;
+  },
+  // ---------------- familias con firma (11 dic 2026): cortos, para leerse en el teléfono en plena pelea
+  /** El zombi que agarra: el golpe húmedo de la mano que se cierra, el tirón de la tela y un gemido grave que se arrastra. */
+  agarre(o, t, p) {
+    golpeHumedo(o, t, 260 * p, 0.55); golpeSordo(o, t, 130 * p, 70 * p, 0.4, 0.09);
+    { const g = gan(0, o); env(g.gain, t + 0.03, 0.01, 0.22, 0.12); ruido(t + 0.03, t + 0.2, filt('bandpass', 900 * p, 2, g), MARRON); }
+    voz(o, t + 0.08, 0.6, [[0, 78 * p], [0.3, 72 * p], [0.6, 60 * p]], 'o', 0.35, { am: 22, dist: 2, ruido: 0.4 });
+    return 0.75;
+  },
+  /** Los huesos que se arman: un castañeteo que se junta (los chasquidos cada vez más seguidos y más agudos) y el golpe seco
+   *  del cuerpo que se para, con un zumbido pálido debajo. */
+  huesos_arman(o, t, p) {
+    let tt = t;
+    for (let i = 0; i < 16; i++) { const u = i / 15; chasquido(o, tt, (1400 + 2600 * u) * p * al(0.9, 1.1), al(4, 9), 0.2 + 0.3 * u, al(0.01, 0.025)); tt += 0.06 - 0.04 * u; }
+    golpeSordo(o, tt + 0.02, 240 * p, 110 * p, 0.5, 0.07); chasquido(o, tt + 0.02, 2600 * p, 5, 0.45, 0.02);
+    { const g = gan(0, o); envSost(g.gain, t, 0.3, 0.06, tt - t, 0.2); osc('triangle', 330 * p, t, tt + 0.3, filt('bandpass', 700, 3, g)); }
+    return tt - t + 0.3;
+  },
+  /** La llamada del cultista: un canto gritado que sube (dos voces a una quinta) con un cuerno de hueso grave detrás. */
+  llamada(o, t, p) {
+    voz(o, t, 0.95, [[0, 180 * p], [0.25, 260 * p], [0.6, 270 * p], [0.95, 220 * p]], 'a', 0.45, { am: 6, dist: 1.5, ruido: 0.25 });
+    voz(o, t + 0.04, 0.9, [[0, 270 * p], [0.25, 390 * p], [0.6, 405 * p], [0.9, 330 * p]], 'o', 0.22, { am: 6, dist: 1.2, ruido: 0.2 });
+    { const g = gan(0, o); envSost(g.gain, t + 0.1, 0.15, 0.18, 0.7, 0.3); const s = osc('sawtooth', 92 * p, t + 0.1, t + 1.3, filt('lowpass', 600, 3, g)); s.frequency.linearRampToValueAtTime(104 * p, t + 0.6); }
+    return 1.35;
+  },
+  /** El aullido de la manada: el lobo que da la voz (corto, 1,1 s) y otro que contesta encima, más agudo. */
+  aullido_manada(o, t, p) {
+    const rev = bosque(o, 0.8, 0.45), q = p * al(0.96, 1.04);
+    vozLobo(rev, t, [[0, 300 * q], [0.08, 380 * q], [0.2, 480 * q], [0.55, 530 * q], [0.85, 500 * q], [1.1, 360 * q]], 0.16, 6 * q);
+    vozLobo(rev, t + 0.35, [[0, 340 * q], [0.1, 450 * q], [0.4, 600 * q], [0.75, 560 * q], [0.95, 420 * q]], 0.08, 7 * q);
+    return 1.5;
+  },
+  /** La araña que se suelta del techo: el hilo que corre (un siseo fino que baja), tierra que cae y el golpe chico al tocar piso. */
+  arana_cae(o, t, p) {
+    silbido(o, t, 6500 * p, 4200 * p, 2600 * p, 0.55, 6, 0.08);
+    for (let i = 0; i < 8; i++) chasquido(o, t + al(0, 0.5), al(2500, 5000) * p, 6, al(0.05, 0.12), 0.01);
+    golpeSordo(o, t + 0.98, 300 * p, 140 * p, 0.25, 0.05); for (let i = 0; i < 4; i++) chasquido(o, t + 0.98 + i * 0.025, 3200 * p, 8, 0.12, 0.008);
+    return 1.15;
+  },
+  /** La aparecida que atraviesa: un soplo helado que pasa de un lado al otro, con un lamento de vidrio arriba. */
+  aparecida_pasa(o, t, p) {
+    silbido(o, t, 900 * p, 3200 * p, 1200 * p, 0.6, 1.4, 0.16, ROSA);
+    campanaFM(o, t + 0.05, 1480 * p, 0.7, 0.035); campanaFM(o, t + 0.2, 1245 * p, 0.6, 0.03);
+    return 0.8;
   },
   /** El antídoto: el trago, y lo amargo que hierve en la garganta (burbujas chicas que suben y se apagan) con un siseo fresco. */
   antidoto(o, t, p) {

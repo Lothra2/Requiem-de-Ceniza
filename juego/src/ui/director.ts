@@ -396,7 +396,7 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   if (i >= g.tomas.length) { const ult = g.tomas[g.tomas.length - 1]; terminar(ult.alJuego ? 0.8 : 2.5); if (ult.alJuego) (window as any).__finCineJuego = performance.now(); if (!ult.alJuego) { ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); } return true; }
   ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
   const tm = g.tomas[i], tl = t - t0;
-  if (!listo) { franjas(); return false; }
+  if (!listo) { franjas(); if (!saltarViejo()) pistaSaltar(t); return false; }
   if (i !== tomaViva || !estado) {
     tomaViva = i; estado = montar(i);
     // los sonidos se rearman al volver atrás (las pruebas saltan)
@@ -452,13 +452,19 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   if (kS < 1) { ctx.save(); ctx.globalAlpha = 1 - kS; ctx.fillStyle = tm.colorSale ?? '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   franjas(kCine(tm, tl));
   for (const tx of tm.textos ?? []) dibujarTexto(tx, tl);
-  if (t > 1.2 && !tm.pausa && kCine(tm, tl) > 0.5) pistaSaltar();
+  // (los primeros 10 minutos: la pista se ve desde el primer instante, más clara al principio; `__saltarViejo` la de antes)
+  if (saltarViejo() ? t > 1.2 && !tm.pausa && kCine(tm, tl) > 0.5 : !tm.pausa) pistaSaltar(t);
   (window as any).__cineToma = { id: tm.id, i, tl };
   return false;
 }
-function pistaSaltar() {
+const saltarViejo = () => !!(window as any).__saltarViejo || !!(window as any).__primeros10Viejo;
+function pistaSaltar(t = 9) {
   const s = E.tactil ? T('Toca para saltar', 'Tap to skip') : T('Clic o Esc para saltar', 'Click or Esc to skip');
-  ctx.save(); ctx.globalAlpha = 0.5; textoGotico(s, W - 14, H - 8, 9, { alin: 'right', tono: 'ceniza', talla: 'menuda' }); ctx.restore();
+  if (saltarViejo()) { ctx.save(); ctx.globalAlpha = 0.5; textoGotico(s, W - 14, H - 8, 9, { alin: 'right', tono: 'ceniza', talla: 'menuda' }); ctx.restore(); return; }
+  // los primeros 5 s en hueso y más grande, después baja a ceniza (no estorba la película); siempre en la franja de abajo
+  const k = Math.max(0, Math.min(1, (t - 4) / 1.5)), tam = E.tactil ? 15 : 12;
+  ctx.save(); ctx.globalAlpha = 0.95 - 0.4 * k; textoGotico(s, W - 16, H - 9, tam, { alin: 'right', tono: k < 0.5 ? 'hueso' : 'ceniza' }); ctx.restore();
+  (window as any).__pistaSaltar = { t, s };
 }
 function sonar(s: SonidoToma) {
   if (s.cine) Sonido.cine(s.id, { vol: s.vol, tono: s.tono }); else Sonido.efecto(s.id, { vol: s.vol ?? 1, tono: s.tono });

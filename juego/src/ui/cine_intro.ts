@@ -645,3 +645,49 @@ const tomasLlegada: Toma[] = [
   },
 ];
 export const GUION_LLEGADA: Guion = { id: 'llegada', acto: 1, tomas: tomasLlegada, sinEsperarPintor: true };
+
+// ------------------------------------------------------------------ los primeros 10 minutos (11 dic 2026)
+// Rick: "los primeros 10 minutos como producto". La intro entera dura unos 86 s y la llegada 31,5 antes de poder mover al héroe.
+// Por omisión, la primera vez va la intro corta (unos 19 s: el cielo que se abre, la brasa que cae, el pozo que abre los ojos) y
+// al crear un héroe la llegada corta (el cartel del acto y el héroe que llega al fuego, unos 12,7 s, con las dos líneas que hacen
+// falta). La intro entera queda en "Ver la intro" del menú. Mismas tomas y mismas líneas: sin texto nuevo.
+// `__introCortaViejo` y `__llegadaCortaViejo` vuelven a las enteras (`__primeros10Viejo` apaga todo lo de los primeros 10 minutos).
+const p10Viejo = (k: string) => !!(globalThis as any)[k] || !!(globalThis as any).__primeros10Viejo;
+export const introCorta = () => !p10Viejo('__introCortaViejo');
+export const llegadaCorta = () => !p10Viejo('__llegadaCortaViejo');
+const tomaDe = (ts: Toma[], id: string) => ts.find((t) => t.id === id)!;
+const tomasIntroCorta: Toma[] = [
+  { ...tomaDe(tomasIntro, 'cielo'), dur: 4.8, textos: [L(3, 1.0, 4.5)], sonidos: [{ t: 0, id: 'cielo_abre', cine: true }, { t: 1.95, id: 'trueno', vol: 1 }, { t: 3.15, id: 'trueno', vol: 0.7 }] },
+  {
+    ...tomaDe(tomasIntro, 'cae'), dur: 5.4, entra: 0.2,
+    cam: [{ t: 0, x: 0, y: 2, alt: 380, zoom: 0.75, fy: 0.52 }, { t: 5.4, x: 0.6, y: 1.4, alt: 400, c: 'suave' }],
+    brasa: [{ t: 0, x: -26, y: 5, z: 820, k: 1, tam: 3.6 }, { t: 4.9, x: 0.5, y: -1.5, z: 470, k: 1, tam: 3.8, c: 'lineal' }, { t: 5.4, x: 0.5, y: -1.5, z: 462, k: 1, tam: 3.8 }],
+    luces: [{ id: 'cielo', color: [255, 60, 24], claves: [{ t: 0, x: -8, y: -8, z: 900, r: 1400, k: 0.35 }, { t: 5.4, k: 0.25 }] }],
+    sonidos: [{ t: 0.2, id: 'brasa_vuela', cine: true }, { t: 2.8, id: 'brasa_vuela', cine: true, vol: 0.7 }],
+    paso: (e, tl) => { vez(e, 'soltar_cuervos', tl, 3.6, () => soltarCuervos(e, 1, 4, 10)); },
+    textos: [L(4, 0.6, 5.0)],
+  },
+  { ...tomaDe(tomasIntro, 'pozo'), dur: 9, entra: 0.8, sale: 1.8, textos: [L(10, 1.0, 8.4)] },
+];
+export const GUION_INTRO_CORTA: Guion = { id: 'intro_corta', acto: 1, tomas: tomasIntroCorta };
+const tomasLlegadaCorta: Toma[] = [
+  // el cartel del acto, con la segunda línea de la carta debajo
+  { ...tomaDe(tomasLlegada, 'acto1'), dur: 3.4, entra: 0, sale: 0.6, pantalla: (_e, tl) => cartel(tl, 3.4, 1), textos: [LL(1, 0.3, 3.3)] },
+  // (la toma de la llegada más corta: el héroe arranca más cerca del fuego, al mismo paso, y la línea de la Marca, que es la suya)
+  {
+    ...tomaDe(tomasLlegada, 'refugio'), dur: 7.4, entra: 0.5, alJuego: 1.5,
+    preparar: (e) => {
+      if (!e.z || !e.j) return;
+      e.j.npcs = destino?.npcs ?? [];
+      const [x1, y1] = desde(e.z, e.ax, e.ay), x0 = e.ax + (x1 - e.ax) * 0.75, y0 = e.ay + (y1 - e.ay) * 0.75, h = e.toma.actores![0];
+      const fx = x0 - e.ax, fy = y0 - e.ay, L0 = Math.hypot(fx, fy) || 1, cerca = Math.min(0.9, L0 * 0.1);
+      h.claves = [{ t: 0, x: fx, y: fy }, { t: 5.0, x: (fx / L0) * cerca, y: (fy / L0) * cerca, c: 'lineal' }, { t: 5.8, x: 0, y: 0, c: 'sale' }, { t: 5.9, dir: (destino?.dir ?? 's') as any }];
+      const tp = destino?.thor ?? [e.ax + 1, e.ay + 0.6], t = e.toma.actores![1];
+      t.claves = [{ t: 0, x: fx + 1.2, y: fy + 0.8 }, { t: 5.2, x: (tp[0] - e.ax) * 1.15 + 0.3, y: (tp[1] - e.ay) * 1.15 + 0.3, c: 'lineal' }, { t: 6.0, x: tp[0] - e.ax, y: tp[1] - e.ay, c: 'sale' }, { t: 6.1, dir: (destino?.thorDir ?? 's') as any }];
+      e.toma.cam = [{ t: 0, x: fx * 0.5, y: fy * 0.5, alt: 60, zoom: 0 }, { t: 5.9, x: 0, y: 0, alt: 0, c: 'suave' }];
+    },
+    actores: [{ id: 'heroe', tipo: 'heroe', claves: [{ t: 0, x: 0, y: 0 }] }, { id: 'thor', tipo: 'thor', claves: [{ t: 0, x: 1, y: 0.6 }] }],
+    textos: [L(8, 0.6, 4.6)],
+  },
+];
+export const GUION_LLEGADA_CORTA: Guion = { id: 'llegada_corta', acto: 1, tomas: tomasLlegadaCorta, sinEsperarPintor: true };

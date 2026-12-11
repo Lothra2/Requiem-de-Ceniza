@@ -5658,3 +5658,17 @@ se mueven: daño, vida, alcance, experiencia, botín y la partida no cambian. **
     clic derecho en un arma que pide más fuerza dice "No cumplo los requisitos" (bien). Láminas en `/tmp/requiem-pruebas/revision/e4`.
   - **El acto 2 en el teléfono** (`rv_acto2.cjs`): Dunas, Oasis Muerto y Ruinas peleando tocando; la piedra de viaje del Oasis se
     abre tocándola. El berserker de prueba (nivel 16 con el hacha de salida) muere: es la prueba, no el juego.
+- **Entrega 3: el giro corriendo** (`render/giro_heroe.ts`, `rumboDibujado` y `anotarQuieto`, gancho en `framesHeroe` de escena.ts;
+  `__giroSaltaViejo` lo de antes). El rumbo DIBUJADO del héroe al caminar y correr va hacia el de la marcha de a uno de los 16, con
+  al menos 32 ms en cada uno y por el lado más corto (la media vuelta justa, a la derecha); el impar sin pintar se dibuja con el par
+  de al lado. Al echar a andar sale desde hacia donde miraba quieto. La marcha, el control y la fase de la carrera no cambian (antes,
+  con el rumbo real a más de 34° del `dir` de 8 el dibujo caía al rumbo de 8: saltos de 45°). t3103 (berserker, 3 vueltas, `kf` el
+  rumbo dibujado): saltos de 45° o más de un cuadro al otro 8 a 0, doblar corriendo 2,84 a 1,77 (máx 4,23 a 3,15), dos cuadros por
+  rumbo al girar, la carrera sin cuadros repetidos. t3101 igual (arranque, frenada, palanca 6,2°: la lógica no se tocó). t2920
+  (cuerpo contra marcha en pantalla): clic corriendo, cuadros de más de 12° 14 a 10, máx 28° igual; ratón, palanca y círculo sin
+  cambio. Lámina `/tmp/requiem-pruebas/movimiento2/e3/lamina_giro180_cerca.png` (filas 1 y 3 antes, 2 y 4 ahora: 180° corriendo, un
+  cuadro cada 33 ms). Los monstruos ya giraban de a un rumbo (`giro_vista.ts`): en t3102 a 25 por segundo los de 90° o más son 1 de
+  2700 y los de 45° son dos pasos dentro de los 40 ms de la foto; no se tocaron. Flojo: en una media vuelta el dibujo va hasta unos
+  0,1 s detrás de la marcha (8 rumbos a 32 ms contra 8 a 20 ms); t2920 no mostró más deslizamiento por eso.
+  Pruebas: tsc, t1011 `todas 2` `SEMILLA=5000` (0 atascados, objetiva 0), t995 (0 y 0), t440, t450, t500, t223 templario (24, 0
+  malos) y t2500 (una corrida dio 1 falla que no quedó a la vista y la siguiente, entera, TODO BIEN; el pueblo no pasa por este dibujo).

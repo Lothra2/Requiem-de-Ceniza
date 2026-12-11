@@ -26,7 +26,7 @@ const DIR = `/tmp/requiem-pruebas/movimiento2/e2/${et}_${clase}`; fs.rmSync(DIR,
   const zombi = (dx, dy) => A(async ([dx, dy]) => { const j = window.__juego(), h = j.heroe, M = window.__mundo, D = await import('/src/datos/monstruos.ts'); const m = M.crearMonstruo(D.MONSTRUOS.zombi, 10, h.x + dx, h.y + dy, 0, 0); m.vida = m.vidaMax = 1e7; m.estado = 'dormido'; m.cd = 999; j.monstruos.push(m); window.__z = m; }, [dx, dy]);
   const datos = []; let foto = 0;
   const correr = async (n, ev, cada) => { for (let i = 0; i < n; i++) { if (cada) await cada(i); await p.clock.runFor(i % 3 === 2 ? 17 : 16.5);
-    const f = await A((ev) => { const h = window.__juego().heroe, v = h.visto; return { ev, acc: v?.acc ?? h.acc, i: v?.i, n: v?.n, dp: v?.dp ?? 0, re: v?.re, x: h.x, y: h.y, dir: h.dir, la: h.acc }; }, i === 0 ? ev : null);
+    const f = await A((ev) => { const h = window.__juego().heroe, v = h.visto; return { ev, kf: window.__fino, acc: v?.acc ?? h.acc, i: v?.i, n: v?.n, dp: v?.dp ?? 0, re: v?.re, x: h.x, y: h.y, dir: h.dir, la: h.acc }; }, i === 0 ? ev : null);
     datos.push(f); if (datos.length % 2 === 0 && foto < 900) await p.screenshot({ path: `${DIR}/f${String(foto++).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 90, clip: { x: 440, y: 160, width: 400, height: 330 } }); } };
   const ir = (dx, dy) => A(([dx, dy]) => { const j = window.__juego(), h = j.heroe; h.objetivo = null; h.correr = true; window.__mundo.caminarA(j, h.x + dx, h.y + dy); }, [dx, dy]);
   const pegar = () => A(() => { const j = window.__juego(), h = j.heroe; h.objetivo = window.__z; });
@@ -57,6 +57,9 @@ const DIR = `/tmp/requiem-pruebas/movimiento2/e2/${et}_${clase}`; fs.rmSync(DIR,
   console.log(`${et} ${clase}: mediana dentro de la acción ${Object.entries(mAcc).map(([k, v]) => k + ' ' + v.toFixed(3)).join(', ')}`);
   for (const [k, v] of Object.entries(cambios).sort()) console.log(`  ${k.padEnd(18)} n ${String(v.length).padStart(3)}  mediana ${med(v).toFixed(2)}  máx ${Math.max(...v).toFixed(2)}`);
   console.log(`  carrera: ${cr} cuadros, mismo cuadro más de 70 ms ${rep} veces`);
+  { let s45 = 0, s90 = 0, pasos = 0, n = 0, rach = [], r = 0; for (let k = 1; k < datos.length; k++) { const a = datos[k - 1], c = datos[k]; if (!(c.acc === 'correr' || c.acc === 'caminar') || !(a.acc === 'correr' || a.acc === 'caminar') || a.kf == null || c.kf == null || a.kf < 0 || c.kf < 0) continue; n++; const d = Math.min(((c.kf - a.kf) % 16 + 16) % 16, ((a.kf - c.kf) % 16 + 16) % 16); if (d) { pasos++; if (r) rach.push(r); r = 1; } else r++; if (d >= 2) s45++; if (d >= 4) s90++; }
+    const med = (v) => { const q = [...v].sort((x, y) => x - y); return q.length ? q[Math.floor(q.length / 2)] : 0; };
+    console.log(`  rumbo dibujado andando: ${n} cuadros, ${pasos} cambios, saltos de 45° o más ${s45}, de 90° o más ${s90}, cuadros por rumbo al girar (mediana) ${med(rach.filter((x) => x < 30))}`); }
   try { execSync(`ffmpeg -y -loglevel error -framerate 30 -i ${DIR}/f%04d.jpg -c:v libx264 -pix_fmt yuv420p -crf 18 ${DIR}/video.mp4`); } catch (e) { }
   await b.close();
 })();

@@ -48,6 +48,7 @@ import { itemsReglas } from './reglas_mundo';
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { siluetaCuadro } from '../motor/assets';
 import { rumboVisto, parVisto, k16De } from './giro_vista';
+import { rumboDibujado, anotarQuieto, giroSaltaViejo } from './giro_heroe';
 import { equipoNuevo, esDeFirma } from './equipo_nuevo';
 import { veraz } from './heroe_veraz';
 /** El rumbo en 8 con que se dibuja el monstruo que se está pintando (el que se ve al girar, no siempre el de la lógica). */
@@ -196,7 +197,13 @@ function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
   if ((acc === 'caminar' || acc === 'correr') && !(window as any).__sinFino) {
     k = D8.indexOf(dir) * 2;
     const ru = (j.heroe as any).rumbo as number | undefined;
-    if (ru !== undefined) {
+    // (movimiento vivo, entrega 3: el rumbo dibujado va hacia el de la marcha de a uno de los 16, nunca de a 45°, render/giro_heroe.ts;
+    //  `__giroSaltaViejo` lo de antes)
+    if (ru !== undefined && FINO_RUMBOS === 16 && !giroSaltaViejo()) {
+      const g = ((ru * 180) / Math.PI + 360) % 360, kr = Math.round(g / 22.5) % 16;
+      const kv = rumboDibujado(kr, j.t, (q) => q % 2 === 0 || !!cuadrosFinos(acc, q)?.length);
+      if (kv % 2 === 0) { k = kv; dir = D8[kv / 2]; } else { k = kv; base = cuadrosFinos(acc, kv)!; }
+    } else if (ru !== undefined) {
       const g = ((ru * 180) / Math.PI + 360) % 360, kr = Math.round(g / (360 / FINO_RUMBOS)) % FINO_RUMBOS;
       if (Math.abs(((kr * (360 / FINO_RUMBOS) - D8.indexOf(dir) * 45 + 540) % 360) - 180) <= 34) {
         // los rumbos pares son los ocho de siempre (pero el que toca por el rumbo real, no el que arrastra el giro)
@@ -205,7 +212,7 @@ function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
       }
     }
     (window as any).__fino = k;
-  }
+  } else if (D8.indexOf(dir) >= 0) anotarQuieto(D8.indexOf(dir) * 2, j.t);
   if (!base) {
     const vivos = cuadrosVivos(acc, dir); base = vivos && vivos.length ? vivos : cuadrosHeroe(j.heroe.d.clase, acc, dir);
     // (modo B: las poses nuevas de atacar y lanzar del héroe de salida, render/poses_b.ts; `__posesViejas` lo de antes)

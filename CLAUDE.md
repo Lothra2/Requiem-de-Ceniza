@@ -5537,3 +5537,82 @@ frente y no se tocó. Lo arreglado, cada cosa con su bandera:
   renglón ("lo paga con"); ahora tres renglones a 12 y, si igual no entra, termina en «…».
 - **t2951 daba "mundo: muneco:" de mentira**: apretaba Esc sin nada abierto, eso abre la pausa y con la pausa el mundo no anota su
   fuente ni la I abre el muñeco. Ahora cierra los paneles a mano.
+- **Segunda vuelta (mismo día)**:
+  - **Las etiquetas del botín** (`etiquetasBotin` en main.ts, `__etiquetasViejas`): al morir un grupo subían en columna sobre el
+    sitio y le tapaban la cabeza al héroe. Ahora, como en Diablo 2, lo de más rareza va primero y más cerca de donde cayó; cada
+    una busca el hueco libre más cercano (arriba y abajo de a renglón, a los lados de a media etiqueta), nunca sobre el cuerpo del
+    héroe; en el táctil cada etiqueta es un toque de 44 pt de alto (y de ancho como mínimo), letra 14, fuera de la franja de los
+    botones de arriba y del cinturón. Medido en el teléfono con 10 cosas: 0 encimadas, 0 sobre el héroe, alto mínimo 44,4 pt, un
+    toque en una la recoge. `__etiquetasVistas` las da para las pruebas.
+    Tercera vuelta: ninguna sale de la pantalla ni pisa la interfaz (en el táctil los rectángulos de `__toques`, la franja de arriba
+    con la misión y los botones, la placa del enemigo y la de abajo con el cinturón y los orbes; en PC el panel de abajo); el nombre
+    largo se corta con «…»; lo que no es único, legendario ni de conjunto y no entra a unos 3 renglones de su sitio se junta en
+    «+N objetos», que se toca y despliega todo por 8 s (`__etiquetasGrupo`). Medido con 6, 11 y 23 cosas en el teléfono: 0 fuera,
+    0 sobre la interfaz, 0 encimadas (`rv_f3.cjs` del scratchpad, láminas en `/tmp/requiem-pruebas/revision/e3`). Con la pantalla
+    llena, lo que no cabe ni en el grupo no se ve hasta que se levanta otra cosa.
+  - **La portada en el teléfono** (`menuPrincipal` en ui/menus.ts, `__menuChicoViejo`): renglones de 44 pt (antes 27); el bloque
+    baja hasta casi el borde, a la izquierda (no choca con el título).
+  - **Crear sin nombre**: el botón apagado no devuelve el clic (`boton` exige `activo`), así que el aviso no salía: ahora mira el
+    toque a mano. Fotografiado.
+  - **Las sombras con un atlas soltado** (`silueta` en render/luces.ts, `__sombraSoltadaVieja`): en el teléfono, con el cuidado de
+    la memoria, la sombra dibujaba un ImageBitmap ya cerrado y el error ("The image source is detached") cortaba el cuadro entero:
+    sin HUD y el héroe quieto (lo vio el bot con el berserker en los Túneles). Ahora un cuadro soltado no echa sombra.
+  - **La Tempestad, vista**: con `__topeOscuro = 0` y la oscuridad de la zona en 0 la nube se ve: bajo techo sin lluvia y un poco
+    más chica; afuera igual que antes. Láminas en `/tmp/requiem-pruebas/revision/e2` (`lam_tempestad_e2.png`, `lam_botin_movil.png`,
+    `lam_portada.png`, `lam_crear_*.png`, `zoom_sinnombre.png`, `lam_placa.png`).
+
+## Movimiento vivo (11 dic 2026, rama `movimiento`)
+
+Rick (en el B, iPhone): mejorar "dinámicas (movimientos de los héroes y enemigos)". Primero se midió, después se tocó. Todo es de cómo
+se mueven: daño, vida, alcance, experiencia, botín y la partida no cambian. **`__movVivoViejo` apaga todo** (y cada parte tiene la suya).
+
+- **Las medidas nuevas, sin navegador**:
+  - `npx tsx juego/herramientas/t3100_mov_sim.mts [zonas|todas] [semillas]` (`SEMILLA=`, `BANDERAS=`, `DETALLE=1`): el juego puebla como
+    siempre, el héroe invulnerable se pone a 9 casillas de cada grupo, pega 5 s, corre tras el tirador y vuelve. Por minuto de cuerpo:
+    `desliza` (se corre sin el cuadro de andar), `enSitio` (camina 0,5 s sin avanzar), `vaiven`, `solape` (encimado a menos de 0,7 de la
+    suma de radios), `tiembla` (el rumbo A → B → A en menos de 0,3 s), cómo llegan (`rodean`) y cuántos arrancan en la misma décima.
+    Con `TURBA=1` (o `TURBA=cuerpo,...`) además diez del mismo cuerpo contra el héroe quieto en las dunas, el páramo, catacumbas y
+    tumbas: `llegan` y `cerco` (largo del vector medio de los ángulos alrededor del héroe: 1 todos del mismo lado), encimados, vaivén
+    y en el sitio.
+  - `npx tsx juego/herramientas/t3101_heroe_sim.mts [clases]`: el héroe a 60 pasos por segundo. Arranque (s al 90 % del paso), frenada
+    (casillas y s), cuánto se pasa del clic, el botón sostenido siguiendo un cursor que da vueltas (pasos hacia atrás, vueltas del
+    rumbo), la palanca del táctil (error en grados entre el pulgar y la marcha, s hasta seguir un giro de 90°) y pegado a un muro.
+  - En el juego: `t3102_mov_video.cjs <etiqueta> [cuerpo] [tiradores]` (pelea en el B a 25 cuadros por segundo con el reloj de la
+    prueba, cuadros, mp4 y `datos.json` en `/tmp/requiem-pruebas/movimiento2/<etiqueta>`; `BANDERAS=__movVivoViejo` el antes).
+- **Lo que ya estaba bien y no se tocó** (medido): el héroe arranca al 90 % en 0,10 a 0,18 s según la clase, frena en 0,25 s y 0,4
+  casillas, se pasa 0,03 a 0,05 del clic; con el botón sostenido 0 pasos hacia atrás y 0 vueltas del rumbo; contra un muro 0 y 0.
+  Nadie desliza sin andar (0 s/min en el simulador) ni camina en el sitio de forma que se note (0,03 a 0,1 s/min). Los grupos ya
+  despiertan escalonados (`alerta` por distancia): del primero al último 0,65 a 1 s. Los brutos ya cargan con aviso (maniobras).
+- **Lo nuevo** (`juego/src/juego/mov_vivo.ts`, con ganchos de una línea en `juego/mundo.ts`):
+  - **Nadie encimado** (`separarDe`, `topando`; `__encimadosViejo`): el que camina contra uno quieto o que pega se aparta del todo
+    (antes la mitad por cuadro y quedaba encimado para siempre detrás del que pegaba), el que ronda también se separa (antes no), y el
+    que lleva 0,2 s caminando contra la espalda de otro se para 0,5 a 1 s en vez de pisar en el sitio. Turba (4 semillas x 4 zonas),
+    encimados por minuto de cuerpo antes y ahora: zombi 8,2 a 3,0, esqueleto 5,6 a 0, diablillo 6,6 a 0,1, lobo 10,2 a 0,6, bandido 5,7
+    a 0, perro infernal 14 a 2,6, cultista 1,3 a 0,6; pelea de verdad (t3100 `todas 4`) 1,20 a 0,22 s/min.
+  - **Los de tiro se reacomodan** (`tiroReacomoda`, `tiroCostado`, `tiroTopa`; `__tiroViejo`): con el héroe a menos de 2,6 buscan un
+    sitio a unas 3,5 casillas que se alcance, vea al blanco, lejos del muro y de los otros, y van ahí en vez de tirar a quemarropa o
+    retroceder derecho contra la pared (tope 1,6 s escapando; después tiran como siempre). Entre tiro y tiro, a veces un paso al costado
+    sin perder de vista al blanco, siempre hacia el mismo lado. El que avanza y topa con otro tirador da el paso al costado o se para.
+    Cultistas (turba): en el sitio 3,0 a 0 s/min. No los jefes ni los invocadores.
+  - **Los rápidos flanquean** (`puntoFlanco`; `__flancoViejo`): los comunes con paso de 3,2 o más (enjambre y normales: diablillos,
+    lobos, perros, arañas, murciélagos, necrófagos, bandidos, saqueadores), entre 11 y 3,8 casillas, van en espiral hacia un costado del
+    héroe (la mitad por cada lado) si desde el punto se llega derecho al héroe (en las minas uno detrás de una esquina se metía en otro
+    túnel: t1011 lo mostró). `llegan` y `cerco` (8 semillas, `SEMILLA=6000`, solo esa bandera): lobo 0,64 y 0,62 a 0,54 y 0,48,
+    diablillo 0,73 y 0,64 a 0,67 y 0,53, bandido 0,64 y 0,64 a 0,60 y 0,59, perro 0,57 y 0,53 a 0,45 y 0,41. Con 4 semillas la mejora
+    sale más chica y a veces no sale (ruido de las zonas): es un efecto real pero chico.
+  - **Los cobardes huyen** (`cobardeHuye`, `esCobarde`; `__cobardeViejo`): los comunes vivos y livianos (no muertos vivientes, brutos,
+    invocadores, élites ni jefes) huyen una vez al bajar del 22 % de vida, 1 a 1,7 s, con su gruñido, y vuelven. Acorralados pelean.
+  - **La palanca sigue al pulgar** (`marchaHeroe` en mundo.ts y `hud_tactil.ts`; `__palancaVieja`): con la palanca el héroe va por el
+    rumbo pintado más cercano (1,5° de holgura) y no con la holgura del clic (medio rumbo y 4°, que lo dejaba hasta 15° fuera); y el
+    rumbo se rehace cada 0,08 s de reloj, no cada 5 cuadros (a 30 cuadros por segundo eran 0,16 s). t3101: error medio 7,0° a 6,2°.
+- **Probado y descartado**: abrir el corro de los que esperan por el aro (`giroRonda`, cada uno hacia el lado contrario al vecino más
+  cercano): con el lado libre iban y venían (vaivén 0 a 0,8 s/min) y con el lado fijo el cerco no mejoraba de forma medible. Se sacó.
+- **Pruebas**: tsc, t1011 `todas 2` con `SEMILLA` 5000, 6000 y 7000 (0 atascados, objetiva 0, espera con hueco 2,5, 2 y 1,5 s como
+  mucho), t995 (0 atascados, 0 pegados), t440, t450, t500, t223 berserker (22, 0 malos), arcanista (24) y cazadora (23), t2500 (todo
+  bien). t1010 (niveles 10 y 35, 3 semillas, antes `--banderas __movVivoViejo`): bajas por minuto 20,9 a 21,0 y 19,2 a 17,9, xp por
+  minuto 4997 a 5063 y 40720 a 38343, pociones por 100 bajas 7,5 a 4,9 y 16,7 a 16,1, muertes por hora 0 a 0,7 y 3,9 a 4,7 (ruido de
+  3 semillas). En el 35 bajan cazadora, nigromante y monje (ver abajo).
+- **Flojo**: lo nuevo se vio en láminas chicas y en números, no jugando con las manos ni en un teléfono. En el video del juego (t3102)
+  los encimados bajan de 7,7 % a 0 o 5 % según la corrida (las zonas salen distintas en cada sesión). Los que esperan su turno en el
+  corro (`esperaH`) siguen sin separarse entre ellos (moverlos parado sería deslizar): queda algo de encimado quieto. El cerco alrededor
+  del héroe casi no cambia (los del frente toman el hueco más cercano a su lado).

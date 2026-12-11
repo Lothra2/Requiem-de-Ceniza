@@ -462,7 +462,8 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
     if (!inp.value && !foc) textoGotico(T('Nombre del héroe', 'Hero name'), nx + 14, ny + nh / 2, 12, { medio: true, tono: 'ceniza', max: nw - 28 });
     inp.style.display = 'block'; inp.style.left = `${r.left + (nx + 6) * kk}px`; inp.style.top = `${r.top + (ny + 3) * kk}px`; inp.style.width = `${(nw - 12) * kk}px`; inp.style.height = `${(nh - 6) * kk}px`;
     const hay = inp.value.trim().length > 0;
-    if (boton(T('Crear', 'Create'), nx + nw + 10, ny, 120, nh, { activo: hay, gotico: true, tono: hay ? 'oro' : 'ceniza', tam: 16, id: 'crear' })) { if (hay) accion = 'crear'; else pideNombre = t; }
+    if (boton(T('Crear', 'Create'), nx + nw + 10, ny, 120, nh, { activo: hay, gotico: true, tono: hay ? 'oro' : 'ceniza', tam: 16, id: 'crear' }) && hay) accion = 'crear';
+    else if (!hay && E.clicIzq && dentro(nx + nw + 10, ny, 120, nh)) pideNombre = t; // (el botón apagado no devuelve el clic)
     // (11 dic 2026: tocar Crear sin nombre no hacía nada y no se entendía por qué; ahora la placa del nombre late en rojo y lo
     //  pide. `__crearMudoViejo` lo de antes)
     if (!hay && t - pideNombre < 2.2 && !(window as any).__crearMudoViejo) { const k = Math.max(0, 1 - (t - pideNombre) / 2.2), lat = 0.5 + 0.5 * Math.sin((t - pideNombre) * 12);

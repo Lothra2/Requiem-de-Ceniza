@@ -6,7 +6,7 @@ import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
 import { partidaEnEnlace } from './ui/traslado';
 import { registrar as registrarInstalacion, abrirInstalar } from './nucleo/instalar';
 import { teclasRegistro, panelRegistro } from './ui/registro';
-import { ctx, W, H, E, ZM, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, hudForja, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
+import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, hudForja, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
 import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, precargar, marcarCuadro } from './motor/assets';
 import * as Assets from './motor/assets';
 import { memoriaJusta, topeImagenes } from './motor/memoria_tactil';
@@ -377,29 +377,74 @@ function flechaMejora(x: number, y: number) {
   for (let j = 0; j < F.length; j++) for (let i = 0; i < 9; i++) { const c = F[j][i]; if (c === '.') continue; ctx.fillStyle = c === '#' ? '#0c1a08' : j <= 3 ? '#c8ffa8' : i === 3 || j === 4 ? '#7ae860' : '#38b030'; ctx.fillRect(x + i, y + j, 1, 1); }
   (window as any).__marcasMejora = ((window as any).__marcasMejora ?? 0) + 1;
 }
+let grupoBotinHasta = 0;
 function etiquetasBotin(jj: Juego) {
   (window as any).__marcasMejora = 0;
   // nombres del botín en el piso (siempre los cercanos; con Alt todos)
   const h = jj.heroe;
   const usadas: [number, number, number, number][] = [];
-  ctx.font = '12px Georgia, serif';
-  const lista = jj.suelo.filter((s) => E.alt || dist(s.x, s.y, h.x, h.y) < 9).sort((a, b) => a.y + a.x - b.y - b.x);
+  // (11 dic 2026, revisión jugando: al morir un grupo las etiquetas subían en una columna sobre el sitio, encima del héroe, en el
+  //  orden en que caían. Ahora, como en Diablo 2, se reparten alrededor de donde cayó cada cosa sin encimarse: lo de más rareza
+  //  primero y más cerca de su sitio, nunca encima del cuerpo del héroe ni de la interfaz (botones, minimapa, misión, orbes,
+  //  cinturón, la placa del jefe) ni fuera de la pantalla; el nombre largo se corta con «…»; lo que no entra cerca de su sitio se
+  //  junta en «+N objetos», que se toca y despliega todo por 8 s. En el táctil cada etiqueta mide 44 pt de alto para el dedo.
+  //  `__etiquetasViejas` lo de antes)
+  const nuevo = !(window as any).__etiquetasViejas, tact = nuevo && E.tactil, ahora = performance.now();
+  const tam = tact ? 14 : 12, hh = tact ? Math.max(18, Math.ceil(44 / Math.max(0.1, ESCALA))) : 16, minW = tact ? Math.ceil(44 / Math.max(0.1, ESCALA)) : 0;
+  ctx.font = `${tam}px Georgia, serif`;
+  const RANGO: Record<string, number> = { gris: 0, normal: 1, magico: 2, raro: 3, conjunto: 4, unico: 5, legendario: 6 };
+  const rango = (s: typeof jj.suelo[number]) => (s.oro ? 0.5 : RANGO[s.o!.rareza] ?? 1);
+  const lista = jj.suelo.filter((s) => E.alt || dist(s.x, s.y, h.x, h.y) < 9).sort(nuevo ? (a, b) => rango(b) - rango(a) || dist(a.x, a.y, h.x, h.y) - dist(b.x, b.y, h.x, h.y) : (a, b) => a.y + a.x - b.y - b.x);
+  const fijas: [number, number, number, number][] = [];
+  if (nuevo) { const [hx, hy0] = aPantUI(h.x, h.y), hy = hy0 - 28 * (ZM - 1), k = ZM; fijas.push([hx - 15 * k, hy - 88 * k, 30 * k, 88 * k]);
+    if (tact) for (const q of ((window as any).__toques || []) as { r: [number, number, number, number] }[]) fijas.push([q.r[0] - 3, q.r[1] - 3, q.r[2] + 6, q.r[3] + 6]);
+    if (tact) fijas.push([W / 2 - 150, 0, 300, 62]); // (la placa del enemigo y la del jefe)
+  }
+  const arr = tact ? 70 : 2, aba = nuevo ? (tact ? H - 112 : H - ALTO_HUD - 4) : H; // (en el táctil: la franja de la misión y los botones de arriba, el cinturón y los orbes de abajo)
+  const pisa = (x: number, y: number, w: number) => (nuevo && (x < 2 || x + w > W - 2 || y < arr || y + hh > aba)) || usadas.some(([a, b, c, d]) => x < a + c + 2 && x + w + 2 > a && y < b + d + 1 && y + hh + 1 > b) || fijas.some(([a, b, c, d]) => x < a + c && x + w > a && y < b + d && y + hh > b);
+  const desplegado = ahora < grupoBotinHasta, lim = tact ? 3.1 * (hh + 2) : 7 * (hh + 2), maxW = tact ? 220 : 300;
+  const corta = (t: string) => { if (!nuevo || ctx.measureText(t).width <= maxW) return t; let u = t; while (u.length > 4 && ctx.measureText(u + '…').width > maxW) u = u.slice(0, -1); return u.trimEnd() + '…'; };
+  let grupo: { n: number; x: number; y: number } | null = null;
   for (const s of lista) {
     const [px, py0] = aPantUI(s.x, s.y), py = py0 - 28 * (ZM - 1);
-    const txt = s.oro ? `${s.oro} ${T('de oro', 'gold')}` : TT(nombreVisto(s.o!));
+    const txt = corta(s.oro ? `${s.oro} ${T('de oro', 'gold')}` : TT(nombreVisto(s.o!)));
     // mejora para este héroe y la puede llevar ya: una flechita verde a la izquierda del nombre (nada más: no guía)
     const mej = !s.oro && s.o!.tipo === 'equipo' && !(window as any).__sinMarcaMejora ? mejoraCacheada(h.d, s.o!) : null;
     const marca = !!mej && mej.puede && mej.veredicto > 0;
-    const w = ctx.measureText(txt).width + 10 + (marca ? 13 : 0), hh = 16;
+    const w = Math.max(minW, ctx.measureText(txt).width + 10 + (marca ? 13 : 0));
     let x = px - w / 2, y = py - 28;
-    for (let k = 0; k < 40 && usadas.some(([a, b, c, d]) => x < a + c && x + w > a && y < b + d && y + hh > b); k++) y -= hh + 1;
+    if (!nuevo) { for (let k = 0; k < 40 && pisa(x, y, w); k++) y -= hh + 1; }
+    else if (pisa(x, y, w)) {
+      // el hueco libre más cercano al sitio: arriba y abajo de a un renglón, a los lados de a media etiqueta
+      let mejor: [number, number] | null = null, md = 1e9;
+      for (let f = -7; f <= 7; f++) for (let c = -5; c <= 5; c++) {
+        const xa = x + c * (w / 2 + 3), ya = y + f * (hh + 2), d = Math.hypot(c * (w / 2 + 3), f * (hh + 2) * 1.2);
+        if (d < md && !pisa(xa, ya, w)) { md = d; mejor = [xa, ya]; }
+      }
+      // lo que no entra cerca (y no es único, legendario ni de conjunto) se junta en «+N objetos»
+      if (!mejor || (md > lim && !desplegado && rango(s) < 4)) { if (grupo) grupo.n++; else grupo = { n: 1, x: px, y: py - 28 }; continue; }
+      [x, y] = mejor;
+    }
     usadas.push([x, y, w, hh]);
     const encima = E.x >= x && E.x <= x + w && E.y >= y && E.y <= y + hh;
-    ctx.fillStyle = encima ? 'rgba(40,40,80,0.85)' : 'rgba(0,0,0,0.7)'; ctx.fillRect(x, y, w, hh);
-    texto(txt, px + (marca ? 6.5 : 0), y + 12, { alin: 'center', tam: 12, color: s.oro ? '#e8c050' : colorObj(s.o!) });
-    if (marca) flechaMejora(Math.round(x + 4), Math.round(y + 3 + (Math.sin(performance.now() / 260) > 0.3 ? -1 : 0)));
+    const vh = tact ? Math.min(hh, Math.round(tam * 1.6)) : hh, vy = y + (hh - vh) / 2; // (en el táctil la placa se ve de su alto y el toque es de 44 pt)
+    ctx.fillStyle = encima ? 'rgba(40,40,80,0.85)' : 'rgba(0,0,0,0.7)'; ctx.fillRect(x, vy, w, vh);
+    texto(txt, x + w / 2 + (marca ? 6.5 : 0), vy + vh / 2 + tam * 0.36, { alin: 'center', tam, color: s.oro ? '#e8c050' : colorObj(s.o!) });
+    if (marca) flechaMejora(Math.round(x + 4), Math.round(vy + vh / 2 - 4.5 + (Math.sin(performance.now() / 260) > 0.3 ? -1 : 0)));
     picks.push({ tipo: 'suelo', ref: s, x0: x, y0: y, x1: x + w, y1: y + hh, prof: 1e9 });
   }
+  (window as any).__etiquetasGrupo = null;
+  if (grupo) {
+    const txt = `+${grupo.n} ${grupo.n === 1 ? T('objeto', 'item') : T('objetos', 'items')}`, w = Math.max(minW, ctx.measureText(txt).width + 14);
+    let mejor: [number, number] | null = null, md = 1e9;
+    for (let f = -10; f <= 10; f++) for (let c = -9; c <= 9; c++) { const xa = grupo.x - w / 2 + c * (w / 2 + 3), ya = grupo.y + f * (hh + 2), d = Math.hypot(c * (w / 2 + 3), f * (hh + 2) * 1.2); if (d < md && !pisa(xa, ya, w)) { md = d; mejor = [xa, ya]; } }
+    if (mejor) { const [x, y] = mejor; usadas.push([x, y, w, hh]); const vh = tact ? Math.min(hh, Math.round(tam * 1.6)) : hh, vy = y + (hh - vh) / 2, encima = E.x >= x && E.x <= x + w && E.y >= y && E.y <= y + hh;
+      ctx.fillStyle = encima ? 'rgba(60,40,20,0.9)' : 'rgba(20,12,6,0.82)'; ctx.fillRect(x, vy, w, vh); ctx.strokeStyle = 'rgba(200,160,90,0.7)'; ctx.strokeRect(x + 0.5, vy + 0.5, w - 1, vh - 1);
+      texto(txt, x + w / 2, vy + vh / 2 + tam * 0.36, { alin: 'center', tam, color: '#e8d4a0' });
+      (window as any).__etiquetasGrupo = [Math.round(x), Math.round(y), Math.round(w), hh, grupo.n];
+      if (encima && E.clicIzq) { E.clicIzq = false; grupoBotinHasta = ahora + 8000; } }
+  }
+  (window as any).__etiquetasVistas = usadas.map((r) => r.map((v) => Math.round(v)));
 }
 
 function controlar(jj: Juego, dt: number) {

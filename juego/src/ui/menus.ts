@@ -347,9 +347,12 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
   filas.push({ id: 'opciones', s: T('Opciones', 'Options') });
   { const ins = renglonMenu(IDI === 1); if (ins) filas.push({ id: 'instalar', s: ins }); }
   filas.push({ id: 'idioma', s: IDI ? 'Español' : 'English' });
-  const angosto = W < 760, tam = Math.max(17, Math.min(25, H * 0.034)), paso = Math.round(tam * 2.05), altoSub = ultimo ? Math.round(tam * (subG ? 1.55 : 0.95)) : 0;
+  // (11 dic 2026: en el teléfono acostado cada renglón medía unos 27 pt de alto; ahora 44 pt para el dedo, y el bloque baja casi
+  //  hasta el borde (a la izquierda no choca con el título, que va al medio). `__menuChicoViejo` lo de antes)
+  const dedo44 = E.tactil && !(window as any).__menuChicoViejo;
+  const angosto = W < 760, tam = Math.max(17, Math.min(25, H * 0.034)), paso = Math.max(Math.round(tam * 2.05), dedo44 ? Math.ceil(44 / Math.max(0.1, ESCALA)) : 0), altoSub = ultimo ? Math.round(tam * (subG ? 1.55 : 0.95)) : 0;
   const alto = filas.length * paso + altoSub, ancho = Math.min(W - 40, Math.max(300, tam * 15));
-  const x0 = angosto ? Math.round(W / 2 - ancho / 2) : Math.round(Math.max(28, W * 0.065)), y0 = Math.round(Math.min(H - alto - 46, Math.max(H * 0.5, H - alto - 70)));
+  const x0 = angosto ? Math.round(W / 2 - ancho / 2) : Math.round(Math.max(28, W * 0.065)), y0 = Math.round(dedo44 && paso > Math.round(tam * 2.05) ? Math.max(8, H - alto - 14) : Math.min(H - alto - 46, Math.max(H * 0.5, H - alto - 70)));
   let r: string | null = null;
   ctx.save(); ctx.globalAlpha = alfa;
   // el paño: una sombra que se deshace hacia la derecha, con un filo de oro viejo a la izquierda y sus dos remates
@@ -368,7 +371,7 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
     const act = menuP.sel === n;
     menuP.k[n] = Math.max(0, Math.min(1, menuP.k[n] + (act ? dt * 5.5 : -dt * 4)));
     const k = suave(menuP.k[n]), entra = suave(Math.max(0, Math.min(1, (t - menuP.t0 - n * 0.09) / 0.45)));
-    const tx = x0 + 26 + k * 10 - (1 - entra) * 26, ty = y + Math.round(tam * 1.18), grande = n === 0 && !!fl.sub;
+    const tx = x0 + 26 + k * 10 - (1 - entra) * 26, ty = y + Math.round(tam * 1.18) + Math.floor((paso - Math.round(tam * 2.05)) / 2), grande = n === 0 && !!fl.sub;
     ctx.globalAlpha = alfa * entra;
     // el fondo del encendido: una franja tibia que se apaga hacia la derecha
     if (k > 0.01) { ctx.globalAlpha = alfa * entra * k; ctx.drawImage(franjaMenu(ancho + 12, h - 6), x0 - 12, y + 3); ctx.globalAlpha = alfa * entra; }

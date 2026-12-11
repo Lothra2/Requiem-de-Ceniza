@@ -419,7 +419,11 @@ function silueta(q: Cuadro, relleno: string | CanvasGradient): boolean {
   const im = q.img; if (!im) return false;
   prep(q.w, q.h);
   tctx.globalCompositeOperation = 'copy';
-  tctx.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h);
+  // (11 dic 2026, revisión jugando en el teléfono: el cuidado de la memoria suelta el atlas de un cuerpo (ImageBitmap cerrado) y la
+  //  sombra seguía con su cuadro viejo: "The image source is detached" en cada cuadro, sin HUD y el héroe quieto en los Túneles. Un
+  //  cuadro soltado no echa sombra hasta que vuelve a bajar. `__sombraSoltadaVieja` lo de antes)
+  if ((window as any).__sombraSoltadaVieja) tctx.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h);
+  else try { tctx.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); } catch { tctx.globalCompositeOperation = 'source-over'; return false; }
   tctx.globalCompositeOperation = 'source-in';
   tctx.fillStyle = relleno; tctx.fillRect(0, 0, q.w, q.h);
   tctx.globalCompositeOperation = 'source-over';

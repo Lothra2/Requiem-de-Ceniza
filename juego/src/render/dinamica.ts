@@ -253,6 +253,7 @@ export function reaccion(sac: Sacud | undefined, q: Cuadro, ahora: number, peso:
 }
 /** El empujón del cuerpo entero (puntos de pantalla en el rumbo del golpe): el pesado empuja más y lo sostiene. */
 export function empujon(sac: Sacud, ahora: number, peso: Peso): number {
+  if ((sac as any).susto) return 0; // (movimiento vivo: el sobresalto del que despierta solo inclina, no empuja el cuerpo)
   const ed = ahora - sac.t, D = (sac.f ?? 0) > 0.18 || sac.crit ? 0.3 : 0.2; if (ed < 0 || ed >= D) return 0;
   const u = ed / D, pesado = (sac.f ?? 0) > 0.18 || !!sac.crit;
   const base = peso === 'jefe' ? 1.5 : peso === 'elite' ? 3 : peso === 'heroe' ? 3.5 : pesado ? 8 : 4.5;

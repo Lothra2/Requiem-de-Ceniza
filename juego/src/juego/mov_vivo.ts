@@ -165,3 +165,29 @@ export function topando(j: Juego, m: Monstruo): boolean {
   if ((q.topaT ?? 0) > 0.2) { q.topaT = 0; q.paradoHasta = j.t + 0.5 + R() * 0.5; return true; }
   return false;
 }
+
+// ------------------------------------------------------------------ el despertar y el abanico (entrega 2)
+/**
+ * El que despierta se sobresalta: se echa atrás un momento (la misma inclinación de un golpe, sin el empujón: `susto`), con la demora
+ * que se le pida (los del grupo, mientras giran hacia el héroe). Solo de lo que se ve. `__despertarViejo` lo apaga.
+ */
+export function sustoDespertar(j: Juego, m: Monstruo, obj: Ent, retraso = 0) {
+  if (!movVivo('__despertarViejo') || m.def.jefe || m.def.ia === 'jefe' || m.dueno || m.muerto) return;
+  const dx = m.x - obj.x, dy = m.y - obj.y, l = Math.hypot(dx, dy) || 1;
+  (m as any).sacud = { dx: dx / l, dy: dy / l, t: j.t + retraso, f: 0.2, k: 1, susto: true };
+}
+/** La pausa del que da la voz: 0,22 a 0,4 s girando hacia el héroe antes de venir (antes 0,12 a 0,35). */
+export const alertaVoz = (vieja: number) => (movVivo('__despertarViejo') ? 0.22 + R() * 0.18 : vieja);
+/**
+ * Que el grupo no llegue en fila india: de lejos (4,5 a 12 casillas) cada uno apunta a un punto corrido de costado del héroe (de -1,7 a
+ * 1,7 casillas según quién es), que se cierra al acercarse. Solo si se llega derecho y desde ahí se ve al héroe. `__filaViejo` lo apaga.
+ */
+export function puntoAbanico(j: Juego, m: Monstruo, obj: Ent, dh: number): [number, number] | null {
+  if (!movVivo('__filaViejo') || m.dueno || m.calidad >= 2 || m.def.jefe || obj !== j.heroe || dh < 4.5 || dh > 12) return null;
+  const z = j.zona, lat = (((m.id * 7) % 5) - 2) * 0.85 * Math.min(1, (dh - 4.5) / 3);
+  if (!lat) return null;
+  const ux = (m.x - obj.x) / dh, uy = (m.y - obj.y) / dh, x = obj.x - uy * lat + ux * 1.2, y = obj.y + ux * lat + uy * 1.2;
+  if (!pasable(z, x, y) || !lineaPasable(z, m.x, m.y, x, y) || !lineaPasable(z, x, y, obj.x, obj.y)) return null;
+  return [x, y];
+}
+

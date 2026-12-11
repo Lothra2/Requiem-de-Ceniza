@@ -5638,7 +5638,9 @@ se mueven: daño, vida, alcance, experiencia, botín y la partida no cambian. **
     y 27 %; `SEMILLA=7000 todas 4`: 1,62 y 39 % a 1,59 y 35 %. Mejora chica y en la misma dirección.
   - **Probado y descartado**: que el que espera su turno encimado camine a un sitio al lado (`esperaAparte`): en la turba los encimados
     subieron en unos cuerpos y bajaron en otros (ruido), se sacó. Los que quedan encimados en la turba son sobre todo los que rondan.
-  - Pruebas de la entrega 2: tsc, t1011 `todas 2` `SEMILLA=5000` (0 atascados, objetiva 0, espera con hueco 2 s como mucho).
+  - Pruebas de la entrega 2: tsc, t1011 `todas 2` `SEMILLA=5000` (0 atascados, objetiva 0, espera con hueco 2 s como mucho), t995 (48 lugares, 0 atascados,
+    0 pegados), t440, t450, t500, t223 templario (24, 0 malos) y t2500 (todo bien). Flojo: el sobresalto se vio solo en láminas y en los
+    datos, no a velocidad real en un teléfono; el giro del héroe corriendo sigue siendo lo que más salta y pide hornear.
 - **Cuarta vuelta (mismo día)**:
   - **El encargo ya no tapa el oficio** (`opcionesDialogo` y `oficiosDialogo` en ui/juego_ui.ts, `__encargoTapaViejo`): con un
     encargo por ofrecer, el herrero, la curandera y la vidente (los 9 PNJ con oficio de los siete pueblos: 4 herreros, 4 curanderas,

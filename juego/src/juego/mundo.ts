@@ -60,7 +60,7 @@ import { asignarInmunidad, resMonstruo, inmuneGolpe, vigilarQuiebres } from './i
 import { componerSueno } from './sueno_coro';
 import { asignarMaldiciente, pasoMaldiciones } from './maldiciones';
 import { gastoAguante, puedeCorrer } from './aguante';
-import { depsMovVivo, tiroReacomoda, tiroCostado, tiroTopa, topando, puntoFlanco, cobardeHuye, separarDe, movVivo } from './mov_vivo'; // (movimiento vivo, 11 dic 2026: `__movVivoViejo`)
+import { depsMovVivo, tiroReacomoda, tiroCostado, tiroTopa, topando, puntoFlanco, cobardeHuye, separarDe, movVivo, sustoDespertar, alertaVoz, puntoAbanico } from './mov_vivo'; // (movimiento vivo, 11 dic 2026: `__movVivoViejo`)
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
@@ -621,7 +621,7 @@ function alertarCampamento(j: Juego, m: Monstruo, obj: Ent) {
   const elite = j.monstruos.some((o) => o.camp === m.camp && !o.muerto && o.calidad >= 1);
   for (const o of j.monstruos) {
     if (o === m || o.camp !== m.camp || o.muerto || o.dueno || (o.estado !== 'dormido' && o.estado !== 'deambular')) continue;
-    o.estado = 'perseguir'; o.objetivo = obj; (o as any).alerta = 0.2 + Math.min(0.7, dist(o.x, o.y, m.x, m.y) * 0.09) + entre(0, 0.2);
+    o.estado = 'perseguir'; o.objetivo = obj; (o as any).alerta = 0.2 + Math.min(0.7, dist(o.x, o.y, m.x, m.y) * 0.09) + entre(0, 0.2); sustoDespertar(j, o, obj, (o as any).alerta * 0.4);
     // la escolta de un campamento de élite es la segunda oleada: los campeones (o el único con los suyos) pelean primero y el
     // grupo que los acompaña entra cuando uno de ellos cae o queda a media vida, si le pegan, o a los 15 s (ver `pelear`).
     // Medido con t1010: todos juntos, el único pegaba el triple de tiempo y esas peleas daban 4 veces más muertes
@@ -2526,14 +2526,14 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
     // los jefes despiertan por cercanía a su sala, aunque un muro los tape (si no, quedan quietos hasta verte)
     const esJefe = !!(m.def.jefe || m.def.ia === 'jefe');
     if (!h.muerto && ((esJefe && dh < 7 + (m.escala ?? 1) * 2) || (dh < vista && (dh < 3 || lineaLibre(j.zona, m.x, m.y, h.x, h.y))))) {
-      m.estado = 'perseguir'; m.objetivo = h; (m as any).alerta = entre(0.12, 0.35);
+      m.estado = 'perseguir'; m.objetivo = h; (m as any).alerta = alertaVoz(entre(0.12, 0.35)); sustoDespertar(j, m, h); // (movimiento vivo: gira, se sobresalta y recién viene)
       if (m.calidad >= 3 || m.def.jefe || m.def.ia === 'jefe') { j.jefe = m; (m as any).alerta = 0;
         // la primera vez que ves a un jefe de verdad: su presentación con el nombre grande y cámara lenta
         presentarJefe(j, m);
         if (!(m as any).hablo) { (m as any).hablo = true; hablarJefe(j, m); sonar(j, 'rugido_jefe'); Sonido.musica('jefe'); } }
       // el jefe de la zona (un único con nombre e historia) dice lo suyo al despertar, sobre su cabeza: antes entraba mudo
       else if (m.jefeZona && !(m as any).hablo) { (m as any).hablo = true; hablarJefe(j, m); }
-      else if (R() < 0.3) sonar(j, m.def.sonido === 'hueso' ? 'golpe_hueso' : 'grunido', m.x, m.y, 0.6);
+      else if (R() < 0.3 || (movVivo('__despertarViejo') && m.camp != null)) sonar(j, m.def.sonido === 'hueso' ? 'golpe_hueso' : 'grunido', m.x, m.y, 0.6); // (movimiento vivo: el que da la voz del grupo siempre suena)
       // el grupo despierta junto
       // el grupo despierta junto, pero no entero: los más cercanos sí, los demás a veces (llegan después cuando te vean)
       // el campamento entero se viene, en oleada: cada uno con su demora según lo lejos que esté del que dio la voz
@@ -2959,7 +2959,7 @@ function avanzar(j: Juego, m: Monstruo, obj: Ent, dt: number, lento: number) {
   //  a7_islas2. Si el punto no se ve desde el objetivo con el cuerpo entero, apunta al objetivo)
   if (off && !(window as any).__colaE6 && !lineaPasable(j.zona, obj.x, obj.y, tx, ty)) { tx = obj.x; ty = obj.y; }
   // (movimiento vivo: los rápidos y los de enjambre, todavía lejos, se abren hacia un costado del blanco en vez de llegar en fila)
-  if (!off) { const f = puntoFlanco(j, m, obj, dh); if (f) { tx = f[0]; ty = f[1]; } }
+  if (!off) { const f = puntoFlanco(j, m, obj, dh) ?? puntoAbanico(j, m, obj, dh); if (f) { tx = f[0]; ty = f[1]; } } // (y los demás de lejos, en abanico)
   // (entrega 6: t1011 daba 1 o 2 atascados por corrida, siempre igual: a 3 casillas del héroe pegado a un muro chico, con el
   //  lado que da a este cuerpo ya lleno de otros. El camino de la grilla no ve los cuerpos: rodeaba el muro por un lado, se
   //  topaba con los que ya pegaban, rehacía el camino por el otro lado y así, caminando sin llegar nunca. Trabado o sin

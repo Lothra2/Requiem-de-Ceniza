@@ -302,11 +302,23 @@ export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanv
 let gancho: ((c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, escala: number) => void) | null = null;
 export const fijarGanchoRelieve = (f: typeof gancho) => { gancho = f; };
 /** El relieve de un cuadro sin pintar su color (lo que se pintó aparte, como la pieza recortada alrededor del héroe). */
-export function relieveDe(c: CanvasRenderingContext2D, q: Cuadro, x: number, y: number) { const im = q.img ?? imgs.get(q.atlas); if (gancho && im) gancho(c, q, im, x, y, 1); }
+export function relieveDe(c: CanvasRenderingContext2D, q: Cuadro, x: number, y: number) { const im = imagenViva(q); if (gancho && im) gancho(c, q, im, x, y, 1); }
 /** La imagen del cuadro si su atlas ya bajó (sin pedirlo): para leerlo o armar una copia antes de dibujarlo. */
-export function imgDe(q: Cuadro): CanvasImageSource | null { if (!q.img) q.img = imgs.get(q.atlas) ?? null; return q.img; }
+export function imgDe(q: Cuadro): CanvasImageSource | null { return imagenViva(q); }
+// (11 dic 2026, revisión jugando en el teléfono: el cuidado de la memoria cierra el ImageBitmap de un atlas y limpia los cuadros que
+//  conoce, pero copias de cuadros guardadas en otros lados (el modo B, los rumbos finos, las sombras) seguían con la imagen cerrada:
+//  "The image source is detached" cortaba el cuadro entero. Un ImageBitmap cerrado mide 0: si es así se suelta y se vuelve a pedir.
+//  `__atlasCerradoViejo` lo de antes)
+const cerrado = (im: unknown): boolean => typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap && im.width === 0 && !(window as any).__atlasCerradoViejo;
+/** La imagen del cuadro si sigue viva (si el atlas se soltó, la suelta del cuadro y la vuelve a pedir). */
+export function imagenViva(q: Cuadro): CanvasImageSource | null {
+  if (q.img && cerrado(q.img)) q.img = null;
+  if (!q.img) { const im = imgs.get(q.atlas) ?? null; if (im && cerrado(im)) { imgs.delete(q.atlas); usado.delete(q.atlas); return null; } q.img = im; }
+  return q.img;
+}
 export function dibujar(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, escala = 1): boolean {
   if (!q) return false;
+  if (q.img && cerrado(q.img)) q.img = null;
   let im = q.img;
   if (!im) { im = imgs.get(q.atlas) ?? null; if (!im) { cargarAtlas(q.atlas); return false; } q.img = im; }
   usado.set(q.atlas, ahoraCuadro);
@@ -321,6 +333,7 @@ import { memoriaJusta, topeImagenes } from './memoria_tactil';
 import { lienzoTrabajo } from './lienzos';
 export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {
   if (!q) return false;
+  if (q.img && cerrado(q.img)) q.img = null;
   let im = q.img;
   if (!im) { im = imgs.get(q.atlas) ?? null; if (!im) { cargarAtlas(q.atlas); return false; } q.img = im; }
   usado.set(q.atlas, ahoraCuadro);
@@ -337,6 +350,7 @@ export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined
 /** La silueta del cuadro de un color en un lienzo de la rueda (sin pintarla): para el canto de color de las mejoras. */
 export function siluetaCuadro(q: Cuadro | undefined, color: string): HTMLCanvasElement | null {
   if (!q) return null;
+  if (q.img && cerrado(q.img)) q.img = null;
   let im = q.img;
   if (!im) { im = imgs.get(q.atlas) ?? null; if (!im) return null; q.img = im; }
   const { cv, c } = lienzoTrabajo(q.w, q.h);

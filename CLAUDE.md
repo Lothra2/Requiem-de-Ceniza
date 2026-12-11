@@ -5616,3 +5616,43 @@ se mueven: daño, vida, alcance, experiencia, botín y la partida no cambian. **
   los encimados bajan de 7,7 % a 0 o 5 % según la corrida (las zonas salen distintas en cada sesión). Los que esperan su turno en el
   corro (`esperaH`) siguen sin separarse entre ellos (moverlos parado sería deslizar): queda algo de encimado quieto. El cerco alrededor
   del héroe casi no cambia (los del frente toman el hueco más cercano a su lado).
+- **Entrega 2 (lo que se ve)**:
+  - **Los cortes del héroe, medidos** (`t3103_heroe_cortes.cjs <etiqueta> [clase]`, en el B a 60 cuadros por segundo con el reloj de
+    la prueba: correr y pegar, tres golpes, salir corriendo, doblar 90° y 180° corriendo y un golpe pesado corriendo; el salto de pose
+    de cada cambio dividido por la mediana de los cambios de cuadro de la acción, de `visto.dp`). Berserker: correr a pegar 1,45 (el
+    paso que termina de "Dinámica del golpe" ya lo cubre), correr a herido 1,47 (es el sacudón del golpe), pegar a quieto 1,26 y quieto
+    a pegar 0,44 (el golpe encadenado pasa por un solo cuadro de reposo, el más parecido al final del golpe: dp 0,22, no se ve el
+    corte), quieto a correr 1,72 (máx 3,5 si arranca girando), carrera sin cuadros repetidos (0 de 871 de más de 70 ms) y la fase del
+    ciclo no se corta al doblar (sigue el mismo cuadro). Lo que más salta es doblar corriendo (2,85): cada paso de rumbo es otro
+    sprite rotado 22,5° a 45° (dp 0,5 contra 0,17 de un cuadro de carrera) y no hay cuadro entre medio que se pueda poner sin hornear
+    poses de giro. No se cambió nada del dibujo del héroe en esta entrega.
+  - **El despertar se lee** (`sustoDespertar`, `alertaVoz`; `__despertarViejo`): el que da la voz gira hacia el héroe 0,22 a 0,4 s
+    (antes 0,12 a 0,35) y siempre suena su gruñido; él y cada uno del grupo se sobresaltan (la inclinación de un golpe pesado, sin el
+    empujón: `susto` en el `sacud`, `empujon` de dinamica.ts lo ignora) escalonados mientras giran (a 0,4 de su alerta). Solo de lo que
+    se ve: daño y tiempos de golpe iguales. `t3104_despertar.cjs <etiqueta> [cuerpo]` (un grupo dormido, el héroe entra en su vista,
+    25 cuadros por segundo; `BANDERAS=__despertarViejo,__filaViejo` el antes): de despertar a andar 0,32 a 0,68 s antes y 0,40 a 0,68
+    ahora. Lámina `/tmp/requiem-pruebas/movimiento2/e2/lamina_despertar_cerca.png`: el sobresalto es sutil a la escala del juego.
+  - **Sin fila india** (`puntoAbanico`; `__filaViejo`): de lejos (4,5 a 12 casillas) los que no flanquean apuntan a un punto corrido de
+    costado del héroe (de -1,7 a 1,7 casillas según quién es) que se cierra al acercarse, si se llega derecho. t3100 (`fila`: largo
+    del grupo sobre ancho al venir, y vistazos con el largo de más de 1,5 veces el ancho), `SEMILLA=6000 todas 5`: 1,41 y 38 % a 1,21
+    y 27 %; `SEMILLA=7000 todas 4`: 1,62 y 39 % a 1,59 y 35 %. Mejora chica y en la misma dirección.
+  - **Probado y descartado**: que el que espera su turno encimado camine a un sitio al lado (`esperaAparte`): en la turba los encimados
+    subieron en unos cuerpos y bajaron en otros (ruido), se sacó. Los que quedan encimados en la turba son sobre todo los que rondan.
+  - Pruebas de la entrega 2: tsc, t1011 `todas 2` `SEMILLA=5000` (0 atascados, objetiva 0, espera con hueco 2 s como mucho).
+- **Cuarta vuelta (mismo día)**:
+  - **El encargo ya no tapa el oficio** (`opcionesDialogo` y `oficiosDialogo` en ui/juego_ui.ts, `__encargoTapaViejo`): con un
+    encargo por ofrecer, el herrero, la curandera y la vidente (los 9 PNJ con oficio de los siete pueblos: 4 herreros, 4 curanderas,
+    1 vidente) mostraban solo «Aceptar el encargo» y «Ahora no». Ahora, como en Diablo 2, van también lo de su oficio y lo de los
+    objetos (`opcionesD2`: identificar con el sabio y lo demás). Cómo se acepta el encargo no cambia.
+  - **Atlas cerrados** (`cerrado`, `imagenViva` en motor/assets.ts, `__atlasCerradoViejo`; `silueta` de luces.ts usa `imgDe`): el
+    cuidado de la memoria del teléfono cierra el ImageBitmap de un atlas y limpia los cuadros que conoce, pero había copias de
+    cuadros en otros lados con la imagen cerrada: "The image source is detached" en `dibujarTenido` cortaba el cuadro entero (lo vio
+    el bot en el Oasis y en los Túneles: sin HUD, la piedra de viaje sin responder). Un ImageBitmap cerrado mide 0 de ancho: `dibujar`,
+    `dibujarTenido`, `siluetaCuadro`, `imgDe` y `relieveDe` lo sueltan y lo vuelven a pedir. Después del arreglo, dos corridas del
+    bot en el acto 2 sin errores.
+  - **La tienda, probada de punta a punta** (`rv_tienda.cjs` del scratchpad, `VISTA=pc|movil`): hablar con Brannoc con su encargo
+    pendiente, Comerciar y reparar, comprar (PC clic derecho, teléfono la ficha y Comprar), vender, Reparar todo, equipar lo
+    comprado (PC clic derecho, teléfono Equipar) y sacar el arma a la bolsa (PC clic y clic, teléfono Quitar). Todo anda; con PC el
+    clic derecho en un arma que pide más fuerza dice "No cumplo los requisitos" (bien). Láminas en `/tmp/requiem-pruebas/revision/e4`.
+  - **El acto 2 en el teléfono** (`rv_acto2.cjs`): Dunas, Oasis Muerto y Ruinas peleando tocando; la piedra de viaje del Oasis se
+    abre tocándola. El berserker de prueba (nivel 16 con el hacha de salida) muere: es la prueba, no el juego.

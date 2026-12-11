@@ -1574,6 +1574,9 @@ function opcionesDialogo(j: Juego, n: (typeof NPCS)[string], d: DatosHeroe, x: n
   if (oferta) {
     op(T('Aceptar el encargo', 'Accept the task'), () => { aceptar(d, oferta); (ui as any).oferta = null; ui.dialogoTexto = TT(saludoDe(n.id, d)); Sonido.efecto('mision'); }, '#80c0ff');
     op(T('Ahora no', 'Not now'), () => { (ui as any).oferta = null; ui.dialogoTexto = TT(saludoDe(n.id, d)); });
+    // (11 dic 2026, revisión jugando: con un encargo por ofrecer el herrero no dejaba comerciar ni la curandera curar hasta
+    //  contestarle. Ahora, como en Diablo 2, lo de su oficio va junto al encargo y el encargo sigue ahí. `__encargoTapaViejo` lo de antes)
+    if (!(window as any).__encargoTapaViejo) { for (const q of opcionesD2(j, n.id)) op(q.txt, q.fn, q.color); oficiosDialogo(j, n, op); }
     return;
   }
   op(T('Cuéntame', 'Tell me'), () => { ui.dialogoTexto = TT(relatoDe(n.id, d)); });
@@ -1582,10 +1585,14 @@ function opcionesDialogo(j: Juego, n: (typeof NPCS)[string], d: DatosHeroe, x: n
   else if (n.oficio === 'misiones') op(T('Misiones', 'Quests'), () => { revisarMisiones(j, n.id); });
   for (const q of opcionesD2(j, n.id)) op(q.txt, q.fn, q.color);
   for (const q of opcionesHeroePropio(j, n.id)) op(q.txt, q.fn, q.color); // (el reinicio de la curandera, ui/heroe_propio.ts)
+  oficiosDialogo(j, n, op);
+  op(T('Adiós', 'Farewell'), () => { ui.izq = null; });
+}
+/** Lo del oficio de un PNJ en su diálogo: comerciar y reparar, curar y comprar remedios, probar suerte. */
+function oficiosDialogo(j: Juego, n: (typeof NPCS)[string], op: (s: string, f: () => void, color?: string) => void) {
   if (n.oficio === 'herrero') op(T('Comerciar y reparar', 'Trade and repair'), () => abrirTienda(j, 'herrero'));
   if (n.oficio === 'curandera') op(T('Curarme y comprar remedios', 'Heal me and buy remedies'), () => { j.heroe.vida = j.heroe.vidaMax; j.heroe.mana = j.heroe.c.manaMax; j.heroe.veneno = 0; Sonido.efecto('curar'); abrirTienda(j, 'curandera'); });
   if (n.oficio === 'vidente') op(T('Probar suerte', 'Try my luck'), () => abrirTienda(j, 'vidente'));
-  op(T('Adiós', 'Farewell'), () => { ui.izq = null; });
 }
 
 // ---------------- piedras de viaje

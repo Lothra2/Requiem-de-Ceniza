@@ -8,7 +8,7 @@ import { LUZ_EFECTO, intensidadLuz, rgbLuz } from '../../../src/engine/gotico/lu
 import { luzDeArma } from '../../../src/engine/gotico/elementos_arma';
 import { baseDe as baseDeObj } from '../juego/objetos';
 const hexRgb = (c: string): [number, number, number] => { const n = parseInt(c.replace('#', '').slice(0, 6), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-import { manifiesto, objetoMeta } from '../motor/assets';
+import { manifiesto, objetoMeta, imgDe } from '../motor/assets';
 import type { Juego, Ent } from '../juego/mundo';
 import { R } from '../nucleo/azar';
 import { fuerzaElectro } from './electro';
@@ -416,7 +416,7 @@ let tmp: HTMLCanvasElement, tctx: CanvasRenderingContext2D;
 const gctx = document.createElement('canvas').getContext('2d')!; // (solo para crear degradados)
 const prep = (w: number, h: number) => { const t = lienzoTrabajo(w, h); tmp = t.cv; tctx = t.c; return tctx; };
 function silueta(q: Cuadro, relleno: string | CanvasGradient): boolean {
-  const im = q.img; if (!im) return false;
+  const im = (window as any).__sombraSoltadaVieja ? q.img : imgDe(q); if (!im) return false;
   prep(q.w, q.h);
   tctx.globalCompositeOperation = 'copy';
   // (11 dic 2026, revisión jugando en el teléfono: el cuidado de la memoria suelta el atlas de un cuerpo (ImageBitmap cerrado) y la

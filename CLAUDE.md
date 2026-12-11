@@ -5684,3 +5684,138 @@ nada de la partida. Lo comparte con la hoja de compartir del teléfono; si no ha
 para copiar a mano. El medidor es un requestAnimationFrame propio (no cuenta con la pestaña escondida). Ganchos: `__informe()` (el
 texto), `__informeUltimo`, `__informeSinCompartir` y `__informeSinCopiar` (pruebas). Prueba: `t3300_informe.cjs [pc|movil]`
 (toca el botón de verdad, sale el recuadro, el botón mide 44 pt en el teléfono).
+Ojo (arreglado en `e6bcdbb`): la primera versión leía `__pantalla` como función, pero los menús lo dejan como objeto; en la pantalla
+de crear y en la vigilia el medidor tiraba un error por cuadro (en el teléfono salía el recuadro de fallas) y se detenía. Ahora lee
+`__estado()` y el cuerpo del medidor va en un try. Ese despliegue de Pages falló por el peso del sitio y hubo que volver a publicar.
+
+## Familias con firma (11 dic 2026, rama `movimiento`)
+
+Rick (en el B, iPhone): "cada familia de enemigos con su firma", que cada bicho se reconozca por lo que hace. Siete firmas, cada una
+con su aviso (se ve o se oye), su salida y su bandera; **`__familiasViejas` apaga todo**. Nada se guarda. Daño, vida, experiencia y
+botín de cada cuerpo no cambian (salvo lo dicho del esqueleto rearmado). Lógica en `juego/src/juego/familias.ts`, dibujo en
+`render/familias_mundo.ts` (un `itemsFamilias` en el orden del mundo, como `itemsReglas`), sonidos nuevos por síntesis en
+`audio/sonido.ts` (`agarre`, `huesos_arman`, `llamada`, `aullido_manada`, `arana_cae`, `aparecida_pasa`). Ganchos de una línea en
+`juego/mundo.ts`: `actualizarMonstruo` (`rearmar` en la rama del muerto), `actualizarMonstruo2` (`familiaAntes` antes de surgir),
+`pelear` (`familiaPelea` después del sobresalto), `golpeMonstruo` (`agarrar` tras el golpe cuerpo a cuerpo), `actualizarHeroe`
+(`familiaHeroe` tras `vivirHeroe` y `frenoAgarre` en el paso), `romperCerca` (`rematarHuesos`), `morirMonstruo` (`sinPremio` antes de
+la experiencia), `avanzarManiobra` (`brutoEmpuja` en el pisotón y el golpazo, `brutoRompe` en la embestida) y `depsFamilias` junto a
+`depsMovVivo`. Qué cuerpo es de qué familia: `FAMILIA` en familias.ts (nunca élites de calidad 2 o más, jefes ni invocados).
+- **Agarre** (zombi, momia, ahogado; `__agarreViejo`): el golpe cuerpo a cuerpo que le quita vida al héroe lo sujeta un 32 % de las
+  veces el zombi y 24 % los otros (cada uno cada 8 a 11 s, uno a la vez, 3,5 s entre agarres; no en el pueblo). Frena el paso a 0,28
+  hasta 1,5 a 1,8 s y el que agarra no pega mientras sujeta. Se suelta tironeando (0,5 s queriendo caminar), pegándole (el zombi queda
+  herido 0,3 s), solo, o si al que agarra lo aturden o congelan. Aviso: «¡Te agarra!», el sonido, dos manos podridas de pixel en las
+  piernas del héroe con los brazos tirantes hasta el zombi y un aro verde sucio bajo los pies que late. `__agarreProb` lo fuerza.
+- **Rearme** (esqueleto y arquero de hueso comunes; `__rearmeViejo`): el que cae y nadie remata se vuelve a armar a los 3,8 s (una
+  vez), con media vida, con la muerte al revés de los invocados (`surgiendo`). No se arma si murió por un elemento, por un crítico, con
+  efecto de muerte, si el nigromante usó el cadáver o si el héroe se fue a más de 18. Aviso: desde el segundo 1 una brasa pálida en el
+  pecho del muerto que crece y un aro violeta que se cierra girando, astillas que acuden en el último segundo y el castañeteo al
+  pararse. Se remata pisándolo, con un golpe cuerpo a cuerpo hacia él (`rematarHuesos` en `romperCerca`) o con cualquier área del
+  héroe encima (crujido y astillas). El rearmado no da experiencia, botín ni baja la segunda vez (`sinPremio`, y `xp` 0 y `fBotin` 0).
+- **Llamada** (cultista, chamán diablillo, sacerdote caído, sacerdote chacal, bruja; `__llamadaVieja`): la primera vez que te enfrenta
+  (a 3 o más casillas), si hay un grupo dormido a menos de 15 (sin élites), alza los brazos 1,15 s con el canto y aros de brasa; al
+  terminar una onda corre hasta el grupo, que despierta con su sobresalto y viene escalonado. Pegarle mientras llama lo corta
+  («¡Callado!»). Una llamada cada 10 s en toda la zona.
+- **Manada** (lobo sombrío, perro de la Herida; `__manadaVieja`): al despertar, el más cercano aúlla 0,9 s quieto (sonido y ondas de
+  pixel sobre la cabeza) y la manada se abre en semicírculo a 4,3 casillas del héroe; entran de a dos (cada par 0,8 s después del
+  anterior, desde 1,7 s). Se sueltan antes si el héroe se les acerca a 2,4, si les pegan o a los 4,5 s. Solo con dos o más.
+- **Brutos** (`__brutoViejo`): la embestida rompe lo que se rompe a su paso (barriles, urnas, vasijas, cajas: como `romperCerca`,
+  a veces suelta oro) y el pisotón y el golpazo de un bruto empujan al héroe hacia afuera del golpe (1,4 y 0,85 casillas en 0,22 s,
+  `empujeF`): aleja, no pega más.
+- **Emboscada** (araña de pozo bajo tierra; `__emboscadaVieja`): seis de cada diez grupos de arañas que se ven por primera vez a más de
+  15 casillas esperan en el techo (`estado: 'surgir'`, ni se ven ni se les pega). Con el héroe a 5,2 a la vista, o despierto su grupo
+  con el héroe a 10, bajan: 0,6 s de aviso (la sombra que crece en el piso, un aro, el hilo que baja, tierra que cae, el siseo del
+  hilo) y 0,42 s de caída (`alto`), polvo al tocar el piso y un instante para girar antes de atacar. La caída no pega.
+- **Aparecida y espectro helado** (`__aparecidaVieja`): con el héroe a menos de 2,4, en vez de retroceder lo atraviesa: se desvanece,
+  cruza como bruma a 3,4 a 4,2 casillas del otro lado (o a un costado si no hay piso) en 0,6 s y vuelve a tomar cuerpo, con el soplo
+  helado. Cada 5,5 a 7,5 s. Usa `alfaCine` del dibujo de monstruos.
+- **Prueba**: `t3200_familias.cjs <etiqueta> <escena>` (una escena por navegador: con el reloj de la prueba, la segunda zona en la misma
+  página se trababa) en el B, escenas `agarre`, `agarre2`, `rearme`, `remate`, `manada`, `llamada`, `bruto`, `emboscada`, `aparecida`;
+  cuadros a 25 por segundo y `datos.json` en `/tmp/requiem-pruebas/familias/<etiqueta>/<escena>`, y lo que contó cada firma
+  (`__familias.cuenta`). `python3 juego/herramientas/t3200_lamina.py <etiqueta> <escena>:i,i,...` arma la tira
+  (`/tmp/requiem-pruebas/familias/lamina_<escena>_<etiqueta>.png`). Las siete firmas salieron en su escena.
+- **Balance** (t1010, niveles 10 y 35, 3 semillas, `--banderas __familiasViejas` el antes): nivel 10 pociones por 100 bajas 4,7 a 5,1,
+  muertes por hora 0,3 a 0, bajas por minuto 20,4 a 21,0; nivel 35 pociones 16,9 a 15,4, muertes por hora 5,2 a 5,7, bajas por minuto
+  18,3 a 18,9 (todo dentro del ruido de 3 semillas; por clase va y viene).
+
+## Los primeros 10 minutos (11 dic 2026, rama `movimiento`)
+
+Rick: "los primeros 10 minutos como producto". La auditoría: la intro duraba 83 s, la llegada 31,5 s antes de mover al héroe, la
+primera pelea quedaba a 20 a 25 casillas de la puerta del Páramo y en el teléfono el héroe era chico. Todo con su bandera;
+`__primeros10Viejo` apaga todo junto. Lo que se guarda: el campo opcional `p10` del héroe (`{ pelea?: 1, raro?: 1 }`).
+
+- **La intro corta** (`GUION_INTRO_CORTA` en `ui/cine_intro.ts`, `introCorta()`, `guionIntro()` en main.ts; `__introCortaViejo`):
+  la primera vez va el cielo que se abre, la brasa que cae y el pozo que abre los ojos (19,2 s, las mismas tomas y líneas, sin
+  texto nuevo). "Ver la intro" del menú pasa la entera (`introEntera`). `marca.intro` igual que antes.
+- **La llegada corta** (`GUION_LLEGADA_CORTA`, `llegadaCorta()`; `__llegadaCortaViejo`): el cartel del Acto I con "Desde entonces
+  el valle no duerme..." debajo (3,4 s) y el héroe que llega al fuego desde más cerca, al mismo paso, con "Tú también la tienes..."
+  (7,4 s, termina en lo que ve el juego como antes). Solo genera el Refugio (antes también el Camposanto y el Páramo).
+- **Saltar** (`pistaSaltar` en `ui/director.ts`, main.ts; `__saltarViejo`): "Toca para saltar" (o "Clic o Esc") desde el primer
+  instante, más grande y en hueso los primeros 4 s, también mientras la película carga, y el toque la salta aunque no haya
+  arrancado (antes había que esperar a que cargara y 0,6 s de película).
+- **La primera pelea** (`primeraPelea` en `juego/primeros10.ts`, al final de `poblar`; `__primeraPeleaViejo`): un héroe de nivel 1
+  o 2 que entra por primera vez al Páramo encuentra dos zombis y un penitente a 8 a 11 casillas de la puerta, a la vista y camino
+  adentro (`p10.pelea`). Se suma a lo de `poblar`: no toca la generación ni el azar de la zona.
+- **El primer raro** (`primerRaro`, gancho en `morirMonstruo`; `__primerRaroViejo`): en Normal hasta el nivel 6, el primer élite
+  o el primer grupo que cae entero suelta un arma rara de la familia de la clase, identificada, con la columna de luz y el sonido
+  de lo único (`p10.raro`, una vez).
+- **La subida de nivel** (`ui/momento_nivel.ts`, evento 'nivel' en main.ts; `__nivelViejo`): "Nivel N" en gótica en brasa arriba
+  con "Puntos nuevos para repartir" en su franja, la columna de luz, un respiro de una décima, el golpe de cámara (por
+  `acc.temblor`) y la campana; los niveles 2 y 3 más largos y fuertes. La curva de experiencia no se tocó: el bot ya subía al 2 a
+  los 35 a 60 s de pelear.
+- **La vista del teléfono** (`vistaPorOmision` en `nucleo/lienzo.ts`; `__zoomMovilViejo`): sin una vista guardada, el teléfono
+  (táctil, lado corto de menos de 600) arranca en "Muy cerca" (×1,6). La que el jugador guardó manda; PC y tableta igual.
+- **Medida** (`juego/herramientas/t3301_primeros10.cjs`, `VISTA=movil|pc ET=<etiqueta> BANDERAS=__primeros10Viejo`, `INTRO=1` la
+  intro de la primera vez): partida nueva por la interfaz, un jugador simple (habla con Odrán, va al Páramo por el camino del
+  juego, pelea con lo más cercano: sabe dónde está todo, es un piso). Reloj real, desde Crear (sin el nombre); `__heroeDib` (escena.ts)
+  da el alto del héroe. Berserker, una corrida por vista:
+
+  | | móvil antes | móvil ahora | pc antes | pc ahora |
+  |-|-|-|-|-|
+  | intro de la primera vez | 93,8 s | 22,1 s | | |
+  | Nueva partida a pantalla de crear | 0,9 | 1,0 | 0,9 | 1,2 |
+  | Crear a control | 38,3 | 15,0 | 40,4 | 16,6 |
+  | control a primera pelea | 19,9 | 15,3 | 20,6 | 16,4 |
+  | monstruo más cercano al llegar al Páramo | 20,2 casillas | 6,1 | 22,2 | 7,4 |
+  | control a primer raro | no salió en 250 s | 25,4 | 194 | 25,4 |
+  | control a nivel 2 | 53,6 | 54,8 | 58,1 | 75,3 |
+  | alto del héroe en pantalla | 15 % (73 a 76 pt de 500) | 24 % (120 pt) | 10 % | 10 % |
+
+  El bot habla con Odrán unos 9 s (tocar, leer 4 s, cerrar): un jugador que lee más tarda más. Láminas en
+  `/tmp/requiem-pruebas/primeros10` (`lamina_movil.png`, `lamina_pc.png`, `lamina_intro.png`, el antes a la izquierda).
+- **Segunda vuelta** (el coordinador):
+  - **Llegar lejos del umbral** (`apartarDeUmbral` en `juego/primeros10.ts`, al final de `entrarZona`; `__umbralViejo`): al entrar por
+    una salida el héroe aparecía encima del umbral de vuelta y un toque en el suelo junto a él lo devolvía. Ahora se aparta 3 a 4
+    casillas hacia adentro (en línea recta, si hay sitio; si no, queda donde estaba), en todas las zonas, sin cambiar ids de
+    entrada ni la generación. En los primeros 1,5 s después de llegar (`llegoT`, `umbralQuieto`) un toque sobre el umbral cuenta
+    como suelo, y la caja del umbral es la del remolino (±19 x 62 en vez de ±26 x 82, escena.ts). Páramo desde el Refugio: el héroe
+    a 5,4 casillas del umbral (antes 1,5) y un toque entre los dos ya no lo devuelve (`e2_fotos.cjs` del scratchpad).
+  - **El consejo del táctil arriba** (`hud_tactil.ts`; `__consejoViejo`): arriba al centro, bajo la fila de botones, letra 11, y se va
+    a los 6 s o con el primer toque en cualquier lado sin comerse el toque (ya no es un objetivo de toque). El consejo de la subida
+    de nivel sale 3,3 s después, cuando se fue el cartel del nivel.
+  - **El cartel de nivel** a un quinto del alto: por encima de la cabeza del héroe y de los números con la vista ×1,6.
+  - **Los "bloques negros de cerca"**: son las cabezas en picas del Páramo (con sus cuervos) en lo oscuro, lejos de una luz: de cerca
+    se leen como bultos negros sobre un palo. Están igual a ×1, más chicas. No es un error de dibujo (ni la niebla, ni el piso en
+    trozos, ni un atlas soltado): `/tmp/requiem-pruebas/primeros10/e2/z_picas.png` es la misma pieza junto a una fogata.
+  - Láminas: `/tmp/requiem-pruebas/primeros10/e2/lamina_e2_movil.png` (llegada, consejo y nivel, antes a la izquierda) y
+    `serie_t3301.png`. La prueba es `t3301_primeros10.cjs` (`DIR=`, `FOTOS=1` una foto cada 15 toques en el Páramo).
+  - t3301 con todo lo de la segunda vuelta: móvil Crear a control 16,2 s, pelea a 17,4 s del control, raro a 23,5, nivel 2 a 70,9,
+    héroe al 25 % del alto; pc 17,2, 20,6, 33,5, 86,8 y 10 %.
+  - Pasaron tsc, t440, t450, t500, t1001, t1014 (98 iguales), t855 (0 de 196), t2100 movil (0 toques chicos), t650, t651, t2500 y
+    t3301 móvil y pc. t1102 movil: los 60 toques de 44 pt o más, pero falla por un error de la página que no es de esto
+    (`G.__pantalla?.()` en `nucleo/informe.ts`: `__pantalla` es un objeto, no una función).
+- Pruebas: tsc, t3200 (las nueve escenas), t1011 `todas 2` `SEMILLA=5000` (0 atascados, objetiva 0, espera con hueco 2 s como mucho),
+  t995 (una corrida 1 atascado, un necrófago de a5_santuario1, que no es de ninguna familia; la siguiente 0 y 0 pegados), t440,
+  t450, t500, t223 berserker (22, 0 malos) y templario (24, 0 malos), t2500 (todo bien), t1010 (arriba).
+- **Segunda vuelta** (el coordinador: los avisos no se leían a la escala del B en el teléfono): todo aro y onda va con su canto
+  oscuro debajo (`aroMarcado`, `arcoMarcado`) y a 3 puntos; las manos del agarre a 3 puntos por punto con contorno oscuro y la carne
+  clara, los brazos tirantes con canto, el aro verde en el piso (no tapa al héroe) y **el héroe tiembla mientras lo sujetan**
+  (tirones cortos con la inclinación del golpe, `sacud` con `susto`: sin empujón); la brasa del esqueleto de 4 a 6 puntos con canto
+  y halo y su aro más grande; la sombra de la araña oscura en dos capas que crece con un aro claro, el hilo de 2 puntos con canto
+  oscuro y un brillo que corre por él, y cae de 140 (antes 190) para que se lea unida a su sombra; las ondas del aullido y de la
+  llamada más grandes y marcadas. `VISTA=movil` en t3200 graba en la vista del teléfono (`/tmp/requiem-pruebas/familias/e2_movil`);
+  láminas de pc y teléfono en `/tmp/requiem-pruebas/familias/e2/`.
+- **Flojo**: nada se oyó con oídos humanos (los seis sonidos son síntesis revisada en el código). Mirado en Chromium en la vista
+  del teléfono (844 x 390), no en un iPhone de verdad. En el teléfono la onda de la llamada hasta el grupo que despierta queda
+  fuera de la pantalla si el grupo está lejos (solo se ven los aros y las ondas del que llama). La manada aúlla quieta en su pose de reposo (el lobo no tiene cuadro de aullar; el aviso son las ondas y
+  el sonido). La rotura de urnas de la embestida se contó (2 en la escena) pero la escena puso urnas a mano. La emboscada solo bajo
+  tierra (afuera las arañas siguen como siempre). t1010 con 3 semillas: lo que mide es que nada sube de forma clara, no más.

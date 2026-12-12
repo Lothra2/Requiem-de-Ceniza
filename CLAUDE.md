@@ -5969,3 +5969,116 @@ arma el juego de siempre en la raíz y la prueba de movimiento en `/prueba/`, co
 `../assets/`). Medido: 5690 archivos, 3,1 GB, ningún archivo pasa de 12 MB. `.node-version` pide Node 22. Se publica solo con cada push
 a `movimiento`. Pendiente de confirmar en el primer build: que Cloudflare acepte los 3,1 GB y que no se corte por tiempo. GitHub Pages
 queda de respaldo. Desde las sesiones de Claude no hay acceso a la cuenta de Cloudflare: el estado del build se ve en los checks del commit.
+
+## La arcanista del B, rehecha a la hoja de diseño (12 dic 2026, rama `movimiento`)
+
+Rick aprobó la hoja `juego/herramientas/b3d/referencias/arcanista_hoja.jpg` (frente, perfil y espalda). Antes: vestido índigo, diadema
+de oro, capa ciruela con ribete de oro y báculo. Ahora (`disenos_b.json`, clave `arcanista`, y piezas nuevas en `pintar_b.html`, todas
+por parámetro del diseño: las otras 7 clases y los monstruos salen igual; `__arcanistaB11` en la página lo apaga):
+- `torso.jirones` y `torso.abrigo`: el vestido gris roto y encima la túnica de sangre de buey abierta adelante, las dos con el ruedo en
+  jirones y agujeros (`faldaJirones`, `dientesRuedo`); el pecho y las mangas pintados de la túnica con la abertura gris y el escote.
+- `torso.manto`: el manto corto de lana carbón abierto adelante que cae en punta por la espalda, el cuello alto con la runa azul que
+  emite y la capucha caída (`mantoCorto`). Las mangas anchas que cuelgan (`mangaAncha`).
+- `manos`: vendas en vueltas en el antebrazo, guantes sin dedos (`sinDedos`) y la escarcha en el puño izquierdo (`escarchaPuno`).
+- `cinturon.ancho`: el cinto ancho con dos correas cruzadas, la bolsa a la derecha y el grimorio con su cadena en la cadera izquierda
+  (`cintoAncho`, el grimorio va con el muslo: la tela de la túnica también).
+- `marca`: la brasa del pecho con sus vetas (emite). `peinado: 'cola_baja'` (solo si el cuerpo trae el de la clase, `peinadoSi`): raya
+  al medio, mechones a los lados y la cola que cae sobre la capucha (`peloColaBaja`).
+- `arma.cristal`: la vara delgada de madera quemada con el cristal de brasa (emite) y `arma.abre` la lleva parada al costado.
+- Rampas nuevas `b_tela_buey`, `b_tela_gris`, `b_lana_carbon` en `materiales.json` y en `datos_b.mts` (sobreviven a regenerar).
+- **Empacar una sola clase**: `python3 juego/herramientas/b3d/empacar_uno.py arcanista` cambia solo sus atlas y claves del manifiesto del
+  B (y la página del pintor en vivo, los diseños y `versionB`); `empacar_b.py` rehace todo (~20 min).
+- Láminas en `/tmp/requiem-pruebas/arcanista_b/` (`lamina_cerca.png` junto a la hoja, `lamina_juego.png`, `antes_despues.png`,
+  `en_juego_*.png`); los cuadros de antes en `antes_cuadros/`. Pasaron tsc y t223 arcanista en el modo B (24, 0 malos).
+- Flojo: el maniquí tiene la cabeza grande (1,25) y es más corto de piernas que la hoja; el cuello alto y la runa se leen poco a tamaño de
+  juego; las mangas anchas son rígidas (al alzar el brazo se abren como campana) y al morir tendida la túnica queda como disco; con la vara
+  parada, en el rumbo `o` pasa por delante de la cara. El grimorio va a la cadera izquierda como en la hoja (el pedido decía derecha).
+- **Segunda vuelta (12 dic 2026)**, lo flojo de la primera (proporciones de muñeco, pelo de casco, cara sin rasgos, manto liso, muy oscura):
+  - **Figura** (`figura` del diseño): `piernas: [1,2, 1,2]`, `torso: 1,13` y `brazos: 1,1` alargan corriendo la rodilla, el tobillo, el pecho,
+    el cuello, el codo y la muñeca a lo largo del hueso (`estirarPiernas`), sin escalar: con `piernasK` el muslo engordaba y la bota
+    crecía. El piso baja lo que crecen (`alzaEstira`, medido en `escalar`) y la zancada se mide con ellas (zb 45,8/70 a 48,5/74,1).
+    `cabeza: 0,93`, `escalaHueso` los pies a 0,86. La figura queda unos 20 % más alta que la de antes.
+  - **Reposo** (`hornear_b.cjs`): `Idle_Loop` con los dos brazos caídos (`ARC_TORCH=1` vuelve a la mano en alto de `Idle_Torch_Loop`, que
+    en `o` se leía como un puñetazo), las piernas más juntas y los brazos pegados (`porte.quieto: { abre: -3,5, codos: -9 }`).
+  - **Cara** (`cara: 'hundida'`): la sombra de la cuenca, la ceja cobriza, el ojo gris claro y la boca (`__caraV1` la de la primera).
+  - **Manto** (`torso.manto`): `ancho 0,8` (más angosto), `hondo 0,11` y `hebras 40` (el borde deshilachado), `punta 1,7` y `cuello 0,155`.
+    Mangas a 0,78 (`figura.manga`, menos campana). Vendas grises. Ropa más larga (`jirones.largo 0,93`, `abrigo.largo 1,06`).
+  - **Color**: rampas nuevas de túnica, vestido gris más claro, lana carbón, pelo cobre (menos naranja) y piel pálida (más clara).
+  - **Equipo**: la Marca se tapa bajo placas, malla o cuero (`__marcaSiempre`); un báculo que cae se lleva como la vara del diseño (bajo y
+    adelante, `equipoParaB` copia `abre` y `adelante`): parado le cruzaba la cara en `o`.
+  - `empacar_uno.py` dejaba vacía la página del pintor en vivo (`mov/b3d/pintar_b.html`: abría para escribir antes de leer). Arreglado.
+  - Láminas en `/tmp/requiem-pruebas/arcanista_b/`: `lamina_cerca2.png`, `antes_despues2.png`, `equipo2.png`, `en_juego2_*.png` (720 de
+    día y `en_juego2_1080_*` a 1080 de noche, con `_cerca`), `vivas2.png`, `poderes2.png`.
+  - Probado: tsc, t223 arcanista en el B (24, 0 malos), t500 (actual y B), t1001, el equipo pintado con la página del pintor en vivo (6
+    conjuntos, `equipo2.png`), el arma viva en la vara, báculo, varita y cetro con fuego, escarcha, rayo, veneno y luz (la espada solo
+    fuego y escarcha: la prueba se cortó por tiempo; el efecto sale en la punta o la gema, `vivas2.png`) y seis poderes de fuego,
+    escarcha y rayo en cámara lenta (t975, salen de la mano, `poderes2.png`). Ojo: el servidor 5196 recarga la página cuando otra sesión
+    toca archivos (t870 moría a mitad); para pruebas largas, un Vite aparte con `server.watch.ignored` y `hmr: false`.
+  - Flojo: el cuello alto y la capucha caída casi no se ven de frente (las cortinas del pelo los tapan); la cola es una sola mecha gruesa
+    de espalda; la túnica es más roja y clara que la de la hoja (lo pidió el coordinador para que no se pierda de noche); con la cofia
+    del casco la cara se lee lisa; la figura es un 20 % más alta que las otras clases; nadie la jugó con manos.
+
+## La presentación del jefe de acto (12 dic 2026, rama `movimiento`)
+
+Pedido: que los siete jefes que cierran un acto se presenten como en Diablo o Souls antes de que baje el dintel.
+
+- **Qué hace** (`ui/presenta_jefe.ts`, ganchos en `main.ts`): la primera vez por sesión que despierta un jefe de acto
+  (`JEFE_CIERRA`: abadesa, rey_sin_sombra, madre_cienaga, rey_escarcha, senor_demonio, campana_ahoga, aun_saar), 2,6 s: la
+  izquierda se hunde en negro, entra su retrato pintado con un barrido de tinta de canto mordido y filo de brasa, al llegar la
+  tinta tiembla (por `acc.temblor`) y el retrato se enciende un instante (por `acc.destellos`), suben brasas, y a la derecha va
+  «Acto N», el nombre en la letra gótica (`textoGotico`, se enciende y se apaga, con una pincelada de tinta debajo) y el epíteto
+  en sangre, sobre una sombra ovalada. Suenan la campana honda (`campana`, tono 0,5) y el rugido del jefe. El mundo va casi
+  quieto el primer cuarto de segundo y después lento, volviendo a su paso al final (`ritmoMundoActo`: la lógica nunca para más
+  de 0,25 s). Un clic o una tecla la cortan (se los come, para que no caminen). El dintel espera (`dintelPausa` en
+  `forja_jefe.ts`) y baja al terminar; tampoco sale la barra clásica ni la frase del jefe colgada de la barra mientras dura.
+  Lo dibuja después del mundo y antes del HUD: botones, palanca y orbes quedan encima. En el táctil el retrato va más chico y
+  más arriba. La vieja (`presentar` de `horror.ts`) sigue para los demás jefes. **`__presentacionVieja`** vuelve a lo de antes.
+  Nada se guarda (el "una vez por sesión" vive en memoria). Ganchos: `__presentaActo`, `__presActoFijo` (fija el reloj).
+- **Epítetos nuevos** (los que el nombre no trae: la Abadesa «Guardiana del Pozo de la Brasa», Madre Ciénaga «la que guarda el
+  Vientre de Yhuantl», la Campana «la Abadesa de la Sal»): esperan que Rick los lea (`NOMBRE` en `presenta_jefe.ts`).
+- **Retratos** (`juego/public/assets/portada/jefes/<id>.webp` y la copia de la prueba en `public_prueba/mov/extra/portada/jefes/`;
+  `raizDe` de `portada.ts` ahora también manda `jefes/` a la prueba): óleo de Higgsfield (`juego/hornear/retratos_jefes_hf.py`,
+  grok-imagine 2:3, cada jefe descrito desde su diseño del catálogo) pasado a pixel por `juego/hornear/retratos_jefes.py`:
+  240 x 360, la derecha y el pie fundidos a negro, 40 colores por retrato con trama Bayer donde el tono cambia despacio, sin
+  pérdida, unos 33 KB cada uno. Se pegan a puntos enteros del aparato (x2 a 720, x3 a 1080, x2 en un teléfono de 3 puntos por
+  punto). 9 imágenes pedidas: una por jefe, una del Rey sin Sombra que se perdió por un 502 al preguntar el estado (ahora se
+  reintenta) y otra de Madre Ciénaga (la primera no tenía la cara de vieja con boca de rana; la segunda sí, con pechos de vieja
+  monstruosa al aire: mirarlo). Los originales quedan en `/tmp/requiem-pruebas/jefes_hf`.
+- **Prueba**: `node juego/herramientas/t2300_presenta_jefe.cjs <etiqueta> [pc|pc1080|movil] [zonas]` (va a cada zona, despierta al
+  jefe, captura cuadro a cuadro con el reloj fijo, corta con un clic y revisa que no salga dos veces) en
+  `/tmp/requiem-pruebas/jefes_pres/<etiqueta>/<vista>`. Pasó en pc, pc1080 y movil (y movil con `DPR=3`), t450 y t500.
+- **Flojo**: en el teléfono el retrato queda en parte bajo la misión y el registro de arriba a la izquierda (el HUD va encima a
+  propósito). El sonido es el de siempre, nadie lo oyó con la presentación. No se miró en un aparato de verdad.
+
+## El arte pintado de las clases (12 dic 2026, rama `movimiento`)
+
+Pedido: que la pantalla de crear héroe y la vigilia lleven arte de clase pintado, como las cartas de clase de los ARPG buenos, sin
+quitar el héroe de pixel junto a la fogata.
+
+- **Qué hace** (`ui/arte_clase.ts`, `laminaClase`; ganchos de una línea en `ui/seleccion.ts` y en `dibujarSeleccion` de
+  `ui/menus.ts`): una lámina de óleo pasada a pixel por clase. En PC (720 y 1080) va entera en el hueco entre la lista de clases y la
+  fogata (192 x 288 lógicos); con la pestaña Aspecto se corta un poco abajo para no pisar la llama del héroe vivo. En el teléfono
+  acostado va recortada al busto entre el héroe y la ficha (unos 115 x 104). En la vigilia de PC va arriba a la izquierda, lejos del
+  fuego y del héroe; en el teléfono no (no hay hueco). No sale si el héroe eligió el otro cuerpo (`aspecto.genero`: la pintura es la
+  de la clase). Al cambiar de clase la nueva sube de abajo hacia arriba sobre la anterior con un canto mordido de brasa a pixel de la
+  lámina y chispas (0,75 s), y una brasa corre por la escuadra de abajo; la primera vez sube de la penumbra. Respira apenas con la luz
+  de la fogata. Cuatro escuadras de latón en las esquinas y un rombo arriba, no un marco entero: los bordes de la lámina se deshacen
+  en alfa tramado. Se pega a puntos enteros del aparato: de los dos tamaños (192 x 288 y `_m` 144 x 216) va el que a un número entero
+  de puntos por pixel queda más grande sin pasarse (720: el grande x1; 1080: el `_m` x2; teléfono: el `_m` x1). **`__claseSinArte`**
+  vuelve a lo de antes. `__claseArte` dice qué se dibujó (tamaño, escala, rectángulo, avance del barrido) por pantalla.
+- **Las imágenes** (`juego/hornear/arte_clases_hf.py`, grok-imagine 2:3 de Higgsfield como los retratos de jefes; cada clase descrita
+  desde su diseño del modo B y su papel, la arcanista desde la hoja aprobada; todas con la Marca sutil en el pecho; mujeres arcanista,
+  cazadora y alquimista): 9 pedidas, una por clase y otra del monje (el primero salió de piel clara y el monje del juego es moreno).
+  Los originales quedan en `/tmp/requiem-pruebas/clases_hf`. `juego/hornear/arte_clases.py` las pasa a pixel: recorte 2:3, dos
+  tamaños, bordes en alfa de un bit tramado (Bayer), 36 colores por lámina (29 de la imagen y 7 del acento, lo más saturado: el
+  cristal, el fuego verde, la Marca, que en una sola mediana se perdían), trama solo donde el tono cambia despacio, webp sin pérdida
+  (8 a 24 KB cada una, 244 KB las 16). Salen en `juego/public/assets/portada/clases/` y en `juego/public_prueba/mov/extra/portada/clases/`
+  (`raizDe` de `portada.ts` manda `clases/` a la prueba, como `jefes/`).
+- **Prueba**: `CHROMIUM=... URL=http://127.0.0.1:5199/?modo=b node juego/herramientas/t2400_clases_arte.cjs <etiqueta> [pc,pc1080,movil]
+  [crear,vigilia]` (cada clase con clic o toque de verdad, el barrido a media subida, la pestaña Aspecto y la vigilia con tres héroes
+  cambiando de uno a otro; `BANDERAS=__claseSinArte` el antes). Capturas y láminas en `/tmp/requiem-pruebas/clases_arte/`
+  (`lamina_crear_<vista>.png`, `antes_ahora_<vista>.png`, `lamina_barrido.png`). Pasaron t1700 pc y movil (ningún mando chico), t1102
+  pc y movil (toques de 44 pt o más), t500 y tsc. Los nombres de clase del teléfono miden 43,7 pt de alto: ya era así antes.
+- **Flojo**: las pinturas no siguen el aspecto elegido (piel, pelo) ni el modo de siempre del juego (son del diseño B); con el otro
+  cuerpo la lámina se esconde. En el teléfono el busto es chico (el hueco entre el héroe y la ficha no da más). La vigilia del
+  teléfono no la lleva. Nadie la vio en un aparato de verdad, solo en Chromium de la nube.

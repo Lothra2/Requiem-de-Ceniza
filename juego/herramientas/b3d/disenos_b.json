@@ -102,39 +102,106 @@
  "arcanista": {
   "torso": {
    "tipo": "vestido",
-   "mat": "cu_tela_indigo",
-   "ribete": "cu_oro"
+   "mat": "b_tela_gris",
+   "jirones": {
+    "largo": 0.93,
+    "hondo": 0.13,
+    "agujeros": 0.02
+   },
+   "abrigo": {
+    "mat": "b_tela_buey",
+    "borde": "cu_cuero_tenido",
+    "largo": 1.06,
+    "radio": 1.14,
+    "hondo": 0.22,
+    "agujeros": 0.05,
+    "abre": [
+     0.3,
+     0.66
+    ]
+   },
+   "manto": {
+    "mat": "b_lana_carbon",
+    "borde": "cu_cuero_oscuro",
+    "runa": "cu_rayo",
+    "punta": 1.7,
+    "abre": [
+     0.3,
+     0.48
+    ],
+    "ancho": 0.8,
+    "hondo": 0.11,
+    "hebras": 40,
+    "cuello": 0.155
+   }
   },
   "pies": {
-   "tipo": "botas",
-   "mat": "cu_cuero_oscuro"
+   "tipo": "botas_altas",
+   "mat": "cu_cuero_negro"
   },
-  "cabeza": {
-   "tipo": "diadema",
-   "mat": "cu_oro",
-   "mat2": "magia"
-  },
-  "capa": {
-   "mat": "cu_tela_ciruela",
-   "largo": 0.85,
-   "ribete": "cu_oro",
-   "broche": "cu_oro"
+  "manos": {
+   "tipo": "vendas",
+   "mat": "b_tela_gris",
+   "guante": "cu_cuero_oscuro",
+   "sinDedos": 0.84,
+   "escarcha": "l",
+   "escarchaMat": "hie_escarcha"
   },
   "cinturon": {
-   "mat": "cu_tela_ciruela",
-   "hebilla": "cu_oro"
+   "mat": "cu_cuero_oscuro",
+   "correa": "cu_cuero",
+   "hebilla": "hierro_oxido",
+   "ancho": true
   },
   "prendas": [
    {
-    "tipo": "libro",
-    "mat": "cu_cuero_tenido"
+    "tipo": "grimorio",
+    "mat": "cu_cuero_tenido",
+    "herraje": "bronce",
+    "cadena": "hierro",
+    "hojas": "jf_venda_vieja"
+   },
+   {
+    "tipo": "bolsa",
+    "mat": "cu_cuero",
+    "mat2": "cu_cuero_oscuro"
    }
   ],
+  "marca": {
+   "mat": "a1_brasa",
+   "vena": "mu_brasa"
+  },
+  "peinado": "cola_baja",
+  "peinadoSi": "largo",
   "arma": {
    "tipo": "baculo",
-   "mango": "madera_vieja",
-   "gema": "magia"
-  }
+   "mango": "abo_madera_quemada",
+   "gema": "a1_brasa",
+   "cristal": true,
+   "abre": 0.35,
+   "adelante": 0.1,
+   "conEncanto": true
+  },
+  "figura": {
+   "cabeza": 0.93,
+   "ancho": 0.85,
+   "pelo": "b_pelo_cobre",
+   "peloSi": "cu_pelo_rojo",
+   "piel": "b_piel_palida",
+   "pielSi": "cu_piel_clara",
+   "piernas": [
+    1.2,
+    1.2
+   ],
+   "escalaHueso": {
+    "foot_l": 0.86,
+    "foot_r": 0.86
+   },
+   "torso": 1.13,
+   "brazos": 1.1,
+   "manga": 0.78
+  },
+  "cara": "hundida"
  },
  "cazadora": {
   "torso": {

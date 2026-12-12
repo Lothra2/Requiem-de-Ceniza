@@ -133,11 +133,11 @@ const MOV_HEROE = {
     quieto: 'Idle_Shield_Loop', caminar: 'Walk_Formal_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.33, abajo: 0.405 }, // (HB2: el tajo termina a la altura de la cadera, no doblado) (HB) la espada en alto y el tajo de frente con el escudo en guardia
     lanzar: { claves: [[0, 'R', 0], [3, 'Sword_Regular_A', 0.36], [5, 'Sword_Regular_A', 0.43, 'lin'], [8, 'Sword_Regular_A', 0.43], [11, 'R', 0]] }, // (HB) alza la espada al cielo (con Sword_Block el escudo quedaba de canto)
     herido: { herido: 'Hit_Chest' }, morir: MUERTE.atras },
-  arcanista: { porte: { '*': { cabeza: -10, codos: 4 }, atacar: { giro: 1, giroPecho: 0.5, codos: 0 } },
+  arcanista: { porte: { '*': { cabeza: -10, codos: 4 }, quieto: process.env.ARC_TORCH === '1' ? {} : { abre: -3.5, codos: -9 }, atacar: { giro: 1, giroPecho: 0.5, codos: 0 } },
     // (HB) el báculo alzado a dos manos que baja de frente (Sword_Regular_B la echaba al suelo con el vestido en disco); en el reposo
     // el báculo parado en la mano y la otra mano encendida (con Idle_Lantern_Loop el báculo le quedaba acostado sobre los hombros)
     // y corre con el paso más corto (el trote entero le abría el vestido en dos perneras y lo arrastraba en disco)
-    quieto: 'Idle_Torch_Loop', caminar: 'Walk_Formal_Loop', correr: { mezcla: [['Jog_Fwd_Loop', 0.62], ['Walk_Formal_Loop', 0.38]] }, atacar: { hachazo: 'TreeChopping_Loop', arriba: 0, abajo: 0.3 }, lanzar: [['Spell_Simple_Enter', 0.1], ['Spell_Simple_Shoot', 0, undefined, 'g'], ['Spell_Simple_Exit']],
+    quieto: process.env.ARC_TORCH === '1' ? 'Idle_Torch_Loop' : 'Idle_Loop' /* (arcanista B11, vuelta 2) los dos brazos caídos como en la hoja; ARC_TORCH=1 la mano en alto de antes */, caminar: 'Walk_Formal_Loop', correr: { mezcla: [['Jog_Fwd_Loop', 0.62], ['Walk_Formal_Loop', 0.38]] }, atacar: { hachazo: 'TreeChopping_Loop', arriba: 0, abajo: 0.3 }, lanzar: [['Spell_Simple_Enter', 0.1], ['Spell_Simple_Shoot', 0, undefined, 'g'], ['Spell_Simple_Exit']],
     estPorte: { lanzar: { pecho: -16, cabeza: -22, codos: 70, hombros: -16 } }, // (HB2) el conjuro con el cuerpo: arquea el pecho y abre los brazos
     herido: { herido: 'Hit_Head' }, morir: MUERTE.atras /* (HB) sentada con las rodillas arriba el vestido se veía como un tubo hueco */ },
   cazadora: { porte: { '*': { agacha: 4, pecho: 6, cabeza: -8 }, quieto: { agacha: 0, pecho: 4 }, correr: { pecho: 6, agacha: 0 } },
@@ -768,6 +768,8 @@ async function topePiernas(p, e, acc, lista, porte) {
   if (process.env.LOG_TOPE) console.log('   tope', e.id, acc, ws.map((x) => x.toFixed(1)).join(' '));
   return ws.map((x) => (x > 0.01 ? [R0, +x.toFixed(2)] : null));
 }
+/** (arcanista B11) la cabeza de los héroes a 1,25 (se lee a la escala del juego); el diseño puede pedir otra (`figura.cabeza`). */
+const CAB = (e) => (e.def.equipo?.figura?.cabeza ?? 1.25);
 const CABEZA_ALZA = +(process.env.CABEZA_ALZA ?? 7);
 const AGARRE_CUELGA = +(process.env.AGARRE_CUELGA ?? 0.85); // (B7: ahora apunta la hoja al piso en el mundo; `__cuelgaVieja` en la página vuelve al agarre de antes)
 /** La sangre por cuadro: al recibir un golpe, el chorro; al morir, el chorro, las heridas que se abren y el charco que crece. */
@@ -793,7 +795,7 @@ async function correr48(p, e, meta, dir, metaF, cu) {
     const f = parte === 'a' ? 0.5 : 1.5, cuadros = Array.from({ length: n }, (_, i) => entreReceta(rc.cuadros[i], rc.cuadros[n + i], f));
     const rumbos = Object.fromEntries(Array.from({ length: 16 }, (_, k) => ['@' + k + parte, k * 22.5]));
     const ag = agarreDe(e, 'correr', 2 * n);
-    const res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros, sangre: rc.sangre ? rc.sangre.slice(0, n) : null, rumbos, medios: 0, porte: rc.porte, acc: 'correr', escala: rc.escala, tam: rc.tam, ss: 3, zoom: ZOOM, cabeza: 1.25, joroba: Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: rc.est ? rc.est.slice(0, n) : undefined, tensa: rc.tensa ? rc.tensa.slice(0, n) : null, agarre: ag ? ag.slice(0, n) : null, clonarMezcla: esB5(e), relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro' });
+    const res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros, sangre: rc.sangre ? rc.sangre.slice(0, n) : null, rumbos, medios: 0, porte: rc.porte, acc: 'correr', escala: rc.escala, tam: rc.tam, ss: 3, zoom: ZOOM, cabeza: CAB(e), joroba: Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: rc.est ? rc.est.slice(0, n) : undefined, tensa: rc.tensa ? rc.tensa.slice(0, n) : null, agarre: ag ? ag.slice(0, n) : null, clonarMezcla: esB5(e), relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro' });
     for (const k of Object.keys(rumbos)) delete fr[k];
     res.forEach((c) => { const i = (fr[c.dir] ??= []).length; const fn = `correr_${c.dir}_${i}.png`; if (c.png) fs.writeFileSync(path.join(dir, fn), Buffer.from(c.png.split(',')[1], 'base64'));
       for (const [suf, u] of [['_n', c.rel], ['_h', c.alt]]) { const g = path.join(dir, fn.replace(/\.png$/, suf + '.png')); if (c.png && u) fs.writeFileSync(g, Buffer.from(u.split(',')[1], 'base64')); else if (fs.existsSync(g)) fs.unlinkSync(g); }
@@ -875,12 +877,12 @@ async function hornear(p, e, durs) {
       console.log('  ', e.id, 'paso corto', JSON.stringify(meta.correrCorto), 'ciclo', (zw / 16 / velCorrer(e.id)).toFixed(2) + ' s');
       if (w) { estAcc = conP(w); if (meta.zb?.correr && z0 > 0) meta.zb.correr = +(meta.zb.correr * zw / z0).toFixed(2); } }
     for (let intento = 0; intento < 3; intento++) {
-      res = await p.evaluate((pd) => window.__cuadros(pd), { luzMorir: acc === 'morir' && process.env.MUERTE_B9 !== '1' ? LUZ_MORIR[e.id] : undefined, cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? 1.25 : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estAcc, tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length), clonarMezcla: esB5(e), medirAlas: process.env.MEDIR_ALAS === '1', medirManos: process.env.MEDIR_MANOS === '1', relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined, ...luzJ });
+      res = await p.evaluate((pd) => window.__cuadros(pd), { luzMorir: acc === 'morir' && process.env.MUERTE_B9 !== '1' ? LUZ_MORIR[e.id] : undefined, cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? CAB(e) : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estAcc, tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length), clonarMezcla: esB5(e), medirAlas: process.env.MEDIR_ALAS === '1', medirManos: process.env.MEDIR_MANOS === '1', relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined, ...luzJ });
       if (!res.some((c) => c.toca)) break; tam = Math.ceil(tam * 1.4 / 2) * 2;
     }
     if (process.env.MEDIR_MANOS === '1') for (const c of res) if (c.manos && (c.dir === 'se' || c.dir === 's')) console.log('  MANOS', e.id, acc, c.dir, JSON.stringify(c.manos), 'mano/rodilla', ((c.manos.mano_r - c.manos.pie) / Math.max(1e-3, c.manos.rodilla - c.manos.pie)).toFixed(2)); // (hornear2) Ozmaren: a qué altura llegan las manos
     // la receta: lo mismo que se le pidió a la página, para que el juego repinte al héroe con su equipo y su aspecto (pintor_b.ts)
-    if (e.heroe) { meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, medios: fino ? n : 0, rumbos: Object.fromEntries(Object.keys(dirs0).map((d) => [d, RUMBO[d]])), sangre: sangreDe(acc, lista.length, e), est: estDe(e, acc, lista.length) || (acc === 'morir' ? lista.map((_, i) => ({ u: i / Math.max(1, lista.length - 1) })) : undefined), tensa: tensaDe(e, acc, lista.length), porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: 1.25 }; }
+    if (e.heroe) { meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, medios: fino ? n : 0, rumbos: Object.fromEntries(Object.keys(dirs0).map((d) => [d, RUMBO[d]])), sangre: sangreDe(acc, lista.length, e), est: estDe(e, acc, lista.length) || (acc === 'morir' ? lista.map((_, i) => ({ u: i / Math.max(1, lista.length - 1) })) : undefined), tensa: tensaDe(e, acc, lista.length), porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: CAB(e) }; }
     const fr = {};
     if (acc === 'caminar' || acc === 'correr') { meta.pies = meta.pies || {}; meta.pies[acc] = res.filter((c) => c.dir === Object.keys(dirs0)[0]).map((c) => c.pies); }
     res.forEach((c) => { const k = (fr[c.dir] ??= []).length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); // (relieve: los gemelos _n y _h del cuadro)
@@ -892,9 +894,9 @@ async function hornear(p, e, durs) {
   if (e.heroe && process.env.CERCA !== '0') for (const [acc, z] of [['muneco14', 1.4], ['muneco21', 2.1], ['muneco26', 2.6]]) {
     if (meta.acc[acc] && !process.env.FORZAR && !ACCS_SOLO) continue; if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
     const n = 8, lista = await cuadrosDe(p, e, 'quieto', n, durs), dirs = acc === 'muneco26' ? ['so', 's'] : ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'];
-    const res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, rumbos: Object.fromEntries(dirs.map((d) => [d, RUMBO[d]])), porte: mov.porte, acc: 'quieto', escala, tam: Math.ceil(220 * z / 2) * 2, ss: 3, zoom: z, cabeza: 1.25 });
+    const res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, rumbos: Object.fromEntries(dirs.map((d) => [d, RUMBO[d]])), porte: mov.porte, acc: 'quieto', escala, tam: Math.ceil(220 * z / 2) * 2, ss: 3, zoom: z, cabeza: CAB(e) });
     const fr = {}; res.forEach((c) => { const k = (fr[c.dir] ??= []).length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); fr[c.dir].push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
-    meta.acc[acc] = fr; meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, rumbos: Object.fromEntries(dirs.map((d) => [d, RUMBO[d]])), porte: mov.porte, acc: 'quieto', escala, tam: Math.ceil(220 * z / 2) * 2, zoom: z, cabeza: 1.25 }; fs.writeFileSync(metaF, JSON.stringify(meta));
+    meta.acc[acc] = fr; meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, rumbos: Object.fromEntries(dirs.map((d) => [d, RUMBO[d]])), porte: mov.porte, acc: 'quieto', escala, tam: Math.ceil(220 * z / 2) * 2, zoom: z, cabeza: CAB(e) }; fs.writeFileSync(metaF, JSON.stringify(meta));
   }
   return r;
 }

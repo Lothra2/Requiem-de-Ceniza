@@ -417,6 +417,12 @@ export function equipoParaB(h: DatosHeroe): Equipo {
     if (out.izq?.tipo === 'rodela') out.izq = { ...out.izq, tipo: 'escudo_rodela' };
   }
   if (out.cabeza?.icono) out.cabeza = cabezaB(out.cabeza);
+  // (arcanista B11) la vara del diseño se queda si el arma de salida solo lleva un encanto (el fuego o la escarcha los pinta el juego sobre
+  // su tramo vivo); con otra arma, la que lleva. Solo el diseño que lo pide (`arma.conEncanto`); `__varaSinEncanto` lo de antes
+  if (dis.arma?.conEncanto && vis.arma && sal.arma && !(globalThis as any).__varaSinEncanto) { const sin = (a: any) => { const { encanto, ...r } = a; return canon(r); };
+    if (sin(vis.arma) === sin(sal.arma)) out.arma = vis.arma.encanto ? { ...dis.arma, encanto: vis.arma.encanto } : dis.arma; }
+  // (arcanista B11, vuelta 2) otro báculo se lleva igual que la vara del diseño (bajo y adelante): parado le pasaba por delante de la cara
+  if (dis.arma?.conEncanto && out.arma?.tipo === 'baculo' && out.arma !== dis.arma && !(globalThis as any).__varaSinEncanto) out.arma = { ...out.arma, abre: dis.arma.abre, adelante: dis.arma.adelante };
   return out;
 }
 /** El equipo que se dibuja: en el modo B el de equipoParaB, si no el visual de siempre. */

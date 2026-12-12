@@ -417,6 +417,10 @@ export function equipoParaB(h: DatosHeroe): Equipo {
     if (out.izq?.tipo === 'rodela') out.izq = { ...out.izq, tipo: 'escudo_rodela' };
   }
   if (out.cabeza?.icono) out.cabeza = cabezaB(out.cabeza);
+  // (12 dic) el hierro oxidado del botín (la espada corta, el hacha de mano, el puñal...) en el 3D del B es toda la rampa parda de
+  // `hierro_oxido` y la hoja se leía como un palo de madera: va el hierro viejo (gris con lo hondo tibio) y el filo de acero.
+  // `__espadaBVieja` lo de antes
+  if (/oxido/.test(out.arma?.mat ?? '') && !(globalThis as any).__espadaBVieja) out.arma = { ...out.arma, mat: 'b_hierro_viejo', filoMat: 'acero' };
   // (arcanista B11) la vara del diseño se queda si el arma de salida solo lleva un encanto (el fuego o la escarcha los pinta el juego sobre
   // su tramo vivo); con otra arma, la que lleva. Solo el diseño que lo pide (`arma.conEncanto`); `__varaSinEncanto` lo de antes
   if (dis.arma?.conEncanto && vis.arma && sal.arma && !(globalThis as any).__varaSinEncanto) { const sin = (a: any) => { const { encanto, ...r } = a; return canon(r); };

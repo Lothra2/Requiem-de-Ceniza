@@ -4,7 +4,7 @@ puntos enteros. Correr: python3 juego/hornear/cargas.py (unos segundos)."""
 from PIL import Image
 import numpy as np, os
 R = os.path.join(os.path.dirname(__file__), '..', 'public', 'assets', 'portada')
-W, H, N = 400, 225, 32
+W, H, N = 400, 225, 48
 B = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 - 0.47
 for n in range(1, 8):
     im = Image.open(os.path.join(R, 'cartas', f'acto_{n}.webp')).convert('RGB')

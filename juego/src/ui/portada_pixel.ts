@@ -128,7 +128,7 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
   // en el teléfono (acostado el lienzo mide unos 1082 x 500) a 1 punto la escena se veía chica y con media escena de más a
   // los lados: se acerca hasta ver unos 900 x 420 (como la vista de diseño). El navegador ya agranda el lienzo por un
   // número no entero en el teléfono, así que acá no se pierde la nitidez que sí se cuida en el PC (que sigue entero).
-  const zf = E.tactil && !(window as any).__portadaLejos ? Math.max(1, Math.min(DW / s / 900, DH / s / 420)) : 1;
+  const zf = E.tactil && !(window as any).__portadaLejos ? Math.max(1, (window as any).__portadaCortada ? Math.min(DW / s / 900, DH / s / 420) : Math.min(DW / s / 1000, DH / s / 500)) : 1;
   const sf = s * zf;
   const Wl = Math.ceil(DW / sf), Hl = Math.min(esc.h, Math.ceil(DH / sf));
   if (!lz) { lz = document.createElement('canvas'); g = lz.getContext('2d')!; }
@@ -138,8 +138,19 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
   const dt = tPrev < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, t - tPrev)); tPrev = t;
   // dónde mira: en horizontal el medio de la vista de diseño, en vertical (teléfono parado) la catedral
   const vertical = DH > DW, F = esc.foco;
-  const x0 = Math.round(Math.min(esc.w - Wl, Math.max(0, (vertical ? F[2] : F[0]) - Wl / 2)));
-  const y0 = Math.round(Math.min(esc.h - Hl, Math.max(0, F[1] - Hl / 2)));
+  // (12 dic 2026, Rick: "en la portada se está cortando la catedral") con la vista de 960 x 540 (1080, 1920 x 1200, iPad,
+  // teléfono) el medio de la escena dejaba la catedral cortada a la derecha y la aguja arriba: la cámara se corre lo justo
+  // para que entre entera de lado (24 de aire) y, de alto, la aguja manda si entra la puerta; si no, la puerta.
+  // `__portadaCortada` lo de antes.
+  const Cc = esc.catedral, cortada = (window as any).__portadaCortada;
+  let cx0 = (vertical ? F[2] : F[0]) - Wl / 2, cy0 = F[1] - Hl / 2;
+  if (!cortada && Cc && !vertical) {
+    cx0 = Math.max(cx0, Cc.x + Cc.w + 24 - Wl);
+    const arriba = Cc.y - 10, puerta = (Cc.puerta?.[1] ?? Cc.y + Cc.h) + 40;
+    cy0 = puerta - arriba <= Hl ? Math.min(cy0, arriba) : Math.max(arriba, puerta - Hl);
+  }
+  const x0 = Math.round(Math.min(esc.w - Wl, Math.max(0, cx0)));
+  const y0 = Math.round(Math.min(esc.h - Hl, Math.max(0, cy0)));
   // la cámara: el ratón la corre un poco (suave) y respira despacio
   const mx = E.x / Math.max(1, W) - 0.5, my = E.y / Math.max(1, H) - 0.5;
   camX += ((Number.isFinite(mx) ? mx : 0) * 2 * 16 + Math.sin(t * 2 * Math.PI / 52) * 6 - camX) * Math.min(1, dt * 2.2);

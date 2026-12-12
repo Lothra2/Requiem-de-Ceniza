@@ -48,9 +48,14 @@ function vistaPorOmision() {
   if (vistaGuardada || w.__zoomMovilViejo || w.__primeros10Viejo) return;
   const tactil = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   if (tactil && Math.min(window.innerWidth, window.innerHeight) < 600) vista = 2;
+  // (12 dic 2026, Rick: "no veo nada como Diablo 2") en el PC el héroe medía unos 45 puntos de pantalla a 720 y a 1080: en
+  // Diablo 2 ocupa cerca de un octavo del alto. Sin vista guardada el PC arranca en "Cerca" y, en pantallas de 900 o más de
+  // alto, a tantos puntos por punto como pida un octavo del alto (3 a 1080, 4 a 1440). `__zoomPcViejo` lo de antes.
+  else if (!tactil && !w.__zoomPcViejo) { vista = 1; pcCerca = true; }
 }
+let pcCerca = false;
 export const vistaActual = () => vista;
-export function fijarVista(v: number) { vistaGuardada = true; vista = Math.max(0, Math.min(2, v | 0)); ajustar(); }
+export function fijarVista(v: number) { vistaGuardada = true; pcCerca = false; vista = Math.max(0, Math.min(2, v | 0)); ajustar(); }
 let vistaMirada = false;
 export function ajustar() {
   leerSeguro();
@@ -103,7 +108,7 @@ export function ajustar() {
   // con más mundo. Antes era 2 como mínimo: a 1920 × 1080 el mundo salía duplicado y con Windows al 125 %, borroso. La
   // barra y los menús van a una escala que se lea (1,5 a 1080: unos 720 de alto lógico). Rick, 18 nov 2026.
   if (!tactilL && ww >= wh && dh >= 900 && !(window as unknown as { __sinNativo?: boolean }).__sinNativo) {
-    const s = Math.max(1, Math.min(2.2, dh / 720)), T = [1, 2, 3][vista] ?? 1;
+    const s = Math.max(1, Math.min(2.2, dh / 720)), T = pcCerca && vista === 1 ? Math.max(2, Math.round(dh / 360)) : [1, 2, 3][vista] ?? 1;
     // (con el HUD forjado el ancho no se corta en 1600: en 2560 × 1080 quedaba una franja negra a la derecha)
     W = hudForja() ? Math.round(dw / s) : Math.min(1600, Math.round(dw / s)); H = Math.round(dh / s);
     RES = dh / H; ZM = T / RES;

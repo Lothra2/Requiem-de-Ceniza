@@ -5,7 +5,7 @@ import { esOlvido, esCirio, reinicioViejo, prepararVitDon, sumarVitDon } from '.
 import { tituloDe, nombreConTitulo } from '../juego/titulos';
 import { iconoPintado } from './iconos_hab';
 import { ctx, W, H, E, RES, pulso, ESCALA, hudForja } from '../nucleo/lienzo';
-import { barraJefeForja } from './forja_jefe';
+import { barraJefeForja, dintelPausa } from './forja_jefe';
 import { espacio } from './hud_forja';
 import { mensajesForja, alternarRegistro } from './registro';
 import { iconoPixel } from './forja_habilidad';
@@ -451,7 +451,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
   if (hudForja()) { const e = espacio(), wl = (320 * e.D) / RES, tac = E.tactil && !hud.forjaMsg, rj = tac ? rectJefeTactil(wl, 10) : null;
     dintel = barraJefeForja(j, performance.now() / 1000, rj ? rj[0] + rj[2] / 2 : W / 2, rj ? Math.max(0, rj[1] - 6) : 0, rj ? rj[2] : wl); if (dintel) hud.jefe = dintel; }
   if (j.jefe && !j.jefe.muerto) {
-    if (!dintel) {
+    if (!dintel && !dintelPausa.on) { // (mientras dura la presentación del jefe de acto no hay barra: baja después)
     const k = Math.round((j.jefe.vida / j.jefe.vidaMax) * 100);
     const c = cacheRaster(`jefe${j.jefe.id}_${k}_${IDI}`, () => barraJefe(TT(j.jefe!.nombre), k / 100));
     if (E.tactil) { const r = rectJefeTactil(c.width, c.height); ctx.drawImage(c, r[0], r[1], r[2], r[3]); hud.jefe = r; }
@@ -459,7 +459,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
     }
     // lo que dice el jefe: debajo de su barra, con fondo oscuro (encima del cuerpo no se leía)
     const habla = (j.jefe as any).habla as string | undefined;
-    if (habla) {
+    if (habla && hud.jefe && !dintelPausa.on) { // (sin barra todavía, la presentación del jefe de acto, no hay dónde colgarla)
       const [bx, by, bw, bh] = hud.jefe!, tam = E.tactil ? 13 : 14, lin = envolver(habla, Math.min(W - 40, Math.max(bw, 420)), tam).slice(0, 3);
       const anchoC = Math.max(...lin.map((l) => ancho(l, tam))) + 28, alto = lin.length * tam * 1.35 + 12, x0 = bx + bw / 2 - anchoC / 2, y0 = by + bh + 6;
       ctx.save(); ctx.fillStyle = 'rgba(8,5,4,0.78)'; ctx.fillRect(x0, y0, anchoC, alto); ctx.strokeStyle = 'rgba(160,90,50,0.6)'; ctx.strokeRect(x0 + 0.5, y0 + 0.5, anchoC - 1, alto - 1); ctx.restore();

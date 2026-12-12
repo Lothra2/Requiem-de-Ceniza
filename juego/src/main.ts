@@ -47,11 +47,16 @@ import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
 import { panoramicaActiva, dibujarMundo, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
 import { vinetaSangre, dibujarPresentacion, dibujarCaida, DUR_PRESENTA } from './ui/horror';
+import { dibujarPresentaActo, cortarPresentaActo, ritmoMundoActo, presentacionVieja, retratoJefe, DUR_PRES_ACTO } from './ui/presenta_jefe';
+import { dintelPausa } from './ui/forja_jefe';
 import { prepararPortada, esperarPortada, reiniciarPortada, durForjaTitulo, tituloFijo } from './ui/portada';
 import { miedoPaso } from './juego/miedo';
 import { dibujarMiedo } from './render/miedo';
 /** Presentación del jefe en curso (cámara lenta y nombre grande). */
 let presenta: { m: Monstruo; t: number } | null = null;
+/** La presentación del jefe de acto (retrato, nombre y epíteto, ui/presenta_jefe.ts): una vez por sesión por jefe. */
+let presentaActo: { m: Monstruo; t: number; acto: number } | null = null;
+const presentadosSesion = new Set<string>();
 /** La muerte del jefe que cierra el acto: cámara lenta sobre el cuerpo y después la cinemática. */
 let caida: { m: Monstruo | null; t: number; acto: number; despues: () => void } | null = null;
 let cine: { clave: string; acto: number; t: number; despues: () => void } | null = null;
@@ -784,7 +789,7 @@ function procesarEventos(jj: Juego) {
     if (e.tipo === 'viajar') zonaPendiente = { id: e.dato, entrada: 'viaje' };
     else if (e.tipo === 'salir') { guardar(); Sonido.musica('menu'); estado = 'seleccion'; j = null; cargarPartidas(); return; }
     else if (e.tipo === 'opciones') { opcionesDesde = 'juego'; estado = 'opciones'; ui.izq = null; reiniciarOpciones(); }
-    else if (e.tipo === 'presentar') { presenta = { m: e.dato, t: 0 }; Sonido.efecto('rugido_jefe' as any, { vol: 0.9 }); }
+    else if (e.tipo === 'presentar') { if (!presentacionVieja() && JEFE_CIERRA[e.dato?.def?.id]) continue; presenta = { m: e.dato, t: 0 }; Sonido.efecto('rugido_jefe' as any, { vol: 0.9 }); }
     else if (e.tipo === 'mision') { const m = MISIONES.find((q) => q.id === e.dato); if (m) { if ((m as any).alMatar && !(globalThis as any).__favoresViejos) msg(jj, (m as any).alMatar, '#ffc070'); msg(jj, [`Misión cumplida: ${m.nombre[0]}. Vuelve al campamento.`, `Quest fulfilled: ${m.nombre[1]}. Return to camp.`], '#80ff80'); Sonido.efecto('mision'); } }
     else if (e.tipo === 'jefe_muerto' && JEFE_CIERRA[e.dato]) {
       // el jefe que cierra el acto: cámara lenta sobre su caída, la cinemática y después lo de siempre
@@ -1076,9 +1081,25 @@ function paso(dt: number) {
       opcionesRender.idi = IDI;
       const pausa = ui.izq === 'menu' || ui.confirmar || libroAbierto() || panoramicaActiva();
       // presentación de un jefe: el mundo va en cámara lenta y la cámara lo mira
+      // el jefe de acto que despierta por primera vez en la sesión: su retrato, su nombre y su epíteto, y recién después el dintel
+      if (!presentacionVieja()) {
+        const zj = ZONAS[jj.zona.id]?.jefe; if (zj && JEFE_CIERRA[zj]) retratoJefe(zj); // (el retrato baja al entrar a su zona)
+        const jf = jj.jefe;
+        if (!presentaActo && !caida && !cine && jf && !jf.muerto && !jj.heroe.muerto && JEFE_CIERRA[jf.def.id] && !presentadosSesion.has(jf.def.id)) {
+          presentadosSesion.add(jf.def.id); presentaActo = { m: jf, t: 0, acto: JEFE_CIERRA[jf.def.id] }; presenta = null;
+          Sonido.efecto('campana' as any, { vol: 0.9, tono: 0.5 }); Sonido.efecto('rugido_jefe' as any, { vol: 0.85 });
+        }
+        if (presentaActo) {
+          { const fij = (window as any).__presActoFijo; if (typeof fij === 'number') presentaActo.t = fij; else presentaActo.t += dt; } foco.x = presentaActo.m.x; foco.y = presentaActo.m.y; foco.k = Math.min(1, presentaActo.t / 0.4, Math.max(0, (DUR_PRES_ACTO - presentaActo.t) / 0.5));
+          if (presentaActo.t > 0.2 && cortarPresentaActo()) presentaActo.t = Math.max(presentaActo.t, DUR_PRES_ACTO - 0.3);
+          if (presentaActo.t >= DUR_PRES_ACTO || presentaActo.m.muerto) { presentaActo = null; foco.k = 0; }
+        }
+      } else presentaActo = null;
+      dintelPausa.on = !!presentaActo;
+      (window as any).__presentaActo = presentaActo ? { id: presentaActo.m.def.id, t: presentaActo.t } : null;
       if (presenta) { presenta.t += dt; foco.x = presenta.m.x; foco.y = presenta.m.y; foco.k = Math.min(1, presenta.t / 0.6, Math.max(0, (DUR_PRESENTA - presenta.t) / 0.6)); if (presenta.t >= DUR_PRESENTA || presenta.m.muerto) { presenta = null; foco.k = 0; } }
       if (caida) { caida.t += dt; if (caida.m) { foco.x = caida.m.x; foco.y = caida.m.y; } foco.k = Math.min(1, caida.t / 0.4); if (caida.t >= DUR_CAIDA) { const c = caida; caida = null; foco.k = 0; empezarCine(c.acto, c.despues); } }
-      const dtMundo = presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
+      const dtMundo = presentaActo ? dt * ritmoMundoActo(presentaActo.t) : presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
       if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
       // (30 nov 2026) los íconos 3D de lo que lleva y de lo nuevo de la tienda se pintan antes, de a uno y con calma; en el táctil el frasco del cinturón apunta solo
       try { tiro.tactil = E.tactil; if (jj.t - preIconosT > 2 || preIconosT > jj.t) { preIconosT = jj.t; precalentarHeroe(jj); } pasoPrecalentar(jj.zona.tipo === 'pueblo' || !!ui.izq || !!ui.der); } catch { /* nada */ }
@@ -1096,6 +1117,7 @@ function paso(dt: number) {
         Sonido.dronJefe(jf ? Math.max(0.3, 1 - dist(jf.x, jf.y, jj.heroe.x, jj.heroe.y) / 20) : 0);
       }
       if (presenta) dibujarPresentacion(presenta.m, presenta.t);
+      if (presentaActo) dibujarPresentaActo(presentaActo.m, presentaActo.acto, presentaActo.t, E.tactil);
       if (caida) dibujarCaida(caida.m, caida.t, DUR_CAIDA);
       if (entreActoPendiente && ui.izq !== 'dialogo') { empezarEntreacto(entreActoPendiente); entreActoPendiente = 0; }
       etiquetasBotin(jj);

@@ -38,6 +38,8 @@ function cadena(D: number): HTMLCanvasElement {
   cadenaCv = aumentar(rasterACanvas(tl.hornear({ sombraMundo: 0 }).r), D); cadenaD = D; return cadenaCv;
 }
 
+/** Mientras dura la presentación del jefe de acto el dintel espera arriba; al terminar baja (ui/presenta_jefe.ts). */
+export const dintelPausa = { on: false };
 const est = { id: -1, nombre: '', k: 1, tras: 1, trasT: 0, entro: -9, cayo: -9, sac: 0, t: 0, cx: 0, top: 0, w: 0 };
 /**
  * Dibuja el dintel del jefe (o su caída, si acaba de morir). cx, top y maxW en puntos lógicos. Devuelve el rectángulo
@@ -45,6 +47,7 @@ const est = { id: -1, nombre: '', k: 1, tras: 1, trasT: 0, entro: -9, cayo: -9, 
  */
 export function barraJefeForja(j: Juego, t: number, cx: number, top: number, maxW: number): Rect | null {
   const jf = j.jefe && !j.jefe.muerto ? j.jefe : null, dt = cl(t - est.t, 0, 0.1); est.t = t;
+  if (dintelPausa.on && jf) { est.id = -1; return null; }
   if (jf) {
     if (est.id !== jf.id) { est.id = jf.id; est.entro = t; est.k = est.tras = jf.vida / jf.vidaMax; est.sac = 0; }
     est.nombre = TT(jf.nombre) || TT(jf.def.nombre); est.cayo = -9;

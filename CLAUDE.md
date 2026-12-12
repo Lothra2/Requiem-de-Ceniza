@@ -6035,6 +6035,25 @@ por parámetro del diseño: las otras 7 clases y los monstruos salen igual; `__a
     sobre la cabeza. Probado con t870 en el B (vara de diseño y báculo con fuego, escarcha y rayo: el efecto en el cristal o la gema,
     `vivas3.png`) y equipo de báculo+casco y espada+placas (`equipo3.png`). Error que salió y se arregló: con un encanto la vara del diseño
     también recibía `bajar` y su tramo vivo quedaba en la mano.
+- **Cuarta vuelta (12 dic 2026)**, el báculo alto y el cuello (pedido del coordinador; ojo: en la hoja la vara es corta y va hacia abajo
+  con el cristal al pie, el pedido fue un báculo más alto que ella):
+  - **Báculo** (`arma.alta`, `largoVara 2,15`, `bajoVara -0,92`, `abre 0`, `adelante 0,32`): casi vertical al costado, el pie a 2,5
+    unidades del piso como mucho (medido en todos los cuadros con `MEDIR_VARA=1 hornear_b.cjs`), el cristal por encima de la cabeza, el
+    asta 1,45 veces más gruesa, el regatón de hierro, el nudo, garras más largas y el cristal grande con su astilla y su núcleo de fuego.
+    El tramo vivo va en [0,88, 1] del largo (el fuego, la escarcha y el rayo del arma viva en el cristal). `__varaV3` en la página la vara
+    de antes (con los números viejos del diseño).
+  - **Al lanzar y en el gesto el báculo se queda parado** en el mundo, inclinado hacia afuera del hombro (`H.arma.parada` y `agarrarAsta`
+    en pintar_b.html, con el `agarre` que da `agarreDe` en hornear_b.cjs y que ahora va también en la receta): con el puño del conjuro
+    barría como una pértiga de dos metros. `VARA_LANZA=0` al hornear y `__varaBarre` en la página lo de antes; en el juego
+    `pintor_b.ts` pasa el `agarre` de la receta al pintor en vivo (`__agarreRecetaViejo` lo de antes). Lo mismo para un báculo que cae.
+  - **Cuello** (`manto.cuelloVuelo 0,13`, `cuelloLado 0,13`, `cuelloAbre 0,55`, `cuello 0,1`, `cuelloAtras -0,09`): más alto a los lados
+    y abierto hacia afuera, sale de detrás de las cortinas del pelo, con las solapas y el canto de adelante de cuero. `__cuelloV3` el de
+    antes. Más alto atrás y con el canto claro alrededor se leía como un halo o unos auriculares.
+  - **`poses_poder.json` ya no trae a la arcanista**: tenía sus recetas de atacar y lanzar viejas (cabeza 1,25, `Idle_Torch_Loop`) y
+    `poses_b.ts` repintaba en vivo el lanzar del héroe de salida con ellas encima de lo horneado. Lo horneado ya tiene las poses del
+    PODER_B. La copia de antes en `/tmp/requiem-pruebas/baculo_b/atlas_antes/`.
+  - Láminas en `/tmp/requiem-pruebas/baculo_b/` (`lamina_antes_ahora.png` junto a la hoja, `lamina_cuello.png`, `juego/lamina_juego_*.png`,
+    `vivas_v4.png`). Pasaron tsc, t500, t440, t223 arcanista (24, 0 malos) en el B y t870 (diseño, báculo y varita).
 
 ## La presentación del jefe de acto (12 dic 2026, rama `movimiento`)
 

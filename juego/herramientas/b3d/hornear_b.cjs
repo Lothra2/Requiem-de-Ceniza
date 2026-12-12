@@ -722,6 +722,9 @@ function tensaDe(e, acc, n) {
  *  pie va parada a lo largo del brazo y en el hachazo quedaba apuntando al cielo justo en el tajo). */
 function agarreDe(e, acc, n) {
   const a = tipoArma(e.def.equipo || {});
+  // (arcanista, vuelta 4) el báculo alto de diseño (`arma.alta`) al lanzar y en el gesto se queda parado en el mundo (agarrarAsta en pintar_b.html) y vuelve a
+  // parado: parado y con el brazo adelante barría como una pértiga de dos metros. `VARA_LANZA=0` lo de antes.
+  if (/baculo/.test(a) && (acc === 'lanzar' || acc === 'gesto') && e.heroe && DISENO[e.id]?.arma?.alta && process.env.VARA_LANZA !== '0') return Array.from({ length: n }, (_, i) => Math.min(suave(i / Math.max(1, n - 1) / 0.12), 1 - suave((i / Math.max(1, n - 1) - 0.8) / 0.2)));
   if ((!PULIDO.has(e.id) && !((e.def.cuerpo || {}).hojaAlta && process.env.CAL_B8 !== '1')) || /nada|garras|puno|arco|ballesta/.test(a)) return null; // (B9) hojaAlta: la hoja alzada también en los jefes
   const asta = /baculo|lanza|alabarda|guadana/.test(a), u = (i) => i / Math.max(1, n - 1);
   if (asta) { if (acc !== 'atacar' || !tramosDe(e, acc).hachazo) return null;
@@ -877,12 +880,14 @@ async function hornear(p, e, durs) {
       console.log('  ', e.id, 'paso corto', JSON.stringify(meta.correrCorto), 'ciclo', (zw / 16 / velCorrer(e.id)).toFixed(2) + ' s');
       if (w) { estAcc = conP(w); if (meta.zb?.correr && z0 > 0) meta.zb.correr = +(meta.zb.correr * zw / z0).toFixed(2); } }
     for (let intento = 0; intento < 3; intento++) {
+      if (process.env.MEDIR_VARA) await p.evaluate(() => { window.__varaPies = []; });
       res = await p.evaluate((pd) => window.__cuadros(pd), { luzMorir: acc === 'morir' && process.env.MUERTE_B9 !== '1' ? LUZ_MORIR[e.id] : undefined, cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? CAB(e) : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estAcc, tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length), clonarMezcla: esB5(e), medirAlas: process.env.MEDIR_ALAS === '1', medirManos: process.env.MEDIR_MANOS === '1', relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined, ...luzJ });
+      if (process.env.MEDIR_VARA) { const vp = await p.evaluate(() => window.__varaPies); const m = vp.reduce((a, r) => (r[2] < a[2] ? r : a), [0, 0, 9]); console.log('vara', e.id, acc, 'pie más bajo', JSON.stringify(m), 'de', vp.length); }
       if (!res.some((c) => c.toca)) break; tam = Math.ceil(tam * 1.4 / 2) * 2;
     }
     if (process.env.MEDIR_MANOS === '1') for (const c of res) if (c.manos && (c.dir === 'se' || c.dir === 's')) console.log('  MANOS', e.id, acc, c.dir, JSON.stringify(c.manos), 'mano/rodilla', ((c.manos.mano_r - c.manos.pie) / Math.max(1e-3, c.manos.rodilla - c.manos.pie)).toFixed(2)); // (hornear2) Ozmaren: a qué altura llegan las manos
     // la receta: lo mismo que se le pidió a la página, para que el juego repinte al héroe con su equipo y su aspecto (pintor_b.ts)
-    if (e.heroe) { meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, medios: fino ? n : 0, rumbos: Object.fromEntries(Object.keys(dirs0).map((d) => [d, RUMBO[d]])), sangre: sangreDe(acc, lista.length, e), est: estDe(e, acc, lista.length) || (acc === 'morir' ? lista.map((_, i) => ({ u: i / Math.max(1, lista.length - 1) })) : undefined), tensa: tensaDe(e, acc, lista.length), porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: CAB(e) }; }
+    if (e.heroe) { meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, medios: fino ? n : 0, rumbos: Object.fromEntries(Object.keys(dirs0).map((d) => [d, RUMBO[d]])), sangre: sangreDe(acc, lista.length, e), est: estDe(e, acc, lista.length) || (acc === 'morir' ? lista.map((_, i) => ({ u: i / Math.max(1, lista.length - 1) })) : undefined), tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length) || undefined /* (arcanista, vuelta 4) el báculo parado al lanzar, también en vivo */, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: CAB(e) }; }
     const fr = {};
     if (acc === 'caminar' || acc === 'correr') { meta.pies = meta.pies || {}; meta.pies[acc] = res.filter((c) => c.dir === Object.keys(dirs0)[0]).map((c) => c.pies); }
     res.forEach((c) => { const k = (fr[c.dir] ??= []).length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); // (relieve: los gemelos _n y _h del cuadro)

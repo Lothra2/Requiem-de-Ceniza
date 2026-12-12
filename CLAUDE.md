@@ -6142,3 +6142,51 @@ tomas del motor que funcionan.
   `__introSinLaminas`), capturas en `/tmp/requiem-pruebas/intro_laminas/flujo/<vista>`. Las láminas por toma con
   `LAMINA=1 SOLO=lamina_1,... t1401_intro.cjs` (en `/tmp/requiem-pruebas/intro2/lam_<vista>`, copias en
   `/tmp/requiem-pruebas/intro_laminas/lamina_<vista>.png`).
+
+## El héroe que se lee y la luz que no quema (12 dic 2026, rama `movimiento`)
+
+Rick jugando el B en PC: con 6 a 9 enemigos encima el héroe se perdía en la pila ("el enemigo que tapa" lo volvía una mancha) y las
+fogatas y braseros reventaban a blanco con todo alrededor pardo parejo. Todo es de lo que se ve; nada se guarda. No toca
+`src/engine/gotico` (nadie se repinta).
+
+- **El héroe que se lee** (`render/heroe_legible.ts`, ganchos de una línea en `dibujarEnt0` de escena.ts y en `recolectar` de
+  luces.ts; **`__heroeLegibleViejo`** vuelve a todo lo de antes). `necesidad` (0 a 1, suavizada: entra en 0,2 s y se va en 0,8) sale de
+  cuántos enemigos tiene a 2,6 casillas (desde 2) o de si uno lo tapó en el cuadro anterior; en el pueblo y muerto, 0.
+  - El enemigo que tapa se aclara a 0,78 como mucho (antes la caja entera a 0,4) y, después de pintarlo, el cuerpo del héroe se
+    vuelve a pegar encima a 0,3 a 0,65 recortado a la caja de ese enemigo (`fantasmaHeroe`): el héroe asoma por su silueta.
+  - Un canto de luz fría de un punto en el borde de arriba de la silueta (`cantoHeroe`, a 0,5 x necesidad, y sobre el fantasma). Con
+    los costados se leía como contorno de interfaz: solo arriba. Se arma una vez por cuadro del sprite y se guarda (96 como mucho).
+  - Una luz chica en el pecho (`id: 'cuerpo'`, blanca, radio 58, k 0,15 + 0,55 x necesidad): en Clásica abre un hueco de
+    `kHeroe x k`, en la luz avanzada y en Cine alumbra como la antorcha.
+  - El aro de los pies, una elipse fría de un punto a 0,38 x necesidad, debajo del cuerpo.
+- **La luz que no quema** (dibujarLuz en escena.ts, `sombras` en luces.ts, los shaders de luz_gpu.ts; **`__luzQuemaViejo`** vuelve a
+  lo de antes). Clásica: el tinte de los fuegos se mezcla en `screen` (frena al acercarse al blanco) en vez de `lighter`; el hueco de
+  los fuegos cae más rápido (`SPR_HUECO_FUEGO`: entero hasta el 12 %, 0,4 a la mitad, 0,12 al 80 %) con el centro más abierto
+  (0,94 en vez de 0,85) y el tinte va concentrado (`sprTinteFuego`: alfa (1 − t)³ desde el 10 %, a 1,4 de fuerza; el de siempre iba
+  del color al negro transparente). Luz avanzada: lo que suman las luces entra con hombro de película (`base + h·(1 − e^(−extra/h))`,
+  h = 0,9 − base: lo que ya era claro no se toca y nada que encienda una luz pasa de 0,9) y cae más rápido (exponente 2,5 en vez de
+  2); el resplandor en `screen`. Las sombras que echa un fuego pesan 1,45 x su fuerza (antes 1,1) con tope 0,9 (antes 0,82).
+- **Prueba**: `CHROMIUM=... URL="http://127.0.0.1:5199/?modo=b" node juego/herramientas/t3400_legible.cjs <etiqueta> [pc|pc1080]
+  [pelea,fuego,costo]` (antes y ahora en la misma sesión y el mismo sitio, con el mundo quieto por `__camaraLenta`; `VIEJAS=` otras
+  banderas, `VUELTAS=` del costo) y `python3 juego/herramientas/t3400_legible.py <etiqueta> [vista]`. PELEA: 8 zombis encima del
+  berserker en el medio de un claro de a1_paramo de día (oscuridad 0,25) y de noche (0,85) y en a1_cripta; "visto" son los puntos que
+  cambian entre la foto con el héroe y sin su cuerpo (`__sinCuerpoHeroe`) y "legible" eso sobre lo mismo sin zombis. FUEGO: el héroe a
+  3 casillas de la fogata de bandidos del páramo (noche), la fogata del Refugio y un brasero de huesos de la cripta, en Clásica y con
+  la luz avanzada forzada (`__lab.on`); "quemado" son los puntos con los tres canales en 245 o más. Láminas (antes arriba) en
+  `/tmp/requiem-pruebas/legible/final2_pelea_{pc,pc1080}.png` y `final_fuego_{clasica,avanzada}_{pc,pc1080}.png`.
+- **Medidas** (12 dic, nube). Legible, antes y ahora (720 | 1080): páramo de día 0,87 a 0,93 | 0,95 a 1,05, de noche 1,03 a 1,24 |
+  0,87 a 1,17, cripta 0,80 a 0,93 | 0,68 a 0,80 (más de 1 es el canto y la luz del pecho, que no están sin zombis); el contraste
+  medio de lo que se ve del héroe sube 4 a 6 puntos en todas. Quemado cerca del fuego (720 | 1080), Clásica: páramo 0 a 0 | 0,01 a
+  0, Refugio 0,04 a 0 | 0,08 a 0, cripta 0,22 a 0,09 | 0 a 0 %; luz avanzada: páramo 0,01 a 0 | 1,17 a 0, Refugio 0,18 a 0 | 0,32 a
+  0, cripta 2,11 a 0 | 0 a 0 % (en otra corrida 5,3 a 0); el p99 del brillo junto al fuego en la avanzada 236 a 249 baja a 201 a
+  228. Claroscuro: la relación entre el brillo junto al fuego y lo lejano (Clásica, 720) páramo 1,56 a 1,88, Refugio 1,58 a 1,79,
+  cripta 2,47 a 2,94. Costo (1080, 8 vueltas alternadas, 8 zombis encima de noche): lo del héroe 0,07 a 0,09 ms de JS por cuadro
+  (mediana) con picos de hasta 2 ms en una ventana suelta (es pegar un lienzo, que vacía lo pendiente del cuadro: en la nube ese
+  costo cae donde toque); la fase del mundo 32,2 a 32,9 de mediana y en otra tanda 31,0 a 27,8: dentro del ruido. La luz no suma
+  llamadas (una luz más, `screen` en vez de `lighter`).
+- Pasaron tsc, t440, t450, t500, t223 arcanista (24, 0 malos) y t2300 pc (todo bien).
+- **Flojo**: nada se miró con una tarjeta de verdad ni a velocidad real con las manos; en la nube la luz avanzada corre por
+  SwiftShader y se forzó. El canto y el fantasma se notan sobre todo de cerca: a 720 son de un punto. El hito y las casas de los
+  claros abren su ventana de lo alto encima y el fantasma se suma a esa ventana (no se probó a fondo). Con el héroe pegado a la
+  fogata el núcleo de la llama sigue siendo blanco (es el sprite del fuego, no la luz). Las sombras de los cuerpos desde el fuego
+  pesan más pero en las láminas se notan poco. El canto es de un color (frío) para todas las clases.

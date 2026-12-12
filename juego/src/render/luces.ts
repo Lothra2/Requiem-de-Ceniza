@@ -22,6 +22,7 @@ const luzDe = (id: string): any => (id.startsWith('pfx:') ? efectoPfx(id.slice(4
 import { pulsosOzmaren, lucesSuelo } from './fuego_especial';
 import { luzViva } from './arma_viva';
 import { luzMarca, antorchaMuerte } from './heroe_vivo';
+import { legibleViejo, necesidad } from './heroe_legible';
 import { pulsoLuz } from '../../../src/engine/gotico/fuego_doom';
 import { luzCombustion } from './poderes_vivos';
 import { HABILIDADES } from '../datos/clases';
@@ -98,6 +99,8 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   const cine = (j as any).lucesCine as { x: number; y: number; z: number; r: number; c: [number, number, number]; k: number; id?: string; sinSombra?: boolean }[] | undefined;
   if (cine) for (const l of cine) { const [lx, ly] = aPant(l.x, l.y); if (l.k > 0.01 && dentro(lx, ly, l.r)) L.push({ x: lx, y: ly, h: l.z, r: l.r, c: l.c, k: l.k, id: l.id, sinSombra: l.sinSombra, prio: 0 }); }
   if (!(j as any).sinAntorcha) L.push({ x: hx + dvx * 20, y: hy + dvy * 14, h: 55, r: rLuz, c: [255, 210, 150], k: antorchaMuerte(j), de: h, blanca: true, sinSombra: true });
+  // (12 dic, render/heroe_legible.ts: la antorcha un poco más en su propio cuerpo, más cuanto más apretada la pelea; `__heroeLegibleViejo`)
+  if (!(j as any).sinAntorcha && !h.muerto && !legibleViejo() && z.tipo !== 'pueblo') { const kc = 0.15 + 0.55 * necesidad(); L.push({ id: 'cuerpo', x: hx, y: hy, h: 48, r: 58, c: [255, 210, 150], k: kc, de: h, blanca: true, sinSombra: true, cuerpo: true } as Luz); }
   // (héroe vivo: la Marca sigue encendida en el caído, render/heroe_vivo.ts)
   { const lm = luzMarca(); if (lm) { L.push({ id: 'marca', x: lm.x, y: lm.y, h: 8, r: 130, c: [255, 110, 40], k: 0.85 * lm.k, sinSombra: true, prio: 0 }); } }
   if (h.c.vivo) {
@@ -474,7 +477,8 @@ export function sombras(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: nu
     if (i.d < 6) continue;
     const id = i.l.id ?? 'anon';
     vistos.add(id);
-    const len = Math.max(0.45, Math.min(2.2, (i.d / i.l.h) * 0.95)), a = Math.min(1, 1.1 * i.f);
+    // (12 dic, claroscuro: la sombra que echa un fuego pesa más, para que se lea sobre el piso que ese fuego alumbra; `__luzQuemaViejo`)
+    const len = Math.max(0.45, Math.min(2.2, (i.d / i.l.h) * 0.95)), a = Math.min(1, ((window as any).__luzQuemaViejo || i.l.blanca ? 1.1 : 1.45) * i.f);
     const gx = i.gx / i.d, gy = i.gy / i.d;
     const v = est.s.get(id);
     if (!v) est.s.set(id, { gx, gy, len, a: a * kk });
@@ -499,7 +503,8 @@ export function sombras(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: nu
   const lejos = Math.hypot(px - W / 2, py - H * 0.45) > 320;
   if ((lejos || gastoSombras > 150) && !grande && e.tipo !== 'heroe') { const s0 = lista[0]; dibujarSombra(ctx, q, px, py, esc, s0.gx, s0.gy, s0.len, Math.min(0.72, s0.a), 1); gastoSombras += 1; return; }
   const usar = grande ? lista.slice(0, 2) : lista;
-  for (const s of usar) dibujarSombra(ctx, q, px, py, esc, s.gx, s.gy, s.len, Math.min(0.82, s.a * norm), grande ? 1 : 3);
+  const tope = (window as any).__luzQuemaViejo ? 0.82 : 0.9;
+  for (const s of usar) dibujarSombra(ctx, q, px, py, esc, s.gx, s.gy, s.len, Math.min(tope, s.a * norm), grande ? 1 : 3);
   gastoSombras += usar.length * (grande ? 1 : 3);
 }
 

@@ -1,0 +1,106 @@
+// El héroe que se lee en la pelea (12 dic 2026, rama `movimiento`). Rick jugando el B en PC: con 6 a 9 enemigos encima el héroe se
+// perdía en la pila y el "enemigo que tapa" (la caja entera del monstruo a 0,4) lo volvía una mancha. En Diablo 2 al héroe lo encuentras
+// siempre de un vistazo. Cuatro cosas chicas, solo de lo que se ve, que crecen con lo apretado de la pelea (`necesidad`, 0 a 1):
+//  - el enemigo que tapa casi no se aclara (0,78 en vez de 0,4) y lo que deja ver al héroe es su SILUETA: después de pintar ese
+//    enemigo, el cuerpo del héroe se vuelve a pegar encima a media fuerza, recortado a la caja del enemigo (`fantasmaHeroe`);
+//  - un canto de luz fría muy fino en el borde de arriba de la silueta (luna a contraluz), solo tapado o rodeado (`cantoHeroe`),
+//    también sobre el fantasma (con los costados se leía como un contorno de interfaz);
+//  - la antorcha del héroe un poco más en su propio cuerpo (una luz chica en el pecho, ver luces.ts y dibujarLuz);
+//  - el aro de los pies apenas marcado en pelea (`aroHeroe`, debajo del cuerpo: lo de delante lo tapa).
+// Nada se guarda. `__heroeLegibleViejo` vuelve a todo lo de antes (la caja a 0,4, sin canto, sin luz en el pecho, sin aro).
+import type { Cuadro } from '../motor/assets';
+import type { Juego } from '../juego/mundo';
+
+export const legibleViejo = () => !!(window as any).__heroeLegibleViejo;
+let nec = 0, tNec = 0, tapadoAhora = 0, tapadoAntes = 0;
+let visto: { q: Cuadro; px: number; py: number; esc: number } | null = null;
+/** Lo apretado de la pelea alrededor del héroe, suavizado (0 nada, 1 rodeado o tapado). */
+export const necesidad = () => (legibleViejo() ? 0 : nec);
+const costo = { ms: 0, cuadros: 0, rim: 0, fan: 0, msRim: 0, msFan: 0 };
+/** (pruebas) lo que cuesta todo esto, en ms de JS por cuadro desde la última lectura. */
+(window as any).__legible = () => { const n = Math.max(1, costo.cuadros), r = { nec, tapado: tapadoAntes, msCuadro: costo.ms / n, rim: costo.rim / n, fan: costo.fan / n, msRim: costo.msRim / n, msFan: costo.msFan / n }; for (const k in costo) (costo as any)[k] = 0; return r; };
+
+/** Al empezar el cuadro: cuántos enemigos tiene encima y si alguno lo tapó en el cuadro anterior. */
+export function medirNecesidad(j: Juego) {
+  const t0 = performance.now(); costo.cuadros++;
+  visto = null; tapadoAntes = tapadoAhora; tapadoAhora = 0;
+  const ahora = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, ahora - tNec)); tNec = ahora;
+  const h = j.heroe; let n = 0;
+  if (!h.muerto && j.zona.tipo !== 'pueblo') for (const m of j.monstruos) { if (m.muerto || (m as any).dueno) continue; const d = Math.abs(m.x - h.x) + Math.abs(m.y - h.y); if (d < 3.4 && Math.hypot(m.x - h.x, m.y - h.y) < 2.6) n++; }
+  const meta = h.muerto ? 0 : Math.max(Math.min(1, Math.max(0, (n - 1) / 4)), tapadoAntes);
+  // entra rápido (0,2 s) y se va despacio (0,8 s): el canto no titila cuando un cuerpo entra y sale del corro
+  nec += (meta - nec) * Math.min(1, dt / (meta > nec ? 0.2 : 0.8));
+  costo.ms += performance.now() - t0;
+}
+
+/** El enemigo que tapa al héroe: cuánto se aclara (1 nada). `dx` es la distancia en pantalla entre los dos. */
+export function alfaTapa(dx: number): number {
+  const f = Math.min(1, dx / 34) ** 2;
+  if (legibleViejo()) return 0.4 + 0.6 * f;
+  tapadoAhora = Math.max(tapadoAhora, 1 - f);
+  return 0.78 + 0.22 * f;
+}
+
+/** El aro de los pies en pelea: una elipse fría de un punto, apenas (debajo del cuerpo). */
+export function aroHeroe(ctx: CanvasRenderingContext2D, px: number, py: number, esc: number) {
+  const k = necesidad(); if (k < 0.05) return;
+  const t0 = performance.now();
+  const rr = 13 * Math.max(0.8, esc);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(150,185,235,${0.38 * k})`; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(Math.round(px) + 0.5, Math.round(py) + 0.5, rr * 0.95, rr * 0.45, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  costo.ms += performance.now() - t0;
+}
+
+/** El canto frío del héroe (el borde de arriba de la silueta), armado una vez por cuadro del sprite (se reusa mientras el cuadro
+ * no cambia: el héroe cambia de cuadro unas 10 veces por segundo) y pegado sumado a la fuerza `a`. */
+// (uno por cuadro del héroe, guardados: los ciclos de golpe y de reposo se repiten y así un canto recién armado no se vuelve a copiar
+//  en cada cuadro. Como mucho 96, unos 5 MB)
+const rims = new Map<string, HTMLCanvasElement | null>(); const idsImg = new WeakMap<object, number>(); let nImg = 0;
+function rimDe(q: Cuadro, s: number): HTMLCanvasElement | null {
+  const im = q.img; if (!im) return null;
+  let ii = idsImg.get(im as object); if (ii === undefined) idsImg.set(im as object, ii = ++nImg);
+  const clave = `${ii}|${q.x}|${q.y}|${q.w}|${q.h}|${s}`;
+  const ya = rims.get(clave); if (ya !== undefined) { rims.delete(clave); rims.set(clave, ya); return ya; }
+  const t0 = performance.now(); costo.rim++;
+  // (de un solo lienzo: la silueta fría y le resta ella misma corrida hacia abajo; queda el canto que mira arriba. Los costados se
+  //  probaron a 0,3 y costaban el doble sin que se notaran)
+  let cv: HTMLCanvasElement | null = document.createElement('canvas'); cv.width = q.w; cv.height = q.h; const r = cv.getContext('2d')!;
+  try { r.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); r.globalCompositeOperation = 'source-in'; r.fillStyle = 'rgb(150,190,255)'; r.fillRect(0, 0, q.w, q.h);
+    r.globalCompositeOperation = 'destination-out'; r.drawImage(im, q.x, q.y, q.w, q.h, 0, s, q.w, q.h); r.globalCompositeOperation = 'source-over'; } catch { cv = null; }
+  rims.set(clave, cv); if (rims.size > 96) rims.delete(rims.keys().next().value!);
+  costo.msRim += performance.now() - t0;
+  return cv;
+}
+function canto(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number, esc: number, a: number) {
+  if (a < 0.02) return;
+  const s = Math.max(1, Math.round(1 / Math.max(0.35, esc))), cv = rimDe(q, s); if (!cv) return;
+  const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a;
+  ctx.drawImage(cv, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc);
+  ctx.restore(); ctx.imageSmoothingEnabled = su;
+}
+
+/** Después de pintar el cuerpo del héroe: anota dónde quedó (para el fantasma) y le pone el canto si hace falta. */
+export function cantoHeroe(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number, esc: number) {
+  if (legibleViejo()) return;
+  visto = { q, px, py, esc };
+  const t0 = performance.now(); canto(ctx, q, px, py, esc, 0.5 * nec); costo.ms += performance.now() - t0;
+}
+
+/** Después de pintar un enemigo que tapa al héroe: el héroe asoma por su silueta (no por la caja), recortado al cuerpo del enemigo. */
+export function fantasmaHeroe(ctx: CanvasRenderingContext2D, qm: Cuadro, mx: number, my: number, mesc: number, dx: number) {
+  if (legibleViejo() || !visto) return;
+  const g = 1 - Math.min(1, dx / 34) ** 2; if (g < 0.05) return;
+  const { q, px, py, esc } = visto, t0 = performance.now(), im = q.img; if (!im) return;
+  // (sin recorte de lienzo, que es caro: solo el pedazo del cuadro del héroe que cae dentro de la caja del enemigo, a puntos del sprite)
+  const x0 = px - q.ax * esc, y0 = py - q.ay * esc;
+  const ax = Math.max(0, Math.floor((mx - qm.ax * mesc - x0) / esc)), ay = Math.max(0, Math.floor((my - qm.ay * mesc - y0) / esc));
+  const bx = Math.min(q.w, Math.ceil((mx + (qm.w - qm.ax) * mesc - x0) / esc)), by = Math.min(q.h, Math.ceil((my + (qm.h - qm.ay) * mesc - y0) / esc));
+  if (bx <= ax || by <= ay) return;
+  const w = bx - ax, h = by - ay, dX = x0 + ax * esc, dY = y0 + ay * esc;
+  const su = ctx.imageSmoothingEnabled, ga = ctx.globalAlpha, gc = ctx.globalCompositeOperation; ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = 0.65 * (0.45 + 0.55 * g); try { ctx.drawImage(im, q.x + ax, q.y + ay, w, h, esc === 1 ? Math.round(dX) : dX, esc === 1 ? Math.round(dY) : dY, w * esc, h * esc); } catch { /* (cuadro soltado) */ }
+  const s = Math.max(1, Math.round(1 / Math.max(0.35, esc))), a = (0.2 + 0.3 * nec) * (0.45 + 0.55 * g), cv = a >= 0.02 ? rimDe(q, s) : null;
+  if (cv) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.drawImage(cv, ax, ay, w, h, dX, dY, w * esc, h * esc); }
+  ctx.globalAlpha = ga; ctx.globalCompositeOperation = gc; ctx.imageSmoothingEnabled = su;
+  costo.ms += performance.now() - t0; costo.fan++; costo.msFan += performance.now() - t0;
+}

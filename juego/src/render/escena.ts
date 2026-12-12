@@ -110,6 +110,7 @@ import('../mundo/suelo_sprite.json').then((m) => fijarSuelo((m as any).default ?
 const enTiras = { has: (o: object) => !!(o as any)._tiras };
 import { luzMonumento, PIEZA_MONUMENTO } from '../mundo/monumentos';
 import { recolectar, sombras, reflejos, luces, destello, destelloColor, luzFuerte } from './luces';
+import { medirNecesidad, alfaTapa, aroHeroe, cantoHeroe, fantasmaHeroe } from './heroe_legible';
 
 export const cam = { x: 0, y: 0 };
 /** Hacia dónde mira la cámara además del héroe (presentación de un jefe): k de 0 a 1. */
@@ -410,7 +411,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   { const w = window as any; if (w.__camFija) { if (!w.__camFijaXY) w.__camFijaXY = [cam.x, cam.y]; cam.x = w.__camFijaXY[0]; cam.y = w.__camFijaXY[1]; } else if (w.__camFijaXY) w.__camFijaXY = null; }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   picksAnt = picks; picks = []; vivasMonstruo = 0;
-  prepararFuegos(j, dt, aPant, W, H); seguirSuelo(j, dt); seguirPoderes(j); seguirPresencias(j); dtCuadro = dt; heroeDibujo = j.heroe; claridadPfx(j.zona.oscuridad);
+  prepararFuegos(j, dt, aPant, W, H); seguirSuelo(j, dt); seguirPoderes(j); seguirPresencias(j); dtCuadro = dt; heroeDibujo = j.heroe; medirNecesidad(j); claridadPfx(j.zona.oscuridad);
   colorBruma = '96,100,108'; anclasCuadro = []; esAncla = new Set(z.salidas.flatMap((sa) => sa.piezas ?? []));
   recolectar(j, tiempo, aPant, W, H);
   // explorar
@@ -1599,6 +1600,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   const esc = vf && vf.cuerpo ? ESC_FORMA[vf.cuerpo] * vf.k : vf && vf.u < 1 ? (e.escala ?? 1) * vf.k : e.escala;
 
   if (!e.muerto) sombras(ctx, e, q, px, py, esc);
+  if (e.tipo === 'heroe' && !e.muerto && !camCine.on) aroHeroe(ctx, px, py, esc ?? 1); // (el héroe que se lee, render/heroe_legible.ts)
   // los aliados llevan un aro en los pies (Thor dorado, invocados verdes): de noche un lobo enemigo se confundía con Thor
   // (en las cinemáticas no va nada de la interfaz: ni el aro de los invocados ni el de Thor, ni las auras)
   if (!e.muerto && (e as any).dueno && !camCine.on) {
@@ -1640,10 +1642,11 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (rv !== undefined && j.t >= rv) return;
   const consume = !!(e as any).consume, fv0 = !!(window as any).__festinViejo, hin = rv !== undefined ? Math.max(0, Math.min(1, 1 - (rv - j.t) / (consume ? (fv0 ? 0.32 : 0.65) : 0.18))) : 0;
   // el enemigo que queda delante del héroe y lo tapa se vuelve medio transparente: antes no veías tu propio golpe
-  let tapa = 1;
+  // (12 dic, render/heroe_legible.ts: casi no se aclara y el héroe asoma por su silueta, no por la caja; `__heroeLegibleViejo` lo de antes)
+  let tapa = 1, tapaDx = -1;
   if (e.tipo === 'monstruo' && !e.muerto && !(e as any).dueno && heroeDibujo && e.x + e.y > heroeDibujo.x + heroeDibujo.y) {
     const [hx, hy] = aPant(heroeDibujo.x, heroeDibujo.y), dx = Math.abs(px - hx);
-    if (dx < 34 && py - hy < 62 && py - hy > -6) tapa = 0.4 + 0.6 * Math.min(1, dx / 34) ** 2;
+    if (dx < 34 && py - hy < 62 && py - hy > -6) { tapa = alfaTapa(dx); tapaDx = dx; }
   }
   // el canto del cuerpo con una mejora puesta: la silueta de su color corrida un punto a cada lado, detrás del cuerpo
   if (e.tipo === 'heroe' && !e.muerto) { const rim = rimHeroe(j); if (rim && rim[1] > 0.03) { const sl = siluetaCuadro(q, `rgb(${rim[0][0]},${rim[0][1]},${rim[0][2]})`);
@@ -1714,7 +1717,9 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   }
   if (alfaM * tapa < 1) ctx.globalAlpha = 1;
   if (ok && !e.muerto && !(window as any).__sinReflejos) reflejos(ctx, e, q, px, py, esc);
+  if (ok && tapaDx >= 0) fantasmaHeroe(ctx, q, px, py, esc ?? 1, tapaDx);
   if (ok && e.tipo === 'heroe') dibujarHeroeVivo(ctx, j, e, q, px, py, esc, tiempo);
+  if (ok && e.tipo === 'heroe' && !e.muerto && !camCine.on) cantoHeroe(ctx, q, px, py, esc ?? 1);
   // (los primeros 10 minutos: cuánto mide el héroe en el mundo visible, para las pruebas; alto del cuerpo en puntos del mundo)
   if (ok && e.tipo === 'heroe' && !camCine.on) (window as any).__heroeDib = { alto: altoCabeza(q, q) * (esc ?? 1), px, py };
   if (ok && fEl > 0) dibujarElectro(ctx, e.id, q, px, py, esc, fEl, j.t);
@@ -1868,7 +1873,20 @@ function dibujarPortal(j: Juego, t: number) {
 }
 
 const SPR_HUECO = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; const g = x.createRadialGradient(64, 64, 64 * 0.15, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.6, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c; })();
+// (12 dic, la luz que no quema: el hueco de los fuegos cae más rápido hacia lo oscuro: el centro abierto, la mitad del radio ya en
+//  penumbra y el borde en negro. Claroscuro en vez del disco pardo parejo. `__luzQuemaViejo` vuelve al de siempre)
+const SPR_HUECO_FUEGO = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.12, 'rgba(0,0,0,1)'); g.addColorStop(0.32, 'rgba(0,0,0,0.78)'); g.addColorStop(0.55, 'rgba(0,0,0,0.4)'); g.addColorStop(0.8, 'rgba(0,0,0,0.12)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c; })();
 const sprTintes = new Map<string, HTMLCanvasElement>();
+/** (12 dic) El tinte de un fuego con la luz juntada cerca de la llama (cae rápido): el color se queda en lo que el fuego alumbra de verdad. */
+const sprTintesF = new Map<string, HTMLCanvasElement>();
+function sprTinteFuego(col: string): HTMLCanvasElement {
+  let c = sprTintesF.get(col);
+  if (!c) { c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(col); const k = m ? `${m[1]},${m[2]},${m[3]}` : '255,160,80';
+    // (lo que aporta cae como (1 − t)³ desde un centro entero hasta el 10 %: el de siempre iba del color al negro transparente, (1 − t)²)
+    for (let t = 0; t <= 1.0001; t += 0.1) g.addColorStop(Math.min(1, t), `rgba(${k},${(t < 0.1 ? 1 : ((1 - t) / 0.9) ** 3).toFixed(3)})`);
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); sprTintesF.set(col, c); if (sprTintesF.size > 200) sprTintesF.delete(sprTintesF.keys().next().value!); }
+  return c;
+}
 function sprTinte(col: string): HTMLCanvasElement {
   let c = sprTintes.get(col);
   if (!c) { c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); sprTintes.set(col, c); if (sprTintes.size > 200) sprTintes.delete(sprTintes.keys().next().value!); }
@@ -1931,8 +1949,9 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
   lctx.globalCompositeOperation = 'destination-out';
   bctx.clearRect(0, 0, W, H);
   // degradados pintados una vez y escalados: mucho más baratos que crear uno por luz y por cuadro
-  const hueco = (x: number, y: number, r: number, k = 1) => { lctx.globalAlpha = Math.min(1, k); lctx.drawImage(SPR_HUECO, x - r, y - r, r * 2, r * 2); lctx.globalAlpha = 1; };
-  const tinte = (x: number, y: number, r: number, c: string, a: number) => { bctx.globalAlpha = a; bctx.drawImage(sprTinte(c), x - r, y - r, r * 2, r * 2); bctx.globalAlpha = 1; };
+  const fuegoNuevo = !(window as any).__luzQuemaViejo;
+  const hueco = (x: number, y: number, r: number, k = 1, spr: HTMLCanvasElement = SPR_HUECO) => { lctx.globalAlpha = Math.min(1, k); lctx.drawImage(spr, x - r, y - r, r * 2, r * 2); lctx.globalAlpha = 1; };
+  const tinte = (x: number, y: number, r: number, c: string, a: number) => { bctx.globalAlpha = Math.min(1, fuegoNuevo ? a * 1.4 : a); bctx.drawImage(fuegoNuevo ? sprTinteFuego(c) : sprTinte(c), x - r, y - r, r * 2, r * 2); bctx.globalAlpha = 1; };
   // clave baja: la antorcha del héroe ya no abre la oscuridad del todo (el misterio vuelve); en el pueblo casi no hay
   // oscuridad y en las mazmorras más negras se deja un poco más para que el héroe no se pierda. Su radio no cambia
   const kHeroe = z.tipo === 'pueblo' ? 0.75 : z.oscuridad >= 0.9 ? 0.6 : 0.52;
@@ -1947,7 +1966,7 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
       if (ts.length) { const key = [...new Set(ts.map((T) => piezaId(T.o)))].sort((a, b) => a - b).join(','); let g = tapadas.get(key); if (!g) tapadas.set(key, g = { ts: [], ls: [] });
         for (const T of ts) if (!g.ts.includes(T)) g.ts.push(T);
         g.ls.push({ x: l.x, y: l.y, cy, r: l.r, c: l.c, kh: Math.min(0.85, 0.5 + l.k * 0.4), kt: Math.min(0.5, 0.18 + l.k * 0.28) * ((l as any).de === j.heroe && !(window as any).__tinteHeroeFuerte ? 0.3 : 1), ty: l.y - Math.min(30, l.h * 0.3), rt: l.r * 0.85 }); continue; } }
-    hueco(l.x, cy, l.r, l.blanca ? kHeroe : Math.min(0.85, 0.5 + l.k * 0.4));
+    hueco(l.x, cy, l.r, l.blanca ? kHeroe * ((l as any).cuerpo ? l.k : 1) : fuegoNuevo ? Math.min(0.94, 0.55 + l.k * 0.45) : Math.min(0.85, 0.5 + l.k * 0.4), !l.blanca && fuegoNuevo ? SPR_HUECO_FUEGO : SPR_HUECO);
     // (4 dic) la luz que lleva el héroe encima (la del arma viva en la mano, el aura legendaria) tiñe el piso, no a él: sumada entera
     // sobre su cuerpo, el oro blanco y la placa clara salían lilas (el rayo) o rosados (la sangre) y no se parecían al muñeco.
     // `__tinteHeroeFuerte` lo de antes
@@ -1962,7 +1981,10 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
   if (tapadas.size && (window as any).__luzBench) { const { c } = lienzoTrabajo(W, H); const tb = reloj(); for (const g of tapadas.values()) for (const l of g.ls) { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = Math.min(1, l.kh); c.drawImage(SPR_HUECO, l.x - l.r, l.cy - l.r, l.r * 2, l.r * 2); c.globalCompositeOperation = 'source-over'; c.globalAlpha = l.kt; c.drawImage(sprTinte(`rgb(${l.c[0]},${l.c[1]},${l.c[2]})`), l.x - l.rt, l.ty - l.rt, l.rt * 2, l.rt * 2); } c.globalAlpha = 1; costo(tb, 'luzBase'); }
   ctx.drawImage(luz, 0, 0);
   // (de día el piso ya es claro: el tinte de las luces sumado entero lo quemaba a blanco, así que baja con la claridad)
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (window as any).__sinBrillo ? 0 : 0.45 + 0.55 * Math.min(1, z.oscuridad / 0.6); ctx.drawImage(brillo, 0, 0); ctx.globalAlpha = 1;
+  // (12 dic, la luz que no quema: el tinte de los fuegos se mezcla en 'screen', que nunca pasa del blanco y frena al acercarse (un techo
+  //  suave, como el hombro de una película), en vez de sumarse entero ('lighter'), que quemaba a blanco lo claro junto al fuego.
+  //  `__luzQuemaViejo` lo de antes)
+  ctx.save(); ctx.globalCompositeOperation = fuegoNuevo ? 'screen' : 'lighter'; ctx.globalAlpha = (window as any).__sinBrillo ? 0 : 0.45 + 0.55 * Math.min(1, z.oscuridad / 0.6); ctx.drawImage(brillo, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
   if (destello > 0.02) { ctx.globalAlpha = destello * 0.16 * acc.destellos * (0.2 + 0.8 * nochePfx()); ctx.fillStyle = `rgb(${destelloColor[0]},${destelloColor[1]},${destelloColor[2]})`; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
   }

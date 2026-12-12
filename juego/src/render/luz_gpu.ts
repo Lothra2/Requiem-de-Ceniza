@@ -79,7 +79,7 @@ in vec2 p; out vec2 uv; void main() { uv = p * 0.5 + 0.5; gl_Position = vec4(p, 
 const MAXL = 48;
 const FS_LUZ = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o;
-uniform sampler2D tC, tN, tA; uniform vec2 res; uniform int nl; uniform vec4 lp[${MAXL}]; uniform vec4 lc[${MAXL}]; uniform float fuerza, zpx;
+uniform sampler2D tC, tN, tA; uniform vec2 res; uniform int nl; uniform vec4 lp[${MAXL}]; uniform vec4 lc[${MAXL}]; uniform float fuerza, zpx, nuevo;
 void main() {
   vec2 st = vec2(uv.x, 1.0 - uv.y);
   vec4 C = texture(tC, st), N = texture(tN, st), A = texture(tA, st);
@@ -96,7 +96,7 @@ void main() {
     vec3 L = vec3(lp[i].x, lp[i].y * 2.0, lp[i].z * 1.15);
     vec3 d = L - P;
     float ds = length(vec2(d.x, d.y * 0.5)), r = lp[i].w;
-    float att = pow(max(0.0, 1.0 - ds / r), 2.0);
+    float att = pow(max(0.0, 1.0 - ds / r), mix(2.0, 2.5, nuevo)); // (12 dic: cae más rápido hacia lo oscuro)
     if (att <= 0.0) continue;
     float dif = dot(nf, normalize(d));
     // lo que mira al fuego se enciende de su color; lo que le da la espalda se hunde en gris (sin teñirse)
@@ -111,6 +111,10 @@ void main() {
   acc = acc / (1.0 + acc * 0.9);
   float tope = A.b > 0.5 ? 0.12 : 0.62; // (el héroe: la luz de atrás casi no lo hunde)
   vec3 lit = C.rgb * (1.0 + acc * 1.7 * fuerza) * (1.0 - min(tope, sombra * 0.6 * fuerza)) + acc * C.rgb * 0.35 * fuerza;
+  // (12 dic, la luz que no quema: lo que SUMAN las luces entra con hombro, como una película: casi entero en lo oscuro y frenando al
+  //  acercarse a 0,9; lo que ya era claro en el dibujo no se toca. Antes C x 2,9 recortaba a blanco cuerpos y piso junto al fuego)
+  if (nuevo > 0.5) { vec3 base = C.rgb * (1.0 - min(tope, sombra * 0.6 * fuerza)); vec3 ex = max(lit - base, vec3(0.0)); vec3 hol = max(vec3(0.9) - base, vec3(0.0001));
+    lit = base + hol * (vec3(1.0) - exp(-ex / hol)); }
   o = vec4(lit, 1.0);
 }`;
 const FS_BRILLO = `#version 300 es
@@ -134,8 +138,9 @@ void main() {
   o = vec4(s, 1.0);
 }`;
 const FS_FIN = `#version 300 es
-precision highp float; in vec2 uv; out vec4 o; uniform sampler2D t, b; uniform float kb;
-void main() { vec3 c = texture(t, uv).rgb + texture(b, uv).rgb * kb; o = vec4(c, 1.0); }`;
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D t, b; uniform float kb, nuevo;
+// (12 dic: el resplandor en 'screen' con el hombro, no sumado: no lleva a blanco lo que ya brilla)
+void main() { vec3 c0 = texture(t, uv).rgb, bl = texture(b, uv).rgb * kb; vec3 c = nuevo > 0.5 ? vec3(1.0) - (vec3(1.0) - c0) * (vec3(1.0) - min(bl, vec3(0.85))) : c0 + bl; o = vec4(c, 1.0); }`;
 
 function prog(fs: string): WebGLProgram {
   const g = gl!, sh = (t: number, s: string) => { const x = g.createShader(t)!; g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(x) ?? 'shader'); return x; };
@@ -188,14 +193,14 @@ export function aplicarLuzGPU(c: CanvasRenderingContext2D, luces: LuzLab[], tr: 
   const ls = luces.map((l) => ({ l, x: tr.a * l.x + tr.c * l.y + tr.e, y: tr.b * l.x + tr.d * l.y + tr.f, r: l.r * k * 1.35 }))
     .filter((q) => q.x > -q.r && q.x < w + q.r && q.y > -q.r && q.y < h + q.r)
     .map((q) => ({ ...q, d: Math.hypot(q.x - w / 2, q.y - h / 2) - q.r })).sort((a, b) => a.d - b.d).slice(0, MAXL);
-  ls.forEach((q, i) => { const l = q.l; lp.set([q.x, q.y, l.h * k, q.r], i * 4); lc.set([l.c[0] / 255, l.c[1] / 255, l.c[2] / 255, (l as any).blanca ? -lab.heroe : Math.min(1.4, 0.55 + l.k * 0.9)], i * 4); });
+  ls.forEach((q, i) => { const l = q.l; lp.set([q.x, q.y, l.h * k, q.r], i * 4); lc.set([l.c[0] / 255, l.c[1] / 255, l.c[2] / 255, (l as any).blanca ? -lab.heroe * ((l as any).cuerpo ? l.k : 1) : Math.min(1.4, 0.55 + l.k * 0.9)], i * 4); });
   // (la lámpara del héroe también: en las mazmorras es la que alumbra casi todo y sin ella el relieve no se veía)
   // 1. reiluminar
   const mL = marco('luz', w, h); g.bindFramebuffer(g.FRAMEBUFFER, mL.f); g.viewport(0, 0, w, h);
   usar(pLuz, [['tC', tex.C], ['tN', tex.N], ['tA', tex.A]]);
   g.uniform2f(g.getUniformLocation(pLuz, 'res'), w, h); g.uniform1i(g.getUniformLocation(pLuz, 'nl'), ls.length);
   g.uniform4fv(g.getUniformLocation(pLuz, 'lp'), lp); g.uniform4fv(g.getUniformLocation(pLuz, 'lc'), lc);
-  g.uniform1f(g.getUniformLocation(pLuz, 'fuerza'), lab.fuerza); g.uniform1f(g.getUniformLocation(pLuz, 'zpx'), (75 / 61) * k);
+  const nuevo = (window as any).__luzQuemaViejo ? 0 : 1; g.uniform1f(g.getUniformLocation(pLuz, 'nuevo'), nuevo); g.uniform1f(g.getUniformLocation(pLuz, 'fuerza'), lab.fuerza); g.uniform1f(g.getUniformLocation(pLuz, 'zpx'), (75 / 61) * k);
   dibujarQuad();
   // 2. resplandor: lo que brilla, a un cuarto, desenfocado en dos pasadas (dos veces)
   const bw = Math.max(1, w >> 2), bh = Math.max(1, h >> 2), mB = marco('b1', bw, bh), mB2 = marco('b2', bw, bh);
@@ -207,7 +212,7 @@ export function aplicarLuzGPU(c: CanvasRenderingContext2D, luces: LuzLab[], tr: 
   }
   // 3. junto, a la pantalla del WebGL (al derecho)
   g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h);
-  usar(pFin, [['t', mL.t], ['b', mB.t]]); g.uniform1f(g.getUniformLocation(pFin, 'kb'), lab.bloom); dibujarQuad();
+  usar(pFin, [['t', mL.t], ['b', mB.t]]); g.uniform1f(g.getUniformLocation(pFin, 'kb'), lab.bloom); g.uniform1f(g.getUniformLocation(pFin, 'nuevo'), nuevo); dibujarQuad();
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'copy'; c.drawImage(glCv!, 0, 0); c.restore();
   lab.ms = lab.ms * 0.9 + (performance.now() - t0) * 0.1;
   return true;

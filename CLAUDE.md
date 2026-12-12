@@ -5959,3 +5959,13 @@ sobre todo (pruebas). Sin WebGL2 la llave dice "Sin WebGL2" y todo sale como sie
   procedural (no las gotas del juego encendidas). La sombra de lo alto sobre el relieve (PC con Luz avanzada) no se miró en lámina.
   El Refugio en Cine queda más claro que en Clásica (a propósito: Rick pidió que nada se lea peor), pierde algo de penumbra.
   Láminas: `/tmp/requiem-pruebas/cine_gl/e2/{pc,movil}_{refugio,paramo,pelea_fuego,pelea_rayo}_lado.png` (Clásica a la izquierda).
+
+## El sitio en Cloudflare (12 dic 2026, rama `movimiento`)
+
+GitHub Pages ya no aguanta el peso (2,45 GB contra su tope de 1 GB: la mitad de los despliegues fallaban). El sitio se arma en Cloudflare
+(Workers con archivos estáticos, proyecto `requiem-de-ceniza`, creado por Rick desde el panel, **rama de producción `movimiento`**,
+sin builds de vista previa): `wrangler.jsonc` sirve `dist-cf`, y `npm run build:cloudflare` (`juego/herramientas/cloudflare_build.sh`)
+arma el juego de siempre en la raíz y la prueba de movimiento en `/prueba/`, como en GitHub Pages (la prueba lee sus atlas por
+`../assets/`). Medido: 5690 archivos, 3,1 GB, ningún archivo pasa de 12 MB. `.node-version` pide Node 22. Se publica solo con cada push
+a `movimiento`. Pendiente de confirmar en el primer build: que Cloudflare acepte los 3,1 GB y que no se corte por tiempo. GitHub Pages
+queda de respaldo. Desde las sesiones de Claude no hay acceso a la cuenta de Cloudflare: el estado del build se ve en los checks del commit.

@@ -9,3 +9,4 @@ dist
 # configuraciones temporales de vite para pruebas en otro puerto
 juego/_vite*.config.ts
 juego/herramientas/_m_*
+dist-cf

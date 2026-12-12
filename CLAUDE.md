@@ -5860,3 +5860,41 @@ que mide unos 80). Solo dibujo: daño, radios, alcance y la partida no cambian. 
   radio, Rugido 1,08, Bramido 1,39 (los aros salen un poco más allá), Toque pútrido 1,0, Nube tóxica 1,1, Bomba ígnea 1,9 (el
   fuego que queda se corre), Marca de presa 1,0, Enredadera 0,78, Nova de escarcha 1,0. El cepo armado mide la mitad de su radio
   de mordida (es la trampa quieta; la mordida no se midió: nadie la pisó).
+- **La chispa en pelea de verdad** (`t3202_chispa_contexto.cjs <etiqueta> [pc|movil] [zonas]` + `t3202_lamina.py <antes> <ahora>`:
+  la arcanista contra cuatro zombis en el Páramo y la Cripta, 6 cuadros cada 90 ms desde que nacen, `chispa_contexto.png` y
+  `chispa_contexto_cerca.png` en `/tmp/requiem-pruebas/tamanos`; deja los cuadros con su `_pos.json` para `t996_blanco.py`). La
+  primera vuelta se leía como una mancha azul marino: el aura honda y el canto oscuro de las tres chispas se juntaban. Ahora el aire
+  es un solo escalón celeste a 0,55, el canto del nudo a 0,45 y el centro claro (`#e4ecff`, nunca blanco). Blanco (peor cuadro,
+  héroe / blanco) bajo 2 % antes y ahora en las cuatro tomas.
+- **Lo que crece con el nivel**: los radios de las áreas no cambian con el nivel del poder (son fijos en `clases.ts`); lo que crece
+  es la cantidad. Chispas y Brasas a nivel 10 del poder son 5 (t3200 `n10`), y se ven 5.
+- **Proyectiles que la medida da chicos pero están bien**: zarzas, flecha ígnea, flecha racimo, dientes de tumba y mil palmas. Son
+  objetos opacos y pardos sobre la arena (la diferencia fuerte no los cuenta entera): en la lámina miden 25 a 45 de largo, como una
+  cabeza o más. Se dejaron.
+- **Todas las áreas** (`t3201 todas`, nivel 1, una sola toma por poder): entre 0,8 y 1,6 del radio casi todas. Fuera: gran crisol
+  2,6, bomba ígnea y racimo 1,85, corro de hongos 2,35 (el fuego y las esporas que quedan se corren más allá del golpe, a propósito);
+  bomba de humo 0,56, cepo y mina de brasa 0,5 a 0,6 (la trampa armada quieta); lluvia de flechas 0,37 y lanzas de raíz 0,48 son de
+  la medida (el aro de la lluvia, mirado en la foto, cae a su radio; las lanzas salieron con el fuego de antes encima); rugido
+  primigenio 0,39 no pintó nada sin forma de oso. Las del nigromante que piden cadáveres o blancos (explosión, cosecha, festín,
+  ofrenda, amplificar, debilidad, sifón, huesos de vidrio, decrepitud) dan 0: sin nadie no pintan nada en el piso y no se midieron.
+- **Costo** (`BANDERA=__tamanoViejo t971_poderes_fps.cjs chispa,saeta_ignea,brasas_saltarinas,esquirla`, el poder cada 0,35 s contra
+  doce zombis, nube): el tramo `otros` del mundo, antes y ahora, chispa 1,2 y 4,1 a 1,0 y 1,2 ms, saeta 3,5 y 2,3 a 4,8 y 3,0, brasas
+  9,0 y 6,0 a 10,8 y 5,3, esquirla 1,1 y 1,0 a 1,0 y 1,1: dentro del ruido de la nube, nada que se mida.
+- Pruebas: tsc, t223 de las 8 clases (0 malos), t440, t450, t500, t3100 arcanista y druida (`muro`, montadas 0 en lo que imprimió),
+  t3200 antes y ahora (pc y teléfono), t3201, t3202 y t996_blanco.
+- **Flojo**: los golpes y los conos (el tajo, la estocada, el puño) no se midieron contra su alcance: el tajo ya se arma a la medida
+  del alcance (`TAJO` en tajos.ts) y no se tocó. El Martillo bendito no se midió (gira cerca del héroe y t3200 no lo agarra a medio
+  vuelo). Las áreas que piden cadáveres o blancos y el Rugido primigenio quedaron sin medir. Mirado en Chromium en la vista del
+  teléfono, no en un iPhone de verdad.
+- **Ronda final (con blancos de verdad)**: `t3201_areas.cjs` acepta `BLANCOS=1` (cuatro zombis vivos y tres cadáveres alrededor del
+  centro, puestos antes de la foto de antes de lanzar), `OSO=1` (en forma de oso), `LARGO=1` (tomas hasta 2,4 s, para lo que vuela
+  antes de reventar) y con ids a mano mide también golpes (`tipo: 'golpe'`: el blanco a 1,5 casillas, el radio es el de su
+  `explota` o 1,6). Resultado, todo entre 0,74 y 1,5 menos lo dicho: explosión de cadáver 2,4 en el cuadro del reventón (los
+  pedazos vuelan; después 2,2), cosecha 1,5, festín 1,37, amplificar, debilidad, sifón, huesos de vidrio y decrepitud 0,85 a 1,2
+  (el sello de la maldición, un pelo más ancho que el radio), Rugido primigenio en oso 0,91, Lanzas de raíz sola 0,86 (lo de antes
+  era el fuego del poder anterior), Bomba de humo con tiempo para reventar 0,74 (la nube sube y se corre arriba; no es la mitad),
+  Lluvia de flechas 0,25 a 0,37 es de la medida: las flechas caen sueltas por todo el aro (mirado en la lámina). Golpes: tajo
+  salvaje y hachazo de barrido (la media luna es alta, se mira en la foto: calza con el blanco y su barrido), golpe sagrado 1,13,
+  juicio 1,12, estocada 0,97, furia de la lanza 1,0, puño de rayo 1,22, puño del dios dormido 1,18, mordida 1,11 y zarpazo del oso
+  0,93. No se cambió código: nada quedó fuera sin razón. La Ofrenda no se midió (pide esqueletos propios). Lámina con el radio
+  encima: `/tmp/requiem-pruebas/tamanos/e3/lamina.png`. Pasaron tsc, t440 y t500.

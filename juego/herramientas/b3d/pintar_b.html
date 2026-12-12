@@ -270,7 +270,7 @@ window.__armar = (def) => {
     def = { ...def, cuerpo: window.__disenoB9 ? mez(def.cuerpo, A.cuerpo) : def.cuerpo, equipo: window.__disenoB9 ? mez(def.equipo, A.equipo) : def.equipo }; }
   let cu = def.cuerpo || {}; const eq = def.equipo || {};
   // (arcanista B11) la figura del diseño: piernas más largas, más delgada, el pelo y la piel de la hoja si el cuerpo trae los de la clase
-  { const F = !window.__arcanistaB11 && eq.figura; if (F) cu = { ...cu, ...(F.piernasK ? { piernasK: F.piernasK } : {}), ...(F.piernas ? { estiraPierna: F.piernas } : {}), ...(F.torso ? { estiraTorso: F.torso } : {}), ...(F.brazos ? { estiraBrazo: F.brazos } : {}), ...(F.escalaHueso ? { escalaHueso: { ...(cu.escalaHueso || {}), ...F.escalaHueso } } : {}), ...(F.alto ? { alto: F.alto } : {}), ...(F.ancho ? { ancho: F.ancho } : {}),
+  { const F = !window.__arcanistaB11 && eq.figura; if (F) cu = { ...cu, ...(F.piernasK ? { piernasK: F.piernasK } : {}), ...(F.piernas ? { estiraPierna: F.piernas } : {}), ...(F.torso ? { estiraTorso: F.torso } : {}), ...(F.brazos ? { estiraBrazo: F.brazos } : {}), ...(F.escala ? { escalaB10: F.escala } : {}), ...(F.escalaHueso ? { escalaHueso: { ...(cu.escalaHueso || {}), ...F.escalaHueso } } : {}), ...(F.alto ? { alto: F.alto } : {}), ...(F.ancho ? { ancho: F.ancho } : {}),
       ...(F.pelo && (!cu.pelo || cu.pelo === F.peloSi) ? { pelo: F.pelo } : {}), ...(F.piel && (!cu.piel || cu.piel === F.pielSi) ? { piel: F.piel } : {}) }; }
   const mujer = cu.genero === 'm';
   { const vl = cu.vetasLuz, U = MAT_LUZ.uniforms; U.uVeta.value = vl && !window.__sinVetas ? (vl.fuerza ?? 0.55) : 0; U.uGrano.value = vl && !window.__sinVetas ? (vl.grano ?? 0) : 0; // (E3)
@@ -897,13 +897,13 @@ function mantoCorto(H, P, mc) {
   // el cuello alto: se abre hacia arriba y hacia afuera, más alto atrás y a los lados que adelante (la cara a la vista)
   { const NC = 28, NVc = 4, pc = [], cc = [], ic = []; const abC = 0.72;
     for (let v = 0; v <= NVc; v++) { const t = v / NVc; for (let u = 0; u <= NC; u++) { const q = u / NC, a = abC + (TAU - 2 * abC) * q, lado = Math.abs(Math.sin(a));
-      const alto = (mc.cuello ?? 0.1) + 0.07 * Math.max(0, -Math.cos(a)) + 0.05 * lado, rad = 0.088 + 0.06 * t * t + 0.018 * lado * t;
+      const alto = (mc.cuello ?? 0.1) + (mc.cuelloAtras ?? 0.07) * Math.max(0, -Math.cos(a)) + 0.05 * lado, rad = 0.088 + 0.06 * t * t + 0.018 * lado * t;
       pc.push(Math.sin(a) * rad, 1.5 + alto * t, Math.cos(a) * rad * 0.9 - 0.012 - 0.01 * t); cc.push(...cod(mc.mat, (v === NVc ? 0.16 : 0) - 0.04 + 0.12 * t, 0)); } }
     for (let v = 0; v < NVc; v++) for (let u = 0; u < NC; u++) { const a = v * (NC + 1) + u, b = a + NC + 1; ic.push(a, b, a + 1, b, b + 1, a + 1); }
     const gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.Float32BufferAttribute(pc, 3)); gc.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); gc.setIndex(ic);
     const gc2 = gc.toNonIndexed(); gc2.computeVertexNormals(); const mm = new THREE.Mesh(gc2, MAT_ID); H.raiz.add(mm); mm.updateMatrixWorld(true); H.hueso.neck_01.attach(mm); }
   // la runa de la tormenta en el cuello, del lado izquierdo: trazos que brillan azules (chica)
-  if (mc.runa) { const a0 = 1.0, rad = 0.128, c0 = V(Math.sin(a0) * rad, 1.565, Math.cos(a0) * rad * 0.9 - 0.02);
+  if (mc.runa) { const v3 = !window.__peloV2, a0 = v3 ? 1.85 : 1.0, rad = v3 ? 0.14 : 0.128, c0 = V(Math.sin(a0) * rad, v3 ? 1.575 : 1.565, Math.cos(a0) * rad * 0.9 - 0.02); // (vuelta 3) más atrás en el cuello: delante se leía como una lágrima azul en la mejilla
     for (const [dz, dy, Lr, rot] of [[0, 0.0, 0.065, 0], [0.016, 0.016, 0.034, 0.8], [-0.016, 0.006, 0.03, -0.8], [0.006, -0.022, 0.026, 0.5]])
       pieza(H, 'neck_01', caja(0.009, Lr, 0.009), mc.runa, c0.clone().add(V(0, dy, dz)), [rot, a0, 0], [1, 1, 1], 0.1, 2); }
   // la capucha caída: un pliegue de tela gruesa sobre la espalda, bajo el cuello, con su hondura oscura
@@ -940,20 +940,24 @@ function peloColaBaja(H, pelo) {
   if (!casco) pieza(H, 'Head', caja(0.008, 0.006, 0.09), pelo, V(0, 1.834, 0.035), [0.55, 0, 0], [1, 1, 1], -0.45 + TP); // la raya al medio
   for (const s of [1, -1]) {
     // la cortina: de la raya, por encima de la sien, cae al lado de la cara hasta el hombro (6 mechones de adelante hacia atrás)
-    for (let k = 0; k < 6; k++) { const f = k / 5, z0 = 0.075 - f * 0.12, j = (rr() - 0.5) * 0.012, L = 0.13 + 0.05 * rr() + (k > 2 ? 0.04 : 0);
-      const pts = [V(s * 0.008, 1.835, 0.04 - f * 0.05), V(s * 0.075, 1.81, z0 + 0.01), V(s * (0.128 + 0.004 * k), 1.72, z0), V(s * (0.138 + 0.004 * k) + j, 1.62, z0 - 0.01), V(s * (0.145 + 0.006 * k) + j, 1.62 - L * 0.55, z0 - 0.025), V(s * (0.15 + 0.008 * k) + j * 1.5, 1.62 - L, z0 - 0.04)];
+    const V3 = !window.__peloV2; // (vuelta 3) las cortinas abiertas: detrás de las orejas, la cara entera a la vista y el cuello alto asomando
+    for (let k = 0; k < 6; k++) { const f = k / 5, z0 = (V3 ? 0.03 : 0.075) - f * 0.12, j = (rr() - 0.5) * 0.012, L = 0.13 + 0.05 * rr() + (k > 2 ? 0.04 : 0), xo = V3 ? 0.014 : 0;
+      const pts = [V(s * 0.008, 1.835, 0.04 - f * 0.05), V(s * 0.075, 1.81, z0 + 0.01), V(s * (0.128 + 0.004 * k + xo), 1.72, z0), V(s * (0.138 + 0.004 * k + xo * 1.4) + j, 1.62, z0 - 0.01 - (V3 ? 0.02 : 0)), V(s * (0.145 + 0.006 * k + xo * 1.4) + j, 1.62 - L * 0.55, z0 - 0.025 - (V3 ? 0.035 : 0)), V(s * (0.15 + 0.008 * k + xo * 1.4) + j * 1.5, 1.62 - L, z0 - 0.04 - (V3 ? 0.05 : 0))];
       cinta('Head', casco ? pts.slice(2) : pts, 0.04 * (0.85 + rr() * 0.3), (k % 2 ? -0.1 : 0.04) + (rr() - 0.5) * 0.06);
       if (k % 2 === 0) cinta('Head', pts.slice(3).map((v) => v.clone().add(V(s * 0.004, 0, 0.004))), 0.022, 0.16 + rr() * 0.06, 0.4); } // las puntas claras
     // el mechón suelto al frente: de la raya cae por la frente hacia el pómulo, por fuera del ojo
-    if (!casco) cinta('Head', [V(s * 0.012, 1.832, 0.06), V(s * 0.06, 1.8, 0.112), V(s * 0.088, 1.74, 0.128), V(s * 0.094, 1.66, 0.122), V(s * 0.09, 1.58, 0.112)], 0.022, 0.08, 0.5, (t) => (t < 0.15 ? 0.6 + 2.6 * t : Math.pow(1 - (t - 0.15) / 0.85, 0.7)) + 0.1);
+    if (!casco) cinta('Head', V3 ? [V(s * 0.012, 1.832, 0.06), V(s * 0.065, 1.8, 0.108), V(s * 0.1, 1.745, 0.11), V(s * 0.118, 1.67, 0.095), V(s * 0.12, 1.6, 0.075)] : [V(s * 0.012, 1.832, 0.06), V(s * 0.06, 1.8, 0.112), V(s * 0.088, 1.74, 0.128), V(s * 0.094, 1.66, 0.122), V(s * 0.09, 1.58, 0.112)], V3 ? 0.016 : 0.022, 0.08, 0.5, (t) => (t < 0.15 ? 0.6 + 2.6 * t : Math.pow(1 - (t - 0.15) / 0.85, 0.7)) + 0.1);
   }
   // atrás: de la coronilla a la nuca, recogido
   if (!casco) for (let k = 0; k < 7; k++) { const an = (k / 6 - 0.5) * 2.2, sa = Math.sin(an), ca = Math.cos(an);
     cinta('Head', [V(sa * 0.02, 1.835, 0.02), V(sa * 0.09, 1.8, -ca * 0.09), V(sa * 0.11, 1.7, -ca * 0.13), V(sa * 0.06, 1.62, -ca * 0.135), V(sa * 0.015, 1.595, -0.14)], 0.05, (k % 2 ? -0.08 : 0.03) + (rr() - 0.5) * 0.05, 0.6, (t) => 0.9 - 0.4 * t); }
   pieza(H, 'Head', toro(0.022, 0.007, 10), 'cu_cuero_negro', V(0, 1.595, -0.142), [1.25, 0, 0], [1, 1, 1], 0.02); // la atadura (fina, no un nudo)
   // la cola: mechones sueltos desde la nuca por la espalda, sobre la capucha y el manto, que se abren abajo
-  const cola = [[0, 1.12, 0.05], [0.02, 0.98, 0.0], [-0.022, 1.02, -0.06], [0.035, 1.1, 0.1], [-0.035, 1.06, 0.12], [0.008, 0.95, -0.02]];
-  for (const [dx, yb, tn] of cola) { const pts = [V(dx * 0.2, 1.598, -0.142), V(dx * 0.4, 1.53, -0.205), V(dx * 0.6, 1.45, -0.262), V(dx * 0.75, 1.36, -0.282), V(dx * 0.9, 1.26, -0.278), V(dx, (1.26 + yb) / 2, -0.262), V(dx * 1.2, yb, -0.24)];
+  // (vuelta 3) la cola se abre abajo en tres mechones (izquierda, medio y derecha), con su hueco entre uno y otro; `__peloV2` la de antes
+  const cola = window.__peloV2 ? [[0, 1.12, 0.05], [0.02, 0.98, 0.0], [-0.022, 1.02, -0.06], [0.035, 1.1, 0.1], [-0.035, 1.06, 0.12], [0.008, 0.95, -0.02]]
+    : [[-0.05, 1.08, 0.04], [-0.062, 1.13, -0.08], [0.004, 0.96, 0.08], [-0.006, 1.0, -0.04], [0.055, 1.06, 0.1], [0.068, 1.12, -0.05]];
+  const abreC = window.__peloV2 ? [0.2, 0.4, 0.6, 0.75, 0.9, 1, 1.2] : [0.12, 0.2, 0.32, 0.5, 0.85, 1.25, 1.6];
+  for (const [dx, yb, tn] of cola) { const pts = [V(dx * abreC[0], 1.598, -0.142), V(dx * abreC[1], 1.53, -0.205), V(dx * abreC[2], 1.45, -0.262), V(dx * abreC[3], 1.36, -0.282), V(dx * abreC[4], 1.26, -0.278), V(dx * abreC[5], (1.26 + yb) / 2, -0.262), V(dx * abreC[6], yb, -0.24)];
     cinta('spine_03', pts, 0.036 * (0.85 + rr() * 0.3), tn - 0.04, 0.4, (t) => (t < 0.06 ? 0.6 + 6 * t : Math.pow(Math.max(0, 1 - (t - 0.06) / 0.94), 0.7)) + 0.05);
     cinta('spine_03', pts.slice(4).map((v) => v.clone().add(V(0, 0, -0.006))), 0.02, tn + 0.14, 0.4); }
 }
@@ -1134,7 +1138,10 @@ function armar(H, P) {
     let eje = balH ? pf.ant.clone().addScaledVector(pf.pulgar, 0.25) : arco && !window.__arcoAcostado ? pf.pulgar.clone().addScaledVector(pf.ant, 0.12) : arco ? pf.pulgar.clone().multiplyScalar(0.45).addScaledVector(pf.ant, 1) : asta ? ((a.cristal || a.abre != null) && !window.__arcanistaB11 ? pf.pulgar.clone().multiplyScalar(window.__varaAdelante ?? (a.adelante ?? 0.55)).addScaledVector(pf.ant, -0.85).addScaledVector(pf.ant.clone().cross(pf.pulgar).normalize(), window.__varaAbre ?? (a.abre ?? 0)) : pf.pulgar.clone().multiplyScalar(0.55).addScaledVector(pf.ant, -0.85)) : pf.pulgar.clone().addScaledVector(pf.ant, a.tipo === 'ballesta' ? 0 : 0.8);
     eje.normalize();
     const lado = arco && !window.__arcoAcostado ? pf.ant.clone() : arco ? pf.pulgar.clone() : balH ? pf.pulgar.clone().cross(pf.ant) : a.tipo === 'ballesta' ? V(0, 1, 0) : pf.ant.clone().cross(eje); // el filo mira de canto a la cámara en el golpe
-    const grupo = new THREE.Group(); for (const [geo, mat, tono, fl] of mats) { const m = new THREE.Mesh(conColor(geo, cod(mat, tono, fl)), MAT_ID); m.userData.mat = mat; grupo.add(m); }
+    // (arcanista B11, vuelta 3) `bajar`: el báculo que cae tomado más arriba del pie (el diseño lo lleva por el medio): la geometría baja a lo
+    // largo del asta y el puño sigue siendo el origen (la hoja del manifiesto va del puño a la punta)
+    const baja = a.bajar && asta && !window.__arcanistaB11 ? a.bajar : 0;
+    const grupo = new THREE.Group(); for (const [geo, mat, tono, fl] of mats) { const m = new THREE.Mesh(conColor(geo, cod(mat, tono, fl)), MAT_ID); m.userData.mat = mat; if (baja) m.position.y -= baja; grupo.add(m); }
     const y = eje.clone(); let x = lado.clone(); x.sub(y.clone().multiplyScalar(x.dot(y))).normalize(); const z = x.clone().cross(y).normalize();
     grupo.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); grupo.position.copy(pf.c); if (a.escala) grupo.scale.setScalar(a.escala);
     H.raiz.add(grupo); grupo.updateMatrixWorld(true); H.hueso['hand_' + s].attach(grupo);
@@ -1147,7 +1154,8 @@ function armar(H, P) {
       const Q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)), Q2 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x2, e2, z2));
       q2 = grupo.quaternion.clone().multiply(Q1.clone().invert().multiply(Q2)); }
     const vivo = /espada|mandoble|cimitarra|daga/.test(a.tipo) ? [0.14, 1] : /hacha|maza|martillo|mangual/.test(a.tipo) ? [0.72, 1] : /baculo|cetro|varita/.test(a.tipo) ? [0.9, 1.02] : /lanza|alabarda|guadana/.test(a.tipo) ? [0.82, 1] : [0.2, 1];
-    H.arma = { vivo, grupo, largo, base: a.tipo === 'baculo' || a.tipo === 'lanza' || a.tipo === 'alabarda' || a.tipo === 'guadana' ? -0.3 : 0, q2, asta };
+    H.arma = { vivo, grupo, largo: largo - baja, base: a.cristal && a.bajoVara != null && !window.__arcanistaB11 ? a.bajoVara : a.tipo === 'baculo' || a.tipo === 'lanza' || a.tipo === 'alabarda' || a.tipo === 'guadana' ? -0.3 : 0, q2, asta };
+    if (baja) H.arma.base -= baja;
   }
   if (iz) {
     const pf = puno(P, 'l');
@@ -1256,7 +1264,7 @@ function armaGeo(a) {
     if (t === 'alabarda') { add(cono(0.03, 0.22, 4), m, V(0, 1.58, 0), [0, 0, 0], [1, 1, 0.3], 0.1, 1); add(caja(0.18, 0.16, 0.02), m, V(0.09, 1.38, 0), [0, 0, 0], [1, 1, 1], 0.05, 1); }
     if (t === 'guadana') add(juntar([[toro(0.32, 0.02, 10, Math.PI * 0.55), M4(V(0, 0, 0), [0, 0, 0], [1, 1, 0.3])]]), m, V(-0.32, 1.45, 0), [0, 0, 0], [1, 1, 1], 0.1, 1);
   } else if (t === 'baculo' && a.cristal && !window.__arcanistaB11) { // (arcanista B11) la vara delgada de madera quemada con el cristal de brasa
-    const rv = rnd(29), Lm = a.largoVara ?? 1.34, y0 = -0.3; largo = y0 + Lm;
+    const rv = rnd(29), Lm = a.largoVara ?? 1.34, y0 = a.bajoVara ?? -0.3; largo = y0 + Lm; // (vuelta 3) `bajoVara`: tomada por el medio, el pie cerca del piso y el cristal al hombro
     for (let k = 0; k < 6; k++) { const ya = y0 + Lm * k / 6, yb = y0 + Lm * (k + 1) / 6, dx = (rv() - 0.5) * 0.012, dz = (rv() - 0.5) * 0.012; // el palo torcido, de tramos
       add(tuboG(V(dx * 0.5, ya, dz * 0.5), V(dx, yb, dz), 0.0135 - k * 0.0006, 0.0128 - k * 0.0006, 6), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], (k % 2 ? -0.06 : 0.04)); }
     for (let k = 0; k < 4; k++) add(esfera(0.017, 1, 0.7, 1, 6), mg, V((rv() - 0.5) * 0.01, y0 + Lm * (0.25 + k * 0.18), 0), [0, 0, 0], [1, 1, 1], 0.08); // los nudos

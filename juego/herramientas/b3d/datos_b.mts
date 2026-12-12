@@ -40,7 +40,7 @@ for (const n of Object.values(NPCS) as any[]) out.gente[n.id] = { cuerpo: n.cuer
 const mats: Record<string, string[]> = {};
 for (const [k, v] of Object.entries(MATERIALES as any)) if ((v as any).rampa) mats[k] = (v as any).rampa;
 // (arcanista B11) las rampas propias del B que el motor no tiene (la túnica de sangre de buey de la hoja de diseño)
-Object.assign(mats, {'b_tela_buey': ['#170a0b', '#260e11', '#381418', '#4b1a1f', '#5e2126', '#72292d', '#863236'], 'b_tela_gris': ['#1c1b19', '#292725', '#363431', '#45423e', '#54504b', '#635e58', '#726c65'], 'b_lana_carbon': ['#111214', '#1b1c1f', '#26272b', '#323338', '#3f4045', '#4c4d52', '#5a5a5f'], 'b_pelo_cobre': ['#170d0a', '#291710', '#3d2217', '#532e1f', '#693b28', '#7f4a33', '#945a40', '#a86c50'], 'b_piel_palida': ['#2a201d', '#45372f', '#625048', '#806a60', '#9c867b', '#b7a297', '#cdbab0', '#e0d2c9']});
+Object.assign(mats, {'b_tela_buey': ['#140a0b', '#211012', '#301719', '#3f1e21', '#4f262a', '#5f2f32', '#70383b'], 'b_tela_gris': ['#1c1b19', '#292725', '#363431', '#45423e', '#54504b', '#635e58', '#726c65'], 'b_lana_carbon': ['#111214', '#1b1c1f', '#26272b', '#323338', '#3f4045', '#4c4d52', '#5a5a5f'], 'b_pelo_cobre': ['#170d0a', '#291710', '#3d2217', '#532e1f', '#693b28', '#7f4a33', '#945a40', '#a86c50'], 'b_piel_palida': ['#2a201d', '#45372f', '#625048', '#806a60', '#9c867b', '#b7a297', '#cdbab0', '#e0d2c9']});
 writeFileSync(join(aqui, 'materiales.json'), JSON.stringify(mats));
 writeFileSync(join(aqui, 'datos_b.json'), JSON.stringify(out, null, 1));
 console.log('héroes', Object.keys(out.heroes).length, 'monstruos', Object.keys(out.monstruos).length, 'gente', Object.keys(out.gente).length);

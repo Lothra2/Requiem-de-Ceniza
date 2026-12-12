@@ -132,7 +132,8 @@
     "ancho": 0.8,
     "hondo": 0.11,
     "hebras": 40,
-    "cuello": 0.155
+    "cuello": 0.155,
+    "cuelloAtras": -0.04
    }
   },
   "pies": {
@@ -178,9 +179,12 @@
    "mango": "abo_madera_quemada",
    "gema": "a1_brasa",
    "cristal": true,
-   "abre": 0.35,
-   "adelante": 0.1,
-   "conEncanto": true
+   "abre": 0.3,
+   "adelante": 0.35,
+   "conEncanto": true,
+   "bajoVara": -0.8,
+   "largoVara": 1.42,
+   "bajarBaculo": 0.5
   },
   "figura": {
    "cabeza": 0.93,
@@ -199,7 +203,8 @@
    },
    "torso": 1.13,
    "brazos": 1.1,
-   "manga": 0.78
+   "manga": 0.78,
+   "escala": 1.035
   },
   "cara": "hundida"
  },

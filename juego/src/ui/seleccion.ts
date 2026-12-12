@@ -15,6 +15,7 @@ import { menusViejos, dibujarSello, dibujarPanel, pegar, zocalo, pieza, enChaf }
 import { M } from './forja_taller';
 import { textoGotico } from './texto_gotico';
 import { emblemaClase, calaveraDificultad } from './emblema_clase';
+import { laminaClase, precargarArteClases } from './arte_clase';
 import { vistaViva, pestanaAspecto, heroeAspecto, pestanas, fichaAspecto, aspectoCreado } from './crear_aspecto';
 import type { Clase } from '../juego/tipos_objetos';
 
@@ -361,6 +362,16 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   const g2 = ctx.createRadialGradient(fx, fy - 30, 0, fx, fy - 30, 190 + pulF * 30); g2.addColorStop(0, `rgba(255,120,40,${0.2 + 0.14 * pulF})`); g2.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
   const g3 = ctx.createRadialGradient(cx, cy - 120, 0, cx, cy - 120, 260); g3.addColorStop(0, `rgba(${lc},${0.08 * k})`); g3.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g3; ctx.fillRect(0, 0, W, H);
   ctx.restore();
+  // (12 dic 2026) la lámina pintada de la clase: en PC en el hueco entre la lista y la fogata, entera; en el teléfono acostado
+  // recortada al busto, entre el héroe y la ficha. Encima de la penumbra y debajo de las brasas. `__claseSinArte` sin ella.
+  {
+    const forja0 = !menusViejos(), tel0 = forja0 && E.tactil && H < 520 && !angosto;
+    if (!angosto && forja0 && !aspectoCreado(c.id as Clase)?.genero) { // (con el otro cuerpo la lámina no es la suya: no va)
+      precargarArteClases(CLASES.map((x) => x.id));
+      if (tel0) { const pw0 = Math.min(400, W * 0.36), px0 = W - pw0 - 14, x0 = cx + Math.min(70, W * 0.075); laminaClase('crear', c.id, x0, 104, px0 - 8 - x0, H - 104 - 70, t, { busto: 0.6, alin: 'centro', luz: f.luz, pul: pulF }); }
+      else { const x0 = 14 + 168 + 12, y0 = viva ? 110 : 122; laminaClase('crear', c.id, x0, y0, Math.min(196, fx - 48 - x0), Math.min(300, H - y0 - 96), t, { luz: f.luz, pul: pulF, busto: viva ? 0.92 : 1 }); } // (con el héroe vivo su fogata va más arriba: la lámina se corta un poco abajo para no pisar la llama)
+    }
+  }
   particulas(f, cx, cy, dt, t, 'adelante');
   // nombre y frase sobre el héroe
   const forja = !menusViejos();

@@ -1,4 +1,5 @@
 // Fuera del juego: intro, menú principal, elegir y crear héroe, opciones y pantalla de carga.
+import { laminaClase, precargarArteClases } from './arte_clase';
 import { tituloDe } from '../juego/titulos';
 import { cartaApagada, etiquetaApagada, vigiliaApagada } from './reglas_ui';
 import { sinExtremo } from '../juego/cadaveres';
@@ -537,6 +538,12 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
     heroeVigilia(hr, hx, hy, alto, t, t - selP.tCambio, chico);
     if (hr.apagado && !sinExtremo()) vigiliaApagada(hx, hy, alto); // (una sola vida: el que se apagó queda gris, sin su color)
     (window as any).__vigilia = () => ({ ...infoVigilia, tCambio: selP.tCambio });
+    // (12 dic 2026) la lámina pintada de su clase arriba a la izquierda, lejos del fuego y del héroe; no en el teléfono (no hay
+    // hueco) ni si eligió el otro cuerpo (la pintura es la de la clase). `__claseSinArte` sin ella.
+    if (!chico && !menusViejos() && !(hr as any).aspecto?.genero) {
+      precargarArteClases([hr.clase]);
+      const x0 = 30, y0 = 78; laminaClase('vigilia', hr.clase, x0, y0, Math.min(196, hx - 150 - x0), Math.min(300, galY - 150 - y0), t, { luz: FICHA[hr.clase]?.luz, pul: 0.85 + 0.15 * Math.sin(t * 7.3) });
+    }
   }
   if (hr) {
     const entra = suave(Math.max(0, Math.min(1, (t - selP.tCambio) / 0.35)));

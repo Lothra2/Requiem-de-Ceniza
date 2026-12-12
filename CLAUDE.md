@@ -5997,7 +5997,7 @@ por parámetro del diseño: las otras 7 clases y los monstruos salen igual; `__a
   - **Figura** (`figura` del diseño): `piernas: [1,2, 1,2]`, `torso: 1,13` y `brazos: 1,1` alargan corriendo la rodilla, el tobillo, el pecho,
     el cuello, el codo y la muñeca a lo largo del hueso (`estirarPiernas`), sin escalar: con `piernasK` el muslo engordaba y la bota
     crecía. El piso baja lo que crecen (`alzaEstira`, medido en `escalar`) y la zancada se mide con ellas (zb 45,8/70 a 48,5/74,1).
-    `cabeza: 0,93`, `escalaHueso` los pies a 0,86. La figura queda unos 20 % más alta que la de antes.
+    `cabeza: 0,93`, `escalaHueso` los pies a 0,86. La figura queda unos 20 % más alta que la arcanista de antes (no que las otras clases).
   - **Reposo** (`hornear_b.cjs`): `Idle_Loop` con los dos brazos caídos (`ARC_TORCH=1` vuelve a la mano en alto de `Idle_Torch_Loop`, que
     en `o` se leía como un puñetazo), las piernas más juntas y los brazos pegados (`porte.quieto: { abre: -3,5, codos: -9 }`).
   - **Cara** (`cara: 'hundida'`): la sombra de la cuenca, la ceja cobriza, el ojo gris claro y la boca (`__caraV1` la de la primera).
@@ -6016,7 +6016,25 @@ por parámetro del diseño: las otras 7 clases y los monstruos salen igual; `__a
     toca archivos (t870 moría a mitad); para pruebas largas, un Vite aparte con `server.watch.ignored` y `hmr: false`.
   - Flojo: el cuello alto y la capucha caída casi no se ven de frente (las cortinas del pelo los tapan); la cola es una sola mecha gruesa
     de espalda; la túnica es más roja y clara que la de la hoja (lo pidió el coordinador para que no se pierda de noche); con la cofia
-    del casco la cara se lee lisa; la figura es un 20 % más alta que las otras clases; nadie la jugó con manos.
+    del casco la cara se lee lisa; nadie la jugó con manos.
+- **Tercera vuelta (12 dic 2026)**, el coordinador sobre las láminas de la segunda:
+  - **Alto**: medido del ancla a lo más alto en quieto y los 8 rumbos (`altura3.png`), la segunda ya quedaba a 1,004 de templario y
+    berserker (el «20 % más alta» era contra la arcanista vieja). `figura.escala: 1,035` (`escalaB10`) la deja a 1,039. zb 50,2/76,7.
+  - **Cara**: las cortinas del pelo van más afuera y atrás, detrás de las orejas, y el mechón suelto queda al lado de la mejilla
+    (`__peloV2` el de antes): la cara entera de frente y en tres cuartos. La runa del cuello pasa al costado de atrás (de frente se leía
+    como una lágrima azul) y el cuello alto baja atrás (`manto.cuelloAtras -0,04`: de espalda tapaba la nuca como una máscara).
+  - **Túnica** sangre de buey (rampa `b_tela_buey` más oscura y menos saturada, punta `#70383b`); de noche a 1080 todavía se separa.
+  - **Vara** tomada por el medio (`arma.bajoVara -0,8`, `largoVara 1,42`, `abre 0,3`, `adelante 0,35`): casi vertical al costado, el pie
+    cerca del piso y el cristal a la altura del hombro, sin cruzar la cara en ningún rumbo; en `se` queda detrás del cuerpo.
+  - **Cola** en tres mechones que se abren abajo.
+  - Láminas `lamina_cerca3.png`, `antes_despues3.png` (vuelta 2 y 3), `altura3.png` y `en_juego3_1080_*` (de noche). Pasaron tsc, t223
+    arcanista en el B (24, 0 malos) y t500 en el B.
+  - Flojo: la vara corta se lee como un bastón chico más que como la vara larga de la hoja; el cuello alto de frente se ve poco.
+  - **El báculo que cae, tomado por el medio** (`arma.bajarBaculo 0,5` del diseño; `equipoParaB` lo pasa como `bajar` solo a un báculo
+    que no es la vara del diseño; `armar` baja la geometría a lo largo del asta y el puño sigue de origen): parado le dejaba la gema muy
+    sobre la cabeza. Probado con t870 en el B (vara de diseño y báculo con fuego, escarcha y rayo: el efecto en el cristal o la gema,
+    `vivas3.png`) y equipo de báculo+casco y espada+placas (`equipo3.png`). Error que salió y se arregló: con un encanto la vara del diseño
+    también recibía `bajar` y su tramo vivo quedaba en la mano.
 
 ## La presentación del jefe de acto (12 dic 2026, rama `movimiento`)
 
@@ -6082,3 +6100,45 @@ quitar el héroe de pixel junto a la fogata.
 - **Flojo**: las pinturas no siguen el aspecto elegido (piel, pelo) ni el modo de siempre del juego (son del diseño B); con el otro
   cuerpo la lámina se esconde. En el teléfono el busto es chico (el hueco entre el héroe y la ficha no da más). La vigilia del
   teléfono no la lleva. Nadie la vio en un aparato de verdad, solo en Chromium de la nube.
+
+## El prólogo pintado de la intro (12 dic 2026, rama `movimiento`)
+
+Pedido: subir el drama de la intro con láminas pintadas donde el motor no llega (lo que pasó antes del valle), sin quitar las
+tomas del motor que funcionan.
+
+- **Qué hace** (`ui/intro_laminas.ts`, `tomaLamina`; las tomas se insertan en `GUION_INTRO` y `GUION_INTRO_CORTA` de
+  `ui/cine_intro.ts` con `conPrologo`): cinco láminas como tomas del director sin zona. La lámina (480 x 270) se pega a un número
+  entero de puntos del aparato por punto, la más chica que cubre el ancho y el alto de entre las franjas (x3 a 720, x4 a 1080, x3
+  en el teléfono a 3 puntos), y se corre despacio a puntos enteros hacia su lado (paneo lento, nunca suavizada; lo que queda
+  debajo de las franjas no se ve, así el canto nunca asoma). Encima un velo que respira, brasas de pixel del tamaño de un punto de
+  la lámina que suben (o caen en la primera y la última), el texto en la letra gótica de la franja (el director) y fundidos a negro.
+  Cada una con su sonido de `CINE` (sub y brasa que vuela, el golpe del martillo con la campana grave, el canto del alba, el
+  zumbido, los latidos).
+- **Dónde va**: la intro entera ("Ver la intro"): 1, 2 y 3 antes del valle (la primera brasa, los cinco sellos, las siete voces),
+  4 antes de que el cielo se abra (Vesperio que canta de noche: sigue a «juraron no cantar nunca de noche») y 5 antes de «Tú también
+  la tienes» (la astilla en el pecho del que dormía). 24,4 s; la intro pasa de 85,7 a 110,1 s. La corta de la primera vez: 1, 2 (con
+  el texto de los sellos y las voces juntos, `SELLOS_CORTO`) y 4 antes del cielo, 5 entre la brasa que cae y el pozo: 17,8 s (unos
+  37 s en total).
+- **Clic pasa la lámina** (`clicPasa` en la Toma; `tomaQuePasa` del director, el gancho en el caso 'cine' de main.ts): clic, toque,
+  espacio o Enter en una lámina van a su fundido de salida (otro clic, al final); Esc salta la película entera como siempre. Fuera
+  de las láminas el clic salta como antes. En las láminas la pista dice «Clic para seguir, Esc para saltar» («Toca para seguir» en
+  el táctil) y va en la franja de arriba (abajo el texto de dos renglones llega al borde). **`__introSinLaminas`** las omite (la
+  intro de antes). `__laminaIntro()` dice escala, tamaño y corrimiento de lo último pegado.
+- **Textos nuevos** (`PROLOGO` y `SELLOS_CORTO` en `ui/intro_laminas.ts`, esperan que Rick los lea): «Arriba tiene sed Aun-Saar, el
+  Dios Sediento. Hace mil inviernos, su sed cayó como una brasa.» «Los primeros hermanos de Santa Oria la partieron en cinco
+  pedazos, cinco sellos.» «Y pusieron siete voces a cantarles, por si alguna se cansa.» «Pero Vesperio, el del coro, cantó de noche.
+  Y su canto le mostró el camino a la segunda brasa.» «Al caer en el claustro soltó una astilla, y la astilla buscó a alguien que
+  dormía.» Corta: «Los primeros hermanos de Santa Oria la partieron en cinco sellos, y siete voces les cantan.» Con su inglés.
+- **Las imágenes** (`juego/hornear/laminas_intro_hf.py`, grok-imagine 16:9 de Higgsfield como las cartas de acto, la clave la pone
+  el proxy): 6 pedidas, una por lámina y otra de la primera (la cara del dios tenía ojos cerrados; la que quedó es de mármol con
+  grietas de oro, una cicatriz de vacío negro donde van los ojos y los labios secos). Originales en `/tmp/requiem-pruebas/intro_hf`.
+  `juego/hornear/laminas_intro.py [n=k]` las pasa a pixel: 480 x 270, 48 colores (40 de la imagen con k-medias y 8 del acento de
+  brasa), trama Bayer solo donde el tono cambia despacio (AMP 18: con 11 el haz de luna salía en manchas planas), sin pérdida, 55 a
+  71 KB cada una. Salen en `juego/public/assets/portada/intro/` y en `juego/public_prueba/mov/extra/portada/intro/` (`raizDe` de
+  `portada.ts` manda `intro/` a la prueba). `capa_extra.py` ahora copia `carga`, `jefes`, `clases` e `intro` (antes borraba la
+  carpeta y solo volvía a poner `carga`: los retratos y el arte de clases se perdían al correrlo).
+- **Pruebas**: `t1403_intro_laminas.cjs [pc|pc1080|movil]` (la primera vez de verdad: empieza en la lámina 1 cargada y a puntos
+  enteros, clic, toque y Enter pasan sin salir de la película, fuera de las láminas el clic salta, Esc en una lámina salta todo y
+  `__introSinLaminas`), capturas en `/tmp/requiem-pruebas/intro_laminas/flujo/<vista>`. Las láminas por toma con
+  `LAMINA=1 SOLO=lamina_1,... t1401_intro.cjs` (en `/tmp/requiem-pruebas/intro2/lam_<vista>`, copias en
+  `/tmp/requiem-pruebas/intro_laminas/lamina_<vista>.png`).

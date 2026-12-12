@@ -20,7 +20,7 @@ import { Sonido } from './audio/sonido';
 import { T, TT, texto, IDI, fijarIdioma, tooltip, TITULO, pasoPrecalentar } from './ui/comun';
 import { dibujarFinal, dibujarEntreacto, dibujarRevelacion, dibujarCiclo } from './ui/menus';
 import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine, soltarCine } from './ui/cine';
-import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion } from './ui/director';
+import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, tomaQuePasa, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion } from './ui/director';
 import { CINE_ACTO1 } from './ui/cine_acto1';
 import { CINE_ACTO2 } from './ui/cine_acto2';
 import { CINE_ACTO3 } from './ui/cine_acto3';
@@ -972,6 +972,10 @@ function paso(dt: number) {
       }
       else if (pausa !== null && cine.t < pausa - 0.05 && cine.t > 0.6 && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter'))) { E.clicIzq = false; cine.t = pausa - 1.5; }
       else if (pausa !== null && cine.t >= pausa - 0.05) { /* en la elección: los clics son de los botones */ if (!E.tactil) dibujarCursor('senalar'); }
+      // (las láminas del prólogo de la intro: un clic o una tecla pasan a la siguiente; Esc salta la película entera)
+      else if (!fin && tomaQuePasa() && (cine.t > 0.6 || tEstado > 0.6) && (E.clicIzq || pulso(' ') || pulso('Enter'))) {
+        E.clicIzq = false; const q = tomaQuePasa()!, hasta = q.t0 + q.dur; cine.t = cine.t < hasta - q.sale - 0.05 ? hasta - q.sale : hasta + 0.001;
+      }
       else if (fin || ((cine.t > 0.6 || (tEstado > 0.6 && !(window as any).__saltarViejo && !(window as any).__primeros10Viejo)) && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {
         E.clicIzq = false; const c = cine; cine = null; estado = j ? 'juego' : 'menu'; tEstado = 0;
         if (peli) { terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); } else soltarCine(); c.despues();

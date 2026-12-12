@@ -110,6 +110,8 @@ export interface Toma {
    * llegada al campamento). Con `zoom: 0` en la cámara el acercamiento es el de la vista del jugador.
    */
   alJuego?: number;
+  /** Un clic o una tecla (no Esc) pasan a la toma siguiente en vez de saltar la película (las láminas del prólogo de la intro). */
+  clicPasa?: boolean;
 }
 export interface Guion { id: string; acto: number; tomas: Toma[]; musica?: string; /** No espera al pintor del héroe (la llegada: el héroe sale recién en la última toma, y mientras tanto se pinta). */ sinEsperarPintor?: boolean }
 
@@ -383,7 +385,7 @@ export function dibujarPelicula(g: Guion, d: DatosHeroe, t: number): boolean {
   return r;
 }
 function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
-  prepararPelicula(g, d);
+  prepararPelicula(g, d); tomaPasa = null;
   const dt = tAnt < 0 || t < tAnt ? 1 / 30 : Math.min(0.1, t - tAnt); tAnt = t;
   let t0 = 0, i = 0;
   const durDe = (k: number) => (omitidas.has(k) ? 0 : g.tomas[k].dur);
@@ -453,17 +455,23 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   franjas(kCine(tm, tl));
   for (const tx of tm.textos ?? []) dibujarTexto(tx, tl);
   // (los primeros 10 minutos: la pista se ve desde el primer instante, más clara al principio; `__saltarViejo` la de antes)
-  if (saltarViejo() ? t > 1.2 && !tm.pausa && kCine(tm, tl) > 0.5 : !tm.pausa) pistaSaltar(t);
+  if (saltarViejo() ? t > 1.2 && !tm.pausa && kCine(tm, tl) > 0.5 : !tm.pausa) pistaSaltar(t, tm.clicPasa);
   (window as any).__cineToma = { id: tm.id, i, tl };
+  tomaPasa = tm.clicPasa ? { t0, dur: tm.dur, sale: tm.sale ?? 0.6 } : null;
   return false;
 }
 const saltarViejo = () => !!(window as any).__saltarViejo || !!(window as any).__primeros10Viejo;
-function pistaSaltar(t = 9) {
-  const s = E.tactil ? T('Toca para saltar', 'Tap to skip') : T('Clic o Esc para saltar', 'Click or Esc to skip');
+/** La toma viva si un clic la pasa (las láminas del prólogo): dónde empieza, cuánto dura y su fundido de salida. */
+let tomaPasa: { t0: number; dur: number; sale: number } | null = null;
+export const tomaQuePasa = () => tomaPasa;
+function pistaSaltar(t = 9, pasa = false) {
+  const s = pasa ? (E.tactil ? T('Toca para seguir', 'Tap to continue') : T('Clic para seguir, Esc para saltar', 'Click to continue, Esc to skip')) : E.tactil ? T('Toca para saltar', 'Tap to skip') : T('Clic o Esc para saltar', 'Click or Esc to skip');
   if (saltarViejo()) { ctx.save(); ctx.globalAlpha = 0.5; textoGotico(s, W - 14, H - 8, 9, { alin: 'right', tono: 'ceniza', talla: 'menuda' }); ctx.restore(); return; }
   // los primeros 5 s en hueso y más grande, después baja a ceniza (no estorba la película); siempre en la franja de abajo
   const k = Math.max(0, Math.min(1, (t - 4) / 1.5)), tam = E.tactil ? 15 : 12;
-  ctx.save(); ctx.globalAlpha = 0.95 - 0.4 * k; textoGotico(s, W - 16, H - 9, tam, { alin: 'right', tono: k < 0.5 ? 'hueso' : 'ceniza' }); ctx.restore();
+  // (en las láminas del prólogo va en la franja de arriba: el texto de dos renglones de abajo llega hasta el borde)
+  const y = pasa ? Math.round(franja() * 0.5 + tam * 0.36) : H - 9;
+  ctx.save(); ctx.globalAlpha = 0.95 - 0.4 * k; textoGotico(s, W - 16, y, tam, { alin: 'right', tono: k < 0.5 ? 'hueso' : 'ceniza' }); ctx.restore();
   (window as any).__pistaSaltar = { t, s };
 }
 function sonar(s: SonidoToma) {
@@ -472,7 +480,7 @@ function sonar(s: SonidoToma) {
 }
 /** Al terminar o saltar: suelta lo de la película. */
 export function terminar(fundido = 0.5) {
-  camCine.on = false; tomaViva = -1; estado = null; tAnt = -1; sonados.clear();
+  tomaPasa = null; camCine.on = false; tomaViva = -1; estado = null; tAnt = -1; sonados.clear();
   Sonido.cineCortar(fundido);
 }
 /** Suelta las zonas y el guion (para que una película nueva arme de cero). */

@@ -12,7 +12,7 @@ import { prepararPixel, pixelLista, portadaPixel, dibujarPixel } from './portada
 
 const RAIZ = BASE + 'portada/';
 /** (la prueba de movimiento lee la portada publicada; las cartas de los viajes rehechas en esta rama van en su capa extra) */
-const raizDe = (ruta: string) => (typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ && (ruta.startsWith('carga/') || ruta.startsWith('jefes/') || ruta.startsWith('clases/')) ? './mov/extra/portada/' : RAIZ);
+const raizDe = (ruta: string) => (typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ && (ruta.startsWith('carga/') || ruta.startsWith('jefes/') || ruta.startsWith('clases/') || ruta.startsWith('intro/')) ? './mov/extra/portada/' : RAIZ);
 let man: any = null;
 let pidio = false;
 const imgs = new Map<string, HTMLImageElement>();

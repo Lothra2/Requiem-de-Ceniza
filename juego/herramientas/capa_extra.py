@@ -66,6 +66,9 @@ for k in ('atlas', 'rel'):
 json.dump(capa, open(os.path.join(SALIDA, 'manifiesto.json'), 'w'), separators=(',', ':'))
 print('capa extra:', {k: len(v) for k, v in capa.items()}, f'{peso / 1e6:.1f} MB')
 # las cartas de los viajes entre zonas (portada/carga) rehechas en esta rama: el juego de la prueba las pide en mov/extra/portada
-os.makedirs(os.path.join(SALIDA, 'portada', 'carga'))
-for f in sorted(os.listdir(os.path.join(ASSETS, 'portada', 'carga'))):
-    shutil.copy2(os.path.join(ASSETS, 'portada', 'carga', f), os.path.join(SALIDA, 'portada', 'carga', f))
+# (y los retratos de los jefes, el arte de las clases y las láminas del prólogo de la intro: raizDe de ui/portada.ts)
+for sub in ('carga', 'jefes', 'clases', 'intro'):
+    if not os.path.isdir(os.path.join(ASSETS, 'portada', sub)): continue
+    os.makedirs(os.path.join(SALIDA, 'portada', sub))
+    for f in sorted(os.listdir(os.path.join(ASSETS, 'portada', sub))):
+        shutil.copy2(os.path.join(ASSETS, 'portada', sub, f), os.path.join(SALIDA, 'portada', sub, f))

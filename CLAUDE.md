@@ -5898,3 +5898,64 @@ que mide unos 80). Solo dibujo: daño, radios, alcance y la partida no cambian. 
   juicio 1,12, estocada 0,97, furia de la lanza 1,0, puño de rayo 1,22, puño del dios dormido 1,18, mordida 1,11 y zarpazo del oso
   0,93. No se cambió código: nada quedó fuera sin razón. La Ofrenda no se midió (pide esqueletos propios). Lámina con el radio
   encima: `/tmp/requiem-pruebas/tamanos/e3/lamina.png`. Pasaron tsc, t440 y t500.
+
+## Imagen de cine en WebGL (12 dic 2026, rama `movimiento`)
+
+Rick pidió llevar el juego "a un nivel visual increíble, que supere a Diablo 2" y aprobó una prueba de concepto en el Refugio y el
+Páramo para comparar en su iPhone. No se reescribe el motor: el mundo se sigue pintando en Canvas 2D y encima va una tubería de la
+tarjeta (WebGL2). **Por omisión queda la imagen Clásica**: Opciones, Imagen (Clásica / Cine), guarda el campo opcional
+`opciones.imagen` ('cine' o 'clasica'); `?gl=1` (o `?gl=0`) en la dirección manda sobre la opción, `window.__cine` (true o false)
+sobre todo (pruebas). Sin WebGL2 la llave dice "Sin WebGL2" y todo sale como siempre.
+
+- **Dónde**: `render/cine_gl.ts` (`aplicarCine`, `cineActivo`, `fijarImagen`, `PELIS`, `armarLut`), el gancho en `dibujarMundo` de
+  `escena.ts` (`conCine`: con Cine, `dibujarLuz(j, t, true)` no echa la oscuridad ni el tinte 2D, deja la niebla de guerra y el
+  fogonazo; los arcos de rayo se pintan antes del pase para que brillen; si el pase falla, vuelve la oscuridad de siempre) y
+  `relieveCine()` en `luz_gpu.ts` (la Cine toma el relieve del cuadro en vez del pase de la luz avanzada). En las películas
+  (`camCine`) no corre. Todo lo de después del mundo (barras, números, frases, etiquetas, `dibujarArriba`, el HUD, los paneles) va
+  encima, intacto: el pase copia el lienzo al terminar el mundo.
+- **Los pases** (`aplicarCine`): (1) la **luz por punto del mundo** (`FS_LUZ`, una textura del tamaño del mundo visible, en el
+  teléfono 9 a 16 veces menos puntos que la pantalla, con dos salidas): cada luz de `luces.ts` multiplica el color del dibujo con su
+  color y cae con la distancia (la antorcha del héroe más pareja, lo que él lleva encima a 0,45); con la Luz avanzada encendida usa
+  las normales y la altura del relieve y echa la sombra de lo alto marchando hacia cada luz (en PC; **en el teléfono nunca**: son 19
+  MB más), sin relieve la normal sale del brillo del dibujo, suave; con lluvia cada luz deja su estela en el piso mojado, más en los
+  charcos. Cada pixel del dibujo lleva una sola luz: los bordes siguen nítidos. (2) **Atmósfera** a 1/2 o 1/4: niebla de dos capas
+  anclada al mundo que deriva con el viento; cada fuente la enciende **al tamaño de la fuente** (`la`, de la llama, no del alcance de
+  su luz: una vela de alcance largo no arma una nube) con haces anchos que solo se ven dentro de la niebla y que corta lo que tapa el
+  fuego; la antorcha del héroe y lo que él lleva no la encienden. (3) **Motas** de polvo y ceniza a un punto del mundo que se ven al
+  cruzar la luz. (4) **Lluvia que brilla**: gotas de un punto, en la diagonal de la lluvia del juego, que solo se ven en el aire que
+  alumbra un fuego. (5) **Resplandor** a 1/4 (1/8 en calidad baja) solo de lo que emite (claro y con color, el canal emisivo del
+  relieve), mezclado en pantalla y no sumado. (6) **La película**: tabla de color de 32³ por zona (`PELIS`: `refugio` cálido y sucio,
+  `paramo` frío y húmedo con los cálidos que cortan, `base`, `hondo`; contraste solo arriba del medio, para no hundir lo oscuro), la
+  luna de cada zona, la viñeta y una trama Bayer al punto del mundo. Lo lejos de todo fuego se lee **al menos como en la Clásica**
+  (`amb` por zona): el contraste lo dan los fuegos.
+- **Calidad**: 0 a 3 (`CAL`); el teléfono arranca en 1. La guardia baja un escalón si el cuadro entero pasa de 33 ms sostenido 3 s
+  y en la más baja, 4 s más, se apaga (`apagadaPorLenta`). Banderas: `__cineCalidad`, `__cineSinGuardia`, `__cineSinRelieve`,
+  `__cineRelieveTel`, `__cineSinSombras`, `__cineNiebla`, `__cineBloom`, `__cineAtm`, `__cineMotas`, `__cineMoja`, `__cineLluvia`,
+  `__cineAmb`, `__cinePseudo`, `__cinePeli`; `__cineGL` el estado y `__memoriaCine()` los MB de la tarjeta.
+- **La Luz avanzada vieja en el iPhone**: su relieve pide 450 a 570 MB más de imágenes en el B (ver "El B en el iPhone"): por eso
+  la Cine anda sin relieve en el teléfono.
+- **Pruebas**: `t3200_cine_gl.cjs <etiqueta> [pc|movil] [refugio,paramo,pelea]` (la misma escena en Clásica y Cine con el juego casi
+  quieto, `COSTO=1` mide 90 cuadros por modo, `GPU=1`), láminas lado a lado en `/tmp/requiem-pruebas/cine_gl/<etiqueta>/*_lado.png`
+  (con `scratchpad/lado.py`); `t3201_cine_igual.cjs <etiqueta> [vista]` saca cuadros con `__cine=false` para comparar contra el
+  código de antes.
+- **Medidas** (12 dic 2026, en la nube, `scratchpad/medir.py` sobre las láminas de `e2`, el mismo cuadro con el juego casi quieto;
+  "lejos" es la mitad más oscura del mundo en la Clásica: lo que no alumbra ningún fuego), Clásica a Cine: brillo medio de lo lejos
+  PC Refugio 25,8 a 38,5, Páramo 17,3 a 28,5, pelea 17,4 a 28,8; teléfono Refugio 27,3 a 46,8, Páramo 25,5 a 48,3, pelea 29,1 a 37,9;
+  contraste (desvío) de lo lejos igual o más en todas (PC 7 a 10 a 13, teléfono 10 a 11 a 14 a 43). La interfaz no pasa por el pase
+  (el registro, el HUD y los números salen iguales; la diferencia de la franja de abajo es el mundo que se ve entre las piezas del HUD).
+- **Costo, honesto**: en la nube no hay tarjeta y SwiftShader corre el WebGL por CPU: el pase cuesta 60 a 100 ms en el teléfono
+  emulado (DPR 1) y 110 a 190 en PC 720 (90 cuadros, `COSTO=1`, el cuadro de 17 a 100 ms). Eso no dice nada del iPhone. Por conteo:
+  la luz va por punto del mundo (0,15 a 0,3 MP con 24 luces como mucho), la niebla a la mitad (0,6 MP), el resplandor a un cuarto;
+  en resolución entera solo el pase final, que no recorre luces. Memoria (`__memoriaCine`): 14 MB en el teléfono emulado y 26 MB en
+  PC 720; en un iPhone a DPR 3 (2,4 MP) la cuenta da unos 33 MB (el lienzo del WebGL, el cuadro subido, la niebla, el resplandor y la
+  luz), sin relieve.
+- Pasaron tsc, t440, t450, t500, t1001, t650_zoom y t1102 movil (32 toques de Opciones, todos de 44 pt o más; la llave cabe en la
+  rejilla). t2100 movil dio una vez "FALLAN 1: la mira con «Tirar» al más cercano" en la corrida entera; la parte de frascos sola
+  pasó con el código nuevo y con el de antes (es de la prueba, no de esto).
+- **Flojo**: nada se miró en un iPhone ni con tarjeta de verdad. Con la llave en Clásica el camino es el de siempre por construcción
+  (`dibujarLuz(j, t, false)`, los arcos y `aplicarLuzGPU` como antes), pero la comparación cuadro a cuadro contra el código de antes
+  no se pudo (`t3201` crea un héroe nuevo por corrida y el adorno de la zona sale otro: 42 a 72 % de puntos distintos entre corridas,
+  0 % dentro de la misma). Los haces en la niebla se ven junto a los fuegos fuertes pero son suaves; la lluvia que brilla es
+  procedural (no las gotas del juego encendidas). La sombra de lo alto sobre el relieve (PC con Luz avanzada) no se miró en lámina.
+  El Refugio en Cine queda más claro que en Clásica (a propósito: Rick pidió que nada se lea peor), pierde algo de penumbra.
+  Láminas: `/tmp/requiem-pruebas/cine_gl/e2/{pc,movil}_{refugio,paramo,pelea_fuego,pelea_rayo}_lado.png` (Clásica a la izquierda).

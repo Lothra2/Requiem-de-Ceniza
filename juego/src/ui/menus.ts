@@ -8,6 +8,7 @@ import { abrirExportar, abrirImportar, abrirCopias } from './traslado';
 import { renglonMenu } from '../nucleo/instalar';
 import { acc } from '../nucleo/accesible';
 import { lab, hayGPU } from '../render/luz_gpu';
+import { fijarImagen, cineGL } from '../render/cine_gl';
 import { prefsRecoger } from '../juego/mundo';
 import { barrasVida } from '../render/barras_vida';
 import { PRUEBA, modoAnim, fijarModoAnim } from '../prueba';
@@ -33,9 +34,9 @@ import { opcionesForja, precalentarOpciones, type ItemOpc } from './opciones_for
 import { menusViejos, pegar as pegarForja, zocalo, nicho, selloCaliente, dibujarPanel } from './forja_menu';
 export { reiniciarOpciones } from './opciones_forja';
 
-export interface Opciones { general: number; musica: number; efectos: number; horror: number; idioma: 0 | 1; brillo: number; vista?: number; temblor?: number; destellos?: 0 | 1; luz?: 0 | 1; recogerEquipo?: 0 | 1; /** el HUD: 'forja' (por omisión) o 'clasico' (la barra de siempre) */ hud?: 'forja' | 'clasico'; /** barras de vida sobre los enemigos (sin el campo: 'pelea') */ barras?: 'siempre' | 'pelea' | 'nunca'; /** volumen de la voz del héroe, 0 a 1 (0 sin voz; sin el campo 0,8) */ voz?: number }
+export interface Opciones { general: number; musica: number; efectos: number; horror: number; idioma: 0 | 1; brillo: number; vista?: number; temblor?: number; destellos?: 0 | 1; luz?: 0 | 1; recogerEquipo?: 0 | 1; /** el HUD: 'forja' (por omisión) o 'clasico' (la barra de siempre) */ hud?: 'forja' | 'clasico'; /** barras de vida sobre los enemigos (sin el campo: 'pelea') */ barras?: 'siempre' | 'pelea' | 'nunca'; /** volumen de la voz del héroe, 0 a 1 (0 sin voz; sin el campo 0,8) */ voz?: number; /** la imagen: 'cine' (la tubería de la tarjeta, render/cine_gl.ts) o, sin el campo, la clásica */ imagen?: 'clasica' | 'cine' }
 export const opciones: Opciones = { general: 0.8, musica: 0.6, efectos: 0.8, horror: 0.8, idioma: 0, brillo: 1, temblor: 1, destellos: 0 };
-const fijarAcc = () => { acc.temblor = Math.max(0, Math.min(1, opciones.temblor ?? 1)); acc.destellos = opciones.destellos ? 0.3 : 1; lab.on = hayGPU && (opciones.luz ?? 1) === 1; prefsRecoger.equipo = opciones.recogerEquipo === 1; barrasVida.modo = opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1; vozOpciones.vol = Math.max(0, Math.min(1, opciones.voz ?? 0.8)); };
+const fijarAcc = () => { acc.temblor = Math.max(0, Math.min(1, opciones.temblor ?? 1)); acc.destellos = opciones.destellos ? 0.3 : 1; lab.on = hayGPU && (opciones.luz ?? 1) === 1; fijarImagen(opciones.imagen); prefsRecoger.equipo = opciones.recogerEquipo === 1; barrasVida.modo = opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1; vozOpciones.vol = Math.max(0, Math.min(1, opciones.voz ?? 0.8)); };
 export function cargarOpciones() { try { Object.assign(opciones, JSON.parse(localStorage.getItem('marca.opciones') ?? '{}')); } catch { /* nada */ } fijarIdioma(opciones.idioma); aplicarVolumen(); fijarAcc(); }
 export function guardarOpciones() { fijarAcc(); try { localStorage.setItem('marca.opciones', JSON.stringify(opciones)); } catch { /* nada */ } }
 export const aplicarVolumen = () => Sonido.volumen(opciones.general, opciones.musica, opciones.efectos, opciones.horror ?? 0.8);
@@ -721,6 +722,7 @@ function itemsOpciones(): ItemOpc[] {
     vara('brillo', 1, T('Brillo', 'Brightness')),
     llave('vista', 1, T('Vista', 'View'), [T('Lejos', 'Far'), T('Cerca', 'Near'), T('Muy cerca', 'Closest')], () => vistaActual(), (q) => { opciones.vista = q; g(); fijarVista(q); }),
     llave('luz', 1, T('Luz', 'Light'), [T('Clásica', 'Classic'), hayGPU ? T('Avanzada', 'Advanced') : T('Sin GPU', 'No GPU')], () => (hayGPU && (opciones.luz ?? 1) === 1 ? 1 : 0), (q) => { opciones.luz = q as 0 | 1; g(); }, (q) => q === 1 && !hayGPU),
+    llave('imagen', 1, T('Imagen', 'Image'), [T('Clásica', 'Classic'), cineGL.soportado ? T('Cine', 'Cinema') : T('Sin WebGL2', 'No WebGL2')], () => (cineGL.on ? 1 : 0), (q) => { opciones.imagen = q === 1 ? 'cine' : 'clasica'; cineGL.porUrl = null; cineGL.apagadaPorLenta = false; g(); }, (q) => q === 1 && !cineGL.soportado),
     PRUEBA || import.meta.env.DEV
       ? llave('movimiento', 1, T('Movimiento', 'Movement'), [T('Actual', 'Current'), 'A', 'B'], () => MODOS.indexOf(modoAnim()), (q) => { fijarModoAnim(MODOS[q]); try { (window as any).__guardarYa?.(); } catch { /* nada */ } setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('modo'); location.replace(u.toString()); }, 150); })
       : llave('pantalla', 1, T('Pantalla', 'Screen'), [T('Ventana', 'Window'), T('Completa', 'Full')], () => (typeof document !== 'undefined' && document.fullscreenElement ? 1 : 0), (q) => { try { if (q === 0) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* nada */ } }),
@@ -832,6 +834,8 @@ export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
   // la luz: clásica (la de siempre) o avanzada (cada fuego ilumina los cuerpos y los muros según su relieve; tarjeta gráfica)
   const lz = llave(T('Luz', 'Light'), [T('Clásica', 'Classic'), hayGPU ? T('Avanzada', 'Advanced') : T('Sin GPU', 'No GPU')], hayGPU && (opciones.luz ?? 1) === 1 ? 1 : 0, 'luz');
   if (lz !== null && (lz === 0 || hayGPU)) { opciones.luz = lz as 0 | 1; guardarOpciones(); E.clicIzq = false; }
+  const lim = llave(T('Imagen', 'Image'), [T('Clásica', 'Classic'), T('Cine', 'Cinema')], cineGL.on ? 1 : 0, 'imagen');
+  if (lim !== null) { opciones.imagen = lim === 1 ? 'cine' : 'clasica'; cineGL.porUrl = null; guardarOpciones(); E.clicIzq = false; }
   const ld = llave(T('Destellos', 'Flashes'), [T('Normales', 'Normal'), T('Suaves', 'Soft')], opciones.destellos ? 1 : 0, 'destellos');
   if (ld !== null) { opciones.destellos = ld as 0 | 1; guardarOpciones(); E.clicIzq = false; }
   // el HUD: el forjado (por omisión) o la barra de siempre

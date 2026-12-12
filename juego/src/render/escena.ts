@@ -76,7 +76,8 @@ const nieblaCv = document.createElement('canvas');
 const congelados = new WeakSet<object>();
 const ES_FUEGO = /fogata|hoguera|brasero|pira|antorcha|fuego|caldero|hogar/;
 import { acc } from '../nucleo/accesible';
-import { empezarRelieve, aplicarLuzGPU, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, lab } from './luz_gpu';
+import { cineActivo, aplicarCine } from './cine_gl';
+import { empezarRelieve, aplicarLuzGPU, relieveCine, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, lab } from './luz_gpu';
 import { tramo, cerrarTramos, rend } from '../nucleo/rendimiento';
 import { fijarGanchoRelieve, relieveDe } from '../motor/assets';
 import { carrera48, vigilarCarrera } from './carrera_fina';
@@ -901,14 +902,22 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // bruma baja al pie de la catedral, y después la luz
   tramo('luz');
   brumaAncla(j);
-  dibujarLuz(j, tiempo);
+  // (12 dic, la imagen de cine, render/cine_gl.ts: la oscuridad, la atmósfera, el resplandor y la película los pone la
+  //  tarjeta gráfica; los arcos de rayo van antes, así también brillan y se tratan con el resto)
+  const conCine = cineActivo() && !camCine.on;
+  if (conCine && poderesVivos()) dibujarArcos(ctx, j, aPant);
+  dibujarLuz(j, tiempo, conCine);
   tramo('luzgpu');
-  aplicarLuzGPU(ctx, luces as any, ctx.getTransform());
+  if (conCine) {
+    const rv = relieveCine(); const tinta = varianteDe(z.id)?.tinta;
+    const oscuro = Math.min((window as any).__topeOscuro ?? 0.88, z.oscuridad + (z.tipo === 'pueblo' ? -0.1 : 0.08)) * (1 - destello * 0.5);
+    if (!aplicarCine(ctx, luces as any, ctx.getTransform(), { zona: z as any, oscuro, tinta, org: aPant(0, 0), rel: rv, t: tiempo, lluvia: !!(z as any).lluvia && z.tipo !== 'mazmorra' })) { dibujarLuzFalla(j, tiempo); aplicarLuzGPU(ctx, luces as any, ctx.getTransform()); }
+  } else aplicarLuzGPU(ctx, luces as any, ctx.getTransform());
   tramo('arriba'); // (laboratorio: reiluminar con la tarjeta gráfica)
   puertaCatedral(j, dt, tiempo);
   // arcos de rayo: después de la luz (dibujados antes, la noche los apagaba y el rayo no se veía salir de la mano)
   // (el relámpago de pixel que sigue a los cuerpos está en poderes_vivos.ts; `__sinPoderesVivos` vuelve al de antes)
-  if (poderesVivos()) dibujarArcos(ctx, j, aPant);
+  if (conCine) { /* (ya van antes de la luz) */ } else if (poderesVivos()) dibujarArcos(ctx, j, aPant);
   else { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
   for (const e of j.efectos) if (e.id === 'arco_cadena' && (e as any).x2 !== undefined && e.t >= 0) {
     const [ax, ay] = aPant(e.x, e.y), [bx, by] = aPant((e as any).x2, (e as any).y2);
@@ -1901,8 +1910,15 @@ function luzTapada(ls: LuzTapa[], ts: Tapa[]) {
     const sm = dst.imageSmoothingEnabled; dst.imageSmoothingEnabled = true; dst.drawImage(cv, 0, 0, ws, hs, x0, y0, w, h); dst.imageSmoothingEnabled = sm;
   }
 }
-function dibujarLuz(j: Juego, t: number) {
+/** Si la imagen de cine no pudo en este cuadro: la oscuridad de siempre encima (la niebla de guerra ya está). */
+function dibujarLuzFalla(j: Juego, t: number) { dibujarLuz(j, t); }
+function dibujarLuz(j: Juego, t: number, cine = false) {
   const z = j.zona;
+  if (cine) {
+    // (la imagen de cine, render/cine_gl.ts: la oscuridad y el tinte de cada luz los pone la tarjeta gráfica; acá solo el
+    //  fogonazo de pantalla y la niebla de guerra)
+    if (destello > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = destello * 0.16 * acc.destellos * (0.2 + 0.8 * nochePfx()); ctx.fillStyle = `rgb(${destelloColor[0]},${destelloColor[1]},${destelloColor[2]})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  } else {
   if (luz.width !== W || luz.height !== H) { luz.width = W; luz.height = H; brillo.width = W; brillo.height = H; }
   // (tope 0,88: con 0,97 el piso lejos de toda luz quedaba negro puro y parecía que no había nada. Así se intuye siempre,
   // como en el Diablo de Rick, y la clave baja se mantiene. `__topeOscuro` para comparar)
@@ -1949,6 +1965,7 @@ function dibujarLuz(j: Juego, t: number) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (window as any).__sinBrillo ? 0 : 0.45 + 0.55 * Math.min(1, z.oscuridad / 0.6); ctx.drawImage(brillo, 0, 0); ctx.globalAlpha = 1;
   if (destello > 0.02) { ctx.globalAlpha = destello * 0.16 * acc.destellos * (0.2 + 0.8 * nochePfx()); ctx.fillStyle = `rgb(${destelloColor[0]},${destelloColor[1]},${destelloColor[2]})`; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
+  }
   // niebla de guerra: lo no explorado se ve negro del todo (salvo las piezas ancla: la catedral no se recorta)
   const conAncla = anclasCuadro.length > 0;
   let nc: CanvasRenderingContext2D = ctx;

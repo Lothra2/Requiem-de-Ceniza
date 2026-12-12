@@ -45,6 +45,8 @@ let esHeroe = false;
 export const marcarHeroe = (on: boolean) => { esHeroe = on; };
 /** Si en este cuadro se pinta el relieve (la luz avanzada): lo que arma copias de cuadros pide el relieve solo entonces. */
 export const relieveActivo = () => activo;
+/** La imagen de cine (cine_gl.ts) toma el relieve de este cuadro en vez del pase de acá: deja de pintarlo y lo devuelve. */
+export function relieveCine(): [HTMLCanvasElement, HTMLCanvasElement] | null { const r = activo && lab.on && relCv ? [relCv, altCv!] as [HTMLCanvasElement, HTMLCanvasElement] : null; activo = false; return r; }
 /** Lo llama dibujar() después de pintar un sprite en el lienzo principal. */
 export function ganchoRelieve(c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, escala: number) {
   if (!activo || c !== principal || !relC) return;

@@ -426,7 +426,9 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   if (dis.arma?.conEncanto && vis.arma && sal.arma && !(globalThis as any).__varaSinEncanto) { const sin = (a: any) => { const { encanto, ...r } = a; return canon(r); };
     if (sin(vis.arma) === sin(sal.arma)) out.arma = vis.arma.encanto ? { ...dis.arma, encanto: vis.arma.encanto } : dis.arma; }
   // (arcanista B11, vuelta 2) otro báculo se lleva igual que la vara del diseño (bajo y adelante): parado le pasaba por delante de la cara
-  if (dis.arma?.conEncanto && out.arma?.tipo === 'baculo' && out.arma !== dis.arma && !out.arma.cristal && !(globalThis as any).__varaSinEncanto) out.arma = { ...out.arma, abre: dis.arma.abre, adelante: dis.arma.adelante, ...(dis.arma.bajarBaculo ? { bajar: dis.arma.bajarBaculo } : {}) };
+  if (dis.arma?.conEncanto && out.arma?.tipo === 'baculo' && out.arma !== dis.arma && !out.arma.cristal && !(globalThis as any).__varaSinEncanto) { // (vuelta 5) con la vara corta de la hoja (`arma.corta`, que va hacia abajo con el cristal al pie) un báculo largo así atravesaría el
+    // piso: va tomado por el medio, casi parado al costado y un poco adelante (`arma.baculoCae`), con la gema arriba y lejos de la cara
+    const bc = dis.arma.baculoCae; out.arma = bc ? { ...out.arma, abre: bc.abre, adelante: bc.adelante, ...(bc.bajar ? { bajar: bc.bajar } : {}) } : { ...out.arma, abre: dis.arma.abre, adelante: dis.arma.adelante, ...(dis.arma.bajarBaculo ? { bajar: dis.arma.bajarBaculo } : {}) }; }
   return out;
 }
 /** El equipo que se dibuja: en el modo B el de equipoParaB, si no el visual de siempre. */

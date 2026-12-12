@@ -724,7 +724,11 @@ function agarreDe(e, acc, n) {
   const a = tipoArma(e.def.equipo || {});
   // (arcanista, vuelta 4) el báculo alto de diseño (`arma.alta`) al lanzar y en el gesto se queda parado en el mundo (agarrarAsta en pintar_b.html) y vuelve a
   // parado: parado y con el brazo adelante barría como una pértiga de dos metros. `VARA_LANZA=0` lo de antes.
-  if (/baculo/.test(a) && (acc === 'lanzar' || acc === 'gesto') && e.heroe && DISENO[e.id]?.arma?.alta && process.env.VARA_LANZA !== '0') return Array.from({ length: n }, (_, i) => Math.min(suave(i / Math.max(1, n - 1) / 0.12), 1 - suave((i / Math.max(1, n - 1) - 0.8) / 0.2)));
+  if (/baculo/.test(a) && (acc === 'lanzar' || acc === 'gesto') && e.heroe && (DISENO[e.id]?.arma?.alta || (DISENO[e.id]?.arma?.corta && acc === 'lanzar')) && process.env.VARA_LANZA !== '0') return Array.from({ length: n }, (_, i) => Math.min(suave(i / Math.max(1, n - 1) / 0.12), 1 - suave((i / Math.max(1, n - 1) - 0.8) / 0.2)));
+  // (arcanista, vuelta 5) la vara corta en el golpe: el brazo hace el hachazo y la vara se inclina a medias hacia el blanco (alzada de
+  // punta al cielo se leía como una antorcha); `VARA_LANZA=0` lo de antes
+  if (/baculo/.test(a) && /quieto|caminar|correr|herido|gesto/.test(acc) && e.heroe && DISENO[e.id]?.arma?.corta && process.env.VARA_LANZA !== '0') return Array(n).fill(0.85); // y de pie la lleva como en la hoja
+  if (/baculo/.test(a) && acc === 'atacar' && e.heroe && DISENO[e.id]?.arma?.corta && process.env.VARA_LANZA !== '0') return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return 0.85 * suave(u / 0.2) * (1 - suave((u - 0.7) / 0.3)); });
   if ((!PULIDO.has(e.id) && !((e.def.cuerpo || {}).hojaAlta && process.env.CAL_B8 !== '1')) || /nada|garras|puno|arco|ballesta/.test(a)) return null; // (B9) hojaAlta: la hoja alzada también en los jefes
   const asta = /baculo|lanza|alabarda|guadana/.test(a), u = (i) => i / Math.max(1, n - 1);
   if (asta) { if (acc !== 'atacar' || !tramosDe(e, acc).hachazo) return null;
@@ -882,7 +886,7 @@ async function hornear(p, e, durs) {
     for (let intento = 0; intento < 3; intento++) {
       if (process.env.MEDIR_VARA) await p.evaluate(() => { window.__varaPies = []; });
       res = await p.evaluate((pd) => window.__cuadros(pd), { luzMorir: acc === 'morir' && process.env.MUERTE_B9 !== '1' ? LUZ_MORIR[e.id] : undefined, cuadros: lista, sangre: sangreDe(acc, lista.length, e), rumbos, medios: fino ? n : 0, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 3, zoom: ZOOM, cabeza: e.heroe ? CAB(e) : (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? (cu.flota ? 5 : 0), est: estAcc, tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length), clonarMezcla: esB5(e), medirAlas: process.env.MEDIR_ALAS === '1', medirManos: process.env.MEDIR_MANOS === '1', relieve: process.env.RELIEVE_B !== '0', contornoDuro: process.env.CONTORNO_B === 'duro', color: process.env.COLOR_B ? JSON.parse(process.env.COLOR_B) : undefined, ...luzJ });
-      if (process.env.MEDIR_VARA) { const vp = await p.evaluate(() => window.__varaPies); const m = vp.reduce((a, r) => (r[2] < a[2] ? r : a), [0, 0, 9]); console.log('vara', e.id, acc, 'pie más bajo', JSON.stringify(m), 'de', vp.length); }
+      if (process.env.MEDIR_VARA) { const vp = await p.evaluate(() => window.__varaPies); const m = vp.reduce((a, r) => (r[2] < a[2] ? r : a), [0, 0, 1e9]), mt = vp.reduce((a, r) => (r[4] < a[4] ? r : a), [0, 0, 1e9, 0, 1e9]); console.log('vara', e.id, acc, 'pie más bajo', JSON.stringify(m), 'punta más baja', JSON.stringify(mt), 'de', vp.length, JSON.stringify(vp[0])); }
       if (!res.some((c) => c.toca)) break; tam = Math.ceil(tam * 1.4 / 2) * 2;
     }
     if (process.env.MEDIR_MANOS === '1') for (const c of res) if (c.manos && (c.dir === 'se' || c.dir === 's')) console.log('  MANOS', e.id, acc, c.dir, JSON.stringify(c.manos), 'mano/rodilla', ((c.manos.mano_r - c.manos.pie) / Math.max(1e-3, c.manos.rodilla - c.manos.pie)).toFixed(2)); // (hornear2) Ozmaren: a qué altura llegan las manos

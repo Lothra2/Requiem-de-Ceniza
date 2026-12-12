@@ -1133,13 +1133,13 @@ function armar(H, P) {
     const arco = a.tipo === 'arco';
     const s = 'r'; const pf = puno(P, s);
     // (4 dic, héroes) la hoja de hierro oxidado lleva el filo de acero: toda parda se leía como un palo de madera (`__filoOxido`)
-    const { g, largo, mats } = armaGeo(H.cu.presentacion && !window.__filoOxido && /oxido/.test(a.mat || '') ? { ...a, filoMat: 'hierro' } : a);
+    const { g, largo, mats, largoAsta } = armaGeo(H.cu.presentacion && !window.__filoOxido && /oxido/.test(a.mat || '') ? { ...a, filoMat: 'hierro' } : a);
     // la hoja sale del lado del pulgar y se inclina hacia donde sigue el antebrazo; las astas van casi a lo largo del brazo
     const asta = /baculo|lanza|alabarda|guadana/.test(a.tipo);
     // (HB) la ballesta del héroe va como se empuña: la caja a lo largo del antebrazo hacia adelante y las palas de lado (antes salía
     // parada del lado del pulgar y al apuntar quedaba vertical delante de la cara). Los enemigos siguen como antes.
     const balH = a.tipo === 'ballesta' && H.cu.presentacion && !window.__ballestaVieja;
-    let eje = balH ? pf.ant.clone().addScaledVector(pf.pulgar, 0.25) : arco && !window.__arcoAcostado ? pf.pulgar.clone().addScaledVector(pf.ant, 0.12) : arco ? pf.pulgar.clone().multiplyScalar(0.45).addScaledVector(pf.ant, 1) : asta ? ((a.cristal || a.abre != null) && !window.__arcanistaB11 ? pf.pulgar.clone().multiplyScalar(window.__varaAdelante ?? (a.adelante ?? 0.55)).addScaledVector(pf.ant, -0.85).addScaledVector(pf.ant.clone().cross(pf.pulgar).normalize(), window.__varaAbre ?? (a.abre ?? 0)) : pf.pulgar.clone().multiplyScalar(0.55).addScaledVector(pf.ant, -0.85)) : pf.pulgar.clone().addScaledVector(pf.ant, a.tipo === 'ballesta' ? 0 : 0.8);
+    let eje = balH ? pf.ant.clone().addScaledVector(pf.pulgar, 0.25) : arco && !window.__arcoAcostado ? pf.pulgar.clone().addScaledVector(pf.ant, 0.12) : arco ? pf.pulgar.clone().multiplyScalar(0.45).addScaledVector(pf.ant, 1) : asta ? (a.corta && !window.__arcanistaB11 ? pf.pulgar.clone().multiplyScalar(window.__varaAdelante ?? (a.adelante ?? 0.7)).addScaledVector(pf.ant, 1).addScaledVector(pf.ant.clone().cross(pf.pulgar).normalize(), window.__varaAbre ?? (a.abre ?? 0)) : (a.cristal || a.abre != null) && !window.__arcanistaB11 ? pf.pulgar.clone().multiplyScalar(window.__varaAdelante ?? (a.adelante ?? 0.55)).addScaledVector(pf.ant, -0.85).addScaledVector(pf.ant.clone().cross(pf.pulgar).normalize(), window.__varaAbre ?? (a.abre ?? 0)) : pf.pulgar.clone().multiplyScalar(0.55).addScaledVector(pf.ant, -0.85)) : pf.pulgar.clone().addScaledVector(pf.ant, a.tipo === 'ballesta' ? 0 : 0.8);
     eje.normalize();
     const lado = arco && !window.__arcoAcostado ? pf.ant.clone() : arco ? pf.pulgar.clone() : balH ? pf.pulgar.clone().cross(pf.ant) : a.tipo === 'ballesta' ? V(0, 1, 0) : pf.ant.clone().cross(eje); // el filo mira de canto a la cámara en el golpe
     // (arcanista B11, vuelta 3) `bajar`: el báculo que cae tomado más arriba del pie (el diseño lo lleva por el medio): la geometría baja a lo
@@ -1157,10 +1157,11 @@ function armar(H, P) {
     if (!arco && a.tipo !== 'ballesta') { const e2 = asta ? pf.pulgar.clone().addScaledVector(pf.ant, 0.8).normalize() : pf.pulgar.clone().multiplyScalar(0.35).addScaledVector(pf.ant, 1).normalize(); let x2 = pf.ant.clone().cross(e2); x2.sub(e2.clone().multiplyScalar(x2.dot(e2))).normalize(); const z2 = x2.clone().cross(e2).normalize();
       const Q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)), Q2 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x2, e2, z2));
       q2 = grupo.quaternion.clone().multiply(Q1.clone().invert().multiply(Q2)); }
-    const vivo = a.cristal && a.alta && !window.__varaV3 && !window.__arcanistaB11 ? [0.88, 1] : /espada|mandoble|cimitarra|daga/.test(a.tipo) ? [0.14, 1] : /hacha|maza|martillo|mangual/.test(a.tipo) ? [0.72, 1] : /baculo|cetro|varita/.test(a.tipo) ? [0.9, 1.02] : /lanza|alabarda|guadana/.test(a.tipo) ? [0.82, 1] : [0.2, 1];
+    const vivo = a.cristal && a.corta && largoAsta && !window.__arcanistaB11 ? [Math.min(0.95, largoAsta / largo), 1] : a.cristal && a.alta && !window.__varaV3 && !window.__arcanistaB11 ? [0.88, 1] : /espada|mandoble|cimitarra|daga/.test(a.tipo) ? [0.14, 1] : /hacha|maza|martillo|mangual/.test(a.tipo) ? [0.72, 1] : /baculo|cetro|varita/.test(a.tipo) ? [0.9, 1.02] : /lanza|alabarda|guadana/.test(a.tipo) ? [0.82, 1] : [0.2, 1];
     H.arma = { vivo, grupo, largo: largo - baja, base: a.cristal && a.bajoVara != null && !window.__arcanistaB11 ? a.bajoVara : a.tipo === 'baculo' || a.tipo === 'lanza' || a.tipo === 'alabarda' || a.tipo === 'guadana' ? -0.3 : 0, q2, asta };
     if (baja) H.arma.base -= baja;
     if (a.tipo === 'baculo' && (a.alta || (a.abre != null && !a.cristal)) && !window.__arcanistaB11) H.arma.parada = true; // (vuelta 4) ver agarrarAsta
+    if ((a.corta && a.cristal || a.apunta) && !window.__arcanistaB11) { H.arma.parada = false; H.arma.apunta = true; } // (vuelta 5) la vara corta de la hoja: al lanzar apunta al blanco (agarrarAsta)
   }
   if (iz) {
     const pf = puno(P, 'l');
@@ -1213,7 +1214,7 @@ function armar(H, P) {
 }
 /** Geometrías del arma en su marco: el puño en el origen, la hoja hacia +Y. Devuelve el largo hasta la punta. */
 function armaGeo(a) {
-  const m = a.mat || 'hierro', mg = a.mango || 'madera'; const L = []; let largo = 0.8;
+  const m = a.mat || 'hierro', mg = a.mango || 'madera'; const L = []; let largo = 0.8, largoAsta = 0;
   const add = (g, mat, pos, rot, esc, tono = 0, fl = 0) => { g.applyMatrix4(M4(pos, rot, esc)); L.push([g, mat, tono, fl]); };
   const t = a.tipo;
   if (t === 'espada' || t === 'mandoble' || t === 'cimitarra' || t === 'daga') {
@@ -1268,6 +1269,21 @@ function armaGeo(a) {
     if (t === 'lanza') add(cono(0.035, 0.2, 4), m, V(0, 1.55, 0), [0, 0, 0], [1, 1, 0.3], 0.1, 1);
     if (t === 'alabarda') { add(cono(0.03, 0.22, 4), m, V(0, 1.58, 0), [0, 0, 0], [1, 1, 0.3], 0.1, 1); add(caja(0.18, 0.16, 0.02), m, V(0.09, 1.38, 0), [0, 0, 0], [1, 1, 1], 0.05, 1); }
     if (t === 'guadana') add(juntar([[toro(0.32, 0.02, 10, Math.PI * 0.55), M4(V(0, 0, 0), [0, 0, 0], [1, 1, 0.3])]]), m, V(-0.32, 1.45, 0), [0, 0, 0], [1, 1, 1], 0.1, 1);
+  } else if (t === 'baculo' && a.cristal && a.corta && !window.__arcanistaB11) { // (arcanista, vuelta 5) la vara corta de la hoja: un cuarto de su alto,
+    // tomada cerca de la punta de arriba, el asta oscura y retorcida que baja hacia adelante y el cristal de brasa en la punta de abajo (a la
+    // rodilla). El asta va gruesa (2 puntos en el juego) y el cristal grande para que se lea a la escala del juego.
+    const rv = rnd(31), Lm = a.largoVara ?? 0.52, y0 = a.bajoVara ?? -0.07, NS = 8, gr = a.grueso ?? 1; largo = y0 + Lm; largoAsta = largo;
+    let p0 = V(0, y0, 0);
+    for (let k = 0; k < NS; k++) { const u1 = (k + 1) / NS, tw = Math.sin(u1 * 9.5 + 0.6) * 0.011, tw2 = Math.cos(u1 * 7.1) * 0.009; // el palo torcido: se tuerce de un lado al otro
+      const p1 = V(u1 < 1 ? tw : 0, y0 + Lm * u1, u1 < 1 ? tw2 : 0), r0 = (0.0205 - 0.005 * k / NS) * gr, r1 = (0.0205 - 0.005 * u1) * gr;
+      add(tuboG(p0, p1, r0, r1, 6), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], (k % 2 ? 0.04 : 0.12)); p0 = p1; }
+    add(esfera(0.026 * gr, 1, 0.8, 1, 6), mg, V(0, y0, 0), [0, 0, 0], [1, 1, 1], -0.04); // el nudo del pie de arriba (sobre el puño)
+    for (let k = 0; k < 3; k++) { const u = 0.28 + k * 0.22; add(esfera(0.024 * gr, 1, 0.7, 1, 6), mg, V(Math.sin(u * 9.5 + 0.6) * 0.011 + (rv() - 0.5) * 0.008, y0 + Lm * u, Math.cos(u * 7.1) * 0.009), [0, 0, 0], [1, 1, 1], 0.06); } // los nudos
+    for (let k = 0; k < 3; k++) { const an = k / 3 * TAU + 0.5, d = V(Math.sin(an) * 0.55, 1, Math.cos(an) * 0.55).normalize(); add(tuboG(V(0, largo - 0.035, 0), V(0, largo - 0.035, 0).addScaledVector(d, 0.06), 0.009, 0.003, 4), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], 0.04); } // las garras que agarran el cristal
+    add(esfera(0.028, 0.85, 2.0, 0.85, 4), a.gema || 'a1_brasa', V(0, largo + 0.045, 0), [0, 0.4, 0], [1, 1, 1], 0.16, 3); // el cristal de brasa en punta
+    add(esfera(0.013, 0.7, 1.4, 0.7, 4), a.gema || 'a1_brasa', V(0.022, largo + 0.012, 0.006), [0.3, 1.1, -0.5], [1, 1, 1], 0.1, 3); // una astilla al lado
+    add(esfera(0.016, 1, 2.0, 1, 6), 'fuego', V(0, largo + 0.045, 0), [0, 0, 0], [1, 1, 1], 0.22, 3); // el núcleo de fuego
+    largo += 0.1;
   } else if (t === 'baculo' && a.cristal && !window.__arcanistaB11) { // (arcanista B11) la vara delgada de madera quemada con el cristal de brasa
     const rv = rnd(29), Lm = a.largoVara ?? 1.34, y0 = a.bajoVara ?? -0.3; largo = y0 + Lm; // (vuelta 3) `bajoVara`: tomada por el medio, el pie cerca del piso y el cristal al hombro
     // (vuelta 4) `alta`: el báculo más alto que ella, el asta más gruesa (de 1 a 2 puntos en el juego) y el remate de cristal grande
@@ -1330,7 +1346,7 @@ function armaGeo(a) {
     add(caja(0.08, 0.11, 0.08), a.farol, V(-0.18, largo - 0.06, 0), [0, 0, 0], [1, 1, 1], 0.1, 1); add(esfera(0.03), a.gema || 'm67_bio', V(-0.18, largo - 0.06, 0), [0, 0, 0], [1, 1, 1], 0, 3);
     add(cono(0.05, 0.05, 4), a.farol, V(-0.18, largo + 0.02, 0), [0, Math.PI / 4, 0], [1, 1, 1], 0.05, 1); }
   if (a.luz) for (const x of L) if (x[1] === m || x[1] === mg) x[3] = (x[3] || 0) | 2; // (la lanza de luz del guardián)
-  return { largo, mats: L };
+  return { largo, mats: L, largoAsta };
 }
 
 // ------------------------------------------------------------------ la sangre (B3): heridas, charco y chorro
@@ -2119,6 +2135,16 @@ function agarrarAsta(pd, fi) {
   const g = A.grupo;
   // (arcanista, vuelta 4) el báculo alto de la arcanista (el de diseño, o uno que cae y se lleva como él) al lanzar se queda parado en
   // el mundo, un poco inclinado como venga: con el puño del conjuro barría como una pértiga. `__varaBarre` lo de antes.
+  // (arcanista, vuelta 5) la vara corta al lanzar apunta al blanco: la punta del cristal adelante (hacia donde mira el cuerpo) y un poco
+  // abajo, con el brazo como venga; `__varaBarre` lo de antes (sigue al puño)
+  if (A.apunta && pd.agarre?.[fi] > 0 && !window.__varaBarre) { H.raiz.updateMatrixWorld(true); const qw = g.getWorldQuaternion(new THREE.Quaternion()), cur = V(0, 1, 0).applyQuaternion(qw).normalize();
+    const fw = V(0, 0, 1).applyQuaternion(H.raiz.getWorldQuaternion(new THREE.Quaternion())); fw.y = 0; fw.normalize();
+    const hr = H.hueso.upperarm_r.getWorldPosition(V()).sub(H.hueso.upperarm_l.getWorldPosition(V())); hr.y = 0; hr.normalize(); // hacia el lado de la vara
+    // de pie, al andar y en el gesto (la otra mano conjura) va como en la hoja: hacia abajo, adelante y un poco afuera, el cristal a la rodilla;
+    // al lanzar y en el golpe apunta al blanco
+    const reposo = !/lanzar|atacar/.test(pd.acc || ''), R = window.__varaReposo || [1, 1.05, 0.85];
+    const obj = (reposo ? V(0, -R[0], 0).addScaledVector(fw, R[1]).addScaledVector(hr, R[2]) : fw.clone().add(V(0, -(window.__varaApuntaBaja ?? 0.1), 0))).normalize(), qi = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(cur, obj), Math.min(1, w));
+    const qp = g.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); g.quaternion.copy(qp.multiply(qi.multiply(qw))); g.updateMatrixWorld(true); return; }
   if (A.parada && pd.agarre?.[fi] > 0 && !window.__varaBarre) { H.raiz.updateMatrixWorld(true); const qw = g.getWorldQuaternion(new THREE.Quaternion()), cur = V(0, 1, 0).applyQuaternion(qw).normalize();
     const hr = H.hueso.upperarm_r.getWorldPosition(V()).sub(H.hueso.upperarm_l.getWorldPosition(V())); hr.y = 0; hr.normalize(); // hacia el hombro del báculo: la punta lejos de la cara
     const obj = V(0, 1, 0).addScaledVector(hr, 0.32).normalize(), qi = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(cur, obj), Math.min(1, w));

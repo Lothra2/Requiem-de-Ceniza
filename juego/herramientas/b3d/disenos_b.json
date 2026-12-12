@@ -182,13 +182,13 @@
    "mango": "abo_madera_quemada",
    "gema": "a1_brasa",
    "cristal": true,
-   "abre": 0.0,
-   "adelante": 0.32,
+   "abre": 0.9,
+   "adelante": 0.8,
    "conEncanto": true,
-   "bajoVara": -0.92,
-   "largoVara": 2.15,
-   "bajarBaculo": 0.3,
-   "alta": true
+   "bajoVara": -0.07,
+   "largoVara": 0.58,
+   "corta": true,
+   "baculoCae": { "abre": 0.3, "adelante": 0.35, "bajar": 0.5 }
   },
   "figura": {
    "cabeza": 0.93,

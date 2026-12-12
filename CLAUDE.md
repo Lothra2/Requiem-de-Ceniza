@@ -6036,7 +6036,8 @@ por parámetro del diseño: las otras 7 clases y los monstruos salen igual; `__a
     `vivas3.png`) y equipo de báculo+casco y espada+placas (`equipo3.png`). Error que salió y se arregló: con un encanto la vara del diseño
     también recibía `bajar` y su tramo vivo quedaba en la mano.
 - **Cuarta vuelta (12 dic 2026)**, el báculo alto y el cuello (pedido del coordinador; ojo: en la hoja la vara es corta y va hacia abajo
-  con el cristal al pie, el pedido fue un báculo más alto que ella):
+  con el cristal al pie, el pedido fue un báculo más alto que ella). **El báculo alto quedó descartado** (ver la quinta vuelta); del
+  cuello y de la salida de `poses_poder.json` sí se quedó todo:
   - **Báculo** (`arma.alta`, `largoVara 2,15`, `bajoVara -0,92`, `abre 0`, `adelante 0,32`): casi vertical al costado, el pie a 2,5
     unidades del piso como mucho (medido en todos los cuadros con `MEDIR_VARA=1 hornear_b.cjs`), el cristal por encima de la cabeza, el
     asta 1,45 veces más gruesa, el regatón de hierro, el nudo, garras más largas y el cristal grande con su astilla y su núcleo de fuego.
@@ -6054,6 +6055,23 @@ por parámetro del diseño: las otras 7 clases y los monstruos salen igual; `__a
     PODER_B. La copia de antes en `/tmp/requiem-pruebas/baculo_b/atlas_antes/`.
   - Láminas en `/tmp/requiem-pruebas/baculo_b/` (`lamina_antes_ahora.png` junto a la hoja, `lamina_cuello.png`, `juego/lamina_juego_*.png`,
     `vivas_v4.png`). Pasaron tsc, t500, t440, t223 arcanista (24, 0 malos) en el B y t870 (diseño, báculo y varita).
+- **Quinta vuelta (12 dic 2026)**, la vara de la hoja (el báculo alto no va):
+  - **La vara corta** (`arma.corta` en el diseño; `largoVara 0,58`, `bajoVara -0,07`; geometría en `armaGeo` de pintar_b.html): un cuarto
+    de su alto, tomada cerca de la punta de arriba (asoma un nudo sobre el puño), el asta oscura y retorcida de 2 puntos en el juego que
+    baja hacia adelante y afuera, y en la punta de abajo, a la rodilla, el cristal de brasa (emite, con su astilla, sus garras y el núcleo
+    de fuego). El tramo vivo va en el cristal (`[asta/largo, 1]`): el fuego o la escarcha del arma viva salen ahí.
+  - **Cómo se lleva** (`H.arma.apunta` y `agarrarAsta` en pintar_b.html, el `agarre` por cuadro en `agarreDe` de hornear_b.cjs, que va en
+    la receta y el pintor en vivo lo usa): de pie, al andar, al correr, herida y en el gesto (conjura con la otra mano) la vara va en el
+    mundo hacia abajo, adelante y afuera (`__varaReposo = [abajo, adelante, afuera]`, por omisión `[1, 1,05, 0,85]`, a 0,85 del agarre:
+    el brazo la mece un poco); al lanzar apunta al blanco (adelante y apenas abajo, `__varaApuntaBaja`) mientras la mano libre empuja el
+    conjuro; en el golpe el brazo hace el hachazo y la vara se inclina 0,85 hacia el blanco (alzada de punta se leía como antorcha). Al
+    morir sigue a la mano. Medido con `MEDIR_VARA=1` en todas las acciones y rumbos: la punta nunca baja del piso (lo más bajo, al morir
+    tendida, 6,7 unidades sobre el piso). `VARA_LANZA=0` al hornear y `__varaBarre` en la página: la vara sigue al puño como venga.
+  - **Lo que cae** (`equipoParaB`): un báculo largo se lleva tomado por el medio, casi parado al costado y un poco adelante
+    (`arma.baculoCae`, los números de la tercera vuelta; con la vara hacia abajo atravesaría el piso), y al lanzar se queda parado.
+  - Horneado solo la arcanista (`hornear_b.cjs arcanista`, `CORRER48=1` aparte) y `empacar_uno.py arcanista`: el manifiesto cambia solo
+    sus claves (y `versionB`). Láminas en `/tmp/requiem-pruebas/vara_b/` (`lamina_hoja.png` con la hoja arriba, `lamina_acciones.png`,
+    `juego/`). Los cuadros del báculo alto en `/tmp/requiem-pruebas/vara_b/cuadros_antes_baculo/`.
 
 ## La presentación del jefe de acto (12 dic 2026, rama `movimiento`)
 

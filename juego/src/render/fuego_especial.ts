@@ -1,5 +1,6 @@
 // Fuegos de Doom que no son objetos (ESPECIALES de la Forja): el arma encantada, los cuerpos que arden (estado quemado),
 // los cadáveres muertos por fuego, el suelo que sigue ardiendo después de un poder y el cuerpo de Ozmaren.
+import { kCometa } from './tamano_poder';
 import * as D from '../../../src/engine/gotico/fuego_doom';
 import { ESPECIALES } from '../../../src/engine/gotico/datos/fuegos_doom';
 import { dibujar, type Cuadro } from '../motor/assets';
@@ -276,7 +277,7 @@ export function cometa(ctx: CanvasRenderingContext2D, p: { vx: number; vy: numbe
   const s = colaDe(c.pal, dt), nuc = NUCLEO[c.pal] ?? NUCLEO.infierno!;
   // rumbo en pantalla (isométrica 2:1) y el centro a la altura de la mano
   const svx = p.vx - p.vy, svy = (p.vx + p.vy) / 2, ang = Math.atan2(svy, svx), cy = py - 34;
-  const nace = Math.min(1, p.t * 7), lat = 1 + 0.07 * Math.sin(p.t * 31), r = c.r * nace * lat;
+  const kt = kCometa(p.hab?.id), nace = Math.min(1, p.t * 7), lat = 1 + 0.07 * Math.sin(p.t * 31), r = c.r * kt * nace * lat; // (kt: los poderes a su tamaño, render/tamano_poder.ts)
   ctx.save(); ctx.translate(px, cy);
   // halo: la bola alumbra el aire a su alrededor
   ctx.globalCompositeOperation = 'lighter';
@@ -284,7 +285,7 @@ export function cometa(ctx: CanvasRenderingContext2D, p: { vx: number; vy: numbe
   ctx.fillStyle = halo; ctx.fillRect(-r * 3.4, -r * 3.4, r * 6.8, r * 6.8);
   // la cola: la llama de Doom acostada, con el pie en el núcleo y la punta hacia atrás del rumbo
   ctx.save(); ctx.rotate(ang - Math.PI / 2); ctx.imageSmoothingEnabled = true;
-  const w = s.f.w * c.ancho * nace, h = s.f.h * c.cola * 0.55 * nace;
+  const w = s.f.w * c.ancho * kt * nace, h = s.f.h * c.cola * 0.55 * Math.sqrt(kt) * nace;
   ctx.drawImage(s.llama.cv, -w / 2, -h + r * 0.55, w, h);
   ctx.restore();
   // el núcleo: blanco caliente adentro, color afuera, un poco achatado hacia el rumbo

@@ -5823,3 +5823,40 @@ primera pelea quedaba a 20 a 25 casillas de la puerta del Páramo y en el teléf
   fuera de la pantalla si el grupo está lejos (solo se ven los aros y las ondas del que llama). La manada aúlla quieta en su pose de reposo (el lobo no tiene cuadro de aullar; el aviso son las ondas y
   el sonido). La rotura de urnas de la embestida se contó (2 en la escena) pero la escena puso urnas a mano. La emboscada solo bajo
   tierra (afuera las arañas siguen como siempre). t1010 con 3 semillas: lo que mide es que nada sube de forma clara, no más.
+
+## Los poderes a su tamaño (11 dic 2026, rama `movimiento`)
+
+Rick (iPhone, modo B): "el eléctrico de primer nivel (uno que lanza 3) usando arcanista se ve muy pequeño, ¿intencional o error?".
+Era error de calibración: Chispas errantes (`chispa`) pega en 0,5 casilla más el radio del blanco (0,42), una elipse en el piso de
+unos 42 x 21 puntos, y se dibujaba como un nudo de 5 puntos con un aura casi transparente (un tercio de la cabeza del héroe del B,
+que mide unos 80). Solo dibujo: daño, radios, alcance y la partida no cambian. **`__tamanoViejo` vuelve a todo lo de antes**;
+`__tamanoViejo_<clase>` solo a esa clase. Las escalas viven en `render/tamano_poder.ts` (`kCometa`, `kSprite`).
+
+- **Medidas** (sin servidor de por medio, en el juego con el reloj controlado):
+  - `t3200_tamanos.cjs <etiqueta> <clase> [ids] [nivelHab]` (`VISTA=movil`, `BANDERAS=__tamanoViejo`): lanza cada proyectil contra
+    un zombi a 14 casillas y, a medio vuelo (4,2 casillas o más del héroe), saca el mismo cuadro con lo lanzado y sin él
+    (`__proyOcultos` en `dibujarProyectil` de escena.ts y `__camaraLenta = 0`: la luz y el mundo quedan iguales). La diferencia es
+    el dibujo del proyectil. `python3 t3200_tamanos.py <etiqueta> [vista] [clases]` da el núcleo (lo que cambia más de 90) y el
+    total (más de 22), en puntos del mundo, contra la caja de golpe, y arma `lamina.png` con la caja de golpe encima (amarilla en
+    el piso, cian a la altura del vuelo), el núcleo en rojo y el total en verde.
+  - `t3201_areas.cjs` + `t3201_areas.py`: las áreas (nova, área, grito, maldición, bomba, trampa) sin nadie alrededor; cada toma
+    contra el cuadro de antes de lanzar, el héroe tapado, el ancho de lo que cambió en la franja del piso desde el centro hacia cada
+    lado (un hueco de más de 10 puntos corta), contra el radio. Lámina con el aro del radio encima.
+  - `t3200_par.py <antes> <ahora> <vista> <clase> [areas]`: antes y ahora lado a lado en `/tmp/requiem-pruebas/tamanos/`.
+  - Ojo: las corridas en la nube a veces se cuelgan o se caen al entrar (servidor cargado): volver a correr esa clase sola.
+- Criterio: el núcleo de lo lanzado no menos de un tercio del ancho de su caja de golpe (unos 14 puntos, una cabeza del héroe) y con
+  el brillo llegar a la caja; un área dibuja su borde donde pega (entre la mitad y el doble).
+- **Lo que se cambió (entrega 1)**, puntos del mundo (escala 1; el teléfono va a ×1,6 con el héroe igual, así que la proporción es la
+  misma), núcleo / total contra la caja de golpe de 41,6 de ancho, antes y ahora:
+  - **Chispas errantes** (`arcanista.ts`, bloque `chispa` de `proyectilArcanista`): el nudo de rayo de unos 11 a 13 puntos con su
+    canto oscuro, el alma celeste (nunca blanca), cuatro púas que cambian cada tic, cinco arcos que llegan al borde de la caja de
+    golpe, la cola quebrada de 12 tramos y el aire azul hasta la caja. Medido (tres juntas): 11,2 / 22,4 a 26,7 / 54,4.
+  - **Saeta ígnea** y **Brasas saltarinas** (el cometa de fuego de Doom, `cometa` en `fuego_especial.ts` con `kCometa`): núcleo,
+    halo y ancho de la cola por 1,55 y 1,6 (el largo por la raíz). Saeta 9,5 / 21,8 a 16,9 / 32,2; brasas 3,0 / 25,1 a 11,6 / 35,5.
+  - **Esquirla** (`kSprite`, la astilla que gira por 1,55, un aire frío y una estela de dos puntos): 8,4 / 10,8 a 14,4 / 25,9.
+- **Lo que se midió y está bien** (intencional): las flechas, los virotes, las espadas votivas, la saeta de fe, la jabalina y la pica de
+  hueso son cosas largas y finas (40 a 90 de largo, 9 a 16 de grueso), como en Diablo 2: se leen por el largo. Lanza de hueso 19 /
+  28, Puño vendaval 20 / 24, Aliento del norte 34 / 64. Las áreas de nivel 1 dibujan su borde donde pegan: Latido galvánico 0,9 del
+  radio, Rugido 1,08, Bramido 1,39 (los aros salen un poco más allá), Toque pútrido 1,0, Nube tóxica 1,1, Bomba ígnea 1,9 (el
+  fuego que queda se corre), Marca de presa 1,0, Enredadera 0,78, Nova de escarcha 1,0. El cepo armado mide la mitad de su radio
+  de mordida (es la trampa quieta; la mordida no se midió: nadie la pisó).

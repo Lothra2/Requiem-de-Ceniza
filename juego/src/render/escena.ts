@@ -799,6 +799,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // los proyectiles también van en el orden del mundo: el que pasa por detrás de un muro o de un árbol queda tapado
   const dibujarProyectil = (p: (typeof j.proyectiles)[number]) => {
     // (el peso de los poderes: lo lanzado nace en la mano del cuadro que se ve, render/peso_poder.ts)
+    if ((window as any).__proyOcultos) return; // (pruebas: t3200 pinta el mismo cuadro sin lo lanzado, con su luz)
     const [px, py] = desdeMano(j, p, ...aPant(p.x, p.y));
     if (proyectilAlquimista(ctx, p, px, py)) return; // (los virotes y los frascos del alquimista, render/alquimista.ts)
     if (p.arco) { const [ax, ay] = [px, py - p.z * 1.2]; ctx.fillStyle = p.elem === 'frio' ? '#a0e0ff' : p.elem === 'veneno' ? '#80ff60' : '#ffa040'; ctx.beginPath(); ctx.arc(ax, ay, 4, 0, Math.PI * 2); ctx.fill(); return; }

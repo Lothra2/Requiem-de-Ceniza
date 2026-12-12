@@ -25,6 +25,7 @@ import { poderesEncima } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, aura, pega, mezcla, pintaMat, type Pal, type Grieta } from './templario';
 import { manoAhora, puntaAhora } from './peso_poder';
 import { HABILIDADES } from '../datos/clases';
+import { tamanoViejo, kSprite } from './tamano_poder';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -838,12 +839,25 @@ export function proyectilArcanista(ctx: CanvasRenderingContext2D, p: any, px: nu
   } else if (id === 'carambano' || id === 'esquirla' || id === 'orbe_glacial_esquirla') {
     const gr = id === 'carambano', ch = id === 'orbe_glacial_esquirla';
     for (let k = 1; k < (gr ? 12 : 7); k++) { const qx = x - Math.cos(ang) * ((gr ? 16 : 7) + k * 2), qy = y - Math.sin(ang) * ((gr ? 16 : 7) + k * 2); L.r(qx, qy, 2, 1, k < 3 ? PAL.escarcha.l : PAL.hielo.c, 0.8 - k * 0.07); if (k % 3 === 0) L.r(qx + rnd(-3, 3), qy + rnd(-3, 3), 1, 1, '#ffffff', 0.7); }
-    L.pinta(ctx); pega(ctx, spriteGira(gr ? 'carambano' : 'astilla', ang, gr ? 1.2 : ch ? 0.75 : 1.1, PAL.hielo), x, y, 1);
+    const ks = id === 'esquirla' ? kSprite(id) : 1; if (ks > 1) { aura(LB, x, y, 16, 10, PAL.hielo.c, 0.8); LB.pinta(ctx, true); for (let k = 1; k < 9; k++) { const qx = x - Math.cos(ang) * (10 + k * 2.4), qy = y - Math.sin(ang) * (10 + k * 2.4); L.r(qx, qy - 1, 2, 2, k < 4 ? PAL.escarcha.l : PAL.hielo.c, 0.75 - k * 0.07); } }
+    L.pinta(ctx); pega(ctx, spriteGira(gr ? 'carambano' : 'astilla', ang, (gr ? 1.2 : ch ? 0.75 : 1.1) * ks, PAL.hielo), x, y, 1);
   } else if (id === 'orbe_glacial') {
     aura(LB, x, y, 22, 18, '#78c4f4', 0.55); LB.pinta(ctx, true);
     for (let i = 0; i < 6; i++) { const an = p.t * 5 + (i / 6) * 6.2832; pega(ctx, spriteGira('astilla', an + Math.PI / 2, 0.7, PAL.hielo), x + Math.cos(an) * 17, y + Math.sin(an) * 9, 0.85); }
     pega(ctx, orbeImg(Math.floor(p.t * 10) % 8, 1.3), x, y, 1);
     if (R() < 0.5) chispas(p.x, p.y, z, 1, C_HIELO, 0.3, 1, 0, 0, 6.3, 20, 0, 0.3, 0.6);
+  } else if (id === 'chispa' && !tamanoViejo('arcanista')) {
+    // (los poderes a su tamaño: la chispa pega en 0,5 casilla más el radio del blanco, unos 42 puntos de ancho, y se dibujaba como un
+    // nudo de 5 puntos. Ahora el nudo es de unos 13 (una cabeza del héroe) con su canto oscuro, los arcos llegan al borde de la caja
+    // de golpe y el aire azul se enciende hasta ahí; nunca blanco: el alma es el celeste claro)
+    const tic = Math.floor(p.t * 24), q = PAL.rayo, rr = 4.8 + (hsh(tic, 7) - 0.5) * 1.4; // (el nudo claro: con el canto oscuro ancho tres juntas se leían como una mancha azul marino)
+    aura(LB, x, y, 21, 13, q.c, 0.55); LB.pinta(ctx, true); // (el aire, bajo: con el aura honda de la primera vuelta se leía como un borrón azul)
+    for (let k = 1; k < 13; k++) { const qx = x - Math.cos(ang) * (4 + k * 2.6) + (hsh(k, tic) - 0.5) * 6, qy = y - Math.sin(ang) * (4 + k * 2.6) + (hsh(tic, k) - 0.5) * 5; L.r(qx - 1, qy - 1, k < 5 ? 4 : 3, k < 5 ? 3 : 2, q.o, 0.55 - k * 0.035); L.r(qx, qy, k < 5 ? 3 : 2, k < 7 ? 2 : 1, k < 4 ? q.l : q.c, 0.95 - k * 0.065); }
+    for (let i = 0; i < 5; i++) { let ax = x, ay = y; const an = hsh(i, tic) * 6.2832; for (let s = 0; s < 12; s++) { ax += Math.cos(an + (hsh(s, tic + i) - 0.5) * 1.6) * 1.8; ay += Math.sin(an + (hsh(s + 2, tic) - 0.5) * 1.6) * 1.15; if (s < 4) L.r(ax - 1, ay - 1, 3, 3, q.o, 0.28); L.r(ax, ay, s < 4 ? 2 : 1, s < 4 ? 2 : 1, s < 5 ? q.l : q.c, s < 9 ? 0.95 : 0.6); } }
+    for (const [r, c, a] of [[rr + 0.8, q.o, 0.45], [rr, q.c, 0.95], [rr * 0.68, q.l, 1], [rr * 0.3, '#e4ecff', 1]] as [number, string, number][]) for (let yy = -Math.floor(r * 0.85); yy <= r * 0.85; yy++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - (yy / 0.85) ** 2)) * (0.62 + 0.38 * hsh(tic + yy * 3, r))); if (w > 0) L.r(x - w + Math.round((hsh(yy, tic) - 0.5) * 2), y + yy, w * 2, 1, c, a); }
+    // (cuatro púas del nudo, que cambian cada tic: se lee como un rayo trabado y no como una bola)
+    for (let i = 0; i < 4; i++) { const an = (i / 4) * 6.2832 + hsh(tic, i + 9) * 1.4, l = rr + 3 + hsh(i, tic) * 4; for (let s = rr * 0.5; s < l; s += 1) L.r(x + Math.cos(an) * s, y + Math.sin(an) * s * 0.8, 2, 1, s < l - 2 ? q.l : q.c, 1); }
+    L.pinta(ctx);
   } else if (id === 'chispa' || (id === 'descarga_prismatica' && p.elem === 'rayo')) {
     // la chispa: un nudo de rayo de pixel que chisporrotea (sin la bola blanca horneada), su cola quebrada y los arcos chicos
     const tic = Math.floor(p.t * 24), gr = id === 'chispa' ? 1 : 1.5, q = PAL.rayo;

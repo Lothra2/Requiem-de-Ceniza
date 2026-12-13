@@ -128,7 +128,7 @@ const MOV_HEROE = {
     // guerra con el pecho afuera y los brazos abiertos (Jump_Start sin despegar)
     quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Sprint_Loop', atacar: { hachazo: 'TreeChopping_Loop', arriba: 0, abajo: 0.3 }, lanzar: { claves: [[0, 'R', 0], [3, 'Jump_Start', 0.14], [6, 'R', 0.6], [11, 'R', 1.4]] },
     estPorte: { lanzar: { pecho: -26, cabeza: -30, hombros: -16, codos: 70, abre: 4 } },
-    herido: { herido: 'Hit_Knockback' }, morir: MUERTE.vuela },
+    herido: { herido: 'Hit_Knockback' }, morir: process.env.BERS_VUELA === '1' ? MUERTE.vuela : MUERTE.atras }, // (vuelta 2: cae de espaldas; con Hit_Knockback quedaba sentado y en escorzo, casi de cabeza. BERS_VUELA=1 lo de antes)
   templario: { porte: { '*': { pecho: -3, cabeza: -5 }, atacar: { pecho: -9, cabeza: -10, giro: 1, giroPecho: 0.8, guardia: 1 }, lanzar: { giro: 1, guardia: 0.8 } },
     quieto: 'Idle_Shield_Loop', caminar: 'Walk_Formal_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.33, abajo: 0.405 }, // (HB2: el tajo termina a la altura de la cadera, no doblado) (HB) la espada en alto y el tajo de frente con el escudo en guardia
     lanzar: { claves: [[0, 'R', 0], [3, 'Sword_Regular_A', 0.36], [5, 'Sword_Regular_A', 0.43, 'lin'], [8, 'Sword_Regular_A', 0.43], [11, 'R', 0]] }, // (HB) alza la espada al cielo (con Sword_Block el escudo quedaba de canto)

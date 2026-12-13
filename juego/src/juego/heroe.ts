@@ -393,7 +393,7 @@ function cabezaB(c: any): any {
 }
 const TIPO_ARMA_B: Record<string, string> = { katana: 'cimitarra', falcata: 'cimitarra', estoque: 'espada', katar: 'daga', tridente: 'lanza', lanza_dragon: 'lanza', jabalina: 'lanza', maza_estrella: 'mangual', arco_largo: 'arco', arco_corto: 'arco', gran_baculo: 'baculo', orbe_mano: 'varita', cestus: 'garras' };
 /** Versión del 3D vivo de los héroes (4 dic: los escudos que caen, parados en el brazo; r4, 12 dic: garras, hoz y calaveras de la matriz del equipo). */
-const REV_B = 'r4';
+const REV_B = 'r5'; // (r5, 13 dic: el metal de lo que cae en el B, `metalEquipoB` en pintor_b.ts, las hojas con forma y la piel de lobo que se queda)
 export function equipoParaB(h: DatosHeroe): Equipo {
   const dis = (globalThis as any).__capaB?.disenos?.[h.clase] ?? {};
   const vis = equipoVisual(h) as any, sal = equipoVisual(nuevoHeroe(h.clase, 'x')) as any, out: any = { ...dis };
@@ -404,7 +404,8 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   if (vis.torso && canon(vis.torso) !== canon(sal.torso)) {
     delete out.sobretodo; delete out.tabardo;
     if (vis.tabardo) out.tabardo = vis.tabardo;
-    if (!vis.hombros) delete out.hombros;
+    // (berserker B13, vuelta 2) la piel de lobo del diseño no es equipo: se queda con el pecho que cae (como la barba, el woad y la falda). `__pielSeVa` lo de antes
+    if (!vis.hombros && !(dis.hombros?.tipo === 'piel_lobo' && !(globalThis as any).__berserkerB13 && !(globalThis as any).__pielSeVa)) delete out.hombros;
     if (!/placas|malla/.test(vis.torso.tipo ?? '')) { delete out.gorguera; delete out.codales; delete out.rodilleras; delete out.faldon_pieles; }
     // (HB3) el vestido del diseño (la arcanista) era también las piernas: con un pecho que cae quedaban desnudas; van calzas de su tela
     if (!out.piernas && /vestido|tunica_larga/.test(dis.torso?.tipo ?? '') && !(globalThis as any).__piernasDesnudas) out.piernas = { tipo: 'calzas', mat: dis.torso.mat };

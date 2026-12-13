@@ -77,6 +77,22 @@ export function motorB(): Promise<any> {
   return listo;
 }
 const semillaDe = (id: string) => [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff;
+/** (vuelta 2 del berserker, 13 dic) El metal de lo que cae (los metales de traje del motor: `cu_tinte_metal_*`, `cu_tinte_malla_*`, `*_pieza`,
+ *  la placa oscura, la plata y el latón viejos) en el 3D del B: su rampa del motor sube el color y le suma luz arriba (pensada para el
+ *  sprite), y en el B el brillo del metal la lleva al tope: el bronce y la malla de cobre salían naranja chillón, el acero azulado o
+ *  crema plano. Aquí la rampa se apaga hacia el gris (el oro, el bronce y el latón guardan la mitad de su color) y lo de arriba se
+ *  comprime (no pasa de un hierro claro). La rampa del motor no se toca (es de lo horneado). `__metalEquipoViejo` lo de antes. */
+const METAL_CAE = /^cu_tinte_(metal|malla)_|_pieza$|^cu_placa_oscura$|^cu_plata_vieja$|^cu_laton_viejo$/;
+export function metalEquipoB(id: string, r: string[]): string[] {
+  if ((globalThis as any).__metalEquipoViejo || !METAL_CAE.test(id)) return r;
+  const hex = (h: string) => { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const cs = r.map(hex), lum = (c: number[]) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  const tibio = (() => { const t = cs[Math.floor(cs.length / 2)]; return t[0] - t[2] > 30; })(); // oro, bronce, latón, cobre
+  const guarda = tibio ? 0.5 : 0.25, techo = tibio ? 178 : 168;
+  return cs.map((c) => { const L = lum(c), Lt = L > techo * 0.8 ? techo * 0.8 + (L - techo * 0.8) * 0.35 : L, k = L > 0 ? Lt / L : 1;
+    const g = c.map((v) => (L + (v - L) * guarda) * k); const f = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    return '#' + g.map(f).join(''); });
+}
 /** Arma el cuerpo (una vez por firma). */
 let armado = '';
 /** Arma solo si lo que está armado es otro (el pintor del héroe y el del cuerpo caído se turnan la misma página). */
@@ -85,7 +101,7 @@ export function armarB(w: any, clase: string, cuerpo: any, equipo: any) {
   armado = ''; usar();
   // los materiales teñidos de lo que cae (tela, cuero, metal del traje) no están en materiales.json: van con su rampa del motor
   const extra: Record<string, string[]> = {};
-  const mirar = (v: any) => { if (typeof v === 'string') { if (!base[v] && (MATERIALES as any)[v]?.rampa) extra[v] = (MATERIALES as any)[v].rampa; } else if (v && typeof v === 'object') for (const x of Object.values(v)) mirar(x); };
+  const mirar = (v: any) => { if (typeof v === 'string') { if (!base[v] && (MATERIALES as any)[v]?.rampa) extra[v] = metalEquipoB(v, (MATERIALES as any)[v].rampa); } else if (v && typeof v === 'object') for (const x of Object.values(v)) mirar(x); };
   mirar(equipo); mirar(cuerpo);
   if (Object.keys(extra).length) w.__preparar({ ...base, ...extra });
   w.__armar({ cuerpo, equipo, liso: true, semilla: semillaDe(clase) });

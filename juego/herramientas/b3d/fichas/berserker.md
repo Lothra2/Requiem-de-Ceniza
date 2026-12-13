@@ -16,11 +16,12 @@ falda de jirones hasta la rodilla, botas de cuero con tiras y el hacha barbuda c
 - La falda llega a la rodilla; las botas sin puño de piel (el puño de piel es de las botas que caen).
 - El hacha mide casi lo que el héroe hasta la cadera: mango de unos 1,1 y cabeza de media cabeza de ancho.
 
-## Paleta (muestreada con PIL de la hoja, que es oscura y apagada; la hoja no da colores vivos)
-- piel de lobo gris cálido `#544f4a` (3D `b_piel_lobo`, rampa de `#171718` a `#aaa59c`)
-- barba pardo rubio `#3c3128` (en el 3D más clara y dorada, `b_pelo_rubio`, para separarla del cuero a 90 puntos); el pelo de la cabeza dos tonos más hondo (`b_pelo_cabeza`)
-- cuero del jubón, la falda y las botas `#382f29` / `#322b26` (`b_jubon`, `b_falda`, `b_correa`)
-- woad azul apagado, a ojo `#3a5272` (el muestreo cae en la piel; `b_woad`); hierro del hacha `#2c2a27` (`b_hacha_acero`)
+## Paleta (vuelta 2: más apagada y en valores separados, para que no se funda con los enemigos pardos)
+- piel de lobo gris frío `#616468` a `#b1b2b3` (`b_piel_lobo`): el valor más claro del cuerpo después del filo del hacha
+- pelo de la cabeza pardo hondo `#473828` (`b_pelo_cabeza`) con mechones claros `#5e4b36` (`b_pelo_claro`) y cortes `#231a12` (`b_pelo_hondo`)
+- barba un punto más clara que el pelo, rubio oscuro apagado `#645036` (`b_pelo_rubio`, `b_barba_clara`, `b_barba_honda`)
+- tres cueros: jubón gris pardo `#433935` (`b_jubon`), falda casi negra `#332b29` (`b_falda`), botas pardas tibias `#4e3a29` (`b_bota`)
+- woad azul `#3768b4` (`b_woad`); el hacha de hierro: cara `#373c42` (`b_hoja_hierro`), bisel `#646d76` (`b_hacha_bisel`), filo `#adb3b8` (`b_filo_claro`)
 
 ## Los 3 rasgos que tienen que leerse a escala de juego (unos 90 puntos de alto)
 1. **La piel de lobo en los hombros**: una masa gris áspera, de mechones, que ensancha el torso y cae en V por la espalda; el contraste con el cuero

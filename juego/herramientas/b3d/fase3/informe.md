@@ -105,3 +105,81 @@ Congelado, retroceso y empuje del golpe (`fase3_golpes.cjs`, héroe nivel 12 peg
 - `juego/herramientas/b3d/fase3/tira.py`: tira de cuadros de un clip (`W=230 H=300` para el héroe).
 - `juego/herramientas/b3d/fase3/{pies.py,rumbos.py,analiza_golpes.py,analiza_heroe.py}`: las medidas de pies, rumbos y cortes.
 - Tiras: `tira_templario_atacar.jpg`, `tira_templario_correr_quieto.jpg`, `tira_golpe_leve_antes_ahora.jpg`.
+
+
+---
+
+# Segunda vuelta (13 dic 2026): cambios 2, 3, 4, 5 y 7
+
+Pedido del coordinador: implementar 2, 3, 4, 5 y 7 con su bandera `__...Viejo`, medir cada uno contra su medida, tiras legibles, balance y regresión. El 6 quedó fuera. Los que hornean (8 a 11) quedan para el rehorneado.
+
+## Qué quedó en el código (`juego/src/juego/mundo.ts`, solo `danar`)
+
+| Cambio | Qué hace | Bandera para volver a lo de antes |
+| - | - | - |
+| 1 (primera vuelta) | El común que no pega ni lanza se sacude 0,2 s con un golpe de más de 1/16 de su vida | `__golpeLeveViejo` |
+| 2 | Hit recovery del héroe: umbral 1/16 de la vida (antes 8 %) y recuperación de 0,36 s (antes 0,3, dividida por la `vel_recuperar` de siempre) | `__heridoHeroeViejo` |
+| 3 | Probabilidad de D2 sobre el umbral: menos del doble 50 %, menos del cuádruple 75 %, de ahí seguro. Sigue sin interrumpir lo que está atacando o lanzando | `__heridoProbViejo` (todo o nada sobre el umbral) |
+| 7 | Congelado: el héroe que recibe más de 1/16 de su vida congela 0,05 s (0,06 desde el 10 %); antes solo desde el 10 % y 0,045 s. Ninguna clase congela menos de 0,04 s al pegar (la arcanista, la cazadora y el monje estaban en 0,03 o menos) | `__congelaViejo` |
+
+**Los cambios 4 y 5 se implementaron, se midieron y se sacaron del código porque no mejoraron nada** (ver abajo). Quedó el código fuera de la rama; la idea y el resultado están aquí.
+
+## Medidas, antes y ahora
+
+Reacciones y congelado en N golpes (`fase3_reacciones.cjs templario 40`: daño directo a un héroe de 400 de vida y a un zombi común, 40 golpes por tamaño; el "antes" con las cuatro banderas):
+
+| Golpe (% de la vida) | Héroe reacciones antes | Héroe reacciones ahora | Congelado del héroe antes (medio) | Congelado ahora | Zombi reacciones antes | Zombi ahora |
+| - | - | - | - | - | - | - |
+| 3 % | 0/40 | 0/40 | 0 | 0 | 0/40 | 0/40 |
+| 5 % | 0/40 | 0/40 | 0 | 0 | 0/40 | 0/40 |
+| 7,5 % | 0/40 | 22/40 (50 %) | 0 | 0,045 s | 0/40 | 40/40 |
+| 10 % | 36/40 | 20/40 (50 %) | 0 | 0,044 s | 0/40 | 40/40 |
+| 15 % | 32/40 | 27/40 (75 %) | 0,036 s | 0,059 s | 40/40 | 40/40 |
+| 30 % | 36/40 | 37/40 | 0,063 s | 0,065 s | 40/40 | 40/40 |
+
+(El héroe no llega a 40/40 donde la regla es segura por esquiva y bloqueo de la clase.) Efecto de la probabilidad (3): a 10 % de la vida el héroe reacciona la mitad de las veces que antes; es lo que hace D2 y lo que pide el cambio, pero se nota: si no gusta, `__heridoProbViejo`.
+
+Duración del herido del héroe en el video: 8 muestreos (0,32 s) a 10 (0,40 s, la recuperación de 0,36 s). Congelado al pegar (`fase3_golpes.cjs`, 9 golpes): arcanista máx 0,03 a 0,04 s, templario 0,055 igual, berserker 0,065 igual.
+
+Cortes entre acciones (`t2300_saltos.py`; antes = banderas `__pasoFinCortoViejo` y `__heridoEntradaViejo`, ahora = con los cambios 4 y 5 puestos; el "ahora" con `__heridoProbViejo` para que el herido ocurra siempre):
+
+| Corte | Templario antes | Templario ahora | Arcanista antes | Arcanista ahora |
+| - | - | - | - | - |
+| correr a quieto | 2,85 (n 3) | 3,40 (n 2) | 3,11 (n 3) | 2,78 (n 1) |
+| quieto a herido | 3,18 | 3,19 | 2,65 | 2,68 |
+| caminar a quieto | 2,51 | 2,55 | 1,97 | 1,76 |
+
+- **Cambio 4 (correr a quieto, puente de media zancada y 5 cuadros): sin mejora.** Los cuadros extra se ven (`pu` en el cuadro), pero ninguna pose de la carrera se parece al reposo: el último cuadro del puente sigue a 0,5 a 0,66 de pose del reposo (antes 0,5 a 0,59). Con n de 1 a 3 cortes por clip el ruido es mayor que la diferencia. Hace falta un cuadro horneado o una mezcla, no más cuadros de carrera: es el cambio 10.
+- **Cambio 5 (el herido empieza en el cuadro más parecido de los tres primeros): sin efecto.** El puente nunca se activó (`pu` 0 en todos los cuadros del herido): el cuadro 0 del `Hit_Chest` ya es el más parecido de los tres, a 0,5 a 0,58 del reposo. Mismo remedio: un cuadro de entrada horneado.
+
+## Balance, `t1010_campamentos.mts` (todo el equipo de ocho clases, el antes con `--banderas __golpeLeveViejo,__heridoHeroeViejo,__heridoProbViejo,__congelaViejo`, cambios 1, 2, 3 y 7)
+
+Tres semillas, niveles 5, 20 y 35 (media de las ocho clases):
+
+| Nivel | Muertes por hora antes | ahora | Pociones por 100 bajas antes | ahora | Bajas por minuto antes | ahora |
+| - | - | - | - | - | - | - |
+| 5 | 0 | 0 | 2,80 | 2,42 (-13 %) | 14,89 | 15,46 |
+| 20 | 0,38 | 0,35 | 7,72 | 7,61 | 19,24 | 19,26 |
+| 35 | 3,62 | 5,50 (+52 %) | 17,45 | 15,24 (-13 %) | 18,32 | 18,59 |
+
+El +52 % de muertes en el 35 salía de 3 semillas (de 3,6 a 5,5 muertes por hora, con seis de ocho clases hacia arriba), así que lo repetí en el nivel 35 con 6 semillas y con una tercera variante (solo el hit recovery del héroe como antes: `__heridoHeroeViejo,__heridoProbViejo`):
+
+| Nivel 35, 6 semillas | Muertes por hora | Pociones por 100 bajas | Bajas por minuto |
+| - | - | - | - |
+| Antes (las cuatro banderas) | 5,19 | 15,69 | 18,90 |
+| Ahora (cambios 1, 2, 3, 7) | 5,35 (+3 %) | 16,18 (+3 %) | 18,76 |
+| Con el hit recovery del héroe de antes | 4,53 | 15,47 | 18,49 |
+
+Con 6 semillas el cambio es +3 % y la variante del medio da -13 %: es ruido de las semillas (varía 15 % entre dos corridas que difieren en una sola tirada de azar). **Nada que ajustar**: no hay movimiento claro de más de 25 % ni en las muertes por hora ni en las pociones. No cambié ningún número.
+
+## Regresión
+
+tsc sin errores, t440 (vivos 0, sin errores), t450 (abadesa, fase 0 y 1, muerto), t500 (mismo lugar y mismo oro), t223 templario (24, 0 malos) y t223 arcanista (24, 0 malos). Corridos sobre el código final (cambios 1, 2, 3 y 7).
+
+## Lo que queda flojo
+
+- La probabilidad (3) hace que el héroe reaccione menos a golpes de 8 a 15 % de la vida (22/40 y 20/40 contra 36/40). Es D2, pero el héroe pierde un poco de "drama" en los golpes medianos y gana en los leves. Si Rick lo nota, bajar a 25 % y 50 % de probabilidad mínima o apagarla.
+- Los cortes de correr a quieto y de quieto a herido (2,8 a 3,4) siguen igual: sin cuadros nuevos horneados no se arreglan (cambio 10). El "ahora" de la tabla es con el código revertido de 4 y 5, o sea lo de siempre.
+- El golpe sigue sin interrumpir al héroe que ataca o lanza (cambio 6, a propósito sin tocar).
+- Las medidas de cortes tienen 1 a 3 casos por tipo y las de balance ruido de 15 %. El balance se midió con el jugador simple de t1010 (no esquiva), no jugando.
+- Nada se oyó ni se jugó con las manos: el congelado y el sacudón se midieron en datos y en tiras, no en el PC de Rick.

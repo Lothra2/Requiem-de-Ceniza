@@ -22,18 +22,18 @@ fs.mkdirSync(DIR, { recursive: true });
   const datos = []; let n = 0;
   const q = (e) => e ? { acc: e.acc, t: +(e.t ?? 0).toFixed(3), dur: +(e.dur ?? 0).toFixed(3), x: +e.x.toFixed(3), y: +e.y.toFixed(3), dir: e.dir, v: e.visto ? [e.visto.acc, e.visto.i, e.visto.n, e.visto.pu ? 1 : 0, e.visto.re ? 1 : 0, e.visto.dp ?? null] : null, sacud: e.sacud ? [+e.sacud.f?.toFixed?.(3), e.sacud.crit ? 1 : 0] : null, vida: Math.round(e.vida) } : null;
   const paso = async (fase) => { await p.clock.runFor(40); const d = await p.evaluate((fase) => { const j = window.__juego(), h = j.heroe, m = window.__m; return { fase, cong: +(j.congela ?? 0).toFixed(3), h: window.__q(h), m: window.__q(m), patada: j.patada ? [+j.patada.k.toFixed(1)] : null }; }, fase); datos.push(d); n++;
-    if (process.env.FOTOS && n % 2 === 0) await p.screenshot({ path: `${DIR}/${clase}_${mon}_${String(n).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 88, clip: { x: 440, y: 180, width: 400, height: 300 } }); };
+    if (process.env.FOTOS && n % 2 === 0) await p.screenshot({ path: `${DIR}/${clase}_${mon}_${String(n).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 88, clip: { x: 440, y: 170, width: 300, height: 200 } }); };
   await p.evaluate((src) => { window.__q = new Function('return ' + src)(); }, q.toString());
   // fase 1: el héroe pega a un monstruo quieto (cd 999: no contesta)
   await p.evaluate(async ([mon]) => { const j = window.__juego(), h = j.heroe, M = window.__mundo, D = await import('/src/datos/monstruos.ts'); h.x = window.__sitio[0]; h.y = window.__sitio[1]; h.acc = 'quieto'; h.t = 0; h.dir = 'se';
-    const m = M.crearMonstruo(D.MONSTRUOS[mon], 10, h.x + 1.0, h.y + 0.9, 0, 0); m.estado = 'dormido'; m.cd = 999; j.monstruos.push(m); window.__m = m; h.vidaMax = h.vida = 1e7; }, [mon]);
+    const m = M.crearMonstruo(D.MONSTRUOS[mon], 10, h.x + 1.0, h.y - 0.8, 0, 0); m.estado = 'dormido'; m.cd = 999; j.monstruos.push(m); window.__m = m; h.vidaMax = h.vida = 1e7; }, [mon]);
   for (let i = 0; i < 6; i++) await paso('quieto');
   await p.evaluate(() => { const h = window.__juego().heroe; h.objetivo = window.__m; });
   for (let i = 0; i < 140; i++) { await paso('heroe_pega'); await p.evaluate(() => { const m = window.__m; if (m.vida < m.vidaMax * 0.5) m.vida = m.vidaMax; }); }
   await p.evaluate(() => { const h = window.__juego().heroe; h.objetivo = null; h.acc = 'quieto'; h.t = 0; }); for (let i = 0; i < 30; i++) await paso('descanso');
   // fase 2: el monstruo pega al héroe quieto (el héroe no contesta)
   await p.evaluate(async ([mon]) => { const j = window.__juego(), h = j.heroe, M = window.__mundo, D = await import('/src/datos/monstruos.ts'); j.monstruos = []; h.x = window.__sitio[0]; h.y = window.__sitio[1]; h.acc = 'quieto'; h.t = 0; h.vidaMax = 400; h.vida = 400;
-    const m = M.crearMonstruo(D.MONSTRUOS[mon], 10, h.x + 1.0, h.y + 0.9, 0, 0); m.estado = 'perseguir'; m.objetivo = h; j.monstruos.push(m); window.__m = m; }, [mon]);
-  for (let i = 0; i < 200; i++) { await paso('monstruo_pega'); await p.evaluate(() => { const h = window.__juego().heroe; if (h.vida < h.vidaMax * 0.5) h.vida = h.vidaMax; }); }
+    const m = M.crearMonstruo(D.MONSTRUOS[mon], 10, h.x + 1.0, h.y - 0.8, 0, 0); m.estado = 'perseguir'; m.objetivo = h; j.monstruos.push(m); window.__m = m; }, [mon]);
+  for (let i = 0; i < +(process.env.NM || 400); i++) { await paso('monstruo_pega'); await p.evaluate(() => { const h = window.__juego().heroe; if (h.vida < h.vidaMax * 0.5) h.vida = h.vidaMax; }); }
   fs.writeFileSync(`${DIR}/${clase}_${mon}.json`, JSON.stringify(datos)); console.log('listo', clase, mon, datos.length); await b.close();
 })().catch((e) => { console.log('FALLA', String(e).slice(0, 400)); process.exit(1); });

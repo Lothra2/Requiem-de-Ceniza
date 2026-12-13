@@ -437,6 +437,9 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   if (dis.arma?.conEncanto && out.arma?.tipo === 'baculo' && out.arma !== dis.arma && !out.arma.cristal && !(globalThis as any).__varaSinEncanto) { // (vuelta 5) con la vara corta de la hoja (`arma.corta`, que va hacia abajo con el cristal al pie) un báculo largo así atravesaría el
     // piso: va tomado por el medio, casi parado al costado y un poco adelante (`arma.baculoCae`), con la gema arriba y lejos de la cara
     const bc = dis.arma.baculoCae; out.arma = bc ? { ...out.arma, abre: bc.abre, adelante: bc.adelante, ...(bc.bajar ? { bajar: bc.bajar } : {}) } : { ...out.arma, abre: dis.arma.abre, adelante: dis.arma.adelante, ...(dis.arma.bajarBaculo ? { bajar: dis.arma.bajarBaculo } : {}) }; }
+  // (druida B12, 13 dic) el báculo que cae en el druida se lleva de pie como su bastón (apoyado, la gema arriba y lejos de la cara), tomado
+  // un poco más abajo y más grueso para que se lea a la escala del juego. `__baculoDruViejo` lo de antes
+  if (dis.arma?.raiz && out.arma?.tipo === 'baculo' && out.arma !== dis.arma && !out.arma.raiz && !(globalThis as any).__baculoDruViejo) out.arma = { ...out.arma, raizCae: true, grueso: dis.arma.grueso ?? 1.6, bajar: dis.arma.bajarCae ?? 0.42, abreParada: dis.arma.abreParada };
   return out;
 }
 /** El equipo que se dibuja: en el modo B el de equipoParaB, si no el visual de siempre. */

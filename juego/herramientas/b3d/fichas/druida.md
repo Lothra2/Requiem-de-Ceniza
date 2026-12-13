@@ -1,0 +1,49 @@
+# Ficha de lectura: el druida novato (modo B)
+
+Hoja: `referencias/druida_hoja.jpg` (el druida con su mejor equipo). El diseño base del B es el **novato** (decisión de Rick, 13 dic):
+la identidad de la clase con ropa simple y el arma de salida; la cornamenta grande, la capa de corteza y el cinto lleno llegan con lo
+que cae.
+
+## Silueta
+
+Un viejo alto y derecho, de hombros caídos bajo un manto corto de piel gris, la barba larga gris que baja hasta el pecho, la túnica
+hasta la rodilla con el ruedo roto, y el bastón de madera viva de pie a su derecha, más alto que él, con el cristal verde arriba.
+
+## Proporciones
+
+- Adulto alto, unas 7 cabezas (cabeza del maniquí a 1,08, figura a 1,04, piernas 1,1, torso y brazos 1,05).
+- Hombros anchos por el manto de piel, que llega a media espalda y en punta atrás.
+- Túnica hasta la rodilla; piernas envueltas, botas de cuero con la caña de piel.
+- El bastón: unas 1,15 veces su alto, tomado a la altura de la cadera, el pie cerca del piso.
+
+## Paleta (muestreada de la hoja con PIL, percentil 50 / 85)
+
+| qué | hoja | rampa del B |
+| - | - | - |
+| barba y pelo gris | `#6d6359` / `#9d9389` | `b_dr_pelo` |
+| piel de lobo gris | `#504d48` / `#82756c` | `b_dr_lobo` |
+| lana parda | `#534940` / `#7d6e67` | `b_dr_lana` |
+| madera del bastón | `#52534e` / `#685f56` | `b_dr_madera` |
+| cristal verde | `#7c9e6b` / `#cee9e0` | `fuego_verde` (emite) |
+
+El verde musgo de la túnica (`b_dr_musgo`) es más vivo que el musgo de la hoja (que es casi negro, `#17140f`): a la escala del juego es
+lo que dice "druida" y separa la figura del piso oscuro.
+
+## Los 3 rasgos que se tienen que leer a 96 puntos
+
+1. **La barba larga gris**, con la cara a la vista arriba (cejas grises, ojos oscuros hundidos, la nariz).
+2. **El manto de piel gris** sobre los hombros, con su borde deshilachado.
+3. **El bastón alto con el verde arriba**: grueso (2 a 3 puntos), de pie al lado del cuerpo, el cristal verde que brilla en la punta.
+
+## El arma (bastón de madera viva, `arma.raiz`) por acción
+
+- **Quieto, caminar, correr, herido, gesto**: de pie, casi vertical, un poco hacia afuera del hombro (`abreParada` 0,12), tomado con la
+  derecha a la altura de la cadera, el pie cerca del piso, el cristal sobre la cabeza y lejos de la cara.
+- **Lanzar**: sigue de pie (la mano lo sostiene; el conjuro sale de la otra mano y del cristal).
+- **Atacar**: sale de parado y el brazo hace el hachazo: el bastón sigue al puño y golpea con la copa; vuelve a parado.
+- **Morir**: sigue a la mano y se suelta como cualquier arma.
+- Un báculo que cae se lleva igual: de pie, más grueso (`grueso` 1,6) y tomado más arriba del pie (`bajar` 0,42).
+
+## Lo que no va en el novato
+
+La cornamenta de ciervo, la capa de corteza con liquen, las bolsas grandes y los amuletos en cantidad. Van con lo que cae.

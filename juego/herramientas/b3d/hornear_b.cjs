@@ -727,6 +727,9 @@ function agarreDe(e, acc, n) {
   if (/baculo/.test(a) && (acc === 'lanzar' || acc === 'gesto') && e.heroe && (DISENO[e.id]?.arma?.alta || (DISENO[e.id]?.arma?.corta && acc === 'lanzar')) && process.env.VARA_LANZA !== '0') return Array.from({ length: n }, (_, i) => Math.min(suave(i / Math.max(1, n - 1) / 0.12), 1 - suave((i / Math.max(1, n - 1) - 0.8) / 0.2)));
   // (arcanista, vuelta 5) la vara corta en el golpe: el brazo hace el hachazo y la vara se inclina a medias hacia el blanco (alzada de
   // punta al cielo se leía como una antorcha); `VARA_LANZA=0` lo de antes
+  // (druida B12) el bastón de madera viva se lleva de pie, apoyado, en todo menos el golpe: ahí el brazo hace el hachazo y el bastón sigue al
+  // puño (sale de parado y vuelve). `VARA_LANZA=0` lo de antes
+  if (/baculo/.test(a) && e.heroe && DISENO[e.id]?.arma?.raiz && process.env.VARA_LANZA !== '0') { if (acc === 'atacar') return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return 1 - suave(u / 0.25) * (1 - suave((u - 0.68) / 0.32)); }); if (acc !== 'morir') return Array(n).fill(1); }
   if (/baculo/.test(a) && /quieto|caminar|correr|herido|gesto/.test(acc) && e.heroe && DISENO[e.id]?.arma?.corta && process.env.VARA_LANZA !== '0') return Array(n).fill(0.85); // y de pie la lleva como en la hoja
   if (/baculo/.test(a) && acc === 'atacar' && e.heroe && DISENO[e.id]?.arma?.corta && process.env.VARA_LANZA !== '0') return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return 0.85 * suave(u / 0.2) * (1 - suave((u - 0.7) / 0.3)); });
   if ((!PULIDO.has(e.id) && !((e.def.cuerpo || {}).hojaAlta && process.env.CAL_B8 !== '1')) || /nada|garras|puno|arco|ballesta/.test(a)) return null; // (B9) hojaAlta: la hoja alzada también en los jefes

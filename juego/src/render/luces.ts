@@ -3,6 +3,8 @@ import { lienzoTrabajo } from '../motor/lienzos';
 // Sirve para tres cosas: sombras proyectadas de los personajes, reflejo de color en sus cuerpos y destellos.
 import { W, H } from '../nucleo/lienzo';
 import { rumboSalida, COLOR_RUMBO } from '../mundo/rumbos';
+import { kitLuz, kitApagado } from '../juego/jefes';
+import { lucesJefe } from './jefes_mundo';
 import type { Cuadro } from '../motor/assets';
 import { LUZ_EFECTO, intensidadLuz, rgbLuz } from '../../../src/engine/gotico/luz_efectos';
 import { luzDeArma } from '../../../src/engine/gotico/elementos_arma';
@@ -135,9 +137,11 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   }
   const tapada = (o: { cx: number; cy: number }, x: number, y: number) => tapan.some((t) => o.cx + o.cy < t.prof - 2 && x > t.x0 && x < t.x1 && y > t.y0 && y < t.y1);
   // fuegos y objetos que alumbran (una toma de película puede bajarlos: `lucesZona` en ui/director.ts)
-  const kZona = (j as any).lucesZonaCine ?? 1;
+  const kZona = ((j as any).lucesZonaCine ?? 1) * kitLuz(j); // (jefes.ts: los braseros de la sala del jefe se apagan a medias)
+  for (const l of lucesJefe(j, aPant, t)) L.push(l as any); // (render/jefes_mundo.ts)
   for (const o of z.objetos) {
     if (kZona <= 0.01) break;
+    if (kitApagado(j, o)) continue; // (jefes.ts: los braseros de la sala del jefe, apagados)
     const meta = objetoMeta(o.id, o.v); if (!meta || !meta.luz) continue;
     // ríos de lava: un tramo de cada dos alumbra (la luz es grande y se solapa); igual se ve continuo
     if (/rio_lava/.test(o.id) && (Math.floor(o.cx / 5) + Math.floor(o.cy / 5)) % 2) continue;

@@ -130,7 +130,7 @@ const MOV_HEROE = {
     estPorte: { lanzar: { pecho: -26, cabeza: -30, hombros: -16, codos: 70, abre: 4 } },
     herido: { herido: 'Hit_Knockback' }, morir: MUERTE.vuela },
   templario: { porte: { '*': { pecho: -3, cabeza: -5 }, atacar: { pecho: -9, cabeza: -10, giro: 1, giroPecho: 0.8, guardia: 1 }, lanzar: { giro: 1, guardia: 0.8 } },
-    quieto: 'Idle_Shield_Loop', caminar: 'Walk_Formal_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.33, abajo: 0.405 }, // (HB2: el tajo termina a la altura de la cadera, no doblado) (HB) la espada en alto y el tajo de frente con el escudo en guardia
+    quieto: process.env.ESCUDO_ALTO === '1' ? 'Idle_Shield_Loop' : 'Idle_Loop' /* (B12 vuelta 2) el escudo al costado, el brazo abajo */, caminar: 'Walk_Formal_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.33, abajo: 0.405 }, // (HB2: el tajo termina a la altura de la cadera, no doblado) (HB) la espada en alto y el tajo de frente con el escudo en guardia
     lanzar: { claves: [[0, 'R', 0], [3, 'Sword_Regular_A', 0.36], [5, 'Sword_Regular_A', 0.43, 'lin'], [8, 'Sword_Regular_A', 0.43], [11, 'R', 0]] }, // (HB) alza la espada al cielo (con Sword_Block el escudo quedaba de canto)
     herido: { herido: 'Hit_Chest' }, morir: MUERTE.atras },
   arcanista: { porte: { '*': { cabeza: -10, codos: 4 }, quieto: process.env.ARC_TORCH === '1' ? {} : { abre: -3.5, codos: -9 }, atacar: { giro: 1, giroPecho: 0.5, codos: 0 } },
@@ -726,7 +726,9 @@ function agarreDe(e, acc, n) {
   // se suelta del agarre para el golpe y el poder: sube con el brazo y vuelve. `ESPADA_CUELGA=0` lo de antes.
   if (/espada/.test(a) && e.heroe && DISENO[e.id]?.arma?.cuelga && process.env.ESPADA_CUELGA !== '0') {
     if (/quieto|caminar|correr|herido|gesto|muneco/.test(acc)) return Array(n).fill(1);
-    if (/atacar|lanzar/.test(acc)) return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return Math.min(1, (1 - suave(u / 0.16)) + suave((u - 0.8) / 0.2)); });
+    if (/lanzar/.test(acc)) return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return Math.min(1, (1 - suave(u / 0.16)) + suave((u - 0.8) / 0.2)); });
+    // el tajo: la hoja cae de arriba abajo delante del escudo (a medias hacia el piso en el golpe, no una estocada horizontal)
+    if (/atacar/.test(acc)) return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); const A = (process.env.TAJO_ABAJO ? +process.env.TAJO_ABAJO : 0.8); return Math.min(1, (1 - suave(u / 0.16)) + A * suave((u - 0.28) / 0.17) * (1 - suave((u - 0.72) / 0.18)) + suave((u - 0.8) / 0.2)); });
   }
   // (arcanista, vuelta 4) el báculo alto de diseño (`arma.alta`) al lanzar y en el gesto se queda parado en el mundo (agarrarAsta en pintar_b.html) y vuelve a
   // parado: parado y con el brazo adelante barría como una pértiga de dos metros. `VARA_LANZA=0` lo de antes.

@@ -22,16 +22,18 @@
    "tipo": "gran_yelmo",
    "forma": "cruzado",
    "mat": "b_acero_gastado",
-   "mat2": "cu_oro",
+   "mat2": "b_oro_viejo",
    "abierto": true,
-   "abre": 0.9,
-   "radio": 0.128
+   "abre": 0.95,
+   "radio": 0.128,
+   "ancho": 0.86,
+   "arriba": 1.84
   },
   "gorguera": "b_malla_oscura",
   "hombros": {
    "tipo": "laminas",
    "mat": "b_acero_gastado",
-   "ribete": "cu_oro",
+   "ribete": "b_oro_viejo",
    "escalaK": 1.0
   },
   "codales": "b_acero_negro",
@@ -49,24 +51,30 @@
     "agujeros": 0.03,
     "ancho": 0.2,
     "vuelo": 0.07
+   },
+   "cinto": {
+    "mat": "b_cinto",
+    "alto": 0.05,
+    "y": 1.1,
+    "hebilla": "b_oro_viejo"
    }
   },
   "capa": {
    "mat": "b_vino_capa",
    "largo": 1.02,
    "jirones": {
-    "hondo": 0.26,
-    "agujeros": 0.01,
+    "hondo": 0.13,
+    "agujeros": 0,
     "vuelo": 0.3,
     "arco": 1.05,
     "gastada": "b_mancha_sangre"
    },
-   "broche": "cu_oro",
+   "broche": "b_oro_viejo",
    "cuello": false
   },
   "cinturon": {
-   "mat": "cu_cuero_oscuro",
-   "hebilla": "cu_oro",
+   "mat": "b_cinto",
+   "hebilla": "b_oro_viejo",
    "ancho": true
   },
   "arma": {
@@ -74,7 +82,7 @@
    "mat": "b_acero_gastado",
    "mango": "cu_cuero_oscuro",
    "guarda": "b_acero_gastado",
-   "largoK": 1.0,
+   "largoK": 0.86,
    "afilada": true,
    "ancho": 0.07,
    "sangre": "b_mancha_sangre",
@@ -86,23 +94,28 @@
    "cruz": "b_rojo_cruz",
    "cruzK": true,
    "mancha": "b_mancha_sangre",
-   "borde": "cu_oro",
+   "borde": "b_oro_viejo",
    "escalaK": 1.2,
-   "dorso": "cu_cuero_oscuro"
+   "dorso": "cu_cuero_oscuro",
+   "escudoK": 0.25
   },
   "cara": "cruzado",
   "figura": {
-   "cabeza": 0.95,
+   "cabeza": 1.08,
    "ancho": 1.08,
    "pelo": "b_pelo_gris",
    "peloSi": "cu_pelo_castano",
    "barba": "corta",
    "piernas": [
-    1.12,
-    1.12
+    1.23,
+    1.23
    ],
    "torso": 1.1,
-   "caraClara": 0.4
+   "caraClara": 0.55,
+   "escalaHueso": {
+    "foot_l": 0.8,
+    "foot_r": 0.8
+   }
   }
  },
  "berserker": {

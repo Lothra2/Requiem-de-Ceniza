@@ -41,10 +41,21 @@ costado izquierdo y la espada larga con la punta al piso a la derecha.
 - Escudo: a lo largo del antebrazo, la cara afuera y girada hacia adelante, en guardia al costado en todo (nunca delante del pecho).
 
 ## Lo que llega con el equipo
-Un pecho de placas, un yelmo o unas grebas que caen se pintan encima del novato (`equipoParaB`); el acero martillado (`martillo`), la
+Un yelmo o unas grebas que caen se pintan encima del novato (`equipoParaB`). Un pecho que cae va **debajo** del sobreveste con la cruz
+(`sobretodoFijo` del diseño; se ven sus mangas y sus hombreras; `__sobretodoCae` lo de antes); el acero martillado (`martillo`), la
 hombrera en copa con láminas (`hombros.copa`) y las grebas con la malla entre piezas (`piernas.junta`) quedan en el pintor por parámetro
 del diseño, sin usar en el novato.
 
 ## Qué se compara en la revisión
 Silueta, color, cara y manos, arma y escudo, y los 4 rasgos de arriba, a escala de juego, en la pelea con 8 enemigos y contra el templario
 de antes (origin/movimiento).
+
+## Vuelta 5 (13 dic 2026)
+- La cara del novato propia (`cara: 'novato'`): sin la cara adelantada del yelmo (se leía como una mano en la cara) ni los anillos claros de
+  las cejas; ojo hundido con un punto oscuro, ceja canosa, nariz, bigote y barba gris claros.
+- El pelo corto canoso (`peloNovato`): casquete con mechones de dos tonos, la frente y las orejas a la vista.
+- La cruz del pecho es una pieza paté limpia sobre el frente plano del sobreveste (`sobretodo.plano`, `cruzGeo`): sin la línea curva del
+  pecho que la cruzaba.
+- La malla con anillos por punto (`anillos`), brazos de malla y botas menos gruesos (`fino`), las manchas del ruedo distintas en cada paño,
+  la capa más ancha a los lados, la cruz y el pomo de la espada en acero medio sobre el mango de cuero.
+- `__templarioB15` en la página vuelve a lo de la vuelta 4.

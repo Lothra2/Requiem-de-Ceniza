@@ -386,6 +386,7 @@ window.__armar = (def) => {
     // (gente) el rapado: el pelo corto pintado en la coronilla y la nuca, sin casco que sobresalga
     if (cu.gente && cu.peinado === 'rapado' && reg === 'cabeza' && (c.y > (cu.rapadoAlto ?? 1.735) || (c.z < -0.03 && c.y > 1.62))) { m = cu.pelo || 'cu_pelo_negro'; t = cu.rapadoTono ?? -0.05; fl = 0; }
     if (cu.pielTono && fl === 4) t += cu.pielTono; // (gente: la piel más clara o más honda, para separarla de la barba y del cuero)
+    if (eq.anillos && !window.__templarioB15 && /malla/.test(m) && fl === 0) t -= 0.04; // (templario B15) la malla un pelo más honda; los anillos van por punto en componer
     if (/^b_acero/.test(m) && H.eq?.martillo && !window.__templarioB14) t += martilloB14(c.x, c.y, c.z, H.eq.martillo); // (templario B14) el martillado con abolladuras y golpes de luz
     else if (/^b_acero/.test(m) && !window.__templarioB12) t += martilloB12(c.x, c.y, c.z); // (templario B12) el acero martillado
     return [m, t, fl];
@@ -418,7 +419,7 @@ window.__armar = (def) => {
         if (f !== 1 && h) { a.copy(BP[bi]); ab.copy(h).sub(a); const L2 = ab.lengthSq(); const tt = L2 > 0 ? Math.max(0, Math.min(1, v.clone().sub(a).dot(ab) / L2)) : 0; pp.copy(a).addScaledVector(ab, tt); v.sub(pp).multiplyScalar(f).add(pp); }
         if (cu.grasa && /spine_01|spine_02|pelvis/.test(bn) && v.z > 0) v.z += 0.05 * cu.grasa * Math.max(0, 1 - Math.abs(v.y - 1.08) / 0.2);
         // el volumen de lo que se lleva puesto: la placa y la malla sobresalen del cuerpo, la tela apenas
-        if (VOLUMEN && !(fl0 & 4)) { let d = VOL(mm, reg); if (d && eq.piernas?.junta && !window.__templarioB14 && /pierna|tobillo|pie/.test(reg) && /acero/.test(mm)) d *= 0.5; /* (templario B14) las grebas pegadas a la pierna */ if (d) { if (/placa|hierro|acero/.test(mm) && /torso|brazo|muslo|pierna|antebrazo/.test(reg)) d += (Math.floor(v.y * (reg === 'torso' ? 16 : 22)) % 2) * 0.007; nn.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); v.addScaledVector(nn, d); } }
+        if (VOLUMEN && !(fl0 & 4)) { let d = VOL(mm, reg); if (d && eq.piernas?.junta && !window.__templarioB14 && /pierna|tobillo|pie/.test(reg) && /acero/.test(mm)) d *= 0.5; if (d && eq.fino && !window.__templarioB15 && ((/malla/.test(mm) && /brazo|antebrazo/.test(reg)) || (/cuero/.test(mm) && /pie|tobillo|pierna/.test(reg)))) d *= eq.fino; /* (templario B15) los brazos de malla y las botas menos hinchados */ /* (templario B14) las grebas pegadas a la pierna */ if (d) { if (/placa|hierro|acero/.test(mm) && /torso|brazo|muslo|pierna|antebrazo/.test(reg)) d += (Math.floor(v.y * (reg === 'torso' ? 16 : 22)) % 2) * 0.007; nn.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); v.addScaledVector(nn, d); } }
         if (MUSC) { nn.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); const d = musculoEn(v0m, nn, MUSC_P) * MUSC * (f > 1 ? Math.sqrt(f) : 1); if (d) v.addScaledVector(nn, d); }
         v.applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z);
       }
@@ -485,6 +486,17 @@ function vestir(H, P, r) {
     for (const s of [1, -1]) pieza(H, 'Head', caja(0.05, 0.012, 0.02), cu.pelo || 'cu_pelo_negro', V(s * 0.038, 1.722, 0.116), [0, 0, s * (cu.genero === 'm' ? 0.12 : -0.08)], [1, 1, 1], -0.1);
     pieza(H, 'Head', cono(0.016, 0.045, 4), piel, V(0, 1.672, 0.128), [Math.PI / 2 + 0.25, Math.PI / 4, 0], [1, 1, 0.7], 0.12, 4);
     pieza(H, 'Head', caja(0.04, 0.008, 0.01), cu.genero === 'm' ? 'cu_tela_vino' : 'negro', V(0, 1.632, 0.118), [0, 0, 0], [1, 1, 1], -0.1);
+  }
+  if (eq.cara === 'novato' && !cu.oseo && !window.__templarioB15) { // (templario B15) el novato de la hoja a cara descubierta: ojos hundidos con un punto oscuro y la ceja canosa,
+    // nariz, y la barba y el bigote grises claros que se separan de la piel (sin la cara adelantada del yelmo ni los anillos claros de antes)
+    const bm = eq.barbaMat || 'b_pelo_gris', cj = cu.pelo || 'b_pelo_canoso', sinYelmo = !(eq.cabeza && !eq.cabeza.abierto && /yelmo|gran_yelmo|mascara/.test(eq.cabeza.tipo + (eq.cabeza.forma || '')));
+    for (const s of [1, -1]) { pieza(H, 'Head', esfera(0.024, 1.3, 0.75, 0.42, 8), piel, V(s * 0.038, 1.702, 0.11), [0, 0, 0], [1, 1, 1], -0.32); // la cuenca
+      pieza(H, 'Head', esfera(0.009, 1.3, 1, 0.6, 6), 'b_malla_oscura', V(s * 0.037, 1.7, 0.12), [0, 0, 0], [1, 1, 1], 0.05); // el ojo
+      pieza(H, 'Head', caja(0.048, 0.013, 0.018), cj, V(s * 0.04, 1.727, 0.118), [0, 0, s * -0.18], [1, 1, 1], -0.1); } // la ceja canosa
+    pieza(H, 'Head', caja(0.016, 0.05, 0.022), piel, V(0, 1.675, 0.128), [0.25, 0, 0], [1, 1, 1], 0.14, 4); // la nariz
+    if (sinYelmo || eq.cabeza?.abierto) { pieza(H, 'Head', caja(0.074, 0.016, 0.02), bm, V(0, 1.643, 0.12), [0, 0, 0], [1, 1, 1], 0.28); // el bigote
+      pieza(H, 'Head', esfera(0.068, 1.05, 0.72, 0.55, 12), bm, V(0, 1.612, 0.085), [0.25, 0, 0], [1, 1, 1], 0.22); // la barba corta
+      pieza(H, 'Head', caja(0.034, 0.007, 0.012), 'negro', V(0, 1.628, 0.121), [0, 0, 0], [1, 1, 1], -0.1); } // la boca
   }
   if (eq.cara === 'cruzado' && !cu.oseo && !window.__templarioB12) { // (templario B12) la cara del cruzado de la hoja: ceño duro, cuencas hondas, ojos claros y chicos, nariz larga, bigote y la boca recta
     const pg = eq.barbaMat && !window.__templarioB14 ? eq.barbaMat : cu.pelo || 'b_pelo_gris', B14C = eq.barbaMat && !window.__templarioB14; // (templario B14) la barba gris clara aparte del pelo canoso; los ojos hundidos sin el negro de dos huecos
@@ -569,6 +581,13 @@ function vestir(H, P, r) {
   const pelo = cu.pelo || 'cu_pelo_negro', pein = ARC_B() && eq.peinado && (!cu.peinado || cu.peinado === eq.peinadoSi) ? eq.peinado : cu.peinado || (cu.oseo ? 'calvo' : 'corto'); // (arcanista B11) el peinado del diseño si el cuerpo trae el de la clase
   const cerrado = eq.cabeza && eq.cabeza.tipo === 'casco' && /gran_yelmo|mascara|bacinete|astado|cofia/.test(eq.cabeza.forma || '');
   if (pein === 'cola_baja' && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) peloColaBaja(H, pelo);
+  else if (eq.peloNovato && !window.__templarioB15 && !cu.oseo && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) { // (templario B15) el pelo corto canoso con mechones: la línea de la frente, las orejas a la vista
+    const rr = rnd(29);
+    pieza(H, 'Head', casquete(1, 0.52, 18), pelo, V(0, 1.69, -0.008), [-0.5, 0, 0], [0.129, 0.145, 0.145], 0);
+    for (let k = 0; k < 22; k++) { const an = (rr() - 0.5) * 2.6, el = 0.25 + rr() * 0.95, r0 = 0.142; const x = Math.sin(an) * Math.cos(el) * r0, y = 1.7 + Math.sin(el) * r0 * 0.95, z = -Math.cos(an) * Math.cos(el) * r0 * 0.95 + 0.012;
+      if (z > 0.05 && y < 1.79) continue; // la frente despejada
+      pieza(H, 'Head', cono(0.022, 0.05 + rr() * 0.03, 4), pelo, V(x, y, z), [-0.9 - el * 0.5, an * 0.4, -an * 0.3], [1, 1, 0.5], k % 2 ? 0.14 : -0.1); }
+    for (const s of [1, -1]) pieza(H, 'Head', esfera(0.02, 0.6, 1.1, 1, 8), piel, V(s * 0.13, 1.68, 0.0), [0, 0, 0], [1, 1, 1], -0.05, 4); } // la oreja
   else if (!cu.oseo && pein !== 'calvo' && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) {
     const capa = cu.capaPelo ?? (pein === 'rapado' ? (cu.gente ? 0.011 : 0.006) : 0.016), rr = rnd(13);
     // el casco de pelo baja por la nuca y las sienes (no un tazón): una cúpula más grande atrás, y mechones con su punta
@@ -603,7 +622,7 @@ function vestir(H, P, r) {
     if (pein === 'cresta') pieza(H, 'Head', caja(0.03, 0.06, 0.2), pelo, V(0, 1.82, 0));
     if (pein === 'mono') pieza(H, 'Head', esfera(0.04), pelo, V(0, 1.84, -0.03));
   }
-  if (!cu.oseo && cu.barba && !H.barbaHecha && !(eq.cabeza && !eq.cabeza.abierto && (/yelmo|gran_yelmo|mascara/.test(eq.cabeza.tipo) || /gran_yelmo|mascara/.test(eq.cabeza.forma || '')))) {
+  if (!cu.oseo && cu.barba && !H.barbaHecha && !(eq.cara === 'novato' && !window.__templarioB15) && !(eq.cabeza && !eq.cabeza.abierto && (/yelmo|gran_yelmo|mascara/.test(eq.cabeza.tipo) || /gran_yelmo|mascara/.test(eq.cabeza.forma || '')))) {
     const bb = cu.barba;
     if (cu.gente) barbaGente(H, bb, pelo, cu.barbaK ?? 1);
     else if (bb === 'bigote') pieza(H, 'Head', caja(0.07, 0.015, 0.02), pelo, V(0, 1.648, 0.112));
@@ -1123,12 +1142,16 @@ function sobreCuerpo(H, o, g0, sb) {
   const dentro = (c) => c.y > 0.9 && c.y < TOP && Math.abs(c.x) < 0.205 - Math.max(0, c.y - HOM) * 0.9;
   const domin = (i) => { let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } } return bones[bi].name; };
   const n = idx ? idx.count / 3 : pos.count / 3, vi = (f, k) => (idx ? idx.getX(f * 3 + k) : f * 3 + k);
+  // (templario B15) `plano`: el frente del sobreveste cae recto desde el pecho (la tela no se pega bajo los pectorales: ahí quedaba una
+  // línea oscura curva que cruzaba la cruz), y la cruz va como pieza limpia encima (`cruzGeo`)
+  const PL = sb.plano && !window.__templarioB15;
+  let zP = -9; if (PL) for (let f = 0; f < n; f++) for (let k = 0; k < 3; k++) { const i = vi(f, k), v = pw(i); if (v.y > 1.2 && v.y < 1.42 && Math.abs(v.x) < 0.12 && !/arm|hand|Head/.test(domin(i))) { const nn = V().fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); zP = Math.max(zP, v.z + nn.z * d); } }
   for (let f = 0; f < n; f++) {
     const a = vi(f, 0), b = vi(f, 1), c = vi(f, 2); const ce = pw(a).add(pw(b)).add(pw(c)).multiplyScalar(1 / 3);
     if (!dentro(ce) || /arm|hand|Head|thigh/.test(domin(a))) continue;
     for (const i of [a, b, c]) {
       const v = pw(i), nn = V().fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
-      v.addScaledVector(nn, d + (v.y < 1.0 ? 0.008 : 0)); const lo = v.clone().applyMatrix4(inv); P.push(lo.x, lo.y, lo.z);
+      v.addScaledVector(nn, d + (v.y < 1.0 ? 0.008 : 0)); if (PL && nn.z > 0.15 && v.y > 0.95 && v.y < 1.43 && Math.abs(v.x) < 0.17) v.z = Math.max(v.z, zP - 0.012 - Math.max(0, Math.abs(v.x) - 0.1) * 0.5); const lo = v.clone().applyMatrix4(inv); P.push(lo.x, lo.y, lo.z);
       for (let k = 0; k < 4; k++) { SI.push(si.getComponent(i, k)); SW.push(sw.getComponent(i, k)); }
     }
     // la cruz adelante y atrás, el filo en el cuello y las sisas
@@ -1144,7 +1167,7 @@ function sobreCuerpo(H, o, g0, sb) {
     const margenP = CP && ((ce.y > CP[3] - CP[6] && ce.y < CP[2] + CP[6] && ax < CP[1] + CP[6]) || (ax < CP[5] + CP[6] && Math.abs(ce.y - CP[4]) < CP[1] + CP[6]));
     const enCruz = CP ? enCruzP : CG ? enCruzG : cruzGrande ? ((ax < 0.034 + 0.02 * fl1 && ce.y > 1.14 && ce.y < 1.45) || (Math.abs(ce.y - 1.31) < 0.034 + 0.02 * fl2 && ax < 0.13))
       : ((ax < 0.034 && ce.y > 1.06 && ce.y < 1.43) || (Math.abs(ce.y - 1.3) < 0.03 && ax < 0.125));
-    if (sb.cruz && enCruz) m = sb.cruz;
+    if (sb.cruz && enCruz && !(PL && sb.cruzGeo)) m = sb.cruz;
     else if (sb.borde && (ce.y > TOP - 0.045 || Math.abs(ce.x) > 0.19 - Math.max(0, ce.y - HOM) * 0.9)) m = sb.borde;
     // (templario B12) las manchas de sangre vieja y mugre del sobreveste: por cara, en el tono de la tela
     if (CP) { if (sb.mancha && m === sb.mat && !margenP && fbmV(ce.x * 14, ce.y * 14, ce.z * 14) > (sb.manchaUmbral ?? 0.68) + 0.08 * Math.max(0, ce.y - 1.0) / 0.4) { m = sb.mancha; t = 0.12 * (ruidoV(ce.x * 40, ce.y * 40, ce.z * 40) - 0.5); } } // (templario B14) las manchas irregulares, más juntas abajo
@@ -1152,6 +1175,11 @@ function sobreCuerpo(H, o, g0, sb) {
     const cc = cod(m, t, 0); for (let k = 0; k < 3; k++) C.push(...cc);
   }
   if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); const sk = new THREE.SkinnedMesh(g, MAT_ID); sk.frustumCulled = false; o.parent.add(sk); sk.bind(o.skeleton, o.bindMatrix); }
+  if (PL && sb.cruzGeo && sb.cruzP) { const [w0, w1, yA, yB, yT, hT] = sb.cruzP; // (templario B15) la cruz paté del pecho como pieza: cuatro brazos limpios que se abren a las puntas
+    const brazo = (L, ang) => { const f = new THREE.Shape(); f.moveTo(-w0, 0); f.lineTo(-w1, L); f.lineTo(w1, L); f.lineTo(w0, 0); f.lineTo(-w0, 0); const g = new THREE.ExtrudeGeometry(f, { depth: 0.004, bevelEnabled: false }); g.rotateZ(ang); return g; };
+    const L = [[yA - yT, 0], [hT, Math.PI / 2], [yT - yB, Math.PI], [hT, -Math.PI / 2]], z = zP - 0.004;
+    for (const [lg, an] of L) pieza(H, 'spine_03', brazo(lg, an), sb.cruz, V(0, yT, z), [0, 0, 0], [1, 1, 1], 0, 1);
+    pieza(H, 'spine_03', caja(w0 * 2.2, w0 * 2.2, 0.004), sb.cruz, V(0, yT, z + 0.002), [0, 0, 0], [1, 1, 1], 0, 1); }
   if (sb.cinto && !window.__templarioB12) { // (templario B12, vuelta 2) el cinto ancho de cuero sobre el sobreveste, a la altura del ombligo, con su hebilla
     const cz = H.cajas.torso, cx = (cz.max.x + cz.min.x) / 2, cqz = (cz.max.z + cz.min.z) / 2, rx = (cz.max.x - cz.min.x) / 2 + 0.05, rz = (cz.max.z - cz.min.z) / 2 + 0.055, y = sb.cinto.y ?? 1.1;
     pieza(H, 'spine_01', new THREE.CylinderGeometry(1, 1, sb.cinto.alto ?? 0.05, 28, 1, true), sb.cinto.mat, V(cx, y, cqz), [0, 0, 0], [rx, 1, rz], 0, 0);
@@ -1175,7 +1203,7 @@ function faldasPartidas(H, m0, sb) {
         const kw = Math.max(0, Math.min(1, (top - y) / 0.22)), kc = Math.max(0, Math.min(0.55, (kn + 0.08 - y) / 0.3 * 0.55));
         si.push(bi('pelvis'), bi('thigh_' + sd), bi('calf_' + sd), 0); sw.push(1 - kw, kw * (1 - kc), kw * kc, 0);
         const filo = sb.borde && (v === NV || u === NU || (v === NV - 1 && u > 0));
-        const mx = JI && sb.mancha && (sb.cruzP && !window.__templarioB14 ? fbmV(x * 13 + s * 3, y * 13, z * 13 + frente * 5) > (sb.manchaUmbral ?? 0.68) - 0.16 * t * t : manchaB12(x, y, z * 1.3 + frente) > (sb.manchaUmbral ?? 0.9) - 0.25 * t * t); // lo de abajo más manchado
+        const mx = JI && sb.mancha && (sb.cruzP && !window.__templarioB14 ? fbmV(x * 13 + s * 4.1 + frente * 7.3, y * 13 + (s > 0 ? 2.7 : 0), z * 13 + frente * 5.9) > (sb.manchaUmbral ?? 0.68) - 0.16 * t * t : manchaB12(x, y, z * 1.3 + frente) > (sb.manchaUmbral ?? 0.9) - 0.25 * t * t); // lo de abajo más manchado
         col.push(...cod(mx ? sb.mancha : filo ? sb.borde : sb.mat, 0.05 * Math.cos(q * 9 + t) - 0.05 * t - (JI ? 0.12 * t * t : 0), 0)); } }
     if (JI) for (let v = NV - 6; v < NV - 1; v++) for (let u = 1; u < NU - 1; u++) if (rrJ() < (JI.agujeros ?? 0) * (1 + (v - NV + 6) * 0.3)) { hu.add(v * NU + u); if (rrJ() < 0.5) hu.add(v * NU + u + 1); }
     for (let v = 0; v < NV; v++) for (let u = 0; u < NU; u++) { if (hu.has(v * NU + u)) continue; const a = v * (NU + 1) + u, b = a + NU + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
@@ -2830,6 +2858,7 @@ function componer(TAM, SS, ox, oy, pd, hoja) {
     let ix = nuevo ? indiceBanda(f, x, y, n) : Math.max(0, Math.min(n - 1, Math.round(f)));
     if (nuevo && !(flg[j] & 2) && key[j] > 0.55 && ((x > 0 && mat[j - 1] < 0) || (y > 0 && mat[j - TAM] < 0))) ix = Math.min(n - 1, ix + 1); // (color) el filo del lado de la luz
     if (hondoBorde) ix = Math.max(0, ix - 2); else if (ao) ix = Math.max(0, ix - 1);
+    if (H.eq?.anillos && !window.__templarioB15 && /malla/.test(NOMBRES[m]) && !hondoBorde) { const q = (x + 2 * y) % 4; if (q === 0) ix = Math.min(n - 1, ix + 1); else if (q === 2) ix = Math.max(0, ix - 1); } // (templario B15) los anillos de la malla, un punto claro y uno hondo
     const brillo = metal ? spe[j] : spe[j] * (H.cu.brilloPiel && (flg[j] & 4) && !window.__pielMate ? H.cu.brilloPiel : 0.25); // (B9) la piel que brilla (el demonio sudado de brasa del sprite); `__pielMate`
     if (!(flg[j] & 2) && brillo > 0.45) ix = Math.min(n - 1, ix + (brillo > 0.7 ? 3 : 2));
     const c = (nuevo ? rampaColor(R, EMISIVOS.test(NOMBRES[m])) : R)[ix]; ixA[j] = ix;

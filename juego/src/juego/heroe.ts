@@ -400,8 +400,13 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   for (const k of new Set([...Object.keys(vis), ...Object.keys(sal)])) if (vis[k] !== undefined && canon(vis[k]) !== canon(sal[k])) out[k] = vis[k];
   // un pecho que cae reemplaza el traje del diseño: fuera su sobretodo, su tabardo y lo que era de su armadura; va el tabardo del traje
   if (vis.torso && canon(vis.torso) !== canon(sal.torso)) {
+    // (templario B15) el diseño que lo pide (`sobretodoFijo`) deja su sobreveste con la cruz encima de cualquier pecho que caiga: se ven
+    // las mangas y las hombreras del pecho, no un bandido cualquiera. Un poco más afuera para que la placa no lo atraviese.
+    // `__sobretodoCae` lo de antes
+    const fijo = dis.sobretodoFijo && dis.sobretodo && !(globalThis as any).__sobretodoCae;
     delete out.sobretodo; delete out.tabardo;
-    if (vis.tabardo) out.tabardo = vis.tabardo;
+    if (fijo) out.sobretodo = { ...dis.sobretodo, hondo: /placas/.test(vis.torso.tipo ?? '') ? 0.05 : 0.036 };
+    else if (vis.tabardo) out.tabardo = vis.tabardo;
     if (!vis.hombros) delete out.hombros;
     if (!/placas|malla/.test(vis.torso.tipo ?? '')) { delete out.gorguera; delete out.codales; delete out.rodilleras; delete out.faldon_pieles; }
     // (HB3) el vestido del diseño (la arcanista) era también las piernas: con un pecho que cae quedaban desnudas; van calzas de su tela

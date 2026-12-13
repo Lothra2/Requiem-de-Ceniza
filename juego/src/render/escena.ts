@@ -45,6 +45,7 @@ import { vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FOR
 import { tajoHeroe, torbellinoAro, tajoAplica } from './tajos';
 import { itemsReglas } from './reglas_mundo';
 import { itemsFamilias } from './familias_mundo';
+import { itemsFirmas } from './firmas_mundo';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { siluetaCuadro } from '../motor/assets';
@@ -845,6 +846,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsAlquimista(ctx, j, aPant)) items.push(it); // (render/alquimista.ts)
   for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
   for (const it of itemsFamilias(ctx, j, aPant, tiempo)) items.push(it); // (familias con firma: render/familias_mundo.ts)
+  for (const it of itemsFirmas(ctx, j, aPant, tiempo)) items.push(it); // (monstruos con firma y mods que se leen: render/firmas_mundo.ts)
   tajoPend = null;
   // el tajo del héroe va justo después de su cuerpo (lo de delante, un muro o una columna, lo tapa) salvo sobre los
   // enemigos pegados que tiene delante (hasta 1,1 casillas): ahí se pinta otra vez justo después de cada uno, recortado a

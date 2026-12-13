@@ -62,6 +62,7 @@ import { primeraPelea, primerRaro, apartarDeUmbral } from './primeros10';
 import { asignarMaldiciente, pasoMaldiciones } from './maldiciones';
 import { gastoAguante, puedeCorrer } from './aguante';
 import { depsMovVivo, tiroReacomoda, tiroCostado, tiroTopa, topando, puntoFlanco, cobardeHuye, separarDe, movVivo, sustoDespertar, alertaVoz, puntoAbanico } from './mov_vivo'; // (movimiento vivo, 11 dic 2026: `__movVivoViejo`)
+import { depsFirmas, firmaAntes, firmaRecibe, firmaInvulnerable, firmaMuere, ardienteAviso, firmaHeroe, costeMas, firmaOn } from './firmas'; // (monstruos con firma y mods que se leen, 13 dic 2026: `__firmasViejas`)
 import { depsFamilias, familiaAntes, familiaPelea, familiaHeroe, frenoAgarre, agarrar, rearmar, rematarHuesos, sinPremio, brutoRompe, brutoEmpuja } from './familias'; // (familias con firma, 11 dic 2026: `__familiasViejas`)
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
@@ -508,7 +509,7 @@ function poblar(z: Zona, d: DatosHeroe, entrada?: string): Monstruo[] {
       if (!esActo) {
         const nu = mis?.objetivo.tipo === 'matar' && mis.objetivo.nombreUnico;
         m.nombre = nu || [dm.nombre[0], dm.nombre[1]];
-        m.mods = [elegir([...MODS]).id, elegir([...MODS]).id];
+        m.mods = [modAzar(nivel), modAzar(nivel)];
         m.escala = (dm.escala ?? 1) * 1.15;
       }
       m.misionUnico = mis?.id;
@@ -539,7 +540,7 @@ function poblar(z: Zona, d: DatosHeroe, entrada?: string): Monstruo[] {
       const dm = MONSTRUOS[id]; if (!dm) return false;
       const cal = tipo === 'unico' ? 2 : 1;
       const n = tipo === 'unico' ? 4 : 3;
-      const mods = [elegir([...MODS]).id]; if (cal === 2) mods.push(elegir([...MODS]).id);
+      const mods = [modAzar(nivel)]; if (cal === 2) mods.push(modAzar(nivel));
       for (let i = 0; i < n; i++) {
         const m = crearMonstruo(dm, nivel + (cal === 2 ? 2 : 1), s.cx + 0.5, s.cy + 0.5, cal === 2 && i > 0 ? 0 : cal, dif);
         if (cal === 2 && i === 0) { lider = m; const a = elegir(NOMBRES_UNICOS.pre), b = elegir(NOMBRES_UNICOS.suf); m.nombre = [`${a[0]} ${b[0]}`, `${a[1]} ${b[1]}`]; m.mods = mods; m.escala *= 1.12; }
@@ -643,6 +644,11 @@ function rehacerMonstruo(m: Monstruo, id: string, dif: number): Monstruo {
   if (m.calidad === 2) n.nombre = m.nombre; else if (m.calidad === 1) n.nombre = [`${dm.nombre[0]} campeón`, `Champion ${dm.nombre[1]}`];
   aplicarMods(n);
   return n;
+}
+/** Un mod al azar. Teletransporta y vengativo (13 dic 2026) salen desde las zonas de nivel 4: antes, nada de los primeros minutos cambia. */
+function modAzar(nivel: number): string {
+  const pool = MODS.filter((x) => (x.id !== 'teletransporta' || (nivel >= 4 && firmaOn('__teletransportaViejo'))) && (x.id !== 'vengativo' || (nivel >= 4 && firmaOn('__vengativoViejo'))));
+  return elegir([...pool]).id;
 }
 function aplicarMods(m: Monstruo) {
   for (const id of m.mods) {
@@ -764,6 +770,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   // (pruebas: t940_rayo_muro guarda quién le pegó al blanco marcado en __z)
   if ((window as any).__traza && v === (window as any).__z) ((window as any).__trazas ??= []).push(new Error().stack?.split('\n').slice(1, 9).join(' | '));
   if (v.muerto) return 0;
+  if (v.tipo === 'monstruo' && (v as any).fm?.estatua && firmaInvulnerable(j, v as Monstruo)) return 0; // (firmas: la gárgola dormida)
   // nada del héroe ni de sus aliados le pega a un aliado (Thor, invocados, escoltas)
   if (g.deHeroe && (v as Monstruo).dueno) return 0;
   // y ningún aliado le pega al héroe, pase lo que pase con su blanco
@@ -830,6 +837,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
     h.tCombate = j.t;
   }
   total = Math.max(0, total);
+  if (v.tipo !== 'heroe' && (v as any).fm) total = firmaRecibe(j, v as Monstruo, g, total, crit); // (firmas: el escudo del guardia, la chispa que devuelve el eléctrico)
   if (v.tipo === 'heroe' && total > 0) ganarFuria(j, 3);
   // (solo para el HUD: el fuego que acaba de recibir el héroe lame el borde del orbe de vida un momento)
   if (v.tipo === 'heroe' && total > 0 && partes.some(([e, c]) => e === 'fuego' && c > 0)) (h as any).ardeT = j.t;
@@ -1219,7 +1227,8 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   soltar(j, m.x, m.y, caidas);
   // (los primeros 10 minutos: el primer élite o el primer grupo que cae entero suelta un raro de la clase, con su columna de luz)
   { const pr = primerRaro(m, j.monstruos, h.d, j.zona.tipo === 'pueblo'); if (pr) { pr.identificado = true; soltar(j, m.x, m.y, [{ obj: pr }]); const sq = j.suelo[j.suelo.length - 1]; efecto(j, 'pilar_luz', sq.x, sq.y, 0, 0.8); sonar(j, 'objeto_unico', sq.x, sq.y, 0.8); } }
-  if (m.mods.includes('ardiente')) { j.areas.push({ x: m.x, y: m.y, radio: 2, dano: [m.dano[0], m.dano[1] * 1.2], elem: 'fuego', t: 0, dur: 0.4, tick: 1, prox: 0.3, deHeroe: false, efecto: 'explosion_fuego', retraso: 0.3 }); efecto(j, 'explosion_fuego', m.x, m.y); }
+  firmaMuere(j, m); // (firmas: los bandidos huyen, los vengativos se enfurecen)
+  if (m.mods.includes('ardiente') && !ardienteAviso(j, m)) { j.areas.push({ x: m.x, y: m.y, radio: 2, dano: [m.dano[0], m.dano[1] * 1.2], elem: 'fuego', t: 0, dur: 0.4, tick: 1, prox: 0.3, deHeroe: false, efecto: 'explosion_fuego', retraso: 0.3 }); efecto(j, 'explosion_fuego', m.x, m.y); }
   if (m.mods.includes('helado')) { efecto(j, 'nova_escarcha', m.x, m.y); for (let a = 0; a < 8; a++) disparar(j, m, m.x + Math.cos(a * 0.785), m.y + Math.sin(a * 0.785), { min: m.dano[0] * 0.5, max: m.dano[1] * 0.5, elem: 'frio', deHeroe: false }, 'saeta_hielo', 8); }
   // misiones
   if (m.misionUnico && (h.d.misiones[m.misionUnico] ?? 0) <= 1) { h.d.misiones[m.misionUnico] = 2; j.eventos.push({ tipo: 'mision', dato: m.misionUnico }); }
@@ -1303,7 +1312,7 @@ function disparar(j: Juego, de: Ent, tx: number, ty: number, g: Golpe, efectoId:
 
 // ------------------------------------------------------------------ habilidades del héroe
 export function habilidadDe(id: string): Habilidad { return id === 'ataque' ? ATAQUE : HABILIDADES.find((h) => h.id === id) ?? ATAQUE; }
-export function costoMana(j: Juego, hb: Habilidad) { const n = Math.max(1, nivelHab(j.heroe.d, hb.id, j.heroe.c)); return Math.max(0, hb.mana[0] + hb.mana[1] * (n - 1)); }
+export function costoMana(j: Juego, hb: Habilidad) { const n = Math.max(1, nivelHab(j.heroe.d, hb.id, j.heroe.c)); return Math.max(0, hb.mana[0] + hb.mana[1] * (n - 1)) * costeMas(j); } // (firmas: el pulso del sin rostro encarece los poderes 3 s)
 export function danoHab(j: Juego, hb: Habilidad, n: number): [number, number] {
   if (!hb.dano) return [0, 0];
   const h = j.heroe;
@@ -2325,6 +2334,7 @@ function marchaHeroe(e: Ent, dx: number, dy: number, dt: number, t: number): [nu
 }
 depsMovVivo({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol) });
 depsFamilias({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), efecto: (j, id, x, y, d, e) => efecto(j, id, x, y, d, e), letrero: (j, e, t, c) => letrero(j, e, t, c), soltar: (j, x, y, c) => soltar(j, x, y, c), girar: (e, dx, dy, dt) => { girarHacia(e, dx, dy, dt, sensacionDe(e).giro); } });
+depsFirmas({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), letrero: (j, e, t, c) => letrero(j, e, t, c), girar: (e, dx, dy, dt) => { girarHacia(e, dx, dy, dt, sensacionDe(e).giro); }, danar: (j, v, g) => danar(j, v, g), recalc: (j) => recalc(j), area: (j, a) => { j.areas.push(a); } });
 function moverHacia(j: Juego, e: Ent, tx: number, ty: number, vel: number, dt: number, ultimo = false): boolean {
   const dx = tx - e.x, dy = ty - e.y, l = Math.hypot(dx, dy);
   if (l < 0.05) return true;
@@ -2370,6 +2380,7 @@ function actualizarHeroe(j: Juego, dt: number) {
   if (!Number.isFinite(h.x) || !Number.isFinite(h.y)) { const b = (h as any).bueno; if (b) { h.x = b[0]; h.y = b[1]; } h.camino = null; h.destino = null; } else (h as any).bueno = [h.x, h.y];
   vivirHeroe(j, dt);
   if (h.muerto) return;
+  firmaHeroe(j, dt); // (firmas: los avisos que se anuncian)
   familiaHeroe(j, dt); // (familias: el empujón del bruto, el agarre y los huesos que se pisan)
   // (red de seguridad: si algo dejó al héroe dentro de una celda que no se pisa, sale a la libre más cercana; si no, no
   // podía caminar nunca más. `__caidaVieja` lo apaga)
@@ -2505,6 +2516,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   if (m.frio > 0) m.frio -= dt;
   const lento = (m.frio > 0 ? 0.5 : 1) * (m.maldicion?.lento ? 1 - m.maldicion.lento / 100 : 1);
   if (familiaAntes(j, m, dt)) return; // (familias: la araña del techo y la aparecida que atraviesa)
+  if (firmaAntes(j, m, dt)) return; // (firmas: la gárgola estatua, el que come, huye, grita o parpadea)
   // surgir del piso
   if (m.estado === 'surgir') { if (dist(m.x, m.y, h.x, h.y) < 7 && !h.muerto) { m.estado = 'perseguir'; m.objetivo = h; m.acc = 'morir'; m.t = 0; (m as any).surgiendo = 1.2; particulas(j, m.x, m.y, 12, 'humo', '#3a3026', 1, 4); sonar(j, 'grunido', m.x, m.y); } return; }
   if ((m as any).surgiendo > 0) { (m as any).surgiendo -= dt; return; }

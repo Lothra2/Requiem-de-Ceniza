@@ -69,6 +69,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   minutos", "Familias con firma" y "El informe de la sesión" (secciones al final). GitHub Pages falla cerca de la mitad de los
   despliegues por el peso del sitio (2,45 GB contra 1 GB): si falla, volver a publicar con un commit de verdad. Rick todavía no
   jugó nada de esto en su iPhone.
+- **Monstruos con firma y mods que se leen** (rama `dinamica-monstruos`, 13 dic 2026): siete firmas para los `normal` del acto 1 y cuatro mods que cambian la pelea. Ver "Monstruos con firma y mods que se leen (13 dic 2026)". Nadie lo jugó ni lo oyó; los nombres de los dos mods nuevos esperan que Rick los lea.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -6244,3 +6245,52 @@ pinta el 3D). Salida en `/tmp/requiem-pruebas/matriz_b`.
   `equipoVisual` les da `linea: 'cuero'`; las diademas y aros salen como corona de oro, los orbes todos `magia` y los libros `madera`. Es lo
   que da el ícono, y la regla es que lo puesto sea lo del ícono. Con arco, ballesta o báculo el berserker golpea con la receta de su clase
   (lo agita como un hacha): las recetas del B son por clase, no por arma.
+
+
+## Monstruos con firma y mods que se leen (13 dic 2026)
+
+Auditoría de las dinámicas (`juego/herramientas/b3d/dinamicas/informe.md`, mejora 5): 19 de 62 monstruos eran `normal` sin nada propio y 6 de
+10 mods eran solo números. Todo en módulos nuevos: `juego/firmas.ts` (lógica, estado en `m.fm`, nada se guarda), `render/firmas_mundo.ts`
+(avisos de pixel, a puntos enteros y en el orden del mundo) y once sonidos de síntesis en `audio/sonido.ts`. Ganchos de una línea en
+mundo.ts: `firmaAntes` (después de las familias en `actualizarMonstruo2`), `firmaInvulnerable` y `firmaRecibe` (`danar`), `firmaMuere` y
+`ardienteAviso` (`morirMonstruo`), `costeMas` (`costoMana`), `firmaHeroe` (cada cuadro) y `modAzar` (el sorteo de mods). No toca
+`src/engine/gotico`, atlas ni jefes (`__PINTOR__` igual). `__firmasViejas` apaga todo; cada una tiene la suya.
+- **Necrófago** (`__necrofagoViejo`): si el héroe está a más de 3,4 casillas, va al muerto de carne más cercano (7 casillas), come 1,5 s con
+  una barra verde sobre la cabeza y un aro en el muerto, se cura un 40 % y crece un 6 % (hasta un 19 %); el cadáver desaparece. Pegarle
+  mientras come corta la comida ("¡Se atraganta!"). 7 a 10 s entre comidas.
+- **Penitente** (`__penitenteViejo`): bajo el 40 % de vida se azota 0,8 s (látigo rojo, aro rojo) y entra en frenesí: paso x1,4, golpe un 45 %
+  más seguido, aura roja que late y sangre que corre; se desangra un 3 % por segundo sin pasar del 5 %.
+- **Gárgola** (`__gargolaViejo`, solo común): estatua invulnerable ("Piedra", chispas grises) hasta que el héroe está a 4,6 casillas;
+  despierta 0,8 s con grietas desde los pies, aro de polvo y ojos rojos. Nada la despierta de lejos, ni el oído.
+- **Sin rostro** (`__sinRostroViejo`): grita 1 s (barra violeta, aros que se cierran y el aro punteado de hasta dónde llega, 9,5 casillas).
+  Si el héroe está dentro, le corta todas las mejoras con tiempo; si no tiene, le sube el maná un 50 % 3 s (aro violeta bajo el héroe).
+  Pegarle mientras grita lo corta ("¡Callado!"). Cada 13 a 17 s.
+- **Desollado** (`__desolladoViejo`, solo común): bajo el 30 % de vida huye 3,2 s a paso x1,35 (rastro de sangre, "¡Huye!"), se lame 1,6 s
+  (barra rosa; se cura un 30 %) y vuelve. Si lo alcanzas y le pegas mientras se lame, no se cura. Una vez por vida.
+- **Guardia corrompido** (`__guardiaViejo`): escudo de placas que se dibuja al frente y gira a 1,5 rad/s. Lo que entra dentro de ±57° del
+  escudo pega al 25 % ("Escudo: rodéalo", chispas y destello); de costado o por la espalda, entero. Baja al pegar. Lo bloqueado se
+  acumula (x2 si es crítico): al 55 % de su vida la guardia se rompe 3,2 s (aturdido 0,8 s, aro dorado).
+- **Bandido** (`__bandidoViejo`, solo común): cuando cae un élite de su grupo (mismo `camp`, `lider` o a 10 casillas) huye 4,5 s y vuelve.
+- **Mods**: ardiente (`__ardienteViejo`) avisa 0,8 s antes de reventar (aro que crece hasta el radio 2, brillo en el piso) y el daño cae al
+  terminar el aviso (antes el fuego salía a los 0,3 s sin aviso). Eléctrico (`__electricoViejo`) chispea siempre (arcos de pixel por el
+  cuerpo) y si le pegas cuerpo a cuerpo devuelve una chispa (0,4 de su daño de rayo, cada 1,4 s). **Parpadeante** (`teletransporta`,
+  `__teletransportaViejo`): cada 7 a 10 s, con el héroe a 5,5 a 20 casillas, desaparece 0,6 s (aro azul de origen y aro y columna de luz
+  en el sitio de llegada) y aparece a 1,5 a 2,5 junto a él. **Vengativo** (`vengativo`, `__vengativoViejo`): cuando cae un élite de su
+  grupo, 6 s de daño x1,4 y paso x1,25 con aura roja ("¡Venganza!"). Los dos nuevos salen desde zonas de nivel 4 (`modAzar`).
+- **Ojo**: el sorteo de mods ahora tiene 12 en vez de 10 (cambia qué élite sale, no cuántos). `firmaAntes` va antes del despertar: la gárgola
+  fuerza `estado = 'dormido'` mientras es estatua.
+- **Medidas** (t1010, niveles 5 y 13, 3 semillas, 8 clases, `--banderas __firmasViejas` el antes): zonas de siempre del simulador (poco
+  de esto en ellas), nivel 5 vida mínima 89 a 92 %, pociones por 100 bajas 2,4 a 2,3, muertes por hora 0 a 0, bajas por minuto 15,5 a 15,7;
+  nivel 13 vida mínima 82 a 81 %, pociones 20,9 a 20,7, muertes por hora 0,3 a 0,5. En las zonas donde viven (`--zonas a1_paramo,
+  a1_abadia1,a1_cata1`) nivel 5: bajas por minuto 16,3 a 12,3, pociones 17,7 a 19,3, muertes por hora 3,9 a 2,8, vida mínima 89 a 90 %;
+  nivel 13: bajas por minuto 22,2 a 16,0, pociones 3,9 a 4,4, muertes por hora 0 a 0, vida mínima 97 a 97 %. El jugador del simulador no
+  rodea, no corta ni persigue al que huye: lo que mide es el tiempo que cuesta (se pierde un 25 a 28 % de bajas por minuto), no la
+  decisión. No se acercó la vida mínima a 70 a 80 %: eso no se consiguió con el simulador.
+- **Pruebas**: `node juego/herramientas/t3600_firmas_video.cjs [escenas]` (14 escenas de verdad en el Páramo: cada firma y mod, con la
+  guardia, el corte y la variante; `BANDERAS=__firmasViejas` el antes, `VID=`) y `python3 juego/herramientas/t3600_tira.py <escena> [desde]
+  [hasta] [n]` (tira sin texto, escogida por tiempo de juego). Ojo: bajo carga cada cuadro del video avanza 0,1 a 0,16 s de juego y los
+  monstruos se paran encima del héroe (que no los empuja): es de la prueba. Láminas en `/tmp/requiem-pruebas/firmas/revision/`.
+- **Flojo**: nadie oyó los once sonidos (solo se hicieron con las mismas piezas de síntesis que el resto; sin medir volumen). Los avisos
+  se miraron en tiras, no jugando; el escudo y el aura del vengativo se leen chicos con el héroe encima. Las bajas por minuto bajan por
+  las estatuas y los que huyen, y un jugador que no los entiende pierde tiempo: puede pedirse pista en pantalla. El eléctrico que devuelve
+  chispa y el vengativo suman daño al élite: no se midió con t1010 en zonas de élites de nivel 4 o más con muchos semillas.

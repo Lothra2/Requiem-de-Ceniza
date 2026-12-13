@@ -856,8 +856,14 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   if (v.tipo === 'heroe') {
     (globalThis as any).__danoHeroe?.(g, total); // (pruebas: t1010_campamentos reparte el daño recibido por quién lo hizo)
     j.sacudida = Math.max(j.sacudida, total > h.vidaMax * 0.15 ? 0.35 : 0.12);
-    if (total > h.vidaMax * 0.1) j.congela = Math.max(j.congela ?? 0, 0.045);
-    if (total > h.vidaMax * 0.08 && h.acc !== 'atacar' && h.acc !== 'lanzar') { h.acc = 'herido'; h.t = 0; h.dur = 0.3 / (1 + h.c.vel_recuperar / 100); }
+    // (fase 3, movimiento. Congelado: el golpe que pasa de 1/16 de la vida congela 0,05 s, antes solo el de más de 1/10 y 0,045 s; `__congelaViejo` lo de antes)
+    if ((globalThis as any).__congelaViejo) { if (total > h.vidaMax * 0.1) j.congela = Math.max(j.congela ?? 0, 0.045); }
+    else if (total > h.vidaMax * 0.0625) j.congela = Math.max(j.congela ?? 0, total > h.vidaMax * 0.1 ? 0.06 : 0.05);
+    // (Hit recovery como el de Diablo 2: desde 1/16 de la vida y 0,36 s, que es lo más corto de D2 (`__heridoHeroeViejo` lo de antes: 8 % y 0,3 s).
+    //  Con la probabilidad de D2 (`__heridoProbViejo` la saca): menos del doble del umbral 50 %, menos del cuádruple 75 %, más seguro.)
+    const heridoViejo = (globalThis as any).__heridoHeroeViejo, uh = total / (h.vidaMax * (heridoViejo ? 0.08 : 0.0625));
+    const probH = heridoViejo || (globalThis as any).__heridoProbViejo ? (uh >= 1 ? 1 : 0) : uh < 1 ? 0 : uh < 2 ? 0.5 : uh < 4 ? 0.75 : 1;
+    if (probH > 0 && h.acc !== 'atacar' && h.acc !== 'lanzar' && (probH >= 1 || R() < probH)) { h.acc = 'herido'; h.t = 0; h.dur = (heridoViejo ? 0.3 : 0.36) / (1 + h.c.vel_recuperar / 100); }
     golpeAlHeroe(j, g, total); // (héroe vivo: el filo rojo, el empujón y la cámara en el rumbo del golpe)
     sonar(j, total > h.vidaMax * 0.1 ? 'dolor_heroe' : 'golpe_carne');
     if (R() < 0.06) desgastar(j, elegir(['cabeza', 'torso', 'izq', 'manos', 'pies', 'cinturon']));
@@ -883,6 +889,10 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
     if (!m.dueno && !(globalThis as any).__campamentos && j.t - ((m as any).oyeT ?? -9) > 0.6) { (m as any).oyeT = j.t; oir(j, m, g.fuente ?? j.heroe); }
     else if ((m as any).alerta > 0.3) { (m as any).alerta = 0.3; (m as any).espera = false; }
     if (total > m.vidaMax * 0.12 && m.acc !== 'atacar' && m.acc !== 'lanzar' && m.calidad < 3) { m.acc = 'herido'; m.t = 0; m.dur = 0.3; }
+    // (fase 3, movimiento: el golpe leve también se nota. Con la regla de arriba un zombi no reaccionaba a ninguno de 9 golpes seguidos del héroe; el común
+    // que no está pegando ni lanzando se sacude 0,2 s desde 1/16 de su vida, el umbral del hit recovery de Diablo 2. Campeones, únicos y jefes no.
+    // `__golpeLeveViejo` lo de antes)
+    else if (total > m.vidaMax * 0.0625 && m.acc !== 'atacar' && m.acc !== 'lanzar' && m.acc !== 'herido' && m.calidad < 1 && !m.def.jefe && m.def.ia !== 'jefe' && !(globalThis as any).__golpeLeveViejo) { m.acc = 'herido'; m.t = 0; m.dur = 0.2; }
     // (dinámica del golpe: el crítico hace trastabillar al común y al campeón que no está pegando, aunque el golpe sea chico;
     // lo de verse lo hace render/dinamica.ts. Nunca a los jefes ni a los únicos. `__golpeParejo` lo de antes)
     if (crit && total > 0 && m.vida > 0 && m.acc !== 'atacar' && m.acc !== 'lanzar' && m.calidad < 2 && !m.def.jefe && m.def.ia !== 'jefe' && !(globalThis as any).__golpeParejo) { m.acc = 'herido'; m.t = 0; m.dur = 0.42; }
@@ -901,7 +911,8 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
       if (h.d.aura && g.arma && (h.d.aura === 'aura_fuerza' || h.d.aura === 'aura_presteza' || h.d.aura === 'aura_conviccion' || h.d.aura === 'aura_llama')) pulsoAura(j, m.x, m.y, 'golpe');
       if (S && g.arma && dm < 3.4) {
         const f = (crit ? 1.5 : 1) * (mata ? 1.35 : 1) * (g.parte !== undefined && g.parte < 2 ? 0.5 : 1);
-        j.congela = Math.max(j.congela ?? 0, Math.min(0.12, S.pausa * f));
+        // (fase 3: ninguna clase congela menos de 0,04 s, un cuadro a 25 por segundo; la arcanista, la cazadora y el monje congelaban 0,03 o menos. `__congelaViejo`)
+        j.congela = Math.max(j.congela ?? 0, Math.min(0.12, ((globalThis as any).__congelaViejo ? S.pausa : Math.max(S.pausa, 0.04)) * f));
         // el crítico de un poder cuerpo a cuerpo se siente siempre, aunque la clase sea liviana (el monje, la cazadora)
         if (crit && habEnCurso && habEnCurso !== 'ataque') j.congela = Math.max(j.congela, 0.07);
         const ux = dxm / dm, uy = dym / dm;

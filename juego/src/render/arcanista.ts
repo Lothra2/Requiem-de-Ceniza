@@ -26,7 +26,7 @@ import { Lote, aro, grietasDe, pintaGrietas, aura, pega, mezcla, pintaMat, type 
 import { manoAhora, puntaAhora } from './peso_poder';
 import { HABILIDADES } from '../datos/clases';
 import { tamanoViejo, kSprite } from './tamano_poder';
-import { poderes3b } from './poderes3b';
+import { poderes3b, vivo3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -252,7 +252,7 @@ export function golpeArcanista(ev: any): boolean {
 /** Donde cae el Astro o el Sol negro: el cráter quemado, las grietas al rojo, el fuego que queda, dos ondas, el reventón, el humo y la roca que salta. */
 function impactoAstro(cx: number, cy: number, sol: boolean) {
   const p = sol ? PAL.negro : PAL.fuego;
-  const solChico = sol && poderes3b() && !(window as any).__solNegroViejo; // (13 dic: el fuego morado de 2,8 casillas lavaba la pantalla entera)
+  const solChico = sol && vivo3b('sol_negro') && !(window as any).__solNegroViejo; // (13 dic: el fuego morado de 2,8 casillas lavaba la pantalla entera)
   if (!solChico) prender(cx, cy, sol ? 2.8 : 2.2, false, sol ? 'sombra' : 'infierno', sol ? 4 : 3.2, !vieja2() && (sol || !!(window as any).__fuegoTapa));
   else anilloFuego(cx, cy, 1.85, 2.4, 'sombra', 14); // (13 dic, tercera vuelta: ni el manchón morado ni las púas en hilera: un aro bajo de fuego de Doom negro alrededor del cráter)
     fx({ k: 'quema', x: cx, y: cy, d: sol ? 7 : 6, r: sol ? 3.3 : 2.5, p });
@@ -407,7 +407,7 @@ function seguir0(j: Juego, dt: number) {
         fx({ k: 'llamas', x: a.x, y: a.y, d: a.dur, r: a.radio, p: PAL.fuego, pts, s: 1.25 }); }
       else { fx({ k: 'quema', x: a.x, y: a.y, d: a.dur + 2, r: a.radio * 1.02, p: PAL.fuego, s: 0, m: { anillo: true } });
         // la cerca: pocas lenguas grandes con su canto oscuro grueso, solo en el borde (adentro el fuego de Doom ya llena y ahí no se leían)
-        if (poderes3b()) anilloFuego(a.x, a.y, a.radio * 1.02, a.dur, 'infierno', 18); // (13 dic, tercera vuelta: el cerco es fuego de Doom de pixel, bajo, que no tapa a nadie de adentro)
+        if (vivo3b('muro_fuego')) anilloFuego(a.x, a.y, a.radio * 1.02, a.dur, 'infierno', 18); // (13 dic, tercera vuelta: el cerco es fuego de Doom de pixel, bajo, que no tapa a nadie de adentro)
         else { const pts: number[][] = []; const n = Math.round(10 * KT()); for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.2, rr = a.radio * rnd(0.98, 1.08); pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(1.0, 1.4), (i / n) * 0.2]); }
         fx({ k: 'llamas', x: a.x, y: a.y, d: a.dur, r: a.radio, p: PAL.fuego, pts, s: 1.4, m: { uno: true } }); } }
       if (vieja2()) fx({ k: 'humo', x: a.x, y: a.y, z: 30, d: a.dur, s: 1.4, p: PAL.fuego }); } // (el humo del cerco ya lo echa su fuego de Doom)
@@ -701,7 +701,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
         for (let k = 0; k < 4; k++) { const an2 = an - k * 0.08, r2 = rr + k * 5; L.r(px + Math.cos(an2) * r2 - 1, cy + Math.sin(an2) * r2 * 0.72 - 1, k ? 2 : 3, 2, k === 0 ? '#120408' : k < 3 ? c : '#3a1430', (0.45 + 0.55 * v) * fin * (1 - k * 0.14));
           if (!k) L.r(px + Math.cos(an2) * r2, cy + Math.sin(an2) * r2 * 0.72 - 1, 2, 1, c, (0.45 + 0.55 * v) * fin); } } L.pinta(ctx); }
       // la corona de fuego negro (horneada por radio y uno de 8 cuadros) y el disco apagado con su canto rojo de eclipse
-      pegaL(ctx, coronaNegra(R0, (tic >> 1) % 4 * 2, poderes3b() && !(window as any).__solNegroViejo), px, cy, Math.min(1, fin * 1.4));
+      pegaL(ctx, coronaNegra(R0, (tic >> 1) % 4 * 2, vivo3b('sol_negro') && !(window as any).__solNegroViejo), px, cy, Math.min(1, fin * 1.4));
       break; }
     case 'estatica': { // el piso que chisporrotea: un aro quebrado que se abre, con los dientes que cambian 24 veces por segundo
       const e = 1 - (1 - u) ** 2.5, r = f.r * (0.15 + 0.85 * e), a = Math.min(1, (1 - u) ** 0.6 * 1.2), tic = Math.floor(j.t * 24);
@@ -929,7 +929,7 @@ export function lucesArcanista(j: Juego, aP: AP): { x: number; y: number; h: num
   for (const f of fxs) { if (f.t < 0) continue; const u = f.t / f.d, [px, py] = aP(f.x, f.y);
     if (f.k === 'llamas') out.push({ x: px, y: py, h: 16, r: 50 + f.r * 30, c: f.p.rgb, k: 0.4 * (u > 0.75 ? (1 - u) / 0.25 : 1) });
     else if (f.k === 'estallido' && !f.m) out.push({ x: px, y: py, h: f.z, r: 40 + 24 * f.s, c: f.p.rgb, k: 0.32 * (1 - u) });
-    else if (f.k === 'solNegro') { if (vieja2()) out.push({ x: px, y: py, h: 120, r: 180, c: [255, 90, 40], k: 0.5 * u }); else if (!poderes3b() || (window as any).__solNegroViejo) out.push({ x: px, y: py, h: 60, r: 150, c: [150, 50, 120], k: 0.28 * Math.min(1, f.t / 0.34) }); } // (13 dic: el lavado rosa del Sol negro no va)
+    else if (f.k === 'solNegro') { if (vieja2()) out.push({ x: px, y: py, h: 120, r: 180, c: [255, 90, 40], k: 0.5 * u }); else if (!vivo3b('sol_negro') || (window as any).__solNegroViejo) out.push({ x: px, y: py, h: 60, r: 150, c: [150, 50, 120], k: 0.28 * Math.min(1, f.t / 0.34) }); } // (13 dic: el lavado rosa del Sol negro no va)
     else if (f.k === 'astro') { const q = Math.min(1, f.t / f.d) ** 1.5; out.push({ x: px + 100 * (1 - q), y: py, h: 250 * (1 - q), r: 70, c: PAL.fuego.rgb, k: 0.35 }); }
     else if (f.k === 'reventon') out.push({ x: px, y: py, h: f.z, r: 60 + 30 * f.s, c: f.p.rgb, k: 0.4 * Math.max(0, 1 - f.t / 0.6) });
     else if (f.k === 'charco' && f.t < f.d * 0.5) out.push({ x: px, y: py, h: 6, r: 40, c: PAL.magma.rgb, k: 0.4 * (1 - f.t / (f.d * 0.5)) });

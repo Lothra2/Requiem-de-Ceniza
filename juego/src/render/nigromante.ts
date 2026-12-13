@@ -19,7 +19,7 @@ import { Sonido } from '../audio/sonido';
 import { poderesEncima, cubetasPts } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, pega, mezcla, pintaMat, type Pal, type Grieta } from './templario';
 import { HABILIDADES } from '../datos/clases';
-import { poderes3b, vivo3b } from './poderes3b';
+import { vivo3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -254,7 +254,7 @@ export function efectoNigromante(j: Juego, e: Efecto & { hab?: string }): boolea
         son(hab === 'terror' ? 'susurro' : hab === 'toque_putrido' ? 'veneno' : 'sombra', x, y, 0.55, hab === 'huesos_vidrio' ? 1.4 : hab === 'decrepitud' ? 0.7 : 1); }
       return true;
     case 'armadura_hueso':
-      if (enH && unaVez('arm', t, 0.5)) { puasEn(h.x, h.y, 10, 0.5, 0.95, 26, 1.2, 0, 0.15); if (!poderes3b()) fx({ k: 'onda', x: h.x, y: h.y, d: 0.4, r: 1.3, p: PAL.hueso }); /* (13 dic: el aro del piso se leía genérico) */ piezas(h.x, h.y, 6, 14, C_HUESO, 0.3, 1, 0, 0, 6.3, 160, 0.5, 0.8, 2); son('hueso_cruje', h.x, h.y, 0.45, 1.1); }
+      if (enH && unaVez('arm', t, 0.5)) { puasEn(h.x, h.y, 10, 0.5, 0.95, 26, 1.2, 0, 0.15); if (!vivo3b('armadura_hueso')) fx({ k: 'onda', x: h.x, y: h.y, d: 0.4, r: 1.3, p: PAL.hueso }); /* (13 dic: el aro del piso se leía genérico) */ piezas(h.x, h.y, 6, 14, C_HUESO, 0.3, 1, 0, 0, 6.3, 160, 0.5, 0.8, 2); son('hueso_cruje', h.x, h.y, 0.45, 1.1); }
       return true;
     case 'alzar_esqueleto': case 'mago_hueso': case 'sabueso_osario': case 'marcha_fosa': case 'golem_sangre': case 'legion_ceniza':
       if (hab === 'legion_ceniza' && enH && unaVez('legion', t, 1)) { sigilo(j, 'legion', h.x, h.y, 3); fx({ k: 'onda', x: h.x, y: h.y, d: 0.6, r: 3.4, p: PAL.brasa, s: 1.4 }); sacude(0.4); son('hueso_cruje', h.x, h.y, 0.6, 0.8); }

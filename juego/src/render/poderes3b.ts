@@ -26,7 +26,7 @@ const W = () => window as any;
 export const poderes3b = () => { const w = W(); return !w.__poderes3bViejo && !w.__sinPoderesVivos && !w.__sinMateria; };
 // (13 dic, segunda vuelta) los que en la revisión a ciegas no quedaron claramente mejor que el antes vuelven a lo de antes:
 // la ráfaga de golpes, el virote de lastre y la espiral de huesos (sus piezas de v2 quedan detrás de `__apagados3bNo` para mirarlas)
-const APAGADOS = new Set<string>(['rafaga_golpes', 'espiral_huesos', 'flecha_certera']); // (tercera vuelta: la ráfaga, la espiral y la flecha, con su intento nuevo, no quedaron claramente mejor: vuelven a lo de antes)
+const APAGADOS = new Set<string>(['rafaga_golpes', 'espiral_huesos', 'flecha_certera', 'sol_negro', 'muro_fuego', 'armadura_hueso', 'virote_lastre']); // (revisión ciega de la tercera vuelta: pasaron solo la armadura de escarcha, la estocada y el virote perforante; los otros cuatro mejoraron pero no llegaron a 4) // (tercera vuelta: la ráfaga, la espiral y la flecha, con su intento nuevo, no quedaron claramente mejor: vuelven a lo de antes)
 export const vivo3b = (id: string) => poderes3b() && (!APAGADOS.has(id) || !!W().__apagados3bNo);
 // (tercera vuelta) lo genérico que tapaba estos poderes: el efecto horneado, su estallido de energia.ts (aro y fogonazo) y su luz
 // (los lavados rosa y morado, la neblina a los pies). Lo miran poderes_vivos.ts, energia.ts y luces.ts.
@@ -341,12 +341,12 @@ export function items3b(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): Item[]
   for (const f of fxs) { if (f.t < 0) continue; const plano = f.k === 'onda' || f.k === 'despegue' || f.k === 'dientes' && false, pr = f.x + f.y;
     out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + pr + 0.52 : f.k === 'estoque' ? Math.max(pr, (f.x2 ?? f.x) + (f.y2 ?? f.y)) + 0.1 : pr + (f.k === 'dientes' ? 0.45 : f.k === 'choque' || f.k === 'helice' ? 0.6 : 0.12), draw: () => dibFx(ctx, f, aP) }); }
   for (const p of j.proyectiles as any[]) { const id = p.hab?.id as string | undefined; if (!id || !ESTELA[id] || !p.deHeroe || !hist.has(p) || !vivo3b(id)) continue; out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => estela(ctx, j, aP, p, id) }); }
-  if (h.escudoHueso > 0 && !h.muerto) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 0.85, lado }, prof: h.x + h.y + lado * 0.04, draw: () => hueso(ctx, j, aP, lado) });
+  if (h.escudoHueso > 0 && !h.muerto && vivo3b('armadura_hueso')) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 0.85, lado }, prof: h.x + h.y + lado * 0.04, draw: () => hueso(ctx, j, aP, lado) });
   if (h.buffs?.armadura_escarcha && !h.muerto) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 1, lado }, prof: h.x + h.y + lado * 0.04, draw: () => escarcha(ctx, j, aP, lado) });
   if (histHeroe.length > 2) out.push({ ax: h.x, ay: h.y, prof: h.x + h.y - 0.02, draw: () => arcoPatada(ctx, j, aP) });
   return out;
 }
 export const __p3b = { fxs };
 (window as any).__poderes3b = { fxs };
-(globalThis as any).__poderes3bOn = poderes3b; // (fuego_especial.ts lo mira sin importar: el import cerraba un círculo)
+(globalThis as any).__poderes3bOn = poderes3b; (globalThis as any).__vivo3b = (id: string) => vivo3b(id); // (fuego_especial.ts lo mira sin importar: el import cerraba un círculo)
 void jRef;

@@ -6,115 +6,92 @@
    "mat": "b_malla_oscura"
   },
   "piernas": {
-   "tipo": "grebas",
-   "mat": "b_acero_martillo",
-   "mat2": "b_malla_oscura"
+   "tipo": "pantalon",
+   "mat": "b_cuero_calzas"
   },
   "pies": {
-   "tipo": "sabatones",
-   "mat": "b_acero_martillo"
+   "tipo": "botas",
+   "mat": "cu_cuero_oscuro"
   },
   "manos": {
-   "tipo": "guanteletes",
-   "mat": "b_acero_martillo"
+   "tipo": "guantes",
+   "mat": "cu_cuero_oscuro"
   },
-  "cabeza": {
-   "tipo": "gran_yelmo",
-   "forma": "cruzado",
-   "mat": "b_acero_martillo",
-   "mat2": "b_laton_viejo",
-   "abierto": true,
-   "abre": 0.95,
-   "radio": 0.128,
-   "ancho": 0.86,
-   "arriba": 1.84,
-   "canto": [
-    "b_acero_hoja",
-    0.016
-   ]
-  },
-  "gorguera": "b_malla_oscura",
-  "hombros": {
-   "tipo": "laminas",
-   "mat": "b_acero_martillo",
-   "ribete": "b_laton_viejo",
-   "escalaK": 1.35
-  },
-  "codales": "b_acero_martillo",
-  "rodilleras": "b_acero_martillo",
   "sobretodo": {
-   "mat": "b_tela_cruzado",
-   "cruz": "b_rojo_cruz2",
-   "cruzK": true,
+   "mat": "b_tela_cruzado2",
+   "cruz": "b_rojo_plano",
+   "cruzP": [
+    0.03,
+    0.072,
+    1.47,
+    1.15,
+    1.33,
+    0.13,
+    0.045
+   ],
+   "tope": 1.5,
    "mancha": "b_mancha_parda",
-   "manchaUmbral": 1.15,
+   "manchaUmbral": 0.66,
    "borde": "cu_cuero_oscuro",
-   "largo": 0.3,
+   "largo": 0.22,
    "jirones": {
-    "hondo": 0.22,
-    "agujeros": 0.05,
+    "hondo": 0.16,
+    "agujeros": 0,
     "ancho": 0.2,
     "vuelo": 0.07
    },
    "cinto": {
     "mat": "b_cinto",
     "alto": 0.05,
-    "y": 1.1,
+    "y": 1.06,
     "hebilla": "b_laton_viejo"
-   },
-   "cruzG": [
-    0.045,
-    0.03,
-    1.46,
-    1.04,
-    1.3,
-    0.165
-   ]
+   }
   },
   "capa": {
-   "mat": "b_vino_capa",
-   "largo": 1.02,
+   "mat": "b_vino_capa2",
+   "largo": 0.62,
    "jirones": {
-    "hondo": 0.24,
-    "agujeros": 0.04,
-    "vuelo": 0.45,
-    "arco": 1.05,
-    "gastada": "b_mancha_sangre"
+    "hondo": 0.12,
+    "agujeros": 0,
+    "vuelo": 0.2,
+    "arco": 1.0
    },
    "broche": "b_laton_viejo",
    "cuello": false
-  },
-  "cinturon": {
-   "mat": "b_cinto",
-   "hebilla": "b_laton_viejo",
-   "ancho": true
   },
   "arma": {
    "tipo": "espada",
    "mat": "b_acero_hoja",
    "mango": "cu_cuero_oscuro",
-   "guarda": "b_acero_martillo",
+   "guarda": "b_acero_negro",
    "largoK": 1.04,
    "afilada": true,
    "ancho": 0.095,
-   "sangre": "b_mancha_sangre",
+   "sangre": "b_mancha_parda",
    "cuelga": true,
-   "sangreDesde": 0.74,
+   "sangreDesde": 0.75,
    "cuelgaDir": [
     0.35,
     1,
     0.5
-   ]
+   ],
+   "pomo": "b_acero_negro",
+   "guardaK": 1.5,
+   "filoClaro": "b_acero_hoja"
   },
   "izq": {
    "tipo": "escudo_templario",
-   "mat": "b_tela_cruzado",
-   "cruz": "b_rojo_cruz2",
-   "cruzK": true,
-   "mancha": "b_mancha_parda",
-   "borde": "b_laton_viejo",
-   "escalaK": 1.2,
-   "dorso": "cu_cuero_oscuro",
+   "mat": "b_madera_pintada",
+   "cruz": "b_rojo_plano",
+   "cruzP": [
+    0.028,
+    0.07,
+    0.17,
+    0.02
+   ],
+   "borde": "cu_cuero_oscuro",
+   "escalaK": 1.1,
+   "dorso": "madera",
    "escudoK": 0,
    "lado": {
     "abre": 15,
@@ -122,17 +99,17 @@
     "codo": 20,
     "gira": 0
    },
-   "bajaK": 0.5,
    "alinea": {
     "gira": -190,
     "afuera": 0.05
-   }
+   },
+   "bajaK": 0.5
   },
   "cara": "cruzado",
   "figura": {
    "cabeza": 1.08,
    "ancho": 1.08,
-   "pelo": "b_pelo_gris",
+   "pelo": "b_pelo_canoso",
    "peloSi": "cu_pelo_castano",
    "barba": "corta",
    "piernas": [
@@ -148,7 +125,8 @@
   },
   "trama": {
    "banda": 0.035
-  }
+  },
+  "barbaMat": "b_pelo_gris"
  },
  "berserker": {
   "piernas": {

@@ -45,6 +45,8 @@ import { vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FOR
 import { tajoHeroe, torbellinoAro, tajoAplica } from './tajos';
 import { itemsReglas } from './reglas_mundo';
 import { itemsFamilias } from './familias_mundo';
+import { itemsJefes, velosJefe } from './jefes_mundo';
+import { kitCiego } from '../juego/jefes';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { siluetaCuadro } from '../motor/assets';
@@ -845,6 +847,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsAlquimista(ctx, j, aPant)) items.push(it); // (render/alquimista.ts)
   for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
   for (const it of itemsFamilias(ctx, j, aPant, tiempo)) items.push(it); // (familias con firma: render/familias_mundo.ts)
+  for (const it of itemsJefes(ctx, j, aPant, tiempo)) items.push(it); // (jefes con pelea propia: render/jefes_mundo.ts)
   tajoPend = null;
   // el tajo del héroe va justo después de su cuerpo (lo de delante, un muro o una columna, lo tapa) salvo sobre los
   // enemigos pegados que tiene delante (hasta 1,1 casillas): ahí se pinta otra vez justo después de cada uno, recortado a
@@ -928,8 +931,9 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   ctx.restore(); }
   // barras de vida de los enemigos (render/barras_vida.ts): encima del mundo y de la luz, debajo de números y frases
   dibujarBarras(j);
+  velosJefe(ctx, j, W, H, aPant); // (jefes.ts: el humo del incensario ciega)
   // números de daño (encima de la oscuridad para que se lean)
-  if (!(window as any).__sinNumeros) dibujarNumeros(ctx, j.numeros, aPant, TITULO, j.heroe as any); // (`__sinNumeros`: las pruebas que miden el blanco)
+  if (!(window as any).__sinNumeros && !kitCiego(j)) dibujarNumeros(ctx, j.numeros, aPant, TITULO, j.heroe as any); // (`__sinNumeros`: las pruebas que miden el blanco)
   frasesMonstruos();
   // salidas: se leen de lejos. Sin puerta, un umbral de luz (dos pilares y un arco, aro en el piso y motas que suben);
   // con puerta o escalera, el objeto es el marco y lleva solo el aro y las motas. La luz propia que tiñe el piso va en luces.ts.

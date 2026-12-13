@@ -25,6 +25,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   Rick lea y apruebe los textos nuevos de `juego/src/mundo/libro_cierres.ts` (cierres, notas al margen, pistas y nombres).
 - **Botín en evolución** (rama `botin`, 22 nov 2026): bases y grados de afijo por nivel, parte del botín para la clase, varas con
   daño de hechizos, la ficha y el piso dicen qué es mejora. Ver "Botín en evolución". El daño del arma que se lleva sube un 17 %.
+- **Jefes con pelea propia** (rama `jefes-abadesa`, 13 dic 2026): la Abadesa con kit y tres fases, el molde `juego/jefes.ts` para los otros seis y la mejora 3 (avisar duele). Ver "Jefes con pelea propia: la Abadesa".
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
@@ -6244,3 +6245,67 @@ pinta el 3D). Salida en `/tmp/requiem-pruebas/matriz_b`.
   `equipoVisual` les da `linea: 'cuero'`; las diademas y aros salen como corona de oro, los orbes todos `magia` y los libros `madera`. Es lo
   que da el ícono, y la regla es que lo puesto sea lo del ícono. Con arco, ballesta o báculo el berserker golpea con la receta de su clase
   (lo agita como un hacha): las recetas del B son por clase, no por arma.
+
+## Jefes con pelea propia: la Abadesa (13 dic 2026, rama `jefes-abadesa`)
+
+La auditoría de dinámicas (`juego/herramientas/b3d/dinamicas/informe.md`) dijo que los siete jefes de acto eran el mismo jefe con otro
+dibujo y que se les ganaba tomando pociones. Hechas las mejoras 1 (la Abadesa con kit propio y tres fases, y el molde para los otros
+seis) y 3 (avisar duele, el golpe básico no). Nada se guarda en la partida.
+
+- **Mejora 3, para todo jefe de acto** (`def.jefe`, en mundo.ts; `__avisoBlando` vuelve a lo de antes): el golpe básico pega 0,7 y sale
+  cada 1,4 a 2 s (antes 0,5 a 1,1); las maniobras pegan pisotón 2,4, golpazo 2,2, salto 2,4 y embestida 2,8 veces el daño (antes 1,15 a
+  1,35); los charcos pegan 0,45 por tick (0,3) en una mancha de 1,2 (1,5). Los jefes de zona no cambian.
+- **El molde** (`juego/src/juego/jefes.ts`, como `familias.ts`: datos y motor). Un `KitJefe` es datos: `fases` (`FaseDef`: en qué vida
+  entra, segundos de transición, banner, sonido, luz, `alEntrar`), `ataques` (`AtaqueDef`: fases en que sale, `cd`, `aviso`, `accion`,
+  `recupera`, `vulnerable` y `vulK`, `rodillas`, `anim`, `sonidoAviso`, `prioridad`, `cuando`, `acerca`, `arma` que arma las `Marca`
+  que dibuja el render, `avisa`, `corta`, `alEmpezar`, `enAccion`, `alTerminar`, `fuga` para el simulador), `vidaK`, `resFuego`, `tope`,
+  `escolta`, `hueco`, `bandera`. El motor elige el ataque, lo avisa, lo resuelve, lo deja vulnerable y cambia de fase. **Otro jefe = una
+  fila en `KITS`** con su `KitJefe` (y sus sonidos `jefe_*` y, si hace falta, un estilo de `Marca` en el render). Estado en `m.kit`.
+  Ganchos de una línea en mundo.ts: `kitPaso` (antes de las maniobras: transición y ataque en curso), `kitDecide` (elige y si no pelea
+  como siempre; el jefe con kit no usa maniobras, fases viejas, invocar ni escolta de siempre), `kitVidaK` en `crearMonstruo`,
+  `kitVul` y `kitTope` en `danar`, `kitInterrumpe` (aturdir o congelar corta el canto), `depsJefes`. Más `kitLuz` (luces.ts),
+  `kitCiego` (números del daño escondidos), `peligroKit` (el esquivador de t3500). `m.fase` se sincroniza (el filo de furia lo lee).
+- **La Abadesa** (`KITS.abadesa`, `__abadesaVieja` la devuelve a las maniobras de siempre, `__jefesViejos` apaga todos los kits). Su
+  vida sube x2,3 (`vidaK`), su resistencia al fuego baja de 60 a 30 (dejaba a la arcanista y al alquimista al doble de lentos), un
+  tope suave de 1,7 % de su vida por segundo (lo que pasa cuenta a la mitad: sin él la clase más rápida la derretía y la razón entre
+  clases no bajaba de 3) y no llega la escolta por oleadas: la reemplazan sus hermanas. Todos los avisos duran 0,95 s o más.
+  - **Fase 1, «La misa»**: *Rosario de brasas* (cinco sellos en línea quebrada hacia el héroe que se encienden de a uno y caen cada
+    0,12 s, aviso 1,0 s, 18 % cada cuenta), *Incensario* (si el héroe está cerca: sello de radio 2,6, 0,95 s, 32 %, deja humo 3 s que
+    ciega y esconde los números, y queda 1,2 s vulnerable x1,5), *Llamada de las hermanas* (una monja hueca cada 12 s, nunca más de 2).
+  - **Transición a 66 %** (2,2 s sin atacar): grita, tiembla, la luz de la sala baja a la mitad (`kitLuz`, las luces de los objetos) y
+    se abre el pozo del medio (el de su origen: boca oscura con brasa y grietas, con su luz). Cartel «El pozo se abre».
+  - **Fase 2, «El pozo se abre»**: *Brasas del techo* (cada 3 s, 3 a 4 sombras que crecen 1,15 s, una sobre el héroe, caen con 15 %) y
+    el *Canto de la brasa* (cada 14 s: va al borde del pozo y canta 2,6 s con una barra sobre la cabeza y otra roja con lo que falta
+    para cortarlo; si recibe el 3,2 % de su vida o la aturden cae de rodillas 2,5 s x1,5 con «¡Callada!»; si no, nova de todo el cuarto
+    a 41 % salvo un sector de 60° marcado, que nunca cae donde está el héroe). Rosario e incensario siguen.
+  - **Transición a 33 %**: saca la brasa del pozo; ya no invoca (brasa en las manos, luz y paso x1,1).
+  - **Fase 3, «La brasa en las manos»**: *Barrido* (arco de 100° con cheurones, 1,1 s, el rayo pasa en 0,8 s, 41 %, después 2 s de
+    rodillas x1,5), *Salto al rescoldo* (si el héroe está a más de 5 casillas: sombra 0,95 s, 33 %, charco 4 s) y las brasas cada 4 s.
+- **El aviso del jefe** (`render/jefes_mundo.ts`, en el orden del mundo, `__avisosViejos` lo apaga): sello de aro doble con runas que
+  giran, canto oscuro, relleno tramado y luz propia (si no, la sala oscura se lo comía); el que pega más de un cuarto de la vida termina
+  en borde blanco que late. El común sigue con el disco rojo de siempre. Cartel de fase en la interfaz (`bannerJefe`).
+- **Sonidos** (`audio/sonido.ts`, síntesis, nadie los oyó): `jefe_rosario_aviso`, `jefe_cuenta`, `jefe_incensario_aviso`, `jefe_incensario`,
+  `jefe_brasas_aviso`, `jefe_brasa_cae`, `jefe_canto`, `jefe_canto_corta`, `jefe_nova`, `jefe_fase`, `jefe_barrido_aviso`, `jefe_barrido`,
+  `jefe_quema`, `jefe_salto_aviso`, `jefe_salto`. La llamada usa `invocar`.
+- **Pruebas**: `t3500_jefes_sim.mts` ahora acepta `BANDERAS=` y separa lo avisado por ataque (`kit <id>`); `JEFES=a1_pozo ESQUIVA=1 npx tsx
+  juego/herramientas/t3500_jefes_sim.mts --semillas 2` (`__kdAbadesa` no existe: los números están en `KD`). `t3510_abadesa_fotos.cjs
+  <etiqueta> [escenas]` (una escena por ataque, forzándolo, y una por fase, cuadro a cuadro) + `t3510_lamina.py` (láminas sin texto en
+  `/tmp/requiem-pruebas/abadesa/revision`). t450 ahora exige que la Abadesa llegue a la fase 1 y muera sin errores.
+- **Medidas t3500** (8 clases x 2 semillas, jefe a su nivel; antes = código de antes, ahora = esto):
+  - Abadesa: mediana 49 a 83 s, razón entre clases 3,6 a 2,6, lo que avisa 16 a 75 % del daño, pociones sin esquivar 131 a 181 y
+    esquivando 109 a 60 (esquivar gasta un tercio de lo que gasta quedarse quieto), muertes 3 de 16 sin esquivar y 2 esquivando; las 32
+    ganan. Golpe medio de cada ataque: rosario 18 % (1,9 cuentas por uso, 34 %), incensario 32, canto 41, barrido 41, brasa 15, salto 33.
+  - Los otros seis con la mejora 3 sola: medianas casi iguales (33 a 64 s; Ozmaren 42 a 80 s sin esquivar), lo que avisa sube de 14 a 21 %
+    a 24 a 37 %, y esquivando las pociones bajan (Khamer-Ul 102 a 76, Madre Ciénaga 127 a 86, Hjaldur 289 a 123, Ozmaren 170 a 108, La
+    Campana 101 a 55, Aun-Saar 61 a 52).
+- **Flojo, dicho**:
+  - De los otros seis, sin esquivar, 2 de 128 peleas no terminan en 600 s (la cazadora contra Ozmaren, la druida contra Hjaldur: la
+    cola larga de las clases de poco daño del simulador, que ya existía: antes 409 y 436 s y una de 600 esquivando). Siguen triviales La
+    Campana con la cazadora (12 s) y la Madre del Pozo: es la vida, no los avisos (mejora 2 y 4 del informe).
+  - El tope suave por segundo es un truco de balance invisible para comprimir la razón entre clases. Sin él no se cumple.
+  - Con vida 2,3 veces mayor la pelea dura más pero el simulador toma poción instantánea: en el juego cura en 4 s.
+  - Quien esquiva termina más lento que quien no (95 contra 83 s de mediana).
+  - El salto casi no sale en el simulador (el jefe se pega al héroe y la condición es estar lejos); se vio forzado.
+  - Los sectores a salvo del canto no usan columnas reales: la línea tapada suma al elegir, pero el sector es mágico y marcado.
+  - La luz de la sala baja con las luces de objetos, pero los braseros siguen dibujados como encendidos. Los números se probaron en el
+    simulador y en el juego con capturas, nada se oyó ni se jugó con las manos. Los textos de los carteles esperan que Rick los lea.

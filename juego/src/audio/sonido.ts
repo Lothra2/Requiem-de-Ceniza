@@ -341,7 +341,7 @@ const REVERB_EXTRA: Record<string, number> = {
   campana: 0.55, trueno: 0.4, muerte_heroe: 0.5, santuario: 0.5, mision: 0.4, rugido_jefe: 0.35,
   portal: 0.35, nivel: 0.35, objeto_unico: 0.35, invocar: 0.3, sombra: 0.3, luz: 0.3, nova: 0.2,
   explosion: 0.2, susurro: 0.6, teletransporte: 0.3, chillido: 0.25, forma_lobo: 0.15, forma_oso: 0.25, forma_hombre: 0.2, festin: 0.15,
-  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15,
+  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3,
 };
 
 function hayHueco(): boolean {
@@ -636,6 +636,91 @@ function burbuja(o: AudioNode, t: number, f: number, v: number): void {
 const viejos = () => !!(globalThis as any).__sonidosReglasViejos;
 
 const EFECTOS: Record<string, Fx> = {
+  // ---------------- los jefes con pelea propia (13 dic 2026, juego/jefes.ts; síntesis propia, la Abadesa Ilvara). Cada aviso suena distinto
+  // a un común: más largo, con voz de coro o de campana, y se oye venir.
+  /** El rosario: cinco cuentas que se encienden y chasquean cada vez más agudas sobre el murmullo grave de un rezo que sube. */
+  jefe_rosario_aviso(o, t, p) {
+    for (let i = 0; i < 5; i++) { const tt = t + 0.1 + i * 0.17; golpeMetalico(o, tt, (1500 + i * 280) * p, 0.17, 0.08); chasquido(o, tt, (2400 + i * 300) * p, 6, 0.12, 0.015); }
+    voz(o, t, 1.05, [[0, 174 * p], [0.5, 196 * p], [1.05, 247 * p]], 'o', 0.13, { vib: 3.1, ruido: 0.22, ataque: 0.22, esc: 0.9 });
+    silbido(o, t + 0.1, 600 * p, 1800 * p, 2600 * p, 0.85, 1.4, 0.05, ROSA);
+    return 1.2;
+  },
+  /** Cada cuenta que cae: un golpe seco de brasa y su chispa. */
+  jefe_cuenta(o, t, p) { golpeSordo(o, t, 240 * p, 90 * p, 0.38, 0.12); chasquido(o, t, 3000 * p, 5, 0.18, 0.02); { const g = gan(0, o); env(g.gain, t, 0.003, 0.2, 0.1); ruido(t, t + 0.14, filt('bandpass', 1400 * p, 1.2, g), ROSA); } return 0.3; },
+  /** El incensario: la cadena que se enrolla (eslabones que repican cada vez más seguido) y el aire que barre al balancearlo. */
+  jefe_incensario_aviso(o, t, p) {
+    for (let i = 0; i < 9; i++) { const tt = t + i * (0.11 - i * 0.006); golpeMetalico(o, tt, al(900, 1300) * p, 0.1 + i * 0.012, 0.05); }
+    silbido(o, t + 0.1, 220 * p, 520 * p, 380 * p, 0.8, 1.2, 0.2, ROSA);
+    campanaFM(filt('lowpass', 1800, 0.7, o), t + 0.55, 330 * p, 0.8, 0.05);
+    return 1.0;
+  },
+  /** El golpe del incensario al piso: un golpe sordo, el aliento del humo que sale y la campanilla de la tapa. */
+  jefe_incensario(o, t, p) { golpeSordo(o, t, 130 * p, 48 * p, 0.7, 0.24); { const g = gan(0, o); env(g.gain, t, 0.004, 0.3, 0.45); ruido(t, t + 0.6, filt('lowpass', 900, 0.8, g), ROSA); } campanaFM(o, t + 0.02, 520 * p, 0.9, 0.07); return 1.0; },
+  /** Las brasas del techo que se forman: un siseo agudo que crece y un chisporroteo, para oír de dónde van a caer. */
+  jefe_brasas_aviso(o, t, p) {
+    silbido(o, t, 2600 * p, 4200 * p, 3000 * p, 1.1, 2.2, 0.1, BLANCO);
+    for (let i = 0; i < 12; i++) chasquido(o, t + 0.05 + Math.pow(Math.random(), 0.8) * 1.0, al(2800, 6000) * p, al(5, 9), al(0.03, 0.08), al(0.006, 0.02));
+    return 1.2;
+  },
+  /** Una brasa que cae: el silbido corto de la caída y el golpe de fuego en el piso. */
+  jefe_brasa_cae(o, t, p) { golpeSordo(o, t, 190 * p, 60 * p, 0.55, 0.16); { const g = gan(0, o); env(g.gain, t, 0.002, 0.3, 0.18); ruido(t, t + 0.22, filt('bandpass', 1800 * p, 0.9, g)); } for (let i = 0; i < 4; i++) chasquido(o, t + 0.04 + i * 0.03, al(3000, 6000) * p, 8, 0.07, 0.01); return 0.4; },
+  /** El canto de la brasa: un coro de tres voces desafinadas que sube despacio y se aprieta; una campana honda que late debajo. Dura lo que el aviso. */
+  jefe_canto(o, t, p) {
+    voz(o, t, 2.6, [[0, 233 * p], [1.2, 262 * p], [2.6, 311 * p]], 'a', 0.17, { vib: 4.6, ruido: 0.25, ataque: 0.5, esc: 0.9 });
+    voz(o, t + 0.05, 2.55, [[0, 349 * p], [1.2, 392 * p], [2.55, 466 * p]], 'o', 0.12, { vib: 4.1, ruido: 0.2, ataque: 0.6, esc: 0.9 });
+    voz(o, t + 0.1, 2.5, [[0, 117 * p], [1.2, 131 * p], [2.5, 156 * p]], 'u', 0.16, { vib: 2.4, ruido: 0.18, ataque: 0.4, esc: 0.9 });
+    for (let i = 0; i < 3; i++) campanaFM(filt('lowpass', 1500, 0.7, o), t + 0.2 + i * 0.85, 98 * p, 1.2, 0.07);
+    silbido(o, t + 0.4, 800 * p, 2600 * p, 3600 * p, 2.0, 1.5, 0.05, ROSA);
+    return 2.8;
+  },
+  /** El canto que se corta: el coro se desinfla en un tirón hacia abajo, el vidrio que se raja y el golpe del sello que cae. */
+  jefe_canto_corta(o, t, p) {
+    voz(o, t, 0.5, [[0, 330 * p], [0.5, 120 * p]], 'a', 0.22, { vib: 6, ruido: 0.4, ataque: 0.01, esc: 0.9 });
+    crujido(o, t, 0.2, 2600 * p, 0.14); golpeMetalico(o, t, 2300 * p, 0.4, 0.5); golpeMetalico(o, t + 0.01, 3100 * p, 0.25, 0.4);
+    golpeSordo(o, t + 0.04, 150 * p, 52 * p, 0.6, 0.22);
+    for (let i = 0; i < 10; i++) chasquido(o, t + 0.05 + Math.random() * 0.35, al(3500, 8000) * p, al(8, 14), al(0.04, 0.1), al(0.006, 0.02));
+    return 0.8;
+  },
+  /** La nova del canto: un golpe enorme, el aire que se abre, el rugido grave y el campanazo roto de la sala. */
+  jefe_nova(o, t, p) {
+    golpeSordo(o, t, 90 * p, 26 * p, 0.95, 0.55); { const g = gan(0, o); env(g.gain, t, 0.004, 0.55, 0.7); ruido(t, t + 0.9, filt('lowpass', 1500, 0.7, g), ROSA); }
+    golpeMetalico(o, t, 700 * p, 0.3, 1.0); campanaFM(filt('lowpass', 2200, 0.7, o), t + 0.02, 147 * p, 1.6, 0.14);
+    silbido(o, t, 4200 * p, 900 * p, 240 * p, 0.8, 1.1, 0.18, ROSA);
+    for (let i = 0; i < 10; i++) chasquido(o, t + 0.08 + Math.random() * 0.7, al(2200, 5200) * p, 5, al(0.03, 0.07), 0.01);
+    return 1.7;
+  },
+  /** Cambio de fase: una campana honda que se raja, el grito grave de la Abadesa y las brasas que suben. */
+  jefe_fase(o, t, p) {
+    campanaFM(o, t, 110 * p, 2.2, 0.18); campanaFM(filt('lowpass', 1600, 0.7, o), t + 0.4, 98 * p, 2.0, 0.1);
+    voz(o, t + 0.1, 1.6, [[0, 156 * p], [0.5, 233 * p], [1.6, 147 * p]], 'a', 0.26, { dist: 2.4, vib: 5, ruido: 0.4, ataque: 0.08, esc: 1.1 });
+    golpeSordo(o, t, 80 * p, 32 * p, 0.8, 0.5); silbido(o, t + 0.2, 500 * p, 3200 * p, 1400 * p, 1.5, 1.4, 0.1, ROSA);
+    return 2.4;
+  },
+  /** El barrido que se arma: la brasa que se calienta (un zumbido agudo que sube con resonancia) y el brazo que se alza. */
+  jefe_barrido_aviso(o, t, p) {
+    silbido(o, t, 700 * p, 2400 * p, 3200 * p, 1.1, 6, 0.1, BLANCO);
+    voz(o, t, 1.1, [[0, 123 * p], [1.1, 185 * p]], 'o', 0.16, { dist: 1.8, vib: 4, ruido: 0.3, ataque: 0.3, esc: 0.9 });
+    for (let i = 0; i < 6; i++) chasquido(o, t + 0.3 + i * 0.12, al(3000, 5500) * p, 8, 0.05 + i * 0.01, 0.01);
+    return 1.2;
+  },
+  /** El barrido: el rayo de brasa que pasa de lado a lado (un silbido ancho que baja) con el rugido del fuego. */
+  jefe_barrido(o, t, p) {
+    silbido(o, t, 3800 * p, 1500 * p, 500 * p, 0.8, 2, 0.28, ROSA);
+    { const g = gan(0, o); env(g.gain, t, 0.02, 0.5, 0.9); ruido(t, t + 1.0, filt('bandpass', 700 * p, 0.7, g), ROSA); }
+    golpeSordo(o, t, 140 * p, 52 * p, 0.55, 0.3);
+    return 1.1;
+  },
+  /** La brasa le quema las manos: el chisporroteo, un quejido que cae y el golpe de la brasa al piso. */
+  jefe_quema(o, t, p) { for (let i = 0; i < 12; i++) chasquido(o, t + Math.random() * 0.5, al(3000, 7000) * p, 7, al(0.04, 0.09), 0.01); voz(o, t + 0.05, 0.7, [[0, 330 * p], [0.7, 175 * p]], 'a', 0.2, { vib: 6, ruido: 0.5, ataque: 0.02, esc: 0.9 }); return 0.9; },
+  /** El salto que se arma: el cuerpo que se agacha (un retumbo grave que crece) y el aire que tira hacia abajo. */
+  jefe_salto_aviso(o, t, p) {
+    golpeSordo(o, t, 70 * p, 38 * p, 0.35, 0.9);
+    silbido(o, t + 0.1, 300 * p, 140 * p, 120 * p, 0.8, 1.1, 0.12, ROSA);
+    voz(o, t + 0.2, 0.7, [[0, 147 * p], [0.7, 196 * p]], 'o', 0.15, { dist: 1.6, vib: 4, ruido: 0.3, ataque: 0.2, esc: 0.9 });
+    return 1.0;
+  },
+  /** El salto: el aire que sube, el grito corto y el chasquido de la brasa al despegar. */
+  jefe_salto(o, t, p) { silbido(o, t, 240 * p, 1800 * p, 900 * p, 0.45, 1.4, 0.2, ROSA); voz(o, t, 0.4, [[0, 220 * p], [0.4, 330 * p]], 'a', 0.2, { dist: 1.5, vib: 5, ruido: 0.35, ataque: 0.03, esc: 0.9 }); chasquido(o, t, 2000 * p, 4, 0.2, 0.03); return 0.6; },
   // ---------------- el Libro de Odrán (síntesis, sin archivos)
   /** Abrir el libro: el broche que suelta, el cuero que cruje al doblar el lomo y el golpe sordo de la tapa sobre la mesa. */
   libro_abrir(o, t, p) {

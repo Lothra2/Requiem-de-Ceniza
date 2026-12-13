@@ -63,6 +63,7 @@ import { asignarMaldiciente, pasoMaldiciones } from './maldiciones';
 import { gastoAguante, puedeCorrer } from './aguante';
 import { depsMovVivo, tiroReacomoda, tiroCostado, tiroTopa, topando, puntoFlanco, cobardeHuye, separarDe, movVivo, sustoDespertar, alertaVoz, puntoAbanico } from './mov_vivo'; // (movimiento vivo, 11 dic 2026: `__movVivoViejo`)
 import { depsFamilias, familiaAntes, familiaPelea, familiaHeroe, frenoAgarre, agarrar, rearmar, rematarHuesos, sinPremio, brutoRompe, brutoEmpuja } from './familias'; // (familias con firma, 11 dic 2026: `__familiasViejas`)
+import { depsJefes, kitPaso, kitDecide, kitVidaK, kitVul, kitTope, kitInterrumpe } from './jefes'; // (jefes con pelea propia, 13 dic 2026: `__jefesViejos`, `__abadesaVieja`)
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
@@ -462,7 +463,7 @@ export function crearMonstruo(def: DefMonstruo, nivel: number, x: number, y: num
     def, nivel, dano: [Math.round(s.dano[0] * md), Math.round(s.dano[1] * md)], defensa: s.defensa, res: { ...(def.res ?? {}) }, calidad, nombre: def.nombre, mods: [],
     objetivo: null, estado: def.surge ? 'surgir' : 'dormido', cd: entre(0.5, 1.5), pensar: R(), camino: null, ox: x, oy: y, xp: Math.round(s.xp * [1, 3, 5, 10, 1][calidad] * ([1, 1.4, 1.8][dif] ?? 1)), invocaCd: entre(3, 6), fase: 0,
   };
-  m.vidaMax = m.vida = Math.round(s.vida * mv);
+  m.vidaMax = m.vida = Math.round(s.vida * mv * kitVidaK(def)); // (jefes.ts: el kit trae su propio ritmo de pelea)
   m.dir = elegir(DIRS);
   return m;
 }
@@ -815,6 +816,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   // núcleo expuesto de Ozmaren: doble daño
   const nucleo = v.tipo !== 'heroe' && (v as any).nucleoT > 0 && !!g.deHeroe;
   if (nucleo) total *= 2;
+  if (v.tipo !== 'heroe' && g.deHeroe) total = kitTope(j, v, total * kitVul(v)); // (jefes.ts: de rodillas recibe de más; el tope suave por segundo)
   // la arcanista desvía a su maná un cuarto del daño que recibe ("una mente que no se quiebra")
   // paga con maná el 30 % del daño, pero solo con el maná por encima del 25 %: así nunca la deja sin hechizos
   if (v.tipo === 'heroe' && h.d.clase === 'arcanista' && total > 0) { const libre = h.mana - h.c.manaMax * 0.15; if (libre > 0) { const a = Math.min(libre, total * 0.4); h.mana -= a; total -= a; } }
@@ -952,6 +954,7 @@ function maniobrasDe(m: Monstruo): Maniobra['tipo'][] {
   if (esMandon(m)) { if (tira) { if (!out.includes('charcos')) out.push('charcos'); if (!out.includes('abanico') && d.proyectil) out.push('abanico'); } else if (!out.includes('pisoton')) out.push('pisoton'); }
   return out;
 }
+const kCharco = (m: Monstruo) => (m.def.jefe && !(globalThis as any).__avisoBlando ? 0.45 : 0.3); // (charcos de jefe: más fuertes y en una mancha más chica)
 const AVISO_MAN: Record<Maniobra['tipo'], number> = { embestida: 0.8, pisoton: 0.85, salto: 0.6, golpazo: 0.7, charcos: 0.9, abanico: 0.65 };
 function intentarManiobra(j: Juego, m: Monstruo, obj: Ent, dt: number): boolean {
   const o = m as any, jefe = esMandon(m);
@@ -974,12 +977,16 @@ function intentarManiobra(j: Juego, m: Monstruo, obj: Ent, dt: number): boolean 
   if (tipo === 'golpazo') mn.radio = 1.15 + 0.2 * esc;
   if (tipo === 'salto') mn.radio = 1.2 + 0.3 * esc;
   if (tipo === 'embestida') mn.largo = Math.min(9, Math.max(5, d + 2.5));
-  if (tipo === 'charcos') { const n = jefe ? 4 : 2; mn.radio = jefe ? 1.5 : 1.25; mn.puntos = [[obj.x, obj.y]]; for (let k = 0; k < n; k++) { const a = R() * Math.PI * 2, r = entre(1.6, 3.4); mn.puntos.push([obj.x + Math.cos(a) * r, obj.y + Math.sin(a) * r]); } }
+  if (tipo === 'charcos') { const n = jefe ? 4 : 2; mn.radio = jefe ? (m.def.jefe && !(globalThis as any).__avisoBlando ? 1.2 : 1.5) : 1.25; mn.puntos = [[obj.x, obj.y]]; for (let k = 0; k < n; k++) { const a = R() * Math.PI * 2, r = entre(1.6, 3.4); mn.puntos.push([obj.x + Math.cos(a) * r, obj.y + Math.sin(a) * r]); } }
   o.man = mn; m.dir = dirDe(obj.x - m.x, obj.y - m.y); m.camino = null;
   efecto(j, 'pfx:fx_aviso', m.x, m.y, 0, 0.8 + 0.25 * esc, 46 * (m.escala ?? 1) * esc);
   sonar(j, jefe ? 'rugido_jefe' : m.def.sonido === 'hueso' ? 'golpe_hueso' : 'grunido', m.x, m.y, jefe ? 0.7 : 0.5);
   return true;
 }
+/** Lo que pega el golpe básico de un jefe de acto (0,7 de antes) y lo que pega cada maniobra suya (2,2 a 2,8 veces el daño, no 1,15 a 1,35). */
+const KB_JEFE = 0.7;
+const KMAN_JEFE: Partial<Record<Maniobra['tipo'], number>> = { pisoton: 2.4, golpazo: 2.2, salto: 2.4, embestida: 2.8 };
+const kMan = (m: Monstruo, tipo: Maniobra['tipo'], k: number) => (m.def.jefe && !(globalThis as any).__avisoBlando ? KMAN_JEFE[tipo] ?? k : k);
 function golpeManiobra(j: Juego, m: Monstruo, k: number, aturdir = 0): Golpe {
   const g: Golpe = { min: m.dano[0] * k, max: m.dano[1] * k, elem: 'fisico', deHeroe: false, fuente: m, sinFallo: true, extra: {} };
   if (m.def.elem && m.def.elem !== 'fisico') g.extra![m.def.elem] = (m.dano[0] + m.dano[1]) * 0.25 * k;
@@ -1009,7 +1016,7 @@ function avanzarManiobra(j: Juego, m: Monstruo, mn: Maniobra, dt: number) {
     const rematar = () => { m.acc = lanza ? 'lanzar' : 'atacar'; m.dur = 0.5; m.t = 0.27; mn.fase = 'recupera'; mn.t = 0; };
     if (mn.tipo === 'pisoton' || mn.tipo === 'golpazo') {
       const fuerte = mn.tipo === 'pisoton';
-      for (const e of enemigosDe(j, false)) if (dist(e.x, e.y, mn.x, mn.y) < mn.radio + e.radio * 0.5) danar(j, e, golpeManiobra(j, m, fuerte ? 1.15 : 1.3, fuerte ? 50 : 0));
+      for (const e of enemigosDe(j, false)) if (dist(e.x, e.y, mn.x, mn.y) < mn.radio + e.radio * 0.5) danar(j, e, golpeManiobra(j, m, kMan(m, mn.tipo, fuerte ? 1.15 : 1.3), fuerte ? 50 : 0));
       brutoEmpuja(j, m, mn.x, mn.y, mn.radio, fuerte); // (familias: el golpe en el suelo empuja)
       efecto(j, 'onda_aterrizaje', mn.x, mn.y, 0, mn.radio / 1.5); j.sacudida = Math.max(j.sacudida, fuerte ? 0.55 : 0.3);
       particulas(j, mn.x, mn.y, fuerte ? 14 : 7, 'humo', '#6a5a48', 1.4, 6); sonar(j, fuerte ? 'explosion' : 'tajo', mn.x, mn.y, 0.7);
@@ -1019,7 +1026,7 @@ function avanzarManiobra(j: Juego, m: Monstruo, mn: Maniobra, dt: number) {
       const el: Elemento = m.def.elem && m.def.elem !== 'fisico' ? m.def.elem : m.def.proyectil === 'fuego' ? 'fuego' : m.def.proyectil === 'hielo' ? 'frio' : 'veneno';
       const fx = el === 'fuego' ? 'muro_llamas' : el === 'frio' ? 'nova_escarcha' : el === 'rayo' ? 'trueno' : el === 'luz' ? 'pilar_luz' : 'nube_veneno';
       for (const [x, y] of mn.puntos ?? []) {
-        j.areas.push({ x, y, radio: mn.radio, dano: [m.dano[0] * 0.3, m.dano[1] * 0.3], elem: el, t: 0, dur: 3.6, tick: 0.5, prox: 0, deHeroe: false, efecto: fx === 'muro_llamas' ? 'llamas_suelo' : '', retraso: 0 });
+        j.areas.push({ x, y, radio: mn.radio, dano: [m.dano[0] * kCharco(m), m.dano[1] * kCharco(m)], elem: el, t: 0, dur: 3.6, tick: 0.5, prox: 0, deHeroe: false, efecto: fx === 'muro_llamas' ? 'llamas_suelo' : '', retraso: 0 });
         efecto(j, fx, x, y, 0, mn.radio / 1.6, 0, 3.6); particulas(j, x, y, 6, el === 'fuego' ? 'brasa' : 'humo', el === 'fuego' ? '#ff7020' : el === 'frio' ? '#c0e8ff' : '#70b040', 1, 10);
       }
       sonar(j, el === 'fuego' ? 'fuego_lanzar' : el === 'frio' ? 'hielo_lanzar' : 'sombra', m.x, m.y, 0.8);
@@ -1048,7 +1055,7 @@ function avanzarManiobra(j: Juego, m: Monstruo, mn: Maniobra, dt: number) {
       m.x = mn.x0 + (mn.x - mn.x0) * k; m.y = mn.y0 + (mn.y - mn.y0) * k; o.alto = Math.sin(k * Math.PI) * (26 + 10 * esc); m.t = Math.min(m.t, m.dur * 0.5);
       if (k < 1) return;
       o.alto = 0;
-      for (const e of enemigosDe(j, false)) if (dist(e.x, e.y, m.x, m.y) < mn.radio + e.radio) danar(j, e, golpeManiobra(j, m, 1.25));
+      for (const e of enemigosDe(j, false)) if (dist(e.x, e.y, m.x, m.y) < mn.radio + e.radio) danar(j, e, golpeManiobra(j, m, kMan(m, 'salto', 1.25)));
       efecto(j, 'onda_aterrizaje', m.x, m.y, 0, mn.radio / 1.6); j.sacudida = Math.max(j.sacudida, 0.2 + 0.1 * esc); particulas(j, m.x, m.y, 8, 'humo', '#6a5a48', 1.2, 4); sonar(j, 'tajo', m.x, m.y, 0.6);
       m.acc = 'atacar'; m.dur = 0.45; m.t = 0.25; mn.fase = 'recupera'; mn.t = 0; mn.dur = 0.5; return;
     }
@@ -1068,7 +1075,7 @@ function avanzarManiobra(j: Juego, m: Monstruo, mn: Maniobra, dt: number) {
     m.x = nx; m.y = ny; brutoRompe(j, m); mn.hecho = (mn.hecho ?? 0) + paso; if (!(window as any).__embestidaVieja) { m.recorrido = rec0 + paso; (m as any).rumbo = mn.ang; (m as any).accVis = 'correr'; }
     if (Math.floor(rec0 / 0.9) !== Math.floor((m.recorrido ?? 0) / 0.9)) { particulas(j, m.x, m.y, 3, 'humo', '#6a5a48', 0.9, 3); j.sacudida = Math.max(j.sacudida, m.def.jefe ? 0.12 : 0.05); }
     if (R() < dt * 30) particulas(j, m.x, m.y, 1, 'humo', '#6a5a48', 0.7, 3);
-    for (const e of enemigosDe(j, false)) if (!mn.pegados!.has(e) && dist(e.x, e.y, m.x, m.y) < m.radio + e.radio + 0.3) { mn.pegados!.add(e); danar(j, e, golpeManiobra(j, m, 1.35, 60)); j.sacudida = Math.max(j.sacudida, 0.45); efecto(j, 'onda_aterrizaje', e.x, e.y, 0, 0.9); }
+    for (const e of enemigosDe(j, false)) if (!mn.pegados!.has(e) && dist(e.x, e.y, m.x, m.y) < m.radio + e.radio + 0.3) { mn.pegados!.add(e); danar(j, e, golpeManiobra(j, m, kMan(m, 'embestida', 1.35), 60)); j.sacudida = Math.max(j.sacudida, 0.45); efecto(j, 'onda_aterrizaje', e.x, e.y, 0, 0.9); }
     if (mn.hecho >= mn.largo) { mn.fase = 'recupera'; mn.t = 0; mn.dur = mn.pegados!.size ? 0.5 : 1.1; m.acc = 'quieto'; m.t = 0; }
     return;
   }
@@ -2314,6 +2321,9 @@ function marchaHeroe(e: Ent, dx: number, dy: number, dt: number, t: number): [nu
 }
 depsMovVivo({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol) });
 depsFamilias({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), efecto: (j, id, x, y, d, e) => efecto(j, id, x, y, d, e), letrero: (j, e, t, c) => letrero(j, e, t, c), soltar: (j, x, y, c) => soltar(j, x, y, c), girar: (e, dx, dy, dt) => { girarHacia(e, dx, dy, dt, sensacionDe(e).giro); } });
+depsJefes({ sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), efecto: (j, id, x, y, d, e, z, du) => efecto(j, id, x, y, d, e, z, du), letrero: (j, e, t, c) => letrero(j, e, t, c), msg: (j, t, c) => msg(j, t, c), danar: (j, v, g) => danar(j, v, g), golpe: (j, m, k, a) => golpeManiobra(j, m, k, a), enemigos: (j) => enemigosDe(j, false),
+  crear: (j, id, nivel, x, y) => (MONSTRUOS[id] ? crearMonstruo(MONSTRUOS[id], nivel, x, y, 0, j.heroe.d.dificultad) : null), lejos: (j, m) => lejosDelJefe(j, m), pelear: (j, m, o, dt, l) => pelear(j, m, o, dt, l), presentar: (j, m) => presentarJefe(j, m),
+  mover: (j, e, tx, ty, vel, dt, u) => moverHacia(j, e, tx, ty, vel, dt, u), girar: (e, dx, dy, dt) => { girarHacia(e, dx, dy, dt, sensacionDe(e).giro); } });
 function moverHacia(j: Juego, e: Ent, tx: number, ty: number, vel: number, dt: number, ultimo = false): boolean {
   const dx = tx - e.x, dy = ty - e.y, l = Math.hypot(dx, dy);
   if (l < 0.05) return true;
@@ -2487,6 +2497,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   if (m.maldicion) { m.maldicion.t -= dt; if (m.maldicion.t <= 0) m.maldicion = undefined; }
   if (m.marca && m.marca > 0) { m.marca -= dt; if (Math.floor(m.marca * 2) !== Math.floor((m.marca + dt) * 2)) particulas(j, m.x, m.y, 1, 'pluma', '#ffc860', 0.3, 70 * m.escala); }
   if (m.dueno && m.tVida !== undefined) { m.tVida -= dt; if (m.tVida <= 0) { m.vida = 0; m.muerto = true; m.acc = 'morir'; m.t = 0; m.tMuerto = 0; despedidaInvocado(j, m); return; } }
+  kitInterrumpe(m); // (jefes.ts: aturdirlo o congelarlo le corta el canto)
   // aturdirlo o congelarlo mientras se prepara le corta la maniobra
   if ((m.congelado > 0 || m.aturdido > 0) && (m as any).man) { if ((m as any).man.fase !== 'recupera') (m as any).manCd = 2.5; (m as any).man = undefined; (m as any).alto = 0; }
   if (m.congelado > 0) { m.congelado -= dt; return; }
@@ -2506,6 +2517,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   // aliento de fuego (Ozmaren y el demonio alado): aviso con el cono en el piso y después el chorro, que se esquiva saliendo
   const al = (m as any).aliento as Aliento | undefined;
   if (al) { avanzarAliento(j, m, al, dt); return; }
+  if (kitPaso(j, m, dt)) return; // (jefes.ts: la pelea propia del jefe: fases, ataques con aviso, transiciones)
   const man = (m as any).man as Maniobra | undefined;
   if (man) { if (m.dueno || j.heroe.muerto) { (m as any).man = undefined; (m as any).alto = 0; } else { avanzarManiobra(j, m, man, dt); return; } }
   if (m.acc === 'herido') { if (m.t >= m.dur) { m.acc = 'quieto'; m.t = 0; } return; }
@@ -2597,6 +2609,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
       return;
     }
   }
+  if (kitDecide(j, m, dt, lento)) return; // (jefes.ts: elige el ataque que sigue; el jefe con kit no usa las maniobras de siempre ni su escolta)
   // la escolta del jefe llega por oleadas, con 4 acompañantes vivos como mucho y lejos de él (3 casillas libres)
   const ol = (m as any).oleada as { ids: string[]; cd: number } | undefined;
   if (ol?.ids.length && (m as any).presentado) {
@@ -3153,7 +3166,7 @@ function iniciarAtaque(j: Juego, m: Monstruo, obj: Ent, distancia: boolean) {
   // Los livianos son secos (0,6 s, pegan pronto) y los pesados cargan largo y se les ve venir (hasta 1,05 s, impacto al 62 %).
   { const ps = sensacionDe(m).peso, kp = Math.max(0, Math.min(1, (ps - 0.7) / 1.1));
     m.dur = (m.def.jefe ? 0.9 : 0.6 + 0.45 * kp) / (m.mods.includes('rapido') ? 1.4 : 1); m.golpeEn = m.dur * (m.def.jefe ? 0.55 : 0.46 + 0.16 * kp); m.golpeo = false; }
-  m.cd = (m.def.jefe || m.def.ia === 'jefe' ? entre(0.5, 1.1) : entre(0.9, 1.7)) + (distancia ? 0.6 : 0);
+  m.cd = (m.def.jefe && !(globalThis as any).__avisoBlando ? entre(1.4, 2) : m.def.jefe || m.def.ia === 'jefe' ? entre(0.5, 1.1) : entre(0.9, 1.7)) + (distancia ? 0.6 : 0);
   (m as any).aDist = distancia; m.objetivo = obj;
 }
 const hayLanzar = (m: Monstruo) => !!(m.def.ia === 'mago' || m.def.ia === 'invocador' || m.def.jefe || m.def.id === 'cultista' || m.def.id === 'monja_hueca');
@@ -3169,6 +3182,8 @@ function golpeMonstruo(j: Juego, m: Monstruo) {
   if (m.mods.includes('maldito') && obj.tipo === 'heroe') { const hh = obj as Heroe; hh.mana = Math.max(0, hh.mana - hh.c.manaMax * 0.05); hh.frio = Math.max(hh.frio, 1.5); }
   if (m.mods.includes('helado')) g.extra!.frio = (g.extra!.frio ?? 0) + m.dano[1] * 0.4;
   if (m.mods.includes('electrico')) g.extra!.rayo = (g.extra!.rayo ?? 0) + m.dano[1] * 0.5;
+  // (jefes de acto: avisar duele y el golpe básico no; `__avisoBlando` vuelve a lo de antes)
+  if (m.def.jefe && !(globalThis as any).__avisoBlando) { g.min *= KB_JEFE; g.max *= KB_JEFE; for (const e of Object.keys(g.extra!) as Elemento[]) g.extra![e]! *= KB_JEFE; }
   if (m.dueno) { g.sinFallo = true; g.precision = undefined; }
   if ((m as any).aDist && m.def.proyectil) {
     const e: Elemento = m.def.elem ?? 'fisico';

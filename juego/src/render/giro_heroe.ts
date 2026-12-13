@@ -22,7 +22,10 @@ export function rumboDibujado(meta: number, t: number, vale: (k: number) => bool
   // (media vuelta justa: para el lado que ya venía girando, o a la derecha)
   if (dif === -N / 2) dif = N / 2;
   if (t - est.t > 2 * PASO_S) est.t = t - PASO_S; // (sin ponerse al día de golpe después de un rato quieto en el mismo rumbo)
-  while (dif !== 0 && t - est.t >= PASO_S) { est.k = (est.k + Math.sign(dif) + N) % N; est.t += PASO_S; dif -= Math.sign(dif); }
+  // (13 dic, Rick: "camina hacia otro lado" al dar vuelta la palanca: con un giro grande el dibujo se quedaba 0,2 s atrás de la marcha.
+  //  Si le faltan 3 rumbos o más alcanza al doble de rápido. `__pivoteViejo` lo de antes)
+  const ps = () => (Math.abs(dif) >= 3 && !(globalThis as any).__pivoteViejo ? PASO_S / 2 : PASO_S);
+  while (dif !== 0 && t - est.t >= ps()) { est.t += ps(); est.k = (est.k + Math.sign(dif) + N) % N; dif -= Math.sign(dif); }
   let k = est.k;
   if (!vale(k)) { const s = dif !== 0 ? Math.sign(dif) : 1; k = (k + s + N) % N; if (!vale(k)) k = (est.k - s + N) % N; }
   return k;

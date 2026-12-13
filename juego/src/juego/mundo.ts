@@ -2365,6 +2365,10 @@ function moverHacia(j: Juego, e: Ent, tx: number, ty: number, vel: number, dt: n
   const falta = marcha ? girarHacia(e, marcha[0], marcha[1], dt, S.giro) : girarHacia(e, dx, dy, dt, S.giro);
   let k = e.impulso * (falta >= 2 ? 0.5 : falta === 1 ? 0.8 : 1);
   if (ultimo && l < 0.5) k *= Math.max(0.45, l / 0.5);
+  // (13 dic, Rick: con la palanca, al dar vuelta de golpe caminaba de espaldas: el cuerpo se ve en el rumbo dibujado, que gira más
+  //  lento que la marcha. Como en Diablo 2: mientras lo que se ve mira a más de 67° de hacia donde va, casi no avanza y se da vuelta.
+  //  `__pivoteViejo` lo de antes)
+  if (e.tipo === 'heroe' && marcha && !(window as any).__pivoteViejo) { const kf = (window as any).__fino; if (typeof kf === 'number' && kf >= 0) { const af = kf * Math.PI / 8, am = Math.atan2(marcha[1], marcha[0]), da = Math.abs(Math.atan2(Math.sin(am - af), Math.cos(am - af))); if (da > 1.17) k *= 0.15; } }
   const paso = Math.min(alCabo >= 0 ? alCabo : l, vel * k * dt);
   // (pies sin deslizar, Rick: "cuando camina a sus 16 posiciones desliza de lado, quiero que se mueva a donde es". El cuerpo se
   // dibuja en 16 rumbos y caminaba en cualquiera: hasta 11° de lado, y hasta 33° mientras el paso fino no estaba pintado. El

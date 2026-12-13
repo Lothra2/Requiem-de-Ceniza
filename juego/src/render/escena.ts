@@ -219,7 +219,7 @@ function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
       }
     }
     (window as any).__fino = k;
-  } else if (D8.indexOf(dir) >= 0) anotarQuieto(D8.indexOf(dir) * 2, j.t);
+  } else if (D8.indexOf(dir) >= 0) { anotarQuieto(D8.indexOf(dir) * 2, j.t); if (!(window as any).__pivoteViejo) (window as any).__fino = D8.indexOf(dir) * 2; } // (el pivote de mundo.ts mira hacia dónde se ve parado)
   if (!base) {
     const vivos = cuadrosVivos(acc, dir); base = vivos && vivos.length ? vivos : cuadrosHeroe(j.heroe.d.clase, acc, dir);
     // (modo B: las poses nuevas de atacar y lanzar del héroe de salida, render/poses_b.ts; `__posesViejas` lo de antes)

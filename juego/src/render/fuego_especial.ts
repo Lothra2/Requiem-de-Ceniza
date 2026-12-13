@@ -171,7 +171,7 @@ export function seguirSuelo(j: Juego, dt: number) {
   cuadro++; vivosCuerpo = 0;
   const vistas = new Set<object>();
   for (const a of j.areas as any[]) {
-    if (!a.efecto || !QUEDA_ARDIENDO.test(a.efecto) || a.radio < 0.8) continue;
+    if (!a.efecto || !QUEDA_ARDIENDO.test(a.efecto) || a.radio < 0.8 || (a.hab === 'sol_negro' && (globalThis as any).__poderes3bOn?.() && !(window as any).__solNegroViejo)) continue; // (`sinCharco`: el Sol negro de render/poderes3b deja su corona, no el charco)
     vistas.add(a); if (!areasFuego.has(a)) areasFuego.set(a, { x: a.x, y: a.y, radio: a.radio, frio: a.efecto === 'llanto_animas' });
     const d = areasFuego.get(a)!; d.pal = a.paletaFuego; d.tapa = !!a.tapaFuego; // (se leen en cada cuadro: quien los pone puede correr después)
   }

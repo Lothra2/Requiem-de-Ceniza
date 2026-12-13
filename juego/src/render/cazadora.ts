@@ -27,6 +27,7 @@ import { Sonido } from '../audio/sonido';
 import { Lote, aro, grietasDe, pintaGrietas, aura, pega, mezcla, type Pal, type Grieta } from './templario';
 import { manoAhora } from './peso_poder';
 import { HABILIDADES } from '../datos/clases';
+import { poderes3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -215,8 +216,9 @@ const angPant = (vx: number, vy: number) => Math.atan2((vx + vy) / 2, vx - vy);
 let ev0: { ux?: number; uy?: number } = {};
 function pegaFlecha(j: Juego, m: any, x: number, y: number, z: number, ang: number, tipo: string, fuerte: boolean, clavar = true) {
   const T = TIPOS[tipo], p = tipo === 'ignea' || tipo === 'cometa' ? PAL.fuego : tipo === 'helada' ? PAL.hielo : tipo === 'rastro' || tipo === 'certera' ? PAL.oro : PAL.acero, ux = Math.cos(ang), uy = Math.sin(ang);
-  fx({ k: 'impacto', x, y, z, d: 0.22 + (fuerte ? 0.06 : 0), s: (fuerte ? 1.6 : 1.3) * (tipo === 'certera' ? 1.15 : 1), p });
-  if (tipo !== 'basica' && tipo !== 'abanico') fx({ k: 'onda', x, y, d: 0.28, r: tipo === 'certera' ? 0.9 : 0.7, p, s: 1.2 });
+  const certera3b = tipo === 'certera' && poderes3b(); // (13 dic, segunda vuelta: la certera sin el sol de rayos ni el aro del piso)
+  if (!certera3b) fx({ k: 'impacto', x, y, z, d: 0.22 + (fuerte ? 0.06 : 0), s: (fuerte ? 1.6 : 1.3) * (tipo === 'certera' ? 1.15 : 1), p });
+  if (tipo !== 'basica' && tipo !== 'abanico' && !certera3b) fx({ k: 'onda', x, y, d: 0.28, r: tipo === 'certera' ? 0.9 : 0.7, p, s: 1.2 });
   chispas(x, y, z, fuerte ? 7 : 4, tipo === 'helada' ? C_HIELO : tipo === 'ignea' ? C_FUEGO : C_MADERA, 1.2, 3, ux - uy * 0.0, uy, 2.4, 80, 1, 0.25, 0.5);
   const wx = (ev0.ux ?? 1), wy = (ev0.uy ?? 0);
   for (let i = 0; i < Math.round((fuerte ? 4 : 2) * KT()); i++) { const an = Math.atan2(wy, wx) + Math.PI + rnd(-1, 1), v = rnd(1, 2.5); fx({ k: 'tiesto', x, y, z, d: 1, vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: rnd(60, 130), ang: rnd(0, 6.28), p: PAL.madera }); }
@@ -238,6 +240,7 @@ export function golpeCazadora(ev: any): boolean {
   switch (hab) {
     case 'flecha_certera': case 'flecha_rastro': case 'andanada': {
       pegaFlecha(j, m, x, y, z, ang, tipoDe(hab), fuerte);
+      if (hab === 'flecha_certera' && poderes3b()) return true; // (13 dic, segunda vuelta: sin el sol de rayos ni el aro; el impacto puntual es de render/poderes3b.ts)
       if (hab === 'flecha_certera' && fuerte) fx({ k: 'onda', x, y, d: 0.25, r: 0.6, p: PAL.oro });
       if (hab === 'flecha_rastro' && m) ponerMira(m, 0);
       // (a la escala del juego se leían finas: el golpe de la de poder se abre grande, con su estrella y su onda en el piso)
@@ -282,6 +285,7 @@ export function golpeCazadora(ev: any): boolean {
       fx({ k: 'chispaArco', x, y, z, d: 0.26, p: PAL.rayo }); chispas(x, y, z, 12, C_RAYO, 2, 5, 0, 0, 6.3, 140, 1, 0.15, 0.4); sacude(0.1); return true;
     }
     case 'estocada': case 'furia_lanza': {
+      if (hab === 'estocada' && poderes3b()) return true; // (13 dic, segunda vuelta: la línea, las chispas y la punta van en render/poderes3b.ts)
       // (la estocada misma va con el golpe del héroe, en seguir: aquí lo que sale por detrás del blanco)
       const ux = ev.ux ?? 1, uy = ev.uy ?? 0;
       chispas(x + ux * 0.2, y + uy * 0.2, z, fuerte ? 9 : 5, m?.huesos ? [[230, 220, 190], [180, 170, 150]] : [[170, 22, 14], [120, 12, 8], [210, 60, 40]], 2, 5, ux, uy, 0.9, 70, 0, 0.3, 0.6);
@@ -440,7 +444,8 @@ function seguir0(j: Juego, dt: number) {
     const ahora = !!h.golpeo && h.acc === 'atacar';
     if (ahora && !golpeoAnt && (h.habActual === 'estocada' || h.habActual === 'furia_lanza')) { const m = h.tobj ?? h.objetivo, tx = m && !m.muerto ? m.x : h.tx ?? h.x + 1, ty = m && !m.muerto ? m.y : h.ty ?? h.y;
       const ux0 = tx - h.x, uy0 = ty - h.y, l = Math.hypot(ux0, uy0) || 1, ux = ux0 / l, uy = uy0 / l, z = pecho(Math.min(60, 18 + (m?.radio ?? 0.4) * 40));
-      if (h.habActual === 'estocada') { fx({ k: 'estocada', x: h.x, y: h.y, z, d: 0.24, x2: h.x + ux * 3.2, y2: h.y + uy * 3.2, p: PAL.acero, s: 1.4 }); son('golpe_metal', tx, ty, 0.25, 1.3); fx({ k: 'onda', x: tx, y: ty, d: 0.25, r: 0.7, p: PAL.acero }); }
+      if (h.habActual === 'estocada' && poderes3b()) son('golpe_metal', tx, ty, 0.25, 1.3);
+      else if (h.habActual === 'estocada') { fx({ k: 'estocada', x: h.x, y: h.y, z, d: 0.24, x2: h.x + ux * 3.2, y2: h.y + uy * 3.2, p: PAL.acero, s: 1.4 }); son('golpe_metal', tx, ty, 0.25, 1.3); fx({ k: 'onda', x: tx, y: ty, d: 0.25, r: 0.7, p: PAL.acero }); }
       else for (let i = 0; i < 5; i++) furiaPend.push({ t: j.t + i * 0.065, x: h.x, y: h.y, ux, uy, z, i }); }
     // la Ira del cielo: la jabalina vuela del arco al primero y descarga (los saltos del rayo van con la cadena de siempre)
     if (ahora && !golpeoAnt && h.habActual === 'furia_tormenta') { const m = h.tobj ?? h.objetivo, tx = m && !m.muerto ? m.x : h.tx ?? h.x + 2, ty = m && !m.muerto ? m.y : h.ty ?? h.y;

@@ -28,7 +28,7 @@ import { seguirCazadora, golpeCazadora, efectoCazadora, ocultoCazadora } from '.
 import { seguirMonje, golpeMonje, efectoMonje, ocultoMonje } from './monje';
 import { seguirDruida, golpeDruida, efectoDruida, ocultoDruida } from './druida';
 import { seguirAlquimista, golpeAlquimista, efectoAlquimista, ocultoAlquimista } from './alquimista';
-import { seguir3b } from './poderes3b';
+import { seguir3b, poderes3b } from './poderes3b';
 import { seguirNigromante, golpeNigromante, efectoNigromante, ocultoNigromante } from './nigromante';
 
 type P = [number, number];
@@ -582,6 +582,8 @@ export function sinHorneado(e: Efecto): boolean {
   // (quinta pasada) el remolino horneado del cambio de forma: el druida se vuelve la bestia de verdad (render/formas.ts) y
   // el cambio lo cuentan su silueta y el estallido de presencias.ts
   if (formasVivas() && (e.id === 'transformacion_bestia' || (e.id === 'pfx:fx_torbellino_hojas' && /^forma_/.test((e as any).hab ?? '')))) return true;
+  // (13 dic, segunda vuelta) el resplandor rosado del crítico horneado lavaba la estocada, la flecha certera y el virote perforante de noche
+  if (e.id === 'pfx:fx_critico' && poderes3b() && /^(estocada|flecha_certera|virote_perforante)$/.test((e as any).hab ?? '')) return true;
   if (ocultoDruida(e)) return true; // (los del druida: render/druida.ts)
   if (ocultoAlquimista(e)) return true; // (los del alquimista: render/alquimista.ts)
   const hab = (e as any).hab as string | undefined; if (!conMateria() || !hab) return false;

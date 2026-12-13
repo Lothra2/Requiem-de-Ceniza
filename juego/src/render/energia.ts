@@ -96,6 +96,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     if (ocultoDruida(e)) continue; // (render/druida.ts)
     if (ocultoAlquimista(e)) continue; // (render/alquimista.ts)
     if (e.t > 0.25 || SIN_ESTALLIDO.test(e.id) || ocultoTemplario(e) || ocultoArcanista(e)) continue;
+    if ((globalThis as any).__poderes3bOn?.() && /^(estocada|flecha_certera|virote_perforante)$/.test((e as any).hab ?? '')) continue; // (13 dic, segunda vuelta: el aro y el fogonazo genéricos; render/poderes3b.ts tiene su golpe)
     const esc = Math.max(0.5, Math.min(2.4, e.escala ?? 1)), meta = LUZ_EFECTO[e.id] as any;
     // (quinta pasada: el golpe cuerpo a cuerpo de un poder ya revienta con su materia, la onda del puño o la media luna, en
     // poderes_vivos.ts: el estallido de energía va a menos de la mitad. Con todo junto el Puño de rayo dejaba blanco al blanco)

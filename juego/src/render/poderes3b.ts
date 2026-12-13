@@ -24,10 +24,14 @@ type AP = (x: number, y: number) => [number, number];
 interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
 const W = () => window as any;
 export const poderes3b = () => { const w = W(); return !w.__poderes3bViejo && !w.__sinPoderesVivos && !w.__sinMateria; };
+// (13 dic, segunda vuelta) los que en la revisión a ciegas no quedaron claramente mejor que el antes vuelven a lo de antes:
+// la ráfaga de golpes, el virote de lastre y la espiral de huesos (sus piezas de v2 quedan detrás de `__apagados3bNo` para mirarlas)
+const APAGADOS = new Set(['rafaga_golpes', 'virote_lastre', 'espiral_huesos']);
+export const vivo3b = (id: string) => poderes3b() && (!APAGADOS.has(id) || !!W().__apagados3bNo);
 const KT = () => (E.tactil ? 0.5 : 1);
 const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a);
 const luz = () => 0.55 + 0.45 * nochePfx(); // (de día lo que se suma baja: nada lava la pantalla)
-const L = new Lote();
+let L!: Lote; // (se crea al primer uso: este módulo lo importan otros que están en un círculo con templario.ts)
 const cab = () => (W().__modoAnim === 'b' ? 86 : 64);
 const hsh = (a: number, b: number) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
 
@@ -41,10 +45,12 @@ const C = {
 type Pal = string[];
 
 // ------------------------------------------------------------------ efectos sueltos
-interface F { k: string; x: number; y: number; z: number; t: number; d: number; ux: number; uy: number; s: number; sem: number; p: Pal; x2?: number; y2?: number; n?: number }
+interface F { k: string; x: number; y: number; z: number; t: number; d: number; ux: number; uy: number; s: number; sem: number; p: Pal; x2?: number; y2?: number; n?: number; ruta?: number[][] }
 const fxs: F[] = [];
 const TOPE = () => (E.tactil ? 36 : 80);
-const TOPE_K: Record<string, number> = { puno: 5, estrella: 14, onda: 10, clavada: 8, dientes: 6 };
+const TOPE_K: Record<string, number> = { puno: 5, estrella: 14, onda: 10, clavada: 8, dientes: 6, choque: 6, sangreSale: 8, helice: 6, chispas: 8 };
+let nRaf = 0, golpeoAnt = false;
+const cercano = (j: Juego, x: number, y: number) => { let b: any = null, d = 0.6; for (const m of j.monstruos as any[]) { if (m.muerto) continue; const e = Math.hypot(m.x - x, m.y - y); if (e < d) { d = e; b = m; } } return b; };
 function fx(f: Partial<F> & { k: string; x: number; y: number; d: number; p: Pal }) { if (fxs.length >= TOPE()) fxs.shift(); const tk = TOPE_K[f.k]; if (tk && fxs.reduce((n, q) => n + (q.k === f.k ? 1 : 0), 0) >= (E.tactil ? Math.ceil(tk / 2) : tk)) return; fxs.push({ z: 20, t: 0, ux: 1, uy: 0, s: 1, sem: Math.floor(R() * 1e6), ...f } as F); }
 
 // ------------------------------------------------------------------ lo que se sigue cuadro a cuadro
@@ -53,37 +59,51 @@ const nuevos = new WeakSet<object>();
 const histHeroe: number[][] = []; let saltoAnt = '';
 const ESTELA: Record<string, { p: Pal; ancho: number; largo: number }> = {
   flecha_certera: { p: C.oro, ancho: 2, largo: 12 }, virote_perforante: { p: C.acero, ancho: 2, largo: 12 }, virote_lastre: { p: C.tierra, ancho: 3, largo: 8 },
-  espiral_huesos: { p: C.alma, ancho: 3, largo: 12 },
+  espiral_huesos: { p: C.alma, ancho: 3, largo: 40 },
 };
 let jRef: Juego | null = null;
+const vivasEsp = new Set<object>();
+const zEsp = () => (W().__modoAnim === 'b' ? 40 : 32);
 
 /** Una vez por cuadro, antes de que los módulos de cada clase consuman los golpes (mira `golpesPoder` sin vaciarlo). */
 export function seguir3b(j: Juego, dt: number, gp: any[] | undefined) {
+  L ??= new Lote();
   jRef = j;
   if (!poderes3b()) { fxs.length = 0; return; }
   for (let i = fxs.length - 1; i >= 0; i--) { fxs[i].t += dt; if (fxs[i].t >= fxs[i].d) fxs.splice(i, 1); }
   const h = j.heroe as any;
   // los proyectiles con estela: el fogonazo al nacer y la historia de posiciones
-  for (const p of j.proyectiles as any[]) { const id = p.hab?.id as string | undefined; if (!id || !ESTELA[id] || !p.deHeroe) continue;
+  for (const p of j.proyectiles as any[]) { const id = p.hab?.id as string | undefined; if (!id || !ESTELA[id] || !p.deHeroe || !vivo3b(id)) continue;
     let v = hist.get(p); if (!v) { v = []; hist.set(p, v); if (!nuevos.has(p)) { nuevos.add(p); const ex = Math.hypot(p.vx, p.vy) || 1; fx({ k: 'suelta', x: p.x, y: p.y, z: p.z ?? 20, d: 0.16, ux: p.vx / ex, uy: p.vy / ex, p: ESTELA[id].p, s: id === 'virote_lastre' ? 1.3 : 1 }); } }
-    v.push([p.x, p.y, p.z ?? 20]); if (v.length > ESTELA[id].largo) v.shift(); }
+    if (id === 'espiral_huesos') { if (!v.length) v.push([h.x, h.y, zEsp()]); vivasEsp.add(p); }
+    v.push([p.x, p.y, id === 'espiral_huesos' ? zEsp() : p.z ?? 20]); if (v.length > ESTELA[id].largo) v.shift(); }
+  // (v2) la vértebra que llegó deja su hélice entera del héroe al blanco: las esquirlas siguen girando y se deshacen desde atrás
+  if (vivasEsp.size) for (const p of [...vivasEsp]) if (!(j.proyectiles as any[]).includes(p)) { vivasEsp.delete(p); const v = hist.get(p); if (v && v.length > 1) fx({ k: 'helice', x: v[v.length - 1][0], y: v[v.length - 1][1], d: 0.42, p: C.hueso, ruta: v.slice(), n: 1 }); }
   // la patada voladora: la pierna deja su arco mientras dura el salto
   const sid = h.salto?.hab?.id ?? ''; if (sid === 'patada_voladora') { histHeroe.push([h.x, h.y]); if (histHeroe.length > 9) histHeroe.shift(); if (saltoAnt !== sid) fx({ k: 'despegue', x: h.x, y: h.y, d: 0.5, p: C.puno }); } else histHeroe.length = 0; saltoAnt = sid;
+  // (v2) la estocada sale con el golpe del héroe (pegue o falle): la línea hacia el blanco
+  const golpea = !!h.golpeo && h.acc === 'atacar'; if (golpea && !golpeoAnt && h.habActual === 'estocada') { const m = h.tobj ?? h.objetivo, tx = m && !m.muerto ? m.x : h.tx ?? h.x + 1, ty = m && !m.muerto ? m.y : h.ty ?? h.y, l = Math.hypot(tx - h.x, ty - h.y) || 1, ux = (tx - h.x) / l, uy = (ty - h.y) / l;
+    const z = Math.min(48, Math.min(60, 18 + (m?.radio ?? 0.4) * 40) * (W().__modoAnim === 'b' ? 1.25 : 1)); fx({ k: 'estoque', x: h.x, y: h.y, x2: tx + ux * 2.2, y2: ty + uy * 2.2, z, d: 0.28, p: C.acero, ux, uy }); }
+  golpeoAnt = golpea;
   // los golpes de los poderes (solo se miran: la materia de cada clase los consume después)
   if (gp?.length) for (const ev of gp) golpe(j, ev);
 }
 
 function golpe(j: Juego, ev: any) {
+  if (!vivo3b(ev.hab)) return;
   const hab = ev.hab as string, x = ev.x, y = ev.y, z = Math.min(48, (ev.alto ?? 30) * (W().__modoAnim === 'b' ? 1.25 : 1)), ux = ev.ux ?? 1, uy = ev.uy ?? 0, fuerte = ev.crit || ev.mata;
   switch (hab) {
-    case 'flecha_certera': fx({ k: 'estrella', x, y, z, d: 0.2, p: C.oro, s: fuerte ? 1.3 : 1, ux, uy }); fx({ k: 'clavada', x, y, z: z * 0.7, d: 1.3, p: C.oro, ux, uy }); break;
-    case 'virote_perforante': fx({ k: 'estrella', x, y, z, d: 0.2, p: C.acero, s: fuerte ? 1.3 : 1, ux, uy }); fx({ k: 'clavada', x: x + ux * 0.5, y: y + uy * 0.5, z: z * 0.7, d: 1.1, p: C.acero, ux, uy, s: 1.2 }); fx({ k: 'salida', x: x + ux * 0.9, y: y + uy * 0.9, z, d: 0.3, p: C.acero, ux, uy }); break;
-    case 'virote_lastre': fx({ k: 'onda', x, y, d: 0.4, p: C.tierra, s: 1.5 }); fx({ k: 'estrella', x, y, z, d: 0.22, p: C.tierra, s: 1.4, ux, uy }); fx({ k: 'trozos', x, y, z: 10, d: 0.6, p: C.tierra }); break;
-    case 'estocada': fx({ k: 'lanza', x: j.heroe.x, y: j.heroe.y, x2: x + ux * 2.4, y2: y + uy * 2.4, z: 34, d: 0.24, p: C.acero, ux, uy }); fx({ k: 'estrella', x, y, z, d: 0.18, p: C.acero, s: 1.2, ux, uy }); break;
-    case 'rafaga_golpes': for (let i = 0, n = Math.round((fuerte ? 3 : 2) * KT() + 0.5); i < n; i++) fx({ k: 'puno', x: x + rnd(-0.25, 0.25), y: y + rnd(-0.25, 0.25), z: z * rnd(0.5, 1.1), d: 0.2 + i * 0.03, p: C.puno, ux, uy, t: -i * 0.05 }); fx({ k: 'onda', x, y, d: 0.3, p: C.puno, s: 0.7 }); break;
+    case 'flecha_certera': fx({ k: 'estrella', x, y, z, d: 0.1, p: C.oro, s: fuerte ? 0.6 : 0.5, ux, uy }); fx({ k: 'chispas', x, y, z, d: 0.22, p: C.oro, ux, uy, s: 0.8 }); break; // (v2: el impacto puntual; la flecha clavada la pone cazadora.ts)
+    case 'virote_perforante': { const m = cercano(j, x, y); if (m) m.secoT = j.t + 0.3; } fx({ k: 'sangreSale', x: x + ux * 0.35, y: y + uy * 0.35, z, d: 0.7, p: C.acero, ux, uy, s: fuerte ? 1.3 : 1 }); break; // (v2: la salida de cada cuerpo en sangre; la estela recta es la `raya` de alquimista.ts)
+    case 'virote_lastre': { const m = cercano(j, x, y); if (m) m.secoT = j.t + 0.35; fx({ k: 'estrella', x, y, z, d: 0.1, p: C.tierra, s: 0.8, ux, uy }); fx({ k: 'polvoPie', x, y, d: 0.8, p: C.tierra, ux, uy }); fx({ k: 'trozos', x, y, z: 4, d: 0.55, p: C.tierra }); break; } // (v2: golpe seco, sin el blanco del cuerpo)
+    case 'estocada': fx({ k: 'chispas', x: x + ux * 0.4, y: y + uy * 0.4, z, d: 0.24, p: C.acero, ux, uy, s: 1 }); break;
+    case 'rafaga_golpes': fx({ k: 'choque', x, y, z: z * rnd(0.85, 1.05), d: 0.22, p: C.puno, ux, uy, s: (nRaf++ % 2) ? 1 : -1 }); break; // (v2: un choque por golpe, alternando el lado)
     case 'patada_voladora': fx({ k: 'estrella', x, y, z, d: 0.22, p: C.puno, s: 1.4, ux, uy }); fx({ k: 'onda', x, y, d: 0.4, p: C.puno, s: 1.2 }); break;
     case 'dientes_tumba': fx({ k: 'dientes', x, y, z: 0, d: 0.8, p: C.hueso, s: ev.hueso ? 1 : 1.1 }); break;
-    case 'espiral_huesos': fx({ k: 'estrella', x, y, z, d: 0.2, p: C.alma, s: 1, ux, uy }); break;
+    case 'espiral_huesos': { fx({ k: 'estrella', x, y, z, d: 0.16, p: C.alma, s: 0.8, ux, uy }); const h = j.heroe, dd = Math.hypot(x - h.x, y - h.y);
+      // (v2) de cerca la vértebra pega en el mismo cuadro en que nace y no deja camino: la hélice va del héroe al blanco y crece hacia él
+      if (dd < 2.6) { const ruta: number[][] = []; for (let i = 0; i <= 14; i++) { const k = i / 14; ruta.push([h.x + (x - h.x) * k, h.y + (y - h.y) * k, zEsp() + (z - zEsp()) * k + Math.sin(k * Math.PI) * (30 + 14 * R())]); } fx({ k: 'helice', x, y, d: 0.55, p: C.hueso, ruta, n: 0 }); }
+      break; }
   }
 }
 
@@ -97,6 +117,27 @@ function estrella(px: number, py: number, p: Pal, r: number, a: number) {
   L.r(px, py, 1, 1, p[3], a); L.r(px - 1, py - 1, 3, 3, p[1], a * 0.45);
 }
 const RX = 22.6, RY = 11.3;
+/** El rumbo en pantalla de un rumbo del mundo (isométrico). */
+function dirPant(ux: number, uy: number): [number, number] { const sx = ux - uy, sy = (ux + uy) / 2, l = Math.hypot(sx, sy) || 1; return [sx / l, sy / l]; }
+/** (v2) La hélice de la espiral de huesos: dos hebras de esquirlas que giran alrededor del camino, con el hilo de alma en medio.
+ *  `desde` (0 a 1) es lo que ya se deshizo desde atrás. */
+function helice(ctx: CanvasRenderingContext2D, aP: AP, ruta: number[][], t: number, desde: number, ka: number, sem: number, hasta = 1) {
+  if (ruta.length < 2) return; const P = ruta.map(([x, y, z]) => { const [a, b] = aP(x, y); return [a, b - z]; });
+  { const n = P.length - 1, ax = P[n][0] - P[0][0], ay = P[n][1] - P[0][1], l = Math.hypot(ax, ay) || 1, arco = (hsh(sem, 1) - 0.5) * 22; // (cada una con su curva: las tres no van encimadas)
+    for (let i = 1; i < n; i++) { const b = Math.sin((i / n) * Math.PI) * arco; P[i][0] += (-ay / l) * b; P[i][1] += (ax / l) * b; } }
+  const lar: number[] = [0]; for (let i = 1; i < P.length; i++) lar.push(lar[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const T = lar[lar.length - 1]; if (T < 4) return;
+  const en = (d: number): [number, number, number, number] => { let i = 1; while (i < lar.length - 1 && lar[i] < d) i++; const k = (d - lar[i - 1]) / Math.max(0.001, lar[i] - lar[i - 1]), x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, y = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k, tx = P[i][0] - P[i - 1][0], ty = P[i][1] - P[i - 1][1], l = Math.hypot(tx, ty) || 1; return [x, y, tx / l, ty / l]; };
+  ctx.save(); ctx.imageSmoothingEnabled = false; const kd = luz();
+  for (let d = T * desde; d <= T * hasta; d += 2) { const [x, y] = en(d), k = (d / T); L.r(x, y, 1, 1, C.alma[k > 0.7 ? 2 : 1], ka * (0.25 + 0.5 * k) * kd); } // el hilo de alma
+  L.pinta(ctx);
+  const N = Math.max(4, Math.round(T / 6));
+  for (const fr of [-1, 1]) for (let hebra = 0; hebra < 2; hebra++) for (let i = 0; i <= N; i++) { const d = (i / N) * T; if (d < T * desde || d > T * hasta) continue;
+    const [x, y, tx, ty] = en(d), ph = d / 7 - t * 16 + hebra * Math.PI, c = Math.cos(ph), sn = Math.sin(ph); if ((c >= 0 ? 1 : -1) !== fr) continue;
+    const r = 6 * Math.min(1, d / 14), bx = Math.round(x - ty * sn * r), by = Math.round(y + tx * sn * r - c * 3), k = ka * (0.55 + 0.45 * (d / T));
+    if (fr < 0) { L.r(bx, by, 2, 1, C.hueso[1], k * 0.8); continue; } // (la de atrás, oscura y chica)
+    const g = hsh(sem + i, hebra) > 0.5; L.r(bx - 1, by - 1, g ? 5 : 4, 4, C.hueso[0], k); L.r(bx, by, g ? 3 : 2, 2, C.hueso[2], k); L.r(bx, by, g ? 2 : 1, 1, C.hueso[3], k); }
+  L.pinta(ctx); ctx.restore();
+}
 function ondaIso(px: number, py: number, r: number, p: Pal, a: number) {
   const n = Math.max(18, Math.round(r * 0.9));
   for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832, x = px + Math.cos(an) * r, y = py + Math.sin(an) * r * 0.5; L.r(x, y + 1, 2, 1, p[0], a * 0.6); L.r(x, y, 1, 1, Math.sin(an) > 0 ? p[3] : p[2], a); }
@@ -125,6 +166,43 @@ function dibFx(ctx: CanvasRenderingContext2D, f: F, aP: AP) {
     case 'puno': { if (f.t < 0) break; const cy = py - Math.round(f.z); for (let q = 1; q <= 4; q++) { const x = px - f.ux * q * 3 * (1 - u * 0.4), y = cy - f.uy * q * 1.5; L.r(x, y, 3 - (q >> 1), 1, q < 3 ? f.p[2] : f.p[1], a * (1 - q * 0.18)); L.r(x, y + 2, 2, 1, f.p[1], a * (1 - q * 0.2) * 0.8); }
       estrella(px, cy, f.p, 4 + Math.round(2 * Math.min(1, u * 4)), a * luz()); L.r(px - 2, cy - 2, 5, 5, f.p[0], a * 0.3); L.pinta(ctx); break; }
     case 'despegue': ondaIso(px, py, 8 + 22 * u, p, a * 0.7); for (let i = 0; i < 7; i++) { const an = (i / 7) * 6.2832 + f.sem, v = 6 + u * 24; L.r(px + Math.cos(an) * v, py - u * 10 * (1 + (i % 3)) + Math.sin(an) * v * 0.4, 2, 2, C.tierra[2], a * 0.7); } L.pinta(ctx); break;
+    case 'chispas': { // (v2) chispas que salen hacia adelante del golpe: rayitas de 2 puntos que se abren y caen
+      const [sx, sy] = dirPant(f.ux, f.uy), cy = py - Math.round(f.z), n = Math.round(7 * f.s * KT() + 1);
+      for (let i = 0; i < n; i++) { const an = Math.atan2(sy, sx) + (hsh(f.sem, i) - 0.5) * 1.3, v = 70 + 110 * hsh(i, f.sem), tt = f.t, x = px + Math.cos(an) * v * tt, y = cy + Math.sin(an) * v * tt + 140 * tt * tt, ea = Math.max(0, 1 - u * (0.8 + hsh(i, 3) * 0.6));
+        L.r(x, y, 1, 1, p[3], ea); L.r(x - Math.cos(an) * 2, y - Math.sin(an) * 2, 1, 1, p[2], ea * 0.8); }
+      L.pinta(ctx); break; }
+    case 'estoque': { // (v2) la estocada es una línea: recta y afilada en la dirección de la lanza, el pico de luz en la punta; sin halo
+      const [qx, qy] = aP(f.x2!, f.y2!), zz = Math.round(f.z), x1 = Math.round(qx), y1 = Math.round(qy) - zz, dx0 = x1 - px, dy0 = y1 - (py - zz), l0 = Math.hypot(dx0, dy0) || 1, ux = dx0 / l0, uy = dy0 / l0;
+      const x0 = px + ux * 6, y0 = py - zz + uy * 6, l = l0 - 6, e = Math.min(1, f.t / 0.04), cola = Math.max(0, (u - 0.35) / 0.65), ini = l * cola, fin = l * e;
+      if (fin > ini + 1) { for (let q = Math.round(ini); q <= fin; q++) { const k = q / Math.max(1, l), w = (3.6 - 2.8 * k) * (1 - u * 0.35), cx = x0 + ux * q, cy = y0 + uy * q, wi = Math.max(0, Math.round(w / 2));
+          for (let o = -wi - 1; o <= wi + 1; o++) { const borde = Math.abs(o) === wi + 1; L.r(cx - uy * o, cy + ux * o, 1, 1, borde ? p[0] : Math.abs(o) <= (wi > 1 ? 1 : 0) ? p[3] : p[2], a * (borde ? 0.75 : 1)); } }
+        const tx = Math.round(x0 + ux * fin), ty = Math.round(y0 + uy * fin), kp = a * (0.75 + 0.25 * luz()); // el pico de luz: un rombo chico con su canto y cuatro brazos
+        L.r(tx - 2, ty, 5, 1, p[0], kp * 0.8); L.r(tx, ty - 2, 1, 5, p[0], kp * 0.8); L.r(tx - 1, ty, 3, 1, p[3], kp); L.r(tx, ty - 1, 1, 3, p[3], kp);
+        for (let d = 3; d <= 6; d++) { const kk = kp * (1 - d / 7); L.r(tx + Math.round(ux * d), ty + Math.round(uy * d), 1, 1, p[3], kk); L.r(tx - Math.round(uy * d * 0.6), ty + Math.round(ux * d * 0.6), 1, 1, p[2], kk * 0.7); L.r(tx + Math.round(uy * d * 0.6), ty - Math.round(ux * d * 0.6), 1, 1, p[2], kk * 0.7); } }
+      L.pinta(ctx); break; }
+    case 'choque': { // (v2) la ráfaga: el puño encendido que llega de un lado (alternando) y la onda corta con su estallido de rayos en el blanco
+      const [sx, sy] = dirPant(f.ux, f.uy), nx = -sy * f.s, ny = sx * f.s, cy = py - Math.round(f.z), lleg = Math.min(1, f.t / 0.05);
+      if (lleg < 1 || u < 0.5) { const fx0 = px - sx * 16 * (1 - lleg) + nx * 9 * (1 - lleg) - sx * 3, fy0 = cy - sy * 8 * (1 - lleg) + ny * 9 * (1 - lleg) - sy * 2, fa = lleg < 1 ? 1 : 1 - (u - 0.23) / 0.27;
+        for (let q = 1; q <= 5; q++) for (const o of [-3, 0, 3]) L.r(fx0 - sx * q * 4 + nx * q * 2 - sy * o, fy0 - sy * q * 3 + ny * q * 2 + sx * o, 3, 1, q < 3 ? p[2] : p[1], fa * (1 - q * 0.17)); // (las rayas de velocidad)
+        L.r(fx0 - 5, fy0 - 4, 10, 9, p[0], fa); L.r(fx0 - 4, fy0 - 3, 8, 7, p[1], fa); L.r(fx0 - 4, fy0 - 3, 7, 5, p[2], fa); L.r(fx0 - 4, fy0 - 3, 7, 1, p[3], fa); for (let q = 0; q < 3; q++) L.r(fx0 - 3 + q * 2, fy0 - 2, 1, 2, p[3], fa); L.r(fx0 - 4, fy0 + 2, 3, 2, p[1], fa); } // (el puño: canto oscuro, encendido, los nudillos claros)
+      if (lleg >= 1) { const v = (f.t - 0.05) / (f.d - 0.05), r = 4 + 15 * Math.min(1, v * 1.6), ea = Math.max(0, 1 - v) * a;
+        for (let i = 0; i < 22; i++) { const an = (i / 22) * 6.2832, ca = Math.cos(an), sa = Math.sin(an), x = px + (nx * ca * r) + sx * sa * r * 0.35, y = cy + (ny * ca * r) + sy * sa * r * 0.35; L.r(x + 1, y + 1, 2, 2, p[0], ea * 0.6); L.r(x, y, 2, 2, i % 2 ? p[3] : p[2], ea); } // (la onda corta: un aro chico de canto, en el aire)
+        for (let i = 0; i < 9; i++) { const an = hsh(f.sem, i) * 6.2832, r0 = 3 + v * 8, r1 = r0 + 5 + 6 * hsh(i, f.sem); L.r(px + Math.cos(an) * r0, cy + Math.sin(an) * r0, 1, 1, p[3], ea); L.r(px + Math.cos(an) * r1, cy + Math.sin(an) * r1, 1, 1, p[2], ea * 0.8); L.r(px + Math.cos(an) * (r0 + r1) / 2, cy + Math.sin(an) * (r0 + r1) / 2, 1, 1, p[2], ea * 0.9); }
+        if (v < 0.3) L.r(px - 1, cy - 1, 3, 3, p[3], (1 - v / 0.3) * a); }
+      L.pinta(ctx); break; }
+    case 'sangreSale': { // (v2) el virote sale por detrás: un chorro de gotas en la dirección del tiro que cae y mancha el piso
+      const [sx, sy] = dirPant(f.ux, f.uy), cy = py - Math.round(f.z), n = Math.round(18 * f.s * KT() + 2);
+      for (let i = 0; i < n; i++) { const an = Math.atan2(sy, sx) + (hsh(f.sem, i) - 0.5) * 0.9, v = 50 + 110 * hsh(i, f.sem + 1), tt = f.t, suelo = py + Math.round((hsh(i, 7) - 0.3) * 6), x = px + Math.cos(an) * v * tt, y0 = cy + Math.sin(an) * v * tt + 260 * tt * tt;
+        if (y0 < suelo) { const w = i % 3 ? 2 : 3; L.r(x - Math.cos(an) * 2, y0, w, 1, '#5a0808', Math.min(1, 1.6 - u)); L.r(x, y0, w, 2, i % 2 ? '#9a1010' : '#c42018', Math.min(1, 1.6 - u)); }
+        else { const xs = px + Math.cos(an) * v * Math.min(tt, 0.5), w = i % 3 ? 2 : 3; L.r(xs - 1, suelo, w, 1, '#5a0a0a', Math.min(0.85, (1 - u) * 1.6)); } }
+      L.pinta(ctx); break; }
+    case 'polvoPie': { // (v2) el lastre arrastra al blanco: polvo que salta de los pies hacia atrás del empuje y se abre
+      const [sx, sy] = dirPant(f.ux, f.uy);
+      if (u < 0.45) for (let q = 0; q < 4; q++) { const ea = (1 - u / 0.45) * 0.9, oy = -14 - q * 9, l = 10 + 6 * hsh(q, f.sem); L.r(px - sx * (10 + q * 2) - sx * l, py + oy - sy * (5 + q), Math.max(2, Math.round(l)), 1, p[3], ea); } // (las rayas del empuje, detrás del cuerpo)
+      for (let i = 0; i < 9; i++) { const back = -(0.3 + hsh(f.sem, i)) , e = Math.min(1, f.t / 0.15), r = Math.round(3 + 4 * e + 3 * hsh(i, 2)), x = px + sx * 14 * back * e + (hsh(i, 5) - 0.5) * 20, y = py + sy * 5 * back * e - Math.round(e * 4 * hsh(i, 9)) + 1, ea = (1 - u) * 0.75;
+        L.r(x - r, y - (r >> 1), r * 2, Math.max(1, r), p[1], ea * 0.7); L.r(x - r + 1, y - (r >> 1), r * 2 - 2, 1, p[3], ea * 0.6); }
+      L.pinta(ctx); break; }
+    case 'helice': { const crece = f.n ? 1 : Math.min(1, f.t / 0.12), deshace = Math.max(0, (u - 0.35) / 0.65); helice(ctx, aP, f.ruta!, f.t, Math.min(1, deshace * 1.1), 1 - u * 0.4, f.sem, crece); break; }
     case 'dientes': { const N = Math.round(7 * (KT() < 1 ? 0.8 : 1)), cierra = Math.min(1, u / 0.35), baja = u > 0.6 ? 1 - (u - 0.6) / 0.4 : 1, rr = (0.62 - 0.22 * cierra) * f.s;
       for (let i = 0; i < N; i++) { const an = (i / N) * 6.2832 + f.sem * 0.001, bx = px + Math.cos(an) * rr * RX, by = py + Math.sin(an) * rr * RY, alto = Math.round((10 + hsh(i, f.sem % 97) * 8) * Math.min(1, u * 5) * baja), lean = -Math.cos(an) * cierra * 0.45;
         for (let q = 0; q < alto; q++) { const w = Math.max(1, Math.round(4 * (1 - q / alto))), x = bx + lean * q - (w >> 1), y = by - q;
@@ -136,23 +214,32 @@ function dibFx(ctx: CanvasRenderingContext2D, f: F, aP: AP) {
 }
 
 // ------------------------------------------------------------------ las armaduras que se llevan puestas
+// (v2) Las piezas de la coraza: costilla, vértebra, cráneo chico y hueso largo, de pixel, con su canto oscuro, luz a la izquierda
+// y sombra de un punto. o canto, d sombra, m medio, l luz, e hueco.
+const SPR: Record<string, string[]> = {
+  costilla: ['....oo..', '...olmo.', '..olmdo.', '.olmdo..', '.olmo...', 'olmdo...', 'olmo....', 'olmo....', 'olmo....', 'olmdo...', '.olmo...', '.olmdo..', '..olmo..', '..olmdo.', '...olmo.', '....olo.', '.....o..'],
+  vertebra: ['..oo.....oo..', '.olmo...omdo.', '.olmmo.omddo.', '..olmmommdo..', '...ollmmdo...', '..ollllmmdo..', '.ollmmmmmddo.', '.olmmmmmmddo.', '..olmmmmddo..', '...odmmddo...', '....ooooo....'],
+  craneo: ['...ooooo...', '..ollllmo..', '.olllllmmo.', 'olllllmmmdo', 'oleeemeeedo', 'oleeemeeedo', 'olllmemmmdo', '.olmmemmdo.', '..olmmmdo..', '..odmdmdo..', '...ooooo...'],
+  hueso: ['.oo...........oo.', 'olmo.........omdo', 'ollmooooooooommdo', '.ollllllllmmmmdo.', 'olmdoooooooooomdo', 'olmo.........omdo', '.oo...........oo.'],
+};
+const ORDEN_HUESO = ['costilla', 'vertebra', 'craneo', 'costilla', 'hueso', 'vertebra', 'costilla'];
+function pieza(k: string, x: number, y: number, espejo: boolean, atras: boolean, a: number) {
+  const g = SPR[k], w = g[0].length, h = g.length, x0 = Math.round(x - w / 2), y0 = Math.round(y - h / 2);
+  const col: Record<string, string> = atras ? { o: '#100c08', d: C.hueso[0], m: C.hueso[1], l: '#a8987a', e: '#080604' } : { o: C.hueso[0], d: C.hueso[1], m: C.hueso[2], l: C.hueso[3], e: '#140c08' };
+  if (!atras) for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { const ch = g[r][espejo ? w - 1 - c : c]; if (ch !== '.') L.r(x0 + c + 1, y0 + r + 1, 1, 1, '#0a0806', a * 0.45); } // (la sombra de un punto)
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { const ch = g[r][espejo ? w - 1 - c : c]; if (ch === '.') continue; L.r(x0 + c, y0 + r, 1, 1, col[espejo && ch === 'l' ? 'm' : espejo && ch === 'd' ? 'd' : ch], a); }
+}
 function hueso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, lado: number) {
-  const h = j.heroe, t = j.t, [hx0, hy0] = aP(h.x, h.y), hx = Math.round(hx0), hy = Math.round(hy0), N = E.tactil ? 6 : 8, al = cab() * 0.62, kd = luz();
+  const h = j.heroe, t = j.t, [hx0, hy0] = aP(h.x, h.y), hx = Math.round(hx0), hy = Math.round(hy0), N = E.tactil ? 5 : 7, al = cab(), kd = luz();
   ctx.save(); ctx.imageSmoothingEnabled = false;
   for (let i = 0; i < N; i++) { const an = t * 1.05 + (i / N) * 6.2832, s = Math.sin(an), c = Math.cos(an); if ((s > 0 ? 1 : -1) !== lado) continue;
-    // la costilla flotante: un arco de hueso de 17 puntos que abraza al héroe (abre hacia él), con juntas y canto oscuro; dos alturas
-    const cx = hx + Math.round(c * 25), cy = hy - Math.round(al * (i % 2 ? 0.95 : 0.7)) + Math.round(s * 11 + Math.sin(t * 2 + i) * 1.5), a = lado > 0 ? 0.82 : 1, lado2 = c >= 0 ? 1 : -1, ab = Math.abs(s) < 0.35 ? 0.6 : 1; // (de canto se ve más fina)
-    for (let q = -9; q <= 9; q++) { const bx = cx + Math.round(lado2 * (3.5 - (q * q) / 20) * ab), y = cy + q, junta = (q + 9) % 6 === 5, fin = Math.abs(q) > 6;
-      if (junta) continue; const w = fin ? 2 : 3;
-      L.r(bx - 1, y, w + 2, 1, C.hueso[0], a * 0.9); L.r(bx, y, w, 1, q < 0 && !fin ? C.hueso[3] : C.hueso[2], a); }
-    L.r(cx - 1, cy + 10, 4, 1, C.hueso[3], a); // (la punta del hueso)
-    if ((i + Math.floor(t * 3)) % 5 === 0) L.r(cx + lado2 * 3, cy - 12 - Math.round((t * 12) % 6), 1, 1, C.alma[3], a * kd); } // (el alma que se le escapa)
+    const alto = al * (0.4 + 0.38 * ((i * 0.618) % 1)), cx = hx + c * 31, cy = hy - alto + s * 10 + Math.sin(t * 2 + i) * 1.5, atras = lado < 0;
+    L.r(Math.round(cx) - 2, hy + Math.round(s * 9), 5, 1, '#0a0806', 0.35 * (atras ? 0.6 : 1)); // (su sombra en el piso, debajo)
+    pieza(ORDEN_HUESO[i % ORDEN_HUESO.length], cx, cy, c >= 0, atras, atras ? 0.85 : 1);
+    if ((i + Math.floor(t * 3)) % 5 === 0) L.r(cx + (c >= 0 ? -3 : 3), cy - 8 - Math.round((t * 12) % 6), 1, 1, C.alma[3], 0.9 * kd); } // (el alma que se le escapa)
   L.pinta(ctx);
-  if (lado < 0) { // el polvo de hueso en el piso, a trazos que corren
-    for (let i = 0; i < 26; i++) { const an = -t * 0.5 + (i / 26) * 6.2832, x = hx + Math.cos(an) * 20, y = hy + 1 + Math.sin(an) * 10; if (i % 2) L.r(x, y, 1, 1, C.hueso[2], 0.6); else L.r(x, y, 2, 1, C.hueso[1], 0.5); }
-    L.pinta(ctx);
-    // tres almas moradas que suben dentro de la jaula
-    for (let k = 0; k < 3; k++) { const v = (t * 0.55 + k / 3) % 1, x = hx + Math.round(Math.sin(t * 1.6 + k * 2.1) * 7), y = hy - Math.round(6 + v * al * 1.1); L.r(x - 1, y - 1, 3, 3, C.alma[1], (1 - v) * 0.5 * kd); L.r(x, y, 1, 1, C.alma[3], (1 - v) * kd); }
+  if (lado < 0) { // tres almas moradas que suben dentro de la coraza
+    for (let k = 0; k < 3; k++) { const v = (t * 0.55 + k / 3) % 1, x = hx + Math.round(Math.sin(t * 1.6 + k * 2.1) * 7), y = hy - Math.round(6 + v * al * 0.9); L.r(x - 1, y - 1, 3, 3, C.alma[1], (1 - v) * 0.5 * kd); L.r(x, y, 1, 1, C.alma[3], (1 - v) * kd); }
     L.pinta(ctx, true); }
   ctx.restore();
 }
@@ -174,14 +261,15 @@ function escarcha(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, lado: number)
 }
 function estela(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, p: any, id: string) {
   const v = hist.get(p); if (!v || v.length < 2) return; const e = ESTELA[id], kd = luz();
+  if (id === 'espiral_huesos') helice(ctx, aP, v, j.t, 0, 1, 7); // (v2: la hélice de esquirlas mientras vuela)
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  for (let i = 0; i < v.length - 1; i++) { const k = (i + 1) / v.length, [ax, ay] = aP(v[i][0], v[i][1]), [bx, by] = aP(v[i + 1][0], v[i + 1][1]), za = v[i][2], zb = v[i + 1][2], w = Math.max(1, Math.round(e.ancho * k));
+  if (id !== 'espiral_huesos') for (let i = 0; i < v.length - 1; i++) { const k = (i + 1) / v.length, [ax, ay] = aP(v[i][0], v[i][1]), [bx, by] = aP(v[i + 1][0], v[i + 1][1]), za = v[i][2], zb = v[i + 1][2], w = Math.max(1, Math.round(e.ancho * k));
     const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2));
     for (let s = 0; s < n; s++) { const f = s / n, x = ax + (bx - ax) * f, y = ay + (by - ay) * f - (za + (zb - za) * f);
       L.r(x - (w >> 1), y + 1, w, 1, e.p[0], k * 0.7); L.r(x - (w >> 1), y, w, w >= 3 ? 2 : 1, k > 0.75 ? e.p[3] : k > 0.45 ? e.p[2] : e.p[1], k * 0.95); } }
   L.pinta(ctx); L.pinta(ctx, true);
   if (id === 'espiral_huesos') { // la vértebra que gira en la cabeza, con sus apófisis
-    const [hx, hy] = aP(p.x, p.y), z = p.z ?? 20, ph = j.t * 14, x = Math.round(hx), y = Math.round(hy - z), c = Math.cos(ph), s = Math.sin(ph);
+    const [hx, hy] = aP(p.x, p.y), z = zEsp(), ph = j.t * 14, x = Math.round(hx), y = Math.round(hy - z), c = Math.cos(ph), s = Math.sin(ph);
     L.r(x - 3, y - 2, 7, 5, C.hueso[0], 0.9); L.r(x - 2, y - 1, 5, 3, C.hueso[2], 1); L.r(x - 1, y - 1, 3, 1, C.hueso[3], 1); L.r(x, y, 1, 1, C.alma[1], 1);
     L.r(x + Math.round(c * 5) - 1, y + Math.round(s * 2.5) - 1, 3, 2, C.hueso[2], 1); L.r(x - Math.round(c * 5) - 1, y - Math.round(s * 2.5) - 1, 3, 2, C.hueso[1], 1);
     if (R() < 0.5) L.r(x + Math.round(rnd(-4, 4)), y + Math.round(rnd(2, 6)), 1, 1, C.alma[3], 0.9 * kd); L.pinta(ctx); }
@@ -199,11 +287,12 @@ function arcoPatada(ctx: CanvasRenderingContext2D, j: Juego, aP: AP) {
 
 // ------------------------------------------------------------------ los ítems del orden del mundo
 export function items3b(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): Item[] {
+  L ??= new Lote();
   if (!poderes3b()) return [];
   const out: Item[] = [], h = j.heroe as any;
   for (const f of fxs) { if (f.t < 0) continue; const plano = f.k === 'onda' || f.k === 'despegue' || f.k === 'dientes' && false, pr = f.x + f.y;
-    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + pr + 0.52 : pr + (f.k === 'dientes' ? 0.45 : 0.12), draw: () => dibFx(ctx, f, aP) }); }
-  for (const p of j.proyectiles as any[]) { const id = p.hab?.id as string | undefined; if (!id || !ESTELA[id] || !p.deHeroe || !hist.has(p)) continue; out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => estela(ctx, j, aP, p, id) }); }
+    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + pr + 0.52 : f.k === 'estoque' ? Math.max(pr, (f.x2 ?? f.x) + (f.y2 ?? f.y)) + 0.1 : pr + (f.k === 'dientes' ? 0.45 : f.k === 'choque' || f.k === 'helice' ? 0.6 : 0.12), draw: () => dibFx(ctx, f, aP) }); }
+  for (const p of j.proyectiles as any[]) { const id = p.hab?.id as string | undefined; if (!id || !ESTELA[id] || !p.deHeroe || !hist.has(p) || !vivo3b(id)) continue; out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => estela(ctx, j, aP, p, id) }); }
   if (h.escudoHueso > 0 && !h.muerto) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 0.85, lado }, prof: h.x + h.y + lado * 0.04, draw: () => hueso(ctx, j, aP, lado) });
   if (h.buffs?.armadura_escarcha && !h.muerto) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 1, lado }, prof: h.x + h.y + lado * 0.04, draw: () => escarcha(ctx, j, aP, lado) });
   if (histHeroe.length > 2) out.push({ ax: h.x, ay: h.y, prof: h.x + h.y - 0.02, draw: () => arcoPatada(ctx, j, aP) });
@@ -211,4 +300,5 @@ export function items3b(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): Item[]
 }
 export const __p3b = { fxs };
 (window as any).__poderes3b = { fxs };
+(globalThis as any).__poderes3bOn = poderes3b; // (fuego_especial.ts lo mira sin importar: el import cerraba un círculo)
 void jRef;

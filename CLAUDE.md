@@ -6274,3 +6274,23 @@ vuelve a todo lo de antes** (y `__solNegroViejo` al fuego del Sol negro de 2,8 c
 - Flojo: la ráfaga de golpes y la patada se leen poco a 720 (mejoraron, no brillan); las auras del templario no se tocaron (3,8);
   `fisura`, `flecha_cometa` y `festín` quedaron como estaban; nadie las vio en un PC con tarjeta ni en el teléfono; sin imágenes de
   Higgsfield (la auditoría pesó más que el concepto y los 12 salieron de las láminas).
+- **Segunda vuelta (13 dic, revisión a ciegas)**: el revisor dio MEJOR solo a dientes de la tumba y patada voladora; los otros diez
+  volvieron. Rehechos y quedan: **armadura de hueso** (piezas de pixel con volumen y sombra de un punto: costilla, vértebra, cráneo
+  chico y hueso largo, 7 en órbita con su sombra en el piso; sin el aro amarillo del piso de nigromante.ts ni el polvo en aro),
+  **armadura de escarcha** (el que te pega y se congela queda con el hielo hasta la rodilla y un canto de cristales, `r` del sepulcro
+  en arcanista.ts: el prisma entero era una vitrina delante del héroe), **estocada** (una línea recta con canto oscuro y el pico de luz,
+  sale con el golpe pegue o falle; sin la media luna de tajos.ts, sin el aro, sin el fogonazo de energia.ts ni el rosado del crítico
+  `fx_critico` en luces.ts y poderes_vivos.ts), **flecha certera** (sin el sol de rayos ni el aro de `pegaFlecha`, impacto puntual y
+  chispas), **virote perforante** (sin las barras grises: un chorro de sangre a la salida de cada cuerpo que mancha el piso; sin el
+  destello blanco del cuerpo, `secoT` en escena.ts), **Sol negro** (sin el charco de fuego de Doom morado ni el reventón: una corona
+  de lenguas negras al grano del resto alrededor del cráter; ojo, el charco del fin del área se salta en fuego_especial.ts mirando
+  `globalThis.__poderes3bOn`, porque importar poderes3b ahí cerraba un círculo con templario.ts y rompía la carga) y **muro de
+  fuego** (sin el efecto horneado naranja: una franja de lenguas de alturas, anchos y cuatro formas distintas, `forma` en
+  `lengua1`, con la base encendida). **Vuelven a lo de antes** (`APAGADOS` en poderes3b.ts, `__apagados3bNo` muestra lo de v2):
+  ráfaga de golpes, virote de lastre y espiral de huesos (de cerca la hélice salía como una columna de esquirlas y no se leía; el
+  choque del monje quedaba tapado por sus puños; el lastre sin el blanco quedó igual al antes). El glifo de la maldición sobre la
+  cabeza (no es de estos poderes: lo echaban zombis de prueba) en el modo B va a 112 y no tapa la cara (reglas_mundo.ts).
+  `poderes3b.ts` ya no crea su `Lote` al cargar (se crea al primer uso: lo importan módulos en círculo con templario.ts).
+  Láminas en `/tmp/requiem-pruebas/fase3b/revision` (las de la primera vuelta en `revision.v1`). Blanco: el peor cuadro no sube
+  salvo el muro de fuego de día en el blanco (0,0 a 0,8 %, chispas). Costo (t971): con mucho ruido en la nube (el mismo par da ±20 ms),
+  sin una suba que se repita.

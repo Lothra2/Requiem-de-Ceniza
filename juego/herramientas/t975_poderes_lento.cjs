@@ -57,14 +57,15 @@ const fs = require('fs');
     await p.evaluate(([id, lento]) => { const j = window.__juego(), h = j.heroe, m = window.__ms[0], M = window.__mundo; window.__camaraLenta = lento; window.__t0 = j.t;
       import('/src/datos/clases.ts').then((C) => { const hb = C.HABILIDADES.find((x) => x.id === id);
         if (hb.tipo === 'trampa') { M.usarHabilidad(j, id, h.x + 1.6, h.y - 1.4, null, false); window.__pisar = [h.x + 1.6, h.y - 1.4]; for (const q of window.__ms) { q.x += 1.6; q.y += 1.2; } }
-        else M.usarHabilidad(j, id, m.x, m.y, m, false); }); }, [id, LENTO]);
+        else M.usarHabilidad(j, id, m.x, m.y, m, false); if (id === 'armadura_hueso') j.heroe.escudoHueso = 500; /* (que el escudo no se gaste: se mira la jaula entera) */ }); }, [id, LENTO]);
     const datos = [];
     for (let i = 0; i < N; i++) {
       // espera hasta el tiempo de juego del cuadro i
       await p.waitForFunction(([t]) => window.__juego().t - window.__t0 >= t, [PASO * (i + 1)], { timeout: 20000, polling: 5 }).catch(() => {});
       if (i === Math.floor(N * 0.45)) await p.evaluate(() => { const q = window.__pisar, m = (window.__ms ?? [])[0]; if (q && m) { m.x = q[0]; m.y = q[1]; } });
       if (process.env.FIN && i === Math.floor(N * 0.6)) await p.evaluate(() => { for (const b of Object.values(window.__juego().heroe.buffs)) if (b.t < 9000) b.t = 0.02; });
-      await p.screenshot({ path: `${D}/${id}_${String(i).padStart(2, '0')}.png`, clip: caja });
+      let cj = caja; if (process.env.SEGUIR !== '0') { const c = await p.evaluate(() => { const h = window.__juego().heroe; return window.__aPant(h.x, h.y); }); cj = { x: Math.max(0, Math.min(1280 - 400, Math.round(c[0] - 200))), y: Math.max(0, Math.min(720 - 260, Math.round(c[1] - 170))), width: 400, height: 260 }; } /* (la caja sigue al héroe: la cámara sube frente a los hitos) */
+      await p.screenshot({ path: `${D}/${id}_${String(i).padStart(2, '0')}.png`, clip: cj });
       datos.push(await p.evaluate(() => +(window.__juego().t - window.__t0).toFixed(2)));
     }
     await p.evaluate(() => { window.__camaraLenta = 1; });

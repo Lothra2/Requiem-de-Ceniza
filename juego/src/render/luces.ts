@@ -268,6 +268,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
       const cv = meta.bucle ? LE.curva[fi % n] : fi < n ? LE.curva[fi] : 0;
       const k = LE.intensidad * cv * (1 - (LE.parpadeo ?? 0) * R());
       if (k <= 0.01 || LE.radio <= 0) continue;
+      if ((globalThis as any).__fuera3b?.((e as any).hab)) continue; // (13 dic, segunda vuelta: el resplandor rosado del crítico)
       const esc = e.escala ?? 1, c: [number, number, number] = colH.has(idDe(e)) && !(window as any).__blancoViejo ? [255, 196, 100] : ep ? hexRgb(LE.color) : rgbLuz(e.id);
       // (quinta pasada: el golpe cuerpo a cuerpo de un poder alumbra a la mitad: de noche el Puño de rayo dejaba el piso y
       // al blanco casi blancos)
@@ -291,7 +292,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
       const ch = (e as any).chico, sv = (e as any).suave; L.push({ id: idDe(e) + 'b', x: (px + bx) / 2, y: (py + by) / 2, h: 34, r: ch ? 70 : sv ? 130 : 220, c: COLOR_ELEM.rayo, k: ch ? k * 0.4 : sv ? k * 0.42 : k });
     }
   }
-  for (const a of j.areas) if (a.retraso <= 0 && a.elem && a.elem !== 'fisico') {
+  for (const a of j.areas) if (a.retraso <= 0 && a.elem && a.elem !== 'fisico' && !(globalThis as any).__fuera3b?.((a as any).hab)) {
     const [px, py] = aPant(a.x, a.y);
     if (!dentro(px, py, 300)) continue;
     // (sexta pasada) la onda triple del Puño de dios son tres áreas de rayo de una décima: juntas encendían el sitio a blanco

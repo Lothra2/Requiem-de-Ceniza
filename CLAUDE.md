@@ -6363,3 +6363,71 @@ seis) y 3 (avisar duele, el golpe básico no). Nada se guarda en la partida.
   - Los sectores a salvo del canto no usan columnas reales: la línea tapada suma al elegir, pero el sector es mágico y marcado.
   - El humo de los braseros apagados es tenue. Los números se probaron en el
     simulador y en el juego con capturas, nada se oyó ni se jugó con las manos. Los textos de los carteles esperan que Rick los lea.
+
+## Poderes de otro nivel (13 dic 2026, rama `fase3b-poderes`)
+
+Rick: "en los poderes pasivos o auras también debería ser mejor cómo se ven". Fase 3b del plan de pulido del 3D. Auditoría en el
+juego con `?modo=b` (t760 con `NOCHE=1` y t975 con `SEGUIR` por omisión: la caja de captura sigue al héroe, porque la cámara sube
+frente a los hitos), nota de 1 a 5 por poder y ranking por uso en `/tmp/requiem-pruebas/fase3b/ranking.md` (lo puse yo mirando las
+láminas: no hubo revisor ciego). Todo en `render/poderes3b.ts`, de pixel a puntos enteros, en el orden del mundo, con topes por
+tipo (la mitad en táctil) y sin lecturas del lienzo. Solo dibujo: nada del juego ni de la partida cambia. **`__poderes3bViejo`
+vuelve a todo lo de antes** (y `__solNegroViejo` al fuego del Sol negro de 2,8 casillas).
+
+- Ganchos: `seguir3b` en `seguirMateria` (poderes_vivos.ts, mira `golpesPoder` sin vaciarlo, antes de los módulos de cada clase),
+  `items3b` en escena.ts, y tres condiciones `!poderes3b()` en las placas viejas de la armadura de hueso (presencias.ts) y las astillas
+  de la armadura de escarcha (arcanista.ts).
+- Los doce: **armadura de hueso** (costillas flotantes de 17 puntos con juntas, de atrás y de adelante a media fuerza, polvo de
+  hueso y almas), **armadura de escarcha** (seis cristales con facetas a distintas alturas, aro de escarcha, copos),
+  **flecha certera**, **virote perforante** y **virote de lastre** (fogonazo al soltar, estela con la materia de cada uno, estrella
+  del impacto, lo clavado, la salida del perforante, onda y trozos del lastre), **estocada** (cuña de acero de punta encendida),
+  **ráfaga de golpes** (puño con rayas y estrella), **patada voladora** (el arco de la pierna y el polvo del despegue), **dientes de
+  la tumba** (corro de dientes que sube y se cierra), **espiral de huesos** (vértebra que gira con cola de alma), **Sol negro** (el
+  fuego morado baja de 2,8 a 1,7 casillas y de 4 a 2,6 s: lavaba la pantalla) y **muro de fuego** (el efecto horneado baja a 0,62,
+  `escena.ts`).
+- Pruebas: `t975_poderes_lento.cjs` (con `BANDERAS=__poderes3bViejo` el antes, `NOCHE=1`, `CERCA=1`) + `t975_lamina.py`;
+  `t996_blanco.py <etiqueta...>`; `t971_poderes_fps.cjs` con `BANDERA=__poderes3bViejo`; `t760_auditoria_poderes.cjs` con `NOCHE=1`.
+  Para entrar con `?modo=b` en una prueba hay que servir `/mov/**` desde `juego/public_prueba/mov` (ver `b3d/juego_b.cjs`).
+- Medidas (nube cargada, mucho ruido): el blanco del héroe y del blanco no sube (peor cuadro 0,0 a 1,1 %, media 0,0 a 0,2 %), salvo
+  el muro de fuego de día, que pasó de 0,4 a 3,4 % en un cuadro (chispas; media 0,1 a 0,2 %). Costo de objetos+otros por cuadro con
+  el poder lanzado sin parar: dentro de ±1 ms y casi siempre menos que antes; la armadura de hueso +0,4 ms.
+- Flojo: la ráfaga de golpes y la patada se leen poco a 720 (mejoraron, no brillan); las auras del templario no se tocaron (3,8);
+  `fisura`, `flecha_cometa` y `festín` quedaron como estaban; nadie las vio en un PC con tarjeta ni en el teléfono; sin imágenes de
+  Higgsfield (la auditoría pesó más que el concepto y los 12 salieron de las láminas).
+- **Segunda vuelta (13 dic, revisión a ciegas)**: el revisor dio MEJOR solo a dientes de la tumba y patada voladora; los otros diez
+  volvieron. Rehechos y quedan: **armadura de hueso** (piezas de pixel con volumen y sombra de un punto: costilla, vértebra, cráneo
+  chico y hueso largo, 7 en órbita con su sombra en el piso; sin el aro amarillo del piso de nigromante.ts ni el polvo en aro),
+  **armadura de escarcha** (el que te pega y se congela queda con el hielo hasta la rodilla y un canto de cristales, `r` del sepulcro
+  en arcanista.ts: el prisma entero era una vitrina delante del héroe), **estocada** (una línea recta con canto oscuro y el pico de luz,
+  sale con el golpe pegue o falle; sin la media luna de tajos.ts, sin el aro, sin el fogonazo de energia.ts ni el rosado del crítico
+  `fx_critico` en luces.ts y poderes_vivos.ts), **flecha certera** (sin el sol de rayos ni el aro de `pegaFlecha`, impacto puntual y
+  chispas), **virote perforante** (sin las barras grises: un chorro de sangre a la salida de cada cuerpo que mancha el piso; sin el
+  destello blanco del cuerpo, `secoT` en escena.ts), **Sol negro** (sin el charco de fuego de Doom morado ni el reventón: una corona
+  de lenguas negras al grano del resto alrededor del cráter; ojo, el charco del fin del área se salta en fuego_especial.ts mirando
+  `globalThis.__poderes3bOn`, porque importar poderes3b ahí cerraba un círculo con templario.ts y rompía la carga) y **muro de
+  fuego** (sin el efecto horneado naranja: una franja de lenguas de alturas, anchos y cuatro formas distintas, `forma` en
+  `lengua1`, con la base encendida). **Vuelven a lo de antes** (`APAGADOS` en poderes3b.ts, `__apagados3bNo` muestra lo de v2):
+  ráfaga de golpes, virote de lastre y espiral de huesos (de cerca la hélice salía como una columna de esquirlas y no se leía; el
+  choque del monje quedaba tapado por sus puños; el lastre sin el blanco quedó igual al antes). El glifo de la maldición sobre la
+  cabeza (no es de estos poderes: lo echaban zombis de prueba) en el modo B va a 112 y no tapa la cara (reglas_mundo.ts).
+  `poderes3b.ts` ya no crea su `Lote` al cargar (se crea al primer uso: lo importan módulos en círculo con templario.ts).
+  Láminas en `/tmp/requiem-pruebas/fase3b/revision` (las de la primera vuelta en `revision.v1`). Blanco: el peor cuadro no sube
+  salvo el muro de fuego de día en el blanco (0,0 a 0,8 %, chispas). Costo (t971): con mucho ruido en la nube (el mismo par da ±20 ms),
+  sin una suba que se repita.
+- **Tercera vuelta (13 dic)**: la revisión a ciegas no aprobó ninguno. Un intento por poder. Quedan: **Sol negro** (el disco sin la corona
+  de lenguas, `coronaNegra(..., sinRayos)`; sin el doble aro de impactoAstro, sin el lavado rosa de su luz y sin las púas: un aro
+  bajo de fuego de Doom negro alrededor del cráter, `anilloFuego` en fuego_especial.ts), **muro de fuego** (el cerco es fuego de
+  Doom de verdad: dos grillas de celdas de 2, la mitad de atrás detrás de lo de adentro y la de adelante delante, bajo, con su alfa
+  sin sumar, fuente rota a tramos), **armadura de hueso** (placas de hueso con volumen a la altura del pecho; sin el sello morado
+  de presencias.ts), **armadura de escarcha** (sin la neblina de `hieloQueda` ni la nova al pedirla, y el que pega y se congela ya no
+  lleva bloques), **estocada** (sin la neblina: su luz y su horneado fuera), **virote perforante** (sin la estrella ni los rayos de
+  `clavar`, la sangre en gotas de pixel con cola y tonos oscuros) y **virote de lastre** (sin el peine de rayos de `clavar`).
+  `fuera3b(hab)` en poderes3b.ts junta lo genérico que tapaba: el horneado (poderes_vivos.ts), el estallido y los aros de los pies de
+  energia.ts y su luz (luces.ts, también la de las áreas). Lo que nace cuando un área cae sale sin `hab`: `etiquetar3b` se lo pone.
+  **Vuelven a lo de antes** (`APAGADOS`): ráfaga de golpes, espiral de huesos y flecha certera (sus intentos de v3 no se leían
+  mejor). Ojo: en energia.ts el berserker y la cazadora tocaban `anillos[anillos.length - 1]` dando por hecho que se había puesto
+  uno; con el aro salteado se rompía (ya se mira). Flojo: el Sol negro conserva dos aros naranjas a los pies mientras cae (salen de
+  energia.ts, con `__sinEnergia` se van, y no encontré cuál); las placas de hueso son chicas; el congelado del Manto se ve gris.
+- **Revisión ciega de la tercera vuelta** (13 dic): pasaron la armadura de escarcha (4), la estocada (4) y el virote perforante (4).
+  Mejoraron pero no llegaron a 4 y quedan apagados (`APAGADOS` en poderes3b.ts, `__apagados3bNo` los prende): el sol negro (disco
+  negro que tapa y dos aros naranjas al caer que salen de energia.ts), el muro de fuego (se lee como anillo, no como muro), la
+  armadura de hueso (placas chicas como pines) y el virote lastre (igual que antes). La ráfaga, la espiral y la flecha ya estaban apagadas.

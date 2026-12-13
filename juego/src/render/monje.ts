@@ -18,6 +18,7 @@ import { Sonido } from '../audio/sonido';
 import { poderesEncima } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, pega, mezcla, pintaMat, type Pal, type Grieta } from './templario';
 import { HABILIDADES } from '../datos/clases';
+import { vivo3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -252,6 +253,7 @@ export function golpeMonje(ev: any): boolean {
       return true;
     }
     case 'rafaga_golpes': {
+      if (vivo3b('rafaga_golpes')) return true; // (13 dic, tercera vuelta: los puños rápidos van en render/poderes3b.ts)
       if (unaVez('raf' + idDe(ev), t, 0.25)) {
         // tres puños fantasma que llegan de a uno desde ángulos distintos, cada vez más rápido, con sus rayas de velocidad
         const [sx, sy] = enPant(ux, uy), ang = Math.atan2(sy, sx);

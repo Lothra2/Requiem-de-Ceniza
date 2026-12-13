@@ -30,6 +30,7 @@ import { auraGrande, seguirAuraGrande, itemsAuraGrande, rimAura } from './aura_g
 type RGB = [number, number, number];
 type AP = (x: number, y: number) => [number, number];
 type Item = { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } };
+import { vivo3b } from './poderes3b';
 const R = Math.random;
 const rnd = (a: number, b: number) => a + R() * (b - a);
 const elige = <T,>(xs: T[]) => xs[Math.floor(R() * xs.length)];
@@ -334,6 +335,7 @@ function estallidoBuff(j: Juego, est: EstBuff, id: string) {
   // (los del templario tienen su golpe propio en render/templario.ts: el haz blanco de 'luz' lavaba al héroe)
   if (templarioVivo() && /^(aura_avivada|juramento_renovado|rezo_alivio|egida_alba)$/.test(id)) return;
   if (arcanistaViva() && id === 'armadura_escarcha') return; // (su cristal y su nova son de render/arcanista.ts)
+  if (id === 'armadura_hueso' && vivo3b('armadura_hueso')) return; // (13 dic, tercera vuelta: el sello morado lavaba el cuerpo; las placas son de render/poderes3b.ts)
   switch (est.burst) {
     case 'grito': anilloPiso(x, y, { d: 0.45, r0: 0.4, r1: 3, c: p.rgb, g: 3, a: 0.75 }); anilloPiso(x, y, { d: 0.6, r0: 0.2, r1: 2.2, c: p.rgb, g: 2, a: 0.5, t: -0.1 });
       mk({ k: 'rayos', x, y, d: 0.35, p, r: 1, z: 46 }); V.polvo(x, y, 6, '#8a7a62', 5, 10, 2.2); break;
@@ -461,7 +463,7 @@ export function itemsPresencias(ctx: CanvasRenderingContext2D, j: Juego, aP: AP,
   for (const tr of j.torretas as any[]) { const est = estiloTrampa(tr.hab ?? 'torreta', tr.elem ?? 'fisico'), plano = est === 'brasa' || est === 'brasa_oro' || est === 'runa_rayo';
     out.push({ prof: plano ? -1e6 + tr.x + tr.y + 0.63 : tr.x + tr.y, draw: () => dibTrampa(ctx, j, tr, est, aP, tiempo) }); }
   // la armadura de hueso: placas de hueso que giran alrededor del pecho, las de atrás detrás del cuerpo
-  if ((h as any).escudoHueso > 0 && !h.muerto) for (let k = 0; k < 6; k++) { const an = tiempo * 2.6 + k * 1.047, atras = Math.sin(an) < 0;
+  if ((h as any).escudoHueso > 0 && !h.muerto && !vivo3b('armadura_hueso')) for (let k = 0; k < 6; k++) { const an = tiempo * 2.6 + k * 1.047, atras = Math.sin(an) < 0;
     out.push({ ax: h.x, ay: h.y, rodea: { r: 0.8, lado: atras ? -1 : 1 }, prof: h.x + h.y + (atras ? -0.03 : 0.05), draw: () => dibHueso(ctx, aP, h.x, h.y, an, k, tiempo) }); }
   // los cuervos y los halcones de los poderes: pájaros de pixel con su sombra en el piso, en el orden del mundo
   for (const c of j.cuervos as any[]) { out.push({ prof: -1e6 + c.x + c.y + 0.62, draw: () => dibSombraAve(ctx, j, aP, c, tiempo) }); out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + 0.4, draw: () => dibAve(ctx, j, aP, c, tiempo) }); }

@@ -94,6 +94,7 @@ import { bajoLoAlto, poderesEncima, tapasDe, siluetasEn, pisoDe, reloj, costo, q
 import { lienzoTrabajo } from '../motor/lienzos';
 import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
 import { proyectilNigromante, itemsNigromante } from './nigromante';
+import { items3b, poderes3b, vivo3b } from './poderes3b'; // (13 dic: poderes de otro nivel)
 import { itemsBerserker } from './berserker';
 import { proyectilCazadora, itemsCazadora, halconCazadora, marcaCazadora, tinteGolpeCazadora } from './cazadora';
 import { proyectilMonje, itemsMonje } from './monje';
@@ -776,7 +777,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       items.push({ prof: e.x + e.y - 0.03, t: 'efectos', draw: mitad(true), ax: e.x, ay: e.y }, { prof: e.x + e.y + 0.03, t: 'efectos', draw: mitad(false), ax: e.x, ay: e.y });
     } else { const cd = colDetras(j, e);
       // (quinta pasada: la columna horneada que nace en el héroe va a dos tercios, menos de noche: se veía como un muro blanco)
-      items.push({ prof: e.x + e.y + (cd ? -0.05 : 0.06), t: 'efectos', ax: e.x, ay: e.y, draw: () => { ctx.save(); alfaEf = cd && !(window as any).__blancoViejo ? 0.45 - 0.08 * nochePfx() : 1; pinta(); alfaEf = 1; ctx.restore(); } }); }
+      items.push({ prof: e.x + e.y + (cd ? -0.05 : 0.06), t: 'efectos', ax: e.x, ay: e.y, draw: () => { ctx.save(); alfaEf = cd && !(window as any).__blancoViejo ? 0.45 - 0.08 * nochePfx() : vivo3b('muro_fuego') && /muro_infierno|cerco_llamas/.test(String((e as any).id)) ? 0 : 1; pinta(); alfaEf = 1; ctx.restore(); } }); }
   }
   // Lo que está parado en el mundo y antes se pintaba al final, encima de todo: el portal del héroe, los umbrales de
   // salida, las torretas y las llamas de las fogatas sin fuego vivo. Ahora van en el orden de pintado: lo que tienen
@@ -841,6 +842,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsTemplario(ctx, j, aPant)) items.push(it);
   for (const it of itemsArcanista(ctx, j, aPant)) items.push(it);
   for (const it of itemsNigromante(ctx, j, aPant)) items.push(it);
+  for (const it of items3b(ctx, j, aPant)) items.push(it); // (render/poderes3b.ts, `__poderes3bViejo`)
   for (const it of itemsBerserker(ctx, j, aPant)) items.push(it); // (render/berserker.ts)
   for (const it of itemsCazadora(ctx, j, aPant)) items.push(it); // (render/cazadora.ts)
   for (const it of itemsMonje(ctx, j, aPant)) items.push(it); // (render/monje.ts)
@@ -1698,7 +1700,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   else if (cambio >= 0 && cambio < 0.45) ok = dibujarTenido(ctx, q, px, py, '#fff2d0', 0.25 * (1 - cambio / 0.45), esc);
   else if (e.destello > 0.05 && !(window as any).__sinDestello && e.tipo === 'monstruo' && marcaCazadora(e)) ok = dibujarTenido(ctx, q, px, py, tinteGolpeCazadora(e)[0], tinteGolpeCazadora(e)[1] * Math.min(1, (e.destello - 0.05) / 0.07), esc); // (la cazadora: el destello del golpe pardo claro a 0,16; con las flechas de a varias el blanco quedaba blanco, render/cazadora.ts)
   // (con la arcanista, segunda pasada: el destello del golpe un gris frío a 0,18; con sus rayos de a varios sobre el mismo cuerpo, más la luz, llegaba a blanco)
-  else if (e.destello > 0.05 && !(window as any).__sinDestello) ok = (window as any).__electroSuave && e.tipo === 'monstruo' ? dibujarTenido(ctx, q, px, py, '#c4c8dc', 0.18 * Math.min(1, (e.destello - 0.05) / 0.07), esc) : dibujarTenido(ctx, q, px, py, '#ffffff', 0.3 * Math.min(1, (e.destello - 0.05) / 0.07), esc);
+  else if (e.destello > 0.05 && !(window as any).__sinDestello && !((e as any).secoT > j.t && poderes3b())) ok = (window as any).__electroSuave && e.tipo === 'monstruo' ? dibujarTenido(ctx, q, px, py, '#c4c8dc', 0.18 * Math.min(1, (e.destello - 0.05) / 0.07), esc) : dibujarTenido(ctx, q, px, py, '#ffffff', 0.3 * Math.min(1, (e.destello - 0.05) / 0.07), esc);
   // los estados tiñen sin tapar el sprite: como mucho 40 % (salvo petrificado, que es piedra)
   else if (tinM) { if (alM < 1) ctx.globalAlpha = alM; ok = dibujarTenido(ctx, q, px, py, tinM[0], tinM[1], esc); ctx.globalAlpha = 1;
     if (brM && brM[1] > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = brM[1]; dibujarTenido(ctx, q, px, py, brM[0], 1, esc); ctx.restore(); } }

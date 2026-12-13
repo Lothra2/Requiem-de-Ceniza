@@ -74,7 +74,7 @@ function procesos() { const o = { render: 0, gpu: 0, otros: 0 }; for (const p of
   const irA = async (z) => { fase = 'carga ' + z; await p.evaluate((z) => window.__ir(z, 'arriba'), z); await p.waitForFunction((z) => window.__estado() === 'juego' && window.__juego().zona.id === z, z, { timeout: 120000 }).catch(() => {}); };
   console.log(fmt(await muestra(true)));
   for (const z of ZONAS) {
-    await irA(z); fase = 'entrar'; await p.waitForTimeout(3000); console.log(fmt(await muestra(true)));
+    await irA(z); fase = 'entrar'; await p.waitForTimeout(3000); console.log(fmt(await muestra(true))); if (process.env.DUMP) { const v = await p.evaluate(() => window.__atlasVivos ? window.__atlasVivos() : []); const g = {}; for (const [n, mb] of v) { const k = n.replace(/_\d+$/, '').replace(/^(\w)_([a-z]+_?[a-z]*).*/, '$1_$2'); g[k] = (g[k] || 0) + mb; } console.log('  atlas por grupo:', Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, m]) => k + ' ' + Math.round(m)).join(', ')); console.log('  mayores:', v.slice(0, 20).map((x) => x.join(':')).join(' ')); }
     fase = 'pelea'; const n = await pelear(); for (let s2 = 0; s2 < +(process.env.PELEA_S || 8); s2 += 4) { await p.waitForTimeout(4000); if (process.env.PELEA) await pelear(); } const r = await muestra(true); console.log(fmt(r), '(campamento ' + n + ')');
   }
   if (EQUIPO > 0) {

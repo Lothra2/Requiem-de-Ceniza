@@ -16,6 +16,7 @@ const TOMAS = [150, 350, 550, 800, 1100];
       let d = 99; for (const o of z.objetos) d = Math.min(d, Math.hypot(o.cx - x, o.cy - y)); for (const s of z.salidas) d = Math.min(d, Math.hypot(s.cx - x, s.cy - y)); if (d > md) { md = d; mejor = [x, y]; } }
     if (!mejor) return null; h.x = mejor[0] + 0.5; h.y = mejor[1] + 0.5; h.camino = null; window.__sitio = [h.x, h.y];
     z.objetos = z.objetos.filter((o) => Math.hypot(o.cx + 0.5 - h.x, o.cy + 0.5 - h.y) > 12); return md; }, !!process.env.VIEJO);
+  if (process.env.NOCHE) await p.evaluate(() => { window.__juego().zona.oscuridad = 0.85; }); // NOCHE=1: el mismo sitio de noche
   await p.waitForTimeout(1500);
   // el templario con escudo (el Golpe de escudo lo pide): se espera al pintor para que se vea puesto
   if (clase === 'templario' && !process.env.SIN_ESCUDO) { await p.evaluate(() => { const T = window.__T, j = window.__juego(), d = j.heroe.d, b = T.D.BASES.find((x) => x.id === 'escudo_cometa') || T.D.BASES.find((x) => x.ranura === 'izq'); d.equipo.izq = T.O.crearBase(b, 12); window.__mundo.recalc(j); j.monstruos = []; j.heroe.vida = j.heroe.vidaMax = 1e9; }); await p.waitForTimeout(+(process.env.ESPERA_PINTOR || 45000)); }

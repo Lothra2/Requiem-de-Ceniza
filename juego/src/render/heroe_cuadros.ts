@@ -218,6 +218,13 @@ export function sinMentira(j: Juego, fs: Cuadro[], acc: string, dir: string): Cu
   if (!miente) return fs;
   const propios = cuadrosDeFirma(mia, acc, dir);
   if (propios && propios.length) { mentira.propio++; return propios; }
+  // (13 dic 2026, Rick en el iPhone: "me puse un arma y se quedó negro". En el B pintar la ropa nueva tarda minutos y cada pieza vuelve
+  // a empezar: la silueta oscura se quedaba todo ese rato. Ahora, mientras se pinta: su mismo cuerpo con el equipo de antes y, si no hay,
+  // el cuerpo de la clase, nunca negro. `__siluetaNegra` vuelve a la silueta)
+  if (!W_().__siluetaNegra) {
+    for (const F of [...firmasVistas].reverse()) if (F !== mia && aspectoDe(F) === asp) { const v = cuadrosDeFirma(F, acc, dir); if (v && v.length) { mentira.propio++; return v; } }
+    return fs;
+  }
   mentira.silueta++;
   let sl = silLista.get(fs); if (!sl) { sl = fs.map(silueta); if (sl.every((x, i) => x !== fs[i])) silLista.set(fs, sl); }
   return sl;

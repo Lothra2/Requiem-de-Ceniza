@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 B = '/tmp/requiem-pruebas/poderes4/cerca'
 ets = sys.argv[1:]
 solo = os.environ.get('SOLO', '').split(',') if os.environ.get('SOLO') else None
-ids = sorted({os.path.basename(f)[:-5] for f in glob.glob(f'{B}/{ets[0]}/*.json')})
+ids = sorted({os.path.basename(f)[:-5] for f in glob.glob(f'{B}/{ets[0]}/*.json') if not f.endswith('_pos.json')})
 for t in ids:
     if solo and t not in solo: continue
     filas = []

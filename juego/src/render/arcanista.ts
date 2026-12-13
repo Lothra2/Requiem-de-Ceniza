@@ -19,13 +19,14 @@ import { ZONAS } from '../mundo/actos';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { chispasLibres } from './energia';
-import { prender, bolaFuego } from './fuego_especial';
+import { prender, bolaFuego, anilloFuego } from './fuego_especial';
 import { Sonido } from '../audio/sonido';
 import { poderesEncima } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, aura, pega, mezcla, pintaMat, type Pal, type Grieta } from './templario';
 import { manoAhora, puntaAhora } from './peso_poder';
 import { HABILIDADES } from '../datos/clases';
 import { tamanoViejo, kSprite } from './tamano_poder';
+import { poderes3b, vivo3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -251,13 +252,15 @@ export function golpeArcanista(ev: any): boolean {
 /** Donde cae el Astro o el Sol negro: el cráter quemado, las grietas al rojo, el fuego que queda, dos ondas, el reventón, el humo y la roca que salta. */
 function impactoAstro(cx: number, cy: number, sol: boolean) {
   const p = sol ? PAL.negro : PAL.fuego;
-  prender(cx, cy, sol ? 2.8 : 2.2, false, sol ? 'sombra' : 'infierno', sol ? 4 : 3.2, !vieja2() && (sol || !!(window as any).__fuegoTapa));
+  const solChico = sol && vivo3b('sol_negro') && !(window as any).__solNegroViejo; // (13 dic: el fuego morado de 2,8 casillas lavaba la pantalla entera)
+  if (!solChico) prender(cx, cy, sol ? 2.8 : 2.2, false, sol ? 'sombra' : 'infierno', sol ? 4 : 3.2, !vieja2() && (sol || !!(window as any).__fuegoTapa));
+  else anilloFuego(cx, cy, 1.85, 2.4, 'sombra', 14); // (13 dic, tercera vuelta: ni el manchón morado ni las púas en hilera: un aro bajo de fuego de Doom negro alrededor del cráter)
     fx({ k: 'quema', x: cx, y: cy, d: sol ? 7 : 6, r: sol ? 3.3 : 2.5, p });
     fx({ k: 'grietas', x: cx, y: cy, d: sol ? 3.6 : 3, g: grietasDe(sol ? 14 : 10, sol ? 3.4 : 2.6, Math.floor(R() * 1e6)), p });
     if (vieja2()) { const pts: number[][] = []; const n = Math.round((sol ? 13 : 10) * KT()), rr0 = sol ? 3 : 2.2; for (let i = 0; i < n; i++) { const an = R() * 6.2832, rr = Math.sqrt(R()) * rr0; pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.8, 1.6), rr * 0.06]); } fx({ k: 'llamas', x: cx, y: cy, d: sol ? 3.6 : 3, r: rr0, p, pts }); }
-    for (let i = 0; i < 2; i++) fx({ k: 'onda', x: cx, y: cy, d: 0.55, r: (sol ? 4.4 : 3.4) - i * 1.1, t: -i * 0.1, p, s: 1.6 });
+    if (!solChico) for (let i = 0; i < 2; i++) fx({ k: 'onda', x: cx, y: cy, d: 0.55, r: (sol ? 4.4 : 3.4) - i * 1.1, t: -i * 0.1, p, s: 1.6 }); // (13 dic: el doble aro naranja no va con el Sol negro)
     if (vieja2()) fx({ k: 'estallido', x: cx, y: cy, z: 24, d: 0.45, s: sol ? 2.6 : 2.2, p });
-    else fx({ k: 'reventon', x: cx, y: cy, z: 30, d: 1.8, s: sol ? 1.9 : 1.6, p, m: { sinBola: true } }); // (sin la bola de Doom: ya arde el cráter con el fuego de Doom)
+    else if (!solChico) fx({ k: 'reventon', x: cx, y: cy, z: 30, d: 1.8, s: sol ? 1.9 : 1.6, p, m: { sinBola: true } }); // (sin la bola de Doom: ya arde el cráter con el fuego de Doom)
     fx({ k: 'humo', x: cx, y: cy, z: 20, d: 2.6, s: sol ? 2 : 1.6, p });
     chispas(cx, cy, 10, 26, sol ? C_NEGRO : [[255, 200, 90], [255, 110, 30], [70, 40, 30], [40, 30, 26]], 2, 7, 0, 0, 6.3, 240, 2, 0.5, 1.1);
     sacude(sol ? 0.7 : 0.55); if (sol) son('explosion', cx, cy, 0.6, 0.6);
@@ -309,7 +312,7 @@ export function efectoArcanista(j: Juego, e: Efecto & { hab?: string }): boolean
       chispas(h.x, h.y, 30, 30, C_HIELO, 2, 7, 0, 0, 6.3, 200, 1, 0.5, 1);
       sacude(0.6); son('hielo_impacto', h.x, h.y, 0.6, 0.7); return true;
     case 'armadura_escarcha': if (!unaVez('arm', t, 0.5)) return true;
-      hieloQueda(h.x, h.y, 1.3, 12, 30, 1.6, 0, 0.15); fx({ k: 'nova', x: h.x, y: h.y, d: 0.45, r: 1.8, p: PAL.hielo }); chispas(h.x, h.y, 40, 14, C_HIELO, 1, 3, 0, 0, 6.3, 100); return true;
+      if (!poderes3b()) { hieloQueda(h.x, h.y, 1.3, 12, 30, 1.6, 0, 0.15); fx({ k: 'nova', x: h.x, y: h.y, d: 0.45, r: 1.8, p: PAL.hielo }); } chispas(h.x, h.y, 40, 14, C_HIELO, 1, 3, 0, 0, 6.3, 100); return true;
     case 'ventisca': return true; // (la tormenta la lleva seguir: los carámbanos caen mientras dura el área)
     case 'orbe_glacial': return true;
     case 'latido_galvanico': if (!enH || !unaVez('latido', t, 0.25)) return true;
@@ -392,7 +395,7 @@ function seguir0(j: Juego, dt: number) {
   for (const a of j.areas as any[]) {
     if ((a.hab === 'meteoro' || a.hab === 'sol_negro') && a.caida && a.retraso <= 0 && !areasVistas.has(a)) { areasVistas.add(a); impactoAstro(a.x, a.y, a.hab === 'sol_negro'); }
     // (el cráter que queda ardiendo al terminar el área: con su alfa, y el del Sol negro en fuego negro; sumado lavaba al blanco a blanco)
-    if ((a.hab === 'sol_negro' || ((a.hab === 'meteoro' || a.hab === 'muro_fuego') && (window as any).__fuegoTapa)) && !vieja2() && !a.tapaFuego) { a.tapaFuego = true; if (a.hab === 'sol_negro') a.paletaFuego = 'sombra'; } // (Rick: el fuego con su brillo se queda; `__fuegoTapa` lo pinta sin sumar)
+    if ((a.hab === 'sol_negro' || ((a.hab === 'meteoro' || a.hab === 'muro_fuego') && (window as any).__fuegoTapa)) && !vieja2() && !a.tapaFuego) { a.tapaFuego = true; if (a.hab === 'sol_negro') { a.paletaFuego = 'sombra'; } } // (Rick: el fuego con su brillo se queda; `__fuegoTapa` lo pinta sin sumar)
     if (a.hab === 'ventisca' && a.retraso <= 0 && a.t < a.dur) {
       if (!areasVistas.has(a)) { areasVistas.add(a); fx({ k: 'escarcha', x: a.x, y: a.y, d: a.dur + 1.5, r: a.radio * 1.05, p: PAL.escarcha }); fx({ k: 'niebla', x: a.x, y: a.y, d: a.dur + 0.5, r: a.radio, p: PAL.escarcha }); }
       tVent -= dt; while (tVent <= 0) { tVent += E.tactil ? 0.16 : 0.08; const an = R() * 6.2832, rr = Math.sqrt(R()) * a.radio; fx({ k: 'cae', x: a.x + Math.cos(an) * rr, y: a.y + Math.sin(an) * rr, z: rnd(150, 200), vz: rnd(380, 480), d: 1.3, p: PAL.hielo, ang: rnd(-0.3, 0.3) }); }
@@ -404,8 +407,9 @@ function seguir0(j: Juego, dt: number) {
         fx({ k: 'llamas', x: a.x, y: a.y, d: a.dur, r: a.radio, p: PAL.fuego, pts, s: 1.25 }); }
       else { fx({ k: 'quema', x: a.x, y: a.y, d: a.dur + 2, r: a.radio * 1.02, p: PAL.fuego, s: 0, m: { anillo: true } });
         // la cerca: pocas lenguas grandes con su canto oscuro grueso, solo en el borde (adentro el fuego de Doom ya llena y ahí no se leían)
-        const pts: number[][] = []; const n = Math.round(10 * KT()); for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.2, rr = a.radio * rnd(0.98, 1.08); pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(1.0, 1.4), (i / n) * 0.2]); }
-        fx({ k: 'llamas', x: a.x, y: a.y, d: a.dur, r: a.radio, p: PAL.fuego, pts, s: 1.4, m: { uno: true } }); }
+        if (vivo3b('muro_fuego')) anilloFuego(a.x, a.y, a.radio * 1.02, a.dur, 'infierno', 18); // (13 dic, tercera vuelta: el cerco es fuego de Doom de pixel, bajo, que no tapa a nadie de adentro)
+        else { const pts: number[][] = []; const n = Math.round(10 * KT()); for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.2, rr = a.radio * rnd(0.98, 1.08); pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(1.0, 1.4), (i / n) * 0.2]); }
+        fx({ k: 'llamas', x: a.x, y: a.y, d: a.dur, r: a.radio, p: PAL.fuego, pts, s: 1.4, m: { uno: true } }); } }
       if (vieja2()) fx({ k: 'humo', x: a.x, y: a.y, z: 30, d: a.dur, s: 1.4, p: PAL.fuego }); } // (el humo del cerco ya lo echa su fuego de Doom)
   }
   // lo que vuela: la lanza de magma gotea, las chispas errantes queman el piso por donde corren; el orbe glacial que se va revienta
@@ -435,10 +439,14 @@ function burstOrbe(j: Juego, x: number, y: number) {
 /** El que se congela con la arcanista queda en su sepulcro de hielo (en vez del bloque horneado de siempre, que dejaba al blanco en blanco). */
 export function congelaArcanista(m: any): boolean {
   if (!heroeArcanista() || !jRef) return false;
-  ponerSepulcro(m, Math.min(3.5, Math.max(0.8, m.congelado || 1.5)));
+  // (13 dic, segunda vuelta) el que se congela al pegarle al Manto de escarcha queda con el hielo hasta las rodillas: el prisma entero
+  // delante del héroe era una vitrina sobre su cuerpo
+  const bajo = poderes3b() && !!jRef.heroe.buffs?.armadura_escarcha && (m.congelado ?? 0) <= 0.85;
+  if (bajo) return true; // (13 dic, tercera vuelta: ni prisma ni bloques a los pies: el que pega queda con la escarcha del cuerpo y nada más)
+  ponerSepulcro(m, Math.min(3.5, Math.max(0.8, m.congelado || 1.5)), bajo);
   return true;
 }
-function ponerSepulcro(m: any, d: number) { const f = fxs.find((q) => q.k === 'sepulcro' && q.m === m); if (f) f.d = Math.max(f.d, f.t + d); else fx({ k: 'sepulcro', x: m.x, y: m.y, d, m, p: PAL.hielo }); }
+function ponerSepulcro(m: any, d: number, bajo = false) { const f = fxs.find((q) => q.k === 'sepulcro' && q.m === m); if (f) { f.d = Math.max(f.d, f.t + d); if (!bajo) f.r = 1; } else fx({ k: 'sepulcro', x: m.x, y: m.y, d, m, p: PAL.hielo, r: bajo ? 0.36 : 1 }); }
 function romperSepulcro(f: Fx) {
   const m = f.m; const x = m ? m.x : f.x, y = m ? m.y : f.y, alto = altoCuerpo(m);
   chispas(x, y, alto * 0.5, 18, C_HIELO, 1.5, 4.5, 0, 0, 6.3, 140, 1, 0.4, 0.8); son('hielo_impacto', x, y, 0.3, 1.3);
@@ -466,13 +474,16 @@ function mancha(L: Lote, cx: number, cy: number, r: number, c: string, a: number
     const w1 = RX * k * (1 - rugo + rugo * hsh(sem + y * 0.37, 1)), w0 = RX * k * (1 - rugo + rugo * hsh(sem + y * 0.41, 2)); L.r(cx - w0, cy + y, Math.max(1, Math.round(w0 + w1)), 1, c, a); }
 }
 let ctxL: CanvasRenderingContext2D | null = null; // (el lienzo donde se pegan las lenguas horneadas)
-function lengua1(L: Lote, x: number, y: number, al: number, an: number, t: number, sem: number, p: Pal, a: number) {
+function lengua1(L: Lote, x: number, y: number, al: number, an: number, t: number, sem: number, p: Pal, a: number, forma = 0) {
   // una lengua de fuego de pixel: la base redonda del color hondo, el cuerpo, el alma clara adentro y la punta que se suelta.
   // Horneada por alto (de a 2 puntos), ancho y uno de 8 cuadros del vaivén.
   const h = Math.max(4, 2 * Math.round(al * (0.82 + 0.22 * Math.sin(t * 11 + sem)) / 2)), w0 = Math.max(1, Math.round(an)), fr = (((Math.floor(t * 8 + sem) % 8) + 8) % 8);
   // (segunda pasada: el canto oscuro más grueso y entero, así la lengua se recorta sobre la arena y sobre lo que arde detrás)
-  const v2 = !vieja2(), W = w0 + 12, img = hornea(`l|${h}|${w0}|${fr}|${p.c}|${v2 ? 2 : 1}`, W, h + 3, W / 2, h + 1, (Lq, ox, oy) => {
-    for (let k = 0; k < h; k++) { const u = k / h, w = Math.max(1, Math.round(w0 * (u < 0.18 ? 0.7 + u * 1.7 : 1.0 * (1 - u) ** 0.75))), sw = Math.round(Math.sin(fr * 0.785 + k * 0.35) * u * u * 3.5), xx = ox - (w >> 1) + sw;
+  const v2 = !vieja2(), W = w0 + 16, img = hornea(`l|${h}|${w0}|${fr}|${p.c}|${v2 ? 2 : 1}|${forma}`, W, h + 3, W / 2, h + 1, (Lq, ox, oy) => {
+    // (13 dic, forma 1 a 3: la franja del Cerco con lenguas distintas: más gorda y corta, partida en dos puntas, flaca y torcida)
+    const ex = forma === 1 ? 0.5 : forma === 3 ? 1.25 : 0.75, amp = forma === 3 ? 6 : forma === 1 ? 2 : 3.5, fq = forma === 2 ? 0.55 : 0.35;
+    for (let k = 0; k < h; k++) { const u = k / h, w = Math.max(1, Math.round(w0 * (u < 0.18 ? 0.7 + u * 1.7 : 1.0 * (1 - u) ** ex))), sw = Math.round(Math.sin(fr * 0.785 + k * fq + forma) * u * u * amp), xx = ox - (w >> 1) + sw;
+      if (forma === 2 && u > 0.55 && w > 2) { const g = Math.max(1, w >> 2); Lq.r(xx - 1, oy - k, w + 2, 1, p.o, 0.9); Lq.r(xx, oy - k, (w >> 1) - (g >> 1), 1, p.c, 1); Lq.r(xx + (w >> 1) + (g >> 1) + 1, oy - k, w - (w >> 1) - (g >> 1) - 1, 1, p.c, 1); continue; } // (la lengua que se parte en dos)
       if (v2) { Lq.r(xx - 2, oy - k, w + 4, 1, p.o, 0.55); Lq.r(xx - 1, oy - k, w + 2, 1, p.o, 0.9); if (k === h - 1) Lq.r(xx - 1, oy - k - 1, w + 2, 1, p.o, 0.9); } else Lq.r(xx - 1, oy - k, w + 2, 1, p.o, 0.6);
       Lq.r(xx, oy - k, w, 1, u < 0.12 ? p.e : p.c, 1);
       if (u < 0.6 && w > 2) { const wi = Math.max(1, Math.round(w * 0.45)); Lq.r(ox - (wi >> 1) + sw, oy - k, wi, 1, p.l, 1); } } });
@@ -512,14 +523,14 @@ function bocanada(r: number, cuerpo: string, luz: string, canto: string) {
 }
 /** La corona del sol negro: lenguas de fuego oscuro que salen del disco (violeta negro, rojo hondo y la punta naranja), el halo
  *  oscuro, el disco apagado con su canto rojo y el creciente morado. Horneada por radio y cuadro del vaivén. */
-function coronaNegra(R0: number, fr: number) {
+function coronaNegra(R0: number, fr: number, sinRayos = false) {
   const Rq = Math.max(8, Math.round(R0 / 4) * 4), M = Math.ceil(Rq * 2.4) + 4, W = M * 2; // (de a 4 puntos: menos hornadas mientras baja)
-  return hornea(`sn|${Rq}|${fr}`, W, W, M, M, (Lq, ox, oy) => {
+  return hornea(`sn|${Rq}|${fr}|${sinRayos ? 1 : 0}`, W, W, M, M, (Lq, ox, oy) => {
     const p = PAL.negro;
     // el halo oscuro que se come el aire alrededor
     for (let yy = -Math.floor(Rq * 1.55); yy <= Rq * 1.55; yy++) { const w = Math.round(Rq * 1.55 * Math.sqrt(Math.max(0, 1 - (yy / (Rq * 1.55)) ** 2))); Lq.r(ox - w, oy + Math.round(yy * 0.85), w * 2, 1, '#14061a', 0.45); }
     // las lenguas: cada una del disco hacia afuera, gruesas al pie, con el vaivén del cuadro
-    const n = 26; for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + hsh(i, 5) * 0.2, l = Rq * (0.5 + 0.6 * hsh(i, fr + 1)) * (0.8 + 0.3 * Math.sin(fr * 0.785 + i * 1.9)), bend = (hsh(i, 9) - 0.5) * 0.5 + Math.sin(fr * 0.785 + i) * 0.12;
+    const n = sinRayos ? 0 : 26; for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + hsh(i, 5) * 0.2, l = Rq * (0.5 + 0.6 * hsh(i, fr + 1)) * (0.8 + 0.3 * Math.sin(fr * 0.785 + i * 1.9)), bend = (hsh(i, 9) - 0.5) * 0.5 + Math.sin(fr * 0.785 + i) * 0.12;
       for (let k = 0; k < l; k++) { const u = k / l, a2 = an + bend * u * u, x = ox + Math.cos(a2) * (Rq + k - 1), y = oy + Math.sin(a2) * (Rq + k - 1) * 0.85, w = Math.max(1, Math.round(4.2 * (1 - u)));
         Lq.r(x - w / 2 - 1, y - 1, w + 2, 3, '#060208', 0.7); Lq.r(x - w / 2, y, w, 2, u < 0.3 ? '#2a0c34' : u < 0.5 ? '#5a1440' : u < 0.82 ? p.e : p.l, 1); } }
     // el aro de fuego oscuro pegado al disco (lo que arde de verdad: rojo hondo y morado)
@@ -572,7 +583,10 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
     case 'llamas': { // lenguas de fuego de pixel que se quedan ardiendo: crecen, arden y se apagan; mitad de atrás y de adelante
       const vive = Math.min(1, t / 0.12) * (u > 0.75 ? Math.max(0, (1 - u) / 0.25) : 1), n = f.pts!.length;
       for (let i = 0; i < n; i++) { const [dx, dy, k, ret] = f.pts![i]; if (t < ret || (mitad && Math.sign(dy + dx * 0.001 || 1) !== mitad) || (soloEl && !soloEl.has(i))) continue; const x = px + (dx - dy) * 16, y = py + (dx + dy) * 8, h = (modoB() ? 30 : 22) * k * f.s * vive;
-        if (f.m?.uno) lengua1(L, Math.round(x), Math.round(y), h * 1.1, Math.round(6 * f.s + k * 2), j.t, f.sem + i * 7, p, Math.min(1, vive * 1.3)); // (la cerca: una lengua sola, más ancha)
+        if (f.m?.franja) { const pt = f.pts![i], an = Math.max(2, Math.round(4 * (pt[5] ?? 1) + k * 2)); // (13 dic, segunda vuelta: la franja de lenguas de alturas y formas distintas, con la base encendida)
+          L.r(Math.round(x) - an - 1, Math.round(y) - 1, an * 2 + 3, 3, p.o, 0.6 * vive); L.r(Math.round(x) - an, Math.round(y) - 1, an * 2 + 1, 2, p.e, 0.95 * vive); L.r(Math.round(x) - (an >> 1), Math.round(y) - 1, an + 1, 1, p.l, 0.9 * vive);
+          lengua1(L, Math.round(x), Math.round(y), h * 1.15, an, j.t, f.sem + i * 7, p, Math.min(1, vive * 1.3), (pt[4] ?? 0) | 0); }
+        else if (f.m?.uno) lengua1(L, Math.round(x), Math.round(y), h * 1.1, Math.round(6 * f.s + k * 2), j.t, f.sem + i * 7, p, Math.min(1, vive * 1.3)); // (la cerca: una lengua sola, más ancha)
         else lengua(L, Math.round(x), Math.round(y), h, Math.round(5 * f.s + k * 2), j.t, f.sem + i * 7, p, Math.min(1, vive * 1.3)); }
       L.pinta(ctx); break; }
     case 'humo': { // humo que sube en bocanadas oscuras que se abren y se aclaran
@@ -648,14 +662,15 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
         const wq = Math.round(w); pegaL(ctx, hornea(`nf|${wq}|${p.c}`, wq * 2 + 2, 9, wq + 1, 4, (Lq, ox, oy) => { for (let yy = -3; yy <= 3; yy++) { const ww = Math.round(wq * Math.sqrt(1 - (yy / 4) ** 2)); Lq.r(ox - ww, oy + yy, ww * 2, 1, yy < 0 ? p.l : p.c, 1); } }), x, y, a * 0.13); }
       break; }
     case 'sepulcro': { // el sepulcro de hielo sobre el blanco de verdad: un prisma facetado translúcido, cantos claros y destellos
-      const m = f.m, [mx, my] = m ? aP(m.x, m.y) : [px, py], al = altoCuerpo(m) * 1.08, an = 13 * Math.max(0.8, Math.min(2, m?.escala ?? 1)) * (modoB() ? 1.15 : 1), cre = Math.min(1, t / 0.14), h = al * cre;
+      const m = f.m, [mx, my] = m ? aP(m.x, m.y) : [px, py], bajo = f.r < 1, al = altoCuerpo(m) * 1.08 * f.r, an = 13 * Math.max(0.8, Math.min(2, m?.escala ?? 1)) * (modoB() ? 1.15 : 1), cre = Math.min(1, t / 0.14), h = al * cre;
       const a = 0.9 * (u > 0.9 ? (1 - u) / 0.1 : 1);
       const hq = Math.round(h / 2) * 2, alq = Math.round(al), anq = Math.round(an), W = anq * 2 + 8;
       pegaL(ctx, hornea(`sp|${hq}|${alq}|${anq}|${p.c}`, W, hq + 4, W / 2, hq + 1, (Lq, ox, oy) => { for (let k = 0; k < hq; k++) { const v = k / alq, w = Math.round(anq * (v < 0.82 ? 1 - v * 0.15 : (1 - v) * 4.7)), x0 = ox, y = oy - k;
         if (w <= 0) continue; Lq.r(x0 - w - 1, y, 1, 1, p.o, 0.9); Lq.r(x0 + w, y, 1, 1, p.o, 0.9);
         Lq.r(x0 - w, y, Math.max(1, Math.round(w * 0.5)), 1, p.l, 0.2); Lq.r(x0 - Math.round(w * 0.5), y, Math.round(w * 0.9), 1, p.c, 0.18); Lq.r(x0 + Math.round(w * 0.4), y, Math.max(1, w - Math.round(w * 0.4)), 1, p.e, 0.3);
         Lq.r(x0 - w, y, 1, 1, p.l, 0.9); if ((k + anq) % 9 === 0) Lq.r(x0 - w, y, w * 2, 1, p.c, 0.3); }
-        Lq.r(ox - anq - 2, oy, anq * 2 + 4, 2, p.l, 0.7); }), mx, my, a);
+        Lq.r(ox - anq - 2, oy, anq * 2 + 4, 2, p.l, 0.7); }), mx, my, a * (bajo ? 0.75 : 1));
+      if (bajo) { for (let i = 0; i < 5; i++) { const dx = Math.round((i / 4 - 0.5) * an * 1.7), alto = Math.round(h * (0.35 + 0.5 * hsh(f.sem, i)) * cre); cristal(L, mx + dx, my - Math.round(h * 0.55), alto, 2, p, a, (i - 2) * 0.12); } } // (el canto mellado de cristales)
       for (let i = 0; i < 3; i++) { const dx = (hsh(f.sem, i) - 0.5) * an * 1.4, dy = hsh(i, f.sem) * h * 0.9, tw = Math.sin(j.t * 7 + i * 2) > 0.6; if (tw) { L.r(mx + dx - 2, my - dy, 5, 1, p.l, a); L.r(mx + dx, my - dy - 2, 1, 5, p.l, a); } }
       L.pinta(ctx); break; }
     case 'charco': { // el charco de magma: naranja vivo que se enfría a costra negra con grietas rojas
@@ -686,7 +701,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
         for (let k = 0; k < 4; k++) { const an2 = an - k * 0.08, r2 = rr + k * 5; L.r(px + Math.cos(an2) * r2 - 1, cy + Math.sin(an2) * r2 * 0.72 - 1, k ? 2 : 3, 2, k === 0 ? '#120408' : k < 3 ? c : '#3a1430', (0.45 + 0.55 * v) * fin * (1 - k * 0.14));
           if (!k) L.r(px + Math.cos(an2) * r2, cy + Math.sin(an2) * r2 * 0.72 - 1, 2, 1, c, (0.45 + 0.55 * v) * fin); } } L.pinta(ctx); }
       // la corona de fuego negro (horneada por radio y uno de 8 cuadros) y el disco apagado con su canto rojo de eclipse
-      pegaL(ctx, coronaNegra(R0, (tic >> 1) % 4 * 2), px, cy, Math.min(1, fin * 1.4));
+      pegaL(ctx, coronaNegra(R0, (tic >> 1) % 4 * 2, vivo3b('sol_negro') && !(window as any).__solNegroViejo), px, cy, Math.min(1, fin * 1.4));
       break; }
     case 'estatica': { // el piso que chisporrotea: un aro quebrado que se abre, con los dientes que cambian 24 veces por segundo
       const e = 1 - (1 - u) ** 2.5, r = f.r * (0.15 + 0.85 * e), a = Math.min(1, (1 - u) ** 0.6 * 1.2), tic = Math.floor(j.t * 24);
@@ -736,7 +751,7 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
     cs.forEach((el, i) => { const an = t * 2.4 + (i / cs.length) * 6.2832, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) return; const p = palElem(el), x = Math.round(hx + Math.cos(an) * 17), y = Math.round(hy - cab * 0.55 + sy * 6 + Math.sin(t * 3 + i) * 1.5);
       gema(L, x, y, p, 1); }); L.pinta(ctx); } });
   // la armadura de escarcha: tres astillas de hielo que dan vueltas a la altura del pecho mientras dura
-  if (h.buffs?.armadura_escarcha) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 1, lado }, prof: pr + lado * 0.32, draw: () => {
+  if (h.buffs?.armadura_escarcha && !poderes3b()) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 1, lado }, prof: pr + lado * 0.32, draw: () => {
     for (let i = 0; i < 3; i++) { const an = -t * 1.5 + (i / 3) * 6.2832, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; const tg = Math.atan2(Math.cos(an) * 0.4, -Math.sin(an));
       pega(ctx, spriteGira('astilla', tg, 1.5, PAL.hielo), hx + Math.cos(an) * 26, hy - cab * 0.45 + sy * 10, 0.95); } } });
   // la nube de la Tempestad sobre la cabeza (segunda pasada: con volumen, el borde que rueda, relámpagos adentro y la lluvia debajo)
@@ -914,7 +929,7 @@ export function lucesArcanista(j: Juego, aP: AP): { x: number; y: number; h: num
   for (const f of fxs) { if (f.t < 0) continue; const u = f.t / f.d, [px, py] = aP(f.x, f.y);
     if (f.k === 'llamas') out.push({ x: px, y: py, h: 16, r: 50 + f.r * 30, c: f.p.rgb, k: 0.4 * (u > 0.75 ? (1 - u) / 0.25 : 1) });
     else if (f.k === 'estallido' && !f.m) out.push({ x: px, y: py, h: f.z, r: 40 + 24 * f.s, c: f.p.rgb, k: 0.32 * (1 - u) });
-    else if (f.k === 'solNegro') { if (vieja2()) out.push({ x: px, y: py, h: 120, r: 180, c: [255, 90, 40], k: 0.5 * u }); else out.push({ x: px, y: py, h: 60, r: 150, c: [150, 50, 120], k: 0.28 * Math.min(1, f.t / 0.34) }); }
+    else if (f.k === 'solNegro') { if (vieja2()) out.push({ x: px, y: py, h: 120, r: 180, c: [255, 90, 40], k: 0.5 * u }); else if (!vivo3b('sol_negro') || (window as any).__solNegroViejo) out.push({ x: px, y: py, h: 60, r: 150, c: [150, 50, 120], k: 0.28 * Math.min(1, f.t / 0.34) }); } // (13 dic: el lavado rosa del Sol negro no va)
     else if (f.k === 'astro') { const q = Math.min(1, f.t / f.d) ** 1.5; out.push({ x: px + 100 * (1 - q), y: py, h: 250 * (1 - q), r: 70, c: PAL.fuego.rgb, k: 0.35 }); }
     else if (f.k === 'reventon') out.push({ x: px, y: py, h: f.z, r: 60 + 30 * f.s, c: f.p.rgb, k: 0.4 * Math.max(0, 1 - f.t / 0.6) });
     else if (f.k === 'charco' && f.t < f.d * 0.5) out.push({ x: px, y: py, h: 6, r: 40, c: PAL.magma.rgb, k: 0.4 * (1 - f.t / (f.d * 0.5)) });

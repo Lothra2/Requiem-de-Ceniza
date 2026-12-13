@@ -84,6 +84,21 @@ Va en paralelo con las fases 1 y 2, otro agente, porque es otro problema: no es 
 - Comparar cuadro a cuadro con videos de referencia de Diablo 2 que tú elijas. Yo no puedo ver Diablo 2 corriendo; tú me pasas los clips o capturas.
 - Lo que no se puede medir en la nube: **la fluidez en tu PC**. Necesito tu "Enviar informe" jugando, si no esta parte va a ciegas.
 
+
+## Fase 3b: poderes, auras y pasivas que se vean de otro nivel
+
+Rick (13 dic): "en los poderes pasivos o auras también debería ser mejor cómo se ven". Lo mismo para todo lo que lanza el héroe.
+
+- **Auditoría primero.** Láminas de cada aura, cada mejora, cada pasiva visible y cada poder de las 8 clases, en el juego (t760, t975, t970). Tienen que estar sobre el héroe B rehecho, de día y de noche, a 720 y a 1080.
+- **Nota de 1 a 5 de un revisor ciego** en cuatro cosas:
+  - que se lea qué es;
+  - que tenga materia propia (no un aro genérico);
+  - que no tape al héroe ni lave la pantalla;
+  - que se sienta de un juego premium.
+- **Ranking por uso.** Lo que se ve todo el tiempo va primero: las auras del templario, las mejoras, las formas, las invocaciones y el golpe básico con cada elemento.
+- **Rehacer lo peor**, con referencias de Higgsfield cuando ayude: un cuadro de concepto por familia de efecto (aura sagrada, escarcha, sangre, hueso, naturaleza, rayo, fuego, veneno). Se pasa a pixel por código, en `render/presencias.ts`, `poderes_vivos.ts` y `tajos.ts`, siempre con su bandera.
+- **Revisión.** Antes y ahora en cámara lenta y a velocidad real (t975), con el blanco medido (t996_blanco) y el costo por cuadro (t971). Pasan t223 y t760 de cada clase.
+
 ## Fase 4: el HUD con Higgsfield
 
 Honesto: pegar una imagen de IA como HUD se ve mal. No calza con el pixel ni con la escala, se ve borrosa a 1080 y no se puede animar (vida que baja, grietas, la Marca que late). Lo que sí sirve:

@@ -27,7 +27,7 @@ import { Sonido } from '../audio/sonido';
 import { Lote, aro, grietasDe, pintaGrietas, aura, pega, mezcla, type Pal, type Grieta } from './templario';
 import { manoAhora } from './peso_poder';
 import { HABILIDADES } from '../datos/clases';
-import { poderes3b } from './poderes3b';
+import { poderes3b, vivo3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -216,7 +216,7 @@ const angPant = (vx: number, vy: number) => Math.atan2((vx + vy) / 2, vx - vy);
 let ev0: { ux?: number; uy?: number } = {};
 function pegaFlecha(j: Juego, m: any, x: number, y: number, z: number, ang: number, tipo: string, fuerte: boolean, clavar = true) {
   const T = TIPOS[tipo], p = tipo === 'ignea' || tipo === 'cometa' ? PAL.fuego : tipo === 'helada' ? PAL.hielo : tipo === 'rastro' || tipo === 'certera' ? PAL.oro : PAL.acero, ux = Math.cos(ang), uy = Math.sin(ang);
-  const certera3b = tipo === 'certera' && poderes3b(); // (13 dic, segunda vuelta: la certera sin el sol de rayos ni el aro del piso)
+  const certera3b = tipo === 'certera' && vivo3b('flecha_certera'); // (13 dic, segunda vuelta: la certera sin el sol de rayos ni el aro del piso)
   if (!certera3b) fx({ k: 'impacto', x, y, z, d: 0.22 + (fuerte ? 0.06 : 0), s: (fuerte ? 1.6 : 1.3) * (tipo === 'certera' ? 1.15 : 1), p });
   if (tipo !== 'basica' && tipo !== 'abanico' && !certera3b) fx({ k: 'onda', x, y, d: 0.28, r: tipo === 'certera' ? 0.9 : 0.7, p, s: 1.2 });
   chispas(x, y, z, fuerte ? 7 : 4, tipo === 'helada' ? C_HIELO : tipo === 'ignea' ? C_FUEGO : C_MADERA, 1.2, 3, ux - uy * 0.0, uy, 2.4, 80, 1, 0.25, 0.5);
@@ -240,7 +240,7 @@ export function golpeCazadora(ev: any): boolean {
   switch (hab) {
     case 'flecha_certera': case 'flecha_rastro': case 'andanada': {
       pegaFlecha(j, m, x, y, z, ang, tipoDe(hab), fuerte);
-      if (hab === 'flecha_certera' && poderes3b()) return true; // (13 dic, segunda vuelta: sin el sol de rayos ni el aro; el impacto puntual es de render/poderes3b.ts)
+      if (hab === 'flecha_certera' && vivo3b('flecha_certera')) return true; // (13 dic, segunda vuelta: sin el sol de rayos ni el aro; el impacto puntual es de render/poderes3b.ts)
       if (hab === 'flecha_certera' && fuerte) fx({ k: 'onda', x, y, d: 0.25, r: 0.6, p: PAL.oro });
       if (hab === 'flecha_rastro' && m) ponerMira(m, 0);
       // (a la escala del juego se leían finas: el golpe de la de poder se abre grande, con su estrella y su onda en el piso)

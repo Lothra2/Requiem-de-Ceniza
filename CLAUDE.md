@@ -6294,3 +6294,17 @@ vuelve a todo lo de antes** (y `__solNegroViejo` al fuego del Sol negro de 2,8 c
   Láminas en `/tmp/requiem-pruebas/fase3b/revision` (las de la primera vuelta en `revision.v1`). Blanco: el peor cuadro no sube
   salvo el muro de fuego de día en el blanco (0,0 a 0,8 %, chispas). Costo (t971): con mucho ruido en la nube (el mismo par da ±20 ms),
   sin una suba que se repita.
+- **Tercera vuelta (13 dic)**: la revisión a ciegas no aprobó ninguno. Un intento por poder. Quedan: **Sol negro** (el disco sin la corona
+  de lenguas, `coronaNegra(..., sinRayos)`; sin el doble aro de impactoAstro, sin el lavado rosa de su luz y sin las púas: un aro
+  bajo de fuego de Doom negro alrededor del cráter, `anilloFuego` en fuego_especial.ts), **muro de fuego** (el cerco es fuego de
+  Doom de verdad: dos grillas de celdas de 2, la mitad de atrás detrás de lo de adentro y la de adelante delante, bajo, con su alfa
+  sin sumar, fuente rota a tramos), **armadura de hueso** (placas de hueso con volumen a la altura del pecho; sin el sello morado
+  de presencias.ts), **armadura de escarcha** (sin la neblina de `hieloQueda` ni la nova al pedirla, y el que pega y se congela ya no
+  lleva bloques), **estocada** (sin la neblina: su luz y su horneado fuera), **virote perforante** (sin la estrella ni los rayos de
+  `clavar`, la sangre en gotas de pixel con cola y tonos oscuros) y **virote de lastre** (sin el peine de rayos de `clavar`).
+  `fuera3b(hab)` en poderes3b.ts junta lo genérico que tapaba: el horneado (poderes_vivos.ts), el estallido y los aros de los pies de
+  energia.ts y su luz (luces.ts, también la de las áreas). Lo que nace cuando un área cae sale sin `hab`: `etiquetar3b` se lo pone.
+  **Vuelven a lo de antes** (`APAGADOS`): ráfaga de golpes, espiral de huesos y flecha certera (sus intentos de v3 no se leían
+  mejor). Ojo: en energia.ts el berserker y la cazadora tocaban `anillos[anillos.length - 1]` dando por hecho que se había puesto
+  uno; con el aro salteado se rompía (ya se mira). Flojo: el Sol negro conserva dos aros naranjas a los pies mientras cae (salen de
+  energia.ts, con `__sinEnergia` se van, y no encontré cuál); las placas de hueso son chicas; el congelado del Manto se ve gris.

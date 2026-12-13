@@ -171,7 +171,7 @@ export function seguirSuelo(j: Juego, dt: number) {
   cuadro++; vivosCuerpo = 0;
   const vistas = new Set<object>();
   for (const a of j.areas as any[]) {
-    if (!a.efecto || !QUEDA_ARDIENDO.test(a.efecto) || a.radio < 0.8 || (a.hab === 'sol_negro' && (globalThis as any).__poderes3bOn?.() && !(window as any).__solNegroViejo)) continue; // (`sinCharco`: el Sol negro de render/poderes3b deja su corona, no el charco)
+    if (!a.efecto || !QUEDA_ARDIENDO.test(a.efecto) || a.radio < 0.8 || ((a.hab === 'sol_negro' || a.hab === 'muro_fuego') && (globalThis as any).__poderes3bOn?.() && !(window as any).__solNegroViejo)) continue; // (`sinCharco`: el Sol negro de render/poderes3b deja su corona, no el charco)
     vistas.add(a); if (!areasFuego.has(a)) areasFuego.set(a, { x: a.x, y: a.y, radio: a.radio, frio: a.efecto === 'llanto_animas' });
     const d = areasFuego.get(a)!; d.pal = a.paletaFuego; d.tapa = !!a.tapaFuego; // (se leen en cada cuadro: quien los pone puede correr después)
   }
@@ -204,7 +204,7 @@ export function dibujarSuelo(ctx: CanvasRenderingContext2D, aPant: (x: number, y
 }
 /** El piso que sigue ardiendo, como piezas del orden de pintado: las llamas son altas y antes iban debajo de todo (las tapaba lo de atrás). */
 export function itemsSuelo(ctx: CanvasRenderingContext2D, aPant: (x: number, y: number) => [number, number], dt: number): { prof: number; draw: () => void; ax: number; ay: number }[] {
-  return charcos.map((c) => ({ prof: c.x + c.y + 0.04, ax: c.x, ay: c.y, draw: () => { const [px, py] = aPant(c.x, c.y); avanzar(c.s, dt); const w = c.s.f.w * c.s.celda, h = c.s.f.h * c.s.celda; pintarEn(ctx, c.s, px - w / 2, py + c.rpx / 4 - h, 1, Math.min(1, (c.dura + 1.5 - c.t) / 1), c.tapa); } }));
+  return [...itemsAnillos(ctx, aPant, dt), ...charcos.map((c) => ({ prof: c.x + c.y + 0.04, ax: c.x, ay: c.y, draw: () => { const [px, py] = aPant(c.x, c.y); avanzar(c.s, dt); const w = c.s.f.w * c.s.celda, h = c.s.f.h * c.s.celda; pintarEn(ctx, c.s, px - w / 2, py + c.rpx / 4 - h, 1, Math.min(1, (c.dura + 1.5 - c.t) / 1), c.tapa); } }))];
 }
 /** Luces de los charcos para luces.ts. */
 export function lucesSuelo(aPant: (x: number, y: number) => [number, number]) {
@@ -340,5 +340,31 @@ export function bolaFuego(ctx: CanvasRenderingContext2D, clave: object, seg: num
 }
 
 /** Apaga de una vez todo el piso que arde (para las pruebas: cada poder de la auditoría empieza limpio). */
-export function apagarSuelos() { charcos.length = 0; areasFuego.clear(); }
+export function apagarSuelos() { charcos.length = 0; areasFuego.clear(); anillosF.length = 0; }
+
+// ------------------------------------------------------------------ (13 dic, tercera vuelta) el cerco de fuego de Doom
+// Un aro de fuego bajo sobre el piso (el Cerco de llamas, la corona del Sol negro): dos grillas, la mitad de atrás (va detrás de
+// lo que está adentro) y la de adelante (va delante, pero queda más abajo en pantalla que los pies de lo de adentro). Celdas de
+// 2 puntos, la llama con su alfa (sin sumar: no lava) y la fuente rota a tramos, así no hay dos lenguas iguales.
+interface AnilloF { atras: Suelto; frente: Suelto; x: number; y: number; ox: number; oy: number; t: number; dura: number; apagado: boolean; radio: number }
+const anillosF: AnilloF[] = [];
+export function anilloFuego(x: number, y: number, radio: number, dura: number, paleta: D.NombrePaleta = 'infierno', altoPx = 16) {
+  if (anillosF.length >= (E.tactil ? 2 : 4)) anillosF.shift();
+  const c = 2, rx = radio * 22.6, ry = radio * 11.3, hL = Math.ceil(altoPx / c), w = Math.ceil((2 * rx) / c) + 8, h = Math.ceil((2 * ry) / c) + hL + 8;
+  const cx = w / 2, cy = h - 4 - ry / c, sem = Math.floor(x * 31 + y * 17);
+  const mk = (lado: number) => { const fuente = new Float32Array(w * h), n = Math.round(rx * 1.6);
+    for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832, s = Math.sin(an); if ((s >= 0 ? 1 : -1) !== lado) continue;
+      const gx = Math.round(cx + Math.cos(an) * (rx / c)), gy = Math.round(cy + s * (ry / c)); if (gx < 1 || gy < 1 || gx >= w - 1 || gy >= h - 1) continue;
+      const v = 0.55 + 0.45 * Math.abs(Math.sin(i * 0.7 + sem)); fuente[gy * w + gx] = Math.max(fuente[gy * w + gx], v); fuente[gy * w + gx + 1] = Math.max(fuente[gy * w + gx + 1], v * 0.8); }
+    return suelto({ ancho: w, alto: h, forma: { tipo: 'mapa', fuente }, paleta, decay: D.decayPara(hL / h, h), humo: 0.15, turbulencia: 0.55, ruido: 0.75, tramo: 3, brillo: 1.3, pegada: 0.7, semilla: sem + lado, margen: 0 }, c); };
+  anillosF.push({ atras: mk(-1), frente: mk(1), x, y, ox: cx * c, oy: cy * c, t: 0, dura, apagado: false, radio });
+}
+function itemsAnillos(ctx: CanvasRenderingContext2D, aPant: (x: number, y: number) => [number, number], dt: number) {
+  const out: { prof: number; draw: () => void; ax: number; ay: number }[] = [];
+  for (let i = anillosF.length - 1; i >= 0; i--) { const a = anillosF[i]; a.t += dt; if (!a.apagado && a.t > a.dura) { D.apagar(a.atras.f); D.apagar(a.frente.f); a.apagado = true; } if (a.t > a.dura + 1.2) anillosF.splice(i, 1); }
+  for (const a of anillosF) { const al = Math.min(1, (a.dura + 1.2 - a.t) / 1);
+    for (const [s, prof] of [[a.atras, a.x + a.y - a.radio * 0.9], [a.frente, a.x + a.y + a.radio * 0.9]] as [Suelto, number][])
+      out.push({ prof, ax: a.x, ay: a.y, draw: () => { const [px, py] = aPant(a.x, a.y); avanzar(s, dt); pintarEn(ctx, s, Math.round(px - a.ox), Math.round(py - a.oy), 1, al, true); } }); }
+  return out;
+}
 (window as any).__apagarSuelos = apagarSuelos;

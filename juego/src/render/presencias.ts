@@ -335,6 +335,7 @@ function estallidoBuff(j: Juego, est: EstBuff, id: string) {
   // (los del templario tienen su golpe propio en render/templario.ts: el haz blanco de 'luz' lavaba al héroe)
   if (templarioVivo() && /^(aura_avivada|juramento_renovado|rezo_alivio|egida_alba)$/.test(id)) return;
   if (arcanistaViva() && id === 'armadura_escarcha') return; // (su cristal y su nova son de render/arcanista.ts)
+  if (id === 'armadura_hueso' && poderes3b()) return; // (13 dic, tercera vuelta: el sello morado lavaba el cuerpo; las placas son de render/poderes3b.ts)
   switch (est.burst) {
     case 'grito': anilloPiso(x, y, { d: 0.45, r0: 0.4, r1: 3, c: p.rgb, g: 3, a: 0.75 }); anilloPiso(x, y, { d: 0.6, r0: 0.2, r1: 2.2, c: p.rgb, g: 2, a: 0.5, t: -0.1 });
       mk({ k: 'rayos', x, y, d: 0.35, p, r: 1, z: 46 }); V.polvo(x, y, 6, '#8a7a62', 5, 10, 2.2); break;

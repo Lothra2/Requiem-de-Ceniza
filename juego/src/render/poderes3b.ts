@@ -26,8 +26,18 @@ const W = () => window as any;
 export const poderes3b = () => { const w = W(); return !w.__poderes3bViejo && !w.__sinPoderesVivos && !w.__sinMateria; };
 // (13 dic, segunda vuelta) los que en la revisión a ciegas no quedaron claramente mejor que el antes vuelven a lo de antes:
 // la ráfaga de golpes, el virote de lastre y la espiral de huesos (sus piezas de v2 quedan detrás de `__apagados3bNo` para mirarlas)
-const APAGADOS = new Set(['rafaga_golpes', 'virote_lastre', 'espiral_huesos']);
+const APAGADOS = new Set<string>(['rafaga_golpes', 'espiral_huesos', 'flecha_certera']); // (tercera vuelta: la ráfaga, la espiral y la flecha, con su intento nuevo, no quedaron claramente mejor: vuelven a lo de antes)
 export const vivo3b = (id: string) => poderes3b() && (!APAGADOS.has(id) || !!W().__apagados3bNo);
+// (tercera vuelta) lo genérico que tapaba estos poderes: el efecto horneado, su estallido de energia.ts (aro y fogonazo) y su luz
+// (los lavados rosa y morado, la neblina a los pies). Lo miran poderes_vivos.ts, energia.ts y luces.ts.
+const FUERA = new Set(['sol_negro', 'muro_fuego', 'armadura_hueso', 'armadura_escarcha', 'estocada', 'flecha_certera', 'virote_perforante', 'virote_lastre', 'rafaga_golpes', 'espiral_huesos']);
+export const fuera3b = (hab: string | undefined) => !!hab && FUERA.has(hab) && vivo3b(hab);
+(globalThis as any).__fuera3b = fuera3b;
+/** Lo que nace cuando un área cae (el Sol negro al pegar, el Cerco) sale sin `hab`: se le pone el de su área para que lo de arriba lo vea. */
+export function etiquetar3b(j: Juego) {
+  if (!poderes3b()) return; const as = (j.areas as any[]).filter((a) => fuera3b(a.hab)); if (!as.length) return;
+  for (const e of j.efectos as any[]) if (!e.hab && e.t < 0.2) for (const a of as) if (Math.hypot(e.x - a.x, e.y - a.y) < (a.radio ?? 2) + 0.5) { e.hab = a.hab; break; } }
+(globalThis as any).__etiquetar3b = etiquetar3b;
 const KT = () => (E.tactil ? 0.5 : 1);
 const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a);
 const luz = () => 0.55 + 0.45 * nochePfx(); // (de día lo que se suma baja: nada lava la pantalla)
@@ -48,7 +58,7 @@ type Pal = string[];
 interface F { k: string; x: number; y: number; z: number; t: number; d: number; ux: number; uy: number; s: number; sem: number; p: Pal; x2?: number; y2?: number; n?: number; ruta?: number[][] }
 const fxs: F[] = [];
 const TOPE = () => (E.tactil ? 36 : 80);
-const TOPE_K: Record<string, number> = { puno: 5, estrella: 14, onda: 10, clavada: 8, dientes: 6, choque: 6, sangreSale: 8, helice: 6, chispas: 8 };
+const TOPE_K: Record<string, number> = { puno: 5, estrella: 14, onda: 10, clavada: 8, dientes: 6, choque: 6, sangreSale: 8, helice: 6, chispas: 8, puno3: 10, vortice: 4, clavo: 6, rastro: 6 };
 let nRaf = 0, golpeoAnt = false;
 const cercano = (j: Juego, x: number, y: number) => { let b: any = null, d = 0.6; for (const m of j.monstruos as any[]) { if (m.muerto) continue; const e = Math.hypot(m.x - x, m.y - y); if (e < d) { d = e; b = m; } } return b; };
 function fx(f: Partial<F> & { k: string; x: number; y: number; d: number; p: Pal }) { if (fxs.length >= TOPE()) fxs.shift(); const tk = TOPE_K[f.k]; if (tk && fxs.reduce((n, q) => n + (q.k === f.k ? 1 : 0), 0) >= (E.tactil ? Math.ceil(tk / 2) : tk)) return; fxs.push({ z: 20, t: 0, ux: 1, uy: 0, s: 1, sem: Math.floor(R() * 1e6), ...f } as F); }
@@ -58,16 +68,17 @@ const hist = new WeakMap<object, number[][]>(); // (las últimas posiciones de c
 const nuevos = new WeakSet<object>();
 const histHeroe: number[][] = []; let saltoAnt = '';
 const ESTELA: Record<string, { p: Pal; ancho: number; largo: number }> = {
-  flecha_certera: { p: C.oro, ancho: 2, largo: 12 }, virote_perforante: { p: C.acero, ancho: 2, largo: 12 }, virote_lastre: { p: C.tierra, ancho: 3, largo: 8 },
+  flecha_certera: { p: C.oro, ancho: 2, largo: 30 }, virote_perforante: { p: C.acero, ancho: 2, largo: 12 }, virote_lastre: { p: C.tierra, ancho: 3, largo: 8 },
   espiral_huesos: { p: C.alma, ancho: 3, largo: 40 },
 };
 let jRef: Juego | null = null;
-const vivasEsp = new Set<object>();
+const vivasEsp = new Set<object>(), vivasFl = new Set<object>();
 const zEsp = () => (W().__modoAnim === 'b' ? 40 : 32);
 
 /** Una vez por cuadro, antes de que los módulos de cada clase consuman los golpes (mira `golpesPoder` sin vaciarlo). */
 export function seguir3b(j: Juego, dt: number, gp: any[] | undefined) {
   L ??= new Lote();
+  etiquetar3b(j);
   jRef = j;
   if (!poderes3b()) { fxs.length = 0; return; }
   for (let i = fxs.length - 1; i >= 0; i--) { fxs[i].t += dt; if (fxs[i].t >= fxs[i].d) fxs.splice(i, 1); }
@@ -76,7 +87,10 @@ export function seguir3b(j: Juego, dt: number, gp: any[] | undefined) {
   for (const p of j.proyectiles as any[]) { const id = p.hab?.id as string | undefined; if (!id || !ESTELA[id] || !p.deHeroe || !vivo3b(id)) continue;
     let v = hist.get(p); if (!v) { v = []; hist.set(p, v); if (!nuevos.has(p)) { nuevos.add(p); const ex = Math.hypot(p.vx, p.vy) || 1; fx({ k: 'suelta', x: p.x, y: p.y, z: p.z ?? 20, d: 0.16, ux: p.vx / ex, uy: p.vy / ex, p: ESTELA[id].p, s: id === 'virote_lastre' ? 1.3 : 1 }); } }
     if (id === 'espiral_huesos') { if (!v.length) v.push([h.x, h.y, zEsp()]); vivasEsp.add(p); }
+    if (id === 'flecha_certera') vivasFl.add(p);
     v.push([p.x, p.y, id === 'espiral_huesos' ? zEsp() : p.z ?? 20]); if (v.length > ESTELA[id].largo) v.shift(); }
+  // (tercera vuelta) la flecha que llegó deja su estela dorada unos cuadros
+  if (vivasFl.size) for (const p of [...vivasFl]) if (!(j.proyectiles as any[]).includes(p)) { vivasFl.delete(p); const v = hist.get(p); if (v && v.length > 1) fx({ k: 'rastro', x: v[v.length - 1][0], y: v[v.length - 1][1], d: 0.42, p: C.oro, ruta: [[h.x, h.y, v[0][2]], ...v] }); }
   // (v2) la vértebra que llegó deja su hélice entera del héroe al blanco: las esquirlas siguen girando y se deshacen desde atrás
   if (vivasEsp.size) for (const p of [...vivasEsp]) if (!(j.proyectiles as any[]).includes(p)) { vivasEsp.delete(p); const v = hist.get(p); if (v && v.length > 1) fx({ k: 'helice', x: v[v.length - 1][0], y: v[v.length - 1][1], d: 0.42, p: C.hueso, ruta: v.slice(), n: 1 }); }
   // la patada voladora: la pierna deja su arco mientras dura el salto
@@ -93,17 +107,14 @@ function golpe(j: Juego, ev: any) {
   if (!vivo3b(ev.hab)) return;
   const hab = ev.hab as string, x = ev.x, y = ev.y, z = Math.min(48, (ev.alto ?? 30) * (W().__modoAnim === 'b' ? 1.25 : 1)), ux = ev.ux ?? 1, uy = ev.uy ?? 0, fuerte = ev.crit || ev.mata;
   switch (hab) {
-    case 'flecha_certera': fx({ k: 'estrella', x, y, z, d: 0.1, p: C.oro, s: fuerte ? 0.6 : 0.5, ux, uy }); fx({ k: 'chispas', x, y, z, d: 0.22, p: C.oro, ux, uy, s: 0.8 }); break; // (v2: el impacto puntual; la flecha clavada la pone cazadora.ts)
+    case 'flecha_certera': fx({ k: 'clavo', x, y, z, d: 0.3, p: C.oro, ux, uy, s: fuerte ? 1.25 : 1 }); break; // (tercera vuelta: el estallido corto al clavarse; la estela que queda va al morir el proyectil)
     case 'virote_perforante': { const m = cercano(j, x, y); if (m) m.secoT = j.t + 0.3; } fx({ k: 'sangreSale', x: x + ux * 0.35, y: y + uy * 0.35, z, d: 0.7, p: C.acero, ux, uy, s: fuerte ? 1.3 : 1 }); break; // (v2: la salida de cada cuerpo en sangre; la estela recta es la `raya` de alquimista.ts)
-    case 'virote_lastre': { const m = cercano(j, x, y); if (m) m.secoT = j.t + 0.35; fx({ k: 'estrella', x, y, z, d: 0.1, p: C.tierra, s: 0.8, ux, uy }); fx({ k: 'polvoPie', x, y, d: 0.8, p: C.tierra, ux, uy }); fx({ k: 'trozos', x, y, z: 4, d: 0.55, p: C.tierra }); break; } // (v2: golpe seco, sin el blanco del cuerpo)
-    case 'estocada': fx({ k: 'chispas', x: x + ux * 0.4, y: y + uy * 0.4, z, d: 0.24, p: C.acero, ux, uy, s: 1 }); break;
-    case 'rafaga_golpes': fx({ k: 'choque', x, y, z: z * rnd(0.85, 1.05), d: 0.22, p: C.puno, ux, uy, s: (nRaf++ % 2) ? 1 : -1 }); break; // (v2: un choque por golpe, alternando el lado)
+    case 'virote_lastre': { const m = cercano(j, x, y); if (m) m.secoT = j.t + 0.35; fx({ k: 'trozos', x, y, z: 4, d: 0.55, p: C.tierra }); break; } // (sin el peine de rayos de alquimista.ts ni el blanco del cuerpo)
+    case 'estocada': fx({ k: 'chispas', x: x + ux * 0.4, y: y + uy * 0.4, z, d: 0.24, p: C.acero, ux, uy, s: 1 }); for (const mc of j.manchas as any[]) if (!mc.e3 && mc.t < 0.05 && Math.hypot(mc.x - x, mc.y - y) < 2.2) { mc.e3 = 1; mc.color = '#4a0c08'; mc.r *= 0.55; } break; // (el charco casi negro a los pies: chico y de sangre)
+    case 'rafaga_golpes': { const n = E.tactil ? 3 : 4; for (let i = 0; i < n; i++) fx({ k: 'puno3', x, y, z: z * (0.8 + 0.08 * i), d: 0.16, t: -i * 0.045, p: C.puno, ux, uy, s: (nRaf++ % 2 ? 1 : -1) * (0.25 + 0.12 * i) }); break; } // (tercera vuelta: varios puños rápidos, cada uno de otro lado)
     case 'patada_voladora': fx({ k: 'estrella', x, y, z, d: 0.22, p: C.puno, s: 1.4, ux, uy }); fx({ k: 'onda', x, y, d: 0.4, p: C.puno, s: 1.2 }); break;
     case 'dientes_tumba': fx({ k: 'dientes', x, y, z: 0, d: 0.8, p: C.hueso, s: ev.hueso ? 1 : 1.1 }); break;
-    case 'espiral_huesos': { fx({ k: 'estrella', x, y, z, d: 0.16, p: C.alma, s: 0.8, ux, uy }); const h = j.heroe, dd = Math.hypot(x - h.x, y - h.y);
-      // (v2) de cerca la vértebra pega en el mismo cuadro en que nace y no deja camino: la hélice va del héroe al blanco y crece hacia él
-      if (dd < 2.6) { const ruta: number[][] = []; for (let i = 0; i <= 14; i++) { const k = i / 14; ruta.push([h.x + (x - h.x) * k, h.y + (y - h.y) * k, zEsp() + (z - zEsp()) * k + Math.sin(k * Math.PI) * (30 + 14 * R())]); } fx({ k: 'helice', x, y, d: 0.55, p: C.hueso, ruta, n: 0 }); }
-      break; }
+    case 'espiral_huesos': { if (!fxs.some((q) => q.k === 'vortice' && q.t < 0.5 && Math.hypot(q.x - x, q.y - y) < 0.5)) fx({ k: 'vortice', x, y, z, d: 0.95, p: C.hueso, ux, uy }); break; } // (tercera vuelta: los huesos suben en hélice alrededor del blanco)
   }
 }
 
@@ -190,12 +201,45 @@ function dibFx(ctx: CanvasRenderingContext2D, f: F, aP: AP) {
         for (let i = 0; i < 9; i++) { const an = hsh(f.sem, i) * 6.2832, r0 = 3 + v * 8, r1 = r0 + 5 + 6 * hsh(i, f.sem); L.r(px + Math.cos(an) * r0, cy + Math.sin(an) * r0, 1, 1, p[3], ea); L.r(px + Math.cos(an) * r1, cy + Math.sin(an) * r1, 1, 1, p[2], ea * 0.8); L.r(px + Math.cos(an) * (r0 + r1) / 2, cy + Math.sin(an) * (r0 + r1) / 2, 1, 1, p[2], ea * 0.9); }
         if (v < 0.3) L.r(px - 1, cy - 1, 3, 3, p[3], (1 - v / 0.3) * a); }
       L.pinta(ctx); break; }
-    case 'sangreSale': { // (v2) el virote sale por detrás: un chorro de gotas en la dirección del tiro que cae y mancha el piso
-      const [sx, sy] = dirPant(f.ux, f.uy), cy = py - Math.round(f.z), n = Math.round(18 * f.s * KT() + 2);
-      for (let i = 0; i < n; i++) { const an = Math.atan2(sy, sx) + (hsh(f.sem, i) - 0.5) * 0.9, v = 50 + 110 * hsh(i, f.sem + 1), tt = f.t, suelo = py + Math.round((hsh(i, 7) - 0.3) * 6), x = px + Math.cos(an) * v * tt, y0 = cy + Math.sin(an) * v * tt + 260 * tt * tt;
-        if (y0 < suelo) { const w = i % 3 ? 2 : 3; L.r(x - Math.cos(an) * 2, y0, w, 1, '#5a0808', Math.min(1, 1.6 - u)); L.r(x, y0, w, 2, i % 2 ? '#9a1010' : '#c42018', Math.min(1, 1.6 - u)); }
-        else { const xs = px + Math.cos(an) * v * Math.min(tt, 0.5), w = i % 3 ? 2 : 3; L.r(xs - 1, suelo, w, 1, '#5a0a0a', Math.min(0.85, (1 - u) * 1.6)); } }
+    case 'sangreSale': { // (tercera vuelta) el virote sale por detrás: gotas de pixel con su cola, en tonos oscuros y de tamaños distintos, que caen y manchan alargado
+      const [sx, sy] = dirPant(f.ux, f.uy), cy = py - Math.round(f.z), n = Math.round(14 * f.s * KT() + 2), TON = ['#2a0404', '#4a0808', '#6a0c0a', '#8a1410', '#a41c14'];
+      for (let i = 0; i < n; i++) { const an = Math.atan2(sy, sx) + (hsh(f.sem, i) - 0.5) * 0.8, v = 45 + 120 * hsh(i, f.sem + 1), tt = f.t, g = hsh(i, f.sem + 3), tam = g > 0.75 ? 3 : g > 0.35 ? 2 : 1, col = TON[Math.floor(hsh(i, f.sem + 5) * 4.99)];
+        const suelo = py + Math.round((hsh(i, 7) - 0.3) * 6), vy = Math.sin(an) * v + 260 * tt, x = px + Math.cos(an) * v * tt, y0 = cy + Math.sin(an) * v * tt + 260 * tt * tt;
+        if (y0 < suelo) { const dl = Math.hypot(Math.cos(an) * v, vy) || 1, cx = (Math.cos(an) * v) / dl, cyy = vy / dl, ea = Math.min(1, 1.5 - u);
+          L.r(x - 1, y0 - 1, tam + 1, tam + 1, '#140202', ea * 0.6); L.r(x, y0, tam, tam, col, ea); if (tam > 1) L.r(x, y0, 1, 1, '#c8301c', ea * 0.8); // (la cabeza de la gota, con su brillo)
+          for (let k = 1; k <= tam + 1; k++) L.r(x - cx * k * 1.5, y0 - cyy * k * 1.5, 1, 1, col, ea * (1 - k / (tam + 2))); } // (la cola)
+        else { const xs = px + Math.cos(an) * v * Math.min(tt, 0.5), w = tam + 1 + Math.round(g * 3); L.r(xs - (w >> 1), suelo, w, 1, '#3a0606', Math.min(0.85, (1 - u) * 1.6)); if (tam > 1) L.r(xs - (w >> 1) + 1, suelo - 1, Math.max(1, w - 2), 1, '#4a0808', Math.min(0.7, (1 - u) * 1.4)); } }
       L.pinta(ctx); break; }
+    case 'clavo': { // (tercera vuelta) la flecha se clava: un estallido corto de rayos dorados, astillas que saltan y el punto de luz
+      const [sx, sy] = dirPant(f.ux, f.uy), cy = py - Math.round(f.z), e = Math.min(1, f.t / 0.06), ea = Math.max(0, 1 - u * 1.25) * a;
+      if (u < 0.5) for (let i = 0; i < 6; i++) { const an = (i / 6) * 6.2832 + hsh(f.sem, 1), l = (3 + 4 * hsh(i, f.sem)) * e * f.s; for (let k = 2; k <= l + 2; k++) L.r(px + Math.cos(an) * k, cy + Math.sin(an) * k * 0.8, 1, 1, k < 4 ? p[3] : p[2], ea * (1 - (k - 2) / (l + 2))); }
+      for (let i = 0; i < 6; i++) { const an = Math.atan2(-sy, -sx) + (hsh(f.sem, i + 9) - 0.5) * 2.2, v = 40 + 60 * hsh(i, 4), x = px + Math.cos(an) * v * f.t, y = cy + Math.sin(an) * v * f.t + 220 * f.t * f.t; L.r(x, y, 2, 1, i % 2 ? '#8a6038' : '#c8a070', ea); L.r(x + 1, y + 1, 1, 1, '#3a2418', ea * 0.8); }
+      if (u < 0.4) { const k = (1 - u / 0.4) * (0.7 + 0.3 * luz()); L.r(px - 1, cy - 1, 3, 3, p[2], k); L.r(px, cy, 1, 1, p[3], k); }
+      L.pinta(ctx); break; }
+    case 'rastro': { // (tercera vuelta) la estela dorada de la flecha certera que queda unos cuadros y se apaga desde atrás
+      const P = f.ruta!.map(([x, y, z]) => { const [qa, qb] = aP(x, y); return [qa, qb - z]; }); const desde = Math.min(1, u * 1.3);
+      let tot = 0; const lar = [0]; for (let i = 1; i < P.length; i++) { tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); lar.push(tot); }
+      for (let i = 1; i < P.length; i++) { const n = Math.max(1, Math.round((lar[i] - lar[i - 1]) / 1)); for (let q = 0; q < n; q++) { const d = lar[i - 1] + (lar[i] - lar[i - 1]) * (q / n); if (d < tot * desde) continue; const k = d / Math.max(1, tot), x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * (q / n), y = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (q / n), ea = (1 - u) * (0.35 + 0.65 * k);
+        L.r(x, y + 1, 1, 1, p[0], ea * 0.6); L.r(x, y, 1, 1, k > 0.7 ? p[3] : k > 0.35 ? p[2] : p[1], ea); if (k > 0.5 && (Math.round(d) % 5 === 0)) L.r(x, y - 1, 1, 1, p[2], ea * 0.6); } }
+      L.pinta(ctx); break; }
+    case 'puno3': { // (tercera vuelta) uno de los puños rápidos de la ráfaga: llega en un rumbo algo distinto con su estela corta y choca
+      if (f.t < 0) break; const [sx0, sy0] = dirPant(f.ux, f.uy), an = Math.atan2(sy0, sx0) + f.s, sx = Math.cos(an), sy = Math.sin(an), cy = py - Math.round(f.z), lleg = Math.min(1, f.t / 0.05);
+      const fx0 = px - sx * (4 + 18 * (1 - lleg)), fy0 = cy - sy * (3 + 12 * (1 - lleg)), fa = lleg < 1 ? 1 : Math.max(0, 1 - (f.t - 0.05) / 0.11);
+      for (let q = 1; q <= 6; q++) for (const o of [-2, 0, 2]) L.r(fx0 - sx * q * 3 - sy * o, fy0 - sy * q * 3 + sx * o, 2, 1, q < 3 ? p[3] : q < 5 ? p[2] : p[1], fa * (1 - q / 7) * (o ? 0.6 : 1)); // (la estela del puño)
+      L.r(fx0 - 4, fy0 - 3, 8, 7, p[0], fa); L.r(fx0 - 3, fy0 - 2, 6, 5, '#c88458', fa); L.r(fx0 - 3, fy0 - 2, 6, 1, '#f0c090', fa); L.r(fx0 + Math.round(sx * 2) - 1, fy0 - 2, 2, 3, p[2], fa); // (el puño: canto, piel, nudillos y el filo encendido hacia el golpe)
+      if (lleg >= 1 && f.t < 0.11) { const k = 1 - (f.t - 0.05) / 0.06; for (let i = 0; i < 5; i++) { const b = an + (i - 2) * 0.5, r0 = 3, r1 = 7 + 2 * (i % 2); for (let r = r0; r <= r1; r++) L.r(px + Math.cos(b) * r, cy + Math.sin(b) * r, 1, 1, r < 5 ? p[3] : p[2], k); } }
+      L.pinta(ctx); break; }
+    case 'vortice': { // (tercera vuelta) los huesos suben en hélice alrededor del blanco: dos hebras, la estela morada marca la curva entera
+      const cy0 = py, alto = Math.max(44, f.z * 1.8), R1 = 21, R2 = 8, ea = u < 0.75 ? 1 : (1 - u) / 0.25, pos = (tk: number, h2: number) => { const su = Math.min(1, tk / 0.8), an = tk * 7 + h2 * Math.PI; return [px + Math.cos(an) * R1 * (1 - su * 0.3), cy0 - 4 - su * alto + Math.sin(an) * R2, Math.sin(an)]; };
+      for (const fr of [-1, 1]) for (let h2 = 0; h2 < 2; h2++) {
+        // la estela: la curva que ya recorrió la hebra (de 0 a ahora), cada punto con su profundidad
+        const tAhora = Math.min(0.8, f.t); for (let tk = Math.max(0, tAhora - 0.45); tk <= tAhora; tk += 0.008) { const [x, y, sn] = pos(tk, h2); if ((sn >= 0 ? 1 : -1) !== fr) continue; const k = 1 - (tAhora - tk) / 0.45; L.r(x, y, 2, 1, fr > 0 ? (k > 0.6 ? C.alma[3] : C.alma[2]) : C.alma[1], ea * k * (fr > 0 ? 0.9 : 0.55)); }
+        // los huesos de la hebra, uno tras otro sobre la curva
+        for (let i = 0; i < 4; i++) { const tk = Math.min(0.8, f.t) - i * 0.07; if (tk < 0) continue; const [x, y, sn] = pos(tk, h2); if ((sn >= 0 ? 1 : -1) !== fr) continue;
+          if (fr < 0) { L.r(x - 3, y - 1, 7, 3, C.hueso[0], ea * 0.8); L.r(x - 2, y, 5, 1, C.hueso[1], ea * 0.8); continue; }
+          L.r(x - 4, y - 2, 9, 5, C.hueso[0], ea); L.r(x - 3, y - 1, 2, 3, C.hueso[2], ea); L.r(x + 2, y - 1, 2, 3, C.hueso[2], ea); L.r(x - 1, y, 3, 1, C.hueso[2], ea); L.r(x - 3, y - 1, 1, 1, C.hueso[3], ea); L.r(x + 2, y - 1, 1, 1, C.hueso[3], ea); } } // (un huesito con sus dos cabezas)
+      L.pinta(ctx); break; }
+
     case 'polvoPie': { // (v2) el lastre arrastra al blanco: polvo que salta de los pies hacia atrás del empuje y se abre
       const [sx, sy] = dirPant(f.ux, f.uy);
       if (u < 0.45) for (let q = 0; q < 4; q++) { const ea = (1 - u / 0.45) * 0.9, oy = -14 - q * 9, l = 10 + 6 * hsh(q, f.sem); L.r(px - sx * (10 + q * 2) - sx * l, py + oy - sy * (5 + q), Math.max(2, Math.round(l)), 1, p[3], ea); } // (las rayas del empuje, detrás del cuerpo)
@@ -222,7 +266,11 @@ const SPR: Record<string, string[]> = {
   craneo: ['...ooooo...', '..ollllmo..', '.olllllmmo.', 'olllllmmmdo', 'oleeemeeedo', 'oleeemeeedo', 'olllmemmmdo', '.olmmemmdo.', '..olmmmdo..', '..odmdmdo..', '...ooooo...'],
   hueso: ['.oo...........oo.', 'olmo.........omdo', 'ollmooooooooommdo', '.ollllllllmmmmdo.', 'olmdoooooooooomdo', 'olmo.........omdo', '.oo...........oo.'],
 };
-const ORDEN_HUESO = ['costilla', 'vertebra', 'craneo', 'costilla', 'hueso', 'vertebra', 'costilla'];
+const ORDEN_HUESO = ['placa', 'placa2', 'placa', 'placa3', 'placa', 'placa2', 'placa3'];
+// (tercera vuelta) placas de hueso con volumen: canto oscuro, cuatro tonos de la luz a la sombra, la cresta clara y una raja
+SPR.placa = ['..ooooo..', '.ollllmo.', 'olllllmdo', 'ollllmmdo', 'olleemmdo', 'ollllmmdo', 'olmmmmddo', '.olmmddo.', '.olmmddo.', '..olddo..', '...ooo...'];
+SPR.placa2 = ['.ooooo.', 'ollllmo', 'olllmdo', 'ollmmdo', 'olmmmdo', '.olmdo.', '.olmdo.', '..ooo..'];
+SPR.placa3 = ['..oooooo..', '.olllllmo.', 'ollllllmdo', 'olllmmmmdo', 'ollmmmmddo', '.olmmmddo.', '..oooooo..'];
 function pieza(k: string, x: number, y: number, espejo: boolean, atras: boolean, a: number) {
   const g = SPR[k], w = g[0].length, h = g.length, x0 = Math.round(x - w / 2), y0 = Math.round(y - h / 2);
   const col: Record<string, string> = atras ? { o: '#100c08', d: C.hueso[0], m: C.hueso[1], l: '#a8987a', e: '#080604' } : { o: C.hueso[0], d: C.hueso[1], m: C.hueso[2], l: C.hueso[3], e: '#140c08' };
@@ -233,7 +281,7 @@ function hueso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, lado: number) {
   const h = j.heroe, t = j.t, [hx0, hy0] = aP(h.x, h.y), hx = Math.round(hx0), hy = Math.round(hy0), N = E.tactil ? 5 : 7, al = cab(), kd = luz();
   ctx.save(); ctx.imageSmoothingEnabled = false;
   for (let i = 0; i < N; i++) { const an = t * 1.05 + (i / N) * 6.2832, s = Math.sin(an), c = Math.cos(an); if ((s > 0 ? 1 : -1) !== lado) continue;
-    const alto = al * (0.4 + 0.38 * ((i * 0.618) % 1)), cx = hx + c * 31, cy = hy - alto + s * 10 + Math.sin(t * 2 + i) * 1.5, atras = lado < 0;
+    const alto = al * (0.5 + 0.1 * ((i * 0.618) % 1) - 0.05), cx = hx + c * 26, cy = hy - alto + s * 10 + Math.sin(t * 2 + i) * 1.5, atras = lado < 0;
     L.r(Math.round(cx) - 2, hy + Math.round(s * 9), 5, 1, '#0a0806', 0.35 * (atras ? 0.6 : 1)); // (su sombra en el piso, debajo)
     pieza(ORDEN_HUESO[i % ORDEN_HUESO.length], cx, cy, c >= 0, atras, atras ? 0.85 : 1);
     if ((i + Math.floor(t * 3)) % 5 === 0) L.r(cx + (c >= 0 ? -3 : 3), cy - 8 - Math.round((t * 12) % 6), 1, 1, C.alma[3], 0.9 * kd); } // (el alma que se le escapa)

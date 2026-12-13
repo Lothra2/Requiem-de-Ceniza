@@ -47,3 +47,15 @@ lo que dice "druida" y separa la figura del piso oscuro.
 ## Lo que no va en el novato
 
 La cornamenta de ciervo, la capa de corteza con liquen, las bolsas grandes y los amuletos en cantidad. Van con lo que cae.
+
+## Vuelta 2 (revisión ciega: el manto de fieltro, la espalda casco, el verde, la falda contra la arena, el golpe y el conjuro)
+
+- Manto de piel de lobo más cálido y oscuro que la barba (`b_dr_lobo`), con vetas finas de pelo y no manchas, el borde de abajo en
+  mechas finas (`mechas`, `mechaR`, `mechaL`) y el cuello en mechones (`gorguera`); el hombro bajo el manto es de piel (el verde ya no
+  asoma como hombrera).
+- Espalda: el pelo claro en 4 mechones desparejos con sus huecos, y la sombra de la nuca sobre el manto.
+- Túnica gris fría y oscura (`b_dr_lana`) hasta la rodilla, recta (`radio` 0,9), con el ruedo de cuero negro.
+- Bastón: madera torcida en vetas en espiral, dos nudos desparejos con su rama cortada, en un pardo oscuro verdoso.
+- Golpe: de parado sube y baja adelante, hacia el blanco, con el cristal por delante, y la mano corre al tercio de abajo (`desliza`).
+- Conjuro: el pecho gira hacia el blanco (`giroPecho` en hornear_b.cjs); el bastón sigue de pie en la otra mano.
+- Barba: dos trenzas finas a los lados con su atadura.

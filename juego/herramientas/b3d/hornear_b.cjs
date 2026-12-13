@@ -159,7 +159,7 @@ const MOV_HEROE = {
     // a la fuerza quedaba doblado en dos); LANZAR_MONJE_VIEJO=1 lo de antes
     lanzar: process.env.LANZAR_MONJE_VIEJO === '1' ? ['Shield_Dash', 0.0, 1.1] : { claves: [[0, 'R', 0], [4, 'Spell_Simple_Enter', 0.5], [6, 'Spell_Simple_Shoot', 0.22, 'in'], [8, 'Spell_Simple_Shoot', 0.42], [11, 'R', 0]] }, estPorte: { lanzar: { abre: 9, agacha: 7, pecho: 3, cabeza: -6 } },
     herido: { herido: 'Hit_Chest' }, morir: MUERTE.vuela },
-  druida: { porte: { '*': { pecho: 5, abre: 4, cabeza: -12 }, atacar: { giro: 1, giroPecho: 0.6, pecho: 10 }, lanzar: { giro: 1 } },
+  druida: { porte: { '*': { pecho: 5, abre: 4, cabeza: -12 }, atacar: { giro: 1, giroPecho: 0.6, pecho: 10 }, lanzar: { giro: 1, giroPecho: 0.8 } }, // (druida B12, vuelta 2) giroPecho al lanzar: el brazo del conjuro hacia el blanco, no de lado
     // (HB) el báculo en alto, de través, que baja y golpea de frente (el Sword_Attack entero lo abría de piernas en el suelo); el poder
     // con el báculo parado delante (Farm_PlantSeed lo doblaba de espaldas a la cámara)
     quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.31, abajo: 0.41 }, lanzar: { claves: [[0, 'R', 0], [4, 'Spell_Simple_Enter', 0.53], [7, 'Spell_Simple_Shoot', 0.25], [8, 'Spell_Simple_Shoot', 0.4], [11, 'R', 0]] }, // (HB2) erguido, la mano libre que llama y suelta, la cara arriba
@@ -729,7 +729,8 @@ function agarreDe(e, acc, n) {
   // punta al cielo se leía como una antorcha); `VARA_LANZA=0` lo de antes
   // (druida B12) el bastón de madera viva se lleva de pie, apoyado, en todo menos el golpe: ahí el brazo hace el hachazo y el bastón sigue al
   // puño (sale de parado y vuelve). `VARA_LANZA=0` lo de antes
-  if (/baculo/.test(a) && e.heroe && DISENO[e.id]?.arma?.raiz && process.env.VARA_LANZA !== '0') { if (acc === 'atacar') return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return 1 - suave(u / 0.25) * (1 - suave((u - 0.68) / 0.32)); }); if (acc !== 'morir') return Array(n).fill(1); }
+  // (vuelta 2) en el golpe de pie hasta el impacto y sigue al brazo solo alrededor de él (antes pasaba de lado como un remo)
+  if (/baculo/.test(a) && e.heroe && DISENO[e.id]?.arma?.raiz && process.env.VARA_LANZA !== '0') { if (acc === 'atacar') { const uk = (D.anim[e.id]?.atacar?.impacto ?? Math.round(n / 2)) / Math.max(1, n - 1); return Array.from({ length: n }, (_, i) => Math.pow(Math.min(1, Math.abs(i / Math.max(1, n - 1) - uk) / 0.3), 1.3)); } if (acc !== 'morir') return Array(n).fill(1); }
   if (/baculo/.test(a) && /quieto|caminar|correr|herido|gesto/.test(acc) && e.heroe && DISENO[e.id]?.arma?.corta && process.env.VARA_LANZA !== '0') return Array(n).fill(0.85); // y de pie la lleva como en la hoja
   if (/baculo/.test(a) && acc === 'atacar' && e.heroe && DISENO[e.id]?.arma?.corta && process.env.VARA_LANZA !== '0') return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return 0.85 * suave(u / 0.2) * (1 - suave((u - 0.7) / 0.3)); });
   if ((!PULIDO.has(e.id) && !((e.def.cuerpo || {}).hojaAlta && process.env.CAL_B8 !== '1')) || /nada|garras|puno|arco|ballesta/.test(a)) return null; // (B9) hojaAlta: la hoja alzada también en los jefes

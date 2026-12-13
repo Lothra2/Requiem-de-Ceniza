@@ -86,7 +86,7 @@
    "guardaK": 1.5,
    "filoClaro": "b_acero_hoja",
    "hojaB": {
-    "lomo": "b_acero_hoja",
+    "lomo": "b_acero_negro",
     "filo": "b_acero_hoja",
     "guarda": "b_acero_negro",
     "pomo": "b_acero_negro",
@@ -124,7 +124,7 @@
   "figura": {
    "cabeza": 1.08,
    "ancho": 1.08,
-   "pelo": "b_pelo_canoso",
+   "pelo": "b_pelo_oscuro",
    "peloSi": "cu_pelo_castano",
    "barba": "corta",
    "piernas": [
@@ -150,16 +150,22 @@
    "forma": "cruz_pate",
    "mat": "b_rojo_plano",
    "tam": 0.12,
-   "y": 1.31
+   "y": 1.31,
+   "cuello": 0.3,
+   "punta": 0.55,
+   "lados": 1.0,
+   "abajo": 1.1
   },
   "pelo": {
-   "estilo": "corto",
-   "mechones": 26,
-   "tonos": [
-    -0.16,
-    0.18
-   ],
-   "entradas": 0.5
+   "estilo": "rapado",
+   "mat": "b_pelo_oscuro",
+   "canas": "b_pelo_gris",
+   "mechones": 16,
+   "sinRim": true
+  },
+  "emblemaEscudo": {
+   "mat": "b_rojo_plano",
+   "tam": 0.12
   }
  },
  "berserker": {

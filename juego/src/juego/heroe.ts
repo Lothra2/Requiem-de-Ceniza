@@ -422,6 +422,8 @@ export function equipoParaB(h: DatosHeroe): Equipo {
     if (out.izq?.tipo === 'rodela') out.izq = { ...out.izq, tipo: 'escudo_rodela' };
   }
   if (out.cabeza?.icono) out.cabeza = cabezaB(out.cabeza);
+  // (templario B17) el diseño que lo pide (`emblemaEscudo`) pinta su emblema en cualquier escudo que caiga. `__escudoSinEmblema` lo de antes
+  if (dis.emblemaEscudo && out.izq && /escudo/.test(out.izq.tipo ?? '') && out.izq !== dis.izq && out.izq.tipo !== 'escudo_calavera' && !(globalThis as any).__escudoSinEmblema) out.izq = { ...out.izq, emblema: dis.emblemaEscudo };
   // (12 dic) el hierro oxidado del botín (la espada corta, el hacha de mano, el puñal...) en el 3D del B es toda la rampa parda de
   // `hierro_oxido` y la hoja se leía como un palo de madera: va el hierro viejo (gris con lo hondo tibio) y el filo de acero.
   // `__espadaBVieja` lo de antes

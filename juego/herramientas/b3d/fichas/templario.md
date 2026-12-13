@@ -7,7 +7,7 @@ la hoja del nivel 0 del modo Actual (`catalogo/personajes.ts`: malla, tabardo bl
 placas llegan con el equipo que cae, y el pintor del B los pone encima.
 
 ## Silueta en una frase
-Un cruzado de a pie, ancho y sin casco: cara a la vista con barba gris y el pelo corto canoso, cota de malla oscura en los brazos, el
+Un cruzado de a pie, ancho y sin casco: cara a la vista con barba gris y el pelo castaño muy oscuro casi al ras, canoso en las sienes, cota de malla oscura en los brazos, el
 sobreveste blanco sucio con la cruz paté roja grande en el pecho, una capa corta vino a la espalda, el escudo de madera con la cruz al
 costado izquierdo y la espada larga con la punta al piso a la derecha.
 
@@ -31,7 +31,8 @@ costado izquierdo y la espada larga con la punta al piso a la derecha.
 ## Los 4 rasgos que tienen que leerse a escala de juego (45 a 150 puntos de alto)
 1. **La cruz paté roja grande en el pecho**: cuatro brazos que se abren hacia las puntas, rojo plano, con un margen de sobreveste limpio
    (sin manchas) alrededor; el cinto va debajo y no la corta. Se lee como un "+" a 96 puntos.
-2. **La cara a la vista**: barba gris clara bajo la nariz, pelo corto canoso, los ojos hundidos con un punto oscuro (no dos huecos negros).
+2. **La cara a la vista**: a 96 puntos, la piel de la frente, una franja oscura de pelo arriba, dos puntos oscuros de ojos y la barba gris
+   abajo.
 3. **El escudo heater de madera con la misma cruz paté**, al costado izquierdo con la punta abajo.
 4. **La espada larga** con la punta al piso, la hoja clara con su canto, la cruz recta y el pomo de bola oscuros.
 
@@ -71,3 +72,15 @@ Lo que volvía en todas las clases (pelo como casco, espada como listón, mancha
 - `sobretodo.manchas: { cantidad, zona: 'ruedo', mat }`: pocas manchas chicas solo junto a los dientes del ruedo (`b_mancha_ruedo`).
 - El escudo cuelga al costado (`izq.lado` sin abrir, `bajaK` 1,15): medido en los 8 rumbos, la caja del escudo pisa a lo sumo el 1 % de
   la de la cabeza en el quieto (antes 56 % en `o`). La cabeza alzada (`cabeza: -13`).
+
+## Vuelta 7 (13 dic 2026)
+Decisión del coordinador: el pelo gris contra la malla gris y la piel clara se leía como casco. El novato va con el pelo **castaño muy
+oscuro casi al ras** (`b_pelo_oscuro`), canas solo en las sienes y la barba gris.
+- `pelo: { estilo: 'rapado', mat, canas, mechones, sinRim }`: sin casquete; el cuero cabelludo pintado del pelo desde la frente alta con
+  entradas, las sienes canosas, mechones cortos y planos que rompen el contorno, las orejas; sin la contraluz fría en el pelo.
+- Los ojos, puntos oscuros más grandes; la cabeza más alzada al caminar (`cabeza: -20`).
+- `emblema` con `cuello`, `punta`, `lados` y `abajo`: brazos más parejos (0,3 y 0,55 de `tam`) para el "+".
+- `emblemaEscudo: { mat, tam }`: cualquier escudo que caiga lleva la cruz paté pintada (`izq.emblema` en el pintor, `equipoParaB`;
+  `__escudoSinEmblema` lo de antes).
+- La malla sin el moteado de cara: tono parejo y las anillas por punto.
+- `__templarioB17` en la página vuelve a la vuelta 6.

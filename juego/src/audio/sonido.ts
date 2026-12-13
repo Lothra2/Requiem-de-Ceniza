@@ -638,6 +638,19 @@ const viejos = () => !!(globalThis as any).__sonidosReglasViejos;
 const EFECTOS: Record<string, Fx> = {
   // ---------------- los jefes con pelea propia (13 dic 2026, juego/jefes.ts; síntesis propia, la Abadesa Ilvara). Cada aviso suena distinto
   // a un común: más largo, con voz de coro o de campana, y se oye venir.
+  /** El manto de brasa: el aire que se enciende de golpe (un soplo que sube), el fuego que ruge grave y la brasa que chisporrotea. */
+  jefe_manto(o, t, p) {
+    silbido(o, t, 400 * p, 2200 * p, 900 * p, 0.5, 1.2, 0.16, ROSA); golpeSordo(o, t, 120 * p, 55 * p, 0.45, 0.25);
+    { const g = gan(0, o); env(g.gain, t + 0.05, 0.03, 0.3, 1.2); ruido(t + 0.05, t + 1.4, filt('bandpass', 600 * p, 0.8, g), ROSA); }
+    for (let i = 0; i < 10; i++) chasquido(o, t + 0.1 + Math.random() * 1.0, al(2500, 5500) * p, 7, al(0.03, 0.07), 0.01);
+    return 1.5;
+  },
+  /** Los braseros que se apagan: un siseo largo de brasas mojadas y el golpe del aire que se cierra. */
+  jefe_apaga(o, t, p) {
+    silbido(o, t, 5200 * p, 2400 * p, 900 * p, 1.4, 1.6, 0.14, BLANCO); golpeSordo(o, t, 100 * p, 40 * p, 0.4, 0.3);
+    for (let i = 0; i < 14; i++) chasquido(o, t + Math.random() * 1.0, al(2000, 4500) * p, 6, al(0.03, 0.07), 0.012);
+    return 1.6;
+  },
   /** El rosario: cinco cuentas que se encienden y chasquean cada vez más agudas sobre el murmullo grave de un rezo que sube. */
   jefe_rosario_aviso(o, t, p) {
     for (let i = 0; i < 5; i++) { const tt = t + 0.1 + i * 0.17; golpeMetalico(o, tt, (1500 + i * 280) * p, 0.17, 0.08); chasquido(o, tt, (2400 + i * 300) * p, 6, 0.12, 0.015); }

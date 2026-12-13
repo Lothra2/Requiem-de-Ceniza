@@ -11,7 +11,7 @@ base = os.environ.get('DIR', '/tmp/requiem-pruebas/abadesa/frames') + '/' + etq
 sal = sys.argv[2] if len(sys.argv) > 2 else '/tmp/requiem-pruebas/abadesa/revision'
 os.makedirs(sal, exist_ok=True)
 ATAQUES = ['rosario', 'incensario', 'llamada', 'canto', 'brasas', 'barrido', 'salto']
-FASES = ['fase1', 'fase2', 'fase3']
+FASES = ['fase1', 'fase2', 'fase3', 'manto']
 
 
 def cargar(n):

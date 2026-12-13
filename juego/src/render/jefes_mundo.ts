@@ -171,7 +171,7 @@ function marcas(c: CanvasRenderingContext2D, aP: AP, a: Ataque, t: number) {
   for (const mk of a.marcas) {
     if (mk.f === 'sector') { if (a.fase === 'recupera') continue; sector(c, aP, mk, tAv, a.aviso, t, mk.est === 'barrido' && a.fase === 'accion' ? th ?? (mk.a0 as number) : null); continue; }
     if (a.fase === 'recupera' && !mk.hecho) continue;
-    if (a.fase === 'accion' && mk.est === 'nova') { aro(c, aP, mk.x, mk.y, mk.r * cl(a.t / 0.3), '#fff4d8', 1 - cl(a.t / a.accion), 4); continue; }
+    if (a.fase === 'accion' && mk.est === 'nova') { aro(c, aP, mk.x, mk.y, mk.r * cl(a.t / 0.45), '#ff9a40', 0.85 * (1 - cl(a.t / a.accion)), 3); continue; }
     sello(c, aP, mk, tAv, a.aviso, t, mk.hecho ? cl((a.fase === 'accion' ? a.t - mk.cae : a.t + a.accion - mk.cae) / 0.7) : 0);
   }
 }
@@ -215,8 +215,8 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
     c.fillStyle = '#ffd070'; c.fillRect(x, y, Math.round(w * k), h); c.fillStyle = '#fff2c0'; c.fillRect(x, y, Math.round(w * k), 2);
     for (let i = 1; i < 8; i++) { c.fillStyle = '#0a0605'; c.fillRect(x + Math.round((w * i) / 8), y, 1, h); }
     // lo que falta para cortarlo: una raya roja debajo con lo que le quitaron
-    const cortar = Math.min(1, (((a.d.vida0 as number) - m.vida) / m.vidaMax) / 0.032);
-    c.fillStyle = '#0a0605'; c.fillRect(x - 2, y + h + 3, w + 4, 5); c.fillStyle = '#3a0e08'; c.fillRect(x, y + h + 4, w, 3); c.fillStyle = cortar >= 1 ? '#ffffff' : '#ff4a30'; c.fillRect(x, y + h + 4, Math.round(w * cortar), 3);
+    const cortar = Math.min(1, ((a.d.acum as number) / m.vidaMax) / 0.032);
+    c.fillStyle = '#0a0605'; c.fillRect(x - 2, y + h + 3, w + 4, 5); c.fillStyle = '#3a0e08'; c.fillRect(x, y + h + 4, w, 3); c.fillStyle = e.manto > 0 ? '#7a6a58' : cortar >= 1 ? '#ffffff' : '#ff4a30'; c.fillRect(x, y + h + 4, Math.round(w * cortar), 3);
     // las notas que suben
     for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i / 3) % 1; pt(c, px - 18 + i * 18 + Math.sin(u * 6) * 3, y - 6 - u * 22, 3, `rgba(255,224,150,${1 - u})`); }
     c.restore();
@@ -228,6 +228,18 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
     for (const [r, col, al] of [[10, '#ff4a10', 0.4], [7.5, '#ff8a20', 0.75], [5, '#ffd060', 0.95], [2.6, '#fffbe0', 1]] as [number, string, number][]) { c.globalAlpha = al; c.fillStyle = col; const rr = Math.round(r + p * 1.2); for (let y = -rr; y <= rr; y++) { const w = Math.round(Math.sqrt(rr * rr - y * y)); c.fillRect(Math.round(bx) - w, Math.round(by) + y, w * 2 + 1, 1); } }
     for (let i = 0; i < 5; i++) { const u = (t * 1.3 + i * 0.2) % 1; pt(c, bx + Math.sin(i * 5 + t) * 6, by - 8 - u * 24, 2, `rgba(255,${150 + i * 20},60,${1 - u})`); }
     c.restore();
+  }
+  if (e.manto > 0) {
+    // el manto de brasa: una llama que envuelve el cuerpo (lenguas de pixel que suben por la figura) y dos aros a los pies; avisa por qué pega menos
+    const k = cl(Math.min(e.manto / 0.25, (1.5 - e.manto) / 0.15 + 0.2)), h = 110 * esc;
+    c.save();
+    for (let i = 0; i < 26; i++) {
+      const u = (t * 1.6 + i * 0.137) % 1, lado = (i % 2 ? 1 : -1) * (6 + ((i * 7) % 9)) * esc, x = px + lado + Math.sin(t * 6 + i) * 2, y = py - u * h - alto;
+      const tam = 3 + Math.round((1 - u) * 4); c.globalAlpha = 0.9 * k * (1 - u * 0.6);
+      pt(c, x + 1, y + 1, tam, '#0a0605'); pt(c, x, y, tam, u < 0.35 ? '#ffd070' : u < 0.7 ? '#ff8a20' : '#c83410');
+    }
+    c.restore();
+    aro(c, aP, m.x, m.y, 1.4, '#ff9a40', 0.9 * k, 3, t * 0.8, 6); aro(c, aP, m.x, m.y, 1.0, '#ffd070', 0.7 * k, 2, -t, 5);
   }
   if (e.vul > 0 && !m.muerto) {
     // vulnerable: tres estrellas de oro que giran sobre la cabeza y un aro ámbar a los pies que late
@@ -269,6 +281,7 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
   const m = (j as any).kitM as Monstruo | undefined; if (!m || m.muerto || !j.monstruos.includes(m)) return L;
   const e = estadoDe(m); if (!e) return L;
   if (e.pozoK > 0.05) { const [x, y] = aP(e.pozo[0], e.pozo[1]); L.push({ id: 'pozoJefe', x, y, h: 10, r: 230 * e.pozoK, c: [255, 90, 30], k: (0.55 + 0.12 * Math.sin(t * 2.6)) * e.pozoK, sinSombra: true }); }
+  if (e.manto > 0) { const [x, y] = aP(m.x, m.y); L.push({ id: 'manto', x, y: y - 40, h: 40, r: 130, c: [255, 140, 40], k: 0.7, sinSombra: true }); }
   if (e.brasa) { const [x, y] = aP(m.x, m.y); L.push({ id: 'brasaJefe', x: x + 12, y: y - 34, h: 40, r: 150, c: [255, 150, 50], k: 0.8 + 0.15 * Math.sin(t * 7), sinSombra: true }); }
   const a = e.at;
   if (a && (a.fase === 'aviso' || a.fase === 'accion')) {
@@ -281,7 +294,7 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
         const col: [number, number, number] = mk.est === 'incienso' ? [235, 220, 185] : mk.est === 'llamada' ? [170, 110, 255] : mk.est === 'sombra' ? [255, 110, 40] : [255, 140, 50];
         const [x, y] = aP(mk.x, mk.y); L.push({ id: 'sello' + mk.est + mk.x.toFixed(1) + mk.y.toFixed(1), x, y, h: 6, r: mk.r * 30 + 40, c: col, k: 0.35 + 0.5 * (a.fase === 'aviso' ? prog : 1), sinSombra: true });
       } else if (mk.est === 'nova') {
-        const [x, y] = aP(mk.x, mk.y); L.push({ id: 'nova', x, y, h: 30, r: 420, c: [255, 70, 30], k: 0.25 + 0.5 * k, sinSombra: true });
+        const [x, y] = aP(mk.x, mk.y); L.push({ id: 'nova', x, y, h: 30, r: 420, c: [255, 70, 30], k: a.fase === 'accion' ? 0.18 * (1 - Math.min(1, a.t / a.accion)) : 0.15 + 0.3 * k, sinSombra: true });
       } else if (mk.est === 'seguro') {
         for (let i = 0; i < 3; i++) { const an = ((mk.a0 as number) + (mk.a1 as number)) / 2, rr = 3 + i * 3, [x, y] = aP(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr); L.push({ id: 'seguro' + i, x, y, h: 10, r: 120, c: [150, 210, 255], k: 0.7, sinSombra: true }); }
       } else if (mk.est === 'barrido') {

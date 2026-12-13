@@ -150,6 +150,10 @@ export interface Estado {
   banner: { txt: [string, string]; t: number; dur: number; sub?: boolean } | null;
   /** El daño recibido en el segundo en curso (para el tope suave). */
   buc: { t0: number; suma: number };
+  /** El manto de brasa (segundos que le quedan) y la espera antes de poder echarse otro. */
+  manto: number; mantoRef: number;
+  /** La sala con los braseros apagados (fase 2) y dónde humean. */
+  apaga: boolean; zid: string; humean: [number, number][];
   /** Lo que pasó (solo para las pruebas): cómo terminó cada canto. */
   log?: string[];
 }
@@ -243,13 +247,15 @@ const CANTO: AtaqueDef = {
   acerca: (j, m, e) => { const d = dist(m.x, m.y, e.pozo[0], e.pozo[1]); if (d < 3.4) return null; const a = Math.atan2(m.y - e.pozo[1], m.x - e.pozo[0]); return [e.pozo[0] + Math.cos(a) * 2.8, e.pozo[1] + Math.sin(a) * 2.8]; },
   arma: (j, m, e, a) => {
     const sa = sectorSalvo(j, m, e), ancho = Math.PI / 6;
-    a.d.sa = sa; a.d.vida0 = m.vida; a.d.R = 12;
+    a.d.sa = sa; a.d.vida0 = m.vida; a.d.ult = m.vida; a.d.acum = 0; a.d.R = 12;
     a.marcas.push({ f: 'disco', est: 'nova', x: m.x, y: m.y, r: 12, ini: 0, cae: 2.6, fuerte: true });
     a.marcas.push({ f: 'sector', est: 'seguro', x: m.x, y: m.y, r: 12, a0: sa - ancho, a1: sa + ancho, ini: 0, cae: 2.6, seguro: true });
   },
   corta: (j, m, e, a) => {
     if (a.fase !== 'aviso') return false;
-    const dano = (a.d.vida0 - m.vida) / m.vidaMax >= CORTE_CANTO(), par = m.aturdido > 0 || m.congelado > 0;
+    // el daño que corta es el que recibe fuera del manto de brasa (con el manto puesto el canto no se corta con daño, solo con una parada)
+    const dv = Math.max(0, (a.d.ult as number) - m.vida); a.d.ult = m.vida; if (e.manto <= 0) a.d.acum = (a.d.acum as number) + dv;
+    const dano = (a.d.acum as number) / m.vidaMax >= CORTE_CANTO(), par = m.aturdido > 0 || m.congelado > 0;
     if (dano || par) a.d.motivo = dano ? 'daño' : 'parada';
     return dano || par;
   },
@@ -266,8 +272,9 @@ const CANTO: AtaqueDef = {
       const g = D!.golpe(j, m, KD.nova, 40); (g as any).avisado = 'canto'; D!.danar(j, en, g);
       (e.log ??= []).push('nova pega');
     }
-    for (let i = 0; i < 4; i++) D!.efecto(j, 'explosion_fuego', m.x + Math.cos(i * 1.57) * 3, m.y + Math.sin(i * 1.57) * 3, 0, 1.4);
-    D!.efecto(j, 'grito_guerra', m.x, m.y, 0, 2.6); j.sacudida = Math.max(j.sacudida, 0.8); D!.sonar(j, 'jefe_nova', m.x, m.y, 1);
+    // la onda es materia de brasa que sale en corro (no un fogonazo): cuentas encendidas que corren por el piso y suben, sin luz sumada grande
+    for (let i = 0; i < 70; i++) { const an = (i / 70) * TAU + R() * 0.1, v = entre(8, 12); j.particulas.push({ x: m.x, y: m.y, z: 6, vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: entre(4, 14), t: 0, dur: entre(0.8, 1.3), color: i % 3 ? '#ff7a30' : '#ffc060', tam: 3, tipo: 'brasa', grav: 14 }); }
+    D!.particulas(j, m.x, m.y, 16, 'humo', '#4a3a30', 1.5, 12); j.sacudida = Math.max(j.sacudida, 0.55); D!.sonar(j, 'jefe_nova', m.x, m.y, 1);
   },
   fuga: (j, m, e, a, h) => {
     if (a.d.cortado) return null; const sa = a.d.sa as number, ancho = Math.PI / 6;
@@ -333,12 +340,22 @@ const SALTO: AtaqueDef = {
   alTerminar: (j, m) => { (m as any).alto = 0; },
 };
 
+/** Los braseros de la sala se apagan de verdad (no se dibuja su llama ni su luz) y humean; la brasa de la fase 3 los vuelve a encender. */
+function apagarSala(j: Juego, m: Monstruo, e: Estado) {
+  e.apaga = true; e.humean = [];
+  for (const o of j.zona.objetos) if (kitApagado(j, o)) { e.humean.push([o.cx + 0.5, o.cy + 0.5]); D!.particulas(j, o.cx + 0.5, o.cy + 0.5, 10, 'humo', '#8a8478', 0.8, 26); }
+  D!.sonar(j, 'jefe_apaga', m.x, m.y, 0.8);
+}
+function encenderSala(j: Juego, m: Monstruo, e: Estado) {
+  for (const [x, y] of e.humean) D!.particulas(j, x, y, 10, 'brasa', '#ffa040', 1.2, 26);
+  e.apaga = false; e.humean = []; D!.sonar(j, 'fuego_lanzar', m.x, m.y, 0.8);
+}
 const FASES_ABADESA: FaseDef[] = [
   { nombre: ['La misa', 'The mass'], entra: 1, dur: 0, banner: ['La misa', 'The mass'] },
-  { nombre: ['El pozo se abre', 'The well opens'], entra: 0.66, dur: 2.2, banner: ['El pozo se abre', 'The well opens'], sonido: 'jefe_fase', luz: 0.5,
-    alEntrar: (j, m, e) => { e.techoCd = 2.5; } },
-  { nombre: ['La brasa en las manos', 'The ember in her hands'], entra: 0.33, dur: 2.2, banner: ['La brasa en las manos', 'The ember in her hands'], sonido: 'jefe_fase', luz: 0.35,
-    alEntrar: (j, m, e) => { e.brasa = true; m.vel *= 1.1; e.techoCd = 3; } },
+  { nombre: ['El pozo se abre', 'The well opens'], entra: 0.66, dur: 2.2, banner: ['El pozo se abre', 'The well opens'], sonido: 'jefe_fase', luz: 0.6,
+    alEntrar: (j, m, e) => { e.techoCd = 2.5; apagarSala(j, m, e); } },
+  { nombre: ['La brasa en las manos', 'The ember in her hands'], entra: 0.33, dur: 2.2, banner: ['La brasa en las manos', 'The ember in her hands'], sonido: 'jefe_fase', luz: 0.75,
+    alEntrar: (j, m, e) => { e.brasa = true; m.vel *= 1.1; e.techoCd = 3; encenderSala(j, m, e); } },
 ];
 export const KITS: Record<string, KitJefe> = {
   abadesa: { id: 'abadesa', bandera: '__abadesaVieja', vidaK: 2.3, resFuego: 30, tope: 0.017, escolta: false, hueco: 1.3, fases: FASES_ABADESA, ataques: [ROSARIO, INCENSARIO, LLAMADA, CANTO, BARRIDO, SALTO] },
@@ -355,12 +372,25 @@ export function kitVidaK(def: { id: string }): number { const k = KITS[def.id]; 
 export const estadoDe = (m: Monstruo): Estado | null => ((m as any).kit as Estado | undefined) ?? null;
 /** Cuánto daño de más recibe el jefe ahora (de rodillas, con la brasa quemándole las manos). */
 export function kitVul(v: Ent): number { const e = (v as any).kit as Estado | undefined; return e && e.vul > 0 ? e.vulK : 1; }
-/** El tope suave: el daño que pasa de `tope` de su vida por segundo cuenta a la mitad (devuelve el daño que vale). */
+/** El manto de brasa (en vez de un tope invisible): si recibe más de `tope` de su vida en un segundo, se envuelve en brasa 1,5 s (se ve,
+ *  suena y dice «Manto de brasa») y mientras dura lo que pasa de ahí cuenta a la mitad. Después no se lo echa otra vez 1,5 s. Devuelve el daño que vale. */
 export function kitTope(j: Juego, v: Ent, total: number): number {
-  const e = (v as any).kit as Estado | undefined; if (!e || !e.k.tope || total <= 0) return total;
+  const e = (v as any).kit as Estado | undefined; if (!e || !e.k.tope || total <= 0 || !D) return total;
   const m = v as Monstruo, b = e.buc; if (j.t - b.t0 >= 1) { b.t0 = j.t; b.suma = 0; }
-  const cupo = Math.max(0, e.k.tope * m.vidaMax - b.suma), vale = total <= cupo ? total : cupo + (total - cupo) * 0.5;
+  const cupo = Math.max(0, e.k.tope * m.vidaMax - b.suma);
+  if (total > cupo && e.manto <= 0 && e.mantoRef <= 0) {
+    e.manto = 1.5; D.sonar(j, 'jefe_manto', m.x, m.y, 0.9); D.letrero(j, m, ['¡Manto de brasa!', 'Ember mantle!'], '#ffb050');
+    D.particulas(j, m.x, m.y, 18, 'brasa', '#ff8030', 1.4, 30);
+  }
+  const vale = e.manto > 0 && total > cupo ? cupo + (total - cupo) * 0.5 : total;
   b.suma += vale; return vale;
+}
+/** ¿Este objeto es un brasero de la sala del jefe que está apagado ahora? (los apaga la transición a la fase 2 y los enciende la brasa de la 3) */
+const BRASERO = /brasero|antorcha|candelabro|farol/;
+export function kitApagado(j: Juego, o: { id: string; cx: number; cy: number }): boolean {
+  const m = (j as any).kitM as Monstruo | undefined; if (!m || m.muerto) return false;
+  const e = estadoDe(m); if (!e || !e.apaga || e.zid !== j.zona.id) return false;
+  return BRASERO.test(o.id) && dist(o.cx, o.cy, e.pozo[0], e.pozo[1]) < 24;
 }
 /** Cuánto queda de la luz de la sala (los braseros que se apagan): 1 sin jefe con kit. */
 export function kitLuz(j: Juego): number {
@@ -375,7 +405,7 @@ export function kitCiego(j: Juego): boolean {
 export function kitInterrumpe(m: Monstruo) { const e = estadoDe(m); if (e?.at && e.at.def.corta && (m.aturdido > 0 || m.congelado > 0)) e.at.d.parado = true; }
 
 function iniciar(j: Juego, m: Monstruo, k: KitJefe): Estado {
-  const e: Estado = { k, fase: 0, t: 0, tFase: 0, trans: null, cd: {}, at: null, hueco: 1.2, vul: 0, vulK: 1, hijos: [], humos: [], ult: '', pozo: [m.ox, m.oy], luz: 1, pozoK: 0, brasa: false, techoCd: 0, banner: null, buc: { t0: 0, suma: 0 } };
+  const e: Estado = { k, fase: 0, t: 0, tFase: 0, trans: null, cd: {}, at: null, hueco: 1.2, vul: 0, vulK: 1, hijos: [], humos: [], ult: '', pozo: [m.ox, m.oy], luz: 1, pozoK: 0, brasa: false, techoCd: 0, banner: null, buc: { t0: 0, suma: 0 }, manto: 0, mantoRef: 0, apaga: false, zid: j.zona.id, humean: [] };
   for (const a of k.ataques) e.cd[a.id] = a.cd0 + R();
   (m as any).kit = e; (j as any).kitM = m;
   // su fuego no la hace inmune a los que queman: el 60 % de resistencia dejaba a la arcanista y al alquimista el doble de lentos que al resto
@@ -488,6 +518,8 @@ export function kitPaso(j: Juego, m: Monstruo, dt: number): boolean {
   if (j.heroe.muerto) { limpiar(j, m, e); return false; }
   e.t += dt; e.tFase += dt;
   if (e.vul > 0) e.vul = Math.max(0, e.vul - dt);
+  if (e.manto > 0) { e.manto -= dt; if (e.manto <= 0) e.mantoRef = 1.5; } else if (e.mantoRef > 0) e.mantoRef -= dt;
+  if (e.apaga) for (const [x, y] of e.humean) if (R() < dt * 1.6) D.particulas(j, x, y, 1, 'humo', '#7a746a', 0.5, 34);
   if (e.banner) { e.banner.t += dt; if (e.banner.t > e.banner.dur) e.banner = null; }
   // la arena que cambia: la luz de la sala baja y el pozo se abre
   const luzMeta = e.trans ? e.trans.f.luz ?? 1 : e.k.fases[e.fase]?.luz ?? 1;

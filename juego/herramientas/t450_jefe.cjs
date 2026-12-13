@@ -10,7 +10,9 @@ const { entrar } = require('./comun_pruebas.cjs');
   const sh = (n) => p.screenshot({ path: `/tmp/requiem-pruebas/jefe_${n}.png`, clip: { x: 160, y: 0, width: 960, height: 640 } });
   await sh('a');
   const e1 = await p.evaluate(() => { const j = window.__juego(), m = j.jefe; if (!m) return 'sin jefe'; m.vida = m.vidaMax * 0.45; return m.def.id + ' fase ' + (m.kit ? m.kit.fase : m.fase) + (m.kit ? ' (kit)' : ''); });
-  await p.waitForTimeout(4200); await sh('b');
+  // (espera hasta 20 s a que la transición empiece: primero termina el ataque en curso, y con la máquina cargada el reloj del juego va lento)
+  for (let i = 0; i < 40; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => { const m = window.__juego().jefe; return !m || (m.kit ? m.kit.fase : m.fase) >= 1; })) break; }
+  await p.waitForTimeout(1500); await sh('b');
   // (13 dic 2026, jefes con kit propio: la Abadesa cambia de fase con su transición de 2,2 s, que espera a que termine el ataque en curso)
   const faseB = await p.evaluate(() => { const m = window.__juego().jefe; return m ? (m.kit ? m.kit.fase : m.fase) : -1; });
   const e2 = await p.evaluate(() => { const j = window.__juego(), m = j.jefe, M = window.__mundo; if (!m) return 'sin jefe'; const f = m.fase; M.danar(j, m, { min: m.vidaMax * 2, max: m.vidaMax * 2, elem: 'fisico', deHeroe: true, fuente: j.heroe, sinFallo: true }); return 'fase ' + f + ' muerto ' + m.muerto + ' caidas ' + (j.caidas || []).length; });

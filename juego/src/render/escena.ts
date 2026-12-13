@@ -27,7 +27,7 @@ import { R, rng } from '../nucleo/azar';
 import { armaViva, moverDerrames, derramesDelMundo, luzPisoArma, golpeVivo, estiloEstela, luzViva, LUZ_RGB, elemMonstruo, mascaraMonstruo, llamaArmaAtras, type ElemArma } from './arma_viva';
 import { auraEquipo } from '../juego/visual';
 import { calorOzmaren, fuegoMundo, dibujarFuegosMundo, profFuegosMundo } from './fuego';
-import { prepararFuegos, vivosDe, tieneFuegoDoom, dibujarVivos } from './fuego_vivo';
+import { prepararFuegos, vivosDe, tieneFuegoDoom, dibujarVivos, spriteSinLlama } from './fuego_vivo';
 import { dibujarPfx, alfaCuerpo, efectoPfx, dirPfx, claridadPfx, nochePfx } from './pfx';
 import { estadosPfx, usosPfx } from '../juego/pfx_usos';
 import { fuerzaElectro, tinteElectro, dibujarElectro, cabezaDe, dibujarEscarcha, dibujarVeneno, dibujarAturdido, dibujarMarcaPresa, mascaraDe } from './electro';
@@ -46,7 +46,7 @@ import { tajoHeroe, torbellinoAro, tajoAplica } from './tajos';
 import { itemsReglas } from './reglas_mundo';
 import { itemsFamilias } from './familias_mundo';
 import { itemsJefes, velosJefe } from './jefes_mundo';
-import { kitCiego } from '../juego/jefes';
+import { kitCiego, kitApagado } from '../juego/jefes';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { siluetaCuadro } from '../motor/assets';
@@ -536,8 +536,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     }
     const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5);
     // fuego de Doom vivo: el gemelo sin llama y el fuego encima
-    const vivos = vivosDe(o), gem = vivos?.[0].s.sprite ? objetoMeta(vivos[0].s.sprite, o.v) : null;
-    if (vivos && gem?.f.length) q = gem.f[0];
+    const vivos = vivosDe(o), sprApag = !vivos && kitApagado(j, o) ? spriteSinLlama(o) : null, gem = vivos?.[0].s.sprite ? objetoMeta(vivos[0].s.sprite, o.v) : sprApag ? objetoMeta(sprApag, o.v) : null; // (sprApag: el brasero que apagó el jefe, su gemelo sin llama)
+    if ((vivos || sprApag) && gem?.f.length) q = gem.f[0];
     // (un objeto grande que se pisa por dentro, como el círculo de piedras o una fosa, se ordena por su borde de atrás: por
     // su centro, el que entraba quedaba dibujado detrás de la losa entera)
     // (el río es agua: va como suelo y nunca tapa a nadie)
@@ -577,7 +577,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (las franjas son de una celda de grueso: lo largo y grueso, como un macizo de 9 x 3 o una casa alargada, va en tiras por diagonal)
     let tiras: { a: number; b: number; prof: number; y1?: number }[] | null = franjasDe(o, meta.plano, q, prof, (noParte && cerca2) || cuelga || o.dato?.abre !== undefined || pisable(z, o) || ancla || !!ciz || arde || (cerca2 && Math.min(o.hw, o.hh) >= 2 && !W_.__piezasEnteras && !W_.__franjaGruesa));
     let suelo: { a: number; b: number; y0: number }[] = [];
-    let partida = false, claveS: string | undefined; const claveSuelo = () => (claveS ??= (vivos && gem?.f.length ? vivos[0].s.sprite! : o.id) + '|' + o.v);
+    let partida = false, claveS: string | undefined; const claveSuelo = () => (claveS ??= (vivos && gem?.f.length ? vivos[0].s.sprite! : sprApag && gem?.f.length ? sprApag : o.id) + '|' + o.v);
     // (7 dic) lo de abajo de cada franja de un muro (la sombra horneada, el pie) va con lo plano del piso
     // (la columna [a, b) del cuadro, ¿pisa la caja de un cuerpo? solo eso va partido: lo demás, como antes. `__tirasTodas` lo parte todo)
     // (las filas del cuadro, en la columna [a, b), que pisan las cajas de los cuerpos: con un margen de 8)

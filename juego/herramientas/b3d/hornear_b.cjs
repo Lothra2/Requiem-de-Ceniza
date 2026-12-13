@@ -722,6 +722,12 @@ function tensaDe(e, acc, n) {
  *  pie va parada a lo largo del brazo y en el hachazo quedaba apuntando al cielo justo en el tajo). */
 function agarreDe(e, acc, n) {
   const a = tipoArma(e.def.equipo || {});
+  // (templario B12) la espada de la hoja va colgando de la mano con la punta al piso (de pie, al andar, correr, herido y en el gesto) y
+  // se suelta del agarre para el golpe y el poder: sube con el brazo y vuelve. `ESPADA_CUELGA=0` lo de antes.
+  if (/espada/.test(a) && e.heroe && DISENO[e.id]?.arma?.cuelga && process.env.ESPADA_CUELGA !== '0') {
+    if (/quieto|caminar|correr|herido|gesto|muneco/.test(acc)) return Array(n).fill(1);
+    if (/atacar|lanzar/.test(acc)) return Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1); return Math.min(1, (1 - suave(u / 0.16)) + suave((u - 0.8) / 0.2)); });
+  }
   // (arcanista, vuelta 4) el báculo alto de diseño (`arma.alta`) al lanzar y en el gesto se queda parado en el mundo (agarrarAsta en pintar_b.html) y vuelve a
   // parado: parado y con el brazo adelante barría como una pértiga de dos metros. `VARA_LANZA=0` lo de antes.
   if (/baculo/.test(a) && (acc === 'lanzar' || acc === 'gesto') && e.heroe && (DISENO[e.id]?.arma?.alta || (DISENO[e.id]?.arma?.corta && acc === 'lanzar')) && process.env.VARA_LANZA !== '0') return Array.from({ length: n }, (_, i) => Math.min(suave(i / Math.max(1, n - 1) / 0.12), 1 - suave((i / Math.max(1, n - 1) - 0.8) / 0.2)));
@@ -891,7 +897,7 @@ async function hornear(p, e, durs) {
     }
     if (process.env.MEDIR_MANOS === '1') for (const c of res) if (c.manos && (c.dir === 'se' || c.dir === 's')) console.log('  MANOS', e.id, acc, c.dir, JSON.stringify(c.manos), 'mano/rodilla', ((c.manos.mano_r - c.manos.pie) / Math.max(1e-3, c.manos.rodilla - c.manos.pie)).toFixed(2)); // (hornear2) Ozmaren: a qué altura llegan las manos
     // la receta: lo mismo que se le pidió a la página, para que el juego repinte al héroe con su equipo y su aspecto (pintor_b.ts)
-    if (e.heroe) { meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, medios: fino ? n : 0, rumbos: Object.fromEntries(Object.keys(dirs0).map((d) => [d, RUMBO[d]])), sangre: sangreDe(acc, lista.length, e), est: estDe(e, acc, lista.length) || (acc === 'morir' ? lista.map((_, i) => ({ u: i / Math.max(1, lista.length - 1) })) : undefined), tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length) || undefined /* (arcanista, vuelta 4) el báculo parado al lanzar, también en vivo */, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: CAB(e) }; }
+    if (e.heroe) { meta.recetas = meta.recetas || {}; meta.recetas[acc] = { ...(DISENO[e.id]?.arma?.cuelga ? { agarreEsp: 1 } : {}) /* (templario B12) el agarre es de la espada: con asta no va */, cuadros: lista, n, medios: fino ? n : 0, rumbos: Object.fromEntries(Object.keys(dirs0).map((d) => [d, RUMBO[d]])), sangre: sangreDe(acc, lista.length, e), est: estDe(e, acc, lista.length) || (acc === 'morir' ? lista.map((_, i) => ({ u: i / Math.max(1, lista.length - 1) })) : undefined), tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length) || undefined /* (arcanista, vuelta 4) el báculo parado al lanzar, también en vivo */, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: CAB(e) }; }
     const fr = {};
     if (acc === 'caminar' || acc === 'correr') { meta.pies = meta.pies || {}; meta.pies[acc] = res.filter((c) => c.dir === Object.keys(dirs0)[0]).map((c) => c.pies); }
     res.forEach((c) => { const k = (fr[c.dir] ??= []).length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); // (relieve: los gemelos _n y _h del cuadro)
@@ -903,9 +909,9 @@ async function hornear(p, e, durs) {
   if (e.heroe && process.env.CERCA !== '0') for (const [acc, z] of [['muneco14', 1.4], ['muneco21', 2.1], ['muneco26', 2.6]]) {
     if (meta.acc[acc] && !process.env.FORZAR && !ACCS_SOLO) continue; if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
     const n = 8, lista = await cuadrosDe(p, e, 'quieto', n, durs), dirs = acc === 'muneco26' ? ['so', 's'] : ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'];
-    const res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, rumbos: Object.fromEntries(dirs.map((d) => [d, RUMBO[d]])), porte: mov.porte, acc: 'quieto', escala, tam: Math.ceil(220 * z / 2) * 2, ss: 3, zoom: z, cabeza: CAB(e) });
+    const res = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: lista, rumbos: Object.fromEntries(dirs.map((d) => [d, RUMBO[d]])), porte: mov.porte, acc: 'quieto', escala, tam: Math.ceil(220 * z / 2) * 2, ss: 3, zoom: z, cabeza: CAB(e), agarre: DISENO[e.id]?.arma?.cuelga ? agarreDe(e, 'muneco', n) : undefined /* (templario B12) la espada colgando */ });
     const fr = {}; res.forEach((c) => { const k = (fr[c.dir] ??= []).length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); fr[c.dir].push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
-    meta.acc[acc] = fr; meta.recetas = meta.recetas || {}; meta.recetas[acc] = { cuadros: lista, n, rumbos: Object.fromEntries(dirs.map((d) => [d, RUMBO[d]])), porte: mov.porte, acc: 'quieto', escala, tam: Math.ceil(220 * z / 2) * 2, zoom: z, cabeza: CAB(e) }; fs.writeFileSync(metaF, JSON.stringify(meta));
+    meta.acc[acc] = fr; meta.recetas = meta.recetas || {}; meta.recetas[acc] = { ...(DISENO[e.id]?.arma?.cuelga ? { agarreEsp: 1 } : {}) /* (templario B12) el agarre es de la espada: con asta no va */, cuadros: lista, n, rumbos: Object.fromEntries(dirs.map((d) => [d, RUMBO[d]])), porte: mov.porte, acc: 'quieto', escala, tam: Math.ceil(220 * z / 2) * 2, zoom: z, cabeza: CAB(e), ...(DISENO[e.id]?.arma?.cuelga ? { agarre: agarreDe(e, 'muneco', n) } : {}) }; fs.writeFileSync(metaF, JSON.stringify(meta));
   }
   return r;
 }

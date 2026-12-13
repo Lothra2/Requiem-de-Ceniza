@@ -3,62 +3,106 @@
  "templario": {
   "torso": {
    "tipo": "malla",
-   "mat": "cu_malla"
+   "mat": "b_malla_oscura"
   },
   "piernas": {
    "tipo": "grebas",
-   "mat": "cu_placa",
-   "mat2": "cu_malla"
+   "mat": "b_acero_negro",
+   "mat2": "b_malla_oscura"
   },
   "pies": {
    "tipo": "sabatones",
-   "mat": "cu_placa"
+   "mat": "b_acero_negro"
   },
   "manos": {
    "tipo": "guanteletes",
-   "mat": "cu_placa"
+   "mat": "b_acero_negro"
   },
   "cabeza": {
    "tipo": "gran_yelmo",
-   "forma": "cerrado",
-   "mat": "cu_placa",
-   "mat2": "cu_oro"
+   "forma": "cruzado",
+   "mat": "b_acero_gastado",
+   "mat2": "cu_oro",
+   "abierto": true,
+   "abre": 0.9,
+   "radio": 0.128
   },
-  "gorguera": "cu_malla",
+  "gorguera": "b_malla_oscura",
   "hombros": {
    "tipo": "laminas",
-   "mat": "cu_placa",
-   "ribete": "cu_oro"
+   "mat": "b_acero_gastado",
+   "ribete": "cu_oro",
+   "escalaK": 1.0
   },
-  "codales": "cu_placa",
-  "rodilleras": "cu_placa",
+  "codales": "b_acero_negro",
+  "rodilleras": "b_acero_negro",
   "sobretodo": {
-   "mat": "cu_tela_blanca",
-   "cruz": "cu_tela_roja",
-   "borde": "cu_oro",
-   "largo": 0.2
+   "mat": "b_tela_cruzado",
+   "cruz": "b_rojo_cruz",
+   "cruzK": true,
+   "mancha": "b_mancha_sangre",
+   "manchaUmbral": 1.05,
+   "borde": "cu_cuero_oscuro",
+   "largo": 0.3,
+   "jirones": {
+    "hondo": 0.14,
+    "agujeros": 0.03,
+    "ancho": 0.2,
+    "vuelo": 0.07
+   }
   },
   "capa": {
-   "mat": "cu_tela_roja",
-   "largo": 0.95,
-   "ribete": "cu_oro",
-   "broche": "cu_oro"
+   "mat": "b_vino_capa",
+   "largo": 1.02,
+   "jirones": {
+    "hondo": 0.26,
+    "agujeros": 0.01,
+    "vuelo": 0.3,
+    "arco": 1.05,
+    "gastada": "b_mancha_sangre"
+   },
+   "broche": "cu_oro",
+   "cuello": false
   },
   "cinturon": {
    "mat": "cu_cuero_oscuro",
-   "hebilla": "cu_oro"
+   "hebilla": "cu_oro",
+   "ancho": true
   },
   "arma": {
    "tipo": "espada",
-   "mat": "cu_placa",
+   "mat": "b_acero_gastado",
    "mango": "cu_cuero_oscuro",
-   "guarda": "cu_oro"
+   "guarda": "b_acero_gastado",
+   "largoK": 1.0,
+   "afilada": true,
+   "ancho": 0.07,
+   "sangre": "b_mancha_sangre",
+   "cuelga": true
   },
   "izq": {
    "tipo": "escudo_templario",
-   "mat": "cu_tela_blanca",
-   "cruz": "cu_tela_roja",
-   "borde": "cu_oro"
+   "mat": "b_tela_cruzado",
+   "cruz": "b_rojo_cruz",
+   "cruzK": true,
+   "mancha": "b_mancha_sangre",
+   "borde": "cu_oro",
+   "escalaK": 1.2,
+   "dorso": "cu_cuero_oscuro"
+  },
+  "cara": "cruzado",
+  "figura": {
+   "cabeza": 0.95,
+   "ancho": 1.08,
+   "pelo": "b_pelo_gris",
+   "peloSi": "cu_pelo_castano",
+   "barba": "corta",
+   "piernas": [
+    1.12,
+    1.12
+   ],
+   "torso": 1.1,
+   "caraClara": 0.4
   }
  },
  "berserker": {

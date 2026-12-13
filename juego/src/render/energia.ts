@@ -87,6 +87,8 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
   const dt = tAnt < 0 ? 0 : Math.max(0, Math.min(0.05, j.t - tAnt)); tAnt = j.t;
   const h = j.heroe; heroeXY = [h.x, h.y];
   // ---- efectos nuevos: cada golpe de poder revienta
+  (globalThis as any).__etiquetar3b?.(j); // (render/poderes3b.ts: lo que nace al caer un área lleva su `hab`)
+  const f3 = !!(globalThis as any).__fuera3b?.(h.habActual); // (13 dic, tercera vuelta: los aros a los pies de estos poderes no van, render/poderes3b.ts)
   for (const e of j.efectos as Efecto[]) {
     if (vistos.has(e)) continue; vistos.add(e);
     if (ocultoNigromante(e)) continue; // (render/nigromante.ts)
@@ -96,6 +98,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     if (ocultoDruida(e)) continue; // (render/druida.ts)
     if (ocultoAlquimista(e)) continue; // (render/alquimista.ts)
     if (e.t > 0.25 || SIN_ESTALLIDO.test(e.id) || ocultoTemplario(e) || ocultoArcanista(e)) continue;
+    if ((globalThis as any).__fuera3b?.((e as any).hab) || (f3 && !(e as any).hab && Math.hypot(e.x - h.x, e.y - h.y) < 4)) continue; // (13 dic, segunda vuelta: el aro y el fogonazo genéricos; render/poderes3b.ts tiene su golpe)
     const esc = Math.max(0.5, Math.min(2.4, e.escala ?? 1)), meta = LUZ_EFECTO[e.id] as any;
     // (quinta pasada: el golpe cuerpo a cuerpo de un poder ya revienta con su materia, la onda del puño o la media luna, en
     // poderes_vivos.ts: el estallido de energía va a menos de la mitad. Con todo junto el Puño de rayo dejaba blanco al blanco)
@@ -117,7 +120,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     tMota -= dt;
     while (tMota <= 0 && motas.length < 60) { tMota += E.tactil ? 0.035 : 0.02; motas.push({ ang: R() * Math.PI * 2, r: 1.1 + R() * 1.3, z: R() * 46, t: 0, d: Math.max(0.12, Math.min(0.5, h.golpeEn - h.t)), c: cHab, giro: (R() < 0.5 ? -1 : 1) * (3 + R() * 4) }); }
     { const cb = (globalThis as any).__conjuroBerserker?.(j, h.habActual); if (cb) for (const m of motas) if (m.c === cHab) m.c = cb; } // (el berserker: las motas que acuden en su color hondo; claras, sobre su túnica casi blanca del B la dejaban blanca, render/berserker.ts)
-    if (!conjurando) anillos.push({ x: h.x, y: h.y, t: 0, d: Math.max(0.15, h.golpeEn), r0: 1.9, r1: 0.3, c: cHab, g: 1.6, a: 0.55 });
+    if (!conjurando && !f3) anillos.push({ x: h.x, y: h.y, t: 0, d: Math.max(0.15, h.golpeEn), r0: 1.9, r1: 0.3, c: cHab, g: 1.6, a: 0.55 });
   } else if (conjurando && h.golpeo && (h.acc === 'lanzar' || h.acc === 'atacar')) {
     // (quinta pasada: la pantalla, los tres anillos y el fogonazo de la definitiva más contenidos; de noche dejaban al
     // héroe y a los que tenía al lado casi blancos una décima de segundo)
@@ -126,7 +129,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     // siempre, sumados sobre la arena, eran blancos y quemaban un disco bajo los pies)
     const q6 = !(window as any).__blancoQuinta && !vj, el6 = (hb as any)?.elem, cAn: RGB = q6 && el6 === 'rayo' ? [70, 100, 255] : q6 && el6 === 'luz' ? [190, 120, 30] : cHab;
     if (oscuro > 0.2) { pantalla = vj ? 0.2 : 0.13; pantallaC = cHab; j.sacudida = Math.max(j.sacudida, 0.55); (j as any).congela = Math.max((j as any).congela ?? 0, 0.07);
-      for (const [r1, d, t0] of [[4.2, 0.6, 0], [6.5, 0.85, -0.08], [9, 1.1, -0.18]] as [number, number, number][]) anillos.push({ x: h.x, y: h.y, t: t0, d, r0: 0.4, r1, c: cAn, g: 3.2, a: vj ? 0.8 : 0.42 });
+      if (!f3) for (const [r1, d, t0] of [[4.2, 0.6, 0], [6.5, 0.85, -0.08], [9, 1.1, -0.18]] as [number, number, number][]) anillos.push({ x: h.x, y: h.y, t: t0, d, r0: 0.4, r1, c: cAn, g: 3.2, a: vj ? 0.8 : 0.42 });
       flashes.push({ x: h.x, y: h.y, z: 40, t: 0, d: 0.3, r: 105, c: cAn, a: vj ? 0.5 : 0.32, tras: true, hondo: q6 }); /* la definitiva deslumbra un instante detrás del héroe (cuarta pasada: encima lo lavaba a blanco de día) */ estallar(h.x, h.y, 20, cAn, 2.2, true, 1, q6); }
     // (quinta pasada: el de la definitiva también va detrás del cuerpo; delante lavaba al héroe a blanco de noche)
     const gp = h.acc === 'atacar' && !vj; // (el golpe de un poder: el fogonazo del héroe a menos de la mitad y detrás)
@@ -134,10 +137,10 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     // (el peso de los poderes: el fogonazo propio va en la mano de verdad, render/peso_poder.ts; el del pecho queda detrás y a media fuerza)
     const pm = !pesoPlano();
     flashes.push({ x: h.x, y: h.y, z: 34, t: 0, d: 0.14, r: 26, c: def6 ? cAn : cHab, a: (gp ? 0.2 : 0.45) * (pm ? 0.5 : 1), tras: (oscuro > 0.2 || gp || pm) && !vj, hondo: def6 });
-    anillos.push({ x: h.x, y: h.y, t: 0, d: 0.3, r0: 0.3, r1: 1.7, c: def6 ? cAn : cHab, g: 2.2, a: 0.6 });
+    if (!f3) anillos.push({ x: h.x, y: h.y, t: 0, d: 0.3, r0: 0.3, r1: 1.7, c: def6 ? cAn : cHab, g: 2.2, a: 0.6 });
     for (let i = 0; i < (E.tactil ? 5 : 9); i++) { const a = R() * Math.PI * 2, v = 1.5 + R() * 2.5; chispas.push({ x: h.x, y: h.y, z: 30 + R() * 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 40 + R() * 90, t: 0, d: 0.35 + R() * 0.3, c: cHab, s: 2, reb: 0 }); }
-    if ((globalThis as any).__colorConjuroCazadora?.(j, h.habActual)) { anillos[anillos.length - 1].a *= 0.3; flashes[flashes.length - 1].a *= 0.5; chispas.splice(chispas.length - (E.tactil ? 5 : 9) + 3); } // (la cazadora: sumados sobre la arena y el acero el anillo del pie y las chispas del pecho quedaban blancos, render/cazadora.ts)
-    { const cb = (globalThis as any).__conjuroBerserker?.(j, h.habActual); if (cb) { anillos[anillos.length - 1].c = cb; flashes[flashes.length - 1].c = cb; flashes[flashes.length - 1].a *= 0.5; for (const c of chispas) if (c.c === cHab) c.c = cb; } } // (el berserker: el fogonazo y las chispas del pecho de su color hondo, render/berserker.ts)
+    if ((globalThis as any).__colorConjuroCazadora?.(j, h.habActual)) { if (!f3) anillos[anillos.length - 1].a *= 0.3; flashes[flashes.length - 1].a *= 0.5; chispas.splice(chispas.length - (E.tactil ? 5 : 9) + 3); } // (la cazadora: sumados sobre la arena y el acero el anillo del pie y las chispas del pecho quedaban blancos, render/cazadora.ts)
+    { const cb = (globalThis as any).__conjuroBerserker?.(j, h.habActual); if (cb) { if (!f3) anillos[anillos.length - 1].c = cb; flashes[flashes.length - 1].c = cb; flashes[flashes.length - 1].a *= 0.5; for (const c of chispas) if (c.c === cHab) c.c = cb; } } // (el berserker: el fogonazo y las chispas del pecho de su color hondo, render/berserker.ts)
   }
   conjurando = cast;
   // ---- proyectiles: la cinta de luz y las brasas que sueltan

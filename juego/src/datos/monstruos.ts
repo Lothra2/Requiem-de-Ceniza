@@ -145,4 +145,7 @@ export const MODS = [
   { id: 'espectral', nombre: ['Espectral', 'Spectral'], tinte: '#a0ffe0' },
   // (reglas de Diablo 2, 29 nov 2026) maldice al héroe: ver juego/maldiciones.ts
   { id: 'agorero', nombre: ['Agorero', 'Doomcaller'], tinte: '#7a4aa8' },
+  // (monstruos con firma y mods que se leen, 13 dic 2026: juego/firmas.ts; salen desde las zonas de nivel 4)
+  { id: 'teletransporta', nombre: ['Parpadeante', 'Blinker'], tinte: '#58a8e8' },
+  { id: 'vengativo', nombre: ['Vengativo', 'Vengeful'], tinte: '#c02828' },
 ] as const;

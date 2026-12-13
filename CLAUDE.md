@@ -25,6 +25,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   Rick lea y apruebe los textos nuevos de `juego/src/mundo/libro_cierres.ts` (cierres, notas al margen, pistas y nombres).
 - **Botín en evolución** (rama `botin`, 22 nov 2026): bases y grados de afijo por nivel, parte del botín para la clase, varas con
   daño de hechizos, la ficha y el piso dicen qué es mejora. Ver "Botín en evolución". El daño del arma que se lleva sube un 17 %.
+- **Jefes con pelea propia** (rama `jefes-abadesa`, 13 dic 2026): la Abadesa con kit y tres fases, el molde `juego/jefes.ts` para los otros seis y la mejora 3 (avisar duele). Ver "Jefes con pelea propia: la Abadesa".
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
@@ -69,6 +70,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   minutos", "Familias con firma" y "El informe de la sesión" (secciones al final). GitHub Pages falla cerca de la mitad de los
   despliegues por el peso del sitio (2,45 GB contra 1 GB): si falla, volver a publicar con un commit de verdad. Rick todavía no
   jugó nada de esto en su iPhone.
+- **Monstruos con firma y mods que se leen** (rama `dinamica-monstruos`, 13 dic 2026): siete firmas para los `normal` del acto 1 y cuatro mods que cambian la pelea. Ver "Monstruos con firma y mods que se leen (13 dic 2026)". Nadie lo jugó ni lo oyó; los nombres de los dos mods nuevos esperan que Rick los lea.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -6244,3 +6246,188 @@ pinta el 3D). Salida en `/tmp/requiem-pruebas/matriz_b`.
   `equipoVisual` les da `linea: 'cuero'`; las diademas y aros salen como corona de oro, los orbes todos `magia` y los libros `madera`. Es lo
   que da el ícono, y la regla es que lo puesto sea lo del ícono. Con arco, ballesta o báculo el berserker golpea con la receta de su clase
   (lo agita como un hacha): las recetas del B son por clase, no por arma.
+
+
+## Monstruos con firma y mods que se leen (13 dic 2026)
+
+Auditoría de las dinámicas (`juego/herramientas/b3d/dinamicas/informe.md`, mejora 5): 19 de 62 monstruos eran `normal` sin nada propio y 6 de
+10 mods eran solo números. Todo en módulos nuevos: `juego/firmas.ts` (lógica, estado en `m.fm`, nada se guarda), `render/firmas_mundo.ts`
+(avisos de pixel, a puntos enteros y en el orden del mundo) y once sonidos de síntesis en `audio/sonido.ts`. Ganchos de una línea en
+mundo.ts: `firmaAntes` (después de las familias en `actualizarMonstruo2`), `firmaInvulnerable` y `firmaRecibe` (`danar`), `firmaMuere` y
+`ardienteAviso` (`morirMonstruo`), `costeMas` (`costoMana`), `firmaHeroe` (cada cuadro) y `modAzar` (el sorteo de mods). No toca
+`src/engine/gotico`, atlas ni jefes (`__PINTOR__` igual). `__firmasViejas` apaga todo; cada una tiene la suya.
+- **Necrófago** (`__necrofagoViejo`): si el héroe está a más de 3,4 casillas, va al muerto de carne más cercano (7 casillas), come 1,5 s con
+  una barra verde sobre la cabeza y un aro en el muerto, se cura un 40 % y crece un 6 % (hasta un 19 %); el cadáver desaparece. Pegarle
+  mientras come corta la comida ("¡Se atraganta!"). 7 a 10 s entre comidas.
+- **Penitente** (`__penitenteViejo`): bajo el 40 % de vida se azota 0,8 s (látigo rojo, aro rojo) y entra en frenesí: paso x1,4, golpe un 45 %
+  más seguido, aura roja que late y sangre que corre; se desangra un 3 % por segundo sin pasar del 5 %.
+- **Gárgola** (`__gargolaViejo`, solo común): estatua invulnerable ("Piedra", chispas grises) hasta que el héroe está a 4,6 casillas;
+  despierta 0,8 s con grietas desde los pies, aro de polvo y ojos rojos. Nada la despierta de lejos, ni el oído.
+- **Sin rostro** (`__sinRostroViejo`): grita 1 s (barra violeta, aros que se cierran y el aro punteado de hasta dónde llega, 9,5 casillas).
+  Si el héroe está dentro, le corta todas las mejoras con tiempo; si no tiene, le sube el maná un 50 % 3 s (aro violeta bajo el héroe).
+  Pegarle mientras grita lo corta ("¡Callado!"). Cada 13 a 17 s.
+- **Desollado** (`__desolladoViejo`, solo común): bajo el 30 % de vida huye 3,2 s a paso x1,35 (rastro de sangre, "¡Huye!"), se lame 1,6 s
+  (barra rosa; se cura un 30 %) y vuelve. Si lo alcanzas y le pegas mientras se lame, no se cura. Una vez por vida.
+- **Guardia corrompido** (`__guardiaViejo`): escudo de placas que se dibuja al frente y gira a 1,5 rad/s. Lo que entra dentro de ±57° del
+  escudo pega al 25 % ("Escudo: rodéalo", chispas y destello); de costado o por la espalda, entero. Baja al pegar. Lo bloqueado se
+  acumula (x2 si es crítico): al 55 % de su vida la guardia se rompe 3,2 s (aturdido 0,8 s, aro dorado).
+- **Bandido** (`__bandidoViejo`, solo común): cuando cae un élite de su grupo (mismo `camp`, `lider` o a 10 casillas) huye 4,5 s y vuelve.
+- **Mods**: ardiente (`__ardienteViejo`) avisa 0,8 s antes de reventar (aro que crece hasta el radio 2, brillo en el piso) y el daño cae al
+  terminar el aviso (antes el fuego salía a los 0,3 s sin aviso). Eléctrico (`__electricoViejo`) chispea siempre (arcos de pixel por el
+  cuerpo) y si le pegas cuerpo a cuerpo devuelve una chispa (0,4 de su daño de rayo, cada 1,4 s). **Parpadeante** (`teletransporta`,
+  `__teletransportaViejo`): cada 7 a 10 s, con el héroe a 5,5 a 20 casillas, desaparece 0,6 s (aro azul de origen y aro y columna de luz
+  en el sitio de llegada) y aparece a 1,5 a 2,5 junto a él. **Vengativo** (`vengativo`, `__vengativoViejo`): cuando cae un élite de su
+  grupo, 6 s de daño x1,4 y paso x1,25 con aura roja ("¡Venganza!"). Los dos nuevos salen desde zonas de nivel 4 (`modAzar`).
+- **Ojo**: el sorteo de mods ahora tiene 12 en vez de 10 (cambia qué élite sale, no cuántos). `firmaAntes` va antes del despertar: la gárgola
+  fuerza `estado = 'dormido'` mientras es estatua.
+- **Medidas** (t1010, niveles 5 y 13, 3 semillas, 8 clases, `--banderas __firmasViejas` el antes): zonas de siempre del simulador (poco
+  de esto en ellas), nivel 5 vida mínima 89 a 92 %, pociones por 100 bajas 2,4 a 2,3, muertes por hora 0 a 0, bajas por minuto 15,5 a 15,7;
+  nivel 13 vida mínima 82 a 81 %, pociones 20,9 a 20,7, muertes por hora 0,3 a 0,5. En las zonas donde viven (`--zonas a1_paramo,
+  a1_abadia1,a1_cata1`) nivel 5: bajas por minuto 16,3 a 12,3, pociones 17,7 a 19,3, muertes por hora 3,9 a 2,8, vida mínima 89 a 90 %;
+  nivel 13: bajas por minuto 22,2 a 16,0, pociones 3,9 a 4,4, muertes por hora 0 a 0, vida mínima 97 a 97 %. El jugador del simulador no
+  rodea, no corta ni persigue al que huye: lo que mide es el tiempo que cuesta (se pierde un 25 a 28 % de bajas por minuto), no la
+  decisión. No se acercó la vida mínima a 70 a 80 %: eso no se consiguió con el simulador.
+- **Pruebas**: `node juego/herramientas/t3600_firmas_video.cjs [escenas]` (14 escenas de verdad en el Páramo: cada firma y mod, con la
+  guardia, el corte y la variante; `BANDERAS=__firmasViejas` el antes, `VID=`) y `python3 juego/herramientas/t3600_tira.py <escena> [desde]
+  [hasta] [n]` (tira sin texto, escogida por tiempo de juego). Ojo: bajo carga cada cuadro del video avanza 0,1 a 0,16 s de juego y los
+  monstruos se paran encima del héroe (que no los empuja): es de la prueba. Láminas en `/tmp/requiem-pruebas/firmas/revision/`.
+- **Flojo**: nadie oyó los once sonidos (solo se hicieron con las mismas piezas de síntesis que el resto; sin medir volumen). Los avisos
+  se miraron en tiras, no jugando; el escudo y el aura del vengativo se leen chicos con el héroe encima. Las bajas por minuto bajan por
+  las estatuas y los que huyen, y un jugador que no los entiende pierde tiempo: puede pedirse pista en pantalla. El eléctrico que devuelve
+  chispa y el vengativo suman daño al élite: no se midió con t1010 en zonas de élites de nivel 4 o más con muchos semillas.
+## Jefes con pelea propia: la Abadesa (13 dic 2026, rama `jefes-abadesa`)
+
+La auditoría de dinámicas (`juego/herramientas/b3d/dinamicas/informe.md`) dijo que los siete jefes de acto eran el mismo jefe con otro
+dibujo y que se les ganaba tomando pociones. Hechas las mejoras 1 (la Abadesa con kit propio y tres fases, y el molde para los otros
+seis) y 3 (avisar duele, el golpe básico no). Nada se guarda en la partida.
+
+- **Mejora 3, para todo jefe de acto** (`def.jefe`, en mundo.ts; `__avisoBlando` vuelve a lo de antes): el golpe básico pega 0,7 y sale
+  cada 1,4 a 2 s (antes 0,5 a 1,1); las maniobras pegan pisotón 2,4, golpazo 2,2, salto 2,4 y embestida 2,8 veces el daño (antes 1,15 a
+  1,35); los charcos pegan 0,45 por tick (0,3) en una mancha de 1,2 (1,5). Los jefes de zona no cambian.
+- **El molde** (`juego/src/juego/jefes.ts`, como `familias.ts`: datos y motor). Un `KitJefe` es datos: `fases` (`FaseDef`: en qué vida
+  entra, segundos de transición, banner, sonido, luz, `alEntrar`), `ataques` (`AtaqueDef`: fases en que sale, `cd`, `aviso`, `accion`,
+  `recupera`, `vulnerable` y `vulK`, `rodillas`, `anim`, `sonidoAviso`, `prioridad`, `cuando`, `acerca`, `arma` que arma las `Marca`
+  que dibuja el render, `avisa`, `corta`, `alEmpezar`, `enAccion`, `alTerminar`, `fuga` para el simulador), `vidaK`, `resFuego`, `tope`,
+  `escolta`, `hueco`, `bandera`. El motor elige el ataque, lo avisa, lo resuelve, lo deja vulnerable y cambia de fase. **Otro jefe = una
+  fila en `KITS`** con su `KitJefe` (y sus sonidos `jefe_*` y, si hace falta, un estilo de `Marca` en el render). Estado en `m.kit`.
+  Ganchos de una línea en mundo.ts: `kitPaso` (antes de las maniobras: transición y ataque en curso), `kitDecide` (elige y si no pelea
+  como siempre; el jefe con kit no usa maniobras, fases viejas, invocar ni escolta de siempre), `kitVidaK` en `crearMonstruo`,
+  `kitVul` y `kitTope` en `danar`, `kitInterrumpe` (aturdir o congelar corta el canto), `depsJefes`. Más `kitLuz` (luces.ts),
+  `kitCiego` (números del daño escondidos), `peligroKit` (el esquivador de t3500). `m.fase` se sincroniza (el filo de furia lo lee).
+- **La Abadesa** (`KITS.abadesa`, `__abadesaVieja` la devuelve a las maniobras de siempre, `__jefesViejos` apaga todos los kits). Su
+  vida sube x2,3 (`vidaK`), su resistencia al fuego baja de 60 a 30 (dejaba a la arcanista y al alquimista al doble de lentos), un
+  **manto de brasa** (`kitTope`: si recibe más de 1,7 % de su vida en un segundo se envuelve en brasa 1,5 s, con llamas de pixel por el
+  cuerpo, dos aros a los pies, luz, `jefe_manto` y el letrero «¡Manto de brasa!»; mientras dura, lo que pasa de ahí cuenta a la mitad, y
+  no se echa otro hasta 1,5 s después: sin esto la clase más rápida la derretía y la razón entre clases no bajaba de 3) y no llega la
+  escolta por oleadas: la reemplazan sus hermanas. Todos los avisos duran 0,95 s o más.
+  - **Fase 1, «La misa»**: *Rosario de brasas* (cinco sellos en línea quebrada hacia el héroe que se encienden de a uno y caen cada
+    0,12 s, aviso 1,0 s, 18 % cada cuenta), *Incensario* (si el héroe está cerca: sello de radio 2,6, 0,95 s, 32 %, deja humo 3 s que
+    ciega y esconde los números, y queda 1,2 s vulnerable x1,5), *Llamada de las hermanas* (una monja hueca cada 12 s, nunca más de 2).
+  - **Transición a 66 %** (2,2 s sin atacar): grita, tiembla, los braseros, antorchas, candelabros y faroles de la sala (a menos de 24 casillas del pozo, `kitApagado`) se apagan de verdad
+    (se dibujan con su gemelo sin llama, sin luz y humean; `jefe_apaga`), la luz de lo demás baja (`kitLuz`) y se abre el pozo del medio (el de su origen: boca oscura con brasa y grietas, con su luz). Cartel «El pozo se abre».
+  - **Fase 2, «El pozo se abre»**: *Brasas del techo* (cada 3 s, 3 a 4 sombras que crecen 1,15 s, una sobre el héroe, caen con 15 %) y
+    el *Canto de la brasa* (cada 14 s: va al borde del pozo y canta 2,6 s con una barra sobre la cabeza y otra roja con lo que falta
+    para cortarlo; si recibe el 3,2 % de su vida (el daño con el manto puesto no cuenta, la barra roja se pone gris) o la aturden cae de rodillas 2,5 s
+    x1,5 con «¡Callada!»; si no, nova de todo el cuarto a 41 % salvo un sector de 60° marcado, que nunca cae donde está el héroe. La onda
+    es materia de brasa (70 cuentas que corren y suben, un aro de pixel naranja y poca luz), no un fogonazo: blanco en la caja del héroe,
+    peor cuadro, 10,8 a 0,0 % con `t3510_blanco.py`). Rosario e incensario siguen.
+  - **Transición a 33 %**: saca la brasa del pozo; ya no invoca (brasa en las manos, paso x1,1) y su brasa vuelve a encender los braseros de la sala.
+  - **Fase 3, «La brasa en las manos»**: *Barrido* (arco de 100° con cheurones, 1,1 s, el rayo pasa en 0,8 s, 41 %, después 2 s de
+    rodillas x1,5), *Salto al rescoldo* (si el héroe está a más de 5 casillas: sombra 0,95 s, 33 %, charco 4 s) y las brasas cada 4 s.
+- **El aviso del jefe** (`render/jefes_mundo.ts`, en el orden del mundo, `__avisosViejos` lo apaga): sello de aro doble con runas que
+  giran, canto oscuro, relleno tramado y luz propia (si no, la sala oscura se lo comía); el que pega más de un cuarto de la vida termina
+  en borde blanco que late. El común sigue con el disco rojo de siempre. Cartel de fase en la interfaz (`bannerJefe`).
+- **Sonidos** (`audio/sonido.ts`, síntesis, nadie los oyó): `jefe_rosario_aviso`, `jefe_cuenta`, `jefe_incensario_aviso`, `jefe_incensario`,
+  `jefe_brasas_aviso`, `jefe_brasa_cae`, `jefe_canto`, `jefe_canto_corta`, `jefe_nova`, `jefe_fase`, `jefe_barrido_aviso`, `jefe_barrido`,
+  `jefe_quema`, `jefe_salto_aviso`, `jefe_salto`. La llamada usa `invocar`.
+- **Pruebas**: `t3500_jefes_sim.mts` ahora acepta `BANDERAS=` y separa lo avisado por ataque (`kit <id>`); `JEFES=a1_pozo ESQUIVA=1 npx tsx
+  juego/herramientas/t3500_jefes_sim.mts --semillas 2` (`__kdAbadesa` no existe: los números están en `KD`). `t3510_abadesa_fotos.cjs
+  <etiqueta> [escenas]` (una escena por ataque, forzándolo, y una por fase, cuadro a cuadro) + `t3510_lamina.py` (láminas sin texto en
+  `/tmp/requiem-pruebas/abadesa/revision`; escenas `manto` y `sala` para el manto y las dos transiciones junto a un brasero) y
+  `t3510_blanco.py <etiqueta>` (puntos casi blancos de la nova). t450 ahora exige que la Abadesa llegue a la fase 1 y muera sin errores.
+- **Medidas t3500** (8 clases x 2 semillas, jefe a su nivel; antes = código de antes, ahora = esto):
+  - Abadesa (con el manto de brasa): mediana 49 a 83 s, razón entre clases 3,6 a 2,7, lo que avisa 16 a 75 % del daño, pociones sin
+    esquivar 131 a 189 y esquivando 109 a 61 (un tercio), muertes 1 de 16 sin esquivar y 1 esquivando; las 32 ganan. Golpe medio de cada ataque: rosario 18 % (1,9 cuentas por uso, 34 %), incensario 32, canto 41, barrido 41, brasa 15, salto 33.
+  - Los otros seis con la mejora 3 sola: medianas casi iguales (33 a 64 s; Ozmaren 42 a 80 s sin esquivar), lo que avisa sube de 14 a 21 %
+    a 24 a 37 %, y esquivando las pociones bajan (Khamer-Ul 102 a 76, Madre Ciénaga 127 a 86, Hjaldur 289 a 123, Ozmaren 170 a 108, La
+    Campana 101 a 55, Aun-Saar 61 a 52).
+- **Flojo, dicho**:
+  - De los otros seis, sin esquivar, 2 de 128 peleas no terminan en 600 s (la cazadora contra Ozmaren, la druida contra Hjaldur: la
+    cola larga de las clases de poco daño del simulador, que ya existía: antes 409 y 436 s y una de 600 esquivando). Siguen triviales La
+    Campana con la cazadora (12 s) y la Madre del Pozo: es la vida, no los avisos (mejora 2 y 4 del informe).
+  - El manto de brasa comprime la razón entre clases (la clase rápida lo prende casi siempre): se ve y se entiende, pero sigue siendo
+    un tope. Cambiar `tope` en `KITS.abadesa` lo mueve.
+  - Con vida 2,3 veces mayor la pelea dura más pero el simulador toma poción instantánea: en el juego cura en 4 s.
+  - Quien esquiva termina más lento que quien no (95 contra 83 s de mediana).
+  - El salto casi no sale en el simulador (el jefe se pega al héroe y la condición es estar lejos); se vio forzado.
+  - Los sectores a salvo del canto no usan columnas reales: la línea tapada suma al elegir, pero el sector es mágico y marcado.
+  - El humo de los braseros apagados es tenue. Los números se probaron en el
+    simulador y en el juego con capturas, nada se oyó ni se jugó con las manos. Los textos de los carteles esperan que Rick los lea.
+
+## Poderes de otro nivel (13 dic 2026, rama `fase3b-poderes`)
+
+Rick: "en los poderes pasivos o auras también debería ser mejor cómo se ven". Fase 3b del plan de pulido del 3D. Auditoría en el
+juego con `?modo=b` (t760 con `NOCHE=1` y t975 con `SEGUIR` por omisión: la caja de captura sigue al héroe, porque la cámara sube
+frente a los hitos), nota de 1 a 5 por poder y ranking por uso en `/tmp/requiem-pruebas/fase3b/ranking.md` (lo puse yo mirando las
+láminas: no hubo revisor ciego). Todo en `render/poderes3b.ts`, de pixel a puntos enteros, en el orden del mundo, con topes por
+tipo (la mitad en táctil) y sin lecturas del lienzo. Solo dibujo: nada del juego ni de la partida cambia. **`__poderes3bViejo`
+vuelve a todo lo de antes** (y `__solNegroViejo` al fuego del Sol negro de 2,8 casillas).
+
+- Ganchos: `seguir3b` en `seguirMateria` (poderes_vivos.ts, mira `golpesPoder` sin vaciarlo, antes de los módulos de cada clase),
+  `items3b` en escena.ts, y tres condiciones `!poderes3b()` en las placas viejas de la armadura de hueso (presencias.ts) y las astillas
+  de la armadura de escarcha (arcanista.ts).
+- Los doce: **armadura de hueso** (costillas flotantes de 17 puntos con juntas, de atrás y de adelante a media fuerza, polvo de
+  hueso y almas), **armadura de escarcha** (seis cristales con facetas a distintas alturas, aro de escarcha, copos),
+  **flecha certera**, **virote perforante** y **virote de lastre** (fogonazo al soltar, estela con la materia de cada uno, estrella
+  del impacto, lo clavado, la salida del perforante, onda y trozos del lastre), **estocada** (cuña de acero de punta encendida),
+  **ráfaga de golpes** (puño con rayas y estrella), **patada voladora** (el arco de la pierna y el polvo del despegue), **dientes de
+  la tumba** (corro de dientes que sube y se cierra), **espiral de huesos** (vértebra que gira con cola de alma), **Sol negro** (el
+  fuego morado baja de 2,8 a 1,7 casillas y de 4 a 2,6 s: lavaba la pantalla) y **muro de fuego** (el efecto horneado baja a 0,62,
+  `escena.ts`).
+- Pruebas: `t975_poderes_lento.cjs` (con `BANDERAS=__poderes3bViejo` el antes, `NOCHE=1`, `CERCA=1`) + `t975_lamina.py`;
+  `t996_blanco.py <etiqueta...>`; `t971_poderes_fps.cjs` con `BANDERA=__poderes3bViejo`; `t760_auditoria_poderes.cjs` con `NOCHE=1`.
+  Para entrar con `?modo=b` en una prueba hay que servir `/mov/**` desde `juego/public_prueba/mov` (ver `b3d/juego_b.cjs`).
+- Medidas (nube cargada, mucho ruido): el blanco del héroe y del blanco no sube (peor cuadro 0,0 a 1,1 %, media 0,0 a 0,2 %), salvo
+  el muro de fuego de día, que pasó de 0,4 a 3,4 % en un cuadro (chispas; media 0,1 a 0,2 %). Costo de objetos+otros por cuadro con
+  el poder lanzado sin parar: dentro de ±1 ms y casi siempre menos que antes; la armadura de hueso +0,4 ms.
+- Flojo: la ráfaga de golpes y la patada se leen poco a 720 (mejoraron, no brillan); las auras del templario no se tocaron (3,8);
+  `fisura`, `flecha_cometa` y `festín` quedaron como estaban; nadie las vio en un PC con tarjeta ni en el teléfono; sin imágenes de
+  Higgsfield (la auditoría pesó más que el concepto y los 12 salieron de las láminas).
+- **Segunda vuelta (13 dic, revisión a ciegas)**: el revisor dio MEJOR solo a dientes de la tumba y patada voladora; los otros diez
+  volvieron. Rehechos y quedan: **armadura de hueso** (piezas de pixel con volumen y sombra de un punto: costilla, vértebra, cráneo
+  chico y hueso largo, 7 en órbita con su sombra en el piso; sin el aro amarillo del piso de nigromante.ts ni el polvo en aro),
+  **armadura de escarcha** (el que te pega y se congela queda con el hielo hasta la rodilla y un canto de cristales, `r` del sepulcro
+  en arcanista.ts: el prisma entero era una vitrina delante del héroe), **estocada** (una línea recta con canto oscuro y el pico de luz,
+  sale con el golpe pegue o falle; sin la media luna de tajos.ts, sin el aro, sin el fogonazo de energia.ts ni el rosado del crítico
+  `fx_critico` en luces.ts y poderes_vivos.ts), **flecha certera** (sin el sol de rayos ni el aro de `pegaFlecha`, impacto puntual y
+  chispas), **virote perforante** (sin las barras grises: un chorro de sangre a la salida de cada cuerpo que mancha el piso; sin el
+  destello blanco del cuerpo, `secoT` en escena.ts), **Sol negro** (sin el charco de fuego de Doom morado ni el reventón: una corona
+  de lenguas negras al grano del resto alrededor del cráter; ojo, el charco del fin del área se salta en fuego_especial.ts mirando
+  `globalThis.__poderes3bOn`, porque importar poderes3b ahí cerraba un círculo con templario.ts y rompía la carga) y **muro de
+  fuego** (sin el efecto horneado naranja: una franja de lenguas de alturas, anchos y cuatro formas distintas, `forma` en
+  `lengua1`, con la base encendida). **Vuelven a lo de antes** (`APAGADOS` en poderes3b.ts, `__apagados3bNo` muestra lo de v2):
+  ráfaga de golpes, virote de lastre y espiral de huesos (de cerca la hélice salía como una columna de esquirlas y no se leía; el
+  choque del monje quedaba tapado por sus puños; el lastre sin el blanco quedó igual al antes). El glifo de la maldición sobre la
+  cabeza (no es de estos poderes: lo echaban zombis de prueba) en el modo B va a 112 y no tapa la cara (reglas_mundo.ts).
+  `poderes3b.ts` ya no crea su `Lote` al cargar (se crea al primer uso: lo importan módulos en círculo con templario.ts).
+  Láminas en `/tmp/requiem-pruebas/fase3b/revision` (las de la primera vuelta en `revision.v1`). Blanco: el peor cuadro no sube
+  salvo el muro de fuego de día en el blanco (0,0 a 0,8 %, chispas). Costo (t971): con mucho ruido en la nube (el mismo par da ±20 ms),
+  sin una suba que se repita.
+- **Tercera vuelta (13 dic)**: la revisión a ciegas no aprobó ninguno. Un intento por poder. Quedan: **Sol negro** (el disco sin la corona
+  de lenguas, `coronaNegra(..., sinRayos)`; sin el doble aro de impactoAstro, sin el lavado rosa de su luz y sin las púas: un aro
+  bajo de fuego de Doom negro alrededor del cráter, `anilloFuego` en fuego_especial.ts), **muro de fuego** (el cerco es fuego de
+  Doom de verdad: dos grillas de celdas de 2, la mitad de atrás detrás de lo de adentro y la de adelante delante, bajo, con su alfa
+  sin sumar, fuente rota a tramos), **armadura de hueso** (placas de hueso con volumen a la altura del pecho; sin el sello morado
+  de presencias.ts), **armadura de escarcha** (sin la neblina de `hieloQueda` ni la nova al pedirla, y el que pega y se congela ya no
+  lleva bloques), **estocada** (sin la neblina: su luz y su horneado fuera), **virote perforante** (sin la estrella ni los rayos de
+  `clavar`, la sangre en gotas de pixel con cola y tonos oscuros) y **virote de lastre** (sin el peine de rayos de `clavar`).
+  `fuera3b(hab)` en poderes3b.ts junta lo genérico que tapaba: el horneado (poderes_vivos.ts), el estallido y los aros de los pies de
+  energia.ts y su luz (luces.ts, también la de las áreas). Lo que nace cuando un área cae sale sin `hab`: `etiquetar3b` se lo pone.
+  **Vuelven a lo de antes** (`APAGADOS`): ráfaga de golpes, espiral de huesos y flecha certera (sus intentos de v3 no se leían
+  mejor). Ojo: en energia.ts el berserker y la cazadora tocaban `anillos[anillos.length - 1]` dando por hecho que se había puesto
+  uno; con el aro salteado se rompía (ya se mira). Flojo: el Sol negro conserva dos aros naranjas a los pies mientras cae (salen de
+  energia.ts, con `__sinEnergia` se van, y no encontré cuál); las placas de hueso son chicas; el congelado del Manto se ve gris.
+- **Revisión ciega de la tercera vuelta** (13 dic): pasaron la armadura de escarcha (4), la estocada (4) y el virote perforante (4).
+  Mejoraron pero no llegaron a 4 y quedan apagados (`APAGADOS` en poderes3b.ts, `__apagados3bNo` los prende): el sol negro (disco
+  negro que tapa y dos aros naranjas al caer que salen de energia.ts), el muro de fuego (se lee como anillo, no como muro), la
+  armadura de hueso (placas chicas como pines) y el virote lastre (igual que antes). La ráfaga, la espiral y la flecha ya estaban apagadas.

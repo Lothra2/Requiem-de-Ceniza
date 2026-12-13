@@ -3,6 +3,8 @@ import { lienzoTrabajo } from '../motor/lienzos';
 // Sirve para tres cosas: sombras proyectadas de los personajes, reflejo de color en sus cuerpos y destellos.
 import { W, H } from '../nucleo/lienzo';
 import { rumboSalida, COLOR_RUMBO } from '../mundo/rumbos';
+import { kitLuz, kitApagado } from '../juego/jefes';
+import { lucesJefe } from './jefes_mundo';
 import type { Cuadro } from '../motor/assets';
 import { LUZ_EFECTO, intensidadLuz, rgbLuz } from '../../../src/engine/gotico/luz_efectos';
 import { luzDeArma } from '../../../src/engine/gotico/elementos_arma';
@@ -135,9 +137,11 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   }
   const tapada = (o: { cx: number; cy: number }, x: number, y: number) => tapan.some((t) => o.cx + o.cy < t.prof - 2 && x > t.x0 && x < t.x1 && y > t.y0 && y < t.y1);
   // fuegos y objetos que alumbran (una toma de película puede bajarlos: `lucesZona` en ui/director.ts)
-  const kZona = (j as any).lucesZonaCine ?? 1;
+  const kZona = ((j as any).lucesZonaCine ?? 1) * kitLuz(j); // (jefes.ts: los braseros de la sala del jefe se apagan a medias)
+  for (const l of lucesJefe(j, aPant, t)) L.push(l as any); // (render/jefes_mundo.ts)
   for (const o of z.objetos) {
     if (kZona <= 0.01) break;
+    if (kitApagado(j, o)) continue; // (jefes.ts: los braseros de la sala del jefe, apagados)
     const meta = objetoMeta(o.id, o.v); if (!meta || !meta.luz) continue;
     // ríos de lava: un tramo de cada dos alumbra (la luz es grande y se solapa); igual se ve continuo
     if (/rio_lava/.test(o.id) && (Math.floor(o.cx / 5) + Math.floor(o.cy / 5)) % 2) continue;
@@ -264,6 +268,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
       const cv = meta.bucle ? LE.curva[fi % n] : fi < n ? LE.curva[fi] : 0;
       const k = LE.intensidad * cv * (1 - (LE.parpadeo ?? 0) * R());
       if (k <= 0.01 || LE.radio <= 0) continue;
+      if ((globalThis as any).__fuera3b?.((e as any).hab)) continue; // (13 dic, segunda vuelta: el resplandor rosado del crítico)
       const esc = e.escala ?? 1, c: [number, number, number] = colH.has(idDe(e)) && !(window as any).__blancoViejo ? [255, 196, 100] : ep ? hexRgb(LE.color) : rgbLuz(e.id);
       // (quinta pasada: el golpe cuerpo a cuerpo de un poder alumbra a la mitad: de noche el Puño de rayo dejaba el piso y
       // al blanco casi blancos)
@@ -287,7 +292,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
       const ch = (e as any).chico, sv = (e as any).suave; L.push({ id: idDe(e) + 'b', x: (px + bx) / 2, y: (py + by) / 2, h: 34, r: ch ? 70 : sv ? 130 : 220, c: COLOR_ELEM.rayo, k: ch ? k * 0.4 : sv ? k * 0.42 : k });
     }
   }
-  for (const a of j.areas) if (a.retraso <= 0 && a.elem && a.elem !== 'fisico') {
+  for (const a of j.areas) if (a.retraso <= 0 && a.elem && a.elem !== 'fisico' && !(globalThis as any).__fuera3b?.((a as any).hab)) {
     const [px, py] = aPant(a.x, a.y);
     if (!dentro(px, py, 300)) continue;
     // (sexta pasada) la onda triple del Puño de dios son tres áreas de rayo de una décima: juntas encendían el sitio a blanco

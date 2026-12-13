@@ -8,18 +8,18 @@ interface Item { prof: number; draw: () => void }
 const G = globalThis as any;
 
 /** Un aro de pixel en el piso (achatado), con huecos si `corte`. */
-function aroPiso(c: CanvasRenderingContext2D, px: number, py: number, r: number, color: string, a: number, corte = 0, giro = 0, g = 1) {
+export function aroPiso(c: CanvasRenderingContext2D, px: number, py: number, r: number, color: string, a: number, corte = 0, giro = 0, g = 1) {
   c.save(); c.globalAlpha = Math.max(0, Math.min(1, a)); c.fillStyle = color;
   const n = Math.max(24, Math.round(r * 6.4));
   for (let i = 0; i < n; i++) { const u = i / n; if (corte && (u * corte) % 1 < 0.35) continue; const an = u * Math.PI * 2 + giro; c.fillRect(Math.round(px + Math.cos(an) * r), Math.round(py + Math.sin(an) * r * 0.5), g, g); }
   c.restore();
 }
 /** El aro con su canto oscuro debajo: se lee sobre cualquier piso (arena clara, piedra oscura). */
-function aroMarcado(c: CanvasRenderingContext2D, px: number, py: number, r: number, color: string, a: number, corte = 0, giro = 0, g = 2) {
+export function aroMarcado(c: CanvasRenderingContext2D, px: number, py: number, r: number, color: string, a: number, corte = 0, giro = 0, g = 2) {
   aroPiso(c, px + 1, py + 1, r, '#080604', a * 0.85, corte, giro, g + 1); aroPiso(c, px, py, r, color, a, corte, giro, g);
 }
 /** El arco del sonido con su canto oscuro. */
-function arcoMarcado(c: CanvasRenderingContext2D, px: number, py: number, r: number, a0: number, a1: number, color: string, a: number, ky = 1, g = 2) {
+export function arcoMarcado(c: CanvasRenderingContext2D, px: number, py: number, r: number, a0: number, a1: number, color: string, a: number, ky = 1, g = 2) {
   arco(c, px + 1, py + 1, r, a0, a1, '#080604', a * 0.85, ky, g + 1); arco(c, px, py, r, a0, a1, color, a, ky, g);
 }
 /** Un arco de pixel parado (la onda del sonido): de `a0` a `a1` radianes, achatado en y por `ky`. */

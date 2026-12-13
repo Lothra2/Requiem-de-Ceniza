@@ -51,6 +51,8 @@ El plan ataca esas cinco cosas.
 
 ## Fase 1: las 7 clases que faltan (lo que más se ve)
 
+**Decisión de Rick (13 dic): "comenzar desde algo simple e ir incorporando su armadura. Así en todos".** El diseño base de cada clase en el B es el **novato** de su hoja: la identidad de la clase (colores, la cruz, la piel de lobo, la capucha) con ropa simple y el arma de salida, sin yelmos, placas ni grebas. La armadura se ve cuando se equipa lo que cae. La hoja completa queda como la vara del aspecto de la clase con su mejor equipo. Pendiente: que las piezas altas que caen para la clase se parezcan a la hoja.
+
 Por clase, en este orden de trabajo:
 
 1. **Hoja con Higgsfield.**

@@ -92,7 +92,8 @@ const usado = new Map<string, number>();
 /** Hora del cuadro actual, para el LRU sin llamar a performance.now() en cada dibujo. */
 let ahoraCuadro = 0;
 export const marcarCuadro = (t: number) => { ahoraCuadro = t; };
-const turno = () => new Promise<void>((ok) => { if (activas < MAX_DESCARGAS) { activas++; ok(); } else cola.push(() => { activas++; ok(); }); });
+const maxDescargas = () => (memoriaJusta() && !(window as any).__bajarViejo ? 2 : MAX_DESCARGAS);
+const turno = () => new Promise<void>((ok) => { if (activas < maxDescargas()) { activas++; ok(); } else cola.push(() => { activas++; ok(); }); });
 const soltarTurno = () => { activas--; const s = cola.shift(); if (s) s(); };
 // Los atlas van como ImageBitmap: se decodifican UNA vez y quedan listos. Como <img>, Chrome los guarda en un caché de
 // imágenes decodificadas con tope; con el relieve (color, normales y altura por atlas) una zona pasaba ese tope y Chrome
@@ -136,7 +137,18 @@ function tarjetaPerdida() {
   for (const o of objetos.values()) o.f.forEach(limpiar);
   for (const f of alPerder) f();
 }
+// (iPhone, 13 dic 2026: Safari cerró la página de Rick cargando la Cueva del Pastor con solo 152 MB de atlas a la vista. Con <img> y
+// después createImageBitmap, cada atlas vive dos veces decodificado mientras baja (unos 34 MB), y de a 4 a la vez el pico de la carga
+// pasaba los 130 MB por encima de lo que cuenta el tope. En el teléfono se decodifica de una vez desde el archivo, de a 2.
+// `__bajarViejo` vuelve a lo de antes)
+async function bajarDirecto(url: string): Promise<ImageBitmap | null> {
+  try { const r = await fetch(url); if (!r.ok) return null; const b = await r.blob(); return await createImageBitmap(b); } catch { return null; }
+}
 function bajar(url: string): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
+  if (memoriaJusta() && !(window as any).__bajarViejo && typeof createImageBitmap === 'function') return bajarDirecto(url).then((b) => b ?? bajarImagen(url));
+  return bajarImagen(url);
+}
+function bajarImagen(url: string): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
   return new Promise((ok) => {
     const im = new Image();
     im.onload = () => { aBitmap(im).then((b) => { if (b !== im) im.src = ''; ok(atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida) as any) : b); }); };
@@ -170,6 +182,8 @@ export function cargarAtlas(nombre: string): Promise<void> {
 const bytesAtlas = (n: string) => { const a = man?.atlas[n]; return a ? a[1] * a[2] * 4 : 0; };
 /** Memoria de atlas decodificados en MB (aprox.). */
 export const memoriaAtlas = () => { let t = 0; for (const n of imgs.keys()) t += bytesAtlas(n); return t / 1e6; };
+/** (pruebas) Los atlas vivos con su peso en MB y hace cuánto se dibujaron. */
+if (typeof window !== 'undefined') (window as any).__atlasVivos = () => [...imgs.keys()].map((n) => [n, Math.round(bytesAtlas(n) / 1e5) / 10, Math.round(performance.now() - (usado.get(n) ?? 0))]).sort((a: any, b: any) => b[1] - a[1]);
 /** Libera atlas que no están en `mantener`, del menos usado al más reciente, hasta quedar bajo el tope (MB).
  *  Lo de la zona anterior suele sobrevivir si cabe, así volver atrás no recarga nada. */
 export function liberarAtlas(mantener: Set<string>, topeMB = 500, edadMs = 5000, conRel = false): string[] {

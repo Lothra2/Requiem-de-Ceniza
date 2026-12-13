@@ -40,10 +40,11 @@ export function dibujarRosa(nivel: number, kxp: number, cx: number, cy: number, 
   for (let i = 0; i < n; i++) ctx.rect(x0 + ring[i][0] * D, y0 + ring[i][1] * D, D, D); ctx.fill();
   if (n > 0) { const p = ring[n - 1]; ctx.fillStyle = '#fff0c0'; ctx.fillRect(x0 + p[0] * D, y0 + p[1] * D, D, D); }
   // la cifra: oro en relieve sobre el hierro (sombra un punto abajo), al rojo blanco un momento al subir
-  const c = cifras(nivel), dy = 0;
-  ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.beginPath(); for (const [px, py] of c.px) ctx.rect(x0 + px * D, y0 + (py + 1 + dy) * D, D, D); ctx.fill();
+  // (en el táctil el rosetón es más grande en puntos: la cifra crece con el ojo, a puntos enteros)
+  const c = cifras(nivel), dy = 0, ce = Math.max(1, Math.floor((ojoRosa(R) * 2) / 17)), Dc = D * ce;
+  ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.beginPath(); for (const [px, py] of c.px) ctx.rect(x0 + px * Dc, y0 + (py + 1 + dy) * Dc, Dc, Dc); ctx.fill();
   const arriba = ard > 0.05 ? `rgb(255,${Math.round(240 - 40 * ard)},${Math.round(200 - 120 * ard)})` : '#f6d27a', abajo = ard > 0.05 ? '#ff9a40' : '#b07a26';
-  for (const [px, py] of c.px) { ctx.fillStyle = py < 0 ? arriba : abajo; ctx.fillRect(x0 + px * D, y0 + (py + dy) * D, D, D); }
+  for (const [px, py] of c.px) { ctx.fillStyle = py < 0 ? arriba : abajo; ctx.fillRect(x0 + px * Dc, y0 + (py + dy) * Dc, Dc, Dc); }
   // el ojo late con la brasa (la Marca que no se apaga, tampoco muerto)
   const b = P.brasa;
   if (b > 0.3) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,90,30,${(b - 0.3) * 0.22})`; const re = ojoRosa(R) - 1; ctx.beginPath(); ctx.arc(x0 + D / 2, y0 + D / 2, re * D, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }

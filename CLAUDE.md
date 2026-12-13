@@ -6468,7 +6468,9 @@ el tramado. Lo de abajo es la segunda vuelta.
   piedra, talla y hierro se muestrearon con PIL de los conceptos 0 y 3.
 - **Táctil** (`hud_forja_tactil.ts`, `hud_tactil.ts`):
   - La Marca es el mismo rosetón, en la punta de la casa de la vida.
-  - Los medallones (Golpe, Poder, atajos y Calmo) son vidrio redondo emplomado (`vidrioRedondo`).
+  - Los medallones (Golpe, Poder, atajos y Calmo) llevan el vidrio redondo con plomo solo en el canto (`vidrioRedondo`).
+    El plomo adentro del ícono no quedó mejor que el de antes (oscurecía el dibujo) y va apagado: `__plomoMedallon` lo pone.
+  - En el táctil la cifra del nivel crece con el ojo del rosetón (a puntos enteros), para que se lea.
   - La rueda lleva en cada radio un nudo de piedra con su cuadrifolio de vidrio, y lóbulos en el canto de adentro.
   - La bandeja del cinturón va entre dos lancetas ciegas con su trifolio.
 - **Alto tallado** (`t957_hud_area.mts`), antes y ahora:
@@ -6489,8 +6491,9 @@ el tramado. Lo de abajo es la segunda vuelta.
 - **Pasaron**:
   - tsc.
   - t950 en pc y el teléfono: 19 toques y ninguno chico.
-  - t953, t955, t958 y t959 en pc, pc1080, movil e ipad.
-  - t500 y t440.
+  - t959 en pc, pc1080 y el teléfono, antes y ahora.
+  - Antes de juntar `movimiento` y del último retoque (el arco bajo en las casillas chicas, el plomo del medallón y la
+    cifra del táctil) pasaron también t953, t955, t958, t500 y t440. Después del retoque no se volvieron a correr.
 - **Flojo**:
   - Rick no lo vio.
   - A 1080 los arbotantes son chicos y quedan delante del pedestal de la gárgola y de la doliente.

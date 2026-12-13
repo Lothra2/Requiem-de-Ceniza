@@ -133,13 +133,14 @@ function casillaVitral(x: number, y: number, s: number, D: number, o: EstadoCasi
 }
 /** El vidrio redondo de un medallón del táctil: el ícono emplomado (exportado para hud_tactil.ts). */
 export function vidrioRedondo(hb: Habilidad, s: number, apagado: boolean): HTMLCanvasElement {
-  const clave = `r~${hb.id ?? ''}~${hb.glifo}~${hb.elem}|${s}|${apagado ? 1 : 0}`; let cv = piezas.get(clave); if (cv) return cv;
+  const clave = `r${(window as any).__plomoMedallon ? 1 : 0}~${hb.id ?? ''}~${hb.glifo}~${hb.elem}|${s}|${apagado ? 1 : 0}`; let cv = piezas.get(clave); if (cv) return cv;
   const src = iconoPixel(hb, s, apagado).getContext('2d')!.getImageData(0, 0, s, s).data, r = s / 2, w = Math.max(1, Math.round(s / 28));
   cv = document.createElement('canvas'); cv.width = cv.height = s; const im = cv.getContext('2d')!.createImageData(s, s), d = im.data;
   const dif = (i: number, j: number) => Math.abs(src[i] - src[j]) + Math.abs(src[i + 1] - src[j + 1]) + Math.abs(src[i + 2] - src[j + 2]);
   for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
     const dd = Math.hypot(x + 0.5 - r, y + 0.5 - r); if (dd > r) continue;
-    const i = (y * s + x) * 4, corte = (x + 1 < s && dif(i, i + 4) > 150) || (y + 1 < s && dif(i, i + s * 4) > 150);
+    // (el plomo adentro del ícono en el medallón no quedó mejor que el de antes: oscurecía el dibujo; `__plomoMedallon` lo vuelve a poner)
+    const um = (window as any).__plomoMedallon ? 150 : 1e9, i = (y * s + x) * 4, corte = (x + 1 < s && dif(i, i + 4) > um) || (y + 1 < s && dif(i, i + s * 4) > um);
     if (dd > r - w || corte) { d[i] = 16; d[i + 1] = 12; d[i + 2] = 11; d[i + 3] = 255; continue; }
     const k = 0.9 + 0.3 * Math.max(0, 1 - Math.hypot((x + 0.5 - r) / (s * 0.55), (y + 0.5 - s * 0.66) / (s * 0.6)));
     for (let q = 0; q < 3; q++) d[i + q] = Math.min(255, Math.round(src[i + q] * k)); d[i + 3] = 255;

@@ -1,7 +1,7 @@
 // El panel forjado de PC sin el navegador: las tallas, la geometría en puntos de dibujo y el tallado del marco.
 // Lo usa hud_forja.ts (en el juego) y t951_esculturas.mts (el laboratorio, sin servidor).
 import { textoMicro, Lienzo, PALETA as P, type C3 } from '../../../src/engine/gotico/hud';
-import { Taller, M, enOjiva, altoOjiva, bordeOjiva, gargola, doliente } from './forja_taller';
+import { Taller, M, enOjiva, altoOjiva, bordeOjiva, gargola, doliente, vitral, rosa, conceptoViejo } from './forja_taller';
 
 /** La tecla de cada atajo (5 a 9, 0 y F7 a F10). */
 const teclaAtajo = (i: number) => (i < 5 ? `${i + 5}` : i === 5 ? '0' : `F${i + 1}`);
@@ -88,10 +88,9 @@ export function grabarAtajos(l: Lienzo, g: Geo, ox: number, oy: number) {
  * pedazo del marco lleno de cada atajo que tiene poder (atajosLlenos), o a medias si está vacío y se le apunta.
  * `sinVela`: la doliente sin su vela (la vela se dibuja por cuadro: se consume con el maná).
  */
-export function tallarMarco(g: Geo, llenos = false, sinVela = true): Taller {
+export function tallarMarco(g: Geo, llenos = false, sinVela = true, catedral = !conceptoViejo()): Taller {
   const { t, Wa, HF, B, yT } = g, tl = new Taller(Wa, HF);
-  const hMuro = t.hC - 8;
-  const muro = (a: number, b: number, sem: number) => {
+  const muro = (a: number, b: number, sem: number, hMuro = t.hC - 8) => {
     if (b - a < 2) return;
     tl.caja(a - 4, B - hMuro, b - a + 8, hMuro + 4, M.PIEDRA, 0, 3, { alto: 3 });
     tl.caja(a - 4, B - hMuro - 4, b - a + 8, 6, M.PIEDRA, 2, 3, { alto: 4 });
@@ -102,12 +101,29 @@ export function tallarMarco(g: Geo, llenos = false, sinVela = true): Taller {
     for (let i = 0; i < n; i++) {
       const cx = Math.round(m0 + paso / 2 + i * paso), ys = B - hMuro + 24, aa = 12;
       tl.forma(cx - aa, ys - altoOjiva(aa, aa * 1.15) - 1, cx + aa, B - 8, (x, y) => enOjiva(x, y, cx, ys, aa, aa * 1.15, B - 9), M.PIEDRA, 3, 3, { hundido: true, alto: 5 });
-      tl.pozo(cx, ys - 3, 4, 3, M.HUECO);
+      // (la catedral: el arco ciego es una lanceta de vidrio emplomado, apagada)
+      if (catedral) vitral(tl, cx, ys, aa - 3, (aa - 3) * 1.15, B - 11, -1, [2, 3, 4, 5], sem + i);
+      else tl.pozo(cx, ys - 3, 4, 3, M.HUECO);
     }
   };
   // 1. el muro bajo: más allá de las casas (pantallas muy anchas) y los hombros entre cada casa y la consola
   muro(0, g.x0 + t.arcoA, 21); muro(g.x1 - t.arcoA, Wa, 23);
-  muro(g.casaV + t.arcoA, g.conI + 4, 25); muro(g.conD - 4, g.casaM + t.arcoA, 27);
+  // (la catedral: el hombro baja y el arbotante cruza por encima; lo que se deja ver entre los dos es del mundo)
+  const hHombro = catedral ? t.hC - 8 - (t === COMPACTO ? 22 : 14) : t.hC - 8;
+  muro(g.casaV + t.arcoA, g.conI + 4, 25, hHombro); muro(g.conD - 4, g.casaM + t.arcoA, 27, hHombro);
+  // 1b. (la catedral) los arbotantes: de la punta de la consola suben al flanco de cada casa, un nervio en arco con su
+  // crestería y el pináculo donde apoya; van detrás de las esculturas y enmarcan los orbes
+  if (catedral) for (const [x0, y0, x1, y1] of [[g.conI + 3, yT - 3, g.casaV + 2 * t.arcoA - 4, g.orbV[1] - t.arcoA * 0.62], [g.conD - 3, yT - 3, g.casaM + 4, g.orbM[1] - t.arcoA * 0.62]]) {
+    // el lomo: recto y en pendiente, con su crestería; debajo el intradós en arco que lo empuja (entre los dos, aire)
+    if (Math.abs(x1 - x0) < 40) continue; // (sin hueco entre la casa y la consola el arbotante no se vería: queda detrás de la escultura)
+    const n = 18, lomo: [number, number, number][] = [], intra: [number, number, number][] = [];
+    for (let k = 0; k <= n; k++) { const u = k / n; lomo.push([x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 3 - u * 0.8]); }
+    const ix0 = x0 + (x1 - x0) * 0.04, iy0 = y0 + 11 * t.f, ix1 = x1 - (x1 - x0) * 0.02, iy1 = y1 + 13 * t.f, imx = (ix0 + ix1) / 2, imy = (y0 + y1) / 2 + 2;
+    for (let k = 0; k <= n; k++) { const u = k / n; intra.push([(1 - u) ** 2 * ix0 + 2 * u * (1 - u) * imx + u * u * ix1, (1 - u) ** 2 * iy0 + 2 * u * (1 - u) * imy + u * u * iy1, 1.7]); }
+    if (t !== COMPACTO) tl.cadena(intra, M.PIEDRA, 5, 1); tl.cadena(lomo, M.PIEDRA, 6, 1);
+    for (let k = 2; k < n; k += 3) { const [x, y] = lomo[k]; tl.elipsoide(x, y - 3, 1.5, 1.7, 1.8, M.PIEDRA, 8, 0.5); }
+    tl.capsula(x0, y0 + 2, x0, y0 - 7 * t.f, 2.8, 1.6, M.PIEDRA, 8, 1); tl.elipsoide(x0, y0 - 9 * t.f, 2, 2, 2.4, M.PIEDRA, 10, 1);
+  }
   // 2. las esculturas van detrás de las casas y de la consola: se asoman por encima del riñón del arco
   { const ga = gargola(t.fs, 1), dl = doliente(t.fs * DOL, -1, sinVela);
     // cada una en su pedestal, que sube del hombro
@@ -165,6 +181,12 @@ export function tallarMarco(g: Geo, llenos = false, sinVela = true): Taller {
       tl.caja(x + 1, y + 1, t.rap - 2, t.rap - 2, M.HUECO, 12, 1, { hundido: true, alto: 3.5, modo: 'set' });
       for (const [qx, qy] of [[x, y], [x + t.rap - 1, y], [x, y + t.rap - 1], [x + t.rap - 1, y + t.rap - 1]]) tl.elipsoide(qx + 0.5, qy + 0.5, 1.2, 1.2, 1.5, M.LATON, 12.5, 0);
       tl.caja(x + Math.floor(t.rap / 2) - 7, yT + t.filaTec - 2, 14, 9, M.LATON, 10, 1.5, { alto: 2, modo: 'set' });
+    } else if (catedral) {
+      // vacío: una lanceta ciega de vidrio oscuro en un rebaje de la piedra (la fila de ventanas del concepto 2)
+      const k = g.rapidos.findIndex((q) => q[0] === x), a = (t.rap - 6) / 2, cx = x + t.rap / 2, rho = a * 1.25, ys = y + 3 + altoOjiva(a, rho);
+      tl.caja(x + 1, y + 1, t.rap - 2, t.rap - 2, M.PIEDRA, 9, 2, { hundido: true, alto: 1.2, modo: 'set' });
+      vitral(tl, cx, ys, a, rho, y + t.rap - 4, 6.5, [[5, 4], [2, 3], [3, 1], [4, 5], [2, 5]][k % 5], k);
+      tl.caja(x + Math.floor(t.rap / 2) - 7, yT + t.filaTec - 2, 14, 9, M.PIEDRA, 9, 1.5, { alto: 0.8, modo: 'set' });
     } else { tl.caja(x + 2, y + 2, t.rap - 4, t.rap - 4, M.PIEDRA, 9, 2, { hundido: true, alto: 1.2, modo: 'set' }); tl.caja(x + Math.floor(t.rap / 2) - 7, yT + t.filaTec - 2, 14, 9, M.PIEDRA, 9, 1.5, { alto: 0.8, modo: 'set' }); }
   }
   // 7. los zócalos de las placas del menú
@@ -184,9 +206,19 @@ export function tallarMarco(g: Geo, llenos = false, sinVela = true): Taller {
   }
   // 9. el altar: el nicho de la reliquia de la clase (hundido, con filete de latón) y el frontón de la Marca
   { const [x, y, w, h] = g.rec, [cx] = g.roseton, a = Math.round(31 * Math.max(0.85, t.f)), ys = yT + 3;
-    tl.forma(cx - a, ys - altoOjiva(a, a * 1.25), cx + a, yT + 4, (px, py) => enOjiva(px, py, cx, ys, a, a * 1.25, yT + 4), M.PIEDRA, 10, 3, { alto: 4 });
-    for (const [px, py] of bordeOjiva(cx, ys, a, a * 1.25, 9)) { if (py > ys - 5) continue; tl.elipsoide(px, py - 1, 2.2, 2.2, 2.6, M.PIEDRA, 12, 1); tl.elipsoide(2 * cx - px, py - 1, 2.2, 2.2, 2.6, M.PIEDRA, 12, 1); }
-    const ap = ys - altoOjiva(a, a * 1.25); tl.capsula(cx, ap + 3, cx, ap - 4, 2.4, 1.6, M.PIEDRA, 12, 1); tl.elipsoide(cx, ap - 6, 2.8, 2.8, 3.2, M.PIEDRA, 13, 1);
+    if (!catedral) {
+      tl.forma(cx - a, ys - altoOjiva(a, a * 1.25), cx + a, yT + 4, (px, py) => enOjiva(px, py, cx, ys, a, a * 1.25, yT + 4), M.PIEDRA, 10, 3, { alto: 4 });
+      for (const [px, py] of bordeOjiva(cx, ys, a, a * 1.25, 9)) { if (py > ys - 5) continue; tl.elipsoide(px, py - 1, 2.2, 2.2, 2.6, M.PIEDRA, 12, 1); tl.elipsoide(2 * cx - px, py - 1, 2.2, 2.2, 2.6, M.PIEDRA, 12, 1); }
+      const ap = ys - altoOjiva(a, a * 1.25); tl.capsula(cx, ap + 3, cx, ap - 4, 2.4, 1.6, M.PIEDRA, 12, 1); tl.elipsoide(cx, ap - 6, 2.8, 2.8, 3.2, M.PIEDRA, 13, 1);
+    } else {
+      // (la catedral) el frontón es el rosetón: un disco de piedra con su moldura, el vidrio de brasa entre doce maineles
+      // con sus lóbulos (lo de adentro lo tapa la Marca), la cruz de remate y dos pináculos que lo calzan en la cornisa
+      const cy = g.roseton[1], r2 = t === COMPACTO ? 22 : 25;
+      tl.forma(cx - r2 - 2, cy - r2 - 2, cx + r2 + 2, yT + 4, (px, py) => Math.hypot(px + 0.5 - cx, py + 0.5 - cy) <= r2 + 0.5 && py <= yT + 4, M.PIEDRA, 10, 3, { alto: 4 });
+      rosa(tl, cx, cy, 14, r2 - 4, r2 - 0.5, 12, 13, [1, 1, 3]);
+      tl.capsula(cx, cy - r2 + 1, cx, cy - r2 - 5, 2, 1.4, M.PIEDRA, 13, 1); tl.capsula(cx - 3, cy - r2 - 3, cx + 3, cy - r2 - 3, 1.2, 1.2, M.PIEDRA, 14, 1);
+      for (const sx of [-1, 1]) { const px = cx + sx * (r2 - 3); tl.capsula(px, yT + 2, px, yT - 6, 2.4, 1.4, M.PIEDRA, 11, 1); tl.elipsoide(px, yT - 8, 1.8, 1.8, 2.2, M.PIEDRA, 13, 1); }
+    }
     tl.caja(x - 4, y - 4, w + 8, h + 8, M.HIERRO, 9, 2, { alto: 3, modo: 'set' });
     tl.caja(x - 2, y - 2, w + 4, h + 4, M.LATON, 11, 1.5, { alto: 2, modo: 'set' });
     tl.caja(x, y, w, h, M.HUECO, 13, 2, { hundido: true, alto: 4, modo: 'set' });

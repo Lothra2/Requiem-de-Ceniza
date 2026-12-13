@@ -21,7 +21,7 @@ import { dibujarRoseton } from './sello_nivel';
 import { espacio, aumentar, cuadroOrbe, cuadroLiq, nuevoCuadroOrbes, frascoVacio, perla, filasColumna, siluetaNegra } from './hud_forja';
 import { pulsoHud, grietas, enPiedra, grietasLuz, grietasHondas, marcaFondo, marcaChispas, sangreRacha, cenizaJefe, estadosOrbe } from './forja_viva';
 import { reliquiaClase, AYUDA_RELIQUIA } from './forja_reliquia';
-import { Taller, M, enOjiva, altoOjiva, bordeOjiva } from './forja_taller';
+import { Taller, M, enOjiva, altoOjiva, bordeOjiva, rosa, luzVidrio, conceptoViejo, cl } from './forja_taller';
 
 const L = (pt: number) => pt / Math.max(0.1, ESCALA);
 export const telefono = () => Math.min(innerWidth, innerHeight) < 500;
@@ -58,10 +58,10 @@ export function disposicionForja(m: { l: number; r: number; t: number; b: number
 export type DispForja = ReturnType<typeof disposicionForja>;
 
 // ------------------------------------------------------------------ el marco del táctil, horneado por tamaño
-let marco: { clave: string; cv: HTMLCanvasElement; y0: number; mat: Uint8Array; w: number; h: number; fisV: [number, number, number][]; apagado: HTMLCanvasElement | null; rel: [number, number, number, number] } | null = null;
+let marco: { clave: string; rosaLuz: { x: number; y: number; cv: HTMLCanvasElement } | null; cv: HTMLCanvasElement; y0: number; mat: Uint8Array; w: number; h: number; fisV: [number, number, number][]; apagado: HTMLCanvasElement | null; rel: [number, number, number, number] } | null = null;
 function marcoDe(P: DispForja): typeof marco {
   const e = espacio(), k = RES / e.D, A = (v: number) => v * k;
-  const clave = `${e.Wa}x${e.Ha}:${Math.round(P.O)}:${Math.round(P.rA)}:${Math.round(P.cinturon[0])}`;
+  const cat = !conceptoViejo(), clave = `${e.Wa}x${e.Ha}:${Math.round(P.O)}:${Math.round(P.rA)}:${Math.round(P.cinturon[0])}:${cat}`;
   if (marco && marco.clave === clave) return marco;
   const topLog = Math.min(P.orbV[1] - P.O / 2 - L(52), P.orbM[1] - P.rA - P.S / 2 - L(8));
   const y0 = Math.max(0, Math.floor(A(topLog))), hF = e.Ha - y0, tl = new Taller(e.Wa, hF), B = hF;
@@ -106,12 +106,20 @@ function marcoDe(P: DispForja): typeof marco {
     for (const [qx, qy] of [[x - 4, y - 3], [x + w + 3, y - 3]]) tl.elipsoide(qx + 0.5, qy + 0.5, 1.5, 1.5, 2, M.LATON, 6, 0); }
   // la canaleta de la experiencia
   { const [x, y, w, h] = P.xp; tl.caja(X(x) - 2, Y(y) - 2, A(w) + 4, A(h) + 4, M.LATON, 3, 1.5, { alto: 2 }); tl.caja(X(x), Y(y), A(w), A(h), M.HUECO, 4, 1, { hundido: true, alto: 2, modo: 'set' }); }
-  const l = tl.hornear({ sombraMundo: 10 });
+  // (la catedral) la Marca en su rosetón de piedra con tracería, sobre la punta de la casa de la vida
+  if (cat) { const [mx, my, Dm] = sitioMarca(P), r0 = (14.4 * Dm) / e.D; rosa(tl, X(mx), Y(my), r0, r0 + 7, r0 + 11, 12, 8, [1, 1, 3]); }
+  const l = tl.hornear({ sombraMundo: 10, catedral: cat });
+  const lv = cat ? luzVidrio(tl, 1) : null;
   const fisV = enPiedra(grietas(11, R + 2, 8, tel ? 14 : 18), X(P.orbV[0]), Y(P.orbV[1]), tl.mat, tl.w, tl.h, true);
-  marco = { clave, cv: aumentar(rasterACanvas(l.r), e.D), y0, mat: tl.mat, w: tl.w, h: tl.h, fisV, apagado: null, rel };
+  marco = { clave, rosaLuz: lv ? { x: lv.x, y: lv.y, cv: aumentar(rasterACanvas(lv.l.r), e.D) } : null, cv: aumentar(rasterACanvas(l.r), e.D), y0, mat: tl.mat, w: tl.w, h: tl.h, fisV, apagado: null, rel };
   return marco;
 }
 
+/** Dónde va la Marca (el rosetón del nivel) en el táctil: centro en puntos lógicos, puntos del lienzo por punto del sello y su escala. */
+function sitioMarca(P: DispForja): [number, number, number, number] {
+  const obj = L(34) / 27, esc0 = [1, 1.5, 2, 2.5, 3].reduce((m, q) => (Math.abs(q - obj) < Math.abs(m - obj) ? q : m), 1), esc = Math.max(1, Math.round(esc0 * RES)) / RES;
+  return [P.orbV[0], P.orbV[1] - P.O / 2 - L(22), Math.max(1, Math.round(esc * RES)), esc];
+}
 /** El marco y los orbes, debajo de los botones. Pone los rectángulos del HUD (las casas no dejan nacer el joystick). */
 export function dibujarBaseForja(j: Juego, P: DispForja, t: number) {
   const e = espacio(), mc = marcoDe(P); if (!mc) return;
@@ -119,11 +127,11 @@ export function dibujarBaseForja(j: Juego, P: DispForja, t: number) {
   const h = j.heroe, d = h.d, V = pulsoHud(j, t), kV = V.kV, kM = V.kM, lat = V.lat, f8 = cuadroLiq(t), D = e.D;
   const dx = (x: number) => e.ox + x * D, dy = (y: number) => e.oy + (mc.y0 + y) * D;
   // el rosetón (la Marca) en la punta de la casa de la vida
-  const obj = L(34) / 27, esc0 = [1, 1.5, 2, 2.5, 3].reduce((m, q) => (Math.abs(q - obj) < Math.abs(m - obj) ? q : m), 1), esc = Math.max(1, Math.round(esc0 * RES)) / RES;
-  const mx = P.orbV[0], my = P.orbV[1] - P.O / 2 - L(22), Dm = Math.max(1, Math.round(esc * RES));
+  const [mx, my, Dm, esc] = sitioMarca(P);
   const enDev = (fn: () => void) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; try { fn(); } finally { ctx.restore(); } };
   const marca = () => {
-    enDev(() => marcaFondo(Math.round(mx * RES), Math.round(my * RES), Dm, V, []));
+    enDev(() => { marcaFondo(Math.round(mx * RES), Math.round(my * RES), Dm, V, []);
+      if (mc.rosaLuz) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = cl(0.16 + 0.6 * V.brasa + 0.1 * Math.sin(t * 1.7)); ctx.drawImage(mc.rosaLuz.cv, dx(mc.rosaLuz.x), dy(mc.rosaLuz.y)); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } });
     dibujarRoseton(d.nivel, V.kxp, mx, my, esc, j.t, true, V.brasa);
     enDev(() => marcaChispas(Math.round(mx * RES), Math.round(my * RES), Dm, V, true)); };
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;

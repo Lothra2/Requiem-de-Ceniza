@@ -13,6 +13,7 @@ const VISTAS = { pc: { viewport: { width: 1280, height: 720 } }, pc1080: { viewp
   const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   for (const v of VS) {
     const c = await b.newContext({ ...VISTAS[v], deviceScaleFactor: 1 }); const p = await c.newPage(); const errs = [];
+    if (process.env.BANDERAS) await p.addInitScript((bs) => { for (const k of bs) window[k] = true; }, process.env.BANDERAS.split(',').filter(Boolean)); // (BANDERAS=__x desde el arranque)
     p.on('pageerror', (e) => errs.push(e.message));
     await p.addInitScript(() => localStorage.setItem('marca.intro', '1'));
     const aMenu = async () => { for (let i = 0; i < 120; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.__estado && window.__estado()) === 'menu') break; } };

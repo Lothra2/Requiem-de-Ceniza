@@ -1,5 +1,6 @@
 // Lab sin servidor del HUD forjado: hornea las esculturas y las piezas del panel y las guarda ampliadas.
 // Uso: npx tsx juego/herramientas/t951_esculturas.mts [ampliación]   (salida en /tmp/requiem-pruebas/hud/lab)
+if (process.env.VIEJO) (globalThis as any).window = { __hudConceptoViejo: true };
 import { writeFileSync, mkdirSync } from 'fs';
 import { encode } from 'fast-png';
 import { gargola, doliente, Taller } from '../src/ui/forja_taller';
@@ -30,7 +31,7 @@ console.log('listo', OUT);
 import { geometria, tallarMarco, grabarTeclas } from '../src/ui/forja_panel';
 for (const [w, h, k] of [[1280, 720, 2], [960, 540, 2], [1707, 540, 1]] as [number, number, number][]) {
   const g = geometria(w, h); if (!g) continue;
-  const t0 = Date.now(), tl = tallarMarco(g), l = tl.hornear({ sombraMundo: 14 }); grabarTeclas(l, g);
+  const t0 = Date.now(), tl = tallarMarco(g), l = tl.hornear({ sombraMundo: 14, catedral: !process.env.VIEJO }); grabarTeclas(l, g);
   console.log(`marco ${w}x${h}: ${Date.now() - t0} ms`);
   const r = l.r, KK = k, ww = r.w * KK, hh = r.h * KK, d = new Uint8Array(ww * hh * 4);
   for (let y = 0; y < hh; y++) for (let x = 0; x < ww; x++) { const i = ((y / KK | 0) * r.w + (x / KK | 0)) * 4, o = (y * ww + x) * 4, a = r.data[i + 3] / 255; const bg = [38, 32, 28]; for (let c = 0; c < 3; c++) d[o + c] = Math.round(r.data[i + c] * a + bg[c] * (1 - a)); d[o + 3] = 255; }

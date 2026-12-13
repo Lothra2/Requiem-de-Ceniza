@@ -29,7 +29,6 @@ const DIAG = process.argv.includes('--diag');
 const diag = { n: 0, pg: 0, el: 0, ti: 0, pgMax: 0, h: new Array(10).fill(0) };
 for (const b of arg('banderas', '').split(',').filter(Boolean)) (globalThis as any)[b] = true;
 
-for (const b of (process.env.BANDERAS ?? '').split(',').filter(Boolean)) (globalThis as any)[b] = true;
 const nada: any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : nada), apply: () => nada, construct: () => nada });
 (globalThis as any).document ??= nada; (globalThis as any).window ??= globalThis;
 const raiz = process.env.RAIZ ?? fileURLToPath(new URL('..', import.meta.url));
@@ -42,7 +41,6 @@ const OD = await carga('/src/datos/objetos_datos.ts');
 const CL = await carga('/src/datos/clases.ts');
 const AC = await carga('/src/mundo/actos.ts');
 const ZO = await carga('/src/mundo/zona.ts');
-const JF = await carga('/src/juego/jefes.ts');
 
 // ------------------------------------------------------------------ el héroe típico (igual que balance.mts)
 interface Plan { armas: (n: number) => string[]; izq?: (b: any) => boolean; atrib: { fue: number; des: number; vit: number; ene: number }; habs: string[]; principal: (habs: Record<string, number>) => string }
@@ -119,20 +117,18 @@ const ZO2 = ZO;
 const JEFES: [string, number][] = (process.env.JEFES ?? 'a1_guarida,a1_pozo,a2_tumbas2,a3_templo2,a4_hielo2,a5_santuario2,a6_catedral2,a7_trono').split(',').map((z) => [z, 0]);
 const ESQUIVA = process.env.ESQUIVA === '1';
 const MAS = +(process.env.MAS ?? 0);
-let fuente: Record<string, number> = {}, golpes: Record<string, { n: number; s: number; mx: number }> = {}, vidaRef2 = 1, jefeRef: any = null;
+let fuente: Record<string, number> = {}, vidaRef2 = 1, jefeRef: any = null;
 (globalThis as any).__danoHeroe = (g: any, total: number) => {
   const f = g.fuente; let k = 'area';
   if (f && f.def) {
     const quien = f === jefeRef ? 'jefe' : 'esbirro';
     const man = f.man && f.man.fase !== 'aviso' ? 'maniobra' : f.aliento ? 'aliento' : '';
     const d = jefeRef && f.x !== undefined ? Math.hypot(f.x - jefeRef.__hx, f.y - jefeRef.__hy) : 0;
-    k = quien + ' ' + (g.avisado ? 'maniobra' : man || (d > f.radio + 0.42 + 1.3 ? 'tiro' : 'cuerpo'));
-  } else if (g.avisado) k = 'jefe maniobra';
-  { const kk = g.avisado ? 'kit ' + g.avisado : k, q = (golpes[kk] ??= { n: 0, s: 0, mx: 0 }), fr = total / vidaRef2; q.n++; q.s += fr; q.mx = Math.max(q.mx, fr); }
+    k = quien + ' ' + (man || (d > f.radio + 0.42 + 1.3 ? 'tiro' : 'cuerpo'));
+  }
   fuente[k] = (fuente[k] ?? 0) + total / vidaRef2;
 };
 function peligro(j: any, h: any): [number, number] | null {
-  { const k = JF.peligroKit(j, h); if (k) return k; } // (jefes con kit propio: jefes.ts)
   for (const m of j.monstruos) {
     if (m.muerto || m.dueno) continue; const mn = m.man;
     const al = m.aliento;
@@ -152,7 +148,7 @@ function pelea(clase: string, zid: string, nivel: number, sem: number) {
   MU.entrarZona(j, zid, 'viaje');
   const h = j.heroe; vidaRef2 = h.vidaMax; MU.reiniciarMecanicas(h);
   const jefe = j.monstruos.find((m: any) => m.def.jefe || m.jefeZona || (m.def.ia === 'jefe' && m.calidad >= 2)); if (!jefe) return null;
-  jefeRef = jefe; fuente = {}; golpes = {};
+  jefeRef = jefe; fuente = {};
   // fuera todo lo que no sea el jefe (la escolta llega sola por oleadas)
   j.monstruos = j.monstruos.filter((m: any) => m === jefe);
   for (const id of Object.keys(d.habs)) { const hb = MU.habilidadDe(id); if (!hb || hb.tipo !== 'invocar' || hb.definitiva || ['alzar_esqueleto', 'mago_hueso', 'marcha_fosa'].includes(id)) continue; const n = HE.nivelHab(d, id, h.c), mx = Math.max(1, Math.floor(hb.max[0] + hb.max[1] * (n - 1))); for (let k = 0; k < mx; k++) { h.mana = h.c.manaMax; MU.usarHabilidad(j, id, h.x + 1, h.y, null); for (let t = 0; t < 1.5; t += DT) MU.actualizar(j, DT); } }
@@ -162,8 +158,7 @@ function pelea(clase: string, zid: string, nivel: number, sem: number) {
   if (!pos) return null; h.x = pos[0]; h.y = pos[1]; h.camino = null;
   for (const m of j.monstruos) if (m.dueno) { m.x = h.x + 0.5; m.y = h.y; }
   const hab = PLANES[clase].principal(d.habs);
-  const kAt = new Set<any>();
-  const r: any = { ataques: {}, t: 0, muertes: 0, pociones: 0, man: 0, fases: 0, gano: false, vidaMin: 1, esquivas: 0, adds: 0 };
+  const r = { t: 0, muertes: 0, pociones: 0, man: 0, fases: 0, gano: false, vidaMin: 1, esquivas: 0, adds: 0 };
   let tPoc = -9, tMan = 0, fase0 = 0, lastMan: any = null;
   const manVistos = new Set<any>();
   for (let t = 0; t < 600; t += DT) {
@@ -174,7 +169,6 @@ function pelea(clase: string, zid: string, nivel: number, sem: number) {
     r.vidaMin = Math.min(r.vidaMin, h.vida / h.vidaMax);
     if (jefe.man && !manVistos.has(jefe.man)) { manVistos.add(jefe.man); r.man++; }
     if (jefe.fase > fase0) { fase0 = jefe.fase; r.fases++; }
-    { const ek = jefe.kit; if (ek) { if (ek.fase > fase0) { fase0 = ek.fase; r.fases++; } if (ek.at && !kAt.has(ek.at)) { kAt.add(ek.at); r.man++; r.ataques[ek.at.def.id] = (r.ataques[ek.at.def.id] ?? 0) + 1; } } }
     if (hab !== 'ataque' && h.mana < MU.costoMana(j, MU.habilidadDe(hab))) h.mana = h.c.manaMax;
     const pel = ESQUIVA ? peligro(j, h) : null;
     if (pel) { if (lastMan !== pel) { r.esquivas++; } h.acc = h.acc === 'atacar' || h.acc === 'lanzar' ? h.acc : h.acc; MU.caminarA(j, pel[0], pel[1]); lastMan = pel; }
@@ -188,9 +182,8 @@ function pelea(clase: string, zid: string, nivel: number, sem: number) {
     }
     MU.actualizar(j, DT);
   }
-  r.log = (jefe.kit?.log ?? []).reduce((a: any, k: string) => { a[k] = (a[k] ?? 0) + 1; return a; }, {});
   r.adds = j.monstruos.filter((m: any) => m !== jefe && !m.dueno && m.muerto).length;
-  return { ...r, fuente: { ...fuente }, golpes: JSON.parse(JSON.stringify(golpes)), nivelJefe: jefe.nivel, vidaJefe: Math.round(jefe.vidaMax), id: jefe.def.id };
+  return { ...r, fuente: { ...fuente }, nivelJefe: jefe.nivel, vidaJefe: Math.round(jefe.vidaMax), id: jefe.def.id };
 }
 function esMelee(hb: any, c: any, basico: boolean) { return (hb.tipo === 'golpe' && !(basico && c.distancia)) || hb.tipo === 'salto' || hb.tipo === 'carga' || hb.tipo === 'torbellino'; }
 const res: any[] = [];

@@ -107,7 +107,7 @@ Honesto: pegar una imagen de IA como HUD se ve mal. No calza con el pixel ni con
 
 1. **Concepto.** 3 a 4 imágenes de Higgsfield del HUD entero (las casas de los orbes, la gárgola, la doliente, la consola, la Marca), en el estilo del juego. **[Rick]** elige una dirección.
 2. **Texturas de material.** Imágenes de piedra, hierro y latón gastados de donde se sacan las rampas de color y el patrón del tallado del `Taller` (`ui/forja_taller.ts`). Se sigue tallando por código, pero con la materia de una referencia de verdad.
-3. **Retallado por código** de lo que el concepto cambie, con el mismo método: ficha, revisión ciega, el juego a 720, 1080 y en el teléfono (t950, t953, t955) y el costo por cuadro (t956).
+3. **Retallado por código** (hecho el 13 dic 2026 en la rama `hud-concepto`: ver "HUD de la catedral" en CLAUDE.md) de lo que el concepto cambie, con el mismo método: ficha, revisión ciega, el juego a 720, 1080 y en el teléfono (t950, t953, t955) y el costo por cuadro (t956).
 4. **[Rick]** aprueba.
 
 Costo: unas 10 imágenes.

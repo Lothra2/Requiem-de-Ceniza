@@ -5,7 +5,7 @@
 // vez por ancho, y por cuadro son unos pocos rectángulos.
 import { ctx, RES } from '../nucleo/lienzo';
 import { rasterACanvas, TT } from './comun';
-import { Taller, M, cl, hash } from './forja_taller';
+import { Taller, M, cl, hash, conceptoViejo } from './forja_taller';
 import { textoPixel, anchoLetra } from './letra_pixel';
 import { espacio, aumentar } from './hud_forja';
 import type { Juego } from '../juego/mundo';
@@ -14,7 +14,7 @@ import type { Rect } from './hud_rects';
 const ALTO = 31, DESCANSO = 20, PERIODO = 12;
 const dinteles = new Map<string, HTMLCanvasElement>();
 function dintel(w: number, D: number): HTMLCanvasElement {
-  const k = `${w}x${D}`; let c = dinteles.get(k); if (c) return c;
+  const cat = !conceptoViejo(), k = `${w}x${D}x${cat}`; let c = dinteles.get(k); if (c) return c;
   const tl = new Taller(w, ALTO + 8), cx = w / 2;
   tl.caja(0, 3, w, ALTO - 3, M.PIEDRA, 0, 3, { alto: 3 });
   tl.caja(3, 0, w - 6, 6, M.PIEDRA, 2, 2, { alto: 3 });
@@ -26,7 +26,7 @@ function dintel(w: number, D: number): HTMLCanvasElement {
   tl.caja(22, 20, w - 44, 6, M.HUECO, 5, 1, { hundido: true, alto: 3 });
   // la clave del medio: un rombo de hierro bajo el dintel
   tl.forma(cx - 6, ALTO - 4, cx + 6, ALTO + 6, (x, y) => Math.abs(x + 0.5 - cx) + Math.abs(y + 0.5 - (ALTO + 1)) <= 5.5, M.HIERRO, 5, 2, { alto: 3 });
-  c = aumentar(rasterACanvas(tl.hornear({ sombraMundo: 5 }).r), D); dinteles.set(k, c); if (dinteles.size > 6) dinteles.delete(dinteles.keys().next().value!);
+  c = aumentar(rasterACanvas(tl.hornear({ sombraMundo: 5, catedral: cat }).r), D); dinteles.set(k, c); if (dinteles.size > 6) dinteles.delete(dinteles.keys().next().value!);
   return c;
 }
 let cadenaCv: HTMLCanvasElement | null = null, cadenaD = 0;

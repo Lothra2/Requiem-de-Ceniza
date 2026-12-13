@@ -20,7 +20,7 @@ import { cant, nivelHab, tiposCinturon, xpPara, PILA_CINTURON, pilaCinturon, typ
 import { dibujarRoseton } from './sello_nivel';
 import { casillaPoderForjada, type EstadoCasilla } from './forja_habilidad';
 import type { Habilidad } from '../datos/clases';
-import { cl } from './forja_taller';
+import { cl, conceptoViejo, luzVidrio } from './forja_taller';
 import { geometria, tallarMarco, grabarTeclas, cajaAtajos, rectAtajo, grabarAtajos, type Geo } from './forja_panel';
 import { textoPixel, anchoPixel } from './letra_pixel';
 import { aguantePlaca } from './reglas_ui';
@@ -38,20 +38,22 @@ export function espacio(): Esp {
 }
 
 type Fis = [number, number, number][];
-let marco: { clave: string; cv: HTMLCanvasElement; llenos: HTMLCanvasElement; cajaL: [number, number, number, number]; w: number; h: number; mat: Uint8Array; g: Geo; fisV: Fis; fisM: Fis; apagado: HTMLCanvasElement | null } | null = null;
+let marco: { clave: string; rosaLuz: { x: number; y: number; cv: HTMLCanvasElement } | null; cv: HTMLCanvasElement; llenos: HTMLCanvasElement; cajaL: [number, number, number, number]; w: number; h: number; mat: Uint8Array; g: Geo; fisV: Fis; fisM: Fis; apagado: HTMLCanvasElement | null } | null = null;
 function marcoDe(e: Esp): typeof marco {
-  const clave = `${e.Wa}x${e.Ha}x${e.D}`;
+  const cat = !conceptoViejo(), clave = `${e.Wa}x${e.Ha}x${e.D}x${cat}`;
   if (marco && marco.clave === clave) return marco;
   const g = geometria(e.Wa, e.Ha); if (!g) { marco = null; return null; }
   const t0 = performance.now();
-  const tl = tallarMarco(g), l = tl.hornear({ sombraMundo: 14 });
+  const tl = tallarMarco(g, false, true, cat), l = tl.hornear({ sombraMundo: 14, catedral: cat });
   grabarTeclas(l, g);
   // el pedazo de los atajos llenos (bisel entero y tecla de latón): se pega encima de cada atajo con poder
-  const cajaL = cajaAtajos(g), ll = tallarMarco(g, true).recorte(...cajaL).hornear({ sombraMundo: 0 });
+  const cajaL = cajaAtajos(g), ll = tallarMarco(g, true, true, cat).recorte(...cajaL).hornear({ sombraMundo: 0, catedral: cat });
   grabarAtajos(ll, g, cajaL[0], cajaL[1]);
   // las grietas de la casa de la vida (sangran luz con la vida baja) y las fisuras de la brasa en el frontón de la Marca
   const fisV = enPiedra(grietas(11, g.t.R + 3, 11, 30), g.orbV[0], g.orbV[1], tl.mat, tl.w, tl.h, true), fisM = enPiedra(grietas(5, 15, 8, 15), g.roseton[0], g.roseton[1], tl.mat, tl.w, tl.h);
-  marco = { clave, cv: aumentar(rasterACanvas(l.r), e.D), llenos: aumentar(rasterACanvas(ll.r), e.D), cajaL, w: tl.w, h: tl.h, mat: tl.mat, g, fisV, fisM, apagado: null };
+  // (la catedral) el vidrio de brasa del rosetón: se suma por cuadro con el pulso de la Marca
+  const lv = cat ? luzVidrio(tl, 1) : null;
+  marco = { clave, rosaLuz: lv ? { x: lv.x, y: lv.y, cv: aumentar(rasterACanvas(lv.l.r), e.D) } : null, cv: aumentar(rasterACanvas(l.r), e.D), llenos: aumentar(rasterACanvas(ll.r), e.D), cajaL, w: tl.w, h: tl.h, mat: tl.mat, g, fisV, fisM, apagado: null };
   (window as any).__hudForjaMs = Math.round(performance.now() - t0);
   return marco;
 }
@@ -184,7 +186,9 @@ export function dibujarHudForja(j: Juego, t: number): boolean {
     void x0; }
   // ---- la Marca: el rosetón del nivel es una brasa en su frontón
   const marca = () => { const [cx, cy] = g.roseton, esc = D / RES;
-    enDev(() => marcaFondo(dx(cx), dy(cy), D, P, mc.fisM));
+    enDev(() => { marcaFondo(dx(cx), dy(cy), D, P, mc.fisM);
+      // el vidrio del rosetón alumbrado por detrás por la brasa: apenas quieto, encendido cuando la Marca late
+      if (mc.rosaLuz) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = cl(0.16 + 0.6 * P.brasa + 0.1 * Math.sin(t * 1.7)); ctx.drawImage(mc.rosaLuz.cv, dx(mc.rosaLuz.x), dy(mc.rosaLuz.y)); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } });
     dibujarRoseton(d.nivel, P.kxp, lx(cx), ly(cy), esc, j.t, true, P.brasa);
     enDev(() => marcaChispas(dx(cx), dy(cy), D, P)); };
   marca();
@@ -194,7 +198,7 @@ export function dibujarHudForja(j: Juego, t: number): boolean {
   const casilla = (hb: Habilidad, x: number, y: number, sz: number, r: [number, number, number, number], extra: Partial<EstadoCasilla> = {}) => {
     const n = hb.id === 'ataque' ? 1 : nivelHab(d, hb.id, h.c), enc = !ui.mano && dentro(r[0], r[1], r[2], r[3]);
     casillaPoderForjada(dx(x), dy(y), sz, D, { hb, apagado: n <= 0, encima: enc, apretado: enc && E.izq, recarga: h.recargas[hb.id] ?? 0, total: hb.recarga ?? 1,
-      faltaMana: hb.id !== 'ataque' && h.mana < costoMana(j, hb), faltaFuria: !!(hb as any).furia && h.furia < (hb as any).furia, id: hb.id + '@' + x, ...extra }, (v) => v / RES);
+      faltaMana: hb.id !== 'ataque' && h.mana < costoMana(j, hb), faltaFuria: !!(hb as any).furia && h.furia < (hb as any).furia, id: hb.id + '@' + x, vitral: !conceptoViejo(), ...extra }, (v) => v / RES);
   };
   for (const [lado, [x, y]] of [['izq', g.pozoI], ['der', g.pozoD]] as ['izq' | 'der', [number, number]][]) {
     const r = rect(x, y, tt.hab, tt.hab); rectos[lado === 'izq' ? 'habIzq' : 'habDer'] = r;

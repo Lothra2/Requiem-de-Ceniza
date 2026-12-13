@@ -22,6 +22,7 @@ const TACTIL = { ipad: 1, movil: 1, pctactil: 1 };
   const resumen = {};
   for (const v of VS) {
     const c = await b.newContext({ ...VISTAS[v], deviceScaleFactor: VISTAS[v].deviceScaleFactor ?? 1 }); const p = await c.newPage(); const errs = [];
+    if (process.env.BANDERAS) await p.addInitScript((bs) => { for (const k of bs) window[k] = true; }, process.env.BANDERAS.split(',').filter(Boolean)); // (BANDERAS=__x desde el arranque)
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     await p.addInitScript(([nuevo, pcTactil]) => {
       localStorage.setItem('marca.intro', '1'); if (!nuevo) window.__hudNuevo = false;
@@ -41,7 +42,7 @@ const TACTIL = { ipad: 1, movil: 1, pctactil: 1 };
     const L = await p.evaluate(() => { const c = document.getElementById('juego'); const r = c.getBoundingClientRect(); const v = window.__vista(); return { k: r.width / v.W, l: r.left, t: r.top, W: v.W, H: v.H, cw: v.cw, ch: v.ch }; });
     const tactil = !!TACTIL[v];
     const tap = async (x, y) => { if (tactil) await p.touchscreen.tap(L.l + x * L.k, L.t + y * L.k); else await p.mouse.click(L.l + x * L.k, L.t + y * L.k); };
-    { const cc = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); await tap(cc[0], cc[1]); }
+    { let cc = null; for (let i = 0; i < 40 && !cc; i++) { cc = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); if (!cc) await p.waitForTimeout(500); } await tap(cc[0], cc[1]); }
     for (let i = 0; i < 80; i++) { await p.waitForTimeout(400); const e = await p.evaluate(() => window.__estado()); if (e === 'juego') break; if (e === 'entreacto') await tap(L.W / 2, L.H / 2); }
     await p.evaluate(() => window.__ir('a1_paramo')); await p.waitForTimeout(5000);
     // el cinturón lleno de a poco (4, 3, 2 y 1 en cada columna) y la furia a media

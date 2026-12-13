@@ -25,7 +25,6 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   Rick lea y apruebe los textos nuevos de `juego/src/mundo/libro_cierres.ts` (cierres, notas al margen, pistas y nombres).
 - **Botín en evolución** (rama `botin`, 22 nov 2026): bases y grados de afijo por nivel, parte del botín para la clase, varas con
   daño de hechizos, la ficha y el piso dicen qué es mejora. Ver "Botín en evolución". El daño del arma que se lleva sube un 17 %.
-- **Jefes con pelea propia** (rama `jefes-abadesa`, 13 dic 2026): la Abadesa con kit y tres fases, el molde `juego/jefes.ts` para los otros seis y la mejora 3 (avisar duele). Ver "Jefes con pelea propia: la Abadesa".
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
@@ -6295,71 +6294,69 @@ mundo.ts: `firmaAntes` (después de las familias en `actualizarMonstruo2`), `fir
   se miraron en tiras, no jugando; el escudo y el aura del vengativo se leen chicos con el héroe encima. Las bajas por minuto bajan por
   las estatuas y los que huyen, y un jugador que no los entiende pierde tiempo: puede pedirse pista en pantalla. El eléctrico que devuelve
   chispa y el vengativo suman daño al élite: no se midió con t1010 en zonas de élites de nivel 4 o más con muchos semillas.
-## Jefes con pelea propia: la Abadesa (13 dic 2026, rama `jefes-abadesa`)
 
-La auditoría de dinámicas (`juego/herramientas/b3d/dinamicas/informe.md`) dijo que los siete jefes de acto eran el mismo jefe con otro
-dibujo y que se les ganaba tomando pociones. Hechas las mejoras 1 (la Abadesa con kit propio y tres fases, y el molde para los otros
-seis) y 3 (avisar duele, el golpe básico no). Nada se guarda en la partida.
+## HUD de la catedral (13 dic 2026, rama `hud-concepto`)
 
-- **Mejora 3, para todo jefe de acto** (`def.jefe`, en mundo.ts; `__avisoBlando` vuelve a lo de antes): el golpe básico pega 0,7 y sale
-  cada 1,4 a 2 s (antes 0,5 a 1,1); las maniobras pegan pisotón 2,4, golpazo 2,2, salto 2,4 y embestida 2,8 veces el daño (antes 1,15 a
-  1,35); los charcos pegan 0,45 por tick (0,3) en una mancha de 1,2 (1,5). Los jefes de zona no cambian.
-- **El molde** (`juego/src/juego/jefes.ts`, como `familias.ts`: datos y motor). Un `KitJefe` es datos: `fases` (`FaseDef`: en qué vida
-  entra, segundos de transición, banner, sonido, luz, `alEntrar`), `ataques` (`AtaqueDef`: fases en que sale, `cd`, `aviso`, `accion`,
-  `recupera`, `vulnerable` y `vulK`, `rodillas`, `anim`, `sonidoAviso`, `prioridad`, `cuando`, `acerca`, `arma` que arma las `Marca`
-  que dibuja el render, `avisa`, `corta`, `alEmpezar`, `enAccion`, `alTerminar`, `fuga` para el simulador), `vidaK`, `resFuego`, `tope`,
-  `escolta`, `hueco`, `bandera`. El motor elige el ataque, lo avisa, lo resuelve, lo deja vulnerable y cambia de fase. **Otro jefe = una
-  fila en `KITS`** con su `KitJefe` (y sus sonidos `jefe_*` y, si hace falta, un estilo de `Marca` en el render). Estado en `m.kit`.
-  Ganchos de una línea en mundo.ts: `kitPaso` (antes de las maniobras: transición y ataque en curso), `kitDecide` (elige y si no pelea
-  como siempre; el jefe con kit no usa maniobras, fases viejas, invocar ni escolta de siempre), `kitVidaK` en `crearMonstruo`,
-  `kitVul` y `kitTope` en `danar`, `kitInterrumpe` (aturdir o congelar corta el canto), `depsJefes`. Más `kitLuz` (luces.ts),
-  `kitCiego` (números del daño escondidos), `peligroKit` (el esquivador de t3500). `m.fase` se sincroniza (el filo de furia lo lee).
-- **La Abadesa** (`KITS.abadesa`, `__abadesaVieja` la devuelve a las maniobras de siempre, `__jefesViejos` apaga todos los kits). Su
-  vida sube x2,3 (`vidaK`), su resistencia al fuego baja de 60 a 30 (dejaba a la arcanista y al alquimista al doble de lentos), un
-  **manto de brasa** (`kitTope`: si recibe más de 1,7 % de su vida en un segundo se envuelve en brasa 1,5 s, con llamas de pixel por el
-  cuerpo, dos aros a los pies, luz, `jefe_manto` y el letrero «¡Manto de brasa!»; mientras dura, lo que pasa de ahí cuenta a la mitad, y
-  no se echa otro hasta 1,5 s después: sin esto la clase más rápida la derretía y la razón entre clases no bajaba de 3) y no llega la
-  escolta por oleadas: la reemplazan sus hermanas. Todos los avisos duran 0,95 s o más.
-  - **Fase 1, «La misa»**: *Rosario de brasas* (cinco sellos en línea quebrada hacia el héroe que se encienden de a uno y caen cada
-    0,12 s, aviso 1,0 s, 18 % cada cuenta), *Incensario* (si el héroe está cerca: sello de radio 2,6, 0,95 s, 32 %, deja humo 3 s que
-    ciega y esconde los números, y queda 1,2 s vulnerable x1,5), *Llamada de las hermanas* (una monja hueca cada 12 s, nunca más de 2).
-  - **Transición a 66 %** (2,2 s sin atacar): grita, tiembla, los braseros, antorchas, candelabros y faroles de la sala (a menos de 24 casillas del pozo, `kitApagado`) se apagan de verdad
-    (se dibujan con su gemelo sin llama, sin luz y humean; `jefe_apaga`), la luz de lo demás baja (`kitLuz`) y se abre el pozo del medio (el de su origen: boca oscura con brasa y grietas, con su luz). Cartel «El pozo se abre».
-  - **Fase 2, «El pozo se abre»**: *Brasas del techo* (cada 3 s, 3 a 4 sombras que crecen 1,15 s, una sobre el héroe, caen con 15 %) y
-    el *Canto de la brasa* (cada 14 s: va al borde del pozo y canta 2,6 s con una barra sobre la cabeza y otra roja con lo que falta
-    para cortarlo; si recibe el 3,2 % de su vida (el daño con el manto puesto no cuenta, la barra roja se pone gris) o la aturden cae de rodillas 2,5 s
-    x1,5 con «¡Callada!»; si no, nova de todo el cuarto a 41 % salvo un sector de 60° marcado, que nunca cae donde está el héroe. La onda
-    es materia de brasa (70 cuentas que corren y suben, un aro de pixel naranja y poca luz), no un fogonazo: blanco en la caja del héroe,
-    peor cuadro, 10,8 a 0,0 % con `t3510_blanco.py`). Rosario e incensario siguen.
-  - **Transición a 33 %**: saca la brasa del pozo; ya no invoca (brasa en las manos, paso x1,1) y su brasa vuelve a encender los braseros de la sala.
-  - **Fase 3, «La brasa en las manos»**: *Barrido* (arco de 100° con cheurones, 1,1 s, el rayo pasa en 0,8 s, 41 %, después 2 s de
-    rodillas x1,5), *Salto al rescoldo* (si el héroe está a más de 5 casillas: sombra 0,95 s, 33 %, charco 4 s) y las brasas cada 4 s.
-- **El aviso del jefe** (`render/jefes_mundo.ts`, en el orden del mundo, `__avisosViejos` lo apaga): sello de aro doble con runas que
-  giran, canto oscuro, relleno tramado y luz propia (si no, la sala oscura se lo comía); el que pega más de un cuarto de la vida termina
-  en borde blanco que late. El común sigue con el disco rojo de siempre. Cartel de fase en la interfaz (`bannerJefe`).
-- **Sonidos** (`audio/sonido.ts`, síntesis, nadie los oyó): `jefe_rosario_aviso`, `jefe_cuenta`, `jefe_incensario_aviso`, `jefe_incensario`,
-  `jefe_brasas_aviso`, `jefe_brasa_cae`, `jefe_canto`, `jefe_canto_corta`, `jefe_nova`, `jefe_fase`, `jefe_barrido_aviso`, `jefe_barrido`,
-  `jefe_quema`, `jefe_salto_aviso`, `jefe_salto`. La llamada usa `invocar`.
-- **Pruebas**: `t3500_jefes_sim.mts` ahora acepta `BANDERAS=` y separa lo avisado por ataque (`kit <id>`); `JEFES=a1_pozo ESQUIVA=1 npx tsx
-  juego/herramientas/t3500_jefes_sim.mts --semillas 2` (`__kdAbadesa` no existe: los números están en `KD`). `t3510_abadesa_fotos.cjs
-  <etiqueta> [escenas]` (una escena por ataque, forzándolo, y una por fase, cuadro a cuadro) + `t3510_lamina.py` (láminas sin texto en
-  `/tmp/requiem-pruebas/abadesa/revision`; escenas `manto` y `sala` para el manto y las dos transiciones junto a un brasero) y
-  `t3510_blanco.py <etiqueta>` (puntos casi blancos de la nova). t450 ahora exige que la Abadesa llegue a la fase 1 y muera sin errores.
-- **Medidas t3500** (8 clases x 2 semillas, jefe a su nivel; antes = código de antes, ahora = esto):
-  - Abadesa (con el manto de brasa): mediana 49 a 83 s, razón entre clases 3,6 a 2,7, lo que avisa 16 a 75 % del daño, pociones sin
-    esquivar 131 a 189 y esquivando 109 a 61 (un tercio), muertes 1 de 16 sin esquivar y 1 esquivando; las 32 ganan. Golpe medio de cada ataque: rosario 18 % (1,9 cuentas por uso, 34 %), incensario 32, canto 41, barrido 41, brasa 15, salto 33.
-  - Los otros seis con la mejora 3 sola: medianas casi iguales (33 a 64 s; Ozmaren 42 a 80 s sin esquivar), lo que avisa sube de 14 a 21 %
-    a 24 a 37 %, y esquivando las pociones bajan (Khamer-Ul 102 a 76, Madre Ciénaga 127 a 86, Hjaldur 289 a 123, Ozmaren 170 a 108, La
-    Campana 101 a 55, Aun-Saar 61 a 52).
-- **Flojo, dicho**:
-  - De los otros seis, sin esquivar, 2 de 128 peleas no terminan en 600 s (la cazadora contra Ozmaren, la druida contra Hjaldur: la
-    cola larga de las clases de poco daño del simulador, que ya existía: antes 409 y 436 s y una de 600 esquivando). Siguen triviales La
-    Campana con la cazadora (12 s) y la Madre del Pozo: es la vida, no los avisos (mejora 2 y 4 del informe).
-  - El manto de brasa comprime la razón entre clases (la clase rápida lo prende casi siempre): se ve y se entiende, pero sigue siendo
-    un tope. Cambiar `tope` en `KITS.abadesa` lo mueve.
-  - Con vida 2,3 veces mayor la pelea dura más pero el simulador toma poción instantánea: en el juego cura en 4 s.
-  - Quien esquiva termina más lento que quien no (95 contra 83 s de mediana).
-  - El salto casi no sale en el simulador (el jefe se pega al héroe y la condición es estar lejos); se vio forzado.
-  - Los sectores a salvo del canto no usan columnas reales: la línea tapada suma al elegir, pero el sector es mágico y marcado.
-  - El humo de los braseros apagados es tenue. Los números se probaron en el
-    simulador y en el juego con capturas, nada se oyó ni se jugó con las manos. Los textos de los carteles esperan que Rick los lea.
+Rick eligió que Higgsfield diera la idea del HUD y que nosotros la pasáramos a pixel por código (Fase 4 de
+`juego/herramientas/b3d/PLAN_PULIDO_3D.md`). Hay cuatro conceptos en `juego/herramientas/b3d/referencias/hud/`. La
+estructura es la del concepto 0 (la misma del HUD forjado). Del 2, la catedral en ruinas, salen los vitrales, el rosetón,
+el musgo, el hollín y los arbotantes. La materia (piedra gastada, hierro ennegrecido) sale del 0 y del 3. No se pegó
+ninguna imagen: todo se talla en el `Taller`. **`__hudConceptoViejo` vuelve al HUD de antes.**
+
+- **La materia** (`forja_taller.ts`, `hornear({ catedral })`). Las rampas de piedra, talla y hierro salen de muestrear con
+  PIL la piedra del pedestal y del zócalo del concepto 0 y el hierro de los marcos del 3. Las fotos son casi negras, así que
+  se estiró el tono y se guardó el tinte: la piedra queda más gris y fría y el hierro más negro. El musgo (rampa del
+  concepto 2) cae en lo que mira arriba y donde el ruido lo junta. El hollín son chorreones que bajan de cada repisa, más
+  oscuros en lo hundido. Material nuevo `M.VIDRIO`, con el tinte por punto en `Taller.tin` (`VIDRIOS`: 1 brasa, 2 verde,
+  3 ámbar, 4 violeta, 5 azul). Ayudantes nuevos: `vitral` (lanceta con plomos de hierro y paños tintados), `rosa`
+  (rosetón con maineles y lóbulos) y `luzVidrio` (lo que brilla de un tinte, para sumarlo por cuadro). Lo usan el panel de
+  PC, el táctil y el dintel del jefe.
+- **PC** (`forja_panel.ts`, `tallarMarco(..., catedral)`):
+  - **El frontón de la Marca** es ahora un rosetón: un disco de piedra con doce maineles, el vidrio de brasa entre los
+    lóbulos, la cruz de remate y dos pináculos. Lo de adentro lo tapa la Marca. Su vidrio se suma por cuadro con el pulso
+    de la brasa (`rosaLuz` en `hud_forja.ts`, un solo drawImage).
+  - **Arbotantes** de la punta de la consola al flanco de cada casa, con el lomo en pendiente, el intradós en arco,
+    crestería y pináculo. Van detrás de las esculturas. El hombro baja (14 puntos, 22 en la talla compacta) y el arbotante
+    cruza por encima. Donde no hay 40 puntos entre la casa y la consola (1080) no van: quedarían tapados.
+  - **Los atajos vacíos** son lancetas ciegas de vidrio oscuro: la fila de ventanas del concepto 2.
+  - **Los arcos ciegos del muro** también llevan una lanceta apagada.
+- **Las casillas de poder como vitrales** (`forja_habilidad.ts`, `vitral` en `EstadoCasilla`). Encima del ícono va
+  `ventanaVitral`: las enjutas de piedra talladas que cortan la casilla en ojiva, el plomo del borde (de oro si es el poder
+  del botón derecho, en vez del marco cuadrado), la Y de la tracería a media fuerza y la sombra del vidrio hacia el plomo.
+  Detrás va `luzVitral`: el color del poder, apenas sumado y respirando. Va en los dos pozos y en los atajos con poder.
+- **Táctil**:
+  - La Marca lleva su rosetón de piedra en la punta de la casa de la vida (`rosa` en `hud_forja_tactil.ts`, con su vidrio
+    que late con la brasa).
+  - Los medallones de la rueda llevan plomo: el canto, un aro y ocho radios (`plomoRosa` en `hud_tactil.ts`).
+  - La materia es la misma que la de PC.
+- **Alto tallado** (`npx tsx juego/herramientas/t957_hud_area.mts`, la máscara del marco sobre la pantalla). Antes y
+  ahora:
+  - 720: de 11,140 a 11,089 %.
+  - 1080: de 13,366 a 13,354 %.
+  - 2560 x 1080: de 11,75 a 11,19 %.
+  - El alto máximo no cambia: 150 de 720 y 125 de 540 puntos de dibujo.
+- **Costo**, medido con `t958_hud_ab.cjs [vistas] [bandera] [vueltas]`. Alterna con y sin la bandera en la misma página,
+  porque con la nube cargada (carga 44) t956 daba un milisegundo de ruido entre corridas. Fase interfaz quieta, mediana de
+  8 vueltas, antes y ahora:
+  - pc: 0,46 y 0,48 ms.
+  - pc1080: 0,41 y 0,41 ms.
+  - Teléfono: 0,60 y 0,58 ms.
+  - El marco se sigue horneando una vez por tamaño (unos 200 ms a 720 en la nube).
+- **Pruebas**: t950, t953 y t955 aceptan ahora `BANDERAS=` para sacar el antes. t951 hornea el marco con la catedral
+  (`VIEJO=1` el de antes). Revisión ciega (los conceptos 0 y 2, antes arriba y ahora abajo en pc, pc1080, ipad y el
+  teléfono, los recortes de cerca y los estados): `/tmp/requiem-pruebas/hud_concepto/revision/`.
+- **Pasaron**:
+  - tsc.
+  - t950 en pc, pc1080, ipad y el teléfono: todos los clics, 19 toques y ninguno chico.
+  - t953 y t955 (estados).
+  - t956 y t958.
+  - t500 y t440.
+- **Flojo**:
+  - Rick no lo vio.
+  - Los arbotantes solo se ven a 720 y en pantallas anchas. A 1080 la casa y la consola quedan pegadas y la escultura los
+    taparía.
+  - El rosetón del frontón queda en buena parte tapado por la Marca: lo que se lee es el aro, los maineles y el vidrio de
+    brasa entre los lóbulos.
+  - El musgo y el hollín son sutiles: se notan sobre todo en las esculturas y los cantos, no como en el concepto 2.
+  - En el táctil el rosetón es chico. La rueda sigue siendo de medallones redondos con plomo, no de lancetas: un toque de
+    44 pt no cabe en una ojiva angosta.

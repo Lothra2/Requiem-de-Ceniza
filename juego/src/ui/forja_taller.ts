@@ -28,22 +28,43 @@ const hx = (h: string): C3 => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 
 const rampa = (...hs: string[]): Rampa => hs.map(hx);
 export const LUZ = (() => { const v = [-0.5, -0.62, 0.6]; const n = Math.hypot(...v); return v.map((c) => c / n) as [number, number, number]; })();
 
-export const M = { VACIO: 0, PIEDRA: 1, HIERRO: 2, LATON: 3, HUECO: 4, TALLA: 5, CERA: 6 } as const;
+export const M = { VACIO: 0, PIEDRA: 1, HIERRO: 2, LATON: 3, HUECO: 4, TALLA: 5, CERA: 6, VIDRIO: 7 } as const;
+/**
+ * (13 dic 2026, el HUD de la catedral) La materia sale de los conceptos de Higgsfield (referencias/hud/concepto_0 y 3,
+ * muestreados con PIL): piedra gris de ceniza más fría y gastada, hierro ennegrecido, musgo del concepto 2 en lo que mira
+ * arriba y hollín que chorrea bajo las cornisas. `__hudConceptoViejo` vuelve a la piedra y al hierro de antes.
+ */
+export const conceptoViejo = () => typeof window !== 'undefined' && !!(window as any).__hudConceptoViejo;
 /** La piedra del panel: gris de ceniza tibio (la de la barra vieja con un poco más de cuerpo, para que se lea tallada). */
 const PIEDRA = rampa('#080605', '#110e0c', '#1a1512', '#241e19', '#2f2721', '#3b322a', '#493e34', '#594c40', '#6c5d4e', '#83715f', '#9c8771');
 /** La piedra de las esculturas: más clara y más cálida, gastada (para que se despeguen del muro). */
 const TALLA = rampa('#080706', '#12100d', '#1c1814', '#27211b', '#332b23', '#40362c', '#4f4336', '#605142', '#74624f', '#8b7660', '#a38d74');
 const HUECO = rampa('#030203', '#070505', '#0c0908', '#120e0c', '#1a1411');
 const CERA = rampa('#3a3024', '#6c5d44', '#a49274', '#d4c4a0', '#f2e8cc');
-const RAMPAS: Record<number, Rampa> = { 1: PIEDRA, 2: P.hierro, 3: P.laton, 4: HUECO, 5: TALLA, 6: CERA };
-const BASE: Record<number, number> = { 1: 0.42, 2: 0.42, 3: 0.56, 4: 0.3, 5: 0.46, 6: 0.55 };
-const CONTRASTE: Record<number, number> = { 1: 0.95, 2: 0.95, 3: 0.95, 4: 0.5, 5: 1.05, 6: 0.8 };
+const RAMPAS: Record<number, Rampa> = { 1: PIEDRA, 2: P.hierro, 3: P.laton, 4: HUECO, 5: TALLA, 6: CERA, 7: HUECO };
+const BASE: Record<number, number> = { 1: 0.42, 2: 0.42, 3: 0.56, 4: 0.3, 5: 0.46, 6: 0.55, 7: 0.42 };
+const CONTRASTE: Record<number, number> = { 1: 0.95, 2: 0.95, 3: 0.95, 4: 0.5, 5: 1.05, 6: 0.8, 7: 0.35 };
+// la catedral: rampas sacadas de los conceptos (la piedra del pedestal y del zócalo del concepto 0, el hierro de los marcos
+// del 3), llevadas a la luz del juego (las fotos son casi negras: se estiran los tonos y se guarda el tinte)
+const PIEDRA_C = rampa('#070605', '#0e0c0a', '#16130f', '#1f1b16', '#29241e', '#332d27', '#3e3731', '#4a433c', '#59514a', '#6b635a', '#837a70');
+const TALLA_C = rampa('#080706', '#100e0c', '#191612', '#231f1a', '#2e2822', '#39332c', '#463f37', '#554c43', '#675d52', '#7c7164', '#958a7c');
+const HIERRO_C = rampa('#050506', '#0b0b0d', '#121214', '#1a191b', '#232224', '#2e2c2d', '#3c3a3a', '#4e4b4a', '#66625f', '#85807b');
+const MUSGO = rampa('#0b1209', '#131d0f', '#1b2716', '#25321d', '#314026', '#3f5130', '#52653d');
+/** Los vidrios: cada paño con su tinte (1 la brasa del rosetón, 2 verde, 3 ámbar, 4 violeta, 5 azul), apenas iluminados. */
+export const VIDRIOS: Record<number, Rampa> = {
+  1: rampa('#160504', '#300b06', '#541508', '#80240e', '#b03c16', '#d86a2a'),
+  2: rampa('#070d08', '#0f1c11', '#18301a', '#244824', '#376232', '#548044'),
+  3: rampa('#120a04', '#261607', '#42260b', '#683e12', '#94601c', '#c08a30'),
+  4: rampa('#0c0712', '#1a0e2a', '#2e1c46', '#463066', '#62468c', '#8064b0'),
+  5: rampa('#050a14', '#0c182e', '#152a4e', '#223f74', '#345c9c', '#5080c0'),
+};
+const RAMPAS_C: Record<number, Rampa> = { ...RAMPAS, 1: PIEDRA_C, 2: HIERRO_C, 5: TALLA_C };
 
 type Modo = 'max' | 'set' | 'cavar';
 /** Un mapa de alturas con material, para esculpir el panel y después hornearlo con luz. */
 export class Taller {
-  alt: Float32Array; mat: Uint8Array;
-  constructor(public w: number, public h: number) { this.alt = new Float32Array(w * h); this.mat = new Uint8Array(w * h); }
+  alt: Float32Array; mat: Uint8Array; /** El tinte de cada punto de vidrio (VIDRIOS). */ tin: Uint8Array;
+  constructor(public w: number, public h: number) { this.alt = new Float32Array(w * h); this.mat = new Uint8Array(w * h); this.tin = new Uint8Array(w * h); }
   den(x: number, y: number) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
   pon(x: number, y: number, a: number, m: number, modo: Modo = 'max') {
     x |= 0; y |= 0; if (!this.den(x, y)) return;
@@ -122,12 +143,12 @@ export class Taller {
   }
   /** Pega otro taller (una escultura armada aparte) con su origen en (ox, oy) y alturas + base. */
   pegar(t: Taller, ox: number, oy: number, base: number) {
-    for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) { const i = y * t.w + x; if (t.mat[i]) this.pon(ox + x, oy + y, t.alt[i] + base, t.mat[i], 'set'); }
+    for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) { const i = y * t.w + x; if (t.mat[i]) { this.pon(ox + x, oy + y, t.alt[i] + base, t.mat[i], 'set'); if (t.tin[i] && this.den(ox + x, oy + y)) this.tin[(oy + y) * this.w + ox + x] = t.tin[i]; } }
   }
   /** Un pedazo del taller (para hornear solo esa parte: lo de afuera cuenta como aire). */
   recorte(x0: number, y0: number, w: number, h: number): Taller {
     const t = new Taller(w, h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const sx = x + x0, sy = y + y0; if (!this.den(sx, sy)) continue; const i = sy * this.w + sx, o = y * w + x; t.alt[o] = this.alt[i]; t.mat[o] = this.mat[i]; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const sx = x + x0, sy = y + y0; if (!this.den(sx, sy)) continue; const i = sy * this.w + sx, o = y * w + x; t.alt[o] = this.alt[i]; t.mat[o] = this.mat[i]; t.tin[o] = this.tin[i]; }
     return t;
   }
   /** Juntas de sillería: hiladas cada `alto` puntos y llagas trabadas, cavadas un punto donde hay piedra plana. */
@@ -142,8 +163,8 @@ export class Taller {
   }
 
   /** Hornea el relieve con la luz: color de la rampa de cada material, sombra que cae, oclusión, contorno y tramado. */
-  hornear(o: { sombraMundo?: number } = {}): Lienzo {
-    const { w, h, alt, mat } = this, l = new Lienzo(w, h);
+  hornear(o: { sombraMundo?: number; catedral?: boolean } = {}): Lienzo {
+    const { w, h, alt, mat, tin } = this, l = new Lienzo(w, h), cat = !!o.catedral, RR = cat ? RAMPAS_C : RAMPAS;
     const A = (x: number, y: number) => { if (x < 0 || y < 0 || x >= w || y >= h) return -6; const i = y * w + x; return mat[i] ? alt[i] : -6; };
     // oclusión: lo que está más bajo que su entorno (radio 4) se oscurece, lo que sobresale toma un poco de luz
     const prom = new Float32Array(w * h);
@@ -166,6 +187,16 @@ export class Taller {
       else if (m === M.HUECO) v += (hash(x, y, 9) - 0.5) * 0.08;
       // la piedra junta hollín abajo y toma luz arriba
       if (m === M.PIEDRA || m === M.TALLA) v += 0.07 - (y / h) * 0.14;
+      let musgo = false;
+      if (cat && (m === M.PIEDRA || m === M.TALLA)) {
+        // el hollín: chorreones que bajan de cada repisa (más en lo hundido) y manchas de humo viejo
+        const chorro = fbm(x / 2.2, y / 26, 31), arriba = Math.max(0, prom[i] - a);
+        v -= Math.max(0, chorro - 0.52) * 0.55 + Math.min(0.1, arriba * 0.012) + (fbm(x / 17, y / 9, 37) > 0.64 ? 0.05 : 0);
+        // el musgo: en lo que mira arriba (el canto con aire o un escalón encima) y donde el ruido lo junta
+        const aireArriba = A(x, y - 1) < a - 1.6 || A(x, y - 2) < a - 2.4;
+        if (aireArriba && dy > -0.2 && fbm(x / 6, y / 4, 23) + hash(x, y, 29) * 0.18 > 0.6) musgo = true;
+        else if (ny < -0.8 && fbm(x / 5, y / 5, 27) > 0.62) musgo = true;
+      }
       // oclusión y realce
       v += cl((a - prom[i]) * 0.045, -0.22, 0.12);
       // sombra que cae desde arriba a la izquierda
@@ -173,10 +204,11 @@ export class Taller {
       for (let s = 1; s <= 12; s++) { const sx = Math.round(x - lx * s), sy = Math.round(y - ly * s); const q = A(sx, sy); if (q > a + s * 0.62 + 0.3) { sombra = 1 - (s - 1) / 16; break; } }
       v -= sombra * (m === M.LATON ? 0.3 : 0.24);
       // contorno: el canto que da al aire y los escalones fuertes hacia abajo a la derecha
-      const r = RAMPAS[m];
+      const r = m === M.VIDRIO ? VIDRIOS[tin[i] || 3] : musgo ? MUSGO : RR[m];
+      if (m === M.VIDRIO) v = 0.22 + lu * 0.3 + (fbm(x / 3, y / 3, 41) - 0.5) * 0.4;
       let c: C3;
       const borde = A(x - 1, y) < -5 || A(x + 1, y) < -5 || A(x, y - 1) < -5 || A(x, y + 1) < -5;
-      if (borde) c = r[0];
+      if (borde) c = m === M.VIDRIO ? RR[M.HUECO][0] : r[0];
       else if (A(x + 1, y) < a - 3.2 || A(x, y + 1) < a - 3.2) c = tono(r, Math.min(v, 0.12), x, y);
       else c = tono(r, v, x, y);
       l.px(x, y, c);
@@ -296,4 +328,53 @@ export function doliente(f: number, s = -1, sinVela = false): { t: Taller; llama
   E(12.5, 59, 1.2, 1.6, 1.4, 12); E(11.5, 56.5, 1.6, 1.2, 1.2, 11);
   const llama = X(14.5, 52);
   return { t, llama, pie: [ox, oy], vela: X(14.5, 43) };
+}
+
+// ------------------------------------------------------------------ la catedral (13 dic 2026)
+/**
+ * Una lanceta de vidrio emplomado en la ojiva (cx, ys, a, rho, hasta yb): el canto y los plomos son hierro que sobresale
+ * un pelo, los paños vidrio con su tinte (se reparten los `tintes` por paño). Apenas iluminada (la luz es la del horno).
+ */
+export function vitral(t: Taller, cx: number, ys: number, a: number, rho: number, yb: number, base: number, tintes: number[], sem = 0) {
+  const top = Math.floor(ys - altoOjiva(a, rho)), en = (x: number, y: number) => enOjiva(x, y, cx, ys, a, rho, yb);
+  const paso = Math.max(5, Math.round((yb - top) / 3.2)), mid = Math.floor(cx), conMain = a >= 5;
+  for (let y = top - 1; y <= yb; y++) for (let x = Math.floor(cx - a) - 1; x <= cx + a; x++) {
+    if (!en(x, y) || !t.den(x, y)) continue;
+    const canto = !en(x - 1, y) || !en(x + 1, y) || !en(x, y - 1) || !en(x, y + 1);
+    const fila = Math.floor((y - top) / paso), plomoH = y > ys && (y - top) % paso === 0 && y < yb - 1;
+    // en el arco, los plomos se abren en Y desde el parteluz
+    const enArco = y < ys, yArco = enArco && Math.abs(Math.abs(x + 0.5 - cx) - (ys - y) * 0.55) < 0.6 && y > top + 2;
+    const plomo = canto || (conMain && x === mid && y > top + 1) || plomoH || yArco;
+    const i = y * t.w + x;
+    if (plomo) { t.pon(x, y, base + (canto ? 1.2 : 0.7), M.HIERRO, 'set'); continue; }
+    t.pon(x, y, base, M.VIDRIO, 'set');
+    const col = x < mid ? 0 : 1;
+    t.tin[i] = tintes[(col + fila * 2 + Math.floor(hash(col, fila, sem) * 3)) % tintes.length];
+  }
+}
+/**
+ * Un rosetón de piedra con tracería: el aro de piedra (r1 a r2), el vidrio entre r0 y r1 partido por `n` maineles que
+ * salen del centro y lóbulos en el canto de afuera, y un plomo en r0. Lo de adentro de r0 lo tapa la Marca.
+ */
+export function rosa(t: Taller, cx: number, cy: number, r0: number, r1: number, r2: number, n: number, base: number, tintes = [1]) {
+  for (let y = Math.floor(cy - r1); y <= cy + r1; y++) for (let x = Math.floor(cx - r1); x <= cx + r1; x++) {
+    const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d > r1 || d < r0 - 1 || !t.den(x, y)) continue;
+    if (d < r0) { t.pon(x, y, base + 0.8, M.HIERRO, 'set'); continue; }
+    let an = Math.atan2(y + 0.5 - cy, x + 0.5 - cx); if (an < 0) an += Math.PI * 2;
+    const k = (an / (Math.PI * 2)) * n, q = Math.abs(k - Math.round(k)) * ((Math.PI * 2 * d) / n);
+    if (q < 0.75) { t.pon(x, y, base + 2.2, M.PIEDRA, 'set'); continue; }
+    t.pon(x, y, base, M.VIDRIO, 'set'); t.tin[y * t.w + x] = tintes[Math.floor(k) % tintes.length];
+  }
+  // los lóbulos: un arquito de piedra en el canto de cada paño
+  for (let i = 0; i < n; i++) { const an = ((i + 0.5) / n) * Math.PI * 2; t.elipsoide(cx + Math.cos(an) * (r1 - 0.6), cy + Math.sin(an) * (r1 - 0.6), 1.5, 1.5, 2, M.PIEDRA, base + 1, 0); }
+  t.anillo(cx, cy, r1 - 0.5, r2, M.PIEDRA, base + 1, 3.4);
+}
+/** Lo que brilla del vidrio de un tinte (para sumarlo por cuadro con la luz que le toque): el recuadro y su lienzo. */
+export function luzVidrio(t: Taller, tinte: number): { x: number; y: number; l: Lienzo } | null {
+  let x0 = t.w, y0 = t.h, x1 = -1, y1 = -1;
+  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) { const i = y * t.w + x; if (t.mat[i] === M.VIDRIO && t.tin[i] === tinte) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+  if (x1 < 0) return null;
+  const l = new Lienzo(x1 - x0 + 1, y1 - y0 + 1), r = VIDRIOS[tinte];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * t.w + x; if (t.mat[i] === M.VIDRIO && t.tin[i] === tinte) l.px(x - x0, y - y0, r[r.length - 1 - Math.floor(hash(x, y, 43) * 2)]); }
+  return { x: x0, y: y0, l };
 }

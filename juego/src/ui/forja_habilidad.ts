@@ -68,7 +68,7 @@ function vidrioDe(hb: Habilidad, s: number, apagado: boolean) {
     if (!en(x, y)) continue;
     const i = px(x, y);
     const canto = !en(x - 1, y) || !en(x + 1, y) || !en(x, y - 1) || !en(x, y + 1);
-    const corte = (en(x + 1, y) && dif(i, px(x + 1, y)) > 150) || (en(x, y + 1) && dif(i, px(x, y + 1)) > 150);
+    const um = s < 32 ? 260 : 150, corte = (en(x + 1, y) && dif(i, px(x + 1, y)) > um) || (en(x, y + 1) && dif(i, px(x, y + 1)) > um);
     if (canto || corte) { dv[i] = 16; dv[i + 1] = 12; dv[i + 2] = 11; dv[i + 3] = 255; ds[i] = 150; ds[i + 1] = 14; ds[i + 2] = 10; ds[i + 3] = 255; continue; }
     // el vidrio: el color del ícono alumbrado desde atrás (más vivo abajo al medio, más hondo contra el plomo de arriba)
     const k = (apagado ? 0.7 : 0.9) + 0.3 * Math.max(0, 1 - Math.hypot((x + 0.5 - s / 2) / (s * 0.55), (y + 0.5 - s * 0.68) / (s * 0.6)));

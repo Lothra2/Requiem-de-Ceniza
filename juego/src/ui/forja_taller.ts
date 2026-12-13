@@ -398,7 +398,7 @@ export function luzVidrio(t: Taller, tinte: number): { x: number; y: number; l: 
   return { x: x0, y: y0, l };
 }
 /** La ojiva de una casilla vitral de s puntos: semiancho, radio de los arcos y dónde arrancan (desde arriba). */
-export function formaVitral(s: number) { const a = s / 2, rho = s * 0.82; return { a, rho, ys: altoOjiva(a, rho) }; }
+export function formaVitral(s: number) { const a = s / 2, rho = s * (s < 32 ? 0.6 : 0.82); return { a, rho, ys: altoOjiva(a, rho) }; } // (en las chicas el arco es más bajo: el ícono tiene que leerse)
 /**
  * El marco de piedra de una casilla vitral (x, y, s): la moldura en ojiva que la abraza (k puntos de ancho), el filete
  * (de latón en las grandes) y el hueco donde va el vidrio. Pieza chica: lisa, sin tramado.

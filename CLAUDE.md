@@ -6299,64 +6299,69 @@ mundo.ts: `firmaAntes` (después de las familias en `actualizarMonstruo2`), `fir
 
 Rick eligió que Higgsfield diera la idea del HUD y que nosotros la pasáramos a pixel por código (Fase 4 de
 `juego/herramientas/b3d/PLAN_PULIDO_3D.md`). Hay cuatro conceptos en `juego/herramientas/b3d/referencias/hud/`. La
-estructura es la del concepto 0 (la misma del HUD forjado). Del 2, la catedral en ruinas, salen los vitrales, el rosetón,
-el musgo, el hollín y los arbotantes. La materia (piedra gastada, hierro ennegrecido) sale del 0 y del 3. No se pegó
-ninguna imagen: todo se talla en el `Taller`. **`__hudConceptoViejo` vuelve al HUD de antes.**
+estructura es la del concepto 0 (la del HUD forjado). Del 2, la catedral en ruinas, salen los vitrales, el rosetón, el
+musgo, el hollín y los arbotantes. La materia (piedra gastada, hierro ennegrecido) sale del 0 y del 3. No se pegó ninguna
+imagen: todo se talla en el `Taller`. **`__hudConceptoViejo` vuelve al HUD de antes.**
 
-- **La materia** (`forja_taller.ts`, `hornear({ catedral })`). Las rampas de piedra, talla y hierro salen de muestrear con
-  PIL la piedra del pedestal y del zócalo del concepto 0 y el hierro de los marcos del 3. Las fotos son casi negras, así que
-  se estiró el tono y se guardó el tinte: la piedra queda más gris y fría y el hierro más negro. El musgo (rampa del
-  concepto 2) cae en lo que mira arriba y donde el ruido lo junta. El hollín son chorreones que bajan de cada repisa, más
-  oscuros en lo hundido. Material nuevo `M.VIDRIO`, con el tinte por punto en `Taller.tin` (`VIDRIOS`: 1 brasa, 2 verde,
-  3 ámbar, 4 violeta, 5 azul). Ayudantes nuevos: `vitral` (lanceta con plomos de hierro y paños tintados), `rosa`
-  (rosetón con maineles y lóbulos) y `luzVidrio` (lo que brilla de un tinte, para sumarlo por cuadro). Lo usan el panel de
-  PC, el táctil y el dintel del jefe.
-- **PC** (`forja_panel.ts`, `tallarMarco(..., catedral)`):
-  - **El frontón de la Marca** es ahora un rosetón: un disco de piedra con doce maineles, el vidrio de brasa entre los
-    lóbulos, la cruz de remate y dos pináculos. Lo de adentro lo tapa la Marca. Su vidrio se suma por cuadro con el pulso
-    de la brasa (`rosaLuz` en `hud_forja.ts`, un solo drawImage).
-  - **Arbotantes** de la punta de la consola al flanco de cada casa, con el lomo en pendiente, el intradós en arco,
-    crestería y pináculo. Van detrás de las esculturas. El hombro baja (14 puntos, 22 en la talla compacta) y el arbotante
-    cruza por encima. Donde no hay 40 puntos entre la casa y la consola (1080) no van: quedarían tapados.
-  - **Los atajos vacíos** son lancetas ciegas de vidrio oscuro: la fila de ventanas del concepto 2.
-  - **Los arcos ciegos del muro** también llevan una lanceta apagada.
-- **Las casillas de poder como vitrales** (`forja_habilidad.ts`, `vitral` en `EstadoCasilla`). Encima del ícono va
-  `ventanaVitral`: las enjutas de piedra talladas que cortan la casilla en ojiva, el plomo del borde (de oro si es el poder
-  del botón derecho, en vez del marco cuadrado), la Y de la tracería a media fuerza y la sombra del vidrio hacia el plomo.
-  Detrás va `luzVitral`: el color del poder, apenas sumado y respirando. Va en los dos pozos y en los atajos con poder.
-- **Táctil**:
-  - La Marca lleva su rosetón de piedra en la punta de la casa de la vida (`rosa` en `hud_forja_tactil.ts`, con su vidrio
-    que late con la brasa).
-  - Los medallones de la rueda llevan plomo: el canto, un aro y ocho radios (`plomoRosa` en `hud_tactil.ts`).
-  - La materia es la misma que la de PC.
-- **Alto tallado** (`npx tsx juego/herramientas/t957_hud_area.mts`, la máscara del marco sobre la pantalla). Antes y
-  ahora:
-  - 720: de 11,140 a 11,089 %.
-  - 1080: de 13,366 a 13,354 %.
-  - 2560 x 1080: de 11,75 a 11,19 %.
-  - El alto máximo no cambia: 150 de 720 y 125 de 540 puntos de dibujo.
-- **Costo**, medido con `t958_hud_ab.cjs [vistas] [bandera] [vueltas]`. Alterna con y sin la bandera en la misma página,
-  porque con la nube cargada (carga 44) t956 daba un milisegundo de ruido entre corridas. Fase interfaz quieta, mediana de
-  8 vueltas, antes y ahora:
-  - pc: 0,46 y 0,48 ms.
-  - pc1080: 0,41 y 0,41 ms.
-  - Teléfono: 0,60 y 0,58 ms.
-  - El marco se sigue horneando una vez por tamaño (unos 200 ms a 720 en la nube).
-- **Pruebas**: t950, t953 y t955 aceptan ahora `BANDERAS=` para sacar el antes. t951 hornea el marco con la catedral
-  (`VIEJO=1` el de antes). Revisión ciega (los conceptos 0 y 2, antes arriba y ahora abajo en pc, pc1080, ipad y el
-  teléfono, los recortes de cerca y los estados): `/tmp/requiem-pruebas/hud_concepto/revision/`.
+La primera vuelta no pasó la revisión ciega: "es el mismo HUD con detalles que en parte restan". Los vitrales estaban en
+las casillas vacías, las llenas seguían casi cuadradas, el rosetón era un medallón con ruido y lo nuevo se veía borroso por
+el tramado. Lo de abajo es la segunda vuelta.
+
+- **Las casillas de poder llenas son vitrales** (`forja_habilidad.ts`, `casillaVitral`; el campo `vitral` de
+  `EstadoCasilla` trae la luz, la muerte y la sangre). Las cuatro van iguales:
+  - Una ventana en ojiva. El marco de piedra lisa está tallado en el panel (`marcoVitral` en `forja_taller.ts`, con filete
+    de latón en los pozos) y la forma la da `formaVitral`; en las chicas el arco es más bajo para que el ícono se lea.
+  - El ícono pasa a vidrio emplomado: plomo oscuro de un punto en el canto y donde cambia el color, y el vidrio más vivo
+    abajo al medio.
+  - La casilla lista se enciende entera con la luz del color del poder, que respira.
+  - La recarga es una sombra que baja por el vidrio, con su filo de latón.
+  - El poder del botón derecho lleva el plomo de oro.
+  - Con la racha, la sangre corre por el plomo de arriba abajo. Con un jefe la luz baja, y con el héroe muerto el vidrio se
+    apaga.
+  - Las vacías son nichos ciegos de piedra apagada, sin color, con la tecla grabada que se lee.
+- **El rosetón de la Marca** (`tallarRosa` en `forja_taller.ts`, `dibujarRosa` en `forja_rosa.ts`):
+  - Toma el sitio del frontón: un círculo de tracería de piedra con ocho pétalos de vidrio rojo y su plomo.
+  - En el ojo del medio va la cifra del nivel en oro (las cifras de `sello_nivel.ts`) y, en el canto, el canal de la
+    experiencia que se llena en el sentido del reloj.
+  - El vidrio respira desde atrás con la brasa, sube con el jefe, arde al subir de nivel y se apaga al morir. El ojo no se
+    apaga: es la Marca.
+  - `notarNivel` en `sello_nivel.ts` sigue llevando el ardor de la subida.
+- **Sin tramado en las piezas chicas** (`Taller.liso`, `foto` y `lisoDesde`): el rosetón, las ventanas, los arbotantes,
+  los nichos y la tracería del táctil se hornean en cinco tonos de su rampa, sin Bayer, con el canto de luz arriba y el
+  contorno abajo. El vidrio va en paños planos.
+- **Arbotantes** (paso 10 de `tallarMarco`): un arco de piedra de la pilastra de cada casa a la cornisa de la consola,
+  delante de las esculturas, con crestería, el pináculo donde nace y el canto de luz arriba. Debajo del arco se ve el
+  mundo. Van también a 1080, más chicos.
+- **Musgo y hollín con intención** (`hornear({ catedral })`): pocos parches de 2 o 3 puntos sobre las repisas que miran
+  arriba (rampa del concepto 2), y hollín sobre los pozos de los poderes y el rosetón (`Taller.hollin`). Las rampas de
+  piedra, talla y hierro se muestrearon con PIL de los conceptos 0 y 3.
+- **Táctil** (`hud_forja_tactil.ts`, `hud_tactil.ts`):
+  - La Marca es el mismo rosetón, en la punta de la casa de la vida.
+  - Los medallones (Golpe, Poder, atajos y Calmo) son vidrio redondo emplomado (`vidrioRedondo`).
+  - La rueda lleva en cada radio un nudo de piedra con su cuadrifolio de vidrio, y lóbulos en el canto de adentro.
+  - La bandeja del cinturón va entre dos lancetas ciegas con su trifolio.
+- **Alto tallado** (`t957_hud_area.mts`), antes y ahora:
+  - 720: de 11,140 a 11,042 %.
+  - 1080: de 13,366 a 13,358 %.
+  - 2560 x 1080: de 11,75 a 11,14 %.
+  - El alto máximo no cambia.
+- **Costo**, medido con `t958_hud_ab.cjs` (con y sin la bandera alternando en la misma página, mediana de 8 vueltas; con la
+  nube cargada t956 da un milisegundo de ruido entre corridas). Fase interfaz quieta, antes y ahora:
+  - pc: 0,39 y 0,34 ms.
+  - pc1080: 0,54 y 0,57 ms.
+  - Teléfono: 0,62 y 0,66 ms.
+- **Pruebas**:
+  - `t959_hud_catedral.cjs <etiqueta> [vistas]`: arcanista con las casillas llenas, en normal, recarga, sin maná, vida baja,
+    racha, jefe y muerto. Con `BANDERAS=__hudConceptoViejo` saca el antes.
+  - t950, t953 y t955 aceptan `BANDERAS=`.
+  - Revisión ciega en `/tmp/requiem-pruebas/hud_concepto/revision/`; la de la primera vuelta queda en `revision.v1/`.
 - **Pasaron**:
   - tsc.
-  - t950 en pc, pc1080, ipad y el teléfono: todos los clics, 19 toques y ninguno chico.
-  - t953 y t955 (estados).
-  - t956 y t958.
+  - t950 en pc y el teléfono: 19 toques y ninguno chico.
+  - t953, t955, t958 y t959 en pc, pc1080, movil e ipad.
   - t500 y t440.
 - **Flojo**:
   - Rick no lo vio.
-  - Los arbotantes solo se ven a 720 y en pantallas anchas. A 1080 la casa y la consola quedan pegadas y la escultura los
-    taparía.
-  - El rosetón del frontón queda en buena parte tapado por la Marca: lo que se lee es el aro, los maineles y el vidrio de
-    brasa entre los lóbulos.
-  - El musgo y el hollín son sutiles: se notan sobre todo en las esculturas y los cantos, no como en el concepto 2.
-  - En el táctil el rosetón es chico. La rueda sigue siendo de medallones redondos con plomo, no de lancetas: un toque de
-    44 pt no cabe en una ojiva angosta.
+  - A 1080 los arbotantes son chicos y quedan delante del pedestal de la gárgola y de la doliente.
+  - En el teléfono a un punto por punto el rosetón y la tracería de la rueda se leen chicos.
+  - El plomo del ícono sale de dónde cambia el color: en algún ícono corta una forma que no hacía falta cortar.

@@ -524,7 +524,7 @@ function vestir(H, P, r) {
     else pieza(H, 'Head', cono(0.022, cu.cuernos === 'demonio' ? 0.16 : 0.07, 6), 'cu_cuerno', V(s * 0.075, 1.8, 0.02), [0.3, 0, -s * 0.45]);
   }
   if (cu.cola) { const g = juntar([[cil(0.03, 0.012, 0.35, 6), M4(V(0, -0.17, 0))]]); piezaEje(H, 'pelvis', g, cu.cola, V(0, 0.92, -0.16), V(0, -0.6, -1)); }
-  if (cu.garras || eq.arma?.tipo === 'garras') for (const s of ['l', 'r']) for (const d of ['index', 'middle', 'ring']) { const p = P(`${d}_03_${s}`), gk = !window.__garrasCortas && cu.garrasK || 1; pieza(H, `${d}_03_${s}`, cono(0.008 * Math.sqrt(gk), 0.06 * gk, 5), cu.garrasMat || (eq.arma?.tipo === 'garras' ? (eq.arma.mat || 'cu_hueso') : 'cu_hueso'), p.clone().add(V((s === 'l' ? 0.04 : -0.04) * gk, -0.01 * (gk - 1), 0)), [0, 0, s === 'l' ? -Math.PI / 2 : Math.PI / 2], [1, 1, 1], 0, 1); }
+  if (cu.garras || (eq.arma?.tipo === 'garras' && !(cu.presentacion && !window.__garrasDedos))) for (const s of ['l', 'r']) for (const d of ['index', 'middle', 'ring']) { const p = P(`${d}_03_${s}`), gk = !window.__garrasCortas && cu.garrasK || 1; pieza(H, `${d}_03_${s}`, cono(0.008 * Math.sqrt(gk), 0.06 * gk, 5), cu.garrasMat || (eq.arma?.tipo === 'garras' ? (eq.arma.mat || 'cu_hueso') : 'cu_hueso'), p.clone().add(V((s === 'l' ? 0.04 : -0.04) * gk, -0.01 * (gk - 1), 0)), [0, 0, s === 'l' ? -Math.PI / 2 : Math.PI / 2], [1, 1, 1], 0, 1); }
   // --- costillas del esqueleto (el pecho se quita y quedan las costillas y la columna)
   if (cu.oseo && !(eq.torso && /placas|tunica|harapos|vestido/.test(eq.torso.tipo))) for (let k = 0; k < 6; k++) {
     const y = 1.39 - k * 0.055, rr = 0.13 - Math.abs(k - 2) * 0.008;
@@ -658,6 +658,16 @@ function vestir(H, P, r) {
       const vincha = ca.tipo === 'cuernos' && H.cu.presentacion && !window.__cuernosCasco;
       if (vincha) pieza(H, 'Head', toro(RC + 0.012, 0.016, 14), m, cab.clone().add(V(0, 0.05, -0.01)), [Math.PI / 2 - 0.25, 0, 0], [1, 1, 1], 0.05);
       else pieza(H, 'Head', casquete(RC + 0.018, 0.5, 12), ca.tipo === 'calavera' ? 'cu_hueso' : m, cab.clone().add(V(0, 0.01, -0.005)), [-0.2, 0, 0], [1, 1.02, 1.05]);
+      // (matriz del equipo, 12 dic) la calavera que se lleva de yelmo (calavera_ritual: el ícono es un cráneo) era un casquete liso de hueso,
+      // como un gorro blanco. Ahora el cráneo encima de la cabeza con su cara sobre la frente: las cuencas, el hueco de la nariz, los pómulos
+      // y la fila de dientes de arriba sobre las cejas. Solo los héroes; `__calaveraLisa` lo de antes
+      if (ca.tipo === 'calavera' && H.cu.presentacion && !window.__calaveraLisa) { const f = cab.clone().add(V(0, 0, RC + 0.012));
+        pieza(H, 'Head', esfera(RC + 0.03, 1, 0.62, 1.02, 12), 'cu_hueso', cab.clone().add(V(0, 0.075, -0.008)), [-0.1, 0, 0], [1, 1, 1], 0.08); // la bóveda
+        for (const sx of [1, -1]) { pieza(H, 'Head', esfera(0.021, 1.05, 0.95, 0.6, 8), 'negro', f.clone().add(V(sx * 0.05, 0.1, 0.012)), [0, 0, 0], [1, 1, 1], -0.2, 1);
+          pieza(H, 'Head', esfera(0.024, 1.3, 0.7, 0.8, 8), 'cu_hueso', f.clone().add(V(sx * 0.072, 0.066, 0.0)), [0, 0, 0], [1, 1, 1], 0.06); }
+        pieza(H, 'Head', cono(0.014, 0.034, 3), 'negro', f.clone().add(V(0, 0.07, 0.016)), [0, 0, Math.PI], [1, 1, 1], -0.2, 1);
+        pieza(H, 'Head', caja(0.1, 0.03, 0.03), 'cu_hueso', f.clone().add(V(0, 0.042, 0.004)), [0, 0, 0], [1, 1, 1], 0.05);
+        for (let k = -2; k <= 2; k++) pieza(H, 'Head', caja(0.004, 0.03, 0.034), 'negro', f.clone().add(V(k * 0.02, 0.042, 0.006)), [0, 0, 0], [1, 1, 1], -0.2, 1); }
       if (ca.tipo === 'casco') { pieza(H, 'Head', toro(RC + 0.02, 0.012, 14), m2, cab.clone().add(V(0, 0.02, -0.005)), [Math.PI / 2 - 0.2, 0, 0]); pieza(H, 'Head', caja(0.02, 0.07, 0.02), m2, V(0, 1.7, 0.13)); }
       if (ca.tipo === 'cuernos') for (const s of [1, -1]) pieza(H, 'Head', cono(0.026, 0.15, 6), 'cu_cuerno', V(s * 0.13, 1.8, 0), [0, 0, -s * 1.0]);
     } else if (ca.tipo === 'gran_yelmo' && ca.forma === 'cerrado') {
@@ -1125,11 +1135,23 @@ function puno(P, s) {
 }
 function armar(H, P) {
   const a = H.eq.arma, iz = H.eq.izq; H.arma = null; H.armaIzq = null;
+  // (matriz del equipo, 12 dic) las garras que caen, en el héroe: tres hojas que salen de los nudillos del puño derecho hacia donde sigue el
+  // antebrazo (el katar del motor), con su barra de nudillos y la empuñadura. Antes eran conitos de 6 cm en las puntas de los
+  // dedos y no se veían a la escala del juego (el monje con cualquier garra salía con las manos vacías). `__garrasDedos` lo de antes
+  if (a && a.tipo === 'garras' && H.cu.presentacion && !window.__garrasDedos) {
+    const pf = puno(P, 'r'), m = a.mat || 'acero', mg = a.mango || 'cu_cuero';
+    const base = pf.c.clone().addScaledVector(pf.ant, 0.045);
+    piezaEje(H, 'hand_r', caja(0.035, 0.11, 0.03), m, base, pf.pulgar, pf.ant, 0.05, 1); // la barra de los nudillos
+    for (const sg of [-1, 1]) piezaEje(H, 'hand_r', caja(0.012, 0.1, 0.03), mg, pf.c.clone().addScaledVector(pf.pulgar, sg * 0.05).addScaledVector(pf.ant, -0.01), pf.ant, pf.pulgar, -0.05, 1); // las varillas que van por los lados del puño
+    for (const sg of [-1, 0, 1]) { const L = sg ? 0.27 : 0.31, b0 = base.clone().addScaledVector(pf.pulgar, sg * 0.032);
+      const dir = pf.ant.clone().addScaledVector(pf.pulgar, sg * 0.08).normalize();
+      piezaEje(H, 'hand_r', cono(0.02, L, 4), m, b0.clone().addScaledVector(dir, L / 2 + 0.01), dir, pf.pulgar, 0.12 - Math.abs(sg) * 0.05, 1); }
+  }
   if (a && a.tipo !== 'garras' && a.tipo !== 'puno' && a.tipo !== 'nada') {
     const arco = a.tipo === 'arco';
     const s = 'r'; const pf = puno(P, s);
     // (4 dic, héroes) la hoja de hierro oxidado lleva el filo de acero: toda parda se leía como un palo de madera (`__filoOxido`)
-    const { g, largo, mats } = armaGeo(H.cu.presentacion && !window.__filoOxido && /oxido/.test(a.mat || '') ? { ...a, filoMat: 'hierro' } : a);
+    const { g, largo, mats } = armaGeo({ ...(H.cu.presentacion && !window.__filoOxido && /oxido/.test(a.mat || '') ? { ...a, filoMat: 'hierro' } : a), heroe: !!H.cu.presentacion });
     // la hoja sale del lado del pulgar y se inclina hacia donde sigue el antebrazo; las astas van casi a lo largo del brazo
     const asta = /baculo|lanza|alabarda|guadana/.test(a.tipo);
     // (HB) la ballesta del héroe va como se empuña: la caja a lo largo del antebrazo hacia adelante y las palas de lado (antes salía
@@ -1183,6 +1205,7 @@ function armar(H, P) {
       if (t === 'escudo_cometa') { forma.moveTo(-0.17, 0.26); forma.quadraticCurveTo(0, 0.31, 0.17, 0.26); forma.lineTo(0.15, -0.06); forma.quadraticCurveTo(0.08, -0.24, 0, -0.42); forma.quadraticCurveTo(-0.08, -0.24, -0.15, -0.06); forma.lineTo(-0.17, 0.26); }
       else if (/torre|pavés|paves|muro/.test(t)) { forma.moveTo(-0.2, 0.34); forma.lineTo(0.2, 0.34); forma.lineTo(0.2, -0.3); forma.quadraticCurveTo(0, -0.38, -0.2, -0.3); forma.lineTo(-0.2, 0.34); }
       else if (/heater|calor|templo|lagrima|lágrima/.test(t)) { forma.moveTo(-0.2, 0.24); forma.lineTo(0.2, 0.24); forma.quadraticCurveTo(0.21, -0.06, 0, -0.33); forma.quadraticCurveTo(-0.21, -0.06, -0.2, 0.24); }
+      else if (t === 'escudo_calavera' && !window.__calaveraLisa) forma.absellipse(0, 0.01, 0.17, 0.21, 0, Math.PI * 2, false); // (matriz: el talismán de calavera, ovalado como un cráneo)
       else forma.absarc(0, 0, /rodela|broquel|pequen/.test(t) ? 0.17 : 0.22, 0, Math.PI * 2, false); // (redondo: rodela, broquel, de madera...)
       const cuerpo = new THREE.ExtrudeGeometry(forma, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 14 });
       const filo = new THREE.ExtrudeGeometry(forma, { depth: 0.02, bevelEnabled: false, curveSegments: 14 }); filo.scale(1.07, 1.05, 1); filo.translate(0, 0, -0.006);
@@ -1190,6 +1213,19 @@ function armar(H, P) {
       add(cuerpo, iz.mat || 'madera', 0.04); add(filo, iz.mat2 || iz.borde || 'hierro', 0.05, 1);
       // el umbo (o la cruz de refuerzo de la cometa)
       if (t === 'escudo_cometa') { add(caja(0.035, 0.5, 0.012).translate(0, -0.06, 0.04), iz.mat2 || 'hierro', 0.05, 1); add(caja(0.26, 0.035, 0.012).translate(0, 0.14, 0.035), iz.mat2 || 'hierro', 0.05, 1); }
+      else if (t === 'escudo_calavera' && !window.__calaveraLisa) {
+        // (matriz del equipo, 12 dic) el talismán de calavera del nigromante (escudo_calavera: el ícono es una cabeza de hueso) era un disco
+        // liso de hueso con su umbo, un plato. Ahora la cara del cráneo: la frente que abomba, las cuencas hondas, el hueco de la nariz, los
+        // pómulos y la fila de dientes, con la correa de cuero detrás. `__calaveraLisa` lo de antes
+        const hu = iz.mat || 'cu_hueso', zf = 0.035;
+        add(esfera(0.13, 1, 0.75, 0.35, 10).translate(0, 0.08, zf - 0.01), hu, 0.12, 1); // la frente
+        for (const sx of [1, -1]) { add(esfera(0.036, 1.0, 0.9, 0.5, 8).translate(sx * 0.072, 0.01, zf + 0.014), 'negro', -0.2, 1); // las cuencas
+          add(esfera(0.04, 1.3, 0.8, 0.5, 8).translate(sx * 0.1, -0.06, zf), hu, 0.08, 1); } // los pómulos
+        add(cono(0.02, 0.05, 3).rotateZ(Math.PI).translate(0, -0.06, zf + 0.014), 'negro', -0.2, 1); // la nariz
+        add(caja(0.15, 0.045, 0.03).translate(0, -0.14, zf), hu, 0.06, 1); // la fila de dientes
+        for (let k = -2; k <= 2; k++) add(caja(0.006, 0.045, 0.034).translate(k * 0.03 + 0.015, -0.14, zf + 0.002), 'negro', -0.2, 1);
+        add(caja(0.15, 0.006, 0.034).translate(0, -0.14, zf + 0.002), 'negro', -0.2, 1);
+      }
       else add(esfera(0.055, 1, 1, 0.5, 8).translate(0, 0, 0.03), iz.mat2 || 'hierro', 0.1, 1);
       grupo.rotation.set(Math.PI / 2, 0, Math.PI, 'ZYX'); grupo.position.copy(c); H.raiz.add(grupo); grupo.updateMatrixWorld(true); H.hueso.lowerarm_l.attach(grupo);
     } else if (/escudo/.test(iz.tipo)) {
@@ -1298,6 +1334,12 @@ function armaGeo(a) {
     add(caja(0.3, 0.6, 0.022), m, V(0.11, 0.48, 0), [0, 0, 0], [1, 1, 1], 0.05, 1); add(caja(0.022, 0.6, 0.03), m, V(-0.035, 0.48, 0), [0, 0, 0], [1, 1, 1], -0.15, 1);
     add(cil(0.03, 0.03, 0.03, 10), 'negro', V(0.16, 0.7, 0), [Math.PI / 2, 0, 0]); add(caja(0.31, 0.2, 0.026), 'sangre', V(0.11, 0.24, 0), [0, 0, 0], [1, 1, 1], -0.1, 1);
     for (let k = 0; k < 3; k++) add(caja(0.025, 0.08 + k * 0.03, 0.028), 'sangre', V(0.0 + k * 0.1, 0.36 + k * 0.02, 0), [0, 0, 0], [1, 1, 1], 0, 1);
+  } else if (t === 'hoz' && a.heroe && !window.__hozGarfio) { // (matriz del equipo, 12 dic) la hoz del arsenal en la mano del héroe: mango corto
+    // y la hoja en media luna con su filo (antes el garfio de abordaje de los enemigos, de asta larga: se leía como un bastón con gancho)
+    largo = 0.5; add(cil(0.02, 0.018, 0.34, 6), mg, V(0, 0.08, 0), [0, 0, 0], [1, 1, 1], 0, 1);
+    add(caja(0.05, 0.04, 0.03), a.guarda || 'hierro', V(0, 0.26, 0), [0, 0, 0], [1, 1, 1], 0, 1);
+    add(toro(0.17, 0.024, 14, Math.PI * 1.05), m, V(0.17, 0.27, 0), [0, 0, 0], [1, 1, 0.35], 0.06, 1);
+    add(toro(0.17, 0.007, 14, Math.PI * 1.0), a.filoMat || m, V(0.17, 0.27, 0), [0, 0, 0], [1.12, 1.12, 0.5], a.filoMat ? 0.12 : -0.1, 1);
   } else if (t === 'hoz') { // el garfio de abordaje: asta corta, el gancho y la púa
     largo = 0.85; add(cil(0.018, 0.016, 0.9, 6), mg, V(0, 0.32, 0), [0, 0, 0], [1, 1, 1], 0, 1);
     add(toro(0.12, 0.02, 10, Math.PI * 1.25), m, V(0.1, 0.78, 0), [0, 0, -0.3], [1, 1, 1], 0.05, 1); add(cono(0.02, 0.16, 4), m, V(0, 0.86, 0), [0, 0, 0], [1, 1, 0.5], 0.1, 1);

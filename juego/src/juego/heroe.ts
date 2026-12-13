@@ -392,8 +392,8 @@ function cabezaB(c: any): any {
   return { tipo: 'casco', forma: f ?? 'celada', mat: c.mat, ...(rb ? { mat2: rb } : {}) };
 }
 const TIPO_ARMA_B: Record<string, string> = { katana: 'cimitarra', falcata: 'cimitarra', estoque: 'espada', katar: 'daga', tridente: 'lanza', lanza_dragon: 'lanza', jabalina: 'lanza', maza_estrella: 'mangual', arco_largo: 'arco', arco_corto: 'arco', gran_baculo: 'baculo', orbe_mano: 'varita', cestus: 'garras' };
-/** Versión del 3D vivo de los héroes (4 dic: los escudos que caen, parados en el brazo). */
-const REV_B = 'r3';
+/** Versión del 3D vivo de los héroes (4 dic: los escudos que caen, parados en el brazo; r4, 12 dic: garras, hoz y calaveras de la matriz del equipo). */
+const REV_B = 'r4';
 export function equipoParaB(h: DatosHeroe): Equipo {
   const dis = (globalThis as any).__capaB?.disenos?.[h.clase] ?? {};
   const vis = equipoVisual(h) as any, sal = equipoVisual(nuevoHeroe(h.clase, 'x')) as any, out: any = { ...dis };
@@ -421,6 +421,14 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   // `hierro_oxido` y la hoja se leía como un palo de madera: va el hierro viejo (gris con lo hondo tibio) y el filo de acero.
   // `__espadaBVieja` lo de antes
   if (/oxido/.test(out.arma?.mat ?? '') && !(globalThis as any).__espadaBVieja) out.arma = { ...out.arma, mat: 'b_hierro_viejo', filoMat: 'acero' };
+  // (matriz del equipo, 12 dic) lo mismo con el acero elemental del arsenal de fuego, sangre y veneno: en la rampa del motor el metal es
+  // pardo, rojizo o verdoso, y la hoja de canto (el golpe, de espaldas) se leía como un palo de madera. Va su rampa del B: el metal gris
+  // y el brillo del elemento solo en lo que mira a la luz (b3d/materiales.json). `__arsenalBViejo` lo de antes
+  if (/^ar_(fuego|sangre|veneno)_\d$/.test(out.arma?.mat ?? '') && !(globalThis as any).__arsenalBViejo) out.arma = { ...out.arma, mat: 'b_' + out.arma.mat };
+  // (matriz del equipo, 12 dic) las calzas de cuero que trae un traje: la rampa de `cu_cuero` es casi la de la piel y la pierna se leía
+  // desnuda (el pecho de cuero tachonado del nigromante, la alquimista, el monje...). Va el cuero de calzas del B, más oscuro.
+  // Solo lo que cae (no el diseño). `__calzasPiel` lo de antes
+  if (out.piernas?.mat === 'cu_cuero' && out.piernas !== dis.piernas && !(globalThis as any).__calzasPiel) out.piernas = { ...out.piernas, mat: 'b_cuero_calzas' };
   // (arcanista B11) la vara del diseño se queda si el arma de salida solo lleva un encanto (el fuego o la escarcha los pinta el juego sobre
   // su tramo vivo); con otra arma, la que lleva. Solo el diseño que lo pide (`arma.conEncanto`); `__varaSinEncanto` lo de antes
   if (dis.arma?.conEncanto && vis.arma && sal.arma && !(globalThis as any).__varaSinEncanto) { const sin = (a: any) => { const { encanto, ...r } = a; return canon(r); };

@@ -6190,3 +6190,20 @@ fogatas y braseros reventaban a blanco con todo alrededor pardo parejo. Todo es 
   claros abren su ventana de lo alto encima y el fantasma se suma a esa ventana (no se probó a fondo). Con el héroe pegado a la
   fogata el núcleo de la llama sigue siendo blanco (es el sprite del fuego, no la luz). Las sombras de los cuerpos desde el fuego
   pesan más pero en las láminas se notan poco. El canto es de un color (frío) para todas las clases.
+
+## Matriz del equipo en el modo B (13 dic 2026, rama `matriz-equipo-b`)
+
+Rick: que todas las armas y armaduras se vean bien en el modo B, en todas las clases. `t3300_matriz_b.cjs <etiqueta> [grupos] [solo]` pone
+cada base que cae (armas, izquierda, pecho, casco, guantes, botas, cinto y los únicos) en varias clases y la pinta con el mismo camino del
+juego (`equipoParaB` + `cuerpoDe` + `pintarSueltoB`): quieto de frente, el golpe y quieto de espaldas. 2.104 celdas en unos 14 min (la página
+se reabre cada 200 por memoria). El uid de cada pieza es fijo por celda (el traje sale del uid). Láminas: `t3300_matriz_lamina.py <et>
+[grupos] [antes]` (una celda por equipo distinto) y `t3300_matriz_catalogo.py <et> [clase] [tipos] [antes]` (las 469 armas distintas que
+pinta el 3D). Salida en `/tmp/requiem-pruebas/matriz_b`.
+- Arreglado: el acero elemental del arsenal de fuego, sangre y veneno se leía como un palo pardo de madera en el golpe (`b_ar_*` en
+  materiales.json y datos_b.mts, `__arsenalBViejo`); las calzas de cuero de un traje se confundían con la piel (`b_cuero_calzas`,
+  `__calzasPiel`); las garras no se veían (tres hojas del puño, `__garrasDedos` en la página); la hoz era el garfio de abordaje de asta larga
+  (`__hozGarfio`); el talismán y el casco de calavera eran un disco y un gorro lisos (`__calaveraLisa`). `REV_B` pasó a r4.
+- Sin arreglar (no es del B): los cascos míticos (coloso, máscara de estatua, cornamentas) salen como gorro de cuero teñido porque
+  `equipoVisual` les da `linea: 'cuero'`; las diademas y aros salen como corona de oro, los orbes todos `magia` y los libros `madera`. Es lo
+  que da el ícono, y la regla es que lo puesto sea lo del ícono. Con arco, ballesta o báculo el berserker golpea con la receta de su clase
+  (lo agita como un hacha): las recetas del B son por clase, no por arma.

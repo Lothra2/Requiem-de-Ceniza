@@ -883,6 +883,10 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
     if (!m.dueno && !(globalThis as any).__campamentos && j.t - ((m as any).oyeT ?? -9) > 0.6) { (m as any).oyeT = j.t; oir(j, m, g.fuente ?? j.heroe); }
     else if ((m as any).alerta > 0.3) { (m as any).alerta = 0.3; (m as any).espera = false; }
     if (total > m.vidaMax * 0.12 && m.acc !== 'atacar' && m.acc !== 'lanzar' && m.calidad < 3) { m.acc = 'herido'; m.t = 0; m.dur = 0.3; }
+    // (fase 3, movimiento: el golpe leve también se nota. Con la regla de arriba un zombi no reaccionaba a ninguno de 9 golpes seguidos del héroe; el común
+    // que no está pegando ni lanzando se sacude 0,2 s desde 1/16 de su vida, el umbral del hit recovery de Diablo 2. Campeones, únicos y jefes no.
+    // `__golpeLeveViejo` lo de antes)
+    else if (total > m.vidaMax * 0.0625 && m.acc !== 'atacar' && m.acc !== 'lanzar' && m.acc !== 'herido' && m.calidad < 1 && !m.def.jefe && m.def.ia !== 'jefe' && !(globalThis as any).__golpeLeveViejo) { m.acc = 'herido'; m.t = 0; m.dur = 0.2; }
     // (dinámica del golpe: el crítico hace trastabillar al común y al campeón que no está pegando, aunque el golpe sea chico;
     // lo de verse lo hace render/dinamica.ts. Nunca a los jefes ni a los únicos. `__golpeParejo` lo de antes)
     if (crit && total > 0 && m.vida > 0 && m.acc !== 'atacar' && m.acc !== 'lanzar' && m.calidad < 2 && !m.def.jefe && m.def.ia !== 'jefe' && !(globalThis as any).__golpeParejo) { m.acc = 'herido'; m.t = 0; m.dur = 0.42; }

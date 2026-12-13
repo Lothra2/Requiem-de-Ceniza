@@ -124,7 +124,7 @@
   "figura": {
    "cabeza": 1.08,
    "ancho": 1.08,
-   "pelo": "b_pelo_oscuro",
+   "pelo": "b_pelo_rapado",
    "peloSi": "cu_pelo_castano",
    "barba": "corta",
    "piernas": [
@@ -158,14 +158,23 @@
   },
   "pelo": {
    "estilo": "rapado",
-   "mat": "b_pelo_oscuro",
-   "canas": "b_pelo_gris",
-   "mechones": 16,
+   "ras": true,
+   "mat": "b_pelo_rapado",
    "sinRim": true
   },
   "emblemaEscudo": {
    "mat": "b_rojo_plano",
-   "tam": 0.12
+   "tam": 0.16
+  },
+  "barbaCorta": {
+   "mat": "b_barba_oscura"
+  },
+  "antebrazoK": 0.85,
+  "emblemaEspalda": {
+   "mat": "b_rojo_plano",
+   "tam": 0.075,
+   "y": 1.3,
+   "z": 0.1
   }
  },
  "berserker": {

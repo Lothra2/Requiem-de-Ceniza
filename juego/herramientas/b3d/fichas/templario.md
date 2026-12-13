@@ -7,7 +7,7 @@ la hoja del nivel 0 del modo Actual (`catalogo/personajes.ts`: malla, tabardo bl
 placas llegan con el equipo que cae, y el pintor del B los pone encima.
 
 ## Silueta en una frase
-Un cruzado de a pie, ancho y sin casco: cara a la vista con barba gris y el pelo castaño muy oscuro casi al ras, canoso en las sienes, cota de malla oscura en los brazos, el
+Un cruzado de a pie, ancho y sin casco: cara a la vista con el pelo casi negro rapado al ras y una barba corta oscura de tres días, cota de malla oscura en los brazos, el
 sobreveste blanco sucio con la cruz paté roja grande en el pecho, una capa corta vino a la espalda, el escudo de madera con la cruz al
 costado izquierdo y la espada larga con la punta al piso a la derecha.
 
@@ -31,8 +31,8 @@ costado izquierdo y la espada larga con la punta al piso a la derecha.
 ## Los 4 rasgos que tienen que leerse a escala de juego (45 a 150 puntos de alto)
 1. **La cruz paté roja grande en el pecho**: cuatro brazos que se abren hacia las puntas, rojo plano, con un margen de sobreveste limpio
    (sin manchas) alrededor; el cinto va debajo y no la corta. Se lee como un "+" a 96 puntos.
-2. **La cara a la vista**: a 96 puntos, la piel de la frente, una franja oscura de pelo arriba, dos puntos oscuros de ojos y la barba gris
-   abajo.
+2. **La cara a la vista**: a 96 puntos, piel de la frente al mentón, el pelo al ras como una franja oscura pegada al cráneo, dos puntos
+   oscuros de ojos y a lo sumo 1 o 2 puntos de barba bajo la boca.
 3. **El escudo heater de madera con la misma cruz paté**, al costado izquierdo con la punta abajo.
 4. **La espada larga** con la punta al piso, la hoja clara con su canto, la cruz recta y el pomo de bola oscuros.
 
@@ -84,3 +84,14 @@ oscuro casi al ras** (`b_pelo_oscuro`), canas solo en las sienes y la barba gris
   `__escudoSinEmblema` lo de antes).
 - La malla sin el moteado de cara: tono parejo y las anillas por punto.
 - `__templarioB17` en la página vuelve a la vuelta 6.
+
+## Vuelta 8 (13 dic 2026)
+Decisión del coordinador: a esta escala hay que simplificar la cabeza.
+- `pelo: { estilo: 'rapado', ras: true, mat }`: el pelo al ras casi negro pardo (`b_pelo_rapado`) pintado en el cráneo y una capa fina
+  pegada, sin copete ni volumen; la frente de piel; sin canas; las orejas de piel.
+- `barbaCorta: { mat }`: la barba de tres días, oscura (`b_barba_oscura`), solo en el mentón y el borde de la quijada.
+- `izq.emblema` en los escudos que caen sigue lo abombado de la cara del escudo (antes quedaba a medias tapada y salía en mancha).
+- La malla sin brillo especular (sin parches claros), antebrazos a 0,85 (`antebrazoK`).
+- El golpe con `TreeChopping_Loop` (de arriba abajo) y la hoja que sigue al brazo (`TEMPLARIO_B17=1` el de antes).
+- `emblemaEspalda: { mat, tam, y, z }`: la cruz chica sobre la capa.
+- `__templarioB18` en la página vuelve a la vuelta 7.

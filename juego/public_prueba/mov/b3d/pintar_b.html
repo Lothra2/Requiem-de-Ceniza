@@ -385,7 +385,8 @@ window.__armar = (def) => {
     if (cu.cuencas && (reg === 'cara' || reg === 'cabeza')) t += 0.26; // (B7) el cráneo más claro que los huesos, como el sprite de siempre
     // (gente) el rapado: el pelo corto pintado en la coronilla y la nuca, sin casco que sobresalga
     if (cu.gente && cu.peinado === 'rapado' && reg === 'cabeza' && (c.y > (cu.rapadoAlto ?? 1.735) || (c.z < -0.03 && c.y > 1.62))) { m = cu.pelo || 'cu_pelo_negro'; t = cu.rapadoTono ?? -0.05; fl = 0; }
-    if (eq.pelo?.estilo === 'rapado' && !window.__templarioB17 && (reg === 'cabeza' || reg === 'cara') && fl === 4 && (c.y > 1.765 - Math.max(0, -c.z) * 0.9 + Math.max(0, Math.abs(c.x) - 0.04) * 0.15 || (c.z < -0.02 && c.y > 1.6))) { const sien = Math.abs(c.x) > 0.095 && c.y < 1.79 && c.z > -0.06; m = sien && eq.pelo.canas ? eq.pelo.canas : (eq.pelo.mat || cu.pelo || 'cu_pelo_negro'); t = sien ? 0.05 : -0.02; fl = 0; } // (B17) el pelo al ras: la frente alta con entradas, las sienes canosas
+    if (eq.pelo?.estilo === 'rapado' && eq.pelo.ras && !window.__templarioB18 && reg === 'cabeza' && fl === 4 && (c.y > 1.785 - Math.max(0, -c.z) * 1.1 || (c.z < -0.04 && c.y > 1.63))) { m = eq.pelo.mat || cu.pelo || 'cu_pelo_negro'; t = -0.04; fl = 0; } // (B18) `ras`: el pelo al ras sobre el cráneo, sin sienes canosas; la frente de piel
+    else if (eq.pelo?.estilo === 'rapado' && !window.__templarioB17 && (reg === 'cabeza' || reg === 'cara') && fl === 4 && (c.y > 1.765 - Math.max(0, -c.z) * 0.9 + Math.max(0, Math.abs(c.x) - 0.04) * 0.15 || (c.z < -0.02 && c.y > 1.6))) { const sien = Math.abs(c.x) > 0.095 && c.y < 1.79 && c.z > -0.06; m = sien && eq.pelo.canas ? eq.pelo.canas : (eq.pelo.mat || cu.pelo || 'cu_pelo_negro'); t = sien ? 0.05 : -0.02; fl = 0; } // (B17) el pelo al ras: la frente alta con entradas, las sienes canosas
     else if (eq.pelo?.estilo && !window.__templarioB16 && reg === 'cabeza' && (c.y > 1.735 || (c.z < -0.02 && c.y > 1.6))) { m = cu.pelo || 'cu_pelo_negro'; t = (eq.pelo.tonos?.[0] ?? -0.16) - 0.06; fl = 0; } // (B16) el cuero cabelludo del color de la raíz: donde la cabeza asoma entre el pelo no salen motas de piel
     if (cu.pielTono && fl === 4) t += cu.pielTono; // (gente: la piel más clara o más honda, para separarla de la barba y del cuero)
     if (eq.anillos && !window.__templarioB15 && /malla/.test(m) && fl === 0) t -= 0.04; // (templario B15) la malla un pelo más honda; los anillos van por punto en componer
@@ -410,7 +411,7 @@ window.__armar = (def) => {
         v.fromBufferAttribute(pos, i).applyMatrix4(mw); const bn = bones[bi].name, h = hijoP[bi]; const v0m = MUSC ? v.clone() : null;
         const reg = regionDe(bn, v), [mm, , fl0] = matDe(reg, v, v.x > 0 ? 'l' : 'r', fijo);
         let f = 1;
-        if (/spine|pelvis|clavicle/.test(bn)) f = ancho; else if (/arm|thigh|calf/.test(bn)) f = 0.9 + 0.1 * ancho + 0.12 * (cu.musculo ?? 0.4) - 0.04;
+        if (/spine|pelvis|clavicle/.test(bn)) f = ancho; else if (eq.antebrazoK && !window.__templarioB18 && /lowerarm|upperarm/.test(bn)) f = (0.9 + 0.1 * ancho + 0.12 * (cu.musculo ?? 0.4) - 0.04) * eq.antebrazoK * (/upper/.test(bn) ? 1.05 : 1); else if (/arm|thigh|calf/.test(bn)) f = 0.9 + 0.1 * ancho + 0.12 * (cu.musculo ?? 0.4) - 0.04;
         if (oseo) f *= /spine|pelvis/.test(bn) ? 0.72 : /arm|thigh|calf/.test(bn) ? 0.5 : /hand|index|middle|ring|pinky|thumb|foot|ball/.test(bn) ? 0.75 : 0.95;
         if (cu.demacrado && !oseo) f *= /arm|thigh|calf/.test(bn) ? 0.86 : 0.93;
         if (oseo && cu.fino && /arm|thigh|calf|spine|pelvis/.test(bn)) f *= cu.fino; // (B7) el esqueleto de huesos finos: se lee hueso, no un cuerpo pálido
@@ -464,6 +465,11 @@ window.__armar = (def) => {
   }
   vestir(H, P, r);
   if (eq.emblema && !window.__templarioB16) emblemaB(H, eq.emblema, eq.sobretodo);
+  if (eq.emblemaEspalda && !window.__templarioB18) { // PIEZA `emblemaEspalda: { mat, tam, y, z }` (B18): la cruz chica en la espalda, sobre la capa (de espaldas dice "cruzado")
+    const E = eq.emblemaEspalda, T = E.tam ?? 0.08, w0 = T * 0.3, w1 = T * 0.55, cz = H.cajas.torso, z = (cz ? cz.min.z : -0.13) - (E.z ?? 0.1), y = E.y ?? 1.3;
+    const brazo = (L, ang) => { const f = new THREE.Shape(); f.moveTo(-w0, 0); f.lineTo(-w1, L); f.lineTo(w1, L); f.lineTo(w0, 0); f.lineTo(-w0, 0); const g = new THREE.ExtrudeGeometry(f, { depth: 0.006, bevelEnabled: false }); g.rotateZ(ang); return g; };
+    for (const [L, an] of [[T, 0], [T, Math.PI / 2], [T * 1.15, Math.PI], [T, -Math.PI / 2]]) pieza(H, 'spine_03', brazo(L, an), E.mat, V(0, y, z), [0.12, Math.PI, 0], [1, 1, 1], 0.05, 1);
+    pieza(H, 'spine_03', caja(w0 * 2.3, w0 * 2.3, 0.006), E.mat, V(0, y, z - 0.001), [0.12, Math.PI, 0], [1, 1, 1], 0.05, 1); }
   formasB(H, P, r);
   prepararSangre(H, P);
   raizMundo.add(raiz);
@@ -490,6 +496,10 @@ function emblemaB(H, em, sb) {
  *  las orejas, y las patillas y las sienes con canas (`canas`). `sinRim`: el pelo no toma la contraluz fría (con ella se leía metal). */
 function peloRapado(H, pelo, piel, pc) {
   const rr = rnd(37), N = pc.mechones ?? 16;
+  if (pc.ras && !window.__templarioB18) { // (B18) al ras: el pelo es el cuero cabelludo pintado (matDe) y una capa fina pegada al cráneo, sin volumen
+    pieza(H, 'Head', casquete(1, 0.4, 20), pelo, V(0, 1.69, -0.025), [-1.1, 0, 0], [0.12, 0.134, 0.128], -0.03);
+    for (const s of [1, -1]) pieza(H, 'Head', esfera(0.021, 0.55, 1.15, 0.95, 8), piel, V(s * 0.124, 1.68, 0.006), [0, 0, 0], [1, 1, 1], 0.02, 4); // la oreja de piel
+    return; }
   for (let k = 0; k < N; k++) { const an = (k / N - 0.5) * 3.6 + (rr() - 0.5) * 0.2, el = 0.55 + rr() * 0.8, r0 = 0.131;
     const x = Math.sin(an) * Math.cos(el) * r0, y = 1.69 + Math.sin(el) * r0 * 0.98, z = -Math.cos(an) * Math.cos(el) * r0 - 0.012;
     if (z > 0.03) continue; // la frente de piel a la vista
@@ -534,7 +544,13 @@ function vestir(H, P, r) {
       pieza(H, 'Head', esfera(window.__templarioB17 ? 0.007 : 0.011, 1.3, 0.9, 0.6, 6), 'negro', V(s * 0.037, 1.7, 0.121), [0, 0, 0], [1, 1, 1], 0.1); // el ojo (B17: un punto que se lee a 96 puntos)
       pieza(H, 'Head', caja(0.048, 0.013, 0.018), cj, V(s * 0.04, 1.727, 0.118), [0, 0, s * -0.18], [1, 1, 1], -0.1); } // la ceja canosa
     pieza(H, 'Head', caja(0.016, 0.05, 0.022), piel, V(0, 1.675, 0.128), [0.25, 0, 0], [1, 1, 1], 0.14, 4); // la nariz
-    if (sinYelmo || eq.cabeza?.abierto) { pieza(H, 'Head', caja(0.074, 0.016, 0.02), bm, V(0, 1.643, 0.12), [0, 0, 0], [1, 1, 1], 0.28); // el bigote
+    if ((sinYelmo || eq.cabeza?.abierto) && eq.barbaCorta && !window.__templarioB18) { // PIEZA `barbaCorta: { mat }` (B18): la barba de tres días, oscura, solo en el mentón y el borde de la quijada;
+      // las mejillas y el labio de arriba en piel (la barba gris clara hacía de mascarilla a 96 puntos)
+      const bc = eq.barbaCorta.mat || 'b_barba_oscura';
+      pieza(H, 'Head', esfera(0.04, 1.1, 0.55, 0.6, 10), bc, V(0, 1.6, 0.098), [0.35, 0, 0], [1, 1, 1], 0); // el mentón
+      for (const s of [1, -1]) pieza(H, 'Head', caja(0.008, 0.035, 0.04), bc, V(s * 0.058, 1.618, 0.072), [0, s * 0.5, s * 0.2], [1, 1, 1], -0.05); // la quijada
+      pieza(H, 'Head', caja(0.03, 0.006, 0.012), 'negro', V(0, 1.632, 0.121), [0, 0, 0], [1, 1, 1], -0.1); } // la boca
+    else if (sinYelmo || eq.cabeza?.abierto) { pieza(H, 'Head', caja(0.074, 0.016, 0.02), bm, V(0, 1.643, 0.12), [0, 0, 0], [1, 1, 1], 0.28); // el bigote
       pieza(H, 'Head', esfera(0.068, 1.05, 0.72, 0.55, 12), bm, V(0, 1.612, 0.085), [0.25, 0, 0], [1, 1, 1], 0.22); // la barba corta
       pieza(H, 'Head', caja(0.034, 0.007, 0.012), 'negro', V(0, 1.628, 0.121), [0, 0, 0], [1, 1, 1], -0.1); } // la boca
   }
@@ -1419,9 +1435,10 @@ function armar(H, P) {
       }
       else if (!(iz.emblema && !window.__templarioB17)) add(esfera(0.055, 1, 1, 0.5, 8).translate(0, 0, 0.03), iz.mat2 || 'hierro', 0.1, 1);
       if (iz.emblema && !window.__templarioB17) { // PIEZA `izq.emblema: { mat, tam }` (B17): el emblema de la clase pintado en cualquier escudo que caiga (la cruz paté del templario)
-        const T = iz.emblema.tam ?? 0.12, w0 = T * 0.3, w1 = T * 0.55, zc = 0.05, cy = t === 'escudo_cometa' ? 0.04 : 0.0;
-        const brazo = (L, ang) => { const f = new THREE.Shape(); f.moveTo(-w0, 0); f.lineTo(-w1, L); f.lineTo(w1, L); f.lineTo(w0, 0); f.lineTo(-w0, 0); const g = new THREE.ExtrudeGeometry(f, { depth: 0.008, bevelEnabled: false }); g.rotateZ(ang); g.translate(0, cy, zc); return g; };
-        for (const [L, an] of [[T, 0], [T, Math.PI / 2], [T * 1.15, Math.PI], [T, -Math.PI / 2]]) add(brazo(L, an), iz.emblema.mat, 0, 1); add(caja(w0 * 2.2, w0 * 2.2, 0.008).translate(0, cy, zc + 0.002), iz.emblema.mat, 0, 1); }
+        const T = iz.emblema.tam ?? 0.12, w0 = T * (window.__templarioB18 ? 0.3 : 0.17), w1 = T * (window.__templarioB18 ? 0.55 : 0.42), zc = 0.05, /* (B18) las proporciones de la cruz del escudo de madera */ cy = t === 'escudo_cometa' ? 0.04 : 0.0;
+        const dobla = (g) => { if (window.__templarioB18) return g; const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.3 * (p.getX(i) * p.getX(i) + (t === 'escudo_cometa' ? 0 : 0.6 * p.getY(i) * p.getY(i))) + 0.004); g.computeVertexNormals(); return g; }; // (B18) la cruz sigue lo abombado de la cara (plana, la cara la tapaba a medias y salía en mancha)
+        const brazo = (L, ang) => { const f = new THREE.Shape(); f.moveTo(-w0, 0); f.lineTo(-w1, L); f.lineTo(w1, L); f.lineTo(w0, 0); f.lineTo(-w0, 0); const g = new THREE.ExtrudeGeometry(f, { depth: 0.008, bevelEnabled: false, steps: 1, curveSegments: 1 }); g.rotateZ(ang); g.translate(0, cy, window.__templarioB18 ? zc : 0.036); return dobla(g.index ? g.toNonIndexed() : g); };
+        for (const [L, an] of [[T, 0], [T, Math.PI / 2], [T * 1.15, Math.PI], [T, -Math.PI / 2]]) add(brazo(L, an), iz.emblema.mat, 0, 1); add(dobla(caja(w0 * 2.2, w0 * 2.2, 0.008).translate(0, cy, window.__templarioB18 ? zc + 0.002 : 0.038)), iz.emblema.mat, 0, 1); }
       grupo.rotation.set(Math.PI / 2, 0, Math.PI, 'ZYX'); grupo.position.copy(c); H.raiz.add(grupo); grupo.updateMatrixWorld(true); H.hueso.lowerarm_l.attach(grupo);
     } else if (/escudo/.test(iz.tipo)) {
       const la = P('lowerarm_l'), h = P('hand_l'); const c = la.clone().lerp(h, 0.55).add(V(0, 0.07, 0));
@@ -2925,7 +2942,7 @@ function componer(TAM, SS, ox, oy, pd, hoja) {
     if (nuevo && !(flg[j] & 2) && key[j] > 0.55 && ((x > 0 && mat[j - 1] < 0) || (y > 0 && mat[j - TAM] < 0))) ix = Math.min(n - 1, ix + 1); // (color) el filo del lado de la luz
     if (hondoBorde) ix = Math.max(0, ix - 2); else if (ao) ix = Math.max(0, ix - 1);
     if (H.eq?.anillos && !window.__templarioB15 && /malla/.test(NOMBRES[m]) && !hondoBorde) { const q = (x + 2 * y) % 4; if (q === 0) ix = Math.min(n - 1, ix + 1); else if (q === 2) ix = Math.max(0, ix - 1); } // (templario B15) los anillos de la malla, un punto claro y uno hondo
-    const brillo = metal ? spe[j] : spe[j] * (H.cu.brilloPiel && (flg[j] & 4) && !window.__pielMate ? H.cu.brilloPiel : 0.25); // (B9) la piel que brilla (el demonio sudado de brasa del sprite); `__pielMate`
+    const brillo = metal ? (H.eq?.anillos && !window.__templarioB18 && /malla/.test(NOMBRES[m]) ? 0 : spe[j]) : spe[j] * (H.cu.brilloPiel && (flg[j] & 4) && !window.__pielMate ? H.cu.brilloPiel : 0.25); // (B9) la piel que brilla (el demonio sudado de brasa del sprite); `__pielMate`
     if (!(flg[j] & 2) && brillo > 0.45) ix = Math.min(n - 1, ix + (brillo > 0.7 ? 3 : 2));
     const c = (nuevo ? rampaColor(R, EMISIVOS.test(NOMBRES[m])) : R)[ix]; ixA[j] = ix;
     let rr = c[0], gg = c[1], bb = c[2];

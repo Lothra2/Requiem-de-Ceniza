@@ -58,6 +58,7 @@ Object.assign(mats, {'b_tela_cruzado2': ['#4a4339', '#655c50', '#807669', '#a397
 Object.assign(mats, {'b_pelo_canoso': ['#1e1c1a', '#33302c', '#4b4742', '#63605a', '#7c7972', '#94918a'], 'b_vino_capa2': ['#170a0c', '#241013', '#321519', '#401b20', '#4a1f24', '#5a2429', '#6a2a2f']}); // (templario B14) el pelo canoso y la capa más honda
 Object.assign(mats, {'b_mancha_ruedo': ['#1e0d0a', '#2e1410', '#41201a', '#5a2a22']}); // (B16) la mancha del ruedo, pardo rojizo hondo
 Object.assign(mats, {'b_pelo_oscuro': ['#0e0a08', '#18110d', '#241a14', '#31231b', '#3f2e23', '#4e3a2d']}); // (B17) el pelo castaño muy oscuro del novato
+Object.assign(mats, {'b_barba_oscura': ['#1c1714', '#2b241f', '#3a312a', '#4a4038', '#5a4f46'], 'b_pelo_rapado': ['#120e0b', '#1c1612', '#2a211c', '#382d26', '#463931']}); // (B18) la barba de tres días y el pelo al ras casi negro pardo
 writeFileSync(join(aqui, 'materiales.json'), JSON.stringify(mats));
 writeFileSync(join(aqui, 'datos_b.json'), JSON.stringify(out, null, 1));
 console.log('héroes', Object.keys(out.heroes).length, 'monstruos', Object.keys(out.monstruos).length, 'gente', Object.keys(out.gente).length);

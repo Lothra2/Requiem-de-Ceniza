@@ -47,7 +47,12 @@
     "hebilla": "b_laton_viejo"
    },
    "plano": true,
-   "cruzGeo": true
+   "cruzGeo": true,
+   "manchas": {
+    "cantidad": 0.12,
+    "zona": "ruedo",
+    "mat": "b_mancha_ruedo"
+   }
   },
   "capa": {
    "mat": "b_vino_capa2",
@@ -63,7 +68,7 @@
   },
   "arma": {
    "tipo": "espada",
-   "mat": "b_acero_hoja",
+   "mat": "b_acero_martillo",
    "mango": "b_cinto",
    "guarda": "b_acero_martillo",
    "largoK": 1.04,
@@ -79,7 +84,15 @@
    ],
    "pomo": "b_acero_martillo",
    "guardaK": 1.5,
-   "filoClaro": "b_acero_hoja"
+   "filoClaro": "b_acero_hoja",
+   "hojaB": {
+    "lomo": "b_acero_hoja",
+    "filo": "b_acero_hoja",
+    "guarda": "b_acero_negro",
+    "pomo": "b_acero_negro",
+    "guardaK": 1.6,
+    "ancho": 0.085
+   }
   },
   "izq": {
    "tipo": "escudo_templario",
@@ -96,16 +109,16 @@
    "dorso": "madera",
    "escudoK": 0,
    "lado": {
-    "abre": 15,
+    "abre": 0,
     "alza": 0,
-    "codo": 20,
+    "codo": 0,
     "gira": 0
    },
    "alinea": {
     "gira": -190,
-    "afuera": 0.05
+    "afuera": 0.12
    },
-   "bajaK": 0.5
+   "bajaK": 1.15
   },
   "cara": "novato",
   "figura": {
@@ -132,7 +145,22 @@
   "peloNovato": true,
   "anillos": 70,
   "fino": 0.45,
-  "sobretodoFijo": true
+  "sobretodoFijo": true,
+  "emblema": {
+   "forma": "cruz_pate",
+   "mat": "b_rojo_plano",
+   "tam": 0.12,
+   "y": 1.31
+  },
+  "pelo": {
+   "estilo": "corto",
+   "mechones": 26,
+   "tonos": [
+    -0.16,
+    0.18
+   ],
+   "entradas": 0.5
+  }
  },
  "berserker": {
   "piernas": {

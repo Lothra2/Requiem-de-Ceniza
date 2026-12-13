@@ -56,6 +56,7 @@ Object.assign(mats, {'b_acero_martillo': ['#121110', '#1f1d1b', '#2e2b28', '#3e3
 // (templario B14, el novato) el sobreveste más claro y menos pardo, la capa de lana vino, la cruz en rojo plano y el escudo de madera pintada
 Object.assign(mats, {'b_tela_cruzado2': ['#4a4339', '#655c50', '#807669', '#a39787', '#b5aa9b', '#c8bfb0', '#d8d0c2'], 'b_vino_capa2': ['#1a0c0e', '#2a1215', '#3a181c', '#4a1f24', '#5c2529', '#6c2a2f', '#7a2f33'], 'b_rojo_plano': ['#5e2226', '#6c282c', '#7a2f33', '#843539'], 'b_madera_pintada': ['#3a3128', '#564a3d', '#73665a', '#8f8373', '#a89c8b', '#bcb1a0']});
 Object.assign(mats, {'b_pelo_canoso': ['#1e1c1a', '#33302c', '#4b4742', '#63605a', '#7c7972', '#94918a'], 'b_vino_capa2': ['#170a0c', '#241013', '#321519', '#401b20', '#4a1f24', '#5a2429', '#6a2a2f']}); // (templario B14) el pelo canoso y la capa más honda
+Object.assign(mats, {'b_mancha_ruedo': ['#1e0d0a', '#2e1410', '#41201a', '#5a2a22']}); // (B16) la mancha del ruedo, pardo rojizo hondo
 writeFileSync(join(aqui, 'materiales.json'), JSON.stringify(mats));
 writeFileSync(join(aqui, 'datos_b.json'), JSON.stringify(out, null, 1));
 console.log('héroes', Object.keys(out.heroes).length, 'monstruos', Object.keys(out.monstruos).length, 'gente', Object.keys(out.gente).length);

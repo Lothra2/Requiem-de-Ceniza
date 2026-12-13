@@ -59,3 +59,15 @@ de antes (origin/movimiento).
 - La malla con anillos por punto (`anillos`), brazos de malla y botas menos gruesos (`fino`), las manchas del ruedo distintas en cada paño,
   la capa más ancha a los lados, la cruz y el pomo de la espada en acero medio sobre el mango de cuero.
 - `__templarioB15` en la página vuelve a lo de la vuelta 4.
+
+## Vuelta 6 (13 dic 2026): piezas compartidas
+Lo que volvía en todas las clases (pelo como casco, espada como listón, manchas de dálmata, emblema mordido) va como piezas de
+`pintar_b.html` que pide el diseño; sirven a cualquier héroe. `__templarioB16` en la página las apaga.
+- `emblema: { forma: 'cruz_pate', mat, tam, y, z }`: el emblema del pecho como parche propio delante de todo lo del pecho, con `spine_03`.
+- `pelo: { estilo: 'corto', mechones, tonos: [raíz, punta], entradas }`: casquete en el tono de la raíz, frente con entradas, orejas y
+  patillas a la vista, mechones en punta con cortes oscuros que rompen el contorno; el cuero cabelludo va del color de la raíz.
+- `arma.hojaB: { lomo, filo, guarda, pomo, guardaK, ancho }`: la hoja en dos biseles de dos tonos, lomo y filos claros, punta afinada,
+  cruz recta y pomo de bola oscuros.
+- `sobretodo.manchas: { cantidad, zona: 'ruedo', mat }`: pocas manchas chicas solo junto a los dientes del ruedo (`b_mancha_ruedo`).
+- El escudo cuelga al costado (`izq.lado` sin abrir, `bajaK` 1,15): medido en los 8 rumbos, la caja del escudo pisa a lo sumo el 1 % de
+  la de la cabeza en el quieto (antes 56 % en `o`). La cabeza alzada (`cabeza: -13`).

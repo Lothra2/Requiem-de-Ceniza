@@ -6,6 +6,7 @@
 //   Abajo a la izquierda: un joystick que aparece donde apoyas el pulgar.
 // Todo en tamaños de dedo (44 pt o más), lejos de los bordes laterales (notch e isla) y respetando el área segura.
 import { conceptoViejo } from './forja_taller';
+import { vidrioRedondo } from './forja_habilidad';
 import { aguanteAro, glifoArmas, fraccionAguante } from './reglas_ui';
 import { cambiarArmas, sinArmas2 } from '../juego/armas2';
 import { ctx, W, H, E, ESCALA, SEGURO, hudForja } from '../nucleo/lienzo';
@@ -76,20 +77,6 @@ const ARMA_CLASE: Record<string, [string, string]> = {
 };
 const aclarar = (hex: string, k: number) => { const n = parseInt(hex.slice(1), 16), f = (v: number) => Math.round(v + (255 - v) * k); return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 const oscurecer = (hex: string, k: number) => { const n = parseInt(hex.slice(1), 16), f = (v: number) => Math.round(v * (1 - k)); return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`; };
-const plomos = new Map<string, HTMLCanvasElement>();
-/** Los plomos del medallón (a pixel entero del lienzo, de s puntos): el canto, un aro a dos tercios y ocho radios afuera. */
-function plomoRosa(s: number): HTMLCanvasElement {
-  let cv = plomos.get(String(s)); if (cv) return cv;
-  cv = document.createElement('canvas'); cv.width = cv.height = s; const g = cv.getContext('2d')!, im = g.createImageData(s, s), dd = im.data, r = s / 2, w = Math.max(1, Math.round(s / 26));
-  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
-    const ddx = x + 0.5 - r, ddy = y + 0.5 - r, d = Math.hypot(ddx, ddy); if (d > r) continue;
-    let a = 0;
-    if (d > r - w) a = 0.95; else if (Math.abs(d - r * 0.76) < w * 0.55) a = 0.8;
-    else if (d > r * 0.76) { const an = Math.atan2(ddy, ddx) / (Math.PI * 2) * 8 + 0.5, q = Math.abs(an - Math.round(an)) * (Math.PI * 2 * d) / 8; if (q < w * 0.55) a = 0.8; }
-    if (a) { const i = (y * s + x) * 4; dd[i] = 14; dd[i + 1] = 11; dd[i + 2] = 10; dd[i + 3] = Math.round(a * 255); }
-  }
-  g.putImageData(im, 0, 0); plomos.set(String(s), cv); return cv;
-}
 /** Cuándo quedó lista cada habilidad (para el destello al terminar la recarga). */
 const listaDesde = new Map<string, number>(), enRecarga = new Set<string>();
 interface Med { furia?: boolean; id?: string; hb?: Habilidad; apagado?: boolean; etiqueta?: string; apretado?: boolean; principal?: boolean; recarga?: number; segundos?: number; falta?: number }
@@ -138,10 +125,9 @@ function medallon(cx: number, cy: number, d: number, o: Med = {}) {
   if (hudForja()) {
     // con el HUD forjado, el ícono a pixel entero del lienzo (afilado, con su bisel), recortado en el vidrio
     const tr = ctx.getTransform(), k = tr.a, s = Math.max(8, Math.round(ri * 2 * k)), px = Math.round((cx - ri) * k + tr.e), py = Math.round((cy - ri) * k + tr.f);
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(iconoPixel(o.hb, s, !!o.apagado), px, py); ctx.restore();
+    // (la catedral: el ícono es vidrio emplomado, con el plomo donde cambia el color y en el canto)
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(conceptoViejo() ? iconoPixel(o.hb, s, !!o.apagado) : vidrioRedondo(o.hb, s, !!o.apagado), px, py); ctx.restore();
   } else discoHab(o.hb, cx, cy, ri, !!o.apagado);
-  // (la catedral) el vidrio del medallón es un rosetón emplomado: plomo en el canto, un aro y los radios de la tracería
-  if (hudForja() && !conceptoViejo()) { const tr = ctx.getTransform(), k = tr.a, s = Math.max(8, Math.round(ri * 2 * k)), px = Math.round((cx - ri) * k + tr.e), py = Math.round((cy - ri) * k + tr.f); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(plomoRosa(s), px, py); ctx.restore(); }
   // volumen: sombra interior en el borde y brillo de vidrio arriba
   { const g = ctx.createRadialGradient(cx, cy, ri * 0.62, cx, cy, ri); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.6)'); ctx.fillStyle = g; ctx.fillRect(cx - ri, cy - ri, ri * 2, ri * 2); }
   { const g = ctx.createLinearGradient(0, cy - ri, 0, cy - ri * 0.1); g.addColorStop(0, 'rgba(255,246,224,0.3)'); g.addColorStop(1, 'rgba(255,246,224,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy - ri * 0.52, ri * 0.74, ri * 0.42, 0, 0, Math.PI * 2); ctx.fill(); }

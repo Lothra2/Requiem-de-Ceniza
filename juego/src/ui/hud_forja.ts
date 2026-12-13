@@ -21,6 +21,7 @@ import { dibujarRoseton } from './sello_nivel';
 import { casillaPoderForjada, type EstadoCasilla } from './forja_habilidad';
 import type { Habilidad } from '../datos/clases';
 import { cl, conceptoViejo, luzVidrio } from './forja_taller';
+import { dibujarRosa } from './forja_rosa';
 import { geometria, tallarMarco, grabarTeclas, cajaAtajos, rectAtajo, grabarAtajos, type Geo } from './forja_panel';
 import { textoPixel, anchoPixel } from './letra_pixel';
 import { aguantePlaca } from './reglas_ui';
@@ -186,19 +187,24 @@ export function dibujarHudForja(j: Juego, t: number): boolean {
     void x0; }
   // ---- la Marca: el rosetón del nivel es una brasa en su frontón
   const marca = () => { const [cx, cy] = g.roseton, esc = D / RES;
-    enDev(() => { marcaFondo(dx(cx), dy(cy), D, P, mc.fisM);
-      // el vidrio del rosetón alumbrado por detrás por la brasa: apenas quieto, encendido cuando la Marca late
-      if (mc.rosaLuz) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = cl(0.16 + 0.6 * P.brasa + 0.1 * Math.sin(t * 1.7)); ctx.drawImage(mc.rosaLuz.cv, dx(mc.rosaLuz.x), dy(mc.rosaLuz.y)); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } });
+    if (mc.rosaLuz) {
+      // (la catedral) la Marca es el rosetón: el vidrio que respira, el canal de la experiencia y la cifra en el ojo
+      dibujarRosa(d.nivel, P.kxp, dx(cx), dy(cy), D, tt === g.t && g.t.R === 46 ? 23 : 21, P, mc.rosaLuz, dx, dy, j.t);
+      enDev(() => marcaChispas(dx(cx), dy(cy), D, P)); return; }
+    enDev(() => marcaFondo(dx(cx), dy(cy), D, P, mc.fisM));
     dibujarRoseton(d.nivel, P.kxp, lx(cx), ly(cy), esc, j.t, true, P.brasa);
     enDev(() => marcaChispas(dx(cx), dy(cy), D, P)); };
   marca();
   pistaRoseton(d, lx(g.roseton[0]), ly(g.roseton[1]), 15 * (D / RES));
 
   // ---- los dos poderes en sus pozos y los diez atajos: casillas forjadas (forja_habilidad.ts)
+  // (la catedral) la luz de los vitrales: baja con un jefe y se apaga con el héroe muerto; con la racha, sangre por el plomo
+  const vit = mc.rosaLuz ? (() => { const o = j as any, e = j.t - (o.rachaT ?? -99), r = o.racha ?? 0;
+    return { luz: (1 - P.muerto) * (1 - 0.6 * P.jefe), muerto: P.muerto, sangre: r >= 3 && e < 30 ? [cl(e / 1.6), e > 22 ? (30 - e) / 8 * 0.85 : 0.85] as [number, number] : undefined }; })() : undefined;
   const casilla = (hb: Habilidad, x: number, y: number, sz: number, r: [number, number, number, number], extra: Partial<EstadoCasilla> = {}) => {
     const n = hb.id === 'ataque' ? 1 : nivelHab(d, hb.id, h.c), enc = !ui.mano && dentro(r[0], r[1], r[2], r[3]);
     casillaPoderForjada(dx(x), dy(y), sz, D, { hb, apagado: n <= 0, encima: enc, apretado: enc && E.izq, recarga: h.recargas[hb.id] ?? 0, total: hb.recarga ?? 1,
-      faltaMana: hb.id !== 'ataque' && h.mana < costoMana(j, hb), faltaFuria: !!(hb as any).furia && h.furia < (hb as any).furia, id: hb.id + '@' + x, vitral: !conceptoViejo(), ...extra }, (v) => v / RES);
+      faltaMana: hb.id !== 'ataque' && h.mana < costoMana(j, hb), faltaFuria: !!(hb as any).furia && h.furia < (hb as any).furia, id: hb.id + '@' + x, vitral: vit, ...extra }, (v) => v / RES);
   };
   for (const [lado, [x, y]] of [['izq', g.pozoI], ['der', g.pozoD]] as ['izq' | 'der', [number, number]][]) {
     const r = rect(x, y, tt.hab, tt.hab); rectos[lado === 'izq' ? 'habIzq' : 'habDer'] = r;

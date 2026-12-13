@@ -21,7 +21,8 @@ import { dibujarRoseton } from './sello_nivel';
 import { espacio, aumentar, cuadroOrbe, cuadroLiq, nuevoCuadroOrbes, frascoVacio, perla, filasColumna, siluetaNegra } from './hud_forja';
 import { pulsoHud, grietas, enPiedra, grietasLuz, grietasHondas, marcaFondo, marcaChispas, sangreRacha, cenizaJefe, estadosOrbe } from './forja_viva';
 import { reliquiaClase, AYUDA_RELIQUIA } from './forja_reliquia';
-import { Taller, M, enOjiva, altoOjiva, bordeOjiva, rosa, luzVidrio, conceptoViejo, cl } from './forja_taller';
+import { Taller, M, enOjiva, altoOjiva, bordeOjiva, luzVidrio, conceptoViejo, tallarRosa } from './forja_taller';
+import { dibujarRosa } from './forja_rosa';
 
 const L = (pt: number) => pt / Math.max(0.1, ESCALA);
 export const telefono = () => Math.min(innerWidth, innerHeight) < 500;
@@ -58,7 +59,7 @@ export function disposicionForja(m: { l: number; r: number; t: number; b: number
 export type DispForja = ReturnType<typeof disposicionForja>;
 
 // ------------------------------------------------------------------ el marco del táctil, horneado por tamaño
-let marco: { clave: string; rosaLuz: { x: number; y: number; cv: HTMLCanvasElement } | null; cv: HTMLCanvasElement; y0: number; mat: Uint8Array; w: number; h: number; fisV: [number, number, number][]; apagado: HTMLCanvasElement | null; rel: [number, number, number, number] } | null = null;
+let marco: { clave: string; rosa: [number, number, number] | null; rosaLuz: { x: number; y: number; cv: HTMLCanvasElement } | null; cv: HTMLCanvasElement; y0: number; mat: Uint8Array; w: number; h: number; fisV: [number, number, number][]; apagado: HTMLCanvasElement | null; rel: [number, number, number, number] } | null = null;
 function marcoDe(P: DispForja): typeof marco {
   const e = espacio(), k = RES / e.D, A = (v: number) => v * k;
   const cat = !conceptoViejo(), clave = `${e.Wa}x${e.Ha}:${Math.round(P.O)}:${Math.round(P.rA)}:${Math.round(P.cinturon[0])}:${cat}`;
@@ -89,6 +90,16 @@ function marcoDe(P: DispForja): typeof marco {
     // los radios: entre la casa y la banda, a mitad entre medallones
     for (let i = 0; i < 4; i++) { const am = (((P.ang[i] + P.ang[i + 1]) / 2) * Math.PI) / 180; tl.capsula(cx + Math.cos(am) * (R + 9), cy + Math.sin(am) * (R + 9), cx + Math.cos(am) * (rA - an + 2), cy + Math.sin(am) * (rA - an + 2), 2.6, 2.2, M.PIEDRA, 3, 1.2); }
     for (const a of P.ang) { const r = a === P.ang[0] ? A(P.G) / 2 + 3 : A(P.S) / 2 + 3, x = cx + Math.cos((a * Math.PI) / 180) * rA, y = cy + Math.sin((a * Math.PI) / 180) * rA; tl.anillo(x, y, r - 4, r + 1, M.HIERRO, 5, 2.4); }
+    if (cat) {
+      // (la catedral) la tracería de la rueda: un nudo con su cuadrifolio de vidrio a media altura de cada radio, y lóbulos en el canto de adentro de la banda
+      const f0 = tl.foto();
+      for (let i = 0; i < 4; i++) { const am = (((P.ang[i] + P.ang[i + 1]) / 2) * Math.PI) / 180, rm = (R + 9 + rA - an + 2) / 2, qx = cx + Math.cos(am) * rm, qy = cy + Math.sin(am) * rm, rq = Math.max(2.4, Math.min(5, (rA - an - R - 9) * 0.16));
+        tl.anillo(qx, qy, rq * 1.7, rq * 2.4, M.PIEDRA, 4, 2.4);
+        for (let q = 0; q < 4; q++) { const aq = am + (q * Math.PI) / 2 + Math.PI / 4, ox = qx + Math.cos(aq) * rq * 0.9, oy = qy + Math.sin(aq) * rq * 0.9;
+          for (let y = Math.floor(oy - rq - 1); y <= oy + rq + 1; y++) for (let x = Math.floor(ox - rq - 1); x <= ox + rq + 1; x++) { const d = Math.hypot(x + 0.5 - ox, y + 0.5 - oy); if (d > rq || !tl.den(x, y)) continue; if (d > rq - 1) tl.pon(x, y, 5.5, M.HIERRO, 'set'); else if (tl.mat[y * tl.w + x] !== M.HIERRO) { tl.pon(x, y, 4.5, M.VIDRIO, 'set'); tl.tin[y * tl.w + x] = [3, 2, 4, 5][i]; } } } }
+      for (let k = 0; k <= 24; k++) { const am = a0 + ((a1 - a0) * k) / 24; tl.elipsoide(cx + Math.cos(am) * (rA - an + 1), cy + Math.sin(am) * (rA - an + 1), 1.4, 1.4, 1.6, M.PIEDRA, 6, 0); }
+      tl.lisoDesde(f0);
+    }
   }
   // la bandeja del cinturón: zócalo de piedra con borde de latón y una copa hundida por columna
   { const [cx0, cy0, cw, ch] = P.cinturon, x = X(cx0) - 8, y = Y(cy0) - 6, w = A(cw) + 16, h = B - y + 4, g = A(P.gap);
@@ -96,6 +107,15 @@ function marcoDe(P: DispForja): typeof marco {
     tl.caja(x, y, w, h, M.LATON, 4, 2, { alto: 2.5 });
     tl.caja(x + 3, y + 3, w - 6, h, M.HUECO, 6, 2, { hundido: true, alto: 4 });
     for (let i = 0; i < 4; i++) { const px = X(cx0) + i * (A(P.P) + g); tl.caja(px - 1, Y(cy0) - 1, A(P.P) + 2, A(P.P) + 2, M.HIERRO, 3, 1, { alto: 1.5, modo: 'set' }); tl.caja(px, Y(cy0), A(P.P), A(P.P), M.HUECO, 4, 1, { hundido: true, alto: 3, modo: 'set' }); }
+    if (cat) {
+      // (la catedral) la bandeja entre dos lancetas ciegas de piedra, cada una con su trifolio arriba
+      const f0 = tl.foto(), yb = B - 3, yt = Y(cy0) - 2;
+      for (const lx of [x - 5, x + w + 5]) { const aa = 3, ys = yt + 7;
+        tl.forma(lx - aa - 2, yt - 3, lx + aa + 2, yb, (xx, yy) => enOjiva(xx, yy, lx, ys, aa + 2, (aa + 2) * 1.4, yb), M.PIEDRA, 3, 1.5, { alto: 3, modo: 'set' });
+        tl.forma(lx - aa, yt, lx + aa, yb - 1, (xx, yy) => enOjiva(xx, yy, lx, ys, aa, aa * 1.4, yb - 1), M.PIEDRA, 5, 1, { hundido: true, alto: 2.5, modo: 'set' });
+        for (const [ox, oy] of [[lx, yt + 2], [lx - 1.6, yt + 4.5], [lx + 1.6, yt + 4.5]] as [number, number][]) tl.pozo(ox, oy, 1.5, 2.5, M.HUECO); }
+      tl.lisoDesde(f0);
+    }
     void ch; }
   // el nicho de la reliquia de la clase: una caja de piedra con filete de latón que sube de la bandeja
   const rel: [number, number, number, number] = [Math.round(X(P.reliquia[0])), Math.round(Y(P.reliquia[1])), Math.round(A(P.reliquia[2])), Math.round(A(P.reliquia[3]))];
@@ -107,11 +127,12 @@ function marcoDe(P: DispForja): typeof marco {
   // la canaleta de la experiencia
   { const [x, y, w, h] = P.xp; tl.caja(X(x) - 2, Y(y) - 2, A(w) + 4, A(h) + 4, M.LATON, 3, 1.5, { alto: 2 }); tl.caja(X(x), Y(y), A(w), A(h), M.HUECO, 4, 1, { hundido: true, alto: 2, modo: 'set' }); }
   // (la catedral) la Marca en su rosetón de piedra con tracería, sobre la punta de la casa de la vida
-  if (cat) { const [mx, my, Dm] = sitioMarca(P), r0 = (14.4 * Dm) / e.D; rosa(tl, X(mx), Y(my), r0, r0 + 7, r0 + 11, 12, 8, [1, 1, 3]); }
+  let rosaM: [number, number, number] | null = null;
+  if (cat) { const [mx, my, Dm] = sitioMarca(P); rosaM = [Math.round(X(mx)), Math.round(Y(my)), Math.max(14, Math.round((21 * Dm) / e.D))]; tallarRosa(tl, rosaM[0], rosaM[1], rosaM[2], 8); tl.hollin.push([rosaM[0], rosaM[1] - rosaM[2] - 5, 8]); }
   const l = tl.hornear({ sombraMundo: 10, catedral: cat });
   const lv = cat ? luzVidrio(tl, 1) : null;
   const fisV = enPiedra(grietas(11, R + 2, 8, tel ? 14 : 18), X(P.orbV[0]), Y(P.orbV[1]), tl.mat, tl.w, tl.h, true);
-  marco = { clave, rosaLuz: lv ? { x: lv.x, y: lv.y, cv: aumentar(rasterACanvas(lv.l.r), e.D) } : null, cv: aumentar(rasterACanvas(l.r), e.D), y0, mat: tl.mat, w: tl.w, h: tl.h, fisV, apagado: null, rel };
+  marco = { clave, rosa: rosaM, rosaLuz: lv ? { x: lv.x, y: lv.y, cv: aumentar(rasterACanvas(lv.l.r), e.D) } : null, cv: aumentar(rasterACanvas(l.r), e.D), y0, mat: tl.mat, w: tl.w, h: tl.h, fisV, apagado: null, rel };
   return marco;
 }
 
@@ -130,9 +151,10 @@ export function dibujarBaseForja(j: Juego, P: DispForja, t: number) {
   const [mx, my, Dm, esc] = sitioMarca(P);
   const enDev = (fn: () => void) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; try { fn(); } finally { ctx.restore(); } };
   const marca = () => {
-    enDev(() => { marcaFondo(Math.round(mx * RES), Math.round(my * RES), Dm, V, []);
-      if (mc.rosaLuz) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = cl(0.16 + 0.6 * V.brasa + 0.1 * Math.sin(t * 1.7)); ctx.drawImage(mc.rosaLuz.cv, dx(mc.rosaLuz.x), dy(mc.rosaLuz.y)); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } });
-    dibujarRoseton(d.nivel, V.kxp, mx, my, esc, j.t, true, V.brasa);
+    if (!mc.rosa) enDev(() => marcaFondo(Math.round(mx * RES), Math.round(my * RES), Dm, V, []));
+    // (la catedral) la Marca en su rosetón de piedra: el vidrio que respira, el canal de la experiencia y la cifra del nivel
+    if (mc.rosa) dibujarRosa(d.nivel, V.kxp, dx(mc.rosa[0]), dy(mc.rosa[1]), D, mc.rosa[2], V, mc.rosaLuz, dx, dy, j.t);
+    else dibujarRoseton(d.nivel, V.kxp, mx, my, esc, j.t, true, V.brasa);
     enDev(() => marcaChispas(Math.round(mx * RES), Math.round(my * RES), Dm, V, true)); };
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(mc.cv, e.ox, e.oy + mc.y0 * D);

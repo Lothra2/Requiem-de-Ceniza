@@ -53,7 +53,7 @@ const CHICA: Record<string, string[]> = {
   '9': ['.###.', '##.##', '##.##', '.####', '...##', '...##', '.###.'],
 };
 /** La máscara del número (x, y de cada pixel con tinta) centrada en (0, 0). */
-function cifras(n: number): { px: [number, number][]; w: number; h: number } {
+export function cifras(n: number): { px: [number, number][]; w: number; h: number } {
   const s = String(n), F = s.length > 2 ? CHICA : GRANDE, h = F['0'].length;
   // cada cifra recortada a su tinta (el 1 es más angosto) y un punto de aire entre cifras
   const tiras = [...s].map((ch) => {
@@ -187,10 +187,15 @@ export const selloDibujado = { x: 0, y: 0, r: 0 };
 /** Cuánto arde todavía la subida de nivel (1 a 0 en 3,5 s). */
 export const ardorNivel = (t: number) => Math.max(0, 1 - (t - subioEn) / 3.5);
 /** `brasa` (solo el HUD forjado): el esmalte como la brasa de la Marca, de 0 a 1. */
-export function dibujarRoseton(nivel: number, kxp: number, cx: number, cy: number, esc: number, t: number, rejilla = false, brasa = 0) {
+/** Anota el nivel que se ve (de ahí sale el ardor al subir): lo llama quien dibuje la Marca. */
+export function notarNivel(nivel: number, t: number) {
   if (nivelVisto >= 0 && nivel > nivelVisto) subioEn = t;
   if (nivel < nivelVisto) subioEn = -99; // otro héroe: no es una subida
   nivelVisto = nivel;
+  return t - subioEn;
+}
+export function dibujarRoseton(nivel: number, kxp: number, cx: number, cy: number, esc: number, t: number, rejilla = false, brasa = 0) {
+  notarNivel(nivel, t);
   const dt = t - subioEn, ard = Math.max(0, 1 - dt / 3.5), fl = acc.destellos;
   const calor = Math.round(Math.pow(ard, 0.6) * 4) / 4;
   const llenos = Math.round(cl(kxp) * PIXELES_CANAL);

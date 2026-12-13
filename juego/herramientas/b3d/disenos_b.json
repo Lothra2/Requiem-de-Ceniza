@@ -74,36 +74,30 @@
    "tipo": "botas_altas",
    "mat": "b_correa"
   },
-  "cabeza": {
-   "tipo": "spangen",
-   "mat": "b_yelmo",
-   "mat2": "b_yelmo",
-   "cuerno": "b_cuerno"
-  },
   "hombros": {
    "tipo": "piel_lobo",
-   "mat": "b_piel_lobo"
+   "mat": "b_piel_lobo",
+   "escalaK": 0.85
   },
   "barbaGrande": {
    "mat": "b_pelo_rubio",
-   "largoK": 1.3
+   "largoK": 1.3,
+   "sinNuca": true
   },
   "jubon": {
    "correa": "b_correa",
-   "tachas": "b_yelmo",
-   "trofeos": "b_cuerno"
+   "tachas": "hierro",
+   "simple": true
   },
   "faldaB13": {
    "mat": "b_falda",
    "radio": 1.02,
    "largo": 0.47
   },
-  "brazalesB13": {
-   "mat": "b_correa"
-  },
   "botasB13": {
    "mat": "b_piel_lobo",
-   "tiras": "b_correa"
+   "tiras": "b_correa",
+   "sinPiel": true
   },
   "woad": "b_woad",
   "cinturon": {
@@ -121,7 +115,7 @@
   },
   "figura": {
    "berserkerB13": true,
-   "cabeza": 1.0,
+   "cabeza": 1.1,
    "ancho": 1.25,
    "grosor": 1.2,
    "grasa": 0.3,
@@ -130,12 +124,15 @@
     1.12,
     1.12
    ],
-   "pelo": "b_pelo_rubio",
+   "pelo": "b_pelo_cabeza",
    "peloSi": "cu_pelo_negro",
    "piel": "cu_piel_clara",
    "pielSi": "cu_piel",
-   "peinado": "corto"
-  }
+   "peinado": "melena",
+   "melenaK": 0.42
+  },
+  "cicatrices": true,
+  "cara": "norte"
  },
  "arcanista": {
   "torso": {

@@ -1,39 +1,47 @@
-# Ficha de lectura: berserker (hoja `referencias/berserker_hoja.jpg`)
+# Ficha de lectura: berserker, el novato de la hoja (`referencias/berserker_hoja.jpg`)
+
+Cambio de rumbo (Rick, 13 dic): el héroe empieza con algo simple y la armadura se ve a medida que la equipa, como en Diablo 2. El diseño base del B
+es el **novato** de la hoja: lo que ya es suyo (cuerpo, pelo, barba, woad, piel de lobo, falda, botas) y el arma de salida. El yelmo de cuernos, los
+brazales, las garras y lo demás de la hoja completa llegan con el equipo que cae (el diseño con yelmo, completo, quedó en el commit anterior, 6c10e93,
+con `__berserkerB13`).
 
 ## Silueta
-Un guerrero del norte enorme y ancho de hombros, con una masa de piel de lobo que le ensancha los hombros y la espalda, dos cuernos curvos que salen
-de un yelmo chico, una barba larga en cuña que le llega al pecho, brazos gruesos y desnudos, falda de jirones hasta la rodilla y un hacha grande que
-cuelga de la diestra con la cabeza casi al piso.
+Un guerrero del norte enorme y ancho de hombros, cabeza descubierta con la melena rubia oscura y una barba larga en cuña con anillos que le llega al
+pecho, una piel de lobo gris sobre los hombros y la espalda, brazos gruesos y desnudos con woad y cicatrices, un jubón de cuero con una correa cruzada,
+falda de jirones hasta la rodilla, botas de cuero con tiras y el hacha barbuda colgando de la diestra con la cabeza casi al piso.
 
 ## Proporciones
-- Adulto de unas 7 cabezas (no muñeco), pero pesado: más ancho y de más masa que las otras clases (en el diseño `ancho` 1,25, brazos x1,2, vientre apenas).
-- Hombros con la piel: unas 2,6 cabezas de ancho. Cabeza chica contra el torso (yelmo + barba hacen un triángulo).
-- La falda llega a media pantorrilla en la hoja; en el diseño a la rodilla (el 3D la abre un poco más abajo).
+- Adulto de unas 7 cabezas (no muñeco), pesado: más ancho y de más masa que las otras clases (`ancho` 1,25, brazos x1,2, vientre apenas).
+- Hombros con la piel (más chica que la de la hoja completa, `escalaK` 0,85): unas 2,4 cabezas de ancho. Cabeza con la melena y la barba: un triángulo.
+- La falda llega a la rodilla; las botas sin puño de piel (el puño de piel es de las botas que caen).
 - El hacha mide casi lo que el héroe hasta la cadera: mango de unos 1,1 y cabeza de media cabeza de ancho.
 
-## Paleta (muestreada con PIL de la hoja; la hoja es oscura y apagada)
-- piel de lobo gris cálido `#544f4a` (en el 3D `b_piel_lobo`, rampa de `#171718` a `#aaa59c`)
-- barba pardo rubio `#3c3128` (en el 3D más clara y dorada, `b_pelo_rubio`, para que se separe del cuero a 90 puntos)
-- cuero del jubón, falda y botas `#382f29` / `#322b26` (`b_jubon`, `b_falda`, `b_correa`)
-- hierro del yelmo `#504c48` y cuerno color hueso viejo `#564f46` (`b_yelmo`, `b_cuerno`)
-- woad azul apagado, a ojo `#3a5272` (el muestreo cae en la piel; `b_woad`)
+## Paleta (muestreada con PIL de la hoja, que es oscura y apagada; la hoja no da colores vivos)
+- piel de lobo gris cálido `#544f4a` (3D `b_piel_lobo`, rampa de `#171718` a `#aaa59c`)
+- barba pardo rubio `#3c3128` (en el 3D más clara y dorada, `b_pelo_rubio`, para separarla del cuero a 90 puntos); el pelo de la cabeza dos tonos más hondo (`b_pelo_cabeza`)
+- cuero del jubón, la falda y las botas `#382f29` / `#322b26` (`b_jubon`, `b_falda`, `b_correa`)
+- woad azul apagado, a ojo `#3a5272` (el muestreo cae en la piel; `b_woad`); hierro del hacha `#2c2a27` (`b_hacha_acero`)
 
 ## Los 3 rasgos que tienen que leerse a escala de juego (unos 90 puntos de alto)
-1. **Los cuernos del yelmo**: dos cuernos largos de hueso que salen de los lados y suben curvándose hacia adentro, una V clara sobre la cabeza.
-2. **La piel de lobo en los hombros**: una masa gris clara y áspera (mechones) que ensancha el torso y cae en V por la espalda; el contraste con el
-   cuero pardo es lo que hace que se lea.
-3. **Los brazos desnudos con el hacha grande**: antebrazos y bíceps de piel a la vista (con brazal de cuero solo en la mitad de abajo) y el hacha
-   barbuda, de hoja ancha que baja en barba, que cuelga de la mano hasta casi el piso.
-   (Aparte, la barba clara y grande bajo el yelmo es lo que dice "cara" a esta escala.)
+1. **La piel de lobo en los hombros**: una masa gris áspera, de mechones, que ensancha el torso y cae en V por la espalda; el contraste con el cuero
+   pardo y la piel es lo que lo identifica.
+2. **La cara con la barba clara y grande**: ceja gruesa, ojos hundidos, nariz fuerte y la barba dorada en cuña que baja al pecho entre el pelo largo.
+   Sin yelmo, la cara es lo que lo distingue de las demás clases.
+3. **Los brazos desnudos con woad y el hacha grande**: bíceps y antebrazos de piel a la vista (el azul del woad en el brazo de arriba y las cicatrices
+   claras) y el hacha barbuda de hoja ancha que baja en barba, colgando de la mano hasta casi el piso.
 
 ## El arma y cómo se agarra
-Hacha barbuda de dos manos, mango largo con vueltas de cuero y pomo, cabeza con tacón de martillo atrás y hoja con sangre seca.
+Hacha barbuda de dos manos (el arma de salida), mango largo con vueltas de cuero y pomo, cabeza con tacón de martillo atrás y hoja con sangre seca.
 - Quieto y caminar: la diestra la lleva por el mango, la cabeza cuelga adelante y abajo cerca del pie; la izquierda libre al costado.
 - Correr: el brazo balancea con el paso, el hacha sigue el brazo hacia atrás.
 - Atacar: hachazo sobre la cabeza (sube con las dos manos a la altura del hombro) y cae adelante con la hoja de frente.
 - Lanzar (gritos y furia): el pecho se abre y los brazos se alzan, el hacha sube con el brazo; sin soltarla.
 - Morir: suelta el hacha, cae de espaldas con el hacha al lado en el piso.
 
+## El equipo encima del novato
+Un yelmo que cae reemplaza la cabeza descubierta (la barba se queda salvo con yelmo cerrado, y la melena baja o sube según el casco); un pecho que cae
+se lleva el jubón y su correa; las botas que caen reemplazan las del novato; unos guantes o brazales se ponen sobre el brazo desnudo. La piel de lobo,
+el woad, la falda y la barba se quedan siempre (no son equipo).
+
 ## Qué se compara en la revisión
-Silueta, color, cara y manos, arma, y los 3 rasgos de arriba. El equipo que cae reemplaza las piezas del diseño que cambia (el pecho se lleva las
-correas del jubón, las botas sus puños de piel, el casco la barba si es cerrado).
+Silueta, color, cara y manos (barba, ceja, brazos desnudos), arma, y los 3 rasgos de arriba; más que el equipo que cae se vea bien sobre el novato.

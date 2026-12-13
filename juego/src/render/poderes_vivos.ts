@@ -28,6 +28,7 @@ import { seguirCazadora, golpeCazadora, efectoCazadora, ocultoCazadora } from '.
 import { seguirMonje, golpeMonje, efectoMonje, ocultoMonje } from './monje';
 import { seguirDruida, golpeDruida, efectoDruida, ocultoDruida } from './druida';
 import { seguirAlquimista, golpeAlquimista, efectoAlquimista, ocultoAlquimista } from './alquimista';
+import { seguir3b } from './poderes3b';
 import { seguirNigromante, golpeNigromante, efectoNigromante, ocultoNigromante } from './nigromante';
 
 type P = [number, number];
@@ -696,6 +697,7 @@ function seguirMateria(j: Juego, dt: number) {
   const gp = (j as any).golpesPoder as any[] | undefined;
   if (!conMateria()) { if (gp) gp.length = 0; piezas.length = marcas.length = 0; return; }
   // (los poderes del templario tienen su propia materia: render/templario.ts, `__templarioViejo` la apaga)
+  seguir3b(j, dt, gp); // (render/poderes3b.ts: mira los golpes sin vaciarlos)
   seguirTemplario(j, dt);
   // (los de la arcanista también: render/arcanista.ts, `__arcanistaVieja` la apaga)
   seguirArcanista(j, dt);

@@ -91,6 +91,7 @@ import { bajoLoAlto, poderesEncima, tapasDe, siluetasEn, pisoDe, reloj, costo, q
 import { lienzoTrabajo } from '../motor/lienzos';
 import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
 import { proyectilNigromante, itemsNigromante } from './nigromante';
+import { items3b, poderes3b } from './poderes3b'; // (13 dic: poderes de otro nivel)
 import { itemsBerserker } from './berserker';
 import { proyectilCazadora, itemsCazadora, halconCazadora, marcaCazadora, tinteGolpeCazadora } from './cazadora';
 import { proyectilMonje, itemsMonje } from './monje';
@@ -773,7 +774,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       items.push({ prof: e.x + e.y - 0.03, t: 'efectos', draw: mitad(true), ax: e.x, ay: e.y }, { prof: e.x + e.y + 0.03, t: 'efectos', draw: mitad(false), ax: e.x, ay: e.y });
     } else { const cd = colDetras(j, e);
       // (quinta pasada: la columna horneada que nace en el héroe va a dos tercios, menos de noche: se veía como un muro blanco)
-      items.push({ prof: e.x + e.y + (cd ? -0.05 : 0.06), t: 'efectos', ax: e.x, ay: e.y, draw: () => { ctx.save(); alfaEf = cd && !(window as any).__blancoViejo ? 0.45 - 0.08 * nochePfx() : 1; pinta(); alfaEf = 1; ctx.restore(); } }); }
+      items.push({ prof: e.x + e.y + (cd ? -0.05 : 0.06), t: 'efectos', ax: e.x, ay: e.y, draw: () => { ctx.save(); alfaEf = cd && !(window as any).__blancoViejo ? 0.45 - 0.08 * nochePfx() : poderes3b() && /muro_infierno|cerco_llamas/.test(String((e as any).id)) ? 0.62 : 1; pinta(); alfaEf = 1; ctx.restore(); } }); }
   }
   // Lo que está parado en el mundo y antes se pintaba al final, encima de todo: el portal del héroe, los umbrales de
   // salida, las torretas y las llamas de las fogatas sin fuego vivo. Ahora van en el orden de pintado: lo que tienen
@@ -838,6 +839,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsTemplario(ctx, j, aPant)) items.push(it);
   for (const it of itemsArcanista(ctx, j, aPant)) items.push(it);
   for (const it of itemsNigromante(ctx, j, aPant)) items.push(it);
+  for (const it of items3b(ctx, j, aPant)) items.push(it); // (render/poderes3b.ts, `__poderes3bViejo`)
   for (const it of itemsBerserker(ctx, j, aPant)) items.push(it); // (render/berserker.ts)
   for (const it of itemsCazadora(ctx, j, aPant)) items.push(it); // (render/cazadora.ts)
   for (const it of itemsMonje(ctx, j, aPant)) items.push(it); // (render/monje.ts)

@@ -6244,3 +6244,33 @@ pinta el 3D). Salida en `/tmp/requiem-pruebas/matriz_b`.
   `equipoVisual` les da `linea: 'cuero'`; las diademas y aros salen como corona de oro, los orbes todos `magia` y los libros `madera`. Es lo
   que da el ícono, y la regla es que lo puesto sea lo del ícono. Con arco, ballesta o báculo el berserker golpea con la receta de su clase
   (lo agita como un hacha): las recetas del B son por clase, no por arma.
+
+## Poderes de otro nivel (13 dic 2026, rama `fase3b-poderes`)
+
+Rick: "en los poderes pasivos o auras también debería ser mejor cómo se ven". Fase 3b del plan de pulido del 3D. Auditoría en el
+juego con `?modo=b` (t760 con `NOCHE=1` y t975 con `SEGUIR` por omisión: la caja de captura sigue al héroe, porque la cámara sube
+frente a los hitos), nota de 1 a 5 por poder y ranking por uso en `/tmp/requiem-pruebas/fase3b/ranking.md` (lo puse yo mirando las
+láminas: no hubo revisor ciego). Todo en `render/poderes3b.ts`, de pixel a puntos enteros, en el orden del mundo, con topes por
+tipo (la mitad en táctil) y sin lecturas del lienzo. Solo dibujo: nada del juego ni de la partida cambia. **`__poderes3bViejo`
+vuelve a todo lo de antes** (y `__solNegroViejo` al fuego del Sol negro de 2,8 casillas).
+
+- Ganchos: `seguir3b` en `seguirMateria` (poderes_vivos.ts, mira `golpesPoder` sin vaciarlo, antes de los módulos de cada clase),
+  `items3b` en escena.ts, y tres condiciones `!poderes3b()` en las placas viejas de la armadura de hueso (presencias.ts) y las astillas
+  de la armadura de escarcha (arcanista.ts).
+- Los doce: **armadura de hueso** (costillas flotantes de 17 puntos con juntas, de atrás y de adelante a media fuerza, polvo de
+  hueso y almas), **armadura de escarcha** (seis cristales con facetas a distintas alturas, aro de escarcha, copos),
+  **flecha certera**, **virote perforante** y **virote de lastre** (fogonazo al soltar, estela con la materia de cada uno, estrella
+  del impacto, lo clavado, la salida del perforante, onda y trozos del lastre), **estocada** (cuña de acero de punta encendida),
+  **ráfaga de golpes** (puño con rayas y estrella), **patada voladora** (el arco de la pierna y el polvo del despegue), **dientes de
+  la tumba** (corro de dientes que sube y se cierra), **espiral de huesos** (vértebra que gira con cola de alma), **Sol negro** (el
+  fuego morado baja de 2,8 a 1,7 casillas y de 4 a 2,6 s: lavaba la pantalla) y **muro de fuego** (el efecto horneado baja a 0,62,
+  `escena.ts`).
+- Pruebas: `t975_poderes_lento.cjs` (con `BANDERAS=__poderes3bViejo` el antes, `NOCHE=1`, `CERCA=1`) + `t975_lamina.py`;
+  `t996_blanco.py <etiqueta...>`; `t971_poderes_fps.cjs` con `BANDERA=__poderes3bViejo`; `t760_auditoria_poderes.cjs` con `NOCHE=1`.
+  Para entrar con `?modo=b` en una prueba hay que servir `/mov/**` desde `juego/public_prueba/mov` (ver `b3d/juego_b.cjs`).
+- Medidas (nube cargada, mucho ruido): el blanco del héroe y del blanco no sube (peor cuadro 0,0 a 1,1 %, media 0,0 a 0,2 %), salvo
+  el muro de fuego de día, que pasó de 0,4 a 3,4 % en un cuadro (chispas; media 0,1 a 0,2 %). Costo de objetos+otros por cuadro con
+  el poder lanzado sin parar: dentro de ±1 ms y casi siempre menos que antes; la armadura de hueso +0,4 ms.
+- Flojo: la ráfaga de golpes y la patada se leen poco a 720 (mejoraron, no brillan); las auras del templario no se tocaron (3,8);
+  `fisura`, `flecha_cometa` y `festín` quedaron como estaban; nadie las vio en un PC con tarjeta ni en el teléfono; sin imágenes de
+  Higgsfield (la auditoría pesó más que el concepto y los 12 salieron de las láminas).

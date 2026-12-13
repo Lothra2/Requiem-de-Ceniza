@@ -26,6 +26,7 @@ import { Lote, aro, grietasDe, pintaGrietas, aura, pega, mezcla, pintaMat, type 
 import { manoAhora, puntaAhora } from './peso_poder';
 import { HABILIDADES } from '../datos/clases';
 import { tamanoViejo, kSprite } from './tamano_poder';
+import { poderes3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -251,7 +252,8 @@ export function golpeArcanista(ev: any): boolean {
 /** Donde cae el Astro o el Sol negro: el cráter quemado, las grietas al rojo, el fuego que queda, dos ondas, el reventón, el humo y la roca que salta. */
 function impactoAstro(cx: number, cy: number, sol: boolean) {
   const p = sol ? PAL.negro : PAL.fuego;
-  prender(cx, cy, sol ? 2.8 : 2.2, false, sol ? 'sombra' : 'infierno', sol ? 4 : 3.2, !vieja2() && (sol || !!(window as any).__fuegoTapa));
+  const solChico = sol && poderes3b() && !(window as any).__solNegroViejo; // (13 dic: el fuego morado de 2,8 casillas lavaba la pantalla entera)
+  prender(cx, cy, solChico ? 1.7 : sol ? 2.8 : 2.2, false, sol ? 'sombra' : 'infierno', solChico ? 2.6 : sol ? 4 : 3.2, !vieja2() && (sol || !!(window as any).__fuegoTapa));
     fx({ k: 'quema', x: cx, y: cy, d: sol ? 7 : 6, r: sol ? 3.3 : 2.5, p });
     fx({ k: 'grietas', x: cx, y: cy, d: sol ? 3.6 : 3, g: grietasDe(sol ? 14 : 10, sol ? 3.4 : 2.6, Math.floor(R() * 1e6)), p });
     if (vieja2()) { const pts: number[][] = []; const n = Math.round((sol ? 13 : 10) * KT()), rr0 = sol ? 3 : 2.2; for (let i = 0; i < n; i++) { const an = R() * 6.2832, rr = Math.sqrt(R()) * rr0; pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.8, 1.6), rr * 0.06]); } fx({ k: 'llamas', x: cx, y: cy, d: sol ? 3.6 : 3, r: rr0, p, pts }); }
@@ -736,7 +738,7 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
     cs.forEach((el, i) => { const an = t * 2.4 + (i / cs.length) * 6.2832, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) return; const p = palElem(el), x = Math.round(hx + Math.cos(an) * 17), y = Math.round(hy - cab * 0.55 + sy * 6 + Math.sin(t * 3 + i) * 1.5);
       gema(L, x, y, p, 1); }); L.pinta(ctx); } });
   // la armadura de escarcha: tres astillas de hielo que dan vueltas a la altura del pecho mientras dura
-  if (h.buffs?.armadura_escarcha) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 1, lado }, prof: pr + lado * 0.32, draw: () => {
+  if (h.buffs?.armadura_escarcha && !poderes3b()) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 1, lado }, prof: pr + lado * 0.32, draw: () => {
     for (let i = 0; i < 3; i++) { const an = -t * 1.5 + (i / 3) * 6.2832, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; const tg = Math.atan2(Math.cos(an) * 0.4, -Math.sin(an));
       pega(ctx, spriteGira('astilla', tg, 1.5, PAL.hielo), hx + Math.cos(an) * 26, hy - cab * 0.45 + sy * 10, 0.95); } } });
   // la nube de la Tempestad sobre la cabeza (segunda pasada: con volumen, el borde que rueda, relámpagos adentro y la lluvia debajo)

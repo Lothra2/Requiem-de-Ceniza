@@ -233,6 +233,7 @@ let ultimoT = 0, media = 16, lentoDesde = 0, desde = 0;
 let alApagar: (() => void) | null = null;
 export const fijarAvisoLuz = (f: () => void) => { alApagar = f; };
 function vigilar() {
+  if ((window as any).__sinGuardiaLuz) return; // (pruebas en la nube: la luz avanzada sigue aunque vaya lenta)
   const ahora = performance.now();
   if (!ultimoT || ahora - ultimoT > 1500) { ultimoT = ahora; desde = ahora; lentoDesde = 0; media = 16; return; } // (pestaña dormida o recién prendida)
   const dt = ahora - ultimoT; ultimoT = ahora; media = media * 0.85 + dt * 0.15;

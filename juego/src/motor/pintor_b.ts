@@ -101,10 +101,10 @@ export function armarB(w: any, clase: string, cuerpo: any, equipo: any) {
   armado = ''; usar();
   // los materiales teñidos de lo que cae (tela, cuero, metal del traje) no están en materiales.json: van con su rampa del motor
   const extra: Record<string, string[]> = {};
-  const mirar = (v: any) => { if (typeof v === 'string') { if (!base[v] && (MATERIALES as any)[v]?.rampa) extra[v] = metalEquipoB(v, (MATERIALES as any)[v].rampa); } else if (v && typeof v === 'object') for (const x of Object.values(v)) mirar(x); };
+  const mirar = (v: any) => { if (typeof v === 'string') { if (!base[v] && (MATERIALES as any)[v]?.rampa) extra[v] = clase === 'arcanista' ? (MATERIALES as any)[v].rampa : metalEquipoB(v, (MATERIALES as any)[v].rampa); } else if (v && typeof v === 'object') for (const x of Object.values(v)) mirar(x); };
   mirar(equipo); mirar(cuerpo);
   if (Object.keys(extra).length) w.__preparar({ ...base, ...extra });
-  w.__armar({ cuerpo, equipo, liso: true, semilla: semillaDe(clase) });
+  w.__armar({ cuerpo, equipo, liso: true, semilla: semillaDe(clase), clase }); // (clase: la arcanista no lleva las armas ni el metal de la vuelta 2 del berserker)
 }
 /** Un cuadro de una receta en un rumbo (grados del B); `medio` toma el medio cuadro del paso fino. */
 export function cuadroB(w: any, receta: any, i: number, dir: string, grados: number, medio = false): { cv: HTMLCanvasElement | null; rel: HTMLCanvasElement | null; alt: HTMLCanvasElement | null; w: number; h: number; ax: number; ay: number; hoja: number[] | null } {

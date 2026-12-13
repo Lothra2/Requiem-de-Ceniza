@@ -30,7 +30,7 @@ const OFICIO_CLIP = { of_forjar: 'TreeChopping_Loop', of_vigilar: 'Idle_FoldArms
 function entradas(sel) {
   const o = [];
   const quiere = (id, g) => sel === 'todo' || sel === g || sel.split(',').includes(id);
-  for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo, claves: { ...d.claves, gesto: Object.fromEntries(Object.keys(d.claves.quieto).map((k) => [k, 24])), morir: Object.fromEntries(Object.keys(d.claves.morir).map((k) => [k, 22])) } }, heroe: true });
+  for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, clase: id, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo, claves: { ...d.claves, gesto: Object.fromEntries(Object.keys(d.claves.quieto).map((k) => [k, 24])), morir: Object.fromEntries(Object.keys(d.claves.morir).map((k) => [k, 22])) } }, heroe: true });
   // el diseño de cada enemigo va encima de su equipo (y desde B5, si trae `cuerpo`, también encima de su cuerpo)
   const conDiseno = (d, ds) => { if (!ds) return d; const { cuerpo, ...eq } = ds; return { ...d, cuerpo: cuerpo ? { ...(d.cuerpo || {}), ...cuerpo } : d.cuerpo, equipo: { ...(d.equipo || {}), ...eq } }; };
   for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) { const def = conDiseno(d, (DISENO.monstruos || {})[id]); if (CORRER_TODOS && CORRER_ENEMIGO[id] && d.claves.caminar) def.claves = { ...d.claves, correr: { ...d.claves.caminar } }; o.push({ id, grupo: 'm', def }); } // (hornear2) la carrera con los mismos rumbos que el andar

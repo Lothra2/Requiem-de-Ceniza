@@ -77,14 +77,18 @@
   "hombros": {
    "tipo": "piel_lobo",
    "mat": "b_piel_lobo",
-   "escalaK": 1.12,
-   "frenteLibre": true
+   "escalaK": 0.88,
+   "frenteLibre": true,
+   "corto": 0.55,
+   "filas": 2,
+   "espalda": 0.62,
+   "subeV": 0.09
   },
   "barbaGrande": {
    "mat": "b_pelo_rubio",
-   "largoK": 0.92,
+   "largoK": 0.95,
    "sinNuca": true,
-   "abre": 1.5,
+   "abre": 1.35,
    "quijada": 0.85,
    "n": 9,
    "ancho": 0.85,
@@ -97,12 +101,15 @@
     5
    ],
    "hondo": "b_barba_honda",
-   "claro": "b_barba_clara"
+   "claro": "b_barba_clara",
+   "cuna": 0.35
   },
   "jubon": {
-   "correa": "b_correa",
+   "correa": "b_correa_cruz",
    "tachas": "hierro",
-   "simple": true
+   "simple": true,
+   "ancho": 0.05,
+   "z": 0.03
   },
   "faldaB13": {
    "mat": "b_falda",
@@ -149,13 +156,18 @@
     "largo": 0.2,
     "atras": 0.12,
     "volumen": 1.0,
-    "abre": 2.4,
+    "abre": 1.95,
     "n": 17,
     "ancho": 0.03,
     "contraste": 1,
     "hondo": "b_pelo_hondo",
-    "claro": "b_pelo_claro"
-   }
+    "claro": "b_pelo_claro",
+    "sinFlequillo": true,
+    "afuera": 0.012,
+    "atrasLado": -0.02,
+    "bajoCasco": 0.012
+   },
+   "armaFija": true
   },
   "cicatrices": true,
   "cara": "norte",
@@ -167,8 +179,11 @@
    "antebrazo": [
     0.08,
     0.42
-   ]
-  }
+   ],
+   "trazos": true,
+   "grosor": 0.1
+  },
+  "caraV3": true
  },
  "arcanista": {
   "torso": {

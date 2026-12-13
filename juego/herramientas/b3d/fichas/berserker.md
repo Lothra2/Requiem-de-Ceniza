@@ -46,3 +46,12 @@ el woad, la falda y la barba se quedan siempre (no son equipo).
 
 ## Qué se compara en la revisión
 Silueta, color, cara y manos (barba, ceja, brazos desnudos), arma, y los 3 rasgos de arriba; más que el equipo que cae se vea bien sobre el novato.
+
+## Vuelta 3 (revisión ciega)
+- La cara despejada: sin flequillo, la melena a los lados y atrás de la cara; frente, ceja gruesa, cuencas hondas en piel (no negras) y la nariz fuerte.
+- La barba en cuña (`cuna`) que se angosta hacia abajo, con bigote y boca, en pardo rojizo más cálido y hondo que el pelo.
+- La piel de lobo solo en los hombros y una V corta en la espalda, de pelo corto (`corto`, `espalda`, `filas`, `subeV`): los brazos se ven.
+- El woad en trazos finos (`trazos`), dos o tres por brazo, con las cicatrices claras.
+- Jubón gris pardo medio, correa cruzada de cuero tostado más ancha y adelantada (`b_correa_cruz`), falda casi negra.
+- Con casco el pelo va aplastado bajo el cráneo (`bajoCasco`); el casco nasal lleva su cuenco (el cono solo dejaba ver la coronilla).
+- Al morir el hacha se queda en la mano y cae con el cuerpo (`armaFija`).

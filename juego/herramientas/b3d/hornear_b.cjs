@@ -10,6 +10,7 @@ const fs = require('fs'), path = require('path');
 const { abrir } = require('./navegador.cjs');
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, 'datos_b.json'), 'utf8'));
 /** Cada héroe con su diseño propio (en el modo B no sigue el equipo): disenos_b.json. DISENO=0 vuelve al equipo de salida. */
+const CZ_VIEJA = process.env.CAZADORA_VIEJA === '1' || /__cazadoraVieja/.test(process.env.BANDERAS || ''); // (cazadora B, 14 dic) lo de antes
 const DISENO = process.env.DISENO === '0' ? {} : JSON.parse(fs.readFileSync(path.join(__dirname, 'disenos_b.json'), 'utf8'));
 const ZOOM = +(process.env.ZOOM_B || 0) || undefined;
 /** El héroe del B al alto del de siempre (la cabeza grande y el yelmo lo hacían un 5 % más alto). */
@@ -141,7 +142,7 @@ const MOV_HEROE = {
     estPorte: { lanzar: { pecho: -16, cabeza: -22, codos: 70, hombros: -16 } }, // (HB2) el conjuro con el cuerpo: arquea el pecho y abre los brazos
     herido: { herido: 'Hit_Head' }, morir: MUERTE.atras /* (HB) sentada con las rodillas arriba el vestido se veía como un tubo hueco */ },
   cazadora: { porte: { '*': { agacha: 4, pecho: 6, cabeza: -8 }, quieto: { agacha: 0, pecho: 4 }, correr: { pecho: 6, agacha: 0 } },
-    quieto: 'Pistol_Idle_Loop', caminar: 'Walk_Loop', correr: 'Jog_Fwd_Loop', atacar: { tiro: 'Pistol_Aim_Neutral' }, lanzar: { tiro: 'Pistol_Aim_Up' }, // (HB) de pie con el arco listo: agachada en el reposo se leía tirada en el piso
+    quieto: CZ_VIEJA ? 'Pistol_Idle_Loop' : 'Idle_Loop' /* (cazadora B, 14 dic) de pie con el arco bajo al costado, como en la hoja; CAZADORA_VIEJA=1 o BANDERAS=__cazadoraVieja el arco alzado de antes */, caminar: 'Walk_Loop', correr: 'Jog_Fwd_Loop', atacar: { tiro: 'Pistol_Aim_Neutral' }, lanzar: { tiro: 'Pistol_Aim_Up' }, // (HB) de pie con el arco listo: agachada en el reposo se leía tirada en el piso
     estPorte: { gesto: { cabeza: 10 } },
     herido: { herido: 'Hit_Chest' }, morir: MUERTE.atras },
   nigromante: { porte: { '*': { pecho: 9, cuello: 2, cabeza: -10, hombros: 5 }, atacar: { giro: 1, giroPecho: 0.6, pecho: 6 }, lanzar: { giro: 1, pecho: -4, cuello: -4, cabeza: -18 } },
@@ -418,7 +419,8 @@ function ikDe0(e, acc, i, n) {
     const t = i < ki ? suave((i - 1) / Math.max(1, ki - 1.5)) : 0, sl = i >= ki ? Math.exp(-(i - ki) / 2.5) * A : 0;
     return { arco: { a: +A.toFixed(3), t: +t.toFixed(3), s: +sl.toFixed(3), alza: acc === 'lanzar' ? 20 : 0 } };
   }
-  if (a === 'arco' && (acc === 'correr' || acc === 'caminar')) return { arcoBajo: acc === 'correr' ? 1 : 0.7 }; // (no `baja`: es lo que baja lo que flota al morir)
+  if (a === 'arco' && (acc === 'correr' || acc === 'caminar')) return { arcoBajo: acc === 'correr' ? 1 : 0.7 };
+  if (a === 'arco' && acc === 'quieto' && DISENO[e.id]?.arma?.bajoQuieto && !CZ_VIEJA) return { arcoBajo: 0.85, arcoAbre: 0.2 }; // (cazadora B) quieta, el arco bajo en la mano del costado // (no `baja`: es lo que baja lo que flota al morir)
   if (e.id === 'alquimista' && acc === 'lanzar' && n === 12) { const [x, y, z, w] = claveIK(ALQ_TIRO, i);
     return { ik: { l: [x, y, z, w, 1, -0.6, -0.4], r: [-0.12, -0.72, 0.38, i >= 1 && i <= 10 ? 0.85 : i === 0 || i === 11 ? 0.3 : 0, -0.3, -1, -0.6] }, frasco: i < ki ? 1 : 0 }; }
   return null;

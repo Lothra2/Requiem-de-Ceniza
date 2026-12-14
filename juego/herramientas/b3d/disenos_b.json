@@ -456,47 +456,178 @@
   "cara": "hundida"
  },
  "cazadora": {
+  "figura": {
+   "pelo": "b_cz_pelo",
+   "peloSi": "cu_pelo_rubio",
+   "piel": "b_cz_piel",
+   "pielSi": "cu_piel",
+   "cabeza": 0.93,
+   "escala": 1.04,
+   "torso": 1.1,
+   "piernas": [
+    1.24,
+    1.24
+   ],
+   "brazos": 1.1,
+   "ancho": 0.86,
+   "escalaHueso": {
+    "foot_l": 0.86,
+    "foot_r": 0.86
+   }
+  },
+  "peinado": "cazadora",
+  "peinadoSi": "cola",
+  "cara": "cazadora",
+  "trenza": {
+   "mat": "b_cz_pelo",
+   "atadura": "b_cz_correa",
+   "n": 9,
+   "x": -0.07
+  },
+  "cabeza": {
+   "tipo": "capucha_cz",
+   "mat": "b_cz_capa",
+   "hondo": "b_cz_hondo",
+   "borde": "b_cz_capa2"
+  },
   "torso": {
-   "tipo": "cuero_tachonado",
-   "mat": "cu_cuero_oscuro"
+   "tipo": "cuero",
+   "mat": "b_cz_jubon",
+   "acolchado": {
+    "costura": "b_cz_costura",
+    "celda": 0.055,
+    "hondo": 0.2
+   },
+   "jirones": {
+    "largo": 0.58,
+    "hondo": 0.12,
+    "agujeros": 0.03,
+    "mat": "b_cz_jubon",
+    "radio": 0.98
+   }
   },
   "piernas": {
    "tipo": "calzas",
-   "mat": "cu_tela_musgo"
+   "mat": "b_cz_calza",
+   "envuelto": "b_cz_venda"
   },
   "pies": {
    "tipo": "botas_altas",
-   "mat": "cu_cuero"
+   "mat": "b_cz_bota",
+   "vendas": "b_cz_correa",
+   "cruz": true
   },
   "manos": {
-   "tipo": "brazales",
-   "mat": "cu_cuero"
-  },
-  "cabeza": {
-   "tipo": "capucha",
-   "mat": "cu_tela_verde"
-  },
-  "capa": {
-   "mat": "cu_tela_verde",
-   "largo": 0.65
+   "tipo": "vendas",
+   "mat": "b_cz_venda",
+   "mat2": "b_cz_jubon",
+   "antebrazo": true,
+   "desde": 0.5
   },
   "cinturon": {
-   "mat": "cu_cuero",
-   "hebilla": "cu_bronce"
+   "ancho": true,
+   "mat": "b_cz_correa",
+   "correa": "b_cz_correa",
+   "hebilla": "b_cz_hebilla"
+  },
+  "mantoDru": [
+   {
+    "mat": "b_cz_capa",
+    "borde": "b_cz_capa2",
+    "capucha": false,
+    "cuello": 0,
+    "punta": 1.8,
+    "largo": 0.9,
+    "hondo": 0.16,
+    "hebras": 60,
+    "ancho": 0.92,
+    "semilla": 83,
+    "abre": [
+     0.14,
+     0.55
+    ],
+    "mechas": 50,
+    "mechaR": 0.011,
+    "mechaL": 0.045,
+    "corto": 0.78
+   }
+  ],
+  "capa": {
+   "mat": "b_cz_capa",
+   "largo": 1.08,
+   "cuello": false,
+   "jirones": {
+    "hondo": 0.42,
+    "agujeros": 0.07,
+    "vuelo": 0.34,
+    "arco": 1.25,
+    "gastada": "b_cz_gastada"
+   }
   },
   "prendas": [
    {
-    "tipo": "carcaj",
-    "mat": "cu_cuero"
+    "tipo": "carcajCz",
+    "mat": "b_cz_carcaj",
+    "correa": "b_cz_correa",
+    "pluma": "b_cz_pluma",
+    "asta": "b_cz_arco"
    },
    {
-    "tipo": "cruce",
-    "mat": "cu_cuero"
+    "tipo": "tahali",
+    "mat": "b_cz_correa",
+    "hebilla": "b_cz_hebilla"
    }
   ],
   "arma": {
    "tipo": "arco",
-   "mango": "madera"
+   "mango": "b_cz_arco",
+   "recurvo": true,
+   "puno": "b_cz_correa",
+   "bajoQuieto": true
+  },
+  "antesCz": {
+   "torso": {
+    "tipo": "cuero_tachonado",
+    "mat": "cu_cuero_oscuro"
+   },
+   "piernas": {
+    "tipo": "calzas",
+    "mat": "cu_tela_musgo"
+   },
+   "pies": {
+    "tipo": "botas_altas",
+    "mat": "cu_cuero"
+   },
+   "manos": {
+    "tipo": "brazales",
+    "mat": "cu_cuero"
+   },
+   "cabeza": {
+    "tipo": "capucha",
+    "mat": "cu_tela_verde"
+   },
+   "capa": {
+    "mat": "cu_tela_verde",
+    "largo": 0.65
+   },
+   "cinturon": {
+    "mat": "cu_cuero",
+    "hebilla": "cu_bronce"
+   },
+   "prendas": [
+    {
+     "tipo": "carcaj",
+     "mat": "cu_cuero"
+    },
+    {
+     "tipo": "cruce",
+     "mat": "cu_cuero"
+    }
+   ],
+   "arma": {
+    "tipo": "arco",
+    "mango": "madera"
+   }
   }
  },
  "nigromante": {

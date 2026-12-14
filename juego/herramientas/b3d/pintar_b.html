@@ -385,7 +385,8 @@ window.__armar = (def) => {
     if (cu.cuencas && (reg === 'cara' || reg === 'cabeza')) t += 0.26; // (B7) el cráneo más claro que los huesos, como el sprite de siempre
     // (gente) el rapado: el pelo corto pintado en la coronilla y la nuca, sin casco que sobresalga
     if (cu.gente && cu.peinado === 'rapado' && reg === 'cabeza' && (c.y > (cu.rapadoAlto ?? 1.735) || (c.z < -0.03 && c.y > 1.62))) { m = cu.pelo || 'cu_pelo_negro'; t = cu.rapadoTono ?? -0.05; fl = 0; }
-    if (eq.pelo?.estilo === 'rapado' && eq.pelo.ras && !window.__templarioB18 && reg === 'cabeza' && fl === 4 && (c.y > 1.785 - Math.max(0, -c.z) * 1.1 || (c.z < -0.04 && c.y > 1.63))) { m = eq.pelo.mat || cu.pelo || 'cu_pelo_negro'; t = -0.04; fl = 0; } // (B18) `ras`: el pelo al ras sobre el cráneo, sin sienes canosas; la frente de piel
+    if (eq.cofia && !window.__cofiaNo && (reg === 'cabeza' || reg === 'cuello' || reg === 'cara') && fl === 4 && !(reg === 'cara' && Math.abs(c.x) < (eq.cofia.cara ?? 0.074) && c.y > 1.578 && c.y < 1.752)) { m = eq.cofia.mat; t = 0; fl = 0; } // (cofia) la cofia de malla: todo lo de la cabeza y el cuello de malla, salvo el óvalo de la cara
+    else if (eq.pelo?.estilo === 'rapado' && eq.pelo.ras && !window.__templarioB18 && reg === 'cabeza' && fl === 4 && (c.y > 1.785 - Math.max(0, -c.z) * 1.1 || (c.z < -0.04 && c.y > 1.63))) { m = eq.pelo.mat || cu.pelo || 'cu_pelo_negro'; t = -0.04; fl = 0; } // (B18) `ras`: el pelo al ras sobre el cráneo, sin sienes canosas; la frente de piel
     else if (eq.pelo?.estilo === 'rapado' && !window.__templarioB17 && (reg === 'cabeza' || reg === 'cara') && fl === 4 && (c.y > 1.765 - Math.max(0, -c.z) * 0.9 + Math.max(0, Math.abs(c.x) - 0.04) * 0.15 || (c.z < -0.02 && c.y > 1.6))) { const sien = Math.abs(c.x) > 0.095 && c.y < 1.79 && c.z > -0.06; m = sien && eq.pelo.canas ? eq.pelo.canas : (eq.pelo.mat || cu.pelo || 'cu_pelo_negro'); t = sien ? 0.05 : -0.02; fl = 0; } // (B17) el pelo al ras: la frente alta con entradas, las sienes canosas
     else if (eq.pelo?.estilo && !window.__templarioB16 && reg === 'cabeza' && (c.y > 1.735 || (c.z < -0.02 && c.y > 1.6))) { m = cu.pelo || 'cu_pelo_negro'; t = (eq.pelo.tonos?.[0] ?? -0.16) - 0.06; fl = 0; } // (B16) el cuero cabelludo del color de la raíz: donde la cabeza asoma entre el pelo no salen motas de piel
     if (cu.pielTono && fl === 4) t += cu.pielTono; // (gente: la piel más clara o más honda, para separarla de la barba y del cuero)
@@ -494,6 +495,18 @@ function emblemaB(H, em, sb) {
 /** PIEZA `pelo: { estilo: 'rapado', mat, canas, mechones, sinRim }` (B17): el pelo casi al ras, oscuro, sin casquete: el cuero cabelludo
  *  pintado del pelo (matDe) desde la línea de la frente con entradas hacia atrás, unos mechones cortos y planos pegados que rompen el contorno,
  *  las orejas, y las patillas y las sienes con canas (`canas`). `sinRim`: el pelo no toma la contraluz fría (con ella se leía metal). */
+/** PIEZA `cofia: { mat, cara, radio }` (cofia, plan B de la cabeza): la cofia de malla que cubre el cráneo, las orejas y el cuello y deja la
+ *  cara abierta. Una cáscara con la abertura de la cara adelante (el óvalo de la frente a la barbilla), el canto que la enmarca y el
+ *  almófar que baja del cuello y se abre sobre los hombros (sin borde duro: se mete bajo el sobreveste). La malla con hileras de anillas
+ *  finas va por el material (`cofia` en el nombre, ver componer). `__cofiaNo` vuelve a la cabeza de la vuelta 8. */
+function cofiaB(H, co) {
+  const R = co.radio ?? 0.132, ab = co.abre ?? 1.1, m = co.mat;
+  const casco = new THREE.SphereGeometry(1, 24, 16, Math.PI / 2 + ab, Math.PI * 2 - 2 * ab, 0, Math.PI * 0.78); // la abertura de la cara mira a +z
+  pieza(H, 'Head', casco, m, V(0, 1.695, -0.012), [0, 0, 0], [R * 0.92, R * 1.1, R], 0.02);
+  const alm = new THREE.CylinderGeometry(0.1, 0.21, 0.15, 22, 3, true); // el almófar: del cuello a los hombros
+  { const p = alm.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setY(i, y + 0.012 * Math.sin(p.getX(i) * 40) * (0.085 - y) * 6); } alm.computeVertexNormals(); }
+  pieza(H, 'spine_03', alm, m, V(0, 1.53, -0.01), [0, 0, 0], [1, 1, 0.8], 0);
+}
 function peloRapado(H, pelo, piel, pc) {
   const rr = rnd(37), N = pc.mechones ?? 16;
   if (pc.ras && !window.__templarioB18) { // (B18) al ras: el pelo es el cuero cabelludo pintado (matDe) y una capa fina pegada al cráneo, sin volumen
@@ -637,6 +650,7 @@ function vestir(H, P, r) {
   const pelo = cu.pelo || 'cu_pelo_negro', pein = ARC_B() && eq.peinado && (!cu.peinado || cu.peinado === eq.peinadoSi) ? eq.peinado : cu.peinado || (cu.oseo ? 'calvo' : 'corto'); // (arcanista B11) el peinado del diseño si el cuerpo trae el de la clase
   const cerrado = eq.cabeza && eq.cabeza.tipo === 'casco' && /gran_yelmo|mascara|bacinete|astado|cofia/.test(eq.cabeza.forma || '');
   if (pein === 'cola_baja' && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) peloColaBaja(H, pelo);
+  else if (eq.cofia && !window.__cofiaNo && !cu.oseo && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) cofiaB(H, eq.cofia);
   else if (eq.pelo?.estilo === 'rapado' && !window.__templarioB17 && !cu.oseo && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) peloRapado(H, eq.pelo.mat || pelo, piel, eq.pelo);
   else if (eq.pelo?.estilo === 'corto' && !window.__templarioB16 && !cu.oseo && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) peloCorto(H, pelo, piel, eq.pelo);
   else if (eq.peloNovato && !window.__templarioB15 && !cu.oseo && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) { // (templario B15) el pelo corto canoso con mechones: la línea de la frente, las orejas a la vista
@@ -2941,8 +2955,9 @@ function componer(TAM, SS, ox, oy, pd, hoja) {
     let ix = nuevo ? indiceBanda(f, x, y, n) : Math.max(0, Math.min(n - 1, Math.round(f)));
     if (nuevo && !(flg[j] & 2) && key[j] > 0.55 && ((x > 0 && mat[j - 1] < 0) || (y > 0 && mat[j - TAM] < 0))) ix = Math.min(n - 1, ix + 1); // (color) el filo del lado de la luz
     if (hondoBorde) ix = Math.max(0, ix - 2); else if (ao) ix = Math.max(0, ix - 1);
-    if (H.eq?.anillos && !window.__templarioB15 && /malla/.test(NOMBRES[m]) && !hondoBorde) { const q = (x + 2 * y) % 4; if (q === 0) ix = Math.min(n - 1, ix + 1); else if (q === 2) ix = Math.max(0, ix - 1); } // (templario B15) los anillos de la malla, un punto claro y uno hondo
-    const brillo = metal ? (H.eq?.anillos && !window.__templarioB18 && /malla/.test(NOMBRES[m]) ? 0 : spe[j]) : spe[j] * (H.cu.brilloPiel && (flg[j] & 4) && !window.__pielMate ? H.cu.brilloPiel : 0.25); // (B9) la piel que brilla (el demonio sudado de brasa del sprite); `__pielMate`
+    if (/cofia/.test(NOMBRES[m]) && !window.__cofiaNo && !hondoBorde) { const fila = y % 2; if (fila === 1) ix = Math.max(0, ix - 1); else if ((x + (y >> 1)) % 3 === 0) ix = Math.min(n - 1, ix + 1); } // (cofia) las hileras de anillas finas con su brillo
+    else if (H.eq?.anillos && !window.__templarioB15 && /malla/.test(NOMBRES[m]) && !hondoBorde) { const q = (x + 2 * y) % 4; if (q === 0) ix = Math.min(n - 1, ix + 1); else if (q === 2) ix = Math.max(0, ix - 1); } // (templario B15) los anillos de la malla, un punto claro y uno hondo
+    const brillo = metal ? (H.eq?.anillos && !window.__templarioB18 && /malla/.test(NOMBRES[m]) && !/cofia/.test(NOMBRES[m]) ? 0 : spe[j]) : spe[j] * (H.cu.brilloPiel && (flg[j] & 4) && !window.__pielMate ? H.cu.brilloPiel : 0.25); // (B9) la piel que brilla (el demonio sudado de brasa del sprite); `__pielMate`
     if (!(flg[j] & 2) && brillo > 0.45) ix = Math.min(n - 1, ix + (brillo > 0.7 ? 3 : 2));
     const c = (nuevo ? rampaColor(R, EMISIVOS.test(NOMBRES[m])) : R)[ix]; ixA[j] = ix;
     let rr = c[0], gg = c[1], bb = c[2];

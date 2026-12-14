@@ -95,3 +95,9 @@ Decisión del coordinador: a esta escala hay que simplificar la cabeza.
 - El golpe con `TreeChopping_Loop` (de arriba abajo) y la hoja que sigue al brazo (`TEMPLARIO_B17=1` el de antes).
 - `emblemaEspalda: { mat, tam, y, z }`: la cruz chica sobre la capa.
 - `__templarioB18` en la página vuelve a la vuelta 7.
+
+## Vuelta 9 (14 dic 2026): plan B, la cofia de malla
+- `cofia: { mat, cara, radio, abre }` (función `cofiaB`): cáscara de malla sobre el cráneo y las orejas con la abertura de la cara adelante,
+  el almófar del cuello a los hombros (bajo el sobreveste), la cabeza y el cuello del maniquí pintados de malla salvo el óvalo de la cara,
+  y la malla (`b_malla_cofia`, gris acero) en hileras de anillas finas con brillo. Sin pelo. La cara del novato y la barba corta de la vuelta 8.
+- `__cofiaNo` en la página vuelve a la cabeza de la vuelta 8.

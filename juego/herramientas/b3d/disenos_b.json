@@ -175,6 +175,10 @@
    "tam": 0.075,
    "y": 1.3,
    "z": 0.1
+  },
+  "cofia": {
+   "mat": "b_malla_cofia",
+   "cara": 0.085
   }
  },
  "berserker": {

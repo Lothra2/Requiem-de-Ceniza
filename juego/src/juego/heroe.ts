@@ -402,8 +402,13 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   if (dis.jubon && !(globalThis as any).__berserkerB13) { if (out.torso !== dis.torso) delete out.jubon; if (out.pies !== dis.pies) delete out.botasB13; if (out.manos !== dis.manos) delete out.brazalesB13; }
   // un pecho que cae reemplaza el traje del diseño: fuera su sobretodo, su tabardo y lo que era de su armadura; va el tabardo del traje
   if (vis.torso && canon(vis.torso) !== canon(sal.torso)) {
+    // (templario B15) el diseño que lo pide (`sobretodoFijo`) deja su sobreveste con la cruz encima de cualquier pecho que caiga: se ven
+    // las mangas y las hombreras del pecho, no un bandido cualquiera. Un poco más afuera para que la placa no lo atraviese.
+    // `__sobretodoCae` lo de antes
+    const fijo = dis.sobretodoFijo && dis.sobretodo && !(globalThis as any).__sobretodoCae;
     delete out.sobretodo; delete out.tabardo;
-    if (vis.tabardo) out.tabardo = vis.tabardo;
+    if (fijo) out.sobretodo = { ...dis.sobretodo, hondo: /placas/.test(vis.torso.tipo ?? '') ? 0.05 : 0.036 };
+    else if (vis.tabardo) out.tabardo = vis.tabardo;
     // (berserker B13, vuelta 2) la piel de lobo del diseño no es equipo: se queda con el pecho que cae (como la barba, el woad y la falda). `__pielSeVa` lo de antes
     if (!vis.hombros && !(dis.hombros?.tipo === 'piel_lobo' && !(globalThis as any).__berserkerB13 && !(globalThis as any).__pielSeVa)) delete out.hombros;
     if (!/placas|malla/.test(vis.torso.tipo ?? '')) { delete out.gorguera; delete out.codales; delete out.rodilleras; delete out.faldon_pieles; }
@@ -420,6 +425,8 @@ export function equipoParaB(h: DatosHeroe): Equipo {
     if (out.izq?.tipo === 'rodela') out.izq = { ...out.izq, tipo: 'escudo_rodela' };
   }
   if (out.cabeza?.icono) out.cabeza = cabezaB(out.cabeza);
+  // (templario B17) el diseño que lo pide (`emblemaEscudo`) pinta su emblema en cualquier escudo que caiga. `__escudoSinEmblema` lo de antes
+  if (dis.emblemaEscudo && out.izq && /escudo/.test(out.izq.tipo ?? '') && out.izq !== dis.izq && out.izq.tipo !== 'escudo_calavera' && !(globalThis as any).__escudoSinEmblema) out.izq = { ...out.izq, emblema: dis.emblemaEscudo };
   // (12 dic) el hierro oxidado del botín (la espada corta, el hacha de mano, el puñal...) en el 3D del B es toda la rampa parda de
   // `hierro_oxido` y la hoja se leía como un palo de madera: va el hierro viejo (gris con lo hondo tibio) y el filo de acero.
   // `__espadaBVieja` lo de antes

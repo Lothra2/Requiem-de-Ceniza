@@ -123,7 +123,7 @@ MOV_GENTE.odran.estFn = { of_leer: EST_GENTE.leer }; MOV_GENTE.cartografo.estFn 
 // (HB) La cabeza de los héroes va alzada (`cabeza` negativo en el porte): la cámara mira desde arriba y con la cabeza a plomo o gacha
 // se veía solo la coronilla, el pelo como un tazón sobre los ojos.
 const MOV_HEROE = {
-  berserker: { porte: { '*': { pecho: 12, abre: 7, agacha: 8, hombros: -6, cabeza: -16 }, correr: { pecho: 9, agacha: 3 }, atacar: { pecho: 16, giro: 0.6 }, lanzar: { giro: 0.8 } },
+  berserker: { porte: { '*': { pecho: 12, abre: 7, agacha: 8, hombros: -6, cabeza: -16 }, correr: { pecho: 9, agacha: 3 }, atacar: { pecho: 16, giro: process.env.BERS_GIRO === '1' ? 0.6 : 0.25 }, lanzar: { giro: 0.8 } }, // (vuelta 4: el torso gira más al bajar el hacha; BERS_GIRO=1 lo de antes)
     // (HB) el hachazo a dos manos de arriba abajo, de frente (Sword_Heavy_Combo daba media vuelta y se abría de piernas); el grito de
     // guerra con el pecho afuera y los brazos abiertos (Jump_Start sin despegar)
     quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Sprint_Loop', atacar: { hachazo: 'TreeChopping_Loop', arriba: 0, abajo: 0.3 }, lanzar: { claves: [[0, 'R', 0], [3, 'Jump_Start', 0.14], [6, 'R', 0.6], [11, 'R', 1.4]] },

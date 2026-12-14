@@ -82,14 +82,15 @@
    "corto": 0.55,
    "filas": 2,
    "espalda": 0.62,
-   "subeV": 0.09
+   "subeV": 0.09,
+   "irregular": true
   },
   "barbaGrande": {
    "mat": "b_pelo_rubio",
    "largoK": 0.95,
    "sinNuca": true,
    "abre": 1.35,
-   "quijada": 0.85,
+   "quijada": 0.75,
    "n": 9,
    "ancho": 0.85,
    "cortes": 0.6,
@@ -102,7 +103,8 @@
    ],
    "hondo": "b_barba_honda",
    "claro": "b_barba_clara",
-   "cuna": 0.35
+   "cuna": 0.35,
+   "irregular": true
   },
   "jubon": {
    "correa": "b_correa_cruz",
@@ -165,9 +167,14 @@
     "sinFlequillo": true,
     "afuera": 0.012,
     "atrasLado": -0.02,
-    "bajoCasco": 0.012
+    "bajoCasco": 0.012,
+    "irregular": true
    },
-   "armaFija": true
+   "morirGiro": 50,
+   "dosManos": {
+    "bajo": 0.32
+   },
+   "soltarLado": true
   },
   "cicatrices": true,
   "cara": "norte",

@@ -54,4 +54,8 @@ Silueta, color, cara y manos (barba, ceja, brazos desnudos), arma, y los 3 rasgo
 - El woad en trazos finos (`trazos`), dos o tres por brazo, con las cicatrices claras.
 - Jubón gris pardo medio, correa cruzada de cuero tostado más ancha y adelantada (`b_correa_cruz`), falda casi negra.
 - Con casco el pelo va aplastado bajo el cráneo (`bajoCasco`); el casco nasal lleva su cuenco (el cono solo dejaba ver la coronilla).
-- Al morir el hacha se queda en la mano y cae con el cuerpo (`armaFija`).
+
+## Vuelta 4
+- Morir: la mano se abre y el hacha queda en el piso de través junto al cuerpo (`soltarLado`); cae de espaldas en diagonal (`morirGiro` 50°), tendido de lado de frente, no sentado.
+- Hachazo a dos manos: la izquierda va al mango 0,32 debajo de la derecha por IK (`dosManos`) y el torso gira más al bajar (giro 0,25).
+- Barba en cuña rubia dorada con mechones de largo y ancho distintos y la quijada más chica (no bozal); pelo y piel de la espalda con mechones irregulares (`irregular`).

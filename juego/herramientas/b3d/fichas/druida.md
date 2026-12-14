@@ -69,3 +69,18 @@ La cornamenta de ciervo, la capa de corteza con liquen, las bolsas grandes y los
   (`varaDruidaB` en render/tajos.ts y escena.ts, `__estelaDruViejo` lo de antes).
 - Fuera la receta vieja del druida de `poses_poder.json`: repintaba en vivo el golpe y el conjuro con el diseño viejo encima de lo horneado.
 - La cornamenta de los cascos de ciervo y alce del tamaño de la hoja (`__ciervoChico` la de antes).
+
+## Vuelta 4 (14 dic)
+
+- Manto largo hasta la pantorrilla en dos capas (`mantoDru` ahora es una lista): la larga de musgo gris verdoso con pardo
+  (`b_dr_manto`, borde `b_dr_musgo`), con puntas y tiras, abierta adelante (`abre`) para que asome la túnica, y encima la corta de
+  piel de lobo con su gorguera. Abre la silueta abajo.
+- Bastón: el asta serpentea (`serpentea`), tres nudos, madera parda con verdín, y cuatro raíces que suben y se cierran en jaula
+  (`jaula`) alrededor de un cristal más chico (`cristalK`) con su brillo verde.
+- Cabeza: el pelo largo gris en mechones al frente y dos trenzas finas que caen sobre el manto (`peloLargo`), la corona de ramitas
+  arriba; la masa del pelo ya no es un casco gris oscuro.
+- Túnica gris parda oscura (`b_dr_lana`, `abrigo` en `b_dr_manto`), el verde solo como musgo apagado; dos bolsas de cuero colgando
+  del cinto (la segunda con `x`).
+- Botas envueltas en vendas (`pies.vendas`) con el borde de piel (`pies.pelo`).
+- Arreglado: un comentario pegado a la línea de la bolsa se comía la llamada a `pieza` (la arcanista salía con 109 de 256 cuadros
+  distintos); ahora va como `/* */` y la arcanista sale idéntica.

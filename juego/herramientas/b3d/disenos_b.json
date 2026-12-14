@@ -481,7 +481,7 @@
   },
   "torso": {
    "tipo": "tunica",
-   "mat": "b_dr_musgo",
+   "mat": "b_dr_lana",
    "jirones": {
     "largo": 0.6,
     "hondo": 0.07,
@@ -489,6 +489,19 @@
     "mat": "b_dr_lana",
     "borde": "cu_cuero_negro",
     "radio": 0.9
+   },
+   "abrigo": {
+    "mat": "b_dr_manto",
+    "borde": "b_dr_musgo",
+    "largo": 0.86,
+    "radio": 1.2,
+    "hondo": 0.3,
+    "agujeros": 0.06,
+    "abre": [
+     0.32,
+     0.5
+    ],
+    "mangas": false
    }
   },
   "piernas": {
@@ -499,33 +512,57 @@
   "pies": {
    "tipo": "botas",
    "mat": "cu_cuero_oscuro",
-   "pelo": "b_dr_lobo"
+   "pelo": "b_dr_lobo",
+   "vendas": "b_dr_cinto"
   },
   "cabeza": {
    "tipo": "diadema_ramas",
    "mat": "b_dr_madera",
    "musgo": "b_dr_musgo"
   },
-  "mantoDru": {
-   "mat": "b_dr_lobo",
-   "borde": "b_dr_lobo",
-   "capucha": false,
-   "cuello": 0,
-   "punta": 2.2,
-   "largo": 1.2,
-   "hondo": 0.12,
-   "hebras": 0,
-   "pelaje": 0.08,
-   "mechas": 130,
-   "gorguera": 40,
-   "ancho": 1.1,
-   "semilla": 29,
-   "mechaR": 0.013,
-   "mechaL": 0.05,
-   "gorgueraT": 0.12,
-   "gorgueraL": 0.05,
-   "tufos": 220
-  },
+  "mantoDru": [
+   {
+    "mat": "b_dr_manto",
+    "borde": "b_dr_musgo",
+    "capucha": false,
+    "cuello": 0,
+    "punta": 3.2,
+    "largo": 2.6,
+    "hondo": 0.22,
+    "hebras": 60,
+    "pelaje": 0.1,
+    "mechas": 90,
+    "mechaR": 0.012,
+    "mechaL": 0.07,
+    "tufos": 160,
+    "ancho": 1.14,
+    "semilla": 41,
+    "abre": [
+     0.42,
+     0.62
+    ]
+   },
+   {
+    "mat": "b_dr_lobo",
+    "borde": "b_dr_lobo",
+    "capucha": false,
+    "cuello": 0,
+    "punta": 2.0,
+    "largo": 1.15,
+    "hondo": 0.16,
+    "hebras": 0,
+    "pelaje": 0.08,
+    "mechas": 130,
+    "gorguera": 40,
+    "ancho": 1.1,
+    "semilla": 29,
+    "mechaR": 0.013,
+    "mechaL": 0.05,
+    "gorgueraT": 0.12,
+    "gorgueraL": 0.05,
+    "tufos": 220
+   }
+  ],
   "cinturon": {
    "ancho": true,
    "mat": "b_dr_cinto",
@@ -539,6 +576,12 @@
     "mat2": "cu_cuero_oscuro"
    },
    {
+    "tipo": "bolsa",
+    "mat": "cu_cuero",
+    "mat2": "cu_cuero_oscuro",
+    "x": 0.15
+   },
+   {
     "tipo": "amuleto",
     "mat": "cu_hueso",
     "x": 0.06,
@@ -547,7 +590,7 @@
    {
     "tipo": "amuleto",
     "mat": "cu_hueso",
-    "x": 0.11,
+    "x": -0.06,
     "largo": 0.05
    }
   ],
@@ -560,7 +603,10 @@
    "largoVara": 2.0,
    "bajoVara": -0.85,
    "abreParada": 0.12,
-   "desliza": 0.42
+   "desliza": 0.42,
+   "serpentea": 2.3,
+   "jaula": 1.3,
+   "cristalK": 0.72
   },
   "antesDru": {
    "torso": {
@@ -596,7 +642,8 @@
     "mango": "madera_vieja",
     "gema": "fuego_verde"
    }
-  }
+  },
+  "peloLargo": true
  },
  "alquimista": {
   "torso": {

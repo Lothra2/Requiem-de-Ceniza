@@ -58,6 +58,7 @@ import { sinIdentificar } from '../juego/identificar';
 import { lineaInmune, pestanasArmas, panelMerc, menuMerc, calaveraCuerpo, malesSuelto, fraccionAguante } from './reglas_ui';
 import { cadaveresEn } from '../juego/cadaveres';
 import { enviarInforme } from '../nucleo/informe';
+import { bannerJefe } from '../render/jefes_mundo';
 const BAR_H = 120;
 const barraY = () => H - BAR_H;
 const barraX = () => Math.round((W - 800) / 2);
@@ -450,6 +451,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
   let dintel: [number, number, number, number] | null = null;
   if (hudForja()) { const e = espacio(), wl = (320 * e.D) / RES, tac = E.tactil && !hud.forjaMsg, rj = tac ? rectJefeTactil(wl, 10) : null;
     dintel = barraJefeForja(j, performance.now() / 1000, rj ? rj[0] + rj[2] / 2 : W / 2, rj ? Math.max(0, rj[1] - 6) : 0, rj ? rj[2] : wl); if (dintel) hud.jefe = dintel; }
+  bannerJefe(j); // (render/jefes_mundo.ts: el cartel de la fase del jefe con pelea propia)
   if (j.jefe && !j.jefe.muerto) {
     if (!dintel && !dintelPausa.on) { // (mientras dura la presentación del jefe de acto no hay barra: baja después)
     const k = Math.round((j.jefe.vida / j.jefe.vidaMax) * 100);

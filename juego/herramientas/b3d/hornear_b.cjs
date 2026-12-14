@@ -30,7 +30,7 @@ const OFICIO_CLIP = { of_forjar: 'TreeChopping_Loop', of_vigilar: 'Idle_FoldArms
 function entradas(sel) {
   const o = [];
   const quiere = (id, g) => sel === 'todo' || sel === g || sel.split(',').includes(id);
-  for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo, claves: { ...d.claves, gesto: Object.fromEntries(Object.keys(d.claves.quieto).map((k) => [k, 24])), morir: Object.fromEntries(Object.keys(d.claves.morir).map((k) => [k, 22])) } }, heroe: true });
+  for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, clase: id, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo, claves: { ...d.claves, gesto: Object.fromEntries(Object.keys(d.claves.quieto).map((k) => [k, 24])), morir: Object.fromEntries(Object.keys(d.claves.morir).map((k) => [k, 22])) } }, heroe: true });
   // el diseño de cada enemigo va encima de su equipo (y desde B5, si trae `cuerpo`, también encima de su cuerpo)
   const conDiseno = (d, ds) => { if (!ds) return d; const { cuerpo, ...eq } = ds; return { ...d, cuerpo: cuerpo ? { ...(d.cuerpo || {}), ...cuerpo } : d.cuerpo, equipo: { ...(d.equipo || {}), ...eq } }; };
   for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) { const def = conDiseno(d, (DISENO.monstruos || {})[id]); if (CORRER_TODOS && CORRER_ENEMIGO[id] && d.claves.caminar) def.claves = { ...d.claves, correr: { ...d.claves.caminar } }; o.push({ id, grupo: 'm', def }); } // (hornear2) la carrera con los mismos rumbos que el andar
@@ -123,12 +123,12 @@ MOV_GENTE.odran.estFn = { of_leer: EST_GENTE.leer }; MOV_GENTE.cartografo.estFn 
 // (HB) La cabeza de los héroes va alzada (`cabeza` negativo en el porte): la cámara mira desde arriba y con la cabeza a plomo o gacha
 // se veía solo la coronilla, el pelo como un tazón sobre los ojos.
 const MOV_HEROE = {
-  berserker: { porte: { '*': { pecho: 12, abre: 7, agacha: 8, hombros: -6, cabeza: -16 }, correr: { pecho: 9, agacha: 3 }, atacar: { pecho: 16, giro: 0.6 }, lanzar: { giro: 0.8 } },
+  berserker: { porte: { '*': { pecho: 12, abre: 7, agacha: 8, hombros: -6, cabeza: -16 }, correr: { pecho: 9, agacha: 3 }, atacar: { pecho: 16, giro: process.env.BERS_GIRO === '1' ? 0.6 : 0.25 }, lanzar: { giro: 0.8 } }, // (vuelta 4: el torso gira más al bajar el hacha; BERS_GIRO=1 lo de antes)
     // (HB) el hachazo a dos manos de arriba abajo, de frente (Sword_Heavy_Combo daba media vuelta y se abría de piernas); el grito de
     // guerra con el pecho afuera y los brazos abiertos (Jump_Start sin despegar)
-    quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Sprint_Loop', atacar: { hachazo: 'TreeChopping_Loop', arriba: 0, abajo: 0.3 }, lanzar: { claves: [[0, 'R', 0], [3, 'Jump_Start', 0.14], [6, 'R', 0.6], [11, 'R', 1.4]] },
+    quieto: 'Idle_Loop', caminar: 'Walk_Loop', correr: 'Sprint_Loop', atacar: { hachazo: 'TreeChopping_Loop', arriba: 0, abajo: 0.3, arco: 0.5 }, lanzar: { claves: [[0, 'R', 0], [3, 'Jump_Start', 0.14], [6, 'R', 0.6], [11, 'R', 1.4]] },
     estPorte: { lanzar: { pecho: -26, cabeza: -30, hombros: -16, codos: 70, abre: 4 } },
-    herido: { herido: 'Hit_Knockback' }, morir: MUERTE.vuela },
+    herido: { herido: 'Hit_Knockback' }, morir: process.env.BERS_VUELA === '1' ? MUERTE.vuela : MUERTE.atras }, // (vuelta 2: cae de espaldas; con Hit_Knockback quedaba sentado y en escorzo, casi de cabeza. BERS_VUELA=1 lo de antes)
   templario: { porte: { '*': { pecho: -3, cabeza: -5 }, atacar: { pecho: -9, cabeza: -10, giro: 1, giroPecho: 0.8, guardia: 1 }, lanzar: { giro: 1, guardia: 0.8 } },
     quieto: 'Idle_Shield_Loop', caminar: 'Walk_Formal_Loop', correr: 'Jog_Fwd_Loop', atacar: { hachazo: 'Sword_Attack', arriba: 0.33, abajo: 0.405 }, // (HB2: el tajo termina a la altura de la cadera, no doblado) (HB) la espada en alto y el tajo de frente con el escudo en guardia
     lanzar: { claves: [[0, 'R', 0], [3, 'Sword_Regular_A', 0.36], [5, 'Sword_Regular_A', 0.43, 'lin'], [8, 'Sword_Regular_A', 0.43], [11, 'R', 0]] }, // (HB) alza la espada al cielo (con Sword_Block el escudo quedaba de canto)
@@ -607,6 +607,7 @@ async function hachazoDe(p, e, acc, n, durs, clip = 'Sword_Regular_A', tt = {}) 
     const ki = D.anim[e.id][acc].impacto, sube = Math.max(1, ki - 2), remate = bajo + (bajo - A) * 0.18;
     return Array.from({ length: n }, (_, i) => {
       if (i <= sube) { const s = suave(i / sube); return s >= 0.999 ? [clip, A] : [[[R0, 0, 1 - s], [clip, A, s]], 0]; }
+      if (tt.arco && i === ki - 1 && process.env.ARCO_B !== '0') return [clip, A + (bajo - A) * tt.arco]; // (vuelta 5 del berserker) el cuadro de antes del golpe va a media bajada: se ve el arco y no salta de arriba a abajo; ARCO_B=0 lo de antes
       if (i < ki) return [clip, A - (bajo - A) * 0.06]; // (arriba, un poco más atrás: se carga)
       if (i === ki) return [clip, bajo];
       if (i === ki + 1) return [clip, remate];

@@ -98,7 +98,8 @@ export function itemsReglas(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: nu
   if (ma && !h.muerto) {
     const d = MALES[ma.tipo], [px, py] = aP(h.x, h.y), k = Math.max(0, Math.min(1, ma.t / ma.total));
     out.push({ prof: h.x + h.y + 0.03, draw: () => {
-      const y = py - 80 + Math.sin(t * 2.5) * 1.5;
+      // (13 dic: en el modo B el héroe es más alto y el glifo a 80 le tapaba la cara; va sobre la cabeza. `__barraAlturaVieja` lo de antes)
+      const y = py - ((globalThis as any).__modoAnim === 'b' && !(window as any).__barraAlturaVieja ? 112 : 80) + Math.sin(t * 2.5) * 1.5;
       glifoPix(c, d.glifo, px - 5, y, 2, d.color, ma.t < 1 ? 0.4 + 0.6 * (Math.floor(t * 8) % 2) : 1);
       c.fillStyle = '#0a0604'; c.fillRect(Math.round(px) - 7, Math.round(y) + 12, 14, 2); c.fillStyle = d.color; c.fillRect(Math.round(px) - 6, Math.round(y) + 12, Math.round(12 * k), 1);
     } });

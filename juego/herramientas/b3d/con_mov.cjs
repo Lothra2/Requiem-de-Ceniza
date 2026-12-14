@@ -1,0 +1,6 @@
+// con_mov.cjs <script.cjs> [args]: corre otra prueba sirviendo la capa del B (mov/) desde public_prueba (como juego_b.cjs) sin tocar la prueba.
+//   Ej: URL="http://127.0.0.1:5187/?modo=b" node juego/herramientas/b3d/con_mov.cjs juego/herramientas/t3300_matriz_b.cjs <et> armas hacha_mano_berserker
+const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'), MOV = path.join(__dirname, '../../public_prueba/mov'), orig = chromium.launch.bind(chromium);
+chromium.launch = async (o) => { const b = await orig(o); const nc = b.newContext.bind(b); b.newContext = async (x) => { const c = await nc(x); await c.route('**/mov/**', (r) => { const u = new URL(r.request().url()).pathname; const f = path.join(MOV, u.slice(u.indexOf('/mov/') + 5)); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': f.endsWith('.json') ? 'application/json' : f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : 'image/webp' } }); }); return c; }; return b; };
+const [script, ...resto] = process.argv.slice(2); process.argv = [process.argv[0], path.resolve(script), ...resto]; require(path.resolve(script));

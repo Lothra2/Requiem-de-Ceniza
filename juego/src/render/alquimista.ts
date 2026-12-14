@@ -22,6 +22,7 @@ import { Lote, aro, grietasDe, pintaGrietas, pega, type Pal, type Grieta } from 
 import { manoAhora } from './peso_poder';
 import { cometa } from './fuego_especial';
 import { HABILIDADES } from '../datos/clases';
+import { vivo3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -215,9 +216,10 @@ const altoDe = (m: any) => (m ? Math.min(60, 18 + (m.radio ?? 0.4) * 40) : 30);
 function clavar(x: number, y: number, ux: number, uy: number, tipo: string, fuerte = false, pasa = false) {
   const m = cercano(x, y), z = pecho(altoDe(m)), [sx, sy] = enPant(ux, uy), ang = Math.atan2(sy, sx);
   const p = tipo === 'perforante' ? PAL.acero : tipo === 'cobre' ? PAL.cobre : tipo === 'veneno' ? PAL.veneno : tipo === 'escarcha' ? PAL.frio : tipo === 'lastre' ? PAL.plomo : PAL.chispa;
-  fx({ k: 'estrella', x, y, z, d: 0.14, s: fuerte ? 1.25 : 0.95, p, id: 'flash' });
+  const seco3b = (tipo === 'perforante' && vivo3b('virote_perforante')) || (tipo === 'lastre' && vivo3b('virote_lastre')); // (13 dic, tercera vuelta: sin la estrella blanca de rayos ni el peine)
+  if (!seco3b) fx({ k: 'estrella', x, y, z, d: 0.14, s: fuerte ? 1.25 : 0.95, p, id: 'flash' });
   // el golpe del virote: rayos de su color que se abren (más largos por donde siguió el virote) y la onda en el piso
-  fx({ k: 'golpe', x, y, z, d: 0.22, s: (fuerte ? 1.35 : 1.05) * (tipo === 'lastre' || tipo === 'dragon' ? 1.3 : tipo === 'basico' ? 0.9 : 1), p, ang }); fx({ k: 'onda', x, y, d: 0.32, r: fuerte ? 1.2 : 0.85, p, s: 1.1 });
+  if (!seco3b) fx({ k: 'golpe', x, y, z, d: 0.22, s: (fuerte ? 1.35 : 1.05) * (tipo === 'lastre' || tipo === 'dragon' ? 1.3 : tipo === 'basico' ? 0.9 : 1), p, ang }); fx({ k: 'onda', x, y, d: 0.32, r: fuerte ? 1.2 : 0.85, p, s: 1.1 });
   piezas(x, y, z, fuerte ? 7 : 5, C_MADERA, 1.2, 3.2, -ux, -uy, 1.6, 90, 0.25, 0.6, 2, 0.4, 420);
   piezas(x, y, z, 3, ['#d0c8b0', '#a8a090'], 2, 4.5, ux, uy, 1.2, 50, 0.12, 0.25, 1, 0, 120, { suma: false });
   if (m && !pasa) fx({ k: 'clavado', x, y, z, d: 0.7, m, ang, id: tipo, s: (ESC_V[tipo] ?? 1.35) * (tipo === 'dragon' ? 0.75 : 1), p });

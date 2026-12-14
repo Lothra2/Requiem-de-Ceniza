@@ -28,6 +28,7 @@ import { seguirCazadora, golpeCazadora, efectoCazadora, ocultoCazadora } from '.
 import { seguirMonje, golpeMonje, efectoMonje, ocultoMonje } from './monje';
 import { seguirDruida, golpeDruida, efectoDruida, ocultoDruida } from './druida';
 import { seguirAlquimista, golpeAlquimista, efectoAlquimista, ocultoAlquimista } from './alquimista';
+import { seguir3b, fuera3b } from './poderes3b';
 import { seguirNigromante, golpeNigromante, efectoNigromante, ocultoNigromante } from './nigromante';
 
 type P = [number, number];
@@ -505,6 +506,7 @@ function choque(ev: any, et: NonNullable<ReturnType<typeof estiloTajo>>, fuerte:
 // ------------------------------------------------------------------ lo que nace con cada efecto de un poder
 function materiaEfecto(j: Juego, e: Efecto & { hab?: string }) {
   const hb = HABS.get(e.hab!); if (!hb) return;
+  if ((e.hab === 'sol_negro' || e.hab === 'muro_fuego') && fuera3b(e.hab)) return; // (13 dic, tercera vuelta: la bola de la Combustión y sus aros no van con estos dos, render/poderes3b.ts)
   const h = j.heroe, enHeroe = Math.hypot(e.x - h.x, e.y - h.y) < 0.6, id = hb.id;
   // las definitivas: un golpe propio por elemento, una vez por lanzada (las de proyectil y bomba, donde revientan)
   if (hb.definitiva && !((hb.tipo === 'proyectil' || hb.tipo === 'bomba') && enHeroe) && j.t - (defHecha.get(id) ?? -9) > 0.9) { defHecha.set(id, j.t); definitiva(j, hb, e.x, e.y); }
@@ -581,6 +583,8 @@ export function sinHorneado(e: Efecto): boolean {
   // (quinta pasada) el remolino horneado del cambio de forma: el druida se vuelve la bestia de verdad (render/formas.ts) y
   // el cambio lo cuentan su silueta y el estallido de presencias.ts
   if (formasVivas() && (e.id === 'transformacion_bestia' || (e.id === 'pfx:fx_torbellino_hojas' && /^forma_/.test((e as any).hab ?? '')))) return true;
+  // (13 dic, segunda vuelta) el resplandor rosado del crítico horneado lavaba la estocada, la flecha certera y el virote perforante de noche
+  if (fuera3b((e as any).hab) && e.id !== 'arco_cadena') return true;
   if (ocultoDruida(e)) return true; // (los del druida: render/druida.ts)
   if (ocultoAlquimista(e)) return true; // (los del alquimista: render/alquimista.ts)
   const hab = (e as any).hab as string | undefined; if (!conMateria() || !hab) return false;
@@ -696,6 +700,7 @@ function seguirMateria(j: Juego, dt: number) {
   const gp = (j as any).golpesPoder as any[] | undefined;
   if (!conMateria()) { if (gp) gp.length = 0; piezas.length = marcas.length = 0; return; }
   // (los poderes del templario tienen su propia materia: render/templario.ts, `__templarioViejo` la apaga)
+  seguir3b(j, dt, gp); // (render/poderes3b.ts: mira los golpes sin vaciarlos)
   seguirTemplario(j, dt);
   // (los de la arcanista también: render/arcanista.ts, `__arcanistaVieja` la apaga)
   seguirArcanista(j, dt);

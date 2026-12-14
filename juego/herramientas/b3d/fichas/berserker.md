@@ -73,3 +73,9 @@ Silueta, color, cara y manos (barba, ceja, brazos desnudos), arma, y los 3 rasgo
 ## Vuelta 6
 - La piel nunca sube por encima de los hombros ni rodea la cabeza: el cuello de la piel cae hundido y corto adelante y a los lados (`sinHalo`) y en cada cuadro no se pinta lo de la piel cuya punta queda más alta que la cabeza (`recorte`, `__pielHalo` lo de antes).
 - El pelo castaño oscuro, más oscuro que la barba (`b_pelo_cabeza`, `b_pelo_claro`, `b_pelo_hondo`), con las puntas más desparejas (`jit`).
+
+## Vuelta 7
+- Barba castaña apagada (sin amarillo), larga hasta la mitad del pecho (`largoK` 1,4), seis mechones de puntas desparejas y las trenzas finas y largas con anillos (`trenzaK`, `trenzaN`).
+- Ceño ancho y duro: cejas gruesas y bajas, pómulos anchos (`caraV7`, `__caraNorteV6` la de antes).
+- Piel de los hombros en muchos picos chicos de seis lados con puntas claras (`fino`, `mas`, `lados`, `punta` `b_piel_punta`).
+- Faldón con el ruedo en puntas más anchas y hondas (`ns` 30, `jirones` 0,42) y el cuero en tiras de dos tonos (`mat2`, `paneles`, `__faldaLisa` lo de antes).

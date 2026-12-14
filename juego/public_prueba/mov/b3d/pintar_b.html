@@ -165,10 +165,12 @@ const BERS_B = () => !window.__berserkerB13;
 /** (vuelta 3) las armas y el metal de la vuelta 2 no van en la arcanista (a Rick le gusta como está): `def.clase` lo pasa quien arma. */
 const ARMAS_PLANAS = () => !!(window.__armasPlanas || H?.def?.clase === 'arcanista');
 /** Un mechón de pelo o de piel: un cono con la base en `base` y la punta en `dir` (se afina; 4 lados). */
-function mechonB13(H, hueso, mat, base, dir, largo, rad, tono) { const g = cono(rad, largo, 4); g.translate(0, largo / 2, 0); return piezaEje(H, hueso, g, mat, base, dir, null, tono, 0); }
+let MECHON_LADOS = 4, MECHON_PUNTA = null, MECHON_RR = null; // (vuelta 7: la piel con más lados y puntas claras)
+function mechonB13(H, hueso, mat, base, dir, largo, rad, tono) { if (MECHON_PUNTA && MECHON_RR() < 0.35) mat = MECHON_PUNTA; const g = cono(rad, largo, MECHON_LADOS); g.translate(0, largo / 2, 0); return piezaEje(H, hueso, g, mat, base, dir, null, tono, 0); }
 /** La piel de lobo: la masa de cada hombro, el cuello alto de pelo que enmarca la barba y la capa que cae por la espalda en V. */
 function pielLobo(H, P, ho) {
-  const m = ho.mat, rr = rnd(91), K = ho.escalaK ?? 1, CT = ho.corto ?? 1; // (vuelta 3: `corto` acorta todos los mechones: pelo corto y revuelto)
+  const m = ho.mat, rr = rnd(91), K = ho.escalaK ?? 1, CT = ho.corto ?? 1, FI = ho.fino ?? 1, MAS = ho.mas ?? 1; // (vuelta 7: `fino`, `mas`, `lados`, `punta` el pelo en muchos picos chicos con puntas claras)
+  MECHON_LADOS = ho.lados ?? 4; MECHON_PUNTA = ho.punta || null; MECHON_RR = rnd(97); // (vuelta 3: `corto` acorta todos los mechones: pelo corto y revuelto)
   const cu = P('neck_01'), cy = cu.y - 0.02;
   // las masas: un collar ancho alrededor del cuello, el hombro de cada lado y la espalda
   pieza(H, 'spine_03', esfera(0.17 * K, 1.12, 0.3, 0.9, 14), m, V(0, cy - 0.025, -0.07), [0.1, 0, 0], [1, 1, 1], 0.02);
@@ -177,7 +179,7 @@ function pielLobo(H, P, ho) {
     pieza(H, 'spine_03', esfera(0.1 * K, 1.3, 0.4, 1.0, 12), m, p.clone().add(V(s * 0.01, 0.04, -0.01)), [0, 0, -s * 0.25], [1, 1, 1], 0.05);
     pieza(H, 'upperarm_' + sd, esfera(0.07 * K, 1.1, 0.45, 1.0, 10), m, p.clone().add(V(s * 0.06, 0.035, 0)), [0, 0, -s * 0.55], [1, 1, 1], 0.1); }
   // los mechones: tres anillos alrededor del cuello y los hombros, más largos y colgando atrás, en V por la espalda
-  for (let j = 0; j < 3; j++) { const N = 34 - j * 3;
+  for (let j = 0; j < 3; j++) { const N = Math.round((34 - j * 3) * MAS);
     for (let k = 0; k < N; k++) { const an = (k + rr() * 0.6) / N * TAU, sa = Math.sin(an), ca = Math.cos(an); // an = 0 al frente (+z), PI atrás
       const atras = Math.max(0, -ca), frente = Math.max(0, ca), lado = Math.abs(sa);
       if (frente > 0.55 && lado < 0.5 && (j < 2 || ho.frenteLibre)) continue; // el frente del cuello a la vista: la barba va ahí
@@ -187,17 +189,18 @@ function pielLobo(H, P, ho) {
       const SH = ho.sinHalo ? Math.max(0, 1 - 2 * atras) : 0; // (solo adelante y a los lados: la V de la espalda queda como estaba)
       // (vuelta 6: `sinHalo` el cuello de la piel cae hundido y corto: al alzar los hombros en el golpe abría una corona de púas alrededor de la cabeza)
       const dir = V(sa * (0.5 + 0.2 * j) * (1 - 0.55 * SH), -0.75 - 0.1 * atras - 0.9 * SH, ca * 0.45 * (1 - 0.5 * SH) - 0.15 * atras);
-      mechonB13(H, 'spine_03', m, base, dir, L * CT * (SH && atras < 0.5 ? 0.6 : 1), (0.036 + 0.008 * j) * K * (0.8 + rr() * 0.5), 0.02 + 0.2 * (rr() - 0.5) + (j === 1 ? -0.05 : 0.04)); } }
+      mechonB13(H, 'spine_03', m, base, dir, L * CT * (SH && atras < 0.5 ? 0.6 : 1), (0.036 + 0.008 * j) * K * FI * (0.8 + rr() * 0.5), 0.02 + 0.2 * (rr() - 0.5) + (j === 1 ? -0.05 : 0.04)); } }
   for (let row = 0; row < (ho.filas ?? 3); row++) for (let k = 0; k < 15 - row * 2; k++) { const f = (k + rr() * 0.6) / (14 - row * 2), x = (f - 0.5) * (0.42 - row * 0.1) * K, vee = Math.abs(f - 0.5) * 2; // la capa de la espalda: filas que bajan en V
     const IR = ho.irregular ? 1 : 0; mechonB13(H, 'spine_03', m, V(x + IR * (rr() - 0.5) * 0.05, cy - 0.14 + (ho.subeV ?? 0) - row * 0.09 - 0.05 * vee + IR * (rr() - 0.5) * 0.04, -0.2 - row * 0.006), V(x * 1.2 + IR * (rr() - 0.5) * 0.9, -1, -0.25), (0.1 - row * 0.012 - 0.03 * vee) * K * CT * (IR ? 0.45 + rr() * 1.2 : 0.8 + rr() * 0.45), 0.038 * K * (IR ? 0.6 + rr() * 0.9 : 1), -0.05 + 0.2 * (rr() - 0.5) - row * 0.03); }
   // el lomo del hombro: el pelo en mechones apretados que van del cuello al borde (la masa no es una cúpula lisa)
   for (const s of [1, -1]) { const sd = s > 0 ? 'l' : 'r', p = P('upperarm_' + sd);
-    for (let k = 0; k < 34; k++) { const u = rr(), v = rr(), x = s * (0.0 + 0.15 * u) - s * 0.03, z = (v - 0.5) * 0.22 - 0.015, y = p.y + 0.075 - 0.07 * u * u + 0.02 * (1 - Math.abs(v - 0.5) * 2);
-      mechonB13(H, 'spine_03', m, V(p.x + x, y - (ho.sinHalo ? 0.02 : 0), p.z + z), V(s * (0.35 + 0.6 * u), (ho.sinHalo ? -0.45 : 0.15) - 1.1 * u, (v - 0.5) * 1.6 - 0.1), (0.07 + 0.04 * u) * K * CT * (0.8 + rr() * 0.5), 0.034 * K, -0.02 + 0.22 * (rr() - 0.5) + 0.07 * (1 - u)); } }
+    for (let k = 0; k < Math.round(34 * MAS); k++) { const u = rr(), v = rr(), x = s * (0.0 + 0.15 * u) - s * 0.03, z = (v - 0.5) * 0.22 - 0.015, y = p.y + 0.075 - 0.07 * u * u + 0.02 * (1 - Math.abs(v - 0.5) * 2);
+      mechonB13(H, 'spine_03', m, V(p.x + x, y - (ho.sinHalo ? 0.02 : 0), p.z + z), V(s * (0.35 + 0.6 * u), (ho.sinHalo ? -0.45 : 0.15) - 1.1 * u, (v - 0.5) * 1.6 - 0.1), (0.07 + 0.04 * u) * K * CT * (0.8 + rr() * 0.5), 0.034 * K * FI, -0.02 + 0.22 * (rr() - 0.5) + 0.07 * (1 - u)); } }
   // el borde del hombro: mechones que caen sobre el brazo
   for (const s of [1, -1]) { const sd = s > 0 ? 'l' : 'r', p = P('upperarm_' + sd);
     for (let k = 0; k < 14; k++) { const a = (k / 13 - 0.5) * 3.0, L = (0.1 + rr() * 0.06) * K;
       mechonB13(H, 'upperarm_' + sd, m, p.clone().add(V(s * (0.07 + 0.06 * Math.cos(a)), -0.015, Math.sin(a) * 0.1)), V(s * (0.55 + 0.4 * Math.cos(a)), -0.8, Math.sin(a) * 0.7), L * 0.3 * CT, 0.03 * K, (k % 3 ? -0.04 : 0.08) + rr() * 0.06); } }
+  MECHON_LADOS = 4; MECHON_PUNTA = null;
 }
 /** El spangenhelm de la hoja: casquete cónico de hierro con sus bandas, la ceja remachada, la barra de la nariz y dos cuernos curvos
  *  que salen de los lados, suben y se cierran hacia adentro (a 90 puntos de alto se leen como una V en lo alto de la cabeza). */
@@ -232,7 +235,7 @@ function barbaB13(H, bg, pelo) {
   if (!bg.sinNuca) for (let k = 0; k < 11; k++) { const an = (k / 10 - 0.5) * 3.4, L = (0.1 + 0.04 * Math.abs(Math.sin(an))) * (0.85 + rr() * 0.3), sa = Math.sin(an), ca = Math.cos(an); // el pelo que asoma bajo el yelmo: nuca y sienes
     mechonB13(H, 'Head', mt, V(sa * 0.125, 1.7, -ca * 0.105 + 0.0), V(sa * 0.35, -1, -ca * 0.35 - 0.05), L + 0.03, 0.038, -0.1 + (k % 2) * 0.1 + (rr() - 0.5) * 0.06); }
   const TX = bg.trenzaX ?? 0.06, TZ = bg.trenzaZ ?? 0, AN = bg.anillo ?? 'hierro', AK = bg.anilloK ?? 1;
-  for (const s of [1, -1]) for (let q = 0; q < 6; q++) pieza(H, 'Head', esfera(0.022 - q * 0.0015, 1, 1.25, 1, 6), mt, V(s * TX, 1.575 - q * 0.04 * K, 0.115 + TZ - q * 0.004), [0, 0, 0], [1, 1, 1], q % 2 ? -0.1 - CT * 0.15 : 0.04 + CT * 0.08); // las trenzas
+  for (const s of [1, -1]) for (let q = 0; q < (bg.trenzaN ?? 6); q++) pieza(H, 'Head', esfera((0.022 - q * 0.0015) * (bg.trenzaK ?? 1), 1, 1.25, 1, 6), mt, V(s * TX, 1.575 - q * 0.04 * K, 0.115 + TZ - q * 0.004), [0, 0, 0], [1, 1, 1], q % 2 ? -0.1 - CT * 0.15 : 0.04 + CT * 0.08); // las trenzas
   for (const s of [1, -1]) for (const q of (bg.anillos || [1, 3, 5])) pieza(H, 'Head', toro(0.024 * AK, 0.0065 * AK, 8), AN, V(s * (TX + 0.002), 1.575 - q * 0.04 * K, 0.14 + TZ - q * 0.004), [Math.PI / 2, 0, 0], [1, 1, 1], 0.1, 1);
 }
 /** El jubón de cuero: dos correas anchas en X con sus tachas, el cuello con garras y huesos de trofeo y los colgantes del cinto. */
@@ -612,12 +615,13 @@ function vestir(H, P, r) {
   }
   if (eq.cara === 'norte' && BERS_B() && !cu.oseo) { // (berserker B13) la cara del novato: ceja gruesa, cuenca honda con el ojo claro, pómulo y nariz fuerte, para que se lea entre el pelo y la barba
     const pg = cu.pelo || 'b_pelo_cabeza';
-    for (const s of [1, -1]) { pieza(H, 'Head', caja(0.062, 0.02, 0.026), pg, V(s * 0.04, 1.73, 0.117), [0, 0, s * -0.2], [1, 1, 1], -0.15);
+    const C7 = eq.caraV7 && !window.__caraNorteV6; // (vuelta 7: ceño ancho y duro, cejas gruesas bajas y pómulos anchos)
+    for (const s of [1, -1]) { pieza(H, 'Head', caja(C7 ? 0.07 : 0.062, C7 ? 0.03 : 0.02, 0.03), pg, V(s * (C7 ? 0.042 : 0.04), C7 ? 1.724 : 1.73, C7 ? 0.12 : 0.117), [0, 0, s * (C7 ? -0.08 : -0.2)], [1, 1, 1], -0.15);
       if (eq.caraV3 && !window.__caraNorteV2) { pieza(H, 'Head', esfera(0.022, 1.3, 0.7, 0.45, 8), piel, V(s * 0.04, 1.704, 0.116), [0, 0, 0], [1, 1, 1], -0.45, 4); // (vuelta 3) la cuenca honda en piel (con negro eran gafas de sol)
         pieza(H, 'Head', esfera(0.009, 1.3, 0.8, 0.6, 6), 'negro', V(s * 0.04, 1.701, 0.124), [0, 0, 0], [1, 1, 1], 0, 0); pieza(H, 'Head', esfera(0.005, 1, 1, 0.6, 6), 'cu_ojo', V(s * 0.037, 1.702, 0.129), [0, 0, 0], [1, 1, 1], 0.2); }
       else { pieza(H, 'Head', esfera(0.026, 1.3, 0.7, 0.45, 8), 'negro', V(s * 0.04, 1.703, 0.117), [0, 0, 0], [1, 1, 1], -0.15);
       pieza(H, 'Head', esfera(0.0105, 1.25, 0.9, 0.6, 6), 'cu_ojo', V(s * 0.04, 1.7, 0.128), [0, 0, 0], [1, 1, 1], 0.15); }
-      pieza(H, 'Head', esfera(0.024, 1.3, 0.8, 0.6, 8), piel, V(s * 0.066, 1.662, 0.102), [0, 0, 0], [1, 1, 1], 0.18, 4); }
+      pieza(H, 'Head', esfera(C7 ? 0.03 : 0.024, 1.3, 0.8, 0.6, 8), piel, V(s * (C7 ? 0.075 : 0.066), 1.662, 0.102), [0, 0, 0], [1, 1, 1], 0.18, 4); }
     pieza(H, 'Head', caja(0.024, 0.055, 0.03), piel, V(0, 1.676, 0.13), [0.25, 0, 0], [1, 1, 1], 0.2, 4);
     if (eq.caraV3 && !window.__caraNorteV2) { pieza(H, 'Head', caja(0.034, 0.03, 0.03), piel, V(0, 1.652, 0.13), [0, 0, 0], [1, 1, 1], 0.12, 4); // la punta de la nariz, fuerte
       pieza(H, 'Head', caja(0.13, 0.03, 0.02), piel, V(0, 1.755, 0.112), [-0.2, 0, 0], [1, 1, 1], 0.15, 4); } // la frente que agarra luz
@@ -1032,7 +1036,8 @@ function faldaJirones(H, P, o) {
       si.push(cP, lado > 0.5 ? tL : tR, lado > 0.5 ? cL : cR, lado > 0.5 ? tR : tL);
       sw.push(wp, wt * (0.5 + fuerte * 0.5), wc * (0.5 + fuerte * 0.5), (wt + wc) * (0.5 - fuerte * 0.5));
       const gast = -0.16 * t * t - (v === NV ? 0.08 : 0); // lo de abajo más gastado y sucio
-      const m = (o.borde && (v === NV || filoAb)) ? o.borde : o.mat;
+      const pz = o.mat2 && !window.__faldaLisa ? Math.floor(q * (o.paneles ?? 9) + 0.6 * Math.sin(t * 5 + q * 31)) : 0; // (vuelta 7 del berserker: `mat2` y `paneles` el cuero en tiras cosidas de dos tonos, no un liso)
+      const m = (o.borde && (v === NV || filoAb)) ? o.borde : (pz % 2 ? o.mat2 : o.mat);
       col.push(...cod(m, 0.05 * Math.cos(a * 9 + 0.7) * Math.min(1, t * 2) + gast + mancha(x, y, z), 0));
     }
   }

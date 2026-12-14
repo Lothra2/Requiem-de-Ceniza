@@ -83,7 +83,7 @@ import { cineActivo, aplicarCine } from './cine_gl';
 import { empezarRelieve, aplicarLuzGPU, relieveCine, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, lab } from './luz_gpu';
 import { tramo, cerrarTramos, rend } from '../nucleo/rendimiento';
 import { fijarGanchoRelieve, relieveDe } from '../motor/assets';
-import { carrera48, vigilarCarrera } from './carrera_fina';
+import { carrera48, vigilarCarrera, corridaB, anotarCorrida, corridaTrasVeraz } from './carrera_fina';
 import { tablaCuerpo, tablaHeroe, cuadroPorDistancia, clavar, corrido, anotar, viejo as piesViejos } from './pies_clavados';
 import { puente, reaccion, reaccionViva, empujon, distanciaPose, type Peso } from './dinamica';
 /** El peso de un cuerpo para la reacción al golpe (render/dinamica.ts): los jefes (de acto y de zona) y los de calidad 3 casi no se mueven. */
@@ -204,6 +204,7 @@ function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
   if ((acc === 'caminar' || acc === 'correr') && !(window as any).__sinFino) {
     k = D8.indexOf(dir) * 2;
     const ru = (j.heroe as any).rumbo as number | undefined;
+    if (acc === 'correr' && ru !== undefined) anotarCorrida(Math.round((((ru * 180) / Math.PI + 360) % 360) / 22.5)); // (la corrida del B: el pintor pinta primero hacia donde corre, render/carrera_fina.ts)
     // (movimiento vivo, entrega 3: el rumbo dibujado va hacia el de la marcha de a uno de los 16, nunca de a 45°, render/giro_heroe.ts;
     //  `__giroSaltaViejo` lo de antes)
     if (ru !== undefined && FINO_RUMBOS === 16 && !giroSaltaViejo()) {
@@ -229,6 +230,8 @@ function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
   }
   // con los medios cuadros ya pintados, el paso va a 24 por ciclo: el del motor y el intermedio, alternados
   if (k >= 0 && !(window as any).__sinMedios) {
+    // (B, la corrida con equipo recién puesto: 48 de verdad, 48 o 24 con lo que falta armado, render/carrera_fina.ts; `__corridaVieja` lo de antes)
+    if (acc === 'correr') { const lc = corridaB(j, k, base); if (lc) { (window as any).__medios = lc.length >= base.length * 4 ? 4 : true; return lc; } }
     const med = cuadrosFinos(acc, k + '~');
     // (la carrera con el doble de cuadros: 48 por ciclo apenas están pintados el cuarto y los tres cuartos, render/carrera_fina.ts; `__correrCorto` lo de antes)
     if (acc === 'correr' && med && med.length === base.length) { const l48 = carrera48(j, k, base, med); if (l48) { (window as any).__medios = 4; return l48; } }
@@ -1506,7 +1509,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   const vf = e.tipo === 'heroe' ? vistaForma(j, j.t) : null;
   formaVista = vf?.cuerpo ?? null;
   if (e.tipo === 'heroe' && formaVista) { acc = accForma(acc) as any; fs = cuadrosForma(formaVista, acc, e.dir, (e as any).rumbo); }
-  else if (e.tipo === 'heroe') fs = veraz(j, sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir), acc, e.dir);
+  else if (e.tipo === 'heroe') { fs = veraz(j, sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir), acc, e.dir); if (acc === 'correr') fs = corridaTrasVeraz(j, fs); }
   else if (e.tipo === 'npc') {
     // (pueblo vivo: el oficio o el andar, si está horneado; si no, el reposo de siempre)
     const vp = vistaPnj(e as any);
@@ -1538,6 +1541,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     fs = fino ?? framesMonstruo(m.def.sprite, acc, dirMon);
     { const dv = (window as any).__dirVistos; if (dv) dv.set(e.id, fino ? kv : k16De(dirMon)); }
   }
+  if (e.tipo === 'heroe') (window as any).__corridaN = acc === 'correr' && !formaVista ? fs.length : 0; // (pruebas, t3020: cuántos cuadros por zancada se ven corriendo)
   if (e.tipo === 'heroe' && !formaVista && (window as any).__equipoVistoLog) { const fj = (j as any).firma as string | undefined; (window as any).__equipoVistoLog.push([performance.now() / 1000, fj ? esDeFirma(fj, acc, fs) : false, acc, e.dir]); }
   if (!fs.length) return;
   let i: number;

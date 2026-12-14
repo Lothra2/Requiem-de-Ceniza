@@ -6453,3 +6453,26 @@ reposo de cerca (`muneco26`/`muneco14`) y la carta cuatro. Ahora (`juego/src/ui/
   B ya no se pinta la presentación del motor (`pedirVigilia`) para la vigilia: se peleaba los núcleos con el 3D.
 - `__vigiliaBVieja` vuelve a lo de antes; `__vigiliaBHorneada` fuerza lo horneado; `__vigiliaBSinLuz` quita la luz arcana;
   `__vigiliaBVivos()` lista lo pintado en vivo. En la nube, la arcanista con equipo queda entera (80 cuadros) en unos 27 s, el reposo en 18.
+
+## La corrida con equipo recién puesto en el B (14 dic 2026, rama `b3d-corrida`)
+
+Rick en el iPhone (`?modo=b`): con equipo nuevo la corrida "brinca a tirones, como si le faltaran poses". Mientras el pintor del 3D
+pintaba el equipo (unos 180 s en la nube), corriendo se veían 12 cuadros por zancada: los medios valían recién con la carrera entera en
+los 8 rumbos y la de 48 llegaba al terminar todo (unos 210 s). Ahora (`render/carrera_fina.ts`, `corridaB` y `corridaTrasVeraz`;
+`adelantarCorrida`, `finosB`, `deFirmaB`, `claveDeListaB` en motor/pintor.ts, todo `/*sin huella*/`: nadie se repinta; **`__corridaVieja`
+vuelve a todo lo de antes**):
+- Corriendo, el pintor del héroe pinta primero el rumbo hacia donde corre y sus dos vecinos de 22,5° enteros (carrera, medio, cuarto y tres
+  cuartos), antes que lo demás (`__corridaQuiere`, lo anota `framesHeroe`).
+- Los medios y los rumbos finos impares del equipo que se pinta valen apenas están, si van con la carrera del mismo rumbo y equipo
+  (heroe_veraz.ts los acepta como propios).
+- Lo que falta se **arma** en un obrero (`motor/corrida.worker.ts`, motor/intermedio.ts, unos 28 ms por cuadro): con la carrera sola, el
+  medio (24) y después el cuarto y los tres cuartos (48), entre cada dos cuadros de verdad; con el medio de verdad, los cuartos entre el
+  cuadro y su medio. Los rumbos de al lado (45°) se arman de antemano. Lo pintado de verdad lo reemplaza apenas llega.
+- En el teléfono la página del 3D no se suelta mientras falte pintar la carrera de 48 (`pintor_b.ts`).
+- Prueba: `t3020_corrida_equipo.cjs <etiqueta> [segundos]` (iPhone 13 acostado, la palanca por CDP, cambia de rumbo cada 3 s; por tramos
+  de 5 s: cuadros por zancada, `__corridaN`, y cuadros distintos por segundo; `VIDEO=1`, `LAMINA=1` con `__corridaLab(k)`: arriba lo de
+  verdad, en el medio armado con el medio de verdad, abajo armado solo con la carrera). Sirve `/mov` desde public_prueba solo.
+- Medido (arcanista, arma y pecho mágicos, nube): antes 12 por zancada casi siempre hasta los 135 s, 24 de 140 a 195 y 48 desde los 210;
+  ahora 48 más del 70 % del tiempo desde los 15 s, 92 a 100 % desde los 25 s y 48 de verdad en todo desde los 55 s. El pintor entero tarda
+  208 s en vez de 179 (lleva adentro la carrera de 48, que antes iba después). En los primeros 10 s sigue habiendo 12 o la silueta parcial
+  mientras el pintor llega al primer rumbo. Lo armado solo con la carrera pierde puntos sueltos del arma y la mano en el paso largo.

@@ -214,3 +214,172 @@ if (typeof window !== 'undefined') {
     msMedio: ms.length ? ms.reduce((x, y) => x + y, 0) / ms.length : 0, msTotal: ms.reduce((x, y) => x + y, 0), ...med, listos: { ...med.listos }, deDonde: { ...med.deDonde } });
   G.__olvidarCarrera = () => { hechos.clear(); cargados.clear(); vistoFid = ''; fidCola = ''; cola.length = 0; med.listos = {}; med.primero = -1; med.deDonde = {}; };
 }
+
+// ------------------------------------------------------------------ la corrida con equipo recién puesto (14 dic 2026, rama b3d-corrida)
+// Rick en el iPhone (`?modo=b`): con equipo nuevo la corrida "brinca a tirones, como si le faltaran poses". Mientras el pintor del 3D
+// pintaba el equipo (unos 170 s en la nube, más en el teléfono), la carrera iba con 12 cuadros por zancada: sus medios cuadros recién
+// valían con la carrera entera en los 8 rumbos, y la de 48 llegaba casi un minuto y medio después de terminar todo. Ahora:
+//   - el pintor del héroe pinta primero, corriendo, el rumbo hacia donde corre y sus dos vecinos enteros (la carrera, el medio cuadro, el
+//     cuarto y los tres cuartos: 48 por zancada), antes que lo demás (`adelantarCorrida` en motor/pintor.ts, por `__corridaQuiere`);
+//   - los medios de ese equipo valen apenas están, si van con la carrera del mismo rumbo y del mismo equipo (`finosB`, `claveDeListaB`);
+//   - mientras falta algo, lo que falta se ARMA en un obrero con motor/intermedio.ts a partir de lo pintado: con la carrera sola, el
+//     medio (24) y después el cuarto y los tres cuartos (48), los tres entre cada dos cuadros de verdad; con el medio de verdad, el cuarto
+//     entre el cuadro y su medio y los tres cuartos entre el medio y el que sigue. Lo de verdad lo reemplaza apenas llega.
+// Solo en el B y con equipo o aspecto (lo de salida va horneado). `__corridaVieja` vuelve a todo lo de antes.
+import CorridaObrero from '../motor/corrida.worker.ts?worker&inline';
+import { finosB, claveDeListaB, cuadrosFinos, cuadrosDeFirma, cuadrosVivos } from '../motor/pintor';
+import type { CrudoI } from '../motor/intermedio';
+
+export const corridaVieja = () => !!G.__corridaVieja || G.__modoAnim !== 'b';
+const D8c = ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'];
+/** Lo que se ve corriendo (para las pruebas): real48, armado48, real24, armado24 o nada. */
+const medC = { armados: 0, msArmar: 0, pedidos: 0, fallos: 0 };
+let obrero: Worker | null = null, sigId = 1;
+const enVuelo = new Map<number, (r: any) => void>();
+interface Trabajo { id: number; a: CrudoI; b: CrudoI; S: number; R: number; fin: (q: Cuadro | null) => void }
+const pendientes: Trabajo[] = [];
+let corriendo = 0;
+function obreroC(): Worker | null {
+  if (obrero) return obrero;
+  try { obrero = new CorridaObrero(); obrero.onmessage = (ev) => { const m = ev.data, f = enVuelo.get(m.id); enVuelo.delete(m.id); corriendo--; f?.(m); despachar(); };
+    obrero.onerror = () => { for (const f of enVuelo.values()) f({ error: 'obrero' }); enVuelo.clear(); corriendo = 0; obrero = null; }; } catch { obrero = null; }
+  return obrero;
+}
+function despachar() {
+  const w = obreroC(); if (!w) return;
+  // (de a dos en vuelo: el obrero no se queda esperando el próximo pedido)
+  while (corriendo < 2 && pendientes.length) {
+    const t = pendientes.shift()!; corriendo++;
+    enVuelo.set(t.id, (m) => { if (m.error || !m.r) { medC.fallos++; t.fin(null); return; } medC.armados++; medC.msArmar += m.ms ?? 0; t.fin(deCrudoI(m.r)); });
+    w.postMessage({ id: t.id, a: t.a, b: t.b, S: t.S, R: t.R });
+  }
+}
+function deCrudoI(r: any): Cuadro {
+  const q: any = { img: lienzo(r.data, r.w, r.h), atlas: '', x: 0, y: 0, w: r.w, h: r.h, ax: r.ax, ay: r.ay, hoja: r.hoja };
+  if (r.rel && r.alt) { q.rel = lienzo(r.rel, r.w, r.h); q.alt = lienzo(r.alt, r.w, r.h); }
+  return q as Cuadro;
+}
+/** Los puntos de un cuadro (del lienzo pintado o del atlas), con su relieve si lo trae como lienzo propio. */
+const crudos = new WeakMap<Cuadro, CrudoI>();
+function crudoDe(q: Cuadro, conRel: boolean): CrudoI | null {
+  const ya = crudos.get(q); if (ya) return ya;
+  if (!q.img || q.w < 2 || q.h < 2) return null;
+  if (!lector) lector = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const c = lector.canvas; if (c.width < q.w || c.height < q.h) { c.width = Math.max(c.width, q.w); c.height = Math.max(c.height, q.h); }
+  const leer = (im: CanvasImageSource, x: number, y: number) => { lector!.globalCompositeOperation = 'copy'; lector!.drawImage(im, x, y, q.w, q.h, 0, 0, q.w, q.h); return new Uint8ClampedArray(lector!.getImageData(0, 0, q.w, q.h).data); };
+  try {
+    const r: CrudoI = { w: q.w, h: q.h, ax: q.ax, ay: q.ay, data: leer(q.img, q.x, q.y), hoja: q.hoja as number[] | undefined };
+    if (conRel && q.rel && q.alt && !q.atlas) { r.rel = leer(q.rel, 0, 0); r.alt = leer(q.alt, 0, 0); }
+    crudos.set(q, r); return r;
+  } catch { return null; }
+}
+/** Arma el cuadro entre A y B (S: 0 A, 1 B). La copia del crudo va al obrero (los de acá se quedan para el que sigue). */
+function armar(A: Cuadro, B: Cuadro, S: number, R: number, conRel: boolean, adelante: boolean, fin: (q: Cuadro | null) => void) {
+  const a = crudoDe(A, conRel), b = crudoDe(B, conRel); if (!a || !b) { fin(null); return; }
+  const t: Trabajo = { id: sigId++, a, b, S, R, fin }; medC.pedidos++;
+  if (adelante) pendientes.unshift(t); else pendientes.push(t);
+  despachar();
+}
+interface Armado { med?: Cuadro[] | null; medDe?: Cuadro[] | null; a?: Cuadro[] | null; b?: Cuadro[] | null; pidiendo?: string; l24?: Cuadro[]; l48?: Cuadro[] }
+const armados = new WeakMap<Cuadro[], Armado>();
+/** Pide armar los n cuadros de una vez (la lista sale entera o nada). */
+function pedirJuego(n: number, uno: (i: number, fin: (q: Cuadro | null) => void) => void, listo: (fs: Cuadro[] | null) => void) {
+  const out: (Cuadro | null)[] = new Array(n).fill(null); let faltan = n, malo = false;
+  for (let i = 0; i < n; i++) uno(i, (q) => { if (!q) malo = true; out[i] = q; if (--faltan === 0) listo(malo ? null : (out as Cuadro[])); });
+}
+/** La corrida armada para esta base (y su medio de verdad, si está): 48, 24 o null (va la base sola). */
+function armadoDe(base: Cuadro[], med: Cuadro[] | null, ya = true): Cuadro[] | null {
+  const n = base.length; if (n < 2) return null;
+  let ar = armados.get(base); if (!ar) { ar = {}; armados.set(base, ar); }
+  const conRel = !!(base[0].rel && base[0].alt);
+  // (prioridad: lo que se está viendo ahora va delante de lo pedido antes)
+  if (med) {
+    if (ar.medDe !== med) { ar.medDe = med; ar.a = ar.b = undefined; ar.l48 = undefined; ar.pidiendo = undefined; }
+    if (ar.a && ar.b) return (ar.l48 ??= base.flatMap((q, i) => [q, ar!.a![i], med[i], ar!.b![i]]));
+    if (ar.pidiendo !== 'ab' && ar.a === undefined) { ar.pidiendo = 'ab'; const m0 = med;
+      pedirJuego(n, (i, f) => armar(base[i], m0[i], 0.5, 3, conRel, ya, f), (fs) => { if (ar!.medDe === m0) ar!.a = fs; });
+      pedirJuego(n, (i, f) => armar(m0[i], base[(i + 1) % n], 0.5, 3, conRel, ya, f), (fs) => { if (ar!.medDe === m0) ar!.b = fs; }); }
+    return null;
+  }
+  // sin el medio de verdad: primero el medio armado (24), después el cuarto y los tres cuartos (48), todos entre dos cuadros de la base
+  if (ar.med === undefined && ar.pidiendo === undefined) { ar.pidiendo = 'm';
+    pedirJuego(n, (i, f) => armar(base[i], base[(i + 1) % n], 0.5, 4, conRel, ya, f), (fs) => { ar!.med = fs;
+      if (!fs) return; ar!.pidiendo = 'q';
+      pedirJuego(n, (i, f) => armar(base[i], base[(i + 1) % n], 0.25, 4, conRel, false, f), (fa) => { if (!ar!.medDe) ar!.a = fa; });
+      pedirJuego(n, (i, f) => armar(base[i], base[(i + 1) % n], 0.75, 4, conRel, false, f), (fb) => { if (!ar!.medDe) ar!.b = fb; }); }); }
+  if (ar.med && ar.a && ar.b) return (ar.l48 ??= base.flatMap((q, i) => [q, ar!.a![i], ar!.med![i], ar!.b![i]]));
+  if (ar.med) return (ar.l24 ??= base.flatMap((q, i) => [q, ar!.med![i]]));
+  return null;
+}
+const pares24 = new WeakMap<Cuadro[], { base: Cuadro[]; l: Cuadro[] }>();
+/**
+ * Corriendo en el rumbo k del B con equipo o aspecto: la lista más fina que haya (48 de verdad, 48 con lo que falta armado, 24 de
+ * verdad o 24 armado), o null (va la base sola o lo de siempre). Lo llama `framesHeroe` (escena.ts) antes que lo de siempre.
+ */
+export function corridaB(j: Juego, k: number, base: Cuadro[]): Cuadro[] | null {
+  if (corridaVieja() || correrCorto()) return null;
+  const firma = (j as any).firma as string | undefined, clase = j.heroe.d.clase;
+  if (!firma || firma === 'base' || !base.length || !G.__capaB?.recetas?.[clase]?.correr?.medios) return null;
+  // (lo horneado del diseño con otra firma: heroe_veraz.ts lo cambia por lo de este equipo, armarlo sería tiempo perdido del obrero)
+  if (base[0].atlas && !G.__pintorBMuerto) return null;
+  // el medio de verdad: el de siempre (el equipo ya pintado entero) o el del equipo que se está pintando, si va con esta misma carrera
+  let med = cuadrosFinos('correr', k + '~');
+  if (!(med && med.length === base.length && !med[0].atlas === !base[0].atlas)) med = null;
+  if (!med && claveDeListaB(base) === (k % 2 ? 'correr@' + k : 'correr/' + D8c[k / 2])) { const m = finosB('correr', k + '~'); if (m && m.length === base.length) med = m; }
+  if (med) {
+    vecinos(j, k);
+    const l48 = carrera48(j, k, base, med); if (l48) { G.__corridaFuente = 'real48'; return l48; }
+    const ar = armadoDe(base, med); if (ar) { G.__corridaFuente = 'armado48'; return ar; }
+    let p = pares24.get(med); if (!p || p.base !== base) { p = { base, l: base.flatMap((q, i) => [q, med![i]]) }; pares24.set(med, p); }
+    G.__corridaFuente = 'real24'; return p.l;
+  }
+  // (solo con la carrera entera de verdad: lo que el pintor va llenando todavía crece cuadro a cuadro)
+  const nR = G.__capaB.recetas[clase].correr.n ?? 12; if (base.length !== nR) { G.__corridaFuente = 'parcial'; return null; }
+  vecinos(j, k);
+  const ar = armadoDe(base, null); if (ar) { G.__corridaFuente = ar.length >= base.length * 4 ? 'armado48' : 'armado24'; return ar; }
+  G.__corridaFuente = 'base'; return null;
+}
+/** Los rumbos de al lado (45°) se arman de antemano, detrás de lo que se ve: al girar la palanca ya están. */
+function vecinos(j: Juego, k: number) {
+  const firma = (j as any).firma as string;
+  for (const kk of [(k + 2) % 16, (k + 14) % 16]) {
+    const b = kk % 2 ? finosB('correr', kk) : cuadrosDeFirma(firma, 'correr', D8c[kk / 2]) ?? cuadrosVivos('correr', D8c[kk / 2]);
+    if (!b || !b.length || b.length !== base0Len(j)) continue;
+    const m = claveDeListaB(b) === (kk % 2 ? 'correr@' + kk : 'correr/' + D8c[kk / 2]) ? finosB('correr', kk + '~') : null;
+    if (m && m.length === b.length && carrera48(j, kk, b, m)) continue;
+    armadoDe(b, m && m.length === b.length ? m : null, false);
+  }
+}
+const base0Len = (j: Juego) => G.__capaB?.recetas?.[j.heroe.d.clase]?.correr?.n ?? 12;
+/**
+ * Después de `veraz` (heroe_veraz.ts): si lo que va a salir corriendo es la carrera sola (12) de un rumbo de este equipo (la del rumbo
+ * pedido o la de al lado que veraz pone mientras se pinta), también va con sus medios y sus cuartos, de verdad o armados.
+ */
+export function corridaTrasVeraz(j: Juego, fs: Cuadro[]): Cuadro[] {
+  if (corridaVieja() || correrCorto() || fs.length !== base0Len(j)) return fs;
+  const c = claveDeListaB(fs); if (!c) return fs;
+  const k = c.startsWith('correr@') ? +c.slice(7) : c.startsWith('correr/') ? D8c.indexOf(c.slice(7)) * 2 : -1;
+  if (!(k >= 0) || Number.isNaN(k)) return fs;
+  const l = corridaB(j, k, fs); if (l) { G.__medios = l.length >= fs.length * 4 ? 4 : true; return l; }
+  return fs;
+}
+/** Hacia dónde quiere correr el héroe (0..15): el pintor del 3D pinta ese rumbo primero. */
+export function anotarCorrida(k: number) { if (!corridaVieja()) G.__corridaQuiere = { k: ((k % 16) + 16) % 16, t: performance.now() }; }
+if (typeof window !== 'undefined') G.__corridaArmada = () => ({ ...medC, msMedio: medC.armados ? medC.msArmar / medC.armados : 0, pendientes: pendientes.length, quiere: G.__corridaQuiere });
+
+// (pruebas, t3020) La carrera de verdad del rumbo k al lado de la armada solo con la carrera y la armada con el medio de verdad: una lámina.
+if (typeof window !== 'undefined') G.__corridaLab = async (k: number, desde = 0, cuantos = 16, esc = 3) => {
+  const j = G.__juego(), firma = j.firma, clase = j.heroe.d.clase, fid = fidDe(clase, firma);
+  const base = k % 2 ? finosB('correr', k) : cuadrosDeFirma(firma, 'correr', D8c[k / 2]) ?? cuadrosVivos('correr', D8c[k / 2]);
+  const med = cuadrosFinos('correr', k + '~') ?? finosB('correr', k + '~'), a = hechos.get(fid + '§' + k + '§a'), b = hechos.get(fid + '§' + k + '§b');
+  if (!base || !med || !a || !b) return null;
+  const n = base.length, un = (A: Cuadro, B: Cuadro, S: number, R: number) => new Promise<Cuadro>((ok) => armar(A, B, S, R, false, true, (q) => ok(q!)));
+  const real = base.flatMap((q, i) => [q, a[i], med[i], b[i]]), soloBase: Cuadro[] = [], conMed: Cuadro[] = [];
+  for (let i = 0; i < n; i++) { const B = base[(i + 1) % n]; soloBase.push(base[i], await un(base[i], B, 0.25, 4), await un(base[i], B, 0.5, 4), await un(base[i], B, 0.75, 4)); conMed.push(base[i], await un(base[i], med[i], 0.5, 3), med[i], await un(med[i], B, 0.5, 3)); }
+  const filas = [real, conMed, soloBase], W = Math.max(...real.map((q) => q.w)) + 8, H = Math.max(...real.map((q) => q.h)) + 8;
+  const cv = document.createElement('canvas'); cv.width = W * cuantos * esc; cv.height = H * 3 * esc; const g = cv.getContext('2d')!; g.imageSmoothingEnabled = false;
+  g.fillStyle = '#3a3630'; g.fillRect(0, 0, cv.width, cv.height);
+  const AX = Math.max(...real.map((q) => q.ax)) + 4, AY = Math.max(...real.map((q) => q.ay)) + 4;
+  filas.forEach((f, r) => { for (let c = 0; c < cuantos; c++) { const q = f[(desde + c) % f.length]; if (!q?.img) continue; g.drawImage(q.img, q.x, q.y, q.w, q.h, (c * W + AX - q.ax) * esc, (r * H + AY - q.ay) * esc, q.w * esc, q.h * esc); } });
+  return cv.toDataURL('image/png');
+};

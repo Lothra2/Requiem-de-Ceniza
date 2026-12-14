@@ -37,6 +37,8 @@ if (typeof window !== 'undefined') setInterval(() => {
   // (nadie pintando: ni el héroe, ni las poses, ni la carrera de 48)
   const ahora = performance.now(), quieto = (G.__pintorBOcioso ?? 30) * 1000;
   if (ahora - (G.__pintandoB ?? 0) < quieto || G.__posesB?.().ocupado || G.__carreraFina?.().ocupado) return;
+  // (la corrida, 14 dic: tampoco mientras falte pintar la carrera de 48 del equipo que se lleva; abrirla otra vez cuesta segundos. `__corridaVieja` lo de antes)
+  if (!G.__corridaVieja && G.__modoAnim === 'b' && (G.__carreraFina?.().cola ?? 0) > 0) return;
   if (ahora - ultimoUso > quieto) soltarMotorB();
 }, 5000);
 /** (teléfono) El lienzo que pinta el 3D nace en el documento del iframe: se copia a uno de la página (copia exacta) para poder soltar el iframe. */

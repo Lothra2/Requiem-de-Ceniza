@@ -27,9 +27,19 @@ export const cuadrosFinos = (acc: string, k: number | string): Cuadro[] | null =
   // (B, 4 dic) mientras se pinta el equipo nuevo, con esa acción ya entera del equipo nuevo sus medios cuadros también valen (el del rumbo /*sin huella*/
   // hacia donde mira se pinta temprano, con su carrera de 48); `__finosTarde` lo de antes, recién al terminar todo /*sin huella*/
   if (!(globalThis as any).__finosTarde && firmaFinos !== firmaVivos && firmaFinos === firmaActual && accListas.has(acc)) return finos.get(acc + '@' + k) ?? null; /*sin huella*/
+  // (B, 14 dic, la corrida con equipo recién puesto: el rumbo fino impar de la carrera vale apenas está pintado, como los ocho de siempre; /*sin huella*/
+  // los medios '~' no: se emparejan con su base en render/carrera_fina.ts, que mira que sean del mismo equipo. `__corridaVieja` lo de antes) /*sin huella*/
+  if (corridaNueva() && acc === 'correr' && typeof k === 'number' && k % 2 === 1 && firmaFinos === firmaActual && firmaActual !== 'base' && nuevosVivos) { const f = finos.get(acc + '@' + k); if (f && f.length) return f; } /*sin huella*/
   return firmaFinos === firmaVivos ? finos.get(acc + '@' + k) ?? null : null;
 };
 const DIRS = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
+const corridaNueva = () => (globalThis as any).__modoAnim === 'b' && !(globalThis as any).__corridaVieja; /*sin huella*/
+/** (B, la corrida) los finos del equipo que se está pintando aunque su acción no esté entera (render/carrera_fina.ts mira con qué base van) */ /*sin huella*/
+export const finosB = (acc: string, k: number | string): Cuadro[] | null => (firmaFinos === firmaActual && firmaActual !== 'base' ? finos.get(acc + '@' + k) ?? null : null); /*sin huella*/
+/** (B) de qué firma es cada cuadro pintado por el 3D y qué juego es cada lista (`correr/se`, `correr@3`...), para no emparejar equipos ni rumbos */ /*sin huella*/
+const firmaCuadroB = new WeakMap<object, string>(), claveListaB = new WeakMap<object, string>(); /*sin huella*/
+export const deFirmaB = (q: object | undefined | null) => (q ? firmaCuadroB.get(q) : undefined); /*sin huella*/
+export const claveDeListaB = (fs: object | undefined | null) => (fs ? claveListaB.get(fs) : undefined); /*sin huella*/
 let vivos: Map<string, Cuadro[]> | null = null;
 /** Lo nuevo que ya está listo: cada animación se cambia cuando está pintada en las 8 direcciones (antes se mezclaban). */
 let nuevosVivos: Map<string, Cuadro[]> | null = null;
@@ -218,6 +228,25 @@ function adelantarB<T extends { acc: string; dir: string; clave: string }>(tr: T
     const pr = -1000 + a * 100 + (t.acc === v.acc ? 0 : 1); if (pr < pm) { pm = pr; mejor = i; } } /*sin huella*/
   if (mejor !== ti) { const [x] = tr.splice(mejor, 1); tr.splice(ti, 0, x); } /*sin huella*/
 } /*sin huella*/
+/** (B, 14 dic, Rick en el iPhone: con equipo recién puesto la corrida "brinca a tirones, como si le faltaran poses") corriendo, el rumbo /*sin huella*/
+// hacia donde corre (y sus dos vecinos de 22,5°) va primero entero: su carrera, el medio cuadro y el cuarto y los tres cuartos del paso /*sin huella*/
+// (48 por zancada), antes que las demás acciones y rumbos. `__corridaQuiere` lo anota render/carrera_fina.ts; `__corridaVieja` lo de antes. /*sin huella*/
+function adelantarCorrida(tr: { acc: string; dir: string; g: number; medio?: boolean; clave: string }[], ti: number, R: Record<string, any>, clase: string, firma: string) { /*sin huella*/
+  const G = globalThis as any, q = G.__corridaQuiere as { k: number; t: number } | undefined; /*sin huella*/
+  if (!corridaNueva() || !q || performance.now() - q.t > 1500 || !R.correr?.medios || !G.__recetaCarrera) return; /*sin huella*/
+  const D = ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'], hecho = new Set(tr.slice(0, ti).map((t) => t.clave)); /*sin huella*/
+  for (const k of [q.k, (q.k + 1) % 16, (q.k + 15) % 16]) for (const c of [k % 2 ? 'correr@' + k : 'correr/' + D[k / 2], 'correr@' + k + '~', 'carrera@' + k + 'a', 'carrera@' + k + 'b']) { /*sin huella*/
+    if (hecho.has(c)) continue; /*sin huella*/
+    const car = c.startsWith('carrera@'), kk = car ? +c.slice(8, -1) : 0, parte = c.slice(-1); /*sin huella*/
+    if (car && G.__carreraYa?.(clase, firma, kk, parte)) continue; /*sin huella*/
+    const i = tr.findIndex((t, ii) => ii >= ti && t.clave === c); /*sin huella*/
+    if (i === ti) return; /*sin huella*/
+    if (i > ti) { const [x] = tr.splice(i, 1); tr.splice(ti, 0, x); return; } /*sin huella*/
+    if (!car) continue; /*sin huella*/
+    const rc = G.__recetaCarrera(clase, parte); if (!rc) continue; /*sin huella*/
+    Object.defineProperty(R, c, { value: rc, enumerable: false, configurable: true, writable: true }); tr.splice(ti, 0, { acc: c, dir: '@' + kk + parte, g: kk * 22.5, clave: c }); return; /*sin huella*/
+  } /*sin huella*/
+} /*sin huella*/
 async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, firma: string, clave: string, dirPref: string) {
   const R = (globalThis as any).__capaB?.recetas?.[clase] as Record<string, any> | undefined; if (!R) return;
   let w: any; try { w = await motorB(); } catch { if (yo === trabajo) progresoPintura = 1; return; } /*sin huella*/ // (sin el 3D se queda lo horneado, sin «Forjando» para siempre)
@@ -249,6 +278,7 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
   parcialesB.clear(); /*sin huella*/
   for (let ti = 0; ti < tr.length; ti++) {
     adelantarB(tr, ti); /*sin huella*/
+    adelantarCorrida(tr, ti, R, clase, firma); /*sin huella*/
     const t = tr[ti], rc = R[t.acc], n = rc.n ?? rc.cuadros.length, fs: Cuadro[] = [], cr: any[] = [];
     for (let i = 0; i < n; i++) {
       if (yo !== trabajo) return;
@@ -266,6 +296,7 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
       try { cr.push({ data: q.cv.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja }); } catch { /* sin crudo: no se guarda */ }
       if (q.rel && q.alt) { Object.assign(fs[fs.length - 1], { rel: q.rel, alt: q.alt }); const c0 = cr[cr.length - 1]; if (c0 && c0.w === q.w) try { c0.rel = q.rel.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer; c0.alt = q.alt.getContext('2d')!.getImageData(0, 0, q.w, q.h).data.buffer; } catch { /* nada */ } } /*sin huella*/ // (relieve del B: la luz avanzada)
     }
+    for (const q of fs) firmaCuadroB.set(q, firma); claveListaB.set(fs, t.clave); /*sin huella*/
     if (t.acc.startsWith('carrera@')) { (globalThis as any).__ponerCarrera?.(clase, firma, +t.acc.slice(8, -1), t.acc.slice(-1), fs); progresoPintura = (ti + 1) / tr.length; continue; } /*sin huella*/
     if (enTrozos()) { void escribirTrozo(clave, t.clave, cr); crudos[t.clave] = null as any; } else /*sin huella*/
     crudos[t.clave] = cr;

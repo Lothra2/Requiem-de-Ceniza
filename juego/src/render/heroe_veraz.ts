@@ -7,7 +7,7 @@
 // 3D se calienta al entrar al juego, así el primer rumbo sale en 1 a 2 s. `__heroeMienteB` vuelve a lo de antes.
 import type { Juego } from '../juego/mundo';
 import type { Cuadro } from '../motor/assets';
-import { cuadrosDeFirma, firmaVivosAhora, parcialB } from '../motor/pintor';
+import { cuadrosDeFirma, firmaVivosAhora, parcialB, deFirmaB } from '../motor/pintor';
 import { motorB, armarB, cuadroB } from '../motor/pintor_b';
 import { cuerpoDe, equipoDibujo } from '../juego/heroe';
 import { silueta } from './heroe_cuadros';
@@ -42,6 +42,8 @@ export function veraz(j: Juego, fs: Cuadro[], acc: string, dir: string): Cuadro[
   const q0 = fs[0];
   // ¿lo que va a salir ya es de esta firma? (cualquier rumbo: caminando escena.ts puede tomar el de al lado o el fino)
   const mio = (a: string) => { for (const d of D8) { const v = cuadrosDeFirma(firma, a, d); if (v && v.includes(q0)) return true; } return false; };
+  // (la corrida del B: el rumbo fino impar de este equipo también es suyo, render/carrera_fina.ts; `__corridaVieja` lo de antes)
+  if (!q0.atlas && !W_().__corridaVieja && deFirmaB(q0) === firma) { fuenteVeraz.ult = 'propio'; fuenteVeraz.n.propio++; return fs; }
   if (!q0.atlas && (mio(acc) || firmaVivosAhora() === firma)) { fuenteVeraz.ult = 'propio'; fuenteVeraz.n.propio++; return fs; }
   const v = cuadrosDeFirma(firma, acc, dir);
   if (v && v.length) { fuenteVeraz.ult = 'propio'; fuenteVeraz.n.propio++; return v; }

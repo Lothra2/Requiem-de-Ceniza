@@ -59,3 +59,13 @@ La cornamenta de ciervo, la capa de corteza con liquen, las bolsas grandes y los
 - Golpe: de parado sube y baja adelante, hacia el blanco, con el cristal por delante, y la mano corre al tercio de abajo (`desliza`).
 - Conjuro: el pecho gira hacia el blanco (`giroPecho` en hornear_b.cjs); el bastón sigue de pie en la otra mano.
 - Barba: dos trenzas finas a los lados con su atadura.
+
+## Vuelta 3 (14 dic)
+
+- Figura: cabeza 0,95, piernas 1,25, torso y brazos 1,1, figura 1,06 (antes se leía achaparrado, unas 5,5 cabezas).
+- Pelo y barba gris pardo (`b_dr_pelo` hasta `#aa9f90`); de espaldas 6 mechones angostos que se abren abajo, con sus huecos y la masa honda.
+- Manto: el grano de la piel (`tufos`: mechas cortas por toda la cara), mechas del borde más gruesas y la piel más clara que la túnica.
+- En el juego el bastón no lleva la media luna del tajo ni la estela blanca a lo largo del asta: solo una estela verde en el cristal
+  (`varaDruidaB` en render/tajos.ts y escena.ts, `__estelaDruViejo` lo de antes).
+- Fuera la receta vieja del druida de `poses_poder.json`: repintaba en vivo el golpe y el conjuro con el diseño viejo encima de lo horneado.
+- La cornamenta de los cascos de ciervo y alce del tamaño de la hoja (`__ciervoChico` la de antes).

@@ -801,7 +801,12 @@ function vestir(H, P, r) {
       cuenco(0.98, 0.5); banda(0.02, rb || 'cu_cuero_oscuro');
       for (const s2 of [1, -1]) { const b0 = cab.clone().add(V(s2 * 0.07, 0.11, -0.02));
         const tramo = (p0, dir, L, r0) => { const e = dir.clone().normalize(); piezaEje(H, 'Head', cil(r0, r0 * 0.55, L, 5), 'cu_cuerno', p0.clone().addScaledVector(e, L / 2), e); return p0.clone().addScaledVector(e, L); };
-        const p1 = tramo(b0, V(s2 * 0.5, 1, -0.25), 0.11, 0.012), p2 = tramo(p1, V(s2 * 0.8, 0.9, -0.3), 0.1, 0.009); tramo(p2, V(s2 * 0.2, 1, 0.1), 0.07, 0.006); tramo(p1, V(0, 1, 0.5), 0.07, 0.007); }
+        if (window.__ciervoChico || !H.cu.presentacion) { const p1 = tramo(b0, V(s2 * 0.5, 1, -0.25), 0.11, 0.012), p2 = tramo(p1, V(s2 * 0.8, 0.9, -0.3), 0.1, 0.009); tramo(p2, V(s2 * 0.2, 1, 0.1), 0.07, 0.006); tramo(p1, V(0, 1, 0.5), 0.07, 0.007); }
+        else { // (14 dic) la cornamenta de los cascos de ciervo y alce, del tamaño de la hoja del druida: la vara que abre hacia afuera y atrás en
+          // tres tramos gruesos y cuatro puntas que suben (a escala del juego se leía como dos palitos). `__ciervoChico` la de antes
+          const p1 = tramo(b0, V(s2 * 0.75, 0.75, -0.2), 0.13, 0.024), p2 = tramo(p1, V(s2 * 0.85, 0.75, -0.35), 0.13, 0.018), p3 = tramo(p2, V(s2 * 0.45, 1, -0.2), 0.13, 0.013);
+          tramo(p3, V(s2 * 0.1, 1, 0.15), 0.08, 0.009); tramo(p1, V(s2 * 0.15, 1, 0.45), 0.11, 0.013); tramo(p2, V(s2 * 0.2, 1, 0.35), 0.12, 0.011); tramo(p3, V(s2 * 0.9, 0.6, -0.2), 0.08, 0.008);
+          pieza(H, 'Head', esfera(0.03, 1, 0.8, 1, 8), 'cu_cuerno', b0, [0, 0, 0], [1, 1, 1], -0.05); } }
     } else if (ca.tipo === 'capucha') {
       // (E3) la del verdugo con pliegues y caída: la capucha ondula en tablas que se abren hacia abajo y una esclavina larga con
       // pliegues hondos le cae sobre los hombros (antes una cúpula lisa). `__capuchaLisa` vuelve a la de antes.
@@ -1102,6 +1107,11 @@ function mantoCorto(H, P, mc) {
   if (mc.mechas) for (let k = 0; k < mc.mechas; k++) { const q = (k + rr() * 0.8) / mc.mechas, a = abre1 + (TAU - 2 * abre1) * q, u = Math.round(q * NS), [rad, y] = perfil(1), esp = Math.pow(Math.max(0, -Math.cos(a)), 3);
     const r2 = rad * (1 + 0.12 * Math.abs(Math.sin(a))), yb = y - (0.06 * (mc.punta ?? 1) * esp + 0.015) * L - (L - 1) * 0.12 - dien[u], Lh = (mc.mechaL ?? 0.03) + rr() * (mc.mechaL ?? 0.04);
     piezaEje(H, 'spine_03', cono(mc.mechaR ?? (0.02 + rr() * 0.008), Lh, 4), mc.mat, V(Math.sin(a) * r2 * 1.01, yb - Lh * 0.3, Math.cos(a) * r2 * 0.67 - 0.02 - 0.025 * esp), V(Math.sin(a) * 0.25, -1, Math.cos(a) * 0.2), null, -0.1 + rr() * 0.2); }
+  // (druida B12, vuelta 3) `tufos`: el grano de la piel, mechas cortas por toda la cara del manto que caen (la superficie lisa se leía como
+  // fieltro); alternan el tono y apuntan abajo y afuera
+  if (mc.tufos && !window.__druidaV2) for (let k = 0; k < mc.tufos; k++) { const t = 0.15 + rr() * 0.8, q = rr(), ab = abre0 + (abre1 - abre0) * t, a = ab + (TAU - 2 * ab) * q, [rad, y0] = perfil(t), esp = Math.pow(Math.max(0, -Math.cos(a)), 3);
+    const r2 = rad * (1 + 0.12 * Math.abs(Math.sin(a)) * t * t) + 0.006, yy = y0 - (0.06 * (mc.punta ?? 1) * esp + 0.015) * t * L - (L - 1) * 0.12 * t, Lt = 0.05 + rr() * 0.04;
+    piezaEje(H, 'spine_03', cono(0.008 + rr() * 0.004, Lt, 3), mc.mat, V(Math.sin(a) * r2, yy - Lt * 0.3, Math.cos(a) * r2 * 0.67 - 0.02 - 0.025 * esp * t), V(Math.sin(a) * 0.35, -1, Math.cos(a) * 0.3), null, (k % 3 === 0 ? 0.04 : k % 3 === 1 ? -0.22 : -0.1)); }
   if (mc.gorguera) for (let k = 0; k < mc.gorguera; k++) { const q = (k + rr() * 0.6) / mc.gorguera, a = abre0 + 0.15 + (TAU - 2 * abre0 - 0.3) * q, [rad, y] = perfil(mc.gorgueraT ?? 0.22), Lg = (mc.gorgueraL ?? 0.06) + rr() * 0.04;
     piezaEje(H, 'spine_03', cono(0.022 + rr() * 0.01, Lg, 4), mc.mat, V(Math.sin(a) * rad * 0.98, y + 0.012, Math.cos(a) * rad * 0.66 - 0.02), V(Math.sin(a) * 0.9, 0.55, Math.cos(a) * 0.6), null, 0.02 + rr() * 0.16); }
   // el cuello alto: se abre hacia arriba y hacia afuera, más alto atrás y a los lados que adelante (la cara a la vista)
@@ -1210,7 +1220,7 @@ function peloDruida(H, pelo) {
   const rr = rnd(53), C = V(0, 1.69, 0.0), casco = !!H.eq.cabeza && H.eq.cabeza.tipo === 'casco';
   const cinta = (hb, pts, w0, tono, aplasta = 0.55, perfil = (t) => (t < 0.12 ? 0.7 + 2.5 * t : Math.pow(Math.max(0, 1 - (t - 0.12) / 0.88), 0.6)) + 0.06) =>
     pieza(H, hb, cintaCurva(pts, w0, perfil, aplasta, C, 16, 6), pelo, V(0, 0, 0), [0, 0, 0], [1, 1, 1], tono);
-  pieza(H, 'Head', casquete(1, 0.6, 16), pelo, V(0, 1.692, -0.012), [-0.85, 0, 0], [0.127, 0.142, 0.139], -0.24); // la masa honda
+  pieza(H, 'Head', casquete(1, 0.6, 16), pelo, V(0, 1.692, -0.012), [-0.85, 0, 0], [0.127, 0.142, 0.139], window.__druidaV2 ? -0.24 : -0.55); // la masa honda (vuelta 3: más honda, los huecos se leen)
   // peinado hacia atrás: cada mechón sigue el cráneo (puntos sobre la esfera de la cabeza, apenas afuera), de la frente a la nuca
   const sob = (x, th, k = 1) => { const cx = Math.sqrt(Math.max(0, 1 - x * x)); return V(x * 0.136 * k, 1.692 + Math.cos(th) * 0.148 * k * cx, -0.012 + Math.sin(th) * 0.146 * k * cx); };
   if (!casco) pieza(H, 'Head', casquete(1, 0.4, 16), pelo, V(0, 1.692, -0.01), [-0.5, 0, 0], [0.128, 0.141, 0.138], -0.34); // lo hondo de arriba, bajo los mechones (sin la coronilla pelada; echado atrás: la frente a la vista)
@@ -1218,10 +1228,12 @@ function peloDruida(H, pelo) {
     cinta('Head', [sob(x, 0.62), sob(x * 1.02, 0.4), sob(x * 1.04, -0.3), sob(x * 1.05, -1.1), sob(x * 1.02, -1.75, 1.03)], 0.04, (k % 3 === 0 ? -0.1 : 0.05) + (rr() - 0.5) * 0.05, 0.7, (t) => 0.9 - 0.35 * t); }
   // (vuelta 2) atrás, la melena en 4 mechones desparejos (ancho, largo y tono distintos) con su hueco oscuro entre uno y otro; antes 11
   // estrías de peine iguales que de espaldas se leían como un casco
-  for (const [an, L, w, tn] of [[-1.05, 0.25, 0.062, 0.12], [-0.3, 0.33, 0.075, -0.04], [0.42, 0.29, 0.068, 0.08], [1.1, 0.21, 0.055, -0.1]]) { const sa = Math.sin(an), ca = Math.cos(an);
-    const pts = [V(sa * 0.105, 1.72, -ca * 0.115), V(sa * 0.125, 1.64, -ca * 0.138 - 0.01), V(sa * 0.13, 1.58, -ca * 0.135 - 0.04), V(sa * 0.14, 1.6 - L * 0.5, -ca * 0.12 - 0.075), V(sa * 0.15 + an * 0.01, 1.6 - L, -ca * 0.1 - 0.095)];
+  const MCH = window.__druidaV2 ? [[-1.05, 0.25, 0.062, 0.12], [-0.3, 0.33, 0.075, -0.04], [0.42, 0.29, 0.068, 0.08], [1.1, 0.21, 0.055, -0.1]] // (vuelta 3) 6 mechones más angostos con su hueco (antes 4 anchos que se tocaban: un saco liso)
+    : [[-1.2, 0.22, 0.026, 0.06], [-0.68, 0.3, 0.03, -0.04], [-0.15, 0.34, 0.031, 0.08], [0.36, 0.3, 0.029, -0.08], [0.84, 0.26, 0.028, 0.04], [1.3, 0.19, 0.024, -0.06]];
+  for (const [an, L, w, tn] of MCH) { const sa = Math.sin(an), ca = Math.cos(an), ab = window.__druidaV2 ? 1 : 1.25; // (las puntas se abren)
+    const pts = [V(sa * 0.105, 1.72, -ca * 0.115), V(sa * 0.125, 1.64, -ca * 0.138 - 0.01), V(sa * 0.13, 1.58, -ca * 0.135 - 0.04), V(sa * 0.14 * (1 + (ab - 1) * 0.5), 1.6 - L * 0.5, -ca * 0.12 - 0.075), V(sa * 0.15 * ab + an * 0.01, 1.6 - L, -ca * 0.1 - 0.095)];
     cinta('Head', pts, w, tn, 0.45); cinta('Head', pts.slice(2).map((v) => v.clone().add(V(0, 0, -0.004))), w * 0.45, tn + 0.16, 0.4); }
-  for (const an of [-0.68, 0.06, 0.78]) { const sa = Math.sin(an), ca = Math.cos(an); cinta('Head', [V(sa * 0.11, 1.66, -ca * 0.125), V(sa * 0.13, 1.56, -ca * 0.128 - 0.035), V(sa * 0.135, 1.44, -ca * 0.11 - 0.07)], 0.03, -0.45, 0.45); } // los huecos
+  for (const an of window.__druidaV2 ? [-0.68, 0.06, 0.78] : [-0.95, -0.42, 0.1, 0.6, 1.08]) { const sa = Math.sin(an), ca = Math.cos(an); cinta('Head', [V(sa * 0.11, 1.66, -ca * 0.125), V(sa * 0.13, 1.56, -ca * 0.128 - 0.035), V(sa * 0.135, 1.44, -ca * 0.11 - 0.07)], 0.03, -0.45, 0.45); } // los huecos
   pieza(H, 'neck_01', toro(0.075, 0.022, 14, Math.PI), pelo, V(0, 1.52, -0.05), [Math.PI / 2, 0, Math.PI], [1.1, 1, 0.8], -0.6); // la sombra de la nuca
 }
 /** (druida B12) La barba larga gris de la hoja: mechones desde la quijada hasta el pecho, el bigote que cae a los lados de la boca y la trenza

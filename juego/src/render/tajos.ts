@@ -125,7 +125,10 @@ function mediaLuna(est: EstTajo, pts: { cx: number; cy: number; an: number; r: n
 }
 
 /** Si el héroe pega cuerpo a cuerpo con estilo propio (entonces no va la estela fina de siempre). */
-export function tajoAplica(j: Juego): boolean { if (!tajosVivos()) return false; const h = j.heroe, id = h.habActual, hb = HABS.get(id); if (formaJ(j)) return true; if (h.c.distancia && (id === 'ataque' || !hb)) return false;
+/** (druida B, 14 dic) el bastón del druida en el modo B no pega como hoja: sin media luna de tajo y con la estela solo en el cristal, verde
+ *  (escena.ts). La media luna blanca a lo largo del asta se leía como una hoja de lanza y tapaba el cristal. `__estelaDruViejo` lo de antes */
+export const varaDruidaB = (j: Juego): boolean => !(window as any).__estelaDruViejo && (window as any).__modoAnim === 'b' && j.heroe.d.clase === 'druida' && j.heroe.c.tipoArma === 'baculo' && !formaJ(j);
+export function tajoAplica(j: Juego): boolean { if (!tajosVivos()) return false; const h = j.heroe, id = h.habActual, hb = HABS.get(id); if (formaJ(j)) return true; if (varaDruidaB(j)) return false; if (h.c.distancia && (id === 'ataque' || !hb)) return false;
   // (el golpe de puño del monje sin poder sigue con sus líneas de velocidad de siempre)
   if (id === 'ataque' && h.d.clase === 'monje') return false; return !!(TAJO[id] ?? (hb && hb.tipo === 'golpe')) || ((h as any).torbellino > 0); }
 /** El golpe cuerpo a cuerpo del héroe con un poder (o con el arma). Devuelve false si no le toca (sigue la estela de siempre). */

@@ -42,7 +42,7 @@ import { ambienteSuelo, ambienteAire, ambienteCfg } from './ambiente';
 import { seguirPoderes, itemsPoderes, dibujarArcos, dibujarCombustion, poderesVivos, sinHorneado } from './poderes_vivos';
 import { seguirPresencias, itemsPresencias, presenciasVivas, alfaInvocado, aroInvocado, rimHeroe, tieneEstilo } from './presencias';
 import { vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FORMA, type Forma } from './formas';
-import { tajoHeroe, torbellinoAro, tajoAplica } from './tajos';
+import { tajoHeroe, torbellinoAro, tajoAplica, varaDruidaB } from './tajos';
 import { itemsReglas } from './reglas_mundo';
 import { itemsFamilias } from './familias_mundo';
 import { itemsFirmas } from './firmas_mundo';
@@ -1162,12 +1162,13 @@ function estelaArma(j: Juego, e: Ent, q: Cuadro, px: number, py: number, esc: nu
     const puno = l < 9;
     if (puno) { const [vx, vy] = DIR_VEC[e.dir] ?? [0, 1], ux = (vx - vy) * 0.71, uy = (vx + vy) * 0.355, n = Math.hypot(ux, uy) || 1; x1 = x0 + (ux / n) * 6; y1 = y0 + (uy / n) * 6; x0 -= (ux / n) * 14; y0 -= (uy / n) * 14; }
     (st as any).puno = puno;
+    if (e.tipo === 'heroe' && varaDruidaB(j)) { x0 = x1 - (x1 - x0) * 0.16; y0 = y1 - (y1 - y0) * 0.16; } // (druida B) solo el cristal barre
     const k = `${h[0]},${h[1]},${h[2]},${h[3]}`;
     if (e.t < 0.05 && st.atq !== Math.floor(tiempo * 4)) { st.s.length = 0; st.atq = Math.floor(tiempo * 4); }
     if (k !== st.ult) { st.ult = k; st.s.push([x0, y0, x1, y1, tiempo]); if (st.s.length > 7) st.s.shift(); }
   }
   // con arma viva el arco es de su materia: cuerpo del color del elemento, más espeso, y el filo de su color caliente
-  const viva = e.tipo === 'heroe' && j.heroe.c.vivo ? estiloEstela(j.heroe.c.vivo) : null;
+  const viva = e.tipo === 'heroe' && j.heroe.c.vivo ? estiloEstela(j.heroe.c.vivo) : e.tipo === 'heroe' && varaDruidaB(j) ? { cuerpo: '70,200,90', filo: '200,255,200', centro: '150,255,150', k: 0.8 } : null; // (druida B) la estela del cristal, verde
   // (el arma que luce: la de rareza y nivel altos deja una estela más larga, más viva y del color de su rareza, render/peso_poder.ts)
   const lujo = e.tipo === 'heroe' ? lujoArma(j) : null;
   const DUR = (viva ? 0.24 : 0.2) * (1 + 0.5 * (lujo?.k ?? 0)), rgb = viva?.cuerpo ?? (e.tipo === 'heroe' ? lujo && lujo.k > 0.15 ? lujo.rgb : '235,240,255' : '255,214,190'), filo = viva?.filo ?? '255,255,255', kv = (viva ? viva.k : 1) * (1 + 0.6 * (lujo?.k ?? 0));

@@ -14,9 +14,12 @@ for id_ in sys.argv[1:]:
     meta = json.load(open(os.path.join(CUADROS, id_, 'meta.json'))); g = meta['grupo']
     # fuera lo de antes de este cuerpo
     for k in [k for k in man['atlas'] if k.startswith(f'b_{id_}_') and k[len(f'b_{id_}_'):].isdigit()]:
-        os.remove(os.path.join(SAL, man['atlas'][k][0])); del man['atlas'][k]
+        if os.path.exists(os.path.join(SAL, man['atlas'][k][0])): os.remove(os.path.join(SAL, man['atlas'][k][0]))  # (tras juntar ramas el manifiesto puede nombrar atlas que ya no están)
+        del man['atlas'][k]
         for suf in ('_n', '_h'):
-            if k + suf in man['rel']: os.remove(os.path.join(SAL, man['rel'][k + suf][0])); del man['rel'][k + suf]
+            if k + suf in man['rel']:
+                if os.path.exists(os.path.join(SAL, man['rel'][k + suf][0])): os.remove(os.path.join(SAL, man['rel'][k + suf][0]))
+                del man['rel'][k + suf]
     for gg in ('h', 'm'):
         for k in [k for k in man[gg] if k.startswith(id_ + '/')]: del man[gg][k]
     items = [(acc, d, i, c) for acc, dirs in meta['acc'].items() for d, frs in dirs.items() for i, c in enumerate(frs)]

@@ -460,14 +460,14 @@
    "peloSi": "cu_pelo_castano",
    "piel": "b_dr_piel",
    "pielSi": "cu_piel",
-   "cabeza": 1.08,
-   "escala": 1.04,
-   "torso": 1.05,
+   "cabeza": 0.95,
+   "escala": 1.06,
+   "torso": 1.1,
    "piernas": [
-    1.1,
-    1.1
+    1.25,
+    1.25
    ],
-   "brazos": 1.05
+   "brazos": 1.1
   },
   "peinado": "druida",
   "peinadoSi": "largo",
@@ -516,14 +516,15 @@
    "hondo": 0.12,
    "hebras": 0,
    "pelaje": 0.08,
-   "mechas": 110,
+   "mechas": 130,
    "gorguera": 40,
    "ancho": 1.1,
    "semilla": 29,
-   "mechaR": 0.009,
-   "mechaL": 0.035,
+   "mechaR": 0.013,
+   "mechaL": 0.05,
    "gorgueraT": 0.12,
-   "gorgueraL": 0.05
+   "gorgueraL": 0.05,
+   "tufos": 220
   },
   "cinturon": {
    "ancho": true,

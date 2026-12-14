@@ -209,7 +209,8 @@ function cuadroNegro(q: Cuadro): boolean {
   if (q.atlas || !q.img) return false;
   let v = esNegro.get(q); if (v !== undefined) return v;
   const D = datos(q.img, q.x, q.y, q.w, q.h); v = false;
-  if (D) { let n = 0, s = 0; for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 128) { n++; s += D[i] * 0.3 + D[i + 1] * 0.59 + D[i + 2] * 0.11; } v = n > 40 && s / n < 9; }
+  // (14 dic: también el cuadro vacío, el de un lienzo que Safari no pudo crear por su tope de memoria: sale transparente)
+  if (D) { let n = 0, s = 0; for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 128) { n++; s += D[i] * 0.3 + D[i + 1] * 0.59 + D[i + 2] * 0.11; } v = (n > 40 && s / n < 9) || (n < 12 && q.w * q.h > 600); }
   esNegro.set(q, v);
   if (v) { heroeNegro.cuadros++; if (!negroAnotado) { negroAnotado = true; try { const a = JSON.parse(localStorage.getItem('marca.fallos') ?? '[]'); a.push({ f: new Date().toISOString(), donde: 'heroe_negro', m: `cuadro pintado negro ${q.w}x${q.h} (${q.img.constructor?.name})`, zona: (W_().__juego?.()?.zona?.id) ?? '' }); localStorage.setItem('marca.fallos', JSON.stringify(a.slice(-12))); } catch { /* nada */ } } }
   return v;

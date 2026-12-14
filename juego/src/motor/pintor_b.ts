@@ -109,7 +109,7 @@ export function armarB(w: any, clase: string, cuerpo: any, equipo: any) {
 /** Un cuadro de una receta en un rumbo (grados del B); `medio` toma el medio cuadro del paso fino. */
 export function cuadroB(w: any, receta: any, i: number, dir: string, grados: number, medio = false): { cv: HTMLCanvasElement | null; rel: HTMLCanvasElement | null; alt: HTMLCanvasElement | null; w: number; h: number; ax: number; ay: number; hoja: number[] | null } {
   const k = medio && receta.medios ? receta.n + i : i;
-  const pd = { ...receta, cuadros: [receta.cuadros[k]], sangre: receta.sangre ? [receta.sangre[k]] : null, tensa: receta.tensa ? [receta.tensa[k]] : null, est: receta.est ? [receta.est[k]] : undefined, agarre: receta.agarre && !(globalThis as any).__agarreRecetaViejo ? [receta.agarre[k]] : undefined, medios: 0, rumbos: { [dir]: grados }, lienzo: true, uCuadro: receta.n > 1 ? i / (receta.n - 1) : 0, colorViejo: !!(globalThis as any).__colorViejo, relieve: !(globalThis as any).__bSinRelieve, contornoDuro: !!(globalThis as any).__contornoDuro }; // (color) __colorViejo vuelve a la pasada de color de antes
+  const pd = { ...receta, cuadros: [receta.cuadros[k]], sangre: receta.sangre ? [receta.sangre[k]] : null, tensa: receta.tensa ? [receta.tensa[k]] : null, est: receta.est ? [receta.est[k]] : undefined, agarre: receta.agarre && !(globalThis as any).__agarreRecetaViejo ? [receta.agarre[k]] : undefined, medios: 0, rumbos: { [dir]: grados }, lienzo: true, uCuadro: receta.n > 1 ? i / (receta.n - 1) : 0, colorViejo: !!(globalThis as any).__colorViejo, relieve: !(globalThis as any).__bSinRelieve && !(memoriaJusta() && !(globalThis as any).__relieveTel), contornoDuro: !!(globalThis as any).__contornoDuro }; // (color) __colorViejo vuelve a la pasada de color de antes
   usar();
   if (w !== ifr?.contentWindow) throw new Error('el pintor del B se soltó'); // (teléfono: la página se soltó por ociosa; quien llama vuelve a pedir)
   const r = w.__cuadros(pd)[0];
@@ -118,6 +118,10 @@ export function cuadroB(w: any, receta: any, i: number, dir: string, grados: num
   if (r && memoriaJusta()) { r.cv = adoptar(r.cv); r.cvRel = adoptar(r.cvRel); r.cvAlt = adoptar(r.cvAlt); if (r.hoja) r.hoja = Array.from(r.hoja as number[]); }
   // (relieve: la normal y el alto de cada punto, para que la luz avanzada le pegue al héroe pintado en vivo como a lo horneado;
   // `__bSinRelieve` lo apaga)
+  // (14 dic 2026, Rick en el iPhone: el héroe con equipo todo negro. En el teléfono los relieves de los atlas nunca bajan (el tope de
+  // memoria), así que la luz avanzada solo reiluminaba al héroe, y cada cuadro pintado guardaba tres lienzos: color, relieve y alto.
+  // Safari tiene un tope de memoria de lienzos; pasado, los lienzos nuevos salen vacíos o negros. Ahora en el teléfono el héroe se
+  // pinta sin relieve: un tercio de los lienzos y la luz de siempre, como todo lo demás. `__relieveTel` lo de antes)
   return { cv: r?.cv ?? null, rel: r?.cvRel ?? null, alt: r?.cvAlt ?? null, w: r?.w ?? 0, h: r?.h ?? 0, ax: r?.ax ?? 0, ay: r?.ay ?? 0, hoja: r?.hoja ?? null };
 }
 /** Los rumbos del B en grados (los mismos de hornear_b.cjs). */

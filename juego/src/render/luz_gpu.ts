@@ -5,7 +5,8 @@
 // trae relieve borra lo de abajo (queda sin reiluminar). Al terminar el mundo, un pase de WebGL toma la imagen, el
 // relieve y la altura y, con las luces de la zona (las mismas fogatas y antorchas de luces.ts), aclara lo que mira a
 // cada fuego y oscurece lo que le da la espalda. Después suma un resplandor (bloom) de lo que brilla.
-import { relDe, bajandoAlgo, relBajando } from '../motor/assets';
+import { relDe, bajandoAlgo, relBajando, memoriaRel } from '../motor/assets';
+import { memoriaJusta } from '../motor/memoria_tactil';
 import { lienzoTrabajo } from '../motor/lienzos';
 import type { Cuadro } from '../motor/assets';
 
@@ -179,6 +180,9 @@ export interface LuzLab { x: number; y: number; h: number; r: number; c: [number
 export function aplicarLuzGPU(c: CanvasRenderingContext2D, luces: LuzLab[], tr: DOMMatrix): boolean {
   activo = false;
   if (!lab.on || !relCv) return false;
+  // (14 dic 2026, teléfono: sin un solo relieve cargado el pase no reilumina nada, solo era una pasada de pantalla entera por cuadro y
+  // dejaba al héroe pintado en vivo como lo único distinto. Va la luz de siempre. `__relieveTel` lo de antes)
+  if (memoriaJusta() && memoriaRel() === 0 && !(window as any).__relieveTel) return false;
   vigilar(); if (!lab.on) return false;
   const t0 = performance.now();
   if (!iniciar()) return false;

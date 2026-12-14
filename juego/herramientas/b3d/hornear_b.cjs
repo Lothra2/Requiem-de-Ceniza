@@ -808,6 +808,65 @@ function entreReceta(a, b, f) {
   if (typeof a[0] === 'string') return [a[0], a[1] + (b[1] - a[1]) * f];
   return [a[0].map((c, ci) => [c[0], c[1] + (b[0][ci][1] - c[1]) * f, c[2]]), a[1]];
 }
+// ------------------------------------------------------------------ (vigilia B, 14 dic 2026) el héroe de la vigilia
+// Rick en el iPhone: en la pantalla de elegir héroe la arcanista "tiene solo dos frames, se ve MUY chimbo". La vigilia del B tomaba unos cuadros
+// del reposo de cerca (muneco26/muneco14, 8 cuadros). VIGILIA_B=1 hornea solo eso, hacia la fogata ('so'), en su propia acción:
+//   munecoV<z>  el reposo vivo: 48 cuadros (4 s a 12 por segundo) del clip de reposo de la clase, con el peso que pasa de un pie al otro, la
+//               cabeza que se ladea al revés, una mirada a un lado y una inspiración más honda encima (`est`)
+//   munecoVg<z> el gesto de la clase: 32 cuadros (2,7 s) del gesto del B (GESTO_HEROE), que sale del primer cuadro del reposo y vuelve a él
+//               (el porte del gesto se mezcla con el del reposo en las puntas: no salta)
+//   munecoVc14  la carta: el reposo vivo a 1,4 en 24 cuadros
+// <z> es el zoom por diez (VIG_Z=2.6,2 por omisión: el teléfono y el PC de 720 van a 2,6, el de 1080 a 2). Se empaca aparte
+// (empacar_vigilia.py): los atlas del mundo no se tocan.
+const VIG_N = +(process.env.VIG_N || 48), VIG_NG = +(process.env.VIG_NG || 32), VIG_NC = +(process.env.VIG_NC || 24);
+const VIG_Z = (process.env.VIG_Z || '2.6,2').split(',').map(Number);
+/** La capa viva del reposo (grados, suma al porte de la clase) en u de 0 a 1 (vuelve a 0 en 1: el bucle empalma). */
+function vidaReposo(u, k = 1) {
+  const S = Math.sin, PI2 = Math.PI * 2, bump = (a, b) => (u <= a || u >= b ? 0 : Math.pow(Math.sin(Math.PI * (u - a) / (b - a)), 2));
+  const peso = S(PI2 * u), mira = bump(0.3, 0.72);
+  return { inclina: 2.4 * peso * k, ladeoCab: -2.2 * peso * k, mira: -24 * mira * k, cabeza: 3.5 * bump(0.38, 0.66) * k, pecho: -1.6 * bump(0.02, 0.3) * k, hombros: 1.8 * bump(0.02, 0.3) * k, ladeo: 2 * peso * k };
+}
+/** Lo que cada clase le suma a su gesto en la vigilia (porte por cuadro, u de 0 a 1): más grande y con intención que el gesto del mundo. */
+const env = (u, a, b, c, d) => (u <= a || u >= d ? 0 : u < b ? suave((u - a) / (b - a)) : u <= c ? 1 : 1 - suave((u - c) / (d - c)));
+const GESTO_VIG = {
+  // la arcanista alza la mano libre a la altura de la cara, la mira (ahí nace la luz arcana, ui/vigilia.ts) y la suelta hacia adelante
+  arcanista: (u) => { const alza = env(u, 0.1, 0.32, 0.62, 0.8), suelta = env(u, 0.6, 0.7, 0.76, 0.92), late = Math.sin(u * Math.PI * 9) * env(u, 0.32, 0.4, 0.58, 0.64);
+    return { apunta: { upperarm_l: [0.5, 0.05 + 0.25 * suelta, 0.86, 0.85 * Math.max(alza, suelta)], lowerarm_l: [0.05 + 0.4 * suelta, 0.85 - 0.6 * suelta + 0.06 * late, 0.5 + 0.4 * suelta, 0.9 * Math.max(alza, suelta)] }, cabeza: 7 * alza - 4 * suelta, mira: 14 * alza, pecho: -3 * alza + 4 * suelta }; },
+};
+const sumaPorte = (a, b) => { const o = { ...(a || {}) }; for (const [k, v] of Object.entries(b || {})) if (typeof v === 'number') o[k] = (o[k] || 0) + v; return o; };
+async function vigiliaRecetas(p, e, durs) {
+  const mov = movDe(e), R0 = reposoDe(e), D = durs[R0] || 2.5, L = Math.max(1, Math.floor(4.4 / D));
+  const reposo = (n) => {
+    const base = estDe(e, 'quieto', n), ag = agarreDe(e, 'quieto', n);
+    return { cuadros: Array.from({ length: n }, (_, i) => [R0, (D * L * i / n) % D]), n, est: Array.from({ length: n }, (_, i) => { const u = i / n, b = base?.[i] || {}; return { ...b, u, porte: sumaPorte(b.porte, vidaReposo(u)) }; }), agarre: ag || undefined, acc: 'quieto' };
+  };
+  const gesto = async (n) => {
+    const lista = await cuadrosDe(p, e, 'gesto', n, durs), base = estDe(e, 'gesto', n), ag = agarreDe(e, 'gesto', n);
+    // el porte del reposo menos el del gesto, entero en las puntas y nada en el medio (las puntas son el reposo)
+    const pt = mov.porte || {}, Q = { ...(pt['*'] || {}), ...(pt.quieto || {}) }, G = { ...(pt['*'] || {}), ...(pt.gesto || {}) }, dif = {};
+    for (const k of new Set([...Object.keys(Q), ...Object.keys(G)])) { const d = (Q[k] || 0) - (G[k] || 0); if (typeof d === 'number' && d && !['giro', 'giroPecho', 'guardia'].includes(k)) dif[k] = d; }
+    const m = Math.min(6, n >> 2), w = (i) => Math.max(i < m ? 1 - suave((i + 0.5) / m) : 0, i > n - 1 - m ? 1 - suave((n - 1 - i + 0.5) / m) : 0);
+    const agQ = agarreDe(e, 'quieto', 1)?.[0];
+    return { cuadros: lista, n, est: Array.from({ length: n }, (_, i) => { const b = base?.[i] || {}; const u = i / Math.max(1, n - 1), xv = !process.env.GESTO_VIG_CLIP && GESTO_VIG[e.id] ? GESTO_VIG[e.id](u) : {}, { apunta, ...xn } = xv; const po = sumaPorte(sumaPorte(b.porte, Object.fromEntries(Object.entries(dif).map(([k, v]) => [k, v * w(i)]))), xn); if (apunta) po.apunta = apunta; return { ...b, u, porte: po }; }), agarre: ag ? ag.map((x, i) => (agQ != null ? x + (agQ - x) * w(i) : x)) : undefined, acc: 'gesto' };
+  };
+  return { reposo, gesto };
+}
+async function vigiliaB(p, e, meta, dir, metaF, durs) {
+  const mov = movDe(e), cu = e.def.cuerpo || {}, alto = cu.alto ?? 1, rv = await vigiliaRecetas(p, e, durs);
+  const trabajos = [];
+  for (const z of VIG_Z) { const s = String(Math.round(z * 10)); trabajos.push(['munecoV' + s, z, rv.reposo(VIG_N)], ['munecoVg' + s, z, await rv.gesto(VIG_NG)]); }
+  trabajos.push(['munecoVc14', 1.4, rv.reposo(VIG_NC)]);
+  for (const [acc, z, rc] of trabajos) {
+    if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
+    const tam = Math.ceil(220 * z * Math.max(1, alto) / 2) * 2;
+    const pd = { cuadros: rc.cuadros, rumbos: { so: RUMBO.so }, porte: mov.porte, acc: rc.acc, escala: ESCALA_HEROE, tam, ss: 3, zoom: z, cabeza: CAB(e), est: rc.est, agarre: rc.agarre, relieve: false, medirManoL: true };
+    const res = await p.evaluate((pd) => window.__cuadros(pd), pd);
+    const fr = { so: [] }; res.forEach((c, k) => { const f = `${acc}_so_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); fr.so.push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
+    meta.acc[acc] = fr; meta.recetas = meta.recetas || {};
+    const { medirManoL, ...rec } = pd; meta.recetas[acc] = { ...rec, n: rc.cuadros.length, manoL: res.map((c) => c.manoL ?? null) };
+    fs.writeFileSync(metaF, JSON.stringify(meta)); console.log('  ', e.id, acc, res.length, 'cuadros');
+  }
+}
 async function correr48(p, e, meta, dir, metaF, cu) {
   const rc = meta.recetas?.correr; if (!rc?.medios) { console.log('  ', e.id, 'sin receta de correr con medios'); return; }
   const n = rc.n ?? 12, fr = meta.acc.correr ||= {};
@@ -837,6 +896,7 @@ async function hornear(p, e, durs) {
   // (`@ka`, `@kb`), con la receta con que se horneó la carrera (la misma cuenta que el juego en render/carrera_fina.ts). Lo demás
   // del meta no se toca. Sin CORRER48, lo de siempre.
   if (process.env.CORRER48 === '1') { if (e.heroe) await correr48(p, e, meta, dir, metaF, cu); return r; }
+  if (process.env.VIGILIA_B === '1') { if (e.heroe) await vigiliaB(p, e, meta, dir, metaF, durs); return r; } // (vigilia B) solo el héroe de la vigilia
   // (jefes4) la luz de los jefes y alados: la luz media y el contraste del reposo (8 rumbos) iguales a los del sprite de siempre
   // (lum_viejo.json, con_viejo.json de lum_viejo.py): salían más oscuros y parejos (el señor demonio 33 contra 48 de luz y la mitad
   // de contraste). pd.duro abre la luz alrededor del medio (el grano no se agranda) y pd.expo la sube. LUZ_JEFE=0 lo apaga.

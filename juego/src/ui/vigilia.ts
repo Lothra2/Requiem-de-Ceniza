@@ -31,6 +31,7 @@
 import { ctx, W, H } from '../nucleo/lienzo';
 import { cuadrosHeroe, objetoMeta, dibujar, dibujarTenido, type Cuadro } from '../motor/assets';
 import { cuadrosDeFirma, pintarSueltoB } from '../motor/pintor';
+import { grandeB, cartaB, cercanoB, precalentarB, luzArcana, vigiliaBVieja, FPS_B } from './vigilia_b';
 import { pedirVigilia, cuadroV, bocetoV, kBoceto, cercano, SEL_N, SEL_ENT, SEL_FPS, CARTA_N, type CuadroV, type Pedido } from '../motor/vigilia';
 import { equipoVisual, equipoDibujo, firmaVisual, cuerpoDe, calcular, type DatosHeroe } from '../juego/heroe';
 import { armaViva, llamaArmaAtras, dibujarDerrames, pozoArma, type ElemArma } from '../render/arma_viva';
@@ -140,6 +141,7 @@ export function medidasVigilia() {
  * pintó al elegirlo). Lo usa el primer plano de las cinemáticas (ui/cine_rostro.ts). `prio` 0 en segundo plano.
  */
 const modoB = () => (globalThis as { __modoAnim?: string }).__modoAnim === 'b';
+const G_ = globalThis as any;
 export function pedidoGrande(hr: DatosHeroe, prio = 0, alto = medidasVigilia().alto) {
   const v = vestido(hr), { K } = escalaGrande(alto, ctx.getTransform().a);
   return pedirVigilia('grande', hr.clase, v.cuerpo, v.eq, v.firma, K, prio);
@@ -147,6 +149,7 @@ export function pedidoGrande(hr: DatosHeroe, prio = 0, alto = medidasVigilia().a
 export function precalentarVigilia(hr: DatosHeroe | undefined) {
   if (!hr || vigiliaVieja()) return;
   const v = vestido(hr), { K } = escalaGrande(medidasVigilia().alto, ctx.getTransform().a);
+  if (modoB() && !vigiliaBVieja()) { if (G_.__capaB?.recetas?.[hr.clase]?.munecoV26) { precalentarB(hr.clase, cuerpoDe(hr), equipoDibujo(hr), v.firmaMundo, K); return; } }
   pedirVigilia('grande', hr.clase, v.cuerpo, v.eq, v.firma, K, 1);
 }
 
@@ -156,6 +159,7 @@ export function precalentarVigilia(hr: DatosHeroe | undefined) {
  */
 export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: number, t: number, tc: number, chico: boolean) {
   const v = vestido(hr);
+  if (modoB() && !vigiliaBVieja() && heroeB(hr, v, hx, hy, alto, t, tc, chico)) return; // (vigilia B: el reposo vivo y el gesto del 3D, ui/vigilia_b.ts)
   if (estado.id !== hr.id + '|' + v.firma) { estado.id = hr.id + '|' + v.firma; estado.tAp = -1; pozo.length = 0; }
   const dt = Math.max(0, Math.min(0.05, t - estado.tPrev)); estado.tPrev = t;
   const t0 = performance.now();
@@ -278,6 +282,91 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
   pr.piso += tA - t0; pr.motas += tB - tA + tF - tE; pr.heroe += tC - tB; pr.pegar += tD - tC; pr.fogata += tE - tD; pr.n++;
   const rc = ctx.canvas.getBoundingClientRect(), kx = rc.width / ctx.canvas.width;
   infoVigilia = { hechos: p.hechos, n: p.n, listo: p.hechos === p.n, gestoListo, f: fd, quiere: want.f, gesto: want.gesto, K, d, luzK: +luzK.toFixed(2), boceto: !q && !!qb, msBoceto: Math.round(p.tBoceto), ms1: Math.round(p.tListo1), msPares: Math.round(p.tPares), msGesto: Math.round(p.tGesto), msReposo: Math.round(p.tReposo), msTodo: Math.round(p.tListo), gpu: lab.on, css: [rc.left + OX * kx, rc.top + OY * kx, sw * d * kx, sh * d * kx], ms: +(performance.now() - t0).toFixed(2) };
+}
+
+/**
+ * (vigilia B, 14 dic 2026) El grande del modo B: el reposo vivo de 48 cuadros y el gesto de la clase de 32 (ui/vigilia_b.ts), a 12 por
+ * segundo, con la fogata, su luz, la sombra que le tira (la silueta del mismo cuadro echada), el arma viva y lo del gesto (la luz arcana de
+ * la arcanista, las chispas de la hoja de las demás). El gesto sale al elegirlo y después de cada dos vueltas del reposo (unos 10 s).
+ * Devuelve false si el manifiesto no trae la vigilia nueva (sigue lo de antes).
+ */
+function heroeB(hr: DatosHeroe, v: Vestido, hx: number, hy: number, alto: number, t: number, tc: number, chico: boolean): boolean {
+  const m = ctx.getTransform(), s = m.a, { K, d } = escalaGrande(alto, s);
+  const gB = grandeB(hr.clase, cuerpoDe(hr), equipoDibujo(hr), v.firmaMundo, K, 2); if (!gB) return false;
+  const t0 = performance.now();
+  if (estado.id !== hr.id + '|' + v.firmaMundo + '|B') { estado.id = hr.id + '|' + v.firmaMundo + '|B'; estado.tAp = -1; pozo.length = 0; }
+  const dt = Math.max(0, Math.min(0.05, t - estado.tPrev)); estado.tPrev = t;
+  // ---- qué cuadro: el gesto al elegirlo y después de dos vueltas del reposo; mientras el gesto no está, el reposo sigue
+  const NR = gB.reposo.length, NG = gB.gesto?.length ?? 0, TG = NG / FPS_B, P = TG + (2 * NR) / FPS_B, u0 = ((tc % P) + P) % P;
+  const enGesto = gB.gestoListo && !gB.sil && u0 < TG, fi = enGesto ? Math.min(NG - 1, Math.floor(u0 * FPS_B)) : Math.floor((gB.gestoListo ? u0 - TG : Math.max(0, tc)) * FPS_B) % NR;
+  const uG = enGesto ? fi / Math.max(1, NG - 1) : -1;
+  const qB = gB.sil ? gB.reposo[0] : enGesto ? gB.gesto![fi] : cercanoB(gB.reposo, fi), zz = gB.z;
+  if (qB && estado.tAp < 0) estado.tAp = tc < 0.15 ? 0 : tc;
+  const luzK = qB && !gB.sil ? suave((tc - estado.tAp) / 0.9) : 0;
+  const pulF = 0.78 + 0.14 * Math.sin(t * 9.1) * Math.sin(t * 3.7 + 1) + 0.08 * Math.sin(t * 23);
+  const aviva = 1 + 0.5 * Math.exp(-Math.max(0, tc - (estado.tAp < 0 ? tc : estado.tAp) - 0.25) * 3);
+  const fx = hx - alto * (chico ? 0.42 : 0.45), fy = hy + alto * 0.075, fe = alto / 225;
+  if (!(window as any).__sinVelo) {
+    ctx.save(); ctx.translate(hx + alto * 0.04, hy - alto * 0.46); ctx.scale(alto * 0.5, alto * 0.72);
+    const gv = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); gv.addColorStop(0, 'rgba(5,3,3,0.78)'); gv.addColorStop(0.55, 'rgba(5,3,3,0.55)'); gv.addColorStop(1, 'rgba(5,3,3,0)');
+    ctx.fillStyle = gv; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
+  }
+  {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(fx, fy); ctx.scale(1, 0.5);
+    const rl = alto * (1.25 + 0.15 * pulF) * (0.75 + 0.25 * aviva), gl = ctx.createRadialGradient(0, 0, 6, 0, 0, rl);
+    gl.addColorStop(0, `rgba(255,150,60,${0.4 * pulF * (0.6 + 0.4 * luzK)})`); gl.addColorStop(0.4, `rgba(255,110,40,${0.18 * pulF})`); gl.addColorStop(1, 'rgba(255,90,30,0)');
+    ctx.fillStyle = gl; ctx.fillRect(-rl, -rl, rl * 2, rl * 2); ctx.restore();
+  }
+  motas(t, hx, hy, alto, fx, fy, s, false, chico);
+  const RK = REF * K, sw = Math.ceil(RK * 1.7), sh = Math.ceil(RK * 1.42), px = Math.round(sw * 0.5), py = sh - Math.round(RK * 0.14);
+  if (!escenario) { const cv = document.createElement('canvas'); escenario = { cv, c: cv.getContext('2d')! }; }
+  const { cv, c } = escenario;
+  if (cv.width !== sw || cv.height !== sh) { cv.width = sw; cv.height = sh; }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false; c.clearRect(0, 0, sw, sh);
+  const kd = s / d, fsx = (fx - hx) * kd, fsy = (fy - hy) * kd;
+  pie(c, px, py, Math.round(14 * K), luzK);
+  // la sombra que tira la fogata: la silueta del mismo cuadro echada hacia el lado contrario, que late con la llama
+  if (qB && !gB.sil && luzK > 0) {
+    const gx = -fsx, gy = -fsy * 2, dd = Math.hypot(gx, gy) || 1, L = (0.95 + 0.1 * (1 - pulF)) * 1.05;
+    const ssx = (gx / dd) * L, ssy = Math.min(-0.22, (gy / dd) * 0.5 * L);
+    c.save(); c.translate(px, py + 1); c.transform(1, 0, -ssx, -ssy, 0, 0); c.globalAlpha = 0.5 * luzK * (0.82 + 0.18 * pulF);
+    dibujarTenido(c, qB, 0, 0, '#040201', 1, zz); c.restore(); c.globalAlpha = 1;
+  }
+  const vivo = !!(v.el && qB?.hoja && !gB.sil && !(window as any).__sinDerrame);
+  const qv = vivo ? ({ hoja: (qB!.hoja as number[]).map((x, i) => (i === 4 ? x : (x * zz) / K)) } as any) : null;
+  armaRapida(portador, enGesto && !(window as any).__llamaLenta);
+  pozoArma(pozo);
+  try {
+    if (vivo) { c.save(); c.translate(px, py); c.scale(K, K); llamaArmaAtras(c, portador, qv, 0, 0, 1, v.el!, v.tipo, t + (enGesto ? 1 : 0), dt, 0, 0); c.restore(); }
+    if (qB) {
+      if (gB.sil) { c.globalAlpha = 0.9; dibujarTenido(c, qB, px, py, '#0a0708', 1, zz); c.globalAlpha = 1; } // (mientras el 3D pinta su equipo: la silueta, nunca el de salida)
+      else if (dibujar(c, qB, px, py, zz)) {
+        // el latido de la fogata sobre el cuerpo (un calor parejo que sube y baja) y la penumbra de la entrada
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = luzK * Math.max(0, 0.04 + 0.2 * (pulF - 0.7)) * (0.8 + 0.4 * (aviva - 1)); dibujarTenido(c, qB, px, py, '#ff7a30', 1, zz); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+        if (luzK < 1) { c.globalAlpha = (1 - luzK) * 0.94; dibujarTenido(c, qB, px, py, '#0a0708', 1, zz); c.globalAlpha = 1; }
+      }
+    }
+    if (vivo) { c.save(); c.translate(px, py); c.scale(K, K); armaViva(c, portador, qv, 0, 0, 1, v.el!, v.tipo, t, dt, 0, 0, Math.max(0.35, luzK), false); dibujarDerrames(c, 0, 0, dt); c.restore(); } else pozo.length = 0;
+  } finally { pozoArma(); }
+  // lo del gesto
+  if (qB && !gB.sil && luzK > 0.3) {
+    const h = qB.hoja as number[] | undefined, vv = h && h.length >= 9 ? 5 : 0;
+    if (hr.clase === 'arcanista' && !(window as any).__vigiliaBSinLuz) {
+      const mn = enGesto ? gB.mano(fi, true) : null;
+      luzArcana(c, mn ? px + mn[0] * zz : null, mn ? py + mn[1] * zz : null, enGesto && h ? px + h[2] * zz : null, enGesto && h ? py + h[3] * zz : null, K, uG, t);
+    } else if (enGesto && h) {
+      const hs = h.map((x, i) => (i === 4 ? x : x * zz));
+      ((window as any).__chispasViejas ? gestoViejo : gesto)(c, { hoja: hs } as any, px, py, K, hr.clase, Math.min(1, uG * 1.4));
+      void vv;
+    }
+  }
+  const HX = m.a * hx + m.e, HY = m.d * hy + m.f, OX = Math.round(HX - px * d), OY = Math.round(HY - py * d);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, 0, 0, sw, sh, OX, OY, sw * d, sh * d); ctx.restore();
+  fogata(fx, fy, fe, t, aviva, chico);
+  motas(t, hx, hy, alto, fx, fy, s, true, chico);
+  const rc = ctx.canvas.getBoundingClientRect(), kx = rc.width / ctx.canvas.width;
+  infoVigilia = { b: true, ...gB.info, NR, NG, gestoListo: gB.gestoListo, sil: gB.sil, f: fi, gesto: enGesto, K, d, zz, luzK: +luzK.toFixed(2), listo: !gB.sil && gB.gestoListo && gB.reposo.every(Boolean), css: [rc.left + OX * kx, rc.top + OY * kx, sw * d * kx, sh * d * kx], ms: +(performance.now() - t0).toFixed(2) };
+  return true;
 }
 
 /** La sombra a los pies, en anillos de pixel. */
@@ -443,6 +532,14 @@ export function heroeCarta(h2: DatosHeroe, cx: number, piesY: number, alto: numb
   const v = vestido(h2), m = ctx.getTransform(), s = m.a, meta = alto * s;
   const d = Math.max(1, Math.ceil(meta / (REF_C * 2))), K = Math.max(0.6, Math.round((meta / (REF_C * d)) * 20) / 20);
   // (prueba de movimiento B: el héroe del 3D de cerca en la carta)
+  // (vigilia B, 14 dic: el reposo vivo de 24 cuadros, ui/vigilia_b.ts; `__vigiliaBVieja` los cuatro cuadros de antes)
+  const cN = modoB() && !vigiliaBVieja() ? cartaB(h2.clase, cuerpoDe(h2), equipoDibujo(h2), v.firmaMundo, K * d) : null;
+  if (cN) {
+    const n = cN.fs.length, qB = cN.sil ? cN.fs[0] : cercanoB(cN.fs, vivo ? Math.floor(t * 8 + i * 5) % n : 0), X = Math.round(m.a * cx + m.e), Y = Math.round(m.d * piesY + m.f);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    const ok = qB ? (cN.sil ? (dibujarTenido(ctx, qB, X, Y, '#0a0708', 1, cN.z), false) : dibujar(ctx, qB, X, Y, cN.z)) : false;
+    ctx.restore(); return ok;
+  }
   const bC = modoB() ? cuadrosB(h2, v.firmaMundo, 'muneco14', [0, 2, 4, 6]) : null;
   if (bC?.length) {
     const qB = bC[vivo ? Math.floor(t * 5.4 + i * 2) % bC.length : 0], X = Math.round(m.a * cx + m.e), Y = Math.round(m.d * piesY + m.f);

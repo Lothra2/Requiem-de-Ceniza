@@ -6431,3 +6431,25 @@ vuelve a todo lo de antes** (y `__solNegroViejo` al fuego del Sol negro de 2,8 c
   Mejoraron pero no llegaron a 4 y quedan apagados (`APAGADOS` en poderes3b.ts, `__apagados3bNo` los prende): el sol negro (disco
   negro que tapa y dos aros naranjas al caer que salen de energia.ts), el muro de fuego (se lee como anillo, no como muro), la
   armadura de hueso (placas chicas como pines) y el virote lastre (igual que antes). La ráfaga, la espiral y la flecha ya estaban apagadas.
+
+## La vigilia del B (14 dic 2026, rama `b3d-vigilia`)
+
+Rick en el iPhone (`?modo=b`): en la vigilia la arcanista "tiene solo dos frames, se ve MUY chimbo". El grande del B eran seis cuadros del
+reposo de cerca (`muneco26`/`muneco14`) y la carta cuatro. Ahora (`juego/src/ui/vigilia_b.ts`, `heroeB` en `ui/vigilia.ts`):
+- **Horneado aparte**, hacia la fogata (`so`): `VIGILIA_B=1 CUADROS_B=/tmp/requiem-pruebas/b/vigilia NODE_PATH=$(npm root -g) HILOS=3 node
+  juego/herramientas/b3d/hornear_b.cjs heroes` (1 min las 8 clases) y `python3 juego/herramientas/b3d/empacar_vigilia.py` (sus atlas
+  `bv_<clase>_<k>`, unos 3,4 MB las 8; en el manifiesto cambian solo las claves nuevas y `versionB`). Acciones: `munecoV26` y `munecoV20`
+  (el reposo vivo, 48 cuadros, 4 s a 12 por segundo: el clip de reposo de la clase más lento, el peso que pasa de un pie al otro, la cabeza
+  que se ladea al revés, una mirada a un lado con el porte nuevo `mira` de pintar_b.html, y una inspiración), `munecoVg26` y `munecoVg20`
+  (el gesto de la clase del B en 32 cuadros, con el porte del reposo mezclado en las puntas: sale y vuelve al primer cuadro del reposo) y
+  `munecoVc14` (la carta, 24 cuadros). Las recetas traen `manoL` (la mano libre por cuadro, `medirManoL`). `GESTO_VIG` en hornear_b.cjs
+  le suma a la arcanista su gesto propio: alza la mano libre a la cara, la mira y la suelta adelante. Los nombres empiezan con `muneco`
+  para que el pintor del héroe del mundo (`pintarConB`) no los pinte en los 8 rumbos.
+- **En el juego**: con el diseño de la clase va lo horneado (2,6 o 2 según K); con equipo o aspecto, la misma receta pintada en vivo al
+  zoom exacto de la pantalla, de a un cuadro y en una sola cola (el reposo salteado primero: el bucle se ve entero y se afina; después el
+  gesto; las cartas al final, la mitad de sus cuadros). Mientras no hay nada, la silueta. El gesto sale al elegirlo y cada dos vueltas del
+  reposo (unos 10,7 s). La arcanista lleva la luz arcana en la mano (`luzArcana`: núcleo, motas en óvalo, runas y la ráfaga al soltarla) y
+  el orbe del báculo que se enciende; las demás las chispas de la hoja de siempre. La fogata le tira la sombra (su silueta echada). En el
+  B ya no se pinta la presentación del motor (`pedirVigilia`) para la vigilia: se peleaba los núcleos con el 3D.
+- `__vigiliaBVieja` vuelve a lo de antes; `__vigiliaBHorneada` fuerza lo horneado; `__vigiliaBSinLuz` quita la luz arcana;
+  `__vigiliaBVivos()` lista lo pintado en vivo. En la nube, la arcanista con equipo queda entera (80 cuadros) en unos 27 s, el reposo en 18.

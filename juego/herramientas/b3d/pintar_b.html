@@ -3042,6 +3042,7 @@ function aplicarPorte(pt, acc) {
     if (g.cabeza) girarMundo(H.hueso.Head, V(1, 0, 0), g.cabeza * R);
     if (g.ladeo) girarMundo(H.hueso.spine_03, V(0, 1, 0), g.ladeo * R);
     if (g.ladeoCab) girarMundo(H.hueso.Head, V(0, 0, 1), g.ladeoCab * R);
+    if (g.mira) { girarMundo(H.hueso.neck_01, V(0, 1, 0), g.mira * 0.4 * R); girarMundo(H.hueso.Head, V(0, 1, 0), g.mira * 0.6 * R); } // (vigilia B, 14 dic) `mira`: la cabeza gira a un lado (grados; el cuello lleva un poco)
     if (g.adelante) for (const s of ['l', 'r']) girarMundo(H.hueso['upperarm_' + s], V(1, 0, 0), -g.adelante * R);
     if (g.estira) { const q0 = new THREE.Quaternion(); for (const s of ['l', 'r']) H.hueso['lowerarm_' + s].quaternion.slerp(q0, g.estira); H.raiz.updateMatrixWorld(true); } // (B10) `estira` (0 a 1): el codo se estira, el brazo cuelga largo (Ozmaren)
     // (gente) `apunta`: {hueso: [x, y, z, k]} lleva el hueso a que apunte hacia esa dirección del maniquí (x a la izquierda del
@@ -3303,7 +3304,8 @@ window.__cuadros = (pd) => {
       const hc = H.hueso.Head.getWorldPosition(V()), r0 = 0.13 * ESC * (pd.escala || 1), ca = []; for (const dx of [-r0, r0]) for (const dy of [-r0 * 0.6, r0 * 1.4]) for (const dz of [-r0, r0]) ca.push(hc.clone().add(V(dx, dy, dz)));
       const A = bx(es), B = bx(ca), ix = Math.max(0, Math.min(A[2], B[2]) - Math.max(A[0], B[0])), iy = Math.max(0, Math.min(A[3], B[3]) - Math.max(A[1], B[1]));
       escudoCara = +((ix * iy) / Math.max(1, (B[2] - B[0]) * (B[3] - B[1]))).toFixed(2); if (pd.medirEscudo === 2) escudoCara = [escudoCara, +(Math.max(...es.map((v) => v.y)) / ESC).toFixed(2), +(hc.y / ESC).toFixed(2), +(H.hueso.hand_l.getWorldPosition(V()).y / ESC).toFixed(2), +(H.hueso.lowerarm_l.getWorldPosition(V()).y / ESC).toFixed(2)]; }
-    out.push({ dir, t, ...cmp, hoja, pies, tapa, manos, escudoCara });
+    const manoL = pd.medirManoL ? enCuadro(H.hueso.hand_l.getWorldPosition(V())).map((x) => Math.round(x)) : undefined; // (vigilia B) la mano libre en el cuadro, desde el ancla
+    out.push({ dir, t, ...cmp, hoja, pies, tapa, manos, escudoCara, manoL });
   }
   return out;
 };

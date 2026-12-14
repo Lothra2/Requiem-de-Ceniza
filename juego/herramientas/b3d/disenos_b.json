@@ -41,7 +41,7 @@
     "vuelo": 0.07
    },
    "cinto": {
-    "mat": "b_cinto",
+    "mat": "b_cinto_tp",
     "alto": 0.05,
     "y": 1.06,
     "hebilla": "b_laton_viejo"
@@ -69,7 +69,7 @@
   "arma": {
    "tipo": "espada",
    "mat": "b_acero_martillo",
-   "mango": "b_cinto",
+   "mango": "b_cinto_tp",
    "guarda": "b_acero_martillo",
    "largoK": 1.04,
    "afilada": true,
@@ -182,42 +182,161 @@
   }
  },
  "berserker": {
+  "torso": {
+   "tipo": "sin_mangas",
+   "mat": "b_jubon"
+  },
   "piernas": {
    "tipo": "pantalon",
-   "mat": "cu_cuero_oscuro"
+   "mat": "b_correa"
   },
   "pies": {
    "tipo": "botas_altas",
-   "mat": "cu_pelaje"
-  },
-  "manos": {
-   "tipo": "brazales",
-   "mat": "cu_cuero"
-  },
-  "cabeza": {
-   "tipo": "cuernos",
-   "mat": "hierro_oxido"
+   "mat": "b_bota"
   },
   "hombros": {
-   "tipo": "pieles",
-   "mat": "cu_pelaje"
+   "tipo": "piel_lobo",
+   "mat": "b_piel_lobo",
+   "escalaK": 1.0,
+   "frenteLibre": true,
+   "corto": 0.8,
+   "filas": 3,
+   "espalda": 1.0,
+   "subeV": 0.0,
+   "irregular": true,
+   "sinHalo": true,
+   "recorte": -0.01,
+   "fino": 0.55,
+   "mas": 2.0,
+   "lados": 6,
+   "punta": "b_piel_punta"
   },
+  "barbaGrande": {
+   "mat": "b_pelo_rubio",
+   "largoK": 1.4,
+   "sinNuca": true,
+   "abre": 1.25,
+   "quijada": 0.75,
+   "n": 7,
+   "ancho": 0.85,
+   "cortes": 0.6,
+   "trenzaX": 0.045,
+   "anilloK": 1.35,
+   "anillos": [
+    2,
+    4,
+    6
+   ],
+   "hondo": "b_barba_honda",
+   "claro": "b_barba_clara",
+   "cuna": 0.5,
+   "irregular": true,
+   "trenzaK": 0.7,
+   "trenzaN": 8,
+   "alterna": true
+  },
+  "jubon": {
+   "correa": "b_correa_cruz",
+   "tachas": "hierro",
+   "simple": false,
+   "ancho": 0.05,
+   "z": 0.03,
+   "trofeos": "cu_hueso"
+  },
+  "faldaB13": {
+   "mat": "b_falda_cuero",
+   "radio": 1.32,
+   "largo": 0.64,
+   "jirones": 0.55,
+   "ns": 16,
+   "mat2": "b_falda_cuero2",
+   "paneles": 5
+  },
+  "botasB13": {
+   "mat": "b_piel_borde",
+   "tiras": "b_correa",
+   "sinPiel": false,
+   "alto": 0.45
+  },
+  "woad": "b_woad",
   "cinturon": {
-   "mat": "cu_cuero",
-   "hebilla": "hierro"
+   "mat": "b_cinto",
+   "hebilla": "b_yelmo",
+   "y": 0.985,
+   "alto": 0.045,
+   "hebillaK": 1.6,
+   "hebillaZ": 0.02
   },
-  "prendas": [
-   {
-    "tipo": "cruce",
-    "mat": "cu_cuero_oscuro"
-   }
-  ],
-  "faldon_pieles": "cu_pelaje_gris",
   "arma": {
    "tipo": "hacha_doble",
-   "mat": "hierro",
-   "mango": "madera"
-  }
+   "barbuda": true,
+   "mat": "b_hacha_acero",
+   "mango": "b_mango_viejo",
+   "correa": "b_correa",
+   "cabeza": "b_hacha_acero",
+   "sangre": "b_sangre_hacha"
+  },
+  "figura": {
+   "berserkerB13": true,
+   "cabeza": 1.0,
+   "ancho": 1.25,
+   "grosor": 1.2,
+   "grasa": 0.3,
+   "estiraTorso": 1.06,
+   "estiraPierna": [
+    1.12,
+    1.12
+   ],
+   "pelo": "b_pelo_cabeza",
+   "peloSi": "cu_pelo_negro",
+   "piel": "cu_piel_clara",
+   "pielSi": "cu_piel",
+   "peinado": "melena",
+   "melenaK": 0.42,
+   "peloB": {
+    "largo": 0.2,
+    "atras": 0.12,
+    "volumen": 1.0,
+    "abre": 1.95,
+    "n": 17,
+    "ancho": 0.03,
+    "contraste": 1,
+    "hondo": "b_pelo_hondo",
+    "claro": "b_pelo_claro",
+    "sinFlequillo": true,
+    "afuera": 0.012,
+    "atrasLado": -0.02,
+    "bajoCasco": 0.012,
+    "irregular": true,
+    "jit": 0.16
+   },
+   "morirGiro": 50,
+   "dosManos": {
+    "bajo": 0.32
+   },
+   "soltarLado": true
+  },
+  "cicatrices": true,
+  "cara": "norte",
+  "woadB2": {
+   "brazo": [
+    0.5,
+    0.97
+   ],
+   "antebrazo": [
+    2,
+    2
+   ],
+   "trazos": true,
+   "grosor": 0.3,
+   "bandas": 2,
+   "ondula": 0
+  },
+  "caraV3": true,
+  "brazalesB13": {
+   "mat": "b_brazal"
+  },
+  "caraV7": true
  },
  "arcanista": {
   "torso": {
@@ -456,39 +575,245 @@
   }
  },
  "druida": {
+  "figura": {
+   "pelo": "b_dr_pelo",
+   "peloSi": "cu_pelo_castano",
+   "piel": "b_dr_piel",
+   "pielSi": "cu_piel",
+   "cabeza": 0.95,
+   "escala": 1.06,
+   "torso": 1.1,
+   "piernas": [
+    1.25,
+    1.25
+   ],
+   "brazos": 1.1
+  },
+  "peinado": "druida",
+  "peinadoSi": "largo",
+  "cara": "viejo",
+  "barbaDru": {
+   "largo": 0.3,
+   "atadura": "cuerda",
+   "cuenta": "cu_hueso",
+   "rama": "b_dr_madera",
+   "trenzas": true
+  },
   "torso": {
    "tipo": "tunica",
-   "mat": "cu_tela_musgo",
-   "ribete": "cu_tela_parda"
+   "mat": "b_dr_lana",
+   "jirones": {
+    "largo": 0.6,
+    "hondo": 0.07,
+    "agujeros": 0.02,
+    "mat": "b_dr_lana",
+    "borde": "cu_cuero_negro",
+    "radio": 0.9
+   },
+   "abrigo": {
+    "mat": "b_dr_manto",
+    "borde": "b_dr_musgo",
+    "largo": 0.86,
+    "radio": 1.2,
+    "hondo": 0.3,
+    "agujeros": 0.06,
+    "abre": [
+     0.32,
+     0.5
+    ],
+    "mangas": false,
+    "musgo": "b_dr_musgo",
+    "musgoU": 0.7
+   }
   },
   "piernas": {
    "tipo": "pantalon",
-   "mat": "cu_cuero"
+   "mat": "b_dr_lana",
+   "envuelto": "b_dr_cinto"
   },
   "pies": {
    "tipo": "botas",
-   "mat": "cu_pelaje"
-  },
-  "hombros": {
-   "tipo": "pieles",
-   "mat": "cu_pelaje"
+   "mat": "cu_cuero_oscuro",
+   "pelo": "b_dr_lobo",
+   "vendas": "b_dr_cinto",
+   "cruz": true,
+   "puno": "b_dr_puno",
+   "punoK": 1.7
   },
   "cabeza": {
-   "tipo": "astas",
-   "mat": "cu_cuerno"
+   "tipo": "diadema_ramas",
+   "mat": "b_dr_madera",
+   "musgo": "b_dr_musgo"
   },
-  "capa": {
-   "mat": "cu_pelaje",
-   "largo": 0.8
-  },
+  "mantoDru": [
+   {
+    "mat": "b_dr_manto",
+    "borde": "b_dr_musgo",
+    "capucha": false,
+    "cuello": 0,
+    "punta": 3.2,
+    "largo": 2.6,
+    "hondo": 0.22,
+    "hebras": 60,
+    "pelaje": 0.1,
+    "mechas": 90,
+    "mechaR": 0.012,
+    "mechaL": 0.07,
+    "tufos": 160,
+    "ancho": 1.14,
+    "semilla": 41,
+    "abre": [
+     0.42,
+     0.62
+    ],
+    "musgo": "b_dr_musgo",
+    "musgoU": 0.7,
+    "flecos": {
+     "filas": [
+      0.45,
+      0.65,
+      0.85
+     ],
+     "n": 30,
+     "largo": 0.16,
+     "ancho": 0.035,
+     "espalda": 0.6,
+     "mats": [
+      "b_dr_manto",
+      "b_dr_manto",
+      "b_dr_lobo",
+      "b_dr_manto",
+      "b_dr_musgo"
+     ],
+     "tono": -0.04
+    }
+   },
+   {
+    "mat": "b_dr_lobo",
+    "borde": "b_dr_lobo",
+    "capucha": false,
+    "cuello": 0,
+    "punta": 2.0,
+    "largo": 1.15,
+    "hondo": 0.16,
+    "hebras": 0,
+    "pelaje": 0.08,
+    "mechas": 130,
+    "gorguera": 40,
+    "ancho": 1.1,
+    "semilla": 29,
+    "mechaR": 0.013,
+    "mechaL": 0.05,
+    "gorgueraT": 0.12,
+    "gorgueraL": 0.05,
+    "tufos": 220,
+    "musgo": "b_dr_musgo",
+    "musgoU": 0.85,
+    "flecos": {
+     "filas": [
+      0.25,
+      0.5,
+      0.78
+     ],
+     "n": 28,
+     "largo": 0.1,
+     "ancho": 0.03,
+     "espalda": 0.4,
+     "mats": [
+      "b_dr_lobo",
+      "b_dr_manto",
+      "b_dr_lobo",
+      "b_dr_musgo"
+     ]
+    }
+   }
+  ],
   "cinturon": {
-   "mat": "cuerda"
+   "ancho": true,
+   "mat": "b_dr_cinto",
+   "correa": "cuerda",
+   "hebilla": "cu_hueso"
   },
+  "prendas": [
+   {
+    "tipo": "bolsa",
+    "mat": "cu_cuero",
+    "mat2": "cu_cuero_oscuro"
+   },
+   {
+    "tipo": "bolsa",
+    "mat": "cu_cuero",
+    "mat2": "cu_cuero_oscuro",
+    "x": 0.15
+   },
+   {
+    "tipo": "amuleto",
+    "mat": "cu_hueso",
+    "x": 0.06,
+    "forma": "colmillo"
+   },
+   {
+    "tipo": "amuleto",
+    "mat": "cu_hueso",
+    "x": -0.06,
+    "largo": 0.05
+   }
+  ],
   "arma": {
    "tipo": "baculo",
-   "mango": "madera_vieja",
-   "gema": "fuego_verde"
-  }
+   "raiz": true,
+   "mango": "b_dr_baston",
+   "gema": "fuego_verde",
+   "musgo": "b_dr_musgo",
+   "largoVara": 2.0,
+   "bajoVara": -0.85,
+   "abreParada": 0.12,
+   "desliza": 0.42,
+   "serpentea": 2.3,
+   "jaula": 1.3,
+   "cristalK": 0.72,
+   "onda": 0.085,
+   "nudoK": 1.5,
+   "raizPie": 1.8,
+   "jaulaG": 1.8,
+   "nido": 10
+  },
+  "antesDru": {
+   "torso": {
+    "tipo": "tunica",
+    "mat": "cu_tela_musgo",
+    "ribete": "cu_tela_parda"
+   },
+   "piernas": {
+    "tipo": "pantalon",
+    "mat": "cu_cuero"
+   },
+   "pies": {
+    "tipo": "botas",
+    "mat": "cu_pelaje"
+   },
+   "hombros": {
+    "tipo": "pieles",
+    "mat": "cu_pelaje"
+   },
+   "cabeza": {
+    "tipo": "astas",
+    "mat": "cu_cuerno"
+   },
+   "capa": {
+    "mat": "cu_pelaje",
+    "largo": 0.8
+   },
+   "cinturon": {
+    "mat": "cuerda"
+   },
+   "arma": {
+    "tipo": "baculo",
+    "mango": "madera_vieja",
+    "gema": "fuego_verde"
+   }
+  },
+  "peloLargo": true
  },
  "alquimista": {
   "torso": {

@@ -199,7 +199,23 @@ const ultimaDe = (clase: string) => { try { const v = localStorage.getItem('pint
  * Lo llama escena.ts con los cuadros que eligió para el héroe. Si son de otro cuerpo (el héroe tiene aspecto propio y esto es
  * lo horneado de la clase u otro héroe), los suyos de ese rumbo si están, o su silueta.
  */
+// (13 dic 2026, Rick en el iPhone: el héroe entero negro, sin la brasa de la silueta. En Chromium no se repite: lo más probable es que en
+// Safari el cuadro que pinta el 3D llegue con el color en negro y la forma bien. Guardia: un cuadro pintado en vivo que sale casi negro no
+// se usa, va lo horneado de la clase y se anota una vez en `marca.fallos` para saber de dónde viene. `__negroSinGuardia` lo apaga)
+const esNegro = new WeakMap<Cuadro, boolean>();
+let negroAnotado = false;
+export const heroeNegro = { cuadros: 0, usos: 0 };
+function cuadroNegro(q: Cuadro): boolean {
+  if (q.atlas || !q.img) return false;
+  let v = esNegro.get(q); if (v !== undefined) return v;
+  const D = datos(q.img, q.x, q.y, q.w, q.h); v = false;
+  if (D) { let n = 0, s = 0; for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 128) { n++; s += D[i] * 0.3 + D[i + 1] * 0.59 + D[i + 2] * 0.11; } v = n > 40 && s / n < 9; }
+  esNegro.set(q, v);
+  if (v) { heroeNegro.cuadros++; if (!negroAnotado) { negroAnotado = true; try { const a = JSON.parse(localStorage.getItem('marca.fallos') ?? '[]'); a.push({ f: new Date().toISOString(), donde: 'heroe_negro', m: `cuadro pintado negro ${q.w}x${q.h} (${q.img.constructor?.name})`, zona: (W_().__juego?.()?.zona?.id) ?? '' }); localStorage.setItem('marca.fallos', JSON.stringify(a.slice(-12))); } catch { /* nada */ } } }
+  return v;
+}
 export function sinMentira(j: Juego, fs: Cuadro[], acc: string, dir: string): Cuadro[] {
+  if (fs.length && !W_().__negroSinGuardia && cuadroNegro(fs[0])) { heroeNegro.usos++; const h = cuadrosHeroe(j.heroe.d.clase, acc, dir); if (h && h.length) fs = h; }
   if (W_().__heroeMiente || !fs.length) return fs;
   const d = j.heroe.d, mia = firmaDe(j), asp = aspectoDe(mia);
   if (!asp) return fs;
@@ -218,11 +234,18 @@ export function sinMentira(j: Juego, fs: Cuadro[], acc: string, dir: string): Cu
   if (!miente) return fs;
   const propios = cuadrosDeFirma(mia, acc, dir);
   if (propios && propios.length) { mentira.propio++; return propios; }
+  // (13 dic 2026, Rick en el iPhone: "me puse un arma y se quedó negro". En el B pintar la ropa nueva tarda minutos y cada pieza vuelve
+  // a empezar: la silueta oscura se quedaba todo ese rato. Ahora, mientras se pinta: su mismo cuerpo con el equipo de antes y, si no hay,
+  // el cuerpo de la clase, nunca negro. `__siluetaNegra` vuelve a la silueta)
+  if (!W_().__siluetaNegra) {
+    for (const F of [...firmasVistas].reverse()) if (F !== mia && aspectoDe(F) === asp) { const v = cuadrosDeFirma(F, acc, dir); if (v && v.length) { mentira.propio++; return v; } }
+    return fs;
+  }
   mentira.silueta++;
   let sl = silLista.get(fs); if (!sl) { sl = fs.map(silueta); if (sl.every((x, i) => x !== fs[i])) silLista.set(fs, sl); }
   return sl;
 }
-(window as any).__mentira = mentira;
+(window as any).__mentira = mentira; (window as any).__heroeNegro = heroeNegro;
 
 // ------------------------------------------------------------------ el cansado respira
 const respiros = new WeakMap<Cuadro, Map<string, Cuadro>>();

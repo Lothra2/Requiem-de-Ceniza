@@ -27,7 +27,7 @@ import { R, rng } from '../nucleo/azar';
 import { armaViva, moverDerrames, derramesDelMundo, luzPisoArma, golpeVivo, estiloEstela, luzViva, LUZ_RGB, elemMonstruo, mascaraMonstruo, llamaArmaAtras, type ElemArma } from './arma_viva';
 import { auraEquipo } from '../juego/visual';
 import { calorOzmaren, fuegoMundo, dibujarFuegosMundo, profFuegosMundo } from './fuego';
-import { prepararFuegos, vivosDe, tieneFuegoDoom, dibujarVivos } from './fuego_vivo';
+import { prepararFuegos, vivosDe, tieneFuegoDoom, dibujarVivos, spriteSinLlama } from './fuego_vivo';
 import { dibujarPfx, alfaCuerpo, efectoPfx, dirPfx, claridadPfx, nochePfx } from './pfx';
 import { estadosPfx, usosPfx } from '../juego/pfx_usos';
 import { fuerzaElectro, tinteElectro, dibujarElectro, cabezaDe, dibujarEscarcha, dibujarVeneno, dibujarAturdido, dibujarMarcaPresa, mascaraDe } from './electro';
@@ -42,9 +42,12 @@ import { ambienteSuelo, ambienteAire, ambienteCfg } from './ambiente';
 import { seguirPoderes, itemsPoderes, dibujarArcos, dibujarCombustion, poderesVivos, sinHorneado } from './poderes_vivos';
 import { seguirPresencias, itemsPresencias, presenciasVivas, alfaInvocado, aroInvocado, rimHeroe, tieneEstilo } from './presencias';
 import { vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FORMA, type Forma } from './formas';
-import { tajoHeroe, torbellinoAro, tajoAplica } from './tajos';
+import { tajoHeroe, torbellinoAro, tajoAplica, varaDruidaB } from './tajos';
 import { itemsReglas } from './reglas_mundo';
 import { itemsFamilias } from './familias_mundo';
+import { itemsFirmas } from './firmas_mundo';
+import { itemsJefes, velosJefe } from './jefes_mundo';
+import { kitCiego, kitApagado } from '../juego/jefes';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { siluetaCuadro } from '../motor/assets';
@@ -91,6 +94,7 @@ import { bajoLoAlto, poderesEncima, tapasDe, siluetasEn, pisoDe, reloj, costo, q
 import { lienzoTrabajo } from '../motor/lienzos';
 import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
 import { proyectilNigromante, itemsNigromante } from './nigromante';
+import { items3b, poderes3b, vivo3b } from './poderes3b'; // (13 dic: poderes de otro nivel)
 import { itemsBerserker } from './berserker';
 import { proyectilCazadora, itemsCazadora, halconCazadora, marcaCazadora, tinteGolpeCazadora } from './cazadora';
 import { proyectilMonje, itemsMonje } from './monje';
@@ -215,7 +219,7 @@ function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
       }
     }
     (window as any).__fino = k;
-  } else if (D8.indexOf(dir) >= 0) anotarQuieto(D8.indexOf(dir) * 2, j.t);
+  } else if (D8.indexOf(dir) >= 0) { anotarQuieto(D8.indexOf(dir) * 2, j.t); if (!(window as any).__pivoteViejo) (window as any).__fino = D8.indexOf(dir) * 2; } // (el pivote de mundo.ts mira hacia dónde se ve parado)
   if (!base) {
     const vivos = cuadrosVivos(acc, dir); base = vivos && vivos.length ? vivos : cuadrosHeroe(j.heroe.d.clase, acc, dir);
     // (modo B: las poses nuevas de atacar y lanzar del héroe de salida, render/poses_b.ts; `__posesViejas` lo de antes)
@@ -534,8 +538,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     }
     const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5);
     // fuego de Doom vivo: el gemelo sin llama y el fuego encima
-    const vivos = vivosDe(o), gem = vivos?.[0].s.sprite ? objetoMeta(vivos[0].s.sprite, o.v) : null;
-    if (vivos && gem?.f.length) q = gem.f[0];
+    const vivos = vivosDe(o), sprApag = !vivos && kitApagado(j, o) ? spriteSinLlama(o) : null, gem = vivos?.[0].s.sprite ? objetoMeta(vivos[0].s.sprite, o.v) : sprApag ? objetoMeta(sprApag, o.v) : null; // (sprApag: el brasero que apagó el jefe, su gemelo sin llama)
+    if ((vivos || sprApag) && gem?.f.length) q = gem.f[0];
     // (un objeto grande que se pisa por dentro, como el círculo de piedras o una fosa, se ordena por su borde de atrás: por
     // su centro, el que entraba quedaba dibujado detrás de la losa entera)
     // (el río es agua: va como suelo y nunca tapa a nadie)
@@ -575,7 +579,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (las franjas son de una celda de grueso: lo largo y grueso, como un macizo de 9 x 3 o una casa alargada, va en tiras por diagonal)
     let tiras: { a: number; b: number; prof: number; y1?: number }[] | null = franjasDe(o, meta.plano, q, prof, (noParte && cerca2) || cuelga || o.dato?.abre !== undefined || pisable(z, o) || ancla || !!ciz || arde || (cerca2 && Math.min(o.hw, o.hh) >= 2 && !W_.__piezasEnteras && !W_.__franjaGruesa));
     let suelo: { a: number; b: number; y0: number }[] = [];
-    let partida = false, claveS: string | undefined; const claveSuelo = () => (claveS ??= (vivos && gem?.f.length ? vivos[0].s.sprite! : o.id) + '|' + o.v);
+    let partida = false, claveS: string | undefined; const claveSuelo = () => (claveS ??= (vivos && gem?.f.length ? vivos[0].s.sprite! : sprApag && gem?.f.length ? sprApag : o.id) + '|' + o.v);
     // (7 dic) lo de abajo de cada franja de un muro (la sombra horneada, el pie) va con lo plano del piso
     // (la columna [a, b) del cuadro, ¿pisa la caja de un cuerpo? solo eso va partido: lo demás, como antes. `__tirasTodas` lo parte todo)
     // (las filas del cuadro, en la columna [a, b), que pisan las cajas de los cuerpos: con un margen de 8)
@@ -773,7 +777,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       items.push({ prof: e.x + e.y - 0.03, t: 'efectos', draw: mitad(true), ax: e.x, ay: e.y }, { prof: e.x + e.y + 0.03, t: 'efectos', draw: mitad(false), ax: e.x, ay: e.y });
     } else { const cd = colDetras(j, e);
       // (quinta pasada: la columna horneada que nace en el héroe va a dos tercios, menos de noche: se veía como un muro blanco)
-      items.push({ prof: e.x + e.y + (cd ? -0.05 : 0.06), t: 'efectos', ax: e.x, ay: e.y, draw: () => { ctx.save(); alfaEf = cd && !(window as any).__blancoViejo ? 0.45 - 0.08 * nochePfx() : 1; pinta(); alfaEf = 1; ctx.restore(); } }); }
+      items.push({ prof: e.x + e.y + (cd ? -0.05 : 0.06), t: 'efectos', ax: e.x, ay: e.y, draw: () => { ctx.save(); alfaEf = cd && !(window as any).__blancoViejo ? 0.45 - 0.08 * nochePfx() : vivo3b('muro_fuego') && /muro_infierno|cerco_llamas/.test(String((e as any).id)) ? 0 : 1; pinta(); alfaEf = 1; ctx.restore(); } }); }
   }
   // Lo que está parado en el mundo y antes se pintaba al final, encima de todo: el portal del héroe, los umbrales de
   // salida, las torretas y las llamas de las fogatas sin fuego vivo. Ahora van en el orden de pintado: lo que tienen
@@ -838,6 +842,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsTemplario(ctx, j, aPant)) items.push(it);
   for (const it of itemsArcanista(ctx, j, aPant)) items.push(it);
   for (const it of itemsNigromante(ctx, j, aPant)) items.push(it);
+  for (const it of items3b(ctx, j, aPant)) items.push(it); // (render/poderes3b.ts, `__poderes3bViejo`)
   for (const it of itemsBerserker(ctx, j, aPant)) items.push(it); // (render/berserker.ts)
   for (const it of itemsCazadora(ctx, j, aPant)) items.push(it); // (render/cazadora.ts)
   for (const it of itemsMonje(ctx, j, aPant)) items.push(it); // (render/monje.ts)
@@ -845,6 +850,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsAlquimista(ctx, j, aPant)) items.push(it); // (render/alquimista.ts)
   for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
   for (const it of itemsFamilias(ctx, j, aPant, tiempo)) items.push(it); // (familias con firma: render/familias_mundo.ts)
+  for (const it of itemsFirmas(ctx, j, aPant, tiempo)) items.push(it); // (monstruos con firma y mods que se leen: render/firmas_mundo.ts)
+  for (const it of itemsJefes(ctx, j, aPant, tiempo)) items.push(it); // (jefes con pelea propia: render/jefes_mundo.ts)
   tajoPend = null;
   // el tajo del héroe va justo después de su cuerpo (lo de delante, un muro o una columna, lo tapa) salvo sobre los
   // enemigos pegados que tiene delante (hasta 1,1 casillas): ahí se pinta otra vez justo después de cada uno, recortado a
@@ -928,8 +935,9 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   ctx.restore(); }
   // barras de vida de los enemigos (render/barras_vida.ts): encima del mundo y de la luz, debajo de números y frases
   dibujarBarras(j);
+  velosJefe(ctx, j, W, H, aPant); // (jefes.ts: el humo del incensario ciega)
   // números de daño (encima de la oscuridad para que se lean)
-  if (!(window as any).__sinNumeros) dibujarNumeros(ctx, j.numeros, aPant, TITULO, j.heroe as any); // (`__sinNumeros`: las pruebas que miden el blanco)
+  if (!(window as any).__sinNumeros && !kitCiego(j)) dibujarNumeros(ctx, j.numeros, aPant, TITULO, j.heroe as any); // (`__sinNumeros`: las pruebas que miden el blanco)
   frasesMonstruos();
   // salidas: se leen de lejos. Sin puerta, un umbral de luz (dos pilares y un arco, aro en el piso y motas que suben);
   // con puerta o escalera, el objeto es el marco y lleva solo el aro y las motas. La luz propia que tiñe el piso va en luces.ts.
@@ -1154,12 +1162,13 @@ function estelaArma(j: Juego, e: Ent, q: Cuadro, px: number, py: number, esc: nu
     const puno = l < 9;
     if (puno) { const [vx, vy] = DIR_VEC[e.dir] ?? [0, 1], ux = (vx - vy) * 0.71, uy = (vx + vy) * 0.355, n = Math.hypot(ux, uy) || 1; x1 = x0 + (ux / n) * 6; y1 = y0 + (uy / n) * 6; x0 -= (ux / n) * 14; y0 -= (uy / n) * 14; }
     (st as any).puno = puno;
+    if (e.tipo === 'heroe' && varaDruidaB(j)) { x0 = x1 - (x1 - x0) * 0.16; y0 = y1 - (y1 - y0) * 0.16; } // (druida B) solo el cristal barre
     const k = `${h[0]},${h[1]},${h[2]},${h[3]}`;
     if (e.t < 0.05 && st.atq !== Math.floor(tiempo * 4)) { st.s.length = 0; st.atq = Math.floor(tiempo * 4); }
     if (k !== st.ult) { st.ult = k; st.s.push([x0, y0, x1, y1, tiempo]); if (st.s.length > 7) st.s.shift(); }
   }
   // con arma viva el arco es de su materia: cuerpo del color del elemento, más espeso, y el filo de su color caliente
-  const viva = e.tipo === 'heroe' && j.heroe.c.vivo ? estiloEstela(j.heroe.c.vivo) : null;
+  const viva = e.tipo === 'heroe' && j.heroe.c.vivo ? estiloEstela(j.heroe.c.vivo) : e.tipo === 'heroe' && varaDruidaB(j) ? { cuerpo: '70,200,90', filo: '200,255,200', centro: '150,255,150', k: 0.8 } : null; // (druida B) la estela del cristal, verde
   // (el arma que luce: la de rareza y nivel altos deja una estela más larga, más viva y del color de su rareza, render/peso_poder.ts)
   const lujo = e.tipo === 'heroe' ? lujoArma(j) : null;
   const DUR = (viva ? 0.24 : 0.2) * (1 + 0.5 * (lujo?.k ?? 0)), rgb = viva?.cuerpo ?? (e.tipo === 'heroe' ? lujo && lujo.k > 0.15 ? lujo.rgb : '235,240,255' : '255,214,190'), filo = viva?.filo ?? '255,255,255', kv = (viva ? viva.k : 1) * (1 + 0.6 * (lujo?.k ?? 0));
@@ -1692,7 +1701,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   else if (cambio >= 0 && cambio < 0.45) ok = dibujarTenido(ctx, q, px, py, '#fff2d0', 0.25 * (1 - cambio / 0.45), esc);
   else if (e.destello > 0.05 && !(window as any).__sinDestello && e.tipo === 'monstruo' && marcaCazadora(e)) ok = dibujarTenido(ctx, q, px, py, tinteGolpeCazadora(e)[0], tinteGolpeCazadora(e)[1] * Math.min(1, (e.destello - 0.05) / 0.07), esc); // (la cazadora: el destello del golpe pardo claro a 0,16; con las flechas de a varias el blanco quedaba blanco, render/cazadora.ts)
   // (con la arcanista, segunda pasada: el destello del golpe un gris frío a 0,18; con sus rayos de a varios sobre el mismo cuerpo, más la luz, llegaba a blanco)
-  else if (e.destello > 0.05 && !(window as any).__sinDestello) ok = (window as any).__electroSuave && e.tipo === 'monstruo' ? dibujarTenido(ctx, q, px, py, '#c4c8dc', 0.18 * Math.min(1, (e.destello - 0.05) / 0.07), esc) : dibujarTenido(ctx, q, px, py, '#ffffff', 0.3 * Math.min(1, (e.destello - 0.05) / 0.07), esc);
+  else if (e.destello > 0.05 && !(window as any).__sinDestello && !((e as any).secoT > j.t && poderes3b())) ok = (window as any).__electroSuave && e.tipo === 'monstruo' ? dibujarTenido(ctx, q, px, py, '#c4c8dc', 0.18 * Math.min(1, (e.destello - 0.05) / 0.07), esc) : dibujarTenido(ctx, q, px, py, '#ffffff', 0.3 * Math.min(1, (e.destello - 0.05) / 0.07), esc);
   // los estados tiñen sin tapar el sprite: como mucho 40 % (salvo petrificado, que es piedra)
   else if (tinM) { if (alM < 1) ctx.globalAlpha = alM; ok = dibujarTenido(ctx, q, px, py, tinM[0], tinM[1], esc); ctx.globalAlpha = 1;
     if (brM && brM[1] > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = brM[1]; dibujarTenido(ctx, q, px, py, brM[0], 1, esc); ctx.restore(); } }

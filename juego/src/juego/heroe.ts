@@ -393,11 +393,13 @@ function cabezaB(c: any): any {
 }
 const TIPO_ARMA_B: Record<string, string> = { katana: 'cimitarra', falcata: 'cimitarra', estoque: 'espada', katar: 'daga', tridente: 'lanza', lanza_dragon: 'lanza', jabalina: 'lanza', maza_estrella: 'mangual', arco_largo: 'arco', arco_corto: 'arco', gran_baculo: 'baculo', orbe_mano: 'varita', cestus: 'garras' };
 /** Versión del 3D vivo de los héroes (4 dic: los escudos que caen, parados en el brazo; r4, 12 dic: garras, hoz y calaveras de la matriz del equipo). */
-const REV_B = 'r4';
+const REV_B = 'r5'; // (r5, 13 dic: el metal de lo que cae en el B, `metalEquipoB` en pintor_b.ts, las hojas con forma y la piel de lobo que se queda)
 export function equipoParaB(h: DatosHeroe): Equipo {
   const dis = (globalThis as any).__capaB?.disenos?.[h.clase] ?? {};
   const vis = equipoVisual(h) as any, sal = equipoVisual(nuevoHeroe(h.clase, 'x')) as any, out: any = { ...dis };
   for (const k of new Set([...Object.keys(vis), ...Object.keys(sal)])) if (vis[k] !== undefined && canon(vis[k]) !== canon(sal[k])) out[k] = vis[k];
+  // (berserker B13) lo del diseño que es de la pieza que se cambia se va con ella: las correas del jubón con el pecho, las pieles de la bota y los brazales con las suyas
+  if (dis.jubon && !(globalThis as any).__berserkerB13) { if (out.torso !== dis.torso) delete out.jubon; if (out.pies !== dis.pies) delete out.botasB13; if (out.manos !== dis.manos) delete out.brazalesB13; }
   // un pecho que cae reemplaza el traje del diseño: fuera su sobretodo, su tabardo y lo que era de su armadura; va el tabardo del traje
   if (vis.torso && canon(vis.torso) !== canon(sal.torso)) {
     // (templario B15) el diseño que lo pide (`sobretodoFijo`) deja su sobreveste con la cruz encima de cualquier pecho que caiga: se ven
@@ -407,7 +409,8 @@ export function equipoParaB(h: DatosHeroe): Equipo {
     delete out.sobretodo; delete out.tabardo;
     if (fijo) out.sobretodo = { ...dis.sobretodo, hondo: /placas/.test(vis.torso.tipo ?? '') ? 0.05 : 0.036 };
     else if (vis.tabardo) out.tabardo = vis.tabardo;
-    if (!vis.hombros) delete out.hombros;
+    // (berserker B13, vuelta 2) la piel de lobo del diseño no es equipo: se queda con el pecho que cae (como la barba, el woad y la falda). `__pielSeVa` lo de antes
+    if (!vis.hombros && !(dis.hombros?.tipo === 'piel_lobo' && !(globalThis as any).__berserkerB13 && !(globalThis as any).__pielSeVa)) delete out.hombros;
     if (!/placas|malla/.test(vis.torso.tipo ?? '')) { delete out.gorguera; delete out.codales; delete out.rodilleras; delete out.faldon_pieles; }
     // (HB3) el vestido del diseño (la arcanista) era también las piernas: con un pecho que cae quedaban desnudas; van calzas de su tela
     if (!out.piernas && /vestido|tunica_larga/.test(dis.torso?.tipo ?? '') && !(globalThis as any).__piernasDesnudas) out.piernas = { tipo: 'calzas', mat: dis.torso.mat };
@@ -444,6 +447,9 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   if (dis.arma?.conEncanto && out.arma?.tipo === 'baculo' && out.arma !== dis.arma && !out.arma.cristal && !(globalThis as any).__varaSinEncanto) { // (vuelta 5) con la vara corta de la hoja (`arma.corta`, que va hacia abajo con el cristal al pie) un báculo largo así atravesaría el
     // piso: va tomado por el medio, casi parado al costado y un poco adelante (`arma.baculoCae`), con la gema arriba y lejos de la cara
     const bc = dis.arma.baculoCae; out.arma = bc ? { ...out.arma, abre: bc.abre, adelante: bc.adelante, ...(bc.bajar ? { bajar: bc.bajar } : {}) } : { ...out.arma, abre: dis.arma.abre, adelante: dis.arma.adelante, ...(dis.arma.bajarBaculo ? { bajar: dis.arma.bajarBaculo } : {}) }; }
+  // (druida B12, 13 dic) el báculo que cae en el druida se lleva de pie como su bastón (apoyado, la gema arriba y lejos de la cara), tomado
+  // un poco más abajo y más grueso para que se lea a la escala del juego. `__baculoDruViejo` lo de antes
+  if (dis.arma?.raiz && out.arma?.tipo === 'baculo' && out.arma !== dis.arma && !out.arma.raiz && !(globalThis as any).__baculoDruViejo) out.arma = { ...out.arma, raizCae: true, grueso: dis.arma.grueso ?? 1.6, bajar: dis.arma.bajarCae ?? 0.42, abreParada: dis.arma.abreParada };
   return out;
 }
 /** El equipo que se dibuja: en el modo B el de equipoParaB, si no el visual de siempre. */

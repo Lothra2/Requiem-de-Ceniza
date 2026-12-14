@@ -82,7 +82,7 @@ function canto(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number,
 /** Después de pintar el cuerpo del héroe: anota dónde quedó (para el fantasma) y le pone el canto si hace falta. */
 export function cantoHeroe(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number, esc: number) {
   if (legibleViejo()) return;
-  visto = { q, px, py, esc };
+  visto = { q, px, py, esc }; (window as any).__heroeVisto = visto;
   const t0 = performance.now(); canto(ctx, q, px, py, esc, 0.5 * nec); costo.ms += performance.now() - t0;
 }
 

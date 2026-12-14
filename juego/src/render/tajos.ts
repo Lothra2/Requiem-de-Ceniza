@@ -20,6 +20,7 @@ import { formaDe, formasVivas, bocaForma, type Forma as FormaDruida } from './fo
 import { heroeTemplario } from './templario';
 import { heroeArcanista } from './arcanista';
 import { heroeNigromante } from './nigromante';
+import { poderes3b, vivo3b } from './poderes3b';
 
 type Forma = 'arco' | 'estocada' | 'garra' | 'mordida' | 'puno' | 'escudo';
 export interface EstTajo { forma: Forma; cuerpo: string; medio: string; filo: string; k: number; ancho: number; dur: number; extra?: 'barrido' | 'runas' | 'rasgar' | 'rayo' | 'fuego' | 'piedra' | 'eco' | 'doble' }
@@ -124,13 +125,17 @@ function mediaLuna(est: EstTajo, pts: { cx: number; cy: number; an: number; r: n
 }
 
 /** Si el héroe pega cuerpo a cuerpo con estilo propio (entonces no va la estela fina de siempre). */
-export function tajoAplica(j: Juego): boolean { if (!tajosVivos()) return false; const h = j.heroe, id = h.habActual, hb = HABS.get(id); if (formaJ(j)) return true; if (h.c.distancia && (id === 'ataque' || !hb)) return false;
+/** (druida B, 14 dic) el bastón del druida en el modo B no pega como hoja: sin media luna de tajo y con la estela solo en el cristal, verde
+ *  (escena.ts). La media luna blanca a lo largo del asta se leía como una hoja de lanza y tapaba el cristal. `__estelaDruViejo` lo de antes */
+export const varaDruidaB = (j: Juego): boolean => !(window as any).__estelaDruViejo && (window as any).__modoAnim === 'b' && j.heroe.d.clase === 'druida' && j.heroe.c.tipoArma === 'baculo' && !formaJ(j);
+export function tajoAplica(j: Juego): boolean { if (!tajosVivos()) return false; const h = j.heroe, id = h.habActual, hb = HABS.get(id); if (formaJ(j)) return true; if (varaDruidaB(j)) return false; if (h.c.distancia && (id === 'ataque' || !hb)) return false;
   // (el golpe de puño del monje sin poder sigue con sus líneas de velocidad de siempre)
   if (id === 'ataque' && h.d.clase === 'monje') return false; return !!(TAJO[id] ?? (hb && hb.tipo === 'golpe')) || ((h as any).torbellino > 0); }
 /** El golpe cuerpo a cuerpo del héroe con un poder (o con el arma). Devuelve false si no le toca (sigue la estela de siempre). */
 export function tajoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: any, q: Cuadro, px: number, py: number, esc: number, tiempo: number): boolean {
   if (!tajosVivos()) return false;
   const h = j.heroe, id = h.habActual, hb = HABS.get(id), fm = formaJ(j);
+  if ((id === 'estocada' && poderes3b()) || (id === 'rafaga_golpes' && vivo3b('rafaga_golpes'))) return true; // (13 dic, segunda vuelta: la estocada es una línea, render/poderes3b.ts)
   if (h.c.distancia && !fm && (id === 'ataque' || !hb)) return false;
   const est = (fm ? estiloTajoDe(id, j) : estiloTajo(id)) ?? (hb && (hb.tipo === 'golpe') ? T('arco', '#2c2e38', hb.color, '#ffffff', 1.35, 10) : null); if (!est) return false;
   let st = estados.get(e); if (!st) { st = { s: [], ult: '', atq: -1, hab: id }; estados.set(e, st); }

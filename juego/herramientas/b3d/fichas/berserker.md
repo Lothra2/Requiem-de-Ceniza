@@ -79,3 +79,7 @@ Silueta, color, cara y manos (barba, ceja, brazos desnudos), arma, y los 3 rasgo
 - Ceño ancho y duro: cejas gruesas y bajas, pómulos anchos (`caraV7`, `__caraNorteV6` la de antes).
 - Piel de los hombros en muchos picos chicos de seis lados con puntas claras (`fino`, `mas`, `lados`, `punta` `b_piel_punta`).
 - Faldón con el ruedo en puntas más anchas y hondas (`ns` 30, `jirones` 0,42) y el cuero en tiras de dos tonos (`mat2`, `paneles`, `__faldaLisa` lo de antes).
+
+## Vuelta 8
+- Faldón de una pieza de cuero más claro que las botas (`b_falda_cuero`, `b_falda_cuero2`), del cinturón a la rodilla y separado de las piernas (`radio` 1,32), con 5 a 7 puntas rasgadas grandes (`ns` 16, `jirones` 0,55).
+- Barba en dos tonos de mechón alternados, claro y hondo (`alterna`, `__barbaV7` lo de antes).

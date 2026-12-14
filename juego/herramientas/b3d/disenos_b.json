@@ -97,7 +97,7 @@
    "sinNuca": true,
    "abre": 1.25,
    "quijada": 0.75,
-   "n": 6,
+   "n": 7,
    "ancho": 0.85,
    "cortes": 0.6,
    "trenzaX": 0.045,
@@ -112,7 +112,8 @@
    "cuna": 0.5,
    "irregular": true,
    "trenzaK": 0.7,
-   "trenzaN": 8
+   "trenzaN": 8,
+   "alterna": true
   },
   "jubon": {
    "correa": "b_correa_cruz",
@@ -123,13 +124,13 @@
    "trofeos": "cu_hueso"
   },
   "faldaB13": {
-   "mat": "b_falda",
-   "radio": 1.25,
-   "largo": 0.6,
-   "jirones": 0.42,
-   "ns": 30,
-   "mat2": "b_falda2",
-   "paneles": 9
+   "mat": "b_falda_cuero",
+   "radio": 1.32,
+   "largo": 0.64,
+   "jirones": 0.55,
+   "ns": 16,
+   "mat2": "b_falda_cuero2",
+   "paneles": 5
   },
   "botasB13": {
    "mat": "b_piel_borde",

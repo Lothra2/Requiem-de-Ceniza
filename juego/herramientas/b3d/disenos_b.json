@@ -501,7 +501,9 @@
      0.32,
      0.5
     ],
-    "mangas": false
+    "mangas": false,
+    "musgo": "b_dr_musgo",
+    "musgoU": 0.7
    }
   },
   "piernas": {
@@ -513,7 +515,10 @@
    "tipo": "botas",
    "mat": "cu_cuero_oscuro",
    "pelo": "b_dr_lobo",
-   "vendas": "b_dr_cinto"
+   "vendas": "b_dr_cinto",
+   "cruz": true,
+   "puno": "b_dr_puno",
+   "punoK": 1.7
   },
   "cabeza": {
    "tipo": "diadema_ramas",
@@ -540,7 +545,28 @@
     "abre": [
      0.42,
      0.62
-    ]
+    ],
+    "musgo": "b_dr_musgo",
+    "musgoU": 0.7,
+    "flecos": {
+     "filas": [
+      0.45,
+      0.65,
+      0.85
+     ],
+     "n": 30,
+     "largo": 0.16,
+     "ancho": 0.035,
+     "espalda": 0.6,
+     "mats": [
+      "b_dr_manto",
+      "b_dr_manto",
+      "b_dr_lobo",
+      "b_dr_manto",
+      "b_dr_musgo"
+     ],
+     "tono": -0.04
+    }
    },
    {
     "mat": "b_dr_lobo",
@@ -560,7 +586,26 @@
     "mechaL": 0.05,
     "gorgueraT": 0.12,
     "gorgueraL": 0.05,
-    "tufos": 220
+    "tufos": 220,
+    "musgo": "b_dr_musgo",
+    "musgoU": 0.85,
+    "flecos": {
+     "filas": [
+      0.25,
+      0.5,
+      0.78
+     ],
+     "n": 28,
+     "largo": 0.1,
+     "ancho": 0.03,
+     "espalda": 0.4,
+     "mats": [
+      "b_dr_lobo",
+      "b_dr_manto",
+      "b_dr_lobo",
+      "b_dr_musgo"
+     ]
+    }
    }
   ],
   "cinturon": {
@@ -597,7 +642,7 @@
   "arma": {
    "tipo": "baculo",
    "raiz": true,
-   "mango": "b_dr_madera",
+   "mango": "b_dr_baston",
    "gema": "fuego_verde",
    "musgo": "b_dr_musgo",
    "largoVara": 2.0,
@@ -606,7 +651,12 @@
    "desliza": 0.42,
    "serpentea": 2.3,
    "jaula": 1.3,
-   "cristalK": 0.72
+   "cristalK": 0.72,
+   "onda": 0.085,
+   "nudoK": 1.5,
+   "raizPie": 1.8,
+   "jaulaG": 1.8,
+   "nido": 10
   },
   "antesDru": {
    "torso": {

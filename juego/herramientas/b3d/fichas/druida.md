@@ -84,3 +84,14 @@ La cornamenta de ciervo, la capa de corteza con liquen, las bolsas grandes y los
 - Botas envueltas en vendas (`pies.vendas`) con el borde de piel (`pies.pelo`).
 - Arreglado: un comentario pegado a la línea de la bolsa se comía la llamada a `pieza` (la arcanista salía con 109 de 256 cuadros
   distintos); ahora va como `/* */` y la arcanista sale idéntica.
+
+## Vuelta 5 (14 dic)
+
+- Manto pardo gris oscuro (`b_dr_manto`), ya no verde, con manchas de musgo apagado (`musgo`, `musgoU` en el manto y en el abrigo:
+  islas por material, `__mantoVerde` las quita). Entre zombis verdes y en la cripta el druida se lee pardo.
+- Flecos en capas sobre hombros y espalda (`flecos`: tres filas de tiras planas que caen en punta, de manto, piel de lobo y algo de
+  musgo; `__flecosV4` lo de antes): rompen el bloque liso de arriba.
+- Bastón: el eje serpentea de verdad en ondas largas (`onda`, quieto en la mano, en el tercio donde corre en el golpe y en la punta),
+  nudos más grandes (`nudoK`), madera propia más oscura (`b_dr_baston`, la corona de ramitas sigue con `b_dr_madera`), la raíz del pie
+  en dos tramos que se abren (`raizPie`) y la jaula más gruesa con ramitas cruzadas (`jaulaG`, `nido`). `__bastonV4` lo de antes.
+- Botas: puño de piel grueso y claro (`puno`, `punoK`, material `b_dr_puno`) y vendas cruzadas (`cruz`). `__vendasV4` lo de antes.

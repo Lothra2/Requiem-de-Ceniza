@@ -451,7 +451,7 @@ window.__armar = (def) => {
       if (reg === 'pierna' && pe.tipo === 'botas' && c.y < 0.36) ropa(pe.mat);
     }
     if (eq.mantoDru && !window.__druidaB12 && (reg === 'brazo' && c.y > 1.4 || (reg === 'torso' || reg === 'cuello') && c.y > 1.34 && c.z < 0.06)) ropa([].concat(eq.mantoDru)[0].mat, -0.08); // (vuelta 2) bajo el manto el hombro es de piel (el verde asomaba como hombreras)
-    if (pe && pe.vendas && (reg === 'pierna' && c.y <= 0.37 || reg === 'tobillo')) { const ph = c.y * 110 + Math.atan2(c.z, Math.abs(c.x) - 0.1) * 1.9; if (Math.sin(ph) > 0.15) ropa(pe.vendas, 0.06 * Math.sin(ph * 2)); else ropa(pe.mat, -0.12); } // (vuelta 4) las botas vendadas
+    if (pe && pe.vendas && (reg === 'pierna' && c.y <= 0.37 || reg === 'tobillo')) { const ph = c.y * 110 + Math.atan2(c.z, Math.abs(c.x) - 0.1) * 1.9, ph2 = c.y * 110 - Math.atan2(c.z, Math.abs(c.x) - 0.1) * 1.9; if (pe.cruz && !window.__vendasV4) { if (Math.sin(ph) > 0.55 || Math.sin(ph2) > 0.55) ropa(pe.vendas, 0.06 * Math.sin(ph * 2) + (Math.sin(ph) > Math.sin(ph2) ? 0.04 : -0.04)); else ropa(pe.mat, -0.14); } else if (Math.sin(ph) > 0.15) ropa(pe.vendas, 0.06 * Math.sin(ph * 2)); else ropa(pe.mat, -0.12); } // (vuelta 4) las botas vendadas
     if (pi && pi.envuelto && reg === 'pierna' && c.y > 0.37) { const ph = c.y * 95 + Math.atan2(c.z, Math.abs(c.x) - 0.1) * 1.7; if (Math.sin(ph) > 0.3) ropa(pi.envuelto, 0.08 * Math.sin(ph * 2)); } // (druida B12) las vendas en vueltas de la pantorrilla
     // (4 dic) los guantes y las botas que caen con su puño y su caña, y el ribete de la rareza (bronce o acero lo mágico, oro o plata
     // lo raro: `ribete` de trajes.ts) en el borde; la cota teñida con su grano de anillas. `__ribeteViejo` lo de antes
@@ -971,7 +971,7 @@ function vestir(H, P, r) {
   if (cu.faldaMat && !window.__disenoB8) matF = cu.faldaMat; // (B9) la falda de lo que flota de otro material (el espectral: el ectoplasma que se deshace, como el sprite)
   if (ARC_B() && to && to.jirones && !cu.flota) { // (arcanista B11) el vestido roto y encima la túnica abierta, los dos en jirones
     faldaJirones(H, P, { largo: to.jirones.largo ?? 0.9, mat: to.jirones.mat ?? to.mat, borde: to.jirones.borde, radio: to.jirones.radio ?? 1.0, jirones: to.jirones.hondo ?? 0.14, agujeros: to.jirones.agujeros ?? 0.05, semilla: 7, pliegues: 0.01 });
-    if (to.abrigo) faldaJirones(H, P, { largo: to.abrigo.largo ?? 1.0, mat: to.abrigo.mat, borde: to.abrigo.borde, radio: to.abrigo.radio ?? 1.14, jirones: to.abrigo.hondo ?? 0.2, agujeros: to.abrigo.agujeros ?? 0.07, abre: to.abrigo.abre ?? [0.28, 0.62], semilla: 19, pliegues: 0.016 });
+    if (to.abrigo) faldaJirones(H, P, { largo: to.abrigo.largo ?? 1.0, mat: to.abrigo.mat, borde: to.abrigo.borde, radio: to.abrigo.radio ?? 1.14, jirones: to.abrigo.hondo ?? 0.2, agujeros: to.abrigo.agujeros ?? 0.07, abre: to.abrigo.abre ?? [0.28, 0.62], semilla: 19, pliegues: 0.016, musgo: to.abrigo.musgo, musgoU: to.abrigo.musgoU });
   } else if (largo > 0) faldaPiel(H, P, largo, matF, abierto, to && to.ribete, to?.tipo === 'harapos' || cu.flota, r);
   if (eq.faldon_pieles) faldaPiel(H, P, 0.36, eq.faldon_pieles, true, null, true, r);
   if (BERS_B() && eq.faldaB13) faldaJirones(H, P, { largo: 0.56, radio: 1.2, jirones: 0.2, agujeros: 0.05, semilla: 23, pliegues: 0.014, ...eq.faldaB13 }); // (berserker B13) la falda de jirones de cuero
@@ -983,7 +983,7 @@ function vestir(H, P, r) {
   if (eq.delantal) panelPiel(H, eq.delantal); // (gente: el delantal de cuero del herrero)
   if (ARC_B() && to && to.manto) mantoCorto(H, P, to.manto);
   if (eq.mantoDru) for (const mc of [].concat(eq.mantoDru)) mantoCorto(H, P, mc); // (vuelta 4) varias capas superpuestas // (druida B12) el manto corto de piel de lobo gris (fuera del torso: un pecho que cae no lo saca)
-  if (eq.pies?.pelo) pielBotas(H, P, eq.pies.pelo); // (druida B12) la caña de las botas con su piel
+  if (eq.pies?.pelo) pielBotas(H, P, eq.pies.puno && !window.__vendasV4 ? eq.pies.puno : eq.pies.pelo, eq.pies.punoK && !window.__vendasV4 ? eq.pies.punoK : 1); // (druida B12) la caña de las botas con su piel
   if (ARC_B() && to && to.abrigo && to.abrigo.mangas !== false) for (const s of [1, -1]) mangaAncha(H, P, s, to.abrigo.mat);
   if (ARC_B() && eq.manos && eq.manos.escarcha) escarchaPuno(H, P, eq.manos.escarcha === 'r' ? -1 : 1, eq.manos.escarchaMat || 'hie_escarcha');
   if (ARC_B() && eq.marca && (!to || to.abrigo || /vestido|tunica|harapos/.test(to.tipo) || window.__marcaSiempre)) marcaPecho(H, eq.marca); // (vuelta 2) bajo placas, malla o cuero la Marca queda tapada
@@ -1069,7 +1069,7 @@ function faldaJirones(H, P, o) {
       sw.push(wp, wt * (0.5 + fuerte * 0.5), wc * (0.5 + fuerte * 0.5), (wt + wc) * (0.5 - fuerte * 0.5));
       const gast = -0.16 * t * t - (v === NV ? 0.08 : 0); // lo de abajo más gastado y sucio
       const pz = o.mat2 && !window.__faldaLisa ? Math.floor(q * (o.paneles ?? 9) + 0.6 * Math.sin(t * 5 + q * 31)) : 0; // (vuelta 7 del berserker: `mat2` y `paneles` el cuero en tiras cosidas de dos tonos, no un liso)
-      const m = (o.borde && (v === NV || filoAb)) ? o.borde : (pz % 2 ? o.mat2 : o.mat);
+      const m = (o.borde && (v === NV || filoAb)) ? o.borde : (o.musgo && !window.__mantoVerde && musgoMancha(x, y, z) > (o.musgoU ?? 0.75)) ? o.musgo : (pz % 2 ? o.mat2 : o.mat); // (druida, vuelta 5) `musgo`
       col.push(...cod(m, 0.05 * Math.cos(a * 9 + 0.7) * Math.min(1, t * 2) + gast + mancha(x, y, z), 0));
     }
   }
@@ -1080,6 +1080,8 @@ function faldaJirones(H, P, o) {
 }
 /** El manto corto de lana sobre los hombros: abierto adelante, cae en punta por la espalda, el borde deshilachado; el cuello alto que se
  *  abre hacia afuera con la runa azul que brilla, y la capucha caída sobre la espalda. mc: { mat, borde, runa, punta, largo }. */
+/** (druida, vuelta 5) el campo de las manchas de musgo sobre la tela: islas irregulares (0 a 1,5 aprox.). */
+const musgoMancha = (x, y, z) => Math.sin(x * 31 + y * 17 + 0.7) * Math.cos(z * 23 - y * 11) + 0.55 * Math.sin(x * 71 - z * 53 + y * 29 + 2.1);
 function mantoCorto(H, P, mc) {
   const rr = rnd(mc.semilla ?? 23), NS = 44, NV = 11, abre0 = mc.abre?.[0] ?? 0.4, abre1 = mc.abre?.[1] ?? 0.6;
   // el perfil (radio, alto) desde el cuello hasta el borde: sobre los hombros del maniquí (el brazo sale de 0,19)
@@ -1094,7 +1096,7 @@ function mantoCorto(H, P, mc) {
       const caida = (0.06 * (mc.punta ?? 1) * espalda + 0.015) * t * L - dien[u] * (v === NV ? 1 : v === NV - 1 ? 0.35 : 0);
       y = y - caida - (L - 1) * 0.12 * t; rad *= 1 + 0.03 * Math.sin(a * 11 + 0.4) * t + 0.12 * Math.abs(Math.sin(a)) * t * t; // los pliegues de la lana, y más ancho sobre los brazos
       const x = Math.sin(a) * rad, z = Math.cos(a) * rad * 0.66 - 0.02 - 0.025 * espalda * t;
-      pos.push(x, y, z); const m = mc.borde && v === NV ? mc.borde : mc.mat;
+      pos.push(x, y, z); const m = mc.borde && v === NV ? mc.borde : (mc.musgo && !window.__mantoVerde && musgoMancha(x, y, z) > (mc.musgoU ?? 0.75) ? mc.musgo : mc.mat); // (vuelta 5) `musgo`: manchas de musgo apagado
       col.push(...cod(m, -0.04 + 0.06 * Math.sin(a * 11 + 0.4) * t + 0.05 * Math.sin(x * 37 + y * 23) - (v === NV ? 0.06 : 0) + (mc.pelaje ? mc.pelaje * (Math.sin(a * 140 + y * 30) * 0.6 + Math.sin(a * 230 - y * 11) * 0.4) : 0), 0)); } } // (druida B12) `pelaje`: el pelo en vetas
   for (let v = 0; v < NV; v++) for (let u = 0; u < NS; u++) { const a = v * (NS + 1) + u, b = a + NS + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
@@ -1113,6 +1115,17 @@ function mantoCorto(H, P, mc) {
   if (mc.tufos && !window.__druidaV2) for (let k = 0; k < mc.tufos; k++) { const t = 0.15 + rr() * 0.8, q = rr(), ab = abre0 + (abre1 - abre0) * t, a = ab + (TAU - 2 * ab) * q, [rad, y0] = perfil(t), esp = Math.pow(Math.max(0, -Math.cos(a)), 3);
     const r2 = rad * (1 + 0.12 * Math.abs(Math.sin(a)) * t * t) + 0.006, yy = y0 - (0.06 * (mc.punta ?? 1) * esp + 0.015) * t * L - (L - 1) * 0.12 * t, Lt = 0.05 + rr() * 0.04;
     piezaEje(H, 'spine_03', cono(0.008 + rr() * 0.004, Lt, 3), mc.mat, V(Math.sin(a) * r2, yy - Lt * 0.3, Math.cos(a) * r2 * 0.67 - 0.02 - 0.025 * esp * t), V(Math.sin(a) * 0.35, -1, Math.cos(a) * 0.3), null, (k % 3 === 0 ? 0.04 : k % 3 === 1 ? -0.22 : -0.1)); }
+  // (druida, vuelta 5) `flecos`: tiras en capas sobre hombros y espalda (hojas planas que caen en punta), para romper el bloque liso de arriba;
+  // `__flecosV4` lo de antes
+  if (mc.flecos && !window.__flecosV4) { const F = mc.flecos, mats = F.mats || [mc.mat];
+    (F.filas || [0.3, 0.55, 0.8]).forEach((t, fi) => { const n = F.n ?? 30;
+      for (let k = 0; k < n; k++) { const q = (k + rr() * 0.8) / n, ab = abre0 + (abre1 - abre0) * t, a = ab + (TAU - 2 * ab) * q, [rad, y0] = perfil(t), esp = Math.pow(Math.max(0, -Math.cos(a)), 3);
+        const r2 = rad * (1 + 0.03 * Math.sin(a * 11 + 0.4) * t + 0.12 * Math.abs(Math.sin(a)) * t * t) + 0.01 + fi * 0.004;
+        const yy = y0 - (0.06 * (mc.punta ?? 1) * esp + 0.015) * t * L - (L - 1) * 0.12 * t;
+        const Lf = (F.largo ?? 0.11) * (0.7 + rr() * 0.6) * (1 + (F.espalda ?? 0.5) * esp), w = (F.ancho ?? 0.03) * (0.7 + rr() * 0.6);
+        const out = V(Math.sin(a), 0, Math.cos(a) * 0.66).normalize(), g = cono(w, Lf, 4); g.scale(1, 1, 0.3);
+        const c = V(Math.sin(a) * r2, yy - Lf * 0.4, Math.cos(a) * r2 * 0.67 - 0.02 - 0.025 * esp * t).addScaledVector(out, Lf * 0.1);
+        piezaEje(H, 'spine_03', g, mats[(k * 7 + fi * 3) % mats.length], c, V(out.x * 0.3, -1, out.z * 0.3), V(Math.cos(a), 0, -Math.sin(a)), (F.tono ?? 0) - 0.12 + rr() * 0.24); } }); }
   if (mc.gorguera) for (let k = 0; k < mc.gorguera; k++) { const q = (k + rr() * 0.6) / mc.gorguera, a = abre0 + 0.15 + (TAU - 2 * abre0 - 0.3) * q, [rad, y] = perfil(mc.gorgueraT ?? 0.22), Lg = (mc.gorgueraL ?? 0.06) + rr() * 0.04;
     piezaEje(H, 'spine_03', cono(0.022 + rr() * 0.01, Lg, 4), mc.mat, V(Math.sin(a) * rad * 0.98, y + 0.012, Math.cos(a) * rad * 0.66 - 0.02), V(Math.sin(a) * 0.9, 0.55, Math.cos(a) * 0.6), null, 0.02 + rr() * 0.16); }
   // el cuello alto: se abre hacia arriba y hacia afuera, más alto atrás y a los lados que adelante (la cara a la vista)
@@ -1263,11 +1276,14 @@ function barbaDruida(H, pelo, o) {
   if (o.rama) for (const s of [1, -1]) piezaEje(H, 'Head', cil(0.0045, 0.0025, 0.07, 4), o.rama, V(s * 0.05, 1.6 - L0 * 0.35, 0.15), V(s * 0.6, -0.3, 0.4), null, 0.06);
 }
 /** (druida B12) La caña de las botas con su piel: un aro y mechas de pelo que caen. */
-function pielBotas(H, P, mt) {
+function pielBotas(H, P, mt, K = 1) { // (druida, vuelta 5) `K`: el puño de piel más grueso y con una segunda vuelta de mechas
   for (const sd of ['l', 'r']) { const k = P('calf_' + sd), f = P('foot_' + sd), c = k.clone().lerp(f, 0.42), rr = rnd(sd === 'l' ? 81 : 83);
-    pieza(H, 'calf_' + sd, toro(0.06, 0.02, 12), mt, c, [Math.PI / 2, 0, 0], [1, 1, 0.9], 0.08);
-    for (let q = 0; q < 12; q++) { const a = q / 12 * TAU + rr() * 0.3, d = V(Math.sin(a) * 0.5, -1, Math.cos(a) * 0.5);
-      piezaEje(H, 'calf_' + sd, cono(0.016 + rr() * 0.008, 0.05 + rr() * 0.03, 4), mt, c.clone().add(V(Math.sin(a) * 0.065, -0.02, Math.cos(a) * 0.06)), d, null, -0.08 + rr() * 0.2); } }
+    pieza(H, 'calf_' + sd, toro(0.06 * (1 + (K - 1) * 0.35), 0.02 * K, 12), mt, c, [Math.PI / 2, 0, 0], [1, 1, 0.9], 0.08);
+    const NQ = K > 1 ? 18 : 12;
+    for (let q = 0; q < NQ; q++) { const a = q / NQ * TAU + rr() * 0.3, d = V(Math.sin(a) * 0.5, -1, Math.cos(a) * 0.5);
+      piezaEje(H, 'calf_' + sd, cono((0.016 + rr() * 0.008) * (1 + (K - 1) * 0.5), (0.05 + rr() * 0.03) * (1 + (K - 1) * 0.6), 4), mt, c.clone().add(V(Math.sin(a) * 0.065 * (1 + (K - 1) * 0.4), -0.02, Math.cos(a) * 0.06 * (1 + (K - 1) * 0.4))), d, null, -0.08 + rr() * 0.2); }
+    if (K > 1) for (let q = 0; q < 12; q++) { const a = (q + 0.5) / 12 * TAU + rr() * 0.3, d = V(Math.sin(a) * 0.9, 0.5, Math.cos(a) * 0.9); // las puntas de arriba del puño, hacia afuera
+      piezaEje(H, 'calf_' + sd, cono(0.018 + rr() * 0.008, 0.045 + rr() * 0.025, 4), mt, c.clone().add(V(Math.sin(a) * 0.08, 0.025 * K, Math.cos(a) * 0.075)), d, null, 0.04 + rr() * 0.14); } }
 }
 /** La Marca: la brasa clavada en el pecho bajo el cuello, con las grietas de luz que salen de ella (emite: un punto naranja que se lee). */
 function marcaPecho(H, mk) {
@@ -1693,19 +1709,28 @@ function armaGeo(a) {
     let p0 = V(0, y0, 0);
     // (vuelta 2) la madera torcida: el eje serpentea, la corteza va en vetas que dan la vuelta (tramos claros y oscuros en espiral) y dos
     // nudos grandes desparejos con su rama cortada
-    const SV = a.serpentea ?? 1, NS2 = 16, ej = (u) => V((Math.sin(u * 9 + 0.4) * 0.016 + Math.sin(u * 23) * 0.005) * SV, y0 + Lm * u, (Math.cos(u * 7.3) * 0.014 + Math.cos(u * 19 + 1) * 0.004) * SV); // (vuelta 4) `serpentea`
+    const SV = a.serpentea ?? 1, NS2 = a.onda && !window.__bastonV4 ? 28 : 16, ej0 = (u) => V((Math.sin(u * 9 + 0.4) * 0.016 + Math.sin(u * 23) * 0.005) * SV, y0 + Lm * u, (Math.cos(u * 7.3) * 0.014 + Math.cos(u * 19 + 1) * 0.004) * SV);
+    // (vuelta 5) `onda`: el eje que serpentea de verdad en ondas largas (se lee a 90 puntos), quieto en la mano (u de la mano y del tercio
+    // de abajo, donde corre en el golpe) y en la punta (la jaula sigue en su sitio); `__bastonV4` el de antes
+    const uh = -y0 / Lm, OA = a.onda && !window.__bastonV4 ? a.onda : 0;
+    const env = (u) => Math.pow(Math.min(1, Math.abs(u - uh) / 0.12), 2), og = (u) => env(u) * (u >= uh ? Math.sin(Math.PI * 2 * (u - uh) / (1 - uh)) : 0.6 * Math.sin(Math.PI * 2 * (uh - u) / uh));
+    const ej = (u) => { const b = ej0(u); if (!OA) return b; const f = og(u), f2 = env(u) * (u >= uh ? Math.sin(Math.PI * (u - uh) / (1 - uh)) : 0.4 * Math.sin(Math.PI * (uh - u) / uh)); return b.add(V(f * OA, 0, f2 * OA * 0.45)); }; // (vuelta 4) `serpentea`
     for (let k = 0; k < NS2; k++) { const u0 = k / NS2, u1 = (k + 1) / NS2, r0 = (0.031 - 0.009 * u0) * gr, r1 = (0.031 - 0.009 * u1) * gr;
       add(tuboG(ej(u0), u1 < 1 ? ej(u1) : V(0, y0 + Lm, 0), r0, r1, 6), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], k % 3 === 0 ? 0.14 : k % 3 === 1 ? -0.02 : 0.05);
       for (let q = 0; q < 2; q++) { const an = u0 * 26 + q * Math.PI, c = ej((u0 + u1) / 2); add(tuboG(c.clone().add(V(Math.sin(an) * r0 * 0.9, -Lm / NS2 * 0.5, Math.cos(an) * r0 * 0.9)), c.clone().add(V(Math.sin(an + 1.3) * r0 * 0.9, Lm / NS2 * 0.5, Math.cos(an + 1.3) * r0 * 0.9)), 0.006 * gr, 0.006 * gr, 3), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], q ? -0.18 : 0.2); } } // las vetas en espiral
-    for (const [u, R, ry] of (a.serpentea ?? 1) > 1 ? [[0.22, 0.05, 1.2], [0.48, 0.056, 4.0], [0.74, 0.046, 0.7]] : [[0.3, 0.046, 1.2], [0.62, 0.04, 0.7]]) { const c = ej(u); add(esfera(R * gr, 1.15, 0.8, 0.9, 6), mg, c, [0.3, rv() * 3, 0.2], [1, 1, 1], 0.12); // los nudos desparejos
+    const NK = OA ? (a.nudoK ?? 1) : 1; for (const [u, R, ry] of (a.serpentea ?? 1) > 1 ? [[0.22, 0.05, 1.2], [0.48, 0.056, 4.0], [0.74, 0.046, 0.7]] : [[0.3, 0.046, 1.2], [0.62, 0.04, 0.7]]) { const c = ej(u); add(esfera(R * gr * NK, 1.15, 0.8, 0.9, 6), mg, c, [0.3, rv() * 3, 0.2], [1, 1, 1], 0.12); // los nudos desparejos
       add(tuboG(c, c.clone().add(V(Math.cos(ry) * 0.06, 0.03, Math.sin(ry) * 0.06)), 0.013 * gr, 0.007 * gr, 5), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], 0.08); } // la rama cortada
     for (let k = 0; k < 2; k++) { const c = ej(0.45 + k * 0.2); add(esfera(0.02, 1, 0.5, 1, 6), a.musgo || 'b_dr_musgo', c.clone().add(V(0.024, 0, 0.012)), [0, k, 0], [1, 1, 1], 0.06); } // el liquen
-    for (let k = 0; k < 3; k++) { const an = k / 3 * TAU + 0.3, d = V(Math.sin(an) * 0.8, -1, Math.cos(an) * 0.8).normalize(); add(tuboG(V(0, y0 + 0.07, 0), V(0, y0 + 0.07, 0).addScaledVector(d, 0.1), 0.017 * gr, 0.004, 4), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], 0.04); } // las raíces del pie
+    const RP = OA ? (a.raizPie ?? 1) : 1; for (let k = 0; k < 3; k++) { const an = k / 3 * TAU + 0.3, d = V(Math.sin(an) * 0.8, -1, Math.cos(an) * 0.8).normalize(), p1 = ej(0).add(V(0, 0.07 * RP, 0)); // las raíces del pie (vuelta 5: `raizPie`, más largas y en dos tramos que se abren)
+      if (RP > 1) { const p2 = p1.clone().addScaledVector(d, 0.08 * RP).add(V(0, 0.02, 0)), p3 = p2.clone().add(V(Math.sin(an) * 0.07 * RP, -0.06, Math.cos(an) * 0.07 * RP)); add(tuboG(p1, p2, 0.022 * gr, 0.012 * gr, 5), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], 0.06); add(tuboG(p2, p3, 0.012 * gr, 0.004, 4), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], -0.02); }
+      else add(tuboG(V(0, y0 + 0.07, 0), V(0, y0 + 0.07, 0).addScaledVector(d, 0.1), 0.017 * gr, 0.004, 4), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], 0.04); }
     const cy = largo + 0.13;
     const JA = a.jaula ?? 1; // (vuelta 4) `jaula`: las raíces que suben, se abren y se cierran sobre el cristal (y se cruzan arriba)
     for (let k = 0; k < 4; k++) { const an = k / 4 * TAU + 0.4, sx = Math.sin(an), sz = Math.cos(an), tw = (k % 2 ? 0.35 : -0.35) * (JA - 1);
       const pts = [V(0, largo - 0.04, 0), V(sx * 0.06 * JA, largo + 0.05, sz * 0.06 * JA), V((sx + tw * sz) * 0.078 * JA, cy, (sz - tw * sx) * 0.078 * JA), V((sx + 2 * tw * sz) * 0.052 * JA, cy + 0.1 * JA, (sz - 2 * tw * sx) * 0.052 * JA), V(-sx * 0.02 * (JA - 1), cy + 0.16 * JA, -sz * 0.02 * (JA - 1))];
-      for (let q = 0; q < pts.length - 1; q++) add(tuboG(pts[q], pts[q + 1], (0.017 - q * 0.003) * gr, (0.014 - q * 0.003) * gr, 5), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], 0.1 + q * 0.03); } // la jaula de ramas
+      const JG = OA ? (a.jaulaG ?? 1) : 1; for (let q = 0; q < pts.length - 1; q++) add(tuboG(pts[q], pts[q + 1], (0.017 - q * 0.003) * gr * JG, (0.014 - q * 0.003) * gr * JG, 5), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], 0.1 + q * 0.03); } // la jaula de ramas (vuelta 5: `jaulaG` más gruesa)
+    if (OA && a.nido) for (let k = 0, JG = a.jaulaG ?? 1; k < a.nido; k++) { const an = rv() * TAU, an2 = an + 1.2 + rv() * 0.8, h = cy - 0.06 + rv() * 0.14 * JA, R0 = 0.07 * JA, d1 = V(Math.sin(an) * R0, h, Math.cos(an) * R0), d2 = V(Math.sin(an2) * R0, h + (rv() - 0.5) * 0.08, Math.cos(an2) * R0); // (vuelta 5) `nido`: ramitas que cruzan entre las costillas de la jaula: se lee como nido, no como aro
+      add(tuboG(d1, d2, 0.008 * gr * JG, 0.006 * gr * JG, 4), mg, V(0, 0, 0), [0, 0, 0], [1, 1, 1], -0.04 + rv() * 0.16); }
     const CK = a.cristalK ?? 1; add(esfera(0.05 * CK, 0.85, 1.9, 0.85, 5), a.gema || 'fuego_verde', V(0, cy, 0), [0, 0.5, 0], [1, 1, 1], 0.12, 3); // el cristal verde (vuelta 4: `cristalK`, más chico dentro de la jaula)
     add(esfera(0.024 * CK, 1, 1.8, 1, 6), 'fuego', V(0, cy, 0), [0, 0, 0], [1, 1, 1], 0.32, 3); // el núcleo que brilla
     if (CK >= 1) add(esfera(0.02, 0.7, 1.5, 0.7, 4), a.gema || 'fuego_verde', V(0.036, cy - 0.05, 0.012), [0.4, 1, -0.5], [1, 1, 1], 0.05, 3); // una astilla

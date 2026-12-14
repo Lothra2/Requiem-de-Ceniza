@@ -69,3 +69,7 @@ Silueta, color, cara y manos (barba, ceja, brazos desnudos), arma, y los 3 rasgo
 - Piel de lobo gris pardo más oscura, en V por la espalda.
 - Woad en dos anillos alrededor del bíceps (`bandas` 2, `ondula` 0).
 - El golpe: el cuadro de antes del golpe va a media bajada (`arco` 0,5 en el hachazo), se ve el arco.
+
+## Vuelta 6
+- La piel nunca sube por encima de los hombros ni rodea la cabeza: el cuello de la piel cae hundido y corto adelante y a los lados (`sinHalo`) y en cada cuadro no se pinta lo de la piel cuya punta queda más alta que la cabeza (`recorte`, `__pielHalo` lo de antes).
+- El pelo castaño oscuro, más oscuro que la barba (`b_pelo_cabeza`, `b_pelo_claro`, `b_pelo_hondo`), con las puntas más desparejas (`jit`).

@@ -83,7 +83,9 @@
    "filas": 3,
    "espalda": 1.0,
    "subeV": 0.0,
-   "irregular": true
+   "irregular": true,
+   "sinHalo": true,
+   "recorte": -0.01
   },
   "barbaGrande": {
    "mat": "b_pelo_rubio",
@@ -175,7 +177,8 @@
     "afuera": 0.012,
     "atrasLado": -0.02,
     "bajoCasco": 0.012,
-    "irregular": true
+    "irregular": true,
+    "jit": 0.16
    },
    "morirGiro": 50,
    "dosManos": {

@@ -419,7 +419,8 @@ window.__armar = (def) => {
     def = { ...def, cuerpo: window.__disenoB8 ? mez(def.cuerpo, A.cuerpo) : def.cuerpo, equipo: window.__disenoB8 ? mez(def.equipo, A.equipo) : def.equipo }; }
   if (def.cuerpo?.antesB10) { const A = def.cuerpo.antesB10, mez = (o, x) => { const r = { ...o }; for (const [k, v] of Object.entries(x || {})) { if (v === null) delete r[k]; else r[k] = v; } return r; }; // (B10) `__disenoB9`: el diseño de B9
     def = { ...def, cuerpo: window.__disenoB9 ? mez(def.cuerpo, A.cuerpo) : def.cuerpo, equipo: window.__disenoB9 ? mez(def.equipo, A.equipo) : def.equipo }; }
-  if (def.equipo?.antesDru && window.__druidaB12) def = { ...def, equipo: def.equipo.antesDru }; // (druida B12, 13 dic) `__druidaB12`: el diseño del druida de antes
+  if (def.equipo?.antesDru && window.__druidaB12) def = { ...def, equipo: def.equipo.antesDru };
+  if (def.equipo?.antesNig && window.__nigromanteViejo) def = { ...def, equipo: def.equipo.antesNig }; // (nigromante B, 14 dic) `__nigromanteViejo`: el diseño del nigromante de antes // (druida B12, 13 dic) `__druidaB12`: el diseño del druida de antes
   let cu = def.cuerpo || {}; const eq = def.equipo || {};
   // (arcanista B11) la figura del diseño: piernas más largas, más delgada, el pelo y la piel de la hoja si el cuerpo trae los de la clase
   { const F = !window.__arcanistaB11 && eq.figura; if (F) cu = { ...cu, ...(F.piernasK ? { piernasK: F.piernasK } : {}), ...(F.piernas ? { estiraPierna: F.piernas } : {}), ...(F.torso ? { estiraTorso: F.torso } : {}), ...(F.brazos ? { estiraBrazo: F.brazos } : {}), ...(F.escala ? { escalaB10: F.escala } : {}), ...(F.escalaHueso ? { escalaHueso: { ...(cu.escalaHueso || {}), ...F.escalaHueso } } : {}), ...(F.alto ? { alto: F.alto } : {}), ...(F.ancho ? { ancho: F.ancho } : {}),
@@ -686,7 +687,7 @@ function vestir(H, P, r) {
   // --- ojos y boca
   const ojo = cu.ojos || 'cu_ojo';
   const brillan = EMISIVOS.test(ojo) && ojo !== 'cu_ojo';
-  if (!cu.sinOjos && !(eq.cara === 'novato' && !window.__templarioB16)) for (const s of [1, -1]) pieza(H, 'Head', esfera(0.016, 1.3, 0.8, 0.6, 6), cu.oseo ? (brillan ? ojo : 'negro') : (brillan ? ojo : 'negro'), V(s * 0.036, 1.7, 0.118), [0, 0, 0], [0.8, 0.8, 0.8], brillan ? 0 : -0.3, brillan ? 2 : 0);
+  if (!cu.sinOjos && !(eq.cara === 'novato' && !window.__templarioB16) && eq.cara !== 'nigro') for (const s of [1, -1]) pieza(H, 'Head', esfera(0.016, 1.3, 0.8, 0.6, 6), cu.oseo ? (brillan ? ojo : 'negro') : (brillan ? ojo : 'negro'), V(s * 0.036, 1.7, 0.118), [0, 0, 0], [0.8, 0.8, 0.8], brillan ? 0 : -0.3, brillan ? 2 : 0);
   // (HB2) la piel pálida con el pelo blanco (el nigromante) era blanco sobre blanco: cuencas hondas y oscuras y el surco bajo el pómulo
   const caraNigro = cu.presentacion && /palida/.test(cu.piel || '') && /blanco|gris|ceniza|plata/.test(cu.pelo || '') && !window.__caraBlanca && !window.__caraVieja; H.caraNigro = caraNigro;
   if (cu.presentacion && /palida/.test(cu.piel || '') && !window.__caraBlanca && window.__caraVieja) { for (const s of [1, -1]) { pieza(H, 'Head', esfera(0.03, 1.15, 0.8, 0.5, 8), 'negro', V(s * 0.037, 1.703, 0.11), [0, 0, 0], [1, 1, 1], -0.2); pieza(H, 'Head', caja(0.012, 0.045, 0.02), 'negro', V(s * 0.06, 1.655, 0.1), [0, 0, s * 0.25], [1, 1, 1], -0.25); } }
@@ -694,11 +695,12 @@ function vestir(H, P, r) {
   // hondas (no una banda negra de antifaz), el surco del pómulo fino y la boca oscura. La piel gris fría un tono más honda que el pelo.
   if (caraNigro) { for (const s of [1, -1]) { pieza(H, 'Head', caja(0.05, 0.011, 0.014), 'negro', V(s * 0.038, 1.713, 0.117), [0, 0, s * -0.12], [1, 1, 1], -0.05); pieza(H, 'Head', esfera(0.021, 1.25, 0.8, 0.5, 8), 'negro', V(s * 0.037, 1.701, 0.113), [0, 0, 0], [1, 1, 1], -0.25); pieza(H, 'Head', caja(0.008, 0.04, 0.016), 'negro', V(s * 0.061, 1.652, 0.104), [0, 0, s * 0.25], [1, 1, 1], -0.1); }
     pieza(H, 'Head', caja(0.05, 0.014, 0.016), 'negro', V(0, 1.634, 0.115), [0, 0, 0], [1, 1, 1], -0.2); pieza(H, 'Head', caja(0.03, 0.01, 0.012), 'negro', V(0, 1.618, 0.112), [0, 0, 0], [1, 1, 1], 0.1); }
-  if (H.def.liso && !cu.oseo && eq.cara !== 'cruzado' && eq.cara !== 'viejo') { // la cara de los héroes: cejas, nariz y boca, para que se lea quién es
+  if (H.def.liso && !cu.oseo && eq.cara !== 'cruzado' && eq.cara !== 'viejo' && eq.cara !== 'nigro') { // la cara de los héroes: cejas, nariz y boca, para que se lea quién es
     for (const s of [1, -1]) pieza(H, 'Head', caja(0.05, 0.012, 0.02), cu.pelo || 'cu_pelo_negro', V(s * 0.038, 1.722, 0.116), [0, 0, s * (cu.genero === 'm' ? 0.12 : -0.08)], [1, 1, 1], -0.1);
     pieza(H, 'Head', cono(0.016, 0.045, 4), piel, V(0, 1.672, 0.128), [Math.PI / 2 + 0.25, Math.PI / 4, 0], [1, 1, 0.7], 0.12, 4);
     pieza(H, 'Head', caja(0.04, 0.008, 0.01), cu.genero === 'm' ? 'cu_tela_vino' : 'negro', V(0, 1.632, 0.118), [0, 0, 0], [1, 1, 1], -0.1);
   }
+  if (eq.cara === 'nigro' && !cu.oseo) caraNigroB(H, piel, cu.pelo || 'b_ng_pelo', eq);
   if (eq.cara === 'novato' && !cu.oseo && !window.__templarioB15) { // (templario B15) el novato de la hoja a cara descubierta: ojos hundidos con un punto oscuro y la ceja canosa,
     // nariz, y la barba y el bigote grises claros que se separan de la piel (sin la cara adelantada del yelmo ni los anillos claros de antes)
     const bm = eq.barbaMat || 'b_pelo_gris', cj = cu.pelo || 'b_pelo_canoso', sinYelmo = !(eq.cabeza && !eq.cabeza.abierto && /yelmo|gran_yelmo|mascara/.test(eq.cabeza.tipo + (eq.cabeza.forma || '')));
@@ -822,6 +824,7 @@ function vestir(H, P, r) {
   const cerrado = eq.cabeza && eq.cabeza.tipo === 'casco' && /gran_yelmo|mascara|bacinete|astado|cofia/.test(eq.cabeza.forma || '');
   if (cu.peloB && BERS_B() && !cu.oseo) { if (!(tapa && /capucha|turbante|calavera|mascara/.test(eq.cabeza.tipo))) peloB(H, pelo, cu.peloB, !!tapa); } // (berserker B13, vuelta 2) el pelo en mechones; con casco, solo la melena de abajo
   else if (pein === 'cola_baja' && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) peloColaBaja(H, pelo);
+  else if (pein === 'nigro' && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) peloNigro(H, pelo); // (nigromante B) la melena negra lacia que cae a los lados de la cara
   else if (pein === 'druida' && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) peloDruida(H, pelo); // (druida B12) la melena gris peinada atrás y las dos trenzas
   else if (eq.cofia && !window.__cofiaNo && !cu.oseo && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) cofiaB(H, eq.cofia);
   else if (eq.pelo?.estilo === 'rapado' && !window.__templarioB17 && !cu.oseo && !(tapa && (eq.cabeza.tipo !== 'casco' || cerrado))) peloRapado(H, eq.pelo.mat || pelo, piel, eq.pelo);
@@ -1141,7 +1144,8 @@ function vestir(H, P, r) {
   if (eq.capa) capaPiel(H, P, eq.capa);
   if (eq.delantal) panelPiel(H, eq.delantal); // (gente: el delantal de cuero del herrero)
   if (ARC_B() && to && to.manto) mantoCorto(H, P, to.manto);
-  if (eq.mantoDru) for (const mc of [].concat(eq.mantoDru)) mantoCorto(H, P, mc); // (vuelta 4) varias capas superpuestas // (druida B12) el manto corto de piel de lobo gris (fuera del torso: un pecho que cae no lo saca)
+  if (eq.mantoDru) for (const mc of [].concat(eq.mantoDru)) mantoCorto(H, P, mc);
+  if (eq.hombrosNg) hombrosNigro(H, P, eq.hombrosNg); // (nigromante B) el puñado de huesos en cada hombro // (vuelta 4) varias capas superpuestas // (druida B12) el manto corto de piel de lobo gris (fuera del torso: un pecho que cae no lo saca)
   if (eq.pies?.pelo) pielBotas(H, P, eq.pies.puno && !window.__vendasV4 ? eq.pies.puno : eq.pies.pelo, eq.pies.punoK && !window.__vendasV4 ? eq.pies.punoK : 1); // (druida B12) la caña de las botas con su piel
   if (ARC_B() && to && to.abrigo && to.abrigo.mangas !== false) for (const s of [1, -1]) mangaAncha(H, P, s, to.abrigo.mat);
   if (ARC_B() && eq.manos && eq.manos.escarcha) escarchaPuno(H, P, eq.manos.escarcha === 'r' ? -1 : 1, eq.manos.escarchaMat || 'hie_escarcha');
@@ -1175,6 +1179,10 @@ function vestir(H, P, r) {
     if (pr.tipo === 'faja') pieza(H, 'pelvis', toro(0.155, 0.03, 14), pr.mat, V(0, 0.99, -0.01), [Math.PI / 2, 0, 0], [1.05, 1.15, 1]);
     if (pr.tipo === 'cruce') pieza(H, 'spine_03', caja(0.06, 0.5, 0.02), pr.mat, V(0, 1.3, 0.125), [0, 0, 0.6]);
     if (pr.tipo === 'rosario') pieza(H, 'spine_03', toro(0.12, 0.01, 14), pr.mat, V(0, 1.4, 0.06), [1.2, 0, 0]);
+    if (pr.tipo === 'vertebras') { const N = pr.n ?? 11; for (let k = 0; k < N; k++) { const u = k / (N - 1), x = (u - 0.5) * 2 * (pr.ancho ?? 0.1), y = (pr.y ?? 1.36) + (pr.cae ?? 0.12) * Math.pow(Math.abs(u - 0.5) * 2, 1.6), z = (pr.z ?? 0.135) - 0.05 * Math.pow(Math.abs(u - 0.5) * 2, 2); // (nigromante B) el collar de vértebras sobre el pecho, que cae en U
+      pieza(H, 'spine_03', esfera(0.013, 1.25, 0.8, 0.9, 6), pr.mat, V(x, y, z), [0, 0, 0], [1, 1, 1], k % 2 ? 0.14 : -0.06);
+      if (k % 2 === 0) pieza(H, 'spine_03', caja(0.03, 0.006, 0.008), pr.mat, V(x, y - 0.002, z + 0.006), [0, 0, 0], [1, 1, 1], 0.06); }
+      if (pr.colgante) piezaEje(H, 'spine_03', cono(0.012, 0.06, 5), pr.mat, V(0, (pr.y ?? 1.36) - 0.035, (pr.z ?? 0.135) + 0.005), V(0, -1, 0.1), null, 0.18); }
     if (pr.tipo === 'libro') pieza(H, 'pelvis', caja(0.08, 0.13, 0.04), pr.mat, V(0.17, 0.92, 0.03));
     if (pr.tipo === 'frascos') for (let k = 0; k < 3; k++) pieza(H, 'pelvis', cil(0.016, 0.016, 0.06, 6), pr.mat2 || 'fuego_verde', V(-0.16 + k * 0.03, 0.94, 0.1), [0, 0, 0], [1, 1, 1], 0, 2);
     if (pr.tipo === 'gafas') pieza(H, 'Head', caja(0.13, 0.03, 0.02), pr.mat, V(0, 1.75, 0.1));
@@ -1376,6 +1384,7 @@ function cintoAncho(H, P, ci, prendas) {
       pieza(H, 'pelvis', tuboG(top, bot, 0.0035, 0.0035, 4), pr.cordon || 'cuerda', V(0, 0, 0), [0, 0, 0], [1, 1, 1], 0.05);
       if (pr.forma === 'colmillo') piezaEje(H, 'pelvis', cono(0.012, 0.055, 5), pr.mat, bot.clone().add(V(0, -0.022, 0)), V(0.15, -1, 0), null, 0.18);
       else pieza(H, 'pelvis', esfera(0.021, 1, 1.15, 0.4, 8), pr.mat, bot.clone().add(V(0, -0.014, 0)), [0, 0, 0], [1, 1, 1], 0.18); }
+    if (pr.tipo === 'craneo') craneoCinto(H, pr, y0, R);
     if (pr.tipo === 'grimorio') { const top = V(0.13, y0 - 0.02, 0.16), c = V(0.172, 0.765, 0.17), rot = [0.05, 0.45, -0.05];
       const tapa = juntar([[caja(0.12, 0.155, 0.038), M4(V(0, 0, 0))]]);
       pieza(H, 'thigh_l', tapa, pr.mat, c, rot, [1, 1, 1], -0.02);
@@ -1386,6 +1395,76 @@ function cintoAncho(H, P, ci, prendas) {
       const arg = V(0, 0.085, 0.0).applyEuler(new THREE.Euler(...rot)).add(c); pieza(H, 'thigh_l', toro(0.014, 0.004, 8), pr.herraje || 'hierro', arg, [0, rot[1], 0], [1, 1, 1], 0.1, 1);
       for (const [g, m, tn, f] of cadenaG([top, top.clone().lerp(arg, 0.5).add(V(0.005, 0, 0.008)), arg], 0.022, 0.0042, pr.cadena || 'hierro', 0, 1)) pieza(H, 'pelvis', g, m, V(0, 0, 0), [0, 0, 0], [1, 1, 1], tn, f); }
   }
+}
+/** (nigromante B, 14 dic) La melena negra lacia de la hoja: raya al medio, dos cortinas de mechones finos y derechos que caen a los lados de la
+ *  cara hasta las clavículas (la cara pálida a la vista entre las dos) y la melena por la espalda hasta los omóplatos, en mechones con su
+ *  hueco. Cintas finas aplastadas contra el cráneo (`cintaCurva`), alternando el tono, con algún brillo frío. */
+function peloNigro(H, pelo) {
+  const rr = rnd(67), C = V(0, 1.69, 0.0), casco = !!H.eq.cabeza && H.eq.cabeza.tipo === 'casco', NG = H.eq.nigroPelo || {};
+  const LF = NG.largo ?? 1, LB = NG.largoAtras ?? 1;
+  const cinta = (hb, pts, w0, tono, aplasta = 0.5, perfil = (t) => (t < 0.1 ? 0.7 + 3 * t : Math.pow(Math.max(0, 1 - (t - 0.1) / 0.9), 0.55)) + 0.08) =>
+    pieza(H, hb, cintaCurva(pts, w0, perfil, aplasta, C, 18, 6), pelo, V(0, 0, 0), [0, 0, 0], [1, 1, 1], tono);
+  pieza(H, 'Head', casquete(1, 0.6, 16), pelo, V(0, 1.692, -0.014), [NG.rot ?? -1.0, 0, 0], [0.13 * (NG.masa ?? 1), 0.145 * (NG.masa ?? 1), 0.142 * (NG.masa ?? 1)], -0.3); // la masa honda (echada atrás: la frente a la vista)
+  if (!casco) pieza(H, 'Head', caja(0.007, 0.006, 0.08), pelo, V(0, 1.838, 0.04), [0.5, 0, 0], [1, 1, 1], -0.5); // la raya al medio
+  for (const s of [1, -1]) {
+    // la cortina: de la raya por encima de la sien, cae derecha al lado de la cara (por fuera del pómulo) hasta la clavícula
+    const N = 7;
+    for (let k = 0; k < N; k++) { const f = k / (N - 1), z0 = 0.075 - f * 0.15, j = (rr() - 0.5) * 0.014, L = (0.2 + 0.08 * rr() + (k > 3 ? 0.05 : 0)) * LF, xo = 0.004 * k;
+      const yb = 1.66 - L;
+      const pts = [V(s * 0.006, 1.838, 0.045 - f * 0.06), V(s * 0.07, 1.818, z0 + 0.02), V(s * (0.125 + xo), 1.75, z0), V(s * (0.14 + xo) + j, 1.66, z0 - 0.005), V(s * (0.145 + xo) + j, (1.66 + yb) / 2, z0 - 0.01 + (k < 3 ? 0.012 : -0.02)), V(s * (0.15 + xo) + j * 1.4, yb, z0 - 0.015 + (k < 3 ? 0.02 : -0.03))];
+      cinta('Head', casco ? pts.slice(2) : pts, 0.032 * (0.8 + rr() * 0.35), (k % 2 ? -0.12 : 0.06) + (rr() - 0.5) * 0.06);
+      if (k % 3 === 0 && NG.brillo !== 0) cinta('Head', pts.slice(3).map((v) => v.clone().add(V(s * 0.003, 0, 0.003))), 0.01, (NG.brillo ?? 0.12) + rr() * 0.05, 0.4); } // el brillo frío del pelo lacio
+  }
+  // atrás: de la coronilla a la nuca y por la espalda hasta los omóplatos, en mechones desparejos con su hueco
+  if (!casco) for (let k = 0; k < 9; k++) { const an = (k / 8 - 0.5) * 2.5 + (rr() - 0.5) * 0.06, sa = Math.sin(an), ca = Math.cos(an);
+    cinta('Head', [V(sa * 0.02, 1.838, 0.02), V(sa * 0.1, 1.8, -ca * 0.095), V(sa * 0.125, 1.7, -ca * 0.135), V(sa * 0.12, 1.62, -ca * 0.14)], 0.05, (k % 2 ? -0.1 : 0.04) + (rr() - 0.5) * 0.05, 0.6, (t) => 0.9 - 0.2 * t); }
+  const NB = NG.nAtras ?? 10; for (let k = 0; k < NB; k++) { const an = (k / (NB - 1) - 0.5) * (NG.abreAtras ?? 2.3) + (rr() - 0.5) * 0.08, sa = Math.sin(an), ca = Math.cos(an), L = (0.22 + rr() * 0.1) * LB;
+    const pts = [V(sa * 0.13, 1.66, -ca * 0.135), V(sa * 0.14, 1.58, -ca * 0.15 - 0.025), V(sa * 0.15, 1.5, -ca * 0.13 - 0.07), V(sa * 0.155 + (rr() - 0.5) * 0.02, 1.58 - L, -ca * 0.11 - 0.11)];
+    const pz = pieza(H, 'spine_03', cintaCurva(pts, 0.036 * (0.8 + rr() * 0.4), (t) => (t < 0.08 ? 0.8 + 2.5 * t : Math.pow(Math.max(0, 1 - (t - 0.08) / 0.92), 0.6)) + 0.06, 0.45, V(0, 1.5, -0.02), 16, 6), pelo, V(0, 0, 0), [0, 0, 0], [1, 1, 1], (k % 2 ? -0.14 : 0.05) + (rr() - 0.5) * 0.05); }
+  pieza(H, 'neck_01', toro(0.075, 0.022, 14, Math.PI), pelo, V(0, 1.53, -0.05), [Math.PI / 2, 0, Math.PI], [1.1, 1, 0.8], -0.5); // la sombra de la nuca
+}
+/** (nigromante B) La cara de la hoja: enjuta y gris, cuencas hondas y oscuras con el ojo claro adentro, cejas negras finas y bajas,
+ *  el surco hondo bajo el pómulo, la nariz larga y fina y la boca recta y apretada. */
+function caraNigroB(H, piel, pelo, eq) {
+  const cn = eq.nigroCara || {};
+  for (const s of [1, -1]) {
+    pieza(H, 'Head', esfera(0.027, 1.3, 0.85, 0.45, 8), piel, V(s * 0.038, 1.701, 0.106), [0, 0, 0], [1, 1, 1], cn.cuenca ?? -0.55); // la cuenca honda (ojeras)
+    pieza(H, 'Head', esfera(0.01, 1.3, 0.8, 0.5, 6), cn.ojo || 'negro', V(s * 0.037, 1.702, 0.12), [0, 0, 0], [1, 1, 1], 0.05); // el ojo
+    pieza(H, 'Head', caja(0.046, 0.009, 0.016), pelo, V(s * 0.04, 1.728, 0.118), [0, 0, s * -0.22], [1, 1, 1], -0.1); // la ceja negra, baja y dura
+    pieza(H, 'Head', caja(0.009, 0.05, 0.016), piel, V(s * 0.06, 1.645, 0.1), [0, 0, s * 0.18], [1, 1, 1], -0.4); // el surco bajo el pómulo
+    pieza(H, 'Head', esfera(0.018, 1, 0.8, 0.5, 6), piel, V(s * 0.062, 1.682, 0.103), [0, 0, 0], [1, 1, 1], 0.1); // el pómulo que sobresale
+  }
+  pieza(H, 'Head', caja(0.014, 0.055, 0.02), piel, V(0, 1.672, 0.127), [0.2, 0, 0], [1, 1, 1], 0.12, 4); // la nariz larga y fina
+  pieza(H, 'Head', caja(0.034, 0.007, 0.012), 'negro', V(0, 1.628, 0.119), [0, 0, 0], [1, 1, 1], -0.1); // la boca apretada
+  pieza(H, 'Head', esfera(0.03, 1, 0.6, 0.5, 8), piel, V(0, 1.598, 0.1), [0.3, 0, 0], [1, 1, 1], -0.05); // el mentón angosto
+}
+/** (nigromante B) El puñado de huesos de cada hombro (el novato de la hoja: lo de las hombreras en estrella, chico): un nudo de hueso sobre
+ *  el hombro y púas cortas que salen hacia arriba, afuera y atrás, de largos y gruesos distintos. o: { mat, n, largo, grueso }. */
+function hombrosNigro(H, P, o) {
+  const m = o.mat || 'b_ng_hueso', N = o.n ?? 12, LK = o.largo ?? 0.09, GK = o.grueso ?? 1, RB = o.base ?? 0.05;
+  for (const s of [1, -1]) { const sd = s > 0 ? 'l' : 'r', p = P('upperarm_' + sd), rr = rnd(s > 0 ? 71 : 73);
+    const c = p.clone().add(V(s * 0.0, 0.075, -0.01));
+    pieza(H, 'spine_03', esfera(0.055 * GK, 1.25, 0.55, 1.05, 10), m, c, [0, 0, -s * 0.25], [1, 1, 1], -0.12); // el nudo de huesos sobre el hombro
+    pieza(H, 'spine_03', esfera(0.032 * GK, 1.0, 0.7, 0.9, 8), m, c.clone().add(V(s * 0.015, 0.022, 0.025)), [0, 0, 0], [1, 1, 1], 0.14); // la cabeza del húmero
+    // púas en estrella: nacen de un anillo sobre el hombro y salen hacia afuera de ese anillo y hacia arriba, de largos y gruesos distintos
+    for (let k = 0; k < N; k++) { const a = (k / N) * TAU + rr() * 0.4, ca = Math.cos(a), sa = Math.sin(a);
+      const base = c.clone().add(V(ca * RB * 1.1, 0.008, sa * RB * 0.9)), mayor = k % Math.max(2, Math.round(N / (o.mayores ?? 4))) === 0;
+      const dir = V(ca + s * (o.afuera ?? 0.35), (o.alza ?? 0.7) + rr() * 0.6, sa * 0.9 - 0.1).normalize();
+      const L = LK * (0.6 + rr() * 0.6) * (mayor ? 1.7 : 1), r0 = (0.012 + rr() * 0.006) * GK * (mayor ? 1.35 : 1);
+      const g = cono(r0, L, 5); g.translate(0, L / 2, 0);
+      piezaEje(H, 'spine_03', g, m, base, dir, null, (o.tono ?? 0) + (k % 3 === 0 ? 0.12 : k % 3 === 1 ? -0.14 : -0.02) + rr() * 0.08); }
+  }
+}
+/** (nigromante B) La calavera colgada del cinto, con los ojos verdes que brillan (la única luz de color del novato). */
+function craneoCinto(H, pr, y0, R) {
+  const c = V(pr.x ?? 0.115, y0 - (pr.baja ?? 0.075), R * 0.86 + 0.03), m = pr.mat || 'b_ng_hueso', K = pr.tam ?? 1;
+  pieza(H, 'pelvis', tuboG(V(c.x, y0 - 0.01, c.z - 0.01), c.clone().add(V(0, 0.04 * K, -0.01)), 0.004, 0.004, 4), pr.cordon || 'b_ng_cuero', V(0, 0, 0), [0, 0, 0], [1, 1, 1], 0.05);
+  pieza(H, 'pelvis', esfera(0.042 * K, 1, 1.05, 1, 10), m, c, [0, 0, 0], [1, 1, 1], 0.08); // el cráneo
+  pieza(H, 'pelvis', caja(0.05 * K, 0.026 * K, 0.04 * K), m, c.clone().add(V(0, -0.038 * K, 0.008 * K)), [0.15, 0, 0], [1, 1, 1], -0.08); // la quijada
+  pieza(H, 'pelvis', caja(0.04 * K, 0.006 * K, 0.01 * K), 'negro', c.clone().add(V(0, -0.034 * K, 0.03 * K)), [0, 0, 0], [1, 1, 1], 0); // los dientes
+  for (const s of [1, -1]) { pieza(H, 'pelvis', esfera(0.012 * K, 1.1, 1, 0.6, 6), 'negro', c.clone().add(V(s * 0.016 * K, -0.004 * K, 0.035 * K)), [0, 0, 0], [1, 1, 1], -0.2);
+    pieza(H, 'pelvis', esfera(0.007 * K, 1, 1, 0.6, 6), pr.ojos || 'fuego_verde', c.clone().add(V(s * 0.016 * K, -0.004 * K, 0.04 * K)), [0, 0, 0], [1, 1, 1], 0.2, 2); }
+  pieza(H, 'pelvis', cono(0.007 * K, 0.014 * K, 3), 'negro', c.clone().add(V(0, -0.02 * K, 0.04 * K)), [Math.PI, 0, 0], [1, 1, 1], 0); // la nariz
 }
 /** (druida B12) La melena gris del viejo de la hoja: peinada hacia atrás desde la frente (mechones que siguen el cráneo, no un casco liso),
  *  larga por la espalda hasta los omóplatos, en mechones con su hueco. */

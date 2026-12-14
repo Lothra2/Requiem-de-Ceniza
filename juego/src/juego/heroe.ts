@@ -399,6 +399,8 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   const vis = equipoVisual(h) as any, sal = equipoVisual(nuevoHeroe(h.clase, 'x')) as any, out: any = { ...dis };
   for (const k of new Set([...Object.keys(vis), ...Object.keys(sal)])) if (vis[k] !== undefined && canon(vis[k]) !== canon(sal[k])) out[k] = vis[k];
   // (berserker B13) lo del diseño que es de la pieza que se cambia se va con ella: las correas del jubón con el pecho, las pieles de la bota y los brazales con las suyas
+  // (nigromante B, 14 dic) el puñado de huesos del novato va en el hombro desnudo: con unas hombreras que caen se va con ellas. `__hombrosNgQuedan` lo de antes
+  if (dis.hombrosNg && vis.hombros && !(globalThis as any).__hombrosNgQuedan) delete out.hombrosNg;
   if (dis.jubon && !(globalThis as any).__berserkerB13) { if (out.torso !== dis.torso) delete out.jubon; if (out.pies !== dis.pies) delete out.botasB13; if (out.manos !== dis.manos) delete out.brazalesB13; }
   // un pecho que cae reemplaza el traje del diseño: fuera su sobretodo, su tabardo y lo que era de su armadura; va el tabardo del traje
   if (vis.torso && canon(vis.torso) !== canon(sal.torso)) {

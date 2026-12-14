@@ -59,3 +59,13 @@ Silueta, color, cara y manos (barba, ceja, brazos desnudos), arma, y los 3 rasgo
 - Morir: la mano se abre y el hacha queda en el piso de través junto al cuerpo (`soltarLado`); cae de espaldas en diagonal (`morirGiro` 50°), tendido de lado de frente, no sentado.
 - Hachazo a dos manos: la izquierda va al mango 0,32 debajo de la derecha por IK (`dosManos`) y el torso gira más al bajar (giro 0,25).
 - Barba en cuña rubia dorada con mechones de largo y ancho distintos y la quijada más chica (no bozal); pelo y piel de la espalda con mechones irregulares (`irregular`).
+
+## Vuelta 5 (la hoja manda)
+- Barba castaña media (un punto más clara que el pelo), en cuña hasta el pecho, mechones irregulares y trenzas con anillos.
+- Cinturón ancho de cuero oscuro a la cadera (`cinturon.y`, `alto`, `b_cinto`) con la hebilla de hierro grande (`hebillaK`).
+- Correas en X de cuero tostado sobre el jubón, con colmillos y huesos al cuello y colgantes del cinto (`jubon.simple: false`).
+- Faldón hasta la rodilla en jirones (`faldaB13` 0,6 de largo, radio 1,25).
+- Brazales de cuero oscuro con tiras (`brazalesB13`, `b_brazal`) y botas con el borde de piel claro (`botasB13`, `b_piel_borde`).
+- Piel de lobo gris pardo más oscura, en V por la espalda.
+- Woad en dos anillos alrededor del bíceps (`bandas` 2, `ondula` 0).
+- El golpe: el cuadro de antes del golpe va a media bajada (`arco` 0,5 en el hachazo), se ve el arco.

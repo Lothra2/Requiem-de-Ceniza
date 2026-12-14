@@ -462,7 +462,7 @@ window.__armar = (def) => {
     if (ARC_B() && ma && ma.tipo === 'vendas' && to && to.abrigo && reg === 'antebrazo') ropa(ma.mat, -0.1 + 0.12 * (Math.sin(Math.abs(c.x) * 150 + c.y * 60 + c.z * 60) > 0.2 ? 1 : -0.5));
     if (ARC_B() && ma && ma.guante && reg === 'mano') { if (Math.abs(c.x) > (ma.sinDedos ?? 0.84)) { m = piel; t = 0; fl = 4; } else ropa(ma.guante, 0.02); }
     // el cinto
-    if (eq.cinturon && (reg === 'torso' || reg === 'cadera') && Math.abs(c.y - 0.975) < 0.03) ropa(eq.cinturon.mat, 0.05);
+    if (eq.cinturon && (reg === 'torso' || reg === 'cadera') && Math.abs(c.y - (eq.cinturon.y ?? 0.975)) < (eq.cinturon.alto ?? 0.03)) ropa(eq.cinturon.mat, 0.05); // (vuelta 5 del berserker: `y`, `alto` el cinturón ancho a la cadera)
     // grano y roturas
     if (m === 'cu_malla' || (!window.__ribeteViejo && cu.presentacion && /^cu_tinte_malla/.test(m))) t += (((Math.floor(c.y * 60) + Math.floor((c.x + c.z) * 60)) & 1) ? 0.08 : -0.06);
     if (to && to.tipo === 'placas' && m === to.mat && reg === 'torso') t += Math.floor(c.y * 18) % 2 ? 0.08 : -0.04;
@@ -474,7 +474,8 @@ window.__armar = (def) => {
     if (eq.woad && eq.woadB2 && BERS_B() && !window.__woadV1 && fl === 4 && /brazo|antebrazo/.test(reg)) { // (berserker B13, vuelta 2) el woad que se lee: una banda azul ancha en el bíceps y otra en el antebrazo, cortada por zigzag de piel
       const sd = c.x > 0 ? 'l' : 'r', a = P(reg === 'brazo' ? 'upperarm_' + sd : 'lowerarm_' + sd), b = P(reg === 'brazo' ? 'lowerarm_' + sd : 'hand_' + sd), ab = b.clone().sub(a), tt = c.clone().sub(a).dot(ab) / ab.lengthSq();
       const ang = Math.atan2(c.z - (a.z + ab.z * tt), c.y - (a.y + ab.y * tt)), [t0, t1] = reg === 'brazo' ? (eq.woadB2.brazo || [0.36, 0.8]) : (eq.woadB2.antebrazo || [0.1, 0.4]);
-      if (tt > t0 + 0.03 * Math.sin(ang * 3) && tt < t1 + 0.03 * Math.sin(ang * 3 + 1)) { const u = (tt - t0) / (t1 - t0), z = Math.abs(((u * (reg === 'brazo' ? 3.2 : 2.2) + 0.14 * Math.sin(ang * 5)) % 1) - 0.5);
+      const OD = eq.woadB2.ondula ?? 0.14; // (vuelta 5: `bandas`, `ondula` 0: anillos parejos que rodean el brazo)
+      if (tt > t0 + 0.03 * Math.sin(ang * 3) * OD / 0.14 && tt < t1 + 0.03 * Math.sin(ang * 3 + 1) * OD / 0.14) { const u = (tt - t0) / (t1 - t0), z = Math.abs(((u * (reg === 'brazo' ? (eq.woadB2.bandas ?? 3.2) : 2.2) + OD * Math.sin(ang * 5)) % 1) - 0.5);
         if (eq.woadB2.trazos && !window.__woadV2 ? z < (eq.woadB2.grosor ?? 0.1) : z > 0.11) { m = eq.woad; t = 0.04 + (z > 0.38 ? -0.06 : 0.03); fl = 0; } } } // (vuelta 3: `trazos` deja solo líneas finas: dos o tres por brazo; `__woadV2` los bloques)
     else if (eq.woad && BERS_B() && fl === 4 && reg === 'brazo' && c.y > 1.2 && c.y < 1.44) { const w = Math.sin(c.y * 105 + 2.4 * Math.sin(c.z * 45 + c.x * 22)); if (w > 0.5 || (Math.sin(c.y * 33 + c.z * 50) > 0.82 && c.y > 1.3)) { m = eq.woad; t = 0.04; fl = 0; } } // (berserker B13) los tatuajes de woad en los brazos
     if (fl === 4) { // la piel: parches, heridas y lo podrido
@@ -949,7 +950,7 @@ function vestir(H, P, r) {
   if (ARC_B() && eq.marca && (!to || to.abrigo || /vestido|tunica|harapos/.test(to.tipo) || window.__marcaSiempre)) marcaPecho(H, eq.marca); // (vuelta 2) bajo placas, malla o cuero la Marca queda tapada
   if (ARC_B() && eq.cinturon?.ancho) cintoAncho(H, P, eq.cinturon, eq.prendas || []);
   else if (ARC_B() && (eq.prendas || []).some((x) => /grimorio|bolsa/.test(x.tipo))) cintoAncho(H, P, null, eq.prendas); // (con otro cinto, el grimorio y la bolsa se quedan)
-  if (!(ARC_B() && eq.cinturon?.ancho) && eq.cinturon?.hebilla) pieza(H, 'pelvis', caja(0.05, 0.045, 0.02), eq.cinturon.hebilla, V(0, 0.975, 0.14 * (1 + 0.15 * ((cu.grasa ?? 0)))), [0, 0, 0], [1, 1, 1], 0.1, EMISIVOS.test(eq.cinturon.hebilla) ? 2 : 0);
+  if (!(ARC_B() && eq.cinturon?.ancho) && eq.cinturon?.hebilla) pieza(H, 'pelvis', caja(0.05 * (eq.cinturon.hebillaK ?? 1), 0.045 * (eq.cinturon.hebillaK ?? 1), 0.02), eq.cinturon.hebilla, V(0, eq.cinturon.y ?? 0.975, 0.14 * (1 + 0.15 * ((cu.grasa ?? 0))) + (eq.cinturon.hebillaZ ?? 0)), [0, 0, 0], [1, 1, 1], 0.1, EMISIVOS.test(eq.cinturon.hebilla) ? 2 : 0);
   if (to && to.tipo === 'vestido' || to?.tipo === 'tunica') { if (to.ribete && !(ARC_B() && to.abrigo)) pieza(H, 'spine_03', toro(0.09, 0.012, 12), to.ribete, V(0, 1.5, 0.0), [Math.PI / 2 + 0.15, 0, 0], [1.2, 1, 1]); }
   // --- lo de cada enemigo (B4): cadenas, cráneos de trofeo, algas, vendas que cuelgan, espinazo, pañuelo, costillas al aire
   const ex = eq.extras || {};

@@ -11,6 +11,7 @@ const { abrir } = require('./navegador.cjs');
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, 'datos_b.json'), 'utf8'));
 /** Cada héroe con su diseño propio (en el modo B no sigue el equipo): disenos_b.json. DISENO=0 vuelve al equipo de salida. */
 const CZ_VIEJA = process.env.CAZADORA_VIEJA === '1' || /__cazadoraVieja/.test(process.env.BANDERAS || ''); // (cazadora B, 14 dic) lo de antes
+const AQ_VIEJA = process.env.ALQUIMISTA_VIEJA === '1' || /__alquimistaVieja/.test(process.env.BANDERAS || ''); // (alquimista B, 17 dic) lo de antes
 const MJ_VIEJO = process.env.MONJE_VIEJO === '1' || /__monjeViejo/.test(process.env.BANDERAS || ''); // (monje B, 14 dic) lo de antes
 const DISENO = process.env.DISENO === '0' ? {} : JSON.parse(fs.readFileSync(path.join(__dirname, 'disenos_b.json'), 'utf8'));
 const ZOOM = +(process.env.ZOOM_B || 0) || undefined;
@@ -168,7 +169,7 @@ const MOV_HEROE = {
     estPorte: { lanzar: { pecho: -6, cabeza: -18, codos: 16 }, gesto: { cabeza: -24, pecho: -8 } },
     herido: { herido: 'Hit_Knockback' }, morir: MUERTE.atras },
   alquimista: { porte: { '*': { pecho: 4, cabeza: -8 }, lanzar: { giro: 1, giroPecho: 0.5 } },
-    quieto: 'Idle_Lantern_Loop', caminar: 'Walk_Carry_Loop', correr: 'Jog_Fwd_Loop', atacar: { tiro: 'Pistol_Aim_Neutral' }, lanzar: { claves: [[0, 'R', 0], [3, 'Punch_Jab', 0.12], [5, 'Punch_Jab', 0.15], [6, 'Punch_Jab', 0.21, 'in'], [8, 'Punch_Jab', 0.33], [11, 'R', 0]] }, // (HB2) el frasco con la mano libre: OverhandThrow tiraba con la de la ballesta
+    quieto: AQ_VIEJA ? 'Idle_Lantern_Loop' : 'Idle_Loop' /* (alquimista B, 17 dic) de pie con la ballesta colgando de la mano, como en la hoja; ALQUIMISTA_VIEJA=1 o BANDERAS=__alquimistaVieja la mano en alto de antes */, caminar: AQ_VIEJA ? 'Walk_Carry_Loop' : 'Walk_Loop', correr: 'Jog_Fwd_Loop', atacar: { tiro: 'Pistol_Aim_Neutral' }, lanzar: { claves: [[0, 'R', 0], [3, 'Punch_Jab', 0.12], [5, 'Punch_Jab', 0.15], [6, 'Punch_Jab', 0.21, 'in'], [8, 'Punch_Jab', 0.33], [11, 'R', 0]] }, // (HB2) el frasco con la mano libre: OverhandThrow tiraba con la de la ballesta
     estPorte: { atacar: { pecho: -9, ladeo: -12, adelante: 14, cabeza: -3 }, lanzar: { ladeo: -20, pecho: 4 } }, estCurva: { atacar: 'retroceso', lanzar: 'lanza' },
     herido: { herido: 'Hit_Head' }, morir: MUERTE.desploma },
 };
@@ -792,7 +793,7 @@ async function topePiernas(p, e, acc, lista, porte) {
   return ws.map((x) => (x > 0.01 ? [R0, +x.toFixed(2)] : null));
 }
 /** (arcanista B11) la cabeza de los héroes a 1,25 (se lee a la escala del juego); el diseño puede pedir otra (`figura.cabeza`). */
-const CAB = (e) => ((MJ_VIEJO && e.def.equipo?.antesMj ? e.def.equipo.antesMj : e.def.equipo)?.figura?.cabeza ?? 1.25); // (monje B) con __monjeViejo la cabeza de antes
+const CAB = (e) => ((MJ_VIEJO && e.def.equipo?.antesMj ? e.def.equipo.antesMj : AQ_VIEJA && e.def.equipo?.antesAq ? e.def.equipo.antesAq : e.def.equipo)?.figura?.cabeza ?? 1.25); // (alquimista B) con __alquimistaVieja también // (monje B) con __monjeViejo la cabeza de antes
 const CABEZA_ALZA = +(process.env.CABEZA_ALZA ?? 7);
 const AGARRE_CUELGA = +(process.env.AGARRE_CUELGA ?? 0.85); // (B7: ahora apunta la hoja al piso en el mundo; `__cuelgaVieja` en la página vuelve al agarre de antes)
 /** La sangre por cuadro: al recibir un golpe, el chorro; al morir, el chorro, las heridas que se abren y el charco que crece. */

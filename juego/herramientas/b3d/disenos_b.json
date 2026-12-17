@@ -1201,53 +1201,253 @@
   "peloLargo": true
  },
  "alquimista": {
+  "figura": {
+   "pelo": "b_aq_pelo",
+   "peloSi": "cu_pelo_negro",
+   "piel": "b_aq_piel",
+   "pielSi": "cu_piel",
+   "cabeza": 0.93,
+   "escala": 1.02,
+   "torso": 1.1,
+   "piernas": [
+    1.24,
+    1.24
+   ],
+   "brazos": 1.1,
+   "ancho": 0.88,
+   "escalaHueso": {
+    "foot_l": 0.9,
+    "foot_r": 0.9
+   }
+  },
+  "peinado": "alquimista",
+  "peinadoSi": "trenzas",
+  "cara": "cazadora",
+  "caraCz": {
+   "cicatriz": false,
+   "labio": "b_aq_labio"
+  },
   "torso": {
    "tipo": "camisa",
-   "mat": "cu_lino"
+   "mat": "b_aq_camisa",
+   "jirones": {
+    "largo": 0.12,
+    "hondo": 0.03,
+    "agujeros": 0.0,
+    "mat": "b_aq_abrigo",
+    "radio": 0.95
+   },
+   "abrigo": {
+    "mat": "b_aq_abrigo",
+    "largo": 0.9,
+    "radio": 1.0,
+    "hondo": 0.24,
+    "agujeros": 0.05,
+    "abre": [
+     0.36,
+     0.56
+    ],
+    "mangas": false,
+    "ensancha": 0.045,
+    "rodillaK": 0.02
+   }
   },
   "piernas": {
    "tipo": "pantalon",
-   "mat": "cu_tela_parda"
+   "mat": "b_aq_pantalon"
   },
   "pies": {
    "tipo": "botas_altas",
-   "mat": "cu_cuero"
+   "mat": "b_aq_bota"
   },
   "manos": {
    "tipo": "guantes",
-   "mat": "cu_cuero_tenido"
-  },
-  "capa": {
-   "mat": "cu_tela_ocre",
-   "largo": 0.6
+   "mat": "b_aq_guante"
   },
   "cinturon": {
-   "mat": "cu_cuero",
-   "hebilla": "cu_bronce"
+   "ancho": true,
+   "mat": "b_aq_cinto",
+   "correa": "b_aq_cinto",
+   "hebilla": "b_aq_laton",
+   "radio": 0.19,
+   "alto": 0.99
   },
   "prendas": [
    {
-    "tipo": "delantal",
-    "mat": "cu_cuero_tenido"
+    "tipo": "bolsa",
+    "mat": "b_aq_bolsa",
+    "mat2": "b_aq_cinto",
+    "x": 0.165,
+    "z": 0.125
    },
    {
-    "tipo": "gafas",
-    "mat": "cu_bronce"
+    "tipo": "bolsa",
+    "mat": "b_aq_bolsa",
+    "mat2": "b_aq_cinto",
+    "x": -0.17,
+    "z": 0.115
    },
    {
-    "tipo": "frascos",
-    "mat": "vidrio",
-    "mat2": "fuego_verde"
+    "tipo": "bolsa",
+    "mat": "b_aq_bolsa",
+    "mat2": "b_aq_cinto",
+    "x": 0.11,
+    "z": -0.215
    },
    {
-    "tipo": "cruce",
-    "mat": "cu_cuero"
+    "tipo": "bolsa",
+    "mat": "b_aq_bolsa",
+    "mat2": "b_aq_cinto",
+    "x": -0.12,
+    "z": -0.215
    }
   ],
+  "aq": {
+   "pelo": {
+    "hondo": "b_aq_pelo2",
+    "claro": "b_aq_pelo",
+    "n": 21,
+    "ancho": 0.022
+   },
+   "gafas": {
+    "mat": "b_aq_laton",
+    "correa": "b_aq_cinto",
+    "lente": "b_aq_lente",
+    "y": 1.835,
+    "zf": 0.075,
+    "alza": 1.6,
+    "rc": 0.026
+   },
+   "cuello": {
+    "mat": "b_aq_abrigo"
+   },
+   "brazo": {
+    "manga": 0.08,
+    "camisa": 0.22,
+    "guante": 0.46,
+    "mangaMat": "b_aq_abrigo",
+    "camisaMat": "b_aq_camisa",
+    "guanteMat": "b_aq_guante"
+   },
+   "manga": {
+    "mat": "b_aq_camisa",
+    "t": 0.12,
+    "r": 0.05,
+    "grueso": 0.016,
+    "puno": {
+     "mat": "b_aq_guante",
+     "t": 0.46,
+     "largo": 0.09,
+     "r0": 0.053,
+     "r1": 0.043
+    }
+   },
+   "botas": {
+    "mat": "b_aq_bota",
+    "correa": "b_aq_cinto",
+    "hebilla": "b_aq_laton",
+    "anillos": [
+     [
+      0.45,
+      0.058,
+      0.05
+     ],
+     [
+      0.82,
+      0.05,
+      0.05
+     ]
+    ],
+    "vuelta": {
+     "t": 0.12,
+     "r0": 0.064,
+     "r1": 0.07,
+     "alto": 0.05
+    }
+   },
+   "delantal": {
+    "mat": "b_aq_delantal",
+    "borde": "b_aq_abrigo2",
+    "manchas": "b_aq_gastada",
+    "sangre": "b_aq_sangre",
+    "tira": "b_aq_cinto",
+    "hebilla": "b_aq_laton"
+   },
+   "canana": {
+    "mat": "b_aq_cinto",
+    "z": -0.004
+   },
+   "linterna": {
+    "x": -0.1,
+    "y": 0.95,
+    "z": 0.2
+   },
+   "tubos": [
+    {
+     "x": 0.07,
+     "z": 0.2,
+     "mat": "b_aq_azul"
+    }
+   ]
+  },
   "arma": {
    "tipo": "ballesta",
-   "mat": "hierro",
-   "mango": "madera"
+   "mat": "b_aq_hierro",
+   "mango": "b_aq_madera",
+   "aq": {
+    "metal": "b_aq_hierro",
+    "cuerda": "b_aq_cuerda"
+   }
+  },
+  "antesAq": {
+   "torso": {
+    "tipo": "camisa",
+    "mat": "cu_lino"
+   },
+   "piernas": {
+    "tipo": "pantalon",
+    "mat": "cu_tela_parda"
+   },
+   "pies": {
+    "tipo": "botas_altas",
+    "mat": "cu_cuero"
+   },
+   "manos": {
+    "tipo": "guantes",
+    "mat": "cu_cuero_tenido"
+   },
+   "capa": {
+    "mat": "cu_tela_ocre",
+    "largo": 0.6
+   },
+   "cinturon": {
+    "mat": "cu_cuero",
+    "hebilla": "cu_bronce"
+   },
+   "prendas": [
+    {
+     "tipo": "delantal",
+     "mat": "cu_cuero_tenido"
+    },
+    {
+     "tipo": "gafas",
+     "mat": "cu_bronce"
+    },
+    {
+     "tipo": "frascos",
+     "mat": "vidrio",
+     "mat2": "fuego_verde"
+    },
+    {
+     "tipo": "cruce",
+     "mat": "cu_cuero"
+    }
+   ],
+   "arma": {
+    "tipo": "ballesta",
+    "mat": "hierro",
+    "mango": "madera"
+   }
   }
  },
  "_monstruos": "Lo de cada enemigo en el modo B: se suma encima de su equipo del juego (lo que se nombra acá reemplaza esa casilla).",

@@ -814,35 +814,149 @@
   }
  },
  "monje": {
+  "figura": {
+   "piel": "b_mj_piel",
+   "pielSi": "cu_piel_morena",
+   "cabeza": 0.85,
+   "escala": 1.05,
+   "torso": 1.1,
+   "piernas": [
+    1.24,
+    1.24
+   ],
+   "brazos": 1.1,
+   "ancho": 0.9,
+   "escalaHueso": {
+    "foot_l": 0.66,
+    "foot_r": 0.66
+   }
+  },
+  "cara": "monje",
   "torso": {
    "tipo": "tunica",
-   "mat": "cu_tela_azafran",
-   "manga": "corta"
+   "mat": "b_mj_tunica",
+   "manga": "corta",
+   "unHombro": {
+    "lado": "l",
+    "cuello": 1.52,
+    "axila": 1.24,
+    "manga": 0.3,
+    "pliegue": false
+   },
+   "jirones": {
+    "largo": 0.4,
+    "hondo": 0.22,
+    "agujeros": 0.04,
+    "mat": "b_mj_tunica",
+    "borde": "b_mj_tunica2",
+    "radio": 1.02,
+    "punta": [
+     0.22,
+     -0.5,
+     0.18
+    ],
+    "semilla": 31,
+    "pliegues": 0.022,
+    "alto": -0.01,
+    "cadera": 0.78
+   }
   },
   "piernas": {
    "tipo": "pantalon",
-   "mat": "cu_tela_ocre"
+   "mat": "b_mj_pantalon",
+   "holgado": {
+    "muslo": 1.22,
+    "rodilla": 1.5,
+    "abajo": 0.32
+   }
   },
   "pies": {
    "tipo": "vendas",
-   "mat": "cu_venda"
+   "mat": "b_mj_venda2",
+   "vendas": "b_mj_venda",
+   "cruz": true,
+   "descalzo": true,
+   "vendasAlto": 0.29,
+   "pieTono": -0.2
   },
   "manos": {
    "tipo": "vendas",
-   "mat": "cu_venda"
+   "mat": "b_mj_venda",
+   "mat2": "b_mj_venda",
+   "antebrazo": true,
+   "desde": 0.5,
+   "sangre": "b_mj_sangre"
+  },
+  "tatuajes": {
+   "mat": "b_mj_tinta",
+   "esc": 55,
+   "bandas": [
+    [
+     0.28,
+     0.4
+    ],
+    [
+     0.44,
+     0.5
+    ]
+   ]
   },
   "prendas": [
    {
-    "tipo": "faja",
-    "mat": "cu_tela_roja"
+    "tipo": "fajaMj",
+    "mat": "b_mj_faja",
+    "y": 1.0,
+    "nudoZ": 0.03,
+    "nudo": 0.08,
+    "ancho": 0.085,
+    "r": 0.17
    },
    {
-    "tipo": "rosario",
-    "mat": "madera"
+    "tipo": "rosarioMj",
+    "mat": "b_mj_cuenta",
+    "r": 0.016,
+    "alto": 0.035,
+    "baja": 1.4
    }
   ],
   "arma": {
    "tipo": "puno"
+  },
+  "antesMj": {
+   "torso": {
+    "tipo": "tunica",
+    "mat": "cu_tela_azafran",
+    "manga": "corta"
+   },
+   "piernas": {
+    "tipo": "pantalon",
+    "mat": "cu_tela_ocre"
+   },
+   "pies": {
+    "tipo": "vendas",
+    "mat": "cu_venda"
+   },
+   "manos": {
+    "tipo": "vendas",
+    "mat": "cu_venda"
+   },
+   "prendas": [
+    {
+     "tipo": "faja",
+     "mat": "cu_tela_roja"
+    },
+    {
+     "tipo": "rosario",
+     "mat": "madera"
+    }
+   ],
+   "arma": {
+    "tipo": "puno"
+   }
+  },
+  "caraMj": {
+   "orejaX": 0.088,
+   "cuenca": -0.28
   }
  },
  "druida": {

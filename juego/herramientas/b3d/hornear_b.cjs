@@ -11,6 +11,7 @@ const { abrir } = require('./navegador.cjs');
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, 'datos_b.json'), 'utf8'));
 /** Cada héroe con su diseño propio (en el modo B no sigue el equipo): disenos_b.json. DISENO=0 vuelve al equipo de salida. */
 const CZ_VIEJA = process.env.CAZADORA_VIEJA === '1' || /__cazadoraVieja/.test(process.env.BANDERAS || ''); // (cazadora B, 14 dic) lo de antes
+const MJ_VIEJO = process.env.MONJE_VIEJO === '1' || /__monjeViejo/.test(process.env.BANDERAS || ''); // (monje B, 14 dic) lo de antes
 const DISENO = process.env.DISENO === '0' ? {} : JSON.parse(fs.readFileSync(path.join(__dirname, 'disenos_b.json'), 'utf8'));
 const ZOOM = +(process.env.ZOOM_B || 0) || undefined;
 /** El héroe del B al alto del de siempre (la cabeza grande y el yelmo lo hacían un 5 % más alto). */
@@ -155,7 +156,7 @@ const MOV_HEROE = {
     herido: { herido: 'Hit_Head' }, morir: MUERTE.vuela /* (HB) la túnica larga, sentado, era un tubo hueco */ },
   monje: { porte: { '*': { abre: 5, cabeza: -8 }, caminar: { pecho: 4 }, atacar: { giro: 1, giroPecho: 0.4, agacha: 4 }, lanzar: { giro: 1 } },
     // (HB) los tres golpes del juego (golpes 2, 5 y 8): directo, cruzado y directo, de frente (Melee_Hook lo tiraba al piso de espaldas)
-    quieto: 'Idle_FoldArms_Loop', caminar: 'Walk_Loop', correr: 'Sprint_Loop', atacar: { claves: [[0, 'R', 0], [1, 'Punch_Jab', 0.14], [2, 'Punch_Jab', 0.22], [3, 'Punch_Jab', 0.45], [4, 'Punch_Cross', 0.17], [5, 'Punch_Cross', 0.27], [6, 'Punch_Cross', 0.55], [7, 'Punch_Jab', 0.15], [8, 'Punch_Jab', 0.21], [9, 'Punch_Jab', 0.42], [11, 'R', 0]] },
+    quieto: MJ_VIEJO ? 'Idle_FoldArms_Loop' : 'Idle_Loop' /* (monje B, 14 dic) de pie con los puños vendados a los costados, como en la hoja; MONJE_VIEJO=1 o BANDERAS=__monjeViejo los brazos cruzados de antes */, caminar: 'Walk_Loop', correr: 'Sprint_Loop', atacar: { claves: [[0, 'R', 0], [1, 'Punch_Jab', 0.14], [2, 'Punch_Jab', 0.22], [3, 'Punch_Jab', 0.45], [4, 'Punch_Cross', 0.17], [5, 'Punch_Cross', 0.27], [6, 'Punch_Cross', 0.55], [7, 'Punch_Jab', 0.15], [8, 'Punch_Jab', 0.21], [9, 'Punch_Jab', 0.42], [11, 'R', 0]] },
     // (HB3) el poder: planta los pies abiertos, junta el aire y suelta las palmas adelante (Shield_Dash lo tiraba de rodillas, y erguido
     // a la fuerza quedaba doblado en dos); LANZAR_MONJE_VIEJO=1 lo de antes
     lanzar: process.env.LANZAR_MONJE_VIEJO === '1' ? ['Shield_Dash', 0.0, 1.1] : { claves: [[0, 'R', 0], [4, 'Spell_Simple_Enter', 0.5], [6, 'Spell_Simple_Shoot', 0.22, 'in'], [8, 'Spell_Simple_Shoot', 0.42], [11, 'R', 0]] }, estPorte: { lanzar: { abre: 9, agacha: 7, pecho: 3, cabeza: -6 } },
@@ -791,7 +792,7 @@ async function topePiernas(p, e, acc, lista, porte) {
   return ws.map((x) => (x > 0.01 ? [R0, +x.toFixed(2)] : null));
 }
 /** (arcanista B11) la cabeza de los héroes a 1,25 (se lee a la escala del juego); el diseño puede pedir otra (`figura.cabeza`). */
-const CAB = (e) => (e.def.equipo?.figura?.cabeza ?? 1.25);
+const CAB = (e) => ((MJ_VIEJO && e.def.equipo?.antesMj ? e.def.equipo.antesMj : e.def.equipo)?.figura?.cabeza ?? 1.25); // (monje B) con __monjeViejo la cabeza de antes
 const CABEZA_ALZA = +(process.env.CABEZA_ALZA ?? 7);
 const AGARRE_CUELGA = +(process.env.AGARRE_CUELGA ?? 0.85); // (B7: ahora apunta la hoja al piso en el mundo; `__cuelgaVieja` en la página vuelve al agarre de antes)
 /** La sangre por cuadro: al recibir un golpe, el chorro; al morir, el chorro, las heridas que se abren y el charco que crece. */

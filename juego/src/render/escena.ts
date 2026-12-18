@@ -36,7 +36,7 @@ const ENCIMA = /^fx_(aturdido|confundido|maldito|presa_marcada)$/;
 import { itemsAmbiente, dibujarClimaPfx } from './pfx_mundo';
 import { pisadaHeroe } from './ambiente';
 import { cuadrosHeroeVivo, dibujarHeroeVivo } from './heroe_vivo';
-import { sinMentira, respirar } from './heroe_cuadros';
+import { sinMentira, respirar, guardiaNegro } from './heroe_cuadros';
 import { varianteDe } from '../mundo/zonas_propias';
 import { ambienteSuelo, ambienteAire, ambienteCfg } from './ambiente';
 import { seguirPoderes, itemsPoderes, dibujarArcos, dibujarCombustion, poderesVivos, sinHorneado } from './poderes_vivos';
@@ -1512,7 +1512,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   const vf = e.tipo === 'heroe' ? vistaForma(j, j.t) : null;
   formaVista = vf?.cuerpo ?? null;
   if (e.tipo === 'heroe' && formaVista) { acc = accForma(acc) as any; fs = cuadrosForma(formaVista, acc, e.dir, (e as any).rumbo); }
-  else if (e.tipo === 'heroe') { fs = veraz(j, sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir), acc, e.dir); if (acc === 'correr') fs = corridaTrasVeraz(j, fs); }
+  else if (e.tipo === 'heroe') { { const fs0 = sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir); fs = guardiaNegro(veraz(j, fs0, acc, e.dir), fs0); } if (acc === 'correr') fs = corridaTrasVeraz(j, fs); }
   else if (e.tipo === 'npc') {
     // (pueblo vivo: el oficio o el andar, si está horneado; si no, el reposo de siempre)
     const vp = vistaPnj(e as any);

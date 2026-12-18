@@ -290,6 +290,7 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
       let q0: any = null; try { armarSi(w, firma, clase, cuerpo, equipo); } catch { /* nada */ } if (!(globalThis as any).__pintorBMuerto && memoriaJusta()) try { q0 = cuadroB(w, rc, i, t.dir, t.g, t.medio); } catch (e) { if (/se soltó/.test(String(e))) try { w = await motorB(); armarSi(w, firma, clase, cuerpo, equipo); q0 = cuadroB(w, rc, i, t.dir, t.g, t.medio); } catch { q0 = null; } } /*sin huella*/
       const t0b = performance.now(); let q; if (q0) q = q0; else try { armarSi(w, firma, clase, cuerpo, equipo); q = cuadroB(w, rc, i, t.dir, t.g, t.medio); } catch { q = null; } ultimoB = performance.now() - t0b; /*sin huella*/
       (globalThis as any).__msBLog?.push([t.clave, i, Math.round(ultimoB), Math.round(performance.now())]); /*sin huella*/
+      if (!q?.cv && fs.length && !(globalThis as any).__vacioViejo) { fs.push(fs[fs.length - 1]); continue; } /*sin huella*/ // (18 dic: el cuadro que el 3D no pudo pintar repite el anterior, no un vacío que deja al héroe invisible)
       if (!q?.cv) { const c1 = document.createElement('canvas'); if (memoriaJusta()) c1.width = c1.height = 1; fs.push({ img: c1, atlas: '', x: 0, y: 0, w: 1, h: 1, ax: 0, ay: 0 } as Cuadro); continue; } /*sin huella*/ // (teléfono: el vacío de 1 x 1, no de 300 x 150)
       fs.push({ img: q.cv, atlas: '', x: 0, y: 0, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja ?? undefined } as Cuadro);
       if (i === 0) parcialesB.set(t.clave, fs); /*sin huella*/

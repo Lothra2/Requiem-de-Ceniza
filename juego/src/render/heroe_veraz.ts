@@ -54,6 +54,10 @@ export function veraz(j: Juego, fs: Cuadro[], acc: string, dir: string): Cuadro[
   if (c) { fuenteVeraz.ult = 'vecino'; fuenteVeraz.n.vecino++; return c; }
   const r = cuadrosDeFirma(firma, 'quieto', dir) ?? cercano(firma, 'quieto', dir);
   if (r && r.length) { fuenteVeraz.ult = 'reposo'; fuenteVeraz.n.reposo++; return r; }
+  // (18 dic 2026, Rick en el iPhone: "sigo teniendo al personaje en negro cuando cambia algo en la ropa". En el teléfono el 3D tarda
+  // mucho más que en el PC, y si su página se cae no termina nunca: la silueta oscura se quedaba todo ese rato. Ahora, mientras se pinta,
+  // va lo de antes (el equipo anterior o el diseño de la clase), nunca negro. `__siluetaVerazB` vuelve a la silueta)
+  if (!W_().__siluetaVerazB) { fuenteVeraz.ult = 'anterior'; fuenteVeraz.n.anterior = (fuenteVeraz.n.anterior ?? 0) + 1; return fs; }
   fuenteVeraz.ult = 'silueta'; fuenteVeraz.n.silueta++;
   // (sin `hoja`: el arma viva iba pintada donde estaba el arma de otro equipo; sin el equipo no hay arma que arda)
   let sl = silLista.get(fs); if (!sl) { sl = fs.map((q) => (W_().__siluetaConArma ? silueta(q) : { ...silueta(q), hoja: undefined })); silLista.set(fs, sl); }

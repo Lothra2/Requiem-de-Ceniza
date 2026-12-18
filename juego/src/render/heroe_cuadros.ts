@@ -211,10 +211,13 @@ function cuadroNegro(q: Cuadro): boolean {
   const D = datos(q.img, q.x, q.y, q.w, q.h); v = false;
   // (14 dic: también el cuadro vacío, el de un lienzo que Safari no pudo crear por su tope de memoria: sale transparente)
   if (D) { let n = 0, s = 0; for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 128) { n++; s += D[i] * 0.3 + D[i + 1] * 0.59 + D[i + 2] * 0.11; } v = (n > 40 && s / n < 9) || (n < 12 && q.w * q.h > 600); }
+  if (q.w * q.h <= 1) v = true; // (el vacío de 1 x 1 que deja un cuadro que el 3D no pudo pintar: el héroe no se veía)
   esNegro.set(q, v);
   if (v) { heroeNegro.cuadros++; if (!negroAnotado) { negroAnotado = true; try { const a = JSON.parse(localStorage.getItem('marca.fallos') ?? '[]'); a.push({ f: new Date().toISOString(), donde: 'heroe_negro', m: `cuadro pintado negro ${q.w}x${q.h} (${q.img.constructor?.name})`, zona: (W_().__juego?.()?.zona?.id) ?? '' }); localStorage.setItem('marca.fallos', JSON.stringify(a.slice(-12))); } catch { /* nada */ } } }
   return v;
 }
+/** (18 dic) La guardia también para lo que elige el héroe del B (heroe_veraz.ts): si sale negro o vacío, va lo de antes. */
+export function guardiaNegro(fs: Cuadro[], antes: Cuadro[]): Cuadro[] { if (fs === antes || !fs.length || W_().__negroSinGuardia) return fs; if (cuadroNegro(fs[0])) { heroeNegro.usos++; return antes; } return fs; }
 export function sinMentira(j: Juego, fs: Cuadro[], acc: string, dir: string): Cuadro[] {
   if (fs.length && !W_().__negroSinGuardia && cuadroNegro(fs[0])) { heroeNegro.usos++; const h = cuadrosHeroe(j.heroe.d.clase, acc, dir); if (h && h.length) fs = h; }
   if (W_().__heroeMiente || !fs.length) return fs;

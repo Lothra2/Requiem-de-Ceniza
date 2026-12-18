@@ -67,6 +67,7 @@ import { depsFamilias, familiaAntes, familiaPelea, familiaHeroe, frenoAgarre, ag
 import { depsJefes, kitPaso, kitDecide, kitVidaK, kitVul, kitTope, kitInterrumpe } from './jefes'; // (jefes con pelea propia, 13 dic 2026: `__jefesViejos`, `__abadesaVieja`)
 import './jefe_madre'; // (la Madre Ciénaga con pelea propia, 18 dic 2026: `__madreVieja`)
 import './jefe_khamer'; // (Khamer-Ul con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__khamerViejo`)
+import './jefe_hjaldur'; // (Hjaldur con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__hjaldurViejo`)
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];

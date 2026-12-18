@@ -8,6 +8,7 @@ import { estadoDe, kitCiego, type Estado, type Marca, type Ataque } from '../jue
 import { ctx as ctxUI, W as WUI } from '../nucleo/lienzo';
 import { textoGotico } from '../ui/texto_gotico';
 import { itemsMadre, lucesMadre, tamborSala, charcoBarro, veloNana } from './jefe_madre_mundo';
+import { itemsHjaldur, lucesHjaldur } from './jefe_hjaldur_mundo';
 
 type AP = (x: number, y: number) => [number, number];
 interface Item { prof: number; draw: () => void }
@@ -73,6 +74,8 @@ const COLORES: Record<string, { aro: string; relleno: string; runa: string }> = 
   sol: { aro: '#ffd860', relleno: '#ffc040', runa: '#fff4c8' },
   refugio: { aro: '#a8d8ff', relleno: '#060c16', runa: '#e0f2ff' },
   cetro: { aro: '#ffd060', relleno: '#ffb030', runa: '#fff6d0' },
+  // Hjaldur (jefe_hjaldur.ts): el que llama a su guardia de hielo
+  llamada_hielo: { aro: '#a8d8ff', relleno: '#2a4a70', runa: '#e8f6ff' },
 };
 
 /** Un sello (disco) de un ataque: aro doble con runas, relleno que crece y, si pega fuerte, el borde blanco que late al final. */
@@ -183,6 +186,8 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
     }
     // ---- lo propio de la Madre Ciénaga (render/jefe_madre_mundo.ts): anillos del tambor, huevos, barro y la boca de la nana
     if (e.k.id === 'madre_cienaga') itemsMadre(c, j, aP, t, m, e, out);
+    // ---- lo propio de Hjaldur (render/jefe_hjaldur_mundo.ts): el hielo del piso, el aliento, el hachazo y el quiebre
+    if (e.k.id === 'rey_escarcha') itemsHjaldur(c, j, aP, t, m, e, out);
     // ---- el humo del incensario
     for (const hu of e.humos) out.push({ prof: hu.x + hu.y + 0.9, draw: () => humo(c, aP, hu, t) });
     // ---- lo que va sobre el cuerpo: la barra del canto, la brasa en las manos, la marca de vulnerable
@@ -395,7 +400,7 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
         const [x, y] = aP(mk.x, mk.y); L.push({ id: 'refugio' + mk.x.toFixed(1) + mk.y.toFixed(1), x, y, h: 10, r: 80, c: [150, 200, 255], k: 0.55, sinSombra: true });
       } else if (mk.f === 'disco' && mk.est !== 'nova') {
         if (a.fase === 'aviso' && a.t < mk.ini) continue;
-        const col: [number, number, number] = mk.est === 'incienso' ? [235, 220, 185] : mk.est === 'llamada' || mk.est === 'robada' ? [170, 110, 255] : mk.est === 'sombra' ? [255, 110, 40] : [255, 140, 50];
+        const col: [number, number, number] = mk.est === 'incienso' ? [235, 220, 185] : mk.est === 'llamada_hielo' ? [150, 200, 255] : mk.est === 'llamada' || mk.est === 'robada' ? [170, 110, 255] : mk.est === 'sombra' ? [255, 110, 40] : [255, 140, 50];
         const [x, y] = aP(mk.x, mk.y); L.push({ id: 'sello' + mk.est + mk.x.toFixed(1) + mk.y.toFixed(1), x, y, h: 6, r: mk.r * 30 + 40, c: col, k: 0.35 + 0.5 * (a.fase === 'aviso' ? prog : 1), sinSombra: true });
       } else if (mk.est === 'nova') {
         const [x, y] = aP(mk.x, mk.y); L.push({ id: 'nova', x, y, h: 30, r: 420, c: [255, 70, 30], k: a.fase === 'accion' ? 0.18 * (1 - Math.min(1, a.t / a.accion)) : 0.15 + 0.3 * k, sinSombra: true });
@@ -413,5 +418,6 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
     if (hj.k === 'charco' && hj.t < hj.dur) { const [x, y] = aP(hj.x, hj.y), barro = hj.est === 'barro'; L.push({ id: 'charco' + hj.x.toFixed(1) + hj.y.toFixed(1), x, y, h: 14, r: barro ? 70 : 130, c: barro ? [150, 160, 70] : [255, 110, 30], k: barro ? 0.35 : 0.7, sinSombra: true }); }
   }
   if (e.k.id === 'madre_cienaga') lucesMadre(j, aP, t, m, e, L);
+  if (e.k.id === 'rey_escarcha') lucesHjaldur(j, aP, t, m, e, L);
   return L;
 }

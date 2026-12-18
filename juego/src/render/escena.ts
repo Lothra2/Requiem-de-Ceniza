@@ -404,9 +404,13 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   if (camJefe > 0.002 && jf) {
     const q0 = cuadrosMonstruo(jf.def.sprite, 'quieto', 's')[0], alto = (q0?.ay ?? 120) * (jf.escala ?? 1);
     const bx = (jf.x - jf.y) * 16, by = (jf.x + jf.y) * 8, hx = (h.x - h.y) * 16, hy = (h.x + h.y) * 8, c0 = (H - ALTO_HUD / ZM) / 2;
-    const barra = hud.jefe ? hud.jefe[1] + hud.jefe[3] : 70;
-    // y de cámara: el jefe con los pies a (barra + alto + 16) como mínimo; el héroe nunca más abajo que H - 170
-    const maxJefe = by + c0 - (barra + alto + 16), minHeroe = hy + c0 - (H - 170);
+    // (teléfono, 18 dic 2026, rama b3d-jefe4: la barra del jefe está en puntos de la interfaz y el resto en puntos del mundo; en el
+    //  teléfono se pasa al mundo (ZM) y el héroe puede bajar hasta H - 112 en vez de H - 170: el héroe sigue sobre el cinturón y el jefe
+    //  grande deja de quedar con la cabeza bajo la barra de arriba. Solo cuando las dos cosas no entran a la vez. `__camJefeVieja` lo de antes)
+    const tac = E.tactil && !(window as any).__camJefeVieja;
+    const barra = (hud.jefe ? hud.jefe[1] + hud.jefe[3] : 70) / (tac ? ZM : 1);
+    // y de cámara: el jefe con los pies a (barra + alto + 16) como mínimo; el héroe nunca más abajo que H - 170 (H - 112 en el teléfono)
+    const maxJefe = by + c0 - (barra + alto + 16), minHeroe = hy + c0 - (H - (tac ? 112 : 170));
     const yMedio = (hy + by) / 2 - H * 0.08;
     const ty = Math.max(minHeroe, Math.min(maxJefe, yMedio));
     const k = camJefe * camJefe * (3 - 2 * camJefe);

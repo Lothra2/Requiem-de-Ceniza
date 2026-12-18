@@ -28,6 +28,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Jefes con pelea propia** (rama `jefes-abadesa`, 13 dic 2026): la Abadesa con kit y tres fases, el molde `juego/jefes.ts` para los otros seis y la mejora 3 (avisar duele). Ver "Jefes con pelea propia: la Abadesa".
 - **Khamer-Ul con pelea propia** (rama `b3d-jefe2`, 18 dic 2026): el jefe del acto 2 sobre el molde de `jefes.ts`, con cuatro ataques, tres fases y su sombra suelta. Ver "Jefes con pelea propia: Khamer-Ul". Los textos nuevos (nombres, carteles y letreros) esperan que Rick los lea.
 - **La Madre Ciénaga con pelea propia** (rama `b3d-jefe3`, 18 dic 2026): el jefe del acto 3 sobre el mismo molde, de ritmo y de tirón: el tambor del Vientre en anillos, los huevos que se pisan, el barro y la nana que arrastra a su boca, en tres fases. Ver "Jefes con pelea propia: la Madre Ciénaga". Los textos nuevos esperan que Rick los lea.
+- **Hjaldur con pelea propia** (rama `b3d-jefe4`, 18 dic 2026): el jefe del acto 4 sobre el mismo molde, de piso: el aliento que congela, el hielo que resbala, el hachazo que se clava, su guardia y el hielo que se quiebra con lo que tenga encima, en tres fases. Ver "Jefes con pelea propia: Hjaldur". Los textos nuevos esperan que Rick los lea.
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
@@ -6502,6 +6503,79 @@ devuelve a las maniobras de siempre (y `__jefesViejos` apaga todos los kits).
   - Los textos nuevos esperan que Rick los lea: los nombres de los ataques («El tambor del Vientre», «La puesta», «Barro de la brasa»,
     «La nana»), los carteles «Otro hijo», «El tambor sube del barro», «Mamá tiene hambre» y los letreros «Huevo roto», «Se atraganta» y
     «¡Muerde el aire!».
+
+## Jefes con pelea propia: Hjaldur (18 dic 2026, rama `b3d-jefe4`)
+
+El cuarto jefe de acto sobre el molde de la Abadesa: Hjaldur, el Rey de Escarcha (acto 4, `a4_hielo2`, el Trono de Hjaldur, nivel 35).
+Canon de siempre: se sentó sobre el sello y juró no levantarse, su guardia juró quedarse de pie a su lado, Vesperio le cantó y se
+levantó («Juré no levantarme. Mentí.»), y ya no tiene frío. Su pelea es de piso: el aliento congela el suelo, **el hielo resbala** y,
+desde la fase 2, **el hielo se quiebra** con lo que tenga encima. No es esconderse (Khamer-Ul), cortar un canto (la Abadesa) ni caminar en
+contra de un tirón (la Madre): es leer el piso y salir patinando a tiempo. Nada se guarda en la partida. **`__hjaldurViejo`** lo devuelve
+a las maniobras de siempre (y `__jefesViejos` apaga todos los kits).
+
+- **Dónde**: `juego/src/juego/jefe_hjaldur.ts` (el kit, `KITS.rey_escarcha`; lo importa mundo.ts en una línea) y
+  `juego/src/render/jefe_hjaldur_mundo.ts` (su dibujo y sus luces; `render/jefes_mundo.ts` lo llama en dos líneas y suma el estilo
+  `llamada_hielo`). El molde (`jefes.ts`) no se tocó. Sonidos en `audio/sonido.ts` (síntesis, nadie los oyó): `jefe_aliento_aviso`,
+  `jefe_aliento`, `jefe_hachazo_aviso`, `jefe_hachazo`, `jefe_hielo_forma`, `jefe_quiebre_aviso`, `jefe_quiebre`, `jefe_arrodilla`,
+  `jefe_fase_hjaldur`. No toca `src/engine/gotico/`: `__PINTOR__` no cambia.
+- **El hielo** (`e.d.hielos`, placas redondas o conos, cuajan en 0,35 s): sobre el hielo el héroe lleva inercia (`resbalar`, en el
+  `paso` del kit, después de que el héroe se movió en el cuadro): lo que pide (caminar, pararse, doblar) llega de a poco (`AGARRE` 2,4 por
+  segundo, unos 0,4 s), y al pararse sigue de largo unas 1,4 casillas. Un salto, una carga o un teletransporte no resbalan. Levanta polvo
+  de hielo al patinar y la primera vez dice «Resbala». Las placas se dibujan horneadas por forma y estado (`cuerpoPlaca`): pintarlas punto
+  por punto costaba unos 30 ms con ocho placas y tres conos en la nube, horneadas 1,1 ms (con el horneado de la primera vez). Como mucho 12.
+  `__resbalaViejo` apaga solo el resbalar, `__agarreHielo` cambia el agarre (pruebas).
+- **El kit** (los números en `KH`; vida x2, sin escolta por oleadas, sin tope de daño):
+  - *El aliento de la montaña* (las tres fases): un cono de 6,5 casillas y 63° hacia el héroe que lo sigue 0,4 s y se clava 0,55 s, 17 %
+    de la vida, y deja el piso del cono congelado (se derrite a los 9 s en la fase 1, a los 16 en la 2 y en la 3 espera al quiebre).
+  - *El hachazo del juramento* (las tres fases, si el héroe está cerca): el hacha cae 1,6 casillas delante de él en un disco de 2,3, no
+    sigue (1,15 s de aviso), 27 % (borde blanco que late, la mitad de adelante del aro encima del cuerpo para que no lo tape) y queda 1,1 s
+    vulnerable x1,4 con «¡El hacha se clava!».
+  - *Los que juraron* (fases 1 y 2): llama a un escarchado de su guardia con el daño a la mitad, nunca más de dos cerca.
+  - *El hielo se quiebra* (fases 2 y 3, cada 16 y 13 s): clava el hacha y la escarcha corre hasta los pies del héroe (si no está sobre
+    hielo, se le forma una placa debajo); 3 s con una barra de hielo sobre la cabeza, grietas blancas que crecen en cada placa, el borde
+    que late blanco al final y tres flechas blancas a los pies del héroe hacia el piso firme más cercano. Pega a todo lo que esté adentro de
+    una placa (en el canto mismo se salta): 41 %. Todas las placas se parten y el piso queda limpio; él queda 2,5 s de rodillas x1,5 con
+    «¡Se arrodilla!». Lo que más duele y lo que más avisa.
+- **Fases**: 1, «El rey se levanta». Transición a 66 % (2,2 s): «El invierno entra al salón», la luz a 0,72, cuatro placas grandes en el
+  salón (nunca debajo del héroe) y desde ahí la escarcha vuelve: una placa nueva cada 9 s a unas casillas del héroe. Transición a 33 %
+  (2,4 s): «Ya no tiene frío», la luz a 0,55, va 1,12 veces más rápido, dos placas más, la escarcha cada 6 s y **el hielo crece solo**
+  (0,12 casillas por segundo, hasta 3,8 las placas y 7,5 los conos): el salón se va quedando sin piso firme hasta el próximo quiebre.
+- **Jerarquía de avisos**: el quiebre 3 s con barra, grietas, borde blanco y flechas (41 %), el hachazo 1,15 s clavado con borde blanco
+  (27 %), el aliento 0,95 s (0,55 clavado) sin borde blanco (17 %).
+- **La cámara del jefe en el teléfono** (`escena.ts`, para todos los jefes; `__camJefeVieja` lo de antes): solo en táctil, la barra del
+  jefe se pasa de puntos de la interfaz al mundo (estaba sin dividir por `ZM`) y el héroe puede bajar hasta H − 112 en vez de H − 170
+  (los pies quedan justo sobre el cinturón). Solo cambia algo cuando el jefe y el héroe no entran a la vez. Hjaldur en el B es enorme: se
+  le ve el torso y la cabeza llega a la barra, pero no entra entero; la Madre Ciénaga ahora entra casi entera. t3520 y t3530 movil pasan.
+- **Medidas t3500** (`JEFES=a4_hielo2`, 8 clases x 2 semillas, el jefe a su nivel; antes = `__hjaldurViejo`):
+  - Sin esquivar: mediana 43 a 71 s, razón entre clases 10,9 a 4,2, lo que avisa 40 a 69 % del daño, pociones 251 a 115, muertes 1 y 1,
+    vida mínima 0,11 a 0,32. Esquivando: mediana 57 a 76 s, razón 4,1 a 3,8, pociones 124 a 35, muertes 1 y 0, vida mínima 0,10 a 0,37.
+    Las 64 peleas se ganan y pasan por las tres fases.
+  - Golpe medio sin esquivar: aliento 17 % (máximo 29), hachazo 27 (45), quiebre 41 (64). El que no esquiva come el quiebre 25 de 27
+    veces; el que esquiva sale patinando 31 de 32 y come 22 alientos y 10 hachazos en 16 peleas.
+  - Por clase sin esquivar: templario 43 s, berserker 54, arcanista 60, monje 69, nigromante 74, druida 81, cazadora 169, alquimista 181.
+- **Pruebas**: `t3540_hjaldur.cjs [pc|movil]` (en su sala, en tiempo real: cada ataque en su fase, el aliento deja hielo, sobre hielo
+  resbala 1,4 casillas al pararse y en piso firme 0, las dos transiciones con las placas del salón, el quiebre le forma hielo debajo al
+  que se queda y le pega, y al que sale caminando con `caminarA` del juego no, lo deja de rodillas, en la fase 3 el hielo crece y el
+  quiebre sigue, y que muera sin errores; `BANDERAS=__hjaldurViejo` el de antes: sin kit, pelea, cambia de fase a su modo y muere).
+  `t3541_hjaldur_fotos.cjs <etiqueta> [escenas] [pc|movil]` (cuadro a cuadro: aliento, aliento3, hachazo, juraron, quiebre, quiebre3,
+  resbala, fase2, fase3) y las láminas con `DIR=/tmp/requiem-pruebas/b3d/jefe4/frames ATAQUES=aliento,hachazo,juraron,quiebre,quiebre3,aliento3
+  FASES=resbala,fase2,fase3 python3 juego/herramientas/t3510_lamina.py <etiqueta> <salida>`. Láminas en
+  `/tmp/requiem-pruebas/b3d/jefe4/laminas_pc` y `laminas_movil`.
+- **Flojo, dicho**:
+  - La cola larga del simulador sigue: la cazadora (169 s) y el alquimista (181 s) tardan cuatro veces lo del templario. Antes era 10,9
+    (la druida tardaba 333 s). Sin tope, como Khamer-Ul y la Madre.
+  - Sin esquivar se toman menos pociones que antes (251 a 115): las maniobras de siempre de Hjaldur pegaban sin aviso que sirviera; ahora
+    casi todo se puede esquivar. Quien esquiva toma 35, quizás de más fácil (el simulador sale patinando en línea recta al piso firme).
+  - En el teléfono su cabeza todavía llega a la barra de arriba con el héroe pegado (su cuerpo del B mide más que lo que entra).
+  - El cono del aliento en su aviso se lee poco sobre el piso de baldosas de hielo azul de la sala (los bordes sí). Las placas sí se leen.
+  - La transición de fase usa el grito y las brasas naranjas de siempre del molde (`empezarTransicion`, común a todos): sobre un rey de
+    hielo se ven fuera de tono. No se tocó el molde para no cambiar a los otros tres.
+  - El aliento enfría (el daño es de frío): sobre hielo y con frío el héroe sale más lento. Es a propósito, pero suma.
+  - Las placas, el cono, el sello del hacha y la barra son pixel a mano, no piezas horneadas. Nada se oyó (nueve sonidos de síntesis) ni se
+    jugó con las manos: simulador y capturas.
+  - Los textos nuevos esperan que Rick los lea: los nombres de los ataques («El aliento de la montaña», «El hachazo del juramento», «Los
+    que juraron», «El hielo se quiebra»), los carteles «El rey se levanta», «El invierno entra al salón», «Ya no tiene frío» y los
+    letreros «Resbala», «¡El hacha se clava!» y «¡Se arrodilla!».
 
 ## Poderes de otro nivel (13 dic 2026, rama `fase3b-poderes`)
 

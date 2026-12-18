@@ -341,7 +341,7 @@ const REVERB_EXTRA: Record<string, number> = {
   campana: 0.55, trueno: 0.4, muerte_heroe: 0.5, santuario: 0.5, mision: 0.4, rugido_jefe: 0.35,
   portal: 0.35, nivel: 0.35, objeto_unico: 0.35, invocar: 0.3, sombra: 0.3, luz: 0.3, nova: 0.2,
   explosion: 0.2, susurro: 0.6, teletransporte: 0.3, chillido: 0.25, forma_lobo: 0.15, forma_oso: 0.25, forma_hombre: 0.2, festin: 0.15,
-  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3, jefe_hora: 0.45, jefe_fase_rey: 0.5, jefe_hora_cae: 0.4, jefe_nana: 0.4, jefe_fase_madre: 0.45, jefe_tambor: 0.3,
+  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3, jefe_hora: 0.45, jefe_fase_rey: 0.5, jefe_hora_cae: 0.4, jefe_nana: 0.4, jefe_fase_madre: 0.45, jefe_tambor: 0.3, jefe_fase_hjaldur: 0.5, jefe_quiebre: 0.4, jefe_quiebre_aviso: 0.35, jefe_hachazo: 0.3,
 };
 
 function hayHueco(): boolean {
@@ -815,6 +815,40 @@ const EFECTOS: Record<string, Fx> = {
     for (let i = 0; i < 3; i++) golpeSordo(o, t + i * 0.45, 70 * p, 28 * p, 0.85, 0.6);
     voz(o, t + 0.2, 1.8, [[0, 92 * p], [0.7, 131 * p], [1.8, 82 * p]], 'o', 0.24, { dist: 2.2, vib: 3, ruido: 0.45, ataque: 0.1, esc: 1.2 });
     { const g = gan(0, o); env(g.gain, t, 0.4, 0.5, 1.2); ruido(t, t + 2.2, filt('lowpass', 600 * p, 0.7, g), MARRON); }
+    return 2.4;
+  },
+  // ---------------- Hjaldur, el Rey de Escarcha (jefe_hjaldur.ts): el aliento, el hacha, el hielo que se forma y se quiebra
+  /** El aliento que se junta: el pecho que toma aire largo (ruido que sube por la garganta) y la escarcha que cruje en la barba. */
+  jefe_aliento_aviso(o, t, p) {
+    { const g = gan(0, o); env(g.gain, t, 0.6, 0.5, 0.4); ruido(t, t + 1.0, filt('bandpass', 700 * p, 1.2, g), ROSA); }
+    voz(o, t + 0.1, 0.8, [[0, 82 * p], [0.8, 98 * p]], 'o', 0.08, { dist: 1.6, vib: 2, ruido: 0.6, ataque: 0.4, esc: 1.1 });
+    crujido(o, t + 0.5, 0.35, 5200 * p, 0.05);
+    return 1.0;
+  },
+  /** El aliento: un soplo frío y ancho que silba y el hielo que se forma en el piso con un tintineo. */
+  jefe_aliento(o, t, p) { silbido(o, t, 900 * p, 2600 * p, 1400 * p, 0.55, 0.9, 0.22, BLANCO); { const g = gan(0, o); env(g.gain, t, 0.02, 0.35, 0.5); ruido(t, t + 0.6, filt('highpass', 2400 * p, 0.7, g), ROSA); } for (let i = 0; i < 5; i++) golpeMetalico(o, t + 0.25 + i * 0.06, al(3200, 5200) * p, 0.04, 0.12); return 0.9; },
+  /** El hacha que sube: el cuero del mango que cruje, el gruñido del rey y el filo que canta en el aire. */
+  jefe_hachazo_aviso(o, t, p) { crujido(o, t, 0.2, 900 * p, 0.08); voz(o, t + 0.1, 0.9, [[0, 98 * p], [0.9, 131 * p]], 'a', 0.16, { dist: 2.0, vib: 3, ruido: 0.45, ataque: 0.2, esc: 1.2 }); silbido(o, t + 0.8, 500 * p, 1800 * p, 700 * p, 0.35, 1.5, 0.08, ROSA); return 1.2; },
+  /** El hacha que cae y se clava: un golpe hondo, el hielo que salta y el hierro que zumba clavado. */
+  jefe_hachazo(o, t, p) { golpeSordo(o, t, 110 * p, 36 * p, 1.0, 0.45); crujido(o, t, 0.18, 3800 * p, 0.14); golpeMetalico(o, t + 0.01, 420 * p, 0.12, 0.9); return 1.0; },
+  /** El hielo que se forma: un crujido fino que corre por el piso. */
+  jefe_hielo_forma(o, t, p) { crujido(o, t, 0.3, 6000 * p, 0.05); for (let i = 0; i < 3; i++) golpeMetalico(o, t + 0.05 + i * 0.08, al(4200, 6200) * p, 0.025, 0.08); return 0.45; },
+  /** El quiebre que se arma: el hacha que entra en el hielo y el hielo que gime (crujidos largos que se juntan) y un zumbido grave que sube. */
+  jefe_quiebre_aviso(o, t, p) {
+    golpeSordo(o, t, 90 * p, 40 * p, 0.6, 0.4);
+    for (let i = 0; i < 9; i++) crujido(o, t + 0.25 + i * 0.27, 0.22 + i * 0.02, al(1400, 3200) * p, 0.05 + i * 0.012);
+    { const g = gan(0, o); env(g.gain, t, 2.4, 0.3, 0.3); const os = osc('sawtooth', 55 * p, t, t + 3, filt('lowpass', 300 * p, 0.8, g)); os.frequency.linearRampToValueAtTime(82 * p, t + 2.8); }
+    return 3.0;
+  },
+  /** El hielo que se rompe: un estallido seco, la lluvia de esquirlas y el agua helada de abajo. */
+  jefe_quiebre(o, t, p) { golpeSordo(o, t, 140 * p, 40 * p, 0.9, 0.35); crujido(o, t, 0.4, 4200 * p, 0.2); for (let i = 0; i < 14; i++) golpeMetalico(o, t + 0.04 + Math.random() * 0.5, al(2400, 6400) * p, 0.06, 0.15); return 1.0; },
+  /** El rey de rodillas: el hierro de la armadura contra el piso y un quejido viejo. */
+  jefe_arrodilla(o, t, p) { golpeSordo(o, t, 100 * p, 45 * p, 0.6, 0.3); golpeMetalico(o, t + 0.02, 280 * p, 0.1, 0.6); voz(o, t + 0.15, 0.8, [[0, 110 * p], [0.8, 82 * p]], 'o', 0.14, { dist: 1.8, vib: 4, ruido: 0.5, ataque: 0.05, esc: 1.1 }); return 1.0; },
+  /** Cambio de fase del rey: el cuerno de los jarls (grave y largo), el viento que entra al salón y el hielo que cruje por las tablas. */
+  jefe_fase_hjaldur(o, t, p) {
+    voz(o, t, 1.9, [[0, 73 * p], [0.3, 87 * p], [1.6, 87 * p], [1.9, 65 * p]], 'u', 0.22, { dist: 1.4, vib: 2.5, ruido: 0.2, ataque: 0.25, esc: 1.3 });
+    { const g = gan(0, o); env(g.gain, t + 0.2, 0.6, 0.45, 1.2); ruido(t + 0.2, t + 2.3, filt('bandpass', 1100 * p, 0.5, g), ROSA); }
+    for (let i = 0; i < 6; i++) crujido(o, t + 0.6 + i * 0.25, 0.2, al(2000, 4400) * p, 0.06);
     return 2.4;
   },
   // ---------------- el Libro de Odrán (síntesis, sin archivos)

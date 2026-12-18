@@ -341,7 +341,7 @@ const REVERB_EXTRA: Record<string, number> = {
   campana: 0.55, trueno: 0.4, muerte_heroe: 0.5, santuario: 0.5, mision: 0.4, rugido_jefe: 0.35,
   portal: 0.35, nivel: 0.35, objeto_unico: 0.35, invocar: 0.3, sombra: 0.3, luz: 0.3, nova: 0.2,
   explosion: 0.2, susurro: 0.6, teletransporte: 0.3, chillido: 0.25, forma_lobo: 0.15, forma_oso: 0.25, forma_hombre: 0.2, festin: 0.15,
-  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3,
+  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3, jefe_hora: 0.45, jefe_fase_rey: 0.5, jefe_hora_cae: 0.4,
 };
 
 function hayHueco(): boolean {
@@ -734,6 +734,49 @@ const EFECTOS: Record<string, Fx> = {
   },
   /** El salto: el aire que sube, el grito corto y el chasquido de la brasa al despegar. */
   jefe_salto(o, t, p) { silbido(o, t, 240 * p, 1800 * p, 900 * p, 0.45, 1.4, 0.2, ROSA); voz(o, t, 0.4, [[0, 220 * p], [0.4, 330 * p]], 'a', 0.2, { dist: 1.5, vib: 5, ruido: 0.35, ataque: 0.03, esc: 0.9 }); chasquido(o, t, 2000 * p, 4, 0.2, 0.03); return 0.6; },
+  // ---------------- Khamer-Ul, el Rey sin Sombra (jefe_khamer.ts): oro, arena y sombra
+  /** El cetro que se alza: el oro que zumba (un tono metálico que sube y se afina), la arena que cae del brazo y la voz grave del rey. */
+  jefe_cetro_aviso(o, t, p) {
+    silbido(o, t, 900 * p, 2600 * p, 2200 * p, 0.95, 5, 0.08, BLANCO); golpeMetalico(o, t + 0.05, 1400 * p, 0.6, 0.1);
+    { const g = gan(0, o); env(g.gain, t, 0.2, 0.5, 0.3); ruido(t, t + 0.9, filt('highpass', 3500 * p, 0.7, g), ROSA); }
+    voz(o, t + 0.1, 0.85, [[0, 98 * p], [0.85, 123 * p]], 'o', 0.15, { dist: 1.6, vib: 3, ruido: 0.3, ataque: 0.3, esc: 0.8 });
+    return 1.1;
+  },
+  /** El juicio: el rayo de sol que corre (un silbido seco que baja) y el golpe de oro contra la piedra. */
+  jefe_cetro(o, t, p) { silbido(o, t, 5200 * p, 1600 * p, 700 * p, 0.35, 2.2, 0.24, BLANCO); golpeMetalico(o, t, 1100 * p, 0.5, 0.35); golpeSordo(o, t + 0.02, 160 * p, 60 * p, 0.5, 0.18); return 0.6; },
+  /** La sombra que se arranca: un tirón de tela grave que baja, susurros y el aire que se va de los pies. */
+  jefe_sombra_aviso(o, t, p) {
+    silbido(o, t, 600 * p, 220 * p, 300 * p, 1.2, 1.1, 0.14, ROSA);
+    for (let i = 0; i < 3; i++) voz(o, t + 0.1 + i * 0.25, 0.6, [[0, (180 + i * 30) * p], [0.6, (150 + i * 20) * p]], 'u', 0.06, { vib: 5, ruido: 0.85, ataque: 0.1, esc: 0.8 });
+    golpeSordo(o, t + 0.9, 60 * p, 35 * p, 0.25, 0.4);
+    return 1.3;
+  },
+  /** La sombra que revienta: un golpe hueco, la tela que se rasga y un soplo que se cierra. */
+  jefe_sombra(o, t, p) { golpeSordo(o, t, 110 * p, 40 * p, 0.6, 0.3); crujido(o, t, 0.18, 1400 * p, 0.1); silbido(o, t + 0.02, 1800 * p, 300 * p, 500 * p, 0.4, 1.0, 0.12, ROSA); return 0.6; },
+  /** La hora sin sombra: un coro de oro que sube en una sola vocal, una campana de bronce lenta debajo y la arena que sisea más y más. Dura lo que el aviso. */
+  jefe_hora(o, t, p) {
+    voz(o, t, 3.0, [[0, 110 * p], [1.5, 123 * p], [3.0, 147 * p]], 'a', 0.18, { vib: 2.2, ruido: 0.2, ataque: 0.6, esc: 0.9 });
+    voz(o, t + 0.05, 2.95, [[0, 165 * p], [1.5, 185 * p], [2.95, 220 * p]], 'o', 0.12, { vib: 2.8, ruido: 0.18, ataque: 0.7, esc: 0.9 });
+    for (let i = 0; i < 3; i++) campanaFM(filt('lowpass', 1800, 0.7, o), t + 0.15 + i * 0.95, 82 * p, 1.4, 0.08);
+    silbido(o, t + 0.3, 3000 * p, 6000 * p, 4000 * p, 2.6, 1.2, 0.06, BLANCO);
+    return 3.2;
+  },
+  /** El mediodía que cae: un golpe enorme de luz (el aire que se abre agudo), un campanazo de bronce y la arena que llueve. */
+  jefe_hora_cae(o, t, p) {
+    golpeSordo(o, t, 95 * p, 30 * p, 0.9, 0.5); golpeMetalico(o, t, 900 * p, 0.35, 0.9); campanaFM(filt('lowpass', 2600, 0.7, o), t + 0.02, 165 * p, 1.6, 0.13);
+    silbido(o, t, 6000 * p, 2000 * p, 600 * p, 0.7, 1.0, 0.16, BLANCO);
+    { const g = gan(0, o); env(g.gain, t + 0.1, 0.05, 0.4, 1.0); ruido(t + 0.1, t + 1.3, filt('highpass', 2500 * p, 0.6, g), ROSA); }
+    return 1.6;
+  },
+  /** El oro que se quiebra: el crujido de la máscara, láminas que caen y el quejido del rey. */
+  jefe_oro_quiebra(o, t, p) { crujido(o, t, 0.25, 2200 * p, 0.12); for (let i = 0; i < 6; i++) golpeMetalico(o, t + 0.05 + i * 0.07, al(1800, 3200) * p, 0.15, 0.12); voz(o, t + 0.08, 0.7, [[0, 147 * p], [0.7, 98 * p]], 'o', 0.18, { dist: 1.6, vib: 5, ruido: 0.45, ataque: 0.03, esc: 0.9 }); return 0.9; },
+  /** Cambio de fase del rey: un gong de bronce hondo, la voz del rey que manda (grave y larga) y la arena que se levanta. */
+  jefe_fase_rey(o, t, p) {
+    campanaFM(o, t, 73 * p, 2.4, 0.18); golpeSordo(o, t, 70 * p, 28 * p, 0.8, 0.5);
+    voz(o, t + 0.15, 1.7, [[0, 82 * p], [0.6, 110 * p], [1.7, 73 * p]], 'o', 0.26, { dist: 2.0, vib: 3.5, ruido: 0.35, ataque: 0.1, esc: 1.15 });
+    { const g = gan(0, o); env(g.gain, t + 0.2, 0.3, 0.6, 1.2); ruido(t + 0.2, t + 2.2, filt('bandpass', 1800 * p, 0.6, g), ROSA); }
+    return 2.4;
+  },
   // ---------------- el Libro de Odrán (síntesis, sin archivos)
   /** Abrir el libro: el broche que suelta, el cuero que cruje al doblar el lomo y el golpe sordo de la tapa sobre la mesa. */
   libro_abrir(o, t, p) {

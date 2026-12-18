@@ -10,8 +10,8 @@ etq = sys.argv[1] if len(sys.argv) > 1 else 'ahora'
 base = os.environ.get('DIR', '/tmp/requiem-pruebas/abadesa/frames') + '/' + etq
 sal = sys.argv[2] if len(sys.argv) > 2 else '/tmp/requiem-pruebas/abadesa/revision'
 os.makedirs(sal, exist_ok=True)
-ATAQUES = ['rosario', 'incensario', 'llamada', 'canto', 'brasas', 'barrido', 'salto']
-FASES = ['fase1', 'fase2', 'fase3', 'manto']
+ATAQUES = os.environ.get('ATAQUES', 'rosario,incensario,llamada,canto,brasas,barrido,salto').split(',')
+FASES = os.environ.get('FASES', 'fase1,fase2,fase3,manto').split(',')  # (Khamer-Ul: ATAQUES=cetro,sombra,durmientes,hora,cetro3 FASES=fase2,fase3,acecho)
 
 
 def cargar(n):

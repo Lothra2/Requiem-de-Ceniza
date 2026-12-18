@@ -65,6 +65,7 @@ import { depsMovVivo, tiroReacomoda, tiroCostado, tiroTopa, topando, puntoFlanco
 import { depsFirmas, firmaAntes, firmaRecibe, firmaInvulnerable, firmaMuere, ardienteAviso, firmaHeroe, costeMas, firmaOn } from './firmas'; // (monstruos con firma y mods que se leen, 13 dic 2026: `__firmasViejas`)
 import { depsFamilias, familiaAntes, familiaPelea, familiaHeroe, frenoAgarre, agarrar, rearmar, rematarHuesos, sinPremio, brutoRompe, brutoEmpuja } from './familias'; // (familias con firma, 11 dic 2026: `__familiasViejas`)
 import { depsJefes, kitPaso, kitDecide, kitVidaK, kitVul, kitTope, kitInterrumpe } from './jefes'; // (jefes con pelea propia, 13 dic 2026: `__jefesViejos`, `__abadesaVieja`)
+import './jefe_khamer'; // (Khamer-Ul con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__khamerViejo`)
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];

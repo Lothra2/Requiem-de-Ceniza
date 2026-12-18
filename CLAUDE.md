@@ -26,6 +26,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Botín en evolución** (rama `botin`, 22 nov 2026): bases y grados de afijo por nivel, parte del botín para la clase, varas con
   daño de hechizos, la ficha y el piso dicen qué es mejora. Ver "Botín en evolución". El daño del arma que se lleva sube un 17 %.
 - **Jefes con pelea propia** (rama `jefes-abadesa`, 13 dic 2026): la Abadesa con kit y tres fases, el molde `juego/jefes.ts` para los otros seis y la mejora 3 (avisar duele). Ver "Jefes con pelea propia: la Abadesa".
+- **Khamer-Ul con pelea propia** (rama `b3d-jefe2`, 18 dic 2026): el jefe del acto 2 sobre el molde de `jefes.ts`, con cuatro ataques, tres fases y su sombra suelta. Ver "Jefes con pelea propia: Khamer-Ul". Los textos nuevos (nombres, carteles y letreros) esperan que Rick los lea.
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
@@ -6367,6 +6368,66 @@ seis) y 3 (avisar duele, el golpe básico no). Nada se guarda en la partida.
   - Los sectores a salvo del canto no usan columnas reales: la línea tapada suma al elegir, pero el sector es mágico y marcado.
   - El humo de los braseros apagados es tenue. Los números se probaron en el
     simulador y en el juego con capturas, nada se oyó ni se jugó con las manos. Los textos de los carteles esperan que Rick los lea.
+
+## Jefes con pelea propia: Khamer-Ul (18 dic 2026, rama `b3d-jefe2`)
+
+El segundo jefe de acto sobre el molde de la Abadesa: Khamer-Ul, el Rey sin Sombra (acto 2, `a2_tumbas2`, nivel 21). Canon de siempre:
+vendió su sombra para dormir más hondo, la sombra se fue con la brasa y despertó a buscarla («Tu sombra servirá»). Su pelea es de luz y
+sombra. Nada se guarda en la partida. **`__khamerViejo`** lo devuelve a las maniobras de siempre (y `__jefesViejos` apaga todos los kits).
+
+- **Dónde**: `juego/src/juego/jefe_khamer.ts` (el kit, se registra en `KITS.rey_sin_sombra`; lo importa mundo.ts en una línea). En el
+  molde (`jefes.ts`) solo se sumó lo que un segundo jefe necesita, sin cambiar a la Abadesa: la marca `linea` (`ang`, `w`), el hijo
+  `acecho` (el que persigue, `vel`), `techo` y `pozo` en `KitJefe` (las brasas del techo y el pozo eran de la Abadesa para todo kit:
+  ahora ella los pide con `techo: true, pozo: 'brasa'`), un gancho `paso` por cuadro y `e.d` para lo propio de cada kit. El dibujo en
+  `render/jefes_mundo.ts` (`linea`, `ojoSol`, `acecho`, los estilos `cetro`, `robada`, `sol` y `refugio`, la barra de la hora y sus
+  luces) y los sonidos en `audio/sonido.ts` (`jefe_cetro_aviso`, `jefe_cetro`, `jefe_sombra_aviso`, `jefe_sombra`, `jefe_hora`,
+  `jefe_hora_cae`, `jefe_oro_quiebra`, `jefe_fase_rey`; síntesis, nadie los oyó). No toca `src/engine/gotico/`: `__PINTOR__` no cambia.
+- **El kit** (los números en `KK`; vida x1,8, sin escolta por oleadas, sin tope de daño):
+  - *Juicio del cetro* (las tres fases): una franja de sol de 10 casillas (o hasta el primer muro) y 1,5 de ancho que sale del cetro hacia
+    el héroe; lo sigue 0,54 s y se clava 0,66 s, el rayo corre en 0,22 s, 19 % de la vida (borde blanco que late), y queda 0,7 s
+    vulnerable x1,25. En la fase 3 son tres en abanico (±24°) y avisa 1,4 s.
+  - *Tu sombra servirá* (las tres fases): la sombra del héroe se le despega de los pies (un sello violeta con dedos de sombra que se
+    cierran), lo sigue 0,65 s y se queda 0,55 s, después revienta: 11 a 12 %. Pega menos que el cetro y avisa menos.
+  - *Los que duermen* (fases 1 y 2): llama a una momia insomne con el daño a la mitad, nunca más de dos cerca.
+  - *La hora sin sombra* (fases 2 y 3, cada 15 a 17 s): camina al ojo del sol del medio de la sala y llama al mediodía con una barra de
+    oro sobre la cabeza (3 s, no se corta). Pega en toda la sala (radio 14) salvo en tres refugios: la sombra que echan las columnas, las
+    estatuas y los sarcófagos del lado contrario al sol (`refugios`; sin columnas a mano, sombras sueltas), siempre uno a 2,4 a 6 casillas
+    y nunca donde ya está el héroe. Azul hondo con un rombo que late encima: no se confunde con lo que pega. 35 % de la vida y deja al rey
+    de rodillas 2,5 s x1,5 con «¡El oro se quiebra!». Es lo que más duele y lo que más avisa.
+- **Fases**: 1, «El rey despierta». Transición a 66 % (2,2 s): «La hora sin sombra», la sala baja a 0,62 de luz y se abre el ojo del sol
+  en el piso (un disco de oro con rayos donde la Abadesa tiene su pozo). Transición a 33 % (2,4 s): «Su sombra vuelve», la luz a 0,45, el
+  ojo se apaga a brasa vieja, el rey va 1,12 veces más rápido, el cetro sale de a tres y **su sombra se suelta**: sale del piso a 6 o 7
+  casillas del héroe, camina hacia él a 1,5 casillas por segundo (más lento que cualquier héroe) como una figura negra con corona y ojos
+  de oro sobre un charco con canto violeta; si lo alcanza lo agarra una vez (10 %) y se hunde, y vuelve a salir a los 4 s.
+- **Jerarquía de avisos** (lo que se esquiva después de que se clava): la hora 3 s con barra, sol y refugios (35 %), el cetro 0,66 s (0,77
+  con tres) con borde blanco (19 %), la sombra 0,55 s sin borde blanco (11 %), la sombra suelta se ve venir unos 4 s (10 %).
+- **Medidas t3500** (`JEFES=a2_tumbas2`, 8 clases x 2 semillas, el jefe a su nivel; antes = `__khamerViejo`):
+  - Sin esquivar: mediana 60 a 81 s, razón entre clases 3,0 a 3,4, lo que avisa 34 a 82 % del daño, pociones 127 a 184, muertes 0 y 0,
+    vida mínima 0,42 a 0,24. Esquivando: mediana 74 a 94 s, razón 3,9 a 3,2, pociones 68 a 48 (esquivar ahora sirve: antes casi daba
+    igual), muertes 0. Las 64 peleas se ganan, las 64 pasan por las tres fases.
+  - Golpe medio de cada ataque sin esquivar: cetro 19 % (máximo 35), sombra 11 % (23), hora 35 % (60), sombra suelta 10 % (16). El que
+    esquiva no come la hora (43 de 43 veces a la sombra), casi nunca la sombra (1) y come un cetro de cada nueve.
+  - Por clase sin esquivar: arcanista 54 s, druida 69, templario 70, berserker 88, nigromante 90, cazadora 114, alquimista 165, monje 186.
+  - La Abadesa no cambió (a1_pozo, mismas 16 peleas contra `origin/movimiento`: mediana 83 y 83 s, razón 3,0 y 3,0, pociones 177 y 187,
+    dentro del ruido: el simulador no da lo mismo dos veces).
+- **Pruebas**: `t3520_khamer.cjs [pc|movil]` (en su sala, en tiempo real: cada ataque en su fase, las dos transiciones, la hora con el
+  héroe a la sombra no pega y al sol sí, la sombra suelta y el cetro de tres en la fase 3, y que muera sin errores; `BANDERAS=__khamerViejo`
+  el de antes: sin kit, pelea, cambia de fase a su modo y muere). `t3521_khamer_fotos.cjs <etiqueta> [escenas] [pc|movil]` (cuadro a
+  cuadro, una escena por ataque y por fase: cetro, sombra, durmientes, hora, cetro3, acecho, fase2, fase3) y las láminas con
+  `DIR=/tmp/requiem-pruebas/b3d/jefe2/frames ATAQUES=cetro,sombra,durmientes,hora,cetro3 FASES=fase2,fase3,acecho python3
+  juego/herramientas/t3510_lamina.py <etiqueta> <salida>` (`t3510_lamina.py` ahora acepta `ATAQUES` y `FASES`). Láminas en
+  `/tmp/requiem-pruebas/b3d/jefe2/laminas_pc` y `laminas_movil`.
+- **Flojo, dicho**:
+  - La cola larga del simulador sigue: el monje (186 s) y el alquimista (165 s) tardan tres veces lo de la arcanista. Antes ya era 3,0.
+    No le puse tope como a la Abadesa: su manto es de fuego y de ella, y uno propio del rey sería otra pieza.
+  - El simulador toma la poción al toque y huye en línea recta: la sombra suelta lo agarra igual (58 veces esquivando) porque vuelve
+    al jefe a pegar. Un jugador de verdad la rodea.
+  - Los refugios usan las piezas que bloquean y se llaman columna, pilar, estatua, sarcófago, obelisco o coloso: en algunas semillas
+    caen dos o tres juntos a 4 casillas uno de otro. La sombra no sale de la luz de verdad del motor: es marcada.
+  - La figura de la sombra suelta es pixel a mano (46 puntos de alto), no un cuerpo horneado: de cerca se lee como silueta.
+  - Nada se oyó (los ocho sonidos nuevos son síntesis revisada solo en el código) ni se jugó con las manos: simulador y capturas.
+  - Los textos nuevos esperan que Rick los lea: los nombres de los ataques, los carteles «El rey despierta», «La hora sin sombra»,
+    «Su sombra vuelve» y los letreros «¡El oro se quiebra!» y «Su sombra se suelta».
 
 ## Poderes de otro nivel (13 dic 2026, rama `fase3b-poderes`)
 

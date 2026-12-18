@@ -67,6 +67,11 @@ const COLORES: Record<string, { aro: string; relleno: string; runa: string }> = 
   llamada: { aro: '#c890ff', relleno: '#6a3a9a', runa: '#e8d0ff' },
   nova: { aro: '#ff5030', relleno: '#e02a10', runa: '#ffc080' },
   barrido: { aro: '#ffb050', relleno: '#ff6a20', runa: '#fff0c0' },
+  // Khamer-Ul (jefe_khamer.ts): la sombra que le arranca al héroe, el sol de la hora sin sombra y el refugio a la sombra de una columna
+  robada: { aro: '#b890ff', relleno: '#0c0614', runa: '#e0ccff' },
+  sol: { aro: '#ffd860', relleno: '#ffc040', runa: '#fff4c8' },
+  refugio: { aro: '#a8d8ff', relleno: '#060c16', runa: '#e0f2ff' },
+  cetro: { aro: '#ffd060', relleno: '#ffb030', runa: '#fff6d0' },
 };
 
 /** Un sello (disco) de un ataque: aro doble con runas, relleno que crece y, si pega fuerte, el borde blanco que late al final. */
@@ -76,14 +81,28 @@ function sello(c: CanvasRenderingContext2D, aP: AP, mk: Marca, tAv: number, avis
   const final = mk.fuerte && tAv > aviso - 0.32 && ceniza === 0, late = final && Math.floor(t * 18) % 2 === 0;
   const a = ceniza ? (1 - ceniza) * 0.6 : 1;
   if (ceniza) { rellena(c, aP, mk.x, mk.y, mk.r, 1, '#2a1a10', 0.5 * (1 - ceniza), 3); aro(c, aP, mk.x, mk.y, mk.r, '#6a3a20', a, 2); return; }
-  if (mk.est === 'nova') {
+  if (mk.est === 'refugio') {
+    // el refugio: la sombra fresca de una columna (azul hondo, aro firme que late y un rombo que dice «aquí»), nunca se confunde con lo que pega
+    const p = 0.5 + 0.5 * Math.sin(t * 6);
+    rellena(c, aP, mk.x, mk.y, mk.r, 1, col.relleno, 0.62, 2);
+    aro(c, aP, mk.x, mk.y, mk.r, col.aro, 0.75 + 0.25 * p, 3, 0);
+    aro(c, aP, mk.x, mk.y, mk.r * 0.72, col.runa, 0.35 + 0.3 * p, 2, -t * 0.6, 6);
+    const [x, y] = aP(mk.x, mk.y), b = 1 - ((t * 1.4) % 1);
+    for (let i = -3; i <= 3; i++) { const yy = Math.round(y - 14 - b * 10 - (3 - Math.abs(i)) * 2); pt(c, x + i * 2 + 1, yy + 1, 3, '#0a0605'); pt(c, x + i * 2, yy, 3, '#e0f2ff'); }
+    return;
+  }
+  if (mk.est === 'nova' || mk.est === 'sol') {
     // todo el cuarto: el aro grande, la lluvia de puntos que sube desde afuera hacia el centro y las ondas que corren
     aro(c, aP, mk.x, mk.y, mk.r, late ? '#fff4d8' : col.aro, 0.55 + 0.4 * k, 3, t * 0.2);
     aro(c, aP, mk.x, mk.y, mk.r * (1 - 0.35 * ((t * 0.9) % 1)), col.relleno, 0.3 * k, 2);
     return;
   }
-  const relleno = mk.est === 'sombra' ? 0.5 + 0.35 * k : 0.38 + 0.4 * k;
-  rellena(c, aP, mk.x, mk.y, mk.r, mk.est === 'incienso' || mk.est === 'sombra' ? Math.max(0.35, k) : k, col.relleno, relleno, 2);
+  const oscura = mk.est === 'sombra' || mk.est === 'robada', relleno = oscura ? 0.5 + 0.35 * k : 0.38 + 0.4 * k;
+  rellena(c, aP, mk.x, mk.y, mk.r, mk.est === 'incienso' || oscura ? Math.max(0.35, k) : k, col.relleno, relleno, 2);
+  if (mk.est === 'robada') {
+    // la sombra arrancada: dedos de sombra que salen del borde hacia adentro y se cierran al final
+    for (let i = 0; i < 7; i++) { const an = (i / 7) * TAU + 0.3, largo = 0.25 + 0.5 * k; for (let q = 0; q < 5; q++) { const rr = mk.r * (1 - (q / 5) * largo), [x, y] = aP(mk.x + Math.cos(an + Math.sin(t * 3 + i) * 0.08) * rr, mk.y + Math.sin(an + Math.sin(t * 3 + i) * 0.08) * rr); pt(c, x + 1, y + 1, 3, '#0a0605'); pt(c, x, y, 3, q === 4 ? '#e0ccff' : '#2a1640'); } }
+  }
   aro(c, aP, mk.x, mk.y, mk.r, late ? '#fff4d8' : col.aro, 0.55 + 0.45 * k, final ? 3 : 2, 0);
   aro(c, aP, mk.x, mk.y, mk.r * 0.8, late ? '#ffffff' : col.aro, 0.35 + 0.4 * k, 2, t * 0.5, 7);
   runas(c, aP, mk.x, mk.y, mk.r, t, late ? '#ffffff' : col.runa, 0.35 + 0.6 * k);
@@ -125,7 +144,7 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
     const e = estadoDe(m); if (!e || m.muerto) continue;
     const suelo = -1e6 + m.x + m.y;
     // ---- el pozo que se abre en el medio de la sala
-    if (e.pozoK > 0) out.push({ prof: suelo - 0.5, draw: () => pozo(c, aP, e, t) });
+    if (e.pozoK > 0) out.push({ prof: suelo - 0.5, draw: () => (e.k.pozo === 'sol' ? ojoSol(c, aP, e, t) : pozo(c, aP, e, t)) });
     // ---- los sellos del ataque que avisa
     const a = e.at;
     if (a && a.fase !== 'ir' && a.fase !== 'recupera' || (a && a.fase === 'recupera' && !a.d.cortado)) {
@@ -147,6 +166,8 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
           const u = cl((hj.t - (hj.aviso - 0.4)) / 0.4), [x, y] = aP(hj.x, hj.y), yy = y - (1 - u) * (1 - u) * 190;
           for (let i = 5; i >= 0; i--) { const q = yy - i * 7 - 2; pt(c, x - 1 + 1, q + 1, i ? 3 : 5, '#0a0605'); pt(c, x - 1, q, i ? 3 : 5, i === 0 ? '#fff0b0' : i < 3 ? '#ffa030' : '#ff5a1e'); }
         } });
+      } else if (hj.k === 'acecho') {
+        out.push({ prof: suelo + 0.09, draw: () => acecho(c, aP, hj, t) });
       } else {
         const k = cl(1 - (hj.t - hj.dur + 0.4) / 0.4);
         out.push({ prof: suelo + 0.08, draw: () => {
@@ -169,13 +190,72 @@ function marcas(c: CanvasRenderingContext2D, aP: AP, a: Ataque, t: number) {
   const enAviso = a.fase === 'aviso', tAv = enAviso ? a.t : a.aviso;
   const th = a.fase === 'accion' && a.d.th !== undefined ? (a.d.th as number) : null;
   for (const mk of a.marcas) {
+    if (mk.f === 'linea') { if (a.fase !== 'recupera') linea(c, aP, mk, tAv, a.aviso, t, a.fase === 'accion' ? cl((a.d.frente as number) ?? 0) : null, a.fase === 'accion' ? a.t / a.accion : 0); continue; }
     if (mk.f === 'sector') { if (a.fase === 'recupera') continue; sector(c, aP, mk, tAv, a.aviso, t, mk.est === 'barrido' && a.fase === 'accion' ? th ?? (mk.a0 as number) : null); continue; }
     if (a.fase === 'recupera' && !mk.hecho) continue;
-    if (a.fase === 'accion' && mk.est === 'nova') { aro(c, aP, mk.x, mk.y, mk.r * cl(a.t / 0.45), '#ff9a40', 0.85 * (1 - cl(a.t / a.accion)), 3); continue; }
+    if (a.fase === 'accion' && (mk.est === 'nova' || mk.est === 'sol')) { aro(c, aP, mk.x, mk.y, mk.r * cl(a.t / 0.45), mk.est === 'sol' ? '#ffe28a' : '#ff9a40', 0.85 * (1 - cl(a.t / a.accion)), 3); continue; }
+    if (a.fase === 'accion' && mk.est === 'refugio') { aro(c, aP, mk.x, mk.y, mk.r, '#a8d8ff', 0.8 * (1 - cl(a.t / a.accion)), 3); continue; }
     sello(c, aP, mk, tAv, a.aviso, t, mk.hecho ? cl((a.fase === 'accion' ? a.t - mk.cae : a.t + a.accion - mk.cae) / 0.7) : 0);
   }
 }
 
+/** La línea del cetro de Khamer-Ul: una franja de sol en el piso (relleno tramado de oro, cantos firmes, cheurones que corren hacia
+ *  afuera) que se clava a la mitad del aviso y termina con el borde blanco que late. En la acción, el rayo que sale del cetro y corre. */
+function linea(c: CanvasRenderingContext2D, aP: AP, mk: Marca, tAv: number, aviso: number, t: number, frente: number | null, uAcc: number) {
+  const col = COLORES[mk.est] ?? COLORES.cetro!, an = mk.ang as number, ux = Math.cos(an), uy = Math.sin(an), w = mk.w as number, r = mk.r;
+  const k = cl(tAv / aviso), final = frente === null && tAv > aviso - 0.32, late = final && Math.floor(t * 18) % 2 === 0;
+  const P = (s: number, q: number) => aP(mk.x + ux * s - uy * q, mk.y + uy * s + ux * q);
+  if (frente === null) {
+    c.save(); c.globalAlpha = 0.16 + 0.34 * k; c.fillStyle = col.relleno;
+    for (let s = 0.6; s <= r; s += 0.3) for (let q = -w; q <= w; q += 0.28) { const [x, y] = P(s, q); if (((Math.round(x) >> 1) + (Math.round(y) >> 1)) & 1) continue; c.fillRect(Math.round(x), Math.round(y), 2, 2); }
+    c.restore();
+    for (const q of [-w, w]) { c.save(); c.globalAlpha = 0.6 + 0.4 * k; for (let s = 0.6; s <= r; s += 0.28) { const [x, y] = P(s, q); pt(c, x + 1, y + 1, final ? 3 : 2, '#0a0605'); pt(c, x, y, final ? 3 : 2, late ? '#ffffff' : col.aro); } c.restore(); }
+    // la punta: un tope que cierra la franja (hasta acá llega)
+    c.save(); c.globalAlpha = 0.85; for (let q = -w; q <= w; q += 0.2) { const [x, y] = P(r, q); pt(c, x + 1, y + 1, 3, '#0a0605'); pt(c, x, y, 3, late ? '#ffffff' : col.aro); } c.restore();
+    for (let i = 0; i < 5; i++) { const s = 1 + ((i / 5 + t * 0.9) % 1) * (r - 1.2); cheuron(c, aP, mk.x + ux * s, mk.y + uy * s, an, late ? '#ffffff' : col.runa, 0.5 + 0.45 * k); }
+    return;
+  }
+  // el rayo: el núcleo blanco hasta el frente y la franja que se apaga detrás
+  const hasta = r * frente, apaga = cl(1 - (uAcc - 0.6) / 0.4);
+  for (const [q, g, cc, al] of [[0, 4, '#fffbe8', 1], [w * 0.45, 3, '#ffd860', 0.85], [-w * 0.45, 3, '#ffd860', 0.85], [w * 0.85, 2, '#ff9a30', 0.6], [-w * 0.85, 2, '#ff9a30', 0.6]] as [number, number, string, number][]) {
+    c.save(); c.globalAlpha = al * apaga; for (let s = 0.5; s <= hasta; s += 0.2) { const [x, y] = P(s, q); pt(c, x, y, g, cc); } c.restore();
+  }
+}
+/** El ojo del sol de la sala de Khamer-Ul (desde la fase 2, donde estaba el pozo de la Abadesa): un disco de luz de oro en el piso con
+ *  sus rayos, que en la fase 3 se apaga a un rojo de brasa vieja (la sombra volvió). */
+function ojoSol(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
+  const [cx, cy] = e.pozo, k = e.pozoK, R = 2.3 * k, tarde = e.fase >= 2;
+  const fuerte = tarde ? '#a8501c' : '#ffd060', suave = tarde ? '#5a2410' : '#ffb030', hueso = tarde ? '#d08040' : '#fff4c8';
+  rellena(c, aP, cx, cy, R, 1, suave, 0.18 + 0.06 * Math.sin(t * 1.8), 3);
+  rellena(c, aP, cx, cy, R, 0.55, fuerte, 0.16 + 0.06 * Math.sin(t * 2.4 + 1), 3);
+  aro(c, aP, cx, cy, R, fuerte, 0.85, 3, 0, 0);
+  aro(c, aP, cx, cy, R * 0.62, hueso, 0.55, 2, t * 0.3, 8);
+  for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU + t * 0.12, largo = (i % 2 ? 0.9 : 1.6) * k; for (let s = 0; s < 6; s++) { const rr = R * 1.08 + (s / 6) * largo, [x, y] = aP(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); pt(c, x + 1, y + 1, 2, '#0a0605'); pt(c, x, y, 2, s < 2 ? hueso : fuerte); } }
+}
+/** La sombra suelta de Khamer-Ul (fase 3): un charco negro con canto violeta que camina y, parada encima, la sombra del rey (una figura
+ *  negra con su corona y los ojos de oro apagado, recortada en violeta) que se inclina hacia donde va. Cuando agarra se hunde. */
+function acecho(c: CanvasRenderingContext2D, aP: AP, hj: { x: number; y: number; r: number; t: number; aviso: number; dur: number; hecho?: boolean }, t: number) {
+  const hunde = hj.hecho ? cl((hj.dur + 0.4 - hj.t) / 0.9) : 1, ent = cl(hj.t / Math.max(0.2, hj.aviso)) * hunde, r = hj.r * (0.5 + 0.5 * ent);
+  rellena(c, aP, hj.x, hj.y, r * 1.15, 1, '#000000', 0.35 * ent, 2);
+  rellena(c, aP, hj.x, hj.y, r, 1, '#06030a', 0.85 * ent, 2);
+  aro(c, aP, hj.x, hj.y, r, '#b890ff', (0.6 + 0.3 * Math.sin(t * 7)) * ent, 3, t * 0.5, 0);
+  aro(c, aP, hj.x, hj.y, r * 0.7, '#5a3a90', 0.7 * ent, 2, -t * 0.8, 6);
+  const [x, y] = aP(hj.x, hj.y), H = Math.round(46 * ent), inc = Math.sin(t * 2.2) * 3;
+  if (H < 4) return;
+  c.save();
+  // la figura: hombros, manto que se abre abajo, cabeza y corona de tres puntas; primero el canto violeta, después el negro
+  const fila = (yy: number, ww: number, col: string, dx = 0) => { c.fillStyle = col; c.fillRect(Math.round(x - ww / 2 + dx + inc * (1 - yy / H)), Math.round(y - yy), Math.max(1, Math.round(ww)), 2); };
+  for (const [pad, col, al] of [[2, '#9a70e0', 0.85], [0, '#0a0412', 0.95]] as [number, string, number][]) {
+    c.globalAlpha = al * ent;
+    for (let yy = 0; yy < H * 0.78; yy += 2) { const u = yy / (H * 0.78), ww = (u < 0.75 ? 18 - u * 6 : 13) + pad * 2; fila(yy, ww, col); }
+    for (let yy = Math.round(H * 0.78); yy < H * 0.94; yy += 2) { const u = (yy - H * 0.78) / (H * 0.16), ww = 8 * Math.sin(Math.PI * (0.15 + 0.85 * u)) + 2 + pad * 2; fila(yy, ww, col); }
+    for (const dx of [-4, 0, 4]) for (let q = 0; q < (dx ? 6 : 8) + pad; q += 2) { c.fillStyle = col; c.fillRect(Math.round(x + dx - 1 - pad / 2 + inc * 0.1), Math.round(y - H * 0.92 - q), 2 + pad, 2); }
+  }
+  c.globalAlpha = ent; for (const dx of [-3, 2]) { pt(c, x + dx + inc * 0.15, y - H * 0.86, 2, '#e0b040'); }
+  // jirones que se le van del canto
+  for (let i = 0; i < 8; i++) { const u = (t * 0.9 + i * 0.125) % 1, lado = i % 2 ? 1 : -1; c.globalAlpha = (1 - u) * 0.7 * ent; pt(c, x + lado * (8 + u * 6) + Math.sin(t * 4 + i) * 2, y - H * (0.2 + 0.7 * ((i * 0.37) % 1)) - u * 10, 3, i % 3 ? '#1a0c2a' : '#6a48a0'); }
+  c.restore();
+}
 /** El pozo del medio de la sala: boca oscura con el borde de roca rota, las grietas que brillan y la brasa de abajo que respira. */
 function pozo(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
   const [cx, cy] = e.pozo, k = e.pozoK, R = 2.5 * k;
@@ -219,6 +299,17 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
     c.fillStyle = '#0a0605'; c.fillRect(x - 2, y + h + 3, w + 4, 5); c.fillStyle = '#3a0e08'; c.fillRect(x, y + h + 4, w, 3); c.fillStyle = e.manto > 0 ? '#7a6a58' : cortar >= 1 ? '#ffffff' : '#ff4a30'; c.fillRect(x, y + h + 4, Math.round(w * cortar), 3);
     // las notas que suben
     for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i / 3) % 1; pt(c, px - 18 + i * 18 + Math.sin(u * 6) * 3, y - 6 - u * 22, 3, `rgba(255,224,150,${1 - u})`); }
+    c.restore();
+  }
+  if (a && a.def.id === 'hora' && a.fase === 'aviso') {
+    // la hora sin sombra: una barra de oro que se llena (no se corta: hay que irse a la sombra) y un sol que crece sobre la cabeza
+    const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.round(py - 104 * esc - alto), k = cl(a.t / a.aviso);
+    c.save(); c.fillStyle = '#0a0605'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#2a2008'; c.fillRect(x, y, w, h);
+    c.fillStyle = '#ffd860'; c.fillRect(x, y, Math.round(w * k), h); c.fillStyle = '#fff6d0'; c.fillRect(x, y, Math.round(w * k), 2);
+    for (let i = 1; i < 8; i++) { c.fillStyle = '#0a0605'; c.fillRect(x + Math.round((w * i) / 8), y, 1, h); }
+    const rr = Math.round(4 + 6 * k), sy = y - 14;
+    for (const [r2, col] of [[rr + 2, '#0a0605'], [rr, '#ffc040'], [Math.max(1, rr - 3), '#fff4c8']] as [number, string][]) { c.fillStyle = col; for (let yy = -r2; yy <= r2; yy++) { const ww = Math.round(Math.sqrt(r2 * r2 - yy * yy)); c.fillRect(Math.round(px) - ww, sy + yy, ww * 2 + 1, 1); } }
+    for (let i = 0; i < 8; i++) { const an = (i / 8) * TAU + t * 0.8; pt(c, px + Math.cos(an) * (rr + 5), sy + Math.sin(an) * (rr + 5), 2, '#ffe28a'); }
     c.restore();
   }
   if (e.brasa) {
@@ -280,7 +371,7 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
   if (G.__avisosViejos) return L;
   const m = (j as any).kitM as Monstruo | undefined; if (!m || m.muerto || !j.monstruos.includes(m)) return L;
   const e = estadoDe(m); if (!e) return L;
-  if (e.pozoK > 0.05) { const [x, y] = aP(e.pozo[0], e.pozo[1]); L.push({ id: 'pozoJefe', x, y, h: 10, r: 230 * e.pozoK, c: [255, 90, 30], k: (0.55 + 0.12 * Math.sin(t * 2.6)) * e.pozoK, sinSombra: true }); }
+  if (e.pozoK > 0.05) { const [x, y] = aP(e.pozo[0], e.pozo[1]), sol = e.k.pozo === 'sol'; L.push({ id: 'pozoJefe', x, y, h: 10, r: 230 * e.pozoK, c: sol ? (e.fase >= 2 ? [200, 90, 40] : [255, 210, 110]) : [255, 90, 30], k: (0.55 + 0.12 * Math.sin(t * 2.6)) * e.pozoK * (sol && e.fase >= 2 ? 0.6 : 1), sinSombra: true }); }
   if (e.manto > 0) { const [x, y] = aP(m.x, m.y); L.push({ id: 'manto', x, y: y - 40, h: 40, r: 130, c: [255, 140, 40], k: 0.7, sinSombra: true }); }
   if (e.brasa) { const [x, y] = aP(m.x, m.y); L.push({ id: 'brasaJefe', x: x + 12, y: y - 34, h: 40, r: 150, c: [255, 150, 50], k: 0.8 + 0.15 * Math.sin(t * 7), sinSombra: true }); }
   const a = e.at;
@@ -289,9 +380,15 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
     for (const mk of a.marcas) {
       if (mk.hecho) continue;
       const prog = Math.min(1, Math.max(0, (a.t - mk.ini) / Math.max(0.2, mk.cae - mk.ini)));
-      if (mk.f === 'disco' && mk.est !== 'nova') {
+      if (mk.f === 'linea') {
+        for (let i = 0; i < 4; i++) { const rr = 1.5 + (i / 3) * (mk.r - 1.5), [x, y] = aP(mk.x + Math.cos(mk.ang as number) * rr, mk.y + Math.sin(mk.ang as number) * rr); L.push({ id: 'cetro' + i + (mk.ang as number).toFixed(2), x, y, h: 8, r: 100, c: [255, 210, 110], k: a.fase === 'accion' ? 0.9 * (1 - Math.min(1, a.t / a.accion)) : 0.25 + 0.4 * k, sinSombra: true }); }
+      } else if (mk.est === 'sol') {
+        const [x, y] = aP(mk.x, mk.y); L.push({ id: 'sol', x, y, h: 30, r: 440, c: [255, 215, 120], k: a.fase === 'accion' ? 0.22 * (1 - Math.min(1, a.t / a.accion)) : 0.12 + 0.28 * k, sinSombra: true });
+      } else if (mk.est === 'refugio') {
+        const [x, y] = aP(mk.x, mk.y); L.push({ id: 'refugio' + mk.x.toFixed(1) + mk.y.toFixed(1), x, y, h: 10, r: 80, c: [150, 200, 255], k: 0.55, sinSombra: true });
+      } else if (mk.f === 'disco' && mk.est !== 'nova') {
         if (a.fase === 'aviso' && a.t < mk.ini) continue;
-        const col: [number, number, number] = mk.est === 'incienso' ? [235, 220, 185] : mk.est === 'llamada' ? [170, 110, 255] : mk.est === 'sombra' ? [255, 110, 40] : [255, 140, 50];
+        const col: [number, number, number] = mk.est === 'incienso' ? [235, 220, 185] : mk.est === 'llamada' || mk.est === 'robada' ? [170, 110, 255] : mk.est === 'sombra' ? [255, 110, 40] : [255, 140, 50];
         const [x, y] = aP(mk.x, mk.y); L.push({ id: 'sello' + mk.est + mk.x.toFixed(1) + mk.y.toFixed(1), x, y, h: 6, r: mk.r * 30 + 40, c: col, k: 0.35 + 0.5 * (a.fase === 'aviso' ? prog : 1), sinSombra: true });
       } else if (mk.est === 'nova') {
         const [x, y] = aP(mk.x, mk.y); L.push({ id: 'nova', x, y, h: 30, r: 420, c: [255, 70, 30], k: a.fase === 'accion' ? 0.18 * (1 - Math.min(1, a.t / a.accion)) : 0.15 + 0.3 * k, sinSombra: true });

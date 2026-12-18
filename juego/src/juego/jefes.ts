@@ -32,14 +32,16 @@ type Deps = {
 };
 let D: Deps | null = null;
 export function depsJefes(d: Deps) { D = d; }
+/** Lo que el juego le presta al molde (para los kits que viven en su propio archivo, como `jefe_khamer.ts`). */
+export const depsJ = (): Deps => D!;
 const G = globalThis as any;
-const R = () => Math.random();
-const entre = (a: number, b: number) => a + R() * (b - a);
-const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
-const TAU = Math.PI * 2;
-const angDif = (a: number, b: number) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+export const R = () => Math.random();
+export const entre = (a: number, b: number) => a + R() * (b - a);
+export const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
+export const TAU = Math.PI * 2;
+export const angDif = (a: number, b: number) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
 /** ¿El punto está dentro del sector (centro, radio y ángulos de a0 a a1, con a0 < a1)? */
-const enSector = (x: number, y: number, cx: number, cy: number, r: number, a0: number, a1: number) => {
+export const enSector = (x: number, y: number, cx: number, cy: number, r: number, a0: number, a1: number) => {
   if (dist(x, y, cx, cy) > r) return false;
   const c = (a0 + a1) / 2, w = (a1 - a0) / 2;
   return Math.abs(angDif(Math.atan2(y - cy, x - cx), c)) <= w;
@@ -48,7 +50,7 @@ const enSector = (x: number, y: number, cx: number, cy: number, r: number, a0: n
 // ------------------------------------------------------------------ los datos del molde
 /** Lo que se ve en el piso mientras un ataque avisa: el render lo dibuja sin saber de qué ataque es. */
 export interface Marca {
-  f: 'disco' | 'sector';
+  f: 'disco' | 'sector' | 'linea';
   /** El aspecto: brasa (sello de fuego), incienso (humo), sombra (lo que cae del techo), nova (todo el cuarto), seguro (el sector a salvo), barrido (el rayo), llamada. */
   est: string;
   x: number; y: number; r: number; a0?: number; a1?: number;
@@ -61,6 +63,8 @@ export interface Marca {
   seguro?: boolean;
   /** Dirección del barrido (+1 sube el ángulo) para los cheurones. */
   sentido?: number;
+  /** La línea (`f: 'linea'`): sale de (x, y) con rumbo `ang`, mide `r` de largo y `w` de medio ancho. */
+  ang?: number; w?: number;
 }
 export interface Ataque {
   def: AtaqueDef;
@@ -127,10 +131,18 @@ export interface KitJefe {
   tope?: number;
   /** Pausa mínima entre el fin de un ataque y el comienzo del siguiente. */
   hueco: number;
+  /** Las brasas del techo de la Abadesa (desde la fase 2). */
+  techo?: boolean;
+  /** Lo que se abre en el medio de la sala desde la fase 2: el pozo de brasa (la Abadesa) o el ojo del sol (Khamer-Ul). */
+  pozo?: 'brasa' | 'sol';
+  /** Lo propio del kit en cada cuadro (después de los hijos y las brasas del techo). */
+  paso?: (j: Juego, m: Monstruo, e: Estado, dt: number) => void;
 }
 export interface Hijo {
-  k: 'sombra' | 'charco';
+  k: 'sombra' | 'charco' | 'acecho';
   x: number; y: number; r: number; t: number; aviso: number; dur: number; tick: number; prox: number; kd: number; hecho?: boolean;
+  /** El que persigue (`acecho`, la sombra de Khamer-Ul): casillas por segundo. */
+  vel?: number;
 }
 export interface Humo { x: number; y: number; r: number; t: number; dur: number }
 export interface Estado {
@@ -156,6 +168,8 @@ export interface Estado {
   apaga: boolean; zid: string; humean: [number, number][];
   /** Lo que pasó (solo para las pruebas): cómo terminó cada canto. */
   log?: string[];
+  /** Datos propios del kit (no los usa el motor). */
+  d: Record<string, any>;
 }
 
 /** Cuánto pega cada cosa (veces el daño del jefe; se calibra con t3500 para que lo que avisa pegue del 30 al 45 % de la vida). */
@@ -168,7 +182,7 @@ const monjas = (j: Juego, m: Monstruo) => j.monstruos.filter((o) => !o.muerto &&
 const veA = (j: Juego, m: Monstruo, o: Ent) => dist(m.x, m.y, o.x, o.y) < 3 || lineaLibre(j.zona, m.x, m.y, o.x, o.y);
 
 /** Pega a todo lo del héroe dentro de un disco, con el golpe marcado como avisado (las pruebas lo cuentan aparte). */
-function pegaDisco(j: Juego, m: Monstruo, id: string, x: number, y: number, r: number, k: number, aturdir = 0): number {
+export function pegaDisco(j: Juego, m: Monstruo, id: string, x: number, y: number, r: number, k: number, aturdir = 0): number {
   let n = 0;
   for (const en of D!.enemigos(j)) if (dist(en.x, en.y, x, y) < r + en.radio * 0.5) { const g = D!.golpe(j, m, k, aturdir); (g as any).avisado = id; D!.danar(j, en, g); n++; }
   return n;
@@ -358,7 +372,7 @@ const FASES_ABADESA: FaseDef[] = [
     alEntrar: (j, m, e) => { e.brasa = true; m.vel *= 1.1; e.techoCd = 3; encenderSala(j, m, e); } },
 ];
 export const KITS: Record<string, KitJefe> = {
-  abadesa: { id: 'abadesa', bandera: '__abadesaVieja', vidaK: 2.3, resFuego: 30, tope: 0.017, escolta: false, hueco: 1.3, fases: FASES_ABADESA, ataques: [ROSARIO, INCENSARIO, LLAMADA, CANTO, BARRIDO, SALTO] },
+  abadesa: { id: 'abadesa', bandera: '__abadesaVieja', techo: true, pozo: 'brasa', vidaK: 2.3, resFuego: 30, tope: 0.017, escolta: false, hueco: 1.3, fases: FASES_ABADESA, ataques: [ROSARIO, INCENSARIO, LLAMADA, CANTO, BARRIDO, SALTO] },
 };
 
 // ------------------------------------------------------------------ el motor del molde
@@ -405,7 +419,7 @@ export function kitCiego(j: Juego): boolean {
 export function kitInterrumpe(m: Monstruo) { const e = estadoDe(m); if (e?.at && e.at.def.corta && (m.aturdido > 0 || m.congelado > 0)) e.at.d.parado = true; }
 
 function iniciar(j: Juego, m: Monstruo, k: KitJefe): Estado {
-  const e: Estado = { k, fase: 0, t: 0, tFase: 0, trans: null, cd: {}, at: null, hueco: 1.2, vul: 0, vulK: 1, hijos: [], humos: [], ult: '', pozo: [m.ox, m.oy], luz: 1, pozoK: 0, brasa: false, techoCd: 0, banner: null, buc: { t0: 0, suma: 0 }, manto: 0, mantoRef: 0, apaga: false, zid: j.zona.id, humean: [] };
+  const e: Estado = { k, fase: 0, t: 0, tFase: 0, trans: null, cd: {}, at: null, hueco: 1.2, vul: 0, vulK: 1, hijos: [], humos: [], ult: '', pozo: [m.ox, m.oy], luz: 1, pozoK: 0, brasa: false, techoCd: 0, banner: null, buc: { t0: 0, suma: 0 }, manto: 0, mantoRef: 0, apaga: false, zid: j.zona.id, humean: [], d: {} };
   for (const a of k.ataques) e.cd[a.id] = a.cd0 + R();
   (m as any).kit = e; (j as any).kitM = m;
   // su fuego no la hace inmune a los que queman: el 60 % de resistencia dejaba a la arcanista y al alquimista el doble de lentos que al resto
@@ -423,6 +437,15 @@ function avanzarHijos(j: Juego, m: Monstruo, e: Estado, dt: number) {
         hj.hecho = true; pegaDisco(j, m, 'brasas', hj.x, hj.y, hj.r, hj.kd);
         D!.efecto(j, 'explosion_fuego', hj.x, hj.y, 0, 0.7); D!.particulas(j, hj.x, hj.y, 8, 'brasa', '#ff8030', 1.3, 18); D!.sonar(j, 'jefe_brasa_cae', hj.x, hj.y, 0.6); j.sacudida = Math.max(j.sacudida, 0.12);
       }
+    } else if (hj.k === 'acecho') {
+      // la sombra que camina: va hacia el héroe a su paso (más lento que él) y quema lo que pisa cada `tick`
+      const h = j.heroe, d = dist(hj.x, hj.y, h.x, h.y), v = hj.hecho ? 0 : (hj.vel ?? 1.4) * dt;
+      if (d > 0.05) { const nx = hj.x + ((h.x - hj.x) / d) * Math.min(v, d), ny = hj.y + ((h.y - hj.y) / d) * Math.min(v, d); if (pasable(j.zona, nx, ny)) { hj.x = nx; hj.y = ny; } else if (pasable(j.zona, nx, hj.y)) hj.x = nx; else if (pasable(j.zona, hj.x, ny)) hj.y = ny; }
+      // cuando alcanza al héroe lo agarra una vez y se hunde en el piso (vuelve a salir del jefe al rato): se esquiva rodeándola
+      if (!hj.hecho && hj.t > hj.aviso && d < hj.r * 0.75 + h.radio * 0.5) {
+        hj.hecho = true; hj.dur = hj.t + 0.5; pegaDisco(j, m, 'acecho', hj.x, hj.y, hj.r, hj.kd);
+        D!.particulas(j, hj.x, hj.y, 12, 'humo', '#2a1838', 1.1, 14); D!.particulas(j, hj.x, hj.y, 5, 'chispa', '#b890ff', 1, 16); D!.sonar(j, 'jefe_sombra', hj.x, hj.y, 0.7);
+      }
     } else {
       hj.prox -= dt;
       if (hj.prox <= 0 && hj.t < hj.dur) { hj.prox = hj.tick; pegaDisco(j, m, 'charco', hj.x, hj.y, hj.r, hj.kd); if (R() < 0.6) D!.particulas(j, hj.x + entre(-hj.r, hj.r), hj.y + entre(-hj.r, hj.r), 1, 'brasa', '#ff7020', 0.7, 6); }
@@ -437,7 +460,7 @@ function avanzarHijos(j: Juego, m: Monstruo, e: Estado, dt: number) {
 }
 /** Las brasas del techo: tres a cinco sombras a la vez, una sobre el héroe, el resto alrededor. */
 function brasasDelTecho(j: Juego, m: Monstruo, e: Estado, dt: number) {
-  if (e.fase < 1 || e.trans) return;
+  if (!e.k.techo || e.fase < 1 || e.trans) return;
   e.techoCd -= dt; if (e.techoCd > 0) return;
   e.techoCd = e.fase === 1 ? 3 : 4;
   const h = j.heroe, n = e.fase === 1 ? 3 + (R() < 0.5 ? 1 : 0) : 4 + (R() < 0.5 ? 1 : 0), pts: [number, number][] = [];
@@ -524,9 +547,10 @@ export function kitPaso(j: Juego, m: Monstruo, dt: number): boolean {
   // la arena que cambia: la luz de la sala baja y el pozo se abre
   const luzMeta = e.trans ? e.trans.f.luz ?? 1 : e.k.fases[e.fase]?.luz ?? 1;
   e.luz += (luzMeta - e.luz) * Math.min(1, dt * 1.4);
-  e.pozoK = e.fase >= 1 ? 1 : e.trans ? Math.min(1, e.trans.t / Math.max(0.5, e.trans.dur)) : 0;
+  e.pozoK = !e.k.pozo ? 0 : e.fase >= 1 ? 1 : e.trans ? Math.min(1, e.trans.t / Math.max(0.5, e.trans.dur)) : 0;
   avanzarHijos(j, m, e, dt);
   brasasDelTecho(j, m, e, dt);
+  e.k.paso?.(j, m, e, dt);
   if (!e.trans && !e.at && e.fase + 1 < e.k.fases.length && m.vida < m.vidaMax * e.k.fases[e.fase + 1]!.entra && e.tFase > 3) empezarTransicion(j, m, e);
   if (e.trans) {
     e.trans.t += dt; m.acc = 'especial' as any; if (m.t >= m.dur) m.t = 0; D!.girar(m, j.heroe.x - m.x, j.heroe.y - m.y, dt);
@@ -573,7 +597,7 @@ export function peligroKit(j: Juego, h: Ent): [number, number] | null {
       }
     }
     for (const hj of e.hijos) {
-      if ((hj.k === 'sombra' && hj.hecho) || (hj.k === 'charco' && hj.t > hj.dur)) continue;
+      if ((hj.k === 'sombra' && hj.hecho) || (hj.k === 'acecho' && hj.hecho) || (hj.k === 'charco' && hj.t > hj.dur)) continue;
       const d = dist(h.x, h.y, hj.x, hj.y); if (d > hj.r + 0.4) continue;
       const an = d > 0.05 ? Math.atan2(h.y - hj.y, h.x - hj.x) : R() * TAU; return [hj.x + Math.cos(an) * (hj.r + 1.5), hj.y + Math.sin(an) * (hj.r + 1.5)];
     }

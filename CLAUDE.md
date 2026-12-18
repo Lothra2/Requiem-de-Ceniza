@@ -31,7 +31,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Hjaldur con pelea propia** (rama `b3d-jefe4`, 18 dic 2026): el jefe del acto 4 sobre el mismo molde, de piso: el aliento que congela, el hielo que resbala, el hachazo que se clava, su guardia y el hielo que se quiebra con lo que tenga encima, en tres fases. Ver "Jefes con pelea propia: Hjaldur". Los textos nuevos esperan que Rick los lea.
 - **Ozmaren con pelea propia** (rama `b3d-jefe5`, 18 dic 2026): el jefe del acto 5 sobre el mismo molde, de sed: la tierra del Corazón bebe al que se queda quieto (revienta y deja rescoldos), el aliento de la Herida que gira, el martillo de la fragua con sus grietas y la Sed que se bebe todos los rescoldos, en tres fases. Ver "Jefes con pelea propia: Ozmaren". Los textos nuevos esperan que Rick los lea.
 - **Jefes con pelea propia: lo flojo cerrado** (rama `b3d-jefes-flojo`, 18 dic 2026): la razón entre clases de los cinco jefes de 3 a 5 a 2,5 o menos (simulador sin ruido de equipo, el aguante de los cuatro, el alquimista y el monje contra los fuertes, la sombra de Ozmaren), esquivar con reacción humana y el anillo de afuera del tambor, los avisos sobre el cuerpo del jefe, la vista que se abre en el teléfono, el aliento y la transición de Hjaldur, las grietas y la Herida de Ozmaren, y las pruebas de jefes sin azar (`__forzarAtaque`). Ver "Jefes con pelea propia: lo flojo cerrado". Los letreros nuevos del aguante esperan que Rick los lea.
-- **La Campana que Ahoga con pelea propia** (rama `b3d-jefe67`, 18 dic 2026): el jefe del acto 6 sobre el molde de `jefes.ts`, de aire: el mar entra y solo queda aire bajo las campanas hundidas, y el tañido revienta la campana donde respiras. Ver "Jefes con pelea propia: la Campana que Ahoga". Los textos nuevos esperan que Rick los lea.
+- **La Campana y Aun-Saar con pelea propia** (rama `b3d-jefe67`, 18 dic 2026): los jefes de los actos 6 y 7 sobre el molde de `jefes.ts`. La Campana que Ahoga es de aire (el mar entra y solo queda aire bajo las campanas hundidas, y el tañido revienta la campana donde respiras); Aun-Saar, el final, es de sed (lo que te sangra llena su copa, al rebosar la bebe, y lo que le pegas de rodillas se la derrama). Ver "Jefes con pelea propia: la Campana que Ahoga" y "...: Aun-Saar". Los textos nuevos esperan que Rick los lea.
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
@@ -6827,6 +6827,87 @@ maniobras de siempre (`__jefesViejos` apaga todos los kits).
   - Los textos nuevos esperan que Rick los lea: los nombres de los ataques («La ola de la campana», «El ancla», «Los campaneros ahogados»,
     «El tañido»), los carteles «La campana mayor», «El mar entra», «La campana se raja» y los letreros «Te falta el aire», «¡Te ahogas!»,
     «Respira bajo las campanas», «¡La cadena le pesa!», «¡El tañido la dobla!» y «¡La sal la cubre!».
+
+## Jefes con pelea propia: Aun-Saar (18 dic 2026, rama `b3d-jefe67`)
+
+El séptimo jefe de acto y el final, sobre el molde de la Abadesa: Aun-Saar, el Dios Sediento (acto 7, `a7_trono`, el Trono Sediento, nivel
+62; id `aun_saar`). Canon: sed, nunca hambre; sediento desde antes del agua, en su trono de oro; su sed cae como brasas y el héroe lleva una
+astilla suya en la Marca («Tengo sed desde antes de que existiera el agua. Ven. Tú eres lo que me falta»); por primera vez en mil inviernos
+dijo una palabra, y era tu nombre. Su pelea es de **sed**: lo que te sangra lo junta en su copa. No es esconderse (Khamer-Ul), cortar un
+canto (la Abadesa), anillos ni tirón (la Madre), el piso que resbala (Hjaldur), la tierra que bebe al que se queda (Ozmaren) ni el aire bajo
+las campanas (la Campana). Al morir siguen «La Corona tibia» (la película del acto 7, main.ts, no se tocó) y la Corona a los pies del héroe.
+Nada se guarda en la partida. **`__aunSaarViejo`** lo devuelve a las maniobras de siempre (`__jefesViejos` apaga todos los kits).
+
+- **Dónde**: `juego/src/juego/jefe_aunsaar.ts` (el kit, `KITS.aun_saar`; lo importa mundo.ts en una línea) y
+  `juego/src/render/jefe_aunsaar_mundo.ts` (su dibujo, sus luces y la copa junto a su barra: `copaAunUI`, una línea en `ui/juego_ui.ts`).
+  Usa `herido`, `recibe` y `dotTope` del molde (ver la Campana). Sonidos en `audio/sonido.ts` (síntesis, nadie los oyó):
+  `jefe_halos_aviso`, `jefe_halos`, `jefe_dedo_aviso`, `jefe_dedo`, `jefe_escalera_aviso`, `jefe_losa`, `jefe_trago_aviso`, `jefe_trago`,
+  `jefe_copa_vuelca`, `jefe_fase_aun`. No toca `src/engine/gotico/`: `__PINTOR__` no cambia.
+- **La copa** (la mecánica central; `__copaQuieta` la apaga para las pruebas): cada golpe que recibe el héroe sube a la copa de oro que el
+  dios lleva sobre la cabeza (la sangre vuela de él a la copa). Rebosa con el 110 % de la vida del héroe en la fase 1, el 95 % en la 2 y el
+  80 % en la 3. Al rebosar, **el trago**: la alza 2 s (la barra de oro sobre la cabeza, «La copa rebosa»), se cura el 3, 3,5 o 4 % de su
+  vida y queda **saciado** 9 s (va 1,2 veces más rápido, sus ataques vuelven antes, cinco halos en vez de tres, lenguas de oro y un aro a
+  los pies). El trago no pega: es lo que pasa por dejarse pegar. Las pociones no sirven contra eso (la copa se llena igual): se le niega
+  esquivando, y **lo que le pegas de rodillas le derrama la copa** (cada punto de su vida que le quitas abierto vale 20 en la copa: una caída de rodillas bien aprovechada vacía casi media copa, «¡Se le
+  derrama la copa!»). En la fase 3 te llama por tu nombre y la Marca sangra sola hacia la copa (1,2 % por segundo). Como su cabeza suele
+  quedar fuera de la pantalla, la copa también se ve junto a su barra (la de la interfaz), y la de la cabeza baja hasta el borde.
+- **El kit** (los números en `KA`; vida x1,8, sin escolta por oleadas, aguante 0,85 % por segundo y lo que pasa vale 0,06: «¡La gloria lo
+  cubre!»):
+  - *Los halos* (las tres fases): sus halos salen rodando en abanico (tres, separados 0,7 rad; cinco a 0,5 en la fase 3 o saciado) hasta 8,5
+    casillas o el primer muro, esperan un cuarto de segundo en la punta y **vuelven a él**. El aviso (1 s) marca cada franja con sus
+    cantos y un tope. 11 % a la ida y otro a la vuelta. Se sale por fuera del abanico (entre dos halos solo hay sitio lejos de él).
+  - *El dedo de oro* (las tres fases): un sello de oro donde está el héroe (radio 1,9, 1,2 s, borde blanco y la columna de luz que baja),
+    25 %; en la fase 3 son tres seguidos (a los costados), con 1,05 s. Queda 1,1 s abierto x1,35 con «¡El oro se le enfría!».
+  - *Las manos doradas* (fases 1 y 2): llama a una mano dorada con el daño a la mitad, nunca más de dos cerca.
+  - *La Escalera cae* (fases 2 y 3, cada 15 y 12 s): doce losas de oro (catorce en la fase 3) en caracol alrededor del héroe, de 4,6
+    casillas hacia él, que caen de afuera hacia adentro en 1,1 s después de 2,6 s de aviso (la que cae ya, con el canto blanco; la losa
+    baja del cielo en su último tramo). 29 % cada una. Se sale del caracol. Lo deja 2,3 s de rodillas x1,5 con «¡El oro lo pesa!».
+  - *El trago* (cuando la copa rebosa, en cualquier fase): ver arriba.
+- **Fases**: 1, «El Dios Sediento». Transición a 66 % (2,4 s): «La copa rebosa», la luz a 0,74 y la gloria del piso (oro reseco con sus grietas
+  rectas, las mismas que se apagan cuando cae en la película); la copa se llena más rápido y sale la Escalera. Transición a 33 % (2,8 s):
+  «Tu nombre», la luz a 0,56, va 1,12 veces más rápido, el nombre del héroe sale en oro sobre su cabeza («Dice tu nombre. La Marca sangra
+  hacia su copa.»), la Marca sangra sola hacia la copa, cinco halos y tres dedos. Las transiciones echan oro y blanco (`trans`).
+- **Jerarquía de avisos**: la Escalera 2,6 s con caracol, canto blanco y las losas que bajan (29 % cada una), el dedo 1,05 a 1,2 s con borde
+  blanco y la columna (25 %), los halos 1 s con sus franjas (11 % por pasada), la copa se ve llenarse todo el tiempo.
+- **Medidas t3500** (`JEFES=a7_trono`, 8 clases x 2 semillas, el jefe a su nivel; antes = `__aunSaarViejo`, con el mismo simulador):
+  - Sin esquivar: mediana 45 a 137 s, razón entre clases 6,5 a 1,9, lo que avisa 41 a 79 % del daño, pociones 65 a 166, muertes 0 a 11,
+    vida mínima 0,08 a 0,02. Esquivando: mediana 46 a 149 s, razón 4,9 a 2,0, avisa 35 a 30 %, pociones 54 a 59 (en una pelea tres veces
+    más larga; contra las 166 del que no esquiva), muertes 2 a 0, vida mínima 0,12 a 0,33. Las 64 peleas se ganan y pasan por las tres fases.
+  - La copa: el que no esquiva le da de beber 38 veces en 16 peleas (2,4 por pelea; el nigromante 7 y 6, el templario 5 y 3), el que
+    esquiva 11 (0,7).
+  - Golpe medio sin esquivar: dedo 27 % (máximo 53), losa de la Escalera 28 (54), halo 11 (23). El que esquiva no come ninguna losa.
+  - Por clase sin esquivar: alquimista 103 s, berserker 107, arcanista 130, druida 140, cazadora 142, monje 145, nigromante 191, templario 195.
+  - El fuego del racimo del alquimista se le comía dos tercios de la vida sin pasar por el aguante (con eso la razón era 6): por eso
+    `dotTope` en el molde.
+  - Archivos en `/tmp/requiem-pruebas/b3d/jefe67/sim` (`aun_antes*`, `aun_v5*`).
+- **Pruebas**: `t3570_aunsaar.cjs [pc|movil]` (en su sala, en tiempo real: cada ataque en su fase sin azar, los halos pegan al que se queda en
+  su franja y no al que se aparta con `caminarA`, el dedo pega donde cae, la copa se llena con lo que recibe el héroe y se derrama con lo que
+  le pegan de rodillas, al rebosar la bebe (se cura y queda saciado), la gloria de la fase 2, la Escalera pega al que se queda en el caracol y
+  no al que sale y lo deja de rodillas, en la fase 3 dice el nombre, la copa se llena sola, cinco halos y tres dedos, y al morir arranca la
+  película del acto 7, rueda la Corona y sigue la revelación, sin errores; `BANDERAS=__aunSaarViejo` el de antes). `t3561_jefe67_fotos.cjs
+  aun <etiqueta> [escenas] [pc|movil]` (costo, fase2, halos, halos3, dedo, dedo3, manos, escalera, escalera3, trago, copa, fase3) y las
+  láminas con `DIR=/tmp/requiem-pruebas/b3d/jefe67/frames/aun ATAQUES=halos,halos3,dedo,dedo3,manos,escalera,escalera3,trago
+  FASES=copa,fase2,fase3 python3 juego/herramientas/t3510_lamina.py <etiqueta> <salida>`. Láminas en `/tmp/requiem-pruebas/b3d/jefe67/aun/laminas_pc` y
+  `laminas_movil`. Costo de su dibujo por cuadro (ms de JS, mediana; el reloj del navegador va de a 0,1 ms): los halos 0,3, el dedo, la
+  Escalera y quieto con la gloria y la copa por debajo de 0,1, igual en pc y en el teléfono (la gloria y cada sello van horneados).
+- **Flojo, dicho**:
+  - El que no esquiva se muere: 11 muertes en 16 peleas (el nigromante 3 y 3). Es el jefe final y el que se deja pegar le da de beber,
+    pero es más duro que los otros seis para el que no esquiva.
+  - La pelea es de las más largas (mediana 137 s sin esquivar y 149 esquivando) y la copa alarga más a las clases que reciben más golpes (el templario y el nigromante tardan el
+    doble que el alquimista). La razón queda en 1,9 y 2,0, pero el aguante también es bajo: casi todas pegan contra él.
+  - Como el aguante es bajo, derramar la copa también va al paso del aguante: se derrama lo que de verdad le entra, no lo que se pega.
+  - El dios es tan alto que su cabeza (y la copa de su cabeza) queda casi siempre fuera de la pantalla: por eso la copa está también junto a
+    su barra (en el teléfono, debajo del dintel: a su derecha van los botones). El cuerpo se ve translúcido cuando tapa al héroe.
+  - En el teléfono la sala de oro y su luz se comen el contraste: el dios es casi una columna de luz y las losas de la Escalera se leen
+    tenues (las sombras de las losas van oscuras y el canto de la que cae, blanco, pero sobre oro claro cuesta).
+  - El simulador nunca se pone a derramar la copa a propósito: pega cuando puede. Un jugador que lo sepa puede vaciarla en cada caída de
+    rodillas.
+  - Los halos, el dedo, la copa y las losas son pixel a mano, no piezas horneadas. Nada se oyó (diez sonidos de síntesis) ni se jugó con las
+    manos: simulador y capturas.
+  - Los textos nuevos esperan que Rick los lea: los nombres de los ataques («Los halos», «El dedo de oro», «Las manos doradas», «La Escalera
+    cae», «El trago»), los carteles «El Dios Sediento», «La copa rebosa», «Tu nombre» y los letreros «La copa rebosa», «¡Bebe! Queda
+    saciado», «La sed vuelve», «¡Se le derrama la copa!», «¡El oro se le enfría!», «¡El oro lo pesa!», «¡La gloria lo cubre!» y «Dice tu
+    nombre. La Marca sangra hacia su copa.».
 
 ## Poderes de otro nivel (13 dic 2026, rama `fase3b-poderes`)
 

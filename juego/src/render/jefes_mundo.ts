@@ -12,6 +12,7 @@ import { itemsMadre, lucesMadre, tamborSala, charcoBarro, veloNana } from './jef
 import { itemsHjaldur, lucesHjaldur } from './jefe_hjaldur_mundo';
 import { itemsOzmaren, lucesOzmaren, heridaSala } from './jefe_ozmaren_mundo';
 import { itemsCampana, lucesCampana } from './jefe_campana_mundo';
+import { itemsAunSaar, lucesAunSaar } from './jefe_aunsaar_mundo';
 
 type AP = (x: number, y: number) => [number, number];
 interface Item { prof: number; draw: () => void; sala?: boolean; heroe?: boolean }
@@ -236,8 +237,9 @@ function itemsDe(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Mo
     if (e.k.id === 'rey_escarcha') itemsHjaldur(c, j, aP, t, m, e, out);
     // ---- lo propio de Ozmaren (render/jefe_ozmaren_mundo.ts): el piso que bebe, los rescoldos, el aliento, el martillo y la Sed
     if (e.k.id === 'senor_demonio') itemsOzmaren(c, j, aP, t, m, e, out);
-    // ---- lo propio de la Campana (render/jefe_campana_mundo.ts)
+    // ---- lo propio de la Campana (render/jefe_campana_mundo.ts) y de Aun-Saar (render/jefe_aunsaar_mundo.ts)
     if (e.k.id === 'campana_ahoga') itemsCampana(c, j, aP, t, m, e, out);
+    if (e.k.id === 'aun_saar') itemsAunSaar(c, j, aP, t, m, e, out);
     // ---- el humo del incensario
     for (const hu of e.humos) out.push({ prof: hu.x + hu.y + 0.9, draw: () => humo(c, aP, hu, t) });
     // ---- lo que va sobre el cuerpo: la barra del canto, la brasa en las manos, la marca de vulnerable
@@ -470,5 +472,6 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
   if (e.k.id === 'rey_escarcha') lucesHjaldur(j, aP, t, m, e, L);
   if (e.k.id === 'senor_demonio') lucesOzmaren(j, aP, t, m, e, L);
   if (e.k.id === 'campana_ahoga') lucesCampana(j, aP, t, m, e, L);
+  if (e.k.id === 'aun_saar') lucesAunSaar(j, aP, t, m, e, L);
   return L;
 }

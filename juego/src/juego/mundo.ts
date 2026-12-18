@@ -70,6 +70,7 @@ import './jefe_khamer'; // (Khamer-Ul con pelea propia sobre el molde de jefes.t
 import './jefe_hjaldur'; // (Hjaldur con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__hjaldurViejo`)
 import './jefe_ozmaren'; // (Ozmaren con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__ozmarenViejo`)
 import './jefe_campana'; // (la Campana que Ahoga con pelea propia, 18 dic 2026: `__campanaVieja`)
+import './jefe_aunsaar'; // (Aun-Saar con pelea propia, 18 dic 2026: `__aunSaarViejo`)
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];

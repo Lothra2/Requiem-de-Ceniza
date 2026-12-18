@@ -143,7 +143,7 @@ export interface KitJefe {
   meta?: (j: Juego, m: Monstruo, e: Estado, h: Ent) => [number, number] | null;
   /** (jefes flojo, 18 dic) Cómo se ve y se llama el manto del tope en este jefe (sin esto, el manto de brasa de la Abadesa): el letrero,
    *  los colores de las lenguas que le suben por el cuerpo (de la punta a la base) y la luz. */
-  manto?: { nombre: [string, string]; col: [string, string, string]; aro: [string, string]; luz: [number, number, number]; part: string; tipo?: string };
+  manto?: { nombre: [string, string]; col: [string, string, string]; aro: [string, string]; luz: [number, number, number]; part: string; tipo?: string; k?: number };
   /** (jefes flojo, 18 dic) Tope de resistencias mientras pelea con el kit, como `resFuego` pero de cualquier elemento. */
   resTope?: Record<string, number>;
   /** Los colores propios de la transición de fase (las chispas del grito y el mensaje). Sin esto, las brasas naranjas de siempre. */
@@ -417,7 +417,7 @@ export function kitTope(j: Juego, v: Ent, total: number): number {
       if (e.manto <= 0 && e.mantoRef <= 0) { const mt = e.k.manto; D.sonar(j, 'jefe_manto', m.x, m.y, 0.7); D.letrero(j, m, mt.nombre, mt.col[0]); D.particulas(j, m.x, m.y, 14, (mt.tipo ?? 'brasa') as any, mt.part, 1.3, 30); e.mantoRef = 2.5; }
       e.manto = Math.max(e.manto, 0.7);
     }
-    const vale = total > cupo ? cupo + (total - cupo) * KTOPE() : total; b.suma += vale; return vale;
+    const vale = total > cupo ? cupo + (total - cupo) * (G.__kTope ?? e.k.manto.k ?? KTOPE()) : total; b.suma += vale; return vale;
   }
   if (total > cupo && e.manto <= 0 && e.mantoRef <= 0) {
     e.manto = 1.5; D.sonar(j, 'jefe_manto', m.x, m.y, 0.9); D.letrero(j, m, ['¡Manto de brasa!', 'Ember mantle!'], '#ffb050');

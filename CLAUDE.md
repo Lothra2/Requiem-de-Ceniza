@@ -30,6 +30,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **La Madre Ciénaga con pelea propia** (rama `b3d-jefe3`, 18 dic 2026): el jefe del acto 3 sobre el mismo molde, de ritmo y de tirón: el tambor del Vientre en anillos, los huevos que se pisan, el barro y la nana que arrastra a su boca, en tres fases. Ver "Jefes con pelea propia: la Madre Ciénaga". Los textos nuevos esperan que Rick los lea.
 - **Hjaldur con pelea propia** (rama `b3d-jefe4`, 18 dic 2026): el jefe del acto 4 sobre el mismo molde, de piso: el aliento que congela, el hielo que resbala, el hachazo que se clava, su guardia y el hielo que se quiebra con lo que tenga encima, en tres fases. Ver "Jefes con pelea propia: Hjaldur". Los textos nuevos esperan que Rick los lea.
 - **Ozmaren con pelea propia** (rama `b3d-jefe5`, 18 dic 2026): el jefe del acto 5 sobre el mismo molde, de sed: la tierra del Corazón bebe al que se queda quieto (revienta y deja rescoldos), el aliento de la Herida que gira, el martillo de la fragua con sus grietas y la Sed que se bebe todos los rescoldos, en tres fases. Ver "Jefes con pelea propia: Ozmaren". Los textos nuevos esperan que Rick los lea.
+- **Jefes con pelea propia: lo flojo cerrado** (rama `b3d-jefes-flojo`, 18 dic 2026): la razón entre clases de los cinco jefes de 3 a 5 a 2,5 o menos (simulador sin ruido de equipo, el aguante de los cuatro, el alquimista y el monje contra los fuertes, la sombra de Ozmaren), esquivar con reacción humana y el anillo de afuera del tambor, los avisos sobre el cuerpo del jefe, la vista que se abre en el teléfono, el aliento y la transición de Hjaldur, las grietas y la Herida de Ozmaren, y las pruebas de jefes sin azar (`__forzarAtaque`). Ver "Jefes con pelea propia: lo flojo cerrado". Los letreros nuevos del aguante esperan que Rick los lea.
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
@@ -6659,6 +6660,91 @@ devuelve a las maniobras de siempre (su aliento de 90°, el pecho abierto y los 
   - Los textos nuevos esperan que Rick los lea: los nombres de los ataques («El aliento de la Herida», «El martillo de la fragua», «Los
     carceleros», «La Sed»), los carteles «La Sed que Arde», «La Herida se abre», «El corazón al blanco» y los letreros «La tierra bebe»,
     «¡El puño queda en la roca!» y «¡La sed lo quema!».
+
+## Jefes con pelea propia: lo flojo cerrado (18 dic 2026, rama `b3d-jefes-flojo`)
+
+Rick: "corrige lo flojo". Lo que dejaron flojo las cinco secciones de arriba (la Abadesa, Khamer-Ul, la Madre Ciénaga, Hjaldur y Ozmaren).
+Cada cosa con su bandera y nada se guarda en la partida.
+
+- **Por qué la cola larga entre clases** (t3500 con `DIAGJ=1`: de dónde sale el daño que recibe el jefe y en qué se le va el tiempo al
+  héroe; `__danoDado` en `danar` es un gancho solo para eso). No era el tiempo: todas las clases pegan el 90 % de la pelea. Eran cuatro
+  cosas:
+  - **El simulador**: la cazadora de nivel 44 llevaba el arco corto único de nivel 1 (daño 12 a 37) y el monje de nivel 21 las garras de
+    cuero (2 a 7). Ahora un único con la base 20 niveles por debajo no lo lleva nadie (`SIM_UNICO_VIEJO=1`) y el arma es la mejor de
+    cuatro tiradas (`SIM_ARMA_VIEJA=1`). Con el código de antes y el simulador nuevo la razón sigue en 3,6 a 7 (`antesSimNuevo` abajo): el
+    ruido del equipo no era todo.
+  - **El berserker se los comía**: golpes de 1.500 a 3.000 y el golpe aplastante (5 % de la vida que le queda, sin tope). Los cuatro
+    llevan ahora **el aguante** (como el manto de brasa de la Abadesa, `tope` y `manto` en `KitJefe`, `TOPE_JEFE` y `KTOPE` en `jefes.ts`):
+    lo que recibe en un segundo por encima de 1,3 % de su vida (0,9 % Ozmaren) cuenta 0,3 (0,15 Ozmaren), sin pausa, y se ve: lenguas
+    de su color por el cuerpo, dos aros y el letrero (como mucho cada 2,5 s): «¡Oro que no cede!», «¡La carne se cierra!», «¡Escarcha que
+    cubre!», «¡La Sed lo cubre!». El golpe aplastante contra un jefe con kit también pasa por el aguante (también el de la Abadesa).
+    `__topeJefesViejo` lo apaga.
+  - **El alquimista contra todo**: sus bombas pegan poco a un solo cuerpo. Contra un élite o un jefe el racimo cae sobre el cuerpo y pega
+    entero (no a la mitad), el frasco pega ×1,4 (`__racimoViejo`) y cada virote que le entra le adelanta 1,5 s al frasco que se rellena
+    (`__frascosViejos`). Contra un grupo de comunes no cambia nada.
+  - **El monje entre el 3 y el 24**: las garras saltan de 2 a 7 a 14 a 30. Ahora el puño del monje con garras pega como mínimo tres
+    cuartos de la curva de las garras de su nivel (`pisoGarras` en `heroe.ts`, `__punosViejos`); con unas mejores no cambia.
+  - Y **Ozmaren** resistía la sombra al 50 %: con el kit baja a 0 (`resTope` en `KitJefe`, `__resOzmarenVieja`), como el fuego de 75 a 35.
+  - No se tocó a la arcanista.
+- **Esquivar ya no regala**: el que esquiva en t3500 reacciona 0,3 s después de que aparece el aviso, como una persona (`REACCION=0` lo de
+  antes: salía en el mismo cuadro y nada lo alcanzaba). Y en el juego, desde la fase 2 el golpe del medio del tambor de la Madre pega
+  también en un cuarto anillo (de 7,2 a 9,6): salir corriendo de los tres ya no salva siempre (`__tamborCorto`).
+- **Lo que tapa el cuerpo** (`avisosSobreCuerpo` en `render/jefes_mundo.ts`, `__avisosBajoCuerpo`): los avisos del piso del jefe se pintan
+  otra vez en un lienzo del tamaño de su cuerpo, se recortan a la silueta del cuadro que se dibujó (`__dibCuerpo`, lo anota escena.ts) y se
+  pegan encima a media luz. El pozo de la sala, el hielo quieto y los rescoldos no (solo en el quiebre y en la Sed, que son el aviso).
+  Sobre el héroe, solo el piso que bebe de Ozmaren, a 0,4.
+- **La cámara del jefe en el teléfono** (`vistaJefe` en `nucleo/lienzo.ts`, la llama main.ts; `__camJefeVieja`): con «Muy cerca» (×1,6)
+  el jefe del B no entraba con el héroe por mucho: no es la cámara, es el alto. Mientras dura la pelea con el jefe la vista se abre un
+  paso (×1,3, entero) y al terminar vuelve. Además la cámara toma el cuadro más alto que se le vio al jefe (la Madre quieta mide 139 y en
+  la nana 216). Ahora entran la cara de Hjaldur, los cuernos de Ozmaren y el héroe arriba del cinturón.
+- **Hjaldur**: el cono del aliento es una sombra honda con bandas de escarcha blanca que corren hacia afuera y bordes blancos con canto
+  negro grueso (`conoAlientoLegible`, `__alientoPalido`), y su cambio de fase echa escarcha azul y blanca con el campo `trans` del molde
+  (`__hjaldurTransVieja`).
+- **Ozmaren**: las grietas del martillo se ven desde que el puño sube (la raja apagada), se encienden de la punta hacia afuera, el fuego
+  queda 1 s y la raja negra humea medio segundo más; el golpe suelta menos polvo y una onda más chica (`grietaLegible`, `__grietasViejas`).
+  La Herida es más corta y mucho más ancha, con los labios desgarrados, lajas de roca levantadas, un halo chamuscado y la carne que respira
+  y late (`heridaCarne`, `__heridaVieja`).
+- **Pruebas sin azar**: `__forzarAtaque = 'id'` hace salir ese ataque en cuanto el jefe puede, aunque su `cuando` no se cumpla (el barro de
+  la Madre pide más de 2,2 casillas y ella se pegaba al héroe: por eso t3530 fallaba a veces). t3520, t3530, t3540 y t3550 lo usan para lo
+  que fuerzan y, en la fase 1, dejan 20 s a que salga cada ataque solo y fuerzan el que falte.
+- **Medidas t3500** (8 clases × 2 semillas, el jefe a su nivel; antes = código y simulador de antes, ahora = todo esto), sin esquivar y
+  esquivando:
+  - La Abadesa: mediana 82 a 76 s y 98 a 80, razón entre clases 2,9 a 1,7 y 2,3 a 1,8, pociones 177 a 133 y 65 a 57, muertes 2 a 0 y 3 a 1, vida mínima 0,04 a 0,16 y 0,40 a 0,18.
+    Por clase sin esquivar, ahora: monje 48, berserker 57, templario 61, alquimista 67, druida 78, nigromante 81, cazadora 85, arcanista 85.
+  - Khamer-Ul: mediana 81 a 90 s y 100 a 96, razón entre clases 3,1 a 2,1 y 3,3 a 2,0, pociones 180 a 156 y 48 a 43, muertes 0 a 0 y 0 a 0, vida mínima 0,22 a 0,21 y 0,45 a 0,45.
+    Por clase sin esquivar, ahora: templario 58, berserker 70, arcanista 82, druida 86, nigromante 92, alquimista 94, cazadora 99, monje 126.
+  - La Madre Ciénaga: mediana 81 a 83 s y 86 a 92, razón entre clases 3,2 a 1,9 y 3,1 a 1,7, pociones 146 a 111 y 19 a 24, muertes 1 a 0 y 0 a 0, vida mínima 0,16 a 0,20 y 0,45 a 0,45.
+    Por clase sin esquivar, ahora: berserker 58, arcanista 78, templario 79, nigromante 79, druida 79, monje 88, cazadora 88, alquimista 111.
+  - Hjaldur: mediana 70 a 81 s y 74 a 88, razón entre clases 4,0 a 1,8 y 3,8 a 1,7, pociones 119 a 65 y 34 a 41, muertes 0 a 2 y 0 a 0, vida mínima 0,45 a 0,45 y 0,39 a 0,45.
+    Por clase sin esquivar, ahora: berserker 57, cazadora 57, alquimista 75, arcanista 78, monje 81, templario 82, nigromante 88, druida 103.
+  - Ozmaren: mediana 62 a 118 s y 69 a 132, razón entre clases 4,3 a 2,1 y 5,2 a 2,2, pociones 219 a 197 y 55 a 81, muertes 0 a 0 y 0 a 0, vida mínima 0,25 a 0,24 y 0,45 a 0,45.
+    Por clase sin esquivar, ahora: berserker 62, cazadora 82, arcanista 112, alquimista 113, monje 121, druida 122, templario 127, nigromante 134.
+  - Con el código de antes y el simulador nuevo (`antesSimNuevo`): razón Abadesa 1,9 y 1,8, Khamer-Ul 5,0 y 3,6, Madre 4,8 y 4,1, Hjaldur
+    5,0 y 4,2, Ozmaren 7,1 y 6,7.
+  - Archivos en `/tmp/requiem-pruebas/b3d/jefes_flojo/sim` (`antes_*`, `antesSimNuevo_*`, `final_*`, `final2_*` para Ozmaren).
+- **Láminas** (antes arriba, ahora abajo): `/tmp/requiem-pruebas/b3d/jefes_flojo/laminas` (`madre_tambor`, `ozmaren_martillo`,
+  `ozmaren_fase2`, `ozmaren_bebe`, `hjaldur_aliento`, `hjaldur_fase2`, en `pc` y `movil`) y la cámara del teléfono en
+  `/tmp/requiem-pruebas/b3d/jefes_flojo/cam/lam_cam_movil.png` y `lam_cam_hj_oz.png`. Los cuadros salen de t3531, t3541 y t3551 con
+  `DIR=/tmp/requiem-pruebas/b3d/jefes_flojo/frames/<jefe>`.
+- **Pruebas** (servidor propio en 5250, `?modo=b`): tsc; t3520, t3530, t3540 y t3550 en pc y en el teléfono, dos veces cada una, todas
+  pasan (t3550 otra vez dos y dos después del último ajuste de Ozmaren); t440, t450 (`a1_pozo`) y t500.
+- **Flojo, dicho**:
+  - Ozmaren quedó largo: mediana de 62 a 118 s (la más larga de los cinco). Para que el berserker no tardara la mitad que la clase más
+    lenta su aguante es el más duro (0,9 % y 0,15), y eso alarga a todos. La otra salida era subir a las lentas (el nigromante sigue
+    siendo la más lenta contra él aun sin resistencia a la sombra) y no la encontré sin tocar la clase.
+  - La razón es de 2 semillas por clase: con 3 semillas Ozmaren dio 1,9 y 2,4 con el aguante de antes del último ajuste. El simulador no
+    repite y por clase hay mucho ruido de equipo.
+  - El aguante es un tope: comprime a las rápidas en vez de subir a las lentas. Se ve y se dice (como el manto de la Abadesa), pero es un
+    tope. El monje y el alquimista sí subieron por su clase (el piso de las garras, el racimo, el frasco y el virote).
+  - El cambio del monje (el piso de los puños) y el del alquimista contra los fuertes cambian a esas clases en todo el juego contra
+    élites y jefes, no solo en estos cinco. No se corrió t1010 ni t1300 con eso.
+  - Esquivar sigue rindiendo mucho con la Madre (24 pociones esquivando contra 111 sin esquivar, antes 19 contra 146): ahora el que
+    esquiva come barro y tambor (antes casi nada), pero la nana la sale siempre. En los otros cuatro esquivar deja un tercio o la mitad.
+  - Los avisos sobre el cuerpo se pintan dos veces (una en el piso y otra recortada al cuerpo): con el cuerpo del B se lee el aviso, pero
+    el cuerpo queda medio velado mientras dura. No se midió el costo por cuadro.
+  - La vista que se abre en el teléfono es un salto (no una transición) al entrar y al salir de la pelea con el jefe. Con el banner de
+    fase arriba, la cabeza de Hjaldur queda pegada al cartel.
+  - Los letreros nuevos del aguante esperan que Rick los lea. Nada se oyó ni se jugó con las manos: simulador y capturas.
 
 ## Poderes de otro nivel (13 dic 2026, rama `fase3b-poderes`)
 

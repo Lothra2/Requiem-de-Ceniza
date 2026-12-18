@@ -1,6 +1,9 @@
 // Pelea contra cada jefe (auditoría de dinámicas, 13 dic 2026): el héroe típico de t1010 a 8 casillas del jefe, el jugador simple
 // pega al jefe (o al esbirro pegado), poción al 45 %, y con ESQUIVA=1 sale de toda marca de maniobra o aliento en aviso.
 // Reparte el daño recibido: jefe o esbirro, cuerpo, tiro, maniobra (lo que tuvo aviso) y área.
+// (18 dic, jefes flojo) DIAGJ=1: de dónde sale el daño que recibe el jefe y en qué se le va el tiempo al héroe. REACCION=0.3 (segundos que
+// tarda en reaccionar el que esquiva), TOPE='{"ozmaren":0.009}' (el aguante de cada jefe), GLOBALES='{"__kTope":0.3}', SIM_UNICO_VIEJO=1 y
+// SIM_ARMA_VIEJA=1 (el equipo de antes).
 //   JEFES=a1_pozo,... ESQUIVA=1 MAS=0 SALIDA=x.json npx tsx juego/herramientas/t3500_jefes_sim.mts --clases a,b --semillas 2
 
 // Balance con campamentos, sin pantalla: un héroe típico (el de balance.mts) entra de verdad a una zona real (poblar del
@@ -219,7 +222,7 @@ function pelea(clase: string, zid: string, nivel: number, sem: number) {
   r.adds = j.monstruos.filter((m: any) => m !== jefe && !m.dueno && m.muerto).length;
   const tot = dd.vida0 - Math.max(0, jefe.vida); dd.resto = tot - dd.heroe - dd.invocado - dd.otro; dd.tot = tot; r.dd = dd; dd = null;
   if (process.env.DIAGJ) console.log('  diag2', clase, 'golpes/s', ((r.dd.nG ?? 0) / r.t).toFixed(2), 'por golpe', ((r.dd.heroe) / Math.max(1, r.dd.nG ?? 0)).toFixed(0), JSON.stringify(r.dd.el), 'c', JSON.stringify({ dano: h.c.dano, elem: h.c.elem, vel: h.c.vel_ataque, crit: h.c.critico, apl: h.c.golpe_aplastante, prec: h.c.precision, arma: d.equipo.arma?.base, rar: d.equipo.arma?.rareza }), 'jefe def', jefe.defensa, JSON.stringify(jefe.res), 'hab', hab, MU.habilidadDe(hab)?.tipo);
-  if (process.env.DIAGJ) console.log('  diag3', clase, 'tiros', r.dd.nTiro ?? 0, 'frascos medios', ((r.dd.frSum ?? 0) / r.t).toFixed(2), 'min', r.dd.frMin);
+  if (process.env.DIAGJ) console.log("  diag3", clase, "virotes del alquimista que entraron", r.dd.nTiro ?? 0);
   if (process.env.DIAGJ) console.log('  diag', clase, 't', r.t.toFixed(0), Object.entries(r.dd).map(([k, v]: any) => k + ' ' + (k.startsWith('t') || k === 'invVivos' ? (v / r.t).toFixed(2) : (v / Math.max(1, tot)).toFixed(2))).join(' '));
   return { ...r, fuente: { ...fuente }, golpes: JSON.parse(JSON.stringify(golpes)), nivelJefe: jefe.nivel, vidaJefe: Math.round(jefe.vidaMax), id: jefe.def.id };
 }

@@ -280,8 +280,9 @@ KITS.senor_demonio = {
 // (jefes flojo, 18 dic) su resistencia a la sombra baja de 50 a 0 mientras pelea con el kit, como el fuego de 75 a 35: con 50 la pica
   // del nigromante pegaba a la mitad y tardaba tres veces lo del templario. `__resOzmarenVieja` lo de antes.
   get resTope() { return (globalThis as any).__resOzmarenVieja ? undefined : { sombra: 0 }; },
-    get tope() { return (globalThis as any).__topeJefesViejo ? undefined : TOPE_JEFE.ozmaren; },
-  manto: { nombre: ['¡La Sed lo cubre!', 'The Thirst shields him!'], col: ['#fff0c8', '#ff4a3a', '#8a0c16'], aro: ['#ff4a5a', '#ffd0c0'], luz: [255, 60, 60], part: '#ff3a3a' },
+    // (lo que pasa de su aguante vale 0,15, no 0,3: con 0,3 el berserker seguía a la mitad del tiempo de la clase más lenta)
+  get tope() { return (globalThis as any).__topeJefesViejo ? undefined : TOPE_JEFE.ozmaren; },
+  manto: { nombre: ['¡La Sed lo cubre!', 'The Thirst shields him!'], col: ['#fff0c8', '#ff4a3a', '#8a0c16'], aro: ['#ff4a5a', '#ffd0c0'], luz: [255, 60, 60], part: '#ff3a3a', k: 0.15 },
   id: 'senor_demonio', bandera: '__ozmarenViejo', vidaK: 1.9, resFuego: 35, escolta: false, hueco: 1.2, pozo: 'herida',
   fases: FASES_OZMAREN, ataques: [ALIENTO, MARTILLO, CARCELEROS, SED], paso: pasoOzmaren, meta: metaOzmaren,
   trans: { colores: ['#ff2a3a', '#fff0c8', '#ff6a4a'], msg: '#ff6a70' },

@@ -1,5 +1,5 @@
 {
- "_nota": "Los diseños de antes de la fase 2 (monstruos del acto 1, tanda 1, 18 dic 2026): hornear_b.cjs los usa con BANDERAS=__<id>Viejo.",
+ "_nota": "Los diseños de antes de la fase 2 (monstruos del acto 1, tanda 1, 18 dic 2026): hornear_b.cjs los usa con BANDERAS=__<id>Viejo. Tanda 2 (18 dic 2026): sin_rostro, sacerdote_caido y necrofago.",
  "monstruos": {
   "zombi": {
    "extras": {
@@ -81,6 +81,69 @@
   "desollado": {
    "extras": {
     "cadenas": "hierro_oxido"
+   }
+  },
+  "sin_rostro": {
+   "capa": {
+    "mat": "cu_tela_negra",
+    "largo": 1.0
+   },
+   "extras": {
+    "tiras": "cu_tela_negra"
+   },
+   "cuerpo": {
+    "sinOjos": true,
+    "telaCae": true,
+    "brazosCaen": true,
+    "suave": true,
+    "antesB9": {
+     "cuerpo": {
+      "suave": null,
+      "paleta": null
+     },
+     "equipo": {}
+    },
+    "paleta": {
+     "hi": 1.0,
+     "lo": 0.1
+    },
+    "antesB10": {
+     "equipo": {
+      "manos": {
+       "tipo": "vendas",
+       "mat": "cu_tela_negra"
+      }
+     },
+     "cuerpo": {
+      "vetasLuz": null
+     }
+    },
+    "vetasLuz": {
+     "mats": [
+      "cu_tela_negra"
+     ],
+     "fuerza": 0,
+     "grano": 0.12,
+     "placas": 0.3,
+     "placasEsc": 14
+    }
+   },
+   "manos": null
+  },
+  "sacerdote_caido": {
+   "sobretodo": {
+    "mat": "cu_tela_blanca",
+    "cruz": "cu_tela_vino",
+    "borde": "cu_oro",
+    "largo": 0.3
+   },
+   "extras": {
+    "corona_espinas": "hierro_oxido"
+   }
+  },
+  "necrofago": {
+   "extras": {
+    "espinazo": "cu_hueso"
    }
   }
  }

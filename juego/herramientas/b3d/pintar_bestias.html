@@ -59,7 +59,7 @@ function actualizarTexMat() {
     // (caparazón) lo duro y que brilla (quitina, ámbar, cuerno, diente, hueso pulido) casi sin el refuerzo: con 2,6 de grano y
     // 2,2 de relieve se volvía arena y tapaba las juntas de los segmentos. window.__granoParejo vuelve a lo de antes
     TEXMAT[o2 + 3] = METAL.test(n) ? 255 * 0.45 : caparazon ? 255 * (GRANO_CAP || 0.15) : 255; // (B10) `granoCap` por bestia: el moteado del caparazón (el escorpión)
-    TEXMAT[(512 + i) * 4] = /pelo|pelaje|lana|melena|^be_lobo|^be_oso$|^be_jabali|^be_murcielago$|^b_mu_cuerpo$|^b_mu_gorguera$|^th_blanco/.test(n) ? 255 : 0; }
+    TEXMAT[(512 + i) * 4] = /pelo|pelaje|lana|melena|^be_lobo|^be_oso$|^be_jabali|^be_murcielago$|^b_mu_cuerpo$|^b_mu_gorguera$|^b_lo_cresta$|^th_blanco/.test(n) ? 255 : 0; }
   texMat.needsUpdate = true; texMatN = NOMBRES.length;
 }
 const RUIDO_GLSL = `

@@ -1605,3 +1605,212 @@ export function patasCuadrupedo(id: string, d: Dir, acc: string, f: number): { p
   anotarPatas = null;
   return r;
 }
+
+// ------------------------------------------------------------------ (modo B, monstruos del acto 1, tanda 2, 18 dic 2026)
+// Lobo sombrío, gárgola y cangrejo de cripta para el pintor 3D del modo B (bestias_datos.mts los usa en vez de los de arriba; aquí no se
+// registran: el juego de siempre no cambia). Fichas en juego/herramientas/b3d/fichas/<id>.md. El lobo y el cangrejo guardan las patas,
+// las medidas y el paso del de siempre (la zancada del juego no cambia).
+/** El mastín de la abadía: hollín, la cresta de púas ceniza por el lomo, la máscara clara, las costillas, ojos ámbar y el collar con campanita. */
+function decoLoboB(c: CtxCuad): Pieza[] {
+  const { cuerpo, cab, S } = c;
+  const ps = bocaYOjos(c, { largo: 11.5, lengua: 'be_garganta', ojoX: 5.9, ojoY: 2.6, ojoZ: 2.05, ojoR: 1.15 });
+  const MA = 'b_lo_mascara', CR = 'b_lo_cresta';
+  // la máscara clara: la frente, el hocico y los carrillos (la nariz negra asoma en la punta)
+  const H = (x: number, y: number, z: number): V3 => [x * S, y * S, z * S];
+  ps.push(masa([hT(cab, H(3.6, 0, -0.2), H(12.7, 0, -1.15), 3.9 * S, 2.4 * S, { mat: MA }), bT(cab, H(4.6, 0, 2.9), H(3, 4.6, 2.1), { mat: MA }),
+    ...[1, -1].map((s) => bT(cab, H(2.8, s * 3.3, -1), H(3.8, 2.1, 3), { mat: MA }))], { mat: MA, suave: 1 * S }));
+  // orejas paradas, con la punta ceniza
+  for (const s of [1, -1]) { ps.push(masa([hT(cab, [0, s * 2.4 * S, 3.6 * S], [-1.6 * S, s * 3.4 * S, 9 * S], 2 * S, 0.3 * S, { mat: c.q.piel })], { mat: c.q.piel }));
+    ps.push(pua(ap(cab, [-1.1 * S, s * 3.1 * S, 7.2 * S]), ap(cab, [-1.7 * S, s * 3.45 * S, 9.6 * S]), 0.8 * S, CR)); }
+  // la gorguera del cuello (más corta que la de antes: deja ver el collar)
+  const pel: Comp[] = [hT(cuerpo, [12 * S, 0, 3 * S], [19 * S, 0, 9 * S], 6.2 * S, 4.8 * S, { mat: c.q.piel })];
+  ps.push(masa(pel, { mat: c.q.piel, suave: 1.4 * S }));
+  // la cresta: púas ceniza altas por todo el lomo, de la nuca a la grupa, y dos hileras más chicas a los lados
+  const lomo: [number, number, number][] = [[19, 10.5, 5], [16, 10.8, 6.5], [12.5, 10.2, 8], [9, 9.4, 8.5], [5.5, 8.8, 8], [2, 8.6, 7.5], [-1.5, 8.4, 7], [-5, 8.2, 6.5], [-8.5, 8.2, 6], [-12, 8.4, 5.5], [-15.5, 8.6, 4.5], [-18.5, 8, 3.5]];
+  lomo.forEach(([x, z, h], i) => { const L = c.lomo(x), inc = (hr(i + 60) - 0.5) * 1.8;
+    ps.push(pua(ap(L, [x * S, 0, (z - 2.5) * S]), ap(L, [(x - h * 0.55) * S, inc * S, (z + h) * S]), 1.7 * S, CR, (i % 3) * 0.05 - 0.05));
+    if (i > 0 && i < 10) for (const s of [1, -1]) ps.push(pua(ap(L, [(x - 1) * S, s * 2.6 * S, (z - 3) * S]), ap(L, [(x - 1 - h * 0.4) * S, s * 4.6 * S, (z + h * 0.55) * S]), 1.2 * S, i % 2 ? CR : c.q.piel, -0.08)); });
+  // las costillas que se le ven en los flancos (flaco de sed)
+  for (const s of [1, -1]) for (let k = 0; k < 4; k++) { const x = 5 - k * 3.2; ps.push(palo(ap(cuerpo, [x * S, s * 6.55 * S, 4 * S]), ap(cuerpo, [(x - 1.4) * S, s * 6.4 * S, -3.6 * S]), 0.6 * S, { mat: MA, r1: 0.4 * S, tono: -0.14 })); }
+  // el collar de hierro de la abadía con su campanita de bronce
+  const cc: V3 = [16.6, 0, 6.6], ax = nor([8.5, 0, 7]), u = nor(cruz(ax, [0, 1, 0])), v: V3 = [0, 1, 0], R = 6.9;
+  for (let k = 0; k < 12; k++) { const a0 = (k / 12) * TAU, a1 = ((k + 1) / 12) * TAU, p0 = add(add(cc, u, Math.cos(a0) * R), v, Math.sin(a0) * R), p1 = add(add(cc, u, Math.cos(a1) * R), v, Math.sin(a1) * R);
+    ps.push(palo(ap(cuerpo, esc(p0, S)), ap(cuerpo, esc(p1, S)), 1.15 * S, { mat: 'b_lo_hierro' })); }
+  const bajo = add(cc, u, -R - 1.4);
+  ps.push(esfera(...ap(cuerpo, esc(bajo, S)), 1.5 * S, { mat: 'b_lo_bronce' }), palo(ap(cuerpo, esc(add(cc, u, -R), S)), ap(cuerpo, esc(bajo, S)), 0.4 * S, { mat: 'b_lo_hierro' }));
+  return ps;
+}
+const LOBO_B: Cuad = { ...LOBO, piel: 'b_lo_pelo', vientre: 'b_lo_pelo', hocico: 'cu_tela_negra', ojos: 'b_lo_ojo', deco: decoLoboB };
+export function loboB(d: Dir, acc: Acc, f: number): Pieza[] | Escena { return cuadrupedo(LOBO_B, d, acc, f); }
+
+export function gargolaB(d: Dir, acc: Acc, f: number): Pieza[] | Escena {
+  const W = mundo(d), ph = f / CUADROS[acc], P = 'b_ga_caliza';
+  let z = 0, av = 0, pitch = 30, roll = 0, cab = -20, abre = 0.3, bate = 20, lag = 0, vuela = 0, mand = 4, caida = 0, muerte = 0;
+  let manoD: V3 = [17, 11, 0], manoI: V3 = [17, -11, 0];
+  if (acc === 'quieto') { const b = Math.sin(ph * TAU); z = b * 0.4; bate = 22 + b * 4; abre = 0.32 + b * 0.03; cab = -20 + b * 3; }
+  else if (acc === 'caminar') {
+    // vuelo bajo: un aletazo por ciclo; el cuerpo sube con el golpe hacia abajo
+    const c = Math.cos(ph * TAU);
+    vuela = 1; z = 15 + Math.sin(ph * TAU) * 3; abre = 0.95; bate = c * 42 + 4; lag = -Math.sin(ph * TAU) * 18; pitch = 22; cab = -12;
+    manoD = [20, 12, 12 + z * 0.4]; manoI = [20, -12, 12 + z * 0.4];
+  } else if (acc === 'atacar') {
+    // abre las alas, se echa atrás y se lanza con las dos garras por delante
+    z = K([0, 3, 6, 8, 5, 2, 1, 0], f); av = K([0, -3, -5, 6, 12, 10, 4, 0], f); pitch = K([30, 14, 4, 34, 46, 40, 34, 30], f);
+    abre = K([0.3, 0.8, 1, 0.9, 0.7, 0.5, 0.35, 0.3], f); bate = K([20, 50, 62, -10, -30, -10, 10, 20], f); lag = K([0, -10, -16, 14, 20, 8, 0, 0], f); vuela = K([0, 0.4, 0.8, 1, 0.7, 0.3, 0, 0], f);
+    cab = K([-20, -30, -34, -10, 0, -6, -14, -20], f); mand = K([4, 10, 20, 28, 30, 10, 6, 4], f);
+    manoD = [K([17, 10, 6, 34, 40, 34, 24, 17], f), 12, K([0, 18, 26, 16, 6, 2, 0, 0], f)]; manoI = [K([17, 12, 8, 30, 38, 32, 22, 17], f), -12, K([0, 16, 24, 18, 8, 2, 0, 0], f)];
+  } else if (acc === 'herido') {
+    // el golpe la endereza hacia atrás sobre las patas, que no se mueven del piso: abre las alas de golpe, la cabeza va
+    // arriba con la boca abierta y vuelve a agazaparse
+    av = K([-3, -4.5, -2, -0.5], f); z = K([1, 1.5, 0.5, 0.2], f); pitch = K([16, 10, 24, 29], f); cab = K([-40, -46, -30, -22], f);
+    abre = K([0.9, 0.75, 0.5, 0.35], f); bate = K([55, 45, 30, 22], f); mand = K([26, 20, 10, 5], f);
+  } else if (acc === 'morir') {
+    z = K([0, 4, 2, -2, -5, -7, -8, -8], f); pitch = K([30, 0, 20, 45, 60, 70, 74, 74], f); roll = K([0, 0, -10, -30, -55, -75, -85, -85], f); cab = K([-20, -45, -10, 10, 20, 25, 25, 25], f);
+    abre = K([0.3, 0.9, 0.7, 0.5, 0.35, 0.25, 0.2, 0.2], f); bate = K([20, 50, 20, 0, -10, -20, -25, -25], f); mand = K([4, 30, 20, 12, 10, 10, 10, 10], f); caida = K([0, 0, 0.2, 0.5, 0.8, 1, 1, 1], f); muerte = K([0, 0, 0.2, 0.4, 0.7, 1, 1, 1], f);
+    manoD = [K([17, 8, 12, 14, 14, 14, 14, 14], f), 16, K([0, 20, 10, 4, 2, 2, 2, 2], f)]; manoI = [K([17, 8, 14, 18, 18, 18, 18, 18], f), -14, K([0, 16, 6, 2, 2, 2, 2, 2], f)];
+  }
+  const zc = 17 + z;
+  const pel = cmp(W, T([av, caida * 6, zc - caida * 8], Rx(roll), Ry(pitch * 0.25)));
+  const tor = cmp(pel, T([1, 0, 3], Ry(pitch * 0.75)));
+  const ps: Pieza[] = [];
+  const cs: Comp[] = [];
+  const m = { mat: P };
+  // tronco encorvado
+  cs.push(bT(pel, [0, 0, 0], [7, 7, 6], m), bT(tor, [1, 0, 8], [7, 8, 8], m), bT(tor, [2, 0, 16], [8, 10.5, 7.5], m));
+  for (const s of [1, -1]) cs.push(bG(tor, [2, s * 6, 19], [5, 4, 4.5], [Ry(-20)], m), bT(tor, [6, s * 4.5, 14], [3.5, 4, 4], m));
+  cs.push(bT(tor, [-4, 0, 18], [6, 7, 5], m));
+  // cuello y cabeza con cuernos hacia atrás
+  const nuca: V3 = [8, 0, 22];
+  const cabT = cmp(tor, T(nuca, Ry(cab - pitch * 0.6)));
+  cs.push(hT(tor, [3, 0, 18], nuca, 4.5, 3.4, m));
+  cs.push(bT(cabT, [2.5, 0, 1], [4.2, 3.8, 3.8], m), bT(cabT, [5.5, 0, -0.6], [3.4, 2.6, 2.4], m), bT(cabT, [4, 0, 2.6], [1.8, 3.6, 1.3], m));
+  const mandT = cmp(cabT, T([2.5, 0, -2], Ry(mand + 12)));
+  // brazos largos a los nudillos y piernas de corvejón
+  const brazos: [V3, V3, V3][] = [];
+  for (const [s, mano] of [[1, manoD], [-1, manoI]] as [number, V3][]) {
+    const h = ap(tor, [3, s * 9, 18]);
+    const mw = ap(W, mano); mw[2] = Math.max(mw[2], 1.5);
+    const [codo, m2] = ik(h, mw, 13, 14, mv(tor.m, [-1, s * 0.8, 0]));
+    brazos.push([h, codo, m2]);
+    cs.push(hueso(h, codo, 2.8, 2.2, m), bulto(mez(h, codo, 0.35), [5, 3.2, 3.2], { eje: sub(codo, h), mat: P }), hueso(codo, m2, 2.2, 1.7, m), bulto(mez(codo, m2, 0.3), [4, 2.6, 2.4], { eje: sub(m2, codo), mat: P }));
+  }
+  const piernas: V3[][] = [];
+  for (const s of [1, -1]) {
+    const cad = ap(pel, [0, s * 5.5, 0]);
+    // al recibir el golpe el cuerpo recula pero los pies quedan donde estaban
+    let pie: V3 = ap(W, [4 + (acc === 'herido' ? 0 : av), s * 7.5, 0]);
+    if (vuela > 0) pie = mez(pie, ap(pel, [-4, s * 7, -11]), vuela);
+    if (caida > 0) pie = mez(pie, ap(pel, [6, s * 8, -12]), caida);
+    pie[2] = Math.max(pie[2], 1.2);
+    const tob = add(pie, mv(pel.m, [-5, 0, 5]));
+    const [rod, t2] = ik(cad, tob, 11, 10, mv(pel.m, [1, 0, 0.3]));
+    piernas.push([cad, rod, t2, pie]);
+    cs.push(hueso(cad, rod, 3.6, 2.6, m), bulto(mez(cad, rod, 0.4), [6, 3.6, 3.8], { eje: sub(rod, cad), mat: P }), hueso(rod, t2, 2.4, 1.6, m));
+  }
+  ps.push(masa(cs, { mat: P, suave: 1.8 }));
+  // manos, pies, garras, mandíbula, cuernos, ojos, cola
+  for (const [, codo, m2] of brazos) {
+    const fw = nor(sub(m2, codo));
+    ps.push(masa([hueso(m2, add(m2, fw, 2.5), 2, 1.8, m)], m));
+    for (const k of [-1, 0, 1]) { const lat = nor(cruz(fw, [0, 0, 1])); ps.push(pua(add(add(m2, fw, 3), lat, k * 1.4), add(add(add(m2, fw, 6), lat, k * 1.8), [0, 0, -1.6]), 0.7, 'be_cuerno')); }
+  }
+  for (const [, , t2, pie] of piernas) {
+    const fw = mv(pel.m, [1, 0, 0]);
+    ps.push(masa([hueso(t2, pie, 1.6, 1.5, m), bulto(add(pie, fw, 1.5), [3.2, 2.2, 1.5], { eje: fw, mat: P })], { mat: P, suave: 1 }));
+    for (const k of [-1, 0, 1]) { const lat = nor(cruz(fw, [0, 0, 1])); ps.push(pua(add(add(pie, fw, 3.5), lat, k * 1.2), add(add(pie, fw, 6), lat, k * 1.6), 0.65, 'be_cuerno')); }
+  }
+  ps.push(masa([hT(mandT, [0, 0, 0], [6, 0, -0.5], 2.3, 1.4, m)], m));
+  for (const s of [1, -1]) {
+    ps.push(pua(ap(mandT, [5, s * 1, 0.4]), ap(mandT, [5.2, s * 1, 2.4]), 0.55));
+    const a = ap(cabT, [1, s * 2.6, 3.4]), b = ap(cabT, [-3, s * 5, 7]), e = ap(cabT, [-8, s * 5.4, 6]);
+    ps.push(masa([hueso(a, b, 1.5, 1, { mat: 'be_cuerno' }), hueso(b, e, 1, 0.15, { mat: 'be_cuerno' })], { mat: 'be_cuerno', suave: 0.5 }));
+    ps.push(elipsoide(...ap(cabT, [5.6, s * 2, 1.6]), 1, 1.2, 0.75, { mat: muerte > 0.6 ? 'cu_ojo' : 'cu_ojo_brasa' }));
+    // alas de piedra
+    ps.push(...ala({ raiz: ap(tor, [-2, s * 5, 19]), adel: nor(mv(tor.m, [1, 0, 0.3])), der: mv(W.m, [0, 1, 0]), arriba: [0, 0, 1], lado: s, L1: 13, L2: s > 0 ? 14 : 6, Ld: s > 0 ? 21 : 7, abre, bate, lag, hueso: P, membrana: 'b_ga_ala', grueso: 1.3, carne: true, dedos: s > 0 ? 4 : 3, rota: s > 0 ? 0.1 : 0.45, semilla: s > 0 ? 3 : 4 }).map((pz) => pz));
+  }
+  const cola: Comp[] = [];
+  let prev = ap(pel, [-5, 0, -1]);
+  for (let i = 1; i <= 4; i++) { const t = i / 4; const q = ap(W, [av - 8 - t * 14, Math.sin(ph * TAU - t * 2) * 3 * t, Math.max(1.2, (zc - caida * 8) * (1 - t) * 0.8 + 1.2)]); cola.push(hueso(prev, q, 2.2 - t * 1.2, 2 - t * 1.3, m)); prev = q; }
+  ps.push(masa(cola, { mat: P, suave: 1 }));
+  ps.push(pua(prev, add(prev, mv(W.m, [-3, 0, 2])), 1.2, P));
+  // al morir se le quiebran las puntas de las alas y caen esquirlas
+  if (muerte > 0.9) for (let k = 0; k < 6; k++) { const a = hr(k + 3) * TAU, R = 14 + hr(k + 4) * 14; ps.push(roca(ap(W, [Math.cos(a) * R, Math.sin(a) * R, 1.5]), [2 + hr(k) * 2, 1.6 + hr(k + 1) * 1.5, 1.4 + hr(k + 2)], ejesDe(T([0, 0, 0], Rz(k * 50))), P, k)); }
+  // (B) la boca de caño: el hueco hondo de la garganta y el labio gastado
+  ps.push(elipsoide(...ap(cabT, [6.2, 0, -1.6]), 2.2, 1.7, 1.1, { mat: 'negro' }));
+  // (B) las grietas por donde entró la brasa: brillan naranja en el pecho, la espalda, los hombros, la cabeza y los muslos
+  const brasa = muerte > 0.85 ? 'be_lava_fria' : 'cu_lava';
+  ps.push(...grietas(tor, [2, 0, 16], [8, 10.5, 7.5], 6, 21, brasa, { largo: 5, grueso: 1.0 }));
+  ps.push(...grietas(tor, [1, 0, 8], [7, 8, 8], 3, 23, brasa, { largo: 4, grueso: 0.9 }));
+  ps.push(...grietas(cabT, [2.5, 0, 1], [4.2, 3.8, 3.8], 2, 25, brasa, { largo: 3, grueso: 0.45, arriba: 0.5 }));
+  ps.push(...grietas(pel, [0, 0, 0], [7, 7, 6], 2, 27, brasa, { largo: 3, grueso: 0.55 }));
+  // (B) los churretes negros de siglos de lluvia: bajan de los hombros, del pecho y de las cejas
+  for (let k = 0; k < 11; k++) {
+    const sobre = k < 8 ? tor : cabT, c0: V3 = k < 8 ? [2, 0, 16] : [2.5, 0, 1], r0: V3 = k < 8 ? [8, 10.5, 7.5] : [4.2, 3.8, 3.8];
+    let u = (hr(k * 5 + 1) - 0.5) * (k < 8 ? 3.4 : 1.6), v = 0.55 + hr(k * 5 + 2) * 0.35, prev: V3 | null = null;
+    for (let i = 0; i <= 4; i++) { const cv = Math.cos(v), p = ap(sobre, [c0[0] + r0[0] * cv * Math.cos(u) * 1.02, c0[1] + r0[1] * cv * Math.sin(u) * 1.02, c0[2] + r0[2] * Math.sin(v) * 1.02]); if (prev) ps.push(palo(prev, p, (k < 8 ? 0.85 : 0.6) * (1 - i * 0.12), { mat: 'b_ga_churrete' })); prev = p; v -= 0.32 + hr(k * 5 + i) * 0.1; u += (hr(k * 5 + 3 + i) - 0.5) * 0.12; }
+  }
+  // (B) el liquen y el musgo en lo que mira arriba (la coronilla, los hombros, la joroba)
+  const liq: Comp[] = [bT(cabT, [0.5, 1, 4.2], [1.4, 1.6, 0.5], { mat: 'b_ga_liquen' }), bT(tor, [-4, 2, 23], [2.2, 2.6, 0.6], { mat: 'b_ga_liquen' })];
+  liq.push(bT(tor, [2, -6.5, 23.4], [1.8, 1.6, 0.5], { mat: 'b_ga_liquen' }));
+  ps.push(masa(liq, { mat: 'b_ga_liquen', suave: 0.8 }));
+  // (B) el óxido de la grapa de hierro que la tenía a la cornisa (en la espalda) y su mancha que corre
+  ps.push(masa([bT(tor, [-6.9, 0, 15.5], [0.9, 1.2, 1.5], { mat: 'b_ga_oxido' }), hT(tor, [-7.2, 0, 14], [-7.6, 0.4, 10], 0.6, 0.3, { mat: 'b_ga_oxido' })], { mat: 'b_ga_oxido', suave: 0.4 }));
+  if (muerte < 0.9) return { piezas: ps, resplandor: { c: ap(tor, [5, 0, 15]), r: 9, color: '#ff7020' } };
+  return ps;
+}
+
+export function cangrejoB(d: Dir, acc: Acc, f: number): Pieza[] | Escena {
+  const W = mundo(d), ph = f / CUADROS[acc], C = 'b_ca_quitina', Q = { mat: C };
+  let z = 0, roll = 0, pitch = 0, lado = 0, pinza = 0.3, brazo = 0, rizo = 0, muerte = 0;
+  if (acc === 'quieto') { const b = Math.sin(ph * TAU); z = b * 0.4; pinza = 0.3 + b * 0.25; brazo = b * 4; }
+  else if (acc === 'caminar') { z = -Math.abs(Math.cos(ph * TAU)) * 0.6; roll = Math.sin(ph * TAU * 2) * 3; lado = Math.sin(ph * TAU) * 1.2; }
+  else if (acc === 'herido') { z = K([1.5, 0.5, -1, -0.2], f); pitch = K([-6, -9, -3, 0], f); roll = K([5, -4, 2, 0], f); pinza = K([1, 0.95, 0.6, 0.35], f); brazo = K([20, 26, 12, 3], f); rizo = K([0.1, 0.16, 0.05, 0], f); }
+  else if (acc === 'atacar') { pinza = K([0.3, 0.9, 1, 1, 0, 0, 0.2, 0.3], f); brazo = K([0, 18, 30, 34, -6, -10, -2, 0], f); pitch = K([0, -4, -8, -8, 6, 8, 3, 0], f); }
+  else if (acc === 'morir') { z = K([0, 2, 0, -2, -4, -5, -5.5, -5.5], f); roll = K([0, 10, 40, 90, 140, 170, 180, 180], f); rizo = K([0, 0.2, 0.4, 0.6, 0.8, 1, 1, 1], f); pinza = 0.6; brazo = K([0, 20, 10, 0, -10, -20, -20, -20], f); muerte = K([0, 0, 0.2, 0.5, 0.8, 1, 1, 1], f); }
+  const zb = 13 + (acc === 'morir' ? K([0, 3, 4, 3, 1, 0, 0, 0], f) : 0);
+  const cuerpo = cmp(W, T([0, lado, zb + z], Ry(pitch), Rx(roll)));
+  const ps: Pieza[] = [];
+  const cs: Comp[] = [bT(cuerpo, [0, 0, 0], [14, 20, 6.5], Q), bT(cuerpo, [3, 0, 3], [9, 14, 4], { mat: C, tono: 0.05 }), bT(cuerpo, [-4, 0, -3], [10, 15, 4], { mat: 'b_ca_junta' })];
+  for (const s of [1, -1]) for (let k = 0; k < 4; k++) cs.push(bT(cuerpo, [8 - k * 5, s * 18.5, 1], [2.2, 2, 2], { mat: C, k: 0.6 }));
+  ps.push(masa(cs, { mat: C, suave: 1.6 }));
+  for (const s of [1, -1]) {
+    // ojos en pedúnculos
+    const p0 = ap(cuerpo, [12, s * 3, 4]), p1 = ap(cuerpo, [14, s * 4, 10]);
+    ps.push(palo(p0, p1, 0.8, { mat: C }), esfera(...p1, 1.4, { mat: muerte > 0.6 ? 'cu_ojo' : 'cu_ojo_verde' }));
+    // pinzas: la derecha enorme
+    const g = s > 0 ? 2.05 : 0.85, h0 = ap(cuerpo, [12, s * 12, 0]);
+    const br = cmp(cuerpo, T([12, s * 12, 0], Rz(s * (25 - brazo * 0.4)), Ry(-20 - brazo * 0.8)));
+    const codo = ap(br, [8 * g, 0, 0]);
+    const ant = cmp(br, T([8 * g, 0, 0], Rz(-s * 55), Ry(30 + brazo * 0.5)));
+    const mano = cmp(ant, T([5 * g, 0, 0], Ry(-15)));
+    const dMov = cmp(mano, T([7 * g, s * 1.2 * g, 1 * g], Ry(-pinza * 35)));
+    ps.push(masa([hueso(h0, codo, 2.2 * g, 2 * g, Q), bulto(codo, [2.2 * g, 2.2 * g, 2.2 * g], Q), hueso(codo, ap(ant, [5 * g, 0, 0]), 2 * g, 2.6 * g, Q),
+      bT(mano, [3 * g, 0, 0], [5.5 * g, 3.4 * g, 3.8 * g], Q), hT(mano, [6 * g, 0, -1.2 * g], [12 * g, 0, -1.6 * g], 1.6 * g, 0.4 * g, { mat: 'b_ca_junta' }),
+      hT(dMov, [0, 0, 0], [6 * g, 0, -0.4 * g], 1.4 * g, 0.3 * g, { mat: 'b_ca_junta' })], { mat: C, suave: 0.9 }));
+  }
+  const patas: Pata[] = [];
+  for (const s of [1, -1]) for (let i = 0; i < 4; i++) {
+    const a = rad(60 + i * 25), R = 32;
+    patas.push({ cadera: [(7 - i * 4.5), s * 15, -1], reposo: [Math.cos(a) * R * 0.7, s * Math.sin(a) * R, 0], l1: 14, l2: 18, fase: (i % 2 === 0) === (s < 0) ? 0 : 0.5, r: 1.6 });
+  }
+  // las patas dan el paso en el sentido de la marcha (el juego lo mueve hacia donde mira): de costado patinaban de lado
+  ps.push(...patasArac(W, cuerpo, patas, { paso: PASO_CANGREJO, alza: 5, mat: C, junta: 'b_ca_junta', caminar: acc === 'caminar', ph, rizo }));
+  // (B) el cráneo de un monje de Santa Oria que lleva de concha, encajado en el lomo y mirando adelante: la bóveda, la frente, los pómulos,
+  // las cuencas y la nariz negras, la fila de dientes de arriba (la quijada no está), la tonsura gastada y la mortaja que le cuelga
+  const CR: Comp[] = [bT(cuerpo, [-1.5, 0, 9.5], [10.5, 9.2, 8.2], { mat: 'b_ca_craneo' }), bT(cuerpo, [5.5, 0, 9.2], [5.2, 7.4, 5.6], { mat: 'b_ca_craneo' }),
+    bT(cuerpo, [8.6, 0, 5.4], [3, 5.6, 2.6], { mat: 'b_ca_craneo' })];
+  for (const s of [1, -1]) CR.push(bT(cuerpo, [8, s * 5.2, 6.6], [2.6, 1.8, 2.2], { mat: 'b_ca_craneo' }));
+  ps.push(masa(CR, { mat: 'b_ca_craneo', suave: 1.6 }));
+  for (const s of [1, -1]) ps.push(elipsoide(...ap(cuerpo, [9.6, s * 3.1, 8.6]), 2.4, 2.3, 2.2, { mat: 'negro' }));
+  ps.push(masa([bT(cuerpo, [10.9, 0, 6.6], [1.4, 1.1, 1.6], { mat: 'negro' })], { mat: 'negro' }));
+  for (let k = -3; k <= 3; k++) ps.push(masa([bT(cuerpo, [10.4 - Math.abs(k) * 0.35, k * 1.15, 3.5], [0.7, 0.5, 1.1], { mat: 'b_ca_craneo', tono: 0.08 })], { mat: 'b_ca_craneo' }));
+  ps.push(masa([bT(cuerpo, [-2, 0, 17.4], [4.6, 4.2, 0.6], { mat: 'b_ca_craneo', tono: -0.12 })], { mat: 'b_ca_craneo' })); // la tonsura
+  ps.push(...grietas(cuerpo, [-1.5, 0, 9.5], [10.5, 9.2, 8.2], 3, 41, 'negro', { largo: 4, grueso: 0.4, arriba: 0.7 }));
+  for (const s of [1, -1]) for (let k = 0; k < 2; k++) { const a0 = ap(cuerpo, [-3 - k * 5, s * 8.6, 6]), a1 = ap(cuerpo, [-4 - k * 5, s * 10.6, 1.5 - k]); ps.push(palo(a0, a1, 1.1, { mat: 'b_zo_mortaja', r1: 0.5, tono: -0.1 * k })); }
+  ps.push(esfera(...ap(cuerpo, [-5, 11.2, 0.8]), 1.1, { mat: 'b_ca_cuenta' }));
+  return ps;
+}
+
+/** (modo B) los rehechos de la tanda 2 armados como los registra `bestia` (la muerte con sus intermedios). */
+const B2: Record<string, Armado> = { lobo_sombrio: loboB, gargola: gargolaB, cangrejo_cripta: cangrejoB };
+export const bestiaB2Armado = (id: string, d: Dir, acc: string, f: number) => (acc === 'morir' ? armarMorir(() => B2[id](d, acc as Acc, f)) : B2[id](d, acc as Acc, f));

@@ -1509,8 +1509,27 @@
    }
   },
   "necrofago": {
-   "extras": {
-    "espinazo": "cu_hueso"
+   "cuerpo": {
+    "piel": "b_ne_piel",
+    "ojos": "b_ne_ojo",
+    "garrasK": 3.2,
+    "garrasMat": "b_ne_garra",
+    "boca": null
+   },
+   "piernas": {
+    "tipo": "taparrabo",
+    "mat": "b_ne_delantal"
+   },
+   "arma": {
+    "tipo": "garras",
+    "mat": "b_ne_garra"
+   },
+   "extras": {},
+   "mon2": {
+    "tipo": "necrofago",
+    "mancha": "b_ne_mancha",
+    "delantal": "b_ne_delantal",
+    "ojo": "b_ne_ojo"
    }
   },
   "diablillo": {
@@ -1656,51 +1675,55 @@
    }
   },
   "sin_rostro": {
-   "capa": {
-    "mat": "cu_tela_negra",
-    "largo": 1.0
-   },
-   "extras": {
-    "tiras": "cu_tela_negra"
-   },
    "cuerpo": {
+    "piel": "b_sr_cera",
     "sinOjos": true,
     "telaCae": true,
     "brazosCaen": true,
     "suave": true,
-    "antesB9": {
-     "cuerpo": {
-      "suave": null,
-      "paleta": null
-     },
-     "equipo": {}
-    },
-    "paleta": {
-     "hi": 1.0,
-     "lo": 0.1
-    },
-    "antesB10": {
-     "equipo": {
-      "manos": {
-       "tipo": "vendas",
-       "mat": "cu_tela_negra"
-      }
-     },
-     "cuerpo": {
-      "vetasLuz": null
-     }
-    },
-    "vetasLuz": {
-     "mats": [
-      "cu_tela_negra"
-     ],
-     "fuerza": 0,
-     "grano": 0.12,
-     "placas": 0.3,
-     "placasEsc": 14
+    "garrasK": 2.3,
+    "garrasMat": "b_sr_cera"
+   },
+   "torso": {
+    "tipo": "vestido",
+    "mat": "b_sr_habito"
+   },
+   "cabeza": {
+    "tipo": "capucha_cz",
+    "mat": "b_sr_habito",
+    "hondo": "b_sr_hondo",
+    "borde": "b_sr_habito",
+    "alza": 1.65,
+    "afila": 0.6
+   },
+   "capa": {
+    "mat": "b_sr_habito",
+    "largo": 1.0,
+    "cuello": false,
+    "jirones": {
+     "hondo": 0.35,
+     "agujeros": 0.06,
+     "vuelo": 0.25,
+     "arco": 1.1
     }
    },
-   "manos": null
+   "manos": null,
+   "cinturon": {
+    "mat": "cuerda",
+    "alto": 0.02
+   },
+   "extras": {
+    "tiras": "b_sr_habito"
+   },
+   "mon2": {
+    "tipo": "sin_rostro",
+    "cera": "b_sr_cera",
+    "raja": "b_sr_raja"
+   },
+   "pies": {
+    "tipo": "botas",
+    "mat": "b_sr_hondo"
+   }
   },
   "penitente": {
    "cuerpo": {
@@ -1877,14 +1900,52 @@
    }
   },
   "sacerdote_caido": {
-   "sobretodo": {
-    "mat": "cu_tela_blanca",
-    "cruz": "cu_tela_vino",
-    "borde": "cu_oro",
-    "largo": 0.3
+   "cuerpo": {
+    "piel": "b_sc_piel"
    },
-   "extras": {
-    "corona_espinas": "hierro_oxido"
+   "torso": {
+    "tipo": "tunica",
+    "mat": "b_sc_casulla"
+   },
+   "piernas": {
+    "tipo": "tunica_larga",
+    "mat": "b_sc_alba"
+   },
+   "cabeza": null,
+   "izq": null,
+   "sobretodo": {
+    "mat": "b_sc_casulla",
+    "cruz": "b_sc_negro",
+    "cruzP": [
+     0.03,
+     0.03,
+     1.46,
+     0.97,
+     1.08,
+     0.105,
+     0.03
+    ],
+    "borde": "b_sc_oro",
+    "largo": 0.55,
+    "mancha": "b_sc_vino",
+    "manchaUmbral": 0.74
+   },
+   "cinturon": {
+    "mat": "b_sc_oro"
+   },
+   "arma": {
+    "tipo": "cetro",
+    "mango": "b_sc_oro",
+    "gema": "cu_sombra",
+    "encanto": "sombra"
+   },
+   "extras": {},
+   "mon2": {
+    "tipo": "sacerdote",
+    "casulla": "b_sc_casulla",
+    "oro": "b_sc_oro",
+    "negro": "b_sc_negro",
+    "vino": "b_sc_vino"
    }
   },
   "segador": {

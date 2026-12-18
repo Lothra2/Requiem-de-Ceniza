@@ -36,6 +36,10 @@ const META_EXTRA = { mano_dorada: process.env.MANO_VIEJA ? { metalTope: 0.82, me
 /** (B10) thor_4 llegaba al tope de 1,45 y quedaba 5 puntos más oscuro que el sprite; THOR_B9=1 el tope de siempre. */
 const EXPO_MAX = process.env.THOR_B9 === '1' ? {} : { thor_4: 1.9 };
 const GOLPE_ALTO = new Set(['escorpion_gigante']);
+/** (monstruos del acto 1, tanda 2) la luz fija de los rehechos (su paleta es otra: calibrados contra el sprite de siempre la caliza se
+ *  apagaba y el morado del cangrejo se quemaba). Con `BANDERAS=__<id>Viejo` (o en BANDERAS_B) se calibran como siempre. */
+const LUZ_B2 = { lobo_sombrio: { expo: 1.2, duro: 1.5 }, gargola: { expo: 1.0, duro: 1.4 }, cangrejo_cripta: { expo: 0.95, duro: 1.4 } };
+const VIEJO2 = (id) => new RegExp('(^|,)__' + id + 'Viejo(=|,|$)').test((process.env.BANDERAS || '') + ',' + (process.env.BANDERAS_B || ''));
 const hashId = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const suave = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 /** La sangre por cuadro, como sangreDe de hornear_b.cjs: el chorro al recibir el golpe; al morir el chorro, las heridas y el charco. */
@@ -109,8 +113,9 @@ async function hornear(p, id) {
   const S = { ...(SUELTA[id] || { tipo: 'sangre', mat: 'sangre' }), semilla: hashId(id) & 0xffff };
   // la exposición de cada bestia: la luz media de su reposo en los 8 rumbos igual a la del sprite de siempre (lum_viejo.json,
   // de lum_viejo.py), así se lee igual de bien en la penumbra de una cueva. Entre 0,85 y 1,45 (EXPO=1 la apaga).
-  let expo = 1;
-  if (process.env.EXPO !== '1' && LUM_VIEJO[id]) {
+  let expo = 1; const fija = LUZ_B2[id] && !VIEJO2(id) ? LUZ_B2[id] : null;
+  if (fija) { expo = fija.expo; meta.expo = expo; }
+  if (!fija && process.env.EXPO !== '1' && LUM_VIEJO[id]) {
     const q = datos.acc.quieto, rumbos8 = Object.fromEntries(Object.entries(RUMBO)), base = { cuadros: [q[0]], rumbos: rumbos8, tam: 400, oyPx: 300, ss: 3, clave: id + '/_expo', rampas: RAMPAS_B10[id], res: process.env.RES_CAL === '0' ? undefined : datos.res?.quieto?.slice(0, 1) } /* (el resplandor también al calibrar: sin él la mano y el relicario salían más claros que el sprite) */;
     for (let k = 0; k < 3; k++) { const r = await p.evaluate((pd) => window.__cuadros(pd), { ...base, expo, banderas: BANDERAS });
       const l = r.reduce((a, c) => a + c.lum, 0) / r.length; expo = Math.max(0.85, Math.min(EXPO_MAX[id] ?? 1.45, expo * Math.pow(LUM_VIEJO[id] / l, 1.15))); }
@@ -120,6 +125,7 @@ async function hornear(p, id) {
   // (el B salía más parejo: la luz de relleno aplanaba la piedra y el pelo). Entre 1 y 2,6 (con ella la exposición baja hasta 0,75); DURO=0 la apaga, DURO=<n> la fija.
   let duro = 0;
   if (process.env.DURO && process.env.DURO !== '0') duro = +process.env.DURO;
+  else if (fija) { duro = fija.duro; meta.duro = duro; }
   else if (process.env.DURO !== '0' && CON_VIEJO[id] && LUM_VIEJO[id]) {
     const q = datos.acc.quieto, base = { cuadros: [q[0]], rumbos: { ...RUMBO }, tam: 400, oyPx: 300, ss: 3, clave: id + '/_expo', rampas: RAMPAS_B10[id], res: process.env.RES_CAL === '0' ? undefined : datos.res?.quieto?.slice(0, 1) } /* (el resplandor también al calibrar: sin él la mano y el relicario salían más claros que el sprite) */; duro = 1;
     // (E3) seis vueltas y el tope en 3,2: con cuatro y 2,6 las arañas, el escorpión y Thor quedaban 10 a 25 puntos de contraste abajo

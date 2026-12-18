@@ -7,14 +7,14 @@ const fs = require('fs'), path = require('path');
 { const { chromium } = require('playwright'), MOV = process.env.MOV_DIR || path.join(__dirname, '../../public_prueba/mov'), orig = chromium.launch.bind(chromium);
   chromium.launch = async (o) => { const b = await orig(o); const nc = b.newContext.bind(b); b.newContext = async (x) => { const c = await nc(x); await c.route('**/mov/**', (r) => { const u = new URL(r.request().url()).pathname; const f = path.join(MOV, u.slice(u.indexOf('/mov/') + 5)); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': f.endsWith('.json') ? 'application/json' : f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : 'image/webp' } }); }); return c; }; return b; }; }
 const { entrar } = require('../comun_pruebas.cjs');
-const IDS = ['zombi', 'bandido', 'murcielago_gigante', 'guardia_corrupto', 'penitente', 'desollado'];
+const IDS = process.env.IDS ? process.env.IDS.split(',') : ['zombi', 'bandido', 'murcielago_gigante', 'guardia_corrupto', 'penitente', 'desollado']; // (tanda 2: IDS=sin_rostro,... y TANDA=monstruos2)
 (async () => {
   const [et, zs] = process.argv.slice(2), zonas = (zs || 'a2_dunas,a1_cripta').split(',');
   const URLB = (process.env.URL || 'http://127.0.0.1:5244/').replace(/\?.*$/, '') + '?modo=b';
   const { b, p, errs } = await entrar('pc', process.env.CLASE || 'berserker', 30, URLB);
   if ((await p.evaluate(() => window.__modoAnim)) !== 'b') { console.log('NO ES MODO B'); process.exit(1); }
   for (const zona of zonas) {
-    const D = `/tmp/requiem-pruebas/b3d/monstruos1/juego/${et}/${zona}`; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
+    const D = `/tmp/requiem-pruebas/b3d/${process.env.TANDA || 'monstruos1'}/juego/${et}/${zona}`; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
     console.log(zona, 'ir'); await p.evaluate((z) => window.__ir(z), zona); await p.waitForTimeout(5000); console.log(zona, 'dentro');
     await p.evaluate((z) => { const j = window.__juego(), h = j.heroe; h.vida = h.vidaMax = 1e9; h.d.agresivo = false; window.__sinLluvia = true; window.__sinAmbientePfx = true; (h.d.thor ??= {}).descanso = 1e9; j.monstruos = [];
       if (z === 'a1_cripta') j.zona.oscuridad = Math.min(j.zona.oscuridad ?? 0.5, 0.5);

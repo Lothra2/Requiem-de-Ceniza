@@ -22,6 +22,29 @@ const { zancada } = await import(join(raiz, 'figura.ts'));
 const MU_VIEJO = /(^|,)__murcielago_giganteViejo(=|,|$)/.test((process.env.BANDERAS || '') + ',' + (process.env.BANDERAS_B || ''));
 Object.assign(MATERIALES as any, {'b_mu_cuerpo': { rampa: ["#0a0808", "#120e0d", "#1b1513", "#251d1a", "#302621", "#3c3029", "#493a31"], ruido: 0.5, escala: 1.6 }, 'b_mu_gorguera': { rampa: ["#1e1c1a", "#33302c", "#4b4741", "#666059", "#827b72", "#9e978d", "#b8b2a8"], ruido: 0.55, escala: 1.4 }, 'b_mu_membrana': { rampa: ["#14070a", "#230c11", "#341219", "#471a22", "#5b222c", "#6f2b36", "#843541", "#97404b"], ruido: 0.35, escala: 0.8 }, 'b_mu_hueso': { rampa: ["#2b241e", "#463c32", "#655849", "#867761", "#a7987e", "#c4b69a"], ruido: 0.15, escala: 0.7 }});
 const { murcielagoBArmado } = await import(join(raiz, 'catalogo/bestias.ts'));
+/** (monstruos del acto 1, tanda 2, 18 dic 2026) el lobo sombrío, la gárgola y el cangrejo de cripta rehechos (`bestiaB2Armado` de bestias.ts)
+ *  con sus materiales; `BANDERAS=__<id>Viejo` (o en BANDERAS_B) vuelve al de antes. */
+const VIEJO2 = (id: string) => new RegExp('(^|,)__' + id + 'Viejo(=|,|$)').test((process.env.BANDERAS || '') + ',' + (process.env.BANDERAS_B || ''));
+const B2_IDS = new Set(['lobo_sombrio', 'gargola', 'cangrejo_cripta']);
+Object.assign(MATERIALES as any, {
+  'b_lo_pelo': { rampa: ['#070605', '#0e0c0a', '#161310', '#1f1b17', '#29241f', '#342e28', '#403932', '#4d453d'], ruido: 0.5, escala: 1.5 },
+  'b_lo_cresta': { rampa: ['#1a1816', '#2c2926', '#423e39', '#5b5650', '#77716a', '#938d84', '#aaa49a', '#bdb7ad'], ruido: 0.55, escala: 1.3 },
+  'b_lo_mascara': { rampa: ['#2a2622', '#45403a', '#635d55', '#827b71', '#a19a8f', '#bcb6aa', '#d1cbbf'], ruido: 0.35, escala: 1.0 },
+  'b_lo_ojo': { rampa: ['#6a3a08', '#a8620e', '#e09a20', '#ffd060', '#fff0b0'], ruido: 0, escala: 1, emite: true },
+  'b_lo_hierro': { rampa: ['#0b0a0a', '#161413', '#221f1d', '#2f2b28', '#3d3834', '#4c4641'], ruido: 0.2, escala: 0.6, brillo: 0.3 },
+  'b_lo_bronce': { rampa: ['#1a1006', '#33220c', '#523915', '#735320', '#966f2e', '#b78d42', '#d2ad62'], ruido: 0.15, escala: 0.6, brillo: 0.5 },
+  'b_ga_caliza': { rampa: ['#16130f', '#28241e', '#3c362e', '#524b41', '#6a6255', '#827a6b', '#9b9382', '#b3ab99', '#c8c0ad'], ruido: 0.45, escala: 0.55 },
+  'b_ga_ala': { rampa: ['#100e0b', '#1d1a16', '#2d2923', '#3e3931', '#514a40', '#655d51', '#7a7264'], ruido: 0.45, escala: 0.55 },
+  'b_ga_churrete': { rampa: ['#060605', '#0d0c0b', '#151412', '#1e1c19', '#282521'], ruido: 0.3, escala: 0.5 },
+  'b_ga_liquen': { rampa: ['#0f130c', '#1b2215', '#28321e', '#364228', '#455233', '#55623f'], ruido: 0.6, escala: 0.6 },
+  'b_ga_oxido': { rampa: ['#180805', '#2e1208', '#47200d', '#613113', '#7a431c'], ruido: 0.4, escala: 0.5 },
+  'b_ca_quitina': { rampa: ['#070508', '#0f0b10', '#171119', '#201823', '#2a1f2d', '#352838', '#403143', '#4b3a4f', '#58455b'], ruido: 0.25, escala: 0.7, brillo: 0.4 },
+  'b_ca_junta': { rampa: ['#0e0303', '#1c0606', '#2d0a09', '#3f0f0c', '#521510', '#661c14'], ruido: 0.2, escala: 0.8, brillo: 0.3 },
+  'b_ca_craneo': { rampa: ['#1c1913', '#302b22', '#474034', '#605747', '#7a705c', '#958a74', '#aea38b', '#c4b9a1', '#d6ccb4'], ruido: 0.3, escala: 0.8 },
+  'b_ca_cuenta': { rampa: ['#100605', '#22100b', '#381a12', '#4e251a'], ruido: 0.1, escala: 0.5, brillo: 0.4 },
+  'b_zo_mortaja': { rampa: ['#1d1b17', '#2e2b25', '#433f36', '#5b5649', '#76705f', '#928b77', '#ada591', '#c6bea9', '#d9d2bf'], ruido: 0.4, escala: 1 },
+});
+const { bestiaB2Armado } = await import(join(raiz, 'catalogo/bestias.ts'));
 const man = JSON.parse(readFileSync(join(aqui, '../../public/assets/manifiesto.json'), 'utf8'));
 const ZM = JSON.parse(readFileSync(join(raiz, 'datos/zancada_monstruos.json'), 'utf8'));
 const ZC = JSON.parse(readFileSync(join(raiz, 'datos/zancada_correr_monstruos.json'), 'utf8'));
@@ -60,7 +83,7 @@ for (const id of pedidos) {
     const n = Object.values(dirs)[0], paso = pasoDe(acc, d.cuadros ?? 1, n);
     const res: any[] = [];
     out.acc[acc] = Array.from({ length: n }, (_, i) => {
-      const a = id === 'murcielago_gigante' && !MU_VIEJO ? murcielagoBArmado('se', acc, i * paso) : d.armar('se', i * paso, herramientas(1)); const ps = (Array.isArray(a) ? a : a.piezas) as any[];
+      const a = id === 'murcielago_gigante' && !MU_VIEJO ? murcielagoBArmado('se', acc, i * paso) : B2_IDS.has(id) && !VIEJO2(id) ? bestiaB2Armado(id, 'se', acc, i * paso) : d.armar('se', i * paso, herramientas(1)); const ps = (Array.isArray(a) ? a : a.piezas) as any[];
       // el resplandor del cuadro (la boca del perro del infierno, el veneno de la reina...): lo pinta componer
       res.push(!Array.isArray(a) && a.resplandor ? { c: v3(a.resplandor.c), r: r3(a.resplandor.r), color: a.resplandor.color } : null);
       for (const p of ps) { usados.add(p.mat); if (p.comps) for (const c of p.comps) if (c.mat) usados.add(c.mat); }

@@ -211,7 +211,7 @@ const MOV_ENEMIGO = {
   esqueleto: { quieto: 'Idle_Shield_Loop', caminar: mez([WF, 0.6], [Z, 0.4]), porte: { '*': { pecho: 4, cabeza: 0, hombros: 8, ladeoCab: 8 } } },
   esqueleto_arquero: { quieto: 'Pistol_Idle_Loop', caminar: mez([WF, 0.7], [Z, 0.3]), porte: { '*': { pecho: 8, cabeza: 6, hombros: 6 } } },
   zombi: { porte: { '*': { cabeza: 14, ladeoCab: 14, adelante: 18, inclina: 4 } } },
-  necrofago: { quieto: 'Idle_Loop', caminar: mez([WL, 0.5], [Z, 0.5]), correr: 'Sprint_Loop', porte: { '*': { pecho: 16, cabeza: -12, adelante: 14, agacha: 7, hombros: 6 }, correr: { pecho: 26, cabeza: -18, agacha: 0 } } }, // (B7: agachado del todo era una bola gris)
+  necrofago: { quieto: 'Idle_Loop', caminar: mez([WL, 0.5], [Z, 0.5]), correr: 'Sprint_Loop', porte: { '*': MON_VIEJO('necrofago') ? { pecho: 16, cabeza: -12, adelante: 14, agacha: 7, hombros: 6 } : { pecho: 20, cabeza: -14, adelante: 15, agacha: 7, hombros: 9 } /* (tanda 2) más echado adelante, la sierra del espinazo arriba */, correr: { pecho: 26, cabeza: -18, agacha: 0 } } }, // (B7: agachado del todo era una bola gris)
   diablillo: { quieto: 'Idle_Loop', caminar: WL, correr: 'Sprint_Loop', porte: { '*': { agacha: 12, abre: 10, pecho: 12, cabeza: -6 } } },
   brujo_diablillo: { quieto: 'Spell_Simple_Idle_Loop', caminar: WF, porte: { '*': { pecho: 16, cuello: 10, agacha: 6 } } },
   satiro: { quieto: 'Idle_Loop', caminar: WL, porte: { '*': { pecho: -6, abre: 10, agacha: 7, cabeza: -6 } } },
@@ -1007,8 +1007,8 @@ async function hornear(p, e, durs) {
   // (lum_viejo.json, con_viejo.json de lum_viejo.py): salían más oscuros y parejos (el señor demonio 33 contra 48 de luz y la mitad
   // de contraste). pd.duro abre la luz alrededor del medio (el grano no se agranda) y pd.expo la sube. LUZ_JEFE=0 lo apaga.
   let luzJ = {};
-  const comun = !e.heroe && !e.gente && !CALIBRAR.has(e.id) && LUM_COMUNES[e.id] && !e.def.equipo?.mon1; // (monstruos del acto 1) los rehechos no se calibran contra el sprite de siempre: su paleta es otra (LUZ_MON1 abajo)
-  if (e.def.equipo?.mon1 && LUZ_MON1[e.id]) { luzJ = LUZ_MON1[e.id]; meta.luz = luzJ; }
+  const comun = !e.heroe && !e.gente && !CALIBRAR.has(e.id) && LUM_COMUNES[e.id] && !e.def.equipo?.mon1 && !e.def.equipo?.mon2; // (tanda 2: también mon2) // (monstruos del acto 1) los rehechos no se calibran contra el sprite de siempre: su paleta es otra (LUZ_MON1 abajo)
+  if ((e.def.equipo?.mon1 || e.def.equipo?.mon2) && LUZ_MON1[e.id]) { luzJ = LUZ_MON1[e.id]; meta.luz = luzJ; }
   if (comun) {
     if (meta.luz && ACCS_SOLO && !process.env.RECALIBRAR) luzJ = meta.luz;
     else { const LT = LUM_COMUNES[e.id][0] * (process.env.CAL_B8 === '1' ? 1 : LUZ_K[e.id] ?? 1), CT = LUM_COMUNES[e.id][1] * (PESO_CON[e.id] ? 1.2 : 1); /* (B9: la medida de la calibración da un 20 % más de contraste que el cuadro recortado) */ const q = (await cuadrosDe(p, e, 'quieto', 4, durs))[0];

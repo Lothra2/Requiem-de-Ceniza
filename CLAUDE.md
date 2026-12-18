@@ -73,6 +73,8 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Monstruos con firma y mods que se leen** (rama `dinamica-monstruos`, 13 dic 2026): siete firmas para los `normal` del acto 1 y cuatro mods que cambian la pelea. Ver "Monstruos con firma y mods que se leen (13 dic 2026)". Nadie lo jugó ni lo oyó; los nombres de los dos mods nuevos esperan que Rick los lea.
 - **Monstruos del acto 1 en el B, tanda 1** (rama `b3d-monstruos1`, 18 dic 2026): zombi, bandido, murciélago, guardia corrompido,
   penitente y desollado con diseño propio, cada uno con `__<id>Viejo`. Ver "Monstruos del acto 1 en el B, primera tanda". Espera que Rick los mire.
+- **Monstruos del acto 1 en el B, tanda 2** (rama `b3d-monstruos2`, 18 dic 2026): sin rostro, gárgola, lobo sombrío, sacerdote caído,
+  cangrejo de cripta y necrófago con diseño propio, cada uno con `__<id>Viejo`. Ver "Monstruos del acto 1 en el B, segunda tanda". Espera que Rick los mire.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -6590,3 +6592,39 @@ Fase 2 del ranking de `juego/herramientas/b3d/fase0/ranking.md`: los seis monstr
   `mov/` para el antes; una zona por corrida: la segunda zona en la misma página se colgaba).
 - Láminas en `/tmp/requiem-pruebas/b3d/monstruos1/`: `lamina_<id>.png` (arriba antes), `monton_cuadros_ahora.png`, `monton_muertes.png` y
   en `juego/` las filas y el montón de las dunas y la cripta, antes arriba.
+
+## Monstruos del acto 1 en el B, segunda tanda (18 dic 2026, rama `b3d-monstruos2`)
+
+Los seis que seguían en el ranking de la fase 0, con el método de la primera tanda (ficha antes de modelar en `juego/herramientas/b3d/fichas/<id>.md`).
+- **sin_rostro**, el que le dio la cara a Aun-Saar: el óvalo liso de cera blanca (brilla en el hueco) con la raja roja que gotea, la capucha alta
+  en punta, el hábito ceniza violáceo hasta el piso, los dedos de cera larguísimos y las caras de los otros colgadas de la cuerda del cinto.
+- **sacerdote_caido**, el capellán que dice la misa para el Sediento: la casulla de oro viejo con la cruz de Santa Oria del revés en negro, la
+  mitra alta partida, la cara gris con dos lágrimas negras, el cáliz en la mano libre, el libro de las horas colgado y el alba sucia abajo.
+- **necrofago**, el sepulturero que bebe a los muertos (sed, no hambre): piel amarilla de bilis, lo bebido negro de la boca al vientre y en las
+  manos, garras negras largas, la sierra del espinazo, los ojos grandes lechosos, el delantal roto y la pala rota. Un pelo más echado adelante.
+- **gargola**, la que se bajó de la catedral: caliza clara con churretes negros, grietas que brillan naranja (la brasa adentro, con su
+  resplandor), poco liquen, la grapa oxidada, la boca de caño abierta y el ala izquierda rota (más corta).
+- **lobo_sombrio**, el mastín de la abadía: hollín pardo negro, la cresta de púas ceniza por todo el lomo, la máscara clara, los ojos ámbar,
+  las costillas y el collar de hierro con la campanita. Mismas patas, medidas y paso que el de siempre (la zancada no cambia).
+- **cangrejo_cripta**: quitina morada negra con las juntas rojas, el cráneo de un monje de concha (tonsura, cuencas, dientes, mortaja que cuelga),
+  la pinza derecha enorme y la otra chica. Mismas patas y paso.
+- **Dónde**: `mon2B` y `mon2Mat` en `pintar_b.html` (por el parámetro `mon2` del diseño, aparte de `mon1`); `loboB`, `gargolaB`, `cangrejoB` y
+  `bestiaB2Armado` al final de `catalogo/bestias.ts` (exportadas, **no se registran**: el juego de siempre no cambia); `bestias_datos.mts` los usa
+  con sus materiales. Rampas `b_sr_*`, `b_sc_*`, `b_ne_*`, `b_lo_*`, `b_ga_*`, `b_ca_*` en `materiales.json` y `datos_b.mts`. Los diseños de antes
+  de los tres humanoides en `disenos_viejos_b.json`. Las tres bestias no se calibran contra la luz del sprite de siempre (`LUZ_B2` en
+  `hornear_bestias.cjs`: la caliza se apagaba y el morado se quemaba); los humanoides tampoco (como `mon1`).
+- **Banderas**: `__sin_rostroViejo`, `__sacerdote_caidoViejo`, `__necrofagoViejo`, `__lobo_sombrioViejo`, `__gargolaViejo`, `__cangrejo_criptaViejo`
+  con `BANDERAS=` al hornear (o en `BANDERAS_B` las bestias; en la página de los humanoides, por `antesMon`). Ojo: `__gargolaViejo` también es la
+  bandera del juego de la gárgola estatua; esta es solo del horneador. Comprobado contra el horneado de origin/movimiento: las tres bestias 5.808
+  cuadros 0 distintos; sin rostro y necrófago 0 distintos; el sacerdote caído 1 `_n` y la calibración del meta, que es el ruido conocido.
+- **Lo demás no cambia** (horneado entero antes y después con `CORRER_TODOS=1`): las otras 19 bestias, 42.480 cuadros, 0 distintos; la vigilia,
+  1.920, 0 distintos; los 93 humanoides restantes, 212.748 cuadros: solo `_n` de lich y guardian_halo y la calibración del meta (`expo`, `duro`)
+  de guardian_halo, jefe_rey_escarcha y jefe_rey_sin_sombra. Horneando origin otra vez salen las mismas diferencias (lich 25 `_n`, guardian_halo 20,
+  rey de escarcha 2 y meta, sacerdote 1 y meta, rey sin sombra meta): ruido del horneador.
+- Manifiesto: solo las claves de los seis y `versionB` (mismas claves y cuadros; la zancada de correr de los tres humanoides se mueve medio punto).
+- Pruebas: tsc, t440, t500 y t450 en `?modo=b` (pasaron).
+- Láminas en `/tmp/requiem-pruebas/b3d/monstruos2/`: `lamina_<id>.png` (arriba antes), `monton_cuadros_{antes,ahora}.png`, `monton_muertes.png` y en
+  `juego/` la fila y el montón de las dunas y la cripta, antes arriba (`IDS=... TANDA=monstruos2 monstruos1_juego.cjs`).
+- Flojo: el cangrejo al morir se da vuelta y el cráneo queda debajo (no se cae); al sacerdote la cabeza que salta al morir se lleva la mitra
+  (desaparece en esos cuadros); en la cripta el sin rostro de violeta se lee menos que en la arena; nadie lo miró en un teléfono de verdad.
+

@@ -87,6 +87,10 @@ Zombi, bandido, guardia corrompido, penitente y desollado llevan `mon1` en su di
 murciélago gigante sale de `murcielagoB` (bestias.ts, sin registrar). Los diseños de antes en `disenos_viejos_b.json`; `BANDERAS=__<id>Viejo`
 al hornear los vuelve a sacar idénticos. Fichas en `fichas/<id>.md`. Ver CLAUDE.md, "Monstruos del acto 1 en el B, primera tanda".
 
+Tanda 2 (18 dic 2026): sin rostro, sacerdote caído y necrófago llevan `mon2` (`mon2B` y `mon2Mat`); el lobo sombrío, la gárgola y el
+cangrejo de cripta salen de `loboB`, `gargolaB` y `cangrejoB` (bestias.ts, sin registrar, `bestiaB2Armado`) con luz fija (`LUZ_B2` en
+hornear_bestias.cjs). `BANDERAS=__<id>Viejo` los vuelve a sacar idénticos. Ver CLAUDE.md, "Monstruos del acto 1 en el B, segunda tanda".
+
 ## Lo flojo
 
 - El maniquí es más largo de piernas y más chico de cabeza que el cuerpo del motor (la cabeza va a 1,25 en los héroes y 1,12 en

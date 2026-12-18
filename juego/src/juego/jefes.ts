@@ -136,11 +136,13 @@ export interface KitJefe {
   /** Las brasas del techo de la Abadesa (desde la fase 2). */
   techo?: boolean;
   /** Lo que se abre en el medio de la sala desde la fase 2: el pozo de brasa (la Abadesa) o el ojo del sol (Khamer-Ul). */
-  pozo?: 'brasa' | 'sol' | 'tambor';
+  pozo?: 'brasa' | 'sol' | 'tambor' | 'herida';
   /** Lo propio del kit en cada cuadro (después de los hijos y las brasas del techo). */
   paso?: (j: Juego, m: Monstruo, e: Estado, dt: number) => void;
   /** Solo para el simulador (t3500): a dónde va el que esquiva cuando no hay nada que esquivar (los huevos de la Madre Ciénaga). */
   meta?: (j: Juego, m: Monstruo, e: Estado, h: Ent) => [number, number] | null;
+  /** Los colores propios de la transición de fase (las chispas del grito y el mensaje). Sin esto, las brasas naranjas de siempre. */
+  trans?: { colores: string[]; tipo?: string; msg?: string };
 }
 export interface Hijo {
   k: 'sombra' | 'charco' | 'acecho';
@@ -487,8 +489,10 @@ function empezarTransicion(j: Juego, m: Monstruo, e: Estado) {
   e.banner = { txt: f.banner ?? f.nombre, t: 0, dur: Math.max(2.4, f.dur + 0.4) };
   if (f.sonido) D!.sonar(j, f.sonido, m.x, m.y, 1);
   D!.efecto(j, 'grito_guerra', m.x, m.y, 0, 2.2); j.sacudida = Math.max(j.sacudida, 0.9);
-  D!.particulas(j, m.x, m.y, 24, 'brasa', '#ff8030', 2, 14);
-  D!.msg(j, f.banner ?? f.nombre, '#ff9a50');
+  const tc = e.k.trans;
+  if (tc) for (const col of tc.colores) D!.particulas(j, m.x, m.y, Math.ceil(24 / tc.colores.length), tc.tipo ?? 'brasa', col, 2, 14);
+  else D!.particulas(j, m.x, m.y, 24, 'brasa', '#ff8030', 2, 14);
+  D!.msg(j, f.banner ?? f.nombre, tc?.msg ?? '#ff9a50');
 }
 function terminarTransicion(j: Juego, m: Monstruo, e: Estado) {
   const f = e.trans!.f; e.trans = null; e.fase++; m.fase = e.fase; e.tFase = 0; e.hueco = 0.8; // (m.fase: el filo rojo de la furia y la barra del jefe la leen)
@@ -560,7 +564,7 @@ export function kitPaso(j: Juego, m: Monstruo, dt: number): boolean {
   if (!e.trans && !e.at && e.fase + 1 < e.k.fases.length && m.vida < m.vidaMax * e.k.fases[e.fase + 1]!.entra && e.tFase > 3) empezarTransicion(j, m, e);
   if (e.trans) {
     e.trans.t += dt; m.acc = 'especial' as any; if (m.t >= m.dur) m.t = 0; D!.girar(m, j.heroe.x - m.x, j.heroe.y - m.y, dt);
-    if (R() < dt * 16) D!.particulas(j, m.x + entre(-1, 1), m.y + entre(-1, 1), 1, 'brasa', '#ff8030', 0.8, 20);
+    if (R() < dt * 16) { const tc = e.k.trans; D!.particulas(j, m.x + entre(-1, 1), m.y + entre(-1, 1), 1, tc?.tipo ?? 'brasa', tc ? tc.colores[Math.floor(R() * tc.colores.length)]! : '#ff8030', 0.8, 20); }
     if (e.trans.t >= e.trans.dur) terminarTransicion(j, m, e);
     return true;
   }

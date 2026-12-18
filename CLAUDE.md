@@ -29,6 +29,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Khamer-Ul con pelea propia** (rama `b3d-jefe2`, 18 dic 2026): el jefe del acto 2 sobre el molde de `jefes.ts`, con cuatro ataques, tres fases y su sombra suelta. Ver "Jefes con pelea propia: Khamer-Ul". Los textos nuevos (nombres, carteles y letreros) esperan que Rick los lea.
 - **La Madre Ciénaga con pelea propia** (rama `b3d-jefe3`, 18 dic 2026): el jefe del acto 3 sobre el mismo molde, de ritmo y de tirón: el tambor del Vientre en anillos, los huevos que se pisan, el barro y la nana que arrastra a su boca, en tres fases. Ver "Jefes con pelea propia: la Madre Ciénaga". Los textos nuevos esperan que Rick los lea.
 - **Hjaldur con pelea propia** (rama `b3d-jefe4`, 18 dic 2026): el jefe del acto 4 sobre el mismo molde, de piso: el aliento que congela, el hielo que resbala, el hachazo que se clava, su guardia y el hielo que se quiebra con lo que tenga encima, en tres fases. Ver "Jefes con pelea propia: Hjaldur". Los textos nuevos esperan que Rick los lea.
+- **Ozmaren con pelea propia** (rama `b3d-jefe5`, 18 dic 2026): el jefe del acto 5 sobre el mismo molde, de sed: la tierra del Corazón bebe al que se queda quieto (revienta y deja rescoldos), el aliento de la Herida que gira, el martillo de la fragua con sus grietas y la Sed que se bebe todos los rescoldos, en tres fases. Ver "Jefes con pelea propia: Ozmaren". Los textos nuevos esperan que Rick los lea.
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
@@ -6576,6 +6577,88 @@ a las maniobras de siempre (y `__jefesViejos` apaga todos los kits).
   - Los textos nuevos esperan que Rick los lea: los nombres de los ataques («El aliento de la montaña», «El hachazo del juramento», «Los
     que juraron», «El hielo se quiebra»), los carteles «El rey se levanta», «El invierno entra al salón», «Ya no tiene frío» y los
     letreros «Resbala», «¡El hacha se clava!» y «¡Se arrodilla!».
+
+## Jefes con pelea propia: Ozmaren (18 dic 2026, rama `b3d-jefe5`)
+
+El quinto jefe de acto sobre el molde de la Abadesa: Ozmaren, la Sed que Arde (acto 5, `a5_santuario2`, el Corazón de la Brasa, nivel 44;
+el id es `senor_demonio`). Por canon Vesperio muere en la Fragua (`heraldo`, un encargo), pero el jefe que cierra el acto es Ozmaren: la
+primera brasa, la sed del dios, que los hermanos partieron en cinco sellos y que ahora está entera otra vez («Llevas mi ceniza en la piel.
+Ven, vuelve a mí»). Al morir sigue la revelación y la elección de siempre (`main.ts`, no se tocó). Su pelea es de **sed**: la tierra bebe al
+que se queda quieto. No es esconderse (Khamer-Ul), cortar un canto (la Abadesa), caminar contra un tirón (la Madre) ni salir patinando del
+hielo (Hjaldur): es no quedarse, y cada sitio donde uno se quedó queda marcado. Nada se guarda en la partida. **`__ozmarenViejo`** lo
+devuelve a las maniobras de siempre (su aliento de 90°, el pecho abierto y los carceleros; `__jefesViejos` apaga todos los kits).
+
+- **Dónde**: `juego/src/juego/jefe_ozmaren.ts` (el kit, `KITS.senor_demonio`; lo importa mundo.ts en una línea) y
+  `juego/src/render/jefe_ozmaren_mundo.ts` (su dibujo y sus luces; `render/jefes_mundo.ts` lo llama en tres líneas, más la Herida como
+  `pozo: 'herida'` y el color de su llamada). En mundo.ts el aliento viejo de Ozmaren no sale si tiene kit (`!kitDe(m)`). En el molde
+  (`jefes.ts`) dos campos opcionales que no cambian a los otros cuatro: `pozo: 'herida'` y **`trans`** (`{ colores, tipo?, msg? }`: los
+  colores propios de la transición de fase, las chispas del grito y el mensaje; sin el campo, las brasas naranjas de siempre). Ozmaren los
+  usa en carmesí y brasa al blanco; Hjaldur podría usarlos y no se tocó. Sonidos en `audio/sonido.ts` (síntesis, nadie los oyó):
+  `jefe_bebe`, `jefe_aliento_oz_aviso`, `jefe_aliento_oz`, `jefe_martillo_aviso`, `jefe_martillo`, `jefe_grieta`, `jefe_sed_aviso`,
+  `jefe_sed`, `jefe_sed_quema`, `jefe_fase_ozmaren`. No toca `src/engine/gotico/`: `__PINTOR__` no cambia.
+- **La tierra bebe** (la mecánica central, en el `paso` del kit; `__sedQuieta` la apaga para las pruebas): donde el héroe se queda, el
+  piso se calienta (7 s en la fase 1, 5,5 en la 2 y 4,5 en la 3 hasta llenarse). Para que pare hay que irse 1,7 casillas o más (el calor
+  se corre adonde está y baja mucho); bailar en el sitio no sirve. Se ve: tierra chamuscada bajo los pies, grietas que se encienden de rojo
+  a blanco, el borde claro desde la mitad y blanco que late al final, brasas que suben, y la primera vez «La tierra bebe». Lleno, revienta
+  en una columna de fuego de 1,5 casillas (13 %) y deja un **rescoldo** que quema poco al que lo pisa (1 % cada medio segundo) y se apaga a
+  los 8 s (12 en la fase 2). No corre en las transiciones, mientras la Sed bebe ni con el héroe lejos. Lo quieto (el piso caliente, los
+  rescoldos, la Herida, las venas y la boca de la Sed) va horneado por escalón y se pega.
+- **El kit** (los números en `KO`; vida x1,9, resistencia al fuego 75 a 35, sin escolta por oleadas, sin tope de daño):
+  - *El aliento de la Herida* (las tres fases): un cono de 6,4 casillas y 48° que sigue al héroe 0,5 s y se clava (1 s de aviso); después
+    el chorro dura 1,3 s (1,6 en la fase 3) y **gira detrás del héroe** a 0,75 rad/s (1,2 en la fase 3), más lento que el que corre de
+    costado. 4 % cada cuarto de segundo, unos 20 % si se lo come entero.
+  - *El martillo de la fragua* (las tres fases, si el héroe está cerca): el puño cae 1,4 casillas delante de él en un disco de 2,3 sin
+    seguir (1,15 s, borde blanco que late, la mitad de adelante del aro encima del cuerpo), 27 %, y medio segundo después corren tres
+    grietas (cinco en la fase 3) del golpe hacia adelante y en abanico, 11 %. Se esquiva de costado (por detrás está él). Queda 1,2 s
+    vulnerable x1,4 con «¡El puño queda en la roca!».
+  - *Los carceleros* (fases 1 y 2): llama a un carcelero con el daño a la mitad, nunca más de dos cerca.
+  - *La Sed* (fases 2 y 3, cada 15 y 12 s): bebe 3,2 s con una barra carmesí sobre la cabeza. Pega en la boca alrededor de él (3
+    casillas), en **cada rescoldo** que quedó y en tres venas nuevas que se abren cerca del héroe (cuatro en la fase 3, nunca debajo de él:
+    hay sitio entre ellas), con hilos de brasa que corren de cada una hacia él, el borde blanco que late y flechas blancas a los pies del
+    héroe hacia el sitio a salvo más cercano. 38 %. Se bebe los rescoldos (el piso queda limpio) y lo deja 2,5 s de rodillas x1,5 con «¡La
+    sed lo quema!». Lo que más duele y lo que más avisa.
+- **Fases**: 1, «La Sed que Arde». Transición a 66 % (2,2 s): «La Herida se abre», la luz a 0,72 y se abre la Herida en el medio de la sala
+  (una raja larga, carne y brasa carmesí, no un pozo redondo), sale la Sed y la tierra bebe más rápido. Transición a 33 % (2,4 s): «El
+  corazón al blanco», la luz a 0,55, va 1,12 veces más rápido, la Herida pasa al blanco, el martillo saca cinco grietas, el aliento gira
+  más rápido y **los rescoldos ya no se apagan**: la sala se llena de los sitios donde uno se quedó hasta que la Sed se los bebe. Las
+  transiciones echan chispas carmesí y blancas (`trans` del kit), no las naranjas de siempre.
+- **Jerarquía de avisos**: la Sed 3,2 s con barra, borde blanco, hilos y flechas (38 %), el martillo 1,15 s con borde blanco (27 %), el
+  aliento 1 s sin borde blanco y un chorro del que uno sale (unos 20 % entero, 4 % por toque), la tierra que bebe 2 a 3 s con el borde
+  claro y medio segundo blanco (13 %), las grietas medio segundo (11 %), el rescoldo nada (1 %).
+- **Medidas t3500** (`JEFES=a5_santuario2`, 8 clases x 2 semillas, el jefe a su nivel; antes = `__ozmarenViejo`):
+  - Sin esquivar: mediana 65 a 60 s, razón entre clases 8,6 a 4,1, lo que avisa 37 a 83 % del daño, pociones 244 a 192, muertes 2 y 2
+    (una pelea cada una), vida mínima 0,19 a 0,29. Esquivando: mediana 84 a 62 s, razón 6,1 a 5,0, pociones 114 a 59, muertes 0 y 1 (el
+    alquimista, semilla 2), vida mínima 0,37 a 0,45. Las 64 peleas se ganan; antes 2 de 16 no llegaban a la fase 3, ahora todas.
+  - Golpe medio sin esquivar: la Sed 38 % (máximo 66), martillo 27 (44), grieta 11 (17), la tierra que bebe 13 (22), aliento 4 por toque
+    (20 por uso), rescoldo 1 (2). El que no esquiva revienta el piso 10 veces por pelea; el que esquiva 2,6, sale de 21 de 29 Sedes y no
+    come ningún martillo en 89.
+  - Por clase sin esquivar: templario 47 s, berserker 49, monje 52, druida 56, arcanista 74, alquimista 150, nigromante 154, cazadora 191.
+  - Los otros cuatro no cambiaron (las mismas 64 peleas contra una copia de `origin/movimiento` con `RAIZ=`; el simulador no repite):
+    Abadesa 78 y 79 s, 182 y 178 pociones; Khamer-Ul 83 y 82 s, 180 y 177; la Madre 83 y 83 s, 159 y 158; Hjaldur 71 y 69 s, 116 y 120.
+- **Pruebas**: `t3550_ozmaren.cjs [pc|movil]` (en su sala, en tiempo real: cada ataque en su fase, la tierra bebe al que se queda quieto 10 s
+  y deja rescoldo y no al que camina, las dos transiciones, la Herida abierta, la Sed pega al que se queda en una vena y no al que sale
+  caminando con `caminarA` del juego, lo deja de rodillas y se bebe los rescoldos, en la fase 3 el rescoldo no se apaga y el martillo trae
+  cinco grietas, y que muera sin errores; `BANDERAS=__ozmarenViejo` el de antes: sin kit, pelea, cambia de fase a su modo y muere).
+  `t3551_ozmaren_fotos.cjs <etiqueta> [escenas] [pc|movil]` (cuadro a cuadro: aliento, aliento3, martillo, martillo3, carceleros, sed,
+  sed3, bebe, fase2, fase3) y las láminas con `DIR=/tmp/requiem-pruebas/b3d/jefe5/frames ATAQUES=aliento,aliento3,martillo,martillo3,carceleros,sed,sed3
+  FASES=bebe,fase2,fase3 python3 juego/herramientas/t3510_lamina.py <etiqueta> <salida>`. Láminas en `/tmp/requiem-pruebas/b3d/jefe5/laminas_pc`
+  y `laminas_movil`. `t3552_ozmaren_costo.cjs [pc|movil]`: lo que cuesta su dibujo por cuadro (ms de JS, mediana): la Sed con doce
+  rescoldos 1,4 en pc y 0,8 en el teléfono (antes de hornear las venas y la boca, 7,9), el chorro 1,5 y 1,3, el martillo 0,7 y 0,6, quieto
+  0,4 y 0,3.
+- **Flojo, dicho**:
+  - La cola larga del simulador sigue: la cazadora (191 s), el nigromante (154) y el alquimista (150) tardan tres a cuatro veces lo del
+    templario. Antes era 8,6. Sin tope, como los otros tres.
+  - Las de tiro esquivando tardan más que sin esquivar (la cazadora 209 contra 191): la tierra que bebe las hace moverse cada pocos
+    segundos y el simulador deja de tirar mientras camina. A propósito (es la mecánica), pero pesa más en las de tiro que en las de cerca.
+  - El piso de su sala es lava naranja con hexágonos: lo que avisa va en oscuro con bordes claros para leerse (el carmesí solo se perdía).
+    El piso caliente queda medio tapado por el cuerpo del héroe: se lee el borde, no el centro.
+  - La Herida, a la escala del juego, se lee como una raja larga y roja (de lejos puede parecer una lanza tirada en el piso).
+  - Las grietas del martillo se ven medio segundo y las tapa el humo del golpe.
+  - Lo que se pinta (el piso caliente, los rescoldos, la Herida, el cono, las venas, la boca, las grietas) es pixel a mano, no piezas
+    horneadas del motor. Nada se oyó (diez sonidos de síntesis) ni se jugó con las manos: simulador y capturas.
+  - Los textos nuevos esperan que Rick los lea: los nombres de los ataques («El aliento de la Herida», «El martillo de la fragua», «Los
+    carceleros», «La Sed»), los carteles «La Sed que Arde», «La Herida se abre», «El corazón al blanco» y los letreros «La tierra bebe»,
+    «¡El puño queda en la roca!» y «¡La sed lo quema!».
 
 ## Poderes de otro nivel (13 dic 2026, rama `fase3b-poderes`)
 

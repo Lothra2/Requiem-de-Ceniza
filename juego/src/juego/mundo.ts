@@ -64,10 +64,11 @@ import { gastoAguante, puedeCorrer } from './aguante';
 import { depsMovVivo, tiroReacomoda, tiroCostado, tiroTopa, topando, puntoFlanco, cobardeHuye, separarDe, movVivo, sustoDespertar, alertaVoz, puntoAbanico } from './mov_vivo'; // (movimiento vivo, 11 dic 2026: `__movVivoViejo`)
 import { depsFirmas, firmaAntes, firmaRecibe, firmaInvulnerable, firmaMuere, ardienteAviso, firmaHeroe, costeMas, firmaOn } from './firmas'; // (monstruos con firma y mods que se leen, 13 dic 2026: `__firmasViejas`)
 import { depsFamilias, familiaAntes, familiaPelea, familiaHeroe, frenoAgarre, agarrar, rearmar, rematarHuesos, sinPremio, brutoRompe, brutoEmpuja } from './familias'; // (familias con firma, 11 dic 2026: `__familiasViejas`)
-import { depsJefes, kitPaso, kitDecide, kitVidaK, kitVul, kitTope, kitInterrumpe } from './jefes'; // (jefes con pelea propia, 13 dic 2026: `__jefesViejos`, `__abadesaVieja`)
+import { depsJefes, kitPaso, kitDecide, kitVidaK, kitVul, kitTope, kitInterrumpe, kitDe } from './jefes'; // (jefes con pelea propia, 13 dic 2026: `__jefesViejos`, `__abadesaVieja`)
 import './jefe_madre'; // (la Madre Ciénaga con pelea propia, 18 dic 2026: `__madreVieja`)
 import './jefe_khamer'; // (Khamer-Ul con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__khamerViejo`)
 import './jefe_hjaldur'; // (Hjaldur con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__hjaldurViejo`)
+import './jefe_ozmaren'; // (Ozmaren con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__ozmarenViejo`)
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
@@ -2629,7 +2630,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   }
   // el aliento: Ozmaren lo alterna con las saetas del pecho (más seguido con furia); el demonio alado, chico y flojo
   const ALC = ALIENTO[m.def.id];
-  if (ALC && !m.dueno && !(m as any).nucleoT && dh < ALC.alcance + 1.5) {
+  if (ALC && !m.dueno && !(m as any).nucleoT && dh < ALC.alcance + 1.5 && !kitDe(m)) { // (el jefe con kit trae su propio aliento: jefe_ozmaren.ts)
     const o = m as any; o.alientoCd = (o.alientoCd ?? ALC.cd * 0.6) - dt;
     if (o.alientoCd <= 0 && ((o.nucleoCd ?? 99) > 2.5)) {
       o.alientoCd = ALC.cd * (m.fase >= 2 ? 0.65 : 1);

@@ -341,7 +341,7 @@ const REVERB_EXTRA: Record<string, number> = {
   campana: 0.55, trueno: 0.4, muerte_heroe: 0.5, santuario: 0.5, mision: 0.4, rugido_jefe: 0.35,
   portal: 0.35, nivel: 0.35, objeto_unico: 0.35, invocar: 0.3, sombra: 0.3, luz: 0.3, nova: 0.2,
   explosion: 0.2, susurro: 0.6, teletransporte: 0.3, chillido: 0.25, forma_lobo: 0.15, forma_oso: 0.25, forma_hombre: 0.2, festin: 0.15,
-  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3, jefe_hora: 0.45, jefe_fase_rey: 0.5, jefe_hora_cae: 0.4, jefe_nana: 0.4, jefe_fase_madre: 0.45, jefe_tambor: 0.3, jefe_fase_hjaldur: 0.5, jefe_quiebre: 0.4, jefe_quiebre_aviso: 0.35, jefe_hachazo: 0.3,
+  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3, jefe_hora: 0.45, jefe_fase_rey: 0.5, jefe_hora_cae: 0.4, jefe_nana: 0.4, jefe_fase_madre: 0.45, jefe_tambor: 0.3, jefe_fase_hjaldur: 0.5, jefe_quiebre: 0.4, jefe_fase_ozmaren: 0.5, jefe_sed: 0.45, jefe_sed_aviso: 0.35, jefe_martillo: 0.3, jefe_quiebre_aviso: 0.35, jefe_hachazo: 0.3,
 };
 
 function hayHueco(): boolean {
@@ -849,6 +849,41 @@ const EFECTOS: Record<string, Fx> = {
     voz(o, t, 1.9, [[0, 73 * p], [0.3, 87 * p], [1.6, 87 * p], [1.9, 65 * p]], 'u', 0.22, { dist: 1.4, vib: 2.5, ruido: 0.2, ataque: 0.25, esc: 1.3 });
     { const g = gan(0, o); env(g.gain, t + 0.2, 0.6, 0.45, 1.2); ruido(t + 0.2, t + 2.3, filt('bandpass', 1100 * p, 0.5, g), ROSA); }
     for (let i = 0; i < 6; i++) crujido(o, t + 0.6 + i * 0.25, 0.2, al(2000, 4400) * p, 0.06);
+    return 2.4;
+  },
+  // ---------------- Ozmaren, la Sed que Arde (jefe_ozmaren.ts): la tierra que bebe, el aliento, el martillo, la Sed
+  /** El piso que revienta bajo el que se quedó: un trago hondo de la tierra, el fuego que sube en columna y la piedra que salta. */
+  jefe_bebe(o, t, p) { golpeSordo(o, t, 120 * p, 38 * p, 0.85, 0.4); { const g = gan(0, o); env(g.gain, t, 0.03, 0.5, 0.7); ruido(t, t + 0.9, filt('bandpass', 900 * p, 0.6, g), ROSA); } crujido(o, t + 0.02, 0.25, 2400 * p, 0.12); return 1.0; },
+  /** El aliento que se junta: el pecho de brasa que toma aire (ruido que sube) y el fuego que ruge adentro. */
+  jefe_aliento_oz_aviso(o, t, p) {
+    { const g = gan(0, o); env(g.gain, t, 0.7, 0.5, 0.3); ruido(t, t + 1.0, filt('bandpass', 520 * p, 1.0, g), MARRON); }
+    voz(o, t + 0.05, 0.95, [[0, 62 * p], [0.95, 78 * p]], 'a', 0.12, { dist: 2.4, vib: 2, ruido: 0.6, ataque: 0.5, esc: 1.3 });
+    return 1.0;
+  },
+  /** El chorro de la Herida: un rugido de fuego ancho que dura lo que el chorro. */
+  jefe_aliento_oz(o, t, p) { { const g = gan(0, o); env(g.gain, t, 0.05, 0.55, 1.2); ruido(t, t + 1.5, filt('lowpass', 1500 * p, 0.6, g), ROSA); } voz(o, t, 1.3, [[0, 70 * p], [1.3, 58 * p]], 'o', 0.12, { dist: 2.6, vib: 3, ruido: 0.7, ataque: 0.05, esc: 1.3 }); return 1.5; },
+  /** El puño que sube: el gruñido y la brasa que chisporrotea en los nudillos. */
+  jefe_martillo_aviso(o, t, p) { voz(o, t, 1.0, [[0, 82 * p], [1.0, 110 * p]], 'a', 0.16, { dist: 2.2, vib: 3, ruido: 0.5, ataque: 0.25, esc: 1.25 }); crujido(o, t + 0.3, 0.6, 3000 * p, 0.05); return 1.15; },
+  /** El puño que cae sobre la roca: un golpe de yunque hondo y metálico. */
+  jefe_martillo(o, t, p) { golpeSordo(o, t, 100 * p, 34 * p, 1.0, 0.5); golpeMetalico(o, t + 0.01, 210 * p, 0.14, 1.1); crujido(o, t, 0.2, 3400 * p, 0.12); return 1.1; },
+  /** Las grietas que corren: la roca que se raja de un tirón y el fuego que sale de abajo. */
+  jefe_grieta(o, t, p) { crujido(o, t, 0.4, 1800 * p, 0.18); { const g = gan(0, o); env(g.gain, t + 0.05, 0.05, 0.35, 0.5); ruido(t + 0.05, t + 0.7, filt('bandpass', 700 * p, 0.7, g), ROSA); } return 0.8; },
+  /** La Sed que se arma: un trago larguísimo (ruido que baja por una garganta enorme), el latido de la brasa y un zumbido que sube. */
+  jefe_sed_aviso(o, t, p) {
+    { const g = gan(0, o); env(g.gain, t, 2.6, 0.4, 0.4); const f = filt('bandpass', 1400 * p, 1.0, g); f.frequency.linearRampToValueAtTime(260 * p, t + 3.0); ruido(t, t + 3.2, f, ROSA); }
+    for (let i = 0; i < 6; i++) golpeSordo(o, t + 0.3 + i * 0.5, 70 * p, 30 * p, 0.35 + i * 0.07, 0.3);
+    { const g = gan(0, o); env(g.gain, t, 2.6, 0.25, 0.3); const os = osc('sawtooth', 46 * p, t, t + 3.2, filt('lowpass', 260 * p, 0.8, g)); os.frequency.linearRampToValueAtTime(70 * p, t + 3.0); }
+    return 3.2;
+  },
+  /** La Sed que revienta: todo el piso que se abre de una vez. */
+  jefe_sed(o, t, p) { golpeSordo(o, t, 150 * p, 30 * p, 1.0, 0.6); { const g = gan(0, o); env(g.gain, t, 0.02, 0.7, 1.4); ruido(t, t + 1.6, filt('lowpass', 1800 * p, 0.5, g), ROSA); } crujido(o, t, 0.5, 2600 * p, 0.2); return 1.6; },
+  /** De rodillas: tos de humo y un bramido que se apaga. */
+  jefe_sed_quema(o, t, p) { for (let i = 0; i < 3; i++) voz(o, t + i * 0.24, 0.18, [[0, 130 * p], [0.18, 98 * p]], 'a', 0.13, { dist: 2.2, ruido: 0.8, ataque: 0.01, esc: 1.2 }); voz(o, t + 0.8, 0.9, [[0, 98 * p], [0.9, 62 * p]], 'o', 0.12, { dist: 2, vib: 4, ruido: 0.5, ataque: 0.05, esc: 1.25 }); return 1.8; },
+  /** Cambio de fase de Ozmaren: el corazón de brasa que late fuerte tres veces, la Herida que se abre (roca que se raja) y su bramido. */
+  jefe_fase_ozmaren(o, t, p) {
+    for (let i = 0; i < 3; i++) { golpeSordo(o, t + i * 0.42, 62 * p, 26 * p, 0.9, 0.35); golpeSordo(o, t + i * 0.42 + 0.14, 54 * p, 24 * p, 0.6, 0.3); }
+    voz(o, t + 0.3, 1.8, [[0, 58 * p], [0.6, 87 * p], [1.8, 52 * p]], 'o', 0.24, { dist: 2.6, vib: 3, ruido: 0.5, ataque: 0.15, esc: 1.35 });
+    for (let i = 0; i < 5; i++) crujido(o, t + 0.5 + i * 0.3, 0.25, al(1200, 2600) * p, 0.08);
     return 2.4;
   },
   // ---------------- el Libro de Odrán (síntesis, sin archivos)

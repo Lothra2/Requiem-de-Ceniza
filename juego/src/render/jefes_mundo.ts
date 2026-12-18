@@ -9,6 +9,7 @@ import { ctx as ctxUI, W as WUI } from '../nucleo/lienzo';
 import { textoGotico } from '../ui/texto_gotico';
 import { itemsMadre, lucesMadre, tamborSala, charcoBarro, veloNana } from './jefe_madre_mundo';
 import { itemsHjaldur, lucesHjaldur } from './jefe_hjaldur_mundo';
+import { itemsOzmaren, lucesOzmaren, heridaSala } from './jefe_ozmaren_mundo';
 
 type AP = (x: number, y: number) => [number, number];
 interface Item { prof: number; draw: () => void }
@@ -76,6 +77,8 @@ const COLORES: Record<string, { aro: string; relleno: string; runa: string }> = 
   cetro: { aro: '#ffd060', relleno: '#ffb030', runa: '#fff6d0' },
   // Hjaldur (jefe_hjaldur.ts): el que llama a su guardia de hielo
   llamada_hielo: { aro: '#a8d8ff', relleno: '#2a4a70', runa: '#e8f6ff' },
+  // Ozmaren (jefe_ozmaren.ts): el que llama a un carcelero desde la Herida
+  llamada_herida: { aro: '#ff4a5a', relleno: '#6a0c14', runa: '#ffd0c0' },
 };
 
 /** Un sello (disco) de un ataque: aro doble con runas, relleno que crece y, si pega fuerte, el borde blanco que late al final. */
@@ -148,7 +151,7 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
     const e = estadoDe(m); if (!e || m.muerto) continue;
     const suelo = -1e6 + m.x + m.y;
     // ---- el pozo que se abre en el medio de la sala
-    if (e.pozoK > 0) out.push({ prof: suelo - 0.5, draw: () => (e.k.pozo === 'sol' ? ojoSol(c, aP, e, t) : e.k.pozo === 'tambor' ? tamborSala(c, aP, e, t) : pozo(c, aP, e, t)) });
+    if (e.pozoK > 0) out.push({ prof: suelo - 0.5, draw: () => (e.k.pozo === 'sol' ? ojoSol(c, aP, e, t) : e.k.pozo === 'tambor' ? tamborSala(c, aP, e, t) : e.k.pozo === 'herida' ? heridaSala(c, aP, e, t) : pozo(c, aP, e, t)) });
     // ---- los sellos del ataque que avisa
     const a = e.at;
     if (a && a.fase !== 'ir' && a.fase !== 'recupera' || (a && a.fase === 'recupera' && !a.d.cortado)) {
@@ -188,6 +191,8 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
     if (e.k.id === 'madre_cienaga') itemsMadre(c, j, aP, t, m, e, out);
     // ---- lo propio de Hjaldur (render/jefe_hjaldur_mundo.ts): el hielo del piso, el aliento, el hachazo y el quiebre
     if (e.k.id === 'rey_escarcha') itemsHjaldur(c, j, aP, t, m, e, out);
+    // ---- lo propio de Ozmaren (render/jefe_ozmaren_mundo.ts): el piso que bebe, los rescoldos, el aliento, el martillo y la Sed
+    if (e.k.id === 'senor_demonio') itemsOzmaren(c, j, aP, t, m, e, out);
     // ---- el humo del incensario
     for (const hu of e.humos) out.push({ prof: hu.x + hu.y + 0.9, draw: () => humo(c, aP, hu, t) });
     // ---- lo que va sobre el cuerpo: la barra del canto, la brasa en las manos, la marca de vulnerable
@@ -383,7 +388,7 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
   if (G.__avisosViejos) return L;
   const m = (j as any).kitM as Monstruo | undefined; if (!m || m.muerto || !j.monstruos.includes(m)) return L;
   const e = estadoDe(m); if (!e) return L;
-  if (e.pozoK > 0.05) { const [x, y] = aP(e.pozo[0], e.pozo[1]), sol = e.k.pozo === 'sol'; L.push({ id: 'pozoJefe', x, y, h: 10, r: 230 * e.pozoK, c: sol ? (e.fase >= 2 ? [200, 90, 40] : [255, 210, 110]) : e.k.pozo === 'tambor' ? (e.fase >= 2 ? [210, 60, 40] : [220, 150, 80]) : [255, 90, 30], k: (0.55 + 0.12 * Math.sin(t * 2.6)) * e.pozoK * (sol && e.fase >= 2 ? 0.6 : 1), sinSombra: true }); }
+  if (e.pozoK > 0.05) { const [x, y] = aP(e.pozo[0], e.pozo[1]), sol = e.k.pozo === 'sol'; L.push({ id: 'pozoJefe', x, y, h: 10, r: 230 * e.pozoK, c: sol ? (e.fase >= 2 ? [200, 90, 40] : [255, 210, 110]) : e.k.pozo === 'tambor' ? (e.fase >= 2 ? [210, 60, 40] : [220, 150, 80]) : e.k.pozo === 'herida' ? (e.d.blanco ? [255, 120, 90] : [230, 40, 50]) : [255, 90, 30], k: (0.55 + 0.12 * Math.sin(t * 2.6)) * e.pozoK * (sol && e.fase >= 2 ? 0.6 : 1), sinSombra: true }); }
   if (e.manto > 0) { const [x, y] = aP(m.x, m.y); L.push({ id: 'manto', x, y: y - 40, h: 40, r: 130, c: [255, 140, 40], k: 0.7, sinSombra: true }); }
   if (e.brasa) { const [x, y] = aP(m.x, m.y); L.push({ id: 'brasaJefe', x: x + 12, y: y - 34, h: 40, r: 150, c: [255, 150, 50], k: 0.8 + 0.15 * Math.sin(t * 7), sinSombra: true }); }
   const a = e.at;
@@ -400,7 +405,7 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
         const [x, y] = aP(mk.x, mk.y); L.push({ id: 'refugio' + mk.x.toFixed(1) + mk.y.toFixed(1), x, y, h: 10, r: 80, c: [150, 200, 255], k: 0.55, sinSombra: true });
       } else if (mk.f === 'disco' && mk.est !== 'nova') {
         if (a.fase === 'aviso' && a.t < mk.ini) continue;
-        const col: [number, number, number] = mk.est === 'incienso' ? [235, 220, 185] : mk.est === 'llamada_hielo' ? [150, 200, 255] : mk.est === 'llamada' || mk.est === 'robada' ? [170, 110, 255] : mk.est === 'sombra' ? [255, 110, 40] : [255, 140, 50];
+        const col: [number, number, number] = mk.est === 'incienso' ? [235, 220, 185] : mk.est === 'llamada_hielo' ? [150, 200, 255] : mk.est === 'llamada_herida' ? [255, 60, 70] : mk.est === 'llamada' || mk.est === 'robada' ? [170, 110, 255] : mk.est === 'sombra' ? [255, 110, 40] : [255, 140, 50];
         const [x, y] = aP(mk.x, mk.y); L.push({ id: 'sello' + mk.est + mk.x.toFixed(1) + mk.y.toFixed(1), x, y, h: 6, r: mk.r * 30 + 40, c: col, k: 0.35 + 0.5 * (a.fase === 'aviso' ? prog : 1), sinSombra: true });
       } else if (mk.est === 'nova') {
         const [x, y] = aP(mk.x, mk.y); L.push({ id: 'nova', x, y, h: 30, r: 420, c: [255, 70, 30], k: a.fase === 'accion' ? 0.18 * (1 - Math.min(1, a.t / a.accion)) : 0.15 + 0.3 * k, sinSombra: true });
@@ -419,5 +424,6 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
   }
   if (e.k.id === 'madre_cienaga') lucesMadre(j, aP, t, m, e, L);
   if (e.k.id === 'rey_escarcha') lucesHjaldur(j, aP, t, m, e, L);
+  if (e.k.id === 'senor_demonio') lucesOzmaren(j, aP, t, m, e, L);
   return L;
 }

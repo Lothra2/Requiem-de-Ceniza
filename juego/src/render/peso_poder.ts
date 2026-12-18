@@ -103,6 +103,7 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
   (globalThis as any).__tinteMonje?.(j, h.habActual, col); // (el monje: el color de sus poderes más hondo, render/monje.ts)
   (globalThis as any).__tinteDruida?.(j, h.habActual, col); // (el druida: el color de sus poderes más hondo, render/druida.ts)
   (globalThis as any).__tinteAlquimista?.(j, h.habActual, col); // (el alquimista: el color de sus poderes más hondo, render/alquimista.ts)
+  const t7 = (globalThis as any).__tinte7?.(h.habActual) as [number, number, number] | undefined; if (t7) { col[0] = t7[0]; col[1] = t7[1]; col[2] = t7[2]; } // (18 dic: los siete de render/poderes7.ts, su color hondo; la vértebra y la coraza traían casi blanco)
   // (lo que pesa: el del poder, más lo que luce el arma; el golpe común solo con lo del arma)
   const la = lujoArma(j)?.k ?? 0, w = lujo ? 0.35 + 0.6 * lujo.k : pesoHab(h.habActual) + (lanza ? 0 : 0.5 * la);
   const u = e.dur > 0 ? Math.min(1, e.t / e.dur) : 1, g = e.dur > 0 ? Math.max(0.05, Math.min(0.95, e.golpeEn / e.dur)) : 0.5;
@@ -114,7 +115,7 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
       const s = id * 0.013 + i * 7.31, a = azar(s) * Math.PI * 2, f = (x * (1.4 + azar(s + 1)) + azar(s + 2)) % 1, r = (1 - f) * (14 + 10 * w) * esc;
       const ax = Math.round(mx + Math.cos(a) * r), ay = Math.round(my + Math.sin(a) * r * 0.75), al = 0.35 + 0.6 * f;
       ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${al})`; ctx.fillRect(ax, ay, P, P);
-      if (f > 0.6 && !(arcaC && !(globalThis as any).__arcanistaVieja2)) { ctx.fillStyle = `rgba(255,250,235,${al * 0.7})`; ctx.fillRect(ax, ay, 1, 1); }
+      if (f > 0.6 && !t7 && !(arcaC && !(globalThis as any).__arcanistaVieja2)) { ctx.fillStyle = `rgba(255,250,235,${al * 0.7})`; ctx.fillRect(ax, ay, 1, 1); }
     }
     // el núcleo que se aprieta en la mano
     const rr = Math.round((1.5 + 3 * w * x ** 1.5) * esc);
@@ -122,9 +123,9 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
     if (lanza) { const H = rr * 2 + Math.round(2 * esc), al = (0.12 + 0.18 * x) * (0.8 + 0.2 * Math.sin(j.t * 40));
       for (let k = -H; k <= H; k++) { const ww = H - Math.abs(k); ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${al})`; ctx.fillRect(Math.round(mx) - ww, Math.round(my) + Math.round(k * 0.8), ww * 2 + 1, 1); } }
     // (la arcanista: el centro del color de su elemento aclarado, no blanco: sus cargas de rayo y escarcha dejaban la mano en blanco)
-    const cb = j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja ? `${(col[0] + 200) >> 1},${(col[1] + 200) >> 1},${(col[2] + 200) >> 1}` : '255,248,230';
+    const cb = t7 ? `${(col[0] + 150) >> 1},${(col[1] + 150) >> 1},${(col[2] + 150) >> 1}` : j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja ? `${(col[0] + 200) >> 1},${(col[1] + 200) >> 1},${(col[2] + 200) >> 1}` : '255,248,230';
     // (segunda pasada de la arcanista: el núcleo tapa en vez de sumarse; sumado sobre el halo y la luz quedaba blanco en la mano)
-    const tapaA = j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja && !(globalThis as any).__arcanistaVieja2; if (tapaA) ctx.globalCompositeOperation = 'source-over';
+    const tapaA = !!t7 || (j.heroe.d.clase === 'arcanista' && !(globalThis as any).__arcanistaVieja && !(globalThis as any).__arcanistaVieja2); if (tapaA) ctx.globalCompositeOperation = 'source-over';
     if ((globalThis as any).__tinteBerserker?.(j, h.habActual, null)) ctx.globalCompositeOperation = 'source-over'; // (render/berserker.ts: el núcleo tapa)
     if ((globalThis as any).__tinteCazadora?.(j, h.habActual, null)) ctx.globalCompositeOperation = 'source-over'; // (render/cazadora.ts: el núcleo tapa)
     if ((globalThis as any).__tinteMonje?.(j, h.habActual, null)) ctx.globalCompositeOperation = 'source-over'; // (render/monje.ts: el núcleo tapa)

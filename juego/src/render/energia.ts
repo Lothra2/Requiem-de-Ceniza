@@ -130,13 +130,14 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     const q6 = !(window as any).__blancoQuinta && !vj, el6 = (hb as any)?.elem, cAn: RGB = q6 && el6 === 'rayo' ? [70, 100, 255] : q6 && el6 === 'luz' ? [190, 120, 30] : cHab;
     if (oscuro > 0.2) { pantalla = vj ? 0.2 : 0.13; pantallaC = cHab; j.sacudida = Math.max(j.sacudida, 0.55); (j as any).congela = Math.max((j as any).congela ?? 0, 0.07);
       if (!f3) for (const [r1, d, t0] of [[4.2, 0.6, 0], [6.5, 0.85, -0.08], [9, 1.1, -0.18]] as [number, number, number][]) anillos.push({ x: h.x, y: h.y, t: t0, d, r0: 0.4, r1, c: cAn, g: 3.2, a: vj ? 0.8 : 0.42 });
-      flashes.push({ x: h.x, y: h.y, z: 40, t: 0, d: 0.3, r: 105, c: cAn, a: vj ? 0.5 : 0.32, tras: true, hondo: q6 }); /* la definitiva deslumbra un instante detrás del héroe (cuarta pasada: encima lo lavaba a blanco de día) */ estallar(h.x, h.y, 20, cAn, 2.2, true, 1, q6); }
+      flashes.push({ x: h.x, y: h.y, z: 40, t: 0, d: 0.3, r: 105, c: cAn, a: vj ? 0.5 : 0.32, tras: true, hondo: q6 }); /* la definitiva deslumbra un instante detrás del héroe (cuarta pasada: encima lo lavaba a blanco de día) */ if (!(globalThis as any).__vivo7?.(h.habActual)) estallar(h.x, h.y, 20, cAn, 2.2, true, 1, q6); } // (18 dic: el Sol negro de render/poderes7.ts no lleva los dos aros naranjas a los pies)
     // (quinta pasada: el de la definitiva también va detrás del cuerpo; delante lavaba al héroe a blanco de noche)
     const gp = h.acc === 'atacar' && !vj; // (el golpe de un poder: el fogonazo del héroe a menos de la mitad y detrás)
     const def6 = oscuro > 0.2 && q6; // (la definitiva: el fogonazo chico y el anillo del pie también del color hondo)
     // (el peso de los poderes: el fogonazo propio va en la mano de verdad, render/peso_poder.ts; el del pecho queda detrás y a media fuerza)
     const pm = !pesoPlano();
     flashes.push({ x: h.x, y: h.y, z: 34, t: 0, d: 0.14, r: 26, c: def6 ? cAn : cHab, a: (gp ? 0.2 : 0.45) * (pm ? 0.5 : 1), tras: (oscuro > 0.2 || gp || pm) && !vj, hondo: def6 });
+    if ((globalThis as any).__vivo7?.(h.habActual)) flashes[flashes.length - 1].a *= 0.35; // (18 dic: los siete de render/poderes7.ts traen lo suyo al soltar; el fogonazo blanco del pecho a un tercio)
     if (!f3) anillos.push({ x: h.x, y: h.y, t: 0, d: 0.3, r0: 0.3, r1: 1.7, c: def6 ? cAn : cHab, g: 2.2, a: 0.6 });
     for (let i = 0; i < (E.tactil ? 5 : 9); i++) { const a = R() * Math.PI * 2, v = 1.5 + R() * 2.5; chispas.push({ x: h.x, y: h.y, z: 30 + R() * 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 40 + R() * 90, t: 0, d: 0.35 + R() * 0.3, c: cHab, s: 2, reb: 0 }); }
     if ((globalThis as any).__colorConjuroCazadora?.(j, h.habActual)) { if (!f3) anillos[anillos.length - 1].a *= 0.3; flashes[flashes.length - 1].a *= 0.5; chispas.splice(chispas.length - (E.tactil ? 5 : 9) + 3); } // (la cazadora: sumados sobre la arena y el acero el anillo del pie y las chispas del pecho quedaban blancos, render/cazadora.ts)

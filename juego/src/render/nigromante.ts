@@ -315,7 +315,7 @@ function seguir0(j: Juego, dt: number) {
     tAlmaCad -= dt; if (tAlmaCad <= 0) { tAlmaCad = E.tactil ? 0.9 : 0.45; const cs = (j.monstruos as any[]).filter((m) => cadaverUsable(m) && Math.hypot(m.x - h.x, m.y - h.y) < 13); if (cs.length) { const c = cs[Math.floor(R() * cs.length)]; almas(c.x + rnd(-0.2, 0.2), c.y + rnd(-0.2, 0.2), 4, 1); } }
   }
   // lo que vuela: la pica suelta polvo de hueso, las vértebras su estela de almas
-  for (const p of j.proyectiles as any[]) { if (!proyNigromante(p)) continue; const id = p.hab?.id ?? 'lanza_hueso';
+  for (const p of j.proyectiles as any[]) { if (!proyNigromante(p)) continue; const id = p.hab?.id ?? 'lanza_hueso'; if ((globalThis as any).__vivo7?.(id)) continue; // (las vértebras: render/poderes7.ts)
     if (R() < (id === 'espiral_huesos' ? 0.9 : 0.5) * KT() && pzs.length < topePz()) pzs.push({ x: p.x + rnd(-0.08, 0.08), y: p.y + rnd(-0.08, 0.08), z: (p.z ?? 30) + (modoB() ? 10 : 0), vx: -p.vx * 0.04, vy: -p.vy * 0.04, vz: id === 'espiral_huesos' ? rnd(4, 16) : rnd(-10, 10), t: 0, d: rnd(0.3, 0.55), c: id === 'espiral_huesos' ? (R() < 0.5 ? PAL.alma.c : PAL.alma.e) : C_HUESO[Math.floor(R() * 4)], s: 1, g: id === 'espiral_huesos' ? -20 : 200, alma: id === 'espiral_huesos' }); }
   for (let i = fxs.length - 1; i >= 0; i--) { const f = fxs[i]; f.t += dt; if (f.t > f.d) { if (f.k === 'jaula') romperJaula(f); fxs.splice(i, 1); continue; }
     if (f.k === 'jaula' && f.m && (f.m.muerto && f.t > 0.2 || (!(f.m.congelado > 0) && f.t > 0.5))) f.d = Math.min(f.d, f.t + 0.02);
@@ -610,7 +610,7 @@ export function lucesNigromante(j: Juego, aP: AP): { x: number; y: number; h: nu
     else if (f.k === 'geiser') out.push({ x: px, y: py, h: 30, r: 80, c: PAL.sangre.rgb, k: 0.4 * (1 - u) });
     else if (f.k === 'craneo' && (f.id === 'condena' || f.id === 'terror')) out.push({ x: px, y: py, h: f.z, r: 70, c: PAL.alma.rgb, k: 0.3 * (1 - u) });
   }
-  for (const p of j.proyectiles as any[]) { if (!proyNigromante(p) || p.hab?.id !== 'espiral_huesos') continue; const [px, py] = aP(p.x, p.y); out.push({ x: px, y: py, h: 30, r: 40, c: PAL.alma.rgb, k: 0.3 }); }
+  for (const p of j.proyectiles as any[]) { if (!proyNigromante(p) || p.hab?.id !== 'espiral_huesos' || (globalThis as any).__vivo7?.('espiral_huesos')) continue; const [px, py] = aP(p.x, p.y); out.push({ x: px, y: py, h: 30, r: 40, c: PAL.alma.rgb, k: 0.3 }); }
   return out.slice(0, 16);
 }
 // (para las pruebas: poner cosas sueltas a mano)

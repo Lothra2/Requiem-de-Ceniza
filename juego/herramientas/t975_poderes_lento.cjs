@@ -64,7 +64,7 @@ const fs = require('fs');
       await p.waitForFunction(([t]) => window.__juego().t - window.__t0 >= t, [PASO * (i + 1)], { timeout: 20000, polling: 5 }).catch(() => {});
       if (i === Math.floor(N * 0.45)) await p.evaluate(() => { const q = window.__pisar, m = (window.__ms ?? [])[0]; if (q && m) { m.x = q[0]; m.y = q[1]; } });
       if (process.env.FIN && i === Math.floor(N * 0.6)) await p.evaluate(() => { for (const b of Object.values(window.__juego().heroe.buffs)) if (b.t < 9000) b.t = 0.02; });
-      let cj = caja; if (process.env.SEGUIR !== '0') { const c = await p.evaluate(() => { const h = window.__juego().heroe; return window.__aPant(h.x, h.y); }); cj = { x: Math.max(0, Math.min(1280 - 400, Math.round(c[0] - 200))), y: Math.max(0, Math.min(720 - 260, Math.round(c[1] - 170))), width: 400, height: 260 }; } /* (la caja sigue al héroe: la cámara sube frente a los hitos) */
+      let cj = caja; if (process.env.SEGUIR !== '0') { const c = await p.evaluate(() => { const h = window.__juego().heroe; return window.__aPant(h.x, h.y); }); const CW = +(process.env.CAP_W || 400), CH = +(process.env.CAP_H || 260); cj = { x: Math.max(0, Math.min(1280 - CW, Math.round(c[0] - CW / 2))), y: Math.max(0, Math.min(720 - CH, Math.round(c[1] - CH * 0.65))), width: CW, height: CH }; } /* (CAP_W y CAP_H: una caja más grande para las áreas) */ /* (la caja sigue al héroe: la cámara sube frente a los hitos) */
       await p.screenshot({ path: `${D}/${id}_${String(i).padStart(2, '0')}.png`, clip: cj });
       datos.push(await p.evaluate(() => +(window.__juego().t - window.__t0).toFixed(2)));
     }

@@ -31,7 +31,7 @@ export const vivo3b = (id: string) => poderes3b() && (!APAGADOS.has(id) || !!W()
 // (tercera vuelta) lo genérico que tapaba estos poderes: el efecto horneado, su estallido de energia.ts (aro y fogonazo) y su luz
 // (los lavados rosa y morado, la neblina a los pies). Lo miran poderes_vivos.ts, energia.ts y luces.ts.
 const FUERA = new Set(['sol_negro', 'muro_fuego', 'armadura_hueso', 'armadura_escarcha', 'estocada', 'flecha_certera', 'virote_perforante', 'virote_lastre', 'rafaga_golpes', 'espiral_huesos']);
-export const fuera3b = (hab: string | undefined) => !!hab && FUERA.has(hab) && vivo3b(hab);
+export const fuera3b = (hab: string | undefined) => !!hab && ((FUERA.has(hab) && vivo3b(hab)) || !!(globalThis as any).__vivo7?.(hab)); // (18 dic: los siete de render/poderes7.ts tampoco llevan lo genérico)
 (globalThis as any).__fuera3b = fuera3b;
 /** Lo que nace cuando un área cae (el Sol negro al pegar, el Cerco) sale sin `hab`: se le pone el de su área para que lo de arriba lo vea. */
 export function etiquetar3b(j: Juego) {

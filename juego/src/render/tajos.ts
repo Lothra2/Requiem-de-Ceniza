@@ -135,7 +135,7 @@ export function tajoAplica(j: Juego): boolean { if (!tajosVivos()) return false;
 export function tajoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: any, q: Cuadro, px: number, py: number, esc: number, tiempo: number): boolean {
   if (!tajosVivos()) return false;
   const h = j.heroe, id = h.habActual, hb = HABS.get(id), fm = formaJ(j);
-  if ((id === 'estocada' && poderes3b()) || (id === 'rafaga_golpes' && vivo3b('rafaga_golpes'))) return true; // (13 dic, segunda vuelta: la estocada es una línea, render/poderes3b.ts)
+  if ((id === 'estocada' && poderes3b()) || (id === 'rafaga_golpes' && (vivo3b('rafaga_golpes') || (globalThis as any).__vivo7?.('rafaga_golpes')))) return true; // (13 dic, segunda vuelta: la estocada es una línea, render/poderes3b.ts)
   if (h.c.distancia && !fm && (id === 'ataque' || !hb)) return false;
   const est = (fm ? estiloTajoDe(id, j) : estiloTajo(id)) ?? (hb && (hb.tipo === 'golpe') ? T('arco', '#2c2e38', hb.color, '#ffffff', 1.35, 10) : null); if (!est) return false;
   let st = estados.get(e); if (!st) { st = { s: [], ult: '', atq: -1, hab: id }; estados.set(e, st); }

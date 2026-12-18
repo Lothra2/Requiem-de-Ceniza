@@ -393,14 +393,14 @@ function seguir0(j: Juego, dt: number) {
   }
   // las áreas: el Astro y el Sol negro donde caen; la Tormenta blanca suelta carámbanos; el Cerco de llamas, al nacer, quema su anillo
   for (const a of j.areas as any[]) {
-    if ((a.hab === 'meteoro' || a.hab === 'sol_negro') && a.caida && a.retraso <= 0 && !areasVistas.has(a)) { areasVistas.add(a); impactoAstro(a.x, a.y, a.hab === 'sol_negro'); }
+    if ((a.hab === 'meteoro' || a.hab === 'sol_negro') && a.caida && a.retraso <= 0 && !areasVistas.has(a) && !(a.hab === 'sol_negro' && (globalThis as any).__vivo7?.('sol_negro'))) { areasVistas.add(a); impactoAstro(a.x, a.y, a.hab === 'sol_negro'); }
     // (el cráter que queda ardiendo al terminar el área: con su alfa, y el del Sol negro en fuego negro; sumado lavaba al blanco a blanco)
     if ((a.hab === 'sol_negro' || ((a.hab === 'meteoro' || a.hab === 'muro_fuego') && (window as any).__fuegoTapa)) && !vieja2() && !a.tapaFuego) { a.tapaFuego = true; if (a.hab === 'sol_negro') { a.paletaFuego = 'sombra'; } } // (Rick: el fuego con su brillo se queda; `__fuegoTapa` lo pinta sin sumar)
     if (a.hab === 'ventisca' && a.retraso <= 0 && a.t < a.dur) {
       if (!areasVistas.has(a)) { areasVistas.add(a); fx({ k: 'escarcha', x: a.x, y: a.y, d: a.dur + 1.5, r: a.radio * 1.05, p: PAL.escarcha }); fx({ k: 'niebla', x: a.x, y: a.y, d: a.dur + 0.5, r: a.radio, p: PAL.escarcha }); }
       tVent -= dt; while (tVent <= 0) { tVent += E.tactil ? 0.16 : 0.08; const an = R() * 6.2832, rr = Math.sqrt(R()) * a.radio; fx({ k: 'cae', x: a.x + Math.cos(an) * rr, y: a.y + Math.sin(an) * rr, z: rnd(150, 200), vz: rnd(380, 480), d: 1.3, p: PAL.hielo, ang: rnd(-0.3, 0.3) }); }
     }
-    if (a.hab === 'muro_fuego' && a.retraso <= 0 && !areasVistas.has(a)) { areasVistas.add(a);
+    if (a.hab === 'muro_fuego' && a.retraso <= 0 && !areasVistas.has(a) && !(globalThis as any).__vivo7?.('muro_fuego')) { areasVistas.add(a);
       fx({ k: 'quema', x: a.x, y: a.y, d: a.dur + 3, r: a.radio * 1.1, p: PAL.fuego, s: 0.6 });
       // (las lenguas de pixel encima del fuego de Doom del cerco no se leían: en la segunda pasada no van; el borde lo marcan las brasas del anillo)
       if (vieja2()) { const pts: number[][] = []; const n = Math.round(15 * KT()); for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.15, rr = a.radio * rnd(0.82, 1.02); pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.9, 1.5), (i / n) * 0.25]); }

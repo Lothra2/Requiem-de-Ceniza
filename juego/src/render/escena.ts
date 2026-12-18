@@ -95,6 +95,7 @@ import { lienzoTrabajo } from '../motor/lienzos';
 import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
 import { proyectilNigromante, itemsNigromante } from './nigromante';
 import { items3b, poderes3b, vivo3b } from './poderes3b'; // (13 dic: poderes de otro nivel)
+import { items7, proyectil7 } from './poderes7'; // (18 dic: los siete que quedaban con el horneado)
 import { itemsBerserker } from './berserker';
 import { proyectilCazadora, itemsCazadora, halconCazadora, marcaCazadora, tinteGolpeCazadora } from './cazadora';
 import { proyectilMonje, itemsMonje } from './monje';
@@ -810,6 +811,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (el peso de los poderes: lo lanzado nace en la mano del cuadro que se ve, render/peso_poder.ts)
     if ((window as any).__proyOcultos) return; // (pruebas: t3200 pinta el mismo cuadro sin lo lanzado, con su luz)
     const [px, py] = desdeMano(j, p, ...aPant(p.x, p.y));
+    if (proyectil7(ctx, p, px, py)) return; // (los siete de render/poderes7.ts, `__poderesViejos7`)
     if (proyectilAlquimista(ctx, p, px, py)) return; // (los virotes y los frascos del alquimista, render/alquimista.ts)
     if (p.arco) { const [ax, ay] = [px, py - p.z * 1.2]; ctx.fillStyle = p.elem === 'frio' ? '#a0e0ff' : p.elem === 'veneno' ? '#80ff60' : '#ffa040'; ctx.beginPath(); ctx.arc(ax, ay, 4, 0, Math.PI * 2); ctx.fill(); return; }
     const id = p.efecto;
@@ -846,6 +848,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsArcanista(ctx, j, aPant)) items.push(it);
   for (const it of itemsNigromante(ctx, j, aPant)) items.push(it);
   for (const it of items3b(ctx, j, aPant)) items.push(it); // (render/poderes3b.ts, `__poderes3bViejo`)
+  for (const it of items7(ctx, j, aPant)) items.push(it); // (render/poderes7.ts, `__poderesViejos7`)
   for (const it of itemsBerserker(ctx, j, aPant)) items.push(it); // (render/berserker.ts)
   for (const it of itemsCazadora(ctx, j, aPant)) items.push(it); // (render/cazadora.ts)
   for (const it of itemsMonje(ctx, j, aPant)) items.push(it); // (render/monje.ts)

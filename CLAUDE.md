@@ -6432,6 +6432,48 @@ vuelve a todo lo de antes** (y `__solNegroViejo` al fuego del Sol negro de 2,8 c
   negro que tapa y dos aros naranjas al caer que salen de energia.ts), el muro de fuego (se lee como anillo, no como muro), la
   armadura de hueso (placas chicas como pines) y el virote lastre (igual que antes). La ráfaga, la espiral y la flecha ya estaban apagadas.
 
+## Los siete poderes viejos (18 dic 2026, rama `poderes-viejos`)
+
+Los siete que la revisión ciega dejó apagados (`APAGADOS` en poderes3b.ts) seguían con el horneado de antes: Sol negro y Cerco de
+llamas (arcanista), Coraza de costillas y Enjambre de vértebras (nigromante), Virote lastrado (alquimista), Ráfaga de golpes (monje)
+y Flecha certera (cazadora). Rehechos desde cero en `render/poderes7.ts` (no se prendió lo de 3b). Solo dibujo: daño, tiempos,
+alcances y la partida no cambian. **`__poderesViejos7` vuelve a todo lo de antes.**
+
+- Ganchos: `seguir7` en `seguirMateria` (poderes_vivos.ts, después de `seguir3b`: se queda con los golpes de estos siete y marca sus
+  efectos como vistos, así no pasan por la materia genérica ni por la de cada clase), `items7` en escena.ts (todo en el orden del
+  mundo), `proyectil7` al principio de `dibujarProyectil`, `luces7` en luces.ts y `__tinte7` en peso_poder.ts (la carga en la mano
+  de su color hondo: la vértebra y la coraza la dejaban blanca). `fuera3b` ahora también es verdad para estos siete (horneado,
+  estallido de energia.ts y su luz fuera). Lo de cada clase que quedaba encima se salta con `__vivo7`: `impactoAstro` y el cerco de
+  arcanista.ts, el charco de fuego de Doom de fuego_especial.ts, el sello y las placas viejas de presencias.ts, el tajo de la ráfaga
+  en tajos.ts, las almas en vuelo y la luz de las vértebras de nigromante.ts, y en energia.ts los dos aros naranjas de la definitiva
+  a los pies (eran el `estallar` del héroe al soltar) y el fogonazo blanco del pecho a un tercio.
+- **Sol negro**: el sol muerto cae con su humo, la cara con manchas de ceniza y venas que laten, el filo de fuego de un lado (un
+  eclipse) y la corona de lenguas; al llegar una ola de ceniza oscura corre por el piso con apenas un filo al rojo, salta roca, el
+  cráter queda quemado a trama con grietas que se enfrían de violeta encendido a marca oscura, y lenguas de fuego negro (casi negras,
+  el centro carmesí y la base naranja) que se parten arriba. Sin el manchón morado de 2,8 casillas.
+- **Cerco de llamas**: una empalizada de lenguas de fuego que nacen de a una alrededor desde el lado del héroe, cada una con su
+  profundidad (lo de adentro se ve entre las de adelante), filas que cambian de ancho a saltos y lenguas que se parten, una franja
+  baja que las une, brasas, humo y la tierra quemada del borde. Sin el horneado naranja que tapaba todo.
+- **Coraza de costillas**: ocho costillas (seis en táctil) que suben del piso, se abomban a la altura del pecho y se curvan hacia
+  adentro arriba, y giran; las de atrás detrás del cuerpo. Cada costilla es un tramo del escudo: al gastarse se rompe en huesos que
+  caen. Cada lanzada llena la jaula de nuevo.
+- **Enjambre de vértebras**: cada una es una columna de cinco vértebras que serpentea por donde pasó, unida por el hilo de alma, con
+  los ojos de alma en la de adelante; al pegar se desarma y los huesos quedan en el piso.
+- **Virote lastrado**: el plomo con su aro de latón, el aire cortado a los lados y su sombra; al pegar la estrella oscura de tierra y
+  plomo, el polvo que revienta hacia el empuje, piedras, los dos surcos y el virote clavado que sigue al blanco.
+- **Ráfaga de golpes**: los golpes del mismo cuadro salen de a uno; cada puño (molde de pixel con la venda) llega de un lado con dos
+  fantasmas, revienta el aire en un aro de canto y un abanico de rayas; desde el tercero, un aro de polvo en el piso.
+- **Flecha certera**: la flecha de pixel con su hilo de oro recto; al pegar la mira de cuatro marcas se cierra sobre el blanco con
+  su destello en cruz, la flecha queda clavada temblando, saltan astillas y sangre.
+- Pruebas: `t975_poderes_lento.cjs` acepta `CAP_W` y `CAP_H` (una caja más grande para las áreas). Láminas (antes arriba, ahora
+  abajo, de día y de noche) en `/tmp/requiem-pruebas/poderes7/laminas`, el blanco en `poderes7/blanco.txt`. Blanco (t996, peor
+  cuadro del blanco, antes y ahora, día): coraza 1,4 a 0,6 %, vértebras 0,1 a 0,2, flecha 1,4 a 0,1, cerco 1,5 a 0,3, ráfaga 0,9 a
+  0, sol 0,3 a 0,1, virote 0,1 a 0,1; el héroe en 0 salvo la coraza al lanzar (0,4). De noche todos en 0 a 0,2. Pasaron tsc, t223
+  de arcanista, nigromante, alquimista, monje y cazadora (0 malos), t500 y t440 con `?modo=b`.
+- Flojo: no hubo revisor ciego (las notas son mías mirando las láminas); no se midió el costo por cuadro (t971) ni se miró en el
+  teléfono (en táctil va la mitad de piezas, sin probar); en `CERCA` el puño de la ráfaga queda medio tapado por el montón de
+  zombis; los zombis que arden por el Sol negro llevan el fuego naranja de la quemadura de siempre (es del estado, no del poder).
+
 ## La vigilia del B (14 dic 2026, rama `b3d-vigilia`)
 
 Rick en el iPhone (`?modo=b`): en la vigilia la arcanista "tiene solo dos frames, se ve MUY chimbo". El grande del B eran seis cuadros del

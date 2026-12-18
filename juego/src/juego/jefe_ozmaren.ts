@@ -11,7 +11,7 @@
 // Nada se guarda en la partida.
 import type { Juego, Monstruo, Ent } from './mundo';
 import { pasable, lineaLibre } from '../mundo/zona';
-import { KITS, depsJ, pegaDisco, R, entre, dist, TAU, angDif, enSector, type AtaqueDef, type FaseDef, type Estado, type Marca } from './jefes';
+import { KITS, TOPE_JEFE, depsJ, pegaDisco, R, entre, dist, TAU, angDif, enSector, type AtaqueDef, type FaseDef, type Estado, type Marca } from './jefes';
 
 const G = globalThis as any;
 /** Cuánto pega cada cosa (veces el daño del jefe; se calibra con t3500: lo que más duele es lo que más avisa). */
@@ -140,8 +140,11 @@ const MARTILLO: AtaqueDef = {
   alEmpezar: (j, m, e, a) => {
     const D = depsJ(), mk = a.marcas[0]!; mk.hecho = true;
     pegaDisco(j, m, 'martillo', mk.x, mk.y, mk.r, KO.martillo, 30);
-    for (let i = 0; i < 24; i++) { const an = R() * TAU, v = entre(3, 8); j.particulas.push({ x: mk.x, y: mk.y, z: 4, vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: entre(8, 22), t: 0, dur: entre(0.5, 0.9), color: i % 3 ? '#3a2a24' : '#ff6a30', tam: 3, tipo: 'brasa', grav: 30 } as any); }
-    D.efecto(j, 'onda_aterrizaje', mk.x, mk.y, 0, 1.3); j.sacudida = Math.max(j.sacudida, 0.55); D.sonar(j, 'jefe_martillo', mk.x, mk.y, 1);
+    // (jefes flojo, 18 dic: el polvo pardo y la onda grande tapaban las grietas que vienen medio segundo después; ahora menos polvo, más
+    //  brasa y la onda más chica. `__grietasViejas` lo de antes)
+    const viejo = (globalThis as any).__grietasViejas;
+    for (let i = 0; i < (viejo ? 24 : 12); i++) { const an = R() * TAU, v = entre(3, 8); j.particulas.push({ x: mk.x, y: mk.y, z: 4, vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: entre(8, 22), t: 0, dur: entre(0.5, 0.9), color: (viejo ? i % 3 : i % 4 === 0) ? '#3a2a24' : '#ff6a30', tam: 3, tipo: 'brasa', grav: 30 } as any); }
+    D.efecto(j, 'onda_aterrizaje', mk.x, mk.y, 0, viejo ? 1.3 : 0.85); j.sacudida = Math.max(j.sacudida, 0.55); D.sonar(j, 'jefe_martillo', mk.x, mk.y, 1);
   },
   enAccion: (j, m, e, a) => {
     if (a.d.grietas || a.t < GRIETA_T) return;
@@ -271,6 +274,14 @@ function metaOzmaren(j: Juego, m: Monstruo, e: Estado, h: Ent): [number, number]
 }
 
 KITS.senor_demonio = {
+  // (jefes flojo, 18 dic) el aguante: como el manto de brasa de la Abadesa, si recibe más de `TOPE_JEFE` de su vida en un segundo se cubre
+  // 1,5 s y lo que pasa de ahí cuenta a la mitad (se ve y se dice). Sin esto la clase más rápida lo derretía en un tercio de lo que
+  // tardaban las lentas. `__topeJefesViejo` lo apaga.
+// (jefes flojo, 18 dic) su resistencia a la sombra baja de 50 a 0 mientras pelea con el kit, como el fuego de 75 a 35: con 50 la pica
+  // del nigromante pegaba a la mitad y tardaba tres veces lo del templario. `__resOzmarenVieja` lo de antes.
+  get resTope() { return (globalThis as any).__resOzmarenVieja ? undefined : { sombra: 0 }; },
+    get tope() { return (globalThis as any).__topeJefesViejo ? undefined : TOPE_JEFE.ozmaren; },
+  manto: { nombre: ['¡La Sed lo cubre!', 'The Thirst shields him!'], col: ['#fff0c8', '#ff4a3a', '#8a0c16'], aro: ['#ff4a5a', '#ffd0c0'], luz: [255, 60, 60], part: '#ff3a3a' },
   id: 'senor_demonio', bandera: '__ozmarenViejo', vidaK: 1.9, resFuego: 35, escolta: false, hueco: 1.2, pozo: 'herida',
   fases: FASES_OZMAREN, ataques: [ALIENTO, MARTILLO, CARCELEROS, SED], paso: pasoOzmaren, meta: metaOzmaren,
   trans: { colores: ['#ff2a3a', '#fff0c8', '#ff6a4a'], msg: '#ff6a70' },

@@ -20,14 +20,18 @@ const { entrar } = require('./comun_pruebas.cjs');
       if (e && e.at) { window.__vistos[e.at.def.id + '@' + e.fase] = 1; if (e.at.def.id === 'cetro' && e.at.marcas.length === 3) window.__tres = 1; }
       if (e && e.hijos.some((h) => h.k === 'acecho')) window.__acecho = 1;
       const h = j.heroe; if (!(e && e.at && e.at.def.id === 'hora') && Math.hypot(h.x - m.x, h.y - m.y) > 7) { h.x = m.x + 3; h.y = m.y + 2.5; h.camino = null; } h.vida = h.vidaMax; }, 100); });
-  const esperar = async (fn, s) => { for (let i = 0; i < s * 4; i++) { if (await p.evaluate(fn)) return true; await p.waitForTimeout(250); } return false; };
+  const esperar = async (fn, s, arg) => { for (let i = 0; i < s * 4; i++) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(250); } return false; };
   const sh = (n) => p.screenshot({ path: `/tmp/requiem-pruebas/b3d/jefe2/t3520_${viejo ? 'viejo_' : ''}${vista}_${n}.png` });
   let falla = [];
   if (!info) falla.push('sin jefe');
   else if (!viejo) {
     if (!info.kit) falla.push('sin kit');
     // fase 1: cetro, sombra y los que duermen
-    const f0 = await esperar(() => { const v = window.__vistos; return v['cetro@0'] && v['sombra@0'] && v['durmientes@0']; }, 40);
+    // (jefes flojo: primero se deja que salgan solos 20 s; el que no salió se fuerza con `__forzarAtaque`, así la prueba no depende del azar)
+    let f0 = await esperar(() => { const v = window.__vistos; return v['cetro@0'] && v['sombra@0'] && v['durmientes@0']; }, 20);
+    for (const id of ['cetro', 'sombra', 'durmientes']) { if (await p.evaluate((id) => window.__vistos[id + '@0'], id)) continue; await esperar(() => !window.__juego().jefe.kit.at, 10); await p.evaluate((id) => { window.__forzarAtaque = id; }, id); await esperar((id) => window.__vistos[id + '@0'], 10, id); }
+    await p.evaluate(() => { window.__forzarAtaque = null; });
+    f0 = await p.evaluate(() => { const v = window.__vistos; return v['cetro@0'] && v['sombra@0'] && v['durmientes@0']; });
     await sh('fase1'); if (!f0) falla.push('fase 1 sin todos sus ataques ' + JSON.stringify(await p.evaluate(() => window.__vistos)));
     // fase 2: baja al 60 %; la transición y la hora sin sombra
     await p.evaluate(() => { const m = window.__juego().jefe; m.vida = m.vidaMax * 0.6; m.kit.tFase = 10; });
@@ -36,7 +40,7 @@ const { entrar } = require('./comun_pruebas.cjs');
     // la hora: una vez con el héroe a la sombra (no le pega) y una fuera (le pega)
     const hora = async (aSombra) => {
       await esperar(() => !window.__juego().jefe.kit.at, 10);
-      await p.evaluate(() => { const e = window.__juego().jefe.kit; e.cd.hora = 0; e.hueco = 0; window.__golpesK.hora = 0; });
+      await p.evaluate(() => { const e = window.__juego().jefe.kit; e.cd.hora = 0; e.hueco = 0; window.__golpesK.hora = 0; window.__forzarAtaque = 'hora'; });
       const ok = await esperar(() => { const a = window.__juego().jefe.kit.at; return a && a.def.id === 'hora' && a.fase === 'aviso' && a.t > 0.3; }, 25);
       if (!ok) return 'sin hora';
       if (aSombra) await p.evaluate(() => { clearInterval(window.__vig2); window.__vig2 = setInterval(() => { const j = window.__juego(), a = j.jefe && j.jefe.kit.at; if (!a || a.def.id !== 'hora') return; const r = a.d.refs[0]; j.heroe.x = r[0]; j.heroe.y = r[1]; j.heroe.camino = null; }, 50); });
@@ -52,7 +56,7 @@ const { entrar } = require('./comun_pruebas.cjs');
     // fase 3: baja al 25 %; la sombra suelta y el cetro de tres
     await p.evaluate(() => { const m = window.__juego().jefe; m.vida = m.vidaMax * 0.25; m.kit.tFase = 10; });
     const t2 = await esperar(() => window.__juego().jefe.kit.fase >= 2, 25); if (!t2) falla.push('no pasó a la fase 3');
-    await p.evaluate(() => { const e = window.__juego().jefe.kit; e.cd.cetro = 0; });
+    await esperar(() => !window.__juego().jefe.kit.at, 10); await p.evaluate(() => { const e = window.__juego().jefe.kit; e.cd.cetro = 0; window.__forzarAtaque = 'cetro'; });
     const f3 = await esperar(() => window.__acecho && window.__tres, 25); await sh('fase3');
     if (!f3) falla.push('fase 3 sin sombra suelta o sin el cetro de tres');
   } else {

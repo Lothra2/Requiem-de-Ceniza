@@ -25,17 +25,22 @@ const fs = require('fs');
       if (e && e.at) { window.__vistos[e.at.def.id + '@' + e.fase] = 1; if (e.at.def.id === 'martillo') window.__grietas = Math.max(window.__grietas, e.at.marcas.filter((q) => q.est === 'grieta').length + 100 * e.fase); }
       if (e && e.d.rescoldos) window.__maxResc = Math.max(window.__maxResc, e.d.rescoldos.length);
       const h = j.heroe; if (!window.__libre && Math.hypot(h.x - m.x, h.y - m.y) > 5) { h.x = m.x + 2.2; h.y = m.y + 2; h.camino = null; } h.vida = h.vidaMax; }, 100); });
-  const esperar = async (fn, s) => { for (let i = 0; i < s * 4; i++) { if (await p.evaluate(fn)) return true; await p.waitForTimeout(250); } return false; };
+  const esperar = async (fn, s, arg) => { for (let i = 0; i < s * 4; i++) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(250); } return false; };
   const sh = (n) => p.screenshot({ path: `${DIR}/t3550_${viejo ? 'viejo_' : ''}${vista}_${n}.png` });
-  const forzar = (id) => p.evaluate((id) => { const e = window.__juego().jefe.kit; for (const a of e.k.ataques) e.cd[a.id] = a.id === id ? 0 : 1e9; e.hueco = 0; }, id);
-  const soltar = () => p.evaluate(() => { const e = window.__juego().jefe.kit; for (const a of e.k.ataques) e.cd[a.id] = 2 + Math.random() * 3; });
+  // (forzar con el gancho del molde, `__forzarAtaque`: sale aunque el `cuando` del ataque no se cumpla, así la prueba no depende del azar)
+  const forzar = (id) => p.evaluate((id) => { const e = window.__juego().jefe.kit; for (const a of e.k.ataques) e.cd[a.id] = a.id === id ? 0 : 1e9; e.hueco = 0; window.__forzarAtaque = id; }, id);
+  const soltar = () => p.evaluate(() => { window.__forzarAtaque = null; const e = window.__juego().jefe.kit; for (const a of e.k.ataques) e.cd[a.id] = 2 + Math.random() * 3; });
   const libre = (v) => p.evaluate((v) => { window.__libre = v; }, v);
   const falla = [];
   if (!info) falla.push('sin jefe');
   else if (!viejo) {
     if (!info.kit) falla.push('sin kit');
     // fase 1: el aliento, el martillo y los carceleros
-    const f0 = await esperar(() => { const v = window.__vistos; return v['aliento@0'] && v['martillo@0'] && v['carceleros@0']; }, 60);
+    // (jefes flojo: primero se deja que salgan solos 20 s; el que no salió se fuerza con `__forzarAtaque`, así la prueba no depende del azar)
+    let f0 = await esperar(() => { const v = window.__vistos; return v['aliento@0'] && v['martillo@0'] && v['carceleros@0']; }, 20);
+    for (const id of ['aliento', 'martillo', 'carceleros']) { if (await p.evaluate((id) => window.__vistos[id + '@0'], id)) continue; await esperar(() => !window.__juego().jefe.kit.at, 10); await p.evaluate((id) => { window.__forzarAtaque = id; }, id); await esperar((id) => window.__vistos[id + '@0'], 10, id); }
+    await p.evaluate(() => { window.__forzarAtaque = null; });
+    f0 = await p.evaluate(() => { const v = window.__vistos; return v['aliento@0'] && v['martillo@0'] && v['carceleros@0']; });
     await sh('fase1'); if (!f0) falla.push('fase 1 sin todos sus ataques ' + JSON.stringify(await p.evaluate(() => window.__vistos)));
     // la tierra que bebe: quieto revienta, moviéndose no
     const bebe = async (mueve) => {

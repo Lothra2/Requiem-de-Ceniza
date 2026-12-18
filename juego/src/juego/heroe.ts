@@ -270,6 +270,14 @@ function vivoPorStats(arma: Objeto | null | undefined): Elemento | undefined {
   for (const [st, n] of arma.stats) for (const [k, e] of ELEM_STAT) if (st === k && n > v) { v = n; mejor = e; }
   return mejor;
 }
+/** La curva de daño de las garras (sus bases) al nivel `n`, a tres cuartos: el piso de los puños del monje (ver calcular). */
+const CURVA_GARRAS = BASES.filter((b) => b.ranura === 'arma' && b.familia === 'garras' && b.dano && !(b as any).arsenal && b.id.startsWith('garras_')).sort((a, b) => a.nivel - b.nivel);
+function pisoGarras(n: number): [number, number] {
+  const c = CURVA_GARRAS; if (!c.length) return [1, 3];
+  let i = c.findIndex((b) => b.nivel > n); if (i < 0) i = c.length;
+  const a = c[Math.max(0, i - 1)]!, b = c[Math.min(c.length - 1, i)]!, t = b.nivel === a.nivel ? 0 : Math.min(1, Math.max(0, (n - a.nivel) / (b.nivel - a.nivel)));
+  return [Math.round((a.dano![0] + (b.dano![0] - a.dano![0]) * t) * 0.75), Math.round((a.dano![1] + (b.dano![1] - a.dano![1]) * t) * 0.75)];
+}
 export function calcular(h0: DatosHeroe, buffs: Record<string, number> = {}): Calc {
   // (objetos de Diablo 2) lo puesto sin identificar da solo lo de su base (identificar.ts, `__sinIdViejo`)
   const eq0 = h0.equipo, eqv: DatosHeroe['equipo'] = {}; let hayId = false;
@@ -304,6 +312,10 @@ export function calcular(h0: DatosHeroe, buffs: Record<string, number> = {}): Ca
   const distancia = !!ba?.distancia || fam === 'arco' || fam === 'ballesta';
   const bonoAtr = distancia || fam === 'daga' || fam === 'garras' ? des * 1 + fue * 0.25 : fue * 1 + (fam === 'lanza' ? des * 0.5 : 0);
   const base: [number, number] = arma?.dano && !(arma.durabMax > 0 && arma.durab <= 0) ? [arma.dano[0], arma.dano[1]] : [1, 3];
+  // (jefes flojo, 18 dic) los puños del monje: las garras saltan del nivel 3 (2 a 7) al 24 (14 a 30), y entre medio el monje peleaba con
+  // las de cuero (contra Khamer-Ul, nivel 21, tardaba cuatro veces lo de la arcanista). Con garras el puño pega como mínimo tres cuartos
+  // de lo que pegan las garras de su nivel (la curva de las bases); con unas mejores no cambia nada. `__punosViejos` lo de antes
+  if (h.clase === 'monje' && fam === 'garras' && !(globalThis as any).__punosViejos) { const p = pisoGarras(h.nivel); base[0] = Math.max(base[0], p[0]); base[1] = Math.max(base[1], p[1]); }
   // dano_pct de objetos ya está en el arma; dano_pct de otras cosas (buffs, pasivas, auras) suma aquí
   // (lo roto no cuenta, igual que arriba: un guante roto seguía sumando su daño)
   let pctExtra = 0; for (const c of Object.keys(h.equipo) as Casilla[]) { const o = h.equipo[c]; if (c === 'arma' || !o || (o.durabMax > 0 && o.durab <= 0)) continue; for (const [k, v] of o.stats) if (k === 'dano_pct') pctExtra += v; }

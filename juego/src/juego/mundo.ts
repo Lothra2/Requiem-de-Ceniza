@@ -833,13 +833,19 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   if (v.tipo === 'heroe' && h.d.clase === 'arcanista' && total > 0) { const libre = h.mana - h.c.manaMax * 0.15; if (libre > 0) { const a = Math.min(libre, total * 0.4); h.mana -= a; total -= a; } }
   // escudo de hueso
   if (v.tipo === 'heroe' && h.escudoHueso > 0) { const a = Math.min(h.escudoHueso, total); h.escudoHueso -= a; total -= a; if (a > 0) particulas(j, v.x, v.y, 3, 'chispa', '#e0d8c0'); }
-  if (g.aplastar && v.tipo !== 'heroe' && R() * 100 < g.aplastar) total += v.vida * ((v as Monstruo).calidad >= 3 ? 0.05 : 0.25);
+  // (jefes flojo, 18 dic: contra un jefe con kit el golpe aplastante también pasa por su aguante: el 5 % de la vida que le quedaba en cada
+  //  golpe no lo frenaba nada y el berserker con aplastante mataba a Ozmaren en la mitad que las otras clases. `__topeJefesViejo` lo de antes)
+  if (g.aplastar && v.tipo !== 'heroe' && R() * 100 < g.aplastar) { const ap = v.vida * ((v as Monstruo).calidad >= 3 ? 0.05 : 0.25); total += (v as any).kit && g.deHeroe && !(globalThis as any).__topeJefesViejo ? kitTope(j, v, ap) : ap; }
   if (g.herida && R() * 100 < g.herida) v.sangrado = 4;
   // presas marcadas, sifón de vida y furia
   if (v.tipo !== 'heroe' && g.deHeroe) {
     const m = v as Monstruo;
     if (m.marca && m.marca > 0) total *= 1 + (20 + bono(h, 'marca_pct') + (h.buffs.caceria_salvaje ? 20 : 0)) / 100;
     if (m.maldicion?.sifon && total > 0) h.vida = Math.min(h.vidaMax, h.vida + total * m.maldicion.sifon / 100);
+    // (jefes flojo, 18 dic) el alquimista contra los fuertes: cada virote de su ballesta que le entra a un élite o a un jefe le adelanta
+    // segundo y medio el frasco que se rellena (en una pelea larga quedaba esperando frascos). Los de a montón no cuentan: contra un grupo
+    // sigue igual. `__frascosViejos` lo de antes
+    if (h.d.clase === 'alquimista' && (g as any).tiroArma && total > 0 && (m.calidad >= 2 || m.def.jefe) && !(globalThis as any).__frascosViejos) h.frascoT += 1.5;
     h.tCombate = j.t;
   }
   total = Math.max(0, total);
@@ -852,6 +858,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   else if ((v as any).reduMerc) total *= 1 - (v as any).reduMerc; // (el Ceniciento: su casco y su pecho, merc.ts)
   // el golpe se siente en el cuerpo: un retroceso corto (solo visual) lejos de quien pega
   if (total > 0 && g.fuente && g.fuente !== v) { const sx = v.x - g.fuente.x, sy = v.y - g.fuente.y, sl = Math.hypot(sx, sy) || 1; v.sacud = { dx: sx / sl, dy: sy / sl, t: j.t, k: Math.max(0.5, Math.min(1.8, sensacionDe(g.fuente).peso / sensacionDe(v).peso)), f: total / Math.max(1, v.vidaMax), crit }; }
+  (globalThis as any).__danoDado?.(v, g, total); // (pruebas: t3500 reparte el daño que recibe el jefe por quién lo hizo)
   v.vida -= total;
   v.destello = 0.12;
   if (total > 0) {
@@ -3246,7 +3253,17 @@ function actualizarProyectiles(j: Juego, dt: number) {
       const a = p.arco; a.t += dt;
       const k = Math.min(1, a.t / a.T);
       p.x = a.x0 + (a.x1 - a.x0) * k; p.y = a.y0 + (a.y1 - a.y0) * k; p.z = 30 + Math.sin(k * Math.PI) * 70;
-      if (k >= 1) { explotar(j, p); p.vida = 0; if (a.n) for (let i = 0; i < a.n; i++) { const an = R() * Math.PI * 2, r = 1.5 + R() * 2; j.proyectiles.push({ ...p, golpeados: new Set(), vida: 9, arco: { x0: p.x, y0: p.y, x1: p.x + Math.cos(an) * r, y1: p.y + Math.sin(an) * r, t: -0.1 * i, T: 0.45, n: 0 }, dano: [p.dano[0] * 0.5, p.dano[1] * 0.5] }); } }
+      if (k >= 1) {
+        explotar(j, p); p.vida = 0;
+        // (jefes flojo, 18 dic) el racimo contra un fuerte: si cae junto a un élite o un jefe, las bombitas caen sobre su cuerpo y pegan
+        // entero (no a la mitad). Contra un grupo de comunes se riegan como siempre. Sin esto el alquimista tardaba tres veces lo de las
+        // otras clases contra cualquier jefe. `__racimoViejo` lo de antes
+        const fuerte = a.n && p.deHeroe && !(globalThis as any).__racimoViejo ? j.monstruos.find((m) => !m.muerto && !m.dueno && (m.calidad >= 2 || m.def.jefe) && dist(m.x, m.y, p.x, p.y) < 3 + m.radio) : undefined;
+        if (a.n) for (let i = 0; i < a.n; i++) {
+          const an = R() * Math.PI * 2, r = fuerte ? R() * Math.max(0.4, fuerte.radio) : 1.5 + R() * 2, cx = fuerte ? fuerte.x : p.x, cy = fuerte ? fuerte.y : p.y, kd = fuerte ? 1 : 0.5;
+          j.proyectiles.push({ ...p, golpeados: new Set(), vida: 9, arco: { x0: p.x, y0: p.y, x1: cx + Math.cos(an) * r, y1: cy + Math.sin(an) * r, t: -0.1 * i, T: 0.45, n: 0 }, dano: [p.dano[0] * kd, p.dano[1] * kd] });
+        }
+      }
       continue;
     }
     if (p.buscador) {
@@ -3284,6 +3301,7 @@ function actualizarProyectiles(j: Juego, dt: number) {
         const g: Golpe = { min: p.dano[0] * fs, max: p.dano[1] * fs, elem: p.elem, deHeroe: p.deHeroe, fuente: p.deHeroe ? j.heroe : undefined, sinFallo: p.elem !== 'fisico' || !p.deHeroe ? p.elem !== 'fisico' : false, precision: p.deHeroe ? j.heroe.c.precision : undefined, critico: p.deHeroe ? j.heroe.c.critico : 0 };
         if (p.deHeroe && (p.efecto === 'flecha' || p.efecto === 'flecha_fuego' || p.efecto === 'flecha_hielo' || p.efecto === 'virote')) { g.extra = Object.fromEntries(Object.entries(j.heroe.c.elem).map(([k, v]) => [k, (v as number) * fs])); g.robo = j.heroe.c.robo_vida; }
         if (!p.deHeroe) { g.fuente = p.fuente && p.fuente.tipo === 'monstruo' ? p.fuente : undefined; if (!g.fuente) for (const m of j.monstruos) if (!m.muerto && dist(m.x, m.y, p.x, p.y) < 30) { g.fuente = m; break; } }
+        if (p.deHeroe && p.efecto === 'virote') (g as any).tiroArma = true; // (el virote del arma: el alquimista contra los fuertes, ver danar)
         if (p.deHeroe && p.hab?.bonos?.empuje) g.empuje = 1;
         if (p.deHeroe && p.hab?.bonos?.marca && e.tipo === 'monstruo') (e as Monstruo).marca = Math.max((e as Monstruo).marca ?? 0, val(p.hab.bonos.marca, p.nivelHab ?? 1));
         danar(j, e, g);
@@ -3328,7 +3346,11 @@ function explotar(j: Juego, p: Proyectil) {
   const elx = (p.hab?.elem && p.hab.elem !== 'fisico' ? p.hab.elem : p.elem) as Elemento;
   efecto(j, elx === 'frio' ? 'nova_escarcha' : elx === 'veneno' ? 'nube_veneno' : elx === 'rayo' ? 'impacto_rayo' : elx === 'sombra' ? 'estallido_cadaver' : elx === 'luz' ? 'castigo' : 'explosion_fuego', p.x, p.y, 0, r / 2);
   for (const e of enemigosDe(j, p.deHeroe)) if (dist(e.x, e.y, p.x, p.y) < r + e.radio) {
-    danar(j, e, { min: p.dano[0], max: p.dano[1], elem: p.elem, deHeroe: p.deHeroe, fuente: p.deHeroe ? j.heroe : undefined, sinFallo: true });
+    // (jefes flojo, 18 dic) el frasco del alquimista contra un fuerte: se rompe contra el cuerpo grande y lo baña entero (×1,4 a élites y
+    // jefes). Contra los de a montón, igual que siempre. Con el racimo que cae sobre el fuerte (ver el arco de las bombas), el alquimista
+    // dejó de tardar tres veces lo de las otras clases contra cualquier jefe. `__racimoViejo` lo de antes
+    const kf = p.deHeroe && p.efecto === 'frasco' && j.heroe.d.clase === 'alquimista' && e.tipo === 'monstruo' && ((e as Monstruo).calidad >= 2 || (e as Monstruo).def.jefe) && !(globalThis as any).__racimoViejo ? 1.4 : 1;
+    danar(j, e, { min: p.dano[0] * kf, max: p.dano[1] * kf, elem: p.elem, deHeroe: p.deHeroe, fuente: p.deHeroe ? j.heroe : undefined, sinFallo: true });
     if (p.hab?.bonos?.miedo && !esJefe(e)) e.miedo = val(p.hab.duracion, p.nivelHab ?? 1);
   }
   if (p.hab?.id === 'frasco_peste' || p.hab?.id === 'bomba_humo') { const d = val(p.hab.duracion, p.nivelHab ?? 1); j.areas.push({ x: p.x, y: p.y, radio: r * 0.9, dano: [p.dano[0] * 0.25, p.dano[1] * 0.25], elem: 'veneno', t: 0, dur: d, tick: 0.5, prox: 0.5, deHeroe: true, efecto: 'nube_veneno', retraso: 0.05 }); }

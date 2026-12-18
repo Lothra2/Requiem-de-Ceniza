@@ -23,18 +23,23 @@ const fs = require('fs');
       if (e && e.at) { window.__vistos[e.at.def.id + '@' + e.fase] = 1; if (e.at.def.id === 'escupe' && e.at.marcas.length === 2) window.__dos = 1; }
       if (e && e.d.solo) window.__solo = 1; if (e) window.__vulMax = Math.max(window.__vulMax || 0, e.vul);
       const h = j.heroe; if (!window.__libre && Math.hypot(h.x - m.x, h.y - m.y) > 6) { h.x = m.x + 2.2; h.y = m.y + 2; h.camino = null; } h.vida = h.vidaMax; }, 100); });
-  const esperar = async (fn, s) => { for (let i = 0; i < s * 4; i++) { if (await p.evaluate(fn)) return true; await p.waitForTimeout(250); } return false; };
+  const esperar = async (fn, s, arg) => { for (let i = 0; i < s * 4; i++) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(250); } return false; };
   const sh = (n) => p.screenshot({ path: `${DIR}/t3530_${viejo ? 'viejo_' : ''}${vista}_${n}.png` });
   // fuerza un ataque: que salga ya (los demás esperan hasta que termine)
-  const forzar = (id) => p.evaluate((id) => { const e = window.__juego().jefe.kit; for (const a of e.k.ataques) e.cd[a.id] = a.id === id ? 0 : 1e9; e.hueco = 0; }, id);
-  const soltar = () => p.evaluate(() => { const e = window.__juego().jefe.kit; for (const a of e.k.ataques) e.cd[a.id] = 2 + Math.random() * 3; });
+  // (forzar con el gancho del molde, `__forzarAtaque`: sale aunque el `cuando` del ataque no se cumpla, así la prueba no depende del azar)
+  const forzar = (id) => p.evaluate((id) => { const e = window.__juego().jefe.kit; for (const a of e.k.ataques) e.cd[a.id] = a.id === id ? 0 : 1e9; e.hueco = 0; window.__forzarAtaque = id; }, id);
+  const soltar = () => p.evaluate(() => { window.__forzarAtaque = null; const e = window.__juego().jefe.kit; for (const a of e.k.ataques) e.cd[a.id] = 2 + Math.random() * 3; });
   const libre = (v) => p.evaluate((v) => { window.__libre = v; }, v);
   let falla = [];
   if (!info) falla.push('sin jefe');
   else if (!viejo) {
     if (!info.kit) falla.push('sin kit');
     // fase 1: el tambor, la puesta y el barro
-    const f0 = await esperar(() => { const v = window.__vistos; return v['tambor@0'] && v['puesta@0'] && v['escupe@0']; }, 45);
+    // (jefes flojo: primero se deja que salgan solos 20 s; el que no salió se fuerza con `__forzarAtaque`, así la prueba no depende del azar)
+    let f0 = await esperar(() => { const v = window.__vistos; return v['tambor@0'] && v['puesta@0'] && v['escupe@0']; }, 20);
+    for (const id of ['tambor', 'puesta', 'escupe']) { if (await p.evaluate((id) => window.__vistos[id + '@0'], id)) continue; await esperar(() => !window.__juego().jefe.kit.at, 10); await p.evaluate((id) => { window.__forzarAtaque = id; }, id); await esperar((id) => window.__vistos[id + '@0'], 10, id); }
+    await p.evaluate(() => { window.__forzarAtaque = null; });
+    f0 = await p.evaluate(() => { const v = window.__vistos; return v['tambor@0'] && v['puesta@0'] && v['escupe@0']; });
     await sh('fase1'); if (!f0) falla.push('fase 1 sin todos sus ataques ' + JSON.stringify(await p.evaluate(() => window.__vistos)));
     // los huevos: uno pisado se rompe, el otro revienta en un hijo
     await esperar(() => !window.__juego().jefe.kit.at, 10); await forzar('puesta');

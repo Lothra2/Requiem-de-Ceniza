@@ -9,7 +9,7 @@ import { aro, rellena, pt } from './jefes_mundo';
 import { hielosDe, salidaHielo, enHielo, R0_ALIENTO, QUIEBRE_AVISO, type Hielo } from '../juego/jefe_hjaldur';
 
 type AP = (x: number, y: number) => [number, number];
-interface Item { prof: number; draw: () => void }
+interface Item { prof: number; draw: () => void; sala?: boolean }
 const TAU = Math.PI * 2;
 const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Un número fijo por placa (para que sus grietas y cristales no salten de un cuadro a otro). */
@@ -119,6 +119,7 @@ function placa(c: CanvasRenderingContext2D, aP: AP, hl: Hielo, t: number, q: num
  *  bordes se ponen firmes cuando se clava. Pega poco: sin borde blanco. */
 function conoAliento(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t: number) {
   const a0 = mk.a0 as number, a1 = mk.a1 as number, k = cl(a.t / a.aviso), clavado = !!a.d.clavado;
+  if (!(globalThis as any).__alientoPalido) { conoAlientoLegible(c, aP, mk, a0, a1, k, clavado, t); return; }
   rellenaSector(c, aP, mk.x, mk.y, R0_ALIENTO, mk.r, a0, a1, '#081420', 0.3 + 0.2 * k, 2, 0);
   rellenaSector(c, aP, mk.x, mk.y, R0_ALIENTO, mk.r * (0.35 + 0.65 * k), a0, a1, '#a8d8ff', 0.28 + 0.35 * k, 2, 1);
   for (const an of [a0, a1]) trazo(c, aP, mk.x + Math.cos(an) * R0_ALIENTO, mk.y + Math.sin(an) * R0_ALIENTO, mk.x + Math.cos(an) * mk.r, mk.y + Math.sin(an) * mk.r, clavado ? '#e8f6ff' : '#9cc8f0', 0.75 + 0.25 * k, clavado ? 3 : 2);
@@ -127,6 +128,32 @@ function conoAliento(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, 
   for (let i = 0; i < 14; i++) {
     const u = ((i * 0.27 + t * 1.3) % 1), an = a0 + ((i * 0.61) % 1) * (a1 - a0), rr = R0_ALIENTO + u * (mk.r - R0_ALIENTO), [x, y] = aP(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr);
     c.save(); c.globalAlpha = (0.5 + 0.5 * k) * Math.sin(u * Math.PI); pt(c, x + 1, y + 1, 3, '#06080c'); pt(c, x, y, 3, '#ffffff'); c.restore();
+  }
+}
+
+/** (jefes flojo, 18 dic) El cono del aliento sobre el hielo azul de la sala: el azul claro sobre azul se perdía. Ahora el cono es una
+ *  sombra honda (casi negra, más tupida) que se recorta contra el piso claro, con bandas de escarcha blanca que corren hacia afuera (por
+ *  dónde sopla), los bordes blancos con canto negro grueso y, clavado, un segundo canto que late. `__alientoPalido` vuelve al de antes. */
+function conoAlientoLegible(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a0: number, a1: number, k: number, clavado: boolean, t: number) {
+  const r = mk.r, late = clavado && Math.floor(t * 14) % 2 === 0, borde = late ? '#ffffff' : clavado ? '#f4fbff' : '#cfe8ff';
+  rellenaSector(c, aP, mk.x, mk.y, R0_ALIENTO, r, a0, a1, '#02060c', 0.5 + 0.2 * k, 2, 0);
+  rellenaSector(c, aP, mk.x, mk.y, R0_ALIENTO, r, a0, a1, '#0a1626', 0.45 + 0.2 * k, 2, 1);
+  // bandas de escarcha que salen de la boca hacia afuera (tres a la vez), más tupidas cuanto más cerca está de soplar
+  for (let i = 0; i < 3; i++) {
+    const u = ((t * 0.9 + i / 3) % 1), rr = R0_ALIENTO + u * (r - R0_ALIENTO), ancho = 0.22 + 0.2 * k;
+    rellenaSector(c, aP, mk.x, mk.y, Math.max(R0_ALIENTO, rr - ancho), rr, a0, a1, '#e8f6ff', (0.35 + 0.45 * k) * Math.sin(u * Math.PI), 2, 0);
+  }
+  // los bordes: canto negro de 4 puntos y la línea blanca encima (se lee sobre hielo claro y sobre tablas)
+  for (const an of [a0, a1]) {
+    const x0 = mk.x + Math.cos(an) * R0_ALIENTO, y0 = mk.y + Math.sin(an) * R0_ALIENTO, x1 = mk.x + Math.cos(an) * r, y1 = mk.y + Math.sin(an) * r;
+    trazo(c, aP, x0, y0, x1, y1, '#02060c', 0.9, 5); trazo(c, aP, x0, y0, x1, y1, borde, 0.85 + 0.15 * k, clavado ? 3 : 2);
+  }
+  aro(c, aP, mk.x, mk.y, r + 0.08, '#02060c', 0.9, 4, 0, 0, a0, a1); aro(c, aP, mk.x, mk.y, r, borde, 0.85 + 0.15 * k, clavado ? 3 : 2, 0, 0, a0, a1);
+  if (clavado) aro(c, aP, mk.x, mk.y, r * 0.62, borde, 0.55, 2, 0, 5, a0, a1);
+  // los copos que corren hacia afuera
+  for (let i = 0; i < 16; i++) {
+    const u = ((i * 0.27 + t * 1.3) % 1), an = a0 + ((i * 0.61) % 1) * (a1 - a0), rr = R0_ALIENTO + u * (r - R0_ALIENTO), [x, y] = aP(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr);
+    c.save(); c.globalAlpha = (0.6 + 0.4 * k) * Math.sin(u * Math.PI); pt(c, x + 1, y + 1, 3, '#02060c'); pt(c, x, y, 3, '#ffffff'); c.restore();
   }
 }
 
@@ -179,7 +206,7 @@ export function itemsHjaldur(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: n
   const suelo = -1e6 + m.x + m.y, a = e.at;
   const q = a && a.def.id === 'quiebre' && a.fase === 'aviso' ? cl(a.t / a.aviso) : -1;
   // las placas de hielo, debajo de todo lo demás del piso
-  for (const hl of hielosDe(e)) out.push({ prof: suelo - 0.3, draw: () => placa(c, aP, hl, t, q) });
+  for (const hl of hielosDe(e)) out.push({ prof: suelo - 0.3, sala: q < 0, draw: () => placa(c, aP, hl, t, q) }); // (`sala`: el hielo quieto no se pinta sobre el cuerpo; en el quiebre sí, es el aviso)
   if (!a || a.fase === 'ir') return;
   if (a.def.id === 'quiebre' && a.fase === 'aviso') {
     out.push({ prof: m.x + m.y + 0.72, draw: () => barraQuiebre(c, aP, m, a, t) });

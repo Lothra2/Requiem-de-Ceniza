@@ -402,7 +402,11 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   const jf = j.jefe, enPelea = !!jf && !jf.muerto && Math.hypot(jf.x - h.x, jf.y - h.y) < 16 && foco.k <= 0;
   camJefe += ((enPelea ? 1 : 0) - camJefe) * Math.min(1, dt * 1.8);
   if (camJefe > 0.002 && jf) {
-    const q0 = cuadrosMonstruo(jf.def.sprite, 'quieto', 's')[0], alto = (q0?.ay ?? 120) * (jf.escala ?? 1);
+    const q0 = cuadrosMonstruo(jf.def.sprite, 'quieto', 's')[0];
+    // (jefes flojo, 18 dic: el alto del cuadro quieto mirando al sur se quedaba corto con los cuerpos del B que se alzan al atacar (la
+    //  Madre: 139 quieta y 216 en la nana); ahora el más alto que se le vio en la pelea. `__camJefeVieja` lo de antes)
+    const dcj = (jf as any).__dibCuerpo, altoVisto = !(window as any).__camJefeVieja && dcj ? ((jf as any).__altoMax = Math.max((jf as any).__altoMax ?? 0, dcj.q.ay * dcj.esc)) : 0;
+    const alto = Math.max((q0?.ay ?? 120) * (jf.escala ?? 1), altoVisto);
     const bx = (jf.x - jf.y) * 16, by = (jf.x + jf.y) * 8, hx = (h.x - h.y) * 16, hy = (h.x + h.y) * 8, c0 = (H - ALTO_HUD / ZM) / 2;
     // (teléfono, 18 dic 2026, rama b3d-jefe4: la barra del jefe está en puntos de la interfaz y el resto en puntos del mundo; en el
     //  teléfono se pasa al mundo (ZM) y el héroe puede bajar hasta H - 112 en vez de H - 170: el héroe sigue sobre el cinturón y el jefe
@@ -1721,6 +1725,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   else if (e.tinte) ok = dibujarTenido(ctx, q, px, py, e.tinte, (e as any).tinteK ?? (e.tipo === 'invocado' ? 0.35 : e.tipo === 'heroe' ? 0.22 : 0.3), esc);
   else if (e.muerto && e.tMuerto > 60) { ctx.globalAlpha = Math.max(0.25, 1 - (e.tMuerto - 60) / 400); ok = dibujar(ctx, q, px, py, esc); ctx.globalAlpha = 1; }
   else ok = dibujar(ctx, q, px, py, esc);
+  // (jefes flojo, 18 dic: dónde quedó el cuerpo del jefe con kit, para pintar encima la parte de sus avisos de piso que tapa; render/jefes_mundo.ts)
+  if (ok && ((e.tipo === 'monstruo' && (e as any).kit) || (e.tipo === 'heroe' && (j as any).kitM))) (e as any).__dibCuerpo = { q, px, py, esc: esc ?? 1, t: tiempo };
   if (escY !== 1) ctx.restore();
   if (hin > 0) ctx.restore();
   // (pruebas de coherencia, t2800: dónde quedó cada cuerpo en el lienzo, para medirlo contra lo de alrededor)

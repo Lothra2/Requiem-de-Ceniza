@@ -7,7 +7,7 @@
 // `__madreVieja` la devuelve a las maniobras de siempre (y `__jefesViejos` apaga todos los kits). Nada se guarda en la partida.
 import type { Juego, Monstruo, Ent } from './mundo';
 import { pasable, lineaLibre } from '../mundo/zona';
-import { KITS, depsJ, pegaDisco, R, entre, dist, TAU, type AtaqueDef, type FaseDef, type Estado, type Marca } from './jefes';
+import { KITS, TOPE_JEFE, depsJ, pegaDisco, R, entre, dist, TAU, type AtaqueDef, type FaseDef, type Estado, type Marca } from './jefes';
 
 /** Cuánto pega cada cosa (veces el daño del jefe; se calibra con t3500: lo que más duele es lo que más avisa). */
 export const KM: Record<string, number> = { tambor: 1.55, escupe: 1.25, nana: 4.4, solo: 1.35, barro: 0.15 };
@@ -15,6 +15,11 @@ export const KM: Record<string, number> = { tambor: 1.55, escupe: 1.25, nana: 4.
 export const ANILLO = 2.4;
 /** Los golpes del tambor: cada uno con los anillos que pega (0 adentro, 1 medio, 2 afuera). */
 const GOLPES: number[][] = [[0, 2], [1], [0, 2]];
+/** (jefes flojo, 18 dic) Desde la fase 2 el golpe del medio también pega en un cuarto anillo de afuera (de 7,2 a 9,6): salir corriendo de
+ *  los tres ya no salva siempre, hay que cambiar de anillo con el golpe. Sin esto el que esquivaba terminaba con 19 pociones contra 146 y
+ *  la vida nunca le bajaba de la mitad. `__tamborCorto` lo de antes. */
+const golpesDe = (fase: number): number[][] => (fase >= 1 && !(globalThis as any).__tamborCorto ? [[0, 2], [1, 3], [0, 2]] : GOLPES);
+const anillosDe = (fase: number) => (fase >= 1 && !(globalThis as any).__tamborCorto ? 4 : 3);
 const ENTRE_GOLPES = 0.75;
 /** El tambor de la sala (fase 3): cuatro anillos alrededor del medio de la sala, se turnan pares e impares. */
 const SOLO_ANILLOS = 4;
@@ -43,9 +48,9 @@ const TAMBOR: AtaqueDef = {
   id: 'tambor', nombre: ['El tambor del Vientre', 'The drum of the Womb'], fases: [0, 1, 2],
   cd: (f) => (f >= 2 ? entre(6, 7.5) : entre(7, 9)), cd0: 2.5,
   aviso: 1.3, accion: 0.2, recupera: 0.6, vulnerable: 0.6, vulK: 1.25, anim: 'especial', sonidoAviso: 'jefe_tambor_aviso', prioridad: 3,
-  cuando: (j, m) => dist(m.x, m.y, j.heroe.x, j.heroe.y) < 7.4 && veA(j, m, j.heroe),
+  cuando: (j, m, e) => dist(m.x, m.y, j.heroe.x, j.heroe.y) < anillosDe(e.fase) * ANILLO + 0.2 && veA(j, m, j.heroe),
   arma: (j, m, e, a) => {
-    const n = e.fase >= 1 ? 3 : 2; a.accion = (n - 1) * ENTRE_GOLPES + 0.15; a.d.cx = m.x; a.d.cy = m.y; a.d.n = n; a.d.dado = 0;
+    const n = e.fase >= 1 ? 3 : 2, GOLPES = golpesDe(e.fase); a.accion = (n - 1) * ENTRE_GOLPES + 0.15; a.d.cx = m.x; a.d.cy = m.y; a.d.n = n; a.d.dado = 0; a.d.na = anillosDe(e.fase); a.d.golpes = GOLPES;
     // una marca por anillo y golpe (las dibuja render/jefe_madre_mundo.ts: el golpe que viene encendido con su número, los otros apagados)
     for (let g = 0; g < n; g++) for (const i of GOLPES[g]!) a.marcas.push({ f: 'disco', est: 'tambor', propio: true, x: m.x, y: m.y, r: (i + 1) * ANILLO, r0: i * ANILLO, ini: 0, cae: a.aviso + g * ENTRE_GOLPES, golpe: g } as Marca);
   },
@@ -53,15 +58,15 @@ const TAMBOR: AtaqueDef = {
   enAccion: (j, m, e, a) => {
     const tt = a.aviso + a.t;
     while ((a.d.dado as number) < (a.d.n as number) && tt >= a.aviso + (a.d.dado as number) * ENTRE_GOLPES) {
-      const g = a.d.dado as number, an = GOLPES[g]!; a.d.dado = g + 1;
+      const g = a.d.dado as number, an = (a.d.golpes as number[][])[g]!; a.d.dado = g + 1;
       for (const mk of a.marcas) if ((mk as any).golpe === g) mk.hecho = true;
-      pegaAnillos(j, m, 'tambor', a.d.cx, a.d.cy, an, 3, KM.tambor); golpeVisto(j, a.d.cx, a.d.cy, an);
+      pegaAnillos(j, m, 'tambor', a.d.cx, a.d.cy, an, a.d.na as number, KM.tambor); golpeVisto(j, a.d.cx, a.d.cy, an);
     }
   },
   fuga: (j, m, e, a, h) => {
     // el que esquiva va al anillo que no golpea en el golpe que viene (o afuera de los tres)
     const tt = a.fase === 'aviso' ? a.t : a.aviso + a.t, g = Math.min((a.d.n as number) - 1, Math.max(0, Math.ceil((tt - a.aviso) / ENTRE_GOLPES - 0.001)));
-    const golpe = GOLPES[g]!, i = anilloDe(h.x, h.y, a.d.cx, a.d.cy); if (i < 0 || !golpe.includes(i)) return null;
+    const golpe = (a.d.golpes as number[][])[g]!, i = anilloDe(h.x, h.y, a.d.cx, a.d.cy, a.d.na as number); if (i < 0 || !golpe.includes(i)) return null;
     const d = dist(h.x, h.y, a.d.cx, a.d.cy), an = d > 0.05 ? Math.atan2(h.y - a.d.cy, h.x - a.d.cx) : R() * TAU;
     const meta = golpe.includes(1) ? (d < ANILLO * 1.5 ? ANILLO * 0.5 : ANILLO * 2.5) : ANILLO * 1.5;
     return [a.d.cx + Math.cos(an) * meta, a.d.cy + Math.sin(an) * meta];
@@ -235,5 +240,10 @@ function metaMadre(j: Juego, m: Monstruo, e: Estado, h: Ent): [number, number] |
   return b ? [b.x, b.y] : null;
 }
 
-KITS.madre_cienaga = { id: 'madre_cienaga', bandera: '__madreVieja', pozo: 'tambor', vidaK: 1.6, escolta: false, hueco: 1.2, fases: FASES_MADRE, ataques: [TAMBOR, PUESTA, ESCUPE, NANA], paso: pasoMadre, meta: metaMadre };
+KITS.madre_cienaga = { // (jefes flojo, 18 dic) el aguante: como el manto de brasa de la Abadesa, si recibe más de `TOPE_JEFE` de su vida en un segundo se cubre
+  // 1,5 s y lo que pasa de ahí cuenta a la mitad (se ve y se dice). Sin esto la clase más rápida lo derretía en un tercio de lo que
+  // tardaban las lentas. `__topeJefesViejo` lo apaga.
+  get tope() { return (globalThis as any).__topeJefesViejo ? undefined : TOPE_JEFE.madre; },
+  manto: { nombre: ['¡La carne se cierra!', 'The flesh closes!'], col: ['#e0f0a0', '#8aa040', '#4a3a1c'], aro: ['#a0c050', '#e0f0a0'], luz: [170, 190, 90], part: '#8aa040' },
+  id: 'madre_cienaga', bandera: '__madreVieja', pozo: 'tambor', vidaK: 1.6, escolta: false, hueco: 1.2, fases: FASES_MADRE, ataques: [TAMBOR, PUESTA, ESCUPE, NANA], paso: pasoMadre, meta: metaMadre };
 export { SOLO_ANILLOS, SOLO_AVISO, ENTRE_GOLPES, GOLPES };

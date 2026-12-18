@@ -7,7 +7,7 @@
 // `__khamerViejo` lo devuelve a las maniobras de siempre (y `__jefesViejos` apaga todos los kits). Nada se guarda en la partida.
 import type { Juego, Monstruo, Ent } from './mundo';
 import { pasable, lineaLibre } from '../mundo/zona';
-import { KITS, depsJ, pegaDisco, R, entre, dist, TAU, type AtaqueDef, type FaseDef, type Marca, type Estado, type Ataque } from './jefes';
+import { KITS, TOPE_JEFE, depsJ, pegaDisco, R, entre, dist, TAU, type AtaqueDef, type FaseDef, type Marca, type Estado, type Ataque } from './jefes';
 
 /** Cuánto pega cada cosa (veces el daño del jefe; se calibra con t3500: lo que más duele es lo que más avisa). */
 export const KK: Record<string, number> = { cetro: 2.5, sombra: 1.6, hora: 4.5, acecho: 1.3 };
@@ -182,5 +182,10 @@ function pasoKhamer(j: Juego, m: Monstruo, e: Estado, dt: number) {
   const D = depsJ(); D.sonar(j, 'jefe_sombra', q[0], q[1], 0.7); D.particulas(j, q[0], q[1], 12, 'humo', '#2a1838', 1.2, 10); D.letrero(j, m, ['Su sombra se suelta', 'His shadow breaks loose'], '#c8a8ff');
 }
 
-KITS.rey_sin_sombra = { id: 'rey_sin_sombra', bandera: '__khamerViejo', pozo: 'sol', vidaK: 1.8, escolta: false, hueco: 1.2, fases: FASES_KHAMER, ataques: [CETRO, SOMBRA, DURMIENTES, HORA], paso: pasoKhamer };
+KITS.rey_sin_sombra = { // (jefes flojo, 18 dic) el aguante: como el manto de brasa de la Abadesa, si recibe más de `TOPE_JEFE` de su vida en un segundo se cubre
+  // 1,5 s y lo que pasa de ahí cuenta a la mitad (se ve y se dice). Sin esto la clase más rápida lo derretía en un tercio de lo que
+  // tardaban las lentas. `__topeJefesViejo` lo apaga.
+  get tope() { return (globalThis as any).__topeJefesViejo ? undefined : TOPE_JEFE.khamer; },
+  manto: { nombre: ['¡Oro que no cede!', 'Unyielding gold!'], col: ['#fff4c8', '#ffd060', '#a87818'], aro: ['#ffd060', '#fff4c8'], luz: [255, 210, 110], part: '#ffd060' },
+  id: 'rey_sin_sombra', bandera: '__khamerViejo', pozo: 'sol', vidaK: 1.8, escolta: false, hueco: 1.2, fases: FASES_KHAMER, ataques: [CETRO, SOMBRA, DURMIENTES, HORA], paso: pasoKhamer };
 export type { Ataque };

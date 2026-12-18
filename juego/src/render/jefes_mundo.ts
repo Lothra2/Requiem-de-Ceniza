@@ -6,13 +6,14 @@
 import type { Juego, Monstruo } from '../juego/mundo';
 import { estadoDe, kitCiego, type Estado, type Marca, type Ataque } from '../juego/jefes';
 import { ctx as ctxUI, W as WUI } from '../nucleo/lienzo';
+import { imagenViva } from '../motor/assets';
 import { textoGotico } from '../ui/texto_gotico';
 import { itemsMadre, lucesMadre, tamborSala, charcoBarro, veloNana } from './jefe_madre_mundo';
 import { itemsHjaldur, lucesHjaldur } from './jefe_hjaldur_mundo';
 import { itemsOzmaren, lucesOzmaren, heridaSala } from './jefe_ozmaren_mundo';
 
 type AP = (x: number, y: number) => [number, number];
-interface Item { prof: number; draw: () => void }
+interface Item { prof: number; draw: () => void; sala?: boolean; heroe?: boolean }
 const G = globalThis as any;
 const TAU = Math.PI * 2;
 const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -149,9 +150,47 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
   if (G.__avisosViejos) return out;
   for (const m of j.monstruos) {
     const e = estadoDe(m); if (!e || m.muerto) continue;
+    itemsDe(c, j, aP, t, m, e, out);
+    // (jefes flojo, 18 dic) lo del piso que queda bajo el cuerpo del jefe se pinta encima de él, recortado a su silueta y a media luz: el
+    // anillo de adentro del tambor de la Madre, el centro del piso caliente de Ozmaren, el cono que nace a sus pies. `__avisosBajoCuerpo`
+    // vuelve a lo de antes (el cuerpo los tapaba)
+    if (!G.__avisosBajoCuerpo) out.push({ prof: m.x + m.y + 0.68, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, m, 0.5) });
+    // y bajo el héroe solo el piso que bebe de Ozmaren (se calienta debajo de sus pies), más suave para que el héroe se siga leyendo
+    const h = j.heroe; if (!G.__avisosBajoCuerpo && !h.muerto && e.k.id === 'senor_demonio') out.push({ prof: h.x + h.y + 0.55, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, h, 0.4) });
+  }
+  return out;
+}
+
+let fantasma: { cv: HTMLCanvasElement; c: CanvasRenderingContext2D } | null = null;
+/** Pinta los avisos de piso del jefe en un lienzo del tamaño de su cuerpo, los recorta a la silueta del cuadro que se dibujó y los pega
+ *  encima a media luz (se lee el aviso y se sigue viendo el cuerpo). */
+function avisosSobreCuerpo(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Monstruo, e: Estado, quien: { x: number; y: number }, alfa: number) {
+  const dc = (quien as any).__dibCuerpo as { q: any; px: number; py: number; esc: number; t: number } | undefined; if (!dc || dc.t !== t) return;
+  const q = dc.q, im = imagenViva(q); if (!im) return;
+  const w = Math.ceil(q.w * dc.esc) + 2, h = Math.ceil(q.h * dc.esc) + 2; if (w < 4 || h < 4 || w > 2400 || h > 2400) return;
+  const x0 = Math.floor(dc.px - q.ax * dc.esc), y0 = Math.floor(dc.py - q.ay * dc.esc);
+  const piso: Item[] = [], aP2: AP = (x, y) => { const [a, b] = aP(x, y); return [a - x0, b - y0]; };
+  if (!fantasma) { const cv = document.createElement('canvas'); fantasma = { cv, c: cv.getContext('2d')! }; }
+  const F = fantasma; if (F.cv.width < w || F.cv.height < h) { F.cv.width = Math.max(F.cv.width, w); F.cv.height = Math.max(F.cv.height, h); }
+  F.c.setTransform(1, 0, 0, 1, 0, 0); F.c.globalCompositeOperation = 'source-over'; F.c.globalAlpha = 1; F.c.clearRect(0, 0, w, h);
+  F.c.save(); F.c.beginPath(); F.c.rect(0, 0, w, h); F.c.clip();
+  itemsDe(F.c, j, aP2, t, m, e, piso, true);
+  const sus = piso.filter((it) => it.prof < -1e5 && !it.sala && (quien === m || it.heroe)).sort((a, b) => a.prof - b.prof);
+  if (!sus.length) { F.c.restore(); return; }
+  for (const it of sus) it.draw();
+  F.c.restore();
+  // el recorte: solo lo que cae sobre el cuerpo dibujado
+  F.c.globalCompositeOperation = 'destination-in';
+  F.c.drawImage(im, q.x, q.y, q.w, q.h, dc.px - q.ax * dc.esc - x0, dc.py - q.ay * dc.esc - y0, q.w * dc.esc, q.h * dc.esc);
+  F.c.globalCompositeOperation = 'source-over';
+  c.save(); c.globalAlpha = alfa; c.drawImage(F.cv, 0, 0, w, h, x0, y0, w, h); c.restore();
+}
+
+function itemsDe(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Monstruo, e: Estado, out: Item[], soloPiso = false) {
+  {
     const suelo = -1e6 + m.x + m.y;
     // ---- el pozo que se abre en el medio de la sala
-    if (e.pozoK > 0) out.push({ prof: suelo - 0.5, draw: () => (e.k.pozo === 'sol' ? ojoSol(c, aP, e, t) : e.k.pozo === 'tambor' ? tamborSala(c, aP, e, t) : e.k.pozo === 'herida' ? heridaSala(c, aP, e, t) : pozo(c, aP, e, t)) });
+    if (e.pozoK > 0) out.push({ prof: suelo - 0.5, sala: true, draw: () => (e.k.pozo === 'sol' ? ojoSol(c, aP, e, t) : e.k.pozo === 'tambor' ? tamborSala(c, aP, e, t) : e.k.pozo === 'herida' ? heridaSala(c, aP, e, t) : pozo(c, aP, e, t)) });
     // ---- los sellos del ataque que avisa
     const a = e.at;
     if (a && a.fase !== 'ir' && a.fase !== 'recupera' || (a && a.fase === 'recupera' && !a.d.cortado)) {
@@ -196,9 +235,8 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
     // ---- el humo del incensario
     for (const hu of e.humos) out.push({ prof: hu.x + hu.y + 0.9, draw: () => humo(c, aP, hu, t) });
     // ---- lo que va sobre el cuerpo: la barra del canto, la brasa en las manos, la marca de vulnerable
-    out.push({ prof: m.x + m.y + 0.7, draw: () => cuerpo(c, aP, m, e, t) });
+    if (!soloPiso) out.push({ prof: m.x + m.y + 0.7, draw: () => cuerpo(c, aP, m, e, t) });
   }
-  return out;
 }
 
 function marcas(c: CanvasRenderingContext2D, aP: AP, a: Ataque, t: number) {
@@ -338,15 +376,15 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
   }
   if (e.manto > 0) {
     // el manto de brasa: una llama que envuelve el cuerpo (lenguas de pixel que suben por la figura) y dos aros a los pies; avisa por qué pega menos
-    const k = cl(Math.min(e.manto / 0.25, (1.5 - e.manto) / 0.15 + 0.2)), h = 110 * esc;
+    const k = cl(Math.min(e.manto / 0.25, (1.5 - e.manto) / 0.15 + 0.2)), h = 110 * esc, mc = e.k.manto?.col ?? ['#ffd070', '#ff8a20', '#c83410'], ma = e.k.manto?.aro ?? ['#ff9a40', '#ffd070'];
     c.save();
     for (let i = 0; i < 26; i++) {
       const u = (t * 1.6 + i * 0.137) % 1, lado = (i % 2 ? 1 : -1) * (6 + ((i * 7) % 9)) * esc, x = px + lado + Math.sin(t * 6 + i) * 2, y = py - u * h - alto;
       const tam = 3 + Math.round((1 - u) * 4); c.globalAlpha = 0.9 * k * (1 - u * 0.6);
-      pt(c, x + 1, y + 1, tam, '#0a0605'); pt(c, x, y, tam, u < 0.35 ? '#ffd070' : u < 0.7 ? '#ff8a20' : '#c83410');
+      pt(c, x + 1, y + 1, tam, '#0a0605'); pt(c, x, y, tam, u < 0.35 ? mc[0] : u < 0.7 ? mc[1] : mc[2]);
     }
     c.restore();
-    aro(c, aP, m.x, m.y, 1.4, '#ff9a40', 0.9 * k, 3, t * 0.8, 6); aro(c, aP, m.x, m.y, 1.0, '#ffd070', 0.7 * k, 2, -t, 5);
+    aro(c, aP, m.x, m.y, 1.4, ma[0], 0.9 * k, 3, t * 0.8, 6); aro(c, aP, m.x, m.y, 1.0, ma[1], 0.7 * k, 2, -t, 5);
   }
   if (e.vul > 0 && !m.muerto) {
     // vulnerable: tres estrellas de oro que giran sobre la cabeza y un aro ámbar a los pies que late
@@ -389,7 +427,7 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
   const m = (j as any).kitM as Monstruo | undefined; if (!m || m.muerto || !j.monstruos.includes(m)) return L;
   const e = estadoDe(m); if (!e) return L;
   if (e.pozoK > 0.05) { const [x, y] = aP(e.pozo[0], e.pozo[1]), sol = e.k.pozo === 'sol'; L.push({ id: 'pozoJefe', x, y, h: 10, r: 230 * e.pozoK, c: sol ? (e.fase >= 2 ? [200, 90, 40] : [255, 210, 110]) : e.k.pozo === 'tambor' ? (e.fase >= 2 ? [210, 60, 40] : [220, 150, 80]) : e.k.pozo === 'herida' ? (e.d.blanco ? [255, 120, 90] : [230, 40, 50]) : [255, 90, 30], k: (0.55 + 0.12 * Math.sin(t * 2.6)) * e.pozoK * (sol && e.fase >= 2 ? 0.6 : 1), sinSombra: true }); }
-  if (e.manto > 0) { const [x, y] = aP(m.x, m.y); L.push({ id: 'manto', x, y: y - 40, h: 40, r: 130, c: [255, 140, 40], k: 0.7, sinSombra: true }); }
+  if (e.manto > 0) { const [x, y] = aP(m.x, m.y); L.push({ id: 'manto', x, y: y - 40, h: 40, r: 130, c: e.k.manto?.luz ?? [255, 140, 40], k: 0.7, sinSombra: true }); }
   if (e.brasa) { const [x, y] = aP(m.x, m.y); L.push({ id: 'brasaJefe', x: x + 12, y: y - 34, h: 40, r: 150, c: [255, 150, 50], k: 0.8 + 0.15 * Math.sin(t * 7), sinSombra: true }); }
   const a = e.at;
   if (a && (a.fase === 'aviso' || a.fase === 'accion')) {

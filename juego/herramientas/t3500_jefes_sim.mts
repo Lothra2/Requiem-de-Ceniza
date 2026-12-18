@@ -30,6 +30,8 @@ const diag = { n: 0, pg: 0, el: 0, ti: 0, pgMax: 0, h: new Array(10).fill(0) };
 for (const b of arg('banderas', '').split(',').filter(Boolean)) (globalThis as any)[b] = true;
 
 for (const b of (process.env.BANDERAS ?? '').split(',').filter(Boolean)) (globalThis as any)[b] = true;
+if (process.env.GLOBALES) Object.assign(globalThis, JSON.parse(process.env.GLOBALES)); // (pruebas: `{"__frascoGolpe":2.5}`)
+if (process.env.TOPE) (globalThis as any).__topeJefe = JSON.parse(process.env.TOPE); // (jefes flojo: el aguante de cada jefe, `{"khamer":0.012}`)
 const nada: any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : nada), apply: () => nada, construct: () => nada });
 (globalThis as any).document ??= nada; (globalThis as any).window ??= globalThis;
 const raiz = process.env.RAIZ ?? fileURLToPath(new URL('..', import.meta.url));
@@ -95,14 +97,26 @@ function armarHeroe(clase: string, nivel: number, nivelObj: number, semilla: num
       const rar = i > 4 ? 'magico' : q < 0.5 ? 'magico' : q < 0.92 ? 'raro' : 'unico';
       const o = OB.crearObjeto(nivelObj, rar, (b: any) => filtro(b) && cabe(b));
       const b = OB.baseDe(o);
-      if (b && filtro(b) && cabe(b) && HE.reqNivel(o) <= nivel) return o;
+      // (18 dic, jefes flojo: un único muy por debajo del nivel no lo lleva nadie: la cazadora de nivel 44 con el arco corto único de
+      //  daño 12 a 37 tardaba 365 s contra Ozmaren. `SIM_UNICO_VIEJO=1` lo de antes)
+      if (b && filtro(b) && cabe(b) && HE.reqNivel(o) <= nivel && (process.env.SIM_UNICO_VIEJO || rar !== 'unico' || (b.nivel ?? 1) >= nivel - 20)) return o;
     }
     const bs = OD.BASES.filter((b: any) => filtro(b) && cabe(b) && b.nivel <= Math.max(1, nivelObj)).sort((a: any, b: any) => b.nivel - a.nivel);
     return bs.length ? OB.crearBase(bs[0], nivelObj) : null;
   };
   const fams = plan.armas(nivel);
   d.equipo = {};
-  const arma = tirar((b) => b.ranura === 'arma' && fams.includes(b.familia));
+  // (18 dic, jefes flojo: el arma es la mejor de cuatro tiradas, como el jugador que se queda con la mejor que encontró. Con una sola
+  //  tirada el monje de nivel 21 peleaba con garras de cuero de daño 2 a 7 y el ruido del equipo pesaba más que la clase.
+  //  `SIM_ARMA_VIEJA=1` lo de antes)
+  const filArma = (b: any) => b.ranura === 'arma' && fams.includes(b.familia);
+  let arma = tirar(filArma);
+  if (!process.env.SIM_ARMA_VIEJA) {
+    const media = (o: any) => { if (!o) return -1; d.equipo = { arma: o }; const c = HE.calcular(d); return (c.dano[0] + c.dano[1]) / 2 + Object.values<number>(c.elem ?? {}).reduce((a, b) => a + b, 0) + (c.st?.dano_hechizos ?? 0) * 3; };
+    let mejor = media(arma);
+    for (let i = 0; i < 3; i++) { const o = tirar(filArma), v = media(o); if (v > mejor) { mejor = v; arma = o; } }
+    d.equipo = {};
+  }
   if (arma) d.equipo.arma = arma;
   const ba = arma ? OB.baseDe(arma) : null;
   if (plan.izq && !ba?.dosManos) { const o = tirar((b) => b.ranura === 'izq' && plan.izq!(b)); if (o) d.equipo.izq = o; }
@@ -119,6 +133,7 @@ const ZO2 = ZO;
 const JEFES: [string, number][] = (process.env.JEFES ?? 'a1_guarida,a1_pozo,a2_tumbas2,a3_templo2,a4_hielo2,a5_santuario2,a6_catedral2,a7_trono').split(',').map((z) => [z, 0]);
 const ESQUIVA = process.env.ESQUIVA === '1';
 const MAS = +(process.env.MAS ?? 0);
+const REACCION = +(process.env.REACCION ?? 0.3);
 let fuente: Record<string, number> = {}, golpes: Record<string, { n: number; s: number; mx: number }> = {}, vidaRef2 = 1, jefeRef: any = null;
 (globalThis as any).__danoHeroe = (g: any, total: number) => {
   const f = g.fuente; let k = 'area';
@@ -130,6 +145,12 @@ let fuente: Record<string, number> = {}, golpes: Record<string, { n: number; s: 
   } else if (g.avisado) k = 'jefe maniobra';
   { const kk = g.avisado ? 'kit ' + g.avisado : k, q = (golpes[kk] ??= { n: 0, s: 0, mx: 0 }), fr = total / vidaRef2; q.n++; q.s += fr; q.mx = Math.max(q.mx, fr); }
   fuente[k] = (fuente[k] ?? 0) + total / vidaRef2;
+};
+// (DIAGJ=1, 18 dic, jefes flojo: de dónde sale el daño que recibe el jefe y en qué se le va el tiempo al héroe)
+let dd: any = null;
+(globalThis as any).__danoDado = (v: any, g: any, total: number) => {
+  if (!dd || v !== jefeRef) return; const f = g.fuente; const k = !f ? 'otro' : f.tipo === 'heroe' ? 'heroe' : f.dueno ? 'invocado' : 'otro';
+  dd[k] = (dd[k] ?? 0) + total; if (g.tiroArma) dd.nTiro = (dd.nTiro ?? 0) + 1; if (k === 'heroe') { dd.nG = (dd.nG ?? 0) + 1; dd.el ??= {}; dd.el[g.elem] = (dd.el[g.elem] ?? 0) + total; }
 };
 function peligro(j: any, h: any): [number, number] | null {
   { const k = JF.peligroKit(j, h); if (k) return k; } // (jefes con kit propio: jefes.ts)
@@ -164,7 +185,8 @@ function pelea(clase: string, zid: string, nivel: number, sem: number) {
   const hab = PLANES[clase].principal(d.habs);
   const kAt = new Set<any>();
   const r: any = { ataques: {}, t: 0, muertes: 0, pociones: 0, man: 0, fases: 0, gano: false, vidaMin: 1, esquivas: 0, adds: 0 };
-  let tPoc = -9, tMan = 0, fase0 = 0, lastMan: any = null;
+  let tPoc = -9, tMan = 0, fase0 = 0, lastMan: any = null, tPel = 0;
+  dd = { heroe: 0, invocado: 0, otro: 0, tAtk: 0, tCam: 0, tEsq: 0, tTrans: 0, tVul: 0, tLejos: 0, tAtaque: 0, vida0: jefe.vida, invVivos: 0 };
   const manVistos = new Set<any>();
   for (let t = 0; t < 600; t += DT) {
     r.t = t; jefe.__hx = h.x; jefe.__hy = h.y;
@@ -176,7 +198,12 @@ function pelea(clase: string, zid: string, nivel: number, sem: number) {
     if (jefe.fase > fase0) { fase0 = jefe.fase; r.fases++; }
     { const ek = jefe.kit; if (ek) { if (ek.fase > fase0) { fase0 = ek.fase; r.fases++; } if (ek.at && !kAt.has(ek.at)) { kAt.add(ek.at); r.man++; r.ataques[ek.at.def.id] = (r.ataques[ek.at.def.id] ?? 0) + 1; } } }
     if (hab !== 'ataque' && h.mana < MU.costoMana(j, MU.habilidadDe(hab))) h.mana = h.c.manaMax;
-    const pel = ESQUIVA ? peligro(j, h) : null;
+    { const ek = jefe.kit; if (ek?.trans) dd.tTrans += DT; if (ek?.vul > 0) dd.tVul += DT; if (ek?.at) dd.tAtaque += DT; if (h.acc === 'atacar' || h.acc === 'lanzar') dd.tAtk += DT; else if (h.acc === 'caminar' || h.acc === 'correr') dd.tCam += DT; if (Math.hypot(jefe.x - h.x, jefe.y - h.y) > 7.5) dd.tLejos += DT; dd.invVivos += DT * j.monstruos.filter((m: any) => m.dueno && !m.muerto).length; }
+    // (18 dic, jefes flojo: el que esquiva reacciona como una persona, 0,3 s después de que aparece el aviso; antes salía en el mismo cuadro y
+    //  ningún aviso lo alcanzaba. `REACCION=0` lo de antes)
+    let pel = ESQUIVA ? peligro(j, h) : null;
+    if (pel) { tPel += DT; if (tPel < REACCION) pel = null; } else tPel = 0;
+    if (pel) dd.tEsq += DT;
     if (pel) { if (lastMan !== pel) { r.esquivas++; } h.acc = h.acc === 'atacar' || h.acc === 'lanzar' ? h.acc : h.acc; MU.caminarA(j, pel[0], pel[1]); lastMan = pel; }
     else if (!(h.acc === 'atacar' || h.acc === 'lanzar' || h.acc === 'herido') && !h.salto && !(h.torbellino > 0)) {
       let obj: any = jefe, bd = Math.hypot(jefe.x - h.x, jefe.y - h.y);
@@ -190,6 +217,10 @@ function pelea(clase: string, zid: string, nivel: number, sem: number) {
   }
   r.log = (jefe.kit?.log ?? []).reduce((a: any, k: string) => { a[k] = (a[k] ?? 0) + 1; return a; }, {});
   r.adds = j.monstruos.filter((m: any) => m !== jefe && !m.dueno && m.muerto).length;
+  const tot = dd.vida0 - Math.max(0, jefe.vida); dd.resto = tot - dd.heroe - dd.invocado - dd.otro; dd.tot = tot; r.dd = dd; dd = null;
+  if (process.env.DIAGJ) console.log('  diag2', clase, 'golpes/s', ((r.dd.nG ?? 0) / r.t).toFixed(2), 'por golpe', ((r.dd.heroe) / Math.max(1, r.dd.nG ?? 0)).toFixed(0), JSON.stringify(r.dd.el), 'c', JSON.stringify({ dano: h.c.dano, elem: h.c.elem, vel: h.c.vel_ataque, crit: h.c.critico, apl: h.c.golpe_aplastante, prec: h.c.precision, arma: d.equipo.arma?.base, rar: d.equipo.arma?.rareza }), 'jefe def', jefe.defensa, JSON.stringify(jefe.res), 'hab', hab, MU.habilidadDe(hab)?.tipo);
+  if (process.env.DIAGJ) console.log('  diag3', clase, 'tiros', r.dd.nTiro ?? 0, 'frascos medios', ((r.dd.frSum ?? 0) / r.t).toFixed(2), 'min', r.dd.frMin);
+  if (process.env.DIAGJ) console.log('  diag', clase, 't', r.t.toFixed(0), Object.entries(r.dd).map(([k, v]: any) => k + ' ' + (k.startsWith('t') || k === 'invVivos' ? (v / r.t).toFixed(2) : (v / Math.max(1, tot)).toFixed(2))).join(' '));
   return { ...r, fuente: { ...fuente }, golpes: JSON.parse(JSON.stringify(golpes)), nivelJefe: jefe.nivel, vidaJefe: Math.round(jefe.vidaMax), id: jefe.def.id };
 }
 function esMelee(hb: any, c: any, basico: boolean) { return (hb.tipo === 'golpe' && !(basico && c.distancia)) || hb.tipo === 'salto' || hb.tipo === 'carga' || hb.tipo === 'torbellino'; }

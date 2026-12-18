@@ -141,6 +141,11 @@ export interface KitJefe {
   paso?: (j: Juego, m: Monstruo, e: Estado, dt: number) => void;
   /** Solo para el simulador (t3500): a dónde va el que esquiva cuando no hay nada que esquivar (los huevos de la Madre Ciénaga). */
   meta?: (j: Juego, m: Monstruo, e: Estado, h: Ent) => [number, number] | null;
+  /** (jefes flojo, 18 dic) Cómo se ve y se llama el manto del tope en este jefe (sin esto, el manto de brasa de la Abadesa): el letrero,
+   *  los colores de las lenguas que le suben por el cuerpo (de la punta a la base) y la luz. */
+  manto?: { nombre: [string, string]; col: [string, string, string]; aro: [string, string]; luz: [number, number, number]; part: string; tipo?: string };
+  /** (jefes flojo, 18 dic) Tope de resistencias mientras pelea con el kit, como `resFuego` pero de cualquier elemento. */
+  resTope?: Record<string, number>;
   /** Los colores propios de la transición de fase (las chispas del grito y el mensaje). Sin esto, las brasas naranjas de siempre. */
   trans?: { colores: string[]; tipo?: string; msg?: string };
 }
@@ -180,6 +185,11 @@ export interface Estado {
   d: Record<string, any>;
 }
 
+/** (jefes flojo, 18 dic) El aguante de cada jefe con kit (fracción de su vida por segundo antes de que se cubra; ver `tope` en KitJefe).
+ *  Se calibró con t3500 para que la razón entre la clase más lenta y la más rápida quede en 2,5 o menos. `__topeJefe = {...}` lo cambia. */
+/** Lo que vale de lo que pasa del aguante (0,3). */
+export const KTOPE = () => G.__kTope ?? 0.3;
+export const TOPE_JEFE: Record<string, number> = new Proxy({ khamer: 0.013, madre: 0.013, hjaldur: 0.013, ozmaren: 0.009 } as Record<string, number>, { get: (o, k: string) => G.__topeJefe?.[k] ?? o[k] });
 /** Cuánto pega cada cosa (veces el daño del jefe; se calibra con t3500 para que lo que avisa pegue del 30 al 45 % de la vida). */
 export const KD: Record<string, number> = { cuenta: 2.6, incensario: 4.7, brasa: 2.2, nova: 5.6, barrido: 5.7, salto: 4.6, charco: 0.6 };
 /** Lo que se le tiene que quitar de vida a la Abadesa mientras canta para que se le corte (fracción de su vida). */
@@ -400,6 +410,15 @@ export function kitTope(j: Juego, v: Ent, total: number): number {
   const e = (v as any).kit as Estado | undefined; if (!e || !e.k.tope || total <= 0 || !D) return total;
   const m = v as Monstruo, b = e.buc; if (j.t - b.t0 >= 1) { b.t0 = j.t; b.suma = 0; }
   const cupo = Math.max(0, e.k.tope * m.vidaMax - b.suma);
+  // (jefes flojo, 18 dic) el aguante de los otros cuatro (los que traen `manto`): sin pausa entre uno y otro, mientras lo que recibe en el
+  // segundo pase del tope se cubre (se ve) y lo que pasa cuenta 0,3. El de la Abadesa (on 1,5 s, pausa 1,5 s) no cambia
+  if (e.k.manto) {
+    if (total > cupo) {
+      if (e.manto <= 0 && e.mantoRef <= 0) { const mt = e.k.manto; D.sonar(j, 'jefe_manto', m.x, m.y, 0.7); D.letrero(j, m, mt.nombre, mt.col[0]); D.particulas(j, m.x, m.y, 14, (mt.tipo ?? 'brasa') as any, mt.part, 1.3, 30); e.mantoRef = 2.5; }
+      e.manto = Math.max(e.manto, 0.7);
+    }
+    const vale = total > cupo ? cupo + (total - cupo) * KTOPE() : total; b.suma += vale; return vale;
+  }
   if (total > cupo && e.manto <= 0 && e.mantoRef <= 0) {
     e.manto = 1.5; D.sonar(j, 'jefe_manto', m.x, m.y, 0.9); D.letrero(j, m, ['¡Manto de brasa!', 'Ember mantle!'], '#ffb050');
     D.particulas(j, m.x, m.y, 18, 'brasa', '#ff8030', 1.4, 30);
@@ -432,6 +451,7 @@ function iniciar(j: Juego, m: Monstruo, k: KitJefe): Estado {
   (m as any).kit = e; (j as any).kitM = m;
   // su fuego no la hace inmune a los que queman: el 60 % de resistencia dejaba a la arcanista y al alquimista el doble de lentos que al resto
   if (k.resFuego !== undefined && (m.res.fuego ?? 0) > k.resFuego && (m.res.fuego ?? 0) < 100) m.res.fuego = k.resFuego; // (una inmunidad de dificultad, 100 o más, no se toca)
+  for (const [el, tope] of Object.entries(k.resTope ?? {})) { const r0 = (m.res as any)[el] ?? 0; if (r0 > tope && r0 < 100) (m.res as any)[el] = tope; }
   e.banner = { txt: k.fases[0]!.banner ?? ['', ''], t: 0, dur: 2.4, sub: true };
   return e;
 }
@@ -551,7 +571,8 @@ export function kitPaso(j: Juego, m: Monstruo, dt: number): boolean {
   if (j.heroe.muerto) { limpiar(j, m, e); return false; }
   e.t += dt; e.tFase += dt;
   if (e.vul > 0) e.vul = Math.max(0, e.vul - dt);
-  if (e.manto > 0) { e.manto -= dt; if (e.manto <= 0) e.mantoRef = 1.5; } else if (e.mantoRef > 0) e.mantoRef -= dt;
+  if (e.k.manto) { if (e.manto > 0) e.manto -= dt; if (e.mantoRef > 0) e.mantoRef -= dt; } // (el aguante de los otros cuatro: el letrero como mucho cada 2,5 s)
+  else if (e.manto > 0) { e.manto -= dt; if (e.manto <= 0) e.mantoRef = 1.5; } else if (e.mantoRef > 0) e.mantoRef -= dt;
   if (e.apaga) for (const [x, y] of e.humean) if (R() < dt * 1.6) D.particulas(j, x, y, 1, 'humo', '#7a746a', 0.5, 34);
   if (e.banner) { e.banner.t += dt; if (e.banner.t > e.banner.dur) e.banner = null; }
   // la arena que cambia: la luz de la sala baja y el pozo se abre
@@ -578,6 +599,12 @@ export function kitDecide(j: Juego, m: Monstruo, dt: number, lento: number): boo
   if (dist(m.x, m.y, j.heroe.x, j.heroe.y) < 14) { if (!j.jefe || j.jefe.muerto) j.jefe = m; D.presentar(j, m); }
   for (const id of Object.keys(e.cd)) if (e.cd[id]! < 1e8) e.cd[id] = Math.max(0, e.cd[id]! - dt);
   e.hueco -= dt;
+  // (pruebas, jefes flojo 18 dic: `__forzarAtaque = 'id'` hace salir ese ataque en cuanto el jefe puede, aunque su `cuando` no se cumpla
+  //  (el barro de la Madre pide más de 2,2 casillas y ella se pegaba al héroe: t3530 fallaba según el azar). Se borra solo al salir)
+  if (G.__forzarAtaque && !e.at && !e.trans) {
+    const def = k.ataques.find((a) => a.id === G.__forzarAtaque && a.fases.includes(e.fase));
+    if (def) { G.__forzarAtaque = null; empezarAtaque(j, m, e, def); return true; }
+  }
   if (e.hueco <= 0 && !e.at && !e.trans) {
     const ok = k.ataques.filter((a) => a.fases.includes(e.fase) && e.cd[a.id]! <= 0 && (a.cuando?.(j, m, e) ?? true));
     if (ok.length) {

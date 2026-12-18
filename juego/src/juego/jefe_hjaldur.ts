@@ -8,7 +8,7 @@
 // `__hjaldurViejo` lo devuelve a las maniobras de siempre (y `__jefesViejos` apaga todos los kits). Nada se guarda en la partida.
 import type { Juego, Monstruo, Ent } from './mundo';
 import { pasable, lineaLibre } from '../mundo/zona';
-import { KITS, depsJ, pegaDisco, R, entre, dist, TAU, angDif, enSector, type AtaqueDef, type FaseDef, type Estado, type Marca } from './jefes';
+import { KITS, TOPE_JEFE, depsJ, pegaDisco, R, entre, dist, TAU, angDif, enSector, type AtaqueDef, type FaseDef, type Estado, type Marca } from './jefes';
 
 const G = globalThis as any;
 /** Cuánto pega cada cosa (veces el daño del jefe; se calibra con t3500: lo que más duele es lo que más avisa). */
@@ -240,4 +240,14 @@ function pasoHjaldur(j: Juego, m: Monstruo, e: Estado, dt: number) {
 /** Lo de la escena cuando el héroe muere o el jefe se va: sin hielo. */
 export function limpiarHielo(e: Estado) { e.d.hielos = []; e.d.res = undefined; }
 
-KITS.rey_escarcha = { id: 'rey_escarcha', bandera: '__hjaldurViejo', vidaK: 2.0, escolta: false, hueco: 1.2, fases: FASES_HJALDUR, ataques: [ALIENTO, HACHAZO, JURARON, QUIEBRE], paso: pasoHjaldur };
+KITS.rey_escarcha = {
+  // (jefes flojo, 18 dic) el aguante: como el manto de brasa de la Abadesa, si recibe más de `TOPE_JEFE` de su vida en un segundo se cubre
+  // 1,5 s y lo que pasa de ahí cuenta a la mitad (se ve y se dice). Sin esto la clase más rápida lo derretía en un tercio de lo que
+  // tardaban las lentas. `__topeJefesViejo` lo apaga.
+  get tope() { return (globalThis as any).__topeJefesViejo ? undefined : TOPE_JEFE.hjaldur; },
+  manto: { nombre: ['¡Escarcha que cubre!', 'Covering frost!'], col: ['#ffffff', '#a8d8ff', '#4a7ab8'], aro: ['#a8d8ff', '#ffffff'], luz: [150, 200, 255], part: '#cfe8ff', tipo: 'nieve' },
+  id: 'rey_escarcha', bandera: '__hjaldurViejo', vidaK: 2.0, escolta: false, hueco: 1.2, fases: FASES_HJALDUR, ataques: [ALIENTO, HACHAZO, JURARON, QUIEBRE], paso: pasoHjaldur,
+  // (jefes flojo, 18 dic: el cambio de fase echaba las brasas naranjas de siempre sobre un rey de hielo; ahora escarcha y cristales
+  //  azules y blancos con el campo `trans` del molde. `__hjaldurTransVieja` vuelve a las brasas)
+  get trans() { return (globalThis as any).__hjaldurTransVieja ? undefined : { colores: ['#e8f6ff', '#a8d8ff', '#6aa8e8', '#ffffff'], tipo: 'chispa', msg: '#a8d8ff' }; },
+};

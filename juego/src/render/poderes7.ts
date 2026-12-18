@@ -26,6 +26,9 @@ interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea
 type RGB = [number, number, number];
 const W = () => window as any;
 export const SIETE = new Set(['sol_negro', 'muro_fuego', 'armadura_hueso', 'virote_lastre', 'rafaga_golpes', 'espiral_huesos', 'flecha_certera']);
+/** El escudo de hueso viene de la Coraza de costillas (no del ladrido de Thor). */
+export const corazaPropia = (h: any): boolean => !!W().__ladridoCorazaViejo || !!h?.buffs?.armadura_hueso;
+(globalThis as any).__corazaPropia = corazaPropia;
 export const vivo7 = (id: string | undefined | null) => !!id && SIETE.has(id) && !W().__poderesViejos7 && !W().__sinPoderesVivos && !W().__sinMateria;
 (globalThis as any).__vivo7 = vivo7;
 const TINTE7: Record<string, [number, number, number]> = { sol_negro: [140, 30, 50], muro_fuego: [230, 100, 24], armadura_hueso: [150, 132, 96], espiral_huesos: [120, 70, 200], virote_lastre: [130, 110, 80], rafaga_golpes: [210, 90, 30], flecha_certera: [208, 150, 40] };
@@ -161,7 +164,10 @@ export function seguir7(j: Juego, dt: number, gp: any[] | undefined) {
     if (c.t < c.dur) { const n = c.pil.length; if (R() < dt * 26 * KT()) { const q = c.pil[Math.floor(R() * n)]; if (c.t > q[4]) pz({ k: 'brasa', x: c.x + Math.cos(q[0]) * c.r, y: c.y + Math.sin(q[0]) * c.r, z: rnd(14, 30), vx: rnd(-0.3, 0.3), vy: rnd(-0.3, 0.3), vz: rnd(40, 80), d: rnd(0.5, 1), c: R() < 0.5 ? P.fuego[3] : P.fuego[4], g: -6 }); }
       if (R() < dt * 4 * KT()) { const q = c.pil[Math.floor(R() * n)]; pz({ k: 'humo', x: c.x + Math.cos(q[0]) * c.r, y: c.y + Math.sin(q[0]) * c.r, z: rnd(34, 44), vx: rnd(-0.1, 0.1), vy: rnd(-0.1, 0.1), vz: rnd(18, 28), d: rnd(1, 1.6), c: R() < 0.5 ? '#2a201c' : '#3a2e28', s: rr(rnd(2, 4)), g: 0 }); } } }
   // la coraza: cuántas costillas quedan según el escudo (cada una vale un tramo); al subir el escudo, suben del piso
-  const esc = h.escudoHueso > 0 && !h.muerto ? h.escudoHueso : 0, N = E.tactil ? 6 : 8;
+  // (recorrido del B, 18 dic 2026: el ladrido de Thor también da `escudoHueso` a cualquier clase y la jaula del nigromante tapaba entera
+  // a un berserker o una cazadora en cada pelea. La jaula es de la Coraza; el escudo del ladrido vuelve a las placas de hueso chicas de
+  // presencias.ts. `__ladridoCorazaViejo` lo de antes)
+  const esc = h.escudoHueso > 0 && !h.muerto && corazaPropia(h) ? h.escudoHueso : 0, N = E.tactil ? 6 : 8;
   if (vivo7('armadura_hueso')) {
     const bf = h.buffs?.armadura_hueso ?? null, nuevo = !!bf && bf !== costillas.buff; costillas.buff = bf; // (cada lanzada llena la jaula de nuevo, aunque el escudo quede más bajo que antes)
     if (esc > 0 && (nuevo || esc > costillas.max + 0.5 || costillas.escAnt <= 0)) { if (costillas.n === 0 || costillas.escAnt <= 0) { costillas.sube = t; subirCostillas(h); } costillas.max = esc; }

@@ -81,6 +81,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   penitente y desollado con diseño propio, cada uno con `__<id>Viejo`. Ver "Monstruos del acto 1 en el B, primera tanda". Espera que Rick los mire.
 - **Monstruos del acto 1 en el B, tanda 2** (rama `b3d-monstruos2`, 18 dic 2026): sin rostro, gárgola, lobo sombrío, sacerdote caído,
   cangrejo de cripta y necrófago con diseño propio, cada uno con `__<id>Viejo`. Ver "Monstruos del acto 1 en el B, segunda tanda". Espera que Rick los mire.
+- **Recorrido del B, Fase 5** (rama `b3d-recorrido`, 18 dic 2026): las 98 zonas (70 zonas y 28 casas) en `?modo=b` con monstruos de cada
+  zona despiertos alrededor del héroe. Ningún monstruo sin cuerpo B, ningún error de consola, ningún cuadro vacío. Un arreglo: el escudo del
+  ladrido de Thor ya no se dibuja como la jaula del nigromante (`__ladridoCorazaViejo`). Ver "Recorrido del B (Fase 5)". Espera que Rick mire las láminas.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -7168,4 +7171,51 @@ Los seis que seguían en el ranking de la fase 0, con el método de la primera t
   `juego/` la fila y el montón de las dunas y la cripta, antes arriba (`IDS=... TANDA=monstruos2 monstruos1_juego.cjs`).
 - Flojo: el cangrejo al morir se da vuelta y el cráneo queda debajo (no se cae); al sacerdote la cabeza que salta al morir se lleva la mitra
   (desaparece en esos cuadros); en la cripta el sin rostro de violeta se lee menos que en la arena; nadie lo miró en un teléfono de verdad.
+
+## Recorrido del B (Fase 5) (18 dic 2026, rama `b3d-recorrido`)
+
+La Fase 5 del plan (`juego/herramientas/b3d/PLAN_PULIDO_3D.md`): recorrer todas las zonas con `?modo=b` y buscar lo que choca entre el B y
+los mundos. La Fase 4 (HUD) no se tocó.
+
+- **Cómo**: `t3600_recorrido_b.cjs <etiqueta> [zonas|todas] [puntos]` (los mismos puntos que t1032: entrada, campamento más grande, hito o
+  jefe y lugares al azar con semilla, en `/tmp/requiem-pruebas/b3d/recorrido/puntos.json`). Falla si `__modoAnim` no es `'b'`. En cada punto
+  pone hasta 5 monstruos de esa zona (cuerpos distintos primero, jefe incluido) a 5 a 7 casillas, quietos 1,6 s para que bajen sus atlas
+  y después los suelta 0,7 s antes de la foto. El héroe es invulnerable (`vida` con un getter: con solo reponer la vida cada 50 ms un
+  golpe grande lo mataba y desde el acto 5 todas las fotos salían con «Has caído») y sin el escudo de hueso. Por zona deja en
+  `informe.json` qué monstruos tiene, cuáles no tienen cuerpo B, los errores de consola de esa zona y, por foto, dónde quedó cada uno en
+  pantalla (`pos`). Se retoma si se corta. Ojo: tocar un `.ts` mientras corre hace que Vite recargue la página y lo que sigue sale negro
+  o "no entra" (pasó con las casas del acto 6: se repitieron).
+- **Lo que se midió** (98 zonas, 4 fotos las de afuera y las mazmorras, 2 o 3 las casas):
+  - Monstruos sin cuerpo B: **ninguno** en ninguna zona. Además, contra los manifiestos: todo id de monstruo del juego tiene su B y el B
+    tiene todas las acciones que tiene el de siempre (ningún cuadro cae al sprite del motor mezclado con el 3D).
+  - Errores de consola: **0** en las 98.
+  - Cuadros vacíos o casi vacíos en los atlas del B (`m` y `h`, por cuadro contra la mediana de su acción): **0**.
+  - Escala: alto del reposo de frente del B contra el de siempre, 0,8 a 1,44; lo que se aparta es diseño (la momia y el zombi encorvados,
+    el guardia, el sátiro y el penitente con el arma o el látigo en alto). El héroe B 80 a 113 de alto según la clase, la gente igual.
+  - Luz: brillo medio del reposo del B contra el de siempre, 0,77 a 2,27. El zombi B es más del doble de claro (en el Páramo se lee
+    pálido, no se pierde) y el cangrejo de cripta un cuarto más oscuro. Los más oscuros (segador, demonio alado, espectro) ya lo eran antes.
+- **Lo que se vio en las láminas** (todas miradas, de a zona; las de cerca al doble):
+  1. **El ladrido de Thor ponía la jaula del nigromante a cualquier héroe** (grave a la vista, todas las zonas en pelea): Thor ladra cuando
+     hay 3 cerca y le da `escudoHueso` al héroe; la Coraza de costillas de `render/poderes7.ts` dibujaba con cualquier `escudoHueso`, así
+     que un berserker o una cazadora quedaban metidos en una jaula de costillas de su alto entero en cada pelea (en el B, con `cab` 86,
+     tapaba la figura). **Arreglado**: la jaula sale solo con la Coraza puesta (`h.buffs.armadura_hueso`, `corazaPropia`); el escudo del
+     ladrido vuelve a las placas de hueso chicas de `presencias.ts`. `__ladridoCorazaViejo` lo de antes. Prueba: `t3601_ladrido_b.cjs
+     [clases]` (berserker, cazadora y nigromante con el escudo del ladrido y la Coraza de verdad; falla si la jaula sale sin la Coraza o
+     no sale con ella). Lámina `resumen/arreglo_ladrido.png` (arriba antes).
+  2. Figuras de tela azul sobre el hielo azul (espectro y caballero espectral en la Grieta y las Cuevas del Aliento): se leen por el canto,
+     pero poco. Leve. No se tocó: es el diseño de esos monstruos y el piso de la zona, y los dos esperan que Rick los mire.
+  3. Blanco sobre blanco en el acto 7 (suplicante animado y ángel sediento en las Escaleras, el Jardín y el Cielo) y el gigante helado en la
+     nieve de los Picos: se lee, pero se pierde más que en otras zonas. Leve. El de siempre tenía el mismo brillo (no lo trajo el B).
+  4. Un pilar de ladrillo verde suelto en las Cuevas del Aliento Helado (`a4_hielo1`, el tercer punto): no es del B ni un objeto de la zona
+     a 6 celdas del punto; no se encontró qué es. Queda anotado.
+  5. Nada que se tape mal con muros por el B: donde el héroe queda detrás de un muro bajo se ve de la cintura para arriba, como el de siempre.
+- **Pruebas** (todas con `?modo=b`): tsc, t3600 (98 zonas, 0 errores), t3601 (antes y ahora), t500, t440, t450, t3520, t3530, t3540, t3550,
+  t3560 y t3570 (pasaron todas). No se tocó nada de mundos: no hizo falta t370 ni conectividad.
+- **Láminas** en `/tmp/requiem-pruebas/b3d/recorrido/`: `resumen/acto<N>.png` (una foto por zona con sus monstruos, el acto 1 con el Sueño
+  de Vesperio, cada acto con sus casas), `resumen/arreglo_ladrido.png`, `lam/antes_<zona>.png` (las 4 fotos de cada zona) y
+  `lam/casas_{0,1}.png`. Las fotos sueltas se borraron (pesaban 205 MB); `antes/informe.json` queda.
+- **Flojo**: todo se miró en la nube (sin tarjeta, luz clásica); con la luz avanzada los atlas del B no tienen mapas de relieve propios y
+  pueden verse más planos. Las fotos son de un berserker de nivel 40: las otras clases del B se miraron solo en t3601. La mitad de las fotos
+  de pelea salen apretadas (los monstruos se le vienen encima en 0,7 s) y el héroe a veces queda detrás de uno que se vuelve translúcido.
+  Lo de los puntos 2 a 4 queda para Rick.
 

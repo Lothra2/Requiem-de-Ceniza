@@ -463,7 +463,7 @@ export function itemsPresencias(ctx: CanvasRenderingContext2D, j: Juego, aP: AP,
   for (const tr of j.torretas as any[]) { const est = estiloTrampa(tr.hab ?? 'torreta', tr.elem ?? 'fisico'), plano = est === 'brasa' || est === 'brasa_oro' || est === 'runa_rayo';
     out.push({ prof: plano ? -1e6 + tr.x + tr.y + 0.63 : tr.x + tr.y, draw: () => dibTrampa(ctx, j, tr, est, aP, tiempo) }); }
   // la armadura de hueso: placas de hueso que giran alrededor del pecho, las de atrás detrás del cuerpo
-  if ((h as any).escudoHueso > 0 && !h.muerto && !vivo3b('armadura_hueso') && !(globalThis as any).__vivo7?.('armadura_hueso')) for (let k = 0; k < 6; k++) { const an = tiempo * 2.6 + k * 1.047, atras = Math.sin(an) < 0;
+  if ((h as any).escudoHueso > 0 && !h.muerto && !vivo3b('armadura_hueso') && !((globalThis as any).__vivo7?.('armadura_hueso') && ((globalThis as any).__corazaPropia?.(h) ?? true))) for (let k = 0; k < 6; k++) { const an = tiempo * 2.6 + k * 1.047, atras = Math.sin(an) < 0;
     out.push({ ax: h.x, ay: h.y, rodea: { r: 0.8, lado: atras ? -1 : 1 }, prof: h.x + h.y + (atras ? -0.03 : 0.05), draw: () => dibHueso(ctx, aP, h.x, h.y, an, k, tiempo) }); }
   // los cuervos y los halcones de los poderes: pájaros de pixel con su sombra en el piso, en el orden del mundo
   for (const c of j.cuervos as any[]) { out.push({ prof: -1e6 + c.x + c.y + 0.62, draw: () => dibSombraAve(ctx, j, aP, c, tiempo) }); out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + 0.4, draw: () => dibAve(ctx, j, aP, c, tiempo) }); }

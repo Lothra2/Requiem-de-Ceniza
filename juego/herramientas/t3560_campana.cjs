@@ -48,7 +48,7 @@ const fs = require('fs');
       await esperar(() => !window.__juego().jefe.kit.at, 10); await libre(true); await ponerA(5);
       await p.evaluate(() => { window.__golpesK.ola = 0; }); await forzar('ola');
       const ok = await esperar(() => { const a = window.__juego().jefe.kit.at; return a && a.def.id === 'ola' && a.fase === 'aviso'; }, 10);
-      if (ok && alHueco) await p.evaluate(() => { const j = window.__juego(), a = j.jefe.kit.at, h = j.heroe, ux = Math.cos(a.d.ang), uy = Math.sin(a.d.ang), f = a.d.fr[0], dx = h.x - a.d.ox, dy = h.y - a.d.oy, s = dx * ux + dy * uy; window.__mundo.caminarA(j, a.d.ox + ux * s - uy * f.qg, a.d.oy + uy * s + ux * f.qg); });
+      if (ok && alHueco) await p.evaluate(() => { const j = window.__juego(), a = j.jefe.kit.at, h = j.heroe, ux = Math.cos(a.d.ang), uy = Math.sin(a.d.ang), f = a.d.fr[0], dx = h.x - a.d.ox, dy = h.y - a.d.oy, s = dx * ux + dy * uy; const x = a.d.ox + ux * s - uy * f.qg, y = a.d.oy + uy * s + ux * f.qg; if (window.__ZO_pasable(j.zona, x, y)) { h.x = x; h.y = y; h.camino = null; h.destino = null; } else window.__mundo.caminarA(j, x, y); });
       await p.waitForTimeout(900); await sh(alHueco ? 'ola_hueco' : 'ola_quieto');
       await esperar(() => { const a = window.__juego().jefe.kit.at; return !a || a.def.id !== 'ola' || a.fase === 'recupera'; }, 8);
       const n = await p.evaluate(() => window.__golpesK.ola || 0); await soltar(); await libre(false); return ok ? n : -1;

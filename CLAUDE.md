@@ -31,6 +31,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Hjaldur con pelea propia** (rama `b3d-jefe4`, 18 dic 2026): el jefe del acto 4 sobre el mismo molde, de piso: el aliento que congela, el hielo que resbala, el hachazo que se clava, su guardia y el hielo que se quiebra con lo que tenga encima, en tres fases. Ver "Jefes con pelea propia: Hjaldur". Los textos nuevos esperan que Rick los lea.
 - **Ozmaren con pelea propia** (rama `b3d-jefe5`, 18 dic 2026): el jefe del acto 5 sobre el mismo molde, de sed: la tierra del Corazón bebe al que se queda quieto (revienta y deja rescoldos), el aliento de la Herida que gira, el martillo de la fragua con sus grietas y la Sed que se bebe todos los rescoldos, en tres fases. Ver "Jefes con pelea propia: Ozmaren". Los textos nuevos esperan que Rick los lea.
 - **Jefes con pelea propia: lo flojo cerrado** (rama `b3d-jefes-flojo`, 18 dic 2026): la razón entre clases de los cinco jefes de 3 a 5 a 2,5 o menos (simulador sin ruido de equipo, el aguante de los cuatro, el alquimista y el monje contra los fuertes, la sombra de Ozmaren), esquivar con reacción humana y el anillo de afuera del tambor, los avisos sobre el cuerpo del jefe, la vista que se abre en el teléfono, el aliento y la transición de Hjaldur, las grietas y la Herida de Ozmaren, y las pruebas de jefes sin azar (`__forzarAtaque`). Ver "Jefes con pelea propia: lo flojo cerrado". Los letreros nuevos del aguante esperan que Rick los lea.
+- **La Campana que Ahoga con pelea propia** (rama `b3d-jefe67`, 18 dic 2026): el jefe del acto 6 sobre el molde de `jefes.ts`, de aire: el mar entra y solo queda aire bajo las campanas hundidas, y el tañido revienta la campana donde respiras. Ver "Jefes con pelea propia: la Campana que Ahoga". Los textos nuevos esperan que Rick los lea.
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
@@ -6745,6 +6746,87 @@ Cada cosa con su bandera y nada se guarda en la partida.
   - La vista que se abre en el teléfono es un salto (no una transición) al entrar y al salir de la pelea con el jefe. Con el banner de
     fase arriba, la cabeza de Hjaldur queda pegada al cartel.
   - Los letreros nuevos del aguante esperan que Rick los lea. Nada se oyó ni se jugó con las manos: simulador y capturas.
+
+## Jefes con pelea propia: la Campana que Ahoga (18 dic 2026, rama `b3d-jefe67`)
+
+El sexto jefe de acto sobre el molde de la Abadesa: la Campana que Ahoga, la Abadesa de la Sal (acto 6, `a6_catedral2`, el Campanario
+Hundido, nivel 53; id `campana_ahoga`). Canon de siempre: la última sacerdotisa de Ysmeral se ató a la campana mayor para que la ciudad no
+se hundiera, se hundió igual y ahora son una sola cosa; cada vez que toca, el mar se acerca un palmo («Toca conmigo. El mar escucha cuando
+tocamos juntas»). El registro de la campanera lo dice: Ysmeral no tiene muralla, tiene campanas. Su pelea es de **aire**. No es esconderse
+de un sol (Khamer-Ul): el refugio es lo que ella ataca. No es cortar un canto (la Abadesa), ni anillos ni tirón (la Madre), ni el piso que
+resbala (Hjaldur), ni la tierra que bebe al que se queda (Ozmaren). Nada se guarda en la partida. **`__campanaVieja`** la devuelve a las
+maniobras de siempre (`__jefesViejos` apaga todos los kits).
+
+- **Dónde**: `juego/src/juego/jefe_campana.ts` (el kit, `KITS.campana_ahoga`; lo importa mundo.ts en una línea) y
+  `juego/src/render/jefe_campana_mundo.ts` (su dibujo y sus luces; `render/jefes_mundo.ts` lo llama). Sonidos en `audio/sonido.ts`
+  (síntesis, nadie los oyó): `jefe_ola_aviso`, `jefe_ola`, `jefe_ancla_aviso`, `jefe_ancla`, `jefe_cadena`, `jefe_ahogo`,
+  `jefe_bolsa_vuelve`, `jefe_tanido_aviso`, `jefe_tanido`, `jefe_fase_campana`. No toca `src/engine/gotico/`: `__PINTOR__` no cambia.
+- **Lo que se sumó al molde** (`jefes.ts`, campos opcionales que no cambian a los otros cinco): `pozo: 'marea' | 'gloria'`, `recibe` y
+  `herido` (lo que el jefe recibe de verdad y lo que recibe el héroe: `kitHerido`, una línea en `danar`), y **`dotTope`**: el daño que
+  corre solo (veneno, sangrado, quemadura, `kitDot`, tres líneas en mundo.ts) pasa por el aguante solo en los kits que lo piden (estos dos):
+  el fuego del racimo del alquimista le quitaba a Aun-Saar dos tercios de la vida sin pasar por el tope. `__dotLibre` lo apaga.
+- **El aire** (la mecánica central, en el `paso` del kit; `__aireQuieto` la apaga para las pruebas): desde la fase 2 el mar entra a la sala
+  (13 casillas alrededor del medio, el agua horneada una vez por sala) y solo queda aire bajo **tres campanas hundidas** repartidas a 4,5 a
+  7,5 casillas del medio (bolsas de radio 1,9; 1,55 en la fase 3). El héroe tiene un aliento (ocho burbujas sobre la cabeza): en el agua se
+  gasta en 10 s (7,5 en la fase 3) y bajo una campana se llena en 1,6 s. Sin aire se ahoga: 1 % de la vida cada medio segundo, «¡Te
+  ahogas!» y la fila de burbujas late en rojo. La primera vez «Te falta el aire».
+- **El kit** (los números en `KC`; vida x1,25, resistencia al frío 70 a 35, sin escolta por oleadas, aguante 0,85 % por segundo y lo que pasa
+  vale 0,06: «¡La sal la cubre!»):
+  - *La ola de la campana* (las tres fases): un frente de agua de 16 casillas de ancho que sale de ella hacia el héroe y cruza la sala a 7
+    casillas por segundo, con **un solo hueco** de 2,5 casillas (2,1 en la fase 3) a un costado del héroe, nunca sobre él. El aviso (1,1 s)
+    marca el camino tramado, el carril del hueco con sus dos cantos blancos y cheurones que corren, y el frente que se levanta junto a ella.
+    14 % y arrastra un paso. En la fase 3 vienen dos olas seguidas con el hueco del otro lado.
+  - *El ancla* (las tres fases, de 2,2 a 9,5 casillas): cae donde está el héroe (radio 1,85, aviso 1,15 s con la sombra que crece y el ancla
+    que baja, borde blanco), 23 %, y **vuelve arrastrando la cadena** hacia ella en 1 s: lo que esté en el camino entre el ancla y ella come
+    9 %. Queda 1,3 s vulnerable x1,4 con «¡La cadena le pesa!». En la fase 3 caen dos, la otra a 2,7 casillas de costado.
+  - *Los campaneros ahogados* (fases 1 y 2): llama a un `ahogado_campanero` con el daño a la mitad, nunca más de dos cerca.
+  - *El tañido* (fases 2 y 3, cada 14 y 11 s): 2,6 s (2,3 en la fase 3) con la barra y la campana que se mece sobre su cabeza. **Marca la
+    campana donde respira el héroe** (o la más cercana): tiembla, las ondas se cierran sobre ella, borde blanco, y flechas a otra campana.
+    Al tocar, al que sigue bajo esa campana 20 a 43 %, al que está en el agua el golpe del mar (18 %) y le saca un tercio del aire, al que
+    está bajo otra campana nada. La campana marcada se hunde 9 s (10 en la fase 3; un arco cuenta lo que le falta) y ella queda 2,2 s de
+    rodillas x1,5 con «¡El tañido la dobla!». Nunca toca con menos de dos campanas abiertas.
+- **Fases**: 1, «La campana mayor» (la sala seca). Transición a 66 % (2,4 s): «El mar entra», la luz a 0,78, el agua sube y aparecen las tres
+  campanas con «Respira bajo las campanas». Transición a 33 % (2,4 s): «La campana se raja», la luz a 0,62, va 1,1 veces más rápido, las
+  campanas se achican, el aire dura menos, la ola viene doble y el ancla de a dos. Las transiciones echan chispas de sal y mar (`trans`).
+- **Jerarquía de avisos**: el tañido 2,3 a 2,6 s con barra, borde blanco, ondas y flechas (20 a 43 % bajo la campana, 18 % en el agua), el
+  ancla 1,15 s con borde blanco (23 % más 9 % la cadena), la ola 1,1 s y se la ve venir cruzando la sala (14 %), el aire 7,5 a 10 s con la
+  fila de burbujas (1 % por medio segundo).
+- **Medidas t3500** (`JEFES=a6_catedral2`, 8 clases x 2 semillas, el jefe a su nivel; antes = `__campanaVieja`, con el mismo simulador):
+  - Sin esquivar: mediana 36 a 136 s, razón entre clases 15,6 a 1,6, lo que avisa 38 a 82 % del daño, pociones 71 a 138, muertes 2 a 0,
+    vida mínima 0,09 a 0,38. Esquivando: mediana 39 a 135 s, razón 7,1 a 1,7, avisa 33 a 47 %, pociones 51 a 32 (esquivar ahora deja un
+    cuarto de las pociones: antes casi daba igual), muertes 0 y 0, vida mínima 0,06 a 0,45. Las 64 peleas se ganan y pasan por las tres fases.
+  - Antes la cazadora la mataba en 14 s y la druida en 213: era un saco de vida para unas clases y una pared para otras.
+  - Golpe medio sin esquivar: ancla 23 % (máximo 45), cadena 9 (17), ola 14 (29), el mar del tañido 20 (36), el tañido bajo la campana 20
+    (31), ahogo 1 % por medio segundo (el que no esquiva se ahoga 86 veces por pelea; el que esquiva 2). El tañido bajo la campana casi
+    no pega: el que no esquiva nunca va a respirar (se ahoga) y el que esquiva cambia de campana.
+  - Por clase sin esquivar: cazadora 96 s, alquimista 101, arcanista 111, nigromante 135, berserker 137, druida 142, templario 147, monje 151.
+  - Para llegar ahí: el golpe crudo de la cazadora y del alquimista es siete veces el del monje (`DIAGJ=1`), así que el aguante va bajo
+    (0,85 % por segundo y 0,06 de lo que pasa) y la vida sube poco (x1,25). Casi todas las clases pegan contra el aguante.
+  - Archivos en `/tmp/requiem-pruebas/b3d/jefe67/sim` (`camp_antes*`, `camp_v7*`). Resumen: `python3 juego/herramientas/t3562_sim_resumen.py
+    <json...>` (mediana, razón, avisa, pociones, muertes, vida mínima y golpe medio de cada ataque).
+- **Pruebas**: `t3560_campana.cjs [pc|movil]` (en su sala, en tiempo real: cada ataque en su fase sin azar (`__forzarAtaque` para el que no
+  sale solo en 20 s), la ola pega al que se queda y no al que va al hueco con `caminarA`, el ancla pega donde cae, la transición con el mar y
+  las tres campanas, el aire se gasta en el agua y el que se queda sin aire se ahoga, bajo la campana se llena, el tañido pega al que se
+  queda bajo la campana marcada y no al que nada a otra, la deja de rodillas y hunde la campana, en la fase 3 las campanas se achican, la
+  ola viene doble y el ancla de a dos, y que muera sin errores; `BANDERAS=__campanaVieja` la de antes). `t3561_jefe67_fotos.cjs campana
+  <etiqueta> [escenas] [pc|movil]` (cuadro a cuadro: costo, fase2, ola, ola3, ancla, ancla3, ahogados, tanido, tanido3, aire, fase3) y
+  las láminas con `DIR=/tmp/requiem-pruebas/b3d/jefe67/frames/campana ATAQUES=ola,ola3,ancla,ancla3,ahogados,tanido,tanido3
+  FASES=aire,fase2,fase3 python3 juego/herramientas/t3510_lamina.py <etiqueta> <salida>`. Láminas en
+  `/tmp/requiem-pruebas/b3d/jefe67/campana/laminas_pc` y `laminas_movil`. Costo de su dibujo por cuadro (ms de JS, mediana): la ola 0,4, el
+  ancla 0,2, el tañido 0,6 y quieta con el mar 0,1, igual en pc y en el teléfono (el agua se hornea una vez por sala).
+- **Flojo, dicho**:
+  - La pelea quedó larga (mediana 136 s, como Ozmaren): para que la razón entre clases bajara de 15,6 el aguante es bajo y casi todas las
+    clases pegan contra él. Es un tope: comprime a las rápidas en vez de subir a las lentas.
+  - El cuerpo de la Campana (horneado, no se tocó) echa sus propias ondas de mar al lanzar y al tocar: se ven como aros grandes alrededor de
+    ella y compiten un poco con los avisos.
+  - El simulador que no esquiva nunca va a respirar: se ahoga casi toda la fase 2 y 3 (86 veces por pelea) y por eso el tañido bajo la
+    campana casi no pega en las medidas. Un jugador de verdad va a la campana.
+  - Esquivar rinde mucho (32 pociones contra 138): el simulador sale de la ola por el hueco casi siempre. Como la Madre.
+  - El agua es una capa horneada sobre las baldosas (rombos tramados con su brillo), no agua del motor. La campana hundida y el ancla son
+    pixel a mano. Nada se oyó (diez sonidos de síntesis) ni se jugó con las manos: simulador y capturas.
+  - Los textos nuevos esperan que Rick los lea: los nombres de los ataques («La ola de la campana», «El ancla», «Los campaneros ahogados»,
+    «El tañido»), los carteles «La campana mayor», «El mar entra», «La campana se raja» y los letreros «Te falta el aire», «¡Te ahogas!»,
+    «Respira bajo las campanas», «¡La cadena le pesa!», «¡El tañido la dobla!» y «¡La sal la cubre!».
 
 ## Poderes de otro nivel (13 dic 2026, rama `fase3b-poderes`)
 

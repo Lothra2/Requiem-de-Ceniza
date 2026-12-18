@@ -136,7 +136,7 @@ export interface KitJefe {
   /** Las brasas del techo de la Abadesa (desde la fase 2). */
   techo?: boolean;
   /** Lo que se abre en el medio de la sala desde la fase 2: el pozo de brasa (la Abadesa) o el ojo del sol (Khamer-Ul). */
-  pozo?: 'brasa' | 'sol' | 'tambor' | 'herida';
+  pozo?: 'brasa' | 'sol' | 'tambor' | 'herida' | 'marea' | 'gloria';
   /** Lo propio del kit en cada cuadro (después de los hijos y las brasas del techo). */
   paso?: (j: Juego, m: Monstruo, e: Estado, dt: number) => void;
   /** Solo para el simulador (t3500): a dónde va el que esquiva cuando no hay nada que esquivar (los huevos de la Madre Ciénaga). */
@@ -148,6 +148,13 @@ export interface KitJefe {
   resTope?: Record<string, number>;
   /** Los colores propios de la transición de fase (las chispas del grito y el mensaje). Sin esto, las brasas naranjas de siempre. */
   trans?: { colores: string[]; tipo?: string; msg?: string };
+  /** (jefes 6 y 7, 18 dic) Lo que el jefe recibe de verdad (después de su aguante), para lo que el kit cuenta: Aun-Saar derrama su copa. */
+  recibe?: (j: Juego, m: Monstruo, e: Estado, vale: number) => void;
+  /** (jefes 6 y 7, 18 dic) Que el daño que corre solo (veneno, sangrado, quemadura) también pase por su aguante: el racimo del alquimista
+   *  dejaba fuego que le quitaba a Aun-Saar dos tercios de la vida sin pasar por el tope. Solo los kits que lo piden (los otros cinco no). */
+  dotTope?: boolean;
+  /** (jefes 6 y 7, 18 dic) Lo que recibe el héroe mientras pelea con él: la copa de Aun-Saar se llena con eso. */
+  herido?: (j: Juego, m: Monstruo, e: Estado, g: Golpe, total: number) => void;
 }
 export interface Hijo {
   k: 'sombra' | 'charco' | 'acecho';
@@ -189,7 +196,7 @@ export interface Estado {
  *  Se calibró con t3500 para que la razón entre la clase más lenta y la más rápida quede en 2,5 o menos. `__topeJefe = {...}` lo cambia. */
 /** Lo que vale de lo que pasa del aguante (0,3). */
 export const KTOPE = () => G.__kTope ?? 0.3;
-export const TOPE_JEFE: Record<string, number> = new Proxy({ khamer: 0.013, madre: 0.013, hjaldur: 0.013, ozmaren: 0.009 } as Record<string, number>, { get: (o, k: string) => G.__topeJefe?.[k] ?? o[k] });
+export const TOPE_JEFE: Record<string, number> = new Proxy({ khamer: 0.013, madre: 0.013, hjaldur: 0.013, ozmaren: 0.009, campana: 0.0085, aunsaar: 0.0085 } as Record<string, number>, { get: (o, k: string) => G.__topeJefe?.[k] ?? o[k] });
 /** Cuánto pega cada cosa (veces el daño del jefe; se calibra con t3500 para que lo que avisa pegue del 30 al 45 % de la vida). */
 export const KD: Record<string, number> = { cuenta: 2.6, incensario: 4.7, brasa: 2.2, nova: 5.6, barrido: 5.7, salto: 4.6, charco: 0.6 };
 /** Lo que se le tiene que quitar de vida a la Abadesa mientras canta para que se le corte (fracción de su vida). */
@@ -407,6 +414,22 @@ export function kitVul(v: Ent): number { const e = (v as any).kit as Estado | un
 /** El manto de brasa (en vez de un tope invisible): si recibe más de `tope` de su vida en un segundo, se envuelve en brasa 1,5 s (se ve,
  *  suena y dice «Manto de brasa») y mientras dura lo que pasa de ahí cuenta a la mitad. Después no se lo echa otra vez 1,5 s. Devuelve el daño que vale. */
 export function kitTope(j: Juego, v: Ent, total: number): number {
+  const vale = topeDe(j, v, total), e = (v as any).kit as Estado | undefined;
+  if (e?.k.recibe && vale > 0 && D && kitDe(v as Monstruo)) e.k.recibe(j, v as Monstruo, e, vale); // (jefes 6 y 7: la copa de Aun-Saar)
+  return vale;
+}
+/** (jefes 6 y 7) El daño que corre solo (veneno, sangrado, quemadura) contra un jefe con kit que pide `dotTope` pasa por su aguante. */
+export function kitDot(j: Juego, m: Monstruo, dano: number): number {
+  const e = (m as any).kit as Estado | undefined; if (!e?.k.dotTope || dano <= 0 || G.__dotLibre || !kitDe(m)) return dano;
+  return kitTope(j, m, dano);
+}
+/** (jefes 6 y 7) Lo que recibe el héroe pasa por el kit del jefe que pelea (la copa de Aun-Saar se llena con eso). Una línea en `danar`. */
+export function kitHerido(j: Juego, g: Golpe, total: number) {
+  const m = (j as any).kitM as Monstruo | undefined; if (!m || m.muerto || total <= 0 || !D) return;
+  const e = estadoDe(m); if (!e?.k.herido || !kitDe(m) || !j.monstruos.includes(m)) return;
+  e.k.herido(j, m, e, g, total);
+}
+function topeDe(j: Juego, v: Ent, total: number): number {
   const e = (v as any).kit as Estado | undefined; if (!e || !e.k.tope || total <= 0 || !D) return total;
   const m = v as Monstruo, b = e.buc; if (j.t - b.t0 >= 1) { b.t0 = j.t; b.suma = 0; }
   const cupo = Math.max(0, e.k.tope * m.vidaMax - b.suma);

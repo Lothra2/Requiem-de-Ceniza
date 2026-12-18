@@ -341,7 +341,7 @@ const REVERB_EXTRA: Record<string, number> = {
   campana: 0.55, trueno: 0.4, muerte_heroe: 0.5, santuario: 0.5, mision: 0.4, rugido_jefe: 0.35,
   portal: 0.35, nivel: 0.35, objeto_unico: 0.35, invocar: 0.3, sombra: 0.3, luz: 0.3, nova: 0.2,
   explosion: 0.2, susurro: 0.6, teletransporte: 0.3, chillido: 0.25, forma_lobo: 0.15, forma_oso: 0.25, forma_hombre: 0.2, festin: 0.15,
-  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3, jefe_hora: 0.45, jefe_fase_rey: 0.5, jefe_hora_cae: 0.4, jefe_nana: 0.4, jefe_fase_madre: 0.45, jefe_tambor: 0.3, jefe_fase_hjaldur: 0.5, jefe_quiebre: 0.4, jefe_fase_ozmaren: 0.5, jefe_sed: 0.45, jefe_sed_aviso: 0.35, jefe_martillo: 0.3, jefe_quiebre_aviso: 0.35, jefe_hachazo: 0.3,
+  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3, jefe_hora: 0.45, jefe_fase_rey: 0.5, jefe_hora_cae: 0.4, jefe_nana: 0.4, jefe_fase_madre: 0.45, jefe_tambor: 0.3, jefe_fase_hjaldur: 0.5, jefe_quiebre: 0.4, jefe_fase_ozmaren: 0.5, jefe_fase_campana: 0.5, jefe_tanido: 0.5, jefe_ola: 0.3, jefe_fase_aun: 0.55, jefe_trago: 0.4, jefe_escalera_aviso: 0.3, jefe_sed: 0.45, jefe_sed_aviso: 0.35, jefe_martillo: 0.3, jefe_quiebre_aviso: 0.35, jefe_hachazo: 0.3,
 };
 
 function hayHueco(): boolean {
@@ -885,6 +885,65 @@ const EFECTOS: Record<string, Fx> = {
     voz(o, t + 0.3, 1.8, [[0, 58 * p], [0.6, 87 * p], [1.8, 52 * p]], 'o', 0.24, { dist: 2.6, vib: 3, ruido: 0.5, ataque: 0.15, esc: 1.35 });
     for (let i = 0; i < 5; i++) crujido(o, t + 0.5 + i * 0.3, 0.25, al(1200, 2600) * p, 0.08);
     return 2.4;
+  },
+  // ---------------- la Campana que Ahoga (jefe_campana.ts): la ola, el ancla, el aire y el tañido
+  /** La ola que se levanta: el agua que retrocede y se junta (ruido que sube) y un gemido de campana que se ahoga. */
+  jefe_ola_aviso(o, t, p) { { const g = gan(0, o); env(g.gain, t, 0.9, 0.45, 0.3); const f = filt('bandpass', 400 * p, 0.8, g); f.frequency.linearRampToValueAtTime(1300 * p, t + 1.1); ruido(t, t + 1.3, f, ROSA); } campanaFM(o, t + 0.1, 196 * p, 1.2, 0.08); return 1.3; },
+  /** La ola que corre: un golpe de agua ancho que sigue rompiendo. */
+  jefe_ola(o, t, p) { golpeSordo(o, t, 90 * p, 40 * p, 0.6, 0.4); { const g = gan(0, o); env(g.gain, t, 0.04, 0.6, 1.6); ruido(t, t + 2.0, filt('lowpass', 2200 * p, 0.5, g), ROSA); } return 2.0; },
+  /** El ancla que sube: la cadena que se tensa (eslabones que chocan) y el gruñido de ella. */
+  jefe_ancla_aviso(o, t, p) { for (let i = 0; i < 7; i++) golpeMetalico(o, t + i * 0.13, al(700, 1100) * p, 0.06, 0.12); voz(o, t, 1.0, [[0, 150 * p], [1.0, 200 * p]], 'a', 0.12, { dist: 1.6, vib: 4, ruido: 0.4, ataque: 0.2, esc: 0.9 }); return 1.15; },
+  /** El ancla que cae: hierro contra piedra mojada y el agua que salta. */
+  jefe_ancla(o, t, p) { golpeSordo(o, t, 110 * p, 36 * p, 1.0, 0.45); golpeMetalico(o, t + 0.01, 180 * p, 0.14, 0.9); { const g = gan(0, o); env(g.gain, t, 0.01, 0.4, 0.5); ruido(t, t + 0.6, filt('bandpass', 1400 * p, 0.7, g), BLANCO); } return 1.0; },
+  /** La cadena que vuelve: eslabones que raspan el piso, rápidos. */
+  jefe_cadena(o, t, p) { for (let i = 0; i < 16; i++) golpeMetalico(o, t + i * 0.06 + al(0, 0.02), al(900, 1500) * p, 0.05, 0.08); { const g = gan(0, o); env(g.gain, t, 0.05, 0.25, 0.6); ruido(t, t + 1.0, filt('bandpass', 2600 * p, 1.2, g), BLANCO); } return 1.1; },
+  /** Te ahogas: burbujas que suben y un quejido con el agua en la boca. */
+  jefe_ahogo(o, t, p) { for (let i = 0; i < 5; i++) { const g = gan(0, o), tt = t + i * 0.07; env(g.gain, tt, 0.005, 0.12, 0.06); const os = osc('sine', al(300, 600) * p, tt, tt + 0.1, g); os.frequency.exponentialRampToValueAtTime(al(900, 1400) * p, tt + 0.08); } voz(o, t + 0.1, 0.35, [[0, 180 * p], [0.35, 140 * p]], 'u', 0.07, { dist: 1.2, ruido: 0.7, ataque: 0.03 }); return 0.5; },
+  /** La campana que vuelve a tener aire: un soplo y una nota alta y limpia. */
+  jefe_bolsa_vuelve(o, t, p) { silbido(o, t, 500 * p, 1200 * p, 700 * p, 0.5, 0.8, 0.12, ROSA); campanaFM(o, t + 0.1, 784 * p, 1.4, 0.06); return 1.4; },
+  /** El tañido que se arma: la campana mayor que se mece, cada vez más, con su zumbido que crece. */
+  jefe_tanido_aviso(o, t, p) {
+    for (let i = 0; i < 4; i++) campanaFM(o, t + i * 0.6, 110 * p, 0.9, 0.05 + i * 0.025);
+    { const g = gan(0, o); env(g.gain, t, 2.3, 0.25, 0.3); const os = osc('sine', 55 * p, t, t + 2.7, filt('lowpass', 300 * p, 0.7, g)); os.frequency.linearRampToValueAtTime(58 * p, t + 2.6); }
+    return 2.7;
+  },
+  /** El tañido: la campana mayor, rajada y honda, y el agua que revienta debajo. */
+  jefe_tanido(o, t, p) { campanaFM(o, t, 73 * p, 5, 0.32); campanaFM(o, t + 0.005, 73 * p * 2.01, 2.5, 0.09); golpeSordo(o, t, 120 * p, 40 * p, 0.9, 0.5); { const g = gan(0, o); env(g.gain, t, 0.02, 0.5, 1.2); ruido(t, t + 1.4, filt('lowpass', 1600 * p, 0.5, g), ROSA); } return 5; },
+  /** Cambio de fase de la Campana: tres campanadas hondas, el mar que entra y su voz bajo el agua. */
+  jefe_fase_campana(o, t, p) {
+    for (let i = 0; i < 3; i++) campanaFM(o, t + i * 0.7, 82 * p, 2.2, 0.16);
+    { const g = gan(0, o); env(g.gain, t + 0.3, 0.8, 0.45, 1.2); ruido(t + 0.3, t + 2.6, filt('lowpass', 900 * p, 0.6, g), ROSA); }
+    voz(o, t + 0.4, 1.8, [[0, 220 * p], [0.9, 196 * p], [1.8, 165 * p]], 'o', 0.12, { dist: 1.2, vib: 5, ruido: 0.4, ataque: 0.2, esc: 0.9 });
+    return 2.6;
+  },
+  // ---------------- Aun-Saar, el Dios Sediento (jefe_aunsaar.ts): los halos, el dedo de oro, la Escalera, la copa
+  /** Los halos que se sueltan: notas altas de cristal que suben, una por halo. */
+  jefe_halos_aviso(o, t, p) { for (let i = 0; i < 3; i++) campanaFM(o, t + i * 0.18, (880 + i * 220) * p, 0.8, 0.05); silbido(o, t, 600 * p, 1800 * p, 900 * p, 0.9, 1.2, 0.08, ROSA); return 1.0; },
+  /** Los halos que ruedan: un zumbido de oro que va y vuelve. */
+  jefe_halos(o, t, p) { const g = gan(0, o); env(g.gain, t, 0.1, 0.25, 0.8); const os = osc('triangle', 440 * p, t, t + 2.4, filt('bandpass', 1400 * p, 2, g)); os.frequency.linearRampToValueAtTime(660 * p, t + 1.1); os.frequency.linearRampToValueAtTime(420 * p, t + 2.3); return 2.4; },
+  /** El dedo que se alza: un coro grave que abre la boca y la luz que se junta. */
+  jefe_dedo_aviso(o, t, p) { voz(o, t, 1.2, [[0, 98 * p], [1.2, 131 * p]], 'a', 0.13, { dist: 1.3, vib: 3, ruido: 0.3, ataque: 0.3, esc: 1.2 }); silbido(o, t + 0.3, 1200 * p, 3000 * p, 2400 * p, 0.9, 2, 0.05, BLANCO); return 1.2; },
+  /** El dedo que cae: un golpe de luz (seco y brillante) con la campana de oro encima. */
+  jefe_dedo(o, t, p) { golpeSordo(o, t, 140 * p, 50 * p, 0.8, 0.35); golpeMetalico(o, t, 1320 * p, 0.1, 0.9); campanaFM(o, t, 330 * p, 1.4, 0.08); return 1.4; },
+  /** La Escalera que cruje arriba: piedra de oro que se suelta, losa tras losa, y un zumbido que baja. */
+  jefe_escalera_aviso(o, t, p) {
+    for (let i = 0; i < 8; i++) crujido(o, t + 0.2 + i * 0.28, 0.2, al(1200, 2600) * p, 0.06);
+    { const g = gan(0, o); env(g.gain, t, 2.3, 0.3, 0.3); const os = osc('sawtooth', 82 * p, t, t + 2.7, filt('lowpass', 400 * p, 0.8, g)); os.frequency.linearRampToValueAtTime(55 * p, t + 2.6); }
+    return 2.7;
+  },
+  /** Una losa de oro que cae. */
+  jefe_losa(o, t, p) { golpeSordo(o, t, 100 * p, 40 * p, 0.7, 0.3); golpeMetalico(o, t, 520 * p, 0.06, 0.4); return 0.5; },
+  /** La copa que alza: un trago largo de algo espeso y el coro que respira. */
+  jefe_trago_aviso(o, t, p) { { const g = gan(0, o); env(g.gain, t, 1.6, 0.35, 0.4); const f = filt('bandpass', 1200 * p, 1.2, g); f.frequency.linearRampToValueAtTime(300 * p, t + 2.0); ruido(t, t + 2.1, f, ROSA); } for (let i = 0; i < 4; i++) golpeSordo(o, t + 0.4 + i * 0.4, 60 * p, 28 * p, 0.3, 0.25); return 2.1; },
+  /** Bebe: un suspiro de oro hondo y la campana que suena sola. */
+  jefe_trago(o, t, p) { voz(o, t, 1.2, [[0, 131 * p], [1.2, 98 * p]], 'o', 0.16, { dist: 1.3, vib: 3, ruido: 0.4, ataque: 0.1, esc: 1.25 }); campanaFM(o, t + 0.2, 196 * p, 3, 0.1); return 3; },
+  /** La copa que se derrama: gotas espesas y un quejido. */
+  jefe_copa_vuelca(o, t, p) { for (let i = 0; i < 6; i++) golpeSordo(o, t + i * 0.08, al(200, 320) * p, 80 * p, 0.2, 0.1); voz(o, t + 0.1, 0.6, [[0, 147 * p], [0.6, 110 * p]], 'a', 0.1, { dist: 1.6, vib: 4, ruido: 0.5, ataque: 0.05, esc: 1.2 }); return 0.8; },
+  /** Cambio de fase del dios: un acorde de coro enorme que sube y la campana del cielo. */
+  jefe_fase_aun(o, t, p) {
+    for (const [f, v] of [[65, 0.16], [98, 0.12], [131, 0.1]] as [number, number][]) voz(o, t, 2.4, [[0, f * p], [1.2, f * 1.06 * p], [2.4, f * p]], 'a', v, { dist: 1.2, vib: 3, ruido: 0.3, ataque: 0.5, esc: 1.3 });
+    campanaFM(o, t + 0.6, 98 * p, 4, 0.14);
+    return 2.8;
   },
   // ---------------- el Libro de Odrán (síntesis, sin archivos)
   /** Abrir el libro: el broche que suelta, el cuero que cruje al doblar el lomo y el golpe sordo de la tapa sobre la mesa. */

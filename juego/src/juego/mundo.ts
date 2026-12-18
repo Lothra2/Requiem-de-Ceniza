@@ -64,11 +64,12 @@ import { gastoAguante, puedeCorrer } from './aguante';
 import { depsMovVivo, tiroReacomoda, tiroCostado, tiroTopa, topando, puntoFlanco, cobardeHuye, separarDe, movVivo, sustoDespertar, alertaVoz, puntoAbanico } from './mov_vivo'; // (movimiento vivo, 11 dic 2026: `__movVivoViejo`)
 import { depsFirmas, firmaAntes, firmaRecibe, firmaInvulnerable, firmaMuere, ardienteAviso, firmaHeroe, costeMas, firmaOn } from './firmas'; // (monstruos con firma y mods que se leen, 13 dic 2026: `__firmasViejas`)
 import { depsFamilias, familiaAntes, familiaPelea, familiaHeroe, frenoAgarre, agarrar, rearmar, rematarHuesos, sinPremio, brutoRompe, brutoEmpuja } from './familias'; // (familias con firma, 11 dic 2026: `__familiasViejas`)
-import { depsJefes, kitPaso, kitDecide, kitVidaK, kitVul, kitTope, kitInterrumpe, kitDe } from './jefes'; // (jefes con pelea propia, 13 dic 2026: `__jefesViejos`, `__abadesaVieja`)
+import { depsJefes, kitPaso, kitDecide, kitVidaK, kitVul, kitTope, kitInterrumpe, kitDe, kitHerido, kitDot } from './jefes'; // (jefes con pelea propia, 13 dic 2026: `__jefesViejos`, `__abadesaVieja`)
 import './jefe_madre'; // (la Madre Ciénaga con pelea propia, 18 dic 2026: `__madreVieja`)
 import './jefe_khamer'; // (Khamer-Ul con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__khamerViejo`)
 import './jefe_hjaldur'; // (Hjaldur con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__hjaldurViejo`)
 import './jefe_ozmaren'; // (Ozmaren con pelea propia sobre el molde de jefes.ts, 18 dic 2026: `__ozmarenViejo`)
+import './jefe_campana'; // (la Campana que Ahoga con pelea propia, 18 dic 2026: `__campanaVieja`)
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
@@ -876,6 +877,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   else if (g.elem === 'fisico' || g.elem === 'sangre') particulas(j, v.x, v.y, total > v.vidaMax * 0.2 ? 10 : 5, 'sangre', (v as Monstruo).def?.sonido === 'hueso' ? '#d8d0b8' : '#8a0c0c', 1, 34 * v.escala);
   if (v.tipo === 'heroe') {
     (globalThis as any).__danoHeroe?.(g, total); // (pruebas: t1010_campamentos reparte el daño recibido por quién lo hizo)
+    kitHerido(j, g, total); // (jefes.ts: la copa de Aun-Saar se llena con lo que recibe el héroe)
     j.sacudida = Math.max(j.sacudida, total > h.vidaMax * 0.15 ? 0.35 : 0.12);
     // (fase 3, movimiento. Congelado: el golpe que pasa de 1/16 de la vida congela 0,05 s, antes solo el de más de 1/10 y 0,045 s; `__congelaViejo` lo de antes)
     if ((globalThis as any).__congelaViejo) { if (total > h.vidaMax * 0.1) j.congela = Math.max(j.congela ?? 0, 0.045); }
@@ -2528,9 +2530,9 @@ function actualizarMonstruo(j: Juego, m: Monstruo, dt: number) {
 }
 function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   const h = j.heroe;
-  if (m.veneno > 0) { m.veneno -= dt; m.vida -= m.venenoDps * dt; if (Math.floor(m.veneno * 2) !== Math.floor((m.veneno + dt) * 2)) particulas(j, m.x, m.y, 2, 'humo', '#60a040', 0.5, 30); if (m.vida <= 0) { morirMonstruo(j, m); return; } }
-  if (m.sangrado > 0) { m.sangrado -= dt; m.vida -= m.vidaMax * 0.02 * dt; if (m.vida <= 0) { morirMonstruo(j, m); return; } }
-  if ((m as any).quema > 0) { (m as any).quema -= dt; m.vida -= (m as any).quemaDps * dt; if (R() < dt * 6) particulas(j, m.x, m.y, 1, 'brasa', '#ff7020', 0.4, 40 * m.escala); if ((m as any).quema <= 0) (m as any).quemaDps = 0; if (m.vida <= 0) { morirMonstruo(j, m); return; } }
+  if (m.veneno > 0) { m.veneno -= dt; m.vida -= kitDot(j, m, m.venenoDps * dt); if (Math.floor(m.veneno * 2) !== Math.floor((m.veneno + dt) * 2)) particulas(j, m.x, m.y, 2, 'humo', '#60a040', 0.5, 30); if (m.vida <= 0) { morirMonstruo(j, m); return; } }
+  if (m.sangrado > 0) { m.sangrado -= dt; m.vida -= kitDot(j, m, m.vidaMax * 0.02 * dt); if (m.vida <= 0) { morirMonstruo(j, m); return; } }
+  if ((m as any).quema > 0) { (m as any).quema -= dt; m.vida -= kitDot(j, m, (m as any).quemaDps * dt); if (R() < dt * 6) particulas(j, m.x, m.y, 1, 'brasa', '#ff7020', 0.4, 40 * m.escala); if ((m as any).quema <= 0) (m as any).quemaDps = 0; if (m.vida <= 0) { morirMonstruo(j, m); return; } }
   if (m.maldicion) { m.maldicion.t -= dt; if (m.maldicion.t <= 0) m.maldicion = undefined; }
   if (m.marca && m.marca > 0) { m.marca -= dt; if (Math.floor(m.marca * 2) !== Math.floor((m.marca + dt) * 2)) particulas(j, m.x, m.y, 1, 'pluma', '#ffc860', 0.3, 70 * m.escala); }
   if (m.dueno && m.tVida !== undefined) { m.tVida -= dt; if (m.tVida <= 0) { m.vida = 0; m.muerto = true; m.acc = 'morir'; m.t = 0; m.tMuerto = 0; despedidaInvocado(j, m); return; } }

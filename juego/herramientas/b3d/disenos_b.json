@@ -1479,9 +1479,33 @@
    }
   },
   "zombi": {
-   "extras": {
-    "costillas": true,
-    "tiras": "cu_tela_parda"
+   "cuerpo": {
+    "piel": "b_zo_piel",
+    "parches": "b_zo_moreton",
+    "heridas": false,
+    "peinado": "calvo",
+    "boca": null
+   },
+   "torso": {
+    "tipo": "tunica",
+    "manga": "corta",
+    "mat": "b_zo_mortaja"
+   },
+   "piernas": null,
+   "cinturon": {
+    "mat": "cuerda",
+    "alto": 0.022
+   },
+   "extras": {},
+   "mon1": {
+    "tipo": "zombi",
+    "mortaja": "b_zo_mortaja",
+    "tierra": "b_zo_tierra",
+    "cuerda": "cuerda",
+    "sello": "b_zo_sello",
+    "ojo": "b_zo_ojo",
+    "pelo": "b_zo_pelo",
+    "largo": 0.8
    }
   },
   "necrofago": {
@@ -1599,8 +1623,36 @@
    }
   },
   "desollado": {
+   "cuerpo": {
+    "piel": "b_de_carne",
+    "parches": null,
+    "garras": true,
+    "garrasK": 1.7,
+    "boca": null
+   },
+   "piernas": {
+    "tipo": "taparrabo",
+    "mat": "b_pe_falda"
+   },
+   "capa": {
+    "mat": "b_de_pellejo",
+    "largo": 0.8,
+    "cuello": false,
+    "jirones": {
+     "hondo": 0.5,
+     "agujeros": 0.09,
+     "vuelo": 0.1,
+     "arco": 0.85
+    }
+   },
    "extras": {
     "cadenas": "hierro_oxido"
+   },
+   "mon1": {
+    "tipo": "desollado",
+    "tendon": "b_de_tendon",
+    "pellejo": "b_de_pellejo",
+    "diente": "cu_hueso"
    }
   },
   "sin_rostro": {
@@ -1651,8 +1703,18 @@
    "manos": null
   },
   "penitente": {
+   "cuerpo": {
+    "piel": "b_pe_piel",
+    "heridas": false,
+    "peinado": "calvo"
+   },
+   "cabeza": null,
+   "piernas": {
+    "tipo": "faldon",
+    "mat": "b_pe_falda",
+    "mat2": "b_pe_falda"
+   },
    "extras": {
-    "cadenas": "hierro_oxido",
     "corona_espinas": "corteza_muerta"
    },
    "arma": {
@@ -1660,6 +1722,16 @@
     "mat": "sub_hierro_viejo",
     "mango": "madera_vieja",
     "encanto": "sangre"
+   },
+   "mon1": {
+    "tipo": "penitente",
+    "latigo": "b_pe_latigo",
+    "tabla": "b_pe_tabla",
+    "pergamino": "b_pe_pergamino",
+    "lacre": "b_zo_sello",
+    "cuerda": "cuerda",
+    "saco": "b_pe_saco",
+    "ojo": "cu_ojo_brasa"
    }
   },
   "aparecida": {
@@ -1670,27 +1742,57 @@
   "bandido": {
    "torso": {
     "tipo": "cuero_tachonado",
-    "mat": "cu_cuero"
+    "mat": "b_ba_cuero"
+   },
+   "piernas": {
+    "tipo": "pantalon",
+    "mat": "b_ba_calza"
+   },
+   "pies": {
+    "tipo": "botas",
+    "mat": "b_ba_cuero"
+   },
+   "cabeza": {
+    "tipo": "capucha",
+    "mat": "b_ba_capa",
+    "punta": true
    },
    "capa": {
-    "mat": "cu_tela_parda",
-    "largo": 0.55
+    "mat": "b_ba_capa",
+    "largo": 0.62,
+    "jirones": {
+     "hondo": 0.3,
+     "agujeros": 0.04,
+     "vuelo": 0.2,
+     "arco": 1.05
+    }
    },
    "manos": {
     "tipo": "brazales",
-    "mat": "cu_cuero"
+    "mat": "b_ba_cuero"
    },
    "cinturon": {
-    "mat": "cu_cuero_oscuro",
+    "mat": "b_ba_calza",
     "hebilla": "hierro"
    },
    "extras": {
-    "panuelo": "cu_tela_roja"
+    "panuelo": "b_ba_panuelo"
    },
    "arma": {
     "tipo": "cimitarra",
-    "mat": "hierro",
-    "mango": "cu_cuero"
+    "mat": "b_acero_hoja",
+    "filoMat": "b_filo_claro",
+    "mango": "b_ba_cuero",
+    "curva": true,
+    "largoK": 0.92
+   },
+   "mon1": {
+    "tipo": "bandido",
+    "estola": "b_ba_estola",
+    "cruz": "b_ba_cruz",
+    "panuelo": "b_ba_panuelo",
+    "cuero": "b_ba_cuero",
+    "ojo": "b_ba_ojo"
    }
   },
   "ballestero_oscuro": {
@@ -1731,36 +1833,47 @@
    }
   },
   "guardia_corrupto": {
-   "cabeza": {
-    "tipo": "yelmo",
-    "mat": "sub_hierro_viejo"
+   "cabeza": null,
+   "cofia": {
+    "mat": "b_malla_cofia"
    },
    "hombros": {
     "tipo": "laminas",
-    "mat": "sub_hierro_viejo"
+    "mat": "b_gu_acero"
    },
-   "gorguera": "cu_malla",
-   "codales": "sub_hierro_viejo",
-   "rodilleras": "sub_hierro_viejo",
+   "gorguera": "b_malla_cofia",
+   "codales": "b_gu_acero",
+   "rodilleras": "b_gu_acero",
    "torso": {
     "tipo": "placas",
-    "mat": "sub_hierro_viejo",
-    "mat2": "cu_malla"
+    "mat": "b_gu_acero",
+    "mat2": "b_malla_cofia"
    },
    "piernas": {
     "tipo": "grebas",
-    "mat": "sub_hierro_viejo",
-    "mat2": "cu_malla"
+    "mat": "b_gu_acero",
+    "mat2": "b_malla_cofia"
    },
    "pies": {
     "tipo": "sabatones",
-    "mat": "sub_hierro_viejo"
+    "mat": "b_gu_acero"
+   },
+   "tabardo": {
+    "mat": "b_gu_tabardo"
    },
    "arma": {
     "tipo": "alabarda",
-    "mat": "hierro",
+    "grande": true,
+    "mat": "b_gu_acero",
+    "filoMat": "b_filo_claro",
     "mango": "madera_vieja",
     "encanto": "veneno"
+   },
+   "mon1": {
+    "tipo": "guardia",
+    "acero": "b_gu_acero",
+    "verdin": "b_gu_verdin",
+    "sello": "b_gu_sello"
    }
   },
   "sacerdote_caido": {

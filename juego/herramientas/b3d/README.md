@@ -81,6 +81,12 @@ los modelos con `page.route`.
   al maniquí. Siguen con el sprite de siempre.
 - La gente con `sprite` propio (dibujada con el cuerpo de otro) tampoco va.
 
+## Monstruos con diseño propio (18 dic 2026)
+
+Zombi, bandido, guardia corrompido, penitente y desollado llevan `mon1` en su diseño (`mon1B` y `mon1Mat` de pintar_b.html) y el
+murciélago gigante sale de `murcielagoB` (bestias.ts, sin registrar). Los diseños de antes en `disenos_viejos_b.json`; `BANDERAS=__<id>Viejo`
+al hornear los vuelve a sacar idénticos. Fichas en `fichas/<id>.md`. Ver CLAUDE.md, "Monstruos del acto 1 en el B, primera tanda".
+
 ## Lo flojo
 
 - El maniquí es más largo de piernas y más chico de cabeza que el cuerpo del motor (la cabeza va a 1,25 en los héroes y 1,12 en

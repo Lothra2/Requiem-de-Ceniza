@@ -71,6 +71,8 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   despliegues por el peso del sitio (2,45 GB contra 1 GB): si falla, volver a publicar con un commit de verdad. Rick todavía no
   jugó nada de esto en su iPhone.
 - **Monstruos con firma y mods que se leen** (rama `dinamica-monstruos`, 13 dic 2026): siete firmas para los `normal` del acto 1 y cuatro mods que cambian la pelea. Ver "Monstruos con firma y mods que se leen (13 dic 2026)". Nadie lo jugó ni lo oyó; los nombres de los dos mods nuevos esperan que Rick los lea.
+- **Monstruos del acto 1 en el B, tanda 1** (rama `b3d-monstruos1`, 18 dic 2026): zombi, bandido, murciélago, guardia corrompido,
+  penitente y desollado con diseño propio, cada uno con `__<id>Viejo`. Ver "Monstruos del acto 1 en el B, primera tanda". Espera que Rick los mire.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -6540,3 +6542,44 @@ no se tocó: sus atlas salen idénticos.
   guarda (`_calienta`). Sin eso el reposo de 2 cambiaba unos 900 puntos.
 - `BANDERAS=__gestosVigiliaViejos` hornea lo de antes; en la página `__gestosVigiliaViejos` usa `munecoVgx` (vigilia_b.ts, `accGesto`).
 - Láminas: `/tmp/requiem-pruebas/b3d/vigilia_gestos/tira_<clase>.png` (antes arriba) y `juego_<clase>.png` (la vigilia en el juego, pc 720).
+
+## Monstruos del acto 1 en el B, primera tanda (18 dic 2026, rama `b3d-monstruos1`)
+
+Fase 2 del ranking de `juego/herramientas/b3d/fase0/ranking.md`: los seis monstruos del acto 1 que peor se leían, con diseño propio (fichas en
+`juego/herramientas/b3d/fichas/<id>.md`, escritas antes de modelar). Ninguno sale de Diablo ni de otro juego.
+- **zombi**, el enterrado de Santa Oria: piel gris azulada fría, la mortaja de lino hueso hasta la canilla abierta adelante y sucia de tierra
+  de fosa, la cuerda al cuello y a la cintura, el sello de cera roja de la abadía en el pecho, la venda de la quijada suelta, la quijada caída
+  con los dientes, los ojos lechosos y mechones grises ralos.
+- **bandido**, el salteador del páramo: manto y capucha en punta de lana pizarra, el pañuelo rojo óxido hasta la nariz con el nudo atrás, los
+  ojos claros, el jubón de cuero vino, la estola robada de un monje (banda hueso con cruces rojas) terciada, y la cimitarra curva de acero
+  claro con el filo (`arma.curva`).
+- **murcielago_gigante**, el de los campanarios: un 25 % más de cuerpo y un 35 % más de ala, orejas grandes, gorguera de pelo ceniza, membrana
+  vino con cinco dedos de hueso claro, ojos de brasa y colmillos. Es bestia: `murcielagoB` en `catalogo/bestias.ts` (exportada, **no se
+  registra**: el juego de siempre no cambia) y `bestias_datos.mts` la usa en vez de la del motor, con sus materiales (`b_mu_*`).
+- **guardia_corrupto**, el de la puerta de la abadía: sombrero de hierro de ala ancha sobre la cofia de malla, hombreras de láminas, el acero
+  gris azulado con verdín, el tabardo verde agua con el sello de la abadía (la brasa en un aro, de hueso) y la alabarda grande (`arma.grande`:
+  asta gruesa, púa, hoja en media luna con el filo claro, pico y barretas).
+- **penitente**, el flagelante: el saco de arpillera con dos agujeros (los ojos de brasa al fondo), la punta caída y la soga al cuello, la
+  corona de espinas, el torso de cera cruzado de latigazos rojos, el faldón negro y a la espalda la tabla de culpas, más alta que la cabeza,
+  con hojas de pergamino clavadas, lacre y las cuerdas cruzadas. De pie (`Idle_Loop`, cabeza alta): encorvado, de frente la tabla era una
+  tapa sobre la cabeza y el saco una bola.
+- **desollado**, el que lleva su piel: carne roja con las fibras en surcos a lo largo de cada miembro y los tendones claros en muñecas,
+  rodillas, tobillos y vientre, su pellejo gris violáceo de capa rota con la cara vacía del pellejo colgando atrás, los ojos sin párpado, la
+  boca sin labios con dos filas de dientes, garras de hueso largas y la cadena con ganchos de carnicero.
+- **Dónde**: `mon1B` y `mon1Mat` en `pintar_b.html` (todo por el parámetro `mon1` del diseño en `disenos_b.json`: los demás cuerpos salen
+  igual), las rampas `b_zo_*`, `b_ba_*`, `b_gu_*`, `b_pe_*`, `b_de_*`, `b_mu_*` en `materiales.json` y en `datos_b.mts`. Los diseños de antes en
+  `disenos_viejos_b.json`. Los rehechos no se calibran contra la luz del sprite de siempre (su paleta es otra; `LUZ_MON1` en hornear_b.cjs
+  para fijar una).
+- **Banderas**: `__<id>Viejo` (`__zombiViejo`, `__bandidoViejo`, `__murcielago_giganteViejo`, `__guardia_corruptoViejo`, `__penitenteViejo`,
+  `__desolladoViejo`) en la página (el diseño trae el de antes en `equipo.antesMon`) y con `BANDERAS=` al hornear (hornear_b.cjs usa el
+  diseño viejo y el movimiento viejo; `bestias_datos.mts` el murciélago del motor; también en `BANDERAS_B`). Comprobado: los seis con su
+  bandera salen idénticos al horneado de origin/movimiento (14.652 cuadros de los humanoides y 2.448 del murciélago, 0 distintos, meta incluida).
+- Hornear: `CORRER_TODOS=1 NODE_PATH=$(npm root -g) HILOS=2 node juego/herramientas/b3d/hornear_b.cjs zombi,bandido,guardia_corrupto,penitente,desollado`,
+  `node juego/herramientas/b3d/hornear_bestias.cjs murcielago_gigante` y `python3 juego/herramientas/b3d/empacar_uno.py <los seis>` (el
+  manifiesto cambia solo sus claves y `versionB`; mismas claves y cuadros que antes).
+- Herramientas nuevas: `lamina_mon.py antes_ahora <id> <dir_antes> <dir_ahora> <salida>` (quieto, caminar, atacar, herido y morir en 4
+  rumbos y la muerte entera) y `lamina_mon.py monton`; `comparar_cuadros.py <dir_a> <dir_b> [ids] [-fuera]` (cuadro a cuadro y meta);
+  `monstruos1_juego.cjs <etiqueta> <zona>` (los seis en fila y el montón de 8 con el héroe en el juego a 720; `MOV_DIR=` otra copia de
+  `mov/` para el antes; una zona por corrida: la segunda zona en la misma página se colgaba).
+- Láminas en `/tmp/requiem-pruebas/b3d/monstruos1/`: `lamina_<id>.png` (arriba antes), `monton_cuadros_ahora.png`, `monton_muertes.png` y
+  en `juego/` las filas y el montón de las dunas y la cripta, antes arriba.

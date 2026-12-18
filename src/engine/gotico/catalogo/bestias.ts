@@ -1205,6 +1205,48 @@ function murcielago(d: Dir, acc: Acc, f: number): Pieza[] | Escena {
   return ps;
 }
 bestia('murcielago_gigante', ['Murciélago gigante', 'Giant bat'], [2, 2], murcielago);
+/**
+ * (modo B, monstruos del acto 1, 18 dic 2026) El murciélago de los campanarios de Santa Oria para el pintor 3D del modo B
+ * (bestias_datos.mts lo usa en vez de `murcielago`; aquí no se registra: el juego de siempre no cambia). Más grande (el cuerpo un
+ * 25 % y las alas un 35 %), las orejas grandes, la gorguera de pelo ceniza en el cuello y los hombros, la membrana vino con los
+ * dedos de hueso claro, los ojos de brasa y los colmillos. Ficha: juego/herramientas/b3d/fichas/murcielago_gigante.md.
+ */
+export function murcielagoB(d: Dir, acc: Acc, f: number): Pieza[] | Escena {
+  const W = mundo(d), ph = f / CUADROS[acc], P = 'b_mu_cuerpo', G = 'b_mu_gorguera', HU = 'b_mu_hueso', S = 1.25, A = 1.35;
+  let z = 30, av = 0, pitch = 10, roll = 0, abre = 1, bate = 0, lag = 0, mand = 8, muerte = 0;
+  if (acc === 'quieto') { bate = Math.cos(ph * TAU) * 42 + 12; lag = -Math.sin(ph * TAU) * 22; z = 33 + Math.sin(ph * TAU) * 2.5; }
+  else if (acc === 'caminar') { bate = Math.cos(ph * TAU * 2) * 50 + 10; lag = -Math.sin(ph * TAU * 2) * 24; z = 33 + Math.sin(ph * TAU * 2) * 3; pitch = 20; }
+  else if (acc === 'correr') { const w = ph * TAU * 3; bate = Math.cos(w) * 60 + 6; lag = -Math.sin(w) * 30; z = 29 + Math.sin(w - 1.2) * 3.5; pitch = 32; av = 2; abre = 0.86 + 0.14 * Math.cos(w); mand = 14; }
+  else if (acc === 'herido') { z = K([35, 37, 34.5, 33], f); av = K([-3, -5.5, -3.5, -1], f); pitch = K([-24, -34, -8, 6], f); roll = K([16, 26, 10, 2], f); bate = K([78, 52, -24, 40], f); lag = K([-14, 6, 22, 4], f); abre = K([1, 0.8, 0.9, 1], f); mand = K([36, 30, 16, 9], f); }
+  else if (acc === 'atacar') { z = K([33, 36, 33, 22, 16, 20, 27, 32], f); av = K([0, -3, -1, 9, 16, 13, 6, 1], f); pitch = K([10, -10, 20, 45, 30, 0, -5, 5], f); abre = K([1, 1, 0.65, 0.5, 0.7, 1, 1, 1], f); bate = K([30, 60, 40, -20, -40, 40, 60, 10], f); lag = K([0, -10, 15, 25, 10, -20, -10, 0], f); mand = K([8, 14, 30, 44, 6, 5, 8, 8], f); }
+  else if (acc === 'morir') { z = K([33, 36, 30, 21, 12, 6, 4, 4], f); roll = K([0, 15, 60, 110, 150, 175, 180, 180], f); pitch = K([10, -10, 10, 20, 15, 5, 0, 0], f); abre = K([1, 1, 0.8, 0.6, 0.5, 0.6, 0.75, 0.75], f); bate = K([0, 50, 20, -20, 30, -5, -18, -18], f); mand = K([8, 32, 22, 18, 18, 18, 18, 18], f); muerte = K([0, 0, 0.3, 0.6, 0.8, 1, 1, 1], f); }
+  const cu = cmp(W, T([av, 0, z], Rx(roll), Ry(pitch)));
+  const m = { mat: P }, g = { mat: G };
+  const ps: Pieza[] = [];
+  const cab = cmp(cu, T([5 * S, 0, 1.8 * S], Ry(-pitch * 0.4)));
+  const cs: Comp[] = [bT(cu, [0, 0, 0], [6.2 * S, 4.4 * S, 4.6 * S], m), bT(cu, [-5 * S, 0, -0.8 * S], [4 * S, 3.4 * S, 3.4 * S], m), bT(cu, [2.8 * S, 0, 0.6 * S], [3.4 * S, 4.8 * S, 3.6 * S], m)];
+  // la gorguera: el pelo ceniza que envuelve el cuello y los hombros
+  cs.push(bT(cu, [3.2 * S, 0, 1.6 * S], [3.6 * S, 5.4 * S, 4.2 * S], g), bT(cu, [1.4 * S, 0, 2.6 * S], [3.4 * S, 4.6 * S, 2.6 * S], g));
+  cs.push(bT(cab, [0.8 * S, 0, 0], [2.9 * S, 2.7 * S, 2.7 * S], m), hT(cab, [1.5 * S, 0, -0.4 * S], [4.4 * S, 0, -0.9 * S], 1.5 * S, 0.9 * S, { mat: 'be_hocico' }));
+  // las orejas grandes, de hueso y membrana, abiertas hacia los lados
+  for (const s of [1, -1]) cs.push(hT(cab, [-0.4 * S, s * 1.7 * S, 1.9 * S], [-1.6 * S, s * 5.0 * S, 9.0 * S], 2.0 * S, 0.25, { mat: 'b_mu_membrana' }));
+  ps.push(masa(cs, { mat: P, suave: 1.4 }));
+  for (let k = 0; k < 14; k++) { const a = (k / 14) * TAU, r0 = ap(cu, [2.6 * S + Math.cos(a) * 1.2, Math.sin(a) * 4.6 * S, 1.8 * S + Math.cos(a) * 2.2]), r1 = ap(cu, [0.6 * S + Math.cos(a) * 1.0, Math.sin(a) * 6.2 * S, 1.0 * S + Math.cos(a) * 3.4]); ps.push(pua(r0, r1, 1.1, G, (k % 3) * 0.06 - 0.04)); }
+  for (const s of [1, -1]) ps.push(pua(ap(cab, [-0.8 * S, s * 2.2 * S, 3.0 * S]), ap(cab, [-1.4 * S, s * 4.2 * S, 7.6 * S]), 0.45, HU, 0.1)); // el canto de la oreja
+  const mandT = cmp(cab, T([1.5 * S, 0, -1.4 * S], Ry(mand)));
+  ps.push(masa([hT(mandT, [0, 0, 0], [2.8 * S, 0, -0.2], 0.95 * S, 0.65 * S, { mat: 'be_hocico' })], { mat: 'be_hocico' }));
+  for (const s of [1, -1]) {
+    ps.push(pua(ap(cab, [3.8 * S, s * 0.7 * S, -1.2 * S]), ap(cab, [3.9 * S, s * 0.7 * S, -3.6 * S]), 0.55, 'cu_hueso', 0.15));
+    ps.push(pua(ap(mandT, [2.3 * S, s * 0.6 * S, 0]), ap(mandT, [2.4 * S, s * 0.6 * S, 1.6 * S]), 0.4, 'cu_hueso', 0.1));
+    ps.push(esfera(...ap(cab, [3.0 * S, s * 1.3 * S, 0.9 * S]), 0.85, { mat: muerte > 0.6 ? 'cu_ojo' : 'cu_ojo_brasa' }));
+    const c0 = ap(cu, [-4 * S, s * 2 * S, -2 * S]), p1 = ap(cu, [-8.5 * S, s * 2.6 * S, -4.4 * S]);
+    ps.push(palo(c0, p1, 0.75, { mat: HU, r1: 0.45 }));
+    ps.push(...ala({ raiz: ap(cu, [1.5 * S, s * 3.4 * S, 1.4 * S]), adel: nor(mv(cu.m, [1, 0, 0])), der: mv(cu.m, [0, 1, 0]), arriba: mv(cu.m, [0, 0, 1]), lado: s, L1: 6.5 * A, L2: 7.5 * A, Ld: 10.5 * A, abre, bate, lag, hueso: HU, membrana: 'b_mu_membrana', grueso: 0.75, dedos: 5, rota: 0.25, semilla: s > 0 ? 2 : 5, garra: 'cu_hueso' }));
+  }
+  return ps;
+}
+/** (modo B) `murcielagoB` armado como lo registra `bestia` (la muerte con sus intermedios). */
+export const murcielagoBArmado = (d: Dir, acc: string, f: number) => (acc === 'morir' ? armarMorir(() => murcielagoB(d, acc as Acc, f)) : murcielagoB(d, acc as Acc, f));
 
 // ------------------------------------------------------------------ demonio alado (jefe)
 /**

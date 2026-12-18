@@ -1,0 +1,87 @@
+{
+ "_nota": "Los diseños de antes de la fase 2 (monstruos del acto 1, tanda 1, 18 dic 2026): hornear_b.cjs los usa con BANDERAS=__<id>Viejo.",
+ "monstruos": {
+  "zombi": {
+   "extras": {
+    "costillas": true,
+    "tiras": "cu_tela_parda"
+   }
+  },
+  "bandido": {
+   "torso": {
+    "tipo": "cuero_tachonado",
+    "mat": "cu_cuero"
+   },
+   "capa": {
+    "mat": "cu_tela_parda",
+    "largo": 0.55
+   },
+   "manos": {
+    "tipo": "brazales",
+    "mat": "cu_cuero"
+   },
+   "cinturon": {
+    "mat": "cu_cuero_oscuro",
+    "hebilla": "hierro"
+   },
+   "extras": {
+    "panuelo": "cu_tela_roja"
+   },
+   "arma": {
+    "tipo": "cimitarra",
+    "mat": "hierro",
+    "mango": "cu_cuero"
+   }
+  },
+  "guardia_corrupto": {
+   "cabeza": {
+    "tipo": "yelmo",
+    "mat": "sub_hierro_viejo"
+   },
+   "hombros": {
+    "tipo": "laminas",
+    "mat": "sub_hierro_viejo"
+   },
+   "gorguera": "cu_malla",
+   "codales": "sub_hierro_viejo",
+   "rodilleras": "sub_hierro_viejo",
+   "torso": {
+    "tipo": "placas",
+    "mat": "sub_hierro_viejo",
+    "mat2": "cu_malla"
+   },
+   "piernas": {
+    "tipo": "grebas",
+    "mat": "sub_hierro_viejo",
+    "mat2": "cu_malla"
+   },
+   "pies": {
+    "tipo": "sabatones",
+    "mat": "sub_hierro_viejo"
+   },
+   "arma": {
+    "tipo": "alabarda",
+    "mat": "hierro",
+    "mango": "madera_vieja",
+    "encanto": "veneno"
+   }
+  },
+  "penitente": {
+   "extras": {
+    "cadenas": "hierro_oxido",
+    "corona_espinas": "corteza_muerta"
+   },
+   "arma": {
+    "tipo": "mangual",
+    "mat": "sub_hierro_viejo",
+    "mango": "madera_vieja",
+    "encanto": "sangre"
+   }
+  },
+  "desollado": {
+   "extras": {
+    "cadenas": "hierro_oxido"
+   }
+  }
+ }
+}

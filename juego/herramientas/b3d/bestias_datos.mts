@@ -17,6 +17,11 @@ for (const f of readdirSync(join(raiz, 'catalogo'))) await import(join(raiz, 'ca
 const { REGISTRO, herramientas } = await import(join(raiz, 'objeto.ts'));
 const { MATERIALES } = await import(join(raiz, 'materiales.ts'));
 const { zancada } = await import(join(raiz, 'figura.ts'));
+/** (monstruos del acto 1, tanda 1, 18 dic 2026) el murciélago de los campanarios (`murcielagoB` de bestias.ts) con sus materiales;
+ *  `BANDERAS=__murcielago_giganteViejo` (o en BANDERAS_B) vuelve al de antes. */
+const MU_VIEJO = /(^|,)__murcielago_giganteViejo(=|,|$)/.test((process.env.BANDERAS || '') + ',' + (process.env.BANDERAS_B || ''));
+Object.assign(MATERIALES as any, {'b_mu_cuerpo': { rampa: ["#0a0808", "#120e0d", "#1b1513", "#251d1a", "#302621", "#3c3029", "#493a31"], ruido: 0.5, escala: 1.6 }, 'b_mu_gorguera': { rampa: ["#1e1c1a", "#33302c", "#4b4741", "#666059", "#827b72", "#9e978d", "#b8b2a8"], ruido: 0.55, escala: 1.4 }, 'b_mu_membrana': { rampa: ["#14070a", "#230c11", "#341219", "#471a22", "#5b222c", "#6f2b36", "#843541", "#97404b"], ruido: 0.35, escala: 0.8 }, 'b_mu_hueso': { rampa: ["#2b241e", "#463c32", "#655849", "#867761", "#a7987e", "#c4b69a"], ruido: 0.15, escala: 0.7 }});
+const { murcielagoBArmado } = await import(join(raiz, 'catalogo/bestias.ts'));
 const man = JSON.parse(readFileSync(join(aqui, '../../public/assets/manifiesto.json'), 'utf8'));
 const ZM = JSON.parse(readFileSync(join(raiz, 'datos/zancada_monstruos.json'), 'utf8'));
 const ZC = JSON.parse(readFileSync(join(raiz, 'datos/zancada_correr_monstruos.json'), 'utf8'));
@@ -55,7 +60,7 @@ for (const id of pedidos) {
     const n = Object.values(dirs)[0], paso = pasoDe(acc, d.cuadros ?? 1, n);
     const res: any[] = [];
     out.acc[acc] = Array.from({ length: n }, (_, i) => {
-      const a = d.armar('se', i * paso, herramientas(1)); const ps = (Array.isArray(a) ? a : a.piezas) as any[];
+      const a = id === 'murcielago_gigante' && !MU_VIEJO ? murcielagoBArmado('se', acc, i * paso) : d.armar('se', i * paso, herramientas(1)); const ps = (Array.isArray(a) ? a : a.piezas) as any[];
       // el resplandor del cuadro (la boca del perro del infierno, el veneno de la reina...): lo pinta componer
       res.push(!Array.isArray(a) && a.resplandor ? { c: v3(a.resplandor.c), r: r3(a.resplandor.r), color: a.resplandor.color } : null);
       for (const p of ps) { usados.add(p.mat); if (p.comps) for (const c of p.comps) if (c.mat) usados.add(c.mat); }

@@ -15,6 +15,10 @@ const AQ_VIEJA = process.env.ALQUIMISTA_VIEJA === '1' || /__alquimistaVieja/.tes
 const MJ_VIEJO = process.env.MONJE_VIEJO === '1' || /__monjeViejo/.test(process.env.BANDERAS || ''); // (monje B, 14 dic) lo de antes
 const DISENO = process.env.DISENO === '0' ? {} : JSON.parse(fs.readFileSync(path.join(__dirname, 'disenos_b.json'), 'utf8'));
 const ZOOM = +(process.env.ZOOM_B || 0) || undefined;
+/** (monstruos del acto 1, tanda 1, 18 dic 2026) los diseños de antes (disenos_viejos_b.json): con `BANDERAS=__<id>Viejo` ese monstruo sale como
+ *  antes; si no, el diseño nuevo lleva el de antes en `equipo.antesMon` para que la página lo use con `__<id>Viejo`. */
+const VIEJOS_M = JSON.parse(fs.readFileSync(path.join(__dirname, 'disenos_viejos_b.json'), 'utf8')).monstruos;
+const MON_VIEJO = (id) => !!VIEJOS_M[id] && new RegExp('(^|,)__' + id + 'Viejo(=|,|$)').test(process.env.BANDERAS || '');
 /** El héroe del B al alto del de siempre (la cabeza grande y el yelmo lo hacían un 5 % más alto). */
 const ESCALA_HEROE = +(process.env.ESCALA_HEROE || 0.95); // para las vistas de cerca (no para el juego)
 const MATS = JSON.parse(fs.readFileSync(path.join(__dirname, 'materiales.json'), 'utf8'));
@@ -38,7 +42,7 @@ function entradas(sel) {
   for (const [id, d] of Object.entries(D.heroes)) if (quiere(id, 'heroes')) o.push({ id, grupo: 'h', def: { ...d, clase: id, cuerpo: d.cuerpo, equipo: DISENO[id] || d.equipo, claves: { ...d.claves, gesto: Object.fromEntries(Object.keys(d.claves.quieto).map((k) => [k, 24])), morir: Object.fromEntries(Object.keys(d.claves.morir).map((k) => [k, 22])) } }, heroe: true });
   // el diseño de cada enemigo va encima de su equipo (y desde B5, si trae `cuerpo`, también encima de su cuerpo)
   const conDiseno = (d, ds) => { if (!ds) return d; const { cuerpo, ...eq } = ds; return { ...d, cuerpo: cuerpo ? { ...(d.cuerpo || {}), ...cuerpo } : d.cuerpo, equipo: { ...(d.equipo || {}), ...eq } }; };
-  for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) { const def = conDiseno(d, (DISENO.monstruos || {})[id]); if (CORRER_TODOS && CORRER_ENEMIGO[id] && d.claves.caminar) def.claves = { ...d.claves, correr: { ...d.claves.caminar } }; o.push({ id, grupo: 'm', def }); } // (hornear2) la carrera con los mismos rumbos que el andar
+  for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) { const def = conDiseno(d, MON_VIEJO(id) ? VIEJOS_M[id] : (DISENO.monstruos || {})[id]); if (VIEJOS_M[id] && !MON_VIEJO(id)) { const v = conDiseno(d, VIEJOS_M[id]); def.equipo = { ...def.equipo, antesMon: { id, cuerpo: v.cuerpo, equipo: v.equipo } }; } if (CORRER_TODOS && CORRER_ENEMIGO[id] && d.claves.caminar) def.claves = { ...d.claves, correr: { ...d.claves.caminar } }; o.push({ id, grupo: 'm', def }); } // (hornear2) la carrera con los mismos rumbos que el andar
   for (const [id, d] of Object.entries(D.gente)) if (quiere(id, 'gente') && !d.sprite && !FUERA[id]) o.push({ id, grupo: 'm', def: conDiseno(d, (DISENO.gente || {})[id]), gente: true });
   return o;
 }
@@ -218,7 +222,7 @@ const MOV_ENEMIGO = {
   bruja: { quieto: 'Idle_Loop', caminar: mez([WF, 0.5], [Z, 0.5]), porte: { '*': { pecho: 10, cuello: -4, cabeza: -6, inclina: 5 } } }, // (B7: con la joroba y el pecho a 24 la cabeza quedaba tendida hacia adelante)
   desollado: { quieto: 'Idle_Loop', caminar: WL, correr: 'Sprint_Loop', porte: { '*': { pecho: 12, agacha: 5, abre: 7, adelante: 14, cabeza: -6 } } },
   sin_rostro: { quieto: 'Idle_No_Loop', caminar: WF, porte: { '*': { cabeza: 12, ladeoCab: 16, hombros: 10 } } },
-  penitente: { quieto: 'Idle_Rail_Loop', caminar: mez([Z, 0.5], [WF, 0.5]), porte: { '*': { pecho: 15, cuello: 8, cabeza: 6 } } },
+  penitente: { quieto: MON_VIEJO('penitente') ? 'Idle_Rail_Loop' : 'Idle_Loop', caminar: mez([Z, 0.5], [WF, 0.5]), porte: { '*': MON_VIEJO('penitente') ? { pecho: 15, cuello: 8, cabeza: 6 } : { pecho: 9, cuello: 2, cabeza: -6, hombros: 5 } } }, // (monstruos del acto 1) la cabeza del saco levantada: gacha solo se veía la coronilla
   aparecida: { quieto: 'Idle_Loop', porte: { '*': { cabeza: 18, ladeoCab: 16, adelante: 12 } } },
   bandido: { quieto: 'Sword_Idle', caminar: WL, porte: { '*': { agacha: 5, pecho: 6 }, quieto: { agacha: 3 } } },
   ballestero_oscuro: { quieto: 'Pistol_Idle_Loop', caminar: WF, porte: { '*': { pecho: 3 } } },
@@ -373,6 +377,8 @@ const LUM_VIEJO = leerJ('lum_viejo.json'), CON_VIEJO = leerJ('con_viejo.json');
  *  (el caballero del abismo 73 de contraste contra 170, el escarchado 89 contra 153, el esqueleto 21 de luz de más). Se calibra
  *  moviendo el pivote (lo de abajo se hunde, lo claro queda) y la clave dura, con la exposición cerca de 1. `CAL_COMUNES=0` lo apaga. */
 const LUM_COMUNES = process.env.CAL_COMUNES === '0' ? {} : leerJ('lum_comunes.json');
+/** (monstruos del acto 1, tanda 1) la luz fija de los rehechos ({ expo, duro, piv }): la clave del diseño, no la del sprite de siempre. */
+const LUZ_MON1 = {};
 /** (B10) La luz del caído: tendido quedaba 10 a 75 % más oscuro que el sprite aunque se saque el charco (luz_morir.json: luz del último
  *  cuadro del sprite sobre la del B sin lo rojo, tope 1,4); se abre de a poco a lo largo de la muerte. MUERTE_B9=1 lo apaga. */
 const LUZ_MORIR = leerJ('luz_morir.json');
@@ -1001,7 +1007,8 @@ async function hornear(p, e, durs) {
   // (lum_viejo.json, con_viejo.json de lum_viejo.py): salían más oscuros y parejos (el señor demonio 33 contra 48 de luz y la mitad
   // de contraste). pd.duro abre la luz alrededor del medio (el grano no se agranda) y pd.expo la sube. LUZ_JEFE=0 lo apaga.
   let luzJ = {};
-  const comun = !e.heroe && !e.gente && !CALIBRAR.has(e.id) && LUM_COMUNES[e.id];
+  const comun = !e.heroe && !e.gente && !CALIBRAR.has(e.id) && LUM_COMUNES[e.id] && !e.def.equipo?.mon1; // (monstruos del acto 1) los rehechos no se calibran contra el sprite de siempre: su paleta es otra (LUZ_MON1 abajo)
+  if (e.def.equipo?.mon1 && LUZ_MON1[e.id]) { luzJ = LUZ_MON1[e.id]; meta.luz = luzJ; }
   if (comun) {
     if (meta.luz && ACCS_SOLO && !process.env.RECALIBRAR) luzJ = meta.luz;
     else { const LT = LUM_COMUNES[e.id][0] * (process.env.CAL_B8 === '1' ? 1 : LUZ_K[e.id] ?? 1), CT = LUM_COMUNES[e.id][1] * (PESO_CON[e.id] ? 1.2 : 1); /* (B9: la medida de la calibración da un 20 % más de contraste que el cuadro recortado) */ const q = (await cuadrosDe(p, e, 'quieto', 4, durs))[0];

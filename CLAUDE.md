@@ -6574,6 +6574,13 @@ Fase 2 del ranking de `juego/herramientas/b3d/fase0/ranking.md`: los seis monstr
   `__desolladoViejo`) en la página (el diseño trae el de antes en `equipo.antesMon`) y con `BANDERAS=` al hornear (hornear_b.cjs usa el
   diseño viejo y el movimiento viejo; `bestias_datos.mts` el murciélago del motor; también en `BANDERAS_B`). Comprobado: los seis con su
   bandera salen idénticos al horneado de origin/movimiento (14.652 cuadros de los humanoides y 2.448 del murciélago, 0 distintos, meta incluida).
+- **Lo demás no cambia** (horneado entero antes y después con `CORRER_TODOS=1`, comparado con `comparar_cuadros.py`): las 20 bestias, 44.160
+  cuadros, 0 distintos; la vigilia de los 8 héroes, 1.920, 0 distintos; los 91 humanoides restantes (héroes, monstruos y gente), 209.664
+  cuadros: todos los de color y de altura iguales, y solo difieren unos pocos mapas de normales (`_n`) de lich, guardian_halo, sacerdote_caido
+  y jefe_rey_escarcha y la calibración de luz del meta (`piv`, `duro`) de seis cuerpos. **Ojo: es ruido del horneador**: horneando dos
+  veces el código de origin/movimiento sale lo mismo (lich con los mismos 16 `_n`, guardian_halo con 21, el rey de escarcha con 2, y las
+  calibraciones que bailan en la tercera cifra). No hay "0 distintos" posible en esos cuerpos con este horneador.
+- Pruebas: tsc, t440, t500 y t450 en `?modo=b` (pasaron).
 - Hornear: `CORRER_TODOS=1 NODE_PATH=$(npm root -g) HILOS=2 node juego/herramientas/b3d/hornear_b.cjs zombi,bandido,guardia_corrupto,penitente,desollado`,
   `node juego/herramientas/b3d/hornear_bestias.cjs murcielago_gigante` y `python3 juego/herramientas/b3d/empacar_uno.py <los seis>` (el
   manifiesto cambia solo sus claves y `versionB`; mismas claves y cuadros que antes).

@@ -341,7 +341,7 @@ const REVERB_EXTRA: Record<string, number> = {
   campana: 0.55, trueno: 0.4, muerte_heroe: 0.5, santuario: 0.5, mision: 0.4, rugido_jefe: 0.35,
   portal: 0.35, nivel: 0.35, objeto_unico: 0.35, invocar: 0.3, sombra: 0.3, luz: 0.3, nova: 0.2,
   explosion: 0.2, susurro: 0.6, teletransporte: 0.3, chillido: 0.25, forma_lobo: 0.15, forma_oso: 0.25, forma_hombre: 0.2, festin: 0.15,
-  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3, jefe_hora: 0.45, jefe_fase_rey: 0.5, jefe_hora_cae: 0.4,
+  agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3, jefe_hora: 0.45, jefe_fase_rey: 0.5, jefe_hora_cae: 0.4, jefe_nana: 0.4, jefe_fase_madre: 0.45, jefe_tambor: 0.3,
 };
 
 function hayHueco(): boolean {
@@ -775,6 +775,46 @@ const EFECTOS: Record<string, Fx> = {
     campanaFM(o, t, 73 * p, 2.4, 0.18); golpeSordo(o, t, 70 * p, 28 * p, 0.8, 0.5);
     voz(o, t + 0.15, 1.7, [[0, 82 * p], [0.6, 110 * p], [1.7, 73 * p]], 'o', 0.26, { dist: 2.0, vib: 3.5, ruido: 0.35, ataque: 0.1, esc: 1.15 });
     { const g = gan(0, o); env(g.gain, t + 0.2, 0.3, 0.6, 1.2); ruido(t + 0.2, t + 2.2, filt('bandpass', 1800 * p, 0.6, g), ROSA); }
+    return 2.4;
+  },
+  // ---------------- la Madre Ciénaga (jefe_madre.ts): tambor de cuero, barro, huevos y la nana
+  /** El tambor que se arma: la mano que palmea el vientre dos veces bajito (un cuero hondo y húmedo) y el aire que se le junta. */
+  jefe_tambor_aviso(o, t, p) {
+    for (let i = 0; i < 3; i++) golpeSordo(o, t + i * 0.32, (88 - i * 6) * p, 44 * p, 0.22 + i * 0.06, 0.28);
+    { const g = gan(0, o); env(g.gain, t, 0.3, 0.4, 0.6); ruido(t, t + 1.1, filt('bandpass', 420 * p, 2, g), MARRON); }
+    voz(o, t + 0.1, 1.0, [[0, 110 * p], [1.0, 131 * p]], 'u', 0.1, { dist: 1.6, vib: 3, ruido: 0.4, ataque: 0.3, esc: 0.9 });
+    return 1.3;
+  },
+  /** Un golpe del tambor: el cuero grave que retumba en el piso y el barro que salta. */
+  jefe_tambor(o, t, p) { golpeSordo(o, t, 120 * p, 38 * p, 0.95, 0.55); golpeSordo(o, t + 0.01, 260 * p, 90 * p, 0.35, 0.12); for (let i = 0; i < 5; i++) burbuja(o, t + 0.05 + Math.random() * 0.25, al(200, 420) * p, 0.06); return 0.8; },
+  /** La puesta: un pujo grave que sube, el saco que se desprende (algo húmedo) y el chapoteo. */
+  jefe_puesta(o, t, p) { voz(o, t, 0.9, [[0, 98 * p], [0.6, 147 * p], [0.9, 110 * p]], 'o', 0.2, { dist: 1.8, vib: 4, ruido: 0.45, ataque: 0.15, esc: 1.0 }); for (let i = 0; i < 6; i++) burbuja(o, t + 0.4 + i * 0.08, al(150, 320) * p, 0.07); return 1.1; },
+  /** Los huevos que caen al piso: golpes blandos de barro. */
+  jefe_huevo_cae(o, t, p) { for (let i = 0; i < 3; i++) { golpeSordo(o, t + i * 0.09, 160 * p, 70 * p, 0.3, 0.12); burbuja(o, t + i * 0.09 + 0.02, al(250, 400) * p, 0.06); } return 0.6; },
+  /** Un huevo pisado: la cáscara de lodo que cruje y lo de adentro que se escurre. */
+  jefe_huevo_rompe(o, t, p) { crujido(o, t, 0.12, 1800 * p, 0.14); golpeSordo(o, t, 180 * p, 80 * p, 0.3, 0.1); for (let i = 0; i < 4; i++) burbuja(o, t + 0.05 + i * 0.05, al(300, 600) * p, 0.05); return 0.5; },
+  /** Un huevo que revienta: el saco que se raja y el chillido del hijo que sale del barro. */
+  jefe_huevo_nace(o, t, p) { crujido(o, t, 0.2, 900 * p, 0.14); voz(o, t + 0.1, 0.5, [[0, 330 * p], [0.5, 220 * p]], 'i', 0.12, { vib: 7, ruido: 0.6, ataque: 0.02, esc: 0.8 }); for (let i = 0; i < 5; i++) burbuja(o, t + Math.random() * 0.3, al(150, 300) * p, 0.06); return 0.7; },
+  /** El escupitajo: la garganta que junta barro y la masa que sale. */
+  jefe_escupe(o, t, p) { voz(o, t, 0.6, [[0, 147 * p], [0.6, 98 * p]], 'a', 0.12, { dist: 2, vib: 3, ruido: 0.7, ataque: 0.2, esc: 0.9 }); silbido(o, t + 0.6, 400 * p, 900 * p, 300 * p, 0.3, 1, 0.12, ROSA); return 1.0; },
+  /** El barro que cae: un golpe blando y el chapoteo. */
+  jefe_barro_cae(o, t, p) { golpeSordo(o, t, 140 * p, 55 * p, 0.45, 0.18); for (let i = 0; i < 6; i++) burbuja(o, t + Math.random() * 0.2, al(200, 450) * p, 0.06); return 0.5; },
+  /** La nana: una canción de cuna en una voz grave y mojada (tres notas que bajan y vuelven) y los tambores muy lejos. Dura lo que el aviso. */
+  jefe_nana(o, t, p) {
+    voz(o, t, 3.2, [[0, 196 * p], [0.5, 175 * p], [1.0, 147 * p], [1.6, 175 * p], [2.1, 147 * p], [2.6, 131 * p], [3.2, 147 * p]], 'u', 0.16, { vib: 4.5, ruido: 0.3, ataque: 0.4, esc: 1.0 });
+    voz(o, t + 0.05, 3.1, [[0, 98 * p], [1.6, 87 * p], [3.1, 73 * p]], 'o', 0.08, { vib: 2, ruido: 0.4, ataque: 0.6, esc: 1.1 });
+    for (let i = 0; i < 6; i++) golpeSordo(o, t + 0.25 + i * 0.5, 80 * p, 40 * p, 0.12, 0.3);
+    return 3.4;
+  },
+  /** La mordida: las fauces que se cierran (un golpe seco y hueso con hueso). */
+  jefe_mordida(o, t, p) { golpeSordo(o, t, 150 * p, 50 * p, 0.8, 0.25); crujido(o, t, 0.1, 2600 * p, 0.16); chasquido(o, t + 0.02, 1600 * p, 6, 0.25, 0.04); return 0.6; },
+  /** Se atraganta: tos de barro y un quejido. */
+  jefe_atraganta(o, t, p) { for (let i = 0; i < 3; i++) voz(o, t + i * 0.22, 0.16, [[0, 165 * p], [0.16, 120 * p]], 'a', 0.12, { dist: 2, ruido: 0.8, ataque: 0.01, esc: 0.9 }); for (let i = 0; i < 4; i++) burbuja(o, t + 0.1 + i * 0.12, al(150, 300) * p, 0.05); return 0.9; },
+  /** Cambio de fase de la Madre: el tambor grande que sube del barro (tres golpes hondos), el bramido de ella y el agua que se mueve. */
+  jefe_fase_madre(o, t, p) {
+    for (let i = 0; i < 3; i++) golpeSordo(o, t + i * 0.45, 70 * p, 28 * p, 0.85, 0.6);
+    voz(o, t + 0.2, 1.8, [[0, 92 * p], [0.7, 131 * p], [1.8, 82 * p]], 'o', 0.24, { dist: 2.2, vib: 3, ruido: 0.45, ataque: 0.1, esc: 1.2 });
+    { const g = gan(0, o); env(g.gain, t, 0.4, 0.5, 1.2); ruido(t, t + 2.2, filt('lowpass', 600 * p, 0.7, g), MARRON); }
     return 2.4;
   },
   // ---------------- el Libro de Odrán (síntesis, sin archivos)

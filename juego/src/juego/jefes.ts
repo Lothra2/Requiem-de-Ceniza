@@ -65,6 +65,8 @@ export interface Marca {
   sentido?: number;
   /** La línea (`f: 'linea'`): sale de (x, y) con rumbo `ang`, mide `r` de largo y `w` de medio ancho. */
   ang?: number; w?: number;
+  /** Lo dibuja el kit en su propio archivo (render/jefe_madre_mundo.ts), no el sello de siempre. `r0`: el radio de adentro (un anillo). */
+  propio?: boolean; r0?: number; golpe?: number; ox?: number; oy?: number;
 }
 export interface Ataque {
   def: AtaqueDef;
@@ -134,15 +136,19 @@ export interface KitJefe {
   /** Las brasas del techo de la Abadesa (desde la fase 2). */
   techo?: boolean;
   /** Lo que se abre en el medio de la sala desde la fase 2: el pozo de brasa (la Abadesa) o el ojo del sol (Khamer-Ul). */
-  pozo?: 'brasa' | 'sol';
+  pozo?: 'brasa' | 'sol' | 'tambor';
   /** Lo propio del kit en cada cuadro (después de los hijos y las brasas del techo). */
   paso?: (j: Juego, m: Monstruo, e: Estado, dt: number) => void;
+  /** Solo para el simulador (t3500): a dónde va el que esquiva cuando no hay nada que esquivar (los huevos de la Madre Ciénaga). */
+  meta?: (j: Juego, m: Monstruo, e: Estado, h: Ent) => [number, number] | null;
 }
 export interface Hijo {
   k: 'sombra' | 'charco' | 'acecho';
   x: number; y: number; r: number; t: number; aviso: number; dur: number; tick: number; prox: number; kd: number; hecho?: boolean;
   /** El que persigue (`acecho`, la sombra de Khamer-Ul): casillas por segundo. */
   vel?: number;
+  /** El aspecto del charco (sin nada, el de brasa de la Abadesa; `barro`, el de la Madre Ciénaga). */
+  est?: string;
 }
 export interface Humo { x: number; y: number; r: number; t: number; dur: number }
 export interface Estado {
@@ -601,6 +607,7 @@ export function peligroKit(j: Juego, h: Ent): [number, number] | null {
       const d = dist(h.x, h.y, hj.x, hj.y); if (d > hj.r + 0.4) continue;
       const an = d > 0.05 ? Math.atan2(h.y - hj.y, h.x - hj.x) : R() * TAU; return [hj.x + Math.cos(an) * (hj.r + 1.5), hj.y + Math.sin(an) * (hj.r + 1.5)];
     }
+    if (e.k.meta) { const q = e.k.meta(j, m, e, h); if (q) return q; }
   }
   return null;
 }

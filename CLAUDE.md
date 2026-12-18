@@ -27,6 +27,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   daño de hechizos, la ficha y el piso dicen qué es mejora. Ver "Botín en evolución". El daño del arma que se lleva sube un 17 %.
 - **Jefes con pelea propia** (rama `jefes-abadesa`, 13 dic 2026): la Abadesa con kit y tres fases, el molde `juego/jefes.ts` para los otros seis y la mejora 3 (avisar duele). Ver "Jefes con pelea propia: la Abadesa".
 - **Khamer-Ul con pelea propia** (rama `b3d-jefe2`, 18 dic 2026): el jefe del acto 2 sobre el molde de `jefes.ts`, con cuatro ataques, tres fases y su sombra suelta. Ver "Jefes con pelea propia: Khamer-Ul". Los textos nuevos (nombres, carteles y letreros) esperan que Rick los lea.
+- **La Madre Ciénaga con pelea propia** (rama `b3d-jefe3`, 18 dic 2026): el jefe del acto 3 sobre el mismo molde, de ritmo y de tirón: el tambor del Vientre en anillos, los huevos que se pisan, el barro y la nana que arrastra a su boca, en tres fases. Ver "Jefes con pelea propia: la Madre Ciénaga". Los textos nuevos esperan que Rick los lea.
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
@@ -6428,6 +6429,79 @@ sombra. Nada se guarda en la partida. **`__khamerViejo`** lo devuelve a las mani
   - Nada se oyó (los ocho sonidos nuevos son síntesis revisada solo en el código) ni se jugó con las manos: simulador y capturas.
   - Los textos nuevos esperan que Rick los lea: los nombres de los ataques, los carteles «El rey despierta», «La hora sin sombra»,
     «Su sombra vuelve» y los letreros «¡El oro se quiebra!» y «Su sombra se suelta».
+
+## Jefes con pelea propia: la Madre Ciénaga (18 dic 2026, rama `b3d-jefe3`)
+
+El tercer jefe de acto sobre el molde de la Abadesa: la Madre Ciénaga (acto 3, `a3_templo2`, el Vientre de Yhuantl, nivel 29). Canon de
+siempre: vive bajo el templo, pare monstruos con el barro de la brasa y le cantaba en sueños a Vesperio («Otro hijo. Ven. Mamá tiene
+hambre»). Su pelea es de ritmo y de tirón, no de esconderse (Khamer-Ul) ni de cortar un canto (la Abadesa): el tambor golpea el piso en
+anillos que se turnan, los huevos se pisan, y la nana se gana caminando en contra. Nada se guarda en la partida. **`__madreVieja`** la
+devuelve a las maniobras de siempre (y `__jefesViejos` apaga todos los kits).
+
+- **Dónde**: `juego/src/juego/jefe_madre.ts` (el kit, `KITS.madre_cienaga`; lo importa mundo.ts en una línea) y
+  `juego/src/render/jefe_madre_mundo.ts` (su dibujo y sus luces; `render/jefes_mundo.ts` lo llama en tres líneas y exporta `aro`,
+  `rellena` y `pt`). En el molde (`jefes.ts`) solo campos opcionales que no cambian a los otros dos: `propio`, `r0`, `golpe`, `ox`, `oy`
+  en `Marca` (lo dibuja el archivo del kit, no el sello de siempre), `est` en `Hijo` (el charco de barro), `pozo: 'tambor'` y `meta` en
+  `KitJefe` (solo el simulador: a dónde va el que esquiva cuando no hay nada que esquivar; `peligroKit` la mira al final). Sonidos en
+  `audio/sonido.ts`: `jefe_tambor_aviso`, `jefe_tambor`, `jefe_puesta`, `jefe_huevo_cae`, `jefe_huevo_rompe`, `jefe_huevo_nace`,
+  `jefe_escupe`, `jefe_barro_cae`, `jefe_nana`, `jefe_mordida`, `jefe_atraganta`, `jefe_fase_madre` (síntesis, nadie los oyó). No toca
+  `src/engine/gotico/`: `__PINTOR__` no cambia.
+- **El kit** (los números en `KM`; vida x1,6, sin escolta por oleadas, sin tope de daño):
+  - *El tambor del Vientre* (las tres fases): tres anillos de 2,4 casillas alrededor de ella. El golpe 1 pega en el de adentro y el de
+    afuera, el 2 en el del medio y (desde la fase 2) el 3 otra vez adentro y afuera, cada 0,75 s, con 1,3 s de aviso antes del primero.
+    Se esquiva cambiando de anillo con el golpe o saliendo de los tres (7,2). El anillo del golpe que viene va encendido en crema con su
+    trama y sus rombos (uno, dos o tres) y los que siguen a trazos con su número. 13 % por golpe, 0,6 s vulnerable x1,25.
+  - *La puesta* (fases 1 y 2): dos huevos de barro (tres en la fase 2) caen a 2,6 a 5,2 casillas del héroe con 1 s de aviso. Cada huevo
+    late con un aro de su tiempo (verde, amarillo, rojo) y una flecha encima: el que lo pisa lo rompe (sin daño, «Huevo roto»), el que no
+    se pisa revienta a los 6,5 s (5,5 en la fase 2) en un hombre ciénaga con el daño a la mitad. Nunca más de tres entre huevos e hijos.
+  - *Barro de la brasa* (las tres fases): una masa que vuela de su boca y cae donde está el héroe (lo sigue 0,35 s), 0,95 s de aviso, 9 %, y
+    deja un charco de barro 4 s que pega poco. En la fase 3 son dos, la segunda adonde va el héroe.
+  - *La nana* (fases 2 y 3, cada 13 y 11 s): canta 3,2 s la canción de cuna y tira del héroe hacia su boca (1,85 casillas por segundo,
+    2,2 en la fase 3, más fuerte al final: menos que el paso de cualquier héroe). Al final muerde todo lo que esté a 3 casillas: 37 %. Lo
+    que más duele y lo que más avisa: el disco de la boca con 18 dientes que se cierran, su borde de adelante dibujado encima del cuerpo
+    de ella (si no, su cuerpo lo tapaba), el borde blanco que late al final, los hilos de notas del héroe a la boca, tres flechas blancas
+    a los pies que dicen por dónde salir y un velo verde y morado por los bordes de la pantalla. Si mordió al héroe «Se atraganta» (2,2 s
+    de rodillas x1,5); si muerde el aire, «¡Muerde el aire!» y 3 s.
+- **Fases**: 1, «Otro hijo». Transición a 66 % (2,2 s): «El tambor sube del barro», la sala a 0,7 de luz y el tambor de Yhuantl sale en
+  el medio de la sala (el parche de cuero visto desde arriba, el aro con el cordaje en zigzag, las manos de sangre). Transición a 33 %
+  (2,4 s): «Mamá tiene hambre», la luz a 0,5, va 1,12 veces más rápido, los huevos que quedaban revientan, ya no pone más y **el tambor
+  de la sala toca solo**: un golpe cada 7 s en los anillos pares o impares (cuatro de 2,4) alrededor del medio, en salmón, con 1,6 s de
+  aviso y 10 %; no mientras canta la nana.
+- **Jerarquía de avisos**: la nana 3,2 s con dientes, borde blanco y tirón (37 %), el tambor 1,3 s con el anillo encendido (13 % por
+  golpe), el tambor de la sala 1,6 s (10 %), el barro 0,95 s (9 %), el charco nada (1 a 2 % por toque).
+- **Medidas t3500** (`JEFES=a3_templo2`, 8 clases x 2 semillas, el jefe a su nivel; antes = `__madreVieja`):
+  - Sin esquivar: mediana 64 a 79 s, razón entre clases 5,2 a 3,4, lo que avisa 41 a 82 % del daño, pociones 135 a 159, muertes 0 y 1,
+    vida mínima 0,25 a 0,15. Esquivando: mediana 72 a 85 s, razón 3,0 a 3,2, pociones 89 a 25, muertes 0 y 0, vida mínima 0,35 a 0,45.
+    Las 64 peleas se ganan y pasan por las tres fases.
+  - Golpe medio sin esquivar: tambor 13 % (máximo 23), barro 9 (17), tambor de la sala 10 (16), nana 37 (63), charco 1 (2). El que no
+    esquiva come la nana 31 de 32 veces y deja nacer 69 hijos; el que esquiva no come ninguna nana (34 al aire), rompe 66 huevos y deja
+    nacer 6, y come 2 golpes de tambor en 16 peleas.
+  - Por clase sin esquivar: arcanista 56 s, druida 57, templario 63, nigromante 79, cazadora 87, berserker 100, monje 111, alquimista 189.
+  - La Abadesa y Khamer-Ul no cambiaron (`a1_pozo` y `a2_tumbas2`, las mismas 32 peleas contra una copia de `origin/movimiento` con
+    `RAIZ=`: Abadesa mediana 83 y 81 s, pociones 188 y 182; Khamer-Ul 81 y 77 s, 187 y 180; dos corridas de `origin/movimiento` sola
+    dieron 0 y 5 muertes de la Abadesa: el simulador no repite). t450 (la Abadesa) y t3520 pc y movil pasan.
+- **Pruebas**: `t3530_madre.cjs [pc|movil]` (en su sala, en tiempo real: cada ataque en su fase, las dos transiciones, un huevo pisado se
+  rompe y el otro revienta en un hijo, el tambor con el héroe quieto en el anillo del medio pega 1 vez y adentro 2, la nana tira y muerde
+  al que se queda y no al que camina en contra (con `caminarA` del juego) y la deja más vulnerable, el tambor de la sala toca solo y el
+  barro sale de a dos en la fase 3, y que muera sin errores; `BANDERAS=__madreVieja` la de antes: sin kit, pelea, cambia de fase a su
+  modo y muere). `t3531_madre_fotos.cjs <etiqueta> [escenas] [pc|movil]` (cuadro a cuadro: tambor, tambor3, puesta, huevos, escupe,
+  escupe3, nana, solo, fase2, fase3) y las láminas con `DIR=/tmp/requiem-pruebas/b3d/jefe3/frames ATAQUES=puesta,escupe,escupe3,nana
+  FASES=tambor,tambor3,huevos,solo,fase2,fase3 python3 juego/herramientas/t3510_lamina.py <etiqueta> <salida>`. Láminas en
+  `/tmp/requiem-pruebas/b3d/jefe3/laminas_pc` y `laminas_movil`.
+- **Flojo, dicho**:
+  - En el modo B su cuerpo 3D es enorme y tapa el anillo de adentro del tambor y el tambor de la sala cuando ella está encima; la boca
+    de la nana se arregló dibujando su borde de adelante encima del cuerpo, el tambor no. En el teléfono (390 de alto), con el héroe
+    pegado a ella, la cámara del jefe no le alcanza y su cabeza queda bajo la barra de arriba (sus pies, los anillos, la boca y los
+    huevos sí se ven): es la cámara de todos los jefes (`escena.ts`), no se tocó.
+  - La cola larga del simulador sigue: el alquimista tarda 189 s (antes 137) y es 3,4 veces la arcanista. Sin tope, como Khamer-Ul.
+  - El que esquiva en el simulador termina con 25 pociones contra 89 antes: esquivar rinde mucho, quizás de más (el simulador pisa
+    huevos a la primera y sale de la nana en línea recta sin pegar).
+  - El tirón de la nana mueve al héroe aunque esté usando un poder; no se probó con un teletransporte ni con el teléfono a mano.
+  - Los huevos, la boca y el tambor son pixel a mano, no piezas horneadas. Nada se oyó (doce sonidos de síntesis) ni se jugó con las
+    manos: simulador y capturas.
+  - Los textos nuevos esperan que Rick los lea: los nombres de los ataques («El tambor del Vientre», «La puesta», «Barro de la brasa»,
+    «La nana»), los carteles «Otro hijo», «El tambor sube del barro», «Mamá tiene hambre» y los letreros «Huevo roto», «Se atraganta» y
+    «¡Muerde el aire!».
 
 ## Poderes de otro nivel (13 dic 2026, rama `fase3b-poderes`)
 

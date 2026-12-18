@@ -7,6 +7,7 @@ import type { Juego, Monstruo } from '../juego/mundo';
 import { estadoDe, kitCiego, type Estado, type Marca, type Ataque } from '../juego/jefes';
 import { ctx as ctxUI, W as WUI } from '../nucleo/lienzo';
 import { textoGotico } from '../ui/texto_gotico';
+import { itemsMadre, lucesMadre, tamborSala, charcoBarro, veloNana } from './jefe_madre_mundo';
 
 type AP = (x: number, y: number) => [number, number];
 interface Item { prof: number; draw: () => void }
@@ -14,9 +15,9 @@ const G = globalThis as any;
 const TAU = Math.PI * 2;
 const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Un punto de pixel con su canto oscuro. */
-function pt(c: CanvasRenderingContext2D, x: number, y: number, g: number, col: string) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), g, g); }
+export function pt(c: CanvasRenderingContext2D, x: number, y: number, g: number, col: string) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), g, g); }
 /** Un aro de pixel en el piso (la proyección de un círculo de radio r casillas), con su canto oscuro. */
-function aro(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r: number, col: string, a: number, g = 2, giro = 0, hueco = 0, a0 = 0, a1 = TAU) {
+export function aro(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r: number, col: string, a: number, g = 2, giro = 0, hueco = 0, a0 = 0, a1 = TAU) {
   const n = Math.max(48, Math.round(r * 95 * (a1 - a0) / TAU));
   c.save(); c.globalAlpha = cl(a);
   for (const [dx, dy, color] of [[1, 1, '#0a0605'], [0, 0, col]] as [number, number, string][]) {
@@ -30,7 +31,7 @@ function aro(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r: num
   c.restore();
 }
 /** Relleno tramado (una de cada dos celdas) de un disco, hasta `k` de su radio. */
-function rellena(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r: number, k: number, col: string, a: number, paso = 2) {
+export function rellena(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r: number, k: number, col: string, a: number, paso = 2) {
   c.save(); c.globalAlpha = cl(a); c.fillStyle = col;
   const R = r * k, [ox, oy] = aP(cx, cy), rx = R * 22.6, ry = R * 11.3;
   for (let y = -Math.ceil(ry); y <= ry; y += paso) {
@@ -144,7 +145,7 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
     const e = estadoDe(m); if (!e || m.muerto) continue;
     const suelo = -1e6 + m.x + m.y;
     // ---- el pozo que se abre en el medio de la sala
-    if (e.pozoK > 0) out.push({ prof: suelo - 0.5, draw: () => (e.k.pozo === 'sol' ? ojoSol(c, aP, e, t) : pozo(c, aP, e, t)) });
+    if (e.pozoK > 0) out.push({ prof: suelo - 0.5, draw: () => (e.k.pozo === 'sol' ? ojoSol(c, aP, e, t) : e.k.pozo === 'tambor' ? tamborSala(c, aP, e, t) : pozo(c, aP, e, t)) });
     // ---- los sellos del ataque que avisa
     const a = e.at;
     if (a && a.fase !== 'ir' && a.fase !== 'recupera' || (a && a.fase === 'recupera' && !a.d.cortado)) {
@@ -168,6 +169,8 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
         } });
       } else if (hj.k === 'acecho') {
         out.push({ prof: suelo + 0.09, draw: () => acecho(c, aP, hj, t) });
+      } else if (hj.est === 'barro') {
+        out.push({ prof: suelo + 0.08, draw: () => charcoBarro(c, aP, hj, t) });
       } else {
         const k = cl(1 - (hj.t - hj.dur + 0.4) / 0.4);
         out.push({ prof: suelo + 0.08, draw: () => {
@@ -178,6 +181,8 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
         } });
       }
     }
+    // ---- lo propio de la Madre Ciénaga (render/jefe_madre_mundo.ts): anillos del tambor, huevos, barro y la boca de la nana
+    if (e.k.id === 'madre_cienaga') itemsMadre(c, j, aP, t, m, e, out);
     // ---- el humo del incensario
     for (const hu of e.humos) out.push({ prof: hu.x + hu.y + 0.9, draw: () => humo(c, aP, hu, t) });
     // ---- lo que va sobre el cuerpo: la barra del canto, la brasa en las manos, la marca de vulnerable
@@ -190,6 +195,7 @@ function marcas(c: CanvasRenderingContext2D, aP: AP, a: Ataque, t: number) {
   const enAviso = a.fase === 'aviso', tAv = enAviso ? a.t : a.aviso;
   const th = a.fase === 'accion' && a.d.th !== undefined ? (a.d.th as number) : null;
   for (const mk of a.marcas) {
+    if (mk.propio) continue; // (lo dibuja el archivo del kit)
     if (mk.f === 'linea') { if (a.fase !== 'recupera') linea(c, aP, mk, tAv, a.aviso, t, a.fase === 'accion' ? cl((a.d.frente as number) ?? 0) : null, a.fase === 'accion' ? a.t / a.accion : 0); continue; }
     if (mk.f === 'sector') { if (a.fase === 'recupera') continue; sector(c, aP, mk, tAv, a.aviso, t, mk.est === 'barrido' && a.fase === 'accion' ? th ?? (mk.a0 as number) : null); continue; }
     if (a.fase === 'recupera' && !mk.hecho) continue;
@@ -342,6 +348,7 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
 /** El humo que ciega: un velo gris por los bordes de la pantalla mientras el héroe está en el humo del incensario. */
 export function velosJefe(c: CanvasRenderingContext2D, j: Juego, W: number, H: number, aP: AP) {
   if (G.__avisosViejos) return;
+  veloNana(c, j, W, H, aP); // (la nana de la Madre Ciénaga adormece)
   const ciego = kitCiego(j);
   const o = ((j as any).kitCiegoK ?? 0) as number, k = o + ((ciego ? 1 : 0) - o) * 0.18;
   (j as any).kitCiegoK = k; if (k < 0.02) return;
@@ -371,14 +378,14 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
   if (G.__avisosViejos) return L;
   const m = (j as any).kitM as Monstruo | undefined; if (!m || m.muerto || !j.monstruos.includes(m)) return L;
   const e = estadoDe(m); if (!e) return L;
-  if (e.pozoK > 0.05) { const [x, y] = aP(e.pozo[0], e.pozo[1]), sol = e.k.pozo === 'sol'; L.push({ id: 'pozoJefe', x, y, h: 10, r: 230 * e.pozoK, c: sol ? (e.fase >= 2 ? [200, 90, 40] : [255, 210, 110]) : [255, 90, 30], k: (0.55 + 0.12 * Math.sin(t * 2.6)) * e.pozoK * (sol && e.fase >= 2 ? 0.6 : 1), sinSombra: true }); }
+  if (e.pozoK > 0.05) { const [x, y] = aP(e.pozo[0], e.pozo[1]), sol = e.k.pozo === 'sol'; L.push({ id: 'pozoJefe', x, y, h: 10, r: 230 * e.pozoK, c: sol ? (e.fase >= 2 ? [200, 90, 40] : [255, 210, 110]) : e.k.pozo === 'tambor' ? (e.fase >= 2 ? [210, 60, 40] : [220, 150, 80]) : [255, 90, 30], k: (0.55 + 0.12 * Math.sin(t * 2.6)) * e.pozoK * (sol && e.fase >= 2 ? 0.6 : 1), sinSombra: true }); }
   if (e.manto > 0) { const [x, y] = aP(m.x, m.y); L.push({ id: 'manto', x, y: y - 40, h: 40, r: 130, c: [255, 140, 40], k: 0.7, sinSombra: true }); }
   if (e.brasa) { const [x, y] = aP(m.x, m.y); L.push({ id: 'brasaJefe', x: x + 12, y: y - 34, h: 40, r: 150, c: [255, 150, 50], k: 0.8 + 0.15 * Math.sin(t * 7), sinSombra: true }); }
   const a = e.at;
   if (a && (a.fase === 'aviso' || a.fase === 'accion')) {
     const k = a.fase === 'aviso' ? Math.min(1, a.t / a.aviso) : 1;
     for (const mk of a.marcas) {
-      if (mk.hecho) continue;
+      if (mk.hecho || mk.propio) continue;
       const prog = Math.min(1, Math.max(0, (a.t - mk.ini) / Math.max(0.2, mk.cae - mk.ini)));
       if (mk.f === 'linea') {
         for (let i = 0; i < 4; i++) { const rr = 1.5 + (i / 3) * (mk.r - 1.5), [x, y] = aP(mk.x + Math.cos(mk.ang as number) * rr, mk.y + Math.sin(mk.ang as number) * rr); L.push({ id: 'cetro' + i + (mk.ang as number).toFixed(2), x, y, h: 8, r: 100, c: [255, 210, 110], k: a.fase === 'accion' ? 0.9 * (1 - Math.min(1, a.t / a.accion)) : 0.25 + 0.4 * k, sinSombra: true }); }
@@ -403,7 +410,8 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
   }
   for (const hj of e.hijos) {
     if (hj.k === 'sombra' && !hj.hecho) { const [x, y] = aP(hj.x, hj.y); L.push({ id: 'techo' + hj.x.toFixed(1) + hj.y.toFixed(1), x, y, h: 6, r: 90, c: [255, 120, 40], k: 0.3 + 0.5 * Math.min(1, hj.t / hj.aviso), sinSombra: true }); }
-    if (hj.k === 'charco' && hj.t < hj.dur) { const [x, y] = aP(hj.x, hj.y); L.push({ id: 'charco' + hj.x.toFixed(1) + hj.y.toFixed(1), x, y, h: 14, r: 130, c: [255, 110, 30], k: 0.7, sinSombra: true }); }
+    if (hj.k === 'charco' && hj.t < hj.dur) { const [x, y] = aP(hj.x, hj.y), barro = hj.est === 'barro'; L.push({ id: 'charco' + hj.x.toFixed(1) + hj.y.toFixed(1), x, y, h: 14, r: barro ? 70 : 130, c: barro ? [150, 160, 70] : [255, 110, 30], k: barro ? 0.35 : 0.7, sinSombra: true }); }
   }
+  if (e.k.id === 'madre_cienaga') lucesMadre(j, aP, t, m, e, L);
   return L;
 }

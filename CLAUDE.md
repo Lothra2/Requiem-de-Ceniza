@@ -6476,3 +6476,25 @@ vuelve a todo lo de antes**):
   ahora 48 más del 70 % del tiempo desde los 15 s, 92 a 100 % desde los 25 s y 48 de verdad en todo desde los 55 s. El pintor entero tarda
   208 s en vez de 179 (lleva adentro la carrera de 48, que antes iba después). En los primeros 10 s sigue habiendo 12 o la silueta parcial
   mientras el pintor llega al primer rumbo. Lo armado solo con la carrera pierde puntos sueltos del arma y la mano en el paso largo.
+
+## Gestos de la vigilia del B (18 dic 2026, rama `b3d-vigilia-gestos`)
+
+Rick: los gestos de la vigilia de siete clases se veían mal (el hacha del berserker se volteaba sola, la daga del nigromante le cruzaba el
+cuerpo, el frasco de la alquimista no se veía, el templario se arrodillaba con la capa como una tabla). La arcanista (la luz arcana, aprobada)
+no se tocó: sus atlas salen idénticos.
+
+- **Dónde**: `GESTO_VIG2` en `hornear_b.cjs` (cada clase, f(u) por cuadro: porte, brazos por IK, `arma`, `manoArma`, `flecha`, `frasco`,
+  `tensa`), armado en `gestoNuevo` encima del reposo mismo (acc 'quieto', el clip del reposo corre debajo); el primer y el último cuadro son el
+  cuadro 0 del reposo. En `pintar_b.html`, `gestoArma` (el arma guiada por su eje y su cara, la mano al mango, el frasco más grande) y la
+  flecha en la cuerda de `tensarArco`: solo si la receta lo trae (los atlas del mundo salen igual). La copia de `public_prueba/mov/b3d` va con
+  `./lib3/`.
+- **Los gestos**: berserker se encoge, alza el hacha al cielo por afuera y ruge; templario alza la espada con la cruz en alto, la clava de
+  punta delante y reza inclinado sobre el pomo; nigromante se encorva con la garra al piso y la sube temblando sobre la cabeza (la daga baja y
+  afuera); cazadora saca una flecha del carcaj, tensa apuntando lejos, afloja y la guarda; monje junta las palmas, se asienta, suelta una palma
+  arriba y otra adelante y vuelve al saludo; druida alza el bastón y lo hunde, toca la tierra y sube la mano al cielo; alquimista saca un
+  frasco del cinto, lo alza a los ojos, lo agita y lo guarda.
+- **Ojo, el pintor tiene memoria entre trabajos**: el reposo y la carta de siempre salen pintados detrás del gesto viejo; por eso el gesto
+  viejo (`munecoVgx`) sigue en su lugar de la cola, el nuevo va al final y antes del de 2 se pinta un gesto viejo de calentamiento que no se
+  guarda (`_calienta`). Sin eso el reposo de 2 cambiaba unos 900 puntos.
+- `BANDERAS=__gestosVigiliaViejos` hornea lo de antes; en la página `__gestosVigiliaViejos` usa `munecoVgx` (vigilia_b.ts, `accGesto`).
+- Láminas: `/tmp/requiem-pruebas/b3d/vigilia_gestos/tira_<clase>.png` (antes arriba) y `juego_<clase>.png` (la vigilia en el juego, pc 720).

@@ -21,6 +21,8 @@ const MATS = JSON.parse(fs.readFileSync(path.join(__dirname, 'materiales.json'),
 const SALIDA = process.env.CUADROS_B || '/tmp/requiem-pruebas/b/cuadros';
 const RUMBO = { se: 0, s: 45, so: 90, o: 135, no: 180, n: 225, ne: 270, e: 315 };
 const ACCS_SOLO = process.env.ACCS ? process.env.ACCS.split(',') : null;
+/** (vigilia B, gestos, 17 dic 2026) `BANDERAS=__gestosVigiliaViejos`: el gesto de la vigilia de antes en las siete clases (la arcanista no cambia). */
+const GV_VIEJOS = /__gestosVigiliaViejos/.test(process.env.BANDERAS || '');
 
 // ------------------------------------------------------------------ qué cuerpos van y cuáles no
 /** Humanoides que no van: alas (el maniquí no las tiene) y el señor demonio de 2,6 de alto con alas y cola. */
@@ -837,6 +839,82 @@ const GESTO_VIG = {
   arcanista: (u) => { const alza = env(u, 0.1, 0.32, 0.62, 0.8), suelta = env(u, 0.6, 0.7, 0.76, 0.92), late = Math.sin(u * Math.PI * 9) * env(u, 0.32, 0.4, 0.58, 0.64);
     return { apunta: { upperarm_l: [0.5, 0.05 + 0.25 * suelta, 0.86, 0.85 * Math.max(alza, suelta)], lowerarm_l: [0.05 + 0.4 * suelta, 0.85 - 0.6 * suelta + 0.06 * late, 0.5 + 0.4 * suelta, 0.9 * Math.max(alza, suelta)] }, cabeza: 7 * alza - 4 * suelta, mira: 14 * alza, pecho: -3 * alza + 4 * suelta }; },
 };
+/** (vigilia B, gestos) Claves por u: [[u, v0, v1, ...], ...] con curva suave entre claves (antes de la primera y después de la última, quieto). */
+const kv = (K, u) => { if (u <= K[0][0]) return K[0].slice(1); if (u >= K[K.length - 1][0]) return K[K.length - 1].slice(1);
+  const k = K.findIndex((x, j) => j < K.length - 1 && u >= x[0] && u <= K[j + 1][0]), a = K[k], b = K[k + 1], t = suave((u - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * t); };
+/** IK de un brazo desde claves: [x, y, z] (respecto del hombro, en largos de brazo; x a la izquierda del cuerpo) con su peso w y el codo hacia p. */
+const ikK = (K, u, w, p) => { const [x, y, z] = kv(K, u); return [+x.toFixed(3), +y.toFixed(3), +z.toFixed(3), +w.toFixed(3), ...p]; };
+/**
+ * (vigilia B, gestos, 17 dic 2026) El gesto de la vigilia de las siete clases que no son la arcanista (Rick: "algo más bacano y profesional,
+ * con más movimientos"; el de antes salía del gesto del mundo: el hacha del berserker se volteaba sola, la daga del nigromante le cruzaba el
+ * cuerpo, el frasco de la alquimista no se veía y el templario se arrodillaba con la capa como una tabla). Cada uno: f(u) da por cuadro el
+ * porte que se suma al del reposo, los brazos por IK (`ik`), el arma guiada (`arma`, `manoArma`: pintar_b.html, gestoArma) y lo demás del
+ * reposo que se apaga mientras dura (`arcoBajo`). Todo es 0 en las puntas: sale del cuadro 0 del reposo y vuelve a él.
+ * `BANDERAS=__gestosVigiliaViejos` el de antes (y en la página, `__gestosVigiliaViejos`).
+ */
+const GESTO_VIG2 = {
+  // el grito: se encoge un instante juntando la rabia, alza el hacha al cielo con el brazo entero (sube por afuera, de cara a la cámara, sin
+  // girar sola), saca el pecho con el otro brazo en garra, echa la cabeza atrás y ruge temblando, y la baja por el mismo camino
+  berserker: { f: (u) => {
+    const junta = env(u, 0.0, 0.1, 0.12, 0.24), sube = env(u, 0.1, 0.32, 0.74, 0.94), grito = env(u, 0.26, 0.38, 0.72, 0.86), ag = env(u, 0.1, 0.18, 0.8, 0.99);
+    const tiembla = grito * Math.sin(u * Math.PI * 2 * 11) * 0.018;
+    const r = ikK([[0.1, -0.32, -0.62, 0.22], [0.2, -0.75, -0.2, 0.25], [0.3, -0.25, 0.92, 0.12], [0.74, -0.22, 0.95, 0.1], [0.84, -0.75, -0.2, 0.25], [0.94, -0.32, -0.62, 0.22]], u, sube, [-1, -0.2, -0.3]); r[0] = +(r[0] + tiembla).toFixed(3);
+    const l = ikK([[0, 0.55, 0.05, 0.25], [1, 0.55, 0.05, 0.25]], u, grito, [0.4, -1, -0.3]);
+    const d = kv([[0.12, -0.25, -1, 0.25], [0.22, -1, -0.15, 0.2], [0.3, -0.12, 1, 0.05], [0.74, -0.12, 1, 0.05], [0.82, -1, -0.15, 0.2], [0.88, -0.35, -1, 0.2], [0.96, 0.3, -0.85, 0.45]], u);
+    return { porte: { agacha: 9 * junta, pecho: 7 * junta - 16 * grito, cabeza: 10 * junta - 26 * grito, hombros: 4 * junta - 8 * grito, abre: 5 * grito, inclina: -3 * grito }, ik: { r, l }, arma: [...d.map((x) => +x.toFixed(3)), +ag.toFixed(3), 0, 0, 1] };
+  } },
+  // la vela de armas de pie: alza la espada al cielo por delante con la cruz en alto, la baja y la clava de punta en el piso delante de él,
+  // se inclina sobre el pomo con la cabeza gacha (reza un momento), la arranca y la deja colgar; el escudo sigue en guardia
+  templario: { f: (u) => {
+    const ag = env(u, 0.04, 0.16, 0.84, 0.97), alza = env(u, 0.12, 0.24, 0.36, 0.46), reza = env(u, 0.46, 0.56, 0.78, 0.88), w = env(u, 0.04, 0.16, 0.84, 0.96);
+    const r = ikK([[0.04, -0.3, -0.7, 0.15], [0.14, -0.22, -0.2, 0.55], [0.24, -0.08, 0.82, 0.42], [0.36, -0.08, 0.85, 0.4], [0.44, -0.02, 0.15, 0.68], [0.49, 0.02, -0.45, 0.6], [0.56, 0.06, -0.86, 0.36], [0.8, 0.06, -0.86, 0.36], [0.9, -0.25, -0.7, 0.3], [0.97, -0.3, -0.7, 0.15]], u, w, [-0.8, -1, -0.2]);
+    const d = kv([[0.06, -0.15, -1, 0.35], [0.14, -0.1, -0.2, 1], [0.24, 0, 1, 0.12], [0.36, 0, 1, 0.12], [0.46, 0, 0.1, 1], [0.54, 0.02, -1, 0.08], [0.8, 0.02, -1, 0.08], [0.9, -0.15, -1, 0.3]], u);
+    return { porte: { cabeza: -12 * alza + 24 * reza, cuello: 8 * reza, pecho: -5 * alza + 14 * reza, agacha: 9 * reza, hombros: -3 * alza }, ik: { r }, arma: [...d.map((x) => +x.toFixed(3)), +ag.toFixed(3), -1, 0, 0] };
+  } },
+  // la llamada: se encorva sobre la tierra con la garra abierta hacia el piso, tira de algo de abajo y lo sube despacio, temblando, hasta
+  // por encima de la cabeza, que lo sigue; la daga de hueso queda baja y afuera, con la punta al piso (no le cruza el cuerpo)
+  nigromante: { f: (u) => {
+    const w = env(u, 0.04, 0.18, 0.84, 0.97), baja = env(u, 0.06, 0.24, 0.34, 0.52), sube = env(u, 0.34, 0.66, 0.76, 0.92), tira = Math.max(0, Math.min(1, (u - 0.34) / 0.32));
+    const tiembla = env(u, 0.3, 0.4, 0.74, 0.8) * Math.sin(u * Math.PI * 2 * 9) * 0.03;
+    const l = ikK([[0.04, 0.45, -0.2, 0.5], [0.24, 0.15, -0.88, 0.42], [0.34, 0.15, -0.9, 0.4], [0.66, 0.28, 0.72, 0.38], [0.76, 0.28, 0.75, 0.36], [0.97, 0.45, -0.2, 0.5]], u, w, [1, -0.4, -0.4]); l[0] = +(l[0] + tiembla).toFixed(3); l[1] = +(l[1] + tiembla).toFixed(3);
+    const r = ikK([[0, -0.32, -0.82, 0.12], [1, -0.32, -0.82, 0.12]], u, w, [-0.8, -0.6, -0.6]);
+    return { porte: { agacha: 20 * baja, pecho: 24 * baja - 9 * sube, cabeza: 18 * baja - 22 * sube * tira, ladeoCab: 9 * baja, hombros: 4 * baja - 4 * sube }, ik: { l, r }, arma: [-0.25, -1, 0.15, +w.toFixed(3), -1, 0, 0] };
+  } },
+  // la flecha al aire: saca una flecha del carcaj por encima del hombro, la monta, alza el arco, tensa despacio apuntando lejos (más allá de
+  // la fogata), sostiene la puntería y afloja sin tirar, y devuelve la flecha al carcaj
+  cazadora: { f: (u, q0) => {
+    const a = env(u, 0.2, 0.34, 0.74, 0.86), t = env(u, 0.36, 0.56, 0.68, 0.8), carcaj = Math.max(env(u, 0.03, 0.12, 0.18, 0.28), env(u, 0.8, 0.86, 0.9, 0.98));
+    const mira = env(u, 0.03, 0.1, 0.2, 0.3);
+    return { porte: { mira: 25 * mira, cabeza: -4 * a }, arco: { a: +a.toFixed(3), t: +t.toFixed(3), s: 0, alza: 9 }, arcoBajo: +((q0.arcoBajo || 0) * (1 - a)).toFixed(3),
+      ik: { l: ikK([[0, -0.3, 0.32, -0.38], [1, -0.3, 0.32, -0.38]], u, carcaj, [0.6, 0.6, -0.2]) }, flecha: u > 0.12 && u < 0.88 ? 1 : 0, tensa: a > 0.01 && u > 0.12 && u < 0.88 ? Math.max(0.03, t) : 0 };
+  } },
+  // la forma: junta las palmas delante del pecho y se inclina (el saludo), abre las piernas y se asienta bajo, recoge los puños a la cadera,
+  // suelta una palma abierta adelante y después la otra (el aire que se empuja), y vuelve a juntar las palmas y a inclinarse antes de soltarse
+  monje: { f: (u) => {
+    const w = env(u, 0.03, 0.13, 0.87, 0.97), sal = Math.max(env(u, 0.06, 0.14, 0.22, 0.3), env(u, 0.76, 0.82, 0.87, 0.94)), base = env(u, 0.26, 0.36, 0.7, 0.8), g1 = env(u, 0.4, 0.46, 0.5, 0.56), g2 = env(u, 0.54, 0.6, 0.64, 0.7);
+    const junta = [[0.13, 0.36, -0.12, 0.45], [0.26, 0.36, -0.12, 0.45]], junta2 = [[0.8, 0.36, -0.12, 0.45], [0.87, 0.36, -0.12, 0.45]];
+    const r = ikK([[0.03, -0.3, -0.85, 0.15], ...junta, [0.36, -0.12, -0.55, -0.1], [0.4, -0.12, -0.55, -0.1], [0.46, -0.28, 0.32, 0.9], [0.5, -0.28, 0.32, 0.9], [0.56, -0.12, -0.55, -0.1], [0.7, -0.12, -0.55, -0.1], ...junta2, [0.97, -0.3, -0.85, 0.15]], u, w, [-1, -0.6, -0.2]);
+    const l = ikK([[0.03, 0.3, -0.85, 0.15], ...junta.map(([t, x, y, z]) => [t, -x, y, z]), [0.36, 0.12, -0.55, -0.1], [0.54, 0.12, -0.55, -0.1], [0.6, 0.06, -0.08, 0.98], [0.64, 0.06, -0.08, 0.98], [0.7, 0.12, -0.55, -0.1], ...junta2.map(([t, x, y, z]) => [t, -x, y, z]), [0.97, 0.3, -0.85, 0.15]], u, w, [1, -0.6, -0.2]);
+    return { porte: { pecho: 15 * sal - 3 * (g1 + g2), cabeza: 18 * sal - 5 * base, agacha: 18 * base, abre: 10 * base, ladeo: 16 * g1 - 14 * g2 }, ik: { r, l } };
+  } },
+  // la llamada al bosque: alza el bastón de raíz con la mano (sigue de pie) y lo hunde de un golpe en la tierra, se agacha con la otra mano
+  // abierta sobre el piso como sintiendo lo que despierta, y la sube despacio al cielo con la cara arriba; después la baja y se apoya
+  druida: { f: (u) => {
+    const w = env(u, 0.03, 0.12, 0.86, 0.97), toca = env(u, 0.32, 0.4, 0.46, 0.54), cielo = env(u, 0.5, 0.64, 0.76, 0.88);
+    const alza = env(u, 0.04, 0.16, 0.22, 0.29), r = ikK([[0, -0.72, -0.22, 0.1], [1, -0.72, -0.2, 0.12]], u, alza, [-0.9, -0.8, -0.2]);
+    const l = ikK([[0.03, 0.3, -0.85, 0.15], [0.32, 0.25, -0.95, 0.5], [0.46, 0.25, -0.95, 0.5], [0.62, 0.3, 0.78, 0.35], [0.76, 0.3, 0.8, 0.33], [0.97, 0.3, -0.85, 0.15]], u, w, [1, -0.5, -0.3]);
+    const golpe = Math.max(0, 1 - Math.abs(u - 0.29) / 0.05);
+    return { porte: { agacha: 18 * toca + 5 * golpe, pecho: 18 * toca - 8 * cielo + 4 * golpe, cabeza: 14 * toca - 26 * cielo, hombros: -5 * cielo }, ik: { r, l } };
+  } },
+  // a contraluz: saca un frasco del cinto, lo alza delante de los ojos contra la luz de la fogata, lo agita, ladea la cabeza mirando lo que
+  // brilla adentro, asiente y lo guarda; la ballesta sigue colgando de la otra mano
+  alquimista: { f: (u) => {
+    const w = env(u, 0.04, 0.14, 0.84, 0.96), mira = env(u, 0.24, 0.34, 0.72, 0.82), agita = env(u, 0.4, 0.44, 0.58, 0.62), asiente = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.66) / 0.08))));
+    const sac = Math.sin(u * Math.PI * 2 * 7) * 0.07 * agita;
+    const l = ikK([[0.04, 0.2, -0.85, 0.12], [0.14, 0.05, -0.8, 0.2], [0.2, 0.05, -0.8, 0.22], [0.32, -0.08, 0.38, 0.6], [0.72, -0.08, 0.38, 0.6], [0.84, 0.05, -0.8, 0.22], [0.96, 0.2, -0.85, 0.12]], u, w, [1, -0.6, -0.4]); l[1] = +(l[1] + sac).toFixed(3); l[0] = +(l[0] + sac * 0.4).toFixed(3);
+    return { porte: { cabeza: 6 * mira + 8 * asiente, ladeoCab: 12 * mira * (1 - agita) - 6 * agita, mira: 14 * mira, pecho: 3 * mira }, ik: { l }, frasco: u > 0.17 && u < 0.86 ? 1 : 0, frascoK: 1.5 };
+  } },
+};
 const sumaPorte = (a, b) => { const o = { ...(a || {}) }; for (const [k, v] of Object.entries(b || {})) if (typeof v === 'number') o[k] = (o[k] || 0) + v; return o; };
 async function vigiliaRecetas(p, e, durs) {
   const mov = movDe(e), R0 = reposoDe(e), D = durs[R0] || 2.5, L = Math.max(1, Math.floor(4.4 / D));
@@ -844,7 +922,20 @@ async function vigiliaRecetas(p, e, durs) {
     const base = estDe(e, 'quieto', n), ag = agarreDe(e, 'quieto', n);
     return { cuadros: Array.from({ length: n }, (_, i) => [R0, (D * L * i / n) % D]), n, est: Array.from({ length: n }, (_, i) => { const u = i / n, b = base?.[i] || {}; return { ...b, u, porte: sumaPorte(b.porte, vidaReposo(u)) }; }), agarre: ag || undefined, acc: 'quieto' };
   };
-  const gesto = async (n) => {
+  // (vigilia B, gestos) el gesto propio de cada clase (GESTO_VIG2): se arma encima del reposo mismo (acc 'quieto', el porte y el agarre del
+  // reposo), con el clip del reposo que sigue corriendo debajo, el porte, los brazos por IK y el arma guiada por cuadro; el primer y el
+  // último cuadro son el reposo en su cuadro 0 (no salta)
+  const gestoNuevo = (n) => {
+    const G2 = GESTO_VIG2[e.id], q0 = { ...(estDe(e, 'quieto', VIG_N)?.[0] || {}) }, agQ = agarreDe(e, 'quieto', 1)?.[0]; delete q0.u;
+    const xs = Array.from({ length: n }, (_, i) => G2.f(i / Math.max(1, n - 1), q0));
+    const cuadros = Array.from({ length: n }, (_, i) => { const u = i / Math.max(1, n - 1), t = (D * u) % D; return G2.clip ? G2.clip(u, R0, t) : [R0, i === n - 1 ? 0 : t]; });
+    const est = xs.map((x, i) => { const { porte, agarre, ...resto } = x, po = sumaPorte(q0.porte, porte); if (porte?.apunta) po.apunta = porte.apunta; return { ...q0, ...resto, u: i / Math.max(1, n - 1), porte: po }; });
+    const ag = agQ != null || xs.some((x) => x.agarre != null) ? xs.map((x) => +(x.agarre ?? agQ ?? 0).toFixed(3)) : undefined;
+    const tensa = xs.some((x) => x.tensa != null) ? xs.map((x) => +(x.tensa ?? 0).toFixed(3)) : undefined;
+    return { cuadros, n, est: est.map((o) => { const { tensa: _t, ...r } = o; return r; }), agarre: ag, tensa, acc: 'quieto' };
+  };
+  const gesto = async (n, viejo) => {
+    if (!viejo && !GV_VIEJOS && GESTO_VIG2[e.id] && !process.env.GESTO_VIG_CLIP) return gestoNuevo(n);
     const lista = await cuadrosDe(p, e, 'gesto', n, durs), base = estDe(e, 'gesto', n), ag = agarreDe(e, 'gesto', n);
     // el porte del reposo menos el del gesto, entero en las puntas y nada en el medio (las puntas son el reposo)
     const pt = mov.porte || {}, Q = { ...(pt['*'] || {}), ...(pt.quieto || {}) }, G = { ...(pt['*'] || {}), ...(pt.gesto || {}) }, dif = {};
@@ -858,13 +949,18 @@ async function vigiliaRecetas(p, e, durs) {
 async function vigiliaB(p, e, meta, dir, metaF, durs) {
   const mov = movDe(e), cu = e.def.cuerpo || {}, alto = cu.alto ?? 1, rv = await vigiliaRecetas(p, e, durs);
   const trabajos = [];
-  for (const z of VIG_Z) { const s = String(Math.round(z * 10)); trabajos.push(['munecoV' + s, z, rv.reposo(VIG_N)], ['munecoVg' + s, z, await rv.gesto(VIG_NG)]); }
-  trabajos.push(['munecoVc14', 1.4, rv.reposo(VIG_NC)]);
+  // (gestos) con el gesto nuevo, el de antes va al lado (munecoVgx, para `__gestosVigiliaViejos` en la página) y en su lugar de siempre en
+  // la cola: el pintor no queda igual después de cada gesto y el reposo y la carta de siempre salen pintados detrás del gesto viejo (así
+  // salen idénticos); el nuevo va al final
+  const nuevo = !!GESTO_VIG2[e.id] && !GV_VIEJOS && !process.env.GESTO_VIG_CLIP, alFinal = [];
+  for (const z of VIG_Z) { const s = String(Math.round(z * 10)); trabajos.push(['munecoV' + s, z, rv.reposo(VIG_N)], [(nuevo ? 'munecoVgx' : 'munecoVg') + s, z, await rv.gesto(VIG_NG, true)]); if (nuevo) alFinal.push(...(alFinal.length ? [['_calienta', VIG_Z[0], await rv.gesto(VIG_NG, true)]] : []), ['munecoVg' + s, z, await rv.gesto(VIG_NG)]); }
+  trabajos.push(['munecoVc14', 1.4, rv.reposo(VIG_NC)], ...alFinal);
   for (const [acc, z, rc] of trabajos) {
     if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
     const tam = Math.ceil(220 * z * Math.max(1, alto) / 2) * 2;
-    const pd = { cuadros: rc.cuadros, rumbos: { so: RUMBO.so }, porte: mov.porte, acc: rc.acc, escala: ESCALA_HEROE, tam, ss: 3, zoom: z, cabeza: CAB(e), est: rc.est, agarre: rc.agarre, relieve: false, medirManoL: true };
+    const pd = { cuadros: rc.cuadros, rumbos: { so: RUMBO.so }, porte: mov.porte, acc: rc.acc, escala: ESCALA_HEROE, tam, ss: 3, zoom: z, cabeza: CAB(e), est: rc.est, agarre: rc.agarre, ...(rc.tensa ? { tensa: rc.tensa } : {}), relieve: false, medirManoL: true };
     const res = await p.evaluate((pd) => window.__cuadros(pd), pd);
+    if (acc.startsWith('_')) continue; // (lo que solo deja al pintor como lo dejaba el gesto viejo antes del reposo de 2: no se guarda)
     const fr = { so: [] }; res.forEach((c, k) => { const f = `${acc}_so_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); fr.so.push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja }); });
     meta.acc[acc] = fr; meta.recetas = meta.recetas || {};
     const { medirManoL, ...rec } = pd; meta.recetas[acc] = { ...rec, n: rc.cuadros.length, manoL: res.map((c) => c.manoL ?? null) };

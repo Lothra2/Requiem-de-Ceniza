@@ -81,19 +81,22 @@ export interface GrandeB {
   info: Record<string, unknown>;
 }
 const recetaDe = (clase: string, acc: string) => G.__capaB?.recetas?.[clase]?.[acc];
+/** (gestos, 17 dic 2026) El gesto de la vigilia de cada clase (munecoVg). `__gestosVigiliaViejos` vuelve al de antes, que va al lado (munecoVgx) en las
+ *  siete clases que lo cambiaron; la arcanista no cambió y no lo tiene. */
+const accGesto = (clase: string) => (G.__gestosVigiliaViejos && recetaDe(clase, 'munecoVgx26') ? 'munecoVgx' : 'munecoVg');
 export function grandeB(clase: string, cuerpo: any, equipo: any, firma: string, K: number, prio: number): GrandeB | null {
   const horneado = firma === 'base' || G.__vigiliaBHorneada;
   // lo horneado que mejor llena K sin pasarse (o el más chico)
   const zb = ZB.find((z) => z <= K * 1.04) ?? ZB[ZB.length - 1];
-  const rpH = cuadrosHeroe(clase, 'munecoV' + suf(zb), 'so'), gsH = cuadrosHeroe(clase, 'munecoVg' + suf(zb), 'so');
+  const rpH = cuadrosHeroe(clase, 'munecoV' + suf(zb), 'so'), gsH = cuadrosHeroe(clase, accGesto(clase) + suf(zb), 'so');
   if (!rpH.length) return null; // (manifiesto sin la vigilia nueva: lo de antes)
-  const manoDe = (z0: number, k: number) => (i: number, g: boolean) => { const m = recetaDe(clase, (g ? 'munecoVg' : 'munecoV') + suf(z0))?.manoL?.[i]; return m ? [m[0] * k, m[1] * k] as [number, number] : null; };
+  const manoDe = (z0: number, k: number) => (i: number, g: boolean) => { const m = recetaDe(clase, (g ? accGesto(clase) : 'munecoV') + suf(z0))?.manoL?.[i]; return m ? [m[0] * k, m[1] * k] as [number, number] : null; };
   const zH = zb <= K * 1.04 ? 1 : K / zb;
   if (horneado) return { reposo: rpH, gesto: gsH.length ? gsH : null, gestoListo: gsH.length > 0, z: zH, sil: false, mano: manoDe(zb, 1), info: { fuente: 'horneado', zoom: zb } };
   const zoom = Math.max(1, Math.round(K * 20) / 20), k0 = 'vig|' + firma + '|V|' + zoom;
   const r = enVivo(k0 + '|r', clase, cuerpo, equipo, firma, recetaDe(clase, 'munecoV26'), zoom, prio + 2, salteado(recetaDe(clase, 'munecoV26')?.n ?? 48));
   const reposoListo = !!r && r.hechos >= r.orden.length;
-  const g = enVivo(k0 + '|g', clase, cuerpo, equipo, firma, recetaDe(clase, 'munecoVg26'), zoom, prio + 1, Array.from({ length: recetaDe(clase, 'munecoVg26')?.n ?? 0 }, (_, i) => i));
+  const ag = accGesto(clase), g = enVivo(k0 + '|' + ag, clase, cuerpo, equipo, firma, recetaDe(clase, ag + '26'), zoom, prio + 1, Array.from({ length: recetaDe(clase, ag + '26')?.n ?? 0 }, (_, i) => i));
   if (!r || r.hechos === 0) return { reposo: rpH, gesto: null, gestoListo: false, z: zH, sil: true, mano: () => null, info: { fuente: 'pintando', hechos: 0 } };
   const gl = !!g && g.hechos >= g.orden.length && reposoListo;
   return { reposo: r.fs, gesto: gl ? g!.fs : null, gestoListo: gl, z: 1, sil: false, mano: manoDe(2.6, zoom / 2.6), info: { fuente: 'vivo', zoom, hechos: r.hechos + (g?.hechos ?? 0), n: r.orden.length + (g?.orden.length ?? 0), msReposo: Math.round(r.tFin), msGesto: Math.round(g?.tFin ?? -1) } };

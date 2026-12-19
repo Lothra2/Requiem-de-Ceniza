@@ -1,4 +1,5 @@
 // Réquiem de Ceniza: arranque, estados (carga, intro, menú, elegir, crear, juego) y el control del héroe.
+import { mapaSinHud } from './ui/movil_menus';
 import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el teléfono ya soltó no cortan el cuadro)
 import './prueba';
 import { pasoVoz } from './audio/voz';
@@ -1167,7 +1168,9 @@ function paso(dt: number) {
       if (alzado) E.y -= alzado;
       // (con el libro abierto, el HUD de abajo se dibuja pero no recibe el toque: el libro se lo come después)
       const libroEnc = libroAbierto(), clicLibro = E.clicIzq, ruedaLibro = E.rueda; if (libroEnc) { E.clicIzq = false; E.rueda = 0; }
-      try { medir('interfaz', () => { dibujarPaneles(jj, tiempo); dibujarHud(jj, tiempo); dibujarD2(jj, tiempo); if (!libroEnc) botonLibro(jj, tiempo); }); } finally { if (alzado) E.y += alzado; if (libroEnc) { E.clicIzq = clicLibro; E.rueda = ruedaLibro; } }
+      // (tanda 2 de la revisión de Fable) con el mapa grande abierto en el táctil el HUD no se dibuja encima (se cierra con su X o un toque)
+      const mapaSolo = ui.mapa && mapaSinHud();
+      try { medir('interfaz', () => { dibujarPaneles(jj, tiempo); if (!mapaSolo) dibujarHud(jj, tiempo); dibujarD2(jj, tiempo); if (!libroEnc && !mapaSolo) botonLibro(jj, tiempo); }); } finally { if (alzado) E.y += alzado; if (libroEnc) { E.clicIzq = clicLibro; E.rueda = ruedaLibro; } }
       // el Libro de Odrán va encima de todo y se come la entrada mientras está abierto (el mundo espera)
       if (dibujarLibro(jj.heroe.d)) { ui.sobreUI = true; dibujarCursor('senalar'); break; }
       if (clicAntes && !manoAntes && ui.mano && E.izq && !E.soltoIzq) arrastre = { x: E.x, y: E.y };

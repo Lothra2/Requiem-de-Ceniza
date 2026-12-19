@@ -26,6 +26,8 @@ import { panelCodice } from './codice';
 import { alternarLibro } from './libro';
 import { miniTactil, rectJefeTactil, disposicion } from './hud_tactil';
 import { kJefe, esTelefono, movilViejo } from './movil_pelea';
+import { mapaSinHud, etiquetasMapaNuevas, menusMovil } from './movil_menus';
+import { cambiarArmas, sinArmas2 } from '../juego/armas2';
 import { EPILOGOS } from '../mundo/decisiones';
 import { cuantoMejora, mejoraCacheada, type Mejora } from '../juego/mejora';
 import { colorObj, crearObjeto, crearPocion, crearPergamino, engarzar, baseDe, textoStat, crearUnicoId, type Objeto } from '../juego/objetos';
@@ -38,7 +40,7 @@ import { cuadrosMonstruo, dibujar as dibujarCuadro } from '../motor/assets';
 import { Sonido } from '../audio/sonido';
 import { R, entero } from '../nucleo/azar';
 import { dibujarRoseton } from './sello_nivel';
-import { munecoInventario } from './muneco';
+import { munecoInventario, girarMuneco } from './muneco';
 import { textoPixel, anchoPixel } from './letra_pixel';
 
 export type PanelId = 'inv' | 'pers' | 'habs' | 'cofre' | 'tienda' | 'dialogo' | 'viaje' | 'misiones' | 'codice' | 'menu' | 'elegirHab' | 'relicario' | 'favor' | 'hoja' | null;
@@ -486,7 +488,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
     lineaInmune(m, x + w / 2, y + (m.mods.length && m.calidad >= 1 ? 58 : 44));
   }
   // mensajes
-  if (E.tactil && !hud.forjaMsg) { mensajesTactil(j); return; }
+  if (E.tactil && !hud.forjaMsg) { if (!(ui.mapa && mapaSinHud())) mensajesTactil(j); return; } // (con el mapa grande del táctil, los mensajes esperan: tapaban el mapa)
   // el HUD forjado de PC: pocos renglones que se van pronto, sobre la casa de la vida (el registro entero, con H)
   if (hud.forjaMsg) { mensajesForja(j, ui.izq ? 334 : 14, hud.forjaMsg[1] - 6); return; }
   // encima del botón agresivo, que vive justo sobre la barra a la izquierda
@@ -564,7 +566,9 @@ const PANEL_ALTO = 440;
 let origenPanel: [number, number, number] = [0, 0, 1];
 /** En el táctil, cuánto sube lo que va en la mano sobre el dedo mientras se arrastra (puntos de la pantalla). */
 export function alzadoMano(o: Objeto): number { return Math.round((o.h - 0.5) * CELDA_INV * escPanel() + 30); }
-const escPanel = () => Math.min(1, (H - (compacto() ? 0 : BAR_H)) / PANEL_ALTO);
+const escPanel = () => escMovil || Math.min(1, (H - (compacto() ? 0 : BAR_H)) / PANEL_ALTO);
+/** (tanda 2) la escala de la vista del teléfono a pantalla entera que se dibujó en este cuadro (0 fuera de ella) */
+let escMovil = 0;
 /** Dónde queda cada panel en pantalla real (para clics fuera y para la barra). */
 (window as any).__rectPanel = (lado: 'izq' | 'der') => { const [x, y, w, h] = rectPanel(lado), rc = ctx.canvas.getBoundingClientRect(), k = rc.width / W; return [rc.left + x * k, rc.top + y * k, w * k, h * k]; };
 export function rectPanel(lado: 'izq' | 'der'): [number, number, number, number] {
@@ -581,7 +585,10 @@ export function cerrarPaneles() {
 export function dibujarPaneles(j: Juego, t: number) {
   ui.encima = null;
   const ex = E.x, ey = E.y, clic = E.clicIzq;
-  for (const lado of ['izq', 'der'] as const) {
+  // (tanda 2 de la revisión de Fable) en el teléfono el inventario, la tienda y el baúl van a pantalla entera, en vistas
+  const entera = pantallaEntera();
+  if (entera) panelesMovil(j, t); else escMovil = 0;
+  if (!entera) for (const lado of ['izq', 'der'] as const) {
     const p = ui[lado]; if (!p) continue;
     const [x0, y0, , ] = rectPanel(lado), k = escPanel();
     // el panel se dibuja en su tamaño de siempre y se escala; la entrada se pasa al mismo espacio
@@ -600,7 +607,7 @@ export function dibujarPaneles(j: Juego, t: number) {
     ctx.restore();
     E.x = ex; E.y = ey; origenPanel = [0, 0, 1];
   }
-  if (ui.izq || ui.der) {
+  if ((ui.izq || ui.der) && !entera) {
     const dentroDe = (lado: 'izq' | 'der') => { if (!ui[lado]) return false; const [x, y, w, h] = rectPanel(lado); return ex >= x && ex < x + w && ey >= y && ey < y + h; };
     if (dentroDe('izq') || dentroDe('der')) ui.sobreUI = true;
     // en táctil, tocar fuera de los paneles los cierra (y ese toque no camina)
@@ -619,6 +626,167 @@ export function dibujarPaneles(j: Juego, t: number) {
     if (boton(T('No', 'No'), x + w - 160, yS, 120, hS)) { ui.confirmar = null; E.clicIzq = false; }
     ui.sobreUI = true;
   }
+}
+// ---------------- (tanda 2 de la revisión de Fable) el inventario, la tienda y el baúl del teléfono, a pantalla entera
+// En el teléfono acostado (1082 x 500 puntos del lienzo, 0,78 pt cada uno) el panel de siempre dejaba las casillas en 22,6 pt y el
+// mundo detrás sin uso. Ahora un velo tapa el mundo, a la izquierda va una columna de pestañas grandes (la tienda, el baúl o el panel
+// de la izquierda que esté abierto, la bolsa, el equipo y cerrar) y a la derecha la vista elegida: la bolsa y el baúl son el mismo
+// panel de siempre recortado y agrandado al doble (casillas de 45 pt), el equipo con Thor y el Ceniciento a lo que entre, y la
+// tienda una lista con el nombre y el precio de cada cosa. Con algo en la mano, pasar el dedo por una pestaña cambia de vista.
+// `__menusMovilViejo` (o `__movil2Viejo`) vuelve a los paneles de antes.
+type VistaMovil = 'bolsa' | 'equipo' | 'tienda' | 'baul' | 'otro';
+const IZQ_ENTERA = new Set<string>(['tienda', 'cofre', 'relicario', 'favor', 'pers']);
+function pantallaEntera(): boolean { return menusMovil() && ui.der === 'inv' && (!ui.izq || IZQ_ENTERA.has(ui.izq)); }
+function vistasMovil(): { id: VistaMovil; txt: string }[] {
+  const v: { id: VistaMovil; txt: string }[] = [];
+  if (ui.izq === 'tienda') v.push({ id: 'tienda', txt: ui.tiendaTipo === 'vidente' ? T('Apuestas', 'Gamble') : ui.tiendaTipo === 'curandera' ? T('Remedios', 'Remedies') : T('Herrería', 'Smithy') });
+  else if (ui.izq === 'cofre') v.push({ id: 'baul', txt: T('Baúl', 'Chest') });
+  else if (ui.izq) v.push({ id: 'otro', txt: ({ relicario: T('Relicario', 'Reliquary'), favor: T('Favor', 'Favor'), pers: T('Personaje', 'Character') } as Record<string, string>)[ui.izq] ?? ui.izq });
+  v.push({ id: 'bolsa', txt: T('Bolsa', 'Bag') }, { id: 'equipo', txt: T('Equipo', 'Gear') });
+  return v;
+}
+/** Dibuja un trozo del panel de 320 x 432 (`r`: x0, y0, x1, y1 en puntos del panel) a la escala `s`, con su esquina en (dx, dy). */
+function recorteMovil(r: [number, number, number, number], s: number, dx: number, dy: number, dibujar: () => void) {
+  const ex = E.x, ey = E.y, cw = (r[2] - r[0]) * s, ch = (r[3] - r[1]) * s, tx = dx - r[0] * s, ty = dy - r[1] * s;
+  const den = ex >= dx && ex < dx + cw && ey >= dy && ey < dy + ch;
+  ctx.save(); ctx.beginPath(); ctx.rect(dx, dy, cw, ch); ctx.clip(); ctx.translate(tx, ty); ctx.scale(s, s);
+  E.x = den ? (ex - tx) / s : -1e5; E.y = den ? (ey - ty) / s : -1e5; origenPanel = [tx, ty, s]; escMovil = s;
+  try { dibujar(); } finally { ctx.restore(); E.x = ex; E.y = ey; origenPanel = [0, 0, 1]; }
+  // el canto de hierro alrededor del trozo
+  ctx.save(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(dx - 1, dy - 1, cw + 2, ch + 2); ctx.strokeStyle = '#7a6236'; ctx.lineWidth = 1; ctx.strokeRect(dx - 3.5, dy - 3.5, cw + 7, ch + 7); ctx.restore();
+}
+function panelesMovil(j: Juego, t: number) {
+  const u = ui as any, D = Math.max(44, Math.ceil(DEDO())), m = 8, RW = Math.max(150, Math.round(D * 2.6));
+  escMovil = 1; ctx.save(); ctx.fillStyle = 'rgba(7,5,4,0.985)'; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, RW + 2 * m, 0); g.addColorStop(0, 'rgba(40,28,18,0.55)'); g.addColorStop(1, 'rgba(40,28,18,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, RW + 2 * m, H); ctx.restore();
+  ui.sobreUI = true;
+  const vs = vistasMovil(), clave = `${ui.izq}|${ui.der}`;
+  // al abrir la tienda o el baúl se empieza por ellos; lo que se abre desde la bolsa (el relicario) deja la vista donde estaba
+  if (u.vistaMovilDe !== clave) { const sigue = u.vistaMovilDe && ui.izq !== 'tienda' && ui.izq !== 'cofre' && vs.some((q) => q.id === u.vistaMovil); u.vistaMovilDe = clave; if (!sigue) u.vistaMovil = vs[0].id; }
+  if (!vs.some((q) => q.id === u.vistaMovil)) u.vistaMovil = vs[0].id;
+  // la columna de pestañas
+  let y = m;
+  for (const q of vs) {
+    const act = u.vistaMovil === q.id;
+    if (boton(q.txt, m, y, RW, D, { gotico: true, tono: act ? 'oro' : undefined, id: `vm_${q.id}`, tam: 15 })) { E.clicIzq = false; if (!act) { u.vistaMovil = q.id; Sonido.efecto('click'); } }
+    // con algo en la mano, pasar el dedo por la pestaña la abre (así se lleva de la bolsa al baúl o al equipo de un solo gesto)
+    else if (ui.mano && E.izq && !act && dentro(m, y, RW, D)) { u.vistaMovil = q.id; Sonido.efecto('click'); }
+    y += D + 6;
+  }
+  if (u.vistaMovil === 'equipo' && !sinArmas2()) {
+    if (boton(T('Armas I / II', 'Weapons I / II'), m, y + 6, RW, D, { gotico: true, id: 'vm_armas', tam: 13 })) { E.clicIzq = false; cambiarArmas(j); }
+    y += D + 12;
+  }
+  // girar al héroe del nicho con dos botones de dedo (las flechitas del panel miden unos 14 pt)
+  if (u.vistaMovil === 'equipo' && !ui.mano) {
+    const bw = Math.floor((RW - 6) / 2);
+    if (boton('<', m, y + 6, bw, D, { gotico: true, id: 'vm_girar_izq', tam: 16 })) { E.clicIzq = false; girarMuneco(1); Sonido.efecto('click'); }
+    if (boton('>', m + bw + 6, y + 6, bw, D, { gotico: true, id: 'vm_girar_der', tam: 16 })) { E.clicIzq = false; girarMuneco(-1); Sonido.efecto('click'); }
+  }
+  if (u.vistaMovil === 'baul') envolver(T('Lo que guardes aquí lo ven todos tus héroes. Toca un objeto: su ficha, «A la bolsa» o «Al baúl».', 'Everything here is shared by all your heroes. Tap an item: its card, «To bag» or «To chest».'), RW - 8, 12).forEach((l, i) => texto(l, m + 4, y + 16 + i * 16, { tam: 12, color: '#a09070' }));
+  if (boton(T('Cerrar', 'Close'), m, H - m - D, RW, D, { gotico: true, id: 'vm_cerrar', tam: 15 })) {
+    E.clicIzq = false; if (ui.izq === 'tienda' || ui.izq === 'cofre') cerrarPaneles(); else { ui.izq = null; ui.der = null; } u.origen = null; Sonido.efecto('click'); return;
+  }
+  // la vista
+  const X0 = m + RW + 18, Y0 = m + 4, CW = W - X0 - m - 4, CH = H - Y0 - m - 4;
+  const v: VistaMovil = u.vistaMovil;
+  if (v === 'bolsa') {
+    const act = u.bolsaActiva ?? 0, bw = Math.max(D, 86);
+    // las tres bolsas y ordenar, grandes, arriba de la rejilla
+    const r: [number, number, number, number] = [8, 230, 312, 416];
+    const s = Math.max(1, Math.min(2, CW / (r[2] - r[0]), (CH - D - 10) / (r[3] - r[1])));
+    const ancho = (r[2] - r[0]) * s, x0 = X0 + Math.floor((CW - ancho) / 2);
+    for (let b = 0; b < BOLSA_HUD.bolsas; b++) {
+      const bx = x0 + b * (bw + 8), on = act === b;
+      if (boton(['I', 'II', 'III'][b], bx, Y0, bw, D, { gotico: true, tono: on ? 'oro' : undefined, id: `vm_bolsa${b}`, tam: 16 })) { E.clicIzq = false; u.bolsaActiva = b; Sonido.efecto('click'); }
+      else if (ui.mano && E.izq && !on && dentro(bx, Y0, bw, D)) u.bolsaActiva = b;
+    }
+    const ow = Math.max(D * 2.4, 130);
+    if (boton(T('Ordenar', 'Sort'), x0 + ancho - ow, Y0, ow, D, { gotico: true, id: 'vm_ordenar', tam: 14 })) { E.clicIzq = false; ordenarBolsa(j.heroe.d.bolsa, act); Sonido.efecto('equipar'); }
+    recorteMovil(r, s, x0, Y0 + D + 10, () => panelInv(j, 0, 0, t));
+  } else if (v === 'equipo') {
+    // el equipo (sin la bolsa) a la derecha y Thor (y el Ceniciento) a la izquierda, a la misma escala
+    const merc = !!j.heroe.d.merc && !(window as any).__mercViejo;
+    const rI: [number, number, number, number] = [6, 22, 316, 217], rT: [number, number, number, number] = [merc ? -258 : -130, 34, -2, merc ? 306 : 282];
+    const tw = (rI[2] - rI[0]) + 10 + (rT[2] - rT[0]), th = Math.max(rI[3] - rI[1], rT[3] - rT[1]);
+    let s = Math.min(2, CW / tw, CH / th); s = Math.max(1, Math.floor(s * 4) / 4);
+    const x0 = X0 + Math.floor((CW - tw * s) / 2), y0 = Y0 + Math.floor((CH - th * s) / 2);
+    sinCompania = true;
+    try { recorteMovil(rI, s, x0 + Math.round(((rT[2] - rT[0]) + 10) * s), y0, () => panelInv(j, 0, 0, t)); } finally { sinCompania = false; }
+    recorteMovil(rT, s, x0, y0, () => { panelThor(j, -128, 40, t); panelMerc(j, -256, 40, t); });
+  } else if (v === 'baul') {
+    const r: [number, number, number, number] = [12, 62, 308, 298];
+    const s = Math.max(1, Math.min(2, CW / (r[2] - r[0]), CH / (r[3] - r[1])));
+    const x0 = X0 + Math.floor((CW - (r[2] - r[0]) * s) / 2), y0 = Y0 + Math.floor((CH - (r[3] - r[1]) * s) / 2);
+    recorteMovil(r, s, x0, y0, () => panelCofre(j, 0, 0, t));
+  } else if (v === 'tienda') tiendaMovil(j, X0, Y0, CW, CH, t, D);
+  else {
+    const p = ui.izq!; const r: [number, number, number, number] = [0, 0, 320, 432];
+    const s = Math.max(1, Math.min(2, CW / 320, CH / 432));
+    const x0 = X0 + Math.floor((CW - 320 * s) / 2), y0 = Y0 + Math.floor((CH - 432 * s) / 2);
+    recorteMovil(r, s, x0, y0, () => dibujarPanel(j, p, 0, t, 0));
+  }
+}
+/** La tienda del teléfono: una lista de dos columnas, cada fila con el ícono, el nombre en su color y el precio. */
+let tiendaToque: { x: number; y: number; mov: boolean } | null = null;
+function tiendaMovil(j: Juego, x: number, y: number, w: number, h: number, t: number, D: number) {
+  const hd = j.heroe.d, vid = ui.tiendaTipo === 'vidente';
+  const tit = vid ? T('Apuestas', 'Gamble') : ui.tiendaTipo === 'curandera' ? T('Remedios', 'Remedies') : T('Armas y armaduras', 'Arms and armor');
+  textoGotico(tit, x + 4, y + D / 2, 18, { medio: true, tono: 'oro' });
+  let xr = x + w;
+  if (ui.tiendaTipo === 'herrero') {
+    let costo = 0; for (const o of [...Object.values(hd.equipo), hd.armas2?.arma, hd.armas2?.izq]) if (o && o.durabMax) costo += Math.round((o.durabMax - o.durab) * (o.precio / o.durabMax) * 0.4 + (o.durab < o.durabMax ? 2 : 0));
+    const bw = 230; xr -= bw;
+    if (boton(`${T('Reparar todo', 'Repair all')} (${costo})`, xr, y, bw, D, { tam: 13, activo: costo > 0 && hd.oro >= costo, id: 'vm_reparar' })) { E.clicIzq = false; if (costo > 0 && hd.oro >= costo) { hd.oro -= costo; for (const o of [...Object.values(hd.equipo), hd.armas2?.arma, hd.armas2?.izq]) if (o) o.durab = o.durabMax; Sonido.efecto('reparar'); recalc(j); } }
+    xr -= 12;
+  }
+  texto(`${T('Tu oro', 'Your gold')}: ${hd.oro.toLocaleString()}`, xr, y + D / 2 + 6, { alin: 'right', tam: 16, color: '#e8c050' });
+  const ayuda = ui.mano ? `${T('Toca la lista para venderlo por', 'Tap the list to sell it for')} ${noSeVende(ui.mano) ? '—' : precioVenta(ui.mano).toLocaleString()}`
+    : vid ? T('Toca un objeto para apostar por él', 'Tap an item to gamble for it') : T('Toca un objeto: su ficha y «Comprar». Para vender: tu bolsa, el objeto y «Vender».', 'Tap an item: its card and «Buy». To sell: your bag, the item and «Sell».');
+  texto(ayuda, x + 4, y + D + 16, { tam: 12, color: ui.mano ? '#e8c050' : '#b0a080', max: w - 8 });
+  const ly = y + D + 26, lh = h - (ly - y), cols = 2, gap = 10, colW = Math.floor((w - 14 - gap) / cols), rowH = D + 6;
+  // lo que se repite (las cuatro pociones de maná iguales, los seis pergaminos) va en una sola fila con cuántas hay
+  const grupos = new Map<string, EnBolsa[]>();
+  for (const e of [...ui.tienda].sort((a, b) => a.y - b.y || a.x - b.x)) { const o = e.o, k = o.tipo === 'equipo' || vid ? `u${o.uid}` : `${o.tipo}|${o.base}|${(o as any).pocion ?? ''}|${(o as any).tam ?? ''}|${o.rareza}|${precioCompra(o)}|${cant(o)}`; const g = grupos.get(k); if (g) g.push(e); else grupos.set(k, [e]); }
+  const lista = [...grupos.values()].map((g) => g[0]), cuantos = new Map(lista.map((e, i) => [e, [...grupos.values()][i].length]));
+  const filas = Math.ceil(lista.length / cols), alto = filas * rowH;
+  const vista: [number, number, number, number] = [x, ly, w - 12, lh];
+  // con algo en la mano, el toque en la lista lo vende (el toque llega al levantar el dedo)
+  if (ui.mano) { if (E.clicIzq && dentro(x, ly, w, lh)) { E.clicIzq = false; venderMano(j); } }
+  const den = dentro(x, ly, w - 12, lh);
+  if (!ui.mano && !ui.ficha && E.clicIzq && den) tiendaToque = { x: E.x, y: E.y, mov: false };
+  const sy = deslizar('tiendaMovil', `${ui.tiendaTipo}|${lista.length}`, vista, alto, { toque: !ui.mano, rueda: true, paso: rowH });
+  if (!ui.mano && E.clicIzq && den) E.clicIzq = false;
+  if (tiendaToque && E.izq && Math.hypot(E.x - tiendaToque.x, E.y - tiendaToque.y) > 8) tiendaToque.mov = true;
+  let tocado: EnBolsa | null = null;
+  ctx.save(); ctx.beginPath(); ctx.rect(vista[0], vista[1], vista[2], vista[3]); ctx.clip();
+  lista.forEach((b, i) => {
+    const c = i % cols, f = Math.floor(i / cols), rx = x + c * (colW + gap), ry = ly + f * rowH - sy;
+    if (ry + rowH < ly || ry > ly + lh) return;
+    const o = b.o, p = vid ? precioApuesta(o) : precioCompra(o), puede = !(o.tipo === 'equipo' && !cumpleReq(hd, j.heroe.c, o));
+    const pres = tiendaToque && !tiendaToque.mov && tiendaToque.x >= rx && tiendaToque.x < rx + colW && tiendaToque.y >= ry && tiendaToque.y < ry + rowH - 4;
+    ctx.fillStyle = pres ? 'rgba(90,64,30,0.55)' : 'rgba(26,20,14,0.85)'; ctx.fillRect(rx, ry, colW, rowH - 4);
+    ctx.strokeStyle = o.rareza === 'normal' ? '#3a2e20' : colorObj(o) + '90'; ctx.lineWidth = 1; ctx.strokeRect(rx + 0.5, ry + 0.5, colW - 1, rowH - 5);
+    // el ícono, en su caja, sin deformarlo
+    const cb = rowH - 10, iw = o.w * CELDA_INV - 1, ih = o.h * CELDA_INV - 1, k = Math.min(2, cb / ih, cb / iw);
+    ctx.fillStyle = o.rareza === 'normal' ? 'rgba(40,40,60,0.35)' : colorObj(o) + '30'; ctx.fillRect(rx + 3, ry + 3, cb, cb);
+    ctx.save(); ctx.translate(rx + 3 + Math.round((cb - iw * k) / 2), ry + 3 + Math.round((cb - ih * k) / 2)); ctx.scale(k, k); if (vid) ctx.globalAlpha = 0.85; icono(o, 0, 0, iw, ih, t); ctx.restore();
+    if (!puede) { ctx.fillStyle = 'rgba(200,20,20,0.32)'; ctx.fillRect(rx + 3, ry + 3, cb, cb); }
+    const tx = rx + cb + 12, tw = colW - cb - 18, nom = lineasObjeto(o)[0] ?? [TT(o.nombre), '#e0d0b0'];
+    const n = cuantos.get(b) ?? 1;
+    texto(nom[0] + (cant(o) > 1 ? ` ×${cant(o)}` : ''), tx, ry + 19, { tam: 14, color: nom[1], max: tw - (n > 1 ? 34 : 0) });
+    if (n > 1) texto(`(${n})`, rx + colW - 6, ry + 19, { tam: 12, color: '#a09070', alin: 'right' });
+    texto(`${p.toLocaleString()} ${T('de oro', 'gold')}`, tx, ry + rowH - 14, { tam: 13, color: hd.oro >= p ? '#e8c050' : '#ff5040' });
+    if (!puede) texto(T('No lo puedes llevar', 'You cannot use it'), rx + colW - 6, ry + rowH - 14, { tam: 11, color: '#ff7060', alin: 'right' });
+    else if (o.tipo === 'equipo' && !vid) { const mj = mejoraCacheada(hd, o); if (mj && mj.puede && mj.veredicto > 0) texto('▲', rx + colW - 8, ry + rowH - 14, { tam: 13, color: '#60e060', alin: 'right' }); }
+    if (tiendaToque && !E.izq && !tiendaToque.mov && tiendaToque.x >= rx && tiendaToque.x < rx + colW && tiendaToque.y >= ry && tiendaToque.y < ry + rowH - 4) tocado = b;
+    ((window as any).__filasTienda ??= {})[i] = [rx, ry, colW, rowH - 4];
+  });
+  ctx.restore();
+  marcoDesliz(vista, alto, sy, [7, 5, 4], { ancho: 6, bx: x + w - 8 });
+  if (tiendaToque && !E.izq) tiendaToque = null;
+  if (tocado) { ui.ficha = { e: tocado, tipo: 'tienda', todos: ui.tienda }; olvidarDesliz('ficha'); ui.encima = null; Sonido.efecto('click'); }
+  (window as any).__tiendaMovil = { n: lista.length, rowH, vista, sy };
 }
 function dibujarPanel(j: Juego, p: PanelId, x: number, t: number, y = panelY()) {
   switch (p) {
@@ -708,9 +876,12 @@ function panelInv(j: Juego, x: number, y: number, t: number) {
   }
   { const ea = EQUIPO_HUD.find((e) => e.id === 'arma'); if (ea) pestanasArmas(j, x + ea.x, y + ea.y, ea.w); }
   rejillaObjetos(j, h.d.bolsa, x + BOLSA_HUD.x, y + BOLSA_HUD.y, BOLSA_W, BOLSA_H, t, 'bolsa', act);
+  if (sinCompania) return;
   panelThor(j, x - 128, y + 40, t);
   panelMerc(j, x - 256, y + 40, t);
 }
+/** (tanda 2) en la vista del equipo del teléfono Thor y el Ceniciento van en su propio trozo */
+let sinCompania = false;
 /** El panel de Thor, pegado al inventario: su retrato, sus stats y sus dos casillas (collar y barda). */
 function panelThor(j: Juego, x: number, y: number, t: number) {
   const h = j.heroe, d = h.d, th = (d.thor ??= {});
@@ -1855,21 +2026,31 @@ export function dibujarMapa(j: Juego, grande: boolean) {
   // en táctil el chico es redondo, debajo de los botones de arriba (y se puede esconder)
   const mt = !grande && E.tactil ? miniTactil() : null;
   if (!grande && E.tactil && (!mt || ui.izq || ui.der)) return;
-  const esc = grande ? Math.min((W - 80) / ((z.W + z.H) * 0.5), (H - BAR_H - 70) / ((z.W + z.H) * 0.25)) : mt ? (mt.r / 80) * 1.4 : 1.4;
-  const cx = grande ? W / 2 : mt ? mt.cx : W - 90, cy = grande ? (H - BAR_H) / 2 + 10 : mt ? mt.cy : 80;
+  // (tanda 2 de la revisión de Fable) en el táctil el mapa grande va sin el HUD encima y usa todo el alto (`mapaSinHud`)
+  const sinHud = grande && mapaSinHud(), BH = sinHud ? 0 : BAR_H;
+  const esc = grande ? Math.min((W - 80) / ((z.W + z.H) * 0.5), (H - BH - 70) / ((z.W + z.H) * 0.25)) : mt ? (mt.r / 80) * 1.4 : 1.4;
+  const cx = grande ? W / 2 : mt ? mt.cx : W - 90, cy = grande ? (H - BH) / 2 + 10 : mt ? mt.cy : 80;
   const ox = grande ? z.W / 2 : h.x, oy = grande ? z.H / 2 : h.y;
   const p = (x: number, y: number): [number, number] => [cx + (x - ox - (y - oy)) * esc * 0.5, cy + (x - ox + (y - oy)) * esc * 0.25];
   // etiquetas que no se encimen ni tapen un signo: si chocan se corren arriba o abajo, y si no hay lugar no se ponen
   const puestas: [number, number, number, number][] = [];
-  const etiqueta = (t: string, x: number, y: number, color: string, tam = 10) => {
+  const etiqueta = (t: string, x: number, y: number, color: string, tam = 10, ancla?: [number, number]) => {
     const w = ancho(t, tam) + 6;
-    for (const [k, l] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [3, 0]]) { const yy = y + k * (tam + 3), xx = x + l * (w / 2 + 12), r: [number, number, number, number] = [xx - w / 2, yy - tam, w, tam + 3];
-      if (!puestas.some((q) => r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1])) { puestas.push(r); texto(t, xx, yy, { alin: 'center', tam, color }); return; } }
+    for (const [k, l] of (etiquetasMapaNuevas() ? SITIOS_ETIQUETA : SITIOS_VIEJOS)) { const yy = y + k * (tam + 3), xx = x + l * (w / 2 + 12), r: [number, number, number, number] = [xx - w / 2, yy - tam, w, tam + 3];
+      if (!puestas.some((q) => r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1])) {
+        puestas.push(r);
+        // (tanda 2) el nombre que se apartó de su signo lleva un hilo hasta él: si no, en el pueblo no se sabe de quién es
+        if (ancla && (k || l) && etiquetasMapaNuevas()) {
+          const ex = Math.max(r[0] + 2, Math.min(r[0] + r[2] - 2, ancla[0])), ey = ancla[1] < r[1] ? r[1] : r[1] + r[3];
+          ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(ancla[0]) + 0.5, Math.round(ancla[1]) + 0.5); ctx.lineTo(Math.round(ex) + 0.5, Math.round(ey) + 0.5); ctx.stroke(); ctx.restore();
+        }
+        texto(t, xx, yy, { alin: 'center', tam, color }); return;
+      } }
   };
   ctx.save();
   if (mt) { ctx.beginPath(); ctx.arc(mt.cx, mt.cy, mt.r, 0, Math.PI * 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(mt.cx - mt.r, mt.cy - mt.r, mt.r * 2, mt.r * 2); }
   else if (!grande) { ctx.beginPath(); ctx.rect(W - 180, 0, 180, 160); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(W - 180, 0, 180, 160); }
-  else { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H - BAR_H + 56); }
+  else { ctx.fillStyle = sinHud ? 'rgba(0,0,0,0.72)' : 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, sinHud ? H : H - BAR_H + 56); }
   ctx.globalAlpha = grande ? 0.75 : 0.85;
   // el terreno del mapa chico se pinta una vez en un lienzo (cambia solo al explorar) y se pega corrido con el héroe:
   // antes eran dos llamadas por baldosa vista en cada cuadro (unas 300 a 600)
@@ -1882,7 +2063,11 @@ export function dibujarMapa(j: Juego, grande: boolean) {
   const usados = new Set<string>();
   // (oleada 2: los signos se apartan primero, así ningún nombre cae encima de un cofre, una piedra o una salida)
   if (grande) for (const [x0, y0] of [...z.salidas.filter((s) => visto(s.cx, s.cy)).map((s) => [s.cx, s.cy]), ...z.marcas.filter((m) => m.tipo === 'viaje' && visto(m.cx, m.cy)).map((m) => [m.cx, m.cy]),
-    ...z.objetos.filter((o) => (o.tag === 'cofre' || o.tag === 'santuario') && visto(o.cx, o.cy)).map((o) => [o.cx + 0.5, o.cy + 0.5])]) { const [a, b] = p(x0, y0); puestas.push([a - 5 * k, b - 5 * k, 10 * k, 10 * k]); }
+    ...z.objetos.filter((o) => (o.tag === 'cofre' || o.tag === 'santuario') && visto(o.cx, o.cy)).map((o) => [o.cx + 0.5, o.cy + 0.5]),
+    // (tanda 2) también los signos de la gente, el héroe, el portal y el cuerpo: antes el signo de un vecino se pintaba encima del
+    // nombre de otro («Piedra de vi», «Hermana Ly»). `__etiquetasMapaViejas` lo de antes.
+    ...(etiquetasMapaNuevas() ? [...j.npcs.map((n) => [n.x, n.y]), [h.x, h.y], ...cadaveresEn(h.d, z.id).map(({ c }) => [c.x, c.y]),
+      ...(j.portal && ((j as any).portalZona === z.id || z.tipo === 'pueblo') ? [z.tipo === 'pueblo' && z.entradas.portal ? [z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1] : [j.portal.x, j.portal.y]] : [])] : [])]) { const [a, b] = p(x0, y0); puestas.push([a - 5 * k, b - 5 * k, 10 * k, 10 * k]); }
   // Las salidas van por su rumbo (bajar, subir, superficie, guarida, otra región, campamento, casa) y no por el tipo del
   // destino: antes, en una mazmorra, la escalera de subir y la de bajar eran la misma boca morada. Las que bajan o suben
   // dentro de una mazmorra de varios niveles llevan el nivel al que llevan. Solo lo ya visto: nada guía ni revela (Rick
@@ -1895,9 +2080,9 @@ export function dibujarMapa(j: Juego, grande: boolean) {
     const [a, b] = signoMapa(r, a0, b0, k); usados.add(r);
     if ((r === 'bajar' || r === 'subir' || r === 'guarida') && variosNiveles(s.destino)) cifraMapa(nivelMazmorra(s.destino), a + 5 * k, b - 6 * k, k, COL_ET[r]);
     vistas.push({ a, b, s, r });
-    if (grande) etiqueta(nombreDestino(s.destino, s.nombre, IDI), a, b - 10 * k - 2, COL_ET[r], 11);
+    if (grande) etiqueta(nombreDestino(s.destino, s.nombre, IDI), a, b - 10 * k - 2, COL_ET[r], 11, [a, b - 9 * k]);
   }
-  for (const m of z.marcas) if (m.tipo === 'viaje' && visto(m.cx, m.cy)) { const [a, b] = p(m.cx, m.cy); signoMapa('viaje', a, b, k); usados.add('viaje'); if (grande) etiqueta(T('Piedra de viaje', 'Travel stone'), a, b - 7 * k - 2, '#90c0ff'); }
+  for (const m of z.marcas) if (m.tipo === 'viaje' && visto(m.cx, m.cy)) { const [a, b] = p(m.cx, m.cy); signoMapa('viaje', a, b, k); usados.add('viaje'); if (grande) etiqueta(T('Piedra de viaje', 'Travel stone'), a, b - 7 * k - 2, '#90c0ff', 10, [a, b - 6 * k]); }
   for (const o of z.objetos) { if (o.tag !== 'cofre' && o.tag !== 'santuario') continue; if (!visto(o.cx, o.cy)) continue; const [a, b] = p(o.cx + 0.5, o.cy + 0.5); if (!grande && (Math.abs(a - cx) > 84 || Math.abs(b - cy) > 76)) continue; const t = o.tag === 'cofre' ? 'cofre' : 'altar'; signoMapa(t, a, b, k); usados.add(t); }
   // Los lugares con nombre (oleada 2 de los mundos): cada claro ya pisado o visto lleva su rombo de hueso y, en el mapa
   // grande, su nombre; el hito del acto, un rombo de brasa. Solo lo explorado: nada anuncia lo que falta por encontrar.
@@ -1926,7 +2111,7 @@ export function dibujarMapa(j: Juego, grande: boolean) {
   for (const n of j.npcs) {
     const [a, b] = p(n.x, n.y), mq = marcaNpc(n.npc, h.d);
     signoMapa(mq === '!' ? 'oferta' : mq === '?' ? 'entrega' : 'npc', a, b, k); usados.add(mq === '!' ? 'oferta' : mq === '?' ? 'entrega' : 'npc');
-    if (grande) etiqueta(TT(NPCS[n.npc].nombre), a, b - 6 * k - 2, mq ? '#ffe070' : '#c0c0ff');
+    if (grande) etiqueta(TT(NPCS[n.npc].nombre), a, b - 6 * k - 2, mq ? '#ffe070' : '#c0c0ff', 10, [a, b - 5 * k]);
   }
   ctx.globalAlpha = 1;
   { const [hx, hy] = p(h.x, h.y), pul = 0.5 + 0.5 * Math.sin(j.t * 5); ctx.save(); ctx.globalAlpha = 0.5 * (1 - pul); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(hx, hy, (4 + pul * 5) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); signoMapa('heroe', hx, hy, k, true); }
@@ -1939,7 +2124,7 @@ export function dibujarMapa(j: Juego, grande: boolean) {
     let lw = 170; for (const t of orden) lw = Math.max(lw, ancho(TT(NOM[t]), 11) + 42); for (const q of sal) lw = Math.max(lw, ancho(q.t, 11) + 42);
     lw = Math.min(lw, 300);
     // (a la derecha y arriba: abajo a la izquierda la tapaban los mensajes)
-    const fil = 22, lx = W - lw - 6, alto = orden.length * fil + 14 + (sal.length ? 22 + sal.length * fil : 0), ly = 56;
+    const fil = 22, lx = W - lw - 6, alto = orden.length * fil + 14 + (sal.length ? 22 + sal.length * fil : 0), ly = sinHud ? Math.max(56, Math.ceil(DEDO()) + 12) : 56; // (con la X del táctil, debajo de ella)
     ctx.fillStyle = 'rgba(10,8,7,0.82)'; ctx.fillRect(lx - 10, ly, lw, alto); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.strokeRect(lx - 10.5, ly - 0.5, lw + 1, alto + 1); ctx.strokeStyle = '#7a6236'; ctx.strokeRect(lx - 7.5, ly + 2.5, lw - 5, alto - 5);
     orden.forEach((t, i) => { signoMapa(t, lx + 8, ly + 22 + i * fil, 2, true); texto(TT(NOM[t]), lx + 26, ly + 20 + i * fil, { tam: 11, color: '#d8c8a0' }); });
     if (sal.length) {
@@ -1973,7 +2158,23 @@ export function dibujarMapa(j: Juego, grande: boolean) {
     texto(nm, W - 92, 154, { alin: 'center', tam: 10, color: '#d8b870', max: 166 });
   }
   else texto(TT(z.nombre), W / 2, 30, { alin: 'center', tam: 18, color: '#c0a060', fuente: TITULO });
+  if (sinHud) cerrarMapaTactil();
   pista();
+}
+const SITIOS_VIEJOS = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [3, 0]];
+// (tanda 2) más lugares donde probar antes de dejar un nombre afuera: en el pueblo la gente está apretada
+const SITIOS_ETIQUETA = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1], [-2, 0], [2, 0], [-2, -1], [-2, 1], [2, -1], [2, 1], [3, 0], [-3, 0]];
+/**
+ * (tanda 2 de la revisión de Fable) El mapa grande del táctil no lleva el HUD encima (main.ts no lo dibuja mientras está abierto): se
+ * cierra con su X forjada de 44 pt arriba a la derecha o con un toque en cualquier parte (ese toque no hace caminar).
+ */
+function cerrarMapaTactil() {
+  const l = Math.max(44, Math.ceil(DEDO())), bx = W - l - 6, by = 4, enc = dentro(bx, by, l, l);
+  const bt = cacheRaster(`btn_cerrar_23_${enc ? 'e' : 'n'}`, () => botonForjado('cerrar', 23, 23, enc ? 'encima' : 'normal', 'laton'));
+  { const su = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(bt, bx, by, l, l); ctx.imageSmoothingEnabled = su; }
+  ((window as any).__toquesMapa = [{ id: 'cerrar_mapa', r: [bx, by, l, l] }]);
+  ui.sobreUI = true;
+  if (E.clicIzq) { E.clicIzq = false; ui.mapa = false; (ui as any).guardaToque = performance.now() + 350; Sonido.efecto('click'); }
 }
 const dist2 = (a: number, b: number, c: number, d: number) => (a - c) ** 2 + (b - d) ** 2;
 void entero; void BASES; void CASILLAS;

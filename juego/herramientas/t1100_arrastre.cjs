@@ -41,7 +41,7 @@ const TAM = [[1, 1], [1, 2], [1, 3], [2, 2], [2, 3], [2, 4]];
       return { base: o.base, ranura: window.__T.D.BASES.find((q) => q.id === o.base)?.ranura ?? null, w: o.w, h: o.h };
     }, [w, h]);
     await p.waitForTimeout(200);
-    let R = await rej(); const bo = R.r.bolsa, co = R.r.cofre;
+    let R = await rej(); const bo = R.r.bolsa; let co = R.r.cofre;
     const celda = (g, cx, cy) => [g.x + (cx + 0.5) * g.C, g.y + (cy + 0.5) * g.C];
     const fila = { tam, base: id.base };
     if (!tactil) {
@@ -77,8 +77,9 @@ const TAM = [[1, 1], [1, 2], [1, 3], [2, 2], [2, 3], [2, 4]];
       }
     } else {
       // táctil: el objeto en la mano (como tras "Mover" en su ficha), arrastrar el dedo al baúl y soltar
-      await p.evaluate(() => { const j = window.__juego(); const d = j.heroe.d; d.bolsa.length = 0; window.__ui.mano = window.__pruebaObj; });
-      await p.waitForTimeout(150);
+      // (tanda 2 de la revisión de Fable: en el teléfono el baúl y la bolsa son vistas a pantalla entera; se mira la del baúl)
+      await p.evaluate(() => { const j = window.__juego(); const d = j.heroe.d; d.bolsa.length = 0; window.__ui.mano = window.__pruebaObj; window.__ui.vistaMovil = 'baul'; });
+      await p.waitForTimeout(250); R = await rej(); const co = R.r.cofre;
       // el dedo va donde el objeto, alzado, deja su casilla de arriba sobre (4, 2) del baúl
       const alzE = Math.round((h - 0.5) * co.C + 30), c42 = celda(co, 4, 2), tgt = [c42[0], c42[1] + alzE], a0 = [tgt[0] - 60, tgt[1] - 20];
       await toque('touchStart', a0[0], a0[1]); await p.waitForTimeout(60);
@@ -93,8 +94,8 @@ const TAM = [[1, 1], [1, 2], [1, 3], [2, 2], [2, 3], [2, 4]];
       fila.enBaul = await p.evaluate(() => { const e = window.__ui.cofre.find((q) => q.o === window.__pruebaObj); return e ? [e.x, e.y] : null; });
       fila.esperado = d.dest ? [d.dest.x, d.dest.y] : null; fila.esperado42 = !!d.dest && d.dest.x === 4 && d.dest.y === 2;
       // un toque corto sin mover: cae donde se tocó
-      await p.evaluate(() => { const u = window.__ui; const i = u.cofre.findIndex((q) => q.o === window.__pruebaObj); if (i >= 0) u.cofre.splice(i, 1); u.mano = window.__pruebaObj; });
-      await p.waitForTimeout(150);
+      await p.evaluate(() => { const u = window.__ui; const i = u.cofre.findIndex((q) => q.o === window.__pruebaObj); if (i >= 0) u.cofre.splice(i, 1); u.mano = window.__pruebaObj; u.vistaMovil = 'bolsa'; });
+      await p.waitForTimeout(250);
       R = await rej(); const bo2 = R.r.bolsa; const t2 = celda(bo2, 5, 1); fila.t2 = t2;
       // el toque corto va dentro de la página, apoyar y levantar en la misma tarea: por CDP el levantar espera a que la
       // página atienda el apoyar, y con un cuadro lento el toque duraba más de 0,3 s (se tomaba por sostenido, y con razón)

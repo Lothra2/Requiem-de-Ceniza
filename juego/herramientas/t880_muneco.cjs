@@ -56,7 +56,7 @@ async function entrar(vista, clase) {
     // que el pintor del mundo termine (con equipo puesto) y abrir el inventario
     for (let i = 0; i < (process.env.RAPIDO ? 0 : 150); i++) { await p.waitForTimeout(1000); if (i > 3 && (await p.evaluate(() => window.__T.P.progresoPintura)) >= 1) break; }
     await p.keyboard.press('i').catch(() => {});
-    await p.evaluate(() => { if (window.__ui && !window.__ui.der) window.__ui.der = 'inv'; });
+    await p.evaluate(() => { if (window.__ui && !window.__ui.der) window.__ui.der = 'inv'; if (window.__ui) { window.__ui.vistaMovil = 'equipo'; window.__ui.vistaMovilDe = String(window.__ui.izq) + '|inv'; } }); // (en el teléfono, la vista del equipo de la pantalla entera)
     // recién abierto (mientras se pinta: el sprite del mundo o el equipo anterior, nunca un hueco)
     await p.waitForTimeout(400);
     { const m = await p.evaluate(() => (window.__muneco ? window.__muneco() : null)); if (m && m.css) await p.screenshot({ path: `${OUT}/${ET}_${vista}_${clase}_${cj}_pronto.png`, clip: { x: m.css[0], y: m.css[1], width: m.css[2], height: m.css[3] } }); }

@@ -94,6 +94,10 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   frase, sin consejos), los avisos de los 7 jefes con canto oscuro y filo de color, el contorno de luz del héroe, los letreros de las
   salidas enteros y el héroe que habla al lado de la gente. Ver "El teléfono en pelea (revisión de Fable, tanda 1)". Espera que Rick lo
   juegue en su iPhone.
+- **El teléfono, menús** (rama `b3d-movil2`, 19 dic 2026, tanda 2 de la revisión de Fable): el inventario, la tienda y el baúl a
+  pantalla entera en el teléfono (casillas de 45 pt, pestañas grandes, la tienda en lista con nombre y precio), el Libro de Odrán sin
+  texto encimado (y t1200 que lo detecta) y el mapa grande sin el HUD encima en el táctil, con los nombres del pueblo apartados. Ver "El
+  teléfono, menús (revisión de Fable, tanda 2)". Espera que Rick lo pruebe en su iPhone.
 - **HUD Rosetón** (rama `b3d-hud3`, 18 dic 2026): el HUD nuevo de por omisión, la arcada en ruinas del concepto que eligió Rick
   (rosetón con la Marca, vitrales, arbotantes, gárgola y doliente). Opciones, HUD vuelve al Forjado o al Clásico. Ver "HUD
   Rosetón (tercera vuelta)". Espera que Rick lo mire.
@@ -7394,4 +7398,71 @@ directo de que los nombres de los portales se lean enteros. Nada de la partida c
   - Mientras se juntaban las fotos el jefe a veces no se dibujó uno o dos cuadros (Hjaldur a los 3 s de despertar, Ozmaren en el primer
     aviso con el reloj quieto). Medido cuadro a cuadro en tiempo real no coincide con el cambio de vista (que es a los 1,4 s): no lo trajo
     esto, pero no encontré qué es.
+
+## El teléfono, menús (revisión de Fable, tanda 2) (19 dic 2026, rama `b3d-movil2`)
+
+Lo de los menús del informe de la revisión de Fable (`/tmp/requiem-pruebas/revision_fable/INFORME.md`, errores 6, 7 y 8): el inventario y
+la tienda diminutos en el teléfono, el Libro de Odrán roto y el mapa grande con el HUD encima. Nada de la partida cambia (no hay campos
+nuevos). **`__movil2Viejo`** vuelve a todo de una vez; cada parte tiene su bandera. Las decisiones viven en `ui/movil_menus.ts`.
+
+- **Inventario, tienda y baúl a pantalla entera** (solo el teléfono, `menusMovil`, `__menusMovilViejo`; el dibujo en `panelesMovil` y
+  `tiendaMovil` de `ui/juego_ui.ts`). Con la bolsa abierta (sola, con la tienda, el baúl, el relicario, el favor o la ficha del personaje)
+  un velo tapa el mundo, a la izquierda va una columna de pestañas de 44 pt o más (la tienda, el baúl o el panel de la izquierda, Bolsa,
+  Equipo, y abajo Cerrar) y a la derecha la vista elegida:
+  - **Bolsa**: el panel de siempre recortado a la rejilla y el oro, al doble (`recorteMovil`: transforma, recorta y pasa la entrada al
+    espacio del panel; lo que se toca fuera del recorte no le llega). Casilla de 22,6 a 45,2 pt (medido con t2100 y t3811). Arriba, las
+    tres bolsas y Ordenar como botones grandes (antes 28 x 8 pt y 55 x 10).
+  - **Equipo**: las casillas, el muñeco y el resumen a la derecha y Thor (y el Ceniciento) a la izquierda, a la misma escala (1,5 a
+    1,75: casillas de 47 a 55 pt). En la columna, «Armas I / II» y dos botones para girar al héroe (las flechitas del panel siguen en
+    unos 14 pt).
+  - **Baúl**: la rejilla de 10 x 8 al doble (45 pt), con la ayuda en la columna.
+  - **Tienda**: una lista de dos columnas, cada fila de 44 pt con el ícono, el nombre en su color, el precio (rojo si no alcanza), «No lo
+    puedes llevar» o la flecha verde si es mejora, y lo repetido junto con cuántas hay («Poción de maná (4)»). Se desliza con el dedo
+    (`deslizar`), tocar una fila abre su ficha con «Comprar», y con algo en la mano un toque en la lista lo vende (dice por cuánto).
+    Arriba el oro y, en la herrería, «Reparar todo».
+  - Lo que se abre desde la bolsa (el relicario) deja la vista donde estaba; la tienda y el baúl abren en su pestaña. Con algo en la
+    mano, pasar el dedo por una pestaña (o por una bolsa) la abre: se lleva de la bolsa al baúl o al equipo de un solo gesto. El arrastre
+    con el objeto alzado sobre el dedo, la ficha táctil, «Identificar», «Al relicario», «Al baúl» y «Vender» siguen igual (la ficha y la
+    mano van en la pantalla, la escala de la mano es la de la vista: `escPanel` devuelve `escMovil`).
+  - Ganchos: `ui.vistaMovil` (la vista; las pruebas la fijan junto con `ui.vistaMovilDe`), `__filasTienda`, `__tiendaMovil`, y los
+    botones con id `vm_<pestaña>`, `vm_bolsa0..2`, `vm_ordenar`, `vm_armas`, `vm_girar_izq|der`, `vm_cerrar`.
+- **El Libro de Odrán en el teléfono** (`ui/libro.ts`, `__libroMovilViejo`): en el teléfono acostado el libro queda limitado por el alto y
+  las hojas medían 121 puntos del libro; ahora se ensanchan hasta casi cuadradas (160 x 168, `calcGeo`). El índice escribe el nombre
+  entero y, si no entra en un renglón, en dos con la cuenta en el segundo (antes «El…», «La…»). En la guarda, si lo que escribió Odrán no
+  entra ni con una frase, se quita el sello; si ni así, el texto (antes se escribía encima de la firma y se salía de la etiqueta).
+  **`__libroEncimados()`** da los pares de renglones que se pisan en cada hoja armada y en la guarda, y lo que se sale de la etiqueta;
+  t1200 falla si devuelve algo. Con `__movil2Viejo` en el teléfono da 3 (lo que vio Fable); ahora 0 en pc, ipad y movil.
+- **El mapa grande sin el HUD** (`mapaSinHud`, `__mapaHudViejo`; en el táctil, teléfono e iPad: el iPad tenía el mismo choque): con el
+  mapa abierto main.ts no dibuja el HUD ni el botón del libro, los mensajes esperan, el mapa usa todo el alto, la leyenda baja de la X, y
+  se cierra con la X forjada de 44 pt o con un toque en cualquier parte (ese toque no camina). En el PC el mapa ya va en lo que deja el
+  panel: no cambia.
+- **Los nombres del mapa no se enciman** (`etiquetasMapaNuevas`, `__etiquetasMapaViejas`, en todo aparato): las etiquetas ya se apartaban
+  de otras etiquetas y de salidas, piedras y cofres; ahora también de los signos de la gente, el héroe, el portal y el cuerpo (el signo de
+  un vecino se pintaba encima: «Piedra de vi», «Hermana Ly»), prueban más lugares (diagonales, más lejos) antes de quedar afuera y la que
+  se apartó lleva un hilo fino hasta su signo.
+- **Pruebas**: `t3810_movil_menus.cjs <etiqueta> [movil|ipad|pc] [escenas]` (fotos de bolsa, equipo, curandera, herrería, baúl, libro y
+  mapa en el pueblo y en el Páramo; `BANDERAS=__movil2Viejo` el antes) y `python3 juego/herramientas/t3812_lamina.py antes ahora`
+  (`/tmp/requiem-pruebas/movil2/lamina_<vista>_<escena>.png`, el antes arriba). `t3811_movil_menus_uso.cjs`: con toques de verdad,
+  comprar desde la lista, deslizarla sin comprar, vender con la ficha y con la mano en la lista, las pestañas, girar, la bolsa III,
+  cerrar, «Al baúl» y cerrar el mapa con un toque; falla con un toque de menos de 44 pt. t1100 (movil), t880 y t881 fijan la vista del
+  baúl, la bolsa o el equipo; t2100 toca la pestaña del relicario antes de «Fundir».
+- Pasaron (servidor propio en 5255, `?modo=b`): tsc, t3811, t2100 movil (todo ok, casilla 45,2 pt, ningún toque chico), t1100 movil y pc,
+  t1200 en movil, ipad y pc, t950 movil y pc (19 toques, ninguno chico), t1102 movil (33 y 7 toques de 44 pt o más), t440, t450, t500 y
+  t810. t881 movil da 2 fallas («el muñeco se pintó» con `mundo: true` y el clic en la casilla del casco) **igual con `__movil2Viejo`**:
+  no las trajo esto, no las arreglé.
+- **Flojo, dicho**:
+  - Nada se tocó en un iPhone de verdad: Chromium con toques por CDP en la nube.
+  - En la vista del equipo las flechitas del muñeco y las pestañas I y II de las armas del panel siguen chicas (14 a 20 pt); por eso
+    están los botones grandes en la columna. Las casillas de Thor (collar y barda) quedan en unos 60 pt.
+  - Del equipo a la bolsa o al revés con el dedo hay que pasar por la pestaña (o usar «Equipar» y «Quitar» de la ficha): no se ven las
+    dos a la vez a 44 pt.
+  - La bolsa y el baúl son el panel horneado agrandado al doble (pixel entero); el equipo va a 1,5 o 1,75 y el panel de la izquierda
+    genérico (relicario, favor, personaje) a lo que entre (unos 1,1): ahí el pixel no es entero.
+  - Los íconos de la lista de la tienda se pintan a su tamaño de casilla y se agrandan hasta 2 veces (con un tamaño no entero, suavizado).
+  - El libro en el teléfono tiene hojas casi cuadradas: se lee mejor, pero se ve menos como un libro. La guarda pierde el sello y el texto
+    largo de Odrán (queda la primera frase).
+  - En el pueblo, con mucha gente junta, algún nombre todavía puede quedar afuera (si no hay ningún lugar libre); en las fotos de pc,
+    ipad y movil del Refugio salen todos.
+  - El letrero de la salida del mundo (`dibujarLetrerosSalida`) se ve tenue debajo del velo del mapa.
+  - Lo del iPad (inventario y tienda) no cambió: casillas de 34,8 pt.
 

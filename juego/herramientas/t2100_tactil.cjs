@@ -89,6 +89,8 @@ const AJ = "d.aspecto = { genero: 'h' }; d.dificultad = 1; d.actosHechos = [1,2,
     for (const cx of [3, 4, 5]) { await tap(...await celda(cx, 0)); await ficha(/^Al relicario$/); }
     const dentro = await p.evaluate(() => (window.__rel.contenido || []).length);
     await foto('rel_lleno');
+    // (tanda 2 de la revisión de Fable: en el teléfono el relicario es una pestaña de la pantalla entera)
+    if (await p.evaluate(() => window.__ui.vistaMovilDe !== undefined && window.__ui.der === 'inv')) { await boton(/^vm_otro$/); await p.waitForTimeout(400); await foto('rel_vista'); }
     const fb = await boton(/^Fundir$/); await p.waitForTimeout(1800); await foto('rel_fundido');
     const r = await p.evaluate(() => ({ n: (window.__rel.contenido || []).length, base: window.__rel.contenido?.[0]?.o.base, antes: window.__gemaBase }));
     ok(dentro === 3 && fb && r.n === 1 && r.base !== r.antes, `meter con «Al relicario» y «Fundir» con un toque (${dentro} adentro, sale ${r.base})`);

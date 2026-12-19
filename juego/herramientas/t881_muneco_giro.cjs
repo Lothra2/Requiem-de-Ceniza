@@ -8,7 +8,7 @@ const vista = process.argv[2] || 'pc';
   const { b, p, L, tap, errs, tactil } = await entrar(vista, 'templario', 60, undefined, 'd.fue = 400; d.des = 300;');
   const fallos = [];
   const ok = (c, m) => { console.log((c ? 'ok   ' : 'FALLA ') + m); if (!c) fallos.push(m); };
-  await p.evaluate(() => { const T = window.__T, j = window.__juego(), d = j.heroe.d; d.equipo.cabeza = T.O.crearUnicoId('yelmo_centinela_dormido', 60); d.equipo.izq = T.O.crearUnicoId('cometa_cruzado_nino', 60); window.__mundo.recalc(j); window.__ui.der = 'inv'; });
+  await p.evaluate(() => { const T = window.__T, j = window.__juego(), d = j.heroe.d; d.equipo.cabeza = T.O.crearUnicoId('yelmo_centinela_dormido', 60); d.equipo.izq = T.O.crearUnicoId('cometa_cruzado_nino', 60); window.__mundo.recalc(j); window.__ui.der = 'inv'; window.__ui.vistaMovil = 'equipo'; window.__ui.vistaMovilDe = 'null|inv'; });
   const mu = () => p.evaluate(() => window.__muneco());
   for (let i = 0; i < 60; i++) { await p.waitForTimeout(500); if ((await mu()).listo) break; }
   let m = await mu(); ok(m.listo && !m.mundo, 'el muñeco se pintó (' + JSON.stringify(m) + ')');

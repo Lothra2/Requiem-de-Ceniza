@@ -5,6 +5,7 @@
 // el índice con el avance de cada hilo y la cinta marcapáginas. Todo se arma en lienzos propios (las hojas se pintan una
 // vez y se guardan; solo se repinta la que tiene algo vivo) y con el libro cerrado no cuesta nada.
 // Los datos: mundo/libro_hilos.ts (piezas), mundo/libro_cierres.ts (lo escrito nuevo), juego/libro.ts (qué tiene el héroe).
+import { libroMovil } from './movil_menus';
 import { ctx, E, W, H, ESCALA, lienzo, baseLienzo, pulso } from '../nucleo/lienzo';
 import { IDI } from './comun';
 import { textoPixel } from './letra_pixel';
@@ -33,6 +34,9 @@ function calcGeo(): Geo {
   let PH = Math.min(262, aH - 2 * BM - 2 * PAD - CINTA - (E.tactil ? 0 : 8)), PW = Math.round(PH * 0.72);
   if (!solo && 2 * (PW + BM) + 2 * PAD > aW) PW = Math.floor((aW - 2 * PAD) / 2) - BM;
   if (solo) { PW = Math.min(Math.max(PW, Math.round(aW * 0.86) - 2 * PAD - BM - 6), aW - 2 * PAD - BM - 6); PH = Math.min(PH, Math.round(PW * 1.5)); }
+  // (tanda 2 de la revisión de Fable) en el teléfono acostado el libro queda limitado por el alto y las hojas salían de 121 puntos del
+  // libro (unas 22 letras por renglón, el índice con «El…»): hay ancho de sobra, así que las hojas se ensanchan hasta casi cuadradas.
+  if (libroMovil() && E.tactil && !solo && PW < 150) PW = Math.max(PW, Math.min(Math.floor((aW - 2 * PAD) / 2) - BM, Math.round(PH * 0.95)));
   PW = Math.max(110, PW); PH = Math.max(150, PH);
   const BW = solo ? PW + BM + 6 + 2 * PAD : 2 * (PW + BM) + 2 * PAD, BH = PH + 2 * BM + 2 * PAD + CINTA;
   const gx = solo ? PAD + 6 : PAD + BM + PW, gy = PAD + BM;
@@ -73,6 +77,7 @@ const est = {
   quema: null as null | { pid: string; t0: number }, humo: [] as { x: number; y: number; vx: number; vy: number; t: number }[],
   ultimaVista: 0, sinMarcar: false, pluma: null as null | { x: number; y: number; lado: number },
   latidoT: 0, d: null as DatosHeroe | null, reloj: 0, volviendo: false,
+  cajasGuarda: null as null | { cajas: { s: string; x: number; y: number; w: number; h: number }[]; marco: [number, number, number, number] },
 };
 /** Para las pruebas: el estado del libro. */
 (window as any).__libro = est;
@@ -103,14 +108,24 @@ function armar(d: DatosHeroe, g: Geo) {
     hoja.ops.push({ k: 'raya', x: X(), y, w: tw, tipo: 'doble' }); y += 8;
     if (!vs.length) { for (const l of cortarMano(L2(PORTADA.vacio), tw)) { hoja.ops.push({ k: 'texto', x: X(), y, s: l, tinta: 'tinta', i0: 0 }); y += LH; } }
     vs.forEach((vh, i) => {
-      if (!cabe(F + 16)) nueva();
-      const xx = X(), num = ROMANO[i + 1] ?? String(i + 1);
+      const num = ROMANO[i + 1] ?? String(i + 1);
       // (un hilo sin nombre todavía no da cuenta: va su raya en tinta corrida y un signo de pregunta)
       const sinNombre = vh.tiene === 0 && !vh.cierre, cuenta = sinNombre ? '?' : `${vh.tiene} ${L2(PORTADA.de)} ${vh.total}`;
       const nw = tw - 24 - anchoMano(cuenta) - 16;
-      let nom = L2(vh.corto); while (anchoMano(nom) > nw && nom.length > 4) nom = nom.slice(0, -2).trimEnd() + '…';
-      const yy = y + Math.floor((F - 9) / 2);
-      hoja.ops.push({ k: 'texto', x: xx, y: yy, s: num, tinta: 'rubrica', i0: 0, inclina: 0 });
+      let nom = L2(vh.corto);
+      // (tanda 2 de la revisión de Fable) el nombre que no entra va entero en dos renglones, la cuenta en el segundo (antes «El…»);
+      // solo si ni así entra se corta. `__libroMovilViejo` lo de antes.
+      let previo: string | null = null;
+      if (libroMovil() && anchoMano(nom) > nw) {
+        const ls = cortarMano(nom, tw - 24 - 4, tw - 24 - 4);
+        if (ls.length >= 2) { previo = ls[0]; nom = ls.slice(1).join(' '); }
+      }
+      while (anchoMano(nom) > nw && nom.length > 4) nom = nom.slice(0, -2).trimEnd() + '…';
+      const Fh = previo !== null ? Math.max(F, 9 + LH + 6) : F;
+      if (!cabe(Fh + 16)) nueva();
+      const xx = X(), yy = y + Math.floor((Fh - 9 - (previo !== null ? LH : 0)) / 2) + (previo !== null ? LH : 0);
+      if (previo !== null) hoja.ops.push({ k: 'texto', x: xx + 24, y: yy - LH, s: previo, tinta: sinNombre ? 'lapiz' : 'tinta', i0: 0, tenue: sinNombre ? 0.25 : 0 });
+      hoja.ops.push({ k: 'texto', x: xx, y: yy - (previo !== null ? LH : 0), s: num, tinta: 'rubrica', i0: 0, inclina: 0 });
       hoja.ops.push({ k: 'texto', x: xx + 24, y: yy, s: nom, tinta: sinNombre ? 'lapiz' : 'tinta', i0: 0, tenue: sinNombre ? 0.25 : 0 });
       if (sinNombre) hoja.ops.push({ k: 'corrida', x: xx + 24, y: yy + 3, w: anchoMano(nom) });
       else hoja.ops.push({ k: 'hilo', x: xx + 24 + anchoMano(nom) + 10, y: yy + 6, w: tw - 24 - anchoMano(nom) - anchoMano(cuenta) - 14 });
@@ -119,8 +134,8 @@ function armar(d: DatosHeroe, g: Geo) {
       if (vh.cierre) hoja.ops.push({ k: 'sello', x: xx + tw + 4, y: yy + 3, r: 3 });
       else if (vh.late) hoja.ops.push({ k: 'latido', x: xx + tw + 4, y: yy + 4 });
       hoja.ops.push({ k: 'nuevo', x: xx + 24 + anchoMano(nom) + 5, y: yy + 4, hilo: vh.h.id });
-      hoja.clics.push({ x: xx - 2, y, w: tw + 10, h: F, ir: vh.h.id });
-      y += F;
+      hoja.clics.push({ x: xx - 2, y, w: tw + 10, h: Fh, ir: vh.h.id });
+      y += Fh;
     });
     y += 6;
     if (cabe(30)) {
@@ -422,18 +437,28 @@ function asegurarTapa(g: Geo) {
   const m = 4; for (let x = ex + m; x < ex + ew - m; x++) { pon(Lg, x, ey + m, RUBRICA[2]); pon(Lg, x, ey + eh - 1 - m, RUBRICA[2]); pon(Lg, x, ey + m + 2, TINTA[3]); pon(Lg, x, ey + eh - 3 - m, TINTA[3]); }
   for (let y = ey + m; y < ey + eh - m; y++) { pon(Lg, ex + m, y, RUBRICA[2]); pon(Lg, ex + ew - 1 - m, y, RUBRICA[2]); pon(Lg, ex + m + 2, y, TINTA[3]); pon(Lg, ex + ew - 3 - m, y, TINTA[3]); }
   let y = ey + 14; const tw = ew - 20;
+  const nuevo = libroMovil(), cajas: { s: string; x: number; y: number; w: number; h: number }[] = [];
+
   // el título con aire dentro del marco: si no entra holgado en un renglón, va en dos ("Libro de" / "Odrán")
   { const tit = L2(PORTADA.titulo), libre = ew - 2 * (m + 8);
     const ls = anchoGot(tit) <= libre ? [tit] : (() => { const p = tit.split(' '); const a2 = p.slice(0, -1).join(' '), b2 = p[p.length - 1]; return [a2, b2]; })();
-    for (const l of ls) { const talla = anchoGot(l) <= libre ? 'grande' : 'menuda'; gotico(Lg, l, ex + Math.floor((ew - anchoGot(l, talla)) / 2), y, RUBRICA, talla); y += talla === 'grande' ? 15 : 11; } y += 1; }
-  for (const l of cortarMano(L2(PORTADA.sub), tw)) { escribir(Lg, l, ex + Math.floor((ew - anchoMano(l)) / 2), y, { semilla: 3 }); y += LH; }
-  y += 2; dibujo(Lg, 'sello', ex + Math.floor(ew / 2) - 8, y, 1, 7); y += 20;
+    for (const l of ls) { const talla = anchoGot(l) <= libre ? 'grande' : 'menuda'; gotico(Lg, l, ex + Math.floor((ew - anchoGot(l, talla)) / 2), y, RUBRICA, talla); cajas.push({ s: l, x: ex + Math.floor((ew - anchoGot(l, talla)) / 2), y, w: anchoGot(l, talla), h: talla === 'grande' ? 12 : 8 }); y += talla === 'grande' ? 15 : 11; } y += 1; }
+  const mano = (l: string, x: number, yy: number, o: Parameters<typeof escribir>[4]) => { escribir(Lg, l, x, yy, o); cajas.push({ s: l, x, y: yy, w: anchoMano(l), h: 9 }); };
+  for (const l of cortarMano(L2(PORTADA.sub), tw)) { mano(l, ex + Math.floor((ew - anchoMano(l)) / 2), y, { semilla: 3 }); y += LH; }
+  // lo que escribió Odrán: frases enteras, las que entran (nunca cortado a la mitad). (tanda 2 de la revisión de Fable: en el
+  // teléfono ni la primera frase entraba y se escribía igual, encima de la firma y fuera de la etiqueta. Ahora, si no entra con el
+  // sello, va sin el sello; si ni así, sin el texto. `__libroMovilViejo` lo de antes.)
+  const frases = L2(PORTADA.epigrafe).match(/[^.]+\./g) ?? [L2(PORTADA.epigrafe)];
+  const limite = ey + eh - 26, caben = (y0: number) => { for (let n = frases.length; n > 0; n--) { const ls = cortarMano(frases.slice(0, n).join(' ').trim(), tw); if (y0 + ls.length * LH <= limite) return ls; } return null; };
+  const conSello = !nuevo || !!caben(y + 2 + 20 + 8) || !caben(y + 8);
+  if (conSello) { y += 2; dibujo(Lg, 'sello', ex + Math.floor(ew / 2) - 8, y, 1, 7); y += 20; }
   raya(Lg, ex + 10, y, ew - 20, 'flor', 9); y += 8;
-  // lo que escribió Odrán: frases enteras, las que entran (nunca cortado a la mitad)
-  { const frases = L2(PORTADA.epigrafe).match(/[^.]+\./g) ?? [L2(PORTADA.epigrafe)]; let n = frases.length, ls: string[] = [];
-    for (; n > 0; n--) { ls = cortarMano(frases.slice(0, n).join(' ').trim(), tw); if (y + ls.length * LH <= ey + eh - 26) break; }
-    for (const l of ls) { escribir(Lg, l, ex + 10, y, { semilla: 11 }); y += LH; } }
-  const fi = L2(PORTADA.firma); escribir(Lg, fi, ex + ew - 10 - anchoMano(fi), ey + eh - 20, { tinta: 'rubrica', semilla: 5 });
+  { let ls: string[] = [];
+    if (nuevo) ls = caben(y) ?? [];
+    else { let n = frases.length; for (; n > 0; n--) { ls = cortarMano(frases.slice(0, n).join(' ').trim(), tw); if (y + ls.length * LH <= limite) break; } }
+    for (const l of ls) { mano(l, ex + 10, y, { semilla: 11 }); y += LH; } }
+  const fi = L2(PORTADA.firma); mano(fi, ex + ew - 10 - anchoMano(fi), ey + eh - 20, { tinta: 'rubrica', semilla: 5 });
+  est.cajasGuarda = { cajas, marco: [ex + m, ey + m, ew - 2 * m, eh - 2 * m] };
   huella(Lg, ex + 16, ey + eh - 16, 77, 1.1); gota(Lg, ex + ew + Math.max(3, Math.floor((g.PW - ew) / 4)), ey + Math.floor(eh * 0.35), 2, 31, false, true);
   est.guardasL = canvasDe(Lg);
 }
@@ -922,4 +947,19 @@ W_.__libroHojas = () => est.hojas.map((h) => ({ hilo: h.hilo, texto: h.ops.filte
 W_.__libroHilos = () => est.vistas.map((v) => ({ id: v.h.id, tiene: v.tiene, total: v.total, cierre: !!v.cierre, late: v.late, futuro: v.futuro, nuevas: v.nuevas, huecos: v.piezas.filter((p) => p.estado === 'hueco').map((p) => p.p.id), tienen: v.piezas.filter((p) => p.estado === 'tiene').map((p) => p.p.id), primera: est.porHilo.get(v.h.id) }));
 W_.__libroGeo = () => est.geo;
 /** Lo que se sale de la hoja (texto o título que pasa el margen): debe dar 0. */
+/**
+ * (tanda 2 de la revisión de Fable) El texto que se encima: en cada hoja armada y en la guarda, cada par de renglones cuyas cajas se
+ * pisan (con un punto de holgura), y en la guarda lo que se sale de la etiqueta. t1200 falla si devuelve algo. Antes `__libroFuera`
+ * no miraba la guarda y en el teléfono el texto de Odrán se escribía encima de su firma.
+ */
+W_.__libroEncimados = () => {
+  const out: string[] = [], g = est.geo; if (!g) return out;
+  type Caja = { s: string; x: number; y: number; w: number; h: number };
+  const pisan = (a: Caja, b: Caja) => a.x + 1 < b.x + b.w - 1 && b.x + 1 < a.x + a.w - 1 && a.y + 1 < b.y + b.h - 1 && b.y + 1 < a.y + a.h - 1;
+  const revisa = (nom: string, cs: Caja[]) => { for (let i = 0; i < cs.length; i++) for (let k = i + 1; k < cs.length; k++) if (pisan(cs[i], cs[k])) out.push(`${nom}: «${cs[i].s}» / «${cs[k].s}»`); };
+  est.hojas.forEach((h, i) => revisa(`hoja ${i}`, h.ops.flatMap((o): Caja[] => o.k === 'texto' ? [{ s: o.s, x: o.x, y: o.y, w: anchoMano(o.s), h: 9 }] : o.k === 'gotico' ? [{ s: o.s, x: o.x, y: o.y, w: anchoGot(o.s, o.menuda ? 'menuda' : 'grande'), h: o.menuda ? 8 : 12 }] : [])));
+  const cg = est.cajasGuarda;
+  if (cg) { revisa('guarda', cg.cajas); const [mx, my, mw, mh] = cg.marco; for (const c of cg.cajas) if (c.x < mx || c.y < my || c.x + c.w > mx + mw || c.y + c.h > my + mh) out.push(`guarda fuera: «${c.s}»`); }
+  return out;
+};
 W_.__libroFuera = () => { const g = est.geo!; const out: string[] = []; est.hojas.forEach((h, i) => { for (const o of h.ops) { if (o.k === 'texto' && (o.x < 2 || o.x + anchoMano(o.s) > g.PW - 3)) out.push(`${i}: ${o.s}`); if (o.k === 'gotico' && (o.x < 2 || o.x + anchoGot(o.s, o.menuda ? 'menuda' : 'grande') > g.PW - 3)) out.push(`${i}: ${o.s}`); } }); return out; };

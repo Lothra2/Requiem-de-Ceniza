@@ -77,6 +77,9 @@ const PROHIBIDO = {
     // nada se sale de la hoja y, en táctil, los botones y las filas del índice miden 44 pt o más
     { const fuera = await p.evaluate(() => window.__libroFuera());
       if (fuera.length) fallas.push(`${nombre}: se sale de la hoja: ${fuera.slice(0, 3).join(' | ')}`);
+      // (tanda 2 de la revisión de Fable) texto encimado en una hoja o en la guarda, o la guarda que se sale de su etiqueta
+      const enc = await p.evaluate(() => window.__libroEncimados ? window.__libroEncimados() : ['sin __libroEncimados']);
+      if (enc.length) fallas.push(`${nombre}: texto encimado: ${enc.slice(0, 3).join(' | ')}`);
       const bt = await p.evaluate(() => { const b = window.__libroBotones, g = window.__libroGeo(); return { cerrar: b.cerrar.s * b.css, indice: b.indice.s * b.css, fila: g.fila * g.D * g.css }; });
       console.log(`[${nombre}] botones (pt): cerrar ${bt.cerrar.toFixed(1)} índice ${bt.indice.toFixed(1)} fila ${bt.fila.toFixed(1)}`);
       if (/movil|ipad/.test(vista) && (bt.cerrar < 44 || bt.indice < 44 || bt.fila < 43.5)) fallas.push(`${nombre}: botón chico ${JSON.stringify(bt)}`);

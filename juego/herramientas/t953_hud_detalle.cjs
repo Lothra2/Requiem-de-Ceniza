@@ -14,7 +14,7 @@ const VISTAS = { pc: { viewport: { width: 1280, height: 720 } }, pc1080: { viewp
   for (const v of VS) {
     const c = await b.newContext({ ...VISTAS[v], deviceScaleFactor: 1 }); const p = await c.newPage(); const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript(() => localStorage.setItem('marca.intro', '1'));
+    await p.addInitScript((forjado) => { localStorage.setItem('marca.intro', '1'); if (forjado) window.__hudRosetonViejo = true; }, process.env.HUD === 'forjado'); // (HUD=forjado: el forjado del 20 nov)
     const aMenu = async () => { for (let i = 0; i < 120; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.__estado && window.__estado()) === 'menu') break; } };
     await p.goto(URL); await aMenu();
     await p.waitForFunction(() => window.__T && window.__T.H, null, { timeout: 90000 });
@@ -29,7 +29,7 @@ const VISTAS = { pc: { viewport: { width: 1280, height: 720 } }, pc1080: { viewp
     const tap = async (x, y) => { if (v === 'ipad') await p.touchscreen.tap(L.l + x * L.k, L.t + y * L.k); else await p.mouse.click(L.l + x * L.k, L.t + y * L.k); };
     await p.waitForFunction(() => window.__menuFilas && window.__menuFilas.continuar, null, { timeout: 30000 });
     { const cc = await p.evaluate(() => window.__menuFilas.continuar); await tap(cc[0], cc[1]); }
-    for (let i = 0; i < 80; i++) { await p.waitForTimeout(400); const e = await p.evaluate(() => window.__estado()); if (e === 'juego') break; if (e === 'entreacto') await tap(L.W / 2, L.H / 2); }
+    for (let i = 0; i < 80; i++) { await p.waitForTimeout(400); const e = await p.evaluate(() => window.__estado()); if (e === 'juego') break; if (e === 'entreacto') await tap(L.W / 2, L.H / 2); if (e === 'cine') await p.keyboard.press('Escape'); if (e === 'menu' && i % 10 === 9) { const c = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); if (c) await tap(c[0], c[1]); } }
     await p.evaluate(() => window.__ir('a1_paramo')); await p.waitForTimeout(5000);
     await p.evaluate(() => { const j = window.__juego(); for (const m of j.monstruos) { m.vida = m.vidaMax; m.dormido = true; } j.heroe.furia = 40; });
     const quieto = () => p.evaluate(() => { const h = window.__juego().heroe; h.camino = null; h.objetivo = null; });

@@ -89,6 +89,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
 - **Agentes**: nunca con el modelo Fable (Rick, 20 nov 2026). Usar opus o sonnet.
 - **Seguir solo**: la tarea de cada hora se borró el 21 nov al publicar la entrega 9 de mundos y el Libro de Odrán. Si hace falta otra vez, crear una nueva.
+- **HUD Rosetón** (rama `b3d-hud3`, 18 dic 2026): el HUD nuevo de por omisión, la arcada en ruinas del concepto que eligió Rick
+  (rosetón con la Marca, vitrales, arbotantes, gárgola y doliente). Opciones, HUD vuelve al Forjado o al Clásico. Ver "HUD
+  Rosetón (tercera vuelta)". Espera que Rick lo mire.
 - **HUD**: publicado (`9be8834`, `bc0a1e1`). Rick aprobó el cinturón partido en dos pares (20 nov). Sexta pasada (rama
   `pulido-poderes`, 21 nov): grietas de vida baja talladas, ceniza del jefe que se lee y el cinturón siempre de 4 por columna (Rick, la regla por cinto quedó apagada).
 - **Poderes**: seis pasadas (la sexta en `pulido-poderes`, ver "Sexta pasada" en Poderes en vivo): Coro de los sellos y
@@ -2054,6 +2057,64 @@ la experiencia y el botín por hora queden como antes.
   van a unos 720 de alto lógico. `__sinNativo` vuelve a lo de antes.
 - **Pistas y páginas**: `envolver(texto, ancho, tam, fuente)` mide con la letra con que se dibuja (medir Georgia y dibujar
   Cinzel sacaba el texto del marco). Prueba: `t830_pista.cjs`.
+
+## HUD Rosetón (tercera vuelta, 18 dic 2026, rama `b3d-hud3`)
+
+Rick eligió `juego/herramientas/b3d/referencias/hud/concepto_2.jpg` (la arcada de piedra en ruinas con musgo, el rosetón
+con la Marca, cinco vitrales y los arbotantes de hierro) y sumó la gárgola y la doliente de `concepto_0.jpg`. No se pegó la
+imagen: se talló en pixel con el mismo `Taller`. Ficha: `juego/herramientas/b3d/fichas/hud_roseton.md`.
+
+- **Opciones, HUD** ofrece Rosetón (el de por omisión), Forjado (el del 20 nov) y Clásico. Campo opcional `opciones.hud`: sin
+  el campo el Rosetón, `'forjado'` el forjado, `'clasico'` la barra de siempre. Un `'forja'` guardado de antes (lo que escribía
+  elegir el de por omisión) cuenta como el Rosetón. `modoHud()`, `hudRoseton()` y `fijarHud` en `nucleo/lienzo.ts`; `hudForja()`
+  sigue siendo verdad con los dos de piedra. `window.__hudRosetonViejo = true` vuelve al forjado (pruebas); `__hudVisto` dice
+  `roseton`, `forjado` o `clasico`. Nada de la partida cambia.
+- **Cómo está hecho**: es otra talla y otro tallado sobre la misma geometría del forjado. `ui/roseton_panel.ts` tiene
+  `geometriaRoseton` (la de `forja_panel.ts` con `ajuste` y `hfMin`: la consola 4 puntos más alta, los atajos más abajo para
+  que su arco quepa, el nicho de la reliquia bajo el rosetón, el rosetón de radio 53 a 720 y 42 en la talla compacta),
+  `tallarRoseton` (el marco), `cajaAtajosRoseton` y `rectAtajoRoseton` (el pedazo de los vitrales encendidos) y `rosetonVivo`
+  (el vidrio con la cruz de brasa, horneado una vez). `hud_forja.ts` elige con `hudRoseton()` en `marcoDe` y dibuja todo lo
+  vivo igual que antes: los orbes, las grietas, la vela, la racha, los estados, el trago, el jefe, la ceniza, la reliquia, el
+  cinturón, las placas, el aguante, las maldiciones y el cambio de armas no se tocaron. Lo nuevo por cuadro: el vidrio del
+  rosetón se pega con la fuerza de la brasa (`0,42 + 0,58 brasa`) debajo del sello del nivel, y la experiencia se recorta para
+  no correr por encima del rosetón (`g.xpCorte`).
+- **El Taller** (`forja_taller.ts`) suma materiales: los vidrios (`M.V_VERDE`, `V_AMBAR`, `V_GRIS`, `V_MORADO`, `V_AZUL`,
+  `V_ROJO`, en paños de 3 a 5 puntos), `M.MUSGO` y `M.RUINA` (piedra más fría y gris), `hornear({ vidrioVivo })` (un número o
+  una función por punto: el vidrio con luz detrás), `musgo(semilla, dens)` (en lo que mira al cielo, colgando) y `romper`
+  (mellas en el canto de arriba). El forjado no usa nada de eso: sale igual.
+- **Lo tallado**: los vitrales de los diez atajos en el orden del concepto (verde, ámbar, gris, morado y azul a cada lado),
+  apagados vacíos y encendidos con poder, con la tecla en latón; los dos poderes en vitrales altos que rompen la cornisa (rojo
+  de brasa y azul, siempre encendidos, con el botón del ratón en el vidrio); el rosetón en un bloque de sillares entre dos
+  pilares de punta rota, rueda con dovelas, ocho pétalos de plomo y la cruz flordelisada; los marcos de los orbes con remate
+  alto en punta, trébol de hierro, pilares con pináculo y púas en cruz; los arbotantes (nervio de piedra con musgo, cinta de
+  hierro, eses y espinas) del marco de cada orbe al rosetón; la gárgola y la doliente encaramadas al pilar de adentro de cada
+  marco, detrás del remate; musgo y cantos mordidos por todo.
+- **Táctil** (`marcoRoseton` en `hud_forja_tactil.ts`): las mismas medidas y toques. Cambia la piedra, los marcos de los orbes
+  (remate, trébol en el iPad, púas), el rosetón de la Marca alrededor del sello en la punta de la casa de la vida, la banda
+  de la rueda y la bandeja en piedra y hierro, y los aros de los medallones en hierro (`medallon` en `hud_tactil.ts`). La
+  gárgola y la doliente con su vela solo en el iPad. Sin arbotantes (el pulgar izquierdo queda libre).
+- **Pruebas** (`?modo=b`, servidor fresco): tsc limpio; t950 en pc, pc1080, ipad y movil (clics y toques bien, 19 toques sin
+  chicos ni cruces, 0 errores); t953 pc, pc1080 e ipad; t955 estados en pc, pc1080, movil e ipad y recursos de las 8 clases
+  en pc y movil (0 errores, el panel se apaga al morir y la Marca no: `muerto 1`, brasa 0,53 a 0,59); t954 (ahora con las
+  tres opciones, guardado, recarga y el `'forja'` viejo) BIEN en pc y movil; t1102 movil (33 toques de Opciones de 44 pt o
+  más); t2100 movil (ningún toque bajo 44 pt); t500, t440 y t450. Lab sin servidor: `npx tsx
+  juego/herramientas/t3700_roseton_lab.mts [ampliación]` (el marco, los vitrales encendidos y la Marca, en
+  `/tmp/requiem-pruebas/hud3/lab`; el marco de 1280 x 720 se hornea en unos 270 ms). Láminas: `python3
+  juego/herramientas/t3701_lamina.py <salida> <título> <forjado.png> <roseton.png> [fracción de abajo] [ancho]` (el concepto
+  arriba). t950, t953, t954, t955, t956 y `comun_pruebas.cjs` aceptan `HUD=forjado`, saltan la cinemática del arranque y vuelven
+  a tocar Continuar si el menú no estaba listo (con `?modo=b` la segunda vista de una corrida se quedaba en la portada).
+- **Costo** (t956, mediana de la fase interfaz con el héroe quieto, dos tandas alternadas de cada uno, en la nube): pc 0,45
+  contra 0,44 ms del forjado, pc1080 0,49 contra 0,44, teléfono 0,6 a 0,8 los dos. Con todo latiendo, 0,8 a 1,1 los dos. Suma
+  menos de 0,05 ms. Ojo: t956 en el teléfono da a veces una tanda entera de 14 a 28 ms (pasó con el Rosetón y con el forjado,
+  no se repite al medir aparte: no es del panel, `__hudTactilHornea` muestra que el marco se hornea una sola vez).
+- Láminas en `/tmp/requiem-pruebas/hud3/`: `lamina_pc720.png`, `lamina_pc1080.png`, `lamina_ipad.png`, `lamina_movil.png`
+  (concepto, forjado y Rosetón), `lamina_vida_baja.png`, `lamina_jefe.png`, `lamina_jefe_1080.png` y `lamina_muerte.png`.
+- **Flojo**: la revisión ciega no la hizo un revisor aparte (en esta sesión no había cómo lanzar subagentes): la hice yo con
+  las láminas lado a lado. La arcada sigue siendo más baja y más ancha que el concepto (el concepto es un muro alto; acá manda
+  el mundo que se ve), así que los arbotantes se leen más tendidos y los vitrales van a los lados y no juntos bajo el rosetón
+  (son doce casillas, no cinco). La gárgola y la doliente son las del forjado, encaramadas más arriba, no las retallé; a 720 se
+  leen chicas. En el teléfono el cambio es poco: el rosetón de la Marca casi lo tapa el sello y la piedra de la rueda es
+  oscura. Los rótulos Golpe y Poder del táctil y las placas del menú siguen en latón. Nada se miró en un PC con tarjeta.
 
 ## Barras de vida y arrastre del inventario (21 nov 2026)
 

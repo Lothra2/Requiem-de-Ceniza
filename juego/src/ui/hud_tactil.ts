@@ -7,7 +7,7 @@
 // Todo en tamaños de dedo (44 pt o más), lejos de los bordes laterales (notch e isla) y respetando el área segura.
 import { aguanteAro, glifoArmas, fraccionAguante } from './reglas_ui';
 import { cambiarArmas, sinArmas2 } from '../juego/armas2';
-import { ctx, W, H, E, ESCALA, SEGURO, hudForja } from '../nucleo/lienzo';
+import { ctx, W, H, E, ESCALA, SEGURO, hudForja, hudRoseton } from '../nucleo/lienzo';
 import { alternarRegistro } from './registro';
 import { disposicionForja, dibujarBaseForja, pocionForja, type DispForja } from './hud_forja_tactil';
 import { iconoPixel } from './forja_habilidad';
@@ -103,14 +103,18 @@ function medallon(cx: number, cy: number, d: number, o: Med = {}) {
   const col = o.apagado ? '#3a3a3e' : o.hb.color;
   // aro de bronce: luz arriba, sombra abajo
   ctx.fillStyle = '#0a0705'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  { const g = ctx.createLinearGradient(cx - r * 0.4, cy - r, cx + r * 0.4, cy + r); g.addColorStop(0, o.apretado ? '#fff0c4' : '#f0d49a'); g.addColorStop(0.3, '#c09a5a'); g.addColorStop(0.62, '#7a5a30'); g.addColorStop(1, '#3e2c16'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, Math.PI * 2); ctx.fill(); }
+  // (HUD Rosetón) el aro es de hierro, como los arbotantes y el plomo de los vitrales
+  const hi = hudRoseton();
+  { const g = ctx.createLinearGradient(cx - r * 0.4, cy - r, cx + r * 0.4, cy + r);
+    if (hi) { g.addColorStop(0, o.apretado ? '#e4e8f0' : '#b4b8c2'); g.addColorStop(0.3, '#7c808a'); g.addColorStop(0.62, '#464952'); g.addColorStop(1, '#1e1f24'); }
+    else { g.addColorStop(0, o.apretado ? '#fff0c4' : '#f0d49a'); g.addColorStop(0.3, '#c09a5a'); g.addColorStop(0.62, '#7a5a30'); g.addColorStop(1, '#3e2c16'); } ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, Math.PI * 2); ctx.fill(); }
   // muescas labradas en el aro y remaches en los cuatro puntos del principal
   ctx.strokeStyle = 'rgba(30,18,6,0.55)'; ctx.lineWidth = 1;
   const nm = o.principal ? 32 : 20;
   ctx.beginPath(); for (let q = 0; q < nm; q++) { const a = (q / nm) * Math.PI * 2 + 0.1, c = Math.cos(a), sn = Math.sin(a); ctx.moveTo(cx + c * (r - 2.2), cy + sn * (r - 2.2)); ctx.lineTo(cx + c * (r - aro + 0.6), cy + sn * (r - aro + 0.6)); } ctx.stroke();
-  if (o.principal) for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + Math.PI / 4, x = cx + Math.cos(a) * (r - 1 - aro / 2), y = cy + Math.sin(a) * (r - 1 - aro / 2), rr = aro * 0.36; ctx.fillStyle = '#2a1a0a'; ctx.beginPath(); ctx.arc(x, y + 0.6, rr + 0.8, 0, Math.PI * 2); ctx.fill(); const g = ctx.createRadialGradient(x - rr * 0.3, y - rr * 0.4, 0, x, y, rr); g.addColorStop(0, '#fff4d0'); g.addColorStop(1, '#a8823e'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill(); }
+  if (o.principal) for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + Math.PI / 4, x = cx + Math.cos(a) * (r - 1 - aro / 2), y = cy + Math.sin(a) * (r - 1 - aro / 2), rr = aro * 0.36; ctx.fillStyle = '#2a1a0a'; ctx.beginPath(); ctx.arc(x, y + 0.6, rr + 0.8, 0, Math.PI * 2); ctx.fill(); const g = ctx.createRadialGradient(x - rr * 0.3, y - rr * 0.4, 0, x, y, rr); g.addColorStop(0, hi ? '#eef0f4' : '#fff4d0'); g.addColorStop(1, hi ? '#5a5e68' : '#a8823e'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill(); }
   // filo exterior (lo que define el tamaño del botón) y ranura donde asienta el vidrio
-  ctx.strokeStyle = '#a08050'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = hi ? '#6a6e78' : '#a08050'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = '#080604'; ctx.beginPath(); ctx.arc(cx, cy, ri + 1.5, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(255,236,190,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, ri + 1.9, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
   // recarga en el aro: lo que ya se cargó, en claro, desde arriba y en sentido horario

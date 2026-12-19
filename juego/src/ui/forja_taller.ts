@@ -28,16 +28,31 @@ const hx = (h: string): C3 => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 
 const rampa = (...hs: string[]): Rampa => hs.map(hx);
 export const LUZ = (() => { const v = [-0.5, -0.62, 0.6]; const n = Math.hypot(...v); return v.map((c) => c / n) as [number, number, number]; })();
 
-export const M = { VACIO: 0, PIEDRA: 1, HIERRO: 2, LATON: 3, HUECO: 4, TALLA: 5, CERA: 6 } as const;
+export const M = { VACIO: 0, PIEDRA: 1, HIERRO: 2, LATON: 3, HUECO: 4, TALLA: 5, CERA: 6,
+  /** (HUD Rosetón) los vidrios de los vitrales, el musgo y la piedra de la ruina, más fría y verdosa */
+  V_VERDE: 7, V_AMBAR: 8, V_GRIS: 9, V_MORADO: 10, V_AZUL: 11, V_ROJO: 12, MUSGO: 13, RUINA: 14 } as const;
+/** Los vidrios de los vitrales, en el orden del concepto (verde, ámbar, gris, morado, azul) y el rojo de la brasa. */
+export const VIDRIOS = [M.V_VERDE, M.V_AMBAR, M.V_GRIS, M.V_MORADO, M.V_AZUL, M.V_ROJO] as const;
+export const esVidrio = (m: number) => m >= 7 && m <= 12;
 /** La piedra del panel: gris de ceniza tibio (la de la barra vieja con un poco más de cuerpo, para que se lea tallada). */
 const PIEDRA = rampa('#080605', '#110e0c', '#1a1512', '#241e19', '#2f2721', '#3b322a', '#493e34', '#594c40', '#6c5d4e', '#83715f', '#9c8771');
 /** La piedra de las esculturas: más clara y más cálida, gastada (para que se despeguen del muro). */
 const TALLA = rampa('#080706', '#12100d', '#1c1814', '#27211b', '#332b23', '#40362c', '#4f4336', '#605142', '#74624f', '#8b7660', '#a38d74');
 const HUECO = rampa('#030203', '#070505', '#0c0908', '#120e0c', '#1a1411');
 const CERA = rampa('#3a3024', '#6c5d44', '#a49274', '#d4c4a0', '#f2e8cc');
-const RAMPAS: Record<number, Rampa> = { 1: PIEDRA, 2: P.hierro, 3: P.laton, 4: HUECO, 5: TALLA, 6: CERA };
-const BASE: Record<number, number> = { 1: 0.42, 2: 0.42, 3: 0.56, 4: 0.3, 5: 0.46, 6: 0.55 };
-const CONTRASTE: Record<number, number> = { 1: 0.95, 2: 0.95, 3: 0.95, 4: 0.5, 5: 1.05, 6: 0.8 };
+// (HUD Rosetón) cada vidrio va de casi negro a su color vivo: apagado se queda en lo bajo de la rampa, encendido sube
+const V_VERDE = rampa('#050806', '#0b140c', '#132414', '#1d381c', '#2b5226', '#406e30', '#5e8e3c', '#86b04e', '#b6d478', '#e2f0b0');
+const V_AMBAR = rampa('#0a0603', '#170d05', '#2a1707', '#43250a', '#62360c', '#86500f', '#ac6e18', '#d09430', '#f0c060', '#ffe6a8');
+const V_GRIS = rampa('#060707', '#0e1110', '#181c1a', '#252a27', '#353b37', '#4a514b', '#646c64', '#848c80', '#aab2a2', '#d6dccc');
+const V_MORADO = rampa('#07040a', '#110818', '#1d0d2c', '#2c1444', '#3e1c62', '#542884', '#6e3aa8', '#8e58c8', '#b688e4', '#e0c4fa');
+const V_AZUL = rampa('#03050a', '#060c18', '#0b162c', '#122446', '#1a3466', '#24488a', '#3262ae', '#4a84cc', '#78ace4', '#c0dcfa');
+const V_ROJO = rampa('#0a0303', '#180504', '#2c0806', '#460c08', '#66140a', '#8c220c', '#b23810', '#d65a1a', '#f08a34', '#ffc878');
+const MUSGO = rampa('#060804', '#0c1108', '#141b0c', '#1d2810', '#273614', '#334418', '#41541e', '#536826', '#6a7e32');
+/** La piedra de la arcada en ruinas: más fría y gris que la del forjado, con un dejo verde de humedad. */
+const RUINA = rampa('#080808', '#11110f', '#1b1b18', '#262622', '#32322d', '#3f3e38', '#4d4b44', '#5d5a51', '#706c61', '#868175', '#a09a8c');
+const RAMPAS: Record<number, Rampa> = { 1: PIEDRA, 2: P.hierro, 3: P.laton, 4: HUECO, 5: TALLA, 6: CERA, 7: V_VERDE, 8: V_AMBAR, 9: V_GRIS, 10: V_MORADO, 11: V_AZUL, 12: V_ROJO, 13: MUSGO, 14: RUINA };
+const BASE: Record<number, number> = { 1: 0.42, 2: 0.42, 3: 0.56, 4: 0.3, 5: 0.46, 6: 0.55, 7: 0.3, 8: 0.3, 9: 0.3, 10: 0.3, 11: 0.3, 12: 0.3, 13: 0.4, 14: 0.42 };
+const CONTRASTE: Record<number, number> = { 1: 0.95, 2: 0.95, 3: 0.95, 4: 0.5, 5: 1.05, 6: 0.8, 7: 0.25, 8: 0.25, 9: 0.25, 10: 0.25, 11: 0.25, 12: 0.25, 13: 0.9, 14: 0.95 };
 
 type Modo = 'max' | 'set' | 'cavar';
 /** Un mapa de alturas con material, para esculpir el panel y después hornearlo con luz. */
@@ -141,8 +156,38 @@ export class Taller {
     for (const [x, y] of pts) { const i = y * this.w + x; if (this.den(x, y) && this.mat[i] === M.PIEDRA) this.alt[i] -= prof; }
   }
 
+  /**
+   * (HUD Rosetón) El musgo: en la piedra que mira arriba (con aire o algo más bajo encima) y donde la humedad lo deja,
+   * crece en matas que cuelgan unos puntos. `dens` de 0 a 1.
+   */
+  musgo(semilla: number, dens: number, x0 = 0, x1 = this.w) {
+    const { w, h, alt, mat } = this, nuevo: number[] = [];
+    for (let y = 1; y < h; y++) for (let x = Math.max(1, x0); x < Math.min(w - 1, x1); x++) {
+      const i = y * w + x, m = mat[i]; if (m !== M.PIEDRA && m !== M.RUINA && m !== M.TALLA) continue;
+      const arriba = !mat[i - w] || alt[i - w] < alt[i] - 1.2;
+      const hum = fbm(x / 11, y / 7, semilla) + (hash(x, y, semilla + 1) - 0.5) * 0.2;
+      if (arriba && hum > 1 - dens * 0.75) { const cae = Math.floor(hash(x, y, semilla + 2) * (2 + dens * 4)); for (let k = 0; k <= cae && y + k < h; k++) { const q = i + k * w; if (mat[q] === M.PIEDRA || mat[q] === M.RUINA || mat[q] === M.TALLA) nuevo.push(q); } }
+      else if (hum > 1.02 - dens * 0.3 && hash(x >> 1, y >> 1, semilla + 3) < 0.5) nuevo.push(i);
+    }
+    for (const q of nuevo) { mat[q] = M.MUSGO; alt[q] += 0.6; }
+  }
+  /**
+   * (HUD Rosetón) La ruina: muerde el canto de arriba de lo que hay entre x0 y x1 (todo lo que está por encima de yTope
+   * más `hondo` puntos): mellas de 2 a `hondo` puntos, como piedra que se cayó. Solo saca piedra.
+   */
+  romper(x0: number, x1: number, semilla: number, hondo = 5, cada = 18) {
+    const { w, h, mat } = this;
+    for (let x = Math.max(0, Math.floor(x0)); x < Math.min(w, x1); x++) {
+      let y = 0; while (y < h && !mat[y * w + x]) y++; if (y >= h) continue;
+      const k = Math.floor(x / cada), u = (x % cada) / cada, c = hash(k, 1, semilla), ancho = 0.25 + hash(k, 2, semilla) * 0.5;
+      const q = c < 0.6 ? Math.max(0, 1 - Math.abs(u - 0.5) / (ancho / 2)) : 0;
+      const prof = Math.round(q * (2 + hash(k, 3, semilla) * (hondo - 2)) + (q > 0 ? (hash(x, 5, semilla) - 0.5) * 2 : 0));
+      for (let d = 0; d < prof; d++) { const i = (y + d) * w + x; if (y + d < h && (mat[i] === M.PIEDRA || mat[i] === M.RUINA)) mat[i] = 0; }
+    }
+  }
   /** Hornea el relieve con la luz: color de la rampa de cada material, sombra que cae, oclusión, contorno y tramado. */
-  hornear(o: { sombraMundo?: number } = {}): Lienzo {
+  hornear(o: { sombraMundo?: number; /** los vidrios encendidos (con luz detrás) */ vidrioVivo?: number | ((x: number, y: number) => number) } = {}): Lienzo {
+    const vivoDe = (x: number, y: number) => (typeof o.vidrioVivo === 'function' ? o.vidrioVivo(x, y) : o.vidrioVivo ?? 0);
     const { w, h, alt, mat } = this, l = new Lienzo(w, h);
     const A = (x: number, y: number) => { if (x < 0 || y < 0 || x >= w || y >= h) return -6; const i = y * w + x; return mat[i] ? alt[i] : -6; };
     // oclusión: lo que está más bajo que su entorno (radio 4) se oscurece, lo que sobresale toma un poco de luz
@@ -164,14 +209,22 @@ export class Taller {
       else if (m === M.LATON) v += (fbm(x / 10, y / 1.6, 13) - 0.5) * 0.14 + (hash(x, y, 7) - 0.5) * 0.04;
       else if (m === M.HIERRO) v += (fbm(x / 14, y / 3, 17) - 0.5) * 0.16 + (hash(x, y, 8) - 0.5) * 0.05;
       else if (m === M.HUECO) v += (hash(x, y, 9) - 0.5) * 0.08;
+      else if (m === M.RUINA) v += (fbm(x / 7, y / 5, 23) - 0.5) * 0.24 + (hash(x, y, 24) - 0.5) * 0.08 - (fbm(x / 19, y / 13, 25) > 0.6 ? 0.08 : 0);
+      else if (m === M.MUSGO) v += (hash(x, y, 26) - 0.5) * 0.22 + (fbm(x / 3, y / 3, 27) - 0.5) * 0.2;
+      else if (m >= 7 && m <= 12) {
+        // el vidrio: paños de 3 a 5 puntos de distinto tono (cada pedazo cortado aparte), más claro al medio del vano
+        const cx = Math.floor((x + (y % 7 < 3 ? 1 : 0)) / 4), cy = Math.floor((y + (x % 5 < 2 ? 2 : 0)) / 5);
+        v = 0.3 + (hash(cx, cy, 31) - 0.5) * 0.16 + (hash(x, y, 32) - 0.5) * 0.04 + vivoDe(x, y) * (0.42 + (hash(cx, cy, 33) - 0.5) * 0.25);
+        v += lu * 0.1;
+      }
       // la piedra junta hollín abajo y toma luz arriba
-      if (m === M.PIEDRA || m === M.TALLA) v += 0.07 - (y / h) * 0.14;
+      if (m === M.PIEDRA || m === M.TALLA || m === M.RUINA) v += 0.07 - (y / h) * 0.14;
       // oclusión y realce
       v += cl((a - prom[i]) * 0.045, -0.22, 0.12);
       // sombra que cae desde arriba a la izquierda
       let sombra = 0;
       for (let s = 1; s <= 12; s++) { const sx = Math.round(x - lx * s), sy = Math.round(y - ly * s); const q = A(sx, sy); if (q > a + s * 0.62 + 0.3) { sombra = 1 - (s - 1) / 16; break; } }
-      v -= sombra * (m === M.LATON ? 0.3 : 0.24);
+      v -= sombra * (m === M.LATON ? 0.3 : m >= 7 && m <= 12 ? 0.12 * (1 - vivoDe(x, y)) : 0.24);
       // contorno: el canto que da al aire y los escalones fuertes hacia abajo a la derecha
       const r = RAMPAS[m];
       let c: C3;

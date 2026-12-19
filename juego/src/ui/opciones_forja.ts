@@ -190,7 +190,7 @@ export const AYUDA: Record<string, [string, string]> = {
   vista: ['Cuánto se acerca la cámara: más cerca se ve el héroe más grande y menos alrededor.', 'How close the camera is: closer shows the hero bigger and less around.'],
   luz: ['Avanzada: cada fuego alumbra los cuerpos y los muros según su relieve. Pide tarjeta gráfica.', 'Advanced: each fire lights bodies and walls by their relief. Needs a graphics card.'],
   destellos: ['Suaves baja los fogonazos de pantalla entera de los rayos y los poderes grandes.', 'Soft tones down full screen flashes from lightning and big powers.'],
-  hud: ['Forjado: el panel de piedra y hierro. Clásico: la barra de siempre.', 'Forged: the stone and iron panel. Classic: the old bar.'],
+  hud: ['Rosetón: la arcada en ruinas con los vitrales. Forjado: el panel de piedra y hierro de antes. Clásico: la barra de siempre.', 'Rose window: the ruined arcade with its stained glass. Forged: the earlier stone and iron panel. Classic: the old bar.'],
   barras: ['Las barras de vida sobre los enemigos: siempre, solo en pelea o nunca.', 'Health bars over enemies: always, only in combat or never.'],
   recoger: ['Con clic, el equipo del piso solo se recoge al tocarlo, como en Diablo. El oro y las pociones van solos.', 'On click, gear on the floor is only picked up when you click it, like in Diablo. Gold and potions go by themselves.'],
   pantalla: ['El juego en una ventana o en pantalla completa.', 'The game in a window or full screen.'],

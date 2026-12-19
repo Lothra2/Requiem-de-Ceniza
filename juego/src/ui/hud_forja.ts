@@ -9,7 +9,7 @@
 // Todo es pixel a punto entero del aparato: el panel se pinta en "puntos de dibujo" de D puntos del lienzo cada uno
 // (1 a 720, 2 a 1080 y 1440, 3 a 2160) y lo fijo se hornea una vez por tamaño (forja_taller.ts). Por cuadro solo
 // cambian los orbes, las recargas, los íconos, las cuentas, la reliquia y lo que late.
-import { ctx, E, RES, fijarAltoHud } from '../nucleo/lienzo';
+import { ctx, E, RES, fijarAltoHud, hudRoseton } from '../nucleo/lienzo';
 import { botonForjado } from '../../../src/engine/gotico/hud';
 import { orbeVivo, nivelVisto, CUADROS_LIQ } from './forja_orbe';
 import { T, TT, dentro, icono, rasterACanvas, cacheRaster, tooltip, envolver } from './comun';
@@ -22,6 +22,7 @@ import { casillaPoderForjada, type EstadoCasilla } from './forja_habilidad';
 import type { Habilidad } from '../datos/clases';
 import { cl } from './forja_taller';
 import { geometria, tallarMarco, grabarTeclas, cajaAtajos, rectAtajo, grabarAtajos, type Geo } from './forja_panel';
+import { geometriaRoseton, tallarRoseton, cajaAtajosRoseton, rectAtajoRoseton, rosetonVivo, vano } from './roseton_panel';
 import { textoPixel, anchoPixel } from './letra_pixel';
 import { aguantePlaca } from './reglas_ui';
 import { pulsoHud, latido, grietas, enPiedra, grietasLuz, grietasHondas, marcaFondo, marcaChispas, sangreRacha, cenizaJefe, velaMana, estadosOrbe, type Pulso } from './forja_viva';
@@ -38,20 +39,26 @@ export function espacio(): Esp {
 }
 
 type Fis = [number, number, number][];
-let marco: { clave: string; cv: HTMLCanvasElement; llenos: HTMLCanvasElement; cajaL: [number, number, number, number]; w: number; h: number; mat: Uint8Array; g: Geo; fisV: Fis; fisM: Fis; apagado: HTMLCanvasElement | null } | null = null;
+let marco: { clave: string; cv: HTMLCanvasElement; llenos: HTMLCanvasElement; cajaL: [number, number, number, number]; w: number; h: number; mat: Uint8Array; g: Geo; fisV: Fis; fisM: Fis; apagado: HTMLCanvasElement | null; ros: { cv: HTMLCanvasElement; x: number; y: number } | null } | null = null;
 function marcoDe(e: Esp): typeof marco {
-  const clave = `${e.Wa}x${e.Ha}x${e.D}`;
+  const ros = hudRoseton(), clave = `${e.Wa}x${e.Ha}x${e.D}${ros ? 'r' : ''}`;
   if (marco && marco.clave === clave) return marco;
-  const g = geometria(e.Wa, e.Ha); if (!g) { marco = null; return null; }
+  const g = ros ? geometriaRoseton(e.Wa, e.Ha) : geometria(e.Wa, e.Ha); if (!g) { marco = null; return null; }
   const t0 = performance.now();
-  const tl = tallarMarco(g), l = tl.hornear({ sombraMundo: 14 });
+  let tl, l, cajaL: [number, number, number, number], ll, rv = null;
+  if (ros) {
+    // (HUD Rosetón) los dos vitrales de los poderes siempre tienen poder: van encendidos en el marco de todos los cuadros
+    const vivos = [g.pozoI, g.pozoD].map(([x, y]) => { const v = vano(x, y, g.t.hab, true); return [v.cx - v.a - 2, v.punta - 2, v.cx + v.a + 2, y + g.t.hab] as const; });
+    tl = tallarRoseton(g); l = tl.hornear({ sombraMundo: 14, vidrioVivo: (x, y) => (vivos.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d) ? 0.85 : 0) });
+    cajaL = cajaAtajosRoseton(g); ll = tallarRoseton(g, true).recorte(...cajaL).hornear({ sombraMundo: 0, vidrioVivo: 0.9 });
+    const r = rosetonVivo(g); rv = { cv: aumentar(rasterACanvas(r.l.r), e.D), x: r.x, y: r.y };
+  } else { tl = tallarMarco(g); l = tl.hornear({ sombraMundo: 14 }); cajaL = cajaAtajos(g); ll = tallarMarco(g, true).recorte(...cajaL).hornear({ sombraMundo: 0 }); }
   grabarTeclas(l, g);
   // el pedazo de los atajos llenos (bisel entero y tecla de latón): se pega encima de cada atajo con poder
-  const cajaL = cajaAtajos(g), ll = tallarMarco(g, true).recorte(...cajaL).hornear({ sombraMundo: 0 });
   grabarAtajos(ll, g, cajaL[0], cajaL[1]);
   // las grietas de la casa de la vida (sangran luz con la vida baja) y las fisuras de la brasa en el frontón de la Marca
-  const fisV = enPiedra(grietas(11, g.t.R + 3, 11, 30), g.orbV[0], g.orbV[1], tl.mat, tl.w, tl.h, true), fisM = enPiedra(grietas(5, 15, 8, 15), g.roseton[0], g.roseton[1], tl.mat, tl.w, tl.h);
-  marco = { clave, cv: aumentar(rasterACanvas(l.r), e.D), llenos: aumentar(rasterACanvas(ll.r), e.D), cajaL, w: tl.w, h: tl.h, mat: tl.mat, g, fisV, fisM, apagado: null };
+  const fisV = enPiedra(grietas(11, g.t.R + 3, 11, 30), g.orbV[0], g.orbV[1], tl.mat, tl.w, tl.h, true), fisM = enPiedra(ros ? grietas(5, g.ros!.R - 1, 9, 16) : grietas(5, 15, 8, 15), g.roseton[0], g.roseton[1], tl.mat, tl.w, tl.h);
+  marco = { clave, cv: aumentar(rasterACanvas(l.r), e.D), llenos: aumentar(rasterACanvas(ll.r), e.D), cajaL, w: tl.w, h: tl.h, mat: tl.mat, g, fisV, fisM, apagado: null, ros: rv };
   (window as any).__hudForjaMs = Math.round(performance.now() - t0);
   return marco;
 }
@@ -171,6 +178,8 @@ export function dibujarHudForja(j: Juego, t: number): boolean {
   { const x0 = xpPara(d.nivel), x1 = xpPara(d.nivel + 1), kx = P.kxp;
     const [ex, ey, ew, eh] = g.xp, n = Math.round(ew * kx);
     enDev(() => {
+      // (Rosetón) la canaleta va partida: el rosetón la corta al medio
+      if (g.xpCorte) { const [a, b] = g.xpCorte; ctx.beginPath(); ctx.rect(dx(ex) - D, dy(ey) - D, dx(a) - dx(ex) + D, (eh + 2) * D); ctx.rect(dx(b), dy(ey) - D, dx(ex + ew) - dx(b) + D, (eh + 2) * D); ctx.clip(); }
       if (n > 0) { ctx.fillStyle = '#b8952f'; ctx.fillRect(dx(ex), dy(ey), n * D, eh * D); ctx.fillStyle = '#f2cc60'; ctx.fillRect(dx(ex), dy(ey), n * D, D); ctx.fillStyle = '#6a4a14'; ctx.fillRect(dx(ex), dy(ey + eh - 1), n * D, D);
         // un brillo que corre por el oro
         const bx = Math.floor(((t * 40) % (ew + 60)) - 30); if (bx > 0 && bx < n) { ctx.fillStyle = 'rgba(255,240,180,0.7)'; ctx.fillRect(dx(ex + bx), dy(ey + 1), D * 2, (eh - 2) * D); }
@@ -184,6 +193,8 @@ export function dibujarHudForja(j: Juego, t: number): boolean {
     void x0; }
   // ---- la Marca: el rosetón del nivel es una brasa en su frontón
   const marca = () => { const [cx, cy] = g.roseton, esc = D / RES;
+    // (Rosetón) el vidrio de la brasa con su cruz se enciende con la Marca: debajo del sello del nivel
+    if (mc.ros) { const rv = mc.ros; enDev(() => { ctx.globalAlpha = cl(0.42 + 0.58 * P.brasa); ctx.drawImage(rv.cv, dx(rv.x), dy(rv.y)); ctx.globalAlpha = 1; }); }
     enDev(() => marcaFondo(dx(cx), dy(cy), D, P, mc.fisM));
     dibujarRoseton(d.nivel, P.kxp, lx(cx), ly(cy), esc, j.t, true, P.brasa);
     enDev(() => marcaChispas(dx(cx), dy(cy), D, P)); };
@@ -208,7 +219,7 @@ export function dibujarHudForja(j: Juego, t: number): boolean {
   for (let i = 0; i < 10; i++) {
     const [x, y] = g.rapidos[i], id = d.atajos[i], r = rect(x, y, tt.rap, tt.rap), enc = !ui.mano && dentro(r[0], r[1], r[2], r[3]);
     const a = id ? 1 : enc ? 0.75 : eligiendo ? 0.4 + 0.2 * Math.sin(t * 5) : 0;
-    if (a > 0) { const [qx, qy, qw, qh] = rectAtajo(g, i), [cx0, cy0] = mc.cajaL;
+    if (a > 0) { const [qx, qy, qw, qh] = (mc.ros ? rectAtajoRoseton : rectAtajo)(g, i), [cx0, cy0] = mc.cajaL;
       enDev(() => { ctx.globalAlpha = a; ctx.drawImage(mc.llenos, (qx - cx0) * D, (qy - cy0) * D, qw * D, qh * D, dx(qx), dy(qy), qw * D, qh * D); ctx.globalAlpha = 1;
         if (!id) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,190,90,${enc ? 0.14 : 0.07 + 0.05 * Math.sin(t * 5)})`; ctx.fillRect(dx(x + 1), dy(y + 1), (tt.rap - 2) * D, (tt.rap - 2) * D); ctx.globalCompositeOperation = 'source-over'; } }); }
     if (id) casilla(habilidadDe(id), x, y, tt.rap, r, { marcado: id === d.der, chico: true });

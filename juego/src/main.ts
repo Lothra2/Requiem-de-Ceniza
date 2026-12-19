@@ -7,7 +7,7 @@ import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
 import { partidaEnEnlace } from './ui/traslado';
 import { registrar as registrarInstalacion, abrirInstalar } from './nucleo/instalar';
 import { teclasRegistro, panelRegistro } from './ui/registro';
-import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, hudForja, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
+import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
 import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, precargar, marcarCuadro } from './motor/assets';
 import * as Assets from './motor/assets';
 import { memoriaJusta, topeImagenes } from './motor/memoria_tactil';
@@ -1261,8 +1261,8 @@ function dibujarHud0(jj: Juego, tiempo: number) {
   if (hudForja()) {
     // (pantalla baja con un panel abierto: dibujarBarra borra sus rectángulos y no dibuja nada, como siempre)
     // (__hudVisto: el que se dibujó en este cuadro, para las pruebas)
-    if (!aparatoTactil()) { if (compacto() && (ui.izq || ui.der)) dibujarBarra(jj, tiempo); else if (!dibujarHudForja(jj, tiempo)) { fijarAltoHud(96); dibujarBarra(jj, tiempo); (window as any).__hudVisto = 'clasico'; } else (window as any).__hudVisto = 'forjado'; return; }
-    fijarAltoHud(96); dibujarHudTactil(jj, tiempo); (window as any).__hudVisto = 'forjado'; return;
+    if (!aparatoTactil()) { if (compacto() && (ui.izq || ui.der)) dibujarBarra(jj, tiempo); else if (!dibujarHudForja(jj, tiempo)) { fijarAltoHud(96); dibujarBarra(jj, tiempo); (window as any).__hudVisto = 'clasico'; } else (window as any).__hudVisto = hudRoseton() ? 'roseton' : 'forjado'; return; }
+    fijarAltoHud(96); dibujarHudTactil(jj, tiempo); (window as any).__hudVisto = hudRoseton() ? 'roseton' : 'forjado'; return;
   }
   fijarAltoHud(96); (window as any).__hudVisto = 'clasico';
   if (E.tactil) dibujarHudTactil(jj, tiempo); else dibujarBarra(jj, tiempo);

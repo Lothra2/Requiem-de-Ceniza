@@ -9,7 +9,7 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const URL = process.env.URL || 'http://127.0.0.1:5190/';
 const ET = process.argv[2] || 'x', VS = (process.argv[3] || 'pc,pc1080,ultra,ipad,movil,pctactil').split(',');
-const NUEVO = process.env.HUD !== '0';
+const NUEVO = process.env.HUD !== '0', FORJADO = process.env.HUD === 'forjado'; // HUD=forjado: el forjado del 20 nov (__hudRosetonViejo)
 const OUT = process.env.SALIDA || '/tmp/requiem-pruebas/hud'; fs.mkdirSync(OUT, { recursive: true });
 const VISTAS = {
   pc: { viewport: { width: 1280, height: 720 } }, pc1080: { viewport: { width: 1920, height: 1080 } }, ultra: { viewport: { width: 2560, height: 1080 } },
@@ -23,11 +23,11 @@ const TACTIL = { ipad: 1, movil: 1, pctactil: 1 };
   for (const v of VS) {
     const c = await b.newContext({ ...VISTAS[v], deviceScaleFactor: VISTAS[v].deviceScaleFactor ?? 1 }); const p = await c.newPage(); const errs = [];
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-    await p.addInitScript(([nuevo, pcTactil]) => {
-      localStorage.setItem('marca.intro', '1'); if (!nuevo) window.__hudNuevo = false;
+    await p.addInitScript(([nuevo, pcTactil, forjado]) => {
+      localStorage.setItem('marca.intro', '1'); if (!nuevo) window.__hudNuevo = false; if (forjado) window.__hudRosetonViejo = true;
       // un portátil con pantalla táctil: el puntero principal es el ratón (fino) y además se puede tocar
       if (pcTactil) { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => (/pointer:\s*coarse/.test(q) ? { ...mm(q), matches: false, media: q } : /any-pointer:\s*fine/.test(q) ? { ...mm(q), matches: true, media: q } : mm(q)); }
-    }, [NUEVO, v === 'pctactil']);
+    }, [NUEVO, v === 'pctactil', FORJADO]);
     const aMenu = async () => { for (let i = 0; i < 120; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.__estado && window.__estado()) === 'menu') break; } };
     await p.goto(URL); await aMenu();
     await p.waitForFunction(() => window.__T && window.__T.H, null, { timeout: 90000 });
@@ -41,8 +41,9 @@ const TACTIL = { ipad: 1, movil: 1, pctactil: 1 };
     const L = await p.evaluate(() => { const c = document.getElementById('juego'); const r = c.getBoundingClientRect(); const v = window.__vista(); return { k: r.width / v.W, l: r.left, t: r.top, W: v.W, H: v.H, cw: v.cw, ch: v.ch }; });
     const tactil = !!TACTIL[v];
     const tap = async (x, y) => { if (tactil) await p.touchscreen.tap(L.l + x * L.k, L.t + y * L.k); else await p.mouse.click(L.l + x * L.k, L.t + y * L.k); };
+    await p.waitForFunction(() => window.__menuFilas && window.__menuFilas.continuar, null, { timeout: 60000 });
     { const cc = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); await tap(cc[0], cc[1]); }
-    for (let i = 0; i < 80; i++) { await p.waitForTimeout(400); const e = await p.evaluate(() => window.__estado()); if (e === 'juego') break; if (e === 'entreacto') await tap(L.W / 2, L.H / 2); }
+    for (let i = 0; i < 80; i++) { await p.waitForTimeout(400); const e = await p.evaluate(() => window.__estado()); if (e === 'juego') break; if (e === 'entreacto') await tap(L.W / 2, L.H / 2); if (e === 'cine') await p.keyboard.press('Escape'); if (e === 'menu' && i % 10 === 9) { const c = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); if (c) await tap(c[0], c[1]); } }
     await p.evaluate(() => window.__ir('a1_paramo')); await p.waitForTimeout(5000);
     // el cinturón lleno de a poco (4, 3, 2 y 1 en cada columna) y la furia a media
     await p.evaluate(() => {

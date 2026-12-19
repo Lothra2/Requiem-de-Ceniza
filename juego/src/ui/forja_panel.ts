@@ -4,7 +4,7 @@ import { textoMicro, Lienzo, PALETA as P, type C3 } from '../../../src/engine/go
 import { Taller, M, enOjiva, altoOjiva, bordeOjiva, gargola, doliente } from './forja_taller';
 
 /** La tecla de cada atajo (5 a 9, 0 y F7 a F10). */
-const teclaAtajo = (i: number) => (i < 5 ? `${i + 5}` : i === 5 ? '0' : `F${i + 1}`);
+export const teclaAtajo = (i: number) => (i < 5 ? `${i + 5}` : i === 5 ? '0' : `F${i + 1}`);
 // ------------------------------------------------------------------ tallas
 // (20 nov 2026, el HUD "con intención") Los orbes anclan las esquinas en casas más chicas, las esculturas se asoman
 // por detrás del riñón de cada casa (parte del cuerpo queda tapado por el arco) y el medio es una consola baja: placas
@@ -22,9 +22,9 @@ const COMPACTO: Talla = { hC: 56, R: 38, orbY: 50, arcoA: 53, hab: 40, rap: 22, 
   PL: 56, POZO: 54, RAP: 126, PAR: 72, ALTAR: 96, habY: 9, filaRap: 13, filaTec: 38, plY: 12, bandeja: [9, 54], pocY: 12, pipY: 44, pip: 3, nicho: [14, 36, 84] };
 export const consola = (t: Talla) => 2 * (t.PL + t.POZO + t.RAP + t.PAR) + t.ALTAR;
 export const nucleo = (t: Talla) => consola(t) + 4 * t.arcoA;
-const RHO = 1.1;
+export const RHO = 1.1;
 /** La doliente va un poco más grande que la gárgola (de pie y flaca se perdía). */
-const DOL = 1.15;
+export const DOL = 1.15;
 /** Lo más que se separa cada casa de la consola (pantallas muy anchas: más allá sigue un muro bajo). */
 const HOMBRO_MAX = 190;
 
@@ -36,12 +36,16 @@ export interface Geo {
   poc: [number, number][]; rapidos: [number, number][]; placas: { id: string; x: number; y: number }[]; rec: [number, number, number, number];
   xp: [number, number, number, number]; roseton: [number, number]; ojos: [number, number][]; llama: [number, number]; apex: number;
   garg: [number, number]; dol: [number, number]; /** El pie de la vela de la doliente y su alto entera. */ vela: [number, number]; velaH: number;
+  /** (HUD Rosetón) el rosetón de la Marca: radio de la piedra y del vidrio; el tramo de la cornisa donde la experiencia no corre. */
+  ros?: { R: number; Rv: number }; xpCorte?: [number, number];
 }
-export function geometria(Wa: number, Ha: number): Geo | null {
-  const t = Ha >= 620 && Wa >= nucleo(NORMAL) + 20 ? NORMAL : COMPACTO;
-  if (Wa < nucleo(t) + 8) return null;
+/** `ajuste` cambia la talla y `hfMin` pide más alto al lienzo del marco (el HUD Rosetón, roseton_panel.ts). */
+export function geometria(Wa: number, Ha: number, ajuste?: (t: Talla) => Talla, hfMin?: (t: Talla) => number): Geo | null {
+  const t0 = Ha >= 620 && Wa >= nucleo(NORMAL) + 20 ? NORMAL : COMPACTO;
+  if (Wa < nucleo(t0) + 8) return null;
+  const t = ajuste ? ajuste(t0) : t0;
   const apex = t.orbY + altoOjiva(t.arcoA, t.arcoA * RHO);
-  const HF = Math.ceil(Math.max(apex + 16 * t.f, t.hC + 6 * t.f + 92 * t.fs * DOL, t.hC + 6 * t.f + 84 * t.fs)) + 18, B = HF, yT = B - t.hC;
+  const HF = Math.max(hfMin ? Math.ceil(hfMin(t)) : 0, Math.ceil(Math.max(apex + 16 * t.f, t.hC + 6 * t.f + 92 * t.fs * DOL, t.hC + 6 * t.f + 84 * t.fs)) + 18), B = HF, yT = B - t.hC;
   const total = Math.min(Wa, nucleo(t) + 2 * HOMBRO_MAX), x0 = Math.floor((Wa - total) / 2), x1 = x0 + total;
   const casaV = x0, casaM = x1 - 2 * t.arcoA, conI = Math.floor((Wa - consola(t)) / 2), conD = conI + consola(t);
   const orbV: [number, number] = [casaV + t.arcoA, B - t.orbY], orbM: [number, number] = [casaM + t.arcoA, B - t.orbY];

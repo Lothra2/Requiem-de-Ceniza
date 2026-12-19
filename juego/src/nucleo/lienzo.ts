@@ -11,13 +11,22 @@ export let ZM = 1, MW = 960, MH = 540, RES = 1;
 export let ALTO_HUD = 96;
 export function fijarAltoHud(a: number) { ALTO_HUD = a; }
 /**
- * El HUD forjado (ui/hud_forja.ts), el de por omisión desde el 19 nov 2026. El campo opcional opciones.hud = 'clasico'
- * vuelve a la barra de siempre (Opciones, HUD). window.__hudNuevo (true o false) manda por encima, para las pruebas.
+ * El HUD de abajo. Desde el 18 dic 2026 el de por omisión es el Rosetón (la arcada en ruinas del concepto que eligió Rick:
+ * ui/roseton_panel.ts, que va sobre el mismo HUD forjado). El campo opcional opciones.hud elige: sin el campo (o 'forja',
+ * lo que guardaba antes elegir el de por omisión) el Rosetón; 'forjado' el forjado del 20 nov; 'clasico' la barra de
+ * siempre. window.__hudNuevo (true o false) manda por encima, para las pruebas, y window.__hudRosetonViejo = true vuelve
+ * al forjado con el Rosetón elegido.
  */
-let hudOpcion = true;
-try { hudOpcion = JSON.parse(localStorage.getItem('marca.opciones') ?? '{}').hud !== 'clasico'; } catch { /* nada */ }
-export function fijarHud(v: string | undefined) { hudOpcion = v !== 'clasico'; }
-export const hudForja = () => { const w = (window as unknown as { __hudNuevo?: boolean }).__hudNuevo; return w ?? hudOpcion; };
+export type ModoHud = 'roseton' | 'forjado' | 'clasico';
+const aModo = (v: unknown): ModoHud => (v === 'clasico' ? 'clasico' : v === 'forjado' ? 'forjado' : 'roseton');
+let hudModo: ModoHud = 'roseton';
+try { hudModo = aModo(JSON.parse(localStorage.getItem('marca.opciones') ?? '{}').hud); } catch { /* nada */ }
+export function fijarHud(v: string | undefined) { hudModo = aModo(v); }
+export const modoHud = () => hudModo;
+const hudOpcion = () => hudModo !== 'clasico';
+export const hudForja = () => { const w = (window as unknown as { __hudNuevo?: boolean }).__hudNuevo; return w ?? hudOpcion(); };
+/** El Rosetón (dentro del forjado): el de por omisión. */
+export const hudRoseton = () => hudForja() && hudModo === 'roseton' && !(window as unknown as { __hudRosetonViejo?: boolean }).__hudRosetonViejo;
 
 /** Área segura del teléfono (notch, isla, barra de inicio) en puntos de pantalla, leída de env(safe-area-inset-*). */
 export const SEGURO = { l: 0, r: 0, t: 0, b: 0 };

@@ -83,7 +83,7 @@ export function grietas(sem: number, r0: number, n: number, largo: number, adent
 }
 /** Deja solo las grietas que caen en piedra del marco (cx, cy: el centro en puntos del marco). `todo`: también en el hierro y el latón. */
 export function enPiedra(g: [number, number, number][], cx: number, cy: number, mat: Uint8Array, w: number, h: number, todo = false): [number, number, number][] {
-  return g.filter(([x, y]) => { const px = Math.round(cx) + x, py = Math.round(cy) + y; if (px < 0 || py < 0 || px >= w || py >= h) return false; const m = mat[py * w + px]; return todo ? m !== 0 && m !== M.HUECO : m === M.PIEDRA || m === M.TALLA; });
+  return g.filter(([x, y]) => { const px = Math.round(cx) + x, py = Math.round(cy) + y; if (px < 0 || py < 0 || px >= w || py >= h) return false; const m = mat[py * w + px]; return todo ? m !== 0 && m !== M.HUECO && !(m >= 7 && m <= 12) : m === M.PIEDRA || m === M.TALLA || m === M.RUINA || m === M.MUSGO; });
 }
 /** Pinta las grietas encendidas: luz sumada del color, hasta el orden `hasta`. (cx, cy): el centro en puntos del lienzo. */
 export function grietasLuz(g: [number, number, number][], cx: number, cy: number, D: number, rgbc: string, a: number, hasta = 1) {

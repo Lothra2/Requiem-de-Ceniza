@@ -13,7 +13,7 @@ import { fijarImagen, cineGL } from '../render/cine_gl';
 import { prefsRecoger } from '../juego/mundo';
 import { barrasVida } from '../render/barras_vida';
 import { PRUEBA, modoAnim, fijarModoAnim } from '../prueba';
-import { ctx, W, H, E, RES, ESCALA, SEGURO, vistaActual, fijarVista, hudForja, fijarHud, ajustar } from '../nucleo/lienzo';
+import { ctx, W, H, E, RES, ESCALA, SEGURO, vistaActual, fijarVista, fijarHud, ajustar, modoHud } from '../nucleo/lienzo';
 import { texto, T, TT, IDI, boton, dentro, envolver, TITULO, fijarIdioma, anotarToque, DEDO } from './comun';
 import { textoGotico, gotica, medirGotico } from './texto_gotico';
 import { cuadrosHeroe, cuadrosPiso, variantePiso, cuadrosRetrato, RETRATO_ALTO, objetoMeta, dibujar, dibujarTenido, cuadrosMonstruo } from '../motor/assets';
@@ -35,7 +35,9 @@ import { opcionesForja, precalentarOpciones, type ItemOpc } from './opciones_for
 import { menusViejos, pegar as pegarForja, zocalo, nicho, selloCaliente, dibujarPanel } from './forja_menu';
 export { reiniciarOpciones } from './opciones_forja';
 
-export interface Opciones { general: number; musica: number; efectos: number; horror: number; idioma: 0 | 1; brillo: number; vista?: number; temblor?: number; destellos?: 0 | 1; luz?: 0 | 1; recogerEquipo?: 0 | 1; /** el HUD: 'forja' (por omisión) o 'clasico' (la barra de siempre) */ hud?: 'forja' | 'clasico'; /** barras de vida sobre los enemigos (sin el campo: 'pelea') */ barras?: 'siempre' | 'pelea' | 'nunca'; /** volumen de la voz del héroe, 0 a 1 (0 sin voz; sin el campo 0,8) */ voz?: number; /** la imagen: 'cine' (la tubería de la tarjeta, render/cine_gl.ts) o, sin el campo, la clásica */ imagen?: 'clasica' | 'cine' }
+/** Las tres caras del HUD, en el orden de la fila de Opciones. */
+const HUDS = ['roseton', 'forjado', 'clasico'] as const;
+export interface Opciones { general: number; musica: number; efectos: number; horror: number; idioma: 0 | 1; brillo: number; vista?: number; temblor?: number; destellos?: 0 | 1; luz?: 0 | 1; recogerEquipo?: 0 | 1; /** el HUD: sin el campo (o 'forja') el Rosetón, 'forjado' el forjado del 20 nov, 'clasico' la barra de siempre */ hud?: 'forja' | 'forjado' | 'clasico'; /** barras de vida sobre los enemigos (sin el campo: 'pelea') */ barras?: 'siempre' | 'pelea' | 'nunca'; /** volumen de la voz del héroe, 0 a 1 (0 sin voz; sin el campo 0,8) */ voz?: number; /** la imagen: 'cine' (la tubería de la tarjeta, render/cine_gl.ts) o, sin el campo, la clásica */ imagen?: 'clasica' | 'cine' }
 export const opciones: Opciones = { general: 0.8, musica: 0.6, efectos: 0.8, horror: 0.8, idioma: 0, brillo: 1, temblor: 1, destellos: 0 };
 const fijarAcc = () => { acc.temblor = Math.max(0, Math.min(1, opciones.temblor ?? 1)); acc.destellos = opciones.destellos ? 0.3 : 1; lab.on = hayGPU && (opciones.luz ?? 1) === 1; fijarImagen(opciones.imagen); prefsRecoger.equipo = opciones.recogerEquipo === 1; barrasVida.modo = opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1; vozOpciones.vol = Math.max(0, Math.min(1, opciones.voz ?? 0.8)); };
 export function cargarOpciones() { try { Object.assign(opciones, JSON.parse(localStorage.getItem('marca.opciones') ?? '{}')); } catch { /* nada */ } fijarIdioma(opciones.idioma); aplicarVolumen(); fijarAcc(); }
@@ -735,7 +737,7 @@ function itemsOpciones(): ItemOpc[] {
       : llave('pantalla', 1, T('Pantalla', 'Screen'), [T('Ventana', 'Window'), T('Completa', 'Full')], () => (typeof document !== 'undefined' && document.fullscreenElement ? 1 : 0), (q) => { try { if (q === 0) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* nada */ } }),
     llave('idioma', 2, T('Idioma', 'Language'), ['Español', 'English'], () => (IDI ? 1 : 0), (q) => { opciones.idioma = q as 0 | 1; fijarIdioma(opciones.idioma); g(); }),
     llave('recoger', 2, T('Recoger equipo', 'Pick up gear'), [T('Con clic', 'On click'), T('Al pasar', 'Walk over')], () => (opciones.recogerEquipo === 1 ? 1 : 0), (q) => { opciones.recogerEquipo = q as 0 | 1; g(); }),
-    llave('hud', 3, 'HUD', [T('Forjado', 'Forged'), T('Clásico', 'Classic')], () => (hudForja() ? 0 : 1), (q) => { opciones.hud = q === 0 ? 'forja' : 'clasico'; fijarHud(opciones.hud); ajustar(); g(); }),
+    llave('hud', 3, 'HUD', [T('Rosetón', 'Rose window'), T('Forjado', 'Forged'), T('Clásico', 'Classic')], () => HUDS.indexOf(modoHud()), (q) => { if (q === 0) delete opciones.hud; else opciones.hud = HUDS[q] as 'forjado' | 'clasico'; fijarHud(opciones.hud); ajustar(); g(); }),
     llave('barras', 3, T('Barras de vida', 'Health bars'), [T('Siempre', 'Always'), T('En pelea', 'In combat'), T('Nunca', 'Never')], () => (opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1), (q) => { opciones.barras = (['siempre', 'pelea', 'nunca'] as const)[q]; g(); }),
     vara('temblor', 4, T('Temblor', 'Shake')),
     llave('destellos', 4, T('Destellos', 'Flashes'), [T('Normales', 'Normal'), T('Suaves', 'Soft')], () => (opciones.destellos ? 1 : 0), (q) => { opciones.destellos = q as 0 | 1; g(); }),
@@ -846,8 +848,8 @@ export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
   const ld = llave(T('Destellos', 'Flashes'), [T('Normales', 'Normal'), T('Suaves', 'Soft')], opciones.destellos ? 1 : 0, 'destellos');
   if (ld !== null) { opciones.destellos = ld as 0 | 1; guardarOpciones(); E.clicIzq = false; }
   // el HUD: el forjado (por omisión) o la barra de siempre
-  const lh = llave('HUD', [T('Forjado', 'Forged'), T('Clásico', 'Classic')], hudForja() ? 0 : 1, 'hud');
-  if (lh !== null) { opciones.hud = lh === 0 ? 'forja' : 'clasico'; fijarHud(opciones.hud); ajustar(); guardarOpciones(); E.clicIzq = false; }
+  const lh = llave('HUD', [T('Rosetón', 'Rose window'), T('Forjado', 'Forged'), T('Clásico', 'Classic')], HUDS.indexOf(modoHud()), 'hud');
+  if (lh !== null) { if (lh === 0) delete opciones.hud; else opciones.hud = HUDS[lh] as 'forjado' | 'clasico'; fijarHud(opciones.hud); ajustar(); guardarOpciones(); E.clicIzq = false; }
   // las barras de vida sobre los enemigos: siempre, solo en pelea (por omisión) o nunca
   const lb = llave(T('Barras de vida', 'Health bars'), [T('Siempre', 'Always'), T('En pelea', 'In combat'), T('Nunca', 'Never')], opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1, 'barras');
   if (lb !== null) { opciones.barras = (['siempre', 'pelea', 'nunca'] as const)[lb]; guardarOpciones(); E.clicIzq = false; }

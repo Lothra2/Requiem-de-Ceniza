@@ -8,7 +8,8 @@ async function entrar(vista, clase, nivel, URL = process.env.URL || 'http://127.
   const p = await c.newPage(); const errs = []; c.on('response', (r) => { if (r.status() >= 400) errs.push('HTTP ' + r.status() + ' ' + r.url()); }); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await p.addInitScript(() => { localStorage.setItem('marca.intro', '1'); });
   if (process.env.BANDERAS) await p.addInitScript((bs) => { for (const k of bs) window[k] = true; }, process.env.BANDERAS.split(',').filter(Boolean)); // (BANDERAS=__x,__y desde el arranque)
-  if (process.env.HUD === '0') await p.addInitScript(() => { window.__hudNuevo = false; }); // HUD=0: la barra de siempre (el forjado es el de por omisión)
+  if (process.env.HUD === '0') await p.addInitScript(() => { window.__hudNuevo = false; }); // HUD=0: la barra de siempre (el Rosetón es el de por omisión)
+  if (process.env.HUD === 'forjado') await p.addInitScript(() => { window.__hudRosetonViejo = true; }); // HUD=forjado: el forjado del 20 nov
   const aMenu = async () => { for (let i = 0; i < 80; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.__estado && window.__estado()) === 'menu') break; } };
   await p.goto(URL); await aMenu();
   await p.waitForFunction(() => window.__T && window.__T.H, null, { timeout: 60000 });
@@ -19,7 +20,7 @@ async function entrar(vista, clase, nivel, URL = process.env.URL || 'http://127.
   const tap = async (x, y) => { if (tactil) await p.touchscreen.tap(L.l + x * L.k, L.t + y * L.k); else await p.mouse.click(L.l + x * L.k, L.t + y * L.k); };
   // el menú de la portada: Continuar entra directo con el héroe guardado
   { let c = null; for (let i = 0; i < 100 && !c; i++) { c = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); if (!c) await p.waitForTimeout(200); } await tap(c[0], c[1]); }
-  for (let i = 0; i < 80; i++) { await p.waitForTimeout(400); const e = await p.evaluate(() => window.__estado()); if (e === 'juego') break; if (e === 'entreacto') await tap(L.W / 2, L.H / 2); }
+  for (let i = 0; i < 80; i++) { await p.waitForTimeout(400); const e = await p.evaluate(() => window.__estado()); if (e === 'juego') break; if (e === 'entreacto') await tap(L.W / 2, L.H / 2); if (e === 'cine') await p.keyboard.press('Escape'); if (e === 'menu' && i % 10 === 9) { const c = await p.evaluate(() => window.__menuFilas && window.__menuFilas.continuar); if (c) await tap(c[0], c[1]); } }
   return { b, p, L, tap, errs, tactil };
 }
 module.exports = { entrar };

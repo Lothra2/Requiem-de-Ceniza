@@ -10,7 +10,7 @@
 // reliquia de la clase va en su nicho sobre el cinturón (forja_reliquia.ts), la vida baja raja la piedra y el vidrio,
 // los estados van en el aro del orbe, el trago sube por el orbe, la racha sangra por la piedra, con un jefe cae ceniza
 // y con el héroe muerto el marco se apaga y la Marca no. Las esculturas no van: en el dedo cada punto cuenta.
-import { ctx, W, H, E, RES, SEGURO, ESCALA } from '../nucleo/lienzo';
+import { ctx, W, H, E, RES, SEGURO, ESCALA, hudRoseton } from '../nucleo/lienzo';
 import { rasterACanvas, icono } from './comun';
 import { ui, COLOR_POCION } from './juego_ui';
 import { textoPixel } from './letra_pixel';
@@ -19,9 +19,10 @@ import { msg, type Juego } from '../juego/mundo';
 import { cant, tiposCinturon } from '../juego/heroe';
 import { dibujarRoseton } from './sello_nivel';
 import { espacio, aumentar, cuadroOrbe, cuadroLiq, nuevoCuadroOrbes, frascoVacio, perla, filasColumna, siluetaNegra } from './hud_forja';
-import { pulsoHud, grietas, enPiedra, grietasLuz, grietasHondas, marcaFondo, marcaChispas, sangreRacha, cenizaJefe, estadosOrbe } from './forja_viva';
+import { pulsoHud, grietas, enPiedra, grietasLuz, grietasHondas, marcaFondo, marcaChispas, sangreRacha, cenizaJefe, estadosOrbe, velaMana } from './forja_viva';
 import { reliquiaClase, AYUDA_RELIQUIA } from './forja_reliquia';
-import { Taller, M, enOjiva, altoOjiva, bordeOjiva } from './forja_taller';
+import { Taller, M, enOjiva, altoOjiva, bordeOjiva, gargola, doliente, hash } from './forja_taller';
+import { Lienzo, PALETA as PAL } from '../../../src/engine/gotico/hud';
 
 const L = (pt: number) => pt / Math.max(0.1, ESCALA);
 export const telefono = () => Math.min(innerWidth, innerHeight) < 500;
@@ -58,15 +59,17 @@ export function disposicionForja(m: { l: number; r: number; t: number; b: number
 export type DispForja = ReturnType<typeof disposicionForja>;
 
 // ------------------------------------------------------------------ el marco del táctil, horneado por tamaño
-let marco: { clave: string; cv: HTMLCanvasElement; y0: number; mat: Uint8Array; w: number; h: number; fisV: [number, number, number][]; apagado: HTMLCanvasElement | null; rel: [number, number, number, number] } | null = null;
+let marco: { clave: string; cv: HTMLCanvasElement; y0: number; mat: Uint8Array; w: number; h: number; fisV: [number, number, number][]; apagado: HTMLCanvasElement | null; rel: [number, number, number, number]; ros: { cv: HTMLCanvasElement; x: number; y: number } | null; vela: [number, number, number] | null; ojos: [number, number][] } | null = null;
 function marcoDe(P: DispForja): typeof marco {
   const e = espacio(), k = RES / e.D, A = (v: number) => v * k;
-  const clave = `${e.Wa}x${e.Ha}:${Math.round(P.O)}:${Math.round(P.rA)}:${Math.round(P.cinturon[0])}`;
+  const ros = hudRoseton(), clave = `${e.Wa}x${e.Ha}:${Math.round(P.O)}:${Math.round(P.rA)}:${Math.round(P.cinturon[0])}${ros ? 'r' : ''}`;
   if (marco && marco.clave === clave) return marco;
-  const topLog = Math.min(P.orbV[1] - P.O / 2 - L(52), P.orbM[1] - P.rA - P.S / 2 - L(8));
+  (window as any).__hudTactilHornea = ((window as any).__hudTactilHornea ?? 0) + 1; // (cuántas veces se horneó el marco táctil: para las pruebas)
+  const topLog = Math.min(P.orbV[1] - P.O / 2 - L(ros ? 78 : 52), P.orbM[1] - P.rA - P.S / 2 - L(8), ros ? P.orbM[1] - P.O / 2 - L(70) : 1e9);
   const y0 = Math.max(0, Math.floor(A(topLog))), hF = e.Ha - y0, tl = new Taller(e.Wa, hF), B = hF;
   const X = (v: number) => A(v), Y = (v: number) => A(v) - y0;
   const R = A(P.O / 2), tel = P.tel;
+  if (ros) return marcoRoseton(P, e, clave, tl, y0, B, X, Y, A, R, tel);
   // las dos casas de los orbes
   for (const [lx, ly] of [P.orbV, P.orbM]) {
     const cx = X(lx), oy = Y(ly), a = R + A(L(14)), rho = a * 1.1;
@@ -108,10 +111,12 @@ function marcoDe(P: DispForja): typeof marco {
   { const [x, y, w, h] = P.xp; tl.caja(X(x) - 2, Y(y) - 2, A(w) + 4, A(h) + 4, M.LATON, 3, 1.5, { alto: 2 }); tl.caja(X(x), Y(y), A(w), A(h), M.HUECO, 4, 1, { hundido: true, alto: 2, modo: 'set' }); }
   const l = tl.hornear({ sombraMundo: 10 });
   const fisV = enPiedra(grietas(11, R + 2, 8, tel ? 14 : 18), X(P.orbV[0]), Y(P.orbV[1]), tl.mat, tl.w, tl.h, true);
-  marco = { clave, cv: aumentar(rasterACanvas(l.r), e.D), y0, mat: tl.mat, w: tl.w, h: tl.h, fisV, apagado: null, rel };
+  marco = { clave, cv: aumentar(rasterACanvas(l.r), e.D), y0, mat: tl.mat, w: tl.w, h: tl.h, fisV, apagado: null, rel, ros: null, vela: null, ojos: [] };
   return marco;
 }
 
+/** La escala del sello del nivel en el táctil (a puntos enteros del lienzo). */
+function escSello() { const obj = L(34) / 27, esc0 = [1, 1.5, 2, 2.5, 3].reduce((m, q) => (Math.abs(q - obj) < Math.abs(m - obj) ? q : m), 1); return Math.max(1, Math.round(esc0 * RES)) / RES; }
 /** El marco y los orbes, debajo de los botones. Pone los rectángulos del HUD (las casas no dejan nacer el joystick). */
 export function dibujarBaseForja(j: Juego, P: DispForja, t: number) {
   const e = espacio(), mc = marcoDe(P); if (!mc) return;
@@ -119,10 +124,12 @@ export function dibujarBaseForja(j: Juego, P: DispForja, t: number) {
   const h = j.heroe, d = h.d, V = pulsoHud(j, t), kV = V.kV, kM = V.kM, lat = V.lat, f8 = cuadroLiq(t), D = e.D;
   const dx = (x: number) => e.ox + x * D, dy = (y: number) => e.oy + (mc.y0 + y) * D;
   // el rosetón (la Marca) en la punta de la casa de la vida
-  const obj = L(34) / 27, esc0 = [1, 1.5, 2, 2.5, 3].reduce((m, q) => (Math.abs(q - obj) < Math.abs(m - obj) ? q : m), 1), esc = Math.max(1, Math.round(esc0 * RES)) / RES;
+  const esc = escSello();
   const mx = P.orbV[0], my = P.orbV[1] - P.O / 2 - L(22), Dm = Math.max(1, Math.round(esc * RES));
   const enDev = (fn: () => void) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; try { fn(); } finally { ctx.restore(); } };
   const marca = () => {
+    // (Rosetón) el vidrio de la brasa con su cruz, debajo del sello
+    if (mc.ros) { const rv = mc.ros; enDev(() => { ctx.globalAlpha = Math.max(0, Math.min(1, 0.42 + 0.58 * V.brasa)); ctx.drawImage(rv.cv, dx(rv.x), dy(rv.y)); ctx.globalAlpha = 1; }); }
     enDev(() => marcaFondo(Math.round(mx * RES), Math.round(my * RES), Dm, V, []));
     dibujarRoseton(d.nivel, V.kxp, mx, my, esc, j.t, true, V.brasa);
     enDev(() => marcaChispas(Math.round(mx * RES), Math.round(my * RES), Dm, V, true)); };
@@ -143,6 +150,9 @@ export function dibujarBaseForja(j: Juego, P: DispForja, t: number) {
     if (id === 'v' && kV < 0.3 && !h.muerto) { const q = (0.3 - kV) / 0.3, hasta = 0.3 + 0.7 * q; grietasHondas(mc.fisV, ccx, ccy, D, 0.5 + 0.5 * q, hasta); grietasLuz(mc.fisV, ccx, ccy, D, '255,40,24', 0.35 + 0.35 * q + 0.5 * lat, hasta); }
     estadosOrbe(j, ccx, ccy, R, D, id as 'v' | 'm', V);
   }
+  // (Rosetón, iPad) la vela de la doliente es el maná y los ojos de la gárgola arden con la vida baja
+  if (mc.vela) velaMana(dx(mc.vela[0]), dy(mc.vela[1]), D, mc.vela[2], V, false);
+  for (const [ox, oy] of mc.ojos) { const a = (0.45 + 0.15 * Math.sin(t * 2.3) + lat * 0.55 + V.jefe * 0.2) * (1 - V.muerto); if (a > 0.02) { ctx.fillStyle = `rgba(255,${Math.round(90 + 80 * (1 - lat))},40,${Math.min(1, a)})`; ctx.fillRect(dx(Math.floor(ox)), dy(Math.floor(oy)), D, D); } }
   // la sangre de la racha por la piedra (las casas, el muro y la bandeja)
   sangreRacha(j, mc.mat, mc.w, mc.h, mc.clave, 2, mc.w - 2, dx, dy, D, t);
   // la experiencia en la canaleta
@@ -189,4 +199,94 @@ export function pocionForja(j: Juego, i: number, r: Rect, apretado: boolean) {
   const px0 = x + Math.round((s - w0) / 2) * e.D, py = y + (s - pip - 3) * e.D;
   for (let k = 0; k < cap; k++) perla(px0 + k * sep * e.D, py, pip, e.D, k < n ? COLOR_POCION[o?.pocion ?? tipos[i]] : null);
   ctx.restore();
+}
+
+// ------------------------------------------------------------------ el Rosetón en el táctil (tercera vuelta, 18 dic 2026)
+// Lo mismo que el forjado táctil (las mismas medidas y toques), con la piedra en ruinas del concepto: los marcos de los
+// orbes con su remate en punta, el trébol de hierro y las púas; el rosetón de la Marca (vidrio de brasa con su cruz) en
+// la punta de la casa de la vida; la rueda de acción y la bandeja en piedra con musgo y hierro. En el iPad (no en el
+// teléfono, donde cada punto cuenta) la gárgola y la doliente con su vela se asoman detrás de los marcos.
+function marcoRoseton(P: DispForja, e: ReturnType<typeof espacio>, clave: string, tl: Taller, y0: number, B: number, X: (v: number) => number, Y: (v: number) => number, A: (v: number) => number, R: number, tel: boolean): typeof marco {
+  const fsE = A(L(1)) * 0.78, rS = Math.round(14.4 * escSello() * RES / e.D) + 10;
+  // la Marca: el centro del sello (lo mismo que dibujarBaseForja)
+  const mx = X(P.orbV[0]), my = Y(P.orbV[1] - P.O / 2 - L(22));
+  // las esculturas detrás de todo (solo el iPad)
+  let vela: [number, number, number] | null = null, ojos: [number, number][] = [];
+  if (!tel) {
+    const ga = gargola(fsE, 1), dl = doliente(fsE * 1.1, -1, true);
+    const gx = Math.round(X(P.orbV[0]) + R * 0.95 - ga.pie[0]), gy = Math.round(Y(P.orbV[1]) - R * 0.62 - ga.pie[1]);
+    const dx0 = Math.round(X(P.orbM[0]) - R * 0.78 - dl.pie[0]), dy0 = Math.round(Y(P.orbM[1]) - R * 0.62 - dl.pie[1]);
+    tl.pegar(ga.t, gx, gy, 4); tl.pegar(dl.t, dx0, dy0, 4);
+    ojos = ga.ojos.map(([a, b]) => [a + gx, b + gy] as [number, number]);
+    vela = [Math.round(dl.vela[0] + dx0), Math.round(dl.vela[1] + dy0), Math.max(4, Math.round(8 * fsE * 1.1))];
+  }
+  // las dos casas: el aro, el remate en punta con su trébol, los pilares y las púas en cruz
+  for (const [lx, ly] of [P.orbV, P.orbM]) {
+    const cx = X(lx), oy = Y(ly), a = R + A(L(9)), rho = a * 1.62, ys = oy - R * 0.45, ap = ys - altoOjiva(a, rho);
+    for (const s of [-1, 1]) { const px = cx + s * (R + A(L(10))), top = oy - R * 0.55;
+      tl.caja(px - 4, top, 8, B - top, M.RUINA, 3, 2, { alto: 3 }); tl.capsula(px, top, px, top - A(L(12)), 2.6, 0.6, M.RUINA, 5, 1); }
+    tl.forma(cx - a, ap, cx + a, oy, (x, y) => enOjiva(x, y, cx, ys, a, rho, oy), M.RUINA, 2, 3, { alto: 5 });
+    tl.forma(cx - a + 5, ap + 5, cx + a - 5, oy, (x, y) => enOjiva(x, y, cx, ys, a - 5, (a - 5) * 1.62, oy), M.HUECO, 2, 2, { hundido: true, alto: 3, modo: 'set' });
+    if (!tel) { const tc = (ys + ap) / 2 + 3, tr = Math.max(3, (a - 5) * 0.3); for (const [qx, qy] of [[0, -tr * 0.9], [-tr * 0.85, tr * 0.45], [tr * 0.85, tr * 0.45]]) tl.anillo(cx + qx, tc + qy, tr - 1.6, tr + 0.3, M.HIERRO, 4, 1.4); }
+    for (const [px, py] of bordeOjiva(cx, ys, a, rho, 8)) { if (py > ys - 10) continue; tl.capsula(px - 1, py, px - 3, py - 3, 1.4, 0.5, M.RUINA, 6, 1); tl.capsula(2 * cx - px + 1, py, 2 * cx - px + 3, py - 3, 1.4, 0.5, M.RUINA, 6, 1); }
+    tl.capsula(cx, ap + 2, cx, ap - A(L(10)), 2, 0.8, M.HIERRO, 7, 1);
+    tl.caja(cx - R - 6, oy, 2 * R + 12, B - oy, M.RUINA, 2, 3, { alto: 4, modo: 'set' });
+    tl.anillo(cx, oy, R + 1, R + 11, M.RUINA, 5, 4);
+    tl.anillo(cx, oy, R + 2, R + 8, M.HIERRO, 6, 3);
+    for (let q = 0; q < 10; q++) { const an = (q / 10) * Math.PI * 2 + 0.3; tl.elipsoide(cx + Math.cos(an) * (R + 5), oy + Math.sin(an) * (R + 5), 1.3, 1.3, 2, M.HIERRO, 9, 0); }
+    for (const an of [Math.PI, 0, Math.PI * 0.75, Math.PI * 0.25]) { const c = Math.cos(an), sn = Math.sin(an), r0 = R + 9, l = an === 0 || an === Math.PI ? A(L(11)) : A(L(7));
+      tl.capsula(cx + c * r0, oy + sn * r0, cx + c * (r0 + l), oy + sn * (r0 + l), 2.2, 0.4, M.HIERRO, 10, 1); }
+  }
+  // el rosetón de la Marca en la punta de la casa de la vida: rueda de piedra, plomo y vidrio de brasa
+  const Rr = rS, Rv = Rr - 4;
+  tl.anillo(mx, my, Rv - 1, Rr + 1, M.RUINA, 12, 5);
+  tl.anillo(mx, my, Rr - 3, Rr - 1.5, M.RUINA, 15, 1.2);
+  for (let k = 0; k < 12; k++) { const an = (k / 12) * Math.PI * 2 + Math.PI / 12; tl.elipsoide(mx + Math.cos(an) * (Rr + 1), my + Math.sin(an) * (Rr + 1), 1.8, 1.8, 2.2, M.RUINA, 14, 1); }
+  const vidrio = (x: number, y: number) => { const d = Math.hypot(x + 0.5 - mx, y + 0.5 - my); if (d > Rv) return 0; const an = Math.atan2(y + 0.5 - my, x + 0.5 - mx), fr = ((an / (Math.PI * 2)) * 8 + 8.5) % 1;
+    return Math.abs(fr - 0.5) * d * 0.78 < 0.55 || d > Rv - 1.1 ? 2 : 1; };
+  for (let y = Math.floor(my - Rv); y <= my + Rv; y++) for (let x = Math.floor(mx - Rv); x <= mx + Rv; x++) { const v = vidrio(x, y); if (v) tl.pon(x, y, v === 2 ? 9 : 6, v === 2 ? M.HIERRO : M.V_ROJO, 'set'); }
+  // el muro bajo de las esquinas
+  { const hM = A(L(tel ? 26 : 34)), xv = X(P.orbV[0]), xm = X(P.orbM[0]);
+    tl.caja(-4, B - hM, xv + 4, hM + 4, M.RUINA, 0, 3, { alto: 3 }); tl.caja(xm, B - hM, e.Wa - xm + 4, hM + 4, M.RUINA, 0, 3, { alto: 3 });
+    tl.sillares(0, B - hM + 4, xv, hM - 4, 11, 26, 3); tl.sillares(xm, B - hM + 4, e.Wa - xm, hM - 4, 11, 26, 5); }
+  // el cuarto de rosetón de la rueda: banda de piedra en ruinas con filetes de hierro y radios
+  { const cx = X(P.orbM[0]), cy = Y(P.orbM[1]), rA = A(P.rA), an = A(P.S) * 0.42, a0 = ((P.ang[0] - 8) * Math.PI) / 180, a1 = ((P.ang[4] + 9) * Math.PI) / 180;
+    const enBanda = (x: number, y: number, r0: number, r1: number) => { const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy); let a = Math.atan2(dy, dx); if (a < 0) a += Math.PI * 2; return d >= r0 && d <= r1 && a >= a0 && a <= a1; };
+    tl.forma(cx - rA - an, cy - rA - an, cx + rA + an, cy + an, (x, y) => enBanda(x, y, rA - an, rA + an), M.RUINA, 2, 3, { alto: 4 });
+    for (const q of [-an + 3, an - 3]) tl.forma(cx - rA - an, cy - rA - an, cx + rA + an, cy + an, (x, y) => enBanda(x, y, rA + q - 1, rA + q + 1), M.HIERRO, 6, 1, { alto: 1.5, modo: 'set' });
+    // las espinas de hierro sobre el canto de afuera de la banda
+    for (let k = 0; k <= 9; k++) { const am = a0 + ((a1 - a0) * (k + 0.5)) / 10, r0 = rA + an - 1; tl.capsula(cx + Math.cos(am) * r0, cy + Math.sin(am) * r0, cx + Math.cos(am) * (r0 + 5), cy + Math.sin(am) * (r0 + 5), 1.3, 0.3, M.HIERRO, 7, 1); }
+    for (let i = 0; i < 4; i++) { const am = (((P.ang[i] + P.ang[i + 1]) / 2) * Math.PI) / 180; tl.capsula(cx + Math.cos(am) * (R + 9), cy + Math.sin(am) * (R + 9), cx + Math.cos(am) * (rA - an + 2), cy + Math.sin(am) * (rA - an + 2), 2.4, 2, M.HIERRO, 3, 1.2); }
+    for (const a of P.ang) { const r = a === P.ang[0] ? A(P.G) / 2 + 3 : A(P.S) / 2 + 3, x = cx + Math.cos((a * Math.PI) / 180) * rA, y = cy + Math.sin((a * Math.PI) / 180) * rA; tl.anillo(x, y, r - 4, r + 1, M.HIERRO, 5, 2.4); }
+  }
+  // la bandeja del cinturón: piedra en ruinas con su jaula de hierro y una copa hundida por columna
+  { const [cx0, cy0, cw] = P.cinturon, x = X(cx0) - 8, y = Y(cy0) - 6, w = A(cw) + 16, h = B - y + 4, g = A(P.gap);
+    tl.caja(x - 10, y + 4, w + 20, h, M.RUINA, 0, 3, { alto: 3 });
+    tl.caja(x, y, w, h, M.HIERRO, 4, 2, { alto: 2.5 });
+    tl.caja(x + 3, y + 3, w - 6, h, M.HUECO, 6, 2, { hundido: true, alto: 4 });
+    for (let i = 0; i < 4; i++) { const px = X(cx0) + i * (A(P.P) + g); tl.caja(px - 1, Y(cy0) - 1, A(P.P) + 2, A(P.P) + 2, M.HIERRO, 3, 1, { alto: 1.5, modo: 'set' }); tl.caja(px, Y(cy0), A(P.P), A(P.P), M.HUECO, 4, 1, { hundido: true, alto: 3, modo: 'set' }); } }
+  const rel: [number, number, number, number] = [Math.round(X(P.reliquia[0])), Math.round(Y(P.reliquia[1])), Math.round(A(P.reliquia[2])), Math.round(A(P.reliquia[3]))];
+  { const [x, y, w, h] = rel;
+    tl.caja(x - 6, y - 5, w + 12, h + 14, M.RUINA, 1, 3, { alto: 3 });
+    // un arco de piedra sobre el nicho, con su punta
+    tl.forma(x + w / 2 - 12, y - 16, x + w / 2 + 12, y - 2, (px, py) => enOjiva(px, py, x + w / 2, y - 3, 12, 15, y - 2), M.RUINA, 2, 2, { alto: 3 });
+    tl.caja(x - 2, y - 2, w + 4, h + 4, M.HIERRO, 5, 1.5, { alto: 2 });
+    tl.caja(x, y, w, h, M.HUECO, 6, 2, { hundido: true, alto: 4, modo: 'set' }); }
+  { const [x, y, w, h] = P.xp; tl.caja(X(x) - 2, Y(y) - 2, A(w) + 4, A(h) + 4, M.HIERRO, 3, 1.5, { alto: 2 }); tl.caja(X(x), Y(y), A(w), A(h), M.HUECO, 4, 1, { hundido: true, alto: 2, modo: 'set' }); }
+  tl.romper(0, e.Wa, 17, 3, 16);
+  tl.musgo(43, tel ? 0.4 : 0.55);
+  const l = tl.hornear({ sombraMundo: 10 });
+  const fisV = enPiedra(grietas(11, R + 2, 8, tel ? 14 : 18), X(P.orbV[0]), Y(P.orbV[1]), tl.mat, tl.w, tl.h, true);
+  // la Marca encendida: el vidrio con luz detrás y la cruz de brasa, horneado aparte (se pega con la fuerza de la brasa)
+  const S = Math.ceil(2 * Rv + 3), ox = Math.floor(mx - Rv - 1), oyR = Math.floor(my - Rv - 1), lv = new Lienzo(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const X0 = x + ox, Y0 = y + oyR, v = vidrio(X0, Y0); if (!v) continue;
+    const dx = Math.abs(X0 + 0.5 - mx), dy = Math.abs(Y0 + 0.5 - my), d = Math.hypot(dx, dy) / Rv, eA = Math.min(dx, dy), F = PAL.fuego;
+    if (eA <= 1.6 + (d > 0.7 ? (d - 0.7) * 6 : 0)) { lv.px(x, y, F[Math.max(0, Math.min(F.length - 1, Math.round((0.95 - 0.35 * d) * (F.length - 1))))]); continue; }
+    if (v === 2) continue;
+    const k = 0.25 + 0.5 * (1 - d) + (hash(x >> 1, y >> 1, 7) - 0.5) * 0.2;
+    lv.px(x, y, F[Math.max(0, Math.min(F.length - 1, Math.round(k * (F.length - 2))))]);
+  }
+  marco = { clave, cv: aumentar(rasterACanvas(l.r), e.D), y0, mat: tl.mat, w: tl.w, h: tl.h, fisV, apagado: null, rel, ros: { cv: aumentar(rasterACanvas(lv.r), e.D), x: ox, y: oyR }, vela, ojos };
+  return marco;
 }

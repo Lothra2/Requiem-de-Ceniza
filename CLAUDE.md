@@ -7624,10 +7624,10 @@ la caravana del Páramo (es horneado). Láminas y medidas en `/tmp/requiem-prueb
   mirar el piso: con la entrada del centro junto al arroyo quedaban del otro lado y no se los veía ni se llegaba (en el juego el cuerpo queda
   donde cayó el héroe, siempre en el piso). Ahora la prueba los pone en piso a la vista, espera el proyectil hasta 1,5 s, mide el zombi al
   tirar, elige el punto del suelo y el del cuerpo fuera del HUD (`__tapadoHud` en la prueba), espera 900 ms desde «Tirar», cierra la mira, pone al héroe en un claro antes de la palanca (hacia el arroyo se paraba) y, si falla el cuerpo, imprime el estado. 8 corridas
-  seguidas al final: {T2100}.
+  seguidas al final: 8 de 8 todo ok, ningún toque chico (antes de cerrar la prueba del todo, 7 de 8 y 5 de 6: la palanca contra el arroyo y el cuerpo bajo el cinturón).
 - **Pasaron**: tsc, t500, t1001, t440, t450, t950 movil, ipad y pc (19 toques, ninguno chico), t1102 movil (32 y 7 toques de 44 pt o más),
   t3811 (todo ok, ningún toque chico), t3520 a t3570 en movil y pc (pasan las 12), t1200 movil, ipad y pc, t3830 y t3831 (0,12 cambios de
-  rumbo por segundo de media).
+  rumbo por segundo de media), t2100 ipad (todo ok, con la vista a pantalla entera) y t3810 movil e ipad.
 - **Flojo, dicho**:
   - Nada se tocó en un iPhone de verdad: Chromium con toques por CDP en la nube sin tarjeta. En un iPhone el pintor del B puede ir más
     lento: la puerta son 160 cuadros pintados.

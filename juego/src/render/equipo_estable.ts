@@ -14,9 +14,9 @@ import { cuadrosHeroe } from '../motor/assets';
 import { cuadrosDeFirma, deFirmaB, vivosLista, firmaVivosAhora, firmaActualAhora, pintandoAhora } from '../motor/pintor';
 import { cuadroNegro } from './heroe_cuadros';
 import { viejo3 } from '../ui/movil3';
+import { accsPuerta, puertaRapida } from '../motor/puerta_rapida';
 
 const D8 = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
-const PUERTA = ['quieto', 'caminar', 'correr'];
 const abiertas = new Set<string>();
 const W_ = () => globalThis as any;
 export const estable = { nuevo: 0, viejo: 0, diseno: 0, tal: 0, negro: 0 };
@@ -73,7 +73,7 @@ export function equipoEstable(j: Juego, fs: Cuadro[], acc: string, dir: string):
   const D = D8.includes(dir) ? dir : 's';
   // ¿ya se pasa a lo nuevo? recién cuando el reposo, el andar y la carrera están enteros en los 8 rumbos (lo que más se ve); desde
   // ahí no vuelve atrás, y lo que todavía no está de otra acción va con el reposo nuevo de ese mismo rumbo (el equipo no cambia)
-  if (firmaActualAhora() === firma && !abiertas.has(firma) && PUERTA.every((a) => D8.every((d) => ok(cuadrosDeFirma(firma, a, d))))) { abiertas.add(firma); if (abiertas.size > 8) abiertas.delete(abiertas.values().next().value!); W_().__puertaEstable = { firma, t: performance.now() / 1000 }; }
+  if (firmaActualAhora() === firma && !abiertas.has(firma) && accsPuerta().every((a) => D8.every((d) => ok(cuadrosDeFirma(firma, a, d))))) { abiertas.add(firma); if (abiertas.size > 8) abiertas.delete(abiertas.values().next().value!); W_().__puertaEstable = { firma, t: performance.now() / 1000 }; }
   if (abiertas.has(firma) && firmaActualAhora() === firma) {
     const nuevo = cuadrosDeFirma(firma, acc, D);
     if (ok(nuevo)) return sal(mismoRumbo(firma, acc, fs[0], D) && !cuadroNegro(fs[0]) ? fs : nuevo, 'nuevo');
@@ -89,3 +89,16 @@ export function equipoEstable(j: Juego, fs: Cuadro[], acc: string, dir: string):
   return sal(fs, 'tal');
 }
 (globalThis as any).__equipoEstable = estable;
+
+/**
+ * (tanda 4) Cuánto le falta a la puerta del equipo que se está pintando: de 0 a 1 mientras se ve el equipo anterior esperándolo, null si
+ * no hay nada que esperar (ya se ve lo nuevo, o nada se pinta). main.ts lo dice en «Forjando tu equipo». `__puertaLentaVieja` lo de antes.
+ */
+export function avancePuerta(j: Juego): number | null {
+  const firma = (j as any).firma as string | undefined;
+  if (!firma || firma === 'base' || !puertaRapida() || W_().__pintorBMuerto || j.heroe.muerto) return null;
+  if (firmaVivosAhora() === firma || abiertas.has(firma) || firmaActualAhora() !== firma || !pintandoAhora()) return null;
+  const as = accsPuerta(); let n = 0;
+  for (const a of as) for (const d of D8) if (ok(cuadrosDeFirma(firma, a, d))) n++;
+  return n / (as.length * D8.length);
+}

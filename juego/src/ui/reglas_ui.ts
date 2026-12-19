@@ -86,15 +86,22 @@ export function fraccionAguante(j: Juego): { k: number; agotado: boolean } { if 
 
 // ------------------------------------------------------------------ cambio de arma
 /** Las pestañas I y II encima de la casilla del arma (en el inventario). */
-export function pestanasArmas(j: Juego, x: number, y: number, w: number) {
+export function pestanasArmas(j: Juego, x: number, y: number, w: number, grandes = false) {
   if (sinArmas2()) return;
-  const d = j.heroe.d, act = juegoActivo(d), pw = Math.floor(w / 2) - 1;
+  const d = j.heroe.d, act = juegoActivo(d);
+  // (tanda 4: en la vista del equipo del táctil cada pestaña mide 44 pt: van más arriba, sobre el arma y la cabeza)
+  const lado = grandes ? Math.ceil(dedoLocal()) : 0, pw = grandes ? lado : Math.floor(w / 2) - 1, ph = grandes ? lado : 13;
+  const rs: number[][] = [];
+  // (en grande, una franja oscura tapa el título del panel y su X, que en esta vista no cierra nada)
+  if (grandes) { ctx.fillStyle = '#0c0907'; ctx.fillRect(x - 16, y - ph - 6, 340, ph + 4); ctx.fillStyle = '#5e4a30'; ctx.fillRect(x - 16, y - 3, 340, 1); }
   for (const i of [0, 1] as const) {
-    const px = x + i * (pw + 2), py = y - 15, es = act === i, enc = dentro(px, py, pw, 13);
-    ctx.fillStyle = es ? '#5a3c1c' : enc ? '#2e2216' : '#160f0a'; ctx.fillRect(px, py, pw, 13);
-    ctx.strokeStyle = es ? '#e8b860' : '#5e4a30'; ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, 12);
-    texto(i ? 'II' : 'I', px + pw / 2, py + 10, { alin: 'center', tam: 10, color: es ? '#ffe0a0' : '#9a8a70' });
-    if (enc) { ui.sobreUI = true; if (!ui.mano) texto(T('Juego de armas (W)', 'Weapon set (W)'), px + pw / 2, py - 4, { alin: 'center', tam: 10, color: '#fff' }); if (E.clicIzq) { E.clicIzq = false; if (!es) cambiarArmas(j); } }
+    const px = x + i * (pw + 2), py = y - ph - 2, es = act === i, enc = dentro(px, py, pw, ph);
+    rs.push([px, py, pw, ph]);
+    ctx.fillStyle = es ? '#5a3c1c' : enc ? '#2e2216' : '#160f0a'; ctx.fillRect(px, py, pw, ph);
+    ctx.strokeStyle = es ? '#e8b860' : '#5e4a30'; ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+    texto(i ? 'II' : 'I', px + pw / 2, py + (grandes ? ph / 2 + 6 : 10), { alin: 'center', tam: grandes ? 16 : 10, color: es ? '#ffe0a0' : '#9a8a70' });
+    if (grandes) { const m = ctx.getTransform(), cr = ctx.canvas.getBoundingClientRect(), k = cr.width / ctx.canvas.width; ((window as any).__pestanasArmasCss ??= [])[i] = [cr.left + (m.e + px * m.a) * k, cr.top + (m.f + py * m.d) * k, pw * m.a * k, ph * m.d * k]; }
+    if (enc) { ui.sobreUI = true; if (!ui.mano && !grandes) texto(T('Juego de armas (W)', 'Weapon set (W)'), px + pw / 2, py - 4, { alin: 'center', tam: 10, color: '#fff' }); if (E.clicIzq) { E.clicIzq = false; if (!es) cambiarArmas(j); } }
   }
 }
 /** El dibujo del botón del táctil (las dos cifras, la activa encendida). */

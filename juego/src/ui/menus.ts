@@ -6,7 +6,8 @@ import { sinExtremo } from '../juego/cadaveres';
 import { cuadrosDeFirma, retratoVivo, retratoB, RETRATO_K } from '../motor/pintor';
 import { equipoVisual, equipoDibujo, firmaVisual, cuerpoDe } from '../juego/heroe';
 import { abrirExportar, abrirImportar, abrirCopias } from './traslado';
-import { renglonMenu } from '../nucleo/instalar';
+import { renglonMenu, abrirInstalar, instalada } from '../nucleo/instalar';
+import { viejo4 } from './movil4';
 import { acc } from '../nucleo/accesible';
 import { lab, hayGPU } from '../render/luz_gpu';
 import { fijarImagen, cineGL } from '../render/cine_gl';
@@ -728,7 +729,7 @@ function itemsOpciones(): ItemOpc[] {
   const vara = (id: keyof Opciones, sec: number, nom: string): ItemOpc => ({ id: id as string, sec, nom, tipo: 'vara', ayuda: '', val: () => (opciones[id] as number | undefined) ?? (id === 'voz' ? 0.8 : 0), fijar: (v) => { (opciones as any)[id] = v; aplicarVolumen(); g(); } });
   const llave = (id: string, sec: number, nom: string, ops: string[], val: () => number, fijar: (q: number) => void, no?: (q: number) => boolean): ItemOpc => ({ id, sec, nom, tipo: 'llave', ops, ayuda: '', val, fijar, no });
   const MODOS = ['actual', 'a', 'b'] as const;
-  const its: ItemOpc[] = [
+  const its: (ItemOpc | null)[] = [
     vara('general', 0, T('General', 'Master')), vara('musica', 0, T('Música', 'Music')), vara('efectos', 0, T('Efectos', 'Effects')),
     vara('horror', 0, T('Horror', 'Horror')), vara('voz', 0, T('Voz del héroe', 'Hero voice')),
     vara('brillo', 1, T('Brillo', 'Brightness')),
@@ -737,7 +738,7 @@ function itemsOpciones(): ItemOpc[] {
     llave('imagen', 1, T('Imagen', 'Image'), [T('Clásica', 'Classic'), cineGL.soportado ? T('Cine', 'Cinema') : sinTaller() ? T('No disponible', 'Unavailable') : T('Sin WebGL2', 'No WebGL2')], () => (cineGL.on ? 1 : 0), (q) => { opciones.imagen = q === 1 ? 'cine' : 'clasica'; cineGL.porUrl = null; cineGL.apagadaPorLenta = false; g(); }, (q) => q === 1 && !cineGL.soportado),
     (PRUEBA || import.meta.env.DEV) && !sinTaller()
       ? llave('movimiento', 1, T('Movimiento', 'Movement'), [T('Actual', 'Current'), 'A', 'B'], () => MODOS.indexOf(modoAnim()), (q) => { fijarModoAnim(MODOS[q]); try { (window as any).__guardarYa?.(); } catch { /* nada */ } setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('modo'); location.replace(u.toString()); }, 150); })
-      : llave('pantalla', 1, T('Pantalla', 'Screen'), [T('Ventana', 'Window'), T('Completa', 'Full')], () => (typeof document !== 'undefined' && document.fullscreenElement ? 1 : 0), (q) => { try { if (q === 0) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* nada */ } }),
+      : filaPantalla(llave),
     llave('idioma', 2, T('Idioma', 'Language'), ['Español', 'English'], () => (IDI ? 1 : 0), (q) => { opciones.idioma = q as 0 | 1; fijarIdioma(opciones.idioma); g(); }),
     llave('recoger', 2, T('Recoger equipo', 'Pick up gear'), [sinTaller() && E.tactil ? T('Al tocarlo', 'On tap') : T('Con clic', 'On click'), T('Al pasar', 'Walk over')], () => (opciones.recogerEquipo === 1 ? 1 : 0), (q) => { opciones.recogerEquipo = q as 0 | 1; g(); }),
     llave('hud', 3, sinTaller() ? T('Panel', 'HUD') : 'HUD', [T('Rosetón', 'Rose window'), T('Forjado', 'Forged'), T('Clásico', 'Classic')], () => HUDS.indexOf(modoHud()), (q) => { if (q === 0) delete opciones.hud; else opciones.hud = HUDS[q] as 'forjado' | 'clasico'; fijarHud(opciones.hud); ajustar(); g(); }),
@@ -746,8 +747,30 @@ function itemsOpciones(): ItemOpc[] {
     llave('destellos', 4, T('Destellos', 'Flashes'), [T('Normales', 'Normal'), T('Suaves', 'Soft')], () => (opciones.destellos ? 1 : 0), (q) => { opciones.destellos = q as 0 | 1; g(); }),
     { id: 'partida', sec: 5, nom: T('Guardado', 'Save file'), tipo: 'accion', ops: [T('Sacar', 'Export'), T('Traer', 'Import'), T('Copias', 'Backups')], ayuda: '', val: () => 0, fijar: (q) => { if (q === 0) void abrirExportar(IDI === 1); else if (q === 1) abrirImportar(IDI === 1); else abrirCopias(IDI === 1); } },
   ];
-  return its;
+  return its.filter((x): x is ItemOpc => !!x);
 }
+/**
+ * (tanda 4 de la revisión de Fable) Pantalla (Ventana, Completa) salía en el iPhone, donde Safari no tiene pantalla completa: tocarla no
+ * hacía nada. Ahora, donde el navegador no la tiene, la fila lleva a lo que sí sirve: agregar el juego a la pantalla de inicio (abre el
+ * panel de instalar, con los pasos de Safari), y ya instalado no sale (la app ya va a pantalla entera). `__pantallaCompletaVieja` lo de antes.
+ */
+function soportaCompleta(): boolean {
+  if (typeof document === 'undefined') return false;
+  const de = document.documentElement as any;
+  return !!(document.fullscreenEnabled || (document as any).webkitFullscreenEnabled) && !!(de.requestFullscreen || de.webkitRequestFullscreen);
+}
+function pedirCompleta(q: number) {
+  const d = document as any, de = document.documentElement as any;
+  try { if (q === 0) (d.exitFullscreen ?? d.webkitExitFullscreen)?.call(d); else (de.requestFullscreen ?? de.webkitRequestFullscreen)?.call(de); } catch { /* nada */ }
+}
+function filaPantalla(llave: (id: string, sec: number, nom: string, ops: string[], val: () => number, fijar: (q: number) => void) => ItemOpc): ItemOpc | null {
+  const completa = () => (typeof document !== 'undefined' && (document.fullscreenElement || (document as any).webkitFullscreenElement) ? 1 : 0);
+  const sin = W_.__pantallaSinCompleta === true || !soportaCompleta();
+  if (viejo4('__pantallaCompletaVieja') || !sin || !E.tactil) return llave('pantalla', 1, T('Pantalla', 'Screen'), [T('Ventana', 'Window'), T('Completa', 'Full')], completa, pedirCompleta);
+  if (instalada()) return null;
+  return { id: 'pantalla_inicio', sec: 1, nom: T('Pantalla completa', 'Full screen'), tipo: 'accion', ops: [T('Agregar a inicio', 'Add to Home')], ayuda: '', val: () => 0, fijar: () => abrirInstalar(IDI === 1) };
+}
+const W_ = globalThis as any;
 const fondoOpciones = () => { const pt = dibujarPortada(performance.now() / 1000, { sinTitulo: true }); if (!pt) { fondoVigilia(performance.now() / 1000, W / 2, H * 0.62, 320); } return true; };
 /** Hornea el tablero de Opciones mientras la portada está quieta (así al abrir no hay tirón). */
 export function precalentarMenus() { if (!(window as any).__menusViejos) precalentarOpciones(itemsOpciones()); }

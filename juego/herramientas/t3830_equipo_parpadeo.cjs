@@ -9,7 +9,7 @@ const { entrar } = require('./comun_pruebas.cjs');
 const fs = require('fs');
 const ET = process.argv[2] || 'x', VISTA = process.argv[3] || 'pc', CLASE = process.argv[4] || 'templario';
 const SEG = +(process.env.SEG || 45), ESPERA_A = +(process.env.ESPERA_A || 240);
-const OUT = `/tmp/requiem-pruebas/movil3/equipo_${ET}_${VISTA}`;
+const DIRB = process.env.DIR || '/tmp/requiem-pruebas/movil3', OUT = `${DIRB}/equipo_${ET}_${VISTA}`;
 const A = { cabeza: 'yelmo_centinela_dormido', torso: 'coraza_herrero_ciego', izq: 'cometa_cruzado_nino', arma: 'media_luna_guia' };
 const B = { cabeza: 'corona_ascua_viva', torso: 'mortaja_ultimo_rey', izq: 'amanecer_santa_oria', arma: 'lapida' };
 const C = { cabeza: 'yelmo_centinela_dormido', torso: 'mortaja_ultimo_rey', izq: 'cometa_cruzado_nino', arma: 'lapida' };
@@ -39,12 +39,12 @@ const C = { cabeza: 'yelmo_centinela_dormido', torso: 'mortaja_ultimo_rey', izq:
     else { const b = a + 1.3; m.x = h.x + Math.cos(b) * 1.2; m.y = h.y + Math.sin(b) * 1.2; if (h.acc !== 'atacar') M.usarHabilidad(j, 'ataque', m.x, m.y, m, false); } }, s); };
   const firmaA = await p.evaluate(() => window.__juego().firma);
   await p.evaluate(() => { window.__estableLog = []; window.__t0Equipo = performance.now() / 1000; });
-  const t0 = Date.now(); let paso = 0, foto = 0; const firmas = { A: firmaA };
+  const t0 = Date.now(); let paso = 0, foto = 0, tB2 = 0; const firmas = { A: firmaA };
   while (true) {
     const s = (Date.now() - t0) / 1000;
     if (paso === 0) { await poner(B); paso = 1; }
     if (paso === 1 && s >= 2.5) { firmas.B = await p.evaluate(() => window.__juego().firma); await poner(C); paso = 2; }
-    if (paso === 2 && s >= 5) { firmas.C = await p.evaluate(() => window.__juego().firma); await poner(B); paso = 3; }
+    if (paso === 2 && s >= 5) { firmas.C = await p.evaluate(() => window.__juego().firma); await poner(B); paso = 3; tB2 = await p.evaluate(() => performance.now() / 1000 - window.__t0Equipo); }
     await mover(s);
     if (s >= foto * 1.5 && foto < 30) { const r = await p.evaluate(() => { const h = window.__juego().heroe; return window.__aPant(h.x, h.y); }); const k = VISTA === 'movil' ? 1 : 1; await p.screenshot({ path: `${OUT}/t${String(foto).padStart(2, '0')}.png`, clip: { x: Math.max(0, r[0] - 70), y: Math.max(0, r[1] - 190), width: 140, height: 220 } }); foto++; }
     if (s > SEG) break;
@@ -59,12 +59,14 @@ const C = { cabeza: 'yelmo_centinela_dormido', torso: 'mortaja_ultimo_rey', izq:
     if (i && L[i][1] !== L[i - 1][1]) { cambios++; hist.push([L[i][0], L[i - 1][1], L[i][1]]); }
   }
   for (let i = 2; i < hist.length; i++) if (hist[i][2] === hist[i - 1][1] && hist[i][0] - hist[i - 2][0] < 1) idas++;
+  // (tanda 4) cuánto tardó en verse lo nuevo desde que se puso el último equipo (B a los 5 s)
+  const iNuevo = L.findIndex((x) => x[1] === firmas.B && x[0] >= tB2), nuevoVisto = iNuevo < 0 ? null : +(L[iNuevo][0] - tB2).toFixed(1);
   const dur = L.length ? L[L.length - 1][0] - L[0][0] : 1;
   const nom = (f) => Object.entries(firmas).find(([, v]) => v === f)?.[0] ?? (f === 'base' ? 'diseño' : f === '?' ? '?' : 'otra');
-  const res = { vista: VISTA, clase: CLASE, banderas: process.env.BANDERAS || '', aListo, cuadros: L.length, segundos: +dur.toFixed(1), cambios, cambiosPorSeg: +(cambios / dur).toFixed(2), idasYVueltas: idas, negros, desconocidos,
+  const res = { vista: VISTA, clase: CLASE, banderas: process.env.BANDERAS || '', aListo, nuevoVisto, cuadros: L.length, segundos: +dur.toFixed(1), cambios, cambiosPorSeg: +(cambios / dur).toFixed(2), idasYVueltas: idas, negros, desconocidos,
     porFirma: L.reduce((o, x) => { const n = nom(x[1]); o[n] = (o[n] ?? 0) + 1; return o; }, {}), est: r.est, progresoFinal: r.prog, heroeNegro: r.negro,
     primerosCambios: hist.slice(0, 40).map(([t, a, b]) => [t, nom(a), nom(b)]), errores: errs.slice(0, 5) };
-  fs.writeFileSync(`/tmp/requiem-pruebas/movil3/equipo_${ET}_${VISTA}.json`, JSON.stringify({ ...res, log: L.map((x) => [x[0], nom(x[1]), x[2], x[3], x[4]]) }));
+  fs.writeFileSync(`${DIRB}/equipo_${ET}_${VISTA}.json`, JSON.stringify({ ...res, log: L.map((x) => [x[0], nom(x[1]), x[2], x[3], x[4]]) }));
   console.log(JSON.stringify(res, null, 1));
   await b.close();
 })();

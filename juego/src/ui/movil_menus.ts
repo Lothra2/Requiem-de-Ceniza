@@ -8,6 +8,7 @@
 //  - `__etiquetasMapaViejas`: las etiquetas del mapa sin apartarse de los signos;
 //  - `__libroMovilViejo`: la guarda y el índice del libro como antes.
 import { esTelefono } from './movil_pelea';
+import { viejo4 } from './movil4';
 
 const G = globalThis as any;
 export const movil2Viejo = () => !!G.__movil2Viejo;
@@ -19,7 +20,8 @@ export const tactilFino = () => typeof matchMedia === 'function' && matchMedia('
 export const mapaSinHud = () => tactilFino() && !bandera('__mapaHudViejo');
 /** ¿Las etiquetas del mapa se apartan también de los signos de la gente, del héroe y del portal? (en todo aparato) */
 export const etiquetasMapaNuevas = () => !bandera('__etiquetasMapaViejas');
-/** ¿El inventario, la tienda y el baúl van a pantalla entera? (solo el teléfono) */
-export const menusMovil = () => esTelefono() && !bandera('__menusMovilViejo');
+/** ¿El inventario, la tienda y el baúl van a pantalla entera? (el teléfono; desde la tanda 4 también el iPad, donde las casillas del
+ *  panel de siempre medían 34,8 pt: a pantalla entera miden 44 o más. `__inventarioIpadViejo` deja el iPad como antes) */
+export const menusMovil = () => (esTelefono() || (tactilFino() && !viejo4('__inventarioIpadViejo'))) && !bandera('__menusMovilViejo');
 /** ¿La guarda y el índice del libro con los arreglos del teléfono? (en todo aparato: en el PC no cambia nada que se vea) */
 export const libroMovil = () => !bandera('__libroMovilViejo');

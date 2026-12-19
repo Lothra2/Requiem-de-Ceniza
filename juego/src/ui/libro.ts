@@ -6,6 +6,7 @@
 // vez y se guardan; solo se repinta la que tiene algo vivo) y con el libro cerrado no cuesta nada.
 // Los datos: mundo/libro_hilos.ts (piezas), mundo/libro_cierres.ts (lo escrito nuevo), juego/libro.ts (qué tiene el héroe).
 import { libroMovil } from './movil_menus';
+import { viejo4 } from './movil4';
 import { ctx, E, W, H, ESCALA, lienzo, baseLienzo, pulso } from '../nucleo/lienzo';
 import { IDI } from './comun';
 import { textoPixel } from './letra_pixel';
@@ -77,6 +78,7 @@ const est = {
   quema: null as null | { pid: string; t0: number }, humo: [] as { x: number; y: number; vx: number; vy: number; t: number }[],
   ultimaVista: 0, sinMarcar: false, pluma: null as null | { x: number; y: number; lado: number },
   latidoT: 0, d: null as DatosHeroe | null, reloj: 0, volviendo: false,
+  guardaResto: '', // (tanda 4) lo que escribió Odrán y no entró en la guarda: sigue en la primera hoja
   cajasGuarda: null as null | { cajas: { s: string; x: number; y: number; w: number; h: number }[]; marco: [number, number, number, number] },
 };
 /** Para las pruebas: el estado del libro. */
@@ -101,6 +103,13 @@ function armar(d: DatosHeroe, g: Geo) {
   const nueva = () => { hojas.push(hoja); hoja = { ops: [], clics: [], claves: [] }; y = MT; };
   const cabe = (h: number) => y + h <= MT + alto;
   const X = () => x0(hojas.length);
+  // ------ (tanda 4) lo que escribió Odrán y no entró en la guarda sigue acá, arriba del índice
+  asegurarTapa(g);
+  if (est.guardaResto && !viejo4('__guardaCortaVieja')) {
+    for (const l of cortarMano('… ' + est.guardaResto, tw)) { if (!cabe(LH + 30)) nueva(); hoja.ops.push({ k: 'texto', x: X(), y, s: l, tinta: 'tinta', i0: 0 }); y += LH; }
+    y += 2;
+    hoja.ops.push({ k: 'raya', x: X(), y, w: tw, tipo: 'flor' }); y += 12;
+  }
   // ------ el índice (hoja 0, y las que siga si no entra)
   {
     const F = g.fila;
@@ -456,6 +465,17 @@ function asegurarTapa(g: Geo) {
   { let ls: string[] = [];
     if (nuevo) ls = caben(y) ?? [];
     else { let n = frases.length; for (; n > 0; n--) { ls = cortarMano(frases.slice(0, n).join(' ').trim(), tw); if (y + ls.length * LH <= limite) break; } }
+    // (tanda 4: lo que no entra en la guarda no se pierde: sigue en la primera hoja, antes del índice (armar). `__guardaCortaVieja` lo de antes)
+    est.guardaResto = '';
+    if (nuevo && !viejo4('__guardaCortaVieja')) {
+      let n = 0; for (let k = frases.length; k > 0; k--) { const l2 = cortarMano(frases.slice(0, k).join(' ').trim(), tw); if (ls.length && l2.join(' ') === ls.join(' ')) { n = k; break; } }
+      if (!ls.length) n = 0;
+      if (n < frases.length) {
+        est.guardaResto = frases.slice(n).join(' ').trim();
+        // la marca de que sigue: «…» al final de lo escrito (o sola, si no entró nada)
+        if (ls.length && anchoMano(ls[ls.length - 1] + ' …') <= tw) ls[ls.length - 1] += ' …'; else if (y + (ls.length + 1) * LH <= limite) ls.push('…');
+      }
+    }
     for (const l of ls) { mano(l, ex + 10, y, { semilla: 11 }); y += LH; } }
   const fi = L2(PORTADA.firma); mano(fi, ex + ew - 10 - anchoMano(fi), ey + eh - 20, { tinta: 'rubrica', semilla: 5 });
   est.cajasGuarda = { cajas, marco: [ex + m, ey + m, ew - 2 * m, eh - 2 * m] };

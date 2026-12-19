@@ -8,8 +8,11 @@ import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
 import { partidaEnEnlace } from './ui/traslado';
 import { registrar as registrarInstalacion, abrirInstalar } from './nucleo/instalar';
+import { avancePuerta } from './render/equipo_estable';
+import { viejo4 } from './ui/movil4';
+import { puertaRapida } from './motor/puerta_rapida';
 import { teclasRegistro, panelRegistro } from './ui/registro';
-import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
+import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, pasoVista, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
 import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, precargar, marcarCuadro } from './motor/assets';
 import * as Assets from './motor/assets';
 import { memoriaJusta, topeImagenes } from './motor/memoria_tactil';
@@ -47,6 +50,7 @@ import { empezarCarga, pantallaViaje, precargarViaje } from './ui/carga';
 import { arrancarPasoMenu, dibujarPasoMenu, pasoMenuTapa } from './ui/paso_menu';
 import { estadoPueblo, cajasPueblo } from './juego/pueblo_vivo';
 import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
+import { rectsMapa } from './ui/juego_ui';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
 import { panoramicaActiva, dibujarMundo, dibujarLetrerosSalida, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
 import { vinetaSangre, dibujarPresentacion, dibujarCaida, DUR_PRESENTA } from './ui/horror';
@@ -371,10 +375,15 @@ function enSitio(jj: Juego, lado: 'izq' | 'der', x: number, y: number, obj: Mons
 /** Arrastrar y soltar: dónde se agarró lo que está en la mano (si el botón sigue apretado). */
 let toqueMano: { x: number; y: number; t: number; dif: boolean; lev: boolean; mov: boolean } | null = null;
 let arrastre: { x: number; y: number } | null = null;
+/** (pruebas, tanda 4) qué blancos hay en un punto del lienzo: tipo, etiqueta y profundidad */
+(window as any).__picksEn = (x: number, y: number) => picks.filter((p) => x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1).map((p) => [p.tipo, (p.ref as any)?.tag ?? (p.ref as any)?.def?.id ?? (p.ref as any)?.id ?? '', +p.prof.toFixed(2)]);
 function encimaDe(): Pick | null {
   let best: Pick | null = null;
   // las etiquetas del botín ganan: si el nombre está a la vista, el clic es para recogerlo (antes un monstruo detrás se lo robaba)
-  const prio = (p: Pick) => (p.tipo === 'suelo' ? 5 : p.tipo === 'monstruo' ? 4 : p.tipo === 'npc' ? 3 : p.tipo === 'portal' ? 2.5 : p.tipo === 'objeto' ? 2 : 1);
+  // (tanda 4: el cuerpo del héroe gana a los otros objetos: caído junto a la piedra de viaje, tocarlo abría la piedra; t2100 lo vio.
+  //  `__cuerpoPrioViejo` lo de antes)
+  const cuerpo4 = !viejo4('__cuerpoPrioViejo');
+  const prio = (p: Pick) => (p.tipo === 'suelo' ? 5 : p.tipo === 'monstruo' ? 4 : p.tipo === 'npc' ? 3 : p.tipo === 'portal' ? 2.5 : p.tipo === 'objeto' ? (cuerpo4 && (p.ref as ObjZ)?.tag === 'cadaver' ? 2.4 : 2) : 1);
   // (dos PNJ encimados, el que camina pasando delante del que trabaja: gana aquel cuyo cuerpo queda más cerca del cursor, y
   // solo si están casi parejos el de delante. Antes el de delante se robaba el clic aunque se apuntara al de atrás.
   // `__pickPnjViejo` lo de antes)
@@ -1121,9 +1130,13 @@ function paso(dt: number) {
       if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
       // (30 nov 2026) los íconos 3D de lo que lleva y de lo nuevo de la tienda se pintan antes, de a uno y con calma; en el táctil el frasco del cinturón apunta solo
       try { tiro.tactil = E.tactil; if (jj.t - preIconosT > 2 || preIconosT > jj.t) { preIconosT = jj.t; precalentarHeroe(jj); } pasoPrecalentar(jj.zona.tipo === 'pueblo' || !!ui.izq || !!ui.der); } catch { /* nada */ }
-      { const jf = jj.jefe; vistaJefe(!!jf && !jf.muerto && !jj.heroe.muerto && Math.hypot(jf.x - jj.heroe.x, jf.y - jj.heroe.y) < 18 && jj.monstruos.includes(jf), !!jf && ((jf as any).__altoCam ?? 0) > 205); } // (jefes flojo: en el teléfono la vista se abre un paso en la pelea con el jefe)
+      { const jf = jj.jefe; vistaJefe(!!jf && !jf.muerto && !jj.heroe.muerto && Math.hypot(jf.x - jj.heroe.x, jf.y - jj.heroe.y) < 18 && jj.monstruos.includes(jf), !!jf && ((jf as any).__altoCam ?? 0) > 205, (jf as any)?.__altoCam ?? 0); pasoVista(); } // (jefes flojo: en el teléfono la vista se abre un paso en la pelea con el jefe)
       medir('mundo', () => enMundo(() => { dibujarMundo(jj, dtMundo, tiempo); dibujarMiedo(jj, tiempo); dibujarHistoria(jj, tiempo); }));
-      { const tac = E.tactil, tel = tac && Math.min(innerWidth, innerHeight) < 500; dibujarLetrerosSalida(tac ? disposicion().m : { l: 8, r: 8, t: 8, b: ALTO_HUD + 4 }, tel ? 16 : tac ? 15 : Math.round(13 * Math.min(Math.max(ZM, 1), 1.3))); } // (los letreros de las salidas, enteros y fuera de los botones)
+      // (tanda 4: con el mapa grande abierto el letrero de la salida quedaba tenue debajo de su velo; ahora se dibuja después del mapa,
+      //  legible y apartado de los nombres del mapa. `__letreroBajoMapaViejo` lo de antes)
+      const letreros = (evitar: [number, number, number, number][] = []) => { const tac = E.tactil, tel = tac && Math.min(innerWidth, innerHeight) < 500; dibujarLetrerosSalida(tac ? disposicion().m : { l: 8, r: 8, t: 8, b: ALTO_HUD + 4 }, tel ? 16 : tac ? 15 : Math.round(13 * Math.min(Math.max(ZM, 1), 1.3)), evitar); }; // (los letreros de las salidas, enteros y fuera de los botones)
+      const letreroTrasMapa = ui.mapa && !viejo4('__letreroBajoMapaViejo');
+      if (!letreroTrasMapa) letreros();
       // los blancos del clic salen del pase del mundo: se llevan a puntos del HUD, que es donde está el puntero
       if (ZM !== 1) for (const p of picks) { p.x0 *= ZM; p.y0 *= ZM; p.x1 *= ZM; p.y1 *= ZM; }
       {
@@ -1144,6 +1157,7 @@ function paso(dt: number) {
       // brillo general
       if (opciones.brillo < 0.95 || opciones.brillo > 1.05) { ctx.save(); ctx.globalCompositeOperation = opciones.brillo > 1 ? 'lighter' : 'source-over'; ctx.fillStyle = opciones.brillo > 1 ? `rgba(40,36,30,${(opciones.brillo - 1) * 0.6})` : `rgba(0,0,0,${(1 - opciones.brillo) * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
       if (ui.mapa) dibujarMapa(jj, true); else dibujarMapa(jj, false);
+      if (letreroTrasMapa) letreros(rectsMapa);
       dibujarMomentoNivel(tiempo); // (los primeros 10 minutos: el cartel de la subida de nivel, ui/momento_nivel.ts)
       dibujarArriba(jj, pickEncima?.tipo === 'monstruo' ? pickEncima.ref : null);
       ui.sobreUI = false;
@@ -1189,7 +1203,10 @@ function paso(dt: number) {
       dibujarTooltipObjeto(jj);
       dibujarFicha(jj, tiempo);
       if (pickEncima && !ui.sobreUI) etiquetaPick(jj, pickEncima);
-      if (progresoPintura < 1 && performance.now() - pistaRosetonT > 100) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(progresoPintura * 100)}%`, W / 2, E.tactil ? H - 6 : H - ALTO_HUD - 30, { tam: 11, color: '#a08050', alin: 'center' });
+      // (tanda 4: mientras se ve el equipo anterior esperando lo nuevo, el avance es el de la puerta, lo que falta para verlo; una vez
+      //  visto ya no se dice: lo que falta, el ataque y la carrera fina, sale con su andar nuevo. `__puertaLentaVieja` lo de antes)
+      { const ap = avancePuerta(jj), pr = ap ?? (puertaRapida() ? 1 : progresoPintura);
+        if (pr < 1 && performance.now() - pistaRosetonT > 100) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(pr * 100)}%`, W / 2, E.tactil ? H - 6 : H - ALTO_HUD - 30, { tam: ap !== null && E.tactil ? 13 : 11, color: ap !== null ? '#d0a060' : '#a08050', alin: 'center' }); }
       // pintar al héroe nuevo si cambió el equipo
       const firma = firmaVisual(jj.heroe.d);
       if (firma !== (jj as any).firma) { (jj as any).firma = firma; accionPreferida(jj.heroe.acc); pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d), equipoDibujo(jj.heroe.d), firma, jj.heroe.dir); }

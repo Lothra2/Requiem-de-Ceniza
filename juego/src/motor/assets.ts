@@ -209,6 +209,8 @@ export function liberarAtlas(mantener: Set<string>, topeMB = 500, edadMs = 5000,
 /** Pide atlas en segundo plano (p. ej. el jefe de la zona siguiente). */
 export function precargar(nombres: Iterable<string>) { for (const n of nombres) if (!imgs.has(n)) cargarAtlas(n); }
 export const atlasListo = (n: string) => imgs.has(n);
+/** (tanda 4) Lo que se quiere tener a mano aunque no se dibuje (los atlas del jefe que se acerca): cuenta como usado ahora, así el cuidado de la memoria del táctil no lo suelta. */
+export function tenerAMano(nombres: Iterable<string>) { const t = performance.now(); for (const n of nombres) { if (!imgs.has(n)) cargarAtlas(n); else usado.set(n, t); } }
 export async function asegurar(nombres: Iterable<string>, progreso?: (h: number, t: number) => void) {
   const ns = [...new Set(nombres)].filter((n) => !imgs.has(n));
   let h = 0;

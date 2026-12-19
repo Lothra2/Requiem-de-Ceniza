@@ -19,6 +19,12 @@ const AJ = "d.aspecto = { genero: 'h' }; d.dificultad = 1; d.actosHechos = [1,2,
 (async () => {
   const { b, p, L, errs } = await entrar(vista, 'cazadora', 30, URL, AJ);
   await p.evaluate(() => { window.__medirBotones = true; });
+  // (tanda 4) ¿un punto de la pantalla (CSS) cae sobre algo del HUD (botones, cinturón, reliquia, orbes, mira)? Ese toque es del HUD
+  await p.evaluate(() => { window.__tapadoHud = (sx, sy) => { const c = document.getElementById('juego').getBoundingClientRect(), k = c.width / window.__vista().W, m = 8;
+    const en = (r) => r && sx >= c.left + r[0] * k - m && sx <= c.left + (r[0] + r[2]) * k + m && sy >= c.top + r[1] * k - m && sy <= c.top + (r[1] + r[3]) * k + m;
+    const hud = (window.__hud && window.__hud().hud) || {};
+    return (window.__toques || []).some((q) => en(q.r)) || Object.values(hud).some((r) => Array.isArray(r) && en(r))
+      || Object.values(window.__botonesVistos || {}).some((q) => performance.now() - q.t < 400 && sx >= q.r[0] - m && sx <= q.r[0] + q.r[2] + m && sy >= q.r[1] - m && sy <= q.r[1] + q.r[3] + m); }; });
   const cdp = await p.context().newCDPSession(p);
   const css = (x, y) => [L.l + x * L.k, L.t + y * L.k];
   const tap = async (x, y, espera = 350) => { await p.touchscreen.tap(x, y); await p.waitForTimeout(espera); };
@@ -100,28 +106,39 @@ const AJ = "d.aspecto = { genero: 'h' }; d.dificultad = 1; d.actosHechos = [1,2,
   // ------------------------------------------------------------------ frascos
   if (PARTES.includes('frascos')) {
     await zona('a1_paramo');
-    const pos = await p.evaluate(() => { const j = window.__juego(), h = j.heroe, M = window.__mundo, { O } = window.__T, d = h.d;
-      const m = M.crearMonstruo(window.__T.MON.MONSTRUOS.zombi, 20, h.x + 3.2, h.y + 2.6, 0, 0); m.estado = 'dormido'; m.vida = m.vidaMax = 1e6; j.monstruos.push(m); window.__z = m;
+    // (tanda 4: el zombi en un punto de piso a la vista del héroe: con un muro o el arroyo en medio el frasco no lo ve y la prueba fallaba)
+    const pos = await p.evaluate(async () => { const Z = await import('/src/mundo/zona.ts'); const j = window.__juego(), h = j.heroe, M = window.__mundo, { O } = window.__T, d = h.d;
+      let zx = h.x + 3.2, zy = h.y + 2.6; for (const [dx, dy] of [[3.2, 2.6], [-3.2, 2.6], [3.2, -2.6], [-3.2, -2.6], [4, 0], [-4, 0], [0, 4], [0, -4], [2.5, 2.5]]) { const x = h.x + dx, y = h.y + dy; if (Z.pasable(j.zona, x, y) && Z.lineaLibre(j.zona, h.x, h.y, x, y)) { zx = x; zy = y; break; } }
+      const m = M.crearMonstruo(window.__T.MON.MONSTRUOS.zombi, 20, zx, zy, 0, 0); m.estado = 'dormido'; m.vida = m.vidaMax = 1e6; j.monstruos.push(m); window.__z = m;
       d.cinturon[0] = Object.assign(O.crearPocion('fuego', 1), { cantidad: 3 }); d.tiposCinturon[0] = 'fuego';
       d.bolsa.length = 0; d.bolsa.push({ o: Object.assign(O.crearPocion('veneno', 1), { cantidad: 3 }), x: 0, y: 0, b: 0 });
       // el último toque en la otra punta de la pantalla: antes el frasco caía ahí
       window.__T.D2M.cursorMundo(h.x - 6, h.y - 6); h.dir = 'se'; return [m.x, m.y]; });
     await p.waitForTimeout(600);
-    const proy = () => p.evaluate(() => window.__juego().proyectiles.filter((q) => q.arco).map((q) => [q.arco.x1, q.arco.y1]));
+    // (tanda 4: el proyectil se espera hasta 1,5 s, no 80 ms: con la nube cargada el toque se atiende uno o dos cuadros después y la prueba
+    //  fallaba al azar; y el zombi se mide donde está al tirar, no donde se puso: se corre un poco al apartarse del muro)
+    const proy0 = () => p.evaluate(() => window.__juego().proyectiles.filter((q) => q.arco).map((q) => [q.arco.x1, q.arco.y1]));
+    const proy = async () => { for (let i = 0; i < 30; i++) { const r = await proy0(); if (r.length) return r; await p.waitForTimeout(50); } return []; };
+    const zpos = () => p.evaluate(() => [window.__z.x, window.__z.y]);
     await toque('poc0'); await p.waitForTimeout(80);
-    const a1 = (await proy())[0];
+    const a1 = (await proy())[0]; pos.splice(0, 2, ...(await zpos()));
     ok(a1 && Math.hypot(a1[0] - pos[0], a1[1] - pos[1]) < 0.8, `el frasco del cinturón apunta al zombi (cae en ${a1 && a1.map((v) => v.toFixed(1))}, el zombi en ${pos.map((v) => v.toFixed(1))})`);
     await p.waitForTimeout(1200);
     // la mira: «Tirar» de la ficha, la mira sobre el zombi y «Tirar» arriba
     await toque('btn_inv'); await p.waitForTimeout(600); await tap(...await celda(0, 0)); await ficha(/^Tirar$/); await p.waitForTimeout(500);
     await foto('frasco_mira');
     const bt = await boton(/^mira_tirar$/); await p.waitForTimeout(80);
-    const a2 = (await proy())[0];
+    const a2 = (await proy())[0]; pos.splice(0, 2, ...(await zpos()));
     ok(bt && a2 && Math.hypot(a2[0] - pos[0], a2[1] - pos[1]) < 0.8, `la mira con «Tirar» al más cercano (${a2 && a2.map((v) => v.toFixed(1))})`);
     await p.waitForTimeout(1200);
     // la mira con un toque en el suelo, lejos del zombi
     await toque('btn_inv'); await p.waitForTimeout(600); await tap(...await celda(0, 0)); await ficha(/^Tirar$/); await p.waitForTimeout(500);
-    const meta = await p.evaluate(async () => { const Z = await import('/src/mundo/zona.ts'), j = window.__juego(), h = j.heroe; for (const [dx, dy] of [[-1.5, 3], [1.5, 3], [-3, 1], [3, -1], [-1, -3], [2, 2]]) { const x = h.x + dx, y = h.y + dy; if (Z.pasable(j.zona, x, y) && Math.hypot(x - window.__z.x, y - window.__z.y) > 2.5) return [x, y]; } return [h.x - 1.5, h.y + 3]; });
+    // (tanda 4: el punto del suelo no puede caer debajo de un botón del HUD o de la mira: ese toque es del botón, y la prueba fallaba al azar;
+    //  y se espera 900 ms desde «Tirar»: el toque que llega en los 350 ms después de cerrar la bolsa es del cierre, como en el juego)
+    await p.waitForTimeout(400);
+    const meta = await p.evaluate(async () => { const Z = await import('/src/mundo/zona.ts'), j = window.__juego(), h = j.heroe, c = document.getElementById('juego').getBoundingClientRect(), k = c.width / window.__vista().W;
+      const tapado = window.__tapadoHud;
+      for (const [dx, dy] of [[-1.5, 3], [1.5, 3], [-3, 1], [3, -1], [-1, -3], [2, 2], [-2.5, -1], [1, 3.5], [-3, 2.5], [3.5, 0.5]]) { const x = h.x + dx, y = h.y + dy, sp = window.__aPant(x, y); if (Z.pasable(j.zona, x, y) && Math.hypot(x - window.__z.x, y - window.__z.y) > 2.5 && !tapado(sp[0], sp[1])) return [x, y]; } return [h.x - 1.5, h.y + 3]; });
     const s = await p.evaluate(([x, y]) => window.__aPant(x, y), meta); await tap(s[0], s[1], 80);
     const a3 = (await proy())[0];
     ok(a3 && Math.hypot(a3[0] - meta[0], a3[1] - meta[1]) < 1, `la mira con un toque en el suelo cae ahí (${a3 && a3.map((v) => v.toFixed(1))} contra ${meta.map((v) => v.toFixed(1))})`);
@@ -131,7 +148,8 @@ const AJ = "d.aspecto = { genero: 'h' }; d.dificultad = 1; d.actosHechos = [1,2,
     const bg = await boton(/^mira_guardar$/); await p.waitForTimeout(200);
     const g = await p.evaluate(() => ({ mira: !!window.__T.D2M.mira.o, quedan: window.__juego().heroe.d.bolsa[0]?.o.cantidad }));
     ok(bg && !g.mira && g.quedan === 1, `«Guardar» guarda el frasco (${JSON.stringify(g)})`);
-    await p.evaluate(() => { window.__z.muerto = true; });
+    await p.evaluate(() => { window.__z.muerto = true; const M = window.__T.D2M.mira; if (M) M.o = null; });
+    await cerrar();
   }
 
   // ------------------------------------------------------------------ cofre con llave (la Cripta)
@@ -171,7 +189,12 @@ const AJ = "d.aspecto = { genero: 'h' }; d.dificultad = 1; d.actosHechos = [1,2,
   // ------------------------------------------------------------------ la palanca con el aguante
   if (PARTES.includes('palanca')) {
     await zona('a1_paramo');
-    await p.evaluate(() => { const j = window.__juego(); j.heroe.tCombate = j.t; });
+    // (tanda 4: el héroe en un claro: con el arroyo o un muro hacia donde empuja la palanca se paraba y la prueba fallaba al azar)
+    await p.evaluate(() => { const j = window.__juego(), z = j.zona, h = j.heroe; j.heroe.tCombate = j.t; let mejor = null, md = 0;
+      for (let y = 12; y < z.H - 12; y += 2) for (let x = 12; x < z.W - 12; x += 2) { let libre = true; for (let dy = -7; dy <= 7 && libre; dy++) for (let dx = -7; dx <= 7; dx++) if (z.bloq[(y + dy) * z.W + x + dx]) { libre = false; break; } if (!libre) continue;
+        const d = -Math.hypot(x - h.x, y - h.y); if (!mejor || d > md) { md = d; mejor = [x, y]; } }
+      if (mejor) { h.x = mejor[0] + 0.5; h.y = mejor[1] + 0.5; h.camino = null; h.destino = null; } });
+    await p.waitForTimeout(800);
     const x0 = L.l + L.W * L.k * 0.18, y0 = L.t + L.H * L.k * 0.72;
     const a0 = await p.evaluate(() => window.__reglas.aguanteDe(window.__juego().heroe).v);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
@@ -201,13 +224,20 @@ const AJ = "d.aspecto = { genero: 'h' }; d.dificultad = 1; d.actosHechos = [1,2,
   // ------------------------------------------------------------------ el cadáver
   if (PARTES.includes('cadaver')) {
     await zona('a1_paramo');
-    const c = await p.evaluate(() => { const { O, D } = window.__T, j = window.__juego(), h = j.heroe, d = h.d; const e = O.crearBase(D.BASES.find((b) => b.familia === 'espada'), 20);
-      d.cadaveres = [{ zona: 'a1_paramo', x: h.x + 2.5, y: h.y + 1.5, t: Date.now(), equipo: { arma: e } }]; window.__espada = e; return [h.x + 2.5, h.y + 1.5]; });
+    // (tanda 4: el cuerpo en un punto de piso al que se llega y a la vista; en el juego queda donde cayó el héroe, que siempre se pisa)
+    const c = await p.evaluate(async () => { const Z = await import('/src/mundo/zona.ts'); const { O, D } = window.__T, j = window.__juego(), h = j.heroe, d = h.d; const e = O.crearBase(D.BASES.find((b) => b.familia === 'espada'), 20);
+      let cx = h.x + 2.5, cy = h.y + 1.5; for (const [dx, dy] of [[2.5, 1.5], [-2.5, 1.5], [2.5, -1.5], [-2.5, -1.5], [3, 0], [-3, 0], [0, 3], [0, -3], [-2, -2], [2, -2]]) { const x = h.x + dx, y = h.y + dy, sp = window.__aPant(x, y - 0.3); if (Z.pasable(j.zona, x, y) && Z.lineaLibre(j.zona, h.x, h.y, x, y) && !window.__tapadoHud(sp[0], sp[1])) { cx = x; cy = y; break; } }
+      d.cadaveres = [{ zona: 'a1_paramo', x: cx, y: cy, t: Date.now(), equipo: { arma: e } }]; window.__espada = e; window.__hc = [h.x, h.y]; return [cx, cy]; });
     await p.evaluate(() => window.__ir('a1_paramo', 'centro')); await p.waitForTimeout(2500);
-    await p.evaluate(([x, y]) => { const j = window.__juego(), h = j.heroe; j.monstruos = j.monstruos.filter((m) => m.dueno); h.x = x - 2; h.y = y - 1.2; h.camino = null; window.__juego().heroe.d.cadaveres[0].x = x; }, c);
+    await p.evaluate(() => { const j = window.__juego(), h = j.heroe; j.monstruos = j.monstruos.filter((m) => m.dueno); h.x = window.__hc[0]; h.y = window.__hc[1]; h.camino = null; });
     await p.waitForTimeout(800); await foto('cadaver');
-    const s = await p.evaluate(([x, y]) => window.__aPant(x, y - 0.3), c); await tap(s[0], s[1], 2600);
+    const s = await p.evaluate(([x, y]) => window.__aPant(x, y - 0.3), c);
+    const enPunto = await p.evaluate(([sx, sy]) => { const r = document.getElementById('juego').getBoundingClientRect(), k = r.width / window.__vista().W; return window.__picksEn((sx - r.left) / k, (sy - r.top) / k); }, s);
+    await tap(s[0], s[1], 200);
+    const diag = await p.evaluate(() => { const j = window.__juego(), h = j.heroe, c0 = (h.d.cadaveres || [])[0]; return { h: [+h.x.toFixed(2), +h.y.toFixed(2)], dest: h.destino, acc: h.acc, c: c0 && [c0.x, c0.y], mira: !!(window.__T.D2M.mira && window.__T.D2M.mira.o), ui: [window.__ui.izq, window.__ui.der] }; });
+    for (let i = 0; i < 30; i++) { await p.waitForTimeout(150); if (!(await p.evaluate(() => (window.__juego().heroe.d.cadaveres || []).length))) break; }
     const r = await p.evaluate(() => { const d = window.__juego().heroe.d; return { cuerpos: (d.cadaveres || []).length, tiene: [...Object.values(d.equipo), ...d.bolsa.map((e) => e.o)].includes(window.__espada) }; });
+    if (r.cuerpos) console.log('diag cadaver', JSON.stringify(diag), 'blancos en el punto', JSON.stringify(enPunto), 'toque', s.map((v) => Math.round(v)));
     ok(r.cuerpos === 0 && r.tiene, `tocar el cuerpo lo recupera (${JSON.stringify(r)})`);
   }
 

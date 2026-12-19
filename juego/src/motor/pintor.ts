@@ -5,6 +5,7 @@ import { accionesClase } from '../juego/anim';
 import { ordenarTrabajos } from './pintor_orden'; /*sin huella*/
 import { motorB, armarSi, cuadroB, RUMBO_B } from './pintor_b'; /*sin huella*/
 import { memoriaJusta } from './memoria_tactil'; /*sin huella*/
+import { ordenarPuerta, puertaPendiente } from './puerta_rapida'; /*sin huella*/
 
 /** Sin datos de la clase: los cuadros de siempre. Cada clase trae los suyos (ver juego/anim.ts). */
 const ACCS_BASE: [string, number][] = [['quieto', 4], ['caminar', 8], ['correr', 8], ['atacar', 8], ['lanzar', 8], ['herido', 4], ['morir', 8]];
@@ -276,14 +277,17 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
   for (const acc of ['muneco14', 'muneco21']) for (const d of D8) poner(acc, d);
   for (const d of ['so', 's']) poner('muneco26', d);
   for (const acc of ['correr', 'caminar']) if (R[acc]?.medios) { for (let k = 1; k < FINO_RUMBOS; k += 2) poner(acc, '@' + k, k * 22.5, false, acc + '@' + k); for (let k = 0; k < FINO_RUMBOS; k++) poner(acc, '@' + k + '~', k * 22.5, true, acc + '@' + k + '~'); }
+  ordenarPuerta(tr, dirPref); /*sin huella*/
   const nuevos = new Map<string, Cuadro[]>(); nuevosVivos = nuevos; accListas.clear(); firmaFinos = firma;
   const faltan: Record<string, number> = {}; for (const t of tr) if (!t.clave.includes('@')) faltan[t.acc] = (faltan[t.acc] ?? 0) + 1;
   const crudos: Record<string, any[]> = {};
   progresoPintura = 0;
   parcialesB.clear(); /*sin huella*/
   for (let ti = 0; ti < tr.length; ti++) {
+    if (!puertaPendiente(tr, ti)) { /*sin huella*/
     adelantarB(tr, ti); /*sin huella*/
     adelantarCorrida(tr, ti, R, clase, firma); /*sin huella*/
+    } /*sin huella*/
     const t = tr[ti], rc = R[t.acc], n = rc.n ?? rc.cuadros.length, fs: Cuadro[] = [], cr: any[] = [];
     for (let i = 0; i < n; i++) {
       if (yo !== trabajo) return;

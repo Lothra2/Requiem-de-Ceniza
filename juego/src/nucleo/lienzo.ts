@@ -73,17 +73,66 @@ export function fijarVista(v: number) { vistaGuardada = true; pcCerca = false; v
  *  (un jefe más alto que 205 puntos: a ×1,3 no entra con el dintel arriba y el héroe sobre el cinturón) la vista se abre hasta «Lejos» (×1) en el teléfono, desde «Muy cerca» o «Cerca». `__camJefeGrandeVieja`
  *  lo deja en el paso de siempre. */
 let vistaJefeGrande = false;
-export function vistaJefe(on: boolean, grande = false) {
+/** (tanda 4) la vista del jefe gigante: el acercamiento por debajo de ×1 (1 si no hace falta) */
+let vistaJefeZg = 1;
+const G4 = () => globalThis as any;
+const viejoL4 = (b: string) => !!(G4().__movil4Viejo || G4()[b]);
+/**
+ * (tanda 4 de la revisión de Fable) Aun-Saar mide 361 puntos del mundo: aun a ×1 no entraba con el héroe a 4,5 casillas (le faltaban
+ * unos 40 puntos arriba). Con `alto` (lo más alto que se le vio al jefe) la vista del teléfono se abre lo justo para que entre con el
+ * dintel arriba, el héroe sobre el cinturón y hasta unas 7 casillas entre los dos: el mundo va a menos de ×1 pero cada punto del mundo
+ * es un punto del lienzo (el lienzo gana resolución: nada desparejo, lo agranda el navegador como siempre en el teléfono). Nunca vuelve a
+ * acercarse durante la pelea (no salta). `__jefeEnteroViejo` (o `__movil4Viejo`) lo de antes (×1).
+ */
+function zoomGigante(alto: number): number {
+  if (viejoL4('__jefeEnteroViejo') || !(alto > 0)) return 1;
+  const z = (H - 60 - 150) / (alto + 16 + 85);
+  return z >= 1 ? 1 : Math.max(0.55, Math.floor(z * 50) / 50);
+}
+export function vistaJefe(on: boolean, grande = false, alto = 0) {
   const w = window as unknown as { __camJefeVieja?: boolean; __camJefeGrandeVieja?: boolean };
   const tac = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const gr = grande && !w.__camJefeGrandeVieja && tac && Math.min(window.innerWidth, window.innerHeight) < 500;
-  const quiere = on && tac && (vista === 2 || (gr && vista === 1)) && !w.__camJefeVieja;
-  if (quiere === vistaJefeOn && (!quiere || gr === vistaJefeGrande)) return;
-  vistaJefeOn = quiere; vistaJefeGrande = quiere && gr; ajustar();
+  const quiere = on && tac && (vista === 2 || (gr && vista === 1) || (gr && zoomGigante(alto) < 1)) && !w.__camJefeVieja;
+  const zg = quiere && gr ? Math.min(vistaJefeOn && vistaJefeGrande ? vistaJefeZg : 1, zoomGigante(alto)) : 1;
+  const d = trans?.dest; // (si ya va camino de esto, que siga)
+  if (d ? d.on === quiere && d.gr === (quiere && gr) && d.zg === zg : quiere === vistaJefeOn && (!quiere || gr === vistaJefeGrande) && zg === vistaJefeZg) return;
+  cambiarVista(() => { vistaJefeOn = quiere; vistaJefeGrande = quiere && gr; vistaJefeZg = zg; });
 }
+// ---- (tanda 4) la vista del jefe se abre y se cierra en medio segundo, no de golpe. Mientras dura, el mundo se pinta con un acercamiento
+// de más (f ≥ 1) alrededor del centro de la cámara: al abrir se cambia enseguida y f baja de lo de antes a 1; al cerrar f sube hasta lo
+// que va a ser y recién ahí se cambia. `__vistaGolpeVieja` (o `__movil4Viejo`) lo de antes.
+const TRANS_S = 0.5;
+let trans: null | { t0: number; z0: number; z1: number; aplicar: (() => void) | null; dest?: { on: boolean; gr: boolean; zg: number } } = null;
+let zmVisto = 0;
+function cambiarVista(poner: () => void) {
+  if (viejoL4('__vistaGolpeVieja') || !ZM) { poner(); ajustar(); trans = null; return; }
+  const z0 = trans ? zoomVisto() : ZM;
+  // lo que va a ser: se prueba con la cuenta sin tocar el lienzo
+  const antes = { on: vistaJefeOn, gr: vistaJefeGrande, zg: vistaJefeZg };
+  poner(); const z1 = zoomDe();
+  if (z1 <= z0 + 1e-6) { ajustar(); trans = { t0: performance.now() / 1000, z0, z1: ZM, aplicar: null }; }
+  else { const nuevo = { on: vistaJefeOn, gr: vistaJefeGrande, zg: vistaJefeZg }; vistaJefeOn = antes.on; vistaJefeGrande = antes.gr; vistaJefeZg = antes.zg;
+    trans = { t0: performance.now() / 1000, z0, z1, dest: nuevo, aplicar: () => { vistaJefeOn = nuevo.on; vistaJefeGrande = nuevo.gr; vistaJefeZg = nuevo.zg; ajustar(); } }; }
+}
+const suave = (u: number) => u * u * (3 - 2 * u);
+/** El acercamiento que se ve ahora (con la transición). */
+function zoomVisto(): number { if (!trans) return ZM; const u = Math.min(1, (performance.now() / 1000 - trans.t0) / TRANS_S); return trans.z0 + (trans.z1 - trans.z0) * suave(u); }
+/** Una vez por cuadro, antes del mundo: avanza la transición de la vista (y al cerrar, cambia cuando llega). */
+export function pasoVista() {
+  if (!trans) { zmVisto = ZM; return; }
+  const u = (performance.now() / 1000 - trans.t0) / TRANS_S;
+  zmVisto = zoomVisto();
+  if (u >= 1) { const ap = trans.aplicar; trans = null; if (ap) ap(); zmVisto = ZM; }
+}
+/** El acercamiento de más que lleva el mundo en este cuadro (1 sin transición). */
+export const extraVista = () => (trans && zmVisto > 0 ? zmVisto / ZM : 1);
+(globalThis as any).__vistaTrans = () => ({ trans: !!trans, zmVisto, ZM, extra: extraVista() });
 export const vistaJefeActiva = () => vistaJefeOn;
 let vistaMirada = false;
-export function ajustar() {
+/** El acercamiento del mundo que daría `ajustar` con lo que está puesto ahora, sin tocar el lienzo. */
+function zoomDe(): number { const z0 = ZM, r0 = RES, w0 = W, h0 = H, e0 = ESCALA, mw = MW, mh = MH; ajustar(true); const z = ZM; ZM = z0; RES = r0; W = w0; H = h0; ESCALA = e0; MW = mw; MH = mh; return z; }
+export function ajustar(soloCuenta: boolean = false) {
   leerSeguro();
   // (las banderas de las pruebas se ponen antes de cargar: se mira una vez, al primer ajuste)
   if (!vistaMirada) { vistaMirada = true; vistaPorOmision(); }
@@ -117,6 +166,9 @@ export function ajustar() {
     let m = 1; while (m < ke && (ke % m !== 0 || W * H * (ke / m) * (ke / m) > 3.8e6)) m++;
     RES = ke / m;
     if (zq > 1) { const n1 = Math.max(RES + 1, Math.round(RES * 1.3)), n = vista === 2 ? Math.max(n1 + 1, Math.round(RES * 1.6)) : n1; ZM = Math.min(2 * RES, n) / RES; }
+  } else if (vistaJefeOn && vistaJefeGrande && vistaJefeZg < 1) {
+    // (tanda 4) el jefe gigante: un punto del mundo es un punto del lienzo, y el lienzo crece (lo achica el navegador)
+    ZM = vistaJefeZg; RES = 1 / vistaJefeZg; const TOPE = 2.4e6; if (W * H * RES * RES > TOPE) RES = Math.sqrt(TOPE / (W * H));
   } else if (zq > 1) {
     const TOPE = 2.4e6;
     if (entero) {
@@ -139,6 +191,7 @@ export function ajustar() {
     W = hudForja() ? Math.round(dw / s) : Math.min(1600, Math.round(dw / s)); H = Math.round(dh / s);
     RES = dh / H; ZM = T / RES;
     MW = Math.ceil(W / ZM); MH = Math.ceil(H / ZM);
+    if (soloCuenta) return;
     lienzo.width = dw; lienzo.height = dh;
     lienzo.style.width = `${ww}px`; lienzo.style.height = `${wh}px`; lienzo.style.imageRendering = 'pixelated';
     ESCALA = ww / W;
@@ -146,6 +199,7 @@ export function ajustar() {
     return;
   }
   MW = Math.ceil(W / ZM); MH = Math.ceil(H / ZM);
+  if (soloCuenta) return;
   lienzo.width = Math.round(W * RES); lienzo.height = Math.round(H * RES);
   lienzo.style.width = `${entero ? (W * ke) / dpr : Math.floor(W * ESCALA)}px`;
   lienzo.style.height = `${entero ? (H * ke) / dpr : Math.floor(H * ESCALA)}px`;
@@ -157,10 +211,14 @@ export function ajustar() {
 export function baseLienzo() { ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.imageSmoothingEnabled = false; }
 /** Dibuja el mundo acercado: adentro, W y H son el tamaño del mundo visible y todo lo que se pinta sale ×ZM. */
 export function enMundo(f: () => void) {
-  if (ZM === 1) { f(); return; }
+  const ex = extraVista();
+  if (ZM === 1 && ex === 1) { f(); return; }
   const w0 = W, h0 = H;
   W = MW; H = MH;
-  ctx.save(); ctx.scale(ZM, ZM);
+  ctx.save();
+  // (tanda 4: la vista del jefe que se abre o se cierra, alrededor del centro de la cámara)
+  if (ex !== 1) { const fx = w0 / 2, fy = (h0 - ALTO_HUD) / 2; ctx.translate(fx, fy); ctx.scale(ex, ex); ctx.translate(-fx, -fy); }
+  ctx.scale(ZM, ZM);
   try { f(); } finally { ctx.restore(); W = w0; H = h0; }
 }
 
@@ -231,7 +289,7 @@ export function instalarEntrada() {
   lienzo.addEventListener('touchmove', (e) => { const t = e.touches[0]; pos(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
   // en iOS el audio se desbloquea de verdad al levantar el dedo: el gesto también va aquí
   lienzo.addEventListener('touchend', (e) => { gesto(); if (!e.touches.length) { if (E.izq) { E.soltoIzq = true; E.sueltaT = e.timeStamp; } if (E.der) E.soltoDer = true; E.izq = E.der = false; } e.preventDefault(); }, { passive: false });
-  window.addEventListener('resize', ajustar);
+  window.addEventListener('resize', () => ajustar());
 }
 export function finCuadro() { E.clicIzq = E.clicDer = E.soltoIzq = E.soltoDer = false; E.pulsadas.clear(); E.rueda = 0; }
 export const pulso = (k: string) => E.pulsadas.has(k);

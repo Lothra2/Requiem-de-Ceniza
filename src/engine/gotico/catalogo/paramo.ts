@@ -403,6 +403,9 @@ reg(
       return ps;
     },
   },
+  // (tanda 4 de la revisión de Fable: «una pila de cuerpos gigante» en el Páramo. La caravana se agranda entera ×1,3 al registrarse (objeto.ts,
+  //  ESCALA_OBRA: el carro a la medida de la gente) y con ella sus muertos, que quedaban mucho más grandes que una persona. Los muertos
+  //  van a la medida de un cadáver suelto del Páramo (par_cadaver). Es horneado: no tiene bandera)
   {
     id: 'par_caravana', nombre: ['Caravana emboscada', 'Ambushed caravan'], tema: PAR, variantes: ['emboscada', 'saqueada', 'quemada'], huella: [7, 5], bloquea: true,
     armar: (v, _f, a) => {
@@ -419,7 +422,7 @@ reg(
       for (let i = 0; i < (v === 'saqueada' ? 7 : 4); i++) bultoCarga(a, ps, lugares[i][0] + az(a, 4), lugares[i][1] + az(a, 4), v !== 'emboscada' || a.r() < 0.4);
       // los muertos: flechas, sangre y un arma suelta
       const nc = v === 'emboscada' ? 3 : 2, cuerpos: [number, number, number][] = [[-30, 30, 200], [8, 22, 60], [36, 34, 150]];
-      for (let i = 0; i < nc; i++) { const [x, y, gg] = cuerpos[i]; cadaver(a, ps, elegir(a, ['mercader', 'campesino', 'soldado'] as const), [x + az(a, 4), y + az(a, 3), 0], gg + az(a, 40), { sangre: q ? 0 : 0.9, flechas: v === 'emboscada' ? 1 + Math.floor(a.r() * 3) : 0, huesos: v === 'saqueada' && i === 1 }); }
+      for (let i = 0; i < nc; i++) { const [x, y, gg] = cuerpos[i]; cadaver(a, ps, elegir(a, ['mercader', 'campesino', 'soldado'] as const), [x + az(a, 4), y + az(a, 3), 0], gg + az(a, 40), { sangre: q ? 0 : 0.9, flechas: v === 'emboscada' ? 1 + Math.floor(a.r() * 3) : 0, huesos: v === 'saqueada' && i === 1, s: CUERPO_CARAVANA }); }
       for (let i = 0; i < 9; i++) { const p: V = [entre(a, -55, 45), entre(a, -30, 40), 0]; flecha(a, ps, p, [az(a, 0.5), az(a, 0.5), 1], 11); }
       if (v === 'saqueada') for (let i = 0; i < 3; i++) ave(a, ps, [entre(a, -30, 30), entre(a, 0, 30), 0], a.r() * PI2, 1, a.r() < 0.6 ? 'picando' : 'posado');
       if (q) { for (let i = 0; i < 8; i++) { const p = polar(a.r() * PI2, a.r() * 24); ps.push(a.esfera(p[0] - 8, p[1] - 6, 0.8, 1 + a.r() * 0.6, { mat: 'ext_brasa', tono: -0.2 })); } return { piezas: ps, resplandor: { c: [-8, -6, 6], r: 36, color: '#a0401a' } }; }
@@ -440,6 +443,7 @@ reg(
   },
 );
 
+const CUERPO_CARAVANA = 0.6;
 // ------------------------------------------------------------------ horcas, picotas, ruedas y jaulas
 reg({
   id: 'par_horca', nombre: ['Horca', 'Gallows'], tema: PAR, variantes: ['simple', 'ahorcado', 'doble', 'con_cuervos'], cuadros: 8, t: 4, huella: [3, 2], bloquea: true,

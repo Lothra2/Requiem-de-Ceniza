@@ -28,6 +28,7 @@ import { miniTactil, rectJefeTactil, disposicion } from './hud_tactil';
 import { kJefe, esTelefono, movilViejo } from './movil_pelea';
 import { mapaSinHud, etiquetasMapaNuevas, menusMovil } from './movil_menus';
 import { viejo3, lineasTactil, unaVez, sinTeclas } from './movil3';
+import { viejo4 } from './movil4';
 /** (tanda 3) un texto de ayuda sin teclas en el táctil */
 const sinTecla = (x: string) => sinTeclas(x, E.tactil) ?? '';
 import { cambiarArmas, sinArmas2 } from '../juego/armas2';
@@ -43,7 +44,7 @@ import { cuadrosMonstruo, dibujar as dibujarCuadro } from '../motor/assets';
 import { Sonido } from '../audio/sonido';
 import { R, entero } from '../nucleo/azar';
 import { dibujarRoseton } from './sello_nivel';
-import { munecoInventario, girarMuneco } from './muneco';
+import { munecoInventario, girarMuneco, fijarGiroGrande } from './muneco';
 import { textoPixel, anchoPixel } from './letra_pixel';
 
 export type PanelId = 'inv' | 'pers' | 'habs' | 'cofre' | 'tienda' | 'dialogo' | 'viaje' | 'misiones' | 'codice' | 'menu' | 'elegirHab' | 'relicario' | 'favor' | 'hoja' | null;
@@ -572,6 +573,8 @@ export function alzadoMano(o: Objeto): number { return Math.round((o.h - 0.5) * 
 const escPanel = () => escMovil || Math.min(1, (H - (compacto() ? 0 : BAR_H)) / PANEL_ALTO);
 /** (tanda 2) la escala de la vista del teléfono a pantalla entera que se dibujó en este cuadro (0 fuera de ella) */
 let escMovil = 0;
+/** (tanda 4) en la vista del equipo del táctil: las pestañas de armas y las flechas del muñeco a 44 pt */
+let equipoGrande = false;
 /** Dónde queda cada panel en pantalla real (para clics fuera y para la barra). */
 (window as any).__rectPanel = (lado: 'izq' | 'der') => { const [x, y, w, h] = rectPanel(lado), rc = ctx.canvas.getBoundingClientRect(), k = rc.width / W; return [rc.left + x * k, rc.top + y * k, w * k, h * k]; };
 export function rectPanel(lado: 'izq' | 'der'): [number, number, number, number] {
@@ -660,7 +663,9 @@ function recorteMovil(r: [number, number, number, number], s: number, dx: number
 }
 function panelesMovil(j: Juego, t: number) {
   const u = ui as any, D = Math.max(44, Math.ceil(DEDO())), m = 8, RW = Math.max(150, Math.round(D * 2.6));
-  escMovil = 1; ctx.save(); ctx.fillStyle = 'rgba(7,5,4,0.985)'; ctx.fillRect(0, 0, W, H);
+  // (tanda 4: el velo era de 0,985 y por debajo se transparentaban el mundo y los mensajes, «Lona remendada…» bajo «Remedios»: ahora tapa del
+  //  todo. `__veloFinoViejo` lo de antes)
+  escMovil = 1; ctx.save(); ctx.fillStyle = viejo4('__veloFinoViejo') ? 'rgba(7,5,4,0.985)' : 'rgb(7,5,4)'; ctx.fillRect(0, 0, W, H);
   const g = ctx.createLinearGradient(0, 0, RW + 2 * m, 0); g.addColorStop(0, 'rgba(40,28,18,0.55)'); g.addColorStop(1, 'rgba(40,28,18,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, RW + 2 * m, H); ctx.restore();
   ui.sobreUI = true;
   const vs = vistasMovil(), clave = `${ui.izq}|${ui.der}`;
@@ -683,8 +688,10 @@ function panelesMovil(j: Juego, t: number) {
   // girar al héroe del nicho con dos botones de dedo (las flechitas del panel miden unos 14 pt)
   if (u.vistaMovil === 'equipo' && !ui.mano) {
     const bw = Math.floor((RW - 6) / 2);
-    if (boton('<', m, y + 6, bw, D, { gotico: true, id: 'vm_girar_izq', tam: 16 })) { E.clicIzq = false; girarMuneco(1); Sonido.efecto('click'); }
-    if (boton('>', m + bw + 6, y + 6, bw, D, { gotico: true, id: 'vm_girar_der', tam: 16 })) { E.clicIzq = false; girarMuneco(-1); Sonido.efecto('click'); }
+    // (tanda 4: '<' y '>' no están en la letra gótica y salían como rombos; van las comillas de pixel)
+    const fl = viejo4('__equipoChicoViejo') ? ['<', '>'] : ['«', '»'];
+    if (boton(fl[0], m, y + 6, bw, D, { gotico: true, id: 'vm_girar_izq', tam: 16 })) { E.clicIzq = false; girarMuneco(1); Sonido.efecto('click'); }
+    if (boton(fl[1], m + bw + 6, y + 6, bw, D, { gotico: true, id: 'vm_girar_der', tam: 16 })) { E.clicIzq = false; girarMuneco(-1); Sonido.efecto('click'); }
   }
   if (u.vistaMovil === 'baul') envolver(T('Lo que guardes aquí lo ven todos tus héroes. Toca un objeto: su ficha, «A la bolsa» o «Al baúl».', 'Everything here is shared by all your heroes. Tap an item: its card, «To bag» or «To chest».'), RW - 8, 12).forEach((l, i) => texto(l, m + 4, y + 16 + i * 16, { tam: 12, color: '#a09070' }));
   if (boton(T('Cerrar', 'Close'), m, H - m - D, RW, D, { gotico: true, id: 'vm_cerrar', tam: 15 })) {
@@ -710,12 +717,15 @@ function panelesMovil(j: Juego, t: number) {
   } else if (v === 'equipo') {
     // el equipo (sin la bolsa) a la derecha y Thor (y el Ceniciento) a la izquierda, a la misma escala
     const merc = !!j.heroe.d.merc && !(window as any).__mercViejo;
-    const rI: [number, number, number, number] = [6, 22, 316, 217], rT: [number, number, number, number] = [merc ? -258 : -130, 34, -2, merc ? 306 : 282];
+    // (tanda 4: las pestañas I y II y las flechas del muñeco miden 44 pt; las pestañas van más arriba, así que el recorte empieza antes)
+    const grandes = E.tactil && !viejo4('__equipoChicoViejo');
+    const rI: [number, number, number, number] = [6, grandes ? -4 : 22, 316, 217], rT: [number, number, number, number] = [merc ? -258 : -130, 34, -2, merc ? 306 : 282];
     const tw = (rI[2] - rI[0]) + 10 + (rT[2] - rT[0]), th = Math.max(rI[3] - rI[1], rT[3] - rT[1]);
     let s = Math.min(2, CW / tw, CH / th); s = Math.max(1, Math.floor(s * 4) / 4);
     const x0 = X0 + Math.floor((CW - tw * s) / 2), y0 = Y0 + Math.floor((CH - th * s) / 2);
     sinCompania = true;
-    try { recorteMovil(rI, s, x0 + Math.round(((rT[2] - rT[0]) + 10) * s), y0, () => panelInv(j, 0, 0, t)); } finally { sinCompania = false; }
+    equipoGrande = grandes; fijarGiroGrande(grandes);
+    try { recorteMovil(rI, s, x0 + Math.round(((rT[2] - rT[0]) + 10) * s), y0, () => panelInv(j, 0, 0, t)); } finally { sinCompania = false; equipoGrande = false; fijarGiroGrande(false); }
     recorteMovil(rT, s, x0, y0, () => { panelThor(j, -128, 40, t); panelMerc(j, -256, 40, t); });
   } else if (v === 'baul') {
     const r: [number, number, number, number] = [12, 62, 308, 298];
@@ -877,7 +887,7 @@ function panelInv(j: Juego, x: number, y: number, t: number) {
       } }
     }
   }
-  { const ea = EQUIPO_HUD.find((e) => e.id === 'arma'); if (ea) pestanasArmas(j, x + ea.x, y + ea.y, ea.w); }
+  { const ea = EQUIPO_HUD.find((e) => e.id === 'arma'); if (ea) pestanasArmas(j, x + ea.x, y + ea.y, ea.w, equipoGrande); }
   rejillaObjetos(j, h.d.bolsa, x + BOLSA_HUD.x, y + BOLSA_HUD.y, BOLSA_W, BOLSA_H, t, 'bolsa', act);
   if (sinCompania) return;
   panelThor(j, x - 128, y + 40, t);
@@ -2048,10 +2058,21 @@ export function dibujarMapa(j: Juego, grande: boolean) {
   const p = (x: number, y: number): [number, number] => [cx + (x - ox - (y - oy)) * esc * 0.5, cy + (x - ox + (y - oy)) * esc * 0.25];
   // etiquetas que no se encimen ni tapen un signo: si chocan se corren arriba o abajo, y si no hay lugar no se ponen
   const puestas: [number, number, number, number][] = [];
-  const etiqueta = (t: string, x: number, y: number, color: string, tam = 10, ancla?: [number, number]) => {
+  // (tanda 4 de la revisión de Fable: con mucha gente junta un nombre podía quedar fuera de la pantalla, porque los lugares que se probaban
+  //  no miraban el borde. Ahora ningún nombre se sale: cada lugar se mete dentro de lo que se ve, se prueban anillos más lejos y, si ni así
+  //  hay lugar, el nombre va una talla más chico antes de no ponerse; el título de la zona y la X quedan reservados. `__mapaBordeViejo`)
+  const borde = grande && !viejo4('__mapaBordeViejo'), altoVis = sinHud ? H : H - BH;
+  if (borde) { puestas.push([W / 2 - ancho(TT(z.nombre), 18) / 2 - 6, 8, ancho(TT(z.nombre), 18) + 12, 30]); if (sinHud) puestas.push([W - Math.ceil(DEDO()) - 16, 0, Math.ceil(DEDO()) + 16, Math.ceil(DEDO()) + 12]); if (leyendaPrev) puestas.push(leyendaPrev); }
+  const cuentaEt = { puestas: 0, chicas: 0, sinSitio: 0, fuera: 0 };
+  const etiqueta = (t: string, x: number, y: number, color: string, tam = 10, ancla?: [number, number], chica = false): void => {
     const w = ancho(t, tam) + 6;
-    for (const [k, l] of (etiquetasMapaNuevas() ? SITIOS_ETIQUETA : SITIOS_VIEJOS)) { const yy = y + k * (tam + 3), xx = x + l * (w / 2 + 12), r: [number, number, number, number] = [xx - w / 2, yy - tam, w, tam + 3];
+    const sitios = borde ? SITIOS_LEJOS : etiquetasMapaNuevas() ? SITIOS_ETIQUETA : SITIOS_VIEJOS;
+    for (const [k, l] of sitios) { const yy0 = y + k * (tam + 3), xx0 = x + l * (w / 2 + 12);
+      // (metida dentro de lo que se ve)
+      const xx = borde ? Math.max(4 + w / 2, Math.min(W - 4 - w / 2, xx0)) : xx0, yy = borde ? Math.max(4 + tam, Math.min(altoVis - 6, yy0)) : yy0;
+      const r: [number, number, number, number] = [xx - w / 2, yy - tam, w, tam + 3];
       if (!puestas.some((q) => r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1])) {
+        cuentaEt.puestas++; if (chica) cuentaEt.chicas++; if (r[0] < 0 || r[1] < 0 || r[0] + r[2] > W || r[1] + r[3] > H) cuentaEt.fuera++;
         puestas.push(r);
         // (tanda 2) el nombre que se apartó de su signo lleva un hilo hasta él: si no, en el pueblo no se sabe de quién es
         if (ancla && (k || l) && etiquetasMapaNuevas()) {
@@ -2060,6 +2081,8 @@ export function dibujarMapa(j: Juego, grande: boolean) {
         }
         texto(t, xx, yy, { alin: 'center', tam, color }); return;
       } }
+    if (borde && !chica && tam > 8) return etiqueta(t, x, y, color, tam - 2, ancla, true);
+    if (borde) cuentaEt.sinSitio++;
   };
   ctx.save();
   if (mt) { ctx.beginPath(); ctx.arc(mt.cx, mt.cy, mt.r, 0, Math.PI * 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(mt.cx - mt.r, mt.cy - mt.r, mt.r * 2, mt.r * 2); }
@@ -2139,6 +2162,7 @@ export function dibujarMapa(j: Juego, grande: boolean) {
     lw = Math.min(lw, 300);
     // (a la derecha y arriba: abajo a la izquierda la tapaban los mensajes)
     const fil = 22, lx = W - lw - 6, alto = orden.length * fil + 14 + (sal.length ? 22 + sal.length * fil : 0), ly = sinHud ? Math.max(56, Math.ceil(DEDO()) + 12) : 56; // (con la X del táctil, debajo de ella)
+    puestas.push([lx - 10, ly, lw, alto]); leyendaPrev = [lx - 10, ly, lw, alto];
     ctx.fillStyle = 'rgba(10,8,7,0.82)'; ctx.fillRect(lx - 10, ly, lw, alto); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.strokeRect(lx - 10.5, ly - 0.5, lw + 1, alto + 1); ctx.strokeStyle = '#7a6236'; ctx.strokeRect(lx - 7.5, ly + 2.5, lw - 5, alto - 5);
     orden.forEach((t, i) => { signoMapa(t, lx + 8, ly + 22 + i * fil, 2, true); texto(TT(NOM[t]), lx + 26, ly + 20 + i * fil, { tam: 11, color: '#d8c8a0' }); });
     if (sal.length) {
@@ -2174,10 +2198,18 @@ export function dibujarMapa(j: Juego, grande: boolean) {
   else texto(TT(z.nombre), W / 2, 30, { alin: 'center', tam: 18, color: '#c0a060', fuente: TITULO });
   if (sinHud) cerrarMapaTactil();
   pista();
+  if (grande) { (window as any).__mapaEtiquetas = cuentaEt; rectsMapa = puestas.slice(); }
 }
+/** (tanda 4) Lo que ocupa el mapa grande de este cuadro (los nombres, el título y la X): los letreros de las salidas lo esquivan. */
+export let rectsMapa: [number, number, number, number][] = [];
+let leyendaPrev: [number, number, number, number] | null = null;
 const SITIOS_VIEJOS = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [3, 0]];
 // (tanda 2) más lugares donde probar antes de dejar un nombre afuera: en el pueblo la gente está apretada
+const SITIOS_LEJOS: number[][] = []; // (tanda 4) los de siempre y anillos más lejos, hasta 4 renglones y 4 anchos
 const SITIOS_ETIQUETA = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1], [-2, 0], [2, 0], [-2, -1], [-2, 1], [2, -1], [2, 1], [3, 0], [-3, 0]];
+{ const ya = new Set(SITIOS_ETIQUETA.map((q) => q.join(','))); SITIOS_LEJOS.push(...SITIOS_ETIQUETA);
+  const mas: number[][] = []; for (let k = -4; k <= 4; k++) for (let l = -4; l <= 4; l++) if (!ya.has(k + ',' + l)) mas.push([k, l]);
+  mas.sort((a, b) => Math.hypot(a[0] * 1.6, a[1]) - Math.hypot(b[0] * 1.6, b[1])); SITIOS_LEJOS.push(...mas); }
 /**
  * (tanda 2 de la revisión de Fable) El mapa grande del táctil no lleva el HUD encima (main.ts no lo dibuja mientras está abierto): se
  * cierra con su X forjada de 44 pt arriba a la derecha o con un toque en cualquier parte (ese toque no hace caminar).

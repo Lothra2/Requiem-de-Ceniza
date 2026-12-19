@@ -28,7 +28,7 @@ const J = {
     await poner(5); await p.waitForTimeout(9000); await p.evaluate(() => { window.__pistaOff = 1; });
     await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 500)); for (let i = 0; i < 40; i++) await p.clock.runFor(40);
     for (const [at, fase] of ataques) {
-      await poner(4.5);
+      await poner(+(process.env.DIST || 4.5));
       await p.evaluate(([at, fase]) => { const m = window.__m, e = m.kit; if (!e) return; m.vida = m.vidaMax * (fase === 0 ? 1 : fase === 1 ? 0.6 : 0.25); e.at = null; e.trans = null; e.fase = fase; e.tFase = 10; e.hijos.length = 0; e.hueco = 0; window.__forzarAtaque = at; for (const a of e.k.ataques) e.cd[a.id] = a.id === at ? 0 : 1e9; }, [at, fase]);
       // hasta que avisa
       let info = null; for (let i = 0; i < 150; i++) { await p.clock.runFor(40); info = await p.evaluate((at) => { const a = window.__m.kit && window.__m.kit.at; return a && a.def.id === at && a.fase === 'aviso' ? { t: a.t, av: a.aviso } : null; }, at); if (info) break; }

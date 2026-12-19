@@ -51,6 +51,7 @@ import { kitCiego, kitApagado } from '../juego/jefes';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { siluetaCuadro } from '../motor/assets';
+import { cuadroSeguro, anotarPintado, faltaPor, nuevoCuadroCuerpos, contarJefe, precargarJefes } from './jefe_cuadro';
 import { rumboVisto, parVisto, k16De } from './giro_vista';
 import { rumboDibujado, anotarQuieto, giroSaltaViejo } from './giro_heroe';
 import { equipoNuevo, esDeFirma } from './equipo_nuevo';
@@ -753,6 +754,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     items.push({ prof: rv.x + rv.y + 0.3, ax: rv.x, ay: rv.y, draw: () => dibujar(ctx, meta.f[i], px, py, rv.esc ?? 1) });
   }
   // personajes
+  nuevoCuadroCuerpos(); precargarJefes(j);
   const ents: Ent[] = [...j.monstruos, ...j.npcs, h];
   for (const e of ents) {
     if (!cerca(e.x, e.y)) continue;
@@ -910,6 +912,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   items.sort((a, b) => a.prof - b.prof);
   if (rend.on) { let cur = ''; for (const it of items) { const t = it.t ?? 'otros'; if (t !== cur) tramo(cur = t); it.draw(); } }
   else for (const it of items) it.draw();
+  contarJefe(j, aPant, W, H);
   tramo('efectos');
   // poderes y efectos
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -1006,7 +1009,7 @@ const letrerosPend: { txt: string; px: number; py: number; kn: number; col: stri
  * interfaz, a su tamaño, siempre entero dentro de lo que se ve (pegado al borde o en dos renglones si no entra) y fuera de los
  * rectángulos del HUD (se corre arriba o abajo del que choca). `__letrerosViejos` lo de antes.
  */
-export function dibujarLetrerosSalida(margen: { l: number; r: number; t: number; b: number }, tam: number) {
+export function dibujarLetrerosSalida(margen: { l: number; r: number; t: number; b: number }, tam: number, evitar: [number, number, number, number][] = []) {
   for (const L of letrerosPend) {
     if (L.kn <= 0) continue;
     ctx.save(); ctx.font = `${tam}px Georgia, serif`;
@@ -1022,7 +1025,7 @@ export function dibujarLetrerosSalida(margen: { l: number; r: number; t: number;
     let x = Math.max(margen.l, Math.min(W - margen.r - w, L.px * ZM - w / 2)), y = Math.max(margen.t, Math.min(H - margen.b - h, L.py * ZM - h));
     // fuera de los rectángulos del HUD: arriba del que choca y, si no entra, abajo
     for (let n = 0; n < 8; n++) {
-      const ch = Object.values(hud).find((r) => cruzan([x, y, w, h], r)); if (!ch) break;
+      const ch = [...Object.values(hud), ...evitar].find((r) => cruzan([x, y, w, h], r)); if (!ch) break;
       const arriba = ch[1] - h - 4, abajo = ch[1] + ch[3] + 4;
       y = arriba >= margen.t && (n < 4 || abajo + h > H - margen.b) ? arriba : abajo <= H - margen.b - h ? abajo : arriba;
       if (y < margen.t) { y = margen.t; x = ch[0] > W / 2 ? Math.max(margen.l, ch[0] - w - 4) : Math.min(W - margen.r - w, ch[0] + ch[2] + 4); }
@@ -1600,7 +1603,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   }
   if (e.tipo === 'heroe') (window as any).__corridaN = acc === 'correr' && !formaVista ? fs.length : 0; // (pruebas, t3020: cuántos cuadros por zancada se ven corriendo)
   if (e.tipo === 'heroe' && !formaVista && (window as any).__equipoVistoLog) { const fj = (j as any).firma as string | undefined; (window as any).__equipoVistoLog.push([performance.now() / 1000, fj ? esDeFirma(fj, acc, fs) : false, acc, e.dir]); }
-  if (!fs.length) return;
+  if (!fs.length) { faltaPor(e, 'sinCuadros'); return; }
   let i: number;
   if ((e.tipo === 'monstruo' || e.tipo === 'invocado') && (m as any).surgiendo > 0) { const T = (m as any).surgeT ?? 1.2; i = Math.max(0, fs.length - 1 - Math.floor(((T - (m as any).surgiendo) / T) * 1.05 * fs.length)); }
   else if ((e as any).estado === 'surgir') return;
@@ -1656,6 +1659,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if ((window as any).__piesLog && !e.muerto) { const accV = acc === 'caminar' || acc === 'correr' ? acc : puVisto && (accVisto === 'caminar' || accVisto === 'correr') ? accVisto : ''; if (accV) anotar(e, piesId, accV, tablaDe(accV, fs.length), Math.min(fs.length - 1, i), fs.length, angPies, escPies, shX, shY); }
   // (dinámica del golpe, render/dinamica.ts: la reacción al golpe según de dónde viene)
   let q = e.tipo === 'heroe' && !formaVista ? respirar(j, e, fs[Math.min(fs.length - 1, i)])! : fs[Math.min(fs.length - 1, i)];
+  if (e.tipo !== 'heroe') q = cuadroSeguro(e, q, j.t)!; // (tanda 4: sin el atlas de esta acción todavía, el último cuadro que se vio; render/jefe_cuadro.ts)
   // (modo B: el tramo vivo de las armas de cabeza ancha cruza la cabeza entera, render/tramo_b.ts; `__tramoEje` lo de antes)
   if (e.tipo === 'heroe' && !formaVista) q = tramoCabeza(q, j.heroe.c.tipoArma);
   const qSin = q;
@@ -1703,7 +1707,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   const fEl = e.muerto || (window as any).__sinElectro ? 0 : fuerzaElectro(e, j.t), tinEl = tinteElectro(e.id, fEl, j.t);
   const pm = (e as any).pfxMuerte as { id: string; t0: number } | undefined;
   const alfaM = (e.muerto && pm ? alfaCuerpo(pm.id, j.t - pm.t0) : 1) * (e.tipo === 'invocado' ? alfaInvocado(e, j.t) : 1) * ((e as any).alfaCine ?? 1);
-  if (alfaM <= 0.01) return;
+  if (alfaM <= 0.01) { faltaPor(e, 'alfa'); return; }
   // (las películas: dónde queda la coronilla del héroe sobre sus pies, del cuadro que se ve de verdad: la Corona puesta se apoya ahí)
   if (camCine.on && e.tipo === 'heroe') { const M = mascaraDe(q); if (M) (e as any).cimaCine = (q.ay - M.arriba) * (esc ?? 1); }
   // el muerto que revienta (Estallido fúnebre, Cosecha del osario, Lamento) se hincha y deja de estar al reventar; el que
@@ -1773,6 +1777,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   else ok = dibujar(ctx, q, px, py, esc);
   // (jefes flojo, 18 dic: dónde quedó el cuerpo del jefe con kit, para pintar encima la parte de sus avisos de piso que tapa; render/jefes_mundo.ts)
   if (ok && ((e.tipo === 'monstruo' && (e as any).kit) || (e.tipo === 'heroe' && (j as any).kitM))) (e as any).__dibCuerpo = { q, px, py, esc: esc ?? 1, t: tiempo };
+  anotarPintado(e, qSin, ok, j.t);
   if (escY !== 1) ctx.restore();
   if (hin > 0) ctx.restore();
   // (pruebas de coherencia, t2800: dónde quedó cada cuerpo en el lienzo, para medirlo contra lo de alrededor)

@@ -103,6 +103,11 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   (con `?taller` vuelve), nada de teclas en el táctil, «Una sola vida» lejos de Crear y con pregunta, fichas sin líneas repetidas, la
   reliquia del templario y la cazadora que dicen qué son, el botón de armas con dos espadas y la palanca sin temblor en diagonal. Ver "Lo
   que delataba el taller y los detalles (revisión de Fable, tanda 3)". Espera que Rick lo pruebe en su iPhone.
+- **Lo flojo de la revisión de Fable cerrado** (rama `b3d-movil4`, 19 dic 2026, tanda 4): el equipo nuevo a los 12 s (la puerta es reposo y
+  andar, pintados primero), Aun-Saar entero en el teléfono, la vista del jefe en medio segundo, el jefe que faltaba cuadros (de verdad: el
+  atlas), la caravana del Páramo con muertos de su tamaño, el contorno que se oscurece sobre lo claro, pestañas y flechas del equipo de 45 pt,
+  el iPad a pantalla entera, la guarda del libro que sigue en la hoja, el mapa sin nombres afuera, sin texto fantasma, la cazadora legible y
+  «Agregar a inicio» en el iPhone. Ver "Lo flojo de la revisión de Fable cerrado (tanda 4)". Espera que Rick lo pruebe en su iPhone.
 - **HUD Rosetón** (rama `b3d-hud3`, 18 dic 2026): el HUD nuevo de por omisión, la arcada en ruinas del concepto que eligió Rick
   (rosetón con la Marca, vitrales, arbotantes, gárgola y doliente). Opciones, HUD vuelve al Forjado o al Clásico. Ver "HUD
   Rosetón (tercera vuelta)". Espera que Rick lo mire.
@@ -7384,25 +7389,24 @@ directo de que los nombres de los portales se lean enteros. Nada de la partida c
 - **Flojo, dicho**:
   - Nada se jugó en un iPhone de verdad: todo es Chromium con toques por CDP y la nube sin tarjeta. El costo de `capaAvisos` en un aparato
     con tarjeta no se midió (lee la capa con `getImageData`: en la tarjeta eso obliga a bajarla, puede costar más o menos que aquí).
-  - Aun-Saar sigue sin entrar entero si el héroe pelea de lejos (4,5 casillas al sur: le faltan unos 40 puntos arriba). Con la vista a ×1
-    no hay más: alejar a menos de ×1 en el teléfono pinta el mundo a 1,7 puntos del lienzo por punto (desparejo). Con el héroe cuerpo a
-    cuerpo entra.
+  - ~~Aun-Saar sigue sin entrar entero si el héroe pelea de lejos~~ Cerrado en la tanda 4: la vista va a ×0,62 con el lienzo a 1/ZM (un
+    punto del mundo es un punto del lienzo) y entra a 2, 4,5 y 7 casillas.
   - En la pelea con los jefes altos el héroe queda bajo, con los pies a 150 puntos del borde (justo sobre la reliquia y el cinturón):
     prima el jefe entero. Lo del aviso alrededor del héroe que cae más abajo queda detrás del cinturón (el dedo de Aun-Saar, el martillo de
     Ozmaren). Subirlo corta la cabeza del jefe; no encontré un punto que sirva para los siete.
-  - La vista se abre a ×1 de golpe (no es una transición) cuando la cámara ve que el jefe pasa de 205 puntos; con los jefes de acto cae
-    durante la presentación, que la tapa. Una vez abierta no se cierra hasta terminar la pelea.
+  - ~~La vista se abre a ×1 de golpe~~ Cerrado en la tanda 4: se abre y se cierra en medio segundo. Una vez abierta no se cierra hasta
+    terminar la pelea.
   - La fila recogida se abre con un toque y se recoge sola a los 6 s: el que quiera cambiar de arma en plena pelea necesita dos toques.
   - Los avisos con canto se ven en todas las salas, pero el filo de color sobre los rellenos grandes (el tambor de la Madre, los aros de la
     Campana) le da a la sala un tono de interfaz mientras dura el aviso. Es lo que se pidió (contraste propio); si a Rick le parece mucho,
     el filo y el canto tienen su alfa en `capaAvisos` (0,84 y 0,9).
-  - El contorno del héroe es de un color frío para todas las clases. Se miró de cerca en el berserker (B) y en la nigromante (B, en la
+  - (Revisado en la tanda 4 en las 8 clases, actual y B, claro y oscuro: sobre lo claro ahora va oscuro.) El contorno del héroe es de un color frío para todas las clases. Se miró de cerca en el berserker (B) y en la nigromante (B, en la
     Selva de noche: se lee bien sobre lo oscuro); la arcanista en el A solo en una pelea apretada, donde casi no se distingue (recorte en
     `/tmp/requiem-pruebas/movil1/contorno_clases.png`). Las otras clases, no.
-  - La «pila de cuerpos gigante y borrosa» del error 12 no se pudo repetir (ver arriba); el «!» sí era del aviso de la maniobra.
-  - Mientras se juntaban las fotos el jefe a veces no se dibujó uno o dos cuadros (Hjaldur a los 3 s de despertar, Ozmaren en el primer
-    aviso con el reloj quieto). Medido cuadro a cuadro en tiempo real no coincide con el cambio de vista (que es a los 1,4 s): no lo trajo
-    esto, pero no encontré qué es.
+  - ~~La «pila de cuerpos gigante y borrosa» del error 12 no se pudo repetir~~ Cerrado en la tanda 4: era la caravana emboscada
+    (`par_caravana`), con los muertos agrandados ×1,3 junto con el carro; el «!» sí era del aviso de la maniobra.
+  - ~~El jefe a veces no se dibujó uno o dos cuadros~~ Cerrado en la tanda 4: era de verdad (el atlas de la acción no estaba en memoria en
+    el teléfono); ver t3840.
 
 ## El teléfono, menús (revisión de Fable, tanda 2) (19 dic 2026, rama `b3d-movil2`)
 
@@ -7457,19 +7461,16 @@ nuevos). **`__movil2Viejo`** vuelve a todo de una vez; cada parte tiene su bande
   no las trajo esto, no las arreglé.
 - **Flojo, dicho**:
   - Nada se tocó en un iPhone de verdad: Chromium con toques por CDP en la nube.
-  - En la vista del equipo las flechitas del muñeco y las pestañas I y II de las armas del panel siguen chicas (14 a 20 pt); por eso
-    están los botones grandes en la columna. Las casillas de Thor (collar y barda) quedan en unos 60 pt.
+  - ~~En la vista del equipo las flechitas del muñeco y las pestañas I y II siguen chicas~~ Cerradas en la tanda 4 (45 pt). Las casillas de Thor (collar y barda) quedan en unos 60 pt.
   - Del equipo a la bolsa o al revés con el dedo hay que pasar por la pestaña (o usar «Equipar» y «Quitar» de la ficha): no se ven las
     dos a la vez a 44 pt.
   - La bolsa y el baúl son el panel horneado agrandado al doble (pixel entero); el equipo va a 1,5 o 1,75 y el panel de la izquierda
     genérico (relicario, favor, personaje) a lo que entre (unos 1,1): ahí el pixel no es entero.
   - Los íconos de la lista de la tienda se pintan a su tamaño de casilla y se agrandan hasta 2 veces (con un tamaño no entero, suavizado).
-  - El libro en el teléfono tiene hojas casi cuadradas: se lee mejor, pero se ve menos como un libro. La guarda pierde el sello y el texto
-    largo de Odrán (queda la primera frase).
-  - En el pueblo, con mucha gente junta, algún nombre todavía puede quedar afuera (si no hay ningún lugar libre); en las fotos de pc,
-    ipad y movil del Refugio salen todos.
-  - El letrero de la salida del mundo (`dibujarLetrerosSalida`) se ve tenue debajo del velo del mapa.
-  - Lo del iPad (inventario y tienda) no cambió: casillas de 34,8 pt.
+  - El libro en el teléfono tiene hojas casi cuadradas: se lee mejor, pero se ve menos como un libro. La guarda pierde el sello (el texto
+    de Odrán ya no se pierde: desde la tanda 4 sigue en la primera hoja).
+  - ~~En el pueblo, con mucha gente junta, algún nombre todavía puede quedar afuera~~ Cerrado en la tanda 4.
+  - ~~El letrero de la salida se ve tenue debajo del velo del mapa~~ y ~~el iPad con casillas de 34,8 pt~~: cerrados en la tanda 4.
 
 ## Lo que delataba el taller y los detalles (revisión de Fable, tanda 3) (19 dic 2026, rama `b3d-movil3`)
 
@@ -7535,7 +7536,7 @@ campos nuevos). **`__movil3Viejo`** vuelve a todo de una vez (`viejo3` y `taller
   el cuerpo lo recupera», que pasó en las tres siguientes, con y sin `__movil3Viejo`), t1102 movil (32 y 7 toques de 44 pt o más) y pc,
   t1700 movil, t810, t3811 y t223 templario y cazadora (24 y 23, ningún malo).
 - **Flojo, dicho**:
-  - El equipo nuevo tarda más en verse: en el B de la nube unos 85 s (el reposo, el andar y la carrera de los 8 rumbos); en el iPhone de
+  - (Tanda 4: ahora unos 12 s en el teléfono de la nube; ver la tanda 4.) El equipo nuevo tarda más en verse: en el B de la nube unos 85 s (el reposo, el andar y la carrera de los 8 rumbos); en el iPhone de
     verdad, más. Es lo que se pidió (una sola cosa estable), pero Rick antes se quejó de ver el equipo viejo. Si se quiere antes, la
     puerta es `PUERTA` en equipo_estable.ts (con solo el reposo saldría antes, pero corriendo iría el andar en lugar de la carrera).
   - Mientras lo nuevo no tiene atacar o lanzar de un rumbo, pega con el reposo o el andar nuevo de ese rumbo (unos segundos): el equipo
@@ -7543,8 +7544,104 @@ campos nuevos). **`__movil3Viejo`** vuelve a todo de una vez (`viejo3` y `taller
   - La lámina del equipo (`lamina_equipo_*.png`) es de recortes muy cerca con la pelea encima: sirve poco a ojo; los números salen del
     registro cuadro a cuadro.
   - Nada se tocó en un iPhone de verdad: Chromium con toques por CDP. El «todo negro» de Rick no se repitió (0 en unos 11.000 cuadros).
-  - Pantalla (Ventana, Completa) sale en el iPhone aunque Safari del iPhone no tiene pantalla completa: no hace nada al tocarla.
+  - ~~Pantalla (Ventana, Completa) sale en el iPhone~~ Cerrado en la tanda 4 (lleva a «Agregar a inicio»).
   - Los textos nuevos (la pregunta de una sola vida, «Elige un aura», «Aura por aprender», las ayudas sin teclas, la de la cazadora)
     esperan que Rick los lea.
   - Quedan pistas de teclado que no se ven en el táctil (el panel de PC, las teclas del HUD forjado) y alguna que no busqué; la búsqueda
     fue por «clic», «Esc», «(H)», «Shift», «rueda», «tecla» y «botón derecho».
+
+## Lo flojo de la revisión de Fable cerrado (tanda 4) (19 dic 2026, rama `b3d-movil4`)
+
+Lo que las tandas 1 a 3 dejaron flojo, cerrado y medido (servidor propio en 5257, `?modo=b`). Nada de la partida cambia (no hay campos
+nuevos). **`__movil4Viejo`** vuelve a todo de una vez (`viejo4` en `ui/movil4.ts`); cada parte tiene su bandera. Lo único sin bandera es
+la caravana del Páramo (es horneado). Láminas y medidas en `/tmp/requiem-pruebas/movil4/`.
+
+- **El equipo nuevo, a los 12 s y no a los 70** (`motor/puerta_rapida.ts`, líneas `/*sin huella*/` en `motor/pintor.ts`: nadie se
+  repinta; `render/equipo_estable.ts`; `__puertaLentaVieja`). La puerta de la tanda 3 pedía reposo, andar y carrera de los 8 rumbos y el
+  pintor del B los pintaba mezclados con el ataque, la carrera fina y el muñeco (que además se adelantaban por lo que hacía el héroe).
+  Ahora la puerta es el reposo y el andar (la carrera sale con su andar nuevo mientras llega: el equipo no cambia, nunca el viejo), el
+  pintor los pinta primero, de a anillos desde donde mira, y nada se les adelanta hasta que están. Mientras se espera, «Forjando tu equipo
+  NN %» dice lo que falta de la puerta (no de todo), y desde que se ve lo nuevo ya no sale. t3830 (ahora mide `nuevoVisto`: segundos desde
+  el último cambio de equipo hasta ver lo nuevo), antes y ahora: teléfono 68,3 a 11,6 y 14,8 s en dos corridas (desde el primer cambio, 78,5 a 16,6); PC 66,2 a 13 s; idas y vueltas, cuadros a medias,
+  desconocidos y negros siguen en 0. Quieto, sin pelea (`orden.cjs` del scratchpad): la puerta abre a los 37,7 s antes y 19,5 s ahora.
+- **Aun-Saar entero en el teléfono** (`zoomGigante` y `vistaJefe(on, grande, alto)` en `nucleo/lienzo.ts`; `__jefeEnteroViejo`): con un
+  jefe que no entra a ×1 (el alto que se le vio, `__altoCam`) la vista del teléfono se abre por debajo de ×1 lo justo para que entre con el
+  dintel arriba, el héroe sobre el cinturón (los mismos 150 puntos) y hasta unas 7 casillas entre los dos: Aun-Saar va a ×0,62. Cada punto
+  del mundo es un punto del lienzo (el lienzo crece a 1/ZM, dentro del tope de 2,4 Mpx) y lo agranda el navegador como siempre en el
+  teléfono: nada desparejo. No vuelve a acercarse en la pelea. t3801 (`DIST=`), lo alto del cuerpo en la pantalla (390 de alto; el dintel
+  llega a unos 45): a 2 casillas -26 a 62, a 4,5 -48 a 62, a 7 -70 a 62; el héroe queda a 242 a 268 (antes 273). Los demás jefes no
+  cambian (entran a ×1). Flojo: el héroe y el jefe se ven más chicos en esa pelea (la arena entera a la vista).
+- **La vista del jefe se abre en medio segundo** (`cambiarVista`, `pasoVista`, `extraVista`, `enMundo` en lienzo.ts; `__vistaGolpeVieja`):
+  al abrir se cambia enseguida y el mundo se pinta con un acercamiento de más que baja a 1 en 0,5 s; al cerrar sube hasta lo que va a ser y
+  recién ahí se cambia. Medido (`scratchpad/trans.cjs`, Aun-Saar): de ×1,6 a ×0,62 en 0,54 s pasando por 1,50, 1,23, 1,00, 0,78, 0,65, y al
+  irse de 0,62 a 1,6 en 0,52 s; antes en un cuadro. `__vistaTrans()` lo dice.
+- **El jefe que faltaba cuadros era de verdad** (`render/jefe_cuadro.ts`; `__jefeSinCuadroViejo`). Cada acción de un cuerpo vive en su atlas
+  y en el teléfono el cuidado de la memoria suelta lo que no se dibujó en 4 s: al pasar a una acción sin su atlas en memoria `dibujar`
+  devolvía false y el cuerpo no se pintaba hasta que bajaba (hasta 1,5 s), y la primera vez que el jefe entraba en pantalla no había nada.
+  Ahora se pinta el último cuadro que se vio de ese cuerpo (hasta 4 s; si no, su reposo) mientras baja, y cada 2 s los jefes y únicos a
+  menos de 30 casillas tienen a mano su reposo, andar, carrera y ataque (`tenerAMano` en motor/assets.ts: cuentan como usados). Vale para
+  todo monstruo e invocado. t3840 (nuevo: los 7 jefes, 12 s en tiempo real y 12 s con el reloj controlado, cuenta cada cuadro del mundo con
+  el jefe vivo y en pantalla sin pintar y por qué, `__contarJefe`; se llega como en el juego, 3 s a unas 20 casillas, `LLEGA=0` lo pone
+  encima de golpe): teléfono, antes 202 de 6.584 cuadros (la Madre 17, Hjaldur 16, Ozmaren
+  86 y más, Aun-Saar 46+, siempre «atlas»), ahora 0 de 6.245 (con la llegada de la prueba: antes 194 de 6.429); PC 0 antes y 0 ahora (el PC no suelta atlas). No era de la prueba.
+- **Contorno de luz del héroe** (`contorno` en render/heroe_legible.ts; `__contornoClaroViejo`): revisado en las 8 clases, actual y B, en la
+  nieve de los Picos y en la Selva (t3841 + `t3841_lamina.py`, `lamina_contorno_{antes,ahora}.png`). Sobre lo oscuro se leía bien; sobre la
+  nieve el filo claro no se veía (blanco sobre blanco). Ahora el filo toma el brillo del piso bajo el héroe (`luzPiso`, el primer cuadro del
+  piso achicado a un punto, una vez por piso, por la oscuridad de la zona) y sobre lo claro es oscuro (0,8 de la fuerza), fundido en 0,5 s.
+- **La «pila de cuerpos gigante» del Páramo era la caravana emboscada** (`par_caravana`, catalogo/paramo.ts, rehorneada con
+  `RELIEVE=1 GRUPOS=o SOLO=par_caravana` y `t1013_cajas.mjs`). La caravana se agranda ×1,3 al registrarse (`ESCALA_OBRA`, para que el
+  carro sea de la medida de la gente) y sus muertos con ella: medían 1,8 veces un cadáver suelto del Páramo. Se encontró comparando en el
+  lab (`t1020_pieza_lab.mts par_cadaver,par_caravana`, `pila/lab_cad{,2}.png`) contra el recorte de Fable (`h1_04_recorte.png`: los
+  barriles a rayas, el muerto con los brazos abiertos y el animal de tiro). Ahora los muertos van a 0,6 (la medida del cadáver suelto). El
+  «!» era el aviso de la maniobra (tanda 1). t3842 (nuevo: recorre el Páramo, el Camposanto, el Bosque y la Guarida en el teléfono con la
+  pelea despierta y mide cada cuerpo dibujado contra el héroe): ningún cuerpo pasa de 1,46 veces el héroe en 1.465 cuadros.
+- **Equipo del teléfono** (`pestanasArmas(…, grandes)` en ui/reglas_ui.ts, `fijarGiroGrande` en ui/muneco.ts; `__equipoChicoViejo`): en la
+  vista del equipo las pestañas I y II miden 45 x 45 pt (encima del arma y la cabeza, sobre una franja que tapa el título del panel y su X,
+  que ahí no cerraba nada) y las flechas del muñeco se ven al doble y se tocan en 45 x 45 pt (`__pestanasArmasCss`, `__giroMunecoCss`);
+  probado con toques: gira y cambia de juego. Los botones de la columna decían «◆ ◆» ('<' y '>' no están en la letra gótica): ahora «« »».
+- **Inventario del iPad** (`menusMovil` en ui/movil_menus.ts; `__inventarioIpadViejo`): el iPad usa la vista a pantalla entera del
+  teléfono: casillas de la bolsa 34,8 a 69,6 pt (t3810 ipad).
+- **La guarda del Libro** (ui/libro.ts, `__guardaCortaVieja`): lo que escribió Odrán y no entra en la guarda sigue en la primera hoja,
+  arriba del índice, con «…» en las dos puntas (antes se quitaba). t1200 movil, ipad y pc: LIBRO OK.
+- **Mapa** (`dibujarMapa` en ui/juego_ui.ts, `__mapaBordeViejo`; main.ts, `__letreroBajoMapaViejo`): cada nombre se mete dentro de lo que
+  se ve, se prueban anillos más lejos y, si no hay sitio, una talla más chica; el título, la X y la leyenda quedan reservados
+  (`__mapaEtiquetas` cuenta). En el Refugio con la gente apiñada junto al héroe o en la esquina de arriba: antes 6 y 7 nombres de 9 (y
+  encima del título), ahora 9 de 9, ninguno fuera. El letrero de la salida se dibuja después del mapa, legible, apartado de los nombres.
+- **Texto fantasma** (`panelesMovil`, `__veloFinoViejo`): el velo de la bolsa, la tienda y el baúl del teléfono era de 0,985 y por debajo se
+  transparentaban el mundo y los mensajes («Lona remendada…» bajo «Remedios», visto con el recorte multiplicado por 10). Ahora tapa del todo.
+- **La cazadora en el teléfono** (forja_reliquia.ts, `__cazadoraChicaVieja`): sin las palabras diminutas; los tres signos al doble y las
+  cifras grandes (14 puntos de alto); lo que es cada uno lo dice la ayuda al tocarla.
+- **Pantalla completa en el iPhone** (`filaPantalla` en ui/menus.ts, `__pantallaCompletaVieja`; `__pantallaSinCompleta` para probarlo):
+  donde el navegador no tiene pantalla completa la fila dice «Pantalla completa: Agregar a inicio» y abre el panel de instalar (los pasos
+  de Safari); ya instalada no sale. En el PC y el iPad, Ventana y Completa (con el prefijo webkit).
+- **t2100 movil y el cuerpo** (main.ts `encimaDe`, `__cuerpoPrioViejo`): una de las fallas era de verdad. El cuerpo del héroe caído junto a
+  la piedra de viaje (en la prueba, a 2,5 casillas de la entrada del centro) perdía el toque: los dos son objetos con la misma prioridad y
+  ganaba el de delante, así que tocar el cuerpo abría la piedra (la traza: `ui.izq` «viaje»). Ahora el cuerpo gana a los otros objetos. Lo
+  demás era de la prueba: el proyectil se buscaba a los 80 ms (con la nube cargada el toque se atiende uno o dos cuadros después), el zombi
+  se medía donde se puso y no donde estaba al tirar, el punto del suelo de la mira y el cuerpo podían caer debajo del cinturón, la reliquia o un botón del HUD (ese toque
+  es del HUD: con `__picksEn` se vio que el único blanco en el punto era el cuerpo y que el toque igual no llegaba al mundo), el toque llegaba antes de los 350 ms en que el toque que cierra la bolsa todavía se come el siguiente, y si fallaba la mira
+  quedaba abierta y el toque del cuerpo tiraba el frasco. Además el zombi y el cuerpo se ponían a una distancia fija del héroe sin
+  mirar el piso: con la entrada del centro junto al arroyo quedaban del otro lado y no se los veía ni se llegaba (en el juego el cuerpo queda
+  donde cayó el héroe, siempre en el piso). Ahora la prueba los pone en piso a la vista, espera el proyectil hasta 1,5 s, mide el zombi al
+  tirar, elige el punto del suelo y el del cuerpo fuera del HUD (`__tapadoHud` en la prueba), espera 900 ms desde «Tirar», cierra la mira, pone al héroe en un claro antes de la palanca (hacia el arroyo se paraba) y, si falla el cuerpo, imprime el estado. 8 corridas
+  seguidas al final: {T2100}.
+- **Pasaron**: tsc, t500, t1001, t440, t450, t950 movil, ipad y pc (19 toques, ninguno chico), t1102 movil (32 y 7 toques de 44 pt o más),
+  t3811 (todo ok, ningún toque chico), t3520 a t3570 en movil y pc (pasan las 12), t1200 movil, ipad y pc, t3830 y t3831 (0,12 cambios de
+  rumbo por segundo de media).
+- **Flojo, dicho**:
+  - Nada se tocó en un iPhone de verdad: Chromium con toques por CDP en la nube sin tarjeta. En un iPhone el pintor del B puede ir más
+    lento: la puerta son 160 cuadros pintados.
+  - Mientras lo nuevo no tiene la carrera, corre con su andar (el equipo bien, la pose de andar acelerada unos segundos).
+  - Con Aun-Saar la pelea se ve de lejos (×0,62): el héroe mide unos 30 pt.
+  - La caravana horneada no tiene bandera (el atlas viejo quedó reemplazado en el manifiesto).
+  - El contorno oscuro sobre lo claro toma el piso de la baldosa, no lo que hay de verdad detrás (un muro claro, la luz de un fuego).
+  - t3842 se corrió en el B (dos vueltas por las cuatro zonas); en el modo actual la corrida se cortó (la página se recargó al editar) y no
+    se repitió: la caravana es la misma pieza en los dos modos.
+  - «Agregar a inicio» se miró en Opciones (con `__pantallaSinCompleta`), no se tocó: abre el mismo panel que «Instalar el juego».
+- **Pruebas nuevas o cambiadas**: `t3840_jefe_cuadros.cjs <etiqueta> [movil|pc] [jefes]` (`SEG`, `REAL`, `LLEGA`), `t3841_contorno.cjs
+  <etiqueta> [clases] [modos]` + `t3841_lamina.py` (`lamina_contorno_<etiqueta>.png`), `t3842_pila.cjs <etiqueta> [zonas] [vueltas]`; t3830
+  mide `nuevoVisto` y acepta `DIR=`; t3801 acepta `DIST=` (fotos en `movil4/jefes/{antes,ahora}_d{2,4.5,7}`); t2100 (arriba). Del
+  scratchpad, sin subir: `orden.cjs` (cuándo abre la puerta, quieto), `trans.cjs` (la transición de la vista), `medir44.cjs` (pestañas y
+  flechas del equipo con toques), `mapa.cjs` (nombres del mapa apiñados), `fantasma.cjs` (el texto bajo el velo) y `claro.cjs` (el brillo
+  del piso bajo el héroe). Láminas y fotos en `/tmp/requiem-pruebas/movil4/` (`equipo_44_*.png`, `mapa_{antes,ahora}_*.png`,
+  `fantasma_*_amp.png`, `caz_{antes,ahora}_zoom.png`, `pila/lab_cad{,2}.png`, `lamina_contorno_{antes,ahora}.png`, `trans/`).

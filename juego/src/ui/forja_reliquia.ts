@@ -10,6 +10,7 @@
 import { ctx } from '../nucleo/lienzo';
 import { T, TT } from './comun';
 import { textoPixel, anchoLetra } from './letra_pixel';
+import { viejo4 } from './movil4';
 import { viejo3 } from './movil3';
 import { hash, cl } from './forja_taller';
 import { habilidadDe, frascosMax, ventanaCombo, cadaveresCerca, MAX_CARGAS, colorElem, type Juego } from '../juego/mundo';
@@ -172,6 +173,18 @@ export function reliquiaClase(j: Juego, X: number, Y: number, Wd: number, Hd: nu
       const hal = j.monstruos.some((m) => m.dueno && !m.muerto && m.invocaId === 'halcon');
       const marcados = j.monstruos.filter((m) => !m.muerto && !m.dueno && (m.marca ?? 0) > 0).length, tr = j.torretas.length;
       const tercio = Wd / 3;
+      // (tanda 4 de la revisión de Fable: sin alto para el rótulo (el teléfono) las palabras chicas «halcón · presas · trampas» no se leían;
+      //  ahora los tres signos al doble y las cifras grandes, sin palabras: lo que es cada uno lo dice la ayuda al tocarla. `__cazadoraChicaVieja`)
+      if (!alto && !viejo4('__cazadoraChicaVieja')) {
+        const p2 = (cv: HTMLCanvasElement, x: number, y: number) => ctx.drawImage(cv, X + Math.round(x) * D, Y + Math.round(y) * D, cv.width * D * 2, cv.height * D * 2);
+        const gh = glifo('halcon', G.halcon, hal ? '#ffd080' : null); p2(gh, tercio * 0.5 - gh.width, cy - gh.height); if (hal) luz(tercio * 0.5, cy, 18, '#ffc060', 0.22);
+        for (const [n, cv, xc, on, colN] of [[marcados, glifo('mira', G.mira, marcados ? '#ff5040' : null), tercio * 1.5, marcados > 0, '#ffb0a0'], [tr, glifo('cepo', G.cepo, tr ? '#c8c0b0' : null), tercio * 2.5, tr > 0, '#e8e0d0']] as [number, HTMLCanvasElement, number, boolean, string][]) {
+          const ws = String(n), wn = anchoLetra(ws) * 2, tot = cv.width * 2 + 3 + wn, x0 = Math.round(xc - tot / 2);
+          p2(cv, x0, cy - cv.height);
+          textoPixel(ws, X + (x0 + cv.width * 2 + 3) * D, Y + (cy + 7) * D, { D: D * 2, color: on ? colN : '#8a7a64' });
+        }
+        break;
+      }
       pon(glifo('halcon', G.halcon, hal ? '#ffd080' : null), tercio * 0.5 - 7, cy - 4); if (hal) luz(tercio * 0.5, cy, 12, '#ffc060', 0.18);
       pon(glifo('mira', G.mira, marcados ? '#ff5040' : null), tercio * 1.5 - 11, cy - 4);
       textoPixel(String(marcados), X + Math.round(tercio * 1.5 + 2) * D, Y + (cy + 4) * D, { D, color: marcados ? '#ffb0a0' : '#706458' });

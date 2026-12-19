@@ -199,6 +199,7 @@ export const AYUDA: Record<string, [string, string]> = {
   movimiento: ['La prueba de movimiento: cambiarlo recarga el juego.', 'The movement test: changing it reloads the game.'],
   partida: ['Sacar tu partida como código, traerla de otro sitio o volver a una copia de antes.', 'Export your save as a code, import it from another site or go back to an earlier backup.'],
   volver: ['Volver.', 'Back.'],
+  pantalla_inicio: ['Safari del iPhone no deja ver la página a pantalla completa. Agrega el juego a tu pantalla de inicio (Compartir, Agregar a inicio) y se abre a pantalla entera, sin barras.', 'Safari on iPhone cannot show a page full screen. Add the game to your home screen (Share, Add to Home Screen) and it opens full screen, with no bars.'],
 };
 const PISTA0: [string, string] = ['Flechas para elegir, Enter para cambiar, Esc para volver.', 'Arrows to choose, Enter to change, Esc to go back.'];
 /** (tanda 3: en el táctil nada de teclas; `__pistasTecladoViejas` lo de antes) */

@@ -15,6 +15,7 @@ import { fueraArmadura, metaDe, cuadrosClase } from '../render/partes_heroe';
 import { mascaraDe } from '../render/electro';
 const dsgQ = new WeakMap<object, Cuadro>();
 import { ctx, E, pulso } from '../nucleo/lienzo';
+import { dedoLocal } from './comun';
 import { NICHO } from '../../../src/engine/gotico/hud';
 import { cuadrosMuneco, RUMBOS, type CuadroM } from '../motor/muneco';
 import { cuadrosVivos } from '../motor/pintor';
@@ -47,10 +48,14 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   const h = j.heroe, d0 = h.d, N = NICHO;
   const ahora = performance.now() / 1000, dt = tPrev ? Math.min(0.1, ahora - tPrev) : 0.016; tPrev = ahora;
   // ---- girar: arrastrar en el nicho, las flechas o los botoncitos de abajo
-  const nx = x + N.x, ny = y + N.y, B = 11, by = ny + N.h - B - 3, bIzq = nx + 3, bDer = nx + N.w - B - 3;
+  // (tanda 4: en la vista del equipo del táctil las flechas se ven al doble y se tocan en 44 pt, desde su esquina del nicho)
+  const BV = giroGrande ? 22 : 11, BT = giroGrande ? Math.max(BV, Math.ceil(dedoLocal())) : 11;
+  const nx = x + N.x, ny = y + N.y, B = BV, by = ny + N.h - B - 3, bIzq = nx + 3, bDer = nx + N.w - B - 3;
   const en = (ax: number, ay: number, w: number, hh: number) => E.x >= ax && E.x < ax + w && E.y >= ay && E.y < ay + hh;
-  if (!ocupado && E.clicIzq && en(bIzq, by, B, B)) { E.clicIzq = false; girarMuneco(1); }
-  else if (!ocupado && E.clicIzq && en(bDer, by, B, B)) { E.clicIzq = false; girarMuneco(-1); }
+  const tIzq: [number, number] = [nx + 3, ny + N.h - 3 - BT], tDer: [number, number] = [nx + N.w - 3 - BT, ny + N.h - 3 - BT];
+  if (giroGrande) { const m = ctx.getTransform(), cr = ctx.canvas.getBoundingClientRect(), k = cr.width / ctx.canvas.width; (window as any).__giroMunecoCss = [tIzq, tDer].map(([ax, ay]) => [cr.left + (m.e + ax * m.a) * k, cr.top + (m.f + ay * m.d) * k, BT * m.a * k, BT * m.d * k]); }
+  if (!ocupado && E.clicIzq && en(tIzq[0], tIzq[1], BT, BT)) { E.clicIzq = false; girarMuneco(1); }
+  else if (!ocupado && E.clicIzq && en(tDer[0], tDer[1], BT, BT)) { E.clicIzq = false; girarMuneco(-1); }
   else if (!ocupado && E.clicIzq && en(nx, ny, N.w, N.h)) { E.clicIzq = false; arrastre = { x0: E.x, r0: rumbo }; }
   if (arrastre) {
     if (!E.izq) arrastre = null;
@@ -177,8 +182,8 @@ function pedestal(c: CanvasRenderingContext2D, px: number, py: number, rx: numbe
 }
 
 /** Una flecha de pixel (lado -1 izquierda, 1 derecha) con su placa, en coordenadas del panel. */
-function flecha(x: number, y: number, B: number, lado: number, encima: boolean) {
-  const { cv, c } = lienzoTrabajo(B, B);
+function flecha(x: number, y: number, Bv: number, lado: number, encima: boolean) {
+  const B = 11, { cv, c } = lienzoTrabajo(B, B);
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, B, B); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   c.fillStyle = encima ? 'rgba(40,28,16,0.9)' : 'rgba(14,10,8,0.55)'; c.fillRect(1, 1, B - 2, B - 2);
   c.fillStyle = encima ? '#c8a050' : '#5a4630'; c.fillRect(0, 1, 1, B - 2); c.fillRect(B - 1, 1, 1, B - 2); c.fillRect(1, 0, B - 2, 1); c.fillRect(1, B - 1, B - 2, 1);
@@ -186,6 +191,9 @@ function flecha(x: number, y: number, B: number, lado: number, encima: boolean) 
   c.fillStyle = col;
   for (let i = 0; i < 4; i++) { const xx = lado < 0 ? 3 + i : B - 4 - i; c.fillRect(xx, mid - i, 1, i * 2 + 1); }
   const su = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(cv, 0, 0, B, B, x, y, B, B);
+  ctx.drawImage(cv, 0, 0, B, B, x, y, Bv, Bv);
   ctx.imageSmoothingEnabled = su;
 }
+let giroGrande = false;
+/** (tanda 4) La vista del equipo del táctil pide las flechas de girar a 44 pt. */
+export function fijarGiroGrande(b: boolean) { giroGrande = b; }

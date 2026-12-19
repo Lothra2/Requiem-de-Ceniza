@@ -10,10 +10,25 @@
 // Nada se guarda. `__heroeLegibleViejo` vuelve a todo lo de antes (la caja a 0,4, sin canto, sin luz en el pecho, sin aro).
 import type { Cuadro } from '../motor/assets';
 import type { Juego } from '../juego/mundo';
+import { cuadrosPiso, imagenViva } from '../motor/assets';
+import { viejo4 } from '../ui/movil4';
 
 export const legibleViejo = () => !!(window as any).__heroeLegibleViejo;
 let nec = 0, tNec = 0, tapadoAhora = 0, tapadoAntes = 0;
 let visto: { q: Cuadro; px: number; py: number; esc: number } | null = null;
+/** (tanda 4) lo claro del piso bajo el héroe, suavizado (0 oscuro, 1 claro): el contorno pasa de claro a oscuro */
+let claro = 0;
+const lumPisos = new Map<string, number>();
+const lumCv = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+/** El brillo medio de un piso (0 a 1), una vez por piso: su primer cuadro achicado a un punto. */
+function luzPiso(id: string): number {
+  const ya = lumPisos.get(id); if (ya !== undefined) return ya;
+  const q = cuadrosPiso(id, 0)[0], im = q ? imagenViva(q) : null; if (!im || !lumCv) return 0;
+  let v = 0; try { lumCv.width = lumCv.height = 1; const c = lumCv.getContext('2d', { willReadFrequently: true })!; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.clearRect(0, 0, 1, 1); c.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; v = d[3] ? (0.299 * d[0] + 0.587 * d[1] + 0.114 * d[2]) / 255 : 0; } catch { v = 0; }
+  lumPisos.set(id, v); return v;
+}
+(globalThis as any).__contornoClaro = () => claro;
+(globalThis as any).__luzPiso = luzPiso;
 /** Lo apretado de la pelea alrededor del héroe, suavizado (0 nada, 1 rodeado o tapado). */
 export const necesidad = () => (legibleViejo() ? 0 : nec);
 const costo = { ms: 0, cuadros: 0, rim: 0, fan: 0, msRim: 0, msFan: 0 };
@@ -30,6 +45,10 @@ export function medirNecesidad(j: Juego) {
   const meta = h.muerto ? 0 : Math.max(Math.min(1, Math.max(0, (n - 1) / 4)), tapadoAntes);
   // entra rápido (0,2 s) y se va despacio (0,8 s): el canto no titila cuando un cuerpo entra y sale del corro
   nec += (meta - nec) * Math.min(1, dt / (meta > nec ? 0.2 : 0.8));
+  // (tanda 4) lo claro del piso bajo el héroe: sobre la nieve, la arena o el mármol el filo claro no se veía (blanco sobre blanco); ahí va oscuro
+  { const z = j.zona, bx = Math.floor(h.x / 5), by = Math.floor(h.y / 5), pz = z.pisos?.[by * z.tw + bx] as { id: string } | null | undefined, id = pz?.id;
+    const lum = id ? luzPiso(id) * (1 - 0.5 * Math.max(0, Math.min(1, (z as any).oscuridad ?? 0))) : 0, meta2 = viejo4('__contornoClaroViejo') ? 0 : Math.max(0, Math.min(1, (lum - 0.3) / 0.08));
+    claro += (meta2 - claro) * Math.min(1, dt / 0.5); }
   costo.ms += performance.now() - t0;
 }
 
@@ -87,10 +106,10 @@ function canto(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number,
  * lo apaga.
  */
 const contornos = new Map<string, HTMLCanvasElement | null>();
-function contornoDe(q: Cuadro, s: number): HTMLCanvasElement | null {
+function contornoDe(q: Cuadro, s: number, oscuro = false): HTMLCanvasElement | null {
   const im = q.img; if (!im) return null;
   let ii = idsImg.get(im as object); if (ii === undefined) idsImg.set(im as object, ii = ++nImg);
-  const clave = `${ii}|${q.x}|${q.y}|${q.w}|${q.h}|${s}`;
+  const clave = `${ii}|${q.x}|${q.y}|${q.w}|${q.h}|${s}|${oscuro ? 1 : 0}`;
   const ya = contornos.get(clave); if (ya !== undefined) { contornos.delete(clave); contornos.set(clave, ya); return ya; }
   const t0 = performance.now(); costo.rim++;
   // el lienzo mide un punto más por lado: el cuadro crecido en ocho rumbos (en claro), menos el cuadro mismo; arriba se suma un poco más
@@ -98,9 +117,9 @@ function contornoDe(q: Cuadro, s: number): HTMLCanvasElement | null {
   try {
     r.imageSmoothingEnabled = false;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) r.drawImage(im, q.x, q.y, q.w, q.h, s + dx! * s, s + dy! * s, q.w, q.h);
-    r.globalCompositeOperation = 'source-in'; r.fillStyle = 'rgb(214,226,246)'; r.fillRect(0, 0, cv.width, cv.height);
-    // (lo de arriba más claro: el canto que mira al cielo)
-    r.globalCompositeOperation = 'source-atop'; const g = r.createLinearGradient(0, 0, 0, cv.height); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(120,140,180,0.35)'); r.fillStyle = g; r.fillRect(0, 0, cv.width, cv.height);
+    r.globalCompositeOperation = 'source-in'; r.fillStyle = oscuro ? 'rgb(14,11,18)' : 'rgb(214,226,246)'; r.fillRect(0, 0, cv.width, cv.height);
+    // (lo de arriba más claro: el canto que mira al cielo; el oscuro, parejo)
+    if (!oscuro) { r.globalCompositeOperation = 'source-atop'; const g = r.createLinearGradient(0, 0, 0, cv.height); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(120,140,180,0.35)'); r.fillStyle = g; r.fillRect(0, 0, cv.width, cv.height); }
     r.globalCompositeOperation = 'destination-out'; r.drawImage(im, q.x, q.y, q.w, q.h, s, s, q.w, q.h); r.globalCompositeOperation = 'source-over';
   } catch { cv = null; }
   contornos.set(clave, cv); if (contornos.size > 96) contornos.delete(contornos.keys().next().value!);
@@ -113,9 +132,11 @@ export function fijarGolpeVivo(f: () => number) { golpeVivo = f; }
 function contorno(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number, esc: number) {
   if ((window as any).__contornoHeroeViejo) return;
   const a = (typeof (window as any).__contornoAlfa === 'number' ? (window as any).__contornoAlfa : 0.4 + 0.25 * nec) * (1 - golpeVivo()); if (a < 0.02) return;
-  const s = Math.max(1, Math.round(1 / Math.max(0.35, esc))), cv = contornoDe(q, s); if (!cv) return;
-  const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
-  ctx.drawImage(cv, 0, 0, cv.width, cv.height, px - (q.ax + s) * esc, py - (q.ay + s) * esc, cv.width * esc, cv.height * esc);
+  const s = Math.max(1, Math.round(1 / Math.max(0.35, esc))), k = claro;
+  const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false;
+  // (tanda 4) sobre lo claro el filo es oscuro (a 0,8 de la fuerza del claro: un canto negro pesa más); entre los dos, se funden
+  for (const [os, f] of [[false, 1 - k], [true, k * 0.8]] as [boolean, number][]) { if (f < 0.03) continue; const cv = contornoDe(q, s, os); if (!cv) continue;
+    ctx.globalAlpha = a * f; ctx.drawImage(cv, 0, 0, cv.width, cv.height, px - (q.ax + s) * esc, py - (q.ay + s) * esc, cv.width * esc, cv.height * esc); }
   ctx.restore(); ctx.imageSmoothingEnabled = su;
 }
 

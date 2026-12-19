@@ -17,6 +17,7 @@ import { ui, alternar, discoHab, orbeHud, selloNivel, recursoClase, rumboMision,
 import { tituloDe } from '../juego/titulos';
 import { hud, type Rect } from './hud_rects';
 import { habilidadDe, costoMana, usarPocion, caminarA, type Juego } from '../juego/mundo';
+import { lineaPasable } from '../mundo/zona';
 import type { Habilidad } from '../datos/clases';
 import { cant, nivelHab, tiposCinturon, xpPara } from '../juego/heroe';
 import { aPant, aMundo } from '../render/escena';
@@ -267,7 +268,8 @@ export function dibujarHudTactil(j: Juego, t: number) {
     // el registro entero: un botón junto a la misión (los mensajes se van solos, pero nada se pierde)
     if (!recoge) { const r = (P as DispForja).registro; boton('registroBtn', r, () => { const x0 = Math.round(r[0] + r[2] / 2 - 9), y0 = Math.round(r[1] + r[3] / 2 - 8); ctx.fillStyle = '#d0aa5c'; for (let q = 0; q < 4; q++) ctx.fillRect(x0, y0 + q * 5, q === 3 ? 11 : 18, 2); }, () => { alternarRegistro(); Sonido.efecto('click'); }, false, false, 'registro'); }
     // el cambio de arma (W en PC): las dos cifras, la activa encendida (reglas de Diablo 2)
-    if (!sinArmas2() && !recoge) { const r0 = (P as DispForja).registro, r: Rect = [r0[0] + r0[2] + L(6), r0[1], r0[2], r0[3]]; boton('armasBtn', r, () => glifoArmas(j, r), () => { cambiarArmas(j); }); }
+    if (!sinArmas2() && !recoge) { const r0 = (P as DispForja).registro, vj = (window as any).__movil3Viejo || (window as any).__armasGlifoViejo, r: Rect = [r0[0] + (r0[2] + L(6)) * (vj ? 1 : 2), r0[1], r0[2], r0[3]]; // (tanda 3: iba debajo del botón del libro, que se pinta en el mismo sitio; ahora al lado. `__armasGlifoViejo` lo de antes)
+      boton('armasBtn', r, () => glifoArmas(j, r), () => { cambiarArmas(j); }); }
   } else {
     const [x, y] = P.orbes;
     orbeHud(h.veneno > 0 ? 'veneno' : h.frio > 0 ? 'helado' : 'vida', h.vida / h.vidaMax, x, y, P.O, f);
@@ -399,6 +401,10 @@ export function dibujarHudTactil(j: Juego, t: number) {
           const [hx, hy] = aPant(h.x, h.y);
           const [wx, wy] = aMundo(hx + Math.cos(a) * 140, hy + Math.sin(a) * 140);
           caminarA(j, wx, wy); (h as any).palancaT = j.t; // (movimiento vivo: con la palanca el rumbo sigue al pulgar sin la holgura del clic, ver `marchaHeroe`)
+          // (tanda 3: el camino de la grilla termina en el medio de la casilla del destino, y el destino corre con el héroe: el rumbo
+          //  saltaba hasta 6° a cada casilla y, en diagonal, temblaba entre dos rumbos. Con la línea libre va derecho al punto del
+          //  pulgar. `__palancaRumboViejo` lo de antes)
+          if (!(window as any).__palancaRumboViejo && !(window as any).__movil3Viejo && lineaPasable(j.zona, h.x, h.y, wx, wy)) h.camino = [[wx, wy]];
         }
         const k = Math.min(1, dd / rad), kx = joy.x0 + (dx / (dd || 1)) * rad * k, ky = joy.y0 + (dy / (dd || 1)) * rad * k;
         // la palanca habla el mismo idioma: base de vidrio oscuro con filo de bronce y cuatro marcas, y un pomo de bronce

@@ -205,7 +205,7 @@ const ultimaDe = (clase: string) => { try { const v = localStorage.getItem('pint
 const esNegro = new WeakMap<Cuadro, boolean>();
 let negroAnotado = false;
 export const heroeNegro = { cuadros: 0, usos: 0 };
-function cuadroNegro(q: Cuadro): boolean {
+export function cuadroNegro(q: Cuadro): boolean {
   if (q.atlas || !q.img) return false;
   let v = esNegro.get(q); if (v !== undefined) return v;
   const D = datos(q.img, q.x, q.y, q.w, q.h); v = false;

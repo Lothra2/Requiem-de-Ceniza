@@ -227,7 +227,8 @@ if (typeof window !== 'undefined') {
 //     entre el cuadro y su medio y los tres cuartos entre el medio y el que sigue. Lo de verdad lo reemplaza apenas llega.
 // Solo en el B y con equipo o aspecto (lo de salida va horneado). `__corridaVieja` vuelve a todo lo de antes.
 import CorridaObrero from '../motor/corrida.worker.ts?worker&inline';
-import { finosB, claveDeListaB, cuadrosFinos, cuadrosDeFirma, cuadrosVivos } from '../motor/pintor';
+import { finosB, claveDeListaB, cuadrosFinos, cuadrosDeFirma, cuadrosVivos, deFirmaB } from '../motor/pintor';
+import { viejo3 } from '../ui/movil3';
 import type { CrudoI } from '../motor/intermedio';
 
 export const corridaVieja = () => !!G.__corridaVieja || G.__modoAnim !== 'b';
@@ -325,7 +326,11 @@ export function corridaB(j: Juego, k: number, base: Cuadro[]): Cuadro[] | null {
   // el medio de verdad: el de siempre (el equipo ya pintado entero) o el del equipo que se está pintando, si va con esta misma carrera
   let med = cuadrosFinos('correr', k + '~');
   if (!(med && med.length === base.length && !med[0].atlas === !base[0].atlas)) med = null;
-  if (!med && claveDeListaB(base) === (k % 2 ? 'correr@' + k : 'correr/' + D8c[k / 2])) { const m = finosB('correr', k + '~'); if (m && m.length === base.length) med = m; }
+  // (tanda 3, el equipo sin parpadeo: la carrera del equipo anterior, mientras se pinta el nuevo, no se empareja con los medios del nuevo;
+  //  se arma solo con la suya. `__equipoParpadeoViejo` lo de antes)
+  const ajenaB = !viejo3('__equipoParpadeoViejo') && progresoPintura < 1 && deFirmaB(base[0]) !== firma;
+  if (ajenaB) med = null;
+  if (!med && !ajenaB && claveDeListaB(base) === (k % 2 ? 'correr@' + k : 'correr/' + D8c[k / 2])) { const m = finosB('correr', k + '~'); if (m && m.length === base.length) med = m; }
   if (med) {
     vecinos(j, k);
     const l48 = carrera48(j, k, base, med); if (l48) { G.__corridaFuente = 'real48'; return l48; }

@@ -2,7 +2,7 @@
 // aguante en la placa de correr, la palanca y la barra de siempre, las pestañas I y II del arma, el panel del Ceniciento y lo que
 // dice Hald, la calavera del cuerpo en el mapa, la opción «Una sola vida» al crear y la carta apagada en la vigilia.
 import { ctx, E } from '../nucleo/lienzo';
-import { texto, T, TT, IDI, marco, titulo, dentro, icono, dedoLocal } from './comun';
+import { texto, T, TT, IDI, marco, titulo, dentro, icono, dedoLocal, boton } from './comun';
 import { ui } from './juego_ui';
 import { cuadrosMonstruo, dibujar as dibujarCuadro } from '../motor/assets';
 import { Sonido } from '../audio/sonido';
@@ -100,6 +100,22 @@ export function pestanasArmas(j: Juego, x: number, y: number, w: number) {
 /** El dibujo del botón del táctil (las dos cifras, la activa encendida). */
 export function glifoArmas(j: Juego, r: [number, number, number, number]) {
   const act = juegoActivo(j.heroe.d), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
+  // (tanda 3, revisión de Fable: «I II» solos no se entendían. Ahora dos espadas de pixel, la del juego que se lleva encendida, con su
+  //  cifra debajo y una flechita que gira entre las dos. `__armasGlifoViejo` lo de antes)
+  if (!(window as any).__movil3Viejo && !(window as any).__armasGlifoViejo) {
+    const s = Math.max(1, Math.round(Math.min(r[2], r[3]) / 28)), espada = (x0: number, on: boolean) => {
+      const c = on ? '#ffe0a0' : '#6a5a40', o = on ? '#3a2408' : '#140e08', y0 = Math.round(cy - 10 * s);
+      const px = (x: number, y: number, w: number, h: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x0) + x * s, y0 + y * s, w * s, h * s); };
+      px(-1, -1, 3, 11, o); px(-3, 8, 7, 3, o); px(-1, 10, 3, 5, o);   // el canto oscuro
+      px(0, 0, 1, 9, c); px(-2, 9, 5, 1, c); px(0, 10, 1, 3, on ? '#a07030' : '#4a3e2c'); px(-1, 13, 3, 1, c); // hoja, guarda, puño y pomo
+      if (on) px(0, 0, 1, 3, '#fff6d8');
+    };
+    espada(cx - 6 * s, act === 0); espada(cx + 6 * s, act === 1);
+    ctx.fillStyle = '#c0a060'; for (let i = -2; i <= 2; i++) ctx.fillRect(Math.round(cx) + i * s, Math.round(cy - 11 * s) + Math.abs(i) * s, s, s); // la flechita que gira
+    texto('I', cx - 6 * s, cy + 9 * s + 3, { alin: 'center', tam: 9, color: act === 0 ? '#ffe0a0' : '#7a6a50' });
+    texto('II', cx + 6 * s, cy + 9 * s + 3, { alin: 'center', tam: 9, color: act === 1 ? '#ffe0a0' : '#7a6a50' });
+    return;
+  }
   texto('I', cx - 7, cy + 5, { alin: 'center', tam: 14, color: act === 0 ? '#ffe0a0' : '#6a5a40' });
   texto('II', cx + 6, cy + 5, { alin: 'center', tam: 14, color: act === 1 ? '#ffe0a0' : '#6a5a40' });
 }
@@ -186,6 +202,7 @@ export const reiniciarCrear = () => { extremo = false; };
 export function llaveExtremo(x: number, y: number, w: number) {
   if (sinExtremo()) return;
   const h = E.tactil && !(window as any).__mercChico ? Math.max(28, Math.ceil(dedoLocal())) : 28, enc = dentro(x, y, w, h); // (30 nov 2026: 44 pt en el táctil)
+  (window as any).__llaveExtremoR = [x, y, w, Math.max(h, (window as any).__menusViejos ? h : 36)]; // (pruebas, t3832)
   if (!(window as any).__menusViejos) { // (menús forjados) un sello: apagado en su zócalo, o puesto y al rojo con la Marca que se juega entera
     const h2 = Math.max(h, 36); dibujarSello(x, y, w, h2, { levantado: extremo, brasa: extremo ? 1 : 0, enc });
     textoGotico(T('Una sola vida', 'One life only'), x + w / 2, y + h2 / 2, 12, { alin: 'center', medio: true, tono: extremo ? 'hueso' : enc ? 'hueso' : 'ceniza', max: w - 16 });
@@ -206,6 +223,36 @@ export function llaveExtremo(x: number, y: number, w: number) {
     if (E.clicIzq) { E.clicIzq = false; extremo = !extremo; Sonido.efecto(extremo ? 'campana' : 'click', { vol: 0.5 }); }
   }
 }
+// (tanda 3, revisión de Fable: la llave estaba pegada a Crear y un dedo que buscaba Crear la encendía sin querer. Ahora va lejos de Crear,
+//  y con la llave encendida Crear pide que se confirme. `__extremoPegadoViejo` lo de antes, también con `__movil3Viejo`)
+let pideExtremo = false;
+const extremoViejo = () => !!((window as any).__movil3Viejo || (window as any).__extremoPegadoViejo);
+/** ¿Hay que preguntar antes de crear? Si sí, abre la pregunta y devuelve true (no se crea todavía). */
+export function preguntarExtremo(): boolean {
+  if (extremoViejo() || !extremoCrear()) return false;
+  if (!pideExtremo) { pideExtremo = true; Sonido.efecto('campana', { vol: 0.4, tono: 0.7 }); }
+  return true;
+}
+export const preguntandoExtremo = () => pideExtremo;
+export const cerrarExtremo = () => { pideExtremo = false; };
+/** La pregunta: 'si' crea con una sola vida, 'no' vuelve a la pantalla de crear (la llave queda como estaba). */
+export function modalExtremo(W: number, H: number): 'si' | 'no' | null {
+  if (!pideExtremo) return null;
+  (window as any).__modalExtremo = true;
+  ctx.fillStyle = 'rgba(4,2,2,0.82)'; ctx.fillRect(0, 0, W, H);
+  const w = Math.min(500, W - 32), d = E.tactil ? Math.max(44, Math.ceil(dedoLocal())) : 40, h = 120 + d, x = Math.round(W / 2 - w / 2), y = Math.round(H / 2 - h / 2);
+  dibujarSello(x, y, w, h, { levantado: true, brasa: 0.6, enc: false });
+  textoGotico(T('Una sola vida', 'One life only'), W / 2, y + 28, 16, { alin: 'center', medio: true, tono: 'sangre', max: w - 30 });
+  texto(T('La Marca se apaga al morir: no hay vuelta atrás.', 'The Mark goes out when you die: there is no way back.'), W / 2, y + 58, { tam: 14, color: '#ffb090', alin: 'center', max: w - 24 });
+  texto(T('Si este héroe cae, queda apagado para siempre.', 'If this hero falls, they stay dark forever.'), W / 2, y + 78, { tam: 12, color: '#c8b890', alin: 'center', max: w - 24 });
+  const bw = Math.min(210, (w - 48) / 2), by = y + h - d - 14;
+  let r: 'si' | 'no' | null = null;
+  if (boton(T('Crear así', 'Create it'), W / 2 - bw - 8, by, bw, d, { gotico: true, tono: 'sangre', tam: 15, id: 'extremo_si' })) r = 'si';
+  else if (boton(T('Volver', 'Back'), W / 2 + 8, by, bw, d, { gotico: true, tono: 'hueso', tam: 15, id: 'extremo_no' })) r = 'no';
+  if (r) { E.clicIzq = false; pideExtremo = false; (window as any).__modalExtremo = false; }
+  return r;
+}
+
 /** Sobre el cartel de muerte de un héroe de una sola vida: la Marca se apagó. */
 const apagadoSono = new WeakSet<object>();
 export function muerteExtremo(d: DatosHeroe, desde: number, W: number, H: number) {

@@ -10,6 +10,7 @@
 import { ctx } from '../nucleo/lienzo';
 import { T, TT } from './comun';
 import { textoPixel, anchoLetra } from './letra_pixel';
+import { viejo3 } from './movil3';
 import { hash, cl } from './forja_taller';
 import { habilidadDe, frascosMax, ventanaCombo, cadaveresCerca, MAX_CARGAS, colorElem, type Juego } from '../juego/mundo';
 
@@ -91,6 +92,19 @@ export const AYUDA_RELIQUIA: Record<string, [string, string]> = {
   alquimista: ['Las bombas gastan frascos. Se rellenan solos con el tiempo.', 'Bombs use flasks. They refill on their own over time.'],
 };
 
+/** (tanda 3) Lo que dice la reliquia al tocarla o pasarle el ratón: la cazadora dice qué es cada cosa, y en el táctil nada del ratón.
+ *  `__reliquiaAyudaVieja` lo de antes. */
+const AYUDA_NUEVA: Record<string, [string, string]> = {
+  cazadora: ['Tres cosas tuyas: el halcón (se enciende si vuela contigo), cuántas presas llevas marcadas (reciben más daño) y cuántas trampas tienes armadas.', 'Three things of yours: the hawk (lit when it flies with you), how many prey you have marked (they take more damage) and how many traps you have set.'],
+};
+const AYUDA_TACTIL: Record<string, [string, string]> = {
+  templario: ['Solo un aura activa a la vez. Ponla en «Poder» para encenderla.', 'Only one aura active at a time. Set it on «Skill» to light it.'],
+};
+export function ayudaReliquia(clase: string, tactil: boolean): [string, string] | undefined {
+  if (viejo3('__reliquiaAyudaVieja')) return AYUDA_RELIQUIA[clase];
+  return (tactil && AYUDA_TACTIL[clase]) || AYUDA_NUEVA[clase] || AYUDA_RELIQUIA[clase];
+}
+
 let cargasAntes = 0, cargaT = -9;
 /**
  * Dibuja la reliquia de la clase. X, Y: la esquina en puntos del lienzo. Wd, Hd: el tamaño en puntos de dibujo (cada
@@ -163,7 +177,15 @@ export function reliquiaClase(j: Juego, X: number, Y: number, Wd: number, Hd: nu
       textoPixel(String(marcados), X + Math.round(tercio * 1.5 + 2) * D, Y + (cy + 4) * D, { D, color: marcados ? '#ffb0a0' : '#706458' });
       pon(glifo('cepo', G.cepo, tr ? '#c8c0b0' : null), tercio * 2.5 - 12, cy - 3);
       textoPixel(String(tr), X + Math.round(tercio * 2.5 + 3) * D, Y + (cy + 4) * D, { D, color: tr ? '#e8e0d0' : '#706458' });
-      if (alto) rotulo(hal ? [T('Halcón · marcas · trampas', 'Hawk · marks · traps'), T('Halcón en vuelo', 'Hawk aloft'), T('Halcón', 'Hawk')] : [T('Sin halcón · marcas · trampas', 'No hawk · marks · traps'), T('Sin halcón', 'No hawk')], hal ? '#ffd080' : '#a89878');
+      // (tanda 3: sin alto para el rótulo (el teléfono) las cifras iban solas; ahora con su palabra chica al lado si entra)
+      if (!alto && !viejo3('__reliquiaAyudaVieja')) { const d2 = Math.max(1, D >> 1);
+        for (const [n, x0, pal, on] of [[marcados, tercio * 1.5 + 2, T('presas', 'prey'), marcados > 0], [tr, tercio * 2.5 + 3, T('trampas', 'traps'), tr > 0]] as [number, number, string, boolean][]) {
+          const xi = X + Math.round(x0) * D + (anchoLetra(String(n)) + 2) * D, libre = X + Math.round(x0 + tercio * 0.5 - 1) * D - xi;
+          if (anchoLetra(pal) * d2 <= libre) textoPixel(pal, xi, Y + (cy + 4) * D, { D: d2, color: on ? '#d8c0a0' : '#8a7a64' }); }
+        { const xh = X + Math.round(tercio * 0.5 + 9) * D, pal = T('halcón', 'hawk'); if (anchoLetra(pal) * d2 <= X + Math.round(tercio - 1) * D - xh) textoPixel(pal, xh, Y + (cy + 4) * D, { D: d2, color: hal ? '#ffd080' : '#8a7a64' }); } }
+      // (tanda 3: el rótulo decía «Halcón · marcas · trampas» y no se entendía; ahora dice qué es cada cifra. `__reliquiaAyudaVieja` lo de antes)
+      if (alto && viejo3('__reliquiaAyudaVieja')) rotulo(hal ? [T('Halcón · marcas · trampas', 'Hawk · marks · traps'), T('Halcón en vuelo', 'Hawk aloft'), T('Halcón', 'Hawk')] : [T('Sin halcón · marcas · trampas', 'No hawk · marks · traps'), T('Sin halcón', 'No hawk')], hal ? '#ffd080' : '#a89878');
+      else if (alto) rotulo([T('Halcón · presas marcadas · trampas', 'Hawk · marked prey · traps'), T('Halcón · presas · trampas', 'Hawk · prey · traps'), T('Halcón presas trampas', 'Hawk prey traps')], hal || marcados || tr ? '#ffd080' : '#a89878');
       break;
     }
     case 'templario': {
@@ -171,8 +193,13 @@ export function reliquiaClase(j: Juego, X: number, Y: number, Wd: number, Hd: nu
       const sx = alto ? Math.round(Wd / 2 - s / 2) : 4, sy = cy - (s >> 1);
       if (a) luz(sx + s / 2, sy + s / 2, s * (1.1 + 0.1 * Math.sin(t * 2.2)), '#ffd060', 0.3);
       pon(sol(s, a ? '#ffd870' : null), sx, sy);
-      if (alto) { if (pot) textoPixel(pot, X + (sx + s + 4) * D, Y + (cy + 4) * D, { D, color: '#ffd060' }); rotulo(a ? [`${T('Aura', 'Aura')}: ${TT(a.nombre)}`, TT(a.nombre)] : T('Sin aura', 'No aura'), a ? '#ffe0a0' : '#807060'); }
-      else { const nom = a ? TT(a.nombre) : T('Sin aura', 'No aura'); textoPixel(nom, X + (sx + s + 4) * D, Y + (cy + 4) * D, { D, color: a ? '#ffe0a0' : '#807060' }); }
+      // (tanda 3: sin aura encendida decía «Sin aura» en una caja con el sol apagado: ahora dice qué hacer, y el sol late despacio
+      //  si ya tiene un aura aprendida. `__sinAuraViejo` lo de antes)
+      const viejoSA = viejo3('__sinAuraViejo'), sabe = !viejoSA && !a && Object.keys(d.habs ?? {}).some((id) => (d.habs[id] ?? 0) > 0 && habilidadDe(id)?.tipo === 'aura');
+      const sinA = viejoSA ? T('Sin aura', 'No aura') : sabe ? T('Elige un aura', 'Pick an aura') : T('Aura por aprender', 'Aura to learn');
+      if (sabe) luz(sx + s / 2, sy + s / 2, s * 0.9, '#ffd060', 0.1 + 0.08 * Math.sin(t * 2.4));
+      if (alto) { if (pot) textoPixel(pot, X + (sx + s + 4) * D, Y + (cy + 4) * D, { D, color: '#ffd060' }); rotulo(a ? [`${T('Aura', 'Aura')}: ${TT(a.nombre)}`, TT(a.nombre)] : sinA, a ? '#ffe0a0' : sabe ? '#d8b070' : '#a08a70'); }
+      else { const nom = a ? TT(a.nombre) : sinA; textoPixel(nom, X + (sx + s + 4) * D, Y + (cy + 4) * D, { D, color: a ? '#ffe0a0' : sabe ? '#d8b070' : '#a08a70' }); }
       break;
     }
     case 'druida': {

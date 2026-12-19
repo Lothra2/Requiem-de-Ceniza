@@ -55,6 +55,11 @@ export let cambioVisible = -10;
 export const cuadrosDeFirma = (firma: string, acc: string, dir: string) => (firma === firmaVivos ? cuadrosVivos(acc, dir) : nuevosVivos && firma === firmaActual ? nuevosVivos.get(acc + '/' + dir) ?? null : null);
 let firmaVivos = '';
 export const firmaVivosAhora = () => firmaVivos; /*sin huella*/
+/** (tanda 3, el equipo sin parpadeo, render/equipo_estable.ts) lo del equipo anterior entero y la firma que se pinta */ /*sin huella*/
+export const viejosVivos = (acc: string, dir: string) => (firmaVivos !== firmaActual && vivos ? vivos.get(acc + '/' + dir) ?? null : null); /*sin huella*/
+export const firmaActualAhora = () => firmaActual; /*sin huella*/
+export const vivosLista = (acc: string, dir: string) => (vivos ? vivos.get(acc + '/' + dir) ?? null : null); /*sin huella*/
+export const pintandoAhora = () => progresoPintura < 1; /*sin huella*/
 /** (B) lo que va pintado de cada rumbo, aunque falten cuadros: render/heroe_veraz.ts lo muestra antes que otro rumbo */ /*sin huella*/
 const parcialesB = new Map<string, Cuadro[]>(); /*sin huella*/
 export const parcialB = (firma: string, acc: string, dir: string) => (firma === firmaActual ? parcialesB.get(acc + '/' + dir) ?? null : null); /*sin huella*/

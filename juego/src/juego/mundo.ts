@@ -2348,9 +2348,15 @@ function marchaHeroe(e: Ent, dx: number, dy: number, dt: number, t: number): [nu
   //  0,3 casillas de la línea) dejaba al héroe hasta 15° fuera de donde apunta el pulgar: va por el rumbo más cercano, con 1,5° de
   //  holgura para no temblar en el borde. `__palancaVieja` lo de antes)
   const palanca = e.tipo === 'heroe' && t - (o.palancaT ?? -9) < 0.3 && !G.__palancaVieja && !G.__movVivoViejo;
-  if (palanca ? Math.abs(d) > paso / 2 + (1.5 * Math.PI) / 180 : (Math.abs(d) > paso / 2 + (4 * Math.PI) / 180 && lejosLinea) || Math.abs(d) > paso * 1.02) {
+  // (tanda 3, revisión de Fable: con la palanca en diagonal, un pulgar casi quieto en el borde entre dos rumbos hacía temblar al héroe
+  //  de uno al otro. Histéresis: 6° más allá del medio rumbo, y después de un cambio, 0,16 s sin volver al de al lado (salvo que el
+  //  pulgar se vaya un rumbo entero). `__palancaRumboViejo` lo de antes, también con `__movil3Viejo`)
+  const hist = palanca && !G.__palancaRumboViejo && !G.__movil3Viejo;
+  const umbral = palanca ? paso / 2 + ((hist ? 6 : 1.5) * Math.PI) / 180 : 0;
+  const quieto = hist && t - (o.marchaCambioT ?? -9) < 0.16 && Math.abs(d) < paso * 1.02;
+  if (palanca ? Math.abs(d) > umbral && !quieto : (Math.abs(d) > paso / 2 + (4 * Math.PI) / 180 && lejosLinea) || Math.abs(d) > paso * 1.02) {
     o.marchaT = (o.marchaT ?? 0) - dt;
-    if (o.marchaT <= 0) { kq += d > 0 ? 1 : -1; o.marchaT = e.tipo === 'heroe' ? 0.02 : 0.03; }
+    if (o.marchaT <= 0) { kq += d > 0 ? 1 : -1; o.marchaT = e.tipo === 'heroe' ? 0.02 : 0.03; o.marchaCambioT = t; G.__cambiosRumboPalanca = (G.__cambiosRumboPalanca ?? 0) + (palanca ? 1 : 0); }
   } else o.marchaT = 0;
   o.marchaK = kq;
   return [Math.cos(kq * paso), Math.sin(kq * paso)];

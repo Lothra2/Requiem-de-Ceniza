@@ -20,7 +20,7 @@ import { cant, tiposCinturon } from '../juego/heroe';
 import { dibujarRoseton } from './sello_nivel';
 import { espacio, aumentar, cuadroOrbe, cuadroLiq, nuevoCuadroOrbes, frascoVacio, perla, filasColumna, siluetaNegra } from './hud_forja';
 import { pulsoHud, grietas, enPiedra, grietasLuz, grietasHondas, marcaFondo, marcaChispas, sangreRacha, cenizaJefe, estadosOrbe, velaMana } from './forja_viva';
-import { reliquiaClase, AYUDA_RELIQUIA } from './forja_reliquia';
+import { reliquiaClase, ayudaReliquia } from './forja_reliquia';
 import { Taller, M, enOjiva, altoOjiva, bordeOjiva, gargola, doliente, hash } from './forja_taller';
 import { Lienzo, PALETA as PAL } from '../../../src/engine/gotico/hud';
 
@@ -176,7 +176,7 @@ export function dibujarBaseForja(j: Juego, P: DispForja, t: number) {
   marca();
   hud.orbes = P.orbes; hud.casaVida = P.casaV; hud.casaMana = P.casaM; hud.reliquia = P.reliquia;
   // tocar la reliquia dice qué es (en el dedo no hay ratón que pase por encima)
-  if (dentroR(P.reliquia)) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; const ay = AYUDA_RELIQUIA[d.clase]; if (ay && t - tAyuda > 3) { tAyuda = t; msg(j, ay, '#e0d0a0'); } } }
+  if (dentroR(P.reliquia)) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; const ay = ayudaReliquia(d.clase, true); if (ay && t - tAyuda > 3) { tAyuda = t; msg(j, ay, '#e0d0a0'); } } }
   // las casas no son del mundo: un toque ahí no camina
   if (dentroR(P.casaV) || dentroR(P.casaM)) ui.sobreUI = true;
 }

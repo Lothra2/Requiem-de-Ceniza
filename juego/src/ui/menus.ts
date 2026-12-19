@@ -13,6 +13,9 @@ import { fijarImagen, cineGL } from '../render/cine_gl';
 import { prefsRecoger } from '../juego/mundo';
 import { barrasVida } from '../render/barras_vida';
 import { PRUEBA, modoAnim, fijarModoAnim } from '../prueba';
+import { taller, viejo3 } from './movil3';
+/** (tanda 3) Opciones sin lo del taller: el modo A o B, los nombres técnicos; con `?taller` o `__opcionesTallerViejo` como antes */
+const sinTaller = () => !taller() && !viejo3('__opcionesTallerViejo');
 import { ctx, W, H, E, RES, ESCALA, SEGURO, vistaActual, fijarVista, fijarHud, ajustar, modoHud } from '../nucleo/lienzo';
 import { texto, T, TT, IDI, boton, dentro, envolver, TITULO, fijarIdioma, anotarToque, DEDO } from './comun';
 import { textoGotico, gotica, medirGotico } from './texto_gotico';
@@ -289,7 +292,7 @@ export function dibujarIntro(t: number): boolean {
       ctx.globalAlpha = 1;
     }
   }
-  texto(T('Clic o Esc para saltar', 'Click or Esc to skip'), W - 16, H - 14, { alin: 'right', tam: 11, color: '#5a5040' });
+  texto(E.tactil && !viejo3('__pistasTecladoViejas') ? T('Toca para saltar', 'Tap to skip') : T('Clic o Esc para saltar', 'Click or Esc to skip'), W - 16, H - 14, { alin: 'right', tam: 11, color: '#5a5040' });
   return false;
 }
 
@@ -730,14 +733,14 @@ function itemsOpciones(): ItemOpc[] {
     vara('horror', 0, T('Horror', 'Horror')), vara('voz', 0, T('Voz del héroe', 'Hero voice')),
     vara('brillo', 1, T('Brillo', 'Brightness')),
     llave('vista', 1, T('Vista', 'View'), [T('Lejos', 'Far'), T('Cerca', 'Near'), T('Muy cerca', 'Closest')], () => vistaActual(), (q) => { opciones.vista = q; g(); fijarVista(q); }),
-    llave('luz', 1, T('Luz', 'Light'), [T('Clásica', 'Classic'), hayGPU ? T('Avanzada', 'Advanced') : T('Sin GPU', 'No GPU')], () => (hayGPU && (opciones.luz ?? 1) === 1 ? 1 : 0), (q) => { opciones.luz = q as 0 | 1; g(); }, (q) => q === 1 && !hayGPU),
-    llave('imagen', 1, T('Imagen', 'Image'), [T('Clásica', 'Classic'), cineGL.soportado ? T('Cine', 'Cinema') : T('Sin WebGL2', 'No WebGL2')], () => (cineGL.on ? 1 : 0), (q) => { opciones.imagen = q === 1 ? 'cine' : 'clasica'; cineGL.porUrl = null; cineGL.apagadaPorLenta = false; g(); }, (q) => q === 1 && !cineGL.soportado),
-    PRUEBA || import.meta.env.DEV
+    llave('luz', 1, T('Luz', 'Light'), [T('Clásica', 'Classic'), hayGPU ? T('Avanzada', 'Advanced') : sinTaller() ? T('No disponible', 'Unavailable') : T('Sin GPU', 'No GPU')], () => (hayGPU && (opciones.luz ?? 1) === 1 ? 1 : 0), (q) => { opciones.luz = q as 0 | 1; g(); }, (q) => q === 1 && !hayGPU),
+    llave('imagen', 1, T('Imagen', 'Image'), [T('Clásica', 'Classic'), cineGL.soportado ? T('Cine', 'Cinema') : sinTaller() ? T('No disponible', 'Unavailable') : T('Sin WebGL2', 'No WebGL2')], () => (cineGL.on ? 1 : 0), (q) => { opciones.imagen = q === 1 ? 'cine' : 'clasica'; cineGL.porUrl = null; cineGL.apagadaPorLenta = false; g(); }, (q) => q === 1 && !cineGL.soportado),
+    (PRUEBA || import.meta.env.DEV) && !sinTaller()
       ? llave('movimiento', 1, T('Movimiento', 'Movement'), [T('Actual', 'Current'), 'A', 'B'], () => MODOS.indexOf(modoAnim()), (q) => { fijarModoAnim(MODOS[q]); try { (window as any).__guardarYa?.(); } catch { /* nada */ } setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('modo'); location.replace(u.toString()); }, 150); })
       : llave('pantalla', 1, T('Pantalla', 'Screen'), [T('Ventana', 'Window'), T('Completa', 'Full')], () => (typeof document !== 'undefined' && document.fullscreenElement ? 1 : 0), (q) => { try { if (q === 0) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* nada */ } }),
     llave('idioma', 2, T('Idioma', 'Language'), ['Español', 'English'], () => (IDI ? 1 : 0), (q) => { opciones.idioma = q as 0 | 1; fijarIdioma(opciones.idioma); g(); }),
-    llave('recoger', 2, T('Recoger equipo', 'Pick up gear'), [T('Con clic', 'On click'), T('Al pasar', 'Walk over')], () => (opciones.recogerEquipo === 1 ? 1 : 0), (q) => { opciones.recogerEquipo = q as 0 | 1; g(); }),
-    llave('hud', 3, 'HUD', [T('Rosetón', 'Rose window'), T('Forjado', 'Forged'), T('Clásico', 'Classic')], () => HUDS.indexOf(modoHud()), (q) => { if (q === 0) delete opciones.hud; else opciones.hud = HUDS[q] as 'forjado' | 'clasico'; fijarHud(opciones.hud); ajustar(); g(); }),
+    llave('recoger', 2, T('Recoger equipo', 'Pick up gear'), [sinTaller() && E.tactil ? T('Al tocarlo', 'On tap') : T('Con clic', 'On click'), T('Al pasar', 'Walk over')], () => (opciones.recogerEquipo === 1 ? 1 : 0), (q) => { opciones.recogerEquipo = q as 0 | 1; g(); }),
+    llave('hud', 3, sinTaller() ? T('Panel', 'HUD') : 'HUD', [T('Rosetón', 'Rose window'), T('Forjado', 'Forged'), T('Clásico', 'Classic')], () => HUDS.indexOf(modoHud()), (q) => { if (q === 0) delete opciones.hud; else opciones.hud = HUDS[q] as 'forjado' | 'clasico'; fijarHud(opciones.hud); ajustar(); g(); }),
     llave('barras', 3, T('Barras de vida', 'Health bars'), [T('Siempre', 'Always'), T('En pelea', 'In combat'), T('Nunca', 'Never')], () => (opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1), (q) => { opciones.barras = (['siempre', 'pelea', 'nunca'] as const)[q]; g(); }),
     vara('temblor', 4, T('Temblor', 'Shake')),
     llave('destellos', 4, T('Destellos', 'Flashes'), [T('Normales', 'Normal'), T('Suaves', 'Soft')], () => (opciones.destellos ? 1 : 0), (q) => { opciones.destellos = q as 0 | 1; g(); }),
@@ -841,23 +844,23 @@ export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
   const lv = llave(T('Vista', 'View'), [T('Lejos', 'Far'), T('Cerca', 'Near'), T('Muy cerca', 'Closest')], vistaActual(), 'vista');
   if (lv !== null) { opciones.vista = lv; guardarOpciones(); fijarVista(lv); E.clicIzq = false; }
   // la luz: clásica (la de siempre) o avanzada (cada fuego ilumina los cuerpos y los muros según su relieve; tarjeta gráfica)
-  const lz = llave(T('Luz', 'Light'), [T('Clásica', 'Classic'), hayGPU ? T('Avanzada', 'Advanced') : T('Sin GPU', 'No GPU')], hayGPU && (opciones.luz ?? 1) === 1 ? 1 : 0, 'luz');
+  const lz = llave(T('Luz', 'Light'), [T('Clásica', 'Classic'), hayGPU ? T('Avanzada', 'Advanced') : sinTaller() ? T('No disponible', 'Unavailable') : T('Sin GPU', 'No GPU')], hayGPU && (opciones.luz ?? 1) === 1 ? 1 : 0, 'luz');
   if (lz !== null && (lz === 0 || hayGPU)) { opciones.luz = lz as 0 | 1; guardarOpciones(); E.clicIzq = false; }
   const lim = llave(T('Imagen', 'Image'), [T('Clásica', 'Classic'), T('Cine', 'Cinema')], cineGL.on ? 1 : 0, 'imagen');
   if (lim !== null) { opciones.imagen = lim === 1 ? 'cine' : 'clasica'; cineGL.porUrl = null; guardarOpciones(); E.clicIzq = false; }
   const ld = llave(T('Destellos', 'Flashes'), [T('Normales', 'Normal'), T('Suaves', 'Soft')], opciones.destellos ? 1 : 0, 'destellos');
   if (ld !== null) { opciones.destellos = ld as 0 | 1; guardarOpciones(); E.clicIzq = false; }
   // el HUD: el forjado (por omisión) o la barra de siempre
-  const lh = llave('HUD', [T('Rosetón', 'Rose window'), T('Forjado', 'Forged'), T('Clásico', 'Classic')], HUDS.indexOf(modoHud()), 'hud');
+  const lh = llave(sinTaller() ? T('Panel', 'HUD') : 'HUD', [T('Rosetón', 'Rose window'), T('Forjado', 'Forged'), T('Clásico', 'Classic')], HUDS.indexOf(modoHud()), 'hud');
   if (lh !== null) { if (lh === 0) delete opciones.hud; else opciones.hud = HUDS[lh] as 'forjado' | 'clasico'; fijarHud(opciones.hud); ajustar(); guardarOpciones(); E.clicIzq = false; }
   // las barras de vida sobre los enemigos: siempre, solo en pelea (por omisión) o nunca
   const lb = llave(T('Barras de vida', 'Health bars'), [T('Siempre', 'Always'), T('En pelea', 'In combat'), T('Nunca', 'Never')], opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1, 'barras');
   if (lb !== null) { opciones.barras = (['siempre', 'pelea', 'nunca'] as const)[lb]; guardarOpciones(); E.clicIzq = false; }
   // el equipo del piso: solo con clic (como en Diablo) o también al pasarle por encima, el mágico o mejor
-  const lr = llave(T('Recoger equipo', 'Pick up gear'), [T('Con clic', 'On click'), T('Al pasar', 'Walk over')], opciones.recogerEquipo === 1 ? 1 : 0, 'recoger');
+  const lr = llave(T('Recoger equipo', 'Pick up gear'), [sinTaller() && E.tactil ? T('Al tocarlo', 'On tap') : T('Con clic', 'On click'), T('Al pasar', 'Walk over')], opciones.recogerEquipo === 1 ? 1 : 0, 'recoger');
   if (lr !== null) { opciones.recogerEquipo = lr as 0 | 1; guardarOpciones(); E.clicIzq = false; }
   const completa = typeof document !== 'undefined' && !!document.fullscreenElement;
-  if (PRUEBA || import.meta.env.DEV) {
+  if ((PRUEBA || import.meta.env.DEV) && !sinTaller()) {
     // la prueba de movimiento: en el lugar de Pantalla (no cambia la rejilla del teléfono), cómo se mueven los cuerpos.
     // Cambiar recarga el juego (los atlas del modo y lo pintado son otros); la partida de la prueba se guarda antes.
     const MODOS = ['actual', 'a', 'b'] as const;
@@ -921,7 +924,7 @@ function marcoCine(linea: string | null, tl: number, dur: number) {
   // se metía en la franja negra. Cuántos son sale de la línea entera, no de lo ya escrito, para que no salte al tipear)
   if (linea) { const ancho = Math.min(760, W - 80), n = envolver(linea, ancho, 20, TITULO).length, y0 = H - fr - 26 - Math.max(1, n - 1) * 26;
     envolver(maquina(linea, tl - 0.7), ancho, 20, TITULO).forEach((l, k) => texto(l, W / 2, y0 + k * 26, { alin: 'center', tam: 20, color: '#e8dcc0', fuente: TITULO })); }
-  texto(T('Clic o Esc para saltar', 'Click or Esc to skip'), W - 16, H - 14, { alin: 'right', tam: 11, color: '#5a5040' });
+  texto(E.tactil && !viejo3('__pistasTecladoViejas') ? T('Toca para saltar', 'Tap to skip') : T('Clic o Esc para saltar', 'Click or Esc to skip'), W - 16, H - 14, { alin: 'right', tam: 11, color: '#5a5040' });
 }
 /** Cinemática al cerrar un acto. Devuelve true cuando terminó. */
 const DUR_CARTA = 7.5;

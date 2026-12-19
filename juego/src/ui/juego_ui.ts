@@ -27,6 +27,9 @@ import { alternarLibro } from './libro';
 import { miniTactil, rectJefeTactil, disposicion } from './hud_tactil';
 import { kJefe, esTelefono, movilViejo } from './movil_pelea';
 import { mapaSinHud, etiquetasMapaNuevas, menusMovil } from './movil_menus';
+import { viejo3, lineasTactil, unaVez, sinTeclas } from './movil3';
+/** (tanda 3) un texto de ayuda sin teclas en el táctil */
+const sinTecla = (x: string) => sinTeclas(x, E.tactil) ?? '';
 import { cambiarArmas, sinArmas2 } from '../juego/armas2';
 import { EPILOGOS } from '../mundo/decisiones';
 import { cuantoMejora, mejoraCacheada, type Mejora } from '../juego/mejora';
@@ -383,9 +386,9 @@ export function recursoClase(j: Juego, x: number, y: number, w: number, pix = fa
       fondo();
       const a = d.aura && h.buffs[d.aura] ? habilidadDe(d.aura) : null;
       const pot = a && h.auraPot > 0 ? `+${Math.round(h.auraPot)}%` : '';
-      etiqueta(a ? [`${T('Aura', 'Aura')}: ${TT(a.nombre)}`, TT(a.nombre)] : T('Sin aura activa', 'No active aura'), a ? '#ffe0a0' : '#807060', pot && pix ? x + w - 9 - anchoPixel(pot) : x + w - 5);
+      etiqueta(a ? [`${T('Aura', 'Aura')}: ${TT(a.nombre)}`, TT(a.nombre)] : viejo3('__sinAuraViejo') ? T('Sin aura activa', 'No active aura') : T('Elige un aura', 'Pick an aura'), a ? '#ffe0a0' : '#807060', pot && pix ? x + w - 9 - anchoPixel(pot) : x + w - 5);
       if (pot) derecha(pot, '#ffd060', 10, x);
-      ayuda = [T('Solo un aura activa a la vez. Ponla en el botón derecho para encenderla.', 'Only one aura active at a time. Set it on the right button to light it.'), ''];
+      ayuda = [sinTecla(T('Solo un aura activa a la vez. Ponla en el botón derecho para encenderla.', 'Only one aura active at a time. Set it on the right button to light it.')), ''];
       break;
     }
     case 'arcanista': {
@@ -1152,18 +1155,26 @@ function comparacion(j: Juego, o: Objeto): [string, string][] | undefined {
   if (!actual || actual === o) return undefined;
   const extra: [string, string][] = [[T('Contra lo equipado:', 'Against equipped:'), '#808080'], [TT(actual.nombre), colorObj(actual)]];
   // de un vistazo: lo que cambia en el héroe con esto puesto (calcular del juego), con su flecha
-  if (!(window as any).__comparaVieja) { const m = cuantoMejora(h.d, o); if (m) extra.splice(2, 0, ...titularMejora(h.d.clase, m)); }
+  let tit: { def: number; vida: number } | null = null;
+  if (!(window as any).__comparaVieja) { const m = cuantoMejora(h.d, o); if (m) { extra.splice(2, 0, ...titularMejora(h.d.clase, m)); tit = { def: m.def, vida: m.vida }; } }
+  // (tanda 3: lo que el resumen de arriba ya dijo con el mismo número no se repite abajo: «▲ Defensa +12» y «Defensa +12»,
+  //  «▲ Vida +30» y «+30 vida». `__fichaRepetidaVieja` lo de antes)
+  const yaDicho = (k: 'def' | 'vida', v: number) => !!tit && !viejo3('__fichaRepetidaVieja') && tit[k] === v && v !== 0;
   if (actual.dano && o.dano) { const d = (o.dano[0] + o.dano[1]) / 2 - (actual.dano[0] + actual.dano[1]) / 2; extra.push([`${T('Daño', 'Damage')} ${d >= 0 ? '+' : ''}${d.toFixed(1)}`, d >= 0 ? '#60ff60' : '#ff6060']); }
   { const va = (baseDe(actual) as any)?.vel ?? 0, vo = (baseDe(o) as any)?.vel ?? 0; if (actual.dano && o.dano && va !== vo) extra.push([vo < va ? T('Más rápida', 'Faster') : T('Más lenta', 'Slower'), vo < va ? '#60ff60' : '#ff6060']); }
-  if (actual.def !== undefined && o.def !== undefined) { const d = o.def - actual.def; extra.push([`${T('Defensa', 'Defense')} ${d >= 0 ? '+' : ''}${d}`, d >= 0 ? '#60ff60' : '#ff6060']); }
+  if (actual.def !== undefined && o.def !== undefined) { const d = o.def - actual.def; if (!yaDicho('def', d)) extra.push([`${T('Defensa', 'Defense')} ${d >= 0 ? '+' : ''}${d}`, d >= 0 ? '#60ff60' : '#ff6060']); }
   // las propiedades que cambian (suma de cada stat: lo nuevo menos lo puesto)
   const suma = (q: Objeto) => { const m = new Map<string, number>(); for (const [k, v] of q.stats) m.set(String(k), (m.get(String(k)) ?? 0) + v); return m; };
-  const a = suma(o), b2 = suma(actual);
+  const a = suma(o), b2 = suma(actual); let nuevasArriba = 0;
   for (const k of new Set([...a.keys(), ...b2.keys()])) {
     const dv = (a.get(k) ?? 0) - (b2.get(k) ?? 0); if (!dv) continue;
+    if (k === 'vida' && yaDicho('vida', dv)) continue;
+    // (tanda 3: lo que solo trae lo nuevo ya está arriba, en sus propiedades, con el mismo número: no se repite; se dice una vez abajo)
+    if (!viejo3('__fichaRepetidaVieja') && !b2.has(k) && dv === a.get(k)) { nuevasArriba++; continue; }
     extra.push([textoStat(k, dv, IDI), dv > 0 ? '#60ff60' : '#ff6060']);
     if (extra.length > 14) break;
   }
+  if (nuevasArriba) extra.push([nuevasArriba === 1 ? T('y la propiedad nueva de arriba', 'plus the new property above') : T(`y las ${nuevasArriba} propiedades nuevas de arriba`, `plus the ${nuevasArriba} new properties above`), '#60ff60']);
   return extra;
 }
 
@@ -1182,8 +1193,11 @@ function armarFicha(j: Juego): GeoFicha {
   const l: [string, string][] = [...lineasObjeto(o, { nivel: h.d.nivel, fue: h.c.fue, des: h.c.des, clase: h.d.clase, conjuntos: h.c.conjuntos, genero: h.d.aspecto?.genero }), ...lineaCantidad(o)];
   if (f.tipo === 'tienda') { const p = ui.tiendaTipo === 'vidente' ? precioApuesta(o) : precioCompra(o); l.push([`${T('Precio', 'Price')}: ${p.toLocaleString()} ${T('de oro', 'gold')}`, h.d.oro >= p ? '#e8c050' : '#ff4040']); }
   else if (ui.izq === 'tienda' && f.tipo === 'bolsa') l.push([`${T('Se vende por', 'Sells for')} ${precioVenta(o).toLocaleString()} ${T('de oro', 'gold')}`, '#e8c050']);
-  const cmp = o.tipo === 'equipo' ? comparacion(j, o) : undefined;
+  const cmp0 = o.tipo === 'equipo' ? comparacion(j, o) : undefined, cmp = cmp0 ? lineasTactil(cmp0, true) : cmp0;
+  // (tanda 3: en la ficha táctil lo del teclado dice el gesto o no sale, y cada propiedad una sola vez)
+  { const lt = [...unaVez(lineasTactil(l, true))]; l.length = 0; l.push(...lt); }
   const todas = cmp ? [...l, ['', '#000'] as [string, string], ...cmp] : l;
+  (window as any).__fichaTodas = todas; // (pruebas, t3832)
   const quitar = () => { const i = f.todos.indexOf(f.e); if (i >= 0) f.todos.splice(i, 1); };
   const acc: { txt: string; fn: () => void; color?: string }[] = [];
   if (f.tipo === 'tienda') acc.push({ txt: T('Comprar', 'Buy'), fn: () => comprar(j, f.e), color: '#e8c050' });
@@ -1504,8 +1518,8 @@ function lineasHab(j: Juego, hb: Habilidad, conSiguiente: boolean): [string, str
     // las sinergias se suman y tienen tope
     if (hb.dano) { const tope = ESCALA_HECHIZOS.topeSinergia, tot = hb.sinergias.reduce((a, [s, p]) => a + p * (d.habs[s] ?? 0), 0); l.push([`${T('Total', 'Total')}: +${Math.min(tope, tot)}% (${T('tope', 'cap')} +${tope}%)`, tot >= tope ? '#ffd060' : '#60e060']); }
   }
-  if (hb.tipo === 'aura') l.push([T('Solo un aura activa: ponla en el botón derecho', 'One active aura: set it on the right button'), '#a0a0a0']);
-  if (puedeAprender(d, hb)) l.push([base === 0 ? T('Clic para aprender', 'Click to learn') : T('Clic para subir un nivel', 'Click to raise a level'), '#ffd060']);
+  if (hb.tipo === 'aura') l.push([sinTecla(T('Solo un aura activa: ponla en el botón derecho', 'One active aura: set it on the right button')), '#a0a0a0']);
+  if (puedeAprender(d, hb)) l.push([sinTecla(base === 0 ? T('Clic para aprender', 'Click to learn') : T('Clic para subir un nivel', 'Click to raise a level')), '#ffd060']);
   return l;
 }
 /** El poder cuya ficha quedó fijada con un toque (táctil): se lee antes de aprenderlo o de ponerlo en un botón. */
@@ -1557,7 +1571,7 @@ function panelCofre(j: Juego, x: number, y: number, t: number) {
   marco(x, y, 320, 432); titulo(T('Baúl compartido', 'Shared chest'), x, y, 320);
   texto(T('Lo que guardes aquí lo ven todos tus héroes.', 'Everything here is shared by all your heroes.'), x + 160, y + 52, { alin: 'center', tam: 11, color: '#a09070' });
   rejillaObjetos(j, ui.cofre, x + 15, y + 64, COFRE_W, COFRE_H, t, 'cofre');
-  texto(T('Clic derecho mueve entre baúl y bolsa', 'Right click moves between chest and bag'), x + 160, y + 64 + COFRE_H * CELDA_INV + 20, { alin: 'center', tam: 11, color: '#a09070' });
+  texto(sinTecla(T('Clic derecho mueve entre baúl y bolsa', 'Right click moves between chest and bag')), x + 160, y + 64 + COFRE_H * CELDA_INV + 20, { alin: 'center', tam: 11, color: '#a09070' });
 }
 
 // ---------------- tiendas
@@ -1890,7 +1904,7 @@ function panelMenu(j: Juego, x: number, y: number) {
   op(T('Guardar partida', 'Save game'), () => { (ui as any).guardarAhora = true; });
   op(T('Opciones', 'Options'), () => j.eventos.push({ tipo: 'opciones' }));
   op(T('Misiones (Q)', 'Quests (Q)'), () => { ui.izq = 'misiones'; });
-  op(T('Libro de Odrán (J)', 'Book of Odran (J)'), () => { ui.izq = null; alternarLibro(j.heroe.d); });
+  op(sinTecla(T('Libro de Odrán (J)', 'Book of Odran (J)')), () => { ui.izq = null; alternarLibro(j.heroe.d); });
   if (j.zona.tipo !== 'pueblo') op(T('Portal al campamento (B)', 'Portal to camp (B)'), () => { ui.izq = null; abrirPortal(j); });
   // (el informe de la sesión: fallas, cuadros por segundo y memoria, para mandárselo a quien arregla; `__informeViejo` lo saca)
   if (!(window as any).__informeViejo) op(T('Enviar informe', 'Send report'), () => { ui.izq = null; void enviarInforme((s) => msg(j, [s, s === 'Informe listo para enviar.' ? 'Report ready to send.' : 'Report copied: paste it in a message.'])); });

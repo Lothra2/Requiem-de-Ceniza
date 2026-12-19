@@ -485,7 +485,10 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
     inp.style.display = 'block'; inp.style.left = `${r.left + (cx - 160) * kk}px`; inp.style.top = `${r.top + iy * kk}px`; inp.style.width = `${220 * kk - 16}px`; inp.style.height = '';
     if (boton(T('Crear', 'Create'), cx + 70, iy - 2, 90, 32, { activo: inp.value.trim().length > 0 }) && inp.value.trim()) accion = 'crear';
   }
-  llaveExtremo(W < 760 ? cx - 160 : forja ? cx + 192 : cx + 168, W < 760 ? iy + 38 : forja ? iy - 4 : iy, 150); // (una sola vida: la Marca se apaga al morir, reglas de Diablo 2)
+  // (una sola vida: la Marca se apaga al morir, reglas de Diablo 2. Tanda 3: iba pegada a Crear, a 2 puntos; ahora va al otro lado del
+  //  nombre, lejos de Crear, y con ella encendida Crear pregunta. `__extremoPegadoViejo` lo de antes)
+  if ((window as any).__movil3Viejo || (window as any).__extremoPegadoViejo) llaveExtremo(W < 760 ? cx - 160 : forja ? cx + 192 : cx + 168, W < 760 ? iy + 38 : forja ? iy - 4 : iy, 150);
+  else { const lw = 150, lx = W < 760 ? cx - 160 : Math.max(14, cx - 170 - lw - 34); llaveExtremo(lx, W < 760 ? iy + 46 : forja ? iy - 4 : iy, lw); (window as any).__llaveExtremoX = lx; }
   if (boton((forja ? '‹ ' : '') + T('Volver', 'Back'), 16, 16, forja ? 110 : 90, forja ? 34 : 30, { tam: 13, gotico: forja, id: 'volver' })) accion = 'volver';
   return { accion, sel };
 }

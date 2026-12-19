@@ -16,6 +16,7 @@ import { aLoot, arma3dDe } from './loot';
 import { iconoArma3D } from '../../../src/engine/gotico/hud';
 import { iconoD2, lineasD2 } from './objetos_d2_ui';
 import { deslizar, marcoDesliz, sinScroll } from './ficha_scroll';
+import { lineasTactil, viejo3, unaVez } from './movil3';
 
 export let IDI: 0 | 1 = 0;
 export const fijarIdioma = (i: 0 | 1) => { IDI = i; };
@@ -374,7 +375,9 @@ export function lineasObjeto(o: Objeto, h?: { nivel: number; fue: number; des: n
   return out;
 }
 export function tooltip(lineas: [string, string][], x: number, y: number, extra?: [string, string][], op: { pie?: [string, string][]; clave?: string } = {}) {
-  const pie = op.pie ?? [];
+  // (tanda 3: en el táctil, lo que habla del teclado dice el gesto o no sale; cada propiedad una sola vez)
+  lineas = unaVez(lineasTactil(lineas, E.tactil)); if (extra) extra = lineasTactil(extra, E.tactil);
+  const pie = lineasTactil(op.pie ?? [], E.tactil);
   // (6 dic 2026) lo de siempre mientras entra en la pantalla; si no, la comparación al lado, el pie fijo abajo y el resto se
   // desliza con la rueda (`tooltipLargo`). `__fichaSinScroll` lo deja crecer como antes.
   const conPie = pie.length ? [...lineas, ...pie] : lineas;
@@ -409,7 +412,7 @@ function tooltipLargo(lineas: [string, string][], x: number, y: number, extra: [
   const dos = !!extra && wA + wB + 36 + 24 + BARRA <= LW - 8;
   const cols: { l: [string, string][]; w: number }[] = dos ? [{ l: lineas, w: wA }, { l: extra!, w: wB }] : [{ l: extra ? [...lineas, ['', '#000'], ...extra] : lineas, w: Math.max(wA, wB) }];
   const filas = Math.max(...cols.map((c) => c.l.length)), alto = filas * 16 + 4;
-  const ayuda: [string, string] = [T('Rueda del ratón: ver más', 'Mouse wheel: see more'), '#7a6a50'];
+  const ayuda: [string, string] = [E.tactil && !viejo3('__pistasTecladoViejas') ? T('Desliza para ver más', 'Swipe to see more') : T('Rueda del ratón: ver más', 'Mouse wheel: see more'), '#7a6a50'];
   const pieT = [...pie];
   const maxH = LH - 8, pieH0 = pieT.length * 16;
   const corta = alto + 12 + pieH0 + (pieH0 ? 8 : 0) > maxH;

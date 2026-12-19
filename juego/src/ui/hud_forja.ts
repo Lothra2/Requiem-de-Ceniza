@@ -26,7 +26,7 @@ import { geometriaRoseton, tallarRoseton, cajaAtajosRoseton, rectAtajoRoseton, r
 import { textoPixel, anchoPixel } from './letra_pixel';
 import { aguantePlaca } from './reglas_ui';
 import { pulsoHud, latido, grietas, enPiedra, grietasLuz, grietasHondas, marcaFondo, marcaChispas, sangreRacha, cenizaJefe, velaMana, estadosOrbe, type Pulso } from './forja_viva';
-import { reliquiaClase, AYUDA_RELIQUIA } from './forja_reliquia';
+import { reliquiaClase, ayudaReliquia } from './forja_reliquia';
 import { alternarRegistro, registroAbierto } from './registro';
 export { latido };
 
@@ -229,7 +229,7 @@ export function dibujarHudForja(j: Juego, t: number): boolean {
   // ---- la reliquia de la clase en el nicho del altar
   { const [x, y, w, hh] = g.rec, r = rect(x, y, w, hh); rectos.recurso = r;
     enDev(() => reliquiaClase(j, dx(x), dy(y), w, hh, D, t));
-    if (dentro(r[0], r[1], r[2], r[3])) { ui.sobreUI = true; const ay = AYUDA_RELIQUIA[d.clase]; if (ay && !ui.mano) tooltip(envolver(TT(ay), 260, 13).map((s) => [s, '#e0d0a0'] as [string, string]), r[0] + r[2] / 2, r[1] - 4); } }
+    if (dentro(r[0], r[1], r[2], r[3])) { ui.sobreUI = true; const ay = ayudaReliquia(d.clase, E.tactil); if (ay && !ui.mano) tooltip(envolver(TT(ay), 260, 13).map((s) => [s, '#e0d0a0'] as [string, string]), r[0] + r[2] / 2, r[1] - 4); } }
   // ---- el cinturón en dos pares: cada columna con su poción, su tecla y las cuentas de lo que hay apilado detrás
   { const tipos = tiposCinturon(d);
     for (let i = 0; i < 4; i++) {

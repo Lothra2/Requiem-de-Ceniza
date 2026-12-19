@@ -1,5 +1,6 @@
 // Réquiem de Ceniza: arranque, estados (carga, intro, menú, elegir, crear, juego) y el control del héroe.
 import { mapaSinHud } from './ui/movil_menus';
+import { viejo3 } from './ui/movil3';
 import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el teléfono ya soltó no cortan el cuadro)
 import './prueba';
 import { pasoVoz } from './audio/voz';
@@ -113,7 +114,7 @@ import { pasable, lineaLibre, puntoSalida, type ObjZ, type Salida } from './mund
 // (reglas de Diablo 2, 29 nov 2026: cambio de arma, cadáver, una sola vida y el Ceniciento)
 import { cambiarArmas } from './juego/armas2';
 import { dejarCadaverDe, recuperarCadaver, apagarMarca, esExtremo } from './juego/cadaveres';
-import { extremoCrear, reiniciarCrear, muerteExtremo } from './ui/reglas_ui';
+import { extremoCrear, reiniciarCrear, muerteExtremo, preguntarExtremo, preguntandoExtremo, modalExtremo, cerrarExtremo } from './ui/reglas_ui';
 import { OFICIOS } from './juego/merc';
 import './juego/reglas_ganchos';
 
@@ -588,7 +589,7 @@ function controlar(jj: Juego, dt: number) {
   const tactil = (id: string, der: boolean, porId: boolean) => {
     const hb = habilidadDe(id);
     if (jj.zona.tipo === 'pueblo' && hb.tipo !== 'aura' && hb.tipo !== 'pasiva') { msg(jj, ['Aquí no peleo: es tierra de paz.', 'No fighting here: this is safe ground.'], '#c0b090'); return; }
-    if (id !== 'ataque' && nivelHab(h.d, id, h.c) <= 0) { msg(jj, ['Todavía no aprendí ese poder. Abre Habilidades (H).', 'I have not learned that skill yet. Open Skills (H).'], '#c0b090'); return; }
+    if (id !== 'ataque' && nivelHab(h.d, id, h.c) <= 0) { msg(jj, E.tactil && !viejo3('__pistasTecladoViejas') ? ['Todavía no aprendí ese poder. Abre Habilidades.', 'I have not learned that skill yet. Open Skills.'] : ['Todavía no aprendí ese poder. Abre Habilidades (H).', 'I have not learned that skill yet. Open Skills (H).'], '#c0b090'); return; }
     // el blanco: hasta 13 casillas (lo que entra en pantalla), prefiriendo al que el héroe tiene delante (hacia donde
     // camina o mira) y al último que eligió; antes era solo el más cercano a 10 y más lejos el poder salía recto
     let best: Monstruo | null = null, bd = Infinity;
@@ -1069,11 +1070,17 @@ function paso(dt: number) {
       break;
     }
     case 'crear': {
+      // (tanda 3: con «Una sola vida» encendida, Crear pregunta antes; mientras pregunta, lo de abajo no recibe toques)
+      const preg = preguntandoExtremo(), clic0 = E.clicIzq; if (preg) E.clicIzq = false;
       const r = dibujarCrear(tiempo, selClase);
+      if (preg) E.clicIzq = clic0;
       selClase = r.sel;
-      dibujarCursor('senalar');
       const inp2 = document.getElementById('nombre') as HTMLInputElement;
-      if ((r.accion === 'crear' || (pulso('Enter') && inp2.value.trim())) && selClase !== null) {
+      let resp: 'si' | 'no' | null = null;
+      if (preg) { inp2.style.display = 'none'; resp = modalExtremo(W, H); if (pulso('Escape')) { cerrarExtremo(); resp = 'no'; } }
+      dibujarCursor('senalar');
+      if (preg && resp !== 'si') { if (resp === 'no') E.clicIzq = false; break; }
+      if ((resp === 'si' || r.accion === 'crear' || (pulso('Enter') && inp2.value.trim())) && selClase !== null && (resp === 'si' || !preguntarExtremo())) {
         const nombre = inp2.value.trim().slice(0, 16) || TT(nombreClase(CLASES[selClase].id, aspectoCreado(CLASES[selClase].id)?.genero));
         const d = nuevoHeroe(CLASES[selClase].id, nombre);
         if (extremoCrear()) d.extremo = true; reiniciarCrear();
@@ -1226,7 +1233,7 @@ function textoDentro(s: string, x: number, y: number, o: { color?: string; alin?
 function etiquetaPick(jj: Juego, p: Pick) {
   if (p.tipo === 'npc') { const n = (p.ref as Npc); import('./datos/npcs').then(() => { }); textoDentro(TT(npcsNombre(n.npc)), (p.x0 + p.x1) / 2, p.y0 - 6, { alin: 'center', color: '#e0e0ff' }); }
   else if (p.tipo === 'salida') { const sa = p.ref as Salida, sel = !!sa.sello && !!j && estadoMision(j.heroe.d, sa.sello) === 0 && !(window as any).__puertaVieja; tooltip(sel ? [[TT(sa.nombre), '#ffd060'], [TT(['Sellada: habla con Maestre Odrán en el Refugio', 'Sealed: speak with Master Odran at the Refuge']), '#d09080']] : [[TT(sa.nombre), '#ffd060']], (p.x0 + p.x1) / 2, p.y0 + 20); }
-  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.tag === 'cadaver' ? T('Tu cuerpo (clic: recuperar lo tuyo)', 'Your corpse (click: take back your gear)') : o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : ''; if (n) textoDentro(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
+  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.tag === 'cadaver' ? (E.tactil && !viejo3('__pistasTecladoViejas') ? T('Tu cuerpo (tócalo: recupera lo tuyo)', 'Your corpse (tap: take back your gear)') : T('Tu cuerpo (clic: recuperar lo tuyo)', 'Your corpse (click: take back your gear)')) : o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : ''; if (n) textoDentro(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
   else if (p.tipo === 'portal') textoDentro(T('Portal', 'Portal'), (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#80b0ff' });
   void jj;
 }

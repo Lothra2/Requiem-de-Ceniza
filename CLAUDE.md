@@ -98,6 +98,11 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   pantalla entera en el teléfono (casillas de 45 pt, pestañas grandes, la tienda en lista con nombre y precio), el Libro de Odrán sin
   texto encimado (y t1200 que lo detecta) y el mapa grande sin el HUD encima en el táctil, con los nombres del pueblo apartados. Ver "El
   teléfono, menús (revisión de Fable, tanda 2)". Espera que Rick lo pruebe en su iPhone.
+- **Lo que delataba el taller y los detalles** (rama `b3d-movil3`, 19 dic 2026, tanda 3 de la revisión de Fable): el equipo nuevo sin
+  parpadeo (el anterior entero hasta que lo nuevo tiene reposo, andar y carrera en los 8 rumbos), Opciones sin el modo A o B ni «Sin GPU»
+  (con `?taller` vuelve), nada de teclas en el táctil, «Una sola vida» lejos de Crear y con pregunta, fichas sin líneas repetidas, la
+  reliquia del templario y la cazadora que dicen qué son, el botón de armas con dos espadas y la palanca sin temblor en diagonal. Ver "Lo
+  que delataba el taller y los detalles (revisión de Fable, tanda 3)". Espera que Rick lo pruebe en su iPhone.
 - **HUD Rosetón** (rama `b3d-hud3`, 18 dic 2026): el HUD nuevo de por omisión, la arcada en ruinas del concepto que eligió Rick
   (rosetón con la Marca, vitrales, arbotantes, gárgola y doliente). Opciones, HUD vuelve al Forjado o al Clásico. Ver "HUD
   Rosetón (tercera vuelta)". Espera que Rick lo mire.
@@ -7466,3 +7471,80 @@ nuevos). **`__movil2Viejo`** vuelve a todo de una vez; cada parte tiene su bande
   - El letrero de la salida del mundo (`dibujarLetrerosSalida`) se ve tenue debajo del velo del mapa.
   - Lo del iPad (inventario y tienda) no cambió: casillas de 34,8 pt.
 
+## Lo que delataba el taller y los detalles (revisión de Fable, tanda 3) (19 dic 2026, rama `b3d-movil3`)
+
+La tercera tanda del informe de la revisión de Fable (`/tmp/requiem-pruebas/revision_fable/INFORME.md`). Nada de la partida cambia (no hay
+campos nuevos). **`__movil3Viejo`** vuelve a todo de una vez (`viejo3` y `taller` en `ui/movil3.ts`); cada parte tiene su bandera.
+
+- **El equipo nuevo sin parpadeo** (`render/equipo_estable.ts`, gancho en `dibujarEnt0` de escena.ts después de `veraz`; en
+  `motor/pintor.ts` solo accesores `/*sin huella*/`: nadie se repinta; `__equipoParpadeoViejo`). Mientras el pintor pintaba lo nuevo, cada
+  capa elegía por su lado (equipo_nuevo.ts el rumbo de al lado, heroe_veraz.ts lo pintado a medias, el vecino o el reposo, y lo que
+  faltaba volvía al viejo): al girar o al cambiar de acción saltaba de un equipo al otro. Ahora se ve el equipo anterior entero (cada
+  rumbo el suyo) hasta que lo nuevo tiene el reposo, el andar y la carrera enteros en los 8 rumbos; desde ahí lo nuevo y no vuelve atrás
+  (`__puertaEstable`). Lo que de lo nuevo todavía falta (atacar, lanzar, herido de un rumbo) va con el andar o el reposo nuevo del mismo
+  rumbo: el equipo no cambia, nunca el rumbo de al lado, nunca a medias, negro ni vacío. Si el equipo cambia otra vez antes de terminar,
+  sigue el anterior entero. La carrera del equipo anterior no se empareja con los medios del nuevo (`corridaB` en carrera_fina.ts).
+  Prueba `t3830_equipo_parpadeo.cjs <etiqueta> [pc|movil] [clase]` (templario, equipo A pintado entero, después B, C a los 2,5 s y B a
+  los 5 s, el héroe anda en círculo y pega; anota cada cuadro de qué firma es lo que se ve, `__estableLog`; `SEG=` cuánto mira) y
+  `python3 juego/herramientas/t3833_lamina.py equipo antes ahora <vista>`. Medido (B, nube), antes y ahora: PC 120 s, cambios de firma
+  visible 38 a 1, idas y vueltas (A, B, A en menos de 1 s) 16 a 0, cuadros a medias o de firma desconocida 60 a 0, negros 0 y 0;
+  teléfono 150 s, cambios 52 a 1, idas y vueltas 24 a 0, desconocidos 81 a 0, negros 0 y 0. **El precio**: lo nuevo se ve recién a los
+  85 s en el PC y en el teléfono de la nube (antes, a medias y alternando, desde los 8 s). Lo del «todo negro» de Rick no salió en
+  ninguna corrida (0 cuadros negros en unos 11.000), la guardia de siempre sigue.
+- **Opciones sin taller** (`ui/menus.ts`, `ui/opciones_forja.ts`; `__opcionesTallerViejo`): el selector Movimiento (Actual, A, B) solo
+  con `?taller` en la dirección o `__taller` (sin eso va Pantalla, como en el juego publicado); `?modo=b` sigue andando igual. «Sin GPU»
+  y «Sin WebGL2» dicen «No disponible»; «HUD» se llama «Panel» en español; las ayudas de Luz e Imagen no hablan de tarjetas ni WebGL.
+  En el táctil la pista de abajo ya no dice «Flechas, Enter, Esc» sino «Toca una opción para cambiarla: aquí se lee para qué sirve»
+  (`__pistasTecladoViejas`), y Recoger equipo dice «Al tocarlo».
+- **Nada de teclas en el táctil** (`sinTeclas`, `lineasTactil` en ui/movil3.ts; `__pistasTecladoViejas`): las fichas y ayudas que decían
+  «Clic derecho: …», «Shift + clic», «1-4», «Rueda del ratón», «(J)», «(H)», «botón derecho» dicen el botón de la ficha que lo hace
+  («Con «Usar»: abre un portal», «Se bebe con «Beber» o desde el cinturón», «Desliza para ver más», «ponla en «Poder»») o no salen. Pasa
+  por `tooltip` (comun.ts) y la ficha táctil (`armarFicha`), y a mano en «Clic o Esc para saltar» (las dos laminas de menus.ts), «Abre
+  Habilidades (H)», «Tu cuerpo (clic…)», «Libro de Odrán (J)», «Clic para aprender», «Clic derecho mueve entre baúl y bolsa» y la ayuda
+  de la reliquia del templario. Lo que ya tenía su variante táctil no se tocó.
+- **«Una sola vida» lejos de Crear** (`ui/seleccion.ts`, `preguntarExtremo` y `modalExtremo` en ui/reglas_ui.ts, el flujo en main.ts;
+  `__extremoPegadoViejo`): la llave iba a 2 puntos de Crear; ahora al otro lado del nombre (213 pt en el teléfono). Con la llave
+  encendida Crear pregunta: «Una sola vida · La Marca se apaga al morir: no hay vuelta atrás · Si este héroe cae, queda apagado para
+  siempre», «Crear así» o «Volver» (44 pt; Esc vuelve; mientras pregunta, lo de abajo no recibe toques y el campo del nombre se esconde).
+- **Detalles**:
+  - Fichas sin líneas repetidas (`unaVez` en ui/movil3.ts y `comparacion` en juego_ui.ts; `__fichaRepetidaVieja`): la comparación
+    repetía con el mismo número cada propiedad que solo trae lo nuevo (ya estaba arriba) y «Defensa +n» o «+n vida» que el resumen ya
+    dijo. Ahora no se repiten y abajo va «y las N propiedades nuevas de arriba». 600 objetos al azar en el teléfono (t3832): fichas con
+    alguna línea repetida 252 a 0 (sin contar el nombre de lo puesto, que puede ser otra pieza igual).
+  - El templario sin aura (`forja_reliquia.ts`, el clásico en juego_ui.ts; `__sinAuraViejo`): «Sin aura» en una caja con el sol
+    apagado ahora dice «Elige un aura» (con un aura aprendida, el sol late despacio) o «Aura por aprender».
+  - La cazadora (`__reliquiaAyudaVieja`): el rótulo «Halcón · presas marcadas · trampas»; en el teléfono (sin alto para el rótulo)
+    cada cifra lleva su palabra chica («halcón», «0 presas», «0 trampas»); la ayuda al tocarla dice qué es cada cosa.
+  - El botón de armas del táctil (`glifoArmas` en reglas_ui.ts, `__armasGlifoViejo`): dos espadas de pixel, la del juego que se lleva
+    encendida, con su cifra I y II debajo y una flechita; 44 pt. **Estaba debajo del botón del libro** (los dos a la derecha del
+    registro, el libro se pintaba encima): ahora va un lugar más allá.
+  - La palanca en diagonal (`marchaHeroe` en juego/mundo.ts y la palanca en hud_tactil.ts; `__palancaRumboViejo`): la causa era el
+    camino de la grilla, que termina en el medio de la casilla del destino (y el destino corre con el héroe): el rumbo saltaba hasta 6°
+    a cada casilla. Con la línea libre va derecho al punto del pulgar, y el rumbo tiene histéresis (6° pasado el medio rumbo, y 0,16 s
+    sin volver al de al lado). Prueba `t3831_palanca_diagonal.cjs <etiqueta>` (iPhone acostado, el pulgar por CDP en 48 ángulos con
+    temblor de ±2,5° y ±3 puntos): cambios de rumbo por segundo, media 0,66 a 0,12; ángulos con temblor (1 o más por segundo) 13 a 2;
+    el peor 4,8 a 1,7 (los dos que quedan son con algo en el camino, donde va el camino de la grilla).
+- **Pruebas nuevas**: t3830 y t3831 (arriba) y `t3832_movil3_fotos.cjs <etiqueta> [movil|pc] [opciones,crear,hud,fichas]` (Opciones,
+  crear con la llave y la pregunta con toques de verdad, el HUD del templario y la cazadora, las fichas; falla si sale el selector de
+  Movimiento, si la llave queda a menos de 40 pt de Crear, si Crear no pregunta, si «Volver» crea, si un botón mide menos de 44 pt o si
+  una ficha repite una línea) y `python3 juego/herramientas/t3833_lamina.py fotos antes ahora <vista> <nombre>`. Láminas en
+  `/tmp/requiem-pruebas/movil3/` (`lamina_equipo_{pc,movil}.png`, `lamina_<vista>_<nombre>.png`, antes a la izquierda o arriba).
+
+- **Pasaron** (servidor propio en 5256, `?modo=b`): tsc, t3830 (pc y movil, antes y ahora), t3831 (antes y ahora), t3832 (movil y pc, sin
+  fallas), t500, t1001, t440, t450, t950 movil (19 toques, ninguno chico) y pc, t2100 movil (25 bien; la primera corrida dio una vez «tocar
+  el cuerpo lo recupera», que pasó en las tres siguientes, con y sin `__movil3Viejo`), t1102 movil (32 y 7 toques de 44 pt o más) y pc,
+  t1700 movil, t810, t3811 y t223 templario y cazadora (24 y 23, ningún malo).
+- **Flojo, dicho**:
+  - El equipo nuevo tarda más en verse: en el B de la nube unos 85 s (el reposo, el andar y la carrera de los 8 rumbos); en el iPhone de
+    verdad, más. Es lo que se pidió (una sola cosa estable), pero Rick antes se quejó de ver el equipo viejo. Si se quiere antes, la
+    puerta es `PUERTA` en equipo_estable.ts (con solo el reposo saldría antes, pero corriendo iría el andar en lugar de la carrera).
+  - Mientras lo nuevo no tiene atacar o lanzar de un rumbo, pega con el reposo o el andar nuevo de ese rumbo (unos segundos): el equipo
+    no cambia, la pose sí.
+  - La lámina del equipo (`lamina_equipo_*.png`) es de recortes muy cerca con la pelea encima: sirve poco a ojo; los números salen del
+    registro cuadro a cuadro.
+  - Nada se tocó en un iPhone de verdad: Chromium con toques por CDP. El «todo negro» de Rick no se repitió (0 en unos 11.000 cuadros).
+  - Pantalla (Ventana, Completa) sale en el iPhone aunque Safari del iPhone no tiene pantalla completa: no hace nada al tocarla.
+  - Los textos nuevos (la pregunta de una sola vida, «Elige un aura», «Aura por aprender», las ayudas sin teclas, la de la cazadora)
+    esperan que Rick los lea.
+  - Quedan pistas de teclado que no se ven en el táctil (el panel de PC, las teclas del HUD forjado) y alguna que no busqué; la búsqueda
+    fue por «clic», «Esc», «(H)», «Shift», «rueda», «tecla» y «botón derecho».

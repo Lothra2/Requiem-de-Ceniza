@@ -10,6 +10,7 @@ import { T, IDI, dentro, anotarToque, DEDO, texto, envolver } from './comun';
 import { textoGotico } from './texto_gotico';
 import { Taller, M, hash } from './forja_taller';
 import { Sonido } from '../audio/sonido';
+import { viejo3 } from './movil3';
 import { pieza, pegar, enChaf, D_, hornearCalido, dibujarSello } from './forja_menu';
 
 export interface ItemOpc {
@@ -188,8 +189,9 @@ export const AYUDA: Record<string, [string, string]> = {
   temblor: ['Cuánto se sacude la cámara con los golpes y las cinemáticas.', 'How much the camera shakes with hits and cutscenes.'],
   idioma: ['El idioma de los textos y las voces.', 'The language of the texts and voices.'],
   vista: ['Cuánto se acerca la cámara: más cerca se ve el héroe más grande y menos alrededor.', 'How close the camera is: closer shows the hero bigger and less around.'],
-  luz: ['Avanzada: cada fuego alumbra los cuerpos y los muros según su relieve. Pide tarjeta gráfica.', 'Advanced: each fire lights bodies and walls by their relief. Needs a graphics card.'],
+  luz: ['Avanzada: cada fuego alumbra los cuerpos y los muros según su relieve. Solo sale en los aparatos que la aguantan.', 'Advanced: each fire lights bodies and walls by their relief. Only on devices that can handle it.'],
   destellos: ['Suaves baja los fogonazos de pantalla entera de los rayos y los poderes grandes.', 'Soft tones down full screen flashes from lightning and big powers.'],
+  imagen: ['Cine: la imagen con el grano y el color de una película. Solo sale en los aparatos que la aguantan.', 'Cinema: the picture with film grain and color. Only on devices that can handle it.'],
   hud: ['Rosetón: la arcada en ruinas con los vitrales. Forjado: el panel de piedra y hierro de antes. Clásico: la barra de siempre.', 'Rose window: the ruined arcade with its stained glass. Forged: the earlier stone and iron panel. Classic: the old bar.'],
   barras: ['Las barras de vida sobre los enemigos: siempre, solo en pelea o nunca.', 'Health bars over enemies: always, only in combat or never.'],
   recoger: ['Con clic, el equipo del piso solo se recoge al tocarlo, como en Diablo. El oro y las pociones van solos.', 'On click, gear on the floor is only picked up when you click it, like in Diablo. Gold and potions go by themselves.'],
@@ -198,7 +200,13 @@ export const AYUDA: Record<string, [string, string]> = {
   partida: ['Sacar tu partida como código, traerla de otro sitio o volver a una copia de antes.', 'Export your save as a code, import it from another site or go back to an earlier backup.'],
   volver: ['Volver.', 'Back.'],
 };
-const PISTA: [string, string] = ['Flechas para elegir, Enter para cambiar, Esc para volver.', 'Arrows to choose, Enter to change, Esc to go back.'];
+const PISTA0: [string, string] = ['Flechas para elegir, Enter para cambiar, Esc para volver.', 'Arrows to choose, Enter to change, Esc to go back.'];
+/** (tanda 3: en el táctil nada de teclas; `__pistasTecladoViejas` lo de antes) */
+const PISTA_TACTIL: [string, string] = ['Toca una opción para cambiarla: aquí se lee para qué sirve.', 'Tap an option to change it: what it does shows here.'];
+const AYUDA_TACTIL: Record<string, [string, string]> = {
+  recoger: ['Al tocarlo, el equipo del piso solo se recoge si lo tocas, como en Diablo. El oro y las pociones van solos.', 'On tap, gear on the floor is only picked up when you tap it, like in Diablo. Gold and potions go by themselves.'],
+};
+const tecladoFuera = () => E.tactil && !viejo3('__pistasTecladoViejas');
 
 // ------------------------------------------------------------------ dibujar
 const suave = (u: number) => u * u * (3 - 2 * u);
@@ -319,7 +327,7 @@ export function opcionesForja(t: number, fondo: boolean, items: ItemOpc[], dibuj
     if (enc && E.clicIzq) { E.clicIzq = false; est.sale = ahora; Sonido.efecto('click', { vol: 0.5 }); }
     pant.volver = [bx + bw / 2, by + bh / 2]; }
   // la ayuda de lo que tiene el foco (o cómo se maneja con el teclado)
-  { const [ax, ay, aw, ah] = p.ayuda, f = p.filas[est.foco], s = f ? AYUDA[f.it.id] : est.foco === p.filas.length ? null : PISTA;
+  { const [ax, ay, aw, ah] = p.ayuda, f = p.filas[est.foco], s = f ? (tecladoFuera() && AYUDA_TACTIL[f.it.id]) || AYUDA[f.it.id] : est.foco === p.filas.length ? null : tecladoFuera() ? PISTA_TACTIL : PISTA0;
     if (s) { const tam = p.tel ? 12 : 13, ls = envolver(T(s[0], s[1]), aw - 24, tam).slice(0, p.tel ? 2 : 2), lh = tam + 3, y0 = ay + ah / 2 - (ls.length * lh) / 2 + tam * 0.8;
       ls.forEach((l, i) => texto(l, ax + 14, y0 + i * lh, { tam, color: f ? '#ecd6a8' : '#b09c78', sombra: true })); } }
   // brasas sueltas que suben de la cresta

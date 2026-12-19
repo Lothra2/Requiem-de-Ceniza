@@ -55,6 +55,7 @@ import { rumboVisto, parVisto, k16De } from './giro_vista';
 import { rumboDibujado, anotarQuieto, giroSaltaViejo } from './giro_heroe';
 import { equipoNuevo, esDeFirma } from './equipo_nuevo';
 import { veraz } from './heroe_veraz';
+import { equipoEstable } from './equipo_estable';
 /** El rumbo en 8 con que se dibuja el monstruo que se está pintando (el que se ve al girar, no siempre el de la lógica). */
 let dirMon = 's';
 import { cuerpoArde, seguirSuelo, itemsSuelo, ozmarenArde, cometa, llamaViva } from './fuego_especial';
@@ -1565,7 +1566,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   const vf = e.tipo === 'heroe' ? vistaForma(j, j.t) : null;
   formaVista = vf?.cuerpo ?? null;
   if (e.tipo === 'heroe' && formaVista) { acc = accForma(acc) as any; fs = cuadrosForma(formaVista, acc, e.dir, (e as any).rumbo); }
-  else if (e.tipo === 'heroe') { { const fs0 = sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir); fs = guardiaNegro(veraz(j, fs0, acc, e.dir), fs0); } if (acc === 'correr') fs = corridaTrasVeraz(j, fs); }
+  else if (e.tipo === 'heroe') { { const fs0 = sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir); fs = equipoEstable(j, guardiaNegro(veraz(j, fs0, acc, e.dir), fs0), acc, e.dir); } if (acc === 'correr') fs = corridaTrasVeraz(j, fs); }
   else if (e.tipo === 'npc') {
     // (pueblo vivo: el oficio o el andar, si está horneado; si no, el reposo de siempre)
     const vp = vistaPnj(e as any);

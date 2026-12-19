@@ -21,10 +21,11 @@ import type { Habilidad } from '../datos/clases';
 import { cant, nivelHab, tiposCinturon, xpPara } from '../juego/heroe';
 import { aPant, aMundo } from '../render/escena';
 import { Sonido } from '../audio/sonido';
+import { pasoPelea, kPelea, kJefe, filaAbierta, abrirFila, esTelefono, movilViejo } from './movil_pelea';
 
 /** Puntos de pantalla a píxeles del lienzo. */
 const L = (pt: number) => pt / Math.max(0.1, ESCALA);
-const CLAVES = ['roseton', 'armasBtn', 'registroBtn', 'reliquia', 'casaVida', 'casaMana', 'cartel', 'orbes', 'rastreo', 'botones', 'mini', 'golpe', 'poder', 'hab1', 'hab2', 'hab3', 'agresivo', 'cinturon', 'xp', 'jefe'];
+const CLAVES = ['filaBtn', 'roseton', 'armasBtn', 'registroBtn', 'reliquia', 'casaVida', 'casaMana', 'cartel', 'orbes', 'rastreo', 'botones', 'mini', 'golpe', 'poder', 'hab1', 'hab2', 'hab3', 'agresivo', 'cinturon', 'xp', 'jefe'];
 /** Los objetivos de toque de este cuadro, para la auditoría (cada uno debe medir 44 pt o más). */
 export const toques: { id: string; r: Rect }[] = [];
 let joy: { x0: number; y0: number; activo: boolean; repath: number } | null = null;
@@ -205,6 +206,37 @@ function glifo(tipo: string, r: Rect) {
   ctx.stroke(); ctx.restore();
 }
 
+/** El minimapa del táctil. En el teléfono (ui/movil_pelea.ts) va pegado a la esquina de arriba a la derecha (antes flotaba al 70 % del
+ *  ancho, junto al héroe) y tocarlo abre el mapa grande; en el iPad y con `__movilPeleaViejo`, como siempre (tocarlo lo esconde). */
+let miniRect: Rect | null = null;
+function minimapa(P: ReturnType<typeof disposicion>, esquina: boolean, pelea: boolean) {
+  if (!esTelefono() || movilViejo()) {
+    // minimapa: tocarlo lo esconde y deja un botón para volver a mostrarlo
+    const r = miniOculto ? circ(P.mini[0] + P.R, P.mini[1] + L(22), L(44)) : P.mini;
+    hud.mini = r; miniRect = miniOculto ? null : P.mini;
+    if (miniOculto) { boton('mini', r, () => glifo('mapa', r), () => { miniOculto = false; }, true); }
+    else { toques.push({ id: 'mini', r }); } if (!miniOculto && dentro(r[0], r[1], r[2], r[3])) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; miniOculto = true; } }
+    return;
+  }
+  void pelea;
+  const r: Rect = [W - P.m.r - P.R * 2, esquina ? P.m.t : P.botones[1] + P.B + L(8), P.R * 2, P.R * 2];
+  hud.mini = r; miniRect = r; toques.push({ id: 'mini', r });
+  if (Math.hypot(E.x - r[0] - P.R, E.y - r[1] - P.R) <= P.R) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; ui.mapa = true; Sonido.efecto('click'); } }
+}
+/** La fila de arriba recogida en pelea (teléfono): un solo botón que la abre unos segundos; con un jefe despierto ni el minimapa. */
+function filaRecogida(j: Juego, P: ReturnType<typeof disposicion>, jefe: boolean, t: number) {
+  const d = j.heroe.d;
+  if (jefe) { miniRect = null; delete hud.mini; } else minimapa(P, true, true);
+  const x = jefe ? W - P.m.r - P.B : W - P.m.r - P.R * 2 - P.gap * 2 - P.B, r: Rect = [x, P.m.t, P.B, P.B];
+  boton('filaBtn', r, () => {
+    // tres puntos de latón y una flechita que dice «se abre hacia acá»
+    const cx = Math.round(r[0] + r[2] / 2), cy = Math.round(r[1] + r[3] / 2), q = Math.max(2, Math.round(L(3.5))), sp = Math.round(L(8));
+    for (const dx of [-sp, 0, sp]) { ctx.fillStyle = '#1a1008'; ctx.fillRect(cx + dx - q / 2 + 1, cy - q / 2 - L(2) + 1, q, q); ctx.fillStyle = '#e0c070'; ctx.fillRect(cx + dx - q / 2, cy - q / 2 - L(2), q, q); }
+    ctx.fillStyle = '#c8a050'; for (let i = 0; i < 3; i++) ctx.fillRect(cx - i - 1, Math.round(cy + L(7) - i), 2 * i + 2, 1);
+  }, () => { abrirFila(true); Sonido.efecto('click'); }, false, false, 'fila');
+  if (d.puntosAtrib > 0 || d.puntosHab > 0) { ctx.fillStyle = Math.floor(t * 2) % 2 ? '#ffd060' : '#a07020'; ctx.fillRect(r[0] + r[2] - L(10), r[1] + L(2), L(8), L(8)); }
+}
+
 /** Las habilidades del arco: Poder primero y después los atajos que no repitan. */
 function habsArco(j: Juego): (string | null)[] {
   const d = j.heroe.d, out: (string | null)[] = [d.der];
@@ -220,17 +252,22 @@ export function dibujarHudTactil(j: Juego, t: number) {
   // con un panel abierto no se dibuja nada encima (los paneles tienen su X y se cierran tocando fuera)
   if (ui.izq || ui.der) { joy = null; return; }
   const h = j.heroe, d = h.d, P = disposicion(), f = Math.floor(t * 8) % 8;
+  // (el teléfono en pelea, ui/movil_pelea.ts: en pelea la fila de arriba se recoge en un botón y la misión se esconde; con un jefe
+  //  despierto también el minimapa, y el dintel va ancho y centrado arriba. `__movilPeleaViejo` lo de antes)
+  pasoPelea(j);
+  const kp = kPelea(), kj = kJefe(), recoge = (kp > 0.5 || kj > 0.5) && !filaAbierta();
+  (window as any).__filaRecogida = recoge;
 
   // ---------------- arriba a la izquierda: orbes, recurso y misión
   if (P.orbV) {
     // el HUD forjado: marco, orbes en sus casas, rosetón y recurso (hud_forja_tactil.ts); la misión arriba a la izquierda
     dibujarBaseForja(j, P as DispForja, t);
     pistaTactil = rosetonToque(j, P.orbV![0], P.orbV![1] - P.O / 2 - L(22), L(18), t);
-    misionArriba(j);
+    if (!recoge) misionArriba(j);
     // el registro entero: un botón junto a la misión (los mensajes se van solos, pero nada se pierde)
-    { const r = (P as DispForja).registro; boton('registroBtn', r, () => { const x0 = Math.round(r[0] + r[2] / 2 - 9), y0 = Math.round(r[1] + r[3] / 2 - 8); ctx.fillStyle = '#d0aa5c'; for (let q = 0; q < 4; q++) ctx.fillRect(x0, y0 + q * 5, q === 3 ? 11 : 18, 2); }, () => { alternarRegistro(); Sonido.efecto('click'); }, false, false, 'registro'); }
+    if (!recoge) { const r = (P as DispForja).registro; boton('registroBtn', r, () => { const x0 = Math.round(r[0] + r[2] / 2 - 9), y0 = Math.round(r[1] + r[3] / 2 - 8); ctx.fillStyle = '#d0aa5c'; for (let q = 0; q < 4; q++) ctx.fillRect(x0, y0 + q * 5, q === 3 ? 11 : 18, 2); }, () => { alternarRegistro(); Sonido.efecto('click'); }, false, false, 'registro'); }
     // el cambio de arma (W en PC): las dos cifras, la activa encendida (reglas de Diablo 2)
-    if (!sinArmas2()) { const r0 = (P as DispForja).registro, r: Rect = [r0[0] + r0[2] + L(6), r0[1], r0[2], r0[3]]; boton('armasBtn', r, () => glifoArmas(j, r), () => { cambiarArmas(j); }); }
+    if (!sinArmas2() && !recoge) { const r0 = (P as DispForja).registro, r: Rect = [r0[0] + r0[2] + L(6), r0[1], r0[2], r0[3]]; boton('armasBtn', r, () => glifoArmas(j, r), () => { cambiarArmas(j); }); }
   } else {
     const [x, y] = P.orbes;
     orbeHud(h.veneno > 0 ? 'veneno' : h.frio > 0 ? 'helado' : 'vida', h.vida / h.vidaMax, x, y, P.O, f);
@@ -247,23 +284,20 @@ export function dibujarHudTactil(j: Juego, t: number) {
       // los nombres del mundo esquivan también los lóbulos de abajo del rosetón
       const fondo = y + P.O * 0.93 + 19 * esc; if (fondo > P.orbes[1] + P.orbes[3]) hud.orbes = [P.orbes[0], P.orbes[1], P.orbes[2], fondo - P.orbes[1]]; }
     recursoClase(j, x, P.orbes[1] + P.orbes[3] + L(4), P.orbes[2] + L(60));
-    misionArriba(j);
+    if (!recoge) misionArriba(j);
     // (30 nov 2026) el cambio de arma también en el clásico: a la derecha de la misión, a la altura de su renglón de arriba
     // (`__armasClasicoViejo` lo quita, como antes)
-    if (!sinArmas2() && !(window as any).__armasClasicoViejo) { const r: Rect = [P.rastreo[0] + P.rastreo[2] + L(8), P.rastreo[1], P.B, P.B]; boton('armasBtn', r, () => glifoArmas(j, r), () => { cambiarArmas(j); }); }
+    if (!sinArmas2() && !(window as any).__armasClasicoViejo && !recoge) { const r: Rect = [P.rastreo[0] + P.rastreo[2] + L(8), P.rastreo[1], P.B, P.B]; boton('armasBtn', r, () => glifoArmas(j, r), () => { cambiarArmas(j); }); }
   }
 
   // ---------------- arriba a la derecha: cinco botones y el minimapa
-  {
+  if (recoge) filaRecogida(j, P, kj > 0.5, t);
+  else {
     const ids: [string, () => void][] = [['pers', () => alternar('pers', 'izq')], ['inv', () => alternar('inv', 'der')], ['habs', () => alternar('habs', 'der')], ['mapa', () => { ui.mapa = !ui.mapa; }], ['menu', () => alternar('menu', 'izq')]];
-    ids.forEach(([id, acc], i) => { const r: Rect = [P.botones[0] + i * (P.B + P.gap), P.botones[1], P.B, P.B]; boton('btn_' + id, r, () => {}, () => { acc(); Sonido.efecto('click'); }, false, false, ({ pers: 'personaje', inv: 'inventario', habs: 'habilidades', mapa: 'mapa', menu: 'menu' } as Record<string, string>)[id]); delete hud['btn_' + id]; });
+    ids.forEach(([id, acc], i) => { const r: Rect = [P.botones[0] + i * (P.B + P.gap), P.botones[1], P.B, P.B]; boton('btn_' + id, r, () => {}, () => { acc(); Sonido.efecto('click'); if (filaAbierta()) abrirFila(false); }, false, false, ({ pers: 'personaje', inv: 'inventario', habs: 'habilidades', mapa: 'mapa', menu: 'menu' } as Record<string, string>)[id]); delete hud['btn_' + id]; });
     hud.botones = P.botones;
     if (d.puntosAtrib > 0 || d.puntosHab > 0) for (const [i, ok] of [[0, d.puntosAtrib > 0], [2, d.puntosHab > 0]] as [number, boolean][]) if (ok) { ctx.fillStyle = Math.floor(t * 2) % 2 ? '#ffd060' : '#a07020'; ctx.fillRect(P.botones[0] + i * (P.B + P.gap) + P.B - L(10), P.botones[1] + L(2), L(8), L(8)); }
-    // minimapa: tocarlo lo esconde y deja un botón para volver a mostrarlo
-    const r = miniOculto ? circ(P.mini[0] + P.R, P.mini[1] + L(22), L(44)) : P.mini;
-    hud.mini = r;
-    if (miniOculto) { boton('mini', r, () => glifo('mapa', r), () => { miniOculto = false; }, true); }
-    else { toques.push({ id: 'mini', r }); } if (!miniOculto && dentro(r[0], r[1], r[2], r[3])) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; miniOculto = true; } }
+    minimapa(P, false, kp > 0.5 || kj > 0.5);
   }
 
   // ---------------- abajo a la derecha: Golpe, el arco de habilidades y el interruptor
@@ -306,6 +340,8 @@ export function dibujarHudTactil(j: Juego, t: number) {
   }
 
   // ---------------- el consejo de la primera vez: un cartel centrado que se cierra al tocarlo o a los 6 s
+  // (el teléfono en pelea: ningún consejo encima de una pelea de jefe; `__movilPeleaViejo` lo deja salir como antes)
+  if (cartel && kj > 0.5) { cartel = null; delete hud.cartel; }
   if (cartel) {
     const ts = (performance.now() - cartel.t0) / 1000;
     if (ts > 6) { cartel = null; delete hud.cartel; }
@@ -419,9 +455,13 @@ function misionArriba(j: Juego) {
 }
 /** Dónde poner la barra del jefe sin pisar los botones de arriba (en táctil). */
 export function rectJefeTactil(w: number, h: number): Rect {
-  const P = disposicion(), izq = P.orbes[0] + P.orbes[2] + L(10), der = P.botones[0] - L(10);
+  const P = disposicion();
+  // (el teléfono en pelea: con el jefe despierto la fila de arriba se recoge y el dintel va ancho y centrado, con el nombre entero; antes
+  //  iba apretado entre el botón de armas y el de personaje y se leía «jaldur, el Rey de Escarcha»)
+  if (kJefe() > 0.5 && !movilViejo() && esTelefono()) { const lado = P.m.l + P.B + P.gap, ancho = Math.min(w, W - 2 * lado); return [W / 2 - ancho / 2, P.m.t, ancho, h * (ancho / w)]; }
+  const izq = P.orbes[0] + P.orbes[2] + L(10), der = P.botones[0] - L(10);
   const ancho = Math.min(w, der - izq), x = Math.max(izq, Math.min(W / 2 - ancho / 2, der - ancho));
   return [x, P.m.t, ancho, h * (ancho / w)];
 }
 /** El minimapa redondo (o null si está escondido). */
-export const miniTactil = (): { cx: number; cy: number; r: number } | null => { if (miniOculto) return null; const P = disposicion(); return { cx: P.mini[0] + P.R, cy: P.mini[1] + P.R, r: P.R }; };
+export const miniTactil = (): { cx: number; cy: number; r: number } | null => { if (!esTelefono() || movilViejo()) { if (miniOculto) return null; const P = disposicion(); return { cx: P.mini[0] + P.R, cy: P.mini[1] + P.R, r: P.R }; } const r = miniRect; return r ? { cx: r[0] + r[2] / 2, cy: r[1] + r[3] / 2, r: r[2] / 2 } : null; };

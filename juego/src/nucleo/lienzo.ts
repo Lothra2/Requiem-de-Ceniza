@@ -69,12 +69,17 @@ export function fijarVista(v: number) { vistaGuardada = true; pcCerca = false; v
 /** (jefes flojo, 18 dic) En el teléfono, con la vista «Muy cerca», el jefe del modo B no entraba con el héroe: la cabeza de Hjaldur, de
  *  Ozmaren y de la Madre quedaba bajo la barra de arriba. Mientras dura la pelea con el jefe la vista se abre un paso (×1,3) y al
  *  terminar vuelve. Solo en táctil y solo desde «Muy cerca»; el paso es entero (el pixel art no se deforma). `__camJefeVieja` lo apaga. */
-export function vistaJefe(on: boolean) {
-  const w = window as unknown as { __camJefeVieja?: boolean };
+/** (el teléfono en pelea, 19 dic 2026) Aun-Saar mide 361 puntos del mundo: aun a ×1,3 era una columna de luz cortada por arriba. Con `grande`
+ *  (un jefe más alto que 205 puntos: a ×1,3 no entra con el dintel arriba y el héroe sobre el cinturón) la vista se abre hasta «Lejos» (×1) en el teléfono, desde «Muy cerca» o «Cerca». `__camJefeGrandeVieja`
+ *  lo deja en el paso de siempre. */
+let vistaJefeGrande = false;
+export function vistaJefe(on: boolean, grande = false) {
+  const w = window as unknown as { __camJefeVieja?: boolean; __camJefeGrandeVieja?: boolean };
   const tac = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  const quiere = on && tac && vista === 2 && !w.__camJefeVieja;
-  if (quiere === vistaJefeOn) return;
-  vistaJefeOn = quiere; ajustar();
+  const gr = grande && !w.__camJefeGrandeVieja && tac && Math.min(window.innerWidth, window.innerHeight) < 500;
+  const quiere = on && tac && (vista === 2 || (gr && vista === 1)) && !w.__camJefeVieja;
+  if (quiere === vistaJefeOn && (!quiere || gr === vistaJefeGrande)) return;
+  vistaJefeOn = quiere; vistaJefeGrande = quiere && gr; ajustar();
 }
 export const vistaJefeActiva = () => vistaJefeOn;
 let vistaMirada = false;
@@ -105,7 +110,7 @@ export function ajustar() {
   // el acercamiento: cada punto del mundo ocupa un número entero de puntos del lienzo (2, o los del aparato si la escala
   // ya es entera), y el lienzo gana resolución para que el mundo acercado salga nítido y no a pixeles desparejos
   ZM = 1; RES = 1;
-  const zq = ZOOMS[vistaJefeOn && vista === 2 ? 1 : vista] ?? 1, tactilL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const zq = ZOOMS[vistaJefeOn ? (vistaJefeGrande ? 0 : vista === 2 ? 1 : vista) : vista] ?? 1, tactilL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   if (entero && !tactilL) {
     // en el computador el lienzo va siempre a la resolución de la pantalla (hasta un tope), en las tres vistas: el HUD
     // y los menús salen igual de nítidos lejos, cerca o muy cerca. Cada punto del mundo ocupa n puntos enteros.

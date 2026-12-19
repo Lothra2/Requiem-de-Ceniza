@@ -34,7 +34,8 @@ const AJ = "d.aspecto = { genero: 'h' }; d.dificultad = 1; d.actosHechos = [1,2,
     return null;
   };
   // un botón del HUD táctil (hud_tactil.ts, `__toques`, en puntos del lienzo)
-  const toque = async (id, toca = true) => { const r = await p.evaluate((id) => { const t = (window.__toques || []).find((q) => q.id === id); return t && t.r; }, id); if (!r) return null; medir('hud ' + id, r, L.k); if (toca) { const [x, y] = css(r[0] + r[2] / 2, r[1] + r[3] / 2); await tap(x, y); } return r; };
+  const toque = async (id, toca = true) => { const busca = () => p.evaluate((id) => { const t = (window.__toques || []).find((q) => q.id === id); return t && t.r; }, id); let r = await busca(); if (!r && id !== 'filaBtn' && await toque('filaBtn')) { await p.waitForTimeout(400); r = await busca(); } if (!r) return null; // (el teléfono en pelea: con la fila de arriba recogida se abre primero con su botón)
+ medir('hud ' + id, r, L.k); if (toca) { const [x, y] = css(r[0] + r[2] / 2, r[1] + r[3] / 2); await tap(x, y); } return r; };
   // la ficha táctil del objeto: sus botones (en puntos del lienzo)
   const ficha = async (re) => { const bs = await p.evaluate(() => window.__ficha && window.__ficha()); if (!bs) return null; for (const q of bs) medir('ficha ' + q.txt, q.r, L.k); const q = bs.find((x) => re.test(x.txt)); if (q) { const [x, y] = css(q.r[0] + q.r[2] / 2, q.r[1] + q.r[3] / 2); await tap(x, y); } return { botones: bs.map((x) => x.txt), q: q && q.txt }; };
   let casilla = 0; const celda = async (cx, cy) => { const rej = await p.evaluate(() => JSON.parse(JSON.stringify(window.__rejillas.bolsa))); casilla = rej.C * L.k; return css(rej.x + (cx + 0.5) * rej.C, rej.y + (cy + 0.5) * rej.C); };

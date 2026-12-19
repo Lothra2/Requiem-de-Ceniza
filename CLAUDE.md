@@ -89,6 +89,11 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
 - **Agentes**: nunca con el modelo Fable (Rick, 20 nov 2026). Usar opus o sonnet.
 - **Seguir solo**: la tarea de cada hora se borró el 21 nov al publicar la entrega 9 de mundos y el Libro de Odrán. Si hace falta otra vez, crear una nueva.
+- **El teléfono en pelea** (rama `b3d-movil1`, 19 dic 2026, tanda 1 de la revisión de Fable): el héroe al medio del alto, la fila de
+  arriba que se recoge en pelea, el minimapa en la esquina, el modo jefe (dintel ancho, la vista que se abre con los jefes altos, una sola
+  frase, sin consejos), los avisos de los 7 jefes con canto oscuro y filo de color, el contorno de luz del héroe, los letreros de las
+  salidas enteros y el héroe que habla al lado de la gente. Ver "El teléfono en pelea (revisión de Fable, tanda 1)". Espera que Rick lo
+  juegue en su iPhone.
 - **HUD Rosetón** (rama `b3d-hud3`, 18 dic 2026): el HUD nuevo de por omisión, la arcada en ruinas del concepto que eligió Rick
   (rosetón con la Marca, vitrales, arbotantes, gárgola y doliente). Opciones, HUD vuelve al Forjado o al Clásico. Ver "HUD
   Rosetón (tercera vuelta)". Espera que Rick lo mire.
@@ -7279,4 +7284,114 @@ los mundos. La Fase 4 (HUD) no se tocó.
   pueden verse más planos. Las fotos son de un berserker de nivel 40: las otras clases del B se miraron solo en t3601. La mitad de las fotos
   de pelea salen apretadas (los monstruos se le vienen encima en 0,7 s) y el héroe a veces queda detrás de uno que se vuelve translúcido.
   Lo de los puntos 2 a 4 queda para Rick.
+
+
+## El teléfono en pelea (revisión de Fable, tanda 1) (19 dic 2026, rama `b3d-movil1`)
+
+Una revisión independiente jugó en el teléfono acostado (844 x 390, táctil) y dejó su informe en
+`/tmp/requiem-pruebas/revision_fable/INFORME.md`. Rick pidió todas las mejoras; esta es la tanda del teléfono en pelea, más su pedido
+directo de que los nombres de los portales se lean enteros. Nada de la partida cambia (no hay campos nuevos). Cada cosa con su bandera;
+**`__movilPeleaViejo`** vuelve a todo lo del teléfono de una vez.
+
+- **Dónde**: `ui/movil_pelea.ts` (qué es el teléfono, cuándo hay pelea y cuándo modo jefe, el encuadre), ganchos chicos en
+  `ui/hud_tactil.ts` (la fila recogida, el minimapa, el dintel, el consejo), `ui/juego_ui.ts` (el dintel ancho, la frase, los mensajes),
+  `render/jefes_mundo.ts` (`capaAvisos`), `render/heroe_legible.ts` (`contorno`), `render/escena.ts` (`dibujarLetrerosSalida`, la cámara
+  del jefe), `nucleo/lienzo.ts` (`vistaJefe` con `grande`) y `main.ts` (encuadre, letreros, consejo, hablar). "Teléfono" es táctil de
+  verdad (puntero grueso) con el lado corto de menos de 500 puntos (`esTelefono`): el PC y el iPad no cambian salvo en lo que va en todo
+  (el contorno del héroe, los avisos de los jefes y los letreros, que también se salían en el PC).
+- **Encuadre** (`altoHudTactil`, `__encuadreViejo`; `__altoHudMovil = n` para probar otro): en el teléfono el HUD cuenta como -8 de alto
+  (antes 96): los pies del héroe quedan al 51 % del alto (antes 40,5 %, medido con `__aPant`) y la cabeza al 25,6 % (antes 15 %).
+- **La fila de arriba en pelea** (`pasoPelea`, `kPelea`, `filaRecogida`; `__filaRecogidaVieja` solo esto): hay pelea si el héroe pegó o
+  recibió en los últimos 3 s o si un enemigo que lo persigue está a menos de 11 casillas (entra en 0,25 s, se va 2,5 s después). En pelea la
+  fila (registro, armas, el libro, personaje, bolsa, habilidades, mapa, menú) se recoge en un solo botón de 44 pt con tres puntos de latón
+  (y la marca de puntos sin repartir): tocarlo la abre entera 6 s, y tocar cualquiera de sus botones la vuelve a recoger. La misión de
+  arriba a la izquierda se esconde en pelea (vuelve con la fila); los mensajes suben a la esquina. Se probó con el botón «…» en el sitio de
+  la fila: un botón solo, en la esquina, se lee como «hay más» y no le roba ancho a la pelea; achicar los ocho no daba 44 pt.
+- **Minimapa** (`minimapa`): en el teléfono va pegado a la esquina de arriba a la derecha (antes flotaba al 70 % del ancho, junto al
+  héroe): debajo de la fila fuera de pelea, arriba del todo en pelea (con el botón «…» a su izquierda) y escondido con un jefe despierto.
+  Tocarlo abre el mapa grande (antes lo escondía). En el iPad, como siempre.
+- **Modo jefe** (`kJefe`, `jefeDespierto`): con un jefe despierto a menos de 22 casillas, la fila recogida, la misión y el minimapa
+  fuera; el dintel va ancho (hasta 460 puntos del dintel) y centrado arriba con el nombre entero (`rectJefeTactil`; antes «jaldur, el Rey
+  de Escarcha»); la frase del jefe sale una sola vez, en su placa (`hablarJefe` marca el mensaje con `jefe` y `mensajesTactil` no lo pone
+  en el registro de arriba en el teléfono; el registro entero la guarda igual); ningún consejo encima (el cartel se cierra). El consejo
+  «Está oscuro aquí abajo…» ahora sale solo a quien empieza (nivel 12 o menos), en una mazmorra oscura (0,5 o más) y sin jefe
+  (`__consejoOscuroViejo`): le había salido a un nivel 64 en la sala del trono iluminada.
+- **La vista del jefe** (`vistaJefe(on, grande)` en lienzo.ts, `__camJefeGrandeVieja`): un jefe más alto que 205 puntos del mundo (el alto
+  que usa la cámara, `__altoCam`: Hjaldur, la Madre, Ozmaren, Aun-Saar) abre la vista del teléfono hasta «Lejos» (×1) en vez de ×1,3.
+  En la cámara del jefe el héroe ya no baja de 150 puntos de la interfaz sobre el borde (antes 112 del mundo: con ×1 quedaba detrás del
+  cinturón). Medido con `t3801_movil_jefes.cjs` (abajo) con el héroe a 4,5 casillas al sur del jefe: lo alto del cuerpo del jefe en
+  puntos de la pantalla del teléfono (390 de alto; el dintel ocupa unos 45 arriba y antes la fila de botones otro tanto), antes y ahora:
+  la Abadesa 59 a 55, Khamer-Ul 46 a 42, la Madre 64 a 75 → 109 a 118, Hjaldur 12 a 17 → 69 a 73, Ozmaren 39 a 44 → 90 a 94, la Campana
+  72 a 88 → 116 a 127, Aun-Saar **-131 a -41** (con el héroe cuerpo a cuerpo, a casilla y media, la cuenta da unos -5).
+- **Avisos de los 7 jefes con contraste propio** (`capaAvisos` en jefes_mundo.ts, `__avisosContrasteViejo`; `__capaAvisos()` da su
+  costo): los avisos del piso (lo que el kit de cada jefe pone entre `suelo + 0,04` y `suelo + 0,2`: sellos, conos, líneas, anillos,
+  hachas, olas) se pintan en una capa aparte con los mismos dibujos de siempre (no cambia ni un tiempo ni un daño) y se pegan con dos cantos
+  por fuera de lo que dibujan: uno oscuro y, por fuera de ese, un filo de un color que no hay en la sala (`FILO_AVISO`: cian en la Abadesa,
+  Khamer-Ul y Ozmaren, magenta en la Madre, rojo vivo en Hjaldur, ámbar en la Campana y carmesí en Aun-Saar). Lo de adentro no se toca: el
+  piso se sigue viendo. Los cantos se arman en la grilla de los puntos del mundo (a pixel) con un umbral de alfa (0,45: el tramado tenue de
+  un relleno, como la ola de la Campana, no se rodea punto por punto; sin el umbral la ola salía como una reja de cuadritos ámbar) y en el
+  teléfono son más gruesos (2 y 2 puntos del mundo; en el PC y el iPad 1 y 1, nunca menos de 2 puntos del lienzo). Solo en el rectángulo de
+  15 casillas alrededor del jefe (la ola de la Campana llega a 13). Costo (`__capaAvisos()`, nube sin tarjeta, mientras hay un aviso):
+  4,4 a 5,1 ms por cuadro en el teléfono y 8,7 a 9,3 en el PC 720 (la primera versión, en la grilla de un punto, eran 17,7 en el
+  teléfono). Sin aviso no cuesta nada.
+- **Contorno de luz del héroe** (`contorno` en heroe_legible.ts, `__contornoHeroeViejo`; `__contornoAlfa = n` para probar): un filo claro
+  y frío de un punto del mundo por fuera de la silueta del cuadro que se ve (no tapa ni un punto del sprite), más claro arriba, a 0,4 (0,65
+  rodeado). Va en todas las clases, en el A y en el B, en el PC y en el táctil. Mientras dura el filo rojo del golpe se aparta
+  (`fijarGolpeVivo`, lo alimenta render/heroe_vivo.ts). Se arma una vez por cuadro del sprite (96 guardados).
+- **Los letreros de las salidas** (pedido de Rick; `dibujarLetrerosSalida` en escena.ts, `__letrerosViejos`): se dibujaban dentro del pase
+  del mundo, con la letra agrandada por el acercamiento y esquivando los botones con otra cuenta de puntos: en el teléfono y en el PC se
+  iban por arriba de la pantalla (`y` de -10 a -12, medido) o quedaban bajo los botones. Ahora van en puntos de la interfaz (16 en el
+  teléfono, 15 en el iPad, 13 a 17 en el PC), enteros dentro de lo que se ve (pegados al borde, y en dos renglones si no entran) y fuera
+  de los rectángulos del HUD (arriba del que choca y, si no hay sitio, abajo). Lo mismo para el nombre de lo que se señala (la piedra de
+  viaje, el portal, la gente, `textoDentro` en main.ts).
+- **El héroe que habla** (`puntoHablar`, `listoHablar` en main.ts, `__hablarEncimaViejo`): ya se paraba a 2 casillas, pero de frente: en
+  la pantalla quedaba encima del cuerpo del otro. Ahora camina a su lado (1,5 casillas a la izquierda o a la derecha en la pantalla, del
+  lado de donde viene; si no hay piso, del otro) y al llegar se para del todo.
+- **El «!» enorme del Páramo** (error 12): es el aviso de la maniobra de un enemigo (`fx_aviso`, la embestida o el pisotón), que crecía
+  con el radio del cuerpo (0,8 + 0,25 por radio): con los cuerpos del B llegaba a unos 50 puntos en el teléfono. Ahora no pasa de 0,95
+  (`__avisoGrandeViejo`). La «pila de cuerpos gigante y borrosa» de la misma foto no la pude repetir en cinco recorridas del Páramo
+  (llegada por el Refugio, pelea de 3 minutos): miré los empalados, la sombra que cruza (`hor_sombra`), los árboles con bruma y las piezas
+  del ancla; ninguna sale grande. Queda abierto.
+- **Cosas de las pruebas**: `barraJefeForja` se rearma si el reloj vuelve atrás (el de `p.clock.install()` lo hacía y el dintel salía
+  volando de la pantalla). Fotos: `scratchpad/m1/fotos.cjs <etiqueta> <vista> <escenas>` (pelea, salida con posición, hablar, piedra) y
+  `jefes7.cjs <etiqueta> <vista> [jefes]` (cada jefe con dos ataques forzados, cuadro a cuadro con el reloj controlado durante todo el
+  aviso; mide lo alto del jefe en la pantalla) y `lamina.py` (antes a la izquierda), que quedaron en el repo como
+  `juego/herramientas/t3800_movil_fotos.cjs`, `t3801_movil_jefes.cjs` y `t3802_lamina.py`. El antes es el mismo código con
+  `BANDERAS=__movilPeleaViejo,__avisosContrasteViejo,__contornoHeroeViejo,__letrerosViejos,__camJefeGrandeVieja,__hablarEncimaViejo,__consejoOscuroViejo`.
+  `t2100_tactil.cjs` abre la fila recogida con su botón antes de buscar un botón que no está (`armasBtn` en pelea).
+- **Láminas** (antes a la izquierda, ahora a la derecha), en `/tmp/requiem-pruebas/movil1/`: `lamina_{movil,ipad,pc}_pelea.png` (pelea
+  común en el Páramo, la Selva, los Picos y las Escaleras), `lamina_{movil,ipad,pc}_salidas.png` (tres salidas del Páramo, una con la salida
+  a la derecha y otra a la izquierda del héroe), `lamina_jefes_movil_{1,2,3}.png` (los 7 jefes, dos o tres ataques cada uno, a la mitad del
+  aviso), `lamina_jefes_pc.png`, `lamina_jefes_pc_2.png`, `lamina_jefes_ipad.png`, `lamina_movil_hablar.png` y
+  `lamina_{pc,ipad}_hablar_piedra.png`. Los cuadros sueltos de cada aviso (principio, mitad y final) en `jefes/{antes,ahora}/<vista>/`.
+  Las láminas de los jefes se armaron antes de pasar la grilla de los cantos a 2 puntos del mundo en el teléfono (por el costo); la versión
+  final de Hjaldur, la Campana y Aun-Saar en el teléfono está en `jefes/prueba5/movil/` (se ve igual, el canto un poco más cuadrado).
+- **Pruebas** (servidor propio en 5254, `?modo=b`): tsc; t950 en pc, ipad y movil (clics bien; en el teléfono 19 toques, ninguno chico ni
+  cruzado; el héroe a 198 de 390, el 51 %); t955 estados en pc y movil (0 errores; `pulso muerto null` en el teléfono también con
+  `__movilPeleaViejo`: `__hudPulso` es del panel de PC); t2100 movil (25 bien, toques chicos ninguno); t1102 movil (33 toques de Opciones y
+  7 de la vigilia de 44 pt o más); t500, t440 y t450; t3520, t3530, t3540, t3550, t3560 y t3570 en movil y en pc (pasan todas) y t3601.
+  En las fotos: los letreros de las tres salidas quedaban con `y` de -10 (teléfono) y -12 (PC), fuera de la pantalla; ahora 0 fuera. El
+  héroe al hablar queda a 1,56 a 1,6 casillas y a su lado (antes 1,94 a 1,99 de frente).
+- **Flojo, dicho**:
+  - Nada se jugó en un iPhone de verdad: todo es Chromium con toques por CDP y la nube sin tarjeta. El costo de `capaAvisos` en un aparato
+    con tarjeta no se midió (lee la capa con `getImageData`: en la tarjeta eso obliga a bajarla, puede costar más o menos que aquí).
+  - Aun-Saar sigue sin entrar entero si el héroe pelea de lejos (4,5 casillas al sur: le faltan unos 40 puntos arriba). Con la vista a ×1
+    no hay más: alejar a menos de ×1 en el teléfono pinta el mundo a 1,7 puntos del lienzo por punto (desparejo). Con el héroe cuerpo a
+    cuerpo entra.
+  - En la pelea con los jefes altos el héroe queda bajo, con los pies a 150 puntos del borde (justo sobre la reliquia y el cinturón):
+    prima el jefe entero. Lo del aviso alrededor del héroe que cae más abajo queda detrás del cinturón (el dedo de Aun-Saar, el martillo de
+    Ozmaren). Subirlo corta la cabeza del jefe; no encontré un punto que sirva para los siete.
+  - La vista se abre a ×1 de golpe (no es una transición) cuando la cámara ve que el jefe pasa de 205 puntos; con los jefes de acto cae
+    durante la presentación, que la tapa. Una vez abierta no se cierra hasta terminar la pelea.
+  - La fila recogida se abre con un toque y se recoge sola a los 6 s: el que quiera cambiar de arma en plena pelea necesita dos toques.
+  - Los avisos con canto se ven en todas las salas, pero el filo de color sobre los rellenos grandes (el tambor de la Madre, los aros de la
+    Campana) le da a la sala un tono de interfaz mientras dura el aviso. Es lo que se pidió (contraste propio); si a Rick le parece mucho,
+    el filo y el canto tienen su alfa en `capaAvisos` (0,84 y 0,9).
+  - El contorno del héroe es de un color frío para todas las clases. Se miró de cerca en el berserker (B) y en la nigromante (B, en la
+    Selva de noche: se lee bien sobre lo oscuro); la arcanista en el A solo en una pelea apretada, donde casi no se distingue (recorte en
+    `/tmp/requiem-pruebas/movil1/contorno_clases.png`). Las otras clases, no.
+  - La «pila de cuerpos gigante y borrosa» del error 12 no se pudo repetir (ver arriba); el «!» sí era del aviso de la maniobra.
+  - Mientras se juntaban las fotos el jefe a veces no se dibujó uno o dos cuadros (Hjaldur a los 3 s de despertar, Ozmaren en el primer
+    aviso con el reloj quieto). Medido cuadro a cuadro en tiempo real no coincide con el cambio de vista (que es a los 1,4 s): no lo trajo
+    esto, pero no encontré qué es.
 

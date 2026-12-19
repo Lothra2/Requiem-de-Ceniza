@@ -17,7 +17,7 @@ import { accionPreferida } from './motor/pintor_orden';
 import { vigiliaOcupada } from './motor/vigilia';
 import { precalentarVigilia } from './ui/vigilia';
 import { Sonido } from './audio/sonido';
-import { T, TT, texto, IDI, fijarIdioma, tooltip, TITULO, pasoPrecalentar } from './ui/comun';
+import { T, TT, texto, ancho, IDI, fijarIdioma, tooltip, TITULO, pasoPrecalentar } from './ui/comun';
 import { dibujarFinal, dibujarEntreacto, dibujarRevelacion, dibujarCiclo } from './ui/menus';
 import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine, soltarCine } from './ui/cine';
 import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, tomaQuePasa, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion } from './ui/director';
@@ -29,7 +29,7 @@ import { CINE_ACTO5, eleccionPeli, limpiarEleccionPeli } from './ui/cine_acto5';
 import { CINE_ACTO6 } from './ui/cine_acto6';
 import { CINE_ACTO7, guionFinal } from './ui/cine_acto7';
 import { pedirRostro } from './ui/cine_rostro';
-import { dibujarHudTactil, consejoTactil } from './ui/hud_tactil';
+import { dibujarHudTactil, consejoTactil, disposicion } from './ui/hud_tactil';
 import { dibujarHudForja } from './ui/hud_forja';
 import { historiaEntrar, historiaPaso, leerLibro, hist, finalDe, reiniciarHistoria, estadoMision, usarObjetoMision, finalCompleto, decisionDe, decisionesDe, vozMarca, leerRestos, ecosFinal } from './juego/historia';
 import { dibujarHistoria } from './ui/historia_ui';
@@ -39,13 +39,14 @@ import { fijarAvisoLuz } from './render/luz_gpu';
 import { medir, empezarCuadro, terminarCuadro, dibujarRendimiento } from './nucleo/rendimiento';
 import { cargarOpciones, opciones, guardarOpciones, dibujarIntro, menuPrincipal, dibujarSeleccion, dibujarCrear, dibujarOpciones, pantallaCarga, reiniciarOpciones, precalentarMenus } from './ui/menus';
 import { hud, etiquetasMundo } from './ui/hud_rects';
+import { altoHudTactil } from './ui/movil_pelea';
 import { abrirTienda, cerrarPaneles, cambiarAgresivo, rectPanel, compacto, teclaAtajo, precalentarHeroe, pistaRosetonT } from './ui/juego_ui';
 import { empezarCarga, pantallaViaje, precargarViaje } from './ui/carga';
 import { arrancarPasoMenu, dibujarPasoMenu, pasoMenuTapa } from './ui/paso_menu';
 import { estadoPueblo, cajasPueblo } from './juego/pueblo_vivo';
 import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
-import { panoramicaActiva, dibujarMundo, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
+import { panoramicaActiva, dibujarMundo, dibujarLetrerosSalida, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
 import { vinetaSangre, dibujarPresentacion, dibujarCaida, DUR_PRESENTA } from './ui/horror';
 import { dibujarPresentaActo, cortarPresentaActo, ritmoMundoActo, presentacionVieja, retratoJefe, DUR_PRES_ACTO } from './ui/presenta_jefe';
 import { dintelPausa } from './ui/forja_jefe';
@@ -288,7 +289,10 @@ async function irAZona(id: string, entrada: string) {
   ((j as any).vistas ??= new Set()).add(id);
   msg(j, ZONAS[id].nombre, '#e0c890');
   if (z.tipo !== 'pueblo') pista('fuera', E.tactil ? ['Mueve al héroe con el pulgar izquierdo o tocando el suelo. Golpe pega al más cercano, el arco lanza tus poderes y abajo están tus pociones.', 'Move with your left thumb or by tapping the ground. Hit strikes the nearest foe, the arc casts your powers and your potions are below.'] : ['Clic izquierdo sobre un monstruo para pegarle. Clic derecho lanza tu poder. 1 a 4 toma pociones.', 'Left click a monster to strike it. Right click casts your power. 1 to 4 drinks potions.']);
-  if (z.tipo === 'mazmorra') pista('mazmorra', !j!.heroe.d.bolsa.some((b) => b.o.base === 'pergamino_portal') ? ['Está oscuro aquí abajo y no llevas pergaminos de regreso: la curandera del campamento los vende.', 'It is dark down here and you carry no scrolls of return: the camp healer sells them.'] : E.tactil ? ['Está oscuro aquí abajo. Si te ves mal, el menú tiene un portal al campamento.', 'It is dark down here. If things go badly, the menu has a portal to camp.'] : ['Está oscuro aquí abajo. Si te ves mal, B abre un portal al campamento.', 'It is dark down here. If things go badly, B opens a portal to camp.']);
+  // (el teléfono en pelea: el consejo de principiante salía a un héroe de nivel 64 en la sala del trono de Aun-Saar, iluminada en oro y con el
+  //  jefe por despertar. Solo para quien empieza (nivel 12 o menos), en una mazmorra oscura de verdad y sin jefe. `__consejoOscuroViejo`)
+  const oscuroOk = (window as any).__consejoOscuroViejo || (j.heroe.d.nivel <= 12 && j.zona.oscuridad >= 0.5 && !ZONAS[id].jefe);
+  if (z.tipo === 'mazmorra' && oscuroOk) pista('mazmorra', !j!.heroe.d.bolsa.some((b) => b.o.base === 'pergamino_portal') ? ['Está oscuro aquí abajo y no llevas pergaminos de regreso: la curandera del campamento los vende.', 'It is dark down here and you carry no scrolls of return: the camp healer sells them.'] : E.tactil ? ['Está oscuro aquí abajo. Si te ves mal, el menú tiene un portal al campamento.', 'It is dark down here. If things go badly, the menu has a portal to camp.'] : ['Está oscuro aquí abajo. Si te ves mal, B abre un portal al campamento.', 'It is dark down here. If things go badly, B opens a portal to camp.']);
 }
 // la luz avanzada se apagó sola porque el equipo no la aguanta: queda Clásica guardada y se avisa
 fijarAvisoLuz(() => {
@@ -524,7 +528,7 @@ function controlar(jj: Juego, dt: number) {
       else if (p?.tipo === 'salida') (h as any).salida = p.ref as Salida;
       else if (p?.tipo === 'portal') (h as any).portal = true;
       else caminarA(jj, mx, my);
-      if (h.recoger || h.usar || h.hablar || (h as any).salida || (h as any).portal) { const r = h.recoger ?? h.usar ?? h.hablar ?? (h as any).salida; if ((h as any).portal) { const pp = jj.zona.tipo === 'pueblo' ? jj.zona.entradas.portal : [jj.portal!.x, jj.portal!.y]; caminarA(jj, pp[0], pp[1]); } else if ((h as any).salida) { const [sx, sy] = puntoSalida(jj.zona, (h as any).salida); caminarA(jj, sx, sy); } else caminarA(jj, (r.x ?? r.cx + 0.5), (r.y ?? r.cy + 0.5)); }
+      if (h.recoger || h.usar || h.hablar || (h as any).salida || (h as any).portal) { const r = h.recoger ?? h.usar ?? h.hablar ?? (h as any).salida; if ((h as any).portal) { const pp = jj.zona.tipo === 'pueblo' ? jj.zona.entradas.portal : [jj.portal!.x, jj.portal!.y]; caminarA(jj, pp[0], pp[1]); } else if ((h as any).salida) { const [sx, sy] = puntoSalida(jj.zona, (h as any).salida); caminarA(jj, sx, sy); } else if (h.hablar && !(window as any).__hablarEncimaViejo) { const pp = puntoHablar(jj, h.hablar); (h as any).hablarEn = pp; caminarA(jj, pp[0], pp[1]); } else caminarA(jj, (r.x ?? r.cx + 0.5), (r.y ?? r.cy + 0.5)); }
     } else if (E.izq && !presaEnMenu && !h.objetivo && !h.recoger && !h.usar && !h.hablar && !(h as any).salida) {
       mantenerT += dt;
       const bajoCursor = pickEncima?.tipo === 'monstruo' ? pickEncima.ref as Monstruo : null;
@@ -636,7 +640,9 @@ function controlar(jj: Juego, dt: number) {
   // llegar a cosas
   const llega = (x: number, y: number, r = 1.6) => dist(h.x, h.y, x, y) <= r;
   if (h.recoger && llega(h.recoger.x, h.recoger.y, 1.3)) { recogerSuelo(jj, h.recoger); h.recoger = null; h.camino = null; pista('botin', E.tactil ? ['Toca la bolsa, arriba a la derecha, para ver tu inventario. Toca dos veces un objeto para ponértelo.', 'Tap the bag, top right, to see your inventory. Double tap an item to equip it.'] : ['Pulsa I para ver tu inventario. Clic derecho sobre un objeto para ponértelo.', 'Press I for your inventory. Right click an item to equip it.']); }
-  if (h.hablar && llega(h.hablar.x, h.hablar.y, 2)) { hablarCon(jj, h.hablar.npc); h.hablar = null; h.camino = null; }
+  // (el teléfono en pelea, 19 dic 2026: el héroe se paraba encima de la gente al hablar. Camina hasta un paso antes (1,5 casillas, del lado
+  //  de donde viene) y al llegar se para del todo, sin el resto de la marcha. `__hablarEncimaViejo` lo de antes)
+  if (h.hablar && ((window as any).__hablarEncimaViejo ? llega(h.hablar.x, h.hablar.y, 2) : listoHablar(h, h.hablar))) { hablarCon(jj, h.hablar.npc); h.hablar = null; h.camino = null; (h as any).hablarEn = null; if (!(window as any).__hablarEncimaViejo) { h.destino = null; if (h.acc === 'caminar' || h.acc === 'correr') h.acc = 'quieto'; } }
   // (pueblo vivo: el que te habla, te vende o te cura deja lo suyo y te mira mientras tengas su panel abierto)
   for (const n of jj.npcs) n.hablando = ui.npc === n.npc && !!(ui.izq || ui.der);
   if (h.usar && llega(h.usar.cx + 0.5, h.usar.cy + 0.5, 2.2 + Math.max(h.usar.hw, h.usar.hh) / 2)) { usarObjeto(jj, h.usar); h.usar = null; h.camino = null; }
@@ -1107,8 +1113,9 @@ function paso(dt: number) {
       if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
       // (30 nov 2026) los íconos 3D de lo que lleva y de lo nuevo de la tienda se pintan antes, de a uno y con calma; en el táctil el frasco del cinturón apunta solo
       try { tiro.tactil = E.tactil; if (jj.t - preIconosT > 2 || preIconosT > jj.t) { preIconosT = jj.t; precalentarHeroe(jj); } pasoPrecalentar(jj.zona.tipo === 'pueblo' || !!ui.izq || !!ui.der); } catch { /* nada */ }
-      { const jf = jj.jefe; vistaJefe(!!jf && !jf.muerto && !jj.heroe.muerto && Math.hypot(jf.x - jj.heroe.x, jf.y - jj.heroe.y) < 18 && jj.monstruos.includes(jf)); } // (jefes flojo: en el teléfono la vista se abre un paso en la pelea con el jefe)
+      { const jf = jj.jefe; vistaJefe(!!jf && !jf.muerto && !jj.heroe.muerto && Math.hypot(jf.x - jj.heroe.x, jf.y - jj.heroe.y) < 18 && jj.monstruos.includes(jf), !!jf && ((jf as any).__altoCam ?? 0) > 205); } // (jefes flojo: en el teléfono la vista se abre un paso en la pelea con el jefe)
       medir('mundo', () => enMundo(() => { dibujarMundo(jj, dtMundo, tiempo); dibujarMiedo(jj, tiempo); dibujarHistoria(jj, tiempo); }));
+      { const tac = E.tactil, tel = tac && Math.min(innerWidth, innerHeight) < 500; dibujarLetrerosSalida(tac ? disposicion().m : { l: 8, r: 8, t: 8, b: ALTO_HUD + 4 }, tel ? 16 : tac ? 15 : Math.round(13 * Math.min(Math.max(ZM, 1), 1.3))); } // (los letreros de las salidas, enteros y fuera de los botones)
       // los blancos del clic salen del pase del mundo: se llevan a puntos del HUD, que es donde está el puntero
       if (ZM !== 1) for (const p of picks) { p.x0 *= ZM; p.y0 *= ZM; p.x1 *= ZM; p.y1 *= ZM; }
       {
@@ -1192,11 +1199,32 @@ function paso(dt: number) {
     }
   }
 }
+/** (el teléfono en pelea, 19 dic 2026) Dónde se para el héroe para hablar: a su lado en la pantalla (1,5 casillas a la izquierda o a la derecha,
+ *  del lado de donde viene), no delante: a dos casillas de frente el héroe le quedaba encima del cuerpo y se leía metido en el otro. Si de
+ *  ese lado no hay piso, del otro, y si tampoco, a un paso en línea recta. */
+function puntoHablar(jj: Juego, n: Npc): [number, number] {
+  const h = jj.heroe, [hx] = aPantUI(h.x, h.y), [nx] = aPantUI(n.x, n.y), lado = hx >= nx ? 1 : -1;
+  for (const s of [lado, -lado]) for (const r of [1.5, 1.85]) { const x = n.x + s * r * 0.71, y = n.y - s * r * 0.71; if (pasable(jj.zona, x, y)) return [x, y]; }
+  const dx = h.x - n.x, dy = h.y - n.y, l = Math.hypot(dx, dy) || 1, q = Math.min(1.5, l); return [n.x + (dx / l) * q, n.y + (dy / l) * q];
+}
+/** Ya llegó a donde habla: a su punto, o cerca y sin camino (lo trabó algo). */
+function listoHablar(h: Juego['heroe'], n: Npc): boolean {
+  const pp = (h as any).hablarEn as [number, number] | null, d = dist(h.x, h.y, n.x, n.y);
+  if (!pp) return d <= 2;
+  return dist(h.x, h.y, pp[0], pp[1]) < 0.35 || (d <= 2.4 && !h.camino?.length);
+}
+/** (el teléfono en pelea, 19 dic 2026) El nombre de lo que se toca o se señala (gente, la piedra de viaje, el portal...), entero dentro de lo
+ *  que se ve: antes se centraba sobre la cosa y junto al borde se salía. `__letrerosViejos` lo de antes. */
+function textoDentro(s: string, x: number, y: number, o: { color?: string; alin?: CanvasTextAlign }) {
+  if ((window as any).__letrerosViejos) { texto(s, x, y, o); return; }
+  const w = ancho(s), m = E.tactil ? disposicion().m : { l: 6, r: 6, t: 6, b: 6 };
+  texto(s, Math.max(m.l + w / 2, Math.min(W - m.r - w / 2, x)), Math.max(m.t + 14, Math.min(H - m.b - 4, y)), o);
+}
 function etiquetaPick(jj: Juego, p: Pick) {
-  if (p.tipo === 'npc') { const n = (p.ref as Npc); import('./datos/npcs').then(() => { }); texto(TT(npcsNombre(n.npc)), (p.x0 + p.x1) / 2, p.y0 - 6, { alin: 'center', color: '#e0e0ff' }); }
+  if (p.tipo === 'npc') { const n = (p.ref as Npc); import('./datos/npcs').then(() => { }); textoDentro(TT(npcsNombre(n.npc)), (p.x0 + p.x1) / 2, p.y0 - 6, { alin: 'center', color: '#e0e0ff' }); }
   else if (p.tipo === 'salida') { const sa = p.ref as Salida, sel = !!sa.sello && !!j && estadoMision(j.heroe.d, sa.sello) === 0 && !(window as any).__puertaVieja; tooltip(sel ? [[TT(sa.nombre), '#ffd060'], [TT(['Sellada: habla con Maestre Odrán en el Refugio', 'Sealed: speak with Master Odran at the Refuge']), '#d09080']] : [[TT(sa.nombre), '#ffd060']], (p.x0 + p.x1) / 2, p.y0 + 20); }
-  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.tag === 'cadaver' ? T('Tu cuerpo (clic: recuperar lo tuyo)', 'Your corpse (click: take back your gear)') : o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : ''; if (n) texto(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
-  else if (p.tipo === 'portal') texto(T('Portal', 'Portal'), (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#80b0ff' });
+  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.tag === 'cadaver' ? T('Tu cuerpo (clic: recuperar lo tuyo)', 'Your corpse (click: take back your gear)') : o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : ''; if (n) textoDentro(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
+  else if (p.tipo === 'portal') textoDentro(T('Portal', 'Portal'), (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#80b0ff' });
   void jj;
 }
 import { NPCS } from './datos/npcs';
@@ -1262,10 +1290,10 @@ function dibujarHud0(jj: Juego, tiempo: number) {
     // (pantalla baja con un panel abierto: dibujarBarra borra sus rectángulos y no dibuja nada, como siempre)
     // (__hudVisto: el que se dibujó en este cuadro, para las pruebas)
     if (!aparatoTactil()) { if (compacto() && (ui.izq || ui.der)) dibujarBarra(jj, tiempo); else if (!dibujarHudForja(jj, tiempo)) { fijarAltoHud(96); dibujarBarra(jj, tiempo); (window as any).__hudVisto = 'clasico'; } else (window as any).__hudVisto = hudRoseton() ? 'roseton' : 'forjado'; return; }
-    fijarAltoHud(96); dibujarHudTactil(jj, tiempo); (window as any).__hudVisto = hudRoseton() ? 'roseton' : 'forjado'; return;
+    fijarAltoHud(altoHudTactil()); dibujarHudTactil(jj, tiempo); (window as any).__hudVisto = hudRoseton() ? 'roseton' : 'forjado'; return; // (el teléfono en pelea: el héroe al medio del alto, ui/movil_pelea.ts)
   }
   fijarAltoHud(96); (window as any).__hudVisto = 'clasico';
-  if (E.tactil) dibujarHudTactil(jj, tiempo); else dibujarBarra(jj, tiempo);
+  if (E.tactil) { fijarAltoHud(altoHudTactil()); dibujarHudTactil(jj, tiempo); } else dibujarBarra(jj, tiempo);
 }
 /**
  * El Libro de Odrán en el HUD: en PC una pluma chica junto al mapa cuando hay algo sin leer (late cuando Odrán acaba de

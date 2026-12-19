@@ -25,6 +25,7 @@ import { saludoDe, relatoDe, ofertaDe, entregaDe, activaDe, aceptar, textoHecho,
 import { panelCodice } from './codice';
 import { alternarLibro } from './libro';
 import { miniTactil, rectJefeTactil, disposicion } from './hud_tactil';
+import { kJefe, esTelefono, movilViejo } from './movil_pelea';
 import { EPILOGOS } from '../mundo/decisiones';
 import { cuantoMejora, mejoraCacheada, type Mejora } from '../juego/mejora';
 import { colorObj, crearObjeto, crearPocion, crearPergamino, engarzar, baseDe, textoStat, crearUnicoId, type Objeto } from '../juego/objetos';
@@ -444,13 +445,14 @@ export function alternar(p: PanelId, lado: 'izq' | 'der') {
 
 // ------------------------------------------------------------------ cosas de arriba: jefe, plaquita del monstruo, mensajes
 export function dibujarArriba(j: Juego, encima: Monstruo | null) {
+  delete hud.jefeFrase;
   misionPC(j);
   // purga en curso: cuántos faltan y cuánto tiempo queda
   const pu = (j as any).purga;
   if (pu) { const s = Math.max(0, Math.ceil(pu.t)); const falta = Math.max(0, pu.n - (pu.hechos ?? 0)); texto(`${T('Purga', 'Purge')}: ${falta} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, W / 2, j.jefe && !j.jefe.muerto ? 64 : 52, { alin: 'center', tam: 16, color: s < 20 ? '#ff6040' : '#ffb060', fuente: TITULO }); }
   // con el HUD forjado la barra del jefe es un dintel de piedra colgado de cadenas (forja_jefe.ts): también dibuja su caída
   let dintel: [number, number, number, number] | null = null;
-  if (hudForja()) { const e = espacio(), wl = (320 * e.D) / RES, tac = E.tactil && !hud.forjaMsg, rj = tac ? rectJefeTactil(wl, 10) : null;
+  if (hudForja()) { const e = espacio(), tac = E.tactil && !hud.forjaMsg, wl = ((tac && kJefe() > 0.5 ? 460 : 320) * e.D) / RES, rj = tac ? rectJefeTactil(wl, 10) : null; // (el teléfono en pelea: el dintel ancho)
     dintel = barraJefeForja(j, performance.now() / 1000, rj ? rj[0] + rj[2] / 2 : W / 2, rj ? Math.max(0, rj[1] - 6) : 0, rj ? rj[2] : wl); if (dintel) hud.jefe = dintel; }
   bannerJefe(j); // (render/jefes_mundo.ts: el cartel de la fase del jefe con pelea propia)
   if (j.jefe && !j.jefe.muerto) copaAunUI(j, hud.jefe); // (la copa de Aun-Saar junto a su barra: render/jefe_aunsaar_mundo.ts)
@@ -466,6 +468,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
     if (habla && hud.jefe && !dintelPausa.on) { // (sin barra todavía, la presentación del jefe de acto, no hay dónde colgarla)
       const [bx, by, bw, bh] = hud.jefe!, tam = E.tactil ? 13 : 14, lin = envolver(habla, Math.min(W - 40, Math.max(bw, 420)), tam).slice(0, 3);
       const anchoC = Math.max(...lin.map((l) => ancho(l, tam))) + 28, alto = lin.length * tam * 1.35 + 12, x0 = bx + bw / 2 - anchoC / 2, y0 = by + bh + 6;
+      hud.jefeFrase = [x0, y0, anchoC, alto];
       ctx.save(); ctx.fillStyle = 'rgba(8,5,4,0.78)'; ctx.fillRect(x0, y0, anchoC, alto); ctx.strokeStyle = 'rgba(160,90,50,0.6)'; ctx.strokeRect(x0 + 0.5, y0 + 0.5, anchoC - 1, alto - 1); ctx.restore();
       lin.forEach((l, i) => texto(l, bx + bw / 2, y0 + 6 + tam + i * tam * 1.35 - 3, { alin: 'center', tam, color: '#ffb080' }));
     }
@@ -518,8 +521,12 @@ function mensajesTactil(j: Juego) {
   const anchoMax = Math.min(Lp(300), P.mini[0] - mx - Lp(12));
   let y = (hud.rastreo ? hud.rastreo[1] + hud.rastreo[3] : P.orbes[1] + P.orbes[3] + Lp(22)) + Lp(8) + tam;
   if (hud.registroBtn) y = Math.max(y, hud.registroBtn[1] + hud.registroBtn[3] + Lp(6) + tam);
+  // (el teléfono en pelea, ui/movil_pelea.ts: la frase del jefe sale una sola vez, en su placa, y no también aquí en rojo; con la fila de
+  //  arriba recogida los mensajes suben a la esquina, y con el jefe van debajo de su dintel y su frase)
+  const tel = esTelefono() && !movilViejo();
+  if (tel && (window as any).__filaRecogida) { y = P.m.t + Lp(6) + tam; for (const k of ['jefe', 'jefeFrase'] as const) { const r = hud[k]; if (r && mx < r[0] + r[2] && mx + anchoMax > r[0]) y = Math.max(y, r[1] + r[3] + Lp(6) + tam); } }
   const y0 = y - tam; let anchoM = 0;
-  const ultimos = j.mensajes.slice(-3);
+  const ultimos = (tel ? j.mensajes.filter((m) => !(m as any).jefe) : j.mensajes).slice(-3);
   // la placa oscura detrás (con la caja del cuadro anterior: el texto se mide al dibujarlo)
   if (ultimos.length && hud.mensajes) { const [bx, by, bw, bh] = hud.mensajes, vis = Math.max(0, Math.min(1, 6 - Math.min(...ultimos.map((m) => m.t)))); ctx.save(); ctx.globalAlpha = 0.6 * vis; ctx.fillStyle = '#060504'; ctx.fillRect(bx - 6, by - 4, bw + 12, bh + 6); ctx.globalAlpha = 0.7 * vis; ctx.fillStyle = '#8a6c3a'; ctx.fillRect(bx - 6, by - 4, 2, bh + 6); ctx.restore(); }
   for (const m of ultimos) {

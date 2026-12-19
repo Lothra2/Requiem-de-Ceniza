@@ -79,11 +79,51 @@ function canto(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number,
   ctx.restore(); ctx.imageSmoothingEnabled = su;
 }
 
+/**
+ * (el teléfono en pelea, 19 dic 2026: el contorno de luz del héroe) El héroe no tenía canto propio y en el teléfono, de noche o entre árboles,
+ * se perdía en la pelea. Ahora lleva siempre un filo claro de un punto del mundo POR FUERA de su silueta (no tapa ni un punto del pixel
+ * art), frío y tenue, un poco más fuerte arriba (la luz viene de arriba) y más en pelea apretada. Se arma una vez por cuadro del sprite
+ * (como el canto). Mientras dura el filo rojo del golpe (render/filo_golpe.ts) se aparta: los dos no se mezclan. `__contornoHeroeViejo`
+ * lo apaga.
+ */
+const contornos = new Map<string, HTMLCanvasElement | null>();
+function contornoDe(q: Cuadro, s: number): HTMLCanvasElement | null {
+  const im = q.img; if (!im) return null;
+  let ii = idsImg.get(im as object); if (ii === undefined) idsImg.set(im as object, ii = ++nImg);
+  const clave = `${ii}|${q.x}|${q.y}|${q.w}|${q.h}|${s}`;
+  const ya = contornos.get(clave); if (ya !== undefined) { contornos.delete(clave); contornos.set(clave, ya); return ya; }
+  const t0 = performance.now(); costo.rim++;
+  // el lienzo mide un punto más por lado: el cuadro crecido en ocho rumbos (en claro), menos el cuadro mismo; arriba se suma un poco más
+  let cv: HTMLCanvasElement | null = document.createElement('canvas'); cv.width = q.w + 2 * s; cv.height = q.h + 2 * s; const r = cv.getContext('2d')!;
+  try {
+    r.imageSmoothingEnabled = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) r.drawImage(im, q.x, q.y, q.w, q.h, s + dx! * s, s + dy! * s, q.w, q.h);
+    r.globalCompositeOperation = 'source-in'; r.fillStyle = 'rgb(214,226,246)'; r.fillRect(0, 0, cv.width, cv.height);
+    // (lo de arriba más claro: el canto que mira al cielo)
+    r.globalCompositeOperation = 'source-atop'; const g = r.createLinearGradient(0, 0, 0, cv.height); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(120,140,180,0.35)'); r.fillStyle = g; r.fillRect(0, 0, cv.width, cv.height);
+    r.globalCompositeOperation = 'destination-out'; r.drawImage(im, q.x, q.y, q.w, q.h, s, s, q.w, q.h); r.globalCompositeOperation = 'source-over';
+  } catch { cv = null; }
+  contornos.set(clave, cv); if (contornos.size > 96) contornos.delete(contornos.keys().next().value!);
+  costo.msRim += performance.now() - t0;
+  return cv;
+}
+let golpeVivo = () => 0;
+/** (heroe_vivo.ts le dice cuánto filo rojo del golpe queda: 0 nada, 1 recién pegado) */
+export function fijarGolpeVivo(f: () => number) { golpeVivo = f; }
+function contorno(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number, esc: number) {
+  if ((window as any).__contornoHeroeViejo) return;
+  const a = (typeof (window as any).__contornoAlfa === 'number' ? (window as any).__contornoAlfa : 0.4 + 0.25 * nec) * (1 - golpeVivo()); if (a < 0.02) return;
+  const s = Math.max(1, Math.round(1 / Math.max(0.35, esc))), cv = contornoDe(q, s); if (!cv) return;
+  const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
+  ctx.drawImage(cv, 0, 0, cv.width, cv.height, px - (q.ax + s) * esc, py - (q.ay + s) * esc, cv.width * esc, cv.height * esc);
+  ctx.restore(); ctx.imageSmoothingEnabled = su;
+}
+
 /** Después de pintar el cuerpo del héroe: anota dónde quedó (para el fantasma) y le pone el canto si hace falta. */
 export function cantoHeroe(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number, esc: number) {
   if (legibleViejo()) return;
   visto = { q, px, py, esc }; (window as any).__heroeVisto = visto;
-  const t0 = performance.now(); canto(ctx, q, px, py, esc, 0.5 * nec); costo.ms += performance.now() - t0;
+  const t0 = performance.now(); contorno(ctx, q, px, py, esc); canto(ctx, q, px, py, esc, 0.5 * nec); costo.ms += performance.now() - t0;
 }
 
 /** Después de pintar un enemigo que tapa al héroe: el héroe asoma por su silueta (no por la caja), recortado al cuerpo del enemigo. */

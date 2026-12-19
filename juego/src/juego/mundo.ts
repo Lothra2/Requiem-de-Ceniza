@@ -481,7 +481,7 @@ export function crearMonstruo(def: DefMonstruo, nivel: number, x: number, y: num
  */
 function hablarJefe(j: Juego, m: Monstruo) {
   const fr = (m.jefeZona && FRASE_JEFE_ZONA[j.zona.id]) || FRASE_JEFE[m.def.id]; if (!fr) return;
-  msg(j, fr, '#ff6040'); m.habla = fr[j.idi]; (m as any).hablaT = Math.max(4, Math.min(9, fr[j.idi].length / 15));
+  msg(j, fr, '#ff6040'); { const u = j.mensajes[j.mensajes.length - 1]; if (u) (u as any).jefe = true; } m.habla = fr[j.idi]; (m as any).hablaT = Math.max(4, Math.min(9, fr[j.idi].length / 15));
 }
 function poblar(z: Zona, d: DatosHeroe, entrada?: string): Monstruo[] {
   const out: Monstruo[] = [];
@@ -1012,7 +1012,9 @@ function intentarManiobra(j: Juego, m: Monstruo, obj: Ent, dt: number): boolean 
   if (tipo === 'embestida') mn.largo = Math.min(9, Math.max(5, d + 2.5));
   if (tipo === 'charcos') { const n = jefe ? 4 : 2; mn.radio = jefe ? (m.def.jefe && !(globalThis as any).__avisoBlando ? 1.2 : 1.5) : 1.25; mn.puntos = [[obj.x, obj.y]]; for (let k = 0; k < n; k++) { const a = R() * Math.PI * 2, r = entre(1.6, 3.4); mn.puntos.push([obj.x + Math.cos(a) * r, obj.y + Math.sin(a) * r]); } }
   o.man = mn; m.dir = dirDe(obj.x - m.x, obj.y - m.y); m.camino = null;
-  efecto(j, 'pfx:fx_aviso', m.x, m.y, 0, 0.8 + 0.25 * esc, 46 * (m.escala ?? 1) * esc);
+  // (el teléfono en pelea, 19 dic 2026: con los cuerpos grandes el signo crecía con el radio hasta unos 50 puntos en el teléfono, borroso;
+  //  ahora no pasa de 0,95. `__avisoGrandeViejo` lo de antes)
+  efecto(j, 'pfx:fx_aviso', m.x, m.y, 0, (globalThis as any).__avisoGrandeViejo ? 0.8 + 0.25 * esc : Math.min(0.95, 0.8 + 0.1 * esc), 46 * (m.escala ?? 1) * esc);
   sonar(j, jefe ? 'rugido_jefe' : m.def.sonido === 'hueso' ? 'golpe_hueso' : 'grunido', m.x, m.y, jefe ? 0.7 : 0.5);
   return true;
 }

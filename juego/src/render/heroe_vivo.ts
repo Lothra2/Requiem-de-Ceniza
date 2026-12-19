@@ -17,6 +17,8 @@ import { capaDesgaste, desgasteDe, pegarDesgaste } from './desgaste';
 import { filoGolpe } from './filo_golpe';
 import { precalentarCadaver } from './cadaver_vivo';
 import { dejaCadaver } from '../juego/cadaveres';
+import { fijarGolpeVivo } from './heroe_legible';
+let golpeFiloK = 0; fijarGolpeVivo(() => golpeFiloK);
 
 const W_ = () => window as any;
 const hsh = (a: number, b: number, c = 0) => { let x = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
@@ -315,6 +317,7 @@ export function dibujarHeroeVivo(ctx: CanvasRenderingContext2D, j: Juego, e: Ent
   goteo(ctx, j, e, q, px, py, esc, ox, oy, tiempo, dt);
   // el destello rojo en el filo de la silueta: 4 cuadros (0,16 s), más fuerte y más largo el grave
   const dg = j.t - vivo.golpeT, dur = (0.12 + 0.08 * vivo.golpeK) * (W_().__filoPlano ? 1 : 1.4);
+  golpeFiloK = !e.muerto && dg >= 0 && dg < dur + 0.12 ? 1 - Math.max(0, dg - dur) / 0.12 : 0; // (el contorno de luz del héroe se aparta del filo rojo, heroe_legible.ts)
   if (!e.muerto && dg >= 0 && dg < dur && !W_().__golpeViejo) {
     const Mf = W_().__filoPlano ? null : mascaraDe(q);
     if (Mf) {

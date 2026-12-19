@@ -155,7 +155,18 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
   if (G.__avisosViejos) return out;
   for (const m of j.monstruos) {
     const e = estadoDe(m); if (!e || m.muerto) continue;
+    const n0 = out.length;
     itemsDe(c, j, aP, t, m, e, out);
+    // (el teléfono en pelea, 19 dic 2026: los avisos del piso van en una capa con su canto oscuro y un filo de un color que no existe en
+    //  la sala; ver `capaAvisos`. `__avisosContrasteViejo` los deja como antes)
+    if (!G.__avisosContrasteViejo) {
+      const suelo = -1e6 + m.x + m.y, esAviso = (it: Item) => !it.sala && it.prof - suelo >= 0.04 && it.prof - suelo <= 0.2;
+      let hay = false; for (let i = n0; i < out.length; i++) if (esAviso(out[i]!)) { hay = true; break; }
+      if (hay) {
+        for (let i = out.length - 1; i >= n0; i--) if (esAviso(out[i]!)) out.splice(i, 1);
+        out.push({ prof: suelo + 0.1, draw: () => capaAvisos(c, j, aP, t, m, e, esAviso) });
+      }
+    }
     // (jefes flojo, 18 dic) lo del piso que queda bajo el cuerpo del jefe se pinta encima de él, recortado a su silueta y a media luz: el
     // anillo de adentro del tambor de la Madre, el centro del piso caliente de Ozmaren, el cono que nace a sus pies. `__avisosBajoCuerpo`
     // vuelve a lo de antes (el cuerpo los tapaba)
@@ -164,6 +175,64 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
     const h = j.heroe; if (!G.__avisosBajoCuerpo && !h.muerto && e.k.id === 'senor_demonio') out.push({ prof: h.x + h.y + 0.55, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, h, 0.4) });
   }
   return out;
+}
+
+/** El filo de cada jefe: un color que no hay en su sala (hielo de Hjaldur, oro de Aun-Saar, la brasa de la Abadesa...). */
+const FILO_AVISO: Record<string, string> = { abadesa: '#38e8ff', rey_sin_sombra: '#38f0ff', madre_cienaga: '#ff48d8', rey_escarcha: '#ff2a3c', senor_demonio: '#40f4ff', campana_ahoga: '#ffb028', aun_saar: '#ff1a52' };
+let capa: { cv: HTMLCanvasElement; c: CanvasRenderingContext2D; g: { cv: HTMLCanvasElement; c: CanvasRenderingContext2D }[] } | null = null;
+const costoCapa = { ms: 0, n: 0 };
+(G as any).__capaAvisos = () => { const r = { ms: costoCapa.n ? costoCapa.ms / costoCapa.n : 0, n: costoCapa.n }; costoCapa.ms = 0; costoCapa.n = 0; return r; };
+/**
+ * (el teléfono en pelea, 19 dic 2026) Los avisos del piso del jefe eran hielo sobre hielo (Hjaldur), oro sobre oro (Aun-Saar) y la luz de la
+ * Abadesa los lavaba. Se pintan en una capa aparte (los mismos dibujos de siempre: no cambian tiempos ni daño) y se pegan con dos cantos por
+ * fuera de lo que dibujan: uno oscuro (se lee sobre lo claro) y, por fuera de ese, un filo de un color que no hay en la sala (se lee sobre
+ * lo oscuro). Lo de adentro no se toca: el piso se sigue viendo. Los cantos se arman en la grilla de los puntos del mundo (a pixel, como
+ * todo) y en el teléfono son más gruesos. Solo en el rectángulo de la sala alrededor del jefe.
+ */
+function capaAvisos(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Monstruo, e: Estado, esAviso: (it: Item) => boolean) {
+  const t0 = performance.now();
+  const cw = c.canvas.width, ch = c.canvas.height; if (!cw || !ch) return;
+  if (!capa) { const nuevo = (leer = false) => { const cv = document.createElement('canvas'); return { cv, c: cv.getContext('2d', leer ? { willReadFrequently: true } : undefined)! }; }; const a = nuevo(); capa = { cv: a.cv, c: a.c, g: [nuevo(true), nuevo(), nuevo(), nuevo(), nuevo()] }; }
+  const K = capa;
+  // el rectángulo de trabajo: la sala alrededor del jefe (15 casillas: la ola de la Campana llega a 13), en puntos del lienzo
+  const T = c.getTransform(), R0 = 15, pts = [aP(m.x - R0, m.y - R0), aP(m.x + R0, m.y + R0), aP(m.x - R0, m.y + R0), aP(m.x + R0, m.y - R0)].map(([x, y]) => [T.a * x + T.c * y + T.e, T.b * x + T.d * y + T.f]);
+  const tel = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500;
+  // (la grilla: en el teléfono cada celda son 2 puntos del mundo, así los cantos salen de 2 y 2 con la cuarta parte del trabajo; en el PC
+  //  y el iPad un punto del mundo y nunca menos de 2 del lienzo)
+  const sc = tel ? Math.max(1, Math.round(Math.abs(T.a))) * 2 : Math.max(2, Math.round(Math.abs(T.a))), k = 1, kf = 1, cierre = tel ? 1 : 2, pad = (k + kf + cierre + 1) * sc;
+  const x0 = Math.max(0, Math.floor(Math.min(...pts.map((q) => q[0])) - pad)), y0 = Math.max(0, Math.floor(Math.min(...pts.map((q) => q[1])) - pad));
+  const x1 = Math.min(cw, Math.ceil(Math.max(...pts.map((q) => q[0])) + pad)), y1 = Math.min(ch, Math.ceil(Math.max(...pts.map((q) => q[1])) + pad));
+  const w = x1 - x0, h = y1 - y0; if (w < 4 || h < 4) return;
+  const gw = Math.ceil(w / sc), gh = Math.ceil(h / sc);
+  if (K.cv.width < w || K.cv.height < h) { K.cv.width = Math.max(K.cv.width, w); K.cv.height = Math.max(K.cv.height, h); }
+  for (const q of K.g) if (q.cv.width < gw || q.cv.height < gh) { q.cv.width = Math.max(q.cv.width, gw); q.cv.height = Math.max(q.cv.height, gh); }
+  const L = K.c; L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.clearRect(0, 0, w, h);
+  L.setTransform(T.a, T.b, T.c, T.d, T.e - x0, T.f - y0); L.imageSmoothingEnabled = false;
+  const tmp: Item[] = []; itemsDe(L, j, aP, t, m, e, tmp, true);
+  for (const it of tmp.filter(esAviso).sort((a, b) => a.prof - b.prof)) it.draw();
+  L.setTransform(1, 0, 0, 1, 0, 0);
+  // en la grilla del mundo: lo que se dibujó con fuerza (alfa de 0,45 o más: el tramado tenue de un relleno no se rodea punto por punto),
+  // cerrado (F, crecido 2), y los dos cantos por fuera: el oscuro (F crecido k) y el filo (k + kf)
+  const [B, , , , R] = K.g as [typeof K.g[0], typeof K.g[0], typeof K.g[0], typeof K.g[0], typeof K.g[0]];
+  B.c.setTransform(1, 0, 0, 1, 0, 0); B.c.globalAlpha = 1; B.c.globalCompositeOperation = 'copy'; B.c.imageSmoothingEnabled = true;
+  B.c.drawImage(K.cv, 0, 0, w, h, 0, 0, w / sc, h / sc); B.c.globalCompositeOperation = 'source-over';
+  const n = gw * gh, px = B.c.getImageData(0, 0, gw, gh).data;
+  let a = new Uint8Array(n); for (let q = 0; q < n; q++) a[q] = px[q * 4 + 3]! >= 115 ? 1 : 0;
+  const crece = (src: Uint8Array, r: number) => { // (máximo en un cuadrado de lado 2r + 1: por filas y por columnas)
+    const tmp = new Uint8Array(n), out = new Uint8Array(n);
+    for (let y = 0; y < gh; y++) { const o = y * gw; let cnt = 0; for (let x = 0; x < Math.min(gw, r); x++) cnt += src[o + x]!; for (let x = 0; x < gw; x++) { if (x + r < gw) cnt += src[o + x + r]!; if (x - r - 1 >= 0) cnt -= src[o + x - r - 1]!; tmp[o + x] = cnt > 0 ? 1 : 0; } }
+    for (let x = 0; x < gw; x++) { let cnt = 0; for (let y = 0; y < Math.min(gh, r); y++) cnt += tmp[y * gw + x]!; for (let y = 0; y < gh; y++) { if (y + r < gh) cnt += tmp[(y + r) * gw + x]!; if (y - r - 1 >= 0) cnt -= tmp[(y - r - 1) * gw + x]!; out[y * gw + x] = cnt > 0 ? 1 : 0; } }
+    return out; };
+  const F = crece(a, cierre), D1 = crece(F, k), D2 = crece(D1, kf); a = new Uint8Array(0);
+  const fc = FILO_AVISO[e.k.id] ?? '#ff2a3c', fr = parseInt(fc.slice(1, 3), 16), fg = parseInt(fc.slice(3, 5), 16), fb = parseInt(fc.slice(5, 7), 16);
+  const im = R.c.createImageData(gw, gh), d = im.data;
+  for (let q = 0; q < n; q++) { if (F[q] || !D2[q]) continue; const o = q * 4; if (D1[q]) { d[o] = 5; d[o + 1] = 3; d[o + 2] = 2; d[o + 3] = 230; } else { d[o] = fr; d[o + 1] = fg; d[o + 2] = fb; d[o + 3] = 215; } }
+  R.c.setTransform(1, 0, 0, 1, 0, 0); R.c.putImageData(im, 0, 0);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
+  c.drawImage(R.cv, 0, 0, gw, gh, x0, y0, gw * sc, gh * sc);
+  c.globalAlpha = 1; c.drawImage(K.cv, 0, 0, w, h, x0, y0, w, h);
+  c.restore();
+  costoCapa.ms += performance.now() - t0; costoCapa.n++;
 }
 
 let fantasma: { cv: HTMLCanvasElement; c: CanvasRenderingContext2D } | null = null;

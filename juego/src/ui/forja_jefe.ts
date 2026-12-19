@@ -60,6 +60,7 @@ export function barraJefeForja(j: Juego, t: number, cx: number, top: number, max
   else return null;
   est.sac = Math.max(0, est.sac - dt * 3.5);
   const e = espacio(), D = e.D, w = Math.max(150, Math.min(460, Math.floor(((maxW * RES) / D) / 2) * 2, Math.max(360, anchoLetra(est.nombre) + 90))); // (más ancho: el de 220 se perdía arriba de la pantalla)
+  if (t < est.entro) est.entro = t - 3; // (un reloj que vuelve atrás, el de las pruebas: el dintel no sale volando de la pantalla)
   const x = t - est.entro, cae = est.cayo >= 0 ? t - est.cayo : 0;
   // baja colgado, rebota y queda; al morir el jefe las cadenas lo sueltan
   let dy = x < 3 ? -78 * Math.exp(-4.2 * x) * Math.cos(8 * x) : 0; if (cae > 0) dy += 520 * cae * cae;

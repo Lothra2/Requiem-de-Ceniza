@@ -5,7 +5,7 @@ import { Sonido } from '../audio/sonido';
 import { ZONAS } from '../mundo/actos';
 import { puntoSalida } from '../mundo/zona';
 import { rumboSalida, nombreDestino, verboRumbo, colorUmbral, type Rumbo } from '../mundo/rumbos';
-import { esquivarHud, etiquetasMundo, hud } from '../ui/hud_rects';
+import { esquivarHud, etiquetasMundo, hud, cruzan } from '../ui/hud_rects';
 import { NPCS } from '../datos/npcs';
 import { LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { memoriaJusta } from '../motor/memoria_tactil';
@@ -406,7 +406,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (jefes flojo, 18 dic: el alto del cuadro quieto mirando al sur se quedaba corto con los cuerpos del B que se alzan al atacar (la
     //  Madre: 139 quieta y 216 en la nana); ahora el más alto que se le vio en la pelea. `__camJefeVieja` lo de antes)
     const dcj = (jf as any).__dibCuerpo, altoVisto = !(window as any).__camJefeVieja && dcj ? ((jf as any).__altoMax = Math.max((jf as any).__altoMax ?? 0, dcj.q.ay * dcj.esc)) : 0;
-    const alto = Math.max((q0?.ay ?? 120) * (jf.escala ?? 1), altoVisto);
+    const alto = Math.max((q0?.ay ?? 120) * (jf.escala ?? 1), altoVisto); (jf as any).__altoCam = alto; // (main.ts lo mira para abrir la vista del teléfono)
     const bx = (jf.x - jf.y) * 16, by = (jf.x + jf.y) * 8, hx = (h.x - h.y) * 16, hy = (h.x + h.y) * 8, c0 = (H - ALTO_HUD / ZM) / 2;
     // (teléfono, 18 dic 2026, rama b3d-jefe4: la barra del jefe está en puntos de la interfaz y el resto en puntos del mundo; en el
     //  teléfono se pasa al mundo (ZM) y el héroe puede bajar hasta H - 112 en vez de H - 170: el héroe sigue sobre el cinturón y el jefe
@@ -414,7 +414,9 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const tac = E.tactil && !(window as any).__camJefeVieja;
     const barra = (hud.jefe ? hud.jefe[1] + hud.jefe[3] : 70) / (tac ? ZM : 1);
     // y de cámara: el jefe con los pies a (barra + alto + 16) como mínimo; el héroe nunca más abajo que H - 170 (H - 112 en el teléfono)
-    const maxJefe = by + c0 - (barra + alto + 16), minHeroe = hy + c0 - (H - (tac ? 112 : 170));
+    // (el teléfono en pelea: con la vista abierta a ×1 los 112 del mundo dejaban al héroe detrás del cinturón; son 150 puntos de la interfaz: el aviso alrededor del héroe queda sobre el cinturón)
+    const bajoTac = (window as any).__movilPeleaViejo || Math.min(innerWidth, innerHeight) >= 500 ? 112 : Math.max(112, 150 / ZM);
+    const maxJefe = by + c0 - (barra + alto + 16), minHeroe = hy + c0 - (H - (tac ? bajoTac : 170));
     const yMedio = (hy + by) / 2 - H * 0.08;
     const ty = Math.max(minHeroe, Math.min(maxJefe, yMedio));
     const k = camJefe * camJefe * (3 - 2 * camJefe);
@@ -956,7 +958,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // salidas: se leen de lejos. Sin puerta, un umbral de luz (dos pilares y un arco, aro en el piso y motas que suben);
   // con puerta o escalera, el objeto es el marco y lleva solo el aro y las motas. La luz propia que tiñe el piso va en luces.ts.
   // El nombre aparece a unas 6 casillas (con Alt, todos).
-  etiquetasMundo.length = 0;
+  etiquetasMundo.length = 0; letrerosPend.length = 0;
   // el halo de los umbrales, sumado sobre la noche: se ven de lejos sin que el portal entero tape a nadie
   { ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const [hx, hy, dest, pul, rb] of halosUmbral) { const c = colorUmbral(dest, rb).join(',');
@@ -977,6 +979,10 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // la puerta sellada por la historia dice qué falta, no adónde lleva (`__puertaVieja` lo de antes)
     const sellada = !!sa.sello && (j.heroe.d.misiones[sa.sello] ?? 0) === 0 && !(window as any).__puertaVieja;
     const txt = sellada ? (opciones.idi ? '» Sealed: speak with Odran at the Refuge «' : '» Sellada: habla con Odrán en el Refugio «') : (window as any).__sinRumbos ? '» ' + sa.nombre[opciones.idi] + ' «' : '» ' + verboRumbo(rb, opciones.idi) + ' ' + nombreDestino(sa.destino, sa.nombre, opciones.idi) + ' «', tw2 = ctx.measureText(txt).width;
+    const cr0 = colorUmbral(ZONAS[sa.destino], rb);
+    // (el teléfono en pelea, 19 dic 2026: el letrero se dibuja en puntos de la interfaz después del mundo, entero dentro de lo que se ve y
+    //  fuera de los botones; ver `dibujarLetrerosSalida`. `__letrerosViejos` lo de antes)
+    if (!(window as any).__letrerosViejos) { letrerosPend.push({ txt, px, py: py - (sa.obj ? 96 : 100), kn, col: sellada ? '#c8a8a0' : (window as any).__sinRumbos ? '#e8c070' : `rgb(${(cr0[0] + 255 * 2) / 3 | 0},${(cr0[1] + 255 * 2) / 3 | 0},${(cr0[2] + 255 * 2) / 3 | 0})` }); ctx.textAlign = 'left'; continue; }
     let lx = Math.max(tw2 / 2 + 6, Math.min(W - tw2 / 2 - 6, px)), ly = Math.max(16, Math.min(H - 130, py - (sa.obj ? 96 : 100)));
     ly = esquivarHud([lx - tw2 / 2, ly - 12, tw2, 16]) + 12;
     etiquetasMundo.push({ txt, r: [lx - tw2 / 2, ly - 12, tw2, 16] });
@@ -988,6 +994,45 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   tramo('clima');
   clima(j, dt, tiempo);
   cerrarTramos();
+}
+
+/** Los letreros de las salidas de este cuadro, en puntos del mundo (los dibuja `dibujarLetrerosSalida` fuera del pase del mundo). */
+const letrerosPend: { txt: string; px: number; py: number; kn: number; col: string }[] = [];
+/**
+ * (el teléfono en pelea, 19 dic 2026, pedido de Rick: "que los portales se les lea bien el nombre, en el teléfono se salían de la pantalla")
+ * El letrero de cada salida se dibujaba dentro del pase del mundo, con la letra agrandada por el acercamiento (en el teléfono ×1,6) y
+ * esquivando los botones del HUD con otra cuenta de puntos: se salía por los lados o quedaba bajo los botones. Ahora va en puntos de la
+ * interfaz, a su tamaño, siempre entero dentro de lo que se ve (pegado al borde o en dos renglones si no entra) y fuera de los
+ * rectángulos del HUD (se corre arriba o abajo del que choca). `__letrerosViejos` lo de antes.
+ */
+export function dibujarLetrerosSalida(margen: { l: number; r: number; t: number; b: number }, tam: number) {
+  for (const L of letrerosPend) {
+    if (L.kn <= 0) continue;
+    ctx.save(); ctx.font = `${tam}px Georgia, serif`;
+    const libre = W - margen.l - margen.r - 12, lh = Math.round(tam * 1.25);
+    let lineas = [L.txt];
+    if (ctx.measureText(L.txt).width > Math.min(libre, Math.max(W * 0.55, 300))) {
+      // en dos renglones, cortado en el espacio más cerca del medio (los «» quedan en las puntas)
+      const ps = [...L.txt.matchAll(/ /g)].map((m) => m.index!), mitad = L.txt.length / 2; let c = -1;
+      for (const p of ps) if (p > 2 && p < L.txt.length - 3 && (c < 0 || Math.abs(p - mitad) < Math.abs(c - mitad))) c = p;
+      if (c > 0) lineas = [L.txt.slice(0, c), L.txt.slice(c + 1)];
+    }
+    const tw = Math.min(libre, Math.max(...lineas.map((l) => ctx.measureText(l).width))), w = tw + 12, h = lineas.length * lh + 6;
+    let x = Math.max(margen.l, Math.min(W - margen.r - w, L.px * ZM - w / 2)), y = Math.max(margen.t, Math.min(H - margen.b - h, L.py * ZM - h));
+    // fuera de los rectángulos del HUD: arriba del que choca y, si no entra, abajo
+    for (let n = 0; n < 8; n++) {
+      const ch = Object.values(hud).find((r) => cruzan([x, y, w, h], r)); if (!ch) break;
+      const arriba = ch[1] - h - 4, abajo = ch[1] + ch[3] + 4;
+      y = arriba >= margen.t && (n < 4 || abajo + h > H - margen.b) ? arriba : abajo <= H - margen.b - h ? abajo : arriba;
+      if (y < margen.t) { y = margen.t; x = ch[0] > W / 2 ? Math.max(margen.l, ch[0] - w - 4) : Math.min(W - margen.r - w, ch[0] + ch[2] + 4); }
+    }
+    etiquetasMundo.push({ txt: L.txt, r: [x, y, w, h] });
+    ctx.globalAlpha = L.kn; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    ctx.textAlign = 'center'; ctx.fillStyle = L.col;
+    lineas.forEach((l, i) => ctx.fillText(l, Math.round(x + w / 2), Math.round(y + 3 + lh * (i + 1) - lh * 0.22)));
+    ctx.restore();
+  }
+  letrerosPend.length = 0;
 }
 
 const nieblaBaja = document.createElement('canvas');

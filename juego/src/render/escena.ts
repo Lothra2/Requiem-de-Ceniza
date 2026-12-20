@@ -118,6 +118,7 @@ const enTiras = { has: (o: object) => !!(o as any)._tiras };
 import { luzMonumento, PIEZA_MONUMENTO } from '../mundo/monumentos';
 import { recolectar, sombras, reflejos, luces, destello, destelloColor, luzFuerte } from './luces';
 import { medirNecesidad, alfaTapa, aroHeroe, cantoHeroe, fantasmaHeroe } from './heroe_legible';
+import { legibleMonstruo } from './monstruo_legible';
 
 export const cam = { x: 0, y: 0 };
 /** Hacia dónde mira la cámara además del héroe (presentación de un jefe): k de 0 a 1. */
@@ -1734,6 +1735,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (!e.muerto && e.tipo === 'monstruo' && (m.fase ?? 0) >= 1 && (m.def.jefe || m.calidad >= 2) && m.def.sprite !== 'jefe_ozmaren') { ctx.save(); ctx.globalAlpha = 0.22 + 0.2 * Math.sin(tiempo * 6); for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) dibujarTenido(ctx, q, px + ox, py + oy, '#ff2a14', 1, esc); ctx.restore(); }
   // Ozmaren sobre su lava: un borde rojo brillante en la silueta (detrás del cuerpo) para que se despegue del piso
   if (!e.muerto && e.tipo === 'monstruo' && m.def.sprite === 'jefe_ozmaren') { ctx.save(); ctx.globalAlpha = 0.5; for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) dibujarTenido(ctx, q, px + ox, py + oy, '#ff5a20', 1, esc); ctx.restore(); }
+  // (lo leve del B, 19 dic: el cuerpo que se pierde en su piso, el azul en el hielo o el blanco en el mármol, lleva contorno y sombra a sus pies; render/monstruo_legible.ts)
+  if (!e.muerto && e.tipo === 'monstruo' && !(e as any).dueno && !camCine.on) legibleMonstruo(ctx, j, m, q, px, py, esc ?? 1, tiempo);
   // la muerte por elemento se ve en el cuerpo: carbonizado, hecho hielo, sacudido por el rayo (blanco y negro, como una
   // radiografía), derretido en verde, negro de sombra o blanco de luz
   const mE = e.muerto ? ((e as any).mElem as string | undefined) : undefined, tm = e.tMuerto;

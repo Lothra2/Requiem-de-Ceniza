@@ -1307,6 +1307,8 @@ let catedralForzada: string | null = null;
  * manda el aparato (puntero fino) y no el último toque.
  */
 function dibujarHud(jj: Juego, tiempo: number) {
+  // (pruebas, el lab de propuestas del HUD del teléfono, t3910: el mundo sin el HUD de abajo, con la cámara de siempre)
+  if ((window as any).__labSinHud) { if (E.tactil) fijarAltoHud(altoHudTactil()); return; }
   dibujarHud0(jj, tiempo);
   // el registro entero (H, su placa o su botón táctil), encima del HUD
   if (hudForja()) panelRegistro(jj, aparatoTactil());

@@ -108,6 +108,9 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   atlas), la caravana del Páramo con muertos de su tamaño, el contorno que se oscurece sobre lo claro, pestañas y flechas del equipo de 45 pt,
   el iPad a pantalla entera, la guarda del libro que sigue en la hoja, el mapa sin nombres afuera, sin texto fantasma, la cazadora legible y
   «Agregar a inicio» en el iPhone. Ver "Lo flojo de la revisión de Fable cerrado (tanda 4)". Espera que Rick lo pruebe en su iPhone.
+- **Lo leve del B** (rama `b3d-visual5`, 20 dic 2026): los monstruos que se pierden en su piso en los actos 4 y 7 llevan contorno de dos
+  tonos y sombra a sus pies; y tres propuestas del HUD Rosetón en el teléfono (solo láminas, nada en el juego). Ver "Lo leve del B (tras la
+  revisión de Fable)". Las propuestas esperan que Rick elija.
 - **HUD Rosetón** (rama `b3d-hud3`, 18 dic 2026): el HUD nuevo de por omisión, la arcada en ruinas del concepto que eligió Rick
   (rosetón con la Marca, vitrales, arbotantes, gárgola y doliente). Opciones, HUD vuelve al Forjado o al Clásico. Ver "HUD
   Rosetón (tercera vuelta)". Espera que Rick lo mire.
@@ -7645,3 +7648,37 @@ la caravana del Páramo (es horneado). Láminas y medidas en `/tmp/requiem-prueb
   flechas del equipo con toques), `mapa.cjs` (nombres del mapa apiñados), `fantasma.cjs` (el texto bajo el velo) y `claro.cjs` (el brillo
   del piso bajo el héroe). Láminas y fotos en `/tmp/requiem-pruebas/movil4/` (`equipo_44_*.png`, `mapa_{antes,ahora}_*.png`,
   `fantasma_*_amp.png`, `caz_{antes,ahora}_zoom.png`, `pila/lab_cad{,2}.png`, `lamina_contorno_{antes,ahora}.png`, `trans/`).
+
+## Lo leve del B (tras la revisión de Fable) (20 dic 2026, rama `b3d-visual5`)
+
+Lo leve que dejó el recorrido del B (t3600, puntos 2 y 3): los espectros y caballeros espectrales de tela azul se perdían en el hielo azul
+del acto 4 y los grises, blancos y dorados del acto 7 (suplicante, ángel, guardián del halo, mano dorada, sediento) en sus peldaños, mármol
+y oro. Nada de la partida cambia. **`__monstruoLegibleViejo`** lo apaga.
+
+- **Dónde**: `render/monstruo_legible.ts` (`legibleMonstruo`, lo llama `dibujarEnt0` en escena.ts antes del cuerpo de cada monstruo vivo
+  que no es un aliado). No cambia ni el diseño ni el color de nadie: cuando el color medio del cuerpo (una vez por cuerpo, del primer cuadro
+  que se pinta) y el del piso de su baldosa (una vez por piso) se parecen (`parecido`: diferencia de luminancia más 0,6 la del matiz, desde
+  ~0,3 se despegan solos; azul sobre azul tolera 0,1 más), el cuerpo lleva un contorno de dos tonos POR FUERA de la silueta (un punto del
+  mundo oscuro pegado al cuerpo y otro claro y frío por fuera, como el canto de los avisos de los jefes) y una sombra de contacto de pixel a
+  sus pies, a la fuerza de lo que se parecen (fundida en 0,4 s por monstruo). Dos tonos porque lo claro del piso de verdad lo da la luz y no
+  la textura: los peldaños de las Escaleras son grises y se ven blancos con los haces (con un contorno de un solo tono elegido por la
+  textura, ahí empeoraba). Solo en los actos 4 y 7 (`ZONAS_LEGIBLES`): la cuenta también da parecido en el Páramo y la Selva (pardo sobre
+  pardo), pero ahí nadie lo marcó; `__monstruoLegibleTodo` lo prueba en todas. El contorno de cada cuadro se arma una vez (400 guardados).
+- **Medida** (`t3900_contraste_monstruos.cjs <etiqueta> [zonas] [vista]`, pc, `?modo=b`: hasta 5 monstruos de la zona en fila delante del
+  héroe en 3 puntos, el reloj quieto, el mismo cuadro con y sin; `borde` = diferencia de luminancia entre el canto de adentro de la silueta
+  y lo que queda 1 a 2 puntos por fuera, 0 a 255; `COSTO=1`). Antes y ahora, media por zona: Glaciar 8,0 a 11,7, Grieta 12,1 a 25,4,
+  Cuevas del Aliento 12,5 a 22,7, Trono 38,3 a 44,1, Escaleras 24,8 a 48,0, Islas del Puente 12,8 a 27,4, Islas Altas 25,1 a 40,4, Cielo
+  16,4 a 24,6, Jardín 15,3 a 33,4. Los Picos (nieve: ya se despegan) 0 contornos; el Páramo y la Selva (control) 0 contornos y el mismo
+  número. Costo con 40 cuerpos encima en el Glaciar (26 contornos por cuadro): 0,63 a 0,69 ms de JS por cuadro (nube, sin tarjeta).
+  Láminas: `python3 juego/herramientas/t3901_contraste_lamina.py <etiqueta>` en `/tmp/requiem-pruebas/visual5/lamina_contraste_{acto4,acto7}.png`
+  (antes a la izquierda) y `lamina_contraste_cerca_{acto4,acto7}.png` (al triple).
+- **Pasaron**: tsc, t440, t450, t500, t3540, t3570, t3600 en las 10 zonas tocadas.
+- **Flojo**: el contorno también rodea las motas sueltas que trae el cuadro (las chispas doradas que caen de la mano dorada salen como
+  cuadritos con borde). En el Glaciar la niebla de la zona va encima y el contorno se lee menos que en la Grieta. El costo en el teléfono
+  no se midió. Ningún humano lo miró en un aparato de verdad.
+
+**Propuestas del HUD Rosetón en el teléfono** (SOLO propuestas, nada entra al juego salvo el gancho de prueba `__labSinHud` en
+`dibujarHud` de main.ts, que dibuja el mundo sin el HUD de abajo con la misma cámara): `t3910_hud_movil_fotos.cjs` saca la pelea común y la
+del jefe en el teléfono (844 x 390) con y sin el HUD, `npx tsx juego/herramientas/t3911_hud_movil_lab.mts` talla las tres con el `Taller`
+(la arcada, la rueda es el rosetón, dos torres) sobre esas capturas y mide lo tapado, y `t3912_hud_movil_lamina.py` arma las láminas en
+`/tmp/requiem-pruebas/visual5/hud_movil/`. Esperan que Rick elija.

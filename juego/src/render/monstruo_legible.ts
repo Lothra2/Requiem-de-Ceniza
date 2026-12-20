@@ -78,7 +78,8 @@ function contornoDe(q: Cuadro, s: number): HTMLCanvasElement | null {
   let cv: HTMLCanvasElement | null = document.createElement('canvas'); cv.width = q.w + 4 * s; cv.height = q.h + 4 * s; const r = cv.getContext('2d')!;
   try {
     r.imageSmoothingEnabled = false;
-    const crecer = (c: CanvasRenderingContext2D, n: number) => { for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) if (dx || dy) c.drawImage(im, q.x, q.y, q.w, q.h, 2 * s + dx * s, 2 * s + dy * s, q.w, q.h); };
+    const fuente = (window as any).__contornoChispasViejo ? null : sinSueltos(im, q); // (sin las chispas sueltas del cuadro: no se rodean)
+    const crecer = (c: CanvasRenderingContext2D, n: number) => { for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) if (dx || dy) { if (fuente) c.drawImage(fuente, 0, 0, q.w, q.h, 2 * s + dx * s, 2 * s + dy * s, q.w, q.h); else c.drawImage(im, q.x, q.y, q.w, q.h, 2 * s + dx * s, 2 * s + dy * s, q.w, q.h); } };
     crecer(r, 2); r.globalCompositeOperation = 'source-in';
     // (el filo claro, más claro arriba: la luz viene de arriba)
     const g = r.createLinearGradient(0, 0, 0, cv.height); g.addColorStop(0, 'rgba(226,236,255,0.95)'); g.addColorStop(0.5, 'rgba(196,212,240,0.7)'); g.addColorStop(1, 'rgba(160,178,214,0.5)'); r.fillStyle = g; r.fillRect(0, 0, cv.width, cv.height);
@@ -90,6 +91,22 @@ function contornoDe(q: Cuadro, s: number): HTMLCanvasElement | null {
   contornos.set(clave, cv); if (contornos.size > 400) contornos.delete(contornos.keys().next().value!);
   costo.msArmar += performance.now() - t0;
   return cv;
+}
+// el cuadro sin los pedazos sueltos chicos (chispas, gotas, motas): solo queda lo conectado de más de 2 % de los puntos o 24 puntos
+function sinSueltos(im: CanvasImageSource, q: Cuadro): HTMLCanvasElement | null {
+  try {
+    const c = document.createElement('canvas'); c.width = q.w; c.height = q.h; const x = c.getContext('2d', { willReadFrequently: true })!;
+    x.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); const d = x.getImageData(0, 0, q.w, q.h), a = d.data, W = q.w, H = q.h;
+    const comp = new Int32Array(W * H).fill(-1), tam: number[] = []; let total = 0; const pila: number[] = [];
+    for (let i = 0; i < W * H; i++) { if (a[i * 4 + 3] < 40 || comp[i] >= 0) continue; const id = tam.length; let n = 0; comp[i] = id; pila.push(i);
+      while (pila.length) { const k = pila.pop()!; n++; const kx = k % W, ky = (k / W) | 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = kx + dx, ny = ky + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const m = ny * W + nx; if (comp[m] < 0 && a[m * 4 + 3] >= 40) { comp[m] = id; pila.push(m); } } }
+      tam.push(n); total += n; }
+    if (tam.length < 2) return c;
+    const min = Math.max(24, total * 0.02);
+    for (let i = 0; i < W * H; i++) { const id = comp[i]; if (id >= 0 && tam[id] < min) a[i * 4 + 3] = 0; else if (id < 0) a[i * 4 + 3] = 0; }
+    x.putImageData(d, 0, 0); return c;
+  } catch { return null; }
 }
 // la sombra de contacto: una elipse en tres bandas de pixel (más oscura al centro), hecha una vez a 32 x 10
 let sombraCv: HTMLCanvasElement | null = null;

@@ -12,20 +12,25 @@ import { BASE } from '../motor/assets';
 import { acc } from '../nucleo/accesible';
 import { Sonido } from '../audio/sonido';
 
-export const ilustrada = () => !(window as any).__portadaIlustradaVieja;
+// (si la escena o una de sus imágenes no baja, la portada vuelve a la de pixel3 en vez de quedarse esperando para siempre)
+let falla = false;
+export const ilustrada = () => !(window as any).__portadaIlustradaVieja && !falla;
 const RAIZ = () => (typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ ? './mov/extra/portada/' : BASE + 'portada/') + 'ilustrada/';
 const RAIZ3 = () => (typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ ? './mov/extra/portada/' : BASE + 'portada/') + 'pixel3/';
 let esc: any = null, pidio = false;
 const imgs = new Map<string, HTMLImageElement>();
-const pedir = (a: string, raiz = RAIZ()) => { const k = raiz + a; let im = imgs.get(k); if (im) return im; im = new Image(); im.decoding = 'async'; im.src = k; imgs.set(k, im); im.decode?.().catch(() => { /* nada */ }); return im; };
+const pedir = (a: string, raiz = RAIZ()) => { const k = raiz + a; let im = imgs.get(k); if (im) return im; im = new Image(); im.decoding = 'async'; im.onerror = () => { falla = true; }; im.src = k; imgs.set(k, im); im.decode?.().catch(() => { /* nada */ }); return im; };
 const lista = (a: string, raiz = RAIZ()) => { const im = pedir(a, raiz); return im.complete && im.naturalWidth ? im : null; };
 const archivos = (m: any): string[] => [...m.capas.map((c: any) => c.archivo), ...m.fuegos.map((c: any) => c.archivo), ...m.colgados.map((c: any) => c.archivo),
   ...m.urracas.flatMap((u: any) => [u.archivo, u.remiendo]), m.monje.archivo];
 
 export function prepararIlustrada() {
   if (pidio) return; pidio = true;
-  fetch(RAIZ() + 'escena.json').then((r) => r.json()).then((m) => { esc = m; for (const a of archivos(m)) pedir(a); pedir('urraca_vuelo.png', RAIZ3()); })
-    .catch(() => { pidio = false; });
+  const t0 = performance.now();
+  fetch(RAIZ() + 'escena.json').then((r) => { if (!r.ok) throw new Error('sin escena'); return r.json(); }).then((m) => { esc = m; for (const a of archivos(m)) pedir(a); pedir('urraca_vuelo.png', RAIZ3()); })
+    .catch(() => { falla = true; });
+  // (y si en 12 s no terminó de bajar, también: mejor la de antes que una portada en negro)
+  setTimeout(() => { if (!ilustradaLista()) falla = true; void t0; }, 12000);
 }
 export const ilustradaLista = () => !!esc && archivos(esc).every((a) => !!lista(a));
 

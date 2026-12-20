@@ -8,7 +8,7 @@ import { BASE } from '../motor/assets';
 import { Sonido } from '../audio/sonido';
 import { fuegoTitulo, golpeTitulo, ENCIENDE_T } from './titulo_fuego';
 import { acc } from '../nucleo/accesible';
-import { prepararPixel, pixelLista, portadaPixel, dibujarPixel } from './portada_pixel';
+import { prepararPixel, pixelLista, portadaPixel, dibujarPixel, catedralPant } from './portada_pixel';
 
 const RAIZ = BASE + 'portada/';
 /** (la prueba de movimiento lee la portada publicada; las cartas de los viajes rehechas en esta rama van en su capa extra) */
@@ -393,7 +393,15 @@ function nueva(pc: any, alAzar: boolean): Part {
 function dibujarTitulo(tRel: number, vertical: boolean, destello = 0, bocanada = 0) {
   const ti = man.titulo[IDI ? 'en' : 'es'], col = man.titulo.colocacion?.[vertical ? 'movil_vertical' : 'escritorio'] ?? { ancho_rel: 0.54, centro_y_rel: 0.235 };
   // (se mide por ancho, pero nunca más alto que el 40 % de la pantalla: en monitores anchos crecía hasta tapar la catedral)
-  const w = Math.min(W * col.ancho_rel, H * 0.4 / 0.6), h = w * 0.6, x = W / 2 - w / 2, y = Math.max(vertical ? -h * 0.08 : H * ((window as any).__tituloCorto ? 0.035 : 0.06), H * (vertical ? col.centro_y_rel : 0.19) - h / 2); // (sexta pasada: un poco más abajo en PC, con lugar para que las llamas suban sin llegar al borde)
+  let w = Math.min(W * col.ancho_rel, H * 0.4 / 0.6), x = W / 2 - w / 2;
+  // (AAA) si la catedral entera le queda debajo (pantallas angostas: iPad, 4:3), el título se corre a la izquierda, al
+  // medio de lo que queda libre, y si hace falta se achica
+  const cp = catedralPant;
+  const cx0 = cp ? cp[4] ?? cp[0] : 0;
+  if (cp && !vertical && x + w > cx0 - 12) {
+    const libre = cx0 - 24; w = Math.min(w, Math.max(W * 0.36, libre - 24)); x = Math.max(14, Math.min(W / 2 - w / 2, libre / 2 - w / 2 + 12));
+  }
+  const h = w * 0.6, y = Math.max(vertical ? -h * 0.08 : H * ((window as any).__tituloCorto ? 0.035 : 0.06), H * (vertical ? col.centro_y_rel : 0.19) - h / 2); // (sexta pasada: un poco más abajo en PC, con lugar para que las llamas suban sin llegar al borde)
   (window as any).__tituloRect = [x, y, w, h];
   if (tRel < 0) return;
   const hoja = (a: any, i: number) => { const n = Math.floor(i / a.por_hoja), j = i % a.por_hoja; const im = lista(a.hojas[n]); if (!im) return false; ctx.drawImage(im, (j % a.columnas) * a.w, Math.floor(j / a.columnas) * a.h, a.w, a.h, x, y, w, h); return true; };

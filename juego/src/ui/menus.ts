@@ -30,6 +30,7 @@ import { R, rng } from '../nucleo/azar';
 import { Sonido } from '../audio/sonido';
 import { vozOpciones } from '../audio/voz';
 import { dibujarPortada, tituloFijo, dibujarCarta, prepararCarta } from './portada';
+import { catedralPant } from './portada_pixel';
 import { brasaRenglon } from './brasa_menu';
 import { heroeVigilia, heroeCarta, brasaCanto, forjaNueva, vigiliaVieja, infoVigilia, medidasVigilia } from './vigilia';
 import { FICHA } from './seleccion';
@@ -307,7 +308,9 @@ export function dibujarFondoMenu(t: number) {
   vineta();
 }
 /** Estado del menú de la portada: qué renglón está encendido y cuánto lleva así (para que la raya crezca y la brasa prenda). */
-const menuP = { sel: 0, k: [0, 0, 0, 0, 0, 0], t0: -1, ult: 0, precal: false };
+const menuP = { sel: 0, k: [0, 0, 0, 0, 0, 0], t0: -1, ult: 0, precal: false, heroeK: 0 };
+/** (dic 2026) La portada AAA: renglones en hueso, el héroe sin mancha negra y sin pisar la catedral. `__portadaAAAViejo` lo de antes. */
+const aaaMenu = () => !(window as any).__portadaAAAViejo;
 /** La franja tibia del renglón encendido (hecha una vez por tamaño): se apaga a la derecha y se funde arriba y abajo. */
 const franjas = new Map<string, HTMLCanvasElement>();
 function franjaMenu(w: number, h: number) {
@@ -398,7 +401,7 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
     let wt: number;
     if (gotica) {
       // la letra gótica de pixel (letra_gotica.ts): hierro frío sin elegir, oro de brasa encendido, a puntos enteros
-      const kp = puntoGotico(tamF, ctx.getTransform().a), cel = kp / ctx.getTransform().a, hierro = lienzoGotico(S, 'hierro'), r = hierro.r;
+      const kp = puntoGotico(tamF, ctx.getTransform().a), cel = kp / ctx.getTransform().a, hierro = lienzoGotico(S, aaaMenu() ? 'hueso' : 'hierro'), r = hierro.r;
       const ox = tx - 2 * cel, oy = ty - (r.base + 1) * cel, a0 = ctx.globalAlpha;
       if (k > 0.01) brasaRenglon(fl.id, S, tamF, TITULO, tx, ty, k, t, 'atras', true);
       if (k < 0.99) pegarPixel(hierro.c, ox, oy, kp, a0);
@@ -431,7 +434,9 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
     y += h;
   });
   // tu héroe junto al menú: de pie, alumbrado desde abajo por su fuego
-  if (ultimo && !angosto) {
+  // (AAA) el héroe no se planta encima de la catedral (pantallas angostas): si no cabe a su lado, no va
+  const heroeCabe = !aaaMenu() || !catedralPant || x0 + ancho + 40 + 60 < catedralPant[0];
+  if (ultimo && !angosto && heroeCabe) {
     const fs = cuadrosHeroe(ultimo.clase, 'quieto', 'so');
     if (fs.length) {
       // (abajo, al pie de la columna, donde el piso es oscuro: más arriba quedaba flotando sobre las ruinas)
@@ -448,7 +453,12 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
       const retB = !fB ? [] : pintadoB ?? cuadrosHeroe(ultimo.clase, 'muneco26', 'so');
       // (mientras el 3D pinta su equipo: su silueta oscura con el filo de la fogata, como la vigilia; nunca el del diseño)
       const silB = !!fB && fB !== 'base' && !pintadoB && !(window as any).__menusViejos;
-      if (retB.length) {
+      // (AAA) mientras el 3D pinta su equipo no va la mancha negra (en el PC de Rick se quedaba así y era lo primero que se
+      // veía): el héroe aparece cuando está pintado, de a poco
+      if (silB && aaaMenu()) { menuP.heroeK = 0; }
+      else if (retB.length && aaaMenu()) { menuP.heroeK = Math.min(1, (menuP.heroeK ?? 0) + dt * 1.4); ctx.globalAlpha = alfa * suave(menuP.heroeK); }
+      if (silB && aaaMenu()) { /* nada */ }
+      else if (retB.length) {
         ctx.imageSmoothingEnabled = false; const qb = retB[Math.floor(t * 6) % retB.length], eb = Math.max(1, Math.round(esc * 1.25 / 2.6 * 2) / 2);
         if (silB) { ctx.globalAlpha = 0.5 + 0.12 * Math.sin(t * 5); dibujarTenido(ctx, qb, hx + 1, hy, '#ff7a2a', 1, eb); ctx.globalAlpha = 1; dibujarTenido(ctx, qb, hx, hy, '#0a0708', 1, eb); }
         else dibujar(ctx, qb, hx, hy, eb);

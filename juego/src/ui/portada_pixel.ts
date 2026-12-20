@@ -17,18 +17,22 @@ import { Sonido } from '../audio/sonido';
 import * as anterior from './portada_pixel_anterior';
 
 /** (la prueba de movimiento lee los assets del juego publicado: las capas nuevas van en su carpeta extra) */
-const RAIZ = typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ ? './mov/extra/portada/pixel2/' : BASE + 'portada/pixel2/';
+// (dic 2026, la portada AAA: la escena de pixel3, encuadrada para cualquier pantalla; `__portadaAAAViejo` vuelve a pixel2 y
+//  a la cámara de antes, entera)
+const aaaViejo = () => !!(window as any).__portadaAAAViejo;
+const CARPETA = () => (aaaViejo() ? 'pixel2/' : 'pixel3/');
+const RAIZ = () => (typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ ? './mov/extra/portada/' : BASE + 'portada/') + CARPETA();
 const usarAnterior = () => !!(window as any).__portadaAnterior;
 let esc: any = null, pidio = false;
 const imgs = new Map<string, HTMLImageElement>();
-const pedir = (a: string) => { let im = imgs.get(a); if (im) return im; im = new Image(); im.decoding = 'async'; im.src = RAIZ + a; imgs.set(a, im); im.decode?.().catch(() => { /* nada */ }); return im; };
+const pedir = (a: string) => { let im = imgs.get(a); if (im) return im; im = new Image(); im.decoding = 'async'; im.src = RAIZ() + a; imgs.set(a, im); im.decode?.().catch(() => { /* nada */ }); return im; };
 const lista = (a: string) => { const im = pedir(a); return im.complete && im.naturalWidth ? im : null; };
-const archivos = (m: any): string[] => [...m.capas.map((c: any) => c.archivo), ...(m.colgados ?? []).map((c: any) => c.archivo), 'caminante.png', 'urraca.png', 'urraca_vuelo.png', ...(m.molino ? ['molino.png'] : [])];
+const archivos = (m: any): string[] => [...m.capas.map((c: any) => c.archivo), ...(m.colgados ?? []).map((c: any) => c.archivo), 'caminante.png', 'urraca.png', 'urraca_vuelo.png', ...(m.molino ? ['molino.png'] : []), ...(m.luna ? [m.luna.archivo] : [])];
 
 export function prepararPixel() {
   if (usarAnterior()) { anterior.prepararPixel(); return; }
   if (pidio) return; pidio = true;
-  fetch(RAIZ + 'escena.json').then((r) => r.json()).then((m) => { esc = m; for (const a of archivos(m)) pedir(a); })
+  fetch(RAIZ() + 'escena.json').then((r) => r.json()).then((m) => { esc = m; for (const a of archivos(m)) pedir(a); })
     .catch(() => { pidio = false; });
 }
 export const pixelLista = () => (usarAnterior() ? anterior.pixelLista() : !!esc && archivos(esc).every((a) => !!lista(a)));
@@ -54,6 +58,26 @@ function luzTrama(r: number, rgb: [number, number, number], k = 1.6): HTMLCanvas
   }
   q.putImageData(im, 0, 0); luces.set(key, c); return c;
 }
+/** El haz del rosetón (hecho una vez): de 16 de ancho en el vidrio a 120 en el suelo, 150 abajo y a la izquierda. */
+let hazC: HTMLCanvasElement | null = null;
+const HAZ_X = 150;
+function haz() {
+  if (hazC) return hazC;
+  const w = 190, h = 170; hazC = document.createElement('canvas'); hazC.width = w; hazC.height = h;
+  const q = hazC.getContext('2d')!, im = q.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    const v = y / h, cx = HAZ_X - v * 105, an = 8 + v * 58;
+    for (let x = 0; x < w; x++) {
+      const l = (x - cx) / an; if (Math.abs(l) >= 1) continue;
+      const hebra = 0.6 + 0.4 * Math.sin(l * 9 + 1.3) * Math.sin(l * 4.1 + v * 3);
+      const val = Math.pow(1 - Math.abs(l), 1.4) * Math.pow(1 - v, 1.3) * Math.min(1, v * 8) * hebra;
+      const lv = Math.min(3, Math.floor(val * 3.4 + BAYER[(y % 4) * 4 + (x % 4)]));
+      if (lv <= 0) continue; const i = (y * w + x) * 4;
+      im.data[i] = 150 + 50 * (1 - v); im.data[i + 1] = 52 + 40 * v; im.data[i + 2] = 22; im.data[i + 3] = [0, 0.3, 0.6, 1][lv] * 255;
+    }
+  }
+  q.putImageData(im, 0, 0); return hazC;
+}
 /** La viñeta a trama, del tamaño del lienzo (se rehace si cambia): las esquinas y arriba más oscuros (el título se lee). */
 let vin: HTMLCanvasElement | null = null;
 function vineta(w: number, h: number) {
@@ -74,8 +98,12 @@ const ceniza: Px[] = [], brasas: Px[] = [], chispas: Px[] = [];
 let camX = 0, camY = 0, tPrev = -1;
 /** Dónde quedó la puerta de la catedral en puntos del aparato en el último cuadro (la transición a la vigilia entra por ahí). */
 export let puertaPant: [number, number] | null = null;
+/** (AAA) Dónde quedó la catedral entera en la pantalla (en puntos lógicos, como W y H): el título y el héroe del menú la
+ * esquivan. null con la portada de antes. */
+export let catedralPant: number[] | null = null;
 let brasa = { t0: -1, prox: 7.5, golpe: -1 };
 let bandada = { t0: -1, prox: 3.5, y: 0, n: 5, dir: -1 };
+let rayo = { t0: -1, prox: 5.5, x: 0, y: 0, pts: [] as [number, number][], bolt: false, trueno: false };
 interface Rastro { x: number; y: number; t: number }
 let colgadosVistos: number[][] = [];
 
@@ -122,9 +150,13 @@ let rastro: Rastro[] = [];
 export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: number }) {
   if (usarAnterior()) { anterior.dibujarPixel(t, k, sacude); puertaPant = anterior.puertaPant; return; }
   if (!esc) return;
-  const DW = ctx.canvas.width, DH = ctx.canvas.height;
+  const DW = ctx.canvas.width, DH = ctx.canvas.height, aaa = !!esc.aaa;
   // cuántos puntos del aparato por punto de la escena: unos 540 de alto (2 en 1080, 1 en 720 y en el teléfono)
-  let s = Math.max(1, Math.floor(DH / 500)); while (DW / s > esc.w || DH / s > esc.h) s++;
+  let s = Math.max(1, Math.floor(DH / 500));
+  // (AAA) el más grande que deja ver lo que la catedral entera pide: 440 de alto acostado (920 de pantalla da 2, 1440 da 3)
+  // y en vertical 380 de ancho y 600 de alto
+  if (aaa) { const [mw, mh] = DH > DW ? [380, 600] : [700, 440]; s = 1; while (DW / (s + 1) >= mw && DH / (s + 1) >= mh) s++; }
+  while (DW / s > esc.w || DH / s > esc.h) s++;
   // en el teléfono (acostado el lienzo mide unos 1082 x 500) a 1 punto la escena se veía chica y con media escena de más a
   // los lados: se acerca hasta ver unos 900 x 420 (como la vista de diseño). El navegador ya agranda el lienzo por un
   // número no entero en el teléfono, así que acá no se pierde la nitidez que sí se cuida en el PC (que sigue entero).
@@ -144,7 +176,13 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
   // `__portadaCortada` lo de antes.
   const Cc = esc.catedral, cortada = (window as any).__portadaCortada;
   let cx0 = (vertical ? F[2] : F[0]) - Wl / 2, cy0 = F[1] - Hl / 2;
-  if (!cortada && Cc && !vertical) {
+  if (aaa && Cc?.vis) {
+    // (AAA) la catedral entera en cualquier proporción: pegada a la derecha con su aire, el pie a 84 % del alto y nunca
+    // menos de 5 % de cielo sobre la aguja; en vertical, al medio y bajo el título
+    const [vx0, vy0, vx1, vy1] = Cc.vis;
+    if (vertical) { cx0 = (vx0 + vx1) / 2 - Wl / 2; cy0 = vy0 - Hl * 0.2; }
+    else { cx0 = vx1 + Math.max(10, Wl * 0.035) - Wl; cy0 = Math.min(vy1 - Hl * 0.84, vy0 - Hl * 0.05); }
+  } else if (!cortada && Cc && !vertical) {
     cx0 = Math.max(cx0, Cc.x + Cc.w + 24 - Wl);
     const arriba = Cc.y - 10, puerta = (Cc.puerta?.[1] ?? Cc.y + Cc.h) + 40;
     cy0 = puerta - arriba <= Hl ? Math.min(cy0, arriba) : Math.max(arriba, puerta - Hl);
@@ -170,6 +208,8 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
     q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
   };
   const P = (bx: number, by: number, par: number): [number, number] => { const [ox, oy] = corr(par); return [bx + ox, by + oy]; };
+  // (AAA) el árbol de la horca se ancla a la izquierda de la vista (en vertical no va): lo que cuelga de él va con él
+  const arbolDX = !aaa || !esc.arbol ? 0 : vertical ? -9999 : Math.round(x0 + Wl * 0.075 - esc.arbol.tronco);
   const punto = (x: number, y: number, col: string, a = 1, w = 1, h = 1) => { q.globalAlpha = a; q.fillStyle = col; q.fillRect(Math.round(x), Math.round(y), w, h); };
   const w = window as any;
 
@@ -191,8 +231,9 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
   const C = esc.catedral;
   for (const c of esc.capas) {
     const id = c.id ?? '';
+    if (aaa) { if (id === 'colina') contraluz(); if (id === 'frente') caminante(); }
     // antes del primer plano: el caminante (los pies se hunden en el pasto)
-    if (id === 'frente') {
+    if (id === 'frente' && !aaa) {
       const cm = esc.caminante, im = lista('caminante.png');
       if (im) { const [x, y] = P(cm.x, cm.y, 1), f = Math.floor(t * 7) % cm.n; q.drawImage(im, f * cm.w, 0, cm.w, cm.h, x, y, cm.w, cm.h); }
     }
@@ -203,7 +244,13 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
     if (id === 'halo') alfa = (0.5 * lat + 0.6 * golpeK) * k;
     if (id === 'vidrios') alfa = (0.45 * lat + 0.9 * golpeK) * k;
     if (c.archivo === 'colina.png' && brasa.t0 >= 0) caeBrasa();
-    pega(c.archivo, c.par, c.x ?? 0, c.y ?? 0, alfa, !!c.sumar, c.deriva ?? 0);
+    pega(c.archivo, c.par, (c.x ?? 0) + (c.grupo === 'arbol' ? arbolDX : 0), c.y ?? 0, alfa, !!c.sumar, c.deriva ?? 0);
+    if (aaa) {
+      // (la luna va delante del gas alto: detrás la tapaban las masas grandes según por dónde iba la deriva)
+      if (id === 'gas_alto') { lunaViva(); lunaSobreElGas(); relampago(); }
+      if (id === 'vidrios') puertaEnElSuelo();
+      if (id === 'niebla_media') { nieblaEncendida(); hazRosa(); }
+    }
     // el molino del pueblo vacío: las aspas rotas giran despacio con el viento
     if (id === 'pueblo' && esc.molino) {
       const mo = esc.molino, im = lista('molino.png');
@@ -229,7 +276,7 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
     const im = lista(c.archivo); if (!im || !c.arriba) return;
     const m = mece(t, i, c);
     const fa = c.arriba[m.g][m.ja], fl = c.piernas[m.g][m.jp];
-    const [px, py] = P(c.x, c.y + m.cede, 1);
+    const [px, py] = P(c.x + arbolDX, c.y + m.cede, 1);
     const ux = Math.round(px + fa[4]), uy = Math.round(py + fa[5]);
     const hx = ux - fa[4] + fa[6], hy = uy - fa[5] + fa[7];
     const lx = Math.round(hx + fl[4]), ly = Math.round(hy + fl[5]);
@@ -240,7 +287,8 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
   // ---- las urracas posadas: casi quietas, a ratos sacuden la cola o picotean; cada tanto una se agacha, despega, se va
   // volando y al rato vuelve y se posa en el mismo sitio
   { const im = lista('urraca.png'), iv = lista('urraca_vuelo.png');
-    if (im) esc.perchas.forEach(([x, y, d]: [number, number, number], i: number) => {
+    if (im) esc.perchas.forEach(([x0p, y, d, enArbol]: [number, number, number, number?], i: number) => {
+      const x = x0p + (enArbol ? arbolDX : 0);
       // el vuelo de cada una: periodo propio de 26 a 40 s; 0..0,3 se agacha, 0,3..6 se va, 6..14 afuera, 14..19 vuelve
       const per = 26 + hsh(i + 40) * 14, u = (t + hsh(i + 41) * per) % per, sale = i % 2 === 0 || i === esc.perchas.length - 1;
       const enVuelo = sale && u >= 0.3 && u < 19 && t > 6, agachada = sale && t > 6 && (u < 0.3 || (u >= 18.7 && u < 19));
@@ -298,8 +346,121 @@ export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: num
   ctx.globalAlpha = Math.min(1, Math.max(0, k)); ctx.drawImage(lz, 0, 0, Wl, Hl, ox, oy, Wl * sf, Hl * sf);
   ctx.restore();
   { const [px, py] = P(C.puerta[0], C.puerta[1] - 18, 0.3); puertaPant = [ox + px * sf, oy + py * sf]; }
+  if (aaa && Cc?.vis) { const V = Cc.vis, [a0, b0] = P(V[0], V[1], 0.3), [a1, b1] = P(V[2], V[3], 0.3); catedralPant = [(ox + a0 * sf) / ka, (oy + b0 * sf) / ka, (ox + a1 * sf) / ka, (oy + b1 * sf) / ka];
+    if (V.length > 4) { const [a2] = P(V[4], V[5], 0.3); catedralPant.push((ox + a2 * sf) / ka); } }
+  else catedralPant = null;
   w.__portadaPixel = { s, zf: +zf.toFixed(3), Wl, Hl, x0, y0, brasa: brasa.t0 >= 0, bandada: bandada.t0 >= 0, colgados: colgadosVistos };
 
+  // ---- (AAA) lo vivo de la portada nueva: la luna anclada a la vista, su luz en el gas, los relámpagos lejanos, el
+  // contraluz de la catedral, la puerta que se derrama en el suelo y en la niebla, y el caminante con su vela
+  function lunaPos(): [number, number] {
+    // en la vista (no en la escena): arriba a la izquierda, entre el árbol y el título
+    // (en las pantallas angostas el título se corre a la izquierda y la taparía: va entre el título y la aguja)
+    const angosta = !vertical && Wl / Hl < 1.62;
+    const vx = vertical ? Wl * 0.24 : angosta ? Wl * 0.63 : Wl * 0.2, vy = vertical ? Hl * 0.09 : angosta ? Hl * 0.11 : Hl * 0.15;
+    return [Math.round(vx), Math.round(vy)];
+  }
+  function lunaViva() {
+    const L = esc.luna, im = lista(L.archivo); if (!im) return;
+    const [lx, ly] = lunaPos(), r = L.r;
+    q.globalCompositeOperation = 'lighter';
+    q.globalAlpha = 0.35 * k; q.drawImage(luzTrama(150, [60, 66, 80], 1.5), lx - 150, ly - 150);
+    q.globalAlpha = 0.55 * k; q.drawImage(luzTrama(r + 18, [70, 74, 84], 1.2), lx - r - 18, ly - r - 18);
+    q.globalCompositeOperation = 'source-over'; q.globalAlpha = k;
+    q.drawImage(im, lx - r, ly - r); q.globalAlpha = 1;
+  }
+  function lunaSobreElGas() {
+    // la luna enciende el canto del gas que tiene cerca (se suma sobre las nubes que pasan por delante)
+    const [lx, ly] = lunaPos();
+    q.globalCompositeOperation = 'lighter'; q.globalAlpha = 0.22 * k;
+    q.drawImage(luzTrama(230, [90, 96, 110], 1.8), lx - 230, ly - 230);
+    q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1;
+  }
+  function relampago() {
+    // lejos, detrás de los montes: cada 8 a 17 s el cielo se enciende dos o tres veces en medio segundo y a veces baja
+    // un rayo quebrado (de pixel, de 1 punto); el trueno llega después, bajo
+    if (w.__relampagoYa) { w.__relampagoYa = false; rayo.prox = t; }
+    if (rayo.t0 < 0 && t >= rayo.prox) {
+      const xr = (vertical ? 0.3 + Math.random() * 0.4 : 0.32 + Math.random() * 0.36) * Wl;
+      const yt = Math.max(4, Hl * 0.1 + Math.random() * Hl * 0.1), yb = (esc.horizonte ?? 700) - y0 - 6;
+      const pts: [number, number][] = [[xr, yt]]; let x = xr, y = yt;
+      while (y < yb) { y += 3 + Math.random() * 7; x += (Math.random() - 0.5) * 9; pts.push([x, Math.min(y, yb)]); }
+      rayo = { t0: t, prox: t + 8 + Math.random() * 9, x: xr, y: (yt + yb) / 2, pts, bolt: Math.random() < 0.7, trueno: false };
+    }
+    if (rayo.t0 < 0) return;
+    const u = t - rayo.t0;
+    if (u > 0.9) { rayo.t0 = -1; return; }
+    if (!rayo.trueno && u > 0.5) { rayo.trueno = true; Sonido.efecto('trueno' as any, { vol: 0.14 }); }
+    // tres golpes de luz: 0, 0,16 y 0,42 s
+    const f = Math.max(0, 1 - u / 0.09) + 0.7 * Math.max(0, 1 - Math.abs(u - 0.2) / 0.07) + 0.45 * Math.max(0, 1 - Math.abs(u - 0.46) / 0.1);
+    if (f <= 0.01) return;
+    const d = acc.destellos;
+    q.globalCompositeOperation = 'lighter';
+    q.globalAlpha = Math.min(1, 0.55 * f * d); q.drawImage(luzTrama(200, [110, 120, 150], 1.4), Math.round(rayo.x) - 200, Math.round(rayo.y) - 200);
+    q.globalCompositeOperation = 'source-over';
+    if (rayo.bolt && (u < 0.12 || Math.abs(u - 0.2) < 0.05)) {
+      q.globalAlpha = Math.min(1, f * d + 0.25);
+      for (let i = 1; i < rayo.pts.length; i++) {
+        const [ax, ay] = rayo.pts[i - 1], [bx, by] = rayo.pts[i], n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))));
+        for (let j = 0; j < n; j++) { q.fillStyle = j % 3 ? '#e6ecff' : '#9aa8d0'; q.fillRect(Math.round(ax + (bx - ax) * j / n), Math.round(ay + (by - ay) * j / n), 1, 1); }
+      }
+    }
+    q.globalAlpha = 1;
+  }
+  function contraluz() {
+    // detrás de la catedral el gas brilla apenas con la luna: la silueta se despega del cielo
+    const V = Cc.vis, [ox, oy] = corr(0.3), cxv = (V[0] + V[2]) / 2 + ox, cyv = V[1] + (V[3] - V[1]) * 0.32 + oy, r = Math.round((V[3] - V[1]) * 0.62);
+    q.globalCompositeOperation = 'lighter'; q.globalAlpha = 0.2 * k;
+    q.drawImage(luzTrama(r, [70, 76, 92], 1.6), Math.round(cxv - r), Math.round(cyv - r));
+    q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1;
+  }
+  function latPuerta() { return 0.82 + 0.1 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 6.1 + 1) * Math.sin(t * 0.9); }
+  function puertaEnElSuelo() {
+    // el fuego de la puerta derramado en la escalinata y el camino: un óvalo a trama que late
+    const [px, py] = P(C.puerta[0], C.puerta[1], 0.3);
+    q.globalCompositeOperation = 'lighter'; q.globalAlpha = 0.5 * latPuerta() * k;
+    q.drawImage(luzTrama(64, [150, 70, 22], 1.5), Math.round(px - 96), Math.round(py - 6), 192, 52);
+    q.globalAlpha = 0.35 * latPuerta() * k;
+    q.drawImage(luzTrama(30, [200, 110, 40], 1.2), Math.round(px - 30), Math.round(py - 34), 60, 60);
+    q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1;
+  }
+  function nieblaEncendida() {
+    // la niebla que pasa delante de la catedral toma la lumbre de la puerta y de los vitrales
+    const [px, py] = P(C.puerta[0], C.puerta[1], 0.3), V = Cc.vis, [ox, oy] = corr(0.3);
+    q.globalCompositeOperation = 'lighter'; q.globalAlpha = 0.28 * latPuerta() * k;
+    q.drawImage(luzTrama(90, [120, 56, 20], 1.7), Math.round(px - 150), Math.round(py - 50), 300, 110);
+    q.globalAlpha = 0.12 * k;
+    q.drawImage(luzTrama(90, [110, 60, 30], 1.8), Math.round((V[0] + V[2]) / 2 + ox - 160), Math.round(V[1] + (V[3] - V[1]) * 0.55 + oy - 60), 320, 140);
+    q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1;
+  }
+  function hazRosa() {
+    // el rosetón echa su luz en la niebla: un haz rojo y ámbar que baja hacia el camino, con hebras, a trama
+    if (!esc.rosa) return;
+    const [rx, ry] = P(esc.rosa[0], esc.rosa[1], 0.3), hz = haz();
+    q.globalCompositeOperation = 'lighter'; q.globalAlpha = Math.min(1, 0.95 * latPuerta()) * k;
+    q.drawImage(hz, Math.round(rx - HAZ_X), Math.round(ry - 4));
+    q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1;
+  }
+  function caminante() {
+    // el monje de la vela cruza la loma despacio hacia la catedral; entra y sale de la bruma, y vuelve a pasar
+    const cm = esc.caminante, im = lista(cm.archivo); if (!im || !cm.suelo) return;
+    const largo = cm.suelo.length, vel = 13, T = largo / vel, ciclo = T + 6, u = ((t + 3) % ciclo);
+    if (u > T) return;
+    const sx = cm.x0 + u * vel, i = Math.min(largo - 1, Math.max(0, Math.round(u * vel))), sy = cm.suelo[i] + 2;
+    const alfa = Math.min(1, u / 1.5, (T - u) / 2.5) * k; if (alfa <= 0.02) return;
+    const f = Math.floor(t * 10) % cm.n, [x, y] = P(sx - cm.pie[0], sy - cm.pie[1], 1);
+    const X = Math.round(x), Y = Math.round(y);
+    q.globalAlpha = alfa; q.drawImage(im, f * cm.w, 0, cm.w, cm.h, X, Y, cm.w, cm.h);
+    const ll = cm.llamas?.[f];
+    if (ll) {
+      const fl = 0.75 + 0.25 * Math.sin(t * 17 + Math.sin(t * 5)) , lx = X + ll[0], ly = Y + ll[1];
+      q.globalCompositeOperation = 'lighter';
+      q.globalAlpha = alfa * 0.7 * fl; q.drawImage(luzTrama(26, [170, 90, 30], 1.5), Math.round(lx - 26), Math.round(ly - 26));
+      q.globalAlpha = alfa * 0.5 * fl; q.drawImage(luzTrama(7, [255, 200, 110], 1.1), Math.round(lx - 7), Math.round(ly - 8));
+      q.globalCompositeOperation = 'source-over';
+    }
+    q.globalAlpha = 1;
+  }
   // la brasa: cabeza blanca, anillo, estela que se enfría; el golpe en la nave y lo que queda ardiendo
   // el incendio del claustro alumbra el techo y los pináculos de la nave (por delante, sumado y suave)
   function luzSobreLaNave() {

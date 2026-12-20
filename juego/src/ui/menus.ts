@@ -31,6 +31,7 @@ import { Sonido } from '../audio/sonido';
 import { vozOpciones } from '../audio/voz';
 import { dibujarPortada, tituloFijo, dibujarCarta, prepararCarta } from './portada';
 import { catedralPant } from './portada_pixel';
+import { ilustrada } from './portada_ilustrada';
 import { brasaRenglon } from './brasa_menu';
 import { heroeVigilia, heroeCarta, brasaCanto, forjaNueva, vigiliaVieja, infoVigilia, medidasVigilia } from './vigilia';
 import { FICHA } from './seleccion';
@@ -435,7 +436,9 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
   });
   // tu héroe junto al menú: de pie, alumbrado desde abajo por su fuego
   // (AAA) el héroe no se planta encima de la catedral (pantallas angostas): si no cabe a su lado, no va
-  const heroeCabe = !aaaMenu() || !catedralPant || x0 + ancho + 40 + 60 < catedralPant[0];
+  // (portada ilustrada) la ilustración ya tiene su escena a la izquierda (el árbol y los ahorcados): el héroe ahí la tapaba; va en la vigilia
+  const ilusSinHeroe = ilustrada() && !(window as any).__heroePortadaIlus;
+  const heroeCabe = !ilusSinHeroe && (!aaaMenu() || !catedralPant || x0 + ancho + 40 + 60 < catedralPant[0]);
   if (ultimo && !angosto && heroeCabe) {
     const fs = cuadrosHeroe(ultimo.clase, 'quieto', 'so');
     if (fs.length) {

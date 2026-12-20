@@ -15,6 +15,7 @@ import { BASE } from '../motor/assets';
 import { acc } from '../nucleo/accesible';
 import { Sonido } from '../audio/sonido';
 import * as anterior from './portada_pixel_anterior';
+import * as ilus from './portada_ilustrada';
 
 /** (la prueba de movimiento lee los assets del juego publicado: las capas nuevas van en su carpeta extra) */
 // (dic 2026, la portada AAA: la escena de pixel3, encuadrada para cualquier pantalla; `__portadaAAAViejo` vuelve a pixel2 y
@@ -31,11 +32,13 @@ const archivos = (m: any): string[] => [...m.capas.map((c: any) => c.archivo), .
 
 export function prepararPixel() {
   if (usarAnterior()) { anterior.prepararPixel(); return; }
+  // (dic 2026: la portada ilustrada; `__portadaIlustradaVieja` vuelve a esta)
+  if (ilus.ilustrada()) { ilus.prepararIlustrada(); return; }
   if (pidio) return; pidio = true;
   fetch(RAIZ() + 'escena.json').then((r) => r.json()).then((m) => { esc = m; for (const a of archivos(m)) pedir(a); })
     .catch(() => { pidio = false; });
 }
-export const pixelLista = () => (usarAnterior() ? anterior.pixelLista() : !!esc && archivos(esc).every((a) => !!lista(a)));
+export const pixelLista = () => (usarAnterior() ? anterior.pixelLista() : ilus.ilustrada() ? ilus.ilustradaLista() : !!esc && archivos(esc).every((a) => !!lista(a)));
 export const portadaPixel = () => !(window as any).__portadaVieja;
 
 // ------------------------------------------------------------------ la paleta de lo que se pinta en vivo
@@ -149,6 +152,7 @@ let rastro: Rastro[] = [];
 /** Dibuja la escena entera en la pantalla. `t` en segundos desde que arranca la portada, `k` la entrada desde negro. */
 export function dibujarPixel(t: number, k: number, sacude: { dx: number; dy: number }) {
   if (usarAnterior()) { anterior.dibujarPixel(t, k, sacude); puertaPant = anterior.puertaPant; return; }
+  if (ilus.ilustrada()) { const r = ilus.dibujarIlustrada(t, k, sacude); if (r) { puertaPant = r.puerta; catedralPant = r.catedral; } return; }
   if (!esc) return;
   const DW = ctx.canvas.width, DH = ctx.canvas.height, aaa = !!esc.aaa;
   // cuántos puntos del aparato por punto de la escena: unos 540 de alto (2 en 1080, 1 en 720 y en el teléfono)

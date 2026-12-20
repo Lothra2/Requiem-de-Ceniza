@@ -33,6 +33,8 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Jefes con pelea propia: lo flojo cerrado** (rama `b3d-jefes-flojo`, 18 dic 2026): la razón entre clases de los cinco jefes de 3 a 5 a 2,5 o menos (simulador sin ruido de equipo, el aguante de los cuatro, el alquimista y el monje contra los fuertes, la sombra de Ozmaren), esquivar con reacción humana y el anillo de afuera del tambor, los avisos sobre el cuerpo del jefe, la vista que se abre en el teléfono, el aliento y la transición de Hjaldur, las grietas y la Herida de Ozmaren, y las pruebas de jefes sin azar (`__forzarAtaque`). Ver "Jefes con pelea propia: lo flojo cerrado". Los letreros nuevos del aguante esperan que Rick los lea.
 - **La Campana y Aun-Saar con pelea propia** (rama `b3d-jefe67`, 18 dic 2026): los jefes de los actos 6 y 7 sobre el molde de `jefes.ts`. La Campana que Ahoga es de aire (el mar entra y solo queda aire bajo las campanas hundidas, y el tañido revienta la campana donde respiras); Aun-Saar, el final, es de sed (lo que te sangra llena su copa, al rebosar la bebe, y lo que le pegas de rodillas se la derrama). Ver "Jefes con pelea propia: la Campana que Ahoga" y "...: Aun-Saar". Los textos nuevos esperan que Rick los lea.
 - **Fantasma de Vesperio** publicado (`187f377`): sus textos también esperan que Rick los lea.
+- **Portada ilustrada** (rama `b3d-portada2`, dic 2026): la ilustración de Santa Oria pasada a pixel en el juego, en capas y
+  viva. Ver "La portada ilustrada (dic 2026)". `__portadaIlustradaVieja` la de antes.
 - **Cinemáticas de acto en el motor** (rama `cine`, 23 a 27 nov 2026): los siete actos y los cuatro finales hechos como películas
   con el mismo director (el 1 aprobado por Rick; del 2 al 7 y los finales, aprobados por el coordinador). Ver "Cinemáticas de acto en el
   motor".
@@ -2611,6 +2613,68 @@ sombrío, cadáveres colgando, urracas, desolación, colores de abandono, una ca
 - Costo (1920 x 1080, en la nube): el fondo 7 ms de JS por cuadro (la portada de antes 27).
 - Flojo: las urracas son pixel a mano (el motor no tiene pájaros de perfil a esa escala); el pueblo va muy tapado por la bruma a
   propósito; los cuerpos del motor de cerca tienen la tela algo afelpada (a contraluz casi no se nota).
+
+## La portada ilustrada (dic 2026, rama `b3d-portada2`)
+
+Rick pidió una portada AAA ("quiero calidad"): con pixel por código se llegó al techo, así que se generó una ilustración (Grok
+Imagine por la API de Higgsfield) y se eligió `grok_a_0` (Santa Oria en llamas a la derecha, luna llena, escalinata y puerta
+encendidas, el camino empedrado, el monje de la vela, el árbol de los tres ahorcados con urracas, el pueblo con molino y atalaya
+en la niebla, el camposanto). `__portadaIlustradaVieja` vuelve a la portada de antes entera (la AAA de pixel3).
+
+- **Las fuentes** (no se suben; en `/tmp/requiem-pruebas/portada_ia`): la original (2816 x 1584), la misma extendida a 4:3 (cielo
+  arriba, tierra abajo) y esa extendida a 2:1 (bosque a la izquierda, lomas a la derecha), las dos con `grok-imagine-image-2.0`
+  como edición (la imagen se sube con `POST /files/generate-upload-url` y el PUT con `upload_headers`), y el recorte del camino sin
+  el monje (con la imagen entera la edición salía bloqueada por los ahorcados). Cuatro pedidos en total.
+- **Hornear** (`juego/hornear/portada_ilustrada/`, 20 s; necesita `opencv-python-headless`):
+  `python3 maestro.py && python3 capas.py && python3 paleta.py` (`PREVIA=1` en paleta.py deja cómo se va a ver en
+  `/tmp/requiem-ilustrada/depura`). `maestro.py` busca dónde quedó cada imagen de adentro en su extensión (matchTemplate con escala)
+  y la pega encima con el borde fundido: lo que se ve de la ilustración es la original y afuera la extensión (la maestra mide
+  2732 x 1366 con la original a 600 de alto). `capas.py` la parte en tres capas (**lejos**: cielo, luna, montes y pueblo; **catedral**:
+  con su loma y su escalinata; **cerca**: la tierra, el camino y los árboles con el de la horca) por la silueta contra el cielo
+  (la luz de cada punto contra la del cielo de alrededor) dentro de zonas a mano y unida a la tierra, rellena (inpaint) detrás de
+  cada borde lo que el paralaje puede destapar, saca los sprites (los tres ahorcados sin su soga, las tres urracas con el remiendo
+  de la rama sin ellas, el monje a tamaño de la original con su contorno a mano) y los fuegos de la catedral por partes (rosetón,
+  puerta, ventanas, techo, la luz en el suelo). `paleta.py` hace la paleta: 84 colores por k-medias en Lab en tres familias (la noche,
+  el fuego y la plata de la luna: con 56 colores de una sola cuenta se perdía el naranja) y escribe `escena.json`.
+- **Se pasa a pixel en el juego** (`ui/portada_ilustrada.ts`, `armar`): cada capa se achica a la escala de la vista (de a mitades,
+  con buen filtro) y cada punto va al color de la paleta con trama Bayer 4 x 4 (anclada a la escena) buscando en Lab con una tabla
+  de 64 niveles por canal (más pasos en lo oscuro) que se llena la primera vez que se pide cada caja. El alfa también va a trama
+  (entero o nada). Cuesta 100 a 400 ms una vez por tamaño (`__portadaIlustrada.armar`); al estirar la ventana espera a que se
+  quede quieta un cuarto de segundo. Las capas van en webp con pérdida (q 90, alfa sin pérdida): el achicado y la paleta se comen el
+  grano. **Peso**: 0,68 MB toda la carpeta `portada/ilustrada/` (lejos 275 KB, cerca 289, catedral 55, lo demás chico).
+- **Escala**: `s` (puntos del aparato por punto de la escena) = el menor entre `ceil(alto / 600)` y `floor(lado corto / 300)`: 2 en
+  720, 920, 1080 y 1188 (la escena mide 360, 460, 540 y 594 de alto), 1 en el iPad (796 x 556) y 2 en el teléfono (677 x 313 acostado,
+  400 x 866 parado). Se pega sin suavizar.
+- **El encuadre** (`dibujarIlustrada`): la catedral de la aguja a la puerta (`catedral` en escena.json) mide 52 % del alto en 16:9,
+  56 % en lo ancho (50 % en el teléfono) y 50 % en 4:3, pegada a la derecha con 3,5 % de aire; en vertical al medio, a 94 % del ancho
+  y bajo el título. Si la maestra no cubre la vista, se acerca. `catedralPant[4]` es el borde de la catedral en las filas del
+  título (`perfil`) y, menos en el táctil, la luna: el título de siempre se corre a la izquierda sobre el árbol y deja la luna libre
+  (en el teléfono queda al medio, como antes, porque ahí el menú sube).
+- **Lo vivo**: paralaje con el ratón (lejos 0,15, catedral 0,45, cerca 1, unos 5 puntos de escena como mucho) y la cámara que respira;
+  jirones de nube que cruzan el cielo y otros que pasan delante de la luna con su halo; los fuegos de cada parte de la catedral laten
+  cada uno a su ritmo en cuatro escalones de alfa a trama (siempre colores de la paleta); lenguas de fuego de pixel en el techo roto
+  con su humo que se va con el viento; la luz de la puerta en la escalinata y en la niebla; tres bandas de niebla que se corren (la
+  de la loma se enciende con la puerta); brasas de la puerta y del techo, ceniza en dos planos; relámpagos lejanos cada 9 a 18 s
+  entre el árbol y la catedral o a su derecha, con el rayo que muere en la cresta de los montes (`acc.destellos`, `__relampagoYa`);
+  los ahorcados se mecen desde el nudo con el viento en ráfagas (filas corridas a punto entero) con su soga de un punto; las urracas
+  a ratos se mueven y cada tanto una se va volando y vuelve (`__urracaYa`); y el **monje** sube por el camino y la escalinata hasta
+  la puerta en unos 40 s (se achica con la distancia, la vela titila y lo alumbra), entra en la luz y vuelve a salir abajo
+  (`__monjeEn` de 0 a 1 lo pone en un punto). Arriba un velo a trama para el título y a la izquierda para el menú.
+- **Pruebas**: `t1430_portada_ilustrada.cjs <etiqueta> [vistas]` (pc, pc1080, rick 2000 x 920, ancho 2576 x 1188, ipad, movil,
+  vertical, con un héroe guardado; `BANDERAS=__portadaIlustradaVieja` el antes) y `t1430_lamina.py antes ahora` (láminas en
+  `/tmp/requiem-pruebas/portada_ia/montaje/lamina_<vista>.png`); `t1431_portada_video.cjs <etiqueta> <vista> [s] [desde]` (video
+  a 25 por segundo con el reloj de la portada, el ratón que se pasea, una urraca y un relámpago a mano):
+  `/tmp/requiem-pruebas/portada_ia/montaje/portada_ilustrada_{pc1080,rick}.mp4`. Para /prueba `capa_extra.py` copia `ilustrada`.
+- **Costo** (`__portadaMed`, ms de JS del fondo por cuadro, en la nube, antes y ahora): t681 pc 5,18 a 1,11 y teléfono 3,16 a 0,85
+  (el título no cambia, 7,3 y 5,3); t1430 con héroe: 1080 3,2 a 2,3, 2000 x 920 3,0 a 1,9, 2576 x 1188 3,8 a 3,2, iPad 2,7 a 1,7,
+  vertical 2,6 a 1,6. Pegar capas ya armadas sale más barato que pintar la escena de pixel3 cada cuadro.
+- Flojo: en el PC los tres ahorcados quedan detrás del menú y del héroe de Continuar (están así en la ilustración y la catedral
+  manda el encuadre; el velo los apaga pero se leen); en el teléfono acostado la escena mide 313 de alto y el pixel se ve más grueso;
+  a 720 también es de 2 x 2 (640 x 360 de escena); armar cuesta 100 a 400 ms la primera vez (un tirón al entrar y al cambiar de
+  tamaño); el monje es la figura pintada de espaldas que se desliza con un balanceo (sin piernas que se vean, el hábito las tapa); la
+  urraca en vuelo es la de pixel3 oscurecida; los fuegos de las ventanas laten pero no tienen llamas adentro; las máscaras tienen
+  algo de humo pegado a la catedral; nada de esto se miró en un PC con tarjeta ni con la captura de Rick al lado, y no hay sonidos
+  nuevos.
 
 ## Historia y canon (19 nov 2026)
 

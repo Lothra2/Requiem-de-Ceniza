@@ -383,7 +383,8 @@ function marcoArcada(P: DispForja, e: ReturnType<typeof espacio>, clave: string,
   for (let n = 0; n < 12; n++) { const an = (n / 12) * Math.PI * 2 + Math.PI / 12; tl.elipsoide(mx + Math.cos(an) * (Rr + 1), my + Math.sin(an) * (Rr + 1), 1.8, 1.8, 2.2, M.RUINA, 14, 1); }
   for (let y = Math.floor(my - Rv); y <= my + Rv; y++) for (let x = Math.floor(mx - Rv); x <= mx + Rv; x++) { const v = vidrio(x, y); if (v) tl.pon(x, y, v === 2 ? 9 : 6, v === 2 ? M.HIERRO : M.V_ROJO, 'set'); }
   // los arbotantes: un nervio de hierro con espinas de cada casa a la Marca (finos: tapan poco y no son de tocar)
-  for (const s of [-1, 1]) {
+  // (Rick, 20 dic 2026: "quítale esas barras, no suman nada": sin arbotantes; `__arbotantesViejos` los vuelve a poner)
+  if ((window as any).__arbotantesViejos) for (const s of [-1, 1]) {
     // (la arcada baja: de la casa al canto del dintel, casi tendido)
     const x0 = s < 0 ? X(P.orbV[0]) + R + q(12) : X(P.gx) - q(40), yA = Y(P.orbV[1]) - R - q(8);
     const x1 = P.arc2 ? (s < 0 ? rel[0] - q(4) : rel[0] + rel[2] + q(4)) : mx + s * (Rr + q(14)), y1 = P.arc2 ? rel[1] + rel[3] * 0.5 : my - q(6), sube = P.arc2 ? q(7) : q(26);

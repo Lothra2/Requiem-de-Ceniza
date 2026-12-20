@@ -67,7 +67,7 @@ json.dump(capa, open(os.path.join(SALIDA, 'manifiesto.json'), 'w'), separators=(
 print('capa extra:', {k: len(v) for k, v in capa.items()}, f'{peso / 1e6:.1f} MB')
 # las cartas de los viajes entre zonas (portada/carga) rehechas en esta rama: el juego de la prueba las pide en mov/extra/portada
 # (y los retratos de los jefes, el arte de las clases y las láminas del prólogo de la intro: raizDe de ui/portada.ts)
-for sub in ('carga', 'jefes', 'clases', 'intro'):
+for sub in ('carga', 'jefes', 'clases', 'intro', 'pixel2', 'pixel3'):  # (pixel2 y pixel3: la portada de pixel y la AAA)
     if not os.path.isdir(os.path.join(ASSETS, 'portada', sub)): continue
     os.makedirs(os.path.join(SALIDA, 'portada', sub))
     for f in sorted(os.listdir(os.path.join(ASSETS, 'portada', sub))):

@@ -7682,3 +7682,43 @@ y oro. Nada de la partida cambia. **`__monstruoLegibleViejo`** lo apaga.
 del jefe en el teléfono (844 x 390) con y sin el HUD, `npx tsx juego/herramientas/t3911_hud_movil_lab.mts` talla las tres con el `Taller`
 (la arcada, la rueda es el rosetón, dos torres) sobre esas capturas y mide lo tapado, y `t3912_hud_movil_lamina.py` arma las láminas en
 `/tmp/requiem-pruebas/visual5/hud_movil/`. Esperan que Rick elija.
+
+## La portada AAA (dic 2026, rama `b3d-portada`)
+
+Rick (captura de su PC, unos 2000 x 920): "acomoda la catedral del menú intro que se ve cortada a la derecha", "dame un AAA".
+`__portadaAAAViejo` vuelve a todo lo de antes (pixel2, la cámara de antes, el menú en hierro y la silueta del héroe B).
+
+- **La escena nueva** (`portada/pixel3/`, horneada por `juego/hornear/portada_pixel/pixel_aaa.py`, una copia de `pixel.py` que
+  queda para pixel2): 1920 x 1000 (antes 816: más cielo arriba para el vertical y las pantallas bajas), la catedral más chica
+  (`W=440 H=480 X=236 Y=410 ALTO=370`, 402 de alto sin la tierra) con el **canto de luna** (el borde que mira arriba a la izquierda
+  en plata, dos puntos arriba, el lado de la sombra un punto más oscuro), el **camino de piedra** del primer plano que sube del
+  borde de abajo hasta la escalinata (losas en hileras que se juntan, frías a la luna y doradas cerca de la puerta) y otro tramo en
+  la colina, el **árbol de la horca en su capa** (`arbol.png`, el tronco baja 70 puntos para plantar donde caiga), la **luna
+  aparte** (`luna.png`), el gas iluminado de arriba a la izquierda (sin el claro fijo de la luna) y la grieta con la catedral.
+  Los ahorcados se copian de pixel2 (el árbol es el mismo). Hornear (1 min 10 s):
+  `SALIDA=/tmp/requiem-pixel-aaa/ LX=-0.7 LY=0.55 LZ=-0.55 W=440 H=480 X=236 Y=410 ALTO=370 SS=3 npx tsx
+  juego/hornear/portada_pixel/catedral.mts && python3 juego/hornear/portada_pixel/pixel_aaa.py` (`SOLO=caminante` rehace solo
+  el caminante). Para /prueba: copiar la carpeta a `public_prueba/mov/extra/portada/pixel3` (ahora también lo hace `capa_extra.py`).
+- **La cámara encuadra la catedral entera en cualquier proporción** (`dibujarPixel` en `ui/portada_pixel.ts`, `esc.aaa`): la escala
+  es el entero más grande que deja ver 700 x 440 acostado o 380 x 600 parado (920 de pantalla da 2, 1440 da 3, 2160 da 4); la
+  catedral (`catedral.vis`, su caja sin la tierra) va pegada a la derecha con 3,5 % de aire, el pie a 84 % del alto y nunca menos
+  de 5 % de cielo sobre la aguja; en vertical al medio, bajo el título. El árbol se ancla a 7,5 % de la izquierda de la vista
+  (con sus ahorcados y las urracas de la rama; en vertical no va), la luna a la vista (20 % y 15 %; en las angostas entre el
+  título y la aguja). `catedralPant` (exportado) dice dónde quedó en pantalla: el título se corre a la izquierda y se achica si
+  sus torres le quedan debajo (iPad, 4:3) y el héroe junto a Continuar no va si pisaría la catedral.
+- **Lo vivo nuevo**: la luna con su corona y su luz sobre el gas; **relámpagos lejanos** detrás de los montes cada 8 a 17 s (tres
+  golpes de luz en medio segundo, a veces el rayo quebrado de 1 punto, trueno bajo; `acc.destellos`; `__relampagoYa` lo dispara);
+  el contraluz frío detrás de la catedral; la puerta derramada en la escalinata y en la niebla, el **haz del rosetón** que baja a
+  trama hacia el camino; y el **caminante**: el monje de la vela de las películas (`cine_monje`, caminar `e`, 16 cuadros del
+  motor achicados a 40 puntos y llevados a la paleta con el canto de luna; la llama queda viva con su luz) que cruza la loma
+  hacia la catedral en unos 44 s y vuelve a pasar.
+- **El menú** (`menus.ts`, `aaaMenu`): los renglones sin elegir en hueso (antes hierro: en el PC de Rick casi no se leían
+  "Héroes" y "Ver la intro"); la **mancha negra** del centro de la captura de Rick era el héroe del modo B en silueta mientras el
+  3D pinta su equipo (en su PC se quedaba así): ahora no va hasta que está pintado y entra en 0,7 s.
+- **Costo** (`__portadaMed`, ms de JS del fondo por cuadro, en la nube, antes y ahora): t681 pc 3,57 a 3,90 y teléfono 2,59 a
+  3,04; con héroe guardado: 1920 x 1080 2,7 a 3,3, 2576 x 1188 3,5 a 4,0, iPad 2,2 a 2,5, teléfono 2,5 a 2,7. El título no cambia.
+- Láminas (antes arriba): `/tmp/requiem-pruebas/portada_aaa/lamina_{pc,ancho,rick,ipad,movil,vertical}.png`; video de 8 s a 25 por
+  segundo con el reloj de la portada controlado (relámpago y brasa a mano): `portada_aaa_pc.mp4`. Pasaron tsc, t681 (pc y movil) y t500.
+- Flojo: a 1280 x 720 la escala es 1 y la escena se ve más chica (más cielo) que a 1080; en vertical el menú tapa el pie de la
+  catedral; el caminante es chico (40 puntos de escena) y no cambia de tamaño al alejarse; la grieta roja sigue siendo una raya
+  fina; nadie lo miró en un PC de verdad ni con la captura de Rick al lado salvo la vista de 2000 x 920 simulada.

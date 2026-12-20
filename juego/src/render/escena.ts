@@ -418,7 +418,13 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const barra = (hud.jefe ? hud.jefe[1] + hud.jefe[3] : 70) / (tac ? ZM : 1);
     // y de cámara: el jefe con los pies a (barra + alto + 16) como mínimo; el héroe nunca más abajo que H - 170 (H - 112 en el teléfono)
     // (el teléfono en pelea: con la vista abierta a ×1 los 112 del mundo dejaban al héroe detrás del cinturón; son 150 puntos de la interfaz: el aviso alrededor del héroe queda sobre el cinturón)
-    const bajoTac = (window as any).__movilPeleaViejo || Math.min(innerWidth, innerHeight) >= 500 ? 112 : Math.max(112, 150 / ZM);
+    // (la arcada, dic 2026: la Marca va al centro, sobre la reliquia; el héroe queda encima de su bloque, nunca detrás. `__marcaAlto` lo
+    //  pone el HUD táctil: lo que sube el bloque de la Marca desde el borde, en puntos de la interfaz)
+    //  Solo cuando el héroe cae sobre la Marca en la pantalla (la cámara va al medio entre los dos: con el jefe a un lado el héroe queda
+    //  corrido y puede bajar como antes); se funde en 30 puntos para que la cámara no salte)
+    const bajo0 = (window as any).__movilPeleaViejo || Math.min(innerWidth, innerHeight) >= 500 ? 112 : Math.max(112, 150 / ZM), mA = (window as any).__marcaAlto ?? 0;
+    const kMarca = mA > 0 ? Math.max(0, Math.min(1, (((window as any).__marcaAncho ?? 0) / 2 + 40 - Math.abs(((hx - bx) / 2) * ZM)) / 30)) : 0;
+    const bajoTac = Math.max(bajo0, bajo0 + ((mA + 6) / ZM - bajo0) * kMarca);
     const maxJefe = by + c0 - (barra + alto + 16), minHeroe = hy + c0 - (H - (tac ? bajoTac : 170));
     const yMedio = (hy + by) / 2 - H * 0.08;
     const ty = Math.max(minHeroe, Math.min(maxJefe, yMedio));

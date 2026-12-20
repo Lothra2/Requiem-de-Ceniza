@@ -11,6 +11,7 @@ import { ctx, W, H, E, ESCALA, SEGURO, hudForja, hudRoseton } from '../nucleo/li
 import { alternarRegistro } from './registro';
 import { disposicionForja, dibujarBaseForja, pocionForja, type DispForja } from './hud_forja_tactil';
 import { iconoPixel } from './forja_habilidad';
+import { textoPixel } from './letra_pixel';
 import { texto, T, TT, dentro, icono, envolver as envolverT, TITULO, cacheRaster, tooltip } from './comun';
 import { botonForjado } from '../../../src/engine/gotico/hud';
 import { ui, alternar, discoHab, orbeHud, selloNivel, recursoClase, rumboMision, COLOR_POCION, cambiarAgresivo, lineasNivel } from './juego_ui';
@@ -26,7 +27,7 @@ import { pasoPelea, kPelea, kJefe, filaAbierta, abrirFila, esTelefono, movilViej
 
 /** Puntos de pantalla a píxeles del lienzo. */
 const L = (pt: number) => pt / Math.max(0.1, ESCALA);
-const CLAVES = ['filaBtn', 'roseton', 'armasBtn', 'registroBtn', 'reliquia', 'casaVida', 'casaMana', 'cartel', 'orbes', 'rastreo', 'botones', 'mini', 'golpe', 'poder', 'hab1', 'hab2', 'hab3', 'agresivo', 'cinturon', 'xp', 'jefe'];
+const CLAVES = ['filaBtn', 'roseton', 'casaMarca', 'armasBtn', 'registroBtn', 'reliquia', 'casaVida', 'casaMana', 'cartel', 'orbes', 'rastreo', 'botones', 'mini', 'golpe', 'poder', 'hab1', 'hab2', 'hab3', 'agresivo', 'cinturon', 'xp', 'jefe'];
 /** Los objetivos de toque de este cuadro, para la auditoría (cada uno debe medir 44 pt o más). */
 export const toques: { id: string; r: Rect }[] = [];
 let joy: { x0: number; y0: number; activo: boolean; repath: number } | null = null;
@@ -79,7 +80,7 @@ const aclarar = (hex: string, k: number) => { const n = parseInt(hex.slice(1), 1
 const oscurecer = (hex: string, k: number) => { const n = parseInt(hex.slice(1), 16), f = (v: number) => Math.round(v * (1 - k)); return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 /** Cuándo quedó lista cada habilidad (para el destello al terminar la recarga). */
 const listaDesde = new Map<string, number>(), enRecarga = new Set<string>();
-interface Med { furia?: boolean; id?: string; hb?: Habilidad; apagado?: boolean; etiqueta?: string; apretado?: boolean; principal?: boolean; recarga?: number; segundos?: number; falta?: number }
+interface Med { /** (la arcada) el vitral está tallado en el marco: solo va el ícono en su vidrio, de este radio */ vitral?: number; furia?: boolean; id?: string; hb?: Habilidad; apagado?: boolean; etiqueta?: string; apretado?: boolean; principal?: boolean; recarga?: number; segundos?: number; falta?: number }
 /**
  * Un botón de combate como pieza de orfebrería: aro de bronce labrado (muescas, y remaches en el principal), ranura
  * oscura, vidrio engastado del color de la habilidad con su brillo arriba, y el glifo con resplandor. La recarga se lee
@@ -88,6 +89,7 @@ interface Med { furia?: boolean; id?: string; hb?: Habilidad; apagado?: boolean;
  */
 function medallon(cx: number, cy: number, d: number, o: Med = {}) {
   const ahora = performance.now();
+  if (o.vitral) { medallonVitral(cx, cy, d, o.vitral, o, ahora); return; }
   ctx.save();
   if (o.apretado) { ctx.translate(cx, cy); ctx.scale(0.94, 0.94); ctx.translate(-cx, -cy); }
   const r = d / 2, aro = Math.max(4, d * (o.principal ? 0.085 : 0.075)), ri = r - 1 - aro - 1.5;
@@ -159,6 +161,43 @@ function medallon(cx: number, cy: number, d: number, o: Med = {}) {
   }
   ctx.restore();
 }
+/**
+ * (La arcada) El medallón cuando su vitral está tallado en el marco: el ícono a pixel entero recortado en el vidrio (radio `ri`), el
+ * vidrio de color se ve alrededor con su plomo. La recarga oscurece el ícono y corre en sombra por el anillo de vidrio, los segundos
+ * encima; sin maná se tiñe de azul, sin furia de rojo; apretado se enciende; al quedar listo, el destello. Sin poder, una cruz.
+ */
+function medallonVitral(cx: number, cy: number, d: number, ri: number, o: Med, ahora: number) {
+  const r = d / 2, tr = ctx.getTransform(), k = tr.a;
+  ctx.save();
+  if (!o.hb) { ctx.globalAlpha = o.apretado ? 0.95 : 0.6; ctx.strokeStyle = '#e8d8b0'; ctx.lineWidth = Math.max(1.5, d * 0.04); const q = ri * 0.45; ctx.beginPath(); ctx.moveTo(cx - q, cy); ctx.lineTo(cx + q, cy); ctx.moveTo(cx, cy - q); ctx.lineTo(cx, cy + q); ctx.stroke(); ctx.restore(); return; }
+  // el ícono, a puntos enteros del aparato y recortado en el círculo del vidrio
+  { const s = Math.max(8, Math.round(ri * 2 * k)), px = Math.round((cx - ri) * k + tr.e), py = Math.round((cy - ri) * k + tr.f);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.beginPath(); ctx.arc(px + s / 2, py + s / 2, s / 2, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(iconoPixel(o.hb, s, !!o.apagado), px, py);
+    // un canto oscuro de un punto del aparato entre el ícono y el vidrio de color
+    ctx.restore(); }
+  ctx.strokeStyle = 'rgba(8,6,4,0.85)'; ctx.lineWidth = Math.max(1, 1.2 / k * 2); ctx.beginPath(); ctx.arc(cx, cy, ri, 0, Math.PI * 2); ctx.stroke();
+  const rec = Math.max(0, Math.min(1, o.recarga ?? 0)), anillo = r - ri - 2;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, ri, 0, Math.PI * 2); ctx.clip();
+  if (rec > 0) { ctx.fillStyle = 'rgba(4,3,2,0.66)'; ctx.fillRect(cx - ri, cy - ri, ri * 2, ri * 2); }
+  if (o.furia && !rec) { ctx.fillStyle = 'rgba(120,10,6,0.55)'; ctx.fillRect(cx - ri, cy - ri, ri * 2, ri * 2); }
+  if (o.falta) { ctx.fillStyle = 'rgba(6,14,70,0.6)'; ctx.fillRect(cx - ri, cy - ri, ri * 2, ri * 2); }
+  if (o.apretado) { ctx.fillStyle = 'rgba(255,232,180,0.22)'; ctx.fillRect(cx - ri, cy - ri, ri * 2, ri * 2); }
+  ctx.restore();
+  // la recarga en el anillo de vidrio: lo que falta en sombra, desde arriba y en el sentido del reloj
+  if (rec > 0 && anillo > 1) { ctx.strokeStyle = 'rgba(6,4,3,0.8)'; ctx.lineWidth = anillo; ctx.beginPath(); ctx.arc(cx, cy, ri + anillo / 2 + 0.5, -Math.PI / 2 + (1 - rec) * Math.PI * 2, -Math.PI / 2 + Math.PI * 2); ctx.stroke(); }
+  if (o.apretado) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,220,150,0.35)'; ctx.lineWidth = Math.max(2, anillo); ctx.beginPath(); ctx.arc(cx, cy, ri + anillo / 2, 0, Math.PI * 2); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+  ctx.restore();
+  if (rec > 0 && o.segundos !== undefined) textoPixel(o.segundos >= 9.5 ? String(Math.round(o.segundos)) : o.segundos.toFixed(1), cx, cy + L(4), { alin: 'center', escala: 1.1 / ESCALA, color: '#f4e6c0' });
+  else if (o.falta) textoPixel(String(Math.ceil(o.falta)), cx, cy + L(4), { alin: 'center', escala: 1.1 / ESCALA, color: '#a8c0ff' });
+  if (o.id) {
+    if (rec > 0) enRecarga.add(o.id); else if (enRecarga.delete(o.id)) listaDesde.set(o.id, ahora);
+    const e = (ahora - (listaDesde.get(o.id) ?? -1e9)) / 420;
+    if (e < 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,226,160,${(1 - e) * 0.9})`; ctx.lineWidth = 2 + (1 - e) * 3; ctx.beginPath(); ctx.arc(cx, cy, r + e * d * 0.22, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = `rgba(255,236,190,${(1 - e) * 0.35})`; ctx.beginPath(); ctx.arc(cx, cy, ri, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+  }
+}
+/** (La arcada) El nombre en su tablilla tallada, con la letra de pixel en relieve (unos 9 pt de alto: se lee con el teléfono a un brazo). */
+function nombreTablilla(txt: string, cx: number, cy: number) { textoPixel(txt, cx, cy + L(4.5), { alin: 'center', escala: 1.3 / ESCALA, color: '#f0dfb4' }); }
 /** El riel que une el arco de habilidades con Golpe: una banda tenue con dos filos, para que lean como una sola pieza. */
 function rielArco(gx: number, gy: number, radio: number, ancho: number, rG: number) {
   ctx.save(); ctx.lineCap = 'round';
@@ -263,7 +302,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
   if (P.orbV) {
     // el HUD forjado: marco, orbes en sus casas, rosetón y recurso (hud_forja_tactil.ts); la misión arriba a la izquierda
     dibujarBaseForja(j, P as DispForja, t);
-    pistaTactil = rosetonToque(j, P.orbV![0], P.orbV![1] - P.O / 2 - L(22), L(18), t);
+    pistaTactil = rosetonToque(j, (P as DispForja).marca[0], (P as DispForja).marca[1], L(18), t);
     if (!recoge) misionArriba(j);
     // el registro entero: un botón junto a la misión (los mensajes se van solos, pero nada se pierde)
     if (!recoge) { const r = (P as DispForja).registro; boton('registroBtn', r, () => { const x0 = Math.round(r[0] + r[2] / 2 - 9), y0 = Math.round(r[1] + r[3] / 2 - 8); ctx.fillStyle = '#d0aa5c'; for (let q = 0; q < 4; q++) ctx.fillRect(x0, y0 + q * 5, q === 3 ? 11 : 18, 2); }, () => { alternarRegistro(); Sonido.efecto('click'); }, false, false, 'registro'); }
@@ -271,6 +310,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
     if (!sinArmas2() && !recoge) { const r0 = (P as DispForja).registro, vj = (window as any).__movil3Viejo || (window as any).__armasGlifoViejo, r: Rect = [r0[0] + (r0[2] + L(6)) * (vj ? 1 : 2), r0[1], r0[2], r0[3]]; // (tanda 3: iba debajo del botón del libro, que se pinta en el mismo sitio; ahora al lado. `__armasGlifoViejo` lo de antes)
       boton('armasBtn', r, () => glifoArmas(j, r), () => { cambiarArmas(j); }); }
   } else {
+    (window as any).__marcaAlto = 0;
     const [x, y] = P.orbes;
     orbeHud(h.veneno > 0 ? 'veneno' : h.frio > 0 ? 'helado' : 'vida', h.vida / h.vidaMax, x, y, P.O, f);
     orbeHud('mana', h.mana / Math.max(1, h.c.manaMax), x + P.O + P.gap, y, P.O, f);
@@ -309,18 +349,21 @@ export function dibujarHudTactil(j: Juego, t: number) {
     const hbG = hbI.id === 'ataque' && arma ? ({ ...hbI, glifo: arma[0], color: arma[1] } as Habilidad) : hbI;
     const rG = circ(P.gx, P.gy, P.G);
     if (!P.orbV) rielArco(P.gx, P.gy, Math.hypot(P.habs[0][0] - P.gx, P.habs[0][1] - P.gy), P.S * 0.56, P.G / 2);
-    boton('golpe', rG, (ap) => medallon(P.gx, P.gy, P.G, { id: 'golpe', hb: hbG, etiqueta: T('Golpe', 'Hit'), apretado: ap, principal: true }), () => { (ui as any).tactilHab = 'izq'; }, true, true);
+    // (la arcada) los vitrales están tallados en el marco: solo el ícono en su vidrio, y los nombres en sus tablillas
+    const arc = !!P.arc, tb = (P as DispForja).tabla;
+    boton('golpe', rG, (ap) => medallon(P.gx, P.gy, P.G, { id: 'golpe', hb: hbG, etiqueta: arc ? undefined : T('Golpe', 'Hit'), apretado: ap, principal: true, vitral: arc ? P.G * 0.345 : undefined }), () => { (ui as any).tactilHab = 'izq'; }, true, true);
+    if (arc && tb) { nombreTablilla(T('Golpe', 'Hit'), tb.golpe[0], tb.golpe[1]); nombreTablilla(T('Poder', 'Skill'), tb.poder[0], tb.poder[1]); }
     habsArco(j).forEach((id, i) => {
       const [cx, cy] = P.habs[i], r = circ(cx, cy, P.S), clave = i === 0 ? 'poder' : 'hab' + i;
-      if (!id) { boton(clave, r, (ap) => medallon(cx, cy, P.S, { apretado: ap }), () => alternar('habs', 'der'), true, true); return; }
+      if (!id) { boton(clave, r, (ap) => medallon(cx, cy, P.S, { apretado: ap, vitral: arc ? P.S * 0.36 : undefined }), () => alternar('habs', 'der'), true, true); return; }
       const hb = habilidadDe(id), n = hb.id === 'ataque' ? 1 : nivelHab(d, hb.id, h.c), costo = hb.id === 'ataque' ? 0 : costoMana(j, hb);
       const rc = h.recargas[hb.id] ?? 0;
-      boton(clave, r, (ap) => medallon(cx, cy, P.S, { id: clave + hb.id, hb, apagado: n <= 0, etiqueta: i === 0 ? T('Poder', 'Skill') : undefined, apretado: ap, recarga: rc > 0 ? rc / (hb.recarga ?? 1) : 0, segundos: rc, falta: rc <= 0 && h.mana < costo ? costo : 0, furia: !!(hb as any).furia && h.furia < (hb as any).furia }),
+      boton(clave, r, (ap) => medallon(cx, cy, P.S, { id: clave + hb.id, hb, apagado: n <= 0, etiqueta: i === 0 && !arc ? T('Poder', 'Skill') : undefined, vitral: arc ? P.S * 0.36 : undefined, apretado: ap, recarga: rc > 0 ? rc / (hb.recarga ?? 1) : 0, segundos: rc, falta: rc <= 0 && h.mana < costo ? costo : 0, furia: !!(hb as any).furia && h.furia < (hb as any).furia }),
         () => { if (i === 0) (ui as any).tactilHab = 'der'; else (ui as any).tactilHabId = id; }, true, true);
     });
     // agresivo o calmo: el mismo medallón, espada sobre rojo si ataca solo, escudo sobre acero si espera tu orden
     const ag = !!(d as any).agresivo, r = P.agresivo;
-    boton('agresivo', r, (ap) => medallon(r[0] + r[2] / 2, r[1] + r[3] / 2, r[2], { hb: { color: ag ? '#a02818' : '#3c4654', glifo: ag ? 'espada' : 'escudo' } as Habilidad, etiqueta: ag ? T('Agresivo', 'Aggressive') : T('Calmo', 'Calm'), apretado: ap }), () => cambiarAgresivo(j), true, true);
+    boton('agresivo', r, (ap) => medallon(r[0] + r[2] / 2, r[1] + r[3] / 2, r[2], { hb: { color: ag ? '#a02818' : '#3c4654', glifo: ag ? 'espada' : 'escudo' } as Habilidad, etiqueta: arc ? undefined : ag ? T('Agresivo', 'Aggressive') : T('Calmo', 'Calm'), vitral: arc ? r[2] * 0.36 : undefined, apretado: ap }), () => cambiarAgresivo(j), true, true);
   }
 
   // ---------------- abajo al centro: cinturón y experiencia
@@ -444,6 +487,9 @@ function rosetonToque(j: Juego, cx: number, cy: number, rr: number, t: number): 
     ctx.globalAlpha = a; ctx.fillStyle = '#ff9040'; ctx.beginPath(); ctx.moveTo(bx, by - q); ctx.lineTo(bx + q, by); ctx.lineTo(bx, by + q); ctx.lineTo(bx - q, by); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffe0a0'; ctx.fillRect(bx - 1, by - 1, 2, 2); ctx.restore();
   }
   if (performance.now() - pistaT >= 5000) return null;
+  // (la arcada: la Marca está al centro, debajo del héroe; la pista va a su izquierda, sobre el arbotante, y no tapa la pelea)
+  const P = disposicion();
+  if (P.arc) return () => tooltip(lineasNivel(d), cx - L(170), cy + r * 0.6);
   return () => tooltip(lineasNivel(d), cx, cy - r);
 }
 (window as any).__pistaTactil = () => performance.now() - pistaT < 5000;

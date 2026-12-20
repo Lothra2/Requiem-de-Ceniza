@@ -113,6 +113,8 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Lo leve del B** (rama `b3d-visual5`, 20 dic 2026): los monstruos que se pierden en su piso en los actos 4 y 7 llevan contorno de dos
   tonos y sombra a sus pies; y tres propuestas del HUD Rosetón en el teléfono (solo láminas, nada en el juego). Ver "Lo leve del B (tras la
   revisión de Fable)". Las propuestas esperan que Rick elija.
+- **La arcada, HUD del teléfono** (rama `b3d-hudmovil`, dic 2026): la propuesta 1 que eligió Rick, hecha HUD vivo en el teléfono y el iPad
+  con el Rosetón. Ver "La arcada, HUD del teléfono (dic 2026)". Espera que Rick la pruebe en su iPhone.
 - **HUD Rosetón** (rama `b3d-hud3`, 18 dic 2026): el HUD nuevo de por omisión, la arcada en ruinas del concepto que eligió Rick
   (rosetón con la Marca, vitrales, arbotantes, gárgola y doliente). Opciones, HUD vuelve al Forjado o al Clásico. Ver "HUD
   Rosetón (tercera vuelta)". Espera que Rick lo mire.
@@ -7786,3 +7788,60 @@ Rick (captura de su PC, unos 2000 x 920): "acomoda la catedral del menú intro q
 - Flojo: a 1280 x 720 la escala es 1 y la escena se ve más chica (más cielo) que a 1080; en vertical el menú tapa el pie de la
   catedral; el caminante es chico (40 puntos de escena) y no cambia de tamaño al alejarse; la grieta roja sigue siendo una raya
   fina; nadie lo miró en un PC de verdad ni con la captura de Rick al lado salvo la vista de 2000 x 920 simulada.
+
+## La arcada, HUD del teléfono (dic 2026)
+
+Rick eligió la propuesta 1 de las tres del teléfono ("Lo leve del B", t3911): **La arcada**. Ahora es el HUD táctil cuando el panel es el
+Rosetón (el de por omisión), en el teléfono y también en el iPad (encaja: la misma geometría en puntos, más grande). Forjado y Clásico
+no cambian. **`__arcadaMovilVieja`** vuelve al Rosetón táctil de antes. Nada de la partida cambia.
+
+- **Dónde**: `ui/hud_forja_tactil.ts` (`arcada()`, la disposición suma `marca`, `casaMarca`, `tabla` y `arc`; `marcoArcada` talla el marco
+  con el `Taller`, más `lanceta`, `medallonVitral` y `ruedaChica`), `ui/hud_tactil.ts` (`medallonVitral` de dibujo: el ícono en su vidrio
+  tallado; `nombreTablilla`; la pista del rosetón al costado), `render/escena.ts` y `nucleo/lienzo.ts` (la cámara del jefe y `zoomGigante`
+  leen `__marcaAlto`).
+- **Lo tallado** (una vez por tamaño, como antes): la cornisa baja de punta a punta; las casas de los orbes con su remate en punta abierto
+  (el mundo se ve por dentro del arco), pilares rotos, aro de hierro y púas; la gárgola encaramada a la casa de la vida y la doliente sobre
+  la del maná (su vela se dibuja viva: es el maná, como en el iPad del Rosetón); la Marca **al centro**, sobre la reliquia, en una rueda de
+  vidrio de brasa entre dos pilares de punta rota sobre su bloque de sillares; el cinturón en cuatro lancetas de vitral (verde, ámbar,
+  morado, azul) en su bandeja; los arbotantes de hierro con espinas de cada casa a la Marca; Golpe en un rosetón chico de brasa y Poder,
+  los atajos y el interruptor en medallones de vitral con plomo; las tablillas de Golpe y Poder; la canaleta de la experiencia sobre la
+  cornisa; musgo y mellas. Los vitrales van encendidos (`vidrioVivo`).
+- **Lo vivo** es lo de siempre (`dibujarBaseForja`): orbes, grietas y vidrio rajado con poca vida, estados en el aro, el trago, la racha
+  de sangre por la piedra (corre también por los arbotantes), la ceniza del jefe, la reliquia de la clase (la cazadora con sus cifras
+  grandes), el panel que se apaga al morir y la Marca que no, la vela de la doliente que se consume y humea, los ojos de la gárgola. La
+  Marca (su vidrio con la cruz de brasa, el sello del nivel y sus chispas) late igual, ahora al centro. Los medallones con el vitral
+  tallado solo pintan el ícono recortado en el vidrio y encima la recarga (el ícono a oscuras y la sombra que corre por el anillo de
+  vidrio), los segundos, sin maná en azul, sin furia en rojo, apretado y el destello de listo; sin poder, una cruz. Los nombres Golpe y
+  Poder van en sus tablillas con la letra de pixel (unos 9 pt de alto; antes 7 a 9 px de Cinzel en una plaquita). El interruptor no
+  lleva nombre (el glifo lo dice). El cambio de armas, el registro, el libro, la fila recogida, el minimapa, el modo jefe y el dintel
+  ancho no se tocaron.
+- **La Marca y el héroe**: el bloque de la Marca sube hasta unos 170 pt del borde. En pelea común el héroe queda encima (pies al 51 %,
+  como en la tanda 1). En la cámara del jefe el héroe bajaba a 150 puntos de la interfaz del borde y quedaba detrás de la Marca: ahora
+  baja hasta el bloque de la Marca y no más (`__marcaAlto`, lo que sube el bloque en puntos de la interfaz, más 6) cuando en la pantalla
+  cae sobre ella (la cámara va al medio entre los dos: con el jefe a un lado el héroe queda corrido y baja como antes; se funde en 30
+  puntos con `__marcaAncho`, sin saltos), y `zoomGigante` lo cuenta para Aun-Saar (va a ×0,55, antes ×0,62). t3801 (lo alto del jefe en
+  la pantalla de 390, el dintel llega a unos 45), antes y ahora: Aun-Saar 67 a 40, la Madre 120 a 127 → 108 a 114: el jefe sube un poco
+  y entra entero (`/tmp/requiem-pruebas/hudmovil/lamina_jefes_grandes.png`, antes a la izquierda). El bloque no deja caminar un toque (`hud.casaMarca`). La pista del nivel (tocar la Marca) sale a su izquierda,
+  sobre el arbotante, y no encima del héroe.
+- **Lo tapado** (t3910 con `SIN_PISTA=1` y la cuenta de t3911: lo que difiere del mundo sin HUD y no se movió solo; la pelea común en el
+  Páramo y la Abadesa, 844 x 390): pelea antes 17,1 % y ahora 15,9 a 16,7 % en dos corridas (de y 150 para abajo 16,0 y 14,7 a 15,4); con el jefe 39,2 a 18,3 a 18,9 %
+  (la cuenta del antes con jefe infla: el dintel y la sala se mueven; visual5 midió 36). Toques: t950 movil e ipad, 19 toques, ninguno
+  de menos de 44 pt ni cruzado.
+- **Costo** (t956 movil, la fase interfaz, dos tandas alternadas, antes y ahora): quieto 0,56 a 0,76 y 0,53 a 0,70 ms antes, 0,59 a 0,70
+  y 0,47 a 0,56 ahora; con todo latiendo 0,75 a 1,43 antes (una tanda llegó a 15 ms, el salto conocido de t956 en el teléfono) y 0,68 a
+  1,00 ahora. No sube. El marco se hornea una vez por tamaño (unos 50 a 90 ms, como el lab).
+- **Pruebas**: tsc; t950 movil, ipad y pc; t955 movil (estados y recursos de las 8 clases, 0 errores); t2100 movil (todo ok, ningún toque
+  chico); t3811 (todo ok); t1102 movil (32 y 7 toques de 44 pt o más); t500; t440; t450; t3570 movil (PASA). Nuevas:
+  `t3913_arcada_video.cjs <etiqueta> [segundos]` (10 s de pelea a 25 por segundo con el reloj controlado, toca Poder cada 2 s, la vida
+  baja; mp4 en `/tmp/requiem-pruebas/hudmovil/video/`) y `python3 juego/herramientas/t3914_arcada_lamina.py` (antes a la izquierda y ahora
+  a la derecha: pelea, jefe, vida baja, sin maná, pueblo, el registro abierto, muerto y la ceniza del jefe, en
+  `/tmp/requiem-pruebas/hudmovil/lamina_<escena>.png`). t3910 acepta `DIR=` y `SIN_PISTA=1`.
+- **Flojo, dicho**:
+  - Nada se tocó en un iPhone de verdad: Chromium con toques por CDP en la nube sin tarjeta.
+  - En la pelea con un jefe, con el héroe bajo el jefe en la pantalla, el héroe queda hasta unos 55 pt más alto que antes (encima del
+    bloque de la Marca): al jefe le queda menos alto arriba y la pelea con Aun-Saar se ve más de lejos (×0,55: el héroe mide unos 27 pt).
+  - La Marca al centro tapa lo que pisa justo al sur del héroe en la pantalla (unos 70 x 75 pt), donde antes no había HUD.
+  - La gárgola y la doliente son chicas en el teléfono (como en la maqueta): de cerca se leen, a un brazo casi solo de silueta.
+  - Con el panel a pantalla entera del teléfono (bolsa, tienda, baúl) el HUD no se dibuja, como antes: la lámina del panel es con el
+    registro abierto.
+

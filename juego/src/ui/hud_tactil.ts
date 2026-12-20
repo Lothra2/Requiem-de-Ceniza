@@ -370,7 +370,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
   {
     const tipos = tiposCinturon(d);
     for (let i = 0; i < 4; i++) {
-      const r: Rect = [P.cinturon[0] + i * (P.P + P.gap), P.cinturon[1], P.P, P.P], o = d.cinturon[i];
+      const r: Rect = (P as DispForja).celdas?.[i] ?? [P.cinturon[0] + i * (P.P + P.gap), P.cinturon[1], P.P, P.P], o = d.cinturon[i];
       if (P.orbV) { boton('poc' + i, r, (ap) => pocionForja(j, i, r, ap), () => { if (o) usarPocion(j, i); else Sonido.efecto('negado'); }, false, true); delete hud['poc' + i]; continue; }
       boton('poc' + i, r, () => {
         if (o) { icono(o, r[0] + L(4), r[1] + L(4), r[2] - L(8), r[3] - L(8)); texto('×' + cant(o), r[0] + r[2] - L(4), r[1] + r[3] - L(5), { alin: 'right', tam: Math.round(L(10)), color: '#e8dcc0' }); }

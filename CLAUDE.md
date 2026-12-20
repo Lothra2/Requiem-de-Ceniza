@@ -114,7 +114,8 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   tonos y sombra a sus pies; y tres propuestas del HUD Rosetón en el teléfono (solo láminas, nada en el juego). Ver "Lo leve del B (tras la
   revisión de Fable)". Las propuestas esperan que Rick elija.
 - **La arcada, HUD del teléfono** (rama `b3d-hudmovil`, dic 2026): la propuesta 1 que eligió Rick, hecha HUD vivo en el teléfono y el iPad
-  con el Rosetón. Ver "La arcada, HUD del teléfono (dic 2026)". Espera que Rick la pruebe en su iPhone.
+  con el Rosetón. Ver "La arcada, HUD del teléfono (dic 2026)". La arcada baja (rama `b3d-arcada2`, 20 dic): todo el centro en una fila
+  de unos 92 pt. Espera que Rick la pruebe en su iPhone.
 - **HUD Rosetón** (rama `b3d-hud3`, 18 dic 2026): el HUD nuevo de por omisión, la arcada en ruinas del concepto que eligió Rick
   (rosetón con la Marca, vitrales, arbotantes, gárgola y doliente). Opciones, HUD vuelve al Forjado o al Clásico. Ver "HUD
   Rosetón (tercera vuelta)". Espera que Rick lo mire.
@@ -7844,4 +7845,23 @@ no cambian. **`__arcadaMovilVieja`** vuelve al Rosetón táctil de antes. Nada d
   - La gárgola y la doliente son chicas en el teléfono (como en la maqueta): de cerca se leen, a un brazo casi solo de silueta.
   - Con el panel a pantalla entera del teléfono (bolsa, tienda, baúl) el HUD no se dibuja, como antes: la lámina del panel es con el
     registro abierto.
+- **La arcada baja** (rama `b3d-arcada2`, 20 dic 2026; Rick con su iPhone acostado: "una barra forjada que queda tapando mucho la
+  pantalla"). La Marca, la caja negra de la reliquia y los vitrales iban apilados al centro y subían unos 187 pt del borde (la medida es
+  en pt, igual en todos los teléfonos: en 390 de alto era el 48 %, en 430 el 43 %), justo debajo del héroe. Ahora va todo en **una fila
+  baja**: dos vitrales, la Marca (la misma rueda, sin los pilares altos: dos pilastras bajas) y otros dos (`celdas` en la disposición,
+  el cinturón partido en dos pares; `hud_tactil.ts` y `__celdasCinturon` las usan), y encima un **dintel de piedra** con moldura y
+  remaches donde va la reliquia de la clase, sin caja negra (sigue al doble en el teléfono; su toque crece hacia arriba hasta 44 pt,
+  `reliquiaToque`). Los vitrales arrancan la punta más abajo (`lanceta(..., arranque)`) y los arbotantes llegan casi tendidos al canto
+  del dintel. El bloque del centro mide unos 92 pt en todos los teléfonos (`__marcaAlto` 118 de la interfaz: antes 240), más bajo que
+  las casas de los orbes (unos 145 pt): 21 a 24 % del alto con el área segura del iPhone (21 pt abajo). La cámara del jefe lo lee
+  sola. **`__arcada2Vieja`** vuelve a la arcada de antes. `__seguro = {l, r, t, b}` (lienzo.ts, solo pruebas) hace de cuenta que el
+  aparato tiene esa área segura (el iPhone acostado: 59, 59, 0, 21); Chromium no la emula.
+  - Medida: `t3915_arcada_tamanos.cjs <etiqueta> [i932,i852,i844,i896,i926,ipad]` (con y sin HUD en el mismo cuadro, el área segura del
+    iPhone emulada) en `/tmp/requiem-pruebas/hudmovil2/<etiqueta>/`; láminas `lamina_<aparato>.png` (antes a la izquierda),
+    `lamina_rick.png` (su captura contra 932 x 430 ahora) y `zoom_centro_i932_{antes,ahora}.png`.
+  - **Las pruebas del teléfono tienen que correr también en 932 x 430 y 852 x 393 a 3x** (los iPhone grandes, con su área segura): con
+    844 x 390 sin área segura no se vio lo que vio Rick.
+  - Pasaron tsc, t950 movil e ipad (19 toques, ninguno chico; t950 toca las casillas por `__celdasCinturon`), t955 movil, t2100 movil
+    (todo ok), t3811, t1102 movil, t500, t440 y t3570 movil. Flojo: las gemas de la arcanista y los signos de la cazadora asoman un
+    punto por arriba del dintel (la pieza es más alta que el dintel en el teléfono); nada se miró en un iPhone de verdad.
 

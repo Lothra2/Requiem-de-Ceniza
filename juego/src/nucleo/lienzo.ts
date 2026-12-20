@@ -36,6 +36,8 @@ function leerSeguro() {
     if (!divSeguro) { divSeguro = document.createElement('div'); divSeguro.style.cssText = 'position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(divSeguro); }
     const c = getComputedStyle(divSeguro);
     SEGURO.l = parseFloat(c.paddingLeft) || 0; SEGURO.r = parseFloat(c.paddingRight) || 0; SEGURO.t = parseFloat(c.paddingTop) || 0; SEGURO.b = parseFloat(c.paddingBottom) || 0;
+    // (pruebas: `__seguro = {l, r, t, b}` hace de cuenta que el aparato tiene esa área segura: el iPhone acostado trae 59 a los lados y 21 abajo)
+    const sf = (window as unknown as { __seguro?: Partial<typeof SEGURO> }).__seguro; if (sf) Object.assign(SEGURO, sf);
   } catch { /* nada */ }
 }
 /**

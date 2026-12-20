@@ -63,8 +63,27 @@ export function disposicionForja(m: { l: number; r: number; t: number; b: number
   // el bloque de la Marca (sus pilares y su rueda): no camina un toque ahí, y la cámara del jefe deja al héroe encima
   // las tablillas de los nombres de Golpe y Poder (talladas en la arcada, la letra de pixel encima)
   const tabla: { golpe: [number, number]; poder: [number, number]; w: number; h: number } | null = arc ? { golpe: [gx, gy + G / 2 - L(5)], poder: [habs[0][0], habs[0][1] + S / 2 - L(1)], w: L(46), h: L(13) } : null;
-  const casaMarca: Rect | null = arc ? [marca[0] - Rr - L(16), marca[1] - Rr - L(9), 2 * Rr + L(32), reliquia[1] - (marca[1] - Rr - L(9))] : null;
-  return { m, O, B, gap, marca, casaMarca, arc, tabla, orbes, rastreo, botones, mini, R, G, S, A, gx, gy, habs, agresivo, P, cinturon, xp, orbV, orbM, rA, ang, casaV, casaM, tel, registro, reliquia };
+  let casaMarca: Rect | null = arc ? [marca[0] - Rr - L(16), marca[1] - Rr - L(9), 2 * Rr + L(32), reliquia[1] - (marca[1] - Rr - L(9))] : null;
+  // las cuatro casillas del cinturón (de corrido; la arcada baja las parte en dos pares con la Marca en medio)
+  let celdas: Rect[] = [0, 1, 2, 3].map((i) => [cinturon[0] + i * (P + gap), cinturon[1], P, P] as Rect);
+  // (la arcada baja, dic 2026: Rick, con su iPhone acostado, "una barra forjada que queda tapando mucho la pantalla". La Marca, la caja
+  //  de la reliquia y los vitrales iban apilados y subían unos 190 pt, justo debajo del héroe. Ahora todo va en una sola fila baja: dos
+  //  vitrales, la Marca y otros dos, y encima un dintel de piedra (sin caja negra) con la reliquia de la clase. `__arcada2Vieja` lo de antes)
+  const arc2 = arc && !(window as any).__arcada2Vieja;
+  let reliquiaToque: Rect = reliquia;
+  if (arc2) {
+    const Pc = L(tel ? 44 : 50), slot = 2 * Rr + L(tel ? 12 : 16), rowW = Pc * 4 + gap * 2 + slot, x0 = W / 2 - rowW / 2;
+    const yC = H - mb - L(tel ? 5 : 10) - Pc, xs = [x0, x0 + Pc + gap, x0 + 2 * Pc + gap + slot, x0 + 3 * Pc + 2 * gap + slot];
+    celdas = xs.map((x) => [x, yC, Pc, Pc] as Rect);
+    cinturon[0] = x0; cinturon[1] = yC; cinturon[2] = rowW; cinturon[3] = Pc;
+    const relH = L(tel ? 18 : 24);
+    reliquia[0] = x0 + L(4); reliquia[1] = yC - L(tel ? 1 : 3) - relH; reliquia[2] = rowW - L(8); reliquia[3] = relH;
+    marca[0] = W / 2; marca[1] = yC + Pc / 2 - L(1); marca[2] = Rr;
+    // el toque de la reliquia: el dintel crece hacia arriba hasta 44 pt (en el dedo, la pieza es más baja que un dedo)
+    const tq = Math.max(relH, L(44)); reliquiaToque = [reliquia[0], reliquia[1] + relH - tq, reliquia[2], tq];
+    casaMarca = [x0 - L(8), reliquia[1] - L(3), rowW + L(16), H - (reliquia[1] - L(3))];
+  }
+  return { m, O, B, gap, marca, casaMarca, arc, arc2, celdas, reliquiaToque, tabla, orbes, rastreo, botones, mini, R, G, S, A, gx, gy, habs, agresivo, P, cinturon, xp, orbV, orbM, rA, ang, casaV, casaM, tel, registro, reliquia };
 }
 export type DispForja = ReturnType<typeof disposicionForja>;
 
@@ -72,7 +91,7 @@ export type DispForja = ReturnType<typeof disposicionForja>;
 let marco: { clave: string; cv: HTMLCanvasElement; y0: number; mat: Uint8Array; w: number; h: number; fisV: [number, number, number][]; apagado: HTMLCanvasElement | null; rel: [number, number, number, number]; ros: { cv: HTMLCanvasElement; x: number; y: number } | null; vela: [number, number, number] | null; ojos: [number, number][] } | null = null;
 function marcoDe(P: DispForja): typeof marco {
   const e = espacio(), k = RES / e.D, A = (v: number) => v * k;
-  const ros = hudRoseton(), clave = `${e.Wa}x${e.Ha}:${Math.round(P.O)}:${Math.round(P.rA)}:${Math.round(P.cinturon[0])}${ros ? 'r' : ''}${P.arc ? 'a' : ''}`;
+  const ros = hudRoseton(), clave = `${e.Wa}x${e.Ha}:${Math.round(P.O)}:${Math.round(P.rA)}:${Math.round(P.cinturon[0])}${ros ? 'r' : ''}${P.arc ? 'a' : ''}${P.arc2 ? 'b' : ''}`;
   if (marco && marco.clave === clave) return marco;
   (window as any).__hudTactilHornea = ((window as any).__hudTactilHornea ?? 0) + 1; // (cuántas veces se horneó el marco táctil: para las pruebas)
   const topLog = P.arc ? Math.min(P.orbV[1] - P.O / 2 - L(96), P.orbM[1] - P.rA - P.S / 2 - L(8), P.marca[1] - P.marca[2] - L(20))
@@ -186,10 +205,10 @@ export function dibujarBaseForja(j: Juego, P: DispForja, t: number) {
   textoPixel(`${Math.ceil(h.vida)}`, P.orbV[0], P.orbV[1] + P.O * 0.36, { ...gr, color: '#ffd0c0' });
   textoPixel(`${Math.floor(h.mana)}`, P.orbM[0], P.orbM[1] + P.O * 0.36, { ...gr, color: '#d0dcff' });
   marca();
-  hud.orbes = P.orbes; hud.casaVida = P.casaV; hud.casaMana = P.casaM; hud.reliquia = P.reliquia;
+  hud.orbes = P.orbes; hud.casaVida = P.casaV; hud.casaMana = P.casaM; hud.reliquia = P.reliquiaToque; (window as any).__celdasCinturon = P.celdas;
   if (P.casaMarca) { hud.casaMarca = P.casaMarca; (window as any).__marcaAlto = H - P.casaMarca[1]; (window as any).__marcaAncho = P.casaMarca[2]; if (dentroR(P.casaMarca)) ui.sobreUI = true; } else (window as any).__marcaAlto = 0;
   // tocar la reliquia dice qué es (en el dedo no hay ratón que pase por encima)
-  if (dentroR(P.reliquia)) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; const ay = ayudaReliquia(d.clase, true); if (ay && t - tAyuda > 3) { tAyuda = t; msg(j, ay, '#e0d0a0'); } } }
+  if (dentroR(P.reliquiaToque)) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; const ay = ayudaReliquia(d.clase, true); if (ay && t - tAyuda > 3) { tAyuda = t; msg(j, ay, '#e0d0a0'); } } }
   // las casas no son del mundo: un toque ahí no camina
   if (dentroR(P.casaV) || dentroR(P.casaM)) ui.sobreUI = true;
 }
@@ -333,14 +352,31 @@ function marcoArcada(P: DispForja, e: ReturnType<typeof espacio>, clave: string,
   }
   // la reliquia y el cinturón: la bandeja de piedra y cuatro lancetas de vitral
   const rel: [number, number, number, number] = [Math.round(X(P.reliquia[0])), Math.round(Y(P.reliquia[1])), Math.round(A(P.reliquia[2])), Math.round(A(P.reliquia[3]))];
-  { const [rx, ry, rw, rh] = rel; tl.caja(rx - q(6), ry - q(4), rw + q(12), rh + q(8), M.RUINA, 2, 3, { alto: 3 }); tl.caja(rx - 2, ry - 1, rw + 4, rh + 2, M.HUECO, 5, 1, { hundido: true, alto: 3, modo: 'set' }); }
   const VIDS = [M.V_VERDE, M.V_AMBAR, M.V_MORADO, M.V_AZUL];
+  if (P.arc2) {
+    // (la arcada baja) una sola fila: la bandeja de piedra con dos vitrales, la Marca y otros dos, y encima el dintel de la reliquia (piedra,
+    //  con una moldura y una ranura apenas hundida: la pieza de la clase va sobre la piedra, no en una caja negra)
+    const [cx0, cy0, cw] = P.cinturon, x = X(cx0), y = Y(cy0), Pp = A(P.celdas[0]![2]);
+    const [rx, ry, rw, rh] = rel;
+    tl.caja(x - q(8), ry - q(2), A(cw) + q(16), B - ry + q(2), M.RUINA, 1, 3, { alto: 3 });
+    tl.sillares(Math.round(x - q(8)), Math.round(y - q(1)), Math.round(A(cw) + q(16)), Math.round(B - y + q(1)), Math.max(5, Math.round(q(7))), Math.round(q(22)), 9);
+    tl.caja(rx - q(2), ry, rw + q(4), rh, M.RUINA, 4, 2, { alto: 4, modo: 'set' });
+    tl.caja(rx - q(2), ry + rh - 2, rw + q(4), 2, M.HIERRO, 6, 1, { alto: 1.5, modo: 'set' });
+    tl.caja(rx + q(3), ry + q(3), rw - q(6), rh - q(6), M.RUINA, 3, 1, { hundido: true, alto: 1.5, modo: 'set' });
+    for (const [qx, qy] of [[rx + 2, ry + rh / 2], [rx + rw - 3, ry + rh / 2]]) tl.elipsoide(qx + 0.5, qy, 1.6, 1.6, 2, M.HIERRO, 9, 0);
+    P.celdas.forEach((c, i) => lanceta(tl, X(c[0]) + Pp / 2, Y(c[1]) + Pp / 2, Pp - q(6), Pp - q(6), VIDS[i]!, vivos, Math.max(2, Math.round(q(2))), 1.0));
+    // la Marca entre los dos pares: su asiento de sillares y dos pilastras bajas que no pasan del dintel
+    tl.caja(mx - Rr - q(5), my - Rr * 0.4, 2 * Rr + q(10), B - (my - Rr * 0.4), M.RUINA, 2, 3, { alto: 4 });
+    for (const s of [-1, 1]) { const px = mx + s * (Rr + q(3)); tl.caja(px - q(2.5), ry + rh, q(5), B - ry - rh, M.RUINA, 3, 2, { alto: 3 }); }
+  } else {
+  { const [rx, ry, rw, rh] = rel; tl.caja(rx - q(6), ry - q(4), rw + q(12), rh + q(8), M.RUINA, 2, 3, { alto: 3 }); tl.caja(rx - 2, ry - 1, rw + 4, rh + 2, M.HUECO, 5, 1, { hundido: true, alto: 3, modo: 'set' }); }
   { const [cx0, cy0, cw] = P.cinturon, x = X(cx0), y = Y(cy0), Pp = A(P.P), g = A(P.gap);
     tl.caja(x - q(10), y - q(8), A(cw) + q(20), B - y + q(8), M.RUINA, 1, 3, { alto: 3 });
     for (let i = 0; i < 4; i++) lanceta(tl, x + i * (Pp + g) + Pp / 2, y + Pp / 2, Pp - q(6), Pp - q(6), VIDS[i]!, vivos, Math.max(2, Math.round(q(2)))); }
   // la Marca al centro: el bloque de sillares, los dos pilares de punta rota y la rueda de vidrio de brasa
   { tl.caja(mx - Rr - q(14), my - q(6), 2 * Rr + q(28), rel[1] - (my - q(6)), M.RUINA, 2, 3, { alto: 3 }); tl.sillares(Math.round(mx - Rr - q(14)), Math.round(my - q(6)), Math.round(2 * Rr + q(28)), Math.round(rel[1] - my + q(6)), Math.max(5, Math.round(q(7))), Math.round(q(16)), 7);
     for (const s of [-1, 1]) { const px = mx + s * (Rr + q(10)); tl.caja(px - q(4), my - Rr - q(2), q(8), rel[1] - (my - Rr - q(2)), M.RUINA, 3, 2, { alto: 3 }); tl.capsula(px, my - Rr - q(2), px + s * q(2), my - Rr - q(9), q(2.8), 0.6, M.RUINA, 5, 1); } }
+  }
   const vidrio = (x: number, y: number) => { const d = Math.hypot(x + 0.5 - mx, y + 0.5 - my); if (d > Rv) return 0; const an = Math.atan2(y + 0.5 - my, x + 0.5 - mx), fr = ((an / (Math.PI * 2)) * 8 + 8.5) % 1;
     return Math.abs(fr - 0.5) * d * 0.78 < 0.55 || d > Rv - 1.1 ? 2 : 1; };
   tl.anillo(mx, my, Rv - 1, Rr + 1, M.RUINA, 12, 5); tl.anillo(mx, my, Rr - 3, Rr - 1.5, M.RUINA, 15, 1.2);
@@ -348,8 +384,10 @@ function marcoArcada(P: DispForja, e: ReturnType<typeof espacio>, clave: string,
   for (let y = Math.floor(my - Rv); y <= my + Rv; y++) for (let x = Math.floor(mx - Rv); x <= mx + Rv; x++) { const v = vidrio(x, y); if (v) tl.pon(x, y, v === 2 ? 9 : 6, v === 2 ? M.HIERRO : M.V_ROJO, 'set'); }
   // los arbotantes: un nervio de hierro con espinas de cada casa a la Marca (finos: tapan poco y no son de tocar)
   for (const s of [-1, 1]) {
-    const x0 = s < 0 ? X(P.orbV[0]) + R + q(12) : X(P.gx) - q(40), yA = Y(P.orbV[1]) - R - q(8), x1 = mx + s * (Rr + q(14)), y1 = my - q(6);
-    const pts: [number, number][] = []; for (let n = 0; n <= 30; n++) { const u = n / 30; pts.push([x0 + (x1 - x0) * u, yA + (y1 - yA) * u - Math.sin(u * Math.PI) * q(26)]); }
+    // (la arcada baja: de la casa al canto del dintel, casi tendido)
+    const x0 = s < 0 ? X(P.orbV[0]) + R + q(12) : X(P.gx) - q(40), yA = Y(P.orbV[1]) - R - q(8);
+    const x1 = P.arc2 ? (s < 0 ? rel[0] - q(4) : rel[0] + rel[2] + q(4)) : mx + s * (Rr + q(14)), y1 = P.arc2 ? rel[1] + rel[3] * 0.5 : my - q(6), sube = P.arc2 ? q(7) : q(26);
+    const pts: [number, number][] = []; for (let n = 0; n <= 30; n++) { const u = n / 30; pts.push([x0 + (x1 - x0) * u, yA + (y1 - yA) * u - Math.sin(u * Math.PI) * sube]); }
     for (let n = 0; n < pts.length - 1; n++) tl.capsula(pts[n]![0], pts[n]![1], pts[n + 1]![0], pts[n + 1]![1], q(2.2), q(2.2), M.HIERRO, 6, 1.4);
     for (let n = 3; n < pts.length - 2; n += 4) tl.capsula(pts[n]![0], pts[n]![1], pts[n]![0] + 1, pts[n]![1] - q(5), q(1.2), 0.3, M.HIERRO, 7, 1);
   }
@@ -386,8 +424,9 @@ function marcoArcada(P: DispForja, e: ReturnType<typeof espacio>, clave: string,
   return marco;
 }
 /** Un vitral en ojiva (lanceta) con su plomo, en un marco de piedra (las casillas del cinturón). */
-function lanceta(tl: Taller, cx: number, cy: number, w: number, h: number, vid: number, vivos: [number, number, number][], marco = 3) {
-  const a = w / 2 + marco, rho = a * 1.45, yb = cy + h / 2 + marco, ys = cy - h / 2 + a * 0.6, ap = ys - altoOjiva(a, rho);
+function lanceta(tl: Taller, cx: number, cy: number, w: number, h: number, vid: number, vivos: [number, number, number][], marco = 3, arranque = 0.6) {
+  // (arranque: dónde arranca la punta, en anchos medios bajo el canto de arriba; la arcada baja la lleva más abajo y la punta no sube)
+  const a = w / 2 + marco, rho = a * 1.45, yb = cy + h / 2 + marco, ys = cy - h / 2 + a * arranque, ap = ys - altoOjiva(a, rho);
   tl.forma(cx - a, ap, cx + a, yb, (x, y) => enOjiva(x, y, cx, ys, a, rho, yb), M.RUINA, 3, 2, { alto: 3 });
   const ai = w / 2, ri = ai * 1.45;
   for (let y = Math.floor(ap); y <= yb; y++) for (let x = Math.floor(cx - ai); x <= cx + ai; x++) { if (!enOjiva(x, y, cx, ys, ai, ri, yb - marco)) continue;

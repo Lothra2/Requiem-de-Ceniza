@@ -78,7 +78,8 @@ const TACTIL = { ipad: 1, movil: 1, pctactil: 1 };
       await p.evaluate(() => { const h = window.__juego().heroe; h.vida = h.vidaMax * 0.5; });
       for (let i = 0; i < 4; i++) {
         const antes = await p.evaluate((i) => { const o = window.__juego().heroe.d.cinturon[i]; return o ? (o.cantidad ?? 1) : 0; }, i);
-        await tap(cx + (i + 0.5) * cw / 4, cy + ch / 2); await p.waitForTimeout(250);
+        const cel = await p.evaluate((i) => window.__celdasCinturon && window.__celdasCinturon[i], i); // (la arcada baja parte el cinturón en dos pares)
+        if (cel) await tap(cel[0] + cel[2] / 2, cel[1] + cel[3] / 2); else await tap(cx + (i + 0.5) * cw / 4, cy + ch / 2); await p.waitForTimeout(250);
         const despues = await p.evaluate((i) => { const o = window.__juego().heroe.d.cinturon[i]; return o ? (o.cantidad ?? 1) : 0; }, i);
         clic['poc' + i] = `${antes}->${despues}`;
       }

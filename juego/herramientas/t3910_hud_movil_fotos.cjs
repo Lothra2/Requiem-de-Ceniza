@@ -6,7 +6,7 @@
 //   (/tmp/requiem-pruebas/visual5/hud_movil/fotos/<escena>/). Después: npx tsx juego/herramientas/t3911_hud_movil_lab.mts
 const { entrar } = require('./comun_pruebas.cjs');
 const fs = require('fs');
-const BASE = '/tmp/requiem-pruebas/visual5/hud_movil/fotos';
+const BASE = process.env.DIR || '/tmp/requiem-pruebas/visual5/hud_movil/fotos';
 const ESC = { pelea: ['a1_paramo', 20, null], jefe: ['a1_pozo', 14, 'abadesa'] };
 (async () => {
   for (const esc of (process.argv[2] || 'pelea,jefe').split(',')) {
@@ -26,7 +26,7 @@ const ESC = { pelea: ['a1_paramo', 20, null], jefe: ['a1_pozo', 14, 'abadesa'] }
     }
     // la vida a dos tercios (que el orbe no esté lleno) y el cuadro congelado: el mismo mundo con y sin el HUD
     await p.evaluate(() => { const h = window.__juego().heroe; window.__vidaFija = setInterval(() => { h.vida = h.vidaMax * 0.66; h.mana = (h.c.manaMax || 100) * 0.8; }, 30); });
-    await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 300)); for (let i = 0; i < 10; i++) await p.clock.runFor(40);
+    await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 300)); for (let i = 0; i < 10; i++) await p.clock.runFor(40); if (process.env.SIN_PISTA) await p.clock.runFor(5200); // (SIN_PISTA=1: el reloj falso arranca cerca de 0 y la pista del rosetón salía sola: pasados 5 s se va)
     await p.screenshot({ path: `${DIR}/actual.png` });
     const hud = await p.evaluate(() => { const v = window.__vista(), r = document.getElementById('juego').getBoundingClientRect(); return { W: v.W, H: v.H, css: [r.width, r.height], hud: window.__hud && window.__hud(), toques: (window.__toques || []).map((q) => ({ id: q.id, r: q.r })), mp: window.__movilPelea && window.__movilPelea() }; });
     await p.evaluate(() => { window.__labSinHud = true; }); await p.clock.runFor(40);

@@ -86,7 +86,7 @@ const viejoL4 = (b: string) => !!(G4().__movil4Viejo || G4()[b]);
  */
 function zoomGigante(alto: number): number {
   if (viejoL4('__jefeEnteroViejo') || !(alto > 0)) return 1;
-  const z = (H - 60 - 150) / (alto + 16 + 85);
+  const z = (H - 60 - Math.max(150, ((window as any).__marcaAlto ?? 0) + 6)) / (alto + 16 + 85); // (la arcada: el héroe sobre el bloque de la Marca)
   return z >= 1 ? 1 : Math.max(0.55, Math.floor(z * 50) / 50);
 }
 export function vistaJefe(on: boolean, grande = false, alto = 0) {

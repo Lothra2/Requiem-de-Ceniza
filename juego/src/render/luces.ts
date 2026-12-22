@@ -1,6 +1,7 @@
 import { lienzoTrabajo } from '../motor/lienzos';
 // Luces del mundo: cada fuego, proyectil, hechizo y la antorcha del héroe es una luz con color.
 // Sirve para tres cosas: sombras proyectadas de los personajes, reflejo de color en sus cuerpos y destellos.
+import { ahorroDe } from '../nucleo/calidad';
 import { W, H } from '../nucleo/lienzo';
 import { rumboSalida, COLOR_RUMBO } from '../mundo/rumbos';
 import { kitLuz, kitApagado } from '../juego/jefes';
@@ -508,7 +509,7 @@ export function sombras(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: nu
   const grande = q.w * q.h * esc * esc > 50000;
   // lejos del centro de la pantalla, o pasado el presupuesto, basta la sombra de la luz más fuerte en una sola copia
   const lejos = Math.hypot(px - W / 2, py - H * 0.45) > 320;
-  if ((lejos || gastoSombras > 150) && !grande && e.tipo !== 'heroe') { const s0 = lista[0]; dibujarSombra(ctx, q, px, py, esc, s0.gx, s0.gy, s0.len, Math.min(0.72, s0.a), 1); gastoSombras += 1; return; }
+  if ((lejos || gastoSombras > 150 || ahorroDe(e as any) >= 1) && !grande && e.tipo !== 'heroe') { const s0 = lista[0]; dibujarSombra(ctx, q, px, py, esc, s0.gx, s0.gy, s0.len, Math.min(0.72, s0.a), 1); gastoSombras += 1; return; }
   const usar = grande ? lista.slice(0, 2) : lista;
   const tope = (window as any).__luzQuemaViejo ? 0.82 : 0.9;
   for (const s of usar) dibujarSombra(ctx, q, px, py, esc, s.gx, s.gy, s.len, Math.min(tope, s.a * norm), grande ? 1 : 3);
@@ -549,7 +550,8 @@ export function sombraSuelta(ctx: CanvasRenderingContext2D, q: Cuadro | undefine
 /** Reflejo de las luces de color sobre el cuerpo: el lado que mira a la luz se enciende con su color. */
 export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: number, py: number, esc: number) {
   if (!q.img) return;
-  const inf = influencias(e, px, py).filter((i) => !i.l.blanca).slice(0, q.w * q.h * esc * esc > 50000 ? 1 : 2);
+  const ah = ahorroDe(e as any); if (ah >= 2) return; // (nucleo/calidad.ts: con el aparato trabado, los comunes van sin filo)
+  const inf = influencias(e, px, py).filter((i) => !i.l.blanca).slice(0, ah || q.w * q.h * esc * esc > 50000 ? 1 : 2);
   for (const i of inf) {
     // Dos capas, como el caballero del fuego de Diablo: un baño muy suave del color de la luz del lado que la mira, y
     // sobre todo el FILO: los puntos del borde de la silueta que dan al fuego se encienden. El cuerpo sigue oscuro

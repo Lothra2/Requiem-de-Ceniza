@@ -18,6 +18,13 @@ import CAJAS_MURO_J from './cajas_muro.json';
 import CAJAS_DECO_J from './cajas_deco.json';
 import { varianteDe } from './zonas_propias';
 import { puebloGrande, FACTOR as FACTOR_PUEBLO, tamPueblo, agrandarPaisaje, tieneGrande, piezaGrande } from './pueblo_grande';
+/** (rendimiento, 22 dic 2026) La pieza del catálogo por su id, con índice: `REGISTRO.find` recorría las miles de piezas en cada consulta
+ *  (al generar el Páramo se iban 0,4 s solo en eso). Da la primera con ese id, como `find`; se rehace si el catálogo crece. */
+let idxReg: Map<string, (typeof REGISTRO)[number]> | null = null, nReg = -1;
+function defPorId(id: string | undefined): (typeof REGISTRO)[number] | undefined {
+  if (!idxReg || nReg !== REGISTRO.length) { idxReg = new Map(); for (const d of REGISTRO) if (!idxReg.has(d.id)) idxReg.set(d.id, d); nReg = REGISTRO.length; }
+  return id === undefined ? undefined : idxReg.get(id);
+}
 
 export interface ObjZ { id: string; v: string; cx: number; cy: number; hw: number; hh: number; bloquea: boolean; tag?: string; dato?: any; /** De qué paso de la generación salió (riego, vida, macabro, relleno, escena, horror, jefe...): lo usa `curarAdornos`. No se guarda. */ capa?: string; }
 export interface Salida { cx: number; cy: number; destino: string; entrada: string; nombre: [string, string]; obj?: ObjZ; /** Misión que hay que haber aceptado para pasar (si no, la puerta está sellada). */ sello?: string; /** Misión que, cumplida, deja la pieza herida. */ herida?: string; /** Piezas que cambian de variante con la historia. */ piezas?: ObjZ[] }
@@ -360,7 +367,7 @@ class Constructor {
   }
   poner(d: ObjetoDef | undefined | string, cx: number, cy: number, v?: string, forzar = false, tag?: string, dato?: any): ObjZ | null {
     if (!d) return null;
-    const def = typeof d === 'string' ? REGISTRO.find((x) => x.id === d) : d;
+    const def = typeof d === 'string' ? defPorId(d) : d;
     if (!def) return null;
     const vv = v && def.variantes.includes(v) ? v : def.variantes[Math.floor(this.r() * def.variantes.length)];
     const [hw, hh] = huellaDe(def, vv);
@@ -640,7 +647,7 @@ function exterior(def: DefZona, semilla: number): Zona {
   if (anc) {
     const [ax, ay] = [centro[0], centro[1] + 2];
     for (const [id, dx, dy] of anc.piezas) {
-      const d = REGISTRO.find((q) => q.id === id); if (!d) continue;
+      const d = defPorId(id); if (!d) continue;
       const v = anc.sello && d.variantes.includes('sellada') ? 'sellada' : d.variantes[0];
       const [hw, hh] = huellaDe(d, v);
       const o = k.poner(d, ax + dx, ay + dy, v, true);
@@ -713,7 +720,7 @@ function exterior(def: DefZona, semilla: number): Zona {
   //  de 5 x 5 donde dobla, con claros entre uno y otro; entre macizos, alguna roca suelta del tema y nada más)
   const bordes = k.sel(t.borde);
   const ESPECIE_MACIZO: Record<string, string> = { paramo: 'muerto', cementerio: 'muerto', nieve: 'pinar', selva: 'selva', desierto: 'palmar' };
-  const esp = sinLugares || (globalThis as any).__sinMacizos ? undefined : ESPECIE_MACIZO[def.tema], dMac = REGISTRO.find((d) => d.id === 'arb_macizo');
+  const esp = sinLugares || (globalThis as any).__sinMacizos ? undefined : ESPECIE_MACIZO[def.tema], dMac = defPorId('arb_macizo');
   const vacioEn = (x: number, y: number) => x < 0 || y < 0 || x >= z.W || y >= z.H || z.bloq[y * z.W + x] === 2;
   if (esp && dMac) {
     const puestos: [number, number][] = [];
@@ -768,7 +775,7 @@ function exterior(def: DefZona, semilla: number): Zona {
       // una casa abandonada: la puerta queda de frente, sobre el punto de la salida
       // (entrega 4: el azar iba adentro del `find`, una tirada por cada pieza del catálogo hasta dar con la casa; agregar
       //  cualquier pieza corría el azar de todo lo que venía después. Ahora se tira una vez)
-      const ids = CASAS_PIEZA[def.tema] ?? CASAS_PIEZA.paramo, idCasa = ids[Math.floor(r() * ids.length)], d = REGISTRO.find((q) => q.id === idCasa) ?? REGISTRO.find((q) => q.id === 'casa_piedra');
+      const ids = CASAS_PIEZA[def.tema] ?? CASAS_PIEZA.paramo, idCasa = ids[Math.floor(r() * ids.length)], d = defPorId(idCasa) ?? defPorId('casa_piedra');
       if (d) { const v = d.variantes[Math.floor(r() * d.variantes.length)], [, hh] = huellaDe(d, v); const o = k.poner(d, cx, cy - Math.ceil(hh / 2) - 1, v, true); if (o) sal.obj = o; }
     }
     z.salidas.push(sal);
@@ -799,7 +806,7 @@ function exterior(def: DefZona, semilla: number): Zona {
   // la pieza única del acto: una o dos por mundo abierto, lejos de las salidas
   // (oleada 2: los actos 1 y 2 tienen un hito por mundo: la cruz del páramo, el roble de las sogas del bosque, el campanario
   //  caído del camposanto, el coloso de las dunas, el pozo del oasis muerto y el obelisco del sol de las ruinas)
-  { const hito = REGISTRO.find((d) => d.id === 'acto_hito'), propio = HITO_ZONA[def.id], v = propio && hito?.variantes.includes(propio) ? propio : hito?.variantes.find((q) => q.startsWith(`a${def.acto}_`)), lh = lugares.find((l) => l.papel === 'hito');
+  { const hito = defPorId('acto_hito'), propio = HITO_ZONA[def.id], v = propio && hito?.variantes.includes(propio) ? propio : hito?.variantes.find((q) => q.startsWith(`a${def.acto}_`)), lh = lugares.find((l) => l.papel === 'hito');
     // la pieza única del acto es el hito mayor de la zona: su lugar está reservado desde el principio (antes buscaba sitio al final y faltaba en 22 de 54)
     if (hito && v && lh) { const c0 = k.capa; k.capa = 'escena'; if (!k.poner(hito, lh.cx, lh.cy, v)) k.poner(hito, lh.cx, lh.cy, v, true); k.capa = c0; }
     else if (hito && v) for (let n = z.W * z.H > 12000 ? 2 : 1, i = 0; n > 0 && i < 300; i++) {
@@ -823,7 +830,7 @@ const HITO_ZONA: Record<string, string> = { a1_bosque: 'a1_roble', a1_cementerio
 /** Islas sobre el vacío: cada cuarto es una isla con su borde de precipicio y cada pasillo un puente; en el vacío flota lo que vive ahí. */
 function islas(k: Constructor, o: NonNullable<Tematica['islas']>, suelo: Uint8Array, sala: Uint8Array) {
   const z = k.z, { tw, th } = z, r = k.r;
-  const borde = REGISTRO.find((d) => d.id === o.borde), puente = REGISTRO.find((d) => d.id === o.puente);
+  const borde = defPorId(o.borde), puente = defPorId(o.puente);
   const S = (x: number, y: number) => x >= 0 && y >= 0 && x < tw && y < th && !!suelo[y * tw + x];
   for (let by = 0; by < th; by++) for (let bx = 0; bx < tw; bx++) {
     const i = by * tw + bx;
@@ -882,7 +889,7 @@ function rieles(k: Constructor, suelo: Uint8Array, sala: Uint8Array) {
     else if ((px || nx) && (py || ny)) { id = 'min_riel_curva'; v = nx && ny ? 'n' : px && ny ? 'e' : px && py ? 's' : 'o'; }
     else if (n === 1) { id = 'min_riel_fin'; v = px || nx ? 'fin' : 'fin_y'; }
     else v = (px || nx ? 'recto' : 'recto_y').replace('recto', r() < 0.7 ? 'recto' : r() < 0.5 ? 'gastado' : 'hundido');
-    const d = REGISTRO.find((q) => q.id === id); if (!d) continue;
+    const d = defPorId(id); if (!d) continue;
     const vv = d.variantes.includes(v) ? v : d.variantes.filter((q) => q.endsWith('_y') === v.endsWith('_y'))[0] ?? d.variantes[0];
     k.poner(d, cx, cy, vv, true);
     if (id === 'min_riel' && r() < 0.12) k.poner('min_vagoneta', cx, cy, undefined, true);
@@ -982,7 +989,7 @@ export function conectar(z: Zona) {
 /** El río de lava: tramos de la Forja de norte a sur que serpentean, bloquean el paso y dejan puentes donde pasa el camino. */
 function rioDeLava(k: Constructor, r: () => number, arroyo = false) {
   const z = k.z, { tw, th } = z;
-  const rio = REGISTRO.find((d) => d.id === (arroyo ? 'par_arroyo' : 'inf2_rio_lava')), puente = REGISTRO.find((d) => d.id === (arroyo ? 'par_puente' : 'inf2_puente'));
+  const rio = defPorId((arroyo ? 'par_arroyo' : 'inf2_rio_lava')), puente = defPorId((arroyo ? 'par_puente' : 'inf2_puente'));
   if (!rio) return;
   let bx = Math.floor(tw * (0.35 + r() * 0.3));
   // (con un monumento en el centro, la Fragua de Ozmaren en el Río de Lava, el cauce corre por un costado y no se le acerca:
@@ -1050,7 +1057,7 @@ function sueloParamo(k: Constructor, humedos: [number, number][] = []) {
 /** Murallas de fortaleza en los bordes de atrás de un pueblo, con portón abierto donde salen los caminos. */
 function amurallar(k: Constructor, huecos: [number, number][]) {
   const z = k.z, { tw, th } = z, r = k.r;
-  const mur = REGISTRO.find((d) => d.id === 'for2_muralla'), alm = REGISTRO.find((d) => d.id === 'for2_almena'), por = REGISTRO.find((d) => d.id === 'for2_porton');
+  const mur = defPorId('for2_muralla'), alm = defPorId('for2_almena'), por = defPorId('for2_porton');
   if (!mur) return;
   const hueco = (bx: number, by: number) => huecos.some(([x, y]) => Math.abs(Math.floor(x / 5) - bx) <= 1 && Math.abs(Math.floor(y / 5) - by) <= 1);
   const poner = (d: ObjetoDef | undefined, v: string, bx: number, by: number) => { if (!d) return; const [hw, hh] = huellaDe(d, v); k.poner(d, bx * 5 + (hw - 1) / 2, by * 5 + (hh - 1) / 2, v, true); };
@@ -1335,7 +1342,7 @@ function cavarCueva(k: Constructor, cuartos: number[][], enlaces: [number[], num
 /** Peñascos por todo el contorno de la caverna: altos donde la roca queda detrás del piso (se ve de frente) y bajos donde queda delante (para no tapar). */
 function bordeCueva(k: Constructor, ab: Uint8Array, id = 'cue_penasco', pre = '', puede?: (i: number) => boolean) {
   const z = k.z, r = k.r, { W, H } = z;
-  const pen = REGISTRO.find((d) => d.id === id); if (!pen) return;
+  const pen = defPorId(id); if (!pen) return;
   const cub = new Uint8Array(W * H);
   const op = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && !!ab[y * W + x];
   const de = (talla: string) => { const vs = pen.variantes.filter((v) => v.startsWith(pre + talla)); return vs[Math.floor(r() * vs.length)]; };
@@ -1364,7 +1371,7 @@ function relieveMundo(k: Constructor, tema: string, cuanto: number) {
   const a = ruido2(r, W, H, 9), b = ruido2(r, W, H, 3.6), alt = new Float32Array(W * H);
   for (let i = 0; i < W * H; i++) alt[i] = a[i] * 0.75 + b[i] * 0.25;
   z.alturas = alt;
-  const esc = REGISTRO.find((d) => d.id === 'dec_escalon'); if (!esc || !est) return;
+  const esc = defPorId('dec_escalon'); if (!esc || !est) return;
   const T = (x: number, y: number) => Math.floor(alt[y * W + x] * TERRAZAS);
   for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x += 2) {
     if (z.bloq[y * W + x] || k.reserva[y * W + x] || r() > cuanto) continue;
@@ -1723,7 +1730,7 @@ function regionesLibres(z: Zona): number {
 /** Derrubio a lo largo de las dos orillas de cada túnel de mina (la fila del frente de cada baldosa de pasillo), nunca en el centro. */
 function orillaTunel(k: Constructor, suelo: Uint8Array, sala: Uint8Array) {
   const z = k.z, r = k.r, { W, tw, th } = z;
-  const pen = REGISTRO.find((d) => d.id === 'bor_risco'); if (!pen) return;
+  const pen = defPorId('bor_risco'); if (!pen) return;
   const bajas = pen.variantes.filter((v) => v.startsWith('paramo_baja')), medias = pen.variantes.filter((v) => v.startsWith('paramo_media'));
   const puestos: { o: ObjZ; i: number }[] = [];
   const regiones = () => { const v = new Uint8Array(W * z.H); let n = 0; for (let i0 = 0; i0 < v.length; i0++) { if (v[i0] || z.bloq[i0]) continue; n++; const pila = [i0]; v[i0] = 1; while (pila.length) { const i = pila.pop()!, x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= z.H) continue; const j = Y * W + X; if (!v[j] && !z.bloq[j]) { v[j] = 1; pila.push(j); } } } } return n; };
@@ -1745,7 +1752,7 @@ const estiloEscombro = (def: DefZona) => varianteDe(def.id)?.estilo ?? ESCOMBRO_
 const ESCOMBRO_TEMA: Record<string, string> = { tumba: 'desierto', templo: 'selva', santuario: 'infierno', abismo: 'infierno', celestial_interior: 'celestial', catedral_ahogada: 'ahogada', mina: 'paramo' };
 function escombroFrente(k: Constructor, suelo: Uint8Array, estilo: string) {
   const z = k.z, r = k.r, { W, tw, th } = z;
-  const pen = REGISTRO.find((d) => d.id === 'bor_risco'); if (!pen) return;
+  const pen = defPorId('bor_risco'); if (!pen) return;
   const de = (talla: string) => { const vs = pen.variantes.filter((v) => v.startsWith(estilo + '_' + talla)); return vs[Math.floor(r() * vs.length)]; };
   const puestos: { o: ObjZ; i: number }[] = [];
   // cuántas regiones separadas de piso libre hay (para comprobar que el escombro no parte ninguna)
@@ -1908,17 +1915,17 @@ function mazmorra(def: DefZona, semilla: number): Zona {
   const minaRoca = def.tema === 'mina' && !(globalThis as any).__minaObra, rv = rng(z.semilla * 4423 + 29);
   const elegido = opcionesMuro[Math.floor(r() * opcionesMuro.length)];
   const [[mx, vx], [my, vy]] = minaRoca ? [['cue_muro', ['x', 'x_alta']], ['cue_muro', ['y', 'y_alta']]] as [[string, string[]], [string, string[]]] : elegido;
-  const dVeta = minaRoca ? REGISTRO.find((d) => d.id === 'min_pared_veta') : undefined;
+  const dVeta = minaRoca ? defPorId('min_pared_veta') : undefined;
   const conVeta = (d: (typeof REGISTRO)[number], v: string, eje: 'x' | 'y'): [(typeof REGISTRO)[number], string] => {
     if (!dVeta || rv() > 1 / 6) return [d, v];
     const q = rv(), vv = (q < 0.4 ? 'oro' : q < 0.65 ? 'hierro' : 'sangre') + (eje === 'y' ? '_y' : '');
     return dVeta.variantes.includes(vv) && huellaDe(dVeta, vv).join() === huellaDe(d, v).join() ? [dVeta, vv] : [d, v];
   };
-  const defX = t.islas || abierto ? undefined : REGISTRO.find((d) => d.id === mx), defY = t.islas || abierto ? undefined : REGISTRO.find((d) => d.id === my);
+  const defX = t.islas || abierto ? undefined : defPorId(mx), defY = t.islas || abierto ? undefined : defPorId(my);
   if (t.islas) islas(k, t.islas, suelo, sala);
   if (t.rieles) rieles(k, suelo, sala);
   // contrafuertes y derrumbes del estilo de la mazmorra, pegados al pie de los muros (cada tanto, no en todos)
-  const estMuro = estiloEscombro(def), dMuro = REGISTRO.find((d) => d.id === 'dec_muro'); const dRoca = REGISTRO.find((d) => d.id === 'cue_escombros');
+  const estMuro = estiloEscombro(def), dMuro = defPorId('dec_muro'); const dRoca = defPorId('cue_escombros');
   const aderezo = (x: number, y: number) => { const q = r(); if (!dMuro || vz?.limpio || q > (obra ? 0.15 : 0.34) || x < 1 || y < 1 || x >= z.W - 1 || y >= z.H - 1 || k.reserva[y * z.W + x]) return; if (minaRoca && dRoca) { k.poner(dRoca, x, y, q < 0.08 ? 'monton' : 'suelto', true); return; } k.poner(dMuro, x, y, `${estMuro}_${q < (obra ? 0.1 : 0.24) && !minaRoca ? 'contrafuerte' : 'derrumbe'}`, true); }; // (21 nov 2026: en la mina, al pie de la roca va piedra suelta, no los bloques labrados del derrumbe del páramo) // (entrega 8: contra la roca de la mina no va un contrafuerte de sillería, va el derrumbe)
   for (let by = 0; by < th; by++) for (let bx = 0; bx < tw; bx++) {
     if (!suelo[by * tw + bx]) continue;
@@ -2215,7 +2222,7 @@ function agrandarSueltos(z: Zona) {
   const lejos = (x: number, y: number) => z.marcas.every((q) => Math.hypot(q.cx - x, q.cy - y) > 3) && z.salidas.every((q) => Math.hypot(q.cx - x, q.cy - y) > 6) && Object.values(z.entradas).every((e) => Math.hypot(e[0] - x, e[1] - y) > 3);
   for (let i = z.objetos.length - 1; i >= 0; i--) {
     const o = z.objetos[i]; if (o.tag || !tieneGrande(o.id)) continue;
-    const g = REGISTRO.find((d) => d.id === piezaGrande(o.id)); if (!g || g.id === o.id) continue;
+    const g = defPorId(piezaGrande(o.id)); if (!g || g.id === o.id) continue;
     const [hw, hh] = huellaDe(g, o.v), x0 = Math.round(o.cx - (hw - 1) / 2), y0 = Math.round(o.cy - (hh - 1) / 2);
     const a0 = Math.round(o.cx - (o.hw - 1) / 2), b0 = Math.round(o.cy - (o.hh - 1) / 2), suyo = (x: number, y: number) => x >= a0 && y >= b0 && x < a0 + o.hw && y < b0 + o.hh;
     let cabe = true;
@@ -2268,7 +2275,7 @@ function pueblo(def: DefZona, semilla: number): Zona {
     if (!k.poner(o.id, cx, cy, o.v) && G > 1 && /_g$/.test(o.id)) ponerCerca(k, o.id, cx, cy, o.v);
   }
   // la orilla de la poza: piedras del lugar a lo largo del borde del agua, para que no termine en una línea recta
-  { const est = ESTILO_BORDE[def.tema], pen = REGISTRO.find((d) => d.id === 'bor_risco');
+  { const est = ESTILO_BORDE[def.tema], pen = defPorId('bor_risco');
     const agua = (bx: number, by: number) => bx >= 0 && by >= 0 && bx < tw && by < th && z.pisos[by * tw + bx]?.id === 'agua';
     if (est && pen) for (let by = 0; by < th; by++) for (let bx = 0; bx < tw; bx++) if (agua(bx, by)) for (let c = 0; c < 5; c++) {
       const bajas = pen.variantes.filter((v) => v.startsWith(est + '_baja'));
@@ -2379,7 +2386,7 @@ function rellenarBolsas(z: Zona, def: DefZona) {
   if (def.tipo === 'mazmorra' && !cueva && t.islas) return;
   const { W, H, tw, th } = z;
   const pre = cueva ? (typeof t.organica === 'string' ? t.organica + '_' : '') : def.tipo === 'mazmorra' ? (estiloEscombro(def)) + '_' : (ESTILO_BORDE[def.tema] ?? 'paramo') + '_';
-  const pen = REGISTRO.find((d) => d.id === (pre ? 'bor_risco' : 'cue_penasco')); if (!pen) return;
+  const pen = defPorId((pre ? 'bor_risco' : 'cue_penasco')); if (!pen) return;
   const hu = z.hueco, r = rng(z.semilla * 7919 + 4243);
   const abre = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && !!z.pisos[Math.floor(y / 5) * tw + Math.floor(x / 5)] && z.bloq[y * W + x] !== 2 && !(hu && hu[y * W + x]);
   // roca encerrada: desde la celda, en 6 o más de los 8 rumbos se llega a piso abierto antes de 14 celdas
@@ -2447,7 +2454,7 @@ function rellenarBolsas(z: Zona, def: DefZona) {
   };
   const rp = varianteDe(def.id)?.relleno; if (rp) { PAL.alta = rp.alta; PAL.media = rp.media; PAL.baja = rp.baja; }
   const defDe = new Map<string, ObjetoDef>();
-  for (const k of Object.keys(PAL) as ('alta' | 'media' | 'baja')[]) PAL[k] = PAL[k].filter(([id, v]) => { const d = REGISTRO.find((q) => q.id === id); if (!d || !d.variantes.includes(v)) return false; defDe.set(id, d); return true; });
+  for (const k of Object.keys(PAL) as ('alta' | 'media' | 'baja')[]) PAL[k] = PAL[k].filter(([id, v]) => { const d = defPorId(id); if (!d || !d.variantes.includes(v)) return false; defDe.set(id, d); return true; });
   const elegir = (ps: Pieza[], evita: (k: string) => boolean): Pieza | null => {
     const ok = ps.filter(([id, v]) => !evita(id + '|' + v)), xs = ok.length ? ok : ps; if (!xs.length) return null;
     let t = 0; for (const p of xs) t += p[2]; let u = r() * t; for (const p of xs) { u -= p[2]; if (u <= 0) return p; } return xs[xs.length - 1];
@@ -2586,7 +2593,7 @@ function fueraDelAgua(z: Zona): boolean {
   let movio = false;
   const tocaAgua = (a: number, b: number, hw: number, hh: number, m: number) => { for (let y = b - m; y < b + hh + m; y++) for (let x = a - m; x < a + hw + m; x++) if (x >= 0 && y >= 0 && x < W && y < H && agua[y * W + x]) return true; return false; };
   const salidaDe = new Map<ObjZ, Salida>(); for (const s of z.salidas) { if (s.obj) salidaDe.set(s.obj, s); for (const p of s.piezas ?? []) salidaDe.set(p, s); }
-  const plano = (id: string) => !!REGISTRO.find((q) => q.id === id)?.plano;
+  const plano = (id: string) => !!defPorId(id)?.plano;
   // qué bloquea cada celda sin el objeto `sin` (para devolver su celda a lo que era al quitarlo o mudarlo)
   const rehacer = (celdas: number[], sin: ObjZ) => {
     const c = new Map<number, number>(); for (const i of celdas) c.set(i, 0);
@@ -2689,13 +2696,13 @@ function asentarAtrio(z: Zona) {
       for (const o of sacar) { z.objetos.splice(z.objetos.indexOf(o), 1); const [a, b] = caja(o.cx, o.cy, o.hw, o.hh); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) if (x >= 0 && y >= 0 && x < W && y < z.H && (z.bloq[y * W + x] === 1 || z.bloq[y * W + x] === 3)) z.bloq[y * W + x] = 0; }
       continue;
     }
-    const d = REGISTRO.find((q) => q.id === id); if (!d) continue;
+    const d = defPorId(id); if (!d) continue;
     const [hw, hh] = huellaDe(d, v), [x0, y0] = caja(cx, cy, hw, hh), m = d.plano ? 0 : 1;
     // lo que estaba debajo sale (lo plano debajo de otro plano, y lo que se para debajo de lo que se para)
-    const fuera = z.objetos.filter((o) => { if (fijos.has(o) || o.capa === 'monumento') return false; const oPlano = !!REGISTRO.find((q) => q.id === o.id)?.plano; if (m && oPlano) return false; const [a, b] = caja(o.cx, o.cy, o.hw, o.hh); return a < x0 + hw + m && a + o.hw > x0 - m && b < y0 + hh + m && b + o.hh > y0 - m; });
+    const fuera = z.objetos.filter((o) => { if (fijos.has(o) || o.capa === 'monumento') return false; const oPlano = !!defPorId(o.id)?.plano; if (m && oPlano) return false; const [a, b] = caja(o.cx, o.cy, o.hw, o.hh); return a < x0 + hw + m && a + o.hw > x0 - m && b < y0 + hh + m && b + o.hh > y0 - m; });
     for (const o of fuera) { z.objetos.splice(z.objetos.indexOf(o), 1); const [a, b] = caja(o.cx, o.cy, o.hw, o.hh); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) if (x >= 0 && y >= 0 && x < W && y < z.H && (z.bloq[y * W + x] === 1 || z.bloq[y * W + x] === 3)) z.bloq[y * W + x] = 0; }
     // lo que queda alrededor vuelve a marcar sus celdas (la limpieza de arriba no distingue de quién era cada una)
-    if (fuera.length) for (const o of z.objetos) { if (/puente|rio_|arroyo/.test(o.id) || REGISTRO.find((q) => q.id === o.id)?.plano) continue; const [a, b] = caja(o.cx, o.cy, o.hw, o.hh); if (!fuera.some((q) => { const [c, e] = caja(q.cx, q.cy, q.hw, q.hh); return a < c + q.hw && a + o.hw > c && b < e + q.hh && b + o.hh > e; })) continue; for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) if (x >= 0 && y >= 0 && x < W && y < z.H && z.bloq[y * W + x] === 0) z.bloq[y * W + x] = o.bloquea ? 1 : 3; }
+    if (fuera.length) for (const o of z.objetos) { if (/puente|rio_|arroyo/.test(o.id) || defPorId(o.id)?.plano) continue; const [a, b] = caja(o.cx, o.cy, o.hw, o.hh); if (!fuera.some((q) => { const [c, e] = caja(q.cx, q.cy, q.hw, q.hh); return a < c + q.hw && a + o.hw > c && b < e + q.hh && b + o.hh > e; })) continue; for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) if (x >= 0 && y >= 0 && x < W && y < z.H && z.bloq[y * W + x] === 0) z.bloq[y * W + x] = o.bloquea ? 1 : 3; }
     k.poner(d, cx, cy, v, true);
   }
   // (23 nov) nada montado sobre la obra: lo suelto cuyo dibujo queda 60 % dentro del de una pieza del monumento o de su marco (un
@@ -2729,7 +2736,7 @@ function asentarAtrio(z: Zona) {
       const sx = (cx - cy) * 16, sy = (cx + cy) * 8, c = CAJAS[o.id + '|' + o.v]; if (tapa({ x0: sx - c[2], y0: sy - c[3], x1: sx - c[2] + c[0], y1: sy - c[3] + c[1], a: c[0] * c[1] })) continue;
       if (z.objetos.some((q) => q !== o && Math.abs(q.cx - cx) < (q.hw + o.hw) / 2 + 1 && Math.abs(q.cy - cy) < (q.hh + o.hh) / 2 + 1)) continue;
       const yo = { x0: sx - c[2], y0: sy - c[3], x1: sx - c[2] + c[0], y1: sy - c[3] + c[1], a: c[0] * c[1] };
-      if (z.objetos.some((q) => { if (q === o || MURO_TAPA.test(q.id) || REGISTRO.find((d) => d.id === q.id)?.plano) return false; const b = kj(q); if (!b) return false; const ix = Math.min(yo.x1, b.x1) - Math.max(yo.x0, b.x0), iy = Math.min(yo.y1, b.y1) - Math.max(yo.y0, b.y0); return ix > 0 && iy > 0 && (ix * iy) / Math.min(yo.a, b.a) >= 0.5; })) continue;
+      if (z.objetos.some((q) => { if (q === o || MURO_TAPA.test(q.id) || defPorId(q.id)?.plano) return false; const b = kj(q); if (!b) return false; const ix = Math.min(yo.x1, b.x1) - Math.max(yo.x0, b.x0), iy = Math.min(yo.y1, b.y1) - Math.max(yo.y0, b.y0); return ix > 0 && iy > 0 && (ix * iy) / Math.min(yo.a, b.a) >= 0.5; })) continue;
       mejor = [cx, cy]; md = d2;
     }
     if (mejor) { o.cx = mejor[0]; o.cy = mejor[1]; }
@@ -3053,7 +3060,7 @@ function alumbrarVias(z: Zona, def: DefZona) {
   // y en las galerías (las minas sin túneles, como las Galerías de Velmora o los Socavones, iban en 23): un farol en su poste al
   // pie del muro de atrás cada 9 a 12 celdas, como lo que cuelga de la pared (no bloquea: se pasa por delante), lejos de las
   // salidas, de otros fuegos y del ruedo del jefe
-  const tapa = new Uint8Array(W * z.H); for (const o of z.objetos) if (!REGISTRO.find((d) => d.id === o.id)?.plano) for (const i of celdas(o)) tapa[i] = 1;
+  const tapa = new Uint8Array(W * z.H); for (const o of z.objetos) if (!defPorId(o.id)?.plano) for (const i of celdas(o)) tapa[i] = 1;
   const fuegos = z.objetos.filter((o) => /linterna|antorcha|brasero|vela|farol|horno|fogata/.test(o.id)).map((o) => [o.cx, o.cy]);
   const jefes = z.spawns.filter((q) => q.tipo === 'jefe'), M = (i: number) => z.bloq[i] === 1;
   let n = 0;
@@ -3102,7 +3109,7 @@ function desmontarFinal(z: Zona, def: DefZona) {
     const c = o.capa ?? '';
     return c === 'umbral' || c === 'escondido' || c === 'trampa' ? 7 : c === 'relato' || c === 'horror' || c === 'escena' || c === 'matanza' ? 5 : o.tag === 'romper' || c === 'interactivo' ? 4 : c === 'pared' ? 3 : 1;
   };
-  const esPlano = new Map<string, boolean>(), plano = (id: string) => { let p = esPlano.get(id); if (p === undefined) { p = !!REGISTRO.find((d) => d.id === id)?.plano; esPlano.set(id, p); } return p; };
+  const esPlano = new Map<string, boolean>(), plano = (id: string) => { let p = esPlano.get(id); if (p === undefined) { p = !!defPorId(id)?.plano; esPlano.set(id, p); } return p; };
   type Caja = { o: ObjZ; k: [number, number, number, number]; x0: number; y0: number; x1: number; y1: number; a: number; p: number };
   const caja = (c: { k: [number, number, number, number]; x0: number; y0: number; x1: number; y1: number }, cx: number, cy: number) => { const sx = (cx - cy) * 16, sy = (cx + cy) * 8; c.x0 = sx - c.k[2]; c.y0 = sy - c.k[3]; c.x1 = c.x0 + c.k[0]; c.y1 = c.y0 + c.k[1]; };
   const L: Caja[] = [];
@@ -3180,7 +3187,7 @@ function ponerTrampas(z: Zona, def: DefZona) {
   const libre = (x: number, y: number, rr: number) => { for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const X = x + dx, Y = y + dy; if (!piso(X, Y) || z.bloq[Y * W + X]) return false; } return true; };
   // (lo que ya hay de pie, en una grilla de una vez: nada de trampas pegadas a un adorno)
   const ocupa = new Uint8Array(W * H), esPlano = new Map<string, boolean>();
-  for (const o of z.objetos) { let pl = esPlano.get(o.id); if (pl === undefined) { pl = !!REGISTRO.find((d) => d.id === o.id)?.plano; esPlano.set(o.id, pl); } if (pl) continue; for (let y = Math.floor(o.cy - o.hh / 2); y <= o.cy + o.hh / 2; y++) for (let x = Math.floor(o.cx - o.hw / 2); x <= o.cx + o.hw / 2; x++) if (x >= 0 && y >= 0 && x < W && y < H) ocupa[y * W + x] = 1; }
+  for (const o of z.objetos) { let pl = esPlano.get(o.id); if (pl === undefined) { pl = !!defPorId(o.id)?.plano; esPlano.set(o.id, pl); } if (pl) continue; for (let y = Math.floor(o.cy - o.hh / 2); y <= o.cy + o.hh / 2; y++) for (let x = Math.floor(o.cx - o.hw / 2); x <= o.cx + o.hw / 2; x++) if (x >= 0 && y >= 0 && x < W && y < H) ocupa[y * W + x] = 1; }
   const ocupadoObj = (x: number, y: number, rr: number) => { for (let dy = -Math.ceil(rr); dy <= Math.ceil(rr); dy++) for (let dx = -Math.ceil(rr); dx <= Math.ceil(rr); dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && ocupa[Y * W + X]) return true; } return false; };
   const entradas = [...Object.values(z.entradas), ...z.salidas.map((s): [number, number] => [s.cx, s.cy])];
   const jefe = z.spawns.find((s) => s.tipo === 'jefe'), camps = z.spawns.filter((s) => s.tipo !== 'jefe');
@@ -3266,7 +3273,7 @@ const NO_DESPEGA = /escombro|muro|muralla|almena|penasco|risco|nichos|reja|puert
 function despegarDeMuros(z: Zona) {
   if ((globalThis as any).__pegadosAlMuro) return;
   const W = z.W, H = z.H, muro = new Uint8Array(W * H), ocup = new Uint8Array(W * H), esPlano = new Map<string, boolean>();
-  const plano = (id: string) => { let p = esPlano.get(id); if (p === undefined) { p = !!REGISTRO.find((d) => d.id === id)?.plano; esPlano.set(id, p); } return p; };
+  const plano = (id: string) => { let p = esPlano.get(id); if (p === undefined) { p = !!defPorId(id)?.plano; esPlano.set(id, p); } return p; };
   const celdas = (o: ObjZ, dx = 0, dy = 0) => { const a = Math.round(o.cx - (o.hw - 1) / 2) + dx, b = Math.round(o.cy - (o.hh - 1) / 2) + dy, out: number[] = []; for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) out.push(x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1); return out; };
   const esMuro = (o: ObjZ) => MURO_TAPA.test(o.id) && (o.bloquea || o.id === 'muro_esquina');
   for (const o of z.objetos) { if (plano(o.id)) continue; const m = esMuro(o); for (const i of celdas(o)) if (i >= 0) { if (m) muro[i] = 1; else ocup[i]++; } }
@@ -3618,7 +3625,7 @@ function curarAdornos(z: Zona, def: DefZona) {
   const pasa = (i: number) => z.bloq[i] === 0 || z.bloq[i] === 3;
   const fijos = new Set<ObjZ>(); for (const s of z.salidas) { if (s.obj) fijos.add(s.obj); for (const o of s.piezas ?? []) fijos.add(o); } for (const o of z.objetos) if (o.capa === 'monumento') fijos.add(o);
   const quitar = new Set<ObjZ>(), toca: number[] = [];
-  const planos = new Map<string, boolean>(), plano = (id: string) => { let v = planos.get(id); if (v === undefined) { v = !!REGISTRO.find((q) => q.id === id)?.plano; planos.set(id, v); } return v; };
+  const planos = new Map<string, boolean>(), plano = (id: string) => { let v = planos.get(id); if (v === undefined) { v = !!defPorId(id)?.plano; planos.set(id, v); } return v; };
   // qué cubren los objetos antes de tocar nada (2 bloquea, 1 ocupa): una celda bloqueada sin objeto que la bloquee (la roca
   // de la costa, el agua del pueblo, la roca de las cuevas) no se abre nunca
   const cubreDe = () => {
@@ -3722,7 +3729,7 @@ function curarAdornos(z: Zona, def: DefZona) {
     let hechas = 0; const tope = obra ? Math.max(4, Math.min(9, Math.round((W * H) / 1700))) : Math.max(2, Math.min(5, Math.round((W * H) / 3500)));
     for (const s of [...elites, ...grupos.filter((q) => q.tipo === 'grupo')]) {
       if (hechas >= tope || anclas.some((a) => d(a, s) < (obra ? 10 : 14))) continue;
-      const [id, vs] = lista[Math.floor(r() * lista.length)], dd = REGISTRO.find((q) => q.id === id); if (!dd) continue;
+      const [id, vs] = lista[Math.floor(r() * lista.length)], dd = defPorId(id); if (!dd) continue;
       const v = vs[Math.floor(r() * vs.length)], [hw, hh] = huellaDe(dd, v), bl = !!dd.bloquea && !dd.plano;
       enClaro = true; const p = lugar(s.cx, s.cy, z.claros ? 5 : 3, z.claros ? 8.5 : 7, hw, hh, !!dd.plano, (x, y) => quedan.every((c) => Math.hypot(c.cx - x, c.cy - y) >= 4)); enClaro = false; if (!p) continue;
       const o: ObjZ = { id, v, cx: p[0], cy: p[1], hw, hh, bloquea: bl, capa: 'matanza' }; z.objetos.push(o); ocupar(o);
@@ -3745,7 +3752,7 @@ function curarAdornos(z: Zona, def: DefZona) {
   // DE VESPERIO: velas apagadas en fila, la partitura clavada y su atril en el camino a la sala, y el sello roto bajo el
   // jefe. Capa 'relato': lo que bloquea va al borde del claro (7,5 a 11 del centro), los cuerpos se pisan, respeta cofres y entradas. `__sinRelatos` lo apaga.
   if (def.tipo !== 'pueblo' && !def.casa && !(globalThis as any).__sinRelatos) {
-    const defDe = (id: string) => REGISTRO.find((q) => q.id === id);
+    const defDe = (id: string) => defPorId(id);
     const sup = def.tema === 'nieve' || def.tema === 'hielo' ? 'nieve' : def.tipo === 'mazmorra' ? 'piedra' : 'tierra';
     const libreEnt = (x: number, y: number) => !Object.values(z.entradas).some(([ex, ey]) => Math.hypot(ex - x, ey - y) < 7) && quedan.every((c) => Math.hypot(c.cx - x, c.cy - y) >= 3) && grupos.every((g) => Math.hypot(g.cx - x, g.cy - y) >= 6.5); // (nada del relato en el medio de otro campamento)
     const pon = (id: string, v: string | undefined, cx: number, cy: number, r0: number, r1: number, donde?: (x: number, y: number) => boolean, suelto = false): ObjZ | null => {
@@ -4004,7 +4011,7 @@ function curarAdornos(z: Zona, def: DefZona) {
       const marcos: [number, number][] = [];
       let ceder = false; // (primera vuelta sin que nadie ceda; la segunda, donde no quedó otra, lo suelto cede)
       const intentar = (id: string, vv: string, x0: number, y0: number) => {
-        const dd = REGISTRO.find((q) => q.id === id); if (!dd || !dd.variantes.includes(vv)) return false;
+        const dd = defPorId(id); if (!dd || !dd.variantes.includes(vv)) return false;
         const [hw, hh] = huellaDe(dd, vv), ced = new Set<ObjZ>();
         for (let yy = y0; yy < y0 + hh; yy++) for (let xx = x0; xx < x0 + hw; xx++) if (!celda(xx, yy, ced)) return false;
         const cx = x0 + (hw - 1) / 2, cy = y0 + (hh - 1) / 2, k = cajaDe(id, vv, cx, cy); // (sin redondear: ver `ponerEn`)
@@ -4040,7 +4047,7 @@ function curarAdornos(z: Zona, def: DefZona) {
         if (re() > 0.75) continue;
         const enY = o.hh > o.hw, cx = o.cx + (enY ? 2 : 0), cy = o.cy + (enY ? 0 : 2);
         if (puntales.some(([a, b]) => Math.hypot(a - cx, b - cy) < 4.5)) continue;
-        const dd = REGISTRO.find((q) => q.id === 'min_puntal'); if (!dd) break;
+        const dd = defPorId('min_puntal'); if (!dd) break;
         const vv = (enY ? pk(['entero', 'entero', 'reforzado', 'pandeado']) + '_y' : pk(['entero', 'entero', 'reforzado', 'pandeado'])); if (!dd.variantes.includes(vv)) continue;
         const [hw, hh] = huellaDe(dd, vv), x0 = Math.round(cx - (hw - 1) / 2), y0 = Math.round(cy - (hh - 1) / 2);
         // (va sobre la vía, que es plana: aquí lo plano debajo vale; lo demás como siempre)
@@ -4074,7 +4081,7 @@ function curarAdornos(z: Zona, def: DefZona) {
         let ok = true; for (let w = 0; w <= 1 && ok; w++) for (let u = -1; u <= 3 && ok; u++) { const [xx, yy] = C(u, w); if (!libreC(xx, yy) || enRuedo(xx, yy) || ancho[yy * W + xx] <= 6) ok = false; }
         if (!ok || hechos.some(([a, b]) => Math.hypot(a - x, b - y) < 14)) continue;
         const comp = ESCONDIDO[Math.floor(rf() * ESCONDIDO.length)]; let n = 0;
-        for (const [id, v0, du, dw] of comp) { const dd = REGISTRO.find((q) => q.id === id); if (!dd) continue; const v = v0 || dd.variantes[Math.floor(rf() * dd.variantes.length)], [hw, hh] = huellaDe(dd, v); const [px, py] = C(du, dw); if (poner(id, v, Math.round(px), Math.round(py), oeste ? hh : hw, oeste ? hw : hh, false)) n++; }
+        for (const [id, v0, du, dw] of comp) { const dd = defPorId(id); if (!dd) continue; const v = v0 || dd.variantes[Math.floor(rf() * dd.variantes.length)], [hw, hh] = huellaDe(dd, v); const [px, py] = C(du, dw); if (poner(id, v, Math.round(px), Math.round(py), oeste ? hh : hw, oeste ? hw : hh, false)) n++; }
         if (n) hechos.push([x, y]);
       }
     }
@@ -4100,7 +4107,7 @@ function curarAdornos(z: Zona, def: DefZona) {
         let ok = true; for (let w = 0; w <= 1 && ok; w++) for (let u = -1; u <= 3 && ok; u++) { const [xx, yy] = C(u, w); if (!libreC(xx, yy) || enRuedo(xx, yy) || ancho[yy * W + xx] <= 6) ok = false; }
         if (!ok || hechos.some(([a, b]) => Math.hypot(a - x, b - y) < 14)) continue;
         const comp = FIN[Math.floor(rf() * FIN.length)]; let n = 0;
-        for (const [id, v0, du, dw] of comp) { const dd = REGISTRO.find((q) => q.id === id); if (!dd) continue; const v = dd.variantes.includes(v0) ? v0 : dd.variantes[0], [hw, hh] = huellaDe(dd, v); const [px, py] = C(du, dw); if (poner(id, v, Math.round(px), Math.round(py), oeste ? hh : hw, oeste ? hw : hh, false)) n++; }
+        for (const [id, v0, du, dw] of comp) { const dd = defPorId(id); if (!dd) continue; const v = dd.variantes.includes(v0) ? v0 : dd.variantes[0], [hw, hh] = huellaDe(dd, v); const [px, py] = C(du, dw); if (poner(id, v, Math.round(px), Math.round(py), oeste ? hh : hw, oeste ? hw : hh, false)) n++; }
         if (n) hechos.push([x, y]);
       }
     }
@@ -4109,7 +4116,7 @@ function curarAdornos(z: Zona, def: DefZona) {
       if (!libreC(x, y) || enRuedo(x, y) || ancho[y * W + x] <= (cueva || (globalThis as any).__paredRala ? 6 : 3)) continue;
       const atras = lado === 'n' ? M(x, y - 1) : M(x - 1, y); if (!atras) continue;
       if (rp() > 0.7 || !lejosDeOtros(x, y, cueva ? 4.5 : (globalThis as any).__paredRala ? 3.6 : 2.8)) continue;
-      const [id, modo] = lista[Math.floor(rp() * lista.length)], dd = REGISTRO.find((q) => q.id === id); if (!dd) continue;
+      const [id, modo] = lista[Math.floor(rp() * lista.length)], dd = defPorId(id); if (!dd) continue;
       const vs = dd.variantes.filter((q) => !q.endsWith('_der')), base = vs[Math.floor(rp() * vs.length)];
       const v = modo === 'largo' && lado === 'o' ? base + '_der' : base; if (!dd.variantes.includes(v)) continue;
       const [hw, hh] = huellaDe(dd, v); if (modo === 'suelto' && (hw * hh > 4 || ancho[y * W + x] <= 6)) continue;
@@ -4173,7 +4180,7 @@ function curarAdornos(z: Zona, def: DefZona) {
     // no estorba la pelea ni cambia la arena), y lo que se pone después no cae encima. Azar propio (`rw`). `__viaCortada` vuelve
     // a lo de antes
     function entrarVias() {
-      const rw = rng(z.semilla * 6151 + 5), dR = REGISTRO.find((q) => q.id === 'min_riel'); if (!dR) return;
+      const rw = rng(z.semilla * 6151 + 5), dR = defPorId('min_riel'); if (!dR) return;
       const tile = (o: ObjZ) => [Math.floor(o.cx / 5), Math.floor(o.cy / 5)];
       const conVia = new Set<number>(); const vias = z.objetos.filter((o) => /^min_riel/.test(o.id) && !quitar.has(o));
       for (const o of vias) { const [bx, by] = tile(o); conVia.add(by * tw + bx); }
@@ -4198,7 +4205,7 @@ function curarAdornos(z: Zona, def: DefZona) {
     // un marco o una composición contra el muro norte (u a lo largo de x, w hacia +y) o el oeste (u a lo largo de y, w hacia +x)
     const cabe = (x0: number, y0: number, hw: number, hh: number) => { for (let yy = y0; yy < y0 + hh; yy++) for (let xx = x0; xx < x0 + hw; xx++) if (!libreC(xx, yy) || enRuedo(xx, yy)) return false; return true; };
     const ponerEn = (id: string, v: string, x0: number, y0: number, oeste: boolean) => {
-      const dd = REGISTRO.find((q) => q.id === id); if (!dd) return false;
+      const dd = defPorId(id); if (!dd) return false;
       const vs = dd.variantes, vy = oeste && vs.includes(v + '_y') ? v + '_y' : v; if (!vs.includes(vy)) return false;
       let [hw, hh] = huellaDe(dd, vy); if (oeste && vy === v && hw !== hh) [hw, hh] = [hh, hw];
       if (!cabe(x0, y0, hw, hh)) return false;
@@ -4218,7 +4225,7 @@ function curarAdornos(z: Zona, def: DefZona) {
       const v = id === 'min_puntal' ? pick(['entero', 'entero', 'reforzado', 'pandeado', 'roto']) : id === 'cue_puntal' ? pick(['entero', 'farol', 'farol', 'roto']) : pick(['tres', 'tres', 'caida']);
       // (el marco va paralelo al muro: el min_puntal sin _y cruza el eje y, así que contra el muro norte va con _y y al revés)
       const vv = id === 'min_puntal' ? (oeste ? v : v + '_y') : id === 'min_linternas_cuerda' ? (oeste ? v + '_y' : v) : v;
-      const dd = REGISTRO.find((q) => q.id === id); if (!dd || !dd.variantes.includes(vv)) continue;
+      const dd = defPorId(id); if (!dd || !dd.variantes.includes(vv)) continue;
       const [hw, hh] = huellaDe(dd, vv); if (!cabe(x, y, hw, hh)) continue;
       if (poner(id, vv, Math.round(x + (hw - 1) / 2), Math.round(y + (hh - 1) / 2), hw, hh, false)) marcos.push([x, y]);
     }

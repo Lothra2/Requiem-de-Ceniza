@@ -713,13 +713,15 @@ export const VELO_NIVELES = [1, 2, 3] as const;
  * (en los niveles 2 y 3) chorreados que bajan desde arriba. Nivel 1 apenas un borde, 3 casi tapa las esquinas. PNG
  * con alfa del tamaño de la pantalla (960 × 540 por omisión; se puede estirar al doble sin que se note).
  */
-export function veloSangre(nivel: 1 | 2 | 3, w = 960, h = 540, semilla = 7): Raster {
-  const img = createRaster(w, h), cx = w / 2, cy = h / 2;
+export function veloSangre(nivel: 1 | 2 | 3, w = 960, h = 540, semilla = 7, parte?: { img: Raster; y0: number; y1: number }): Raster {
+  // (rendimiento, 22 dic 2026) `parte` pinta solo las filas y0..y1 sobre un raster ya creado: el juego lo arma de a poco, sin trabarse.
+  // El resultado es el mismo punto por punto. Los chorreados se saltan donde no llegan (antes se medían los 18 en cada punto).
+  const img = parte?.img ?? createRaster(w, h), cx = w / 2, cy = h / 2;
   const alcance = [0, 0.86, 0.72, 0.56][nivel], fuerza = [0, 0.55, 0.78, 0.93][nivel], venas = [0, 0.35, 0.7, 1][nivel];
   // chorreados: columnas con largo propio y una gota al final
   const chorros: { x: number; L: number; w: number }[] = [];
   if (nivel > 1) for (let i = 0; i < 9 * (nivel - 1); i++) { const r = ruido2(i * 7.3, 3.1, semilla), r2_ = ruido2(i * 3.7, 9.4, semilla); chorros.push({ x: r * w, L: h * (0.06 + r2_ * 0.16 * nivel), w: 2 + r2_ * 4 }); }
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  for (let y = parte?.y0 ?? 0, yF = Math.min(h, parte?.y1 ?? h); y < yF; y++) for (let x = 0; x < w; x++) {
     const nx = (x - cx) / cx, ny = (y - cy) / cy, d = Math.sqrt(nx * nx * 0.92 + ny * ny * 1.08);
     const borde = fbm2(x / 70, y / 70, semilla) - 0.5, e = (d - alcance + borde * 0.22) / (1.25 - alcance);
     let a = Math.max(0, Math.min(1, e)), oscuro = a;
@@ -730,6 +732,7 @@ export function veloSangre(nivel: 1 | 2 | 3, w = 960, h = 540, semilla = 7): Ras
     oscuro = Math.max(oscuro, cresta);
     for (const ch of chorros) {
       const dx = Math.abs(x - ch.x - Math.sin(y * 0.05 + ch.x) * 2);
+      if (dx >= ch.w * 1.5) continue; // (lejos de este chorro: ninguna de las dos pruebas de abajo puede dar)
       if (y < ch.L && dx < ch.w * (1 - (y / ch.L) * 0.4)) { a = Math.max(a, 0.92 * fuerza); oscuro = Math.max(oscuro, 0.7); }
       const gy = y - ch.L; if (Math.hypot(dx, gy * 0.8) < ch.w * 1.5) { a = Math.max(a, 0.95 * fuerza); oscuro = Math.max(oscuro, 0.6); }
     }

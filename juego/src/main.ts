@@ -1,4 +1,5 @@
 // Réquiem de Ceniza: arranque, estados (carga, intro, menú, elegir, crear, juego) y el control del héroe.
+import { cuadroAhorro, reiniciarAhorro } from './nucleo/calidad';
 import { mapaSinHud } from './ui/movil_menus';
 import { viejo3 } from './ui/movil3';
 import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el teléfono ya soltó no cortan el cuadro)
@@ -248,6 +249,7 @@ function atlasZona(zid: string): Set<string> {
   return s;
 }
 async function irAZona(id: string, entrada: string) {
+  reiniciarAhorro();
   if (!j) return;
   estado = 'zona'; tEstado = 0; cargaK = 0; cargaMsg = TT(ZONAS[id].nombre); cargaActo = ZONAS[id].acto; empezarCarga(cargaActo);
   cerrarPaneles(); ui.mano = null;
@@ -905,6 +907,7 @@ function cuadro(ahora: number) {
 }
 function cuadroSeguro(ahora: number) {
   marcarCuadro(ahora); empezarCuadro(ahora);
+  cuadroAhorro(ahora, estado === 'juego'); // (nucleo/calidad.ts: si el aparato va trabado, baja lo cosmético de los enemigos comunes)
   cuidarMemoria(ahora);
   // (nunca hacia atrás: si el reloj del sistema retrocede, un paso negativo dejaba el tiempo del juego en negativo)
   // (`__camaraLenta`: las pruebas de cerca de los poderes corren el juego a una fracción del tiempo, con el pintor vivo)

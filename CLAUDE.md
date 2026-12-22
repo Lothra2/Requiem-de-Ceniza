@@ -7865,3 +7865,26 @@ no cambian. **`__arcadaMovilVieja`** vuelve al Rosetón táctil de antes. Nada d
     (todo ok), t3811, t1102 movil, t500, t440 y t3570 movil. Flojo: las gemas de la arcanista y los signos de la cazadora asoman un
     punto por arriba del dintel (la pieza es más alta que el dintel en el teléfono); nada se miró en un iPhone de verdad.
 
+## Rendimiento: corrida y arreglos (22 dic 2026)
+
+Rick pidió una corrida de rendimiento y arreglar lo que trabe. Medido en la nube (sin tarjeta: valen los tiempos de JS y los congelones, no
+los cuadros por segundo), modo B, PC y teléfono, 6 zonas, quieto y con 20 enemigos. La lógica (0,2 a 2,2 ms) y la interfaz están bien; lo
+que pesa en pelea es dibujar los cuerpos (20 a 60 ms del mundo con 20 enemigos, 127 con Ozmaren en el teléfono).
+
+- **Velo de sangre** (`ui/horror.ts`, `veloSangre` en `catalogo/horror.ts`): se armaba entero la primera vez que la vida bajaba de 40, 25
+  y 12 % (0,1, 0,36 y 0,59 s parado; con el procesador 3 veces más lento 0,4, 1,2 y 2 s). Ahora se arma de a 4 filas por cuadro desde
+  que se entra al juego (1,5 ms por cuadro, 6 si ya hace falta) y mientras no está va solo el latido rojo. `veloSangre` acepta `parte`
+  (filas y0 a y1) y salta los chorreados lejanos: da los mismos puntos (0 distintos, entero y por partes). `__veloViejo` lo de antes.
+- **`defPorId` en `zona.ts`**: 47 `REGISTRO.find` por id (uno sin caché por objeto en `plano`) pasan a un índice. Las 98 zonas salen
+  iguales (t1014 con una comprobación contra `find` en cada consulta). Generar 8 zonas: 2063 a 1345 ms (Ruinas 667 a 166).
+- **Ahorro automático** (`nucleo/calidad.ts`): en táctil, con más de 40 ms por cuadro durante 3 s, los enemigos comunes echan una sola
+  sombra y reciben el filo de una luz (escalón 1), y si sigue, van sin filo ni realce (escalón 2). Vuelve solo cuando el cuadro baja de
+  22 ms, cada vez con más espera. Héroe, aliados, élites y jefes no pierden nada. En la nube, cuerpos 17,6 a 13 a 9,6 ms. `__ahorroFijo`
+  lo apaga, `__ahorroNivel` lo fija, `__ahorroAuto` lo enciende en PC, `__ahorro()` lo lee.
+- Herramientas (scratchpad de la sesión, no se suben): `perf.cjs` (tabla por zona), `prof.cjs` y `evento.cjs` (perfil de CPU con quién
+  llama), `sesion.cjs` (sesión jugada con el procesador frenado y cada cuadro largo), `ahorro.cjs`.
+- Ojo: en el perfil de la nube aparece un `save` de 7 ms en el realce de `dibujarEnt0`: es el vaciado de la cola de dibujo por software
+  (dos veces por cuadro, en la operación que toque), no es del código.
+- Pasaron tsc, t1014 (98 iguales), t500, t440 y t450. Flojo: nada medido en un iPhone de verdad; el costo de fondo de los cuerpos sigue
+  (cada cuerpo son 4 a 6 dibujos); generar la zona sigue en el hilo principal (0,1 a 0,3 s en PC) durante la pantalla de carga.
+

@@ -1,4 +1,5 @@
 // Dibuja la zona: pisos, manchas, objetos y personajes por profundidad, poderes, partículas, luz, niebla y clima.
+import { ahorroDe } from '../nucleo/calidad';
 import { nuevoCuadroSombras } from './luces';
 import { ctx, W, H, E, ZM, MW, MH, baseLienzo, enMundo, ALTO_HUD } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
@@ -1795,7 +1796,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // quedaba como una mancha parda al lado de un piso bien iluminado. Se suma el sprite sobre sí mismo (en su lugar del
   // orden de dibujo: lo que lo tapa lo sigue tapando): sube la luz y el contraste, los cantos de metal saltan y lo oscuro
   // sigue oscuro. El héroe más que los demás: es el que se mira todo el tiempo
-  if (ok && !e.muerto && alfaM >= 1 && !(window as any).__sinRealce) {
+  if (ok && !e.muerto && alfaM >= 1 && !(window as any).__sinRealce && ahorroDe(e as any) < 2) {
     // junto a un fuego el realce baja: el cuerpo queda en clave baja y lo dibuja el filo de luz (ver reflejos)
     const k = ((window as any).__realce ?? (e.tipo === 'heroe' ? REALCE.heroe : (e as any).dueno || e.tipo === 'npc' ? REALCE.aliado : REALCE.monstruo)) * (1 - 0.55 * luzFuerte(e, px, py)) * claveRealce(q);
     // (en el pueblo hay luz de sobra: nada)

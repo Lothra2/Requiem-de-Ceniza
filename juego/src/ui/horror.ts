@@ -7,6 +7,21 @@ import type { Monstruo } from '../juego/mundo';
 /** Velo de sangre de la Forja (3 niveles) en lienzos, hechos una vez. */
 const velos: (HTMLCanvasElement | null)[] = [null, null, null, null];
 const velo = (n: 1 | 2 | 3) => (velos[n] ??= rasterACanvas(veloSangre(n, 960, 540)));
+// (rendimiento, 22 dic 2026) El velo se armaba entero la primera vez que hacía falta: el juego se paraba 0,1 a 0,6 s (hasta 2 s en un
+// teléfono) justo al bajar de vida. Ahora se arma de a pocas filas por cuadro desde que se entra al juego (1,5 ms por cuadro como mucho),
+// y si hace falta antes de estar listo, apura (6 ms por cuadro) y mientras tanto va solo el latido rojo. `__veloViejo` lo de antes.
+const armando: ({ img: ReturnType<typeof veloSangre>; y: number } | null)[] = [null, null, null, null];
+let tArranque = 0;
+function armarVelos(ms: number) {
+  const t0 = performance.now();
+  for (let n = 1 as 1 | 2 | 3; n <= 3; n = (n + 1) as 1 | 2 | 3) {
+    if (velos[n]) continue;
+    const A = (armando[n] ??= { img: { w: 960, h: 540, data: new Uint8ClampedArray(960 * 540 * 4) } as any, y: 0 });
+    while (A.y < 540) { veloSangre(n, 960, 540, 7, { img: A.img, y0: A.y, y1: A.y + 4 }); A.y += 4; if (performance.now() - t0 > ms) return; }
+    velos[n] = rasterACanvas(A.img); armando[n] = null; return; // (pasarlo a lienzo ya es trabajo: el que sigue, en otro cuadro)
+  }
+}
+const veloListo = (n: 1 | 2 | 3): HTMLCanvasElement | null => ((window as any).__veloViejo ? velo(n) : velos[n]);
 const alfaVelo = [0, 0, 0, 0];
 let ultimoT = 0;
 /**
@@ -16,11 +31,13 @@ let ultimoT = 0;
 export function vinetaSangre(frac: number, t: number, fase = -1) {
   const dt = Math.min(0.1, Math.max(0, t - ultimoT)); ultimoT = t;
   const nivel = frac <= 0 ? 0 : frac < 0.12 ? 3 : frac < 0.25 ? 2 : frac < 0.4 ? 1 : 0;
+  if (!(window as any).__veloViejo && !(velos[1] && velos[2] && velos[3])) { tArranque ||= performance.now(); if (nivel || performance.now() - tArranque > 2500) armarVelos(nivel ? 6 : 1.5); }
   for (let n = 1; n <= 3; n++) alfaVelo[n] += ((n === nivel ? 1 : 0) - alfaVelo[n]) * Math.min(1, dt / 0.4);
   for (let n = 1 as 1 | 2 | 3; n <= 3; n = (n + 1) as 1 | 2 | 3) {
     const a = alfaVelo[n]; if (a < 0.01) continue;
     const late = n === 3 ? 0.8 + 0.2 * (fase >= 0 ? Math.exp(-fase * 6) : Math.pow(Math.max(0, Math.sin(t * Math.PI * 2.6)), 4)) : 1;
-    ctx.save(); ctx.globalAlpha = a * late; ctx.drawImage(velo(n), 0, 0, W, H); ctx.restore();
+    const cv = veloListo(n); if (!cv) continue;
+    ctx.save(); ctx.globalAlpha = a * late; ctx.drawImage(cv, 0, 0, W, H); ctx.restore();
   }
   if (frac >= 0.3 || frac <= 0) return;
   const peligro = 1 - frac / 0.3;

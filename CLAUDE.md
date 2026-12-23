@@ -7944,3 +7944,32 @@ Rick: "¿crees poder mejorar las armas y las habilidades?", vio la muestra y dij
 - Flojo: el ícono de las bases clásicas sigue siendo el de siempre (el de la bolsa no se tocó); la guadaña y la alabarda se ven de canto en uno
   o dos rumbos; los enemigos con arma no pasan por la forja. Sin mirar en un iPhone de verdad.
 
+
+## Los poderes que se ven crecer (23 dic 2026)
+
+Rick: "haz todo". El dibujo de los poderes no sabía en qué nivel iban: a nivel 1 y a 20 se veían igual. Ahora cada poder tiene tres
+escalones: lo de siempre, desde el nivel **5** y desde el **12** (contando el +a todas las habilidades). A Rick se le había dicho 1, 8 y 16, pero
+el tope es 20 y un héroe de nivel 30 tiene pocos puntos por poder: con 8 y 16 casi nadie los vería. Solo dibujo: daño, radios, tiempos
+y partida, iguales. **`__sinEscalones`** vuelve a lo de antes, `__escalonFijo` (0, 1 o 2) lo fuerza.
+
+- **Dónde**: `render/escalones.ts` (`seguirEscalones` lo llama `seguirMateria`, `itemsEscalones` escena.ts, `lucesEscalones` luces.ts). Mira
+  `golpesPoder`, áreas, efectos, proyectiles, mejoras, auras, invocados y torretas y suma la materia del poder (`matDe`: fuego, hielo, rayo,
+  veneno, raíz, sombra, luz, sangre, piedra, hueso, acero, flechas; `PROPIA` para los que no van con la de su clase). Brota del piso alrededor
+  del que recibe, le hace cerco al área, una hélice de motas a lo lanzado, corro y sello a la mejora (con esquirlas que giran mientras dura), el
+  borde del aura, el corro del invocado y estacas a las trampas y la torreta. Lo de delante de los cuerpos va más bajo (`bajo`) y los que
+  ya hacían brotar lo mismo llevan la mitad (`YA_BROTA`). Un poder nuevo no necesita nada: su materia sale de su elemento y su clase.
+- **Costo**: lo que no se mueve solo se pinta una vez por forma (`molde`) y se copia. Topes en `tope()`, la mitad en táctil. Pocas formas a
+  propósito: con más caras y altos el caché pasaba de 260 en 3 s y se rehacían en plena pelea (+3 ms por cuadro); ahora se queda en unas 96.
+  Medido en la nube (la Nova de escarcha al último escalón cada 0,35 s contra doce, mediana de 5 tandas): `m.otros` 6,6 a 7,1 ms, la luz igual,
+  el mundo 34,0 a 34,6. Con mucho ruido (de 3,5 a 7,8 en el mismo lado).
+- **De paso**: los pedazos grandes del Codo de piedra son rocas (`__cascoteCuadrado` los cuadrados de antes) y los golpes de arco ancho que
+  casi no giran ya no dejan una "hoja de árbol" amarilla o roja en el aire (`estocada` en tajos.ts, sobre todo en los críticos;
+  `__estocadaAncha` lo de antes). La mancha verde plana junto al héroe es la mano del zombi que agarra (`familias_mundo.ts`), no un error.
+- **Prueba**: `[T=0.3,0.5,0.8] [NOCHE=1] [VISTA=movil] node juego/herramientas/t4003_escalones.cjs <clase> <etiqueta> <ids>` (una fila por escalón,
+  en `/tmp/requiem-pruebas/escalones/<etiqueta>`, un poder por corrida: con tres pasa de dos minutos). Costo:
+  `CLASE=... ESCALON=2 BANDERA=__sinEscalones node juego/herramientas/t971_poderes_fps.cjs <id>`.
+- Pasaron: tsc, t223 en las ocho clases, t440, t450, t500, t1001, t961 y t2100 movil. Láminas miradas: 28 poderes de las ocho clases, dos
+  de ellos de noche y dos en el teléfono. `LAMINA_PODERES` se arma a mano con los recortes de t4003.
+- Flojo: no se miraron los 240 poderes, solo esos. En los proyectiles finos (la Lanza de hueso) el salto entre escalones se nota menos que en las
+  áreas, y en las definitivas que ya llenan la pantalla (la bomba ígnea, el coto de caza) lo tapa su propia explosión. El sonido no cambia
+  con el escalón. Sin mirar ni medir en un iPhone de verdad.

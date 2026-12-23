@@ -29,6 +29,7 @@ import { seguirMonje, golpeMonje, efectoMonje, ocultoMonje } from './monje';
 import { seguirDruida, golpeDruida, efectoDruida, ocultoDruida } from './druida';
 import { seguirAlquimista, golpeAlquimista, efectoAlquimista, ocultoAlquimista } from './alquimista';
 import { seguir3b, fuera3b } from './poderes3b';
+import { seguirEscalones } from './escalones'; // (23 dic: los poderes que se ven crecer con su nivel, `__sinEscalones`)
 import { seguir7, vivo7 } from './poderes7';
 import { seguirNigromante, golpeNigromante, efectoNigromante, ocultoNigromante } from './nigromante';
 
@@ -701,6 +702,7 @@ function seguirMateria(j: Juego, dt: number) {
   const gp = (j as any).golpesPoder as any[] | undefined;
   if (!conMateria()) { if (gp) gp.length = 0; piezas.length = marcas.length = 0; return; }
   // (los poderes del templario tienen su propia materia: render/templario.ts, `__templarioViejo` la apaga)
+  seguirEscalones(j, dt, gp); // (render/escalones.ts: mira los golpes sin vaciarlos)
   seguir3b(j, dt, gp); // (render/poderes3b.ts: mira los golpes sin vaciarlos)
   seguir7(j, dt, gp); for (const e of j.efectos as any[]) if (e.hab && vivo7(e.hab)) vistosHab.add(e); // (18 dic: los siete de render/poderes7.ts se quedan con sus golpes y sus efectos, `__poderesViejos7`)
   seguirTemplario(j, dt);

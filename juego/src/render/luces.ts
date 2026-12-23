@@ -37,6 +37,7 @@ import { lucesTemplario, ocultoTemplario, proyTemplario } from './templario';
 import { lucesArcanista, ocultoArcanista, proyArcanista, esArcanista, arcanistaViva } from './arcanista';
 import { lucesBerserker, ocultoBerserker } from './berserker';
 import { luces7 } from './poderes7';
+import { lucesEscalones } from './escalones';
 import { lucesCazadora, ocultoCazadora, proyCazadora, rayoTrampaCazadora } from './cazadora';
 import { lucesMonje, ocultoMonje, proyMonje } from './monje';
 import { lucesDruida, ocultoDruida, proyDruida } from './druida';
@@ -233,6 +234,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (const lz of lucesNigromante(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1 }); // (render/nigromante.ts)
   for (const lz of lucesArcanista(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k * ((window as any).__lucesArcaK ?? 1), sinSombra: true, prio: 1, ...((window as any).__electroSuave ? { filoSuave: true } : {}) } as any); // (render/arcanista.ts)
   for (const lz of lucesBerserker(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/berserker.ts)
+  for (const lz of lucesEscalones(aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/escalones.ts)
   for (const lz of luces7(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/poderes7.ts)
   for (const lz of lucesCazadora(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/cazadora.ts)
   for (const lz of lucesMonje(j, aPant)) if (dentro(lz.x, lz.y, 300)) L.push({ x: lz.x, y: lz.y, h: lz.h, r: lz.r, c: lz.c, k: lz.k, sinSombra: true, prio: 1, filoSuave: true } as any); // (render/monje.ts)

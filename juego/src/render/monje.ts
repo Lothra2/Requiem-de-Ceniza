@@ -687,6 +687,8 @@ function dibPiezas(ctx: CanvasRenderingContext2D, aP: AP, lista: Pz[]) {
   const L = LA, Ls = new Lote(); for (const q of lista) { if (q.t < 0) continue; const [x0, y0] = aP(q.x, q.y), x = Math.round(x0), y = Math.round(y0 - q.z), u = q.t / q.d, a = Math.ceil((q.quieto ? Math.min(1, (q.d - q.t) * 1.5) : q.g <= 0 || q.mece ? Math.min(1, (1 - u) * 2) : 1) * 4) / 4;
     if (q.suma) { Ls.r(x, y, q.s, q.s, q.c, a); continue; }
     if (q.g <= 0) { L.r(x - 1, y, q.s + 2, q.s, '#140c06', a * 0.35); L.r(x, y - 1, q.s, q.s, q.c, a); continue; }
+    if (q.s >= 4 && !(window as any).__cascoteCuadrado) { const s = q.s, g = q.hx ? 0 : Math.floor(q.vx * 7 + s) & 1; // (23 dic) el cascote con forma: las puntas comidas, la cara de luz arriba, la sombra abajo y un quiebre (era un cuadrito liso)
+      L.r(x, y - 2, s - 1, s + 2, '#120c08', a * 0.85); L.r(x - 1, y - 1, s + 2, s, '#120c08', a * 0.85); L.r(x + (g ? 1 : 0), y - 1, s - 1, s, q.c, a); L.r(x, y, s, s - 2, q.c, a); L.r(x + (g ? 1 : 0), y - 1, s - 2, 1, '#e4d4b0', a * 0.9); L.r(x + 1, y + s - 2, s - 1, 1, '#4a3c2a', a * 0.85); L.r(x + s - 1, y, 1, s - 2, '#5e4e38', a * 0.8); L.r(x + 1 + g, y + 1, 1, 2, '#5e4e38', a * 0.7); continue; }
     L.r(x - 1, y - 1, q.s + 2, q.s + 1, '#120c08', a * 0.8); L.r(x, y - 1, q.s, q.s, q.c, a); }
   L.pinta(ctx); Ls.pinta(ctx, true);
 }

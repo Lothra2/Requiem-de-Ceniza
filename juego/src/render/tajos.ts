@@ -209,10 +209,13 @@ function estocada(ctx: CanvasRenderingContext2D, est: EstTajo, s: Muestra[], px:
   // una raya larga y afilada en el rumbo de la hoja, más allá de la punta: gruesa atrás, aguja adelante
   const b = s[s.length - 1], edad = tiempo - b[4], a = Math.max(0, 1 - edad / est.dur); if (a <= 0) return;
   const dx = b[2] - b[0], dy = b[3] - b[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, largo = Math.max(44, L * est.k), x0 = px + b[0] + ux * L * 0.4, y0 = py + b[1] + uy * L * 0.4;
+  // (23 dic) el tajo de arco que casi no gira cae acá con el ancho de su media luna (hasta 19 puntos por lado): salía una hoja de árbol en el
+  // aire, sobre todo en los críticos. De punta va como aguja. `__estocadaAncha` lo de antes
+  const ancho = est.forma === 'arco' && !(window as any).__estocadaAncha ? Math.min(3.2, est.ancho * 0.24) : est.ancho;
   const n = Math.round(largo), paso = E.tactil ? 2 : 1;
-  const raya = (desv: number, k: number) => { for (let i = 0; i < n; i += paso) { const f = i / n, w = Math.max(1, Math.round(est.ancho * k * Math.sin(Math.PI * Math.min(1, f * 1.25)) * (1 - f * 0.6) * (0.4 + 0.6 * a))), cx = x0 + ux * i + nx * desv, cy = y0 + uy * i + ny * desv;
+  const raya = (desv: number, k: number) => { for (let i = 0; i < n; i += paso) { const f = i / n, w = Math.max(1, Math.round(ancho * k * Math.sin(Math.PI * Math.min(1, f * 1.25)) * (1 - f * 0.6) * (0.4 + 0.6 * a))), cx = x0 + ux * i + nx * desv, cy = y0 + uy * i + ny * desv;
       for (let q = -w; q <= w; q += paso) { const x = Math.round(cx + nx * q), y = Math.round(cy + ny * q * 0.86), borde = Math.abs(q) >= w - 0.5; capas.add(borde ? est.cuerpo : Math.abs(q) < 1 ? est.filo : est.medio, a * (borde ? 0.8 : 0.95), x, y, paso, paso); } } };
-  raya(0, 1); if (est.extra === 'doble') raya(est.ancho * 1.6, 0.5);
+  raya(0, 1); if (est.extra === 'doble') raya(ancho * 1.6, 0.5);
   const tx = Math.round(x0 + ux * largo), ty = Math.round(y0 + uy * largo); capas.add(est.filo, a, tx - 3, ty, 7, 1); capas.add(est.filo, a, tx, ty - 2, 1, 5);
 }
 

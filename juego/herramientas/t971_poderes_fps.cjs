@@ -11,6 +11,7 @@ const { entrar } = require('./comun_pruebas.cjs');
     for (const x of C.HABILIDADES) if (x.clase === h.d.clase) h.d.habs[x.id] = 10; (h.d.thor ??= {}).descanso = 1e9; j.monstruos = [];
     for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.28, r = 2.5 + (i % 3) * 1.5, m = M.crearMonstruo(D.MONSTRUOS.zombi, 10, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, 0, 0); m.vida = m.vidaMax = 1e7; m.estado = 'dormido'; j.monstruos.push(m); } });
   if (process.env.FORMA) await p.evaluate((f) => { window.__formaPrueba = f; }, process.env.FORMA);
+  if (process.env.ESCALON) await p.evaluate((n) => { window.__escalonFijo = n; }, +process.env.ESCALON); // (render/escalones.ts: ESCALON=2 con BANDERA=__sinEscalones)
   await p.waitForTimeout(2000);
   const medir = (id, viejo) => p.evaluate(([id, viejo, bandera]) => new Promise((ok) => {
     window[bandera] = viejo; window.__rendFases.ligero(true);

@@ -98,6 +98,7 @@ import { lienzoTrabajo } from '../motor/lienzos';
 import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
 import { proyectilNigromante, itemsNigromante } from './nigromante';
 import { items3b, poderes3b, vivo3b } from './poderes3b'; // (13 dic: poderes de otro nivel)
+import { itemsEscalones } from './escalones'; // (23 dic: los poderes que se ven crecer con su nivel)
 import { items7, proyectil7 } from './poderes7'; // (18 dic: los siete que quedaban con el horneado)
 import { itemsBerserker } from './berserker';
 import { proyectilCazadora, itemsCazadora, halconCazadora, marcaCazadora, tinteGolpeCazadora } from './cazadora';
@@ -869,6 +870,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsArcanista(ctx, j, aPant)) items.push(it);
   for (const it of itemsNigromante(ctx, j, aPant)) items.push(it);
   for (const it of items3b(ctx, j, aPant)) items.push(it); // (render/poderes3b.ts, `__poderes3bViejo`)
+  for (const it of itemsEscalones(ctx, j, aPant)) items.push(it); // (render/escalones.ts, `__sinEscalones`)
   for (const it of items7(ctx, j, aPant)) items.push(it); // (render/poderes7.ts, `__poderesViejos7`)
   for (const it of itemsBerserker(ctx, j, aPant)) items.push(it); // (render/berserker.ts)
   for (const it of itemsCazadora(ctx, j, aPant)) items.push(it); // (render/cazadora.ts)

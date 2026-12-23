@@ -2866,6 +2866,11 @@ let presFondo = -1;
 function caminoFondo(j: Juego) { if (presFondo === j.t) return false; presFondo = j.t; return true; }
 /** El cuerpo no se mete en el muro: con el centro a menos de 0,3 de una celda bloqueada vecina, se corre hacia afuera. */
 function apartarDeMuros(z: Zona, e: Ent) {
+  // (la red: si algo lo dejó metido en una celda que no se pisa, sale empujado hacia la libre más cercana; si no, se quedaba ahí para siempre)
+  if (e.tipo === 'monstruo' && !pasable(z, e.x, e.y) && !(e as any).man && (e as Monstruo).estado !== 'surgir' && !(globalThis as any).__esquinaVieja) {
+    const q = libreCerca(z, e.x - 0.5, e.y - 0.5), dx = q[0] + 0.5 - e.x, dy = q[1] + 0.5 - e.y, l = Math.hypot(dx, dy);
+    if (l > 0.01 && l < 4) { const k = Math.min(1, 0.09 / l); e.x += dx * k; e.y += dy * k; } return;
+  }
   const R0 = 0.3, cx = Math.floor(e.x), cy = Math.floor(e.y), fx = e.x - cx, fy = e.y - cy;
   let nx = e.x, ny = e.y;
   if (fx < R0 && !pasable(z, cx - 1, cy + 0.5)) nx = cx + R0; else if (fx > 1 - R0 && !pasable(z, cx + 1, cy + 0.5)) nx = cx + 1 - R0;

@@ -48,8 +48,11 @@ export function prepararVida(z: Zona, ms: Monstruo[]) {
   for (const o of z.objetos) if (!/pie_muro|roca_pie|sendero_paso|goteo/.test(o.id)) marca(o);
   const libre = (cx: number, cy: number, hw: number, hh: number, m = 0) => { const x0 = Math.round(cx - (hw - 1) / 2) - m, y0 = Math.round(cy - (hh - 1) / 2) - m; for (let y = y0; y < y0 + hh + 2 * m; y++) for (let x = x0; x < x0 + hw + 2 * m; x++) { if (x < 1 || y < 1 || x >= z.W - 1 || y >= z.H - 1 || !pasable(z, x + 0.5, y + 0.5) || (oc[y * z.W + x] && !(m && (x < x0 + m || y < y0 + m || x >= x0 + hw + m || y >= y0 + hh + m)))) return false; } return true; };
   /** Un sitio libre cerca de (cx, cy) para una pieza de hw x hh con su anillo pasable, a la vista del centro. */
+  // (y nunca encima de otro grupo que ya está parado ahí: la fogata le caía encima y quedaban encerrados en sus celdas)
+  let mios: Mv[] = [];
+  const pisado = (x: number, y: number, hw: number, hh: number) => { const x0 = Math.round(x - (hw - 1) / 2) - 0.7, y0 = Math.round(y - (hh - 1) / 2) - 0.7; for (const m of ms as Mv[]) if (!mios.includes(m) && m.x > x0 && m.y > y0 && m.x < x0 + hw + 1.4 && m.y < y0 + hh + 1.4) return true; return false; };
   const sitio = (cx: number, cy: number, hw: number, hh: number, r: number): [number, number] | null => {
-    for (let k = 0; k < 26; k++) { const a = k * 2.4, d = r * Math.sqrt(k / 26), x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d); if (libre(x, y, hw, hh, 1) && !mojado(z, x, y) && lineaPasable(z, cx, cy, x + 0.5, y + 0.5)) return [x, y]; }
+    for (let k = 0; k < 26; k++) { const a = k * 2.4, d = r * Math.sqrt(k / 26), x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d); if (libre(x, y, hw, hh, 1) && !pisado(x, y, hw, hh) && !mojado(z, x, y) && lineaPasable(z, cx, cy, x + 0.5, y + 0.5)) return [x, y]; }
     return null;
   };
   const pone = (id: string, v: string, cx: number, cy: number, hw: number, hh: number, bloquea: boolean, tag?: string) => { const o = { id, v, cx, cy, hw, hh, bloquea, capa: 'vida_m', ...(tag ? { tag } : {}) } as unknown as ObjZ; z.objetos.push(o); marca(o); if (bloquea) { const x0 = Math.round(cx - (hw - 1) / 2), y0 = Math.round(cy - (hh - 1) / 2); for (let y = y0; y < y0 + hh; y++) for (let x = x0; x < x0 + hw; x++) if (!z.bloq[y * z.W + x]) z.bloq[y * z.W + x] = 1; } return o; };
@@ -70,6 +73,7 @@ export function prepararVida(z: Zona, ms: Monstruo[]) {
   const toma = (m: Mv, q: Que, x: number, y: number, fx: number, fy: number) => { m.x = m.ox = x; m.y = m.oy = y; m.dir = dist(x, y, fx, fy) > 0.1 ? dirA(fx - x, fy - y) : m.dir; if (m.estado === 'surgir') m.estado = 'dormido'; m.ronda = undefined; m.qh = { q, fx, fy, dir: m.dir, t: 0, f: R() * 9, prox: entre(0.4, 2.4), dur: 0 }; usados.push([x, y]); V.grupos[q] = (V.grupos[q] ?? 0) + 1; };
   const abierta = z.tipo !== 'mazmorra', oscura = z.oscuridad >= 0.3; let muertos = 0, ritos = 0;
   for (const g of grupos.values()) {
+    mios = g;
     const com = g.filter((m) => m.calidad === 0), sp = (m: Mv) => m.def.sprite; if (!com.length) continue;
     const cx = com.reduce((s, m) => s + m.x, 0) / com.length, cy = com.reduce((s, m) => s + m.y, 0) / com.length, bajoTierra = com.every((m) => m.estado === 'surgir');
     // la ronda: en lo oscuro, el primero lleva la antorcha (la luz los delata de lejos)
@@ -108,6 +112,8 @@ export function prepararVida(z: Zona, ms: Monstruo[]) {
     // los brutos que quedaron de pie: la mitad duerme
     for (const m of com) if (!m.qh && m.estado !== 'surgir' && BRUTOS.has(sp(m)) && DUERMEN.has(sp(m)) && R() < 0.6 && !mojado(z, m.x, m.y)) { toma(m, 'duerme', m.x, m.y, m.x + DV[m.dir][0], m.y + DV[m.dir][1]); m.qh!.voz = true; }
   }
+  // (a quien le quedó algo encima, el de su grupo que no entró en la rueda: al borde, a lo libre más cercano)
+  for (const m of ms as Mv[]) if (!pasable(z, m.x, m.y)) { const q = libreCerca(z, m.x - 0.5, m.y - 0.5); m.x = m.ox = q[0] + entre(0.4, 0.6); m.y = m.oy = q[1] + entre(0.4, 0.6); }
   // (el que duerme ronca, y va echado a lo largo de los ejes del piso: de punta a la cámara no se lee que está acostado)
   for (const m of ms as Mv[]) if (m.qh?.q === 'duerme') { m.qh.voz = true; const k = RUMBOS.indexOf(m.qh.dir); if (k % 2) m.dir = m.qh.dir = RUMBOS[(k + (m.id % 2 ? 1 : 7)) % 8]; }
 }

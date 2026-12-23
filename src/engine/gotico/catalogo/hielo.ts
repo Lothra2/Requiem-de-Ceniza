@@ -1,3 +1,4 @@
+import { penaFria } from './penas';
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 
@@ -234,6 +235,7 @@ registrar(
   {
     id: 'hie_roca', nombre: ['Roca escarchada', 'Frosted rock'], tema: 'hielo', variantes: ['grande', 'chica', 'carambanos'], huella: [2, 2], bloquea: true,
     armar: (v, _f, a) => {
+      if (!(globalThis as { __rocasViejas?: boolean }).__rocasViejas) return [...penaFria(a, v, true, 1.05), suelo(a)]; // (23 dic 2026: estratos de verdad, penas.ts)
       const ps: Pieza[] = [];
       const r = v === 'chica' ? 12 : 22, alt = v === 'chica' ? 0.8 : 1;
       ps.push(pena(a, 0, 0, r * alt * 0.45, r, r * 0.85, r * alt, { mat: 'hie_roca', n: 18 }));

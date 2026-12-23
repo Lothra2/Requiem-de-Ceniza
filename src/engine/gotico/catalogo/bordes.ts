@@ -1,3 +1,4 @@
+import { risco } from './riscos';
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { ruido } from '../render';
@@ -75,6 +76,7 @@ registrar({
     const e = ESTILOS.find((x) => v.startsWith(x + '_'))!, talla = v.slice(e.length + 1), mat = ROCA[e];
     // cada variante sale distinta: se adelanta el azar según su nombre
     for (let i = (talla.charCodeAt(talla.length - 1) - 96) * 13 + ESTILOS.indexOf(e) * 5 + (talla.startsWith('alta') ? 3 : talla.startsWith('media') ? 7 : 0); i > 0; i--) a.r();
+    if (!(globalThis as { __riscosViejos?: boolean }).__riscosViejos) return [...risco(a, e, talla), suelo(a)]; // (23 dic 2026: cada tierra con su roca, riscos.ts)
     if (!talla.startsWith('baja')) {
       const alta = talla.startsWith('alta');
       // el desierto y el cielo son más anchos y bajos (mesetas y bloques); la nieve y el infierno, más agudos

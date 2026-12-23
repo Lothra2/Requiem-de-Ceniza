@@ -13,6 +13,8 @@ import { memoriaJusta } from '../motor/memoria_tactil';
 import { dibujarSuelo, sueloNuevo } from './suelo_vivo';
 import { marDe } from './suelo_datos';
 import * as LL from './lluvia';
+import * as CV from './clima_vivo';
+import { esMisterio, itemsMisterio } from './misterio_vivo';
 import { nuevoCuadroReflejos, piesEnAgua, reflejoAgua } from './reflejo_agua';
 import { ordenMuros, type ObjM } from '../mundo/orden_muros';
 import { esMuro } from './suelo_datos';
@@ -513,6 +515,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   if (!pisoVivo && !trozosPiso(j, f25)) pintarPiso(ctx, z, aPant, bx0, bx1, by0, by1, Math.floor(f25 / 4), 0, 0, W, H);
   tramo('suelo');
   if (z.lluvia && z.tipo !== 'mazmorra' && !(window as any).__sinLluvia) { if (pisoVivo && LL.lluviaViva()) LL.lluviaSuelo(ctx, j, dt, aPant, W, H); else lluviaSuelo(j, dt, tiempo, aPant, aMundo); }
+  CV.climaSuelo(ctx, j, dt, tiempo, aPant, W, H);
   if (!(window as any).__sinAmbiente) ambienteSuelo(j, dt, tiempo, aPant, bx0, bx1, by0, by1);
   // manchas
   for (const m of j.manchas) {
@@ -596,6 +599,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (!cerca(o.cx + 0.5, o.cy + 0.5, 4)) continue;
     if (o.id === 'muro_esquina' && (window as any).__sinEsquinas) continue; // (las esquinas de muro, para comparar)
     if (o.id === 'muro_pilar' && (window as any).__pilaresOcultos) continue;
+    if (esMisterio(o.id)) continue; // (ojos, nieblas y nubes vivas: render/misterio_vivo.ts)
     if (pisoVivo && sangreViva() && esSangreFija(o.id, o.v)) continue; // (los charcos, rastros y huellas secos los pinta el piso)
     nCerca++;
     if (pisoVivo && (o.id === 'par_charco_suelo' ? rioVivo : o.id === 'par_decal' && /^(musgo|grava|piedras|pasto)/.test(o.v)) && !(window as any).__calcosViejos) continue; // (las manchas que se le pegaban al piso de antes: el de ahora trae su musgo, su grava y sus charcos)
@@ -891,6 +895,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const pf of profFuegosMundo()) items.push({ prof: pf + 0.02, draw: () => dibujarFuegosMundo(ctx, tiempo, cam.x, cam.y, pf) });
   // lo que vive en la zona (pixelfx) entra en el orden con todo lo demás: lo tapa lo que tiene delante
   for (const it of itemsAmbiente(ctx, j, aPant, W, H, tiempo)) items.push(it);
+  for (const it of itemsMisterio(ctx, j, aPant, W, H, tiempo)) items.push(it);
   if (camCine.on) lucesFauna.length = 0; else for (const it of itemsFauna(ctx, j, aPant, W, H, tiempo, dtCuadro)) items.push(it); // (moscas, polillas, murciélagos, escarabajos, sapos, fuegos fatuos: render/fauna.ts, `__sinFauna`)
   // los proyectiles también van en el orden del mundo: el que pasa por detrás de un muro o de un árbol queda tapado
   const dibujarProyectil = (p: (typeof j.proyectiles)[number]) => {
@@ -2750,7 +2755,7 @@ function clima(j: Juego, dt: number, t: number) {
           ctx.fillRect(Math.round(x), Math.round(y), Math.max(2, u >> 1), Math.round(10 + k * (50 + hh(i + 3) * 70)));
         }
         ctx.restore(); } } }
-  if (z.niebla && !pf.niebla) {
+  if (z.niebla && !pf.niebla && !CV.climaVivo()) {
     if (!bancos.length) for (let i = 0; i < 14; i++) bancos.push({ x: R() * W, y: R() * H, r: 80 + R() * 140, v: 6 + R() * 10 });
     ctx.save();
     for (const b of bancos) {
@@ -2761,6 +2766,7 @@ function clima(j: Juego, dt: number, t: number) {
     ctx.restore();
   }
   if (z.lluvia && z.tipo !== 'mazmorra') { if (!(window as any).__sinLluvia) { if (LL.lluviaViva()) LL.lluviaAire(ctx, j, dt, t, aPant, aMundo, W, H, calidadMundo.nivel >= 2 ? 1 : 0.55); else lluviaAire(dt, t); } return; }
+  if (CV.climaVivo()) { CV.climaAire(ctx, j, dt, t, aPant, aMundo, W, H, calidadMundo.nivel >= 2 ? 1 : 0.55); return; }
   const tipo = z.lluvia ? 'lluvia' : z.nieve ? 'nieve' : z.ceniza ? 'ceniza' : null;
   if (!tipo || z.tipo === 'mazmorra' || (tipo === 'lluvia' && pf.lluvia) || (tipo === 'nieve' && pf.nieve)) return;
   const n = tipo === 'lluvia' ? 160 : 110;

@@ -1,5 +1,7 @@
 import { luzVela } from './vela_vesperio';
 import { lucesFauna } from './fauna';
+import { lucesClima } from './clima_vivo';
+import { esMisterio } from './misterio_vivo';
 import { lucesVida } from './vida_mundo';
 import { luzDelRayo } from './lluvia';
 import { lienzoTrabajo } from '../motor/lienzos';
@@ -184,6 +186,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     if (kZona <= 0.01) break;
     if (kitApagado(j, o)) continue; // (jefes.ts: los braseros de la sala del jefe, apagados)
     const meta = objetoMeta(o.id, o.v); if (!meta || !meta.luz) continue;
+    if (o.id !== 'cel_ojo_cielo' && esMisterio(o.id)) continue; // (los ojos en la oscuridad no pueden alumbrar el sitio donde se esconden)
     // ríos de lava: un tramo de cada dos alumbra (la luz es grande y se solapa); igual se ve continuo
     if (/rio_lava/.test(o.id) && (Math.floor(o.cx / 5) + Math.floor(o.cy / 5)) % 2) continue;
     const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5);
@@ -372,6 +375,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     for (const [i, l] of lucesOzmaren(px, py, ALTO_OZMAREN * (m.escala ?? 1), t, furia, pulsosOzmaren).entries()) L.push({ id: 'oz' + i, x: l.x, y: l.y, h: l.h, r: l.r, c: l.nucleo ? [255, 150 + Math.round(l.k * 60), 60] : [255, 95 + Math.round(l.k * 40), 25], k: l.k, de: m });
   }
   // los fuegos fatuos (render/fauna.ts)
+  for (const [id, x, y, h, r, k] of lucesClima(aPant)) if (dentro(x, y, r)) L.push({ id, x, y, h, r, c: [255, 206, 122], k }); // (las estrellas que caen en el acto 7)
   for (const f of lucesFauna) { const [px, py] = aPant(f.x, f.y); if (dentro(px, py, f.r)) L.push({ id: f.id, x: px, y: py, h: f.z, r: f.r, c: f.c, k: f.k }); }
   // la vela de Vesperio: violeta y chica, donde quedó la llama
   for (const m of j.monstruos) { if (m.muerto || m.def.sprite !== 'vesperio') continue; const v = luzVela(m, t); if (!v) continue; const [px, py] = aPant(m.x, m.y); if (!dentro(px, py, 200)) continue; L.push({ id: 'vv' + m.id, x: v.x, y: py + 4, h: 50, r: 132, c: [186, 140, 255], k: 0.62 * v.k, de: m, prio: 1 }); }

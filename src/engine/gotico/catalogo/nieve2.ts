@@ -1,3 +1,4 @@
+import { penaFria } from './penas';
 import { conVarianteY, registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp } from '../render';
@@ -134,6 +135,7 @@ registrar(
   {
     id: 'nie2_roca', nombre: ['Peñasco nevado', 'Snowy boulder'], tema: 'nieve', variantes: ['penasco', 'losa', 'pila', 'aguja', 'grieta', 'chica'], huella: [2, 2], huellaPor: { chica: [1, 1], aguja: [2, 2], pila: [3, 3] }, bloquea: true,
     armar: (v, _f, a) => {
+      if (!(globalThis as { __rocasViejas?: boolean }).__rocasViejas) return [...penaFria(a, v), suelo(a)]; // (23 dic 2026: estratos de verdad, penas.ts)
       const ps: Pieza[] = [];
       const M = { mat: 'nie2_roca', cubre: N };
       if (v === 'penasco') { ps.push(...roca(a, [0, 0, 10], [20, 16, 15], { ...M, n: 9 })); ps.push(...roca(a, [14, 10, 3], [7, 6, 5], M)); }

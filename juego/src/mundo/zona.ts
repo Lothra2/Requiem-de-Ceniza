@@ -2575,7 +2575,7 @@ export function generarZona(def: DefZona, semilla: number): Zona {
   asentarCampamentos(z);
   ponerTrampas(z, def);
   alumbrarVias(z, def);
-  unSoloTrono(z, def);
+  unSoloTrono(z, def); fuegoDeSuColor(z);
   desmontarFinal(z, def);
   // (lo que una zona pone por su cuenta, con su propio azar: el coro del Sueño, que va en filas a propósito)
   varianteDe(def.id)?.tras?.(z, def);
@@ -3164,6 +3164,8 @@ function alumbrarVias(z: Zona, def: DefZona) {
   }
 }
 const CAJAS_DECO = CAJAS_DECO_J as unknown as Record<string, [number, number, number, number]>;
+/** (23 dic 2026) La columna de fuego verde chillón no es de la tierra de la Brasa: la misma pieza, con su fuego. Sin azar. `__columnaVerde` la deja. */
+function fuegoDeSuColor(z: Zona) { if (!(globalThis as any).__columnaVerde) for (const o of z.objetos) if (o.id === 'inf2_columna_fuego' && o.v === 'verde') o.v = Math.round(o.cx * 7 + o.cy * 3) & 1 ? 'alta' : 'doble'; }
 /**
  * Un solo trono en la sala del jefe (23 dic 2026): el de huesos que el misterio riega ahí caía al lado del asiento propio del jefe (el de la Campana y el de
  * Aun-Saar tenían dos). Sin azar: sale el regado y solo abre paso. Si el asiento propio ya es de huesos queda ese. `__dosTronos` lo deja.

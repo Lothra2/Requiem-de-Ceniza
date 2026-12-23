@@ -1,3 +1,4 @@
+import { penaArena } from './penas';
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 
@@ -187,6 +188,7 @@ registrar(
   {
     id: 'des_roca', nombre: ['Rocas del desierto', 'Desert rocks'], tema: 'desierto', variantes: ['piedras', 'penasco', 'meseta'], huella: [2, 2], bloquea: true,
     armar: (v, _f, a) => {
+      if (!(globalThis as { __rocasViejas?: boolean }).__rocasViejas) return penaArena(a, v); // (23 dic 2026: estratos de verdad, penas.ts)
       const ps: Pieza[] = [];
       if (v === 'piedras') {
         ps.push(duna(a, 0, 0, 16, 12, 2));

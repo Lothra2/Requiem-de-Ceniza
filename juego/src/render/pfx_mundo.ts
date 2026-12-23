@@ -1,5 +1,6 @@
 // pixelfx en el mundo: el clima de cada zona (capa pantalla) y lo que vive en ella (murciélagos, fuegos fatuos, goteras,
 // burbujas, medusas...), sembrado en lugares fijos por zona. Se carga solo lo de la zona en la que estás.
+import { climaVivo, CLIMA_PROPIO } from './clima_vivo';
 import { DE_LIBRERIA, faunaNueva } from './fauna';
 import { aguaEn } from './suelo_vivo';
 import { todosPfx, dibujarPfx, efectoPfx, precargarPfx, pfxListo, cajaPfx } from './pfx';
@@ -134,6 +135,8 @@ export function dibujarClimaPfx(ctx: CanvasRenderingContext2D, j: Juego, W: numb
   for (const id of clima) {
     // la lluvia y la tormenta ahora las pinta el juego (escena.ts: gotas con viento, salpicaduras, charcos y relámpagos)
     if ((id === 'fx_lluvia' || id === 'fx_tormenta') && j.zona.lluvia && j.zona.tipo !== 'mazmorra') continue;
+    // (23 dic 2026: la nieve, la ventisca, la aurora, la ceniza, las estrellas, las nubes y la neblina son del juego: clima_vivo.ts, `__climaViejo`)
+    if (climaVivo() && CLIMA_PROPIO.has(id)) { if (id === 'fx_nieve' || id === 'fx_ventisca') r.nieve = true; if (id === 'fx_niebla') r.niebla = true; continue; }
     // las hojas que caen las pinta el juego: sueltas, del tamaño del pixel del mundo y ancladas al suelo que se ve
     if (id === 'fx_hojas_caen') { hojasQueCaen(ctx, j, W, H, t); continue; }
     // (las cinemáticas pueden pedir un clima sin algunos efectos: las luciérnagas sobre un primer plano se leen como escarcha)

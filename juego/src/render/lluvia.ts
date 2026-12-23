@@ -52,12 +52,12 @@ function salpica(f: number, col: number, lu: number): HTMLCanvasElement {
 }
 
 // ------------------------------------------------------------------ la luz que toca una gota
-const FRIO = (9 << 8) | (11 << 4) | 13; const toca = { col: FRIO, lu: 1 };
+const FRIO = (9 << 8) | (11 << 4) | 13, GOTA: [number, number, number] = [9, 11, 13]; const toca = { col: FRIO, lu: 1 };
 /** Cuánta luz y de qué color le llega a un punto (pantalla del mundo, con su alto sobre el piso). */
-function luzEn(px: number, py: number, z: number): typeof toca {
+export function luzEn(px: number, py: number, z: number, fr: [number, number, number] = GOTA): typeof toca {
   let m = 0, L: (typeof luces)[0] | null = null, s = 0; for (const l of luces) { const dx = px - l.x, dy = (py - l.y) * 1.8, dz = (z - l.h) * 0.8, r = l.r * 0.86, d2 = dx * dx + dy * dy + dz * dz; if (d2 > r * r) continue; const k = (1 - Math.sqrt(d2) / r) * l.k; s += k; if (k > m) { m = k; L = l; } }
-  const f = Math.min(1, s * 1.35) + cielo.rayo * 0.8; if (!L || f < 0.12) { toca.col = FRIO; toca.lu = cielo.rayo > 0.1 ? Math.min(7, 1 + Math.round(cielo.rayo * 6)) : 1; return toca; }
-  const q = Math.min(1, m * 2.2), c = L.c, a = (v: number, fr: number) => Math.min(15, Math.round((v * q + fr * 17 * (1 - q)) / 17 + 1)); toca.col = (a(c[0], 9) << 8) | (a(c[1], 11) << 4) | a(c[2], 13); toca.lu = Math.max(1, Math.min(7, Math.round(1 + f * 6))); return toca;
+  const f = Math.min(1, s * 1.35) + cielo.rayo * 0.8; if (!L || f < 0.12) { toca.col = fr === GOTA ? FRIO : (fr[0] << 8) | (fr[1] << 4) | fr[2]; toca.lu = cielo.rayo > 0.1 ? Math.min(7, 1 + Math.round(cielo.rayo * 6)) : 1; return toca; }
+  const q = Math.min(1, m * 2.2), c = L.c, a = (v: number, fr: number) => Math.min(15, Math.round((v * q + fr * 17 * (1 - q)) / 17 + 1)); toca.col = (a(c[0], fr[0]) << 8) | (a(c[1], fr[1]) << 4) | a(c[2], fr[2]); toca.lu = Math.max(1, Math.min(7, Math.round(1 + f * 6))); return toca;
 }
 
 // ------------------------------------------------------------------ las gotas
@@ -76,7 +76,7 @@ export function lluviaSuelo(ctx: CanvasRenderingContext2D, j: Juego, dt: number,
     const [px, py] = aP(s.x, s.y); if (px < -8 || py < -8 || px > W + 8 || py > H + 8) continue; ctx.drawImage(salpica(f, s.col, s.lu), Math.round(px) - 6, Math.round(py) - 5);
   }
 }
-const hayPiso = (z: Juego['zona'], x: number, y: number) => { const cx = Math.floor(x), cy = Math.floor(y); return cx >= 0 && cy >= 0 && cx < z.W && cy < z.H && !!z.pisos[Math.floor(cy / 5) * z.tw + Math.floor(cx / 5)] && z.bloq[cy * z.W + cx] !== 2 && z.bloq[cy * z.W + cx] !== 1; };
+export const hayPiso = (z: Juego['zona'], x: number, y: number) => { const cx = Math.floor(x), cy = Math.floor(y); return cx >= 0 && cy >= 0 && cx < z.W && cy < z.H && !!z.pisos[Math.floor(cy / 5) * z.tw + Math.floor(cx / 5)] && z.bloq[cy * z.W + cx] !== 2 && z.bloq[cy * z.W + cx] !== 1; };
 /** Las gotas en el aire, la cortina y la tormenta: encima de todo, después de la luz. `k` la calidad (0,5 o 1). */
 export function lluviaAire(ctx: CanvasRenderingContext2D, j: Juego, dt: number, t: number, aP: Pant, aM: Pant, W: number, H: number, k: number) {
   const z = j.zona, tac = E.tactil; dt = Math.min(dt, 0.05);

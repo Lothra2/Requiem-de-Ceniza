@@ -929,7 +929,9 @@ registrar(
         ps.push(a.caja(i * 16 + jit(a, 0.8), j * 16 + jit(a, 0.8), z, 15.2, 15.2, 1.6, { mat: (v === 'con_mosaico' && (i + j) % 2 === 0) ? 'marmol_negro' : MA, giro: jit(a, 3), incl: jit(a, 3), tono: jit(a, 0.04) }));
       }
       if (v === 'con_mosaico') { ps.push(a.cilindro(0, 0, 1.4, 12, 0.5, { mat: OR })); ps.push(a.cilindro(0, 0, 1.5, 9, 0.5, { mat: 'marmol_negro' })); }
-      if (v === 'al_vacio') ps.push(a.caja(20, 20, -0.4, 50, 50, 1, { mat: 'cel_vacio', giro: 45 }));
+      // (23 dic 2026: el hueco era un rombo oscuro perfecto, una alfombra. Ahora es un boquete: cuatro pedazos de vacío encimados, con las losas del borde partidas y a medio caer)
+      if (v === 'al_vacio') { const roto = (x: number, y: number, r: number) => { const P: V3[] = [], n = 9, g0 = a.r() * TAU; for (let i = 0; i < n; i++) { const g = g0 + (i / n) * TAU, q = r * (0.72 + a.r() * 0.5); for (const z of [-0.7, 1.75]) P.push([x + Math.cos(g) * q, y + Math.sin(g) * q, z]); } ps.push(a.poliedro(P, { mat: 'cel_vacio' })); };
+        roto(20, 19, 15); roto(6, 25, 10); roto(28, 4, 9); roto(33, 27, 8); for (let i = 0; i < 9; i++) { const g = a.r() * TAU, d = 14 + a.r() * 9; ps.push(a.caja(17 + Math.cos(g) * d, 18 + Math.sin(g) * d * 0.9, 0.6 - a.r() * 1.4, 4 + a.r() * 5, 3 + a.r() * 4, 1.5, { mat: MA, giro: a.r() * 180, incl: jit(a, 16), tono: -0.06 + jit(a, 0.06) })); } }
       for (let i = 0; i < 3; i++) vetaOro(a, ps, [jit(a, 30), jit(a, 30), 1.7], [0, 0, 1], 14);
       return ps;
     },

@@ -4,6 +4,7 @@
 // (brasas, polvo, oro, escarcha). Todo es dibujo: nada de esto pega, estorba ni se guarda.
 import { aguaEn, ondaEn, sueloNuevo } from './suelo_vivo';
 import { faunaAire, faunaNueva } from './fauna';
+import { ojosMisterio } from './misterio_vivo';
 import { spriteAve } from './presencias';
 import { lluviaViva } from './lluvia';
 import { sangreViva, sangreEn, huellaSangre } from './sangre_suelo';
@@ -397,6 +398,7 @@ export function ambienteAire(j: Juego, dt: number, t: number, aP: AP) {
   }
   ((window as any).__amb ??= {}).volando = enVuelo.length;
   faunaAire(ctx, aP); // (los murciélagos: render/fauna.ts)
+  ojosMisterio(ctx, j, aP, W, H, t, dt);
   // ---- neblina baja: jirones anchos y bajos que se arrastran con el viento, anclados al mundo
   ((window as any).__amb ??= {}).jirones = jirones.length; (window as any).__amb.motas = motas.length;
   // (acto 3: el Manglar Negro lleva la suya, tupida, baja y verde gris sobre el agua: `bruma` en zonas_propias)

@@ -1,6 +1,8 @@
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { girarPiezas } from '../render';
+import { mata } from './matas';
+import { ruina, piedraRuna, estatua } from './ruinas';
 
 // Decorado propio de cada mundo: ruinas (muro roto, arco partido, columnas truncas, pila de sillares), plantas y hitos
 // (piedra tallada con runa encendida, estatua rota en su plinto). Ocho estilos, los mismos de los riscos de borde
@@ -59,6 +61,7 @@ registrar(
     armar: (v, _f, a) => {
       const ps: Pieza[] = [], e = estiloDe(v), t = v.slice(e.length + 1), mat = ROCA[e];
       adelantar(a, v);
+      if (!(globalThis as { __ruinasViejas?: boolean }).__ruinasViejas) return [...ruina(a, e, t), suelo(a)]; // (23 dic 2026: cada tierra con su arquitectura, ruinas.ts)
       if (t === 'muro') {
         // paño de muro que se viene abajo en escalera, con los sillares caídos al pie
         const n = 6;
@@ -87,6 +90,7 @@ registrar(
     armar: (v, _f, a) => {
       const ps: Pieza[] = [], e = estiloDe(v), t = v.slice(e.length + 1), mat = ROCA[e];
       adelantar(a, v);
+      if (!(globalThis as { __ruinasViejas?: boolean }).__ruinasViejas) return [...(t === 'runa' ? piedraRuna(a, e) : estatua(a, e)), suelo(a)];
       if (t === 'runa') {
         // piedra parada, ancha abajo y vencida hacia un lado, con una runa que arde en su cara
         const h = 46 + a.r() * 16, inc = (a.r() - 0.5) * 8;
@@ -114,6 +118,7 @@ registrar(
     armar: (v, _f, a) => {
       const ps: Pieza[] = [], e = estiloDe(v), t = v.slice(e.length + 1), par = t === 'a' || t === 'c';
       adelantar(a, v);
+      if (!(globalThis as { __matasViejas?: boolean }).__matasViejas) return [...mata(a, v), suelo(a)]; // (23 dic 2026: rehechas hoja por hoja en matas.ts; al hornear, `__matasViejas` vuelve a las de juguete)
       /** Mata de ramas que se abren desde el pie; en las puntas, lo que diga `punta`. */
       const ramas = (n: number, alto: number, mat: string, punta?: (p: V3) => void, grosor = 1) => {
         for (let i = 0; i < n; i++) {

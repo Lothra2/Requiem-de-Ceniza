@@ -1,3 +1,4 @@
+import { penaFria } from './penas';
 import { tronoEscarcha } from './tronos_tres';
 import { conVarianteY, registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
@@ -508,6 +509,7 @@ registrar(
   {
     id: 'hie2_roca', nombre: ['Roca con costra de hielo', 'Ice-crusted rock'], tema: 'hielo', variantes: ['grande', 'grupo', 'carambanos', 'partida'], huella: [2, 2], huellaPor: { grupo: [3, 3] }, bloquea: true,
     armar: (v, _f, a) => {
+      if (!(globalThis as { __rocasViejas?: boolean }).__rocasViejas) return [...penaFria(a, v, true), suelo(a)]; // (23 dic 2026: estratos de verdad, penas.ts)
       const ps: Pieza[] = [helada(a, 24, 20)];
       const M = { mat: 'hie2_roca', cubre: E, cubreAlto: 0.4, n: 4, facetas: 7 };
       if (v === 'grande') ps.push(...roca(a, [0, 0, 11], [18, 15, 15], { ...M, n: 9 }));

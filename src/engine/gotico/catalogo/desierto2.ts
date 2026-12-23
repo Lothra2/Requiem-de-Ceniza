@@ -1,3 +1,4 @@
+import { penaArena } from './penas';
 import { registrar, conVarianteY, type Arma, type Pieza } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { ruido, hash3, hueso, bulto, masa, type Comp } from '../render';
@@ -109,6 +110,7 @@ reg({
 reg({
   id: 'des2_roca_viento', nombre: ['Roca tallada por el viento', 'Wind-carved rock'], tema: 'desierto', variantes: ['hongo', 'arco', 'ventifacto', 'columnas', 'yardang'], huella: [3, 3], huellaPor: { arco: [5, 2], yardang: [5, 3] }, bloquea: true,
   armar: (v, _f, a) => {
+    if (!(globalThis as { __rocasViejas?: boolean }).__rocasViejas) return penaArena(a, v); // (23 dic 2026: estratos de verdad, penas.ts)
     const ps: Pieza[] = [];
     const mat = a.r() < 0.5 ? 'ext_estratos' : 'ext_estratos_rojos';
     sueloD(a, ps, v === 'arco' || v === 'yardang' ? 48 : 30, 28);

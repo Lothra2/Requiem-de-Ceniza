@@ -22,7 +22,7 @@ lista.forEach(([id, v], n) => {
   const r: any = pintarObjeto(id, v, 0, 1), img = r.img ?? r, sx = Math.round(ox - r.ancla[0]), sy = Math.round(oy - r.ancla[1]);
   for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) { const s = (y * img.w + x) * 4, al = img.data[s + 3] / 255; if (al) punto(sx + x, sy + y, [img.data[s], img.data[s + 1], img.data[s + 2]], al); }
   // la persona de 75 puntos, a la derecha de la huella
-  { const px = ox + (hw / 2 + 1.2) * 16, py = oy + (hw / 2 + 1.2) * 8 - 0; for (let y = 0; y < 75; y++) for (let x = -5; x <= 5; x++) if (y < 12 ? Math.abs(x) < 4 : y < 45 ? Math.abs(x) < 6 : Math.abs(Math.abs(x) - 3) < 2) punto(px + x, py - 75 + y, [200, 60, 50], 0.8); }
+  if (!process.env.SIN) { const px = ox + (hw / 2 + 1.2) * 16, py = oy + (hw / 2 + 1.2) * 8 - 0; for (let y = 0; y < 75; y++) for (let x = -5; x <= 5; x++) if (y < 12 ? Math.abs(x) < 4 : y < 45 ? Math.abs(x) < 6 : Math.abs(Math.abs(x) - 3) < 2) punto(px + x, py - 75 + y, [200, 60, 50], 0.8); }
   console.log(id, v, 'huella', hw, hh, 'sprite', img.w, 'x', img.h, 'ancla', r.ancla.join(','), (Date.now() - t0) + ' ms');
 });
 const out = new Uint8Array(W * Z * H * Z * 4);

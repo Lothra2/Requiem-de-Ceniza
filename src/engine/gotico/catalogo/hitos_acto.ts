@@ -1,5 +1,5 @@
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
-import { campanario, robleSogas, pozoOasis, obeliscoSol } from './hitos_mayores';
+import { campanario, robleSogas, pozoOasis, obeliscoSol, colosoDunas } from './hitos_mayores';
 import { HITOS_LEJANOS } from './hitos_lejanos';
 
 // Una pieza grande y única por acto (se ve una o dos veces por mundo abierto, de lejos se reconoce dónde estás) y el
@@ -38,14 +38,8 @@ registrar(
       } else if (v === 'a2_obelisco') {
         ps.push(...obeliscoSol(a));
       } else if (v === 'a2_coloso') {
-        // el coloso tragado por la arena: media cabeza con tocado, la mano abierta más allá, arena montada encima
-        const m = 'bor_desierto';
-        ps.push(a.elipsoide(-10, 0, 14, 23, 20, 30, { mat: m })); ps.push(a.caja(-10, 0, 34, 50, 30, 12, { mat: m, tono: 0.06 }));
-        ps.push(a.caja(-10, 17, 14, 7, 5, 14, { mat: m, tono: -0.1 })); for (const l of [-1, 1]) ps.push(a.caja(-10 + l * 9, 18.5, 26, 8, 2, 3.4, { mat: 'negro' }));
-        for (const l of [-1, 1]) ps.push(a.caja(-10 + l * 27, 2, 0, 9, 22, 36, { mat: m, tono: -0.05, incl: l * 8, inclEje: 'y' }));
-        ps.push(a.caja(-10, 19.5, 6, 16, 2, 2.6, { mat: 'negro' }));
-        ps.push(a.elipsoide(34, 8, 3, 12, 9, 6, { mat: m })); for (let i = 0; i < 4; i++) ps.push(a.palo([30 + i * 4, 12, 6], [28 + i * 5.5, 20, 22 + (i % 2) * 5], 2.6, { mat: m, r1: 1.9 }));
-        for (const [x, y, r] of [[-30, 16, 20], [14, 20, 16], [30, -10, 14]]) ps.push(a.elipsoide(x, y, 0, r, r * 0.8, 5, { mat: m, tono: 0.16 }));
+        // la cabeza del rey sin sombra, tragada por la arena (hitos_mayores.ts)
+        const e = colosoDunas(a); ps.push(...e.piezas, suelo(a)); return { ...e, piezas: ps };
       } else if (v === 'a3_idolo') {
         // cabeza de ídolo de la selva: bloque con ojos que arden verde, boca abierta, lianas y raíces que la abrazan
         const m = 'bor_selva';

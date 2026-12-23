@@ -1,5 +1,6 @@
 import type { Arma, Pieza, V3 } from '../objeto';
-import type { Escena, Comp } from '../render';
+import { ruido, type Escena, type Comp } from '../render';
+import { MATERIALES } from '../materiales';
 import { G, bloque, cadena, cuervo, vela, calavera, letras, grieta, esqueleto, figuraVelada, arbolMuerto, llama, punta } from '../kit_muerte';
 import { cadaver, muneco, ropaDe, tendido, mata, pena, pano } from '../exteriores';
 import { campana, duna, ramaM, mezV } from './hitos_mayores';
@@ -28,7 +29,19 @@ import './celestial';
  *   a7_caliz      Jardín de los que Intentaron: el cáliz seco de Aun-Saar con los que se arrodillaron a pedir.
  */
 
+const M = MATERIALES;
 const TAU = Math.PI * 2;
+/** El hierro del yunque: negro azulado, forjado a golpes (facetas), con óxido en lo hondo y el canto que todavía brilla. */
+M.hit_yunque = {
+  rampa: ['#060506', '#0e0c0d', '#171415', '#231f1f', '#312b2a', '#423a37', '#564c47', '#6e6159'], ruido: 0.14, escala: 0.4, brillo: 0.4,
+  patron: (p) => { const k = 0.22, ix = Math.floor(p[0] * k + p[1] * 0.07), iy = Math.floor(p[2] * k * 1.2 + p[1] * k), t = ruido(ix * 1.7, iy * 2.3, 5); return (t - 0.5) * 0.17 + (ruido(p[0] * 0.09, p[1] * 0.09, p[2] * 0.09) - 0.5) * 0.24 + (ruido(p[0] * 0.8, p[1] * 0.8, p[2] * 0.8) > 0.8 ? -0.1 : 0); },
+};
+/** La cara del yunque: el acero gastado y liso de donde se trabaja. */
+M.hit_yunque_cara = { rampa: ['#0f0c0d', '#1d1819', '#2d2727', '#403735', '#564b47', '#6e615b', '#897b73'], ruido: 0.16, escala: 0.5, brillo: 0.55, patron: (p) => (ruido(p[0] * 0.12, p[1] * 0.12, 3) - 0.5) * 0.24 + (ruido(p[0] * 0.55, p[1] * 0.55, 8) > 0.74 ? -0.14 : 0) };
+M.hit_yunque_rojo = { rampa: ['#2a0a04', '#561507', '#86280b', '#b54213', '#dc6a24'], ruido: 0.3, escala: 0.5, emite: true };
+/** La madera pintada de Ama (queda el blanco de hueso en la cara y el pecho) y la vela podrida. */
+M.hit_ama = { rampa: ['#17120d', '#2b221a', '#443829', '#60513d', '#7f6d55', '#9c8a70', '#b8a78c', '#cfc1a7'], ruido: 0.18, escala: 0.4, patron: (p) => (ruido(p[0] * 0.24, p[1] * 0.24, p[2] * 0.24) > 0.6 ? -0.2 : 0) + (ruido((p[0] - p[1]) * 0.1, p[2] * 0.12, 3) - 0.5) * 0.12 };
+M.hit_vela = { rampa: ['#171511', '#2c2820', '#464034', '#635b4b', '#817764', '#9f947e', '#bab09a'], ruido: 0.3, escala: 0.3, patron: (p) => (ruido(p[0] * 0.14, p[1] * 0.14, p[2] * 0.1) > 0.6 ? -0.2 : 0) };
 const r2 = (a: Arma, k = 1) => (a.r() - 0.5) * 2 * k;
 export type Hito = Pieza[] | Escena;
 
@@ -50,7 +63,7 @@ function farol(g: G, x: number, y: number, z: number, k = 1) {
   for (let i = 0; i < 4; i++) { const t = (i / 4) * TAU + 0.4; s.palo([Math.cos(t) * 2.1, Math.sin(t) * 2.1, 0.3], [Math.cos(t) * 2.2, Math.sin(t) * 2.2, 5.6], 0.3, { mat: 'mu_hierro' }); }
 }
 /** Hilada de bloques a lo largo de un rectángulo (el canto de una terraza): w x d, alto h, desde z. */
-function hilada(g: G, cx: number, cy: number, z: number, w: number, d: number, h: number, mat: string, largo = 7, falta = 0.04) {
+export function hilada(g: G, cx: number, cy: number, z: number, w: number, d: number, h: number, mat: string, largo = 7, falta = 0.04) {
   const a = g.a;
   for (const [ox, oy, lx, ly] of [[0, -d / 2 + 2.5, w, 5], [0, d / 2 - 2.5, w, 5], [-w / 2 + 2.5, 0, 5, d - 10], [w / 2 - 2.5, 0, 5, d - 10]] as number[][]) {
     const L = Math.max(lx, ly), n = Math.max(1, Math.round(L / largo));
@@ -116,60 +129,113 @@ export function tamborYhuantl(a: Arma): Hito {
   void b1; return { piezas: ps, resplandor: { c: [(C[0] + 12) * 2.4, (C[1] + 12) * 2.4, (z + 22) * 2.4], r: 64, color: '#ffa050' } };
 }
 
-/** Un costado de casco: tablones que siguen la cuaderna (media sección) de u0 a u1. `s` el lado (+1 o -1). Se saltan los
- * tablones de `rotos(u, fila)` (el boquete). */
-function costado(g: G, L: number, W: number, D: number, s: number, rotos: (u: number, f: number) => boolean, mat: string) {
-  const a = g.a, filas = 7, segs = 14;
-  const P = (u: number, f: number): V3 => { const k = Math.max(0, 1 - (u / (L / 2)) ** 2), w = W * Math.sqrt(k) * Math.sin((f / filas) * Math.PI / 2 + 0.05), zz = D * (1 - Math.cos((f / filas) * Math.PI / 2)); return [u, s * w, zz + (1 - k) * D * 0.25]; };
-  for (let f = 0; f < filas; f++) for (let i = 0; i < segs; i++) {
-    const u0 = -L / 2 + (i / segs) * L, u1 = -L / 2 + ((i + 1) / segs) * L; if (rotos((u0 + u1) / 2, f)) continue;
-    const p0 = P(u0, f), p1 = P(u1, f), q0 = P(u0, f + 1), q1 = P(u1, f + 1), e = 0.9;
-    g.poli([p0, p1, q0, q1, [p0[0], p0[1] * 0.92, p0[2] + e * 0.3], [p1[0], p1[1] * 0.92, p1[2] + e * 0.3], [q0[0], q0[1] * 0.92, q0[2]], [q1[0], q1[1] * 0.92, q1[2]]], { mat, tono: (f % 2 ? -0.04 : 0.02) + r2(a, 0.04) });
+/** Tabla de barco vieja: gris pardo lavado por la sal, con la veta corrida, los clavos llorados de óxido y el verdín abajo. */
+M.hit_tabla = {
+  rampa: ['#0c0a08', '#191410', '#292119', '#3b3024', '#4f4231', '#655540', '#7c6a51', '#948165', '#a8957a'], ruido: 0.16, escala: 0.35,
+  patron: (p) => { const u = (p[0] - p[1]) * 0.05, v = p[2] * 1.35 + (p[0] + p[1]) * 0.22; return (ruido(u, v, 2) - 0.5) * 0.3 + (ruido(u * 3, v * 1.8, 7) > 0.72 ? -0.14 : 0) + (ruido(p[0] * 0.05, p[1] * 0.05, p[2] * 0.09) - 0.5) * 0.22; },
+};
+M.hit_tabla_verdin = {
+  rampa: ['#080a07', '#11140d', '#1c1f15', '#292c1f', '#38392a', '#4a4937', '#5e5b47'], ruido: 0.3, escala: 0.4,
+  patron: (p) => (ruido((p[0] - p[1]) * 0.05, p[2] * 1.3, 2) - 0.5) * 0.24 + (ruido(p[0] * 0.3, p[1] * 0.3, p[2] * 0.3) > 0.66 ? -0.15 : 0),
+};
+/** Hueso que lleva años afuera: pardo, sin el blanco de lámina. */
+M.hit_hueso_viejo = { rampa: ['#120d08', '#241b11', '#3a2d1d', '#53422c', '#6d593e', '#877153', '#a08a69'], ruido: 0.3, escala: 0.5, patron: (p) => (ruido(p[0] * 0.5, p[1] * 0.5, p[2] * 0.5) > 0.68 ? -0.16 : 0) };
+
+/** Racimos de hojas para una copa (el oficio de arboles.ts, en las coordenadas del hito): núcleos desparejos y ramilletes
+ * chatos que salen hacia afuera y le dan el borde dentado. */
+function racimoH(g: G, c: V3, R: number, mat: string, tono = 0) {
+  const a = g.a, t0 = tono + r2(a, 0.06);
+  for (let i = 0; i < 3; i++) { const t = a.r() * TAU, d = Math.sqrt(a.r()) * R * 0.5, z = r2(a, R * 0.3), rr = R * (0.4 + a.r() * 0.26); g.elip(c[0] + Math.cos(t) * d, c[1] + Math.sin(t) * d, c[2] + z, rr, rr * 0.85, rr * 0.62, { mat, giro: a.r() * 180, tono: t0 + (z / R) * 0.08 }); }
+  const g0 = a.r() * TAU; for (let q = 0; q < 6; q++) { const t = g0 + (q / 6) * TAU + r2(a, 0.4), el = -0.35 + a.r(), L = R * (0.6 + a.r() * 0.32), ce = Math.cos(el); g.elip(c[0] + Math.cos(t) * ce * L, c[1] + Math.sin(t) * ce * L, c[2] + Math.sin(el) * L, R * (0.32 + a.r() * 0.16), R * (0.16 + a.r() * 0.08), R * 0.1, { mat, giro: (t * 180) / Math.PI, incl: el * 46 + r2(a, 15), inclEje: 'y', tono: t0 + 0.03 + r2(a, 0.05) }); }
+}
+/** La forma del casco: media cuaderna en `u` (a lo largo) y `f` (0 la quilla, 1 la borda), con la borda que sube a proa y popa. */
+const cascoP = (L: number, W: number, D: number) => (u: number, f: number, s: number): V3 => {
+  const q = Math.min(1, Math.abs(u) / (L / 2)), k = Math.pow(Math.max(0, 1 - Math.pow(q, 2.6)), 0.62), w = W * k * Math.sin(Math.min(1, f * 1.02) * Math.PI * 0.5 + 0.04), z = D * (1 - Math.cos(f * Math.PI * 0.5)) * 0.92 + q * q * (u > 0 ? 8 : 5.5) * (0.35 + f * 0.65);
+  return [u, s * w, z];
+};
+/** Un costado de tablas de proa a popa: cada hilada pisa a la de abajo (la sombra corre a lo largo, no de través) y cada tabla
+ * es entera, con su tono, cortada donde le toca. `roto(u, f)` deja el hueco, y la tabla que da al hueco termina en astillas. */
+function costado(g: G, L: number, W: number, D: number, s: number, roto: (u: number, f: number) => boolean) {
+  const a = g.a, P = cascoP(L, W, D), n = 8;
+  for (let f = 0; f < n; f++) {
+    let u = -L / 2 + 0.4; const f0 = f / n, f1 = (f + 1) / n;
+    while (u < L / 2 - 0.4) {
+      const largo = 9 + a.r() * 9, fin = Math.min(L / 2 - 0.4, u + largo), tono = r2(a, 0.07) + (f % 2 ? -0.02 : 0.02), mat = f < 3 && a.r() < 0.75 - f * 0.2 ? 'hit_tabla_verdin' : 'hit_tabla';
+      for (let x = u; x < fin - 0.05; x += 2.4) {
+        const x1 = Math.min(fin, x + 2.4), xm = (x + x1) / 2;
+        if (roto(xm, f0 + 0.06)) { if (!roto(x - 1.2, f0 + 0.06) || !roto(x1 + 1.2, f0 + 0.06)) { const q0 = P(x, (f0 + f1) / 2, s), q1 = P(x + (roto(x - 1.2, f0 + 0.06) ? 1.6 : 0.8), (f0 + f1) / 2, s); g.palo(q0, [q1[0], q1[1] * (1 + a.r() * 0.05), q1[2] + r2(a, 0.4)], 0.7, { mat, r1: 0.15, tono }); } continue; }
+        const e = 0.18, p0 = P(x - e, f0 - 0.02, s), p1 = P(x1 + e, f0 - 0.02, s), q0 = P(x - e, f1, s), q1 = P(x1 + e, f1, s), fu = (p: V3, d: number): V3 => [p[0], p[1] + s * d, p[2] - d * 0.25], ad = (p: V3): V3 => [p[0], p[1] * 0.9, p[2] + 0.3];
+        g.poli([fu(p0, 0.75), fu(p1, 0.75), fu(q0, 0.1), fu(q1, 0.1), ad(p0), ad(p1), ad(q0), ad(q1)], { mat, tono });
+      }
+      if (a.r() < 0.5) { const p = P(u + 1, (f0 + f1) / 2, s); if (!roto(u + 1, f0 + 0.06)) g.elip(p[0], p[1] + s * 0.7, p[2] - 0.6, 0.4, 0.25, 1, { mat: 'mu_oxido', tono: -0.1 }); }
+      u = fin;
+    }
   }
   return P;
 }
-/** El barco de Ama en el Manglar Negro: varado de costado sobre el barro, el casco abierto por el boquete donde entraron las
- * raíces, las cuadernas al aire, el mástil partido con la vela en jirones, Ama tallada en la proa con los brazos abiertos al
- * mar que se la llevó, su nombre en la popa y el farol que alguien sigue encendiendo. */
+/** El barco de Ama en el Manglar Negro: varado sobre el barro con la proa hacia el que llega, el casco abierto por el boquete
+ * donde entraron las raíces, las cuadernas al aire, el mástil partido con la vela en jirones, Ama tallada en la proa con los
+ * brazos abiertos al mar que se la llevó, su nombre en la popa y el farol que alguien sigue encendiendo. */
 export function barcoAma(a: Arma): Hito {
-  const ps: Pieza[] = [], g = new G(a, ps), M = 'ahg_madera';
-  // el barro negro y el agua que quedó en los bajos (manchas sueltas, sin canto)
-  for (let i = 0; i < 9; i++) { const t = a.r() * TAU, d = 8 + a.r() * 26; g.elip(Math.cos(t) * d, Math.sin(t) * d, -0.3, 5 + a.r() * 6, 3 + a.r() * 4, 0.8, { mat: a.r() < 0.5 ? 'agua_sucia' : 'ahg_lodo', giro: a.r() * 180 }); }
-  // el casco: a lo largo de una diagonal, escorado sobre la banda de babor y hundido en el barro
-  const L = 66, W = 13, D = 15, h = g.sub(-6, -6, -3, -40, 22, 'x');
-  const boquete = (u: number, f: number) => (u > -6 && u < 12 && f >= 1 && f <= 4) || (u > 22 && f > 4 && a.r() < 0.5);
-  const P = costado(h, L, W, D, 1, boquete, M); costado(h, L, W, D, -1, () => false, M);
-  // la quilla, la roda y el codaste
-  h.palo([-L / 2 - 1, 0, 1], [L / 2 + 1, 0, 1], 1.4, { mat: M, tono: -0.08 });
-  h.palo([L / 2 + 1, 0, 1], [L / 2 + 6, 0, D + 4], 1.5, { mat: M, tono: -0.06 }); h.palo([-L / 2 - 1, 0, 1], [-L / 2 - 2, 0, D + 6], 1.5, { mat: M, tono: -0.06 });
-  // las cuadernas que asoman por el boquete
-  for (let u = -4; u <= 10; u += 3.4) { let p = P(u, 0); for (let f = 1; f <= 6; f++) { const q = P(u, f); h.palo([p[0], p[1] * 0.9, p[2]], [q[0], q[1] * 0.9, q[2]], 0.9, { mat: M, tono: -0.12 }); p = q; } }
-  h.poli([P(-6, 1), P(12, 1), P(-6, 5), P(12, 5), [-6, 0, 2], [12, 0, 2]], { mat: 'negro' });
-  // la cubierta rota y la regala
-  for (let u = -L / 2 + 6; u < L / 2 - 6; u += 3.2) { if (a.r() < 0.3) continue; const w = W * Math.sqrt(Math.max(0, 1 - (u / (L / 2)) ** 2)) * 0.95; h.caja(u, 0, D - 1, 2.8, w * 2, 0.8, { mat: M, tono: r2(a, 0.06) }); }
-  for (const s of [-1, 1]) { let p = P(-L / 2 + 2, 7); p = [p[0], p[1] * s, p[2] + 1.2]; for (let u = -L / 2 + 6; u <= L / 2 - 2; u += 6) { let q = P(u, 7); q = [q[0], q[1] * s, q[2] + 1.2]; h.palo(p, q, 0.7, { mat: M, tono: 0.05 }); p = q; } }
-  // el castillo de popa: la caseta con su ventana y el nombre de Ama en la tabla
-  { const c = h.sub(-L / 2 + 9, 0, D - 1); bloque(c, 0, 0, 0, 12, W * 1.3, 9, { mat: M, j: 0.5, b: 0.5 }); c.caja(-6.1, 0, 3, 0.5, 4, 3.4, { mat: 'negro' }); c.caja(0, 0, 9, 14, W * 1.4, 1, { mat: M, tono: 0.06 }); letras(c.sub(-6.4, 0, 0, 90), -3.6, 3.6, 0, 5.4, 1, 'bt_oro_viejo', 2.2, 1.4); }
-  // el mástil partido, la verga caída y la vela en jirones colgando de ella
-  { const m0: V3 = [4, 0, D - 1], m1: V3 = [4.6, 0, D + 32]; h.palo(m0, m1, 1.6, { mat: M, r1: 1.2 }); for (let k = 0; k < 4; k++) h.palo(m1, [m1[0] + r2(a, 1.5), m1[1] + r2(a, 1.5), m1[2] + 1 + a.r() * 3], 0.7, { mat: M, r1: 0.2 });
-    const y0 = h.P(-6, -11, D + 24), y1 = h.P(14, 9, D + 6); ps.push(a.palo(y0, y1, 1, { mat: M }));
-    pano(a, ps, mezV(y0, y1, 0.1), mezV(y0, y1, 0.8), 12, 'tela', 0, 8, { tiras: 6, jirones: 0.6, viento: 0.6, tono: -0.12 });
-    for (let k = 0; k < 3; k++) ps.push(a.palo(h.P(4.4, 0, D + 28), h.P(-L / 2 + 4 + k * 3, r2(a, 4), D + 8), 0.25, { mat: 'ahg_soga' })); }
-  // Ama en la proa: la talla de madera con los brazos abiertos, la cara al mar
-  { const pr = h.sub(L / 2 + 5, 0, D + 1, 0, 28, 'y'); figuraVelada(pr.sub(0, 0, -2, 0), 18, { mat: M, pose: 'abraza', tono: 0.08 }); }
-  // el manglar: raíces en arco que entran por el boquete y abrazan el casco, y el árbol atrás
-  { const cs: Comp[] = [], b: V3 = [-24, -26, 0]; cs.push(g.hu([b[0], b[1], 8], [b[0] + 1, b[1], 40], 4.5, 3));
-    for (let i = 0; i < 9; i++) { const t = (i / 9) * TAU, L2 = 12 + a.r() * 10; const m: V3 = [b[0] + Math.cos(t) * L2 * 0.5, b[1] + Math.sin(t) * L2 * 0.5, 12 + a.r() * 4]; cs.push(g.hu([b[0], b[1], 10], m, 2, 1.4), g.hu(m, [b[0] + Math.cos(t) * L2, b[1] + Math.sin(t) * L2, -1], 1.4, 0.9)); }
-    for (let i = 0; i < 5; i++) { const p = h.P(-2 + i * 3, W * 0.6, 4 + a.r() * 4), m: V3 = [p[0] + r2(a, 4), p[1] + 6, p[2] + 9], q: V3 = [p[0] + r2(a, 6) + 6, p[1] + 12 + a.r() * 4, -1]; cs.push(g.hu(p, m, 1.2, 1.1), g.hu(m, q, 1.1, 0.7)); }
-    const br = [ramaM(g, cs, [b[0] + 1, b[1], 38], [0.5, 0.4, 0.7], 16, 2.6, 0.9, 3, 0.5), ramaM(g, cs, [b[0] + 1, b[1], 38], [-0.6, 0.3, 0.6], 15, 2.4, 0.8, 3, 0.5)];
-    g.masa(cs, { mat: 'corteza', suave: 1.6, tono: -0.08 });
-    for (const r of br) { const p = r[r.length - 1]; const f: Comp[] = []; for (let k = 0; k < 6; k++) f.push(g.bu([p[0] + r2(a, 8), p[1] + r2(a, 8), p[2] + r2(a, 3)], [7 + a.r() * 3, 6 + a.r() * 3, 3.5])); g.masa(f, { mat: 'sel2_follaje2', suave: 2.2, tono: -0.1 }); } }
-  // el farol de popa en su vara, encendido (alguien lo enciende), y un esqueleto con la red en la cubierta
-  const fp = h.P(-L / 2 + 4, -W * 0.6, D + 14); ps.push(a.palo(h.P(-L / 2 + 4, -W * 0.6, D + 8), [fp[0], fp[1], fp[2] + 6], 0.6, { mat: 'mu_hierro' })); farol(g, fp[0], fp[1], fp[2] - 1, 1.2);
-  esqueleto(g.sub(18, 16, 0.2, 130).esc(0.45), 2, 'mu_hueso');
-  faldaMatas(g, ps, 8, 22, 36, 'sel2_hoja');
-  cuervo(g.sub(...(h.P(4.6, 0, D + 33) as [number, number, number]), 200).esc(0.9), 'grazna');
-  return { piezas: ps, resplandor: { c: [fp[0] * 2.4, fp[1] * 2.4, (fp[2] + 1.5) * 2.4], r: 40, color: '#ffb04a' } };
+  const ps: Pieza[] = [], g = new G(a, ps), T = 'hit_tabla', V = 'hit_tabla_verdin', HU = 'hit_hueso_viejo';
+  const L = 72, W = 13.5, D = 17, h = g.sub(-7, -8, -3.4, -23, 7, 'x').sub(0, 0, 0, 0, -4, 'y');
+  const boquete = (u: number, f: number) => { const x = (u - 4) / 11, y = (f - 0.66) / 0.3; return x * x + y * y + Math.sin(u * 2.3 + f * 9) * 0.22 < 1; };
+  const nada = (u: number, f: number) => f > 0.8 && u > 8 && u < 13;
+  const P = costado(h, L, W, D, 1, boquete); costado(h, L, W, D, -1, nada);
+  // adentro: lo oscuro de la bodega, las cuadernas y la carga que quedó (barriles, un cofre de redes)
+  { const pts: V3[] = []; for (const u of [-30, -18, 0, 18, 28]) for (const f of [0.15, 0.6]) for (const s of [-1, 1]) { const p = P(u, f, s); pts.push([p[0], p[1] * 0.8, p[2]]); } h.poli(pts, { mat: 'negro' }); }
+  for (let u = -5; u <= 16; u += 3.4) { let p = P(u, 0.02, 1); for (let f = 1; f <= 8; f++) { const q = P(u, f / 8, 1); h.palo([p[0], p[1] * 0.88, p[2]], [q[0], q[1] * 0.88, q[2]], 0.95, { mat: T, tono: -0.16 }); p = q; } }
+  h.cil(9, 8, 6, 2.4, 5.4, { mat: T, tono: -0.04 }); h.cil(13.4, 7.6, 5.4, 2.1, 4.6, { mat: V, tono: 0.02 }); for (const z of [7.2, 9.8]) h.cil(9, 8, z, 2.55, 0.6, { mat: 'mu_oxido' });
+  // quilla, roda que sube a proa y codaste
+  h.palo([-L / 2, 0, 5], [-L / 2 + 8, 0, 0.6], 1.3, { mat: V }); h.palo([-L / 2 + 8, 0, 0.6], [L / 2 - 8, 0, 0.6], 1.3, { mat: V }); h.palo([L / 2 - 8, 0, 0.6], [L / 2 + 1.5, 0, 9], 1.5, { mat: V }); h.palo([L / 2 + 1.5, 0, 9], [L / 2 + 5, 0, 27], 1.6, { mat: T, r1: 1.2 });
+  h.palo([-L / 2, 0, 4], [-L / 2 - 1.6, 0, 23], 1.5, { mat: T });
+  // la cubierta: tablas a lo largo, con huecos por donde se ve lo negro, y la escotilla
+  for (let y = -11; y <= 11; y += 1.9) { let u = -L / 2 + 5 + a.r() * 4; while (u < L / 2 - 7) { const l = 8 + a.r() * 9, u1 = Math.min(L / 2 - 6, u + l), m = P((u + u1) / 2, 0.97, 1); if (Math.abs(y) < Math.min(P(u, 0.97, 1)[1], P(u1, 0.97, 1)[1]) - 0.6 && a.r() > 0.16 && !(Math.abs(y) < 4.4 && u1 > 9 && u < 17)) h.caja((u + u1) / 2, y, m[2] - 3.2, u1 - u - 0.2, 1.7, 0.7, { mat: T, tono: r2(a, 0.07) + 0.02, incl: r2(a, 1.4), inclEje: 'y' }); u = u1; } }
+  for (const [x, y, w, d] of [[13, -4.6, 8.6, 0.9], [13, 4.6, 8.6, 0.9], [8.8, 0, 0.9, 9.4], [17.2, 0, 0.9, 9.4]] as number[][]) h.caja(x, y, P(13, 0.97, 1)[2] - 3, w, d, 1.8, { mat: T, tono: 0.05 });
+  // la borda, con candeleros, y un tramo caído delante
+  for (const s of [-1, 1]) for (let u = -L / 2 + 3; u < L / 2 - 3; u += 4) { if (s < 0 && nada(u + 2, 0.9)) continue; const p = P(u, 1, s), q = P(Math.min(L / 2 - 1, u + 4), 1, s); h.palo([p[0], p[1] + s * 0.4, p[2] + 0.5], [q[0], q[1] + s * 0.4, q[2] + 0.5], 0.85, { mat: T, tono: 0.08 }); if ((u | 0) % 3 === 0 && a.r() < 0.7) h.palo([p[0], p[1], p[2]], [p[0], p[1], p[2] + 4], 0.5, { mat: T }); }
+  // la toldilla de popa: la caseta con su puerta entornada y una vela adentro (alguien duerme ahí), y el nombre en oro viejo
+  { const z = P(-L / 2 + 12, 0.97, 1)[2] - 2.6, c = h.sub(-L / 2 + 12, 0, z); for (let i = 0; i < 7; i++) c.caja(0, 8.2, i * 1.75, 14, 0.8, 1.6, { mat: T, tono: r2(a, 0.06) }); for (let i = 0; i < 7; i++) c.caja(7, 0, i * 1.75, 0.8, 16.4, 1.6, { mat: T, tono: r2(a, 0.06) }); c.caja(0, 0, 0, 13, 15.8, 12, { mat: T, tono: -0.1 });
+    c.caja(7.3, 2, 0.4, 0.6, 5, 9, { mat: 'negro' }); c.caja(7.5, 1, 1.4, 0.3, 1.4, 6.4, { mat: 'luz_vela', tono: -0.12 }); c.sub(7.6, 4.6, 0.4, 28).caja(0, 0, 0, 0.5, 4.6, 8.8, { mat: T, tono: 0.04 });
+    c.caja(-1, 8.8, 5, 4, 0.4, 3.2, { mat: 'negro' }); c.caja(-1, 8.9, 5.3, 3.2, 0.3, 2.6, { mat: 'luz_vela', tono: -0.2 }); c.palo([-1, 9.2, 5], [-1, 9.2, 8.2], 0.25, { mat: T }); c.palo([-3, 9.2, 6.6], [1, 9.2, 6.6], 0.25, { mat: T });
+    for (let i = 0; i < 9; i++) c.caja(-7.6 + i * 1.9, 0, 12.4 - Math.abs(i - 4) * 0.12, 1.75, 18.4, 0.7, { mat: T, tono: 0.06 + r2(a, 0.05) });
+    letras(c.sub(0, 9, 1.4), -5.4, -2.2, 0, 1.4, 1, 'bt_oro_viejo', 1.5, 1.6); }
+  // el mástil partido: el pie en su fogonadura, astillas, y el tramo de arriba echado sobre la borda con su verga y la vela en jirones
+  { const z = P(2, 0.97, 1)[2] - 3, t: V3 = [2.8, 0, z + 28]; h.palo([2, 0, z - 6], t, 1.7, { mat: T, r1: 1.4, tono: 0.04 }); for (let k = 0; k < 6; k++) h.palo([t[0] + r2(a, 0.8), t[1] + r2(a, 0.8), t[2] - 1], [t[0] + r2(a, 1.8), t[1] + r2(a, 1.8), t[2] + 1.5 + a.r() * 4.5], 0.55, { mat: T, r1: 0.12, tono: 0.12 }); for (const q of [4, 9, 14]) h.cil(2 + q * 0.03, 0, z + q, 1.85, 0.8, { mat: 'mu_oxido', tono: -0.1 });
+    const c0: V3 = [3.6, 1.6, z + 26], c1: V3 = [27, 12, z + 4.4]; h.palo(c0, c1, 1.4, { mat: T, r1: 0.9 });
+    const y0 = h.P(-14, 3, z + 28.5), y1 = h.P(18, 4.6, z + 20.5); ps.push(a.palo(y0, y1, 0.85, { mat: T }));
+    pano(a, ps, mezV(y0, y1, 0.04), mezV(y0, y1, 0.96), 20, 'hit_vela', 0, 8, { tiras: 15, jirones: 0.6, viento: 1.1, tono: 0 });
+    for (let k = 0; k < 4; k++) ps.push(a.palo(h.P(t[0], t[1], t[2] - 1.5 - k * 0.6), h.P(-L / 2 + 8 + k * 6, (k % 2 ? 1 : -1) * 9, z + 3), 0.2, { mat: 'ahg_soga' }));
+    // la red colgada de la borda, con lo que nadie sacó
+    for (let i = 0; i < 7; i++) { const p = P(15 + i * 1.7, 1, 1), q = P(15.6 + i * 1.7, 0.45, 1); h.palo([p[0], p[1] + 0.9, p[2]], [q[0], q[1] + 1.4, q[2]], 0.18, { mat: 'ahg_soga' }); } for (let j = 0; j < 4; j++) { const f = 0.9 - j * 0.13, p = P(15, f, 1), q = P(25.6, f, 1); h.palo([p[0], p[1] + 1.2, p[2]], [q[0], q[1] + 1.2, q[2] - 0.5], 0.18, { mat: 'ahg_soga' }); } }
+  // Ama en la proa: el cuerpo que sale de la roda, el pecho al mar, la cara alta, el pelo que se hace tabla y los brazos
+  // abiertos hacia atrás, abrazando el casco
+  { const m = h.sub(L / 2 + 6.4, 0, 18.5, 0, 8, 'y').esc(1.12), C = 'hit_ama';
+    m.masa([m.hu([-3.6, 0, -11], [0, 0, -2], 2.2, 3), m.hu([0, 0, -2], [0.8, 0, 4], 2.6, 2), m.hu([0.8, 0, 4], [1.6, 0, 8.6], 2, 2.8), m.bu([3, 1.3, 7.6], [1.5, 1.4, 1.5]), m.bu([3, -1.3, 7.6], [1.5, 1.4, 1.5]), m.hu([1.4, 0, 10], [2.3, 0, 13], 1.15, 0.95), m.bu([3, 0, 15], [1.9, 1.7, 2.35]),
+      ...[-1, 1].flatMap((q) => [m.hu([1, q * 2.4, 9.8], [-2.2, q * 6.4, 8.6], 1.15, 0.95), m.hu([-2.2, q * 6.4, 8.6], [-7.6, q * 8.8, 10.4], 0.95, 0.7), m.bu([-8.6, q * 9.1, 10.8], [1.6, 0.6, 1])])], { mat: C, suave: 0.9 });
+    m.masa([m.bu([1.5, 0, 16.2], [2.3, 2.2, 2.4]), m.hu([0.4, 0, 16], [-3.6, 0, 10], 2, 2.2), m.hu([-3.6, 0, 10], [-6, 0, 2], 2.2, 1.6), m.hu([0.6, 1.6, 15], [-1.8, 2.6, 9], 1, 0.8), m.hu([0.6, -1.6, 15], [-1.8, -2.6, 9], 1, 0.8)], { mat: T, suave: 1.2, tono: -0.08 });
+    for (const q of [-1, 1]) m.elip(4.6, q * 0.75, 15.5, 0.35, 0.5, 0.28, { mat: 'negro' }); m.elip(4.7, 0, 13.9, 0.3, 0.6, 0.25, { mat: 'negro' });
+    for (let i = 0; i < 4; i++) { const zz = -8 + i * 2.2; m.palo([0.2 + zz * 0.36, -2.8, zz], [0.2 + zz * 0.36, 2.8, zz], 0.4, { mat: i % 2 ? 'tela_azul' : 'bt_oro_viejo', tono: -0.1 }); } }
+  // el manglar: el tronco de atrás, los zancos, las raíces que entran por el boquete y abrazan el casco, y la copa de hojas
+  { const cs: Comp[] = [], b: V3 = [-25, -27, 0]; cs.push(g.hu([b[0], b[1], 9], [b[0] + 2, b[1] + 1, 38], 4.4, 3));
+    for (let i = 0; i < 10; i++) { const t = (i / 10) * TAU + r2(a, 0.2), l = 13 + a.r() * 11, m: V3 = [b[0] + Math.cos(t) * l * 0.5, b[1] + Math.sin(t) * l * 0.5, 13 + a.r() * 5]; cs.push(g.hu([b[0], b[1], 11], m, 2, 1.35), g.hu(m, [b[0] + Math.cos(t) * l, b[1] + Math.sin(t) * l, -1], 1.35, 0.8)); }
+    for (let i = 0; i < 5; i++) { const p = h.P(-4 + i * 2.4, W * 0.5, 8 + a.r() * 4), m: V3 = [p[0] + r2(a, 2) - 1, p[1] + 9 + a.r() * 2, p[2] + 0.5 + a.r() * 3], q: V3 = [m[0] + r2(a, 4) - 2, m[1] + 6 + a.r() * 5, -1]; cs.push(g.hu(p, m, 1.1, 1), g.hu(m, q, 1, 0.55)); if (a.r() < 0.6) cs.push(g.hu(mezV(m, q, 0.4), [q[0] + 4 + a.r() * 2, q[1] + 1, -1], 0.7, 0.4)); }
+    // dos raíces que montan la borda y se agarran de la cubierta
+    for (const [u, s] of [[-14, -1], [6, -1], [20, -1]] as number[][]) { const p: V3 = [b[0] + 4, b[1] + 4, 20], q = h.P(u, s * 13, D + 5), r = h.P(u + 4, -3, D - 1); cs.push(g.hu(p, q, 1.6, 1.2), g.hu(q, r, 1.2, 0.6)); }
+    const br = [ramaM(g, cs, [b[0] + 2, b[1] + 1, 35], [0.62, 0.2, 0.7], 19, 2.7, 1, 4, 0.4), ramaM(g, cs, [b[0] + 2, b[1] + 1, 36], [-0.3, 0.62, 0.7], 18, 2.6, 0.9, 4, 0.4), ramaM(g, cs, [b[0] + 2, b[1] + 1, 37], [0.1, -0.4, 0.9], 13, 2.4, 0.9, 3, 0.4)];
+    g.masa(cs, { mat: 'corteza', suave: 1.4, tono: 0.02 });
+    for (const r of br) for (let k = 1; k < r.length; k++) { const p = r[k], n = k === r.length - 1 ? 4 : 2; for (let q = 0; q < n; q++) racimoH(g, [p[0] + r2(a, 7), p[1] + r2(a, 7), p[2] + 2 + r2(a, 3.4)], 5 + a.r() * 2.6, a.r() < 0.45 ? 'arboles_follaje' : 'sel2_follaje', q ? -0.06 : 0.02); }
+    // barbas de musgo que cuelgan de la copa sobre el barco
+    for (let i = 0; i < 12; i++) { const r = br[i % 3], p = r[1 + (i % (r.length - 1))]; let q: V3 = [p[0] + r2(a, 6), p[1] + r2(a, 6), p[2] - 1]; for (let k = 0; k < 3; k++) { const n: V3 = [q[0] + r2(a, 0.8), q[1] + r2(a, 0.8), q[2] - 3.4 - a.r() * 2.4]; g.palo(q, n, 0.42 - k * 0.1, { mat: 'arboles_barba', tono: r2(a, 0.06) }); q = n; } } }
+  // el farol de popa en su vara, encendido, y el que vino a encenderlo la última vez
+  const fp = h.P(-L / 2 + 3, 5, D + 15); ps.push(a.palo(h.P(-L / 2 + 2, 6, D + 1), [fp[0] - 0.6, fp[1], fp[2] + 7.4], 0.55, { mat: 'mu_hierro' }), a.palo([fp[0] - 0.6, fp[1], fp[2] + 7.4], [fp[0], fp[1], fp[2] + 6], 0.35, { mat: 'mu_hierro' })); farol(g, fp[0], fp[1], fp[2] - 1, 1.15);
+  esqueleto(g.sub(17, 22, 0.2, 118).esc(0.42), 2, HU);
+  // tablas sueltas y un remo hundidos en el barro, y las matas del manglar al pie
+  for (const [x, y, t, l] of [[-8, 27, 20, 13], [2, 30, -14, 9], [31, 8, 60, 11], [-28, 18, 44, 8]] as number[][]) { const q = g.sub(x, y, 0.1, t, r2(a, 5), 'y'); q.caja(0, 0, 0, l, 1.9, 0.8, { mat: a.r() < 0.5 ? T : V, tono: -0.12 + r2(a, 0.06) }); }
+  { const q = g.sub(24, 20, 0.5, -36, 6, 'y'); q.palo([0, 0, 0], [16, 0, 0], 0.45, { mat: T, tono: 0.06 }); q.poli([[16, -0.6, -0.2], [16, 0.6, -0.2], [22, -1.7, -0.2], [22, 1.7, -0.2], [16, -0.6, 0.3], [16, 0.6, 0.3], [22, -1.5, 0.3], [22, 1.5, 0.3]], { mat: T, tono: 0.06 }); }
+  faldaMatas(g, ps, 11, 24, 38, 'sel2_hoja');
+  { const q = h.P(-14, 3, P(2, 0.97, 1)[2] + 26.4); cuervo(g.sub(q[0], q[1], q[2], 40).esc(0.5), 'grazna'); }
+  return { piezas: ps, resplandor: { c: [fp[0] * 2.4, fp[1] * 2.4, (fp[2] + 1.5) * 2.4], r: 44, color: '#ffb04a' } };
 }
 
 // ================================================================== acto 4
@@ -287,33 +353,76 @@ export function giganteHielo(a: Arma): Hito {
 }
 
 // ================================================================== acto 5
+/** Coladas de escoria que se endurecieron al pie de algo, con vetas que todavía arden. `k` el tamaño. */
+export function escoria(g: G, x: number, y: number, R: number, k: number) {
+  const a = g.a, cs: Comp[] = [], n = k > 1 ? 15 : 8;
+  // las grandes son muchas coladas chatas encimadas (pocas y redondas se leían como papas), con costras sueltas arriba
+  for (let i = 0; i < n; i++) { const t = a.r() * TAU, d = Math.sqrt(a.r()) * R; cs.push(k > 1 ? g.bu([x + Math.cos(t) * d, y + Math.sin(t) * d * 0.8, 0.6], [(6 + a.r() * 5) * k * 0.62, (4 + a.r() * 3) * k * 0.62, (2.2 + (1 - d / R) * 4.4 + a.r()) * k * 0.62], { giro: a.r() * 180 }) : g.bu([x + r2(a, R), y + r2(a, R + 1), k], [5 + a.r() * 3, 4 + a.r() * 3, 2.6 + a.r() * 2])); }
+  g.masa(cs, { mat: 'inf2_costra', suave: 1.2 * Math.min(k, 1.6) });
+  if (k > 1) for (let i = 0; i < 9; i++) { const t = a.r() * TAU, d = Math.sqrt(a.r()) * R * 0.9; bloque(g, x + Math.cos(t) * d, y + Math.sin(t) * d * 0.8, 1 + (1 - d / R) * 3.4 * k * 0.6, 3 + a.r() * 5, 2.6 + a.r() * 4, 1.8 + a.r() * 2, { mat: 'inf2_costra', giro: a.r() * 180, incl: r2(a, 24), j: 1.4, b: 0.8, tono: -0.05 + r2(a, 0.06) }); }
+  for (let i = 0; i < 9 + (k > 1 ? 6 : 0); i++) { const h = k > 1 ? 3.4 : 3.2; let p: V3 = [x + r2(a, R * 0.8), y + r2(a, R * 0.7), h]; for (let q = 0; q < 3; q++) { const m: V3 = [p[0] + r2(a, 3.4 * Math.min(k, 1.8)), p[1] + r2(a, 3.4 * Math.min(k, 1.8)), p[2] + r2(a, 0.4) - 0.3]; g.palo(p, m, 0.42 * Math.min(k, 1.5), { mat: 'lava', tono: -0.12 }); p = m; } }
+}
+/** El yunque de Sahrim, solo (mide 28 a lo largo de la tabla y 21 de alto, con el cuerno hacia +x): pies abiertos, cintura que
+ * se cierra en curva, la tabla gastada y mordida, la rajadura que todavía arde y las letras del rey al rojo. */
+export function cuerpoYunque(y: G) {
+  const a = y.a, F = 'hit_yunque';
+  for (const [z0, z1, w0, w1, d0, d1] of [[0, 2.4, 23, 22.4, 17, 16.4], [2.4, 4.4, 22, 17, 16, 12.4], [4.4, 6.6, 17, 13.4, 12.4, 9.8], [6.6, 9.4, 13.4, 12.4, 9.8, 8.8], [9.4, 11.6, 12.4, 14.4, 8.8, 9.8], [11.6, 13.6, 14.4, 19, 9.8, 11.4]] as number[][])
+    y.poli([[-w0 / 2, -d0 / 2, z0], [w0 / 2, -d0 / 2, z0], [-w0 / 2, d0 / 2, z0], [w0 / 2, d0 / 2, z0], [-w1 / 2, -d1 / 2, z1], [w1 / 2, -d1 / 2, z1], [-w1 / 2, d1 / 2, z1], [w1 / 2, d1 / 2, z1]], { mat: F, tono: z0 > 11 ? -0.05 : 0 });
+  for (const s of [-1, 1]) y.elip(0, s * 9.4, 0, 6.5, 3.4, 3.2, { mat: F, resta: true, tono: -0.1 }); // el arco entre los pies
+  y.poli([[-19, -3.4, 15.6], [-11, -5.4, 13.4], [11, -5.6, 13.4], [-19, 3.4, 15.6], [-11, 5.4, 13.4], [11, 5.6, 13.4], [-19, -4.6, 19.8], [11, -5.8, 19.8], [-19, 4.6, 19.8], [11, 5.8, 19.8]], { mat: F });
+  y.poli([[-19.4, -4.9, 19.5], [8.6, -6.1, 19.5], [-19.4, 4.9, 19.5], [8.6, 6.1, 19.5], [-18.9, -4.5, 20.6], [8.2, -5.7, 20.6], [-18.9, 4.5, 20.6], [8.2, 5.7, 20.6]], { mat: 'hit_yunque_cara' });
+  { const eje = (t: number): V3 => [9.6 + t * 21.4, 0, 14.9 + t * t * 5.1], rad = (t: number) => 4.75 * Math.pow(1 - t, 0.72) + 0.25, cu: Comp[] = []; for (let i = 0; i < 9; i++) cu.push(y.hu(eje(i / 9), eje((i + 1) / 9), rad(i / 9), rad((i + 1) / 9))); y.masa(cu, { mat: F, suave: 0.12, tono: 0.02 }); }
+  y.caja(-16.4, 0, 20.4, 2, 2, 0.4, { mat: 'negro' });
+  // golpes viejos: bocados en el canto de la tabla, la rajadura por donde todavía le corre el calor y las letras del rey
+  for (let i = 0; i < 7; i++) y.elip(-17 + i * 3.8 + r2(a, 1), (i % 2 ? 1 : -1) * (5.4 + a.r() * 0.7), 20.6, 1 + a.r() * 0.9, 0.7, 0.7, { mat: F, resta: true, tono: -0.06 });
+  { let p: V3 = [-2, 5.75, 19.4]; for (const [dx, dz] of [[-0.8, -1.7], [1.1, -1.9], [-0.4, -1.5], [0.9, -2.6]]) { const q: V3 = [p[0] + dx, p[2] + dz > 13.5 ? 5.65 : 4.9, p[2] + dz]; y.palo(p, q, 0.3, { mat: 'lava', tono: -0.18 }); p = q; } }
+  letras(y.sub(0, 6, 0), -14, -4, 0, 16, 1, 'hit_yunque_rojo', 1.5, 1.7); letras(y.sub(0, 6, 0), 2, 9, 0, 16, 1, 'hit_yunque_rojo', 1.5, 1.7);
+}
+/** La hoja al rojo sobre la tabla del yunque, con las tenazas que la sostienen. */
+export function hojaYunque(y: G) {
+  const F = 'hit_yunque';
+  // la hoja: ancha en la espiga, al rojo en el medio y casi negra en la punta, que ya se enfría
+  y.poli([[-12.6, -1.4, 20.6], [-12.6, 1.4, 20.6], [-6, -1.7, 20.6], [-6, 1.7, 20.6], [-12.6, -1, 21.4], [-12.6, 1, 21.4], [-6, -1.1, 21.5], [-6, 1.1, 21.5]], { mat: 'inf2_costra', tono: 0.1 });
+  y.poli([[-6.2, -1.7, 20.6], [-6.2, 1.7, 20.6], [5.6, -1.5, 20.6], [5.6, 1.5, 20.6], [-6.2, -1.1, 21.5], [-6.2, 1.1, 21.5], [5.6, -1, 21.4], [5.6, 1, 21.4]], { mat: 'lava', tono: -0.05 });
+  y.poli([[-4, -0.55, 21.4], [-4, 0.55, 21.4], [3.6, -0.5, 21.4], [3.6, 0.5, 21.4], [-4, -0.4, 21.75], [-4, 0.4, 21.75], [3.6, -0.35, 21.7], [3.6, 0.35, 21.7]], { mat: 'fuego', tono: -0.05 });
+  y.poli([[5.4, -1.5, 20.6], [5.4, 1.5, 20.6], [13.4, 0, 20.7], [5.4, -1, 21.4], [5.4, 1, 21.4], [13, 0, 21]], { mat: 'inf2_costra', tono: 0.06 });
+  y.palo([-12.4, 0, 21], [-17.6, 0, 21.2], 0.6, { mat: 'mu_oxido' });
+  // las tenazas que la sostienen, abiertas sobre el talón
+  y.palo([-15.6, -1, 21.8], [-19.4, 0.8, 22], 0.55, { mat: F, tono: 0.08 }); y.palo([-19.4, 0.8, 22], [-29, 3.6, 20], 0.5, { mat: F, tono: 0.08 }); y.palo([-15.6, 1, 21.8], [-19.4, -0.8, 22.2], 0.55, { mat: F, tono: 0.08 }); y.palo([-19.4, -0.8, 22.2], [-29, -3.4, 20.6], 0.5, { mat: F, tono: 0.08 }); y.cil(-19.4, 0, 21.6, 0.8, 1, { mat: 'mu_oxido' });
+}
+/** El martillo de la forja parado en su cabeza: dos bocas de acero y el mango con sus vueltas de cuero (mide 42 de alto). */
+export function martilloForja(s: G) {
+  const a = s.a, F = 'hit_yunque';
+  bloque(s, 0, 0, -1, 9, 14, 8.4, { mat: F, b: 1.5, j: 0.4, tono: 0.04 }); for (const q of [-1, 1]) bloque(s, 0, q * 7.6, -0.6, 9.8, 2.2, 7.6, { mat: 'hit_yunque_cara', b: 0.8, j: 0.4 }); s.palo([0, 0, 7], [0, 0, 41], 1.35, { mat: 'madera_vieja', tono: 0.02 }); for (let i = 0; i < 6; i++) s.cil(0, 0, 25 + i * 2.2, 1.7, 1.1, { mat: 'cuero', tono: r2(a, 0.05) }); s.cil(0, 0, 40.4, 1.9, 1.4, { mat: 'mu_oxido' }); s.cil(0, 0, 8.2, 1.9, 1.6, { mat: 'mu_oxido' });
+}
 /** El yunque de Sahrim en las Llanuras de Ceniza: el plinto de basalto, el yunque del tamaño de una casa con su cuerno, la
  * hoja a medio forjar que sigue al rojo, el martillo de los que forjaban caído contra el plinto, las cadenas que lo atan a los
  * cuatro bolardos, la escoria que todavía respira, las tenazas y los herreros que se quedaron. */
 export function yunqueSahrim(a: Arma): Hito {
-  const ps: Pieza[] = [], g = new G(a, ps), B = 'inf2_basalto', F = 'inf2_hierro', C: V3 = [-8, -8, 0];
-  let z = 0; for (const [w, h] of [[54, 6], [42, 6]] as [number, number][]) { hilada(g, C[0], C[1], z, w, w * 0.8, h, B, 8, 0.05); z += h; }
-  // el yunque a lo largo de la diagonal: pie, cintura, tabla y cuerno
-  const y = g.sub(C[0], C[1], z, -45).esc(2.05);
-  y.caja(0, 0, 0, 22, 16, 5, { mat: F, tono: -0.06 }); y.poli([[-9, -6, 5], [9, -6, 5], [-9, 6, 5], [9, 6, 5], [-6, -4, 14], [6, -4, 14], [-6, 4, 14], [6, 4, 14]], { mat: F });
-  y.caja(-2, 0, 14, 30, 12, 6, { mat: F, tono: 0.04 }); y.caja(-2, 0, 19.6, 30, 12, 0.6, { mat: F, tono: 0.14 });
-  y.cil(13, 0, 15.6, 5.2, 15, { mat: F, r1: 0.3, eje: [1, 0, 0.12] });
-  y.caja(-12, 0, 19.7, 2.2, 2.2, 0.4, { mat: 'negro' }); y.cil(-8, 0, 19.7, 0.9, 0.4, { mat: 'negro' });
-  // la hoja: larga, al rojo en el medio, con la espiga que se enfría y el humo de la última gota de agua
-  y.caja(-3, 0, 20.3, 22, 3.6, 0.7, { mat: 'lava', tono: 0.05 }); y.caja(-3, 0, 20.8, 16, 1.2, 0.4, { mat: 'fuego', tono: 0.1 }); y.caja(-17, 0, 20.4, 7, 1.4, 0.6, { mat: 'mu_oxido' });
-  // las tenazas sobre la tabla, el martillo caído contra el plinto (cabeza al piso, mango arriba)
-  y.palo([-14, -4, 20.6], [-24, -9, 21.4], 0.5, { mat: F }); y.palo([-14, -3, 20.6], [-24, -2, 21.4], 0.5, { mat: F });
-  { const s = g.sub(C[0] + 26, C[1] + 4, 0, 60, 18, 'y').esc(1.4); bloque(s, 0, 0, 0, 10, 8, 9, { mat: F, j: 0.6, b: 1 }); s.palo([0, 0, 9], [0, 0, 40], 1.5, { mat: 'madera_vieja', tono: -0.15 }); for (const zz of [11, 26]) s.cil(0, 0, zz, 1.9, 1.2, { mat: 'mu_oxido' }); }
-  // las cadenas a los bolardos
-  for (const [bx, by, ex, ey] of [[-40, -16, -12, -5], [-16, -40, -5, -12], [18, -30, 5, -8], [-30, 18, -8, 5]] as number[][]) { g.cil(bx, by, 0, 3, 12, { mat: F, r1: 2.4 }); g.cil(bx, by, 11.6, 3.6, 1.6, { mat: F }); cadena(g, [bx, by, 11], [C[0] + ex, C[1] + ey, z + 8], 4, 'mu_oxido', 1.5); }
-  // la escoria: montones que se endurecieron, con vetas que todavía arden
-  { const cs: Comp[] = []; for (let i = 0; i < 7; i++) cs.push(g.bu([20 + r2(a, 8), -16 + r2(a, 8), 2], [5 + a.r() * 3, 4 + a.r() * 3, 3 + a.r() * 2])); g.masa(cs, { mat: 'inf2_costra', suave: 1.6 }); for (let i = 0; i < 6; i++) { const p: V3 = [20 + r2(a, 7), -16 + r2(a, 7), 4 + a.r() * 2]; g.palo(p, [p[0] + r2(a, 4), p[1] + r2(a, 4), p[2] - 1], 0.4, { mat: 'lava' }); } }
-  // los herreros: uno sentado contra el plinto (esqueleto en su delantal), otro tendido con su maza
-  esqueleto(g.sub(18, 18, 0.1, 200).esc(0.45), 2, 'inf2_hueso');
-  { const s = g.sub(C[0] + 4, C[1] + 19, 0, 260); calavera(s.sub(0, 0, 4.6, 0).esc(0.5), 3.3, 'inf2_hueso', true); s.caja(0, 0, 0, 4, 3, 3.4, { mat: 'cuero', tono: -0.2 }); for (const q of [-1, 1]) s.palo([0, q * 1.2, 1], [4, q * 1.5, 0.4], 0.5, { mat: 'inf2_hueso' }); }
-  duna(g, [-30, -2, 0], 20, 8, 3.4, 95, 3, 'inf2_ceniza'); duna(g, [6, -30, 0], 18, 7, 3, 10, 3, 'inf2_ceniza');
-  for (let i = 0; i < 6; i++) { const t = a.r() * TAU, d = 30 + a.r() * 8; g.elip(Math.cos(t) * d - 8, Math.sin(t) * d - 8, 0.2, 1.4, 1.1, 0.7, { mat: a.r() < 0.4 ? 'lava' : 'ext_carbon', giro: a.r() * 180 }); }
-  return { piezas: ps, resplandor: { c: [C[0] * 2.4, C[1] * 2.4, (z + 44) * 2.4], r: 56, color: '#ff6a24' } };
+  const ps: Pieza[] = [], g = new G(a, ps), B = 'inf2_basalto', F = 'hit_yunque', C: V3 = [-9, -9, 0], HU = 'hit_hueso_viejo';
+  let z = 0; for (const [w, h] of [[52, 5.4], [41, 5.4]] as [number, number][]) { hilada(g, C[0], C[1], z, w, w * 0.84, h, B, 7, 0.07); z += h; }
+  // el yunque, de tres cuartos, con la hoja y las tenazas, y el martillo caído contra las gradas
+  const y = g.sub(C[0] - 1, C[1], z, -30).esc(2.05); cuerpoYunque(y); hojaYunque(y);
+  martilloForja(g.sub(C[0] + 31, C[1] + 9, 1.6, 118, 27, 'x').esc(1.3));
+  // las cadenas: de los bolardos a la cintura del yunque (para que no se lo lleven, o para que no se vaya)
+  for (const [bx, by, ex, ey] of [[-42, -12, -11, 0], [-12, -42, 0, -11], [21, -27, 9, -6], [-28, 21, -7, 7]] as number[][]) { g.cil(bx, by, 0, 3.2, 10, { mat: B, r1: 2.6 }); g.cil(bx, by, 9.4, 3.7, 2, { mat: F }); g.cil(bx, by, 11.2, 2.4, 1, { mat: F, r1: 1.4 }); cadena(g, [bx, by, 9], [C[0] + ex, C[1] + ey, z + 17], 5, 'mu_oxido', 1.5); }
+  // la escoria: coladas que se endurecieron al pie, con vetas que todavía arden
+  escoria(g, 23, -15, 8, 1);
+  // los herreros: uno tendido con los brazos hacia el yunque, otro sentado contra la grada con su delantal
+  esqueleto(g.sub(17, 21, 0.1, 205).esc(0.42), 2, HU);
+  { const s = g.sub(C[0] + 2, C[1] + 22.9, -0.6, 4).esc(0.42); h2(s, HU); }
+  duna(g, [-32, -2, 0], 24, 9, 4.6, 95, 4, 'inf2_ceniza'); duna(g, [4, -34, 0], 22, 8, 4.2, 10, 4, 'inf2_ceniza'); duna(g, [C[0] + 34, C[1] + 14, 0], 15, 7, 2.6, 130, 3, 'inf2_ceniza');
+  for (let i = 0; i < 9; i++) { const t = a.r() * TAU, d = 30 + a.r() * 8; g.elip(Math.cos(t) * d - 8, Math.sin(t) * d - 8, 0.2, 1.2, 0.9, 0.6, { mat: a.r() < 0.4 ? 'lava' : 'ext_carbon', giro: a.r() * 180 }); }
+  const l = y.P(-1, 0, 22.6); return { piezas: ps, resplandor: { c: [l[0] * 2.4, l[1] * 2.4, l[2] * 2.4], r: 34, color: '#ff7a30' } };
+}
+/** Un esqueleto sentado mirando a +y, la espalda contra algo, las piernas estiradas. */
+function h2(g: G, m: string) {
+  const h = (p: V3, q: V3, r: number) => g.palo(p, q, r, { mat: m });
+  calavera(g.sub(0.8, 1.6, 25, 90, 0).sub(0, 0, 0, 0, -28, 'y'), 3.6, m, true);
+  h([0, -1, 6], [0, -2.4, 14], 1.2); h([0, -2.4, 14], [0, 0, 23], 1.1);
+  for (let i = 0; i < 5; i++) { const zz = 13 + i * 2.1, w = 4.8 - Math.abs(i - 2) * 0.5; for (const s of [-1, 1]) { h([0, -1.6, zz + 1], [s * w, 0.4, zz + 0.4], 0.7); h([s * w, 0.4, zz + 0.4], [s * 1.2, 3.8, zz - 1], 0.65); } }
+  for (const s of [-1, 1]) { h([s, -0.5, 22], [s * 6.6, -0.6, 21], 0.9); h([s * 6.6, -0.6, 21], [s * 8, 3, 12], 1); h([s * 8, 3, 12], [s * 4, 11, 8], 0.85); h([s * 3, 1, 3], [s * 5, 15, 3.4 + (s > 0 ? 5 : 0)], 1.4); h([s * 5, 15, 3.4 + (s > 0 ? 5 : 0)], [s * 6, 27 - (s > 0 ? 4 : 0), 0.9], 1.1); g.elip(s * 6, 28 - (s > 0 ? 4 : 0), 2, 1.6, 1.6, 2.6, { mat: m }); }
+  g.elip(0, 0, 3, 5.4, 3, 3, { mat: m });
 }
 
 /** El crisol de la fragua volcado en el Río de Lava: el pórtico de vigas con la polea y la cadena rota, el crisol tumbado en

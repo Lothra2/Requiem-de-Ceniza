@@ -2,12 +2,15 @@
 // alta en cuadros de 12 puntos (siluetas.json, hornear/siluetas.py) puesta en su sitio de la pantalla: con esto se sabe cuánto de una salida, de una cripta o de un
 // monumento queda detrás de otra cosa sin cargar ningún dibujo.
 import DATOS from './siluetas.json';
+import BAJAS from './siluetas_bajas.json';
 type Obj = { id: string; v: string; cx: number; cy: number; hw: number; hh: number };
 interface Sil { x0: number; y0: number; w: number; h: number; b: Uint8Array; n: number }
 const P = 12, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', VAL = new Uint8Array(128); for (let i = 0; i < 64; i++) VAL[ABC.charCodeAt(i)] = i;
 const cache = new Map<string, Sil | null>();
-export function silueta(id: string, v: string): Sil | null {
-  const k = id + '|' + v; let s = cache.get(k); if (s !== undefined) return s; const d = (DATOS as unknown as Record<string, [number, number, number, string]>)[k]; if (!d) { cache.set(k, null); return null; }
+/** (lo bajo de cuatro celdas o más, dunas y escombros: solo para el orden contra los muros, orden_muros.ts. La generación no lo mira) */
+export const siluetaToda = (id: string, v: string): Sil | null => silueta(id, v) ?? silueta(id, v, true);
+export function silueta(id: string, v: string, baja = false): Sil | null {
+  const k = (baja ? '~' : '') + id + '|' + v; let s = cache.get(k); if (s !== undefined) return s; const d = ((baja ? BAJAS : DATOS) as unknown as Record<string, [number, number, number, string]>)[id + '|' + v]; if (!d) { cache.set(k, null); return null; }
   const [x0, y0, w, t] = d, tot = t.length * 6, h = Math.floor(tot / w), b = new Uint8Array(w * h); let n = 0; for (let i = 0; i < b.length; i++) if ((VAL[t.charCodeAt((i / 6) | 0)] >> (5 - (i % 6))) & 1) { b[i] = 1; n++; } s = { x0, y0, w, h, b, n }; cache.set(k, s); return s;
 }
 /** Una región de la pantalla: puntos (X, Y) del mundo en puntos de dibujo. */

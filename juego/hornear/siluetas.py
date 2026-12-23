@@ -19,13 +19,16 @@ def uno(arg):
         out[k] = [int(x0 - (ax + dx) // P), int(y0 - (ay + dy) // P), int(c.shape[1]), ''.join(B[i] for i in v)]
     return out
 if __name__ == '__main__':
-    G = defaultdict(list)
+    G = defaultdict(list); BAJAS = set()
     for O, extra in ((M['o'], 0), (X.get('o', {}), 1)):
         for k, v in O.items():
             f = v['f'][0]
-            if v.get('plano') or f[6] < 44 or f[3] < 26: continue # (lo plano y lo bajo no tapa a nadie)
+            hu = v.get('hu') or [1, 1]; bajo = f[6] < 44 or f[3] < 26
+            if v.get('plano') or (bajo and hu[0] * hu[1] < 4): continue # (lo plano y lo bajo no tapa a nadie; lo bajo de 4 celdas o más va aparte, para orden_muros.ts)
+            if bajo: BAJAS.add(k)
             G[f[0]].append((k, f))
     r = {}
     with Pool(4) as pool:
         for o in pool.imap_unordered(uno, G.items()): r.update(o)
-    f = R + '/src/mundo/siluetas.json'; json.dump({k: r[k] for k in sorted(r)}, open(f, 'w'), separators=(',', ':')); print(len(r), 'piezas', os.path.getsize(f) // 1024, 'KB')
+    for n, ks in (('siluetas', [k for k in sorted(r) if k not in BAJAS]), ('siluetas_bajas', [k for k in sorted(r) if k in BAJAS])):
+        f = R + '/src/mundo/' + n + '.json'; json.dump({k: r[k] for k in ks}, open(f, 'w'), separators=(',', ':')); print(n, len(ks), 'piezas', os.path.getsize(f) // 1024, 'KB')

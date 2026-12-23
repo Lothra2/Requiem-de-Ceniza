@@ -11,6 +11,8 @@ import { NPCS } from '../datos/npcs';
 import { LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { memoriaJusta } from '../motor/memoria_tactil';
 import { dibujarSuelo } from './suelo_vivo';
+import { ordenMuros, type ObjM } from '../mundo/orden_muros';
+import { esMuro } from './suelo_datos';
 import { sangreCuadro, sangreViva, esDelPiso, esSangreFija, gotaPiso, palDe } from './sangre_suelo';
 import { manchasMuro } from './sangre_muro';
 import { dibujarLente } from './sangre_lente';
@@ -559,7 +561,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // (el número con que se ordena el héroe contra lo grande, profHeroe; con él se decide también qué pieza le abre la ventana)
   const hp = (window as any).__heroProfFijo ? h.x + h.y : profHeroe(j, h);
   // objetos del mapa
-  let nCerca = 0;
+  let nCerca = 0; const profMuros = (window as any).__ordenSinMuros ? null : ordenZona(z);
   for (const o of (window as any).__sinCubetas ? z.objetos : objetosVisibles(z)) {
     if (!cerca(o.cx + 0.5, o.cy + 0.5, 4)) continue;
     if (o.id === 'muro_esquina' && (window as any).__sinEsquinas) continue; // (las esquinas de muro, para comparar)
@@ -581,7 +583,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (un objeto grande que se pisa por dentro, como el círculo de piedras o una fosa, se ordena por su borde de atrás: por
     // su centro, el que entraba quedaba dibujado detrás de la losa entera)
     // (el río es agua: va como suelo y nunca tapa a nadie)
-    const prof = meta.plano || o.id === 'par_arroyo' || o.id === 'inf2_rio_lava' ? -1e6 + o.cx + o.cy : pisable(j.zona, o) ? o.cx + o.cy - (o.hw + o.hh) / 2 + 1 : o.cx + o.cy + (o.hw + o.hh) / 2 - 1;
+    const prof = meta.plano || o.id === 'par_arroyo' || o.id === 'inf2_rio_lava' ? -1e6 + o.cx + o.cy : pisable(j.zona, o) ? o.cx + o.cy - (o.hw + o.hh) / 2 + 1 : profMuros?.get(o) ?? o.cx + o.cy + (o.hw + o.hh) / 2 - 1; // (profMuros: el número que cumple con los muros que la tapan y los que tapa, orden_muros.ts)
     // (el pilar de una esquina, `pilaresMuro` en zona.ts: después de la franja que le sigue; el de una punta de atrás, su mitad de adentro va antes que el muro, que sale de él)
     if (o.id === 'muro_pilar') {
       if (px - q.ax > W || px - q.ax + q.w < 0 || py - q.ay > H || py - q.ay + q.h < 0) continue; const p0 = o.cx + o.cy, X0 = px, Y0 = py, qp = q, corte = o.capa === 'pilar_y' ? q.ax - 5 : o.capa === 'pilar_x' ? q.ax + 5 : -1, sub = (a: number, b: number) => ({ ...qp, x: qp.x + a, w: b - a, ax: qp.ax - a }) as Cuadro, [hxp, hyp] = aPant(h.x, h.y);
@@ -1471,6 +1473,12 @@ function claveRealce(q: Cuadro): number {
  * cuadro, con la sombra), con la profundidad de esa celda como si fuera una pieza de 1 de ancho (un pelo menos, para que lo
  * que está en la celda de delante gane el empate). Null si no va partido.
  */
+/** (una vez por zona) El número de cada pieza grande que se pintaba encima de un muro que la tapa, o debajo de uno que tiene detrás. */
+const ordenPorZona = new WeakMap<object, { n: number; m: Map<ObjM, number> }>();
+function ordenZona(z: Juego['zona']): Map<ObjM, number> {
+  let q = ordenPorZona.get(z); if (!q || q.n !== z.objetos.length) { q = { n: z.objetos.length, m: ordenMuros(z, (o) => !!objetoMeta(o.id, o.v)?.plano || o.id === 'par_arroyo' || o.id === 'inf2_rio_lava', (o) => pisable(z, o as any), esMuro).prof }; ordenPorZona.set(z, q); }
+  return q.m;
+}
 function franjasDe(o: { cx: number; cy: number; hw: number; hh: number }, plano: unknown, q: Cuadro, prof: number, no: boolean): { a: number; b: number; prof: number }[] | null {
   const L = Math.max(o.hw, o.hh), C = Math.min(o.hw, o.hh);
   if (no || plano || L < 3 || C * 2 > L || prof < -1e5 || (window as any).__murosEnteros) return null;
@@ -2079,7 +2087,11 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
   // (23 dic 2026: lo oscuro tiene color, un azul de noche casi negro; el negro puro aplanaba los muros en sombra. `__negroPuro` lo de antes)
   lctx.fillStyle = tinta ? `rgba(${tinta[0]},${tinta[1]},${tinta[2]},${oscuro})` : (window as any).__negroPuro ? `rgba(0,0,0,${oscuro})` : `rgba(${z.tipo === 'mazmorra' ? '7,9,15' : '6,9,16'},${oscuro})`; lctx.fillRect(0, 0, W, H);
   lctx.globalCompositeOperation = 'destination-out';
-  bctx.clearRect(0, 0, W, H);
+  // (23 dic 2026, la luz que multiplica: el tinte de los fuegos se sumaba ('screen') encima del dibujo, levantaba los negros y dejaba todo
+  // lechoso junto a cada fuego. Ahora la luz multiplica lo que toca ('color-dodge' sobre un lienzo negro: la piedra clara se enciende, la grieta
+  // sigue negra) y solo un poco se suma, que es el aire. `__luzLechosa` lo de antes)
+  const multiplica = !(window as any).__luzLechosa && !(window as any).__luzQuemaViejo;
+  if (multiplica) { bctx.globalCompositeOperation = 'source-over'; bctx.globalAlpha = 1; bctx.fillStyle = '#000'; bctx.fillRect(0, 0, W, H); } else bctx.clearRect(0, 0, W, H);
   // degradados pintados una vez y escalados: mucho más baratos que crear uno por luz y por cuadro
   const fuegoNuevo = !(window as any).__luzQuemaViejo;
   const hueco = (x: number, y: number, r: number, k = 1, spr: HTMLCanvasElement = SPR_HUECO) => { lctx.globalAlpha = Math.min(1, k); lctx.drawImage(spr, x - r, y - r, r * 2, r * 2); lctx.globalAlpha = 1; };
@@ -2122,7 +2134,9 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
   // (12 dic, la luz que no quema: el tinte de los fuegos se mezcla en 'screen', que nunca pasa del blanco y frena al acercarse (un techo
   //  suave, como el hombro de una película), en vez de sumarse entero ('lighter'), que quemaba a blanco lo claro junto al fuego.
   //  `__luzQuemaViejo` lo de antes)
-  ctx.save(); ctx.globalCompositeOperation = fuegoNuevo ? 'screen' : 'lighter'; ctx.globalAlpha = (window as any).__sinBrillo ? 0 : 0.45 + 0.55 * Math.min(1, z.oscuridad / 0.6); ctx.drawImage(brillo, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+  ctx.save(); const kBri = (window as any).__sinBrillo ? 0 : 0.45 + 0.55 * Math.min(1, z.oscuridad / 0.6);
+  if (multiplica) { ctx.globalCompositeOperation = 'color-dodge'; ctx.globalAlpha = kBri * ((window as any).__kDodge ?? 0.6); ctx.drawImage(brillo, 0, 0); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = kBri * ((window as any).__kAire ?? 0.3); ctx.drawImage(brillo, 0, 0); }
+  else { ctx.globalCompositeOperation = fuegoNuevo ? 'screen' : 'lighter'; ctx.globalAlpha = kBri; ctx.drawImage(brillo, 0, 0); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
   if (destello > 0.02) { ctx.globalAlpha = destello * 0.16 * acc.destellos * (0.2 + 0.8 * nochePfx()); ctx.fillStyle = `rgb(${destelloColor[0]},${destelloColor[1]},${destelloColor[2]})`; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
   }

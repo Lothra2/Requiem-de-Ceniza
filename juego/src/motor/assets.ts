@@ -168,7 +168,8 @@ export function cargarAtlas(nombre: string): Promise<void> {
     for (let i = 0; i < REINTENTOS; i++) {
       if (i) await new Promise((r) => setTimeout(r, 300 * 2 ** i));
       await turno();
-      const im = await bajar(urlDe(archivo) + (i ? `?r=${i}` : ''));
+      let im = await bajar(urlDe(archivo) + (i ? `?r=${i}` : ''));
+      if (im) im = (await fundirDiscos(nombre, im)) as typeof im; // (el borde de los discos de tierra, motor/discos.ts)
       soltarTurno();
       if (im) { imgs.set(nombre, im); usado.set(nombre, performance.now()); fallo.delete(nombre); cargando.delete(nombre); return; }
     }
@@ -183,6 +184,7 @@ const bytesAtlas = (n: string) => { const a = man?.atlas[n]; return a ? a[1] * a
 /** Memoria de atlas decodificados en MB (aprox.). */
 export const memoriaAtlas = () => { let t = 0; for (const n of imgs.keys()) t += bytesAtlas(n); return t / 1e6; };
 /** (pruebas) Los atlas vivos con su peso en MB y hace cuánto se dibujaron. */
+if (typeof window !== 'undefined') (window as any).__objetoMeta = (id: string, v: string) => objetoMeta(id, v); // (t4146: qué pieza pinta un punto)
 if (typeof window !== 'undefined') (window as any).__atlasVivos = () => [...imgs.keys()].map((n) => [n, Math.round(bytesAtlas(n) / 1e5) / 10, Math.round(performance.now() - (usado.get(n) ?? 0))]).sort((a: any, b: any) => b[1] - a[1]);
 /** Libera atlas que no están en `mantener`, del menos usado al más reciente, hasta quedar bajo el tope (MB).
  *  Lo de la zona anterior suele sobrevivir si cabe, así volver atrás no recarga nada. */
@@ -345,6 +347,7 @@ export function dibujar(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: n
 }
 
 // lienzo de trabajo para teñir sprites (golpe, hielo, veneno, campeones)
+import { fundirDiscos } from './discos';
 import { memoriaJusta, topeImagenes } from './memoria_tactil';
 import { lienzoTrabajo } from './lienzos';
 export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {

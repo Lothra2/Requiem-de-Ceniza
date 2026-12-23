@@ -278,6 +278,169 @@ export function anfora(g: G, x: number, y: number, k: number, tumbada: number, r
   if (rota) { s.elip(2.6 * k, 1.6 * k, 6 * k, 3 * k, 2.6 * k, 4 * k, { mat: 'des2_barro', resta: true }); s.elip(2 * k, 1 * k, 5.5 * k, 2.4 * k, 2.2 * k, 3.4 * k, { mat: 'negro' }); for (let i = 0; i < 4; i++) bloque(g, x + 5 * k + (a.r() - 0.5) * 6 * k, y + 4 * k + (a.r() - 0.5) * 6 * k, 0, 2.6 * k, 2 * k, 0.6 * k, { mat: 'des2_barro', giro: a.r() * 90, incl: (a.r() - 0.5) * 50, j: 0.3 }); }
 }
 
+// ------------------------------------------------------------------ el coloso de las dunas
+/** La piedra del coloso: arenisca gris rosada, pulida donde no la comió el viento, con las vetas de la cantera y los poros. */
+M.hit_col_piedra = {
+  rampa: ['#120b09', '#22170f', '#372519', '#4f3827', '#694d36', '#846548', '#9f7e5b', '#b99772', '#cfb18a'], ruido: 0.12, escala: 0.12, brillo: 0.1,
+  patron: (p) => { const v = Math.sin(p[2] * 0.3 + p[0] * 0.05 + (ruido(p[0] * 0.03, p[1] * 0.03, p[2] * 0.03) - 0.5) * 9); return (v > 0.88 ? -0.08 : 0) + (ruido(p[0] * 0.05, p[1] * 0.05, p[2] * 0.05) - 0.5) * 0.18 + (ruido(p[0] * 0.8, p[1] * 0.8, p[2] * 0.8) > 0.84 ? -0.12 : 0); },
+};
+/** La misma piedra recién partida (la nariz, el tocado roto): más clara y sin pulir. */
+M.hit_col_rota = { rampa: ['#2a1d14', '#463222', '#654a33', '#846445', '#a28059', '#bd9a70', '#d3b48a'], ruido: 0.4, escala: 0.22, patron: (p) => (ruido(p[0] * 0.3, p[1] * 0.3, p[2] * 0.3) > 0.62 ? -0.14 : 0) };
+/** Lo que queda de la pintura del tocado: azul y oro mate, gastados por mil años de arena. */
+M.hit_col_lapis = { rampa: ['#0a0d13', '#131a25', '#1f2a39', '#2d3c4e', '#3f5063', '#546678'], ruido: 0.35, escala: 0.3, patron: (p) => (ruido(p[0] * 0.28, p[1] * 0.28, p[2] * 0.28) > 0.62 ? 0.24 : 0) + (ruido(p[0] * 1.1, p[1] * 1.1, p[2] * 1.1) > 0.78 ? -0.18 : 0) };
+M.hit_col_dorado = { rampa: ['#1a1007', '#33210e', '#503516', '#6f4d21', '#8f682f', '#ac8443', '#c6a05c'], ruido: 0.28, escala: 0.3, brillo: 0.3, patron: (p) => (ruido(p[0] * 0.3, p[1] * 0.3, p[2] * 0.3) > 0.66 ? -0.22 : 0) };
+
+/** El coloso de las Dunas: la cabeza del rey Khamer-Ul, ladeada y tragada por la arena hasta el mentón, más alta que dos
+ * personas. El tocado de rayas con un ala partida, la cobra quebrada, la nariz que le arrancaron para que no respire del otro
+ * lado, la grieta que le baja por el ojo y la arena que le llora. A su lado sale la mano que lo sostenía. Los que vinieron por el
+ * oro de la frente dejaron la escalera, el farol todavía prendido y a uno de ellos. */
+export function colosoDunas(a: Arma): Escena {
+  const ps: Pieza[] = [], g = new G(a, ps), P = 'hit_col_piedra', R = 'hit_col_rota', AZ = 'hit_col_lapis', O = 'hit_col_dorado';
+  // el marco de la cabeza: +x es hacia donde mira. Tres cuartos hacia la luz (a +y), echada atrás y ladeada: media cara
+  // encendida y media en sombra
+  const c = g.sub(-9, -12, -5, 80).sub(0, 0, 0, 0, 19, 'y').sub(0, 0, 0, 0, 7, 'x');
+  // ---- la cara: óvalo largo, pómulos altos, mentón corto y firme
+  c.masa([
+    c.bu([-2, 0, 33], [14, 12.6, 17]), c.bu([3, 0, 15], [10.2, 10.6, 11.5]), c.bu([9.6, 0, 6.4], [4, 4.8, 3.9]),
+    c.hu([1, 0, 6], [-3, 0, -14], 9.2, 11.5),
+    ...[-1, 1].flatMap((s) => [
+      c.bu([7.7, s * 6.9, 20], [4.7, 4.2, 4.4]),
+      c.hu([12, s * 2, 31.6], [8.8, s * 9.2, 30.8], 1.7, 1.5),
+      c.hu([3.4, s * 10.4, 12], [9, s * 4.6, 6.6], 2.4, 2.4),
+      c.bu([10.6, s * 3.4, 13.4], [2.4, 2.6, 3.2]),
+    ]),
+    c.bu([11, 0, 36.5], [2.4, 7.5, 5.5]), c.hu([12.6, 0, 31], [15.6, 0, 24.6], 1.45, 2),
+  ], { mat: P, suave: 3 });
+  for (const s of [-1, 1]) {
+    // la cuenca hundida, el globo liso y el párpado pesado que lo tapa a medias: mira hacia abajo, casi dormido
+    c.elip(12.9, s * 5.9, 26.4, 2.7, 4.5, 2.7, { mat: P, resta: true, tono: -0.14 });
+    c.elip(9.7, s * 5.9, 25.7, 2.9, 4.3, 2.7, { mat: P, tono: 0.07 });
+    const curva = (z: number, x: number, h: number, w: number): V3[] => [-1, -0.5, 0, 0.5, 1].map((u) => [x - u * u * 1.9 - (u > 0 ? u * 0.8 : 0), s * (5.9 + u * w), z + (1 - u * u) * h - (u > 0 ? u * 0.5 : 0)] as V3);
+    const par = curva(26.1, 12.3, 1.1, 4.6), inf = curva(24.3, 11.9, -1.5, 4.2), ceja = curva(30.8, 13.4, 2, 5.6);
+    c.masa([...[0, 1, 2, 3].map((i) => c.hu(par[i], par[i + 1], 1.15)), c.bu([10.6, s * 5.9, 27.6], [2, 4.5, 1.5])], { mat: P, suave: 0.9, tono: 0.03 });
+    c.masa([0, 1, 2, 3].map((i) => c.hu(inf[i], inf[i + 1], 0.62)), { mat: P, suave: 0.5 });
+    for (let i = 0; i < 4; i++) {
+      const q = (p: V3, dz: number): V3 => [p[0] + 0.55, p[1], p[2] + dz];
+      c.palo(q(par[i], -1), q(par[i + 1], -1), 0.5, { mat: AZ, tono: -0.12 }); // la raya de kohl bajo el párpado
+      c.palo(ceja[i], ceja[i + 1], 0.72, { mat: i === 1 ? P : AZ }); // la ceja en relieve, con la pintura saltada
+    }
+    c.palo([par[4][0] + 0.2, par[4][1], par[4][2] - 0.6], [6, s * 12.4, 24.4], 0.62, { mat: AZ, r1: 0.35 });
+    // la oreja, que asoma delante del tocado
+    c.masa([c.bu([-0.8, s * 13.4, 25], [2.4, 1.6, 5]), c.bu([0.2, s * 13, 20.4], [1.7, 1.4, 2.2])], { mat: P, suave: 1 });
+    c.elip(0.7, s * 14.5, 25.4, 1.2, 0.8, 3, { mat: P, tono: -0.24 });
+  }
+  // la nariz: se la arrancaron a golpes de barreta. La cicatriz clara, plana, de cantos vivos, con las muescas del hierro
+  c.poli([[11.7, -4, 16.8], [11.7, 4, 16.8], [11.9, -2.8, 24.4], [11.9, 2.8, 24.4], [22, -4.4, 16], [22, 4.4, 16], [22, -2.6, 23.4], [22, 2.6, 23.4]], { mat: R, resta: true });
+  c.poli([[10, -3.7, 17.2], [10, 3.8, 16.9], [10, -2.3, 24], [10, 2.2, 24.4], [13.2, -3, 17.8], [12.9, 3.1, 17.5], [13.6, -1.5, 23.4], [13.9, 1.3, 23.8]], { mat: R, tono: 0.06 });
+  for (let i = 0; i < 5; i++) c.elip(13 + a.r() * 0.5, -2.2 + a.r() * 4.4, 17.8 + a.r() * 5, 0.5, 0.5 + a.r() * 0.6, 0.5 + a.r() * 0.5, { mat: R, tono: -0.3 });
+  // la boca cerrada y llena, las comisuras hundidas
+  c.masa([c.hu([12.6, -3.7, 12.6], [14.3, -1, 13.9], 0.85, 1.3), c.hu([12.6, 3.7, 12.6], [14.3, 1, 13.9], 0.85, 1.3), c.hu([14.3, -1, 13.9], [14.3, 1, 13.9], 1.3)], { mat: P, suave: 0.8, tono: 0.03 });
+  c.masa([c.hu([12.6, -3.2, 11.2], [14, 0, 10.4], 0.9, 1.6), c.hu([12.6, 3.2, 11.2], [14, 0, 10.4], 0.9, 1.6)], { mat: P, suave: 0.8, tono: 0.05 });
+  for (const s of [-1, 1]) c.palo([12.7, s * 4.5, 11.8], [14.9, 0, 12.2], 0.4, { mat: 'negro' });
+  // la grieta: nace en la frente, cruza el ojo que da a la luz y se abre en la mejilla
+  const gr: V3[] = [[10.8, 5.4, 41], [12.7, 7.4, 37], [12.8, 6, 33.4], [12.6, 8, 30], [12, 7, 23.6], [11.8, 8.6, 20.6], [10.2, 8, 16.4], [8.4, 9.4, 13]];
+  for (let i = 0; i < gr.length - 1; i++) c.palo(gr[i], gr[i + 1], 0.42 - i * 0.02, { mat: 'negro' });
+  c.palo(gr[1], [9, 10.8, 35.6], 0.3, { mat: 'negro', r1: 0.14 }); c.palo(gr[5], [8.8, 11, 21.6], 0.3, { mat: 'negro', r1: 0.14 });
+
+  // ---- el tocado: casquete bajo que se ensancha en las sienes, la banda de la frente y dos alas que caen a los hombros.
+  // Las rayas son relieve en la piedra: la pintura queda a pedazos
+  c.masa([c.bu([-4, 0, 33.5], [16.2, 16, 15.6]), c.bu([-11, 0, 22], [8, 17, 20]), c.bu([-8, 0, 36], [10, 17.4, 9])], { mat: P, suave: 4, tono: -0.05 });
+  // (la pintura se fue por manchas grandes, no a pedacitos: donde el ruido lo dice queda la piedra)
+  const raya = (pts: V3[], r: number, col: string, entera = 0.52) => { for (let i = 0; i < pts.length - 1; i++) { const q = mezV(pts[i], pts[i + 1], 0.5); c.palo(pts[i], pts[i + 1], r, { mat: ruido(q[0] * 0.11 + 7, q[1] * 0.11, q[2] * 0.11) < entera ? col : P, tono: a.r() * 0.06 - 0.03 }); } };
+  const aro = (z: number, r: number, k = 0.55): V3[] => Array.from({ length: 15 }, (_, i) => { const u = -k + (i / 14) * 2 * k, t = u * Math.PI; return [-3.6 + Math.cos(t) * r * 0.99, Math.sin(t) * r, z] as V3; });
+  raya(aro(37.4, 16.7), 1.3, O, 0.66); raya(aro(39.5, 16.6), 0.75, AZ, 0.62); raya(aro(35.6, 16.6), 0.6, P);
+  for (let k = -6; k <= 6; k++) {
+    const pts: V3[] = [];
+    for (let j = 0; j <= 7; j++) { const f = j / 7, e = f * 1.42, t = (k * 0.083) * Math.PI * (1 + f * 0.2); pts.push([-4 + Math.cos(t) * 16.5 * Math.cos(e) - f * 2, Math.sin(t) * 16.4 * Math.cos(e * 0.92), 40.2 + Math.sin(e) * 9.8]); }
+    raya(pts, 0.78, k % 2 ? AZ : O);
+  }
+  // las alas: paño que se abre desde la sien, con su canto grueso
+  for (const s of [-1, 1]) {
+    const roto = s > 0, bajo = roto ? 15 : -8;
+    const ala: V3[] = [[1.6, s * 13.4, 39], [-7, s * 17.6, 40], [2.6, s * 14.8, 26], [-6, s * 24.4, 24], [4.4, s * 14, bajo], [-4, s * 25.6, bajo], [-12, s * 16, 36], [-11, s * 22, bajo + 2]];
+    c.poli(ala, { mat: P, tono: -0.04 });
+    for (let z = bajo + 2, k = 0; z < 38; z += 2.75, k++) {
+      const f = Math.max(0, (z - 25) / 14), h = Math.max(0, (25 - z) / 32), y0 = 14.9 - f * 1.4 - h * 0.6, y1 = 24.6 - f * 6.8 + h * 1.3, x0 = 3.3 - f * 0.9 + h * 1.7, x1 = -5.6 - f * 1.3 + h * 1.6;
+      raya([[x0, s * y0, z], [(x0 + x1) / 2 + 0.5, s * (y0 + y1) / 2, z - 0.3], [x1, s * y1, z - 0.8]], 0.86, k % 2 ? O : AZ, 0.56);
+    }
+    if (roto) for (let i = 0; i < 6; i++) bloque(c, 2.4 - i * 1.9, s * (15 + i * 1.8), bajo - 1.6 + a.r() * 2.6, 3.4, 3.6, 3 + a.r() * 2.4, { mat: R, giro: a.r() * 90, incl: a.r() * 30, j: 0.9 });
+  }
+  // un mordisco en lo alto de atrás: el tocado perdió un pedazo y se ve la piedra viva
+  c.poli([[-24, 4, 42], [-7, 3, 53], [-24, 24, 34], [-5, 24, 43], [-24, 4, 66], [-5, 3, 66], [-24, 26, 66], [-3, 26, 66]], { mat: R, resta: true });
+  for (let i = 0; i < 5; i++) bloque(c, -10 - a.r() * 5, 6 + i * 2.6, 45 - i * 1.7, 2.6 + a.r() * 1.6, 2.6 + a.r() * 1.6, 1.6 + a.r() * 2, { mat: R, giro: a.r() * 90, incl: a.r() * 20, j: 0.8 });
+  // la cobra: el cuerpo que sube de la banda y el cuello abierto, partido (la cabeza la tiene la arena, abajo)
+  c.masa([c.hu([12.7, 0, 36], [14.7, 0.7, 40], 1.4, 1.8), c.hu([14.7, 0.7, 40], [14.2, 0, 44.4], 1.8, 2.3), c.bu([14.2, 0, 43.4], [1.1, 3.9, 4])], { mat: O, suave: 1 });
+  for (let i = 0; i < 3; i++) c.palo([15.6, -2 + i * 0.25, 41.6 + i * 1.5], [15.6, 2 - i * 0.25, 41.6 + i * 1.5], 0.34, { mat: AZ });
+  c.poli([[9, -5, 46.4], [20, -5, 45], [9, 5, 47.4], [20, 5, 46.2], [9, -5, 56], [20, -5, 56], [9, 5, 56], [20, 5, 56]], { mat: R, resta: true });
+  // la arena que le llora del ojo rajado: un hilo por la mejilla
+  c.palo([11.9, 7.6, 24.4], [10.8, 8.4, 17.6], 0.5, { mat: 'arena', tono: 0.16 }); c.palo([10.8, 8.4, 17.6], [9.6, 7.8, 5], 0.42, { mat: 'arena', tono: 0.12 });
+  for (const [x, y, z, r] of [[8, -7.6, 40.4, 2.2], [2, -13, 40.4, 2.6], [-6, -22.4, 25.4, 3], [11.6, 4, 40.2, 1.6], [13.2, 0.4, 14.9, 0.9]]) c.elip(x, y, z, r, r * 1.25, 0.9, { mat: 'arena', tono: 0.1 });
+
+  // ---- la mano: sale de la arena a la derecha, los dedos apenas cerrados, uno partido, con el anillo que no pudieron sacarle
+  {
+    const m = g.sub(31, -13, -2, 74).sub(0, 0, 0, 0, 14, 'y').sub(0, 0, 0, 0, -10, 'x');
+    m.masa([m.bu([0, 0, 5], [3.9, 8, 8.4]), m.bu([1.8, -5.6, 6.4], [3, 3.2, 5.4]), m.bu([1.6, 4.6, 5.4], [2.6, 3.4, 6]), ...[-6, -2, 2.1, 6].map((y) => m.bu([1, y, 12], [2.5, 2, 2]))], { mat: P, suave: 2 });
+    const dedo = (y: number, h: number, r: number, cur: number, corte = 0) => {
+      const p0: V3 = [0.6, y, 11.5], p1: V3 = [0.9 + cur * 0.2, y * 1.1, 11.5 + h * 0.42], p2: V3 = [2.6 + cur * 0.8, y * 1.13, 11.5 + h * 0.76], p3: V3 = [5.6 + cur * 1.5, y * 1.1, 11.5 + h * 0.98];
+      if (corte) { m.masa([m.hu(p0, p1, r, r * 0.92)], { mat: P, suave: 0.6 }); m.elip(p1[0], p1[1], p1[2] + r * 0.55, r * 0.92, r * 0.92, r * 0.5, { mat: R, tono: 0.05 }); return; }
+      m.masa([m.hu(p0, p1, r, r * 0.9), m.bu(p1, [r * 1.02, r * 1.02, r * 0.9]), m.hu(p1, p2, r * 0.9, r * 0.82), m.bu(p2, [r * 0.93, r * 0.93, r * 0.8]), m.hu(p2, p3, r * 0.82, r * 0.68)], { mat: P, suave: 0.5 });
+      for (const q of [p1, p2]) m.palo([q[0] + r * 0.86, q[1] - r * 0.5, q[2]], [q[0] + r * 0.86, q[1] + r * 0.5, q[2]], 0.24, { mat: P, tono: -0.4 });
+    };
+    dedo(-6, 13, 1.9, 1.5); dedo(-2, 17, 2.05, 1); dedo(2.1, 16.2, 2, 0.6, 1); dedo(6, 12.4, 1.75, 2.2);
+    m.masa([m.hu([2, -7, 4.6], [4.8, -11.2, 8.8], 2.3, 2), m.hu([4.8, -11.2, 8.8], [7, -12.4, 13.6], 1.9, 1.45)], { mat: P, suave: 0.8 });
+    m.palo([4.6, -4.4, 2], [3.6, 1.6, 9.6], 0.26, { mat: P, tono: -0.35 }); m.palo([4.2, 5.4, 7.6], [4.3, -2.6, 10.4], 0.26, { mat: P, tono: -0.35 }); // las líneas de la palma
+    m.cil(0.9, -2.1, 15.4, 2.35, 1.7, { mat: O }); m.elip(3.2, -2.1, 16.3, 0.8, 1.2, 1, { mat: 'mon_sol_ocre', tono: 0.2 });
+    for (let i = 0; i < 3; i++) bloque(g, 37 + a.r() * 5, -1 + a.r() * 6, 0.4, 2.4 + a.r() * 1.6, 2.2 + a.r() * 1.4, 1.8 + a.r() * 1.6, { mat: R, giro: a.r() * 90, j: 0.9 });
+  }
+
+  // ---- lo que se cayó, adelante: la barba postiza trenzada, la cabeza de la cobra, pedazos del tocado
+  { const b = g.sub(-6, 30, 1.6, -30, 7, 'y'); b.cil(0, 0, 0, 2.9, 18, { mat: P, r1: 2.2, eje: [1, 0, 0] as V3 }); for (let i = 0; i < 7; i++) b.cil(1 + i * 2.4, 0, 0, 3.2 - i * 0.12, 0.9, { mat: a.r() < 0.6 ? (i % 2 ? O : AZ) : P, eje: [1, 0, 0] as V3 }); b.masa([b.hu([17, 0, 0], [20.6, 0, 2.4], 2.4, 1.5)], { mat: P, suave: 0.6 }); }
+  { const k = g.sub(20.5, 25, 1.4, 20, 24, 'x'); k.masa([k.bu([0, 0, 0], [3, 2.3, 1.7]), k.bu([2.6, 0, -0.1], [1.6, 1.5, 1.1])], { mat: O, suave: 0.8 }); for (const s of [-1, 1]) k.esf(1.4, s * 1.5, 0.9, 0.5, { mat: 'mon_sol_ocre', tono: 0.25 }); }
+  for (const [x, y, w] of [[-20, 25, 5.4], [-15, 30, 3.6], [-25, 20, 4], [32, 16, 3], [27, 21, 2.2]] as number[][]) bloque(g, x, y, -0.4, w, w * 0.8, w * 0.7, { mat: a.r() < 0.5 ? P : R, giro: a.r() * 90, incl: (a.r() - 0.5) * 30, j: 0.8, b: 0.6 });
+
+  // ---- los que vinieron por el oro: la escalera contra la sien, el farol prendido, la barreta y el que se quedó
+  const pie: V3 = [22, 5.5, 1.5], cima = c.P(5.6, -17.2, 37), u: V3 = [cima[0] - pie[0], cima[1] - pie[1], cima[2] - pie[2]], L = Math.hypot(...u), lat: V3 = [1.25, -1.25, 0];
+  for (const s of [-1, 1]) g.palo([pie[0] + lat[0] * s, pie[1] + lat[1] * s, pie[2] - 2], [cima[0] + lat[0] * s * 0.85 + u[0] / L * 3.4, cima[1] + lat[1] * s * 0.85 + u[1] / L * 3.4, cima[2] + u[2] / L * 3.4], 0.55, { mat: 'madera' });
+  for (let i = 1; i < 12; i++) { if (i === 7) continue; const f = i / 12, w = 1.15 - f * 0.15; g.palo([pie[0] + u[0] * f + lat[0] * w, pie[1] + u[1] * f + lat[1] * w, pie[2] + u[2] * f], [pie[0] + u[0] * f - lat[0] * w, pie[1] + u[1] * f - lat[1] * w, pie[2] + u[2] * f + (i === 4 ? -1.4 : 0)], 0.38, { mat: 'madera', tono: i % 3 ? 0 : -0.1 }); }
+  // el farol, en una vara clavada al pie de la escalera (la luz que todavía alumbra media cara)
+  const F: V3 = [12.5, 21, 13];
+  g.palo([14.6, 22.4, 0], [14.2, 22, 18.6], 0.5, { mat: 'madera' }); g.palo([14.2, 22, 18.2], [F[0], F[1], 17.6], 0.32, { mat: 'mu_hierro' });
+  g.palo([F[0], F[1], 17.6], [F[0], F[1], F[2] + 3.4], 0.2, { mat: 'mu_hierro' });
+  g.cil(F[0], F[1], F[2] + 2.4, 1.9, 1.1, { mat: 'mu_hierro', r1: 0.4 }); g.cil(F[0], F[1], F[2] - 2.6, 1.7, 0.7, { mat: 'mu_hierro' }); g.cil(F[0], F[1], F[2] - 1.9, 1.3, 4.2, { mat: 'luz_vela', tono: -0.04 }); g.elip(F[0], F[1], F[2], 0.8, 0.8, 1.4, { mat: 'fuego', tono: 0.15 });
+  for (let k = 0; k < 4; k++) { const t = (k / 4) * TAU + 0.5; g.palo([F[0] + Math.cos(t) * 1.6, F[1] + Math.sin(t) * 1.6, F[2] - 2], [F[0] + Math.cos(t) * 1.6, F[1] + Math.sin(t) * 1.6, F[2] + 2.6], 0.22, { mat: 'mu_hierro' }); }
+  // el que se quedó: sentado contra la arena, al pie del farol, con su saco y lo que alcanzó a arrancar
+  { const s = g.sub(16.5, 13.5, 3.4, -52).esc(0.44); esqueletoSentado(s); s.masa([s.bu([13, 9, 3.6], [6, 5.4, 5]), s.hu([13, 9, 8], [13.4, 9.6, 12], 2.6, 1.5)], { mat: 'cuero', suave: 2 }); for (let i = 0; i < 7; i++) s.elip(8 + a.r() * 9, 15 + a.r() * 5, 0.4, 1.8, 1.8, 0.5, { mat: O, tono: 0.2 }); }
+  // la barreta con la que le arrancaron la nariz, clavada en la arena, y la nariz
+  g.palo([1.5, 29, 0], [-1.4, 30.4, 14], 0.45, { mat: 'mu_hierro' }); g.palo([-1.4, 30.4, 14], [-2.6, 31, 15.2], 0.45, { mat: 'mu_hierro', r1: 0.3 });
+  { const n = g.sub(5, 29.6, 1.2, 60, 20, 'x'); n.masa([n.hu([0, 0, 0], [5, 0, 1.2], 1.6, 2.4), n.bu([5, 1.7, 0.6], [1.6, 1.5, 1.4]), n.bu([5, -1.7, 0.6], [1.6, 1.5, 1.4])], { mat: P, suave: 0.9 }); n.elip(-1.4, 0, 0, 1, 1.8, 1.8, { mat: R }); }
+
+  // ---- la arena: el viento la juntó contra la nuca y el hombro en una duna de cresta viva, y por delante, en lenguas bajas, le
+  // llega al mentón y le tapa la muñeca a la mano
+  arenal(g, [[-31, -12, 15, 14, 19], [-22, -30, 16, 12, 17], [-4, -38, 15, 10, 11], [-36, 6, 13, 13, 11], [-26, 13, 13, 9, 8]]);
+  arenal(g, [[-13, 10, 13, 8, 8.4], [-4, 5, 11, 8, 7.4], [6, 3, 10, 7, 7], [14, -6, 10, 9, 8], [13, -24, 12, 10, 8], [30, -18, 11, 8, 6.4], [39, -10, 10, 7, 4.2], [28, -5, 9, 6, 4.4]]);
+  arenal(g, [[22, 11, 13, 6, 3], [6, 21, 14, 7, 2.4], [-14, 24, 14, 7, 2.6], [-32, 19, 11, 7, 3], [38, 2, 10, 5, 2]]);
+  { const q = c.P(-4, -5, 49.6), t = c.P(1.5, 15, 41); cuervo(g.sub(q[0], q[1], q[2], 60).esc(0.5), 'posado'); cuervo(g.sub(t[0], t[1], t[2], 140).esc(0.46), 'grazna'); }
+  return { piezas: ps, resplandor: { c: [F[0] * 2.4, F[1] * 2.4, F[2] * 2.4], r: 40, color: '#ffb25c' } };
+}
+/** La arena de las Dunas con los rizos del viento: crestas finas de través, más marcadas donde la ladera mira arriba. */
+M.hit_arena_duna = {
+  rampa: ['#2a1a0d', '#412912', '#5a3b1b', '#734e26', '#8a6132', '#9f7440', '#b18750', '#c29a63'], ruido: 0.16, escala: 0.4,
+  patron: (p, n) => { const w = p[0] * 0.62 - p[1] * 0.5 + (ruido(p[0] * 0.03, p[1] * 0.03, 4) - 0.5) * 22 + (ruido(p[0] * 0.11, p[1] * 0.11, 9) - 0.5) * 5, r = Math.sin(w * 0.62); return (n[2] > 0.35 ? r * 0.085 * Math.min(1, (n[2] - 0.35) * 2.4) + (r > 0.86 ? 0.05 : 0) : -0.03) + (ruido(p[0] * 0.05, p[1] * 0.05, p[2] * 0.05) - 0.5) * 0.16; },
+};
+/** Arena junta: una masa sola de bultos anchos y bajos ([x, y, rx, ry, alto]) alargados a lo largo del viento, que se funden. */
+function arenal(g: G, bs: number[][], mat = 'hit_arena_duna', giro = 128) {
+  g.masa(bs.map(([x, y, rx, ry, h]) => g.bu([x, y, -h * 0.45], [rx * 1.18, ry * 1.18, h * 1.45], { giro })), { mat, suave: 4.5 });
+}
+/** Un esqueleto sentado, la espalda contra algo que tiene detrás (-y): el cráneo caído sobre el pecho y las manos en la falda. */
+function esqueletoSentado(g: G) {
+  const m = 'mu_hueso', h = (p: V3, q: V3, r: number) => g.palo(p, q, r, { mat: m, tono: -0.2 });
+  calavera(g.sub(0.6, 1.5, 25, 90, 0).sub(0, 0, 0, 0, -24, 'y'), 3.6, m, true, -0.18);
+  h([0, -1, 6], [0, -2.4, 14], 1.2); h([0, -2.4, 14], [0, 0, 23], 1.1);
+  for (let i = 0; i < 5; i++) { const z = 13 + i * 2.1, w = 4.8 - Math.abs(i - 2) * 0.5; for (const s of [-1, 1]) { h([0, -1.6, z + 1], [s * w, 0.4, z + 0.4], 0.7); h([s * w, 0.4, z + 0.4], [s * 1.2, 3.8, z - 1], 0.65); } }
+  g.elip(0, 0, 5, 5.4, 3, 3, { mat: m });
+  for (const s of [-1, 1]) { h([s * 1, -0.5, 22], [s * 6.6, -0.6, 21], 0.9); h([s * 6.6, -0.6, 21], [s * 8, 3, 12], 1); h([s * 8, 3, 12], [s * 4, 11, 8], 0.85); h([s * 3, 1, 5], [s * 7, 14, 11], 1.4); h([s * 7, 14, 11], [s * 6, 20, 0.8], 1.1); g.elip(s * 6, 22, 1, 1.7, 3, 1.3, { mat: m }); }
+}
+
 /** El pozo del Oasis Muerto: el brocal de sillares sobre un estrado de dos gradas, la cabria de piedra con la viga rajada, la
  * polea y la cadena que baja a nada, el abrevadero partido lleno de arena, el fondo del oasis en barro seco y rajado,
  * palmeras muertas (una tronchada, otra caída), ánforas rotas y las osamentas de los que llegaron tarde. */

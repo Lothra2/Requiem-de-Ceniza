@@ -4,6 +4,7 @@ import { ruido } from '../render';
 import { G, raiz, bajoTierra, bloque, llama, figuraVelada, calavera, cadena, cascotes } from '../kit_muerte';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
 import { aro } from './monumentos_kit2';
+import { cuerpoYunque, hojaYunque, martilloForja, escoria } from './hitos_lejanos';
 
 /**
  * La Fragua de Ozmaren (acto 5, El Río de Lava; baja a `a5_fragua`). Canon: Ozmaren es la primera brasa, la que cayó hace mil
@@ -162,33 +163,22 @@ registrarMonumento({
  *  largo, la mesa clara y gastada, el agujero de la tajadera; uno con el martillo de forja apoyado (cabeza de dos bocas, mango de
  *  roble con flejes), el otro con las tenazas que muerden una hoja al rojo que gotea sobre la mesa. Escoria y brasas al pie. */
 function yunque(g: G, tenazas: boolean) {
-  const a = g.a;
-  // la cepa: tres gradas de basalto, la de arriba quemada, con la escoria y las brasas alrededor
-  for (let i = 0; i < 3; i++) bloque(g, 0, 0, i * 12, 120 - i * 18, 84 - i * 14, 12, { mat: i === 2 ? QU : BA, b: 2, j: 1, tono: -i * 0.03 });
-  for (let k = 0; k < 8; k++) { const t = (k / 8) * TAU; g.elip(Math.cos(t) * 64, Math.sin(t) * 48, 0.5, 14 + a.r() * 10, 10, 3, { mat: k % 3 ? ES : LA, tono: k % 3 ? 0 : -0.1, giro: (t * 180) / Math.PI }); }
-  const Y = g.sub(0, 0, 36, 0);
-  // el pie ancho, la cintura y la mesa: en poliedros, cantos netos
-  Y.poli([[-40, -26, 0], [40, -26, 0], [-40, 26, 0], [40, 26, 0], [-24, -16, 26], [24, -16, 26], [-24, 16, 26], [24, 16, 26]], { mat: HI });
-  Y.poli([[-24, -16, 26], [24, -16, 26], [-24, 16, 26], [24, 16, 26], [-20, -14, 46], [20, -14, 46], [-20, 14, 46], [20, 14, 46]], { mat: HI, tono: -0.04 });
-  Y.poli([[-20, -14, 46], [20, -14, 46], [-20, 14, 46], [20, 14, 46], [-46, -22, 70], [40, -22, 70], [-46, 22, 70], [40, 22, 70]], { mat: HI, tono: 0.02 });
-  Y.poli([[-46, -22, 70], [40, -22, 70], [-46, 22, 70], [40, 22, 70], [-48, -23, 82], [42, -23, 82], [-48, 23, 82], [42, 23, 82]], { mat: HI, tono: 0.05 });
-  // el cuerno: se afina hacia la punta, redondeado abajo
-  Y.poli([[40, -20, 70], [40, 20, 70], [40, -21, 82], [40, 21, 82], [92, -1.5, 80], [92, 1.5, 80], [80, -6, 74], [80, 6, 74]], { mat: HI, tono: 0.03 });
-  // la mesa: acero claro, gastado al centro, con el agujero cuadrado y el redondo
-  Y.caja(-3, 0, 82, 86, 44, 1.4, { mat: 'acero', tono: 0.08 }); Y.caja(-38, 0, 82.4, 6, 6, 1.4, { mat: 'negro' }); Y.cil(-28, 0, 82.4, 2.4, 1.4, { mat: 'negro' });
-  for (let k = 0; k < 10; k++) Y.esf(-40 + a.r() * 76, (a.r() - 0.5) * 40, 83.6, 1.2 + a.r() * 1.4, { mat: k % 2 ? 'mon_fr_brasa' : ES, tono: -0.1 });
-  if (!tenazas) {
-    // el martillo de forja apoyado contra el yunque: la cabeza de dos bocas en el piso, el mango de roble con sus flejes, ladeado
-    const Mm = g.sub(-74, 18, 0, 20); Mm.caja(0, 0, 0, 40, 22, 22, { mat: HI, tono: 0.04 }); Mm.caja(-21, 0, 1, 3, 23, 20, { mat: 'acero', tono: 0.15 }); Mm.caja(21, 0, 1, 3, 23, 20, { mat: 'acero', tono: 0.15 });
-    for (const x of [-8, 8]) Mm.caja(x, 0, 0, 2, 22.6, 22.6, { mat: OX });
-    Mm.palo([0, 0, 18], [4, -46, 150], 4.4, { mat: 'madera', r1: 3.8 }); for (const t of [0.05, 0.35, 0.85]) Mm.cil(4 * t, -46 * t, 18 + 132 * t, 5, 4, { mat: HI, eje: [0.025, -0.33, 0.94] });
-  } else {
-    // las tenazas: las dos patas largas cruzadas, la boca que muerde una hoja al rojo tendida sobre la mesa y que gotea por el canto
-    const T = Y.sub(0, 0, 84); T.poli([[-30, -2, 0], [36, -2, 0], [-30, 2, 0], [36, 2, 0], [-30, -1, 2], [40, -0.5, 1.6], [-30, 1, 2], [40, 0.5, 1.6]], { mat: 'mon_fr_brasa', tono: 0.15 }); T.palo([-30, 0, 1], [-40, 0, 1], 1.6, { mat: HI });
-    for (const e of [-1, 1]) { T.palo([-40, e * 2, 2], [-60, e * 14, 30], 2, { mat: HI }); T.palo([-60, e * 14, 30], [-110, e * 30, 60], 2, { mat: HI }); }
-    for (let i = 0; i < 4; i++) T.palo([20 + i * 5, 23, -1], [20 + i * 5, 24, -14 - i * 4], 1, { mat: LA, r1: 0.4 });
-    for (let i = 0; i < 4; i++) g.elip(20 + i * 5, 42, 0.6, 5, 4, 1, { mat: LA, tono: 0.1 });
+  // la cepa: tres gradas de sillares de basalto con el canto comido, la de arriba quemada
+  let z = 0; for (const [w, d, h, m] of [[120, 86, 12, BA], [100, 70, 11, BA], [82, 56, 11, QU]] as [number, number, number, string][]) { hiladaGrande(g, z, w, d, h, m); z += h; }
+  // el yunque (el mismo oficio del hito de las Llanuras, del tamaño de una casa)
+  const Y = g.sub(2, 0, z, 0).esc(3.05); cuerpoYunque(Y);
+  if (tenazas) hojaYunque(Y); else martilloForja(g.sub(-74, 20, 3, 24, -16, 'x').esc(3.1));
+  // la escoria que se juntó al pie, con sus vetas vivas
+  escoria(g, tenazas ? 50 : 40, 50, 24, 2); escoria(g, -48, 46, 18, 1.8); escoria(g, 68, 6, 15, 1.8);
+}
+/** Una grada de sillares grandes (el canto son piezas sueltas, con alguna corrida o que falta; adentro, relleno). */
+function hiladaGrande(g: G, z: number, w: number, d: number, h: number, mat: string) {
+  const a = g.a, T = 13;
+  for (const [ox, oy, lx, ly] of [[0, d / 2 - T / 2, w, T], [0, -d / 2 + T / 2, w, T], [w / 2 - T / 2, 0, T, d - 2 * T], [-w / 2 + T / 2, 0, T, d - 2 * T]] as number[][]) {
+    const L = Math.max(lx, ly), n = Math.max(1, Math.round(L / 17));
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) / n - 0.5, q = a.r(); if (q < 0.05) continue; bloque(g, ox + (lx > ly ? u * lx : 0) + (a.r() - 0.5) * 1.4, oy + (ly > lx ? u * ly : 0) + (a.r() - 0.5) * 1.4, z, lx > ly ? L / n - 0.7 : T, ly > lx ? L / n - 0.7 : T, h - a.r() * 0.9, { mat, b: 1.8, j: 1.1, tono: (a.r() - 0.5) * 0.12 - 0.09, giro: q > 0.9 ? (a.r() - 0.5) * 6 : 0 }); }
   }
+  g.caja(0, 0, z, w - 2 * T + 2, d - 2 * T + 2, h - 1.4, { mat, tono: -0.08 });
 }
 registrar({
   id: 'mon_fr_yunque', nombre: ['Yunque de Sahrim', 'Anvil of Sahrim'], tema: 'infierno', variantes: ['martillo', 'tenazas'], huella: [6, 6], bloquea: true,

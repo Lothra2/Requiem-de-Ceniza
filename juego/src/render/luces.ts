@@ -94,6 +94,30 @@ export let destelloColor: [number, number, number] = [255, 200, 140];
 /** Sol: dirección fija de sombra para zonas claras. */
 let sol = 0;
 
+// (23 dic 2026) las luces quietas que se amontonan: en las Llanuras cada peña del borde trae una veta de lava con su luz de 190 puntos, y
+// las treinta de una orilla se sumaban en una franja naranja que lavaba todo. Cada luz pierde fuerza según cuántas de su mismo color tiene
+// encima, y las vetas de las peñas, los escalones y las matas alumbran solo lo que tienen al lado. `__lucesAmontonadas` lo de antes.
+const VETA = /^(bor_risco|dec_escalon|dec_planta)$/;
+const amontonadas = new WeakMap<object, Map<object, number>>();
+function amontono(z: Juego['zona']): Map<object, number> {
+  let m = amontonadas.get(z); if (m && (m as any).n === z.objetos.length) return m;
+  m = new Map(); (m as any).n = z.objetos.length;
+  const l: { o: any; x: number; y: number; r: number; c: number[] }[] = [], cubo = new Map<number, typeof l>();
+  for (const o of z.objetos) {
+    const meta = objetoMeta(o.id, o.v); if (!meta?.luz || vivosDe(o)) continue; const lc: any = meta.luz[1], c = Array.isArray(lc) ? lc : [255, 150, 60], n = Math.hypot(c[0], c[1], c[2]) || 1;
+    const q = { o, x: o.cx, y: o.cy, r: (Math.min(260, meta.luz[0] * 1.3) * (VETA.test(o.id) ? 0.55 : 1)) / 22, c: [c[0] / n, c[1] / n, c[2] / n] }; l.push(q);
+    const k = (o.cx >> 3) * 4096 + (o.cy >> 3); let b = cubo.get(k); if (!b) cubo.set(k, (b = [])); b.push(q);
+  }
+  for (const a of l) {
+    let s = 0;
+    for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const b of cubo.get(((a.x >> 3) + i) * 4096 + (a.y >> 3) + k) ?? []) {
+      if (b === a || a.c[0] * b.c[0] + a.c[1] * b.c[1] + a.c[2] * b.c[2] < 0.93) continue;
+      s += Math.max(0, 1 - Math.hypot(a.x - b.x, a.y - b.y) / ((a.r + b.r) * 0.5 + 0.01));
+    }
+    m.set(a.o, 1 / (1 + 0.7 * s));
+  }
+  amontonadas.set(z, m); return m;
+}
 export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) => [number, number], W: number, H: number) {
   const z = j.zona, h = j.heroe;
   const L: Luz[] = [];
@@ -165,9 +189,10 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     }
     const lc: any = meta.luz[1];
     const c: [number, number, number] = Array.isArray(lc) ? [lc[0], lc[1], lc[2]] : String(lc).includes(',') ? (String(lc).split(',').map(Number) as any) : [255, 150, 60];
-    const r = Math.min(260, meta.luz[0] * 1.3) * (0.93 + Math.sin(t * 9 + o.cx) * 0.04 + R() * 0.03);
+    const deAntes = (window as any).__lucesAmontonadas, juntas = deAntes ? 1 : amontono(z).get(o) ?? 1, veta = !deAntes && VETA.test(o.id) ? 0.55 : 1, rb = Math.min(260, meta.luz[0] * 1.3) * veta;
+    const r = rb * (0.93 + Math.sin(t * 9 + o.cx) * 0.04 + R() * 0.03);
     const ka = (o as any).alfaCine ?? 1; if (ka <= 0.01) continue;
-    L.push({ x: px, y: py, h: Math.max(20, meta.luz[2] * 1.2), r, c, k: 0.9 * kZona * ka, id: `o${o.cx},${o.cy}${o.id}`, fija: [o.cx + 0.5 + sx0, o.cy + 0.5 + sy0], rb: Math.min(260, meta.luz[0] * 1.3) });
+    L.push({ x: px, y: py, h: Math.max(20, meta.luz[2] * 1.2), r, c, k: 0.9 * kZona * ka * juntas * (veta < 1 ? 0.75 : 1), id: `o${o.cx},${o.cy}${o.id}`, fija: [o.cx + 0.5 + sx0, o.cy + 0.5 + sy0], rb });
   }
   // (entrega 6) la losa de púas: su barrido de luz fría (puas.ts), para que se vea venir también en lo oscuro
   if (!(window as any).__puasMudas && !(window as any).__puasViejas) for (const o of trampasPuas(z)) {

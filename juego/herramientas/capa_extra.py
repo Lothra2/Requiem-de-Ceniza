@@ -56,8 +56,13 @@ for n in list(capa.get('atlas', {})):
         if r:
             capa.setdefault('rel', {})[n + s] = r
 
-shutil.rmtree(SALIDA, ignore_errors=True)
-os.makedirs(SALIDA)
+# (solo se borra lo que escribe este guion: los atlas sueltos, el manifiesto y las carpetas de portada que se copian. El audio, los suelos, los discos, los
+#  portales y las pinturas vivas de la portada y del prólogo los hornean otros guiones y viven nada más que acá: antes se los llevaba)
+PORTADA = ('carga', 'jefes', 'clases', 'intro', 'pixel2', 'pixel3', 'ilustrada')  # (pixel2 y pixel3: la portada de pixel y la AAA; ilustrada: la de dic 2026)
+os.makedirs(SALIDA, exist_ok=True)
+for f in os.listdir(SALIDA):
+    if os.path.isfile(os.path.join(SALIDA, f)): os.remove(os.path.join(SALIDA, f))
+for sub in PORTADA: shutil.rmtree(os.path.join(SALIDA, 'portada', sub), ignore_errors=True)
 peso = 0
 for k in ('atlas', 'rel'):
     for v in capa.get(k, {}).values():
@@ -67,7 +72,7 @@ json.dump(capa, open(os.path.join(SALIDA, 'manifiesto.json'), 'w'), separators=(
 print('capa extra:', {k: len(v) for k, v in capa.items()}, f'{peso / 1e6:.1f} MB')
 # las cartas de los viajes entre zonas (portada/carga) rehechas en esta rama: el juego de la prueba las pide en mov/extra/portada
 # (y los retratos de los jefes, el arte de las clases y las láminas del prólogo de la intro: raizDe de ui/portada.ts)
-for sub in ('carga', 'jefes', 'clases', 'intro', 'pixel2', 'pixel3', 'ilustrada'):  # (pixel2 y pixel3: la portada de pixel y la AAA; ilustrada: la de dic 2026)
+for sub in PORTADA:
     if not os.path.isdir(os.path.join(ASSETS, 'portada', sub)): continue
     os.makedirs(os.path.join(SALIDA, 'portada', sub))
     for f in sorted(os.listdir(os.path.join(ASSETS, 'portada', sub))):

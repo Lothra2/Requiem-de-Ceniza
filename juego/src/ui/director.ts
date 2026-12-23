@@ -503,7 +503,7 @@ export function pausaEn(g: Guion, d: DatosHeroe): number | null {
   return null;
 }
 (window as any).__peliJ = () => estado?.j;
-(window as any).__peliEstado = () => ({ listo, cargando, toma: tomaViva, escenas: [...escenas.keys()] });
+(window as any).__peliEstado = () => ({ listo, cargando, toma: tomaViva, escenas: [...escenas.keys()], dur: guionVivo ? guionVivo.tomas.reduce((a, q, i) => a + (omitidas.has(i) ? 0 : q.dur), 0) : 0 });
 (window as any).__peliE = () => estado;
 /** Las pruebas: vuelve a decidir qué tomas se omiten (después de que llegó lo que faltaba). */
 (window as any).__peliOlvidar = () => { omitidas.clear(); evaluadas.clear(); tomaViva = -1; };

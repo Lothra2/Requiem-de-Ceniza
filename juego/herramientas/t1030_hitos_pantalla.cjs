@@ -4,6 +4,7 @@
 // visible (de 0 al borde del HUD) y guarda una foto por puesto.
 //   CHROMIUM=... URL=http://127.0.0.1:5196/ node juego/herramientas/t1030_hitos_pantalla.cjs <etiqueta> [zonas] [puestos]
 //   puestos: frente,izq,der,detras (por omisión los cuatro). VISTA=pc|pc1080. BANDERAS=__alfaViejo. Falla si alguno se corta.
+process.env.VISTA_MUNDO ??= '0'; // (los hitos tienen que entrar enteros en Lejos; en Cerca van al doble y la cámara sube lo que puede)
 const { entrar } = require('./comun_pruebas.cjs');
 const fs = require('fs');
 const et = process.argv[2] || 'ahora';

@@ -374,7 +374,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (los monumentos de los actos 2 a 7, monumentos.ts) sube lo justo para que entre la pieza más alta (con margen por el
     // adelanto de la cámara al caminar)
     // (23 dic 2026) nunca más de lo que cabe: con la vista de cerca (ZM 2) los 240 y 290 puntos del mundo sacaban al héroe entero de la pantalla
-    const yc = (MH - ALTO_HUD / ZM) / 2, cabe = (window as any).__alzarSinTope ? 1e9 : Math.max(0, yc - (E.tactil ? 98 / ZM + 12 : 30)); /* (en el táctil, la arcada del HUD tapa los 92 puntos de abajo) */ let tope = Math.min(cabe, 240);
+    const yc = (MH - ALTO_HUD / ZM) / 2, cabe = (window as any).__alzarSinTope ? 1e9 : Math.max(0, yc - (E.tactil ? 98 / ZM + 12 : 30)); /* (en el táctil, la arcada del HUD tapa los 92 puntos de abajo) */ let tope = Math.min(cabe, 252);
     if (luzMonumento(fa.id) && !(window as any).__alzarCatedral) {
       let cima = 1e9;
       for (const o of sa.piezas) { const q = objetoMeta(o.id, o.v)?.f[0]; if (q) cima = Math.min(cima, (o.cx + o.cy + 1) * 8 - q.ay - (h.x + h.y) * 8 + yc); }

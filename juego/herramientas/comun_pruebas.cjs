@@ -8,6 +8,8 @@ async function entrar(vista, clase, nivel, URL = process.env.URL || 'http://127.
   const p = await c.newPage(); const errs = []; c.on('response', (r) => { if (r.status() >= 400) errs.push('HTTP ' + r.status() + ' ' + r.url()); }); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await p.addInitScript(() => { localStorage.setItem('marca.intro', '1'); });
   if (process.env.BANDERAS) await p.addInitScript((bs) => { for (const k of bs) window[k] = true; }, process.env.BANDERAS.split(',').filter(Boolean)); // (BANDERAS=__x,__y desde el arranque)
+  // (VISTA_MUNDO=0, 1 o 2: Lejos, Cerca o Muy cerca. En el modo B el PC arranca en Cerca, a doble tamaño)
+  if (process.env.VISTA_MUNDO) await p.addInitScript((v) => { try { const o = JSON.parse(localStorage.getItem('marca.opciones') || '{}'); o.vista = v; localStorage.setItem('marca.opciones', JSON.stringify(o)); } catch { } }, +process.env.VISTA_MUNDO);
   if (process.env.HUD === '0') await p.addInitScript(() => { window.__hudNuevo = false; }); // HUD=0: la barra de siempre (el Rosetón es el de por omisión)
   if (process.env.HUD === 'forjado') await p.addInitScript(() => { window.__hudRosetonViejo = true; }); // HUD=forjado: el forjado del 20 nov
   const aMenu = async () => { for (let i = 0; i < 80; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => window.__estado && window.__estado()) === 'menu') break; } };

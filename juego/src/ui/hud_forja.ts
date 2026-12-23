@@ -10,6 +10,7 @@
 // (1 a 720, 2 a 1080 y 1440, 3 a 2160) y lo fijo se hornea una vez por tamaño (forja_taller.ts). Por cuadro solo
 // cambian los orbes, las recargas, los íconos, las cuentas, la reliquia y lo que late.
 import { ctx, E, RES, fijarAltoHud, hudRoseton } from '../nucleo/lienzo';
+import { hudPintado, dibujarHudPintado } from './hud_pintado';
 import { botonForjado } from '../../../src/engine/gotico/hud';
 import { orbeVivo, nivelVisto, CUADROS_LIQ } from './forja_orbe';
 import { T, TT, dentro, icono, rasterACanvas, cacheRaster, tooltip, envolver } from './comun';
@@ -110,6 +111,7 @@ const GLIFO_PLACA: Record<string, string[]> = {
  * El panel de PC. Devuelve false si la pantalla es demasiado angosta para el panel (entonces va la barra de siempre).
  */
 export function dibujarHudForja(j: Juego, t: number): boolean {
+  if (hudPintado() && dibujarHudPintado(j, t)) return true; // (el HUD pintado, 23 dic 2026: hud_pintado.ts; si la pantalla no le da el ancho sigue el tallado)
   for (const k of ['agresivo', 'golpe', 'poder', 'barra', 'casaVida', 'casaMana', 'forjaMsg']) delete hud[k];
   const e = espacio(), mc = marcoDe(e);
   if (!mc) { fijarAltoHud(96); return false; }

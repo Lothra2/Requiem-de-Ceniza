@@ -39,7 +39,7 @@ const URL = process.env.URL || 'http://127.0.0.1:5190/';
     ok(!!fila && await esperar(p, async () => (await estado(p)) === 'cine', 15000), 'Ver la intro la vuelve a pasar como película');
     // termina sola: se adelanta al final
     await esperar(p, () => p.evaluate(() => window.__peliLista()), 60000);
-    await p.evaluate(() => window.__cineT(82.5));
+    await p.evaluate(() => window.__cineT((window.__peliEstado().dur || 83.3) - 0.8)); // (la película dura lo que duren sus tomas: el prólogo vivo la alargó)
     ok(await esperar(p, async () => (await estado(p)) === 'menu', 15000), 'al terminar vuelve al menú');
     ok(errs.length === 0, 'sin errores ' + JSON.stringify(errs.slice(0, 3)));
     await p.context().close(); }

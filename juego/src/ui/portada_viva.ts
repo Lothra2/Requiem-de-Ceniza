@@ -142,6 +142,7 @@ void main(){
 
 // ================================================================== lo que se baja y se arma
 const ARCH = ['lejos.webp', 'catedral.webp', 'cerca.webp', 'fuego.webp', 'guia.png', 'lut.png', 'dios.webp'] as const;
+let tUso = 0, tLlama = 0; // (cuándo se pintó y cuándo se preguntó por última vez)
 let esc: any = null, pidio = false, falla = false, P: Pintura | null = null, qA: Prog | null = null, qF: Prog | null = null, S: Sueltos | null = null, te: Tela | null = null, ru: WebGLTexture | null = null, subidas = 0, tPide = 0;
 const imgs = new Map<string, HTMLImageElement>(), tex = new Map<string, WebGLTexture>(), suel = new Map<string, Rect>();
 const listaIm = (a: string) => { const i = imgs.get(a); return i && i.complete && i.naturalWidth ? i : null; };
@@ -163,7 +164,9 @@ function abrir() {
 export function vivaLista(): boolean {
   if (falla) return false; if (!P) { prepararViva(); return false; }
   if (P.perdido) { soltarViva(); return false; }
-  // (y si en 14 s no terminó, la ilustrada: mejor eso que una portada en negro)
+  // (y si en 14 s esperándola no terminó, la ilustrada: mejor eso que una portada en negro. Cuenta la espera de verdad: antes contaba desde que se pidió, y
+  //  el que miraba la intro entera la primera vez se quedaba sin ella)
+  { const a = performance.now(); if (a - tLlama > 1500) tPide = a; tLlama = a; }
   if (performance.now() - tPide > 14000 && subidas <= ARCH.length) { falla = true; soltarViva(); return false; }
   const chico = E.tactil ? 0.62 : 1;
   for (const a of ARCH) if (!tex.has(a)) { const im = listaIm(a); if (!im) return false; tex.set(a, textura(P, im, a === 'lut.png' ? { cerca: true, crudo: true } : a === 'guia.png' ? { crudo: true } : { mip: true, k: a === 'lejos.webp' || a === 'cerca.webp' ? chico : 1 })); subidas++; return false; }
@@ -172,8 +175,10 @@ export function vivaLista(): boolean {
   const ok = progListo(P, qA!) && progListo(P, qF!) && progListo(P, S!.q); if (qA!.mal || qF!.mal || S!.q.mal) { falla = true; return false; }
   return ok;
 }
+/** Cada cuadro, desde main.ts: con la partida corriendo y 6 s sin pintarla, se suelta (unos 70 MB de la tarjeta, 27 en el teléfono). Al volver al menú se arma sola. */
+export function cuidarViva() { if (P && !P.perdido && subidas && performance.now() - Math.max(tUso, tLlama) > 6000) soltarViva(); }
 /** Al salir del menú: la tarjeta vuelve a ser toda del juego. */
-export function soltarViva() { cerrarPintura(P); P = null; qA = qF = null; S = null; te = null; ru = null; tex.clear(); suel.clear(); tPide = performance.now(); }
+export function soltarViva() { if (!P) return; cerrarPintura(P); P = null; qA = qF = null; S = null; te = null; ru = null; tex.clear(); suel.clear(); tPide = performance.now(); }
 
 /** Los cuerpos, los pájaros, la ceniza y las luces, juntos en una lámina de 512. */
 function atlasSueltos() {
@@ -225,7 +230,7 @@ let tFon = 0, suena = false, tCalla = 0;
 let camX = 0, camY = 0, tPrev = -1, tSon = -1, sMas = 0, lento = 0, cuadros = 0, tReal = 0;
 /** Dibuja la escena en el lienzo del juego. Devuelve dónde quedó la puerta (puntos del aparato) y la catedral (puntos lógicos), como la ilustrada. */
 export function dibujarViva(t: number, kf: number, sacude: { dx: number; dy: number }): { puerta: [number, number]; catedral: number[] } | null {
-  if (!P || !esc || P.perdido || !vivaLista()) return null;
+  if (!P || !esc || P.perdido || !vivaLista()) return null; tUso = performance.now();
   const DW = ctx.canvas.width, DH = ctx.canvas.height, vertical = DH > DW, tactil = !!E.tactil, gl = P.gl;
   // (si la tarjeta no da: un punto más grueso. Solo sube, a lo sumo dos veces)
   const ya = performance.now(), dR = ya - tReal; tReal = ya; if (dR < 200 && G.__portadaGL !== true) { cuadros++; if (dR > 27) lento++; if (cuadros > 90) { if (lento > 60 && sMas < 2) sMas++; cuadros = lento = 0; } }

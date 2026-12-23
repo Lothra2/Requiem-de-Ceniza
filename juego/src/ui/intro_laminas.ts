@@ -8,12 +8,13 @@
 import { ctx, W, H, RES } from '../nucleo/lienzo';
 import { imagenPortada } from './portada';
 import type { Toma, Texto, SonidoToma } from './director';
+import { pedirVivas, conVivas, dibujarLaminaViva, SONIDO_VIVO } from './lamina_viva';
 
 /** ¿Van las láminas? (`__introSinLaminas` las quita) */
 export const conLaminas = () => !(globalThis as any).__introSinLaminas;
 const ruta = (n: number) => `intro/lamina_${n}.webp`;
 /** Las pide (al preparar la intro): pesan poco y así están cuando llegan. */
-export function pedirLaminas() { if (conLaminas()) for (let n = 1; n <= 5; n++) imagenPortada(ruta(n)); }
+export function pedirLaminas() { if (!conLaminas()) return; for (let n = 1; n <= 5; n++) imagenPortada(ruta(n)); pedirVivas(); }
 
 /** Los textos nuevos del prólogo (canon: CLAUDE.md, "Historia y canon"). */
 export const PROLOGO: [string, string][] = [
@@ -54,7 +55,11 @@ let ultimo: Record<string, number> | null = null;
  * Pega la lámina n (1 a 5) en el instante tl de su toma: a un número entero de puntos del aparato por punto de la lámina, la
  * más chica que la deja más grande que la pantalla (con un poco de aire para correrse) y el corrimiento entero.
  */
+let conQue: [number, boolean] = [0, false];
 function dibujarLamina(n: number, tl: number, dur: number) {
+  // (23 dic 2026: la pintura en movimiento, ui/lamina_viva.ts. Lo que se decide en el primer cuadro de la toma vale hasta el final: nunca salta de una a la otra)
+  if (conQue[0] !== n || tl < 0.1) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); conQue = [n, dibujarLaminaViva(n, tl, dur)]; if (conQue[1]) { ultimo = { n, viva: 1, cargada: 1, Wd: Math.round(W * RES), Hd: Math.round(H * RES), pw: Math.round(W * RES), s: 1 }; return; } }
+  else if (conQue[1] && dibujarLaminaViva(n, tl, dur)) return;
   const st = ESTILO[n - 1], im = imagenPortada(ruta(n));
   const Wd = Math.round(W * RES), Hd = Math.round(H * RES);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -100,12 +105,13 @@ function dibujarLamina(n: number, tl: number, dur: number) {
 /** La toma de la lámina n (1 a 5), de `dur` segundos, con su texto. */
 export function tomaLamina(n: number, dur: number, texto?: [string, string]): Toma {
   const [es, en] = texto ?? PROLOGO[n - 1], st = ESTILO[n - 1];
-  const tx: Texto = { t0: 0.55, t1: dur - 0.35, es, en };
+  const tx: Texto = { t0: 0.55, t1: dur - 0.35, es, en }, cabe = (s: SonidoToma) => s.t < dur - 0.3;
+  const quietos = st.sonidos.filter((s) => s.t < dur - 0.4), vivos = [...st.sonidos.filter((s) => s.cine && s.id !== 'latido'), ...SONIDO_VIVO(n, dur)].filter(cabe);
   return {
     id: 'lamina_' + n, dur, entra: n === 1 ? 1.1 : 0.5, sale: 0.45, clicPasa: true,
     omitir: () => !conLaminas(),
     textos: [tx],
-    sonidos: st.sonidos.filter((s) => s.t < dur - 0.4),
+    get sonidos() { return conVivas() ? vivos : quietos; },
     pantalla: (_e, tl) => dibujarLamina(n, tl, dur),
   };
 }

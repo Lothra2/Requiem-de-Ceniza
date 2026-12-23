@@ -61,6 +61,7 @@ import { vinetaSangre, dibujarPresentacion, dibujarCaida, DUR_PRESENTA } from '.
 import { dibujarPresentaActo, cortarPresentaActo, ritmoMundoActo, presentacionVieja, retratoJefe, DUR_PRES_ACTO } from './ui/presenta_jefe';
 import { dintelPausa } from './ui/forja_jefe';
 import { prepararPortada, esperarPortada, reiniciarPortada, durForjaTitulo, tituloFijo } from './ui/portada';
+import { cuidarViva } from './ui/portada_viva';
 import { miedoPaso } from './juego/miedo';
 import { dibujarMiedo } from './render/miedo';
 /** Presentación del jefe en curso (cámara lenta y nombre grande). */
@@ -924,7 +925,7 @@ function cuadro(ahora: number) {
 function cuadroSeguro(ahora: number) {
   marcarCuadro(ahora); empezarCuadro(ahora);
   cuadroAhorro(ahora, estado === 'juego'); // (nucleo/calidad.ts: si el aparato va trabado, baja lo cosmético de los enemigos comunes)
-  cuidarMemoria(ahora);
+  cuidarMemoria(ahora); if (estado === 'juego' || estado === 'zona' || estado === 'cine') cuidarViva();
   // (nunca hacia atrás: si el reloj del sistema retrocede, un paso negativo dejaba el tiempo del juego en negativo)
   // (`__camaraLenta`: las pruebas de cerca de los poderes corren el juego a una fracción del tiempo, con el pintor vivo)
   const dt = Math.max(0, Math.min((window as any).__pasoCorto ? 0.05 : 0.066, (ahora - ultimo) / 1000)) * ((window as any).__camaraLenta ?? 1); ultimo = ahora;

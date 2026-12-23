@@ -26,6 +26,7 @@ import { anclaFachada, vitralesArden } from './cine_acto1';
 import { dibujarRostro, rostroListo, pedirRostro } from './cine_rostro';
 import { BASE } from '../motor/assets';
 import { tomaLamina, pedirLaminas, SELLOS_CORTO } from './intro_laminas';
+import { vivasListas, soltarVivas } from './lamina_viva';
 import { piezasDe, despejarPiezas, vez, soltarCuervos, dibujarCuervos, latido, cartel, despejarPies, charco } from './cine_kit';
 
 /** ¿La intro y la llegada van como películas del motor? (`__introVieja` vuelve a las de antes) */
@@ -576,7 +577,7 @@ const tomasIntro: Toma[] = [
  * tienes". Unos 24 s en total; un clic pasa cada una. `__introSinLaminas` las omite.
  */
 const conPrologo = (ts: Toma[], laminas: [string, Toma][]) => { const r = [...ts]; for (const [antes, l] of laminas) { const i = antes ? r.findIndex((t) => t.id === antes) : 0; r.splice(i < 0 ? r.length : i, 0, l); } return r; };
-export const GUION_INTRO: Guion = { id: 'intro', acto: 1, tomas: conPrologo(tomasIntro, [['valle', tomaLamina(1, 5.2)], ['valle', tomaLamina(2, 4.6)], ['valle', tomaLamina(3, 4.6)], ['cielo', tomaLamina(4, 5)], ['rostro', tomaLamina(5, 5)]]) };
+export const GUION_INTRO: Guion = { id: 'intro', acto: 1, espera: vivasListas, alTerminar: soltarVivas, tomas: conPrologo(tomasIntro, [['valle', tomaLamina(1, 5.2)], ['valle', tomaLamina(2, 4.6)], ['valle', tomaLamina(3, 4.6)], ['cielo', tomaLamina(4, 5)], ['rostro', tomaLamina(5, 5)]]) };
 
 // ------------------------------------------------------------------ la llegada al Refugio
 /** Dónde queda el héroe en el juego al llegar (lo anota main.ts antes de la película): la última toma termina ahí. */
@@ -676,7 +677,7 @@ const tomasIntroCorta: Toma[] = [
   },
   { ...tomaDe(tomasIntro, 'pozo'), dur: 9, entra: 0.8, sale: 1.8, textos: [L(10, 1.0, 8.4)] },
 ];
-export const GUION_INTRO_CORTA: Guion = { id: 'intro_corta', acto: 1, tomas: conPrologo(tomasIntroCorta, [['cielo', tomaLamina(1, 4.6)], ['cielo', tomaLamina(2, 4.4, SELLOS_CORTO)], ['cielo', tomaLamina(4, 4.6)], ['pozo', tomaLamina(5, 4.6)]]) };
+export const GUION_INTRO_CORTA: Guion = { id: 'intro_corta', acto: 1, espera: vivasListas, alTerminar: soltarVivas, tomas: conPrologo(tomasIntroCorta, [['cielo', tomaLamina(1, 4.6)], ['cielo', tomaLamina(2, 4.4, SELLOS_CORTO)], ['cielo', tomaLamina(4, 4.6)], ['pozo', tomaLamina(5, 4.6)]]) };
 const tomasLlegadaCorta: Toma[] = [
   // el cartel del acto, con la segunda línea de la carta debajo
   { ...tomaDe(tomasLlegada, 'acto1'), dur: 3.4, entra: 0, sale: 0.6, pantalla: (_e, tl) => cartel(tl, 3.4, 1), textos: [LL(1, 0.3, 3.3)] },

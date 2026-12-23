@@ -113,7 +113,7 @@ export interface Toma {
   /** Un clic o una tecla (no Esc) pasan a la toma siguiente en vez de saltar la película (las láminas del prólogo de la intro). */
   clicPasa?: boolean;
 }
-export interface Guion { id: string; acto: number; tomas: Toma[]; musica?: string; /** No espera al pintor del héroe (la llegada: el héroe sale recién en la última toma, y mientras tanto se pinta). */ sinEsperarPintor?: boolean }
+export interface Guion { id: string; acto: number; tomas: Toma[]; musica?: string; /** No espera al pintor del héroe (la llegada: el héroe sale recién en la última toma, y mientras tanto se pinta). */ sinEsperarPintor?: boolean; /** Lo propio que tiene que estar antes de arrancar (las pinturas del prólogo). */ espera?: () => boolean; /** Al terminar o saltarla: suelta lo propio. */ alTerminar?: () => void }
 
 // ------------------------------------------------------------------ el estado
 export interface EstadoToma {
@@ -189,7 +189,7 @@ let tPide = 0;
  * ¿Puede correr? Las zonas generadas, lo que pinta bajado y el héroe de la partida pintado con su equipo (si el pintor está
  * en medio, se espera: nunca la silueta de mientras se pinta). Con 30 s de espera sigue igual (algo se trabó).
  */
-export const peliculaLista = () => listo && (!!guionVivo?.sinEsperarPintor || Pintor.progresoPintura >= 1 || performance.now() - tPide > 60000);
+export const peliculaLista = () => listo && (guionVivo?.espera?.() ?? true) && (!!guionVivo?.sinEsperarPintor || Pintor.progresoPintura >= 1 || performance.now() - tPide > 60000);
 export const duracionPelicula = (g: Guion) => g.tomas.reduce((a, t) => a + t.dur, 0);
 
 // ------------------------------------------------------------------ curvas e interpolación
@@ -482,7 +482,7 @@ function sonar(s: SonidoToma) {
 /** Al terminar o saltar: suelta lo de la película. */
 export function terminar(fundido = 0.5) {
   tomaPasa = null; camCine.on = false; tomaViva = -1; estado = null; tAnt = -1; sonados.clear();
-  Sonido.cineCortar(fundido);
+  Sonido.cineCortar(fundido); guionVivo?.alTerminar?.();
 }
 /** Suelta las zonas y el guion (para que una película nueva arme de cero). */
 export function soltarPelicula() { terminar(); escenas.clear(); guionVivo = null; heroeVivo = null; listo = false; cargando = false; }

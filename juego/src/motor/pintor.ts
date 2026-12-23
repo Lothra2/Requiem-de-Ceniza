@@ -293,7 +293,8 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
       if (yo !== trabajo) return;
       // (un cuadro por vez y un respiro: el juego sigue andando mientras se pinta)
       // (el respiro se ajusta: si el cuadro salió rápido, apenas cede el turno; si tardó, deja respirar al juego)
-      await new Promise((r) => setTimeout(r, document.hidden ? 0 : ultimoB > 40 ? 10 : 3));
+      // (rendimiento, 23 dic 2026: en plena pelea el pintor se queda con menos de la mitad del tiempo; antes pintaba casi sin parar y la pelea iba a tirones. `__pintorSinPelea` lo de antes)
+      await new Promise((r) => setTimeout(r, document.hidden ? 0 : !(globalThis as any).__pintorSinPelea && performance.now() - ((globalThis as any).__peleaT ?? -1e9) < 1500 ? Math.max(24, ultimoB * 1.5) : ultimoB > 40 ? 10 : 3)); /*sin huella*/
       if (yo !== trabajo) return;
       (globalThis as any).__pintandoB = performance.now(); /*sin huella*/ // (teléfono: mientras pinta, la página del 3D no se suelta, motor/pintor_b.ts)
       let q0: any = null; try { armarSi(w, firma, clase, cuerpo, equipo); } catch { /* nada */ } if (!(globalThis as any).__pintorBMuerto && memoriaJusta()) try { q0 = cuadroB(w, rc, i, t.dir, t.g, t.medio); } catch (e) { if (/se soltó/.test(String(e))) try { w = await motorB(); armarSi(w, firma, clase, cuerpo, equipo); q0 = cuadroB(w, rc, i, t.dir, t.g, t.medio); } catch { q0 = null; } } /*sin huella*/

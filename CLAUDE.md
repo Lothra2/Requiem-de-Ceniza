@@ -7888,3 +7888,27 @@ que pesa en pelea es dibujar los cuerpos (20 a 60 ms del mundo con 20 enemigos, 
 - Pasaron tsc, t1014 (98 iguales), t500, t440 y t450. Flojo: nada medido en un iPhone de verdad; el costo de fondo de los cuerpos sigue
   (cada cuerpo son 4 a 6 dibujos); generar la zona sigue en el hilo principal (0,1 a 0,3 s en PC) durante la pantalla de carga.
 
+## Rendimiento, segunda pasada (23 dic 2026)
+
+Rick: "¿Viste algo más? Revisa muy bien". Lo que salió jugando una sesión con el perfilador (herramientas en el scratchpad, no se suben).
+
+- **Íconos 3D de los objetos en un obrero** (`ui/iconos.worker.ts`, cola en `ui/comun.ts`: `pedirIcono`, `estadoIconos`; `__iconosSinHilo`
+  vuelve a pintarlos en el hilo principal). Antes cada ícono nuevo se pintaba en el hilo del juego (26 a 140 ms cada uno): abrir la bolsa
+  daba cuadros de 200 a 350 ms y uno de 1,2 s, y el precalentado tironeaba en el pueblo. El obrero no ve los materiales registrados en el
+  hilo principal: recrea los tintes por su nombre. Devuelve una COPIA del raster (transferir el del caché del motor lo dejaba suelto).
+  Comparado punto por punto con el pintado de antes: 30 iguales, 0 distintos.
+- **El panel del inventario se calienta aparte** (`calentarInventario` y `datosInv` en `ui/juego_ui.ts`, cada 2 s desde `precalentarHeroe`):
+  el obrero corre `panelInventario` con lo que lleva el héroe y manda las entradas nuevas de `cacheIconos3D` (iconos3d.ts) y `cacheArmas3D`
+  (hud.ts). Al abrir, si todavía no está caliente, se ve el panel anterior hasta 1,5 s (o el marco vacío) y después se pinta como siempre.
+  Con 6 s de ventaja el peor cuadro al abrir quedó en 133 a 167 ms (en la nube); abriéndola a los 0,6 s de cargar todavía sale uno de 850 ms.
+- **El pintor B cede en pelea** (`motor/pintor.ts`, línea `/*sin huella*/`; `__pintorSinPelea` lo de antes): `danar` anota `__peleaT` y, durante
+  1,5 s después de un golpe, el pintor espera más entre cuadro y cuadro. No se midió cuánto baja el tirón: se dejó porque no cuesta nada.
+- Ojo: exportar los cachés tocó `iconos3d.ts` y `hud.ts` del motor: cambia `__PINTOR__` y los héroes con equipo se repintan solos una vez.
+- **Memoria**: 12 visitas a zonas, el montón de JS va de 145 a 163 MB pero el muestreo solo retiene 1,7 MB entre vueltas: no hay fuga que
+  importe. `zonasVivas` no tiene tope (a propósito: la zona visitada queda como estaba).
+- **No son errores**: en la nube el `save`, el `restore` y algún `drawImage` salen con 5 a 10 ms en el perfil: es la cola de pintura por
+  software que se vacía ahí, no el código.
+- **Sin hacer**: `detalleBaldosa` pide unos 97 ms de lienzos al entrar a las Ruinas, la basura de entrar a una zona (unos 150 ms), generar
+  la zona sigue en el hilo principal (0,8 a 2 s con la pantalla de carga) y el costo base de cada cuerpo (4 a 6 dibujos: bajarlo cambia
+  cómo se ve, se le muestra a Rick antes). Nada de esto se midió en un iPhone de verdad.
+

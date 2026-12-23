@@ -11,9 +11,10 @@ import { afinidadDe, EFECTO_LEGENDARIO } from '../datos/arsenal';
 import { nombreClaseDe } from '../datos/clases';
 import type { Raster } from '../../../src/engine/core/raster';
 import { dibujarSello } from './forja_menu';
-import { iconoObjeto3D, iconoDeLoot, iconoDeArma } from '../../../src/engine/gotico/iconos3d';
+import { iconoObjeto3D, iconoDeLoot, iconoDeArma, cacheIconos3D } from '../../../src/engine/gotico/iconos3d';
 import { aLoot, arma3dDe } from './loot';
-import { iconoArma3D } from '../../../src/engine/gotico/hud';
+import { iconoArma3D, cacheArmas3D } from '../../../src/engine/gotico/hud';
+import ObreroIconos from './iconos.worker.ts?worker&inline';
 import { iconoD2, lineasD2 } from './objetos_d2_ui';
 import { deslizar, marcoDesliz, sinScroll } from './ficha_scroll';
 import { lineasTactil, viejo3, unaVez } from './movil3';
@@ -156,6 +157,54 @@ const GEMA_COLOR: Record<string, string> = { rubi: '#d02030', zafiro: '#2050d0',
 // íconos 3D de la Forja: tardan unos 200 ms cada uno, así que se pinta uno por vez y se guardan
 const iconos3d = new Map<string, HTMLCanvasElement>();
 let ultimoIcono = 0;
+// (rendimiento, 23 dic 2026) Los íconos se pintan en un obrero (ui/iconos.worker.ts): el juego no se para. De a uno, lo que se está
+// mirando primero. Mientras llega, la casilla muestra el dibujo plano de siempre. Si el obrero no arranca o falla con uno, ese se pinta
+// acá como antes. `__iconosSinHilo` vuelve a pintar todo en el hilo del juego.
+let obreroI: Worker | null | undefined, enviadoI = '';
+const colaI: { k: string; d?: any; w?: number; h?: number; panel?: { idioma: string; o: any } }[] = [], pedidosI = new Set<string>(), sinHiloI = new Set<string>();
+export const estadoIconos = { hilo: 0, aca: 0, fallas: 0, paneles: 0 };
+// (el panel del inventario lo arma el motor de una vez, con sus íconos: el obrero pinta antes los que falten; ver `calentarPanel`)
+const calientesI = new Set<string>(), panelesI = new Map<string, string[]>(); let panelFallo = false, nPanel = 0;
+function despacharI() {
+  if (enviadoI || !colaI.length || !obreroI) return;
+  const q = colaI.shift()!;
+  try { obreroI.postMessage(q); enviadoI = q.k; } catch { pedidosI.delete(q.k); sinHiloI.add(q.k); estadoIconos.fallas++; despacharI(); }
+}
+/** Pide el ícono al obrero (urgente: al frente de la cola). false: no hay obrero para este, píntese acá. */
+function pedirIcono(k: string, d: any, w: number, h: number, urgente: boolean): boolean {
+  if ((window as any).__iconosSinHilo || sinHiloI.has(k)) return false;
+  if (obreroI === undefined) {
+    try {
+      obreroI = new ObreroIconos();
+      obreroI.onmessage = (ev: MessageEvent) => {
+        const m = ev.data as { k: string; w?: number; h?: number; data?: Uint8ClampedArray; error?: string; iconos?: [string, Raster][]; armas?: [string, Raster][] };
+        pedidosI.delete(m.k); if (enviadoI === m.k) enviadoI = '';
+        if (m.k.startsWith('panel#')) { const P = panelesI.get(m.k); panelesI.delete(m.k); if (m.iconos && P) { for (const [k, r] of m.iconos) if (!cacheIconos3D.has(k)) cacheIconos3D.set(k, r); for (const [k, r] of m.armas ?? []) if (!cacheArmas3D.has(k)) cacheArmas3D.set(k, r); for (const u of P) calientesI.add(u); if (calientesI.size > 4000) calientesI.clear(); estadoIconos.paneles++; } else { panelFallo = true; estadoIconos.fallas++; (estadoIconos as any).error = m.error ?? 'sin panel'; } despacharI(); return; }
+        if (m.data && m.w && m.h) { iconos3d.set(m.k, rasterACanvas({ w: m.w, h: m.h, data: m.data } as Raster)); if (iconos3d.size > 300) iconos3d.delete(iconos3d.keys().next().value!); estadoIconos.hilo++; }
+        else { sinHiloI.add(m.k); estadoIconos.fallas++; }
+        despacharI();
+      };
+      obreroI.onerror = () => { obreroI = null; for (const q of colaI) pedidosI.delete(q.k); colaI.length = 0; if (enviadoI) { pedidosI.delete(enviadoI); enviadoI = ''; } estadoIconos.fallas++; };
+    } catch { obreroI = null; }
+  }
+  if (!obreroI || !k) return false;
+  if (pedidosI.has(k)) { if (urgente) { const i = colaI.findIndex((q) => q.k === k); if (i > 0) colaI.unshift(colaI.splice(i, 1)[0]); } return true; }
+  pedidosI.add(k); if (urgente) colaI.unshift({ k, d, w, h }); else colaI.push({ k, d, w, h });
+  despacharI(); return true;
+}
+/** ¿Ya están pintados los íconos de estos objetos (por su clave: uid y lo que le cambia el dibujo)? Sin obrero, siempre sí. */
+export function panelCaliente(claves: string[]): boolean { return !!(window as any).__iconosSinHilo || panelFallo || obreroI === null || claves.every((u) => calientesI.has(u)); }
+/** Manda al obrero el panel del inventario para que pinte los íconos que falten. false: no hay obrero (ármese acá como antes). */
+export function calentarPanel(idioma: string, o: any, claves: string[]): boolean {
+  if ((window as any).__iconosSinHilo || panelFallo) return false;
+  if (obreroI === undefined) pedirIcono('', null, 0, 0, false); // (arranca el obrero)
+  if (!obreroI) return false;
+  if (panelesI.size) return true; // (uno a la vez: el que sigue se pide cuando este vuelva)
+  const k = 'panel#' + ++nPanel; panelesI.set(k, claves);
+  try { structuredClone(o); } catch { panelesI.delete(k); panelFallo = true; return false; }
+  colaI.unshift({ k, panel: { idioma, o } }); despacharI(); return true;
+}
+(window as any).__iconos = () => ({ ...estadoIconos, cola: colaI.length, listos: iconos3d.size });
 function desc3D(o: Objeto): any {
   const b = baseDe(o);
   if (b?.ranura === 'arma') { const a = arma3dDe(o); return a ? (iconoDeArma(a) ?? { arma: a }) : null; }
@@ -166,8 +215,10 @@ function icono3D(o: Objeto, x: number, y: number, w: number, h: number): boolean
   const k = JSON.stringify(d) + '|' + Math.round(w) + '|' + Math.round(h);
   let c = iconos3d.get(k);
   if (!c) {
+    if (pedirIcono(k, d, Math.round(w), Math.round(h), true)) return false;
     const ahora = performance.now();
     if (ahora - ultimoIcono < 60) return false;
+    estadoIconos.aca++;
     try { c = rasterACanvas(d.arma ? iconoArma3D(d.arma, Math.round(w), Math.round(h)) : iconoObjeto3D(d, Math.round(w), Math.round(h))); } catch { c = undefined; }
     ultimoIcono = performance.now();
     if (!c) return false;
@@ -178,6 +229,9 @@ function icono3D(o: Objeto, x: number, y: number, w: number, h: number): boolean
   ctx.drawImage(c, Math.round(x + (w - c.width) / 2), Math.round(y + (h - c.height) / 2));
   return true;
 }
+// (pruebas: el ícono ya guardado de un objeto a un tamaño, y el mismo pintado acá sin guardar, para comparar el del obrero punto por punto)
+(window as any).__iconoGuardado = (o: Objeto, w: number, h: number) => { const d = desc3D(o); return d ? iconos3d.get(JSON.stringify(d) + '|' + Math.round(w) + '|' + Math.round(h)) : undefined; };
+(window as any).__iconoAca = (o: Objeto, w: number, h: number) => { const d = desc3D(o); return d ? rasterACanvas(d.arma ? iconoArma3D(d.arma, Math.round(w), Math.round(h)) : iconoObjeto3D(d, Math.round(w), Math.round(h))) : undefined; };
 /**
  * (30 nov 2026) Precalentar los íconos 3D: lo que el héroe lleva (bolsa, equipo, cinturón, el otro juego de armas) y lo nuevo
  * de la curandera (llaves, pergaminos y tomo de identificar, pociones especiales, frascos) se pintan antes de que hagan falta,
@@ -197,6 +251,7 @@ export function precalentarIconos(objs: (Objeto | null | undefined)[], tam?: (o:
     for (const [w, h] of tam ? tam(o) : [[o.w * 29 - 1, o.h * 29 - 1] as [number, number]]) {
       const k = JSON.stringify(d) + '|' + Math.round(w) + '|' + Math.round(h);
       if (iconos3d.has(k) || pedidosPre.has(k)) continue;
+      if (pedirIcono(k, d, Math.round(w), Math.round(h), false)) continue; // (al obrero: no hace falta esperar la calma)
       pedidosPre.add(k); colaPre.push({ d, k, w: Math.round(w), h: Math.round(h) });
     }
   }

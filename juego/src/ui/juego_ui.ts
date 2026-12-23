@@ -13,7 +13,7 @@ import { marcaNpc } from '../juego/historia';
 import { marcoForjado, botonForjado, barraInferior, orbe, zonasBarra, ladoOrbe, barraJefe, cursores, cartelMuerte, panelInventario, EQUIPO as EQUIPO_HUD, CELDA_INV, BOLSA as BOLSA_HUD, type ObjetoInv } from '../../../src/engine/gotico/hud';
 import { aLoot, arma3dDe } from './loot';
 import { deslizar, marcoDesliz, olvidarDesliz, sinScroll } from './ficha_scroll';
-import { texto, T, TT, IDI, marco, titulo, boton, dentro, icono, precalentarIconos, DEDO, dedoLocal, iconoThor, lineasObjeto, tooltip, cacheRaster, rasterACanvas, envolver, ancho, TITULO, FUENTE } from './comun';
+import { texto, T, TT, IDI, marco, titulo, boton, dentro, icono, precalentarIconos, panelCaliente, calentarPanel, DEDO, dedoLocal, iconoThor, lineasObjeto, tooltip, cacheRaster, rasterACanvas, envolver, ancho, TITULO, FUENTE } from './comun';
 import { textoGotico } from './texto_gotico';
 import { dibujarSello } from './forja_menu';
 import { CLASES, nombreClaseDe, HABILIDADES, habilidadesDe, ATAQUE, TIERS, ESCALA_HECHIZOS, type Habilidad } from '../datos/clases';
@@ -839,11 +839,10 @@ function dibujarPanel(j: Juego, p: PanelId, x: number, t: number, y = panelY()) 
 // ---------------- inventario (el panel de la Forja con el héroe real y armas 3D)
 const CAS_HUD: Record<string, Casilla | null> = { casco: 'cabeza', pecho: 'torso', arma: 'arma', mano_libre: 'izq', guantes: 'manos', cinturon: 'cinturon', botas: 'pies', amuleto: 'amuleto', anillo_izq: 'anillo1', anillo_der: 'anillo2', talisman: 'talisman' };
 let cacheInv: { k: string; c: HTMLCanvasElement } | null = null;
-function panelInv(j: Juego, x: number, y: number, t: number) {
+let esperaInv: { k: string; claves: string[]; t: number } | null = null;
+/** Lo que el motor necesita para armar el panel del inventario, y la clave de cada objeto que lleva ícono (para saber si ya está pintado). */
+function datosInv(j: Juego, act: number) {
   const h = j.heroe, d = h.d;
-  const act = (ui as any).bolsaActiva ?? 0;
-  const firma = JSON.stringify([IDI, act, d.oro, d.nivel, d.fue, d.des, Object.entries(d.equipo).map(([k, o]) => [k, o!.uid, Math.ceil(o!.durab), o!.engarces.length, o!.identificado === false ? 0 : 1]), d.bolsa.map((e) => [e.o.uid, e.x, e.y, e.b ?? 0, e.o.engarces.length, Math.ceil(e.o.durab), e.o.identificado === false ? 0 : 1, e.o.huecos]), h.c.dano, h.c.def]);
-  if (!cacheInv || cacheInv.k !== firma) {
     const equipo: Record<string, { it: any; arma3d?: any }> = {};
     for (const [hid, cas] of Object.entries(CAS_HUD)) { const o = cas ? d.equipo[cas] : undefined; if (o) equipo[hid] = { it: aLoot(o), arma3d: arma3dDe(o) }; }
     const bolsa: ObjetoInv[] = d.bolsa.filter((e) => (e.b ?? 0) === act).map((e) => {
@@ -856,9 +855,30 @@ function panelInv(j: Juego, x: number, y: number, t: number) {
       return { it: aLoot(e.o), arma3d: arma3dDe(e.o), x: e.x, y: e.y, w: e.o.w, h: e.o.h, durabilidad: e.o.durabMax ? e.o.durab / e.o.durabMax : undefined, engastes: e.o.huecos ? Array.from({ length: e.o.huecos }, (_, i) => gemaDe(e.o.engarces[i])) : undefined, compara } as ObjetoInv;
     });
     const ocup = d.bolsa.reduce((s2, e) => s2 + e.o.w * e.o.h, 0);
-    const p = panelInventario(IDI ? 'en' : 'es', { heroe: { cuerpo: cuerpoDe(d), equipo: equipoVisual(d), ropaBase: ropaBase(d.clase) }, sinHeroe: true, equipo, bolsa, bolsaActiva: act, oro: d.oro, resumen: { danio: h.c.dano, defensa: h.c.def, res: [h.c.res.fuego, h.c.res.frio, h.c.res.rayo, h.c.res.veneno], peso: [ocup, BOLSA_W * BOLSA_H * 3] }, cuadro: 0 });
-    cacheInv = { k: firma, c: rasterACanvas(p.img) };
+  const claveO = (o: Objeto) => o.uid + '|' + (o.identificado === false ? 0 : 1) + '|' + o.engarces.length;
+  const claves = [...Object.values(d.equipo).filter(Boolean).map((o) => claveO(o!)), ...d.bolsa.filter((e) => (e.b ?? 0) === act).map((e) => claveO(e.o))];
+  const o: Parameters<typeof panelInventario>[1] = { heroe: { cuerpo: cuerpoDe(d), equipo: equipoVisual(d), ropaBase: ropaBase(d.clase) }, sinHeroe: true, equipo, bolsa, bolsaActiva: act, oro: d.oro, resumen: { danio: h.c.dano, defensa: h.c.def, res: [h.c.res.fuego, h.c.res.frio, h.c.res.rayo, h.c.res.veneno], peso: [ocup, BOLSA_W * BOLSA_H * 3] }, cuadro: 0 };
+  return { o, claves };
+}
+/** (cada 2 s, con la bolsa cerrada o abierta) Si hay algo sin su ícono, el obrero lo va pintando: al abrir la bolsa ya está. */
+export function calentarInventario(j: Juego) { try { const A = datosInv(j, (ui as any).bolsaActiva ?? 0); if (!panelCaliente(A.claves)) calentarPanel(IDI ? 'en' : 'es', A.o, A.claves); } catch { /* nada */ } }
+function panelInv(j: Juego, x: number, y: number, t: number) {
+  const h = j.heroe, d = h.d;
+  const act = (ui as any).bolsaActiva ?? 0;
+  const firma = JSON.stringify([IDI, act, d.oro, d.nivel, d.fue, d.des, Object.entries(d.equipo).map(([k, o]) => [k, o!.uid, Math.ceil(o!.durab), o!.engarces.length, o!.identificado === false ? 0 : 1]), d.bolsa.map((e) => [e.o.uid, e.x, e.y, e.b ?? 0, e.o.engarces.length, Math.ceil(e.o.durab), e.o.identificado === false ? 0 : 1, e.o.huecos]), h.c.dano, h.c.def]);
+  if (!cacheInv || cacheInv.k !== firma) {
+    // (rendimiento, 23 dic 2026) Con cosas nuevas, pintar sus íconos acá paraba el juego 0,2 a 1,2 s. Si falta alguno y hay un panel anterior
+    // que mostrar, los pinta el obrero y el panel nuevo entra cuando están (a lo sumo 1,5 s); si ya están todos, se arma al toque como siempre.
+    const ahoraI = performance.now();
+    if (esperaInv && esperaInv.k === firma && !panelCaliente(esperaInv.claves) && ahoraI - esperaInv.t < 1500) { /* sigue el anterior (o la losa vacía, abajo) */ }
+    else {
+      const A = datosInv(j, act);
+      if (!(esperaInv && esperaInv.k === firma) && !panelCaliente(A.claves) && calentarPanel(IDI ? 'en' : 'es', A.o, A.claves)) esperaInv = { k: firma, claves: A.claves, t: ahoraI };
+      else { const p = panelInventario(IDI ? 'en' : 'es', A.o); cacheInv = { k: firma, c: rasterACanvas(p.img) }; esperaInv = null; }
+    }
   }
+  // (la primera vez, si todavía se están pintando los íconos: la losa vacía un instante, sin parar el juego)
+  if (!cacheInv) marco(x, y, 320, 432); else
   ctx.drawImage(cacheInv.c, x, y);
   // el héroe en su nicho: en vivo, con lo que lleva, en pixel art y se puede girar (ui/muneco.ts)
   munecoInventario(j, x, y, t, !!ui.mano);
@@ -1591,6 +1611,7 @@ function panelCofre(j: Juego, x: number, y: number, t: number) {
  */
 let preTienda = '';
 export function precalentarHeroe(j: Juego) {
+  calentarInventario(j);
   const d = j.heroe.d, C = CELDA_INV * escPanel();
   const tam = (o: Objeto): [number, number][] => [[o.w * CELDA_INV - 1, o.h * CELDA_INV - 1], [Math.round(o.w * C), Math.round(o.h * C)]];
   const otro = (d as any).armas2 ? Object.values((d as any).armas2) as Objeto[] : [];

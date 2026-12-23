@@ -774,6 +774,7 @@ function falla(j: Juego, v: Ent) {
   j.numeros.push({ x: v.x, y: v.y, z: 52 * (v.escala ?? 1), txt: j.idi ? 'miss' : 'falla', color: '#8a8a8a', t: 0, chico: true });
 }
 export function danar(j: Juego, v: Ent, g: Golpe): number {
+  (globalThis as any).__peleaT = typeof performance !== 'undefined' ? performance.now() : 0; // (rendimiento: el pintor del héroe cede más el turno mientras hay golpes, motor/pintor.ts)
   // (pruebas: t940_rayo_muro guarda quién le pegó al blanco marcado en __z)
   if ((window as any).__traza && v === (window as any).__z) ((window as any).__trazas ??= []).push(new Error().stack?.split('\n').slice(1, 9).join(' | '));
   if (v.muerto) return 0;

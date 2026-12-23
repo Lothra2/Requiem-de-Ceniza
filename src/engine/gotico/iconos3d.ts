@@ -2694,6 +2694,8 @@ function resplandecer(img: Raster, rm: Raster, fuerza: number, pad = 3): Raster 
 }
 
 const cache = new Map<string, Raster>();
+/** (rendimiento, 23 dic 2026) La caché de los íconos, a la vista: el juego mete acá los que pintó su obrero (ui/iconos.worker.ts). */
+export const cacheIconos3D = cache;
 /**
  * Pinta el objeto solo, de tres cuartos y de frente, del tamaño justo para llenar `w`×`h` (sin salirse). Lo legendario
  * y lo encantado laten con `cuadro` (8 cuadros); lo demás es fijo. Queda en caché por descripción, tamaño y cuadro.

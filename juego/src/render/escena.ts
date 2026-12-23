@@ -10,7 +10,10 @@ import { esquivarHud, etiquetasMundo, hud, cruzan } from '../ui/hud_rects';
 import { NPCS } from '../datos/npcs';
 import { LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { memoriaJusta } from '../motor/memoria_tactil';
-import { dibujarSuelo } from './suelo_vivo';
+import { dibujarSuelo, sueloNuevo } from './suelo_vivo';
+import { marDe } from './suelo_datos';
+import * as LL from './lluvia';
+import { nuevoCuadroReflejos, piesEnAgua, reflejoAgua } from './reflejo_agua';
 import { ordenMuros, type ObjM } from '../mundo/orden_muros';
 import { esMuro } from './suelo_datos';
 import { sangreCuadro, sangreViva, esDelPiso, esSangreFija, gotaPiso, palDe } from './sangre_suelo';
@@ -357,7 +360,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   tramo('camara');
   empezarRelieve(ctx);
   const z = j.zona, h = j.heroe;
-  nuevoCuadroSombras();
+  nuevoCuadroSombras(); nuevoCuadroReflejos();
   const sx = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 12 * acc.temblor : 0, sy = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 8 * acc.temblor : 0;
   // frente a la pieza ancla (la catedral), la cámara sube suave para que se vean las torres
   let alzar = 0, monCerca = 0; monCima = null;
@@ -483,7 +486,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   const pisoVivo = dibujarSuelo(z, tiempo, ...aPant(0, 0));
   if (!pisoVivo && !trozosPiso(j, f25)) pintarPiso(ctx, z, aPant, bx0, bx1, by0, by1, Math.floor(f25 / 4), 0, 0, W, H);
   tramo('suelo');
-  if (z.lluvia && z.tipo !== 'mazmorra' && !(window as any).__sinLluvia) lluviaSuelo(j, dt, tiempo, aPant, aMundo);
+  if (z.lluvia && z.tipo !== 'mazmorra' && !(window as any).__sinLluvia) { if (pisoVivo && LL.lluviaViva()) LL.lluviaSuelo(ctx, j, dt, aPant, W, H); else lluviaSuelo(j, dt, tiempo, aPant, aMundo); }
   if (!(window as any).__sinAmbiente) ambienteSuelo(j, dt, tiempo, aPant, bx0, bx1, by0, by1);
   // manchas
   for (const m of j.manchas) {
@@ -561,6 +564,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // (el número con que se ordena el héroe contra lo grande, profHeroe; con él se decide también qué pieza le abre la ventana)
   const hp = (window as any).__heroProfFijo ? h.x + h.y : profHeroe(j, h);
   // objetos del mapa
+  const rioVivo = pisoVivo && !(window as any).__aguaVieja;
   let nCerca = 0; const profMuros = (window as any).__ordenSinMuros ? null : ordenZona(z);
   for (const o of (window as any).__sinCubetas ? z.objetos : objetosVisibles(z)) {
     if (!cerca(o.cx + 0.5, o.cy + 0.5, 4)) continue;
@@ -568,7 +572,9 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (o.id === 'muro_pilar' && (window as any).__pilaresOcultos) continue;
     if (pisoVivo && sangreViva() && esSangreFija(o.id, o.v)) continue; // (los charcos, rastros y huellas secos los pinta el piso)
     nCerca++;
-    const meta = objetoMeta(o.id, o.v); if (!meta || !meta.f.length) continue;
+    if (pisoVivo && (o.id === 'par_charco_suelo' ? rioVivo : o.id === 'par_decal' && /^(musgo|grava|piedras|pasto)/.test(o.v)) && !(window as any).__calcosViejos) continue; // (las manchas que se le pegaban al piso de antes: el de ahora trae su musgo, su grava y sus charcos)
+    if (rioVivo && o.id === 'par_arroyo') continue; // (el arroyo lo pinta el piso, agua_pintor.ts, y el puente va sin su pedazo de agua)
+    const meta = objetoMeta(rioVivo && o.id === 'par_puente' ? 'par_puente_seco' : o.id, o.v); if (!meta || !meta.f.length) continue;
     let q = meta.f[Math.floor(f25 / meta.t) % meta.f.length];
     // cofres que se abren: la animación se toca una vez y queda abierto
     if (o.v.startsWith('abriendo') && o.dato?.abre !== undefined) {
@@ -1590,7 +1596,7 @@ function dibujarEnt(j: Juego, e: Ent, tiempo: number) {
   const pose = e.tipo === 'heroe' ? (window as any).__poseHeroe : null; if (pose) e = Object.assign(Object.create(Object.getPrototypeOf(e)), e, pose);
   // (pruebas, 7 dic: `__sinCuerpoHeroe` no pinta el cuerpo del héroe y deja todo lo demás igual, su luz incluida: t3205 lo usa)
   if (e.tipo === 'heroe' && (window as any).__sinCuerpoHeroe) return;
-  marcarHeroe(e.tipo === 'heroe'); try { dibujarEnt0(j, e, tiempo); } finally { marcarHeroe(false); } }
+  marcarHeroe(e.tipo === 'heroe'); try { dibujarEnt0(j, e, tiempo); if (!e.muerto && !((e as any).alto > 2) && !sobrePuente(j, e)) { const [a, b] = aPant(e.x, e.y); piesEnAgua(ctx, a, b, 9 * (e.escala || 1)); } } finally { marcarHeroe(false); } }
 function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // reventado por exceso de daño: no queda cuerpo (los gibs de la Forja irán en su lugar)
   if (e.muerto && (e as any).reventado) return;
@@ -1733,6 +1739,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     (e as any).visto = { acc: accVisto, i: Math.min(fs.length - 1, i), n: fs.length, pu: puVisto, re: q !== qSin, dp: !qa ? 0 : qa !== qv ? distanciaPose(qa, qv) : (e as any).visto?.dp ?? 0 }; (e as any).vistoQ = qv; }
   const esc = vf && vf.cuerpo ? ESC_FORMA[vf.cuerpo] * vf.k : vf && vf.u < 1 ? (e.escala ?? 1) * vf.k : e.escala;
 
+  if (!e.muerto && !((e as any).alto > 2) && !sobrePuente(j, e)) reflejoAgua(ctx, q, px, py, esc, tiempo); // (parado junto al agua: su reflejo)
   if (!e.muerto) sombras(ctx, e, q, px, py, esc);
   if (e.tipo === 'heroe' && !e.muerto && !camCine.on) aroHeroe(ctx, px, py, esc ?? 1); // (el héroe que se lee, render/heroe_legible.ts)
   // los aliados llevan un aro en los pies (Thor dorado, invocados verdes): de noche un lobo enemigo se confundía con Thor
@@ -2152,10 +2159,11 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
   const nb = nieblaBaja.getContext('2d')!; nb.clearRect(0, 0, nw, nh); nb.fillStyle = '#000';
   const lotes = !(window as any).__sinLotes;
   const [fx0] = aMundo(0, 0), [, fy0] = aMundo(W, 0), [fx1] = aMundo(W, H), [, fy1] = aMundo(0, H);
-  let hay = false;
+  let hay = false; const mar = sueloNuevo() && marDe(z.id) ? marVisto(z) : null;
   for (let by = Math.floor(fy0 / 5) - 2; by <= Math.ceil(fy1 / 5) + 2; by++) for (let bx = Math.floor(fx0 / 5) - 2; bx <= Math.ceil(fx1 / 5) + 2; bx++) {
     const dentro = bx >= 0 && by >= 0 && bx < z.tw && by < z.th;
     if (dentro && z.explorado[by * z.tw + bx] && z.pisos[by * z.tw + bx]) continue;
+    if (mar && !(dentro && z.pisos[by * z.tw + bx]) && bx >= -M_VISTA && by >= -M_VISTA && bx < z.tw + M_VISTA && by < z.th + M_VISTA && mar[(by + M_VISTA) * (z.tw + M_VISTA * 2) + bx + M_VISTA]) continue; // (el mar que rodea la costa se ve desde la orilla)
     // la roca encerrada (rellenarBolsas) no se tapa si ya se vio piso cerca: a tres baldosas o menos, porque el centro de un
     // macizo ancho no tiene piso al lado y la niebla le dejaba un ojo negro en medio de la roca
     if (dentro && z.roca?.[by * z.tw + bx]) { let visto = false; for (let dy = -3; dy <= 3 && !visto; dy++) for (let dx = -3; dx <= 3; dx++) { const x = bx + dx, y = by + dy; if (x >= 0 && y >= 0 && x < z.tw && y < z.th && z.pisos[y * z.tw + x] && z.explorado[y * z.tw + x]) { visto = true; break; } } if (visto) continue; }
@@ -2185,6 +2193,13 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
   }
 }
 
+// lo que se ve del mar que rodea los mundos de costa: hasta seis baldosas de una orilla ya vista (se rehace solo cuando se explora algo más)
+const M_VISTA = 8; let marClave = '', marMapa = new Uint8Array(0);
+function marVisto(z: Juego['zona']): Uint8Array {
+  let n = 0; for (const v of z.explorado) n += v; const k = z.id + ':' + z.semilla + ':' + n; if (k === marClave) return marMapa; marClave = k; const w = z.tw + M_VISTA * 2, h = z.th + M_VISTA * 2, m = new Uint8Array(w * h);
+  for (let y = 0; y < z.th; y++) for (let x = 0; x < z.tw; x++) { if (!z.explorado[y * z.tw + x] || !z.pisos[y * z.tw + x]) continue; let orilla = false; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= z.tw || Y >= z.th || !z.pisos[Y * z.tw + X]) { orilla = true; break; } } if (!orilla) continue; for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) if (a * a + b * b <= 38) { const X = x + a + M_VISTA, Y = y + b + M_VISTA; if (X >= 0 && Y >= 0 && X < w && Y < h) m[Y * w + X] = 1; } }
+  return (marMapa = m);
+}
 // ---------------------------------------------------------------- la catedral: plano de llegada y bruma baja
 let llegada: { t: number; x: number; y: number; hx: number; hy: number; zona: string } | null = null;
 const llegadasVistas = new Set<string>();
@@ -2677,7 +2692,7 @@ function clima(j: Juego, dt: number, t: number) {
     }
     ctx.restore();
   }
-  if (z.lluvia && z.tipo !== 'mazmorra') { if (!(window as any).__sinLluvia) lluviaAire(dt, t); return; }
+  if (z.lluvia && z.tipo !== 'mazmorra') { if (!(window as any).__sinLluvia) { if (LL.lluviaViva()) LL.lluviaAire(ctx, j, dt, t, aPant, aMundo, W, H, calidadMundo.nivel >= 2 ? 1 : 0.55); else lluviaAire(dt, t); } return; }
   const tipo = z.lluvia ? 'lluvia' : z.nieve ? 'nieve' : z.ceniza ? 'ceniza' : null;
   if (!tipo || z.tipo === 'mazmorra' || (tipo === 'lluvia' && pf.lluvia) || (tipo === 'nieve' && pf.nieve)) return;
   const n = tipo === 'lluvia' ? 160 : 110;

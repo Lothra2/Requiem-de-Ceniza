@@ -1,3 +1,4 @@
+import { luzDelRayo } from './lluvia';
 import { lienzoTrabajo } from '../motor/lienzos';
 // Luces del mundo: cada fuego, proyectil, hechizo y la antorcha del héroe es una luz con color.
 // Sirve para tres cosas: sombras proyectadas de los personajes, reflejo de color en sus cuerpos y destellos.
@@ -132,6 +133,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   // (las cinemáticas, ui/director.ts: sin la antorcha del héroe y con sus propias luces, en casillas del mundo)
   const cine = (j as any).lucesCine as { x: number; y: number; z: number; r: number; c: [number, number, number]; k: number; id?: string; sinSombra?: boolean }[] | undefined;
   if (cine) for (const l of cine) { const [lx, ly] = aPant(l.x, l.y); if (l.k > 0.01 && dentro(lx, ly, l.r)) L.push({ x: lx, y: ly, h: l.z, r: l.r, c: l.c, k: l.k, id: l.id, sinSombra: l.sinSombra, prio: 0 }); }
+  { const ry = z.lluvia ? luzDelRayo(W, H) : null; if (ry) L.push({ id: 'relampago', x: ry.x, y: ry.y, h: ry.h, r: ry.r, c: [168, 190, 255], k: ry.k, prio: 0 }); } // (lluvia.ts: el relámpago alumbra de un costado y tira sombras)
   if (!(j as any).sinAntorcha) L.push({ x: hx + dvx * 20, y: hy + dvy * 14, h: 55, r: rLuz, c: [255, 210, 150], k: antorchaMuerte(j), de: h, blanca: true, sinSombra: true });
   // (12 dic, render/heroe_legible.ts: la antorcha un poco más en su propio cuerpo, más cuanto más apretada la pelea; `__heroeLegibleViejo`)
   if (!(j as any).sinAntorcha && !h.muerto && !legibleViejo() && z.tipo !== 'pueblo') { const kc = 0.15 + 0.55 * necesidad(); L.push({ id: 'cuerpo', x: hx, y: hy, h: 48, r: 58, c: [255, 210, 150], k: kc, de: h, blanca: true, sinSombra: true, cuerpo: true } as Luz); }
@@ -525,10 +527,11 @@ export function sombras(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: nu
     const len = Math.max(0.45, Math.min(2.2, (i.d / i.l.h) * 0.95)), a = Math.min(1, ((window as any).__luzQuemaViejo || i.l.blanca ? 1.1 : 1.45) * i.f);
     const gx = i.gx / i.d, gy = i.gy / i.d;
     const v = est.s.get(id);
+    if (id === 'relampago') { est.s.set(id, { gx, gy, len, a }); continue; } // (el relámpago no se funde: aparece y se va de golpe)
     if (!v) est.s.set(id, { gx, gy, len, a: a * kk });
     else { v.gx += (gx - v.gx) * kk; v.gy += (gy - v.gy) * kk; v.len += (len - v.len) * kk; v.a += (a - v.a) * kk; }
   }
-  for (const [id, v] of est.s) if (!vistos.has(id)) { v.a -= v.a * kk; if (v.a < 0.01) est.s.delete(id); }
+  for (const [id, v] of est.s) if (!vistos.has(id)) { v.a -= id === 'relampago' ? v.a : v.a * kk; if (v.a < 0.01) est.s.delete(id); }
   const lista: { gx: number; gy: number; len: number; a: number }[] = [];
   for (const v of est.s.values()) { const n = Math.hypot(v.gx, v.gy) || 1; lista.push({ gx: v.gx / n, gy: v.gy / n, len: v.len, a: v.a }); }
   lista.sort((x, y) => y.a - x.a); lista.length = Math.min(lista.length, 3);

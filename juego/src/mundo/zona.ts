@@ -3,6 +3,7 @@ export interface Atrio { marco: [string, string, number, number][]; reservar: [n
 
 // Zonas del mundo: exteriores grandes armados con paisajes del motor como viñetas, mazmorras de cuartos y pasillos
 // con muros del tema, y campamentos seguros. Todo con semilla. Celdas de juego de 32x16 (5x5 por baldosa).
+import { AGUA_RIO, PUENTE_RIO, alLargo, cauceDe, podarPuentes, ruidoRio } from './rios';
 import './actos67';
 import { REGISTRO, huellaDe, generarPaisaje, type ObjetoDef, type Tema, type AmbienteId } from '../../../src/engine/gotico/index';
 import { ATRIO_CATEDRAL } from '../../../src/engine/gotico/catalogo/atrio_oria';
@@ -14,7 +15,7 @@ import { pisosParamo, estadoEn } from '../../../src/engine/gotico/suelo_paramo';
 import { regarDecalsParamo } from '../../../src/engine/gotico/decals_paramo';
 import { rng, clamp } from '../nucleo/azar';
 import CAJAS_SPRITE from './cajas_sprite.json';
-import { cubierta, profDe, regionPieza, regionPortal, tapa, type Region } from './siluetas';
+import { cubierta, profDe, regionPieza, regionCuerpo, regionPortal, tapa, type Region } from './siluetas';
 import CAJAS_MURO_J from './cajas_muro.json';
 import CAJAS_DECO_J from './cajas_deco.json';
 import { varianteDe } from './zonas_propias';
@@ -2525,6 +2526,20 @@ function rellenarBolsas(z: Zona, def: DefZona) {
   }
   z.roca = roca;
 }
+const CAMINO_PISO = /empedrado|camino|^lajas|a5_basalto|adoquin|losa_calle/;
+/** Los juncos, donde de verdad está la orilla (el cauce hace vueltas y los de cada baldosa quedaban en seco o en el medio del agua). Sin azar de la zona. `__aguaVieja` los deja como estaban. */
+function juncosDelRio(z: Zona) {
+  if ((globalThis as any).__aguaVieja) return; const C = cauceDe(z); if (!C || C.lava) return; const S = z.semilla | 0, h = (k: number, s: number) => ruidoRio(k * 7.31, s * 3.17, S + 5);
+  z.objetos = z.objetos.filter((o) => o.id !== 'par_juncos_orilla');
+  // (por manchones, con orilla pelada entre uno y otro; en la de acá, la que mira la cámara, pocos y sueltos: tapaban el agua)
+  alLargo(C, S, 14).forEach((p, k) => {
+    if (p.q < 0.25) return; const mata = ruidoRio(p.al / 85, 21, S + 7); for (const l of [-1, 1]) {
+      const cerca = -p.ty * l + p.tx * l > 0; if (h(k, l + 3) > (mata > 0.52 ? 0.58 : 0.08) * (cerca ? 0.35 : 1)) continue; const e = p.an + (h(k, l + 9) - 0.6) * 7, u = p.u - p.ty * l * e, v = p.v + p.tx * l * e, x = Math.round((u / 16 - 0.5) * 2) / 2, y = Math.round((v / 16 - 0.5) * 2) / 2, t = h(k, l + 15);
+      if (x < 1 || y < 1 || x >= z.W - 1 || y >= z.H - 1 || z.bloq[Math.round(y) * z.W + Math.round(x)] === 2) continue;
+      z.objetos.push({ id: 'par_juncos_orilla', v: !cerca && mata > 0.62 && t < 0.42 ? (Math.abs(p.ty) > Math.abs(p.tx) ? 'hilera_y' : 'hilera') : t < 0.58 ? 'mata' : t < 0.8 ? 'eneas' : 'seca', cx: x, cy: y, hw: 1, hh: 1, bloquea: false });
+    }
+  });
+}
 export function generarZona(def: DefZona, semilla: number): Zona {
   const z = def.tipo === 'pueblo' ? pueblo(def, semilla) : def.tipo === 'mazmorra' ? mazmorra(def, semilla) : exterior(def, semilla);
   for (const o of z.objetos) if (o.id === 'mis_libro_maldito') o.tag = 'libro';
@@ -2571,8 +2586,10 @@ export function generarZona(def: DefZona, semilla: number): Zona {
   fueraDelAgua(z);
   acomodarSalidas(z, !!def.casa);
   salidasALaVista(z);
+  llegadasALaVista(z);
   pieDeArcos(z);
   pilaresMuro(z);
+  if (z.puentes) { podarPuentes(z, CAMINO_PISO, (id, v) => huellaDe(defPorId(id)!, v), (id) => !!defPorId(id)?.plano); juncosDelRio(z); }
   return z;
 }
 /**
@@ -2634,7 +2651,6 @@ function pieDeArcos(z: Zona) {
  * pisar claros, sitios de grupos ni el ruedo del jefe y con la puerta alcanzable desde la entrada; lo demás que bloquea y pisa el
  * agua o un puente sale. `__casaSobreRio` lo de antes. Prueba: t3203_estructuras_rio.mjs.
  */
-const AGUA_RIO = /^(par_arroyo|inf2_rio_lava)$/, PUENTE_RIO = /^(par_puente|inf2_puente)$/;
 // lo suelto que una casa mudada puede quitar de su sitio nuevo: sin tag, chico y de ninguna capa que pese
 const sueltoRio = (q: ObjZ) => !q.tag && q.hw * q.hh <= 12 && !AGUA_RIO.test(q.id) && !PUENTE_RIO.test(q.id) && !GRANDE_RIO.test(q.id) && !/muro|muralla|empalizada|reja|^mon_|puerta|escalera|portal|piedra_viaje/.test(q.id) && !['jefe', 'escena', 'relato', 'monumento', 'umbral', 'escondido', 'matanza', 'horror', 'desvio'].includes(q.capa ?? '');
 const GRANDE_RIO = /^(casa_|cem_entrada_cripta|tum_entrada|cue_entrada|tem_escalinata|inf_portal_rojo|com_cueva|acto_hito)/;
@@ -3339,6 +3355,8 @@ function salidasALaVista(z: Zona) {
   const vistas: { r: Region; prof: number; obj?: ObjZ; p: [number, number]; lim: number }[] = [];
   for (const s of z.salidas) { const p = puntoSalida(z, s); if (!s.obj) vistas.push({ r: regionPortal(...p, true), prof: p[0] + p[1], p, lim: 0.06 }); else if (!s.piezas?.length) { const r = regionPieza(s.obj.id, s.obj.v, s.obj.cx, s.obj.cy); if (r) vistas.push({ r, prof: profDe(s.obj), obj: s.obj, p, lim: 0.18 }); } }
   if (z.tipo === 'pueblo' && z.entradas.portal) { const p: [number, number] = [z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1]; vistas.push({ r: regionPortal(...p), prof: p[0] + p[1], p, lim: 0.08 }); }
+  // (donde aparece el héroe: en el Arrecife llegaba detrás de una torre y parecía parado arriba de ella)
+  { const ya = new Set<string>(); for (const e of Object.values(z.entradas)) { const k = e.join(); if (ya.has(k)) continue; ya.add(k); vistas.push({ r: regionCuerpo(e[0] + 0.5, e[1] + 0.5), prof: e[0] + e[1] + 1, p: [e[0] + 0.5, e[1] + 0.5], lim: 0.2 }); } }
   // los edificios especiales del mundo (casas, bocas, hitos, monumentos, la catedral, las carpas grandes): nada suelto metido en su huella ni plantado delante. `__edificiosSucios` lo deja
   const edif = (globalThis as any).__edificiosSucios || z.tipo === 'mazmorra' ? [] : z.objetos.filter((o) => (EDIFICIO.test(o.id) || o.capa === 'monumento') && o.capa !== 'relleno' && o.hw * o.hh >= 9 && !defPorId(o.id)?.plano), esEdif = new Set(edif);
   for (const e of edif) if (!vistas.some((q) => q.obj === e)) { const r = regionPieza(e.id, e.v, e.cx, e.cy); if (r) vistas.push({ r, prof: profDe(e), obj: e, p: [1e6, 1e6], lim: 0.06 }); }
@@ -3372,6 +3390,17 @@ function salidasALaVista(z: Zona) {
     if (!sitio) { if (!piedra) z.objetos.splice(z.objetos.indexOf(o), 1); else for (let y = y0De(o); y < y0De(o) + o.hh; y++) for (let x = x0De(o); x < x0De(o) + o.hw; x++) z.bloq[y * W + x] = 1; continue; }
     if (piedra) for (const m of z.marcas) if (m.tipo === 'viaje' && Math.abs(m.cx - o.cx) < 2 && Math.abs(m.cy - o.cy) < 2) { m.cx += sitio[0] - o.cx; m.cy += sitio[1] - o.cy; }
     o.cx = sitio[0]; o.cy = sitio[1]; const a = x0De(o), b = y0De(o); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) z.bloq[y * W + x] = o.bloquea ? 1 : 3;
+  }
+}
+/** Donde se aparece detrás de algo que no se mueve (el costado de un monumento, la nave de la catedral), el que se corre es el punto: a la celda más cercana que se ve y se alcanza. Sin azar. */
+function llegadasALaVista(z: Zona) {
+  if ((globalThis as any).__salidasTapadas) return; const { W, H } = z, grande = (o: any) => !!defPorId(o.id)?.plano || o.hw * o.hh < 2, ya = new Map<string, [number, number]>(), bocas = z.salidas.map((s) => puntoSalida(z, s));
+  let A: Uint8Array | null = null; const alcanza = () => { if (A) return A; A = new Uint8Array(W * H); const v = A, e0 = z.entradas.centro ?? z.entradas.arriba ?? Object.values(z.entradas)[0], i0 = Math.floor(e0[1]) * W + Math.floor(e0[0]), pila = [i0]; v[i0] = 1; while (pila.length) { const i = pila.pop()!, x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (!v[j] && (z.bloq[j] === 0 || z.bloq[j] === 3)) { v[j] = 1; pila.push(j); } } } return v; };
+  const tapado = (x: number, y: number) => cubierta(regionCuerpo(x + 0.5, y + 0.5), x + y + 1, z.objetos, grande);
+  for (const k of Object.keys(z.entradas)) {
+    const e = z.entradas[k], c = e.join(); if (ya.has(c)) { z.entradas[k] = ya.get(c)!; continue; } ya.set(c, e); if (tapado(e[0], e[1]) <= 0.3) continue; const V = alcanza(), d0 = Math.min(3, ...bocas.map((b) => Math.hypot(b[0] - e[0] - 0.5, b[1] - e[1] - 0.5))); let mejor: [number, number] | null = null, m = 1e9;
+    for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) { const x = e[0] + dx, y = e[1] + dy, D = Math.hypot(dx, dy); if (D >= m || D > 9 || x < 2 || y < 2 || x >= W - 2 || y >= H - 2) continue; const i = Math.floor(y) * W + Math.floor(x); if (!V[i] || z.bloq[i] || !V[i + 1] || !V[i + W] || bocas.some((b) => Math.hypot(b[0] - x - 0.5, b[1] - y - 0.5) < Math.max(2.2, d0 - 0.4)) || tapado(x, y) > 0.1) continue; m = D; mejor = [x, y]; }
+    if (mejor) { z.entradas[k] = mejor; ya.set(c, mejor); }
   }
 }
 /**

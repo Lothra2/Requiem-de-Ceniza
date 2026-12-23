@@ -4,6 +4,7 @@
 // poco, se secan y se oscurecen, se lavan en el pueblo y con la lluvia), el gesto de cada clase tras un rato quieto y la
 // muerte (cae lento, la Marca sigue encendida, silencio, una línea de la Marca). Nada se guarda: vive en `vivo`.
 // `__heroeVivoViejo` apaga todo (y cada parte tiene su bandera: ver CLAUDE.md, "Héroe vivo").
+import { aguaEn } from '../render/suelo_vivo';
 import type { Juego, Golpe, Ent } from './mundo';
 import { familiaEn, pisoBajo, type FamiliaPiso } from '../mundo/pisos_familia';
 import { Sonido } from '../audio/sonido';
@@ -91,7 +92,8 @@ export function vivirHeroe(j: Juego, dt: number) {
   const h = j.heroe, z = j.zona;
   // un pueblo limpia todo al llegar (el agua del pozo, el fuego de siempre)
   if (vivo.zona !== z.id) { vivo.zona = z.id; if (z.tipo === 'pueblo') limpiar(); }
-  vivo.fam = familiaEn(z, h.x, h.y); vivo.piso = pisoBajo(z, h.x, h.y) ?? '';
+  vivo.fam = aguaEn(h.x, h.y) && !(z.puentes ?? []).some((p) => Math.abs(h.y - p.cy) < 1.6 && Math.abs(h.x - p.cx) < 3.2) ? 'agua' : familiaEn(z, h.x, h.y); // (el charco de la lluvia suena a charco)
+  vivo.piso = pisoBajo(z, h.x, h.y) ?? '';
   if (h.muerto) { cansancio(j, dt, true); muerte(j); return; }
   vivo.muerteT = -1; vivo.muerteVoz = false; vivo.muerteSilencio = false;
   suciedad(j, dt);

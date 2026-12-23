@@ -2,6 +2,8 @@
 // peces que saltan), las huellas que quedan en la nieve y la arena, el chapoteo al correr bajo la lluvia, las ratas de
 // las mazmorras, la neblina baja que se arrastra, los haces de luz que entran por las grietas y las motas de cada mundo
 // (brasas, polvo, oro, escarcha). Todo es dibujo: nada de esto pega, estorba ni se guarda.
+import { aguaEn, ondaEn, sueloNuevo } from './suelo_vivo';
+import { lluviaViva } from './lluvia';
 import { sangreViva, sangreEn, huellaSangre } from './sangre_suelo';
 import { varianteDe } from '../mundo/zonas_propias';
 import { ctx, W, H, E } from '../nucleo/lienzo';
@@ -150,13 +152,26 @@ function rataSpr(i: number): HTMLCanvasElement {
 const pisoEn = (j: Juego, x: number, y: number) => { const z = j.zona, cx = Math.floor(x), cy = Math.floor(y); if (cx < 0 || cy < 0 || cx >= z.W || cy >= z.H) return null; return z.pisos[Math.floor(cy / 5) * z.tw + Math.floor(cx / 5)]; };
 const libre = (j: Juego, x: number, y: number) => { const z = j.zona, cx = Math.floor(x), cy = Math.floor(y); return cx >= 0 && cy >= 0 && cx < z.W && cy < z.H && !z.bloq[cy * z.W + cx]; };
 
+const saltos = new Map<number, number>();
+/** Un pez cada tanto: sale con una gota, arquea y vuelve a entrar. */
+function peces(t: number, aP: AP, z: Juego['zona'], bx0: number, bx1: number, by0: number, by1: number) {
+  for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+    const p = z.pisos[by * z.tw + bx]; if (!p || p.id !== 'agua' || hc(bx * 2, by * 2) > 0.5) continue; const per = 9 + hc(bx, by * 3) * 14, c = t + hc(bx * 5, by) * per, n = Math.floor(c / per), f = (c - n * per) / 0.62; if (f >= 1.05) continue;
+    const s = hc(bx, by + n) < 0.5 ? -1 : 1, x0 = bx * 5 + 1.5 + hc(bx + n, by) * 2, y0 = by * 5 + 1.5 + hc(by, bx + n) * 2, x = x0 + f * 0.75 * s, y = y0 - f * 0.75 * s; if (!aguaEn(x0, y0) || !aguaEn(x0 + 0.75 * s, y0 - 0.75 * s)) continue;
+    const k = (by * 512 + bx) * 4 + (f < 0.5 ? 1 : 2), v = saltos.get(k); if (v !== n && (f < 0.2 || f > 0.92)) { saltos.set(k, n); ondaEn(f < 0.5 ? x0 : x, f < 0.5 ? y0 : y, 0.85); } if (f >= 1) continue;
+    const [px, py] = aP(x, y), al = Math.sin(f * Math.PI) * 11, X = Math.round(px), Y = Math.round(py - al), cae = f > 0.5 ? 1 : f < 0.3 ? -1 : 0;
+    ctx.fillStyle = '#2c4452'; ctx.fillRect(X - 2, Y, 5, 2); ctx.fillStyle = '#a9c4cc'; ctx.fillRect(X - 1, Y + 1, 3, 1); ctx.fillStyle = '#1a2a34'; ctx.fillRect(X - 3 * s, Y - cae, 1, 2); ctx.fillStyle = '#dfeef0'; ctx.fillRect(X + 2 * s, Y + (cae > 0 ? 1 : 0), 1, 1);
+  }
+}
 /** Capa del piso: va después de las baldosas y antes de objetos y personajes. */
 export function ambienteSuelo(j: Juego, dt: number, t: number, aP: AP, bx0: number, bx1: number, by0: number, by1: number) {
   if (zonaDe !== j.zona.id + ':' + j.zona.semilla) reiniciar(j);
   const z = j.zona, h = j.heroe, tema = temaDe(j);
   ctx.save();
+  // (23 dic 2026: el agua, su espuma y sus reflejos los pinta ahora el piso, agua_pintor.ts; de acá quedan los peces, que saltan donde de verdad hay agua y abren su onda)
+  const viva = sueloNuevo() && !(window as any).__aguaVieja; if (viva) peces(t, aP, z, bx0, bx1, by0, by1);
   // ---- agua viva: destellos que corren con la corriente, espuma donde toca tierra y algún pez que salta
-  for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+  if (!viva) for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
     const p = z.pisos[by * z.tw + bx]; if (!p || p.id !== 'agua') continue;
     const [px, py] = aP(bx * 5 + 2.5, by * 5 + 2.5); if (px < -100 || px > W + 100 || py < -60 || py > H + 60) continue;
     for (let i = 0; i < (ambienteCfg.nivel >= 2 ? 6 : 3); i++) {
@@ -187,7 +202,7 @@ export function ambienteSuelo(j: Juego, dt: number, t: number, aP: AP, bx0: numb
     }
   }
   // ---- reflejos: el agua devuelve las luces que tiene cerca (una estela que tiembla) y la sombra de quien pasa por la orilla
-  {
+  if (!viva) {
     const esAgua = (X: number, Y: number) => X >= 0 && Y >= 0 && X < z.tw && Y < z.th && z.pisos[Y * z.tw + X]?.id === 'agua';
     let hay = false; ctx.save(); ctx.beginPath();
     for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) if (esAgua(bx, by)) {
@@ -260,6 +275,8 @@ export function ambienteSuelo(j: Juego, dt: number, t: number, aP: AP, bx0: numb
     const bestia = e === (h as Ent) && !!pisadaHeroe.bestia;
     const forma: 'bota' | 'pata' | 'pie' = bestia ? 'pata' : e === (h as Ent) ? 'bota' : spr && DE_PATA.test(spr) ? 'pata' : 'pie';
     const p = pisoEn(j, e.x, e.y); if (!p) return;
+    // (23 dic 2026: en el agua viva no queda pisada: cada paso abre su onda y levanta gotas)
+    if (aguaEn(e.x, e.y)) { const u = ultPaso.get(e.id), yo = e === (h as Ent); if (!u) { ultPaso.set(e.id, [e.x, e.y, 1]); return; } if (Math.hypot(e.x - u[0], e.y - u[1]) < (forma === 'pata' ? 0.4 : 0.58)) return; ultPaso.set(e.id, [e.x, e.y, -u[2]]); ondaEn(e.x + u[2] * 0.12, e.y - u[2] * 0.12, yo ? 1.15 : Math.min(1.5, 0.9 * ((e as any).escala ?? 1))); if (chapoteos.length < 40) chapoteos.push({ x: e.x, y: e.y, t: 0 }); if (yo) pasosSangre = pasosBarro = 0; return; }
     const esH = e === (h as Ent), bl = BLANDO.find((b) => b[0].test(p.id));
     const sangre = esH && pasosSangre > 0, mojado = !bl && z.lluvia && z.tipo !== 'mazmorra', barro = esH && !bl && pasosBarro > 0;
     if (esH && bl) { pasosBarro = 12; barroRgb = bl[1]; barroClaro = /nieve|hielo/.test(p.id); }
@@ -322,9 +339,9 @@ export function ambienteSuelo(j: Juego, dt: number, t: number, aP: AP, bx0: numb
   for (let i = chapoteos.length - 1; i >= 0; i--) {
     const q = chapoteos[i]; q.t += dt; if (q.t > 0.42) { chapoteos.splice(i, 1); continue; }
     const [px, py] = aP(q.x, q.y), k = q.t / 0.42;
-    ctx.strokeStyle = `rgba(190,210,240,${0.55 * (1 - k)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(px, py, 3 + k * 9, 1.5 + k * 4.5, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = `rgba(225,235,255,${0.8 * (1 - k)})`; const alto = Math.sin(k * Math.PI) * 7;
-    for (const s of [-1, 0, 1]) ctx.fillRect(Math.round(px + s * (3 + k * 6)), Math.round(py - alto * (s ? 0.7 : 1)), 1, 2);
+    if (!lluviaViva()) { ctx.strokeStyle = `rgba(190,210,240,${0.55 * (1 - k)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(px, py, 3 + k * 9, 1.5 + k * 4.5, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = `rgba(205,220,240,${0.7 * (1 - k)})`; const alto = Math.sin(k * Math.PI) * 7;
+    for (const s of lluviaViva() ? [-1.3, -0.6, 0.2, 0.9, 1.4] : [-1, 0, 1]) ctx.fillRect(Math.round(px + s * (3 + k * 6)), Math.round(py - alto * (s ? 0.7 : 1)), 1, 2);
   }
   // ---- ratas: en las mazmorras de obra corretean pegadas a los muros y huyen si te acercas
   if (z.tipo === 'mazmorra' && !z.hueco && !/celestial|abismo/.test(tema)) {

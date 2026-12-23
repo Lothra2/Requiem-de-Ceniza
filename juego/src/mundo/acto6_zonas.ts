@@ -15,7 +15,7 @@ export const ZONAS_ACTO6: Record<string, VarianteZona> = {
   // La Costa de los Naufragios: playa de arena gris mojada con las líneas de la marea; lo que el mar escupe: cascos partidos,
   // mástiles, anclas, botes, barriles y ahogados. Luz de tormenta azul gris.
   a6_costa: {
-    piso: 'a6_arena_gris', parches: ['a6_arena_gris', 'agua', 'a6_arena_gris'], camino: 'tierra', vinetas: [],
+    piso: 'a6_arena_gris', parches: ['a6_arena_gris', 'agua', 'a6_arena_gris'], camino: 'a6_adoquin', vinetas: [],
     borde: [{ t: AH, p: ['ahg_roca_percebes', 'ahg_mastil_caido', 'ahg_casco_costillar'] }],
     disperso: [{ t: AH, p: ['ahg_barril_marino', 'ahg_nasa', 'ahg_tablones', 'ahg_timon', 'ahg_red_huesos', 'ahg_peces_muertos', 'ahg_marino_ahogado', 'ahg_cadena_ancla', 'ahg_vela_raida', 'ahg_cofre_barco', 'ahg_roca_percebes'] }],
     grande: [{ t: AH, p: ['ahg_casco_proa', 'ahg_casco_popa', 'ahg_casco_costillar', 'ahg_mastil_roto', 'ahg_ancla', 'ahg_bote_roto', 'ahg_casco_bote_colgado'] }],

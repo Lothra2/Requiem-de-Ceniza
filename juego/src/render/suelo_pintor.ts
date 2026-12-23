@@ -11,12 +11,25 @@
 //  - el agua, el pantano y la lava son agujeros: debajo corre el líquido vivo, y encima va la hondura, la orilla mojada y la espuma.
 // Un trozo son 256 x 256 puntos del mundo (los mismos puntos de los sprites): se pinta una vez y se copia.
 
+import { alLargo, sueltoDe, vueltas } from '../mundo/rios';
+import { BORR, M_AGUA, PALETAS, juntarAgua, type AguaTrozo, type EstiloAgua } from './agua_pintor';
 export const N_TROZO = 256;
 const TW = 640, TH = 160;
 
 export interface TexSuelo {
   id: string; ton: Int16Array; alt: Uint8Array; mat: Uint8Array; lut: Uint32Array; emi: Uint8Array; hayEmi: boolean;
   dura: boolean; dx: Int8Array | null; dy: Int8Array | null; pid: Uint8Array | null; nx: Int8Array; ny: Int8Array; esc: number;
+  /** Los materiales de la textura que son agua (0 no, si no 1 + paleta + estilo * 32), qué tan adentro del charco cae cada punto y la escala del reflejo. */ agua: Uint8Array | null; hon: Uint8Array | null; ea: number;
+}
+// los charcos esculpidos de las texturas son agua de verdad (agua_pintor.ts): con qué colores en cada una. El segundo número es la escala del reflejo (2 los charcos chicos)
+const AGUA_TEX: Record<string, [string, number]> = { par_barro: ['barro', 2], a1_roca_honda: ['cueva', 2], a2_agua_negra: ['negra', 1], a2_losa_pozo: ['negra', 2], a3_agua_negra: ['pantano', 1], a3_cueva_agua: ['cueva', 1], a3_lodo: ['pantano', 2], a3_mosaico: ['cueva', 2], a4_socavon: ['negra', 2], a6_adoquin: ['mar', 2], a6_arena_gris: ['mar', 2], a6_plaza: ['mar', 2], a6_agua_cripta: ['cripta', 1], a6_coral: ['oasis', 2] };
+const AGUA_MAT = /^(charco|a3_agua_negra|a3_reflejo|verdin_agua|a6_charca)$/;
+/** Qué tan adentro del agua cae cada punto de la textura (0 a 255 a unos 22 puntos de la orilla; hacia abajo cuenta doble: el piso se ve escorzado). */
+function hondura(es: Uint8Array, mat: Uint8Array): Uint8Array {
+  const n = TW * TH, D = new Uint8Array(n), at = (x: number, y: number) => { if (y < 0) { y += TH; x += 320; } else if (y >= TH) { y -= TH; x -= 320; } return y * TW + (((x % TW) + TW) % TW); };
+  for (let i = 0; i < n; i++) D[i] = es[mat[i]] ? 23 : 0;
+  for (let v = 0; v < 2; v++) { for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const o = y * TW + x; if (D[o]) D[o] = Math.min(D[o], D[at(x - 1, y)] + 1, D[at(x, y - 1)] + 2); } for (let y = TH - 1; y >= 0; y--) for (let x = TW - 1; x >= 0; x--) { const o = y * TW + x; if (D[o]) D[o] = Math.min(D[o], D[at(x + 1, y)] + 1, D[at(x, y + 1)] + 2); } }
+  for (let i = 0; i < n; i++) D[i] = Math.min(255, D[i] * 11); return D;
 }
 export interface MetaSuelos { p: Record<string, { m: string[]; a: number; b: number; d?: 1 }>; r: Record<string, string>; e: string[] }
 
@@ -34,7 +47,9 @@ export function armarTex(id: string, px: Uint8ClampedArray | Uint8Array, meta: M
   }
   const lut = new Uint32Array(m.m.length * 64), emi = new Uint8Array(8); let hayEmi = false;
   m.m.forEach((q, k) => { const b = de64(meta.r[q]); for (let i = 0; i < 64; i++) lut[k * 64 + i] = (0xff000000 | (b[i * 3 + 2] << 16) | (b[i * 3 + 1] << 8) | b[i * 3]) >>> 0; if (meta.e.includes(q)) { emi[k] = 1; hayEmi = true; } });
-  return { id, ton, alt, mat, lut, emi, hayEmi, dura, dx, dy, pid, nx, ny, esc };
+  let agua: Uint8Array | null = null, hon: Uint8Array | null = null; const at = AGUA_TEX[id];
+  if (at) { agua = new Uint8Array(8); m.m.forEach((q, k) => { if (AGUA_MAT.test(q)) agua![k] = 1 + PALETAS.indexOf(at[0]) + 2 * 32; }); if (agua.some((v) => v)) hon = hondura(agua, mat); else agua = null; }
+  return { id, ton, alt, mat, lut, emi, hayEmi, dura, dx, dy, pid, nx, ny, esc, agua, hon, ea: at?.[1] ?? 1 };
 }
 function de64(s: string): Uint8Array { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 
@@ -48,7 +63,12 @@ export interface DatosSuelo {
   alturas: Float32Array | null; relieve: number;
   /** Tipo que se junta al pie de los muros (-1 ninguno) y cuánto. */ mugre: number; mugreK: number;
   /** De qué se llenan los huecos entre piezas de cada tipo (tipo). */ junta: number[];
-  /** El tipo que es un líquido vivo (-1 ninguno) y cuál. */ liq: number; liquido: '' | 'agua' | 'pantano' | 'lava';
+  /** El tipo que es un líquido vivo (-1 ninguno) y cuál. */ liq: number; liquido: '' | 'agua' | 'pantano' | 'lava' | 'rio';
+  /** Llueve (0 a 1): la piedra se oscurece y brilla en los cantos, y el agua se junta en lo hondo. */ moja: number;
+  /** Celdas de más por lado que lleva la zona (el mar que la rodea): sus coordenadas van corridas eso. */ mx: number;
+  /** El agua viva (false: el dibujo de antes, `__aguaVieja`); cómo es la de la zona: estilo, paleta y cuánto queda por debajo de la orilla (puntos). */ viva: boolean; aguaEst: EstiloAgua; aguaPal: number; cara: number;
+  /** El cauce del río: el medio en unidades del piso (u, v) de donde nace a donde se va; los puentes, igual. */ cauce: Float32Array | null; puentes: Float32Array | null;
+  /** El color de cada fuego quieto (r, g, b), para su reflejo en el agua. */ fuegoCol: Uint8Array | null;
   /** Islas sobre el vacío: el canto de la losa se ve. */ isla: boolean;
   /** Fuegos quietos: x, y (celdas), alto (puntos), radio (puntos), fuerza; de a cinco. */ fuegos: Float32Array;
   /** Por celda: 1 si tapa la luz (muros, roca, columnas). */ tapa: Uint8Array;
@@ -76,6 +96,7 @@ export interface Campo {
   /** Peso de cada tipo (0 a 1). */ w: Float32Array[];
   /** Fase (0 a 1), tono de más (en dieciseisavos), luz (0 a 1) y temperatura (-1 a 1). */ fase: Float32Array; ton: Float32Array; osc: Float32Array; cal: Float32Array;
   /** Hacia dónde y cuánto tiran los fuegos quietos (la luz que raspa el relieve): multiplica la inclinación de cada punto. */ lx: Float32Array; ly: Float32Array;
+  /** El agua: cuánto adentro (unidades, negativo en tierra), y en el río lo que lleva corrido y a qué lado del medio cae. */ sd: Float32Array | null; la: Float32Array | null; lt: Float32Array | null; /** Las piedras del arroyo. */ pie: Float32Array; /** Hasta qué alto llega el charco de la lluvia (0 seco; sobre el alto de la textura, 0 a 1). */ ch: Float32Array | null; /** Qué tan grande es el agua de ahí (lo más adentro que se llega): en un charco no hay olas. */ tam: Float32Array | null;
 }
 function distancia(GW: number, GH: number, f: (i: number, j: number) => boolean, tope: number): Float32Array {
   const D = new Float32Array(GW * GH).fill(tope), a = 8, b = 11.3;
@@ -118,10 +139,56 @@ export function armarCampo(d: DatosSuelo, tex: (TexSuelo | null)[]): Campo {
     const lu = (i + (vn(u / 19, v / 19, S + 51) - 0.5) * 1.5) / 2 - 0.5, lv = (j + (vn(u / 19, v / 19, S + 52) - 0.5) * 1.5) / 2 - 0.5, fx = Math.floor(lu), fy = Math.floor(lv), a = lu - fx, b = lv - fy;
     osc[o] = (luzCel(fx, fy) * (1 - a) + luzCel(fx + 1, fy) * a) * (1 - b) + (luzCel(fx, fy + 1) * (1 - a) + luzCel(fx + 1, fy + 1) * a) * b;
   }
+  const { sd, la, lt, tam } = d.viva && d.liq >= 0 && d.liquido !== 'lava' ? campoAgua(d, GW, GH, w, osc) : { sd: null, la: null, lt: null, tam: null };
   // (el relieve crudo de las lomas viene por celda: se suaviza una vez para que no se lea la grilla)
   if (d.alturas) suavizar(ton, GW, GH);
   const lx = new Float32Array(n), ly = new Float32Array(n); rasparFuegos(d, GW, GH, lx, ly);
-  return { d, tex, GW, GH, w, fase, ton, osc, cal, lx, ly };
+  return { d, tex, GW, GH, w, fase, ton, osc, cal, lx, ly, sd, la, lt, pie: piedrasRio(d), tam, ch: d.moja > 0 && d.viva ? charcosLluvia(d, GW, GH, dMuro, dCosa, w) : null };
+}
+/** Dónde está el agua: la distancia a la orilla en lo quieto y en el mar; en el río, el cauce con sus vueltas (y ahí mismo se abre su lecho entre los pisos). */
+function campoAgua(d: DatosSuelo, GW: number, GH: number, w: Float32Array[], osc: Float32Array): { sd: Float32Array; la: Float32Array | null; lt: Float32Array | null; tam: Float32Array | null } {
+  const n = GW * GH, S = d.semilla | 0, L = w[d.liq], sd = new Float32Array(n);
+  if (!d.cauce) {
+    const a = distancia(GW, GH, (i, j) => L[j * GW + i] < 0.5, 900), b = distancia(GW, GH, (i, j) => L[j * GW + i] >= 0.5, 60), tam = new Float32Array(n), vis = new Uint8Array(n);
+    // cada agua con su tamaño (lo más adentro que se llega): en el mar hay olas, en un charco no
+    for (let o0 = 0; o0 < n; o0++) { if (vis[o0] || a[o0] <= 0) continue; const cola = [o0]; vis[o0] = 1; let m = 0; for (let c = 0; c < cola.length; c++) { const o = cola[c], i = o % GW, j = (o - i) / GW; if (a[o] > m) m = a[o]; if (i && !vis[o - 1] && a[o - 1] > 0) { vis[o - 1] = 1; cola.push(o - 1); } if (i < GW - 1 && !vis[o + 1] && a[o + 1] > 0) { vis[o + 1] = 1; cola.push(o + 1); } if (j && !vis[o - GW] && a[o - GW] > 0) { vis[o - GW] = 1; cola.push(o - GW); } if (j < GH - 1 && !vis[o + GW] && a[o + GW] > 0) { vis[o + GW] = 1; cola.push(o + GW); } } for (const o of cola) tam[o] = m; }
+    for (let k = 0; k < 4; k++) { const t0 = tam.slice(); for (let j = 1; j < GH - 1; j++) for (let i = 1; i < GW - 1; i++) { const o = j * GW + i; if (!t0[o]) tam[o] = Math.max(t0[o - 1], t0[o + 1], t0[o - GW], t0[o + GW]); } }
+    for (let o = 0; o < n; o++) { sd[o] = a[o] - b[o]; if (d.mx && a[o] > 150) osc[o] *= 1 - paso(150, 600, a[o] + (vn((o % GW) / 21, Math.floor(o / GW) / 21, S + 97) - 0.5) * 160); } // (mar adentro se pierde en la noche)
+    for (let k = 0; k < 3; k++) suavizar(sd, GW, GH); return { sd, la: null, lt: null, tam };
+  }
+  sd.fill(-99); const la = new Float32Array(n), lt = new Float32Array(n), C = d.cauce, P = d.puentes ?? new Float32Array(0), barro = d.tipos.indexOf('par_barro'); let largo = 0;
+  for (let k = 0; k + 3 < C.length; k += 2) {
+    const ax = C[k], ay = C[k + 1], dx = C[k + 2] - ax, dy = C[k + 3] - ay, len = Math.hypot(dx, dy); if (len < 0.01) continue; const tx = dx / len, ty = dy / len;
+const q = sueltoDe(P, ax, ay); // (junto a un puente corre derecho y con su ancho justo)
+    const i0 = Math.max(0, Math.floor((Math.min(ax, ax + dx) - 52) / 8)), i1 = Math.min(GW - 1, Math.ceil((Math.max(ax, ax + dx) + 52) / 8)), j0 = Math.max(0, Math.floor((Math.min(ay, ay + dy) - 52) / 8)), j1 = Math.min(GH - 1, Math.ceil((Math.max(ay, ay + dy) + 52) / 8));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const u = i * 8 - ax, v = j * 8 - ay, e = Math.max(0, Math.min(len, u * tx + v * ty)), al = largo + e; if (Math.hypot(u - tx * e, v - ty * e) > 56) continue;
+      const [me, an] = vueltas(al, q, S), s = -u * ty + v * tx - me, D = an - Math.abs(s), o = j * GW + i;
+      if (D > sd[o]) { sd[o] = D; la[o] = al; lt[o] = s; }
+    }
+    largo += len;
+  }
+  for (let o = 0; o < n; o++) { const D = sd[o]; if (D < -40) continue; const q = paso(-5, 5, D), b = barro >= 0 ? paso(-26, -3, D) * 0.75 * (1 - q) : 0; for (let t = 0; t < w.length; t++) w[t][o] *= 1 - q - b; L[o] += q; if (barro >= 0) w[barro][o] += b; }
+  return { sd, la, lt, tam: null };
+}
+/** Las piedras que asoman en el arroyo (en puntos del mundo): x, y, medio ancho, alto, semilla. Sueltas o de a tres, más hacia la orilla. */
+function piedrasRio(d: DatosSuelo): Float32Array {
+  if (!d.cauce) return new Float32Array(0); const S = d.semilla | 0, o: number[] = [];
+  alLargo({ pts: d.cauce, puentes: d.puentes ?? new Float32Array(0), lava: false }, S, 29).forEach((p, k) => {
+    if (p.q < 0.3 || hash2(k, 1, S) > 0.55) return; const n = hash2(k, 2, S) < 0.35 ? 3 : 1, l0 = (hash2(k, 3, S) * 2 - 1) * (p.an - 3);
+    for (let i = 0; i < n; i++) { const l = l0 + (i ? (hash2(k, 10 + i, S) - 0.5) * 16 : 0), e = i ? (hash2(k, 20 + i, S) - 0.5) * 22 : 0, u = p.u - p.ty * l + p.tx * e, v = p.v + p.tx * l + p.ty * e, r = (i ? 2.5 : 4) + hash2(k, 30 + i, S) * (i ? 3 : 5); o.push(u - v, (u + v) / 2, r * 1.15, r * (0.55 + hash2(k, 40 + i, S) * 0.5), hash2(k, 50 + i, S)); }
+  });
+  return Float32Array.from(o);
+}
+/** Dónde se junta la lluvia: en lo bajo, a retazos, lejos del pie de los muros y de las cosas y nunca en cuesta. */
+function charcosLluvia(d: DatosSuelo, GW: number, GH: number, dMuro: Float32Array, dCosa: Float32Array, w: Float32Array[]): Float32Array {
+  const n = GW * GH, o0 = new Float32Array(n), S = d.semilla | 0, L = d.liq >= 0 ? w[d.liq] : null;
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+    const o = j * GW + i, u = i * 8, v = j * 8; let q = vn(u / 58, v / 58, S + 101) * 0.62 + vn(u / 23, v / 23, S + 102) * 0.38; q = (q - 0.565) * 4.2; if (q <= 0) continue;
+    if (d.alturas) { const x = Math.min(d.W - 2, i >> 1), y = Math.min(d.H - 2, j >> 1), a = d.alturas[y * d.W + x]; q -= (Math.abs(d.alturas[y * d.W + x + 1] - a) + Math.abs(d.alturas[(y + 1) * d.W + x] - a)) * 7; }
+    q *= paso(6, 26, dMuro[o]) * paso(3, 16, dCosa[o]); if (L && L[o] > 0.2) q = 0; o0[o] = Math.max(0, Math.min(0.92, q)) * d.moja;
+  }
+  return o0;
 }
 /** ¿Se ve una celda desde otra? (los muros y lo alto tapan; se camina la línea de a media celda) */
 function seVe(d: DatosSuelo, x0: number, y0: number, x1: number, y1: number): boolean {
@@ -138,28 +205,30 @@ function rasparFuegos(d: DatosSuelo, GW: number, GH: number, lx: Float32Array, l
 function suavizar(a: Float32Array, W: number, H: number) { const b = a.slice(); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const o = y * W + x; a[o] = b[o] * 0.4 + (b[o - 1] + b[o + 1] + b[o - W] + b[o + W]) * 0.15; } }
 
 // ------------------------------------------------------------------ un trozo
-export interface TrozoSuelo { px: Uint32Array; alto: Uint8Array; rel: Uint32Array | null; alt: Uint32Array | null; bri: Uint32Array | null; liq: boolean; vacio: boolean }
+export interface TrozoSuelo { px: Uint32Array; alto: Uint8Array; rel: Uint32Array | null; alt: Uint32Array | null; bri: Uint32Array | null; liq: boolean; vacio: boolean; /** Los puntos de agua del trozo (son agujeros en `px`): los pinta agua_pintor.ts por debajo, varias veces por segundo. */ agua: AguaTrozo | null }
 const BAY = Int8Array.from([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]); // (0 a 15: la trama entre un tono y el siguiente)
 /** La segunda fase del dibujo: corrido un número entero de baldosas (así los dameros siguen parejos). */
 const F2X = 80, F2Y = 200;
 const NS = N_TROZO / 8 + 1, MC = 16;
-const filaW: Float32Array[] = [], filaF = new Float32Array(NS), filaT = new Float32Array(NS), filaO = new Float32Array(NS), filaC = new Float32Array(NS), filaX = new Float32Array(NS), filaY = new Float32Array(NS);
+const filaW: Float32Array[] = [], filaF = new Float32Array(NS), filaT = new Float32Array(NS), filaO = new Float32Array(NS), filaC = new Float32Array(NS), filaX = new Float32Array(NS), filaY = new Float32Array(NS), filaD = new Float32Array(NS), filaL = new Float32Array(NS), filaS = new Float32Array(NS), filaH = new Float32Array(NS);
 // los candidatos de un tramo de 8 puntos, en arreglos sueltos (nada de objetos por punto)
 const cT = new Int32Array(MC), cF = new Int32Array(MC), cB = new Int32Array(MC), cR = new Int32Array(MC), cW = new Float32Array(MC), cDW = new Float32Array(MC), cP = new Float32Array(MC), cDP = new Float32Array(MC), cX: (TexSuelo | null)[] = new Array(MC).fill(null);
 
 export function pintarTrozo(C: Campo, X0: number, Y0: number, conRel: boolean): TrozoSuelo {
-  const N = N_TROZO, { d, tex, GW, GH } = C, nT = d.tipos.length, px = new Uint32Array(N * N), alto = new Uint8Array(N * N), FN = fino();
-  const rel = conRel ? new Uint32Array(N * N) : null, alt = conRel ? new Uint32Array(N * N) : null, hayEmi = tex.some((t) => t?.hayEmi), bri = hayEmi ? new Uint32Array(N * N) : null;
+  Y0 += C.d.mx * 16;
+  const N = N_TROZO, { d, tex, GW, GH } = C, nT = d.tipos.length, FN = fino(), hayEmi = tex.some((t) => t?.hayEmi);
   while (filaW.length < nT) filaW.push(new Float32Array(NS));
-  const JU = d.junta, liq = d.liq, lava = d.liquido === 'lava', mxU = GW - 1.001, mxV = GH - 1.001, fase = C.fase, raspa = conRel ? 0 : 1; let hayLiq = false, algo = false, hayBri = false;
+  const JU = d.junta, liq = d.liq, lava = d.liquido === 'lava', mxU = GW - 1.001, mxV = GH - 1.001, fase = C.fase, raspa = conRel ? 0 : 1, viva = d.viva && !lava, esRio = !!C.la, TAM = C.tam, mj = d.moja > 0; let hayLiq = false, algo = false, hayBri = false;
   // qué tipos pesan algo en este trozo (en una zona de seis pisos, un trozo suele tener dos o tres)
   const vivos: number[] = []; {
     const us = [X0, X0 + N], vs = [Y0, Y0 + N]; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const X of us) for (const Y of vs) { const u = (Y + X / 2) / 8, v = (Y - X / 2) / 8; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
-    const a0 = Math.max(0, Math.floor(u0) - 4), a1 = Math.min(GW - 1, Math.ceil(u1) + 4), b0 = Math.max(0, Math.floor(v0) - 4), b1 = Math.min(GH - 1, Math.ceil(v1) + 4); if (a1 < a0 || b1 < b0) return { px, alto, rel, alt, bri: null, liq: false, vacio: true };
+    const a0 = Math.max(0, Math.floor(u0) - 4), a1 = Math.min(GW - 1, Math.ceil(u1) + 4), b0 = Math.max(0, Math.floor(v0) - 4), b1 = Math.min(GH - 1, Math.ceil(v1) + 4); if (a1 < a0 || b1 < b0) return { px: new Uint32Array(0), alto: new Uint8Array(0), rel: null, alt: null, bri: null, liq: false, vacio: true, agua: null };
     for (let t = 0; t < nT; t++) { if (t !== liq && !tex[t]) continue; const W = C.w[t]; let si = false; for (let j = b0; j <= b1 && !si; j++) for (let i = a0; i <= a1; i++) if (W[j * GW + i] >= 0.03) { si = true; break; } if (si) vivos.push(t); }
   }
-  const nV = vivos.length;
-  for (let y = 0; y < N; y++) {
+  const nV = vivos.length, CH = C.ch, conAgua = d.viva && (!!CH || vivos.some((t) => (t === liq ? !lava : tex[t]?.agua))), M = conAgua ? M_AGUA : 0, NN = N * (N + M); if (conAgua) BORR.q.fill(0);
+  let px = new Uint32Array(NN), alto = new Uint8Array(NN), rel = conRel ? new Uint32Array(NN) : null, alt = conRel ? new Uint32Array(NN) : null, bri = hayEmi ? new Uint32Array(NN) : null;
+  const liqV = viva && liq >= 0 ? vivos.indexOf(liq) : -1, SD = C.sd, LA = C.la, LT = C.lt;
+  for (let y = -M; y < N; y++) {
     const PY = Y0 + y; let suma = 0;
     // las muestras de la fila, cada 8 puntos
     for (let s = 0; s < NS; s++) {
@@ -171,6 +240,11 @@ export function pintarTrozo(C: Campo, X0: number, Y0: number, conRel: boolean): 
       filaT[s] = C.ton[o] * k00 + C.ton[o + 1] * k10 + C.ton[o2] * k01 + C.ton[o2 + 1] * k11;
       filaC[s] = C.cal[o] * k00 + C.cal[o + 1] * k10 + C.cal[o2] * k01 + C.cal[o2 + 1] * k11;
       if (raspa) { filaX[s] = C.lx[o] * k00 + C.lx[o + 1] * k10 + C.lx[o2] * k01 + C.lx[o2 + 1] * k11; filaY[s] = C.ly[o] * k00 + C.ly[o + 1] * k10 + C.ly[o2] * k01 + C.ly[o2 + 1] * k11; } else filaX[s] = filaY[s] = 0;
+      filaH[s] = CH ? CH[o] * k00 + CH[o + 1] * k10 + CH[o2] * k01 + CH[o2 + 1] * k11 : 0;
+      if (liqV >= 0) { filaD[s] = SD![o] * k00 + SD![o + 1] * k10 + SD![o2] * k01 + SD![o2 + 1] * k11; if (esRio) {
+        // (lejos del cauce no hay largo que valga: se toma el de las esquinas que sí lo tienen, para que la corriente no dé un salto en la orilla)
+        let q = 0, l = 0, t = 0; if (SD![o] > -60) { q += k00; l += LA![o] * k00; t += LT![o] * k00; } if (SD![o + 1] > -60) { q += k10; l += LA![o + 1] * k10; t += LT![o + 1] * k10; } if (SD![o2] > -60) { q += k01; l += LA![o2] * k01; t += LT![o2] * k01; } if (SD![o2 + 1] > -60) { q += k11; l += LA![o2 + 1] * k11; t += LT![o2 + 1] * k11; }
+        filaL[s] = q > 0 ? l / q : 0; filaS[s] = q > 0 ? t / q : 0; } }
     }
     if (suma <= 0.001) continue; algo = true;
     // dónde cae la fila en la textura (fase 1 y fase 2)
@@ -189,12 +263,16 @@ export function pintarTrozo(C: Campo, X0: number, Y0: number, conRel: boolean): 
         }
       }
       if (!nc) continue;
-      const dt = (filaT[s + 1] - filaT[s]) / 8, dO = (o1 - o0) / 8, dc = (filaC[s + 1] - filaC[s]) / 8, dX = (filaX[s + 1] - filaX[s]) / 8, dY = (filaY[s + 1] - filaY[s]) / 8; let T = filaT[s], O = o0, K = filaC[s], LX = filaX[s], LY = filaY[s]; const at0 = y * N + xs;
+      let est = d.aguaEst; if (est === 1 && TAM) { let iu = ((PY + PXs / 2) / 8 + 0.5) | 0, iv = ((PY - PXs / 2) / 8 + 0.5) | 0; iu = iu < 0 ? 0 : iu >= GW ? GW - 1 : iu; iv = iv < 0 ? 0 : iv >= GH ? GH - 1 : iv; if (TAM[iv * GW + iu] < 100) est = 2; } const qLiq = 129 + d.aguaPal + est * 32;
+      const dt = (filaT[s + 1] - filaT[s]) / 8, dO = (o1 - o0) / 8, dc = (filaC[s + 1] - filaC[s]) / 8, dX = (filaX[s + 1] - filaX[s]) / 8, dY = (filaY[s + 1] - filaY[s]) / 8; let T = filaT[s], O = o0, K = filaC[s], LX = filaX[s], LY = filaY[s]; const at0 = (y + M) * N + xs;
       if (nc === 1 && cX[0]) {
         // un piso solo (casi todo el mundo): copiar con su tono
-        const X = cX[0]!, ton = X.ton, mat = X.mat, lut = X.lut, emi = X.emi, nx = X.nx, ny = X.ny, al = X.alt, R0 = cR[0]; let x = cB[0];
+        const h0 = filaH[s], dh = (filaH[s + 1] - h0) / 8;
+        const X = cX[0]!, ton = X.ton, mat = X.mat, lut = X.lut, emi = X.emi, nx = X.nx, ny = X.ny, al = X.alt, R0 = cR[0], agV = d.viva ? X.agua : null; let x = cB[0];
         for (let i = 0; i < 8; i++, T += dt, O += dO, K += dc, LX += dX, LY += dY) {
-          const id = R0 + x; if (++x >= TW) x = 0; if (O <= 0.004) continue; const at = at0 + i, m = mat[id], em = emi[m]; let q = ((em ? ton[id] : ton[id] + T + nx[id] * LX + ny[id] * LY) + BAY[by | (i & 3)]) >> 4; q = q < 0 ? 0 : q > 63 ? 63 : q;
+          const id = R0 + x; if (++x >= TW) x = 0; if (O <= 0.004) continue; const at = at0 + i, m = mat[id], em = emi[m];
+          if (h0 + dh * i > al[id] * 0.007874 && !em) { charcoLluvia(X, id, at, PXs + i, PY, T, O, h0 + dh * i); alto[at] = 255; continue; }
+          if (agV && agV[m]) { charcoTex(X, id, at, PXs + i, PY, T, O); alto[at] = 255; continue; } let q = ((em ? ton[id] : ton[id] + T + nx[id] * LX + ny[id] * LY + (mj ? moja(nx[id], ny[id], al[id], h0 + dh * i, LX, LY) : 0)) + BAY[by | (i & 3)]) >> 4; q = q < 0 ? 0 : q > 63 ? 63 : q;
           const col = lut[(m << 6) | q]; let R = col & 255, G = (col >> 8) & 255, B = (col >> 16) & 255; if (em) { if (q > 20) { bri![at] = col; hayBri = true; } } else { R = R * (1 + K * 0.055); B = B * (1 - K * 0.075); }
           if (O < 0.995) { R *= O; G *= O; B *= O; } px[at] = (0xff000000 | ((B > 255 ? 255 : B) << 16) | (G << 8) | (R > 255 ? 255 : R)) >>> 0; alto[at] = al[id];
           if (rel) { const a = nx[id], b = ny[id], c = Math.sqrt(Math.max(0, 16129 - a * a - b * b)); rel[at] = (0xff000000 | ((c + 128) << 16) | ((b + 128) << 8) | (a + 128)) >>> 0; alt![at] = (0xff000000 | Math.max(0, Math.min(6, Math.round(al[id] * X.esc)))) >>> 0; }
@@ -203,10 +281,10 @@ export function pintarTrozo(C: Campo, X0: number, Y0: number, conRel: boolean): 
       }
       // varios pisos (o dos fases): gana el que asoma más; las piezas duras están enteras o no están
       for (let i = 0; i < 8; i++, T += dt, O += dO, K += dc, LX += dX, LY += dY) {
-        if (O <= 0.004) continue; const at = at0 + i, PX = PXs + i, r = FN[fn | (PX & 255)] / 250; let mejor = -9, seg = -9, mC = -1, mI = 0, rell = -1, rellW = 0, hubo = false, wl = 0;
+        if (O <= 0.004) continue; const at = at0 + i, PX = PXs + i, r = FN[fn | (PX & 255)] / 250; let mejor = -9, seg = -9, mC = -1, mI = 0, rell = -1, rellW = 0, hubo = false, wl = 0, sl = -9, tS = -9, tC = -1, tI = 0;
         for (let c = 0; c < nc; c++) {
           const w = cW[c] + cDW[c] * i, X = cX[c];
-          if (!X) { wl = w; const sc = w * 1.55 - 0.42 + r * 0.10; if (sc > mejor) { seg = mejor; mejor = sc; mC = c; } else if (sc > seg) seg = sc; continue; }
+          if (!X) { wl = w; const sc = w * 1.55 - 0.42 + r * 0.10; sl = sc; if (sc > mejor) { seg = mejor; mejor = sc; mC = c; } else if (sc > seg) seg = sc; continue; }
           let x = cB[c] + i; if (x >= TW) x -= TW; const I = cR[c] + x, h = X.alt[I] * 0.007874; let sc: number;
           if (X.dura) {
             // el centro de la pieza decide: con su propio azar, para que el borde no sea una línea
@@ -214,12 +292,23 @@ export function pintarTrozo(C: Campo, X0: number, Y0: number, conRel: boolean): 
             let iu = ((PY + PX / 2 + X.dx![I]) / 8 + 0.5) | 0, iv = ((PY - PX / 2 + X.dy![I]) / 8 + 0.5) | 0; iu = iu < 0 ? 0 : iu >= GW ? GW - 1 : iu; iv = iv < 0 ? 0 : iv >= GH ? GH - 1 : iv; const oc = iv * GW + iu;
             if (C.w[cT[c]][oc] + (X.pid![I] * 0.00392 - 0.5) * 0.36 <= 0.46 || (fase[oc] >= 0.5) !== (cF[c] === 1)) continue; hubo = true; sc = 0.28 + h * 1.12; // (la primera pieza que está manda: la de otro piso queda cortada por ella, no a pedazos)
           } else { const pf = cP[c] + cDP[c] * i; sc = w * pf * 1.5 + (h - 0.5) * 0.5 + r * 0.42 - (pf < 0.02 ? 1 : 0); }
+          if (sc > tS) { tS = sc; tC = c; tI = I; }
           if (sc > mejor) { seg = mejor; mejor = sc; mC = c; mI = I; } else if (sc > seg) seg = sc;
         }
         let X: TexSuelo | null = mC >= 0 ? cX[mC] : null, extra = 0;
         if (mejor < 0.2 && rell >= 0) { // entre pieza y pieza no quedó nada: lo que hay debajo
           const j = JU[cT[rell]], J = j >= 0 ? tex[j] : null; let x: number; if (J) { x = (((PX + dx1) % TW) + TW) % TW; X = J; mI = fb1 + x; extra = -70; } else { x = cB[rell] + i; if (x >= TW) x -= TW; X = cX[rell]; mI = cR[rell] + x; }
         } else if (mC < 0) { let k = 0; while (k < nc - 1 && !cX[k]) k++; if (!cX[k]) continue; let x = cB[k] + i; if (x >= TW) x -= TW; X = cX[k]; mI = cR[k] + x; }
+        if (!X && viva) {
+          // el agua viva: qué hondo, por dónde corre y qué fondo se ve
+          const D = filaD[s] + (filaD[s + 1] - filaD[s]) * i * 0.125, mg = mejor - tS; let fon = 0, dep: number, a1: number, a2: number, b1: number, b2: number;
+          let F: TexSuelo | null = tC >= 0 ? cX[tC] : null, fI = tI; if (!F && rell >= 0) { const j = JU[cT[rell]]; F = j >= 0 ? tex[j] : null; let x = (((PX + dx1) % TW) + TW) % TW; fI = fb1 + x; }
+          if (esRio) { const l = filaL[s] + (filaL[s + 1] - filaL[s]) * i * 0.125, t = filaS[s] + (filaS[s + 1] - filaS[s]) * i * 0.125; dep = Math.min(D * 17, mg * 170); a1 = l * 0.9; b1 = t * 2.4 + 128; a2 = l * 0.6 + 70; b2 = t * 1.5 + 40; }
+          else if (est === 1) { dep = Math.min(D * 1.55, mg * 200); a1 = D * 1.15; b1 = PX * 0.30 + PY * 0.55; a2 = PX * 0.9 + 37; b2 = PY * 2.1 + 91; }
+          else { dep = Math.min(D * 7, mg * 170); a1 = PX * 0.55; b1 = PY * 1.5; a2 = PX * 0.9 + 37; b2 = PY * 2.1 + 91; }
+          if (F && dep < 110) { let q = (F.ton[fI] + T) >> 4; q = q < 0 ? 0 : q > 63 ? 63 : q; fon = F.lut[(F.mat[fI] << 6) | q]; }
+          const L = O * (1 + (T < 0 ? T * 0.0011 : 0)) * 255; BORR.q[at] = qLiq; BORR.dep[at] = dep < 0 ? 0 : dep > 255 ? 255 : dep; BORR.c1[at] = (Math.floor(a1) & 255) | ((Math.floor(b1) & 255) << 8); BORR.c2[at] = (Math.floor(a2) & 255) | ((Math.floor(b2) & 255) << 8); BORR.fon[at] = fon; BORR.luz[at] = L < 0 ? 0 : L > 255 ? 255 : L; alto[at] = 255; continue;
+        }
         if (!X) {
           // el líquido: un agujero con su hondura encima, más claro y con espuma contra la orilla
           hayLiq = true; const m = mejor - seg; let a: number, R: number, G: number, B: number;
@@ -229,16 +318,72 @@ export function pintarTrozo(C: Campo, X0: number, Y0: number, conRel: boolean): 
           px[at] = ((Math.round(a * 255) << 24) | (B << 16) | (G << 8) | R) >>> 0; alto[at] = 255; continue;
         }
         // junto a un líquido, la tierra va mojada (o quemada)
-        if (wl > 0.12 && mejor - seg < 0.30) extra -= 150 * (1 - (mejor - seg) / 0.30);
-        const id = mI, m = X.mat[id], em = X.emi[m]; let q = ((em ? X.ton[id] : X.ton[id] + T + extra + X.nx[id] * LX + X.ny[id] * LY) + BAY[by | (i & 3)]) >> 4; q = q < 0 ? 0 : q > 63 ? 63 : q;
+        const u = viva ? mejor - sl : mejor - seg; if (wl > 0.12 && u < 0.30) extra -= 150 * (1 - u / 0.30);
+        const id = mI, m = X.mat[id], em = X.emi[m];
+        const hC = CH ? filaH[s] + (filaH[s + 1] - filaH[s]) * i * 0.125 : 0; if (hC > X.alt[id] * 0.007874 && !em && wl < 0.05) { charcoLluvia(X, id, at, PX, PY, T, O, hC); alto[at] = 255; continue; }
+        if (d.viva && X.agua && X.agua[m]) { charcoTex(X, id, at, PX, PY, T, O); alto[at] = 255; continue; } let q = ((em ? X.ton[id] : X.ton[id] + T + extra + X.nx[id] * LX + X.ny[id] * LY + (mj ? moja(X.nx[id], X.ny[id], X.alt[id], hC, LX, LY) : 0)) + BAY[by | (i & 3)]) >> 4; q = q < 0 ? 0 : q > 63 ? 63 : q;
         const col = X.lut[(m << 6) | q]; let R = col & 255, G = (col >> 8) & 255, B = (col >> 16) & 255; if (em) { if (q > 20) { bri![at] = col; hayBri = true; } } else { R = R * (1 + K * 0.055); B = B * (1 - K * 0.075); }
         if (O < 0.995) { R *= O; G *= O; B *= O; } px[at] = (0xff000000 | ((B > 255 ? 255 : B) << 16) | (G << 8) | (R > 255 ? 255 : R)) >>> 0; alto[at] = X.alt[id];
         if (rel) { const a = X.nx[id], b = X.ny[id], c = Math.sqrt(Math.max(0, 16129 - a * a - b * b)); rel[at] = (0xff000000 | ((c + 128) << 16) | ((b + 128) << 8) | (a + 128)) >>> 0; alt![at] = (0xff000000 | Math.max(0, Math.min(6, Math.round(X.alt[id] * X.esc)))) >>> 0; }
+        // la arena que lame el mar: la ola sube y baja por encima (el punto pasa a ser del agua, con su arena de fondo)
+        if (wl > 0.05 && est === 1 && viva && u < 0.55 && !em) { BORR.q[at] = 129 + d.aguaPal + 3 * 32; BORR.dep[at] = Math.min(255, u * 464); BORR.c1[at] = (Math.floor(PX * 0.30 + PY * 0.55) & 255) << 8; BORR.c2[at] = (Math.floor(PX * 0.9 + 37) & 255) | ((Math.floor(PY * 2.1 + 91) & 255) << 8); BORR.fon[at] = px[at]; BORR.luz[at] = 255; px[at] = 0; alto[at] = 255; if (rel) rel[at] = alt![at] = 0; }
       }
     }
   }
+  let agua: AguaTrozo | null = null;
+  if (conAgua) { orillas(d, px, X0); if (C.pie.length) piedras(C, X0, Y0, px, alto); agua = juntarAgua(px, fuegosEn(d, X0, Y0), tibioDe(d, X0, Y0), (X0 / N) * 31 + Y0 / N); const c = M * N; px = px.slice(c); alto = alto.slice(c); if (rel) { rel = rel.slice(c); alt = alt!.slice(c); } if (bri) bri = bri.slice(c); }
   if (d.isla) { if (cantoIsla(C, X0, Y0, px, alto)) algo = true; }
-  return { px, alto, rel, alt, bri: hayBri ? bri : null, liq: hayLiq, vacio: !algo };
+  return { px, alto, rel, alt, bri: hayBri ? bri : null, liq: hayLiq, vacio: !algo, agua };
+}
+/** Lo mojado: todo más oscuro (la piedra bebe), con un brillo frío y fino en los cantos que miran al cielo y la orilla del charco empapada. */
+function moja(nx: number, ny: number, al: number, h: number, LX: number, LY: number): number { const b = -nx * 0.35 - ny - 52, c = nx * LX + ny * LY - 60; return -62 + (b > 0 ? b * 3.1 * (al > 60 ? 1 : 0.35) : 0) + (c > 0 ? Math.min(420, c * 2.6) : 0) - (h > 0 ? Math.max(0, 1 - (al * 0.007874 - h) * 6) * 110 : 0); }
+/** Un punto de charco de lluvia: el agua llenó lo hondo de la textura y el piso se ve abajo. */
+function charcoLluvia(X: TexSuelo, id: number, at: number, PX: number, PY: number, T: number, O: number, h: number) {
+  let q = (X.ton[id] + T - 40) >> 4; q = q < 0 ? 0 : q > 63 ? 63 : q; const L = O * (1 + (T < 0 ? T * 0.0011 : 0)) * 255, dep = 14 + (h - X.alt[id] * 0.007874) * 250;
+  BORR.q[at] = P_LLUVIA; BORR.dep[at] = dep > 235 ? 235 : dep; BORR.c1[at] = ((PX * 141) >> 8 & 255) | (((PY * 384) >> 8 & 255) << 8); BORR.c2[at] = (((PX * 230) >> 8) + 37 & 255) | ((((PY * 538) >> 8) + 91 & 255) << 8); BORR.fon[at] = X.lut[(X.mat[id] << 6) | q]; BORR.luz[at] = L < 0 ? 0 : L > 255 ? 255 : L;
+}
+const P_LLUVIA = 1 + PALETAS.indexOf('arroyo') + 2 * 32;
+/** Un punto de charco de la textura: espejo quieto, con lo hondo que cae y su barro en el fondo. */
+function charcoTex(X: TexSuelo, id: number, at: number, PX: number, PY: number, T: number, O: number) {
+  const m = X.mat[id], e = X.ea, h = X.hon![id]; let q = (X.ton[id] + T) >> 4; q = q < 0 ? 0 : q > 63 ? 63 : q; const L = O * (1 + (T < 0 ? T * 0.0011 : 0)) * 255;
+  BORR.q[at] = X.agua![m]; BORR.dep[at] = h; BORR.c1[at] = ((PX * 141 * e) >> 8 & 255) | (((PY * (e > 1 ? 560 : 384)) >> 8 & 255) << 8); BORR.c2[at] = (((PX * 230 * e) >> 8) + 37 & 255) | ((((PY * (e > 1 ? 760 : 538)) >> 8) + 91 & 255) << 8); BORR.fon[at] = X.lut[(m << 6) | q]; BORR.luz[at] = L < 0 ? 0 : L > 255 ? 255 : L;
+}
+/** Estampa las piedras del arroyo: medio huevo mojado con su luz de arriba a la izquierda, la línea oscura del agua al pie y la espuma que deja río abajo. */
+function piedras(C: Campo, X0: number, Y0: number, px: Uint32Array, alto: Uint8Array) {
+  const N = N_TROZO, P = C.pie, { q, dep, luz } = BORR, g = C.tex.find((t) => t?.id === 'lajas_musgo') ?? C.tex.find((t) => t?.id === 'empedrado') ?? C.tex.find((t) => t) ?? null; if (!g) return; const lut = g.lut;
+  for (let k = 0; k < P.length; k += 5) {
+    const cx = P[k] - X0, cy = P[k + 1] - Y0 + M_AGUA, rx = P[k + 2], h = P[k + 3], sm = P[k + 4]; if (cx < -30 || cy < -20 || cx > N + 30 || cy > N + M_AGUA + 30) continue; const ry = rx * 0.5;
+    // la espuma: la corriente baja hacia la izquierda y abajo; donde la piedra la parte se junta y detrás deja una cola
+    for (let y = Math.max(0, Math.floor(cy - ry - 3)); y < Math.min(N + M_AGUA, cy + ry + 14); y++) for (let x = Math.max(0, Math.floor(cx - rx - 26)); x < Math.min(N, cx + rx + 4); x++) { const at = y * N + x; if (!q[at]) continue; const dx = (x - cx) / rx, dy = (y - cy) / ry, D = Math.hypot(dx, dy), lar = -(x - cx) * 0.89 + (y - cy) * 0.45, anc = Math.abs((x - cx) * 0.45 + (y - cy) * 0.89); if (D < 1.45) { dep[at] = Math.min(dep[at], (D - 1) * 60); if (D < 1.2 && dy > 0) luz[at] *= 0.6; } else if (lar > 0 && lar < 24 && Math.abs(anc - rx * 0.55) < 1.6 + lar * 0.06) dep[at] = Math.min(dep[at], 8 + lar * 2.4); }
+    for (let y = Math.max(0, Math.floor(cy - ry - h - 1)); y < Math.min(N + M_AGUA, cy + ry + 1); y++) for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(N, cx + rx + 1); x++) {
+      // (nada de medias pelotas: el contorno se quiebra en caras, cada cara con su luz, y al pie queda la franja mojada)
+      const dx = (x - cx) / rx, w = 1 - dx * dx; if (w <= 0) continue; const qb = Math.floor((dx + 1) * 2.2 + sm * 3), sal = 0.80 + hash2(qb, k, 5) * 0.34, b = cy + ry * Math.sqrt(w), a = cy - (ry * 0.65 + h * sal) * Math.pow(w, 0.36); if (y < a || y > b) continue; const at = y * N + x; if (!q[at] && !px[at]) continue;
+      const e = (y - a) / (b - a), tapa = e < 0.42 - dx * 0.16; let lu = (tapa ? 0.60 : 0.30) - dx * 0.17 + (hash2(qb, k, 11) - 0.5) * 0.14 + (hash2(Math.floor(x / 2), y, 7) - 0.5) * 0.13; if (e > 0.74) lu *= 0.55; if (y - a < 1.2 && dx < 0.35) lu += 0.16; let t = Math.round((lu * 0.80 + (sm - 0.5) * 0.08) * 63 + BAY[((y & 3) * 4) | (x & 3)] / 16 - 0.5); t = t < 0 ? 0 : t > 63 ? 63 : t; px[at] = lut[t]; q[at] = 0; alto[at] = 120;
+    }
+  }
+}
+/** Las orillas: el agua queda más abajo que la tierra. Contra la orilla de arriba se ve el corte (la tierra mojada y en sombra) y el agua de abajo va oscura. */
+function orillas(d: DatosSuelo, px: Uint32Array, X0: number) {
+  const N = N_TROZO, F = N + M_AGUA, { q, luz, ori } = BORR, S = d.semilla | 0;
+  for (let x = 0; x < N; x++) {
+    let k = 99, tierra = 0, H = 0; const alto = d.cara > 0 ? d.cara + Math.round((vn((X0 + x) / 9, 5, S + 95) - 0.5) * 2.6) : 0;
+    for (let y = 0; y < F; y++) {
+      const at = y * N + x, w = q[at];
+      if (!w) { const c = px[at]; if (c) { tierra = c; k = 0; } else k = 99; continue; }
+      if (k > 30) { ori[at] = 0; continue; } k++; H = w & 128 ? (((w - 129) >> 5) === 3 ? 0 : alto) : 1;
+      if (k <= H && tierra) { const v = (k === 1 ? 0.62 : 0.42) * (0.86 + ((x * 7 + y * 3) % 5) * 0.05); px[at] = (0xff000000 | (Math.round(((tierra >> 16) & 255) * v * 0.92) << 16) | (Math.round(((tierra >> 8) & 255) * v * 0.95) << 8) | Math.round((tierra & 255) * v)) >>> 0; q[at] = 0; }
+      else { const v = k - H; if (v <= 3) luz[at] = luz[at] * (0.5 + v * 0.14); ori[at] = H < 2 ? (v < 9 ? 26 - v : 0) : v < 26 ? 38 - Math.round((v * 20) / (4 + H * 3)) : 0; if (ori[at] > 200) ori[at] = 0; }
+    }
+  }
+}
+/** Los fuegos quietos que pueden reflejarse en el agua de este trozo: x, y del pie, hasta dónde baja la columna y su fuerza. */
+function fuegosEn(d: DatosSuelo, X0: number, Y0: number): [number, number, number, number][] {
+  const o: [number, number, number, number][] = [], F = d.fuegos; for (let k = 0; k + 4 < F.length; k += 5) { const x = (F[k] - F[k + 1]) * 16 - X0, y = (F[k] + F[k + 1]) * 8 - Y0, al = Math.min(130, F[k + 2] * 2.2 + 24); if (x < -170 || x > 426 || y > 350 || y + al < 0) continue; o.push([x, y, al, F[k + 4]]); } return o;
+}
+/** El color del fuego más cercano al medio del trozo. */
+function tibioDe(d: DatosSuelo, X0: number, Y0: number): [number, number, number] {
+  let m = 1e9, r: [number, number, number] = [255, 150, 60]; const F = d.fuegos, c = d.fuegoCol; if (!c) return r;
+  for (let k = 0, i = 0; k + 4 < F.length; k += 5, i += 3) { const D = Math.hypot((F[k] - F[k + 1]) * 16 - X0 - 128, ((F[k] + F[k + 1]) * 8 - Y0 - 128) * 1.6); if (D < m) { m = D; r = [c[i], c[i + 1], c[i + 2]]; } } return r;
 }
 
 // ------------------------------------------------------------------ las islas: el canto de la losa sobre el vacío

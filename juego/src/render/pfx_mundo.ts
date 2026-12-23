@@ -1,5 +1,6 @@
 // pixelfx en el mundo: el clima de cada zona (capa pantalla) y lo que vive en ella (murciélagos, fuegos fatuos, goteras,
 // burbujas, medusas...), sembrado en lugares fijos por zona. Se carga solo lo de la zona en la que estás.
+import { aguaEn } from './suelo_vivo';
 import { todosPfx, dibujarPfx, efectoPfx, precargarPfx, pfxListo, cajaPfx } from './pfx';
 import { E } from '../nucleo/lienzo';
 import { mapita, escalaEntera } from './mapitas';
@@ -8,6 +9,9 @@ import type { Juego } from '../juego/mundo';
 import { usosPfx } from '../juego/pfx_usos';
 
 const QUITAR_AMBIENTE = new Set(['fx_columna_regreso', 'fx_portal', 'fx_curacion', 'fx_explosion_barril', 'fx_dormido', 'fx_roca', 'fx_caida_carambano', 'fx_flor_curativa', 'fx_esporas', 'fx_manos_que_agarran', 'fx_tentaculos_sombra', 'fx_grieta_invocacion', 'fx_arco_chispas', 'fx_fuente', 'fx_sol_radiante', 'fx_fragmento_reliquia']);
+// (23 dic 2026: con el agua viva sobran las ondas, olas, remolinos, cascadas y chorros que caían en cualquier baldosa, hasta en seco; y los que se leían como un poder
+//  suelto en medio del piso: agujeros negros, orbes, bolas de rayo, cristales. Las burbujas quedan, pero solo donde hay agua. `__ambienteViejo` los deja)
+const SOBRAN = new Set(['fx_ondas', 'fx_ola', 'fx_remolino', 'fx_cascada', 'fx_chorro_agua', 'fx_geiser', 'fx_charco_toxico', 'fx_agujero_negro', 'fx_orbe_arcano', 'fx_orbe_vacio', 'fx_bola_rayo', 'fx_cristal_hielo']);
 // del clima a pantalla: uno o dos por zona, los de más peso primero (cada uno son 5 a 7 Mpx)
 // sin cielo en el juego: nada de franjas de nubes ni auroras (la tormenta trae su franja de nubes; queda la lluvia)
 // la niebla y los rayos de luz son formas grandes que no se repiten bien en mosaico: queda la niebla de siempre
@@ -31,7 +35,7 @@ function armar(j: Juego) {
   pantallaTodo = cl;
   climaPfx.activo = clima;
   // lo que vive en la zona: lugares fijos (semilla de la zona) en celdas libres
-  const amb = es.filter((e) => !(e as any).soloCinematica && e.capa !== 'pantalla' && e.bucle && !QUITAR_AMBIENTE.has(e.id) && e.uso?.some((u) => u.tipo === 'ambiente' && u.zonas?.includes(z.id))).map((e) => e.id);
+  const amb = es.filter((e) => !(e as any).soloCinematica && e.capa !== 'pantalla' && e.bucle && !QUITAR_AMBIENTE.has(e.id) && !(SOBRAN.has(e.id) && !(window as any).__ambienteViejo) && e.uso?.some((u) => u.tipo === 'ambiente' && u.zonas?.includes(z.id))).map((e) => e.id);
   plantas = [];
   // en las mazmorras no hay criaturas de ambiente (son de pelea); y nada de ambiente en la sala del jefe
   const jefe = z.spawns.find((q) => q.tipo === 'jefe');
@@ -76,6 +80,7 @@ export function itemsAmbiente(ctx: CanvasRenderingContext2D, j: Juego, aPant: (x
   for (const p of plantas) {
     const [px, py] = aPant(p.x, p.y);
     if (px < -80 || px > W + 80 || py < -60 || py > H + 160) continue;
+    if (p.id === 'fx_burbujas' && !aguaEn(p.x, p.y) && !(window as any).__ambienteViejo) continue;
     if (out.length >= tope) break;
     // todo el ambiente a escala 1: el pixel no pasa del del mundo. El espectro, además, translúcido
     out.push({ prof: EN_PISO.test(p.id) ? -9e5 + p.x + p.y : p.x + p.y, draw: () => { dibujarPfx(ctx, p.id, t + p.fase, px, py, { escala: 0.5, alfa: p.id === 'fx_espectro' ? 0.6 : 1, dir: p.id === 'fx_ola' ? 6 : 0 }); } });

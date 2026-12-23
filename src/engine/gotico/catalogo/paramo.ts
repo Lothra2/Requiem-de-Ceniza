@@ -829,6 +829,12 @@ reg({
   },
 });
 conVarianteY('par_puente');
+/** El mismo puente sin nada de agua (23 dic 2026): el arroyo lo pinta vivo el piso del juego (agua_pintor.ts) y este va encima. Tema propio: ningún riego lo toma. */
+reg({
+  id: 'par_puente_seco', nombre: ['Puente de piedra', 'Stone bridge'], tema: 'puente_solo' as any, variantes: ['x', 'roto', 'musgoso'], huella: [6, 4], bloquea: true,
+  armar: (v, f, a) => piezasPuente(v, f, a, false),
+});
+conVarianteY('par_puente_seco');
 /** Arma piezas en x y las devuelve corriendo a lo largo de y (gira 90°). */
 const girarY = (fn: () => Pieza[]): Pieza[] => mover(fn(), [0, 0, 0], 90);
 

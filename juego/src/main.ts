@@ -1,4 +1,5 @@
 // Réquiem de Ceniza: arranque, estados (carga, intro, menú, elegir, crear, juego) y el control del héroe.
+import { alCaer } from './render/lluvia';
 import { cuadroAhorro, reiniciarAhorro } from './nucleo/calidad';
 import { mapaSinHud } from './ui/movil_menus';
 import { viejo3 } from './ui/movil3';
@@ -1288,6 +1289,8 @@ async function arrancar() {
   (window as any).__juego = () => j;
   (window as any).__estado = () => estado;
   import('./juego/mundo').then((m) => { (window as any).__mundo = m; });
+  // (la tormenta, render/lluvia.ts: el rayo que cae a la vista baja del cielo con su arco y sus chispas; no le pega a nadie)
+  alCaer.f = (jj, x, y) => { jj.efectos.push({ id: 'arco_cadena', x: x + (Math.random() - 0.5) * 1.6, y: y - 0.8, x2: x, y2: y, t: 0, dir: 0, escala: 1, z: 0, dur: 0.34, za: 300, zb: 0, suelo: true, cielo: true, sem: Math.floor(Math.random() * 1e6) } as any); particulas(jj, x, y, 16, 'chispa', '#cfe0ff', 1.2, 4); };
   (window as any).__U = { hablarCon, abrirTienda, ui, rectPanel, compacto, cerrarPaneles };
   (window as any).__hud = () => ({ hud: { ...hud }, etiquetas: etiquetasMundo.map((e) => ({ ...e })) });
   (window as any).__A = Assets;

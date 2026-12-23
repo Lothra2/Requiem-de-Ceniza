@@ -7917,3 +7917,30 @@ Rick: "¿Viste algo más? Revisa muy bien". Lo que salió jugando una sesión co
   es la primera zona, ahí pesa el HUD y el pintor); PC 300 a 183, 283 a 100, 333 a 217 y 367 a 283. Vuelto a medir, generar la zona ya son
   unos 300 ms (con `defPorId`) y `detalleBaldosa` salió de los primeros: no se pasó a un obrero. Sigue sin hacer el costo base de cada cuerpo.
 
+## La forja del B: el arma con la forma de su nivel (23 dic 2026)
+
+Rick: "¿crees poder mejorar las armas y las habilidades?", vio la muestra y dijo "haz todo". Al 3D del B le llegaban el nivel del arsenal
+(`arma.nivel` 1 a 5) y el elemento (`arma.encanto`) y los ignoraba: una común y una mítica eran el mismo palo con otro color.
+**`__armasSinForja`** (desde el arranque) vuelve a lo de antes.
+
+- **Dónde**: `forjaB` y `garrasForjaB` en `herramientas/b3d/pintar_b.html` (copiar siempre a `public_prueba/mov/b3d/`, donde solo cambia el
+  importmap), que `armaGeo` y `armar` llaman si el arma es de un héroe y trae `nivel`. `EL_B` da el material que alumbra y el segundo metal de
+  cada elemento. `cintaB` es la hoja facetada (dos bordes y un lomo), `cantoB` su filo, que lleva el color del elemento desde el nivel 2.
+- **Criterio**: cada nivel cambia la SILUETA (se piensa a 96 puntos, nada de menos de 2): 1 tosca, 2 templada, 3 con oro y gema, 4 con el metal
+  del elemento, púas y vena encendida, 5 con hueso, cuernos y calavera. Todas las familias: espada, estoque, mandoble, cimitarra, katana, daga, katar, hachas,
+  maza, lucero, martillo, mangual, lanza, tridente, jabalina, alabarda, guadaña, hoz, arcos, ballesta, báculos, varita, orbe, cetro,
+  frascos, garras y cestos (en las dos manos si la izquierda está libre). La hoja va algo girada en el puño (la tabla junto a la llamada en
+  `armaGeo`): de canto a la cámara no se veía en el golpe. El arco pasa siempre por las puntas de la cuerda (`ARCO`), que se tensa por cuadro.
+- **En heroe.ts** (`equipoParaB`): `forma` guarda el arma de verdad antes de pasarla a su familia (katana, tridente...) y las bases clásicas,
+  que no traen nivel, lo toman de `nivelForja` (por el nivel de la base, y uno más si es única, legendaria o de conjunto). Las 243 armas
+  únicas quedan 28, 46, 74 y 95 en los niveles 2 a 5. El arma del diseño de cada clase no pasa por ahí. `REV_B` r6: los héroes con equipo se
+  repintan solos una vez.
+- **El personaje negro** (la queja de siempre de Rick al cambiarse de ropa): el índice del material va en 8 bits del color del vértice
+  (`cod`) y la lista crecía toda la sesión (cada tinte que cae registra el suyo): pasados 255, todo material nuevo caía en el último y
+  la prenda o el héroe entero salía gris oscuro. Ahora la lista empieza de cero en cada `__armar`. Prueba: `t4001_tope_materiales.cjs` (con 300
+  materiales ya registrados: 3.300 a 3.700 puntos distintos antes, con `BANDERAS=__materialesSinTope`, 0 ahora).
+- Pruebas: `t4000_forja_b.cjs <etiqueta> [familias]` + `t4000_lamina.py <antes> <ahora> [familias]` (los cinco niveles de cada familia) y
+  `t4002_forja_rumbos.cjs` (8 rumbos quieto, andando y pegando, o `UNICOS=1` las únicas de a 36). Salida en `/tmp/requiem-pruebas/forja`.
+- Flojo: el ícono de las bases clásicas sigue siendo el de siempre (el de la bolsa no se tocó); la guadaña y la alabarda se ven de canto en uno
+  o dos rumbos; los enemigos con arma no pasan por la forja. Sin mirar en un iPhone de verdad.
+

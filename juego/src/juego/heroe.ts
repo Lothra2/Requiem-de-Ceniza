@@ -405,7 +405,13 @@ function cabezaB(c: any): any {
 }
 const TIPO_ARMA_B: Record<string, string> = { katana: 'cimitarra', falcata: 'cimitarra', estoque: 'espada', katar: 'daga', tridente: 'lanza', lanza_dragon: 'lanza', jabalina: 'lanza', maza_estrella: 'mangual', arco_largo: 'arco', arco_corto: 'arco', gran_baculo: 'baculo', orbe_mano: 'varita', cestus: 'garras' };
 /** Versión del 3D vivo de los héroes (4 dic: los escudos que caen, parados en el brazo; r4, 12 dic: garras, hoz y calaveras de la matriz del equipo). */
-const REV_B = 'r5'; // (r5, 13 dic: el metal de lo que cae en el B, `metalEquipoB` en pintor_b.ts, las hojas con forma y la piel de lobo que se queda)
+const REV_B = 'r6'; // (r6, 23 dic: las armas con la forma de su nivel; r5, 13 dic: el metal de lo que cae en el B, `metalEquipoB` en pintor_b.ts, las hojas con forma y la piel de lobo que se queda)
+/** El escalón de forja (1 a 5) de un arma que no lo trae: por el nivel de su base, y uno más si es única, legendaria o de conjunto. */
+export function nivelForja(o?: Objeto | null): number {
+  const b = o && BASES.find((x) => x.id === o.base); if (!o || !b) return 1;
+  const n = b.nivel < 16 ? 1 : b.nivel < 34 ? 2 : b.nivel < 54 ? 3 : b.nivel < 74 ? 4 : 5;
+  return Math.min(5, n + (/unico|legendario|conjunto/.test(o.rareza) ? 1 : 0));
+}
 export function equipoParaB(h: DatosHeroe): Equipo {
   const dis = (globalThis as any).__capaB?.disenos?.[h.clase] ?? {};
   const vis = equipoVisual(h) as any, sal = equipoVisual(nuevoHeroe(h.clase, 'x')) as any, out: any = { ...dis };
@@ -434,6 +440,10 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   if (vis.izq === undefined && out.izq && canon(out) !== canon(dis) && !(globalThis as any).__izqDiseno) delete out.izq;
   // (4 dic) las armas del arsenal que el 3D no tiene por su nombre van con la forma de su familia (antes salían como una barra);
   // la rodela es un escudo redondo chico. `__armaTipoCrudo` lo de antes
+  // (la forja del B, 23 dic) el arma que cae con la forma de su nivel (`forjaB` en b3d/pintar_b.html): las del arsenal y las reliquias ya
+  // traen `nivel`; las bases clásicas lo toman de su nivel (y un escalón más lo único, legendario o de conjunto). `forma` es el arma
+  // de verdad antes de pasarla a su familia (katana, tridente...). `__armasSinForja` (desde el arranque) lo de antes
+  if (out.arma && out.arma !== dis.arma && !(globalThis as any).__armasSinForja) out.arma = { ...out.arma, nivel: out.arma.nivel ?? nivelForja(h.equipo.arma), forma: out.arma.tipo };
   if (!(globalThis as any).__armaTipoCrudo) {
     if (out.arma?.tipo && TIPO_ARMA_B[out.arma.tipo]) out.arma = { ...out.arma, tipo: TIPO_ARMA_B[out.arma.tipo] };
     if (out.izq?.tipo === 'rodela') out.izq = { ...out.izq, tipo: 'escudo_rodela' };

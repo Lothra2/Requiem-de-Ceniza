@@ -7,7 +7,7 @@ import { esOlvido, esCirio, reinicioViejo, prepararVitDon, sumarVitDon } from '.
 import { tituloDe, nombreConTitulo } from '../juego/titulos';
 import { iconoPintado } from './iconos_hab';
 import { ctx, W, H, E, RES, pulso, ESCALA, hudForja } from '../nucleo/lienzo';
-import { barraJefeForja, dintelPausa } from './forja_jefe';
+import { barraJefeForja, dintelPausa, jefeEnPantalla } from './forja_jefe';
 import { espacio } from './hud_forja';
 import { mensajesForja, alternarRegistro } from './registro';
 import { iconoPixel } from './forja_habilidad';
@@ -1878,7 +1878,7 @@ export function rumboMision(j: Juego): { nombre: string; objetivo: string; paso:
 function misionPC(j: Juego) {
   if ((window as any).__sinRumbo || E.tactil || ui.izq || ui.der) return;
   const r = rumboMision(j); if (!r) return;
-  if (hudPintado()) { const h = misionPintada(16, 13, 330, 1, r.nombre, r.objetivo, r.vuelve, r.paso ?? null); hud.mision = [10, 8, 336, h]; return; }
+  if (hudPintado()) { const a = 1 - jefeEnPantalla(j.t); if (a < 0.02) { delete hud.mision; return; } ctx.save(); ctx.globalAlpha = a; const h = misionPintada(16, 13, 330, 1, r.nombre, r.objetivo, r.vuelve, r.paso ?? null); ctx.restore(); hud.mision = [10, 8, 336, h]; return; } // (con el jefe delante la misión se aparta: su barra ya dice contra quién es)
   const x = 14, y = 12, w = 330, lineas = r.paso ? 3 : 2, h = 14 + lineas * 17;
   ctx.save(); const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(0,0,0,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(x - 6, y - 4, w, h); ctx.fillStyle = 'rgba(200,150,70,0.55)'; ctx.fillRect(x - 6, y - 4, 2, h); ctx.restore();

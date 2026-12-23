@@ -24,7 +24,8 @@ export function equipoNuevo(firma: string, acc: string, dir: string): Cuadro[] |
   const W = globalThis as any;
   if (W.__pintorEnBloque || firma === 'base' || progresoPintura >= 1 || !puerta(firma)) return null;
   const f = cuadrosDeFirma(firma, acc, dir); if (f && f.length) return f;
-  if (W.__equipoSinVecino) return null;
+  // (23 dic 2026, video de Rick: "va como de lado") en el B nunca el rumbo de al lado: heroe_veraz.ts pone otra acción de este mismo rumbo. `__vecinoVeraz` lo de antes
+  if (W.__equipoSinVecino || (W.__modoAnim === 'b' && !W.__vecinoVeraz)) return null;
   const i = RUMBOS.indexOf(dir); if (i < 0) return null;
   for (const k of [1, 7]) { const v = cuadrosDeFirma(firma, acc, RUMBOS[(i + k) % 8]); if (v && v.length) return v; }
   return null;

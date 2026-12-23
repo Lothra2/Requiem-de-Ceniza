@@ -40,6 +40,7 @@ export const finosB = (acc: string, k: number | string): Cuadro[] | null => (fir
 /** (B) de qué firma es cada cuadro pintado por el 3D y qué juego es cada lista (`correr/se`, `correr@3`...), para no emparejar equipos ni rumbos */ /*sin huella*/
 const firmaCuadroB = new WeakMap<object, string>(), claveListaB = new WeakMap<object, string>(); /*sin huella*/
 export const deFirmaB = (q: object | undefined | null) => (q ? firmaCuadroB.get(q) : undefined); /*sin huella*/
+(globalThis as any).__claveDeCuadro = (q: object) => { for (const M of [nuevosVivos, vivos, finos]) if (M) for (const [k, fs] of M) if (fs.includes(q as Cuadro)) return k; return null; }; /*sin huella*/ // (pruebas: t4400)
 export const claveDeListaB = (fs: object | undefined | null) => (fs ? claveListaB.get(fs) : undefined); /*sin huella*/
 let vivos: Map<string, Cuadro[]> | null = null;
 /** Lo nuevo que ya está listo: cada animación se cambia cuando está pintada en las 8 direcciones (antes se mezclaban). */
@@ -168,6 +169,12 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   };
   // (prueba de movimiento, modo B: el héroe es el modelo horneado; nada se pinta en vivo con el motor, ni los rumbos finos)
   if (firma === 'base') { if (hayFinosHorneados(clase) || (globalThis as { __modoAnim?: string }).__modoAnim === 'b') return; if (cache) ponerFinos(cache); void afinar(cache ?? {}); return; }
+  // (23 dic 2026, video de Rick en el iPhone: "va como de lado") lo guardado puede estar a medias: se va guardando mientras se pinta y si el /*sin huella*/
+  // juego se cerraba antes de terminar (unos minutos en el teléfono) la vez siguiente se tomaba por completo y lo que faltaba no se pintaba /*sin huella*/
+  // nunca más: sin la carrera de un rumbo se veía la del rumbo de al lado. Ahora se retoma donde quedó. `__cacheParcialVieja` lo de antes /*sin huella*/
+  if (cache && (globalThis as any).__modoAnim === 'b' && !(globalThis as any).__cacheParcialVieja) { const falta = faltanB(clase, cache); (globalThis as any).__retomaB = falta; /*sin huella*/
+    if (falta > 0) { if (!vivos && !puertaDe(cache)) { const ult = ultima(clase); const c2 = ult && ult !== clave && ult.startsWith(VER + '|') ? await expandir(ult, await leer(ult)) : null; if (yo !== trabajo) return; if (c2) { vivos = aMapa(c2); firmaVivos = ult!.slice((VER + '|' + clase + '|').length); } } /*sin huella*/
+      previoB = cache; await pintarConB(yo, clase, cuerpo, equipo, firma, clave, dirPref); return; } } /*sin huella*/
   if (cache) { vivos = aMapa(cache); firmaVivos = firma; nuevosVivos = null; accListas.clear(); progresoPintura = 1; cambioVisible = performance.now() / 1000; recordar(clase, clave); ponerFinos(cache); void afinar(cache); return; }
   // sin nada pintado todavía (partida recién abierta): mostrar el último héroe completo de esta clase en vez del horneado
   if (!vivos) { const ult = ultima(clase); const c2 = ult && ult.startsWith(VER + '|') ? await expandir(ult, await leer(ult)) : null; if (yo !== trabajo) return; if (c2) { vivos = aMapa(c2); firmaVivos = ult!.slice((VER + '|' + clase + '|').length); } } /*sin huella*/
@@ -253,6 +260,15 @@ function adelantarCorrida(tr: { acc: string; dir: string; g: number; medio?: boo
     Object.defineProperty(R, c, { value: rc, enumerable: false, configurable: true, writable: true }); tr.splice(ti, 0, { acc: c, dir: '@' + kk + parte, g: kk * 22.5, clave: c }); return; /*sin huella*/
   } /*sin huella*/
 } /*sin huella*/
+/** Lo ya pintado de este equipo que quedó guardado a medias (lo retoma `pintarConB`). */ /*sin huella*/
+let previoB: Record<string, any[]> | null = null; /*sin huella*/
+/** Los juegos de cuadros que tiene un héroe entero en el B (las mismas claves que arma `pintarConB`). */ /*sin huella*/
+function clavesB(clase: string): string[] { const R = (globalThis as any).__capaB?.recetas?.[clase] as Record<string, any> | undefined; if (!R) return []; const l: string[] = []; /*sin huella*/
+  for (const acc of Object.keys(R)) if (!acc.startsWith('muneco') && !acc.startsWith('carrera@')) for (const d of DIRS) l.push(acc + '/' + d); /*sin huella*/
+  for (const acc of ['correr', 'caminar']) if (R[acc]?.medios) { for (let k = 1; k < FINO_RUMBOS; k += 2) l.push(acc + '@' + k); for (let k = 0; k < FINO_RUMBOS; k++) l.push(acc + '@' + k + '~'); } return l; } /*sin huella*/
+const faltanB = (clase: string, c: Record<string, any[]>) => clavesB(clase).filter((k) => !c[k]?.length).length; /*sin huella*/
+/** ¿Lo guardado tiene lo que más se ve (el reposo y el andar en los ocho rumbos)? */ /*sin huella*/
+const puertaDe = (c: Record<string, any[]>) => ['quieto', 'caminar'].every((a) => DIRS.every((d) => c[a + '/' + d]?.length)); /*sin huella*/
 async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, firma: string, clave: string, dirPref: string) {
   const R = (globalThis as any).__capaB?.recetas?.[clase] as Record<string, any> | undefined; if (!R) return;
   let w: any; try { w = await motorB(); } catch { if (yo === trabajo) progresoPintura = 1; return; } /*sin huella*/ // (sin el 3D se queda lo horneado, sin «Forjando» para siempre)
@@ -283,6 +299,10 @@ async function pintarConB(yo: number, clase: string, cuerpo: any, equipo: any, f
   const crudos: Record<string, any[]> = {};
   progresoPintura = 0;
   parcialesB.clear(); /*sin huella*/
+  if (previoB) { const pv = previoB; previoB = null; /*sin huella*/
+    for (const [c, v] of Object.entries(pv)) { if (!Array.isArray(v) || !v.length) continue; const fs = v.map(aCuadro); for (const q of fs) firmaCuadroB.set(q, firma); claveListaB.set(fs, c); crudos[c] = enTrozos() ? null as any : v; /*sin huella*/
+      if (c.includes('@')) { finos.set(c, fs); continue; } nuevos.set(c, fs); const a = c.split('/')[0]; if (faltan[a] && --faltan[a] <= 0) accListas.add(a); } /*sin huella*/
+    for (let i = tr.length - 1; i >= 0; i--) if (tr[i].clave in crudos) tr.splice(i, 1); } /*sin huella*/
   for (let ti = 0; ti < tr.length; ti++) {
     if (!puertaPendiente(tr, ti)) { /*sin huella*/
     adelantarB(tr, ti); /*sin huella*/

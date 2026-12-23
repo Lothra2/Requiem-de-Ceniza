@@ -50,6 +50,9 @@ export function veraz(j: Juego, fs: Cuadro[], acc: string, dir: string): Cuadro[
   // (lo que va pintado de este rumbo, aunque le falten cuadros: el primero sale en cuanto está)
   const pa = W_().__sinParcialB ? null : parcialB(firma, acc, dir) ?? (acc !== 'quieto' && !cercano(firma, acc, dir) ? parcialB(firma, 'quieto', dir) : null);
   if (pa && pa.length) { fuenteVeraz.ult = 'parcial'; fuenteVeraz.n.parcial = (fuenteVeraz.n.parcial ?? 0) + 1; return pa; }
+  // (23 dic 2026, video de Rick en el iPhone: "va como de lado") el rumbo manda: si falta esta acción en este rumbo, va otra del mismo rumbo
+  // (la carrera con su andar, el andar con su carrera, el golpe con su reposo) antes que el cuerpo girado a 45°. `__vecinoVeraz` lo de antes
+  if (!W_().__vecinoVeraz) for (const a of acc === 'correr' ? ['caminar', 'quieto'] : acc === 'caminar' ? ['correr', 'quieto'] : ['quieto']) { const s = cuadrosDeFirma(firma, a, dir); if (s && s.length) { fuenteVeraz.ult = 'suplente'; fuenteVeraz.n.suplente = (fuenteVeraz.n.suplente ?? 0) + 1; return s; } }
   const c = cercano(firma, acc, dir);
   if (c) { fuenteVeraz.ult = 'vecino'; fuenteVeraz.n.vecino++; return c; }
   const r = cuadrosDeFirma(firma, 'quieto', dir) ?? cercano(firma, 'quieto', dir);

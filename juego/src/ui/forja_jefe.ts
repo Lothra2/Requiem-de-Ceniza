@@ -42,6 +42,8 @@ function cadena(D: number): HTMLCanvasElement {
 /** Mientras dura la presentación del jefe de acto el dintel espera arriba; al terminar baja (ui/presenta_jefe.ts). */
 export const dintelPausa = { on: false };
 const est = { id: -1, nombre: '', k: 1, tras: 1, trasT: 0, entro: -9, cayo: -9, sac: 0, t: 0, cx: 0, top: 0, w: 0 };
+/** Cuánto está puesta la barra del jefe (0 no hay jefe, 1 desplegada; al caer se va): lo que se aparta de su lado la sigue. */
+export const jefeEnPantalla = (t: number) => (est.id < 0 || t - est.t > 0.5 ? 0 : est.cayo >= 0 ? cl(1 - (t - est.cayo) / 0.8) : cl((t - est.entro) / 0.4));
 /**
  * Dibuja el dintel del jefe (o su caída, si acaba de morir). cx, top y maxW en puntos lógicos. Devuelve el rectángulo
  * lógico que ocupa (para hud.jefe), o null si no hay nada que dibujar.

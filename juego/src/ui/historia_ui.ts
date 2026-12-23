@@ -51,9 +51,16 @@ export function dibujarHistoria(j: Juego, tiempo: number) {
   }
 }
 
+const parejos = new Map<string, string[]>();
+/** Un texto partido en renglones parejos: los mismos que pide el ancho, pero sin dejar dos palabras huérfanas en el último. */
+function parejo(s: string, max: number, tam: number): string[] {
+  const c = `${Math.round(max)}|${tam.toFixed(1)}|${s}`, ya = parejos.get(c); if (ya) return ya; let ls = envolver(s, max, tam);
+  if (ls.length > 1) { let a = max * 0.45, b = max; for (let i = 0; i < 7; i++) { const m = (a + b) / 2, l = envolver(s, m, tam); if (l.length <= ls.length) { b = m; } else a = m; } const l = envolver(s, b, tam); if (l.length === ls.length) ls = l; }
+  if (parejos.size > 40) parejos.clear(); parejos.set(c, ls); return ls;
+}
 /** La voz de la Marca, abajo al medio, como el subtítulo de una película: quién habla en letra forjada y lo que dice en letra de libro. */
 export function vozAbajo(j: Juego) {
   if (!hudPintado() || j.heroe.muerto) return; const e = ecos(j).find((q) => q.sigue && q.t > 0); if (!e) return;
-  const a = Math.max(0, Math.min(1, e.t / 0.5, (e.dur - e.t) / 1.1)), s = TT(e.txt), m = /^([^:«“"]{2,24}):\s*(.*)$/.exec(s), quien = m ? m[1] : '', dicho = (m ? m[2] : s).replace(/^[«“"]|[»”"]\.?$/g, ''), tac = E.tactil, tam = tac ? 14 / Math.max(0.1, ESCALA) : 16, max = tac ? Math.min(W * 0.46, 400 / Math.max(0.1, ESCALA)) : Math.min(560, W * 0.5), alto = tac ? Math.max(ALTO_HUD, (window as any).__marcaAlto ?? 0) + 10 / Math.max(0.1, ESCALA) : ALTO_HUD + 34;
-  const ls = envolver(dicho, max, tam); subtitulo(quien, ls, W / 2, H - alto, tam, e.color, a);
+  const a = Math.max(0, Math.min(1, e.t / 0.5, (e.dur - e.t) / 1.1)), s = TT(e.txt), m = /^([^:«“"]{2,24}):\s*(.*)$/.exec(s), quien = m ? m[1] : '', dicho = (m ? m[2] : s).replace(/^[«“"]|[»”"]\.?$/g, ''), tac = E.tactil, tam = tac ? 14 / Math.max(0.1, ESCALA) : 16, max = tac ? Math.min(W * 0.46, 400 / Math.max(0.1, ESCALA)) : Math.min(560, W * 0.5), alto = tac ? Math.max(ALTO_HUD, (window as any).__marcaAlto ?? 0) + 10 / Math.max(0.1, ESCALA) : ALTO_HUD + 48;
+  const ls = parejo(dicho, max, tam); subtitulo(quien, ls, W / 2, H - alto, tam, e.color, a);
 }

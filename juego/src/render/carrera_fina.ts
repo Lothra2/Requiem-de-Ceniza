@@ -274,10 +274,13 @@ function crudoDe(q: Cuadro, conRel: boolean): CrudoI | null {
     crudos.set(q, r); return r;
   } catch { return null; }
 }
+/** (pruebas, t4400) de qué cuadro de verdad salió cada cuadro armado, y de qué juego es cualquier cuadro de la corrida */
+const origenC = new WeakMap<object, Cuadro>();
+G.__claveCorrida = (q: object): string | null => { const o = origenC.get(q), c = G.__claveDeCuadro?.(o ?? q); if (c) return c + (o ? '≈' : ''); for (const [k, fs] of hechos) if (fs.includes(q as Cuadro)) { const p = k.split('§'); return 'correr@' + p[1] + p[2]; } return o ? '≈' : null; };
 /** Arma el cuadro entre A y B (S: 0 A, 1 B). La copia del crudo va al obrero (los de acá se quedan para el que sigue). */
 function armar(A: Cuadro, B: Cuadro, S: number, R: number, conRel: boolean, adelante: boolean, fin: (q: Cuadro | null) => void) {
   const a = crudoDe(A, conRel), b = crudoDe(B, conRel); if (!a || !b) { fin(null); return; }
-  const t: Trabajo = { id: sigId++, a, b, S, R, fin }; medC.pedidos++;
+  const t: Trabajo = { id: sigId++, a, b, S, R, fin: (q) => { if (q) origenC.set(q, A); fin(q); } }; medC.pedidos++;
   if (adelante) pendientes.unshift(t); else pendientes.push(t);
   despachar();
 }

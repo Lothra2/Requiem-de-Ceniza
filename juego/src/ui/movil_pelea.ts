@@ -7,12 +7,15 @@
 // Solo en el teléfono (táctil y con el lado corto de menos de 500 puntos): el PC y el iPad no cambian. Nada se guarda.
 // `__movilPeleaViejo` vuelve a todo lo de antes; `__encuadreViejo` solo al encuadre, `__filaRecogidaVieja` solo a la fila y la misión.
 import type { Juego } from '../juego/mundo';
+import { hudPintado } from './hud_piezas';
 
 const G = globalThis as any;
 /** ¿Es un teléfono? Táctil de verdad (puntero grueso) y el lado corto de menos de 500 puntos. */
 export const esTelefono = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500;
 export const movilViejo = () => !!G.__movilPeleaViejo;
 const activo = () => esTelefono() && !movilViejo();
+/** (23 dic 2026) Con el HUD pintado el iPad también recoge la fila de arriba en pelea y con un jefe: su barra chocaba con los botones. */
+export const recogeAca = () => (esTelefono() || (hudPintado() && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)) && !movilViejo();
 
 /**
  * Lo que el encuadre del teléfono da por tapado abajo (en puntos lógicos). 96 es el de siempre: con él los pies del héroe quedaban al
@@ -48,9 +51,9 @@ export function pasoPelea(j: Juego) {
   if (Math.abs(st.pelea - meta) < 0.01) st.pelea = meta; if (Math.abs(st.jefe - metaJ) < 0.01) st.jefe = metaJ;
 }
 /** Cuánta pelea hay (0 a 1, suavizado) en el teléfono; 0 fuera de él. */
-export const kPelea = () => (activo() && !G.__filaRecogidaVieja ? (typeof G.__peleaFija === 'number' ? G.__peleaFija : st.pelea) : 0);
+export const kPelea = () => (recogeAca() && !G.__filaRecogidaVieja ? (typeof G.__peleaFija === 'number' ? G.__peleaFija : st.pelea) : 0);
 /** Cuánto modo jefe hay (0 a 1) en el teléfono; 0 fuera de él. */
-export const kJefe = () => (activo() ? (typeof G.__jefeFijo === 'number' ? G.__jefeFijo : st.jefe) : 0);
+export const kJefe = () => (recogeAca() ? (typeof G.__jefeFijo === 'number' ? G.__jefeFijo : st.jefe) : 0);
 /** La fila recogida se abrió con un toque: queda abierta 6 s (o hasta que se toque otra vez el botón). */
 export const filaAbierta = () => ahora() < st.abierta;
 export function abrirFila(on = true) { st.abierta = on ? ahora() + 6 : -99; }

@@ -160,7 +160,7 @@ export function ajustar(soloCuenta: boolean = false) {
   if (entero) { W = Math.min(1600, Math.floor(dw / ke)); H = Math.floor(dh / ke); ESCALA = ke / dpr; }
   // el acercamiento: cada punto del mundo ocupa un número entero de puntos del lienzo (2, o los del aparato si la escala
   // ya es entera), y el lienzo gana resolución para que el mundo acercado salga nítido y no a pixeles desparejos
-  ZM = 1; RES = 1;
+  ZM = 1; RES = 1; let fino = false;
   const zq = ZOOMS[vistaJefeOn ? (vistaJefeGrande ? 0 : vista === 2 ? 1 : vista) : vista] ?? 1, tactilL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   if (entero && !tactilL) {
     // en el computador el lienzo va siempre a la resolución de la pantalla (hasta un tope), en las tres vistas: el HUD
@@ -183,6 +183,10 @@ export function ajustar(soloCuenta: boolean = false) {
       if (vista === 2) nivel(Math.max(T1 + 1, Math.round(ke * zq)));
     } else { ZM = zq; RES = 2 / zq; if (W * H * RES * RES > TOPE) RES = Math.sqrt(TOPE / (W * H)); }
   }
+  // (23 dic 2026, el iPad) el lienzo quedaba en un punto por cada tres o cuatro de la pantalla: el HUD pintado y las letras salían a
+  // cuadritos. Ahora cada punto del mundo mide uno más del lienzo mientras entre en el tope (el mundo sigue a puntos enteros y el
+  // navegador lleva el lienzo a la pantalla suavizado). `__ipadLienzoViejo` lo de antes
+  if (entero && tactilL && Math.min(ww, wh) >= 600 && !(window as unknown as { __ipadLienzoViejo?: boolean }).__ipadLienzoViejo) for (;;) { const T = ZM * RES, n = Math.round(T) + 1; if (Math.abs(T - Math.round(T)) > 0.01 || n / ZM >= ke || W * H * (n / ZM) * (n / ZM) > 2.4e6) break; RES = n / ZM; fino = true; }
   // PC con pantalla grande (1080 o más puntos de alto): el lienzo va a la resolución exacta de la pantalla y el mundo se
   // dibuja a 1, 2 o 3 puntos de pantalla por punto (Lejos, Cerca, Muy cerca). Lejos es como se ve en el Artifact: nítido y
   // con más mundo. Antes era 2 como mínimo: a 1920 × 1080 el mundo salía duplicado y con Windows al 125 %, borroso. La
@@ -205,7 +209,7 @@ export function ajustar(soloCuenta: boolean = false) {
   lienzo.width = Math.round(W * RES); lienzo.height = Math.round(H * RES);
   lienzo.style.width = `${entero ? (W * ke) / dpr : Math.floor(W * ESCALA)}px`;
   lienzo.style.height = `${entero ? (H * ke) / dpr : Math.floor(H * ESCALA)}px`;
-  lienzo.style.imageRendering = entero || Math.abs(ESCALA - Math.round(ESCALA)) < 0.01 ? 'pixelated' : 'auto';
+  lienzo.style.imageRendering = (entero && !fino) || Math.abs(ESCALA - Math.round(ESCALA)) < 0.01 ? 'pixelated' : 'auto';
   ctx.imageSmoothingEnabled = false;
   ctx.setTransform(RES, 0, 0, RES, 0, 0);
 }

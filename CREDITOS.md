@@ -15,3 +15,8 @@ Cada sonido del juego se arma por capas (`juego/hornear/sonido/fabrica.py`, `jef
 
 - Paquetes: RPG Sound Pack (artisticdude), 80 CC0 creature SFX, 100 CC0 metal and wood SFX, Breaking and falling SFX, Water splash and slime SFX, 100 CC0 SFX y 100 CC0 SFX 2, 80 CC0 RPG SFX y SFX loops (rubberduck), RPG sounds (Kenney, https://kenney.nl), Hits and punches y Wet squish slurp impacts (independent.nu), Sword y Sword clash (StarNinjas), Footsteps y Different steps.
 - Sueltos: 20-rustles-dry-leaves, 4-atmospheric-ghostly-loops, amb-rain-loop-1, battle-at-sea, beach-ocean-waves, birdcricketfrog-and-mosquito-sounds, catching-fire, cave-in, crickets-ambient-noise-loopable, crow, crow-caw, crows-singing, dog-snarl-grunt-grumble, dripping-water-loop, explosions-4, female-high-pitched-scream-sfx, fire-crackling, fire-staff-sound-effects, fireplace-sound-loop, footsteps-0, ghost-breath, ghost-monster-voice-moaning-growling, horror-hit-soundpack-1, loopable-dungeon-ambience, monster-sfx, rain-long-thunder, rain-loopable, solo-seagull-sound-effects, storm-arwen-2022, swamp-environment-audio, swish-bamboo-stick-weapon-swhoshes, swishes-sound-pack, tree-creaking, underwater-or-space-engine-rumble, wind, wind1, wolf-monster-sound, zombie-noises-and-moans, zombie-skeleton-monster-voice-effects.
+
+## Letra
+
+**Alegreya**, de Juan Pablo del Peral para Huerta Tipográfica, SIL Open Font License 1.1 (https://openfontlicense.org): la letra de libro del HUD, los diálogos y las fichas. El juego lleva solo los signos que usa.
+https://github.com/huertatipografica/Alegreya

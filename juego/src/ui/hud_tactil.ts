@@ -25,7 +25,7 @@ import type { Habilidad } from '../datos/clases';
 import { cant, nivelHab, tiposCinturon, xpPara } from '../juego/heroe';
 import { aPant, aMundo } from '../render/escena';
 import { Sonido } from '../audio/sonido';
-import { pasoPelea, kPelea, kJefe, filaAbierta, abrirFila, esTelefono, movilViejo } from './movil_pelea';
+import { pasoPelea, kPelea, kJefe, filaAbierta, abrirFila, esTelefono, movilViejo, recogeAca } from './movil_pelea';
 
 /** Puntos de pantalla a píxeles del lienzo. */
 const L = (pt: number) => pt / Math.max(0.1, ESCALA);
@@ -273,8 +273,8 @@ function minimapa(P: ReturnType<typeof disposicion>, esquina: boolean, pelea: bo
 /** La fila de arriba recogida en pelea (teléfono): un solo botón que la abre unos segundos; con un jefe despierto ni el minimapa. */
 function filaRecogida(j: Juego, P: ReturnType<typeof disposicion>, jefe: boolean, t: number) {
   const d = j.heroe.d;
-  if (jefe) { miniRect = null; delete hud.mini; } else minimapa(P, true, true);
-  const x = jefe ? W - P.m.r - P.B : W - P.m.r - P.R * 2 - P.gap * 2 - P.B, r: Rect = [x, P.m.t, P.B, P.B];
+  if (jefe && esTelefono()) { miniRect = null; delete hud.mini; } else minimapa(P, true, true);
+  const x = jefe || !esTelefono() ? W - P.m.r - P.B : W - P.m.r - P.R * 2 - P.gap * 2 - P.B, r: Rect = [x, P.m.t, P.B, P.B];
   boton('filaBtn', r, () => {
     // tres puntos de latón y una flechita que dice «se abre hacia acá»
     const cx = Math.round(r[0] + r[2] / 2), cy = Math.round(r[1] + r[3] / 2), q = Math.max(2, Math.round(L(3.5))), sp = Math.round(L(8));
@@ -518,7 +518,7 @@ export function rectJefeTactil(w: number, h: number): Rect {
   const P = disposicion();
   // (el teléfono en pelea: con el jefe despierto la fila de arriba se recoge y el dintel va ancho y centrado, con el nombre entero; antes
   //  iba apretado entre el botón de armas y el de personaje y se leía «jaldur, el Rey de Escarcha»)
-  if (kJefe() > 0.5 && !movilViejo() && esTelefono()) { const lado = P.m.l + P.B + P.gap, ancho = Math.min(w, W - 2 * lado); return [W / 2 - ancho / 2, P.m.t, ancho, h * (ancho / w)]; }
+  if (kJefe() > 0.5 && recogeAca()) { const lado = P.m.l + P.B + P.gap, ancho = Math.min(w, W - 2 * lado); return [W / 2 - ancho / 2, P.m.t, ancho, h * (ancho / w)]; }
   const izq = P.orbes[0] + P.orbes[2] + L(10), der = P.botones[0] - L(10);
   const ancho = Math.min(w, der - izq), x = Math.max(izq, Math.min(W / 2 - ancho / 2, der - ancho));
   return [x, P.m.t, ancho, h * (ancho / w)];

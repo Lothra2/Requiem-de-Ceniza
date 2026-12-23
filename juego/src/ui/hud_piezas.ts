@@ -9,7 +9,7 @@ import { anchoGotico } from './letra_gotica';
 const G = window as any, RAIZ = './mov/extra/hud/', cl = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 interface Pz { x: number; y: number; w: number; h: number; ancla?: [number, number]; r?: number; vano?: [number, number, number, number]; ojos?: [number, number][] }
 /** (con llave hasta que estén el PC, el iPad y el teléfono: `__hudPintado` lo prende para las pruebas) */
-const HECHO = false;
+const HECHO = true;
 let im: HTMLImageElement | null = null, medio: HTMLCanvasElement | null = null, M: Record<string, Pz> | null = null, pidio = false, falla = false;
 /** Pide las piezas (al arrancar el juego: 320 KB). */
 export function pedirHudPintado() {
@@ -74,7 +74,8 @@ export function marcoMinimapa(x: number, y: number, w: number, h: number, nombre
 /** Detrás de un texto suelto: una penumbra ovalada que se va sola en vez de una caja negra (puntos lógicos). */
 export function penumbra(x: number, y: number, w: number, h: number, a = 0.72) { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.6, `rgba(0,0,0,${a * 0.72})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.save(); ctx.translate(x + w * 0.42, y + h / 2); ctx.scale(w * 0.66 + h * 0.3, h * 0.92); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore(); }
 /** Un renglón de leer con su canto oscuro. */
-function leer(s: string, x: number, y: number, tam: number, color: string, max: number) { ctx.save(); ctx.font = `${tam}px Alegreya, Georgia, serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round'; ctx.lineWidth = tam * 0.2; ctx.strokeStyle = 'rgba(0,0,0,.72)'; ctx.strokeText(s, x, y, max); ctx.fillStyle = color; ctx.fillText(s, x, y, max); ctx.restore(); }
+function leer(s: string, x: number, y: number, tam: number, color: string, max: number) { ctx.save(); ctx.font = `${tam}px Alegreya, Georgia, serif`;
+  { const w = ctx.measureText(s).width; if (w > max) { const c = s.split(' · ')[0]; if (c !== s && ctx.measureText(c).width <= max && w > max * 1.12) s = c; else { tam = Math.max(tam * 0.8, tam * max / w); ctx.font = `${tam}px Alegreya, Georgia, serif`; } } } ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round'; ctx.lineWidth = tam * 0.2; ctx.strokeStyle = 'rgba(0,0,0,.72)'; ctx.strokeText(s, x, y, max); ctx.fillStyle = color; ctx.fillText(s, x, y, max); ctx.restore(); }
 /** Un subtítulo: los renglones con su base en `yb`, centrados, y arriba quién habla (puntos lógicos). */
 export function subtitulo(quien: string, ls: string[], cx: number, yb: number, tam: number, color: string, a: number) {
   if (a <= 0.01 || !ls.length) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `italic ${tam}px Alegreya, Georgia, serif`; const lh = tam * 1.28, w = Math.max(...ls.map((l) => ctx.measureText(l).width)), h = ls.length * lh + (quien ? tam * 1.5 : 0); { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(0,0,0,.74)'); g.addColorStop(0.58, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.save(); ctx.translate(cx, yb - h * 0.46); ctx.scale(w * 0.72 + tam * 2, h * 0.86 + tam * 0.6); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore(); }

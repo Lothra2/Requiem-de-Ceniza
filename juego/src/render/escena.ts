@@ -1219,11 +1219,21 @@ function gotaAire(p: Juego['particulas'][number], x: number, y: number, pal: num
   ctx.fillStyle = C[0]; for (let i = n; i >= 1; i--) ctx.fillRect(X - Math.round((vx / v) * i), Y - Math.round((vy / v) * i), i > n * 0.55 ? 1 : g, 1);
   ctx.fillStyle = C[1]; ctx.fillRect(X, Y, g, g); if (g > 1) { ctx.fillStyle = C[2]; ctx.fillRect(X, Y, 1, 1); }
 }
+const bocanadas = new Map<string, HTMLCanvasElement>();
+/** Una bocanada de humo a la grilla del mundo (23 dic 2026: eran círculos planos y transparentes que de cerca se leían como cuadrados grises): borde deshecho por el ruido, más clara arriba a la izquierda y a escalones tramados, como el resto del pixel art. `__humoViejo` lo de antes. */
+function bocanada(color: string, r: number, v: number): HTMLCanvasElement {
+  const q = `${color}|${r}|${v}`, ya = bocanadas.get(q); if (ya) return ya; const n = r * 2 + 1, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d')!, im = g.createImageData(n, n), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  g.fillStyle = color; g.fillRect(0, 0, 1, 1); const [R0, G0, B0] = g.getImageData(0, 0, 1, 1).data; const h = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + v * 53.3 + 7) * 43758.5453; return s - Math.floor(s); }, ru = (x: number, y: number) => { const a = Math.floor(x), b = Math.floor(y), p = x - a, w = y - b, u = p * p * (3 - 2 * p), t = w * w * (3 - 2 * w); return (h(a, b) * (1 - u) + h(a + 1, b) * u) * (1 - t) + (h(a, b + 1) * (1 - u) + h(a + 1, b + 1) * u) * t; };
+  const e = 3.4 / r; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = (x - r) / r, dy = (y - r) / r, d = Math.hypot(dx, dy), f = ru(x * e + 11, y * e + 5) * 0.62 + ru(x * e * 2.3, y * e * 2.3 + 9) * 0.38, a = Math.max(0, Math.min(1, (1 - d) * 1.7 - 0.95 + f * 1.15)), niv = Math.floor(a * 5 + (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / 5; if (niv <= 0) continue;
+    const L = 0.82 + 0.34 * Math.max(-1, Math.min(1, -(dx + dy) * 0.55 + (f - 0.5) * 1.3)), i = (y * n + x) * 4; im.data[i] = R0 * L; im.data[i + 1] = G0 * L; im.data[i + 2] = B0 * L; im.data[i + 3] = niv * 150; } g.putImageData(im, 0, 0);
+  if (bocanadas.size > 400) bocanadas.clear(); bocanadas.set(q, c); return c;
+}
 function pintaParticula(p: Juego['particulas'][number]) {
   const [px, py] = aPant(p.x, p.y);
   const k = 1 - p.t / p.dur;
   // (la sangre en el aire, 23 dic 2026: una gota con su cola hacia donde viene, que no se desvanece: cae y mancha el piso)
   if (p.tipo === 'sangre' && sangreViva()) { const pal = ((p as any).pal ??= palDe(p.color)) as number; if (pal >= 0) { if (p.z <= 0) { if (!(p as any).cayo) { (p as any).cayo = true; gotaPiso(p.x, p.y, pal); } return; } gotaAire(p, px, py - p.z, pal); return; } }
+  if (p.tipo === 'humo' && !(window as any).__humoViejo) { const r = Math.max(3, Math.round(p.tam * (1.2 + 1.15 * Math.sqrt(1 - k)))), b = bocanada(p.color, r, (p as any).v3 ??= Math.floor(Math.random() * 4)); ctx.globalAlpha = Math.min(1, p.t / 0.08) * Math.pow(Math.max(0, k), 0.8) * 0.8; ctx.drawImage(b, Math.round(px - r), Math.round(py - p.z - r)); return; }
   ctx.globalAlpha = Math.max(0, p.tipo === 'humo' ? k * 0.35 : k);
   ctx.fillStyle = p.color;
   if (p.tipo === 'humo') { ctx.beginPath(); ctx.arc(px, py - p.z, p.tam * (2 - k), 0, Math.PI * 2); ctx.fill(); }
@@ -1792,7 +1802,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   let tapa = 1, tapaDx = -1;
   if (e.tipo === 'monstruo' && !e.muerto && !(e as any).dueno && heroeDibujo && e.x + e.y > heroeDibujo.x + heroeDibujo.y) {
     const [hx, hy] = aPant(heroeDibujo.x, heroeDibujo.y), dx = Math.abs(px - hx);
-    if (dx < 34 && py - hy < 62 && py - hy > -6) { tapa = alfaTapa(dx); tapaDx = dx; }
+    // (23 dic 2026: el jefe y los cuerpos grandes no se vuelven fantasmas; el héroe asoma por su silueta. `__jefeFantasmaViejo` lo de antes)
+    if (dx < 34 && py - hy < 62 && py - hy > -6) { tapa = alfaTapa(dx); tapaDx = dx; if (q.ay * (esc ?? 1) > 108 && !(window as any).__jefeFantasmaViejo) tapa = 1; }
   }
   // el canto del cuerpo con una mejora puesta: la silueta de su color corrida un punto a cada lado, detrás del cuerpo
   if (e.tipo === 'heroe' && !e.muerto) { const rim = rimHeroe(j); if (rim && rim[1] > 0.03) { const sl = siluetaCuadro(q, `rgb(${rim[0][0]},${rim[0][1]},${rim[0][2]})`);

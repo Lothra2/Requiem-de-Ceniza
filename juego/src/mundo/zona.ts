@@ -7,7 +7,7 @@ import './actos67';
 import { REGISTRO, huellaDe, generarPaisaje, type ObjetoDef, type Tema, type AmbienteId } from '../../../src/engine/gotico/index';
 import { ATRIO_CATEDRAL } from '../../../src/engine/gotico/catalogo/atrio_oria';
 import { monumentoDe, PIEZA_MONUMENTO } from './monumentos';
-import { ESQUINAS_MURO } from '../../../src/engine/gotico/catalogo/muros';
+import { ESQUINAS_MURO, PILARES } from '../../../src/engine/gotico/catalogo/muros';
 import { FAM_SENDERO } from '../../../src/engine/gotico/catalogo/senderos';
 import { juncosDeTramo } from '../../../src/engine/gotico/agua';
 import { pisosParamo, estadoEn } from '../../../src/engine/gotico/suelo_paramo';
@@ -2567,6 +2567,7 @@ export function generarZona(def: DefZona, semilla: number): Zona {
   // (con un monumento, lo suelto de su atrio y su avenida se pone al final: el ruedo del jefe se vuelve a asegurar)
   if (!def.ancla && monumentoDe(def.id)) asentarJefe(z);
   fueraDelAgua(z);
+  pilaresMuro(z);
   return z;
 }
 /**
@@ -3258,6 +3259,42 @@ function esquinasMuro(z: Zona) {
     if (z.objetos.some((o, i) => i < n && o.tag && Math.abs(o.cx - c - g) <= (o.hw - 1) / 2 + 0.5 && Math.abs(o.cy - f - g) <= (o.hh - 1) / 2 + 0.5)) continue;
     z.objetos.push({ id: 'muro_esquina', v: familia(ox), cx: c + g, cy: f + g, hw: 1, hh: 1, bloquea: false });
   }
+}
+
+/**
+ * Pilares en las esquinas de verdad (23 dic 2026, Rick: "mosca con las esquinas de los escenarios, si pones esquinas que sean reales"). Donde un muro sale hacia
+ * la cámara en V y donde arranca o termina contra la nada va un pilar de su misma piedra (`muro_pilar`, muros.ts): antes la punta quedaba cortada a cuchillo.
+ * Va al final de todo, sin azar (el dado sale del sitio) y sin tocar `bloq`: se apoya en la celda del muro. `capa` dice cómo se pinta: 'pilar' entero, 'pilar_x' y
+ * 'pilar_y' la punta de atrás de un muro en x o en y (escena.ts lo parte para que el muro siga saliendo de él). `__sinPilares` lo apaga.
+ */
+const CON_PILAR = new Set(PILARES);
+function pilaresMuro(z: Zona) {
+  if ((globalThis as any).__sinPilares || z.tipo === 'pueblo') return;
+  const familia = (o: ObjZ) => (o.id === 'muro_obra' ? 'obra_' + o.v.split('_')[0] : o.id), dado = (x: number, y: number, k: number) => { let h = (x * 374761393 + y * 668265263 + k * 1442695040 + z.semilla * 97) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  type M = { o: ObjZ; x: number; y: number; f: string }; const X = new Map<string, M>(), Y = new Map<string, M>(), otros = new Set<string>();
+  for (const o of z.objetos) {
+    if (!o.bloquea || !/muro|muralla|nichos|loculos|osario|almena|pared/.test(o.id)) continue; const x = Math.round(o.cx - (o.hw - 1) / 2), y = Math.round(o.cy - (o.hh - 1) / 2), f = familia(o);
+    if (o.hw >= 4 && o.hh <= 2) X.set(x + ',' + y, { o, x, y, f }); else if (o.hh >= 4 && o.hw <= 2) Y.set(x + ',' + y, { o, x, y, f }); for (let b = 0; b < o.hh; b++) for (let a = 0; a < o.hw; a++) otros.add((x + a) + ',' + (y + b));
+  }
+  const esq = new Map<string, ObjZ>(); for (const o of z.objetos) if (o.id === 'muro_esquina') esq.set(o.cx + ',' + o.cy, o);
+  const usados = z.objetos.filter((o) => o.tag || o.capa === 'escondido'), hay = (x: number, y: number, r: number) => usados.some((o) => Math.abs(o.cx - x) <= (o.hw - 1) / 2 + r && Math.abs(o.cy - y) <= (o.hh - 1) / 2 + r), puestos = new Set<string>(), pon: ObjZ[] = [];
+  const poner = (f: string, cx: number, cy: number, capa: string) => {
+    const k = cx + ',' + cy; if (!CON_PILAR.has(f) || puestos.has(k) || hay(cx, cy, 1)) return; puestos.add(k); const d = dado(cx, cy, 1); pon.push({ id: 'muro_pilar', v: f + (d < 0.24 ? '_roto' : d < 0.42 ? '_remate' : ''), cx, cy, hw: 1, hh: 1, bloquea: false, capa });
+  };
+  // la V que sale hacia la cámara: encima de la esquina a inglete
+  for (const e of esq.values()) poner(e.v, e.cx, e.cy, 'pilar');
+  const muro = (x: number, y: number) => otros.has(x + ',' + y);
+  for (const m of X.values()) { // un muro en x: la punta de atrás (izquierda) y la de adelante (derecha)
+    const { o, x, y, f } = m, n = o.hw, eje = Math.round(o.cy); let izq = false, der = false; for (let b = 0; b < o.hh; b++) { if (muro(x - 1, y + b)) izq = true; if (muro(x + n, y + b)) der = true; }
+    if (!izq && !Y.has(x + ',' + y) && !muro(x, y - 1) && !muro(x, y + o.hh)) poner(f, x, eje, 'pilar_x');
+    if (!der && !esq.has((x + n) + ',' + eje) && !esq.has((x + n + 1) + ',' + (eje))) poner(f, x + n - 1, eje, 'pilar');
+  }
+  for (const m of Y.values()) {
+    const { o, x, y, f } = m, n = o.hh, eje = Math.round(o.cx); let arr = false, aba = false; for (let a = 0; a < o.hw; a++) { if (muro(x + a, y - 1)) arr = true; if (muro(x + a, y + n)) aba = true; }
+    if (!arr && !X.has(x + ',' + y) && !muro(x - 1, y) && !muro(x + o.hw, y)) poner(f, eje, y, 'pilar_y');
+    if (!aba && !esq.has(eje + ',' + (y + n)) && !esq.has(eje + ',' + (y + n + 1))) poner(f, eje, y + n - 1, 'pilar');
+  }
+  z.objetos.push(...pon);
 }
 
 /**

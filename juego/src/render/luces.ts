@@ -1,6 +1,7 @@
 import { lienzoTrabajo } from '../motor/lienzos';
 // Luces del mundo: cada fuego, proyectil, hechizo y la antorcha del héroe es una luz con color.
 // Sirve para tres cosas: sombras proyectadas de los personajes, reflejo de color en sus cuerpos y destellos.
+import { esMuro } from './suelo_datos';
 import { ahorroDe } from '../nucleo/calidad';
 import { W, H } from '../nucleo/lienzo';
 import { rumboSalida, COLOR_RUMBO } from '../mundo/rumbos';
@@ -152,17 +153,19 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     if (/rio_lava/.test(o.id) && (Math.floor(o.cx / 5) + Math.floor(o.cy / 5)) % 2) continue;
     const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5);
     if (!dentro(px, py, 320) || tapada(o, px, py)) continue;
+    // (la luz que trae un muro: su ventana, su nicho o su boca de horno alumbra desde la cara, no desde adentro de la piedra)
+    const hwL = o.hw ?? 1, hhL = o.hh ?? 1, deMuro = hwL !== hhL && esMuro(o.id), sx0 = deMuro && hhL > hwL ? hwL / 2 + 0.45 : 0, sy0 = deMuro && hwL > hhL ? hhL / 2 + 0.45 : 0;
     // fuego de Doom vivo: la luz late con la llama de verdad (y sus sombras tiemblan con ella)
     const vs = vivosDe(o);
     if (vs) {
-      vs.forEach((v, i) => { const lz = v.s.luz; L.push({ x: px + lz.dx, y: py, h: lz.altura, r: lz.radio, c: v.luz, k: lz.intensidad * pulsoLuz(v.f, lz.mueve).k * kZona, id: `o${o.cx},${o.cy}${i ? ',' + i : ''}`, sinSombra: !lz.sombra, ...(kZona >= 0.99 ? { fija: [o.cx + 0.5 + lz.dx / 32, o.cy + 0.5 - lz.dx / 32], rb: lz.radio } : {}) } as Luz); });
+      vs.forEach((v, i) => { const lz = v.s.luz; L.push({ x: px + lz.dx, y: py, h: lz.altura, r: lz.radio, c: v.luz, k: lz.intensidad * pulsoLuz(v.f, lz.mueve).k * kZona, id: `o${o.cx},${o.cy}${i ? ',' + i : ''}`, sinSombra: !lz.sombra, ...(kZona >= 0.99 ? { fija: [o.cx + 0.5 + sx0 + (sy0 ? lz.dx / 16 : lz.dx / 32), o.cy + 0.5 + sy0 - (sx0 ? lz.dx / 16 : lz.dx / 32)], rb: lz.radio } : {}) } as Luz); });
       continue;
     }
     const lc: any = meta.luz[1];
     const c: [number, number, number] = Array.isArray(lc) ? [lc[0], lc[1], lc[2]] : String(lc).includes(',') ? (String(lc).split(',').map(Number) as any) : [255, 150, 60];
     const r = Math.min(260, meta.luz[0] * 1.3) * (0.93 + Math.sin(t * 9 + o.cx) * 0.04 + R() * 0.03);
     const ka = (o as any).alfaCine ?? 1; if (ka <= 0.01) continue;
-    L.push({ x: px, y: py, h: Math.max(20, meta.luz[2] * 1.2), r, c, k: 0.9 * kZona * ka, id: `o${o.cx},${o.cy}${o.id}`, fija: [o.cx + 0.5, o.cy + 0.5], rb: Math.min(260, meta.luz[0] * 1.3) });
+    L.push({ x: px, y: py, h: Math.max(20, meta.luz[2] * 1.2), r, c, k: 0.9 * kZona * ka, id: `o${o.cx},${o.cy}${o.id}`, fija: [o.cx + 0.5 + sx0, o.cy + 0.5 + sy0], rb: Math.min(260, meta.luz[0] * 1.3) });
   }
   // (entrega 6) la losa de púas: su barrido de luz fría (puas.ts), para que se vea venir también en lo oscuro
   if (!(window as any).__puasMudas && !(window as any).__puasViejas) for (const o of trampasPuas(z)) {

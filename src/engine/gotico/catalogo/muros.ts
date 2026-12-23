@@ -162,3 +162,69 @@ registrar({
     return [...px, ...py];
   },
 });
+
+// ------------------------------------------------------------------ pilares
+// (23 dic 2026, Rick: "mosca con las esquinas de los escenarios, si pones esquinas que sean reales") Un muro que arranca o termina contra la nada quedaba
+// cortado a cuchillo, y la V a inglete era un canto pelado. En una obra de verdad ahí va un pilar: sillares a soga y tizón (el largo de un lado es el corto
+// del otro), zócalo en dos gradas, collarino, capitel volado y su remate. Se arma solo con la piedra, el alto y el grueso de cada familia de muro, así que es de
+// ese muro. Tres por familia: entero, con remate y roto. Va encima del final del muro (su celda ya es del muro) sin ocupar piso (`pilaresMuro` en zona.ts).
+/** Sin pilar: la roca viva, la toba, el hielo, la carne y la almena baja. */
+const SIN_PILAR = /^(hie_muro|cue_muro|roca_muro|min_pared_veta|inf_muro_carne|cat2_pared_toba|for2_almena)$/;
+export const PILARES = Object.keys(ESQUINAS_MURO).filter((k) => !SIN_PILAR.test(k));
+/** Lo que remata y ensucia el pilar según la tierra de su muro. */
+const TIERRA: [RegExp, Estilo][] = [[/desierto|^tum_|^a2_/, 'desierto'], [/selva|^tem_|^a3_/, 'selva'], [/nieve|^a4_/, 'nieve'], [/infierno|^a5_/, 'infierno'], [/ahogada|^a6_/, 'ahogada'], [/celestial|^a7_/, 'celestial'], [/paramo|claustro/, 'paramo']];
+/** Alto, grueso y piedra de un muro, medidos en sus propias piezas. */
+function medirMuro(ps: Pieza[]): { alto: number; grueso: number; mat: string } {
+  const vol = new Map<string, number>(), cs: { z: number; g: number; v: number }[] = [];
+  for (const p of ps) { if (p.resta || p.k !== 'conv') continue; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of p.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); z0 = Math.min(z0, q[2]); z1 = Math.max(z1, q[2]); } if (x1 - x0 > 200) continue; const v = (x1 - x0) * (y1 - y0) * (z1 - z0); vol.set(p.mat, (vol.get(p.mat) ?? 0) + v); if (x1 - x0 > 6) cs.push({ z: z1, g: Math.max(Math.abs(y0), Math.abs(y1)) * 2, v }); }
+  const mat = [...vol].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'bor_cementerio', alto = Math.max(...cs.map((c) => c.z)), tot = cs.reduce((s, c) => s + c.v, 0); let ac = 0, grueso = 16; for (const c of cs.sort((a, b) => a.g - b.g)) { ac += c.v; grueso = c.g; if (ac > tot * 0.72) break; }
+  return { alto, grueso: Math.max(12, Math.min(20, grueso)), mat };
+}
+registrar({
+  id: 'muro_pilar', nombre: ['Pilar de esquina', 'Corner pier'], tema: 'comun', variantes: PILARES.flatMap((k) => [k, k + '_remate', k + '_roto']), huella: [1, 1], bloquea: false,
+  armar: (v, _f, a) => {
+    const clase = /_(remate|roto)$/.exec(v)?.[1] ?? 'entero', fam = v.replace(/_(remate|roto)$/, ''), [id, vx] = ESQUINAS_MURO[fam] ?? ESQUINAS_MURO.obra_cementerio, d = REGISTRO.find((x) => x.id === id); if (!d) return [];
+    let n = 0; for (const c of v) n += c.charCodeAt(0); for (let i = n % 31; i > 0; i--) a.r();
+    const { alto, grueso, mat } = medirMuro(piezasDe(d.armar(vx, 0, a))), e = TIERRA.find(([re]) => re.test(fam))?.[1] ?? 'cementerio', S = grueso + 7, roto = clase === 'roto', H1 = roto ? alto * (0.50 + a.r() * 0.18) : alto + 4, ps: Pieza[] = [], sg = Math.max(9, Math.min(14, alto / 8));
+    // el zócalo: dos gradas y el bocel
+    ps.push(a.caja(0, 0, 0, S + 7, S + 7, 6, { mat, tono: -0.12 }), a.caja(0, 0, 6, S + 3.6, S + 3.6, 5, { mat, tono: -0.03 }), a.caja(0, 0, 11, S + 1.2, S + 1.2, 2, { mat, tono: 0.08 }));
+    // el fuste a soga y tizón, hilada por hilada, con el alma oscura en las juntas
+    ps.push(a.caja(0, 0, 10, S - 1.6, S - 1.6, H1 - 12, { mat, tono: -0.30 }));
+    for (let f = 0, z = 13; z < H1 - 2; f++, z += sg) {
+      const h = Math.min(sg, H1 - z) - 0.9, l = S * 0.62, c = S - l, t = () => (a.r() - 0.5) * 0.20, m = () => (a.r() < 0.16 ? 0.9 : 0); if (h < 3) break;
+      // (la cara que mira a +x y la que mira a +y se ven: el sillar largo de una hilada en una cara es el corto de la otra)
+      if (f % 2) ps.push(a.caja(S / 2 - l / 2, 0, z, l - 0.8, S - m(), h, { mat, tono: t() }), a.caja(-S / 2 + c / 2, 0, z, c - 0.8, S - m(), h, { mat, tono: t() }));
+      else ps.push(a.caja(0, S / 2 - l / 2, z, S - m(), l - 0.8, h, { mat, tono: t() }), a.caja(0, -S / 2 + c / 2, z, S - m(), c - 0.8, h, { mat, tono: t() }));
+    }
+    if (roto) {
+      // la rotura: sillares sueltos en escalera arriba y dos o tres caídos al pie
+      for (let i = 0; i < 4; i++) ps.push(a.caja((i % 2 ? 1 : -1) * S * 0.22, (i < 2 ? -1 : 1) * S * 0.22, H1 - 2, S * 0.5, S * 0.48, 3 + a.r() * sg * (i === 0 ? 1.7 : 0.9), { mat, giro: (a.r() - 0.5) * 12, tono: (a.r() - 0.5) * 0.2 }));
+      for (let i = 0; i < 3; i++) { const an = -0.4 + a.r() * 2.3, q = S * 0.75 + a.r() * 5; ps.push(a.caja(Math.cos(an) * q, Math.sin(an) * q, 0, 6 + a.r() * 5, 5 + a.r() * 4, 4 + a.r() * 3, { mat, giro: a.r() * 90, tono: (a.r() - 0.5) * 0.2 })); }
+    } else {
+      // collarino, capitel volado y la tapa en declive
+      ps.push(a.caja(0, 0, H1 - 9, S + 1.4, S + 1.4, 2.4, { mat, tono: 0.10 }), a.caja(0, 0, H1 - 1, S + 3, S + 3, 3, { mat, tono: 0.02 }), a.caja(0, 0, H1 + 2, S + 7, S + 7, 4.4, { mat, tono: 0.11 }), a.caja(0, 0, H1 + 6.4, S + 4, S + 4, 2, { mat, tono: -0.05 }));
+      const q = (S + 3) / 2, z = H1 + 8.4; ps.push(a.poliedro([[-q, -q, z], [q, -q, z], [q, q, z], [-q, q, z], [-3.4, -3.4, z + 6], [3.4, -3.4, z + 6], [3.4, 3.4, z + 6], [-3.4, 3.4, z + 6]], { mat, tono: 0.05 }));
+      if (clase === 'remate') {
+        const zt = z + 6;
+        if (e === 'desierto') ps.push(a.poliedro([[-4.6, -4.6, zt], [4.6, -4.6, zt], [4.6, 4.6, zt], [-4.6, 4.6, zt], [0, 0, zt + 13]], { mat: 'bor_oro', tono: -0.08 }));
+        else if (e === 'celestial') ps.push(a.cilindro(0, 0, zt, 2.2, 3, { mat: 'bor_oro' }), a.esfera(0, 0, zt + 7, 5, { mat: 'bor_oro' }));
+        else if (e === 'infierno') for (const [x, y, h] of [[0, 0, 17], [4.4, 1, 10], [-3.4, 3.4, 9], [0.6, -4.2, 8]]) ps.push(a.palo([x, y, zt - 2], [x * 1.6, y * 1.6, zt + h], 1.9, { r1: 0.25, mat: 'bor_infierno', tono: -0.15 }));
+        else if (e === 'nieve') ps.push(a.elipsoide(0, 0, zt, S * 0.56, S * 0.56, 4.6, { mat: 'bor_nieve' }), ...[0, 1, 2, 3, 4].map((i) => { const t = (i / 5 - 0.4) * S; return i % 2 ? a.palo([S / 2 + 2.6, t, H1 + 2], [S / 2 + 2.6, t, H1 - 5 - a.r() * 7], 1.3, { r1: 0.2, mat: 'bor_nieve' }) : a.palo([t, S / 2 + 2.6, H1 + 2], [t, S / 2 + 2.6, H1 - 5 - a.r() * 7], 1.3, { r1: 0.2, mat: 'bor_nieve' }); }));
+        else if (e === 'selva') ps.push(a.caja(0, 0, zt - 1, 9, 9, 9, { mat, tono: 0.02 }), a.caja(4.6, 0, zt + 3.6, 1, 6, 1.6, { mat, tono: -0.4 }), a.caja(0, 4.6, zt + 3.6, 6, 1, 1.6, { mat, tono: -0.4 }), a.caja(0, 0, zt + 8, 11, 11, 2.4, { mat, tono: 0.08 }));
+        else { // el pináculo: la aguja con sus cuatro hojas y la bola
+          ps.push(a.caja(0, 0, zt - 1, 7, 7, 4, { mat, tono: -0.02 }), a.poliedro([[-3, -3, zt + 3], [3, -3, zt + 3], [3, 3, zt + 3], [-3, 3, zt + 3], [0, 0, zt + 17]], { mat, tono: 0.05 }), a.esfera(0, 0, zt + 17, 1.9, { mat, tono: 0.12 }));
+          for (const [x, y] of [[3, 3], [-3, 3], [3, -3], [-3, -3]]) ps.push(a.elipsoide(x, y, zt + 7, 1.5, 1.5, 1.9, { mat, tono: 0.08 }));
+        }
+      }
+    }
+    // lo de su tierra: musgo y hiedra, percebes, la veta de brasa, la banda pintada, el filete de oro
+    const top = roto ? H1 : H1 + 6;
+    if (e === 'paramo' || e === 'cementerio' || e === 'selva') for (let i = 0; i < (e === 'cementerio' ? 2 : 4); i++) ps.push(a.elipsoide((a.r() - 0.5) * S, (a.r() - 0.5) * S, top + (roto ? 2 : 0.5), 4 + a.r() * 3, 3 + a.r() * 2, 1.4, { mat: 'bor_musgo', giro: a.r() * 180 }));
+    if (e === 'ahogada') for (let i = 0; i < 9; i++) { const enX = a.r() < 0.5, t = (a.r() - 0.5) * S, z = 12 + a.r() * 30; ps.push(a.elipsoide(enX ? S / 2 + 0.6 : t, enX ? t : S / 2 + 0.6, z, 1.6, 1.6, 1.6, { mat: 'bor_percebe' })); }
+    if (e === 'infierno') for (let i = 0; i < 2; i++) { const t = (a.r() - 0.5) * S * 0.6, z = 16 + a.r() * Math.max(6, H1 - 50); ps.push(i ? a.caja(S / 2, t, z, 1, 1.4, 14, { mat: 'dec_brasa', incl: 12, inclEje: 'x' }) : a.caja(t, S / 2, z, 1.4, 1, 14, { mat: 'dec_brasa', incl: 14, inclEje: 'y' })); }
+    if (e === 'celestial' && !roto) ps.push(a.caja(0, 0, H1 * 0.55, S + 1, S + 1, 1.8, { mat: 'bor_oro' }));
+    if (e === 'desierto' && !roto) ps.push(a.caja(0, 0, H1 - 17, S + 0.9, S + 0.9, 5, { mat, tono: -0.24 }), a.caja(0, 0, H1 - 11.4, S + 1.1, S + 1.1, 1, { mat: 'bor_oro', tono: -0.1 }));
+    ps.push(a.caja(0, 0, -80, 900, 900, 80, { mat: 'roca', resta: true }));
+    return ps;
+  },
+});

@@ -31,7 +31,8 @@ if __name__ == '__main__':
     P = defaultdict(list)
     for O in (M['o'], X.get('o', {})):
         for k, v in O.items():
-            if v.get('b') and v['hu'][0] * v['hu'][1] <= 400: P[v['f'][0][0]].append((k, v['f'][0], v['hu']))
+            if (v.get('b') or k.split('|')[0] in ('muro_esquina', 'muro_pilar')) and v['hu'][0] * v['hu'][1] <= 400: # (la esquina a inglete y el pilar no bloquean, pero son muro)
+                P[v['f'][0][0]].append((k, v['f'][0], v['hu']))
     r = {}
     with Pool(4) as pool:
         for o in pool.imap_unordered(uno, P.items()): r.update(o)

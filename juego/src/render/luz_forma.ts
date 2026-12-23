@@ -56,4 +56,4 @@ export function antorchaDe(z: Zona, hx: number, hy: number, cx: number, cy: numb
 }
 export const cuadroLuz = () => { n++; };
 const med = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
-G.__lamparas = () => ({ clave, listas: [...vivas.values()].filter((v) => v !== 'pedida').length, pedidas: [...vivas.values()].filter((v) => v === 'pedida').length, ms: med(ms), max: Math.max(0, ...ms), antorcha: med(msA), roto });
+G.__lamparas = () => ({ clave, listas: [...vivas.values()].filter((v) => v !== 'pedida').length, pedidas: [...vivas.values()].filter((v) => v === 'pedida').length, ms: med(ms), max: Math.max(0, ...ms), antorcha: med(msA), roto, ids: [...vivas.keys()] });

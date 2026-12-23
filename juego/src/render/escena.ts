@@ -11,6 +11,9 @@ import { NPCS } from '../datos/npcs';
 import { LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { memoriaJusta } from '../motor/memoria_tactil';
 import { dibujarSuelo } from './suelo_vivo';
+import { sangreCuadro, sangreViva, esDelPiso, esSangreFija, gotaPiso, palDe } from './sangre_suelo';
+import { manchasMuro } from './sangre_muro';
+import { dibujarLente } from './sangre_lente';
 import { lamparaDe, antorchaDe, cuadroLuz } from './luz_forma';
 import { cuadrosPiso, variantePiso, cuadrosHeroe, cuadrosMonstruo, objetoMeta, dibujar, dibujarTenido, manifiesto, precargar, relDe, siSePierdeLaTarjeta, type Cuadro } from '../motor/assets';
 import type { Juego, Ent, Monstruo, Efecto, Mancha } from '../juego/mundo';
@@ -472,12 +475,15 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // el piso entero (baldosas, matiz, detalles, roca de las cavernas, suelo del relleno) se pinta una vez en trozos y se
   // copia: antes eran unas 400 llamadas por cuadro (y el doble con la luz avanzada). Ver trozosPiso.
   // (23 dic 2026: el piso vivo, suelo_vivo.ts: texturas esculpidas que se mezclan por alto, pintadas en su propio hilo. `__sueloViejo`)
-  if (!dibujarSuelo(z, tiempo, ...aPant(0, 0)) && !trozosPiso(j, f25)) pintarPiso(ctx, z, aPant, bx0, bx1, by0, by1, Math.floor(f25 / 4), 0, 0, W, H);
+  sangreCuadro(j); // (la sangre va adentro del piso, sangre_suelo.ts)
+  const pisoVivo = dibujarSuelo(z, tiempo, ...aPant(0, 0));
+  if (!pisoVivo && !trozosPiso(j, f25)) pintarPiso(ctx, z, aPant, bx0, bx1, by0, by1, Math.floor(f25 / 4), 0, 0, W, H);
   tramo('suelo');
   if (z.lluvia && z.tipo !== 'mazmorra' && !(window as any).__sinLluvia) lluviaSuelo(j, dt, tiempo, aPant, aMundo);
   if (!(window as any).__sinAmbiente) ambienteSuelo(j, dt, tiempo, aPant, bx0, bx1, by0, by1);
   // manchas
   for (const m of j.manchas) {
+    if (pisoVivo && esDelPiso(m)) continue;
     const [px, py] = aPant(m.x, m.y); if (px < -60 || px > W + 60 || py < -40 || py > H + 40) continue;
     if (m.forma) { dibujarSangre(m, px, py); continue; }
     if (m.tipo !== 'sangre' && !(window as any).__sinMarcas) { dibujarMarca(ctx, m, px, py, j.t); continue; }
@@ -555,6 +561,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const o of (window as any).__sinCubetas ? z.objetos : objetosVisibles(z)) {
     if (!cerca(o.cx + 0.5, o.cy + 0.5, 4)) continue;
     if (o.id === 'muro_esquina' && (window as any).__sinEsquinas) continue; // (las esquinas de muro, para comparar)
+    if (o.id === 'muro_pilar' && (window as any).__pilaresOcultos) continue;
+    if (pisoVivo && sangreViva() && esSangreFija(o.id, o.v)) continue; // (los charcos, rastros y huellas secos los pinta el piso)
     nCerca++;
     const meta = objetoMeta(o.id, o.v); if (!meta || !meta.f.length) continue;
     let q = meta.f[Math.floor(f25 / meta.t) % meta.f.length];
@@ -572,6 +580,12 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // su centro, el que entraba quedaba dibujado detrás de la losa entera)
     // (el río es agua: va como suelo y nunca tapa a nadie)
     const prof = meta.plano || o.id === 'par_arroyo' || o.id === 'inf2_rio_lava' ? -1e6 + o.cx + o.cy : pisable(j.zona, o) ? o.cx + o.cy - (o.hw + o.hh) / 2 + 1 : o.cx + o.cy + (o.hw + o.hh) / 2 - 1;
+    // (el pilar de una esquina, `pilaresMuro` en zona.ts: después de la franja que le sigue; el de una punta de atrás, su mitad de adentro va antes que el muro, que sale de él)
+    if (o.id === 'muro_pilar') {
+      if (px - q.ax > W || px - q.ax + q.w < 0 || py - q.ay > H || py - q.ay + q.h < 0) continue; const p0 = o.cx + o.cy, X0 = px, Y0 = py, qp = q, corte = o.capa === 'pilar_y' ? q.ax - 5 : o.capa === 'pilar_x' ? q.ax + 5 : -1, sub = (a: number, b: number) => ({ ...qp, x: qp.x + a, w: b - a, ax: qp.ax - a }) as Cuadro, [hxp, hyp] = aPant(h.x, h.y);
+      const pinta = (r: Cuadro, prof: number) => items.push({ prof, t: 'objetos', draw: () => { const tapa = prof > hp && hxp > X0 - r.ax - 6 && hxp < X0 - r.ax + r.w + 6 && hyp - 30 > Y0 - r.ay && hyp - 20 < Y0; const kR = (window as any).__alfaViejo ? 0 : aperturaRecorte(o, tapa, tiempo), rec = kR > 0.01 ? piezaRecortada(r, null, X0, Y0, hxp, hyp - ALTO_PECHO, kR) : null; if (rec) ctx.drawImage(rec, 0, 0, r.w, r.h, Math.round(X0 - r.ax), Math.round(Y0 - r.ay), r.w, r.h); else dibujar(ctx, r, X0, Y0); } });
+      if (corte < 0) pinta(q, p0 + 0.92); else if (o.capa === 'pilar_y') { pinta(sub(0, corte), p0 - 0.15); pinta(sub(corte, q.w), p0 + 0.92); } else { pinta(sub(corte, q.w), p0 - 0.15); pinta(sub(0, corte), p0 + 0.92); } continue;
+    }
     const alto = q.ay;
     // lo que es hoja o tela se mece con el viento (un cizallado desde el pie), y el pasto se aparta de quien lo pisa
     let ciz = 0;
@@ -751,6 +765,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const [px, py] = aPant(s.x, s.y);
     items.push({ prof: s.x + s.y - 0.5, draw: () => dibujarBotinSuelo(s, px, py, tiempo) });
   }
+  if (pisoVivo && sangreViva()) manchasMuro(z, j.t, ...aPant(0, 0), W, H, ctx, items); // (la sangre que dio contra una pared, sangre_muro.ts)
   // pedazos de cuerpo y reventones del kit de gore
   for (const gb of ((j as any).gibs ?? []) as any[]) {
     if (!cerca(gb.x, gb.y)) continue;
@@ -1171,9 +1186,17 @@ function cheuronesRumbo(px: number, py: number, conArco: boolean, c: [number, nu
   }
   ctx.restore();
 }
+const GOTA = [['#4a0607', '#7d0e0d', '#c23a2c'], ['#14131b', '#2b2836', '#5d5870'], ['#1e3207', '#3f6411', '#8fbf38']];
+function gotaAire(p: Juego['particulas'][number], x: number, y: number, pal: number) {
+  const vx = (p.vx - p.vy) * 16, vy = (p.vx + p.vy) * 8 - p.vz, v = Math.hypot(vx, vy) || 1, L = Math.min(9, v * 0.035), n = Math.max(1, Math.round(L)), C = GOTA[pal], X = Math.round(x), Y = Math.round(y), g = p.tam >= 2.1 ? 2 : 1; ctx.globalAlpha = 1;
+  ctx.fillStyle = C[0]; for (let i = n; i >= 1; i--) ctx.fillRect(X - Math.round((vx / v) * i), Y - Math.round((vy / v) * i), i > n * 0.55 ? 1 : g, 1);
+  ctx.fillStyle = C[1]; ctx.fillRect(X, Y, g, g); if (g > 1) { ctx.fillStyle = C[2]; ctx.fillRect(X, Y, 1, 1); }
+}
 function pintaParticula(p: Juego['particulas'][number]) {
   const [px, py] = aPant(p.x, p.y);
   const k = 1 - p.t / p.dur;
+  // (la sangre en el aire, 23 dic 2026: una gota con su cola hacia donde viene, que no se desvanece: cae y mancha el piso)
+  if (p.tipo === 'sangre' && sangreViva()) { const pal = ((p as any).pal ??= palDe(p.color)) as number; if (pal >= 0) { if (p.z <= 0) { if (!(p as any).cayo) { (p as any).cayo = true; gotaPiso(p.x, p.y, pal); } return; } gotaAire(p, px, py - p.z, pal); return; } }
   ctx.globalAlpha = Math.max(0, p.tipo === 'humo' ? k * 0.35 : k);
   ctx.fillStyle = p.color;
   if (p.tipo === 'humo') { ctx.beginPath(); ctx.arc(px, py - p.z, p.tam * (2 - k), 0, Math.PI * 2); ctx.fill(); }
@@ -2603,6 +2626,7 @@ function clima(j: Juego, dt: number, t: number) {
   { const le = (j as any).lente as { t: number; sem: number; n: number; color: string } | null;
     if (le) { const k = (j.t - le.t) / 2.4;
       if (k >= 1 || k < 0) (j as any).lente = null;
+      else if (!(window as any).__lenteViejo) dibujarLente(ctx, W, H, k, le.sem, le.n, le.color);
       else { const hh = (i: number) => { const q = Math.sin(le.sem + i * 91.7) * 43758.5; return q - Math.floor(q); };
         ctx.save(); ctx.globalAlpha = Math.min(1, (1 - k) * 1.6) * 0.78; ctx.fillStyle = le.color;
         for (let i = 0; i < le.n; i++) {

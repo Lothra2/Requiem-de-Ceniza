@@ -2,6 +2,7 @@
 // peces que saltan), las huellas que quedan en la nieve y la arena, el chapoteo al correr bajo la lluvia, las ratas de
 // las mazmorras, la neblina baja que se arrastra, los haces de luz que entran por las grietas y las motas de cada mundo
 // (brasas, polvo, oro, escarcha). Todo es dibujo: nada de esto pega, estorba ni se guarda.
+import { sangreViva, sangreEn, huellaSangre } from './sangre_suelo';
 import { varianteDe } from '../mundo/zonas_propias';
 import { ctx, W, H, E } from '../nucleo/lienzo';
 import { ZONAS } from '../mundo/actos';
@@ -55,6 +56,7 @@ function pieApoyado(d: any, arma: string, izq: string | undefined, dir: string, 
 }
 let ladoAnt = -1;
 /** Si en este cuadro el héroe apoya un pie nuevo, dónde queda la huella (casillas del mundo) y hacia dónde apunta. */
+let botas = 0, botasPal = 0; // (la sangre que llevan las botas y de quién es)
 function pisadaNueva(h: any): Pie | null {
   const P = pisadaHeroe;
   if (!P.listo || (P.acc !== 'caminar' && P.acc !== 'correr') || !P.n) { ladoAnt = -1; return null; }
@@ -265,6 +267,8 @@ export function ambienteSuelo(j: Juego, dt: number, t: number, aP: AP, bx0: numb
     // el héroe: donde apoya el pie de verdad, en el cuadro en que apoya
     if (esH && !bestia && !(window as any).__huellaVieja) {
       const pn = pisadaNueva(h); if (!pn) return;
+      // (23 dic 2026, sangre_suelo.ts: la bota que pisa sangre fresca la va dejando en el piso, cada paso menos)
+      if (sangreViva()) { const se = sangreEn(pn.x, pn.y); if (se) { botas = 1; botasPal = se.pal; } else if (botas > 0.06) { const sx = Math.cos(pn.ang), sy = Math.sin(pn.ang); huellaSangre(pn.x, pn.y, Math.atan2(sy * 2 - sx, sx + sy * 2), botas * 0.75, botasPal); botas *= 0.80; if (sangre) pasosSangre--; return; } if (sangre) { pasosSangre--; return; } }
       const tam = 1, k0 = sangre ? (pasosSangre / 14) : bl ? bl[2] : barro ? 0.35 + 0.65 * pasosBarro / 12 : 0.6;
       const rgb = sangre ? '120,8,6' : bl ? bl[1] : barro ? (barroClaro ? '200,214,230' : barroRgb) : '8,10,14';
       huellas.push({ x: pn.x, y: pn.y, t: 0, ang: pn.ang, lado: 0, clara: !!bl && /nieve|hielo/.test(p.id), rgb, vida: sangre ? 26 : bl ? 22 : barro ? 16 : 5, k: k0 * tam, f: forma });

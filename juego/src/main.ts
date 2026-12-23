@@ -123,6 +123,7 @@ import { extremoCrear, reiniciarCrear, muerteExtremo, preguntarExtremo, pregunta
 import { OFICIOS } from './juego/merc';
 import './juego/reglas_ganchos';
 
+let calentarMundo = 0;
 type Estado = 'carga' | 'intro' | 'menu' | 'seleccion' | 'crear' | 'opciones' | 'juego' | 'zona' | 'final' | 'entreacto' | 'revelacion' | 'ciclo' | 'cine';
 let finalT = 0;
 // historia: la cinemática entre actos espera a que se cierre el diálogo; la revelación lleva al final si se elige al caer Aun-Saar
@@ -287,6 +288,9 @@ async function irAZona(id: string, entrada: string) {
   Sonido.ambiente(z.tipo === 'mazmorra' ? 'cueva' : z.lluvia ? 'lluvia' : z.acto === 3 ? 'selva' : z.acto === 5 ? 'infierno' : z.tipo === 'pueblo' ? 'fuego' : 'viento');
   guardar();
   // (la pantalla del viaje se deja ver al menos medio segundo: si la zona sale al toque era un parpadeo)
+  // (23 dic 2026: el primer cuadro del mundo de una zona nueva cuesta medio segundo (piso, detalles, atlas recién bajados): se pinta dos veces
+  // escondido debajo de la pantalla del viaje, que lo tapa entero. `__sinCalentarMundo` lo de antes)
+  if (!(window as any).__sinCalentarMundo) { calentarMundo = 2; const t0c = performance.now(); while (calentarMundo > 0 && estado === 'zona' && performance.now() - t0c < 3000) await new Promise((r) => setTimeout(r, 16)); calentarMundo = 0; }
   if (!(window as any).__cargaVieja) while (tEstado < 0.5 && estado === 'zona') await new Promise((r) => setTimeout(r, 30));
   precargarViaje(z.acto); precargarViaje(z.acto + 1);
   estado = 'juego'; tEstado = 0;
@@ -953,7 +957,8 @@ function paso(dt: number) {
   if (estado !== 'juego') { Sonido.dronJefe(0); Sonido.latido(false); }
   switch (estado) {
     case 'carga': pantallaCarga(cargaK, cargaMsg, tiempo); break;
-    case 'zona': if (!pantallaViaje(cargaK, cargaMsg, tiempo, cargaActo)) pantallaCarga(cargaK, cargaMsg, tiempo); break;
+    case 'zona': if (calentarMundo > 0 && j) { const jc = j; try { enMundo(() => dibujarMundo(jc, 0, tiempo)); } catch { /* se pinta de verdad al entrar */ } calentarMundo--; (window as any).__mundoCalentado = ((window as any).__mundoCalentado ?? 0) + 1; }
+      if (!pantallaViaje(cargaK, cargaMsg, tiempo, cargaActo)) pantallaCarga(cargaK, cargaMsg, tiempo); break;
     case 'entreacto': {
       entreT += dt;
       if (((entreActo > 0 && PELICULAS[entreActo] && conPelicula(entreActo)) || dibujarEntreacto(entreActo, entreT, j ? finalDe(j.heroe.d) : undefined)) || (entreT > 0.5 && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {

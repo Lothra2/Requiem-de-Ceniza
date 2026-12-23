@@ -7911,4 +7911,9 @@ Rick: "¿Viste algo más? Revisa muy bien". Lo que salió jugando una sesión co
 - **Sin hacer**: `detalleBaldosa` pide unos 97 ms de lienzos al entrar a las Ruinas, la basura de entrar a una zona (unos 150 ms), generar
   la zona sigue en el hilo principal (0,8 a 2 s con la pantalla de carga) y el costo base de cada cuerpo (4 a 6 dibujos: bajarlo cambia
   cómo se ve, se le muestra a Rick antes). Nada de esto se midió en un iPhone de verdad.
+- **Tercera vuelta (23 dic)**: el primer cuadro del mundo de una zona nueva se pinta dos veces escondido debajo de la pantalla del viaje
+  (`calentarMundo` en `irAZona` y en el caso `'zona'` del cuadro, `__sinCalentarMundo` lo de antes, `__mundoCalentado` cuenta). Peor cuadro de
+  los 2 s después de la carga, antes y ahora (nube): teléfono Ruinas 200 a 117 ms, Cripta 167 a 83, Selva 183 a 133, Páramo igual (250 a 267:
+  es la primera zona, ahí pesa el HUD y el pintor); PC 300 a 183, 283 a 100, 333 a 217 y 367 a 283. Vuelto a medir, generar la zona ya son
+  unos 300 ms (con `defPorId`) y `detalleBaldosa` salió de los primeros: no se pasó a un obrero. Sigue sin hacer el costo base de cada cuerpo.
 

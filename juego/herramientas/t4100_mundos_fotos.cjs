@@ -1,0 +1,26 @@
+// Fotos del mundo para revisar textura y luz: en cada zona unos puntos fijos (los que tienen qué mirar: la entrada, un fuego, un muro, el centro y el jefe) y,
+// en cada uno, la MISMA vista con cada variante (banderas distintas) sin moverse, así el antes y el después salen punto por punto comparables.
+// Uso: CHROMIUM=... URL="http://127.0.0.1:5190/?modo=b" node juego/herramientas/t4100_mundos_fotos.cjs <etiqueta> <zona,zona,...>
+//   VISTA=pc|pc1080|movil   VAR="antes:__x,__y;ahora:"  (nombre:banderas; vacías = lo de ahora; una bandera con ! delante se borra)
+//   PUNTOS=entrada,fuego,muro,centro,jefe   HUDNO=1 sin HUD   MON=1 deja los monstruos   CLASE=   ESPERA=ms entre variante y foto
+// Salida: /tmp/requiem-pruebas/mundos_luz/<etiqueta>/<vista>_<zona>_<punto>_<variante>.png
+const { entrar } = require('./comun_pruebas.cjs'); const fs = require('fs');
+const [et, lista] = process.argv.slice(2), VISTA = process.env.VISTA || 'pc', D = `/tmp/requiem-pruebas/mundos_luz/${et}`; fs.mkdirSync(D, { recursive: true });
+const VAR = (process.env.VAR || 'ahora:').split(';').map((v) => { const [n, b] = v.split(':'); return [n, (b || '').split(',').filter(Boolean)]; });
+const PUNTOS = (process.env.PUNTOS || 'entrada,fuego,centro').split(','), ESPERA = +(process.env.ESPERA || 500);
+(async () => { const t0 = Date.now(); const { b, p, errs } = await entrar(VISTA, process.env.CLASE || 'templario', 30, process.env.URL || 'http://127.0.0.1:5190/?modo=b', "d.id = 'auditoria1';");
+  await p.evaluate(([hud, mon]) => { window.__sinGuardiaLuz = window.__cineSinGuardia = true; if (hud) window.__labSinHud = true; window.__sinNumeros = true;
+    setInterval(() => { const j = window.__juego && window.__juego(); if (!j?.heroe) return; j.heroe.vida = j.heroe.vidaMax; j.heroe.muerto = false; j.mensajes && (j.mensajes.length = 0); if (!mon) j.monstruos = j.monstruos.filter((m) => m.dueno); }, 60); }, [!!process.env.HUDNO, !!process.env.MON]);
+  for (const zid of lista.split(',')) {
+    for (let k = 0; k < 3; k++) { await p.evaluate((z) => window.__ir(z), zid); try { await p.waitForFunction((z) => window.__estado() === 'juego' && window.__juego().zona.id === z, zid, { timeout: 25000 }); break; } catch { /* otra vez */ } }
+    await p.waitForTimeout(1800);
+    const pts = await p.evaluate((PU) => { const j = window.__juego(), z = j.zona; z.explorado.fill(1); const out = [], libre = (x, y) => x > 0 && y > 0 && x < z.W && y < z.H && !z.bloq[(y | 0) * z.W + (x | 0)];
+      const cerca = (x, y) => { for (let r = 0; r < 14; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; if (libre(x + dx, y + dy) && libre(x + dx + 1, y + dy) && libre(x + dx, y + dy + 1)) return [(x | 0) + dx + 0.5, (y | 0) + dy + 0.5]; } return [x, y]; };
+      const FUEGO = /fogata|hoguera|brasero|antorcha|candelabro|candelero|velas|farol|brasa|horno|fragua|caldero|lampara|linterna/, e0 = Object.values(z.entradas)[0], jf = z.spawns.find((s) => s.tipo === 'jefe');
+      const fu = z.objetos.filter((o) => FUEGO.test(o.id)).sort((a, b) => Math.hypot(a.cx - z.W / 2, a.cy - z.H / 2) - Math.hypot(b.cx - z.W / 2, b.cy - z.H / 2)), mu = z.objetos.filter((o) => /muro/.test(o.id)).sort((a, b) => Math.hypot(a.cx - z.W / 2, a.cy - z.H / 2) - Math.hypot(b.cx - z.W / 2, b.cy - z.H / 2));
+      for (const q of PU) { if (q === 'entrada') out.push([q, ...cerca(e0[0], e0[1])]); else if (q === 'fuego' && fu[0]) out.push([q, ...cerca(fu[0].cx + 2, fu[0].cy + 2)]); else if (q === 'fuego2' && fu[7]) out.push([q, ...cerca(fu[7].cx + 2, fu[7].cy + 2)]); else if (q === 'muro' && mu[0]) out.push([q, ...cerca(mu[0].cx + 3, mu[0].cy + 3)]); else if (q === 'muro2' && mu[9]) out.push([q, ...cerca(mu[9].cx + 3, mu[9].cy + 3)]); else if (q === 'jefe' && jf) out.push([q, ...cerca(jf.cx, jf.cy + 2)]); else if (q === 'centro') out.push([q, ...cerca(z.W / 2, z.H / 2)]); else if (/^f\d/.test(q)) { const [a, c] = q.slice(1).split('_').map(Number); out.push([q, ...cerca(z.W * a / 100, z.H * c / 100)]); } } return out; }, PUNTOS);
+    for (const [n, x, y] of pts) { await p.evaluate(([x, y]) => { const h = window.__juego().heroe; h.x = x; h.y = y; h.camino = h.destino = h.objetivo = null; h.acc = 'quieto'; }, [x, y]); await p.waitForTimeout(1300);
+      for (const [vn, bs] of VAR) { await p.evaluate(([bs, todas]) => { for (const k of todas) delete window[k]; for (const b of bs) { const [k, v] = b.split('='); if (k === 'AV') { window.__lab.on = v !== '0'; continue; } window[k] = v === undefined ? true : isNaN(+v) ? v : +v; } if (!bs.some((b) => /^AV/.test(b))) window.__lab.on = false; window.__alCambiarVariante?.(); }, [bs, [...new Set(VAR.flatMap((v) => v[1].map((b) => b.split('=')[0]).filter((k) => k !== 'AV')))]]);
+        await p.waitForTimeout(ESPERA); await p.screenshot({ path: `${D}/${VISTA}_${zid}_${n}_${vn}.png` }); } }
+    console.log(zid, pts.map((q) => q[0]).join(' '), ((Date.now() - t0) / 1000).toFixed(0) + 's'); }
+  console.log('errores', [...new Set(errs)].filter((e) => !/404/.test(e)).slice(0, 3).map((e) => e.slice(0, 200))); await b.close(); })().catch((e) => { console.log('FALLO', e.message.slice(0, 400)); process.exit(1); });

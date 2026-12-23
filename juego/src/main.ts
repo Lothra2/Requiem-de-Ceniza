@@ -15,6 +15,7 @@ import { puertaRapida } from './motor/puerta_rapida';
 import { teclasRegistro, panelRegistro } from './ui/registro';
 import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, pasoVista, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
 import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, precargar, marcarCuadro } from './motor/assets';
+import { prepararSuelo, sueloListo, sueloNuevo } from './render/suelo_vivo';
 import * as Assets from './motor/assets';
 import { memoriaJusta, topeImagenes } from './motor/memoria_tactil';
 import { anotarMemoria, avisoFallo } from './nucleo/fallos_pantalla';
@@ -213,7 +214,7 @@ function atlasZona(zid: string): Set<string> {
   if (z) for (const sa of z.salidas) for (const o of sa.piezas ?? []) for (const k of Object.keys(m.o)) if (k.startsWith(o.id + '|')) ids.add(k);
   // por tema si todavía no hay zona
   for (const k of Object.keys(m.o)) if (ids.has(k)) for (const e of m.o[k].f) s.add(e[0]);
-  for (const a of atlasDe('p', Object.keys(m.p))) s.add(a);
+  if (!sueloNuevo()) for (const a of atlasDe('p', Object.keys(m.p))) s.add(a); // (con el piso vivo las baldosas de antes no se cargan: 48 MB menos)
   for (const a of atlasDe('h', clavesCon('h', `${j!.heroe.d.clase}/`))) s.add(a);
   const pool = POBLACION[POBL_ZONA[zid] ?? ''] ?? [];
   const def = ZONAS[zid];
@@ -266,6 +267,7 @@ async function irAZona(id: string, entrada: string) {
       const a = mas[mas.length - 1], pu = ZONAS[d.viajes.find((v) => ZONAS[v]?.acto === a && ZONAS[v]?.tipo === 'pueblo') ?? ''];
       msg(j, [`Tu camino sigue en el Acto ${a}. La piedra de viaje del campamento te lleva${pu ? ' a ' + pu.nombre[0] : ''}: tócala y elige la pestaña del Acto ${a}.`, `Your road goes on in Act ${a}. The camp's travel stone takes you there${pu ? ' to ' + pu.nombre[1] : ''}: touch it and pick the Act ${a} tab.`], '#80c0ff');
     } }
+  const pisoListo = prepararSuelo(j.zona); // (el piso vivo baja sus texturas mientras baja lo demás)
   historiaEntrar(j);
   hojaEntrar(j); // (héroe propio: zonas pisadas y el título de ahora)
   // (la película del acto 1 cierra con el héroe grande de la vigilia: si no está pintado, se empieza a pintar en segundo plano en la guarida del jefe)
@@ -290,7 +292,10 @@ async function irAZona(id: string, entrada: string) {
   // (la pantalla del viaje se deja ver al menos medio segundo: si la zona sale al toque era un parpadeo)
   // (23 dic 2026: el primer cuadro del mundo de una zona nueva cuesta medio segundo (piso, detalles, atlas recién bajados): se pinta dos veces
   // escondido debajo de la pantalla del viaje, que lo tapa entero. `__sinCalentarMundo` lo de antes)
-  if (!(window as any).__sinCalentarMundo) { calentarMundo = 2; const t0c = performance.now(); while (calentarMundo > 0 && estado === 'zona' && performance.now() - t0c < 3000) await new Promise((r) => setTimeout(r, 16)); calentarMundo = 0; }
+  await Promise.race([pisoListo, new Promise((r) => setTimeout(r, 6000))]);
+  if (!(window as any).__sinCalentarMundo) { calentarMundo = 2; const t0c = performance.now(); while (calentarMundo > 0 && estado === 'zona' && performance.now() - t0c < 3000) await new Promise((r) => setTimeout(r, 16)); calentarMundo = 0;
+    // (y los trozos del piso que se van a ver, pintados antes de abrir la pantalla)
+    const zc = j.zona, t1c = performance.now(); while (!sueloListo(zc) && estado === 'zona' && performance.now() - t1c < 4000) { calentarMundo = 1; await new Promise((r) => setTimeout(r, 24)); } calentarMundo = 0; }
   if (!(window as any).__cargaVieja) while (tEstado < 0.5 && estado === 'zona') await new Promise((r) => setTimeout(r, 30));
   precargarViaje(z.acto); precargarViaje(z.acto + 1);
   estado = 'juego'; tEstado = 0;

@@ -49,6 +49,8 @@ const puasZona = new WeakMap<object, { cx: number; cy: number; v: string }[]>();
 function trampasPuas(z: { objetos: { id: string; cx: number; cy: number; v: string }[] }) { let l = puasZona.get(z); if (!l) { l = z.objetos.filter((o) => o.id === 'trampa_puas'); puasZona.set(z, l); } return l; }
 
 export interface Luz {
+  /** Un fuego quieto del mapa: su celda y su alcance sin temblor (luz_forma.ts le arma una lámpara con la forma de verdad). */
+  fija?: [number, number]; rb?: number;
   /** Punto del piso bajo la luz, en pantalla. */
   x: number; y: number;
   /** Altura de la llama sobre el piso, en pixeles de pantalla. */
@@ -153,14 +155,14 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     // fuego de Doom vivo: la luz late con la llama de verdad (y sus sombras tiemblan con ella)
     const vs = vivosDe(o);
     if (vs) {
-      vs.forEach((v, i) => { const lz = v.s.luz; L.push({ x: px + lz.dx, y: py, h: lz.altura, r: lz.radio, c: v.luz, k: lz.intensidad * pulsoLuz(v.f, lz.mueve).k * kZona, id: `o${o.cx},${o.cy}${i ? ',' + i : ''}`, sinSombra: !lz.sombra }); });
+      vs.forEach((v, i) => { const lz = v.s.luz; L.push({ x: px + lz.dx, y: py, h: lz.altura, r: lz.radio, c: v.luz, k: lz.intensidad * pulsoLuz(v.f, lz.mueve).k * kZona, id: `o${o.cx},${o.cy}${i ? ',' + i : ''}`, sinSombra: !lz.sombra, ...(kZona >= 0.99 ? { fija: [o.cx + 0.5 + lz.dx / 32, o.cy + 0.5 - lz.dx / 32], rb: lz.radio } : {}) } as Luz); });
       continue;
     }
     const lc: any = meta.luz[1];
     const c: [number, number, number] = Array.isArray(lc) ? [lc[0], lc[1], lc[2]] : String(lc).includes(',') ? (String(lc).split(',').map(Number) as any) : [255, 150, 60];
     const r = Math.min(260, meta.luz[0] * 1.3) * (0.93 + Math.sin(t * 9 + o.cx) * 0.04 + R() * 0.03);
     const ka = (o as any).alfaCine ?? 1; if (ka <= 0.01) continue;
-    L.push({ x: px, y: py, h: Math.max(20, meta.luz[2] * 1.2), r, c, k: 0.9 * kZona * ka, id: `o${o.cx},${o.cy}${o.id}` });
+    L.push({ x: px, y: py, h: Math.max(20, meta.luz[2] * 1.2), r, c, k: 0.9 * kZona * ka, id: `o${o.cx},${o.cy}${o.id}`, fija: [o.cx + 0.5, o.cy + 0.5], rb: Math.min(260, meta.luz[0] * 1.3) });
   }
   // (entrega 6) la losa de púas: su barrido de luz fría (puas.ts), para que se vea venir también en lo oscuro
   if (!(window as any).__puasMudas && !(window as any).__puasViejas) for (const o of trampasPuas(z)) {

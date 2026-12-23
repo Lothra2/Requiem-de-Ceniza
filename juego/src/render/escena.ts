@@ -10,6 +10,8 @@ import { esquivarHud, etiquetasMundo, hud, cruzan } from '../ui/hud_rects';
 import { NPCS } from '../datos/npcs';
 import { LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { memoriaJusta } from '../motor/memoria_tactil';
+import { dibujarSuelo } from './suelo_vivo';
+import { lamparaDe, antorchaDe, cuadroLuz } from './luz_forma';
 import { cuadrosPiso, variantePiso, cuadrosHeroe, cuadrosMonstruo, objetoMeta, dibujar, dibujarTenido, manifiesto, precargar, relDe, siSePierdeLaTarjeta, type Cuadro } from '../motor/assets';
 import type { Juego, Ent, Monstruo, Efecto, Mancha } from '../juego/mundo';
 import { CUADROS, DIRS, DIR_VEC, ZANCADA, ALTO_CLASE } from '../juego/mundo';
@@ -469,7 +471,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   tramo('piso');
   // el piso entero (baldosas, matiz, detalles, roca de las cavernas, suelo del relleno) se pinta una vez en trozos y se
   // copia: antes eran unas 400 llamadas por cuadro (y el doble con la luz avanzada). Ver trozosPiso.
-  if (!trozosPiso(j, f25)) pintarPiso(ctx, z, aPant, bx0, bx1, by0, by1, Math.floor(f25 / 4), 0, 0, W, H);
+  // (23 dic 2026: el piso vivo, suelo_vivo.ts: texturas esculpidas que se mezclan por alto, pintadas en su propio hilo. `__sueloViejo`)
+  if (!dibujarSuelo(z, tiempo, ...aPant(0, 0)) && !trozosPiso(j, f25)) pintarPiso(ctx, z, aPant, bx0, bx1, by0, by1, Math.floor(f25 / 4), 0, 0, W, H);
   tramo('suelo');
   if (z.lluvia && z.tipo !== 'mazmorra' && !(window as any).__sinLluvia) lluviaSuelo(j, dt, tiempo, aPant, aMundo);
   if (!(window as any).__sinAmbiente) ambienteSuelo(j, dt, tiempo, aPant, bx0, bx1, by0, by1);
@@ -2034,7 +2037,8 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
   lctx.clearRect(0, 0, W, H);
   // (acto 2: cada tumba con el color de su oscuridad: el negro azulado del pozo, el ámbar del templo, el morado del rey)
   const tinta = varianteDe(z.id)?.tinta;
-  lctx.fillStyle = tinta ? `rgba(${tinta[0]},${tinta[1]},${tinta[2]},${oscuro})` : `rgba(0,0,0,${oscuro})`; lctx.fillRect(0, 0, W, H);
+  // (23 dic 2026: lo oscuro tiene color, un azul de noche casi negro; el negro puro aplanaba los muros en sombra. `__negroPuro` lo de antes)
+  lctx.fillStyle = tinta ? `rgba(${tinta[0]},${tinta[1]},${tinta[2]},${oscuro})` : (window as any).__negroPuro ? `rgba(0,0,0,${oscuro})` : `rgba(${z.tipo === 'mazmorra' ? '7,9,15' : '6,9,16'},${oscuro})`; lctx.fillRect(0, 0, W, H);
   lctx.globalCompositeOperation = 'destination-out';
   bctx.clearRect(0, 0, W, H);
   // degradados pintados una vez y escalados: mucho más baratos que crear uno por luz y por cuadro
@@ -2046,8 +2050,12 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
   const kHeroe = z.tipo === 'pueblo' ? 0.75 : z.oscuridad >= 0.9 ? 0.6 : 0.52;
   if ((window as any).__lucesDbgOn) (window as any).__lucesDbg = luces.map((l) => [Math.round(l.x), Math.round(l.y), Math.round(l.r), l.c, +(+l.k).toFixed(2), l.blanca ? 1 : 0, (l as any).id ?? '']);
   const tapadas = new Map<string, { ts: Tapa[]; ls: LuzTapa[] }>();
+  cuadroLuz(); const [lox, loy] = aPant(0, 0), LOX = Math.round(lox), LOY = Math.round(loy);
   for (const l of luces) {
     const cy = l.y - Math.min(40, l.h * 0.45);
+    // (23 dic 2026, luz_forma.ts) el fuego quieto con su forma: cae en el piso, sube por la cara del muro que lo mira y no pasa del otro lado
+    const lam = l.fija ? lamparaDe(z, l) : null;
+    if (lam) { lctx.globalAlpha = Math.min(0.96, 0.6 + l.k * 0.42); lctx.drawImage(lam.cv, lam.x + LOX, lam.y + LOY, lam.w, lam.h); lctx.globalAlpha = 1; bctx.globalAlpha = Math.min(1, Math.min(0.5, 0.18 + l.k * 0.28) * 1.45); bctx.drawImage(lam.cv, lam.x + LOX, lam.y + LOY, lam.w, lam.h); bctx.globalAlpha = 1; continue; }
     // (7 dic) la luz de un poder que nace detrás de una pieza alta (un muro, una casa) no aclara la cara de esa pieza que mira a la
     // cámara: su hueco y su tinte se arman en un lienzo chico y se les borra la silueta de la pieza (render/bajo_lo_alto.ts)
     if ((l as any).poder && !l.blanca) { const [wx, wy] = pisoDe(l.x, l.y), ts = tapasDe(wx, wy, [l.x - l.r, cy - l.r, l.x + l.r, cy + l.r]);
@@ -2055,6 +2063,8 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
       if (ts.length) { const key = [...new Set(ts.map((T) => piezaId(T.o)))].sort((a, b) => a - b).join(','); let g = tapadas.get(key); if (!g) tapadas.set(key, g = { ts: [], ls: [] });
         for (const T of ts) if (!g.ts.includes(T)) g.ts.push(T);
         g.ls.push({ x: l.x, y: l.y, cy, r: l.r, c: l.c, kh: Math.min(0.85, 0.5 + l.k * 0.4), kt: Math.min(0.5, 0.18 + l.k * 0.28) * ((l as any).de === j.heroe && !(window as any).__tinteHeroeFuerte ? 0.3 : 1), ty: l.y - Math.min(30, l.h * 0.3), rt: l.r * 0.85 }); continue; } }
+    // (la antorcha del héroe: la misma de siempre, pero los muros la paran)
+    if (l.blanca && !(l as any).cuerpo && l.de === j.heroe) { const an = antorchaDe(z, j.heroe.x, j.heroe.y, l.x - LOX, cy - LOY, l.r); if (an) { lctx.globalAlpha = Math.min(1, kHeroe * 1.08); lctx.drawImage(an.cv, an.x + LOX, an.y + LOY, an.w, an.h); lctx.globalAlpha = 1; continue; } }
     hueco(l.x, cy, l.r, l.blanca ? kHeroe * ((l as any).cuerpo ? l.k : 1) : fuegoNuevo ? Math.min(0.94, 0.55 + l.k * 0.45) : Math.min(0.85, 0.5 + l.k * 0.4), !l.blanca && fuegoNuevo ? SPR_HUECO_FUEGO : SPR_HUECO);
     // (4 dic) la luz que lleva el héroe encima (la del arma viva en la mano, el aura legendaria) tiñe el piso, no a él: sumada entera
     // sobre su cuerpo, el oro blanco y la placa clara salían lilas (el rayo) o rosados (la sangre) y no se parecían al muñeco.

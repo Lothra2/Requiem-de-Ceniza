@@ -1253,8 +1253,8 @@ function frasesMonstruos() {
 // Lo que es plano de verdad (anillos, ondas, charcos, círculos): va debajo de todo lo que está de pie. Si se pintara
 // en su sitio del orden, la parte de atrás de un anillo grande quedaba encima del pie de las lápidas de más atrás.
 const PISO_FX = /nova|onda|circulo|suelo|charco|glifo|anillo|grito|temblor|grieta|runas|aterrizaje|golpe_piso|curacion_area|estallido_mana|remolino|ondas|burbujas|toxico|sello_lacre/;
-/** Lo que nace en el piso pero se levanta (manos, tentáculos, pilares, lo que surge, nubes): va de pie, en su sitio. */
-const ALZADO_FX = /pilar|manos|tentaculos|surge|trueno|nube|columna|geiser|puas|espinas|raices|muro|cerco/;
+/** Lo que nace en el piso pero se levanta (manos, tentáculos, pilares, lo que surge, nubes): va de pie, en su sitio. (El charco tóxico es sobre todo vapor: por filas, el muro de atrás lo cortaba en escalones.) */
+const ALZADO_FX = /charco_toxico|pilar|manos|tentaculos|surge|trueno|nube|columna|geiser|puas|espinas|raices|muro|cerco/;
 /** ¿Este efecto se ordena con el mundo? Todos menos los partidos (ya van ordenados), el arco de cadena y los de pantalla entera. */
 function enOrden(e: Efecto): boolean {
   if ((window as any).__efectosEncima || e.id === 'arco_cadena' || ((e as any).partido && !(window as any).__sinPartir)) return false;

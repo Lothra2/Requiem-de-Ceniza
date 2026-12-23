@@ -238,6 +238,7 @@ def hornea(id):
         out.append((a_mp3(x), round(len(x) / SR, 3), round(float(np.abs(x).max()), 2), round(float(fuerza(x)), 1)))
     return id, g, out
 if __name__ == '__main__':
+    import jefes; R.update(jefes.R) # (los jefes, las firmas y las reglas: jefes.py)
     ids = [k for k in R if len(sys.argv) < 2 or k in sys.argv[1].split(',')]; os.makedirs(SAL, exist_ok=True)
     with ProcessPoolExecutor(4) as p: H = list(p.map(hornea, ids))
     for id, g, o in H: print(f'{id:20s} {g:9s}', ' '.join(f'{d:.2f}s/{q:.1f}' for _, d, _, q in o))

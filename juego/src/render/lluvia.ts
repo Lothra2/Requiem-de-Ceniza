@@ -112,8 +112,8 @@ function tormenta(ctx: CanvasRenderingContext2D, j: Juego, dt: number, t: number
   const ya = G.__rayoYa as string | undefined; prox -= dt;
   if (prox <= 0 || ya) {
     G.__rayoYa = undefined; prox = 13 + R() * 24; const u = R(), z = j.zona, tipo = ya ?? (z.tipo !== 'pueblo' && u < 0.16 ? 'cae' : u < 0.5 ? 'cerca' : 'lejos'); rt = 0; rf = tipo === 'lejos' ? 0.42 + R() * 0.2 : tipo === 'cerca' ? 0.85 : 1; rayo.lado = R() < 0.5 ? -1 : 1; rayo.cae = null;
-    const son = (ms: number, vol: number, tono: number) => setTimeout(() => Sonido.efecto('trueno', { vol, tono }), ms);
-    if (tipo === 'lejos') son(1500 + R() * 2600, 0.2 + R() * 0.1, 0.72 + R() * 0.12); else if (tipo === 'cerca') son(320 + R() * 700, 0.42 + R() * 0.12, 0.9 + R() * 0.15);
+    const son = (ms: number, vol: number, tono: number, id = 'trueno') => setTimeout(() => Sonido.efecto(id, { vol, tono, pan: rayo.lado * 0.45 }), ms);
+    if (tipo === 'lejos') (G.__sonidoViejo ? son(1500 + R() * 2600, 0.2 + R() * 0.1, 0.72 + R() * 0.12) : son(1500 + R() * 2600, 0.8 + R() * 0.35, 0.9 + R() * 0.2, 's_trueno_lejos')); else if (tipo === 'cerca') son(320 + R() * 700, 0.42 + R() * 0.12, 0.9 + R() * 0.15);
     else { // cae a la vista, lejos del héroe y en un sitio pelado
       const h = j.heroe; for (let q = 0; q < 24; q++) { const a = R() * Math.PI * 2, d = 7 + R() * 6, x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d; if (!hayPiso(z, x, y)) continue; rayo.cae = { x, y }; break; }
       if (rayo.cae) alCaer.f?.(j, rayo.cae.x, rayo.cae.y); son(60, 0.6, 1.05);

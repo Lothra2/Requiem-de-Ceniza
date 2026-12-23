@@ -10,3 +10,6 @@ dist
 juego/_vite*.config.ts
 juego/herramientas/_m_*
 dist-cf
+
+# caché de python
+__pycache__/

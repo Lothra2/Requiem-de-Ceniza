@@ -20,6 +20,7 @@ import { beberEspecial, caidasExtra, alSoltar } from './objetos_d2_mundo';
 import { repartir, pasoRonda, densidad, type SitioTirado } from './reparto';
 import { zancada } from '../../../src/engine/gotico/figura';
 import { golpeAlHeroe, salpicaAlHeroe, vivirHeroe, heroeVivo, muerteLenta } from './heroe_vivo';
+import { vozMonstruo, vocesNuevas, tajoHeroe } from './voces';
 import { manifiesto, objetoMeta } from '../motor/assets';
 /**
  * Qué celdas tapan un tiro: solo los objetos altos (muros, árboles, columnas, casas). Las cosas bajas (cercas, piedras,
@@ -749,6 +750,7 @@ function gastarCargas(h: Heroe, e?: Elemento): Elemento[] {
 const mios = (j: Juego, id?: string) => j.monstruos.filter((m) => m.dueno && !m.muerto && (!id || m.invocaId === id));
 
 /** El sonido de algo del mundo, con su paneo y su distancia al héroe (lo usa también el pueblo vivo). */
+/** (voces.ts) */
 export const sonarEn = (j: Juego, id: string, x: number, y: number, vol = 1, tono?: number) => sonar(j, id, x, y, vol, tono);
 function sonar(j: Juego, id: string, x?: number, y?: number, vol = 1, tono?: number) {
   const h = j.heroe;
@@ -902,6 +904,8 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
     if (h.vida <= 0) { (h as any).matador = g.fuente && g.fuente.tipo === 'monstruo' ? (g.fuente as Monstruo).def.id : undefined; morirHeroe(j); }
   } else {
     const m = v as Monstruo;
+    if (crit && g.elem === 'fisico' && vocesNuevas()) sonar(j, 'golpe_critico', v.x, v.y, 0.75);
+    if (total > 0 && m.vida > 0 && (crit || total > m.vidaMax * 0.06)) vozMonstruo(j, m, 'dolor', crit ? 1.2 : 1);
     sonar(j, g.elem !== 'fisico' ? SONIDO_ELEM[g.elem] : m.def.sonido === 'hueso' ? 'golpe_hueso' : m.def.sonido === 'metal' ? 'golpe_metal' : 'golpe_carne', v.x, v.y, g.parte !== undefined && g.parte < 2 ? 0.65 : 0.8, g.parte === undefined ? undefined : g.parte === 2 ? 0.82 : 1.12);
     // gore: la carne chapotea, y un crítico desgarra
     if (total > 0 && (g.elem === 'fisico' || g.elem === 'sangre') && !sangraHueso(m) && m.def.sonido !== 'metal') {
@@ -1016,7 +1020,7 @@ function intentarManiobra(j: Juego, m: Monstruo, obj: Ent, dt: number): boolean 
   // (el teléfono en pelea, 19 dic 2026: con los cuerpos grandes el signo crecía con el radio hasta unos 50 puntos en el teléfono, borroso;
   //  ahora no pasa de 0,95. `__avisoGrandeViejo` lo de antes)
   efecto(j, 'pfx:fx_aviso', m.x, m.y, 0, (globalThis as any).__avisoGrandeViejo ? 0.8 + 0.25 * esc : Math.min(0.95, 0.8 + 0.1 * esc), 46 * (m.escala ?? 1) * esc);
-  sonar(j, jefe ? 'rugido_jefe' : m.def.sonido === 'hueso' ? 'golpe_hueso' : 'grunido', m.x, m.y, jefe ? 0.7 : 0.5);
+  if (jefe || !vozMonstruo(j, m, 'alerta', 1.05)) sonar(j, jefe ? 'rugido_jefe' : m.def.sonido === 'hueso' ? 'golpe_hueso' : 'grunido', m.x, m.y, jefe ? 0.7 : 0.5);
   return true;
 }
 /** Lo que pega el golpe básico de un jefe de acto (0,7 de antes) y lo que pega cada maniobra suya (2,2 a 2,8 veces el daño, no 1,15 a 1,35). */
@@ -1080,9 +1084,9 @@ function avanzarManiobra(j: Juego, m: Monstruo, mn: Maniobra, dt: number) {
       const dd = Math.max(0.01, dist(m.x, m.y, mn.x, mn.y)), q = Math.max(0, dd - (m.radio + 0.5)) / dd;
       mn.x = m.x + (mn.x - m.x) * q; mn.y = m.y + (mn.y - m.y) * q;
       if (!pasable(j.zona, mn.x, mn.y) || !lineaLibre(j.zona, m.x, m.y, mn.x, mn.y)) { fin(0.3); return; }
-      mn.dur = 0.34 + dd * 0.035; m.acc = 'atacar'; m.dur = mn.dur * 2; m.t = 0; sonar(j, 'grunido', m.x, m.y, 0.5);
+      mn.dur = 0.34 + dd * 0.035; m.acc = 'atacar'; m.dur = mn.dur * 2; m.t = 0; if (!vozMonstruo(j, m, 'ataque', 1.1)) sonar(j, 'grunido', m.x, m.y, 0.5);
     }
-    if (mn.tipo === 'embestida') { mn.pegados = new Set(); mn.hecho = 0; sonar(j, 'grunido', m.x, m.y, 0.8); }
+    if (mn.tipo === 'embestida') { mn.pegados = new Set(); mn.hecho = 0; if (!vozMonstruo(j, m, 'alerta', 1.2)) sonar(j, 'grunido', m.x, m.y, 0.8); }
     return;
   }
   if (mn.fase === 'accion') {
@@ -1221,7 +1225,7 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
     const hb = habilidadDe('condena_osario'), dh = danoHab(j, hb, Math.max(1, nivelHab(h.d, hb.id, h.c)));
     j.areas.push({ x: m.x, y: m.y, radio: 2.5, dano: [dh[0] * 0.6 + m.vidaMax * 0.15, dh[1] * 0.6 + m.vidaMax * 0.25], elem: 'fuego', t: 0, dur: 0.1, tick: 1, prox: 0, deHeroe: true, efecto: 'estallido_cadaver', retraso: 0.05 });
   }
-  sonar(j, m.def.sonido === 'hueso' ? 'muerte_esqueleto' : m.calidad >= 3 ? 'rugido_jefe' : 'muerte_monstruo', m.x, m.y);
+  if (m.calidad >= 3 || !vozMonstruo(j, m, 'muerte')) sonar(j, m.def.sonido === 'hueso' ? 'muerte_esqueleto' : m.calidad >= 3 ? 'rugido_jefe' : 'muerte_monstruo', m.x, m.y);
   // el charco crece despacio bajo el cuerpo
   const rm = (0.8 + R() * 0.8) * m.escala * ((m as any).reventado ? 1.4 : 1);
   const secoM = !!(m as any).mElem && (m as any).mElem !== 'sangre' && !(m as any).reventado;
@@ -1449,7 +1453,7 @@ export function usarHabilidad(j: Juego, id: string, tx: number, ty: number, obj:
   // (las formas del druida suenan al cambiar, con los huesos y el aullido o el rugido: el rugido de jefe al empezar a lanzar se
   // pisaba con ellos)
   if (!basico && hb.sonido && hb.anim === 'lanzar' && !(hb.id.startsWith('forma_') && !(globalThis as any).__sinFormas)) sonar(j, hb.sonido);
-  else sonar(j, h.c.distancia && (basico || hb.tipo === 'proyectil') ? (h.c.tipoArma === 'ballesta' ? 'virote' : 'flecha') : 'tajo');
+  else sonar(j, h.c.distancia && (basico || hb.tipo === 'proyectil') ? (h.c.tipoArma === 'ballesta' ? 'virote' : 'flecha') : tajoHeroe(h.c.tipoArma, h.c.dosManos)[0], undefined, undefined, 1, tajoHeroe(h.c.tipoArma, h.c.dosManos)[1]);
   return true;
 }
 
@@ -2607,7 +2611,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
         if (!(m as any).hablo) { (m as any).hablo = true; hablarJefe(j, m); sonar(j, 'rugido_jefe'); Sonido.musica('jefe'); } }
       // el jefe de la zona (un único con nombre e historia) dice lo suyo al despertar, sobre su cabeza: antes entraba mudo
       else if (m.jefeZona && !(m as any).hablo) { (m as any).hablo = true; hablarJefe(j, m); }
-      else if (R() < 0.3 || (movVivo('__despertarViejo') && m.camp != null)) sonar(j, m.def.sonido === 'hueso' ? 'golpe_hueso' : 'grunido', m.x, m.y, 0.6); // (movimiento vivo: el que da la voz del grupo siempre suena)
+      else if (vocesNuevas()) vozMonstruo(j, m, 'alerta'); else if (R() < 0.3 || (movVivo('__despertarViejo') && m.camp != null)) sonar(j, m.def.sonido === 'hueso' ? 'golpe_hueso' : 'grunido', m.x, m.y, 0.6); // (movimiento vivo: el que da la voz del grupo siempre suena)
       // el grupo despierta junto
       // el grupo despierta junto, pero no entero: los más cercanos sí, los demás a veces (llegan después cuando te vean)
       // el campamento entero se viene, en oleada: cada uno con su demora según lo lejos que esté del que dio la voz
@@ -3211,7 +3215,7 @@ function avanzar(j: Juego, m: Monstruo, obj: Ent, dt: number, lento: number) {
 function iniciarAtaque(j: Juego, m: Monstruo, obj: Ent, distancia: boolean) {
   m.dir = dirDe(obj.x - m.x, obj.y - m.y);
   const lanza = distancia && (m.def.ia === 'mago' || m.def.ia === 'invocador' || m.def.jefe) && (MONSTRUOS[m.def.id]?.ia !== 'distancia');
-  m.acc = lanza && hayLanzar(m) ? 'lanzar' : 'atacar'; m.t = 0;
+  m.acc = lanza && hayLanzar(m) ? 'lanzar' : 'atacar'; m.t = 0; if (!m.dueno) vozMonstruo(j, m, 'ataque');
   // El golpe de cada uno dura lo que pesa: antes todos, del chacal al ogro, pegaban en 0,8 s con el impacto al 55 %.
   // Los livianos son secos (0,6 s, pegan pronto) y los pesados cargan largo y se les ve venir (hasta 1,05 s, impacto al 62 %).
   { const ps = sensacionDe(m).peso, kp = Math.max(0, Math.min(1, (ps - 0.7) / 1.1));
@@ -3253,7 +3257,7 @@ function golpeMonstruo(j: Juego, m: Monstruo) {
   if (m.mods.includes('vampiro')) m.vida = Math.min(m.vidaMax, m.vida + (m.dano[0] + m.dano[1]) * 0.3);
   if (m.dueno && m.invocaId === 'golem') { const h = j.heroe; h.vida = Math.min(h.vidaMax, h.vida + (m.dano[0] + m.dano[1]) * 0.2); }
   if (m.dueno && m.invocaId === 'halcon' && obj.tipo === 'monstruo') (obj as Monstruo).marca = Math.max((obj as Monstruo).marca ?? 0, 4);
-  sonar(j, 'tajo', m.x, m.y, 0.5);
+  { const kp = m.radio >= 0.5 || m.def.ia === 'bruto' || m.def.ia === 'jefe'; sonar(j, vocesNuevas() ? (kp ? 'tajo_pesado' : 'tajo') : 'tajo', m.x, m.y, vocesNuevas() ? 0.42 : 0.5, vocesNuevas() ? (kp ? 0.86 : 0.96) : undefined); }
 }
 
 function actualizarProyectiles(j: Juego, dt: number) {

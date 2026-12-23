@@ -10,6 +10,9 @@
  * Todo falla en silencio si no hay AudioContext.
  */
 
+import { arrancarBanco, tomar, gananciaDe, enBanco, hayBucle, precalentar } from './banco';
+import { conectarMezcla, tocarToma, agachar, lugar, fondo, fondoFuera, hacerSitio, anotarVoz, importancia, limpiarBucles, type Fondo } from './mezcla';
+
 export type Musica =
   | 'menu' | 'intro'
   | 'campamento1' | 'campamento2' | 'campamento3' | 'campamento4' | 'campamento5' | 'campamento6' | 'campamento7'
@@ -33,6 +36,8 @@ let busEfectos!: GainNode;
 let busHorror!: GainNode;
 let busAmbiente!: GainNode;
 let revEntrada!: GainNode;
+/** La reverberación de la música (una sala de concierto): la de los efectos cambia con el lugar (audio/mezcla.ts). */
+let revMusica!: GainNode;
 /** La voz del héroe (audio/voz.ts), con su volumen propio. */
 let busVoz: GainNode | null = null;
 let analizador: AnalyserNode | null = null, ultimaCarga: { combate: number; nivel: number } | null = null;
@@ -303,14 +308,18 @@ function construirGrafo(): void {
 
   const conv = ac.createConvolver();
   conv.buffer = crearImpulso(3.4);
-  const revSalida = gan(0.9, maestro);
+  const duckM = gan(1, maestro), duckA = gan(1, maestro); // (lo que se agacha cuando pasa algo grande: mezcla.ts)
+  const revSalida = gan(0.9, duckM);
   conv.connect(revSalida);
   const revHp = filt('highpass', 120, 0.7, conv);
-  revEntrada = gan(1, revHp);
+  revMusica = gan(1, revHp);
+  const viejo = !!(globalThis as any).__sonidoViejo;
+  revEntrada = viejo ? revMusica : gan(1);
 
-  busMusica = gan(0, maestro);
+  busMusica = gan(0, duckM);
   busEfectos = gan(0, maestro);
-  busAmbiente = gan(0, maestro);
+  busAmbiente = gan(0, duckA);
+  if (!viejo) { const sal = gan(1), hp = filt('highpass', 130, 0.7, sal); revEntrada.connect(hp); conectarMezcla({ ac, maestro, ambiente: busAmbiente, reverb: sal, duckM, duckA }); void arrancarBanco(ac); }
   busHorror = gan(0, maestro);
   aplicarVolumen();
   crearDronJefe();
@@ -2542,7 +2551,7 @@ function crearRep(id: Exclude<Musica, null>): Rep {
   const salida = gan(0, busMusica);
   salida.gain.setValueAtTime(0, t);
   salida.gain.linearRampToValueAtTime(1, t + 2);
-  const envio = gan(0.35, revEntrada);
+  const envio = gan(0.35, revMusica);
   salida.connect(envio);
   const capas: Capa[] = [crearDron(P.dron, P.raiz, salida, P.dronVol, t)];
   if (P.textura) capas.push(crearLecho(P.textura, salida, P.texturaVol, t));
@@ -2653,7 +2662,7 @@ const combate = { salida: null as GainNode | null, objetivo: 0, proximo: 0, paso
 
 function crearCombate(): void {
   combate.salida = gan(0, busMusica);
-  combate.salida.connect(gan(0.25, revEntrada));
+  combate.salida.connect(gan(0.25, revMusica));
 }
 
 function tickCombate(desde: number, hasta: number): void {
@@ -2904,6 +2913,15 @@ const EFECTOS_HORROR: Record<string, Fx> = {
     return 6;
   },
 };
+/** Lo que se agacha la música y el ambiente (dB) y por cuánto (s) con cada cosa grande. */
+const AGACHA: Record<string, [number, number]> = { rugido_jefe: [-7, 1.3], explosion: [-3, 0.45], trueno: [-5, 1.6], nivel: [-6, 1.8], objeto_unico: [-6, 1.7], muerte_heroe: [-9, 2], golpe_critico: [-1.5, 0.2], mision: [-4, 1.6], santuario: [-3, 1.4], campana: [-3, 1.8], grito_guerra: [-3, 0.7], golpe_susto: [-6, 1.6] };
+/** Con qué se cubre una grabación que todavía no bajó: [efecto de la síntesis, volumen]. */
+const RESPALDO = (id: string): [string, number] | null => { const m = /^v_([a-z]+)_([a-z]+)$/.exec(id); if (m) return m[2] === 'muerte' ? [m[1] === 'hueso' ? 'muerte_esqueleto' : 'muerte_monstruo', 0.9] : m[2] === 'dolor' ? null : [m[1] === 'bicho' || m[1] === 'alado' || m[1] === 'espectro' ? 'chillido' : m[1] === 'hueso' ? 'golpe_hueso' : 'grunido', 0.8]; if (id === 'golpe_critico') return ['golpe_carne', 1.2]; if (id === 'tajo_pesado' || id === 'tajo_puno') return ['tajo', 1]; return null; };
+/** Lo último que sonó (para las pruebas: `__sonados`). */
+const sonados: { id: string; t: number; vol: number; d: number; de: string }[] = [];
+function registro(id: string, vol: number, d: number, de: string) { sonados.push({ id, t: Math.round(performance.now()), vol: +vol.toFixed(2), d: +d.toFixed(2), de }); if (sonados.length > 400) sonados.splice(0, 100); }
+(globalThis as any).__sonados = sonados;
+
 const HORROR = new Set([...Object.keys(EFECTOS_HORROR), 'susurro']);
 
 // ============================================================================
@@ -3100,7 +3118,7 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 // ============================================================================
 let busCine: GainNode | null = null;
 function bc(): GainNode {
-  if (!busCine) { busCine = gan(0.9, busMusica); const e = gan(0.35, revEntrada); busCine.connect(e); }
+  if (!busCine) { busCine = gan(0.9, busMusica); const e = gan(0.35, revMusica); busCine.connect(e); }
   return busCine;
 }
 /** Un acorde de órgano: dos sierras desafinadas y una cuadrada a la octava por un paso bajo que se abre, entrada lenta. */
@@ -3363,14 +3381,23 @@ export const Sonido = {
       const ms = ahoraMs();
       const ult = ultimoEfecto.get(id);
       if (ult !== undefined && ms - ult < 40) return;
-      if (!hayHueco()) return;
-      ultimoEfecto.set(id, ms);
       const op: OpcionesEfecto = o ?? {};
       const d = lim(op.dist ?? 0, 0, 1);
       const vol = lim(op.vol ?? 1, 0, 2);
       if (vol <= 0.001) return;
-      const tono = (op.tono && op.tono > 0 ? op.tono : 1) * (1 + (Math.random() - 0.5) * 0.08);
+      const grab = enBanco(id) ? tomar(id) : null, prio = importancia(id);
+      if (!grab && !EFECTOS_HORROR[id] && !EFECTOS[id]) { if (enBanco(id) || /^(v|s|p)_/.test(id)) { const q = RESPALDO(id); if (q) Sonido.efecto(q[0], { ...op, vol: vol * q[1] }); return; } }
+      if ((globalThis as any).__sonidoViejo ? !hayHueco() : !hacerSitio(prio, MAX_VOCES + 4)) return;
+      ultimoEfecto.set(id, ms);
+      const tono = (op.tono && op.tono > 0 ? op.tono : 1) * (1 + (Math.random() - 0.5) * (grab ? 0.02 : 0.08));
       const t = ac.currentTime + 0.005;
+      if (grab) { // (banco.ts: la grabación. Lo lejano pierde agudos y gana eco, y lo grande agacha el resto)
+        const cama = id.startsWith('s_'), voz = crearVoz(vol, op.pan ?? 0, d * (cama ? 0.6 : 0.85), cama ? 0 : (REVERB_EXTRA[id] ?? 0) * 0.45, HORROR.has(id) ? busHorror : cama ? busAmbiente : busEfectos);
+        const dur = tocarToma(grab, voz, t, tono, gananciaDe(id) * (cama ? 1.5 : 1)); vocesFin.push(t + dur); anotarVoz(voz, dur, prio); liberar(voz, dur + 0.3);
+        const ag = AGACHA[id]; if (ag && vol * (1 - d) > 0.3) agachar(ag[0] * Math.min(1, vol * (1 - d * 0.7)), ag[1]);
+        registro(id, vol, d, 'banco'); return;
+      }
+      registro(id, vol, d, 'sintesis');
       const voz = crearVoz(vol, op.pan ?? 0, d, REVERB_EXTRA[id] ?? (id === 'golpe_susto' ? 0.6 : 0), HORROR.has(id) ? busHorror : busEfectos);
       const fx = EFECTOS_HORROR[id] ?? EFECTOS[id] ?? efectoGenerico;
       const dur = fx(voz, t, tono);
@@ -3379,6 +3406,14 @@ export const Sonido = {
     } catch { /* nada */ }
   },
 
+  /** El eco del lugar (audio/mezcla.ts): 'abierto', 'bosque', 'cripta', 'catedral', 'cueva'... */
+  lugar(id: string): void { try { if (listo) lugar(id); } catch { /* nada */ } },
+  /** Lo que suena seguido alrededor (el viento ancho, el río a la izquierda). Devuelve false si todavía no hay grabaciones. */
+  fondo(l: Fondo[]): boolean { try { if (!listo || ac.state !== 'running' || !l.length || !hayBucle(l[0].id)) return false; fondo(l); return true; } catch { return false; } },
+  fondoFuera(seg = 1.5): void { try { if (listo) { fondoFuera(seg); setTimeout(limpiarBucles, seg * 1000 + 1500); } } catch { /* nada */ } },
+  agachar(db: number, seg: number): void { try { if (listo) agachar(db, seg); } catch { /* nada */ } },
+  /** Deja listas las grabaciones de esos efectos. */
+  preparar(ids: string[]): void { try { precalentar(ids); } catch { /* nada */ } },
   ambiente(id: IdAmbiente): void {
     try {
       const v: IdAmbiente = id in MAPA_AMB ? id : 'nada';
@@ -3426,6 +3461,8 @@ export const Sonido = {
       if (!hayHueco()) return;
       const vol = lim(o?.vol ?? 1, 0, 2); if (vol <= 0.001) return;
       const t = ac.currentTime + 0.004, k = lim(o?.k ?? 1, 0.3, 2), tono = (o?.tono ?? 1) * al(0.92, 1.08), eco = lim(o?.eco ?? 0, 0, 1);
+      const gr = o?.archivos?.length ? null : tomar('p_' + fam);
+      if (gr) { const v = crearVoz(vol, o?.pan ?? 0, 0, 0.04 + eco * 0.12, busEfectos), d = tocarToma(gr, v, t, o?.tono ?? 1, gananciaDe('p_' + fam) * (0.55 + 0.45 * k)); vocesFin.push(t + d); anotarVoz(v, d, 0); liberar(v, d + 0.3); registro('p_' + fam, vol, 0, 'banco'); return; }
       const voz = crearVoz(vol, o?.pan ?? 0, 0, eco * 0.25, busEfectos);
       const dest = conEco(voz, t, 0.4, eco);
       let dur = 0.3;
@@ -3504,6 +3541,14 @@ export const Sonido = {
   },
 };
 
+/** Solo para pruebas (t4161): escucha `seg` segundos de lo que sale de verdad y da la fuerza (dB RMS, con oído) de la música, el ambiente, los efectos y el total, y el pico. Con `wav`, también las muestras. */
+(globalThis as any).__medirAudio = async (seg = 6, wav = false): Promise<unknown> => {
+  if (!listo) return null; const N = 4096, sp = ac.createScriptProcessor(N, 5, 1), une = ac.createChannelMerger(5), mudo = gan(0, ac.destination), oido = (x: AudioNode, i: number) => { const a = ac.createBiquadFilter(), b = ac.createBiquadFilter(); a.type = 'highpass'; a.frequency.value = 60; b.type = 'peaking'; b.frequency.value = 2600; b.gain.value = 3.5; b.Q.value = 0.7; x.connect(a); a.connect(b); b.connect(une, 0, i); return () => { try { x.disconnect(a); } catch { /* ya */ } }; };
+  const fin = [oido(busMusica, 0), oido(busAmbiente, 1), oido(busEfectos, 2), oido(maestro, 3)]; maestro.connect(une, 0, 4); une.connect(sp); sp.connect(mudo); const s = [0, 0, 0, 0], pico = [0, 0, 0, 0], v: number[][] = [[], [], [], []]; let n = 0; const m: Float32Array[] = [];
+  await new Promise<void>((ok) => { sp.onaudioprocess = (e) => { for (let c = 0; c < 4; c++) { const d = e.inputBuffer.getChannelData(c); let q = 0; for (let i = 0; i < N; i++) { q += d[i] * d[i]; const a = Math.abs(d[i]); if (a > pico[c]) pico[c] = a; } s[c] += q; v[c].push(q / N); } if (wav) m.push(new Float32Array(e.inputBuffer.getChannelData(4))); n += N; if (n > seg * ac.sampleRate) { sp.onaudioprocess = null; ok(); } }; });
+  sp.disconnect(); fin.forEach((f) => f()); try { maestro.disconnect(une); } catch { /* ya */ } const db = (x: number) => Math.round(10 * Math.log10(Math.max(1e-10, x)) * 10) / 10, nom = ['musica', 'ambiente', 'efectos', 'total'], r: Record<string, unknown> = {}; nom.forEach((k, c) => { const o = [...v[c]].sort((a, b) => a - b); r[k] = { media: db(s[c] / n), alto: db(o[Math.floor(o.length * 0.95)] ?? 0), pico: Math.round(pico[c] * 100) / 100 }; });
+  if (wav) { const t = new Float32Array(m.length * N); m.forEach((x, i) => t.set(x, i * N)); let b = ''; const q = new Int16Array(t.length); for (let i = 0; i < t.length; i++) q[i] = Math.max(-32768, Math.min(32767, t[i] * 32767)); const u = new Uint8Array(q.buffer); for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode(...u.subarray(i, i + 32768)); r.wav = btoa(b); r.sr = ac.sampleRate; } return r;
+};
 /** Solo para depuracion / pruebas: detiene el planificador. */
 export function _detenerSonido(): void {
   try {

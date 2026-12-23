@@ -25,6 +25,7 @@ import { accionPreferida } from './motor/pintor_orden';
 import { vigiliaOcupada } from './motor/vigilia';
 import { precalentarVigilia } from './ui/vigilia';
 import { Sonido } from './audio/sonido';
+import { entorno, entornoFuera } from './audio/entorno';
 import { T, TT, texto, ancho, IDI, fijarIdioma, tooltip, TITULO, pasoPrecalentar } from './ui/comun';
 import { dibujarFinal, dibujarEntreacto, dibujarRevelacion, dibujarCiclo } from './ui/menus';
 import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine, soltarCine } from './ui/cine';
@@ -961,6 +962,7 @@ function paso(dt: number) {
   const inp = document.getElementById('nombre') as HTMLInputElement;
   if (estado !== 'crear') inp.style.display = 'none';
   if (estado !== 'juego') { Sonido.dronJefe(0); Sonido.latido(false); }
+  if (estado !== 'juego' && estado !== 'zona') entornoFuera();
   switch (estado) {
     case 'carga': pantallaCarga(cargaK, cargaMsg, tiempo); break;
     case 'zona': if (calentarMundo > 0 && j) { const jc = j; try { enMundo(() => dibujarMundo(jc, 0, tiempo)); } catch { /* se pinta de verdad al entrar */ } calentarMundo--; (window as any).__mundoCalentado = ((window as any).__mundoCalentado ?? 0) + 1; }
@@ -1141,6 +1143,7 @@ function paso(dt: number) {
       if (presenta) { presenta.t += dt; foco.x = presenta.m.x; foco.y = presenta.m.y; foco.k = Math.min(1, presenta.t / 0.6, Math.max(0, (DUR_PRESENTA - presenta.t) / 0.6)); if (presenta.t >= DUR_PRESENTA || presenta.m.muerto) { presenta = null; foco.k = 0; } }
       if (caida) { caida.t += dt; if (caida.m) { foco.x = caida.m.x; foco.y = caida.m.y; } foco.k = Math.min(1, caida.t / 0.4); if (caida.t >= DUR_CAIDA) { const c = caida; caida = null; foco.k = 0; empezarCine(c.acto, c.despues); } }
       const dtMundo = presentaActo ? dt * ritmoMundoActo(presentaActo.t) : presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
+      try { entorno(jj, dt, pausa || presentaActo ? 0.45 : ui.izq || ui.der ? 0.8 : 1); } catch { /* el sonido nunca corta el juego */ }
       if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
       // (30 nov 2026) los íconos 3D de lo que lleva y de lo nuevo de la tienda se pintan antes, de a uno y con calma; en el táctil el frasco del cinturón apunta solo
       try { tiro.tactil = E.tactil; if (jj.t - preIconosT > 2 || preIconosT > jj.t) { preIconosT = jj.t; precalentarHeroe(jj); } pasoPrecalentar(jj.zona.tipo === 'pueblo' || !!ui.izq || !!ui.der); } catch { /* nada */ }

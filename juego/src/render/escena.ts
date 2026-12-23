@@ -11,7 +11,7 @@ import { NPCS } from '../datos/npcs';
 import { LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { memoriaJusta } from '../motor/memoria_tactil';
 import { dibujarSuelo, sueloNuevo } from './suelo_vivo';
-import { marDe } from './suelo_datos';
+import { marDe, senderoVivo } from './suelo_datos';
 import * as LL from './lluvia';
 import * as CV from './clima_vivo';
 import { esMisterio, itemsMisterio } from './misterio_vivo';
@@ -603,6 +603,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (pisoVivo && sangreViva() && esSangreFija(o.id, o.v)) continue; // (los charcos, rastros y huellas secos los pinta el piso)
     nCerca++;
     if (pisoVivo && (o.id === 'par_charco_suelo' ? rioVivo : o.id === 'par_decal' && /^(musgo|grava|piedras|pasto)/.test(o.v)) && !(window as any).__calcosViejos) continue; // (las manchas que se le pegaban al piso de antes: el de ahora trae su musgo, su grava y sus charcos)
+    if (pisoVivo && o.id === 'sendero_paso' && !/piedras/.test(o.v) && senderoVivo(z)) continue; // (el sendero va adentro del piso: suelo_datos.ts, `__senderoPegado`)
     if (rioVivo && o.id === 'par_arroyo') continue; // (el arroyo lo pinta el piso, agua_pintor.ts, y el puente va sin su pedazo de agua)
     const meta = objetoMeta(rioVivo && o.id === 'par_puente' ? 'par_puente_seco' : o.id, o.v); if (!meta || !meta.f.length) continue;
     let q = meta.f[Math.floor(f25 / meta.t) % meta.f.length];

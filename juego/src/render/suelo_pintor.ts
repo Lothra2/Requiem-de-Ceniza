@@ -84,6 +84,7 @@ export interface DatosSuelo {
   /** Islas sobre el vacío: el canto de la losa se ve. */ isla: boolean;
   /** Fuegos quietos: x, y (celdas), alto (puntos), radio (puntos), fuerza; de a cinco. */ fuegos: Float32Array;
   /** Por celda: 1 si tapa la luz (muros, roca, columnas). */ tapa: Uint8Array;
+  /** El sendero que lleva al rincón escondido: sus puntos (x, y en celdas) y de qué piso es lo pisado (-1 no hay). */ senda: Float32Array | null; sendaT: number; /** Cuánto manda lo pisado sobre lo de abajo (menos en la nieve: la tierra asoma a retazos). */ sendaK?: number;
 }
 
 // ------------------------------------------------------------------ azar suave
@@ -117,6 +118,8 @@ function distancia(GW: number, GH: number, f: (i: number, j: number) => boolean,
   for (let j = GH - 1; j >= 0; j--) for (let i = GW - 1; i >= 0; i--) { const o = j * GW + i; let v = D[o]; if (!v) continue; if (i < GW - 1) v = Math.min(v, D[o + 1] + a); if (j < GH - 1) { v = Math.min(v, D[o + GW] + a); if (i < GW - 1) v = Math.min(v, D[o + GW + 1] + b); if (i) v = Math.min(v, D[o + GW - 1] + b); } D[o] = v; }
   return D;
 }
+/** Distancia de cada nodo (medias celdas, 8 unidades) a una línea quebrada; 999 lejos de ella. */
+function cercaDe(p: Float32Array, GW: number, GH: number): Float32Array { const D = new Float32Array(GW * GH).fill(999), R = 4; for (let k = 0; k + 3 < p.length; k += 2) { const ax = p[k] * 16, ay = p[k + 1] * 16, bx = p[k + 2] * 16, by = p[k + 3] * 16, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1; if (L > 9000) continue; for (let j = Math.max(0, Math.floor(Math.min(ay, by) / 8) - R); j <= Math.min(GH - 1, Math.ceil(Math.max(ay, by) / 8) + R); j++) for (let i = Math.max(0, Math.floor(Math.min(ax, bx) / 8) - R); i <= Math.min(GW - 1, Math.ceil(Math.max(ax, bx) / 8) + R); i++) { const x = i * 8, y = j * 8, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)), q = Math.hypot(x - ax - dx * t, y - ay - dy * t), o = j * GW + i; if (q < D[o]) D[o] = q; } } return D; }
 export function armarCampo(d: DatosSuelo, tex: (TexSuelo | null)[]): Campo {
   const GW = d.W * 2 + 1, GH = d.H * 2 + 1, nT = d.tipos.length, n = GW * GH, S = d.semilla | 0, NW = d.tw * 2 + 1, NH = d.th * 2 + 1;
   const w = d.tipos.map(() => new Float32Array(n)), fase = new Float32Array(n), ton = new Float32Array(n), osc = new Float32Array(n), cal = new Float32Array(n);
@@ -124,7 +127,7 @@ export function armarCampo(d: DatosSuelo, tex: (TexSuelo | null)[]): Campo {
   const dMuro = distancia(GW, GH, (i, j) => cel(i, j, (v) => v === 1, d.muro) || cel(i, j, (v) => v === 1, d.cel), 200), dCosa = distancia(GW, GH, (i, j) => cel(i, j, (v) => v === 2, d.muro), 200);
   const LZ = [1, 0, 0.4, 0]; // cuánta luz lleva cada clase de celda
   const luzCel = (x: number, y: number) => (x < 0 || y < 0 || x >= d.W || y >= d.H ? 0 : LZ[d.cel[y * d.W + x]]);
-  const pesos = new Float32Array(nT), ext = d.relieve > 0;
+  const pesos = new Float32Array(nT), ext = d.relieve > 0, dSenda = d.senda && d.sendaT >= 0 ? cercaDe(d.senda, GW, GH) : null;
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
     const o = j * GW + i, u = i * 8, v = j * 8;
     // el corrimiento: los bordes entre pisos serpentean (unas 14 unidades, casi una celda) y no siguen la cuadrícula
@@ -138,13 +141,16 @@ export function armarCampo(d: DatosSuelo, tex: (TexSuelo | null)[]): Campo {
     // la mugre al pie de los muros: más en los rincones, a retazos
     const D = dMuro[o], Dc = dCosa[o]; let g = 0;
     if (d.mugre >= 0 && d.mugreK > 0) { const r = vn(u / 52, v / 52, S + 11) * 0.65 + vn(u / 17, v / 17, S + 12) * 0.35; g = d.mugreK * Math.max(paso(46, 2, D) * paso(0.30, 0.66, r + paso(26, 0, D) * 0.34), (ext ? 0.9 : 0.5) * paso(26, 2, Dc) * paso(0.40, 0.72, r + 0.16)); if (d.liq >= 0) g *= 1 - Math.min(1, pesos[d.liq] / tot * 1.5); }
-    for (let t = 0; t < nT; t++) { let q = (pesos[t] / tot) * (1 - g); if (t === d.mugre) q += g; w[t][o] = q; }
+    // el sendero: lo pisado se abre entre lo demás, con el borde comido y más angosto de a ratos
+    const sd = dSenda ? paso(17, 6, dSenda[o] + (vn(u / 31, v / 31, S + 71) - 0.5) * 13 + (vn(u / 11, v / 11, S + 72) - 0.5) * 6) * (d.sendaK ?? 0.94) : 0;
+    for (let t = 0; t < nT; t++) { let q = (pesos[t] / tot) * (1 - g); if (t === d.mugre) q += g; if (sd > 0) q = q * (1 - sd) + (t === d.sendaT ? sd : 0); w[t][o] = q; }
     // dos fases del mismo dibujo que se turnan por zonas de varias baldosas
     fase[o] = Math.max(0, Math.min(1, 0.5 + (vn(u / 250 + 7, v / 250, S + 21) - 0.5) * 3.4 + (vn(u / 90, v / 90, S + 22) - 0.5) * 0.9));
     // el tono: manchas grandes y medianas, el medio gastado, la sombra de contacto y las lomas
     const m1 = vn(u / 330, v / 330, S + 31), m2 = vn(u / 120, v / 120, S + 32), m3 = vn(u / 44, v / 44, S + 33);
     let t = (m1 - 0.5) * 0.15 + (m2 - 0.5) * 0.10 + (m3 - 0.5) * 0.05;
     t -= 0.24 * Math.exp(-D / 7) + 0.13 * Math.exp(-D / 26) + 0.17 * Math.exp(-Dc / 5) + 0.06 * Math.exp(-Dc / 16);
+    if (sd > 0) t -= 0.05 * sd - 0.05 * Math.exp(-(((sd - 0.4) / 0.2) ** 2));
     if (d.alturas) { const x = Math.min(d.W - 1, i >> 1), y = Math.min(d.H - 1, j >> 1), a0 = d.alturas[y * d.W + x], ax = d.alturas[y * d.W + Math.min(d.W - 1, x + 1)] - a0, ay = d.alturas[Math.min(d.H - 1, y + 1) * d.W + x] - a0; t += Math.max(-0.07, Math.min(0.055, -(ax * 1.1 + ay * 1.6) * 1.35)) * d.relieve; }
     ton[o] = t * 63 * 16; cal[o] = (vn(u / 260, v / 260 + 5, S + 41) - 0.5) * 2;
     // la luz: la roca negra y el vacío se comen el borde en menos de una celda, el relleno queda en penumbra

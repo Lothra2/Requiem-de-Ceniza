@@ -30,6 +30,11 @@ const M_MAR = 8;
 const MURO = /muro|pared|roca_|risco|penasco|macizo|derrumbe|casa_|_casa|torre|catedral|monumento|^mon_(sol|yh|yhuantl|hr|hrim|fr|fragua|ys|ysmeral|es|escalera)_|empalizada|barranco|acantilado|escombro/, NO_MURO = /candel|antorcha|cadena|momia|placa|hornacina_|estandarte|farol|vela/;
 
 export const esMuro = (id: string) => MURO.test(id) && !NO_MURO.test(id), esAlto = (id: string) => ALTO.test(id);
+/** De qué es lo pisado en el sendero de los rincones escondidos de cada mundo (23 dic 2026: antes eran tramos horneados pegados encima, un cierre en el piso). `__senderoPegado` vuelve a ellos. */
+const SENDA: Record<string, string> = { a1_paramo: 'tierra', a1_bosque: 'tierra', a1_cementerio: 'tierra', a2_dunas: 'arena', a2_oasis: 'tierra', a2_ruinas: 'a2_losa_calle', a3_selva: 'tierra', a3_pantano: 'tierra', a4_picos: 'a4_escarcha_roca', a4_glaciar: 'a4_nieve_pizarra', a5_llanuras: 'a5_basalto', a5_rio: 'a5_ceniza', a6_costa: 'a6_adoquin', a6_arrecife: 'a6_arena_gris', a6_barrio1: 'lajas_musgo', a6_barrio2: 'lajas_musgo', a7_cielo: 'a7_oro_losas', a7_jardin: 'a7_ceniza_marmol' };
+/** En la nieve lo pisado no llega a tierra pelada: asoma a retazos entre la nieve apretada. */
+const SENDA_K: Record<string, number> = { a4_picos: 0.8, a4_glaciar: 0.7, a7_jardin: 0.8 };
+export const senderoVivo = (z: { id: string }) => !(globalThis as any).__senderoPegado && !!SENDA[z.id.split('~')[0]];
 export const claveSuelo = (z: Zona) => `${z.id}:${z.semilla}`;
 const ALTO = /columna|pilar|obelisco|monolito|torre|arbol|roble|ceiba|macizo|sarcofago_pie|estatua|coloso/;
 export function datosDe(z: Zona, m: MetaSuelos, fuegos: Float32Array = new Float32Array(0), fuegoCol: Uint8Array | null = null): DatosSuelo {
@@ -60,8 +65,9 @@ export function datosDe(z: Zona, m: MetaSuelos, fuegos: Float32Array = new Float
   const tapa = new Uint8Array(ZW * ZH); for (let o = 0; o < cel.length; o++) if (cel[o] === 1 || cel[o] === 3) tapa[o] = 1;
   for (const o of z.objetos) if (esMuro(o.id) || esAlto(o.id)) { const esM = esMuro(o.id); const hw = o.hw ?? 1, hh = o.hh ?? 1, x0 = Math.round(o.cx - (hw - 1) / 2), y0 = Math.round(o.cy - (hh - 1) / 2); for (let y = y0; y < y0 + hh; y++) for (let x = x0; x < x0 + hw; x++) if (x >= 0 && y >= 0 && x < ZW && y < ZH && z.bloq[y * ZW + x] === 1) { if (esM) muro[y * ZW + x] = 1; tapa[y * ZW + x] = 1; } }
   const casa = !!def?.casa, mg = MUGRE[z.id.split('~')[0]] && !casa ? MUGRE[z.id.split('~')[0]] : MUGRE[casa ? 'casa' : def?.tema ?? ''] ?? ['tierra', 0.7], mugre = m.p[mg[0]] ? de(mg[0]) : -1;
+  const pasos = senderoVivo(z) ? z.objetos.filter((o) => o.id === 'sendero_paso' && !/piedras/.test(o.v)) : [], ts = SENDA[z.id.split('~')[0]], sendaT = pasos.length > 1 && m.p[ts] ? de(ts) : -1, senda = sendaT >= 0 ? Float32Array.from(pasos.flatMap((o) => [o.cx + 0.5, o.cy + 0.5])) : null;
   const junta: number[] = []; for (let k = 0; k < tipos.length; k++) { const q = JUNTA[tipos[k]]; junta.push(q && m.p[q] ? de(q) : m.p[tipos[k]]?.d ? de('tierra') : -1); }
-  const d: DatosSuelo = { clave: claveSuelo(z), tw, th, W: ZW, H: ZH, semilla: z.semilla, tipos, nodos, cel, muro, alturas: z.alturas ?? null, relieve: z.tipo === 'mazmorra' ? 0 : z.tipo === 'pueblo' ? 0.6 : 1, mugre, mugreK: mg[1], junta, liq, liquido, viva, aguaEst: ag[0], aguaPal: PALETAS.indexOf(ag[1]), cara: ag[2], cauce: rio?.pts ?? null, puentes: rio?.puentes ?? null, fuegoCol, isla: !mar && (!z.relleno || !z.relleno.some((v) => v)), fuegos, tapa, mx: 0, moja: (z as any).lluvia && z.tipo !== 'mazmorra' && !casa && !(globalThis as any).__lluviaVieja ? 1 : 0 };
+  const d: DatosSuelo = { clave: claveSuelo(z), tw, th, W: ZW, H: ZH, semilla: z.semilla, tipos, nodos, cel, muro, alturas: z.alturas ?? null, relieve: z.tipo === 'mazmorra' ? 0 : z.tipo === 'pueblo' ? 0.6 : 1, mugre, mugreK: mg[1], junta, liq, liquido, viva, aguaEst: ag[0], aguaPal: PALETAS.indexOf(ag[1]), cara: ag[2], cauce: rio?.pts ?? null, puentes: rio?.puentes ?? null, fuegoCol, isla: !mar && (!z.relleno || !z.relleno.some((v) => v)), fuegos, tapa, senda, sendaT, sendaK: SENDA_K[z.id.split('~')[0]] ?? 0.94, mx: 0, moja: (z as any).lluvia && z.tipo !== 'mazmorra' && !casa && !(globalThis as any).__lluviaVieja ? 1 : 0 };
   return mar ? conMar(d) : d;
 }
 /** La misma zona con agua alrededor: todos sus campos corridos M_MAR baldosas (el pintor corre las coordenadas igual, `mx`). */
@@ -71,6 +77,6 @@ function conMar(d: DatosSuelo): DatosSuelo {
   const cel = new Uint8Array(W * H), muro = new Uint8Array(W * H), tapa = new Uint8Array(W * H), alturas = d.alturas ? new Float32Array(W * H) : null;
   for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++) { const a = y * d.W + x, b = (y + C) * W + x + C, v = d.cel[a] === 3; cel[b] = v ? 0 : d.cel[a]; muro[b] = d.muro[a]; tapa[b] = v ? 0 : d.tapa[a]; if (alturas) alturas[b] = d.alturas![a]; }
   const fuegos = d.fuegos.slice(); for (let k = 0; k + 4 < fuegos.length; k += 5) { fuegos[k] += C; fuegos[k + 1] += C; }
-  return { ...d, tw, th, W, H, nodos, cel, muro, tapa, alturas, fuegos, mx: C };
+  return { ...d, tw, th, W, H, nodos, cel, muro, tapa, alturas, fuegos, senda: d.senda ? d.senda.map((v) => v + C) : null, mx: C };
 }
 

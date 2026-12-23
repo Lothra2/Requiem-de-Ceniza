@@ -14,6 +14,7 @@ import { pisosParamo, estadoEn } from '../../../src/engine/gotico/suelo_paramo';
 import { regarDecalsParamo } from '../../../src/engine/gotico/decals_paramo';
 import { rng, clamp } from '../nucleo/azar';
 import CAJAS_SPRITE from './cajas_sprite.json';
+import { cubierta, profDe, regionPieza, regionPortal, tapa, type Region } from './siluetas';
 import CAJAS_MURO_J from './cajas_muro.json';
 import CAJAS_DECO_J from './cajas_deco.json';
 import { varianteDe } from './zonas_propias';
@@ -2313,7 +2314,8 @@ function pueblo(def: DefZona, semilla: number): Zona {
     z.entradas['salida_' + s.destino] = z.entradas[s.lado];
   });
   // el Barco Varado: el casco grande hace de pueblo, encallado detrás del campamento
-  if (def.tema === 'ahogada') for (let i = 0; i < 12; i++) { if (k.poner('ahg_casco_pueblo', cx0 + (r() - 0.5) * 8 * G, cy0 - (16 + r() * 6) * G, ['chozas', 'faroles', 'mercado'][i % 3])) break; }
+  // (23 dic 2026: y donde ninguna carpa le quede delante: un pabellón le tapaba tres cuartos del casco)
+  if (def.tema === 'ahogada') for (let i = 0; i < 40; i++) { const cv = ['chozas', 'faroles', 'mercado'][i % 3], cxC = Math.round(cx0 + (r() - 0.5) * (8 + i) * G), cyC = Math.round(cy0 - (16 + r() * 6) * G), dC = defPorId('ahg_casco_pueblo'), [hwC, hhC] = dC ? huellaDe(dC, cv) : [1, 1], rgC = regionPieza('ahg_casco_pueblo', cv, cxC, cyC); if (rgC && i < 36 && !(globalThis as any).__edificiosSucios && cubierta(rgC, cxC + cyC + (hwC + hhC) / 2 - 1, z.objetos, (q) => q.hw * q.hh < 6) > 0.14) continue; if (k.poner('ahg_casco_pueblo', cxC, cyC, cv)) break; }
   if (def.amurallado) amurallar(k, z.salidas.filter((s) => s.cx < 12 || s.cy < 12).map((s) => [s.cx, s.cy] as [number, number]));
   z.entradas.centro = [Math.round(cx0 + 2 * G), Math.round(cy0 + 3 * G)];
   z.entradas.portal = [Math.round(cx0 - 3 * G), Math.round(cy0 + 5 * G)];
@@ -2336,7 +2338,7 @@ function pueblo(def: DefZona, semilla: number): Zona {
  */
 function destapar(z: Zona) {
   const e0 = z.entradas.arriba ?? Object.values(z.entradas)[0]; if (!e0) return;
-  const W = z.W, H = z.H;
+  const W = z.W, H = z.H, propias = new Set<ObjZ>(); for (const s of z.salidas) { if (s.obj) propias.add(s.obj); for (const q of s.piezas ?? []) propias.add(q); } // (23 dic 2026: la casa, la cripta o la boca de una salida no se quita: en 1 de cada 40 quedaba el letrero "Entrar a Casa" en medio de la nada)
   for (let vuelta = 0; vuelta < 24; vuelta++) {
     const vis = new Uint8Array(W * H), i0 = Math.floor(e0[1]) * W + Math.floor(e0[0]); if (z.bloq[i0]) return;
     const pila = [i0]; vis[i0] = 1;
@@ -2344,7 +2346,7 @@ function destapar(z: Zona) {
     let quito = false;
     // (entrega 6) el hito del acto sale solo si no hay otra cosa que abra el paso (antes se iba en 1 de cada 10 zonas)
     for (let pasada = 0; pasada < 2 && !quito; pasada++) for (let k = z.objetos.length - 1; k >= 0 && !quito; k--) {
-      const o = z.objetos[k]; if (!o.bloquea || o.tag || /muro|pared|muralla|almena|penasco|risco|nichos|reja|puerta|escalera|portal|piedra_viaje|borde|puente/.test(o.id)) continue;
+      const o = z.objetos[k]; if (!o.bloquea || o.tag || propias.has(o) || /muro|pared|muralla|almena|penasco|risco|nichos|reja|puerta|escalera|portal|piedra_viaje|borde|puente/.test(o.id)) continue;
       if (o.id === 'acto_hito' && pasada === 0 && !(globalThis as any).__hitoViejo) continue;
       const x0 = Math.round(o.cx - (o.hw - 1) / 2), y0 = Math.round(o.cy - (o.hh - 1) / 2);
       // ¿toca piso alcanzado por un lado y piso libre sin alcanzar por otro?
@@ -2567,8 +2569,60 @@ export function generarZona(def: DefZona, semilla: number): Zona {
   // (con un monumento, lo suelto de su atrio y su avenida se pone al final: el ruedo del jefe se vuelve a asegurar)
   if (!def.ancla && monumentoDe(def.id)) asentarJefe(z);
   fueraDelAgua(z);
+  acomodarSalidas(z, !!def.casa);
+  salidasALaVista(z);
+  pieDeArcos(z);
   pilaresMuro(z);
   return z;
+}
+/**
+ * Las salidas con pieza de bajo tierra y de las casas, en su sitio (23 dic 2026): la puerta de una casa quedaba parada sola en medio del cuarto, a tres celdas de la pared y
+ * tapada a medias por ella, y una escalera de las tumbas detrás del muro de la galería. La puerta va contra la pared de atrás, y la escalera que un muro tapa más de un tercio se
+ * corre a lo más cercano que se ve, con su punto y su entrada (los nombres no cambian). Sin azar. `__salidasTapadas` lo deja como antes.
+ */
+function acomodarSalidas(z: Zona, casa: boolean) {
+  if ((globalThis as any).__salidasTapadas || z.tipo !== 'mazmorra') return; const { W, H } = z;
+  const x0 = (o: ObjZ, cx = o.cx, hw = o.hw) => Math.round(cx - (hw - 1) / 2), y0 = (o: ObjZ, cy = o.cy, hh = o.hh) => Math.round(cy - (hh - 1) / 2), piso = (x: number, y: number) => x > 0 && y > 0 && x < W && y < H && !!z.pisos[Math.floor(y / 5) * z.tw + Math.floor(x / 5)];
+  const mover = (s: Salida, o: ObjZ, cx: number, cy: number, hw: number, hh: number, v: string) => {
+    for (let y = y0(o); y < y0(o) + o.hh; y++) for (let x = x0(o); x < x0(o) + o.hw; x++) if (z.bloq[y * W + x] === 1 || z.bloq[y * W + x] === 3) z.bloq[y * W + x] = 0;
+    const dx = cx - o.cx, dy = cy - o.cy, en = z.entradas['salida_' + s.destino]; o.cx = cx; o.cy = cy; o.hw = hw; o.hh = hh; o.v = v; for (let y = y0(o); y < y0(o) + hh; y++) for (let x = x0(o); x < x0(o) + hw; x++) z.bloq[y * W + x] = 1;
+    s.cx += dx; s.cy += dy; if (en) { const [ex, ey] = en; for (const k of Object.keys(z.entradas)) { const e = z.entradas[k]; if (e[0] === ex && e[1] === ey) z.entradas[k] = [ex + dx, ey + dy]; } }
+  };
+  const e0 = Object.values(z.entradas)[0], ve = () => { const v = new Uint8Array(W * H); if (!e0) return v; for (const e of Object.values(z.entradas)) { const i0 = Math.floor(e[1]) * W + Math.floor(e[0]); if (v[i0] || z.bloq[i0] === 1 || z.bloq[i0] === 2) continue; const p = [i0]; v[i0] = 1; while (p.length) { const i = p.pop()!, x = i % W, y = (i - x) / W; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (!v[j] && z.bloq[j] !== 1 && z.bloq[j] !== 2) { v[j] = 1; p.push(j); } } } } return v; };
+  for (const s of z.salidas) {
+    const o = s.obj; if (!o || s.piezas?.length) continue;
+    if (casa && /^cat2_puerta/.test(o.id)) { // (contra la pared: el tramo de atrás más cercano, el de arriba o el de la izquierda, con sitio para la puerta y paso delante)
+      const A = ve(); let mejor: { d: number; cx: number; cy: number; der: boolean } | null = null;
+      for (const w of z.objetos) {
+        if (!/^(muro_obra|mon_muro|.*muro)/.test(w.id) || /esquina|pilar|dec_muro|espolon/.test(w.id) || Math.max(w.hw, w.hh) < 5 || Math.min(w.hw, w.hh) > 2) continue; const der = w.hh > w.hw, cx = der ? w.cx + (w.hw + 1) / 2 : w.cx, cy = der ? w.cy : w.cy + (w.hh + 1) / 2, d = Math.hypot(cx - o.cx, cy - o.cy); if (d > 30) continue;
+        let ok = true; for (let q = -2; q <= 1 && ok; q++) for (let f = 0; f < 5; f++) { const x = Math.round(der ? cx + f : cx + q), y = Math.round(der ? cy + q : cy + f); if (!piso(x, y) || z.bloq[y * W + x] === 2 || (f > 1 && !A[y * W + x] && !z.objetos.some((e) => e === o && x >= x0(e) && x < x0(e) + e.hw && y >= y0(e) && y < y0(e) + e.hh))) { ok = false; break; } }
+        if (ok) { const X = Math.round(cx), Y = Math.round(cy), r = regionPieza(o.id, der ? 'abierta_der' : 'abierta', X, Y); const k = (r ? cubierta(r, X + Y + 1, z.objetos, (q) => q === o || !MURO_TAPA.test(q.id) || /^dec_muro/.test(q.id) || x0(q as ObjZ) + q.hw <= X - (der ? 0 : 2) || y0(q as ObjZ) + q.hh <= Y - (der ? 2 : 0)) : 1) + d * 0.012; if (!mejor || k < mejor.d) mejor = { d: k, cx: X, cy: Y, der }; } // (y que otro muro no la tape)
+      }
+      if (!mejor) continue; const base = o.v.replace(/_der$/, ''), M = mejor, hw = M.der ? 1 : 4, hh = M.der ? 4 : 1, en = z.entradas['salida_' + s.destino];
+      for (const q of [...z.objetos]) if (q !== o && !q.tag && (/^dec_muro/.test(q.id) || !MURO_TAPA.test(q.id)) && !/pilar|esquina/.test(q.id) && !defPorId(q.id)?.plano && x0(q) < x0(o, M.cx, hw) + hw + (M.der ? 3 : 0) && x0(q) + q.hw > x0(o, M.cx, hw) && y0(q) < y0(o, M.cy, hh) + hh + (M.der ? 0 : 3) && y0(q) + q.hh > y0(o, M.cy, hh)) { z.objetos.splice(z.objetos.indexOf(q), 1); for (let y = y0(q); y < y0(q) + q.hh; y++) for (let x = x0(q); x < x0(q) + q.hw; x++) if (z.bloq[y * W + x] === 1 || z.bloq[y * W + x] === 3) z.bloq[y * W + x] = 0; }
+      { const vs: string[] = (defPorId(o.id)?.variantes as string[]) ?? [], vv = M.der ? base + '_der' : base; mover(s, o, M.cx, M.cy, hw, hh, vs.includes(vv) && !/^rota/.test(vv) ? vv : M.der ? 'abierta_der' : 'abierta'); } s.cx = M.der ? M.cx + 1 : M.cx; s.cy = M.der ? M.cy : M.cy + 1; if (en) { const nx = M.der ? M.cx + 4 : M.cx, ny = M.der ? M.cy : M.cy + 4, v0 = z.entradas['salida_' + s.destino]; for (const k of Object.keys(z.entradas)) { const e = z.entradas[k]; if (e[0] === v0[0] && e[1] === v0[1]) z.entradas[k] = [nx, ny]; } }
+      continue;
+    }
+    const tapado = (cx: number, cy: number) => { const r = regionPieza(o.id, o.v, cx, cy), a = x0(o, cx), b = y0(o, cy); return r ? cubierta(r, cx + cy + (o.hw + o.hh) / 2 - 2, z.objetos, (q) => q === o || !MURO_TAPA.test(q.id) || x0(q as ObjZ) + q.hw <= a || y0(q as ObjZ) + q.hh <= b) : 0; }; // (lo que queda entero al norte o al oeste no la tapa: los muros van en franjas)
+    if (tapado(o.cx, o.cy) <= 0.3) continue; const A = ve(), en = z.entradas['salida_' + s.destino] ?? [s.cx, s.cy + 3]; let sitio: [number, number] | null = null;
+    for (let r = 1; r <= 14 && !sitio; r++) for (let dy = -r; dy <= r && !sitio; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const cx = o.cx + dx, cy = o.cy + dy, a = x0(o, cx), b = y0(o, cy); let ok = true;
+      for (let y = b - 1; y <= b + o.hh && ok; y++) for (let x = a - 1; x <= a + o.hw; x++) { const mia = x >= x0(o) && x < x0(o) + o.hw && y >= y0(o) && y < y0(o) + o.hh; if (!piso(x, y) || (!mia && !A[y * W + x])) { ok = false; break; } }
+      const ex = Math.floor(en[0] + dx), ey = Math.floor(en[1] + dy); if (!ok || !A[ey * W + ex] || !A[ey * W + ex + 1] || z.salidas.some((q) => q !== s && Math.hypot(q.cx - s.cx - dx, q.cy - s.cy - dy) < 12) || z.spawns.some((q) => q.tipo === 'jefe' && Math.hypot(q.cx - cx, q.cy - cy) < 13)) continue; if (tapado(cx, cy) > 0.08) continue; sitio = [cx, cy];
+    }
+    if (sitio) mover(s, o, sitio[0], sitio[1], o.hw, o.hh, o.v);
+  }
+}
+/** Al pie del arco de cada salida del borde (render/portal_vivo.ts lo pinta) no queda nada suelto: el arco mide unas cuatro celdas con su derrumbe. Sin azar, al final. `__portalViejo` no lo toca. */
+function pieDeArcos(z: Zona) {
+  if ((globalThis as any).__portalViejo) return; const mias = new Set<ObjZ>(); for (const s of z.salidas) { if (s.obj) mias.add(s.obj); for (const p of s.piezas ?? []) mias.add(p); }
+  const pies: [number, number][] = z.salidas.filter((s) => !s.obj).map((s) => puntoSalida(z, s)); if (z.tipo === 'pueblo' && z.entradas.portal) pies.push([z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1]);
+  for (const [wx, wy] of pies) for (const o of [...z.objetos]) {
+    if (o.tag || mias.has(o) || o.capa === 'monumento' || /muro|muralla|almena|empaliz|palizad|reja|puerta|^mon_|^abo_catedral|arroyo|rio_|puente|isla|macizo|^casa_|^des_casa|acto_hito|sendero/.test(o.id) || defPorId(o.id)?.plano) continue;
+    if (Math.abs(o.cx + 0.5 - wx) >= o.hw / 2 + 1.4 || Math.abs(o.cy + 0.5 - wy) >= o.hh / 2 + 1.4) continue;
+    z.objetos.splice(z.objetos.indexOf(o), 1); const a = Math.round(o.cx - (o.hw - 1) / 2), b = Math.round(o.cy - (o.hh - 1) / 2);
+    for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) { if (x < 0 || y < 0 || x >= z.W || y >= z.H) continue; const i = y * z.W + x; if (z.bloq[i] !== 1 && z.bloq[i] !== 3) continue; if (z.hueco && z.hueco[i]) continue; const otro = z.objetos.find((q) => !defPorId(q.id)?.plano && x >= Math.round(q.cx - (q.hw - 1) / 2) && x < Math.round(q.cx - (q.hw - 1) / 2) + q.hw && y >= Math.round(q.cy - (q.hh - 1) / 2) && y < Math.round(q.cy - (q.hh - 1) / 2) + q.hh); z.bloq[i] = otro ? (otro.bloquea ? 1 : 3) : 0; }
+  }
 }
 /**
  * (7 dic 2026, Rick en el iPhone, a1_paramo: "tengo ahora una casa sobre el río, mosca con esos detalles") Nada se planta en el agua.
@@ -2590,7 +2644,15 @@ function fueraDelAgua(z: Zona): boolean {
   const agua = new Uint8Array(N); // 1 río (arroyo o lava), 2 puente
   for (const o of z.objetos) { const m = AGUA_RIO.test(o.id) ? 1 : PUENTE_RIO.test(o.id) ? 2 : 0; if (!m) continue; const a = x0De(o), b = y0De(o); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) if (x >= 0 && y >= 0 && x < W && y < H) agua[y * W + x] = Math.max(agua[y * W + x], m); }
   // (la lava que corre es el río de lava: `lava_grietas` del piso es roca rajada que se pisa)
-  if (!agua.some((v) => v)) return false;
+  // (23 dic 2026) también se muda lo que tiene puerta y quedó detrás de algo grande (la Cripta detrás de la catedral, la cueva del Rey Bárbaro detrás del
+  // monumento) y el hito que le tapa una salida a otro. `__salidasTapadas` lo deja como antes
+  const mirar = !(globalThis as any).__salidasTapadas, pesado = (q: ObjZ) => !!defPorId(q.id) && !defPorId(q.id)!.plano && !(q.capa && ['riego', 'vida', 'macabro', 'pie'].includes(q.capa)) && q.hw * q.hh >= 6;
+  const escondida = (o: ObjZ, cx: number, cy: number) => { const r = regionPieza(o.id, o.v, cx, cy); return r ? cubierta(r, cx + cy + (o.hw + o.hh) / 2 - 1, z.objetos, (q) => q === o || !pesado(q as ObjZ)) : 0; };
+  const bocas = (): Region[] => [...z.salidas.filter((s) => !s.obj).map((s) => regionPortal(...puntoSalida(z, s), true)), ...(z.tipo === 'pueblo' && z.entradas.portal ? [regionPortal(z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1)] : [])];
+  const encima = (o: ObjZ, cx: number, cy: number, m: number) => { const a = Math.round(cx - (o.hw - 1) / 2) - m, b = Math.round(cy - (o.hh - 1) / 2) - m, w = o.hw + m * 2, h = o.hh + m * 2; return z.objetos.some((q) => q !== o && EDIFICIO.test(q.id) && !plano(q.id) && q.capa !== 'relleno' && !(o.id.slice(0, 4) === 'mon_' && q.id.slice(0, 4) === 'mon_') && x0De(q) < a + w && x0De(q) + q.hw > a && y0De(q) < b + h && y0De(q) + q.hh > b); };
+  const mojada = (o: ObjZ, cx: number, cy: number) => { const a = Math.round(cx - (o.hw - 1) / 2), b = Math.round(cy - (o.hh - 1) / 2); let n = 0; for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) { const p = z.pisos[Math.floor(y / 5) * z.tw + Math.floor(x / 5)]; if (p && /^agua|agua$|agua_negra|lava_viva/.test(p.id)) n++; } return n / (o.hw * o.hh); };
+  const cierra = (o: ObjZ, cx: number, cy: number) => bocas().some((r) => tapa(o, cx, cy, r) > r.x.length * 0.1);
+  if (!mirar && !agua.some((v) => v)) return false;
   let movio = false;
   const tocaAgua = (a: number, b: number, hw: number, hh: number, m: number) => { for (let y = b - m; y < b + hh + m; y++) for (let x = a - m; x < a + hw + m; x++) if (x >= 0 && y >= 0 && x < W && y < H && agua[y * W + x]) return true; return false; };
   const salidaDe = new Map<ObjZ, Salida>(); for (const s of z.salidas) { if (s.obj) salidaDe.set(s.obj, s); for (const p of s.piezas ?? []) salidaDe.set(p, s); }
@@ -2611,7 +2673,8 @@ function fueraDelAgua(z: Zona): boolean {
     if (AGUA_RIO.test(o.id) || PUENTE_RIO.test(o.id) || plano(o.id)) continue;
     const sal = salidaDe.get(o), grande = !!sal || GRANDE_RIO.test(o.id);
     if (!grande && !o.bloquea) continue;
-    if (!tocaAgua(x0De(o), y0De(o), o.hw, o.hh, grande ? 2 : 0)) continue;
+    const vista = mirar && grande && !sal?.piezas?.length && ((sal && escondida(o, o.cx, o.cy) > 0.2) || cierra(o, o.cx, o.cy) || encima(o, o.cx, o.cy, 0) || (/^casa_/.test(o.id) && mojada(o, o.cx, o.cy) > 0.12));
+    if (!vista && !tocaAgua(x0De(o), y0De(o), o.hw, o.hh, grande ? 2 : 0)) continue;
     if (sal && sal.piezas?.length) continue; // (un monumento o la catedral no se mudan: su río ya va por un costado)
     if (!grande) { const cs = celdasDe(o); z.objetos.splice(z.objetos.indexOf(o), 1); rehacer(cs, o); continue; }
     // mudarlo: el sitio libre más cercano (por anillos), con la puerta alcanzable
@@ -2633,6 +2696,7 @@ function fueraDelAgua(z: Zona): boolean {
       if (jefe && Math.hypot(jefe.cx - cx, jefe.cy - cy) < 14 + Math.max(o.hw, o.hh) / 2) continue;
       if (z.lugares?.some((l) => !(o.id === 'acto_hito' && l.papel === 'hito') && Math.hypot(l.cx - cx, l.cy - cy) < l.r + Math.max(o.hw, o.hh) / 2)) continue;
       // la puerta (el punto de la salida) y el de entrada, libres y alcanzables
+      if (mirar && (encima(o, cx, cy, 1) || (/^casa_/.test(o.id) && mojada(o, cx, cy) > 0) || (sal && escondida(o, cx, cy) > 0.12) || cierra(o, cx, cy) || z.salidas.some((q) => q.obj && q.obj !== o && !q.piezas?.length && (() => { const r = regionPieza(q.obj!.id, q.obj!.v, q.obj!.cx, q.obj!.cy); return !!r && cx + cy > q.obj!.cx + q.obj!.cy && tapa(o, cx, cy, r) > r.x.length * 0.2; })()))) continue;
       if (sal) { const px = cx - ddx, py = cy - ddy, ex = Math.round(px), ey = Math.round(py + 3); if (ex < 0 || ey < 0 || ex >= W || ey >= H || !ok[ey * W + ex] || agua[ey * W + ex] || tocaAgua(ex, ey, 1, 1, 1)) continue; }
       // y que no corte el paso: lo que se alcanzaba se sigue alcanzando (salvo su huella)
       { const guard = new Map<number, number>(); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) { const i = y * W + x; guard.set(i, z.bloq[i]); z.bloq[i] = 1; }
@@ -3261,6 +3325,55 @@ function esquinasMuro(z: Zona) {
   }
 }
 
+/** Lo que es edificio o monumento de un mundo: se ve entero y no se monta con nada. */
+const EDIFICIO = /^(casa_|cem_entrada_cripta|tum_entrada|cue_entrada|tem_escalinata|inf_portal_rojo|com_cueva|acto_hito|mon_[a-z]+_(atras|medio|izq|der|frente)|abo_catedral|ahg_casco_pueblo|camp_pabellon|camp_carpa|des2_tienda|des_tienda|cem2_capilla|cem_mausoleo|cem2_mausoleo|par_molino|par_torre)/;
+/**
+ * Nada delante de una salida (23 dic 2026, Rick: "hay un mundo, creo el 2, donde el portal del nivel inicial aparece detrás de una tienda"). En el Oasis la salida a las
+ * Dunas quedaba entera debajo de la lona. Al final de todo, sin azar: lo que se pinta después de una salida, del portal del pueblo o de una escalera y le tapa
+ * más del 8 % se corre al sitio libre más cercano donde no tape a nadie, y si no hay, sale. La piedra de viaje se corre con su marca. Los muros, las piezas de un
+ * monumento y lo que se usa no se tocan. Prueba: t4140_portales.mjs. `__salidasTapadas` lo apaga.
+ */
+function salidasALaVista(z: Zona) {
+  if ((globalThis as any).__salidasTapadas) return;
+  const { W, H } = z, x0De = (o: ObjZ, cx = o.cx) => Math.round(cx - (o.hw - 1) / 2), y0De = (o: ObjZ, cy = o.cy) => Math.round(cy - (o.hh - 1) / 2), propias = new Set<ObjZ>(); for (const s of z.salidas) { if (s.obj) propias.add(s.obj); for (const p of s.piezas ?? []) propias.add(p); }
+  const vistas: { r: Region; prof: number; obj?: ObjZ; p: [number, number]; lim: number }[] = [];
+  for (const s of z.salidas) { const p = puntoSalida(z, s); if (!s.obj) vistas.push({ r: regionPortal(...p, true), prof: p[0] + p[1], p, lim: 0.06 }); else if (!s.piezas?.length) { const r = regionPieza(s.obj.id, s.obj.v, s.obj.cx, s.obj.cy); if (r) vistas.push({ r, prof: profDe(s.obj), obj: s.obj, p, lim: 0.18 }); } }
+  if (z.tipo === 'pueblo' && z.entradas.portal) { const p: [number, number] = [z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1]; vistas.push({ r: regionPortal(...p), prof: p[0] + p[1], p, lim: 0.08 }); }
+  // los edificios especiales del mundo (casas, bocas, hitos, monumentos, la catedral, las carpas grandes): nada suelto metido en su huella ni plantado delante. `__edificiosSucios` lo deja
+  const edif = (globalThis as any).__edificiosSucios || z.tipo === 'mazmorra' ? [] : z.objetos.filter((o) => (EDIFICIO.test(o.id) || o.capa === 'monumento') && o.capa !== 'relleno' && o.hw * o.hh >= 9 && !defPorId(o.id)?.plano), esEdif = new Set(edif);
+  for (const e of edif) if (!vistas.some((q) => q.obj === e)) { const r = regionPieza(e.id, e.v, e.cx, e.cy); if (r) vistas.push({ r, prof: profDe(e), obj: e, p: [1e6, 1e6], lim: 0.06 }); }
+  if (!vistas.length) return;
+  const pisa = (o: ObjZ, cx: number, cy: number) => { const a = x0De(o, cx), b = y0De(o, cy); return edif.some((e) => e !== o && a < x0De(e) + e.hw && a + o.hw > x0De(e) && b < y0De(e) + e.hh && b + o.hh > y0De(e)); };
+  const estorba = (o: ObjZ, cx: number, cy: number) => { const prof = cx + cy + (o.hw + o.hh) / 2 - 1; return pisa(o, cx, cy) || vistas.some((q) => q.obj !== o && prof > q.prof && tapa(o, cx, cy, q.r) > q.r.x.length * q.lim); };
+  const tapaBoca = (o: ObjZ) => { const prof = profDe(o); return vistas.some((q) => q.p[0] < 1e5 && q.obj !== o && prof > q.prof && tapa(o, o.cx, o.cy, q.r) > q.r.x.length * q.lim); }; // (una carpa sobre una salida se muda aunque sea grande)
+  const fijo = /muro|muralla|almena|empaliz|palizad|reja|puerta|^mon_|^abo_catedral|^par_arroyo|rio_|puente|isla|riel|^via|cofre_gg/, ocup = (a: number, b: number, o: ObjZ) => { for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) { if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2 || !z.pisos[Math.floor(y / 5) * z.tw + Math.floor(x / 5)]) return true; const v = z.bloq[y * W + x]; if (v === 2 || v === 1) return true; } return false; };
+  const libera = (o: ObjZ) => { const a = x0De(o), b = y0De(o); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) { if (x < 0 || y < 0 || x >= W || y >= H) continue; const i = y * W + x; if (z.bloq[i] !== 1 && z.bloq[i] !== 3) continue; if (z.hueco && z.hueco[i]) continue; const otro = z.objetos.find((q) => q !== o && !defPorId(q.id)?.plano && x >= x0De(q) && x < x0De(q) + q.hw && y >= y0De(q) && y < y0De(q) + q.hh); z.bloq[i] = otro ? (otro.bloquea ? 1 : 3) : 0; } };
+  // (detrás de un monumento o de una casa la que se corre es la salida, por el mismo borde: su punto y su entrada juntos, al sitio más cercano que se ve y se alcanza)
+  const pesa = (o: ObjZ) => propias.has(o) || fijo.test(o.id) || o.id === 'acto_hito', e0 = z.entradas.centro ?? z.entradas.arriba ?? Object.values(z.entradas)[0]; let alc: Uint8Array | null = null;
+  const alcanza = () => { if (alc) return alc; alc = new Uint8Array(W * H); const v = alc; for (const e of [e0, ...Object.values(z.entradas)]) { const i0 = Math.floor(e[1]) * W + Math.floor(e[0]); if (v[i0] || z.bloq[i0] === 1 || z.bloq[i0] === 2) continue; const pila = [i0]; v[i0] = 1; while (pila.length) { const i = pila.pop()!, x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (!v[j] && (z.bloq[j] === 0 || z.bloq[j] === 3)) { v[j] = 1; pila.push(j); } } } break; } return v; };
+  if (z.tipo !== 'mazmorra') for (const s of z.salidas) {
+    if (s.obj) continue; const p = puntoSalida(z, s), en = z.entradas['salida_' + s.destino], q0 = vistas.find((q) => !q.obj && q.p[0] === p[0] && q.p[1] === p[1]); if (!en || !q0 || cubierta(q0.r, q0.prof, z.objetos, (o) => !pesa(o as ObjZ)) <= 0.1) continue; const A = alcanza(); let d: [number, number] | null = null;
+    for (let r = 2; r <= 40 && !d; r++) for (let dy = -r; dy <= r && !d; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const a = Math.round(s.cx + dx), b = Math.round(s.cy + dy), c = Math.round(en[0] + dx), e = Math.round(en[1] + dy), m0 = Math.floor(p[0] + dx), m1 = Math.floor(p[1] + dy); if ([a, c, m0].some((x) => x < 3 || x >= W - 3) || [b, e, m1].some((y) => y < 3 || y >= H - 3)) continue;
+      if (![[c, e], [m0, m1], [m0 + 1, m1], [m0, m1 + 1]].every(([x, y]) => A[y * W + x])) continue; if (z.salidas.some((q) => q !== s && Math.hypot(q.cx - a, q.cy - b) < 18)) continue; const np: [number, number] = [p[0] + dx, p[1] + dy]; if (cubierta(regionPortal(...np, true), np[0] + np[1], z.objetos, (o) => !pesa(o as ObjZ)) > 0.04) continue; d = [dx, dy];
+    }
+    if (!d) continue; s.cx += d[0]; s.cy += d[1]; const viejo: [number, number] = [en[0], en[1]]; for (const k of Object.keys(z.entradas)) { const e = z.entradas[k]; if (e[0] === viejo[0] && e[1] === viejo[1]) z.entradas[k] = [e[0] + d[0], e[1] + d[1]]; } q0.p = [p[0] + d[0], p[1] + d[1]]; q0.r = regionPortal(...q0.p, true); q0.prof = q0.p[0] + q0.p[1];
+  }
+  // (y las ruinas y estatuas que el relleno encajó entre dos peñascos: se veían montadas en la roca)
+  if (edif.length || z.tipo !== 'mazmorra') for (const o of [...z.objetos]) { if (o.capa !== 'relleno' || !/^dec_(ruina|hito)/.test(o.id)) continue; const a = x0De(o), b = y0De(o), choca = z.objetos.some((q) => q !== o && !defPorId(q.id)?.plano && (q.capa === 'relleno' || /^bor_|^mon_|^casa_/.test(q.id)) && a < x0De(q) + q.hw && a + o.hw > x0De(q) && b < y0De(q) + q.hh && b + o.hh > y0De(q)), r = regionPieza(o.id, o.v, o.cx, o.cy); if (choca || (r && cubierta(r, profDe(o), z.objetos, (q) => q === o) > 0.3)) { libera(o); z.objetos.splice(z.objetos.indexOf(o), 1); } }
+  const ent = Object.values(z.entradas), gente = z.marcas.map((m) => [m.cx, m.cy]);
+  for (const o of [...z.objetos]) {
+    const piedra = o.id === 'com_piedra_viaje'; if (propias.has(o) || (esEdif.has(o) && !tapaBoca(o)) || o.capa === 'monumento' || (o.tag && !piedra) || (fijo.test(o.id) && !piedra) || o.id === 'acto_hito' || !estorba(o, o.cx, o.cy)) continue; libera(o); let sitio: [number, number] | null = null; const seVa = o.capa === 'relleno' || /^(bor_|dec_planta|dec_escalon|campo_penasco|nie_rocas|nie2_roca|cue_escombros)/.test(o.id); // (la roca de relleno y las matas no se mudan: salen)
+    for (let r = 2; r <= 26 && !sitio && !seVa; r++) for (let dy = -r; dy <= r && !sitio; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const cx = o.cx + dx, cy = o.cy + dy, a = x0De(o, cx), b = y0De(o, cy); if (ocup(a, b, o) || estorba(o, cx, cy) || (esEdif.has(o) && (() => { const r = regionPieza(o.id, o.v, cx, cy); return !!r && cubierta(r, cx + cy + (o.hw + o.hh) / 2 - 1, z.objetos, (q) => q === o || q.hw * q.hh < 6) > 0.2; })())) continue; const R = Math.max(o.hw, o.hh) / 2;
+      if (vistas.some((q) => Math.hypot(q.p[0] - cx, q.p[1] - cy) < R + 4) || ent.some((e) => Math.hypot(e[0] - cx, e[1] - cy) < R + 3) || gente.some((e) => !(piedra && e[0] === o.cx && e[1] === o.cy) && Math.hypot(e[0] - cx, e[1] - cy) < R + 2.5)) continue;
+      if (o.bloquea && z.tipo !== 'pueblo') { let cerrado = false; for (let y = b - 1; y <= b + o.hh && !cerrado; y++) for (let x = a - 1; x <= a + o.hw; x++) if (z.bloq[y * W + x] === 1) { cerrado = true; break; } if (cerrado) continue; } sitio = [cx, cy];
+    }
+    if (!sitio) { if (!piedra) z.objetos.splice(z.objetos.indexOf(o), 1); else for (let y = y0De(o); y < y0De(o) + o.hh; y++) for (let x = x0De(o); x < x0De(o) + o.hw; x++) z.bloq[y * W + x] = 1; continue; }
+    if (piedra) for (const m of z.marcas) if (m.tipo === 'viaje' && Math.abs(m.cx - o.cx) < 2 && Math.abs(m.cy - o.cy) < 2) { m.cx += sitio[0] - o.cx; m.cy += sitio[1] - o.cy; }
+    o.cx = sitio[0]; o.cy = sitio[1]; const a = x0De(o), b = y0De(o); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) z.bloq[y * W + x] = o.bloquea ? 1 : 3;
+  }
+}
 /**
  * Pilares en las esquinas de verdad (23 dic 2026, Rick: "mosca con las esquinas de los escenarios, si pones esquinas que sean reales"). Donde un muro sale hacia
  * la cámara en V y donde arranca o termina contra la nada va un pilar de su misma piedra (`muro_pilar`, muros.ts): antes la punta quedaba cortada a cuchillo.
@@ -3277,9 +3390,10 @@ function pilaresMuro(z: Zona) {
     if (o.hw >= 4 && o.hh <= 2) X.set(x + ',' + y, { o, x, y, f }); else if (o.hh >= 4 && o.hw <= 2) Y.set(x + ',' + y, { o, x, y, f }); for (let b = 0; b < o.hh; b++) for (let a = 0; a < o.hw; a++) otros.add((x + a) + ',' + (y + b));
   }
   const esq = new Map<string, ObjZ>(); for (const o of z.objetos) if (o.id === 'muro_esquina') esq.set(o.cx + ',' + o.cy, o);
-  const usados = z.objetos.filter((o) => o.tag || o.capa === 'escondido'), hay = (x: number, y: number, r: number) => usados.some((o) => Math.abs(o.cx - x) <= (o.hw - 1) / 2 + r && Math.abs(o.cy - y) <= (o.hh - 1) / 2 + r), puestos = new Set<string>(), pon: ObjZ[] = [];
+  const usados = z.objetos.filter((o) => o.tag || o.capa === 'escondido'), hay = (x: number, y: number, r: number) => usados.some((o) => Math.abs(o.cx - x) <= (o.hw - 1) / 2 + r && Math.abs(o.cy - y) <= (o.hh - 1) / 2 + r), puestos = new Set<string>(), pon: ObjZ[] = [], puertas = z.salidas.flatMap((q) => [[q.cx, q.cy], ...(q.obj ? [[q.obj.cx, q.obj.cy]] : [])]);
+  const vistasP = z.salidas.map((q) => { const p = puntoSalida(z, q), r = q.obj ? regionPieza(q.obj.id, q.obj.v, q.obj.cx, q.obj.cy) : regionPortal(...p); return r ? { r, prof: q.obj ? profDe(q.obj) : p[0] + p[1] } : null; }).filter((q) => !!q) as { r: Region; prof: number }[];
   const poner = (f: string, cx: number, cy: number, capa: string) => {
-    const k = cx + ',' + cy; if (!CON_PILAR.has(f) || puestos.has(k) || hay(cx, cy, 1)) return; puestos.add(k); const d = dado(cx, cy, 1); pon.push({ id: 'muro_pilar', v: f + (d < 0.24 ? '_roto' : d < 0.42 ? '_remate' : ''), cx, cy, hw: 1, hh: 1, bloquea: false, capa });
+    const k = cx + ',' + cy; if (!CON_PILAR.has(f) || puestos.has(k) || hay(cx, cy, 1) || puertas.some((p) => Math.abs(p[0] - cx) < 3 && Math.abs(p[1] - cy) < 3)) return; puestos.add(k); const d = dado(cx, cy, 1), v = f + (d < 0.24 ? '_roto' : d < 0.42 ? '_remate' : ''); if (vistasP.some((q) => cx + cy > q.prof && tapa({ id: 'muro_pilar', v }, cx, cy, q.r) > q.r.x.length * 0.06)) return; pon.push({ id: 'muro_pilar', v, cx, cy, hw: 1, hh: 1, bloquea: false, capa });
   };
   // la V que sale hacia la cámara: encima de la esquina a inglete
   for (const e of esq.values()) poner(e.v, e.cx, e.cy, 'pilar');
@@ -3314,12 +3428,13 @@ function despegarDeMuros(z: Zona) {
   const celdas = (o: ObjZ, dx = 0, dy = 0) => { const a = Math.round(o.cx - (o.hw - 1) / 2) + dx, b = Math.round(o.cy - (o.hh - 1) / 2) + dy, out: number[] = []; for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) out.push(x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1); return out; };
   const esMuro = (o: ObjZ) => MURO_TAPA.test(o.id) && (o.bloquea || o.id === 'muro_esquina');
   for (const o of z.objetos) { if (plano(o.id)) continue; const m = esMuro(o); for (const i of celdas(o)) if (i >= 0) { if (m) muro[i] = 1; else ocup[i]++; } }
-  const quitar = new Set<ObjZ>();
+  const quitar = new Set<ObjZ>(), propias = new Set<ObjZ>(); for (const s of z.salidas) { if (s.obj) propias.add(s.obj); for (const q of s.piezas ?? []) propias.add(q); } // (la casa o la cripta de una salida nunca sale: si pisa un muro suelto, sale el muro)
   const soltar = (o: ObjZ) => { for (const i of celdas(o)) if (i >= 0) { ocup[i]--; if (!muro[i] && !ocup[i] && !(z.hueco && z.hueco[i]) && (z.bloq[i] === 1 || z.bloq[i] === 3)) z.bloq[i] = 0; } };
   const PASOS: [number, number][] = [[1, 1], [1, 0], [0, 1], [2, 1], [1, 2], [2, 2], [2, 0], [0, 2]], PASOS_LEJOS: [number, number][] = [[3, 1], [1, 3], [3, 2], [2, 3], [3, 3], [3, 0], [0, 3], [4, 3], [3, 4], [4, 4]];
   for (const o of z.objetos) {
     if (o.tag || plano(o.id) || NO_DESPEGA.test(o.id) || o.capa === 'relleno' || esMuro(o)) continue;
     if (!celdas(o).some((i) => i >= 0 && muro[i])) continue;
+    if (propias.has(o)) { const suyas = new Set(celdas(o)); for (const w of z.objetos) if (esMuro(w) && !propias.has(w) && w.capa && celdas(w).some((i) => suyas.has(i))) quitar.add(w); continue; }
     soltar(o);
     const paso = o.bloquea ? null : PASOS.find(([dx, dy]) => celdas(o, dx, dy).every((i) => i >= 0 && !muro[i] && !ocup[i] && z.bloq[i] === 0 && z.pisos[Math.floor(i / W / 5) * z.tw + Math.floor((i % W) / 5)] && !(z.hueco && z.hueco[i])));
     const g1 = ((globalThis as any).__despegados ??= { corridos: 0, quitados: 0 });
@@ -3351,7 +3466,7 @@ function despegarDeMuros(z: Zona) {
     return area / (k[0] * k[1]);
   };
   for (const o of z.objetos) {
-    if (quitar.has(o) || (o.tag && o.tag !== 'romper' && o.tag !== 'restos') || plano(o.id) || NO_DESPEGA.test(o.id) || o.capa === 'relleno' || esMuro(o)) continue;
+    if (quitar.has(o) || propias.has(o) || (o.tag && o.tag !== 'romper' && o.tag !== 'restos') || plano(o.id) || NO_DESPEGA.test(o.id) || o.capa === 'relleno' || esMuro(o)) continue;
     if (tapado(o, 0, 0) < 0.08) continue;
     soltar(o);
     // (lo que bloquea solo se corre a piso libre rodeado de piso libre: así no cierra un paso; el asiento del jefe se queda)

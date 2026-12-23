@@ -3,7 +3,7 @@ import { ahorroDe } from '../nucleo/calidad';
 import { nuevoCuadroSombras } from './luces';
 import { ctx, W, H, E, ZM, MW, MH, baseLienzo, enMundo, ALTO_HUD } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
-import { ZONAS } from '../mundo/actos';
+import { ZONAS, PUEBLO_DE } from '../mundo/actos';
 import { puntoSalida } from '../mundo/zona';
 import { rumboSalida, nombreDestino, verboRumbo, colorUmbral, type Rumbo } from '../mundo/rumbos';
 import { esquivarHud, etiquetasMundo, hud, cruzan } from '../ui/hud_rects';
@@ -97,6 +97,8 @@ import { puente, reaccion, reaccionViva, empujon, distanciaPose, type Peso } fro
 /** El peso de un cuerpo para la reacción al golpe (render/dinamica.ts): los jefes (de acto y de zona) y los de calidad 3 casi no se mueven. */
 const pesoDe = (e: Ent): Peso => e.tipo === 'heroe' ? 'heroe' : (e as Monstruo).def?.jefe || (e as Monstruo).def?.ia === 'jefe' || ((e as Monstruo).calidad ?? 0) >= 3 ? 'jefe' : ((e as Monstruo).calidad ?? 0) >= 1 ? 'elite' : 'comun';
 import { brilloPuas } from './puas';
+import { portalVivo, portalNuevo, estiloArco } from './portal_vivo';
+import { regionPortal, cubierta } from '../mundo/siluetas';
 import { proyectilTemplario, itemsTemplario } from './templario';
 import { bajoLoAlto, poderesEncima, tapasDe, siluetasEn, pisoDe, reloj, costo, quedaTapado, gastarTapado, type Tapa } from './bajo_lo_alto';
 import { lienzoTrabajo } from '../motor/lienzos';
@@ -135,7 +137,7 @@ export const foco = { x: 0, y: 0, k: 0 };
  * pantalla del mundo (fracción del ancho y el alto) y `alt` lo sube en puntos del dibujo. Manda por encima de todo lo demás
  * (el héroe, el plano de llegada, la cámara del jefe, el alzado frente a los monumentos).
  */
-export const camCine = { on: false, x: 0, y: 0, alt: 0, fx: 0.5, fy: 0.5 };
+export const camCine = { on: false, x: 0, y: 0, alt: 0, fx: 0.5, fy: 0.5 }; (window as any).__camCine = camCine; // (el gancho lo usa hornear/vistas_zona.cjs)
 const camS = { x: 0, y: 0, mx: 0, my: 0 }; let camZona = '';
 export const aPant = (x: number, y: number): [number, number] => [(x - y) * 16 - cam.x + MW / 2, (x + y) * 8 - cam.y + (MH - ALTO_HUD / ZM) / 2];
 /** Lo mismo en puntos del HUD (fuera del pase del mundo, que va acercado). */
@@ -826,8 +828,12 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // Lo que está parado en el mundo y antes se pintaba al final, encima de todo: el portal del héroe, los umbrales de
   // salida, las torretas y las llamas de las fogatas sin fuego vivo. Ahora van en el orden de pintado: lo que tienen
   // delante los tapa. Para que los umbrales se sigan leyendo de lejos, después de la luz se les suma solo un halo suave.
-  halosUmbral.length = 0;
-  if (j.portal && j.portal.destino && ((j as any).portalZona === z.id || z.tipo === 'pueblo')) {
+  halosUmbral.length = 0; const nuevo = portalNuevo(); // (los portales del 23 dic 2026, render/portal_vivo.ts: la herida por donde se ve la otra tierra)
+  if (nuevo && j.portal && j.portal.destino && ((j as any).portalZona === z.id || z.tipo === 'pueblo') && (z.tipo !== 'pueblo' || z.entradas.portal)) {
+    const [wx, wy] = z.tipo === 'pueblo' ? [z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1] : [j.portal.x, j.portal.y], [px, py] = aPant(wx, wy), [hx, hy] = aPant(j.heroe.x, j.heroe.y), va: string = z.tipo === 'pueblo' ? (j as any).portalZona : PUEBLO_DE[ZONAS[z.id]?.acto ?? 1], dest = z.tipo === 'pueblo' ? ZONAS[va] : { tipo: 'pueblo' };
+    if (px > -120 && px < W + 120 && py > -40 && py < H + 170) { const k = Math.min(1, j.portal.t / 0.75), abre = z.tipo === 'pueblo' ? 1 : 1 - (1 - k) ** 3 * Math.cos(k * 7), P = portalVivo(ctx, 'heroe', va, px, py, colorUmbral(dest), tiempo, hx - px, hy - py, Math.max(0.02, abre), null); items.push({ prof: -1e5 + wx + wy, draw: P.piso }, { prof: wx + wy, draw: () => { P.herida(); picks.push({ tipo: 'portal', ref: j.portal!, x0: px - 24, y0: py - 104, x1: px + 24, y1: py + 6, prof: 1e9 }); } }); }
+    halosUmbral.push([px, py, dest, 0.5 + 0.5 * Math.sin(tiempo * 3)]);
+  } else if (j.portal && j.portal.destino && ((j as any).portalZona === z.id || z.tipo === 'pueblo')) {
     const [wx, wy] = z.tipo === 'pueblo' ? [z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1] : [j.portal.x, j.portal.y];
     items.push({ prof: wx + wy, draw: () => dibujarPortal(j, tiempo) });
     const [hx, hy] = aPant(wx, wy); halosUmbral.push([hx, hy, z.tipo === 'pueblo' ? ZONAS[(j as any).portalZona] : { tipo: 'pueblo' }, 0.5 + 0.5 * Math.sin(tiempo * 3)]);
@@ -837,9 +843,14 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const [wx, wy] = puntoSalida(z, sa), [px, py] = aPant(wx, wy);
     if (px < -120 || px > W + 120 || py < -140 || py > H + 80) continue;
     const pulso = 0.5 + 0.5 * Math.sin(tiempo * 2.2 + sa.cx), r = rumboSalida(z.id, sa.destino);
-    items.push({ prof: wx + wy, draw: () => umbralVivo(px, py, !sa.obj, ZONAS[sa.destino], tiempo, pulso, sa.cx * 7.3 + sa.cy * 3.1, dtCuadro, r) });
+    const cerrada = !!sa.sello && (j.heroe.d.misiones[sa.sello] ?? 0) === 0;
+    if (nuevo) {
+      const [hx, hy] = aPant(j.heroe.x, j.heroe.y), P = portalVivo(ctx, 's' + sa.destino, sa.destino, px, py, colorUmbral(ZONAS[sa.destino], r), tiempo, hx - px, hy - py, cerrada ? 0.1 : aroEntra(), sa.obj ? null : estiloArco(ZONAS[z.id]?.tema));
+      if (!(ZONAS[sa.destino] as any)?.casa) items.push({ prof: -1e5 + wx + wy, draw: P.piso });
+      if (!sa.obj) items.push({ prof: wx + wy - 0.05, draw: P.herida }, { prof: wx + wy, draw: P.arco }, { prof: wx + wy + 0.02, draw: P.sueltas });
+    } else items.push({ prof: wx + wy, draw: () => umbralVivo(px, py, !sa.obj, ZONAS[sa.destino], tiempo, pulso, sa.cx * 7.3 + sa.cy * 3.1, dtCuadro, r) });
     // (sellada: sin las flechas de bajar, que prometían un paso que no hay)
-    halosUmbral.push([px, py, ZONAS[sa.destino], pulso, sa.sello && (j.heroe.d.misiones[sa.sello] ?? 0) === 0 && !(window as any).__puertaVieja ? undefined as any : r, !sa.obj]);
+    halosUmbral.push([px, py, ZONAS[sa.destino], pulso, sa.sello && (j.heroe.d.misiones[sa.sello] ?? 0) === 0 && !(window as any).__puertaVieja ? undefined as any : r, !sa.obj, nuevo ? salidaVista(z, sa, wx, wy) : undefined]);
   }
   // (las trampas armadas las dibuja render/presencias.ts: la torreta es una ballesta que apunta, el cepo, la runa, la brasa y el corro)
   if (!presenciasVivas()) for (const tr of j.torretas) items.push({ prof: tr.x + tr.y, draw: () => { const [px, py] = aPant(tr.x, tr.y); ctx.fillStyle = '#3a3430'; ctx.fillRect(px - 6, py - 20, 12, 20); ctx.fillStyle = '#80786c'; ctx.fillRect(px - 9, py - 24, 18, 5); ctx.fillStyle = '#ff9040'; ctx.fillRect(px - 1, py - 22, 2, 2); } });
@@ -993,8 +1004,9 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   etiquetasMundo.length = 0; letrerosPend.length = 0;
   // el halo de los umbrales, sumado sobre la noche: se ven de lejos sin que el portal entero tape a nadie
   { ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (const [hx, hy, dest, pul, rb] of halosUmbral) { const c = colorUmbral(dest, rb).join(',');
-      const g = ctx.createRadialGradient(hx, hy - 44, 6, hx, hy - 44, 64); g.addColorStop(0, `rgba(${c},${0.26 + pul * 0.1})`); g.addColorStop(0.5, `rgba(${c},0.09)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(hx, hy - 40, 44, 66, 0, 0, Math.PI * 2); ctx.fill(); }
+    for (const [hx, hy, dest, pul, rb, , vis] of halosUmbral) { const c = colorUmbral(dest, rb).join(',');
+      const kh = portalNuevo() ? vis ?? 1 : 1.9; if (kh < 0.06) continue; // (tapado por un muro o un edificio no brilla a través)
+      const g = ctx.createRadialGradient(hx, hy - 44, 6, hx, hy - 44, 64); g.addColorStop(0, `rgba(${c},${(0.26 + pul * 0.1) * kh * 0.53})`); g.addColorStop(0.5, `rgba(${c},${0.09 * kh * 0.53})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(hx, hy - 40, 44, 66, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore(); }
   { const ka = aroEntra(); if (ka < 1) { ctx.save(); ctx.globalAlpha = ka; } for (const [hx, hy, dest, , rb, arco] of halosUmbral) if (rb) cheuronesRumbo(hx, hy, !!arco, colorUmbral(dest, rb), rb, tiempo); if (ka < 1) ctx.restore(); }
   // (en las películas, ui/director.ts, ningún letrero: ni de cerca ni con Alt)
@@ -1014,7 +1026,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const cr0 = colorUmbral(ZONAS[sa.destino], rb);
     // (el teléfono en pelea, 19 dic 2026: el letrero se dibuja en puntos de la interfaz después del mundo, entero dentro de lo que se ve y
     //  fuera de los botones; ver `dibujarLetrerosSalida`. `__letrerosViejos` lo de antes)
-    if (!(window as any).__letrerosViejos) { letrerosPend.push({ txt, px, py: py - (sa.obj ? 96 : 100), kn, col: sellada ? '#c8a8a0' : (window as any).__sinRumbos ? '#e8c070' : `rgb(${(cr0[0] + 255 * 2) / 3 | 0},${(cr0[1] + 255 * 2) / 3 | 0},${(cr0[2] + 255 * 2) / 3 | 0})` }); ctx.textAlign = 'left'; continue; }
+    if (!(window as any).__letrerosViejos) { letrerosPend.push({ txt, px, py: py - (sa.obj ? 96 : portalNuevo() ? 126 : 100), pie: sa.obj || !portalNuevo() ? 0 : py + 24, kn, col: sellada ? '#c8a8a0' : (window as any).__sinRumbos ? '#e8c070' : `rgb(${(cr0[0] + 255 * 2) / 3 | 0},${(cr0[1] + 255 * 2) / 3 | 0},${(cr0[2] + 255 * 2) / 3 | 0})` }); ctx.textAlign = 'left'; continue; }
     let lx = Math.max(tw2 / 2 + 6, Math.min(W - tw2 / 2 - 6, px)), ly = Math.max(16, Math.min(H - 130, py - (sa.obj ? 96 : 100)));
     ly = esquivarHud([lx - tw2 / 2, ly - 12, tw2, 16]) + 12;
     etiquetasMundo.push({ txt, r: [lx - tw2 / 2, ly - 12, tw2, 16] });
@@ -1029,7 +1041,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
 }
 
 /** Los letreros de las salidas de este cuadro, en puntos del mundo (los dibuja `dibujarLetrerosSalida` fuera del pase del mundo). */
-const letrerosPend: { txt: string; px: number; py: number; kn: number; col: string }[] = [];
+const letrerosPend: { txt: string; px: number; py: number; kn: number; col: string; pie?: number }[] = [];
 /**
  * (el teléfono en pelea, 19 dic 2026, pedido de Rick: "que los portales se les lea bien el nombre, en el teléfono se salían de la pantalla")
  * El letrero de cada salida se dibujaba dentro del pase del mundo, con la letra agrandada por el acercamiento (en el teléfono ×1,6) y
@@ -1051,6 +1063,7 @@ export function dibujarLetrerosSalida(margen: { l: number; r: number; t: number;
     }
     const tw = Math.min(libre, Math.max(...lineas.map((l) => ctx.measureText(l).width))), w = tw + 12, h = lineas.length * lh + 6;
     let x = Math.max(margen.l, Math.min(W - margen.r - w, L.px * ZM - w / 2)), y = Math.max(margen.t, Math.min(H - margen.b - h, L.py * ZM - h));
+    if (L.pie && y > L.py * ZM - h + 12) y = Math.min(H - margen.b - h, L.pie * ZM); // (si arriba del arco no entra, al pie: nunca encima de lo que se ve por la herida)
     // fuera de los rectángulos del HUD: arriba del que choca y, si no entra, abajo
     for (let n = 0; n < 8; n++) {
       const ch = [...Object.values(hud), ...evitar].find((r) => cruzan([x, y, w, h], r)); if (!ch) break;
@@ -1074,7 +1087,10 @@ const chispasPortal = new Map<number, { x: number; y: number; vx: number; vy: nu
  * que ondula adentro, dos braseros de fuego de Doom en los pies, un haz que sube y motas en espiral. El color dice a
  * dónde lleva: oro al pueblo, verde azulado a las mazmorras, rojo brasa a las tierras de fuego y luna fría al resto.
  */
-const halosUmbral: [number, number, { tipo?: string; tema?: string } | undefined, number, Rumbo?, boolean?][] = [];
+const halosUmbral: [number, number, { tipo?: string; tema?: string } | undefined, number, Rumbo?, boolean?, number?][] = [];
+/** Cuánto del hueco de una salida se ve (0 a 1) detrás de muros y edificios: su halo, que se suma después de la noche, no brilla a través de la piedra. Una vez por salida. */
+const vistoDe = new WeakMap<object, number>();
+function salidaVista(z: Juego['zona'], sa: Juego['zona']['salidas'][number], wx: number, wy: number): number { let v = vistoDe.get(sa); if (v === undefined) { const mias = new Set<object>([...(sa.obj ? [sa.obj] : []), ...(sa.piezas ?? [])]); v = 1 - cubierta(regionPortal(wx, wy), wx + wy + 0.5, z.objetos, (o) => mias.has(o)); vistoDe.set(sa, v); } return v; }
 function umbralVivo(px: number, py: number, conArco: boolean, dest: { tipo?: string; tema?: string } | undefined, t: number, pulso: number, sem: number, dt: number, rb?: Rumbo) {
   // el color dice el rumbo (brasa baja, azul frío sube, cielo pálido sale a la superficie): antes la escalera de subir y
   // la de bajar de una mazmorra tenían el mismo verde azulado

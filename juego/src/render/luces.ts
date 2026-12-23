@@ -4,7 +4,9 @@ import { lienzoTrabajo } from '../motor/lienzos';
 import { esMuro } from './suelo_datos';
 import { ahorroDe } from '../nucleo/calidad';
 import { W, H } from '../nucleo/lienzo';
-import { rumboSalida, COLOR_RUMBO } from '../mundo/rumbos';
+import { rumboSalida, COLOR_RUMBO, colorUmbral } from '../mundo/rumbos';
+import { ZONAS } from '../mundo/actos';
+import { portalNuevo } from './portal_vivo';
 import { kitLuz, kitApagado } from '../juego/jefes';
 import { lucesJefe } from './jefes_mundo';
 import type { Cuadro } from '../motor/assets';
@@ -366,10 +368,12 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   if (j.portal) {
     const pz = (j as any).portalZona === z.id ? aPant(j.portal.x, j.portal.y) : z.tipo === 'pueblo' && z.entradas.portal ? aPant(z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1) : null;
     const tp = z.tipo === 'pueblo' ? 'pueblo' : /^a5_/.test(z.id) ? 'infierno' : 'mazmorra';
-    if (pz) L.push({ id: 'portal', x: pz[0], y: pz[1], h: 40, r: 170, c: tp === 'pueblo' ? [255, 174, 85] : tp === 'infierno' ? [224, 64, 26] : [74, 184, 176], k: 0.85 });
+    if (pz && portalNuevo()) { const m = z.tipo === 'pueblo' ? [z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1] : [j.portal.x, j.portal.y], c = colorUmbral(z.tipo === 'pueblo' ? ZONAS[(j as any).portalZona] : { tipo: 'pueblo' }), ab = z.tipo === 'pueblo' ? 1 : Math.min(1, j.portal.t / 0.6), golpe = z.tipo === 'pueblo' ? 0 : Math.max(0, 1 - Math.abs(j.portal.t - 0.25) / 0.3); L.push({ id: 'portal' + m[0] + ',' + m[1], x: pz[0], y: pz[1] + 6, h: 46, r: 170 + golpe * 130, c: luzPortal(c), k: ab * (0.5 + 0.06 * Math.sin(t * 7.3) * Math.sin(t * 3.1)) + golpe * 0.6, fija: [m[0] + 0.35, m[1] + 0.35], rb: 170 } as any); }
+    else if (pz) L.push({ id: 'portal', x: pz[0], y: pz[1], h: 40, r: 170, c: tp === 'pueblo' ? [255, 174, 85] : tp === 'infierno' ? [224, 64, 26] : [74, 184, 176], k: 0.85 });
   }
   // cada salida con su luz propia, ámbar: tiñe el piso y se ve de lejos
-  j.zona.salidas.forEach((sa, i) => { const [sx, sy] = aPant(...puntoSalida(j.zona, sa)); if (sx < -200 || sx > W + 200 || sy < -200 || sy > H + 200) return; L.push({ id: 'sal' + i, x: sx, y: sy, h: 34, r: 150 + Math.sin(t * 2.2 + sa.cx) * 12, c: luzSalida(j.zona.id, sa.destino), k: 0.6, sinSombra: true }); });
+  j.zona.salidas.forEach((sa, i) => { const [sx, sy] = aPant(...puntoSalida(j.zona, sa)); if (sx < -200 || sx > W + 200 || sy < -200 || sy > H + 200) return; if (portalNuevo() && !sa.obj) { const [mx, my] = puntoSalida(j.zona, sa), sellada = !!sa.sello && (j.heroe.d.misiones[sa.sello] ?? 0) === 0; L.push({ id: 'sal' + i, x: sx, y: sy + 6, h: 46, r: sellada ? 90 : 160, c: luzPortal(luzSalida(j.zona.id, sa.destino)), k: (sellada ? 0.2 : 0.46) + 0.05 * Math.sin(t * 6.1 + sa.cx) * Math.sin(t * 2.7), fija: [mx + 0.35, my + 0.35], rb: 160 } as any); return; } // (la herida alumbra de verdad: con su forma, sus sombras y su temblor)
+    L.push({ id: 'sal' + i, x: sx, y: sy, h: 34, r: 150 + Math.sin(t * 2.2 + sa.cx) * 12, c: luzSalida(j.zona.id, sa.destino), k: 0.6, sinSombra: true }); });
   // cerca de un jefe despierto las luces del mapa titubean y a ratos se apagan, como si algo les chupara el aire
   const jf = j.jefe && !j.jefe.muerto && j.jefe.estado === 'perseguir' ? j.jefe : null;
   if (jf) {
@@ -588,6 +592,8 @@ export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: n
 }
 
 /** La luz que el umbral derrama en el piso: cálida de siempre, mezclada con el color de su rumbo (brasa baja, azul sube). */
+/** La luz de una herida es de su color, no blanca: se satura y baja para teñir el piso sin lavarlo. */
+const luzPortal = (c: [number, number, number]): [number, number, number] => { const m = (c[0] + c[1] + c[2]) / 3, f = (v: number) => Math.max(0, Math.min(255, (m + (v - m) * 1.7) * 0.84)); return [f(c[0]), f(c[1]), f(c[2])]; };
 function luzSalida(desde: string, destino: string): [number, number, number] {
   if ((window as any).__sinRumbos) return [255, 180, 95];
   const r = rumboSalida(desde, destino); if (r === 'region' || r === 'campamento' || r === 'casa') return [255, 180, 95];

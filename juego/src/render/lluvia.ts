@@ -120,7 +120,7 @@ function tormenta(ctx: CanvasRenderingContext2D, j: Juego, dt: number, t: number
     }
   }
   rt += dt; let v = 0; for (let i = 0; i + 1 < PULSO.length; i++) if (rt >= PULSO[i][0] && rt < PULSO[i + 1][0]) { const e = (rt - PULSO[i][0]) / (PULSO[i + 1][0] - PULSO[i][0]); v = PULSO[i][1] + (PULSO[i + 1][1] - PULSO[i][1]) * e; } cielo.rayo = v * rf * acc.destellos; void t;
-  if (cielo.rayo > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'color-dodge'; ctx.fillStyle = `rgba(126,142,190,${(0.62 * cielo.rayo).toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  if (cielo.rayo > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'color-dodge'; ctx.fillStyle = `rgba(148,155,170,${(0.62 * cielo.rayo).toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
 }
 /** La luz del relámpago, para que luces.ts la sume: de un costado, altísima y fría, con sombras largas. Null si no hay. */
 export function luzDelRayo(W: number, H: number): { x: number; y: number; h: number; r: number; k: number } | null { return cielo.rayo > 0.06 ? { x: W / 2 + rayo.lado * W * 0.75, y: H * 0.5 - H * 0.55, h: 520, r: Math.max(W, H) * 1.7, k: 0.95 * cielo.rayo } : null; }

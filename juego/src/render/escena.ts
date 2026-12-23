@@ -372,15 +372,16 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const w = (luzMonumento(fa.id) && !(window as any).__alzarCorto ? Math.min(1, (30 - dy) / 6) : Math.min(1, (26 - dy) / 14)) * Math.min(1, (16 - dx) / 6);
     // (los monumentos de los actos 2 a 7, monumentos.ts) sube lo justo para que entre la pieza más alta (con margen por el
     // adelanto de la cámara al caminar)
-    let tope = 240;
+    // (23 dic 2026) nunca más de lo que cabe: con la vista de cerca (ZM 2) los 240 y 290 puntos del mundo sacaban al héroe entero de la pantalla
+    const yc = (MH - ALTO_HUD / ZM) / 2, cabe = (window as any).__alzarSinTope ? 1e9 : Math.max(0, yc - (E.tactil ? 98 / ZM + 12 : 30)); /* (en el táctil, la arcada del HUD tapa los 92 puntos de abajo) */ let tope = Math.min(cabe, 240);
     if (luzMonumento(fa.id) && !(window as any).__alzarCatedral) {
-      const yc = (MH - ALTO_HUD / ZM) / 2; let cima = 1e9;
+      let cima = 1e9;
       for (const o of sa.piezas) { const q = objetoMeta(o.id, o.v)?.f[0]; if (q) cima = Math.min(cima, (o.cx + o.cy + 1) * 8 - q.ay - (h.x + h.y) * 8 + yc); }
       // (hasta 290: el héroe en la puerta queda todavía por encima del HUD, con los pies a 34 puntos de él a 720)
       // (desde unas 12 celdas de la puerta, el tope sube con la distancia hasta dejar al héroe a 70 del HUD, como en `hitosDe`:
       //  de lejos entra lo más alto del monumento, el anillo de la Escalera; cerca de la puerta sigue en 290. `__alzarCorto` lo apaga)
       const lejos = (window as any).__alzarCorto ? 0 : Math.max(0, Math.min(1, (dy - 10) / 5)), tmax = 290 + lejos * Math.max(0, yc - 70 - 290);
-      if (cima < 1e9) tope = Math.max(0, Math.min(tmax, 40 - cima));
+      if (cima < 1e9) tope = Math.max(0, Math.min(tmax, cabe, 40 - cima));
       if (cima < 1e9 && dy < 26) monCima = { cima, zona: z.id + ':' + z.semilla };
     }
     alzar = Math.max(alzar, tope * w);

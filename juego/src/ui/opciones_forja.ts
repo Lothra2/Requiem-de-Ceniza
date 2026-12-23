@@ -59,7 +59,9 @@ function plan(items: ItemOpc[], tel: boolean): Plan {
   } else {
     w = Math.min(W - 32, 930); h = Math.min(H - 10, 706); x = Math.round(W / 2 - w / 2); y = Math.round(H / 2 - h / 2); yT = y + 22;
     const cab = 76, pie = 76, hh = 30, sg = 10, sp = 8, A = h - cab - pie;
-    const rh = Math.max(24, Math.min(50, Math.floor((A - (2 * hh + sg + 2 * sp)) / 9), Math.floor((A - (4 * hh + 3 * sg + 4 * sp)) / 7)));
+    // (las filas que hay de verdad en cada columna: con una más, la última quedaba debajo de la ayuda)
+    const cu = (cs: number[]) => Math.max(1, cs.reduce((n, q) => n + porSec[q].length, 0));
+    const rh = Math.max(24, Math.min(50, Math.floor((A - (2 * hh + sg + 2 * sp)) / cu(cols[0])), Math.floor((A - (4 * hh + 3 * sg + 4 * sp)) / cu(cols[1]))));
     const cw = 330; cresta = [W / 2 - cw / 2, y, cw, cab - 12];
     const pg = 30, gap = 26, colW = (w - 2 * pg - gap) / 2;
     cols.forEach((cs, c) => {

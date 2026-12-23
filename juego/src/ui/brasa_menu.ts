@@ -5,14 +5,21 @@
 import * as D from '../../../src/engine/gotico/fuego_doom';
 import { ctx, E } from '../nucleo/lienzo';
 import { rasterGotico, puntoGotico } from './letra_gotica';
+import { letraFina, tintaFina } from './letra_forjada';
 import { BANDAS_LLAMA, banda, capa, pintarCalor, pegarPixel, moverChispas, dibujarChispas, type Capa, type Chispa } from './fuego_pixel';
 
 interface Renglon { f: D.Fuego; mk: Float32Array; borde: Int32Array; fuego: Capa; canto: Capa; celda: number; cw: number; ch: number; px: number; arriba: number; alto: number; ult: number; chispas: Chispa[] }
 const renglones = new Map<string, Renglon>();
 
-function armar(S: string, tam: number, familia: string, celda: number, ka: number, gotico: boolean): Renglon | null {
+/** (letra forjada fina) la celda del fuego: dos puntos del aparato, o uno si la letra es chica; en bloques, la del punto de la letra. */
+const celdaDe = (kp: number) => (letraFina() && kp >= 2 ? (kp >= 3 ? 2 : 1) : kp);
+function armar(S: string, tam: number, familia: string, celda: number, ka: number, gotico: boolean, kp = celda): Renglon | null {
   let cw: number, ch: number, px: number, arriba: number, mk: Float32Array;
-  if (gotico) {
+  if (gotico && celda !== kp) {
+    const q = kp / celda, f = tintaFina(S, 'grande', q), pad = Math.round(4 * q), sobre = Math.round(13 * q), cel = celda / ka;
+    cw = f.w + pad * 2; ch = f.h + sobre; mk = new Float32Array(cw * ch); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) mk[(y + sobre) * cw + x + pad] = f.mk[y * f.w + x];
+    px = (pad + 2 * q) * cel; arriba = ((f.r.base + 1) * q + sobre) * cel;
+  } else if (gotico) {
     // con la letra gótica de pixel la grilla es la de la letra (una celda por punto): la máscara sale tal cual
     const r = rasterGotico(S), pad = 4, sobre = 12, cel = celda / ka;
     cw = r.w + pad * 2; ch = r.h + sobre; mk = new Float32Array(cw * ch);
@@ -40,7 +47,7 @@ function armar(S: string, tam: number, familia: string, celda: number, ka: numbe
     if (a(x - 1, y) < 0.35 || a(x + 1, y) < 0.35 || a(x, y - 1) < 0.35 || a(x, y + 1) < 0.35) borde.push(y * cw + x);
   }
   if (!borde.length) return null;
-  const f = D.crearFuego({ ancho: cw, alto: ch, semilla: 77 + cw, paleta: 'infierno', forma: { tipo: 'mapa', fuente }, altura: 0.42, viento: 0.06, rafagas: 0.2, turbulencia: 0.35, ruido: 0.65, tramo: 3, velocidadTramo: 2, humo: 0, margen: 2, encendido: 0 });
+  const f = D.crearFuego({ ancho: cw, alto: ch, semilla: 77 + cw, paleta: 'infierno', forma: { tipo: 'mapa', fuente }, altura: gotico && celda !== kp ? 0.62 : 0.42, viento: 0.06, rafagas: 0.2, turbulencia: 0.35, ruido: 0.65, tramo: 3, velocidadTramo: 2, humo: 0, margen: 2, encendido: 0 });
   return { f, mk, borde: Int32Array.from(borde), fuego: capa(cw, ch), canto: capa(cw, ch), celda, cw, ch, px, arriba, alto: Math.max(1, abajoL - arribaL), ult: -1, chispas: [] };
 }
 
@@ -50,9 +57,9 @@ function armar(S: string, tam: number, familia: string, celda: number, ka: numbe
  */
 export function brasaRenglon(id: string, S: string, tam: number, familia: string, tx: number, ty: number, k: number, t: number, pasada: 'atras' | 'adelante', gotico = false) {
   if ((window as any).__menuViejo) return;
-  const T = ctx.getTransform(), celda = gotico ? puntoGotico(tam, T.a) : 2, clave = `${id}|${S}|${tam}|${celda}|${T.a}|${gotico}`;
+  const T = ctx.getTransform(), kp = gotico ? puntoGotico(tam, T.a) : 2, celda = gotico ? celdaDe(kp) : 2, clave = `${id}|${S}|${tam}|${celda}|${T.a}|${gotico}`;
   let r = renglones.get(clave);
-  if (!r) { const nr = armar(S, tam, familia, celda, T.a, gotico); if (!nr) return; r = nr; for (const k2 of renglones.keys()) if (k2.startsWith(id + '|')) renglones.delete(k2); renglones.set(clave, r); }
+  if (!r) { const nr = armar(S, tam, familia, celda, T.a, gotico, kp); if (!nr) return; r = nr; for (const k2 of renglones.keys()) if (k2.startsWith(id + '|')) renglones.delete(k2); renglones.set(clave, r); }
   const cel = celda / T.a, x0 = tx - r.px, y0 = ty - r.arriba;
   if (pasada === 'atras') {
     const dt = r.ult < 0 || t < r.ult ? 1 / 30 : Math.min(0.1, t - r.ult); r.ult = t;
@@ -63,6 +70,7 @@ export function brasaRenglon(id: string, S: string, tam: number, familia: string
     pegarPixel(r.fuego.c, x0, y0, celda, k * 0.8);
   } else {
     // el canto: el borde de cada letra en brasa, más vivo abajo y donde lo toca la llama, que titila
+    if (gotico && letraFina()) { dibujarChispas(r.chispas, x0, y0, celda, k, t); return; }
     const { cw, ch, borde, canto, f } = r, d = canto.im.data, n = BANDAS_LLAMA.length, base = r.arriba * (T.a / celda);
     d.fill(0);
     for (let m = 0; m < borde.length; m++) {

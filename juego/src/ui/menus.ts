@@ -35,8 +35,9 @@ import { ilustrada } from './portada_ilustrada';
 import { brasaRenglon } from './brasa_menu';
 import { heroeVigilia, heroeCarta, brasaCanto, forjaNueva, vigiliaVieja, infoVigilia, medidasVigilia } from './vigilia';
 import { FICHA } from './seleccion';
-import { lienzoGotico, puntoGotico } from './letra_gotica';
-import { pegarPixel } from './fuego_pixel';
+import { rasterGotico, puntoGotico } from './letra_gotica';
+import { pegarGotico } from './letra_forjada';
+import { herraje, dibujarHerraje } from './menu_forja';
 import { opcionesForja, precalentarOpciones, type ItemOpc } from './opciones_forja';
 import { menusViejos, pegar as pegarForja, zocalo, nicho, selloCaliente, dibujarPanel } from './forja_menu';
 export { reiniciarOpciones } from './opciones_forja';
@@ -372,9 +373,11 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
   ctx.drawImage(panoMenu(ancho + 86 + 60, alto + 40 + 80), x0 - 26 - 30, y0 - 22 - 40);
   const filo = ctx.createLinearGradient(0, y0 - 22, 0, y0 + alto + 18);
   filo.addColorStop(0, 'rgba(200,150,70,0)'); filo.addColorStop(0.5, 'rgba(214,168,88,0.95)'); filo.addColorStop(1, 'rgba(200,150,70,0)');
-  ctx.fillStyle = filo; ctx.fillRect(x0 - 14, y0 - 22, 2, alto + 40);
+  const conHierro = herraje() && !(window as any).__menuViejo;
+  if (!conHierro) { ctx.fillStyle = filo; ctx.fillRect(x0 - 14, y0 - 22, 2, alto + 40); }
   const rombo = (x: number, y: number, q: number, c: string) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - q); ctx.lineTo(x + q, y); ctx.lineTo(x, y + q); ctx.lineTo(x - q, y); ctx.closePath(); ctx.fill(); };
-  rombo(x0 - 13, y0 - 22, 5, '#d8aa5a'); rombo(x0 - 13, y0 + alto + 18, 5, '#d8aa5a');
+  if (!conHierro) { rombo(x0 - 13, y0 - 22, 5, '#d8aa5a'); rombo(x0 - 13, y0 + alto + 18, 5, '#d8aa5a'); }
+  else { let ys = y0; for (let i = 0; i < filas.length; i++) { const h = paso + (i === 0 && filas[i].sub ? altoSub : 0); if (i === Math.min(menuP.sel, filas.length - 1)) { ys += Math.round(tam * 1.18) + Math.floor((paso - Math.round(tam * 2.05)) / 2) - tam * 0.40; break; } ys += h; } dibujarHerraje(x0 - 4, y0 - 14, y0 + alto + 8, ys, alfa, t, dt); }
   // quién está encendido: el que tiene el puntero encima; si ninguno, el último que lo tuvo (o el primero)
   let y = y0;
   filas.forEach((fl, n) => {
@@ -386,9 +389,9 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
     const tx = x0 + 26 + k * 10 - (1 - entra) * 26, ty = y + Math.round(tam * 1.18) + Math.floor((paso - Math.round(tam * 2.05)) / 2), grande = n === 0 && !!fl.sub;
     ctx.globalAlpha = alfa * entra;
     // el fondo del encendido: una franja tibia que se apaga hacia la derecha
-    if (k > 0.01) { ctx.globalAlpha = alfa * entra * k; ctx.drawImage(franjaMenu(ancho + 12, h - 6), x0 - 12, y + 3); ctx.globalAlpha = alfa * entra; }
-    // la brasa: un rombo que late, con su halo y dos chispas que suben
-    if (k > 0.01) {
+    if (k > 0.01 && !conHierro) { ctx.globalAlpha = alfa * entra * k; ctx.drawImage(franjaMenu(ancho + 12, h - 6), x0 - 12, y + 3); ctx.globalAlpha = alfa * entra; }
+    // la brasa: un rombo que late, con su halo y dos chispas que suben (con el herraje, la astilla de la vara)
+    if (k > 0.01 && !conHierro) {
       const bx = x0 + 6, by = ty - tam * 0.34, lat = 0.75 + 0.25 * Math.sin(t * 9 + n) + 0.1 * Math.sin(t * 23);
       const hg = ctx.createRadialGradient(bx, by, 0, bx, by, 20 * k); hg.addColorStop(0, `rgba(255,150,50,${0.55 * k * lat})`); hg.addColorStop(1, 'rgba(255,120,30,0)'); ctx.fillStyle = hg; ctx.fillRect(bx - 22, by - 22, 44, 44);
       rombo(bx, by, 5.5 * k, '#ff8a2a'); rombo(bx, by, 2.6 * k, '#fff0b0');
@@ -402,11 +405,11 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
     let wt: number;
     if (gotica) {
       // la letra gótica de pixel (letra_gotica.ts): hierro frío sin elegir, oro de brasa encendido, a puntos enteros
-      const kp = puntoGotico(tamF, ctx.getTransform().a), cel = kp / ctx.getTransform().a, hierro = lienzoGotico(S, aaaMenu() ? 'hueso' : 'hierro'), r = hierro.r;
+      const kp = puntoGotico(tamF, ctx.getTransform().a), cel = kp / ctx.getTransform().a, r = rasterGotico(S);
       const ox = tx - 2 * cel, oy = ty - (r.base + 1) * cel, a0 = ctx.globalAlpha;
       if (k > 0.01) brasaRenglon(fl.id, S, tamF, TITULO, tx, ty, k, t, 'atras', true);
-      if (k < 0.99) pegarPixel(hierro.c, ox, oy, kp, a0);
-      if (k > 0.01) pegarPixel(lienzoGotico(S, 'brasa').c, ox, oy, kp, a0 * k);
+      if (k < 0.99) pegarGotico(S, aaaMenu() ? 'hueso' : 'hierro', 'grande', ox, oy, kp, a0);
+      if (k > 0.01) pegarGotico(S, 'brasa', 'grande', ox, oy, kp, a0 * k);
       wt = (r.w - 4) * cel;
     } else {
       ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.fillText(S, tx + 1, ty + 2);
@@ -612,7 +615,7 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
       fy += chico ? 9 : 14; { const g = ctx.createLinearGradient(fx, 0, fx + fw, 0); g.addColorStop(0, 'rgba(214,168,88,0.9)'); g.addColorStop(1, 'rgba(214,168,88,0)'); ctx.fillStyle = g; ctx.fillRect(fx, fy, fw, 1.5); rombo2(fx, fy + 0.75, 4, '#e8ba64'); }
       // el nivel en su nicho: la cifra grande, con el rótulo encima
       fy += chico ? 10 : 18;
-      const nw = chico ? 70 : 112, nh = chico ? 58 : 86;
+      const nw = chico ? 70 : 112, nh = chico ? 62 : 86;
       if (!menusViejos()) pegarForja(zocalo(nw, nh), fx - 2, fy - 2); // (menús forjados: el nivel en su nicho hundido de hierro y latón)
       else { const g = ctx.createLinearGradient(0, fy, 0, fy + nh); g.addColorStop(0, 'rgba(60,34,16,0.55)'); g.addColorStop(1, 'rgba(10,6,4,0.25)'); ctx.fillStyle = g; ctx.fillRect(fx, fy, nw, nh);
         ctx.strokeStyle = 'rgba(214,168,88,0.55)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(fx) + 0.5, Math.round(fy) + 0.5, nw - 1, nh - 1); }
@@ -623,7 +626,7 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
       const datos: [string, string][] = [[String(hr.acto), T('Acto', 'Act')], [horas(hr.jugado), T('Jugado', 'Played')], [String(hr.muertes ?? 0), T('Muertes', 'Deaths')], [String((hr as any).oro ?? 0), T('Oro', 'Gold')], [String((hr.actosHechos ?? []).length) + ' / 7', T('Actos hechos', 'Acts done')]];
       const gx = fx + nw + (chico ? 12 : 20), gw = fw - nw - (chico ? 12 : 20), cw = gw / 3, dh = nh / 2;
       // (las cinco cifras a la misma talla: la más grande en que entran todas)
-      const tv = [chico ? 20 : 28, chico ? 14 : 19, chico ? 12 : 15].find((tt) => datos.every(([v]) => medirGotico(v, tt, { talla: 'grande' }).w <= cw - 18)) ?? 12;
+      const tv = [chico ? 17 : 28, chico ? 14 : 19, chico ? 12 : 15].find((tt) => datos.every(([v]) => medirGotico(v, tt, { talla: 'grande' }).w <= cw - 18)) ?? 12;
       datos.forEach(([v, n], q) => {
         const dx = gx + (q % 3) * cw, dy = fy + Math.floor(q / 3) * dh;
         textoGotico(v, dx, dy + dh * 0.5, tv, { tono: 'hueso', talla: 'grande', max: cw - 6 });

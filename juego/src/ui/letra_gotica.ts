@@ -33,7 +33,7 @@ const G: Record<string, string[]> = {
   Q: ['  ####   ', ' #   ##  ', '##    ## ', '##    ## ', '##    ## ', '###  ### ', '##    ## ', '##    ## ', '##  # ## ', ' ## ###  ', '  ##  ###'],
   R: ['#####   ', ' ##  ## ', ' ##   ##', ' ##   ##', ' ##  ## ', ' #####  ', ' ## ##  ', ' ##  ## ', ' ##  ## ', ' ##   ##', '###   ##'],
   S: ['  #### #', ' #    # ', '##      ', '###     ', ' ###    ', '  ####  ', '    ### ', '     ###', '      ##', ' #    # ', '# ####  '],
-  T: ['## #### #', '#  ##   #', '   ##    ', '   ##    ', '   ##    ', '   ##    ', '   ##    ', '   ##    ', '   ##    ', '   ##    ', '  ###    '],
+  T: ['#########', '#  ##   #', '   ##    ', '   ##    ', '   ##    ', '   ##    ', '   ##    ', '   ##    ', '   ##    ', '   ##    ', '  ###    '],
   U: ['#     #  ', ' ##    ##', ' ##    ##', ' ##    ##', ' ##    ##', ' ##   ###', ' ##    ##', ' ##    ##', ' ##    ##', '  ##  ###', '   ### # '],
   V: ['#     # ', ' ##    #', ' ##    #', ' ##    #', '  ##   #', '  ##  # ', '  ##  # ', '   ## # ', '   #### ', '    ##  ', '    #   '],
   W: ['#   #    # ', ' ##  ##   #', ' ##  ##   #', ' ##  ##   #', ' ##  ##   #', ' ##  ##   #', ' ##  ### # ', ' ##  # ### ', '  ## #  ## ', '   ##   #  ', '   #    #  '],
@@ -187,7 +187,7 @@ function glifo(c0: string, t: TallaGotica): Glifo | null {
 /** Letras de otros alfabetos latinos que se escriben con dos de las nuestras o con la base (antes de caer a la reserva). */
 const LIGA: Record<string, string> = { Æ: 'AE', Œ: 'OE', Ø: 'O', Ð: 'D', Đ: 'D', Þ: 'TH', Ł: 'L', Ħ: 'H', Ŧ: 'T', ẞ: 'SS', Ĳ: 'IJ' };
 /** Las versales del texto, letra por letra (toUpperCase puede alargar: la ß da SS). */
-const versales = (s: string) => [...s.toUpperCase()].flatMap((c) => [...(LIGA[c] ?? c)]);
+export const versales = (s: string) => [...s.toUpperCase()].flatMap((c) => [...(LIGA[c] ?? c)]);
 
 /** Lo que queda de un texto en la letra: tinta por punto (1) en una grilla con margen para el canto. `base` es la fila de la base. */
 export interface RasterGotico { w: number; h: number; tinta: Uint8Array; base: number; arriba: number; alto: number }
@@ -226,6 +226,7 @@ const RAMPA: Record<Exclude<TonoGotico, C3>, Rampa> = {
   // sangre: lo que avisa (borrar, Pesadilla, Infierno)
   sangre: { arriba: [255, 150, 120], abajo: [130, 30, 20], luz: [255, 200, 170], sombra: [60, 10, 6], canto: [10, 2, 2, 0.94] },
 };
+export const rampaGotica = (t: TonoGotico) => rampaDe(t);
 function rampaDe(t: TonoGotico): Rampa {
   if (typeof t === 'string') return RAMPA[t];
   const mez = (c: C3, o: C3, k: number) => c.map((v, i) => Math.round(v + (o[i] - v) * k)) as C3;

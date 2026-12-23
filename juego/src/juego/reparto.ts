@@ -26,7 +26,7 @@ export interface Ronda { hx: number; hy: number; cx: number; cy: number; ver: nu
  * por hora de juego quede cerca de lo de antes. La separación entre grupos se aprieta (`sep`). `__densidadVieja` vuelve a todo
  * lo de antes. `__densidad = { ... }` cambia los números (las pruebas).
  */
-export const DENSIDAD = { mas: 0.6, elites: 0.1, xp: 0.92, botin: 0.9, sep: 0.85, bienvenida: 0.25 };
+export const DENSIDAD = { mas: 0.6, elites: 0.1, xp: 1, botin: 0.96, sep: 0.85, bienvenida: 0.25 };
 export const densidad = (): typeof DENSIDAD | null => ((globalThis as any).__densidadVieja ? null : { ...DENSIDAD, ...((globalThis as any).__densidad ?? {}) });
 
 const deTiro = (m: Mon) => m.def.ia === 'mago' || m.def.ia === 'distancia' || m.def.ia === 'invocador';

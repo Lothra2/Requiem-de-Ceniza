@@ -158,6 +158,7 @@ const spriteDe = (a: Actor, d: DatosHeroe) => a.tipo === 'thor' ? spriteThor(asp
  */
 export function prepararPelicula(g: Guion, d: DatosHeroe) {
   if (guionVivo === g && heroeVivo?.id === d.id && (listo || cargando)) return;
+  Sonido.prepararCine([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => (q as any).cine).map((q) => q.id as string)))]);
   guionVivo = g; heroeVivo = d; listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); tomaViva = -1; estado = null;
   const zonas = [...new Set(g.tomas.map((t) => t.zona).filter(Boolean) as string[])];
   const sprites = new Map<string, Set<string>>(), extra = new Map<string, string[]>();

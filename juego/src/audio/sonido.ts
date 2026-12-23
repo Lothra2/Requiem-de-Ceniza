@@ -11,6 +11,8 @@
  */
 
 import { arrancarBanco, tomar, gananciaDe, enBanco, hayBucle, precalentar } from './banco';
+import { abrirOrquesta, orquestaViva, listaOrquesta, pedirOrquesta, nota as notaOrq, golpe as golpeOrq, type ComoToca } from './orquesta';
+import { crearObra, crearSuelta, listaObra, pasoObra, calmaObra, finObra, soltarObra, pasoGuerra, pasoGuerraDe, pedidoGuerra, hayObra, actoDe, cadencia, PIDE_CADENCIA, type Obra } from './partitura';
 import { conectarMezcla, tocarToma, agachar, lugar, fondo, fondoFuera, hacerSitio, anotarVoz, importancia, limpiarBucles, type Fondo } from './mezcla';
 
 export type Musica =
@@ -38,6 +40,8 @@ let busAmbiente!: GainNode;
 let revEntrada!: GainNode;
 /** La reverberación de la música (una sala de concierto): la de los efectos cambia con el lugar (audio/mezcla.ts). */
 let revMusica!: GainNode;
+/** Lo mismo pero después del volumen de la música (antes, con la música en cero, su eco seguía sonando). */
+let ecoMusica!: GainNode;
 /** La voz del héroe (audio/voz.ts), con su volumen propio. */
 let busVoz: GainNode | null = null;
 let analizador: AnalyserNode | null = null, ultimaCarga: { combate: number; nivel: number } | null = null;
@@ -312,14 +316,14 @@ function construirGrafo(): void {
   const revSalida = gan(0.9, duckM);
   conv.connect(revSalida);
   const revHp = filt('highpass', 120, 0.7, conv);
-  revMusica = gan(1, revHp);
+  revMusica = gan(1, revHp); ecoMusica = gan(0, revMusica);
   const viejo = !!(globalThis as any).__sonidoViejo;
   revEntrada = viejo ? revMusica : gan(1);
 
   busMusica = gan(0, duckM);
   busEfectos = gan(0, maestro);
   busAmbiente = gan(0, duckA);
-  if (!viejo) { const sal = gan(1), hp = filt('highpass', 130, 0.7, sal); revEntrada.connect(hp); conectarMezcla({ ac, maestro, ambiente: busAmbiente, reverb: sal, duckM, duckA }); void arrancarBanco(ac); }
+  if (!viejo) { const sal = gan(1), hp = filt('highpass', 130, 0.7, sal); revEntrada.connect(hp); conectarMezcla({ ac, maestro, ambiente: busAmbiente, reverb: sal, duckM, duckA }); void arrancarBanco(ac); void abrirOrquesta(ac); }
   busHorror = gan(0, maestro);
   aplicarVolumen();
   crearDronJefe();
@@ -332,7 +336,7 @@ function aplicarVolumen(): void {
   if (!listo) return;
   const t = ac.currentTime;
   maestro.gain.setTargetAtTime(vols.general, t, 0.05);
-  busMusica.gain.setTargetAtTime(vols.musica * 0.75, t, 0.05);
+  busMusica.gain.setTargetAtTime(vols.musica * 0.75, t, 0.05); ecoMusica.gain.setTargetAtTime(vols.musica * 0.75, t, 0.05);
   busEfectos.gain.setTargetAtTime(vols.efectos, t, 0.05);
   busAmbiente.gain.setTargetAtTime(vols.efectos * 0.65, t, 0.05);
   busHorror.gain.setTargetAtTime(vols.horror, t, 0.05);
@@ -2373,6 +2377,8 @@ interface Rep {
   prog: number[];
   arp: number[];
   fin: number; // >0 cuando se esta desvaneciendo
+  /** La obra de la orquesta grabada (audio/partitura.ts). Sin ella suena la generativa de osciladores. */
+  obra?: Obra; t0?: number; envio?: GainNode;
 }
 
 let repActual: Rep | null = null;
@@ -2545,25 +2551,36 @@ function crearDron(tipo: TipoDron, raiz: number, dest: AudioNode, vol: number, t
   return c;
 }
 
+let ultActo = 1;
+/** Las capas de osciladores de una pista: el dron y su textura. */
+function capasViejas(P: Pista, salida: GainNode, t: number): Capa[] { const c: Capa[] = [crearDron(P.dron, P.raiz, salida, P.dronVol, t)]; if (P.textura && !(hayBucle('viento') && orquestaViva())) c.push(crearLecho(P.textura, salida, P.texturaVol, t)); return c; }
 function crearRep(id: Exclude<Musica, null>): Rep {
   const t = ac.currentTime;
   const P = PISTAS[id];
   const salida = gan(0, busMusica);
   salida.gain.setValueAtTime(0, t);
   salida.gain.linearRampToValueAtTime(1, t + 2);
-  const envio = gan(0.35, revMusica);
+  const envio = gan(0.35, ecoMusica);
   salida.connect(envio);
-  const capas: Capa[] = [crearDron(P.dron, P.raiz, salida, P.dronVol, t)];
-  if (P.textura) capas.push(crearLecho(P.textura, salida, P.texturaVol, t));
+  if (id !== 'jefe' && id !== 'menu' && id !== 'intro') ultActo = actoDe(id);
+  // (con la orquesta: la obra arranca cuando sus notas están listas, y si no llegan suena la de siempre)
+  const obra = hayObra(id) && !(globalThis as any).__sonidoViejo ? crearObra(ac, id, id === 'jefe' ? ultActo : actoDe(id), busMusica, ecoMusica) : undefined; if (obra) { envio.gain.value = 0; if (id === 'jefe') setTimeout(() => pedirOrquesta(PIDE_CADENCIA(ultActo)), 5000); }
   // semilla estable por pista + variacion por sesion (coherente dentro de la sesion)
   const semilla = (hash(id) ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
   const rng = mulberry32(semilla);
   const r: Rep = {
-    id, p: P, salida, capas, sd: 30 / P.bpm, proximo: t + 0.15, paso: 0, semilla,
+    id, p: P, salida, capas: obra ? [] : capasViejas(P, salida, t), sd: obra ? obra.sd : 30 / P.bpm, proximo: t + 0.15, paso: 0, semilla,
     motivo: generarMotivo(rng, P.densidad), frase: [], prog: P.prog[0] as number[],
-    arp: ARPEGIOS[0] as number[], fin: 0,
+    arp: ARPEGIOS[0] as number[], fin: 0, obra, t0: t, envio,
   };
   return r;
+}
+/** ¿Ya puede sonar? La obra espera a tener sus notas (unos segundos); si no llegan, vuelve la generativa. */
+function obraLista(r: Rep, ahora: number): boolean {
+  const o = r.obra; if (!o || o.viva) return true; const k = listaObra(o), e = ahora - (r.t0 ?? ahora);
+  if (k > 0.85 || (k > 0.5 && e > 4)) { o.viva = true; r.proximo = ahora + 0.12; return true; }
+  if (e > 15 || !orquestaViva()) { soltarObra(o); r.obra = undefined; r.sd = 30 / r.p.bpm; r.envio?.gain.setTargetAtTime(0.35, ahora, 0.3); r.capas = capasViejas(r.p, r.salida, ahora); r.proximo = ahora + 0.1; return true; }
+  r.proximo = ahora + 0.1; return false;
 }
 
 function activo(r: Rep, capa: string, compas: number): boolean {
@@ -2571,7 +2588,8 @@ function activo(r: Rep, capa: string, compas: number): boolean {
   return compas >= (UMBRAL[capa] ?? 0);
 }
 
-function pasoPista(r: Rep, t: number): void {
+function pasoPista(r: Rep, t: number): number | void {
+  if (r.obra) return pasoObra(r.obra, t);
   const P = r.p;
   const comp = r.paso % 8;
   const compas = Math.floor(r.paso / 8);
@@ -2658,16 +2676,24 @@ function pasoPista(r: Rep, t: number): void {
 // Capa de combate
 // ============================================================================
 
-const combate = { salida: null as GainNode | null, objetivo: 0, proximo: 0, paso: 0, hasta: 0 };
+const combate = { salida: null as GainNode | null, eco: null as GainNode | null, obra: null as Obra | null, de: null as Rep | null, objetivo: 0, proximo: 0, paso: 0, hasta: 0 };
 
 function crearCombate(): void {
   combate.salida = gan(0, busMusica);
-  combate.salida.connect(gan(0.25, revMusica));
+  combate.salida.connect(gan(0.25, ecoMusica)); combate.eco = gan(0, ecoMusica);
+}
+/** La pelea con la orquesta: en el tono y encajada en el pulso de la obra que suena. Devuelve false si toca la de osciladores. */
+function tickGuerra(desde: number, hasta: number): boolean {
+  const r = repActual; if (!r?.obra) return false; if (!r.obra.viva || r.id === 'jefe') return true; const I = combate.objetivo; calmaObra(r.obra, I, desde); if (I < 0.02 && desde > combate.hasta) return true;
+  if (!combate.obra || combate.obra.acto !== r.obra.acto || combate.obra.p !== r.obra.p) { if (combate.obra) { const v = combate.obra; finObra(v, desde, 0.8); setTimeout(() => soltarObra(v), 1500); } combate.obra = crearSuelta(ac, r.obra.p, r.obra.acto, combate.salida!, combate.eco!, r.id); combate.proximo = 0; }
+  const sd = r.sd / pasoGuerraDe(r.id); if (combate.proximo < desde - 0.05 || combate.de !== r) { combate.de = r; combate.proximo = r.proximo; combate.paso = 0; }
+  for (let n = 0; combate.proximo < hasta && n < 24; n++) { pasoGuerra(combate.obra, combate.paso, combate.proximo, I, sd); combate.proximo += sd; combate.paso++; } return true;
 }
 
 function tickCombate(desde: number, hasta: number): void {
   const o = combate.salida;
   if (!o) return;
+  if (tickGuerra(desde, hasta)) return;
   if (combate.objetivo < 0.02 && desde > combate.hasta) return;
   const sd = 30 / 92;
   if (combate.proximo < desde - 0.05) {
@@ -2763,10 +2789,9 @@ function tick(): void {
     for (const r of reps) {
       if (r.proximo < ahora - 0.05) r.proximo = ahora + 0.05; // pestana dormida: resincronizar
       let n = 0;
-      if (!r.fin) {
+      if (!r.fin && obraLista(r, ahora)) {
         while (r.proximo < hasta && n < 16) {
-          pasoPista(r, r.proximo);
-          r.proximo += r.sd;
+          r.proximo += pasoPista(r, r.proximo) || r.sd;
           r.paso++;
           n++;
         }
@@ -2776,7 +2801,7 @@ function tick(): void {
     // limpiar pistas desvanecidas
     reps = reps.filter((r) => {
       if (r.fin && ahora > r.fin) {
-        try { r.salida.disconnect(); } catch { /* nada */ }
+        try { r.salida.disconnect(); if (r.obra) soltarObra(r.obra); } catch { /* nada */ }
         return false;
       }
       return true;
@@ -2797,7 +2822,8 @@ function cambiarMusica(m: Musica): void {
     g.setValueAtTime(g.value, t);
     g.linearRampToValueAtTime(0, t + 2);
     for (const c of r.capas) pararCapa(c, t + 0.5);
-    r.fin = t + 2.5;
+    if (r.obra) finObra(r.obra, t, 2.2);
+    r.fin = t + 3;
     repActual = null;
   }
   if (m) {
@@ -3118,11 +3144,26 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 // ============================================================================
 let busCine: GainNode | null = null;
 function bc(): GainNode {
-  if (!busCine) { busCine = gan(0.9, busMusica); const e = gan(0.35, revMusica); busCine.connect(e); }
+  if (!busCine) { busCine = gan(0.9, busMusica); const e = gan(0.35, ecoMusica); busCine.connect(e); }
   return busCine;
 }
+/** Toca un acorde de película con la orquesta grabada. Devuelve false si le falta alguna nota (y entonces va con osciladores). `piso`: la nota más baja que da el instrumento. */
+function tocaCine(o: AudioNode, t: number, notas: number[], dur: number, v: number, inst: (n: number) => string, c: ComoToca, piso: number): boolean {
+  if (!orquestaViva()) return false; const l = notas.map((n) => { let m = Math.round(n); while (m < piso) m += 12; return [inst(m), m] as [string, number]; }); for (const [i, m] of l) if (listaOrquesta({ [i]: [m, m] }) < 1) { pedirOrquesta(Object.fromEntries(l.map(([a, b]) => [a, [b, b]])) as any); return false; }
+  for (const [i, m] of l) notaOrq(ac, i, o, t + al(0, 0.05), m, dur, v / Math.sqrt(Math.max(1, l.length / 2.5)), c); return true;
+}
+/** Una melodía de película: [nota, segundos] seguidas, con un instrumento de la orquesta. */
+function cantaCine(o: AudioNode, t: number, inst: string, fr: [number, number][], v: number, c: ComoToca = {}): boolean {
+  if (!orquestaViva()) return false; for (const [n] of fr) if (listaOrquesta({ [inst]: [n, n] }) < 1) return false; let x = 0; for (const [n, d] of fr) { notaOrq(ac, inst, o, t + x, n, /arpa|pizz|glock/.test(inst) ? null : d * 1.02, v * al(0.9, 1.06), c); x += d; } return true;
+}
+/** Lo que pide cada frase de película (lo demás son efectos). */
+const PIDE_CINE: [RegExp, Record<string, any>][] = [
+  [/organo|coro|dron|vientre|herida|ozmaren|apaga|cielo|fondo|canto|titulo|campanas|desierto|sombra|nana/, { organo: [49, 60], organo_pedal: [36, 48], chelos: [36, 60] }], [/titulo|organo_sur|organo_pozo|cielo|corona/, { organo_f: [50, 60] }],
+  [/coro_muerte|organo_sur|herida|ozmaren|cielo|canto|titulo/, { coro_a: [48, 72] }], [/vesperio|valle|canto/, { coro_o: [48, 77] }], [/pozo|sombra|agua|vientre|frio|fondo/, { coro_u: [41, 74] }], [/golpe|titulo|cielo|latido|herida|vientre|tambores/, { golpes: ['bombo_f', 'bombo_p', 'timbal1', 'gigante_f', 'gigante_m', 'mano_m'] }], [/runas|agua/, { glock: [81, 96] }], [/desierto|oya/, { arpa: [52, 70] }], [/nana/, { flauta: [64, 72] }], [/cuerno/, { trompas: [40, 47] }], [/campana|titulo/, { campanas: [60, 77] }],
+];
 /** Un acorde de órgano: dos sierras desafinadas y una cuadrada a la octava por un paso bajo que se abre, entrada lenta. */
 function organoCine(o: AudioNode, t: number, notas: number[], dur: number, v: number, brillo = 900) {
+  if (tocaCine(o, t, notas, dur, v * 2.1, (n) => (n < 49 ? 'organo_pedal' : brillo > 950 ? 'organo_f' : 'organo'), { at: Math.min(1.6, dur * 0.25), rel: 2.2, corte: brillo * 4.5 }, 31)) { tocaCine(o, t + 0.1, notas.filter((n) => n >= 31 && n < 62), dur, v * 1.3, () => 'chelos', { at: Math.min(2.4, dur * 0.35), rel: 2.4, corte: 1800, medio: true }, 36); return; }
   const g = gan(0, o); envSost(g.gain, t, Math.min(2.2, dur * 0.3), v, dur, 2.4);
   const lp = filt('lowpass', brillo * 0.5, 0.7, g);
   lp.frequency.setValueAtTime(brillo * 0.5, t); lp.frequency.linearRampToValueAtTime(brillo, t + dur * 0.6);
@@ -3131,6 +3172,7 @@ function organoCine(o: AudioNode, t: number, notas: number[], dur: number, v: nu
 }
 /** El coro: sierras por tres formantes de la vocal (a u o), con vibrato que entra tarde. */
 function coroCine(o: AudioNode, t: number, notas: number[], dur: number, v: number, vocal: 'a' | 'o' | 'u' = 'a') {
+  if (tocaCine(o, t, notas, dur, v * 3.4, () => 'coro_' + vocal, { at: Math.min(2.2, dur * 0.35), rel: 2.2, medio: dur > 2 }, 41)) return;
   const F = vocal === 'a' ? [730, 1090, 2440] : vocal === 'o' ? [570, 840, 2410] : [300, 870, 2240];
   const g = gan(0, o); envSost(g.gain, t, Math.min(2.5, dur * 0.35), v, dur, 2.2);
   const fs = F.map((f, i) => filt('bandpass', f, 9 - i * 2, gan([1, 0.5, 0.25][i], g)));
@@ -3140,8 +3182,9 @@ function coroCine(o: AudioNode, t: number, notas: number[], dur: number, v: numb
     for (const f of fs) s.connect(f);
   }
 }
-function latidoCine(o: AudioNode, t: number, v: number) { golpeSordo(o, t, 68, 38, v, 0.22); golpeSordo(o, t + 0.17, 58, 34, v * 0.7, 0.26); }
+function latidoCine(o: AudioNode, t: number, v: number) { if (orquestaViva() && golpeOrq(ac, 'bombo_p', o, t, v * 0.9, 0.92)) { golpeOrq(ac, 'bombo_p', o, t + 0.19, v * 0.62, 1.02); return; } golpeSordo(o, t, 68, 38, v, 0.22); golpeSordo(o, t + 0.17, 58, 34, v * 0.7, 0.26); }
 function timbalCine(o: AudioNode, t: number, v: number) {
+  if (orquestaViva() && golpeOrq(ac, 'bombo_f', o, t, v * 0.75)) { golpeOrq(ac, 'timbal1', o, t, v * 0.6, 0.94); golpeOrq(ac, 'gigante_f', o, t + 0.006, v * 0.45, 0.9); return; }
   golpeSordo(o, t, 92, 40, v, 1.6);
   const g = gan(0, o); env(g.gain, t, 0.002, v * 0.5, 0.5); ruido(t, t + 0.6, filt('lowpass', 420, 0.8, g), ROSA);
 }
@@ -3172,7 +3215,7 @@ const CINE: Record<string, (o: AudioNode, t: number, p: number) => number> = {
     return 2.2;
   },
   // la campana honda (las de Santa Oria): casi un la grave, larga
-  campana(o, t, p) { campanaFM(o, t, 98 * p, 7, 0.32); campanaFM(o, t + 0.004, 98 * p * 2.005, 3.5, 0.07); golpeSordo(o, t, 120 * p, 60 * p, 0.2, 0.4); return 7.5; },
+  campana(o, t, p) { if (orquestaViva() && notaOrq(ac, 'campanas', o, t, 43 + 12 * Math.log2(p), null, 0.85, { lejos: true })) { notaOrq(ac, 'campanas', o, t + 0.01, 55 + 12 * Math.log2(p), null, 0.22, { lejos: true }); golpeOrq(ac, 'bombo_p', o, t, 0.4, 0.9); return 9; } campanaFM(o, t, 98 * p, 7, 0.32); campanaFM(o, t + 0.004, 98 * p * 2.005, 3.5, 0.07); golpeSordo(o, t, 120 * p, 60 * p, 0.2, 0.4); return 7.5; },
   // la campana tumbada que zumba cuando pasa la brasa: parciales que baten despacio
   zumbido(o, t, p) {
     const g = gan(0, o); envSost(g.gain, t, 1.2, 0.07, 3.5, 2.5);
@@ -3191,6 +3234,7 @@ const CINE: Record<string, (o: AudioNode, t: number, p: number) => number> = {
   desierto(o, t, p) {
     organoCine(o, t, [28, 35, 40].map((n) => n + 12 * Math.log2(p)), 10, 0.08, 520);
     const esc = [52, 53, 56, 57, 59, 60, 62, 64], fr = [0, 1, 2, 1, 0, 4, 3, 2, 1, 0, 1, 0];
+    if (cantaCine(o, t + 0.6, 'arpa', fr.map((k, i) => [esc[k], 0.75 + (i % 3 === 2 ? 0.3 : 0)] as [number, number]), 0.42)) return 12;
     fr.forEach((k, i) => { const tt = t + 0.6 + i * 0.75 + (i % 3 === 2 ? 0.3 : 0); const f = mtof(esc[k]) * p, g = gan(0, o); env(g.gain, tt, 0.004, 0.06, 0.9); const lp = filt('lowpass', 2200, 1.2, g); osc('sawtooth', f, tt, tt + 1, lp); osc('triangle', f * 2.001, tt, tt + 0.6, gan(0.3, lp)); });
     return 12;
   },
@@ -3214,7 +3258,8 @@ const CINE: Record<string, (o: AudioNode, t: number, p: number) => number> = {
   coro_agua(o, t) { coroCine(o, t, [64, 67, 71, 74], 9, 0.05, 'u'); organoCine(o, t, [40, 47], 9, 0.05, 420); for (let i = 0; i < 7; i++) campanaFM(o, t + 1 + i * 1.2, mtof([76, 79, 83, 86][i % 4]), 2.2, 0.025); return 12; },
   // los tambores de la selva: un pulso lento que se apura, graves y de cuero, con el contratiempo de un tambor chico
   tambores(o, t, p) {
-    let x = 0, dt = 0.7; const fin = 9 * p;
+    let x = 0, dt = 0.7; const fin = 9 * p, orq = orquestaViva() && listaOrquesta({ golpes: ['gigante_f', 'gigante_m', 'mano_m'] }) === 1;
+    if (orq) { while (x < fin) { golpeOrq(ac, x > 5 ? 'gigante_f' : 'gigante_m', o, t + x, 0.6, 0.94); if (x > 2) golpeOrq(ac, 'mano_m', o, t + x + dt / 2, 0.36, 1.2); x += dt; dt = Math.max(0.28, dt * 0.95); } return fin + 1; }
     while (x < fin) { golpeSordo(o, t + x, 110, 48, 0.5, 0.55); const g = gan(0, o); env(g.gain, t + x, 0.002, 0.18, 0.12); ruido(t + x, t + x + 0.15, filt('bandpass', 260, 2, g), ROSA);
       if (x > 2) { const tt = t + x + dt / 2; golpeSordo(o, tt, 210, 120, 0.22, 0.18); }
       x += dt; dt = Math.max(0.28, dt * 0.95); }
@@ -3235,7 +3280,8 @@ const CINE: Record<string, (o: AudioNode, t: number, p: number) => number> = {
   },
   // los tambores de Yhuantl en su apuro, y el corte: silencio de golpe (solo el viento entre las hojas)
   tambores_corte(o, t) {
-    let x = 0, dt = 0.42; const corte = 3.45;
+    let x = 0, dt = 0.42; const corte = 3.45, orq = orquestaViva() && listaOrquesta({ golpes: ['gigante_f', 'mano_m'] }) === 1;
+    while (orq && x < corte) { golpeOrq(ac, 'gigante_f', o, t + x, 0.62, 0.95); golpeOrq(ac, 'mano_m', o, t + x + dt / 2, 0.36, 1.2); x += dt; dt = Math.max(0.24, dt * 0.93); }
     while (x < corte) { golpeSordo(o, t + x, 110, 48, 0.5, 0.5); const g = gan(0, o); env(g.gain, t + x, 0.002, 0.18, 0.1); ruido(t + x, t + x + 0.14, filt('bandpass', 260, 2, g), ROSA); golpeSordo(o, t + x + dt / 2, 210, 120, 0.2, 0.16); x += dt; dt = Math.max(0.24, dt * 0.93); }
     const g = gan(0, o); envSost(g.gain, t + corte + 0.4, 1.5, 0.08, 3, 1.5); const b = filt('bandpass', 700, 0.7, g); ruido(t + corte, t + 8, b, ROSA);
     return 9;
@@ -3250,9 +3296,10 @@ const CINE: Record<string, (o: AudioNode, t: number, p: number) => number> = {
   // el frío: un dron en la eólico, órgano oscuro y un coro en u muy bajo
   dron_frio(o, t) { organoCine(o, t, [33, 40, 45], 16, 0.07, 420); coroCine(o, t + 2, [57, 60, 64], 13, 0.035, 'u'); coroCine(o, t + 9, [55, 60, 62], 8, 0.03, 'u'); return 19; },
   // las runas que se encienden: un vidrio que suena (parciales altos) y un zumbido frío
-  runas(o, t) { for (let i = 0; i < 5; i++) campanaFM(o, t + i * 0.09, mtof([81, 84, 88, 91, 93][i]), 2.6, 0.03); const g = gan(0, o); envSost(g.gain, t, 0.5, 0.05, 2, 2); osc('sine', mtof(57), t, t + 5, g); osc('sine', mtof(64) * 1.003, t, t + 5, g); return 5.5; },
+  runas(o, t) { if (cantaCine(o, t, 'glock', [[81, 0.09], [84, 0.09], [88, 0.09], [91, 0.09], [93, 0.4]], 0.2)) { golpeOrq(ac, 'plato_arco1', o, t, 0.2); return 5; } for (let i = 0; i < 5; i++) campanaFM(o, t + i * 0.09, mtof([81, 84, 88, 91, 93][i]), 2.6, 0.03); const g = gan(0, o); envSost(g.gain, t, 0.5, 0.05, 2, 2); osc('sine', mtof(57), t, t + 5, g); osc('sine', mtof(64) * 1.003, t, t + 5, g); return 5.5; },
   // el cuerno de los jarls, lejos: una sierra por la boca del cuerno que sube un semitono al soplar
   cuerno(o, t) {
+    if (orquestaViva() && notaOrq(ac, 'trompas', o, t, 45, 3.4, 0.55, { at: 0.35, rel: 1.6, desliza: 1, corte: 1500 })) { notaOrq(ac, 'trompas', o, t + 0.05, 45.08, 3.3, 0.35, { at: 0.5, rel: 1.8, desliza: 1, corte: 1200 }); return 6; }
     const g = gan(0, o); envSost(g.gain, t, 0.5, 0.12, 2.6, 1.6); const lp = filt('lowpass', 500, 1.5, g); lp.frequency.setValueAtTime(400, t); lp.frequency.linearRampToValueAtTime(900, t + 1); lp.frequency.linearRampToValueAtTime(600, t + 3.5);
     const f = filt('bandpass', 520, 2, gan(0.5, g));
     for (const det of [-6, 5]) { const s = osc('sawtooth', mtof(45) * 0.944, t, t + 4.8, lp, det); s.frequency.linearRampToValueAtTime(mtof(45), t + 0.4); s.connect(f); }
@@ -3269,7 +3316,7 @@ const CINE: Record<string, (o: AudioNode, t: number, p: number) => number> = {
   // la nana del norte (Vigdis): una flauta sola, en la menor, lenta, con su vibrato y el aire de la boca
   nana(o, t) {
     const fr: [number, number][] = [[69, 1.2], [72, 0.6], [71, 0.6], [69, 1.2], [67, 0.8], [64, 1.6], [65, 0.6], [67, 0.6], [69, 2.2]];
-    let x = 0.2;
+    let x = 0.2; if (cantaCine(o, t + 0.2, 'flauta', fr, 0.4, { at: 0.09, rel: 0.4 })) { organoCine(o, t, [45, 52], 9.6, 0.03, 300); return 12.6; }
     for (const [n, d] of fr) {
       const g = gan(0, o); envSost(g.gain, t + x, 0.12, 0.05, d * 0.8, 0.35);
       const s = osc('sine', mtof(n), t + x, t + x + d + 0.5, g); const v = osc('sine', 5.2, t + x, t + x + d + 0.5, null); const vg = gan(0); vg.gain.setValueAtTime(0, t + x); vg.gain.linearRampToValueAtTime(mtof(n) * 0.008, t + x + 0.4); v.connect(vg); vg.connect(s.frequency);
@@ -3305,7 +3352,7 @@ const CINE: Record<string, (o: AudioNode, t: number, p: number) => number> = {
   },
   // Oyá: un laúd lento en re dórico
   tema_oya(o, t) {
-    const fr: [number, number][] = [[62, 0.8], [65, 0.4], [67, 0.8], [69, 1.2], [67, 0.6], [65, 0.6], [62, 1.6]]; let x = 0;
+    const fr: [number, number][] = [[62, 0.8], [65, 0.4], [67, 0.8], [69, 1.2], [67, 0.6], [65, 0.6], [62, 1.6]]; let x = 0; if (cantaCine(o, t, 'arpa', fr, 0.42)) return 8;
     for (const [n, d] of fr) { const g = gan(0, o); env(g.gain, t + x, 0.004, 0.06, 1.2); const lp = filt('lowpass', 2000, 1.2, g); osc('sawtooth', mtof(n), t + x, t + x + 1.4, lp); osc('triangle', mtof(n) * 2.001, t + x, t + x + 0.8, gan(0.3, lp)); x += d; }
     return x + 2;
   },
@@ -3351,11 +3398,15 @@ export const Sonido = {
       combate.objetivo = I;
       if (!listo || !combate.salida) return;
       const t = ac.currentTime;
-      combate.salida.gain.setTargetAtTime(I * 0.9, t, I > 0 ? 0.5 : 0.8);
+      combate.salida.gain.setTargetAtTime(I * 0.9, t, I > 0 ? 0.5 : 0.8); combate.eco?.gain.setTargetAtTime(I * 0.9, t, I > 0 ? 0.5 : 0.8);
       if (I < 0.02) combate.hasta = t + 4;
     } catch { /* nada */ }
   },
 
+  /** Cayó el jefe: los metales cierran con un acorde entero, el timbal y las campanas. */
+  cadencia(): void { try { if (listo && ac.state === 'running' && repActual?.obra) cadencia(ac, busMusica, ecoMusica, repActual.obra.acto, ac.currentTime + 0.35); } catch { /* nada */ } },
+  /** Deja lista la orquesta que van a pedir las películas. */
+  prepararCine(ids: string[]): void { try { if (listo) for (const [re, p] of PIDE_CINE) if (ids.some((i) => re.test(i))) pedirOrquesta(p); } catch { /* nada */ } },
   /** Una frase de la música de las cinemáticas (`CINE`), a su hora. */
   cine(id: string, o?: { vol?: number; tono?: number }): void {
     try {
@@ -3446,7 +3497,7 @@ export const Sonido = {
       const v = lim(Number(nivel) || 0, 0, 1);
       if (Math.abs(v - dron.nivel) < 0.02) return;
       dron.nivel = v; const t = ac.currentTime;
-      dron.salida.gain.setTargetAtTime(v * 0.55, t, v > 0 ? 1.2 : 0.8);
+      dron.salida.gain.setTargetAtTime(v * (orquestaViva() && repActual?.obra?.viva ? 0.22 : 0.55), t, v > 0 ? 1.2 : 0.8);
       dron.filtro.frequency.setTargetAtTime(140 + v * 380, t, 1.5);
     } catch { /* nada */ }
   },
@@ -3585,3 +3636,18 @@ export async function _renderEfecto(id: string, seg = 2.5, datos = false, juego 
   for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); pico = Math.max(pico, a); s += d[i] * d[i]; if (a > 0.01) act = i; }
   return { pico, rms: Math.sqrt(s / d.length), activo: act / 44100, d: datos ? Array.from(d) : undefined };
 }
+
+/** Toca una obra fuera de línea (para medirla y verla): espera sus notas, la escribe entera y devuelve las muestras de los dos lados y lo que hizo. `I` es la intensidad de la pelea encima. */
+export async function _renderMusica(id: string, seg = 60, I = 0, acto = 0, sr = 32000): Promise<{ izq: Float32Array; der: Float32Array; hizo: string[]; sr: number }> {
+  const viejoAc = ac, off = new OfflineAudioContext(2, Math.floor(sr * seg), sr); await abrirOrquesta(off); ac = off as unknown as AudioContext;
+  try {
+    const comp = off.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3; const limi = off.createDynamicsCompressor(); limi.threshold.value = -4; limi.knee.value = 0; limi.ratio.value = 20; limi.attack.value = 0.002; limi.release.value = 0.15; comp.connect(limi); limi.connect(off.destination);
+    const mae = gan(vols.general, comp), bus = gan(vols.musica * 0.75, mae), conv = off.createConvolver(); conv.buffer = crearImpulso(3.4); conv.connect(gan(0.9, mae)); const eco = gan(vols.musica * 0.75, filt('highpass', 120, 0.7, conv));
+    const o = crearObra(off, id, acto || actoDe(id), bus, eco), g = I > 0 && id !== 'jefe' ? crearSuelta(off, o.p, o.acto, gan(I * 0.9, bus), gan(I * 0.9, eco), id) : null; if (g) pedirOrquesta(pedidoGuerra(id));
+    for (let k = 0; k < 400 && (listaObra(o) < 1 || (g && listaOrquesta(pedidoGuerra(id)) < 1)); k++) await new Promise((r) => setTimeout(r, 50));
+    ac = off as unknown as AudioContext; o.viva = true; let t = 0.1; const hizo: string[] = []; if (g) calmaObra(o, I, 0.01); while (t < seg - 1) { const n = o.hizo.length; const d = pasoObra(o, t); for (const h of o.hizo.slice(n)) hizo.push(t.toFixed(2) + ' ' + h); t += d; }
+    if (g) { const sd = o.sd / pasoGuerraDe(id); let p = 0; for (let x = 0.1; x < seg - 1; x += sd) pasoGuerra(g, p++, x, I, sd); }
+    ac = viejoAc; const b = await off.startRendering(); return { izq: b.getChannelData(0), der: b.getChannelData(1), hizo, sr };
+  } finally { ac = viejoAc; }
+}
+if (typeof window !== 'undefined') (window as any).__renderMusica = _renderMusica;

@@ -835,9 +835,9 @@ function procesarEventos(jj: Juego) {
       };
       if (PELICULAS[acto] && conPelicula(acto)) { prepararPelicula(PELICULAS[acto], jj.heroe.d); pedirRostro(jj.heroe.d); } else precargarCine(claveCine(acto), acto);
       caida = { m: jj.monstruos.find((q) => q.def.id === e.dato) ?? null, t: 0, acto, despues };
-      presenta = null; Sonido.musica(null as any);
+      presenta = null; Sonido.cadencia(); Sonido.musica(null as any);
     }
-    else if (e.tipo === 'jefe_muerto') { Sonido.musica(MUSICA_ACTO(jj.zona.acto, jj.zona.tipo) as any); msg(jj, ['El sello se rompe. Algo escapa hacia lo alto.', 'The seal breaks. Something escapes upward.'], '#ffb060'); guardar(); }
+    else if (e.tipo === 'jefe_muerto') { Sonido.cadencia(); Sonido.musica(MUSICA_ACTO(jj.zona.acto, jj.zona.tipo) as any); msg(jj, ['El sello se rompe. Algo escapa hacia lo alto.', 'The seal breaks. Something escapes upward.'], '#ffb060'); guardar(); }
     else if (e.tipo === 'muerte') { Sonido.musica(null as any); tEstado = 0; }
     else if (e.tipo === 'spawn') { import('./juego/mundo').then((mm) => { const m = mm.crearMonstruo(MONSTRUOS[e.dato.id], nivelEnDificultad(jj.zona.nivel, jj.heroe.d.dificultad) + 1, e.dato.x, e.dato.y, 1, jj.heroe.d.dificultad); m.estado = 'perseguir'; m.objetivo = jj.heroe; m.acc = 'morir'; (m as any).surgiendo = 1.2; jj.monstruos.push(m); }); }
     else if (e.tipo === 'nivel') { guardar(); momentoNivel(jj, tiempo, (id, x, y, _z, esc) => efecto(jj, id, x, y, 0, esc ?? 1), (id, vol, tono) => Sonido.efecto(id, { vol, tono })); ((f: () => void) => (E.tactil && !nivelViejo() ? setTimeout(f, 3300) : f()))(() => pista('nivel', E.tactil ? ['Subiste de nivel: el botón del personaje y el de la estrella parpadean cuando tienes puntos.', 'Level up: the character and star buttons blink when you have points.'] : ['Subiste de nivel: pulsa C para tus atributos y T para tus habilidades.', 'Level up: press C for attributes and T for skills.'])); }

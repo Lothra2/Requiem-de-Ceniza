@@ -16,10 +16,14 @@
 //   - Ráfaga de golpes: cada puño llega de un lado con sus fantasmas y revienta el aire en un aro; los golpes seguidos crecen.
 //   - Flecha certera: la flecha con su hilo de oro recto; al pegar la mira de cuatro marcas se cierra sobre el blanco, la flecha
 //     queda clavada temblando y saltan astillas y sangre.
+import { calaveraDeLuz, conFormaLuz } from './forma_luz';
+import { bolaDeFuego, llamasListas, nubeEn, ondaEn, polvoEn } from './llamas';
 import type { Juego } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { nochePfx } from './pfx';
 import { Lote } from './templario';
+import { hayChoque } from './marcial';
+import { rafagaChi } from './monje';
 
 type AP = (x: number, y: number) => [number, number];
 interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
@@ -218,13 +222,14 @@ function golpe(j: Juego, ev: any) {
     case 'rafaga_golpes': {
       const st = m ? rafaga.get(m) : null, n = st && j.t - st.t < 0.7 ? st.n + 1 : 0, idx = st && j.t - st.t < 0.02 ? st.i + 1 : 0; if (m) rafaga.set(m, { n, t: j.t, i: idx }); lado = -lado; // (los golpes del mismo cuadro salen de a uno, uno tras otro)
       const k = Math.min(3, n), s = 1 + 0.22 * k + (fuerte ? 0.25 : 0);
-      fx({ k: 'puno', x, y, z: z * (0.92 + 0.08 * ((n % 3) - 1)), d: 0.3, t: -idx * 0.09, ux, uy, s, n: lado });
+      if (hayChoque()) rafagaChi(x, y, z * 0.95, ux, uy, idx); else fx({ k: 'puno', x, y, z: z * (0.92 + 0.08 * ((n % 3) - 1)), d: 0.3, t: -idx * 0.09, ux, uy, s, n: lado });
       if (k >= 2) fx({ k: 'aroPiso', x, y, d: 0.4, t: -idx * 0.09, s: 0.7 + 0.15 * k, m: { p: P.aire } });
       for (let i = 0; i < (3 + k * 2) * KT(); i++) pz({ k: 'polvo', x, y, z: 2, vx: rnd(-1, 1) + ux * 0.6, vy: rnd(-1, 1) + uy * 0.6, vz: rnd(10, 30), d: rnd(0.3, 0.6), c: P.polvo[3], s: 2, g: 40 });
       if (sangra && (k >= 1 || fuerte)) for (let i = 0; i < (2 + k) * KT(); i++) pz({ k: 'gota', x, y, z, vx: ux * rnd(0.6, 2) + rnd(-0.5, 0.5), vy: uy * rnd(0.6, 2) + rnd(-0.5, 0.5), vz: rnd(20, 70), d: 1.4, c: P.sangre[R() < 0.5 ? 2 : 3], s: 1, g: 380, mancha: true });
       const jj = j as any; if (k >= 2) jj.sacudida = Math.max(jj.sacudida ?? 0, 0.08 + 0.03 * k);
       break; }
     case 'espiral_huesos': {
+      if (conFormaLuz()) bolaDeFuego(x, y, 23, 'sombra', { z }); // (23 dic 2026: el ánima revienta en jirones)
       fx({ k: 'chasquido', x, y, z, d: 0.24, s: 1.6 });
       const piezas = ['vert', 'astilla', 'vert'];
       for (let i = 0; i < piezas.length * KT(); i++) pz({ k: piezas[i % piezas.length] === 'vert' ? 'vertebra' : 'hueso', x, y, z, vx: ux * rnd(0, 1.6) + rnd(-1.4, 1.4), vy: uy * rnd(0, 1.6) + rnd(-1.4, 1.4), vz: rnd(50, 120), d: rnd(1.8, 2.4), c: P.hueso[3], g: 420, va: rnd(-14, 14), reb: 2, ang: R() * 6.283 });
@@ -245,9 +250,10 @@ function nuevoSol(a: any) {
   soles.push({ x: a.x, y: a.y, t: 0, cae, r: a.radio ?? 4.5, dur: 4, sem, llamas, grietas });
 }
 function impactoSol(j: Juego, s: Sol) {
-  const jj = j as any; jj.sacudida = Math.max(jj.sacudida ?? 0, 0.32);
+  const jj = j as any; jj.sacudida = Math.max(jj.sacudida ?? 0, 0.32); const fl = !W().__poderesDisco && llamasListas(); // (23 dic 2026: el sol muerto revienta con fuego negro simulado, su ola y el polvo del piso)
+  if (fl) { bolaDeFuego(s.x, s.y, 62, 'sombra', { z: 8, luz: 0.8 }); ondaEn(s.x, s.y, s.r * 0.95, 'sombra', 0.6); polvoEn(s.x, s.y, 3.6, null, 0.8, -0.06); nubeEn(s.x, s.y, s.r * 0.6, 2.6, 'sombra', 0.45, -0.3); jj.sacudida = Math.max(jj.sacudida, 0.55); }
   for (let i = 0; i < 14 * KT(); i++) { const an = R() * 6.283, v = rnd(1.5, 4.5); pz({ k: 'roca', x: s.x + Math.cos(an) * 0.4, y: s.y + Math.sin(an) * 0.4, z: 4, vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: rnd(80, 200), d: rnd(1, 1.6), c: R() < 0.5 ? '#1c1418' : '#3a2a2a', s: R() < 0.4 ? 3 : 2, g: 460, reb: 1, va: rnd(-10, 10) }); }
-  for (let i = 0; i < 16 * KT(); i++) { const an = R() * 6.283; pz({ k: 'humo', x: s.x + Math.cos(an) * 0.6, y: s.y + Math.sin(an) * 0.6, z: rnd(4, 14), vx: Math.cos(an) * rnd(1, 2.6), vy: Math.sin(an) * rnd(1, 2.6), vz: rnd(14, 40), d: rnd(0.9, 1.5), c: R() < 0.5 ? '#120810' : '#2a1820', s: rr(rnd(3, 6)), g: 0 }); }
+  if (!fl) for (let i = 0; i < 16 * KT(); i++) { const an = R() * 6.283; pz({ k: 'humo', x: s.x + Math.cos(an) * 0.6, y: s.y + Math.sin(an) * 0.6, z: rnd(4, 14), vx: Math.cos(an) * rnd(1, 2.6), vy: Math.sin(an) * rnd(1, 2.6), vz: rnd(14, 40), d: rnd(0.9, 1.5), c: R() < 0.5 ? '#120810' : '#2a1820', s: rr(rnd(3, 6)), g: 0 }); }
   for (let i = 0; i < 22 * KT(); i++) { const an = R() * 6.283, v = rnd(1, 3.2); pz({ k: 'brasa', x: s.x, y: s.y, z: rnd(6, 20), vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: rnd(40, 120), d: rnd(0.5, 1), c: R() < 0.4 ? P.negro[4] : R() < 0.5 ? '#a0283c' : '#5a1838', g: 120 }); }
 }
 function dibSol(ctx: CanvasRenderingContext2D, s: Sol, aP: AP, capa: 'piso' | 'aire' | 'llama', i = 0) {
@@ -361,15 +367,15 @@ export function proyectil7(ctx: CanvasRenderingContext2D, p: any, px: number, py
       disco(px + ca * 8, y + sa * 8, 3.4, P.plomo[0], nace); disco(px + ca * 8, y + sa * 8, 2.6, P.plomo[2], nace); Lt.r(rr(px + ca * 8) - 1, rr(y + sa * 8) - 2, 2, 1, P.plomo[4], nace);
       Lt.pinta(ctx);
     } else if (aPRef) { // las vértebras: una columna que serpentea por donde pasó, unida por el hilo de alma, la de adelante más grande
-      const aP = aPRef!, v = hist.get(p) ?? [[p.x, p.y, zDe(p)]], T = jRef?.t ?? 0, n = 5, cuerpos: [number, number, number][] = [];
+      const aP = aPRef!, v = hist.get(p) ?? [[p.x, p.y, zDe(p)]], T = jRef?.t ?? 0, luzV = conFormaLuz(), n = luzV ? 8 : 5, cuerpos: [number, number, number][] = [];
       const [wx, wy] = aP(p.x, p.y), mx = px - wx, my = py - wy; // (lo que corre la mano al nacer, para toda la columna)
-      for (let k = 0; k < n; k++) { const i = Math.max(0, v.length - 1 - k * 2), q = v[i]; let [qx, qy] = aP(q[0], q[1]); qx += mx; qy += my; const ond = Math.sin(T * 16 - k * 1.3) * (2 + k * 0.6); cuerpos.push([qx - sa * ond, qy - q[2] + ca * ond * 0.6, 1 - k * 0.14]); }
+      for (let k = 0; k < n; k++) { const i = Math.max(0, v.length - 1 - k * 2), q = v[i]; let [qx, qy] = aP(q[0], q[1]); qx += mx; qy += my; const ond = Math.sin(T * 16 - k * 1.3) * (2 + k * 0.6); cuerpos.push([qx - sa * ond, qy - q[2] + ca * ond * 0.6, luzV ? 1.12 - k * 0.1 : 1 - k * 0.14]); }
       for (let k = 0; k < n - 1; k++) { const [x0, y0] = cuerpos[k], [x1, y1] = cuerpos[k + 1]; linea(x0, y0, x1, y1, P.alma[1], 0.8 * nace, 2); linea(x0, y0, x1, y1, P.alma[3], 0.7 * nace, 1); }
       for (let k = n - 1; k >= 0; k--) { const [x, yy, s] = cuerpos[k], g = T * 14 + k * 0.9, cg = Math.cos(g), r = 4.6 * s + 0.8; const fr = cg > 0;
         disco(x, yy + 1, r + 1, P.hueso[0], nace); disco(x, yy, r, fr ? P.hueso[3] : P.hueso[2], nace); Lt.r(rr(x) - 1, rr(yy) - rr(r) + 1, 2, 1, P.hueso[4], nace); Lt.r(rr(x) - rr(r) + 1, rr(yy), rr(r * 2) - 1, 1, P.hueso[1], nace * 0.7);
         const l = rr((6 + 3 * s) * Math.abs(Math.sin(g))) + 2; Lt.r(rr(x) - l - 1, rr(yy), l - 1, 1, P.hueso[2], nace); Lt.r(rr(x) + rr(r) + 1, rr(yy), l - 1, 1, P.hueso[2], nace); Lt.r(rr(x), rr(yy) - rr(r) - 2, 1, 2, P.hueso[3], nace); // (las apófisis)
         Lt.r(rr(x), rr(yy), 1, 1, P.alma[1], nace); }
-      Lt.pinta(ctx); const [hx, hy] = cuerpos[0]; Lt.r(rr(hx) - 2, rr(hy) - 1, 1, 1, P.alma[4], 0.9 * nace); Lt.r(rr(hx) + 1, rr(hy) - 1, 1, 1, P.alma[4], 0.9 * nace); Lt.r(rr(hx) - 2, rr(hy) - 2, 5, 3, P.alma[2], 0.25 * luz() * nace); Lt.pinta(ctx, true);
+      Lt.pinta(ctx); const [hx, hy] = cuerpos[0]; if (luzV) { const s = calaveraDeLuz(ca, sa, 1.25, 'violeta', T * 15, 0.5 + 0.5 * Math.abs(Math.sin(T * 9))); ctx.globalAlpha = nace; ctx.drawImage(s.c, Math.round(hx + ca * 5) - s.ox, Math.round(hy + sa * 5) - s.oy); ctx.globalAlpha = 1; } /* (23 dic 2026: la cabeza es la calavera del ánima, en llamas) */ else Lt.r(rr(hx) - 2, rr(hy) - 1, 1, 1, P.alma[4], 0.9 * nace); Lt.r(rr(hx) + 1, rr(hy) - 1, 1, 1, P.alma[4], 0.9 * nace); Lt.r(rr(hx) - 2, rr(hy) - 2, 5, 3, P.alma[2], 0.25 * luz() * nace); Lt.pinta(ctx, true);
     }
   } finally { ctx.restore(); }
   return true;

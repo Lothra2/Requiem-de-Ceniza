@@ -5,6 +5,7 @@
 import * as D from '../../../src/engine/gotico/fuego_doom';
 import { FUEGOS_DOOM, opcionesDeSpec, TEMAS_FRIOS, specFuego, type FuegoMundoDoom } from '../../../src/engine/gotico/datos/fuegos_doom';
 import { MEDIDAS_FUEGO } from '../../../src/engine/gotico/datos/fuegos_doom_medidas';
+import { llamasListas, llamaDePie, elDePaleta } from './llamas';
 import { ZONAS } from '../mundo/actos';
 import { E } from '../nucleo/lienzo';
 import { BASE } from '../motor/assets';
@@ -15,7 +16,7 @@ import { kitApagado } from '../juego/jefes';
 
 interface Capa { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; img: ImageData }
 export interface Vivo {
-  f: D.Fuego; s: FuegoMundoDoom; paleta: D.NombrePaleta; normal: boolean;
+  sem0?: number; f: D.Fuego; s: FuegoMundoDoom; paleta: D.NombrePaleta; normal: boolean;
   humo: Capa | null; llama: Capa; mezcla?: Capa; mascara?: HTMLCanvasElement;
   visto: number; brasa: number; dt: number; luz: [number, number, number];
 }
@@ -55,6 +56,7 @@ function paletaZona(j: Juego, z: Zona): D.NombrePaleta | null {
 }
 
 const vivos = new Map<string, Vivo>();
+const relojMapa = () => performance.now() / 1000 % 3600; let semillas = 0;
 const activos = new Map<ObjZ, Vivo[]>();
 let zonaClave = '', cuadro = 0, frio: D.NombrePaleta | null = null;
 export const statsFuego = { vivos: 0, candidatos: 0, ms: 0, msDibujo: 0, msDibujoUlt: 0 };
@@ -74,7 +76,7 @@ function crear(s: FuegoMundoDoom, pal: D.NombrePaleta | null): Vivo | null {
   const f = D.crearFuego(o);
   const normal = D.PALETAS[paleta].mezcla === 'normal';
   const v: Vivo = {
-    f, s, paleta, normal, humo: normal ? null : capa(f.w, f.h), llama: capa(f.w, f.h), visto: cuadro, brasa: 0, dt: 0,
+    sem0: semillas++ * 13, f, s, paleta, normal, humo: normal ? null : capa(f.w, f.h), llama: capa(f.w, f.h), visto: cuadro, brasa: 0, dt: 0,
     luz: hexRgb(paleta === s.paleta ? s.luz.color : D.PALETAS[paleta].luz),
   };
   if (mcv) { v.mascara = mcv; v.mezcla = capa((s.forma as any).caja[2], (s.forma as any).caja[3]); }
@@ -163,6 +165,8 @@ export function dibujarVivos(ctx: CanvasRenderingContext2D, vs: Vivo[], px: numb
     const { s, f } = v;
     if (v.mezcla) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(v.mezcla.cv, Math.round(px + (s.forma as any).caja[0]), Math.round(py + (s.forma as any).caja[1])); continue; }
     const w = f.w * s.celda, h = f.h * s.celda, x = Math.round(px + s.boca[0] - w / 2), y = Math.round(py + s.boca[1] - h);
+    // (23 dic 2026) la llama simulada en 3D del ancho de su boca (render/llamas.ts); los vitrales y las puertas en llamas siguen con su forma
+    if (s.clase !== 'puerta' && llamasListas()) { ctx.globalCompositeOperation = 'source-over'; if (llamaDePie(ctx, elDePaleta(v.paleta), px + s.boca[0], py + s.boca[1] + 1, Math.max(7, Math.min(w * 0.92, h * 0.62)), relojMapa(), Math.abs(Math.round(s.boca[0] * 3 + (v.sem0 ?? 0))) & 63, 1, alfa)) { ctx.globalAlpha = alfa; continue; } }
     if (v.normal) { ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(v.llama.cv, x, y, w, h); continue; }
     if (v.humo && s.humo > 0) { ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(v.humo.cv, x, y, w, h); }
     ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(v.llama.cv, x, y, w, h);

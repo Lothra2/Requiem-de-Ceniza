@@ -6,6 +6,7 @@ import { ordenarTrabajos } from './pintor_orden'; /*sin huella*/
 import { motorB, armarSi, cuadroB, RUMBO_B } from './pintor_b'; /*sin huella*/
 import { memoriaJusta } from './memoria_tactil'; /*sin huella*/
 import { ordenarPuerta, puertaPendiente } from './puerta_rapida'; /*sin huella*/
+import { pedirVuelo, vueloActivo, vueloPuede, listaV } from './vuelo_b'; /*sin huella*/
 
 /** Sin datos de la clase: los cuadros de siempre. Cada clase trae los suyos (ver juego/anim.ts). */
 const ACCS_BASE: [string, number][] = [['quieto', 4], ['caminar', 8], ['correr', 8], ['atacar', 8], ['lanzar', 8], ['herido', 4], ['morir', 8]];
@@ -48,6 +49,9 @@ let nuevosVivos: Map<string, Cuadro[]> | null = null;
 const accListas = new Set<string>();
 let firmaActual = 'base';
 let trabajo = 0;
+/** (al vuelo, motor/vuelo_b.ts) lo pintado del equipo es una lista que se pinta sola cuando alguien la mira */ /*sin huella*/
+class MapaVuelo extends Map<string, Cuadro[]> { get(k: string) { const [a, d] = k.split('/'); return vueloActivo() ? listaV(a, d) ?? undefined : undefined; } has(k: string) { return !!this.get(k); } } /*sin huella*/
+const mapaVuelo = new MapaVuelo(); /*sin huella*/
 let obreros: Worker[] = [];
 export let progresoPintura = 1;
 /** Momento del último cambio visible (para el destello sobre el héroe). */
@@ -129,6 +133,13 @@ export async function pintarHeroe(clase: string, cuerpo: any, equipo: any, firma
   ((globalThis as any).__fasesB ??= []).push(['inicio', Math.round(performance.now())]); /*sin huella*/
   obreros = [];
   finos.clear(); firmaFinos = '';
+  // (23 dic 2026, el héroe al vuelo: cada cuadro se pinta en el momento, con el equipo que sea; `__sinVuelo` sigue con el pintor de abajo) /*sin huella*/
+  if (vueloPuede()) { /*sin huella*/
+    if (firma === 'base') { vivos = null; firmaVivos = 'base'; } progresoPintura = 0.02; /*sin huella*/
+    const va = await pedirVuelo(clase, cuerpo, equipo, firma); if (yo !== trabajo) return; progresoPintura = 1; /*sin huella*/
+    if (va) { vivos = mapaVuelo; firmaVivos = firma; nuevosVivos = null; accListas.clear(); parcialesB.clear(); cambioVisible = performance.now() / 1000; /*sin huella*/
+      (globalThis as any).__pintarOtraVez = () => { vivos = null; firmaVivos = ''; firmaActual = '?'; void pintarHeroe(clase, cuerpo, equipo, firma, dirPref); }; return; } /*sin huella*/
+  } /*sin huella*/
   // (con el equipo de salida se usa lo horneado, pero el paso fino se pinta igual: un héroe nuevo tampoco patina)
   if (firma === 'base') { vivos = null; firmaVivos = 'base'; nuevosVivos = null; accListas.clear(); progresoPintura = 1; cambioVisible = performance.now() / 1000; }
   const ACCS = accionesClase(clase).length ? accionesClase(clase) : ACCS_BASE;

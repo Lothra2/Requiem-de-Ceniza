@@ -111,6 +111,7 @@ export function dibujarPfx(ctx: CanvasRenderingContext2D, id: string, seg: numbe
   if (d.espejo) { espejo = true; d = e.direcciones.find((q) => q.dir === d.de)!; }
   const c = d?.cuadros?.[Math.min(n, d.cuadros.length - 1)]; if (!c) return false;
   if (!c[3]) return true; // cuadro vacío
+  { const v = (window as any).__pfxVistos; if (v) v[id] = (v[id] ?? 0) + 1; } // (pruebas: qué horneado viejo sigue saliendo)
   const p = e.paginas[c[0]]; const bmp = pagina(p); if (!bmp) return false;
   ctx.save();
   ctx.imageSmoothingEnabled = false;

@@ -12,10 +12,19 @@
 //   atrapados, la raíz madre que sale y se hunde en arco, la zarza que gira, las esporas del corro, las placas de corteza que se le
 //   cierran al héroe, el espíritu del roble detrás de él y el bosque que despierta.
 // `__druidaVieja` vuelve a todo lo de antes. Solo es dibujo, luz y sonido: daño, alcance, tiempos y la partida no cambian.
+import { colorDePaletas, fluidoDe, nubarron, llamasListas, pintaFx, cuadroLazo, bolaEn, polvoEn, nubeEn } from './llamas';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
 import { poderesEncima } from './bajo_lo_alto';
+import { hayRaices, raizViva, raizArco, placaCorteza, lajaRoca } from './raices';
+import { hayHielo, escarchaPiso, puaHielo } from './hielo';
+import { conFormaLuz, lunaDeLuz, pintaLuz } from './forma_luz';
+import { ondaAire, hayAire } from './aire';
+import { hayPilaresDeSello, selloVivo } from './sello_vivo';
+import { hayBestias, mordisco, garraDeLuz, osoDeLuz, dibRoble, loboCorre } from './bestias_luz';
+import { spriteAve } from './presencias';
+import { coronaEn } from './corona';
 import { Lote, aro, grietasDe, pintaGrietas, pega, pintaMat, type Pal, type Grieta } from './templario';
 import { prender } from './fuego_especial';
 import { HABILIDADES } from '../datos/clases';
@@ -145,22 +154,24 @@ const FRENTE: Record<string, { w: number; h: number; f: (x: number, y: number) =
     return x + y * 0.4 < -4 ? 3 : 2; } },
 };
 function spriteFrente(nom: string, esc: number, p: Pal, emb = PAL.bosque.l) {
-  const ek = Math.round(esc * 4) / 4, k = `F|${nom}|${ek}|${p.c}|${emb}`;
+  const ek = Math.round(esc * 4) / 4, lz = conFormaLuz() && nom !== 'luna', M = lz ? 8 : 2, k = `F|${nom}|${ek}|${p.c}|${emb}|${lz}`;
   let s = sprites.get(k); if (s) return s;
-  const F = FRENTE[nom], W = Math.ceil(F.w * ek) + 4, H = Math.ceil(F.h * ek) + 4, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const F = FRENTE[nom], W = Math.ceil(F.w * ek) + M * 2, H = Math.ceil(F.h * ek) + M * 2, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!, mat = new Uint8Array(W * H);
-  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) mat[py * W + px] = F.f((px - W / 2 + 0.5) / ek, (py - 2 + 0.5) / ek);
-  pintaMat(x, mat, W, H, p, emb); s = { c, ox: W / 2, oy: H - 2 }; sprites.set(k, s); return s;
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) mat[py * W + px] = F.f((px - W / 2 + 0.5) / ek, (py - M + 0.5) / ek);
+  if (lz) pintaLuz(x, mat, W, H, nom === 'oso' ? 'oro' : 'verde', { aire: 7, calor: 0.3, llama: [0, -1], fase: 1 }); else pintaMat(x, mat, W, H, p, emb); s = { c, ox: W / 2, oy: H - M }; sprites.set(k, s); return s;
 }
 
 // ---------------------------------------------------------------- lo que pasa en el mundo
-type K = 'estrella' | 'onda' | 'grietas' | 'quemado' | 'polvo' | 'escarcha' | 'cristales' | 'rayo' | 'zarpa' | 'surco' | 'fauces' | 'luna' | 'aullido'
-  | 'huellas' | 'raices' | 'enreda' | 'esporas' | 'nube' | 'falla' | 'roca' | 'crater' | 'corteza' | 'cabeza' | 'tentaculo' | 'sello' | 'remolino' | 'lluvia' | 'hilos';
+type K = 'arbol' | 'estrella' | 'onda' | 'grietas' | 'quemado' | 'polvo' | 'escarcha' | 'cristales' | 'rayo' | 'zarpa' | 'surco' | 'fauces' | 'luna' | 'aullido'
+  | 'huellas' | 'raices' | 'enreda' | 'esporas' | 'nube' | 'falla' | 'roca' | 'crater' | 'corteza' | 'cabeza' | 'tentaculo' | 'sello' | 'remolino' | 'lluvia' | 'hilos' | 'parvada' | 'corre';
 interface Fx { k: K; x: number; y: number; z: number; t: number; d: number; s: number; r: number; sem: number; p: Pal; ang?: number; x2?: number; y2?: number; z2?: number;
   g?: Grieta[]; m?: any; pts?: number[][]; id?: string; sigue?: boolean; n?: number; hecho?: boolean }
 const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 70 : 140);
-function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.tierra, ...o } as Fx; fxs.push(f); return f; }
+/** (23 dic 2026) El fluido de cada paleta: los reventones, ondas, humos y nubes de la clase salen de la simulación (render/llamas.ts); null, lo de siempre. */
+const fluido = colorDePaletas(PAL, { bosque: 'hoja', corteza: 'tierra', tierra: 'tierra', polvo: 'tierra', sangre: 'sangre', oso: 'tierra', primal: 'tierra', frio: 'frio', nieve: 'nieve', rayo: 'rayo', veneno: 'veneno', espora: 'veneno', fuego: 'fuego', lava: 'fuego', basalto: 'ceniza', espiritu: 'hoja', remolino: 'tierra', piedra: 'piedra', lunaS: 'nieve', raja: 'tierra' });
+function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fluidoDe(o as any, fluido((o as any).p ?? PAL.tierra))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.tierra, ...o } as Fx; fxs.push(f); return f; }
 // las piezas sueltas (terrones, astillas de corteza, hojas, granizo, plumas, gotas, brasas): caen y rebotan, las hojas y plumas se mecen
 interface Pz { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; d: number; c: string; s: number; g: number; piso?: number; quieto?: boolean; suma?: boolean; mece?: boolean; hx?: number; hoja?: boolean; mancha?: string }
 const pzs: Pz[] = [];
@@ -229,7 +240,7 @@ function sello(x: number, y: number, r: number, id: string, p: Pal, d = 2.4) { f
 /** La luna de plata que sale detrás (Piel de lobo, Llamar lobos, Frenesí). */
 function luna(x: number, y: number, z: number, d: number, s = 1) { fx({ k: 'luna', x, y, z, d, s, p: PAL.luna }); }
 /** Los aullidos: arcos de sonido que salen de la cabeza y se abren. */
-function aullido(x: number, y: number, z: number, n: number, p: Pal, s = 1, ang = -Math.PI / 2, abre = 1.4) { for (let k = 0; k < n; k++) fx({ k: 'aullido', x, y, z, d: 0.7, t: -k * 0.12, s: s * (1 + k * 0.25), p, ang, r: abre }); }
+function aullido(x: number, y: number, z: number, n: number, p: Pal, s = 1, ang = -Math.PI / 2, abre = 1.4) { if (hayAire()) { for (let k = 0; k < n; k++) ondaAire(x, y, (1.5 + k * 0.9) * s, { z, d: 0.5 + k * 0.05, t: -k * 0.13, amp: 1 + 0.15 * k, rgb: p.rgb as any }); return; } for (let k = 0; k < n; k++) fx({ k: 'aullido', x, y, z, d: 0.7, t: -k * 0.12, s: s * (1 + k * 0.25), p, ang, r: abre }); }
 /** La pisada que raja el piso: la onda, las grietas, el polvo y los terrones. */
 function pisada(x: number, y: number, r: number, p = PAL.tierra) {
   fx({ k: 'onda', x, y, d: 0.45, r, p, s: 1.6 }); fx({ k: 'onda', x, y, d: 0.55, r: r * 0.65, p, t: -0.06 }); fx({ k: 'grietas', x, y, d: 3.4, ...grs(9, r * 0.8), p: PAL.raja });
@@ -267,6 +278,7 @@ export function golpeDruida(ev: any): boolean {
       // cada dentellada: un par de fauces de plata que se alternan y las rayas de la luna; la luna crece detrás del blanco
       const k = (ev.parte ?? 0) as number; fx({ k: 'fauces', x, y, z: z + (k % 2 ? -5 : 4), d: 0.24, s: 1.2 + k * 0.1, p: PAL.luna, ang: angPant(ux, uy) + (k % 2 ? 0.5 : -0.5) });
       garras(x, y, z, ux, uy, 2, 0.8 + k * 0.1, PAL.luna); sangre(x, y, z, ux, uy, 6);
+      if (hayBestias() && unaVez('frc' + k, t, 0.05)) { const sg = k % 2 ? 1 : -1, l = 2.3; fx({ k: 'corre', x: x + sg * l * 0.72, y: y - sg * l * 0.72 + rnd(-0.3, 0.3), x2: x - sg * l * 0.72, y2: y + sg * l * 0.72 + rnd(-0.3, 0.3), d: 0.5, s: rnd(1, 1.3), p: PAL.luna, z: 0 }); } // (23 dic 2026: con cada dentellada un lobo de luna atraviesa al blanco, de un lado y del otro)
       if (unaVez('frl', t, 0.8)) aullido(h.x, h.y, pecho(30), 3, PAL.luna, 0.9);
       if (unaVez('frs' + k, t, 0.06)) son('desgarro', x, y, 0.35, 1 + k * 0.1);
       return true;
@@ -336,20 +348,22 @@ export function efectoDruida(j: Juego, e: Efecto & { hab?: string }): boolean {
       lanzasRaiz(h.x, h.y, 12, 1.4, r * 0.55, 48, 1.8, 0.05); lanzasRaiz(h.x, h.y, 16, r * 0.6, r * 0.95, 40, 1.6, 0.2);
       fx({ k: 'onda', x: h.x, y: h.y, d: 0.6, r, p: PAL.bosque, s: 1.8 }); fx({ k: 'grietas', x: h.x, y: h.y, d: 3.4, ...grs(10, r * 0.7), p: PAL.veneno });
       for (const m of j.monstruos) if (!m.muerto && !m.dueno && Math.hypot(m.x - h.x, m.y - h.y) < r) enredar(m, 5.5);
+      if (hayBestias()) [[-0.62, -0.62, 0], [-0.86, 0.16, 0.12], [0.16, -0.86, 0.18]].forEach(([ax, ay, te], i) => { fx({ k: 'arbol', x: h.x + ax * r * 0.82, y: h.y + ay * r * 0.82, d: 3.4, t: -0.1 - te, p: PAL.bosque, sem: i * 37 }); if (hayRaices()) polvoEn(h.x + ax * r * 0.82, h.y + ay * r * 0.82, 1.1, 'tierra', 0.7); }); // (23 dic 2026: tres robles del bosque que se levantan detrás)
       golpeTierra(x, y, 0.6, 0.4); sonLuego(0.2, 'explosion', h.x, h.y, 0.4, 0.5); sacude(0.4); }
       return true;
     case 'rugido_primigenio': if (unaVez('rp', t, 1)) { const x = h.x, y = h.y, r = hb?.radio ?? 6;
       // la cabeza del oso del primer bosque que ruge sobre el druida, los rugidos que se abren, la tierra que se levanta a su radio
-      for (let k = 0; k < 3; k++) fx({ k: 'aullido', x, y, z: pecho(40), d: 0.8, t: -k * 0.12, s: 1.7 + k * 0.6, p: PAL.primal, ang: 0, r: 6.2832 });
+      if (hayAire()) for (let k = 0; k < 3; k++) ondaAire(x, y, r * (0.5 + 0.28 * k), { z: pecho(34), d: 0.55 + k * 0.08, t: -k * 0.12, amp: 1.5, rgb: [236, 214, 170], n: 30 }); else for (let k = 0; k < 3; k++) fx({ k: 'aullido', x, y, z: pecho(40), d: 0.8, t: -k * 0.12, s: 1.7 + k * 0.6, p: PAL.primal, ang: 0, r: 6.2832 });
       lanzasRaiz(x, y, 9, 1.1, 2.2, 30, 1.4, 0.03, PAL.piedra); lanzasRaiz(x, y, 14, r * 0.6, r * 0.92, 24, 1.5, 0.14, PAL.piedra); fx({ k: 'polvo', x, y, d: 1.2, r: r * 0.45, p: PAL.polvo, t: -0.05 });
       fx({ k: 'onda', x, y, d: 0.7, r, p: PAL.primal, s: 2 }); fx({ k: 'onda', x, y, d: 0.6, r: r * 0.7, p: PAL.tierra, t: -0.12, s: 1.6 }); fx({ k: 'onda', x, y, d: 0.5, r: r * 0.4, p: PAL.primal, t: -0.24 });
       fx({ k: 'polvo', x, y, d: 1.3, r: r * 0.8, p: PAL.polvo }); fx({ k: 'grietas', x, y, d: 3, ...grs(10, r * 0.6), p: PAL.tierra });
       piezas(x, y, 4, 14, C_TIERRA, 2, 5.5, 0, 0, 6.3, 180, 0.6, 1.2, 3, 0.4); hojas(x, y, 20, 16, C_HOJA, 3.5, 1.6);
+      if (hayBestias()) fx({ k: 'cabeza', x, y, z: pecho(96), d: 1.15, p: PAL.primal });
       sonLuego(0.18, 'explosion', x, y, 0.5, 0.42); sonLuego(0.3, 'trueno', x, y, 0.3, 0.6); sacude(0.38); }
       return true;
     case 'enredadera': if (unaVez('en', t, 0.4)) { const x = e.x, y = e.y, r = hb?.radio ?? 3, dur = 5;
       // las raíces brotan donde apuntó y se enroscan en cada uno: lento y atrapado (sin el humo morado del maldito)
-      sello(x, y, r * 0.85, 'raiz', PAL.bosque, dur); lanzasRaiz(x, y, 10, 0.3, r * 0.85, 24, 1.3, 0);
+      sello(x, y, r * 0.85, 'raiz', PAL.bosque, dur); lanzasRaiz(x, y, 10, 0.3, r * 0.85, 30, 1.6, 0, PAL.bosque); if (hayRaices()) polvoEn(x, y, r * 0.9, 'tierra', 0.7);
       for (const m of j.monstruos) if (!m.muerto && !m.dueno && Math.hypot(m.x - x, m.y - y) < r + 0.4) { enredar(m, dur); if ((m as any).maldicion) (m as any).maldicion.sinHumo = true; }
       piezas(x, y, 4, 10, C_TIERRA, 1, 3, 0, 0, 6.3, 120, 0.5, 1, 2, 0.5); golpeTierra(x, y, 0.32, 0.65); }
       return true;
@@ -364,8 +378,10 @@ export function efectoDruida(j: Juego, e: Efecto & { hab?: string }): boolean {
       piezas(x, y, 10, 22, C_FRIO, 2, 5.5, 0, 0, 6.3, 90, 0.5, 1, 2, 0.3); sonLuego(0.1, 'hielo_impacto', x, y, 0.5, 0.7); sacude(0.2); }
       return true;
     case 'cuervos': if (unaVez('cu', t, 0.6)) { const x = h.x, y = h.y;
-      // la bandada sale del druida en un remolino de plumas negras
-      fx({ k: 'remolino', x, y, d: 1, r: 2.2, p: PAL.pluma, z: 36, s: 1, sigue: true }); fx({ k: 'remolino', x, y, d: 0.8, r: 1.4, p: PAL.pluma, s: 1, t: -0.1, sigue: true }); hojas(x, y, 40, 30, C_PLUMA, 3, 2); sonLuego(0.1, 'chillido', x, y, 0.3, 0.8); }
+      // la bandada sale del druida en un remolino de plumas negras (ver `salenCuervos`: este poder no pide ningún efecto sobre el héroe)
+      if (hayBestias()) return true;
+      fx({ k: 'remolino', x, y, d: 1, r: 2.2, p: PAL.pluma, z: 36, s: 1, sigue: true }); fx({ k: 'remolino', x, y, d: 0.8, r: 1.4, p: PAL.pluma, s: 1, t: -0.1, sigue: true }); hojas(x, y, 40, 30, C_PLUMA, 3, 2); sonLuego(0.1, 'chillido', x, y, 0.3, 0.8);
+      fx({ k: 'parvada', x, y, z: 34, d: 1.25, n: E.tactil ? 11 : 18, p: PAL.pluma }); } // (y revienta en cuervos: salen en todas direcciones y se pierden hacia arriba)
       return true;
     case 'relampago_canada': return true; // (los arcos de la casa, `suave`; la marca en cada blanco va en golpeDruida)
     case 'forma_lobo': case 'forma_oso': case 'piel_corteza': case 'roble_sabio': return true; // (en seguir: cuando nace la forma o la mejora)
@@ -388,13 +404,18 @@ export function ocultoDruida(e: any): boolean {
 }
 
 // ---------------------------------------------------------------- lo que sigue cada cuadro
-let cortezaAnt = -1, robleAnt = false;
+let cortezaAnt = -1, robleAnt = false, robleT0 = -1;
 let areasVistas = new WeakSet<object>(), efVistos = new WeakSet<object>(), golpeoAnt = false, formaAnt: string | null = null, tBuff = 0, ultimo = { id: '', t: -9 };
 const trampas: { tr: any; x: number; y: number; r: number }[] = [];
 const estArea = new WeakMap<object, { hab: string; prox: number; hecho?: boolean }>();
 let rocasIra = 0;
 const cortes = new Map<any, Fx>(), helados = new WeakMap<object, number>();
+/** Los cuervos recién llamados: el druida revienta en una bandada que sale para todos lados y se pierde hacia arriba, entre plumas. */
+let cuervoAnt: object | null = null;
+function salenCuervos(j: Juego) { const l = j.cuervos as any[], c = l.length ? l[l.length - 1] : null; if (!c || c === cuervoAnt || c.marca) { if (!c) cuervoAnt = null; return; } cuervoAnt = c; if (c.t > 0.3 || !hayBestias()) return; const x = c.x, y = c.y;
+  fx({ k: 'remolino', x, y, d: 0.9, r: 1.9, p: PAL.pluma, z: 30, s: 1, sigue: true }); hojas(x, y, 40, 30, C_PLUMA, 3, 2); fx({ k: 'parvada', x, y, z: 34, d: 1.25, n: E.tactil ? 11 : 18, p: PAL.pluma }); sonLuego(0.05, 'chillido', x, y, 0.4, 0.8); sonLuego(0.3, 'chillido', x, y, 0.25, 0.65); }
 export function seguirDruida(j: Juego, dt: number) {
+  salenCuervos(j);
   const t0 = performance.now(); seguir0(j, dt); const w = window as any; if (w.__medirDruida && w.__druidaMs) { const d = performance.now() - t0; w.__druidaMs.ms += d; const pk = (w.__druidaKind ??= {}); pk.seguir = (pk.seguir ?? 0) + d; }
 }
 function seguir0(j: Juego, dt: number) {
@@ -425,7 +446,7 @@ function seguir0(j: Juego, dt: number) {
     fx({ k: 'corteza', x: h.x, y: h.y, d: 0.75, p: PAL.corteza, sigue: true }); sello(h.x, h.y, 1.1, 'hoja', PAL.corteza, 2); hojas(h.x, h.y, 30, 10, C_HOJA, 1.8, 1.2);
     sonLuego(0.32, 'bloqueo', h.x, h.y, 0.4, 0.55); sonLuego(0.34, 'explosion', h.x, h.y, 0.25, 0.7); }
   cortezaAnt = tc;
-  const rob = !!b.roble_sabio; if (rob && !robleAnt) { sello(h.x, h.y, 1.6, 'hoja', PAL.bosque, 2.4); hojas(h.x, h.y, 60, 20, C_HOJA, 2.6, 1.8); motas(h.x, h.y, 10, 14, ['#a6d47a', '#3c8a2c'], 1.2, 40, 1.2); } robleAnt = rob;
+  const rob = !!b.roble_sabio; if (rob && !robleAnt) { sello(h.x, h.y, 1.6, 'hoja', PAL.bosque, 2.4); hojas(h.x, h.y, 60, 20, C_HOJA, 2.6, 1.8); motas(h.x, h.y, 10, 14, ['#a6d47a', '#3c8a2c'], 1.2, 40, 1.2); robleT0 = j.t; } robleAnt = rob; if (!rob) robleT0 = -1;
   tBuff -= dt; if (tBuff <= 0) { tBuff = E.tactil ? 0.5 : 0.25;
     if (b.piel_corteza && R() < 0.6) piezas(h.x + rnd(-0.2, 0.2), h.y + rnd(-0.2, 0.2), rnd(20, 60), 1, C_CORTEZA, 0.2, 0.6, 0, 0, 6.3, 10, 0.6, 1, 2, 0.3);
     if (b.roble_sabio && R() < 0.6) hojas(h.x + rnd(-1, 1), h.y + rnd(-1, 1), rnd(60, 100), 1, C_HOJA, 0.5, 2.2);
@@ -444,7 +465,7 @@ function seguir0(j: Juego, dt: number) {
   // el corro de hongos: se planta con sus esporas; al saltar, la nube
   for (const tr of j.torretas as any[]) if (tr.hab === 'corro_hongos' && !trampas.some((q) => q.tr === tr)) { trampas.push({ tr, x: tr.x, y: tr.y, r: (HAB.get('corro_hongos')?.explota ?? 2.6) }); motas(tr.x, tr.y, 4, 8, C_ESPORA, 0.6, 20, 1); sello(tr.x, tr.y, 0.9, 'hongo', PAL.espora, 1.6); }
   for (let i = trampas.length - 1; i >= 0; i--) { const q = trampas[i]; if ((j.torretas as any[]).includes(q.tr)) continue; trampas.splice(i, 1);
-    if (q.tr.disparo) { fx({ k: 'esporas', x: q.x, y: q.y, d: 1.8, r: q.r, p: PAL.espora }); fx({ k: 'quemado', x: q.x, y: q.y, d: 3.4, r: q.r * 0.5, p: PAL.veneno });
+    if (q.tr.disparo) { if (conFormaLuz() && llamasListas()) { nubeEn(q.x, q.y, q.r, 1.9, 'veneno', 0.8); coronaEn(q.x, q.y, 1, 'veneno', { alto: 34 }); } else fx({ k: 'esporas', x: q.x, y: q.y, d: 1.8, r: q.r, p: PAL.espora }); fx({ k: 'quemado', x: q.x, y: q.y, d: 3.4, r: q.r * 0.5, p: PAL.veneno });
       motas(q.x, q.y, 6, 22, C_ESPORA, q.r * 0.6, 30, 1.6); gotas(q.x, q.y, 10, 8, ['#5a9a20', '#8ac040'], 0, 0, 2, 'veneno'); son('veneno', q.x, q.y, 0.5, 0.7); sonLuego(0.05, 'chapoteo', q.x, q.y, 0.35, 0.8); } }
   // lo que vuela: el aliento suelta escarcha, la zarza su savia, el remolino levanta polvo y raya el piso
   for (const p of j.proyectiles as any[]) { if (!proyEncima(p)) continue; const id = p.hab.id, z = (p.z ?? 30) + (modoB() ? 10 : 0);
@@ -473,7 +494,7 @@ function seguir0(j: Juego, dt: number) {
 function nace(j: Juego, a: any, st: { hab: string; prox: number }) {
   const x = a.x, y = a.y, r = a.radio ?? 2;
   switch (st.hab) {
-    case 'granizada': fx({ k: 'nube', x, y, z: 118, d: (a.dur ?? 2) + 0.7, r: r * 1.15, p: PAL.nube }); fx({ k: 'escarcha', x, y, d: (a.dur ?? 2) + 3, r: r * 1.0, p: PAL.frio, t: -0.25 }); fx({ k: 'lluvia', x, y, d: (a.dur ?? 2) + 0.2, r, p: PAL.frio, z: 115 });
+    case 'granizada': fx({ k: 'nube', x, y, z: 118, d: (a.dur ?? 2) + 0.7, r: r * 1.15, p: PAL.nube, id: 'nevada' }); fx({ k: 'escarcha', x, y, d: (a.dur ?? 2) + 3, r: r * 1.0, p: PAL.frio, t: -0.25 }); fx({ k: 'lluvia', x, y, d: (a.dur ?? 2) + 0.2, r, p: PAL.frio, z: 115 });
       fx({ k: 'cristales', x, y, d: (a.dur ?? 2) + 2.6, r: 22, s: r * 1.25, p: PAL.frio, t: -0.5 }); fx({ k: 'onda', x, y, d: 0.6, r, p: PAL.frio, s: 1.4, t: -0.2 }); break;
     case 'trueno_valle': if (unaVez('tvn', j.t, 0.6)) { const hb = HAB.get('trueno_valle'), h = j.heroe as any, cx = h.tx ?? x, cy = h.ty ?? y; fx({ k: 'nube', x: cx, y: cy, z: 175, d: 1.6, r: (hb?.radio ?? 3) * 1.2, p: PAL.nube, id: 'trueno' }); } break;
     case 'raiz_madre': fx({ k: 'quemado', x, y, d: (a.dur ?? 5) + 1.5, r: r * 0.62, p: PAL.veneno }); fx({ k: 'grietas', x, y, d: (a.dur ?? 5) + 1, ...grs(11, r * 0.85), p: PAL.veneno });
@@ -534,6 +555,7 @@ function manchaP(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numbe
 }
 /** Una raíz de pie: la púa curva de corteza con su contorno oscuro, el filo de luz a la izquierda, los anillos de la corteza y espinas. */
 function raizImg(alto: number, ancho: number, curva: number, sem: number, p: Pal) {
+  if (hayRaices()) return raizViva(alto, ancho * 0.92, curva, sem, { savia: p === PAL.veneno || p === PAL.bosque ? 1 : 0, musgo: 1 }); // (23 dic 2026: madera de verdad, render/raices.ts)
   const hq = Math.max(6, Math.round(alto / 6) * 6), cq = Math.round(curva * 2) / 2, wq = Math.round(ancho), sm = sem % 4, W = Math.ceil(hq * 0.6 + wq * 2) + 10, H = hq + 6;
   return hornea(`rz|${hq}|${wq}|${cq}|${sm}|${p.c}`, W, H, W / 2, H - 3, (L, cx, cy) => {
     for (let k = 0; k <= hq; k++) { const v = k / hq, xc = cx + cq * hq * 0.42 * v * v + Math.sin(v * 7 + sm) * 0.8, w = Math.max(0.5, wq * Math.pow(1 - v, 0.75) + (v < 0.12 ? (0.12 - v) * 14 : 0)), yy = cy - k;
@@ -548,6 +570,7 @@ function raizImg(alto: number, ancho: number, curva: number, sem: number, p: Pal
 /** La laja de roca que salta del piso (el Rugido): una piedra en cuña facetada, la cara de la izquierda clara, la de la derecha en
  * sombra, el canto de arriba con luz y su contorno oscuro; tierra suelta al pie. */
 function piedraImg(alto: number, ancho: number, inclina: number, sem: number) {
+  if (hayRaices()) return lajaRoca(alto, ancho, inclina, sem);
   const hq = Math.max(6, Math.round(alto / 6) * 6), wq = Math.max(3, Math.round(ancho)), iq = Math.round(inclina * 2) / 2, sm = sem % 4, p = PAL.piedra, W = wq * 2 + Math.ceil(hq * 0.5) + 10, H = hq + 6;
   return hornea(`pd|${hq}|${wq}|${iq}|${sm}`, W, H, W / 2, H - 3, (L, cx, cy) => {
     const punta = cx + iq * hq * 0.35 + (sm - 1.5) * 1.2, quiebre = 0.55 + sm * 0.08;
@@ -644,12 +667,13 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
     case 'polvo': { const a = Math.min(1, t / 0.08) * (1 - u); for (let i = 0; i < Math.round(10 * KT()); i++) { const an = (i / 10) * 6.2832 + hsh(f.sem, i), rr = f.r * (0.3 + 0.8 * u) * (0.7 + 0.3 * hsh(i, 3)), x = px + Math.cos(an) * rx(rr), y = py + Math.sin(an) * ry(rr) - 4 - u * 8, br = Math.round(4 + 6 * u);
         for (let yy = -br; yy <= br; yy++) { const w = Math.round(br * Math.sqrt(1 - (yy / (br + 0.5)) ** 2)); L.r(x - w, y + yy, w * 2, 1, yy < -br * 0.3 ? p.l : p.c, a * 0.42); } }
       L.pinta(ctx); break; }
-    case 'escarcha': { const a = Math.min(1, (1 - u) * 2), r = f.r * Math.min(1, 0.4 + t / 0.2), W = Math.ceil(rx(r) * 2.2) + 8, H = Math.ceil(ry(r) * 2.2) + 8, rq = Math.round(r * 8) / 8;
+    case 'escarcha': { if (hayHielo()) { escarchaPiso(ctx, px, py, f.r * 1.08, t, Math.min(1, (1 - u) * 2.4), f.sem); break; } const a = Math.min(1, (1 - u) * 2), r = f.r * Math.min(1, 0.4 + t / 0.2), W = Math.ceil(rx(r) * 2.2) + 8, H = Math.ceil(ry(r) * 2.2) + 8, rq = Math.round(r * 8) / 8;
       pegaL(ctx, hornea(`es|${rq}|${f.sem % 13}`, W, H, W / 2, H / 2, (Lq, cx, cy) => { mancha(Lq, cx, cy, rq, '#6a9cc0', 0.3, f.sem, 0.35); mancha(Lq, cx, cy, rq * 0.6, '#9ac4e0', 0.32, f.sem + 2, 0.4);
         for (let i = 0; i < 10; i++) { const an = hsh(f.sem, i) * 6.28, rr = rq * (0.4 + 0.6 * hsh(i, f.sem)); for (let k = 0; k < 6; k++) Lq.r(cx + Math.cos(an) * rx(rr) * (0.6 + k * 0.07), cy + Math.sin(an) * ry(rr) * (0.6 + k * 0.07), 1, 1, '#c4dcee', 0.9); } }), px, py, a * 0.85); break; }
     case 'cristales': { const crece = Math.min(1, t / 0.1) * (u > 0.75 ? (1 - u) / 0.25 : 1), a = Math.min(1, (1 - u) * 3), n = Math.round(f.r * (E.tactil ? 0.6 : 1)), pts: [number, number, number, number][] = [];
       for (let i = 0; i < n; i++) { const an = hsh(f.sem, i) * 6.2832, rr = 0.15 + 0.55 * hsh(i, f.sem), [qx, qy] = aP(f.x + Math.cos(an) * rr * f.s, f.y + Math.sin(an) * rr * f.s); pts.push([Math.round(qx), Math.round(qy), Math.round((9 + 15 * hsh(i + 7, f.sem)) * f.s * crece), 1 + Math.round(2 * hsh(i + 3, f.sem))]); }
       pts.sort((A, B) => A[1] - B[1]);
+      if (hayHielo()) { const kh = Math.min(1.45, 0.62 + f.s * 0.42), c2 = t < 0.12 ? crece * (1 + 0.15 * Math.sin(t * 26)) : crece; pts.forEach(([x, y], i) => puaHielo(ctx, x, y, (11 + 17 * hsh(i + 7, f.sem)) * kh, Math.max(-0.45, Math.min(0.45, (x - px) / (34 * Math.max(1, f.s)))), i * 5 + f.sem, a, c2)); break; }
       for (const [x, y, hk, w] of pts) { if (hk < 2) continue; const inc = (x % 3) - 1;
         for (let yy = 0; yy <= hk; yy++) { const hw = Math.round(w * yy / hk), xx = x + Math.round(inc * (hk - yy) * 0.15), ry0 = y - hk + yy;
           L.r(xx - hw - 1, ry0 - (yy === 0 ? 1 : 0), hw * 2 + 3, 1, p.o, a * 0.85); if (hw > 0) L.r(xx - hw, ry0, hw, 1, p.l, a); L.r(xx, ry0, hw + 1, 1, yy > hk * 0.8 ? p.e : p.c, a); } }
@@ -658,9 +682,11 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       rayoPx(L, x0, y0, x1, y1, sem, p, a, Math.max(1, Math.round(1.6 * f.s))); if (u < 0.5) { L.r(x1 - 6, y1, 13, 1, p.l, a); L.r(x1, y1 - 4, 1, 9, p.l, a); L.r(x1 - 3, y1 - 1, 7, 3, p.c, a * 0.8); }
       L.pinta(ctx); break; }
     case 'zarpa': { // las garras: n rayas curvas de hueso que se abren sobre el blanco, gruesas al medio, con su canto oscuro
+      if (hayBestias()) { garraDeLuz(ctx, px, py - f.z, f.ang ?? 0, f.n ?? 3, f.s * 0.86, u, p === PAL.luna ? 'hielo' : p === PAL.corteza ? 'verde' : 'sangre'); break; } // (23 dic 2026: tajos de luz que quedan abiertos, render/bestias_luz.ts)
       const ang = f.ang ?? 0, n = f.n ?? 3, a = u < 0.7 ? 1 : (1 - u) / 0.3, l = 40 * f.s * Math.min(1, t / 0.05), y0 = py - f.z, ca = Math.cos(ang + Math.PI / 2), sa = Math.sin(ang + Math.PI / 2);
       for (let i = 0; i < n; i++) { const off = (i - (n - 1) / 2) * 7 * f.s; curva(L, px + ca * off * 1.3, y0 + sa * off * 1.3, ang, l * (1 - Math.abs(i - (n - 1) / 2) * 0.12), 0.9, 2, p, a); }
       L.pinta(ctx); break; }
+    case 'arbol': { const cr = Math.min(1, t / 0.42), fin = Math.min(1, (f.d - t) / 0.6); if (parte !== 9) dibRoble(ctx, px, py, t + f.sem % 9, 0.82 * fin, cr * (2 - cr)); break; } // (Despertar del bosque: los robles que se levantan)
     case 'surco': { // el surco en el piso: las rayas de las garras que quedan (o el rastro del remolino), oscuras con su labio de luz
       const [qx, qy] = aP(f.x2!, f.y2!), a = Math.min(1, (1 - u) * 2) * Math.min(1, t / 0.06), n = f.n ?? 3, dx = qx - px, dy = qy - py, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, pasos = Math.max(2, Math.round(l / 2));
       const rastro = f.id === 'rastro';
@@ -668,6 +694,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
           if (rastro) { L.r(x - w, y, w * 2, 2, p.c, a * 0.35 * v); continue; } L.r(x - w, y, w * 2 + 1, 2, p.o, a * 0.85); L.r(x - w, y - 1, w * 2, 1, p.l, a * 0.5); } }
       L.pinta(ctx); break; }
     case 'fauces': { // las fauces que se cierran sobre el blanco: la mandíbula de arriba y la de abajo con sus dientes, que muerden y sueltan
+      if (hayBestias()) { mordisco(ctx, px, py - f.z, f.ang ?? 0, u, f.s * 0.72, p === PAL.luna ? 'hielo' : 'sangre', t); break; } // (23 dic 2026: la cabeza de lobo de llama que muerde)
       const cierra = Math.min(1, t / 0.08), a = u < 0.7 ? 1 : (1 - u) / 0.3, s = f.s, y0 = py - f.z, gap = Math.round((1 - cierra) * 16 * s + 2), W2 = Math.round(15 * s), tiembla = cierra >= 1 && t < 0.18 ? Math.round(Math.sin(t * 90)) : 0;
       for (const lado of [-1, 1]) { const yb = y0 + lado * gap + tiembla;
         // la encía: un arco ancho, oscuro y rojo
@@ -677,6 +704,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
           for (let q = 0; q < largo; q++) { const w = Math.max(1, Math.round((largo - q) / largo * 2 * s)), y = yy - lado * q; L.r(px + k - w, y, w * 2 + 1, 1, p.o, a * 0.8); L.r(px + k - w + 1, y, Math.max(1, w * 2 - 1), 1, q < largo * 0.5 ? p.c : p.l, a); } } }
       L.pinta(ctx); break; }
     case 'luna': { const a = Math.min(1, t / 0.2) * Math.min(1, (f.d - t) / 0.4) * 0.85, y0 = py - f.z - Math.round(u * 8);
+      if (conFormaLuz()) { lunaDeLuz(ctx, px, y0 - Math.round(17 * f.s * 1.4) + 4, Math.round(21 * f.s), t, a); break; }
       aro(L, px, y0 - Math.round(17 * f.s * 1.4) + 4, 1.9 * f.s, 1, PAL.lunaS, a * 0.3, false, 0, 6.2832, false); aro(L, px, y0 - Math.round(17 * f.s * 1.4) + 4, 2.4 * f.s, 1, PAL.lunaS, a * 0.15, false, 0, 6.2832, false); L.pinta(ctx);
       pegaL(ctx, spriteFrente('luna', f.s * 1.4, PAL.lunaS, '#6a7894'), px, y0 + 4, a * 0.55); break; }
     case 'aullido': { // los arcos del aullido: salen de la cabeza, se abren hacia arriba, de trazo cortado
@@ -709,8 +737,9 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
     case 'nube': { // la nube de tormenta (gas horneado en cuatro formas que se funden: deriva y cambia), su sombra y el destello del rayo en la panza
       const a = Math.min(1, t / 0.3) * Math.min(1, (f.d - t) / 0.5), y0 = py - f.z, dx = Math.round(Math.sin(t * 0.9) * 4 + t * 6), ph = t * 1.2, k0 = Math.floor(ph) % 4, mz = ph - Math.floor(ph);
       manchaP(ctx, px, py, f.r, '#000000', a * 0.3, 3, 0.25);
+      const fl = f.n ? Math.max(0, 1 - (j.t - f.n) / 0.22) : 0; if (!(window as any).__poderesDisco && nubarron(ctx, px + dx, y0 + 12, f.r * 25, t, f.id === 'nevada' ? 'nevada' : 'tormenta', Math.min(1, a), fl, f.sem % 32)) break;
       pegaL(ctx, nubeImg(f.r, f.sem, 0, k0), px + dx, y0, a * 0.95); pegaL(ctx, nubeImg(f.r, f.sem, 0, (k0 + 1) % 4), px + dx, y0, a * 0.95 * mz);
-      const fl = f.n ? Math.max(0, 1 - (j.t - f.n) / 0.22) : 0; if (fl > 0.05) pegaL(ctx, nubeImg(f.r, f.sem, 1, k0), px + dx, y0, a * fl);
+      if (fl > 0.05) pegaL(ctx, nubeImg(f.r, f.sem, 1, k0), px + dx, y0, a * fl);
       break; }
     case 'lluvia': { // las rayas del granizo que cae (entre la nube y el piso)
       const a = Math.min(1, t / 0.15) * Math.min(1, (f.d - t) / 0.2), n = Math.round(18 * KT());
@@ -731,6 +760,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       const k = Math.min(1, t / f.d), z = f.z * (1 - k) ** 1.4, sx = Math.round(-46 * (1 - k)), x = px + sx, y = py - Math.round(z) - 16;
       manchaP(ctx, px, py, Math.round((0.25 + 0.75 * k) * 4) / 4, '#000000', 0.15 + 0.4 * k, 3, 0.2);
       // la cola de fuego (horneada una vez, sumada: es fuego)
+      if (llamasListas() && !(window as any).__poderesDisco) { bolaEn(ctx, 'fuego', x, y, 0.35, 0.9, 19, t); pegaL(ctx, spriteGira('roca', Math.round(((f.ang ?? 0) + t * 6) / 0.7854) * 0.7854, 0.95, PAL.basalto, '#ff8a1c'), x + 1, y + 2, 1); break; }
       pegaL(ctx, hornea('colaRoca', 60, 84, 40, 12, (Lq, cx, cy) => { for (let i = 1; i < 10; i++) { const by = cy - i * 7, br = Math.max(1, Math.round((10 - i) * 1.1)); for (let yy = -br; yy <= br; yy++) { const w = Math.round(br * Math.sqrt(1 - (yy / (br + 0.5)) ** 2)); Lq.r(cx - w - i * 2, by + yy + 70, w * 2, 1, i < 3 ? '#ff9a30' : i < 6 ? '#e0500e' : '#7a1608', 0.55); } } }), x, y - 70, 1, true);
       pegaL(ctx, spriteGira('roca', Math.round(((f.ang ?? 0) + t * 6) / 0.7854) * 0.7854, 1.5, PAL.basalto, '#ff8a1c'), x, y, 1); break; }
     case 'crater': { // el cráter de la roca: el borde levantado, el hoyo oscuro y las grietas al rojo que se enfrían
@@ -741,24 +771,34 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
     case 'corteza': { // las placas de corteza que vuelan al héroe y se le cierran encima (se ve cómo lo cubren y se apagan)
       const y0 = py - (modoB() ? 46 : 36), cierra = Math.min(1, t / 0.32), a = t < 0.45 ? 1 : Math.max(0, 1 - (t - 0.45) / 0.3), n = 22, e = 1 - (1 - cierra) ** 2;
       for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + hsh(f.sem, i) * 0.4, fr = Math.sin(an) > -0.2; if ((parte === 1) === fr) continue;
-        const r0 = 46, r1 = 12, rr = r0 + (r1 - r0) * e, hz = (hsh(i, f.sem) - 0.5) * (modoB() ? 60 : 44), x = Math.round(px + Math.cos(an) * rr), y = Math.round(y0 + hz * (0.4 + 0.6 * e) + Math.sin(an) * rr * 0.4);
+        const r0 = 46, r1 = hayRaices() ? 9 : 12, rr = r0 + (r1 - r0) * e, hz = (hsh(i, f.sem) - 0.5) * (modoB() ? 60 : 44), x = Math.round(px + Math.cos(an) * rr), y = Math.round(y0 + hz * (0.4 + 0.6 * e) + Math.sin(an) * rr * 0.4);
+        if (hayRaices()) { const s = placaCorteza(i, an + (1 - e) * 5 + i); ctx.globalAlpha = Math.min(1, a); ctx.drawImage(s.c, x - s.ox, y - s.oy); ctx.globalAlpha = 1; continue; }
         L.r(x - 5, y - 3, 11, 7, PAL.corteza.o, a * 0.9); L.r(x - 4, y - 2, 9, 5, i % 3 ? PAL.corteza.c : PAL.corteza.e, a); L.r(x - 4, y - 2, 9, 1, PAL.corteza.l, a); L.r(x - 1, y - 1, 1, 3, PAL.corteza.o, a * 0.8); }
       L.pinta(ctx); break; }
     case 'cabeza': { // el rugido: cuatro zarpazos del oso del primer bosque que rajan el aire alrededor del druida, en cruz
+      if (hayBestias()) { const cr = Math.min(1, t / 0.18), e = 1.6 * (0.5 + 0.5 * cr * (2 - cr)), s = osoDeLuz(t < 0.1 ? 0 : Math.min(1, (t - 0.1) / 0.12), e, 'oro', t * 11), tb = t > 0.2 && t < 0.8 ? Math.round(Math.sin(t * 88) * 1.6) : 0; ctx.globalAlpha = Math.min(1, t / 0.07) * Math.min(1, (f.d - t) / 0.38) * 0.93; ctx.drawImage(s.c, px - s.ox + tb, Math.round(py - f.z - u * 10) - s.oy); ctx.globalAlpha = 1; break; } // (23 dic 2026: el oso del primer bosque ruge entero sobre el druida)
       const a = u < 0.6 ? 1 : (1 - u) / 0.4, l = 54 * Math.min(1, t / 0.08), y0 = py - f.z;
       for (let k = 0; k < 4; k++) { const an = k * 1.5708 + 0.785, cx = px + Math.cos(an) * 34, cy = y0 + Math.sin(an) * 20, d = t - k * 0.05; if (d < 0) continue;
         for (let i = 0; i < 3; i++) { const off = (i - 1) * 8; curva(L, cx - Math.sin(an) * off, cy + Math.cos(an) * off * 0.6, an + 0.5, l * (i === 1 ? 1 : 0.85), 0.7, 3, PAL.garra, a); } }
       L.pinta(ctx); break; }
+    case 'corre': { const en = (k: number) => aP(f.x + (f.x2! - f.x) * k, f.y + (f.y2! - f.y) * k), k = Math.min(1, t / f.d), lado = en(1)[0] - px >= 0 ? 1 : -1, a = Math.min(1, t / 0.07) * Math.min(1, (f.d - t) / 0.16), a0 = ctx.globalAlpha, sal = Math.sin(k * Math.PI) * 13;
+      for (let g = 3; g >= 0; g--) { const kg = k - (g * 0.035) / f.d; if (kg < 0) continue; const [gx, gy] = en(kg), s = loboCorre((t - g * 0.035) * 2.9 + (f.sem % 8) / 8, f.s, 'hielo'); ctx.globalAlpha = a0 * a * (g ? 0.32 - 0.07 * g : 0.96); const X = Math.round(gx), Y = Math.round(gy - sal); if (lado > 0) ctx.drawImage(s.c, X - s.ox, Y - s.oy); else { ctx.save(); ctx.translate(X, Y); ctx.scale(-1, 1); ctx.drawImage(s.c, -s.ox, -s.oy); ctx.restore(); } } ctx.globalAlpha = a0; break; }
+    case 'parvada': { // la bandada que sale del cuerpo: cada cuervo con su rumbo, su paso y su aleteo
+      const n = f.n ?? 14, a0 = ctx.globalAlpha; for (let i = 0; i < n; i++) { const h1 = ((f.sem * 0.137 + i * 0.618) % 1 + 1) % 1, h2 = ((f.sem * 0.071 + i * 0.381) % 1 + 1) % 1, an = (i / n) * 6.2832 + h1 * 0.9, tt = t - h2 * 0.22; if (tt <= 0) continue; const v = 92 + 80 * h2, gira = (h1 - 0.5) * 1.6, pos = (q: number): [number, number] => { const aa = an + gira * q, l = v * (q - 0.22 * q * q); return [px + Math.cos(aa) * l, py - f.z - Math.abs(Math.sin(q * 2.2 + i)) * 5 + Math.sin(aa) * l * 0.55 - 58 * q * q * (0.5 + h1)]; };
+        const [x, y] = pos(tt), [xa, ya] = pos(Math.max(0, tt - 0.05)), T = h2 > 0.55 ? 1.45 : 1.15, L0 = Math.min(1, tt / 0.08) * Math.min(1, (f.d - 0.22 - tt) / 0.35); if (L0 <= 0) continue; for (let g = 2; g >= 0; g--) { const [gx, gy] = g ? pos(Math.max(0, tt - g * 0.035)) : [x, y], s = spriteAve('cuervo', Math.atan2(y - ya, x - xa), (Math.floor(t * 19 + i * 2.7) + 8 - g) & 7, 0, T); ctx.globalAlpha = a0 * L0 * (g ? 0.24 - 0.08 * g : 1); ctx.drawImage(s, Math.round(gx) - s.width / 2, Math.round(gy) - s.width / 2); } } ctx.globalAlpha = a0; break; }
     case 'tentaculo': { // la raíz madre: sale del piso en arco, se retuerce y se vuelve a hundir
       const [qx, qy] = aP(f.x2!, f.y2!), sale = Math.min(1, t / 0.28), hunde = Math.max(0, (t - (f.d - 0.35)) / 0.35), H = 34 * f.s * sale * (1 - hunde), n = 16, g = 5.5 * f.s;
       if (H < 2) break; manchaP(ctx, px, py, 0.32, '#120c06', 0.6, f.sem % 30, 0.3); manchaP(ctx, Math.round(qx), Math.round(qy), 0.32, '#120c06', 0.6, (f.sem + 7) % 30, 0.3);
+      if (hayRaices()) { const s = raizArco(qx - px, qy - py, H * 1.25, g * 1.25, f.sem, t * 4.6, { savia: 0.8 }), base = Math.max(py, Math.round(qy)) + 2; ctx.save(); ctx.beginPath(); ctx.rect(px - 400, py - 400, 800, 400 + (base - py)); ctx.clip(); ctx.drawImage(s.c, px - s.ox, py - s.oy); ctx.restore(); break; }
       for (let i = 0; i <= n; i++) { const v = i / n, x = Math.round(px + (qx - px) * v + Math.sin(t * 6 + v * 5) * 3 * Math.sin(v * Math.PI)), y = Math.round(py + (qy - py) * v - Math.sin(v * Math.PI) * H), w = Math.max(1, Math.round(g * (1 - Math.abs(v - 0.5) * 0.7)));
         L.r(x - w - 1, y - w - 1, w * 2 + 3, w * 2 + 3, p.o, 0.95); L.r(x - w, y - w, w * 2 + 1, w * 2 + 1, i % 4 === 0 ? p.e : p.c, 1); L.r(x - w, y - w, w * 2 + 1, 1, p.l, 1);
         if (i % 4 === 2) { L.r(x + w + 1, y - 2, 2, 1, p.o, 0.9); L.r(x + w + 2, y - 3, 1, 1, p.l, 0.9); } }
       L.pinta(ctx); break; }
     case 'sello': { const cre = Math.min(1, t / 0.18), r = f.r * (0.6 + 0.4 * cre), a = Math.min(1, (1 - u) * 2.2), nivel = t < 0.3 ? 2 : u < 0.65 ? 1 : 0;
+      if (hayPilaresDeSello()) { selloVivo(ctx, f.id ?? 'hoja', px, py, f.r * 1.08, p === PAL.luna ? 'hielo' : p === PAL.oso ? 'oro' : 'verde', t, f.d); break; } // (23 dic 2026: el sello que arde, render/sello_vivo.ts)
       pegaL(ctx, selloImg(f.id ?? 'hoja', r, nivel, p), px, py, a); break; }
-    case 'remolino': { const brazos = f.z ? 3 : 4, gir = t * 7, rr = f.r * (0.35 + 0.65 * Math.min(1, t / 0.25)), a = Math.min(1, (1 - u) * 2), y0 = py - (f.z ?? 0) * 0.6, paso = E.tactil ? 2 : 1;
+    case 'remolino': if (conFormaLuz() && llamasListas()) { const [n, w] = f.r > 2.4 ? ['vortice_g', 80] : ['vortice_m', 40], e = f.r * 22.6 * (0.6 + 0.4 * Math.min(1, t / 0.16)) / (w as number); pintaFx(ctx, n as string, p === PAL.pluma ? 'ceniza' : p === PAL.nieve || p === PAL.frio ? 'nieve' : 'tierra', cuadroLazo(n as string, t * 1.4, f.sem % 32), px, py - (f.z ?? 0) * 0.5, { serie: parte === 2 ? 1 : 0, alfa: Math.min(1, (1 - u) * 2.2) * 0.92, esc: e > 0.85 && e < 1.2 ? 1 : e }); break; }
+      { const brazos = f.z ? 3 : 4, gir = t * 7, rr = f.r * (0.35 + 0.65 * Math.min(1, t / 0.25)), a = Math.min(1, (1 - u) * 2), y0 = py - (f.z ?? 0) * 0.6, paso = E.tactil ? 2 : 1;
       for (let b = 0; b < brazos; b++) for (let k = 0; k < 26; k += paso) { const v = k / 26, an = gir + (b / brazos) * 6.2832 + v * 3.2, rk = rr * (0.15 + 0.85 * v), x = Math.round(px + Math.cos(an) * rx(rk)), y = Math.round(y0 + Math.sin(an) * ry(rk) - (f.z ? 0 : v * 6 * f.s));
         if (parte === 1 && Math.sin(an) > 0) continue; if (parte === 2 && Math.sin(an) <= 0) continue;
         L.r(x - 1, y, 4, 2, p.o, a * 0.5 * (1 - v * 0.5)); L.r(x, y - 1, 3, 1, v > 0.7 ? p.l : p.c, a * (0.4 + 0.6 * v)); }
@@ -798,6 +838,7 @@ function dibProy(ctx: CanvasRenderingContext2D, p: any, px: number, py: number):
   else if (id === 'zarzas') { // la zarza que gira con sus espinas, la savia que gotea detrás
     const y = Math.round(py - (modoB() ? 34 : 28)); for (let k = 1; k < 7; k++) L.r(Math.round(x - ca * k * 3.5), Math.round(y - sa * k * 3.5 + Math.sin(k + p.t * 18)), 2, 2, k % 2 ? PAL.veneno.c : PAL.corteza.c, (0.75 - k * 0.1) * nace); L.pinta(ctx);
     pega(ctx, spriteGira('zarza', p.t * 14, 1.85, PAL.corteza, PAL.veneno.l), x, y, nace); }
+  else if (conFormaLuz() && llamasListas()) { const y = Math.round(py), i = cuadroLazo('remolino_m', p.t * 1.25, 5); for (const se of [0, 1]) pintaFx(ctx, 'remolino_m', 'tierra', i, x, y, { serie: se, alfa: nace }); for (let q = 0; q < 9; q++) { const v = hsh(q, 3), an = p.t * (11 + 6 * v) + q, k = Math.round(96 * (0.12 + 0.8 * v)), w = 9 + v * 26; L.r(Math.round(x + Math.cos(an) * w) - 1, Math.round(y - 4 - k + Math.sin(an) * w * 0.25) - 1, 4, 3, '#0e0a06', 0.7 * nace); L.r(Math.round(x + Math.cos(an) * w), Math.round(y - 4 - k + Math.sin(an) * w * 0.25), 2, 1, q % 3 ? C_HOJA[q % 5] : C_TIERRA[q % 4], nace); } L.pinta(ctx); }
   else { // el remolino de polvo: el embudo en bandas que giran (oscuro, polvo y el filo), lo que levanta alrededor y la falda de polvo
     const H = modoB() ? 110 : 88, y = Math.round(py), gir = p.t * 16;
     { const Lq = new Lote(); mancha(Lq, x, y, 0.75, '#000000', 0.18 * nace, 3, 0.2); for (let i = 0; i < 12; i++) { const an = gir * 0.7 + i * 0.52, rr = 0.55 + 0.25 * Math.sin(i * 2.1 + p.t * 5); Lq.r(Math.round(x + Math.cos(an) * rx(rr)), Math.round(y + Math.sin(an) * ry(rr) - 3), 4, 2, i % 2 ? PAL.remolino.c : PAL.remolino.l, 0.5 * nace); } Lq.pinta(ctx); }
@@ -826,14 +867,15 @@ export function itemsDruida(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): It
     if (f.k === 'luna') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.3, draw: () => dibFx(ctx, f, aP, j) }); continue; }
     if (f.k === 'tentaculo') { out.push({ ax: f.x, ay: f.y, prof: (f.x + f.x2! + f.y + f.y2!) / 2, draw: () => dibFx(ctx, f, aP, j) }); continue; }
     const plano = f.k === 'quemado' || f.k === 'grietas' || f.k === 'onda' || f.k === 'escarcha' || f.k === 'surco' || f.k === 'huellas' || f.k === 'sello' || f.k === 'falla' || f.k === 'crater';
-    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + fxp + (f.k === 'quemado' || f.k === 'crater' ? 0.4 : f.k === 'sello' ? 0.45 : 0.5) : fxp + (f.k === 'zarpa' || f.k === 'fauces' || f.k === 'estrella' || f.k === 'hilos' ? 1.2 : f.k === 'rayo' || f.k === 'nube' || f.k === 'lluvia' || f.k === 'roca' ? 1.3 : f.k === 'cabeza' || f.k === 'aullido' ? 0.95 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
+    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + fxp + (f.k === 'quemado' || f.k === 'crater' ? 0.4 : f.k === 'sello' ? 0.45 : 0.5) : fxp + (f.k === 'corre' ? ((f.x2! + f.y2!) - fxp) * Math.min(1, f.t / f.d) + 0.6 : f.k === 'zarpa' || f.k === 'fauces' || f.k === 'estrella' || f.k === 'hilos' ? 1.2 : f.k === 'rayo' || f.k === 'nube' || f.k === 'lluvia' || f.k === 'roca' ? 1.3 : f.k === 'cabeza' && hayBestias() ? -0.35 : f.k === 'cabeza' || f.k === 'aullido' ? 0.95 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
   }
   for (const p of j.proyectiles as any[]) if (proyEncima(p) && p.hab.id === 'zarzas') out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => { const [x0, y0] = aP(p.x, p.y); dibProy(ctx, p, x0, y0); } });
   // lo que dura: la galerna que gira alrededor, el espíritu del roble detrás del druida
   const h = j.heroe as any, hp = h.x + h.y;
   if (h.huracan > 0 && h.huracanHab === 'huracan') { const rr = 2.2; out.push({ ax: h.x, ay: h.y, rodea: { r: rr, lado: -1 }, prof: hp - 0.05, draw: () => dibGalerna(ctx, j, aP, rr, 1) }); out.push({ ax: h.x, ay: h.y, rodea: { r: rr, lado: 1 }, prof: hp + 0.9, draw: () => dibGalerna(ctx, j, aP, rr, 2) }); }
   if (h.buffs?.roble_sabio && !h.muerto) out.push({ prof: hp - 0.08, draw: () => { const [x0, y0] = aP(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false; const sw = Math.round(Math.sin(j.t * 1.3) * 2);
-    pegaL(ctx, spriteFrente('roble', modoB() ? 1.35 : 1.1, PAL.espiritu, '#c8d870'), Math.round(x0) + 22 + sw, Math.round(y0) - 6, 0.24 + 0.05 * Math.sin(j.t * 2.2)); ctx.restore(); } });
+    if (hayBestias()) { if (robleT0 < 0 || robleT0 > j.t) robleT0 = j.t; const cr = Math.min(1, (j.t - robleT0) / 0.7); dibRoble(ctx, x0 + 30, y0 - 4, j.t, 0.5 + 0.42 * Math.max(0, 1 - Math.max(0, j.t - robleT0 - 1.4) / 0.8) + 0.05 * Math.sin(j.t * 2.2), cr * (2 - cr)); ctx.restore(); return; }
+    pegaL(ctx, spriteFrente('roble', modoB() ? 1.35 : 1.1, PAL.espiritu, '#c8d870'), Math.round(x0) + 22 + sw, Math.round(y0) - 6, (conFormaLuz() ? 0.42 : 0.24) + 0.05 * Math.sin(j.t * 2.2)); ctx.restore(); } });
   // las manchas de savia y sangre en el piso
   if (manchas.length) out.push({ prof: -1e6 + hp, draw: () => { ctx.save(); ctx.imageSmoothingEnabled = false; for (const m of manchas) { const [x0, y0] = aP(m.x, m.y); manchaP(ctx, Math.round(x0), Math.round(y0), m.r, m.c, Math.min(0.85, (m.d - m.t) * 0.8), m.sem, 0.35); } ctx.restore(); } });
   // las piezas en franjas de media casilla
@@ -846,6 +888,7 @@ export function itemsDruida(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): It
 /** La galerna: bandas de nieve que giran alrededor del druida a varias alturas (parte 1 la de atrás, 2 la de adelante). */
 function dibGalerna(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, r: number, parte: number) {
   const h = j.heroe, [x0, y0] = aP(h.x, h.y), px = Math.round(x0), py = Math.round(y0), t = j.t, L = LA, paso = E.tactil ? 2 : 1, a0 = Math.min(1, (h as any).huracan / 0.6);
+  if (conFormaLuz() && llamasListas()) { ctx.save(); ctx.imageSmoothingEnabled = false; const se = parte === 2 ? 1 : 0; pintaFx(ctx, 'vortice_g', 'nieve', cuadroLazo('vortice_g', t * 1.3, 3), px, py, { serie: se, alfa: a0 * 0.9, esc: 1 }); pintaFx(ctx, 'vortice_m', 'nieve', cuadroLazo('vortice_m', t * 1.7, 19), px, py - 46, { serie: se, alfa: a0 * 0.75, esc: 1, espejo: true }); ctx.restore(); return; }
   ctx.save(); ctx.imageSmoothingEnabled = false;
   for (let b = 0; b < 5; b++) { const hz = 10 + b * (modoB() ? 20 : 16), rr = r * (0.55 + b * 0.16), gir = t * 6 * (b % 2 ? -1 : 1) + b * 1.3;
     for (let k = 0; k < 30; k += paso) { const an = gir + (k / 30) * 4.2, fr = Math.sin(an) > 0; if (parte === 1 && fr) continue; if (parte === 2 && !fr) continue;
@@ -864,6 +907,7 @@ export function lucesDruida(j: Juego, aP: AP): { x: number; y: number; h: number
     else if (f.k === 'falla') out.push({ x: px, y: py, h: 6, r: 90 + f.r * 20, c: PAL.lava.rgb, k: 0.5 * Math.max(0, 1 - Math.max(0, f.t - (f.d - 1.6)) / 1.6) });
     else if (f.k === 'crater' && f.t < 2) out.push({ x: px, y: py, h: 8, r: 80, c: PAL.lava.rgb, k: 0.45 * (1 - f.t / 2) });
     else if (f.k === 'roca') out.push({ x: px, y: py, h: f.z * (1 - Math.min(1, f.t / f.d)) ** 1.4, r: 80, c: PAL.fuego.rgb, k: 0.45 });
+    else if (f.k === 'arbol') out.push({ x: px, y: py, h: 90, r: 110, c: PAL.bosque.rgb, k: 0.3 * Math.min(1, f.t / 0.4) * Math.min(1, (f.d - f.t) / 0.6) });
     else if (f.k === 'esporas') out.push({ x: px, y: py, h: 14, r: 70, c: PAL.espora.rgb, k: 0.2 * (1 - u) });
     else if (f.k === 'cabeza') out.push({ x: px, y: py, h: f.z + 30, r: 100, c: PAL.primal.rgb, k: 0.24 * (1 - u) });
     else if (f.k === 'sello' && u < 0.5) out.push({ x: px, y: py, h: 4, r: 40 + f.r * 18, c: f.p.rgb, k: 0.16 * (1 - u * 2) });
@@ -881,6 +925,7 @@ export function lucesDruida(j: Juego, aP: AP): { x: number; y: number; h: number
 /** La nube de gas de la tormenta, para quien la pida (la Tempestad de la arcanista la usa: su nube de bolas se leía de caricatura).
  * `t` el reloj, `a` la fuerza (0 a 1), `luz` 0 a 1 el destello del rayo en la panza. (x, y) es el centro de la nube en pantalla. */
 export function nubeGas(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, sem: number, t: number, a: number, luz = 0) {
+  if (!(window as any).__poderesDisco && nubarron(ctx, x, y + 14, r * 26, t, 'tormenta', Math.min(1, a), luz * 0.8, sem % 32)) return; // (23 dic 2026: la nube de tormenta simulada, con copete y panza)
   const ph = t * 1.2, k0 = Math.floor(ph) % 4, mz = ph - Math.floor(ph), dx = Math.round(Math.sin(t * 0.9) * 3);
   pegaL(ctx, nubeImg(r, sem, 0, k0), x + dx, y, a * 0.95); pegaL(ctx, nubeImg(r, sem, 0, (k0 + 1) % 4), x + dx, y, a * 0.95 * mz);
   if (luz > 0.05) pegaL(ctx, nubeImg(r, sem, 1, k0), x + dx, y, a * luz);

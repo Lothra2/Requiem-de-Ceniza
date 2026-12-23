@@ -6,6 +6,7 @@
 //   - cada impacto y cada estallido revienta en chispas que saltan en arco y rebotan, una onda de choque en el piso, un
 //     destello, y si es grande, un segundo anillo, un resplandor de pantalla entera y el temblor;
 //   - el que muere sale despedido hacia donde iba el golpe y se arrastra un trecho antes de quedar quieto.
+import { llamasListas } from './llamas';
 import { acc } from '../nucleo/accesible';
 import type { Juego, Efecto, Proyectil, Monstruo } from '../juego/mundo';
 import { COLOR_ELEM } from './luces';
@@ -194,6 +195,7 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
   ((window as any).__energia ??= {}).chispas = chispas.length; (window as any).__energia.anillos = anillos.length; (window as any).__energia.estelas = estelas.size;
   // ---- en el piso: las ondas de choque
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (!(window as any).__aroFino && llamasListas()) anillos.length = 0; // (23 dic 2026: los aros finos de línea lisa se leían como interfaz; la onda ahora la levanta el polvo o la llama, render/llamas.ts)
   for (const q of anillos) {
     if (q.t < 0) continue;
     const u = q.t / q.d, r = (q.r0 + (q.r1 - q.r0) * (1 - (1 - u) ** 2.2)) * 22.6, [px, py] = aP(q.x, q.y), a = q.a * (q.r1 > q.r0 ? (1 - u) ** 1.3 : Math.min(1, u * 2.5));

@@ -28,6 +28,9 @@ import { efectoPfx } from './pfx';
 /** La luz de un poder: la tabla de la Forja o, si es de pixelfx, la que trae el efecto. */
 const luzDe = (id: string): any => (id.startsWith('pfx:') ? efectoPfx(id.slice(4))?.luz : LUZ_EFECTO[id]);
 import { pulsosOzmaren, lucesSuelo } from './fuego_especial';
+import { lucesLlamas } from './llamas';
+import { lucesReventones } from './reventones';
+import { lucesNuevos } from './pfx_nuevos';
 import { luzViva } from './arma_viva';
 import { luzMarca, antorchaMuerte } from './heroe_vivo';
 import { legibleViejo, necesidad } from './heroe_legible';
@@ -223,6 +226,9 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   const iPoder0 = L.length; // (7 dic: de acá a Ozmaren, las luces de los poderes y del piso que arde: escena.ts no las deja aclarar la pieza alta que tienen delante)
   // el piso que sigue ardiendo (con `__poderesEncima`, en su sitio de antes: fuera de las luces de los poderes)
   if (!(window as any).__poderesEncima) for (const l of lucesSuelo(aPant)) if (dentro(l.x, l.y, 200)) L.push(l);
+  for (const l of lucesReventones(aPant)) if (dentro(l.x, l.y, 340)) L.push({ ...l, sinSombra: true, prio: 0, filoSuave: true } as any);
+  for (const l of lucesNuevos(aPant)) if (dentro(l.x, l.y, 340)) L.push({ ...l, sinSombra: true, prio: 0, filoSuave: true } as any);
+  for (const l of lucesLlamas(aPant)) if (dentro(l.x, l.y, 340)) L.push({ ...l, sinSombra: l.r < 140, prio: l.r > 140 ? 1 : 0, filoSuave: true } as any); // (render/llamas.ts)
   // proyectiles: la luz viaja con ellos (tabla de la Forja: color, radio, curva, parpadeo); un abanico de más de 3 es una sola luz
   const salvas = new Map<any, { x: number; y: number; n: number; p: any }>();
   for (const p of j.proyectiles) {

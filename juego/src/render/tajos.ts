@@ -10,6 +10,7 @@
 // Remolino de hierro es un aro de acero que gira alrededor del cuerpo.
 // Todo a puntos enteros (rectángulos de 1 punto en caminos por capa) y justo después del cuerpo que golpea.
 // `__sinTajos` vuelve a la estela fina de antes.
+import { hayBestias } from './bestias_luz';
 import type { Juego } from '../juego/mundo';
 import type { Cuadro } from '../motor/assets';
 import { E } from '../nucleo/lienzo';
@@ -21,6 +22,7 @@ import { heroeTemplario } from './templario';
 import { heroeArcanista } from './arcanista';
 import { heroeNigromante } from './nigromante';
 import { poderes3b, vivo3b } from './poderes3b';
+import { barrido, hayBarrido, tonosDe, TONOS_VIVO } from './barrido';
 
 type Forma = 'arco' | 'estocada' | 'garra' | 'mordida' | 'puno' | 'escudo';
 export interface EstTajo { forma: Forma; cuerpo: string; medio: string; filo: string; k: number; ancho: number; dur: number; extra?: 'barrido' | 'runas' | 'rasgar' | 'rayo' | 'fuego' | 'piedra' | 'eco' | 'doble' }
@@ -149,16 +151,16 @@ export function tajoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: any, q: Cu
   const prog = e.dur ? Math.min(1, e.t / e.dur) : 0.5;
   ctx.save(); ctx.imageSmoothingEnabled = false;
   if (e2.forma === 'arco' || e2.forma === 'estocada') {
-    if (pegando && hj) { const k = `${hj[0]},${hj[1]},${hj[2]},${hj[3]}`; if (k !== st.ult) { st.ult = k; st.s.push([hj[0] * esc, hj[1] * esc, hj[2] * esc, hj[3] * esc, tiempo]); if (st.s.length > 10) st.s.shift(); } }
+    if (pegando && hj) { const k = `${hj[0]},${hj[1]},${hj[2]},${hj[3]}`; if (k !== st.ult) { st.ult = k; st.s.push([hj[0] * esc, hj[1] * esc, hj[2] * esc, hj[3] * esc, tiempo]); while (st.s.length > 10 && (st.s.length > 40 || tiempo - st.s[0][4] > 0.45)) st.s.shift(); } }
     const s = st.s; const dbg = (window as any).__tajoDbg; if (dbg) dbg.push([+tiempo.toFixed(3), +(e.t ?? 0).toFixed(3), +(e.dur ?? 0).toFixed(3), s.map((m) => [Math.round(m[2]), Math.round(m[3]), +m[4].toFixed(3)])]);
     if (s.length < 2 && !(e2.forma === 'estocada' && s.length)) { ctx.restore(); return true; }
     // ¿barre o empuja? lo que gira poco es una estocada (la lanza, los golpes de punta)
     let giro = 0; for (let i = 1; i < s.length; i++) { let d = Math.atan2(s[i][3] - s[i][1], s[i][2] - s[i][0]) - Math.atan2(s[i - 1][3] - s[i - 1][1], s[i - 1][2] - s[i - 1][0]); while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; giro += d; }
     if (e2.forma === 'estocada' || Math.abs(giro) < 0.45) estocada(ctx, e2, s, px, py, tiempo);
-    else arcoBarrido(ctx, e2, s, px, py, tiempo, Math.round(q.ay * esc * 0.5));
+    else { const tv = st.hab === 'ataque' && hayBarrido() ? TONOS_VIVO[h.c.vivo as string] : undefined; arcoBarrido(ctx, tv ? { ...e2, cuerpo: tv[0], medio: tv[1], filo: tv[2], ancho: e2.ancho * 1.25, dur: e2.dur * 1.12 } : e2, s, px, py, tiempo, Math.round(q.ay * esc * 0.5)); } // (el golpe sin poder: del color del arma viva)
   } else if (e2.forma === 'puno') puno(ctx, e2, e, hj ?? null, px, py, fx, fy, prog, tiempo, esc);
   else if (e2.forma === 'escudo') cunaEscudo(ctx, e2, px, py, fx, fy, prog);
-  else if (e2.forma === 'garra' || e2.forma === 'mordida') garras(ctx, e2, px, py, fx, fy, prog, e.dir, esc, fm);
+  else if (e2.forma === 'garra' || e2.forma === 'mordida') { if (!hayBestias()) garras(ctx, e2, px, py, fx, fy, prog, e.dir, esc, fm); } // (23 dic 2026: las del druida las pinta render/bestias_luz.ts)
   // (quinta pasada: los puños pintan el color del golpe tapando, y solo el alma encendida se suma, con tope: el Puño de rayo
   // lavaba a blanco al héroe y al blanco pegados, 63 y 68 % de puntos casi blancos de noche)
   if (e2.forma === 'puno' && !(window as any).__blancoViejo) capas.pintar(ctx, (c) => c === e2.filo, kdia() * 0.7);
@@ -168,6 +170,9 @@ export function tajoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: any, q: Cu
 }
 
 function arcoBarrido(ctx: CanvasRenderingContext2D, est: EstTajo, s: Muestra[], px: number, py: number, tiempo: number, pecho: number) {
+  // (23 dic 2026: la hoja pinta lo que barre, render/barrido.ts; `__barridoViejo` la media luna de antes)
+  if (hayBarrido()) { const u = s[s.length - 1], L = Math.max(12, Math.hypot(u[2] - u[0], u[3] - u[1])), tonos = tonosDe(est.cuerpo, est.medio, est.filo), alc = 1.02 + Math.max(0, est.k - 1.15) * 0.42, lleno = Math.min(0.92, 0.3 + (est.ancho * 1.35) / L), e2 = { tonos, dur: est.dur * 0.82, alc, lleno, bandas: est.extra === 'rasgar' ? 5 : 0, k: 1.06 };
+    if (est.extra === 'barrido') barrido(ctx, s, px, py, tiempo, { ...e2, alc: alc * 1.3, lleno: 0.16, dur: est.dur * 0.7, k: 0.8 }, 230, 9); barrido(ctx, s, px, py, tiempo, e2); return; }
   // el arco gira alrededor del pecho (no de la mano, que también viaja): pasa por la punta del arma de cada cuadro y se
   // abre un poco más allá de ella, a la medida del alcance (con un piso para las dagas)
   const cy0 = -pecho, ang = (m: Muestra) => Math.atan2((m[3] - cy0) / 0.86, m[2]), rad = (m: Muestra) => Math.max(26, Math.hypot(m[2], (m[3] - cy0) / 0.86) * (0.8 + 0.25 * est.k) + 4);

@@ -2363,7 +2363,8 @@ function marchaHeroe(e: Ent, dx: number, dy: number, dt: number, t: number): [nu
   const quieto = hist && t - (o.marchaCambioT ?? -9) < 0.16 && Math.abs(d) < paso * 1.02;
   if (palanca ? Math.abs(d) > umbral && !quieto : (Math.abs(d) > paso / 2 + (4 * Math.PI) / 180 && lejosLinea) || Math.abs(d) > paso * 1.02) {
     o.marchaT = (o.marchaT ?? 0) - dt;
-    if (o.marchaT <= 0) { kq += d > 0 ? 1 : -1; o.marchaT = e.tipo === 'heroe' ? 0.02 : 0.03; o.marchaCambioT = t; G.__cambiosRumboPalanca = (G.__cambiosRumboPalanca ?? 0) + (palanca ? 1 : 0); }
+    // (con 32 rumbos, el héroe al vuelo, cada paso es la mitad: dos por cuadro si hace falta, la media vuelta dura lo mismo)
+    if (o.marchaT <= 0) { kq += d > 0 ? 1 : -1; o.marchaT += e.tipo === 'heroe' ? 0.02 * Math.min(1, 16 / n) : 0.03; if (n > 16 && o.marchaT <= 0 && Math.abs(d) > paso * 2) { kq += d > 0 ? 1 : -1; o.marchaT += 0.02 * 16 / n; } if (o.marchaT < 0) o.marchaT = 0; o.marchaCambioT = t; G.__cambiosRumboPalanca = (G.__cambiosRumboPalanca ?? 0) + (palanca ? 1 : 0); }
   } else o.marchaT = 0;
   o.marchaK = kq;
   return [Math.cos(kq * paso), Math.sin(kq * paso)];

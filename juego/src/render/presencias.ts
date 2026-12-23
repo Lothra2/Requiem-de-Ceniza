@@ -31,6 +31,7 @@ type RGB = [number, number, number];
 type AP = (x: number, y: number) => [number, number];
 type Item = { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } };
 import { vivo3b } from './poderes3b';
+import { hayRaices, hongo } from './raices';
 const R = Math.random;
 const rnd = (a: number, b: number) => a + R() * (b - a);
 const elige = <T,>(xs: T[]) => xs[Math.floor(R() * xs.length)];
@@ -466,7 +467,7 @@ export function itemsPresencias(ctx: CanvasRenderingContext2D, j: Juego, aP: AP,
   if ((h as any).escudoHueso > 0 && !h.muerto && !vivo3b('armadura_hueso') && !((globalThis as any).__vivo7?.('armadura_hueso') && ((globalThis as any).__corazaPropia?.(h) ?? true))) for (let k = 0; k < 6; k++) { const an = tiempo * 2.6 + k * 1.047, atras = Math.sin(an) < 0;
     out.push({ ax: h.x, ay: h.y, rodea: { r: 0.8, lado: atras ? -1 : 1 }, prof: h.x + h.y + (atras ? -0.03 : 0.05), draw: () => dibHueso(ctx, aP, h.x, h.y, an, k, tiempo) }); }
   // los cuervos y los halcones de los poderes: pájaros de pixel con su sombra en el piso, en el orden del mundo
-  for (const c of j.cuervos as any[]) { out.push({ prof: -1e6 + c.x + c.y + 0.62, draw: () => dibSombraAve(ctx, j, aP, c, tiempo) }); out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + 0.4, draw: () => dibAve(ctx, j, aP, c, tiempo) }); }
+  for (const c of j.cuervos as any[]) { out.push({ prof: -1e6 + c.x + c.y + 0.62, draw: () => dibSombraAve(ctx, j, aP, c, tiempo) }); out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + (!c.marca && bandada() ? ((v) => v[0] + v[1])(vueloAve(j, c, tiempo)) : 0.4), draw: () => dibAve(ctx, j, aP, c, tiempo) }); }
   // las líneas del coto que unen sus trampas
   const coto = (j.torretas as any[]).filter((t) => t.hab === 'coto_caza');
   if (coto.length > 2) out.push({ prof: -1e6 + coto[0].x + coto[0].y + 0.6, draw: () => dibCoto(ctx, coto, aP, tiempo) });
@@ -584,6 +585,9 @@ function dibTrampa(ctx: CanvasRenderingContext2D, j: Juego, tr: any, est: string
   ctx.restore();
 }
 function dibHongos(ctx: CanvasRenderingContext2D, px: number, py: number, k: number, t: number, sem: number, alto: number) {
+  if (hayRaices()) { // (23 dic 2026: hongos con su sombrero y sus láminas que alumbran, render/raices.ts)
+    const H = [15, 9, 18, 11, 14, 8], orden = [4, 5, 3, 0, 2, 1]; for (const i of orden) { const an = (i / 6) * 6.283 + 0.4, na = Math.max(0, Math.min(1, k * 1.7 - i * 0.12)); if (na <= 0.05) continue; const s = hongo(H[i] * (0.7 + 0.3 * alto) * na * (1 + 0.04 * Math.sin(t * 4 + i * 2)), i + Math.floor(sem) % 5, 0.75 + 0.5 * Math.sin(t * 2.4 + i)); ctx.globalAlpha = 1; ctx.drawImage(s.c, Math.round(px + Math.cos(an) * 13) - s.ox, Math.round(py + Math.sin(an) * 6.5) - s.oy); }
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#b8f070'; for (let i = 0; i < 7; i++) { const f = (t * 0.35 + i * 0.143 + sem) % 1; ctx.globalAlpha = 0.75 * k * Math.sin(f * Math.PI); ctx.fillRect(Math.round(px + Math.sin(f * 6 + i * 2.1) * 14), Math.round(py - 8 - f * 26), 1 + (i & 1), 1); } return; }
   for (let i = 0; i < 6; i++) { const an = (i / 6) * 6.283 + 0.4, x = Math.round(px + Math.cos(an) * 9), y = Math.round(py + Math.sin(an) * 4.5), hh = Math.max(0, Math.round((2 + (i % 2)) * k * alto));
     if (hh <= 0) continue; ctx.globalAlpha = Math.min(1, k * 1.5);
     ctx.fillStyle = '#d8ccb0'; ctx.fillRect(x, y - hh, 1, hh); ctx.fillStyle = i % 3 ? '#6a8a2a' : '#8a5a9a'; ctx.fillRect(x - 1, y - hh - 1, 3, 1); ctx.fillRect(x, y - hh - 2, 1, 1); ctx.fillStyle = '#e8ffb0'; ctx.fillRect(x - 1, y - hh - 1, 1, 1); }
@@ -736,17 +740,17 @@ function altoAve(j: Juego, c: any, t: number): number { const cerca = c.objetivo
 // que brilla y el pico con su punto de luz. Se pega a puntos enteros.
 interface PalAve { o: string; d: string; m: string; l: string; s: string; p?: string; pico: string; picoL: string; ojo: string; ojoD?: string }
 const PAL_AVE: Record<'cuervo' | 'halcon', PalAve> = {
-  cuervo: { o: '#040406', d: '#100f15', m: '#1d1b25', l: '#2f2c3d', s: '#4c4b6e', pico: '#2a2722', picoL: '#8c877c', ojo: '#d8d8f0' },
+  cuervo: { o: '#040406', d: '#15131d', m: '#2a2738', l: '#4a4664', s: '#8280bc', pico: '#2a2722', picoL: '#8c877c', ojo: '#d8d8f0' },
   halcon: { o: '#1a0f06', d: '#3e2714', m: '#6c4c2a', l: '#9c7446', s: '#c89c64', p: '#e6d8b8', pico: '#e0a838', picoL: '#fff0b0', ojo: '#ffd040', ojoD: '#1a0f06' },
 };
 const avesHechas = new Map<string, HTMLCanvasElement>();
 (window as any).__spriteAve = (esp: 'cuervo' | 'halcon', ang: number, fase: number, pl: number) => spriteAve(esp, ang, fase, pl); // (pruebas: t996_aves.cjs)
 export const LADO_AVE = 36;
 /** El cuadro del pájaro: especie, rumbo en la pantalla (rad, a 16), fase del aleteo (0..7) y plegado (0 abierto, 1 plegado). */
-export function spriteAve(esp: 'cuervo' | 'halcon', ang: number, fase: number, plegado: number): HTMLCanvasElement {
-  const ai = ((Math.round(ang / (Math.PI / 8)) % 16) + 16) % 16, pl = Math.round(plegado * 4) / 4, k = `${esp}|${ai}|${fase}|${pl}`;
+export function spriteAve(esp: 'cuervo' | 'halcon', ang: number, fase: number, plegado: number, talla = 1): HTMLCanvasElement {
+  const ai = ((Math.round(ang / (Math.PI / 8)) % 16) + 16) % 16, pl = Math.round(plegado * 4) / 4, k = `${esp}|${ai}|${fase}|${pl}|${talla}`; // (`talla`: el mismo pájaro pintado más grande, no agrandado)
   let c = avesHechas.get(k); if (c) return c;
-  const P = PAL_AVE[esp], hal = esp === 'halcon', N = LADO_AVE, C = N / 2;
+  const P = PAL_AVE[esp], hal = esp === 'halcon', N = Math.round(LADO_AVE * talla / 2) * 2, C = N / 2;
   const h = (ai * Math.PI) / 8, fx = Math.cos(h), fy = Math.sin(h);
   // el "arriba" del pájaro en la pantalla: la perpendicular que mira hacia arriba (de cabeza al bajar en picada no)
   let ux = fy, uy = -fx; if (uy > 0 || (uy === 0 && ux > 0 && fx === 0)) { ux = -ux; uy = -uy; }
@@ -759,7 +763,7 @@ export function spriteAve(esp: 'cuervo' | 'halcon', ang: number, fase: number, p
   const lab = new Uint8Array(N * N); // 0 nada, 1 cuerpo, 2 cabeza, 3 pico, 4 cola, 5 ala cerca, 6 ala lejos, 7 ojo
   const tip0 = ala(true), tip1 = ala(false);
   for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < N; xx++) {
-    const sx = xx + 0.5 - C, sy = yy + 0.5 - C, lx = sx * fx + sy * fy, ly = sx * ux + sy * uy; let v = 0;
+    const sx = (xx + 0.5 - C) / talla, sy = (yy + 0.5 - C) / talla, lx = sx * fx + sy * fy, ly = sx * ux + sy * uy; let v = 0;
     // ala de atrás (debajo de todo), cola, cuerpo, ala de adelante, cabeza, pico
     { const [d, t] = dSeg(lx, ly, sh[0] - 0.6, sh[1] + 0.4, tip0[0], tip0[1]); if (d < 2.8 * (1 - t) + (hal ? 0.6 : 1.1) && pl < 1) v = 6; }
     { const tx = -lx / S - 3.4; if (tx > 0 && tx < (hal ? 5 : 4.6) && Math.abs(ly) < 0.9 + tx * (hal ? 0.55 : 0.42)) v = 4; }
@@ -773,7 +777,7 @@ export function spriteAve(esp: 'cuervo' | 'halcon', ang: number, fase: number, p
     lab[yy * N + xx] = v;
   }
   // el ojo: el punto de la cabeza más adelante y arriba
-  { let mejor = -1e9, oi = -1; for (let i = 0; i < N * N; i++) if (lab[i] === 2) { const sx = (i % N) + 0.5 - C, sy = Math.floor(i / N) + 0.5 - C, lx = sx * fx + sy * fy, ly = sx * ux + sy * uy, sc = lx * 0.6 + ly - Math.abs(lx - 5.6 * S) * 0.9; if (sc > mejor) { mejor = sc; oi = i; } } if (oi >= 0) lab[oi] = 7; }
+  { let mejor = -1e9, oi = -1; for (let i = 0; i < N * N; i++) if (lab[i] === 2) { const sx = ((i % N) + 0.5 - C) / talla, sy = (Math.floor(i / N) + 0.5 - C) / talla, lx = sx * fx + sy * fy, ly = sx * ux + sy * uy, sc = lx * 0.6 + ly - Math.abs(lx - 5.6 * S) * 0.9; if (sc > mejor) { mejor = sc; oi = i; } } if (oi >= 0) lab[oi] = 7; }
   c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, img = g.createImageData(N, N), d = img.data;
   const hex = (s: string) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
   const pon = (i: number, col: string) => { const [r, gg, b] = hex(col); d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; };
@@ -793,8 +797,19 @@ export function spriteAve(esp: 'cuervo' | 'halcon', ang: number, fase: number, p
   if (hal && P.ojoD) for (let i = 0; i < N * N; i++) if (lab[i] === 7) { const x = i % N, y = Math.floor(i / N), bx = x - Math.round(fx), by = y - Math.round(fy); if (en(bx, by) && lab[by * N + bx] === 2) pon(by * N + bx, P.ojoD); }
   g.putImageData(img, 0, 0); avesHechas.set(k, c); return c;
 }
+/** (23 dic 2026) La bandada de verdad. Todos iban al mismo punto del blanco y se dibujaban uno encima del otro: ocho cuervos eran uno. Ahora cada uno vuela
+ *  su propia vuelta alrededor (su lado, su radio, su altura y su paso), se tira en picada al picotear y sale por el otro lado. Solo lo que se ve: el
+ *  sitio de verdad, el blanco y el daño no cambian. `__bandadaVieja` lo de antes. */
+const bandada = () => !(window as any).__bandadaVieja && (window as any).__modoAnim === 'b';
+function vueloAve(j: Juego, c: any, t: number): [number, number, number, number] { const q = ((c.ang * 1.618 + 0.37) % 1 + 1) % 1, lado = q > 0.5 ? 1 : -1, w = (3.1 + 1.7 * q) * lado, u = c.pica !== undefined ? (j.t - c.pica) / 0.34 : 9, baja = u >= 0 && u < 1 ? Math.sin(Math.PI * Math.min(1, u * 1.15)) : 0;
+  const nace = Math.min(1, c.t / 0.7), r = (0.95 + 1.05 * ((q * 7.3) % 1) + 0.25 * Math.sin(t * 1.7 + c.ang * 3)) * (0.15 + 0.85 * nace) * (1 - 0.8 * baja), a = c.ang * 2.4 + t * w; return [Math.cos(a) * r, Math.sin(a) * r, (30 + 34 * ((q * 3.7) % 1) + 6 * Math.sin(t * 2.3 + c.ang * 5)) * (0.4 + 0.6 * nace) * (1 - 0.62 * baja), baja]; }
+function dibCuervo(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, c: any, t: number) { const pos = (tt: number): [number, number, number] => { const [dx, dy, z, b] = vueloAve(j, c, tt), [x, y] = aP(c.x + dx, c.y + dy); return [x, y - z, b]; }, [x, y, baja] = pos(t), [xa, ya] = pos(t - 0.05), al = Math.min(1, c.t * 5) * Math.min(1, (c.dur - c.t) * 3), an = Math.atan2(y - ya + baja * 1.4, x - xa), q = ((c.ang * 1.618 + 0.37) % 1 + 1) % 1, T = q > 0.6 ? 1.55 : 1.3, fase = Math.floor(t * (baja > 0.3 ? 9 : 17) + c.ang * 5) & 7;
+  ctx.save(); ctx.imageSmoothingEnabled = false; for (let k = 3; k >= 0; k--) { const [px, py, b] = k ? pos(t - k * 0.034) : [x, y, baja], s = spriteAve('cuervo', an, (fase + 8 - k) & 7, b > 0.35 ? 0.75 : 0, T), L = s.width / 2; ctx.globalAlpha = al * (k ? 0.26 - 0.06 * k : 1); ctx.drawImage(s, Math.round(px) - L, Math.round(py) - L); }
+  // los ojos: brasa violeta, y un halo chico que lo despega de lo oscuro
+  const ex = Math.round(x + Math.cos(an) * 6.4 * T), ey = Math.round(y + Math.sin(an) * 5 * T - 1.5); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.9; ctx.fillStyle = '#a050ff'; ctx.fillRect(ex, ey, 2, 1); ctx.globalAlpha = al * 0.28; ctx.fillRect(ex - 2, ey - 1, 6, 3); ctx.fillRect(ex - 1, ey - 2, 4, 5); ctx.restore(); }
 function dibSombraAve(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, c: any, t: number) {
   if (c.marca && heroeCazadora()) return; // (los halcones del Cielo de halcones: render/cazadora.ts)
+  if (!c.marca && bandada()) { const [dx, dy, z] = vueloAve(j, c, t), [px, py] = aP(c.x + dx, c.y + dy), k = Math.max(0.5, 1 - z / 110), w = Math.round(9 * k), X = Math.round(px), Y = Math.round(py); ctx.save(); ctx.globalAlpha = 0.36 * k * Math.min(1, c.t * 4) * Math.min(1, (c.dur - c.t) * 3); ctx.fillStyle = '#000000'; ctx.fillRect(X - w, Y, w * 2 + 1, 2); ctx.fillRect(X - (w >> 1), Y - 1, w + 1, 4); ctx.restore(); return; }
   const [px, py] = aP(c.x, c.y), a = Math.min(1, c.t * 4) * Math.min(1, (c.dur - c.t) * 3); ctx.save(); ctx.globalAlpha = 0.3 * a; ctx.fillStyle = '#000000';
   // (quinta pasada: la sombra del tamaño del pájaro nuevo, más chica y clara cuanto más alto vuela)
   if ((window as any).__avesViejas) { ctx.fillRect(Math.round(px) - 3, Math.round(py), 7, 2); ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 1); }
@@ -803,6 +818,7 @@ function dibSombraAve(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, c: any, t
 }
 function dibAve(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, c: any, t: number) {
   if (c.marca && heroeCazadora()) return; // (render/cazadora.ts)
+  if (!c.marca && bandada()) return dibCuervo(ctx, j, aP, c, t);
   const [px0, py0] = aP(c.x, c.y), prev = avesPrev.get(c) ?? [px0, py0]; avesPrev.set(c, [px0, py0]);
   const mira = px0 - prev[0] < -0.05 ? -1 : px0 - prev[0] > 0.05 ? 1 : (c.mira ?? 1); c.mira = mira;
   const halcon = !!c.marca, x = Math.round(px0), y = Math.round(py0 - altoAve(j, c, t)), a = Math.min(1, c.t * 4) * Math.min(1, (c.dur - c.t) * 3);

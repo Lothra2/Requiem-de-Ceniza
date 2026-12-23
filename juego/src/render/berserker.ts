@@ -14,12 +14,17 @@
 // - La sangre: el Desgarro deja al blanco sangrando, la Sangría y el Río carmesí beben (la sangre vuelve al héroe en hilos), la Marea
 //   roja es una ola de verdad con su cresta, el Torrente deja el reguero, el Pacto el sello de sangre bajo los pies.
 // `__berserkerVieja` vuelve a todo lo de antes. Solo es dibujo y sonido: daño, alcance, tiempos y la partida no cambian.
+import { colorDePaletas, fluidoDe, llamasListas, polvoEn, hogueraDe, ponerFx } from './llamas';
+import { coronaEn, hayCorona } from './corona';
+import { burbujaL } from './burbujas';
+import { hayAire, ondaAire } from './aire';
 import type { Juego, Efecto } from '../juego/mundo';
 import { ponerMancha } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
 import { Lote, aro, grietasDe, pintaMat, aura, mezcla, type Pal, type Grieta } from './templario';
 import { manoAhora } from './peso_poder';
+import { conFormaLuz, hachaDeLuz } from './forma_luz';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -139,7 +144,9 @@ type K = 'grieta' | 'onda' | 'grito' | 'impacto' | 'hacha' | 'cicatriz' | 'surco
 interface Fx { k: K; x: number; y: number; z: number; t: number; d: number; s: number; r: number; sem: number; p: Pal; g?: Grieta[]; m?: any; vx?: number; vy?: number; vz?: number; ang?: number; hecho?: boolean; c?: string; n?: number; jag?: number; z0?: number; x0?: number; y0?: number; dd?: number }
 const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 150 : 300);
-function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.sangre, ...o } as Fx; fxs.push(f); return f; }
+/** (23 dic 2026) El fluido de cada paleta: los reventones, ondas, humos y nubes de la clase salen de la simulación (render/llamas.ts); null, lo de siempre. */
+const fluido = colorDePaletas(PAL, { furia: 'fuego', tierra: 'tierra', acero: 'piedra', hierro: 'piedra', rugido: 'tierra', alarido: 'tierra', bronce: 'tierra', oro: 'luz', remero: 'animas', hielo: 'frio', escarcha: 'frio' }); // (la sangre, lo de siempre: gotas y anillo; los gritos empujan el polvo, no fuego)
+function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (o.k === 'fuente' && hayCorona()) { const s = o.s ?? 1; coronaEn(o.x, o.y, 0.62 * s, 'sangre', { alto: 30 * s, d: 0.44, t: o.t ?? 0, gotas: 26 }); return null; } if (fluidoDe(o as any, fluido((o as any).p ?? PAL.sangre))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.sangre, ...o } as Fx; fxs.push(f); return f; }
 ((window as any).__limpiadores ??= []).push(() => { fxs.length = 0; marcas.clear(); manchasSeg = 0; });
 (window as any).__berserkerFx = fxs;
 function son(id: string, x: number, y: number, vol: number, tono?: number) {
@@ -191,7 +198,9 @@ function fisura(x: number, y: number, ux: number, uy: number, largo: number, p: 
 /** El golpe pesado en el blanco: el reventón de pixel en capas, la raja hacia adelante, la sangre, las piedras y el polvo. */
 function golpePesado(j: Juego, x: number, y: number, z: number, ux: number, uy: number, peso: number, fuerte: boolean, p = PAL.furia, hueso = false) {
   const k = peso * (fuerte ? 1.35 : 1);
-  fx({ k: 'impacto', x, y, z, d: 0.3 + 0.06 * k, s: 0.5 + k * 1.75, p, ang: angPant(ux, uy) }); fx({ k: 'onda', x, y, d: 0.36, r: 1 + 0.7 * k, p, s: 2.2 }); fx({ k: 'anillo', x, y, d: 0.4, r: 1.5 + 0.9 * k, s: 0.32, p: p === PAL.sangre ? ANILLO_SANGRE : ANILLO_FURIA });
+  fx({ k: 'impacto', x, y, z, d: 0.3 + 0.06 * k, s: 0.5 + k * 1.75, p, ang: angPant(ux, uy) }); if (hayAire() && llamasListas()) { // (el hachazo es peso, no magia: el polvo que salta, el aire que empuja y la sangre que se abre del cuerpo)
+    polvoEn(x, y, 0.85 + 0.55 * k, null, 0.85); ondaAire(x, y, 1.5 + 0.8 * k, { z: 10, d: 0.3, amp: 0.6 + 0.25 * k }); if (!hueso) coronaEn(x, y, 0.42 + 0.2 * k, 'sangre', { z: z * 0.72, alto: 9 + 6 * k, d: 0.26 + 0.05 * k, dir: 0.75, ux, uy, gotas: 10 + 8 * k, fino: true });
+  } else { fx({ k: 'onda', x, y, d: 0.36, r: 1 + 0.7 * k, p, s: 2.2 }); fx({ k: 'anillo', x, y, d: 0.4, r: 1.5 + 0.9 * k, s: 0.32, p: p === PAL.sangre ? ANILLO_SANGRE : ANILLO_FURIA }); }
   // el tajo que queda marcado sobre el blanco, cruzado al golpe (el hachazo se lee en el cuerpo, no solo en la media luna)
   fx({ k: 'cicatriz', x, y, z: z + 2, d: 0.34, ang: angPant(ux, uy) + (R() < 0.5 ? 1.15 : -1.15), p, s: 0.9 + 0.35 * k });
   fisura(x, y, ux, uy, 1.6 + 1.2 * k, p === PAL.sangre ? PAL.sangre : PAL.furia, 1.6 + k);
@@ -203,6 +212,8 @@ function golpePesado(j: Juego, x: number, y: number, z: number, ux: number, uy: 
 }
 /** Las ondas del grito alrededor del héroe (en el aire, desde el pecho) y su aro en el piso. */
 function grito(h: any, r: number, p: Pal, n: number, d: number, jag: number, gap = 0.12) {
+  // (23 dic 2026: el grito no se ve, se ve lo que mueve: el aire que deforma, los trazos y el polvo barrido del piso; los óvalos de línea se leían como un radar)
+  if (hayAire() && llamasListas()) { ondaAire(h.x, h.y, r * 1.12, { z: 22, d: 0.3 + d * 0.32, rgb: p.rgb, n: Math.min(3, n), cada: gap * 1.25, amp: 0.8 + 0.09 * r }); if (p !== PAL.hielo) polvoEn(h.x, h.y, r * 0.92, p === PAL.sangre ? 'sangre' : p === PAL.remero ? 'animas' : null, 0.85); return; }
   for (let i = 0; i < n; i++) fx({ k: 'grito', x: h.x, y: h.y, d, t: -i * gap, r, p, jag, m: h });
   fx({ k: 'onda', x: h.x, y: h.y, d: d * 0.9, r, p, s: 2.6, m: { suma: true } }); fx({ k: 'onda', x: h.x, y: h.y, d: d, t: -gap * 1.5, r: r * 0.7, p, s: 1.6, m: { suma: true } });
   for (let i = 0; i < Math.min(2, n); i++) fx({ k: 'banda', x: h.x, y: h.y, d: d * 0.95, t: -i * gap * 2, r, p });
@@ -219,6 +230,7 @@ function bebe(x: number, y: number, z: number, n: number, retraso = 0) {
 }
 /** La ola de sangre: la cresta que corre del héroe a su radio, con gotas que suelta y los charcos que deja. */
 function ola(x: number, y: number, r: number, d: number, retraso = 0) {
+  if (hayCorona()) { coronaEn(x, y, r, 'sangre', { d: d * 0.95, t: -retraso, alto: 13 + 7 * Math.sqrt(r), gotas: 14 + 9 * r }); return; } // (la lámina que se levanta y se rompe en gotas, render/corona.ts)
   fx({ k: 'ola', x, y, d: d + retraso, t: -retraso, r, p: PAL.sangre });
   for (let i = 0, n = Math.round(7 * KT()); i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.6, rr = r * rnd(0.65, 1); fx({ k: 'gota', x: x + Math.cos(an) * rr * 0.4, y: y + Math.sin(an) * rr * 0.4, z: 8, vx: Math.cos(an) * rnd(2, 4), vy: Math.sin(an) * rnd(2, 4), vz: rnd(120, 240), d: 2.4, t: -retraso - d * 0.3, s: 2, c: C_SANGRE[Math.floor(R() * 3)] }); }
 }
@@ -297,11 +309,11 @@ export function efectoBerserker(j: Juego, e: Efecto & { hab?: string }): boolean
     case 'bramido': if (!enH || !unaVez('bram', t, 0.4)) return true;
       // el bramido: cuatro anillos de bronce gruesos que barren el piso a su radio (se leen como el grito que encoge el valor), las
       // ondas en el aire y la marca del valor encogido en cada uno
-      grito(h, 5.5, ANILLO_BRONCE, 2, 1.1, 0.3, 0.2); for (let i = 0; i < 4; i++) fx({ k: 'anillo', x: h.x, y: h.y, d: 1.3 - i * 0.08, t: -i * 0.17, r: 7 - i * 0.6, s: 0.6 - i * 0.07, p: ANILLO_BRONCE });
+      grito(h, 6.4, ANILLO_BRONCE, 3, 1.1, 0.3, 0.2); if (!hayAire()) for (let i = 0; i < 4; i++) fx({ k: 'anillo', x: h.x, y: h.y, d: 1.3 - i * 0.08, t: -i * 0.17, r: 7 - i * 0.6, s: 0.6 - i * 0.07, p: ANILLO_BRONCE });
       polvo(h.x, h.y, 6, 2.2, 7, 0.9); marcar(j, h.x, h.y, 5, 'debil', 4, PAL.bronce);
       sacude(0.18); son('campana', h.x, h.y, 0.3, 0.45); return true;
     case 'grito_guerra': if (!enH || !unaVez('grg', t, 0.4)) return true;
-      grito(h, 3.2, PAL.furia, 3, 0.6, 0.35, 0.1); fx({ k: 'estallido', x: h.x, y: h.y, z: altoHeroe(), d: 0.4, s: 0.8, p: PAL.furia, n: 10 });
+      grito(h, 3.2, PAL.furia, 3, 0.6, 0.35, 0.1); if (hayAire()) { for (let i = 0, n = Math.round(9 * KT()); i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.4; ponerFx(hogueraDe(9 + 6 * R(), i)[0], 'fuego', h.x + Math.cos(an) * 1.05, h.y + Math.sin(an) * 1.05, { d: 0.55 + 0.35 * R(), t: -0.05 - 0.12 * R(), luz: i % 3 ? 0 : 0.6, sem: i * 41 }); } } else fx({ k: 'estallido', x: h.x, y: h.y, z: altoHeroe(), d: 0.4, s: 0.8, p: PAL.furia, n: 10 });
       sacude(0.15); son('golpe_carne', h.x, h.y, 0.25, 0.6); return true;
     case 'canto_remero': if (!enH || !unaVez('rem', t, 0.5)) return true;
       // el canto del remero: tres tiempos de remo, cada uno una onda verde lenta y su aro
@@ -531,7 +543,12 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
           L.r(x - 1, y - 1, w + 2, 3, p.o, al * 0.75); L.r(x, y, w, 2, q < q0 + (q1 - q0) * 0.35 ? p.l : p.c, al); qx = x; qy = y; }
         if (qx) L.r(qx, qy, 2, 2, p.e, al); }
       L.pinta(ctx); break; }
-    case 'hacha': { const ang = f.ang ?? 0, k = Math.min(1, f.t / 0.17), e = k * k, z = (1 - e) * 170, giro = -1.2 + 1.2 * e + Math.PI / 2 + (Math.cos(ang) > 0 ? 0 : 0), al = f.t > f.d - 0.25 ? (f.d - f.t) / 0.25 : 1;
+    case 'hacha': if (conFormaLuz()) { // (23 dic 2026: el hacha de un verdugo hecha de sangre que arde. Cae dando la vuelta, se entierra con el mango tirado hacia el héroe y se deshace en llamas)
+        const ladoH = Math.cos(f.ang ?? 0) >= 0 ? 1 : -1, k = Math.min(1, f.t / 0.17), e = k * k, z = (1 - e) * 190, fin1 = -Math.PI / 2 - ladoH * 0.72, giro = fin1 - ladoH * 3.5 * (1 - e), lh = (ladoH > 0 ? -1 : 1) as 1 | -1, fu = f.m?.fuerte ? 2 : 1.75, q = f.t - 0.17, fuera = Math.max(0, (f.t - (f.d - 0.42)) / 0.42), a0 = ctx.globalAlpha;
+        L.r(px - Math.round(26 * e), py - 1, Math.round(52 * e), 3, '#000000', 0.4 * e * (1 - fuera)); L.pinta(ctx);
+        if (k < 1) { for (let g = 4; g >= 0; g--) { const e1 = Math.max(0, k - g * 0.085) ** 2, s = hachaDeLuz(fin1 - ladoH * 3.5 * (1 - e1), lh, fu, 'sangre', f.t * 18, [0, 1]); ctx.globalAlpha = a0 * (g ? 0.34 - 0.07 * g : 1); ctx.drawImage(s.c, Math.round(px - (1 - e1) * ladoH * 46) - s.ox, Math.round(py - (1 - e1) * 190) - s.oy); } ctx.globalAlpha = a0; break; }
+        const s = hachaDeLuz(giro, lh, fu, 'sangre', f.t * 11, fuera > 0 ? [0, 1] : null), tiembla = q < 0.24 ? Math.round(Math.sin(q * 95) * 3 * (1 - q / 0.24)) : 0; ctx.save(); ctx.beginPath(); ctx.rect(px - 160, py - 220, 320, 222); ctx.clip(); ctx.globalAlpha = a0 * (1 - fuera) ** 0.8; ctx.drawImage(s.c, px + tiembla - s.ox, Math.round(py - 4 - fuera * 8) - s.oy); if (q < 0.1) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * (1 - q / 0.1) * 0.8; ctx.drawImage(s.c, px + tiembla - s.ox, py - 4 - s.oy); } ctx.restore(); void z; break; }
+      { const ang = f.ang ?? 0, k = Math.min(1, f.t / 0.17), e = k * k, z = (1 - e) * 170, giro = -1.2 + 1.2 * e + Math.PI / 2 + (Math.cos(ang) > 0 ? 0 : 0), al = f.t > f.d - 0.25 ? (f.d - f.t) / 0.25 : 1;
       // el hacha cae girando, llega con el filo abajo y se queda clavada (hundida un tercio en el piso)
       if (k < 1) { for (let g = 1; g <= 3; g++) pegaR(ctx, spriteGira('hacha', giro - g * 0.18, 1.35, HACHA, PAL.sangre.c), px, py - z - 50 - g * 14, 0.18 * (4 - g)); L.r(px - 22 * e, py - 1, 44 * e, 3, '#000000', 0.35 * e); L.pinta(ctx); }
       else { const sh = Math.min(1, (f.t - 0.17) / 0.06), tiembla = f.t < 0.35 ? Math.round(Math.sin(f.t * 90) * 2 * (1 - (f.t - 0.17) / 0.18)) : 0; L.r(px - 18, py, 36, 3, '#000000', 0.4 * al); L.pinta(ctx);
@@ -545,7 +562,7 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
     case 'hierve': { const al = Math.min(1, fin * 2), n = Math.round(f.r * 6 * KT());
       // el charco que hierve: burbujas que crecen y revientan (el charco lo pone ponerMancha)
       for (let i = 0; i < n; i++) { const fase = (f.t * 1.8 + hsh(f.sem, i)) % 1, an = hsh(f.sem, i + 7) * 6.2832, d = Math.sqrt(hsh(f.sem, i + 3)) * f.r, x = px + Math.cos(an) * rx(d), y = py + Math.sin(an) * ry(d), s = Math.round(1 + fase * 3);
-        if (fase < 0.85) { L.r(x - s, y - s, s * 2 + 1, s * 2, PAL.sangre.o, al * 0.8); L.r(x - s + 1, y - s + 1, s * 2 - 1, s * 2 - 2, PAL.sangre.c, al); L.r(x - s + 1, y - s, 2, 1, PAL.sangre.l, al); }
+        if (fase < 0.85) { burbujaL(L, x, y - s, Math.min(4, s), PAL.sangre.c, PAL.sangre.l, PAL.sangre.o, al); }
         else { L.r(x - 3, y - 2, 2, 2, PAL.sangre.c, al); L.r(x + 2, y - 3, 2, 2, PAL.sangre.c, al); } }
       L.pinta(ctx); break; }
     case 'bebe': { const h = j.heroe, [hx, hy] = aP(h.x, h.y), k = Math.min(1, f.t / f.d), e = k * k * (3 - 2 * k), x0 = px + f.x0! * 16, y0 = py - f.z, x1 = hx, y1 = hy - altoHeroe() * 0.85, x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e - Math.sin(e * Math.PI) * 26;
@@ -648,7 +665,7 @@ export function itemsBerserker(ctx: CanvasRenderingContext2D, j: Juego, aP: AP):
   const out: Item[] = [], hp = j.heroe.x + j.heroe.y;
   for (const f of fxs) { if (f.t < 0 || f.k === 'sangra' || f.k === 'marca' || f.k === 'sonido') continue;
     const plano = f.k === 'grieta' || f.k === 'onda' || f.k === 'banda' || f.k === 'anillo' || f.k === 'surco' || f.k === 'raya' || f.k === 'escarcha' || f.k === 'sello' || f.k === 'sombraSalto' || f.k === 'hierve' || (f.k === 'gota' && f.hecho) || (f.k === 'roca' && f.hecho), pr = f.x + f.y;
-    const prof = plano ? -1e6 + pr + 0.6 : f.k === 'grito' ? (Math.sin(0) > 1 ? 0 : hp - 0.05) : f.k === 'bebe' || f.k === 'latido' || f.k === 'placa' ? hp + 0.2 : f.k === 'ola' ? pr + 0.1 : pr + (f.k === 'impacto' || f.k === 'cicatriz' || f.k === 'hacha' ? 0.3 : 0.05);
+    const prof = plano ? -1e6 + pr + 0.6 : f.k === 'grito' ? (Math.sin(0) > 1 ? 0 : hp - 0.05) : f.k === 'bebe' || f.k === 'latido' || f.k === 'placa' ? hp + 0.2 : f.k === 'ola' ? pr + 0.1 : pr + (f.k === 'impacto' || f.k === 'cicatriz' ? 0.3 : f.k === 'hacha' ? (conFormaLuz() ? 0.95 : 0.3) : 0.05);
     // el grito: la mitad de atrás del aro va detrás del héroe y la de adelante delante (cada mitad en su lugar del orden)
     if (f.k === 'grito') { const mitad = (abajo: boolean) => () => { mitadGrito = abajo ? 2 : 1; dibFx(ctx, f, aP, j); mitadGrito = 0; };
       out.push({ ax: f.x, ay: f.y, rodea: { r: 1.5, lado: -1 }, prof: hp - 0.05, draw: mitad(false), k: 'grito' } as Item, { ax: f.x, ay: f.y, rodea: { r: 1.5, lado: 1 }, prof: hp + 0.3, draw: mitad(true), k: 'grito' } as Item); continue; }

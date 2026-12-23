@@ -33,7 +33,7 @@ export function soltarMotorB() {
   ifr?.remove(); ifr = null; listo = null; armado = ''; G.__pintorBSuelto = (G.__pintorBSuelto ?? 0) + 1;
 }
 if (typeof window !== 'undefined') setInterval(() => {
-  if (!ifr || !memoriaJusta() || G.__pintorBQueda) return;
+  if (!ifr || !memoriaJusta() || G.__pintorBQueda || G.__vueloUsa?.()) return; // (el héroe al vuelo la usa siempre, motor/vuelo_b.ts)
   // (nadie pintando: ni el héroe, ni las poses, ni la carrera de 48)
   const ahora = performance.now(), quieto = (G.__pintorBOcioso ?? 30) * 1000;
   if (ahora - (G.__pintandoB ?? 0) < quieto || G.__posesB?.().ocupado || G.__carreraFina?.().ocupado) return;

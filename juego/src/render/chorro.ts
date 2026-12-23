@@ -1,0 +1,23 @@
+// El líquido que vuela de un cuerpo a otro (23 dic 2026). El chorro del Festín era una manguera roja con rayitas amarillas y el sifón un hilo de dos puntos.
+// Este es líquido: por la curva corren bolas que se juntan (la más alta manda), así sale un cordón con bultos que avanzan, cuellos que se afinan y gotas que se
+// sueltan y vuelven. La luz sale de su propio relieve: canto oscuro, cuerpo, la cara de arriba clara y el brillo mojado. `__chorroViejo`, lo de antes.
+const G = globalThis as any;
+export const hayChorro = () => !G.__chorroViejo && G.__modoAnim === 'b';
+const hx = (s: string) => Uint32Array.from(s.split(' ').map((x) => ((255 << 24) | (parseInt(x.slice(4, 6), 16) << 16) | (parseInt(x.slice(2, 4), 16) << 8) | parseInt(x.slice(0, 2), 16)) >>> 0));
+const R: Record<string, Uint32Array> = { sangre: hx('140204 40050a 6c070c 9e0b12 cc1d1c ee5240 ffd0b8'), alma: hx('031409 0a3a1c 14702f 38b04a 80e87a ccffba ffffff'), sombra: hx('0a0414 220a40 461a7a 7434b4 a866e0 d8a8fa ffffff'), veneno: hx('0a1404 1c3a08 3a6c0e 66a81c 9cdc3a d8ff8a ffffff'), luz: hx('2a1804 6a3e08 a86c12 e0a030 ffd060 fff0b0 ffffff') };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((x) => (x + 0.5) / 16);
+const h1 = (a: number, b: number) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
+const onda = (x: number, s: number) => { const i = Math.floor(x), u = x - i, k = u * u * (3 - 2 * u); return h1(i, s) * (1 - k) + h1(i + 1, s) * k; };
+let A = new Float32Array(0), lienzo: HTMLCanvasElement | null = null; const rueda: HTMLCanvasElement[] = []; let turno = 0;
+/** Pinta el líquido por `curva` (s de 0, de donde sale, a 1, adonde llega) entre `s0` y `s1`. `g` el medio grueso en puntos, `t` segundos. */
+export function chorroVivo(ctx: CanvasRenderingContext2D, curva: (s: number) => [number, number], s0: number, s1: number, t: number, g: number, rampa = 'sangre', sem = 1, gotas = 9) {
+  if (s1 - s0 < 0.02) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, L = 0, ax = 0, ay = 0; for (let i = 0; i <= 24; i++) { const [x, y] = curva(s0 + (s1 - s0) * i / 24); if (i) L += Math.hypot(x - ax, y - ay); ax = x; ay = y; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const M = Math.ceil(g * 2.4) + 12; x0 = Math.floor(x0) - M; y0 = Math.floor(y0) - M; const W = Math.ceil(x1) + M - x0, H = Math.ceil(y1) + M + 10 - y0, N = W * H; if (N > 260000 || N <= 0) return; if (A.length < N) A = new Float32Array(N); A.fill(0, 0, N);
+  const bola = (x: number, y: number, r: number) => { if (r < 0.5) return; const q = Math.ceil(r), cx = x - x0, cy = y - y0, xa = Math.max(1, Math.floor(cx - q)), xb = Math.min(W - 2, Math.ceil(cx + q)), ya = Math.max(1, Math.floor(cy - q)), yb = Math.min(H - 2, Math.ceil(cy + q)); for (let Y = ya; Y <= yb; Y++) for (let X = xa; X <= xb; X++) { const d = r * r - (X + 0.5 - cx) ** 2 - (Y + 0.5 - cy) ** 2; if (d <= 0) continue; const h = Math.sqrt(d), j = Y * W + X; if (A[j] < h) A[j] = h; } };
+  const n = Math.max(10, Math.round(L * 0.8)); for (let i = 0; i <= n; i++) { const u = i / n, s = s0 + (s1 - s0) * u, [x, y] = curva(s), pul = onda(s * L * 0.075 - t * 11, sem), fin = 0.42 + 0.58 * Math.min(1, u / 0.25), cab = u > 0.9 ? 1 + (u - 0.9) * 4 : 1; bola(x + Math.sin(s * 13 - t * 12 + sem) * g * 0.42, y + Math.cos(s * 10 - t * 14 + sem * 2) * g * 0.3, g * (0.34 + 0.82 * pul) * fin * cab); }
+  for (let k = 0; k < gotas; k++) { const f = (t * (1.1 + 0.6 * h1(k, sem)) + h1(k, sem + 3)) % 1, s = s0 + (s1 - s0) * f, [x, y] = curva(s), e = Math.sin(f * Math.PI), o = (h1(k, sem + 7) - 0.5) * g * 6 * e; bola(x + o * 0.5, y + o + g * 2.4 * e * e * h1(k, 9), 0.7 + g * 0.3 * h1(k, sem + 11) * (0.5 + e * 0.5)); }
+  while (rueda.length < 6) rueda.push(document.createElement('canvas')); lienzo = rueda[turno++ % 6]; if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } const c = lienzo.getContext('2d')!, im = c.createImageData(W, H), o = new Uint32Array(im.data.buffer), P = R[rampa] ?? R.sangre;
+  for (let Y = 1; Y < H - 1; Y++) for (let X = 1; X < W - 1; X++) { const j = Y * W + X, h = A[j]; if (!h) { if (A[j - 1] || A[j + 1] || A[j - W] || A[j + W]) o[j] = P[0]; continue; } const gx = A[j + 1] - A[j - 1], gy = A[j + W] - A[j - W], l = gx * 0.5 + gy * 0.85, b = BAYER[((Y + y0) & 3) * 4 + ((X + x0) & 3)]; let v = 2.55 + l * 1.05 + Math.min(1.1, h * 0.22) + (b - 0.5) * 0.7; if (l > 1.15 && h > g * 0.32 && h < g * 0.95 && b > 0.35) v = 6; else v = Math.min(5, v); o[j] = P[Math.max(1, Math.round(v))]; }
+  c.putImageData(im, 0, 0); ctx.drawImage(lienzo, x0, y0);
+}
+G.__chorro = { chorroVivo };

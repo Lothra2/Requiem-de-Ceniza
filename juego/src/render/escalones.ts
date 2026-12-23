@@ -11,6 +11,10 @@ import { HABILIDADES } from '../datos/clases';
 import { E } from '../nucleo/lienzo';
 import { nochePfx } from './pfx';
 import { Lote } from './templario';
+import { llamaDePie, llamasListas } from './llamas';
+import { burbujaL } from './burbujas';
+import { hayAire, ondaAire } from './aire';
+import { hayRaices, lajaRoca, raizViva } from './raices';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -39,14 +43,14 @@ const PAL: Record<Mat, string[]> = {
   rayo: ['#14184a', '#3048b0', '#5c86ec', '#9cc0ff', '#d8e6ff'], veneno: ['#0c2006', '#2a5c12', '#54981e', '#92d244', '#ccec8c'],
   raiz: ['#140c06', '#38260f', '#5e4622', '#84703a', '#98ac48'], sombra: ['#08040e', '#1a0c2a', '#3c1c62', '#7a46b8', '#c09ae8'],
   luz: ['#3a2406', '#94620e', '#d8a02c', '#f4cc60', '#ffe8a8'], sangre: ['#200204', '#5a0808', '#8e0e10', '#c42018', '#ec5a3c'],
-  piedra: ['#18120c', '#463a2c', '#7c6c54', '#ac9a7a', '#d2c2a0'], hueso: ['#1e160c', '#5e5240', '#9a8c6c', '#cdbf9c', '#e6d9b4'],
+  piedra: ['#0c0905', '#30261a', '#584936', '#7e6c52', '#ab9774'], hueso: ['#1e160c', '#5e5240', '#9a8c6c', '#cdbf9c', '#e6d9b4'],
   acero: ['#0e1218', '#3c4450', '#717a8a', '#aab4c4', '#dae2ec'], asta: ['#160c06', '#4a2e16', '#7e5630', '#b08a56', '#dcd4c4'],
 };
 const RGBM: Partial<Record<Mat, RGB>> = { fuego: [255, 130, 40], hielo: [110, 190, 255], rayo: [120, 160, 255], veneno: [120, 210, 60], sombra: [140, 80, 230], luz: [255, 205, 110], sangre: [210, 40, 30] };
 const FISICO: Record<string, Mat> = { berserker: 'piedra', templario: 'luz', arcanista: 'rayo', cazadora: 'asta', nigromante: 'hueso', monje: 'piedra', druida: 'raiz', alquimista: 'acero' };
 const HUESO = new Set(['lanza_hueso', 'dientes_tumba', 'espiral_huesos', 'jaula_costillas', 'armadura_hueso', 'huesos_vidrio', 'explosion_cadaver', 'cosecha_osario', 'alzar_esqueleto']);
 /** Los que no van con la materia de su clase: la lanza de la cazadora no clava flechas, el halcón levanta tierra... */
-const PROPIA: Record<string, Mat> = { estocada: 'acero', furia_lanza: 'acero', cepo_dientes: 'acero', picada: 'piedra', cielo_halcones: 'piedra', llamar_halcon: 'piedra', marca_presa: 'sangre', caceria_salvaje: 'raiz', cuervos: 'sombra', forma_oso: 'raiz', zarpazo_oso: 'piedra', rugido_primigenio: 'piedra', tornado: 'piedra', paso_viento: 'piedra' };
+const PROPIA: Record<string, Mat> = { estocada: 'acero', furia_lanza: 'acero', cepo_dientes: 'acero', picada: 'piedra', cielo_halcones: 'piedra', llamar_halcon: 'piedra', marca_presa: 'sangre', caceria_salvaje: 'raiz', cuervos: 'sombra', forma_oso: 'raiz', zarpazo_oso: 'piedra', rugido_primigenio: 'piedra', tornado: 'piedra', paso_viento: 'piedra', roble_sabio: 'raiz', piel_corteza: 'raiz' };
 /** Los que de por sí ya hacen brotar lo mismo: el cerco va más ralo para no tapar la pelea. */
 const YA_BROTA = new Set(['nova_escarcha', 'edad_hielo', 'lanzas_raiz', 'raiz_madre', 'canto_invierno', 'muro_fuego', 'sol_negro', 'jaula_costillas', 'cosecha_osario']);
 const mats = new Map<string, Mat>();
@@ -64,7 +68,9 @@ interface Foco { x: number; y: number; t: number; d: number; c: RGB; k: number; 
 const brs: Br[] = [], aros: Aro[] = [], pzs: Pz[] = [], focos: Foco[] = [];
 const tope = (n: number) => (E.tactil ? n >> 1 : n);
 function brote(m: Mat, x: number, y: number, h: number, retraso = 0, inc = 0, d = 0) { if (brs.length >= tope(68)) brs.shift(); brs.push({ m, x, y, t: -retraso, d: d || (m === 'rayo' ? 0.34 : m === 'fuego' ? 0.75 : m === 'luz' ? 0.6 : 0.95) + R() * 0.2, h: h * ES() * rnd(0.82, 1.14), w: 0, inc, sem: Math.floor(R() * 1e5) }); }
-function onda(m: Mat, x: number, y: number, r: number, d = 0.42) { if (aros.length < tope(22)) aros.push({ m, x, y, t: 0, d, r, tipo: 'onda', sem: Math.floor(R() * 1e5) }); }
+/** (23 dic 2026) Para que un golpe pida lo que brota de su materia: lajas, púas, raíces... */
+export const broteEn = (m: Mat, x: number, y: number, h: number, retraso = 0, inc = 0, d = 0) => brote(m, x, y, h, retraso, inc, d);
+function onda(m: Mat, x: number, y: number, r: number, d = 0.42) { if (hayAire()) { ondaAire(x, y, r * 1.2, { z: 4, amp: 0.55, rgb: RGBM[m] ?? [226, 214, 190] }); return; } if (aros.length < tope(22)) aros.push({ m, x, y, t: 0, d, r, tipo: 'onda', sem: Math.floor(R() * 1e5) }); }
 function sello(m: Mat, x: number, y: number, r: number, d: number, sigue?: any, de?: any) { if (aros.length < tope(22)) aros.push({ m, x, y, t: 0, d, r, tipo: 'sello', sigue, de, sem: Math.floor(R() * 1e5) }); }
 function motas(m: Mat, x: number, y: number, z: number, n: number, v = 1.6, sube = 90) { for (let i = 0; i < n * KT(); i++) { if (pzs.length >= tope(110)) pzs.shift(); const a = R() * 6.283, q = v * rnd(0.3, 1), pesa = m === 'piedra' || m === 'hueso' || m === 'acero' || m === 'hielo' || m === 'sangre' || m === 'asta';
   pzs.push({ m, x, y, z, vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: sube * rnd(0.4, 1.1), t: 0, d: rnd(0.45, 0.9), s: R() < 0.35 ? 3 : 2, g: pesa ? 380 : m === 'raiz' ? 120 : -14, c: 2 + Math.floor(R() * 3) }); } }
@@ -74,20 +80,23 @@ const ultimo = new Map<string, number[]>(); // (poder: cuándo brotó cada vez e
 /** Deja pasar hasta `n` veces por ventana: un poder que pega a doce a la vez no levanta doce corros. */
 function deja(clave: string, t: number, n: number, ventana = 0.25) { const v = (ultimo.get(clave) ?? []).filter((u) => t - u < ventana && u <= t); if (v.length >= n) { ultimo.set(clave, v); return false; } v.push(t); ultimo.set(clave, v); return true; }
 
+/** (23 dic 2026) Nada brota en fila: cada uno corre su ángulo, su distancia y su alto (los hay chicos, medianos y alguno que sobresale) y uno de cada seis no
+ *  sale. En corro parejo las lajas se leían como una cerca de estacas. `__corroParejo`, lo de antes. */
+function suelto(paso: number): [number, number, number] | null { if ((globalThis as any).__corroParejo) return [0, 1, 1]; if (R() < 0.16) return null; const q = R(); return [(R() - 0.5) * paso * 0.85, rnd(0.76, 1.18), q < 0.34 ? rnd(0.42, 0.62) : q < 0.82 ? rnd(0.75, 1) : rnd(1.15, 1.38)]; }
 /** Lo que brota por delante (hacia la cámara) va más bajo: que crezca el poder no puede tapar a quien pelea. */
 const bajo = (a: number) => 1 - 0.5 * Math.max(0, (Math.cos(a) + Math.sin(a)) / 1.414);
 /** Lo que brota alrededor del que recibe el golpe: abierto en abanico del lado contrario al héroe, y en corro en el último escalón. */
 function golpe(j: Juego, ev: any) {
   const id = ev.hab as string, es = escalon(j, id); if (!es || ev.area || !deja('g' + id, j.t, E.tactil ? 2 : 4)) return;
   const hb = HAB.get(id)!, m = matDe(id), chico = hb.tipo === 'proyectil' || hb.tipo === 'cadena' || hb.tipo === 'torbellino' || hb.tipo === 'cuervos', n = es === 2 ? (chico ? 4 : 7) : chico ? 2 : 4, base = Math.atan2(ev.uy, ev.ux), abre = es === 2 ? 2.5 : 1.25, r = es === 2 ? 0.72 : 0.6;
-  for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) - 0.5 : 0, a = base + u * 2 * abre, x = ev.x + Math.cos(a) * r, y = ev.y + Math.sin(a) * r; brote(m, x, y, (es === 2 ? 40 : 27) * (1 - 0.4 * Math.abs(u)) * (chico ? 0.8 : 1) * bajo(a), Math.abs(u) * 0.12, (Math.cos(a) - Math.sin(a)) * 0.45); }
+  for (let i = 0; i < n; i++) { const ns = suelto((2 * abre) / Math.max(1, n - 1)); if (!ns) continue; const u = n > 1 ? i / (n - 1) - 0.5 : 0, a = base + u * 2 * abre + ns[0], x = ev.x + Math.cos(a) * r * ns[1], y = ev.y + Math.sin(a) * r * ns[1]; brote(m, x, y, ns[2] * (es === 2 ? 40 : 27) * (1 - 0.4 * Math.abs(u)) * (chico ? 0.8 : 1) * bajo(a), Math.abs(u) * 0.12, (Math.cos(a) - Math.sin(a)) * 0.45); }
   motas(m, ev.x, ev.y, 10, es === 2 ? 10 : 5, 2.2, 150); if (es === 2 && !chico) onda(m, ev.x, ev.y, 1.5); foco(m, ev.x, ev.y, es === 2 ? 0.42 : 0.26, es === 2 ? 95 : 66, 0.4);
 }
 /** El cerco del área: brota por el borde, de a uno, corriendo la vuelta; en el último escalón hay otro corro adentro. */
 function cerco(j: Juego, id: string, x: number, y: number, radio: number, es: number, m0?: Mat) {
   const m = m0 ?? matDe(id), r = Math.max(0.8, Math.min(4.2, radio * 0.9)), n = Math.round((es === 2 ? 4.2 : 3) * Math.sqrt(r) * 1.9 * (E.tactil ? 0.6 : 1) * (YA_BROTA.has(id) ? 0.55 : 1)), a0 = R() * 6.283;
-  for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.283; brote(m, x + Math.cos(a) * r, y + Math.sin(a) * r, (es === 2 ? 36 : 25) * rnd(0.85, 1.1) * bajo(a), (i / n) * 0.22, (Math.cos(a) - Math.sin(a)) * 0.4); }
-  if (es === 2) { const k = Math.max(3, rr(n * 0.4)); for (let i = 0; i < k; i++) { const a = a0 + ((i + 0.5) / k) * 6.283; brote(m, x + Math.cos(a) * r * 0.52, y + Math.sin(a) * r * 0.52, 20 * bajo(a), 0.1 + (i / k) * 0.16, (Math.cos(a) - Math.sin(a)) * 0.25); } onda(m, x, y, r * 1.12, 0.5); if (HAB.get(id)?.tipo === 'grito') onda(m, x, y, r * 0.75, 0.7); }
+  for (let i = 0; i < n; i++) { const ns = suelto(6.283 / n); if (!ns) continue; const a = a0 + (i / n) * 6.283 + ns[0], r1 = r * ns[1]; brote(m, x + Math.cos(a) * r1, y + Math.sin(a) * r1, ns[2] * (es === 2 ? 36 : 25) * rnd(0.85, 1.1) * bajo(a), (i / n) * 0.22, (Math.cos(a) - Math.sin(a)) * 0.4); }
+  if (es === 2) { const k = Math.max(3, rr(n * 0.4)); for (let i = 0; i < k; i++) { const ns = suelto(6.283 / k); if (!ns) continue; const a = a0 + ((i + 0.5) / k) * 6.283 + ns[0], r1 = r * 0.52 * ns[1]; brote(m, x + Math.cos(a) * r1, y + Math.sin(a) * r1, ns[2] * 20 * bajo(a), 0.1 + (i / k) * 0.16, (Math.cos(a) - Math.sin(a)) * 0.25); } onda(m, x, y, r * 1.12, 0.5); if (HAB.get(id)?.tipo === 'grito') onda(m, x, y, r * 0.75, 0.7); }
   motas(m, x, y, 6, es === 2 ? 12 : 6, r * 1.2, 120); foco(m, x, y, es === 2 ? 0.4 : 0.25, 60 + r * 26, 0.5);
 }
 
@@ -112,7 +121,7 @@ export function seguirEscalones(j: Juego, dt: number, gp: any[] | undefined) {
   let i = 0; for (const p of j.proyectiles as any[]) { let id = p.hab?.id; if (!p.deHeroe || proys.has(p)) continue; if (!id) { for (const [tr, q] of trs) if (q.es && tr.tiro !== undefined && t - tr.tiro < 0.08 && Math.hypot(p.x - tr.x, p.y - tr.y) < 1.6) { proys.set(p, { es: q.es, m: q.m, n: Math.floor(R() * 100) }); break; } if (!proys.has(p)) proys.set(p, { es: 0, m: 'acero', n: 0 }); continue; } const es = escalon(j, id, p.nivelHab); proys.set(p, { es: es && i++ < (E.tactil ? 3 : 7) ? es : 0, m: matDe(id), n: Math.floor(R() * 100) }); }
   // las mejoras: el corro al pedirla y el sello mientras dura
   const ahora = new Map<string, any>(); for (const [k, b] of Object.entries(h.buffs ?? {})) { const hb = HAB.get(k); if (!hb || (hb.tipo !== 'buff' && hb.tipo !== 'aura')) continue; ahora.set(k, b); const es = escalon(j, k); if (!es || buffs.has(k) || !deja('b' + k, t, 1, 1)) continue; const m = matDe(k), n = es === 2 ? 11 : 6, r = es === 2 ? 1.5 : 1.2;
-    if (hb.tipo === 'buff') { for (let q = 0; q < n; q++) { const a = (q / n) * 6.283 + 0.3; brote(m, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, (es === 2 ? 40 : 26) * bajo(a), (q / n) * 0.2, (Math.cos(a) - Math.sin(a)) * 0.35); } if (es === 2) onda(m, h.x, h.y, 2.1, 0.5); sello(m, h.x, h.y, es === 2 ? 1.55 : 1.25, es === 2 ? 2.4 : 1.5, h); foco(m, h.x, h.y, es === 2 ? 0.38 : 0.28, 80, 0.5); orbita = { m, es, b, t: 0, x: h.x, y: h.y }; } }
+    if (hb.tipo === 'buff') { for (let q = 0; q < n; q++) { const ns = suelto(6.283 / n); if (!ns) continue; const a = (q / n) * 6.283 + 0.3 + ns[0], r1 = r * ns[1]; brote(m, h.x + Math.cos(a) * r1, h.y + Math.sin(a) * r1, ns[2] * (es === 2 ? 40 : 26) * bajo(a), (q / n) * 0.2, (Math.cos(a) - Math.sin(a)) * 0.35); } if (es === 2) onda(m, h.x, h.y, 2.1, 0.5); sello(m, h.x, h.y, es === 2 ? 1.55 : 1.25, es === 2 ? 2.4 : 1.5, h); foco(m, h.x, h.y, es === 2 ? 0.38 : 0.28, 80, 0.5); orbita = { m, es, b, t: 0, x: h.x, y: h.y }; } }
   buffs = ahora; if (orbita) { orbita.t += dt; orbita.x = h.x; orbita.y = h.y; if (h.muerto || ![...ahora.values()].includes(orbita.b)) orbita = null; }
   // el aura: su borde brota de vez en cuando, más seguido y más alto en el último escalón
   if (h.d?.aura && !h.muerto) { const id = h.d.aura as string, es = escalon(j, id), hb = HAB.get(id); if (es && hb && R() < dt * (es === 2 ? 7 : 2.8) * KT()) { const a = R() * 6.283, r = Math.min(4.5, ((Array.isArray(hb.radio) ? (hb.radio as any)[0] : (hb.radio as any)) || 3) * 0.95); brote(matDe(id), h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, es === 2 ? 28 : 20, 0, (Math.cos(a) - Math.sin(a)) * 0.3); } }
@@ -131,6 +140,14 @@ function punta(bx: number, by: number, H: number, w: number, inc: number, curva:
     l.r(x0 - 1, yy, W1 + 2, 1, p[0], a); if (W1 < 2) { l.r(x0, yy, 1, 1, p[3], a); continue; } const c = Math.max(1, rr(W1 * 0.42)); l.r(x0, yy, c, 1, p[3], a); l.r(x0 + c, yy, W1 - c, 1, p[s < 0.25 ? 1 : 2], a); if (y % 5 === 2 && W1 > 4) l.r(x0 + c, yy, 1, 1, p[4], a); if (s > 0.86) l.r(x0, yy, 1, 1, p[4], a); }
   l.r(rr(bx - w * 0.7), rr(by) - 1, rr(w * 1.4), 2, p[0], a * 0.7);
 }
+/** Una laja que el golpe levantó del piso (23 dic 2026: eran losas de punta redonda en corro, se leían como lápidas de juguete): el corte de arriba en
+ *  diagonal, la cara de la luz, la arista, la cara en sombra con su grieta y el canto oscuro. */
+function laja(bx: number, by: number, H: number, w: number, inc: number, v: number, p: string[]) {
+  const l = lote(), W0 = Math.max(4, rr(w)), izq = v % 2 === 0, ar = rr(W0 * (0.34 + 0.08 * (v % 3))), alto = (x: number) => { const u = x / (W0 - 1), c = izq ? 1 - u : u; return Math.max(2, rr(H * (0.6 + 0.4 * c ** 0.8) - hsh(x >> 1, v + 3) * H * 0.1)); };
+  for (let x = -1; x <= W0; x++) { const dentro = x >= 0 && x < W0, h = dentro ? alto(x) : Math.max(1, alto(Math.max(0, Math.min(W0 - 1, x))) - 1); for (let y = 0; y <= h; y++) { const X = rr(bx - W0 / 2 + x + inc * y), Y = rr(by) - y; if (!dentro || y === h) { l.r(X, Y, 1, 1, p[0], 1); continue; }
+      const luz0 = x < ar, tope = y >= h - 2, veta = hsh(Math.floor(y / 3) + x * 0.3, v) > 0.82, grieta = !luz0 && Math.abs(x - ar - 2 - Math.sin(y * 0.45 + v) * 1.4) < 0.6 && y < h * 0.7; l.r(X, Y, 1, 1, grieta ? p[0] : tope ? p[luz0 ? 4 : 3] : x === ar ? p[4] : luz0 ? p[veta ? 2 : 3] : p[veta ? 2 : 1], 1); } }
+  l.r(rr(bx - W0 * 0.8), rr(by) - 1, rr(W0 * 1.6), 2, p[0], 0.75); for (let i = 0; i < 4; i++) { const x = rr(bx + (hsh(i, v + 9) - 0.5) * W0 * 2.3), y = rr(by + hsh(i, v + 5) * 3) - 1; l.r(x, y, 3, 2, p[0], 0.9); l.r(x, y - 1, 2, 2, p[2 + (i & 1)], 1); }
+}
 /** Un zarcillo que sube y se enrosca (sombra o raíz): se retuerce, se afina y remata en gancho. */
 function zarcillo(bx: number, by: number, H: number, w: number, t: number, sem: number, p: string[], a: number, espinas: boolean) {
   const l = lote(), n = Math.max(3, rr(H)), lado = sem % 2 ? 1 : -1; for (let y = 0; y < n; y++) { const s = y / n, x = bx + (Math.sin(s * 4.2 + t * 3.4 + sem) * 3.4 * s + lado * Math.max(0, s - 0.7) * 26 * (s - 0.7) * 3) * (H / 34), ww = Math.max(1, rr(w * (1 - s * 0.82))), x0 = rr(x - ww / 2), yy = rr(by) - y - 1;
@@ -146,7 +163,10 @@ function molde(b: Br): HTMLCanvasElement {
   if (horno.size > 420) { const v0 = horno.keys().next().value as string; horno.delete(v0); }
   c = document.createElement('canvas'); c.width = BX * 2; c.height = H + 12 + PIE; const g = c.getContext('2d')!, x = BX, y = c.height - PIE, p = PAL[b.m], l = lote();
   if (b.m === 'hielo') { punta(x, y, H, 7 + v * 0.5, inc * 0.55, 0, p, 1); punta(x + (v % 2 ? 5 : -5), y + 1, H * 0.52, 5, inc * 0.55 + (v % 2 ? 0.28 : -0.28), 0, p, 1); }
-  else if (b.m === 'piedra') { punta(x, y, H * 0.82, 10 + v, inc * 0.6, 0, p, 1, true); punta(x + (v % 2 ? 7 : -7), y + 2, H * 0.4, 7, inc * 0.4, 0, p, 1, true); }
+  else if (b.m === 'piedra' && hayRaices()) { const k = v % 2 ? 1 : -1, r = (dx: number, dy: number, q: number, w: number, i: number, s: number) => { const e = lajaRoca(H * q, w, i, s); g.drawImage(e.c, x + dx - e.ox, y + dy - e.oy); }; r(-k * 7, -1, 0.56, 6, inc * 0.9 - k * 0.3, v + 1); r(0, 0, 0.9, 8 + v, inc * 0.8, v); r(k * 8, 2, 0.42, 6, inc * 0.9 + k * 0.4, v + 2); } // (23 dic 2026: roca de verdad, render/raices.ts)
+  else if (b.m === 'raiz' && hayRaices()) { const e = raizViva(H, 3.4, inc * 0.8, v, { savia: 0, musgo: 0.8, espinas: 10 }); g.drawImage(e.c, x - e.ox, y - e.oy); }
+  else if (b.m === 'hueso' && hayRaices()) { const e = raizViva(H, 3.2, -Math.sign(inc || 1) * 0.7, v, { mad: 'hueso', musgo: 0, espinas: 0 }); g.drawImage(e.c, x - e.ox, y - e.oy); }
+  else if (b.m === 'piedra') { const k = v % 2 ? 1 : -1; laja(x - k * 6, y - 1, H * 0.5, 7, inc * 0.9 - k * 0.12, v + 1, p); laja(x, y, H * 0.86, 10 + v, inc * 0.75, v, p); laja(x + k * 7, y + 2, H * 0.36, 7, inc * 0.9 + k * 0.2, v + 2, p); }
   else if (b.m === 'hueso') { punta(x, y, H, 5.5, inc * 0.2, -Math.sign(inc || 1) * 0.55, p, 1); l.r(x - 3, y - 4, 7, 3, p[2], 1); l.r(x - 3, y - 4, 3, 1, p[4], 1); }
   else if (b.m === 'sangre') { punta(x, y, H, 6, inc * 0.5, Math.sign(inc || 1) * 0.35, p, 1); l.r(x - 7, y - 1, 14, 3, p[1], 0.85); l.r(x - 4, y, 6, 1, p[3], 0.8); }
   else if (b.m === 'acero') { for (const [dx, q, i] of [[0, 0.85, 0], [-4, 0.5, -0.45], [4, 0.5, 0.45]]) punta(x + dx, y, H * q, 4, inc * 0.3 + i, 0, p, 1); }
@@ -161,11 +181,11 @@ function dibBr(ctx: CanvasRenderingContext2D, b: Br, aP: AP) {
   switch (b.m) {
     case 'asta': { // una flecha clavada que tiembla: el asta, las dos plumas y la punta en el piso
       const cae = b.t < 0.08 ? (1 - b.t / 0.08) * 34 : 0, tb = Math.sin(b.t * 70) * 2 * Math.max(0, 1 - b.t / 0.35), LL = b.h * 0.92, dx = (v % 2 ? 0.34 : -0.34) + b.inc * 0.3; for (let q = 0; q < LL; q++) { const s = q / LL, xx = rr(x + dx * q + tb * s), yy = rr(y - q - cae); l.r(xx - 1, yy, 4, 1, p[0], a * 0.9); l.r(xx, yy, 2, 1, p[s > 0.72 ? 4 : 2], a); if (s > 0.7) { l.r(xx - 3, yy, 2, 1, p[3], a); l.r(xx + 3, yy, 2, 1, p[4], a); } else l.r(xx, yy, 1, 1, p[3], a); } l.r(rr(x) - 4, rr(y), 8, 1, '#120c08', a * 0.6); l.pinta(ctx); break; }
-    case 'sombra': zarcillo(x, y, H * (0.3 + 0.7 * fin), 6, b.t, b.sem, p, a, false); l.r(rr(x) - 6, rr(y) - 1, 12, 3, p[0], a * 0.8); l.pinta(ctx); break;
-    case 'fuego': { const Hh = H * (0.35 + 0.65 * fin) * (0.86 + 0.14 * Math.sin(b.t * 23 + b.sem)), tic = Math.floor(b.t * 15); for (let q = 0; q < Hh; q += 2) { const s = q / Hh, w = (11 + v * 0.6) * (1 - s ** 1.3) * (0.7 + 0.45 * hsh(q + b.sem, tic)); if (w < 1) break; const cx = x + Math.sin(b.t * 9 + b.sem + q * 0.17) * 3.4 * s + b.inc * q * 0.3, yy = rr(y) - q - 2, w0 = rr(w); l.r(rr(cx - w / 2) - 1, yy, w0 + 2, 2, p[1], a * 0.9); l.r(rr(cx - w * 0.36), yy, Math.max(1, rr(w * 0.72)), 2, p[2], a); if (s < 0.62) l.r(rr(cx - w * 0.22), yy, Math.max(1, rr(w * 0.44)), 2, p[3], a); if (s < 0.3) l.r(rr(cx - w * 0.1), yy, Math.max(1, rr(w * 0.2)), 2, p[4], a); } l.r(rr(x) - 6, rr(y) - 1, 12, 2, p[0], a * 0.7); l.pinta(ctx); break; }
+    case 'sombra': if (llamasListas() && b.sem & 1) { llamaDePie(ctx, 'sombra', x, y + 1, 7 + H * 0.24, b.t, b.sem, Math.min(1, fin * 1.2) * Math.min(1, s0 + 0.2), 1); break; } zarcillo(x, y, H * (0.3 + 0.7 * fin), 6, b.t, b.sem, p, a, false); l.r(rr(x) - 6, rr(y) - 1, 12, 3, p[0], a * 0.8); l.pinta(ctx); break;
+    case 'fuego': if (llamasListas()) { llamaDePie(ctx, 'fuego', x + b.inc * 4, y + 1, 7 + H * 0.3, b.t, b.sem, Math.min(1, fin * 1.2) * Math.min(1, s0 + 0.2), 1); break; } { const Hh = H * (0.35 + 0.65 * fin) * (0.86 + 0.14 * Math.sin(b.t * 23 + b.sem)), tic = Math.floor(b.t * 15); for (let q = 0; q < Hh; q += 2) { const s = q / Hh, w = (11 + v * 0.6) * (1 - s ** 1.3) * (0.7 + 0.45 * hsh(q + b.sem, tic)); if (w < 1) break; const cx = x + Math.sin(b.t * 9 + b.sem + q * 0.17) * 3.4 * s + b.inc * q * 0.3, yy = rr(y) - q - 2, w0 = rr(w); l.r(rr(cx - w / 2) - 1, yy, w0 + 2, 2, p[1], a * 0.9); l.r(rr(cx - w * 0.36), yy, Math.max(1, rr(w * 0.72)), 2, p[2], a); if (s < 0.62) l.r(rr(cx - w * 0.22), yy, Math.max(1, rr(w * 0.44)), 2, p[3], a); if (s < 0.3) l.r(rr(cx - w * 0.1), yy, Math.max(1, rr(w * 0.2)), 2, p[4], a); } l.r(rr(x) - 6, rr(y) - 1, 12, 2, p[0], a * 0.7); l.pinta(ctx); break; }
     case 'rayo': { const tic = Math.floor(b.t * 26); if (hsh(tic, b.sem) < 0.18) return; let xx = x, yy = y; const n = 6, dx = b.inc * 1.2; for (let q = 1; q <= n; q++) { const nx = x + dx * (H * q) / n + (hsh(q * 3.1 + tic, b.sem) - 0.5) * 13 * (q < n ? 1 : 0.4), ny = y - (H * q) / n; const st = Math.max(1, rr(Math.abs(ny - yy))); for (let k = 0; k <= st; k++) { const ax = rr(xx + ((nx - xx) * k) / st), ay = rr(yy + ((ny - yy) * k) / st); l.r(ax - 1, ay, 4, 1, p[1], a * 0.75); l.r(ax, ay, 2, 1, q < 3 ? p[4] : p[3], a); } xx = nx; yy = ny; }
       for (let q = 0; q < 3; q++) { const an = hsh(q, b.sem + tic) * 6.283, d = 9 + 6 * hsh(q + 5, tic); for (let k = 0; k < d; k += 2) l.r(rr(x + Math.cos(an) * k + (hsh(k, tic + q) - 0.5) * 3), rr(y + Math.sin(an) * k * 0.5), 2, 1, p[k < d / 2 ? 3 : 2], a * 0.9); } l.pinta(ctx); break; }
-    case 'veneno': { for (let q = 0; q < 4; q++) { const f = Math.min(1, b.t * 1.7 + q * 0.12), ph = (b.t * (1.1 + q * 0.23) + hsh(q, b.sem)) % 1, r = rr((2 + hsh(q + 3, b.sem) * 3.4) * Math.min(1, ph * 3) * f), bx = rr(x + (hsh(q, b.sem + 9) - 0.5) * 15 + Math.sin(b.t * 5 + q) * 1.6), yy = rr(y - ph * H * 1.05); if (r < 1) continue; const al = a * (ph > 0.85 ? 0.45 : 1); l.r(bx - r, yy - r + 1, r * 2, r * 2 - 2, p[1], al); l.r(bx - r + 1, yy - r, r * 2 - 2, r * 2, p[1], al); if (r > 1) l.r(bx - r + 1, yy - r + 1, r * 2 - 2, r * 2 - 2, p[2], al); l.r(bx - r + 1, yy - r + 1, Math.max(1, r - 1), 1, p[4], al); } l.r(rr(x) - 8, rr(y) - 1, 16, 3, p[1], a * 0.85); l.r(rr(x) - 5, rr(y) - 1, 7, 1, p[3], a * 0.8); l.pinta(ctx); break; }
+    case 'veneno': { for (let q = 0; q < 4; q++) { const f = Math.min(1, b.t * 1.7 + q * 0.12), ph = (b.t * (1.1 + q * 0.23) + hsh(q, b.sem)) % 1, r = rr((2 + hsh(q + 3, b.sem) * 3.4) * Math.min(1, ph * 3) * f), bx = rr(x + (hsh(q, b.sem + 9) - 0.5) * 15 + Math.sin(b.t * 5 + q) * 1.6), yy = rr(y - ph * H * 1.05); if (r < 1) continue; burbujaL(l, bx, yy, ph > 0.88 ? 0 : Math.min(4, r - 1), p[2], p[4], p[0], a); } l.r(rr(x) - 8, rr(y) - 1, 16, 3, p[1], a * 0.85); l.r(rr(x) - 5, rr(y) - 1, 7, 1, p[3], a * 0.8); l.pinta(ctx); break; }
     case 'luz': { const Hh = H * 1.35, w = u < 0.2 ? 5 : 3; for (let q = 0; q < Hh; q += 2) { const s = q / Hh; l.r(rr(x) - (w >> 1) - 1, rr(y) - q - 2, w + 2, 2, p[2], a * (1 - s) * 0.55); l.r(rr(x) - (w >> 1), rr(y) - q - 2, w, 2, p[3], a * (1 - s) * 0.85); l.r(rr(x), rr(y) - q - 2, 1, 2, p[4], a * (1 - s)); } const g = rr(4 + 3 * Math.min(1, b.t / 0.15)); l.r(rr(x) - g, rr(y) - 1, g * 2 + 1, 1, p[4], a); l.r(rr(x) - 1, rr(y) - 1 - (g >> 1), 2, g, p[4], a); l.r(rr(x) - g - 1, rr(y), g * 2 + 3, 1, p[1], a * 0.8); l.pinta(ctx); break; }
   }
 }

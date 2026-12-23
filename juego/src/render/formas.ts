@@ -14,9 +14,9 @@ export type Forma = 'lobo' | 'oso';
 export const SPRITE_FORMA: Record<Forma, string> = { lobo: 'lobo_druida', oso: 'oso_pardo' };
 /** A qué tamaño se pinta cada forma (los cuadros ya vienen horneados a la medida del héroe: a escala entera, sin grano). */
 export const ESC_FORMA: Record<Forma, number> = { lobo: 1, oso: 1 };
-export const DUR_CAMBIO = 0.5;
+export const DUR_CAMBIO = 0.62;
 /** El instante del cambio de cuerpo dentro de DUR_CAMBIO (antes, el de antes encogido; después, el nuevo creciendo). */
-const MEDIO = 0.42;
+export const MEDIO = 0.42;
 export const formasVivas = () => !(window as any).__sinFormas;
 export const formaDe = (j: Juego): Forma | null => (j.heroe.buffs.forma_oso ? 'oso' : j.heroe.buffs.forma_lobo ? 'lobo' : null);
 /** La acción del héroe en la bestia: lanzar es el aullido o el rugido. */
@@ -49,6 +49,8 @@ export function vistaForma(j: Juego, t: number): VistaForma {
   return { cuerpo: actual, u, k: crece, tinte: 0.74 * (1 - b) ** 1.6, brillo: 0.45 * (1 - b) ** 2 };
 }
 export const enCambio = () => actual !== previa && t0 > -99;
+/** Mientras un cuerpo se vuelve el otro (el fantasma del héroe detrás de un enemigo se calla: pintaba un pedazo del cuerpo sin la luz del cambio). */
+export const enPlenoCambio = (t: number) => t - t0 >= 0 && t - t0 < DUR_CAMBIO;
 
 /** Los cuadros de la bestia para una acción y un rumbo, con el rumbo real en 16 al andar (como los monstruos). */
 export function cuadrosForma(f: Forma, acc: string, dir: string, rumbo?: number): Cuadro[] {

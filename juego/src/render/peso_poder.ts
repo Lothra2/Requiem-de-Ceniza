@@ -14,6 +14,7 @@ import { mascaraDe } from './electro';
 import { HABILIDADES } from '../datos/clases';
 import { acc as accesible } from '../nucleo/accesible';
 import { inclinar } from './dinamica';
+import { cargaMano, cargaViva, destelloMano, sueltaMano, type ElCarga } from './carga';
 
 export const pesoPlano = () => !!(globalThis as any).__poderesPlanos;
 
@@ -24,6 +25,8 @@ export function manoDe(q: Cuadro, sx: number, sy: number): [number, number] | nu
   let m = manos.get(q); if (!m) { m = new Map(); manos.set(q, m); }
   const k = Math.round(Math.atan2(sy, sx) / (Math.PI / 8)) & 15;
   if (m.has(k)) return m.get(k)!;
+  // (el héroe al vuelo: las manos salen de los huesos; la que más se adelanta hacia el blanco)
+  { const mv = (q as any).manos as { r: number[]; l: number[] } | undefined; if (mv) { const an = k * (Math.PI / 8), ux = Math.cos(an), uy = Math.sin(an), v = (p: number[]) => p[0] * ux + (p[1] + q.ay * 0.55) * uy * 0.55, x = v(mv.r) >= v(mv.l) ? mv.r : mv.l, r: [number, number] = [x[0], x[1]]; m.set(k, r); return r; } }
   const mk = mascaraDe(q); if (!mk) return null;
   const alto = Math.max(8, mk.abajo - mk.arriba), y0 = mk.arriba + Math.round(alto * 0.1), y1 = mk.arriba + Math.round(alto * 0.62);
   const an = k * (Math.PI / 8), ux = Math.cos(an), uy = Math.sin(an);
@@ -66,6 +69,7 @@ export function pesoHab(id: string | undefined): number {
   if (hb.tipo === 'buff' || hb.tipo === 'aura' || hb.tipo === 'maldicion') k *= 0.75;
   return Math.min(2.2, k);
 }
+(globalThis as any).__pesoDeVuelo = (j: Juego) => { const h = j.heroe as any; return !h.habActual || h.habActual === 'ataque' ? 0.7 : Math.min(1.7, pesoHab(h.habActual)); };
 const azar = (s: number) => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /**
@@ -88,8 +92,8 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
   // (el templario conjura con la espada en alto: lo suyo nace en la punta de la hoja; los demás, en la mano que se adelanta)
   const hjL = q.hoja, porHoja = lanza && accion === 'lanzar' && j.heroe.d.clase === 'templario' && hjL && Math.hypot(hjL[2] - hjL[0], hjL[3] - hjL[1]) > 12;
   // (lo que nace en el cuerpo, gritos, novas, auras, mejoras e invocaciones: en el pecho, no en la mano ni en el hacha)
-  const hbO = habDe(h.habActual), enCuerpo = lanza && !!hbO && (hbO.enHeroe || /^(nova|buff|aura|maldicion|invocar|grito)$/.test(hbO.tipo));
-  if (enCuerpo) { mx = px; my = py - q.ay * 0.58 * esc; }
+  const hbO = habDe(h.habActual), enCuerpo = lanza && !!hbO && (hbO.enHeroe || (cargaViva() ? /^(nova|buff|aura|invocar|grito)$/ : /^(nova|buff|aura|maldicion|invocar|grito)$/).test(hbO.tipo)); // (la maldición se señala con la mano)
+  if (enCuerpo) { mx = px; my = py - ((q as any).manos ? 46 : q.ay * 0.58) * esc; } // (al vuelo el cuadro llega hasta la punta del arma alzada: la fracción del alto caía en la cara)
   else if (porHoja) { mx = px + hjL![2] * esc; my = py + hjL![3] * esc; }
   else if (lanza) { const mn = manoDe(q, sx, sy); if (!mn) return; mx = px + mn[0] * esc; my = py + mn[1] * esc; }
   else { const hj = q.hoja; if (!hj) return; mx = px + hj[2] * esc; my = py + hj[3] * esc; }
@@ -107,6 +111,14 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
   // (lo que pesa: el del poder, más lo que luce el arma; el golpe común solo con lo del arma)
   const la = lujoArma(j)?.k ?? 0, w = lujo ? 0.35 + 0.6 * lujo.k : pesoHab(h.habActual) + (lanza ? 0 : 0.5 * la);
   const u = e.dur > 0 ? Math.min(1, e.t / e.dur) : 1, g = e.dur > 0 ? Math.max(0.05, Math.min(0.95, e.golpeEn / e.dur)) : 0.5;
+  // (23 dic 2026: cada elemento se junta como es, render/carga.ts; `__cargaVieja` el disco de antes)
+  if (cargaViva()) {
+    const el = (lujo ? (vivoDe(j) ?? 'fisico') : hb?.elem ?? 'fisico') as ElCarga, tira = hb?.tipo === 'bomba', grita = enCuerpo && (el === 'fisico' || j.heroe.d.clase === 'alquimista'), melee = !lanza || tira; // (el frasco ya va pintado en la izquierda: nada de llamas en la mano; y lo que se bebe, tampoco)
+    if (tira) { const ml = (q as any).manos?.l; if (ml) { mx = px + ml[0] * esc; my = py + ml[1] * esc; } }
+    if (!h.golpeo && u < g) { const x = u / g; if (!grita) { ctx.save(); cargaMano(ctx, el, mx, my, x, w, j.t, esc, id % 9973, melee); ctx.restore(); } if (poderMelee) cargarHoja(ctx, q, px, py, esc, col, x); }
+    if (h.golpeo && soltada !== id) { soltada = id; if (!grita) { golpes.push({ x: mx - px, y: my - py, t: 0, col, peso: w, ux: sx, uy: sy, chispas: [], aro: false, el, melee, sem: id % 9973, ent: e } as any); if (golpes.length > 6) golpes.shift(); if (!enCuerpo) sueltaMano(el, e.x, e.y, mx - px, my - py, w, melee); } }
+    return;
+  }
   // la carga: hasta el golpe
   if (!h.golpeo && u < g) {
     const x = u / g, n = Math.round((4 + 6 * w) * (0.3 + 0.7 * x)), P = Math.max(1, Math.round(esc));
@@ -159,6 +171,8 @@ export function pesoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cu
 
 }
 
+/** El elemento del arma viva que se lleva (para la chispa del golpe común). */
+function vivoDe(j: Juego): string | null { const v = (j.heroe as any).c?.vivo ?? (j.heroe as any).vivo ?? null; const e = typeof v === 'string' ? v : v?.elem ?? v?.el ?? null; return e && /^(fuego|frio|rayo|veneno|sombra|luz|sangre)$/.test(e) ? e : null; }
 /** Un disco de pixel (filas enteras). */
 function disco(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, c: string) {
   ctx.fillStyle = c; for (let k = -r; k <= r; k++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - k * k))); ctx.fillRect(x - w, y + k, w * 2 + 1, 1); }
@@ -180,6 +194,7 @@ export function dibujarGolpesPoder(ctx: CanvasRenderingContext2D, px: number, py
   for (let i = golpes.length - 1; i >= 0; i--) {
     const g = golpes[i]; g.t += dt; const T = 0.16 + 0.1 * g.peso; if (g.t > T + 0.2) { golpes.splice(i, 1); continue; }
     const x0 = Math.round(px + g.x), y0 = Math.round(py + g.y), u = Math.min(1, g.t / T), [r, gg, b] = g.col;
+    if ((g as any).el) { if (u < 1) { ctx.globalCompositeOperation = 'source-over'; destelloMano(ctx, (g as any).el, x0, y0, u, g.peso, g.ux, g.uy, (g as any).sem, (g as any).melee, dest); ctx.globalCompositeOperation = 'lighter'; } continue; }
     // fogonazo: un disco de pixel que nace grande y se encoge (dos tonos: el color y el centro blanco)
     if (u < 1) { const R = Math.round((3 + 4.5 * g.peso) * (1 - u * 0.7) * P), al = (1 - u) * (0.55 + 0.25 * dest) * ((g as any).arca && !(globalThis as any).__arcanistaVieja2 ? 0.6 : 1); // (la arcanista: el fogonazo de la mano a 0,6, sumado sobre la carga quedaba blanco)
       for (let yy = -R; yy <= R; yy += P) { const ww = Math.round(Math.sqrt(Math.max(0, R * R - yy * yy)) / P) * P; ctx.fillStyle = `rgba(${r},${gg},${b},${al})`; ctx.fillRect(x0 - ww, y0 + yy, ww * 2 + P, P); }
@@ -237,7 +252,7 @@ export function lujoArma(j: Juego): { k: number; rgb: string } | null {
 
 /** Lanzando: lo de arriba del cuerpo se echa atrás en la carga y sale hacia el blanco al soltar (franjas enteras, los pies quietos). */
 export function posturaPoder(j: Juego, e: Ent, q: Cuadro): Cuadro {
-  if (pesoPlano() || e.muerto || !(e.dur > 0)) return q;
+  if (pesoPlano() || e.muerto || !(e.dur > 0) || (q as any).vuelo) return q; // (al vuelo el cuerpo se echa de verdad, render/heroe_vuelo.ts)
   const h = j.heroe as any, accion = e.acc as string;
   if (!(accion === 'lanzar' || (accion === 'atacar' && j.heroe.c.distancia))) return q;
   const [sx] = rumboPant(j, e); if (Math.abs(sx) < 0.3) return q;

@@ -1,5 +1,7 @@
 // Fuegos de Doom que no son objetos (ESPECIALES de la Forja): el arma encantada, los cuerpos que arden (estado quemado),
 // los cadáveres muertos por fuego, el suelo que sigue ardiendo después de un poder y el cuerpo de Ozmaren.
+import { llamasListas, hogueraDe, ponerFx, elDePaleta, LUZ_FX, bolaEn, llamaDePie, pintaFx } from './llamas';
+import { hojaArde, hojaFluida } from './hoja_viva';
 import { kCometa } from './tamano_poder';
 import * as D from '../../../src/engine/gotico/fuego_doom';
 import { ESPECIALES } from '../../../src/engine/gotico/datos/fuegos_doom';
@@ -86,7 +88,14 @@ export function cuerpoArde(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: C
   else if (c.q !== q) c.q = q;
   if (!c.apagado && (!arde || (cad && j.t - m.ardeCadaver > nVal(esp.apaga_s, 3.5)))) { D.apagar(c.s.f); c.apagado = true; }
   avanzar(c.s, dt);
-  pintarEn(ctx, c.s, px + c.s.ox, py + c.s.oy, 1, nVal(esp.alfa, 0.85));
+  // (23 dic 2026) el cuerpo en llamas: cuatro o cinco lenguas simuladas prendidas de los hombros, el pecho y la cadera, cada una con su fase;
+  // el cadáver, bajas y a lo largo de lo tendido
+  if (llamasListas()) { const W0 = Math.min(q.w * esc, 96), H0 = q.ay * esc, kv = c.apagado ? Math.min(1, D.calorMedio(c.s.f).k * 9) : 1, ide = (e.id ?? 0) as number; relojViva += dt / Math.max(1, vivosCuerpo); const t = relojViva + ide * 0.13;
+    if (cad) for (let i = 0; i < 3; i++) llamaDePie(ctx, 'fuego', px + ((i + 0.5) / 3 - 0.5) * W0 * 0.6, py - (0.03 + 0.06 * (i % 2)) * H0, Math.max(8, W0 * 0.2 * (0.75 + 0.25 * i)), t, i * 5 + ide, kv, 0.95);
+    else { // una llama grande que lo envuelve (sale por detrás: después se vuelve a pintar el cuerpo casi entero encima) y dos que le lamen el costado
+      llamaDePie(ctx, 'fuego', px, py - H0 * 0.04, Math.max(18, W0 * 0.62), t, ide * 3, kv, 0.96); ctx.save(); ctx.globalAlpha *= 0.74; dibujar(ctx, q, px, py, esc); ctx.restore();
+      for (let i = 0; i < 2; i++) { const la = (i ? 1 : -1) * ((ide & 1) ? 1 : -1); llamaDePie(ctx, 'fuego', px + la * W0 * (0.16 + 0.05 * i), py - H0 * (i ? 0.42 : 0.12), Math.max(8, W0 * (i ? 0.2 : 0.26)), t + i * 0.4, i * 7 + ide * 2, kv, 0.95); } } }
+  else pintarEn(ctx, c.s, px + c.s.ox, py + c.s.oy, 1, nVal(esp.alfa, 0.85));
   // brasas que saltan del cuerpo
   c.s.brasa += esp.brasas * dt;
   while (c.s.brasa >= 1 && j.particulas.length < 650) {
@@ -118,6 +127,7 @@ export let pulsoArma = 1;
 const rapidos = new WeakSet<object>();
 export function armaRapida(e: object, si: boolean) { if (si) rapidos.add(e); else rapidos.delete(e); }
 export function armaArdeViva(ctx: CanvasRenderingContext2D, e: object, pal: D.NombrePaleta, h: [number, number, number, number], antes: [number, number, number, number] | null, ve: number, px: number, py: number, act: number, dt: number, cabeza = 0, alfa = 1) {
+  if (hojaFluida()) { pulsoArma = hojaArde(ctx, e, pal === 'sombra' ? 'sombra' : 'fuego', h, antes, ve, px, py, act, dt, cabeza, alfa); return; } // (23 dic 2026, render/hoja_viva.ts)
   let s = hogueras.get(e);
   // (cambió de arma o de elemento: grilla nueva con su paleta)
   if (s && (s as any).pal !== pal) s = undefined;
@@ -186,6 +196,9 @@ export function seguirSuelo(j: Juego, dt: number) {
 }
 /** Prende un charco de fuego en el piso (x, y en casillas). */
 export function prender(x: number, y: number, radio: number, frio = false, paleta?: D.NombrePaleta, dura?: number, tapa = false) {
+  // (23 dic 2026) el piso arde con llamas simuladas, cada una con su tamaño y su tiempo: las del medio más altas y las que más duran
+  if (llamasListas()) { const el = paleta ? elDePaleta(paleta) : frio ? 'animas' : 'fuego', D0 = dura ?? nVal(ESPECIALES.suelo_ardiente.dura_s, 4), n = Math.min(E.tactil ? 9 : 16, Math.max(3, Math.round(radio * radio * 2.1 + 2)));
+    for (let i = 0; i < n; i++) { const a = i * 2.39996 + x, r = radio * 0.92 * Math.sqrt((i + 0.4) / n), k = 1 - r / radio, w = 10 + 17 * k * Math.min(1, radio / 1.6) + ((i * 7) % 5), [h, w0] = hogueraDe(w, i); ponerFx(h, el, x + Math.cos(a) * r, y + Math.sin(a) * r, { t: -0.04 * i * Math.random(), d: D0 * (0.55 + 0.5 * k + 0.15 * Math.random()), esc: Math.abs(w / w0 - 1) < 0.14 ? 1 : w / w0, luz: i % 4 ? 0 : 0.8, sem: i * 53 + Math.floor(x * 7) }); } return; }
   const esp = ESPECIALES.suelo_ardiente, c = esp.celda;
   if (charcos.length >= (E.tactil ? 4 : 8)) charcos.shift();
   const rpx = Math.min(80, radio * nVal(esp.radio_px_por_casilla, 16)), rc = rpx / c;
@@ -231,6 +244,7 @@ export function ozmarenArde(ctx: CanvasRenderingContext2D, m: Ent, q: Cuadro, px
     if (furia > 0.5) { s.f.rafagas = fur.rafagas; if (golpe) D.avivar(s.f, fur.avivar, 0.4); }
     avanzar(s, dt);
     const [fx, fy] = FOCOS_OZ[i], w = s.f.w * s.celda * esc, h = s.f.h * s.celda * esc;
+    if (llamasListas()) { relojViva += dt / 8; if (llamaDePie(ctx, 'fuego', px + fx * ancho, py - fy * alto + 4 * esc, w * (furia > 0.5 ? 0.95 : 0.72), relojViva, i * 7 + 1)) return; }
     pintarEn(ctx, s, px + fx * ancho - w / 2, py - fy * alto - h + 4 * esc, esc);
   });
   // cuernos y espalda mandan en sus luces
@@ -274,6 +288,8 @@ function colaDe(pal: D.NombrePaleta, dt: number): Suelto {
 export function cometa(ctx: CanvasRenderingContext2D, p: { vx: number; vy: number; t: number; elem: string; deHeroe: boolean; efecto: string; hab?: { id: string } }, px: number, py: number, dt: number): 'solo' | 'encima' | null {
   const c = p.hab ? COMETAS[p.hab.id] : !p.deHeroe && p.elem === 'fuego' && !/flecha|virote/.test(p.efecto) ? COMETA_MONSTRUO : undefined;
   if (!c) return null;
+  // (23 dic 2026) la bola simulada en su rumbo, con la estela que se rompe sola; en lo que lleva flecha o virote, más chica y detrás de la punta
+  if (llamasListas()) { const el = elDePaleta(c.pal), kt = kCometa(p.hab?.id), nace = Math.min(1, 0.45 + p.t * 5), r = Math.max(4, c.r * kt * 1.05) * nace, l = LUZ_FX[el] ?? LUZ_FX.fuego, cy = py - 34 - ((p as any).z ?? 0) * 0; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const R0 = r * 3.1, g = ctx.createRadialGradient(px, cy, 0, px, cy, R0); g.addColorStop(0, `rgba(${l},0.3)`); g.addColorStop(0.5, `rgba(${l},0.1)`); g.addColorStop(1, `rgba(${l},0)`); ctx.fillStyle = g; ctx.fillRect(px - R0, cy - R0, R0 * 2, R0 * 2); ctx.globalCompositeOperation = 'source-over'; const si = bolaEn(ctx, el, px, cy, p.vx, p.vy, r, p.t); ctx.restore(); if (si) return c.encima ? 'encima' : 'solo'; }
   const s = colaDe(c.pal, dt), nuc = NUCLEO[c.pal] ?? NUCLEO.infierno!;
   // rumbo en pantalla (isométrica 2:1) y el centro a la altura de la mano
   const svx = p.vx - p.vy, svy = (p.vx + p.vy) / 2, ang = Math.atan2(svy, svx), cy = py - 34;
@@ -300,7 +316,9 @@ export function cometa(ctx: CanvasRenderingContext2D, p: { vx: number; vy: numbe
  * Una llama viva de pie (la misma simulación compartida de los cometas, por paleta) con el pie en (x, y): para los
  * braseros de luz de los umbrales y cualquier fuego suelto que no sea un objeto del mapa.
  */
+let relojViva = 0;
 export function llamaViva(ctx: CanvasRenderingContext2D, pal: D.NombrePaleta, x: number, y: number, w: number, h: number, dt: number, alfa = 1) {
+  if (llamasListas()) { relojViva += dt; if (llamaDePie(ctx, elDePaleta(pal), x, y, Math.max(8, Math.min(w, h * 0.55)), relojViva, Math.floor(x * 0.37 + y * 0.11) & 63, 1, alfa)) return; }
   const s = colaDe(pal, dt);
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alfa;
   ctx.drawImage(s.llama.cv, x - w / 2, y - h, w, h);
@@ -316,6 +334,8 @@ const BW = 46, BH = 58, BCY = 42;
 const bolas = new WeakMap<object, { s: Suelto; apagada: boolean; ultimo: number }>();
 let bolasVivas = 0, cuadroBolas = -1;
 export function bolaFuego(ctx: CanvasRenderingContext2D, clave: object, seg: number, px: number, py: number, esc: number, dt: number, tapa = false): number {
+  // (23 dic 2026) el estallido simulado: la coliflor de fuego que hincha, sube, se enfría a rojo y se deshace en humo
+  if (llamasListas()) { const w = 46 * esc, [n, z] = w > 68 ? ['estallido_x', 86] : w > 40 ? ['estallido_g1', 48] : w > 23 ? ['estallido_m1', 28] : ['estallido_c1', 15], e = w / (z as number); if (pintaFx(ctx, n as string, 'fuego', seg * 24, px, py + 2, { esc: Math.abs(e - 1) < 0.14 ? 1 : e })) return Math.max(0, 1 - seg / 0.9); }
   if (cuadroBolas !== cuadro) { cuadroBolas = cuadro; bolasVivas = 0; }
   let b = bolas.get(clave);
   if (!b) {
@@ -349,6 +369,8 @@ export function apagarSuelos() { charcos.length = 0; areasFuego.clear(); anillos
 interface AnilloF { atras: Suelto; frente: Suelto; x: number; y: number; ox: number; oy: number; t: number; dura: number; apagado: boolean; radio: number }
 const anillosF: AnilloF[] = [];
 export function anilloFuego(x: number, y: number, radio: number, dura: number, paleta: D.NombrePaleta = 'infierno', altoPx = 16) {
+  // (23 dic 2026) el cerco de llamas simuladas, cada una con su pie en el piso y su sitio en el orden
+  if (llamasListas()) { const el = elDePaleta(paleta), n = Math.min(E.tactil ? 14 : 26, Math.max(6, Math.round(radio * 8.5))); for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832 + x, w = altoPx * (0.62 + 0.3 * ((i * 5) % 3) / 2), [h, w0] = hogueraDe(w, i); ponerFx(h, el, x + Math.cos(a) * radio, y + Math.sin(a) * radio, { t: -0.012 * i, d: dura + 0.4 * Math.random(), esc: Math.abs(w / w0 - 1) < 0.16 ? 1 : w / w0, luz: i % 5 ? 0 : 0.7, sem: i * 29 }); } return; }
   if (anillosF.length >= (E.tactil ? 2 : 4)) anillosF.shift();
   const c = 2, rx = radio * 22.6, ry = radio * 11.3, hL = Math.ceil(altoPx / c), w = Math.ceil((2 * rx) / c) + 8, h = Math.ceil((2 * ry) / c) + hL + 8;
   const cx = w / 2, cy = h - 4 - ry / c, sem = Math.floor(x * 31 + y * 17);

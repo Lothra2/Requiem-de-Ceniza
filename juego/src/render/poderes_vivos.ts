@@ -20,6 +20,11 @@ import { HABILIDADES } from '../datos/clases';
 import { ponerMancha } from '../juego/mundo';
 import { nochePfx, efectoPfx } from './pfx';
 import { estiloTajo, estiloTajoDe, tajosVivos } from './tajos';
+import { pfxNuevo } from './pfx_nuevos';
+import { rayoVivo } from './rayos';
+import { burbujaPx } from './burbujas';
+import { coronaEn, hayCorona } from './corona';
+import { bolaDeFuego, columnaEn, llamasListas, nubeEn, ondaEn, polvoEn, vorticeEn, type ElFx } from './llamas'; // (23 dic 2026: el fuego, el humo y el polvo simulados; `__poderesDisco` lo de antes)
 import { tapasDe, siluetasTramo, reloj, costo, quedaTapado, gastarTapado } from './bajo_lo_alto';
 import { seguirTemplario, golpeTemplario, efectoTemplario, ocultoTemplario } from './templario';
 import { seguirArcanista, golpeArcanista, efectoArcanista, ocultoArcanista, proyArcanista } from './arcanista';
@@ -29,6 +34,8 @@ import { seguirMonje, golpeMonje, efectoMonje, ocultoMonje } from './monje';
 import { seguirDruida, golpeDruida, efectoDruida, ocultoDruida } from './druida';
 import { seguirAlquimista, golpeAlquimista, efectoAlquimista, ocultoAlquimista } from './alquimista';
 import { seguir3b, fuera3b } from './poderes3b';
+import { hayChorro, chorroVivo } from './chorro';
+import { hayBestias } from './bestias_luz';
 import { seguirEscalones } from './escalones'; // (23 dic: los poderes que se ven crecer con su nivel, `__sinEscalones`)
 import { seguir7, vivo7 } from './poderes7';
 import { seguirNigromante, golpeNigromante, efectoNigromante, ocultoNigromante } from './nigromante';
@@ -121,6 +128,7 @@ function arco(ctx: CanvasRenderingContext2D, e: any, aP: (x: number, y: number) 
   const dur = e.dur ?? 0.45, u = e.t / dur; if (u >= 1) return;
   const [ax, ay] = aP(e.x, e.y), [bx, by] = aP(e.x2, e.y2);
   const a: P = [ax, ay - (e.za ?? 34)], b: P = [bx, by - (e.zb ?? 34)];
+  if (!(window as any).__rayoViejo) { rayoVivo(ctx, e, a, b, haloRayo(), capa, nochePfx()); return; } // (23 dic 2026, render/rayos.ts)
   const nace = e.t < 0.07, tic = Math.floor(e.t * 24), r = azar((e.sem ?? 7) * 977 + tic * 131);
   // se apaga a tirones: algunos golpes de reloj el arco queda casi en nada, como un rayo que vuelve a pegar
   let k = (1 - u) ** 0.7; if (!nace && r() < 0.2) k *= 0.35;
@@ -193,8 +201,8 @@ export function seguirPoderes(j: Juego) {
     if (!c.det && e.t >= COMBUSTION_T0) {
       c.det = true;
       // el golpe: fogonazo, dos ondas, el resplandor de pantalla (lo baja `acc.destellos`) y chispas que saltan
-      estallido(e.x, e.y, 18, [255, 140, 50], 1.5 * Math.min(1.4, esc));
-      anilloPiso(e.x, e.y, { d: 0.5, r0: 0.3, r1: 2.9 * esc, c: [255, 190, 90], g: 3.5, a: 0.9 });
+      estallido(e.x, e.y, 18, [255, 140, 50], (sim() ? 0.8 : 1.5) * Math.min(1.4, esc));
+      if (sim()) { ondaEn(e.x, e.y, 3 * esc, 'fuego', 0.8); polvoEn(e.x, e.y, 3.3 * esc, null, 0.7, -0.05); } else anilloPiso(e.x, e.y, { d: 0.5, r0: 0.3, r1: 2.9 * esc, c: [255, 190, 90], g: 3.5, a: 0.9 });
       // brasas: suben, se abren y caen despacio
       const nb = Math.round((E.tactil ? 18 : 34) * esc);
       chispasLibres(nb, () => { const an = R() * 6.283, v = 1 + R() * 4.5; return { x: e.x, y: e.y, z: 14 + R() * 26, vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: 60 + R() * 170, t: 0, d: 0.7 + R() * 0.9, c: R() < 0.35 ? [255, 230, 150] : R() < 0.6 ? [255, 140, 40] : [230, 70, 20], s: R() < 0.3 ? 3 : 2, reb: 0, g: 120 }; });
@@ -258,6 +266,8 @@ function disco(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number,
   }
   ctx.fill();
 }
+/** ¿Van las hojas simuladas? (render/llamas.ts) */
+const sim = () => !(window as any).__poderesDisco && llamasListas();
 /** Dibuja la Combustión (lo de pie: el calor que acude, el fogonazo y la bola). Se llama desde el orden del mundo. */
 export function dibujarCombustion(ctx: CanvasRenderingContext2D, e: Efecto, px: number, py: number) {
   const c = estadoComb(e), dt = Math.max(0, Math.min(0.05, e.t - c.tAnt)), esc = e.escala ?? 1; c.tAnt = e.t;
@@ -288,7 +298,7 @@ export function dibujarCombustion(ctx: CanvasRenderingContext2D, e: Efecto, px: 
     calima(ctx, px, cy - 24 * esc, Rp * 1.5, 100 * esc, 2 * Math.max(0, 1 - s / 1.5), e.t);
     // el humo: bocanadas oscuras que suben y se abren (debajo de la bola y de la llama)
     ctx.globalCompositeOperation = 'source-over';
-    if (s > 0.12 && s < 1.9) { const r = azar(c.sem + 5);
+    if (s > 0.12 && s < 1.9 && !sim()) { const r = azar(c.sem + 5);
       for (let i = 0; i < 7; i++) { const an = r() * 6.283, v = (s - 0.12) / 1.78, sube = v * (50 + r() * 40) * esc, rr = (6 + r() * 8 + v * 16) * esc;
         ctx.globalAlpha = Math.min(1, (s - 0.12) * 5) * (1 - v) * 0.55; ctx.fillStyle = i % 2 ? '#2a211c' : '#3a2e26';
         disco(ctx, px + Math.cos(an) * Rb * 0.5 * (0.4 + v), cy - 8 * esc - sube + Math.sin(an) * 6, rr, 0.8, 0.3, sem + i * 7, e.t * 0.3); }
@@ -298,7 +308,7 @@ export function dibujarCombustion(ctx: CanvasRenderingContext2D, e: Efecto, px: 
     // (la de la arcanista, segunda pasada: con su alfa, sin sumarse; sumada sobre el blanco lo lavaba, render/arcanista.ts)
     bolaFuego(ctx, e, s, px, py, esc, dt, !!(window as any).__electroSuave);
     // la bola de pixel del estallido: cuatro capas que crecen de golpe y se enfrían de adentro hacia afuera
-    if (s < 0.55) {
+    if (s < 0.55 && !sim()) {
       const crece = 1 - (1 - Math.min(1, s / 0.09)) ** 3, enfria = Math.max(0, (s - 0.06) / 0.49), r0 = Rb * (0.35 + 0.65 * crece) * (1 + enfria * 0.25), yb = cy - enfria * 22 * esc;
       ctx.globalCompositeOperation = 'source-over';
       const capas: [string, number, number][] = [['#7a1608', 1, 0.75], ['#e0400c', 0.86, 0.95], ['#ff9a22', 0.66, 0.35], ['#ffe27a', 0.46, 0.2], ['#fffbe8', 0.28, 0.05]];
@@ -318,7 +328,7 @@ export function dibujarCombustion(ctx: CanvasRenderingContext2D, e: Efecto, px: 
     if (s < 0.16) {
       const v = s / 0.16, rr = (24 + v * 40) * esc;
       ctx.globalAlpha = (1 - v) ** 1.2 * 0.9 * (0.35 + 0.65 * nochePfx()); ctx.drawImage(haloFuego(), px - rr * 2, cy - rr * 2, rr * 4, rr * 4);
-      const ra = Math.round((18 + v * 70) * esc); ctx.globalAlpha = (1 - v) * 0.85; ctx.fillStyle = '#ffd890'; ctx.beginPath();
+      const ra = Math.round((18 + v * 70) * esc); ctx.globalAlpha = (1 - v) * (sim() ? 0 : 0.85); ctx.fillStyle = '#ffd890'; ctx.beginPath();
       for (let i = 0; i < 64; i++) { const an = (i / 64) * 6.283; ctx.rect(Math.round(px + Math.cos(an) * ra), Math.round(cy + Math.sin(an) * ra * 0.6), 2, 2); }
       ctx.fill(); ctx.globalAlpha = 1;
     }
@@ -423,7 +433,8 @@ function estrella(x: number, y: number, alto: number, c: string, r = 6, d = 0.18
 /** El reventón de pixel de un proyectil al pegar: capas del elemento que crecen de golpe y se enfrían de adentro afuera. */
 const PAL_PUF: Record<string, string[]> = { fuego: ['#7a1608', '#e0400c', '#ff9a22', '#ffe27a', '#fffbe8'], frio: ['#2a4a7a', '#4a8ac8', '#9ad4ff', '#e0f6ff', '#ffffff'], veneno: ['#1e3a0c', '#3a7a18', '#7ac838', '#c8ff70', '#f0ffd0'],
   luz: ['#7a5a10', '#c89a28', '#ffd860', '#fff4c0', '#ffffff'], sombra: ['#14081e', '#3a1466', '#7a3ac8', '#c08aff', '#f0e0ff'], rayo: ['#1a2a7a', '#3a5ad8', '#8ab0ff', '#d8e4ff', '#ffffff'], rayo_hondo: ['#10164a', '#22309a', '#3a5ad8', '#7a9aff', '#b4c6ff'], sangre: ['#3a0404', '#7a0808', '#c01414', '#ff5a40', '#ffd0c0'] };
-function puf(x: number, y: number, alto: number, el: string, esc = 1) { if (PAL_PUF[el]) mk({ k: 'puf', x, y, d: 0.32, alto, pal: el, esc }); }
+const EL_PUF: Record<string, ElFx> = { fuego: 'fuego', frio: 'frio', veneno: 'veneno', luz: 'luz', sombra: 'sombra', rayo: 'rayo', rayo_hondo: 'gas', sangre: 'sangre' };
+function puf(x: number, y: number, alto: number, el: string, esc = 1) { if (el === 'sangre' && hayCorona()) { coronaEn(x, y, 0.5 * esc, 'sangre', { alto: 9 + 7 * esc, d: 0.28, z: alto * 0.8, fino: true, gotas: 12 }); return; } if (EL_PUF[el] && !(window as any).__poderesDisco && bolaDeFuego(x, y, 15.5 * esc, EL_PUF[el], { z: alto })) return; if (PAL_PUF[el]) mk({ k: 'puf', x, y, d: 0.32, alto, pal: el, esc }); }
 // ------------------------------------------------------------------ qué suelta cada golpe
 const FLECHA = /flecha|virote|andanada|racimo|lluvia|torreta|jabalina/;
 const MELEE = new Set(['golpe', 'carga', 'salto', 'torbellino']);
@@ -447,13 +458,13 @@ function materiaGolpe(ev: any, k: number) {
   if (melee && (et?.forma === 'puno' || et?.forma === 'escudo')) { choque(ev, et, fuerte, z); if (et.forma === 'escudo') { estrella(ev.x, ev.y, z + 4, '#ffffff', 13, 0.2); astillas(ev.x, ev.y, z, 6, ['#c8ccd8', '#ffffff'], '#363a46', 4, 2, ev.ux, ev.uy, true); j0Sacude(0.25); } return; }
   // la Mordida: dos hileras de colmillos que se cierran sobre el blanco, carne arrancada y la vida que vuelve al lobo
   if (melee && et?.forma === 'mordida') {
-    mk({ k: 'fauces', x: ev.x, y: ev.y, d: 0.42, c: et.medio, c2: et.filo, pal: et.cuerpo, esc: fuerte ? 1.3 : 1.1, ang: Math.atan2(sy, sx), alto: z });
+    if (!hayBestias()) mk({ k: 'fauces', x: ev.x, y: ev.y, d: 0.42, c: et.medio, c2: et.filo, pal: et.cuerpo, esc: fuerte ? 1.3 : 1.1, ang: Math.atan2(sy, sx), alto: z });
     sangre(ev.x, ev.y, z, ev.ux, ev.uy, 22 * f, fuerte ? 5 : 3, 1.2, ev.hueso); puf(ev.x, ev.y, z, 'sangre', fuerte ? 1.2 : 0.9);
     if (!ev.hueso) ponerMancha(jRef!, { x: ev.x + ev.ux * 0.5, y: ev.y + ev.uy * 0.5, r: 0.55, color: '#6a0a0a', t: 0, tipo: 'sangre', forma: 'salpicadura', ang: Math.atan2(ev.uy, ev.ux), sem: Math.floor(R() * 8), pal: 'rojo' });
     if (ev.hab !== 'ataque') for (let i = 0, n = Math.round(10 * KT()); i < n; i++) pz({ k: 'bebe', x: ev.x, y: ev.y, z, x0: ev.x + rnd(-0.25, 0.25), y0: ev.y + rnd(-0.25, 0.25), z0: z + rnd(-6, 6), d: rnd(0.4, 0.65), t: 0.1 + i * 0.025, c: elige(['#e01818', '#ff4a3a', '#a00808']), s: 2, g: 0 });
     j0Sacude(0.18); return;
   }
-  if (melee && tipo !== 'torbellino') mk({ k: 'tajo', x: ev.x, y: ev.y, d: et ? Math.max(0.3, et.dur + 0.08) : 0.3, c: et ? et.medio : el === 'sangre' ? '#e01820' : el === 'luz' ? '#ffe070' : col, c2: et ? et.filo : el === 'fisico' ? '#f4f0e8' : '#fff4e0', pal: et?.cuerpo, esc: (fuerte ? 1.35 : 1) * (tipo === 'carga' ? 1.25 : 1) * (ev.parte !== undefined ? 1.1 : 1) * (et ? 0.75 + et.k * 0.45 + et.ancho * 0.012 : 1), ang: Math.atan2(sy, sx) + (ev.parte !== undefined ? (ev.parte % 2 ? -1 : 1) : R() < 0.5 ? -1 : 1) * rnd(0.35, 0.8), alto: z - (ev.parte ?? 1) * 4 + 4, r: ev.parte !== undefined ? (ev.parte % 2 ? -1 : 1) : R() < 0.5 ? 1 : -1, lean: et?.forma === 'garra' ? 3 : et?.extra === 'rasgar' ? 3 : 1 });
+  if (melee && tipo !== 'torbellino' && !(et?.forma === 'garra' && hayBestias())) mk({ k: 'tajo', x: ev.x, y: ev.y, d: et ? Math.max(0.3, et.dur + 0.08) : 0.3, c: et ? et.medio : el === 'sangre' ? '#e01820' : el === 'luz' ? '#ffe070' : col, c2: et ? et.filo : el === 'fisico' ? '#f4f0e8' : '#fff4e0', pal: et?.cuerpo, esc: (fuerte ? 1.35 : 1) * (tipo === 'carga' ? 1.25 : 1) * (ev.parte !== undefined ? 1.1 : 1) * (et ? 0.75 + et.k * 0.45 + et.ancho * 0.012 : 1), ang: Math.atan2(sy, sx) + (ev.parte !== undefined ? (ev.parte % 2 ? -1 : 1) : R() < 0.5 ? -1 : 1) * rnd(0.35, 0.8), alto: z - (ev.parte ?? 1) * 4 + 4, r: ev.parte !== undefined ? (ev.parte % 2 ? -1 : 1) : R() < 0.5 ? 1 : -1, lean: et?.forma === 'garra' ? 3 : et?.extra === 'rasgar' ? 3 : 1 });
   // las chispas del contacto, del color del golpe, abiertas hacia donde iba el golpe
   if (et && melee) { const c = hexRgb(et.filo), c2 = hexRgb(et.medio); chispasLibres(Math.round((fuerte ? 12 : 6) * KT() * k), () => { const an = Math.atan2(ev.uy, ev.ux) + (R() - 0.5) * 1.7, v = rnd(2.5, 6); return { x: ev.x, y: ev.y, z: z + rnd(-6, 6), vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: rnd(30, 150), t: 0, d: rnd(0.18, 0.4), c: R() < 0.4 ? c : c2, s: 2, reb: 1 }; }); if (fuerte) estrella(ev.x, ev.y, z, et.filo, 11, 0.2); }
   // los picotazos de los cuervos y los halcones: plumas que caen meciéndose y un hilo de sangre
@@ -522,7 +533,7 @@ function materiaEfecto(j: Juego, e: Efecto & { hab?: string }) {
     if (hb.tipo === 'carga') { estrella(e.x, e.y, 30, sg ? '#ffb0a0' : '#fff6d8', 12, 0.22); (j as any).patada = { dx: 0, dy: 1, k: 6, t: performance.now() }; /* el golpe seco de la llegada (lo baja acc.temblor) */ }
     polvo(e.x, e.y, hb.tipo === 'carga' ? 11 : 7, sg ? '#5a1010' : '#8a7a62', 6, 16, 2.8);
     astillas(e.x, e.y, 4, 10, ['#6a5a48', '#8a7a62', '#4a3e30'], '#2a2018', 4.5, 3);
-    anilloPiso(e.x, e.y, { d: 0.45, r0: 0.3, r1: 2.6, c: sg ? [220, 30, 30] : [230, 210, 170], g: 3, a: 0.7 });
+    if (sim()) { polvoEn(e.x, e.y, hb.tipo === 'carga' ? 3 : 2.4, null, 0.95); if (sg) ondaEn(e.x, e.y, 2.4, 'sangre', 0.5); } else anilloPiso(e.x, e.y, { d: 0.45, r0: 0.3, r1: 2.6, c: sg ? [220, 30, 30] : [230, 210, 170], g: 3, a: 0.7 });
     if (sg) { sangre(e.x, e.y, 18, 0, 0, 0, 0); for (let i = 0; i < 14 * KT(); i++) { const an = R() * 6.283, v = rnd(1.5, 4.5); pz({ k: 'gota', x: e.x, y: e.y, z: 14, vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: rnd(90, 220), d: 1.8, c: elige(['#9a0a0a', '#c01414', '#e02a20']), s: 2, g: 420, mancha: 'sangre' }); } ponerMancha(j, { x: e.x, y: e.y, r: 1.1, color: '#5a0808', t: 0, tipo: 'sangre', forma: 'charco', rmax: 1.4, sem: Math.floor(R() * 8), pal: 'rojo' }); }
     j.sacudida = Math.max(j.sacudida, 0.4); return;
   }
@@ -540,7 +551,7 @@ function materiaEfecto(j: Juego, e: Efecto & { hab?: string }) {
   // espinas y raíces del druida
   if (e.id === 'estallido_enredaderas' && !hb.definitiva) { puas(e.x, e.y, 9, Math.min(3, (hb.radio ?? 2.5) * 0.8), 'espina', 18, 1.2); hojas(e.x, e.y, 8); return; }
   // remolinos de viento del monje y del druida
-  if (/tornado|nova_viento/.test(e.id) && enHeroe && hb.tipo !== 'proyectil' && !hb.definitiva) { mk({ k: 'remolino', x: e.x, y: e.y, d: 0.8, c: '#d8f0ff', r: hb.radio ?? 3 }); return; }
+  if (/tornado|nova_viento/.test(e.id) && enHeroe && hb.tipo !== 'proyectil' && !hb.definitiva) { if (sim() && vorticeEn(e.x, e.y, Math.min(3.4, (hb.radio ?? 3) * 0.8), 0.9, hb.elem === 'frio' ? 'frio' : 'nieve', { sigue: h, alfa: 0.75 })) return; mk({ k: 'remolino', x: e.x, y: e.y, d: 0.8, c: '#d8f0ff', r: hb.radio ?? 3 }); return; }
 }
 /** Un muerto que revienta (Estallido fúnebre, Cosecha del osario, Lamento), el que se come el Festín de tumba o el siervo
  * que se ofrenda. Hueso y carne en todas direcciones, costillas que giran, el charco, un aro de púas y, en la Cosecha, las
@@ -582,6 +593,8 @@ function cadaver(j: Juego, x: number, y: number, id: string) {
 }
 /** El horneado que la materia reemplaza: la salpicadura de sangre horneada salía borrosa y agrandada encima del tajo. */
 export function sinHorneado(e: Efecto): boolean {
+  if (ocultoDruida(e) || ocultoAlquimista(e) || ocultoNigromante(e) || ocultoBerserker(e) || ocultoCazadora(e) || ocultoMonje(e) || ocultoTemplario(e) || ocultoArcanista(e)) { if (conMateria() || ocultoDruida(e) || ocultoAlquimista(e)) return true; } // (lo que la clase ya cuenta a su modo no lo repone la biblioteca)
+  if (pfxNuevo(e)) return true; // (23 dic 2026) la biblioteca vieja, rehecha: render/pfx_nuevos.ts
   // (quinta pasada) el remolino horneado del cambio de forma: el druida se vuelve la bestia de verdad (render/formas.ts) y
   // el cambio lo cuentan su silueta y el estallido de presencias.ts
   if (formasVivas() && (e.id === 'transformacion_bestia' || (e.id === 'pfx:fx_torbellino_hojas' && /^forma_/.test((e as any).hab ?? '')))) return true;
@@ -618,7 +631,7 @@ function ola(x: number, y: number, radio: number, d: number, retraso = 0) { mk({
  * frente pegados al piso y polvo levantado. Todo en el piso y en azul profundo: lo blanco es solo el alma de cada rayo. */
 function ondaRayo(j: Juego, x: number, y: number, radio: number) {
   const d = 0.26 + radio * 0.03;
-  anilloPiso(x, y, { d, r0: 0.5, r1: radio, c: [46, 70, 210], g: 4, a: 0.55 });
+  if (sim()) { polvoEn(x, y, radio * 1.05, null, 0.8); ondaEn(x, y, radio, 'rayo', 0.6, 0, 0.85); } else anilloPiso(x, y, { d, r0: 0.5, r1: radio, c: [46, 70, 210], g: 4, a: 0.55 });
   anilloPiso(x, y, { d: d * 0.9, r0: 0.4, r1: radio * 0.94, c: [120, 150, 255], g: 1.5, a: 0.32 });
   const n = Math.round((4 + radio) * KT());
   for (let i = 0; i < n; i++) {
@@ -629,10 +642,25 @@ function ondaRayo(j: Juego, x: number, y: number, radio: number) {
   polvo(x, y, 6, '#6a6458', 5, 10, radio * 1.1);
 }
 
+/** Lo simulado de cada definitiva: la onda que corre por el piso, las columnas que salen y el humo, del color de lo suyo. */
+function fluidoDefinitiva(id: string, elem: string, x: number, y: number, r: number) {
+  const corro = (n: number, d: number, el: ElFx, grande: boolean, gap = 0.05) => { const a0 = R() * 6.283; for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.283, q = d * rnd(0.85, 1.15); columnaEn(x + Math.cos(a) * q, y + Math.sin(a) * q, grande && !(i % 2), el, -0.08 - i * gap); } };
+  if (id === 'rio_carmesi' || elem === 'sangre') { ondaEn(x, y, r, 'sangre', 0.7); corro(E.tactil ? 4 : 7, r * 0.6, 'sangre', true); return; }
+  if (elem === 'luz') { ondaEn(x, y, r, 'luz', 0.9); ondaEn(x, y, r * 0.55, 'luz', 0, -0.14); corro(E.tactil ? 4 : 6, r * 0.62, 'luz', false, 0.06); return; }
+  if (elem === 'sombra' || id === 'lamento_osario' || id === 'legion_ceniza' || id === 'condena_osario') { ondaEn(x, y, r, 'sombra', 0.7); nubeEn(x, y, r * 0.7, 2.4, 'sombra', 0.6, -0.15); corro(E.tactil ? 3 : 5, r * 0.55, 'sombra', false); return; }
+  if (elem === 'veneno') { bolaDeFuego(x, y, 44, 'veneno'); ondaEn(x, y, r, 'veneno', 0.7); nubeEn(x, y, r * 0.8, 3, 'veneno', 0.8, -0.25); return; }
+  if (id === 'ojo_tifon') { vorticeEn(x, y, 3.4, 2.4, 'frio', { alfa: 0.85 }); ondaEn(x, y, r, 'frio', 0.6); return; }
+  if (elem === 'frio') { ondaEn(x, y, r, 'frio', 0.8); nubeEn(x, y, r * 0.7, 2.4, 'frio', 0.5, -0.1); return; }
+  if (elem === 'rayo') { polvoEn(x, y, Math.min(3.6, r), null, 0.85); ondaEn(x, y, r * 0.8, 'rayo', 0.6, -0.04); return; }
+  if (elem === 'fuego') { polvoEn(x, y, 3.6, null, 0.8, -0.05); corro(E.tactil ? 3 : 6, r * 0.6, 'fuego', true); return; }
+  if (id === 'despertar_bosque') { polvoEn(x, y, 3.4, 'hoja', 0.9); return; }
+  polvoEn(x, y, 3.4, null, 1); polvoEn(x, y, 2, null, 0.9, -0.1); if (id === 'ira_jarl') ondaEn(x, y, Math.min(4.6, r), 'fuego', 0.8, -0.06);
+}
 /** El golpe propio de cada definitiva, por elemento. */
 function definitiva(j: Juego, hb: Hab, x: number, y: number) {
   const id = hb.id, r = Math.min(6, hb.radio ?? 4);
   j.sacudida = Math.max(j.sacudida, 0.55);
+  if (sim()) fluidoDefinitiva(id, hb.elem, x, y, r);
   if (id === 'rio_carmesi') {
     ola(x, y, r * 0.75, 0.55); ola(x, y, r, 0.7, 0.14);
     for (let i = 0; i < 8; i++) { const an = (i / 8) * 6.283 + R() * 0.3, d = rnd(1.4, r * 0.8); mk({ k: 'fuente', x: x + Math.cos(an) * d, y: y + Math.sin(an) * d, d: 0.55, t: -i * 0.04, c: '#c01414' }); }
@@ -809,7 +837,7 @@ function dibPieza(ctx: CanvasRenderingContext2D, q: Pz, aP: (x: number, y: numbe
     case 'polvo': { const u = q.t / q.d, r = q.s * (0.6 + u * 1.4); ctx.globalAlpha = (1 - u) * 0.42; ctx.fillStyle = q.c; disco(ctx, x, y, r, 0.75, 0.3, q.ang * 7 + q.s, q.t * 0.4); break; }
     case 'bebe': { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = q.c; ctx.fillRect(x, y, 2, 2); ctx.globalAlpha = fin * 0.5; ctx.fillRect(x - 1, y + 1, 1, 1); ctx.fillRect(x + 2, y - 1, 1, 1); break; }
     case 'hoja': { const sw = Math.round(Math.sin(q.t * q.va) * 2); ctx.fillStyle = q.c; ctx.fillRect(x + sw, y, Math.cos(q.t * q.va) > 0 ? 2 : 1, 1); ctx.fillRect(x + sw + 1, y + 1, 1, 1); break; }
-    case 'burbuja': { const u = q.t / q.d; ctx.fillStyle = q.c; if (u > 0.85) { ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + q.s, y, 1, 1); ctx.fillRect(x + 1, y - 1, 1, 1); } else { ctx.fillRect(x, y, q.s, 1); ctx.fillRect(x, y + q.s - 1, q.s, 1); ctx.fillRect(x, y, 1, q.s); ctx.fillRect(x + q.s - 1, y, 1, q.s); ctx.fillStyle = '#eaffc8'; ctx.fillRect(x, y, 1, 1); } break; }
+    case 'burbuja': { const u = q.t / q.d; burbujaPx(ctx, x, y, u > 0.85 ? 0 : q.s > 2 ? 2 : 1, q.c, '#eaffc8', '#1c3a0c'); break; } // (redonda: a cuadritos de tres puntos se leía como un error)
   }
   ctx.restore();
 }
@@ -862,6 +890,8 @@ function dibMarca(ctx: CanvasRenderingContext2D, m: Mk, aP: (x: number, y: numbe
       const cab = Math.min(1, (m.t / 0.3) ** 0.8), cola = Math.max(0, (m.t - 0.42) / (m.d - 0.42)) ** 1.2; if (cab <= cola) break;
       const curva = (s: number): P => { const v = 1 - s; return [v * v * ax + 2 * v * s * cx + s * s * bx, v * v * ay + 2 * v * s * cy + s * s * by]; };
       const N = Math.max(14, Math.round(Math.hypot(bx - ax, by - ay) / 1.5)), viejo = (window as any).__festinViejo; if (viejo) break;
+      if (hayChorro()) { // (23 dic 2026: líquido con su relieve y el alma verde que se le enrosca, render/chorro.ts)
+        chorroVivo(ctx, curva, cola, cab, m.t, 4.6, 'sangre', m.sem % 17); const lado = (s: number): P => { const [x, y] = curva(s); return [x + Math.cos(s * 12 - m.t * 15) * 3, y + Math.sin(s * 12 - m.t * 15) * (6 + 5 * (1 - s))]; }; chorroVivo(ctx, lado, cola + (cab - cola) * 0.12, cab, m.t * 1.3, 1.7, 'alma', 5, 5); break; }
       const ancho = (s: number) => 2 + 2.6 * (1 - s) * (0.7 + 0.3 * Math.sin(m.t * 30 + s * 9));
       for (const [col, extra, alfa, comp] of [['#1a0204', 1.2, 0.85, 'source-over'], ['#7a0606', 0, 1, 'source-over'], ['#c41414', -0.9, 1, 'source-over']] as [string, number, number, string][]) {
         ctx.globalCompositeOperation = comp as GlobalCompositeOperation; ctx.globalAlpha = alfa; ctx.fillStyle = col; ctx.beginPath();

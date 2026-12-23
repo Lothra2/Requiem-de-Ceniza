@@ -18,6 +18,7 @@
 import { escalaEntera } from './mapitas';
 import type { Cuadro } from '../motor/assets';
 import { armaArdeViva } from './fuego_especial';
+import { arcoVivo } from './hoja_viva';
 
 export type ElemArma = 'fuego' | 'frio' | 'rayo' | 'veneno' | 'sombra' | 'luz' | 'sangre' | 'acero';
 /** Rampa de cada elemento: hondo, oscuro, medio, claro y lo más caliente. */
@@ -158,6 +159,7 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
   const prev = st.prev && t - st.ult < 0.12 ? st.prev : ahora;
   st.prev = ahora; st.ult = t;
   const barrido = Math.hypot(ahora[2] - prev[2], ahora[3] - prev[3]);
+  if (conLuz && (e as any).x !== undefined) arcoVivo(e, el, ahora, prev, (e as any).x, (e as any).y, px - ox, py - oy, pega && !lanza, d); // (el arco del golpe queda encendido, render/hoja_viva.ts; solo el héroe en el mundo)
   const piso = py - oy;
   /** Nace una partícula en el punto u de la hoja (o en lo barrido, con `b` de 0 a 1 entre el cuadro anterior y este). */
   const nace = (kc: Clase, u: number, vx: number, vy: number, dur: number, tam = 1, b = 1, el2 = el) => {

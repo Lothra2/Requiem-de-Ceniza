@@ -2,13 +2,24 @@
 // el aullido de la manada, la llamada del cultista, el hilo y la sombra de la araña que cae del techo y la bruma de la aparecida que
 // atraviesa. Todo a puntos enteros y en el orden del mundo (cada cosa con su profundidad), como reglas_mundo.ts.
 import type { Juego, Monstruo } from '../juego/mundo';
+import { brazosQueAgarran, hayManos } from './manos_b';
+import { llamaDePie } from './llamas';
 
 type AP = (x: number, y: number) => [number, number];
 interface Item { prof: number; draw: () => void }
 const G = globalThis as any;
 
+const h1 = (n: number) => { let k = Math.imul(n ^ 0x5bd1e995, 1540483477); k ^= k >>> 13; k = Math.imul(k, 1540483477); return ((k ^ (k >>> 15)) >>> 0) / 4294967296; };
+/** (23 dic 2026) En el B, el aro es una línea que engorda y se afina, con hebras cortadas, y no una fila de cuadros parejos. `__aroPlano` lo apaga. */
+function aroFino(c: CanvasRenderingContext2D, px: number, py: number, r: number, color: string, a: number, corte: number, giro: number, g: number, ky = 0.5, a0 = 0, a1 = Math.PI * 2) {
+  c.save(); c.globalAlpha = Math.max(0, Math.min(1, a)); c.fillStyle = color; const n = Math.max(20, Math.round(r * Math.abs(a1 - a0) * 0.8)), fr = Math.max(7, r * 0.55), ab = a1 - a0 < 6.2; c.beginPath();
+  for (let i = 0; i <= n; i++) { const u = i / n; if (corte && (u * corte) % 1 < 0.35) continue; const an = a0 + (a1 - a0) * u + giro, q0 = (an / 6.2832) * fr + 60, k = Math.floor(q0), f = q0 - k, q = h1(k) * (1 - f) + h1(k + 1) * f, pu = ab ? Math.sin(u * Math.PI) ** 0.6 : 1, w = Math.round(g * (0.35 + 0.9 * q) * pu); if (w < 1) continue; const hor = Math.abs(Math.sin(an)) > Math.abs(Math.cos(an)) * ky; c.rect(Math.round(px + Math.cos(an) * r - (hor ? 1 : w / 2)), Math.round(py + Math.sin(an) * r * ky - (hor ? w / 2 : 1)), hor ? 2 : w, hor ? w : 2); }
+  c.fill(); c.restore();
+}
+const enB = () => G.__modoAnim === 'b' && !G.__aroPlano;
 /** Un aro de pixel en el piso (achatado), con huecos si `corte`. */
 export function aroPiso(c: CanvasRenderingContext2D, px: number, py: number, r: number, color: string, a: number, corte = 0, giro = 0, g = 1) {
+  if (enB()) { aroFino(c, px, py, r, color, a, corte, giro, g); return; }
   c.save(); c.globalAlpha = Math.max(0, Math.min(1, a)); c.fillStyle = color;
   const n = Math.max(24, Math.round(r * 6.4));
   for (let i = 0; i < n; i++) { const u = i / n; if (corte && (u * corte) % 1 < 0.35) continue; const an = u * Math.PI * 2 + giro; c.fillRect(Math.round(px + Math.cos(an) * r), Math.round(py + Math.sin(an) * r * 0.5), g, g); }
@@ -24,6 +35,7 @@ export function arcoMarcado(c: CanvasRenderingContext2D, px: number, py: number,
 }
 /** Un arco de pixel parado (la onda del sonido): de `a0` a `a1` radianes, achatado en y por `ky`. */
 function arco(c: CanvasRenderingContext2D, px: number, py: number, r: number, a0: number, a1: number, color: string, a: number, ky = 1, g = 1) {
+  if (enB()) { aroFino(c, px, py, r, color, a, 0, 0, g, ky, a0, a1); return; }
   c.save(); c.globalAlpha = Math.max(0, Math.min(1, a)); c.fillStyle = color;
   const n = Math.max(8, Math.round(r * Math.abs(a1 - a0) * 1.2));
   for (let i = 0; i <= n; i++) { const an = a0 + (a1 - a0) * (i / n); c.fillRect(Math.round(px + Math.cos(an) * r), Math.round(py + Math.sin(an) * r * ky), g, g); }
@@ -52,6 +64,7 @@ export function itemsFamilias(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: 
     // el aviso que se lee en el teléfono: un aro verde sucio y grueso bajo los pies que late mientras sujeta (en el piso: no tapa al héroe)
     if (!ag.fin) out.push({ prof: -1e6 + h.x + h.y + 0.65, draw: () => { const lt = 0.5 + 0.5 * Math.sin(t * 14); aroMarcado(c, hx, hy, 14 + lt * 2, '#c8e080', 0.75 + 0.25 * lt, 0, 0, 3); } });
     out.push({ prof: h.x + h.y + 0.08, draw: () => {
+      if (hayManos()) { brazosQueAgarran(c, hx, hy, mx, my, m.escala ?? 1, m.def.id as string, t, k, fin); return; }
       const a = 1 - fin, tiembla = ag.fin ? 0 : Math.round(Math.sin(t * 40) * 1);
       // el tirón: dos brazos de pixel que van de las manos a la altura del pecho del que agarra
       c.save(); c.globalAlpha = 0.9 * a * k;
@@ -82,10 +95,11 @@ export function itemsFamilias(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: 
       const [px, py] = aP(m.x, m.y), k = Math.min(1, (m.tMuerto - 1) / 2.8);
       out.push({ prof: m.x + m.y + 0.12, draw: () => {
         aroMarcado(c, px, py, 24 - 13 * k, '#c8b8ff', 0.5 + 0.5 * k, 5, t * (1 + 3 * k), 3);
+        if (enB()) llamaDePie(c, 'animas', Math.round(px), Math.round(py) - 5, 7 + 7 * k, t, m.id, 1, 0.45 + 0.55 * k);
         const lat = 0.5 + 0.5 * Math.sin(t * (6 + 12 * k)), s = k > 0.6 ? 6 : 4, bx = Math.round(px) - (s >> 1), by = Math.round(py) - 10;
-        c.save(); c.globalAlpha = 0.35 * k * (0.6 + 0.4 * lat); c.fillStyle = '#9078e0'; c.fillRect(bx - 4, by - 4, s + 8, s + 8);
+        if (!enB()) { c.save(); c.globalAlpha = 0.35 * k * (0.6 + 0.4 * lat); c.fillStyle = '#9078e0'; c.fillRect(bx - 4, by - 4, s + 8, s + 8);
         c.globalAlpha = 0.9; c.fillStyle = '#080604'; c.fillRect(bx - 1, by - 1, s + 2, s + 2);
-        c.globalAlpha = 0.6 + 0.4 * lat; c.fillStyle = '#b8a8ff'; c.fillRect(bx, by, s, s); c.fillStyle = '#ffffff'; c.fillRect(bx + 1, by + 1, s - 2, s - 2); c.restore();
+        c.globalAlpha = 0.6 + 0.4 * lat; c.fillStyle = '#b8a8ff'; c.fillRect(bx, by, s, s); c.fillStyle = '#ffffff'; c.fillRect(bx + 1, by + 1, s - 2, s - 2); c.restore(); }
         // astillas que acuden al centro en el último segundo (se nota que se va a parar)
         if (k > 0.65) { const u = (k - 0.65) / 0.35; c.save(); c.fillStyle = '#d8d0b8'; for (let i = 0; i < 6; i++) { const an = i * 1.047 + m.id, rr = 14 * (1 - u) + 2; c.globalAlpha = 0.95; c.fillRect(Math.round(px + Math.cos(an) * rr), Math.round(py - 4 + Math.sin(an) * rr * 0.5 - u * 6), 3, 2); } c.restore(); }
       } });

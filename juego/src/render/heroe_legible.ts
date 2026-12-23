@@ -12,6 +12,7 @@ import type { Cuadro } from '../motor/assets';
 import type { Juego } from '../juego/mundo';
 import { cuadrosPiso, imagenViva } from '../motor/assets';
 import { viejo4 } from '../ui/movil4';
+import { lienzoTrabajo } from '../motor/lienzos';
 
 export const legibleViejo = () => !!(window as any).__heroeLegibleViejo;
 let nec = 0, tNec = 0, tapadoAhora = 0, tapadoAntes = 0;
@@ -158,6 +159,12 @@ export function fantasmaHeroe(ctx: CanvasRenderingContext2D, qm: Cuadro, mx: num
   const bx = Math.min(q.w, Math.ceil((mx + (qm.w - qm.ax) * mesc - x0) / esc)), by = Math.min(q.h, Math.ceil((my + (qm.h - qm.ay) * mesc - y0) / esc));
   if (bx <= ax || by <= ay) return;
   const w = bx - ax, h = by - ay, dX = x0 + ax * esc, dY = y0 + ay * esc;
+  // (23 dic 2026) recortado de verdad al cuerpo del enemigo, en un lienzo chico: con la caja entera, lo que hubiera en el medio (el fuego de un grito, la luz de un cambio de forma)
+  // quedaba tapado por un rectángulo de héroe. `__fantasmaCaja` lo de antes
+  if (!(window as any).__fantasmaCaja && qm.img) { const T = lienzoTrabajo(w, h), t = T.c, s = Math.max(1, Math.round(1 / Math.max(0.35, esc))), a = (0.2 + 0.3 * nec) * (0.45 + 0.55 * g), cv = a >= 0.02 ? rimDe(q, s) : null, ke = mesc / esc;
+    try { t.save(); t.imageSmoothingEnabled = false; t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, w, h); t.globalAlpha = 0.65 * (0.45 + 0.55 * g); t.drawImage(im, q.x + ax, q.y + ay, w, h, 0, 0, w, h); if (cv) { t.globalCompositeOperation = 'lighter'; t.globalAlpha = a; t.drawImage(cv, ax, ay, w, h, 0, 0, w, h); }
+      t.globalCompositeOperation = 'destination-in'; t.globalAlpha = 1; t.drawImage(qm.img, qm.x, qm.y, qm.w, qm.h, Math.round((mx - qm.ax * mesc - x0) / esc - ax), Math.round((my - qm.ay * mesc - y0) / esc - ay), qm.w * ke, qm.h * ke); t.restore();
+      const su1 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(T.cv, 0, 0, w, h, esc === 1 ? Math.round(dX) : dX, esc === 1 ? Math.round(dY) : dY, w * esc, h * esc); ctx.imageSmoothingEnabled = su1; costo.ms += performance.now() - t0; costo.fan++; costo.msFan += performance.now() - t0; return; } catch { t.restore(); } }
   const su = ctx.imageSmoothingEnabled, ga = ctx.globalAlpha, gc = ctx.globalCompositeOperation; ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = 0.65 * (0.45 + 0.55 * g); try { ctx.drawImage(im, q.x + ax, q.y + ay, w, h, esc === 1 ? Math.round(dX) : dX, esc === 1 ? Math.round(dY) : dY, w * esc, h * esc); } catch { /* (cuadro soltado) */ }
   const s = Math.max(1, Math.round(1 / Math.max(0.35, esc))), a = (0.2 + 0.3 * nec) * (0.45 + 0.55 * g), cv = a >= 0.02 ? rimDe(q, s) : null;

@@ -12,13 +12,25 @@
 // - Espíritu (oro y jade): las palmas de oro de las Mil palmas, la lanza del espíritu, la campana del templo que tañe, el loto que se
 //   abre, las tablillas del mantra de piedra, las alas de la grulla, el jade de la Palma serena y el espíritu que se eleva del Ascenso.
 // `__monjeVieja` vuelve a todo lo de antes. Solo es dibujo, luz y sonido: daño, alcance, tiempos y la partida no cambian.
+import { colorDePaletas, fluidoDe, bolaEn, bolaDeFuego, polvoEn, llamasListas, columnaEn, pintaFx, cuadroLazo, ponerFx, hogueraDe } from './llamas';
+import { nochePfx } from './pfx';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
 import { poderesEncima } from './bajo_lo_alto';
+import { conFormaLuz, pintaLuz, pilarDeLuz, dobleDeLuz } from './forma_luz';
+import { hayHielo, escarchaPiso, puaHielo } from './hielo';
+import { rayoVivo } from './rayos';
+import { hayAire, ondaAire } from './aire';
+import { coronaEn, hayCorona } from './corona';
+import { hayPilaresDeSello, selloVivo } from './sello_vivo';
+import { cortinaEn } from './reventones';
 import { Lote, aro, grietasDe, pintaGrietas, pega, mezcla, pintaMat, type Pal, type Grieta } from './templario';
 import { HABILIDADES } from '../datos/clases';
 import { vivo3b } from './poderes3b';
+import { hayLoto, lotoDeLuz } from './loto';
+import { hayChoque, choqueAire, rayasVel } from './marcial';
+import { broteEn } from './escalones';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -99,26 +111,40 @@ const FORMAS: Record<string, { f: FnForma; R: number }> = {
     if (u >= 8 && u <= 23) { const hw = u < 12 ? 1 + (u - 8) * 0.6 : (23 - u) * 0.31; if (a <= hw) return a < 0.5 ? 3 : v < 0 ? 3 : 2; }
     if (Math.hypot(u + 17, v) < 1.9 || Math.hypot(u + 10, v) < 1.6) return 4;
     if (u >= -24 && u < 8 && a <= 0.9) return a < 0.4 && u > -21 ? 4 : 2; return 0; } },
-  // la cabeza del dragón de fuego: el cráneo, las fauces abiertas con colmillos, el ojo, los cuernos y la melena de llamas atrás
-  dragon: { R: 18, f: (u, v) => {
-    if (Math.hypot(u - 1.5, v + 2.3) < 1.3) return 4;
-    if (u > 3.5 && u < 15 && v > -4.6 + (u - 3.5) * 0.18 && v < -0.8) return u > 13.6 || v < -3.6 + (u - 3.5) * 0.18 ? 3 : 2;
-    if (u > 3.5 && u < 12.5 && v > 1.1 && v < 4.4 - (u - 3.5) * 0.2) return v > 3.4 - (u - 3.5) * 0.2 ? 5 : 2;
-    if (u > 4 && u < 11 && v >= -0.8 && v <= 1.1) return (Math.abs(u - 6.5) < 0.6 || Math.abs(u - 9.5) < 0.6) ? 3 : 1;
-    const d = Math.hypot(u / 6.5, v / 5); if (d <= 1) return d > 0.85 ? (v < 0 ? 3 : 5) : 2;
-    if (linea(u, v, -3, -4, -12, -8.5) < 1.1 || linea(u, v, -4, -1.5, -13.5, -2.5) < 1) return 3;
-    if (u < -4 && u > -15 && Math.abs(v) < 5.2 - (-4 - u) * 0.25 + Math.sin(u * 1.3) * 1.1) return Math.sin(u * 2.1 + v) > 0.3 ? 5 : 2; return 0; } },
+  // la cabeza del dragón de fuego (rehecha el 23 dic: la de antes era un cocodrilo chato): el hocico con su nariz, las fauces abiertas con los colmillos, la
+  // garganta al blanco, el ojo hundido bajo la ceja, los cuernos que se echan atrás y se parten, y la melena que ondea
+  dragon: { R: 30, f: (u, v) => {
+    if (Math.hypot(u - 6.6, v + 4) < 0.9) return 4; if (Math.hypot((u - 6.4) / 1.35, v + 3.9) < 1.75) return 1;
+    // los colmillos
+    const dn = (u0: number, l: number, v0: number) => v >= v0 && v <= v0 + l && Math.abs(u - u0 + (v - v0) * 0.12) < 1.25 * (1 - (v - v0) / l) + 0.2, up = (u0: number, l: number, v0: number) => v <= v0 && v >= v0 - l && Math.abs(u - u0 - (v0 - v) * 0.1) < 1.15 * (1 - (v0 - v) / l) + 0.2;
+    if (dn(17.6, 5, -1) || dn(13.6, 3, -0.8) || dn(10.4, 2.6, -0.4) || up(16, 4.4, 7.4) || up(12.4, 2.8, 6.4)) return 3;
+    // la mandíbula de arriba: la ceja, el lomo del hocico que baja y vuelve a subir en la nariz
+    const lomo = u < 9 ? -7.4 + (u - 1) * 0.16 : u < 15 ? -6.1 + (u - 9) * 0.42 : -3.6 - Math.sqrt(Math.max(0, 9 - (u - 18.2) ** 2)) * 0.95; if (u > 1 && u < 21.2 && v > lomo && v < 0.9 - (u - 4) * 0.12 + (u > 18 ? (u - 18) * -0.35 : 0)) { if (Math.hypot(u - 18.6, v + 4) < 1) return 1; if (v < lomo + 1.1) return 3; if (u < 9.5 && u > 3 && v < -5.6 + (u - 3) * 0.1) return 3; return v > -1 ? 5 : 2; }
+    // la de abajo, con su barbilla
+    const s0 = 2.6 + (u - 3) * 0.32, s1 = 6 + (u - 3) * 0.26 - Math.max(0, u - 15) * 0.7; if (u > 2 && u < 18.4 && v > s0 && v < s1 + 1) return v > s1 ? 5 : v < s0 + 0.9 ? 3 : 2; if (linea(u, v, 14, 9, 10.5, 13.5) < 1 - (v - 9) * 0.12) return 2;
+    // la garganta: lo más caliente, hasta media boca
+    if (u > 1.5 && u < 11 && v >= 0.2 && v <= 5 && Math.abs(v - 2 - (u - 3) * 0.1) < 2.6 - (u - 1.5) * 0.2) return 4;
+    // los cuernos, con su punta partida
+    const c1 = Math.min(linea(u, v, 1, -6.5, -7, -12), linea(u, v, -7, -12, -17, -13.2) + Math.max(0, -7 - u) * 0.07); if (c1 < 1.6 || linea(u, v, -7.5, -12, -11.5, -17) < 0.9) return v < -11.5 - (u + 7) * -0.05 && c1 < 0.9 ? 3 : 2; const c2 = Math.min(linea(u, v, -1, -5, -8, -8.2), linea(u, v, -8, -8.2, -17.5, -8.4) + Math.max(0, -8 - u) * 0.08); if (c2 < 1.3) return 5;
+    // el cráneo y el cachete
+    const d = Math.hypot((u + 0.5) / 7.6, (v + 0.8) / 6.4); if (d <= 1) return linea(u, v, 1.5, 4.5, -2, -1) < 0.6 ? 5 : 2; if (Math.hypot(u - 0.5, v - 4) < 3) return 2;
+    // la melena: mechones largos que se abren hacia atrás
+    if (u < -2 && u > -28) { const k = -2 - u; for (let i = 0; i < 6; i++) { const a = -0.42 + i * 0.2, vc = -5 + i * 2.6 + k * a * 0.62 + Math.sin(k * 0.33 + i * 1.7) * 1.7, w = (2.3 - k * 0.075 - (i % 2) * k * 0.02) * (k < 4 ? 1.2 : 1); if (w > 0.25 && Math.abs(v - vc) < w) return Math.abs(v - vc) < w * 0.35 ? 3 : (i + Math.floor(k / 5)) % 2 ? 5 : 2; } } return 0; } },
 };
 const sprites = new Map<string, { c: HTMLCanvasElement; ox: number; oy: number }>();
-function spriteGira(nom: string, ang: number, esc: number, p: Pal, emb = PAL.oro.l) {
-  const st = ((Math.round(ang / (Math.PI / 16)) % 32) + 32) % 32, ek = Math.round(esc * 4) / 4, k = `${nom}|${st}|${ek}|${p.c}|${emb}`;
+/** (23 dic 2026) Las figuras hechas de luz, viento o fuego se pintan por calor (render/forma_luz.ts); las de piedra, como recorte. `fase`: la llama que se deshilacha. */
+const RAMPA_PAL = new Map<Pal, string>();
+function RAMPA_M(nom: string, p: Pal): string | null { if (!conFormaLuz() || nom === 'tablilla' || p === PAL.piedra || p === PAL.acero) return null; if (!RAMPA_PAL.size) for (const [q, r] of Object.entries({ rayo: 'azul', eco: 'violeta', puno: 'chi', fuego: 'fuego', lava: 'fuego', frio: 'hielo', viento: 'viento', oro: 'oro', jade: 'jade', espectro: 'espectro', hondo: 'azul', grulla: 'viento' })) if (PAL[q]) RAMPA_PAL.set(PAL[q], r); return RAMPA_PAL.get(p) ?? null; }
+function spriteGira(nom: string, ang: number, esc: number, p: Pal, emb = PAL.oro.l, fase = -1) {
+  const st = ((Math.round(ang / (Math.PI / 16)) % 32) + 32) % 32, ek = Math.round(esc * 4) / 4, k = `${nom}|${st}|${ek}|${p.c}|${emb}|${fase}|${conFormaLuz()}`;
   let s = sprites.get(k); if (s) return s; if (sprites.size > 700) sprites.clear();
-  const F = FORMAS[nom], R0 = Math.ceil(F.R * ek) + 3, W = R0 * 2, c = document.createElement('canvas'); c.width = c.height = W;
+  const lz = RAMPA_M(nom, p), F = FORMAS[nom], R0 = Math.ceil(F.R * ek) + (lz ? 9 : 3), W = R0 * 2, c = document.createElement('canvas'); c.width = c.height = W;
   const x = c.getContext('2d')!, an = (st * Math.PI) / 16, ca = Math.cos(an), sa = Math.sin(an), mat = new Uint8Array(W * W);
-  for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) { const dx = (px - R0 + 0.5) / ek, dy = (py - R0 + 0.5) / ek; mat[py * W + px] = F.f(dx * ca + dy * sa, -dx * sa + dy * ca); }
-  pintaMat(x, mat, W, W, p, emb); s = { c, ox: R0, oy: R0 }; sprites.set(k, s); return s;
+  for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) { const dx = (px - R0 + 0.5) / ek, dy = (py - R0 + 0.5) / ek; mat[py * W + px] = F.f(dx * ca + dy * sa, (-dx * sa + dy * ca) * (nom === 'dragon' && ca < -0.01 ? -1 : 1)); }
+  if (lz) pintaLuz(x, mat, W, W, lz, { aire: 6, calor: nom === 'puno' || nom === 'palma' ? 0.4 : nom === 'dragon' ? 0.5 : 0.6, llama: nom === 'dragon' || nom === 'media' || nom === 'navaja' || fase >= 0 ? [-ca, -sa] : undefined, fase: Math.max(0, fase) }); else pintaMat(x, mat, W, W, p, emb); s = { c, ox: R0, oy: R0 }; sprites.set(k, s); return s;
 }
 // las de frente (no giran): la campana del templo, la tablilla del mantra, el ala de la grulla, el espíritu sentado
+let giroAla = 0; // (cuánto está alzada el ala: se arma una por cada pose del aleteo)
 const FRENTE: Record<string, { w: number; h: number; f: (x: number, y: number) => number }> = {
   // el puño que cae (visto de frente, con los nudillos abajo): el antebrazo con sus vendas, el dorso, los dedos doblados y el pulgar
   punoCae: { w: 34, h: 50, f: (x, y) => { const a = Math.abs(x);
@@ -134,16 +160,18 @@ const FRENTE: Record<string, { w: number; h: number; f: (x: number, y: number) =
     if (Math.abs(y - 14) < 0.7 || Math.abs(y - 29) < 0.7 || Math.abs(y - 43) < 0.6 || (a < 0.7 && y > 29 && y < 43)) return 4;
     if (y > 16 && y < 27 && a > 3 && (Math.round(x) % 3 === 0) && (Math.round(y) % 3 === 0)) return 3;
     if (Math.hypot(x - 6.5, y - 36) < 2.4) return Math.hypot(x - 6.5, y - 36) < 1.2 ? 4 : 3;
-    return x < -w * 0.55 ? 3 : x > w * 0.45 ? 5 : 2; } },
+    return conFormaLuz() ? 2 : x < -w * 0.55 ? 3 : x > w * 0.45 ? 5 : 2; } },
   // la tablilla de piedra del mantra: la cabeza redonda y los trazos cavados que se encienden
   tablilla: { w: 18, h: 40, f: (x, y) => { const a = Math.abs(x); if (y > 39 || y < 0) return 0;
     if (y < 4) return a <= 8 ? (y < 1.3 ? 3 : 5) : 0; if (a > 6.5) return 0;
     if ((a < 0.7 && y > 8 && y < 33) || (a < 3.4 && (Math.abs(y - 11) < 0.7 || Math.abs(y - 18) < 0.7 || Math.abs(y - 25) < 0.7)) || (Math.abs(x - 2.2) < 0.6 && y > 27 && y < 32)) return 4;
     return a > 5.3 ? (x < 0 ? 3 : 5) : 2; } },
-  // el ala de la grulla (la derecha; la izquierda se espeja): las cubiertas blancas y las primarias negras en abanico
-  ala: { w: 60, h: 34, f: (x, y) => { if (x < 0) return 0; const dx = x, dy = y - 14, r = Math.hypot(dx, dy), an = Math.atan2(dy, dx); if (an < -0.75 || an > 0.75) return 0;
-    const fr = ((an + 0.75) / 0.125) % 1, largo = 56 * (1 - 0.8 * Math.abs(an + 0.32) / 1.07) - (fr < 0.2 ? 3 : 0);
-    if (r > largo) return 0; if (r > largo - 11 && an < 0.2) return r > largo - 1.5 ? 3 : 1; if (r < 7) return 5; return fr < 0.14 ? 5 : an > 0.35 ? 5 : 2; } },
+  // el ala de la grulla (la derecha; la izquierda se espeja): el brazo del hombro a la muñeca, nueve primarias en abanico, siete secundarias que cuelgan y las cubiertas encima
+  ala: { w: 72, h: 100, f: (x0, y0) => { if (x0 < 0) return 0; const cg = Math.cos(giroAla), sg = Math.sin(giroAla), x = x0 * cg - (y0 - 62) * sg, y = x0 * sg + (y0 - 62) * cg + 32; if (x < 0) return 0; const MX = 25, MY = 17, HX = 0, HY = 32, b = linea(x, y, HX, HY, MX, MY), up = (y - HY) - (x - HX) * (MY - HY) / (MX - HX); if (b < 3.2) return up < -1.2 ? 3 : 2;
+    const pluma = (bx: number, by: number, a: number, l: number, w: number): number => { const ca = Math.cos(a), sa = Math.sin(a), u = (x - bx) * ca + (y - by) * sa, v = Math.abs(-(x - bx) * sa + (y - by) * ca); if (u < 0 || u > l) return 0; const hw = w * Math.min(1, 0.45 + u / 7) * Math.sqrt(Math.max(0, 1 - (u / l) ** 5)); if (v > hw) return 0; return v > hw - 0.7 ? 5 : v < 0.45 && u < l * 0.86 ? 3 : 2; };
+    for (let i = 0; i < 12; i++) { const k = i / 11, r = pluma(MX - 24 * Math.max(0, k - 0.35) * 1.5, MY + 14 * Math.max(0, k - 0.35) * 1.5, -0.95 + k * 2.4, 13 - 3 * k, 2.6); if (r) return r; }
+    for (let i = 0; i < 9; i++) { const r = pluma(MX, MY, -1.12 + i * 0.235, 38 - 1.9 * Math.abs(i - 2.5) ** 1.15, 2.9); if (r) return r; }
+    for (let i = 0; i < 7; i++) { const k = i / 6, r = pluma(MX - 23 * k, MY + 14 * k, 1.05 + k * 0.42, 25 - 7 * k, 2.9); if (r) return r; } return 0; } },
   // el espíritu sentado en el loto: la cabeza, los hombros, las manos juntas y las piernas cruzadas
   espiritu: { w: 44, h: 44, f: (x, y) => { const a = Math.abs(x);
     // la cabeza con su cuello, el torso angosto, los brazos que bajan en rombo hasta las manos juntas (con el hueco entre brazo y torso) y las piernas cruzadas con sus rodillas
@@ -153,22 +181,24 @@ const FRENTE: Record<string, { w: number; h: number; f: (x: number, y: number) =
     if (Math.hypot((a - 12) / 5, (y - 30) / 3.5) <= 1) return y < 28.5 ? 3 : 2;
     const dl = Math.hypot(x / 18, (y - 32.5) / 5); if (dl <= 1) return dl > 0.84 ? 3 : (a < 1 ? 5 : 2); return 0; } },
 };
-function spriteFrente(nom: string, esc: number, p: Pal, emb = PAL.oro.l, espejo = false) {
-  const ek = Math.round(esc * 4) / 4, k = `F|${nom}|${ek}|${p.c}|${emb}|${espejo}`;
+function spriteFrente(nom: string, esc: number, p: Pal, emb = PAL.oro.l, espejo = false, giro = 0) { giroAla = giro;
+  const ek = Math.round(esc * 4) / 4, lz = RAMPA_M(nom, p), M = lz ? 8 : 2, k = `F|${nom}|${ek}|${p.c}|${emb}|${espejo}|${!!lz}|${giro}`;
   let s = sprites.get(k); if (s) return s;
-  const F = FRENTE[nom], W = Math.ceil(F.w * ek) + 4, H = Math.ceil(F.h * ek) + 4, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const F = FRENTE[nom], W = Math.ceil(F.w * ek) + M * 2, H = Math.ceil(F.h * ek) + M * 2, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!, mat = new Uint8Array(W * H), ala = nom === 'ala';
-  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) { let fx = (px - (ala ? 2 : W / 2) + 0.5) / ek; if (espejo) fx = ala ? ((W - 1 - px) - 2 + 0.5) / ek : -fx; mat[py * W + px] = F.f(fx, (py - 2 + 0.5) / ek); }
-  pintaMat(x, mat, W, H, p, emb); s = { c, ox: ala ? (espejo ? W - 2 : 2) : W / 2, oy: H - 2 }; sprites.set(k, s); return s;
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) { let fx = (px - (ala ? M : W / 2) + 0.5) / ek; if (espejo) fx = ala ? ((W - 1 - px) - M + 0.5) / ek : -fx; mat[py * W + px] = F.f(fx, (py - M + 0.5) / ek); }
+  if (lz) pintaLuz(x, mat, W, H, lz, { aire: 6, calor: ala ? 0.32 : 0.36, cuerpo: nom === 'campana' ? 0.7 : 0.92, sombra: nom === 'campana' ? (X, Y) => { const yy = (Y - M) / ek, xx = (X - W / 2) / ek, w = yy < 11 ? 12 : 13.5 + Math.max(0, yy - 40) * 0.5, q = Math.max(-1, Math.min(1, xx / w)); return Math.sqrt(1 - q * q) * 0.7 - q * 0.75 - 0.62 + Math.exp(-((q + 0.52) ** 2) * 60) * 0.55; } : undefined }); else pintaMat(x, mat, W, H, p, emb); s = { c, ox: ala ? (espejo ? W - M : M) : W / 2, oy: H - M }; sprites.set(k, s); return s;
 }
 
 // ---------------------------------------------------------------- lo que pasa en el mundo
 type K = 'impacto' | 'rayo' | 'quemado' | 'grietas' | 'onda' | 'fantasma' | 'mandala' | 'dragon' | 'huella' | 'geiser' | 'puno_dios' | 'eco'
-  | 'arcos' | 'remolino' | 'cortina' | 'tifon' | 'campana' | 'loto' | 'tablillas' | 'alas' | 'espiritu' | 'pilar' | 'sello' | 'tajoAire' | 'raya' | 'estrella' | 'escarcha' | 'zarpa' | 'polvo' | 'cristales';
+  | 'arcos' | 'choque' | 'remolino' | 'cortina' | 'tifon' | 'campana' | 'loto' | 'tablillas' | 'alas' | 'espiritu' | 'pilar' | 'sello' | 'tajoAire' | 'raya' | 'estrella' | 'escarcha' | 'zarpa' | 'polvo' | 'cristales';
 interface Fx { k: K; x: number; y: number; z: number; t: number; d: number; s: number; r: number; sem: number; p: Pal; ang?: number; x2?: number; y2?: number; z2?: number; g?: Grieta[]; m?: any; pts?: number[][]; id?: string; hecho?: boolean; sigue?: boolean }
 const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 60 : 120);
-function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.puno, ...o } as Fx; fxs.push(f); return f; }
+/** (23 dic 2026) El fluido de cada paleta: los reventones, ondas, humos y nubes de la clase salen de la simulación (render/llamas.ts); null, lo de siempre. */
+const fluido = colorDePaletas(PAL, { rayo: 'rayo', eco: 'rayo', piedra: 'piedra', puno: 'piedra', fuego: 'fuego', lava: 'fuego', frio: 'frio', viento: 'nieve', oro: 'luz', jade: 'animas', hondo: 'gas', espectro: 'gas', acero: 'piedra' });
+function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fluidoDe(o as any, fluido((o as any).p ?? PAL.puno))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.puno, ...o } as Fx; fxs.push(f); return f; }
 // las piezas sueltas (piedra, escarcha, oro, plumas, brasas): no se suman (salvo las brasas del fuego), caen y rebotan
 interface Pz { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; d: number; c: string; s: number; g: number; piso?: number; quieto?: boolean; suma?: boolean; mece?: boolean; hx?: number }
 const pzs: Pz[] = [];
@@ -220,8 +250,17 @@ function quemaduraRayo(x: number, y: number, s = 1) {
   fx({ k: 'quemado', x, y, d: 3.2, r: 0.55 * s, p: PAL.rayo }); fx({ k: 'grietas', x, y, d: 2.4, g: grietasDe(7, 1.1 * s, Math.floor(R() * 1e6)), p: PAL.rayo });
 }
 /** El rayo que atraviesa al blanco y se clava detrás en el piso (o que cae del cielo con `cielo`). */
-function rayo(x: number, y: number, z: number, x2: number, y2: number, z2: number, d = 0.22, p = PAL.rayo, s = 1) { fx({ k: 'rayo', x, y, z, x2, y2, z2, d, p, s }); }
+function rayo(x: number, y: number, z: number, x2: number, y2: number, z2: number, d = 0.22, p = PAL.rayo, s = 1, t = 0) { fx({ k: 'rayo', x, y, z, x2, y2, z2, d: conVivo() ? Math.max(0.34, d) : d, p, s, t }); }
+/** (23 dic 2026) Lo del monje con los rayos, el viento, el hielo y las figuras de luz nuevas. `__monjePlano` vuelve a lo de antes. */
+const conVivo = () => !(window as any).__monjePlano && conFormaLuz() && llamasListas();
+const halosM = new Map<Pal, HTMLCanvasElement>();
+function haloDe(p: Pal) { let c = halosM.get(p); if (c) return c; c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32), [r, v, b] = p.rgb; g.addColorStop(0, '#ffffff'); g.addColorStop(0.22, `rgba(${r},${v},${b},0.85)`); g.addColorStop(0.6, `rgba(${r},${v},${b},0.2)`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); halosM.set(p, c); return c; }
 
+/** (23 dic 2026) La Ráfaga: una lluvia de puños de luz. Cinco por golpe, de un lado y del otro, y el último, el más grande, empuja el aire. `n` cuál de la seguidilla. (La pide render/poderes7.ts.) */
+export function rafagaChi(x: number, y: number, z: number, ux: number, uy: number, n0: number) {
+  const [sx, sy] = enPant(ux, uy), ang = Math.atan2(sy, sx), n = E.tactil ? 4 : 5; for (let k = 0; k < n; k++) { const lado = (k + n0) % 2 ? 1 : -1, da = lado * (0.14 + 0.13 * k), dl = k * 0.048 + n0 * 0.05, ult = k === n - 1; fx({ k: 'fantasma', x, y, z: z + lado * (4 + k * 2.4), d: 0.34, t: -dl, p: PAL.puno, ang: ang + (ult ? 0 : da), s: ult ? 1.7 : 1.1 + 0.12 * (k % 3), id: 'chi' }); impacto(x, y, z + lado * (3 + k * 2), Math.cos(ang + da), Math.sin(ang + da), PAL.puno, ult ? 1.25 : 0.75, 1, dl + 0.07); sonLuego(dl + 0.06, 'golpe_carne', x, y, 0.36, 0.95 + k * 0.09); }
+  if (hayAire()) ondaAire(x, y, 1.5, { z: z * 0.8, amp: 0.9, t: -0.2 - n0 * 0.05, rgb: [240, 222, 184] }); piezas(x, y, 2, 8, C_PIEDRA, 0.8, 2.6, ux, uy, 2, 70, 0.3, 0.8, 2, 0.3);
+}
 /** Un golpe de un poder del monje en un blanco (lo anota mundo.ts en golpesPoder). true si se encargó (no va la materia de siempre). */
 export function golpeMonje(ev: any): boolean {
   if (!monjeVivo() || !esMonje(ev.hab) || !jRef) return false;
@@ -242,6 +281,11 @@ export function golpeMonje(ev: any): boolean {
     case 'puno_eco': {
       impacto(x, y, z, ux, uy, PAL.eco, fuerte ? 1.2 : 0.95, 2);
       if ((ultimo || ev.parte >= 1) && unaVez('eco' + idDe(ev), t, 0.3)) { // (el eco cuenta dos pasos del combo: a veces no llega a la tercera parte)
+        if (conVivo()) { // (23 dic) el puño que retumba: dos latidos, y en cada uno el aire se abre, el polvo salta y los rayos corren por el piso desde el blanco
+          { const [sx, sy] = enPant(ux, uy); fx({ k: 'eco', x: x - ux * 0.35, y: y - uy * 0.35, z, d: 0.52, p: PAL.eco, ang: Math.atan2(sy, sx) }); } for (let k = 0; k < 2; k++) rayo(x, y, z, x + rnd(-0.6, 0.6), y + rnd(-0.6, 0.6), z + rnd(46, 66), 0.36, PAL.eco, 0.8);
+          for (let q = 1; q <= 2; q++) { const tt = -0.16 * q, n = E.tactil ? 4 : 4 + q; ondaAire(x, y, 1.6 + q * 1.3, { z: 8, d: 0.42 + q * 0.06, t: tt, amp: 0.8 + 0.2 * q, rgb: PAL.eco.rgb }); polvoEn(x, y, 1.2 + q * 0.9, null, 0.6, tt); impacto(x, y, z, ux, uy, PAL.eco, 1.4 + q * 0.5, 1, -tt);
+            for (let k = 0; k < n; k++) { const an = (k / n) * 6.2832 + rnd(-0.35, 0.35), l = rnd(1.4, 2) + q * 0.75; rayo(x, y, 5, x + Math.cos(an) * l, y + Math.sin(an) * l, 0, 0.36, PAL.eco, 0.8, tt); } sonLuego(-tt, 'golpe_carne', x, y, 0.45, 0.62 - q * 0.08); }
+          fx({ k: 'grietas', x, y, d: 1.6, t: -0.16, g: grietasDe(7, 1.5, Math.floor(R() * 1e6)), p: PAL.eco }); fx({ k: 'mandala', x, y, d: 1.6, r: 1.9, p: PAL.eco, id: 'eco', t: -0.32 }); son('rayo', x, y, 0.45, 0.8); sacude(0.22); return true; }
         // el puño retumba: el puño fantasma se queda sobre el blanco y late dos veces, y cada latido abre sus anillos y su onda
         { const [sx, sy] = enPant(ux, uy); fx({ k: 'eco', x: x - ux * 0.35, y: y - uy * 0.35, z, d: 0.52, p: PAL.eco, ang: Math.atan2(sy, sx) }); }
         for (let k = 0; k < 3; k++) rayo(x, y, z, x + rnd(-0.5, 0.5), y + rnd(-0.5, 0.5), z + rnd(45, 70), 0.24, PAL.eco, 0.8);
@@ -257,6 +301,7 @@ export function golpeMonje(ev: any): boolean {
       if (unaVez('raf' + idDe(ev), t, 0.25)) {
         // tres puños fantasma que llegan de a uno desde ángulos distintos, cada vez más rápido, con sus rayas de velocidad
         const [sx, sy] = enPant(ux, uy), ang = Math.atan2(sy, sx);
+        if (hayChoque()) { rafagaChi(x, y, z, ux, uy, 0); return true; }
         for (let k = 0; k < 3; k++) { const da = (k - 1) * 0.42, dl = [0, 0.085, 0.15][k];
           fx({ k: 'fantasma', x, y, z: z + (k - 1) * 6, d: 0.2, t: -dl, p: PAL.puno, ang: ang + da, s: 1.5 - k * 0.05 });
           impacto(x, y, z + (k - 1) * 6, Math.cos(ang + da), Math.sin(ang + da), PAL.puno, 0.7 + k * 0.12, 1, dl + 0.06);
@@ -266,6 +311,9 @@ export function golpeMonje(ev: any): boolean {
     }
     case 'codo_piedra': {
       impacto(x, y, z, ux, uy, PAL.piedra, fuerte ? 1.1 : 0.85, 2);
+      if (hayChoque()) { // (23 dic 2026) el codo levanta la tierra: dos lajas por golpe y, en el último, una hilera que corre detrás del blanco
+        const [sx, sy] = enPant(ux, uy); fx({ k: 'choque', x, y, z, d: 0.3, p: PAL.puno, ang: Math.atan2(sy, sx), s: ultimo ? 1.7 : 1.15 }); const pe = [-uy, ux]; if (!ultimo) for (let i = 0; i < 2; i++) { const l = (i ? 1 : -1) * rnd(0.35, 0.6); broteEn('piedra', x + ux * 0.4 + pe[0] * l, y + uy * 0.4 + pe[1] * l, rnd(16, 24), 0.02 * i, l * 0.6, 0.5); }
+        else { for (let i = 0; i < (E.tactil ? 7 : 11); i++) { const q = 0.35 + (i >> 1) * 0.36, l = (i & 1 ? 1 : -1) * (0.18 + q * 0.32) * rnd(0.8, 1.2); broteEn('piedra', x + ux * q + pe[0] * l, y + uy * q + pe[1] * l, (46 - q * 9) * rnd(0.75, 1.1), 0.02 + q * 0.07, l * 0.7, 0.95); } if (hayAire()) ondaAire(x, y, 2, { z: 12, amp: 1.2, rgb: [226, 206, 170] }); } }
       if (ultimo && unaVez('codo' + idDe(ev), t, 0.25)) {
         // la losa se raja bajo el blanco: el pozo, las grietas de piedra, las lajas que saltan y el polvo que rueda
         fx({ k: 'quemado', x, y, d: 3.4, r: 0.7, p: PAL.piedra }); fx({ k: 'grietas', x, y, d: 3, g: grietasDe(8, 1.4, Math.floor(R() * 1e6)), p: PAL.piedra });
@@ -292,25 +340,30 @@ export function golpeMonje(ev: any): boolean {
     }
     case 'palma_dragon': { // (el fuego de siempre se queda: esto va encima)
       if (unaVez('pal' + idDe(ev), t, 0.3) && ultimo) { const ang = Math.atan2(...(enPant(ux, uy).reverse() as [number, number]));
-        fx({ k: 'dragon', x: h.x, y: h.y, x2: x + ux * 2.2, y2: y + uy * 2.2, z: pecho(34), d: 0.42, p: PAL.fuego, ang });
+        if (conVivo()) { const X = x + ux * 1.7, Y = y + uy * 1.7, lx = X - h.x, ly = Y - h.y; fx({ k: 'dragon', x: h.x + ux * 0.5, y: h.y + uy * 0.5, x2: X, y2: Y, z: pecho(34), d: 0.6, p: PAL.fuego, ang }); bolaDeFuego(X, Y, 36, 'fuego', { z: 26, t: -0.3 }); coronaEn(X, Y, 1.1, 'lava', { alto: 26, t: -0.32 }); ondaAire(X, Y, 3, { z: 20, t: -0.3, amp: 1.15, rgb: PAL.fuego.rgb });
+          for (let k = 1; k <= 7; k++) { const q = k / 7.5, sd = (k % 2 ? 1 : -1) * 0.16, [hg] = hogueraDe(10 + 9 * R(), k); ponerFx(hg, 'fuego', h.x + lx * q - ly * 0.12 * sd * 4, h.y + ly * q + lx * 0.12 * sd * 4, { t: -0.05 - q * 0.26, d: 0.9 + R() * 0.9, luz: k % 3 ? 0 : 0.7, sem: k * 41 }); } }
+        else fx({ k: 'dragon', x: h.x, y: h.y, x2: x + ux * 2.2, y2: y + uy * 2.2, z: pecho(34), d: 0.42, p: PAL.fuego, ang });
         fx({ k: 'huella', x: x + ux * 0.5, y: y + uy * 0.5, d: 3.4, p: PAL.fuego, ang: Math.atan2(uy, ux), s: 1.1 });
         brasas(x, y, z, 14, 3.5); son('fuego_lanzar', x, y, 0.5, 0.8); }
       return false;
     }
     case 'rodilla_volcan': { // (el fuego de siempre se queda: esto va encima)
       if (unaVez('rod' + idDe(ev), t, 0.3) && ultimo) {
-        fx({ k: 'geiser', x, y, d: 0.75, p: PAL.fuego, s: 1.1 }); fx({ k: 'grietas', x, y, d: 3, g: grietasDe(9, 2.2, Math.floor(R() * 1e6)), p: PAL.lava });
+        if (conVivo()) { columnaEn(x, y, true, 'fuego'); coronaEn(x, y, 1.25, 'lava', { alto: 44 }); coronaEn(x, y, 0.7, 'lava', { alto: 58, t: -0.1 }); ondaAire(x, y, 3.2, { z: 6, amp: 1.15, rgb: PAL.fuego.rgb }); polvoEn(x, y, 2.4, 'ceniza', 0.8); for (let k = 0; k < 6; k++) { const an = (k / 6) * 6.28 + R(), rr = 0.7 + 0.8 * R(), [hg] = hogueraDe(10 + 10 * R(), k); ponerFx(hg, 'fuego', x + Math.cos(an) * rr, y + Math.sin(an) * rr, { t: -0.1 - R() * 0.15, d: 1 + R(), luz: k % 3 ? 0 : 0.6, sem: k * 31 }); } }
+        else fx({ k: 'geiser', x, y, d: 0.75, p: PAL.fuego, s: 1.1 }); fx({ k: 'grietas', x, y, d: 3, g: grietasDe(9, 2.2, Math.floor(R() * 1e6)), p: PAL.lava });
         fx({ k: 'quemado', x, y, d: 3.6, r: 0.9, p: PAL.lava }); piezas(x, y, 10, 14, C_BASALTO, 1.5, 4, 0, 0, 6.3, 230, 0.7, 1.3, 3, 0.4); brasas(x, y, 20, 18, 3);
         son('explosion', x, y, 0.45, 0.7); sacude(0.3); }
       return false;
     }
     case 'puno_vendaval': {
+      if (conVivo()) { bolaDeFuego(x, y, 21, 'frio', { z: z * 0.6 }); ondaAire(x, y, 2.4, { z: z * 0.7, amp: 1.15, rgb: [200, 226, 240] }); }
       fx({ k: 'remolino', x, y, d: 0.55, r: 1.4, p: PAL.viento, z, s: 0.7 }); fx({ k: 'remolino', x, y, d: 0.7, r: 1.6, p: PAL.frio, s: 0.6 }); fx({ k: 'escarcha', x, y, d: 3.4, r: 0.95, p: PAL.frio });
       fx({ k: 'cristales', x: x + ux * 0.3, y: y + uy * 0.3, d: 2.6, r: 5, s: 0.8, p: PAL.frio }); for (let k = -1; k <= 1; k++) fx({ k: 'raya', x: x + uy * k * 0.35, y: y - ux * k * 0.35, x2: x + ux * 2 + uy * k * 0.5, y2: y + uy * 2 - ux * k * 0.5, d: 1.2, p: PAL.viento, z: 0, id: 'piso' });
       piezas(x, y, z, 8, C_FRIO, 1.2, 3.5, ux, uy, 1.6, 80, 0.4, 0.8, 2, 0.3);
       return true;
     }
     case 'ola_escarcha': {
+      if (conVivo()) { bolaDeFuego(x, y, 18, 'frio', { z: z * 0.5 }); coronaEn(x, y, 0.8, 'escarcha', { alto: 20, dir: 0.7, ux, uy }); }
       fx({ k: 'tajoAire', x, y, z, d: 0.3, p: PAL.frio, ang: Math.atan2(...(enPant(ux, uy).reverse() as [number, number])) + Math.PI / 2, s: 1 });
       fx({ k: 'escarcha', x, y, d: 3.6, r: 1, p: PAL.frio }); fx({ k: 'cristales', x, y, d: 3, r: 7, s: 1.05, p: PAL.frio }); piezas(x, y, z, 9, C_FRIO, 1.2, 3.8, ux, uy, 1.8, 90, 0.4, 0.8, 2, 0.35);
       return true;
@@ -350,11 +403,13 @@ export function efectoMonje(j: Juego, e: Efecto & { hab?: string }): boolean {
     case 'ciclon': if (unaVez('cic', t, 0.6)) {
       fx({ k: 'remolino', x, y, d: 1.1, r, p: PAL.frio, s: 1, sigue: true }); fx({ k: 'remolino', x, y, d: 0.9, r: r * 0.6, p: PAL.viento, s: 1, t: -0.08, sigue: true });
       fx({ k: 'escarcha', x, y, d: 3.4, r: r * 0.75, p: PAL.frio }); fx({ k: 'onda', x, y, d: 0.5, r: r * 1.05, p: PAL.frio, s: 1.3 });
+      if (conVivo()) { coronaEn(x, y, r * 0.8, 'escarcha', { alto: 20 }); ondaAire(x, y, r * 1.05, { z: 14, amp: 1, rgb: [200, 226, 240] }); }
       piezas(x, y, 10, 22, C_FRIO, 2, 5.5, 0, 0, 6.3, 90, 0.5, 1, 2, 0.3); sonLuego(0.12, 'hielo_impacto', x, y, 0.5, 0.8); sacude(0.18); }
       return true;
     case 'campana_interior': if (unaVez('camp', t, 0.6)) {
       fx({ k: 'campana', x, y, d: 1.25, p: PAL.oro, sigue: true });
       for (let k = 0; k < 3; k++) fx({ k: 'onda', x, y, d: 0.7, r: r * (0.75 + k * 0.18), p: PAL.oro, t: -0.14 - k * 0.12, s: 1.5 - k * 0.3 });
+      if (conVivo()) for (let k = 0; k < 3; k++) ondaAire(x, y, r * (0.7 + k * 0.2), { z: 26, d: 0.55 + k * 0.08, t: -0.13 - k * 0.15, amp: 1.3 - 0.2 * k, rgb: PAL.oro.rgb, n: 26 });
       fx({ k: 'mandala', x, y, d: 2.2, r: 1.6, p: PAL.oro, id: 'campana', t: -0.12 });
       piezas(x, y, 4, 12, C_PIEDRA, 1, 3, 0, 0, 6.3, 70, 0.4, 0.8, 2, 0.3);
       sonLuego(0.13, 'campana', x, y, 0.75, 0.75); sonLuego(0.45, 'campana', x, y, 0.35, 0.74); sacude(0.25); }
@@ -364,6 +419,7 @@ export function efectoMonje(j: Juego, e: Efecto & { hab?: string }): boolean {
       piezas(x, y, 6, 10, ['#8a7a5a', '#a89a70', '#6a5a3a'], 1, 2.5, 0, 0, 6.3, 120, 0.8, 1.3, 2, 0, 120); sonLuego(0.05, 'tajo', x, y, 0.4, 0.7); }
       return true;
     case 'ojo_tifon': if (unaVez('tif', t, 1)) {
+      if (conVivo()) { coronaEn(x, y, r * 0.8, 'escarcha', { alto: 34 }); ondaAire(x, y, r * 1.1, { z: 16, d: 0.6, amp: 1.3, rgb: [200, 226, 240] }); }
       fx({ k: 'tifon', x, y, d: 1.6, r: r * 0.85, p: PAL.frio, s: 1.6, sigue: true }); fx({ k: 'onda', x, y, d: 0.6, r: r * 1.1, p: PAL.frio, s: 1.6 }); fx({ k: 'onda', x, y, d: 0.5, r: r * 0.7, p: PAL.viento, t: -0.1 });
       fx({ k: 'escarcha', x, y, d: 4, r: r * 0.7, p: PAL.frio }); piezas(x, y, 10, 26, C_FRIO, 2, 6, 0, 0, 6.3, 120, 0.6, 1.2, 2, 0.3); sonLuego(0.1, 'hielo_impacto', x, y, 0.6, 0.7); sacude(0.3); }
       return true;
@@ -386,7 +442,7 @@ export function efectoMonje(j: Juego, e: Efecto & { hab?: string }): boolean {
       return true;
     case 'ascenso_espiritu': if (unaVez('asc', t, 1)) {
       fx({ k: 'loto', x, y, d: 2.6, r: 2.6, p: PAL.oro }); fx({ k: 'mandala', x, y, d: 3, r: 3.6, p: PAL.oro, id: 'asc' });
-      fx({ k: 'espiritu', x, y, d: 1.9, p: PAL.oro, sigue: true });
+      fx({ k: 'espiritu', x, y, d: 1.9, p: PAL.oro, sigue: true, m: conVivo() ? dobleDeLuz((j as any).cuadroHeroe, 'oro') : null }); if (conVivo()) ondaAire(x, y, r * 0.8, { z: 30, d: 0.6, amp: 1.15, rgb: PAL.oro.rgb });
       for (let k = 0; k < 2; k++) fx({ k: 'onda', x, y, d: 0.8, r: r * (0.7 + k * 0.3), p: PAL.oro, t: -0.15 - k * 0.15, s: 1.6 });
       // los pilares de luz alrededor (nunca en la columna de pantalla del héroe: lo cruzaban)
       for (let i = 0; i < 6; i++) { let an = 0, d = 0; for (let k = 0; k < 12; k++) { an = (i / 6) * 6.2832 + R() * 0.6; d = rnd(2.2, Math.min(4.5, r * 0.75)); if (Math.abs(Math.cos(an) * d - Math.sin(an) * d) > 1.6) break; }
@@ -440,7 +496,8 @@ function seguir0(j: Juego, dt: number) {
       if (id === 'paso_viento' && R() < 0.7 * KT()) fx({ k: 'escarcha', x: h.x + rnd(-0.2, 0.2), y: h.y + rnd(-0.2, 0.2), d: 2, r: rnd(0.2, 0.35), p: PAL.frio });
       if (!saltoAnt) { fx({ k: 'onda', x: s.x0, y: s.y0, d: 0.4, r: 1.2, p: PAL.viento }); fx({ k: 'raya', x: s.x0, y: s.y0, x2: s.x1, y2: s.y1, d: 0.5, p: id === 'paso_viento' ? PAL.frio : PAL.viento, s: id === 'paso_viento' ? 1.2 : 0.8, z: id === 'paso_viento' ? 20 : 60 }); } }
     if (!s && saltoAnt) { const x = h.x, y = h.y;
-      if (saltoAnt.hab?.id === 'patada_voladora') { fx({ k: 'quemado', x, y, d: 3.4, r: 0.85, p: PAL.piedra }); fx({ k: 'huella', x, y, d: 3.4, p: PAL.piedra, ang: Math.atan2(saltoAnt.y1 - saltoAnt.y0, saltoAnt.x1 - saltoAnt.x0), s: 1.3, id: 'pie' });
+      if (saltoAnt.hab?.id === 'patada_voladora') { if (hayChoque()) { const an = Math.atan2(saltoAnt.y1 - saltoAnt.y0, saltoAnt.x1 - saltoAnt.x0), n = E.tactil ? 8 : 13; for (let i = 0; i < n; i++) { const a = an + (i / n) * 6.2832 + rnd(-0.16, 0.16), q = rnd(1, 1.75), del = Math.cos(a - an); broteEn('piedra', x + Math.cos(a) * q, y + Math.sin(a) * q, (22 + 16 * Math.max(0, del)) * rnd(0.7, 1.15), 0.015 + 0.04 * q, Math.cos(a) - Math.sin(a), 0.85); } if (hayAire()) ondaAire(x, y, 2.6, { z: 6, amp: 1.35, rgb: [232, 214, 178] }); const [sx, sy] = enPant(Math.cos(an), Math.sin(an)); fx({ k: 'choque', x, y, z: 34, d: 0.34, p: PAL.puno, ang: Math.atan2(sy, sx), s: 2.1 }); }
+        fx({ k: 'quemado', x, y, d: 3.4, r: 0.85, p: PAL.piedra }); fx({ k: 'huella', x, y, d: 3.4, p: PAL.piedra, ang: Math.atan2(saltoAnt.y1 - saltoAnt.y0, saltoAnt.x1 - saltoAnt.x0), s: 1.3, id: 'pie' });
         fx({ k: 'grietas', x, y, d: 3, g: grietasDe(9, 1.8, Math.floor(R() * 1e6)), p: PAL.piedra }); fx({ k: 'onda', x, y, d: 0.5, r: 2.4, p: PAL.piedra, s: 1.6 }); fx({ k: 'polvo', x, y, d: 1.3, r: 2, p: PAL.piedra });
         piezas(x, y, 4, 18, C_PIEDRA, 1.5, 4.5, 0, 0, 6.3, 200, 0.6, 1.2, 3, 0.4); son('tierra', x, y, 0.65, 0.75); sacude(0.35); }
       else { fx({ k: 'remolino', x, y, d: 0.6, r: 1.6, p: PAL.frio, s: 0.8 }); fx({ k: 'onda', x, y, d: 0.45, r: 1.8, p: PAL.frio, s: 1.2 }); fx({ k: 'escarcha', x, y, d: 2.6, r: 0.9, p: PAL.frio }); piezas(x, y, 10, 12, C_FRIO, 1.5, 4, 0, 0, 6.3, 80, 0.4, 0.9, 2, 0.3); son('hielo_impacto', x, y, 0.45, 0.8); } }
@@ -548,6 +605,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       L.pinta(ctx); break; }
     case 'rayo': { // de (x, y, z) a (x2, y2, z2); se quiebra 20 veces por segundo; al llegar al piso, la estrella del clavo
       const [qx, qy] = aP(f.x2!, f.y2!), x0 = px, y0 = py - f.z, x1 = Math.round(qx), y1 = Math.round(qy) - (f.z2 ?? 0), a = Math.min(1, (1 - u) * 1.8), sem = f.sem + Math.floor(t * 20) * 7;
+      if (conVivo() && !(window as any).__rayoViejo) { const lg = Math.hypot(x1 - x0, y1 - y0), e = (f.m ??= { dur: f.d, sem: f.sem, el: p === PAL.eco ? 'violeta' : 'rayo', cielo: f.z > 150, chico: f.z <= 150 && (lg < 74 || f.s < 0.85), suelo: !((f.z2 ?? 0) > 6), quieto: true, suave: true }); e.t = t; rayoVivo(ctx, e, [x0, y0], [x1, y1], haloDe(p), 0, nochePfx()); break; }
       rayoPx(L, x0, y0, x1, y1, sem, p, a, Math.max(1, Math.round(1.6 * f.s))); if (u < 0.5) { L.r(x1 - 6, y1, 13, 1, p.l, a); L.r(x1, y1 - 4, 1, 9, p.l, a); L.r(x1 - 3, y1 - 1, 7, 3, p.c, a * 0.8); }
       L.pinta(ctx); break; }
     case 'quemado': { const a = Math.min(1, (1 - u) * 2.5), r = f.r * Math.min(1, 0.4 + t / 0.15); manchaP(ctx, px, py, r, '#0c0a08', a * 0.6, f.sem, 0.3); manchaP(ctx, px, py, r * 0.6, p.o, a * 0.7, f.sem + 3, 0.3);
@@ -556,7 +614,11 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       let ex = 0, ey = 0; for (const g of f.g ?? []) for (const [a0, b0] of g.pts) { ex = Math.max(ex, Math.abs(a0 - b0) * 16); ey = Math.max(ey, Math.abs(a0 + b0) * 8); } const W = Math.ceil(ex) * 2 + 12, H = Math.ceil(ey) * 2 + 12;
       if (ab > 0) pegaL(ctx, hornea(`gr|${f.sem}|${ab}|${calor}|${p.c}`, W, H, W / 2, H / 2, (Lq, cx, cy) => pintaGrietas(Lq, cx, cy, f.g ?? [], ab, calor, p, 1)), px, py, Math.min(1, (1 - u) * 2), p === PAL.lava && calor > 0.3); break; }
     case 'onda': { aro(L, px, py, f.r * (0.2 + 0.8 * Math.sqrt(u)), Math.max(1, Math.round(3 * f.s * (1 - u))), p, (1 - u) * 0.9); L.pinta(ctx); break; }
-    case 'fantasma': { // el puño fantasma de la Ráfaga: llega de atrás hacia el blanco con sus rayas y se deshace al pegar
+    case 'choque': choqueAire(ctx, px, py - f.z, f.ang ?? 0, u, f.s, RAMPA_M('puno', p) ?? 'viento'); break; // (las medias lunas de aire delante de un golpe: render/marcial.ts)
+    case 'fantasma': if (f.id === 'chi') { const ang = f.ang ?? 0, ca = Math.cos(ang), sa = Math.sin(ang), k = Math.min(1, t / 0.075), e = k * k, lej = 32 * (1 - e), x = px - ca * (lej + 3 * f.s), y = py - f.z - sa * (lej + 3 * f.s) * 0.8, a = k < 1 ? 0.35 + 0.65 * k : Math.max(0, 1 - (t - 0.075) / 0.12), r = RAMPA_M('puno', p) ?? 'viento';
+        if (a > 0.02) { rayasVel(ctx, x, y, ang, 34 * (k < 1 ? 1 : a), 5 * f.s, a * 0.8, f.sem, r); if (k < 1) for (const [dd, aa] of [[20, 0.16], [12, 0.28], [6, 0.45]]) pegaL(ctx, spriteGira('puno', ang, f.s, p, PAL.puno.e), x - ca * dd, y - sa * dd, a * aa); pegaL(ctx, spriteGira('puno', ang, f.s * (k < 1 ? 1 : 1 + 0.25 * (1 - a)), p, PAL.puno.e), x, y, a); }
+        if (t > 0.06) choqueAire(ctx, px, py - f.z, ang, (t - 0.06) / 0.26, 0.62 * f.s, r, 2); break; }
+      { // el puño fantasma de la Ráfaga: llega de atrás hacia el blanco con sus rayas y se deshace al pegar
       // (llega desde 20 puntos antes del blanco, no desde el héroe, chico y con dos imágenes que se quedan atrás: el de antes era una caja junto al héroe)
       const ang = f.ang ?? 0, ca = Math.cos(ang), sa = Math.sin(ang), k = Math.min(1, t / 0.07), dist0 = 20 * (1 - k), y0 = py - f.z, x = px - ca * (dist0 + 4), y = y0 - sa * (dist0 + 4), a = k < 1 ? 0.92 : Math.max(0, 1 - (t - 0.07) / 0.13), esc = 0.8 * f.s;
       for (let i = 0; i < 5; i++) { const off = (i - 2) * 2.5, l = 14 + i * 2; for (let s = 0; s < l; s += 2) L.r(Math.round(x - ca * (s + 9) - sa * off), Math.round(y - sa * (s + 9) + ca * off), 2, 1, s < 4 ? p.l : p.c, a * 0.75 * (1 - s / l)); }
@@ -566,8 +628,13 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       const lat = Math.max(Math.max(0, 1 - Math.abs(t - 0.16) / 0.07), Math.max(0, 1 - Math.abs(t - 0.32) / 0.07)), esc = 1.35 + 0.5 * u + lat * 0.45, a = Math.min(1, (1 - u) * 1.8) * 0.8;
       pegaL(ctx, spriteGira('puno', f.ang ?? 0, esc, p, PAL.eco.l), px, py - f.z, a); break; }
     case 'mandala': { const cre = Math.min(1, t / 0.18), r = f.r * (0.55 + 0.45 * cre), a = Math.min(1, (1 - u) * 2.2), nivel = t < 0.3 ? 2 : u < 0.65 ? 1 : 0;
+      if (hayPilaresDeSello()) { selloVivo(ctx, f.id ?? 'remate', px, py, f.r * 1.08, RAMPA_M('mandala', p) ?? 'oro', t, f.d); break; } // (23 dic 2026: el sello que arde, render/sello_vivo.ts)
       pegaL(ctx, mandalaImg(f.id ?? 'remate', r, nivel, p), px, py, a); break; }
-    case 'dragon': { // la cabeza de dragón de fuego sale de la palma, cruza al blanco y se deshace en llamas (con su brillo sumado)
+    case 'dragon': if (conVivo()) { // (23 dic) el dragón entero: la cabeza de llama adelante y el cuerpo, bolas de fuego de la simulación, que serpentea detrás
+      const [qx, qy] = aP(f.x2!, f.y2!), dx = qx - px, dy = qy - py, lg = Math.hypot(dx, dy) || 1, nx = -dy / lg, ny = dx / lg, k = Math.min(1, t / (f.d * 0.55)), e = 1 - (1 - k) ** 1.5, fin = Math.max(0, 1 - (u - 0.55) / 0.35), n = 9, en = (v: number, i: number): [number, number] => { const o = Math.sin(v * 8.5 - t * 24) * Math.min(1, i / 3) * (5 + i * 0.9); return [px + dx * v + nx * o, py + dy * v + ny * o - f.z]; };
+      for (let i = n; i >= 1; i--) { const v = e - i * 11 / lg; if (v < -0.04) continue; const [bx, by] = en(v, i); bolaEn(ctx, 'fuego', bx, by, f.x2! - f.x, f.y2! - f.y, 14 - i * 1.05, t + i * 0.11, u < 0.55 ? 1 : fin); }
+      if (fin > 0.05) pegaL(ctx, spriteGira('dragon', f.ang ?? 0, 1.2, p, '#ffe070', Math.floor(t * 18) % 5), px + dx * e, py + dy * e - f.z, Math.min(1, t / 0.05) * (u < 0.55 ? 1 : fin)); break; }
+      { // la cabeza de dragón de fuego sale de la palma, cruza al blanco y se deshace en llamas (con su brillo sumado)
       const [qx, qy] = aP(f.x2!, f.y2!), k = Math.min(1, t / (f.d * 0.7)), e = 1 - (1 - k) ** 2, x = Math.round(px + (qx - px) * e), y = Math.round(py + (qy - py) * e - f.z), a = u < 0.7 ? 1 : (1 - u) / 0.3, ang = f.ang ?? 0;
       // la estela de llama que deja (bocanadas que se enfrían hacia atrás, sumadas)
       for (let i = 1; i < 9; i++) { const v = Math.max(0, e - i * 0.07), bx = px + (qx - px) * v, by = py + (qy - py) * v - f.z + Math.sin(i * 1.7 + t * 30) * 2, br = Math.max(1, Math.round((9 - i) * 0.9 * (1 - u * 0.5)));
@@ -597,6 +664,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
     case 'puno_dios': { // el puño enorme de luz que cae de lo alto sobre el blanco, se clava y se deshace hacia arriba
       const TC = 0.2, cae = Math.min(1, (t / TC) ** 1.6), z = (1 - cae) * 120 + f.z * 0.4, a = t < TC ? 0.85 : Math.max(0, 0.85 * (1 - (t - TC) / (f.d - TC))), y = py - z + (t > TC ? Math.round((t - TC) * 24) : 0), q = PAL.hondo;
       // (cae de verdad sobre el blanco desde 120 puntos, con su trayecto: una columna honda que lo sigue desde arriba; la de antes aparecía arriba de la pantalla como un ícono)
+      if (conVivo()) { if (t < TC + 0.16) pilarDeLuz(ctx, px, y - 26, 8, 210, t, 'azul', (t < TC ? 1 : 1 - (t - TC) / 0.16) * 0.8); pegaL(ctx, spriteGira('puno', Math.PI / 2, 2.75, q, q.l, Math.floor(t * 20) % 5), px, y - 12, a * 1.1); break; }
       if (t < TC + 0.08) { const ar = t < TC ? 1 : 1 - (t - TC) / 0.08, top = py - 150 - f.z * 0.4; for (let i = -3; i <= 3; i++) { const xx = px + i * 4, y1 = y - 20 - Math.abs(i) * 3; for (let yy = Math.round(top); yy < y1; yy += 2) { const v = (yy - top) / Math.max(1, y1 - top); L.r(xx - 1, yy, 3, 2, q.o, ar * 0.5 * v); L.r(xx, yy, 1, 2, Math.abs(i) < 2 ? q.l : q.c, ar * 0.8 * v); } } L.pinta(ctx); }
       // las rayas de la caída
       
@@ -607,13 +675,17 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       const m = f.m, [qx, qy] = m ? aP(m.x, m.y) : [px0, py0], x = Math.round(qx), al = m ? altoCuerpo(m) : 60, a = 1 - u, sem = f.sem + Math.floor(t * 24) * 13;
       for (let i = 0; i < 3; i++) { const y0 = Math.round(qy) - al * (0.2 + 0.25 * i), dx = 9 + 3 * i; rayoPx(L, x - dx, y0 - 4 * hsh(sem, i), x + dx, y0 + 6 * hsh(i, sem), sem + i, p, a * 0.9, 1); }
       L.pinta(ctx); break; }
-    case 'remolino': { // el remolino: brazos en espiral por el piso (o en el aire, a la altura z) que giran y se abren
+    case 'remolino': if (conVivo()) { const [n, w] = f.r > 2.4 ? ['vortice_g', 80] : ['vortice_m', 40], e = f.r * 22.6 * (0.6 + 0.4 * Math.min(1, t / 0.16)) / (w as number); pintaFx(ctx, n as string, 'nieve', cuadroLazo(n as string, t * 1.4, f.sem % 32), px, py - (f.z ?? 0) * 0.5, { serie: parte === 2 ? 1 : 0, alfa: Math.min(1, (1 - u) * 2.2) * 0.9, esc: e > 0.85 && e < 1.2 ? 1 : e }); break; }
+      { // el remolino: brazos en espiral por el piso (o en el aire, a la altura z) que giran y se abren
       const brazos = f.z ? 3 : 4, gir = t * 7, rr = f.r * (0.35 + 0.65 * Math.min(1, t / 0.25)), a = Math.min(1, (1 - u) * 2), y0 = py - (f.z ?? 0) * 0.6, paso = E.tactil ? 2 : 1;
       for (let b = 0; b < brazos; b++) for (let k = 0; k < 26; k += paso) { const v = k / 26, an = gir + (b / brazos) * 6.2832 + v * 3.2, rk = rr * (0.15 + 0.85 * v), x = Math.round(px + Math.cos(an) * rx(rk)), y = Math.round(y0 + Math.sin(an) * ry(rk) - (f.z ? 0 : v * 6 * f.s));
         if (parte === 1 && Math.sin(an) > 0) continue; if (parte === 2 && Math.sin(an) <= 0) continue;
         L.r(x - 1, y, 4, 2, p.o, a * 0.5 * (1 - v * 0.5)); L.r(x, y - 1, 3, 1, v > 0.7 ? p.l : p.c, a * (0.4 + 0.6 * v)); }
       L.pinta(ctx); break; }
-    case 'cortina': case 'tifon': { // las bandas de viento que giran alrededor del héroe a varias alturas (la de adelante y la de atrás por separado)
+    case 'cortina': case 'tifon': if (conVivo()) { // (23 dic) el viento de la simulación, con la nieve que arrastra; el tifón, dos: el que barre el piso y el de arriba, más angosto y al revés
+      const tif = f.k === 'tifon', a0 = Math.min(1, t / 0.15) * Math.min(1, (f.d - t) / 0.35), nn = f.r > 2.4 ? 'vortice_g' : 'vortice_m', w = f.r > 2.4 ? 80 : 40, e = Math.max(0.8, f.r * 22.6 / w), se = parte === 2 ? 1 : 0; pintaFx(ctx, nn, 'nieve', cuadroLazo(nn, t * 1.25, 3), px, py, { serie: se, alfa: a0 * 0.92, esc: e < 1.25 ? 1 : e });
+      if (tif) pintaFx(ctx, 'vortice_m', 'nieve', cuadroLazo('vortice_m', t * 1.6, 17), px, py - 44, { serie: se, alfa: a0 * 0.75, esc: 1, espejo: true }); break; }
+      { // las bandas de viento que giran alrededor del héroe a varias alturas (la de adelante y la de atrás por separado)
       const tif = f.k === 'tifon', nb = tif ? 6 : 4, a0 = Math.min(1, t / 0.15) * Math.min(1, (f.d - t) / 0.35), paso = E.tactil ? 2 : 1;
       for (let b = 0; b < nb; b++) { const hz = (tif ? 12 : 16) + b * (tif ? 22 : 20) * (0.5 + 0.5 * Math.min(1, t / 0.4)), rr = f.r * (tif ? 0.5 + b * 0.22 : 0.7 + 0.12 * Math.sin(b)) * (0.6 + 0.4 * Math.min(1, t / 0.3)), gir = t * (tif ? 6 : 8) * (b % 2 ? -1 : 1) + b * 1.3;
         for (let k = 0; k < 30; k += paso) { const an = gir + (k / 30) * (tif ? 4.6 : 3.4), fr = Math.sin(an) > 0; if (parte === 1 && fr) continue; if (parte === 2 && !fr) continue;
@@ -624,10 +696,11 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       const ap = Math.min(1, t / 0.12), a = Math.min(1, (f.d - t) / 0.45) * 0.36, golpe = t > 0.12 ? Math.max(0, 1 - (t - 0.12) / 0.35) : 0, temb = Math.round(Math.sin(t * 60) * 3 * golpe), y = py + 8 - (1 - ap) * 70;
       if (parte !== 2) {
         const vx = px + 50 - Math.round(Math.max(0, Math.cos(ap * Math.PI / 2)) * 30); for (let k = 0; k < 30; k++) { L.r(vx + k, y - 70, 1, 6, '#2a1a08', a * 1.6); L.r(vx + k, y - 70, 1, 2, '#8a6438', a * 1.6); } L.pinta(ctx);
-        pegaL(ctx, spriteFrente('campana', 2.2, p, PAL.oro.e), px + temb, y, a * (1 + golpe * 0.4));
+        pegaL(ctx, spriteFrente('campana', 2.2, p, PAL.oro.e), px + temb, y, a * (1 + golpe * 0.4) * (conVivo() ? 1.7 : 1)); if (conVivo()) break;
         if (golpe > 0) { for (let k = 0; k < 3; k++) { const R0 = 50 + k * 18 + (1 - golpe) * 40; aro(L, px, y - 56, R0 / 22.6, 2, p, golpe * (1 - k * 0.25)); } L.pinta(ctx); } }
       break; }
-    case 'loto': { const abre = Math.min(1, t / 0.45), a = Math.min(1, (1 - u) * 2.4); pegaL(ctx, lotoImg(f.r, abre, p), px, py, a * 0.95); break; }
+    case 'loto': if (hayLoto()) { lotoDeLuz(ctx, px, py, f.r, RAMPA_M('loto', p) ?? 'oro', t, f.d, parte); break; } // (23 dic 2026: la flor entera, con el monje parado adentro, render/loto.ts)
+      { const abre = Math.min(1, t / 0.45), a = Math.min(1, (1 - u) * 2.4); pegaL(ctx, lotoImg(f.r, abre, p), px, py, a * 0.95); break; }
     case 'tablillas': { // las ocho tablillas del mantra que suben del piso en corro, con su trazo encendido, y se hunden
       const n = 8; for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + 0.2, sx = Math.cos(an) * rx(f.r), sy = Math.sin(an) * ry(f.r), fr = sy > 0; if (parte === 1 && fr) continue; if (parte === 2 && !fr) continue;
         const tt = t - i * 0.03, sube = Math.min(1, Math.max(0, tt) / 0.2), baja = f.d - t < 0.45 ? Math.max(0, (f.d - t) / 0.45) : 1, h = Math.round(sube * baja * 40) ; if (h <= 0) continue;
@@ -637,19 +710,22 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       break; }
     case 'alas': { // las alas de la grulla que se abren detrás del héroe, baten una vez y se pliegan
       const ab = Math.min(1, t / 0.16), bat = Math.sin(Math.min(1, t / 0.5) * Math.PI), a = Math.min(1, (f.d - t) / 0.3) * 0.92, y = py - 30 + Math.round(bat * 10), esc = 0.5 + 0.8 * ab;
+      if (conVivo()) { if (parte !== 2) { const e2 = 0.75 + 0.5 * Math.min(1, t / 0.14), al = t < 0.16 ? 0.5 - 0.9 * (t / 0.16) : t < 0.34 ? -0.4 + 1.1 * ((t - 0.16) / 0.18) : t < 0.5 ? 0.7 - 0.8 * ((t - 0.34) / 0.16) : -0.1 + 0.1 * Math.sin(t * 7), g0 = Math.round(al * 8) / 8, yy = py - 50 + 38 * e2; for (const es of [false, true]) pegaL(ctx, spriteFrente('ala', e2, p, p.l, es, -g0), px + (es ? -3 : 3), yy, a); } break; }
       if (parte !== 2) { pegaL(ctx, spriteFrente('ala', esc, p, p.l, false), px + 4, y, a); pegaL(ctx, spriteFrente('ala', esc, p, p.l, true), px - 4, y, a); }
       break; }
     case 'espiritu': { // el espíritu sentado en el loto que se eleva del héroe y se deshace arriba (de oro, a media luz)
       const sube = Math.min(1, t / f.d), z = 10 + 130 * (1 - (1 - sube) ** 2), a = Math.min(1, t / 0.2) * (sube < 0.7 ? 0.72 : 0.72 * (1 - sube) / 0.3);
+      if (f.m?.c) { if (parte !== 2) { const zz = 150 * (1 - (1 - sube) ** 1.7), aa = Math.min(1, t / 0.12) * (sube < 0.6 ? 0.95 : 0.95 * (1 - sube) / 0.4); pilarDeLuz(ctx, px, py, 11, Math.min(230, zz + 90), t, 'oro', aa * 0.5); for (let i = 3; i >= 0; i--) { const q = Math.max(0, zz - i * 15 * (1 - sube * 0.6)); pegaL(ctx, f.m, px, py - q, aa * (i ? 0.34 - i * 0.07 : 1)); } } break; }
       if (parte !== 2) { pegaL(ctx, spriteFrente('espiritu', 2, p, PAL.jade.l), px, py - z, a); aro(L, px, py - z - 86, 0.6, 2, p, a * 0.9); L.pinta(ctx); }
       break; }
     case 'pilar': { // un pilar de luz de oro que baja (canto oscuro, cuerpo de oro, alma clara de un punto) y su sello en el piso
-      const cae = Math.min(1, t / 0.1), a = Math.min(1, (1 - u) * 1.8), w = Math.round(5 * f.s * (1 - u * 0.5)), alto = Math.round(230 * cae);
+      const cae = Math.min(1, t / 0.1), a = Math.min(1, (1 - u) * 1.8), w = Math.round(5 * f.s * (1 - u * 0.5)), alto = Math.round(230 * cae); if (conVivo()) { pilarDeLuz(ctx, px, py, w + 1, alto + 20, t, 'oro', a); break; }
       for (let k = 0; k < alto; k += E.tactil ? 2 : 1) { const v = k / 230, aa = a * (1 - v * 0.6); L.r(px - w - 1, py - k, 1, 1, p.o, aa * 0.6); L.r(px + w, py - k, 1, 1, p.o, aa * 0.6); L.r(px - w, py - k, w * 2, 1, p.c, aa * 0.55); L.r(px, py - k, 1, 1, p.l, aa * 0.8); }
       anillo(L, px, py, 0.55 * f.s, 2, p.c, a * 0.8); L.pinta(ctx); break; }
     case 'sello': { // la palma de oro que queda estampada sobre el blanco un instante
-      const a = Math.min(1, (1 - u) * 2.2), esc = 1.4 + u * 0.4; pegaL(ctx, spriteGira('palma', f.ang ?? 0, esc, p, PAL.oro.l), px, py - f.z, a); break; }
+      const a = Math.min(1, (1 - u) * 2.2), esc = conVivo() ? 1.15 + u * 0.5 : 1.4 + u * 0.4; pegaL(ctx, spriteGira('palma', f.ang ?? 0, esc, p, PAL.oro.l), px, py - f.z, a); break; }
     case 'tajoAire': { // la media luna del aire que corta (escarcha, navaja) sobre el blanco
+      if (conVivo()) { pegaL(ctx, spriteGira('media', f.ang ?? 0, (1.5 + 1.3 * Math.sqrt(u)) * f.s, p, p.l, Math.floor(t * 20) % 4), px, py - f.z, Math.min(1, (1 - u) * 2)); break; }
       const ang = f.ang ?? 0, a = 1 - u, R0 = (14 + 10 * u) * f.s, y0 = py - f.z;
       for (let i = 0; i <= 18; i++) { const v = i / 18, an = ang - 1.1 + v * 2.2, x = Math.round(px + Math.cos(an) * R0), y = Math.round(y0 + Math.sin(an) * R0 * 0.55), w = Math.max(1, Math.round(3 * Math.sin(v * Math.PI) * f.s));
         L.r(x - 1, y - 1, w + 2, w + 1, p.o, a * 0.75); L.r(x, y - 1, w, w, v > 0.3 && v < 0.7 ? p.l : p.c, a); }
@@ -666,6 +742,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
     case 'estrella': { if (f.id === 'flash') { const a = (1 - u) * (u < 0.5 ? 1 : 0.6), r = Math.round((4 + 4 * u) * Math.min(1.35, f.s)), y0 = py - f.z; /* (tope: con los latidos del eco el disco lleno crecía a 37 puntos y se leía como un escudo) */ for (let yy = -r - 1; yy <= r + 1; yy++) { const w = Math.round((r + 1) * Math.sqrt(Math.max(0, 1 - (yy / (r + 1.5)) ** 2))); L.r(px - w, y0 + yy, w * 2, 1, p.o, a * 0.8); } for (let yy = -r; yy <= r; yy++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (yy / (r + 0.5)) ** 2))); L.r(px - w, y0 + yy, w * 2, 1, Math.abs(yy) < r * 0.45 ? p.l : p.c, a); } const R2 = r * 2 + 6; L.r(px - R2, y0, R2 * 2, 1, p.l, a); L.r(px, y0 - R2, 1, R2 * 2, p.l, a); L.r(px - r - 3, y0 - r - 3, 2, 2, p.l, a * 0.8); L.r(px + r + 2, y0 + r + 2, 2, 2, p.l, a * 0.8); L.r(px + r + 2, y0 - r - 3, 2, 2, p.l, a * 0.8); L.r(px - r - 3, y0 + r + 2, 2, 2, p.l, a * 0.8); L.pinta(ctx); break; }
       const a = 1 - u, r = Math.round((6 + 8 * u) * f.s), y0 = py - f.z; L.r(px - r, y0, r * 2 + 1, 1, p.l, a); L.r(px, y0 - r, 1, r * 2 + 1, p.l, a); L.r(px - 2, y0 - 2, 5, 5, p.c, a * 0.8); L.pinta(ctx); break; }
     case 'escarcha': { // la escarcha en el piso: manchas claras de hielo con sus agujas, que se derriten
+      if (hayHielo()) { escarchaPiso(ctx, px, py, f.r * 1.1, t, Math.min(1, (1 - u) * 2.4), f.sem); break; }
       const a = Math.min(1, (1 - u) * 2), r = f.r * Math.min(1, 0.4 + t / 0.2), W = Math.ceil(rx(r) * 2.2) + 8, H = Math.ceil(ry(r) * 2.2) + 8, rq = Math.round(r * 8) / 8;
       pegaL(ctx, hornea(`es|${rq}|${f.sem % 13}`, W, H, W / 2, H / 2, (Lq, cx, cy) => { mancha(Lq, cx, cy, rq, '#6a9cc0', 0.3, f.sem, 0.35); mancha(Lq, cx, cy, rq * 0.6, '#9ac4e0', 0.32, f.sem + 2, 0.4);
         for (let i = 0; i < 10; i++) { const an = hsh(f.sem, i) * 6.28, rr = rq * (0.4 + 0.6 * hsh(i, f.sem)); for (let k = 0; k < 6; k++) Lq.r(cx + Math.cos(an) * rx(rr) * (0.6 + k * 0.07), cy + Math.sin(an) * ry(rr) * (0.6 + k * 0.07), 1, 1, '#c4dcee', 0.9); } }), px, py, a * 0.85); break; }
@@ -673,6 +750,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       const crece = Math.min(1, t / 0.1) * (u > 0.75 ? (1 - u) / 0.25 : 1), a = Math.min(1, (1 - u) * 3), n = Math.round(f.r * (E.tactil ? 0.6 : 1)), pts: [number, number, number, number][] = [];
       for (let i = 0; i < n; i++) { const an = hsh(f.sem, i) * 6.2832, rr = 0.15 + 0.55 * hsh(i, f.sem), [qx, qy] = aP(f.x + Math.cos(an) * rr * f.s, f.y + Math.sin(an) * rr * f.s); pts.push([Math.round(qx), Math.round(qy), Math.round((9 + 15 * hsh(i + 7, f.sem)) * f.s * crece), 1 + Math.round(2 * hsh(i + 3, f.sem))]); }
       pts.sort((A, B) => A[1] - B[1]);
+      if (hayHielo()) { pts.forEach(([x, y, hk], i) => puaHielo(ctx, x, y, (12 + 17 * hsh(i + 7, f.sem)) * f.s, Math.max(-0.45, Math.min(0.45, (x - px) / 34)), i * 5 + f.sem, a, (hk > 0 ? crece : 0) * (t < 0.14 ? Math.min(1, t / 0.09) * (1 + 0.12 * Math.sin(t * 22)) : 1))); break; }
       for (const [x, y, hk, w] of pts) { if (hk < 2) continue; const inc = (x % 3) - 1;
         for (let yy = 0; yy <= hk; yy++) { const hw = Math.round(w * yy / hk), xx = x + Math.round(inc * (hk - yy) * 0.15), ry0 = y - hk + yy;
           L.r(xx - hw - 1, ry0 - (yy === 0 ? 1 : 0), hw * 2 + 3, 1, p.o, a * 0.85); if (hw > 0) L.r(xx - hw, ry0, hw, 1, p.l, a); L.r(xx, ry0, hw + 1, 1, yy > hk * 0.8 ? p.e : p.c, a); } }
@@ -723,16 +801,16 @@ export function itemsMonje(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): Ite
   const out: Item[] = [];
   for (const f of fxs) { if (f.t < 0) continue; const fxp = f.x + f.y;
     // (lo que rodea al héroe: la parte de atrás antes que él, la de adelante después)
-    if (f.k === 'remolino' || f.k === 'cortina' || f.k === 'tifon' || f.k === 'tablillas') { const rr = f.r ?? 1.2; out.push({ ax: f.x, ay: f.y, rodea: { r: rr, lado: -1 }, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, rodea: { r: rr, lado: 1 }, prof: fxp + 0.9, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'remolino' || f.k === 'cortina' || f.k === 'tifon' || f.k === 'tablillas' || (f.k === 'loto' && hayLoto())) { const rr = f.r ?? 1.2; out.push({ ax: f.x, ay: f.y, rodea: { r: rr, lado: -1 }, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, rodea: { r: rr, lado: 1 }, prof: fxp + 0.9, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
     if (f.k === 'campana' || f.k === 'alas' || f.k === 'espiritu') { out.push({ ax: f.x, ay: f.y, ...(f.k === 'campana' ? { rodea: { r: f.r ?? 1.1, lado: 1 } } : {}), prof: fxp + (f.k === 'campana' ? 0.9 : -0.04), draw: () => dibFx(ctx, f, aP, j, 1) }); continue; }
     const plano = f.k === 'quemado' || f.k === 'grietas' || f.k === 'onda' || f.k === 'mandala' || f.k === 'huella' || f.k === 'loto' || f.k === 'escarcha' || (f.k === 'raya' && f.id === 'piso');
-    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + fxp + (f.k === 'quemado' ? 0.4 : f.k === 'mandala' || f.k === 'loto' ? 0.45 : 0.5) : fxp + (f.k === 'impacto' || f.k === 'fantasma' || f.k === 'zarpa' || f.k === 'tajoAire' || f.k === 'sello' || f.k === 'eco' || f.k === 'estrella' || f.k === 'arcos' ? 1.2 : f.k === 'rayo' ? 1.3 : f.k === 'dragon' || f.k === 'raya' ? 0.9 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
+    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + fxp + (f.k === 'quemado' ? 0.4 : f.k === 'mandala' || f.k === 'loto' ? 0.45 : 0.5) : fxp + (f.k === 'impacto' || f.k === 'choque' || f.k === 'fantasma' || f.k === 'zarpa' || f.k === 'tajoAire' || f.k === 'sello' || f.k === 'eco' || f.k === 'estrella' || f.k === 'arcos' ? 1.2 : f.k === 'rayo' ? 1.3 : f.k === 'dragon' || f.k === 'raya' ? 0.9 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
   }
   // las mejoras que duran: la cortina gira, el tifón ruge, el loto queda bajo los pies
   if (mio()) { const h = j.heroe as any, b = h.buffs ?? {}, hp = h.x + h.y;
     if (b.cortina_viento && b.cortina_viento.t < 9000) { const f: Fx = { k: 'cortina', x: h.x, y: h.y, z: 0, t: 0.5 + (j.t % 1000), d: 1e9, s: 1, r: 1.05, sem: 1, p: PAL.viento }; out.push({ ax: f.x, ay: f.y, rodea: { r: f.r, lado: -1 }, prof: hp - 0.05, draw: () => { ctx.save(); ctx.globalAlpha = 0.55; dibFx(ctx, f, aP, j, 1); ctx.restore(); } }); out.push({ ax: f.x, ay: f.y, rodea: { r: f.r, lado: 1 }, prof: hp + 0.9, draw: () => { ctx.save(); ctx.globalAlpha = 0.45; dibFx(ctx, f, aP, j, 2); ctx.restore(); } }); }
     if (h.huracan > 0) { const f: Fx = { k: 'tifon', x: h.x, y: h.y, z: 0, t: 0.5 + (j.t % 1000), d: 1e9, s: 1, r: (HAB.get('ojo_tifon')?.radio ?? 5) * 0.75, sem: 2, p: PAL.frio }; out.push({ ax: f.x, ay: f.y, rodea: { r: f.r, lado: -1 }, prof: hp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, rodea: { r: f.r, lado: 1 }, prof: hp + 0.9, draw: () => { ctx.save(); ctx.globalAlpha = 0.6; dibFx(ctx, f, aP, j, 2); ctx.restore(); } }); }
-    if (b.loto_dorado && b.loto_dorado.t < 9000) out.push({ prof: -1e6 + hp + 0.44, draw: () => { const [x0, y0] = aP(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false; pegaL(ctx, lotoImg(0.9, 1, PAL.oro), Math.round(x0), Math.round(y0), 0.45 + 0.1 * Math.sin(j.t * 3)); ctx.restore(); } });
+    if (b.loto_dorado && b.loto_dorado.t < 9000) out.push({ prof: -1e6 + hp + 0.44, draw: () => { const [x0, y0] = aP(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false; if (hayLoto()) lotoDeLuz(ctx, x0, y0, 0.75, 'oro', 1 + (j.t % 100), 1e9, 0, 0.4 + 0.08 * Math.sin(j.t * 3)); else pegaL(ctx, lotoImg(0.9, 1, PAL.oro), Math.round(x0), Math.round(y0), 0.45 + 0.1 * Math.sin(j.t * 3)); ctx.restore(); } });
     if (b.mantra_piedra && b.mantra_piedra.t < 9000) out.push({ prof: -1e6 + hp + 0.43, draw: () => { const [x0, y0] = aP(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false; pegaL(ctx, hornea('mant', 70, 34, 35, 17, (L, cx, cy) => { anillo(L, cx, cy, 1.25, 2, PAL.piedra.o, 0.7, 1); for (let i = 0; i < 8; i++) { const an = (i / 8) * 6.2832 + 0.2; L.r(cx + Math.cos(an) * rx(1.25) - 2, cy + Math.sin(an) * ry(1.25) - 1, 4, 2, PAL.piedra.c, 0.9); L.r(cx + Math.cos(an) * rx(1.25) - 1, cy + Math.sin(an) * ry(1.25) - 2, 2, 1, PAL.oro.c, 0.8); } }), Math.round(x0), Math.round(y0), 0.6); ctx.restore(); } });
   }
   // las piezas en franjas de media casilla
@@ -764,5 +842,6 @@ export function lucesMonje(j: Juego, aP: AP): { x: number; y: number; h: number;
   return out.slice(0, 16);
 }
 // (para las pruebas: poner cosas sueltas a mano)
-(window as any).__monjePrueba = { fx, remate, impacto, PAL };
+void cortinaEn; void hayAire; void hayCorona;
+(window as any).__monjePrueba = { fx, remate, impacto, PAL, spriteGira, spriteFrente };
 void mezcla;

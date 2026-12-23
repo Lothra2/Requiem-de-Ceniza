@@ -3,6 +3,8 @@
 // el arma, el barro o el agua que suben por las botas, la nieve y la ceniza pegadas, el vaho del cansado y la Marca que sigue
 // encendida en el cuerpo caído (con su luz, `luzMarca`). Además: los cuadros del gesto del reposo y de la muerte lenta
 // (pintados aparte por `pintarSuelto`) y el paso que suena cuando el pie apoya, según el piso.
+import { vueloDe } from '../motor/vuelo_b';
+import { heroeVuelo } from './heroe_vuelo';
 import type { Juego, Ent } from '../juego/mundo';
 import type { Cuadro } from '../motor/assets';
 import { mascaraDe } from './electro';
@@ -31,10 +33,17 @@ let cadaverDe = -1;
  * Los cuadros que van en lugar de los de siempre (escena.ts, `dibujarEnt0`): el gesto si toca y está pintado, la muerte
  * lenta (con intermedios pintados en ese rumbo; si no, los del rumbo de al lado o armados de las claves). Null: los de siempre.
  */
-export function cuadrosHeroeVivo(j: Juego, e: Ent, acc: string, fs: Cuadro[]): { fs: Cuadro[]; i: number } | null {
+export function cuadrosHeroeVivo(j: Juego, e: Ent, acc: string, fs: Cuadro[]): { fs: Cuadro[]; i: number; acc?: string } | null {
   anotarVivo('');
   if (!heroeVivo() || e.tipo !== 'heroe') return null;
   const h = j.heroe;
+  // (al vuelo, render/heroe_vuelo.ts: el gesto y la caída salen de su receta en el momento, hacia donde mire)
+  if (vueloDe((j as any).firma)) {
+    if (acc === 'quieto' && vivo.quietoDesde >= 0 && vivo.gestoT0 >= 0 && !W_().__gestoViejo) { const u = (j.t - vivo.gestoT0) / GESTO_S, l = heroeVuelo(j, 'gesto'); if (u < 1 && l) { anotarVivo('gesto'); return { fs: l, i: Math.min(l.length - 1, Math.floor(u * l.length)), acc: 'gesto' }; } }
+    if (h.muerto && vivo.muerteT >= 0 && cadaverDe !== vivo.muerteT) { cadaverDe = vivo.muerteT; if (dejaCadaver(h.d)) void precalentarCadaver(h.d); }
+    if (acc === 'morir' && h.muerto && !W_().__muerteVieja) { const l = heroeVuelo(j, 'morir'); if (l) { const u = Math.min(1, Math.max(0, e.t) / CAE_S); anotarVivo('morir'); return { fs: l, i: Math.min(l.length - 1, Math.floor(Math.pow(u, 1.35) * (l.length - 1) + 1e-6)), acc: 'morir' }; } }
+    return null;
+  }
   // el gesto: se pide pintar ya a los 3 s de quieto, mirando hacia donde mira
   if (acc === 'quieto' && vivo.quietoDesde >= 0 && j.t - vivo.quietoDesde > 3 && !W_().__gestoViejo) {
     const g = pedir(j, 'gesto', e.dir);

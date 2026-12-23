@@ -47,12 +47,19 @@ const ENCIMA = /^fx_(aturdido|confundido|maldito|presa_marcada)$/;
 import { itemsAmbiente, dibujarClimaPfx } from './pfx_mundo';
 import { pisadaHeroe } from './ambiente';
 import { cuadrosHeroeVivo, dibujarHeroeVivo } from './heroe_vivo';
-import { sinMentira, respirar, guardiaNegro } from './heroe_cuadros';
+import { sinMentira, respirar, guardiaNegro, metaActual } from './heroe_cuadros';
+import { heroeVuelo, cuadroVuelo, vistoVuelo } from './heroe_vuelo';
+import { vueloActivo } from '../motor/vuelo_b';
+import { anotarMeta } from './partes_heroe';
 import { varianteDe } from '../mundo/zonas_propias';
 import { ambienteSuelo, ambienteAire, ambienteCfg } from './ambiente';
 import { seguirPoderes, itemsPoderes, dibujarArcos, dibujarCombustion, poderesVivos, sinHorneado } from './poderes_vivos';
 import { seguirPresencias, itemsPresencias, presenciasVivas, alfaInvocado, aroInvocado, rimHeroe, tieneEstilo } from './presencias';
-import { vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FORMA, type Forma } from './formas';
+import { sinCharco } from './sin_charco';
+import { hayBestias, cuerpoEnLuz } from './bestias_luz';
+import { itemsChoques, moverChoques } from './marcial';
+import { pintarCuerpoBuff, seguirCuerpoBuff } from './cuerpo_buff';
+import { MEDIO, enPlenoCambio, vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FORMA, type Forma } from './formas';
 import { tajoHeroe, torbellinoAro, tajoAplica, varaDruidaB } from './tajos';
 import { itemsReglas } from './reglas_mundo';
 import { cuadroVida, llamaRonda, itemsVida, echado, sombraEchado, type VistaVida } from './vida_mundo';
@@ -62,6 +69,8 @@ import { itemsJefes, velosJefe } from './jefes_mundo';
 import { kitCiego, kitApagado } from '../juego/jefes';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
+import { itemsNuevos, moverNuevos, proyectilNuevo, estadoNuevo } from './pfx_nuevos';
+import { itemsHielo, moverHielo } from './hielo';
 import { siluetaCuadro } from '../motor/assets';
 import { cuadroSeguro, anotarPintado, faltaPor, nuevoCuadroCuerpos, contarJefe, precargarJefes } from './jefe_cuadro';
 import { rumboVisto, parVisto, k16De } from './giro_vista';
@@ -72,6 +81,17 @@ import { equipoEstable } from './equipo_estable';
 /** El rumbo en 8 con que se dibuja el monstruo que se está pintando (el que se ve al girar, no siempre el de la lógica). */
 let dirMon = 's';
 import { cuerpoArde, seguirSuelo, itemsSuelo, ozmarenArde, cometa, llamaViva } from './fuego_especial';
+import { moverLlamas, itemsLlamas, fijarPiso, fijarJuegoFx, type ElFx } from './llamas';
+import { itemsCoronas, moverCoronas } from './corona';
+import { itemsAire, moverAire } from './aire';
+import { itemsRestos, moverRestos } from './hoja_viva';
+import { itemsImpactos, moverImpactos } from './impacto';
+import { itemsReventones, moverReventones } from './reventones';
+import { barrido, hayBarrido, tonosDe, TONOS_VIVO } from './barrido';
+import { familiaEn } from '../mundo/pisos_familia';
+// (el polvo que levanta un golpe es del color de lo que se pisa: tierra, piedra, arena, nieve, ceniza, agua)
+const EL_PISO: Record<string, ElFx> = { tierra: 'tierra', piedra: 'piedra', madera: 'tierra', nieve: 'nieve', arena: 'arena', agua: 'agua', hueso: 'ceniza', metal: 'ceniza' }; let zonaPolvo: any = null;
+fijarPiso((x, y) => (zonaPolvo ? EL_PISO[familiaEn(zonaPolvo, x, y)] ?? 'tierra' : 'tierra'));
 let dtCuadro = 1 / 60;
 // bruma de altura: cada cuadro alto se pinta una vez con el degradado del color de la niebla de la zona
 let colorBruma = '78,82,96', anclasCuadro: { q: Cuadro; br: HTMLCanvasElement | null; px: number; py: number }[] = [], esAncla = new Set<object>();
@@ -213,7 +233,7 @@ const fr = (acc: string, t: number, dur: number, e?: Ent, accPies?: string, nRea
 // (pies sin deslizar) cuántos rumbos tiene pintados el héroe para caminar o correr: el héroe camina solo por ellos (mundo.ts,
 // `marchaHeroe`). 16 si el paso fino de esa acción ya se ve; si no, 8 (mientras se pinta el fino del equipo nuevo).
 (globalThis as any).__rumbosCuerpo = (sp: string, acc: string) => !sp || (window as any).__sinFino ? 8 : cuadrosMonstruo(sp, acc, 'r22.5').length || (acc === 'correr' && !cuadrosMonstruo(sp, 'correr', 's').length && cuadrosMonstruo(sp, 'caminar', 'r22.5').length) ? 16 : 8;
-(globalThis as any).__rumbosHeroe = (acc: string) => { if ((window as any).__sinFino) return 8; if (formaVista) return 16; const f = cuadrosFinos(acc, 1), g = cuadrosFinos(acc, 9); return f && f.length && g && g.length ? 16 : 8; };
+(globalThis as any).__rumbosHeroe = (acc: string) => { if ((window as any).__sinFino) return 8; if (formaVista) return 16; if (vueloActivo()) return 32; const f = cuadrosFinos(acc, 1), g = cuadrosFinos(acc, 9); return f && f.length && g && g.length ? 16 : 8; };
 const intercalados = new WeakMap<Cuadro[], { base: Cuadro[]; lista: Cuadro[] }>();
 function framesHeroe(j: Juego, acc: string, dir: string): Cuadro[] {
   vigilarCarrera(j); // (la carrera de 48 guardada de este equipo: se lee de la IndexedDB apenas se sabe la firma)
@@ -454,7 +474,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   { const w = window as any; if (w.__camFija) { if (!w.__camFijaXY) w.__camFijaXY = [cam.x, cam.y]; cam.x = w.__camFijaXY[0]; cam.y = w.__camFijaXY[1]; } else if (w.__camFijaXY) w.__camFijaXY = null; }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   picksAnt = picks; picks = []; vivasMonstruo = 0;
-  prepararFuegos(j, dt, aPant, W, H); seguirSuelo(j, dt); seguirPoderes(j); seguirPresencias(j); dtCuadro = dt; heroeDibujo = j.heroe; medirNecesidad(j); claridadPfx(j.zona.oscuridad);
+  prepararFuegos(j, dt, aPant, W, H); zonaPolvo = j.zona; fijarJuegoFx(j); moverLlamas(dt); moverCoronas(dt); moverAire(dt); moverChoques(dt); moverRestos(dt); moverImpactos(dt); moverReventones(dt); moverHielo(dt); moverNuevos(j, dt); seguirSuelo(j, dt); seguirPoderes(j); seguirPresencias(j); seguirCuerpoBuff(j); dtCuadro = dt; heroeDibujo = j.heroe; medirNecesidad(j); claridadPfx(j.zona.oscuridad);
   colorBruma = '96,100,108'; anclasCuadro = []; esAncla = new Set(z.salidas.flatMap((sa) => sa.piezas ?? []));
   recolectar(j, tiempo, aPant, W, H);
   // explorar
@@ -887,6 +907,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (proyectilCazadora(ctx, p, px, py)) return; // (las flechas y la jabalina de la cazadora, render/cazadora.ts)
     if (proyectilMonje(ctx, p, px, py)) return; // (el puño de viento, las medias lunas, la navaja, las palmas y la lanza del monje, render/monje.ts)
     if (proyectilDruida(ctx, p, px, py)) return; // (el aliento helado, la zarza y el remolino de polvo del druida, render/druida.ts)
+    if (proyectilNuevo(ctx, p, px, py)) return; // (los de la biblioteca vieja con el fluido: render/pfx_nuevos.ts)
     ctx.globalAlpha = alfaNacer(p);
     if (!(window as any).__sinCometa && cometa(ctx, p, px, py, dtCuadro) === 'solo') return;
     if (id.startsWith('pfx:')) { if (dibujarPfx(ctx, id.slice(4), p.t, px, py, { dir: dirPfx(p.vx, p.vy) })) return; }
@@ -903,6 +924,15 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const p of j.proyectiles) items.push({ prof: p.x + p.y + 0.07, ax: p.x, ay: p.y, draw: () => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; dibujarProyectil(p); ctx.restore(); } });
   for (const it of itemsEnergia(ctx, aPant)) items.push(it);
   for (const it of itemsSuelo(ctx, aPant, dtCuadro)) items.push(it);
+  for (const it of itemsLlamas(ctx, aPant)) items.push(it); // (el fuego simulado, render/llamas.ts, `__fuegoDoomViejo`)
+  for (const it of itemsCoronas(ctx, aPant)) items.push(it); // (lo que salpica: sangre, frascos, agua, render/corona.ts, `__sinCorona`)
+  for (const it of itemsReventones(ctx, aPant)) items.push(it); // (el hielo y la luz, render/reventones.ts)
+  for (const it of itemsNuevos(ctx, aPant)) items.push(it); // (las almas, los pilares, las raíces que atrapan: render/pfx_nuevos.ts, `__pfxViejos`)
+  for (const it of itemsHielo(ctx, aPant)) items.push(it); // (las púas de la nova: render/hielo.ts)
+  for (const it of itemsImpactos(ctx, aPant)) items.push(it); // (la chispa del golpe, render/impacto.ts, `__impactoViejo`)
+  for (const it of itemsRestos(ctx, aPant)) items.push(it); // (lo que suelta el filo del arma viva, render/hoja_viva.ts, `__sinArcoVivo`)
+  for (const it of itemsChoques(ctx, aPant)) items.push(it); // (el aire que empuja un golpe, render/marcial.ts, `__choqueViejo`)
+  for (const it of itemsAire(ctx, aPant)) items.push(it); // (el aire de los gritos, render/aire.ts, `__sinOndaAire`)
   for (const it of itemsPoderes(ctx, aPant)) items.push(it);
   for (const it of itemsPresencias(ctx, j, aPant, tiempo)) items.push(it);
   for (const it of itemsTemplario(ctx, j, aPant)) items.push(it);
@@ -1301,12 +1331,15 @@ function estelaArma(j: Juego, e: Ent, q: Cuadro, px: number, py: number, esc: nu
     if (e.tipo === 'heroe' && varaDruidaB(j)) { x0 = x1 - (x1 - x0) * 0.16; y0 = y1 - (y1 - y0) * 0.16; } // (druida B) solo el cristal barre
     const k = `${h[0]},${h[1]},${h[2]},${h[3]}`;
     if (e.t < 0.05 && st.atq !== Math.floor(tiempo * 4)) { st.s.length = 0; st.atq = Math.floor(tiempo * 4); }
-    if (k !== st.ult) { st.ult = k; st.s.push([x0, y0, x1, y1, tiempo]); if (st.s.length > 7) st.s.shift(); }
+    if (k !== st.ult) { st.ult = k; st.s.push([x0, y0, x1, y1, tiempo]); while (st.s.length > 7 && (!hayBarrido() || st.s.length > 30 || tiempo - st.s[0][4] > 0.4)) st.s.shift(); }
   }
   // con arma viva el arco es de su materia: cuerpo del color del elemento, más espeso, y el filo de su color caliente
   const viva = e.tipo === 'heroe' && j.heroe.c.vivo ? estiloEstela(j.heroe.c.vivo) : e.tipo === 'heroe' && varaDruidaB(j) ? { cuerpo: '70,200,90', filo: '200,255,200', centro: '150,255,150', k: 0.8 } : null; // (druida B) la estela del cristal, verde
   // (el arma que luce: la de rareza y nivel altos deja una estela más larga, más viva y del color de su rareza, render/peso_poder.ts)
   const lujo = e.tipo === 'heroe' ? lujoArma(j) : null;
+  // (23 dic 2026: la hoja pinta lo que barre, render/barrido.ts)
+  if (hayBarrido() && !(st as any).puno) { const el = e.tipo === 'heroe' ? (j.heroe.c.vivo as string | undefined) : undefined, tv = el ? TONOS_VIVO[el] : e.tipo === 'heroe' && varaDruidaB(j) ? TONOS_VIVO.veneno : null, tn = tv ? tonosDe(...tv) : lujo && lujo.k > 0.15 ? tonosDe('#2a2c38', `rgb(${lujo.rgb})`, '#fffaf0') : e.tipo === 'heroe' ? tonosDe(...TONOS_VIVO.acero) : tonosDe('#2c1c18', '#a8705c', '#ffe4d0');
+    barrido(ctx, st.s as any, px, py, tiempo, { tonos: tn, dur: (tv ? 0.2 : 0.15) * (1 + 0.4 * (lujo?.k ?? 0)), alc: 1.03, lleno: tv ? 0.7 : 0.55, k: e.tipo === 'heroe' ? 1 : 0.85 }); return; }
   const DUR = (viva ? 0.24 : 0.2) * (1 + 0.5 * (lujo?.k ?? 0)), rgb = viva?.cuerpo ?? (e.tipo === 'heroe' ? lujo && lujo.k > 0.15 ? lujo.rgb : '235,240,255' : '255,214,190'), filo = viva?.filo ?? '255,255,255', kv = (viva ? viva.k : 1) * (1 + 0.6 * (lujo?.k ?? 0));
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if ((st as any).puno) {
@@ -1646,8 +1679,10 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   let kvPies = -1, vv: VistaVida | null = null;
   // el druida transformado es la bestia: sus cuadros, su ritmo de patas y su tamaño (render/formas.ts)
   const vf = e.tipo === 'heroe' ? vistaForma(j, j.t) : null;
+  let vu: Cuadro[] | null = null, accVu: string = acc;
   formaVista = vf?.cuerpo ?? null;
   if (e.tipo === 'heroe' && formaVista) { acc = accForma(acc) as any; fs = cuadrosForma(formaVista, acc, e.dir, (e as any).rumbo); }
+  else if (e.tipo === 'heroe' && (vu = heroeVuelo(j, acc))) fs = vu; // (23 dic 2026, el héroe pintado al vuelo: el cuadro lo da `cuadroVuelo` más abajo)
   else if (e.tipo === 'heroe') { { const fs0 = sinMentira(j, framesHeroe(j, acc, e.dir), acc, e.dir); fs = equipoEstable(j, guardiaNegro(veraz(j, fs0, acc, e.dir), fs0), acc, e.dir); } if (acc === 'correr') fs = corridaTrasVeraz(j, fs); }
   else if (e.tipo === 'npc') {
     // (pueblo vivo: el oficio o el andar, si está horneado; si no, el reposo de siempre)
@@ -1689,12 +1724,14 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   else if ((e as any).estado === 'surgir') return;
   else if (e.tipo === 'npc' && npcVivo) i = npcVivo.acc === 'caminar' ? Math.floor((npcVivo.t / (ZANCADA.caminar * ((manifiesto().za as any)?.[npcVivo.sprite] ?? 1))) * fs.length) % fs.length : Math.floor(npcVivo.t * (FPS_OFICIO[npcVivo.acc] ?? 7)) % fs.length;
   else i = fr(acc, e.muerto && (e as any).mElem === 'frio' ? Math.max(0, e.t - 0.45) : e.muerto && (e as any).mElem === 'rayo' ? Math.max(0, e.t - 0.55) : e.t, e.dur, e, acc === 'correr' && e.tipo !== 'heroe' && !cuadrosMonstruo(m.def.sprite, 'correr', e.dir).length ? 'caminar' : acc, fs.length);
+  if (vu && acc === 'quieto') i = Math.floor(((e.t % 3600) / 2.1) * fs.length) % fs.length; // (al vuelo el reposo respira entero en 2,1 s)
   // (pies sin deslizar, render/pies_clavados.ts: el cuadro de caminar y correr sale de lo recorrido por lo que retrocede el pie
   // apoyado de verdad en cada cuadro, no por una zancada pareja. `__piesViejos` lo de antes)
   const escPies = vf && vf.cuerpo ? ESC_FORMA[vf.cuerpo] * vf.k : vf && vf.u < 1 ? (e.escala ?? 1) * vf.k : e.escala ?? 1;
   const D8P = ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'];
   let angPies = Math.max(0, D8P.indexOf(e.dir)) * (Math.PI / 4), piesId = '', piesK0 = -1;
-  if (e.tipo === 'heroe' && !formaVista) { const k = (window as any).__fino; if (typeof k === 'number' && k >= 0 && (acc === 'caminar' || acc === 'correr')) angPies = k * Math.PI / 8; piesId = 'H'; }
+  if (vu) { angPies = (vistoVuelo.g * Math.PI) / 180; piesId = 'H'; (window as any).__fino = Math.round(vistoVuelo.g / 22.5) % 16; }
+  else if (e.tipo === 'heroe' && !formaVista) { const k = (window as any).__fino; if (typeof k === 'number' && k >= 0 && (acc === 'caminar' || acc === 'correr')) angPies = k * Math.PI / 8; piesId = 'H'; }
   else if (e.tipo === 'heroe' && formaVista) { piesId = SPRITE_FORMA[formaVista]; const ru = (e as any).rumbo as number | undefined; if (ru !== undefined && (acc === 'caminar' || acc === 'correr')) { const g = ((ru * 180) / Math.PI + 360) % 360, k = Math.round(g / 22.5) % 16; if (Math.abs(((k * 22.5 - D8P.indexOf(e.dir) * 45 + 540) % 360) - 180) <= 34) angPies = k * Math.PI / 8; } }
   else if (e.tipo === 'npc') { piesId = npcVivo?.sprite ?? ''; }
   else { piesId = m.def?.sprite ?? ''; angPies = kvPies >= 0 ? kvPies * Math.PI / 8 : Math.max(0, D8P.indexOf(dirMon)) * Math.PI / 4; }
@@ -1704,11 +1741,11 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (andaP && !piesViejos()) { const t = tablaDe(acc, fs.length); if (t) { piesK0 = cuadroPorDistancia(t, e.recorrido ?? 0, escPies); i = piesK0; } }
   if (vv && vv.i >= 0) i = vv.i;
   // (héroe vivo: el gesto del reposo y la caída lenta, render/heroe_vivo.ts)
-  if (e.tipo === 'heroe' && !formaVista) { const cv = cuadrosHeroeVivo(j, e, acc, fs); if (cv) { fs = cv.fs; i = cv.i; } }
+  if (e.tipo === 'heroe' && !formaVista) { const cv = cuadrosHeroeVivo(j, e, acc, fs); if (cv) { fs = cv.fs; i = cv.i; if (vu) accVu = cv.acc ?? acc; } }
   // (dinámica del golpe, render/dinamica.ts: al pararse el paso termina hasta la pose más parecida al reposo, y al arrancar el ciclo
   // empieza en fase con el reposo que se veía; cuadros horneados de verdad, nada mezclado. `__sinPuentes` lo de antes)
   let puVisto = false, accVisto: string = acc;
-  if (e.tipo !== 'npc' && !vv) { const i0 = Math.min(fs.length - 1, i), pu = puente(e, acc, e.dir, fs, i0, j.t, e.muerto || (m as any).surgiendo > 0, e.t, e.golpeEn); if (pu.fs !== fs || pu.i !== i0) { fs = pu.fs; i = pu.i; puVisto = true; } if (pu.de) accVisto = pu.de; }
+  if (e.tipo !== 'npc' && !vv && !vu) { const i0 = Math.min(fs.length - 1, i), pu = puente(e, acc, e.dir, fs, i0, j.t, e.muerto || (m as any).surgiendo > 0, e.t, e.golpeEn); if (pu.fs !== fs || pu.i !== i0) { fs = pu.fs; i = pu.i; puVisto = true; } if (pu.de) accVisto = pu.de; }
   if (e.tipo === 'monstruo' && m.estado === 'surgir') return;
   if (e.tipo === 'heroe') pisadaHeroe.bestia = formaVista ?? '';
   if (e.tipo === 'heroe' && !formaVista) { const P = pisadaHeroe; P.acc = acc; P.dir = e.dir; P.i = i; P.n = fs.length; P.resto = 0; P.esc = e.escala ?? 1; const ru = (e as any).rumbo as number | undefined, [ux, uy] = ru !== undefined ? [Math.cos(ru), Math.sin(ru)] : DIR_VEC[e.dir] ?? [0, 0], ul = Math.hypot(ux, uy) || 1; P.vx = ux / ul; P.vy = uy / ul; P.listo = true; }
@@ -1739,12 +1776,13 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (shX || shY) { px += (shX - shY) * 16; py += (shX + shY) * 8; }
   if ((window as any).__piesLog && !e.muerto) { const accV = acc === 'caminar' || acc === 'correr' ? acc : puVisto && (accVisto === 'caminar' || accVisto === 'correr') ? accVisto : ''; if (accV) anotar(e, piesId, accV, tablaDe(accV, fs.length), Math.min(fs.length - 1, i), fs.length, angPies, escPies, shX, shY); }
   // (dinámica del golpe, render/dinamica.ts: la reacción al golpe según de dónde viene)
-  let q = e.tipo === 'heroe' && !formaVista ? respirar(j, e, fs[Math.min(fs.length - 1, i)])! : fs[Math.min(fs.length - 1, i)];
-  if (e.tipo !== 'heroe') q = cuadroSeguro(e, q, j.t)!; // (tanda 4: sin el atlas de esta acción todavía, el último cuadro que se vio; render/jefe_cuadro.ts)
+  let q = vu ? cuadroVuelo(j, e, accVu, Math.min(fs.length - 1, i))! : e.tipo === 'heroe' && !formaVista ? respirar(j, e, fs[Math.min(fs.length - 1, i)])! : fs[Math.min(fs.length - 1, i)];
+  if (vu && q) anotarMeta(q, metaActual(j, e)); if (vu && !q) q = cuadrosHeroe(j.heroe.d.clase, acc, e.dir)[0]; if (!q) return; // (si la tarjeta falla justo ahora: lo horneado un instante, y desde el cuadro que viene el pintor de siempre)
+  if (e.tipo !== 'heroe') { q = cuadroSeguro(e, q, j.t)!; if (e.muerto) q = sinCharco(q, i, fs.length)!; } // (23 dic 2026: sin el charco plano horneado debajo del muerto, render/sin_charco.ts) (tanda 4: sin el atlas de esta acción todavía, el último cuadro que se vio; render/jefe_cuadro.ts)
   // (modo B: el tramo vivo de las armas de cabeza ancha cruza la cabeza entera, render/tramo_b.ts; `__tramoEje` lo de antes)
   if (e.tipo === 'heroe' && !formaVista) q = tramoCabeza(q, j.heroe.c.tipoArma);
   const qSin = q;
-  if (e.tipo !== 'npc' && e.sacud) q = reaccion(e.sacud, q, j.t, pesoDe(e), e.muerto);
+  if (e.tipo !== 'npc' && e.sacud && !vu) q = reaccion(e.sacud, q, j.t, pesoDe(e), e.muerto);
   // (el peso de los poderes: se echa atrás al cargar y suelta hacia el blanco, render/peso_poder.ts)
   if (e.tipo === 'heroe' && !formaVista) { const t0 = performance.now(); q = posturaPoder(j, e, q); const mp = (window as any).__pesoMs; if (mp) mp.ms += performance.now() - t0; }
   // (pruebas: qué cuadro se vio de verdad, t770 y t2300 lo anotan)
@@ -1806,7 +1844,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     if (dx < 34 && py - hy < 62 && py - hy > -6) { tapa = alfaTapa(dx); tapaDx = dx; if (q.ay * (esc ?? 1) > 108 && !(window as any).__jefeFantasmaViejo) tapa = 1; }
   }
   // el canto del cuerpo con una mejora puesta: la silueta de su color corrida un punto a cada lado, detrás del cuerpo
-  if (e.tipo === 'heroe' && !e.muerto) { const rim = rimHeroe(j); if (rim && rim[1] > 0.03) { const sl = siluetaCuadro(q, `rgb(${rim[0][0]},${rim[0][1]},${rim[0][2]})`);
+  if (e.tipo === 'monstruo' && !e.muerto) { (e as any).qVista = q; (e as any).escVista = esc; } // (para el alma y la ceniza del que muere: render/pfx_nuevos.ts)
+  if (e.tipo === 'heroe' && !e.muerto) { (j as any).cuadroHeroe = q; const rim = rimHeroe(j); if (rim && rim[1] > 0.03) { const sl = siluetaCuadro(q, `rgb(${rim[0][0]},${rim[0][1]},${rim[0][2]})`);
     if (sl) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = rim[1]; const x0 = px - q.ax * esc, y0 = py - q.ay * esc, w = q.w * esc, h2 = q.h * esc;
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(sl, 0, 0, q.w, q.h, x0 + dx, y0 + dy, w, h2); ctx.restore(); } } }
   if (alfaM * tapa < 1) ctx.globalAlpha = alfaM * tapa;
@@ -1846,7 +1885,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // nunca una silueta en lugar del sprite: el brillo de equipo nuevo es un velo de 25 % que se apaga, y el destello del
   // golpe un blanco de 30 % como mucho en los primeros 70 ms (destello arranca en 0.12 s), para todos los monstruos
   // (el cambio de forma: la silueta se enciende de verde musgo y se apaga en el cuerpo nuevo)
-  if (vf && vf.tinte > 0.02) { ok = dibujarTenido(ctx, q, px, py, '#7ac850', vf.tinte, esc);
+  if (vf && vf.u < 1 && hayBestias()) { ok = dibujar(ctx, q, px, py, esc); if (ok) cuerpoEnLuz(ctx, q, px, py, esc, vf.u < MEDIO ? vf.u / MEDIO : (vf.u - MEDIO) / (1 - MEDIO), vf.u >= MEDIO, j.t); } // (23 dic 2026: el cuerpo que se enciende de los pies a la cabeza y el nuevo que se enfría, render/bestias_luz.ts)
+  else if (vf && vf.tinte > 0.02) { ok = dibujarTenido(ctx, q, px, py, '#7ac850', vf.tinte, esc);
     if (ok && vf.brillo > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = vf.brillo * nocheLuz(); dibujarTenido(ctx, q, px, py, '#a8f070', 1, esc); ctx.restore(); } }
   else if (cambio >= 0 && cambio < 0.45) ok = dibujarTenido(ctx, q, px, py, '#fff2d0', 0.25 * (1 - cambio / 0.45), esc);
   else if (e.destello > 0.05 && !(window as any).__sinDestello && e.tipo === 'monstruo' && marcaCazadora(e)) ok = dibujarTenido(ctx, q, px, py, tinteGolpeCazadora(e)[0], tinteGolpeCazadora(e)[1] * Math.min(1, (e.destello - 0.05) / 0.07), esc); // (la cazadora: el destello del golpe pardo claro a 0,16; con las flechas de a varias el blanco quedaba blanco, render/cazadora.ts)
@@ -1880,8 +1920,9 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (alfaM * tapa < 1) ctx.globalAlpha = 1;
   if (vv && ok && e.tipo === 'monstruo') llamaRonda(ctx, m, px, py, esc, vv, dirMon, Math.min(fs.length - 1, i), tiempo);
   if (ok && !e.muerto && !(window as any).__sinReflejos) reflejos(ctx, e, q, px, py, esc);
-  if (ok && tapaDx >= 0) fantasmaHeroe(ctx, q, px, py, esc ?? 1, tapaDx);
+  if (ok && tapaDx >= 0 && !enPlenoCambio(j.t)) fantasmaHeroe(ctx, q, px, py, esc ?? 1, tapaDx);
   if (ok && e.tipo === 'heroe') dibujarHeroeVivo(ctx, j, e, q, px, py, esc, tiempo);
+  if (ok && e.tipo === 'heroe' && !e.muerto && !formaVista) pintarCuerpoBuff(ctx, j, q, px, py, esc ?? 1);
   if (ok && e.tipo === 'heroe' && !e.muerto && !camCine.on) cantoHeroe(ctx, q, px, py, esc ?? 1);
   // (los primeros 10 minutos: cuánto mide el héroe en el mundo visible, para las pruebas; alto del cuerpo en puntos del mundo)
   if (ok && e.tipo === 'heroe' && !camCine.on) (window as any).__heroeDib = { alto: altoCabeza(q, q) * (esc ?? 1), px, py };
@@ -1895,6 +1936,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
       if (id === marca && marcaCazadora()) continue; // (la marca de la presa de la cazadora: render/cazadora.ts)
       if (id === marca && poderesVivos()) { dibujarMarcaPresa(ctx, e.id, px, cab ?? py - q.ay * esc * 0.9, tiempo); continue; }
       if (id === 'fx_aturdido' && poderesVivos()) { dibujarAturdido(ctx, e.id, px, cab ?? py - q.ay * esc * 0.9, k, tiempo); continue; }
+      if (estadoNuevo(ctx, id, e.id % 97, px, py, q.w * esc * 0.62, cab ?? py - q.ay * esc * 0.9, tiempo)) continue; // (maldito, con miedo y sangrando: render/pfx_nuevos.ts)
       dibujarPfx(ctx, id, tiempo + (e.id % 7) * 0.31, px, py, { escala: k, cabeza: ENCIMA.test(id) || id === marca ? cab : undefined });
     }
   } else if (ok && ests.length) { const k = Math.max(0.6, Math.min(3, (q.ay * esc) / 75)); for (const id of ests) dibujarPfx(ctx, id, tiempo + (e.id % 7) * 0.31, px, py, { escala: k }); }

@@ -21,6 +21,14 @@
 // Lo horneado de estos poderes (el castigo, la columna, el pilar, las saetas sagradas, la lluvia de astros) no se pinta ni alumbra,
 // y los golpes de los poderes que no sonaban su sonido (Veredicto, Sentencia, Embate) lo suenan al pegar.
 // `__templarioViejo` vuelve a todo lo de antes. No cambia daño, alcance, tiempos ni nada que se guarde.
+import { colorDePaletas, fluidoDe, llamaDePie } from './llamas';
+import { conFormaLuz, dobleDeLuz, pilarDeLuz } from './forma_luz';
+import { hayPilaresDeSello, selloVivo } from './sello_vivo';
+import { choqueEn, rayasVel } from './marcial';
+import { ondaAire } from './aire';
+import { estallaLuz } from './reventones';
+import { raizViva } from './raices';
+import { albaDeLuz, frenteLuz, giraLuz, haloDeLuz, pegaLuz } from './orden_luz';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { chispasLibres, anilloPiso } from './energia';
@@ -55,6 +63,10 @@ const PAL: Record<string, Pal> = {
   morado: { o: '#1a0828', c: '#a860f0', l: '#f0d8ff', e: '#ff60a0', rgb: [180, 110, 255] },
 };
 
+/** La rampa de luz de cada paleta, para lo que va hecho de luz (render/orden_luz.ts). */
+const RAMPA_T = new Map<Pal, string>([[PAL.oro, 'oro'], [PAL.bronce, 'bronce'], [PAL.acero, 'acero'], [PAL.alba, 'alba'], [PAL.verde, 'verde'], [PAL.rojo, 'sangre'], [PAL.azul, 'azul'], [PAL.gris, 'hueso'], [PAL.fuego, 'fuego'], [PAL.viento, 'viento'], [PAL.morado, 'violeta']]);
+const rampaT = (p: Pal) => RAMPA_T.get(p) ?? 'oro';
+
 // ---------------------------------------------------------------- dibujo a puntos enteros en lotes por color
 const cols = new Map<string, string[]>();
 function rgba(hex: string, a: number): string {
@@ -73,8 +85,17 @@ export class Lote {
 }
 const LA = new Lote(), LB = new Lote();
 
+const h1 = (n: number) => { let k = Math.imul(n ^ 0x5bd1e995, 1540483477); k ^= k >>> 13; k = Math.imul(k, 1540483477); return ((k ^ (k >>> 15)) >>> 0) / 4294967296; };
+/** (23 dic 2026) El mismo aro trazado punto a punto, como una línea que arde: engorda y se afina, se corta en alguna hebra, con lo más vivo al blanco y lo flaco en brasa. En tramos rectos los aros grandes se veían como rayas sueltas. */
+function aroVivo(L: Lote, cx: number, cy: number, r: number, g: number, p: Pal, a: number, conFilo: boolean, desde: number, hasta: number, oscuro: boolean) {
+  const rx = r * 22.6, ry = r * 11.3, giro = hasta - desde, n = Math.max(12, Math.min(E.tactil ? 230 : 420, Math.ceil(Math.abs(giro) * rx * 0.4))), fr = Math.max(9, Math.round(rx * 0.42)), sem = Math.round(rx * 1.7);
+  for (let i = 0; i <= n; i++) { const an = desde + (giro * i) / n, s = Math.sin(an), c = Math.cos(an), q0 = (an / 6.2832) * fr + 40, k = Math.floor(q0), f = q0 - k, m = f * f * (3 - 2 * f), q = h1(k + sem) * (1 - m) + h1(k + 1 + sem) * m; if (q < 0.12) continue;
+    const hor = Math.abs(s) * rx >= Math.abs(c) * ry * 1.2, gr = Math.max(1, Math.round(g * (0.42 + 0.85 * q))), w = hor ? 3 : gr, h = hor ? gr : 2, x = cx + c * rx - (hor ? 1 : gr / 2), y = cy + s * ry - (hor ? gr / 2 : 1);
+    if (oscuro) L.r(x, y + (hor ? gr : 1), w, 1, p.o, a * 0.7); L.r(x, y, w, h, q < 0.3 ? p.e : p.c, a * (0.55 + 0.45 * q)); if (conFilo && q > 0.5) L.r(x, y + (hor ? (gr - 1) >> 1 : 0), hor ? w : 1, 1, p.l, a * Math.min(1, q * 1.2)); }
+}
 /** Un aro en el piso (radio en casillas), por capas: el cuerpo oscuro abajo, el color y el filo arriba. */
 export function aro(L: Lote, cx: number, cy: number, r: number, g: number, p: Pal, a: number, conFilo = true, desde = 0, hasta = 6.2832, oscuro = true) {
+  if ((window as any).__modoAnim === 'b' && !(window as any).__aroPlano) { aroVivo(L, cx, cy, r, g, p, a, conFilo, desde, hasta, oscuro); return; }
   // (por tramos: cada rectángulo cubre de un punto al siguiente; en los aros grandes son menos y más largos)
   const rx = r * 22.6, ry = r * 11.3, n = Math.max(14, Math.min(E.tactil ? 32 : 48, Math.round(rx * 0.45)));
   let x0 = cx + Math.cos(desde) * rx, y0 = cy + Math.sin(desde) * ry;
@@ -148,7 +169,8 @@ const FRENTE: Record<string, { w: number; h: number; f: (x: number, y: number) =
 const sprites = new Map<string, { c: HTMLCanvasElement; ox: number; oy: number }>();
 function colorMat(m: number, p: Pal, emb: string): string { return m === 1 ? p.o : m === 2 ? p.c : m === 3 ? p.l : m === 5 ? mezcla(p.c, p.o, 0.5) : emb; }
 /** La forma `nom` girada (32 rumbos) a `esc`, con su contorno oscuro. El ancla es el origen de la forma. */
-function spriteGira(nom: string, ang: number, esc: number, p: Pal, emb = '#b8401c') {
+function spriteGira(nom: string, ang: number, esc: number, p: Pal, emb = '#b8401c', fase = -1, ll: [number, number] | null = null) {
+  if (conFormaLuz()) return giraLuz(nom, ang, esc, rampaT(p), fase, ll);
   const st = ((Math.round(ang / (Math.PI / 16)) % 32) + 32) % 32, ek = Math.round(esc * 4) / 4, k = `${nom}|${st}|${ek}|${p.c}|${emb}`;
   let s = sprites.get(k); if (s) return s;
   const F = FORMAS[nom], R0 = Math.ceil(F.R * ek) + 3, W = R0 * 2, c = document.createElement('canvas'); c.width = c.height = W;
@@ -156,7 +178,8 @@ function spriteGira(nom: string, ang: number, esc: number, p: Pal, emb = '#b8401
   for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) { const dx = (px - R0 + 0.5) / ek, dy = (py - R0 + 0.5) / ek; mat[py * W + px] = F.f(dx * ca + dy * sa, -dx * sa + dy * ca); }
   pintaMat(x, mat, W, W, p, emb); s = { c, ox: R0, oy: R0 }; sprites.set(k, s); return s;
 }
-function spriteFrente(nom: string, esc: number, p: Pal, emb = '#b8401c', ancho = 1) {
+function spriteFrente(nom: string, esc: number, p: Pal, emb = '#b8401c', ancho = 1, fase = -1) {
+  if (conFormaLuz()) return frenteLuz(nom, esc, rampaT(p), ancho, fase);
   const ek = Math.round(esc * 4) / 4, ak = Math.round(ancho * 8) / 8, k = `${nom}|${ek}|${ak}|${p.c}|${emb}`;
   let s = sprites.get(k); if (s) return s;
   const F = FRENTE[nom], W = Math.ceil(F.w * ek * Math.max(0.15, ak)) + 4, H = Math.ceil(F.h * ek) + 4, c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -211,11 +234,13 @@ export function pega(ctx: CanvasRenderingContext2D, s: { c: HTMLCanvasElement; o
 
 // ---------------------------------------------------------------- lo que pasa en el mundo
 type K = 'sello' | 'grietas' | 'onda' | 'mazo' | 'adentro' | 'tajo' | 'sol' | 'motas' | 'choqueEscudo' | 'arrastre' | 'selloVuelo' | 'espadaCae' | 'campana' | 'clavada' | 'cruz'
-  | 'columna' | 'sellosCoro' | 'juramento' | 'rezo' | 'egida' | 'chispa' | 'estela';
+  | 'columna' | 'doble' | 'sellosCoro' | 'juramento' | 'rezo' | 'egida' | 'chispa' | 'estela';
 interface Fx { k: K; x: number; y: number; z: number; t: number; d: number; a: number; s: number; sem: number; p: Pal; r?: number; g?: Grieta[]; x2?: number; y2?: number; sonido?: [string, number, number?]; hecho?: boolean; ang?: number; pts?: [number, number, number][] }
 const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 60 : 120);
-function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, a: 0, s: 1, sem: Math.floor(R() * 1e6), p: PAL.oro, ...o } as Fx; fxs.push(f); return f; }
+/** (23 dic 2026) El fluido de cada paleta: los reventones, ondas, humos y nubes de la clase salen de la simulación (render/llamas.ts); null, lo de siempre. */
+const fluido = colorDePaletas(PAL, { oro: 'luz', bronce: 'vela', alba: 'fuego', acero: 'piedra', verde: 'hoja', rojo: 'sangre', azul: 'gas', gris: 'piedra', fuego: 'fuego', viento: 'nieve', morado: 'sombra' });
+function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fluidoDe(o as any, fluido((o as any).p ?? PAL.oro))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, a: 0, s: 1, sem: Math.floor(R() * 1e6), p: PAL.oro, ...o } as Fx; fxs.push(f); return f; }
 let jRef: Juego | null = null;
 /** Si el héroe de ahora es el templario (para el tajo de su golpe con el arma en tajos.ts). */
 export const heroeTemplario = () => templarioVivo() && jRef?.heroe?.d?.clase === 'templario';
@@ -241,7 +266,7 @@ export function golpeTemplario(ev: any): boolean {
   const j = jRef, x = ev.x, y = ev.y, z = ev.alto ?? 30, a = angPant(ev.ux, ev.uy), fuerte = ev.crit || ev.mata, t = j.t;
   switch (ev.hab) {
     case 'golpe_sagrado': {
-      fx({ k: 'mazo', x, y, z, d: 0.34, a, s: fuerte ? 1.15 : 1 });
+      fx({ k: 'mazo', x, y, z, d: conFormaLuz() ? 0.5 : 0.34, a, s: fuerte ? 1.15 : 1 }); if (conFormaLuz()) { estallaLuz(x, y, fuerte ? 34 : 28, { z, t: -0.07 }); ondaAire(x, y, 1.5, { z: 12, t: -0.07 }); }
       fx({ k: 'sello', x, y, d: 2.6, r: 1.3, s: 1 });
       fx({ k: 'grietas', x, y, d: 1.9, g: grietasDe(7, 1.5, Math.floor(R() * 1e6)) });
       fx({ k: 'onda', x, y, d: 0.34, r: 1.9 }); fx({ k: 'onda', x, y, d: 0.42, r: 1.2, t: -0.06 });
@@ -268,6 +293,7 @@ export function golpeTemplario(ev: any): boolean {
       fx({ k: 'arrastre', x, y, d: 1.4, a: Math.atan2(ev.uy, ev.ux), x2: ev.ux, y2: ev.uy, s: esc ? 0.8 : 1.1 });
       fx({ k: 'onda', x, y, d: 0.36, r: esc ? 1.3 : 1.7, p: esc ? PAL.acero : PAL.oro });
       fx({ k: 'grietas', x, y, d: 1.4, g: grietasDe(5, 1.1, Math.floor(R() * 1e6)), p: esc ? PAL.acero : PAL.bronce });
+      if (conFormaLuz()) { choqueEn(x - ev.ux * 0.2, y - ev.uy * 0.2, z, a, esc ? 1.25 : 1.5, { rampa: esc ? 'acero' : 'oro', raya: esc ? 34 : 60, t: -0.045 }); ondaAire(x, y, esc ? 1.3 : 1.7, { z: 20 }); }
       chispas(x, y, z, 18, [[255, 240, 200], [220, 220, 240], [255, 190, 90]], 3, 7, ev.ux, ev.uy, 1.4, 90); sacude(esc ? 0.25 : 0.38);
       son('bloqueo', x, y, 0.8, esc ? 1 : 0.85); if (!esc) son('golpe_metal', x, y, 0.5, 0.7); return true;
     }
@@ -367,11 +393,12 @@ function golpeBasico(j: Juego) {
 
 // ---------------------------------------------------------------- la Embestida en marcha: el rastro y el escudo por delante
 const rastro: [number, number, number][] = [];
-let cargaAnt = false, tPolvo = 0;
+let cargaAnt = false, tPolvo = 0, tDoble = 0;
 function seguirCarga(j: Juego, dt: number) {
   const h = j.heroe as any, s = h.salto, en = !!s?.hab && s.hab.id === 'carga';
-  if (en) { if (!cargaAnt) { rastro.length = 0; son('golpe_metal', h.x, h.y, 0.3, 0.6); }
+  if (en) { if (!cargaAnt) { rastro.length = 0; tDoble = 0; son('golpe_metal', h.x, h.y, 0.3, 0.6); }
     rastro.push([h.x, h.y, j.t]); if (rastro.length > 24) rastro.shift();
+    if (conFormaLuz() && (tDoble -= dt) <= 0) { tDoble = 0.055; const im = dobleDeLuz((j as any).cuadroHeroe, 'oro'), f = im && fx({ k: 'doble', x: h.x, y: h.y, d: 0.34 }); if (f) (f as any).im = im; }
     tPolvo -= dt; if (tPolvo <= 0) { tPolvo = E.tactil ? 0.05 : 0.025; chispasLibres(Math.round(2 * KT()), () => ({ x: h.x + rnd(-0.2, 0.2), y: h.y + rnd(-0.2, 0.2), z: 2, vx: rnd(-0.6, 0.6) - Math.cos(Math.atan2(s.y1 - s.y0, s.x1 - s.x0)) * 1.5, vy: rnd(-0.6, 0.6) - Math.sin(Math.atan2(s.y1 - s.y0, s.x1 - s.x0)) * 1.5, vz: rnd(10, 40), t: 0, d: rnd(0.3, 0.5), c: [150, 130, 100], s: 2, reb: 0 })); } }
   else if (cargaAnt && rastro.length) { const pts = rastro.slice(); fx({ k: 'estela', x: h.x, y: h.y, d: 0.35, pts }); rastro.length = 0; }
   cargaAnt = en;
@@ -407,6 +434,21 @@ function itemsAura(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item[])
       for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + t * vel, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; f(hx + Math.cos(an) * r * 22.6, hy + sy * r * 11.3, an, i, L); }
       L.pinta(ctx); } });
   };
+  // (23 dic 2026) hechas de luz: las mismas figuras talladas de los poderes, en chico, y el fuego de la simulación
+  if (conFormaLuz() && !(window as any).__aurasPlanas) { const ra = rampaT(p), ronda = (n: number, r: number, vel: number, f: (x: number, y: number, an: number, i: number) => void) => { for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r, lado }, prof: pr + lado * 0.3, draw: () => { for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + t * vel, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue; f(hx + Math.cos(an) * r * 22.6, hy + sy * r * 11.3, an, i); } } }); };
+    const halo = (y: number, rx: number, ry: number, a: number) => { for (const m of [-1, 1]) out.push({ ax: h.x, ay: h.y, prof: pr + m * 0.31, draw: () => haloDeLuz(ctx, hx, y, rx, ry, ra, t, a, m) }); };
+    switch (id) {
+      case 'aura_fuerza': ronda(5, 1.6 * viva, 0.9, (x, y, _an, i) => { const z = 34 + Math.sin(t * 3 + i) * 4; pegaLuz(ctx, giraLuz('espada', -Math.PI / 2, 0.6, ra, (Math.floor(t * 15) + i) % 5, [0, 1]), x, y - z + 18, 0.92); }); return;
+      case 'aura_oracion': halo(hy - cab - 7, 15, 5, 0.95);
+        out.push({ ax: h.x, ay: h.y, prof: pr + 0.32, draw: () => { for (let i = 0; i < 6; i++) { const u = (t * 0.38 + i / 6) % 1, an = i * 2.4 + t * 0.3; pegaLuz(ctx, frenteLuz('cruz', 0.25 + 0.2 * ((i * 7) % 3) / 2, ra, 1, -1, 0.6), hx + Math.cos(an) * 32, hy + Math.sin(an) * 15 - u * 66 - 12, Math.min(1, u * 8) * (1 - u) ** 0.7); } } }); return;
+      case 'aura_espinas': ronda(15, 1.6 * viva, 0.12, (x, y, an, i) => { const al = 17 + ((i * 7) % 9), s = raizViva(al, 3.2, ((i * 5) % 7 - 3) * 0.12 + Math.cos(an) * 0.25, 11 + i * 3, { mad: 'negra', savia: 0, musgo: 0.25, espinas: 4.5 }); ctx.drawImage(s.c, Math.round(x - s.ox), Math.round(y - s.oy + Math.max(0, Math.sin(t * 2.4 + i * 1.7)) * 3)); }); return;
+      case 'aura_firmeza': ronda(6, 1.7 * viva, 0.35, (x, y, an, i) => pegaLuz(ctx, frenteLuz('escudo', 0.6 * viva, ra, 0.3 + 0.7 * Math.abs(Math.sin(an)), -1, 0.42 + 0.14 * Math.max(0, Math.sin(t * 2.2 - i * 1.05))), x, y - 32 * viva, 0.9)); return;
+      case 'aura_llama': ronda(11, 1.55 * viva, 0.4, (x, y, _an, i) => { llamaDePie(ctx, 'fuego', x, y + 1, 9 + ((i * 5) % 4) * 1.6, t, i * 3 + 1, 1, 0.95); }); return;
+      case 'aura_presteza': ronda(4, 1.65 * viva, 3.4, (x, y, an) => { const tx = -Math.sin(an), ty = Math.cos(an) * 0.5, g = Math.atan2(ty, tx); rayasVel(ctx, x, y - 16, g, 34, 3.4, 0.8, 5, ra); rayasVel(ctx, x, y - 38, g, 26, 2.6, 0.62, 9, ra); }); return;
+      case 'aura_conviccion': out.push({ ax: h.x, ay: h.y, prof: pr + 0.31, draw: () => { const ab = Math.sin(t * 0.9) > 0.985 ? 0.3 : 1, sp = frenteLuz('ojo', 0.8, ra, 1, Math.floor(t * 13) % 5, 0.5), cy = hy - cab - 16; ctx.save(); ctx.translate(0, Math.round(cy)); ctx.scale(1, ab); pegaLuz(ctx, sp, hx, -9, 0.95); ctx.restore(); } });
+        for (const m of (j.monstruos as any[]).filter((q) => !q.muerto && !q.dueno && Math.hypot(q.x - h.x, q.y - h.y) <= 7).sort((p1, p2) => Math.hypot(p1.x - h.x, p1.y - h.y) - Math.hypot(p2.x - h.x, p2.y - h.y)).slice(0, E.tactil ? 4 : 8)) { const z = () => 50 * (m.escala ?? 1) + 5 + Math.sin(t * 3 + m.id) * 2; for (const q of [-1, 1]) out.push({ ax: m.x, ay: m.y, prof: m.x + m.y + q * 0.3, draw: () => { const [mx, my] = aP(m.x, m.y); haloDeLuz(ctx, mx, my - z(), 11, 4, ra, t + m.id * 0.13, 0.95, q); } }); }
+        return;
+    } }
   switch (id) {
     case 'aura_fuerza': // espadas rojas de punta arriba que giran
       corro(5, 1.6 * viva, 0.9, (x, y, an, i, L) => { const z = 16 + Math.sin(t * 3 + i) * 4; espadita(L, x, y - z, -1, 22, p, 0.95); for (let k = 0; k < 6; k++) L.r(x, y - z + 4 + k * 2, 1, 1, p.e, 0.5 - k * 0.08); }); break;
@@ -450,12 +492,18 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
   const [px, py] = aP(f.x, f.y), u = Math.max(0, f.t / f.d), p = f.p, L = LA, t = f.t;
   switch (f.k) {
     case 'sello': { // el sello de la orden marcado en el piso: oro que quema y se enfría a la marca oscura (armado una vez por tamaño y calor)
+      if (hayPilaresDeSello()) { selloVivo(ctx, f.s >= 1.6 ? 'juicio' : 'orden', px, py, f.r ?? 1, rampaT(p), t, f.d, 0.95); break; }
       const r = f.r ?? 1, nace = Math.min(1, t / 0.12), calor = Math.max(0, 1 - t / 0.9), a = Math.min(1, (1 - u) * 1.8);
       const img = selloImg(r * (0.4 + 0.6 * nace), calor > 0.5 ? 2 : calor > 0.05 ? 1 : 0, p);
       pega(ctx, img, px, py, a); if (calor > 0.3) { aro(LB, px, py, r * nace, 1, p, a * calor * 0.5, false, 0, 6.2832, false); LB.pinta(ctx, true); } break; }
     case 'grietas': { const ab = Math.min(1, t / 0.12), calor = Math.max(0, 1 - t / (f.d * 0.55)); pintaGrietas(L, px, py, f.g!, ab, calor, p, Math.min(1, (1 - u) * 2)); L.pinta(ctx); break; }
     case 'onda': { if (t < 0) break; const e = 1 - (1 - u) ** 2.2, r = (f.r ?? 1) * (0.15 + 0.85 * e), a = (1 - u) ** 0.8; aro(L, px, py, r, Math.round(2 * f.s) + 2, p, a); aro(L, px, py, r * 0.88, 2, p, a * 0.5, false, 0, 6.2832, false); L.pinta(ctx); break; }
     case 'mazo': { // el mazo de luz que cae sobre el blanco: ya llegó, con las rayas de lo que bajó encima, y se levanta mientras se apaga
+      if (conFormaLuz()) { // baja en arco desde el lado del héroe y queda hundido; después se deshace en llamas hacia arriba
+        const lado = Math.cos(f.a) >= 0 ? 1 : -1, k = Math.min(1, t / 0.085), e = k * k * (1.6 - 0.6 * k), esc = 1.8 * f.s, fin = lado > 0 ? 0.12 : Math.PI - 0.12, giro = (q: number) => fin - lado * 1.9 * (1 - q), a = t < 0.2 ? 1 : Math.max(0, 1 - (t - 0.2) / (f.d - 0.2)), sube = Math.max(0, t - 0.2) * 34;
+        const cx = px - Math.cos(fin) * 12 * esc + Math.cos(f.a) * 3, cy = py - f.z + 2 - Math.sin(fin) * 12 * esc - sube + (k >= 1 && t < 0.13 ? 2 : 0), fa = k < 1 ? -1 : Math.floor(t * 20) % 5;
+        if (k < 1) for (let g = 4; g >= 1; g--) { const q = Math.max(0, e - g * 0.13); pegaLuz(ctx, giraLuz('martillo', giro(q), esc, 'oro'), cx, cy, 0.13 * (5 - g)); }
+        pegaLuz(ctx, giraLuz('martillo', giro(e), esc, 'oro', fa, [0, -1], t < 0.16 ? 0.6 : 0.46), cx, cy, a); break; }
       const cae = Math.min(1, t / 0.05), esc = 2.2 * f.s, sube = Math.max(0, t - 0.14) * 70, a = t < 0.14 ? 1 : Math.max(0, 1 - (t - 0.14) / (f.d - 0.14));
       const golpeY = py - f.z + 6 - (1 - cae) * 40 - sube, ancla = golpeY - 16 * esc, s = spriteGira('martillo', Math.PI / 2, esc, PAL.oro);
       for (let k = 1; k <= 6; k++) { const yy = ancla - 14 * esc - k * 8; for (const dx of [-9, -4, 4, 9]) L.r(px + dx * esc * 0.5, yy, 1, 6, Math.abs(dx) > 5 ? p.c : p.l, a * (0.7 - k * 0.1) * (1 - Math.min(1, t / 0.25))); }
@@ -472,6 +520,7 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
       if (t < 0.06) { for (let k = -9; k <= 9; k++) { L.r(px + k, cy, 1, 1, p.l, 1 - Math.abs(k) / 10); L.r(px, cy + k, 1, 1, p.l, 1 - Math.abs(k) / 10); } }
       L.pinta(ctx); break; }
     case 'sol': { // el alba: la raya de horizonte y el sol que sube detrás del blanco con sus rayos
+      if (conFormaLuz()) { albaDeLuz(ctx, px, py + 2, 1.05 * f.s, t, f.d); break; }
       const a = Math.min(1, (1 - u) * 2.2), sube = Math.min(1, t / 0.12), cy = py - 4 - sube * 30 * f.s, rr = 20 * f.s;
       for (let x = -70 * f.s; x <= 70 * f.s; x++) { const k = 1 - Math.abs(x) / (70 * f.s); L.r(px + x, py - 3, 1, 2, k > 0.6 ? p.l : p.c, a * k); L.r(px + x, py - 1, 1, 2, p.o, a * k * 0.7); }
       for (let i = 0; i < 9; i++) { const an = -Math.PI + (i / 8) * Math.PI, ll = (rr + 14 + (i % 2 ? 10 : 24) * f.s) * sube; for (let k = rr + 3; k < ll; k++) L.r(px + Math.cos(an) * k, cy + Math.sin(an) * k * 0.9, 2, 2, k < rr + 8 ? p.l : p.c, a * 0.8 * (1 - (k - rr) / (ll - rr + 1))); }
@@ -480,6 +529,8 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
     case 'motas': { if (t < 0) break; const e = u * u * (3 - 2 * u), h = j.heroe, x = f.x + ((f.x2 ?? h.x) - f.x) * e, y = f.y + ((f.y2 ?? h.y) - f.y) * e, [mx, my] = aP(x, y), z = f.z + (36 - f.z) * e + Math.sin(u * Math.PI) * 22;
       L.r(mx - 1, my - z - 1, 3, 3, p.o, 0.6); L.r(mx - 1, my - z - 1, 2, 2, u < 0.7 ? p.c : p.l, 0.95); L.pinta(ctx); break; }
     case 'choqueEscudo': { // el escudo que golpea: la placa de frente, la cuña de aire y los cheurones
+      if (conFormaLuz()) { const va = t < 0.05 ? -16 + 30 * (t / 0.05) : 14 + 7 * Math.min(1, (t - 0.05) / 0.2), a2 = t < 0.17 ? 1 : Math.max(0, 1 - (t - 0.17) / (f.d - 0.17)), es = 1.05 * f.s * (1 + 0.2 * Math.max(0, 1 - Math.abs(t - 0.05) / 0.06)), c2 = Math.cos(f.a), s2 = Math.sin(f.a) * 0.8, an = 0.55 + 0.45 * Math.abs(c2), sp = frenteLuz('escudo', es, rampaT(p), an, t > 0.1 ? Math.floor(t * 20) % 5 : -1, t < 0.12 ? 0.6 : 0.44), y0 = py - f.z - 21 * es;
+        if (t < 0.12) for (const [dd, aa] of [[20, 0.14], [12, 0.26], [6, 0.42]]) pegaLuz(ctx, frenteLuz('escudo', es, rampaT(p), an), px + c2 * (va - dd), y0 + s2 * (va - dd), aa); pegaLuz(ctx, sp, px + c2 * va, y0 + s2 * va - Math.max(0, t - 0.2) * 24, a2); break; }
       const a = Math.min(1, (1 - u) * 1.8), s = spriteFrente('escudo', 0.9 * f.s * (1 + 0.15 * Math.max(0, 0.1 - t) * 10), p, '#b8401c'), ca = Math.cos(f.a), sa = Math.sin(f.a);
       pega(ctx, s, px - ca * (10 - t * 30), py - f.z - 18 - sa * (10 - t * 30), a * 0.85);
       for (let c = 0; c < 3; c++) { const d0 = 10 + c * 7 + t * 90, ab = 10 + c * 3; for (let k = -ab; k <= ab; k++) { const x = px + ca * (d0 - Math.abs(k) * 0.7) - sa * k, y = py - f.z + sa * (d0 - Math.abs(k) * 0.7) + ca * k * 0.6;
@@ -494,9 +545,12 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
       const h = j.heroe, vuela = Math.max(0, (t - 0.35) / 0.43), e = Math.min(1, vuela) ** 2, x = f.x + (h.x - f.x) * e, y = f.y + (h.y - f.y) * e, [sx, sy] = aP(x, y), z = f.z + (40 - f.z) * e + Math.sin(e * Math.PI) * 18;
       const ancho = Math.max(0.3, Math.abs(Math.cos(t * 5))), esc = (2 - 1.1 * e) * Math.min(1, t / 0.08), a = t > 0.78 ? Math.max(0, 1 - (t - 0.78) / 0.2) : 1;
       if (e > 0) for (let k = 1; k < 6; k++) { const ek = Math.max(0, e - k * 0.05), [qx, qy] = aP(f.x + (h.x - f.x) * ek, f.y + (h.y - f.y) * ek); L.r(qx - 1, qy - (f.z + (40 - f.z) * ek + Math.sin(ek * Math.PI) * 18) - 1, 2, 2, p.c, a * (0.6 - k * 0.1)); }
-      L.pinta(ctx); aura(LB, sx, sy - z, 16 * esc, 14 * esc, '#ffb848', a * 0.8); LB.pinta(ctx, true); pega(ctx, spriteFrente('sello', esc, PAL.oro, '#b8401c', ancho), sx, sy - z - 11 * esc, a); break; }
+      L.pinta(ctx); if (conFormaLuz()) { pegaLuz(ctx, frenteLuz('sello', esc * 0.9, 'oro', ancho, Math.floor(t * 14) % 5, t < 0.14 ? 0.7 : 0.44), sx, sy - z - 12.6 * esc, a); break; }
+      aura(LB, sx, sy - z, 16 * esc, 14 * esc, '#ffb848', a * 0.8); LB.pinta(ctx, true); pega(ctx, spriteFrente('sello', esc, PAL.oro, '#b8401c', ancho), sx, sy - z - 11 * esc, a); break; }
     case 'espadaCae': { // el Veredicto: la espada de luz que cae y se clava, con la estela de la caída encima
       const cae = Math.min(1, t / 0.07), hund = 10 * f.s, z = (1 - cae) * 140 - hund, a = t < 0.45 ? 1 : Math.max(0, 1 - (t - 0.45) / (f.d - 0.45)), s = spriteGira('espada', Math.PI / 2, f.s, PAL.oro);
+      if (conFormaLuz()) { const es = f.s * 0.95, le = 47 * es, y0 = py - z - le, fa = t < 0.05 ? 0 : Math.floor(t * 18) % 5; if (t < 0.34) pilarDeLuz(ctx, px, py - 2, 11 - 14 * t, 240, t, 'oro', (t < 0.06 ? 0.9 : 0.9 * (1 - (t - 0.06) / 0.28)));
+        ctx.save(); ctx.beginPath(); ctx.rect(px - 90, py - 500, 180, 500 + 2); ctx.clip(); if (cae < 1) for (let g = 3; g >= 1; g--) pegaLuz(ctx, giraLuz('espada', Math.PI / 2, es, 'oro'), px, y0 - g * 22, 0.16 * (4 - g)); pegaLuz(ctx, giraLuz('espada', Math.PI / 2, es, 'oro', fa, [0, -1], t < 0.16 ? 0.62 : 0.46), px, y0 + (cae >= 1 && t < 0.12 ? ((Math.floor(t * 60) & 1) ? 1 : -1) : 0), a); ctx.restore(); break; }
       if (t < 0.4) for (let k = 0; k < 60; k++) { const yy = py - z - 44 * f.s - 14 * f.s - k * 3, aa = a * (1 - k / 60) * (1 - t / 0.4); L.r(px - 3, yy, 1, 3, p.c, aa * 0.7); L.r(px + 3, yy, 1, 3, p.c, aa * 0.7); L.r(px, yy, 1, 3, p.l, aa * 0.5); }
       L.pinta(ctx);
       // la espada se dibuja de punta abajo: la punta en el piso
@@ -508,7 +562,8 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
       if (t < 0) break; const cae = Math.min(1, t / 0.06), a = t < f.d * 0.55 ? 1 : Math.max(0, 1 - (t - f.d * 0.55) / (f.d * 0.45)), s = spriteGira('espada', f.a, f.s, PAL.oro);
       const ux = Math.cos(f.a), uy = Math.sin(f.a), largo = 44 * f.s, tx = px - ux * (1 - cae) * 50, ty = py - f.z - uy * (1 - cae) * 50;
       const enPiso = f.z < 1;
-      pega(ctx, s, tx - ux * largo, ty - uy * largo, a * 0.95);
+      if (conFormaLuz()) { const g2 = giraLuz('espada', f.a, f.s, 'oro', cae >= 1 && t > f.d * 0.45 ? Math.floor(t * 18) % 5 : -1, [0, -1]), l2 = 47 * f.s - (enPiso ? 6 * f.s : 4), sb = Math.max(0, t - f.d * 0.55) * 26; if (enPiso) { ctx.save(); ctx.beginPath(); ctx.rect(px - 90, py - 300, 180, 300 + 2); ctx.clip(); } if (cae < 1) pegaLuz(ctx, g2, tx - ux * (l2 + 22), ty - uy * (l2 + 22), 0.35); pegaLuz(ctx, g2, tx - ux * l2, ty - uy * l2 - sb, a); if (enPiso) ctx.restore(); }
+      else pega(ctx, s, tx - ux * largo, ty - uy * largo, a * 0.95);
       if (cae >= 1 && t < 0.2 && enPiso) { L.r(px - 4, py - 1, 9, 2, p.l, (1 - t / 0.2)); L.r(px - 6, py + 1, 13, 1, p.o, (1 - t / 0.2) * 0.6); L.pinta(ctx); }
       break; }
     case 'cruz': { // el destello en cruz: alto y angosto, de oro
@@ -526,6 +581,7 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
       if (enH) for (let i = 0; i < 3; i++) { const v = ((t * 1.6 + i / 3) % 1), rr = 20 + v * 46, aa = a * (1 - v) * 0.8; for (let k = -10; k <= 10; k++) { const an = -Math.PI / 2 + (k / 10) * 0.9; L.r(cx + Math.cos(an) * rr, base - 6 + Math.sin(an) * rr * 0.45 + rr * 0.45, 2, 1, p.c, aa); } }
       L.pinta(ctx); break; }
     case 'columna': { // una columna del Cielo abierto: el haz con su canto oscuro, el cuerpo, el alma y el destello donde pega
+      if (conFormaLuz()) { const a2 = t < 0.2 ? 1 : Math.max(0, 1 - (t - 0.2) / (f.d - 0.2)); pilarDeLuz(ctx, px, py, 10 * (t < 0.05 ? 0.4 + 12 * t : 1) * (1 - 0.7 * Math.max(0, t - 0.2) / f.d), 250, t, 'oro', a2); break; }
       const a = t < 0.18 ? 1 : Math.max(0, 1 - (t - 0.18) / (f.d - 0.18)), ancho = Math.max(1, Math.round(7 * (t < 0.06 ? t / 0.06 : 1) * (1 - Math.max(0, t - 0.25) / f.d))), top = py - 420, alto = py - 2 - top;
       for (let q = 0; q < 3; q++) { const y0 = top + (alto * q) / 3, h0 = Math.ceil(alto / 3), k = (q + 1) / 3;
         L.r(px - ancho - 1, y0, 1, h0, p.o, a * 0.5 * k); L.r(px + ancho, y0, 1, h0, p.o, a * 0.5 * k); L.r(px - ancho, y0, ancho * 2, h0, p.c, a * 0.45 * (0.3 + k)); L.r(px - 1, y0, 2, h0, p.l, a * 0.75 * (0.3 + k)); }
@@ -538,27 +594,32 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
         const sube = Math.min(1, tt / 0.3), z = 20 + sube * 40 + Math.sin(t * 3 + i) * 3, a = Math.min(1, tt / 0.12) * (t > f.d - 0.4 ? Math.max(0, (f.d - t) / 0.4) : 1);
         // el hilo de luz que lo une al piso
         for (let k = 0; k < z; k += 2) L.r(x, y - k, 1, 2, i % 2 ? PAL.oro.c : PAL.bronce.c, a * 0.45 * (k / z));
-        L.pinta(ctx); pega(ctx, spriteFrente('sello', 1.3, PAL.oro, '#b8401c', 0.35 + 0.65 * Math.abs(Math.cos(t * 2.2 + i))), x, y - z - 14, a * 0.95); }
+        L.pinta(ctx); if (conFormaLuz()) pegaLuz(ctx, frenteLuz('sello', 1.2, i % 2 ? 'oro' : 'bronce', 0.35 + 0.65 * Math.abs(Math.cos(t * 2.2 + i)), (Math.floor(t * 13) + i) % 5), x, y - z - 16, a); else pega(ctx, spriteFrente('sello', 1.3, PAL.oro, '#b8401c', 0.35 + 0.65 * Math.abs(Math.cos(t * 2.2 + i))), x, y - z - 14, a * 0.95); }
       break; }
     case 'juramento': { // la espada clavada delante del héroe y los glifos del aura que suben
       const h = j.heroe, [cx, cy] = aP(h.x, h.y), cae = Math.min(1, t / 0.08), a = t < f.d * 0.6 ? 1 : Math.max(0, 1 - (t - f.d * 0.6) / (f.d * 0.4)), x = cx + 18, y = cy + 6;
       const s = spriteGira('espada', Math.PI / 2, 1.45, PAL.oro);
-      aura(LB, x, y - 34, 18, 40, '#ffb848', a * 0.6); LB.pinta(ctx, true);
-      ctx.save(); ctx.beginPath(); ctx.rect(x - 40, y - 300, 80, 301); ctx.clip(); pega(ctx, s, x, y - (1 - cae) * 50 - 56, a); ctx.restore();
+      if (conFormaLuz()) { const g2 = giraLuz('espada', Math.PI / 2, 1.4, rampaT(f.p), Math.floor(t * 16) % 5, [0, -1], t < 0.2 ? 0.62 : 0.46); if (t < 0.3) pilarDeLuz(ctx, x, y, 7, 230, t, rampaT(f.p), 0.8 * (1 - t / 0.3)); ctx.save(); ctx.beginPath(); ctx.rect(x - 60, y - 300, 120, 302); ctx.clip(); pegaLuz(ctx, g2, x, y - (1 - cae) * 60 - 57, a); ctx.restore(); }
+      else { aura(LB, x, y - 34, 18, 40, '#ffb848', a * 0.6); LB.pinta(ctx, true); }
+      if (!conFormaLuz()) { ctx.save(); ctx.beginPath(); ctx.rect(x - 40, y - 300, 80, 301); ctx.clip(); pega(ctx, s, x, y - (1 - cae) * 50 - 56, a); ctx.restore(); }
       for (let i = 0; i < 8; i++) { const v = (t * 0.8 + i / 8) % 1, an = (i / 8) * 6.2832 + t, gx = cx + Math.cos(an) * 26, gy = cy + Math.sin(an) * 12 - v * 50; cruzita(L, gx, gy, f.p, a * (1 - v)); }
       aro(L, cx, cy, 1.3 * Math.min(1, t / 0.2), 2, f.p, a * 0.8); L.pinta(ctx); break; }
     case 'rezo': { // la cruz verde que sube detrás del héroe y las motas que entran
       const h = j.heroe, [cx, cy] = aP(h.x, h.y), a = t < f.d * 0.5 ? Math.min(1, t / 0.15) : Math.max(0, 1 - (t - f.d * 0.5) / (f.d * 0.5)), z = ((window as any).__modoAnim === 'b' ? 86 : 64) + 22 + t * 16;
-      aura(LB, cx, cy - z, 20, 26, '#8ad060', a * 0.8); LB.pinta(ctx, true);
-      for (let k = -20; k <= 20; k++) { L.r(cx - 3, cy - z + k, 7, 1, p.o, a * 0.6 * (1 - Math.abs(k) / 22)); L.r(cx - 2, cy - z + k, 5, 1, k < -8 ? p.l : p.c, a * 0.95 * (1 - Math.abs(k) / 22)); }
-      for (let k = -13; k <= 13; k++) { L.r(cx + k, cy - z - 9, 1, 7, p.o, a * 0.6 * (1 - Math.abs(k) / 15)); L.r(cx + k, cy - z - 8, 1, 5, Math.abs(k) < 4 ? p.l : p.c, a * 0.95 * (1 - Math.abs(k) / 15)); }
+      if (conFormaLuz()) { if (t < 0.7) pilarDeLuz(ctx, cx, cy, 13, 200, t, 'verde', 0.55 * Math.min(1, t / 0.1) * (1 - t / 0.7)); pegaLuz(ctx, frenteLuz('cruz', 1, 'verde', 0.45 + 0.55 * Math.abs(Math.cos(t * 1.7)), Math.floor(t * 14) % 5), cx, cy - z - 24, a); }
+      else { aura(LB, cx, cy - z, 20, 26, '#8ad060', a * 0.8); LB.pinta(ctx, true); }
+      if (!conFormaLuz()) for (let k = -20; k <= 20; k++) { L.r(cx - 3, cy - z + k, 7, 1, p.o, a * 0.6 * (1 - Math.abs(k) / 22)); L.r(cx - 2, cy - z + k, 5, 1, k < -8 ? p.l : p.c, a * 0.95 * (1 - Math.abs(k) / 22)); }
+      if (!conFormaLuz()) for (let k = -13; k <= 13; k++) { L.r(cx + k, cy - z - 9, 1, 7, p.o, a * 0.6 * (1 - Math.abs(k) / 15)); L.r(cx + k, cy - z - 8, 1, 5, Math.abs(k) < 4 ? p.l : p.c, a * 0.95 * (1 - Math.abs(k) / 15)); }
       for (let i = 0; i < 10; i++) { const v = (t * 1.1 + i / 10) % 1, an = i * 2.1 + t * 4, r = 26 * (1 - v); L.r(cx + Math.cos(an) * r, cy - 30 + Math.sin(an) * r * 0.5, 2, 2, i % 2 ? p.l : p.e, a * (0.3 + v * 0.6)); }
       aro(L, cx, cy, 1.1, 1, p, a * 0.7); L.pinta(ctx); break; }
     case 'egida': { // el escudo grande de luz delante del héroe, que se achica hacia él
       const h = j.heroe, [cx, cy] = aP(h.x, h.y), cae = Math.min(1, t / 0.1), sale = Math.max(0, (t - 0.45) / 0.55), esc = 1.5 * cae * (1 - sale * 0.6), a = (1 - sale) * 0.85, d = 22 * (1 - sale);
-      pega(ctx, spriteFrente('escudo', esc, PAL.oro, '#b8401c'), cx + Math.cos(f.a) * d, cy - 30 + Math.sin(f.a) * d * 0.5 - 19 * esc, a);
+      if (conFormaLuz()) pegaLuz(ctx, frenteLuz('escudo', Math.max(0.3, esc * 1.15), 'oro', 0.6 + 0.4 * Math.abs(Math.cos(f.a)), Math.floor(t * 16) % 5, t < 0.16 ? 0.62 : 0.42), cx + Math.cos(f.a) * d, cy - 36 + Math.sin(f.a) * d * 0.5 - 21 * esc, Math.min(1, a * 1.15));
+      else pega(ctx, spriteFrente('escudo', esc, PAL.oro, '#b8401c'), cx + Math.cos(f.a) * d, cy - 30 + Math.sin(f.a) * d * 0.5 - 19 * esc, a);
       aro(L, cx, cy, 1.4 * cae, 2, PAL.oro, a * 0.8); L.pinta(ctx); break; }
+    case 'doble': { const im = (f as any).im; if (im) pegaLuz(ctx, im, px, py, 0.62 * (1 - u) ** 1.2); break; }
     case 'estela': { // lo que deja la Embestida al terminar: franjas de luz a lo largo del camino que se apagan
+      if (conFormaLuz()) break;
       const pts = f.pts!, a = 1 - u;
       for (let i = 1; i < pts.length; i++) { const [x0, y0] = aP(pts[i - 1][0], pts[i - 1][1]), [x1, y1] = aP(pts[i][0], pts[i][1]), k = i / pts.length, n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0)));
         for (let q = 0; q < n; q += 2) { const x = x0 + ((x1 - x0) * q) / n, y = y0 + ((y1 - y0) * q) / n; for (const [zz, c] of [[14, p.c], [28, p.l], [42, p.c]] as [number, string][]) L.r(x, y - zz, 2, 1, c, a * k * 0.7); L.r(x, y, 2, 1, '#3a2c1c', a * k * 0.6); } }
@@ -569,7 +630,12 @@ function dibFx(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego) {
 /** Lo de la Embestida mientras corre, el corro de espadas votivas que se forma y la mira del Cielo abierto (cada cuadro). */
 function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item[]) {
   const h = j.heroe as any;
-  if (rastro.length > 1 && h.salto?.hab?.id === 'carga') {
+  if (rastro.length > 1 && h.salto?.hab?.id === 'carga' && conFormaLuz()) {
+    // (hecha de luz: los dobles que va dejando, el escudo que rompe el aire por delante y las rayas de lo rápido que va)
+    const s = h.salto, ang = Math.atan2(s.y1 - s.y0, s.x1 - s.x0), ap = angPant(Math.cos(ang), Math.sin(ang)), [px, py] = aP(h.x + Math.cos(ang) * 0.5, h.y + Math.sin(ang) * 0.5);
+    out.push({ ax: h.x, ay: h.y, prof: h.x + h.y - 0.05, draw: () => { rayasVel(ctx, px, py - 12, ap, 92, 6, 0.75, 3, 'oro'); rayasVel(ctx, px, py - 34, ap, 120, 9, 0.9, 7, 'oro'); rayasVel(ctx, px, py - 58, ap, 80, 6, 0.6, 5, 'oro'); } });
+    out.push({ ax: h.x, ay: h.y, prof: h.x + h.y + 0.4, draw: () => pegaLuz(ctx, frenteLuz('escudo', 1.05, 'oro', 0.55 + 0.45 * Math.abs(Math.cos(ap)), Math.floor(j.t * 20) % 5, 0.5), px + Math.cos(ap) * 8, py - 58 + Math.sin(ap) * 6, 0.92) });
+  } else if (rastro.length > 1 && h.salto?.hab?.id === 'carga') {
     out.push({ ax: h.x, ay: h.y, prof: h.x + h.y - 0.05, draw: () => { const L = LA, n = rastro.length;
       for (let i = 1; i < n; i++) { const [x0, y0] = aP(rastro[i - 1][0], rastro[i - 1][1]), [x1, y1] = aP(rastro[i][0], rastro[i][1]), k = i / n;
         for (let q = 0; q < 4; q++) { const x = x0 + ((x1 - x0) * q) / 4, y = y0 + ((y1 - y0) * q) / 4; for (const [zz, c, aa] of [[12, PAL.oro.c, 0.5], [24, PAL.oro.l, 0.7], [36, PAL.oro.c, 0.55], [48, PAL.bronce.c, 0.35]] as [number, string, number][]) L.r(x, y - zz, 2, 2, c, aa * k * k); }
@@ -582,7 +648,7 @@ function itemsEnCurso(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, out: Item
   if (h.acc === 'lanzar' && h.habActual === 'espadas_votivas' && !h.golpeo && !h.muerto) {
     const k = Math.min(1, h.t / Math.max(0.1, h.golpeEn)), [cx, cy] = aP(h.x, h.y), n = 6;
     for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 1.35, lado }, prof: h.x + h.y + lado * 0.3, draw: () => { for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + j.t * 2.5 * k, sy = Math.sin(an); if ((sy > 0 ? 1 : -1) !== lado) continue;
-      const x = cx + Math.cos(an) * 30, y = cy + sy * 15, s = spriteGira('espada', Math.PI / 2, 0.55, PAL.oro); pega(ctx, s, x, y - 20 - 24 * k - 18, k * 0.9); } } });
+      const x = cx + Math.cos(an) * 30, y = cy + sy * 15, s = conFormaLuz() ? giraLuz('espada', Math.PI / 2, 0.6, 'oro', (Math.floor(j.t * 16) + i) % 5, [0, -1]) : spriteGira('espada', Math.PI / 2, 0.55, PAL.oro); pega(ctx, s, x, y - 20 - 24 * k - 18, k * 0.9); } } });
   }
   // las columnas del Cielo abierto que todavía no cayeron: su mira en el piso, que se cierra
   for (const ar of j.areas as any[]) { if (ar.hab !== 'cielo_abierto' || !(ar.retraso > 0)) continue; const [px, py] = aP(ar.x, ar.y), k = Math.max(0, Math.min(1, 1 - ar.retraso / 1.2));
@@ -603,13 +669,16 @@ export function proyectilTemplario(ctx: CanvasRenderingContext2D, p: any, px: nu
     const ox = hx + (Math.cos(an0) - Math.sin(an0)) * 16 * 1.25, oy = hy + (Math.cos(an0) + Math.sin(an0)) * 8 * 1.25 - 30;
     const x = ox + (px - ox) * e, y = oy + (py - 30 - oy) * e, angV = k < 1 ? Math.atan2((Math.cos(an0 + 1.57) + Math.sin(an0 + 1.57)) * 8, (Math.cos(an0 + 1.57) - Math.sin(an0 + 1.57)) * 16) * (1 - e) + ang * e : ang;
     const nace = Math.min(1, p.t / 0.08);
+    if (conFormaLuz()) { const L2: [number, number] = [-Math.cos(angV), -Math.sin(angV)]; if (k >= 1) rayasVel(ctx, x, y, angV, 40, 3.5, 0.55, (p.id ?? 0) + 3, 'oro'); pegaLuz(ctx, giraLuz('espada', angV, 0.8, 'oro', Math.floor(p.t * 20) % 5, L2, 0.5), x - Math.cos(angV) * 14, y - Math.sin(angV) * 14, nace); ctx.restore(); return true; }
     for (let g = 3; g >= 1; g--) { const [gx, gy] = [x - Math.cos(angV) * g * 7, y - Math.sin(angV) * g * 7]; pega(ctx, spriteGira('espada', angV, 0.8, PAL.oro), gx, gy, nace * 0.18 * (4 - g)); }
     pega(ctx, spriteGira('espada', angV, 0.8, PAL.oro), x - Math.cos(angV) * 12, y - Math.sin(angV) * 12, nace);
   } else if (id === 'saeta_fe') {
+    if (conFormaLuz()) { rayasVel(ctx, px, py - 30, ang, 74, 3, 0.85, 4, 'oro'); pegaLuz(ctx, giraLuz('saeta', ang, 1.6, 'oro', Math.floor(p.t * 22) % 5, null, 0.55), px, py - 30, 1); ctx.restore(); return true; }
     for (let k = 1; k < 16; k++) { const x = px - Math.cos(ang) * (8 + k * 2), y = py - 30 - Math.sin(ang) * (8 + k * 2); L.r(x, y, 2, 1, k < 6 ? PAL.oro.l : PAL.oro.c, 0.85 - k * 0.05); }
     L.pinta(ctx); pega(ctx, spriteGira('saeta', ang, 1.45, PAL.oro), px, py - 30, 1);
   } else {
     const giro = p.t * 16, [x, y] = [px, py - 28];
+    if (conFormaLuz()) { for (let g = 4; g >= 1; g--) pegaLuz(ctx, giraLuz('martillo', giro - g * 0.42, 1.2, 'oro'), x, y, 0.1 * (5 - g)); pegaLuz(ctx, giraLuz('martillo', giro, 1.2, 'oro', Math.floor(p.t * 20) % 5, [-Math.cos(ang), -Math.sin(ang)], 0.52), x, y, 1); ctx.restore(); return true; }
     for (let g = 1; g <= 3; g++) pega(ctx, spriteGira('martillo', giro - g * 0.5, 1.2, PAL.oro), x, y, 0.22 * (4 - g) / 3);
     pega(ctx, spriteGira('martillo', giro, 1.2, PAL.oro), x, y, 1);
   }

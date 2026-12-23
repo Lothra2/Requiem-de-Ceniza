@@ -14,6 +14,7 @@
 // se enciende del elemento que conjura; en la mano, mientras carga, lo del elemento (lenguas, cristales que se juntan, arcos chicos);
 // y el golpe con el báculo suelta su chispa arcana. `__arcanistaVieja` vuelve a todo lo de antes. Solo es dibujo: daño, alcance,
 // tiempos y la partida no cambian.
+import { bolaDeFuego, colorDePaletas, fluidoDe, llamasListas, polvoEn, ponerFx } from './llamas';
 import { nubeGas } from './druida';
 import { ZONAS } from '../mundo/actos';
 import type { Juego, Efecto } from '../juego/mundo';
@@ -114,7 +115,9 @@ type K = 'quema' | 'quemaRayo' | 'llamas' | 'humo' | 'onda' | 'grietas' | 'estal
 interface Fx { k: K; x: number; y: number; z: number; t: number; d: number; s: number; r: number; sem: number; p: Pal; g?: Grieta[]; m?: any; vz?: number; pts?: number[][]; hecho?: boolean; ang?: number; fr?: number }
 const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 70 : 140);
-function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.fuego, ...o } as Fx; fxs.push(f); return f; }
+/** (23 dic 2026) El fluido de cada paleta: los reventones, ondas, humos y nubes de la clase salen de la simulación (render/llamas.ts); null, lo de siempre. */
+const fluido = colorDePaletas(PAL, { fuego: 'fuego', magma: 'fuego', negro: 'sombra', rajaNegra: 'sombra', hielo: 'frio', escarcha: 'frio', rayo: 'rayo', volt: 'rayo', arcano: 'sombra' });
+function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fluidoDe(o as any, fluido((o as any).p ?? PAL.fuego))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.fuego, ...o } as Fx; fxs.push(f); return f; }
 ((window as any).__limpiadores ??= []).push(() => { fxs.length = 0; cargasAnt = 0; nubeT = 0; });
 (window as any).__arcanistaFx = fxs;
 function son(id: string, x: number, y: number, vol: number, tono?: number) {
@@ -249,9 +252,14 @@ export function golpeArcanista(ev: any): boolean {
   }
   return false;
 }
+const conFluido = () => !(window as any).__poderesDisco && llamasListas();
+/** La cola del Astro: por donde pasa deja estallidos simulados que nacen blancos, se enfrían a rojo y se van en humo (el mismo recorrido de `astro`). */
+function colaAstro(x: number, y: number, d: number) {
+  const n = E.tactil ? 11 : 20; for (let i = 0; i < n; i++) { const tt = d * ((i + 0.4) / n), q = (tt / d) ** 1.5, dx = 100 * (1 - q), z = 250 * (1 - q); ponerFx(i > n * 0.55 ? (i & 1 ? 'estallido_s1' : 'estallido_s2') : 'estallido_c' + (1 + (i % 3)), 'fuego', x + dx / 32 + rnd(-0.08, 0.08), y - dx / 32 + rnd(-0.08, 0.08), { z: Math.max(0, z - 6), t: -tt, vel: 1.35, luz: i % 4 ? 0 : 0.6, prof: 0.2 }); }
+}
 /** Donde cae el Astro o el Sol negro: el cráter quemado, las grietas al rojo, el fuego que queda, dos ondas, el reventón, el humo y la roca que salta. */
 function impactoAstro(cx: number, cy: number, sol: boolean) {
-  const p = sol ? PAL.negro : PAL.fuego;
+  const p = sol ? PAL.negro : PAL.fuego; if (conFluido()) { polvoEn(cx, cy, 4, null, 0.95); if (!sol) bolaDeFuego(cx, cy, 80, 'fuego', { z: 4 }); }
   const solChico = sol && vivo3b('sol_negro') && !(window as any).__solNegroViejo; // (13 dic: el fuego morado de 2,8 casillas lavaba la pantalla entera)
   if (!solChico) prender(cx, cy, sol ? 2.8 : 2.2, false, sol ? 'sombra' : 'infierno', sol ? 4 : 3.2, !vieja2() && (sol || !!(window as any).__fuegoTapa));
   else anilloFuego(cx, cy, 1.85, 2.4, 'sombra', 14); // (13 dic, tercera vuelta: ni el manchón morado ni las púas en hilera: un aro bajo de fuego de Doom negro alrededor del cráter)
@@ -260,7 +268,7 @@ function impactoAstro(cx: number, cy: number, sol: boolean) {
     if (vieja2()) { const pts: number[][] = []; const n = Math.round((sol ? 13 : 10) * KT()), rr0 = sol ? 3 : 2.2; for (let i = 0; i < n; i++) { const an = R() * 6.2832, rr = Math.sqrt(R()) * rr0; pts.push([Math.cos(an) * rr, Math.sin(an) * rr, rnd(0.8, 1.6), rr * 0.06]); } fx({ k: 'llamas', x: cx, y: cy, d: sol ? 3.6 : 3, r: rr0, p, pts }); }
     if (!solChico) for (let i = 0; i < 2; i++) fx({ k: 'onda', x: cx, y: cy, d: 0.55, r: (sol ? 4.4 : 3.4) - i * 1.1, t: -i * 0.1, p, s: 1.6 }); // (13 dic: el doble aro naranja no va con el Sol negro)
     if (vieja2()) fx({ k: 'estallido', x: cx, y: cy, z: 24, d: 0.45, s: sol ? 2.6 : 2.2, p });
-    else if (!solChico) fx({ k: 'reventon', x: cx, y: cy, z: 30, d: 1.8, s: sol ? 1.9 : 1.6, p, m: { sinBola: true } }); // (sin la bola de Doom: ya arde el cráter con el fuego de Doom)
+    else if (!solChico && !(conFluido() && !sol)) fx({ k: 'reventon', x: cx, y: cy, z: 30, d: 1.8, s: sol ? 1.9 : 1.6, p, m: { sinBola: true } }); // (sin la bola de Doom: ya arde el cráter con el fuego de Doom)
     fx({ k: 'humo', x: cx, y: cy, z: 20, d: 2.6, s: sol ? 2 : 1.6, p });
     chispas(cx, cy, 10, 26, sol ? C_NEGRO : [[255, 200, 90], [255, 110, 30], [70, 40, 30], [40, 30, 26]], 2, 7, 0, 0, 6.3, 240, 2, 0.5, 1.1);
     sacude(sol ? 0.7 : 0.55); if (sol) son('explosion', cx, cy, 0.6, 0.6);
@@ -342,7 +350,7 @@ export function efectoArcanista(j: Juego, e: Efecto & { hab?: string }): boolean
     case 'sol_negro': // (la primera pasada: el agujero horneado de la Forja; ahora el sol negro propio que cae, se traga el aire y raja el piso)
       if (!vieja2() && /agujero_negro/.test(id) && unaVez('sol', t, 0.5)) solNegroCae(x, y);
       return true;
-    case 'meteoro': if (/meteoro/.test(id) && unaVez('met', t, 0.5)) { fx({ k: 'sombraCae', x, y, d: 0.66, r: 2.6, p: PAL.fuego }); if (!vieja2()) fx({ k: 'astro', x, y, d: 0.64, p: PAL.magma }); } return true;
+    case 'meteoro': if (/meteoro/.test(id) && unaVez('met', t, 0.5)) { fx({ k: 'sombraCae', x, y, d: 0.66, r: 2.6, p: PAL.fuego }); if (!vieja2()) fx({ k: 'astro', x, y, d: 0.64, p: PAL.magma }); if (conFluido()) colaAstro(x, y, 0.64); } return true;
     case 'muro_fuego': case 'combustion': return false; // (su fuego de Doom y la combustión de siempre siguen: lo de aquí va encima)
   }
   return true;
@@ -626,7 +634,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, mitad = 
     case 'astro': { // el Astro cae: la roca de pixel que gira con su cola de fuego que se enfría a humo, desde arriba a la derecha, acelerando
       const pos = (tt: number) => { const k = Math.max(0, Math.min(1, tt / f.d)), q = k ** 1.5; return [px + 100 * (1 - q), py - 250 * (1 - q)] as [number, number]; };
       // la cola: bocanadas seguidas por donde pasó (las de recién, calientes; las de antes, rojo hondo y al final humo)
-      const nC = E.tactil ? 10 : 16, paso = E.tactil ? 0.024 : 0.016;
+      const nC = conFluido() ? 0 : E.tactil ? 10 : 16, paso = E.tactil ? 0.024 : 0.016;
       for (let i = nC; i >= 1; i--) { const tt = t - i * paso; if (tt < 0) continue; const [qx, qy] = pos(tt), v = i / nC, r = Math.round(6 + v * 10), sm = hsh(f.sem, i), ox = (sm - 0.5) * 5 + Math.sin(t * 20 + i) * 1.5;
         const c = v < 0.18 ? bocanada(r, PAL.fuego.c, PAL.fuego.l, PAL.fuego.o) : v < 0.45 ? bocanada(r, PAL.fuego.e, PAL.fuego.c, PAL.fuego.o) : bocanada(r, '#2c1e18', '#46362c', '#0e0806');
         pegaL(ctx, c, qx + ox, qy - i * 0.4, v < 0.45 ? 1 : 0.85 * (1 - (v - 0.45) / 0.55)); }

@@ -14,6 +14,9 @@
 // El fuego (el virote de pólvora, el del dragón, la bomba ígnea, la de racimo y el gran crisol) se queda entero, con su fuego de Doom y su
 // brillo sumado de siempre: lo de este módulo va encima, nunca en su lugar. `__alquimistaVieja` vuelve a todo lo de antes. Solo es dibujo,
 // luz y sonido: daño, alcance, tiempos y la partida no cambian.
+import { bolaDeFuego, colorDePaletas, fluidoDe, llamasListas, nubarron, ondaEn, polvoEn } from './llamas';
+import { burbujaL } from './burbujas';
+import { coronaEn } from './corona';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
@@ -181,7 +184,9 @@ type K = 'golpe' | 'onda' | 'quemado' | 'grietas' | 'estrella' | 'rayo' | 'escar
 interface Fx { k: K; x: number; y: number; z: number; t: number; d: number; s: number; r: number; sem: number; p: Pal; ang?: number; x2?: number; y2?: number; z2?: number; g?: Grieta[]; m?: any; id?: string; sigue?: boolean; area?: any; alfa?: number }
 const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 70 : 140);
-function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.vidrio, ...o } as Fx; fxs.push(f); return f; }
+/** (23 dic 2026) El fluido de cada paleta: los reventones, ondas, humos y nubes de la clase salen de la simulación (render/llamas.ts); null, lo de siempre. */
+const fluido = colorDePaletas(PAL, { fuego: 'fuego', lava: 'fuego', chispa: 'vela', frio: 'frio', rayo: 'rayo', cobre: 'gas', veneno: 'veneno', gasVeneno: 'veneno', tormentaAcida: 'veneno', nubeAcida: 'veneno', peste: 'veneno', acido: 'veneno', humo: 'ceniza', humoNegro: 'ceniza', miasma: 'veneno', ambar: 'vela', bestia: 'sangre', icor: 'veneno', tierra: 'tierra', acero: 'piedra', hierro: 'piedra', laton: 'piedra', plomo: 'piedra', madera: 'tierra' });
+function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fluidoDe(o as any, fluido((o as any).p ?? PAL.vidrio))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.vidrio, ...o } as Fx; fxs.push(f); return f; }
 // las piezas sueltas: vidrio que salta y queda brillando, astillas, gotas que manchan, limaduras que acuden, moscas
 interface Pz { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; d: number; c: string; s: number; g: number; piso?: number; quieto?: boolean; suma?: boolean; hx?: boolean; brilla?: boolean; mancha?: Pal; w?: number }
 const pzs: Pz[] = [];
@@ -225,8 +230,10 @@ function clavar(x: number, y: number, ux: number, uy: number, tipo: string, fuer
   if (m && !pasa) fx({ k: 'clavado', x, y, z, d: 0.7, m, ang, id: tipo, s: (ESC_V[tipo] ?? 1.35) * (tipo === 'dragon' ? 0.75 : 1), p });
   if (pasa) piezas(x, y, z, 6, [p.l, p.c, '#8a6038'], 2.5, 5.5, ux, uy, 0.6, 50, 0.15, 0.35, 2, 0, 140); // (el que atraviesa: lo que arranca sale por delante)
 }
+const conFluido = () => !(window as any).__poderesDisco && llamasListas();
 /** Lo del frío: la escarcha en estrella del piso, el hielo que brota en corro, la niebla y el agua que queda. */
 function frio(x: number, y: number, r: number, k = 1) {
+  if (conFluido()) { bolaDeFuego(x, y, 20 + 9 * r, 'frio', { z: 8 }); ondaEn(x, y, Math.max(1.6, r * 1.15), 'frio', 0.6); coronaEn(x, y, r * 0.7, 'escarcha', { alto: 15 + 5 * r }); }
   fx({ k: 'escarcha', x, y, d: 3.6 * k + 0.6, r: r * 0.8, p: PAL.frio }); fx({ k: 'cristales', x, y, d: 2.8, r: Math.round(7 + r * 4), s: Math.max(0.9, r * 0.55), p: PAL.frio });
   fx({ k: 'cristales', x, y, d: 2.4, r: 5, s: 0.55, p: PAL.frio, t: -0.06 }); fx({ k: 'cristales', x, y, d: 2.4, r: Math.round(14 + r * 5), s: r * k, p: PAL.frio, id: 'aro' }); fx({ k: 'escarcha', x, y, d: 3.4 * k + 0.6, r: r * k, p: PAL.frio, id: 'aro' }); // (el aro de prismas y la escarcha en banda a su radio de verdad: se ve hasta dónde llega) fx({ k: 'onda', x, y, d: 0.45, r: r * 1.05, p: PAL.frio, s: 1.5 }); fx({ k: 'onda', x, y, d: 0.5, r: r * 0.6, p: PAL.vidrio, s: 1, t: -0.06 });
   fx({ k: 'nube', x, y, d: 1.6, r: r * 0.7, p: PAL.frio, id: 'niebla', alfa: 0.38 }); fx({ k: 'charco', x, y, d: 4.2, r: r * 0.42, p: PAL.frio, t: -1.2, id: 'agua' });
@@ -234,6 +241,7 @@ function frio(x: number, y: number, r: number, k = 1) {
 }
 /** La tormenta que se suelta: rayos violetas a cada uno del radio, la estrella en el piso con sus marcas y la estática que queda. */
 function tormenta(x: number, y: number, r: number) {
+  if (conFluido()) { bolaDeFuego(x, y, 46, 'rayo', { z: 10 }); polvoEn(x, y, r * 1.1, null, 0.8); coronaEn(x, y, r * 0.55, 'mercurio', { alto: 20 }); }
   let n = 0; for (const m of (jRef?.monstruos ?? []) as any[]) { if (m.dueno || m.muerto || Math.hypot(m.x - x, m.y - y) > r + 0.6 || n >= 6) continue; n++; fx({ k: 'rayo', x, y, z: 12, x2: m.x, y2: m.y, z2: pecho(altoDe(m)) * 0.8, d: 0.32, p: PAL.rayo, s: 1.2, t: -n * 0.03 }); }
   for (let k = 0; k < 7; k++) { const an = (k / 7) * 6.2832 + rnd(-0.3, 0.3), l = r * rnd(0.6, 1); fx({ k: 'rayo', x, y, z: 6, x2: x + Math.cos(an) * l, y2: y + Math.sin(an) * l, z2: 0, d: 0.28, p: PAL.rayo, s: 1, t: -0.04 - k * 0.015 }); }
   fx({ k: 'quemado', x, y, d: 3.2, r: 0.7, p: PAL.rayo }); fx({ k: 'grietas', x, y, d: 2.4, g: grietasDe(8, r * 0.7, Math.floor(R() * 1e6)), p: PAL.rayo });
@@ -242,9 +250,10 @@ function tormenta(x: number, y: number, r: number) {
 /** Lo de las bombas de fuego (encima del fuego de siempre, que no se toca): el vidrio, la quemadura, las grietas al rojo, el aceite que
  *  salpica y se queda negro con sus brasas, el humo que sale en anillo y la onda. */
 function fuegoEncima(x: number, y: number, r: number, k = 1, conVidrio = true) {
+  if (conFluido()) { bolaDeFuego(x, y, 24 + 13 * k + 4 * r, 'fuego', { z: 10 }); polvoEn(x, y, r * 1.35, null, 0.75, -0.05); if (conVidrio) coronaEn(x, y, r * 0.8, 'lava', { alto: 16 + 6 * k }); }
   if (conVidrio) vidrio(x, y, 24, Math.round(7 + 4 * k), ['#e8b070', '#c87a3a', '#f0d0a0', '#8a5a2a']);
   fx({ k: 'quemado', x, y, d: 4 + k, r: Math.min(2.4, r * 0.55), p: PAL.lava }); fx({ k: 'grietas', x, y, d: 3.2, g: grietasDe(Math.round(7 + 2 * k), r * 0.8, Math.floor(R() * 1e6)), p: PAL.lava });
-  fx({ k: 'onda', x, y, d: 0.42, r: r * 1.1, p: PAL.fuego, s: 1.4 + 0.4 * k }); fx({ k: 'nube', x, y, d: 1.4 + 0.6 * k, r: r * 0.8, p: PAL.humo, id: 'anillo', alfa: 0.42, t: -0.45 }); // (el humo sale cuando el fuego ya pasó su golpe: encima lo tapaba)
+  fx({ k: 'onda', x, y, d: 0.42, r: r * 1.1, p: PAL.fuego, s: 1.4 + 0.4 * k }); if (!conFluido()) fx({ k: 'nube', x, y, d: 1.4 + 0.6 * k, r: r * 0.8, p: PAL.humo, id: 'anillo', alfa: 0.42, t: -0.45 }); // (el humo sale cuando el fuego ya pasó su golpe: encima lo tapaba)
   salpica(x, y, 18, Math.round(4 + 3 * k), { o: '#0a0604', c: '#2a1a10', l: '#ff8a2a', e: '#140c08', rgb: [0, 0, 0] }, 3 + k);
   piezas(x, y, 8, Math.round(5 + 3 * k), ['#3a2a20', '#5a4a3a', '#2a1e16'], 1.5, 4 + k, 0, 0, 6.3, 200, 0.6, 1.2, 3, 0.4);
 }
@@ -315,6 +324,7 @@ export function efectoAlquimista(j: Juego, e: Efecto & { hab?: string }): boolea
       if (hab === 'virote_veneno') { salpica(x, y, pecho(28), 12, PAL.veneno, 3); fx({ k: 'charco', x, y, d: 3.4, r: 0.6, p: PAL.veneno, id: 'burbujas' }); fx({ k: 'nube', x, y, d: 1.5, r: 1, p: PAL.gasVeneno, alfa: 0.7 });
         fx({ k: 'onda', x, y, d: 0.36, r: 1.4, p: PAL.veneno, s: 1.2 }); son('veneno', x, y, 0.4, 1.2); return true; }
       if (hab === 'frasco_peste' || hab === 'bomba_humo') { if ((e as any).deArea) return true; const p = hab === 'bomba_humo' ? PAL.humo : PAL.peste;
+        if (conFluido()) { bolaDeFuego(x, y, 30, hab === 'bomba_humo' ? 'sombra' : 'veneno', { z: 8 }); polvoEn(x, y, r * 1.05, hab === 'bomba_humo' ? 'ceniza' : 'veneno', 0.8); coronaEn(x, y, r * 0.72, hab === 'bomba_humo' ? 'oscuro' : 'veneno', { alto: 24 }); }
         fx({ k: 'estrella', x, y, z: 16, d: 0.14, s: 1.2, p, id: 'flash' }); vidrio(x, y, 22, 14, hab === 'bomba_humo' ? ['#5a5a64', '#8a8a94', '#c4e2ea'] : ['#cec66a', '#8a8a2a', '#c4e2ea']); salpica(x, y, 20, 12, p, 3);
         fx({ k: 'onda', x, y, d: 0.4, r: r * 1.1, p, s: 1.4 }); if (hab === 'frasco_peste') fx({ k: 'charco', x, y, d: 4.6, r: r * 0.45, p, id: 'burbujas' }); else fx({ k: 'quemado', x, y, d: 4.4, r: r * 0.5, p: PAL.humo });
         pendientes.push({ x, y, hab, t }); son('hielo_impacto', x, y, 0.45, 1.6); son(hab === 'bomba_humo' ? 'sombra' : 'veneno', x, y, 0.5, hab === 'bomba_humo' ? 0.7 : 0.9); sacude(0.12); return true; }
@@ -375,7 +385,7 @@ function seguir0(j: Juego, dt: number) {
     (a as any).habDibujo = hab;
     const f = hab === 'lluvia_acida' ? fx({ k: 'lluvia', x: a.x, y: a.y, d: a.dur + 0.9, r: a.radio, p: PAL.acido, area: a })
       : fx({ k: 'nube', x: a.x, y: a.y, d: a.dur + 0.8, r: a.radio * (hab === 'bomba_humo' ? 0.95 : 1), p: hab === 'bomba_humo' ? PAL.humo : hab === 'frasco_peste' ? PAL.peste : PAL.gasVeneno, id: hab === 'bomba_humo' ? 'humo' : hab === 'frasco_peste' ? 'peste' : 'toxica', area: a, alfa: hab === 'bomba_humo' ? 0.92 : 0.82 });
-    if (f) { nubesArea.set(a, f); if (hab === 'nube_toxica') { fx({ k: 'charco', x: a.x, y: a.y, d: a.dur + 1.2, r: a.radio * 0.55, p: PAL.veneno, id: 'burbujas' }); fx({ k: 'onda', x: a.x, y: a.y, d: 0.5, r: a.radio, p: PAL.veneno, s: 1.4 }); sonLuego(0.1, 'veneno', a.x, a.y, 0.35, 0.8); }
+    if (f || conFluido()) { nubesArea.set(a, f ?? true as any); if (hab === 'nube_toxica') /* (la del fluido no vuelve como Fx: sin anotarla nacía otra en cada cuadro) */ { fx({ k: 'charco', x: a.x, y: a.y, d: a.dur + 1.2, r: a.radio * 0.55, p: PAL.veneno, id: 'burbujas' }); fx({ k: 'onda', x: a.x, y: a.y, d: 0.5, r: a.radio, p: PAL.veneno, s: 1.4 }); sonLuego(0.1, 'veneno', a.x, a.y, 0.35, 0.8); }
       if (hab === 'lluvia_acida') { fx({ k: 'charco', x: a.x, y: a.y, d: a.dur + 1.6, r: a.radio * 0.85, p: PAL.acido, id: 'acido', t: -0.3 }); fx({ k: 'quemado', x: a.x, y: a.y, d: a.dur + 2, r: a.radio * 0.8, p: PAL.acido, t: -0.6 }); for (let k = 1; k < Math.floor(a.dur); k++) sonLuego(k, 'veneno', a.x, a.y, 0.25, 1.4 + k * 0.05); } } }
   for (const e of j.efectos as any[]) if (e.id === 'pfx:fx_congelar' && !e.hab && e.t < 0.3) e.hab = 'frasco_helado'; // (el bloque de hielo horneado del congelado, casi blanco: va el hielo de este módulo)
   // (los efectos de esas áreas no traen su poder: se les pone, solo para el dibujo, así no sale la nube verde horneada)
@@ -524,7 +534,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       const cre = Math.min(1, t / (f.id === 'gota' ? 0.08 : 0.3)), a = Math.min(1, (1 - u) * 2.2) * (f.id === 'agua' ? 0.75 : f.id === 'acido' ? 0.85 * Math.min(1, t / 0.8) : 0.92), r = f.r * (0.4 + 0.6 * cre);
       pegaL(ctx, charcoImg(r, p, f.sem, f.id === 'burbujas' || f.id === 'acido'), px, py, f.id === 'burbujas' ? a * 0.7 : a);
       if ((f.id === 'burbujas' || f.id === 'acido') && u < 0.85) { const nb = Math.round((3 + f.r * 5) * KT()); for (let i = 0; i < nb; i++) { const ph = (t * (1.3 + hsh(i, f.sem)) + hsh(f.sem, i)) % 1, an = hsh(i, f.sem + 3) * 6.2832, rr = f.r * 0.8 * hsh(f.sem + 5, i), bx = Math.round(px + Math.cos(an) * rx(rr)), by = Math.round(py + Math.sin(an) * ry(rr)), br = ph < 0.8 ? Math.round(1 + ph * 2.5) : 0;
-          if (br) { L.r(bx - br, by - br, br * 2, br * 2, p.o, a * 0.7); L.r(bx - br + 1, by - br, br * 2 - 1, br * 2 - 1, p.c, a); L.r(bx - br + 1, by - br, 1, 1, p.l, a); } else { L.r(bx - 2, by - 3, 1, 1, p.l, a * 0.8); L.r(bx + 2, by - 4, 1, 1, p.l, a * 0.8); } }
+          if (br) burbujaL(L, bx, by - br, br, p.c, p.l, p.o, a); else { L.r(bx - 2, by - 3, 1, 1, p.l, a * 0.8); L.r(bx + 2, by - 4, 1, 1, p.l, a * 0.8); } }
         if (f.id === 'acido' && R() < 0.3) pzs.length < topePz() && pzs.push({ x: f.x + rnd(-f.r, f.r) * 0.8, y: f.y + rnd(-f.r, f.r) * 0.8, z: 2, vx: 0, vy: 0, vz: rnd(10, 20), t: 0, d: 0.6, c: '#7a8a6a', s: 2, g: 0 });
         L.pinta(ctx); }
       break; }
@@ -539,16 +549,17 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
         L.r(x - 1, y, 3, 2, '#0a0a08', a); L.r(Math.floor(ph * 12) % 2 ? x - 2 : x + 1, y - 1, 2, 1, '#8a8a7a', a * 0.8); }
       L.pinta(ctx); break; }
     case 'lluvia': { // la nube de tormenta ácida chata y ancha, con la panza clara por donde cae; las gotas, sus salpicaduras y su siseo
-      const ent = Math.min(1, t / 0.4), sal = f.area ? (f.area.t >= f.area.dur ? Math.max(0, 1 - (f.area.t - f.area.dur) / 0.7) : 1) : Math.min(1, (1 - u) * 3), a = ent * sal, R0 = rx(f.r) * 1.08, zN = 104;
+      const ent = Math.min(1, t / 0.4), sal = f.area ? (f.area.t >= f.area.dur ? Math.max(0, 1 - (f.area.t - f.area.dur) / 0.7) : 1) : Math.min(1, (1 - u) * 3), a = ent * sal, R0 = rx(f.r) * 1.08, alta = conFluido(), zN = alta ? 146 : 104; // (la nube simulada tiene cuerpo: más alta, que no se siente encima de quien pelea)
       if (a <= 0.03) break;
       manchaP(ctx, px, py + 2, f.r * 1.0, '#0a1004', a * 0.36, f.sem, 0.25);
       const nd = Math.round(46 * KT() * Math.min(1.4, f.r / 3)); for (let i = 0; i < nd; i++) { const ph = (t * 2.6 + hsh(i, f.sem)) % 1, cic = Math.floor(t * 2.6 + hsh(i, f.sem)), an = hsh(f.sem + i, 3) * 6.2832 + cic * 1.3, rr = Math.sqrt(hsh(i, cic + 7)) * R0 * 0.92, x = Math.round(px + Math.cos(an) * rr), yb = Math.round(py + Math.sin(an) * rr * 0.5);
-        if (ph < 0.8) { const y = Math.round(yb - zN * (1 - ph / 0.8)); if (y < yb) { L.r(x, y - 1, 2, 7, '#1a2a08', a * 0.7); L.r(x, y, 1, 6, ph < 0.4 ? '#cef070' : '#9ad030', a); } }
+        if (ph < 0.8) { const y = Math.round(yb - zN * (1 - ph / 0.8)); if (y < yb - 2 && (!alta || rr < R0 * 0.8)) { L.r(x, y - 1, 2, 7, '#1a2a08', a * 0.7); L.r(x, y, 1, 6, ph < 0.4 ? '#cef070' : '#9ad030', a); } }
         else { const k = (ph - 0.8) / 0.2, w = Math.round(3 + k * 6); L.r(x - w - 1, yb + 1, w * 2 + 3, 1, '#0e1806', a * (1 - k) * 0.6); L.r(x - w, yb, w, 1, '#9ad030', a * (1 - k)); L.r(x + 1, yb, w, 1, '#9ad030', a * (1 - k));
           L.r(x - 2, yb - Math.round(5 * k * (1 - k) * 4) - 1, 1, 1, '#cef070', a * (1 - k)); L.r(x + 2, yb - Math.round(4 * k * (1 - k) * 4) - 1, 1, 1, '#cef070', a * (1 - k)); } }
       L.pinta(ctx);
       // la nube: bocanadas chatas y anchas (arriba oscuras, la panza encendida de amarillo verdoso), y los jirones que se le deshacen por el borde
       const nb = Math.round((13 + f.r * 4) * KT()), pts: [number, number, number][] = []; for (let i = 0; i < nb; i++) { const an = hsh(f.sem, i) * 6.2832 + t * 0.12 * (i % 2 ? 1 : -1), rr = Math.pow(hsh(i, f.sem), 0.6) * R0 * 0.85; pts.push([Math.round(px + Math.cos(an) * rr), Math.round(py + Math.sin(an) * rr * 0.32 - zN - 5 * hsh(i, 3) - (i % 3 === 0 && rr < R0 * 0.6 ? 9 + 6 * hsh(i, 8) : 0) + Math.sin(t * 1.3 + i) * 1.5), Math.round((i % 3 === 0 && rr < R0 * 0.6 ? 18 : 26) + 16 * hsh(i, 5))]); } // (algunas más chicas arriba en el medio: la nube tiene alto)
+      if (!(window as any).__poderesDisco && llamasListas() && nubarron(ctx, px, py - zN + 6, R0 * 0.86, t, 'acido', Math.min(0.86, a), Math.sin(t * 9 + f.sem) > 0.96 ? 0.35 : 0, f.sem % 32)) { L.pinta(ctx); break; } // (la nube simulada: la de bocanadas chatas era un disco)
       pts.sort((A, B) => A[1] - B[1]); { let q = 0; for (const [x, y, b] of pts) pegaL(ctx, nubeChataImg(PAL.tormentaAcida, b, q++), x, y, a * 0.94); }
       for (let i = 0; i < Math.round(12 * KT()); i++) { const ph = (t * 0.5 + hsh(i, f.sem + 9)) % 1, an = hsh(i, f.sem + 4) * 6.2832, rr = R0 * (0.85 + 0.3 * ph), x = Math.round(px + Math.cos(an) * rr), y = Math.round(py + Math.sin(an) * rr * 0.32 - zN + (hsh(i, 2) - 0.5) * 10), w = Math.round(12 - ph * 7);
         L.r(x - w, y, w * 2, 1, PAL.tormentaAcida.c, a * (1 - ph) * 0.7); L.r(x - w + 3, y + 1, w * 2 - 6, 1, PAL.tormentaAcida.l, a * (1 - ph) * 0.45); }
@@ -609,6 +620,17 @@ function tipoProy(p: any, aunqueMuerto = false): string | null {
 export function proyAlquimista(p: any): boolean { const tp = tipoProy(p); if (!tp) return false; return !FUEGO_A.has(p.hab?.id) && p.hab?.id !== 'virote_escarcha' && p.hab?.id !== 'virote_veneno'; }
 const desvio = new WeakMap<object, [number, number]>();
 const vistoCasa = new WeakMap<object, [number, number, number]>();
+/** La estela del frasco: por donde pasó queda la luz de lo que lleva (guardada en casillas: la cámara puede moverse), y un halo alrededor del vidrio. */
+const huellas = new WeakMap<object, [number, number, number][]>();
+const LUZ_F: Record<string, [string, string]> = { helado: ['#2e6cc8', '#9cd8ff'], rayo: ['#4a30c8', '#c0b0ff'], humo: ['#3a3a44', '#8a8a96'], peste: ['#5a7a18', '#d0f070'], fuego: ['#c83c08', '#ffc050'], racimo: ['#c83c08', '#ffc050'], crisol: ['#d85008', '#ffe080'], mini: ['#c83c08', '#ffb040'] };
+function estelaFrasco(ctx: CanvasRenderingContext2D, p: any, x: number, y: number, ft: string) {
+  let h = huellas.get(p); if (!h) huellas.set(p, h = []); const z = (p.z ?? 30) * 1.2, u = h[h.length - 1]; if (!u || Math.abs(u[0] - p.x) + Math.abs(u[1] - p.y) + Math.abs(u[2] - z) / 20 > 0.14) h.push([p.x, p.y, z]); if (h.length > 15) h.shift();
+  const [c, l] = LUZ_F[ft] ?? LUZ_F.fuego, R0 = (TF[ft]?.R ?? 5) * (ft === 'mini' ? 0.8 : 1.15), a0 = ctx.globalAlpha, op = ctx.globalCompositeOperation, disco = (cx: number, cy: number, r: number) => { for (let yy = -r; yy <= r; yy++) { const w = Math.round(Math.sqrt(Math.max(0, (r + 0.4) ** 2 - yy * yy))); ctx.fillRect(cx - w, cy + yy, w * 2 + 1, 1); } };
+  ctx.globalCompositeOperation = ft === 'humo' ? 'source-over' : 'lighter';
+  h.forEach(([qx, qy, qz], i) => { const k = (i + 1) / h!.length, dx = qx - p.x, dy = qy - p.y, X = Math.round(x + (dx - dy) * 16), Y = Math.round(y + (dx + dy) * 8 - (qz - z)), r = Math.max(0, Math.round(R0 * 0.85 * k)); ctx.fillStyle = c; ctx.globalAlpha = 0.08 + 0.26 * k * k; disco(X, Y, r); if (k > 0.45) { ctx.fillStyle = l; ctx.globalAlpha = 0.3 * k * k; disco(X, Y, Math.max(0, Math.round(r * 0.5))); } });
+  const lat = 1 + 0.12 * Math.sin((p.t ?? 0) * 31); for (const [q, a] of [[2.1, 0.13], [1.6, 0.2], [1.25, 0.26]] as [number, number][]) { ctx.fillStyle = c; ctx.globalAlpha = a; disco(Math.round(x), Math.round(y), Math.round(R0 * q * lat)); }
+  ctx.globalAlpha = a0; ctx.globalCompositeOperation = op;
+}
 export function proyectilAlquimista(ctx: CanvasRenderingContext2D, p: any, px: number, py: number): boolean {
   const tp = tipoProy(p); if (!tp) return false;
   ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; const L = LA;
@@ -617,7 +639,7 @@ export function proyectilAlquimista(ctx: CanvasRenderingContext2D, p: any, px: n
       const id = p.hab?.id, mini = id === 'bomba_cluster' && p.arco && p.arco.n === 0 && p.arco.T < 0.5, ft = tipoFrasco(id, mini), z = (p.z ?? 30) * 1.2, k = Math.min(1, (p.arco?.t ?? 0) / (p.arco?.T || 0.6));
       const sr = (TF[ft]?.R ?? 5) * (1.2 - Math.min(0.6, z / 160)); for (let yy = -Math.ceil(sr * 0.5); yy <= sr * 0.5; yy++) { const w = Math.round(sr * 1.3 * Math.sqrt(Math.max(0, 1 - (yy / (sr * 0.5 + 0.5)) ** 2))); L.r(Math.round(px) - w, Math.round(py) + yy, w * 2, 1, '#06080a', 0.42); } L.pinta(ctx);
       if (FUEGO_A.has(id)) { vistoCasa.set(p, [Math.round(px), Math.round(py - z), (p.t ?? 0) * (ft === 'crisol' ? 7 : 13)]); return false; } // (el de fuego: lo dibuja encima en su paso del orden, la casa pone lo suyo)
-      const giro = (p.t ?? 0) * 13 + (p.x + p.y); pega(ctx, frascoImg(ft, giro, ft === 'mini' ? 1.25 : 1.45), Math.round(px), Math.round(py - z), 1);
+      const giro = (p.t ?? 0) * 13 + (p.x + p.y); if (conFluido()) estelaFrasco(ctx, p, Math.round(px), Math.round(py - z), ft); pega(ctx, frascoImg(ft, giro, ft === 'mini' ? 1.25 : 1.5), Math.round(px), Math.round(py - z), 1);
       if (ft === 'rayo' && hsh(Math.floor((p.t ?? 0) * 18), 3) > 0.45) { const x = Math.round(px), y = Math.round(py - z); rayoPx(L, x - 4, y + 1, x + 3, y - 3, Math.floor((p.t ?? 0) * 30), PAL.rayo, 0.9, 0); L.pinta(ctx); }
       void k; return true; }
     const T = TV[tp] ?? TV.basico, e = ESC_V[tp] ?? 1.35, ang = angPant(p.vx, p.vy), kk = 1 - Math.min(1, (p.t ?? 0) / 0.16), s = kk * kk * (3 - 2 * kk), zb = modoB() ? 10 : 0;
@@ -645,7 +667,7 @@ export function itemsAlquimista(ctx: CanvasRenderingContext2D, j: Juego, aP: AP)
   const out: Item[] = [], tt = j.t;
   // los virotes y los frascos de fuego (y los que llevan el cometa de la casa): encima de lo que pinta la casa justo antes
   for (const p of j.proyectiles as any[]) { const tp = tipoProy(p); if (!tp || proyAlquimista(p)) continue; const pp = p, tq = tp; out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.075, draw: () => { const v = vistoCasa.get(pp); if (!v) return; ctx.save(); ctx.imageSmoothingEnabled = false;
-    if (tq === 'frasco') { const id = pp.hab?.id, mini = id === 'bomba_cluster' && pp.arco && pp.arco.n === 0 && pp.arco.T < 0.5, ft = tipoFrasco(id, mini); pega(ctx, frascoImg(ft, v[2] + pp.x + pp.y, ft === 'mini' ? 1.25 : ft === 'crisol' ? 1.6 : 1.45), v[0], v[1], 1); }
+    if (tq === 'frasco') { const id = pp.hab?.id, mini = id === 'bomba_cluster' && pp.arco && pp.arco.n === 0 && pp.arco.T < 0.5, ft = tipoFrasco(id, mini); if (conFluido()) estelaFrasco(ctx, pp, v[0], v[1], ft); pega(ctx, frascoImg(ft, v[2] + pp.x + pp.y, ft === 'mini' ? 1.25 : ft === 'crisol' ? 1.6 : 1.45), v[0], v[1], 1); }
     else pega(ctx, viroteImg(tq, v[2], ESC_V[tq] ?? 1.4), v[0], v[1], 1);
     ctx.restore(); } }); }
   for (const f of fxs) { if (f.t < 0) continue; const fxp = f.x + f.y;

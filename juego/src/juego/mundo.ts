@@ -73,6 +73,7 @@ import './jefe_ozmaren'; // (Ozmaren con pelea propia sobre el molde de jefes.ts
 import './jefe_campana'; // (la Campana que Ahoga con pelea propia, 18 dic 2026: `__campanaVieja`)
 import './jefe_aunsaar'; // (Aun-Saar con pelea propia, 18 dic 2026: `__aunSaarViejo`)
 import { actualizarMerc, mercMuere } from './merc';
+import { prepararVida, depsVida, pasoVida, quietoVida, vistaVida, festinHeroe, ruidoVida } from './vida_monstruos';
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
 /** Rumbo en el piso: 0° = se (x+), 45° = s, 90° = so ... */
@@ -619,6 +620,7 @@ function poblar(z: Zona, d: DatosHeroe, entrada?: string): Monstruo[] {
   for (const m of out) { asignarInmunidad(m, dif); asignarMaldiciente(m, z.nivel, dif); }
   // (los primeros 10 minutos: el grupito chico a la vista al salir del Refugio con un héroe nuevo, juego/primeros10.ts)
   out.push(...primeraPelea(z, d, entrada, (df, nv, x, y) => crearMonstruo(df, nv, x, y, 0, dif)));
+  prepararVida(z, out); // (vida_monstruos.ts: qué hace cada grupo mientras no te ve)
   return out;
 }
 /** Lo que oyen los de alrededor de `m` (un golpe, un quejido): a 6,5 casillas si se ve, a 3 aunque haya un muro. */
@@ -2368,6 +2370,7 @@ function marchaHeroe(e: Ent, dx: number, dy: number, dt: number, t: number): [nu
 }
 depsMovVivo({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol) });
 depsFamilias({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), efecto: (j, id, x, y, d, e) => efecto(j, id, x, y, d, e), letrero: (j, e, t, c) => letrero(j, e, t, c), soltar: (j, x, y, c) => soltar(j, x, y, c), girar: (e, dx, dy, dt) => { girarHacia(e, dx, dy, dt, sensacionDe(e).giro); } });
+depsVida({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol, tono) => sonar(j, id, x, y, vol, tono), voz: (j, m, q, vol) => vozMonstruo(j, m, q, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), mancha: (j, m) => ponerMancha(j, m) });
 depsFirmas({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), letrero: (j, e, t, c) => letrero(j, e, t, c), girar: (e, dx, dy, dt) => { girarHacia(e, dx, dy, dt, sensacionDe(e).giro); }, danar: (j, v, g) => danar(j, v, g), recalc: (j) => recalc(j), area: (j, a) => { j.areas.push(a); } });
 depsJefes({ sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), efecto: (j, id, x, y, d, e, z, du) => efecto(j, id, x, y, d, e, z, du), letrero: (j, e, t, c) => letrero(j, e, t, c), msg: (j, t, c) => msg(j, t, c), danar: (j, v, g) => danar(j, v, g), golpe: (j, m, k, a) => golpeManiobra(j, m, k, a), enemigos: (j) => enemigosDe(j, false),
   crear: (j, id, nivel, x, y) => (MONSTRUOS[id] ? crearMonstruo(MONSTRUOS[id], nivel, x, y, 0, j.heroe.d.dificultad) : null), lejos: (j, m) => lejosDelJefe(j, m), pelear: (j, m, o, dt, l) => pelear(j, m, o, dt, l), presentar: (j, m) => presentarJefe(j, m),
@@ -2557,6 +2560,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   if (m.aturdido > 0) { m.aturdido -= dt; m.acc = 'herido'; return; }
   if (m.frio > 0) m.frio -= dt;
   const lento = (m.frio > 0 ? 0.5 : 1) * (m.maldicion?.lento ? 1 - m.maldicion.lento / 100 : 1);
+  if (pasoVida(j, m, dt)) return; // (vida_monstruos.ts: se levanta de lo que estaba haciendo)
   if (familiaAntes(j, m, dt)) return; // (familias: la araña del techo y la aparecida que atraviesa)
   if (firmaAntes(j, m, dt)) return; // (firmas: la gárgola estatua, el que come, huye, grita o parpadea)
   // surgir del piso
@@ -2600,7 +2604,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   if (m.estado === 'dormido' || m.estado === 'deambular') {
     // (antes 8 celdas: los monstruos se veían parados media pantalla antes de reaccionar. Ahora ven a 13 a cielo abierto, a 11
     //  bajo tierra, y los de élite un poco más. El jefe sigue despertando por su sala)
-    const bajo = j.zona.tipo === 'mazmorra', vista = (globalThis as any).__vistaVieja ? (m.calidad >= 3 ? 9 : 8) : m.calidad >= 3 ? 9 : m.calidad >= 1 ? (bajo ? 12 : 15) : bajo ? 11 : 13;
+    const bajo = j.zona.tipo === 'mazmorra', vista = vistaVida(m, (globalThis as any).__vistaVieja ? (m.calidad >= 3 ? 9 : 8) : m.calidad >= 3 ? 9 : m.calidad >= 1 ? (bajo ? 12 : 15) : bajo ? 11 : 13); // (el que está en lo suyo mira menos: vida_monstruos.ts)
     // los jefes despiertan por cercanía a su sala, aunque un muro los tape (si no, quedan quietos hasta verte)
     const esJefe = !!(m.def.jefe || m.def.ia === 'jefe');
     if (!h.muerto && ((esJefe && dh < 7 + (m.escala ?? 1) * 2) || (dh < vista && (dh < 3 || lineaLibre(j.zona, m.x, m.y, h.x, h.y))))) {
@@ -2618,6 +2622,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
       if (m.camp != null && !(globalThis as any).__vistaVieja) alertarCampamento(j, m, h);
       for (const o of j.monstruos) if (!o.muerto && !o.dueno && o.estado !== 'perseguir' && o.estado !== 'surgir') { const d2 = dist(o.x, o.y, m.x, m.y); if (d2 < 2.5 || (d2 < 5 && R() < 0.4)) { o.estado = 'perseguir'; o.objetivo = h; (o as any).alerta = entre(0.25, 0.7); } }
     } else {
+      if (quietoVida(j, m, dt)) return; // (comiendo, rezando, durmiendo, o yendo a ver qué sonó)
       // los merodeadores (reparto.ts): la manada ronda despacio alrededor de su sitio, cada uno en su lugar del grupo
       if ((m as any).ronda && !(globalThis as any).__campamentos) {
         const q = pasoRonda(j.zona, m, j.t);
@@ -2632,7 +2637,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
       return;
     }
   }
-  if (h.muerto) { m.estado = 'deambular'; m.objetivo = null; return; }
+  if (h.muerto) { if (festinHeroe(j, m, dt)) return; m.estado = 'deambular'; m.objetivo = null; return; }
   // elegir objetivo: el héroe o un invocado más cerca
   if (m.pensar <= 0) {
     m.pensar = 0.5 + R() * 0.4;
@@ -3451,7 +3456,7 @@ export function volcarBrasero(j: Juego, o: ObjZ) {
   for (let k = 1; k <= 4; k++) for (const s of [-0.6, 0.6]) { const x = o.cx + 0.5 + ux * k * 1.1 - uy * s * (k / 4), y = o.cy + 0.5 + uy * k * 1.1 + ux * s * (k / 4); if (!pasable(j.zona, x, y)) continue; celdas.push([x, y]); efecto(j, 'suelo_ardiente', x, y, 0, 0.6, 0, 6); }
   (j.zona as any).trampas = undefined; o.dato = { trampa: 'fuego', celdas, t: 0, p: 0 };
   efecto(j, 'explosion_fuego', o.cx + 0.5 + ux * 1.5, o.cy + 0.5 + uy * 1.5, 0, 0.8); sonar(j, 'explosion', o.cx + 0.5, o.cy + 0.5, 0.6);
-  particulas(j, o.cx + 0.5, o.cy + 0.5, 18, 'brasa', '#ffa040', 1.4, 20); j.sacudida = Math.max(j.sacudida, 0.25);
+  particulas(j, o.cx + 0.5, o.cy + 0.5, 18, 'brasa', '#ffa040', 1.4, 20); j.sacudida = Math.max(j.sacudida, 0.25); ruidoVida(j, o.cx + 0.5, o.cy + 0.5, 11);
 }
 
 /** (solo para el dibujo) el golpe que se está repartiendo es de un área (la onda del Puño de dios no revienta como el puño) */

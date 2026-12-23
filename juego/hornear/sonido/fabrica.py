@@ -209,6 +209,35 @@ def _(r, i): # (la pluma sobre el pergamino: trazos cortos que raspan, uno más 
     c = []; t = .01
     for k in range(5 + i % 3): d = U(r, .05, .17); q = bp(ruido(d, r), U(r, 1700, 2600), U(r, 5200, 8200)) * (.55 + .45 * np.sin(2 * np.pi * U(r, 28, 60) * np.arange(int(d * SR)) / SR)[:int(d * SR)]); c.append((fun(q.astype(np.float32), .012, .03), t, -8 - U(r, 0, 5))); t += d + U(r, .02, .09)
     return listo(mez(*c, (corta(hp(tono(G('cien1__paper_0%d' % (i % 4 + 1)), U(r, .8, 1)), 500), .5, .2), .05, -17)), .3, -27)
+# ================================================================== la vida de los monstruos mientras no te ven (juego/vida_monstruos.ts)
+def habla(r, f0, d, sil, vocales, seco=.5, lento=1.0):
+    """Una voz que dice algo que no se entiende: pulsos de garganta por los formantes de vocales que van cambiando, en sílabas desparejas con sus huecos, y consonantes de aire."""
+    F = {'a': (700, 1150, 2500), 'o': (450, 820, 2400), 'u': (320, 700, 2250), 'e': (460, 1700, 2500), 'i': (300, 2050, 2800)}; n = int(d * SR); t = np.arange(n) / SR; y = np.zeros(n); q = 0.0; k = 0; prev = F[vocales[0]]
+    env = np.zeros(n); f = np.interp(t, np.linspace(0, d, 12), f0 * (1 + .09 * r.standard_normal(12) * lento)) * (1 - .12 * t / d); ph = np.cumsum(f) / SR; src = (2 * (ph % 1) - 1) + .35 * (2 * ((ph * 1.004) % 1) - 1); src = lp(src.astype(np.float32), 2600)
+    while q < d - .12:
+        w = U(r, .7, 1.35) / sil; v = F[vocales[int(r.integers(len(vocales)))]]; a, b = int(q * SR), min(n, int((q + w) * SR)); m = b - a
+        if m < 400: break
+        z = sum(bp(np.concatenate([np.zeros(200, np.float32), src[a:b]]), fr * .86, min(fr * 1.16, 9000), 1)[200:] * g for fr, g in zip(v, (1, .55, .16))); e = np.interp(np.arange(m), [0, m * .16, m * .62, m], [0, 1, .8, 0]) * U(r, .55, 1); y[a:b] += z * e
+        if r.random() < .55: c = int(min(m, .045 * SR)); y[a:a + c] += bp(ruido(.05, r), 1500, 5200)[:c] * np.hanning(c) * .10
+        q += w * (.86 if r.random() < .8 else 1.5); k += 1
+    return fun((y / (np.abs(y).max() + 1e-9)).astype(np.float32), .02, .15)
+@ef('v_ronquido', 5, 'voces')
+def _(r, i):
+    a = tono(G('snore'), U(r, .42, .5)); b = tono(G(serie(i, 'grunt_04', 'troll_02', 'grunt_01', 'ogre3', 'grunt_04')), U(r, .4, .48)); aire = tono(G('horrorbreathing.wav', serie(i, .1, 1.9, 3.4, .1, 1.9), serie(i, 1.4, 3.2, 4.8, 1.4, 3.2)), U(r, .72, .85)); aire = fun(lp(hp(aire, 180), 1500)[:int(1.1 * SR)], .22, .6); aire = aire / (np.abs(aire).max() + 1e-9) * .4
+    tr = lambda x: (x * (.62 + .38 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(27, 21, len(x)) * (1 + .1 * r.standard_normal(1)[0])) / SR)))).astype(np.float32)
+    return listo(sala(mez((fun(lp(tr(a), 1700), .12, .12), 0, 0), (fun(lp(tr(b), 1100), .15, .2), .06, -7), (aire, 1.02, -1), (sub(58, 46, .7, .4), .05, -13)), .6, -20, 1600), -20, fin=.25)
+@ef('v_rezo', 5, 'voces')
+def _(r, i):
+    f = serie(i, 98, 92.5, 103.8, 98, 87.3); d = U(r, 2.7, 3.3); g = np.random.default_rng(900 + i); voz = lambda k, m, v: habla(np.random.default_rng(900 + i * 7 + v), f * m, d, 4.4, 'oauoe', lento=.14)
+    return listo(sala(mez((voz(0, 1, 0), 0, 0), (voz(1, 1.006, 0), .035, -3), (voz(2, .994, 1), .06, -5), (lp(voz(3, 1.4983, 0), 1800), .05, -11), (fun(lp(hp(tono(G('ghostbreath', U(r, 0, 1)), .7), 300), 2600)[:int(1.6 * SR)], .5, .7), .2, -20)), 2.6, -8, 1900, .03), -21, fin=.5)
+@ef('v_murmullo', 7, 'voces')
+def _(r, i): f = serie(i, 104, 88, 118, 96, 82, 110, 92); d = U(r, .9, 2.1); return listo(sala(sat(mez((lp(habla(r, f, d, U(r, 4.6, 6.2), 'aoeiu'), 2300), 0, 0), (lp(habla(r, f * .5, d, 5, 'ou'), 700), .01, -11)), 1.8), .35, -20, 2200), -21, fin=.1)
+@ef('v_comen', 7, 'voces')
+def _(r, i): return listo(sala(mez((tono(G('eat_0%d' % serie(i, 1, 4, 2, 1, 3, 4, 1)), U(r, .62, .85)), 0, 0), (carne(r, i), U(r, .1, .2), -4), (tono(G('eat_0%d' % serie(i, 4, 1, 3, 2, 1, 3, 4)), U(r, .7, .95)), U(r, .28, .4), -3), (lp(crujido(r, i), 3800), U(r, .22, .5), -13), (lp(tono(G('agua__slime_%02d' % serie(i, 9, 15, 13, 10, 4, 16, 9)), U(r, .7, .9)), 2600), .3, -9), (corta(lp(hp(tono(G(serie(i, 'grunt_02', 'zombienoise2', 'grunt_05', 'zombienoise1', 'grunt_03', 'zombienoise3', 'grunt_02')), U(r, .55, .66)), 90), 900), .5, .22), .12, -14)), .3, -22), -20.5, fin=.12)
+@ef('huesos_alza', 4, 'voces')
+def _(r, i): n = 13; ts = [.78 * (k / n) ** .72 for k in range(n)]; return listo(sala(mez(*[(tono(G(serie(k * 3 + i, 'wood_hit_07', 'wooden_01', 'wood_misc_08', 'wood_hit_05', 'pot_01', 'wood_hit_06')), U(r, 1.2, 1.95)), t + U(r, 0, .015), -11 + 8 * t) for k, t in enumerate(ts)], (al_reves(corta(tono(G(serie(i, 'wood_falling_01', 'wood_falling_05')), 1.15), .7, .02)) * .7, .05, -9), (crujido(r, i), .8, -3), (fun(tono(G('ghostbreath', U(r, 0, 1.4)), .75)[:int(.8 * SR)], .2, .4), .2, -13)), .8, -15), -17, fin=.12)
+@ef('antorcha_cae', 3, 'cosas')
+def _(r, i): return listo(sala(mez((tono(G(serie(i, 'wood_hit_05', 'wood_misc_08', 'wood_hit_07')), U(r, .7, .85)), 0, 0), (tono(G(serie(i, 'wood_misc_05', 'wood_hit_06', 'wooden_02')), U(r, .8, .95)), .16, -6), (cae(tono(G('flame_0'), U(r, 1.0, 1.3)), .25), .02, -2), (quema(r, .9), .1, -9)), .3, -22), -18.5, fin=.3)
 @ef('libro_latido', 2, 'cosas')
 def _(r, i): return listo(sala(mez((lp(golpe(r, i, .7), 260), 0, -3), (sub(74, 38, .3), 0, 0), (lp(golpe(r, i + 2, .8), 240), .24, -7), (sub(66, 36, .26), .24, -4)), .9, -16, 900), .5, -19)
 @ef('libro_arde', 2, 'cosas')

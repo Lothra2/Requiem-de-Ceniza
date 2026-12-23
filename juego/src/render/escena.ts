@@ -55,6 +55,7 @@ import { seguirPresencias, itemsPresencias, presenciasVivas, alfaInvocado, aroIn
 import { vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FORMA, type Forma } from './formas';
 import { tajoHeroe, torbellinoAro, tajoAplica, varaDruidaB } from './tajos';
 import { itemsReglas } from './reglas_mundo';
+import { cuadroVida, llamaRonda, itemsVida, echado, sombraEchado, type VistaVida } from './vida_mundo';
 import { itemsFamilias } from './familias_mundo';
 import { itemsFirmas } from './firmas_mundo';
 import { itemsJefes, velosJefe } from './jefes_mundo';
@@ -915,6 +916,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsMonje(ctx, j, aPant)) items.push(it); // (render/monje.ts)
   for (const it of itemsDruida(ctx, j, aPant)) items.push(it); // (render/druida.ts)
   for (const it of itemsAlquimista(ctx, j, aPant)) items.push(it); // (render/alquimista.ts)
+  for (const it of itemsVida(ctx, j, aPant, tiempo)) items.push(it); // (vida_mundo.ts: las antorchas que soltó la ronda)
   for (const it of itemsReglas(ctx, j, aPant, tiempo)) items.push(it); // (reglas de Diablo 2: el cuerpo, la maldición, el quiebre)
   for (const it of itemsFamilias(ctx, j, aPant, tiempo)) items.push(it); // (familias con firma: render/familias_mundo.ts)
   for (const it of itemsFirmas(ctx, j, aPant, tiempo)) items.push(it); // (monstruos con firma y mods que se leen: render/firmas_mundo.ts)
@@ -1631,7 +1633,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   let fs: Cuadro[];
   let acc = e.acc;
   const m = e as Monstruo;
-  let kvPies = -1;
+  let kvPies = -1, vv: VistaVida | null = null;
   // el druida transformado es la bestia: sus cuadros, su ritmo de patas y su tamaño (render/formas.ts)
   const vf = e.tipo === 'heroe' ? vistaForma(j, j.t) : null;
   formaVista = vf?.cuerpo ?? null;
@@ -1662,10 +1664,11 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     }
     const kv = rumboVisto(e, obj, j.t, acc === 'atacar' || acc === 'lanzar' || acc === ('especial' as any), !!e.muerto);
     let fino: Cuadro[] | null = null;
-    if (anda && kv % 2) { fino = cuadrosMonstruo(m.def.sprite, acc, 'r' + kv * 22.5); if (!fino.length && acc === 'correr') fino = cuadrosMonstruo(m.def.sprite, 'caminar', 'r' + kv * 22.5); if (!fino.length) fino = null; }
+    if (anda && kv % 2 && !(m as any).qh?.antorcha) { fino = cuadrosMonstruo(m.def.sprite, acc, 'r' + kv * 22.5); if (!fino.length && acc === 'correr') fino = cuadrosMonstruo(m.def.sprite, 'caminar', 'r' + kv * 22.5); if (!fino.length) fino = null; }
     dirMon = fino ? e.dir : kv % 2 && (window as any).__giroSeco ? e.dir : parVisto(e, kv);
     kvPies = fino ? kv : -1;
     fs = fino ?? framesMonstruo(m.def.sprite, acc, dirMon);
+    if (((m as any).qh || (m as any).fm?.come) && !((m as any).surgiendo > 0)) { vv = cuadroVida(m, acc, dirMon, cuadrosMonstruo); if (vv) fs = vv.fs; } // (vida_mundo.ts: comiendo, rezando, dormido, con la antorcha)
     { const dv = (window as any).__dirVistos; if (dv) dv.set(e.id, fino ? kv : k16De(dirMon)); }
   }
   if (e.tipo === 'heroe') (window as any).__corridaN = acc === 'correr' && !formaVista ? fs.length : 0; // (pruebas, t3020: cuántos cuadros por zancada se ven corriendo)
@@ -1689,12 +1692,13 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   const tablaDe = (a: string, n: number) => !piesId ? null : piesId === 'H' ? tablaHeroe(j.heroe.d, a, n) : tablaCuerpo(piesId, accP(a), n);
   const andaP = !e.muerto && (acc === 'caminar' || acc === 'correr') && !((m as any).surgiendo > 0);
   if (andaP && !piesViejos()) { const t = tablaDe(acc, fs.length); if (t) { piesK0 = cuadroPorDistancia(t, e.recorrido ?? 0, escPies); i = piesK0; } }
+  if (vv && vv.i >= 0) i = vv.i;
   // (héroe vivo: el gesto del reposo y la caída lenta, render/heroe_vivo.ts)
   if (e.tipo === 'heroe' && !formaVista) { const cv = cuadrosHeroeVivo(j, e, acc, fs); if (cv) { fs = cv.fs; i = cv.i; } }
   // (dinámica del golpe, render/dinamica.ts: al pararse el paso termina hasta la pose más parecida al reposo, y al arrancar el ciclo
   // empieza en fase con el reposo que se veía; cuadros horneados de verdad, nada mezclado. `__sinPuentes` lo de antes)
   let puVisto = false, accVisto: string = acc;
-  if (e.tipo !== 'npc') { const i0 = Math.min(fs.length - 1, i), pu = puente(e, acc, e.dir, fs, i0, j.t, e.muerto || (m as any).surgiendo > 0, e.t, e.golpeEn); if (pu.fs !== fs || pu.i !== i0) { fs = pu.fs; i = pu.i; puVisto = true; } if (pu.de) accVisto = pu.de; }
+  if (e.tipo !== 'npc' && !vv) { const i0 = Math.min(fs.length - 1, i), pu = puente(e, acc, e.dir, fs, i0, j.t, e.muerto || (m as any).surgiendo > 0, e.t, e.golpeEn); if (pu.fs !== fs || pu.i !== i0) { fs = pu.fs; i = pu.i; puVisto = true; } if (pu.de) accVisto = pu.de; }
   if (e.tipo === 'monstruo' && m.estado === 'surgir') return;
   if (e.tipo === 'heroe') pisadaHeroe.bestia = formaVista ?? '';
   if (e.tipo === 'heroe' && !formaVista) { const P = pisadaHeroe; P.acc = acc; P.dir = e.dir; P.i = i; P.n = fs.length; P.resto = 0; P.esc = e.escala ?? 1; const ru = (e as any).rumbo as number | undefined, [ux, uy] = ru !== undefined ? [Math.cos(ru), Math.sin(ru)] : DIR_VEC[e.dir] ?? [0, 0], ul = Math.hypot(ux, uy) || 1; P.vx = ux / ul; P.vy = uy / ul; P.listo = true; }
@@ -1741,7 +1745,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   const esc = vf && vf.cuerpo ? ESC_FORMA[vf.cuerpo] * vf.k : vf && vf.u < 1 ? (e.escala ?? 1) * vf.k : e.escala;
 
   if (!e.muerto && !((e as any).alto > 2) && !sobrePuente(j, e)) reflejoAgua(ctx, q, px, py, esc, tiempo); // (parado junto al agua: su reflejo)
-  if (!e.muerto) sombras(ctx, e, q, px, py, esc);
+  if (!e.muerto) { if (vv && echado(e)) sombraEchado(ctx, q, px, py, esc); else sombras(ctx, e, q, px, py, esc); }
   if (e.tipo === 'heroe' && !e.muerto && !camCine.on) aroHeroe(ctx, px, py, esc ?? 1); // (el héroe que se lee, render/heroe_legible.ts)
   // los aliados llevan un aro en los pies (Thor dorado, invocados verdes): de noche un lobo enemigo se confundía con Thor
   // (en las cinemáticas no va nada de la interfaz: ni el aro de los invocados ni el de Thor, ni las auras)
@@ -1863,6 +1867,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     if (k > 0) { ctx.save(); ctx.globalCompositeOperation = (window as any).__realceModo ?? 'screen'; ctx.globalAlpha = k * tapa * (j.zona.tipo === 'pueblo' ? 0 : 1); dibujar(ctx, q, px, py, esc); ctx.restore(); }
   }
   if (alfaM * tapa < 1) ctx.globalAlpha = 1;
+  if (vv && ok && e.tipo === 'monstruo') llamaRonda(ctx, m, px, py, esc, vv, dirMon, Math.min(fs.length - 1, i), tiempo);
   if (ok && !e.muerto && !(window as any).__sinReflejos) reflejos(ctx, e, q, px, py, esc);
   if (ok && tapaDx >= 0) fantasmaHeroe(ctx, q, px, py, esc ?? 1, tapaDx);
   if (ok && e.tipo === 'heroe') dibujarHeroeVivo(ctx, j, e, q, px, py, esc, tiempo);

@@ -1,3 +1,4 @@
+import { lucesVida } from './vida_mundo';
 import { luzDelRayo } from './lluvia';
 import { lienzoTrabajo } from '../motor/lienzos';
 // Luces del mundo: cada fuego, proyectil, hechizo y la antorcha del héroe es una luz con color.
@@ -173,6 +174,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   // fuegos y objetos que alumbran (una toma de película puede bajarlos: `lucesZona` en ui/director.ts)
   const kZona = ((j as any).lucesZonaCine ?? 1) * kitLuz(j); // (jefes.ts: los braseros de la sala del jefe se apagan a medias)
   for (const l of lucesJefe(j, aPant, t)) L.push(l as any); // (render/jefes_mundo.ts)
+  for (const l of lucesVida(j, aPant, t)) if (dentro(l.x, l.y, l.r)) L.push(l as any); // (render/vida_mundo.ts: la antorcha de la ronda, y la que suelta)
   for (const o of z.objetos) {
     if (kZona <= 0.01) break;
     if (kitApagado(j, o)) continue; // (jefes.ts: los braseros de la sala del jefe, apagados)

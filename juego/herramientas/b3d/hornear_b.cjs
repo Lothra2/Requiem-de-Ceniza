@@ -43,12 +43,41 @@ function entradas(sel) {
   // el diseño de cada enemigo va encima de su equipo (y desde B5, si trae `cuerpo`, también encima de su cuerpo)
   const conDiseno = (d, ds) => { if (!ds) return d; const { cuerpo, ...eq } = ds; return { ...d, cuerpo: cuerpo ? { ...(d.cuerpo || {}), ...cuerpo } : d.cuerpo, equipo: { ...(d.equipo || {}), ...eq } }; };
   for (const [id, d] of Object.entries(D.monstruos)) if (quiere(id, 'monstruos') && !FUERA[id]) { const def = conDiseno(d, MON_VIEJO(id) ? VIEJOS_M[id] : (DISENO.monstruos || {})[id]); if (VIEJOS_M[id] && !MON_VIEJO(id)) { const v = conDiseno(d, VIEJOS_M[id]); def.equipo = { ...def.equipo, antesMon: { id, cuerpo: v.cuerpo, equipo: v.equipo } }; } if (CORRER_TODOS && CORRER_ENEMIGO[id] && d.claves.caminar) def.claves = { ...d.claves, correr: { ...d.claves.caminar } }; o.push({ id, grupo: 'm', def }); } // (hornear2) la carrera con los mismos rumbos que el andar
+  if (VIDA) { for (const e of o) e.def = { ...e.def, claves: vidaClaves(e.id), equipo: vidaEquipo(e) }; return o.filter((e) => Object.keys(e.def.claves).length); }
   for (const [id, d] of Object.entries(D.gente)) if (quiere(id, 'gente') && !d.sprite && !FUERA[id]) o.push({ id, grupo: 'm', def: conDiseno(d, (DISENO.gente || {})[id]), gente: true });
   return o;
 }
 
 // ------------------------------------------------------------------ qué clip va con cada acción
 const tipoArma = (eq) => eq.arma?.tipo || 'nada';
+// ------------------------------------------------------------------ la vida antes de la pelea (23 dic 2026)
+// Rick: "dinámica de monstruos". Los monstruos esperaban parados. VIDA_B=1 hornea lo que hacen mientras no te ven, en acciones nuevas (nadie las
+// tenía): comer de rodillas, rezar, charlar, calentarse en cuclillas, dormir echado y despertar, y la ronda con la antorcha en alto. Va a su propia
+// carpeta (CUADROS_B) y se empaca aparte (empacar_vida.py): lo que ya estaba horneado no se toca. Lo usa el juego en juego/vida_monstruos.ts.
+const VIDA = process.env.VIDA_B === '1', VIDA_RONDA = process.env.VIDA_RONDA === '1', D8 = (process.env.VIDA_DIRS || 'se,s,so,o,no,n,ne,e').split(',');
+const VIDA_COME = ['zombi', 'necrofago', 'desollado', 'ahogado', 'momia', 'hombre_cienaga', 'sediento', 'marinero_percebe', 'cazacabezas', 'ahogado_campanero'], VIDA_REZA = ['cultista', 'penitente', 'monja_hueca', 'sacerdote_caido', 'chacal', 'sacerdote_marea', 'suplicante_animado', 'hechicera_sangre', 'sin_rostro', 'brujo_diablillo', 'bruja'];
+const VIDA_CHARLA = ['bandido', 'saqueador', 'guardia_corrupto', 'ballestero_oscuro', 'marinero_percebe', 'cazacabezas', 'diablillo', 'satiro', 'escarchado', 'carcelero'], VIDA_DUERME = ['ogro', 'trol_pantano', 'gigante_helado', 'satiro', 'bandido', 'saqueador', 'carcelero', 'hombre_cienaga'], VIDA_RONDAN = ['guardia_corrupto', 'bandido', 'saqueador', 'cultista', 'ballestero_oscuro', 'escarchado', 'carcelero', 'marinero_percebe', 'cazacabezas', 'esqueleto'];
+function vidaClaves(id) {
+  const c = {}, pon = (a, n) => { c[a] = Object.fromEntries(D8.map((d) => [d, n])); }; if (process.env.VIDA_TEST) { c.of_prueba = { se: +(process.env.VIDA_N || 14), so: +(process.env.VIDA_N || 14) }; return c; }
+  if (VIDA_RONDA) { if (VIDA_RONDAN.includes(id)) for (const a of ['caminar', 'quieto']) c[a] = Object.fromEntries(Object.entries(D.monstruos[id].claves[a]).filter(([d]) => D8.includes(d))); return c; } // (sale con la clave `caminar` para que el pie clave igual; empacar_vida.py la pasa a `v_ronda`)
+  if (VIDA_COME.includes(id)) { pon('of_comer', 8); pon('v_alza', 6); } if (VIDA_REZA.includes(id)) { pon('of_rezo', 8); pon('v_alza', 6); } if (VIDA_CHARLA.includes(id)) { pon('of_charla', 10); pon('of_cuclillas', 6); pon('v_alza', 6); } if (VIDA_DUERME.includes(id)) { pon('v_despierta', 9); pon('v_duerme', 6); }
+  if (process.env.VIDA_ACC) for (const a of Object.keys(c)) if (!process.env.VIDA_ACC.split(',').includes(a)) delete c[a]; // (hornear solo unas)
+  return c;
+}
+const vidaEquipo = (e) => (VIDA_RONDA ? { ...e.def.equipo, izq: { tipo: 'antorcha', parada: true } } : e.def.equipo);
+const VIDA_SP = {
+  of_comer: { tramos: [['Fixing_Kneeling', 1.0, 2.2], ['Fixing_Kneeling', 2.2, 1.0]], bucle: true }, of_rezo: { tramos: [['Fixing_Kneeling', 1.0, 1.01]], bucle: true }, of_charla: { tramos: [['Idle_Talking_Loop']], bucle: true }, of_cuclillas: { tramos: [['Crouch_Idle_Loop']], bucle: true },
+  v_alza: { tramos: [['Fixing_Kneeling', 4.05, 5.15]] }, v_despierta: { tramos: [['LayToIdle', 0, 1.45]] }, v_duerme: { tramos: [['LayToIdle', 0, 0.01]], bucle: true }, of_prueba: { tramos: [[process.env.VIDA_TEST || 'Idle_Loop']], bucle: true },
+};
+/** Lo que se arma encima del clip: la boca que baja a la carne, las manos juntas del que reza, las manos al fuego, la antorcha en alto. */
+const VIDA_EST = {
+  of_comer: (u) => { const m = Math.sin(u * Math.PI * 4); return { pecho: 9 + 4 * m, cabeza: 10 + 8 * m, ladeoCab: 6 * Math.sin(u * Math.PI * 2) }; },
+  of_rezo: (u) => { const r = Math.pow(Math.sin(Math.PI * u), 2); return { pecho: -46 + 22 * r, cabeza: -8 + 20 * r, apunta: { upperarm_r: [0.12, -0.72, 0.62], lowerarm_r: [0.52, 0.62, 0.6], upperarm_l: [-0.12, -0.72, 0.62], lowerarm_l: [-0.52, 0.62, 0.6] } }; },
+  of_cuclillas: (u) => ({ pecho: -30, cabeza: -10 + 4 * Math.sin(u * Math.PI * 2), apunta: { upperarm_r: [-0.1, -0.55, 0.85], lowerarm_r: [0.2, 0.05 + 0.08 * Math.sin(u * Math.PI * 2), 1], upperarm_l: [0.1, -0.55, 0.85], lowerarm_l: [-0.2, 0.05 - 0.08 * Math.sin(u * Math.PI * 2), 1] } }),
+  v_duerme: (u) => ({ pecho: 5 * (0.5 - 0.5 * Math.cos(u * Math.PI * 2)), hombros: 3 * (0.5 - 0.5 * Math.cos(u * Math.PI * 2)) }), // (el que duerme respira: el pecho sube)
+  caminar: () => ({ apunta: { upperarm_l: [0.95, -0.42, 0.3], lowerarm_l: [0.72, 0.5, 0.55] } }),
+  quieto: () => ({ apunta: { upperarm_l: [0.95, -0.42, 0.3], lowerarm_l: [0.72, 0.5, 0.55] } }),
+};
 // ------------------------------------------------------------------ el movimiento propio (B3)
 /**
  * Cada héroe se mueve distinto y cada familia de enemigos también: el clip de cada acción y el porte encima (grados: pecho
@@ -387,7 +416,7 @@ const LUM_GENTE = leerJ('lum_gente.json'); for (const [id, [l, c]] of Object.ent
 function estDe(e, acc, n) {
   const cu = e.def.cuerpo || {}, eq = e.def.equipo || {}, mv = movDe(e);
   const alas = !!(eq.alas || cu.alas), elev = cu.elevar ?? (cu.flota ? 5 : 0);
-  if (!alas && !eq.forma && !mv.estPorte && !mv.morirPorte && !cu.elevar && !mv.estFn?.[acc] && !ikDe(e, acc, 0, n) && !e.piernas?.[acc]) return null; // (null: los de antes se pintan igual que antes)
+  if (!(VIDA && VIDA_EST[acc]) && !alas && !eq.forma && !mv.estPorte && !mv.morirPorte && !cu.elevar && !mv.estFn?.[acc] && !ikDe(e, acc, 0, n) && !e.piernas?.[acc]) return null; // (null: los de antes se pintan igual que antes)
   const ki = e.heroe ? D.anim[e.id][acc]?.impacto ?? 4 : 4, bucle = acc === 'quieto' || acc === 'caminar' || acc === 'correr' || acc.startsWith('of_');
   const por = (p, k) => Object.fromEntries(Object.entries(p).map(([kk, v]) => [kk, v * k]));
   return Array.from({ length: n }, (_, i) => {
@@ -396,6 +425,7 @@ function estDe(e, acc, n) {
     const ep = mv.estPorte?.[acc], cv = mv.estCurva?.[acc], uk = ki / Math.max(1, n - 1); // (HB2) 'retroceso': la patada del arma justo después del tiro y vuelve
     // 'lanza': el hombro se va atrás mientras se carga (el porte al revés) y en el tiro se va adelante y vuelve
     if (ep) o.porte = por(ep, cv === 'retroceso' ? (u < uk - 1e-6 ? 0 : Math.exp(-(u - uk) / 0.16)) : cv === 'lanza' ? (u < uk ? -Math.sin(Math.PI * Math.min(1, u / uk * 0.75)) : Math.exp(-(u - uk) / 0.2)) : Math.sin(Math.PI * Math.min(1, u * 1.15)));
+    if (VIDA && VIDA_EST[acc] && (!/^(caminar|quieto)$/.test(acc) || VIDA_RONDA)) o.porte = { ...(o.porte || {}), ...VIDA_EST[acc](u) };
     const ef = mv.estFn?.[acc]; if (ef) o.porte = { ...(o.porte || {}), ...ef(u) }; // (gente: el oficio armado a mano)
     { const ik = ikDe(e, acc, bucle ? i % n : i, bucle ? n : n); if (ik) Object.assign(o, ik); } // (HB3) brazos por IK
     if (e.piernas?.[acc]?.[i]) o.piernas = e.piernas[acc][i]; // (HB3) el tope de agachado: las piernas hacia el reposo
@@ -563,6 +593,7 @@ function specATramos(sp, bucle) {
   return sp;
 }
 function tramosDe(e, acc) {
+  if (VIDA && VIDA_SP[acc]) return VIDA_SP[acc];
   if (process.env.MOV !== '0' && (!acc.startsWith('of_') || e.gente)) { const m = movDe(e); let sp = m[acc]; if (typeof sp === 'string' && OFICIO_GENTE[sp]) sp = OFICIO_GENTE[sp];
     if (sp && !(acc === 'atacar' && /arco|ballesta/.test(tipoArma(e.def.equipo || {})) && !sp.tiro)) return specATramos(sp, acc === 'quieto' || acc === 'caminar' || acc === 'correr' || acc.startsWith('of_')); }
   return tramosViejo(e, acc);

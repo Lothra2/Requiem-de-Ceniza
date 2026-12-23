@@ -65,7 +65,7 @@ async function capaDeModo() {
     for (const q of Object.keys(base)) { const [id, acc, dir] = q.split('/'); const a0 = acc?.split('@')[0]; if ((acc?.includes('@') || /^r[\d.]+$/.test(dir ?? '')) && acciones.has(id + '/' + a0)) delete base[q]; }
     Object.assign(base, capa); M[k] = base;
   }
-  for (const k of ['za', 'zb', 'pies']) if (c[k]) Object.assign((M[k] ??= {}), c[k]);
+  for (const k of ['za', 'zb', 'pies', 'llama']) if (c[k]) Object.assign((M[k] ??= {}), c[k]); // (`llama`: dónde arde la antorcha de la ronda, render/vida_mundo.ts)
   // (modo B: las recetas y los diseños de los héroes para pintarlos en vivo con su equipo, motor/pintor_b.ts)
   if (c.recetas) (globalThis as any).__capaB = { recetas: c.recetas, disenos: c.disenos ?? {}, version: c.versionB ?? '' };
   // (el peso de los poderes, 4 dic 2026: las recetas nuevas de atacar y lanzar de los héroes, horneadas aparte con PODER_B y juntadas en

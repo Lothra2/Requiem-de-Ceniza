@@ -104,6 +104,7 @@ function empezarCine(acto: number, despues: () => void, clave = claveCine(acto))
   Sonido.musica('intro');
 }
 import { crearJuego, volcarBrasero, entrarZona, actualizar, usarHabilidad, habilidadDe, costoMana, DIR_VEC, caminarA, usarPocion, curarEnTiempo, recogerSuelo, abrirPortal, recalc, soltar, efecto, msg, particulas, olvidarZonas, anotarMapas, esDistancia, aspectoThor, thorDe, type Juego, type Monstruo, type Npc, type Suelo } from './juego/mundo';
+import { ruidoVida, vidaVieja, quehacerDe } from './juego/vida_monstruos';
 import { xpPara, nuevoHeroe, nivelHab, firmaVisual, equipoDibujo, cuerpoDe, type DatosHeroe, type EnBolsa, nivelEnDificultad, volverAEmpezar } from './juego/heroe';
 import { botin, colorObj, crearObjeto } from './juego/objetos';
 import { mejoraCacheada } from './juego/mejora';
@@ -228,7 +229,10 @@ function atlasZona(zid: string): Set<string> {
   // (en el teléfono y el iPad los monstruos no se cargan de entrada: cada atlas baja la primera vez que se dibuja y se
   // suelta cuando lleva un rato sin verse, ver `cuidarMemoria`. Con todos de una, una zona pasaba los 600 MB y Safari
   // del iPhone mataba la página)
-  if (!E.tactil) for (const id of mons) for (const a of atlasDe('m', clavesCon('m', `${id}/`))) s.add(a);
+  // (las poses de la vida antes de la pelea van en atlas aparte, `bv_`: solo las de quien las está usando en esta zona)
+  const vida = (k: string) => /\/(of_(comer|rezo|charla|cuclillas)|v_\w+)\//.test(k);
+  if (!E.tactil) for (const id of mons) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter((k) => !vida(k)))) s.add(a);
+  if (!E.tactil && !vidaVieja() && z) { const usa = new Set<string>(); for (const mo of j!.monstruos) if (quehacerDe(mo)) usa.add(mo.def.sprite); for (const id of usa) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter(vida))) s.add(a); }
   else if (def.jefe) for (const a of atlasDe('m', clavesCon('m', `${MONSTRUOS[def.jefe]?.sprite}/`))) s.add(a);
   // (pueblo vivo: de cada PNJ, su reposo y solo lo que hace en este pueblo: su oficio o su andar, no los de otros pueblos)
   if (def.tipo === 'pueblo') for (const n of GENTE[def.acto] ?? []) { const sp = NPCS[n]?.sprite ?? n, quieto = (window as any).__puebloQuieto, anda = CAMINANTES[def.acto]?.includes(n);
@@ -750,6 +754,7 @@ function usarObjeto(jj: Juego, o: ObjZ) {
   } else if (o.tag === 'romper') {
     if (o.id === 'com_barril_explosivo') { o.v = 'reventado'; jj.areas.push({ x: o.cx + 0.5, y: o.cy + 0.5, radio: 2.5, dano: [5 + jj.zona.nivel * 3, 10 + jj.zona.nivel * 5], elem: 'fuego', t: 0, dur: 0.1, tick: 1, prox: 0, deHeroe: true, efecto: '', retraso: 0.4 }); efecto(jj, 'explosion_fuego', o.cx + 0.5, o.cy + 0.5, 0, 1.4); Sonido.efecto('explosion'); }
     else { o.v = 'rota'; Sonido.efecto('golpe_hueso'); particulas(jj, o.cx + 0.5, o.cy + 0.5, 10, 'chispa', '#8a7a60'); if (R() < 0.6) soltar(jj, o.cx + 0.5, o.cy + 0.5, botin(jj.zona.nivel, 0, h.c.hallazgo, h.c.oro_extra, h.d.clase)); }
+    ruidoVida(jj, o.cx + 0.5, o.cy + 0.5, o.id === 'com_barril_explosivo' ? 13 : 8); // (lo que se rompe hace ruido: alguno va a mirar, juego/vida_monstruos.ts)
     o.tag = undefined; o.bloquea = false; jj.zona.bloq[o.cy * jj.zona.W + o.cx] = 0;
   } else if (o.tag === 'santuario') {
     if (o.v === 'gastado') return;

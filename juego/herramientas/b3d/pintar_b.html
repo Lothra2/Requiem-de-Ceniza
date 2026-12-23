@@ -2348,6 +2348,9 @@ function armar(H, P) {
       if (!cometa) { const ri = new THREE.Mesh(conColor(toro(0.215, 0.014, 16), cod(iz.mat2 || 'hierro', 0, 0)), MAT_ID); ri.rotation.set(Math.PI / 2, 0, 0); ri.position.copy(c); H.raiz.add(ri); ri.updateMatrixWorld(true); H.hueso.lowerarm_l.attach(ri); }
     } else if (iz.tipo === 'libro') pieza(H, 'hand_l', caja(0.14, 0.04, 0.18), iz.mat || 'cu_cuero', pf.c.clone().add(V(0, -0.03, 0)));
     else if (iz.tipo === 'orbe') pieza(H, 'hand_l', esfera(0.055), iz.mat || 'magia', pf.c.clone().add(V(0, 0.06, 0)), [0, 0, 0], [1, 1, 1], 0, 2);
+    else if (iz.tipo === 'antorcha' && iz.parada) { // (la vida antes de la pelea) la de la ronda: más larga, con su trapo de brea, y parada en el mundo venga como venga el brazo (`pararAntorcha`)
+      const g = new THREE.Group(); g.position.copy(pf.c); H.raiz.add(g); g.updateMatrixWorld(true); H.hueso.hand_l.attach(g); H.antorcha = g;
+      for (const [geo, mat, y, t, fl] of [[cil(0.017, 0.026, 0.62, 7), 'madera', 0.16, 0, 0], [cil(0.045, 0.034, 0.12, 8), 'cu_cuero', 0.46, -0.3, 0], [toro(0.043, 0.008, 9), 'hierro', 0.42, 0, 0], [cono(0.062, 0.2, 7), 'fuego', 0.6, 0, 2]]) { const m = new THREE.Mesh(conColor(geo, cod(mat, t, fl)), MAT_ID); m.position.set(0, y, 0); if (mat === 'hierro') m.rotation.x = Math.PI / 2; g.add(m); } }
     else if (iz.tipo === 'antorcha') { piezaEje(H, 'hand_l', cil(0.018, 0.022, 0.4, 6), 'madera', pf.c.clone().addScaledVector(pf.pulgar, 0.1), pf.pulgar); piezaEje(H, 'hand_l', cono(0.05, 0.14, 6), 'fuego', pf.c.clone().addScaledVector(pf.pulgar, 0.33), pf.pulgar, null, 0, 2); }
   }
 }
@@ -3621,6 +3624,9 @@ function agarrarAsta(pd, fi) {
   H.raiz.updateMatrixWorld(true); const g = A.grupo, ax = V(0, 1, 0).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())), es = g.getWorldScale(V()).y;
   const pw = g.getWorldPosition(V()).addScaledVector(ax, A.desliza * k * es); g.parent.worldToLocal(pw); g.position.copy(pw); g.updateMatrixWorld(true);
 }
+/** La antorcha de la ronda (`izq: { tipo: 'antorcha', parada: true }`): parada en el mundo, apenas echada adelante, como la lleva quien busca. */
+function pararAntorcha() { const g = H.antorcha; if (!g) return; H.raiz.updateMatrixWorld(true); const qw = g.getWorldQuaternion(new THREE.Quaternion()), cur = V(0, 1, 0).applyQuaternion(qw).normalize(), qr = H.raiz.getWorldQuaternion(new THREE.Quaternion());
+  const obj = V(0.1, 1, 0.24).normalize().applyQuaternion(qr), q = new THREE.Quaternion().setFromUnitVectors(cur, obj), qp = g.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); g.quaternion.copy(qp.multiply(q.multiply(qw))); g.updateMatrixWorld(true); }
 function agarrarAsta0(pd, fi) {
   const A = H.arma, w = pd.agarre?.[fi] || (A?.asta && !window.__astaHeroeViejo ? pd.est?.[fi]?.hz || 0 : 0); if (!A || !A.q2 || (w <= 0 && !(A.desliza && pd.acc === 'atacar' && !window.__druidaB12))) return; if (pd.agarreEsp && A.asta && !H.eq.arma?.cuelga && !window.__templarioB12) return; // (templario B12) la espada cuelga de la mano; una lanza o un báculo que cae se lleva como siempre // (HB3) `hz` del héroe: el asta que cae (una lanza que se ponga) se toma como espada en el hachazo // (al morir solo antes de que se suelte: el peso llega a 0 en u 0,3)
   const g = A.grupo;
@@ -4097,7 +4103,7 @@ window.__cuadros = (pd) => {
     brazosB(pd, fi);
     if (H.piel && H.eq.hombros?.recorte && !window.__pielHalo) { const hy = H.hueso.Head.getWorldPosition(V()).y - H.eq.hombros.recorte, w = V(); const bx = new THREE.Box3(); for (const m of H.piel) m.visible = pd.acc === 'morir' || bx.setFromObject(m).max.y < hy; } // (la punta de cada pieza, no su base) // (vuelta 6) la piel nunca sube por encima de los hombros ni rodea la cabeza: lo que queda más alto que la cabeza (menos `recorte`) no se pinta; `__pielHalo` lo de antes
     soltarArma(pd, fi, lista.length);
-    agarrarAsta(pd, fi);
+    agarrarAsta(pd, fi); pararAntorcha();
     gestoArma(pd, fi);
     // los pies en el marco del cuerpo (unidades del juego: adelante, derecha; con el espejo la izquierda del modelo es la
     // derecha del sprite) y su alto: de acá salen las huellas y la zancada

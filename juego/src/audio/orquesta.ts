@@ -2,20 +2,15 @@
 // verdad (VSCO 2 Community Edition, dominio público, créditos en CREDITOS.md) y un coro armado voz por voz, que prepara `juego/hornear/sonido/orquesta.py`. Aquí se baja solo el instrumento que
 // pide la obra que suena, se decodifican solo las notas que se van a tocar (en el teléfono a 24 kHz: la mitad de memoria) y se tocan: la nota grabada más cercana, corrida al tono justo, con su
 // bucle si se sostiene. Qué se toca y cuándo lo escribe `partitura.ts`. `__musicaVieja` vuelve a los osciladores.
+import { decodificar } from './banco';
 const G = globalThis as any, RAIZ = './mov/extra/audio/orquesta/';
 interface Grabada { m: number; n: string; o: number; l: number; a: number; b: number; buf: AudioBuffer | null; ini: number; uso: number; pide: boolean }
-let ficha: Record<string, Grabada[]> | null = null, estado: 'nada' | 'baja' | 'listo' | 'roto' = 'nada', off: BaseAudioContext | null = null, peso = 0, uso = 0, enCola = 0;
+let ficha: Record<string, Grabada[]> | null = null, estado: 'nada' | 'baja' | 'listo' | 'roto' = 'nada', peso = 0, uso = 0, enCola = 0;
 const bins = new Map<string, ArrayBuffer | 'baja'>(), cola: [string, Grabada][] = [];
 const tactil = () => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } };
-const TOPE = () => (tactil() ? 16 : 60) * 1048576;
+const TOPE = () => (tactil() ? 18 : 64) * 1048576;
 export const orquestaViva = () => !G.__sonidoViejo && !G.__musicaVieja && estado !== 'roto';
 
-/** Decodifica sin gastar de más: en el teléfono baja la frecuencia de muestreo. */
-export function decodificar(x: ArrayBuffer, ac: BaseAudioContext, sr = 24000): Promise<AudioBuffer> {
-  if (tactil() && !off) { try { const O = (globalThis as any).OfflineAudioContext ?? (globalThis as any).webkitOfflineAudioContext; off = new O(1, 1, sr); } catch { off = null; } }
-  const c: any = tactil() && off ? off : ac;
-  return new Promise((si, no) => { try { const p = c.decodeAudioData(x, si, no); if (p?.then) p.then(si, no); } catch (e) { no(e as Error); } });
-}
 let contexto: BaseAudioContext | null = null;
 export async function abrirOrquesta(ac: BaseAudioContext) {
   contexto = ac; if (estado !== 'nada' || !orquestaViva()) return; estado = 'baja';
@@ -29,7 +24,7 @@ function principio(b: AudioBuffer): number { const d = b.getChannelData(0), n = 
 function siguiente() {
   while (enCola < 2 && cola.length) {
     const [id, q] = cola.shift()!; const x = bins.get(id); if (!x || x === 'baja') { q.pide = false; continue; } enCola++;
-    decodificar(x.slice(q.o, q.o + q.l), contexto!).then((b) => { q.buf = b; q.ini = principio(b); q.uso = ++uso; peso += b.length * b.numberOfChannels * 4; suelta(); }, () => { /* esa nota no sirve */ }).finally(() => { q.pide = false; enCola--; siguiente(); });
+    decodificar(x.slice(q.o, q.o + q.l), contexto!, 24000).then((b) => { q.buf = b; q.ini = principio(b); q.uso = ++uso; peso += b.length * b.numberOfChannels * 4; suelta(); }, () => { /* esa nota no sirve */ }).finally(() => { q.pide = false; enCola--; siguiente(); });
   }
 }
 /** Si se pasa del tope se van las notas que hace más que no suenan. */

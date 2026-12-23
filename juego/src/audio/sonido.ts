@@ -10,7 +10,7 @@
  * Todo falla en silencio si no hay AudioContext.
  */
 
-import { arrancarBanco, tomar, gananciaDe, enBanco, hayBucle, precalentar } from './banco';
+import { arrancarBanco, tomar, gananciaDe, enBanco, casiLista, hayBucle, precalentar } from './banco';
 import { abrirOrquesta, orquestaViva, listaOrquesta, pedirOrquesta, nota as notaOrq, golpe as golpeOrq, type ComoToca } from './orquesta';
 import { crearObra, crearSuelta, listaObra, pasoObra, calmaObra, finObra, soltarObra, pasoGuerra, pasoGuerraDe, pedidoGuerra, hayObra, actoDe, cadencia, PIDE_CADENCIA, type Obra } from './partitura';
 import { conectarMezcla, tocarToma, agachar, lugar, fondo, fondoFuera, hacerSitio, anotarVoz, importancia, limpiarBucles, type Fondo } from './mezcla';
@@ -3437,6 +3437,8 @@ export const Sonido = {
       const vol = lim(op.vol ?? 1, 0, 2);
       if (vol <= 0.001) return;
       const grab = enBanco(id) ? tomar(id) : null, prio = importancia(id);
+      // (la primera vez hay que pasarla a la memoria: unos milisegundos tarde suena mejor que la síntesis en su lugar)
+      if (!grab && casiLista(id)) { const n = (op as any).va ?? 0; if (n < 3) { setTimeout(() => Sonido.efecto(id, { ...op, va: n + 1 } as any), [35, 60, 110][n]); return; } }
       if (!grab && !EFECTOS_HORROR[id] && !EFECTOS[id]) { if (enBanco(id) || /^(v|s|p)_/.test(id)) { const q = RESPALDO(id); if (q) Sonido.efecto(q[0], { ...op, vol: vol * q[1] }); return; } }
       if ((globalThis as any).__sonidoViejo ? !hayHueco() : !hacerSitio(prio, MAX_VOCES + 4)) return;
       ultimoEfecto.set(id, ms);

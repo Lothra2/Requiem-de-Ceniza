@@ -47,15 +47,15 @@ const P = (p: Partial<Plan> & Pick<Plan, 'bpm' | 'raiz' | 'esc' | 'tema' | 'form
 const F = (s: string) => s.split(' ');
 const FUERA = F('aire solo aire cuerdas eco aire coro quieto cuerdas2 aire marcha'), HONDA = F('hondo susurro hondo racimo pulso hondo pregunta quieto racimo cola'), CAMPO = F('fogata brasas fogata2 noche');
 const OBRAS: Record<string, Plan> = {
-  menu: P({ bpm: 54, raiz: 38, esc: EO, tema: 0, forma: F('organo solo coro2 quieto cuerdas2 organo coro'), solo: ['violin', 'chelos'], campana: 0.5, v: 1.15 }),
-  intro: P({ bpm: 50, raiz: 36, esc: AR, tema: 0, forma: F('aire solo cuerdas2 coro2 marcha'), solo: ['chelos', 'violin'], kit: 'marcha', v: 1.1 }),
-  campamento1: P({ bpm: 66, raiz: 40, esc: EO, tema: 0, forma: CAMPO, solo: ['flauta', 'violin', 'oboe'], pad: GRAVES, dron: [['chelos', 0, 0.7], ['violas', 7, 0.5]], campana: 0.1 }),
-  campamento2: P({ bpm: 62, raiz: 38, esc: FD, tema: 1, forma: CAMPO, solo: ['flauta'], grave: ['fagot'], pad: GRAVES, dron: [['chelos', 0, 0.8], ['violas', 7, 0.5]], kit: 'marco_p', campana: 0 }),
-  campamento3: P({ bpm: 70, raiz: 43, esc: DO, tema: 2, forma: CAMPO, solo: ['flauta', 'violin'], pad: GRAVES, dron: [['chelos', 0, 0.7], ['violas', 7, 0.5]], campana: 0 }),
-  campamento4: P({ bpm: 58, raiz: 41, esc: EO, tema: 3, forma: CAMPO, solo: ['violin', 'trompas'], pad: GRAVES, dron: [['chelos', 0, 0.7], ['violas', 7, 0.6]], campana: 0.1 }),
-  campamento5: P({ bpm: 54, raiz: 37, esc: FR, tema: 4, forma: CAMPO, solo: ['chelos', 'violin'], grave: ['fagot'], pad: GRAVES, dron: [['contrabajo', 0, 0.8], ['chelos', 7, 0.5]], campana: 0.1 }),
-  campamento6: P({ bpm: 52, raiz: 36, esc: EO, tema: 5, forma: CAMPO, solo: ['oboe', 'violin'], pad: GRAVES, dron: [['contrabajo', 0, 0.7], ['chelos', 7, 0.5]], campana: 0.35 }),
-  campamento7: P({ bpm: 50, raiz: 38, esc: DO, tema: 6, forma: CAMPO, solo: ['flauta', 'violin'], pad: GRAVES, arp: 'arpa', dron: [['chelos', 0, 0.6], ['coro_u', 19, 0.4]], campana: 0.15 }),
+  menu: P({ bpm: 54, raiz: 38, esc: EO, tema: 0, forma: F('organo solo coro2 quieto cuerdas2 organo coro'), solo: ['violin', 'chelos'], campana: 0.5, v: 0.95 }),
+  intro: P({ bpm: 50, raiz: 36, esc: AR, tema: 0, forma: F('aire solo cuerdas2 coro2 marcha'), solo: ['chelos', 'violin'], kit: 'marcha', v: 0.9 }),
+  campamento1: P({ v: 0.82, bpm: 66, raiz: 40, esc: EO, tema: 0, forma: CAMPO, solo: ['flauta', 'violin', 'oboe'], pad: GRAVES, dron: [['chelos', 0, 0.7], ['violas', 7, 0.5]], campana: 0.1 }),
+  campamento2: P({ v: 0.82, bpm: 62, raiz: 38, esc: FD, tema: 1, forma: CAMPO, solo: ['flauta'], grave: ['fagot'], pad: GRAVES, dron: [['chelos', 0, 0.8], ['violas', 7, 0.5]], kit: 'marco_p', campana: 0 }),
+  campamento3: P({ v: 0.82, bpm: 70, raiz: 43, esc: DO, tema: 2, forma: CAMPO, solo: ['flauta', 'violin'], pad: GRAVES, dron: [['chelos', 0, 0.7], ['violas', 7, 0.5]], campana: 0 }),
+  campamento4: P({ v: 0.82, bpm: 58, raiz: 41, esc: EO, tema: 3, forma: CAMPO, solo: ['violin', 'trompas'], pad: GRAVES, dron: [['chelos', 0, 0.7], ['violas', 7, 0.6]], campana: 0.1 }),
+  campamento5: P({ v: 0.82, bpm: 54, raiz: 37, esc: FR, tema: 4, forma: CAMPO, solo: ['chelos', 'violin'], grave: ['fagot'], pad: GRAVES, dron: [['contrabajo', 0, 0.8], ['chelos', 7, 0.5]], campana: 0.1 }),
+  campamento6: P({ v: 0.82, bpm: 52, raiz: 36, esc: EO, tema: 5, forma: CAMPO, solo: ['oboe', 'violin'], pad: GRAVES, dron: [['contrabajo', 0, 0.7], ['chelos', 7, 0.5]], campana: 0.35 }),
+  campamento7: P({ v: 0.82, bpm: 50, raiz: 38, esc: DO, tema: 6, forma: CAMPO, solo: ['flauta', 'violin'], pad: GRAVES, arp: 'arpa', dron: [['chelos', 0, 0.6], ['coro_u', 19, 0.4]], campana: 0.15 }),
   acto1: P({ bpm: 58, raiz: 38, esc: EO, tema: 0, forma: FUERA, solo: ['violin', 'oboe', 'flauta'], grave: ['chelos', 'fagot'], agudo: ['flauta', 'oboe'], campana: 0.4, kit: 'lejano', color: [['laud', 2], ['arpa', 1], ['campana', 1], ['plato_arco1', 1], ['roce1', 0.6], ['trompa', 0.7], ['gong_p', 0.5], ['coro', 0.8]] }),
   acto2: P({ bpm: 72, raiz: 40, esc: FD, tema: 1, forma: F('aire solo aire tambor eco cuerdas aire marcha quieto solo'), solo: ['laud', 'flauta', 'oboe'], grave: ['fagot', 'chelos'], agudo: ['laud', 'flauta'], pad: GRAVES, coro: 'u', campana: 0, kit: 'marco', dron: [['chelos', -4, 0.9], ['violas', 7, 0.35]], color: [['laud', 3], ['plato_arco1', 1], ['roce1', 1], ['gong_p', 0.6], ['trompa', 0.3], ['alto', 0.6]] }),
   acto3: P({ bpm: 76, raiz: 36, esc: DO, tema: 2, forma: F('aire tambor solo aire eco cuerdas tambor quieto marcha aire'), solo: ['flauta'], grave: ['fagot', 'chelos'], agudo: ['flauta'], pad: GRAVES, coro: 'u', campana: 0, kit: 'humeda', dron: [['contrabajo', 0, 1], ['chelos', 7, 0.4]], color: [['tronco', 3], ['arpa', 1], ['roce2', 1], ['raro1', 0.7], ['coro', 1], ['plato_arco2', 0.6]] }),
@@ -72,10 +72,10 @@ const OBRAS: Record<string, Plan> = {
   mazmorra7: P({ bpm: 50, raiz: 41, esc: AR, tema: 6, forma: F('hondo coro susurro hondo racimo quieto pregunta organo'), solo: ['violin', 'flauta'], grave: ['chelos'], coro: 'a', campana: 0.2, kit: 'latido', color: [...COLOR_BAJO, ['glock', 2], ['coro', 2]], dron: [['organo_pedal', 0, 0.7], ['coro_u', 12, 0.4]] }),
 };
 /** La pelea con cada jefe: el tema de su acto en los metales, sus tambores y su lugar en el órgano, el coro o las campanas. */
-const JEFE = (p: Partial<Plan> & Pick<Plan, 'bpm' | 'raiz' | 'esc' | 'tema'>): Plan => P({ forma: F('asalto coral tension furia'), solo: ['violines'], metal: ['trombones'], pad: CUERDAS, coro: 'a', dron: [['tremolo_bajo', 0, 0.8]], color: [], campana: 0.3, v: 1.25, ...p });
+const JEFE = (p: Partial<Plan> & Pick<Plan, 'bpm' | 'raiz' | 'esc' | 'tema'>): Plan => P({ forma: F('asalto coral tension furia'), solo: ['violines'], metal: ['trombones'], pad: CUERDAS, coro: 'a', dron: [['tremolo_bajo', 0, 0.8]], color: [], campana: 0.3, v: 0.95, ...p });
 const JEFES: Record<number, Plan> = {
   1: JEFE({ bpm: 88, raiz: 38, esc: AR, tema: 0, kit: 'jefe1', campana: 0.6 }), 2: JEFE({ bpm: 100, raiz: 40, esc: FD, tema: 1, kit: 'jefe2', metal: ['trombones', 'trompas'], campana: 0 }), 3: JEFE({ bpm: 104, raiz: 36, esc: DO, tema: 2, kit: 'jefe3', coro: 'u', campana: 0 }),
-  4: JEFE({ bpm: 80, raiz: 39, esc: EO, tema: 3, kit: 'jefe4', metal: ['trompas', 'trombones'], campana: 0.1 }), 5: JEFE({ bpm: 92, raiz: 35, esc: LO, tema: 4, kit: 'jefe5', campana: 0 }), 6: JEFE({ bpm: 76, raiz: 34, esc: FR, tema: 5, kit: 'jefe6', coro: 'o', campana: 1 }), 7: JEFE({ bpm: 84, raiz: 33, esc: AR, tema: 6, kit: 'jefe7', campana: 0.4, v: 1.35 }),
+  4: JEFE({ bpm: 80, raiz: 39, esc: EO, tema: 3, kit: 'jefe4', metal: ['trompas', 'trombones'], campana: 0.1 }), 5: JEFE({ bpm: 92, raiz: 35, esc: LO, tema: 4, kit: 'jefe5', campana: 0 }), 6: JEFE({ bpm: 76, raiz: 34, esc: FR, tema: 5, kit: 'jefe6', coro: 'o', campana: 1 }), 7: JEFE({ bpm: 84, raiz: 33, esc: AR, tema: 6, kit: 'jefe7', campana: 0.4, v: 1 }),
 };
 export const actoDe = (id: string): number => { const m = /(\d)$/.exec(id); return m ? +m[1] : 1; };
 export const hayObra = (id: string) => orquestaViva() && (id in OBRAS || id === 'jefe');
@@ -125,7 +125,7 @@ function pedido(p: Plan, id: string): Pedido {
 export function pedidoGuerra(id: string): Pedido { const a = actoDe(id), p = OBRAS[id] ?? OBRAS.acto1, w = GUERRA[a]; return { spic: [p.raiz + 5, p.raiz + 20], spic2: [p.raiz + 5, p.raiz + 20], [w.cab]: [p.raiz + 5, p.raiz + 19], golpes: [...w.k.map((f) => f[0]), 'gong_p'] }; }
 
 /** Lo que sube todo lo de la orquesta para quedar donde tiene que quedar (medido con t4170 y t4171 contra el ambiente y los golpes). */
-const NIVEL = 1.55;
+const NIVEL = 2.2;
 /** Por dónde empieza: siempre en una parte tranquila, pero no siempre la misma. */
 const arranque = (id: string, p: Plan) => { if (/jefe|menu|intro/.test(id)) return 0; const l = p.forma.map((f, i) => [f, i] as [string, number]).filter(([f]) => /^(aire|hondo|fogata)$/.test(f)); return l.length ? l[Math.floor(R() * l.length)][1] : 0; };
 export function crearObra(ac: BaseAudioContext, id: string, acto: number, dest: AudioNode, reverb: AudioNode): Obra {
@@ -247,7 +247,7 @@ export function cadencia(ac: BaseAudioContext, dest: AudioNode, reverb: AudioNod
 export const PIDE_CADENCIA = (acto: number): Pedido => { const r = JEFES[acto]?.raiz ?? 38; return { contrabajo: [31, 40], trombones: [r + 7, r + 20], trompas: [r + 12, r + 24], chelos: [r + 12, r + 24], violas: [r + 14, r + 28], violines: [r + 22, r + 36], coro_a: [55, 74], campanas: [60, 77], golpes: ['bombo_f', 'timbal1'] }; };
 /** Una obra sin partitura: solo los puestos de los instrumentos (la pelea, las películas, la cadencia). */
 export function crearSuelta(ac: BaseAudioContext, p: Plan | null, acto: number, dest: AudioNode, reverb: AudioNode, id = 'suelta'): Obra {
-  const g = (v: number, d: AudioNode) => { const n = ac.createGain(); n.gain.value = v; n.connect(d); return n; }, sal = g(NIVEL, dest), eco = g(NIVEL, reverb), bus: Record<string, GainNode> = {}; for (const k of ['dron', 'pad', 'mel', 'perc']) { bus[k] = g(1, sal); bus['e' + k] = g(1, eco); }
+  const g = (v: number, d: AudioNode) => { const n = ac.createGain(); n.gain.value = v; n.connect(d); return n; }, sal = g(NIVEL * 0.92, dest), eco = g(NIVEL * 0.92, reverb), bus: Record<string, GainNode> = {}; for (const k of ['dron', 'pad', 'mel', 'perc']) { bus[k] = g(1, sal); bus['e' + k] = g(1, eco); }
   return { id, acto, p: p ?? OBRAS[id] ?? OBRAS.acto1, ac, sal, eco, can: new Map(), bus, pide: {}, viva: true, paso: 0, sd: 0.2, parte: PARTES.quieto, nom: '', iF: 0, cp: 0, vuelta: 0, mel: [], inst: '', oct: 0, arm: [0, 0, 0, 0], voces: new Map(), ultColor: '', calma: 0, corre: 0, hizo: [] };
 }
 export const puesto = canal;

@@ -32,7 +32,14 @@ const listos: ((g: string) => void)[] = [];
 /** Para lo que quiere pedir tomas apenas baja su grupo. */
 export const alBajar = (f: (g: string) => void) => { listos.push(f); for (const g of grupos.keys()) f(g); };
 
-const decodifica = (x: ArrayBuffer): Promise<AudioBuffer> => new Promise((si, no) => { try { const p = ac!.decodeAudioData(x, si, no) as any; if (p?.then) p.then(si, no); } catch (e) { no(e as Error); } });
+const offs = new Map<number, BaseAudioContext | null>();
+/** Decodifica. En el teléfono baja la frecuencia de muestreo (por ese altavoz no se nota y en memoria pesa la mitad). */
+export function decodificar(x: ArrayBuffer, c: BaseAudioContext, sr: number): Promise<AudioBuffer> {
+  let o: BaseAudioContext | null = null; if (tactil()) { if (!offs.has(sr)) { try { const O = G.OfflineAudioContext ?? G.webkitOfflineAudioContext; offs.set(sr, new O(1, 1, sr)); } catch { offs.set(sr, null); } } o = offs.get(sr) ?? null; }
+  const uno = (q: BaseAudioContext, y: ArrayBuffer): Promise<AudioBuffer> => new Promise((si, no) => { try { const p = q.decodeAudioData(y, si, no) as any; if (p?.then) p.then(si, no); } catch (e) { no(e as Error); } });
+  if (!o) return uno(c, x); const otra = x.slice(0); return uno(o, x).catch(() => { offs.set(sr, null); return uno(c, otra); });
+}
+const decodifica = (x: ArrayBuffer) => decodificar(x, ac!, 32000);
 /** Dónde empieza de verdad (el mp3 trae unos 25 a 50 ms de silencio adelante: un golpe así llega tarde). */
 function principio(b: AudioBuffer, u = 0.0045): number { const d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 0.12)); for (let i = 0; i < n; i++) if (d[i] > u || d[i] < -u) return Math.max(0, i / b.sampleRate - 0.0015); return 0; }
 function siguiente() {
@@ -48,7 +55,9 @@ function pedir(id: string, i: number, ya = false) { const k = id + ':' + i; if (
 
 /** ¿Hay grabación de ese efecto? (aunque todavía no esté decodificada) */
 export const enBanco = (id: string) => bancoVivo() && !!ficha?.[id];
-/** Lo que se le sube o baja a ese efecto en la mezcla (lo mide y lo escribe `equilibra.py`). */
+/** ¿Está bajada y solo falta pasarla a la memoria? (unos milisegundos: vale la pena esperarla) */
+export const casiLista = (id: string) => { const f = bancoVivo() && ficha?.[id]; return !!f && grupos.has(f[0]); };
+/** Lo que se le sube o baja a ese efecto en la mezcla (cada receta de `fabrica.py` ya sale a su volumen: hoy no hace falta ninguno). */
 export const gananciaDe = (id: string) => ficha?.[id]?.[2] ?? 1;
 /** Deja listas las tomas de esos efectos (al entrar a una zona: las voces de sus monstruos, sus pasos). */
 export function precalentar(ids: string[], n = POR_ID()) { if (!bancoVivo() || !ficha) { if (estado === 'nada' || estado === 'baja') setTimeout(() => precalentar(ids, n), 1500); return; } const falta: string[] = []; for (const id of ids) { const f = ficha[id]; if (!f) continue; if (!grupos.has(f[0])) { falta.push(id); void grupo(f[0]); continue; } for (let i = 0; i < Math.min(n, f[1].length); i++) pedir(id, i); } if (falta.length) setTimeout(() => precalentar(falta, n), 1200); }

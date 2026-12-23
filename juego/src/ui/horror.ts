@@ -22,6 +22,11 @@ function armarVelos(ms: number) {
   }
 }
 const veloListo = (n: 1 | 2 | 3): HTMLCanvasElement | null => ((window as any).__veloViejo ? velo(n) : velos[n]);
+// (23 dic 2026) La sangre de los bordes pintada (hornear/hud_pintado/sangre_borde.py, 60 KB las tres): película con su grosor, dedos que avanzan, gotas y chorros que
+// se angostan, en vez de los tubos con una bolita. Baja al entrar al juego; si no está, o con `__veloTubos`, sigue la de antes.
+const pintado: (HTMLImageElement | null)[] = [null, null, null, null]; let pidioPint = false, faltaPint = false;
+function pedirPintado() { if (pidioPint) return; pidioPint = true; for (const n of [1, 2, 3]) { const i = new Image(); i.decoding = 'async'; i.onload = () => { pintado[n] = i; }; i.onerror = () => { faltaPint = true; }; i.src = `./mov/extra/hud/sangre_${n}.webp`; } }
+const conPintado = () => !faltaPint && !(window as any).__veloTubos && !(window as any).__veloViejo;
 const alfaVelo = [0, 0, 0, 0];
 let ultimoT = 0;
 /**
@@ -31,13 +36,14 @@ let ultimoT = 0;
 export function vinetaSangre(frac: number, t: number, fase = -1) {
   const dt = Math.min(0.1, Math.max(0, t - ultimoT)); ultimoT = t;
   const nivel = frac <= 0 ? 0 : frac < 0.12 ? 3 : frac < 0.25 ? 2 : frac < 0.4 ? 1 : 0;
-  if (!(window as any).__veloViejo && !(velos[1] && velos[2] && velos[3])) { tArranque ||= performance.now(); if (nivel || performance.now() - tArranque > 2500) armarVelos(nivel ? 6 : 1.5); }
+  if (conPintado()) pedirPintado();
+  else if (!(window as any).__veloViejo && !(velos[1] && velos[2] && velos[3])) { tArranque ||= performance.now(); if (nivel || performance.now() - tArranque > 2500) armarVelos(nivel ? 6 : 1.5); }
   for (let n = 1; n <= 3; n++) alfaVelo[n] += ((n === nivel ? 1 : 0) - alfaVelo[n]) * Math.min(1, dt / 0.4);
   for (let n = 1 as 1 | 2 | 3; n <= 3; n = (n + 1) as 1 | 2 | 3) {
     const a = alfaVelo[n]; if (a < 0.01) continue;
     const late = n === 3 ? 0.8 + 0.2 * (fase >= 0 ? Math.exp(-fase * 6) : Math.pow(Math.max(0, Math.sin(t * Math.PI * 2.6)), 4)) : 1;
-    const cv = veloListo(n); if (!cv) continue;
-    ctx.save(); ctx.globalAlpha = a * late; ctx.drawImage(cv, 0, 0, W, H); ctx.restore();
+    const cv = conPintado() ? pintado[n] : veloListo(n); if (!cv) continue;
+    ctx.save(); ctx.globalAlpha = a * late; ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, 0, 0, W, H); ctx.restore();
   }
   if (frac >= 0.3 || frac <= 0) return;
   const peligro = 1 - frac / 0.3;

@@ -10,6 +10,8 @@
 // reliquia de la clase va en su nicho sobre el cinturón (forja_reliquia.ts), la vida baja raja la piedra y el vidrio,
 // los estados van en el aro del orbe, el trago sube por el orbe, la racha sangra por la piedra, con un jefe cae ceniza
 // y con el héroe muerto el marco se apaga y la Marca no. Las esculturas no van: en el dedo cada punto cuenta.
+import { hudPintado } from './hud_piezas';
+import { dibujarBasePintada, pocionPintada } from './hud_pintado_tactil';
 import { ctx, W, H, E, RES, SEGURO, ESCALA, hudRoseton } from '../nucleo/lienzo';
 import { rasterACanvas, icono } from './comun';
 import { ui, COLOR_POCION } from './juego_ui';
@@ -47,7 +49,7 @@ export function disposicionForja(m: { l: number; r: number; t: number; b: number
   const xp: Rect = [orbV[0] + O / 2 + L(16), H - L(Math.max(SEGURO.b, 0) + 5), orbM[0] - O / 2 - L(16) - (orbV[0] + O / 2 + L(16)), L(3)];
   const filaW = B * 5 + gap * 4;
   const botones: Rect = [W - m.r - filaW, m.t, filaW, B];
-  const R = L(45);
+  const R = L(hudPintado() ? 39 : 45); // (el aro pintado va por fuera del mapa)
   const mini: Rect = [botones[0], botones[1] + B + L(8), R * 2, R * 2];
   const rastreo: Rect = [m.l, m.t, Math.max(L(230), 190), Math.max(L(34), 30)];
   // (orbes: el rectángulo de arriba a la izquierda que esquivan la barra del jefe y los mensajes: ahora es la misión)
@@ -150,6 +152,7 @@ function marcoDe(P: DispForja): typeof marco {
 function escSello() { const obj = L(34) / 27, esc0 = [1, 1.5, 2, 2.5, 3].reduce((m, q) => (Math.abs(q - obj) < Math.abs(m - obj) ? q : m), 1); return Math.max(1, Math.round(esc0 * RES)) / RES; }
 /** El marco y los orbes, debajo de los botones. Pone los rectángulos del HUD (las casas no dejan nacer el joystick). */
 export function dibujarBaseForja(j: Juego, P: DispForja, t: number) {
+  if (hudPintado() && P.arc2) { dibujarBasePintada(j, P, t); return; } // (el HUD pintado, 23 dic 2026)
   const e = espacio(), mc = marcoDe(P); if (!mc) return;
   nuevoCuadroOrbes();
   const h = j.heroe, d = h.d, V = pulsoHud(j, t), kV = V.kV, kM = V.kM, lat = V.lat, f8 = cuadroLiq(t), D = e.D;
@@ -218,6 +221,7 @@ const ultimo: Record<string, HTMLCanvasElement | null> = {};
 
 /** Lo de adentro de una casilla del cinturón táctil: la poción a pixel entero y las cuentas de lo apilado abajo. */
 export function pocionForja(j: Juego, i: number, r: Rect, apretado: boolean) {
+  if (hudPintado() && arcada()) { pocionPintada(j, i, r, apretado); return; }
   const d = j.heroe.d, o = d.cinturon[i], tipos = tiposCinturon(d), e = espacio();
   const s = Math.round((r[2] * RES) / e.D), x = Math.round((r[0] * RES - e.ox) / e.D) * e.D + e.ox, y = Math.round((r[1] * RES - e.oy) / e.D) * e.D + e.oy;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;

@@ -1,9 +1,10 @@
 // Lo que la historia dibuja sobre el mundo: fantasmas pálidos, voces que flotan y las marcas de misión sobre la gente.
-import { ctx } from '../nucleo/lienzo';
+import { ctx, ZM, MW, W, H, ESCALA, E, ALTO_HUD } from '../nucleo/lienzo';
 import { aPant, framesMonstruo } from '../render/escena';
 import { dibujarTenido } from '../motor/assets';
 import { fantasmas, ecos, marcaNpc } from '../juego/historia';
-import { texto, TT, envolver } from './comun';
+import { texto, TT, envolver, ancho } from './comun';
+import { hudPintado, subtitulo } from './hud_piezas';
 import type { Juego } from '../juego/mundo';
 
 export function dibujarHistoria(j: Juego, tiempo: number) {
@@ -33,11 +34,13 @@ export function dibujarHistoria(j: Juego, tiempo: number) {
   }
   // voces que flotan
   for (const e of ecos(j)) {
-    if (e.t <= 0) continue;
+    if (e.t <= 0 || (e.sigue && hudPintado())) continue; // (con el HUD pintado la voz de la Marca va abajo, como subtítulo: `vozAbajo`)
     const [px, py] = e.sigue ? aPant(j.heroe.x, j.heroe.y) : aPant(e.x, e.y);
     const a = Math.min(1, e.t / 0.4, (e.dur - e.t) / 1.2);
     ctx.globalAlpha = Math.max(0, a);
-    envolver(TT(e.txt), 300, 13).forEach((l, i, ls) => texto(l, px, py - 118 - e.t * 6 - (ls.length - 1 - i) * 16, { alin: 'center', tam: 13, color: e.color }));
+    // (en el mundo ampliado la letra salía al doble y se iba de la pantalla: ahora mide lo mismo a cualquier vista y no se sale por los lados)
+    const q = hudPintado() ? Math.max(0.5, 1.15 / ZM) : 1, ls = envolver(TT(e.txt), 300 * q, 13 * q), an = Math.max(...ls.map((l) => ancho(l, 13 * q))) / 2 + 6, X = hudPintado() ? Math.max(an, Math.min(MW - an, px)) : px, Y0 = hudPintado() ? Math.max(20 + ls.length * 16 * q, py - 118 - e.t * 6) : py - 118 - e.t * 6;
+    ls.forEach((l, i) => texto(l, X, Y0 - (ls.length - 1 - i) * 16 * q, { alin: 'center', tam: 13 * q, color: e.color }));
     ctx.globalAlpha = 1;
   }
   // marcas de misión sobre la gente del pueblo
@@ -46,4 +49,11 @@ export function dibujarHistoria(j: Juego, tiempo: number) {
     const [px, py] = aPant(n.x, n.y);
     texto(m, px, py - 86 + Math.sin(tiempo * 3) * 3, { alin: 'center', tam: 22, color: m === '?' ? '#80ff80' : '#ffd040' });
   }
+}
+
+/** La voz de la Marca, abajo al medio, como el subtítulo de una película: quién habla en letra forjada y lo que dice en letra de libro. */
+export function vozAbajo(j: Juego) {
+  if (!hudPintado() || j.heroe.muerto) return; const e = ecos(j).find((q) => q.sigue && q.t > 0); if (!e) return;
+  const a = Math.max(0, Math.min(1, e.t / 0.5, (e.dur - e.t) / 1.1)), s = TT(e.txt), m = /^([^:«“"]{2,24}):\s*(.*)$/.exec(s), quien = m ? m[1] : '', dicho = (m ? m[2] : s).replace(/^[«“"]|[»”"]\.?$/g, ''), tac = E.tactil, tam = tac ? 14 / Math.max(0.1, ESCALA) : 16, max = tac ? Math.min(W * 0.46, 400 / Math.max(0.1, ESCALA)) : Math.min(560, W * 0.5), alto = tac ? Math.max(ALTO_HUD, (window as any).__marcaAlto ?? 0) + 10 / Math.max(0.1, ESCALA) : ALTO_HUD + 34;
+  const ls = envolver(dicho, max, tam); subtitulo(quien, ls, W / 2, H - alto, tam, e.color, a);
 }

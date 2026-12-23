@@ -10,7 +10,8 @@
 // (1 a 720, 2 a 1080 y 1440, 3 a 2160) y lo fijo se hornea una vez por tamaño (forja_taller.ts). Por cuadro solo
 // cambian los orbes, las recargas, los íconos, las cuentas, la reliquia y lo que late.
 import { ctx, E, RES, fijarAltoHud, hudRoseton } from '../nucleo/lienzo';
-import { hudPintado, dibujarHudPintado } from './hud_pintado';
+import { hudPintado } from './hud_piezas';
+import { dibujarHudPintado } from './hud_pintado';
 import { botonForjado } from '../../../src/engine/gotico/hud';
 import { orbeVivo, nivelVisto, CUADROS_LIQ } from './forja_orbe';
 import { T, TT, dentro, icono, rasterACanvas, cacheRaster, tooltip, envolver } from './comun';

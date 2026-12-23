@@ -28,7 +28,7 @@ const V = { pc: [1280, 720, 1, 0], pc1080: [1920, 1080, 1, 0], ipad: [1180, 820,
       if (e === 'jefe') { const m = j.monstruos.find((x) => x.def.id === 'abadesa' || x.def.jefe); if (m) { j.monstruos = [m]; let q = null; for (let r = 5; r < 10 && !q; r += 0.5) for (const a of [0.78, 0.5, 1.1, 0.3, 1.4, 2]) { const x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r; if (ZO.pasable(j.zona, x, y)) { q = [x, y]; break; } } if (q) [h.x, h.y] = q; m.estado = 'perseguir'; m.objetivo = h; } h.vidaMax = 4000; }
     }, e);
     await p.waitForTimeout(e === 'jefe' ? 6000 : 3800); if (!tac) await p.mouse.move(w * 0.62, h * 0.42);
-    await p.waitForTimeout(400); await p.screenshot({ path: `${DIR}/${vista}_${e}.png` }); console.log(vista, e, await p.evaluate(() => window.__juego().zona.id), errs.length);
+    await p.waitForTimeout(400); await p.screenshot({ path: `${DIR}/${vista}_${e}.png` }); console.log(vista, e, await p.evaluate(() => window.__juego().zona.id), errs.length, process.env.LOG ? await p.evaluate(() => { const j = window.__juego(); return JSON.stringify([...new Set(j.efectos.map((q) => q.id))]) + ' areas ' + JSON.stringify([...new Set((j.areas || []).map((q) => q.id + '/' + q.elem))]) + ' vivos ' + JSON.stringify([...new Set(j.monstruos.filter((m) => !m.muerto && m.estado !== 'dormido').map((m) => m.def.id + (m.mods?.length ? ':' + m.mods.join('+') : '')))]); }) : '');
   }
   if (errs.length) console.log('ERRORES', JSON.stringify(errs.slice(0, 3))); await b.close();
 })();

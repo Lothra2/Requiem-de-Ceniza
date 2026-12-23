@@ -1029,7 +1029,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // el nombre: de cerca, entero en pantalla y en táctil fuera de los botones de abajo a la derecha
     const d = Math.hypot(j.heroe.x - sa.cx - 0.5, j.heroe.y - sa.cy - 0.5), kn = E.alt ? 1 : Math.max(0, Math.min(1, 6.5 - d));
     if (kn <= 0) continue;
-    ctx.font = '13px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.font = '13px Alegreya, Georgia, serif'; ctx.textAlign = 'center';
     const rb = rumboSalida(z.id, sa.destino);
     // la puerta sellada por la historia dice qué falta, no adónde lleva (`__puertaVieja` lo de antes)
     const sellada = !!sa.sello && (j.heroe.d.misiones[sa.sello] ?? 0) === 0 && !(window as any).__puertaVieja;
@@ -1063,7 +1063,7 @@ const letrerosPend: { txt: string; px: number; py: number; kn: number; col: stri
 export function dibujarLetrerosSalida(margen: { l: number; r: number; t: number; b: number }, tam: number, evitar: [number, number, number, number][] = []) {
   for (const L of letrerosPend) {
     if (L.kn <= 0) continue;
-    ctx.save(); ctx.font = `${tam}px Georgia, serif`;
+    ctx.save(); ctx.font = `${tam}px Alegreya, Georgia, serif`;
     const libre = W - margen.l - margen.r - 12, lh = Math.round(tam * 1.25);
     let lineas = [L.txt];
     if (ctx.measureText(L.txt).width > Math.min(libre, Math.max(W * 0.55, 300))) {

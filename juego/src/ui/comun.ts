@@ -24,8 +24,8 @@ export const fijarIdioma = (i: 0 | 1) => { IDI = i; };
 export const T = (es: string, en: string) => (IDI ? en : es);
 export const TT = (p: [string, string]) => p[IDI];
 
-export const FUENTE = 'Georgia, "Times New Roman", serif';
-export const TITULO = '"Cinzel", Georgia, serif';
+export const FUENTE = 'Alegreya, Georgia, "Times New Roman", serif';
+export const TITULO = '"Cinzel", Alegreya, Georgia, serif';
 export function texto(s: string, x: number, y: number, o: { color?: string; tam?: number; alin?: CanvasTextAlign; fuente?: string; sombra?: boolean; negrita?: boolean; max?: number } = {}) {
   ctx.font = `${o.negrita ? 'bold ' : ''}${o.tam ?? 13}px ${o.fuente ?? FUENTE}`;
   ctx.textAlign = o.alin ?? 'left'; ctx.textBaseline = 'alphabetic';

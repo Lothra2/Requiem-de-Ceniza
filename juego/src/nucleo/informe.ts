@@ -94,7 +94,7 @@ function mostrarCaja(texto: string) {
   const t = document.createElement('textarea'); t.value = texto; t.readOnly = true;
   t.style.cssText = 'flex:1;width:100%;background:#1a100c;color:#f0d8b8;font:12px/1.35 monospace;border:1px solid #5a3a28';
   const b = document.createElement('button'); b.textContent = 'Cerrar';
-  b.style.cssText = 'min-height:44px;font:16px Georgia,serif;color:#f0d8b8;background:#3a2014;border:1px solid #a0502a';
+  b.style.cssText = 'min-height:44px;font:16px Alegreya, Georgia,serif;color:#f0d8b8;background:#3a2014;border:1px solid #a0502a';
   b.onclick = () => { caja?.remove(); caja = null; };
   caja.append(t, b); document.body.append(caja); t.focus(); t.select();
 }

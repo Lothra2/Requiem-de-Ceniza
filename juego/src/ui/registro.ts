@@ -3,6 +3,7 @@
 // forjado (20 nov 2026): a lo sumo tres renglones (cuatro fuera de combate), cada mensaje cortado a dos, que se van en
 // cinco segundos; y nada se pierde: el registro entero de la sesión se abre con H, con la placa del registro de la
 // consola o, en el táctil, con su botón junto a la misión. Se recorre con la rueda, las flechas o arrastrando.
+import { hudPintado, penumbra } from './hud_piezas';
 import { ctx, W, H, E, pulso } from '../nucleo/lienzo';
 import { texto, ancho, envolver, T, TT, dentro, marco } from './comun';
 import { hud, type Rect } from './hud_rects';
@@ -25,8 +26,11 @@ export function mensajesForja(j: Juego, x: number, yBase: number) {
   if (!filas.length) { delete hud.mensajes; return; }
   let aw = 0, vis = 0; for (const f of filas) { aw = Math.max(aw, ancho(f.s, TAM)); vis = Math.max(vis, f.a); }
   const n = filas.length, px0 = x - 9, py0 = yBase - LH * (n - 1) - 15, pw = aw + 18, ph = LH * n + 6;
+  if (hudPintado()) { ctx.save(); ctx.globalAlpha = vis; penumbra(px0, py0, pw, ph); ctx.restore(); }
+  else {
   ctx.save(); ctx.globalAlpha = vis * 0.6; const gp = ctx.createLinearGradient(px0, 0, px0 + pw + 30, 0); gp.addColorStop(0, 'rgba(6,5,4,1)'); gp.addColorStop(0.75, 'rgba(6,5,4,0.85)'); gp.addColorStop(1, 'rgba(6,5,4,0)'); ctx.fillStyle = gp; ctx.fillRect(px0, py0, pw + 30, ph);
   ctx.globalAlpha = vis * 0.7; ctx.fillStyle = '#8a6c3a'; ctx.fillRect(px0, py0, 2, ph); ctx.restore();
+  }
   filas.forEach((f, i) => { ctx.globalAlpha = f.a; texto(f.s, x, yBase - i * LH, { color: f.color, tam: TAM }); });
   ctx.globalAlpha = 1;
   hud.mensajes = [x, py0, aw, ph];
@@ -69,7 +73,7 @@ export function panelRegistro(j: Juego, tactil: boolean) {
   if (arrastre) corrido = arrastre.c + Math.round((E.y - arrastre.y) / lh);
   corrido = Math.max(0, Math.min(maxC, corrido));
   marco(x, y, w, alto, 0.95);
-  texto(T('Registro', 'Log'), x + w / 2, y + 26, { alin: 'center', tam: 16, color: '#e6cf98', fuente: '"Cinzel", Georgia, serif' });
+  texto(T('Registro', 'Log'), x + w / 2, y + 26, { alin: 'center', tam: 16, color: '#e6cf98', fuente: '"Cinzel", Alegreya, Georgia, serif' });
   if (!ls.length) texto(T('Todavía no se ha dicho nada.', 'Nothing has been said yet.'), x + w / 2, y + alto / 2, { alin: 'center', tam, color: '#807060' });
   const y0 = y + 44, fin = ls.length - corrido, ini = Math.max(0, fin - caben);
   for (let i = ini; i < fin; i++) { const f = ls[i], yy = y0 + (i - ini + (caben - (fin - ini))) * lh + tam;

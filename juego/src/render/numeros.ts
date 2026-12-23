@@ -4,6 +4,8 @@
 //   - los golpes menores de una racha van chicos; lo que recibe el héroe, en rojo y hacia abajo;
 //   - los letreros (falla, Bloqueo, ¡Remate!) usan la letra de los títulos con el mismo canto.
 import type { Numero } from '../juego/mundo';
+import { hudPintado } from '../ui/hud_piezas';
+import { lienzoForjado } from '../ui/letra_forjada';
 
 const CIFRA: Record<string, string[]> = {
   '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'], '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
@@ -29,6 +31,10 @@ function sello(txt: string, color: string, critico: boolean): HTMLCanvasElement 
   for (const [px, py, fila] of puntos) { x.fillStyle = fila < 3 ? claro : color; x.fillRect(px, py, 1, 1); }
   cache.set(k, c); return c;
 }
+// (23 dic 2026) Las cifras forjadas: el mismo hierro del HUD pintado en vez de bloques de pixel. Lo físico en hueso, lo elemental en su color, el crítico al rojo con su
+// halo. Se arman a los puntos del aparato (afiladas a cualquier vista). `__numerosPixel` vuelve a las de bloques.
+const TONO: Record<string, 'hueso' | 'sangre'> = { '#ffffff': 'hueso', '#ff4040': 'sangre' }, conForja = () => hudPintado() && !(window as any).__numerosPixel;
+function forjado(txt: string, color: string, alto: number, critico: boolean): HTMLCanvasElement { const h = color.slice(0, 7).toLowerCase(), n = parseInt(h.slice(1), 16), t = critico && h === '#ffffff' ? 'brasa' : TONO[h] ?? ([(n >> 16) & 255, (n >> 8) & 255, n & 255] as [number, number, number]); return lienzoForjado(txt, t as any, 'grande', Math.max(0.5, Math.round(alto / 11 * 4) / 4)).c; }
 const azar = new WeakMap<object, number>();
 const lado = (n: object) => { let v = azar.get(n); if (v === undefined) { v = Math.random() * 2 - 1; azar.set(n, v); } return v; };
 
@@ -50,9 +56,9 @@ export function dibujarNumeros(ctx: CanvasRenderingContext2D, numeros: Numero[],
     const x = px + s * (n.grande ? 20 : 15) * abre; let y = py - n.z - brinco;
     ctx.globalAlpha = alfa * (n.chico ? 0.85 : 1);
     if (/^[0-9+\-]+$/.test(n.txt)) {
-      const c = sello(n.txt, n.color.length >= 7 ? n.color.slice(0, 7) : '#ffffff', !!n.grande);
+      const fo = conForja(), esc = fo ? ctx.getTransform().a : 1, c = fo ? forjado(n.txt, n.color.length >= 7 ? n.color : '#ffffff', (n.grande ? 19 : n.menor ? 9.5 : 13) * esc, !!n.grande) : sello(n.txt, n.color.length >= 7 ? n.color.slice(0, 7) : '#ffffff', !!n.grande);
       // tamaños enteros: el crítico nace a 4 y se asienta en 3, el normal va a 2 y el menor de una racha a 1 (con canto igual se lee)
-      const k = n.grande ? (t < 0.09 ? 4 : 3) : n.menor ? 1.5 : 2, w = Math.round(c.width * k), h = Math.round(c.height * k);
+      const k = fo ? (n.grande && t < 0.09 ? 1.28 : 1) / esc : n.grande ? (t < 0.09 ? 4 : 3) : n.menor ? 1.5 : 2, w = Math.round(c.width * k), h = Math.round(c.height * k);
       // que no se encimen: si este cae sobre uno ya puesto en el cuadro, sube un renglón (hasta cuatro)
       let x0 = Math.round(x - w / 2), y0 = Math.round(y - h);
       const pisa = (xa: number, ya: number) => puestos.some((q) => xa < q[0] + q[2] + 2 && xa + w + 2 > q[0] && ya < q[1] + q[3] + 1 && ya + h + 1 > q[1]);
@@ -70,9 +76,11 @@ export function dibujarNumeros(ctx: CanvasRenderingContext2D, numeros: Numero[],
         if (++nNum > 8 && !n.grande && (n.menor || t > 0.35)) continue;
       }
       puestos.push([x0, y0, w, h]);
-      ctx.drawImage(c, x0, y0, w, h); y = y0 + h;
+      if (fo) { ctx.imageSmoothingEnabled = true; if (n.grande) { const q = Math.max(0.25, 1 - t / 0.6), g = ctx.createRadialGradient(x0 + w / 2, y0 + h / 2, 0, x0 + w / 2, y0 + h / 2, w * 0.8); g.addColorStop(0, `rgba(255,120,30,${0.55 * q})`); g.addColorStop(1, 'rgba(255,80,10,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(x0 - w * 0.4, y0 - w * 0.5, w * 1.8, h + w); ctx.restore(); } }
+      ctx.drawImage(c, x0, y0, w, h); if (fo) ctx.imageSmoothingEnabled = false; y = y0 + h;
       if (n.grande && t < 0.22) { const q = 1 - t / 0.22, l = Math.round(6 + q * 8); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q * 0.9; ctx.fillStyle = '#fff6c0'; ctx.fillRect(Math.round(x) - l, Math.round(y - h / 2), l * 2 + 1, 1); ctx.fillRect(Math.round(x), Math.round(y - h / 2) - l, 1, l * 2 + 1); ctx.globalCompositeOperation = 'source-over'; }
     } else {
+      if (conForja() && n.chico) { ctx.font = 'italic 12px Alegreya, Georgia, serif'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(n.txt, x, y); ctx.fillStyle = '#cfc7b6'; ctx.fillText(n.txt, x, y); continue; }
       ctx.font = n.chico ? `italic 11px ${fuente}` : `bold ${n.grande ? 17 : 13}px ${fuente}`;
       const xx = Math.round(x), yy = Math.round(y);
       ctx.fillStyle = '#000'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) ctx.fillText(n.txt, xx + dx, yy + dy);
@@ -101,8 +109,8 @@ function fundirHeroe(numeros: Numero[]) {
 function numeroHeroe(ctx: CanvasRenderingContext2D, n: Numero, aPant: (x: number, y: number) => [number, number]) {
   const [px, py] = aPant(n.x, n.y), t = n.t, vida = 1.1, z0 = Math.max(30, (n as any).z0 ?? n.z - 30 * t);
   const alfa = t > 0.7 ? Math.max(0, (vida - t) / (vida - 0.7)) : 1;
-  const c = sello(n.txt, '#ff4040', false), pul = (n as any).pulso ? Math.max(0, 1 - t / 0.12) : 0;
-  const k = 1.5 + (pul > 0.5 ? 0.5 : 0), w = Math.round(c.width * k), h = Math.round(c.height * k);
+  const fo = conForja(), esc = fo ? ctx.getTransform().a : 1, c = fo ? forjado(n.txt, '#ff4040', 11.5 * esc, false) : sello(n.txt, '#ff4040', false), pul = (n as any).pulso ? Math.max(0, 1 - t / 0.12) : 0;
+  const k = fo ? (1 + 0.25 * pul) / esc : 1.5 + (pul > 0.5 ? 0.5 : 0), w = Math.round(c.width * k), h = Math.round(c.height * k);
   const x0 = Math.round(px - 22 - w), y0 = Math.round(py - z0 * 0.62 + t * 16 - h / 2);
   ctx.globalAlpha = alfa * 0.92; ctx.drawImage(c, x0, y0, w, h);
 }

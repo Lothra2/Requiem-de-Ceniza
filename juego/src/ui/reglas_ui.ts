@@ -34,7 +34,7 @@ const CALAVERA = ['.###.', '#####', '#.#.#', '#####', '.#.#.'];
 export function lineaInmune(m: Monstruo, x: number, y: number) {
   const l = inmunesDe(m); if (!l.length) return;
   const partes = l.map((e) => ({ s: TT(NOMBRE_INMUNE[e]) + (rotaInmunidad(m, e) ? T(' (quebrada)', ' (broken)') : ''), c: rotaInmunidad(m, e) ? '#8a8078' : COLOR_INMUNE[e] }));
-  ctx.font = '11px Georgia, serif';
+  ctx.font = '11px Alegreya, Georgia, serif';
   const ws = partes.map((p) => ctx.measureText(p.s).width), tot = ws.reduce((a, b) => a + b, 0) + (partes.length - 1) * 12;
   let xx = x - tot / 2;
   partes.forEach((p, i) => { texto(p.s, xx + ws[i] / 2, y, { alin: 'center', color: p.c, tam: 11 }); if (rotaInmunidad(m, l[i])) { ctx.fillStyle = '#8a8078'; ctx.fillRect(xx, y - 4, ws[i], 1); } xx += ws[i] + 12; });

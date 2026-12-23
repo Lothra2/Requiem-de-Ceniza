@@ -497,6 +497,6 @@ let estiloPuesto = false;
 function estiloNombre() {
   if (estiloPuesto) return; estiloPuesto = true;
   const st = document.createElement('style');
-  st.textContent = '#nombre.forja{background:transparent;border:none;box-shadow:none;color:#f2dca4;font:700 17px "Cinzel",Georgia,serif;letter-spacing:1px;text-shadow:0 0 6px rgba(255,120,30,0.45),0 1px 0 #000;caret-color:#ffb050;padding:0 8px;box-sizing:border-box}#nombre.forja::placeholder{color:transparent;text-shadow:none}';
+  st.textContent = '#nombre.forja{background:transparent;border:none;box-shadow:none;color:#f2dca4;font:700 17px "Cinzel",Alegreya, Georgia,serif;letter-spacing:1px;text-shadow:0 0 6px rgba(255,120,30,0.45),0 1px 0 #000;caret-color:#ffb050;padding:0 8px;box-sizing:border-box}#nombre.forja::placeholder{color:transparent;text-shadow:none}';
   document.head.appendChild(st);
 }

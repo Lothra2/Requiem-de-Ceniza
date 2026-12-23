@@ -5,8 +5,10 @@
 //   Abajo al centro: el cinturón de pociones y la experiencia en una línea fina.
 //   Abajo a la izquierda: un joystick que aparece donde apoyas el pulgar.
 // Todo en tamaños de dedo (44 pt o más), lejos de los bordes laterales (notch e isla) y respetando el área segura.
+import { hudPintado, misionPintada } from './hud_piezas';
+import { medallonPintado, nombrePintado, conNombres, placaPintada, avisoPlaca, cifraPlaca } from './hud_pintado_tactil';
 import { aguanteAro, glifoArmas, fraccionAguante } from './reglas_ui';
-import { cambiarArmas, sinArmas2 } from '../juego/armas2';
+import { cambiarArmas, sinArmas2, juegoActivo } from '../juego/armas2';
 import { ctx, W, H, E, ESCALA, SEGURO, hudForja, hudRoseton } from '../nucleo/lienzo';
 import { alternarRegistro } from './registro';
 import { disposicionForja, dibujarBaseForja, pocionForja, type DispForja } from './hud_forja_tactil';
@@ -88,6 +90,7 @@ interface Med { /** (la arcada) el vitral está tallado en el marco: solo va el 
  * Sin habilidad es un engaste vacío. Todo es círculo: nada de cuadros adentro.
  */
 function medallon(cx: number, cy: number, d: number, o: Med = {}) {
+  if (o.vitral && hudPintado()) { const g = (o.hb as any)?.glifo; medallonPintado(cx, cy, d, { ...o, signo: g === 'espada' || g === 'escudo' ? (o.id ? undefined : g) : undefined, rojo: g === 'espada' }); return; } // (el HUD pintado, 23 dic 2026)
   const ahora = performance.now();
   if (o.vitral) { medallonVitral(cx, cy, d, o.vitral, o, ahora); return; }
   ctx.save();
@@ -197,7 +200,7 @@ function medallonVitral(cx: number, cy: number, d: number, ri: number, o: Med, a
   }
 }
 /** (La arcada) El nombre en su tablilla tallada, con la letra de pixel en relieve (unos 9 pt de alto: se lee con el teléfono a un brazo). */
-function nombreTablilla(txt: string, cx: number, cy: number) { textoPixel(txt, cx, cy + L(4.5), { alin: 'center', escala: 1.3 / ESCALA, color: '#f0dfb4' }); }
+function nombreTablilla(txt: string, cx: number, cy: number, nivel = 1) { if (hudPintado()) { if (conNombres(nivel)) nombrePintado(txt, cx, cy); return; } textoPixel(txt, cx, cy + L(4.5), { alin: 'center', escala: 1.3 / ESCALA, color: '#f0dfb4' }); }
 /** El riel que une el arco de habilidades con Golpe: una banda tenue con dos filos, para que lean como una sola pieza. */
 function rielArco(gx: number, gy: number, radio: number, ancho: number, rG: number) {
   ctx.save(); ctx.lineCap = 'round';
@@ -208,12 +211,16 @@ function rielArco(gx: number, gy: number, radio: number, ancho: number, rG: numb
   ctx.strokeStyle = 'rgba(200,164,100,0.2)'; ctx.beginPath(); ctx.arc(gx, gy, rG + 5, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
 }
+/** Qué signo lleva cada placa en el HUD pintado. */
+const SIGNO_BTN: Record<string, string> = { btn_pers: 'pers', btn_inv: 'inv', btn_habs: 'habs', btn_mapa: 'mapa', btn_menu: 'menu', registroBtn: 'registro', filaBtn: 'mas', libroBtn: 'libro' };
 function boton(id: string, r: Rect, dibujo: (apretado: boolean) => void, accion: () => void, redondo = false, sinFondo = false, forja?: string) {
   // los redondos se tocan en su círculo; para los encimados cuenta el cuadrado inscrito (las esquinas de la caja están vacías)
   const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, ins = r[2] * 0.7071;
   hud[id] = redondo ? [cx - ins / 2, cy - ins / 2, ins, ins] : r; toques.push({ id, r });
   const enc = redondo ? Math.hypot(E.x - cx, E.y - cy) <= r[2] / 2 : dentro(r[0], r[1], r[2], r[3]);
   if (sinFondo) { dibujo(enc && E.izq); if (enc) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; accion(); } } return; }
+  if (id === 'armasBtn' && hudPintado()) { const J = (window as any).__juego?.() as Juego | undefined; placaPintada(r, 'armas', enc && E.izq); if (J) cifraPlaca(r, juegoActivo(J.heroe.d) ? 'II' : 'I'); if (enc) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; accion(); } } return; }
+  if (forja !== undefined && !redondo && hudPintado()) { const sg = SIGNO_BTN[id] ?? SIGNO_BTN[forja]; placaPintada(r, sg ?? 'mas', enc && E.izq); if (!sg) dibujo(enc && E.izq); if (enc) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; accion(); } } return; }
   if (forja !== undefined && !redondo) {
     // Los botones cuadrados son de hierro forjado con filete de latón y su pictograma, del mismo taller que los paneles
     // y la barra de PC. Se pintan a la mitad y se doblan a punto entero: así el pixel queda del grano del resto del HUD.
@@ -274,7 +281,7 @@ function filaRecogida(j: Juego, P: ReturnType<typeof disposicion>, jefe: boolean
     for (const dx of [-sp, 0, sp]) { ctx.fillStyle = '#1a1008'; ctx.fillRect(cx + dx - q / 2 + 1, cy - q / 2 - L(2) + 1, q, q); ctx.fillStyle = '#e0c070'; ctx.fillRect(cx + dx - q / 2, cy - q / 2 - L(2), q, q); }
     ctx.fillStyle = '#c8a050'; for (let i = 0; i < 3; i++) ctx.fillRect(cx - i - 1, Math.round(cy + L(7) - i), 2 * i + 2, 1);
   }, () => { abrirFila(true); Sonido.efecto('click'); }, false, false, 'fila');
-  if (d.puntosAtrib > 0 || d.puntosHab > 0) { ctx.fillStyle = Math.floor(t * 2) % 2 ? '#ffd060' : '#a07020'; ctx.fillRect(r[0] + r[2] - L(10), r[1] + L(2), L(8), L(8)); }
+  if (d.puntosAtrib > 0 || d.puntosHab > 0) if (hudPintado()) avisoPlaca(r, t); else { ctx.fillStyle = Math.floor(t * 2) % 2 ? '#ffd060' : '#a07020'; ctx.fillRect(r[0] + r[2] - L(10), r[1] + L(2), L(8), L(8)); }
 }
 
 /** Las habilidades del arco: Poder primero y después los atajos que no repitan. */
@@ -338,7 +345,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
     const ids: [string, () => void][] = [['pers', () => alternar('pers', 'izq')], ['inv', () => alternar('inv', 'der')], ['habs', () => alternar('habs', 'der')], ['mapa', () => { ui.mapa = !ui.mapa; }], ['menu', () => alternar('menu', 'izq')]];
     ids.forEach(([id, acc], i) => { const r: Rect = [P.botones[0] + i * (P.B + P.gap), P.botones[1], P.B, P.B]; boton('btn_' + id, r, () => {}, () => { acc(); Sonido.efecto('click'); if (filaAbierta()) abrirFila(false); }, false, false, ({ pers: 'personaje', inv: 'inventario', habs: 'habilidades', mapa: 'mapa', menu: 'menu' } as Record<string, string>)[id]); delete hud['btn_' + id]; });
     hud.botones = P.botones;
-    if (d.puntosAtrib > 0 || d.puntosHab > 0) for (const [i, ok] of [[0, d.puntosAtrib > 0], [2, d.puntosHab > 0]] as [number, boolean][]) if (ok) { ctx.fillStyle = Math.floor(t * 2) % 2 ? '#ffd060' : '#a07020'; ctx.fillRect(P.botones[0] + i * (P.B + P.gap) + P.B - L(10), P.botones[1] + L(2), L(8), L(8)); }
+    if (d.puntosAtrib > 0 || d.puntosHab > 0) for (const [i, ok] of [[0, d.puntosAtrib > 0], [2, d.puntosHab > 0]] as [number, boolean][]) if (ok) if (hudPintado()) avisoPlaca([P.botones[0] + i * (P.B + P.gap), P.botones[1], P.B, P.B], t); else { ctx.fillStyle = Math.floor(t * 2) % 2 ? '#ffd060' : '#a07020'; ctx.fillRect(P.botones[0] + i * (P.B + P.gap) + P.B - L(10), P.botones[1] + L(2), L(8), L(8)); }
     minimapa(P, false, kp > 0.5 || kj > 0.5);
   }
 
@@ -352,7 +359,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
     // (la arcada) los vitrales están tallados en el marco: solo el ícono en su vidrio, y los nombres en sus tablillas
     const arc = !!P.arc, tb = (P as DispForja).tabla;
     boton('golpe', rG, (ap) => medallon(P.gx, P.gy, P.G, { id: 'golpe', hb: hbG, etiqueta: arc ? undefined : T('Golpe', 'Hit'), apretado: ap, principal: true, vitral: arc ? P.G * 0.345 : undefined }), () => { (ui as any).tactilHab = 'izq'; }, true, true);
-    if (arc && tb) { nombreTablilla(T('Golpe', 'Hit'), tb.golpe[0], tb.golpe[1]); nombreTablilla(T('Poder', 'Skill'), tb.poder[0], tb.poder[1]); }
+    if (arc && tb) { nombreTablilla(T('Golpe', 'Hit'), tb.golpe[0], tb.golpe[1], d.nivel); nombreTablilla(T('Poder', 'Skill'), tb.poder[0], tb.poder[1], d.nivel); }
     habsArco(j).forEach((id, i) => {
       const [cx, cy] = P.habs[i], r = circ(cx, cy, P.S), clave = i === 0 ? 'poder' : 'hab' + i;
       if (!id) { boton(clave, r, (ap) => medallon(cx, cy, P.S, { apretado: ap, vitral: arc ? P.S * 0.36 : undefined }), () => alternar('habs', 'der'), true, true); return; }
@@ -499,6 +506,7 @@ function misionArriba(j: Juego) {
   const P = disposicion(), r = rumboMision(j);
   if (!r) return;
   const [rx, ry, rw, rh0] = P.rastreo, extra = r.paso && !(window as any).__sinRumbo ? Math.max(L(13), 12) : 0, rh = rh0 + extra;
+  if (hudPintado()) { const k = Math.max(L(0.84), 0.78); hud.rastreo = [rx, ry, rw, misionPintada(rx + L(2), ry + L(2), rw, k, r.nombre, r.objetivo, r.vuelve, extra ? r.paso! : null)]; return; }
   ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(rx, ry, rw, rh); ctx.restore();
   texto(r.nombre, rx + L(6), ry + Math.max(L(13), 12), { tam: Math.max(10, Math.round(L(11))), color: '#ffd080', max: rw - L(10) });
   texto(r.objetivo, rx + L(6), ry + Math.max(L(28), 25), { tam: Math.max(9, Math.round(L(10))), color: r.vuelve ? '#80ff80' : '#d8c8a0', max: rw - L(10) });

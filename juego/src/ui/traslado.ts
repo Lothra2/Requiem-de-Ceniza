@@ -48,7 +48,7 @@ export function abrir(titulo: string): HTMLDivElement {
   cerrar();
   capa = document.createElement('div');
   const f = forjaD();
-  capa.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,0.82);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;padding:12px;box-sizing:border-box'
+  capa.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,0.82);display:flex;align-items:center;justify-content:center;font-family:Alegreya, Georgia,serif;padding:12px;box-sizing:border-box'
     + (f ? ';background:radial-gradient(ellipse at 50% 45%,rgba(20,8,4,0.62),rgba(0,0,0,0.9));opacity:0;transition:opacity .22s ease-out' : '');
   const caja = document.createElement('div');
   caja.style.cssText = f
@@ -59,7 +59,7 @@ export function abrir(titulo: string): HTMLDivElement {
     : 'background:#17120d;border:1px solid #b08a4a;box-shadow:0 0 40px #000;color:#d8c8a0;width:min(560px,100%);max-height:100%;overflow:auto;padding:16px 18px;box-sizing:border-box';
   const h = document.createElement('div'); h.textContent = titulo;
   h.style.cssText = f
-    ? 'font:700 21px "Cinzel",Georgia,serif;color:#f0c870;text-align:center;letter-spacing:2px;text-transform:uppercase;margin:0 0 12px;padding-bottom:9px;text-shadow:0 0 12px rgba(255,120,30,0.55),0 2px 0 #000;'
+    ? 'font:700 21px "Cinzel",Alegreya, Georgia,serif;color:#f0c870;text-align:center;letter-spacing:2px;text-transform:uppercase;margin:0 0 12px;padding-bottom:9px;text-shadow:0 0 12px rgba(255,120,30,0.55),0 2px 0 #000;'
       + 'background:linear-gradient(90deg,rgba(176,138,74,0),#b08a4a 30%,#f0c870 50%,#b08a4a 70%,rgba(176,138,74,0)) bottom/100% 1px no-repeat'
     : 'font-size:20px;color:#f0c870;text-align:center;letter-spacing:1px;margin-bottom:10px';
   if (f) try { // (el título en la letra gótica de pixel de los menús, en oro, a puntos dobles sin suavizar; antes Cinzel liso)
@@ -81,9 +81,9 @@ export function abrir(titulo: string): HTMLDivElement {
 export const parrafo = (c: HTMLElement, s: string, color = '#b8a888') => { const p = document.createElement('div'); p.textContent = s; p.style.cssText = `font-size:14px;line-height:1.35;margin:6px 0;color:${color}`; c.appendChild(p); return p; };
 export const botonD = (c: HTMLElement, s: string, f: () => void, fuerte = false) => {
   const b = document.createElement('button'); b.textContent = s;
-  if (!forjaD()) b.style.cssText = `font:15px Georgia,serif;padding:9px 14px;margin:6px 6px 0 0;cursor:pointer;color:${fuerte ? '#fff0c0' : '#d8c8a0'};background:${fuerte ? '#5a2a10' : '#1e1812'};border:1px solid ${fuerte ? '#f0b858' : '#6e5a38'}`;
+  if (!forjaD()) b.style.cssText = `font:15px Alegreya, Georgia,serif;padding:9px 14px;margin:6px 6px 0 0;cursor:pointer;color:${fuerte ? '#fff0c0' : '#d8c8a0'};background:${fuerte ? '#5a2a10' : '#1e1812'};border:1px solid ${fuerte ? '#f0b858' : '#6e5a38'}`;
   else { // una placa de hierro con filete de latón; con el puntero encima la brasa la calienta
-    const base = `font:700 14px "Cinzel",Georgia,serif;letter-spacing:1px;min-height:44px;padding:10px 18px;margin:8px 8px 0 0;cursor:pointer;color:${fuerte ? '#ffe2a0' : '#d8c8a0'};border:1px solid #0a0806;transition:box-shadow .15s,color .15s;`
+    const base = `font:700 14px "Cinzel",Alegreya, Georgia,serif;letter-spacing:1px;min-height:44px;padding:10px 18px;margin:8px 8px 0 0;cursor:pointer;color:${fuerte ? '#ffe2a0' : '#d8c8a0'};border:1px solid #0a0806;transition:box-shadow .15s,color .15s;`
       + `background:linear-gradient(${fuerte ? '#6a3414,#3a1a08 55%,#24100a' : '#3a332c,#25201b 55%,#17130f'});text-shadow:0 1px 0 #000;`;
     const sh = (enc: boolean) => `box-shadow:0 0 0 1px ${enc || fuerte ? '#e0b060' : '#7a6038'},inset 0 1px 0 rgba(255,220,160,${enc ? 0.25 : 0.12}),0 3px 6px rgba(0,0,0,0.7)${enc ? ',0 0 14px rgba(255,120,30,0.55)' : ''}`;
     b.style.cssText = base + sh(false);

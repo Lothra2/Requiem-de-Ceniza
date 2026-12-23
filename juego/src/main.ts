@@ -51,6 +51,9 @@ import { hud, etiquetasMundo } from './ui/hud_rects';
 import { altoHudTactil } from './ui/movil_pelea';
 import { abrirTienda, cerrarPaneles, cambiarAgresivo, rectPanel, compacto, teclaAtajo, precalentarHeroe, pistaRosetonT } from './ui/juego_ui';
 import { empezarCarga, pantallaViaje, precargarViaje } from './ui/carga';
+import { pedirLetra } from './ui/letra_libro';
+import { pedirHudPintado, hudPintado } from './ui/hud_piezas';
+import { placaPintada, avisoPlaca } from './ui/hud_pintado_tactil';
 import { arrancarPasoMenu, dibujarPasoMenu, pasoMenuTapa } from './ui/paso_menu';
 import { estadoPueblo, cajasPueblo } from './juego/pueblo_vivo';
 import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
@@ -435,7 +438,7 @@ function etiquetasBotin(jj: Juego) {
   //  `__etiquetasViejas` lo de antes)
   const nuevo = !(window as any).__etiquetasViejas, tact = nuevo && E.tactil, ahora = performance.now();
   const tam = tact ? 14 : 12, hh = tact ? Math.max(18, Math.ceil(44 / Math.max(0.1, ESCALA))) : 16, minW = tact ? Math.ceil(44 / Math.max(0.1, ESCALA)) : 0;
-  ctx.font = `${tam}px Georgia, serif`;
+  ctx.font = `${tam}px Alegreya, Georgia, serif`;
   const RANGO: Record<string, number> = { gris: 0, normal: 1, magico: 2, raro: 3, conjunto: 4, unico: 5, legendario: 6 };
   const rango = (s: typeof jj.suelo[number]) => (s.oro ? 0.5 : RANGO[s.o!.rareza] ?? 1);
   const lista = jj.suelo.filter((s) => E.alt || dist(s.x, s.y, h.x, h.y) < 9).sort(nuevo ? (a, b) => rango(b) - rango(a) || dist(a.x, a.y, h.x, h.y) - dist(b.x, b.y, h.x, h.y) : (a, b) => a.y + a.x - b.y - b.x);
@@ -1282,6 +1285,7 @@ const npcsNombre = (id: string) => NPCS[id]?.nombre ?? ['', ''];
 
 // ------------------------------------------------------------------ arranque
 async function arrancar() {
+  pedirLetra(); pedirHudPintado(); // (la letra de leer y las piezas del HUD bajan con la portada)
   ajustar(); instalarEntrada();
   void partidaEnEnlace((() => { try { return JSON.parse(localStorage.getItem('marca.opciones') ?? '{}').idioma === 1; } catch { return false; } })());
   cargarOpciones(); cargarPartidas();
@@ -1360,14 +1364,16 @@ function botonLibro(jj: Juego, t: number) {
   if (aparatoTactil() || E.tactil) {
     const rg = hud.registroBtn as [number, number, number, number] | undefined; if (!rg) return;
     r = [rg[0] + rg[2] + 6, rg[1], rg[2], rg[3]];
+    if (hudPintado()) { const ap = E.izq && E.x >= r[0] && E.y >= r[1] && E.x < r[0] + r[2] && E.y < r[1] + r[3]; placaPintada(r, 'libro', ap, avisoHud.nuevo && avisoHud.t < 8 && Math.sin(t * 6) > 0); if (avisoHud.nuevas > 0) avisoPlaca(r, t); hud.libroBtn = r; }
+    else {
     ctx.fillStyle = 'rgba(14,8,6,0.72)'; ctx.fillRect(r[0], r[1], r[2], r[3]);
     ctx.fillStyle = 'rgba(200,160,80,0.35)'; ctx.fillRect(r[0], r[1], r[2], 1); ctx.fillRect(r[0], r[1] + r[3] - 1, r[2], 1); ctx.fillRect(r[0], r[1], 1, r[3]); ctx.fillRect(r[0] + r[2] - 1, r[1], 1, r[3]);
     iconoLibro(r[0] + r[2] * 0.14, r[1] + r[3] * 0.14, r[2] * 0.72, t);
-    hud.libroBtn = r;
+    hud.libroBtn = r; }
   } else {
     if (avisoHud.nuevas <= 0 && !avisoHud.nuevo) return;
-    const s2 = 22; r = [W - 180 - s2 - 10, 8, s2, s2];
-    iconoLibro(r[0], r[1], s2, t);
+    const pin = hudPintado(), s2 = pin ? 28 : 22; r = [W - (pin ? 190 : 180) - s2 - 10, pin ? 4 : 8, s2, s2];
+    if (pin) { placaPintada(r, 'libro', false, avisoHud.nuevo && avisoHud.t < 8 && Math.sin(t * 6) > 0); avisoPlaca(r, t); } else iconoLibro(r[0], r[1], s2, t);
   }
   if (E.x >= r[0] && E.y >= r[1] && E.x < r[0] + r[2] && E.y < r[1] + r[3]) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; cerrarPaneles(); alternarLibro(jj.heroe.d); } }
 }

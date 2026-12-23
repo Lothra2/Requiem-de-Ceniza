@@ -4,7 +4,7 @@
 import { ctx } from '../nucleo/lienzo';
 import { T, TT } from './comun';
 import { habilidadDe, frascosMax, ventanaCombo, cadaveresCerca, MAX_CARGAS, colorElem, type Juego } from '../juego/mundo';
-import { frascoPintado, cifraForjada, anchoForjado, brillo, lienzo, medida, type C2 } from './hud_pintado';
+import { frascoPintado, cifraForjada, anchoForjado, brillo, lienzo, medida, type C2 } from './hud_piezas';
 
 const cl = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2;
 const rgb = (c: string): [number, number, number] => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };

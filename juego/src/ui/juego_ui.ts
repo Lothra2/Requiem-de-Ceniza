@@ -1,5 +1,7 @@
 // La interfaz dentro del juego: barra de abajo con orbes, cinturón y habilidades; inventario, ficha, habilidades,
 // cofre, tiendas, diálogos, piedras de viaje, misiones, mapa y menú.
+import { hudPintado, marcoMinimapa, misionPintada, penumbra, aroMinimapa, placaEnemigo } from './hud_piezas';
+import { vozAbajo } from './historia_ui';
 import { panelHoja, botonHoja, tituloFicha, opcionesHeroePropio, usarOlvido, marcasCaida } from './heroe_propio';
 import { esOlvido, esCirio, reinicioViejo, prepararVitDon, sumarVitDon } from '../juego/reinicio';
 import { tituloDe, nombreConTitulo } from '../juego/titulos';
@@ -452,7 +454,7 @@ export function alternar(p: PanelId, lado: 'izq' | 'der') {
 // ------------------------------------------------------------------ cosas de arriba: jefe, plaquita del monstruo, mensajes
 export function dibujarArriba(j: Juego, encima: Monstruo | null) {
   delete hud.jefeFrase;
-  misionPC(j);
+  misionPC(j); vozAbajo(j);
   // purga en curso: cuántos faltan y cuánto tiempo queda
   const pu = (j as any).purga;
   if (pu) { const s = Math.max(0, Math.ceil(pu.t)); const falta = Math.max(0, pu.n - (pu.hechos ?? 0)); texto(`${T('Purga', 'Purge')}: ${falta} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, W / 2, j.jefe && !j.jefe.muerto ? 64 : 52, { alin: 'center', tam: 16, color: s < 20 ? '#ff6040' : '#ffb060', fuente: TITULO }); }
@@ -475,7 +477,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
       const [bx, by, bw, bh] = hud.jefe!, tam = E.tactil ? 13 : 14, lin = envolver(habla, Math.min(W - 40, Math.max(bw, 420)), tam).slice(0, 3);
       const anchoC = Math.max(...lin.map((l) => ancho(l, tam))) + 28, alto = lin.length * tam * 1.35 + 12, x0 = bx + bw / 2 - anchoC / 2, y0 = by + bh + 6;
       hud.jefeFrase = [x0, y0, anchoC, alto];
-      ctx.save(); ctx.fillStyle = 'rgba(8,5,4,0.78)'; ctx.fillRect(x0, y0, anchoC, alto); ctx.strokeStyle = 'rgba(160,90,50,0.6)'; ctx.strokeRect(x0 + 0.5, y0 + 0.5, anchoC - 1, alto - 1); ctx.restore();
+      if (hudPintado()) penumbra(x0 + anchoC * 0.08, y0, anchoC, alto); else { ctx.save(); ctx.fillStyle = 'rgba(8,5,4,0.78)'; ctx.fillRect(x0, y0, anchoC, alto); ctx.strokeStyle = 'rgba(160,90,50,0.6)'; ctx.strokeRect(x0 + 0.5, y0 + 0.5, anchoC - 1, alto - 1); ctx.restore(); }
       lin.forEach((l, i) => texto(l, bx + bw / 2, y0 + 6 + tam + i * tam * 1.35 - 3, { alin: 'center', tam, color: '#ffb080' }));
     }
   } else if (encima && !encima.muerto) {
@@ -483,11 +485,13 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
     // (11 dic 2026: en el teléfono el botón de cambiar armas, a la derecha del registro, tapaba el principio del nombre: «[I II]eleto de
     //  la cripta campeón». La placa se corre a su derecha. `__placaTapadaVieja` lo de antes)
     if (E.tactil && !(window as any).__placaTapadaVieja) { const a = ((window as any).__toques || []).find((q: any) => q.id === 'armasBtn')?.r; if (a && x < a[0] + a[2] + 8 && x + w > a[0]) x = Math.min(W - w - 4, a[0] + a[2] + 8); }
+    const col = m.calidad >= 2 ? '#c8a050' : m.calidad === 1 ? '#6c8cff' : m.dueno ? '#80ff80' : '#e0e0e0';
+    if (hudPintado()) placaEnemigo(x, y, w, TT(m.nombre) || TT(m.def.nombre), m.calidad >= 2 ? '#e8bf62' : m.calidad === 1 ? '#8fa8ff' : m.dueno ? '#9be08a' : '#efe6d2', Math.max(0, m.vida / m.vidaMax), j.t);
+    else {
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x, y, w, 30);
     ctx.fillStyle = '#400808'; ctx.fillRect(x + 4, y + 20, w - 8, 6);
     ctx.fillStyle = '#c01818'; ctx.fillRect(x + 4, y + 20, (w - 8) * Math.max(0, m.vida / m.vidaMax), 6);
-    const col = m.calidad >= 2 ? '#c8a050' : m.calidad === 1 ? '#6c8cff' : m.dueno ? '#80ff80' : '#e0e0e0';
-    texto(TT(m.nombre) || TT(m.def.nombre), x + w / 2, y + 15, { alin: 'center', color: col });
+    texto(TT(m.nombre) || TT(m.def.nombre), x + w / 2, y + 15, { alin: 'center', color: col }); }
     if (m.mods.length && m.calidad >= 1) texto(m.mods.map((id) => ({ rapido: T('Veloz', 'Swift'), piel_piedra: T('Piel de piedra', 'Stoneskin'), ardiente: T('Ardiente', 'Fire Enchanted'), helado: T('Helado', 'Cold Enchanted'), electrico: T('Eléctrico', 'Lightning'), vampiro: T('Sediento', 'Thirsting'), maldito: T('Maldito', 'Cursed'), fuerte: T('Bruto', 'Brute'), espectral: T('Espectral', 'Spectral'), agorero: T('Agorero', 'Doomcaller') } as any)[id]).join(', '), x + w / 2, y + 44, { alin: 'center', color: '#c8a050', tam: 11 });
     lineaInmune(m, x + w / 2, y + (m.mods.length && m.calidad >= 1 ? 58 : 44));
   }
@@ -500,7 +504,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
   // (con el HUD forjado, encima de la gárgola: hud.forjaMsg)
   let y = E.tactil && !hud.forjaMsg ? Math.min(H * 0.6, (hud.rastreo ? hud.rastreo[1] + hud.rastreo[3] : disposicion().orbes[1] + 120) + 16 + 18 * Math.max(0, j.mensajes.length - 1)) : hud.forjaMsg ? hud.forjaMsg[1] - 14 : ag && !ui.izq ? ag[1] - 12 : H - BAR_H - 30;
   const y0 = y;
-  ctx.font = '14px Georgia, serif'; let anchoM = 0;
+  ctx.font = '14px Alegreya, Georgia, serif'; let anchoM = 0;
   // una placa oscura detrás de los mensajes: sueltos sobre el piso no se leían (y se confundían con la escena)
   if (j.mensajes.length) {
     const maxF = E.tactil ? Math.max(120, disposicion().mini[0] - mx - 16) : 1e9; let aw = 0, vis = 0;
@@ -515,7 +519,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
     // en táctil no pasan del minimapa ni de los botones de arriba
     const maxM = E.tactil ? Math.max(120, disposicion().mini[0] - mx - 16) : undefined;
     texto(TT(m.txt), mx, y, { color: m.color, tam: 14, max: maxM });
-    ctx.font = '14px Georgia, serif'; anchoM = Math.max(anchoM, Math.min(maxM ?? 1e9, ctx.measureText(TT(m.txt)).width));
+    ctx.font = '14px Alegreya, Georgia, serif'; anchoM = Math.max(anchoM, Math.min(maxM ?? 1e9, ctx.measureText(TT(m.txt)).width));
     ctx.globalAlpha = 1; y -= 18;
   }
   if (j.mensajes.length) hud.mensajes = [mx, y + 4, anchoM, y0 - y + 2]; else delete hud.mensajes;
@@ -534,7 +538,7 @@ function mensajesTactil(j: Juego) {
   const y0 = y - tam; let anchoM = 0;
   const ultimos = (tel ? j.mensajes.filter((m) => !(m as any).jefe) : j.mensajes).slice(-3);
   // la placa oscura detrás (con la caja del cuadro anterior: el texto se mide al dibujarlo)
-  if (ultimos.length && hud.mensajes) { const [bx, by, bw, bh] = hud.mensajes, vis = Math.max(0, Math.min(1, 6 - Math.min(...ultimos.map((m) => m.t)))); ctx.save(); ctx.globalAlpha = 0.6 * vis; ctx.fillStyle = '#060504'; ctx.fillRect(bx - 6, by - 4, bw + 12, bh + 6); ctx.globalAlpha = 0.7 * vis; ctx.fillStyle = '#8a6c3a'; ctx.fillRect(bx - 6, by - 4, 2, bh + 6); ctx.restore(); }
+  if (ultimos.length && hud.mensajes) { const [bx, by, bw, bh] = hud.mensajes, vis = Math.max(0, Math.min(1, 6 - Math.min(...ultimos.map((m) => m.t)))); ctx.save(); if (hudPintado()) { ctx.globalAlpha = vis; penumbra(bx - 6, by - 4, bw + 12, bh + 6); ctx.restore(); } else { ctx.globalAlpha = 0.6 * vis; ctx.fillStyle = '#060504'; ctx.fillRect(bx - 6, by - 4, bw + 12, bh + 6); ctx.globalAlpha = 0.7 * vis; ctx.fillStyle = '#8a6c3a'; ctx.fillRect(bx - 6, by - 4, 2, bh + 6); ctx.restore(); } }
   for (const m of ultimos) {
     ctx.globalAlpha = Math.max(0, Math.min(1, 6 - m.t));
     // no bajan hasta el cartel de consejos, si está
@@ -1874,6 +1878,7 @@ export function rumboMision(j: Juego): { nombre: string; objetivo: string; paso:
 function misionPC(j: Juego) {
   if ((window as any).__sinRumbo || E.tactil || ui.izq || ui.der) return;
   const r = rumboMision(j); if (!r) return;
+  if (hudPintado()) { const h = misionPintada(16, 13, 330, 1, r.nombre, r.objetivo, r.vuelve, r.paso ?? null); hud.mision = [10, 8, 336, h]; return; }
   const x = 14, y = 12, w = 330, lineas = r.paso ? 3 : 2, h = 14 + lineas * 17;
   ctx.save(); const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(0,0,0,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(x - 6, y - 4, w, h); ctx.fillStyle = 'rgba(200,150,70,0.55)'; ctx.fillRect(x - 6, y - 4, 2, h); ctx.restore();
@@ -2205,7 +2210,9 @@ export function dibujarMapa(j: Juego, grande: boolean) {
     const l: [string, string][] = [[`${verboRumbo(v.r, IDI)} ${nombreDestino(v.s.destino, v.s.nombre, IDI)}`, COL_ET[v.r]]];
     tooltip(l, v.a, v.b - 10 * k); break;
   } };
-  if (mt) { ctx.strokeStyle = '#a08050'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mt.cx, mt.cy, mt.r, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1; }
+  if (mt && hudPintado()) aroMinimapa(mt.cx, mt.cy, mt.r);
+  else if (mt) { ctx.strokeStyle = '#a08050'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mt.cx, mt.cy, mt.r, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1; }
+  else if (!grande && hudPintado()) marcoMinimapa(W - 184, 2, 180, 160, TT(z.nombre));
   else if (!grande) {
     // el minimapa lleva el canto de hierro de los paneles (solo el canto: el centro queda libre para el mapa) y el
     // nombre de la zona en una plaquita abajo. Antes era un recuadro de una línea

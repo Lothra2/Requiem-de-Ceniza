@@ -3,7 +3,8 @@
 // nombre en la letra de pixel. Se sacude con cada golpe fuerte, deja ver lo que se acaba de quitar (el tramo pálido) y
 // cuando el jefe muere las cadenas lo sueltan y cae. Sale del mismo taller que el panel (forja_taller.ts), horneado una
 // vez por ancho, y por cuadro son unos pocos rectángulos.
-import { ctx, RES } from '../nucleo/lienzo';
+import { ctx, RES, E, ESCALA } from '../nucleo/lienzo';
+import { hudPintado, barraJefePintada } from './hud_piezas';
 import { rasterACanvas, TT } from './comun';
 import { Taller, M, cl, hash } from './forja_taller';
 import { textoPixel, anchoLetra } from './letra_pixel';
@@ -65,6 +66,8 @@ export function barraJefeForja(j: Juego, t: number, cx: number, top: number, max
   // baja colgado, rebota y queda; al morir el jefe las cadenas lo sueltan
   let dy = x < 3 ? -78 * Math.exp(-4.2 * x) * Math.cos(8 * x) : 0; if (cae > 0) dy += 520 * cae * cae;
   const sx = Math.round(Math.sin(t * 61) * 2.4 * est.sac), sy = Math.round(Math.cos(t * 47) * 1.4 * est.sac);
+  // (el HUD pintado, 23 dic 2026: la barra se despliega desde el medio con el nombre forjado encima, y al morir cae con las cadenas de antes)
+  if (hudPintado()) { const k = Math.max(0.62, (E.tactil ? 1 / Math.max(0.1, ESCALA) * 0.86 : 1.08)) * RES, an = Math.min(maxW * RES * (E.tactil ? 1 : 1.5), 620 * k), ab = 1 - (1 - Math.min(1, x / 0.55)) ** 3; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; barraJefePintada(cx * RES + sx * 1.6 * k, (top + (E.tactil ? 8 : 12)) * RES + (sy + (cae > 0 ? 520 * cae * cae : 0)) * k, an, k, est.nombre, est.k, est.tras, t, ab, cae > 0 ? cl(1 - cae / 0.8) : 1); ctx.restore(); return [cx - an / 2 / RES, top, an / RES, 56 * k / RES]; }
   const X = Math.round((cx * RES) / D - w / 2) * D + sx * D, Y0 = Math.round(top * RES), Y = Y0 + Math.round(DESCANSO + dy + sy) * D, a = cae > 0 ? cl(1 - cae / 0.8) : 1;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
   // las cadenas, del borde de arriba a las argollas (al caer se recogen)

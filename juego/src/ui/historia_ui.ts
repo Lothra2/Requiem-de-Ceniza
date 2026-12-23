@@ -60,7 +60,8 @@ function parejo(s: string, max: number, tam: number): string[] {
 }
 /** La voz de la Marca, abajo al medio, como el subtítulo de una película: quién habla en letra forjada y lo que dice en letra de libro. */
 export function vozAbajo(j: Juego) {
-  if (!hudPintado() || j.heroe.muerto) return; const e = ecos(j).find((q) => q.sigue && q.t > 0); if (!e) return;
+  if (!hudPintado() || j.heroe.muerto || (window as any).__presentaActo) return; // (mientras se presenta el jefe la voz espera: le caía encima al título)
+  const e = ecos(j).find((q) => q.sigue && q.t > 0); if (!e) return;
   const a = Math.max(0, Math.min(1, e.t / 0.5, (e.dur - e.t) / 1.1)), s = TT(e.txt), m = /^([^:«“"]{2,24}):\s*(.*)$/.exec(s), quien = m ? m[1] : '', dicho = (m ? m[2] : s).replace(/^[«“"]|[»”"]\.?$/g, ''), tac = E.tactil, tam = tac ? 14 / Math.max(0.1, ESCALA) : 16, max = tac ? Math.min(W * 0.46, 400 / Math.max(0.1, ESCALA)) : Math.min(560, W * 0.5), alto = tac ? Math.max(ALTO_HUD, (window as any).__marcaAlto ?? 0) + 10 / Math.max(0.1, ESCALA) : ALTO_HUD + 48;
   const ls = parejo(dicho, max, tam); subtitulo(quien, ls, W / 2, H - alto, tam, e.color, a);
 }

@@ -15,6 +15,9 @@ import { cuadrosHeroe } from '../motor/assets';
 import { boton } from './comun';
 import { dibujarRostro, rostroListo } from './cine_rostro';
 import { type Guion, type Toma, type Texto, type EstadoToma } from './director';
+import { baja, caeRayo, golpeFinal, prenden, racimo, revienta, salpica, sube as columna } from './cine_fuegos';
+import { ondaEn, polvoEn, vorticeEn } from '../render/llamas';
+import { ondaAire } from '../render/aire';
 import { linea, anclaJefe, anclaSalida, anclaAgua, despejarPiezas, despejarPies, charco, vez, ceniza, columnaDe, cartel, latido, siluetaEnPiso, enfriarPiezas } from './cine_kit';
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(5, n, t0, t1, o);
 const R = (n: number, t0: number, t1: number): Texto => ({ t0, t1, es: REVELACION[n][0], en: REVELACION[n][1] });
@@ -244,8 +247,9 @@ const tomas: Toma[] = [
       { id: 'frio', color: [140, 120, 160], claves: [{ t: 0, x: 1.5, y: 1.5, z: 160, r: 300, k: 0.3 }] },
     ],
     sonidos: [{ t: 0, id: 'ozmaren', cine: true }, { t: 1.2, id: 'grunido', vol: 0.8 }, { t: 3.3, id: 'coro_muerte', cine: true, tono: 0.84 }, { t: 3.3, id: 'golpe_carne' }, { t: 5.8, id: 'golpe', cine: true }, { t: 5.8, id: 'sub', cine: true }],
-    temblores: [[5.8, 0.6, 4]],
-    paso: (e, tl) => vez(e, 'sangre', tl, 5.8, () => charco(e, 'c1', 0.3, 0.3, 0.5, 2.2)),
+    temblores: [[3.3, 0.3, 4], [4.6, 0.3, 3], [5.8, 1.4, 8]],
+    // (un señor demonio no cae callado: se le escapa el fuego por las grietas y al tocar el piso revienta)
+    paso: (e, tl) => { vez(e, 'golpe', tl, 3.3, () => { golpeFinal(e, 0.2, 0.1, 'lava', 2.4); revienta(e, 0.2, 0.2, 1.6, { z: 60 }); }); for (const [i, q] of [4.2, 4.6, 5.0, 5.35].entries()) vez(e, 'fuga' + i, tl, q, () => { const a = i * 2.1; columna(e, Math.cos(a) * 1.5, Math.sin(a) * 1.5); salpica(e, Math.cos(a) * 1.1, Math.sin(a) * 1.1, 0.8, 'lava', 40); }); vez(e, 'sangre', tl, 5.8, () => { charco(e, 'c1', 0.3, 0.3, 0.5, 2.2); racimo(e, 0.2, 0.2, 3.4, 6, 0, 1.2); prenden(e, [[2.6, 0.4, 0, 18], [-1.4, 2.2, 0, 16], [1.2, 2.8, 0, 14], [2.4, -1.8, 0, 14], [-2.4, -0.6, 0, 16]], 4); }); },
     textos: [L(0, 6.0, 9.7)],
   },
   {
@@ -328,8 +332,8 @@ const tomas: Toma[] = [
     brasa: [{ t: 0, x: PIES[0], y: PIES[1], z: 4, k: 1, tam: 1 }, { t: 1.0, k: 1 }, { t: 3.2, x: HX + 0.05, y: HY + 0.05, z: 36, k: 1, tam: 0.9, c: 'sale' }, { t: 3.9, z: 36, k: 0, tam: 0.3, c: 'entra' }],
     focos: [{ de: 'heroe', z: 30, r: 160 }],
     sonidos: [{ t: 2.6, id: 'brasa_vuela', cine: true, vol: 0.4 }, { t: 3.9, id: 'sub', cine: true }, ...[3.9, 5.0, 6.1, 7.2].map((t) => ({ t, id: 'latido', cine: true, vol: 1.3 }))],
-    temblores: [[3.9, 0.4, 2]],
-    paso: (e, tl) => { charco(e, 'c', 0.3, 0.3, 2.2, 2.2); vez(e, 'bebe', tl, 3.9, () => estallido(e.brasa, (e.ax + HX - e.ay - HY) * 16, (e.ax + HX + e.ay + HY) * 8 - 36, 40, 1)); luzMarca(e, tl, tl < 3.9 ? 0.6 : 1); },
+    temblores: [[3.9, 1.0, 6]],
+    paso: (e, tl) => { charco(e, 'c', 0.3, 0.3, 2.2, 2.2); vez(e, 'bebe', tl, 3.9, () => { estallido(e.brasa, (e.ax + HX - e.ay - HY) * 16, (e.ax + HX + e.ay + HY) * 8 - 36, 40, 1); ondaEn(e.ax + HX, e.ay + HY, 3.4, 'fuego'); baja(e, HX - 0.2, HY - 0.2, 34, 2.4, 'sangre'); vorticeEn(e.ax + HX, e.ay + HY, 1.8, 3.2, 'fuego', { alfa: 0.8, luz: 0.6 }); }); luzMarca(e, tl, tl < 3.9 ? 0.6 : 1); },
     suelo: (e, tl) => sombraTibia(e, tl, Math.min(1, Math.max(0, (tl - 4.0) / 1.5))),
     textos: [L(2, 4.8, 8.6)],
   },
@@ -400,9 +404,10 @@ const tomas: Toma[] = [
       { id: 'luna', color: [130, 160, 170], claves: [{ t: 0, x: 0, y: 0, z: 500, r: 900, k: 0.45 }] },
       { id: 'verdin', color: [90, 200, 170], sombra: true, claves: [{ t: 0, x: -4, y: -4, z: 200, r: 360, k: 0.25 }, { t: 5, k: 0.6, c: 'suave' }] },
     ],
-    sonidos: [{ t: 0.4, id: 'campanas_ahogadas', cine: true }],
-    temblores: [[0.4, 3, 1.5]],
-    paso: (e, tl, dt) => { if (e.j && Math.random() < dt * 40) e.j.particulas.push({ x: e.ax - 4 + (Math.random() - 0.5) * 10, y: e.ay - 4 + (Math.random() - 0.5) * 10, z: 120 + Math.random() * 260, vx: 0, vy: 0, vz: -60 - Math.random() * 40, t: 0, dur: 1.5, color: '#8ab4c0', tam: 1, grav: 60, tipo: 'ceniza' } as any); void tl; },
+    sonidos: [{ t: 0.4, id: 'campanas_ahogadas', cine: true }, { t: 3.2, id: 'trueno', vol: 1 }, { t: 6.6, id: 'trueno', vol: 0.9 }],
+    temblores: [[0.4, 5, 3], [3.2, 0.5, 5], [6.6, 0.5, 5]],
+    // (sale del mar entre rayos y surtidores; cada campanada sacude el aire)
+    paso: (e, tl, dt) => { for (const [i, q] of [0.5, 0.9, 1.4, 1.9, 2.5, 3.1, 3.9, 4.8].entries()) vez(e, 'chorro' + i, tl, q, () => { const a = i * 2.4; salpica(e, 2 + Math.cos(a) * 5, 2 + Math.sin(a) * 5, 2.4, 'agua', 90 + 20 * (i % 3), { gotas: 40 }); polvoEn(e.ax + 2 + Math.cos(a) * 5, e.ay + 2 + Math.sin(a) * 5, 3, 'agua'); }); for (const [i, q] of [3.2, 6.6].entries()) vez(e, 'rayo' + i, tl, q, () => caeRayo(e, -6 + i * 3, -6 - i * 2, { alto: 300, z: 330, flash: 1 })); for (const [i, q] of [1.6, 3.6, 5.6, 7.6].entries()) vez(e, 'campana' + i, tl, q, () => ondaAire(e.ax - 4, e.ay - 4, 16, { z: 300, amp: 1.3, d: 1.5, rgb: [160, 230, 214] })); if (e.j && Math.random() < dt * 40) e.j.particulas.push({ x: e.ax - 4 + (Math.random() - 0.5) * 10, y: e.ay - 4 + (Math.random() - 0.5) * 10, z: 120 + Math.random() * 260, vx: 0, vy: 0, vz: -60 - Math.random() * 40, t: 0, dur: 1.5, color: '#8ab4c0', tam: 1, grav: 60, tipo: 'ceniza' } as any); void tl; },
     mundo: (e, tl) => aguaQueBaja(e, tl),
     textos: [L(5, 2.0, 9.6)],
   },

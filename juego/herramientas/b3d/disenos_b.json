@@ -3322,6 +3322,60 @@
      }
     }
    }
+  },
+  "vesperio": {
+   "cuerpo": {
+    "piel": "b_ve_piel",
+    "pelo": "b_ve_pelo",
+    "peinado": "corto",
+    "telaCae": true,
+    "brazosCaen": true,
+    "suave": true
+   },
+   "torso": {
+    "tipo": "vestido",
+    "mat": "b_ve_habito"
+   },
+   "cabeza": null,
+   "capa": {
+    "mat": "b_ve_habito",
+    "largo": 1.0,
+    "cuello": false,
+    "jirones": {
+     "hondo": 0.5,
+     "agujeros": 0.08,
+     "vuelo": 0.45,
+     "arco": 1.35
+    }
+   },
+   "manos": null,
+   "cinturon": {
+    "mat": "b_ve_cinta",
+    "alto": 0.03
+   },
+   "extras": {
+    "tiras": "b_ve_habito"
+   },
+   "izq": {
+    "tipo": "antorcha",
+    "parada": true,
+    "vela": true
+   },
+   "mon2": {
+    "tipo": "vesperio",
+    "habito": "b_ve_habito",
+    "forro": "b_ve_forro",
+    "pelo": "b_ve_pelo",
+    "pagina": "b_ve_pagina",
+    "tinta": "b_ve_tinta",
+    "cinta": "b_ve_cinta",
+    "ceniza": "b_ve_ceniza",
+    "ojo": "magia"
+   },
+   "pies": {
+    "tipo": "botas",
+    "mat": "b_ve_habito"
+   }
   }
  },
  "_gente": "La gente del modo B que necesita algo más que su equipo (Auren con sus alas de plumas; los herreros con el cuero que no se confunde con la piel, el delantal de Brannoc, la barba de cada uno, la venda del cartógrafo y la tiara con su gema).",

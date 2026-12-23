@@ -6,6 +6,7 @@
 import { E } from '../nucleo/lienzo';
 import { bolaEn, llamaDePie, llamasListas, ponerFx, type ElFx } from './llamas';
 
+import { barreCinta, hayCinta } from './cinta_fuego';
 const G = globalThis as any;
 export type ElHoja = 'fuego' | 'frio' | 'rayo' | 'veneno' | 'sombra' | 'luz' | 'sangre' | 'acero';
 const FX: Record<string, ElFx> = { fuego: 'fuego', sombra: 'sombra', frio: 'frio', luz: 'luz', veneno: 'veneno', sangre: 'sangre', rayo: 'rayo' };
@@ -62,14 +63,15 @@ export function itemsRestos(ctx: CanvasRenderingContext2D, aP: (x: number, y: nu
  * astillas que giran, caen y se quiebran; el rayo, el hilo de la descarga; el veneno y la sangre, gotas que salen del filo y manchan; la luz, destellos.
  * `x0..y1` y `antes` en puntos del mundo (sin la cámara); (wx, wy) las casillas de quien pega y `pie` la fila de sus pies en esos puntos.
  */
-export function arcoVivo(e: object, el: string, ahora: Seg, antes: Seg, wx: number, wy: number, pieX: number, pieY: number, pega: boolean, dt: number) {
+export function arcoVivo(e: object, el: string, ahora: Seg, antes: Seg, wx: number, wy: number, pieX: number, pieY: number, pega: boolean, dt: number, vara = false) {
   if (!pega || G.__sinArcoVivo || !hojaFluida() || !FX[el]) return; let s = ests.get(e); if (!s) { s = { t: Math.random() * 9, ult: 0, vx: 0, vy: 0, golpe: 0, rastro: 0 }; ests.set(e, s); }
   const mx = ahora[2] - antes[2], my = ahora[3] - antes[3], m = Math.hypot(mx, my), d = Math.max(0.008, dt); if (m < 3 || m > 170 || m / d < 330) { s.rastro = 0; s.hilo = null; return; } // (solo lo rápido: el levantar del arma no deja nada)
-  const arde = el === 'fuego' || el === 'sombra', tac = E.tactil ? 1.6 : 1, paso = (arde ? 7.5 : el === 'luz' ? 9 : 6) * tac; s.rastro += m;
+  const arde = el === 'fuego' || el === 'sombra', tac = E.tactil ? 1.6 : 1, paso = (arde ? (hayCinta() ? (vara ? 64 : 26) : 7.5) : el === 'luz' ? 9 : 6) * tac; s.rastro += m;
   const en = (b: number, u: number): [number, number, number] => { const hx = antes[0] + (ahora[0] - antes[0]) * b, hy = antes[1] + (ahora[1] - antes[1]) * b, X = hx + (antes[2] + mx * b - hx) * u, Y = hy + (antes[3] + my * b - hy) * u, ox = (X - pieX) / 32; return [wx + ox, wy - ox, Math.max(0, pieY - Y)]; }, tx = mx / m, ty = my / m;
   if (el === 'rayo') { const h = (s.hilo && (s.hilo as Resto).t < 0.1 && restos.includes(s.hilo as Resto) ? s.hilo : null) as Resto | null, [x, y, z] = en(1, 0.96); if (h?.pts && h.pts.length < 16) { h.pts.push([x, y, z]); h.t = 0; } else { const [x0, y0, z0] = en(0, 0.96); soltar({ k: 'hilo', el, x: wx, y: wy, z: 0, d: 0.24, pts: [[x0, y0, z0], [x, y, z]] }); s.hilo = restos[restos.length - 1]; } }
+  const lamina = barreCinta(e, el, ahora, antes, wx, wy, pieX, pieY, d); // (el arco entero encendido, render/cinta_fuego.ts; lo que sigue son las llamas, las astillas y las gotas que se sueltan de él)
   for (let q = 0; s.rastro >= paso && q < 10; q++) { s.rastro -= paso; const b = Math.max(0, 1 - s.rastro / m), u = q % 3 === 2 ? az(0.45, 0.75) : az(0.86, 1.02), [x, y, z] = en(b, u);
-    if (arde) { ponerFx(['hoguera_p1', 'hoguera_p2', 'hoguera_c1'][Math.floor(Math.random() * 2.35)], FX[el], x, y, { z: Math.max(0, z - 4), d: az(0.26, 0.5), luz: q ? 0 : 0.35, alfa: 0.95, vz: 14, prof: 0.35 }); continue; }
+    if (arde) { ponerFx(['hoguera_p1', 'hoguera_p2', 'hoguera_c1'][Math.floor(Math.random() * 2.35)], FX[el], x, y, { z: Math.max(0, z - 4), d: az(0.26, 0.5) + (lamina ? 0.12 : 0), luz: q ? 0 : 0.35, alfa: 0.95, vz: 14, prof: 0.35 }); continue; }
     // (sale disparado por donde iba la punta: la velocidad de pantalla pasada a casillas y a altura)
     const v = az(0.5, 1.5), vx = (tx * 1.6 + az(-0.5, 0.5)) * v, vz = -ty * 60 * v + az(-10, 40);
     if (el === 'frio') soltar({ k: 'astilla', el, x, y, z, vx, vy: -vx, vz, g: 260, d: az(0.5, 0.95), s: Math.random() < 0.35 ? 4 : Math.random() < 0.5 ? 3 : 2, an: Math.atan2(ty, tx) + az(-0.5, 0.5) });

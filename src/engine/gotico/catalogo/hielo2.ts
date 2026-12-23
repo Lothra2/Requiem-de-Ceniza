@@ -1,3 +1,4 @@
+import { tronoEscarcha } from './tronos_tres';
 import { conVarianteY, registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp } from '../render';
@@ -166,26 +167,7 @@ registrar(
   // ------------------------------------------------------------------ tronos de escarcha
   {
     id: 'hie2_trono', nombre: ['Trono de escarcha', 'Frost throne'], tema: 'hielo', variantes: ['vacio', 'rey', 'roto', 'espinas'], huella: [3, 3], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [helada(a, 30, 28)];
-      ps.push(...losa(a, 22, 22, 0, 4, HO, 8), ...losa(a, 17, 17, 4, 8, H2, 8));
-      const roto = v === 'roto';
-      // asiento y respaldo de bloques de hielo, el respaldo mirando al frente (+x +y)
-      ps.push(a.caja(0, 0, 8, 18, 18, 8, { mat: H2, giro: 45 }));
-      ps.push(...transformar([a.caja(0, 0, 0, 22, 5, roto ? 26 : 52, { mat: H2 })], rotM(-45, -6), [-8, -8, 8]));
-      for (const s of [-1, 1]) ps.push(...transformar([a.caja(0, 0, 0, 5, 16, 16, { mat: H2, tono: 0.04 })], rotM(-45), [-s * 9 * 0.7 + 1, s * 9 * 0.7 + 1, 8].map((x, i) => i < 2 ? x : x) as V3));
-      if (!roto) racimo(a, ps, [-8, -8, 56], v === 'espinas' ? 7 : 4, v === 'espinas' ? 30 : 20, 3.4, H2, 0.9);
-      else for (let i = 0; i < 7; i++) ps.push(pena(a, jit(a, 18) + 6, jit(a, 18) + 6, 2, 3 + a.r() * 4, 3 + a.r() * 3, 2 + a.r() * 3, { mat: H2 }));
-      if (v === 'espinas') for (let i = 0; i < 10; i++) { const t = (i / 10) * TAU; ps.push(prisma(a, [Math.cos(t) * 20, Math.sin(t) * 20, 2], [Math.cos(t) * 0.5, Math.sin(t) * 0.5, 1], 14 + a.r() * 16, 2.6, H2)); }
-      if (v === 'rey') {
-        // un rey esqueleto con corona, de rodillas ante su trono, helado
-        ps.push(...atrapado(cuerpo({ cu: CUERPOS.esqueleto, eq: { cabeza: { tipo: 'corona', mat: 'cu_oro', mat2: 'cu_ojo_hielo' }, capa: { mat: 'cu_tela_azul' }, torso: { tipo: 'tunica', mat: 'cu_tela_azul' } }, acc: 'morir', f: 3, dir: 'se', t: [10, 10, 8] }), 0.3));
-        ps.push(...transformar([a.palo([0, 0, 0], [0, 0, 44], 1, { mat: 'cu_oro' }), a.esfera(0, 0, 46, 2.6, { mat: 'hie2_luz' })], rotM(0, 0, 12), [-2, 12, 8]));
-      }
-      for (const s of [-1, 1]) ps.push(prisma(a, [s * 18 * 0.7 - 6, -s * 18 * 0.7 - 6, 2], [0, 0, 1], 34 + a.r() * 8, 3.4, H2));
-      ps.push(suelo(a));
-      return v === 'rey' ? { piezas: ps, resplandor: { c: [-2, 12, 50], r: 28, color: '#80d0ec' } } : ps;
-    },
+    armar: (v, _f, a) => tronoEscarcha(a, v),
   },
   // ------------------------------------------------------------------ altares de escarcha
   {

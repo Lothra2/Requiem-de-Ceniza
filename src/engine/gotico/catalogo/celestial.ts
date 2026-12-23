@@ -1,3 +1,4 @@
+import { tronoDios } from './tronos_tres';
 import { registrar, type Arma, type ObjetoDef, type Tema } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp, type Pieza, type V3, type Escena } from '../render';
@@ -558,28 +559,8 @@ registrar(
     },
   },
   {
-    id: 'cel_trono_respaldo', nombre: ['Trono sediento: respaldo', 'Thirsting throne: backrest'], tema: TEMA, variantes: ['entero', 'partido', 'con_halo', 'con_alas'], cuadros: 8, t: 5, huella: [6, 4], bloquea: true,
-    armar: (v, f, a) => {
-      const ps: Pieza[] = [], H = v === 'partido' ? 120 : 170;
-      // el respaldo colosal: losa de mármol que se afina hacia arriba en ojiva, enmarcada en oro, con la grieta de vacío
-      const perf = (z: number) => (z < H * 0.7 ? 34 : 34 * Math.sqrt(Math.max(0, 1 - ((z - H * 0.7) / (H * 0.3)) ** 2)));
-      const pts: V3[] = [];
-      for (let i = 0; i <= 10; i++) { const z = (i / 10) * H; for (const s of [-1, 1]) { const w = Math.max(1, perf(z)); pts.push([-6, s * w, z], [6, s * w, z]); } }
-      ps.push(a.poliedro(pts, { mat: ML }));
-      for (const s of [-1, 1]) { let prev: V3 = [6.5, s * 34, 0]; for (let i = 1; i <= 10; i++) { const z = (i / 10) * H, q: V3 = [6.5, s * Math.max(1, perf(z)), z]; ps.push(a.palo(prev, q, 2.4, { mat: OR })); prev = q; } }
-      if (v === 'partido') { for (let i = 0; i < 4; i++) ps.push(lasca(a, [10 + jit(a, 14), jit(a, 30), 3], 5 + a.r() * 5)); ps.push(a.caja(0, 18, H - 30, 20, 40, 40, { mat: ML, resta: true, giro: 30 })); }
-      // la grieta del vacío que lo parte: tramos de negro emisivo que laten
-      const k = 0.5 + 0.5 * onda(f, 8);
-      let p: V3 = [6.6, jit(a, 6), H * 0.85];
-      for (let i = 0; i < 6; i++) { const q: V3 = [6.6, p[1] + jit(a, 7), p[2] - H * 0.12]; ps.push({ k: 'elip', c: mez(p, q, 0.5), ex: nor(sub(q, p)), ey: [1, 0, 0], ez: cruz(nor(sub(q, p)), [1, 0, 0]), r: [len(sub(q, p)) * 0.6, 1, 1.6 + k * 0.6], mat: 'cel_vacio' } as Pieza); p = q; }
-      // relieves: un sol de oro arriba y figuras que suplican talladas abajo
-      ps.push(a.cilindro(6, 0, H * 0.72, 12, 1.4, { mat: OR, eje: [1, 0, 0] }));
-      for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU; ps.push(a.palo([7, Math.cos(an) * 12, H * 0.72 + Math.sin(an) * 12], [7, Math.cos(an) * 19, H * 0.72 + Math.sin(an) * 19], 0.9, { mat: OR, r1: 0.2 })); }
-      for (const s of [-1, 1]) ps.push(...transformar(figura(POSES.rodillas, MA, 0.55), rotM(0, 0, -90), [8, s * 18, 20]));
-      if (v === 'con_halo') { const n = 22; for (let i = 0; i < n; i++) { if (i % 7 === 3) continue; const an = (i / n) * TAU, an2 = ((i + 1) / n) * TAU; ps.push(a.palo([-2, Math.cos(an) * 46, H + 6 + Math.sin(an) * 46], [-2, Math.cos(an2) * 46, H + 6 + Math.sin(an2) * 46], 2.2, { mat: 'cel_luz_oro', tono: -0.15 + k * 0.2 })); } }
-      if (v === 'con_alas') for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const t = i / 6, base: V3 = [-4, s * 34, H * 0.55 + t * 30], tip = add(base, [-6, s * (30 + t * 18), 20 - t * 46]); ps.push({ k: 'elip', c: mez(base, tip, 0.5), ex: nor(sub(tip, base)), ey: [1, 0, 0], ez: nor(cruz(nor(sub(tip, base)), [1, 0, 0])), r: [len(sub(tip, base)) * 0.55, 1.6, 4], mat: MA, tono: -t * 0.05 } as Pieza); }
-      return { piezas: ps, resplandor: { c: [10, 0, H * 0.7], r: 40 + k * 8, color: '#f0d890' } };
-    },
+    id: 'cel_trono_respaldo', nombre: ['Trono sediento: respaldo', 'Thirsting throne: backrest'], tema: TEMA, variantes: ['entero', 'partido', 'con_halo', 'con_alas'], huella: [6, 4], bloquea: true,
+    armar: (v, _f, a) => tronoDios(a, v),
   },
   {
     id: 'cel_trono_copa', nombre: ['Trono sediento: la copa vacía', 'Thirsting throne: the empty chalice'], tema: TEMA, variantes: ['entera', 'rajada', 'volcada', 'con_ceniza'], cuadros: 8, t: 5, huella: [5, 5], bloquea: true,

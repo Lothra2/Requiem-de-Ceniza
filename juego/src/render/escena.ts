@@ -35,6 +35,7 @@ import { cuadrosVivos, cuadrosFinos, cambioVisible, FINO_RUMBOS } from '../motor
 import { energiaSuelo, energiaAire, itemsEnergia, energiaEnOrden } from './energia';
 import { dibujarMarca } from './marcas';
 import { R, rng } from '../nucleo/azar';
+import { velaVesperio } from './vela_vesperio';
 import { armaViva, moverDerrames, derramesDelMundo, luzPisoArma, golpeVivo, estiloEstela, luzViva, LUZ_RGB, elemMonstruo, mascaraMonstruo, llamaArmaAtras, type ElemArma } from './arma_viva';
 import { auraEquipo } from '../juego/visual';
 import { calorOzmaren, fuegoMundo, dibujarFuegosMundo, profFuegosMundo } from './fuego';
@@ -45,6 +46,7 @@ import { fuerzaElectro, tinteElectro, dibujarElectro, cabezaDe, dibujarEscarcha,
 /** Estados que van encima de la cabeza (se suben a la cabeza de verdad del cuerpo). */
 const ENCIMA = /^fx_(aturdido|confundido|maldito|presa_marcada)$/;
 import { itemsAmbiente, dibujarClimaPfx } from './pfx_mundo';
+import { itemsFauna, lucesFauna } from './fauna';
 import { pisadaHeroe } from './ambiente';
 import { cuadrosHeroeVivo, dibujarHeroeVivo } from './heroe_vivo';
 import { sinMentira, respirar, guardiaNegro, metaActual } from './heroe_cuadros';
@@ -85,6 +87,7 @@ import { moverLlamas, itemsLlamas, fijarPiso, fijarJuegoFx, type ElFx } from './
 import { itemsCoronas, moverCoronas } from './corona';
 import { itemsAire, moverAire } from './aire';
 import { itemsRestos, moverRestos } from './hoja_viva';
+import { hayCinta, itemsCintas, moverCintas } from './cinta_fuego';
 import { itemsImpactos, moverImpactos } from './impacto';
 import { itemsReventones, moverReventones } from './reventones';
 import { barrido, hayBarrido, tonosDe, TONOS_VIVO } from './barrido';
@@ -451,7 +454,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     //  teléfono se pasa al mundo (ZM) y el héroe puede bajar hasta H - 112 en vez de H - 170: el héroe sigue sobre el cinturón y el jefe
     //  grande deja de quedar con la cabeza bajo la barra de arriba. Solo cuando las dos cosas no entran a la vez. `__camJefeVieja` lo de antes)
     const tac = E.tactil && !(window as any).__camJefeVieja;
-    const barra = (hud.jefe ? hud.jefe[1] + hud.jefe[3] : 70) / (tac ? ZM : 1);
+    const pcZ = !tac && !(window as any).__camJefeVieja; // (23 dic: en la PC pasaba lo mismo con la vista Cerca (ZM 2: la barra contaba el doble y el héroe no podía bajar de H - 170 de 360) y en 1080 en Lejos la barra se comía la cabeza)
+    const barra = (hud.jefe ? hud.jefe[1] + hud.jefe[3] : 70) / (tac || pcZ ? ZM : 1);
     // y de cámara: el jefe con los pies a (barra + alto + 16) como mínimo; el héroe nunca más abajo que H - 170 (H - 112 en el teléfono)
     // (el teléfono en pelea: con la vista abierta a ×1 los 112 del mundo dejaban al héroe detrás del cinturón; son 150 puntos de la interfaz: el aviso alrededor del héroe queda sobre el cinturón)
     // (la arcada, dic 2026: la Marca va al centro, sobre la reliquia; el héroe queda encima de su bloque, nunca detrás. `__marcaAlto` lo
@@ -461,7 +465,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const bajo0 = (window as any).__movilPeleaViejo || Math.min(innerWidth, innerHeight) >= 500 ? 112 : Math.max(112, 150 / ZM), mA = (window as any).__marcaAlto ?? 0;
     const kMarca = mA > 0 ? Math.max(0, Math.min(1, (((window as any).__marcaAncho ?? 0) / 2 + 40 - Math.abs(((hx - bx) / 2) * ZM)) / 30)) : 0;
     const bajoTac = Math.max(bajo0, bajo0 + ((mA + 6) / ZM - bajo0) * kMarca);
-    const maxJefe = by + c0 - (barra + alto + 16), minHeroe = hy + c0 - (H - (tac ? bajoTac : 170));
+    const maxJefe = by + c0 - (barra + alto + 16), minHeroe = hy + c0 - (H - (tac ? bajoTac : pcZ ? (ALTO_HUD + 62) / ZM : 170));
     const yMedio = (hy + by) / 2 - H * 0.08;
     const ty = Math.max(minHeroe, Math.min(maxJefe, yMedio));
     const k = camJefe * camJefe * (3 - 2 * camJefe);
@@ -474,7 +478,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   { const w = window as any; if (w.__camFija) { if (!w.__camFijaXY) w.__camFijaXY = [cam.x, cam.y]; cam.x = w.__camFijaXY[0]; cam.y = w.__camFijaXY[1]; } else if (w.__camFijaXY) w.__camFijaXY = null; }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   picksAnt = picks; picks = []; vivasMonstruo = 0;
-  prepararFuegos(j, dt, aPant, W, H); zonaPolvo = j.zona; fijarJuegoFx(j); moverLlamas(dt); moverCoronas(dt); moverAire(dt); moverChoques(dt); moverRestos(dt); moverImpactos(dt); moverReventones(dt); moverHielo(dt); moverNuevos(j, dt); seguirSuelo(j, dt); seguirPoderes(j); seguirPresencias(j); seguirCuerpoBuff(j); dtCuadro = dt; heroeDibujo = j.heroe; medirNecesidad(j); claridadPfx(j.zona.oscuridad);
+  prepararFuegos(j, dt, aPant, W, H); zonaPolvo = j.zona; fijarJuegoFx(j); moverLlamas(dt); moverCoronas(dt); moverAire(dt); moverChoques(dt); moverRestos(dt); moverCintas(dt); moverImpactos(dt); moverReventones(dt); moverHielo(dt); moverNuevos(j, dt); seguirSuelo(j, dt); seguirPoderes(j); seguirPresencias(j); seguirCuerpoBuff(j); dtCuadro = dt; heroeDibujo = j.heroe; medirNecesidad(j); claridadPfx(j.zona.oscuridad);
   colorBruma = '96,100,108'; anclasCuadro = []; esAncla = new Set(z.salidas.flatMap((sa) => sa.piezas ?? []));
   recolectar(j, tiempo, aPant, W, H);
   // explorar
@@ -887,6 +891,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const pf of profFuegosMundo()) items.push({ prof: pf + 0.02, draw: () => dibujarFuegosMundo(ctx, tiempo, cam.x, cam.y, pf) });
   // lo que vive en la zona (pixelfx) entra en el orden con todo lo demás: lo tapa lo que tiene delante
   for (const it of itemsAmbiente(ctx, j, aPant, W, H, tiempo)) items.push(it);
+  if (camCine.on) lucesFauna.length = 0; else for (const it of itemsFauna(ctx, j, aPant, W, H, tiempo, dtCuadro)) items.push(it); // (moscas, polillas, murciélagos, escarabajos, sapos, fuegos fatuos: render/fauna.ts, `__sinFauna`)
   // los proyectiles también van en el orden del mundo: el que pasa por detrás de un muro o de un árbol queda tapado
   const dibujarProyectil = (p: (typeof j.proyectiles)[number]) => {
     // (el peso de los poderes: lo lanzado nace en la mano del cuadro que se ve, render/peso_poder.ts)
@@ -930,6 +935,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of itemsNuevos(ctx, aPant)) items.push(it); // (las almas, los pilares, las raíces que atrapan: render/pfx_nuevos.ts, `__pfxViejos`)
   for (const it of itemsHielo(ctx, aPant)) items.push(it); // (las púas de la nova: render/hielo.ts)
   for (const it of itemsImpactos(ctx, aPant)) items.push(it); // (la chispa del golpe, render/impacto.ts, `__impactoViejo`)
+  for (const it of itemsCintas(ctx, aPant)) items.push(it); // (el arco encendido del arma viva, render/cinta_fuego.ts, `__sinCinta`)
   for (const it of itemsRestos(ctx, aPant)) items.push(it); // (lo que suelta el filo del arma viva, render/hoja_viva.ts, `__sinArcoVivo`)
   for (const it of itemsChoques(ctx, aPant)) items.push(it); // (el aire que empuja un golpe, render/marcial.ts, `__choqueViejo`)
   for (const it of itemsAire(ctx, aPant)) items.push(it); // (el aire de los gritos, render/aire.ts, `__sinOndaAire`)
@@ -1339,7 +1345,8 @@ function estelaArma(j: Juego, e: Ent, q: Cuadro, px: number, py: number, esc: nu
   const lujo = e.tipo === 'heroe' ? lujoArma(j) : null;
   // (23 dic 2026: la hoja pinta lo que barre, render/barrido.ts)
   if (hayBarrido() && !(st as any).puno) { const el = e.tipo === 'heroe' ? (j.heroe.c.vivo as string | undefined) : undefined, tv = el ? TONOS_VIVO[el] : e.tipo === 'heroe' && varaDruidaB(j) ? TONOS_VIVO.veneno : null, tn = tv ? tonosDe(...tv) : lujo && lujo.k > 0.15 ? tonosDe('#2a2c38', `rgb(${lujo.rgb})`, '#fffaf0') : e.tipo === 'heroe' ? tonosDe(...TONOS_VIVO.acero) : tonosDe('#2c1c18', '#a8705c', '#ffe4d0');
-    barrido(ctx, st.s as any, px, py, tiempo, { tonos: tn, dur: (tv ? 0.2 : 0.15) * (1 + 0.4 * (lujo?.k ?? 0)), alc: 1.03, lleno: tv ? 0.7 : 0.55, k: e.tipo === 'heroe' ? 1 : 0.85 }); return; }
+    const cv = !!el && hayCinta(), vara = cv && /baculo|cetro|varita/.test(j.heroe.c.tipoArma); // (23 dic 2026: la hoja viva ya deja su lámina encendida, render/cinta_fuego.ts: la estela de color va fina debajo, y en la vara, que es larga, casi nada)
+    barrido(ctx, st.s as any, px, py, tiempo, { tonos: tn, dur: (tv ? 0.2 : 0.15) * (1 + 0.4 * (lujo?.k ?? 0)), alc: 1.03, lleno: vara ? 0.2 : cv ? 0.5 : tv ? 0.7 : 0.55, k: vara ? 0.8 : e.tipo === 'heroe' ? 1 : 0.85 }); return; }
   const DUR = (viva ? 0.24 : 0.2) * (1 + 0.5 * (lujo?.k ?? 0)), rgb = viva?.cuerpo ?? (e.tipo === 'heroe' ? lujo && lujo.k > 0.15 ? lujo.rgb : '235,240,255' : '255,214,190'), filo = viva?.filo ?? '255,255,255', kv = (viva ? viva.k : 1) * (1 + 0.6 * (lujo?.k ?? 0));
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if ((st as any).puno) {
@@ -1981,6 +1988,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     const el = elemMonstruo(m);
     if (el) { vivasMonstruo++; const [ox, oy] = aPant(0, 0); armaViva(ctx, e as any, q, px, py, esc, el, '', tiempo, dtCuadro, ox, oy, 0.6, false, mascaraMonstruo(q, px, py, esc, e.dir)); }
   }
+  // (la llama viva de la palmatoria de Vesperio, render/vela_vesperio.ts)
+  if (ok && e.tipo === 'monstruo' && !e.muerto && m.def.sprite === 'vesperio') velaVesperio(ctx, m as any, q, px, py, esc ?? 1, tiempo, alfaM);
   // aura del héroe: la mitad de adelante, encima del cuerpo
   if (e.tipo === 'heroe' && !e.muerto && !camCine.on) { auraHeroe(j, px, py, tiempo, false); if (!tajoPend) torbellinoAro(ctx, j, px, py, tiempo, false); }
   // zona de clic

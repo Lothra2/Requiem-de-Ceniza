@@ -18,6 +18,9 @@ import type { DatosHeroe } from '../juego/heroe';
 import { EPILOGOS, type Final } from '../mundo/decisiones';
 import { dibujarRostro, rostroListo } from './cine_rostro';
 import { type Guion, type Toma, type Texto, type EstadoToma, brasaEn } from './director';
+import { baja, fogonazo, golpeFinal } from './cine_fuegos';
+import { bolaDeFuego, ondaEn, polvoEn } from '../render/llamas';
+import { ondaAire } from '../render/aire';
 import { linea, anclaJefe, anclaSalida, despejarPiezas, despejarPies, vez, ceniza, columnaDe, latido, tituloGotico } from './cine_kit';
 import { anclaFachada, anclaCamino } from './cine_acto1';
 import { nievePiso, anclaPuertaFortin } from './cine_acto4';
@@ -156,7 +159,8 @@ const tomas: Toma[] = [
   {
     // Aun-Saar cae: el golpe corta a ×3, su muerte horneada a cámara lenta; la boca del pecho se cierra mientras se dobla
     id: 'cae', dur: 10, ...trono, entra: 1.4, sale: 0.4, oscuridad: 0.86, hundir: 0.62,
-    cam: [{ t: 0, x: 3.2, y: 1.4, alt: 90, zoom: 2, fy: 0.55 }, { t: 3.05, x: 2.2, y: 0.6, alt: 92, c: 'suave' }, { t: 3.06, x: 1.2, y: -0.2, alt: 80, zoom: 3, fy: 0.52 }, { t: 9.6, x: 1.0, y: -0.2, alt: 56, c: 'suave' }],
+    // (23 dic 2026: a ×2 el dios quedaba decapitado por la franja toda la entrada. Ahora se ve entero con el héroe chiquito a sus pies, después su cara, el golpe a ×3 y la caída completa)
+    cam: [{ t: 0, x: 2.2, y: 1.4, alt: 150, zoom: 1, fy: 0.55 }, { t: 1.85, x: 1.8, y: 1.0, alt: 160, c: 'suave' }, { t: 1.86, x: 0.7, y: 0.1, alt: 205, zoom: 2, fy: 0.5 }, { t: 3.05, x: 0.6, y: 0.0, alt: 180, c: 'suave' }, { t: 3.06, x: 1.2, y: -0.2, alt: 80, zoom: 3, fy: 0.52 }, { t: 3.95, x: 1.1, y: -0.2, alt: 84, c: 'suave' }, { t: 3.96, x: 0.7, y: 0.1, alt: 165, zoom: 2, fy: 0.52 }, { t: 4.8, x: 0.7, y: 0.1, alt: 150, c: 'suave' }, { t: 5.9, x: 0.9, y: 0.1, alt: 58, c: 'suave' }, { t: 9.6, x: 0.9, y: 0.1, alt: 40, c: 'suave' }],
     actores: [
       { id: 'aun', tipo: 'mon', mon: 'aun_saar', claves: [{ t: 0, x: 0, y: 0, mira: [3, -0.6], acc: 'herido', dur: 1.5, ritmo: 0.5, bucle: true }, { t: 3.55, acc: 'morir', ritmo: 0.36 }] },
       { id: 'heroe', tipo: 'heroe', claves: [{ t: 0, x: HX + 1.3, y: HY + 0.5, mira: [0, 0] }, { t: 2.2, x: HX + 1.3, y: HY + 0.5 }, { t: 3.0, x: HX, y: HY, c: 'lineal' }, { t: 3.0, acc: 'atacar', dur: 0.62, mira: [0, 0] }, { t: 3.8, acc: 'quieto', mira: [0, 0] }] },
@@ -169,12 +173,13 @@ const tomas: Toma[] = [
       { id: 'frio', color: [140, 140, 170], claves: [{ t: 0, x: 2, y: 2, z: 160, r: 320, k: 0.25 }] },
     ],
     sonidos: [{ t: 0, id: 'dron_marca', cine: true, tono: 0.55 }, { t: 3.3, id: 'coro_muerte', cine: true, tono: 0.7 }, { t: 3.3, id: 'golpe_carne' }, { t: 5.8, id: 'golpe', cine: true }, { t: 5.8, id: 'sub', cine: true }],
-    temblores: [[5.8, 0.7, 4]],
+    temblores: [[3.3, 0.3, 4], [4.4, 0.3, 3], [5.8, 1.8, 9]],
     // el oro de las grietas del piso: late mientras vive y se apaga de afuera hacia adentro cuando cae
     suelo: (e, tl) => grietasOro(e, tl, 5.6),
     // (la boca abierta mientras está de pie; se cierra mientras se dobla; ya caído no va)
     mundo: (e, tl) => { if (tl < 4.3) bocaPecho(e, tl < 3.55 ? 1 : Math.max(0, 1 - (tl - 3.55) / 0.7), tl); },
-    paso: (e, tl, dt) => { if (e.j && tl > 5.8 && Math.random() < dt * 30) ceniza(e.j, e.ax, e.ay, 1, '#9a8a6a'); },
+    // (un dios que cae: la luz se le escapa en haces, el oro salta y al tocar el piso la sala entera se queda en blanco un instante)
+    paso: (e, tl, dt) => { vez(e, 'golpe', tl, 3.3, () => { golpeFinal(e, 0.2, 0.1, null, 2.6); bolaDeFuego(e.ax + 0.2, e.ay + 0.2, 44, 'luz', { z: 80 }); }); for (const [i, q] of [4.0, 4.4, 4.8, 5.2, 5.5].entries()) vez(e, 'haz' + i, tl, q, () => { const a = 0.5 + i * 1.26; baja(e, Math.cos(a) * 2.2, Math.sin(a) * 2.2, 26, 1.8, i % 2 ? 'alba' : 'oro'); }); vez(e, 'cae', tl, 5.8, () => { ondaEn(e.ax + 0.2, e.ay + 0.2, 6, 'luz'); bolaDeFuego(e.ax + 0.2, e.ay + 0.2, 86, 'luz', { z: 30 }); baja(e, 0.2, 0.2, 70, 3.2, 'oro'); ondaAire(e.ax, e.ay, 15, { z: 40, amp: 1.8, d: 1.4, n: 2, cada: 0.2, rgb: [255, 226, 160] }); polvoEn(e.ax, e.ay, 5); fogonazo(e, 1); }); if (e.j && tl > 5.8 && Math.random() < dt * 30) ceniza(e.j, e.ax, e.ay, 1, '#9a8a6a'); },
   },
   {
     // la Corona rueda (×4): se suelta de los trozos, rueda de canto con su sombra hasta los pies del héroe, tambalea y se echa;

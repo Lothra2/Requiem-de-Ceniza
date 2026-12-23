@@ -196,8 +196,9 @@ const foto = async (p, nom, cx, cy, w = 420, hh = 300) => { const c = await p.ev
     const { b, p, errs } = await entrar('pc', 'arcanista', 12, URL, 'd.extremo = true; d.nombre = "Brasa";');
     await zona(p, 'a1_paramo'); await limpiar(p);
     await p.evaluate(async () => { const j = window.__juego(), h = j.heroe; const { MONSTRUOS } = await import('/src/datos/monstruos.ts'); const m = window.__mundo.crearMonstruo(MONSTRUOS.zombi, 10, h.x + 1, h.y, 0, 0); j.monstruos.push(m); window.__mundo.danar(j, h, { min: 1e6, max: 1e6, elem: 'fuego', deHeroe: false, fuente: m, sinFallo: true }); });
-    await p.waitForTimeout(4600); await p.screenshot({ path: `${DIR}/extremo_muerte.png` }); // (héroe vivo: la muerte lenta espera 3,4 s antes del clic)
-    await p.mouse.click(640, 360); await p.waitForTimeout(2500);
+    // (héroe vivo: la muerte lenta espera 3,4 s del reloj del juego antes del clic; con la nube cargada el juego va más lento que el reloj de la pared)
+    await p.waitForFunction(() => { const j = window.__juego(); return j && j.heroe.muerto && j.t - (j.heroe.murioEn ?? 1e9) > 3.9; }, null, { timeout: 120000, polling: 100 }).catch(() => {});
+    await p.screenshot({ path: `${DIR}/extremo_muerte.png` }); await p.mouse.click(640, 360); await p.waitForFunction(() => window.__estado() !== 'juego', null, { timeout: 30000, polling: 100 }).catch(() => {}); await p.waitForTimeout(1500);
     const e = await p.evaluate(() => ({ estado: window.__estado(), h: JSON.parse(localStorage.getItem('marca.heroes'))[0] }));
     ok('extremo_apagado', { estado: e.estado, apagado: e.h.apagado }, e.estado === 'seleccion' && !!e.h.apagado);
     await p.waitForTimeout(2500); await p.screenshot({ path: `${DIR}/extremo_vigilia.png` });

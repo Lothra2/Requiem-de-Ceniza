@@ -34,6 +34,8 @@ M.th_pelo = { rampa: ['#170b05', '#2a150a', '#40210f', '#592f16', '#733f1e', '#8
 M.th_blanco = { rampa: ['#2c2925', '#47433d', '#67625a', '#8a847a', '#aca59a', '#c9c3b8', '#ded9cf', '#f0ece4'], ruido: 0.08, escala: 1.2, brillo: 0.1, patron: pelo };
 M.th_mascara = { rampa: ['#0a0705', '#140e0a', '#21170f', '#2e2016', '#3d2b1e', '#4d3626', '#573e2b', '#6a4e38'], ruido: 0.1, escala: 1.4, brillo: 0.2 };
 M.th_trufa = { rampa: ['#040303', '#0b0908', '#151110', '#211b19', '#302824', '#443a34'], ruido: 0.15, escala: 2.5, brillo: 0.8 };
+M.th_oreja = { rampa: ['#0c0504', '#190b07', '#29130b', '#3b1c10', '#4e2716', '#63341e', '#7a4328'], ruido: 0.1, escala: 1.2, brillo: 0.12 };
+M.th_brillo = { rampa: ['#c88a40', '#f4c87c', '#fff0d0'], ruido: 0, escala: 1, emite: true };
 M.th_ojo = { rampa: ['#080402', '#160c06', '#2a1a0e', '#3a2414', '#5a3c24', '#9a8070'], ruido: 0, escala: 1, brillo: 1 };
 M.th_lengua = { rampa: ['#2e0a12', '#4e1420', '#72222e', '#93343e', '#b04a52', '#c86468', '#da8484'], ruido: 0.08, escala: 1, brillo: 0.55 };
 M.th_boca = { rampa: ['#0a0203', '#170507', '#25090c', '#350e12'], ruido: 0.1, escala: 1, brillo: 0.3 };
@@ -193,14 +195,18 @@ function poseThor(acc: AccThor, f: number): Pose {
 interface Ctx { W: Tr; fr: Tr; cu: Tr; tr: Tr; cab: Tr; mand: Tr; P: Pose; acc: AccThor; f: number; ph: number; cuelloA: V3; cuelloB: V3; cuelloR: [number, number] }
 
 /** Escala del perro (1 = 21 unidades a la cruz, la cintura de la persona). */
-const S = 1;
+let S = 1;
+/** (23 dic 2026) Thor para el B: un poco más grande y con la cara a la vista. A la escala del juego se perdían los ojos, las orejas y la máscara (se leía como un perro de barro).
+ *  Lo prende bestias_datos.mts con `globalThis.__thorB`; sin él, el Thor de siempre punto por punto. */
+const enB = () => !!(globalThis as any).__thorB;
 const B = (x: number, y: number, z: number): V3 => [x * S, y * S, z * S];
 /** La cabeza va un poco más grande que el resto: el bóxer tiene la cabeza fuerte y se tiene que leer a 1x. */
-const SH = S * 1.12;
+let SH = S * 1.12;
 const HB = (x: number, y: number, z: number): V3 => [x * SH, y * SH, z * SH];
 const PIEL = 'th_pelo', BLANCO = 'th_blanco', MASC = 'th_mascara';
 
 function boxer(nivel: number, d: Dir, acc: AccThor, f: number): Escena {
+  const vb = enB(); S = vb ? 1.17 : 1; SH = S * (vb ? 1.24 : 1.12);
   const P = poseThor(acc, f);
   const ph = f / NC[acc];
   const W = mundo(d);
@@ -217,6 +223,7 @@ function boxer(nivel: number, d: Dir, acc: AccThor, f: number): Escena {
   cs.push(bT(fr, B(5.0, 0, 4.0), B(4.2, 3.2, 2.0), pel));
   cs.push(bT(fr, B(8.7, 0, -0.9), B(2.7, 3.9 * resp, 3.6), bla));
   cs.push(bT(fr, B(5.2, 0, -3.9 * resp), B(4.3, 2.4, 1.6), bla));
+  if (vb) cs.push(bT(fr, B(10.1, 0, 0.6), B(1.6, 2.7 * resp, 3.4), bla)); // (la pechera blanca que sube a la garganta)
   cs.push(bT(cu, B(0, 0, 1.1), B(5.4, 4.4, 4.0), pel));
   cs.push(bT(cu, B(-3.4, 0, 2.0), B(4.0, 3.4, 2.9), pel));
   cs.push(bT(tr, B(-7.0, 0, 1.6), B(4.1, 4.0, 4.0), pel));
@@ -253,6 +260,10 @@ function boxer(nivel: number, d: Dir, acc: AccThor, f: number): Escena {
   hc.push(bT(cab, HB(4.75, 0, 3.55), HB(0.55, 1.5, 0.28), { mat: PIEL, tono: -0.2, k: 0.3 * SH }));
   hc.push(bT(cab, HB(4.2, 0, 3.85), HB(0.5, 1.2, 0.26), { mat: PIEL, tono: -0.18, k: 0.3 * SH }));
   hc.push(bT(cab, HB(5.2, 0, 2.8), HB(0.5, 0.35, 0.9), { mat: MASC, tono: -0.05, k: 0.3 * SH }));
+  if (vb) { // la línea blanca del entrecejo a la trufa, el antifaz alrededor de los ojos y el mentón blanco: lo que hace que un bóxer se reconozca de lejos
+    hc.push(bT(cab, HB(4.9, 0, 3.05), HB(1.05, 0.5, 1.15), { mat: BLANCO, k: 0.25 * SH })); hc.push(bT(cab, HB(6.1, 0, 2.02), HB(1.2, 0.46, 0.5), { mat: BLANCO, k: 0.25 * SH }));
+    for (const s of [1, -1]) { hc.push(bT(cab, HB(5.0, s * 1.75, 1.45), HB(0.95, 1.0, 1.1), { mat: MASC, tono: -0.12, k: 0.3 * SH })); hc.push(bT(cab, HB(7.1, s * 1.05, -0.25), HB(0.8, 0.8, 0.9), { mat: MASC, tono: -0.06, k: 0.4 * SH })); }
+  }
   ps.push(masa(hc, { mat: PIEL, suave: 1.25 * SH }));
   ps.push(una(bT(cab, HB(7.85, 0, 1.45), HB(0.7, 1.2, 0.8), { mat: 'th_trufa' }), 'th_trufa'));
   // mandíbula de abajo (prognata), dientes y lengua
@@ -270,12 +281,14 @@ function boxer(nivel: number, d: Dir, acc: AccThor, f: number): Escena {
   // ojos (se cierran al morir y al recibir el golpe)
   const ojoZ = Math.max(0.12, P.ojos);
   for (const s of [1, -1]) {
-    if (P.ojos > 0.08) ps.push(una(bT(cab, HB(5.25, s * 1.72, 1.32), HB(0.5, 0.66, 0.6 * ojoZ), { mat: 'th_ojo' }), 'th_ojo'));
+    if (vb && P.ojos > 0.08) { ps.push(una(bT(cab, HB(5.62, s * 1.72, 1.5), HB(0.6, 0.86, 0.8 * ojoZ), { mat: 'th_ojo' }), 'th_ojo')); if (ojoZ > 0.5) ps.push(esfera(...ap(cab, HB(6.2, s * 1.78, 1.86)), 0.66 * SH, { mat: 'th_brillo' })); }
+    else if (P.ojos > 0.08) ps.push(una(bT(cab, HB(5.25, s * 1.72, 1.32), HB(0.5, 0.66, 0.6 * ojoZ), { mat: 'th_ojo' }), 'th_ojo'));
     if (P.ojos < 0.95) ps.push(una(bT(cab, HB(5.12, s * 1.74, 1.32 + 0.38 * ojoZ), HB(0.56, 0.74, 0.34 + 0.2 * (1 - ojoZ)), { mat: MASC, tono: 0.05 }), MASC));
   }
   // orejas caídas: un colgajo que se dobla hacia adelante sobre la mejilla y vuela al correr
   for (const s of [1, -1]) {
     const E = cmp(cab, T(HB(1.7, s * 2.35, 3.0), Rx(s * (12 + P.oreja * 60)), Ry(-22 + P.oreja * 40)));
+    if (vb) { ps.push(masa([bT(E, HB(0.1, s * 0.45, 0.05), HB(1.15, 0.62, 0.95), { mat: 'th_oreja', tono: 0.06 }), bT(E, HB(0.6, s * 0.75, -1.5), HB(1.6, 0.46, 2.0), { mat: 'th_oreja' }), bT(E, HB(1.0, s * 0.8, -2.9), HB(1.0, 0.4, 1.1), { mat: 'th_oreja', tono: -0.05 })], { mat: 'th_oreja', suave: 0.6 * SH })); continue; }
     ps.push(masa([bT(E, HB(0.1, s * 0.2, -0.2), HB(1.0, 0.5, 0.8), { mat: PIEL, tono: -0.08 }), bT(E, HB(0.45, s * 0.35, -1.45), HB(1.35, 0.38, 1.75), { mat: PIEL, tono: -0.13 })], { mat: PIEL, suave: 0.6 * SH }));
   }
   // ---- patas: dos huesos con IK al tobillo y la mano en el piso; calcetines blancos
@@ -308,13 +321,13 @@ function boxer(nivel: number, d: Dir, acc: AccThor, f: number): Escena {
     const baja: Comp[] = del ? [
       hueso(rod, tob2, 1.2 * S, 0.92 * S, pel),
       bulto(mez(rod, tob2, 0.28), [2.3 * S, 1.4 * S, 1.45 * S], { eje: sub(tob2, rod), mat: PIEL }),
-      hueso(mez(rod, tob2, 0.6), tob2, 1.2 * S, 1.07 * S, bla),
+      hueso(mez(rod, tob2, vb ? 0.38 : 0.6), tob2, (vb ? 1.32 : 1.2) * S, 1.07 * S, bla),
       hueso(tob2, pz, 1.07 * S, 0.98 * S, bla),
       bulto(pie, [1.45 * S, 1.15 * S, 0.85 * S], { eje: fwd, mat: BLANCO }),
     ] : [
       hueso(rod, tob2, 1.85 * S, 1.05 * S, pel),
       bulto(mez(rod, tob2, 0.3), [2.7 * S, 1.65 * S, 1.65 * S], { eje: sub(tob2, rod), mat: PIEL }),
-      hueso(mez(rod, tob2, 0.86), tob2, 1.12 * S, 1.07 * S, bla),
+      hueso(mez(rod, tob2, vb ? 0.62 : 0.86), tob2, (vb ? 1.24 : 1.12) * S, 1.07 * S, bla),
       hueso(tob2, pz, 1.02 * S, 0.92 * S, bla),
       bulto(pie, [1.4 * S, 1.1 * S, 0.85 * S], { eje: fwd, mat: BLANCO }),
     ];
@@ -331,7 +344,7 @@ function boxer(nivel: number, d: Dir, acc: AccThor, f: number): Escena {
   const eq = equipo(nivel, ctx);
   ps.push(...eq.piezas);
   let resplandor: Escena['resplandor'] = eq.resplandor;
-  if (P.onda >= 0) {
+  if (P.onda >= 0 && !enB()) { // (en el B la onda del ladrido es aire y luz de verdad, render/pfx_nuevos.ts: horneada era un aro plano pegado al piso)
     const o = onda(ctx, nivel);
     ps.push(...o.piezas);
     resplandor = o.resplandor;
@@ -359,7 +372,7 @@ function anillo(c: Ctx, t: number, extra: number, n = 12): { pts: V3[]; garganta
 }
 function collar(c: Ctx, mat: string, placa: string | null, grueso = 0.62): Pieza[] {
   const ps: Pieza[] = [];
-  const an = anillo(c, 0.32, 0.2 * S);
+  const an = anillo(c, enB() ? 0.42 : 0.32, (enB() ? 0.45 : 0.2) * S); if (enB()) grueso *= 1.35;
   const cs: Comp[] = [];
   an.pts.forEach((p, i) => cs.push(hueso(p, an.pts[(i + 1) % an.pts.length], grueso * S, grueso * S, { mat })));
   ps.push(masa(cs, { mat, suave: 0.35 * S }));
@@ -390,7 +403,7 @@ function equipo(nivel: number, c: Ctx): { piezas: Pieza[]; resplandor?: Escena['
   const ps: Pieza[] = [];
   const { fr, cu, tr, cab } = c;
   const resp = 1 + c.P.jadeo * 0.045;
-  if (nivel === 0) return { piezas: collar(c, 'th_collar', null) };
+  if (nivel === 0) return { piezas: collar(c, 'th_collar', enB() ? 'cu_oro' : null) };
   if (nivel === 1) return { piezas: [...collar(c, 'th_collar', 'cu_oro'), ...panuelo(c)] };
   if (nivel === 2) {
     // peto de cuero: pechera acolchada, manta sobre el lomo, cincha detrás de los codos y remaches de bronce

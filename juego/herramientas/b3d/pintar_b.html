@@ -479,6 +479,11 @@ function mon2Mat(cu, o, reg, c, m, t, fl, piel) {
     else t += 0.05 * n1;
   } else if (o.tipo === 'sin_rostro') {
     if (piel4 && reg === 'mano') t += 0.06; // la cera de las manos un pelo más clara (se leen contra el hábito)
+  } else if (o.tipo === 'vesperio') { // (Vesperio, 23 dic) las ojeras hondas y lo que le corre de los ojos hasta la quijada; la ceniza que se le junta en el ruedo
+    if (piel4 && reg === 'cara' && c.z > 0.07) { const ox = Math.abs(ax - 0.036);
+      if (ox < 0.026 && Math.abs(c.y - 1.7) < 0.022 + 0.006 * n1) t -= 0.42;
+      if (Math.abs(ax - 0.04 - 0.004 * n1) < 0.0075 && c.y < 1.692 && c.y > 1.575 + 0.012 * n2) { m = o.tinta; t = 0.1; fl = 0; } }
+    else if (m === o.habito && c.y < 0.3 + 0.07 * n1 + 0.05 * n2) { m = o.ceniza; t = -0.25 + 0.12 * n2; }
   } else if (o.tipo === 'sacerdote') {
     if (piel4 && reg === 'cara' && c.z > 0.08 && Math.abs(ax - 0.038) < 0.009 && c.y < 1.69 && c.y > 1.6 + 0.01 * n2) { m = o.negro; t = 0; fl = 0; } // las dos lágrimas negras
   }
@@ -518,6 +523,37 @@ function mon2B(H, P, o) {
     pieza(H, 'pelvis', caja(0.11, 0.14, 0.04), o.negro, V(0.2, 0.82, 0.02), [0, 0.3, 0.1], [1, 1, 1], 0.06);
     pieza(H, 'pelvis', caja(0.022, 0.12, 0.042), o.oro, V(0.2, 0.82, 0.025), [0, 0.3, 0.1], [1, 1, 1], 0.0);
     pieza(H, 'pelvis', cil(0.004, 0.004, 0.14, 4), 'hierro', V(0.19, 0.93, 0.03), [0, 0, 0.2], [1, 1, 1], 0.0);
+  } else if (o.tipo === 'vesperio') {
+    // la capucha caída sobre los hombros: el rollo alrededor del cuello, el forro violeta que asoma y la punta que cuelga por la espalda
+    pieza(H, 'spine_03', toro(0.118, 0.046, 18), o.habito, V(0, 1.498, -0.012), [Math.PI / 2 + 0.34, 0, 0], [1.16, 1.0, 1.2], 0.16);
+    pieza(H, 'spine_03', toro(0.094, 0.018, 18), o.forro, V(0, 1.532, 0.0), [Math.PI / 2 + 0.34, 0, 0], [1.1, 0.95, 1], 0.12);
+    pieza(H, 'spine_03', esfera(0.135, 1.05, 1.35, 0.5, 14), o.habito, V(0, 1.39, zb - 0.012), [0.2, 0, 0], [1, 1, 1], 0.1);
+    pieza(H, 'spine_03', cono(0.075, 0.24, 9), o.habito, V(0, 1.18, zb - 0.045), [Math.PI - 0.08, 0, 0], [1, 1, 0.55], 0.02);
+    // el pelo revuelto: mechones sobre la frente y las sienes
+    for (const [x, y, z, rx, rz, L, tn] of [[-0.055, 1.775, 0.095, 2.5, 0.5, 0.1, 0.1], [-0.018, 1.785, 0.108, 2.62, 0.22, 0.12, 0.2], [0.024, 1.782, 0.106, 2.6, -0.2, 0.105, 0.06], [0.062, 1.768, 0.088, 2.5, -0.5, 0.11, 0.16], [0.1, 1.72, 0.045, 2.9, -0.35, 0.13, 0.05], [-0.1, 1.72, 0.045, 2.9, 0.35, 0.14, 0.12], [0.07, 1.81, -0.02, 0.5, -0.9, 0.09, 0.22], [-0.06, 1.82, 0.0, 0.2, 0.8, 0.08, 0.26], [0.0, 1.83, -0.06, -0.7, 0.1, 0.1, 0.18]])
+      pieza(H, 'Head', cono(0.026, L, 5), o.pelo, V(x, y, z), [rx, 0, rz], [1, 1, 0.7], tn);
+    // los ojos que ya no son suyos y la boca abierta que alumbra al cantar
+    for (const l of [1, -1]) { pieza(H, 'Head', esfera(0.021, 1.2, 0.85, 0.5, 8), 'negro', V(l * 0.037, 1.702, 0.107), [0, 0, 0], [1, 1, 1], -0.2); pieza(H, 'Head', esfera(0.0125, 1.1, 0.8, 0.8, 7), o.ojo, V(l * 0.037, 1.701, 0.117), [0, 0, 0], [1, 1, 1], 0.35, 2); }
+    pieza(H, 'Head', esfera(0.024, 0.8, 1.25, 0.5, 8), 'negro', V(0, 1.612, 0.112), [0.1, 0, 0], [1, 1, 1], -0.3);
+    pieza(H, 'Head', esfera(0.012, 0.8, 1.2, 0.6, 7), o.ojo, V(0, 1.61, 0.12), [0.1, 0, 0], [1, 1, 1], 0.1, 2);
+    // las mangas del coro: anchas en la boca, con el forro violeta adentro
+    for (const L of ['l', 'r']) { const e = P('lowerarm_' + L), h = P('hand_' + L), d = h.clone().sub(e).normalize();
+      piezaEje(H, 'lowerarm_' + L, cil(0.062, 0.108, 0.27, 14), o.habito, e.clone().lerp(h, 0.55), d, null, 0.05);
+      piezaEje(H, 'lowerarm_' + L, cil(0.108, 0.114, 0.022, 14), o.habito, e.clone().lerp(h, 1.02), d, null, 0.3);
+      piezaEje(H, 'lowerarm_' + L, cil(0.094, 0.094, 0.012, 14), o.forro, e.clone().lerp(h, 1.075), d, null, -0.1); }
+    // la estola roja del coro: dos tiras que bajan del cuello por delante, con su cruz de Santa Oria al revés y el fleco roto
+    for (const l of [1, -1]) { const x = l * 0.07;
+      pieza(H, 'spine_03', caja(0.05, 0.3, 0.012), o.cinta, V(l * 0.082, 1.35, zf + 0.022), [-0.1, l * 0.12, l * 0.1], [1, 1, 1], 0.06);
+      pieza(H, 'spine_01', caja(0.05, 0.24, 0.012), o.cinta, V(x, 1.1, zf + 0.026), [0.02, l * 0.1, 0], [1, 1, 1], 0.0);
+      pieza(H, 'pelvis', caja(0.052, l > 0 ? 0.4 : 0.3, 0.012), o.cinta, V(x * 1.06, l > 0 ? 0.78 : 0.83, zf + 0.05), [0.09, l * 0.1, l * -0.03], [1, 1, 1], -0.04);
+      pieza(H, 'pelvis', caja(0.034, 0.012, 0.014), o.pagina, V(x * 1.06, 0.7, zf + 0.058), [0.09, l * 0.1, 0], [1, 1, 1], -0.1);
+      pieza(H, 'pelvis', caja(0.012, 0.07, 0.014), o.pagina, V(x * 1.06, 0.715, zf + 0.057), [0.09, l * 0.1, 0], [1, 1, 1], -0.1);
+      for (let k = 0; k < 3; k++) pieza(H, 'pelvis', caja(0.011, 0.05 + rr() * 0.05, 0.01), o.cinta, V(x * 1.06 - 0.018 + k * 0.018, l > 0 ? 0.555 : 0.655, zf + 0.068), [0.1, 0, (rr() - 0.5) * 0.5], [1, 1, 1], -0.12); }
+    // las hojas de la partitura, colgadas de la cuerda al costado derecho: cuatro, cada una por su lado, con sus renglones
+    for (const [x, y, z, rx, ry, rz, tn] of [[-0.2, 0.83, 0.075, 0.12, -0.75, 0.14, 0.0], [-0.225, 0.8, 0.02, 0.05, -1.25, -0.1, -0.14], [-0.165, 0.79, 0.12, 0.2, -0.4, -0.16, 0.1], [-0.235, 0.84, -0.04, 0, -1.6, 0.2, -0.06]]) {
+      const n = V(0, 0, 1).applyEuler(new THREE.Euler(rx, ry, rz)), ab = V(0, 1, 0).applyEuler(new THREE.Euler(rx, ry, rz));
+      pieza(H, 'pelvis', caja(0.12, 0.17, 0.006), o.pagina, V(x, y, z), [rx, ry, rz], [1, 1, 1], tn);
+      for (let k = 0; k < 3; k++) pieza(H, 'pelvis', caja(0.088, 0.013, 0.004), o.tinta, V(x, y, z).addScaledVector(n, 0.004).addScaledVector(ab, 0.048 - k * 0.046), [rx, ry, rz], [1, 1, 1], 0.2); }
   } else if (o.tipo === 'necrofago') {
     // el espinazo que se le sale por la espalda: una sierra de vértebras con púas, más altas en los hombros
     for (let k = 0; k < 9; k++) { const y = 1.47 - k * 0.062, h = 0.13 - Math.abs(k - 2) * 0.012, hb = y > 1.3 ? 'spine_03' : y > 1.13 ? 'spine_02' : 'spine_01';
@@ -2366,7 +2402,7 @@ function armar(H, P) {
     else if (iz.tipo === 'orbe') pieza(H, 'hand_l', esfera(0.055), iz.mat || 'magia', pf.c.clone().add(V(0, 0.06, 0)), [0, 0, 0], [1, 1, 1], 0, 2);
     else if (iz.tipo === 'antorcha' && iz.parada) { // (la vida antes de la pelea) la de la ronda: más larga, con su trapo de brea, y parada en el mundo venga como venga el brazo (`pararAntorcha`)
       const g = new THREE.Group(); g.position.copy(pf.c); H.raiz.add(g); g.updateMatrixWorld(true); H.hueso.hand_l.attach(g); H.antorcha = g;
-      for (const [geo, mat, y, t, fl] of [[cil(0.017, 0.026, 0.62, 7), 'madera', 0.16, 0, 0], [cil(0.045, 0.034, 0.12, 8), 'cu_cuero', 0.46, -0.3, 0], [toro(0.043, 0.008, 9), 'hierro', 0.42, 0, 0], [cono(0.062, 0.2, 7), 'fuego', 0.6, 0, 2]]) { const m = new THREE.Mesh(conColor(geo, cod(mat, t, fl)), MAT_ID); m.position.set(0, y, 0); if (mat === 'hierro') m.rotation.x = Math.PI / 2; g.add(m); } }
+      for (const [geo, mat, y, t, fl] of iz.vela ? /* (Vesperio) la palmatoria del coro: el vástago, el plato, el cirio con la cera corrida y la llama que no es de fuego */ [[cil(0.012, 0.016, 0.3, 7), 'hierro', 0.02, 0.1, 0], [esfera(0.024, 1, 0.8, 1, 8), 'hierro', 0.06, 0.2, 0], [cil(0.03, 0.062, 0.03, 10), 'hierro', 0.18, 0.15, 0], [cil(0.034, 0.03, 0.2, 9), 'hueso', 0.29, 0.12, 0], [esfera(0.04, 1, 0.5, 1, 9), 'hueso', 0.205, 0.0, 0], [cono(0.036, 0.15, 7), 'magia', 0.47, 0.1, 2], [esfera(0.03, 1, 1.1, 1, 8), 'magia', 0.415, 0.3, 2]] : [[cil(0.017, 0.026, 0.62, 7), 'madera', 0.16, 0, 0], [cil(0.045, 0.034, 0.12, 8), 'cu_cuero', 0.46, -0.3, 0], [toro(0.043, 0.008, 9), 'hierro', 0.42, 0, 0], [cono(0.062, 0.2, 7), 'fuego', 0.6, 0, 2]]) { const m = new THREE.Mesh(conColor(geo, cod(mat, t, fl)), MAT_ID); m.position.set(0, y, 0); if (mat === 'hierro') m.rotation.x = Math.PI / 2; g.add(m); } }
     else if (iz.tipo === 'antorcha') { piezaEje(H, 'hand_l', cil(0.018, 0.022, 0.4, 6), 'madera', pf.c.clone().addScaledVector(pf.pulgar, 0.1), pf.pulgar); piezaEje(H, 'hand_l', cono(0.05, 0.14, 6), 'fuego', pf.c.clone().addScaledVector(pf.pulgar, 0.33), pf.pulgar, null, 0, 2); }
   }
 }
@@ -2918,6 +2954,12 @@ function hojaG(p, dir, n, ancho, largo, grueso = 0.012, punta = 0.15) {
 }
 /** Un prisma de cristal (o de hielo): base en p hacia dir. */
 function prismaG(p, dir, r, largo, seg = 5) { const g = new THREE.CylinderGeometry(0, r, largo, seg); g.translate(0, largo / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y_, dir.clone().normalize())); g.translate(p.x, p.y, p.z); return g; }
+/** Un pedazo de piedra partida: un poliedro de caras planas con los vértices corridos, chato y girado (nunca una bola: de lejos se leía un huevo). */
+function pedazoG(p, r, sem, chato = 0.5) {
+  const g = new THREE.IcosahedronGeometry(r, 0), q = g.attributes.position, h = (n) => { const v = Math.sin(n * 91.7 + sem * 37.3) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = 0.68 + 0.62 * h(Math.round(x * 900) + Math.round(y * 900) * 3.1 + Math.round(z * 900) * 7.7); q.setXYZ(i, x * k * (1.25 + 0.5 * h(1)), y * k * chato, z * k * (0.8 + 0.3 * h(2))); }
+  g.rotateX((h(3) - 0.5) * 0.7); g.rotateY(h(4) * 6.28); g.rotateZ((h(5) - 0.5) * 0.7); g.translate(p.x, p.y, p.z); g.computeVertexNormals(); return g;
+}
 function esferaG(p, r, sx = 1, sy = 1, sz = 1, seg = 8) { const g = esfera(r, sx, sy, sz, seg); g.translate(p.x, p.y, p.z); return g; }
 function trisG(pts) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap((v) => [v.x, v.y, v.z]), 3)); g.computeVertexNormals(); return g; }
 /** Una cadena de eslabones entre puntos (aros alternados). */
@@ -3469,13 +3511,17 @@ FORMAS.aun_saar = (H, P, r) => {
   // los halos partidos y las seis manos de oro (por cuadro)
   const g = grupoEn(H, 'spine_03'), gp = grupoEn(H, 'pelvis'), gr = grupoEn(H, 'root');
   // al morir: el mármol se parte (pedazos que saltan del torso) y al dar contra el piso levanta polvo de mármol y esquirlas de oro
+  // (en su propio grupo, suelto del hueso: el cuerpo entero se vuelca con la raíz y los pedazos daban la vuelta con él, parados en el aire)
+  const gm = new THREE.Group(); H.raiz.add(gm);
   H.anim.push((e) => { const L = []; if (e.acc === 'morir') { const su = e.suelo ?? 0, rs2 = rnd(91);
       for (let i = 0; i < 14; i++) { const a = rs2() * TAU, t0 = 0.18 + rs2() * 0.25, t = e.u - t0; if (t < 0) continue; const v = 0.6 + rs2() * 1.2, vy = 1 + rs2() * 1.6, T = t * 1.8;
         const x = Math.sin(a) * (0.25 + v * T), z = Math.cos(a) * (0.2 + v * T), y = Math.max(su + 0.025, su + 1.2 - 0.6 * (i % 3) + vy * T - 4.2 * T * T);
-        L.push([esferaG(V(x, y, z), 0.04 + rs2() * 0.05, 1.3, 0.8, 1, 4), i % 4 ? 'j2_marmol' : 'j2_oro', 0.05 - (i % 3) * 0.05, i % 4 ? 0 : 1]); }
-      const kp = e.u > 0.55 ? (e.u - 0.55) / 0.45 : 0; if (kp > 0) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.3, d = 0.4 + 1.1 * Math.sqrt(kp) * (0.7 + 0.3 * Math.sin(i * 3.1));
-        L.push([esferaG(V(Math.sin(a) * d, su + 0.06 + 0.25 * kp * (i % 2), Math.cos(a) * d * 0.8), (0.1 + 0.18 * kp) * (1 - 0.6 * kp), 1, 0.55, 1, 7), i % 3 ? 'm67_polvo_marmol' : 'j2_ceniza', -0.1 * kp, 0]); } }
-    rellenar(gr, L); });
+        L.push([pedazoG(V(x, y, z), 0.045 + rs2() * 0.055, i, 0.7), i % 4 ? 'j2_marmol' : 'j2_oro', 0.05 - (i % 3) * 0.05, i % 4 ? 0 : 1]); }
+      // al dar contra el piso saltan losas del pecho: salen rasantes, frenan y quedan regadas (el polvo lo pone el juego)
+      const pe = H.raiz.worldToLocal(H.hueso.spine_03.getWorldPosition(V())), pv = H.raiz.worldToLocal(H.hueso.pelvis.getWorldPosition(V())), mx = (pe.x + pv.x) / 2, mz = (pe.z + pv.z) / 2;
+      const kp = e.u > 0.55 ? (e.u - 0.55) / 0.45 : 0; if (kp > 0) for (let i = 0; i < 18; i++) { const h1 = Math.abs(Math.sin(i * 12.9)), h2 = Math.abs(Math.sin(i * 4.7 + 1)), a = i / 18 * TAU + 0.5 * h1, d = 0.45 + (0.5 + 1.0 * h2) * (1 - (1 - Math.min(1, kp * 1.5)) ** 2), r = 0.05 + 0.085 * h1 * h1, sal = Math.max(0, Math.sin(Math.min(1, kp * 1.5) * Math.PI)) * 0.3 * h2;
+        L.push([pedazoG(V(mx + Math.sin(a) * d * 1.15, su + r * 0.3 + sal, mz + Math.cos(a) * d), r, i + 40, 0.42), i % 5 ? 'j2_marmol' : 'j2_oro', 0.02 - 0.12 * h2, i % 5 ? 0 : 1]); } }
+    rellenar(gm, L); });
   H.anim.push((e) => { const L = [], hc = V(0, 1.86, -0.3);
     for (let i = 0; i < 3; i++) { const R = 0.36 + i * 0.16, giro = e.u * TAU * (i % 2 ? -0.25 : 0.2) + i; const rompe = e.acc === 'morir' ? suave01((e.u - 0.15) / 0.5) : 0;
       for (let k = 0; k < 5; k++) { const a0 = giro + k * TAU / 5, arco = TAU / 5 * (0.55 + 0.1 * ((k + i) % 3)); const tg = new THREE.TorusGeometry(R + rompe * 0.3 * (k % 2 ? 1 : -1), 0.018, 4, 10, arco); tg.rotateZ(a0); tg.translate(hc.x + rompe * Math.cos(a0) * 0.3, hc.y - rompe * (0.5 + k * 0.15), hc.z - rompe * 0.2); L.push([tg, 'j2_luz_oro', 0.05 - 0.1 * i, 2]); } }

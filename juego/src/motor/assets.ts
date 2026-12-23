@@ -41,7 +41,9 @@ async function capaExtra() {
   try { const r = await fetch(`./mov/extra/manifiesto.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) c = await r.json(); } catch { /* sin capa */ }
   if (!c) return;
   const M = man as any;
-  for (const k of ['atlas', 'rel']) for (const [n, v] of Object.entries(c[k] ?? {})) { (M[k] ??= {})[n] = ['@extra/' + (v as any)[0], ...(v as any).slice(1)]; }
+  // (23 dic: `piel` son los atlas de objetos que solo cambiaron la textura (hornear/textura): con `__pielVieja` quedan los publicados, lisos)
+  const lisos = new Set<string>((window as any).__pielVieja ? c.piel ?? [] : []);
+  for (const k of ['atlas', 'rel']) for (const [n, v] of Object.entries(c[k] ?? {})) { if (k === 'atlas' && lisos.has(n)) continue; (M[k] ??= {})[n] = ['@extra/' + (v as any)[0], ...(v as any).slice(1)]; }
   for (const [k, v] of Object.entries(c)) if (k !== 'atlas' && k !== 'rel' && v && typeof v === 'object' && !Array.isArray(v)) Object.assign((M[k] ??= {}), v);
 }
 /** La dirección de un archivo de atlas: los de la capa de la prueba de movimiento empiezan con '@' y viven en ./mov/. */
@@ -58,7 +60,9 @@ async function capaDeModo() {
   try { const r = await fetch(`./mov/${modo}/manifiesto.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) c = await r.json(); } catch { /* sin capa */ }
   if (!c) return;
   const M = man as any;
-  for (const k of ['atlas', 'rel']) for (const [n, v] of Object.entries(c[k] ?? {})) { (M[k] ??= {})[n] = ['@' + modo + '/' + (v as any)[0], ...(v as any).slice(1)]; }
+  // (23 dic: `piel` son los atlas de objetos que solo cambiaron la textura (hornear/textura): con `__pielVieja` quedan los publicados, lisos)
+  const lisos = new Set<string>((window as any).__pielVieja ? c.piel ?? [] : []);
+  for (const k of ['atlas', 'rel']) for (const [n, v] of Object.entries(c[k] ?? {})) { if (k === 'atlas' && lisos.has(n)) continue; (M[k] ??= {})[n] = ['@' + modo + '/' + (v as any)[0], ...(v as any).slice(1)]; }
   for (const k of ['h', 'm']) {
     const capa = c[k] ?? {}, base = M[k] ?? {};
     const acciones = new Set(Object.keys(capa).map((q) => q.split('/').slice(0, 2).join('/')));
@@ -239,7 +243,7 @@ export const hayFinosHorneados = (clase: string) => lista('h', `${clase}/caminar
 export const cuadrosHeroe = (clase: string, acc: string, dir: string) => lista('h', `${clase}/${acc}/${dir}`);
 /** (hornear2, 5 dic 2026) Los humanoides del B que ahora corren con su carrera propia (32 cuadros por ciclo). `__correrCaminando` vuelve a
  *  lo de antes: corren con su andar (sin cuadros de correr, el juego toma los de caminar). */
-const CORRER_B_NUEVO = new Set('ogro,trol_pantano,gigante_helado,carcelero,hombre_cienaga,jefe_ozmaren,jefe_verdugo,jefe_rey_escarcha,demonio_alado,bandido,saqueador,desollado,satiro,guardia_corrupto,escarchado,ballestero_oscuro,chacal,caballero_abismo,caballero_muerto,jefe_rey_sin_sombra,esqueleto,esqueleto_arquero,marinero_percebe,monja_hueca,sin_rostro,cultista,sacerdote_caido,hechicera_sangre,lich,brujo_diablillo,bruja,penitente,espectro,aparecida,segador,caballero_espectral,jefe_abadesa'.split(','));
+const CORRER_B_NUEVO = new Set('ogro,trol_pantano,gigante_helado,carcelero,hombre_cienaga,jefe_ozmaren,jefe_verdugo,jefe_rey_escarcha,demonio_alado,bandido,saqueador,desollado,satiro,guardia_corrupto,escarchado,ballestero_oscuro,chacal,caballero_abismo,caballero_muerto,jefe_rey_sin_sombra,esqueleto,esqueleto_arquero,marinero_percebe,monja_hueca,sin_rostro,cultista,sacerdote_caido,vesperio,hechicera_sangre,lich,brujo_diablillo,bruja,penitente,espectro,aparecida,segador,caballero_espectral,jefe_abadesa'.split(','));
 export const cuadrosMonstruo = (id: string, acc: string, dir: string) => (acc === 'correr' && (globalThis as any).__correrCaminando && CORRER_B_NUEVO.has(id) && id !== 'chacal' ? [] : lista('m', `${id}/${acc}/${dir}`));
 export const cuadrosPiso = (id: string, v: number) => lista('p', `${id}|${v}`);
 /** Pisos cuya textura se repite cada dos baldosas (ver pisos.ts de la Forja): la variante sale de la posición de la baldosa. */

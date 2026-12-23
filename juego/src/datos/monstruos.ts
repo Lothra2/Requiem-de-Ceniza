@@ -1,5 +1,6 @@
 // Monstruos: estadísticas a nivel 1 (se escalan con el nivel de la zona), comportamiento y cómo pegan.
 import type { Elemento } from '../juego/tipos_objetos';
+import { spriteVesperio, vesperioPropio } from './vesperio';
 
 export type IA = 'normal' | 'enjambre' | 'distancia' | 'mago' | 'invocador' | 'cobarde' | 'bruto' | 'jefe';
 export interface DefMonstruo {
@@ -100,6 +101,8 @@ export const MONSTRUOS: Record<string, DefMonstruo> = Object.fromEntries([
   M({ id: 'hechicera_sangre', sprite: 'hechicera_sangre', nombre: ['Hechicera de sangre', 'Blood witch'], vida: 44, dano: [8, 16], elem: 'sangre', def: 16, vel: 2.6, ia: 'mago', rango: 7, proyectil: 'fuego', xp: 48, sonido: 'carne' }),
   M({ id: 'caballero_espectral', sprite: 'caballero_espectral', nombre: ['Caballero espectral', 'Spectral knight'], vida: 90, dano: [12, 24], elem: 'frio', def: 50, vel: 2.6, ia: 'normal', xp: 70, sonido: 'metal', res: { fisico: 40, frio: 50 } }),
 ].map((m) => [m.id, m]));
+// Vesperio con su cuerpo propio en el modo B, a su talla y sin tinte (datos/vesperio.ts)
+Object.defineProperties(MONSTRUOS.heraldo, { sprite: { get: spriteVesperio, enumerable: true }, escala: { get: () => (vesperioPropio() ? 1 : 1.3), enumerable: true }, tinte: { get: () => (vesperioPropio() ? undefined : '#d8c8ff'), enumerable: true } });
 
 /** Monstruos de cada zona (por id de zona). Los primeros son los más comunes. */
 export const POBLACION: Record<string, string[]> = {

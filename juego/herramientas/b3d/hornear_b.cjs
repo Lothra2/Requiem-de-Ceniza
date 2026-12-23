@@ -258,6 +258,11 @@ const MOV_ENEMIGO = {
   gigante_helado: { caminar: mez([WC, 0.55], [WL, 0.45]), porte: { '*': { pecho: 10, abre: 12, agacha: 6, hombros: -6 } } },
   guardia_corrupto: { quieto: 'Idle_Loop', caminar: WF, porte: { '*': { pecho: -3, abre: 5, cabeza: -4 } } },
   sacerdote_caido: { quieto: 'Idle_Talking_Loop', caminar: WF, porte: { '*': { pecho: -4, cabeza: -8 } } },
+  // (Vesperio, 23 dic) camina derecho con la vela delante del pecho, como en la procesión; al cantar abre los dos brazos y echa la cabeza al cielo
+  vesperio: { quieto: 'Idle_Loop', caminar: WF, lanzar: { claves: [[0, 'R', 0], [4, 'Spell_Simple_Enter', 0.5], [7, 'Spell_Simple_Shoot', 0.3], [11, 'R', 0]] }, porte: { '*': { pecho: -3, cabeza: -5 } }, muertes: ['desploma'],
+    estFn: (() => { const s = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, vela = (k = 1, a = 0) => ({ upperarm_l: [0.62, -0.7 + 0.02 * a, 0.5 * k], lowerarm_l: [-0.12, 0.46 + 0.03 * a, 0.95 * k] }), cielo = (k) => ({ upperarm_r: [-0.78, 0.34 * k - 0.6 * (1 - k), 0.42], lowerarm_r: [-0.42, 0.88 * k - 0.5 * (1 - k), 0.36], upperarm_l: [0.62 + 0.16 * k, -0.7 + 0.86 * k, 0.5 - 0.08 * k], lowerarm_l: [-0.12 + 0.5 * k, 0.46 + 0.4 * k, 0.95 - 0.6 * k] });
+      return { quieto: (u) => { const o = Math.sin(u * Math.PI * 2); return { pecho: 1.2 * o, cabeza: 2 * Math.sin(u * Math.PI * 2 - 0.6), ladeo: 1.2 * Math.sin(u * Math.PI * 2 + 0.8), apunta: vela(1, o) }; }, caminar: (u) => ({ apunta: vela(1, Math.sin(u * Math.PI * 4)) }), herido: () => ({ apunta: vela(0.8) }),
+        lanzar: (u) => { const k = s(u / 0.42) * (1 - s((u - 0.8) / 0.2)); return { pecho: -13 * k, cabeza: -22 * k, apunta: cielo(k) }; } }; })() },
   segador: { quieto: 'Spell_Simple_Idle_Loop', porte: { '*': { pecho: 16, cabeza: 14, hombros: 8 } } },
   trol_pantano: { caminar: mez([WC, 0.55], [WL, 0.45]), porte: { '*': { pecho: 18, abre: 13, agacha: 8, adelante: 14, cabeza: -10 } } },
   hechicera_sangre: { quieto: 'Idle_Lantern_Loop', caminar: WF, porte: { '*': { pecho: -4, cabeza: -4, ladeoCab: -6 } } },
@@ -352,7 +357,7 @@ if (process.env.OZ_MANOS_B10 !== '1') {
  *  lee: anticipación arriba, el tajo y la vuelta. Antes cada familia tenía un clip de combo (Sword_Regular_C, _B con su
  *  recuperación, Sword_Heavy_Combo) que en 8 cuadros se veía como un salto, un giro o el cuerpo tendido en el piso.
  *  `HUM_VIEJO=1` los deja como estaban. */
-const PULIDO = new Set(process.env.HUM_VIEJO === '1' ? [] : ['esqueleto', 'esqueleto_arquero', 'zombi', 'necrofago', 'diablillo', 'brujo_diablillo', 'satiro', 'momia', 'caballero_muerto', 'espectro', 'cultista', 'bruja', 'desollado', 'sin_rostro', 'penitente', 'aparecida', 'bandido', 'ballestero_oscuro', 'gigante_helado', 'guardia_corrupto', 'sacerdote_caido', 'segador', 'trol_pantano', 'hechicera_sangre', 'caballero_espectral', 'carcelero', 'lich', 'verdugo', 'ogro', 'caballero_abismo', 'monja_hueca', 'ahogado', 'saqueador', 'chacal', 'rey_sin_sombra', 'cazacabezas', 'hombre_cienaga', 'madre_cienaga', 'escarchado', 'rey_escarcha']);
+const PULIDO = new Set(process.env.HUM_VIEJO === '1' ? [] : ['esqueleto', 'esqueleto_arquero', 'zombi', 'necrofago', 'diablillo', 'brujo_diablillo', 'satiro', 'momia', 'caballero_muerto', 'espectro', 'cultista', 'bruja', 'desollado', 'sin_rostro', 'penitente', 'aparecida', 'bandido', 'ballestero_oscuro', 'gigante_helado', 'guardia_corrupto', 'sacerdote_caido', 'vesperio', 'segador', 'trol_pantano', 'hechicera_sangre', 'caballero_espectral', 'carcelero', 'lich', 'verdugo', 'ogro', 'caballero_abismo', 'monja_hueca', 'ahogado', 'saqueador', 'chacal', 'rey_sin_sombra', 'cazacabezas', 'hombre_cienaga', 'madre_cienaga', 'escarchado', 'rey_escarcha']);
 /** El golpe de un humanoide pulido según lo que lleva en la mano (si su entrada no trae `atacar`). */
 function ataquePulido(e) {
   const a = tipoArma(e.def.equipo || {}), cu = e.def.cuerpo || {};
@@ -488,7 +493,7 @@ const CORRER_TODOS = process.env.CORRER_TODOS === '1';
 const VEL_CORRER = { necrofago: 3.4, diablillo: 3.8, cazacabezas: 3.2, sediento: 4.6, guardian_halo: 2.6, ahogado_campanero: 2.0, sacerdote_marea: 2.2, suplicante_animado: 2.0, chacal: 2.6,
   ogro: 1.9, trol_pantano: 2.2, gigante_helado: 2.0, carcelero: 2.2, hombre_cienaga: 1.8, demonio_alado: 3.2, bandido: 3.2, saqueador: 3.2, desollado: 3.2, satiro: 2.9, guardia_corrupto: 2.6,
   escarchado: 2.6, ballestero_oscuro: 2.8, caballero_abismo: 2.4, caballero_muerto: 2.0, esqueleto: 2.4, esqueleto_arquero: 2.4, marinero_percebe: 2.4, monja_hueca: 2.6, sin_rostro: 2.6,
-  cultista: 2.6, sacerdote_caido: 2.6, hechicera_sangre: 2.6, lich: 2.4, brujo_diablillo: 2.8, bruja: 2.4, penitente: 2.2, jefe_verdugo: 2.1 };
+  cultista: 2.6, sacerdote_caido: 2.6, vesperio: 2.6, hechicera_sangre: 2.6, lich: 2.4, brujo_diablillo: 2.8, bruja: 2.4, penitente: 2.2, jefe_verdugo: 2.1 };
 const VEL_JEFE = { jefe_ozmaren: 2.6, jefe_rey_escarcha: 2.4, jefe_rey_sin_sombra: 2.4 }; // (los jefes de acto corren al enfurecerse: x1,15 y x1,32)
 const velCorrer = (id) => (VEL_JEFE[id] ? VEL_JEFE[id] * 1.15 : VEL_CORRER[id] >= 2.6 ? VEL_CORRER[id] : (VEL_CORRER[id] ?? 2.6) * 1.5); // (los de menos de 2,6 corren de campeón rápido)
 /** Lo que avanza un ciclo con los pies clavados: la misma cuenta que `armar` de render/pies_clavados.ts. */
@@ -506,7 +511,7 @@ const CORRER_ENEMIGO = (() => { const J = 'Jog_Fwd_Loop', SP = 'Sprint_Loop', WC
   for (const id of ['guardia_corrupto', 'escarchado', 'ballestero_oscuro', 'chacal']) o[id] = soldado;
   for (const id of ['caballero_abismo', 'caballero_muerto', 'jefe_rey_sin_sombra']) o[id] = blindado;
   o.esqueleto = [m([J, 0.75], [ZW, 0.25]), { pecho: 5 }]; o.esqueleto_arquero = [m([J, 0.8], [ZW, 0.2]), { pecho: 5 }]; o.marinero_percebe = [m([J, 0.75], [ZW, 0.25]), { pecho: 6 }];
-  for (const id of ['monja_hueca', 'sin_rostro', 'cultista', 'sacerdote_caido', 'hechicera_sangre', 'lich', 'brujo_diablillo', 'suplicante_animado']) o[id] = tunica; // (el suplicante corría con su andar formal)
+  for (const id of ['monja_hueca', 'sin_rostro', 'cultista', 'sacerdote_caido', 'vesperio', 'hechicera_sangre', 'lich', 'brujo_diablillo', 'suplicante_animado']) o[id] = tunica; // (el suplicante corría con su andar formal)
   o.bruja = [m([J, 0.55], [ZW, 0.45]), { pecho: 8 }]; o.penitente = [m([J, 0.6], [ZW, 0.4]), { pecho: 7 }];
   for (const id of ['espectro', 'aparecida', 'segador', 'caballero_espectral', 'jefe_abadesa']) o[id] = ['anda', { pecho: 14 }];
   return o; })();

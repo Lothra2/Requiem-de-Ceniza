@@ -46,6 +46,8 @@ const RAMPAS: Record<ElFx, [string, string, string, number]> = {
   agua: [F_FUEGO, '1a3448 2c5068 447088 6492a8 8cb6c8 b8d8e4 e8f8fc', '1a3448 2c5068 447088 6492a8 8cb6c8', 130],
   hoja: [F_FUEGO, '10160a 1c2610 2e3c18 465a22 648030 8cac48 bcdc7a', '161c0c 262e12 3a441a 525e26 6c7a38', 120],
 };
+/** Los nueve tonos del fuego de un elemento, de lo hondo al alma, ya en el orden de un lienzo (ABGR); el más hondo va a medias. */
+const TONOS = new Map<string, Uint32Array>(); export function tonosFx(el: ElFx): Uint32Array { let t = TONOS.get(el); if (!t) { t = new Uint32Array(R((RAMPAS[el] ?? RAMPAS.fuego)[0]).map(([r, g, b], i) => (((i === 0 ? 150 : i === 1 ? 225 : 255) << 24) | (b << 16) | (g << 8) | r) >>> 0)); TONOS.set(el, t); } return t; }
 /** La paleta del fuego de Doom (fuego_doom.ts) que le toca a cada nombre viejo. */
 export const elDePaleta = (p: string | undefined): ElFx => ({ infierno: 'fuego', clasica: 'fuego', vela: 'vela', animas: 'animas', corona_fria: 'frio', veneno: 'veneno', sombra: 'sombra', sagrado: 'luz', gas: 'gas', sangre: 'sangre' } as Record<string, ElFx>)[p ?? 'infierno'] ?? 'fuego';
 /** Color de la luz que echa cada uno (r, g, b). */

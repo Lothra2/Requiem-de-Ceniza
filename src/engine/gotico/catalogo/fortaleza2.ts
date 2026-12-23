@@ -1,5 +1,6 @@
 import { conVarianteY, registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
+import { tronoHierro } from './tronos';
 import { masa, hueso, bulto, ruido, type Comp } from '../render';
 import {
   TAU, PI, deg, add, nor, mez, jit, elegir, onda, suelo, rotM, transformar, cuerpo, CUERPOS, EQUIPOS, envolver, rematerial,
@@ -412,20 +413,8 @@ registrar(
   // ------------------------------------------------------------------ trono
   {
     id: 'for2_trono', nombre: ['Trono del rey', 'King throne'], tema: 'fortaleza', variantes: ['trono', 'dosel', 'roto'], huella: [3, 3], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [];
-      ps.push(a.caja(0, 0, 0, 46, 46, 4, { mat: PO }), a.caja(-4, -4, 4, 36, 36, 4, { mat: PO, tono: 0.05 }));
-      ps.push(...losa(a, 10, 22, 8, 8.4, 'tela_roja', 6, { x: 12, y: 12 }).map((p) => p));
-      const loc: Pieza[] = [];
-      loc.push(a.caja(0, 0, 8, 18, 18, 10, { mat: M }), a.caja(0, 0, 18, 18, 18, 2.4, { mat: 'tela_roja' }), a.caja(-8, 0, 8, 4, 22, 54, { mat: M }));
-      for (const s of [-1, 1]) loc.push(a.caja(2, s * 9.5, 18, 16, 3, 9, { mat: M }), a.esfera(10, s * 9.5, 28, 2, { mat: 'cu_oro' }));
-      loc.push(a.poliedro([[-8, -11, 62], [-8, 11, 62], [-8, 0, 72], [-6, -11, 62], [-6, 11, 62], [-6, 0, 72]], { mat: M }), a.esfera(-6.5, 0, 74, 2.4, { mat: 'cu_oro' }));
-      loc.push(a.caja(-5.8, 0, 24, 0.6, 16, 32, { mat: 'tela_azul' }));
-      if (v === 'dosel') { for (const s of [-1, 1]) loc.push(a.palo([-14, s * 16, 8], [-14, s * 16, 92], 1.4, { mat: 'cu_oro' }), a.palo([14, s * 16, 8], [14, s * 16, 92], 1.4, { mat: 'cu_oro' })); loc.push(a.caja(0, 0, 90, 32, 36, 3, { mat: 'tela_azul' })); for (const s of [-1, 1]) loc.push(a.caja(0, s * 18, 76, 30, 0.6, 16, { mat: 'tela_azul', tono: -0.1 })); }
-      if (v === 'roto') { ps.push(...transformar(loc, rotM(45, 0, 14), [0, 0, 0]).filter(() => a.r() < 0.8)); escombros(a, ps, [14, 14, 4], 12, 10, M); ps.push(a.caja(16, 18, 4, 10, 12, 0.5, { mat: 'tela_azul', giro: 30 })); }
-      else ps.push(...transformar(loc, rotM(45), [0, 0, 0]));
-      ps.push(suelo(a));
-      return ps;
+    // (23 dic 2026: era una silla de cajas con un toldo azul plano; ver tronos.ts)
+    armar: (v, _f, a) => { const e = tronoHierro(a, v); return { ...e, piezas: [...e.piezas, suelo(a)] };
     },
   },
   // ------------------------------------------------------------------ columnas

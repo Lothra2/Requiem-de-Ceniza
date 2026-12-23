@@ -462,7 +462,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
   let dintel: [number, number, number, number] | null = null;
   if (hudForja()) { const e = espacio(), tac = E.tactil && !hud.forjaMsg, wl = ((tac && kJefe() > 0.5 ? 460 : 320) * e.D) / RES, rj = tac ? rectJefeTactil(wl, 10) : null; // (el teléfono en pelea: el dintel ancho)
     dintel = barraJefeForja(j, performance.now() / 1000, rj ? rj[0] + rj[2] / 2 : W / 2, rj ? Math.max(0, rj[1] - 6) : 0, rj ? rj[2] : wl); if (dintel) hud.jefe = dintel; }
-  bannerJefe(j); // (render/jefes_mundo.ts: el cartel de la fase del jefe con pelea propia)
+  { const fr = (j.jefe as any)?.habla && !dintelPausa.on ? hud.jefeFrase : null; bannerJefe(j, fr ? fr[1] + fr[3] : 0); } // (render/jefes_mundo.ts: el cartel de la fase del jefe con pelea propia, debajo de lo que esté diciendo)
   if (j.jefe && !j.jefe.muerto) copaAunUI(j, hud.jefe); // (la copa de Aun-Saar junto a su barra: render/jefe_aunsaar_mundo.ts)
   if (j.jefe && !j.jefe.muerto) {
     if (!dintel && !dintelPausa.on) { // (mientras dura la presentación del jefe de acto no hay barra: baja después)

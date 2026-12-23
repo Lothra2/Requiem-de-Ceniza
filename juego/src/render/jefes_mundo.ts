@@ -484,14 +484,14 @@ export function velosJefe(c: CanvasRenderingContext2D, j: Juego, W: number, H: n
 }
 
 /** El cartel de la fase (arriba, bajo la barra del jefe): «El pozo se abre». Va en la interfaz, no en el mundo. */
-export function bannerJefe(j: Juego) {
+export function bannerJefe(j: Juego, bajo = 0) { // (`bajo`: hasta dónde llega la frase que está diciendo, para no caerle encima)
   if (G.__avisosViejos) return;
   const m = (j as any).kitM as Monstruo | undefined; if (!m || m.muerto || !j.monstruos.includes(m)) return;
   const e = estadoDe(m); if (!e?.banner) return;
   const b = e.banner, a = cl(Math.min(b.t / 0.35, (b.dur - b.t) / 0.7)), idi = (j as any).idi ?? 0;
   const txt = b.txt[idi] ?? b.txt[0];
   ctxUI.save(); ctxUI.globalAlpha = a;
-  const y = b.sub ? 96 : 118;
+  const y = b.sub ? Math.max(96, bajo ? bajo + 24 : 0) : Math.max(118, bajo ? bajo + 42 : 0);
   if (!b.sub) { ctxUI.fillStyle = 'rgba(6,3,3,0.6)'; ctxUI.fillRect(WUI / 2 - 270, y - 34, 540, 60); }
   textoGotico(txt, WUI / 2, y, b.sub ? 20 : 36, { alin: 'center', tono: b.sub ? 'hueso' : 'brasa', brillo: b.sub ? 0 : 0.8, max: b.sub ? 360 : 500 });
   ctxUI.restore();

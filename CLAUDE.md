@@ -86,6 +86,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Recorrido del B, Fase 5** (rama `b3d-recorrido`, 18 dic 2026): las 98 zonas (70 zonas y 28 casas) en `?modo=b` con monstruos de cada
   zona despiertos alrededor del héroe. Ningún monstruo sin cuerpo B, ningún error de consola, ningún cuadro vacío. Un arreglo: el escudo del
   ladrido de Thor ya no se dibuja como la jaula del nigromante (`__ladridoCorazaViejo`). Ver "Recorrido del B (Fase 5)". Espera que Rick mire las láminas.
+- **La noche del 23 de diciembre** (rama `movimiento`): piso, luz, sangre, portales, agua, lluvia, sonido, portada, HUD pintado, héroe en vuelo, poderes, armas vivas, películas, tronos de los jefes, Thor, fauna y mapas con aire, todo publicado en /prueba/ (`?modo=b`). Ver la tabla de "La noche del 23 de diciembre" (cada frente con su archivo, su bandera y su prueba). Espera que Rick lo juegue en su iPhone.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.
@@ -7973,3 +7974,54 @@ y partida, iguales. **`__sinEscalones`** vuelve a lo de antes, `__escalonFijo` (
 - Flojo: no se miraron los 240 poderes, solo esos. En los proyectiles finos (la Lanza de hueso) el salto entre escalones se nota menos que en las
   áreas, y en las definitivas que ya llenan la pantalla (la bomba ígnea, el coto de caza) lo tapa su propia explosión. El sonido no cambia
   con el escalón. Sin mirar ni medir en un iPhone de verdad.
+
+## La noche del 23 de diciembre: el mundo, la luz, los poderes, el héroe y las películas (rama `movimiento`)
+
+Rick, en orden: "mejora texturas, luces, escenarios, blood, gore", "mejora los sonidos, llévalo a AAA todo", "agua increíblemente realista, lluvia,
+portales increíbles, revisa los jefes", "acomoda intro, menú, background", "revisa el HUD, que no tape", "que el modo de caminar, lanzar, atacar,
+correr sea de un juego AAA, las armas vivas más vivas que nunca", "el fuego sea fuego imponente, rayos sean rayos increíbles, la alquimista cuando
+lanza los frascos son pocas animaciones", "revisa a Thor", "ubicación de portales, del atril y cofres, un mapa bien pensado", "unas escenas AAA
+apoteósicas". **Cada archivo nombrado acá abre con un comentario que cuenta qué hace, por qué y con qué bandera se vuelve atrás: leerlo antes de tocar.**
+Todo es dibujo, sonido o sitio de las cosas: nada nuevo se guarda en la partida y `__PINTOR__` sigue en `81abdd708e` (nadie se repinta).
+
+| Frente | Dónde | Volver atrás | Prueba |
+| - | - | - | - |
+| Piso vivo (78 texturas que se mezclan por alto) | `render/suelo_vivo.ts`, `suelo_pintor.ts`, `suelo.worker.ts`, `hornear/suelos/` | `__sueloViejo` | `t4110`, `t4111` (costo), `t4100` |
+| Luz con forma (no atraviesa muros) | `render/luz_forma.ts`, `luz_pintor.ts`, `luz.worker.ts` | `__luzRedonda`, `__antorchaRedonda` | `t4100` |
+| Sangre que es del piso y mancha muros | `render/sangre_suelo.ts`, `sangre_muro.ts`, `sangre_lente.ts` | `__sangreVieja`, `__muroLimpio` | `t4120` |
+| Portales con la vista de la zona de verdad | `render/portal_vivo.ts`, `catalogo/umbrales.ts`, `hornear/vistas_zona.cjs` | `__portalViejo`, `__salidasTapadas` | `t4140`, `t4141`, `t4143` |
+| Pilares en las esquinas, edificios sin nada encima | `mundo/orden_muros.ts`, `mundo/siluetas.ts` | `__sinPilares`, `__edificiosSucios` | `t4130`, `t4131`, `t4142`, `t4147` |
+| Agua, ríos, mar, reflejos | `render/agua_pintor.ts`, `reflejo_agua.ts`, `mundo/rios.ts` | `__aguaVieja`, `__sinReflejoAgua` | `t4151` |
+| Lluvia, piso mojado y tormenta | `render/lluvia.ts` | `__lluviaVieja`, `__rayoYa` suelta uno | `t4150` |
+| Efectos y ambientes grabados (CC0, `CREDITOS.md`) | `audio/banco.ts`, `entorno.ts`, `mezcla.ts`, `hornear/sonido/` | `__sonidoViejo`, `__ambienteViejo` | `t4160`, `t4161` |
+| Orquesta grabada y un tema por acto | `audio/orquesta.ts`, `partitura.ts` | `__musicaVieja` | `t4161` |
+| Portada y prólogo vivos (tarjeta) | `ui/portada_viva.ts`, `lamina_viva.ts`, `letra_forjada.ts` | `__portadaSinVida`, `__laminasQuietas` | `t4300`, `t4310`, `t4311` |
+| HUD pintado con orbes de líquido | `ui/hud_pintado.ts`, `hud_pintado_tactil.ts`, `orbe_gl.ts` | `__hudPintadoViejo`, `__orbeViejo` | `t4320`, `t4330` |
+| Lo que hacen los monstruos antes de pelear | `juego/vida_monstruos.ts` | `__vidaVieja` | `t4200`, `t4201` |
+| **El héroe pintado en vuelo** (32 rumbos, mezcla de acciones, equipo al instante) | `motor/vuelo_b.ts`, `render/heroe_vuelo.ts`, `public_prueba/mov/b3d/pintar_b.html` | `__sinVuelo` | `t4400`, `t4500`, `t4501` |
+| Golpes y lanzamientos por familia y por poder (seis de la alquimista) | `motor/golpes_b.ts` | `__unGolpe` | `t4501 v <clase> <hab>`, `GOLPES=4` |
+| Fuego simulado en 3D pasado a pixel | `render/llamas.ts`, `hornear/fuego3d/` (`fluido.cpp`, `hornear.py`, `hojas.py`; hojas en `mov/fx`) | `__fuegoDoomViejo` | `/tmp/ojo.sh`, `t975` |
+| Rayos con árbol y tres golpes | `render/rayos.ts` | `__rayoViejo` | `t970` |
+| Líquidos, hielo, raíces, sellos, onda de aire, reventones, manos, figuras de luz, bestias de luz | `render/corona.ts`, `chorro.ts`, `hielo.ts`, `raices.ts`, `sello_vivo.ts`, `aire.ts`, `reventones.ts`, `impacto.ts`, `barrido.ts`, `marcial.ts`, `manos_b.ts`, `forma_luz.ts`, `bestias_luz.ts`, `loto.ts`, `cuerpo_buff.ts` | `__sinCorona`, `__chorroViejo`, `__hieloViejo`, `__raicesViejas`, `__sellosPlanos`, `__sinOndaAire`, `__impactoViejo`, `__barridoViejo`, `__manosViejas`, `__formasPlanas`, `__bestiasPlanas`, `__lotoViejo`, `__cuerpoBuffViejo`, `__aurasPlanas` | `t4603` |
+| La biblioteca vieja de efectos, rehecha nombre por nombre | `render/pfx_nuevos.ts` | `__pfxViejos` | `t4603` |
+| Arma viva: la hoja arde con el fluido y deja el arco encendido | `render/hoja_viva.ts` | `__llamaArmaDoom`, `__sinArcoVivo` | `t4602` |
+| La cinta del golpe: lo que barrió el filo vivo queda ardiendo entero | `render/cinta_fuego.ts` (la llama `arcoVivo`) | `__sinCinta` | `t4602` |
+| Vesperio con su cuerpo propio (el de las pinturas del prólogo) | `datos/vesperio.ts`, `b3d/pintar_b.html` (`mon2` tipo `vesperio`), `b3d/hornear_b.cjs` (`MOV_ENEMIGO.vesperio`) | `__vesperioViejo` | `CUADROS_B=/tmp/w/vesB CORRER_TODOS=1 node hornear_b.cjs vesperio` y `empacar_uno.py vesperio` |
+| Thor: más perro y con ladrido que se ve | `catalogo/thor.ts` (`enB`), `hornear_bestias.cjs`, `fx_ladrido` en `pfx_nuevos.ts` | `__thorViejo` (el del ladrido y los atlas de antes en git) | `t520` |
+| Películas con pirotecnia | `ui/cine_fuegos.ts`, `render/brasa_cine.ts`, `ui/cine_acto1.ts` a `cine_acto7.ts` | `__cineSeco`, `__brasaVieja` | `_m_cine.cjs <et> <acto> "toma:seg,seg"` |
+| Piel de los objetos (grano, grietas, musgo, cal que se cae, óxido, por tema) | `hornear/textura/` (`rampas.mts`, `enriquecer.cpp`, `enriquecer.py`, `hechos.json`) | `__pielVieja` (usa el atlas liso publicado; necesita la lista `piel` de `mov/extra`) | `enriquecer.py lab` |
+| Mapas con aire (piedra de viaje, cofres, santuarios y pozos separados) | `mundo/aire_mapa.ts` | `__sinAireMapa` | `t4604`, `_m_tiempo_gen` |
+| La cruz del Páramo, rehecha | `catalogo/hito_cruz.ts` | git | `t1020 "acto_hito:a1_cruz"` |
+| Los tronos de los jefes (de hierro, con dosel, roto con el rey muerto adentro, y el de huesos) | `catalogo/tronos.ts` (los usan `for2_trono` y `mis_trono_huesos`) | git | `t1020 "for2_trono,mis_trono_huesos"` |
+| El cielo que se rompe (acto 6): vidrio de verdad, el halo del dios y la escalera que baja al mar | `render/cielo_roto.ts` (sin DOM) | `__cieloViejo` | `t4610_cielo_lab.mts [png] [segundos]` |
+| El mar que vuelve (acto 6): lámina de agua con cresta, encaje y el casco que la parte | `render/cine_mar.ts` (sin DOM) | `__marViejo` | `_m_cine.cjs <et> 6 "mar:2.4,3.6"` |
+| Los pedazos de mármol de Aun-Saar al morir (eran bolas grises que se leían huevos) | `pintar_b.html` (`pedazoG`, `FORMAS.aun_saar`) | git | `hornear_b.cjs jefe_aun_saar` |
+| La cámara con el jefe en PC (la barra le cortaba la cabeza en Cerca y en 1080) | `render/escena.ts` | `__camJefeVieja` | `_m_cerca_jefe.mjs` |
+| Los demás asientos de jefe (el órgano ahogado, el trono de hierro con dosel sobre la lava, el ángel del pozo, el del sol, el de escarcha, el ídolo de la selva y el respaldo de dios) | `catalogo/tronos_dos.ts`, `tronos_tres.ts`; el reparto en `FOCO_JEFE` de `zona.ts` | git | `t1020 "mon_catedra,inf2_trono,cat_trono_angel,des_trono_sol,hie2_trono,sel_cabeza_idolo,cel_trono_respaldo"`, `_m_asiento_foto.cjs` |
+| Un solo trono por sala de jefe (el de huesos que regaba el misterio salía al lado del asiento propio: 43 a 21 en 98 zonas x 3 semillas, ninguna sala con dos) | `unSoloTrono` en `mundo/zona.ts` | `__dosTronos` | `t1014`, `t1015` |
+| La vela viva de Vesperio | `render/vela_vesperio.ts`, `datos/vela_vesperio.json` (lo escribe `b3d/vela_vesperio.py`: correrlo después de empacar a Vesperio) | `__velaQuieta` | `_m_cine.cjs <et> 1 "vesperio:3"` |
+| La vara viva también barre con su elemento al golpear (la estela era una cinta plana de color) | `arma_viva.ts` (`varaA`), `escena.ts` (`estelaArma`) | `__varaSinArco` | `t4602 <et> arcanista fuego,rayo` |
+| La caída de Aun-Saar se ve entera (a ×2 la franja lo decapitaba) | `ui/cine_acto7.ts` (`cae`) | git | `_m_cine.cjs <et> 7 "cae:1,2.2,3.4,4.8,6"` |
+| La voz de la Marca espera a que se vaya el título del jefe, y el cartel de fase va debajo de su frase | `ui/historia_ui.ts` (`vozAbajo`), `render/jefes_mundo.ts` (`bannerJefe`) | git | `_m_asiento_foto.cjs` |
+| La fauna chica de cada mundo (moscas en los muertos, polillas en las velas, la colonia de murciélagos que se descuelga del techo, escarabajos y arañitas que se abren, sapos, cangrejos, culebras, fuegos fatuos, goteras y remolinos de polvo). Reemplaza los bichos de la biblioteca genérica (rana, baba, ojo, medusa, tornado de aros), que salían de caricatura y del tamaño del héroe | `render/fauna.ts` (`itemsFauna` en `escena.ts`, `faunaAire` en `ambiente.ts`, `lucesFauna` en `luces.ts`, `DE_LIBRERIA` en `pfx_mundo.ts`) | `__faunaVieja`, `__sinFauna` | `t4620_fauna.cjs`, `__murcielagosYa()` |
+| El piso sin rayitas: un solo centro por losa (dos columnas vecinas de la misma losa redondeaban a nodos distintos y salía rayada junto al musgo, la arena y la ceniza, en todos los mundos) | `centros` en `render/suelo_pintor.ts` | `__juntaRayada` | `t4110_suelo_lab.mts a7_cielo` |

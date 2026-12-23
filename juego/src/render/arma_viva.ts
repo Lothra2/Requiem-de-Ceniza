@@ -60,7 +60,7 @@ const acum = new Map<string, number>();
 function cuota(clave: string, porSeg: number, dt: number): number { const a = (acum.get(clave) ?? 0) + porSeg * dt, n = Math.floor(a); acum.set(clave, a - n); return n; }
 
 // ------------------------------------------------------------------ estado por arma (por quien la lleva)
-interface Estado { prev: [number, number, number, number] | null; act: number; ult: number; gota: number; gotaU: number; rayo: number; arcoT: number }
+interface Estado { prev: [number, number, number, number] | null; prevV?: [number, number, number, number] | null; act: number; ult: number; gota: number; gotaU: number; rayo: number; arcoT: number }
 const estados = new WeakMap<object, Estado>();
 function estado(e: object): Estado { let s = estados.get(e); if (!s) { s = { prev: null, act: 0.5, ult: 0, gota: 0, gotaU: 1, rayo: 0, arcoT: -9 }; estados.set(e, s); } return s; }
 
@@ -157,9 +157,13 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
   // la hoja del cuadro anterior (en el mundo): lo que barrió entre uno y otro es por donde suelta materia
   const ahora: [number, number, number, number] = [x0 - ox, y0 - oy, x1 - ox, y1 - oy];
   const prev = st.prev && t - st.ult < 0.12 ? st.prev : ahora;
+  // (la vara: su tramo vivo es solo el remate, y lo que barre al golpear es la mitad de arriba. 23 dic 2026, `__varaSinArco` lo de antes)
+  const hv = (u: number, i: 0 | 1) => hj[i] + (hj[i + 2] - hj[i]) * u, varaA: [number, number, number, number] | null = lanza ? [px + hv(0.5, 0) * esc - ox, py + hv(0.5, 1) * esc - oy, px + hv(1.02, 0) * esc - ox, py + hv(1.02, 1) * esc - oy] : null;
+  let varaP = varaA ? (st.prevV && t - st.ult < 0.12 ? st.prevV : varaA) : null; st.prevV = varaA;
+  if (varaA && varaP) { let da = Math.atan2(varaA[3] - varaA[1], varaA[2] - varaA[0]) - Math.atan2(varaP[3] - varaP[1], varaP[2] - varaP[0]); da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI; if (Math.abs(da) > 1.2) varaP = varaA; } // (el molinete por encima de la cabeza da media vuelta de un cuadro al otro: sin esto quedaba una barra recta de lado a lado)
   st.prev = ahora; st.ult = t;
   const barrido = Math.hypot(ahora[2] - prev[2], ahora[3] - prev[3]);
-  if (conLuz && (e as any).x !== undefined) arcoVivo(e, el, ahora, prev, (e as any).x, (e as any).y, px - ox, py - oy, pega && !lanza, d); // (el arco del golpe queda encendido, render/hoja_viva.ts; solo el héroe en el mundo)
+  if (conLuz && (e as any).x !== undefined) arcoVivo(e, el, varaA ?? ahora, varaP ?? prev, (e as any).x, (e as any).y, px - ox, py - oy, lanza ? e.acc === 'atacar' && !(globalThis as any).__varaSinArco : pega, d, lanza); // (el arco del golpe queda encendido, render/hoja_viva.ts; solo el héroe en el mundo)
   const piso = py - oy;
   /** Nace una partícula en el punto u de la hoja (o en lo barrido, con `b` de 0 a 1 entre el cuadro anterior y este). */
   const nace = (kc: Clase, u: number, vx: number, vy: number, dur: number, tam = 1, b = 1, el2 = el) => {

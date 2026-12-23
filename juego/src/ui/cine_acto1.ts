@@ -6,7 +6,9 @@ import { aPant } from '../render/escena';
 import { libreCerca, type Zona } from '../mundo/zona';
 import { estallido } from '../render/brasa_cine';
 import { dibujarRostro, rostroListo } from './cine_rostro';
-import type { Guion, Toma, Texto } from './director';
+import { brasaEn, type Guion, type Toma, type Texto } from './director';
+import { avivaFuegos, golpeFinal, llamasPorVanos, llueveBrasas, prenden, racimo, revienta, salpica, sube as columna, suelta, trozos } from './cine_fuegos';
+import { ondaAire } from '../render/aire';
 import { linea, VIOLETA, metaDe, anclaJefe, piezasDe, despejarPiezas, charco, vez, soltarCuervos, dibujarCuervos, ceniza, despejarPies, latido, columnaDe, cartel } from './cine_kit';
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(1, n, t0, t1, o);
 
@@ -46,7 +48,7 @@ export function vitralesArden(z: Zona, sube: number, k: number, t: number) {
   ctx.globalAlpha = k * (0.75 + 0.25 * Math.sin(t * 9.3) * Math.sin(t * 4.1 + 1));
   ctx.drawImage(c, 0, corte, q.w, q.h - corte, x, y + corte, q.w, q.h - corte);
   ctx.globalAlpha *= 0.55; ctx.drawImage(c, 0, corte, q.w, q.h - corte, x - 1, y + corte, q.w, q.h - corte); ctx.drawImage(c, 0, corte, q.w, q.h - corte, x + 1, y + corte, q.w, q.h - corte);
-  ctx.restore();
+  ctx.restore(); llamasPorVanos(c, x, y, sube, k, t);
 }
 // ------------------------------------------------------------------ el guion
 const tomas: Toma[] = [
@@ -67,7 +69,7 @@ const tomas: Toma[] = [
     ],
     sonidos: [{ t: 0, id: 'organo_pozo', cine: true }, { t: 1.3, id: 'grunido', vol: 0.7 }, { t: 3.3, id: 'coro_muerte', cine: true }, { t: 3.3, id: 'golpe_carne' }, { t: 5.5, id: 'golpe', cine: true }, { t: 5.5, id: 'sub', cine: true }],
     temblores: [[5.5, 0.5, 3]],
-    paso: (e, tl) => { vez(e, 'sangre', tl, 5.5, () => charco(e, 'c1', 0.3, 0.3, 0.3, 1.5)); },
+    paso: (e, tl) => { vez(e, 'golpe', tl, 3.3, () => golpeFinal(e, 0.15, 0.1)); vez(e, 'sangre', tl, 5.5, () => { charco(e, 'c1', 0.3, 0.3, 0.3, 1.5); salpica(e, 0.2, 0.2, 1.1, 'sangre', 26); }); },
     textos: [L(0, 6.0, 9.7)],
   },
   {
@@ -83,11 +85,12 @@ const tomas: Toma[] = [
     primer: [{ id: columnaDe, fx: 0.9, fy: 1.16, par: 2.2, mas: 2 }],
     brasa: [{ t: 0.9, x: 0.15, y: 0.15, z: 5, k: 0, tam: 0.35 }, { t: 2.3, z: 9, k: 0.55, tam: 0.55 }, { t: 3.6, z: 40, k: 1, tam: 1, c: 'sale' }, { t: 5.8, z: 46, k: 1 }, { t: 6.7, z: 560, k: 1, c: 'entra' }],
     sonidos: [{ t: 0.9, id: 'brasa_nace', cine: true }, { t: 3.7, id: 'grunido' }, { t: 3.8, id: 'latido', cine: true }, { t: 4.9, id: 'latido', cine: true }, { t: 5.75, id: 'brasa_vuela', cine: true }, { t: 6.4, id: 'sub', cine: true }],
-    temblores: [[2.3, 0.3, 1], [5.9, 0.6, 2]],
+    temblores: [[2.3, 0.3, 1], [5.9, 0.9, 5]],
     paso: (e, tl) => {
       vez(e, 'sangre', tl, 0, () => { charco(e, 'c', 0.3, 0.3, 1.5, 1.6); });
       vez(e, 'pecho', tl, 2.3, () => estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 8, 30, 0.7));
-      vez(e, 'sale', tl, 5.9, () => estallido(e.brasa, (e.ax - e.ay) * 16 + 4, (e.ax + e.ay) * 8 - 60, 40, 1));
+      vez(e, 'sale', tl, 5.9, () => { estallido(e.brasa, (e.ax - e.ay) * 16 + 4, (e.ax + e.ay) * 8 - 60, 40, 1); revienta(e, 0.15, 0.15, 1.9, { quedan: 9 }); columna(e, 0.15, 0.15, 'fuego', { t: -0.05 }); columna(e, 0.75, -0.35, 'fuego', { t: -0.22 }); columna(e, -0.45, 0.65, 'fuego', { t: -0.3 }); });
+      vez(e, 'quedan', tl, 6.3, () => prenden(e, [[1.3, 0.2, 0, 14], [-0.9, 1.0, 0, 12], [0.4, -1.3, 0, 11], [-1.2, -0.4, 0, 13], [0.9, 1.4, 0, 10]], 2.6));
     },
     textos: [L(1, 4.2, 8.7)],
   },
@@ -96,25 +99,28 @@ const tomas: Toma[] = [
     // por encima de las agujas; tres campanadas solas y los cuervos
     id: 'catedral', dur: 9, zona: 'a1_cementerio', ancla: anclaFachada, entra: 0.5, sale: 0.6, oscuridad: 0.55, hundir: 0.5,
     preparar: (e) => { if (e.z) despejarPiezas(e.z, 'a1_abadia1'); },
-    cam: [{ t: 0, x: 3.5, y: 3.5, alt: 330, zoom: 0.6, fy: 0.5 }, { t: 4.0, x: 3, y: 3, alt: 350, c: 'suave' }, { t: 9, x: 2.4, y: 0.4, alt: 420, c: 'suave' }],
+    cam: [{ t: 0, x: 3.5, y: 3.5, alt: 330, zoom: 0.6, fy: 0.5 }, { t: 4.0, x: 3, y: 3, alt: 384, c: 'suave' }, { t: 9, x: 2.4, y: 0.4, alt: 420, c: 'suave' }],
     focos: [{ de: [0, 0], z: 330, r: 420 }, { de: 'brasa', r: 260 }],
     primer: [{ id: 'abo_arbol_muerto|retorcido', fx: 0.06, fy: 1.08, par: 1.7 }, { id: 'cem2_cruz_celta_alta|musgo', fx: 0.94, fy: 1.1, par: 2.1, mas: 2 }],
     luces: [
-      { id: 'nave', color: [255, 60, 24], sombra: true, claves: [{ t: 0, x: 1.5, y: 1.5, z: 20, r: 260, k: 0 }, { t: 2.2, z: 160, r: 320, k: 0.6, c: 'entra' }, { t: 4.1, z: 420, r: 400, k: 0.7 }, { t: 4.8, z: 500, r: 300, k: 0.25 }, { t: 6.5, k: 0.15 }] },
+      { id: 'nave', color: [255, 60, 24], sombra: true, claves: [{ t: 0, x: 1.5, y: 1.5, z: 20, r: 260, k: 0 }, { t: 2.2, z: 160, r: 320, k: 0.6, c: 'entra' }, { t: 4.1, z: 420, r: 400, k: 0.7 }, { t: 4.22, z: 430, r: 900, k: 1.5 }, { t: 5.4, z: 460, r: 620, k: 0.6 }, { t: 7.5, r: 420, k: 0.3 }] },
       { id: 'luna', color: [130, 150, 210], claves: [{ t: 0, x: 6, y: 6, z: 500, r: 900, k: 0.6 }] },
     ],
     brasa: [{ t: 4.1, x: 0, y: 0, z: 430, k: 1, tam: 1.6 }, { t: 5.2, x: 0.5, y: -3, z: 540, k: 1, c: 'sale' }, { t: 9, x: 3, y: -16, z: 640, k: 0.9, tam: 1.1, c: 'suave' }],
     sonidos: [{ t: 0, id: 'sub', cine: true }, { t: 4.1, id: 'brasa_vuela', cine: true }, { t: 4.15, id: 'campana', cine: true }, { t: 5.9, id: 'campana', cine: true, tono: 0.94 }, { t: 7.7, id: 'campana', cine: true, tono: 0.89 }],
-    temblores: [[4.1, 0.5, 2]],
-    paso: (e, tl) => {
-      vez(e, 'estalla', tl, 4.15, () => estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 430, 80, 1.3));
+    temblores: [[4.1, 1.3, 7]],
+    paso: (e, tl, _dt) => {
+      vez(e, 'estalla', tl, 4.15, () => { estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 430, 80, 1.3); racimo(e, 0, 0, 4.6, 6, 420, 1.1); ondaAire(e.ax + 2, e.ay + 2, 11, { z: 200, amp: 1.7, d: 1.1 }); });
+      // (los pedazos que caen sobre el camposanto y revientan entre las tumbas)
+      vez(e, 'trozos', tl, 4.25, () => { for (const [x, y, d] of [[7, 1.5, 1.5], [2, 8, 1.8], [9, 7, 2.1], [-3, 6.5, 1.65], [6.5, -4, 2.3]] as [number, number, number][]) suelta(e, 0.4, 0.4, 430, x, y, d, 6); });
+      if (tl > 4.2 && tl < 8.2) llueveBrasas(e, 1, 1, 420, 520, _dt, 80);
       vez(e, 'sueltaCuervos', tl, 4.3, () => soltarCuervos(e, 0, 0, 16));
     },
     mundo: (e, tl, dt) => {
       // los vitrales: suben con la brasa (0 a 4,1 s), arden en el estallido y quedan latiendo, apagándose
       const sube = Math.min(1, tl / 4.1), k = tl < 4.1 ? 0.35 + 0.65 * sube : Math.max(0.35, 1 - (tl - 4.1) / 4);
       if (e.z) vitralesArden(e.z, sube, k, tl);
-      dibujarCuervos(e, dt);
+      dibujarCuervos(e, dt); trozos(e, dt, tl);
     },
     textos: [L(2, 4.8, 8.8)],
   },
@@ -135,19 +141,21 @@ const tomas: Toma[] = [
     ],
     sonidos: [{ t: 0, id: 'coro_vesperio', cine: true }, { t: 4.4, id: 'zumbido', cine: true }],
     preparar: (e) => despejarPies(e, 5.4, 6.6, 3.2),
-    paso: (e, _tl, dt) => { const m = e.actores.get('vesperio') as any; if (e.j && m && Math.random() < dt * 6) ceniza(e.j, m.x, m.y, 1, '#9e96ae'); },
+    paso: (e, tl, dt) => { const m = e.actores.get('vesperio') as any; if (e.j && m && Math.random() < dt * 6) ceniza(e.j, m.x, m.y, 1, '#9e96ae'); avivaFuegos(e, brasaEn(e, tl), 5); for (const [i, q] of [4.4, 5.5, 6.7].entries()) vez(e, 'zumba' + i, tl, q, () => ondaAire(e.ax + 1.6, e.ay + 2.0, 6 + i, { z: 20, amp: 0.8, d: 1.2, rgb: [210, 196, 240] })); },
   },
   {
     // Vesperio de cerca: baja los brazos, nos mira y da las gracias; retrocede a la niebla y se apaga en ceniza
-    id: 'vesperio', dur: 7, zona: 'a1_cementerio', ancla: anclaCampanario, entra: 0.3, sale: 0.9, oscuridad: 0.86, hundir: 0.72,
+    // (23 dic 2026: con su cuerpo propio, negro, se perdía en lo oscuro: más luz de costado, la de su vela en la cara, y sin la cruz de primer término, que en tinieblas era un garabato)
+    id: 'vesperio', dur: 7, zona: 'a1_cementerio', ancla: anclaCampanario, entra: 0.3, sale: 0.9, oscuridad: 0.8, hundir: 0.5,
     cam: [{ t: 0, x: 5.3, y: 6.5, alt: 52, zoom: 3, fy: 0.58 }, { t: 7, x: 5.0, y: 6.2, alt: 56 }],
     actores: [
       { id: 'vesperio', tipo: 'mon', mon: 'heraldo', sombra: ['#241c2c', 0.42], claves: [{ t: 0, x: 5.4, y: 6.6, acc: 'lanzar', dur: 1.0, ritmo: 0.1, dir: 'n' }, { t: 2.0, acc: 'quieto', dir: 's' }, { t: 4.6, x: 5.4, y: 6.6, dir: 's', alfa: 1 }, { t: 4.6, dir: 's' }, { t: 6.8, x: 4.2, y: 5.4, alfa: 0, c: 'lineal' }] },
     ],
-    focos: [{ de: 'vesperio', z: 56, r: 170, k: 0.75 }], sinClima: ['fx_luciernagas'],
-    primer: [{ id: 'cem2_cruz_hierro|inclinada', fx: 0.88, fy: 1.14, par: 2.4, mas: 2 }],
+    focos: [{ de: 'vesperio', z: 56, r: 230, k: 1 }], sinClima: ['fx_luciernagas'],
     luces: [
-      { id: 'ves', color: VIOLETA, sombra: true, titila: 0.08, claves: [{ t: 0, x: 6.9, y: 5.4, z: 44, r: 150, k: 0.95 }, { t: 5.4, k: 0.9 }, { t: 6.8, k: 0 }] },
+      { id: 'ves', color: VIOLETA, sombra: true, titila: 0.08, claves: [{ t: 0, x: 7.0, y: 5.6, z: 50, r: 200, k: 1.1 }, { t: 5.4, k: 1.05 }, { t: 6.8, k: 0 }] },
+      { id: 'cara', color: [226, 206, 255], titila: 0.06, claves: [{ t: 0, x: 6.2, y: 8.0, z: 74, r: 110, k: 0 }, { t: 1.8, k: 0 }, { t: 2.6, k: 0.5, c: 'suave' }, { t: 5.4, k: 0.45 }, { t: 6.8, k: 0 }] },
+      { id: 'luna', color: [120, 138, 190], claves: [{ t: 0, x: 3, y: 3, z: 260, r: 460, k: 0.3 }] },
     ],
     preparar: (e) => despejarPies(e, 5.4, 6.6, 3.2),
     paso: (e, tl, dt) => { const m = e.actores.get('vesperio') as any; if (e.j && m && Math.random() < dt * (tl > 4.6 ? 30 : 6)) ceniza(e.j, m.x, m.y, tl > 4.6 ? 2 : 1, '#9e96ae'); },
@@ -162,6 +170,10 @@ const tomas: Toma[] = [
     primer: [{ id: 'par_matorral|seco', fx: 0.05, fy: 1.06, par: 1.8, mas: 2 }, { id: 'abo_arbol_muerto|partido', fx: 0.95, fy: 1.08, par: 1.6 }],
     luces: [{ id: 'luna', color: [110, 125, 170], claves: [{ t: 0, x: 0, y: 0, z: 400, r: 700, k: 0.22 }] }],
     sonidos: [{ t: 0, id: 'organo_sur', cine: true }, { t: 2.2, id: 'brasa_vuela', cine: true, vol: 0.6 }],
+    // (un cometa se deshace: suelta pedazos que caen y revientan en el páramo, y los fuegos por donde pasa se avivan)
+    paso: (e, tl) => { const b = brasaEn(e, tl); avivaFuegos(e, b, 5); if (b) for (const [i, q] of [1.6, 2.5, 3.3, 4.2, 5.1, 6.0, 7.0].entries()) vez(e, 'cae' + i, tl, q, () => suelta(e, b.x - e.ax, b.y - e.ay, b.z, b.x - e.ax - 2.5 - (i % 3), b.y - e.ay + 2 + ((i * 2) % 5), 1.15 + 0.12 * (i % 4), 4 + (i % 3))); },
+    mundo: (e, tl, dt) => trozos(e, dt, tl),
+    temblores: [[3.0, 0.3, 1.5], [5.4, 0.3, 1.5]],
     textos: [L(4, 2.6, 9.6)],
   },
   {

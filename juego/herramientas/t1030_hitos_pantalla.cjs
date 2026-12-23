@@ -33,7 +33,8 @@ const DIR = `/tmp/requiem-pruebas/e6/hitos/${et}`; fs.mkdirSync(DIR, { recursive
         return { cx: o.cx, cy: o.cy, v: o.v, d: c[2] };
       }, pu);
       if (!r || r.sin) { console.log(zid, pu, r ? 'sin sitio' : 'sin hito'); continue; }
-      await p.waitForTimeout(1600);
+      // (la cámara sube con el reloj del juego: con la nube cargada 1,6 s de pared eran medio segundo de juego y el hito salía cortado)
+      { const t0 = await p.evaluate(() => window.__juego().t); await p.waitForFunction((a) => window.__juego().t - a > 2.6, t0, { timeout: 60000, polling: 60 }).catch(() => {}); }
       const m = await p.evaluate(async () => {
         const j = window.__juego(), z = j.zona, o = z.objetos.find((q) => q.id === 'acto_hito');
         const A = await import('/src/motor/assets.ts'), Lz = await import('/src/nucleo/lienzo.ts');

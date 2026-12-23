@@ -45,7 +45,7 @@ const VESTIR = `const O = window.__T.O; let u = 7000;
   // calentamiento en tiempo real: cada toma un momento, para que bajen y se decodifiquen sus atlas y el pintor del héroe
   // termine (con el reloj quieto lo que falta sale como silueta blanca: es de la prueba, no del juego)
   { let t0 = 0; for (const [id, dur] of tomas) { if (process.env.SOLO && !process.env.SOLO.split(',').includes(id)) { t0 += dur; continue; } for (const k of [0.2, 0.6]) { await p.evaluate((s) => window.__cineT(s), t0 + dur * k); await p.waitForTimeout(900); } t0 += dur; } await p.evaluate(() => window.__cineT(0)); await p.waitForTimeout(300); }
-  await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 500));
+  await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 5000));
   if (process.env.LAMINA) {
     let t0 = 0; const fotos = [];
     for (const [id, dur] of tomas) {

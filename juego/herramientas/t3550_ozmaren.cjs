@@ -49,7 +49,8 @@ const fs = require('fs');
         let q = null; for (let r = 4; r < 9 && !q; r += 0.5) for (let an = 0; an < 6.28 && !q; an += 0.2) { const x = m.x + Math.cos(an) * r, y = m.y + Math.sin(an) * r; let ok = true; for (let s = -2.5; s <= 2.5 && ok; s += 0.25) if (!window.__ZO_pasable(j.zona, x + s, y) || !window.__ZO_pasable(j.zona, x, y + s)) ok = false; if (ok) q = [x, y]; }
         h.x = q[0]; h.y = q[1]; h.camino = null; h.destino = null; window.__q = q;
         clearInterval(window.__vig3); if (mueve) { let i = 0; window.__vig3 = setInterval(() => { i++; const pts = [[2, 0], [0, 2], [-2, 0], [0, -2]], d = pts[i % 4]; window.__mundo.caminarA(j, q[0] + d[0], q[1] + d[1]); }, 700); } }, mueve);
-      await p.waitForTimeout(10500);
+      // (por el reloj del juego: en la nube va más lento que la pared y con la pared no llegaba a beber)
+      { const tj = await p.evaluate(() => window.__juego().t); await esperar((q) => window.__juego().t > q, 60, tj + 10.5); }
       if (!mueve) await sh('bebe_quieto');
       const r = await p.evaluate(() => { clearInterval(window.__vig3); const e = window.__juego().jefe.kit; return { n: window.__golpesK.bebe || 0, resc: (e.d.rescoldos || []).length, c: e.d.calor ? +e.d.calor.c.toFixed(2) : 0 }; });
       await libre(false); await soltar(); return r;

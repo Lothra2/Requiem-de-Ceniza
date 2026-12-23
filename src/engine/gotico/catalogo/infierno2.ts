@@ -1,3 +1,4 @@
+import { tronoInfierno } from './tronos_dos';
 import { conVarianteY, registrar, esCodo, codoArco, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp } from '../render';
@@ -558,21 +559,7 @@ registrar(
   // ------------------------------------------------------------------ tronos demoníacos
   {
     id: 'inf2_trono', nombre: ['Trono demoníaco', 'Demonic throne'], tema: 'infierno', variantes: ['hueso', 'obsidiana', 'carne'], huella: [3, 3], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [ceniza(a, 30, 28)];
-      const mat = v === 'hueso' ? HU : v === 'obsidiana' ? O : 'inf2_carne';
-      ps.push(...losa(a, 22, 22, 0, 4, 'inf2_basalto', 8), ...losa(a, 18, 18, 4, 7, O, 8));
-      // asiento, brazos y un respaldo alto que mira al frente, con cuernos
-      const loc: Pieza[] = [], cs: Comp[] = [bulto([0, 0, 13], [11, 11, 5]), bulto([-9, 0, 34], [4, 12, 26]), ...[-1, 1].map((s) => hueso([2, s * 11, 12], [8, s * 12, 22], 3, 2.6))];
-      for (const s of [-1, 1]) cs.push(hueso([-9, s * 10, 50], [-14, s * 18, 74], 4, 0.6, { mat: 'a45_cuerno' }));
-      if (v === 'carne') for (let i = 0; i < 6; i++) cs.push(bulto([-8 + jit(a, 4), jit(a, 10), 14 + a.r() * 40], [5, 5, 5], { mat: 'inf2_vena' }));
-      loc.push(masa(cs, { mat, suave: 3 }));
-      if (v === 'hueso') for (let i = 0; i < 5; i++) craneo(a, loc, [-10, -8 + i * 4, 58 - Math.abs(i - 2) * 3], 2.6, 0, { mat: HU });
-      if (v === 'obsidiana') { craneoBestia(a, loc, [-7, 0, 58], 5, 0, { cuernos: 'demonio', mat: O, matCuerno: O, ojos: 'lava' }); for (const s of [-1, 1]) loc.push(prisma(a, [-10, s * 12, 30], [0, s * 0.3, 1], 40, 2.4, O)); }
-      ps.push(...transformar(loc, rotM(45), [0, 0, 0]));
-      ps.push(suelo(a));
-      return v === 'obsidiana' ? { piezas: ps, resplandor: { c: [-5, -5, 58], r: 20, color: LUZ } } : ps;
-    },
+    armar: (v, _f, a) => tronoInfierno(a, v),
   },
   // ------------------------------------------------------------------ estatuas de demonios
   {

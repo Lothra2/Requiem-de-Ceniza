@@ -1,5 +1,6 @@
 // pixelfx en el mundo: el clima de cada zona (capa pantalla) y lo que vive en ella (murciélagos, fuegos fatuos, goteras,
 // burbujas, medusas...), sembrado en lugares fijos por zona. Se carga solo lo de la zona en la que estás.
+import { DE_LIBRERIA, faunaNueva } from './fauna';
 import { aguaEn } from './suelo_vivo';
 import { todosPfx, dibujarPfx, efectoPfx, precargarPfx, pfxListo, cajaPfx } from './pfx';
 import { E } from '../nucleo/lienzo';
@@ -39,7 +40,7 @@ function armar(j: Juego) {
   plantas = [];
   // en las mazmorras no hay criaturas de ambiente (son de pelea); y nada de ambiente en la sala del jefe
   const jefe = z.spawns.find((q) => q.tipo === 'jefe');
-  const usar = z.tipo === 'mazmorra' ? amb.filter((id) => !CRIATURAS.has(id)) : amb;
+  const amb2 = faunaNueva() ? amb.filter((id) => !DE_LIBRERIA.has(id)) : amb, usar = z.tipo === 'mazmorra' ? amb2.filter((id) => !CRIATURAS.has(id)) : amb2; // (23 dic 2026: los bichos de la biblioteca salían de caricatura y del tamaño del héroe: render/fauna.ts, `__faunaVieja`)
   let s = (z.semilla * 9301 + 49297) % 233280;
   const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
   const n = Math.min(60, Math.round((z.W * z.H) / 900));
@@ -63,7 +64,7 @@ function armar(j: Juego) {
   //  `__tornadosViejos` lo de antes)
   if (!(window as any).__tornadosViejos) { const quedan: { x: number; y: number }[] = []; let k = 0;
     plantas = plantas.filter((p) => { if (p.id !== 'fx_tornado') return true; if (k++ % 4) return false; if (quedan.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 20)) return false; quedan.push(p); return true; }); }
-  precargarPfx([...clima, ...amb]);
+  precargarPfx([...clima, ...amb2]);
 }
 
 /** Efectos de ambiente que van tendidos en el piso: se pintan como suelo, debajo de todo lo que está parado. */

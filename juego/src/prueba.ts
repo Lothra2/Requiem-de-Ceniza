@@ -29,9 +29,11 @@ if (PRUEBA) {
 export function modoAnim(): ModoAnim {
   if (!PRUEBA && !import.meta.env.DEV) return 'actual';
   // (lo que viene en la dirección queda guardado: si el juego recarga solo por una versión nueva, o abre la app instalada, sigue en ese modo)
-  try { const q = new URLSearchParams(location.search).get('modo'); if (q === 'a' || q === 'b' || q === 'actual') { if (PRUEBA) localStorage.setItem(PRE + 'modo', q); return q; } } catch { /* nada */ }
-  try { const m = localStorage.getItem(PRE + 'modo'); if (m === 'a' || m === 'b') return m; } catch { /* nada */ }
-  return 'actual';
+  // (23 dic 2026: el modo A ya no va, sus atlas salieron de la publicación (79 MB); quien lo tenía pasa al B. Y en /prueba/ sin nada elegido manda el B, que es el juego de ahora)
+  const vale = (q: string | null): ModoAnim | null => (q === 'a' ? 'b' : q === 'b' || q === 'actual' ? q : null);
+  try { const q = vale(new URLSearchParams(location.search).get('modo')); if (q) { if (PRUEBA) localStorage.setItem(PRE + 'modo', q); return q; } } catch { /* nada */ }
+  try { const m = vale(localStorage.getItem(PRE + 'modo')); if (m) return m; } catch { /* nada */ }
+  return PRUEBA ? 'b' : 'actual';
 }
 export function fijarModoAnim(m: ModoAnim) { try { localStorage.setItem(PRE + 'modo', m); } catch { /* nada */ } }
 

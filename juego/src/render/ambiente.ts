@@ -3,6 +3,8 @@
 // las mazmorras, la neblina baja que se arrastra, los haces de luz que entran por las grietas y las motas de cada mundo
 // (brasas, polvo, oro, escarcha). Todo es dibujo: nada de esto pega, estorba ni se guarda.
 import { aguaEn, ondaEn, sueloNuevo } from './suelo_vivo';
+import { faunaAire, faunaNueva } from './fauna';
+import { spriteAve } from './presencias';
 import { lluviaViva } from './lluvia';
 import { sangreViva, sangreEn, huellaSangre } from './sangre_suelo';
 import { varianteDe } from '../mundo/zonas_propias';
@@ -388,10 +390,13 @@ export function ambienteAire(j: Juego, dt: number, t: number, aP: AP) {
     q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vz += 26 * dt;
     const [px, py] = aP(q.x, q.y), Y = py - q.z; if (q.t > 6 || Y < -30 || px < -40 || px > W + 40) { enVuelo.splice(i, 1); continue; }
     ctx.globalAlpha = Math.min(1, 1.4 - q.t / 5);
-    cuervo(Math.round(px), Math.round(Y), Math.sin(t * 17 + q.f), q.vx - q.vy < 0 ? -1 : 1);
+    // (23 dic 2026: el que levanta vuelo abre las alas de verdad, con el pájaro de presencias.ts. Antes eran cinco puntos que se agitaban)
+    if (faunaNueva()) { const im = spriteAve('cuervo', Math.atan2((q.vx + q.vy) * 8 - q.vz, (q.vx - q.vy) * 16), Math.floor(t * 15 + q.f) & 7, 0); ctx.drawImage(im, Math.round(px - im.width / 2), Math.round(Y - im.height / 2)); }
+    else cuervo(Math.round(px), Math.round(Y), Math.sin(t * 17 + q.f), q.vx - q.vy < 0 ? -1 : 1);
     ctx.globalAlpha = 1;
   }
   ((window as any).__amb ??= {}).volando = enVuelo.length;
+  faunaAire(ctx, aP); // (los murciélagos: render/fauna.ts)
   // ---- neblina baja: jirones anchos y bajos que se arrastran con el viento, anclados al mundo
   ((window as any).__amb ??= {}).jirones = jirones.length; (window as any).__amb.motas = motas.length;
   // (acto 3: el Manglar Negro lleva la suya, tupida, baja y verde gris sobre el agua: `bruma` en zonas_propias)

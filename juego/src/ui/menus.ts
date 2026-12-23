@@ -1,4 +1,5 @@
 // Fuera del juego: intro, menú principal, elegir y crear héroe, opciones y pantalla de carga.
+import { spriteVesperio } from '../datos/vesperio';
 import { laminaClase, precargarArteClases } from './arte_clase';
 import { tituloDe } from '../juego/titulos';
 import { cartaApagada, etiquetaApagada, vigiliaApagada } from './reglas_ui';
@@ -744,7 +745,7 @@ function itemsOpciones(): ItemOpc[] {
   const g = () => { guardarOpciones(); };
   const vara = (id: keyof Opciones, sec: number, nom: string): ItemOpc => ({ id: id as string, sec, nom, tipo: 'vara', ayuda: '', val: () => (opciones[id] as number | undefined) ?? (id === 'voz' ? 0.8 : 0), fijar: (v) => { (opciones as any)[id] = v; aplicarVolumen(); g(); } });
   const llave = (id: string, sec: number, nom: string, ops: string[], val: () => number, fijar: (q: number) => void, no?: (q: number) => boolean): ItemOpc => ({ id, sec, nom, tipo: 'llave', ops, ayuda: '', val, fijar, no });
-  const MODOS = ['actual', 'a', 'b'] as const;
+  const MODOS = ['actual', 'b'] as const;
   const its: (ItemOpc | null)[] = [
     vara('general', 0, T('General', 'Master')), vara('musica', 0, T('Música', 'Music')), vara('efectos', 0, T('Efectos', 'Effects')),
     vara('horror', 0, T('Horror', 'Horror')), vara('voz', 0, T('Voz del héroe', 'Hero voice')),
@@ -753,7 +754,7 @@ function itemsOpciones(): ItemOpc[] {
     llave('luz', 1, T('Luz', 'Light'), [T('Clásica', 'Classic'), hayGPU ? T('Avanzada', 'Advanced') : sinTaller() ? T('No disponible', 'Unavailable') : T('Sin GPU', 'No GPU')], () => (hayGPU && (opciones.luz ?? 1) === 1 ? 1 : 0), (q) => { opciones.luz = q as 0 | 1; g(); }, (q) => q === 1 && !hayGPU),
     llave('imagen', 1, T('Imagen', 'Image'), [T('Clásica', 'Classic'), cineGL.soportado ? T('Cine', 'Cinema') : sinTaller() ? T('No disponible', 'Unavailable') : T('Sin WebGL2', 'No WebGL2')], () => (cineGL.on ? 1 : 0), (q) => { opciones.imagen = q === 1 ? 'cine' : 'clasica'; cineGL.porUrl = null; cineGL.apagadaPorLenta = false; g(); }, (q) => q === 1 && !cineGL.soportado),
     (PRUEBA || import.meta.env.DEV) && !sinTaller()
-      ? llave('movimiento', 1, T('Movimiento', 'Movement'), [T('Actual', 'Current'), 'A', 'B'], () => MODOS.indexOf(modoAnim()), (q) => { fijarModoAnim(MODOS[q]); try { (window as any).__guardarYa?.(); } catch { /* nada */ } setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('modo'); location.replace(u.toString()); }, 150); })
+      ? llave('movimiento', 1, T('Movimiento', 'Movement'), [T('Antes', 'Before'), T('Ahora', 'Now')], () => MODOS.indexOf(modoAnim() as 'actual' | 'b'), (q) => { fijarModoAnim(MODOS[q]); try { (window as any).__guardarYa?.(); } catch { /* nada */ } setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('modo'); location.replace(u.toString()); }, 150); })
       : filaPantalla(llave),
     llave('idioma', 2, T('Idioma', 'Language'), ['Español', 'English'], () => (IDI ? 1 : 0), (q) => { opciones.idioma = q as 0 | 1; fijarIdioma(opciones.idioma); g(); }),
     llave('recoger', 2, T('Recoger equipo', 'Pick up gear'), [sinTaller() && E.tactil ? T('Al tocarlo', 'On tap') : T('Con clic', 'On click'), T('Al pasar', 'Walk over')], () => (opciones.recogerEquipo === 1 ? 1 : 0), (q) => { opciones.recogerEquipo = q as 0 | 1; g(); }),
@@ -902,8 +903,8 @@ export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
   if ((PRUEBA || import.meta.env.DEV) && !sinTaller()) {
     // la prueba de movimiento: en el lugar de Pantalla (no cambia la rejilla del teléfono), cómo se mueven los cuerpos.
     // Cambiar recarga el juego (los atlas del modo y lo pintado son otros); la partida de la prueba se guarda antes.
-    const MODOS = ['actual', 'a', 'b'] as const;
-    const lm = llave(T('Movimiento', 'Movement'), [T('Actual', 'Current'), 'A', 'B'], MODOS.indexOf(modoAnim()), 'movimiento');
+    const MODOS = ['actual', 'b'] as const;
+    const lm = llave(T('Movimiento', 'Movement'), [T('Antes', 'Before'), T('Ahora', 'Now')], MODOS.indexOf(modoAnim() as 'actual' | 'b'), 'movimiento');
     if (lm !== null) { E.clicIzq = false; fijarModoAnim(MODOS[lm]); try { (window as any).__guardarYa?.(); } catch { /* nada */ } setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('modo'); location.replace(u.toString()); }, 150); }
   } else {
     const lp = llave(T('Pantalla', 'Screen'), [T('Ventana', 'Window'), T('Completa', 'Full')], completa ? 1 : 0, 'pantalla');
@@ -940,7 +941,7 @@ const DUR_TOMA = 7;
 const centroY = (m: MapaGotico) => ((m.ancho + m.alto) / 2) * 5 * 8;
 /** Una figura en la toma: el heraldo pálido, la silueta de Ozmaren o el dios dorado. */
 function figura(id: string, t: number, x: number, y: number, k: number) {
-  const sprite = id === 'heraldo' ? 'sacerdote_caido' : SPRITE_OZMAREN;
+  const sprite = id === 'heraldo' ? spriteVesperio() : SPRITE_OZMAREN;
   const fs = cuadrosMonstruo(sprite, id === 'heraldo' ? 'caminar' : 'quieto', id === 'heraldo' ? 'o' : 's'); const q = fs[Math.floor(t * (id === 'heraldo' ? 8 : 4)) % Math.max(1, fs.length)];
   if (!q) return;
   if (id === 'heraldo') { ctx.globalAlpha = 0.65 * k; dibujarTenido(ctx, q, x - t * 14, y, '#e8e0ff', 0.75, 1.6); ctx.globalAlpha = 1; return; }

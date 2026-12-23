@@ -1,5 +1,6 @@
 // Los actos 1 a 5 (el 6 y el 7 están en actos67.ts): zonas, cómo se unen, misiones y la historia que se cuenta en cada una.
 // Los finales viven en decisiones.ts. El canon de las brasas está resumido en CLAUDE.md (Historia y canon).
+import { spriteVesperio } from '../datos/vesperio';
 import type { DefZona } from './zona';
 
 const Z = (d: DefZona) => d;
@@ -705,19 +706,19 @@ export const FANTASMAS: DefFantasma[] = [
   // y no se fue: espera delante del hito de cuatro mundos. No se arrepiente. Tiene celos: le preparó la casa entera al dios, y
   // el dios ahora le habla directo al héroe. Paga dos hilos que estaban sueltos: «la brasa es una pregunta» (Lys) y el juicio de
   // las cenizas (Auren le enseñó la canción). Escuchar los cuatro deja su línea en el epílogo (`ECO_VESPERIO`).
-  { id: 'v_costa', zona: 'a6_costa', sprite: 'sacerdote_caido', junto: 'hito', trasHeraldo: true, voz: '#e0c8ff', luz: '#b48cff', titulo: ['Vesperio, en la orilla', 'Vesperio, at the shore'],
+  { id: 'v_costa', zona: 'a6_costa', get sprite() { return spriteVesperio(); }, junto: 'hito', trasHeraldo: true, voz: '#e0c8ff', luz: '#b48cff', titulo: ['Vesperio, en la orilla', 'Vesperio, at the shore'],
     texto: ['Le canté a la brasa un año entero, de noche, con la puerta cerrada. Ahora abro la boca y me sale agua.', 'I sang to the ember for a whole year, at night, behind a locked door. Now I open my mouth and water comes out.'],
     mas: [['Esa campana sonó mil años para que nadie oyera lo de abajo. Yo la oigo igual. Ya no me tapa nada.', 'That bell rang a thousand years so no one would hear what lies below. I hear it anyway. Nothing covers me now.'],
       ['Tú lo oyes, ¿verdad? Lo oigo yo también, a través de ti. Como quien oye una fiesta desde la calle, con la cara pegada al vidrio.', 'You hear Him, do you not? I hear Him too, through you. Like someone hearing a feast from the street, with his face pressed to the glass.']] },
-  { id: 'v_barrio', zona: 'a6_barrio2', sprite: 'sacerdote_caido', junto: 'hito', trasHeraldo: true, voz: '#e0c8ff', luz: '#b48cff', titulo: ['Vesperio, entre las campanas', 'Vesperio, among the bells'],
+  { id: 'v_barrio', zona: 'a6_barrio2', get sprite() { return spriteVesperio(); }, junto: 'hito', trasHeraldo: true, voz: '#e0c8ff', luz: '#b48cff', titulo: ['Vesperio, entre las campanas', 'Vesperio, among the bells'],
     texto: ['Nueve campanas enterradas y ninguna me reconoce. Yo era el que mejor cantaba. Pregúntale a cualquiera.', 'Nine buried bells and not one remembers me. I was the best singer. Ask anyone.'],
     mas: [['Esa voz en tu brazo ya no es la de ella. Ozmaren se calló cuando cayó el último sello. Ahora te habla Él. Directo.', 'That voice in your arm is not hers anymore. Ozmaren fell silent when the last seal broke. Now He speaks to you. Directly.'],
       ['A mí nunca me habló así. Yo le barrí la casa, le encendí las velas, le abrí las cinco puertas. Y la cena se la sirven a otro.', 'He never spoke to me like that. I swept His house, lit His candles, opened His five doors. And supper is served to someone else.']] },
-  { id: 'v_cielo', zona: 'a7_cielo', sprite: 'sacerdote_caido', junto: 'hito', trasHeraldo: true, voz: '#e0c8ff', luz: '#b48cff', titulo: ['Vesperio, en la escalera', 'Vesperio, on the stair'],
+  { id: 'v_cielo', zona: 'a7_cielo', get sprite() { return spriteVesperio(); }, junto: 'hito', trasHeraldo: true, voz: '#e0c8ff', luz: '#b48cff', titulo: ['Vesperio, en la escalera', 'Vesperio, on the stair'],
     texto: ['La noche que la celda amaneció cerrada y vacía, yo estaba aquí. Subí cantando hasta donde se corta la escalera.', 'The night the cell was found locked and empty, I was here. I climbed singing to where the stair breaks off.'],
     mas: [['Lo oí una sola vez, desde aquí. No dijo mi nombre. Dijo que tenía sed, y que estaba cansado. Yo le creí las dos cosas.', 'I heard Him only once, from here. He did not say my name. He said He was thirsty, and that He was tired. I believed both.'],
       ['Dile a Auren que canté su parte también. Que la canté bien. Que nunca la canté tan bien como esa noche, sin él.', 'Tell Auren I sang his part too. That I sang it well. That I never sang it as well as that night, without him.']] },
-  { id: 'v_jardin', zona: 'a7_jardin', sprite: 'sacerdote_caido', junto: 'hito', trasHeraldo: true, voz: '#e0c8ff', luz: '#b48cff', titulo: ['Vesperio, ante el cáliz', 'Vesperio, before the chalice'],
+  { id: 'v_jardin', zona: 'a7_jardin', get sprite() { return spriteVesperio(); }, junto: 'hito', trasHeraldo: true, voz: '#e0c8ff', luz: '#b48cff', titulo: ['Vesperio, ante el cáliz', 'Vesperio, before the chalice'],
     texto: ['Le dije a Lys que la brasa no era un demonio sino una pregunta. Ella nunca supo cuál. Yo tampoco, hasta ahora.', 'I told Lys the ember was not a demon but a question. She never knew which one. Neither did I, until now.'],
     mas: [['No es «¿quién me va a dar de beber?». Es «¿quién va a tener sed cuando yo me apague?».', 'It is not "who will give me to drink?". It is "who will thirst when I go out?".'],
       ['Él no quiere el mundo. Quiere un heredero. Me miró a mí primero. Después te vio a ti, y yo dejé de existir.', 'He does not want the world. He wants an heir. He looked at me first. Then He saw you, and I stopped existing.'],

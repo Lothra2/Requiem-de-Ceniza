@@ -53,7 +53,8 @@ for k, v in aqui.items():
 for n in list(capa.get('atlas', {})):
     for s in ('_n', '_h'):
         r = aqui.get('rel', {}).get(n + s)
-        if r:
+        # (23 dic 2026: si solo cambió el color, la piel de los objetos, el relieve publicado sirve igual: no se copian 70 MB repetidos)
+        if r and (pub.get('rel', {}).get(n + s) != r or archivo_publicado(r[0]) != huella(r[0])):
             capa.setdefault('rel', {})[n + s] = r
 
 # (solo se borra lo que escribe este guion: los atlas sueltos, el manifiesto y las carpetas de portada que se copian. El audio, los suelos, los discos, los
@@ -68,6 +69,10 @@ for k in ('atlas', 'rel'):
     for v in capa.get(k, {}).values():
         shutil.copy2(os.path.join(ASSETS, v[0]), os.path.join(SALIDA, v[0]))
         peso += os.path.getsize(os.path.join(SALIDA, v[0]))
+# (los que solo cambiaron la piel: el publicado tiene el mismo recorte; `__pielVieja` los deja lisos)
+try: vestidos = json.load(open(os.path.join(RAIZ, 'juego/hornear/textura/hechos.json')))
+except FileNotFoundError: vestidos = {}
+capa['piel'] = [n for n, v in capa.get('atlas', {}).items() if n in vestidos and pub.get('atlas', {}).get(n) == v]
 json.dump(capa, open(os.path.join(SALIDA, 'manifiesto.json'), 'w'), separators=(',', ':'))
 print('capa extra:', {k: len(v) for k, v in capa.items()}, f'{peso / 1e6:.1f} MB')
 # las cartas de los viajes entre zonas (portada/carga) rehechas en esta rama: el juego de la prueba las pide en mov/extra/portada

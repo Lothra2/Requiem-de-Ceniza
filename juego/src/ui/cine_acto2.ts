@@ -9,7 +9,10 @@ import { lienzoTrabajo } from '../motor/lienzos';
 import { MONSTRUOS } from '../datos/monstruos';
 import { cuadrosVivos } from '../motor/pintor';
 import { estallido } from '../render/brasa_cine';
-import type { Guion, Toma, Texto, EstadoToma } from './director';
+import { brasaEn, type Guion, type Toma, type Texto, type EstadoToma } from './director';
+import { avivaFuegos, baja, golpeFinal, racimo, revienta, sube as columna, suelta, trozos } from './cine_fuegos';
+import { polvoEn, remolinoEn, vorticeEn } from '../render/llamas';
+import { ondaAire } from '../render/aire';
 import { linea, VIOLETA, anclaJefe, anclaSalida, anclaAgua, despejarPiezas, despejarPies, charco, vez, ceniza, columnaDe, cartel, siluetaEnPiso } from './cine_kit';
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(2, n, t0, t1, o);
 
@@ -247,7 +250,7 @@ const tomas: Toma[] = [
     ],
     sonidos: [{ t: 0, id: 'desierto', cine: true }, { t: 1.3, id: 'grunido', vol: 0.7 }, { t: 3.3, id: 'coro_muerte', cine: true, tono: 0.94 }, { t: 3.3, id: 'golpe_carne' }, { t: 5.2, id: 'arena_cae', cine: true }, { t: 5.5, id: 'golpe', cine: true }, { t: 5.5, id: 'sub', cine: true }],
     temblores: [[5.5, 0.5, 3]],
-    paso: (e, tl, dt) => { if (tl > 4.4 && tl < 8.5 && Math.random() < dt * 30) arena(e, 0.1, 0.1, 3); },
+    paso: (e, tl, dt) => { if (tl > 4.4 && tl < 8.5 && Math.random() < dt * 30) arena(e, 0.1, 0.1, 3); vez(e, 'golpe', tl, 3.3, () => golpeFinal(e, 0.15, 0.1, null, 1.8)); vez(e, 'torbellino', tl, 4.6, () => { vorticeEn(e.ax + 0.1, e.ay + 0.1, 1.9, 3.8, 'arena', { alfa: 0.85 }); remolinoEn(e.ax + 0.1, e.ay + 0.1, 30, 2.6, 'arena', { alfa: 0.8 }); }); vez(e, 'cae', tl, 5.5, () => { polvoEn(e.ax + 0.1, e.ay + 0.1, 3.4, 'arena', 1); ondaAire(e.ax + 0.1, e.ay + 0.1, 5, { z: 18, amp: 1.4 }); }); },
     textos: [L(0, 6.0, 9.7)],
   },
   {
@@ -283,7 +286,8 @@ const tomas: Toma[] = [
       { id: 'disco', color: [255, 170, 70], sombra: true, claves: [{ t: 0, x: 6, y: -14, z: 60, r: 260, k: 0 }, { t: 2.6, k: 0 }, { t: 3.4, k: 1, c: 'sale' }, { t: 5.5, k: 0.15 }] },
     ],
     sonidos: [{ t: 0, id: 'viento_arena', cine: true }, { t: 0.6, id: 'brasa_vuela', cine: true }, { t: 3.2, id: 'campana', cine: true, tono: 1.6, vol: 0.5 }],
-    paso: (e, tl, dt) => { if (e.j && Math.random() < dt * 60) { const j = e.j; j.particulas.push({ x: e.ax + (Math.random() - 0.3) * 30, y: e.ay + (Math.random() - 0.3) * 30, z: Math.random() * 80, vx: 2.2 + Math.random(), vy: -0.6, vz: 0, t: 0, dur: 2 + Math.random() * 2, color: '#a88c5c', tam: 1, grav: 0, tipo: 'ceniza' } as any); } void tl; },
+    mundo: (e, tl, dt) => trozos(e, dt, tl),
+    paso: (e, tl, dt) => { const b = brasaEn(e, tl); avivaFuegos(e, b, 7); vez(e, 'sale', tl, 0.7, () => { revienta(e, 0.6, 0.6, 3, { quedan: 6 }); columna(e, 2.2, -0.6); columna(e, -0.6, 2.2, 'fuego', { t: -0.1 }); }); vez(e, 'disco', tl, 3.4, () => { baja(e, 6, -14, 46, 2.6, 'oro'); revienta(e, 6, -14, 2, { el: 'luz', quedan: 0 }); }); if (b) for (const [i, q] of [2.0, 3.0, 4.1, 5.2, 6.3].entries()) vez(e, 'trozo' + i, tl, q, () => suelta(e, b.x - e.ax, b.y - e.ay, b.z, b.x - e.ax - 2, b.y - e.ay + 3 + (i % 3) * 2, 1.2 + 0.15 * (i % 3), 5)); if (e.j && Math.random() < dt * 60) { const j = e.j; j.particulas.push({ x: e.ax + (Math.random() - 0.3) * 30, y: e.ay + (Math.random() - 0.3) * 30, z: Math.random() * 80, vx: 2.2 + Math.random(), vy: -0.6, vz: 0, t: 0, dur: 2 + Math.random() * 2, color: '#a88c5c', tam: 1, grav: 0, tipo: 'ceniza' } as any); } void tl; },
     textos: [L(2, 2.4, 8.6)],
   },
   {
@@ -342,8 +346,9 @@ const tomas: Toma[] = [
       { id: 'luna', color: [120, 150, 140], claves: [{ t: 0, x: 0, y: 0, z: 500, r: 900, k: 0.4 }] },
     ],
     sonidos: [{ t: 0.2, id: 'brasa_vuela', cine: true, vol: 0.6 }, { t: 6.6, id: 'sub', cine: true }, { t: 6.8, id: 'tambores', cine: true }],
-    temblores: [[6.7, 0.4, 2]],
-    paso: (e, tl) => vez(e, 'entra', tl, 6.7, () => estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 30, 50, 1)),
+    temblores: [[6.7, 1.1, 6], [7.5, 0.25, 2], [8.2, 0.25, 2], [8.9, 0.25, 2], [9.5, 0.25, 2]],
+    // (la boca se traga la brasa y la pirámide contesta: revienta la entrada, suben columnas por la escalinata y cada tamborazo sacude el aire)
+    paso: (e, tl) => { avivaFuegos(e, brasaEn(e, tl), 6); vez(e, 'entra', tl, 6.7, () => { estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 30, 50, 1); racimo(e, 0.8, 0.8, 3.2, 5, 0, 1.2); avivaFuegos(e, { x: e.ax, y: e.ay }, 30); }); for (const [i, q] of [6.95, 7.2, 7.45, 7.7].entries()) vez(e, 'col' + i, tl, q, () => { columna(e, 3.6 - i * 2.4, -1.4 - i * 2.4); columna(e, -1.4 - i * 2.4, 3.6 - i * 2.4); }); for (const [i, q] of [6.8, 7.5, 8.2, 8.9, 9.5].entries()) vez(e, 'tambor' + i, tl, q, () => ondaAire(e.ax - 3, e.ay - 3, 13, { z: 150, amp: 1.6, d: 0.9, rgb: [255, 176, 120] })); },
     textos: [L(5, 6.8, 9.8)],
   },
   { id: 'acto3', dur: 7, entra: 0, sale: 1.4, sonidos: [{ t: 0.35, id: 'titulo', cine: true }], pantalla: (_e, tl) => cartel(tl, 7, 3) },

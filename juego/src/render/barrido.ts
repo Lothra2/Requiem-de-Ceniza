@@ -33,8 +33,9 @@ export function barrido(ctx: CanvasRenderingContext2D, s: Muestra[], px: number,
       for (let k = 0; k <= m; k++) { const r = rIn + (1 - rIn) * (k / Math.max(1, m)), f = (r - rIn) / Math.max(0.02, 1 - rIn), R = r * L; if (bandas && ((r * bandas) % 1) > 0.58 && f < 0.97) continue;
         // (las vetas: fijas a lo largo de la hoja, así siguen la curva entera)
         const ve = hsh(sem, Math.floor(R / 1.6)), I = fue * (0.2 + 0.62 * f ** 1.5) * (0.68 + 0.5 * ve) + (f > 0.9 ? 0.3 * fue : 0) + (w < 0.07 ? 0.24 * (1 - w / 0.07) * fv : 0), X = Math.round(hx + ca * R) - x0, Y = Math.round(hy + sa * R) - y0; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const z = Y * W + X; if (I > rej[z]) { rej[z] = I; algo = true; } } } }
-  if (!algo) return false; const cv = lienzo(W, H), c = cv.getContext('2d')!, im = c.createImageData(W, H), o = new Uint32Array(im.data.buffer), T = est.tonos;
-  for (let y = 0, z = 0; y < H; y++) for (let x = 0; x < W; x++, z++) { const I = rej[z]; if (I < 0.045) continue; const t = I * 6.4 - 0.55 + (BAYER[((y + y0) & 3) * 4 + ((x + x0) & 3)] - 0.5) * 0.9, i = Math.round(t); if (i < 0) continue; o[z] = T[i > 5 ? 5 : i]; }
+  // (en las películas, a triple aumento, los tonos de abajo se veían como la tela de un paraguas: ahí va solo la media luna)
+  if (!algo) return false; const corte = G.__barridoCorte ?? 0.045, cv = lienzo(W, H), c = cv.getContext('2d')!, im = c.createImageData(W, H), o = new Uint32Array(im.data.buffer), T = est.tonos;
+  for (let y = 0, z = 0; y < H; y++) for (let x = 0; x < W; x++, z++) { const I = rej[z]; if (I < corte) continue; const t = I * 6.4 - 0.55 + (BAYER[((y + y0) & 3) * 4 + ((x + x0) & 3)] - 0.5) * 0.9, i = Math.round(t); if (i < 0) continue; o[z] = T[i > 5 ? 5 : i]; }
   c.clearRect(0, 0, cv.width, cv.height); c.putImageData(im, 0, 0); const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, 0, 0, W, H, Math.round(px) + x0, Math.round(py) + y0, W, H); ctx.imageSmoothingEnabled = sm; return true;
 }
 /** Los tonos del arma viva y del acero. */

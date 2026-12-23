@@ -1,6 +1,7 @@
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { campanario, robleSogas, pozoOasis, obeliscoSol, colosoDunas } from './hitos_mayores';
 import { HITOS_LEJANOS } from './hitos_lejanos';
+import { cruzParamo } from './hito_cruz';
 
 // Una pieza grande y única por acto (se ve una o dos veces por mundo abierto, de lejos se reconoce dónde estás) y el
 // aderezo de los muros de las mazmorras de obra: contrafuertes y derrumbes del estilo de cada una.
@@ -21,14 +22,8 @@ registrar(
       // los de los actos 3 a 7 (hitos_lejanos.ts)
       if (HITOS_LEJANOS[v]) { const e = HITOS_LEJANOS[v](a); if (Array.isArray(e)) { ps.push(...e, suelo(a)); return ps; } ps.push(...e.piezas, suelo(a)); return { ...e, piezas: ps }; }
       if (v === 'a1_cruz') {
-        // cruz de término del páramo: gradas, fuste alto, brazos con nudo, una soga colgando y musgo
-        const m = 'bor_paramo';
-        for (let i = 0; i < 3; i++) ps.push(blq(a, 0, 0, i * 5, 40 - i * 9, 40 - i * 9, 5, m));
-        ps.push(a.caja(0, 0, 15, 8, 7, 78, { mat: m })); ps.push(a.caja(0, 0, 66, 40, 7, 9, { mat: m, tono: 0.04 }));
-        ps.push(a.cilindro(0, 0, 60, 12, 5, { mat: m, eje: [0, 1, 0] as V3, tono: -0.06 })); ps.push(a.cilindro(0, 0, 60, 7.5, 6, { mat: 'negro', eje: [0, 1, 0] as V3 }));
-        ps.push(a.palo([15, 0, 66], [15.5, 1, 44], 0.7, { mat: 'dec_rama' })); ps.push(a.cilindro(15.5, 1, 39, 2.4, 5, { mat: 'dec_rama', r1: 1.6 }));
-        for (const [x, y, z] of [[0, 0, 93], [-15, 0, 75], [8, 6, 15], [-12, -8, 10]]) ps.push(a.elipsoide(x, y, z, 6, 5, 1.6, { mat: 'bor_musgo', giro: a.r() * 180 }));
-        for (let i = 0; i < 6; i++) { const g = a.r() * 2 * PI; ps.push(pena(a, Math.cos(g) * 30, Math.sin(g) * 26, 5 + a.r() * 4, m)); }
+        // la cruz de término del páramo (hito_cruz.ts)
+        const e = cruzParamo(a); ps.push(...e.piezas, suelo(a)); return { ...e, piezas: ps };
       } else if (v === 'a1_campanario') {
         ps.push(...campanario(a));
       } else if (v === 'a1_roble') {

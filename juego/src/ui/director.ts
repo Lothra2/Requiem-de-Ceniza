@@ -10,6 +10,7 @@
 // partida), la luz de luces.ts con las luces de la toma, el clima, la niebla, los fuegos y la oscuridad de la zona. Nada se
 // guarda. Se evalúa por tiempo (las posiciones y las animaciones salen del instante, así se puede saltar a cualquier
 // segundo para las pruebas: `__cineT`); lo que vuela suelto (chispas, partículas) se integra cuadro a cuadro.
+import { vesperioPropio } from '../datos/vesperio';
 import { ctx, W, H, E, RES, ZM, ALTO_HUD, enMundoA, MW, MH } from '../nucleo/lienzo';
 import { dibujarMundo, camCine, aPant, cam } from '../render/escena';
 import { crearJuego, crearMonstruo, spriteThor, aspectoThor, particulas as soltarParticulas, type Juego, type Monstruo, type Dir, DIR_VEC } from '../juego/mundo';
@@ -228,7 +229,8 @@ function montar(i: number): EstadoToma | null {
       m.estado = 'dormido'; (m as any).cine = true;
       if (a.tipo === 'thor') { m.tipo = 'invocado'; m.dueno = true; m.invocaId = 'thor'; const sp = spriteThor(aspectoThor(d)); m.tinte = sp.tinte; m.escala = sp.escala; }
       if (a.sinTinte) m.tinte = undefined;
-      if (a.sombra) { m.tinte = a.sombra[0]; (m as any).tinteK = a.sombra[1]; }
+      if (a.sombra && !(vesperioPropio() && (a.mon === 'heraldo' || a.mon === 'campana_ahoga'))) { // (en el B los dos tienen su cuerpo con su color: el velo de sal dejaba la campana de un verde agua liso)
+        m.tinte = a.sombra[0]; (m as any).tinteK = a.sombra[1]; }
       j.monstruos.push(m); actores.set(a.id, m);
     }
   }
@@ -304,7 +306,7 @@ function puntoFoco(e: EstadoToma, f: Foco, tl: number): [number, number, number]
 /** La luz de cine: un velo oscuro sobre todo con un pozo blando en cada foco (en el pase del mundo, antes de la viñeta). */
 let velo: { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null = null;
 function hundirMenos(e: EstadoToma, tl: number) {
-  const k = e.toma.hundir ?? 0.62, q = 4, w = Math.ceil(W / q), h = Math.ceil(H / q);
+  const k = (e.toma.hundir ?? 0.62) * (1 - 0.85 * Math.min(1, e.brasa.flash) ** 0.7), q = 4, w = Math.ceil(W / q), h = Math.ceil(H / q);
   if (!velo) { const c = document.createElement('canvas'); velo = { c, g: c.getContext('2d')! }; }
   const { c, g } = velo; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = `rgba(2,1,3,${k})`; g.fillRect(0, 0, w, h);
@@ -431,7 +433,7 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
     //  alto, en cualquier pantalla; siempre a puntos enteros del aparato)
     const Tz = zk <= 0 ? Math.max(1, Math.round(ZM * RES)) : Math.max(1, Math.round((zk * H * RES) / 640));
     const w0 = (window as any).__sinBarras, a0 = (window as any).__sinAmbientePfx, c0 = (window as any).__climaFuera;
-    (window as any).__sinBarras = true; (window as any).__sinAmbientePfx = true; (window as any).__climaFuera = tm.sinClima; (window as any).__sinBruma = !!tm.sinBruma; (window as any).__filoK = tm.filo;
+    (window as any).__sinBarras = true; (window as any).__sinAmbientePfx = true; (window as any).__climaFuera = tm.sinClima; (window as any).__sinBruma = !!tm.sinBruma; (window as any).__filoK = tm.filo; (window as any).__barridoCorte = Tz > 2 ? 0.26 : undefined;
     try {
       enMundoA(Tz, () => {
         (e.j as any).sueloCine = tm.suelo ? () => tm.suelo!(e, tl, dt) : undefined;
@@ -443,7 +445,7 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
         if (tm.focos?.length) hundirMenos(e, tl);
         (window as any).__cineMundo = { MW, MH, cam: { ...cam } };
       });
-    } finally { (window as any).__sinBarras = w0; (window as any).__sinAmbientePfx = a0; (window as any).__climaFuera = c0; (window as any).__sinBruma = false; (window as any).__filoK = undefined; camCine.on = false; }
+    } finally { (window as any).__sinBarras = w0; (window as any).__sinAmbientePfx = a0; (window as any).__climaFuera = c0; (window as any).__sinBruma = false; (window as any).__filoK = undefined; (window as any).__barridoCorte = undefined; camCine.on = false; }
     if (tm.primer?.length) primerTermino(e, tl, Tz);
     vineta(kCine(tm, tl));
   } else tm.paso?.(e, tl, dt);

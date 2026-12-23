@@ -11,6 +11,9 @@ import { decisionDe } from '../juego/historia';
 import type { DatosHeroe } from '../juego/heroe';
 import { dibujarRostro, rostroListo } from './cine_rostro';
 import { brasaEn, type Guion, type Toma, type Texto, type EstadoToma } from './director';
+import { avivaFuegos, caeRayo, fogonazo, golpeFinal, llueveBrasas, racimo, revienta, sube as columna, suelta, trozos } from './cine_fuegos';
+import { bolaDeFuego, ondaEn } from '../render/llamas';
+import { ondaAire } from '../render/aire';
 import { linea, VIOLETA, anclaJefe, anclaSalida, despejarPiezas, despejarPies, charco, vez, ceniza, columnaDe, cartel, latido } from './cine_kit';
 import { anclaHito } from './cine_acto3';
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(4, n, t0, t1, o);
@@ -200,7 +203,8 @@ const tomas: Toma[] = [
       { id: 'fuego', color: [255, 150, 80], sombra: true, titila: 0.12, claves: [{ t: 0, x: 3, y: 3, z: 40, r: 200, k: 0.35 }] },
     ],
     sonidos: [{ t: 0, id: 'dron_frio', cine: true }, { t: 1.2, id: 'grunido', vol: 0.7 }, { t: 3.3, id: 'coro_muerte', cine: true, tono: 0.89 }, { t: 3.3, id: 'golpe_metal' }, { t: 5.6, id: 'golpe', cine: true }, { t: 5.6, id: 'hielo_cruje', cine: true }],
-    temblores: [[5.6, 0.5, 3]],
+    temblores: [[3.3, 0.25, 3], [5.6, 0.9, 6]],
+    paso: (e, tl) => { vez(e, 'golpe', tl, 3.3, () => golpeFinal(e, 0.2, 0.1, 'escarcha', 2)); vez(e, 'raja', tl, 5.6, () => { ondaEn(e.ax + 0.2, e.ay + 0.2, 4.2, 'frio'); bolaDeFuego(e.ax + 0.2, e.ay + 0.2, 46, 'frio', { z: 20 }); ondaAire(e.ax + 0.2, e.ay + 0.2, 7, { z: 20, amp: 1.6 }); fogonazo(e, 0.7); }); },
     mundo: (e, tl) => grietasHielo(e, tl, 5.6),
     textos: [L(0, 6.0, 9.7)],
   },
@@ -233,8 +237,9 @@ const tomas: Toma[] = [
     brasa: [{ t: 0.7, x: 0.15, y: 0.15, z: 6, k: 0, tam: 0.35 }, { t: 2.0, z: 12, k: 0.5, tam: 0.5 }, { t: 3.6, z: 40, k: 0.9, tam: 0.9, c: 'sale' }, { t: 5.0, z: 48, k: 1, tam: 1 }, { t: 6.0, z: 560, k: 1, c: 'entra' }],
     luces: [{ id: 'hielo', color: [130, 170, 230], claves: [{ t: 0, x: -2, y: 2.5, z: 70, r: 240, k: 0.35 }] }],
     sonidos: [{ t: 0.7, id: 'brasa_nace', cine: true }, { t: 3.4, id: 'grunido' }, { t: 3.6, id: 'latido', cine: true }, { t: 5.3, id: 'brasa_vuela', cine: true }],
-    temblores: [[5.5, 0.5, 2]],
+    temblores: [[5.3, 1.0, 5]],
     paso: (e, tl, dt) => {
+      vez(e, 'sube', tl, 5.3, () => { revienta(e, 0.15, 0.15, 1.8, { quedan: 7 }); ondaEn(e.ax + 0.15, e.ay + 0.15, 3.4, 'frio', 0.6, -0.1); columna(e, 0.8, -0.4, 'fuego', { t: -0.12 }); columna(e, -0.4, 0.8, 'fuego', { t: -0.2 }); });
       vez(e, 'pecho', tl, 2.0, () => estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 10, 26, 0.6));
       const b = brasaEn(e, tl); if (b && b.k > 0.1) vahoEn(e, b.x, b.y, b.z, 2, dt);
       if (tl < 6) vahoEn(e, e.ax + 0.2, e.ay + 0.2, 6, 1, dt * 0.5);
@@ -254,7 +259,9 @@ const tomas: Toma[] = [
       { id: 'boca', color: [255, 120, 60], sombra: true, claves: [{ t: 0, x: -1, y: -1, z: 50, r: 240, k: 0.8 }, { t: 2, k: 0.2 }] },
     ],
     sonidos: [{ t: 0, id: 'viento_nieve', cine: true }, { t: 0.5, id: 'brasa_vuela', cine: true }, { t: 3.0, id: 'cuerno', cine: true }],
-    paso: (e, tl, dt) => { const b = brasaEn(e, tl); if (b) vahoEn(e, b.x, b.y, b.z, 2, dt); },
+    // (sale por el arco reventando el hielo; el cometa se deshace sobre el glaciar)
+    mundo: (e, tl, dt) => trozos(e, dt, tl), temblores: [[0.55, 1.0, 6], [3.0, 0.8, 2]],
+    paso: (e, tl, dt) => { const b = brasaEn(e, tl); if (b) vahoEn(e, b.x, b.y, b.z, 2, dt); avivaFuegos(e, b, 6); vez(e, 'revienta', tl, 0.55, () => { racimo(e, 0, 0, 3.2, 4, 0, 1.1); bolaDeFuego(e.ax + 1.6, e.ay + 1.6, 48, 'frio', { z: 26, t: -0.15 }); ondaEn(e.ax + 1, e.ay + 1, 5.5, 'frio', 0.7, -0.1); }); vez(e, 'cuerno', tl, 3.0, () => ondaAire(e.ax - 5, e.ay - 5, 15, { z: 160, amp: 1.2, d: 1.4, n: 3, cada: 0.3, rgb: [180, 206, 255] })); if (b) for (const [i, q] of [2.2, 3.2, 4.2, 5.3, 6.4].entries()) vez(e, 'trozo' + i, tl, q, () => suelta(e, b.x - e.ax, b.y - e.ay, b.z, b.x - e.ax - 3 + (i % 2) * 2, b.y - e.ay + 3 + (i % 3) * 2, 1.25 + 0.15 * (i % 3), 5)); },
   },
   {
     // Vesperio junto al gigante del glaciar: solo en la nieve; la brasa baja hasta su cara y él la mira con algo de celos, sin
@@ -319,9 +326,12 @@ const tomas: Toma[] = [
       { id: 'boca', color: [255, 110, 40], sombra: true, claves: [{ t: 0, x: 0, y: 0, z: 30, r: 220, k: 0.4 }, { t: 6.2, k: 0.4 }, { t: 6.8, k: 1.2, r: 340, c: 'sale' }, { t: 9, k: 0.8 }] },
     ],
     sonidos: [{ t: 0, id: 'herida', cine: true }, { t: 0.3, id: 'brasa_vuela', cine: true, vol: 0.6 }, { t: 6.5, id: 'sub', cine: true }],
-    temblores: [[6.5, 0.6, 3]],
-    mundo: (e, tl) => rajaCielo(e, tl),
-    paso: (e, tl, dt) => { humoRaja(e, dt); vez(e, 'entra', tl, 6.5, () => estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 30, 50, 1)); },
+    temblores: [[1.7, 0.4, 2], [3.9, 0.4, 2], [6.5, 2.2, 8]],
+    mundo: (e, tl, dt) => { rajaCielo(e, tl); trozos(e, dt, tl); },
+    paso: (e, tl, dt) => { humoRaja(e, dt); vez(e, 'entra', tl, 6.5, () => estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 30, 50, 1));
+      // la Fragua contesta: los rayos de la Herida caen en la cima y, cuando la brasa entra, el cono revienta y escupe bombas de lava
+      for (const [i, q] of [1.7, 3.9, 5.4, 7.6].entries()) vez(e, 'rayo' + i, tl, q, () => caeRayo(e, -7 + (i % 2) * 2.4, -7 - (i % 3), { alto: 260, z: 380, flash: 0.7 }));
+      vez(e, 'erupcion', tl, 6.55, () => { racimo(e, 0.6, 0.6, 3.4, 4, 0, 1.2); racimo(e, -6.5, -6.5, 5, 7, 350, 0.9); columna(e, -6.2, -6.2, 'fuego', { z: 330, esc: 2 }); columna(e, -7, -6, 'fuego', { z: 340, esc: 1, t: -0.2 }); for (const [x, y, d] of [[6, -3, 2.0], [-2, 8, 2.2], [8, 3, 2.4], [3, 9, 2.6], [10, 9, 2.9], [-5, 5, 1.8], [5, -7, 2.1], [2, 3, 2.3]] as [number, number, number][]) suelta(e, -6.5, -6.5, 370, x, y, d, 7); }); if (tl > 6.6) llueveBrasas(e, -5, -5, 420, 640, dt, 60); },
     textos: [L(6, 1.4, 8.6)],
   },
   {

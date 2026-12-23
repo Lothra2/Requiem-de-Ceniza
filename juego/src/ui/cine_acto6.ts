@@ -11,6 +11,12 @@ import { estallido } from '../render/brasa_cine';
 import { finalDe } from '../juego/historia';
 import { textoGotico } from './texto_gotico';
 import { type Guion, type Toma, type Texto, type EstadoToma } from './director';
+import { caeRayo, fogonazo, golpeFinal, salpica } from './cine_fuegos';
+import { polvoEn } from '../render/llamas';
+import { CieloRoto } from '../render/cielo_roto';
+import { MarEntra } from '../render/cine_mar';
+import { acc } from '../nucleo/accesible';
+import { ondaAire } from '../render/aire';
 import { linea, anclaJefe, anclaSalida, anclaAgua, despejarPiezas, despejarPies, vez, ceniza, columnaDe, cartel, latido } from './cine_kit';
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(6, n, t0, t1, o);
 const lucesDe = (e: EstadoToma): any[] | null => ((e.j as any)?.lucesCine as any[] | undefined) ?? null;
@@ -46,7 +52,15 @@ function salAbadesa(e: EstadoToma, x: number, y: number, n: number, dt: number) 
 
 // ------------------------------------------------------------------ el mar que vuelve
 /** El agua que vuelve por la arena: una lámina oscura con su línea de espuma que entra desde adelante y rodea el casco (lo plano). */
+let marN: { q: MarEntra; c: HTMLCanvasElement; g: CanvasRenderingContext2D; im: ImageData } | null = null;
 function marVuelve(e: EstadoToma, tl: number) {
+  if ((window as any).__marViejo) { marViejo(e, tl); return; }
+  const m = ctx.getTransform().inverse(), a = m.transformPoint(new DOMPoint(0, 0)), b = m.transformPoint(new DOMPoint(ctx.canvas.width, ctx.canvas.height)), x0 = Math.floor(a.x), y0 = Math.floor(a.y), LW = Math.ceil(b.x) - x0 + 1, LH = Math.ceil(b.y) - y0 + 1;
+  if (!marN || marN.q.W !== LW || marN.q.H !== LH) { const q = new MarEntra(LW, LH, { l: 0, s: 0.5, ls: 7.6, ss: 2.1 }), c = document.createElement('canvas'); c.width = LW; c.height = LH; marN = { q, c, g: c.getContext('2d')!, im: new ImageData(q.px as any, LW, LH) }; }
+  const [cx, cy] = aPant(e.ax, e.ay); if (!marN.q.pinta(tl - 0.6, Math.round(cx) - x0, Math.round(cy) - y0)) return;
+  marN.g.putImageData(marN.im, 0, 0); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(marN.c, x0, y0); ctx.restore();
+}
+function marViejo(e: EstadoToma, tl: number) {
   const u = Math.min(1, Math.max(0, (tl - 0.6) / 5.2)), s = 1 - (1 - u) ** 2; if (s <= 0) return;
   const [cx, cy] = aPant(e.ax, e.ay), a = { x: cx - 900, y: cy - 300 }, b = { x: cx + 900, y: cy + 240 };
   const yf = b.y - (b.y - a.y) * 0.95 * s;
@@ -124,7 +138,30 @@ function tramo(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, 
   }
 }
 const gruesoDe = (d: number, E2: number) => (d < 30 * E2 ? 3 : d < 70 * E2 ? 2 : 1);
+let cieloN: { q: CieloRoto; c: HTMLCanvasElement; g: CanvasRenderingContext2D; im: ImageData; hz: HTMLCanvasElement[]; HV: number } | null = null;
+/** El lienzo del cielo nuevo (`render/cielo_roto.ts`), a puntos de 2 del dibujo y del tamaño de la pantalla: se arma una vez por tamaño. */
+function cieloDe() {
+  const m = ctx.getTransform().inverse(), a = m.transformPoint(new DOMPoint(0, 0)), b = m.transformPoint(new DOMPoint(ctx.canvas.width, ctx.canvas.height)), LW = Math.ceil((b.x - a.x) / PX), HV = Math.ceil((b.y - a.y) / PX);
+  if (!cieloN || cieloN.q.W !== LW || cieloN.HV !== HV) {
+    const q = new CieloRoto(LW, Math.round(HV * 0.6), HV), c = document.createElement('canvas'); c.width = LW; c.height = HV; const g = c.getContext('2d')!;
+    const hz = q.haz.map((d) => { const l = document.createElement('canvas'); l.width = LW; l.height = HV; const lg = l.getContext('2d')!, im = lg.createImageData(LW, HV); im.data.set(d); lg.putImageData(im, 0, 0); return l; });
+    cieloN = { q, c, g, im: new ImageData(q.px as any, LW, HV), hz, HV };
+  }
+  return { ...cieloN, a };
+}
+/** Los relámpagos que encienden las nubes por dentro: a los 0,6 y 1,6 s (con los que caen al mar). */
+const rayoEn = (tl: number) => { let v = 0, x = 0.45; for (const [t, q] of [[0.6, 0.4], [1.6, 0.58]]) { const u = tl - t; if (u < 0 || u > 0.9) continue; const k = (u < 0.07 ? 1 : u < 0.13 ? 0.25 : Math.exp(-(u - 0.13) * 6)) * (acc.destellos ? 1 : 0.4); if (k > v) { v = k; x = q; } } return [v, x]; };
 function cieloRoto(e: EstadoToma, tl: number) {
+  if ((window as any).__cieloViejo) { cieloViejo(e, tl); return; }
+  const { q, c, g, im, hz, a } = cieloDe(), [ry, rx] = rayoEn(tl), t = tl * 1.0; q.pinta(t, ry, rx); g.putImageData(im, 0, 0);
+  ctx.save(); ctx.imageSmoothingEnabled = false; const ab = Math.min(1, Math.max(0, (tl - CieloRoto.REVIENTA) / 0.7)); ctx.globalAlpha = Math.min(1, tl / 0.4); ctx.drawImage(c, a.x, a.y, c.width * PX, c.height * PX);
+  // los haces, por encima del mar: dos juegos que se cruzan despacio
+  if (ab > 0) { ctx.globalCompositeOperation = 'lighter'; for (const [i, l] of hz.entries()) { ctx.globalAlpha = ab * (0.62 + 0.3 * Math.sin(tl * 0.9 + i * 2.6)); ctx.drawImage(l, a.x, a.y, l.width * PX, l.height * PX); } }
+  ctx.restore();
+}
+/** El punto del mundo (respecto del ancla) que cae en un punto del lienzo del cielo. */
+function delCielo(e: EstadoToma, x: number, y: number): [number, number] { const { a } = cieloDe(), [px, py] = aPant(e.ax, e.ay), X = a.x + x * PX - px, Y = a.y + y * PX - py; return [(X / 16 + Y / 8) / 2, (Y / 8 - X / 16) / 2]; }
+function cieloViejo(e: EstadoToma, tl: number) {
   const m = ctx.getTransform().inverse(), a = m.transformPoint(new DOMPoint(0, 0)), b = m.transformPoint(new DOMPoint(ctx.canvas.width, ctx.canvas.height));
   const LW = Math.ceil((b.x - a.x) / PX), LH = Math.ceil(((b.y - a.y) * 0.56) / PX), cx = Math.round(LW * 0.52), cy = Math.round(LH * 0.6), E2 = Math.max(0.5, LW / 340);
   if (!lienzoCielo) { const c = document.createElement('canvas'), f = document.createElement('canvas'); lienzoCielo = { c, g: c.getContext('2d')!, f, fg: f.getContext('2d')! }; }
@@ -297,9 +334,9 @@ const tomas: Toma[] = [
       { id: 'sal', color: [220, 230, 235], claves: [{ t: 0, x: 1.5, y: 1.5, z: 160, r: 300, k: 0.3 }] },
     ],
     sonidos: [...[0.3, 1.45, 2.6].map((t, i) => ({ t, id: 'campana', cine: true, tono: 0.62, vol: 0.7 + i * 0.1 })), { t: 3.3, id: 'coro_muerte', cine: true, tono: 0.8 }, { t: 3.3, id: 'golpe_metal' }, { t: 5.8, id: 'campana', cine: true, tono: 0.5, vol: 1 }, { t: 5.8, id: 'golpe', cine: true }],
-    temblores: [[5.8, 0.5, 3]],
+    temblores: [[0.3, 0.25, 2], [1.45, 0.25, 2], [2.6, 0.3, 3], [3.3, 0.25, 3], [5.8, 1.3, 8]],
     suelo: (e, tl) => arosTanido(e, tl, 5.8),
-    paso: (e, tl, dt) => { const m = e.actores.get('abadesa') as any; if (m) salAbadesa(e, m.x, m.y, tl > 5.6 ? 3 : 1, dt); },
+    paso: (e, tl, dt) => { for (const [i, q] of [0.3, 1.45, 2.6].entries()) vez(e, 'tane' + i, tl, q, () => ondaAire(e.ax, e.ay, 8, { z: 60, amp: 1.3, d: 0.9, rgb: [170, 226, 214] })); vez(e, 'golpe', tl, 3.3, () => golpeFinal(e, 0.2, 0.1, 'agua', 2.2)); vez(e, 'raja', tl, 5.8, () => { ondaAire(e.ax, e.ay, 13, { z: 40, amp: 1.8, d: 1.3, n: 3, cada: 0.16, rgb: [200, 240, 230] }); salpica(e, 0.1, 0.1, 2.8, 'agua', 70, { gotas: 46 }); salpica(e, 0.1, 0.1, 1.7, 'agua', 100, { t: -0.07, gotas: 34 }); polvoEn(e.ax, e.ay, 4, 'agua'); fogonazo(e, 0.8); }); const m = e.actores.get('abadesa') as any; if (m) salAbadesa(e, m.x, m.y, tl > 5.6 ? 3 : 1, dt); },
     mundo: (e, tl) => grietaBronce(e, tl, 5.8),
     textos: [L(0, 6.2, 9.7)],
   },
@@ -315,8 +352,8 @@ const tomas: Toma[] = [
       { id: 'luna', color: [120, 140, 180], sombra: true, claves: [{ t: 0, x: -6, y: 4, z: 200, r: 800, k: 0.6 }] },
     ],
     sonidos: [{ t: 0.6, id: 'mar_parte', cine: true, vol: 0.7 }],
-    temblores: [[1.2, 1.4, 2]],
-    paso: (e) => { const m = e.actores.get('oya') as any; if (m) m.alto = CUBIERTA; },
+    temblores: [[1.2, 2.4, 4]],
+    paso: (e, tl) => { const m = e.actores.get('oya') as any; if (m) m.alto = CUBIERTA; for (const [i, q] of [1.3, 1.6, 1.95, 2.4, 3.0, 3.7].entries()) vez(e, 'ola' + i, tl, q, () => { const a = 0.6 + i * 1.9; salpica(e, Math.cos(a) * 5.5, Math.sin(a) * 5.5, 2.2, 'agua', 70 + 14 * (i % 3), { gotas: 34 }); }); },
     suelo: (e, tl) => marVuelve(e, tl),
     textos: [L(1, 2.6, 8.6)],
   },
@@ -348,7 +385,14 @@ const tomas: Toma[] = [
       { id: 'oro', color: [255, 200, 110], sombra: true, claves: [{ t: 0, x: -8, y: -8, z: 600, r: 1100, k: 0 }, { t: 3.2, k: 0 }, { t: 5.2, k: 0.75, c: 'sale' }] },
     ],
     sonidos: [{ t: 0.6, id: 'hielo_cruje', cine: true, tono: 1.6 }, { t: 1.6, id: 'hielo_cruje', cine: true, tono: 1.3 }, { t: 3.2, id: 'sub', cine: true }, { t: 3.4, id: 'coro_vesperio', cine: true, tono: 1.2, vol: 0.5 }],
-    temblores: [[3.2, 1.4, 2]],
+    temblores: [[0.6, 0.3, 2], [1.6, 0.3, 3], [3.2, 2.0, 7]],
+    // (el vidrio del cielo estalla con luz y cada pedazo grande levanta su surtidor donde toca el mar)
+    paso: (e, tl) => {
+      vez(e, 'rompe', tl, 3.2, () => { fogonazo(e, 1); ondaAire(e.ax - 4, e.ay - 4, 18, { z: 260, amp: 1.8, d: 1.6, rgb: [255, 226, 160] }); });
+      for (const [i, q] of [0.6, 1.6].entries()) vez(e, 'cruje' + i, tl, q, () => caeRayo(e, -5 + i * 2, -5 + i, { alto: 380, r: 2.4, flash: 0.6 }));
+      if ((window as any).__cieloViejo) return; const G = (e.mem.golpes ??= cieloDe().q.golpes(11)) as { t: number; x: number; y: number; m: number }[];
+      for (const [i, q] of G.entries()) vez(e, 'pedazo' + i, tl, q.t, () => { const [x, y] = delCielo(e, q.x, q.y); salpica(e, x, y, 0.7 + Math.min(1.3, q.m / 26), 'agua', 30 + Math.min(46, q.m * 1.2), { gotas: 26 }); });
+    },
     mundo: (e, tl) => cieloRoto(e, tl),
     textos: [L(3, 2.0, 8.6)],
   },

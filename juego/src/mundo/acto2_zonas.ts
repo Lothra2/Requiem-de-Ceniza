@@ -153,7 +153,7 @@ export const ZONAS_ACTO2: Record<string, VarianteZona> = {
     luces: [{ t: ['tumba'], p: ['brasero'] }], deco: [{ t: ['tumba'], p: ['sarcofago'], v: (v) => /chacal/.test(v) }],
     pared: [['a2_tesoro_rey', 'suelto'], ['tum_canopos', 'suelto'], ['cri_vasijas', 'suelto']],
     castigo: [['a2_tesoro_rey', 'cofres'], ['des_esqueleto', 'costillas'], ['a2_tesoro_rey', 'derramado']],
-    foco: ['mue_trono', 'dorado'], brasero: 'tum_brasero',
+    foco: ['des_trono_sol', 'dorado'], brasero: 'tum_brasero',
     sala: { w: [6, 2], h: [5, 2], cada: 110 },
     tinta: [10, 5, 13], haz: null, motas: '',
   },

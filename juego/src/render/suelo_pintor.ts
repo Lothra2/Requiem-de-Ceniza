@@ -14,11 +14,12 @@
 import { alLargo, sueltoDe, vueltas } from '../mundo/rios';
 import { BORR, M_AGUA, PALETAS, juntarAgua, type AguaTrozo, type EstiloAgua } from './agua_pintor';
 export const N_TROZO = 256;
+const JUNTA_RAYADA = !!(globalThis as any).__juntaRayada;
 const TW = 640, TH = 160;
 
 export interface TexSuelo {
   id: string; ton: Int16Array; alt: Uint8Array; mat: Uint8Array; lut: Uint32Array; emi: Uint8Array; hayEmi: boolean;
-  dura: boolean; dx: Int8Array | null; dy: Int8Array | null; pid: Uint8Array | null; nx: Int8Array; ny: Int8Array; esc: number;
+  dura: boolean; /** Del punto al centro de su pieza, en medios puntos (un mismo centro para toda la pieza: ver centros). */ dx: Int16Array | null; dy: Int16Array | null; pid: Uint8Array | null; nx: Int8Array; ny: Int8Array; esc: number;
   /** Los materiales de la textura que son agua (0 no, si no 1 + paleta + estilo * 32), qué tan adentro del charco cae cada punto y la escala del reflejo. */ agua: Uint8Array | null; hon: Uint8Array | null; ea: number;
 }
 // los charcos esculpidos de las texturas son agua de verdad (agua_pintor.ts): con qué colores en cada una. El segundo número es la escala del reflejo (2 los charcos chicos)
@@ -33,12 +34,23 @@ function hondura(es: Uint8Array, mat: Uint8Array): Uint8Array {
 }
 export interface MetaSuelos { p: Record<string, { m: string[]; a: number; b: number; d?: 1 }>; r: Record<string, string>; e: string[] }
 
+/**
+ * Un solo centro para cada pieza (23 dic 2026). El centro va guardado redondeado al nodo (8 puntos), y dos columnas vecinas de la misma losa podían redondear a nodos distintos: una decía que la losa
+ * estaba y la de al lado que no, y la losa salía a rayitas negras (junto al musgo, la arena y la ceniza, en todos los mundos). Acá las vecinas se ponen de acuerdo. `__juntaRayada` lo de antes.
+ */
+function centros(dx: Int16Array, dy: Int16Array, pid: Uint8Array) {
+  const n = TW * TH, U = new Int16Array(n), V = new Int16Array(n); for (let y = 0, i = 0; y < TH; y++) for (let x = 0; x < TW; x++, i++) { U[i] = 2 * y + x + dx[i]; V[i] = 2 * y - x + dy[i]; }
+  // (el dibujo se repite: a lo ancho corre 640 y a lo alto baja 160 y corre 320)
+  const con = (i: number, x: number, y: number) => { let du = 0, dv = 0; if (y < 0) { y += TH; x += 320; du = 640; } else if (y >= TH) { y -= TH; x -= 320; du = -640; } if (x < 0) { x += TW; du += 640; dv -= 640; } else if (x >= TW) { x -= TW; du -= 640; dv += 640; } const j = y * TW + x; if (pid[j] !== pid[i]) return; const a = U[j] - du, b = V[j] - dv; if (Math.abs(a - U[i]) > 19 || Math.abs(b - V[i]) > 19) return; if (a < U[i]) U[i] = a; if (b < V[i]) V[i] = b; };
+  for (let k = 0; k < 3; k++) { for (let y = 0, i = 0; y < TH; y++) for (let x = 0; x < TW; x++, i++) { con(i, x - 1, y); con(i, x, y - 1); } for (let y = TH - 1, i = n - 1; y >= 0; y--) for (let x = TW - 1; x >= 0; x--, i--) { con(i, x + 1, y); con(i, x, y + 1); } }
+  for (let y = 0, i = 0; y < TH; y++) for (let x = 0; x < TW; x++, i++) { dx[i] = U[i] - 2 * y - x; dy[i] = V[i] - 2 * y + x; }
+}
 /** De los puntos de la imagen a lo que usa el pintor: tono en dieciseisavos de los 64 de la rampa, alto 0 a 127, material, y la inclinación. */
 export function armarTex(id: string, px: Uint8ClampedArray | Uint8Array, meta: MetaSuelos): TexSuelo {
   const m = meta.p[id], n = TW * TH, ton = new Int16Array(n), alt = new Uint8Array(n), mat = new Uint8Array(n), nx = new Int8Array(n), ny = new Int8Array(n), dura = !!m.d;
   for (let i = 0, o = 0; i < n; i++, o += 4) { ton[i] = Math.round((px[o] / 254 * 1.25 - 0.15) * 63 * 16); alt[i] = px[o + 1] >> 1; mat[i] = (px[o + 2] + 8) >> 5; }
-  let dx: Int8Array | null = null, dy: Int8Array | null = null, pid: Uint8Array | null = null;
-  if (dura) { dx = new Int8Array(n); dy = new Int8Array(n); pid = new Uint8Array(n); for (let i = 0, o = n * 4; i < n; i++, o += 4) { dx[i] = px[o] - 128; dy[i] = px[o + 1] - 128; pid[i] = px[o + 2]; } }
+  let dx: Int16Array | null = null, dy: Int16Array | null = null, pid: Uint8Array | null = null;
+  if (dura) { dx = new Int16Array(n); dy = new Int16Array(n); pid = new Uint8Array(n); for (let i = 0, o = n * 4; i < n; i++, o += 4) { dx[i] = (px[o] - 128) * 2; dy[i] = (px[o + 1] - 128) * 2; pid[i] = px[o + 2]; } if (!JUNTA_RAYADA) centros(dx, dy, pid); }
   // la inclinación en las coordenadas del piso (para la luz que raspa el relieve): el dibujo se repite corrido, bajar 160 corre 320
   const esc = (m.b - m.a) / 127, val = (x: number, y: number) => { if (y < 0) { y += TH; x += 320; } else if (y >= TH) { y -= TH; x -= 320; } x = ((x % TW) + TW) % TW; return alt[y * TW + x]; };
   for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
@@ -281,7 +293,7 @@ export function pintarTrozo(C: Campo, X0: number, Y0: number, conRel: boolean): 
       }
       // varios pisos (o dos fases): gana el que asoma más; las piezas duras están enteras o no están
       for (let i = 0; i < 8; i++, T += dt, O += dO, K += dc, LX += dX, LY += dY) {
-        if (O <= 0.004) continue; const at = at0 + i, PX = PXs + i, r = FN[fn | (PX & 255)] / 250; let mejor = -9, seg = -9, mC = -1, mI = 0, rell = -1, rellW = 0, hubo = false, wl = 0, sl = -9, tS = -9, tC = -1, tI = 0;
+        if (O <= 0.004) continue; const at = at0 + i, PX = PXs + i, r = FN[fn | (PX & 255)] / 250; let mejor = -9, seg = -9, mC = -1, mI = 0, mN = 0, rell = -1, rellW = 0, hubo = false, wl = 0, sl = -9, tS = -9, tC = -1, tI = 0;
         for (let c = 0; c < nc; c++) {
           const w = cW[c] + cDW[c] * i, X = cX[c];
           if (!X) { wl = w; const sc = w * 1.55 - 0.42 + r * 0.10; sl = sc; if (sc > mejor) { seg = mejor; mejor = sc; mC = c; } else if (sc > seg) seg = sc; continue; }
@@ -289,14 +301,14 @@ export function pintarTrozo(C: Campo, X0: number, Y0: number, conRel: boolean): 
           if (X.dura) {
             // el centro de la pieza decide: con su propio azar, para que el borde no sea una línea
             if (w > rellW) { rellW = w; rell = c; } if (hubo) continue;
-            let iu = ((PY + PX / 2 + X.dx![I]) / 8 + 0.5) | 0, iv = ((PY - PX / 2 + X.dy![I]) / 8 + 0.5) | 0; iu = iu < 0 ? 0 : iu >= GW ? GW - 1 : iu; iv = iv < 0 ? 0 : iv >= GH ? GH - 1 : iv; const oc = iv * GW + iu;
+            let iu = ((2 * PY + PX + X.dx![I]) / 16 + 0.5) | 0, iv = ((2 * PY - PX + X.dy![I]) / 16 + 0.5) | 0; iu = iu < 0 ? 0 : iu >= GW ? GW - 1 : iu; iv = iv < 0 ? 0 : iv >= GH ? GH - 1 : iv; const oc = iv * GW + iu;
             if (C.w[cT[c]][oc] + (X.pid![I] * 0.00392 - 0.5) * 0.36 <= 0.46 || (fase[oc] >= 0.5) !== (cF[c] === 1)) continue; hubo = true; sc = 0.28 + h * 1.12; // (la primera pieza que está manda: la de otro piso queda cortada por ella, no a pedazos)
           } else { const pf = cP[c] + cDP[c] * i; sc = w * pf * 1.5 + (h - 0.5) * 0.5 + r * 0.42 - (pf < 0.02 ? 1 : 0); }
           if (sc > tS) { tS = sc; tC = c; tI = I; }
-          if (sc > mejor) { seg = mejor; mejor = sc; mC = c; mI = I; } else if (sc > seg) seg = sc;
+          if (sc > mejor) { seg = mejor; mejor = sc; mC = c; mI = I; mN = X.dura ? 0 : r * 0.36; } else if (sc > seg) seg = sc;
         }
         let X: TexSuelo | null = mC >= 0 ? cX[mC] : null, extra = 0;
-        if (mejor < 0.2 && rell >= 0) { // entre pieza y pieza no quedó nada: lo que hay debajo
+        if (mejor - (JUNTA_RAYADA ? 0 : mN) < 0.2 && rell >= 0) { // entre pieza y pieza no quedó nada: lo que hay debajo (sin el grano fino: decidía punto por punto y dejaba rayitas negras en las losas junto al musgo o la arena, 23 dic 2026, `__juntaRayada`)
           const j = JU[cT[rell]], J = j >= 0 ? tex[j] : null; let x: number; if (J) { x = (((PX + dx1) % TW) + TW) % TW; X = J; mI = fb1 + x; extra = -70; } else { x = cB[rell] + i; if (x >= TW) x -= TW; X = cX[rell]; mI = cR[rell] + x; }
         } else if (mC < 0) { let k = 0; while (k < nc - 1 && !cX[k]) k++; if (!cX[k]) continue; let x = cB[k] + i; if (x >= TW) x -= TW; X = cX[k]; mI = cR[k] + x; }
         if (!X && viva) {

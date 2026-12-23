@@ -44,6 +44,7 @@ Object.assign(MATERIALES as any, {
   'b_ca_cuenta': { rampa: ['#100605', '#22100b', '#381a12', '#4e251a'], ruido: 0.1, escala: 0.5, brillo: 0.4 },
   'b_zo_mortaja': { rampa: ['#1d1b17', '#2e2b25', '#433f36', '#5b5649', '#76705f', '#928b77', '#ada591', '#c6bea9', '#d9d2bf'], ruido: 0.4, escala: 1 },
 });
+(globalThis as any).__thorB = process.env.THOR_B9 !== '1' && !/__thorViejo/.test((process.env.BANDERAS || '') + (process.env.BANDERAS_B || '')); // (23 dic 2026: el Thor del B, más grande y con la cara a la vista)
 const { bestiaB2Armado } = await import(join(raiz, 'catalogo/bestias.ts'));
 const man = JSON.parse(readFileSync(join(aqui, '../../public/assets/manifiesto.json'), 'utf8'));
 const ZM = JSON.parse(readFileSync(join(raiz, 'datos/zancada_monstruos.json'), 'utf8'));
@@ -94,7 +95,7 @@ for (const id of pedidos) {
   // la zancada: la misma que el juego usaba para estos cuerpos (unidades del juego por ciclo de caminar, como meta.zb del B)
   const zcam = zancada('caminar') / 16, zcor = zancada('correr') / 16;
   if (ZM[id]) { out.zb.caminar = r3(ZM[id] * 16); out.zb.correr = r3((ZC[id] ?? ZM[id] * zcor / zcam) * 16); }
-  else if (id.startsWith('thor')) { out.zb.caminar = r3(zcam * 0.55 * 16); out.zb.correr = r3(zcor * 0.55 * 16); }
+  else if (id.startsWith('thor')) { const tl = (globalThis as any).__thorB ? 1.17 : 1; out.zb.caminar = r3(zcam * 0.55 * 16 * tl); out.zb.correr = r3(zcor * 0.55 * 16 * tl); }
   writeFileSync(join(SALIDA, id + '.json'), JSON.stringify(out));
   console.log('listo', id, Object.entries(out.acc).map(([a, l]: any) => a + ':' + l.length).join(' '));
 }

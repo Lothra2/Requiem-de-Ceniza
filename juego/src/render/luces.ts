@@ -1,3 +1,5 @@
+import { luzVela } from './vela_vesperio';
+import { lucesFauna } from './fauna';
 import { lucesVida } from './vida_mundo';
 import { luzDelRayo } from './lluvia';
 import { lienzoTrabajo } from '../motor/lienzos';
@@ -369,6 +371,10 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     const furia = Math.min(1, (m.fase ?? 0) * 0.6 + (m.acc === 'lanzar' || (m.acc as string) === 'especial' ? 0.6 : 0));
     for (const [i, l] of lucesOzmaren(px, py, ALTO_OZMAREN * (m.escala ?? 1), t, furia, pulsosOzmaren).entries()) L.push({ id: 'oz' + i, x: l.x, y: l.y, h: l.h, r: l.r, c: l.nucleo ? [255, 150 + Math.round(l.k * 60), 60] : [255, 95 + Math.round(l.k * 40), 25], k: l.k, de: m });
   }
+  // los fuegos fatuos (render/fauna.ts)
+  for (const f of lucesFauna) { const [px, py] = aPant(f.x, f.y); if (dentro(px, py, f.r)) L.push({ id: f.id, x: px, y: py, h: f.z, r: f.r, c: f.c, k: f.k }); }
+  // la vela de Vesperio: violeta y chica, donde quedó la llama
+  for (const m of j.monstruos) { if (m.muerto || m.def.sprite !== 'vesperio') continue; const v = luzVela(m, t); if (!v) continue; const [px, py] = aPant(m.x, m.y); if (!dentro(px, py, 200)) continue; L.push({ id: 'vv' + m.id, x: v.x, y: py + 4, h: 50, r: 132, c: [186, 140, 255], k: 0.62 * v.k, de: m, prio: 1 }); }
   // la Campana que Ahoga: luz de mar verde que respira y crece con cada tañido; Aun-Saar: luz blanca dorada y la boca del pecho que late
   for (const m of j.monstruos) {
     if (m.muerto) continue;

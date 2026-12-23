@@ -227,7 +227,7 @@ export function historiaPaso(j: Juego, dt: number) {
   misionesPaso(j, dt);
   // los claros con nombre de los mundos abiertos (zona.ts, `Lugar`): se anuncian la primera vez que se pisan en la sesión
   for (const l of j.zona.lugares ?? []) if (l.nombre && !(l as any).visto && Math.hypot(h.x - l.cx, h.y - l.cy) < l.r) { (l as any).visto = true; msg(j, l.nombre, '#d8c8a0'); if (l.relato) msg(j, l.relato, '#a89880'); }
-  for (const e of ecos(j)) e.t += dt;
+  for (const e of ecos(j)) { if (e.sigue && (globalThis as any).__presentaActo) { e.t = Math.min(e.t, 0); continue; } e.t += dt; } // (la voz de la Marca espera a que termine la presentación del jefe: así no se pierde la línea)
   (j as any).ecos = ecos(j).filter((e) => e.t < e.dur);
   // fantasmas
   for (const f of fantasmas(j)) {

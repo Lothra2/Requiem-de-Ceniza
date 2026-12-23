@@ -7,6 +7,9 @@ import { aPant } from '../render/escena';
 import type { Zona } from '../mundo/zona';
 import { estallido } from '../render/brasa_cine';
 import { brasaEn, type Guion, type Toma, type Texto, type EstadoToma } from './director';
+import { avivaFuegos, baja, caeRayo, golpeFinal, prenden, racimo, revienta, salpica, sube as columna } from './cine_fuegos';
+import { polvoEn, remolinoEn } from '../render/llamas';
+import { ondaAire } from '../render/aire';
 import { linea, VIOLETA, anclaJefe, anclaSalida, despejarPiezas, despejarPies, charco, vez, ceniza, columnaDe, cartel, latido } from './cine_kit';
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(3, n, t0, t1, o);
 
@@ -159,7 +162,7 @@ const tomas: Toma[] = [
     ],
     sonidos: [{ t: 0, id: 'vientre', cine: true }, { t: 1.2, id: 'grunido', vol: 0.7 }, { t: 3.3, id: 'coro_muerte', cine: true, tono: 0.84 }, { t: 3.3, id: 'golpe_carne' }, { t: 5.5, id: 'golpe', cine: true }, { t: 5.5, id: 'sub', cine: true }],
     temblores: [[5.5, 0.5, 3]],
-    paso: (e, tl) => { lucesHuevos(e, tl, 5.4); vez(e, 'sangre', tl, 5.5, () => charco(e, 'c1', 0.3, 0.3, 0.4, 1.8)); },
+    paso: (e, tl) => { lucesHuevos(e, tl, 5.4); vez(e, 'golpe', tl, 3.3, () => golpeFinal(e, 0.2, 0.1, 'sangre', 2.2)); vez(e, 'sangre', tl, 5.5, () => { charco(e, 'c1', 0.3, 0.3, 0.4, 1.8); salpica(e, 0.2, 0.2, 1.9, 'sangre', 40); salpica(e, 0.2, 0.2, 1.1, 'veneno', 54, { t: -0.06 }); polvoEn(e.ax, e.ay, 3); }); for (const [i, q] of PUESTA.entries()) vez(e, 'huevo' + i, tl, 5.9 + i * 0.32, () => salpica(e, q[1] as number, q[2] as number, 0.7, 'veneno', 26)); },
     textos: [L(0, 6.2, 9.7)],
   },
   {
@@ -177,11 +180,12 @@ const tomas: Toma[] = [
     brasa: [{ t: 0.9, x: 0.15, y: 0.15, z: 4, k: 0, tam: 0.35 }, { t: 2.2, z: 10, k: 0.55, tam: 0.55 }, { t: 4.0, z: 34, k: 0.9, tam: 0.9, c: 'sale' }, { t: 5.3, z: 62, k: 1, tam: 1, c: 'suave' }, { t: 6.2, z: 84, k: 1 }, { t: 7.2, z: 560, k: 1, c: 'entra' }],
     luces: [{ id: 'carne', color: [200, 50, 40], claves: [{ t: 0, x: -1, y: 2, z: 40, r: 200, k: 0.35 }, { t: 9, k: 0.15 }] }],
     sonidos: [{ t: 0.9, id: 'brasa_nace', cine: true }, { t: 1.4, id: 'latido', cine: true }, { t: 2.5, id: 'latido', cine: true }, { t: 3.6, id: 'latido', cine: true, vol: 1.2 }, { t: 5.3, id: 'golpe_carne' }, { t: 5.35, id: 'cordon', cine: true }, { t: 5.9, id: 'brasa_vuela', cine: true }],
-    temblores: [[5.35, 0.3, 2]],
+    temblores: [[5.35, 0.3, 2], [6.25, 0.9, 5]],
     paso: (e, tl) => {
       vez(e, 'sangre', tl, 0, () => charco(e, 'c', 0.3, 0.3, 1.8, 1.9));
       vez(e, 'pecho', tl, 2.2, () => estallido(e.brasa, (e.ax - e.ay) * 16, (e.ax + e.ay) * 8 - 8, 26, 0.6));
-      vez(e, 'corta', tl, 5.35, () => gotasCorte(e, tl));
+      vez(e, 'corta', tl, 5.35, () => { gotasCorte(e, tl); salpica(e, 0.15, 0.15, 0.8, 'sangre', 46, { z: 30 }); salpica(e, 0.15, 0.15, 0.5, 'sangre', 60, { z: 36, t: -0.05 }); });
+      vez(e, 'sube', tl, 6.25, () => { revienta(e, 0.15, 0.15, 1.9, { quedan: 8 }); columna(e, 0.8, -0.4, 'fuego', { t: -0.15 }); columna(e, -0.4, 0.8, 'fuego', { t: -0.22 }); });
     },
     mundo: (e, tl) => { if (tl > 0.9 && tl < 6.3) cordon(e, tl, 5.35); },
     textos: [L(1, 4.6, 8.8)],
@@ -220,7 +224,9 @@ const tomas: Toma[] = [
       { id: 'luna', color: [120, 150, 140], claves: [{ t: 0, x: 0, y: 0, z: 500, r: 900, k: 0.35 }] },
     ],
     sonidos: [{ t: 0, id: 'tambores_corte', cine: true }, { t: 1.0, id: 'brasa_vuela', cine: true, vol: 0.5 }],
-    paso: (e, tl) => vez(e, 'pasa', tl, 3.3, () => estallido(e.brasa, (e.ax - e.ay) * 16 + 16, (e.ax + e.ay) * 8 - 110, 30, 0.8)),
+    // (cada golpe de tambor mueve el aire; cuando la brasa lo cruza, el cuero revienta en sangre y fuego)
+    paso: (e, tl) => { avivaFuegos(e, brasaEn(e, tl), 7); for (const [i, q] of [0.35, 1.05, 1.75, 2.45, 3.1].entries()) vez(e, 'tam' + i, tl, q, () => ondaAire(e.ax + 0.6, e.ay + 0.6, 6, { z: 60, amp: 1, d: 0.7, rgb: [255, 150, 120] })); vez(e, 'pasa', tl, 3.3, () => { estallido(e.brasa, (e.ax - e.ay) * 16 + 16, (e.ax + e.ay) * 8 - 110, 30, 0.8); racimo(e, 0.8, 0.8, 2.2, 4, 84, 1); salpica(e, 1.6, 1.6, 1.8, 'sangre', 60, { z: 40 }); prenden(e, [[2.4, 0.6, 0, 16], [0.8, 2.6, 0, 14], [3.2, 2.4, 0, 12], [-0.6, 3.0, 0, 13]], 4.5); }); },
+    temblores: [[3.3, 0.8, 5]],
     textos: [L(3, 4.0, 7.6)],
   },
   {
@@ -234,7 +240,7 @@ const tomas: Toma[] = [
     luces: [{ id: 'cielo', color: [130, 150, 200], claves: [{ t: 0, x: 0, y: 0, z: 400, r: 800, k: 0.26 }] }],
     sonidos: [{ t: 0, id: 'viento_nieve', cine: true }, { t: 0.4, id: 'dron_frio', cine: true }, { t: 0.6, id: 'brasa_vuela', cine: true, vol: 0.4 }],
     paso: (e, tl, dt) => {
-      vaho(e, tl, dt, 3);
+      vaho(e, tl, dt, 3); const b0 = brasaEn(e, tl); if (b0) for (let i = 0; i < 14; i++) vez(e, 'nieve' + i, tl, 0.8 + i * 0.58, () => { polvoEn(b0.x, b0.y, 3.2 - i * 0.12, 'nieve', 0.85); if (i % 3 === 0) remolinoEn(b0.x - 1, b0.y + 1, 30, 2.4, 'nieve', { alfa: 0.6 }); });
       // su luz se enfría: una luz azul que la acompaña y crece mientras ella se encoge
       const b = brasaEn(e, tl), Ls = lucesDe(e); if (b && Ls) Ls.push({ id: 'frio', x: b.x, y: b.y, z: b.z, r: 200, c: [150, 190, 255], k: 0.15 + 0.55 * Math.min(1, tl / 8), sinSombra: true });
     },
@@ -252,8 +258,10 @@ const tomas: Toma[] = [
       { id: 'runas', color: [90, 150, 255], sombra: true, claves: [{ t: 0, x: 0.6, y: 0.6, z: 70, r: 180, k: 0 }, { t: 3.2, k: 0 }, { t: 4.0, k: 0.75, c: 'sale' }, { t: 10, k: 0.45 }] },
       { id: 'cielo', color: [120, 140, 190], claves: [{ t: 0, x: 3, y: 3, z: 400, r: 700, k: 0.16 }] },
     ],
-    sonidos: [{ t: 0, id: 'viento_nieve', cine: true, vol: 0.7 }, { t: 3.6, id: 'runas', cine: true }, { t: 5.4, id: 'cuerno', cine: true }],
-    paso: (e, tl, dt) => vaho(e, tl, dt, 1),
+    sonidos: [{ t: 0, id: 'viento_nieve', cine: true, vol: 0.7 }, { t: 3.55, id: 'trueno', vol: 0.9 }, { t: 3.6, id: 'runas', cine: true }, { t: 5.4, id: 'cuerno', cine: true }],
+    // (el rayo que enciende las runas: cae en el dintel cuando la brasa pasa)
+    paso: (e, tl, dt) => { vaho(e, tl, dt, 1); vez(e, 'rayo', tl, 3.55, () => { caeRayo(e, 0.5, 0.5, { alto: 380, r: 3 }); baja(e, 0.4, 0.4, 44, 3.2, 'hielo'); polvoEn(e.ax + 0.6, e.ay + 0.6, 3.6, 'nieve'); }); vez(e, 'rayo2', tl, 3.85, () => caeRayo(e, -1.9, 2.1, { alto: 340, r: 1.6, flash: 0.6 })); vez(e, 'cuerno', tl, 5.4, () => ondaAire(e.ax - 4, e.ay - 4, 14, { z: 90, amp: 1.2, d: 1.4, n: 3, cada: 0.3, rgb: [180, 206, 255] })); },
+    temblores: [[3.55, 0.7, 6], [5.4, 0.8, 2]],
     suelo: (e) => huellasRey(e, [2.2, 0.4], [-0.6, -15]),
     textos: [L(5, 4.6, 9.6)],
   },

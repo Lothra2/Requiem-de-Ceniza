@@ -432,7 +432,7 @@ function arenal(g: G, bs: number[][], mat = 'hit_arena_duna', giro = 128) {
   g.masa(bs.map(([x, y, rx, ry, h]) => g.bu([x, y, -h * 0.45], [rx * 1.18, ry * 1.18, h * 1.45], { giro })), { mat, suave: 4.5 });
 }
 /** Un esqueleto sentado, la espalda contra algo que tiene detrás (-y): el cráneo caído sobre el pecho y las manos en la falda. */
-function esqueletoSentado(g: G) {
+export function esqueletoSentado(g: G) {
   const m = 'mu_hueso', h = (p: V3, q: V3, r: number) => g.palo(p, q, r, { mat: m, tono: -0.2 });
   calavera(g.sub(0.6, 1.5, 25, 90, 0).sub(0, 0, 0, 0, -24, 'y'), 3.6, m, true, -0.18);
   h([0, -1, 6], [0, -2.4, 14], 1.2); h([0, -2.4, 14], [0, 0, 23], 1.1);

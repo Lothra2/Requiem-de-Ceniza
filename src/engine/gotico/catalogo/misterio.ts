@@ -1,4 +1,5 @@
 import { registrar } from '../objeto';
+import { tronoHuesos } from './tronos';
 import { masa, hueso, bulto, type Comp, type Pieza, type V3 } from '../render';
 import '../cuerpo';
 
@@ -97,18 +98,8 @@ registrar(
   },
   {
     id: 'mis_trono_huesos', nombre: ['Trono de huesos', 'Bone throne'], tema: 'misterio', variantes: ['x', 'y'], huella: [3, 3], bloquea: true,
-    armar: (v, _f, a) => {
-      const y = v === 'y', P = (u: number, w: number, z: number): V3 => (y ? [w, u, z] : [u, w, z]);
-      const ps: Pieza[] = [], cs: Comp[] = [];
-      ps.push(a.caja(0, 0, 0, 40, 40, 6, { mat: 'marmol_negro' }), a.caja(0, 0, 6, 32, 32, 5, { mat: 'marmol_negro', tono: 0.05 }));
-      // asiento y respaldo de huesos fundidos, con costillas y cráneos
-      cs.push(bulto(P(0, 2, 18), [9, 10, 4], { mat: 'cu_hueso' }), bulto(P(-8, 0, 40), [3, 11, 22], { mat: 'cu_hueso' }));
-      for (let i = 0; i < 7; i++) { const u = -9 + i * 3; cs.push(hueso(P(-9, u, 20), P(-12, u * 1.15, 62 + Math.cos(i) * 4), 1.4, 0.6, { mat: 'cu_hueso' })); }
-      for (const s of [-1, 1]) cs.push(hueso(P(0, s * 11, 11), P(8, s * 11, 24), 2.6, 2, { mat: 'cu_hueso' }), bulto(P(9, s * 11, 25), [3, 3, 3], { mat: 'cu_hueso' }));
-      ps.push(masa(cs, { mat: 'cu_hueso', suave: 2.4 }));
-      for (let i = 0; i < 5; i++) { const u = -8 + i * 4; ps.push(a.esfera(...P(-10, u, 58 - Math.abs(i - 2) * 3), 3, { mat: 'cu_hueso' })); for (const s of [-1, 1]) ps.push(a.esfera(...P(-7.4, u + s * 1.1, 58.6 - Math.abs(i - 2) * 3), 0.8, { mat: 'negro' })); }
-      for (const s of [-1, 1]) ps.push(a.palo(P(-10, s * 13, 40), P(-6, s * 18, 74), 2, { mat: 'cu_hueso', r1: 0.2 }));
-      return ps;
+    // (23 dic 2026: era un banquito del tamaño de una persona; ver tronos.ts)
+    armar: (v, _f, a) => { const e = tronoHuesos(a, v); return { ...e, piezas: [...e.piezas, a.caja(0, 0, -80, 600, 600, 80, { mat: 'negro', resta: true })] };
     },
   },
   {

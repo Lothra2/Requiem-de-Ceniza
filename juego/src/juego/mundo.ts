@@ -1546,7 +1546,7 @@ function actualizarThor(j: Juego, dt: number) {
       h.escudoHueso = Math.max(h.escudoHueso, escudo);
       const conEsp = !!(manifiesto() as any)?.m?.[`${m.def.sprite}/especial/s`];
       if (conEsp) { m.acc = 'especial' as any; m.t = 0; m.dur = 0.9; }
-      efecto(j, 'grito_guerra', m.x, m.y, 0, 1.1);
+      efecto(j, (globalThis as any).__modoAnim === 'b' && !(globalThis as any).__thorViejo ? 'pfx:fx_ladrido' : 'grito_guerra', m.x, m.y, 0, 1.1);
       j.numeros.push({ x: m.x, y: m.y, z: 60, txt: j.idi ? 'Woof!' : '¡Guau!', color: '#9ec8ff', t: 0, grande: true });
       sonar(j, 'grunido', m.x, m.y, 0.8);
     } else (m as any).cdLadrido = 1;

@@ -3,6 +3,7 @@ export interface Atrio { marco: [string, string, number, number][]; reservar: [n
 
 // Zonas del mundo: exteriores grandes armados con paisajes del motor como viñetas, mazmorras de cuartos y pasillos
 // con muros del tema, y campamentos seguros. Todo con semilla. Celdas de juego de 32x16 (5x5 por baldosa).
+import { darAire } from './aire_mapa';
 import { AGUA_RIO, PUENTE_RIO, alLargo, cauceDe, podarPuentes, ruidoRio } from './rios';
 import './actos67';
 import { REGISTRO, huellaDe, generarPaisaje, type ObjetoDef, type Tema, type AmbienteId } from '../../../src/engine/gotico/index';
@@ -2574,6 +2575,7 @@ export function generarZona(def: DefZona, semilla: number): Zona {
   asentarCampamentos(z);
   ponerTrampas(z, def);
   alumbrarVias(z, def);
+  unSoloTrono(z, def);
   desmontarFinal(z, def);
   // (lo que una zona pone por su cuenta, con su propio azar: el coro del Sueño, que va en filas a propósito)
   varianteDe(def.id)?.tras?.(z, def);
@@ -2587,6 +2589,7 @@ export function generarZona(def: DefZona, semilla: number): Zona {
   acomodarSalidas(z, !!def.casa);
   salidasALaVista(z);
   llegadasALaVista(z);
+  if (!def.casa) darAire(z, (id) => !!defPorId(id)?.plano, (id) => CAMINO_PISO.test(id) || id === tematicaDe(def).camino);
   pieDeArcos(z);
   pilaresMuro(z);
   if (z.puentes) { podarPuentes(z, CAMINO_PISO, (id, v) => huellaDe(defPorId(id)!, v), (id) => !!defPorId(id)?.plano); juncosDelRio(z); }
@@ -3161,6 +3164,17 @@ function alumbrarVias(z: Zona, def: DefZona) {
   }
 }
 const CAJAS_DECO = CAJAS_DECO_J as unknown as Record<string, [number, number, number, number]>;
+/**
+ * Un solo trono en la sala del jefe (23 dic 2026): el de huesos que el misterio riega ahí caía al lado del asiento propio del jefe (el de la Campana y el de
+ * Aun-Saar tenían dos). Sin azar: sale el regado y solo abre paso. Si el asiento propio ya es de huesos queda ese. `__dosTronos` lo deja.
+ */
+function unSoloTrono(z: Zona, def: DefZona) {
+  if (!def.jefe || (globalThis as any).__dosTronos) return; const L = z.objetos.filter((o) => o.id === 'mis_trono_huesos' && o.capa === 'jefe' && !o.tag); if (!L.length) return;
+  const foco = (varianteDe(def.id)?.foco ?? FOCO_JEFE[def.tema] ?? FOCO_JEFE.paramo)[0], quedan = foco === 'mis_trono_huesos' ? 1 : z.objetos.some((o) => o.id === foco && o.capa === 'jefe') ? 0 : 1;
+  const fuera = new Set(L.slice(0, L.length - quedan)); if (!fuera.size) return; // (el asiento se pone al final: es el último de la lista)
+  z.objetos = z.objetos.filter((o) => !fuera.has(o));
+  for (const o of fuera) { const a = Math.round(o.cx - (o.hw - 1) / 2), b = Math.round(o.cy - (o.hh - 1) / 2); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) { if (x < 0 || y < 0 || x >= z.W || y >= z.H) continue; const i = y * z.W + x; if (z.bloq[i] === 1 && !(z.hueco && z.hueco[i])) z.bloq[i] = 0; } }
+}
 /**
  * (entrega 6) Lo montado que queda al final. `desmontar` (dentro de `curarAdornos`) no veía lo que se pone después (las
  * trampas, el asiento del jefe ya asentado), ni lo que cuelga de la pared (no tenía caja), ni los pares de dos piezas que
@@ -3787,11 +3801,11 @@ function desmontar(z: Zona, quitar: Set<ObjZ>, fijos: Set<ObjZ>, sacar: (o: ObjZ
 }
 /** El asiento del jefe y sus braseros por tema (oleada 2: la puesta en escena del ruedo). */
 const FOCO_JEFE: Record<string, [string, string | undefined]> = {
-  paramo: ['par_santuario', 'capilla'], cementerio: ['cem2_mausoleo_gotico', 'profanado'], abadia: ['mon_pulpito', 'piedra'], catacumbas: ['mue_trono', 'ruina'],
-  cripta: ['mis_trono_huesos', undefined], mina: ['mue_trono', 'ruina'], cueva: ['mis_trono_huesos', undefined], desierto: ['mue_trono', 'dorado'], tumba: ['mue_trono', 'dorado'],
+  paramo: ['par_santuario', 'capilla'], cementerio: ['cem2_mausoleo_gotico', 'profanado'], abadia: ['mon_catedra', 'abadia'], catacumbas: ['cat_trono_angel', 'pozo'],
+  cripta: ['mis_trono_huesos', undefined], mina: ['mis_trono_huesos', undefined], cueva: ['mis_trono_huesos', undefined], desierto: ['des_trono_sol', 'dorado'], tumba: ['des_trono_sol', 'dorado'],
   templo: ['sel_cabeza_idolo', 'partida'], selva: ['sel_cabeza_idolo', 'semienterrada'], nieve: ['nie_altar_antiguos', 'despierto'], hielo: ['hie2_trono', undefined],
   infierno: ['inf2_trono', undefined], santuario: ['for2_trono', 'dosel'], fortaleza: ['for2_trono', 'trono'], abismo: ['abi_trono', undefined],
-  ahogada: ['mon_pulpito', 'piedra'], catedral_ahogada: ['mon_pulpito', 'piedra'], celestial: ['cel_trono_respaldo', 'partido'], celestial_interior: ['cel_trono_respaldo', 'con_halo'], celestial_islas: ['cel_trono_copa', 'volcada'],
+  ahogada: ['mon_catedra', 'ahogada'], catedral_ahogada: ['mon_catedra', 'ahogada'], celestial: ['cel_trono_respaldo', 'partido'], celestial_interior: ['cel_trono_respaldo', 'con_halo'], celestial_islas: ['cel_trono_copa', 'volcada'],
 };
 const BRASERO_JEFE: Record<string, string> = {
   cueva: 'cue_antorcha', mina: 'cue_antorcha', cripta: 'cri_brasero_huesos', catacumbas: 'cri_brasero_huesos', desierto: 'tum_brasero', tumba: 'tum_brasero', templo: 'tem_brasero', selva: 'tem_brasero', nieve: 'nie2_brasero',

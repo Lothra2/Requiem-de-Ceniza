@@ -1,3 +1,4 @@
+import { idoloSelva } from './tronos_tres';
 import { registrar, type Arma, type ObjetoDef, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { ruido, type Escena } from '../render';
@@ -733,45 +734,6 @@ registrar(...conEjes(
   // ------------------------------------------------------------------ cabeza de ídolo rota
   {
     id: 'sel_cabeza_idolo', nombre: ['Cabeza de ídolo rota', 'Broken idol head'], tema: 'selva', variantes: ['semienterrada', 'partida'], huella: [3, 3], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [];
-      const enterrada = v === 'semienterrada';
-      const zc = enterrada ? 12 : 22;
-      const phi = (55 * Math.PI) / 180;
-      suelo(a, ps, 32, 'tierra', 1.2);
-      if (enterrada) ps.push(a.elipsoide(0, 0, 0, 30, 28, 7, { mat: 'tierra' }));
-      const q = (R: number, l: number, z: number) => frente(phi, R, l, zc + z);
-      const G = deg(phi);
-      ps.push(a.elipsoide(-Math.cos(phi) * 3, -Math.sin(phi) * 3, zc, 17, 19, 23, { mat: 'piedra', giro: G }));
-      // cara plana y ancha
-      ps.push(a.poliedro([q(4, -16, -19), q(4, 16, -19), q(4, -17, 10), q(4, 17, 10), q(13, -15, -18), q(13, 15, -18), q(15, -16, 9), q(15, 16, 9), q(17, -6, -18), q(17, 6, -18), q(18, -7, 8), q(18, 7, 8)], { mat: 'piedra', tono: 0.03 }));
-      // casco con visera
-      ps.push(a.elipsoide(-Math.cos(phi) * 4, -Math.sin(phi) * 4, zc + 10, 19, 21, 16, { mat: 'piedra', giro: G, tono: -0.08 }));
-      const vis = q(14.5, 0, 8); ps.push(a.caja(vis[0], vis[1], vis[2], 36, 8, 6.5, { mat: 'piedra', giro: G + 90, tono: -0.04 }));
-      for (let k = -2; k <= 2; k++) { const d = q(18.4, k * 6.5, 9.5); ps.push(a.caja(d[0], d[1], d[2], 3, 1.2, 3, { mat: 'piedra', giro: G + 90, tono: -0.18 })); }
-      for (const s of [-1, 1]) {
-        // párpado abultado y ojo hundido
-        const e = q(17.6, s * 6.5, 1); ps.push(a.elipsoide(e[0], e[1], e[2], 2.6, 5, 2.8, { mat: 'piedra', giro: G, tono: 0.06 }));
-        const e2 = q(19.6, s * 6.5, 0.6); ps.push(a.elipsoide(e2[0], e2[1], e2[2], 1, 3.4, 1, { mat: 'negro', giro: G }));
-        const o = q(1, s * 18.5, -4); ps.push(a.cilindro(o[0], o[1], o[2], 5, 3, { mat: 'piedra_gris', eje: [-Math.sin(phi) * s, Math.cos(phi) * s, 0] }), a.cilindro(o[0] - Math.sin(phi) * s * 0.5, o[1] + Math.cos(phi) * s * 0.5, o[2], 2.3, 3, { mat: 'negro', eje: [-Math.sin(phi) * s, Math.cos(phi) * s, 0] }));
-      }
-      ps.push(a.poliedro([q(18, -2.2, 4), q(18, 2.2, 4), q(18.5, -6, -7), q(18.5, 6, -7), q(22.5, -4, -6.5), q(22.5, 4, -6.5), q(21, 0, 0)], { mat: 'piedra', tono: 0.06 }));
-      for (const s of [-1, 1]) { const n = q(21.5, s * 2.4, -6.3); ps.push(a.esfera(n[0], n[1], n[2], 1, { mat: 'negro' })); }
-      const l1 = q(17.6, 0, -10.5); ps.push(a.elipsoide(l1[0], l1[1], l1[2], 3, 8, 2.2, { mat: 'piedra', giro: G, tono: 0.05 }));
-      const l2 = q(17.2, 0, -14.6); ps.push(a.elipsoide(l2[0], l2[1], l2[2], 3, 7, 2.2, { mat: 'piedra', giro: G, tono: 0.02 }));
-      const l3 = q(18.6, 0, -12.6); ps.push(a.caja(l3[0], l3[1], l3[2], 13, 1.6, 1, { mat: 'negro', giro: G + 90 }));
-      if (v === 'partida') {
-        // grieta y pedazo caído
-        ps.push(a.caja(-4, 6, zc - 30, 2.2, 60, 70, { mat: 'piedra', resta: true, giro: deg(phi) - 70, incl: 12 }));
-        ps.push(a.caja(-14, -14, zc + 18, 30, 30, 20, { mat: 'piedra', resta: true, giro: 30, incl: 25 }));
-        ps.push(a.poliedro([[-28, 8, 0], [-16, 16, 0], [-22, 22, 0], [-30, 18, 0], [-26, 14, 9], [-20, 17, 8], [-24, 12, 6]], { mat: 'piedra', tono: -0.04 }));
-        ps.push(a.poliedro([[22, -12, 0], [28, -6, 0], [24, -2, 0], [24, -8, 5]], { mat: 'piedra' }), a.elipsoide(-10, 22, 1, 3, 2, 2, { mat: 'piedra' }));
-      }
-      // musgo y lianas encima
-      for (let i = 0; i < 5; i++) { const g = a.r() * PI2; ps.push(a.elipsoide(Math.cos(g) * 8, Math.sin(g) * 8, zc + 20 + a.r() * 4, 6 + a.r() * 3, 5, 2.5, { mat: 'musgo', giro: a.r() * 180 })); }
-      for (let i = 0; i < 3; i++) { const g = -0.6 + a.r() * 2.2; ps.push(a.palo([Math.cos(g) * 6, Math.sin(g) * 6, zc + 24], [Math.cos(g) * 20, Math.sin(g) * 20, zc - 4], 1, { mat: 'pasto' }), a.palo([Math.cos(g) * 20, Math.sin(g) * 20, zc - 4], [Math.cos(g) * 26, Math.sin(g) * 26, 0], 1, { mat: 'pasto' })); }
-      for (let i = 0; i < 5; i++) { const g = a.r() * PI2; ps.push(a.elipsoide(Math.cos(g) * 24, Math.sin(g) * 24, 1, 4, 3, 3, { mat: 'hojas_selva', tono: jit(a, 0.1) })); }
-      return ps;
-    },
+    armar: (v, _f, a) => idoloSelva(a, v),
   },
 ));

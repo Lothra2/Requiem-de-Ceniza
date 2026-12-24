@@ -11,6 +11,7 @@ import { actoAlcanzado } from './libro';
 import { oirLibro } from './libro_oido';
 import { buscarSitio, defPieza, lejosDePuertas, luzCortada, ponerGrupo, terrenoDe, type PiezaSitio, type Terreno } from './sitios';
 import { cubierta, regionCuerpo } from '../mundo/siluetas';
+import { entrarFinal, leerFalta, pasoFinal } from './piedra_final';
 
 export const MISION_PIEDRA = M_PIEDRA.id;
 export const sinPiedra = () => !!(globalThis as { __sinPiedra?: boolean }).__sinPiedra;
@@ -38,8 +39,10 @@ function anclas(z: Zona, h: Huella, t: Terreno): [number, number, number][][] {
   if (h.sitio === 'hito') { const o = z.objetos.find((q) => q.id === 'acto_hito'); if (o) return junto(o.cx + 5, o.cy + 5); }
   return [lejos];
 }
+/** Al entrar a una zona (historia.ts): las huellas, las pistas de la misión y los que vinieron. Un error aquí nunca deja una zona sin cargar. */
+export function entrarPiedra(j: Juego) { try { ponerHuellas(j); pistasPiedra(j); entrarFinal(j); } catch (e) { console.error('piedra', e); } }
 /** Al entrar: las huellas de esta zona, una vez por zona viva. */
-export function ponerHuellas(j: Juego) {
+function ponerHuellas(j: Juego) {
   const z = j.zona; if (sinPiedra() || piedraDe(z)) return;
   const hs = HUELLAS.filter((h) => h.zona === z.id); if (!hs.length) return;
   const zp: ZonaPiedra = { sitios: {}, piezas: {} }; (z as unknown as { piedra: ZonaPiedra }).piedra = zp;
@@ -75,6 +78,7 @@ export function ponerHuellas(j: Juego) {
 // ------------------------------------------------------------------ leerlas
 /** Lo que se lee en una huella. La primera vez queda anotada y, al rato de cerrar la página, la Marca dice lo suyo. */
 export function leerHuella(j: Juego, o: ObjZ): { titulo: Par; texto: Par } | null {
+  if (o.dato?.falta && !sinPiedra()) return leerFalta(o); // (lo que dejó en la última fogata quien no vino)
   const h = HUELLAS.find((q) => q.id === o.dato?.huella); if (!h || sinPiedra()) return null;
   leida(j, h);
   // (lo que ya se miró con la misión se relee como entonces, y la piedra cuenta cómo quedó después de hablar con Odrán)
@@ -106,7 +110,7 @@ const LAPIDA = HUELLAS[0];
  * Al entrar al camposanto con la misión empezada: la piedra, la tapa y el altarcito del borde del hoyo son las tres pistas, en el mismo sitio y
  * con las mismas piezas de la huella (nada queda dos encima). Lo que ya se leyó queda para releer.
  */
-export function pistasPiedra(j: Juego) {
+function pistasPiedra(j: Juego) {
   const z = j.zona, zp = piedraDe(z), d = j.heroe.d, est = estadoMision(d, MISION_PIEDRA); if (sinPiedra() || est < 1 || !zp?.sitios.lapida) return;
   const [tumba, piedra] = zp.piezas.lapida, bits = est >= 2 ? 7 : prog(d)[MISION_PIEDRA] ?? 0, [x, y] = zp.sitios.lapida;
   if (!zp.velas) { const cx = x + SITIO_VELAS[0], cy = y + SITIO_VELAS[1], i = Math.round(cy) * z.W + Math.round(cx); zp.velas = { id: 'cem2_velas_tumba', v: 'altarcito', cx, cy, hw: 1, hh: 1, bloquea: false, capa: 'huella' }; if (!z.bloq[i]) z.bloq[i] = 3; z.objetos.push(zp.velas); }
@@ -177,7 +181,7 @@ export function seVio(j: Juego) { if (!sinPiedra()) estadoPiedra(j).seVio = true
 // ------------------------------------------------------------------ cada cuadro
 /** `leyendo`: hay una página abierta (la Marca espera a que se cierre). */
 export function pasoPiedra(j: Juego, dt: number, leyendo: boolean) {
-  if (sinPiedra()) return;
+  if (sinPiedra()) return; pasoFinal(j, dt);
   const e = estadoPiedra(j), h = j.heroe;
   // la primera vez que se ve entero en el agua (una sola en esta historia)
   if (e.seVio) { e.seVio = false; if (!leyendo && !h.muerto && decisionDe(h.d, 'piedra') === 'perdonar' && !huellaLeida(h.d, 'reflejo')) { anotarHuella(h.d, 'reflejo'); eco(j, h.x + 2, h.y + 2, REFLEJO, 6.5, '#a8c8d8'); msg(j, REFLEJO, '#88a8b8'); } }

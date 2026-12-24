@@ -44,6 +44,7 @@ import { dibujarHudTactil, consejoTactil, disposicion } from './ui/hud_tactil';
 import { dibujarHudForja } from './ui/hud_forja';
 import { historiaEntrar, historiaPaso, leerLibro, hist, finalDe, reiniciarHistoria, estadoMision, usarObjetoMision, finalCompleto, decisionDe, decisionesDe, vozMarca, leerRestos, ecosFinal } from './juego/historia';
 import { leerHuella, pasoPiedra, sonar, suenoAlVolver, suenoTras } from './juego/piedra';
+import { caido, cuerposPiedra } from './juego/piedra_final';
 import { dibujarSueno, soltarSueno, velaDespertar } from './ui/cine_suenos';
 import { dibujarHistoria } from './ui/historia_ui';
 import { dibujarLibro, libroAbierto, alternarLibro, pasoLibro, iconoLibro, reiniciarAvisoLibro, avisoHud } from './ui/libro';
@@ -249,6 +250,7 @@ function atlasZona(zid: string): Set<string> {
   if (def.tipo === 'pueblo') for (const n of GENTE[def.acto] ?? []) { const sp = NPCS[n]?.sprite ?? n, quieto = (window as any).__puebloQuieto, anda = CAMINANTES[def.acto]?.includes(n);
     const usa = (k: string) => { const acc = k.split('/')[1]; return acc === 'quieto' || !acc?.startsWith('of_') && acc !== 'caminar' || !quieto && (anda ? acc === 'caminar' : acc === OFICIO_PNJ[sp]?.acc); };
     for (const a of atlasDe('m', clavesCon('m', `${sp}/`).filter(usa))) s.add(a); }
+  if (j) for (const c of cuerposPiedra(j, zid)) for (const a of atlasDe('m', clavesCon('m', `${c}/quieto`))) s.add(a); // (los que vinieron: en la última fogata, y arriba si van a levantarlo)
   for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a);
   // kit de gore (sangre, pedazos, reventón) y los sustos: siempre, son livianos
   for (const k of Object.keys(m.o)) if (k.startsWith('gore_') && !k.startsWith('gore_pared') && !k.startsWith('gore_huellas') || /^hor_(ojos|sombra|manos|susurro)\|/.test(k)) for (const e of m.o[k].f) s.add(e[0]);
@@ -536,6 +538,7 @@ function controlar(jj: Juego, dt: number) {
   }
   // (héroe vivo: primero cae, calla el mundo y habla la Marca; recién después se despierta con un clic. Esc despierta ya)
   if (h.muerto) { if (E.clicIzq && tEstado > esperaMuerte()) revivir(jj); return; }
+  if (caido(jj) !== null) return; // («Levántate»: mientras lo levantan no obedece)
   curarEnTiempo(jj, dt);
   // lo que abrió un NPC o un objeto se cierra solo si te alejas más de 4 casillas
   { const o = (ui as any).origen as [number, number] | null; if (o && (ui.izq || ui.der) && dist(h.x, h.y, o[0], o[1]) > 4.5) cerrarPaneles(); else if (o && !ui.izq && !ui.der) (ui as any).origen = null; }

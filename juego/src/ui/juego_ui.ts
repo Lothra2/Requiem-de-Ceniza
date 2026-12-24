@@ -6,6 +6,8 @@ import { panelHoja, botonHoja, tituloFicha, opcionesHeroePropio, usarOlvido, mar
 import { esOlvido, esCirio, reinicioViejo, prepararVitDon, sumarVitDon } from '../juego/reinicio';
 import { tituloDe, nombreConTitulo } from '../juego/titulos';
 import { ocultaMision, preguntaDe, preguntar, sinPiedra } from '../juego/piedra';
+import { hablaVino } from '../juego/piedra_final';
+import { filaContigo, pieVino, textoLevantate } from './piedra_ui';
 import { iconoPintado } from './iconos_hab';
 import { ctx, W, H, E, RES, pulso, ESCALA, hudForja } from '../nucleo/lienzo';
 import { barraJefeForja, dintelPausa, jefeEnPantalla } from './forja_jefe';
@@ -455,7 +457,7 @@ export function alternar(p: PanelId, lado: 'izq' | 'der') {
 // ------------------------------------------------------------------ cosas de arriba: jefe, plaquita del monstruo, mensajes
 export function dibujarArriba(j: Juego, encima: Monstruo | null) {
   delete hud.jefeFrase;
-  misionPC(j); vozAbajo(j);
+  misionPC(j); vozAbajo(j); filaContigo(j); textoLevantate(j); // (los que vinieron: quién va contigo y el momento en que te levantan, ui/piedra_ui.ts)
   // purga en curso: cuántos faltan y cuánto tiempo queda
   const pu = (j as any).purga;
   if (pu) { const s = Math.max(0, Math.ceil(pu.t)); const falta = Math.max(0, pu.n - (pu.hechos ?? 0)); texto(`${T('Purga', 'Purge')}: ${falta} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, W / 2, j.jefe && !j.jefe.muerto ? 64 : 52, { alin: 'center', tam: 16, color: s < 20 ? '#ff6040' : '#ffb060', fuente: TITULO }); }
@@ -532,10 +534,12 @@ function mensajesTactil(j: Juego) {
   const anchoMax = Math.min(Lp(300), P.mini[0] - mx - Lp(12));
   let y = (hud.rastreo ? hud.rastreo[1] + hud.rastreo[3] : P.orbes[1] + P.orbes[3] + Lp(22)) + Lp(8) + tam;
   if (hud.registroBtn) y = Math.max(y, hud.registroBtn[1] + hud.registroBtn[3] + Lp(6) + tam);
+  if (hud.contigo) y = Math.max(y, hud.contigo[1] + hud.contigo[3] + Lp(5) + tam);
   // (el teléfono en pelea, ui/movil_pelea.ts: la frase del jefe sale una sola vez, en su placa, y no también aquí en rojo; con la fila de
   //  arriba recogida los mensajes suben a la esquina, y con el jefe van debajo de su dintel y su frase)
   const tel = esTelefono() && !movilViejo();
   if (tel && (window as any).__filaRecogida) { y = P.m.t + Lp(6) + tam; for (const k of ['jefe', 'jefeFrase'] as const) { const r = hud[k]; if (r && mx < r[0] + r[2] && mx + anchoMax > r[0]) y = Math.max(y, r[1] + r[3] + Lp(6) + tam); } }
+  if (tel && (window as any).__filaRecogida && hud.contigo) y = Math.max(y, hud.contigo[1] + hud.contigo[3] + Lp(5) + tam);
   const y0 = y - tam; let anchoM = 0;
   const ultimos = (tel ? j.mensajes.filter((m) => !(m as any).jefe) : j.mensajes).slice(-3);
   // la placa oscura detrás (con la caja del cuadro anterior: el texto se mide al dibujarlo)
@@ -830,7 +834,7 @@ function dibujarPanel(j: Juego, p: PanelId, x: number, t: number, y = panelY()) 
       const PH = Math.min(H - y - 8, Math.max(220, 118 + cuerpo.length * alto + 64));
       marco(x, y, PW, PH); titulo((ui as any).paginaPanel ?? T('Página arrancada', 'Torn page'), x, y, PW);
       const cx = x + PW / 2;
-      const tit: string = (ui as any).paginaTitulo ?? ''; let tamT = 16; while (tamT > 11 && ancho(tit, tamT, TITULO) > PW - 44) tamT--; // (un título largo se salía del marco)
+      const tit: string = (ui as any).paginaTitulo ?? ''; let tamT = 16; while (!sinPiedra() && tamT > 11 && ancho(tit, tamT, TITULO) > PW - 44) tamT--; // (un título largo se salía del marco)
       texto(tit, cx, y + 58, { alin: 'center', tam: tamT, color: '#e0b860', fuente: TITULO });
       // (los restos no son de una serie: en vez de «1 de 1», el lugar donde pasó)
       texto((ui as any).paginaSub ?? `${(ui as any).paginaN} ${T('de', 'of')} ${(ui as any).paginaTotal ?? 9}`, cx, y + 76, { alin: 'center', tam: 11, color: '#8a7456' });
@@ -1699,6 +1703,7 @@ export function hablarCon(j: Juego, id: string) {
   { const n = j.npcs.find((q) => q.npc === id); (ui as any).origen = n ? [n.x, n.y] : [j.heroe.x, j.heroe.y]; }
   ui.npc = id; ui.izq = 'dialogo'; ui.der = null; (ui as any).eleccion = null; (ui as any).oferta = null; (ui as any).piedra = null;
   const d = j.heroe.d;
+  { const v = hablaVino(j, id); (ui as any).vino = v ? id : null; if (v) { ui.dialogoTexto = TT(v); Sonido.efecto('click'); return; } } // (en la última fogata: dice lo suyo y nada más, juego/piedra_final.ts)
   ui.dialogoTexto = TT(saludoDe(id, d));
   Sonido.efecto('click');
   revisarMisiones(j, id);
@@ -1778,6 +1783,7 @@ function panelDialogo(j: Juego, x: number, y: number) {
   const op = (s: string, f: () => void, color?: string) => { if (grandes) { lista.push({ s, f, color }); return; } if (boton(s, x + 15, by, 290, 26, { tam: 12, color })) { E.clicIzq = false; f(); } by += 30; };
   const lineas = envolver(ui.dialogoTexto ?? '', 280, 14);
   if (!grandes) lineas.slice(0, 12).forEach((l, i) => texto(l, x + 20, y + 72 + i * 18, { tam: 14, color: '#e0d0b0' }));
+  if ((ui as any).vino === n.id) pieVino(n.id, x, y + 72 + lineas.length * 18 + 12, j.t);
   try { opcionesDialogo(j, n, d, x, by, op, eleccion, oferta); } finally {
     if (grandes) {
       // con más de tres van de a dos por fila; lo que no entra en media fila (el texto de la opción) va solo en la suya
@@ -1802,6 +1808,7 @@ function panelDialogo(j: Juego, x: number, y: number) {
   }
 }
 function opcionesDialogo(j: Juego, n: (typeof NPCS)[string], d: DatosHeroe, x: number, by: number, op: (s: string, f: () => void, color?: string) => void, eleccion: (typeof MISIONES)[number] | undefined, oferta: (typeof MISIONES)[number] | undefined) {
+  if ((ui as any).vino === n.id) { op(T('Adiós', 'Farewell'), () => { ui.izq = null; }); return; }
   if (menuMerc(j, n, op)) return; // (Hald, capitán de los Cenicientos: contratar y levantar al Ceniciento)
   if (eleccion?.eleccion) {
     eleccion.eleccion.opciones.forEach((o, i) => {

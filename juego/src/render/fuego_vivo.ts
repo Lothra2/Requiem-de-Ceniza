@@ -135,7 +135,7 @@ export function prepararFuegos(j: Juego, dt: number, aPant: (x: number, y: numbe
     c.ss.forEach((s, i) => {
       const k = `${c.o.cx},${c.o.cy},${c.o.v},${i}`;
       let v = vivos.get(k);
-      if (!v) { const nv = crear(s, frio); if (!nv) return; v = nv; vivos.set(k, v); }
+      if (!v) { const nv = crear(s, (c.o as { tibio?: boolean }).tibio ? null : frio); if (!nv) return; v = nv; vivos.set(k, v); }
       // lo que estuvo fuera de pantalla se quedó congelado: al volver se pone al día
       if (v.visto < cuadro - 1) D.pasos(v.f, 20);
       v.visto = cuadro;

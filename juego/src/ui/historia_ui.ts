@@ -6,8 +6,10 @@ import { fantasmas, ecos, marcaNpc } from '../juego/historia';
 import { texto, TT, envolver, ancho } from './comun';
 import { hudPintado, subtitulo } from './hud_piezas';
 import type { Juego } from '../juego/mundo';
+import { dibujarLevantate } from './piedra_ui';
 
 export function dibujarHistoria(j: Juego, tiempo: number) {
+  dibujarLevantate(j, tiempo); // («Levántate», ui/piedra_ui.ts)
   // fantasmas: una figura pálida que espera, habla y repite su muerte mientras se desvanece
   for (const f of fantasmas(j)) {
     if (f.estado === 'ido') continue;
@@ -45,7 +47,7 @@ export function dibujarHistoria(j: Juego, tiempo: number) {
   }
   // marcas de misión sobre la gente del pueblo
   for (const n of j.npcs) {
-    const m = marcaNpc(n.npc, j.heroe.d); if (!m) continue;
+    const m = (n as { miraA?: unknown }).miraA ? null : marcaNpc(n.npc, j.heroe.d); if (!m) continue; // (los de la última fogata no dan ni reciben encargos)
     const [px, py] = aPant(n.x, n.y);
     texto(m, px, py - 86 + Math.sin(tiempo * 3) * 3, { alin: 'center', tam: 22, color: m === '?' ? '#80ff80' : '#ffd040' });
   }

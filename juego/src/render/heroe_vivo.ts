@@ -4,7 +4,7 @@
 // encendida en el cuerpo caído (con su luz, `luzMarca`). Además: los cuadros del gesto del reposo y de la muerte lenta
 // (pintados aparte por `pintarSuelto`) y el paso que suena cuando el pie apoya, según el piso.
 import { vueloDe } from '../motor/vuelo_b';
-import { heroeVuelo } from './heroe_vuelo';
+import { heroeVuelo, sinFundido } from './heroe_vuelo';
 import type { Juego, Ent } from '../juego/mundo';
 import type { Cuadro } from '../motor/assets';
 import { mascaraDe } from './electro';
@@ -20,6 +20,7 @@ import { filoGolpe } from './filo_golpe';
 import { precalentarCadaver } from './cadaver_vivo';
 import { dejaCadaver } from '../juego/cadaveres';
 import { fijarGolpeVivo } from './heroe_legible';
+import { caido } from '../juego/piedra_final';
 let golpeFiloK = 0; fijarGolpeVivo(() => golpeFiloK);
 
 const W_ = () => window as any;
@@ -37,6 +38,8 @@ export function cuadrosHeroeVivo(j: Juego, e: Ent, acc: string, fs: Cuadro[]): {
   anotarVivo('');
   if (!heroeVivo() || e.tipo !== 'heroe') return null;
   const h = j.heroe;
+  // («Levántate», juego/piedra_final.ts: cae con los mismos cuadros de morir y se levanta por donde vino)
+  { const r = caido(j); if (r !== null) { const l = vueloDe((j as any).firma) ? heroeVuelo(j, 'morir') : null, n = l ? l.length : MORIR_N, i = Math.round(r * (n - 1)); anotarVivo('morir'); if (l) { sinFundido(); return { fs: l, i, acc: 'morir' }; } return { fs: [listaMuerte(j, e.dir, clavesMorir(j, e.dir), i, n)], i: 0 }; } }
   // (al vuelo, render/heroe_vuelo.ts: el gesto y la caída salen de su receta en el momento, hacia donde mire)
   if (vueloDe((j as any).firma)) {
     if (acc === 'quieto' && vivo.quietoDesde >= 0 && vivo.gestoT0 >= 0 && !W_().__gestoViejo) { const u = (j.t - vivo.gestoT0) / GESTO_S, l = heroeVuelo(j, 'gesto'); if (u < 1 && l) { anotarVivo('gesto'); return { fs: l, i: Math.min(l.length - 1, Math.floor(u * l.length)), acc: 'gesto' }; } }

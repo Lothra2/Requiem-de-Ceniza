@@ -5,6 +5,7 @@ import { MEDIDAS_FUEGO } from '../../../src/engine/gotico/datos/fuegos_doom_medi
 import { imgDe, objetoMeta, relDe, type Cuadro } from '../motor/assets';
 import { relieveActivo } from './luz_gpu';
 import type { ObjZ, Zona } from '../mundo/zona';
+import { FALTAS, LETRAS_FALTAS, PALETA_FALTAS } from './faltas_datos';
 
 const VELAS = /^cem2_velas_tumba$/, PIEDRAS = /^cem2_lapida_/;
 /** Las piezas de este hilo: no llevan el fuego grande (fuego_vivo.ts). */
@@ -12,6 +13,7 @@ export const esHuella = (o: ObjZ) => o.capa === 'huella';
 
 /** El cuadro con que se dibuja una pieza del hilo: la vela sin su llama horneada (la viva va encima) y la piedra nevada. */
 export function cuadroHuella(o: ObjZ, q: Cuadro, z: Zona): Cuadro {
+  if (o.dato?.falta) return falta(o.dato.falta) ?? q;
   if (VELAS.test(o.id)) return objetoMeta(o.id + '_sin_llama', o.v)?.f[0] ?? q;
   return z.acto === 4 && PIEDRAS.test(o.id) ? nevada(q) : q;
 }
@@ -58,4 +60,14 @@ function pintarNieve(cv: HTMLCanvasElement): HTMLCanvasElement {
     p[i] = c[0]; p[i + 1] = c[1]; p[i + 2] = c[2];
   }
   g.putImageData(d, 0, 0); return cv;
+}
+
+// ------------------------------------------------------------------ lo que dejó en la última fogata quien no vino
+const faltas = new Map<string, Cuadro>();
+/** El libro, el carbón, el vaso, la lámpara o la soga (juego/hornear/piedra_faltas.mts los pintó con el motor de siempre). Se arma una vez. */
+function falta(de: string): Cuadro | null {
+  const ya = faltas.get(de); if (ya) return ya; const d = FALTAS[de]; if (!d) return null;
+  const w = d.f[0].length, h = d.f.length, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d')!, im = g.createImageData(w, h);
+  d.f.forEach((l, y) => { for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, k = LETRAS_FALTAS.indexOf(l[x]); if (k >= 0) { for (let c = 0; c < 3; c++) im.data[i + c] = parseInt(PALETA_FALTAS.slice(k * 6 + c * 2, k * 6 + c * 2 + 2), 16); im.data[i + 3] = 255; } else if (l[x] !== '.') im.data[i + 3] = Math.round(+l[x] * 25); } });
+  g.putImageData(im, 0, 0); const q: Cuadro = { img: cv, atlas: '', x: 0, y: 0, w, h, ax: d.ancla[0], ay: d.ancla[1] } as Cuadro; faltas.set(de, q); return q;
 }

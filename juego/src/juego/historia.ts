@@ -10,7 +10,8 @@ import { nivelEnDificultad, type DatosHeroe } from './heroe';
 import { Sonido } from '../audio/sonido';
 import { R, dist } from '../nucleo/azar';
 import { oirLibro } from './libro_oido';
-import { ponerHuellas, pistasPiedra, trasPista, vesperioMadre, sinMision } from './piedra';
+import { entrarPiedra, trasPista, vesperioMadre, sinMision, sinPiedra } from './piedra';
+import { ECO_PIEDRA } from '../mundo/piedra';
 
 // ------------------------------------------------------------------ lo que se guarda en el héroe (campos libres del guardado)
 export interface Historia {
@@ -160,9 +161,11 @@ export const tituloRestos = (acto: number, i: number): [string, string] =>
   i === 3 && acto <= HERALDO.final ? ['Una carta sin mandar', 'An unsent letter'] : i === 3 && acto === 7 ? ['Uno de los siete', 'One of the seven'] : ['Lo que pasó aquí', 'What happened here'];
 
 /** Las líneas del epílogo que salen de lo que hiciste: hasta dos de los encargos y, si escuchaste a Vesperio en los cuatro
- *  sitios, la suya primero. */
+ *  sitios, la suya primero. Lo que decidiste con la piedra va al final y toma el lugar de una de las de encargos. */
 export function ecosFinal(d: DatosHeroe): [string, string][] {
-  const out = ECOS_FINAL.filter((e) => eleccionDe(d, e.mision) === e.opcion).map((e) => e.texto).slice(0, 2);
+  const piedra = sinPiedra() ? undefined : ECO_PIEDRA[decisionDe(d, 'piedra') as 'perdonar' | 'callar'];
+  const out = ECOS_FINAL.filter((e) => eleccionDe(d, e.mision) === e.opcion).map((e) => e.texto).slice(0, piedra ? 1 : 2);
+  if (piedra) out.push(piedra);
   const oidos = hist(d).fantasmas ?? [], todos = FANTASMAS.filter((f) => f.trasHeraldo).every((f) => oidos.includes(f.id));
   if (todos && !(globalThis as any).__fantasmasViejos) out.unshift(ECO_VESPERIO[finalDe(d) === 'absorber' ? 'absorber' : 'destruir']);
   return out;
@@ -192,7 +195,7 @@ export function historiaEntrar(j: Juego) {
   const z = j.zona, h = j.heroe, d = h.d;
   (j as any).ecos = [];
   marcarRestos(z);
-  ponerHuellas(j); pistasPiedra(j); // (la piedra boca abajo: lo que se encuentra si se mira y las pistas de su misión, juego/piedra.ts)
+  entrarPiedra(j); // (la piedra boca abajo, juego/piedra.ts: lo que se encuentra si se mira, las pistas de su misión y los que vinieron)
   misionesEntrar(j);
   // fantasmas: uno por zona, en un lugar alejado de la entrada (una vez por zona viva)
   if (!(z as any).fantasmas) {

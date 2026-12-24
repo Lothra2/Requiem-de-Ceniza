@@ -68,6 +68,7 @@ import { hayBestias, cuerpoEnLuz } from './bestias_luz';
 import { itemsChoques, moverChoques } from './marcial';
 import { pintarCuerpoBuff, seguirCuerpoBuff } from './cuerpo_buff';
 import { MEDIO, enPlenoCambio, vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FORMA, type Forma } from './formas';
+import { caido } from '../juego/piedra_final';
 import { tajoHeroe, torbellinoAro, tajoAplica, varaDruidaB } from './tajos';
 import { itemsReglas } from './reglas_mundo';
 import { cuadroVida, llamaRonda, itemsVida, echado, sombraEchado, type VistaVida } from './vida_mundo';
@@ -1783,6 +1784,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (vv && vv.i >= 0) i = vv.i;
   // (héroe vivo: el gesto del reposo y la caída lenta, render/heroe_vivo.ts)
   if (e.tipo === 'heroe' && !formaVista) { const cv = cuadrosHeroeVivo(j, e, acc, fs); if (cv) { fs = cv.fs; i = cv.i; if (vu) accVu = cv.acc ?? acc; } }
+  else if (e.tipo === 'heroe' && formaVista) { const r = caido(j), fm = r === null ? [] : cuadrosForma(formaVista, 'morir', e.dir); if (fm.length) { fs = [fm[Math.round(r! * (fm.length - 1))]]; i = 0; } } // («Levántate» hecho bestia, juego/piedra_final.ts)
   // (dinámica del golpe, render/dinamica.ts: al pararse el paso termina hasta la pose más parecida al reposo, y al arrancar el ciclo
   // empieza en fase con el reposo que se veía; cuadros horneados de verdad, nada mezclado. `__sinPuentes` lo de antes)
   let puVisto = false, accVisto: string = acc;

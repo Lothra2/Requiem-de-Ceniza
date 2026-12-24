@@ -144,6 +144,8 @@ export function cuadroVuelo(j: Juego, e: Ent, acc: string, i: number): Cuadro | 
   return q;
 }
 const hondura = (p: PoseV): number => (p.de ? 1 + hondura(p.de.p) : 0);
+/** Sin fundir desde la pose de antes: con el mundo casi parado (`congela`) el fundido no terminaba nunca («Levántate», heroe_vivo.ts). */
+export function sinFundido() { S.tr = null; }
 /** Al cambiar de héroe o de zona: que no venga girando desde lo anterior. */
 export function reiniciarVuelo() { S.id = -1; }
 G.__vueloS = S;

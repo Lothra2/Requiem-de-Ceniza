@@ -37,6 +37,9 @@ class C:
         d = cv2.distanceTransform((solido < .12).astype(np.uint8), cv2.DIST_L2, 5) * 1000 / s.g; return np.clip((d - 2) / (an * .8), 0, 1)
     def cielo(s, corte=.05, an=36, y1=None):  # el cielo: lo más lejano, sin tocar lo que se recorta contra él
         sol = s.sua(s.dg, corte * .55, corte * 1.15); m = (1 - sol) * s.lejos(sol, an); return m * (s.sua(-s.Y, -y1 - 30, -y1 + 30) if y1 else 1)
+    def agua_de(s, pts, quita=None, a=.012, z=.045):  # el agua de un polígono sin lo que se para adelante (el héroe, los tocones): fila por fila, lo que está más cerca que el plano del agua no es agua
+        p = s.pol(pts); f = np.array([np.percentile(s.dg[y][p[y] > .5], 18) if (p[y] > .5).sum() > 25 else np.nan for y in range(s.gh)]); Y = np.arange(s.gh); ok = ~np.isnan(f); pl = np.polyval(np.polyfit(Y[ok], f[ok], 3), Y)[:, None]
+        m = p * (1 - s.sua(s.dg - pl, a, z)); m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), .8); return m * (1 - s.pol(quita, 2)) if quita else m
     def borra(s, m, r=9, grano=True):  # quita algo de la pintura y rellena con lo de alrededor (máscara a tamaño del color)
         m = m.astype(np.uint8); s.im = cv2.inpaint(s.im, m, r, cv2.INPAINT_TELEA); c = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 3)[..., None]; q = cv2.GaussianBlur(s.im, (0, 0), 4).astype(np.float32); n = np.random.default_rng(3).normal(0, 2.2, s.im.shape[:2])[..., None] * (1 if grano else 0)
         s.im = np.clip(np.where(c > .02, s.im * (1 - c) + (q + n) * c, s.im), 0, 255).astype(np.uint8)
@@ -105,7 +108,7 @@ def a2():  # las arenas de Sahrim
 @cuadro
 def a3():  # la selva de Yhuantl
     s = C(f'{B}/cartas_hf/acto_3_0.png', 1920); capa = s.pol([(492, 428), (504, 430), (514, 480), (508, 518), (462, 498), (478, 460)], 2) * s.sua(-s.X, -500, -462) * .9; cu = s.sua(s.dg, .3, .5); lianas = np.maximum(s.pol([(0, 0), (150, 0), (145, 180), (60, 260), (0, 280)], 6), s.pol([(830, 0), (1000, 0), (1000, 260), (930, 250), (860, 120)], 6)) * cu * .5; velas = s.pol([(700, 190), (900, 160), (900, 300), (790, 320), (712, 330)], 4) * .5
-    agua = s.sua(s.Y, 372, 410) * s.pol([(190, 380), (330, 440), (420, 420), (560, 415), (640, 400), (700, 420), (860, 410), (910, 400), (890, 470), (780, 520), (600, 520), (560, 505), (390, 520), (330, 480), (200, 430)], 6); nieb = s.pol([(60, 200), (300, 190), (250, 300), (140, 380), (60, 380)], 16) * .6 + s.pol([(620, 180), (760, 190), (720, 330), (640, 340)], 14) * .6
+    agua = s.sua(s.Y, 376, 404) * s.sua(s.X, 178, 262) * s.sua(-s.X, -918, -840) * s.agua_de([(185, 372), (330, 384), (470, 388), (520, 396), (600, 440), (640, 392), (655, 360), (690, 360), (706, 418), (860, 402), (915, 392), (905, 470), (800, 528), (625, 562), (600, 520), (520, 506), (390, 528), (330, 500), (200, 440)], [(488, 352), (575, 352), (606, 392), (634, 428), (606, 446), (566, 440), (532, 420), (500, 392)]); nieb = s.pol([(60, 200), (300, 190), (250, 300), (140, 380), (60, 380)], 16) * .6 + s.pol([(620, 180), (760, 190), (720, 330), (640, 340)], 14) * .6
     s.sal('a3', np.maximum(s.cielo(.045, 30, 220), nieb * s.sua(-s.dg, -.24, -.1)), np.maximum(np.maximum(capa, lianas), velas), s.pol([(340, 200), (620, 200), (660, 345), (330, 345)], 8), agua=agua)
 @cuadro
 def a4():  # los picos de Hrimgard

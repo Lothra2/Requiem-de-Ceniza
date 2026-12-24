@@ -148,8 +148,11 @@ const omitidas = new Set<number>(), evaluadas = new Set<number>();
 let listo = false, cargando = false, tomaViva = -1, estado: EstadoToma | null = null, tAnt = -1;
 const sonados = new Set<string>();
 
-/** El héroe de muestra (sin partida: desde el menú o una prueba). */
-export function heroeMuestra(): DatosHeroe { const d = nuevoHeroe('templario', 'Muestra'); (d as any).id = 'muestra_cine'; d.nivel = 14; return d; }
+/** El héroe de muestra (sin partida: desde el menú o una prueba, que elige su clase, su cuerpo y lo que decidió con `__muestraCine`). */
+export function heroeMuestra(): DatosHeroe {
+  const q = (window as any).__muestraCine ?? {}, d = nuevoHeroe(q.clase || 'templario', 'Muestra') as any; d.id = 'muestra_cine'; d.nivel = 14;
+  if (q.genero) d.aspecto = { genero: q.genero }; if (q.decide) { const { brasa, ...r } = q.decide; d.decisiones = r; if (brasa) d.finalElegido = brasa; } return d;
+}
 /** La semilla con que el héroe ve esa zona (la misma que en entrarZona). */
 const semillaDe = (d: DatosHeroe, zid: string) => (hashTxt(d.id + zid) % 100000) + (hashTxt(zid + d.id + (d.ciclo ?? 0)) % 1000);
 

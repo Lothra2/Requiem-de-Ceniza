@@ -7,6 +7,7 @@
 import { ctx, W, H, RES, E } from '../nucleo/lienzo';
 import { acc } from '../nucleo/accesible';
 import { imagenPortada } from './portada';
+import { Mas, MAS_GLSL, ponerMas } from './cuadro_mas';
 import { hayPintura, abrirPintura, cerrarPintura, programa, progListo, textura, ruido, tela, pasar, abrirSueltos, suelto, cuadro as quad, soltarTodo, GLSL, type Pintura, type Prog, type Tela, type Sueltos, type Rect } from './pintura_gl';
 
 const G = window as any, RAIZ = './mov/extra/portada/pelis/', HOJAS = './mov/extra/portada/prologo/';
@@ -22,16 +23,19 @@ out vec4 o;
 ${GLSL}
 // el fuego por su calor: hollín, sangre, naranja, amarillo y casi blanco (cada escalón más fuerte que el de abajo: el rojo solo nunca encandila)
 vec3 fue(float t){ t=max(t,0.); return vec3(1.42*pow(t,1.15),.74*pow(t,2.05),.27*pow(t,3.7)); }
-vec2 U(vec2 q){ return clamp(q/uM,.0015,.9985); }
+uniform float uEj; vec2 U(vec2 q){ vec2 u=clamp(q/uM,.0015,.9985); return vec2(abs(uEj-u.x),u.y); } // (uEj: el cuadro mirando para el otro lado)
 float D(vec2 q){ return textureLod(uH,U(q),0.).r; }
 vec2 aq(vec2 s,float d){ float e=d-uPiv; return uC+s/(1.+uDol*e)-uPar*e; }
 vec3 P0(vec2 q,float l){ return textureLod(uP,U(q),l).rgb; }
+// quién se va, sube o se deshace: el alfa de la lámina _f, de medio a entero (sin él, todo)
+float quien(vec2 q){ return uDh.y>.5?clamp(textureLod(uFo,U(q),0.).a*2.-1.,0.,1.):1.; }
 // lo que queda detrás de quien se deshace
 vec3 P2(vec2 q,float r){ float l=max(0.,log2(max(r,1.)*.60)); vec3 c=textureLod(uFo,U(q),l).rgb; if(r>=.7){ for(int i=0;i<4;i++){ float a=float(i)*1.5708+.6; c+=textureLod(uFo,U(q+vec2(cos(a),sin(a))*r),l).rgb; } c*=.2; } return c; }
 // la pintura con su desenfoque: un disco de siete puntos
 vec3 P(vec2 q,float r){ if(r<.7) return P0(q,0.); float l=max(0.,log2(r*uTx*.55)); vec3 c=P0(q,l); for(int i=0;i<6;i++){ float a=float(i)*1.0472+.3; c+=P0(q+vec2(cos(a),sin(a))*r,l); } return c/7.; }
 float umbra0(vec2 q){ vec2 w=normalize(uDw+1e-4), e=vec2(dot(q,w),dot(q,vec2(-w.y,w.x))); return dot((q-uDd.xy)/uM.x,uDd.zw)+(fb(q*.0042)-.5)*.26+(rR(vec2(e.x*.0042,e.y*.0210))-.5)*.30+(rR(vec2(e.x*.018,e.y*.050)+.3)-.5)*.11; }
-float umbral(vec2 q){ return umbra0(q)+(1.-smoothstep(uDh.x-.04,uDh.x+.02,D(q)))*9.*step(0.,uDh.x); }
+float umbral(vec2 q){ return umbra0(q)+(1.-smoothstep(uDh.x-.04,uDh.x+.02,D(q)))*9.*step(0.,uDh.x)+(1.-quien(q))*9.; }
+${MAS_GLSL}
 void main(){
   vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y), s=(px-uRes*.5)/uZ; float cr=cos(uRot), sr=sin(uRot); s=vec2(cr*s.x+sr*s.y,-sr*s.x+cr*s.y);
   // la cámara adentro del cuadro: de lo más cerca a lo más lejos, el primer punto que tapa
@@ -39,15 +43,18 @@ void main(){
   if(abs(uPar.x)+abs(uPar.y)+abs(uDol)*40.>.02){ float t=1., tp=1., st=1./16., dq; q=aq(s,1.); dq=D(q); for(int i=0;i<16;i++){ if(dq>=t) break; tp=t; t-=st; q=aq(s,max(t,0.)); dq=D(q); } t=max(t,0.); for(int i=0;i<5;i++){ float tm=(tp+t)*.5; vec2 qm=aq(s,tm); if(D(qm)>=tm){ t=tm; q=qm; } else tp=tm; } }
   // lo que se mueve de a pedazos: el pecho que respira, el farol que se mece, la boca
   for(int i=0;i<8;i++){ if(i>=uNw) break; vec2 e=(q-uWa[i].xy)/uWa[i].zw; float w=max(0.,1.-dot(e,e)); w*=w; if(w>0.){ float a=-uWb[i].z*w, cs=cos(a), sn=sin(a); vec2 r=q-uWp[i]; q=uWp[i]+vec2(cs*r.x-sn*r.y,sn*r.x+cs*r.y)/(1.+uWb[i].w*w)-uWb[i].xy*w; } }
+  q=masAntes(q); // (ui/cuadro_mas.ts: los párpados y la boca del cielo)
   vec3 g=textureLod(uG,U(q),0.).rgb; vec2 wa=textureLod(uW,U(q),0.).rg; vec3 h=textureLod(uH,U(q),0.).rgb; d=h.r;
+  if(uEj>.5) h.g=1.-h.g;
   q+=g.g*uVi*vec2(sin(uT*3.1+q.y*.045+q.x*.02)*2.6+sin(uT*5.3+q.y*.09)*1.1, sin(uT*2.4+q.x*.055)*1.9);
   float ola=0.; if(wa.r>.01){ float f=mix(2.7,.85,smoothstep(.10,.85,d)), n1=rR(vec2(q.x*.0030*f+uT*.019,q.y*.0135*f-uT*.030)), n2=rR(vec2(q.x*.0054*f-uT*.016,q.y*.0250*f-uT*.047)+.41); q+=vec2(n1-.5,(n2-.5)*.75)*uAg*wa.r*(.35+d*1.5); ola=smoothstep(.50,.80,n1*.52+n2*.56); }
   float rf=uDof.y*abs(d-uDof.x);
   // las nubes y el humo corren en dos fases
   vec3 c; if(g.r>.01&&uAn>0.){ float a=fract(uT/7.), wb=abs(2.*a-1.); vec2 v=uDir*g.r+(vec2(rR(q*.0035+uT*.012),rR(q.yx*.0035-uT*.012))-.5)*g.r*uAn*.55; c=mix(P(q-v*(a-.5),rf),P(q-v*(fract(a+.5)-.5),rf),wb); } else c=P(q,rf);
   if(uFi>0.&&rf<.7) c=max(vec3(0.),c+(c-P0(q,1.8))*uFi);
-  float ido=0.; if(uDi>-.5){ float a=uDi-umbra0(q); vec2 wn=normalize(uDw+1e-4); float he=rR(vec2(dot(q,wn)*.0060-uT*.05,dot(q,vec2(-wn.y,wn.x))*.034)); ido=smoothstep(-.13,.09,a+(he-.5)*.20); if(ido>.002){ vec2 q2=d>uDh.x-.04?aq(s,max(0.,uDh.x-.08)):q; float rf2=uDof.y*abs(uDh.x-.08-uDof.x); vec3 fo=vec3(0.); if(uDh.y>.5){ if(g.r>.01&&uAn>0.){ float fa=fract(uT/7.), wb=abs(2.*fa-1.); vec2 v=uDir*g.r+(vec2(rR(q*.0035+uT*.012),rR(q.yx*.0035-uT*.012))-.5)*g.r*uAn*.55; fo=mix(P2(q2-v*(fa-.5),rf2),P2(q2-v*(fract(fa+.5)-.5),rf2),wb); } else fo=P2(q2,rf2); } c=mix(c,fo*(1.+uDh.z),ido); h=mix(h,vec3(max(0.,uDh.x-.08),.5,.5),ido); g.b*=1.-ido; d=h.r; } }
+  float ido=0.; if(uDi>-.5){ float a=uDi-umbra0(q); vec2 wn=normalize(uDw+1e-4); float he=rR(vec2(dot(q,wn)*.0060-uT*.05,dot(q,vec2(-wn.y,wn.x))*.034)); ido=smoothstep(-.13,.09,a+(he-.5)*.20)*quien(q); if(ido>.002){ vec2 q2=d>uDh.x-.04?aq(s,max(0.,uDh.x-.08)):q; float rf2=uDof.y*abs(uDh.x-.08-uDof.x); vec3 fo=vec3(0.); if(uDh.y>.5){ if(g.r>.01&&uAn>0.){ float fa=fract(uT/7.), wb=abs(2.*fa-1.); vec2 v=uDir*g.r+(vec2(rR(q*.0035+uT*.012),rR(q.yx*.0035-uT*.012))-.5)*g.r*uAn*.55; fo=mix(P2(q2-v*(fa-.5),rf2),P2(q2-v*(fract(fa+.5)-.5),rf2),wb); } else fo=P2(q2,rf2); } c=mix(c,fo*(1.+uDh.z),ido); h=mix(h,vec3(max(0.,uDh.x-.08),.5,.5),ido); g.b*=1.-ido; d=h.r; } }
   if(wa.r>.01) c*=1.+wa.r*uAb*(ola*2.4-.55);
+  if(uAc.a>.002||uSo.w>.002) c=masColor(c,q,wa.r,max(ido,1.-quien(q)));
   float l=lz(c), e=smoothstep(uEt.x,uEt.y,dot(c,uEr.rgb))*g.b;
   // cuánto arde cada cosa
   float sw=0., sl=0.; for(int i=0;i<16;i++){ if(i>=uNs) break; vec2 r=(q-uS[i].xy)/uS[i].z; float w=exp(-dot(r,r)); sw+=w; sl+=w*uS[i].w; } float L=mix(uE0,sl/max(sw,1e-4),clamp(sw*1.6,0.,1.));
@@ -59,7 +66,8 @@ void main(){
   for(int i=0;i<6;i++){ if(i>=uNl) break; vec3 v=uL[i].xyz-A; float D2=dot(v,v), at=1./(1.+D2/(uL[i].w*uL[i].w)); at*=at; float df=max(0.,dot(n,v/sqrt(D2+1e-3)))*.86+.14, so=1.;
     if(i==0){ float j=hs(px+uT)*.09; for(int m=1;m<9;m++){ float u=(float(m)-.5)/9.+j; vec3 w=A+v*u*.9; so=min(so,1.-smoothstep(1.,16.,D(w.xy)*uAl-w.z-5.)); if(so<.02) break; } so=mix(1.,so,uLc[0].a>0.?.82*smoothstep(.05,.15,d):0.); }
     lu+=uLc[i].rgb*abs(uLc[i].a)*at*df*so; }
-  vec3 al=c*min(3.2,.62/(.17+lz(P0(q,5.)))); vec3 base=mix(c*uAmb,mix(uEm*pow(l,1.1),vi,clamp(L*1.6,0.,1.)),e); c=base+mix(c,al,.6)*lu+halo;
+  vec3 al=c*min(3.2,.62/(.17+lz(P0(q,5.)))); vec3 base=mix(c*uAmb,mix(apagado(c,l,q),vi,clamp(L*1.6,0.,1.)),e); c=base+mix(c,al,.6)*lu+halo;
+  if(gPar>.01||gGar>.5||uEs.w>.002||uVk.y>.003) c=masLuz(c,q,s);
   // el haz con sus hebras
   if(wa.g>.01&&uHa>0.){ float he=textureLod(uRu,vec2((q.x*uHc.x-q.y*uHc.y)*.0075,q.y*.0010-uT*.010),0.).r; c+=vec3(.62,.70,.74)*wa.g*uHa*(smoothstep(.32,.86,he)*.30+.03); }
   // la niebla que se queda lejos
@@ -124,6 +132,7 @@ export class Pincel {
   /** La brasa que vuela. `largo`: hasta dónde llega su cola (recién nacida no puede ser más larga que lo que voló). `tras`: cuánto de cerca la tapa. */ cometa: { x: number; y: number; dx: number; dy: number; k: number; s: number; tinte?: V3; tras?: number; largo?: number } | null = null;
   flash = 0; flashC: V3 = [1, 0.6, 0.34]; sacude = 0; sat = 1; sombras: V3 = [1, 1, 1]; claros: V3 = [1, 1, 1]; vineta = 0.62; negro = 0; brillo = 0.8; umbral = 0.55; contraste = 0.12;
   cola: ((q: Pinta) => void)[] = [];
+  /** Lo de los actos 2, 3 y 4: párpados, espejo, escarcha, el color del río, el vaho, la sombra sola y la boca del cielo (ui/cuadro_mas.ts). */ mas = new Mas();
   /** La cámara por claves. */
   camara(c: ClaveCam[]) { const [x, y, z, r] = camino(c, this.t); this.x = x; this.y = y; this.z = z; this.rot = r * Math.PI / 180; return this; }
   /** Una fuente que arde en (x, y) de radio r: `k` 0 apagada, 1 como está pintada, más de 1 avivada. */
@@ -233,7 +242,7 @@ export function dibujarCuadro(id: string, t: number, dur: number, vida: Vida) {
     gl.uniform1f(u('uDi'), k.deshace); gl.uniform4f(u('uDd'), ...k.deshaceDe); gl.uniform2f(u('uDw'), ...k.deshaceV); gl.uniform3f(u('uDc'), ...k.deshaceC); gl.uniform3f(u('uDh'), k.deshaceHondo, L.f ? 1 : 0, k.deshaceLuz);
     gl.uniform1i(u('uNb'), k.bolas.length); gl.uniform4fv(u('uBo'), lista(k.bolas, 3, 4)); gl.uniform4fv(u('uBp'), lista(k.bolas, 3, 4, 4));
     const c = k.cometa, m = c ? Math.hypot(c.dx, c.dy) || 1 : 1; gl.uniform1f(u('uCk'), c?.k ?? 0); gl.uniform1f(u('uCs'), c?.s ?? 1); gl.uniform1f(u('uCl'), Math.max(4, Math.min(250 * (c?.s ?? 1), c?.largo ?? 1e4))); gl.uniform2f(u('uCo'), c?.x ?? 0, c?.y ?? 0); gl.uniform2f(u('uCd'), -(c?.dx ?? 1) / m, -(c?.dy ?? 0) / m); gl.uniform3f(u('uCt'), ...(c?.tinte ?? [1, 1, 1] as V3)); gl.uniform1f(u('uCor'), c?.tras === undefined ? -1 : 1 - c.tras);
-    gl.uniform1f(u('uFl'), k.flash * acc.destellos); gl.uniform3f(u('uFlc'), ...k.flashC);
+    gl.uniform1f(u('uFl'), k.flash * acc.destellos); gl.uniform3f(u('uFlc'), ...k.flashC); ponerMas(gl, u, k.mas);
   });
   const cr = Math.cos(k.rot), sr = Math.sin(k.rot), X = (x: number, y: number, b = k.piv): V2 => { const e = b - k.piv, f = 1 + k.dol * e, dx = (x - cx + k.px * e) * f * Z, dy = (y - cy + k.py * e) * f * Z; return [dx * cr - dy * sr + w / 2, dx * sr + dy * cr + h / 2]; };
   const q: Pinta = { S: S!, X, u: Math.max(0.6, Z), t, w, h, r: (i) => rec.get(i)!, tactil: E.tactil }; for (const f of k.cola) f(q); soltarTodo(P!, S!, tA);

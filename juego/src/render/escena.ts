@@ -2,6 +2,7 @@
 import { aunVivo, aunAtras, aunAdelante } from './aun_escena';
 import { ahorroDe } from '../nucleo/calidad';
 import { nuevoCuadroSombras } from './luces';
+import { girarSombras, pintarSombras, unaCapa } from './capa_sombras';
 import { ctx, W, H, E, ZM, MW, MH, baseLienzo, enMundo, ALTO_HUD } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
 import { ZONAS, PUEBLO_DE } from '../mundo/actos';
@@ -390,7 +391,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   tramo('camara');
   empezarRelieve(ctx);
   const z = j.zona, h = j.heroe;
-  nuevoCuadroSombras(); nuevoCuadroReflejos();
+  nuevoCuadroSombras(); nuevoCuadroReflejos(); girarSombras(j.zona.id);
   const sx = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 12 * acc.temblor : 0, sy = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 8 * acc.temblor : 0;
   // frente a la pieza ancla (la catedral), la cámara sube suave para que se vean las torres
   let alzar = 0, monCerca = 0; monCima = null; monFrente = { alto: 0, w: 0 };
@@ -1011,6 +1012,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // (6 dic) lo de los poderes que nace detrás de una pieza alta no se pinta encima de ella (render/bajo_lo_alto.ts, `__poderesEncima`)
   bajoLoAlto(items, aPant, W, H, ctx);
   if ((window as any).__ordenDbg) (window as any).__ordenUlt = items.map((it) => ({ p: it.prof, t: it.t, ax: it.ax, ay: it.ay, b: it.banda, o: (it.o as any)?.id, d: String(it.draw).slice(0, 80) }));
+  if (unaCapa()) items.push({ prof: -9e4, t: 'cuerpos', draw: () => pintarSombras(ctx, W, H, aPant) }); // (todas las sombras de una vez sobre el piso, render/capa_sombras.ts)
   items.sort((a, b) => a.prof - b.prof);
   if (rend.on) { let cur = ''; for (const it of items) { const t = it.t ?? 'otros'; if (t !== cur) tramo(cur = t); it.draw(); } }
   else for (const it of items) it.draw();
@@ -1833,7 +1835,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   const esc = vf && vf.cuerpo ? ESC_FORMA[vf.cuerpo] * vf.k : vf && vf.u < 1 ? (e.escala ?? 1) * vf.k : e.escala;
 
   if (!e.muerto && !((e as any).alto > 2) && !sobrePuente(j, e)) reflejoAgua(ctx, q, px, py, esc, tiempo); // (parado junto al agua: su reflejo)
-  if (!e.muerto) { if (vv && echado(e)) sombraEchado(ctx, q, px, py, esc); else sombras(ctx, e, q, px, py, esc); }
+  if (!e.muerto) { if (vv && echado(e)) sombraEchado(ctx, q, px, py, esc); else { const enCapa = unaCapa() && sobrePuente(j, e) <= 0 && !((e as any).alto > 2), [sx, sy] = aPant(e.x, e.y); sombras(ctx, e, q, px, py, esc, enCapa ? [px - sx, py - sy] : null); } }
   if (e.tipo === 'heroe' && !e.muerto && !camCine.on) aroHeroe(ctx, px, py, esc ?? 1); // (el héroe que se lee, render/heroe_legible.ts)
   // los aliados llevan un aro en los pies (Thor dorado, invocados verdes): de noche un lobo enemigo se confundía con Thor
   // (en las cinemáticas no va nada de la interfaz: ni el aro de los invocados ni el de Thor, ni las auras)

@@ -2,6 +2,7 @@
 // acto 5 con sus dos finales, los sueños, el reflejo, los que vinieron, levantarse una vez, el Libro, el epílogo, guardar y volver, y que con
 // `__sinPiedra` no quede nada. Capturas en /tmp/requiem-pruebas/piedra/<vista>.
 //   NODE_PATH=$(npm root -g) CHROMIUM=... GPU=1 URL="http://127.0.0.1:5193/?modo=b" node juego/herramientas/t4800_piedra.cjs [pc|movil] [partes separadas por coma]
+//   (URL con `modo=actual` y CASOS=1: la caída y el levantarse con el movimiento de antes)
 const fs = require('fs');
 const { entrar } = require('./comun_pruebas.cjs');
 const vista = process.argv[2] || 'pc', TODAS = ['huellas', 'preguntas', 'mision', 'juntas', 'suenos', 'reflejo', 'vinieron', 'levantarse', 'dios', 'libro', 'guardar', 'apagado'], partes = (process.argv[3] || TODAS.join(',')).split(',');
@@ -357,7 +358,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
     /** Un golpe de los que matan, del dios, y qué pasó. (Sin el escudo del ladrido de Thor: es un quinto de la vida, y con la de la prueba lo paraba todo.) */
     const golpe = () => ev(() => { const j = window.__juego(), h = j.heroe, m = j.monstruos.find((q) => q.def.id === 'aun_saar'); h.vida = Math.min(h.vida, 5); h.escudoHueso = 0; window.__mundo.danar(j, h, { min: 1e6, max: 1e6, elem: 'fuego', sinFallo: true, fuente: m }); return { muerto: !!h.muerto, L: !!(j.piedraFinal && j.piedraFinal.levanta), muertes: h.d.muertes }; });
     const otroDia = async () => { await S.p.waitForTimeout(4200); await S.p.keyboard.press('Escape'); for (let i = 0; i < 100 && await ev(() => window.__juego().heroe.muerto || window.__estado() !== 'juego'); i++) await S.p.waitForTimeout(150); await esperarJuego(0.4); };
-    if (partes.includes('levantarse')) for (const [k, quien, mas, levantan] of [['cinco', TODOS, {}, true], ['solo Odrán', ['odran'], {}, true], ['tres sin él', ['tomas', 'nahla', 'oya'], { piedra: 'callar' }, true], ['dos', ['tomas', 'nahla'], {}, false], ['apagado', TODOS, {}, false]]) {
+    if (partes.includes('levantarse')) for (const [k, quien, mas, levantan] of [['cinco', TODOS, {}, true], ['solo Odrán', ['odran'], {}, true], ['tres sin él', ['tomas', 'nahla', 'oya'], { piedra: 'callar' }, true], ['dos', ['tomas', 'nahla'], {}, false], ['apagado', TODOS, {}, false]].slice(0, +(process.env.CASOS || 9))) {
       const R = (out.levantarse[k] = {}); await decide(quien, mas); await ev((v) => { window.__sinPiedra = v; }, k === 'apagado'); const e0 = await alTrono(); if (e0 !== 'perseguir') { mal(`${k}: el dios no despierta (${e0})`); continue; }
       if (levantan) await ev(() => { const j = window.__juego(), h = j.heroe, m = j.monstruos.find((q) => !q.dueno && q.def.id !== 'aun_saar') || null; if (!m) return; m.x = h.x + 1.1; m.y = h.y; m.vida = m.vidaMax = 1e5; m.estado = 'perseguir'; m.cd = 99; window.__cercano = m; });
       // (con el inventario abierto y apretando la poción: nada tapa el momento y no se gasta el frasco)

@@ -1,0 +1,11 @@
+// lab de formas de luz, hielo y pilares: node _m_forma_lab.cjs <salida.png>
+const { chromium } = require('playwright'); const fs = require('fs');
+(async () => { const b = await chromium.launch({ headless: true, executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] }); const p = await b.newPage({ viewport: { width: 400, height: 300 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => m.type() === 'error' && console.log('C', m.text()));
+  await p.goto(`${process.env.URL0 || 'http://127.0.0.1:5190'}/version-no-existe.html?modo=b`).catch(() => {});
+  const d = await p.evaluate(async () => { window.__modoAnim = 'b'; const base = document.createElement('base'); base.href = '/'; document.head.appendChild(base); const dir = '/src/render/'; await import(dir + 'monje.ts'); const H = await import(dir + 'hielo.ts'), F = await import(dir + 'forma_luz.ts'), M = window.__monjePrueba, P = M.PAL;
+    const R = await import(dir + 'raices.ts'), S = 3, W = 560, Hh = 420, c1 = document.createElement('canvas'); c1.width = W; c1.height = Hh; const g = c1.getContext('2d'); g.fillStyle = '#4a4a3a'; g.fillRect(0, 0, W, Hh); const peg = (s, x, y) => g.drawImage(s.c, Math.round(x - s.ox), Math.round(y - s.oy));
+    let x = 24; for (const [h, w, c, o] of [[18, 3, -0.7, {}], [28, 4, 0.3, {}], [40, 5, -0.7, {}], [48, 6, 0, {}], [48, 6, 0.7, {}], [60, 7, -0.4, { savia: 1 }], [40, 5, 0.6, { savia: 1 }], [52, 6, 0.4, { mad: 'negra', musgo: 0.01 }], [52, 5, -0.5, { mad: 'hueso', musgo: 0.01, espinas: 0 }]]) { peg(R.raizViva(h, w, c, x, o), x, 90); x += 58; }
+    peg(R.raizArco(110, 20, 40, 7, 3, 0, {}), 30, 190); peg(R.raizArco(-90, 26, 52, 8, 4, 1.6, { savia: 1 }), 270, 180); peg(R.raizArco(70, -12, 30, 6, 1, 3, {}), 300, 200); x = 420; for (let i = 0; i < 6; i++) { peg(R.placaCorteza(i, i * 0.8), x + (i % 3) * 30, 150 + Math.floor(i / 3) * 30); }
+    x = 30; for (let i = 0; i < 8; i++) { peg(R.hongo(12 + i * 4, i, 1), x, 280); x += 28 + i * 6; }
+    const cv = document.createElement('canvas'); cv.width = W * S; cv.height = 300 * S; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(c1, 0, 0, W, 300, 0, 0, W * S, 300 * S); return cv.toDataURL(); });
+  fs.writeFileSync(process.argv[2], Buffer.from(d.split(',')[1], 'base64')); await b.close(); })();

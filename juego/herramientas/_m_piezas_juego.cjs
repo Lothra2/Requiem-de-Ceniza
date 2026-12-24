@@ -1,0 +1,11 @@
+// _m_piezas_juego.cjs <etiqueta> <vista> <zona:idregex,...>: pone al héroe al lado de una pieza de cada tipo y saca la foto
+const { entrar } = require('./comun_pruebas.cjs'); const fs = require('fs'); const { execFileSync } = require('child_process');
+(async () => {
+  const [et, vista, L] = process.argv.slice(2), D = `/tmp/requiem-pruebas/piezas/${et}`; fs.mkdirSync(D, { recursive: true }); const { b, p, errs } = await entrar(vista, process.env.CLASE || 'templario', 30), caps = []; let antes = '';
+  for (const q of L.split(',')) {
+    const [z, re, dx = '3', dy = '3'] = q.split(':'); if (z !== antes) { let ok = false; for (let k = 0; k < 4 && !ok; k++) { await p.evaluate((q) => window.__ir(q), z); await p.waitForTimeout(3500); ok = await p.evaluate((q) => window.__juego()?.zona?.id === q, z); } antes = z; }
+    const r = await p.evaluate(([re, dx, dy]) => { const j = window.__juego(), h = j.heroe, Z = j.zona, R = new RegExp(re); Z.explorado.fill(1); j.monstruos = j.monstruos.filter((m) => m.dueno); h.vida = h.vidaMax; const C = Z.objetos.filter((o) => R.test(o.id + '|' + o.v) && !(window.__vistas ??= new Set()).has(o)); let m = null, n0 = -1; for (const o of C) { const n = Z.objetos.filter((q) => Math.hypot(q.cx - o.cx, q.cy - o.cy) < 9).length; const x = o.cx + dx, y = o.cy + dy; if (Z.bloq[Math.floor(y) * Z.W + Math.floor(x)]) continue; if (n > n0) { n0 = n; m = o; } } if (!m) return null; window.__vistas.add(m); h.x = m.cx + dx; h.y = m.cy + dy; h.camino = []; return m.id + '|' + m.v; }, [re, +dx, +dy]);
+    if (!r) { console.log(q, 'no hay'); continue; } await p.waitForTimeout(2600); const f = `${D}/${vista}_${z}_${caps.length}.png`; await p.screenshot({ path: f }); caps.push(f); console.log(q, r);
+  }
+  execFileSync('python3', ['-c', 'import sys\nfrom PIL import Image\nL=[Image.open(f).convert("RGB") for f in sys.argv[2:]]\nw=900;h=round(L[0].height*w/L[0].width);n=(len(L)+1)//2;o=Image.new("RGB",(w*2+4,(h+4)*n))\nfor i,im in enumerate(L): o.paste(im.resize((w,h),Image.LANCZOS),((i%2)*(w+4),(i//2)*(h+4)))\no.save(sys.argv[1])', `/tmp/requiem-pruebas/piezas/${et}.png`, ...caps]); console.log('errores', JSON.stringify(errs.slice(0, 4))); await b.close();
+})();

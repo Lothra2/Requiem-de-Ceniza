@@ -1,0 +1,397 @@
+// Carga de los atlas horneados y dibujo de cuadros. Los atlas se bajan cuando hacen falta (por zona).
+export interface Cuadro {
+  img: CanvasImageSource | null;
+  atlas: string;
+  x: number; y: number; w: number; h: number;
+  /** Ancla: el pixel que va sobre el punto del piso. */
+  ax: number; ay: number;
+  /** Hoja del arma (de la mano a la punta) relativa al ancla, si es personaje. */
+  /** de la mano a la punta, y (si lo pintó el aparato) la máscara de tramos que se ven (ver motor/hoja.ts) */
+  hoja?: [number, number, number, number] | number[];
+  /** Luz por GPU: relieve y alto del cuadro pintado en vivo (los horneados los traen en sus atlas gemelos). */
+  rel?: CanvasImageSource; alt?: CanvasImageSource;
+}
+export interface ObjMeta { f: Cuadro[]; /** (muertos del mapa, 23 dic 2026) varias caras de la misma pieza: cada una sale en un sitio, y en algunos actos solo unas. */ caras?: Cuadro[]; /** cuántos cuadros tiene cada cara (las que se mecen) */ cn?: number; porActo?: Record<string, number[]>; t: number; hu: [number, number]; b: number; tema: string; luz: [number, string, number] | 0; plano: number }
+interface Manifiesto { atlas: Record<string, [string, number, number]>; h: Record<string, any[]>; m: Record<string, any[]>; o: Record<string, any>; p: Record<string, any[]>; i?: Record<string, any[]>; w?: Record<string, any[]>; wm?: Record<string, any>; r?: Record<string, any[]>; za?: Record<string, number> }
+
+let man: Manifiesto | null = null;
+const imgs = new Map<string, HTMLImageElement | ImageBitmap | HTMLCanvasElement>();
+/** La imagen de un atlas si ya bajó (sin pedirla). */
+export const imagenDe = (n: string) => imgs.get(n) ?? null;
+const cargando = new Map<string, Promise<void>>();
+const cuadros = new Map<string, Cuadro[]>();
+const objetos = new Map<string, ObjMeta>();
+// (en la prueba de movimiento, /prueba/, los atlas de siempre se leen del juego publicado, uno arriba)
+export const BASE = typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ ? '../assets/' : './assets/';
+
+const aCuadro = (e: any[]): Cuadro => ({ img: null, atlas: e[0], x: e[1], y: e[2], w: e[3], h: e[4], ax: e[5], ay: e[6], hoja: e.length >= 12 ? e.slice(7) : e.length >= 11 ? [e[7], e[8], e[9], e[10]] : undefined });
+
+export async function cargarManifiesto(): Promise<void> {
+  const r = await fetch(BASE + 'manifiesto.json');
+  man = await r.json();
+  await capaExtra();
+  // las cosas del mapa sin el plato de debajo (herramientas/disolver_discos.py): con `__discosViejos` vuelven los cuadros de antes
+  if ((globalThis as any).__discosViejos) try { const v = await (await fetch('./mov/discos_viejos.json')).json(); for (const k in v) if ((man as any).o[k]) Object.assign((man as any).o[k], v[k]); } catch { /* sin lo de antes */ }
+  await capaDeModo();
+}
+/**
+ * Prueba de movimiento: lo horneado en esta rama que el juego publicado todavía no tiene (piezas nuevas de películas, pisos,
+ * muros) viaja en ./mov/extra/ con su propio manifiesto (`juego/herramientas/capa_extra.py`). Va en todos los modos, debajo
+ * de la capa del modo.
+ */
+async function capaExtra() {
+  if (!man || !(typeof __PRUEBA__ !== 'undefined' && __PRUEBA__)) return;
+  let c: any = null;
+  try { const r = await fetch(`./mov/extra/manifiesto.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) c = await r.json(); } catch { /* sin capa */ }
+  if (!c) return;
+  const M = man as any;
+  // (23 dic: `piel` son los atlas de objetos que solo cambiaron la textura (hornear/textura): con `__pielVieja` quedan los publicados, lisos)
+  const lisos = new Set<string>((window as any).__pielVieja ? c.piel ?? [] : []);
+  for (const k of ['atlas', 'rel']) for (const [n, v] of Object.entries(c[k] ?? {})) { if (k === 'atlas' && lisos.has(n)) continue; (M[k] ??= {})[n] = ['@extra/' + (v as any)[0], ...(v as any).slice(1)]; }
+  for (const [k, v] of Object.entries(c)) if (k !== 'atlas' && k !== 'rel' && v && typeof v === 'object' && !Array.isArray(v)) Object.assign((M[k] ??= {}), v);
+}
+/** La dirección de un archivo de atlas: los de la capa de la prueba de movimiento empiezan con '@' y viven en ./mov/. */
+const urlDe = (archivo: string) => (archivo.startsWith('@') ? './mov/' + archivo.slice(1) : BASE + archivo);
+/**
+ * Prueba de movimiento: en el modo A o B se lee la capa del modo (./mov/<modo>/manifiesto.json, mismo formato) encima de
+ * la de siempre. Lo que la capa trae (héroes y cuerpos) manda; lo demás sale igual. Si la capa trae una acción, se borran
+ * los rumbos finos de siempre de esa acción (no se mezclan los dos movimientos).
+ */
+async function capaDeModo() {
+  const modo = (globalThis as { __modoAnim?: string }).__modoAnim;
+  if (!man || !modo || modo === 'actual') return;
+  let c: any = null;
+  try { const r = await fetch(`./mov/${modo}/manifiesto.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) c = await r.json(); } catch { /* sin capa */ }
+  if (!c) return;
+  const M = man as any;
+  // (23 dic: `piel` son los atlas de objetos que solo cambiaron la textura (hornear/textura): con `__pielVieja` quedan los publicados, lisos)
+  const lisos = new Set<string>((window as any).__pielVieja ? c.piel ?? [] : []);
+  for (const k of ['atlas', 'rel']) for (const [n, v] of Object.entries(c[k] ?? {})) { if (k === 'atlas' && lisos.has(n)) continue; (M[k] ??= {})[n] = ['@' + modo + '/' + (v as any)[0], ...(v as any).slice(1)]; }
+  for (const k of ['h', 'm']) {
+    const capa = c[k] ?? {}, base = M[k] ?? {};
+    const acciones = new Set(Object.keys(capa).map((q) => q.split('/').slice(0, 2).join('/')));
+    for (const q of Object.keys(base)) { const [id, acc, dir] = q.split('/'); const a0 = acc?.split('@')[0]; if ((acc?.includes('@') || /^r[\d.]+$/.test(dir ?? '')) && acciones.has(id + '/' + a0)) delete base[q]; }
+    Object.assign(base, capa); M[k] = base;
+  }
+  for (const k of ['za', 'zb', 'pies', 'llama']) if (c[k]) Object.assign((M[k] ??= {}), c[k]); // (`llama`: dónde arde la antorcha de la ronda, render/vida_mundo.ts)
+  // (modo B: las recetas y los diseños de los héroes para pintarlos en vivo con su equipo, motor/pintor_b.ts)
+  if (c.recetas) (globalThis as any).__capaB = { recetas: c.recetas, disenos: c.disenos ?? {}, version: c.versionB ?? '' };
+  // (el peso de los poderes, 4 dic 2026: las recetas nuevas de atacar y lanzar de los héroes, horneadas aparte con PODER_B y juntadas en
+  // mov/b/poses_poder.json, van encima de las del empaque; la versión cambia para que el héroe pintado en vivo se repinte. render/poses_b.ts
+  // repinta solo esas acciones del héroe de salida. `__posesViejas` lo de antes)
+  if (c.recetas && modo === 'b' && !(globalThis as any).__posesViejas) {
+    try { const r = await fetch(`./mov/b/poses_poder.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) { const pp = await r.json(), B = (globalThis as any).__capaB;
+      for (const [cl, accs] of Object.entries(pp.recetas ?? {})) for (const [acc, rc] of Object.entries(accs as any)) if (B.recetas[cl]) B.recetas[cl][acc] = rc;
+      B.version += '~p' + (pp.v ?? 1); B.poses = pp.recetas ?? {}; } } catch { /* sin poses nuevas */ }
+  }
+  (globalThis as any).__capaModo = { modo, h: Object.keys(c.h ?? {}).length, m: Object.keys(c.m ?? {}).length };
+}
+export const manifiesto = () => man!;
+
+// Descargas: como mucho MAX_DESCARGAS a la vez, con reintentos de espera creciente.
+// Si un atlas falla del todo, se borra de `cargando` y se vuelve a pedir pasado un rato
+// (antes la promesa resuelta quedaba ahí y el atlas no volvía a bajar nunca: jefe sin cuerpo).
+const MAX_DESCARGAS = 4;
+const REINTENTOS = 5;
+let activas = 0;
+const cola: (() => void)[] = [];
+const fallo = new Map<string, number>();
+const usado = new Map<string, number>();
+/** Hora del cuadro actual, para el LRU sin llamar a performance.now() en cada dibujo. */
+let ahoraCuadro = 0;
+export const marcarCuadro = (t: number) => { ahoraCuadro = t; };
+const maxDescargas = () => (memoriaJusta() && !(window as any).__bajarViejo ? 2 : MAX_DESCARGAS);
+const turno = () => new Promise<void>((ok) => { if (activas < maxDescargas()) { activas++; ok(); } else cola.push(() => { activas++; ok(); }); });
+const soltarTurno = () => { activas--; const s = cola.shift(); if (s) s(); };
+// Los atlas van como ImageBitmap: se decodifican UNA vez y quedan listos. Como <img>, Chrome los guarda en un caché de
+// imágenes decodificadas con tope; con el relieve (color, normales y altura por atlas) una zona pasaba ese tope y Chrome
+// volvía a descomprimir los WebP en cada cuadro: 900 ms de "mundo" y 9 mil llamadas en la RTX 2080 de Rick (19 nov 2026).
+const aBitmap = (im: HTMLImageElement): Promise<ImageBitmap | HTMLImageElement> =>
+  typeof createImageBitmap === 'function' ? createImageBitmap(im).catch(() => im) : Promise.resolve(im);
+// En un PC con tarjeta gráfica de verdad cada atlas se pega UNA vez en un lienzo, que vive en la tarjeta: dibujar desde un
+// ImageBitmap le costaba a Chrome entre 0,5 y 3,5 ms por cuadro y por atlas grande (lo que el medidor F3 de Rick mostraba
+// arriba de todo: "drawImage pantalla <- ImageBitmap 2044x1144"); desde un lienzo de la tarjeta es una copia de textura.
+// Sale punto por punto igual (el mismo dibujo, sin escalar). Si la tarjeta se reinicia, el lienzo queda vacío: se suelta
+// y se vuelve a bajar (del caché del navegador). En el teléfono y el iPad queda el ImageBitmap (la memoria es justa).
+// `__atlasBitmap` lo apaga, `__atlasLienzo` lo fuerza (pruebas en la nube, donde no hay tarjeta).
+let lienzoAtlas: boolean | null = null;
+const atlasEnLienzo = (): boolean => {
+  const w = window as any; if (w.__atlasBitmap) return false; if (w.__atlasLienzo) return true;
+  if (lienzoAtlas === null) lienzoAtlas = !!w.__gpu?.ok && !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+  return lienzoAtlas;
+};
+const alPerder = new Set<() => void>();
+/** Lo que hay que soltar si la tarjeta gráfica se reinicia (los lienzos guardados quedan vacíos). */
+export const siSePierdeLaTarjeta = (f: () => void) => { alPerder.add(f); };
+function aLienzo(b: ImageBitmap | HTMLImageElement, perder: () => void): HTMLCanvasElement | ImageBitmap | HTMLImageElement {
+  try {
+    const c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
+    const g = c.getContext('2d'); if (!g) return b;
+    g.drawImage(b, 0, 0);
+    c.addEventListener('contextlost', perder);
+    if (b instanceof ImageBitmap) b.close();
+    return c;
+  } catch { return b; }
+}
+let perdida = false;
+function tarjetaPerdida() {
+  if (perdida) return; perdida = true;
+  setTimeout(() => { perdida = false; }, 0);
+  // los atlas en lienzo se sueltan (se vuelven a pedir al dibujar) y lo guardado por otros (trozos del piso, mapa) también
+  for (const [n, im] of imgs) if (im instanceof HTMLCanvasElement) { imgs.delete(n); usado.delete(n); }
+  for (const [n, r] of rels) if (r instanceof HTMLCanvasElement) rels.delete(n);
+  const limpiar = (q: Cuadro) => { if (q.img instanceof HTMLCanvasElement) q.img = null; };
+  for (const l of cuadros.values()) l.forEach(limpiar);
+  for (const o of objetos.values()) o.f.forEach(limpiar);
+  for (const f of alPerder) f();
+}
+// (iPhone, 13 dic 2026: Safari cerró la página de Rick cargando la Cueva del Pastor con solo 152 MB de atlas a la vista. Con <img> y
+// después createImageBitmap, cada atlas vive dos veces decodificado mientras baja (unos 34 MB), y de a 4 a la vez el pico de la carga
+// pasaba los 130 MB por encima de lo que cuenta el tope. En el teléfono se decodifica de una vez desde el archivo, de a 2.
+// `__bajarViejo` vuelve a lo de antes)
+async function bajarDirecto(url: string): Promise<ImageBitmap | null> {
+  try { const r = await fetch(url); if (!r.ok) return null; const b = await r.blob(); return await createImageBitmap(b); } catch { return null; }
+}
+function bajar(url: string): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
+  if (memoriaJusta() && !(window as any).__bajarViejo && typeof createImageBitmap === 'function') return bajarDirecto(url).then((b) => b ?? bajarImagen(url));
+  return bajarImagen(url);
+}
+function bajarImagen(url: string): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
+  return new Promise((ok) => {
+    const im = new Image();
+    im.onload = () => { aBitmap(im).then((b) => { if (b !== im) im.src = ''; ok(atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida) as any) : b); }); };
+    im.onerror = () => ok(null);
+    im.src = url;
+  });
+}
+export function cargarAtlas(nombre: string): Promise<void> {
+  if (imgs.has(nombre)) return Promise.resolve();
+  let p = cargando.get(nombre);
+  if (p) return p;
+  const archivo = man!.atlas[nombre]?.[0];
+  if (!archivo) return Promise.resolve();
+  const f = fallo.get(nombre);
+  if (f && performance.now() - f < 4000) return Promise.resolve();
+  p = (async () => {
+    for (let i = 0; i < REINTENTOS; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 300 * 2 ** i));
+      await turno();
+      let im = await bajar(urlDe(archivo) + (i ? `?r=${i}` : ''));
+      if (im) im = (await fundirDiscos(nombre, im)) as typeof im; // (el borde de los discos de tierra, motor/discos.ts)
+      soltarTurno();
+      if (im) { imgs.set(nombre, im); usado.set(nombre, performance.now()); fallo.delete(nombre); cargando.delete(nombre); return; }
+    }
+    console.warn('no cargó', archivo);
+    fallo.set(nombre, performance.now());
+    cargando.delete(nombre);
+  })();
+  cargando.set(nombre, p);
+  return p;
+}
+const bytesAtlas = (n: string) => { const a = man?.atlas[n]; return a ? a[1] * a[2] * 4 : 0; };
+/** Memoria de atlas decodificados en MB (aprox.). */
+export const memoriaAtlas = () => { let t = 0; for (const n of imgs.keys()) t += bytesAtlas(n); return t / 1e6; };
+/** (pruebas) Los atlas vivos con su peso en MB y hace cuánto se dibujaron. */
+if (typeof window !== 'undefined') (window as any).__objetoMeta = (id: string, v: string) => objetoMeta(id, v); // (t4146: qué pieza pinta un punto)
+if (typeof window !== 'undefined') (window as any).__atlasVivos = () => [...imgs.keys()].map((n) => [n, Math.round(bytesAtlas(n) / 1e5) / 10, Math.round(performance.now() - (usado.get(n) ?? 0))]).sort((a: any, b: any) => b[1] - a[1]);
+/** Libera atlas que no están en `mantener`, del menos usado al más reciente, hasta quedar bajo el tope (MB).
+ *  Lo de la zona anterior suele sobrevivir si cabe, así volver atrás no recarga nada. */
+export function liberarAtlas(mantener: Set<string>, topeMB = 500, edadMs = 5000, conRel = false): string[] {
+  // (teléfono, 5 dic 2026: `conRel` cuenta también los relieves de la luz avanzada, que antes no se soltaban nunca: con la luz encendida
+  // en el iPhone pasaban de 1 GB. Un relieve se suelta con su atlas o cuando lleva un rato sin dibujarse. En el PC no se pasa: igual que antes)
+  let total = memoriaAtlas() * 1e6 + (conRel ? memoriaRel() * 1e6 : 0);
+  const tope = topeMB * 1e6;
+  if (conRel) total -= soltarRelieves(mantener, tope, total, edadMs);
+  if (total <= tope) return [];
+  const ahora = performance.now();
+  const cand = [...imgs.keys()].filter((n) => !mantener.has(n) && ahora - (usado.get(n) ?? 0) > edadMs).sort((a, b) => (usado.get(a) ?? 0) - (usado.get(b) ?? 0));
+  const fuera = new Set<string>();
+  for (const n of cand) { if (total <= tope) break; total -= bytesAtlas(n) + (conRel ? bytesRel(n + '_n') + bytesRel(n + '_h') : 0); fuera.add(n); }
+  if (!fuera.size) return [];
+  if (conRel) for (const n of fuera) { soltarRel(n + '_n'); soltarRel(n + '_h'); }
+  for (const n of fuera) { const im = imgs.get(n); imgs.delete(n); usado.delete(n); if (im instanceof HTMLImageElement) im.src = ''; else if (im instanceof HTMLCanvasElement) im.width = im.height = 0; else (im as ImageBitmap)?.close?.(); }
+  // los cuadros guardan la imagen: soltarla para que se pueda recoger y se vuelva a pedir al dibujar
+  const limpiar = (q: Cuadro) => { if (q.img && fuera.has(q.atlas)) q.img = null; };
+  for (const l of cuadros.values()) l.forEach(limpiar);
+  for (const o of objetos.values()) o.f.forEach(limpiar);
+  return [...fuera];
+}
+/** Pide atlas en segundo plano (p. ej. el jefe de la zona siguiente). */
+export function precargar(nombres: Iterable<string>) { for (const n of nombres) if (!imgs.has(n)) cargarAtlas(n); }
+export const atlasListo = (n: string) => imgs.has(n);
+/** (tanda 4) Lo que se quiere tener a mano aunque no se dibuje (los atlas del jefe que se acerca): cuenta como usado ahora, así el cuidado de la memoria del táctil no lo suelta. */
+export function tenerAMano(nombres: Iterable<string>) { const t = performance.now(); for (const n of nombres) { if (!imgs.has(n)) cargarAtlas(n); else usado.set(n, t); } }
+export async function asegurar(nombres: Iterable<string>, progreso?: (h: number, t: number) => void) {
+  const ns = [...new Set(nombres)].filter((n) => !imgs.has(n));
+  let h = 0;
+  progreso?.(0, ns.length);
+  await Promise.all(ns.map((n) => cargarAtlas(n).then(() => progreso?.(++h, ns.length))));
+}
+
+function lista(grupo: 'h' | 'm' | 'p' | 'i' | 'r' | 'sel', clave: string): Cuadro[] {
+  const k = grupo + ':' + clave;
+  let c = cuadros.get(k);
+  if (!c) { const raw = (man as any)?.[grupo]?.[clave]; c = raw ? raw.map(aCuadro) : []; cuadros.set(k, c!); }
+  return c!;
+}
+/**
+ * El paso fino horneado del héroe con su equipo de salida (rumbo k de 16, o 'k~' los medios cuadros). Solo si sus
+ * atlas ya bajaron: si no, los pide y devuelve null (el héroe sigue en sus 8 rumbos un instante, no desaparece).
+ */
+export function cuadrosHeroeFinos(clase: string, acc: string, k: number | string): Cuadro[] | null {
+  const fs = lista('h', `${clase}/${acc}@${k}`); if (!fs.length) return null;
+  let listo = true; for (const q of fs) if (!q.img && !imgs.has(q.atlas)) { listo = false; void cargarAtlas(q.atlas); }
+  return listo ? fs : null;
+}
+export const hayFinosHorneados = (clase: string) => lista('h', `${clase}/caminar@1`).length > 0;
+export const cuadrosHeroe = (clase: string, acc: string, dir: string) => lista('h', `${clase}/${acc}/${dir}`);
+/** (hornear2, 5 dic 2026) Los humanoides del B que ahora corren con su carrera propia (32 cuadros por ciclo). `__correrCaminando` vuelve a
+ *  lo de antes: corren con su andar (sin cuadros de correr, el juego toma los de caminar). */
+const CORRER_B_NUEVO = new Set('ogro,trol_pantano,gigante_helado,carcelero,hombre_cienaga,jefe_ozmaren,jefe_verdugo,jefe_rey_escarcha,demonio_alado,bandido,saqueador,desollado,satiro,guardia_corrupto,escarchado,ballestero_oscuro,chacal,caballero_abismo,caballero_muerto,jefe_rey_sin_sombra,esqueleto,esqueleto_arquero,marinero_percebe,monja_hueca,sin_rostro,cultista,sacerdote_caido,vesperio,hechicera_sangre,lich,brujo_diablillo,bruja,penitente,espectro,aparecida,segador,caballero_espectral,jefe_abadesa'.split(','));
+export const cuadrosMonstruo = (id: string, acc: string, dir: string) => (acc === 'correr' && (globalThis as any).__correrCaminando && CORRER_B_NUEVO.has(id) && id !== 'chacal' ? [] : lista('m', `${id}/${acc}/${dir}`));
+export const cuadrosPiso = (id: string, v: number) => lista('p', `${id}|${v}`);
+/** Pisos cuya textura se repite cada dos baldosas (ver pisos.ts de la Forja): la variante sale de la posición de la baldosa. */
+const PISO_DOBLE = new Set(['a1_hojarasca', 'a1_paja', 'a1_roida', 'a1_roca_honda', 'a1_claustro', 'a1_brasa_caida', 'a5_ceniza', 'a5_basalto', 'a5_vacio_piedra', 'a5_hierro', 'a5_herida', 'a5_brasa_viva', 'a4_nieve_pizarra', 'a4_hielo_glaciar', 'a4_socavon', 'a4_veta_madre', 'a4_losas_tumulo', 'a4_grieta_hielo', 'a4_escarcha_roca', 'a4_tablas_heladas', 'a3_hojarasca', 'a3_agua_negra', 'a3_lodo', 'a3_cueva_agua', 'a3_telarana', 'a3_mosaico', 'a3_escalones', 'a3_carne', 'pasto', 'pasto_seco', 'tierra', 'empedrado', 'lajas', 'lajas_musgo', 'baldosa_catedral', 'madera', 'cueva', 'arena', 'arenisca', 'ladrillo_cloaca', 'nieve', 'hielo', 'selva', 'hueso', 'tierra_infierno',
+  // los del acto 2 (catalogo/acto2_pisos.ts)
+  'a2_arena_duna', 'a2_barro_seco', 'a2_barro_orilla', 'a2_losa_calle', 'a2_losa_pozo', 'a2_agua_negra', 'a2_losa_sol', 'a2_losa_rey', 'a2_losa_dormidos', 'a2_cueva_quitina',
+  'a6_arena_gris', 'a6_coral', 'a6_adoquin', 'a6_plaza', 'a6_agua_cripta', 'a6_tablas', 'a6_piedra_faro',
+  'a7_astros', 'a7_relicario', 'a7_peldanos', 'a7_sed', 'a7_ceniza_marmol', 'a7_musgo_oro', 'a7_oro_losas', 'a7_losas_ceniza']);
+export const variantePiso = (id: string, v: number, bx: number, by: number) => (PISO_DOBLE.has(id) ? (bx & 1) + 2 * (by & 1) + 4 * (v & 1) : v);
+/** Retrato grande de la clase en su pose de presentación (nivel 0 novato, 2 leyenda). */
+/** Alto en pixeles del héroe de la presentación (horneado a 2,25 veces el del juego): se dibuja a puntos enteros. */
+export const RETRATO_ALTO = 225;
+export const cuadrosRetrato = (id: string, nivel: number) => lista('r', `${id}/${nivel}`);
+/** Presentación de la selección de personaje (grupo 'sel' de la Forja): 48 cuadros, los 12 primeros son la entrada. */
+export const cuadrosSel = (id: string, nivel: number) => lista('sel', `${id}/${nivel}`);
+export const metaSel = (): { cuadros: number; entrada: number; fps: number; escala: number } | null => (man as any)?.selm ?? null;
+export const cuadrosIcono = (id: string) => lista('i', id);
+export function objetoMeta(id: string, v: string): ObjMeta | null {
+  const k = `${id}|${v}`;
+  let o = objetos.get(k);
+  if (o) return o;
+  const raw = man?.o[k];
+  if (!raw) return null;
+  o = { ...raw, f: raw.f.map(aCuadro) } as ObjMeta; if (raw.caras) o.caras = raw.caras.map(aCuadro);
+  objetos.set(k, o);
+  return o;
+}
+/** La cara que le toca a esta pieza en su sitio (`caras` del manifiesto): siempre la misma en el mismo punto, y según el acto. `__unaCara` la primera en todas partes. */
+export function caraDe(m: ObjMeta, o: { cx: number; cy: number }, zona: string, paso = 0): Cuadro {
+  const c = m.caras, cn = m.cn ?? 1; if (!c || (globalThis as any).__unaCara) return m.f[paso % m.f.length]; const nc = c.length / cn; const acto = zona[0] === 'a' ? zona[1] : '1', q = m.porActo; let L: number[] | null = q ? q[acto] ?? null : null;
+  if (q && !L) { const fuera = new Set(Object.values(q).flat()); L = Array.from({ length: nc }, (_, i) => i).filter((i) => !fuera.has(i)); }
+  const h = Math.sin(o.cx * 12.9898 + o.cy * 78.233 + 4.7) * 43758.5453, u = h - Math.floor(h); return c[(L ? L[Math.floor(u * L.length)] : Math.floor(u * nc)) * cn + (paso % cn)];
+}
+/** Atlas que usa una lista de claves. */
+export function atlasDe(grupo: 'h' | 'm' | 'p' | 'o' | 'i' | 'w', claves: string[]): Set<string> {
+  const s = new Set<string>();
+  const g = (man as any)?.[grupo] ?? {};
+  for (const k of claves) {
+    const v = g[k]; if (!v) continue;
+    const fs = grupo === 'o' ? v.f : v;
+    for (const e of fs) s.add(e[0]);
+  }
+  return s;
+}
+/** Todas las claves de un grupo que empiezan con un prefijo (p. ej. 'zombi/'). */
+export function clavesCon(grupo: 'h' | 'm' | 'p' | 'o' | 'i' | 'w', prefijo: string): string[] {
+  return Object.keys((man as any)?.[grupo] ?? {}).filter((k) => k.startsWith(prefijo));
+}
+
+/** Dibuja un cuadro con el ancla en (x, y). Devuelve si se pudo (el atlas puede estar bajando). */
+// ---------------- laboratorio de luz: los atlas gemelos de relieve (_n) y alto (_h), y el gancho que los dibuja en paralelo
+const rels = new Map<string, ImageBitmap | HTMLImageElement | HTMLCanvasElement | 'bajando' | null>();
+/** La imagen de un atlas de relieve si ya está bajada (la pide la primera vez). */
+/** Hay atlas o relieves bajando o decodificándose (la guardia de la luz no cuenta esos cuadros). */
+export const bajandoAlgo = () => cargando.size > 0 || [...rels.values()].some((r) => r === 'bajando');
+export const relBajando = (nombre: string) => rels.get(nombre) === 'bajando';
+/** Memoria de los relieves decodificados en MB (aprox.; pruebas de memoria del teléfono, t3010). */
+export const memoriaRel = () => { let t = 0; for (const r of rels.values()) if (r && r !== 'bajando') t += (r as any).width * (r as any).height * 4; return t / 1e6; };
+const relUsado = new Map<string, number>();
+const bytesRel = (n: string) => { const r = rels.get(n); return r && r !== 'bajando' ? (r as any).width * (r as any).height * 4 : 0; };
+function soltarRel(n: string) { const r = rels.get(n); if (!r || r === 'bajando') return; rels.delete(n); relUsado.delete(n); if (r instanceof HTMLImageElement) r.src = ''; else if (r instanceof HTMLCanvasElement) r.width = r.height = 0; else (r as ImageBitmap).close?.(); }
+/** (teléfono) Suelta los relieves sin su atlas de color, y los que llevan `edadMs` sin dibujarse si todavía se pasa del tope. Devuelve lo soltado (bytes). */
+function soltarRelieves(mantener: Set<string>, tope: number, total: number, edadMs: number): number {
+  let fuera = 0; const ahora = performance.now();
+  for (const n of [...rels.keys()]) { const a = n.slice(0, -2); if (!imgs.has(a) && !cargando.has(a) && !mantener.has(a)) { fuera += bytesRel(n); soltarRel(n); } }
+  if (total - fuera <= tope) return fuera;
+  const cand = [...rels.keys()].filter((n) => bytesRel(n) && !mantener.has(n.slice(0, -2)) && ahora - (relUsado.get(n) ?? 0) > edadMs).sort((a, b) => (relUsado.get(a) ?? 0) - (relUsado.get(b) ?? 0));
+  for (const n of cand) { if (total - fuera <= tope) break; fuera += bytesRel(n); soltarRel(n); }
+  return fuera;
+}
+export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanvasElement | null {
+  relUsado.set(nombre, ahoraCuadro);
+  const r = rels.get(nombre); if (r !== undefined) return r === 'bajando' ? null : r;
+  const a = (man as any)?.rel?.[nombre]; if (!a) { rels.set(nombre, null); return null; }
+  // (iPhone, 7 dic 2026: el páramo se cerró con 372 MB de atlas y 308 de relieves. Lo que está en pantalla no se puede soltar, así que el
+  // tope no alcanzaba: en el teléfono un relieve nuevo no se baja si con él se pasa del tope; ese sprite va con la luz de siempre.
+  // No se anota como nulo: se vuelve a probar cuando haya sitio. `__relSinTope` lo de antes)
+  if (memoriaJusta() && !(globalThis as any).__relSinTope) {
+    let pend = 0; for (const [n, r] of rels) if (r === 'bajando') pend += bytesAtlas(n.slice(0, -2));
+    if (memoriaAtlas() * 1e6 + memoriaRel() * 1e6 + pend + bytesAtlas(nombre.slice(0, -2)) > topeImagenes() * 1e6) return null;
+  }
+  rels.set(nombre, 'bajando'); void bajar(urlDe(a[0])).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
+}
+let gancho: ((c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, escala: number) => void) | null = null;
+export const fijarGanchoRelieve = (f: typeof gancho) => { gancho = f; };
+/** El relieve de un cuadro sin pintar su color (lo que se pintó aparte, como la pieza recortada alrededor del héroe). */
+export function relieveDe(c: CanvasRenderingContext2D, q: Cuadro, x: number, y: number) { const im = imagenViva(q); if (gancho && im) gancho(c, q, im, x, y, 1); }
+/** La imagen del cuadro si su atlas ya bajó (sin pedirlo): para leerlo o armar una copia antes de dibujarlo. */
+export function imgDe(q: Cuadro): CanvasImageSource | null { return imagenViva(q); }
+// (11 dic 2026, revisión jugando en el teléfono: el cuidado de la memoria cierra el ImageBitmap de un atlas y limpia los cuadros que
+//  conoce, pero copias de cuadros guardadas en otros lados (el modo B, los rumbos finos, las sombras) seguían con la imagen cerrada:
+//  "The image source is detached" cortaba el cuadro entero. Un ImageBitmap cerrado mide 0: si es así se suelta y se vuelve a pedir.
+//  `__atlasCerradoViejo` lo de antes)
+const cerrado = (im: unknown): boolean => typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap && im.width === 0 && !(window as any).__atlasCerradoViejo;
+/** La imagen del cuadro si sigue viva (si el atlas se soltó, la suelta del cuadro y la vuelve a pedir). */
+export function imagenViva(q: Cuadro): CanvasImageSource | null {
+  if (q.img && cerrado(q.img)) q.img = null;
+  if (!q.img) { const im = imgs.get(q.atlas) ?? null; if (im && cerrado(im)) { imgs.delete(q.atlas); usado.delete(q.atlas); return null; } q.img = im; }
+  return q.img;
+}
+export function dibujar(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, escala = 1): boolean {
+  if (!q) return false;
+  if (q.img && cerrado(q.img)) q.img = null;
+  let im = q.img;
+  if (!im) { im = imgs.get(q.atlas) ?? null; if (!im) { cargarAtlas(q.atlas); return false; } q.img = im; }
+  usado.set(q.atlas, ahoraCuadro);
+  if (escala === 1) c.drawImage(im, q.x, q.y, q.w, q.h, Math.round(x - q.ax), Math.round(y - q.ay), q.w, q.h);
+  else c.drawImage(im, q.x, q.y, q.w, q.h, x - q.ax * escala, y - q.ay * escala, q.w * escala, q.h * escala);
+  if (gancho) gancho(c, q, im, x, y, escala);
+  return true;
+}
+
+// lienzo de trabajo para teñir sprites (golpe, hielo, veneno, campeones)
+import { fundirDiscos } from './discos';
+import { memoriaJusta, topeImagenes } from './memoria_tactil';
+import { lienzoTrabajo } from './lienzos';
+export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {
+  if (!q) return false;
+  if (q.img && cerrado(q.img)) q.img = null;
+  let im = q.img;
+  if (!im) { im = imgs.get(q.atlas) ?? null; if (!im) { cargarAtlas(q.atlas); return false; } q.img = im; }
+  usado.set(q.atlas, ahoraCuadro);
+  const { cv: tmp, c: tctx } = lienzoTrabajo(q.w, q.h); // (uno distinto cada vez: ver motor/lienzos.ts)
+  tctx.globalCompositeOperation = 'copy';
+  tctx.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h);
+  tctx.globalCompositeOperation = 'source-atop';
+  tctx.globalAlpha = k; tctx.fillStyle = color; tctx.fillRect(0, 0, q.w, q.h); tctx.globalAlpha = 1;
+  tctx.globalCompositeOperation = 'source-over';
+  c.drawImage(tmp, 0, 0, q.w, q.h, x - q.ax * escala, y - q.ay * escala, q.w * escala, q.h * escala);
+  if (gancho) gancho(c, { ...q, atlas: '' }, im, x - 1e-6, y, escala === 1 ? 1.000001 : escala);
+  return true;
+}
+/** La silueta del cuadro de un color en un lienzo de la rueda (sin pintarla): para el canto de color de las mejoras. */
+export function siluetaCuadro(q: Cuadro | undefined, color: string): HTMLCanvasElement | null {
+  if (!q) return null;
+  if (q.img && cerrado(q.img)) q.img = null;
+  let im = q.img;
+  if (!im) { im = imgs.get(q.atlas) ?? null; if (!im) return null; q.img = im; }
+  const { cv, c } = lienzoTrabajo(q.w, q.h);
+  c.globalCompositeOperation = 'copy'; c.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h);
+  c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, q.w, q.h); c.globalCompositeOperation = 'source-over';
+  return cv;
+}
+/** Silueta para sombras y fantasmas: todo el sprite de un color. */
+export function dibujarSilueta(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, escala = 1): boolean {
+  return dibujarTenido(c, q, x, y, color, 1, escala);
+}

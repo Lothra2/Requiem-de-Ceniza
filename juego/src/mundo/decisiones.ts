@@ -3,9 +3,10 @@
 // (destruirla o absorberla) y la Corona de Aun-Saar en el acto 7 (Auren, Mira o quedártela). La Corona elige el final,
 // la Brasa decide qué pasa si te la quedas, y Vigdis cambia un párrafo de cada epílogo.
 import type { FinalElegido } from './actos';
+import { TEXTO_PIEDRA } from './piedra';
 
 export type Final = 'vigilia' | 'cielo' | 'rey_ceniza' | 'corona_fria';
-export interface Decisiones { vigdis?: 'salvar' | 'sacrificar'; brasa?: FinalElegido; corona?: 'auren' | 'mira' | 'quedarse' }
+export interface Decisiones { vigdis?: 'salvar' | 'sacrificar'; brasa?: FinalElegido; corona?: 'auren' | 'mira' | 'quedarse'; /** (no cambia el final) */ piedra?: 'perdonar' | 'callar' }
 
 /** El final que corresponde a lo decidido. Sin Corona elegida (partidas viejas) sale por la Brasa. */
 export function finalPor(dec: Decisiones): Final {
@@ -96,6 +97,7 @@ export const TEXTO_DECISION: Record<string, Record<string, [string, string]>> = 
     mira: ['Le diste la Corona a Mira, y el cielo se abrió.', 'You gave the Crown to Mira, and the sky opened.'],
     quedarse: ['Te quedaste con la Corona.', 'You kept the Crown.'],
   },
+  piedra: TEXTO_PIEDRA,
 };
 
 /** Ecos del viaje en el epílogo: lo que hiciste en los encargos vuelve en una línea (como mucho dos, antes de la última). */
@@ -113,4 +115,4 @@ export const ECO_VESPERIO: Record<'destruir' | 'absorber', [string, string]> = {
   destruir: ['En Santa Oria, de noche, alguien canta bajito en el coro vacío. Las novicias ya no tienen miedo. Dicen que canta para ellas.', 'In Santa Oria, at night, someone sings softly in the empty choir. The novices are no longer afraid. They say he sings for them.'],
   absorber: ['Algunas noches abres la boca para hablar y te sale una canción que no aprendiste. Ya sabes cuál era la pregunta. La respuesta tiene tu voz.', 'Some nights you open your mouth to speak and a song you never learned comes out. You know now what the question was. The answer has your voice.'],
 };
-export const NOMBRE_DECISION: Record<string, [string, string]> = { vigdis: ['Acto 4: la sangre tibia', 'Act 4: the warm blood'], brasa: ['Acto 5: la Brasa', 'Act 5: the Ember'], corona: ['Acto 7: la Corona', 'Act 7: the Crown'] };
+export const NOMBRE_DECISION: Record<string, [string, string]> = { vigdis: ['Acto 4: la sangre tibia', 'Act 4: the warm blood'], brasa: ['Acto 5: la Brasa', 'Act 5: the Ember'], corona: ['Acto 7: la Corona', 'Act 7: the Crown'], piedra: ['Acto 5: la piedra', 'Act 5: the stone'] };

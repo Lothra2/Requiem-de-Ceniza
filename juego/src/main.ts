@@ -43,7 +43,8 @@ import { pedirRostro } from './ui/cine_rostro';
 import { dibujarHudTactil, consejoTactil, disposicion } from './ui/hud_tactil';
 import { dibujarHudForja } from './ui/hud_forja';
 import { historiaEntrar, historiaPaso, leerLibro, hist, finalDe, reiniciarHistoria, estadoMision, usarObjetoMision, finalCompleto, decisionDe, decisionesDe, vozMarca, leerRestos, ecosFinal } from './juego/historia';
-import { leerHuella, pasoPiedra } from './juego/piedra';
+import { leerHuella, pasoPiedra, sonar, suenoAlVolver, suenoTras } from './juego/piedra';
+import { dibujarSueno, soltarSueno, velaDespertar } from './ui/cine_suenos';
 import { dibujarHistoria } from './ui/historia_ui';
 import { dibujarLibro, libroAbierto, alternarLibro, pasoLibro, iconoLibro, reiniciarAvisoLibro, avisoHud } from './ui/libro';
 import { FANTASMAS, HERALDO, type FinalElegido } from './mundo/actos';
@@ -140,7 +141,7 @@ let calentarMundo = 0;
 type Estado = 'carga' | 'intro' | 'menu' | 'seleccion' | 'crear' | 'opciones' | 'juego' | 'zona' | 'final' | 'entreacto' | 'revelacion' | 'ciclo' | 'cine';
 let finalT = 0;
 // historia: la cinemática entre actos espera a que se cierre el diálogo; la revelación lleva al final si se elige al caer Aun-Saar
-let entreActo = 0, entreActoPendiente = 0, entreT = 0;
+let entreActo = 0, entreActoPendiente = 0, entreT = 0; let suenoPendiente: number | null = null;
 let revT = 0, revEleccion: FinalElegido | null = null, revLuegoFinal = false;
 let estado: Estado = 'carga';
 let tEstado = 0, tiempo = 0, cargaActo = 1;
@@ -234,6 +235,7 @@ function atlasZona(zid: string): Set<string> {
   if (def.jefe) mons.add(MONSTRUOS[def.jefe]?.sprite);
   if (Object.values(HERALDO.zonas).includes(zid)) mons.add(MONSTRUOS[HERALDO.id]?.sprite);
   for (const f of FANTASMAS) if (f.zona === zid) mons.add(f.sprite);
+  if (z) for (const f of (z as any).fantasmas ?? []) mons.add(f.sprite); // (los que no son de la tabla: Vesperio ante la tumba de Maren)
   for (const p of pool) { const inv = MONSTRUOS[p]?.invoca; if (inv) mons.add(MONSTRUOS[inv]?.sprite); }
   // (en el teléfono y el iPad los monstruos no se cargan de entrada: cada atlas baja la primera vez que se dibuja y se
   // suelta cuando lleva un rato sin verse, ver `cuidarMemoria`. Con todos de una, una zona pasaba los 600 MB y Safari
@@ -368,6 +370,13 @@ async function empezarPartida(d: DatosHeroe) {
   // héroe nuevo: la carta del acto 1 antes de empezar
   // (la llegada hecha película en el motor, ui/cine_intro.ts: termina en lo que ve el juego; `__introVieja` la carta de antes)
   if (d.acto === 1 && !Object.keys(d.misiones).length && !(d as any).vioCarta1) { (d as any).vioCarta1 = true; if (introPeli() && j) empezarLlegada(j); else empezarEntreacto(0); }
+  else empezarSueno(suenoAlVolver(d)); // («La piedra boca abajo»: al volver a la partida, un sueño por carga)
+}
+/** Un sueño (ui/cine_suenos.ts), en el estado de las películas: se salta igual y al terminar se despierta donde estaba. */
+function empezarSueno(n: number | null) {
+  if (n === null || !j) return; sonar(j.heroe.d, n); guardar();
+  cine = { clave: 'sueno', acto: n, t: 0, despues: () => { if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } };
+  estado = 'cine'; tEstado = 0; ui.izq = ui.der = null; E.clicIzq = false; Sonido.musica(null as any);
 }
 /** La película de la llegada al Refugio (héroe nuevo): anota dónde lo dejó el juego, con Thor y la gente, y la corre. */
 function empezarLlegada(jj: Juego) {
@@ -865,6 +874,7 @@ function procesarEventos(jj: Juego) {
     else if (e.tipo === 'mision_hecha') {
       guardar(); const m = MISIONES.find((q) => q.id === e.dato);
       if (m?.cierraActo && m.acto < 7) entreActoPendiente = m.acto;
+      suenoPendiente = suenoTras(jj.heroe.d, e.dato) ?? suenoPendiente;
       // al entregar la Corona: la cinemática del final (si la Forja ya la entregó) y después el epílogo
       if (m?.final) setTimeout(() => {
         if (estado !== 'juego') return;
@@ -905,6 +915,8 @@ function heroeDeIntro(): DatosHeroe { let ultId = ''; try { ultId = localStorage
 (window as any).__peli = (acto = 1) => { const antes = estado; empezarCine(acto, () => { estado = antes; }); };
 (window as any).__cine = (clave: string, acto = 1, marcas: string[] = []) => { marcasCine(marcas); const antes = estado; cine = { clave, acto, t: 0, despues: () => { estado = antes; } }; precargarCine(clave, acto); estado = 'cine'; };
 (window as any).__cineT = (s: number) => { if (cine) cine.t = s; };
+(window as any).__sueno = () => (estado === 'cine' && cine?.clave === 'sueno' ? { n: cine.acto, t: cine.t } : null); // (pruebas: qué se está soñando)
+(window as any).__sonar = (n: number) => empezarSueno(n);
 (window as any).__carga = (k: number, m: string) => { estado = 'carga'; cargaK = k; cargaMsg = m; };
 (window as any).__usar = (o: ObjZ) => { if (j) usarObjeto(j, o); };
 // Memoria de imágenes en el teléfono y el iPad: lo que no se dibujó en los últimos 4 s se suelta cuando el total pasa
@@ -951,6 +963,7 @@ function cuadroSeguro(ahora: number) {
   if (pasoMenuTapa()) { E.clicIzq = false; E.clicDer = false; }
   try { paso(dt); } catch (e) { reportarFallo(e, 'paso'); }
   try { dibujarPasoMenu(); } catch (e) { reportarFallo(e, 'paso_menu'); }
+  velaDespertar(estado === 'juego');
   terminarCuadro(); dibujarRendimiento();
   finCuadro();
 }
@@ -1017,7 +1030,7 @@ function paso(dt: number) {
       // (la revelación del acto 5: la película se queda quieta en la elección hasta que se elige; saltar lleva a la elección)
       const pausa = peli ? pausaEn(peli, heroePeli ?? heroeMuestra()) : null;
       if (!peli || peliculaLista()) cine.t = pausa !== null && cine.t <= pausa + 0.01 ? Math.min(pausa, cine.t + dt) : cine.t + dt;
-      const fin = peli ? dibujarPelicula(peli, heroePeli ?? heroeMuestra(), cine.t) : dibujarCine(cine.clave, cine.acto, cine.t);
+      const fin = peli ? dibujarPelicula(peli, heroePeli ?? heroeMuestra(), cine.t) : cine.clave === 'sueno' ? dibujarSueno(cine.acto, cine.t) : dibujarCine(cine.clave, cine.acto, cine.t);
       const r = peli ? eleccionPeli() : null;
       if (r && pausa !== null) {
         limpiarEleccionPeli(); E.clicIzq = false;
@@ -1032,7 +1045,7 @@ function paso(dt: number) {
       }
       else if (fin || ((cine.t > 0.6 || (tEstado > 0.6 && !(window as any).__saltarViejo && !(window as any).__primeros10Viejo)) && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {
         E.clicIzq = false; const c = cine; cine = null; estado = j ? 'juego' : 'menu'; tEstado = 0;
-        if (peli) { terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); } else soltarCine(); c.despues();
+        if (peli) { terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); } else if (c.clave === 'sueno') soltarSueno(fin ? 1.4 : 0.5); else soltarCine(); c.despues();
       }
       break;
     }
@@ -1196,6 +1209,7 @@ function paso(dt: number) {
       if (presentaActo) dibujarPresentaActo(presentaActo.m, presentaActo.acto, presentaActo.t, E.tactil);
       if (caida) dibujarCaida(caida.m, caida.t, DUR_CAIDA);
       if (entreActoPendiente && ui.izq !== 'dialogo') { empezarEntreacto(entreActoPendiente); entreActoPendiente = 0; }
+      if (suenoPendiente !== null && ui.izq !== 'dialogo') { empezarSueno(suenoPendiente); suenoPendiente = null; }
       if (!caida) etiquetasBotin(jj); // (24 dic 2026: mientras cae el jefe de acto nada le tapa la muerte; los nombres de lo que soltó salen al volver)
       // brillo general
       if (opciones.brillo < 0.95 || opciones.brillo > 1.05) { ctx.save(); ctx.globalCompositeOperation = opciones.brillo > 1 ? 'lighter' : 'source-over'; ctx.fillStyle = opciones.brillo > 1 ? `rgba(40,36,30,${(opciones.brillo - 1) * 0.6})` : `rgba(0,0,0,${(1 - opciones.brillo) * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }

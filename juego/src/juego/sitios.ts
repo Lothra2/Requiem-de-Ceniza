@@ -5,6 +5,8 @@ import { REGISTRO, huellaDe } from '../../../src/engine/gotico/index';
 import { cubierta, type Region } from '../mundo/siluetas';
 import CAJAS_J from '../mundo/cajas_sprite.json';
 import { puntoSalida, type ObjZ, type Zona } from '../mundo/zona';
+import { datosLuz } from '../render/luz_forma';
+import { queSeVe, S, type DatosLuz } from '../render/luz_pintor';
 
 type Def = (typeof REGISTRO)[number];
 let porId: Map<string, Def> | null = null;
@@ -16,7 +18,7 @@ export interface PiezaSitio { id: string; v: string; dx: number; dy: number; gua
 interface Puesta extends PiezaSitio { cx: number; cy: number; hw: number; hh: number; bloquea: boolean }
 
 /** Todo lo que hace falta saber de la zona para buscar sitio (se arma una vez por entrada). */
-export interface Terreno { z: Zona; /** Pasos caminando desde la puerta más cercana (-1 si no se llega). */ pasos: Int32Array; /** Celdas donde no va nada: puertas, jefe, lo que se usa. */ veda: Uint8Array; /** Las matas y piedritas sueltas: ceden su lugar (salen si algo se pone encima). */ matas: Map<number, ObjZ> }
+export interface Terreno { z: Zona; /** Pasos caminando desde la puerta más cercana (-1 si no se llega). */ pasos: Int32Array; /** Celdas donde no va nada: puertas, jefe, lo que se usa. */ veda: Uint8Array; /** Las matas y piedritas sueltas: ceden su lugar (salen si algo se pone encima). */ matas: Map<number, ObjZ>; /** Lo alto de cada celda, como lo ve la luz (se arma si hace falta). */ luz?: DatosLuz }
 const MATA = /pasto|matorral|arbusto|helecho|flores|cardos|_planta|ventisquero|guijarro|hojarasca/;
 export function terrenoDe(z: Zona, extra: [number, number, number][] = []): Terreno {
   const { W, H } = z, pasos = new Int32Array(W * H).fill(-1), veda = new Uint8Array(W * H), cola: number[] = [];
@@ -44,8 +46,18 @@ function poner(ps: PiezaSitio[], x: number, y: number): Puesta[] {
 }
 /** El dibujo de una pieza en puntos de la pantalla del mundo (como escena.ts), o null si no se sabe. */
 function rect(id: string, v: string, cx: number, cy: number): [number, number, number, number] | null { const c = CAJAS[id + '|' + v]; if (!c) return null; const X = (cx - cy) * 16 - c[2], Y = (cx + cy + 1) * 8 - c[3]; return [X, Y, X + c[0], Y + c[1]]; }
+const dentroDe = (r: [number, number, number, number], x: number, y: number) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
 function region(r: [number, number, number, number]): Region { const xs: number[] = [], ys: number[] = []; for (let y = r[1] + 4; y < r[3] - 3; y += 6) for (let x = r[0] + 6; x < r[2] - 9; x += 6) { xs.push(x); ys.push(y); } return { x: Float32Array.from(xs), y: Float32Array.from(ys), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; }
 
+/** Lo que alumbra: su charco de luz se corta a plomo contra lo alto que tiene delante (la luz con forma, luz_pintor.ts, trata hasta un monte ralo como un bloque). Cuánto se pierde, de 0 a 1. */
+const ARDE = /velas|farol|linterna/;
+function cortada(t: Terreno, cx: number, cy: number): number {
+  const D = (t.luz ??= datosLuz(t.z)), X = (cx - cy) * 16, Y = (cx + cy + 1) * 8; let m = 0;
+  for (let a = 0; a < 12; a++) for (const r of [18, 34, 50]) { queSeVe(D, X + Math.cos(a * Math.PI / 6) * r, Y + Math.sin(a * Math.PI / 6) * r * 0.5); if (S.cara && S.x + S.y > cx + cy + 1.2) m++; }
+  return m / 36;
+}
+/** La vela del grupo que más luz pierde si el grupo va en (x, y). */
+export const luzCortada = (t: Terreno, ps: PiezaSitio[], x: number, y: number) => Math.max(0, ...poner(ps, x, y).filter((p) => ARDE.test(p.id + p.v)).map((p) => cortada(t, p.cx, p.cy)));
 /** ¿Entra el grupo con el centro en (x, y)? Devuelve cuánto molesta (0 nada) o null si no entra. */
 function molesta(t: Terreno, ps: Puesta[], cerca: ObjZ[]): number | null {
   const { z } = t, { W, H } = z, suyas = new Set<number>();
@@ -65,9 +77,12 @@ function molesta(t: Terreno, ps: Puesta[], cerca: ObjZ[]): number | null {
     const c = cubierta(region(r), p.cx + p.cy + (p.hw + p.hh) / 2 - 1, cerca, (o) => !!defPieza(o.id)?.plano || mata.has(o as ObjZ));
     if (p.ver && c > 0.2) return null;
     if (c > 0.02) k += c * 6;
+    if (ARDE.test(p.id + p.v)) { const q = cortada(t, p.cx, p.cy); if (q > 0.04) k += q * 5; }
     const a = (r[2] - r[0]) * (r[3] - r[1]);
     for (const o of cerca) {
       if (defPieza(o.id)?.plano || mata.has(o)) continue; const q = rect(o.id, o.v, o.cx, o.cy); if (!q) continue;
+      // (lo que se usa, un cofre o un santuario: ni él encima del centro de la pieza ni ella encima del suyo, o el clic se lo lleva el otro)
+      if (o.tag && (dentroDe(q, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2) || dentroDe(r, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2))) return null;
       const w = Math.min(r[2], q[2]) - Math.max(r[0], q[0]), h = Math.min(r[3], q[3]) - Math.max(r[1], q[1]), b = (q[2] - q[0]) * (q[3] - q[1]);
       // (lo grande tiene la caja casi vacía: si tapa ya lo dijo `cubierta`, y si queda detrás es fondo)
       if (w <= 0 || h <= 0 || b > Math.max(a * 2.5, 9000)) continue;

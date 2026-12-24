@@ -5,7 +5,7 @@ import { vozAbajo } from './historia_ui';
 import { panelHoja, botonHoja, tituloFicha, opcionesHeroePropio, usarOlvido, marcasCaida } from './heroe_propio';
 import { esOlvido, esCirio, reinicioViejo, prepararVitDon, sumarVitDon } from '../juego/reinicio';
 import { tituloDe, nombreConTitulo } from '../juego/titulos';
-import { preguntaDe, preguntar } from '../juego/piedra';
+import { ocultaMision, preguntaDe, preguntar, sinPiedra } from '../juego/piedra';
 import { iconoPintado } from './iconos_hab';
 import { ctx, W, H, E, RES, pulso, ESCALA, hudForja } from '../nucleo/lienzo';
 import { barraJefeForja, dintelPausa, jefeEnPantalla } from './forja_jefe';
@@ -1806,7 +1806,8 @@ function opcionesDialogo(j: Juego, n: (typeof NPCS)[string], d: DatosHeroe, x: n
   if (eleccion?.eleccion) {
     eleccion.eleccion.opciones.forEach((o, i) => {
       const ls = envolver(TT(o.texto), 270, 12), hb = Math.max(14 + ls.length * 15, E.tactil && !(window as any).__dialogoViejo ? Math.ceil(dedoLocal()) : 0);
-      if (boton('', x + 15, by, 290, hb, { tam: 12 })) { E.clicIzq = false; entregar(j, eleccion, i); }
+      const toca = boton('', x + 15, by, 290, hb, { tam: 12 }); ((window as any).__opcionesPos ??= [])[i] = (window as any).__botonPos['']; // (pruebas: dónde quedó cada opción)
+      if (toca) { E.clicIzq = false; entregar(j, eleccion, i); }
       ls.forEach((l, k) => texto(l, x + 160, by + 17 + k * 15, { alin: 'center', tam: 12, color: '#ffd080' }));
       by += hb + 6;
     });
@@ -1920,8 +1921,10 @@ function panelMisiones(j: Juego, x: number, y: number) {
   const tw = Math.floor(290 / Math.max(1, actos.length));
   actos.forEach((a, i) => { if (boton(String(a), x + 15 + i * tw, y + 44, tw - 3, 22, { tam: 12, color: a === act ? '#ffd080' : undefined })) { (ui as any).misionesActo = a; E.clicIzq = false; } });
   let yy = y + 86;
-  const lista = MISIONES.filter((m) => m.acto === act).sort((a, b) => Number(!!a.lateral) - Number(!!b.lateral));
+  const lista = MISIONES.filter((m) => m.acto === act && !ocultaMision(d, m.id)).sort((a, b) => Number(!!a.lateral) - Number(!!b.lateral));
   let lateral = false;
+  // (con un encargo más en el acto 5 la lista no entraba: si hace falta, los renglones se juntan)
+  const paso = (m: Mision) => ((d.misiones[m.id] ?? 0) === 3 && eleccionDe(d, m.id) !== undefined ? 40 : 32), kP = sinPiedra() ? 1 : Math.min(1, 306 / lista.reduce((a, m) => a + paso(m), 0));
   for (const m of lista) {
     if (m.lateral && !lateral) { lateral = true; texto(T('Encargos', 'Side tasks'), x + 18, yy, { tam: 11, color: '#806a50' }); yy += 14; }
     else if (yy === y + 86) { texto(T('Historia', 'Story'), x + 18, yy, { tam: 11, color: '#806a50' }); yy += 14; }
@@ -1930,10 +1933,10 @@ function panelMisiones(j: Juego, x: number, y: number) {
     const quien = TT(NPCS[quienDa(m, d)]?.nombre ?? ['', '']);
     texto(TT(m.nombre), x + 18, yy, { color: col, tam: 13 });
     const est = e === 3 ? T('Terminada', 'Completed') : e === 2 ? `${T('Vuelve con', 'Return to')} ${quien}` : e === 1 ? objetivoTxt(m, d) : `${T('Habla con', 'Speak with')} ${quien}`;
-    texto(est.length > 52 ? est.slice(0, 50) + '…' : est, x + 30, yy + 14, { tam: 10, color: '#a09070' });
+    texto(est.length > 52 ? est.slice(0, 50) + '…' : est, x + 30, yy + (kP < 0.9 ? 12 : 14), { tam: 10, color: '#a09070' });
     const el = eleccionDe(d, m.id);
-    if (e === 3 && el !== undefined && m.eleccion) texto(`· ${TT(m.eleccion.opciones[el].texto)}`.slice(0, 56), x + 30, yy + 26, { tam: 10, color: '#8a7ab0' });
-    yy += e === 3 && el !== undefined ? 40 : 32;
+    if (e === 3 && el !== undefined && m.eleccion) texto(`· ${TT(m.eleccion.opciones[el].texto)}`.slice(0, 56), x + 30, yy + (kP < 0.9 ? 22 : 26), { tam: 10, color: '#8a7ab0' });
+    yy += Math.floor(paso(m) * kP);
   }
 }
 function panelMenu(j: Juego, x: number, y: number) {

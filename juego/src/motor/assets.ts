@@ -164,8 +164,10 @@ function bajarImagen(url: string): Promise<HTMLImageElement | ImageBitmap | HTML
     im.src = url;
   });
 }
+/** (24 dic 2026) Lo que alguien quiso pintar y todavía no había bajado (atlas y relieves), desde que se puso en 0: con esto se sabe si un cuadro salió entero (la vuelta de las películas, main.ts). */
+export const faltantes = { n: 0 };
 export function cargarAtlas(nombre: string): Promise<void> {
-  if (imgs.has(nombre)) return Promise.resolve();
+  if (imgs.has(nombre)) return Promise.resolve(); faltantes.n++;
   let p = cargando.get(nombre);
   if (p) return p;
   const archivo = man!.atlas[nombre]?.[0];
@@ -320,7 +322,7 @@ function soltarRelieves(mantener: Set<string>, tope: number, total: number, edad
 }
 export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanvasElement | null {
   relUsado.set(nombre, ahoraCuadro);
-  const r = rels.get(nombre); if (r !== undefined) return r === 'bajando' ? null : r;
+  const r = rels.get(nombre); if (r === 'bajando') faltantes.n++; if (r !== undefined) return r === 'bajando' ? null : r;
   const a = (man as any)?.rel?.[nombre]; if (!a) { rels.set(nombre, null); return null; }
   // (iPhone, 7 dic 2026: el páramo se cerró con 372 MB de atlas y 308 de relieves. Lo que está en pantalla no se puede soltar, así que el
   // tope no alcanzaba: en el teléfono un relieve nuevo no se baja si con él se pasa del tope; ese sprite va con la luz de siempre.

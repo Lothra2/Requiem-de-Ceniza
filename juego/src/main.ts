@@ -120,9 +120,9 @@ let heroePeli: DatosHeroe | null = null;
 /** La película del final (7b, ui/cine_acto7.ts): se arma al entregar la Corona, con la Vigdis y los ecos del héroe. */
 let guionFin: Guion | null = null;
 const peliDe = (clave: string) => { if (clave === 'fin') return guionFin; if (clave === 'intro') return guionIntro(); if (clave === 'llegada') return guionLlegada(); const m = /^peli_(\d)$/.exec(clave); return m ? PELICULAS[+m[1]] ?? null : null; };
-/** Lo que sigue al final (el de la película o la pantalla de texto): el ciclo la primera vez, o de vuelta al juego. */
 (window as any).__peliFin = () => { if (!j) return false; const d = j.heroe.d, g = guionFinal(finalCompleto(d), d, decisionDe(d, 'vigdis'), ecosFinal(d)); if (!g) return false; guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; return true; };
 (window as any).__guionFin = () => guionFin;
+/** Lo que sigue al final (el de la película o la pantalla de texto): el ciclo la primera vez, o de vuelta al juego. */
 function trasFinal() { ui.izq = ui.der = null; if (j && j.heroe.d.actosHechos.includes(7) && !repeticion) { estado = 'ciclo'; finalT = 0; } else { estado = 'juego'; if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } repeticion = false; }
 function empezarCine(acto: number, despues: () => void, clave = claveCine(acto)) {
   if (clave === claveCine(acto) && PELICULAS[acto] && conPelicula(acto)) {

@@ -181,6 +181,7 @@ const spriteDe = (a: Actor, d: DatosHeroe) => a.tipo === 'thor' ? spriteThor(asp
 export function prepararPelicula(g: Guion, d: DatosHeroe) {
   if (guionVivo === g && heroeVivo?.id === d.id && (listo || cargando)) return;
   Sonido.prepararCine([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => (q as any).cine).map((q) => q.id as string)))]);
+  Sonido.preparar([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => !q.cine).map((q) => q.id)))]);
   guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); tomaViva = -1; estado = null;
   const zonas = [...new Set(g.tomas.map((t) => t.zona).filter(Boolean) as string[])];
   const sprites = new Map<string, Set<string>>(), extra = new Map<string, string[]>();
@@ -507,7 +508,7 @@ function pistaSaltar(t = 9, pasa = false) {
   (window as any).__pistaSaltar = { t, s };
 }
 function sonar(s: SonidoToma) {
-  if (s.cine) Sonido.cine(s.id, { vol: s.vol, tono: s.tono }); else Sonido.efecto(s.id, { vol: s.vol ?? 1, tono: s.tono });
+  if (s.cine) Sonido.cine(s.id, { vol: s.vol, tono: s.tono }); else if (s.id.startsWith('in_')) Sonido.pista(s.id, { vol: s.vol, tono: s.tono }); else Sonido.efecto(s.id, { vol: s.vol ?? 1, tono: s.tono });
   ((window as any).__cineSonados ??= []).push(s.id);
 }
 /** Al terminar o saltar: suelta lo de la película. */

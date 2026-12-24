@@ -282,10 +282,10 @@ def hornea(id):
     f, n, g, o = R[id]; out = []
     for i in range(n):
         x = f(azar(f'{id}{i}'), i); assert np.isfinite(x).all(), id; os.makedirs(WAV, exist_ok=True); import wave; w = wave.open(f'{WAV}{id}_{i}.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
-        out.append((a_mp3(x), round(len(x) / SR, 3), round(float(np.abs(x).max()), 2), round(float(fuerza(x)), 1)))
+        out.append((a_mp3(x, 112 if g == 'intro' else 80), round(len(x) / SR, 3), round(float(np.abs(x).max()), 2), round(float(fuerza(x)), 1)))
     return id, g, out
 if __name__ == '__main__':
-    import jefes; R.update(jefes.R) # (los jefes, las firmas y las reglas: jefes.py)
+    import jefes, intro; R.update(jefes.R); R.update(intro.R) # (los jefes, las firmas y las reglas: jefes.py; la música de la intro: intro.py)
     ids = [k for k in R if len(sys.argv) < 2 or k in sys.argv[1].split(',')]; os.makedirs(SAL, exist_ok=True)
     with ProcessPoolExecutor(4) as p: H = list(p.map(hornea, ids))
     for id, g, o in H: print(f'{id:20s} {g:9s}', ' '.join(f'{d:.2f}s/{q:.1f}' for _, d, _, q in o))
@@ -293,7 +293,7 @@ if __name__ == '__main__':
         J = json.load(open(SAL + '/banco.json')); B = J['s']; gr = {}
         for id, g, o in H:
             if g not in gr: # se rearma el grupo sin los que cambian
-                viejo = open(f'{SAL}/{g}.bin', 'rb').read(); b = bytearray(); nn = [q for q, gg, _ in H if gg == g]
+                viejo = open(f'{SAL}/{g}.bin', 'rb').read() if os.path.exists(f'{SAL}/{g}.bin') else b''; b = bytearray(); nn = [q for q, gg, _ in H if gg == g]
                 for k in [k for k, v in B.items() if v[0] == g and k not in nn]:
                     for t in B[k][1]: x = viejo[t[0]:t[0] + t[1]]; t[0] = len(b); b += x
                 gr[g] = b

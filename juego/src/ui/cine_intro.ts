@@ -42,7 +42,7 @@ const LINEAS: [string, string][] = (() => {
 })();
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => ({ t0, t1, es: LINEAS[n][0], en: LINEAS[n][1], ...o });
 /** La línea de la carta del acto 1 (ui/menus.ts, NARRA_ACTO1), partida en sus dos frases. */
-const LLEGA: [string, string][] = [
+export const LLEGA: [string, string][] = [
   ['La brasa cayó sobre Santa Oria.', 'The ember fell on Santa Oria.'],
   ['Desde entonces el valle no duerme, y los muertos tampoco.', 'Since then the valley does not sleep, and neither do the dead.'],
 ];
@@ -698,4 +698,6 @@ const tomasLlegadaCorta: Toma[] = [
     textos: [L(8, 0.6, 4.6)],
   },
 ];
+/** (la usa también la llegada nueva, ui/peli_intro.ts: el nombre del acto sobre su tierra y esta toma) */
+export const tomaRefugioCorta = tomasLlegadaCorta[1];
 export const GUION_LLEGADA_CORTA: Guion = { id: 'llegada_corta', acto: 1, tomas: tomasLlegadaCorta, sinEsperarPintor: true };

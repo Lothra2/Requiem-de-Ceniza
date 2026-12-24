@@ -55,7 +55,7 @@ import { itemsFauna, lucesFauna } from './fauna';
 import { pisadaHeroe } from './ambiente';
 import { cuadrosHeroeVivo, dibujarHeroeVivo } from './heroe_vivo';
 import { sinMentira, respirar, guardiaNegro, metaActual } from './heroe_cuadros';
-import { heroeVuelo, cuadroVuelo, vistoVuelo } from './heroe_vuelo';
+import { heroeVuelo, cuadroVuelo, vistoVuelo, pasoHeroe } from './heroe_vuelo';
 import { vueloActivo } from '../motor/vuelo_b';
 import { anotarMeta } from './partes_heroe';
 import { varianteDe } from '../mundo/zonas_propias';
@@ -126,7 +126,7 @@ import { empezarRelieve, aplicarLuzGPU, relieveCine, ganchoRelieve, marcarHeroe,
 import { tramo, cerrarTramos, rend } from '../nucleo/rendimiento';
 import { fijarGanchoRelieve, relieveDe } from '../motor/assets';
 import { carrera48, vigilarCarrera, corridaB, anotarCorrida, corridaTrasVeraz } from './carrera_fina';
-import { tablaCuerpo, tablaHeroe, cuadroPorDistancia, clavar, corrido, anotar, viejo as piesViejos } from './pies_clavados';
+import { tablaCuerpo, tablaHeroe, cuadroPorDistancia, clavar, corrido, anotar, andado, sePara, viejo as piesViejos } from './pies_clavados';
 import { puente, reaccion, reaccionViva, empujon, distanciaPose, type Peso } from './dinamica';
 /** El peso de un cuerpo para la reacción al golpe (render/dinamica.ts): los jefes (de acto y de zona) y los de calidad 3 casi no se mueven. */
 const pesoDe = (e: Ent): Peso => e.tipo === 'heroe' ? 'heroe' : (e as Monstruo).def?.jefe || (e as Monstruo).def?.ia === 'jefe' || ((e as Monstruo).calidad ?? 0) >= 3 ? 'jefe' : ((e as Monstruo).calidad ?? 0) >= 1 ? 'elite' : 'comun';
@@ -1780,9 +1780,9 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   else if (e.tipo === 'npc') { piesId = npcVivo?.sprite ?? ''; }
   else { piesId = m.def?.sprite ?? ''; angPies = kvPies >= 0 ? kvPies * Math.PI / 8 : Math.max(0, D8P.indexOf(dirMon)) * Math.PI / 4; }
   const accP = (a: string) => (a === 'correr' && e.tipo !== 'heroe' && !(e.tipo === 'npc') && !cuadrosMonstruo(piesId, 'correr', e.dir).length ? 'caminar' : a);
-  const tablaDe = (a: string, n: number) => !piesId ? null : piesId === 'H' ? tablaHeroe(j.heroe.d, a, n) : tablaCuerpo(piesId, accP(a), n);
+  const tablaDe = (a: string, n: number) => !piesId ? null : piesId === 'H' ? tablaHeroe(j.heroe.d, vu ? pasoHeroe(j, a) : a, n) : tablaCuerpo(piesId, accP(a), n);
   const andaP = !e.muerto && (acc === 'caminar' || acc === 'correr') && !((m as any).surgiendo > 0);
-  if (andaP && !piesViejos()) { const t = tablaDe(acc, fs.length); if (t) { piesK0 = cuadroPorDistancia(t, e.recorrido ?? 0, escPies); i = piesK0; } }
+  let recP = e.recorrido ?? 0; if (andaP && !piesViejos()) { const t = tablaDe(acc, fs.length); if (t) { recP = andado(e, t, escPies); piesK0 = cuadroPorDistancia(t, recP, escPies); i = piesK0; } } else if (!andaP) sePara(e);
   if (vv && vv.i >= 0) i = vv.i;
   // (héroe vivo: el gesto del reposo y la caída lenta, render/heroe_vivo.ts)
   if (e.tipo === 'heroe' && !formaVista) { const cv = cuadrosHeroeVivo(j, e, acc, fs); if (cv) { fs = cv.fs; i = cv.i; if (vu) accVu = cv.acc ?? acc; } }
@@ -1792,7 +1792,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (e.tipo !== 'npc' && !vv && !vu) { const i0 = Math.min(fs.length - 1, i), pu = puente(e, acc, e.dir, fs, i0, j.t, e.muerto || (m as any).surgiendo > 0, e.t, e.golpeEn); if (pu.fs !== fs || pu.i !== i0) { fs = pu.fs; i = pu.i; puVisto = true; } if (pu.de) accVisto = pu.de; }
   if (e.tipo === 'monstruo' && m.estado === 'surgir') return;
   if (e.tipo === 'heroe') pisadaHeroe.bestia = formaVista ?? '';
-  if (e.tipo === 'heroe' && !formaVista) { const P = pisadaHeroe; P.acc = acc; P.dir = e.dir; P.i = i; P.n = fs.length; P.resto = 0; P.esc = e.escala ?? 1; const ru = (e as any).rumbo as number | undefined, [ux, uy] = ru !== undefined ? [Math.cos(ru), Math.sin(ru)] : DIR_VEC[e.dir] ?? [0, 0], ul = Math.hypot(ux, uy) || 1; P.vx = ux / ul; P.vy = uy / ul; P.listo = true; }
+  if (e.tipo === 'heroe' && !formaVista) { const P = pisadaHeroe; P.acc = acc; P.paso = vu ? pasoHeroe(j, acc) : ''; P.dir = e.dir; P.i = i; P.n = fs.length; P.resto = 0; P.esc = e.escala ?? 1; const ru = (e as any).rumbo as number | undefined, [ux, uy] = ru !== undefined ? [Math.cos(ru), Math.sin(ru)] : DIR_VEC[e.dir] ?? [0, 0], ul = Math.hypot(ux, uy) || 1; P.vx = ux / ul; P.vy = uy / ul; P.listo = true; }
   // los pies clavados: un cuadro de paso vale para un punto exacto del recorrido, pero se muestra mientras el cuerpo sigue
   // avanzando (hasta 6 píxeles) y el pie apoyado se corría con él, para volver de un salto en el cuadro siguiente. El
   // cuerpo se dibuja donde corresponde al cuadro que se ve (a lo sumo media zancada de cuadro atrás o adelante de donde
@@ -1813,7 +1813,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     // (el que se ve caminando o corriendo, también el paso que termina del puente: el pie apoyado clavado; si no, lo que quedó corrido)
     const accV = acc === 'caminar' || acc === 'correr' ? acc : puVisto && (accVisto === 'caminar' || accVisto === 'correr') ? accVisto : '';
     const t = accV && !e.muerto && !((m as any).surgiendo > 0) ? tablaDe(accV, fs.length) : null;
-    if (t) { const k = Math.min(fs.length - 1, i); [shX, shY] = clavar(e, t, piesId + '|' + accV + '|' + fs.length, accV === acc ? (piesK0 >= 0 ? piesK0 : k) : -1, k, angPies, (e as any).rumbo, escPies); }
+    if (t) { const k = Math.min(fs.length - 1, i); [shX, shY] = clavar(e, t, piesId + '|' + accV + '|' + fs.length, accV === acc ? (piesK0 >= 0 ? piesK0 : k) : -1, k, angPies, (e as any).rumbo, escPies, recP); }
     else [shX, shY] = corrido(e);
     if (e.tipo === 'heroe' && !formaVista) { pisadaHeroe.resto = 0; (pisadaHeroe as any).ox = shX; (pisadaHeroe as any).oy = shY; }
   }

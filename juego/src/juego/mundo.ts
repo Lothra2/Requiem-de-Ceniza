@@ -1,4 +1,5 @@
 // La simulación: héroe, monstruos, invocados, proyectiles, áreas, botín y efectos de una zona.
+import { PASO_CLASE } from '../datos/paso_clase';
 import { vozMensaje } from '../audio/voz';
 import { avisoVoz } from '../audio/aviso_voz';
 import { contarBaja, anotarCaida } from './hoja';
@@ -1378,7 +1379,6 @@ function golpeArma(j: Juego, mult: number, elemHab?: Elemento, extraHab?: [numbe
   return { min: c.dano[0] * mult * fk, max: c.dano[1] * mult * fk, elem: 'fisico', precision: c.precision, critico: c.critico, robo: c.robo_vida, aturdir: c.aturdir, aplastar: c.golpe_aplastante, herida: c.herida_abierta, lento: c.ralentizar, deHeroe: true, fuente: h, extra, arma: true };
 }
 /** Velocidad de ataque/lanzamiento: duración de la animación. */
-const PASO_CLASE: Record<string, number> = { monje: 1.07, cazadora: 1.05, arcanista: 1.0, alquimista: 1.0, druida: 1.0, nigromante: 0.98, berserker: 0.98, templario: 0.95 };
 export const durAtaque = (h: Heroe) => clamp(0.62 / (1 + h.c.vel_ataque / 100), 0.25, 1);
 export const durLanzar = (h: Heroe) => clamp(0.6 / (1 + h.c.vel_lanzar / 100), 0.25, 1);
 const rangoMelee = (h: Heroe) => (h.c.tipoArma === 'lanza' || h.c.tipoArma === 'alabarda' || h.c.tipoArma === 'guadana' ? 2.0 : 1.4);
@@ -1575,11 +1575,15 @@ function seguirThor(j: Juego, m: Monstruo, dh: number, dt: number) {
   t.ptx ??= px0; t.pty ??= py0; const kp = Math.min(1, dt / 0.4); t.ptx += (px0 - t.ptx) * kp; t.pty += (py0 - t.pty) * kp;
   const [tx, ty] = pasable(j.zona, t.ptx, t.pty) ? [t.ptx, t.pty] : [px0, py0];
   const dObj = Math.hypot(tx - m.x, ty - m.y);
-  if (!t.sigue && dh > 3.2 && t.tEst > 0.2) { t.sigue = true; t.tEst = 0; }
-  else if (t.sigue && (dh < 2.2 || dObj < 0.4) && t.tEst > 0.2) { t.sigue = false; t.tEst = 0; }
+  // (24 dic 2026: va al paso del héroe. Antes lo alcanzaba de un pique, se paraba y volvía a arrancar, una y otra vez: ahora mide a qué velocidad va el héroe y trota o galopa a esa, un poco más
+  // rápido si se quedó atrás y más despacio al llegar. `__thorAlcanza` lo de antes)
+  const alPaso = !(window as any).__thorAlcanza, mov = t.hx === undefined ? 0 : Math.min(12, Math.hypot(h.x - t.hx, h.y - t.hy) / Math.max(1e-3, dt)); t.hx = h.x; t.hy = h.y; t.vH = (t.vH ?? 0) + (mov - (t.vH ?? 0)) * Math.min(1, dt / 0.22); const anda = alPaso && t.vH > 1.2;
+  if (!t.sigue && (dh > 3.2 || (anda && dh > 2.1)) && t.tEst > 0.2) { t.sigue = true; t.tEst = 0; }
+  else if (t.sigue && (anda ? dObj < 0.25 && dh < 1.9 : dh < 2.2 || dObj < 0.4) && t.tEst > 0.2) { t.sigue = false; t.tEst = 0; }
   if (dh > 20) { const q = libreCerca(j.zona, tx, ty); m.x = q[0] + 0.5; m.y = q[1] + 0.5; t.vAct = 0; t.camino = null; return; }
-  const galopa = h.acc === 'correr' || dh > 7;
-  const vDes = t.sigue ? m.vel * (dh > 6 ? 1.75 : galopa ? 1.45 : 1.1) : 0;
+  if (alPaso) t.gal = t.gal ? t.vAct > 4.1 : t.vAct > 4.8; // (hasta casi 5 casillas por segundo trota, de ahí para arriba galopa)
+  const galopa = alPaso ? !!t.gal : h.acc === 'correr' || dh > 7;
+  const vDes = !t.sigue ? 0 : !alPaso ? m.vel * (dh > 6 ? 1.75 : galopa ? 1.45 : 1.1) : dh > 7 ? m.vel * 1.75 : anda ? Math.max(t.vH * 0.6, Math.min(m.vel * 1.6, t.vH * (0.96 + 0.3 * (dObj - 0.6)))) : Math.max(1.5, Math.min(m.vel * 1.15, 1.2 + dObj * 1.9));
   t.vAct += (vDes - t.vAct) * Math.min(1, dt / 0.25);
   if (t.vAct < 0.05 && !t.sigue) { t.vAct = 0; if ((m.acc === 'caminar' || (m.acc as string) === 'correr') && t.tEst > 0.2) m.acc = 'quieto'; return; }
   // rodear: si no hay línea libre, el camino de los monstruos (se recalcula cada medio segundo)
@@ -2514,7 +2518,7 @@ function actualizarHeroe(j: Juego, dt: number) {
   // cada clase con su paso: los livianos son un poco más veloces y los de armadura un poco menos (antes las ocho iban igual)
   // (aguante, reglas de Diablo 2: sin aliento camina aunque esté en correr, ver aguante.ts)
   const corre = h.correr && puedeCorrer(j, !!(h.camino && h.camino.length));
-  const vel = (corre ? 5.4 : 3.4) * (PASO_CLASE[h.d.clase] ?? 1) * (1 + h.c.vel_mover / 100) * (h.frio > 0 ? 0.6 : 1) * frenoAgarre(j);
+  const rVel = (1 + h.c.vel_mover / 100) * (h.frio > 0 ? 0.6 : 1) * frenoAgarre(j), vel = (corre ? 5.4 : 3.4) * (PASO_CLASE[h.d.clase] ?? 1) * rVel; (h as any).rVel = rVel; // (la zancada con que se pinta sale de cuántas veces la velocidad de la clase va: render/heroe_vuelo.ts)
   if (h.camino && h.camino.length) {
     const [tx, ty] = h.camino[0];
     if (moverHacia(j, h, tx, ty, vel, dt, h.camino.length === 1)) h.camino.shift();

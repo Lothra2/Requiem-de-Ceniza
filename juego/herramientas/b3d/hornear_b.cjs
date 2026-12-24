@@ -496,6 +496,16 @@ const VEL_CORRER = { necrofago: 3.4, diablillo: 3.8, cazacabezas: 3.2, sediento:
   cultista: 2.6, sacerdote_caido: 2.6, vesperio: 2.6, hechicera_sangre: 2.6, lich: 2.4, brujo_diablillo: 2.8, bruja: 2.4, penitente: 2.2, jefe_verdugo: 2.1 };
 const VEL_JEFE = { jefe_ozmaren: 2.6, jefe_rey_escarcha: 2.4, jefe_rey_sin_sombra: 2.4 }; // (los jefes de acto corren al enfurecerse: x1,15 y x1,32)
 const velCorrer = (id) => (VEL_JEFE[id] ? VEL_JEFE[id] * 1.15 : VEL_CORRER[id] >= 2.6 ? VEL_CORRER[id] : (VEL_CORRER[id] ?? 2.6) * 1.5); // (los de menos de 2,6 corren de campeón rápido)
+/**
+ * (24 dic 2026, nadie patina) La zancada de la carrera de cada enemigo. Rick: "que si corren sea proporcional a sus zancadas". A la velocidad con que corre en el juego (`velCorrer`, casillas de 16 unidades) y con las
+ * piernas que tiene: a igual movimiento, unas piernas el doble de largas van 1,4 veces más despacio de cadencia y con el doble de zancada (el número de Froude). A 3 casillas por segundo no es un esprint sino un trote:
+ * el pie pasa más tiempo en el piso y casi no hay vuelo. `ESTILO_CORRER`: cómo corre cada familia. */
+const ESTILO_CORRER = { pesado: { b: 1.08, bote: 1.35, agacho: 1.1, empuje: 44, alza: 1 }, ligero: { b: 0.95, bote: 1, agacho: 1.2, empuje: 54, alza: 1.05 }, soldado: { b: 1, bote: 1, agacho: 0.5, empuje: 50, alza: 1 }, blindado: { b: 1.05, bote: 1.05, agacho: 0.5, empuje: 46, alza: 0.95 }, tunica: { b: 1, bote: 0.8, agacho: 0.6, empuje: 48, alza: 1.1 }, tieso: { b: 1.06, bote: 0.85, agacho: 0.7, empuje: 36, alza: 0.95 } };
+const ESTILO_DE = (id) => (/ogro|trol|gigante|carcelero|cienaga|ozmaren|verdugo|escarcha$|demonio_alado/.test(id) ? 'pesado' : /bandido|saqueador|desollado|satiro|necrofago|diablillo$|cazacabezas|sediento/.test(id) ? 'ligero' : /caballero|sin_sombra|guardian_halo/.test(id) ? 'blindado' : /esqueleto|marinero|bruja|penitente|ahogado|suplicante/.test(id) ? 'tieso' : /guardia_corrupto|escarchado|ballestero|chacal/.test(id) ? 'soldado' : 'tunica');
+/** Los que el juego pinta más chicos o más grandes que su sprite (`escala` de datos/monstruos.ts): la velocidad en unidades del sprite es otra. */
+const ESCALA_JUEGO = { jefe_ozmaren: 0.55, sacerdote_caido: 1.3 };
+function pasoFirmeDe(e, cu) { const K = 31 * (cu.alto ?? 1) * (cu.escalaB10 || 1) * (cu.piernasK || 1) / 31, v = velCorrer(e.id) * 16 / (ESCALA_JUEGO[e.id] ?? 1), k = v / (86 * Math.sqrt(K)), E = ESTILO_CORRER[ESTILO_DE(e.id)], f = 1.32 / Math.sqrt(K) * Math.pow(k, 0.35) * +(process.env.CADENCIA || 1);
+  return { v: +v.toFixed(1), z: v / f, beta: Math.max(0.28, Math.min(0.56, 0.37 * Math.pow(k, -0.5) * E.b)), bote: 3.2 * K * Math.pow(k, 0.25) * E.bote, agacho: E.agacho * K, empuje: E.empuje * Math.max(0.8, Math.min(1.1, Math.pow(k, 0.25))), alza: E.alza * Math.max(0.72, Math.min(1.1, Math.pow(k, 0.4))), corre: -0.5 * K, estilo: ESTILO_DE(e.id) }; }
 /** Lo que avanza un ciclo con los pies clavados: la misma cuenta que `armar` de render/pies_clavados.ts. */
 function zCiclo(frames) { const n = frames.length; const fr = frames.map((f) => new Map(f.map((c) => [c[0], c])));
   const bajos = frames.map((f) => Math.min(...f.map((c) => c[3]))).sort((a, b) => a - b); const tope = bajos[Math.floor(n * 0.25)] + 1.3;
@@ -1091,7 +1101,12 @@ async function hornear(p, e, durs) {
       else if (fino) { const tt = tramosDe(e, acc); const tr = tt.tramos.map(([c, a = 0, b]) => [c, a, b ?? durs[c]]); const [c, a, b] = tr[0]; lista = lista.concat(lista.map((_, i) => [c, a + (b - a) * (i + 0.5) / n])); } }
     let tam = Math.ceil(200 * Math.max(1, alto) * (ZOOM || 1) / 2) * 2, res;
     let estAcc = estDe(e, acc, lista.length);
-    if (acc === 'correr' && CORRER_TODOS && !e.heroe && !cu.flota && !cu.desliza && process.env.CORRER_CORTO_B !== '0') { // (hornear2) el paso corto
+    const firmeB = acc === 'correr' && CORRER_TODOS && !e.heroe && !cu.flota && !cu.desliza && CORRER_ENEMIGO[e.id]?.[0] !== 'anda' && process.env.PASO_FIRME !== '0';
+    if (firmeB) { // (24 dic 2026, nadie patina) la carrera con el pie clavado: el pie que pisa barre lo que avanza el cuerpo a la velocidad del juego (`__pasoFirme` de pintar_b.html). PASO_FIRME=0 el paso corto de antes
+      const o = pasoFirmeDe(e, cu), rc = { cuadros: lista, est: estAcc || lista.map((_, i) => ({ u: i / lista.length })), porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? 0, tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length) };
+      const r = await p.evaluate(([rc, o]) => { const q = window.__pasoFirme(rc, o); return q && { q, est: rc.est }; }, [rc, o]); if (!r) throw new Error('sin piernas para el paso firme');
+      estAcc = r.est; meta.correrCorto = undefined; meta.firme = { ...o, ...r.q, ciclos: +(o.v / o.z).toFixed(2) }; meta.zb.correr = +o.z.toFixed(2); console.log('  ', e.id, 'paso firme', JSON.stringify(meta.firme)); }
+    if (!firmeB && acc === 'correr' && CORRER_TODOS && !e.heroe && !cu.flota && !cu.desliza && process.env.CORRER_CORTO_B !== '0') { // (hornear2) el paso corto
       const base = { cuadros: lista, rumbos: { se: 0 }, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 1, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? 0, clonarMezcla: esB5(e), relieve: false };
       const conP = (w) => (estAcc || lista.map((_, i) => ({ u: i / lista.length }))).map((o) => (w > 0 ? { ...o, piernas: [reposoDe(e, true), w] } : o));
       const zDe = async (w) => zCiclo((await p.evaluate((pd) => window.__cuadros(pd), { ...base, est: conP(w) })).map((c) => c.pies.map((q, k) => [k, q[3], q[4], q[5]])));

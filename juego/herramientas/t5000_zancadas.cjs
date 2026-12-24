@@ -1,0 +1,33 @@
+// t5000_zancadas.cjs <etiqueta> [clases|todas] [caminar,correr] : (24 dic 2026) el paso firme de cada clase, sin entrar a la partida. Rick: "no quiero que los personajes patinen, que si corren sea proporcional a sus zancadas".
+// Arma cada héroe en la página del 3D y mide el ciclo a 48 partes: la zancada (Z), los ciclos por segundo a la velocidad de la clase, cuánto se corre en el piso el pie apoyado (la suma de lo que el pie se mueve respecto del
+// mundo mientras pisa, en puntos de pantalla), cuánto sube y baja la cadera, cuánto levanta el pie y la rodilla más estirada. IMG=1 guarda la tira (de costado y de tres cuartos) en /tmp/requiem-pruebas/zancadas/<etiqueta>.
+// BANDERAS=__pasoLargoB,__pisaVieja lo de antes. Falla si alguno patina más de 1 punto por cuadro. NIVEL, ZK=1.3 (la zancada estirada)
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => {
+  const [et = 'x', cl = 'todas', accs = 'caminar,correr'] = process.argv.slice(2), D = `/tmp/requiem-pruebas/zancadas/${et}`; fs.mkdirSync(D, { recursive: true });
+  const C = cl === 'todas' ? ['berserker', 'templario', 'arcanista', 'cazadora', 'nigromante', 'monje', 'druida', 'alquimista'] : cl.split(',');
+  const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  const b = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args }), p = await (await b.newContext({ viewport: { width: 900, height: 600 } })).newPage(), errs = [];
+  p.on('pageerror', (e) => errs.push(e.message)); await p.addInitScript((bs) => { localStorage.setItem('marca.intro', '1'); for (const k of bs) window[k] = true; }, (process.env.BANDERAS || '').split(',').filter(Boolean));
+  await p.goto(process.env.URL || 'http://127.0.0.1:5190/?modo=b'); await p.waitForFunction(() => window.__T && window.__T.H && window.__capaB?.recetas && window.__estado?.() === 'menu', null, { timeout: 90000 });
+  await p.evaluate(() => { window.requestAnimationFrame = () => 0; }); // (la portada no gasta mientras se mide)
+  let mal = 0; const tabla = [];
+  for (const clase of C) {
+    const r = await p.evaluate(async ([clase, accs, img, zk]) => {
+      const B = await import('/src/motor/pintor_b.ts'), A = await import('/src/motor/andares_b.ts'), He = await import('/src/juego/heroe.ts'), w = await B.motorB(), d = window.__T.H.nuevoHeroe(clase, 'Zancada'); d.nivel = 30; for (const k of Object.keys(window)) if (/^__p[ai]s/.test(k)) w[k] = window[k];
+      B.armarSi(w, 'z|' + clase + '|' + Math.random(), clase, He.cuerpoDe(d), He.equipoVisual(d)); const an = A.conAndares(window.__capaB.recetas[clase], clase, w), out = [];
+      for (const acc of accs) { const rc = an.R[acc], V = A.velClase(clase, acc), firme = rc.firme, Z = (firme ? firme.z : an.pasos[acc].z) * zk, n = rc.cuadros.length, m = 48; if (zk !== 1) rc.zk = zk; const P = []; for (let i = 0; i < m; i++) P.push(w.__pasoMide(rc, i / m * n));
+        // la tabla que usa el juego (render/pies_clavados.ts)
+        const T = await import('/src/render/pies_clavados.ts'); const t = T.armarTabla(P.map((q) => q.pies.map((x, s) => [s, x[3], x[4], x[5]]))); const ZT = t ? t.Z : NaN; let roce = 0, peor = 0, ap = 0; if (t) for (let k = 0; k < m; k++) { const k1 = (k + 1) % m; for (const id of t.plant[k]) if (t.plant[k1].has(id)) { const a = t.fr[k].get(id), c = t.fr[k1].get(id), av = t.D[k + 1] - t.D[k], e = Math.hypot(c[1] - a[1] + av, c[2] - a[2]); roce += e; peor = Math.max(peor, e); ap++; } }
+        const cad = P.map((q) => q.cadera), pie = P.map((q) => Math.min(q.pies[0][5], q.pies[1][5])), l0 = P.map((q) => q.pies[0][5]), rod = P.flatMap((q) => q.rodilla); const aire = P.filter((_, k) => t && !t.plant[k].size).length / m;
+        const bar = [0, 1].map((s) => { const L = P.map((q) => q.pies[s][3]); return Math.max(...L) - Math.min(...L); });
+        out.push({ acc, V: +V.toFixed(1), Z: +Z.toFixed(1), ZT: +ZT.toFixed(1), cps: +(V / Z).toFixed(2), barre: bar.map((x) => +x.toFixed(1)), roce: +roce.toFixed(2), peor: +peor.toFixed(2), ap, aire: +aire.toFixed(2), sube: +(Math.max(...cad) - Math.min(...cad)).toFixed(1), cadera: cad.filter((_, i) => i % 4 === 0).map((x) => +x.toFixed(1)), alzaPie: +(Math.max(...l0) - Math.min(...l0)).toFixed(1), piso: +Math.min(...pie).toFixed(2), rodilla: [Math.min(...rod), Math.max(...rod)].map((x) => Math.round(x)), firme: firme && { mid: firme.mid, bc: firme.apoyaClip, baja: firme.baja, y0: firme.y0, bote: firme.bote, cz: firme.cz, altura: firme.altura }, idle: P[0].idle }); }
+      let tira = null; if (img) { const W = 104, Hh = 120, E = 2, filas = []; for (const acc of accs) for (const g of [-45, 45]) { const F = []; for (let i = 0; i < 12; i++) { const rc = an.R[acc], q = w.__vuelo({ rc: zk !== 1 ? { ...rc, zk } : rc, f: i / 12 * rc.cuadros.length, grados: g }), c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d'); x.fillStyle = '#4a4d56'; x.fillRect(0, 0, W, Hh); x.fillStyle = '#3a3c44'; x.beginPath(); x.ellipse(W / 2, 96, 22, 9, 0, 0, 7); x.fill(); x.fillStyle = '#6a6d76'; x.fillRect(0, 96, W, 1); if (q) x.drawImage(w.__vueloLienzo(), 0, 0, q.T, q.T, W / 2 - q.ax, 96 - q.ay, q.T, q.T); F.push(c); } filas.push([acc + ' ' + g, F]); }
+        const cv = document.createElement('canvas'); cv.width = 12 * W * E; cv.height = filas.length * Hh * E; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; filas.forEach(([n, F], q) => { F.forEach((c, i) => x.drawImage(c, i * W * E, q * Hh * E, W * E, Hh * E)); x.fillStyle = '#e8d8a0'; x.font = '14px sans-serif'; x.fillText(clase + ' ' + n, 6, q * Hh * E + 18); }); tira = cv.toDataURL(); }
+      return { out, tira, fallo: window.__firmeFallo };
+    }, [clase, accs.split(','), !!process.env.IMG, +(process.env.ZK || 1)]);
+    if (r.tira) fs.writeFileSync(`${D}/${clase}.png`, Buffer.from(r.tira.split(',')[1], 'base64')); if (r.fallo) console.log('FALLO', r.fallo);
+    for (const x of r.out) { const px = x.peor; if (px > 1) mal++; tabla.push({ clase, ...x }); console.log(`${clase.padEnd(10)} ${x.acc.padEnd(7)} v ${x.V} Z ${x.Z} (tabla ${x.ZT}) ${x.cps} ciclos/s barre ${x.barre} roce ${x.roce} peor ${x.peor} en ${x.ap} aire ${x.aire} cadera sube ${x.sube} [${x.cadera}] pie sube ${x.alzaPie} piso ${x.piso} rodilla ${x.rodilla} ${JSON.stringify(x.firme || '')} ${JSON.stringify(x.idle || '')}`); }
+  }
+  fs.writeFileSync(`${D}/tabla.json`, JSON.stringify(tabla, null, 1)); console.log(errs.length ? 'ERRORES ' + JSON.stringify(errs.slice(0, 5)) : 'sin errores', mal ? 'PATINAN ' + mal : 'ninguno patina'); await b.close(); process.exit(mal || errs.length ? 1 : 0);
+})();

@@ -66,6 +66,12 @@ function dePiezas(d: any, n: number, paso: number): number[][][] {
   return fs.map((f) => f.filter((c) => bajos.has(c[0])));
 }
 
+// (24 dic 2026) SOLO=thor_b: nada más que el Thor del B (`__thorB`: más grande y con otro trote), en su propia clave; lo demás del archivo queda como está
+if (process.env.SOLO === 'thor_b') {
+  const f = join(aqui, '../src/datos/pies_motor.json'), { readFileSync } = await import('node:fs'), ya = JSON.parse(readFileSync(f, 'utf8')); (globalThis as any).__thorB = true;
+  ya.thor_b = Object.fromEntries(['caminar', 'correr'].map((acc) => { const d = REGISTRO.find((x: any) => x.id === `mon_thor_0_${acc}`); return [acc, dePiezas(d, Math.round((d.cuadros ?? 1) / 0.5), 0.5)]; }));
+  writeFileSync(f, JSON.stringify(ya)); console.log('thor_b', ya.thor_b.caminar.length, ya.thor_b.correr.length); process.exit(0);
+}
 for (const m of [...MONSTRUOS, ...extras.MONSTRUOS_EXTRA] as any[]) for (const acc of ['caminar', 'correr']) {
   if (acc === 'correr' && !CORREN.has(m.id)) continue;
   try { (out[m.id] ??= {})[acc] = deEsqueleto(m.cuerpo, m.equipo, acc, Math.round(CUADROS[acc] / 0.5), 0.5); } catch (e) { console.log('falla', m.id, acc, String(e).slice(0, 80)); }

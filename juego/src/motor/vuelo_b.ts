@@ -54,7 +54,7 @@ export async function pedirVuelo(clase: string, cuerpo: any, equipo: any, firma:
   try { armarSi(w, 'vuelo|' + clase + '|' + firma, clase, cuerpo, equipo); } catch (e) { romper('no arma: ' + String((e as any)?.message ?? e).slice(0, 80)); return false; }
   medidasVuelo.armados++; medidasVuelo.msArmar = Math.round(performance.now() - t0);
   try { w.__clipsListos?.(clipsDe(clase)); } catch { /* sin espejo: el golpe de siempre */ }
-  armaV = equipo?.arma?.golpe ?? equipo?.arma?.tipo; const an = conAndares(R, clase, w); recetas = conGolpes(an.R, clase, armaV, G.__capaB.recetas); medirPasos(clase, an.pasos); claseV = clase; cuerpoV = cuerpo; equipoV = equipo; const antes = firmaV; firmaV = firma;
+  armaV = equipo?.arma?.golpe ?? equipo?.arma?.tipo; const an = conAndares(R, clase, w); recetas = conGolpes(an.R, clase, armaV, G.__capaB.recetas); medirPasos(clase, an.pasos); variar = (acc, r) => { const k = an.variante(acc, r); if (k !== acc && !recetas![k]) { recetas![k] = an.R[k]; medirPasos(clase, an.pasos); } return k; }; claseV = clase; cuerpoV = cuerpo; equipoV = equipo; const antes = firmaV; firmaV = firma;
   // el primer cuadro (compila los sombreadores): si sale vacío o negro, este aparato no puede
   try { const q = pintarV({ p: { acc: 'quieto', f: 0 }, g: 45 }); if (!q) throw new Error(roto || 'no pintó');
     const cv = q.img as HTMLCanvasElement, d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data; let n = 0, luz = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { n++; luz += d[i] + d[i + 1] + d[i + 2]; }
@@ -65,6 +65,10 @@ export async function pedirVuelo(clase: string, cuerpo: any, equipo: any, firma:
 /** (24 dic, el andar de cada clase) La zancada y dónde pisa cada pie, medidos con este cuerpo: van en las tablas del manifiesto de donde los leen el paso, los pies clavados y las huellas. */
 const deAntes: Record<string, any> = {};
 function medirPasos(clase: string, pasos: Record<string, { z: number; pies: any }>) { const m = manifiesto() as any; if (!m?.zb?.[clase] || !m?.pies?.[clase]) return; const a = (deAntes[clase] ??= { zb: { ...m.zb[clase] }, pies: { ...m.pies[clase] } }); m.zb[clase] = { ...a.zb }; m.pies[clase] = { ...a.pies }; for (const [k, v] of Object.entries(pasos)) { m.zb[clase][k] = v.z; m.pies[clase][k] = v.pies; } G.__pasosV = { clase, antes: a.zb, ahora: m.zb[clase], ver: (G.__pasosV?.ver ?? 0) + 1 }; }
+let variar: ((acc: string, r: number) => string) | null = null;
+/** (24 dic) El paso de la velocidad que lleva: con botas ligeras la zancada es más larga, con frío o frenado son pasitos. `r`: cuántas veces la velocidad de la clase. Se arma la primera vez que hace falta. */
+export function pasoV(acc: string, r: number): string { if (!variar || !w || estado !== 'listo' || roto || (acc !== 'correr' && acc !== 'caminar') || !(r > 0.05) || G.__pasoUnico) return acc; if (Math.abs(Math.log(r)) < 0.09) return acc;
+  try { armarSi(w, 'vuelo|' + claseV + '|' + firmaV, claseV, cuerpoV, equipoV); return variar(acc, r); } catch { return acc; } }
 function romper(por: string) { roto = por; estado = 'no'; if (claseV) medirPasos(claseV, {}); G.__vueloRoto = por; try { console.warn('vuelo: ' + por); } catch { /* nada */ } olvidar(); }
 
 // ------------------------------------------------------------------ lo guardado

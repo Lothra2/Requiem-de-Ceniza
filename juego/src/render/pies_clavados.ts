@@ -24,7 +24,7 @@ import { cuerpoDe, equipoVisual } from '../juego/heroe';
 import { claveCuerpo, cuadrosClase } from './partes_heroe';
 
 type C = number[]; // [id, adelante, derecha, alto] en unidades del juego (16 por casilla) a escala 1
-interface Tabla { n: number; fr: Map<number, C>[]; plant: Set<number>[]; D: number[]; Z: number; dMax: number }
+interface Tabla { n: number; fr: Map<number, C>[]; plant: Set<number>[]; D: number[]; Z: number; dMax: number; /** en qué parte del ciclo (0 a 1) pasa cada pie bajo el cuerpo, yendo hacia atrás */ bajo: Map<number, number> }
 
 export const viejo = () => !!(globalThis as any).__piesViejos;
 const tablas = new Map<string, Tabla | null>();
@@ -74,8 +74,10 @@ function armar(frames: C[][]): Tabla | null {
   const dd = d.map((x) => (Number.isFinite(x) ? Math.max(0, x) : medio));
   const D = [0]; for (const x of dd) D.push(D[D.length - 1] + x);
   const Z = D[n]; if (!(Z > 1)) return null;
-  return { n, fr, plant, D, Z, dMax: Math.max(...dd) };
+  const bajo = new Map<number, number>(); for (const id of rango.keys()) { let a = 0, b = 0; for (let k = 0; k < n; k++) { const c = fr[k].get(id); if (!c) continue; const g = (D[k] / Z) * 2 * Math.PI; a += c[1] * Math.cos(g); b += c[1] * Math.sin(g); } if (Math.hypot(a, b) > 0.2 * n) bajo.set(id, ((Math.atan2(b, a) / (2 * Math.PI) + 0.25) % 1 + 1) % 1); }
+  return { n, fr, plant, D, Z, dMax: Math.max(...dd), bajo };
 }
+export const armarTabla = armar; // (t5000)
 /** Pasa los pies a la lista que se ve: igual, con los medios cuadros intercalados (el héroe: el del motor y el del medio), o a ojo. */
 function aLista(f: C[][], nV: number): C[][] {
   const n = f.length; if (nV === n) return f;
@@ -90,11 +92,13 @@ function deB(id: string, acc: string): C[][] | null {
   const pb = m.pies?.[id]?.[acc] as number[][][] | undefined; if (!pb?.length) return null;
   return pb.map((fr) => fr.map((p, s) => [s, p[3], p[4], p[5]]));
 }
+/** Las patas de una bestia, del motor. (24 dic: el Thor del B es más grande que el del motor y trota con la zancada más larga, `boxer` en catalogo/thor.ts: con las patas del otro, el piso se le corría.) */
+const deMotor = (id: string, acc: string): C[][] | null => ((PIES_MOTOR as any)[id.startsWith('thor') && (manifiesto() as any).pies && !(globalThis as any).__thorViejo ? 'thor_b' : id]?.[acc] as C[][] | undefined) ?? null;
 /** La tabla de un cuerpo (monstruo, gente, bestia, Thor, la forma del druida) y acción, para la lista que se ve. */
 export function tablaCuerpo(id: string, acc: string, nV: number): Tabla | null {
   const k = id + '|' + acc + '|' + nV + '|' + ((manifiesto() as any).pies ? 'b' : 'm') + ((globalThis as any).__dobleViejo ? '|v' : '');
   let t = tablas.get(k);
-  if (t === undefined) { const f = deB(id, acc) ?? ((PIES_MOTOR as any)[id]?.[acc] as C[][] | undefined) ?? null; t = f ? armar(aLista(f, nV)) : null; tablas.set(k, t); }
+  if (t === undefined) { const f = deB(id, acc) ?? deMotor(id, acc); t = f ? armar(aLista(f, nV)) : null; tablas.set(k, t); }
   return t;
 }
 /** La tabla del héroe: en el B la del 3D; si no, su esqueleto (cuerpo con su aspecto y su arma) cuadro a cuadro. */
@@ -115,6 +119,24 @@ export function tablaHeroe(d: any, acc: string, nV: number): Tabla | null {
   return t;
 }
 
+/**
+ * (24 dic 2026) Lo andado, para saber en qué parte del paso va: suma lo que avanza el cuerpo, pero cuando cambia el paso (de caminar a correr, más rápido o más lento)
+ * sigue en el mismo momento de la zancada, con el mismo pie en el piso (antes el ciclo nuevo caía en cualquier parte y las piernas saltaban), y al arrancar sale del
+ * pie que está bajo el cuerpo, una vez con cada uno. `__faseSuelta` lo de antes.
+ */
+interface Andado { r: number; x: number; t: Tabla | null; parado: boolean; alterna: number }
+const andados = new WeakMap<object, Andado>();
+export function andado(e: any, t: Tabla, esc: number): number {
+  const r = e.recorrido ?? 0; if ((globalThis as any).__faseSuelta) return r; let s = andados.get(e); const k = Math.max(0.05, esc) / 16;
+  if (!s) { s = { r, x: r, t: null, parado: true, alterna: ((e.id ?? 0) & 1) * 0.5 }; andados.set(e, s); }
+  const d = r - s.r; s.r = r; s.x += Math.abs(d) < 3 ? d : 0; if (Math.abs(d) >= 3) s.parado = true;
+  const id = t.bajo.has(1) ? 1 : [...t.bajo.keys()][0], m = id === undefined ? null : t.bajo.get(id)!;
+  if (s.parado) { s.parado = false; s.t = t; if (m !== null) { s.alterna = 0.5 - s.alterna; s.x = (m + s.alterna) * t.Z * k; } }
+  else if (s.t && s.t !== t) { const f = ((s.x / k / s.t.Z) % 1 + 1) % 1, m0 = id === undefined ? undefined : s.t.bajo.get(id); s.x = ((f - (m0 ?? 0) + (m0 === undefined || m === null ? 0 : m) + 2) % 1) * t.Z * k; s.t = t; }
+  return s.x;
+}
+/** Dejó de andar: la próxima vez arranca desde parado. */
+export const sePara = (e: any) => { const s = andados.get(e); if (s) { s.parado = true; s.r = e.recorrido ?? 0; } };
 /** El cuadro que toca por lo recorrido (casillas) y la escala del dibujo: el más cercano en la tabla. */
 export function cuadroPorDistancia(t: Tabla, recorrido: number, esc: number): number {
   const fi = (((recorrido * 16) / Math.max(0.05, esc)) % t.Z + t.Z) % t.Z;
@@ -146,7 +168,7 @@ const offPie = (c: C, ux: number, uy: number, esc: number): [number, number] => 
  * `t`: la tabla (o null: no camina con pies medidos); `k0` el cuadro que eligió la distancia, `k` el que se ve (el puente puede
  * correrlo); `ang` el rumbo que se dibuja (radianes del mundo); `rumbo` hacia donde va el cuerpo de verdad.
  */
-export function clavar(e: any, t: Tabla | null, clave: string, k0: number, k: number, ang: number, rumbo: number | undefined, esc: number): [number, number] {
+export function clavar(e: any, t: Tabla | null, clave: string, k0: number, k: number, ang: number, rumbo: number | undefined, esc: number, rec: number = e.recorrido ?? 0): [number, number] {
   let s = estados.get(e);
   if (!s) { s = { clave: '', k: -1, cid: null, F: [0, 0], ox: 0, oy: 0, ux: 1, uy: 0, tx: e.x, ty: e.y }; estados.set(e, s); }
   // (se teletransportó o lo empujaron lejos: lo corrido ya no vale)
@@ -156,7 +178,7 @@ export function clavar(e: any, t: Tabla | null, clave: string, k0: number, k: nu
   const ux = Math.cos(ang), uy = Math.sin(ang), wa = rumbo ?? ang, wx = Math.cos(wa), wy = Math.sin(wa);
   // donde iría el cuerpo sin clavar: lo que le falta a lo recorrido para llegar a su cuadro (k0), por donde camina de verdad
   // (el paso que termina del puente no tiene cuadro por distancia: donde iría es donde está)
-  const fx = k0 >= 0 ? (falta(t, e.recorrido ?? 0, esc, k0) * esc) / 16 : 0, nx = k0 >= 0 ? -wx * fx : s.ox, ny = k0 >= 0 ? -wy * fx : s.oy;
+  const fx = k0 >= 0 ? (falta(t, rec, esc, k0) * esc) / 16 : 0, nx = k0 >= 0 ? -wx * fx : s.ox, ny = k0 >= 0 ? -wy * fx : s.oy;
   const lim = (Math.max(2.4 * t.dMax, 0.18 * t.Z) * esc) / 16;
   const apo = t.plant[k], fr = t.fr[k];
   const masBajo = () => { let m: number | null = null, z = Infinity; for (const id of apo) { const c = fr.get(id)!; if (c[3] < z) { z = c[3]; m = id; } } return m; };

@@ -19,7 +19,7 @@ export type V2 = [number, number]; export type V3 = [number, number, number];
 const FRAG = `#version 300 es
 precision highp float;
 uniform sampler2D uP,uH,uG,uW,uB,uFo,uMs,uTr;
-uniform vec2 uM,uRes,uC,uPar,uDir,uDof,uEt,uDw,uCo,uCd; uniform vec4 uTk; uniform float uZ,uRot,uPiv,uDol,uT,uAn,uVi,uE0,uGl,uAl,uFi,uDi,uFl,uAg,uAb,uHa,uCk,uCs,uTx,uCor,uCl,uNu;
+uniform vec2 uM,uRes,uC,uPar,uDir,uDof,uEt,uDw,uCo,uCd; uniform vec4 uTk; uniform float uZ,uRot,uPiv,uDol,uT,uAn,uVi,uE0,uGl,uAl,uFi,uDi,uFl,uAg,uAb,uHa,uCk,uCs,uTx,uCor,uCl,uNu,uLi;
 uniform vec3 uDh; uniform vec4 uHu,uRj,uRk,uVd; uniform vec4 uBo[3],uBp[3]; uniform int uNb; uniform vec4 uWa[8],uWb[8],uS[16],uL[6],uLc[6],uEr,uNi,uDd; uniform vec2 uWp[8]; uniform int uNw,uNs,uNl; uniform vec3 uEm,uAmb,uDc,uFlc,uNd,uCt,uHc;
 out vec4 o;
 ${GLSL}
@@ -101,6 +101,8 @@ void main(){
   if(uCk>.003){ vec2 r=q-uCo; float av=dot(r,uCd), la=dot(r,vec2(-uCd.y,uCd.x)), hd=length(r), z=uCs, u=clamp(av/uCl,0.,1.); la+=(rR(vec2(av*.0050/z-uT*.60,.37))-.5)*20.*z*u; float an=mix(2.1,12.5,pow(u,.72))*z, ta=smoothstep(uCor,uCor+.05,1.-d);
     float he=rR(vec2(av*.0060/z-uT*1.25,la*.020/(z*(.42+u)))), n2=fb(vec2(av*.013/z-uT*2.1,la*.050/z+uT*.2)), co=step(0.,av)*exp(-la*la/(an*an))*pow(1.-u,1.35), ca=co*(.42+1.05*he)*(.55+.85*n2)*1.55;
     c=mix(c,c*.45,step(0.,av)*exp(-la*la/(an*an*5.))*smoothstep(.02,.30,u)*pow(1.-u,.8)*n2*.7*ta*uCk); c+=((fue(ca)+vec3(1.,.93,.74)*exp(-hd*hd/(9.*z*z))*1.7+vec3(1.,.50,.17)*exp(-hd/(13.*z))*.62)*ta+vec3(1.,.38,.12)*exp(-hd/(64.*z))*.24)*uCk*uCt; }
+  // (más allá de la tela, con la cámara libre, no hay nada: si no, el canto se estiraba en rayas)
+  { vec2 b0=mix(vec2(-30.),vec2(-6.),uLi), b1=mix(vec2(-1.),vec2(120.,30.),uLi); vec2 b=smoothstep(b0,b1,q)*smoothstep(b0,b1,uM-q); c*=b.x*b.y; }
   c*=1.+uFl*uFlc*1.6; c+=uFlc*uFl*.10; c=max(vec3(0.),c);
   // el hombro de la película: lo que se pasa de luz se dobla sin perder el color (y solo lo muy fuerte se va a blanco)
   float m=max(c.r,max(c.g,c.b)); if(m>.62){ float f2=.62+.38*(1.-exp(-(m-.62)/.52)); c=mix(c*f2/m,vec3(f2),smoothstep(1.4,6.,m)*.42); } o=vec4(c,1.);
@@ -269,7 +271,7 @@ export function dibujarCuadro(id: string, t: number, dur: number, vida: Vida) {
     gl.uniform2f(u('uDir'), k.nube[0], k.nube[1]); gl.uniform1f(u('uAn'), k.anNube); gl.uniform1f(u('uVi'), k.viento); gl.uniform1f(u('uAg'), k.agua); gl.uniform1f(u('uAb'), k.brilloAgua); gl.uniform1f(u('uHa'), k.haz); gl.uniform3f(u('uHc'), k.hazDir[0], k.hazDir[1], 0);
     gl.uniform1i(u('uNw'), k.mueve.length); gl.uniform4fv(u('uWa'), lista(k.mueve, 8, 4)); gl.uniform4fv(u('uWb'), lista(k.mueve, 8, 4, 4)); gl.uniform2fv(u('uWp'), lista(k.mueve, 8, 2, 8));
     gl.uniform4f(u('uEr'), k.arco[0], k.arco[1], k.arco[2], k.titila); gl.uniform2f(u('uEt'), k.arco[3], k.arco[4]); gl.uniform3f(u('uEm'), ...k.muerto); gl.uniform1f(u('uE0'), k.arde); gl.uniform1f(u('uGl'), k.halo); gl.uniform1i(u('uNs'), k.fuentes.length); gl.uniform4fv(u('uS'), lista(k.fuentes, 16, 4));
-    gl.uniform3f(u('uAmb'), ...k.amb); gl.uniform1f(u('uAl'), k.relieve); gl.uniform1f(u('uNu'), k.neutro); gl.uniform1i(u('uNl'), k.luces.length); gl.uniform4fv(u('uL'), lista(k.luces, 6, 4)); gl.uniform4fv(u('uLc'), lista(k.luces, 6, 4, 4));
+    gl.uniform3f(u('uAmb'), ...k.amb); gl.uniform1f(u('uAl'), k.relieve); gl.uniform1f(u('uNu'), k.neutro); gl.uniform1f(u('uLi'), k.libre ? 1 : 0); gl.uniform1i(u('uNl'), k.luces.length); gl.uniform4fv(u('uL'), lista(k.luces, 6, 4)); gl.uniform4fv(u('uLc'), lista(k.luces, 6, 4, 4));
     gl.uniform4f(u('uNi'), k.niebla[0][0], k.niebla[0][1], k.niebla[0][2], k.niebla[1]); gl.uniform3f(u('uNd'), ...k.nieblaDe); gl.uniform2f(u('uDof'), k.foco, k.desenfoque); gl.uniform1f(u('uFi'), k.filo);
     gl.uniform1f(u('uDi'), k.deshace); gl.uniform4f(u('uDd'), ...k.deshaceDe); gl.uniform2f(u('uDw'), ...k.deshaceV); gl.uniform3f(u('uDc'), ...k.deshaceC); gl.uniform3f(u('uDh'), k.deshaceHondo, L.f ? 1 : 0, k.deshaceLuz);
     gl.uniform4f(u('uHu'), k.sube?.y ?? 0, k.sube?.dy ?? 0, k.sube && L.f ? 1 : 0, k.sube?.cae ?? 0); gl.uniform4f(u('uRj'), k.zanja?.x0 ?? 0, k.zanja?.x1 ?? 0, k.zanja?.an ?? 0, k.zanja?.k ?? 0); gl.uniform4f(u('uRk'), k.zanja?.y0 ?? 345, k.zanja?.y1 ?? 562, k.zanja?.luz ?? 0, k.sube?.hor ?? 345);

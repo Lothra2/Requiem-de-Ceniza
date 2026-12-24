@@ -2,6 +2,7 @@
 // clip y solo cambiaba un poco cómo llevaban el pecho. Acá cada una se para, camina y corre a su manera: de qué movimientos capturados sale su paso (mezclados con el pie puesto en
 // el mismo momento), cómo se mece la cadera y los hombros, cuánto se agacha en cada apoyo, dónde lleva los brazos. La velocidad de la clase no cambia: la zancada de este
 // paso con este cuerpo se mide al armarlo (`__pasoDe`) y de ahí sale cuántos pasos da, así que los pies no patinan. `__andarViejo` vuelve a lo de antes.
+import { PASO_CLASE } from '../datos/paso_clase';
 const G = globalThis as any;
 /**
  * Un paso: `c` los clips (con su peso) y lo que se mece. Van en grados; `x: [fijo, vaivén]` es fijo más lo que cambia dos veces por ciclo (en cada apoyo).
@@ -59,14 +60,34 @@ const ANDAR: Record<string, { quieto?: Parado; caminar?: Paso; correr?: Paso }> 
     correr: { c: [['Jog_Fwd_Loop', 0.85], ['Idle_Loop', 0.15]], ladeo: 10, cadY: 5, vaiven: 3, agacha: [5, 8], pecho: [5, 3], cabeza: [-7, -3], hombros: [4, 3], codos: 5, bal: -8 } },
 };
 
+/**
+ * El paso firme (24 dic 2026). Rick: "no quiero que los personajes patinen, que si corren sea proporcional a sus zancadas". Corriendo, el cuerpo avanzaba de 130 a 175 unidades por ciclo y el pie
+ * barría 38 a 52: iba en cámara lenta, volando sobre el piso. Ahora cada clase dice cuántos ciclos (dos zancadas) da por segundo a su velocidad normal, y de ahí sale su zancada: lo que avanza el
+ * cuerpo es lo que barre el pie apoyado. La cadencia es la de una persona de ese porte a esa velocidad (un trote de 9 km/h son 1,3 ciclos). `__pasoLargoB` vuelve a lo de antes.
+ */
+interface Firme { /** ciclos por segundo (un ciclo son dos pasos) */ f: number; /** qué parte del ciclo está apoyado cada pie */ b: number; /** cuánto levanta el pie en el aire respecto del clip */ alza?: number; /** cuánto abre los pies */ ancho?: number; /** cuánto rebota la cadera, de punta a punta (unidades del juego) */ bote: number; /** cuánto va agachada respecto de lo más alto que dejan las piernas (unidades del juego) */ agacho: number; /** los pies, más adelante (o más atrás) del cuerpo */ corre?: number; /** cuánto se levanta el talón al despegar (grados) */ empuje?: number }
+const FIRME: Record<string, Record<'caminar' | 'correr', Firme>> = {
+  berserker: { caminar: { f: 0.98, b: 0.57, ancho: 1.1, bote: 2.2, agacho: 0.6, empuje: 50 }, correr: { f: 1.3, b: 0.37, bote: 3.8, agacho: 0.9, corre: -0.5, empuje: 52, alza: 0.9 } },
+  templario: { caminar: { f: 1, b: 0.58, bote: 1.7, agacho: 0.3, empuje: 48 }, correr: { f: 1.34, b: 0.38, bote: 3.2, agacho: 0.4, corre: -0.5, empuje: 50 } },
+  arcanista: { caminar: { f: 1.04, b: 0.55, ancho: 0.9, bote: 1, agacho: 0.1, empuje: 50 }, correr: { f: 1.32, b: 0.36, alza: 1.1, ancho: 0.9, bote: 2, agacho: 0.3, corre: -0.5, empuje: 54 } },
+  cazadora: { caminar: { f: 1.06, b: 0.57, ancho: 0.95, bote: 1.4, agacho: 1.5, empuje: 48 }, correr: { f: 1.48, b: 0.34, ancho: 0.95, bote: 2.8, agacho: 1.7, corre: -1, empuje: 56, alza: 0.95 } },
+  nigromante: { caminar: { f: 1, b: 0.59, bote: 2, agacho: 0.8, empuje: 42 }, correr: { f: 1.36, b: 0.39, alza: 1.1, bote: 3, agacho: 1, corre: -0.5, empuje: 46 } },
+  monje: { caminar: { f: 1.08, b: 0.56, ancho: 0.9, bote: 1.3, agacho: 0.3, empuje: 50 }, correr: { f: 1.5, b: 0.33, ancho: 0.9, bote: 2.8, agacho: 0.5, corre: -0.8, empuje: 56, alza: 0.95 } },
+  druida: { caminar: { f: 1.02, b: 0.55, ancho: 1.12, bote: 2.2, agacho: 0.5, empuje: 48 }, correr: { f: 1.26, b: 0.38, ancho: 1.1, bote: 3.8, agacho: 1.2, corre: -0.8, empuje: 52, alza: 0.95 } },
+  alquimista: { caminar: { f: 1.12, b: 0.58, bote: 2, agacho: 0.5, empuje: 46 }, correr: { f: 1.56, b: 0.36, bote: 3.2, agacho: 0.6, corre: -0.3, empuje: 50, alza: 0.95 } },
+};
+/** A qué velocidad va la clase sin nada que la apure ni la frene (unidades del juego por segundo; lo mismo que `actualizarHeroe`). */
+export const velClase = (clase: string, acc: string) => (acc === 'correr' ? 5.4 : 3.4) * 16 * (PASO_CLASE[clase] ?? 1);
+
 const N = 24, NQ = 16;
 /** En qué momento del clip va más adelante el pie derecho (fracción del ciclo), del primer armónico de lo que se separan los pies. */
 function faseDe(w: any, clip: string): number { const k = '|' + clip, c = (FASE[k] ??= (() => { try { const L = w.__fasePie(clip) as number[]; let a = 0, b = 0; L.forEach((z, i) => { a += z * Math.cos((i / L.length) * 2 * Math.PI); b += z * Math.sin((i / L.length) * 2 * Math.PI); }); return Math.hypot(a, b) < 0.15 ? -1 : (Math.atan2(b, a) / (2 * Math.PI) + 1) % 1; } catch { return -1; } })()); return c; }
 const FASE: Record<string, number> = {};
 const dur: Record<string, number> = {};
 /** Las recetas de la clase con su propio andar. Devuelve también lo medido, para que los pies y las huellas caigan donde pisan. */
-export function conAndares(R: Record<string, any>, clase: string, w: any): { R: Record<string, any>; pasos: Record<string, { z: number; pies: any }> } {
-  const A = ANDAR[clase], pasos: Record<string, { z: number; pies: any }> = {}; if (!A || G.__andarViejo || typeof w?.__pasoDe !== 'function') return { R, pasos };
+export function conAndares(R: Record<string, any>, clase: string, w: any): { R: Record<string, any>; pasos: Record<string, { z: number; pies: any }>; variante: (acc: string, r: number) => string } {
+  const A = ANDAR[clase], pasos: Record<string, { z: number; pies: any }> = {}; if (!A || G.__andarViejo || typeof w?.__pasoDe !== 'function') return { R, pasos, variante: (a) => a };
+  const limpio: Record<string, any> = {}; // (cada paso antes de ponerle las cuentas, para rehacerlo a otra velocidad)
   if (!Object.keys(dur).length) Object.assign(dur, w.__clips()); const o: Record<string, any> = Object.create(null), D = Object.getOwnPropertyDescriptors(R); Object.defineProperties(o, D); const hay = (c: [string, number][]) => c.every(([k]) => dur[k] > 0);
   for (const acc of ['caminar', 'correr'] as const) { const P = A[acc], b = R[acc]; if (!P || !b || !hay(P.c)) continue;
     const f0 = P.c.map(([k]) => faseDe(w, k)), cu: any[] = [], est: any[] = [], dos = (v: [number, number] | undefined, k: number) => (v ? v[0] + v[1] * k : 0);
@@ -78,10 +99,22 @@ export function conAndares(R: Record<string, any>, clase: string, w: any): { R: 
       if (P.r || P.l) { const m = P.mueve ?? 0, br = (v: number[] | undefined, sg: number, s: number) => (v ? [sg * v[0], v[1], v[2] + s * m * C(u), v[3], sg * v[4], v[5], v[6]] : undefined); e.ik = { r: br(P.r, -1, -1), l: br(P.l, 1, 1) }; }
       est.push(e); }
     const rc: any = { ...b, cuadros: cu, n: N, medios: 0, est, agarre: b.agarre ? new Array(N).fill(b.agarre[0]) : undefined, sangre: null, andar: clase };
-    try { const m = w.__pasoDe(rc); if (m && m.z > 4) { Object.defineProperty(o, acc, { value: rc, enumerable: true, configurable: true, writable: true }); pasos[acc] = m; } } catch { /* queda el de siempre */ } }
+    limpio[acc] = { ...rc, est: est.map((e) => ({ ...e })) }; const F = FIRME[clase]?.[acc]; if (F && !G.__pasoLargoB && typeof w.__pasoFirme === 'function') firme(w, rc, F, velClase(clase, acc));
+    try { const m = w.__pasoDe(rc); if (m && rc.firme) m.z = rc.firme.z; if (m && m.z > 4) { Object.defineProperty(o, acc, { value: rc, enumerable: true, configurable: true, writable: true }); pasos[acc] = m; } } catch { /* queda el de siempre */ } }
   { const P = A.quieto, b = R.quieto; if (P && b && hay(P.c)) { const cu: any[] = [], est: any[] = [];
     for (let i = 0; i < NQ; i++) { const u = i / NQ, e: any = { u, porte: P.p(u) }; cu.push([P.c.map(([k, p]) => [k, ((2 * u) % 1) * dur[k], p]), 0]); const r = P.r?.(u), l = P.l?.(u); if (r || l) e.ik = { r: r ? [-r[0], r[1], r[2], r[3], -r[4], r[5], r[6]] : undefined, l: l || undefined }; est.push(e); }
     Object.defineProperty(o, 'quieto', { value: { ...b, cuadros: cu, n: NQ, medios: 0, est, agarre: b.agarre ? new Array(NQ).fill(b.agarre[0]) : undefined, sangre: null, andar: clase }, enumerable: true, configurable: true, writable: true }); } }
-  return { R: o, pasos };
+  const variante = (acc: string, r: number): string => {
+    const q = escalon(r), F = FIRME[clase]?.[acc as 'correr'], b = limpio[acc]; if (q === 1 || !F || !b || !o[acc]?.firme) return acc; const k = acc + '@' + q; if (o[k]) return k;
+    // (más rápido: la zancada crece más que la cadencia, el pie pasa menos tiempo en el piso y el cuerpo vuela un poco más; frenado, pasitos y casi sin vuelo)
+    const c = acc === 'correr', P: Firme = { ...F, f: F.f * q ** (c ? 0.35 : 0.5), b: Math.max(0.22, Math.min(0.62, F.b * q ** (c ? -0.55 : -0.12))), alza: (F.alza ?? 1) * q ** 0.4, bote: F.bote * q ** 0.2, empuje: Math.min(62, (F.empuje ?? 45) * q ** 0.3) };
+    const rc = { ...b, est: b.est.map((e: any) => ({ ...e })) }; firme(w, rc, P, velClase(clase, acc) * q); if (!rc.firme) return acc;
+    try { const m = w.__pasoDe(rc); if (!m) return acc; m.z = rc.firme.z; Object.defineProperty(o, k, { value: rc, enumerable: true, configurable: true, writable: true }); pasos[k] = m; return k; } catch { return acc; }
+  };
+  return { R: o, pasos, variante };
 }
+/** Las velocidades a las que se rehace el paso (la de la clase es 1): entre una y otra solo cambia la cadencia. */
+const escalon = (r: number) => { let m = 1, d = 9; for (const q of [0.55, 0.7, 0.85, 1, 1.2, 1.45, 1.75]) { const e = Math.abs(Math.log(r / q)); if (e < d) { d = e; m = q; } } return m; };
+/** Le pone las cuentas a un paso: la zancada de esa velocidad, con el pie clavado. */
+function firme(w: any, rc: any, F: Firme, v: number) { try { const z = v / F.f, r = w.__pasoFirme(rc, { ...F, z, beta: F.b }); if (r) rc.firme = { ...r, z, v }; } catch (e) { G.__firmeFallo = String((e as any)?.stack ?? e).slice(0, 400); } }
 G.__andaresB = { ANDAR, conAndares };

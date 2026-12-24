@@ -67,8 +67,8 @@ export const limpiarBucles = () => soltarBucles(new Set([...fondos.values()].map
 
 // ------------------------------------------------------------------ una toma
 /** Toca una grabación en `d`. Devuelve lo que dura. `corrida` (0 a 1) cuánto se corren el tono y el volumen de una vez a otra. */
-export function tocarToma(m: Toma, d: AudioNode, t: number, tono: number, k: number, corrida = 1, ac = g!.ac): number {
-  const s = ac.createBufferSource(); s.buffer = m.b; const r = tono * (1 + (Math.random() - 0.5) * 0.07 * corrida); s.playbackRate.value = r; const v = ac.createGain(); v.gain.value = k * (1 + (Math.random() - 0.5) * 0.24 * corrida); s.connect(v); v.connect(d); s.start(t, m.ini); return Math.max(0.05, (m.b.duration - m.ini) / r);
+export function tocarToma(m: Toma, d: AudioNode, t: number, tono: number, k: number, corrida = 1, ac = g!.ac, desde = 0): number {
+  const s = ac.createBufferSource(); s.buffer = m.b; const r = tono * (1 + (Math.random() - 0.5) * 0.07 * corrida); s.playbackRate.value = r; const v = ac.createGain(); v.gain.value = k * (1 + (Math.random() - 0.5) * 0.24 * corrida); s.connect(v); v.connect(d); s.start(t, m.ini + desde); return Math.max(0.05, (m.b.duration - m.ini - desde) / r);
 }
 
 // ------------------------------------------------------------------ agacharse

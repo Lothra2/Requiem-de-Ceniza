@@ -17,7 +17,7 @@ export function tomaCuadro(id: string, cuadro: string | ((d: DatosHeroe) => stri
 }
 /** El guion con sus cuadros pedidos en orden (la tarjeta se abre al preparar la película y se suelta al terminar). */
 export function peli(id: string, acto: number, tomas: Toma[], mas: Partial<Guion> & { /** Dibujos sueltos que usa además de las pinturas. */ sueltas?: string[] } = {}): Guion {
-  return { id, acto, tomas, prepara: (d) => { const ids = tomas.map((t) => (t as any).cuadro).filter(Boolean).map((c: any) => (typeof c === 'function' ? c(d) : c)) as string[]; pedirCuadros(ids, mas.sueltas); pedirQuietos(ids); }, espera: () => cuadrosListos(2), alTerminar: soltarCuadros, ...mas };
+  return { id, acto, tomas, prepara: (d) => { const ids = tomas.flatMap((t) => (t as any).cuadros ?? [(t as any).cuadro]).filter(Boolean).map((c: any) => (typeof c === 'function' ? c(d) : c)) as string[]; /* (`cuadros`: una toma que corta entre varios) */ pedirCuadros(ids, mas.sueltas); pedirQuietos(ids); }, espera: () => cuadrosListos(2), alTerminar: soltarCuadros, ...mas };
 }
 
 // ------------------------------------------------------------------ el héroe y su Marca

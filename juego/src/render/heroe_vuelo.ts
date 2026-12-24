@@ -11,7 +11,7 @@
 // `__vueloSeco` deja el vuelo sin fundidos, inclinación ni mirada (para comparar).
 import type { Juego, Ent } from '../juego/mundo';
 import type { Cuadro } from '../motor/assets';
-import { vueloDe, recetaV, recetasV, armaVuelo, cuadroV, adelantarV, revisarVuelo, telaVuelo, medidasVuelo, type PoseV, type PedidoV } from '../motor/vuelo_b';
+import { vueloDe, recetaV, recetasV, armaVuelo, cuadroV, adelantarV, revisarVuelo, telaVuelo, medidasVuelo, pasoV, type PoseV, type PedidoV } from '../motor/vuelo_b';
 import { eligeGolpe, sigueGolpe, enganchado, anotarTipos } from '../motor/golpes_b';
 import { HABILIDADES } from '../datos/clases';
 import { curvaReaccion, type Sacud } from './dinamica';
@@ -37,6 +37,8 @@ const t0Eng = (t: number) => { if (t - S.tEng < 0.12 && t >= S.tEng) return fals
 export const vistoVuelo = { g: 45, acc: '', f: 0, w: 0, banca: 0, inclina: 0, pecho: 0, mira: 0, n: 0 };
 G.__vistoVuelo = vistoVuelo;
 
+/** El paso con que anda (24 dic 2026): el de su clase, o el de la velocidad que lleva de verdad (botas ligeras, frío, frenado). Lo leen también los pies clavados y las huellas. */
+export const pasoHeroe = (j: Juego, acc: string): string => (acc === 'correr' || acc === 'caminar' ? pasoV(acc, (j.heroe as any).rVel ?? 1) : acc);
 const dif = (a: number, b: number) => ((a - b + 540) % 360) - 180;
 const suave = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
 /** Cuánto dura pasar de una acción a otra (s). El golpe entra rápido: el fundido nunca lo atrasa. */
@@ -133,7 +135,8 @@ export function cuadroVuelo(j: Juego, e: Ent, acc: string, i: number): Cuadro | 
   if (golpea && (acc !== S.acc || vuelve || !S.golpe)) S.golpe = eligeGolpe(acc, (j.heroe as any).habActual, armaVuelo(), !!(e as any).combo3, j.t, recetasV() ?? {}), S.suelto = S.golpe; else if (golpea) sigueGolpe(j.t); else S.golpe = '';
   // (24 dic, la cadena de verdad: pasado el golpe, si ya se sabe que viene otro, el envión va derecho a donde arranca ese; si no, se recoge)
   if (golpea) { const en = enganchado(), u = e.dur > 0 ? e.t / e.dur : 0, g = e.dur > 0 ? (e.golpeEn || e.dur * 0.5) / e.dur : 0.5; if (en && u > g) { const q = (j.heroe as any).sigueGolpe ? en : S.suelto; if (q !== S.golpe && t0Eng(j.t)) { if (S.p) S.tr = { de: S.p, t0: j.t, dur: 0.09 }; S.golpe = q; } } }
-  const p: PoseV = { acc: golpea ? S.golpe : acc, f: fDe(acc, i, golpea ? S.golpe : acc) }, seco = !!G.__vueloSeco, t = j.t;
+  const accP = golpea ? S.golpe : pasoHeroe(j, acc), p: PoseV = { acc: accP, f: fDe(acc, i, golpea ? S.golpe : acc) }, seco = !!G.__vueloSeco, t = j.t;
+  if (acc === S.acc && !golpea && S.p && S.p.acc !== accP && !seco) S.tr = { de: S.p, t0: t, dur: 0.2 }; // (cambió la velocidad: la zancada se alarga o se acorta de a poco, en el mismo momento del paso)
   if ((acc !== S.acc || vuelve) && S.p && !seco) { const dur = durTrans(S.acc, acc); const de = S.tr && t - S.tr.t0 < S.tr.dur ? { ...S.p, de: { p: S.tr.de, w: 1 - suave((t - S.tr.t0) / S.tr.dur) } } : S.p; S.tr = { de: hondura(de) > 2 ? S.p : de, t0: t, dur }; }
   S.acc = acc; S.i = i;
   let w = 0; if (S.tr) { const u = (t - S.tr.t0) / S.tr.dur; if (u >= 1 || u < 0) S.tr = null; else w = 1 - suave(u); }

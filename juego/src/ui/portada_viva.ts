@@ -11,7 +11,7 @@ import { ctx, E, W, H } from '../nucleo/lienzo';
 import { acc } from '../nucleo/accesible';
 import { Sonido } from '../audio/sonido';
 import { GOLPE_T } from './titulo_fuego';
-import { abrirNombre, nombreListo, nombreNuevo, prepararNombre, cajaNombre, pintarNombre, chispasNombre, type Nombre } from './nombre_vivo';
+import { abrirNombre, nombreListo, nombreNuevo, prepararNombre, cajaNombre, pintarNombre, chispasNombre, soplarNombre, avivarNombre, type Nombre } from './nombre_vivo';
 import { IDI } from './comun';
 import { hayPintura, abrirPintura, cerrarPintura, programa, progListo, textura, ruido, tela, pasar, abrirSueltos, suelto, cuadro, soltarTodo, GLSL, GLSL_PAL, type Pintura, type Prog, type Tela, type Sueltos, type Rect } from './pintura_gl';
 
@@ -237,6 +237,7 @@ function enCamino(u: number): [number, number, number] { const L = CAMINO.slice(
 function callar() { if (!suena) return; suena = false; Sonido.fondoFuera(1.2); }
 let tFon = 0, suena = false, tCalla = 0;
 let camX = 0, camY = 0, tPrev = -1, tSon = -1, sMas = 0, lento = 0, cuadros = 0, tReal = 0;
+let conRayo = false;
 /** Dibuja la escena en el lienzo del juego. Devuelve dónde quedó la puerta (puntos del aparato) y la catedral (puntos lógicos), como la ilustrada. */
 export function dibujarViva(t: number, kf: number, sacude: { dx: number; dy: number }): { puerta: [number, number]; catedral: number[] } | null {
   if (!P || !esc || P.perdido || !vivaLista()) return null; tUso = performance.now();
@@ -294,6 +295,7 @@ export function dibujarViva(t: number, kf: number, sacude: { dx: number; dy: num
     const L = Wl * (tactil ? 0.245 : 0.235), Rr = Math.min(iz - Wl * 0.004, Wl * 0.74), c = vertical ? cajaNombre(idiN(), Wl / 2, Hl * 0.052, Wl * 0.92, Hl * 0.24) : cajaNombre(idiN(), (L + Rr) / 2, Hl * 0.030, Math.min(Rr - L, Wl * 0.50), Hl * 0.43);
     if (c) {
       const ap = sua(CAE_T - 0.95, CAE_T - 0.35, t), rv = ray && t < CAE_T ? Math.min(1, ray.f * 1.1) * 0.9 : 0, rx = ray ? (ray.r.x - 1300) / 900 : 0; const sa: [number, number, number, number] = [c[0] + sx * 0.6, c[1] + sy * 0.6, c[2], c[3]];
+      soplarNombre((E.x / Math.max(1, W)) * DW / s, (E.y / Math.max(1, H)) * DH / s, sa, t); if (ray && ray.f > 0.55) { if (!conRayo) avivarNombre(0.35); conRayo = true; } else if (!ray) conRayo = false;
       pintarNombre(P, nb, Wl, Hl, sa, { t, gol, sale: Math.max(ap, rv), ray: [Math.max(-1.2, Math.min(1.2, rx)), 0.55, rz * 1.5] });
       chispasNombre(S!, nb, sa, gol, t, { brasa: suel.get('brasa')!, luz: suel.get('luz')!, ceniza: [suel.get('ceniza0')!, suel.get('ceniza1')!, suel.get('ceniza2')!] }); soltarTodo(P, S!, { f: null as any, t: null as any, w: Wl, h: Hl });
       const k9 = Math.abs(ctx.getTransform().a) || 1; nombrePuesto = [(Math.floor((DW - Wl * s) / 2) + c[0] * s) / k9, (Math.floor((DH - Hl * s) / 2) + c[1] * s) / k9, c[2] * s / k9, c[3] * s / k9];

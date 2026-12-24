@@ -27,13 +27,16 @@ import { accionPreferida } from './motor/pintor_orden';
 import { vigiliaOcupada } from './motor/vigilia';
 import { precalentarVigilia } from './ui/vigilia';
 import { Sonido } from './audio/sonido';
+import { adelantar } from './audio/banco';
+import { textoGotico } from './ui/texto_gotico';
 import { entorno, entornoFuera } from './audio/entorno';
-import { T, TT, texto, ancho, IDI, fijarIdioma, tooltip, TITULO, pasoPrecalentar } from './ui/comun';
+import { T, TT, texto, ancho, IDI, fijarIdioma, tooltip, pasoPrecalentar } from './ui/comun';
 import { dibujarFinal, dibujarEntreacto, dibujarRevelacion, dibujarCiclo } from './ui/menus';
 import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine, soltarCine } from './ui/cine';
-import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, tomaQuePasa, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion } from './ui/director';
+import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, tomaQuePasa, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion, duracionPelicula } from './ui/director';
 import { CINE_ACTO1 } from './ui/cine_acto1';
 import { PELI_ACTO1 } from './ui/peli_acto1';
+import { PELI_INTRO, PELI_INTRO_CORTA, PELI_LLEGADA } from './ui/peli_intro';
 import { PELI_ACTO5 } from './ui/peli_acto5';
 import { PELI_ACTO6 } from './ui/peli_acto6';
 import { PELI_ACTO7 } from './ui/peli_acto7';
@@ -71,7 +74,7 @@ import { vinetaSangre, dibujarPresentacion, dibujarCaida, DUR_PRESENTA } from '.
 import { dibujarPresentaActo, cortarPresentaActo, ritmoMundoActo, presentacionVieja, retratoJefe, DUR_PRES_ACTO } from './ui/presenta_jefe';
 import { dintelPausa, jefeEnPantalla } from './ui/forja_jefe';
 import { prepararPortada, esperarPortada, reiniciarPortada, durForjaTitulo, tituloFijo } from './ui/portada';
-import { cuidarViva } from './ui/portada_viva';
+import { cuidarViva, vivaLista } from './ui/portada_viva';
 import { miedoPaso } from './juego/miedo';
 import { dibujarMiedo } from './render/miedo';
 /** Presentación del jefe en curso (cámara lenta y nombre grande). */
@@ -93,7 +96,14 @@ import { umbralQuieto } from './juego/primeros10';
 import { GUION_INTRO, GUION_LLEGADA, GUION_INTRO_CORTA, GUION_LLEGADA_CORTA, introCorta, llegadaCorta, heroeIntro, introPeli, prepararLlegada, prepararIntro } from './ui/cine_intro';
 /** (los primeros 10 minutos) La intro de la primera vez va corta; la de "Ver la intro" del menú, entera. */
 let introEntera = false;
-const guionIntro = () => (introEntera || !introCorta() ? GUION_INTRO : GUION_INTRO_CORTA);
+/** (24 dic 2026) La intro con los cuadros vivos (ui/peli_intro.ts): con tarjeta. `__introMotor` vuelve a la del motor con sus láminas. */
+const introNueva = () => conPelisNuevas() && !(window as any).__introMotor;
+const guionIntro = () => { const larga = introEntera || !introCorta(); return introNueva() ? (larga ? PELI_INTRO : PELI_INTRO_CORTA) : larga ? GUION_INTRO : GUION_INTRO_CORTA; };
+const prepararIntroDe = (d: DatosHeroe) => { if (!introNueva()) prepararIntro(d); else void adelantar('intro'); };
+const guionLlegada = () => (!llegadaCorta() ? GUION_LLEGADA : introNueva() ? PELI_LLEGADA : GUION_LLEGADA_CORTA);
+(window as any).__guionIntro = () => guionIntro(); (window as any).__guionLlegada = () => guionLlegada();
+/** Después de la intro nueva la portada no vuelve a contar la caída: arranca un pelo antes del martillazo que forja el nombre. */
+const trasIntro = () => { const salta = introNueva() ? 2.25 : 0; reiniciarPortada(salta); musicaMenuEn = tiempo + durForjaTitulo() - salta; };
 /** Las películas de cierre hechas en el motor (ui/director.ts), por acto. Las demás siguen con ui/cine.ts. */
 const PELIS_VIEJAS: Record<number, Guion> = { 1: CINE_ACTO1, 2: CINE_ACTO2, 3: CINE_ACTO3, 4: CINE_ACTO4, 5: CINE_ACTO5, 6: CINE_ACTO6, 7: CINE_ACTO7 };
 // (24 dic 2026: las rehechas con los cuadros vivos, ui/peli_acto<N>.ts. Se decide al pedirlas: sin tarjeta o con `__pelisViejas`, las de antes)
@@ -104,7 +114,7 @@ const PELICULAS = new Proxy(PELIS_VIEJAS, { get: (v, a) => (conPelisNuevas() && 
 let heroePeli: DatosHeroe | null = null;
 /** La película del final (7b, ui/cine_acto7.ts): se arma al entregar la Corona, con la Vigdis y los ecos del héroe. */
 let guionFin: Guion | null = null;
-const peliDe = (clave: string) => { if (clave === 'fin') return guionFin; if (clave === 'intro') return guionIntro(); if (clave === 'llegada') return llegadaCorta() ? GUION_LLEGADA_CORTA : GUION_LLEGADA; const m = /^peli_(\d)$/.exec(clave); return m ? PELICULAS[+m[1]] ?? null : null; };
+const peliDe = (clave: string) => { if (clave === 'fin') return guionFin; if (clave === 'intro') return guionIntro(); if (clave === 'llegada') return guionLlegada(); const m = /^peli_(\d)$/.exec(clave); return m ? PELICULAS[+m[1]] ?? null : null; };
 /** Lo que sigue al final (el de la película o la pantalla de texto): el ciclo la primera vez, o de vuelta al juego. */
 (window as any).__peliFin = () => { if (!j) return false; const d = j.heroe.d, g = guionFinal(finalCompleto(d), d, decisionDe(d, 'vigdis'), ecosFinal(d)); if (!g) return false; guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; return true; };
 (window as any).__guionFin = () => guionFin;
@@ -384,7 +394,7 @@ function empezarLlegada(jj: Juego) {
   prepararLlegada({ x: jj.heroe.x, y: jj.heroe.y, dir: jj.heroe.dir, thor: th ? [th.x, th.y] : null, thorDir: th?.dir, npcs: jj.npcs });
   // (Thor ya llegó caminando en la película: el círculo con que aparece al entrar a la zona saltaba al cortar)
   jj.efectos = jj.efectos.filter((f: any) => (f.id ?? f.tipo) !== 'circulo_invocacion');
-  heroePeli = jj.heroe.d; prepararPelicula(llegadaCorta() ? GUION_LLEGADA_CORTA : GUION_LLEGADA, jj.heroe.d);
+  heroePeli = jj.heroe.d; prepararPelicula(guionLlegada(), jj.heroe.d);
   cine = { clave: 'llegada', acto: 1, t: 0, despues: () => { if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } };
   estado = 'cine'; tEstado = 0; ui.izq = ui.der = null; E.clicIzq = false; Sonido.musica(null as any);
 }
@@ -897,14 +907,14 @@ function procesarEventos(jj: Juego) {
 }
 
 // ------------------------------------------------------------------ bucle
-let ultimo = performance.now();
+let ultimo = performance.now(), dtReal = 0; // (`dtReal`: lo que tardó de verdad el cuadro, sin el tope de la lógica)
 let introT = 0, musicaMenuEn = 0, introEspera = false;
 /** El cartel de antes de la intro cuando el audio todavía no se puede encender. */
 function cartelComenzar(t: number) {
   ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  tituloFijo(W / 2, H * 0.42, Math.min(W * 0.55, (H * 0.5) / 0.6), Math.min(0.55, t / 1.5));
-  ctx.globalAlpha = Math.min(1, t / 1.2) * (0.55 + 0.35 * Math.sin(t * 2.6));
-  texto(E.tactil ? T('Toca para comenzar', 'Tap to begin') : T('Haz clic para comenzar', 'Click to begin'), W / 2, H * 0.78, { alin: 'center', tam: Math.max(16, Math.round(H / 28)), color: '#d8c49a', fuente: TITULO });
+  tituloFijo(W / 2, H * 0.40, Math.min(W * 0.55, (H * 0.5) / 0.6), Math.min(1, t / 1.2)); // (entero: a media luz la llama se volvía mostaza)
+  ctx.globalAlpha = Math.min(1, Math.max(0, t - 0.6) / 0.9) * (0.62 + 0.38 * Math.sin(t * 2.6));
+  textoGotico(E.tactil ? T('Toca para comenzar', 'Tap to begin') : T('Haz clic para comenzar', 'Click to begin'), W / 2, H * 0.80, Math.max(15, Math.round(H / 31)), { alin: 'center', tono: 'hueso' });
   ctx.restore();
 }
 (window as any).__introA = (s: number) => { introT = s; };
@@ -914,8 +924,8 @@ function cartelComenzar(t: number) {
 // (pruebas: la intro y la llegada hechas película, ui/cine_intro.ts)
 /** El héroe de la intro: con héroes guardados, el último con que se jugó (como Continuar); sin partida, el de muestra. */
 function heroeDeIntro(): DatosHeroe { let ultId = ''; try { ultId = localStorage.getItem('marca.ultimo') ?? ''; } catch { /* nada */ } const vivos = heroes.filter((q) => !q.apagado); return vivos.find((q) => String(q.id) === ultId) ?? [...vivos].sort((a, b) => (b.jugado ?? 0) - (a.jugado ?? 0))[0] ?? heroeIntro(); }
-(window as any).__peliIntro = () => { introEntera = !(window as any).__peliIntroCorta; heroePeli = heroeIntro(); prepararPelicula(guionIntro(), heroePeli); prepararIntro(heroePeli); cine = { clave: 'intro', acto: 0, t: 0, despues: () => { introEntera = false; reiniciarPortada(); } }; estado = 'cine'; ui.izq = ui.der = null; Sonido.musica(null as any); };
-(window as any).__peliLlegada = () => { if (j) empezarLlegada(j); };
+(window as any).__peliIntro = () => { introEntera = !(window as any).__peliIntroCorta; heroePeli = heroeIntro(); prepararPelicula(guionIntro(), heroePeli); prepararIntroDe(heroePeli); cine = { clave: 'intro', acto: 0, t: 0, despues: () => { introEntera = false; trasIntro(); } }; estado = 'cine'; ui.izq = ui.der = null; Sonido.musica(null as any); };
+(window as any).__peliLlegada = () => { if (j) empezarLlegada(j); else { heroePeli = heroeMuestra(); prepararPelicula(guionLlegada(), heroePeli); cine = { clave: 'llegada', acto: 1, t: 0, despues: () => { estado = 'menu'; } }; estado = 'cine'; Sonido.musica(null as any); } }; // (sin partida, con el héroe de muestra: para las fotos)
 (window as any).__peli = (acto = 1) => { const antes = estado; empezarCine(acto, () => { estado = antes; }); };
 (window as any).__cine = (clave: string, acto = 1, marcas: string[] = []) => { marcasCine(marcas); const antes = estado; cine = { clave, acto, t: 0, despues: () => { estado = antes; } }; precargarCine(clave, acto); estado = 'cine'; };
 (window as any).__cineT = (s: number) => { if (cine) cine.t = s; };
@@ -959,7 +969,7 @@ function cuadroSeguro(ahora: number) {
   cuidarMemoria(ahora); if (estado === 'juego' || estado === 'zona' || estado === 'cine') cuidarViva();
   // (nunca hacia atrás: si el reloj del sistema retrocede, un paso negativo dejaba el tiempo del juego en negativo)
   // (`__camaraLenta`: las pruebas de cerca de los poderes corren el juego a una fracción del tiempo, con el pintor vivo)
-  const dt = Math.max(0, Math.min((window as any).__pasoCorto ? 0.05 : 0.066, (ahora - ultimo) / 1000)) * ((window as any).__camaraLenta ?? 1); ultimo = ahora;
+  const dt = Math.max(0, Math.min((window as any).__pasoCorto ? 0.05 : 0.066, (ahora - ultimo) / 1000)) * ((window as any).__camaraLenta ?? 1); dtReal = Math.max(0, Math.min(0.6, (ahora - ultimo) / 1000)); ultimo = ahora;
   tiempo += dt; tEstado += dt;
   // si sales del menú antes de que el título termine de forjarse, entra ya la música del menú
   if (musicaMenuEn && estado !== 'menu') { musicaMenuEn = 0; if (estado !== 'intro' && estado !== 'juego') Sonido.musica('menu'); }
@@ -1033,7 +1043,9 @@ function paso(dt: number) {
       // (la película no corre mientras baja lo que pinta: la toma espera en negro)
       // (la revelación del acto 5: la película se queda quieta en la elección hasta que se elige; saltar lleva a la elección)
       const pausa = peli ? pausaEn(peli, heroePeli ?? heroeMuestra()) : null;
-      if (!peli || peliculaLista()) cine.t = pausa !== null && cine.t <= pausa + 0.01 ? Math.min(pausa, cine.t + dt) : cine.t + dt;
+      if (!peli || peliculaLista()) { const paso = cine.clave === 'intro' && introNueva() ? dtReal : dt; /* (la intro va con su música: si un cuadro se traba, la imagen no se atrasa) */ cine.t = pausa !== null && cine.t <= pausa + 0.01 ? Math.min(pausa, cine.t + paso) : cine.t + paso; }
+      // (la portada se arma mientras corre lo último de la intro: el corte a ella es seco)
+      if (cine.clave === 'intro' && peli && introNueva() && cine.t > duracionPelicula(peli) - 9) vivaLista();
       const fin = peli ? dibujarPelicula(peli, heroePeli ?? heroeMuestra(), cine.t) : dibujarCine(cine.clave, cine.acto, cine.t);
       const r = peli ? eleccionPeli() : null;
       if (r && pausa !== null) {
@@ -1045,7 +1057,7 @@ function paso(dt: number) {
       else if (pausa !== null && cine.t >= pausa - 0.05) { /* en la elección: los clics son de los botones */ if (!E.tactil) dibujarCursor('senalar'); }
       // (las láminas del prólogo de la intro: un clic o una tecla pasan a la siguiente; Esc salta la película entera)
       else if (!fin && tomaQuePasa() && (cine.t > 0.6 || tEstado > 0.6) && (E.clicIzq || pulso(' ') || pulso('Enter'))) {
-        E.clicIzq = false; const q = tomaQuePasa()!, hasta = q.t0 + q.dur; cine.t = cine.t < hasta - q.sale - 0.05 ? hasta - q.sale : hasta + 0.001;
+        E.clicIzq = false; Sonido.cineCortar(0.3); const q = tomaQuePasa()!, hasta = q.t0 + q.dur; cine.t = cine.t < hasta - q.sale - 0.05 ? hasta - q.sale : hasta + 0.001;
       }
       else if (fin || ((cine.t > 0.6 || (tEstado > 0.6 && !(window as any).__saltarViejo && !(window as any).__primeros10Viejo)) && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {
         E.clicIzq = false; const c = cine; cine = null; estado = j ? 'juego' : 'menu'; tEstado = 0;
@@ -1076,8 +1088,8 @@ function paso(dt: number) {
       }
       // la intro hecha película en el motor (ui/cine_intro.ts); al terminar o saltarla, el título forjado como siempre
       if (introPeli()) {
-        heroePeli = heroeDeIntro(); prepararPelicula(guionIntro(), heroePeli); prepararIntro(heroePeli);
-        cine = { clave: 'intro', acto: 0, t: 0, despues: () => { introEntera = false; reiniciarPortada(); musicaMenuEn = tiempo + durForjaTitulo(); try { localStorage.setItem('marca.intro', '1'); } catch { /* */ } } };
+        heroePeli = heroeDeIntro(); prepararPelicula(guionIntro(), heroePeli); prepararIntroDe(heroePeli);
+        cine = { clave: 'intro', acto: 0, t: 0, despues: () => { introEntera = false; trasIntro(); try { localStorage.setItem('marca.intro', '1'); } catch { /* */ } } };
         estado = 'cine'; tEstado = 0; E.clicIzq = false; Sonido.musica(null as any); break;
       }
       introT += dt;
@@ -1104,7 +1116,7 @@ function paso(dt: number) {
       if (r === 'jugar') arrancarPasoMenu();
       else dibujarCursor('senalar');
       if (r === 'jugar') { estado = heroes.length ? 'seleccion' : 'crear'; selClase = null; tEstado = 0; }
-      if (r === 'intro') { estado = 'intro'; introT = 0; tEstado = 0; introEntera = true; if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(GUION_INTRO, hi); prepararIntro(hi); } else { precargarCine('intro', 0); Sonido.musica('intro'); } }
+      if (r === 'intro') { estado = 'intro'; introT = 0; tEstado = 0; introEntera = true; if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntroDe(hi); } else { precargarCine('intro', 0); Sonido.musica('intro'); } }
       if (r === 'opciones') { opcionesDesde = 'menu'; estado = 'opciones'; reiniciarOpciones(); }
       if (r === 'instalar') abrirInstalar(IDI === 1);
       if (r === 'idioma') { opciones.idioma = IDI ? 0 : 1; fijarIdioma(opciones.idioma); guardarOpciones(); }
@@ -1331,7 +1343,7 @@ async function arrancar() {
   } catch (e) { console.error(e); cargaMsg = 'Error: ' + e; return; }
   prepararHud();
   let vista = false; try { vista = localStorage.getItem('marca.intro') === '1'; } catch { /* */ }
-  estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntro(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
+  estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntroDe(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
   aplicarMusicaEstado();
   (window as any).__juego = () => j;
   (window as any).__estado = () => estado;

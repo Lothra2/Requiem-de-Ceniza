@@ -31,6 +31,7 @@ import { R, rng } from '../nucleo/azar';
 import { Sonido } from '../audio/sonido';
 import { vozOpciones } from '../audio/voz';
 import { dibujarPortada, tituloFijo, dibujarCarta, prepararCarta } from './portada';
+import { avivarNombre } from './nombre_vivo';
 import { cargaForja } from './barra_forja';
 import { catedralPant } from './portada_pixel';
 import { ilustrada } from './portada_ilustrada';
@@ -384,7 +385,7 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
   let y = y0;
   filas.forEach((fl, n) => {
     const h = paso + (n === 0 && fl.sub ? altoSub : 0), enc = dentro(x0 - 16, y, ancho + 30, h);
-    if (enc) menuP.sel = n;
+    if (enc) { if (menuP.sel !== n) avivarNombre(0.20); menuP.sel = n; } // (el fuego del nombre acusa cada renglón)
     const act = menuP.sel === n;
     menuP.k[n] = Math.max(0, Math.min(1, menuP.k[n] + (act ? dt * 5.5 : -dt * 4)));
     const k = suave(menuP.k[n]), entra = suave(Math.max(0, Math.min(1, (t - menuP.t0 - n * 0.09) / 0.45)));
@@ -436,7 +437,7 @@ export function menuPrincipal(t: number, hayPartidas: boolean, ultimo?: DatosHer
     }
     ctx.globalAlpha = alfa;
     ((window as any).__menuFilas ??= {})[fl.id] = [x0 + ancho / 2, y + h / 2];
-    if (enc && E.clicIzq && alfa > 0.6) { r = fl.id; Sonido.efecto('click'); }
+    if (enc && E.clicIzq && alfa > 0.6) { r = fl.id; avivarNombre(0.9); Sonido.efecto('click'); }
     y += h;
   });
   // tu héroe junto al menú: de pie, alumbrado desde abajo por su fuego

@@ -1,6 +1,6 @@
 // Los cuadros vivos de las películas de acto (ui/cuadro_vivo.ts, ui/peli_acto<N>.ts): fotos de las tomas que se piden en los segundos que se piden, sin partida (el héroe de muestra
 // o CLASE=), con el reloj parado. Uso:
-//   GPU=1 node juego/herramientas/t4900_pelis.cjs <etiqueta> <acto|fin> ["toma:seg,seg;toma:seg"|todo] [pc|movil|ipad]
+//   GPU=1 node juego/herramientas/t4900_pelis.cjs <etiqueta> <acto|fin|intro|introc|llegada> ["toma:seg,seg;toma:seg"|todo] [pc|movil|ipad]
 //   todo: tres momentos de cada cuadro vivo. MOTOR=1 también las tomas del motor (sin su `paso` integrado: para eso está t1400). DPR=, URL=, CLASE=, GENERO=h|m, S=2 (a la mitad, más rápido),
 //   DECIDE=vigdis=salvar,brasa=destruir. Falla si la tarjeta no compila un pincel o si algo sale quieto. Salida: /tmp/requiem-pruebas/pelis/<etiqueta>/<vista>/<acto>_<toma>_<seg>.png
 const { chromium } = require('playwright'); const fs = require('fs');
@@ -13,9 +13,9 @@ const VISTAS = { pc: [1280, 720, 1, false], pc1080: [1920, 1080, 1, false], movi
   await p.goto(process.env.URL || 'http://127.0.0.1:5195/?modo=b'); for (let i = 0; i < 240; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => typeof window.__peli === 'function' && typeof window.__estado === 'function' && !!window.__estado())) break; } await p.waitForTimeout(1500);
   const dec = Object.fromEntries((process.env.DECIDE || '').split(',').filter(Boolean).map((x) => x.split('=')));
   await p.evaluate(([cl, ge, de]) => { window.__muestraCine = { clase: cl, genero: ge, decide: de }; }, [process.env.CLASE || '', process.env.GENERO || '', dec]);
-  if (ac === 'fin') await p.evaluate(() => window.__peliFin()); else await p.evaluate((a) => window.__peli(a), +ac);
+  if (/^intro/.test(ac)) await p.evaluate((c) => { window.__peliIntroCorta = c; window.__peliIntro(); }, ac === 'introc'); else if (ac === 'llegada') await p.evaluate(() => window.__peliLlegada()); else if (ac === 'fin') await p.evaluate(() => window.__peliFin()); else await p.evaluate((a) => window.__peli(a), +ac);
   let t0 = Date.now(); for (let i = 0; i < 400; i++) { await p.waitForTimeout(400); if (await p.evaluate(() => window.__peliLista())) break; } console.log('lista en', ((Date.now() - t0) / 1000).toFixed(0), 's');
-  const tomas = await p.evaluate((a) => { const g = a === 'fin' ? window.__guionFin() : window.__guionActo(+a), e = window.__peliE?.(); return g.tomas.filter((t) => { try { return !(t.omitir && t.omitir(e ?? { heroe: window.__peliHeroe?.() })); } catch { return true; } }).map((t) => [t.id, t.dur, !!t.cuadro]); }, ac);
+  const tomas = await p.evaluate((a) => { const g = /^intro/.test(a) ? window.__guionIntro() : a === 'llegada' ? window.__guionLlegada() : a === 'fin' ? window.__guionFin() : window.__guionActo(+a), e = window.__peliE?.(); return g.tomas.filter((t) => { try { return !(t.omitir && t.omitir(e ?? { heroe: window.__peliHeroe?.() })); } catch { return true; } }).map((t) => [t.id, t.dur, !!(t.cuadro || t.cuadros)]); }, ac);
   console.log(JSON.stringify(tomas), 'total', tomas.reduce((s, t) => s + t[1], 0));
   const pide = que === 'todo' ? Object.fromEntries(tomas.filter((t) => t[2] || process.env.MOTOR).map(([id, d]) => [id, [0.14, 0.5, 0.88].map((k) => +(d * k).toFixed(2))])) : Object.fromEntries(que.split(';').map((x) => { const [k, v] = x.split(':'); return [k, v.split(',').map(Number)]; }));
   await p.clock.install(); await p.clock.pauseAt(new Date(Date.now() + 5000)); let a0 = 0; const fotos = [];

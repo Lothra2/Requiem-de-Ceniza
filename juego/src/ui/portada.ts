@@ -118,7 +118,9 @@ const parts = new Map<string, Part[]>();
 const R = Math.random, entre = (r: [number, number]) => r[0] + R() * (r[1] - r[0]);
 
 /** Reinicia la secuencia de entrada (negro, fondo, relámpago, título, botones). */
-export function reiniciarPortada() { t0 = -1; proxRayo = 1.4; rayo = -1; trueno = -1; }
+/** `desde`: a qué segundo de su reloj arranca (la intro nueva ya contó la caída). */
+let saltaA = 0;
+export function reiniciarPortada(desde = 0) { saltaA = desde; t0 = -1; proxRayo = 1.4; rayo = -1; trueno = -1; }
 (window as any).__reiniciarPortada = reiniciarPortada;
 /** Segundos desde que se reinicia la portada hasta que el título termina de forjarse (para entrar con la música del menú). */
 export function durForjaTitulo() { const rv = man?.titulo?.[IDI ? 'en' : 'es']?.revelar?.['800']; return 2.2 + (rv ? rv.cuadros / rv.fps : 3); }
@@ -127,7 +129,7 @@ export function durForjaTitulo() { const rv = man?.titulo?.[IDI ? 'en' : 'es']?.
 export function dibujarPortada(tReal: number, o: { sinTitulo?: boolean } = {}): { botones: number; yBotones: number } | null {
   prepararPortada();
   if (!portadaLista()) return null;
-  if (t0 < 0) t0 = tReal;
+  if (t0 < 0) { t0 = tReal - saltaA; saltaA = 0; }
   // (`__portadaReloj` fija el tiempo de la escena, para las pruebas cuadro a cuadro)
   const t: number = (window as any).__portadaReloj ?? tReal - t0, m0 = performance.now();
   (window as any).__portadaT = t;

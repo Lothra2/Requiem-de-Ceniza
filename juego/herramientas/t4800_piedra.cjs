@@ -4,7 +4,7 @@
 //   NODE_PATH=$(npm root -g) CHROMIUM=... GPU=1 URL="http://127.0.0.1:5193/?modo=b" node juego/herramientas/t4800_piedra.cjs [pc|movil] [partes separadas por coma]
 const fs = require('fs');
 const { entrar } = require('./comun_pruebas.cjs');
-const vista = process.argv[2] || 'pc', TODAS = ['huellas'], partes = (process.argv[3] || TODAS.join(',')).split(',');
+const vista = process.argv[2] || 'pc', TODAS = ['huellas', 'preguntas'], partes = (process.argv[3] || TODAS.join(',')).split(',');
 const DIR = `/tmp/requiem-pruebas/piedra/${vista}`;
 const fallos = [], out = {};
 const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
@@ -76,6 +76,38 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
       // volver a entrar: siguen en el mismo sitio y no se duplican
       const s1 = await ev(() => JSON.stringify(window.__juego().zona.objetos.filter((o) => o.tag === 'huella').map((o) => [o.id, o.cx, o.cy]))); await ir('a1_refugio'); await ir(z);
       const s2 = await ev(() => JSON.stringify(window.__juego().zona.objetos.filter((o) => o.tag === 'huella').map((o) => [o.id, o.cx, o.cy]))); if (s1 !== s2) mal(`${z}: al volver a entrar cambian (${s1} / ${s2})`);
+    }
+  }
+
+  // ------------------------------------------------------------------ 3. las preguntas
+  if (partes.includes('preguntas')) {
+    await abrir('arcanista', 40); out.preguntas = {};
+    /** Toca un botón por su texto (donde quedó dibujado). */
+    const boton = async (id) => { const c = await ev((id) => { const r = (window.__botonPos || {})[id], cv = document.getElementById('juego'), q = cv.getBoundingClientRect(); return r ? [q.left + (r[0] + r[2] / 2) * q.width / cv.width, q.top + (r[1] + r[3] / 2) * q.height / cv.height, r[2] * q.width / cv.width, r[3] * q.height / cv.height] : null; }, id); if (!c) return null; if (S.tactil) await S.p.touchscreen.tap(c[0], c[1]); else await S.p.mouse.click(c[0], c[1]); await S.p.waitForTimeout(220); return c; };
+    const TIENEN = { 1: ['odran', 'lys', 'tomas', 'brannoc', 'ysolde'], 2: ['nahla', 'cartografo', 'ysolde'], 3: ['oya', 'tlalli', 'ixel', 'ysolde'], 4: ['sigrun', 'hakon', 'vigdis', 'nino_nieve', 'ysolde'], 5: ['lys', 'brannoc', 'auren', 'odran'] };
+    const pide = { 1: 'lapida', 2: 'nombre', 3: 'agua', 4: 'volteadas', 5: 'lapida' }, PUEBLO = { 1: 'a1_refugio', 2: 'a2_oasis', 3: 'a3_muelle', 4: 'a4_fortin', 5: 'a5_bastion' };
+    for (const acto of [1, 2, 3, 4, 5]) {
+      await ir(PUEBLO[acto]);
+      const gente = await ev(() => window.__juego().npcs.map((n) => n.npc)); out.preguntas[acto] = {};
+      for (const con of [false, true]) {
+        await ev(([con, h]) => { window.__juego().heroe.d.huellas = con ? [h] : []; }, [con, pide[acto]]);
+        for (const n of gente) {
+          await ev((n) => { window.__botonPos = {}; const j = window.__juego(), q = j.npcs.find((x) => x.npc === n); j.heroe.x = q.x + 1; j.heroe.y = q.y + 1; j.heroe.camino = null; window.__hablar(n); }, n); await S.p.waitForTimeout(260);
+          // (el que tiene un encargo por ofrecer lo ofrece primero: con «Ahora no» se llega a lo de siempre)
+          for (let k = 0; k < 3 && await ev(() => !!(window.__botonPos || {})['Ahora no'] && !!window.__ui.oferta); k++) { await boton('Ahora no'); await ev(() => { window.__botonPos = {}; }); await S.p.waitForTimeout(200); }
+          const hay = await ev(() => !!(window.__botonPos || {})['Preguntar por la piedra']);
+          if (!con) { if (hay) mal(`${n} en el acto ${acto}: sale la pregunta sin haber leído la huella`); continue; }
+          if (hay !== TIENEN[acto].includes(n)) mal(`${n} en el acto ${acto}: ${hay ? 'sale' : 'no sale'} la pregunta`);
+          if (!hay) { out.preguntas[acto][n] = null; continue; }
+          await foto(`preg_${acto}_${n}_1`);
+          const c = await boton('Preguntar por la piedra'); if (S.tactil && c[3] < 43.5) mal(`${n}: la opción mide ${c[3].toFixed(1)} pt`);
+          await foto(`preg_${acto}_${n}_2`);
+          const r = await ev(() => ({ txt: window.__ui.dialogoTexto, piedra: window.__ui.piedra, bot: Object.keys(window.__botonPos || {}) }));
+          out.preguntas[acto][n] = r.txt.slice(0, 46); if (r.piedra !== n) mal(`${n}: no contestó`);
+          await boton('Hablar de otra cosa'); if (await ev(() => window.__ui.piedra)) mal(`${n}: no vuelve a lo de siempre`);
+          await ev(() => { window.__ui.izq = null; });
+        }
+      }
     }
   }
 

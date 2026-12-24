@@ -404,6 +404,7 @@ let toqueMano: { x: number; y: number; t: number; dif: boolean; lev: boolean; mo
 let arrastre: { x: number; y: number } | null = null;
 /** (pruebas, tanda 4) qué blancos hay en un punto del lienzo: tipo, etiqueta y profundidad */
 (window as any).__picks = () => picks; // (pruebas: los blancos del clic del cuadro)
+(window as any).__hablar = (id: string) => { if (j) hablarCon(j, id); }; // (pruebas: hablarle a alguien sin buscarlo en la pantalla)
 (window as any).__picksEn = (x: number, y: number) => picks.filter((p) => x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1).map((p) => [p.tipo, (p.ref as any)?.tag ?? (p.ref as any)?.def?.id ?? (p.ref as any)?.id ?? '', +p.prof.toFixed(2)]);
 function encimaDe(): Pick | null {
   let best: Pick | null = null;

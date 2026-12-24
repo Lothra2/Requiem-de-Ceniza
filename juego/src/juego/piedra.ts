@@ -1,13 +1,15 @@
 // «La piedra boca abajo» en juego (24 dic 2026). Los textos viven en mundo/piedra.ts (ojo: ahí se cuenta el secreto). Aquí, las huellas: se ponen
 // al entrar a la zona, nunca al generarla (t855 da igual), siempre en el mismo sitio para la misma zona, y se leen con un clic como los restos de
 // una matanza. Sin brillo ni signo en el mapa: se tropieza con ellas quien mira. `__sinPiedra` apaga todo el hilo.
-import { HUELLAS, type Huella, type Par } from '../mundo/piedra';
+import { HUELLAS, M_PIEDRA, PREGUNTAS, type Huella, type Par, type Pregunta } from '../mundo/piedra';
 import { libreCerca, type ObjZ, type Zona } from '../mundo/zona';
 import type { Juego } from './mundo';
 import type { DatosHeroe } from './heroe';
-import { hist, vozMarca } from './historia';
+import { estadoMision, hist, vozMarca } from './historia';
+import { oirLibro } from './libro_oido';
 import { buscarSitio, lejosDePuertas, ponerGrupo, terrenoDe, type PiezaSitio, type Terreno } from './sitios';
 
+export const MISION_PIEDRA = M_PIEDRA.id;
 export const sinPiedra = () => !!(globalThis as { __sinPiedra?: boolean }).__sinPiedra;
 /** ¿Ya leyó esta huella? */
 export const huellaLeida = (d: DatosHeroe, id: string) => (hist(d).huellas ?? []).includes(id);
@@ -80,6 +82,21 @@ export function cajaHuella(q: { w: number; h: number; ax: number; ay: number }, 
 interface EstadoPiedra { /** Lo que la Marca va a decir y cuánto falta (cuenta solo con la página cerrada). */ voz?: { txt: Par; t: number; zona: string } }
 export const estadoPiedra = (j: Juego): EstadoPiedra => ((j as unknown as { piedra?: EstadoPiedra }).piedra ??= {});
 const hablaDespues = (j: Juego, txt: Par) => { estadoPiedra(j).voz = { txt, t: 2, zona: j.zona.id }; };
+
+// ------------------------------------------------------------------ preguntar
+/**
+ * «Preguntar por la piedra»: lo que esta persona contesta ahora (la última de la lista que se cumpla), o null si no hay nada que preguntarle.
+ * Odrán se calla en dos momentos, para no desmentirse: desde que vuelves de la Fragua (prometió contarlo y ofrece la misión) hasta que la
+ * terminas. Y en el Refugio del principio ya no repite que la tumbó el viento.
+ */
+export function preguntaDe(npc: string, d: DatosHeroe): Pregunta | null {
+  if (sinPiedra()) return null;
+  const prometio = npc === 'odran' && estadoMision(d, 'm5_heraldo') === 3; let r: Pregunta | null = null;
+  for (const q of PREGUNTAS) if (q.npc === npc && q.acto === d.acto && huellaLeida(d, q.pide) && (q.hecha ? estadoMision(d, q.hecha) === 3 : !prometio)) r = q;
+  return r;
+}
+/** Se lo preguntó: lo que contestan, anotado para el Libro si es de las suyas. */
+export function preguntar(d: DatosHeroe, q: Pregunta): Par { oirLibro(d, q.texto); return q.texto; }
 
 // ------------------------------------------------------------------ cada cuadro
 /** `leyendo`: hay una página abierta (la Marca espera a que se cierre). */

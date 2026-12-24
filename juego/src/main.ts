@@ -36,6 +36,7 @@ import { CINE_ACTO1 } from './ui/cine_acto1';
 import { PELI_ACTO1 } from './ui/peli_acto1';
 import { PELI_ACTO5 } from './ui/peli_acto5';
 import { PELI_ACTO6 } from './ui/peli_acto6';
+import { PELI_ACTO7 } from './ui/peli_acto7';
 import { conPelisNuevas } from './ui/pelis_kit';
 import { CINE_ACTO2 } from './ui/cine_acto2';
 import { CINE_ACTO3 } from './ui/cine_acto3';
@@ -96,7 +97,7 @@ const guionIntro = () => (introEntera || !introCorta() ? GUION_INTRO : GUION_INT
 /** Las películas de cierre hechas en el motor (ui/director.ts), por acto. Las demás siguen con ui/cine.ts. */
 const PELIS_VIEJAS: Record<number, Guion> = { 1: CINE_ACTO1, 2: CINE_ACTO2, 3: CINE_ACTO3, 4: CINE_ACTO4, 5: CINE_ACTO5, 6: CINE_ACTO6, 7: CINE_ACTO7 };
 // (24 dic 2026: las rehechas con los cuadros vivos, ui/peli_acto<N>.ts. Se decide al pedirlas: sin tarjeta o con `__pelisViejas`, las de antes)
-const PELIS_NUEVAS: Record<number, Guion> = { 1: PELI_ACTO1, 5: PELI_ACTO5, 6: PELI_ACTO6 };
+const PELIS_NUEVAS: Record<number, Guion> = { 1: PELI_ACTO1, 5: PELI_ACTO5, 6: PELI_ACTO6, 7: PELI_ACTO7 };
 const PELICULAS = new Proxy(PELIS_VIEJAS, { get: (v, a) => (conPelisNuevas() && PELIS_NUEVAS[a as any]) || (v as any)[a] });
 (window as any).__guionActo = (a: number) => PELICULAS[a];
 /** El héroe de la película: el de la partida o uno de muestra (desde el menú). */

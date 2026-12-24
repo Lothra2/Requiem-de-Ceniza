@@ -8,6 +8,7 @@ import { ctx, W, H, RES, E } from '../nucleo/lienzo';
 import { acc } from '../nucleo/accesible';
 import { imagenPortada } from './portada';
 import { pintarMano, progMano, type Mano } from './mano_viva';
+import { pintarCorona, progCorona, type Corona } from './corona_viva';
 import { mascaraVidrio, volarVidrio, type Vidrio } from './vidrio';
 import { hayPintura, abrirPintura, cerrarPintura, programa, progListo, textura, ruido, tela, pasar, abrirSueltos, suelto, cuadro as quad, soltarTodo, GLSL, type Pintura, type Prog, type Tela, type Sueltos, type Rect } from './pintura_gl';
 
@@ -17,8 +18,8 @@ export type V2 = [number, number]; export type V3 = [number, number, number];
 // ------------------------------------------------------------------ los pinceles
 const FRAG = `#version 300 es
 precision highp float;
-uniform sampler2D uP,uH,uG,uW,uB,uFo,uMs;
-uniform vec2 uM,uRes,uC,uPar,uDir,uDof,uEt,uDw,uCo,uCd; uniform float uZ,uRot,uPiv,uDol,uT,uAn,uVi,uE0,uGl,uAl,uFi,uDi,uFl,uAg,uAb,uHa,uCk,uCs,uTx,uCor,uCl,uNu;
+uniform sampler2D uP,uH,uG,uW,uB,uFo,uMs,uTr;
+uniform vec2 uM,uRes,uC,uPar,uDir,uDof,uEt,uDw,uCo,uCd; uniform vec4 uTk; uniform float uZ,uRot,uPiv,uDol,uT,uAn,uVi,uE0,uGl,uAl,uFi,uDi,uFl,uAg,uAb,uHa,uCk,uCs,uTx,uCor,uCl,uNu;
 uniform vec3 uDh; uniform vec4 uHu,uRj,uRk,uVd; uniform vec4 uBo[3],uBp[3]; uniform int uNb; uniform vec4 uWa[8],uWb[8],uS[16],uL[6],uLc[6],uEr,uNi,uDd; uniform vec2 uWp[8]; uniform int uNw,uNs,uNl; uniform vec3 uEm,uAmb,uDc,uFlc,uNd,uCt,uHc;
 out vec4 o;
 ${GLSL}
@@ -90,6 +91,8 @@ void main(){
   if(uDi>-.5){ float aw=0., al=0.; vec2 wn=normalize(uDw+1e-4), wp=vec2(-wn.y,wn.x); vec3 ac=vec3(0.); vec2 qv=aq(s,uPiv);
     for(int i=0;i<16;i++){ float u=(float(i)+hs(px+fract(uT)*37.))/16.; vec2 b=qv-uDw*u*(26.+210.*u); b+=wp*(rR(vec2(qv.x*.0036-uT*.07,qv.y*.0046+u*.22))-.5)*104.*u; float a2=uDi-umbral(b), m=smoothstep(-.17,.02,a2)*(1.-smoothstep(.02,.44,a2)); if(m>.004){ float he=smoothstep(.26,.72,rR(vec2(dot(b,wn)*.0044-uT*.050,dot(b,wp)*.0300))), w=m*(.10+.90*he)*pow(1.-u,1.3); ac+=P0(b,1.+u*3.)*w; aw+=w; } }
     al=1.-exp(-aw*.50); vec3 hu=ac/max(aw,1e-3); c=mix(c,hu*uAmb*1.18+uDc*(.10+.5*lz(hu)),al*.92); }
+  // lo que va por detrás de quien está en el cuadro (el aro que se le enciende detrás de la cabeza)
+  if(uTk.y>.5){ vec4 a=texture(uTr,gl_FragCoord.xy/uRes); c=mix(c,c*(1.-a.a)+a.rgb,(1.-smoothstep(uTk.x-uTk.w,uTk.x+uTk.w,d))*(1.-smoothstep(uTk.z-50.,uTk.z+50.,q.y))); }
   // las bolas de fuego: ruedan, se abren y se vuelven humo
   for(int i=0;i<3;i++){ if(i>=uNb) break; vec2 r=(q-uBo[i].xy)/uBo[i].z; float ra=length(r); if(ra>1.9) continue; float e=uBo[i].w, se=uBp[i].w; vec2 w=vec2(fb(r*.15+vec2(se,-uT*.040)),fb(r.yx*.15+vec2(se+3.1,uT*.034)))-.5;
     vec2 p1=(r+w*1.5)*.115+vec2(se*.7,uT*.050), p2=(r+w*1.9)*.27+vec2(se,uT*.085), p3=(r+w*2.)*.66+vec2(se*1.7,uT*.14); float b1=1.-texture(uRu,p1).a, b2=1.-texture(uRu,p2).a, b3=rR(p3), bo=b1*.55+b2*.32+b3*.22, f=1.12-ra*1.15+(bo-.52)*1.25, de=smoothstep(.0,.62,f)*uBp[i].z*(1.-smoothstep(uBp[i].x,uBp[i].x+.08,d));
@@ -148,7 +151,9 @@ export class Pincel {
   /** Lo que sube del agua (lo que dice `quien` en la lámina _f): corrido `dy` hacia abajo y cortado por el mar en `y`; `cae`: cuánta agua le chorrea; `hor`: dónde está el horizonte. */ sube: { y: number; dy: number; cae?: number; hor?: number } | null = null;
   /** El mar que se parte: de (x0, y0) en el horizonte a (x1, y1) abajo, `an` de medio ancho abajo, `k` cuánto se abrió, `luz` la que sale del fondo. */ zanja: { x0: number; x1: number; y0: number; y1: number; an: number; k: number; luz?: number } | null = null;
   /** El cielo que se rompe (ui/vidrio.ts): lo de atrás es la lámina _f. */ vidrio: Vidrio | null = null;
-  /** La mano que sostiene la Brasa (ui/mano_viva.ts) y lo que va por delante de ella. */ mano: Mano | null = null; encima: ((q: Pinta) => void)[] = [];
+  /** La mano que sostiene la Brasa (ui/mano_viva.ts) y lo que va por delante de ella. */ mano: Mano | null = null; manos: Mano[] = []; encima: ((q: Pinta) => void)[] = [];
+  /** La Corona de Aun-Saar (ui/corona_viva.ts). Lo que va `atras` (y lo que pinta `detras`) lo tapa todo lo que esté más cerca que `hondo`. */ coronas: Corona[] = []; hondo = 0.32; /** De este alto para abajo no se ve nada de lo de atrás (el pecho a veces es tan hondo como el fondo). */ hondoY = 1e4; detras: ((q: Pinta) => void)[] = [];
+  corona(c: Corona) { this.coronas.push(c); return this; }
   cola: ((q: Pinta) => void)[] = [];
   /** La cámara por claves. */
   camara(c: ClaveCam[]) { const [x, y, z, r] = camino(c, this.t); this.x = x; this.y = y; this.z = z; this.rot = r * Math.PI / 180; return this; }
@@ -203,26 +208,26 @@ export const resplandor = (k: Pincel, x: number, y: number, r: number, c: V3, a:
 // ------------------------------------------------------------------ las pinturas: pedirlas, subirlas, soltarlas
 const ALTO: Record<string, number> = {}; const alto = (id: string) => ALTO[id] ?? (/^[jc]/.test(id) ? 1500 : 562.5);
 let P: Pintura | null = null, qF: Prog | null = null, qH: Prog | null = null, qB: Prog | null = null, qD: Prog | null = null, qZ: Prog | null = null, S: Sueltos | null = null, ru: WebGLTexture | null = null, nada: WebGLTexture | null = null, falla = false, orden: string[] = [], pidio = 0;
-let tA: Tela | null = null, t1: Tela | null = null, t2: Tela | null = null, t3: Tela | null = null, t4: Tela | null = null;
+let tA: Tela | null = null, tC: Tela | null = null, t1: Tela | null = null, t2: Tela | null = null, t3: Tela | null = null, t4: Tela | null = null;
 interface Lienzo { p: WebGLTexture; h: WebGLTexture; g: WebGLTexture; w: WebGLTexture | null; f: WebGLTexture | null; b: Tela | null; tx: number; arco: string }
 const imgs = new Map<string, HTMLImageElement>(), subidos = new Map<string, Lienzo>(), rec = new Map<string, Rect>();
 export const conCuadros = () => hayPintura() && !G.__cuadrosQuietos && !falla;
 const im = (a: string) => { const i = imgs.get(a); return i && i.complete && i.naturalWidth ? i : null; };
-const CON_AGUA = /^(a1|a3|a5|a6|a7|j3|j6|l5|n6|r6)$/, CON_FONDO = /^(v|a6|r6)$/;
+const CON_AGUA = /^(a1|a3|a5|a6|a7|j3|j6|l5|n6|r6)$/, CON_FONDO = /^(v|a6|r6|g1)$/;
 /** r6 es el mismo cuadro que a6 con otra cosa detrás. */ const BASE = (id: string) => (id === 'r6' ? 'a6' : id);
 /** Pide las pinturas de una película, en el orden en que salen (la siguiente se sube mientras corre la de ahora). */
 export function pedirCuadros(ids: string[], sueltas: string[] = []) {
   orden = ids; if (!conCuadros()) return; if (!P) { P = abrirPintura(); if (!P) { falla = true; return; } qF = programa(P, FRAG); qH = programa(P, HALO); qB = programa(P, BRILLO); qD = programa(P, DIFUSO); qZ = programa(P, FINAL); S = abrirSueltos(P); S.d = new Float32Array(8 * 6 * 2600); ru = ruido(P); const c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, 2, 2); nada = textura(P, c, { crudo: true }); }
-  if (sueltas.includes('carbon') || sueltas.includes('mano')) progMano(P); pidio = performance.now(); const pide = (a: string, r = RAIZ) => { if (imgs.has(a)) return; const i = new Image(); i.decoding = 'async'; i.src = r + a; imgs.set(a, i); i.decode?.().catch(() => { /* nada */ }); };
-  for (const id of new Set(ids)) { for (const e of ['', '_h', '_g']) pide(BASE(id) + e + '.webp'); if (CON_AGUA.test(id)) pide(BASE(id) + '_w.webp'); if (CON_FONDO.test(id)) pide(id + '_f.webp'); } if (ids.some((i) => i === 'v' || i === 'l4')) for (let i = 0; i < 5; i++) pide(`hoja${i}.webp`, HOJAS); for (const a of sueltas) if (a !== 'mano') pide(a + '.webp');
+  if (sueltas.includes('carbon') || sueltas.includes('mano')) progMano(P); if (sueltas.includes('corona')) progCorona(P); pidio = performance.now(); const pide = (a: string, r = RAIZ) => { if (imgs.has(a)) return; const i = new Image(); i.decoding = 'async'; i.src = r + a; imgs.set(a, i); i.decode?.().catch(() => { /* nada */ }); };
+  for (const id of new Set(ids)) { for (const e of ['', '_h', '_g']) pide(BASE(id) + e + '.webp'); if (CON_AGUA.test(id)) pide(BASE(id) + '_w.webp'); if (CON_FONDO.test(id)) pide(id + '_f.webp'); } if (ids.some((i) => i === 'v' || i === 'l4')) for (let i = 0; i < 5; i++) pide(`hoja${i}.webp`, HOJAS); for (const a of sueltas) if (a !== 'mano' && a !== 'corona') pide(a + '.webp');
 }
-export function soltarCuadros() { if (!P) return; cerrarPintura(P); P = null; qF = qH = qB = qD = qZ = null; S = null; ru = nada = null; tA = t1 = t2 = t3 = t4 = null; subidos.clear(); rec.clear(); imgs.clear(); orden = []; }
+export function soltarCuadros() { if (!P) return; cerrarPintura(P); P = null; qF = qH = qB = qD = qZ = null; S = null; ru = nada = null; tA = tC = t1 = t2 = t3 = t4 = null; subidos.clear(); rec.clear(); imgs.clear(); orden = []; }
 /** ¿Se puede arrancar? Los pinceles y el primer cuadro, o ya se esperó bastante (entonces va lo de pixel). */
 export const cuadrosListos = (n = 1): boolean => !conCuadros() || !P || performance.now() - pidio > 9000 || (pinceles() && orden.slice(0, n).every((id) => bajado(id)));
 const bajado = (id: string) => !!im(BASE(id) + '.webp') && !!im(BASE(id) + '_h.webp') && !!im(BASE(id) + '_g.webp') && (!CON_AGUA.test(id) || !!im(BASE(id) + '_w.webp')) && (!CON_FONDO.test(id) || !!im(id + '_f.webp'));
 function pinceles(): boolean { if (!P || P.perdido || falla) return false; let ok = true; for (const q of [qF!, qH!, qB!, qD!, qZ!, S!.q]) if (!progListo(P, q)) { if (q.mal) falla = true; ok = false; } if (ok && !S!.at) atlas(); return ok; }
 function subir(id: string): Lienzo | null {
-  const ya = subidos.get(id); if (ya) return ya; if (!bajado(id)) return null; const k = E.tactil && id[0] !== 'c' && id !== 'n6' ? 0.74 : 1, c = im(BASE(id) + '.webp')!, L: Lienzo = { p: textura(P!, c, { mip: true, crudo: true, k }), h: textura(P!, im(BASE(id) + '_h.webp')!, { crudo: true }), g: textura(P!, im(BASE(id) + '_g.webp')!, { crudo: true }), w: CON_AGUA.test(id) ? textura(P!, im(BASE(id) + '_w.webp')!, { crudo: true }) : null, f: CON_FONDO.test(id) ? textura(P!, im(id + '_f.webp')!, { mip: true, crudo: true }) : null, b: null, tx: c.naturalWidth * k / 1000, arco: '' };
+  const ya = subidos.get(id); if (ya) return ya; if (!bajado(id)) return null; const k = E.tactil && id[0] !== 'c' && id[0] !== 'n' ? 0.74 : 1, c = im(BASE(id) + '.webp')!, L: Lienzo = { p: textura(P!, c, { mip: true, crudo: true, k }), h: textura(P!, im(BASE(id) + '_h.webp')!, { crudo: true }), g: textura(P!, im(BASE(id) + '_g.webp')!, { crudo: true }), w: CON_AGUA.test(id) ? textura(P!, im(BASE(id) + '_w.webp')!, { crudo: true }) : null, f: CON_FONDO.test(id) ? textura(P!, im(id + '_f.webp')!, { mip: true, crudo: true }) : null, b: null, tx: c.naturalWidth * k / 1000, arco: '' };
   subidos.set(id, L); return L;
 }
 function bajarDe(id: string) { const L = subidos.get(id); if (!L || !P) return; for (const t of [L.p, L.h, L.g, L.w, L.f]) if (t) P.gl.deleteTexture(t); if (L.b) { P.gl.deleteTexture(L.b.t); P.gl.deleteFramebuffer(L.b.f); } subidos.delete(id); }
@@ -253,7 +258,12 @@ export function dibujarCuadro(id: string, t: number, dur: number, vida: Vida) {
   const ar = k.arco.join(); if (L.arco !== ar) { L.arco = ar; L.b = tela(P!, L.b, 192, Math.round(192 * U / 1000)); pasar(P!, qH!, L.b, L.b.w, L.b.h, [['uP', L.p], ['uG', L.g]], (u) => { gl.uniform2f(u('uRes'), L.b!.w, L.b!.h); gl.uniform2f(u('uEt'), k.arco[3], k.arco[4]); gl.uniform4f(u('uEr'), k.arco[0], k.arco[1], k.arco[2], 1); }); }
   const lista = (a: number[][], n: number, m: number, de = 0) => { const f = new Float32Array(n * m); a.slice(0, n).forEach((v, i) => { for (let j = 0; j < m; j++) f[i * m + j] = v[de + j] ?? 0; }); return f; };
   const lleno: Rect = (() => { const b = rec.get('brasa')!; return [b[0] + 6, b[1] + 6, 4, 4]; })(), mascara = k.vidrio && L.f ? mascaraVidrio(P!, S!, k.vidrio, U, lleno, rec.get('luz')!) : null, vc = k.vidrio?.c ?? [1, 0.78, 0.40];
-  pasar(P!, qF!, tA, w, h, [['uP', L.p], ['uH', L.h], ['uG', L.g], ['uW', L.w ?? nada!], ['uB', L.b!.t], ['uRu', ru!], ['uFo', L.f ?? nada!], ['uMs', mascara?.t ?? nada!]], (u) => {
+  const cr = Math.cos(k.rot), sr = Math.sin(k.rot), X = (x: number, y: number, b = k.piv): V2 => { const e = b - k.piv, f = 1 + k.dol * e, dx = (x - cx + k.px * e) * f * Z, dy = (y - cy + k.py * e) * f * Z; return [dx * cr - dy * sr + w / 2, dx * sr + dy * cr + h / 2]; };
+  const q: Pinta = { S: S!, X, u: Math.max(0.6, Z), t, w, h, r: (i) => rec.get(i)!, tactil: E.tactil };
+  const conCorona = k.coronas.length > 0 && progListo(P!, progCorona(P!)), corona = (a: Tela, atras: boolean) => { if (conCorona) for (const c of k.coronas) if (!!c.atras === atras) pintarCorona(P!, a, c, X(c.x, c.y, c.b ?? (atras ? k.hondo : 0.9)), Z * c.e, t, ru!); }, hayAtras = k.detras.length > 0 || (conCorona && k.coronas.some((c) => c.atras));
+  if (hayAtras) { tC = tela(P!, tC, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, tC.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); for (const f of k.detras) f(q); soltarTodo(P!, S!, tC); corona(tC, true); }
+  pasar(P!, qF!, tA, w, h, [['uP', L.p], ['uH', L.h], ['uG', L.g], ['uW', L.w ?? nada!], ['uB', L.b!.t], ['uRu', ru!], ['uFo', L.f ?? nada!], ['uMs', mascara?.t ?? nada!], ['uTr', hayAtras ? tC!.t : nada!]], (u) => {
+    gl.uniform4f(u('uTk'), k.hondo, hayAtras ? 1 : 0, k.hondoY, Math.min(0.035, k.hondo * 0.2));
     gl.uniform4f(u('uVd'), vc[0] * (k.vidrio?.luz ?? 0), vc[1] * (k.vidrio?.luz ?? 0), vc[2] * (k.vidrio?.luz ?? 0), mascara ? 1 : 0);
     gl.uniform2f(u('uM'), 1000, U); gl.uniform2f(u('uRes'), w, h); gl.uniform2f(u('uC'), cx, cy); gl.uniform2f(u('uPar'), k.px, k.py); gl.uniform1f(u('uZ'), Z); gl.uniform1f(u('uRot'), k.rot); gl.uniform1f(u('uPiv'), k.piv); gl.uniform1f(u('uDol'), k.dol); gl.uniform1f(u('uT'), t + (id.charCodeAt(0) * 7 + (id.charCodeAt(1) || 0) * 3) % 50); gl.uniform1f(u('uTx'), L.tx);
     gl.uniform2f(u('uDir'), k.nube[0], k.nube[1]); gl.uniform1f(u('uAn'), k.anNube); gl.uniform1f(u('uVi'), k.viento); gl.uniform1f(u('uAg'), k.agua); gl.uniform1f(u('uAb'), k.brilloAgua); gl.uniform1f(u('uHa'), k.haz); gl.uniform3f(u('uHc'), k.hazDir[0], k.hazDir[1], 0);
@@ -267,9 +277,8 @@ export function dibujarCuadro(id: string, t: number, dur: number, vida: Vida) {
     const c = k.cometa, m = c ? Math.hypot(c.dx, c.dy) || 1 : 1; gl.uniform1f(u('uCk'), c?.k ?? 0); gl.uniform1f(u('uCs'), c?.s ?? 1); gl.uniform1f(u('uCl'), Math.max(4, Math.min(250 * (c?.s ?? 1), c?.largo ?? 1e4))); gl.uniform2f(u('uCo'), c?.x ?? 0, c?.y ?? 0); gl.uniform2f(u('uCd'), -(c?.dx ?? 1) / m, -(c?.dy ?? 0) / m); gl.uniform3f(u('uCt'), ...(c?.tinte ?? [1, 1, 1] as V3)); gl.uniform1f(u('uCor'), c?.tras === undefined ? -1 : 1 - c.tras);
     gl.uniform1f(u('uFl'), k.flash * acc.destellos); gl.uniform3f(u('uFlc'), ...k.flashC);
   });
-  const cr = Math.cos(k.rot), sr = Math.sin(k.rot), X = (x: number, y: number, b = k.piv): V2 => { const e = b - k.piv, f = 1 + k.dol * e, dx = (x - cx + k.px * e) * f * Z, dy = (y - cy + k.py * e) * f * Z; return [dx * cr - dy * sr + w / 2, dx * sr + dy * cr + h / 2]; };
-  const q: Pinta = { S: S!, X, u: Math.max(0.6, Z), t, w, h, r: (i) => rec.get(i)!, tactil: E.tactil }; for (const f of k.cola) f(q); soltarTodo(P!, S!, tA); if (mascara) volarVidrio(P!, S!, tA, k.vidrio!, L.p, U, (x, y) => X(x, y, 0.9), q.u, k.amb, lleno);
-  if (k.mano && S!.at && progListo(P!, progMano(P!))) pintarMano(P!, tA, k.mano, X(k.mano.x, k.mano.y, 1.05), Z * k.mano.e, t, S!.at, S!.aw, S!.ah, ru!, (i) => rec.get(i)); if (k.encima.length) { for (const f of k.encima) f(q); soltarTodo(P!, S!, tA); }
+  for (const f of k.cola) f(q); soltarTodo(P!, S!, tA); if (mascara) volarVidrio(P!, S!, tA, k.vidrio!, L.p, U, (x, y) => X(x, y, 0.9), q.u, k.amb, lleno);
+  { const ms = k.mano ? [k.mano, ...k.manos] : k.manos; if (ms.length && S!.at && progListo(P!, progMano(P!))) for (const m of ms) pintarMano(P!, tA, m, X(m.x, m.y, 1.05), Z * m.e, t, S!.at, S!.aw, S!.ah, ru!, (i) => rec.get(i)); } corona(tA, false); if (k.encima.length) { for (const f of k.encima) f(q); soltarTodo(P!, S!, tA); }
   const res = (n: Tela) => (u: (s: string) => WebGLUniformLocation | null) => gl.uniform2f(u('uRes'), n.w, n.h), dif = (de: Tela, a: Tela, x: number, y: number) => pasar(P!, qD!, a, a.w, a.h, [['uA', de.t]], (u) => { res(a)(u); gl.uniform2f(u('uPa'), x, y); });
   pasar(P!, qB!, t1, w4, h4, [['uA', tA.t]], (u) => { res(t1!)(u); gl.uniform1f(u('uCo2'), k.umbral); }); dif(t1, t2, 1, 0); dif(t2, t1, 0, 1); dif(t1, t2, 2, 0); dif(t2, t1, 0, 2); dif(t1, t3, 1, 0); dif(t3, t4, 0, 1); dif(t4, t3, 2, 0); dif(t3, t4, 0, 2);
   pasar(P!, qZ!, null, w, h, [['uA', tA.t], ['uB1', t1.t], ['uB2', t4.t]], (u) => { gl.uniform2f(u('uRes'), w, h); gl.uniform1f(u('uT'), t); gl.uniform1f(u('uSat'), k.sat); gl.uniform1f(u('uVn'), k.vineta); gl.uniform1f(u('uNe'), k.negro); gl.uniform1f(u('uBl'), k.brillo); gl.uniform1f(u('uCt2'), k.contraste); gl.uniform3f(u('uTs'), ...k.sombras); gl.uniform3f(u('uTl'), ...k.claros); });
@@ -286,7 +295,7 @@ function camaraDe(k: Pincel, w: number, h: number) {
 
 // ------------------------------------------------------------------ sin tarjeta: la misma cámara sobre la versión de pixel
 const JEFES = ['', 'abadesa', 'rey_sin_sombra', 'madre_cienaga', 'rey_escarcha', 'senor_demonio', 'campana_ahoga', 'aun_saar'];
-const QUIETO = (id: string) => id[0] === 'a' || id[0] === 'n' || id === 'r6' ? `carga/acto_${id[1]}.webp` : id[0] === 'j' ? `jefes/${JEFES[+id[1]]}.webp` : id[0] === 'l' ? `intro/lamina_${id[1]}.webp` : id === 'v' ? 'intro/lamina_4.webp' : `clases/${id.slice(2)}.webp`;
+const QUIETO = (id: string) => id[0] === 'a' || id[0] === 'n' || id === 'r6' ? `carga/acto_${id[1]}.webp` : id[0] === 'j' ? `jefes/${JEFES[+id[1]]}.webp` : id[0] === 'l' ? `intro/lamina_${id[1]}.webp` : id === 'v' ? 'intro/lamina_4.webp' : id === 'g1' ? 'intro/lamina_1.webp' : `clases/${id.slice(2)}.webp`;
 function cuadroQuieto(id: string, k: Pincel) {
   const m = imagenPortada(QUIETO(id)), Wd = Math.round(W * RES), Hd = Math.round(H * RES), { cx, cy, Z } = camaraDe(k, Wd, Hd); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, Wd, Hd);
   if (m) { const v = id === 'v', iw = m.naturalWidth, an = (v ? 1000 / 0.48 : 1000) * Z, al = an * m.naturalHeight / iw, x = Wd / 2 - (cx + (v ? 262 / 0.48 : 0)) * Z, y = Hd / 2 - (cy + (v ? 108 / 0.48 : 0)) * Z; ctx.drawImage(m, Math.round(x), Math.round(y), Math.round(an), Math.round(al)); const o = Math.min(1, k.negro + 0.35 * Math.max(0, 1 - (k.amb[0] + k.amb[1] + k.amb[2]) / 3)); if (o > 0.01) { ctx.globalAlpha = o; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, Wd, Hd); } }

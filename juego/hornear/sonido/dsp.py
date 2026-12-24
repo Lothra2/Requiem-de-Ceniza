@@ -44,6 +44,16 @@ def cae(x, tau, t0=0.0):
     t = np.arange(len(x)) / SR; return (x * np.where(t < t0, 1, np.exp(-(t - t0) / tau))).astype(np.float32)
 def sube(x, tau): t = np.arange(len(x)) / SR; return (x * (1 - np.exp(-t / tau))).astype(np.float32)
 def corta(x, d, fin=0.03): return fun(x[:int(d * SR)], 0, fin)
+def hasta(x, d):
+    """Los primeros `d` segundos, y el último tramo se va apagando (24 dic 2026, Rick: "que no se corten de golpe". Antes era un recorte a tijera y la explosión se callaba en seco)."""
+    n = int(d * SR); return x if len(x) <= n else fun(x[:n], 0, min(1.4, d * .45))
+def suelta(x, r=70.0, tope=11.0, t0=.12):
+    """Nada se desploma: si el volumen cae más rápido que `r` dB por segundo levanta lo que quedó de cola (hasta `tope` dB), como un compresor que suelta despacio."""
+    w = int(.012 * SR); m = len(x) // w
+    if m < 12: return x
+    e = 10 * np.log10((x[:m * w].reshape(m, w).astype(np.float64) ** 2).mean(1) + 1e-10); k = r * .012; q = e.copy()
+    for i in range(1, m): q[i] = max(e[i], q[i - 1] - k)
+    g = np.clip(q - e, 0, tope) * (e > e.max() - 58) * (np.arange(m) * .012 > t0); g = np.convolve(np.pad(g, 3, mode='edge'), np.hanning(9)[1:-1] / np.hanning(9)[1:-1].sum(), 'valid'); return (x * db(np.interp(np.arange(len(x)), (np.arange(m) + .5) * w, g))).astype(np.float32)
 def sat(x, k): return (np.tanh(k * x) / np.tanh(k)).astype(np.float32)
 def al_reves(x): return x[::-1].copy()
 def dura(x, d):
@@ -78,6 +88,6 @@ def topa(x, techo=-1.0):
     n = int(0.002 * SR); g = np.minimum(1, T / np.maximum(a, 1e-9)); g = -signal.order_filter(-g, np.ones(2 * n + 1), 2 * n) if len(x) < SR * 3 else np.minimum.reduce([np.roll(g, k) for k in range(-n, n + 1, 11)]); h = np.hanning(2 * n + 1); h /= h.sum(); g = np.convolve(np.pad(g, n, mode='edge'), h, 'valid'); y = x * g; return (np.clip(y, -T, T)).astype(np.float32)
 def listo(x, nivel=-13, techo=-1.2, v=0.1, fin=0.02):
     """Deja el sonido con su ventana más fuerte de `v` segundos a `nivel` dB (con oído: realce en los medios altos), sin silencio al principio y sin pasarse del techo."""
-    x = hp(x, 32, 2); q = np.abs(x) > np.abs(x).max() * 0.012; i = max(0, int(np.argmax(q)) - int(0.001 * SR)); j = len(q) - int(np.argmax(q[::-1])); x = fun(x[i:min(len(x), j + int(0.01 * SR))], 0.0008, fin)
+    x = suelta(hp(x, 32, 2)); q = np.abs(x) > np.abs(x).max() * 0.006; i = max(0, int(np.argmax(q)) - int(0.001 * SR)); j = len(q) - int(np.argmax(q[::-1])); x = x[i:min(len(x), j + int(0.01 * SR))]; x = fun(x, 0.0008, max(fin, min(.12, len(x) / SR * .34))) # (el final nunca más corto que un tercio del sonido: un paso o un puño que termina a tijera se oye como un chasquido)
     for _ in range(3): x = topa(x * db(nivel - fuerza(x, v)), techo)
     return x

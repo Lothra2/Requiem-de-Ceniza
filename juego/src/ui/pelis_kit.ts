@@ -22,17 +22,17 @@ export function peli(id: string, acto: number, tomas: Toma[], mas: Partial<Guion
 
 // ------------------------------------------------------------------ el héroe y su Marca
 /** Dónde le arde la Marca y dónde tiene la cara cada pintura de clase; `neutra`: el pecho sirve para el otro cuerpo (no se le ve la cara). */
-const MARCA: Record<string, { m: [number, number]; c: [number, number]; neutra?: boolean }> = {
+export const MARCA: Record<string, { m: [number, number]; c: [number, number]; neutra?: boolean }> = {
   alquimista: { m: [552, 500], c: [469, 250], neutra: true }, arcanista: { m: [452, 573], c: [490, 240], neutra: true }, berserker: { m: [594, 531], c: [479, 281] }, cazadora: { m: [479, 604], c: [510, 250] },
   druida: { m: [535, 819], c: [531, 406] }, monje: { m: [573, 563], c: [490, 208] }, nigromante: { m: [500, 615], c: [490, 292], neutra: true }, templario: { m: [510, 573], c: [448, 240], neutra: true },
 };
 const ELLA = new Set(['arcanista', 'cazadora', 'alquimista']);
 /** ¿La pintura de su clase es la de su cuerpo? (el héroe puede ser él o ella en cualquier clase) */
-const suCuerpo = (d: DatosHeroe) => { const g = (d as any).aspecto?.genero as 'h' | 'm' | undefined; return !g || (g === 'm') === ELLA.has(d.clase); };
-const conPintura = (d: DatosHeroe) => conCuadros() && !!MARCA[d.clase] && (suCuerpo(d) || !!MARCA[d.clase].neutra);
+export const suCuerpo = (d: DatosHeroe) => { const g = (d as any).aspecto?.genero as 'h' | 'm' | undefined; return !g || (g === 'm') === ELLA.has(d.clase); };
+export const conPintura = (d: DatosHeroe) => conCuadros() && !!MARCA[d.clase] && (suCuerpo(d) || !!MARCA[d.clase].neutra);
 export type ModoMarca = 'late' | 'crece' | 'gris' | 'entra' | 'oro' | 'calla' | 'responde' | 'elige' | 'puno' | 'bebe';
 /** Qué lleva en la mano cada pintura de clase. */
-const MANO: Record<string, Tela3> = { alquimista: 'cuero', arcanista: 'vendas', berserker: 'piel', cazadora: 'cuero', druida: 'piel', monje: 'vendas', nigromante: 'cuero', templario: 'placa' };
+export const MANO: Record<string, Tela3> = { alquimista: 'cuero', arcanista: 'vendas', berserker: 'piel', cazadora: 'cuero', druida: 'piel', monje: 'vendas', nigromante: 'cuero', templario: 'placa' };
 /**
  * El héroe solo, a oscuras, con la Marca que late en el pecho y lo alumbra. `modo`: 'late' (un poco más cada vez), 'crece' (se apura y llena todo), 'gris' (se apaga y queda
  * fría), 'entra' (la Brasa se le mete), 'oro' (calla y vuelve con la luz del dios), 'calla'. Con la Brasa delante (acto 5): 'responde' (laten a destiempo hasta que laten
@@ -97,12 +97,12 @@ export function tomaMarca(id: string, dur: number, modo: ModoMarca, o: Partial<T
 import { suben, chispas, motas, h1, fr } from './cuadro_vivo';
 import { suelto } from './pintura_gl';
 /** Dónde queda la Brasa delante de él y desde dónde se ven los dos y su cara: entero entre las franjas, y con los botones abajo (parado) o a los lados (acostado). */
-function plano(q: { m: [number, number]; c: [number, number] }, cara: boolean) {
+export function plano(q: { m: [number, number]; c: [number, number] }, cara: boolean) {
   const [mx, my] = q.m, cy = cara ? q.c[1] : my - 90, parado = H > W, b: [number, number] = [mx + (mx < 500 ? 26 : -26), my + 158], y0 = Math.max(cy - (cara ? 168 : 20), my - 520), y1 = b[1] + (cara ? 74 : 160), al = (y1 - y0) * (parado ? 0.79 / 0.52 : 1.0), z = Math.min(1.9, (H * 0.79) / (al * Math.max(W / 1000, H * 0.79 / 1500)));
   return { b, x: mez(mx, cara ? q.c[0] : mx, 0.4), y: y0 + al / 2, z, e: 1 };
 }
 /** El aire de la Brasa: su halo, la llama que le nace por detrás y lo que se le desprende (sin el carbón: cuando lo tiene la mano). */
-function aura(k: Pincel, x: number, y: number, a: number, l: number, e: number, b = 1.05) {
+export function aura(k: Pincel, x: number, y: number, a: number, l: number, e: number, b = 1.05) {
   if (!k.cometa && a > 0.02) k.cometa = { x: x + k.px * (b - 0.75), y: y + 8 * e + k.py * (b - 0.75), dx: 0.10 * Math.sin(k.t * 1.7), dy: 1, k: a * (0.40 + 0.34 * l), s: 0.92 * e, largo: (78 + 26 * l) * e, tinte: [1, 0.84, 0.66] };
   k.dibuja((q) => {
     const p = q.X(x, y, b), z = q.u * e, luz = q.r('luz'), br = q.r('brasa'), m = 0.50 + 0.50 * l, t = q.t;
@@ -112,7 +112,7 @@ function aura(k: Pincel, x: number, y: number, a: number, l: number, e: number, 
   });
 }
 /** Lo que la Marca se bebe: hilos de fuego que salen del carbón y entran en el pecho, cada uno por su curva. */
-function hilos(k: Pincel, x0: number, y0: number, x1: number, y1: number, a: number) {
+export function hilos(k: Pincel, x0: number, y0: number, x1: number, y1: number, a: number) {
   if (a <= 0.01) return; k.dibuja((q) => {
     const br = q.r('brasa'), lz = q.r('luz'); for (let h = 0; h < 8; h++) {
       // (cada hilo serpentea por su lado, se junta con los demás y entra; adentro de cada uno corren gotas más vivas)

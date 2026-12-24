@@ -3456,7 +3456,7 @@ export const Sonido = {
       const t = ac.currentTime + 0.005;
       if (grab) { // (banco.ts: la grabación. Lo lejano pierde agudos y gana eco, y lo grande agacha el resto)
         const cama = id.startsWith('s_'), voz = crearVoz(vol, op.pan ?? 0, d * (cama ? 0.6 : 0.85), cama ? 0 : (REVERB_EXTRA[id] ?? 0) * 0.45, HORROR.has(id) ? busHorror : cama ? busAmbiente : busEfectos);
-        const dur = tocarToma(grab, voz, t, tono, gananciaDe(id) * (cama ? 1.5 : 1)); vocesFin.push(t + dur); anotarVoz(voz, dur, prio); liberar(voz, dur + 0.3);
+        const dur = tocarToma(grab, voz, t, tono, gananciaDe(id) * (cama ? 1.5 : 1)); vocesFin.push(t + dur); anotarVoz(voz, dur, prio, id); liberar(voz, dur + 0.3);
         const ag = AGACHA[id]; if (ag && vol * (1 - d) > 0.3) agachar(ag[0] * Math.min(1, vol * (1 - d * 0.7)), ag[1]);
         registro(id, vol, d, 'banco'); return;
       }

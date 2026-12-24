@@ -17,7 +17,9 @@ import { viejo4 } from './ui/movil4';
 import { puertaRapida } from './motor/puerta_rapida';
 import { teclasRegistro, panelRegistro } from './ui/registro';
 import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, pasoVista, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
-import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, precargar, marcarCuadro, faltantes } from './motor/assets';
+import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, soltarGrandes, precargar, marcarCuadro, faltantes, memoriaAtlas, memoriaRel } from './motor/assets';
+import { esGrande } from './motor/cuerpos_grandes';
+import { aManoGrande } from './render/jefe_cuadro';
 import { prepararSuelo, sueloListo, sueloNuevo } from './render/suelo_vivo';
 import * as Assets from './motor/assets';
 import { memoriaJusta, topeImagenes } from './motor/memoria_tactil';
@@ -248,7 +250,10 @@ function atlasZona(zid: string): Set<string> {
   // por tema si todavía no hay zona
   for (const k of Object.keys(m.o)) if (ids.has(k)) for (const e of m.o[k].f) s.add(e[0]);
   if (!sueloNuevo()) for (const a of atlasDe('p', Object.keys(m.p))) s.add(a); // (con el piso vivo las baldosas de antes no se cargan: 48 MB menos)
-  for (const a of atlasDe('h', clavesCon('h', `${j!.heroe.d.clase}/`))) s.add(a);
+  // (teléfono, 24 dic 2026: el héroe con su equipo se pinta en vivo y de sus cuadros de salida solo hace falta el reposo por si la tarjeta falla. Los demás, unos 45 MB, y los
+  // efectos horneados de siempre (`w`, 75 MB que en el B casi nunca se dibujan) bajan la primera vez que se ven. Así el viaje a una zona pesa 120 MB menos)
+  const liviano = memoriaJusta() && ((j as any).firma ?? 'base') !== 'base';
+  for (const a of atlasDe('h', clavesCon('h', `${j!.heroe.d.clase}/`).filter((k) => !liviano || k.includes('/quieto/')))) s.add(a);
   const pool = POBLACION[POBL_ZONA[zid] ?? ''] ?? [];
   const def = ZONAS[zid];
   const mons = new Set(pool.map((p) => MONSTRUOS[p]?.sprite).filter(Boolean));
@@ -261,14 +266,16 @@ function atlasZona(zid: string): Set<string> {
   // del iPhone mataba la página)
   // (las poses de la vida antes de la pelea van en atlas aparte, `bv_`: solo las de quien las está usando en esta zona)
   const vida = (k: string) => /\/(of_(comer|rezo|charla|cuclillas)|v_\w+)\//.test(k);
-  if (!E.tactil) for (const id of mons) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter((k) => !vida(k)))) s.add(a);
+  // (los cuerpos grandes van por rumbos, motor/cuerpos_grandes.ts: de entrada, en el PC, su reposo, sus golpes y su andar; lo demás se arma al acercarse, render/jefe_cuadro.ts)
+  if (!E.tactil) for (const id of mons) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter((k) => !vida(k) && (!esGrande(id) || !/\/(correr|morir)\/|\/r[\d.]+$/.test(k))))) s.add(a);
   if (!E.tactil && !vidaVieja() && z) { const usa = new Set<string>(); for (const mo of j!.monstruos) if (quehacerDe(mo)) usa.add(mo.def.sprite); for (const id of usa) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter(vida))) s.add(a); }
+  else if (def.jefe && esGrande(MONSTRUOS[def.jefe]?.sprite) && !(def.jefe === 'aun_saar' && aunListo())) { const jf = j!.monstruos.find((q) => q.def.id === def.jefe) ?? j!.jefe; if (jf) for (const a of aManoGrande(jf, hh, 0)) s.add(a); }
   else if (def.jefe && !(def.jefe === 'aun_saar' && aunListo())) for (const a of atlasDe('m', clavesCon('m', `${MONSTRUOS[def.jefe]?.sprite}/`))) s.add(a); // (Aun-Saar es un cuerpo en vivo: sus cuadros horneados solo hacen falta si la tarjeta no puede)
   // (pueblo vivo: de cada PNJ, su reposo y solo lo que hace en este pueblo: su oficio o su andar, no los de otros pueblos)
   if (def.tipo === 'pueblo') for (const n of GENTE[def.acto] ?? []) { const sp = NPCS[n]?.sprite ?? n, quieto = (window as any).__puebloQuieto, anda = CAMINANTES[def.acto]?.includes(n);
     const usa = (k: string) => { const acc = k.split('/')[1]; return acc === 'quieto' || !acc?.startsWith('of_') && acc !== 'caminar' || !quieto && (anda ? acc === 'caminar' : acc === OFICIO_PNJ[sp]?.acc); };
     for (const a of atlasDe('m', clavesCon('m', `${sp}/`).filter(usa))) s.add(a); }
-  for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a);
+  if (!memoriaJusta()) for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a);
   // kit de gore (sangre, pedazos, reventón) y los sustos: siempre, son livianos
   for (const k of Object.keys(m.o)) if (k.startsWith('gore_') && !k.startsWith('gore_pared') && !k.startsWith('gore_huellas') || /^hor_(ojos|sombra|manos|susurro)\|/.test(k)) for (const e of m.o[k].f) s.add(e[0]);
   // íconos del equipo de Thor
@@ -321,7 +328,7 @@ async function irAZona(id: string, entrada: string) {
   const z = ZONAS[id];
   // el jefe de las zonas vecinas se baja en segundo plano, para que nunca aparezca sin cuerpo
   const vecinos = new Set<string>();
-  for (const sa of z.salidas) { const dj = ZONAS[sa.destino]?.jefe; if (!dj) continue; for (const sp of [MONSTRUOS[dj]?.sprite, MONSTRUOS[MONSTRUOS[dj]?.invoca ?? '']?.sprite]) if (sp) for (const a of atlasDe('m', clavesCon('m', `${sp}/`))) vecinos.add(a); }
+  for (const sa of z.salidas) { const dj = ZONAS[sa.destino]?.jefe; if (!dj) continue; for (const sp of [MONSTRUOS[dj]?.sprite, MONSTRUOS[MONSTRUOS[dj]?.invoca ?? '']?.sprite]) if (sp && !esGrande(sp)) for (const a of atlasDe('m', clavesCon('m', `${sp}/`))) vecinos.add(a); }
   if (!E.tactil) precargar(vecinos);
   Sonido.musica(MUSICA_ACTO(z.acto, z.tipo) as any);
   Sonido.ambiente(z.tipo === 'mazmorra' ? 'cueva' : z.lluvia ? 'lluvia' : z.acto === 3 ? 'selva' : z.acto === 5 ? 'infierno' : z.tipo === 'pueblo' ? 'fuego' : 'viento');
@@ -954,11 +961,12 @@ function dibujarVeloVuelta() {
   ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
 }
 function cuidarMemoria(ahora: number) {
-  if (!(E.tactil || memoriaJusta()) || ahora - ultimaPoda < 1500) return;
-  ultimaPoda = ahora;
+  if (ahora - ultimaPoda < 1500) return;
+  ultimaPoda = ahora; if (!(E.tactil || memoriaJusta())) { soltarGrandes(); return; }
   // (teléfono, 5 dic: el tope cuenta también los relieves de la luz avanzada, que antes no se soltaban, y se anota la memoria para el informe
   // de fallos; motor/memoria_tactil.ts)
-  if (memoriaJusta()) { liberarAtlas(new Set(), topeImagenes(), 4000, true); anotarMemoria(); return; }
+  // (si se pasa del tope, primero los rumbos de los cuerpos grandes que ya nadie mira: pesan mucho y cambian seguido, motor/cuerpos_grandes.ts)
+  if (memoriaJusta()) { if (memoriaAtlas() + memoriaRel() > topeImagenes()) soltarGrandes(40, 1300); liberarAtlas(new Set(), topeImagenes(), 4000, true); anotarMemoria(); return; }
   liberarAtlas(new Set(), (window as any).__topeTactil ?? TOPE_TACTIL_MB, 4000);
 }
 /** Un error en un cuadro no puede congelar el juego (Rick, 27 nov 2026: se le quedó todo congelado en el Pozo de los Nombres).

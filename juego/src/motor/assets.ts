@@ -33,6 +33,7 @@ export async function cargarManifiesto(): Promise<void> {
   // las cosas del mapa sin el plato de debajo (herramientas/disolver_discos.py): con `__discosViejos` vuelven los cuadros de antes
   if ((globalThis as any).__discosViejos) try { const v = await (await fetch('./mov/discos_viejos.json')).json(); for (const k in v) if ((man as any).o[k]) Object.assign((man as any).o[k], v[k]); } catch { /* sin lo de antes */ }
   await capaDeModo();
+  if (man) partirGrandes(man); // (los jefes enormes, por rumbos: motor/cuerpos_grandes.ts)
 }
 /**
  * Prueba de movimiento: lo horneado en esta rama que el juego publicado todavía no tiene (piezas nuevas de películas, pisos,
@@ -174,7 +175,9 @@ export function cargarAtlas(nombre: string): Promise<void> {
   if (!archivo) return Promise.resolve();
   const f = fallo.get(nombre);
   if (f && performance.now() - f < 4000) return Promise.resolve(); // (lo que no existe o acaba de fallar no cuenta como faltante: no hay qué esperar)
-  faltantes.n++; p = (async () => {
+  faltantes.n++;
+  if (esReceta(nombre)) p = armarReceta(nombre, (a) => urlDe(man!.atlas[a]![0])).then((b) => { cargando.delete(nombre); if (!b) { console.warn('no se armó', nombre); fallo.set(nombre, performance.now()); return; } imgs.set(nombre, atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida) as any) : b); usado.set(nombre, performance.now()); fallo.delete(nombre); });
+  else p = (async () => {
     for (let i = 0; i < REINTENTOS; i++) {
       if (i) await new Promise((r) => setTimeout(r, 300 * 2 ** i));
       await turno();
@@ -209,6 +212,9 @@ export function liberarAtlas(mantener: Set<string>, topeMB = 500, edadMs = 5000,
   const cand = [...imgs.keys()].filter((n) => !mantener.has(n) && ahora - (usado.get(n) ?? 0) > edadMs).sort((a, b) => (usado.get(a) ?? 0) - (usado.get(b) ?? 0));
   const fuera = new Set<string>();
   for (const n of cand) { if (total <= tope) break; total -= bytesAtlas(n) + (conRel ? bytesRel(n + '_n') + bytesRel(n + '_h') : 0); fuera.add(n); }
+  return echar(fuera, conRel);
+}
+function echar(fuera: Set<string>, conRel: boolean): string[] {
   if (!fuera.size) return [];
   if (conRel) for (const n of fuera) { soltarRel(n + '_n'); soltarRel(n + '_h'); }
   for (const n of fuera) { const im = imgs.get(n); imgs.delete(n); usado.delete(n); if (im instanceof HTMLImageElement) im.src = ''; else if (im instanceof HTMLCanvasElement) im.width = im.height = 0; else (im as ImageBitmap)?.close?.(); }
@@ -217,6 +223,16 @@ export function liberarAtlas(mantener: Set<string>, topeMB = 500, edadMs = 5000,
   for (const l of cuadros.values()) l.forEach(limpiar);
   for (const o of objetos.values()) o.f.forEach(limpiar);
   return [...fuera];
+}
+/**
+ * (24 dic 2026) En el PC no se cuida la memoria, pero un cuerpo grande por rumbos (motor/cuerpos_grandes.ts) va juntando los de todos los lados hacia
+ * donde miró: si entre todos pasan del tope, los que llevan rato sin dibujarse se sueltan (vuelven a armarse si hacen falta).
+ */
+export function soltarGrandes(topeMB = 700, edadMs = 12000): string[] {
+  let total = 0; const L: string[] = []; for (const n of imgs.keys()) if (esReceta(n)) { L.push(n); total += bytesAtlas(n) + bytesRel(n + '_n') + bytesRel(n + '_h'); }
+  const tope = topeMB * 1e6; if (total <= tope) return []; const ahora = performance.now(), fuera = new Set<string>();
+  for (const n of L.filter((n) => ahora - (usado.get(n) ?? 0) > edadMs).sort((a, b) => (usado.get(a) ?? 0) - (usado.get(b) ?? 0))) { if (total <= tope) break; total -= bytesAtlas(n) + bytesRel(n + '_n') + bytesRel(n + '_h'); fuera.add(n); }
+  return echar(fuera, true);
 }
 /** Pide atlas en segundo plano (p. ej. el jefe de la zona siguiente). */
 export function precargar(nombres: Iterable<string>) { for (const n of nombres) if (!imgs.has(n)) cargarAtlas(n); }
@@ -335,7 +351,7 @@ export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanv
     let pend = 0; for (const [n, r] of rels) if (r === 'bajando') pend += bytesAtlas(n.slice(0, -2));
     if (memoriaAtlas() * 1e6 + memoriaRel() * 1e6 + pend + bytesAtlas(nombre.slice(0, -2)) > topeImagenes() * 1e6) return null;
   }
-  rels.set(nombre, 'bajando'); void bajar(urlDe(a[0])).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
+  rels.set(nombre, 'bajando'); void (esReceta(nombre) ? armarReceta(nombre, (q) => urlDe((man as any).rel[q][0])).then((b) => (b && atlasEnLienzo() ? aLienzo(b, tarjetaPerdida) : b)) : bajar(urlDe(a[0]))).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
 }
 let gancho: ((c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, escala: number) => void) | null = null;
 export const fijarGanchoRelieve = (f: typeof gancho) => { gancho = f; };
@@ -369,6 +385,7 @@ export function dibujar(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: n
 // lienzo de trabajo para teñir sprites (golpe, hielo, veneno, campeones)
 import { fundirDiscos } from './discos';
 import { memoriaJusta, topeImagenes } from './memoria_tactil';
+import { partirGrandes, esReceta, armarReceta } from './cuerpos_grandes';
 import { lienzoTrabajo } from './lienzos';
 export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {
   if (!q) return false;
@@ -401,3 +418,5 @@ export function siluetaCuadro(q: Cuadro | undefined, color: string): HTMLCanvasE
 export function dibujarSilueta(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, escala = 1): boolean {
   return dibujarTenido(c, q, x, y, color, 1, escala);
 }
+/** (pruebas, t5100) lo que hace falta para mirar los atlas desde la página. */
+if (typeof window !== 'undefined') (window as any).__assets = { cuadrosMonstruo, cargarAtlas, imagenDe, relDe, memoriaAtlas, memoriaRel, manifiesto };

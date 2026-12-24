@@ -124,10 +124,15 @@ function ponerFogata(j: Juego): Fogata | null {
     const de = (p as { de?: string }).de; o.capa = de ? 'huella' : 'fogata'; (o as unknown as { tibio?: boolean }).tibio = true;
     if (de) { o.dato = { falta: de }; f.faltas[de] = o; }
   });
-  // el último rato tranquilo: lo que está a unos pasos (caminando) o los ve desde donde duerme, no está
+  // el último rato tranquilo: lo que está a unos pasos (caminando) o los ve desde donde duerme, no está. Y los merodeadores de más allá se quedan en su sitio
   const { W, H } = z, pasos = new Int32Array(W * H).fill(-1), cola = [Math.floor(fy + 2) * W + Math.floor(fx + 2)]; pasos[cola[0]] = 0;
-  for (let n = 0; n < cola.length; n++) { const i = cola[n], a = i % W, b = (i / W) | 0; if (pasos[i] >= 27) continue; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = a + u, Y = b + v, c = Y * W + X; if (X >= 0 && Y >= 0 && X < W && Y < H && pasos[c] < 0 && z.bloq[c] !== 1 && z.bloq[c] !== 2) { pasos[c] = pasos[i] + 1; cola.push(c); } } }
-  j.monstruos = j.monstruos.filter((m) => m.dueno || m.misionUnico || (pasos[Math.floor(m.y) * W + Math.floor(m.x)] < 0 && !(Math.hypot(m.x - fx, m.y - fy) < 17 && lineaLibre(z, fx + 1, fy + 2, m.x, m.y))));
+  for (let n = 0; n < cola.length; n++) { const i = cola[n], a = i % W, b = (i / W) | 0; if (pasos[i] >= 44) continue; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = a + u, Y = b + v, c = Y * W + X; if (X >= 0 && Y >= 0 && X < W && Y < H && pasos[c] < 0 && z.bloq[c] !== 1 && z.bloq[c] !== 2) { pasos[c] = pasos[i] + 1; cola.push(c); } } }
+  const aPasos = (m: Monstruo) => { const n = pasos[Math.floor(m.y) * W + Math.floor(m.x)]; return n < 0 ? 999 : n; }, rondaDe = (m: Monstruo) => (m as unknown as { ronda?: object }).ronda;
+  // (los verían desde alrededor del fuego a donde duerme o hasta donde se pasea, que son tres casillas para cada lado)
+  const corro = [[1, 2.4], [2.6, 2.6], [-2, 2.6], [2.6, -2], [-1, -1.6]].filter(([a, b]) => pasable(z, fx + a, fy + b)), pasea = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]];
+  const alaVista = (m: Monstruo) => { const d = Math.hypot(m.x - fx, m.y - fy); return d < 12 || (d < 19 && pasea.some(([a, b]) => pasable(z, m.x + a, m.y + b) && corro.some(([u, v]) => lineaLibre(z, fx + u, fy + v, m.x + a, m.y + b)))); };
+  j.monstruos = j.monstruos.filter((m) => m.dueno || m.misionUnico || (aPasos(m) > 27 && !alaVista(m)));
+  { const cerca = new Set(j.monstruos.filter((m) => aPasos(m) < 999).map(rondaDe)); for (const m of j.monstruos) if (rondaDe(m) && cerca.has(rondaDe(m))) delete (m as unknown as { ronda?: object }).ronda; }
   return ((z as unknown as { fogataPiedra: Fogata }).fogataPiedra = f);
 }
 /** Al entrar a una zona (historia.ts): la gente en su puesto, o lo suyo si no vino. Y cada llegada al trono es una pelea nueva. */

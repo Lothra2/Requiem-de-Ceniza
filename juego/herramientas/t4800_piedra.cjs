@@ -253,15 +253,17 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
     else {
       out.reflejo.sitio = p0;
       // con el tiempo quieto, el mismo sitio de cuatro maneras; la cuenta es de lo que cambia bajo los pies contra el agua sola
-      const toma = async (n, f) => { await ev(f); await S.p.waitForTimeout(260); await foto(`reflejo_${n}`); return recorte(-30, 3, 60, 65); };
+      // (y aparte las piernas, entre los pies y el pecho: hasta ahí no llega el resplandor de la brasa, así que sin perdonar no cambia nada)
+      const piernas = {}, toma = async (n, f) => { await ev(f); await S.p.waitForTimeout(260); await foto(`reflejo_${n}`); piernas[n] = await recorte(-9, 5, 18, 18); return recorte(-30, 3, 60, 65); };
       const b = {}; b.agua = await toma('agua', () => { window.__sinReflejoAgua = true; }); b.sin = await toma('sin', () => { window.__sinReflejoAgua = false; window.__juego().heroe.d.decisiones = {}; });
       b.callar = await toma('callar', () => { window.__juego().heroe.d.decisiones = { piedra: 'callar' }; }); b.con = await toma('con', () => { window.__juego().heroe.d.decisiones = { piedra: 'perdonar' }; }); b.apagado = await toma('apagado', () => { window.__sinPiedra = true; window.__juego().heroe.d.decisiones = {}; });
-      const dif = await comparar(b);
-      out.reflejo.dif = dif;
-      if (dif.sin[1] < 5 || dif.callar[1] < 5) mal(`sin reflejo no se ve la brasa (${JSON.stringify(dif)})`); if (dif.sin[0] * 2 > dif.con[0]) mal(`el cuerpo se refleja sin haber perdonado (${JSON.stringify(dif)})`); if (dif.con[1] > 4 && dif.con[1] >= dif.sin[1]) mal('con reflejo sigue la brasa sola'); if (dif.apagado[0] < dif.con[0] * 0.6) mal(`con __sinPiedra no se refleja como siempre (${JSON.stringify(dif)})`);
+      const dif = await comparar(b), dp = await comparar(piernas, 9);
+      out.reflejo.dif = dif; out.reflejo.piernas = { sin: dp.sin[0], callar: dp.callar[0], con: dp.con[0], apagado: dp.apagado[0], total: dp.total };
+      if (dif.sin[1] < 5 || dif.callar[1] < 5) mal(`sin reflejo no se ve la brasa (${JSON.stringify(dif)})`); if (dp.con[0] < dp.total * 0.1 || dp.sin[0] > dp.con[0] * 0.1 || dp.callar[0] > dp.con[0] * 0.1) mal(`el cuerpo se refleja sin haber perdonado, o no se refleja después (${JSON.stringify(out.reflejo.piernas)})`); if (dif.con[1] > 4 && dif.con[1] >= dif.sin[1]) mal('con reflejo sigue la brasa sola'); if (dif.apagado[0] < dif.con[0] * 0.6) mal(`con __sinPiedra no se refleja como siempre (${JSON.stringify(dif)})`);
       // la primera vez que se ve entero lo dice, y una sola vez
-      await ev(() => { window.__camaraLenta = 1; window.__sinPiedra = false; window.__juego().heroe.d.decisiones = {}; }); await parar(); await esperarJuego(0.4); await ev(() => { const j = window.__juego(); j.heroe.d.huellas = []; j.ecos = []; j.heroe.d.decisiones = { piedra: 'perdonar' }; }); await esperarJuego(1.4);
-      const e1 = await ev(() => [(window.__juego().ecos || []).map((e) => e.txt[0]), window.__juego().heroe.d.huellas]); await foto('reflejo_eco'); if (!e1[0].some((q) => q.startsWith('En el agua hay alguien')) || !e1[1].includes('reflejo')) mal(`no dijo lo del agua (${JSON.stringify(e1)})`);
+      await ev(() => { window.__camaraLenta = 1; window.__sinPiedra = false; window.__juego().heroe.d.decisiones = {}; }); await parar(); await esperarJuego(0.4); await ev(() => { const j = window.__juego(); j.heroe.d.huellas = []; j.ecos = []; j.heroe.d.decisiones = { piedra: 'perdonar' }; });
+      // (solo cuando el agua lo muestra de cuerpo entero: si aquí la orilla le corta las piernas, se prueba en el sitio que sigue)
+      let e1 = [[], []]; for (const q of [p0, ...sitios.filter((v) => v !== p0)].slice(0, 14)) { p0 = q; await parar(); await esperarJuego(1.1); e1 = await ev(() => [(window.__juego().ecos || []).map((e) => e.txt[0]), window.__juego().heroe.d.huellas]); out.reflejo.probados = (out.reflejo.probados || 0) + 1; if (e1[0].length) break; } await foto('reflejo_eco'); if (!e1[0].some((q) => q.startsWith('En el agua hay alguien')) || !e1[1].includes('reflejo')) mal(`no dijo lo del agua (${JSON.stringify(e1)})`);
       await ev(() => { window.__juego().ecos = []; }); await esperarJuego(1.5); if (await ev(() => (window.__juego().ecos || []).length)) mal('lo del agua sale otra vez'); out.reflejo.eco = e1;
     }
   }

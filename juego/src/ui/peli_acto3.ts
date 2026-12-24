@@ -7,7 +7,9 @@
 //  aliento   muy al norte, bajo el hielo, Hjaldur abre los ojos y suelta el aliento
 //  hrimgard  la sierpe de luz pasa entre las piedras, la nieve, y el acto que empieza
 import { CINE_ACTO3 } from './cine_acto3';
-import { linea } from './cine_kit';
+import { linea, charco, vez } from './cine_kit';
+import { salpica } from './cine_fuegos';
+import { polvoEn } from '../render/llamas';
 import { tomaCuadro, tituloEncima, peli, sua, golpe, mez } from './pelis_kit';
 import { suben, chispas, nieve, motas, arena, cuervos, resplandor, claves, h1, type V2, type V3 } from './cuadro_vivo';
 import { salta, humito, copos, luciernagas, rajas, esquirlas } from './pelis_efectos';
@@ -16,7 +18,7 @@ import type { Texto, Toma } from './director';
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(3, n, t0, t1, o), VERDE: V3 = [0.46, 1, 0.52], FUEGO: V3 = [1, 0.52, 0.18], FRIO: V3 = [0.52, 0.78, 1];
 /** Un punto de una curva de tres anclas, y hacia dónde va. */
 const cur = (a: V2, b: V2, c: V2, u: number): V2 => [(1 - u) ** 2 * a[0] + 2 * u * (1 - u) * b[0] + u * u * c[0], (1 - u) ** 2 * a[1] + 2 * u * (1 - u) * b[1] + u * u * c[1]], rumbo = (a: V2, b: V2, c: V2, u: number): V2 => [2 * (1 - u) * (b[0] - a[0]) + 2 * u * (c[0] - b[0]), 2 * (1 - u) * (b[1] - a[1]) + 2 * u * (c[1] - b[1])];
-const vieja = (id: string) => CINE_ACTO3.tomas.find((t) => t.id === id)!;
+const vieja = (id: string) => CINE_ACTO3.tomas.find((t) => t.id === id)!, VIENTRE = vieja('vientre');
 /** Los ojos del vientre: dónde está cada uno, su tamaño, su giro, a qué segundo se empieza a cerrar y cuánto tarda. */
 const OJOS: [number, number, number, number, number, number, number][] = [
   [440, 1156, 12, 9, 0, 0.9, 0.5], [517, 1086, 23, 15, -0.20, 1.6, 0.7], [585, 1016, 16, 10, -0.20, 2.6, 0.5], [440, 971, 18, 16, 0.35, 3.3, 0.6], [564, 935, 15, 13, 0.30, 4.1, 0.5], [316, 928, 24, 17, 0.72, 4.8, 0.7], [486, 881, 30, 18, 0.62, 5.7, 1.1],
@@ -32,9 +34,11 @@ const GOLPES_CALLAN = (() => { const r: number[] = []; let x = 0, d = 0.42; whil
 export const SIERPE: [number, number][] = [[588, 424], [586, 394], [572, 370], [544, 356], [534, 326], [552, 312], [576, 294], [574, 262], [578, 232], [598, 208], [628, 202], [658, 210], [670, 234], [660, 252], [648, 272]];
 
 const tomas: Toma[] = [
-  // (el encuadre es otro: antes le cortaba la cabeza. Ahora se la ve entera, y después del golpe la cámara se cae con ella)
-  { ...vieja('vientre'), dur: 6.0, textos: [], sale: 0.35, focos: [{ de: 'madre', z: 104, r: 235 }, { de: 'heroe', z: 34, r: 120, k: 0.85 }],
-    cam: [{ t: 0, x: 3.0, y: 1.4, alt: 124, zoom: 2, fy: 0.5 }, { t: 3.05, x: 2.2, y: 0.6, alt: 114, c: 'suave' }, { t: 3.06, x: 1.3, y: -0.5, alt: 112, zoom: 3, fy: 0.5 }, { t: 3.9, x: 1.3, y: -0.5, alt: 110 }, { t: 5.3, x: 1.1, y: -0.3, alt: 62, c: 'suave' }, { t: 6, x: 1.1, y: -0.3, alt: 58 }] },
+  // (el encuadre es otro: antes le cortaba la cabeza. Ahora se la ve entera, y después del golpe la cámara se cae con ella. La sangre salta de donde entra la hoja y del piso cuando cae:
+  // las coronas verde y roja de antes traían un polvo celeste, el del agua)
+  { ...VIENTRE, dur: 6.0, textos: [], sale: 0.35, focos: [{ de: 'madre', z: 104, r: 235 }, { de: 'heroe', z: 34, r: 120, k: 0.85 }],
+    cam: [{ t: 0, x: 3.0, y: 1.4, alt: 124, zoom: 2, fy: 0.5 }, { t: 3.05, x: 2.2, y: 0.6, alt: 114, c: 'suave' }, { t: 3.06, x: 1.3, y: -0.5, alt: 112, zoom: 3, fy: 0.5 }, { t: 3.9, x: 1.3, y: -0.5, alt: 110 }, { t: 5.3, x: 1.1, y: -0.3, alt: 62, c: 'suave' }, { t: 6, x: 1.1, y: -0.3, alt: 58 }],
+    paso: (e, tl, dt) => { VIENTRE.paso?.(e, Math.min(tl, 5.4), dt); vez(e, 'tajo', tl, 3.32, () => salpica(e, 1.5, 0.5, 0.6, 'sangre', 34, { z: 30, gotas: 26 })); vez(e, 'cae', tl, 5.36, () => { charco(e, 'c1', 0.3, 0.3, 0.4, 1.8); salpica(e, 0.3, 0.3, 2.1, 'sangre', 22, { gotas: 26 }); polvoEn(e.ax, e.ay, 2.4, 'sangre', 0.55); }); } },
   tomaCuadro('ojos', 'j3', 16.6, (k, t, dur) => {
     const cierra = (t0: number, d: number) => sua(t0, t0 + d, t), parpadeo = (s: number) => Math.exp(-(((((t + s * 1.7) % 3.7) - 1.1) / 0.075) ** 2));
     k.camara([[0, 462, 1010, 1.86, -1.4], [3.6, 470, 966, 1.95, -0.6], [6.6, 446, 868, 1.92, 0.3], [8.9, 436, 520, 1.70, 0.9], [10.5, 470, 300, 2.00, 0.4], [dur, 466, 292, 2.32, 0]]);
@@ -68,7 +72,8 @@ const tomas: Toma[] = [
   tomaCuadro('gracias', 'v', 7.8, (k, t, dur) => {
     k.mas.espejo = 1; const X = (x: number) => 1000 - x, pa = Math.exp(-(((t - 1.0) / 0.62) ** 2)), xl = mez(1050, 150, sua(0.0, 2.1, t)); // (mira para el otro lado: las equis se dan vuelta. La brasa le pasa por encima: solo se ve su luz)
     k.camara([[0, X(352), 196, 2.02, 0.9], [dur, X(344), 172, 2.42, 0]]); k.px = claves([[0, -12], [dur, 9]], t); k.py = -3; k.piv = 0.38; k.foco = 0.40; k.desenfoque = 8;
-    const habla = Math.max(0, Math.sin((t - 2.6) * 5.6)) * sua(2.55, 2.75, t) * (1 - sua(3.7, 3.9, t)); k.mas.ojo(X(406.5), 143.6, 8.2, 8.2, 0.74 - 0.60 * habla + 0.18 * sua(4.2, 5, t), { g: 0.05, m: -0.10, b: 1.5, liso: true }); k.mas.ojo(X(384), 125.6, 9.5, 4.6, claves([[0, 0.04], [4.3, 0.10], [5.7, 1]], t) + Math.exp(-(((t - 1.75) / 0.07) ** 2)), { g: 0.14, m: 0.6, b: 0.42, liso: true });
+    // (la boca es la mandíbula, que sube y baja con el mentón: dice «gra-cias» y se cierra. Los párpados se le caen, sin cerrarse del todo)
+    const boca = claves([[0, 0.72], [2.45, 0.78], [2.72, 0.06], [3.0, 0.52], [3.25, 0.22], [3.75, 0.80], [5.2, 0.92]], t); k.pedazo(X(409), 159, 31, 22, { dy: -12.5 * boca, dx: 1.5 * boca }); k.mas.ojo(X(385.2), 126.2, 6.6, 3.5, claves([[0, 0.05], [4.3, 0.15], [6.0, 0.78]], t) + 0.9 * Math.exp(-(((t - 1.75) / 0.08) ** 2)), { g: 0.06, m: 0.82, b: 0.9 });
     const ba = sua(3.9, 7.4, t); k.pedazo(X(366), 150, 135, 150, { g: -0.26 * ba - 0.010 * Math.sin(t * 0.9), dy: 7 * ba, gx: X(366), gy: 222 }); k.pedazo(X(560), 160, 190, 220, { g: -0.20 * sua(3.4, 7, t), gx: X(462), gy: 214 }); k.pedazo(X(340), 330, 220, 200, { e: 0.010 * Math.sin(t * 1.4), dy: 5 * ba });
     k.arco = [1, 0, -0.98, 0.05, 0.22]; k.arde = 0.25; k.muerto = [0.10, 0.13, 0.11]; k.halo = 0.5; const a = mez(0.80, 0.62, sua(4, 7, t)); k.amb = [a * 0.80, a * 1.02, a * 0.82]; k.luz(X(520), -30, 300, 380, [0.55, 0.98, 0.62], 1.0, false); k.luz(X(230), 330, 260, 300, [0.40, 0.72, 0.50], 0.5); k.luz(xl, -20, 250, 320, [1, 0.40, 0.14], 2.6 * pa);
     k.nube = [-16, -8]; k.anNube = 34; k.viento = 1.4 + 2 * pa; k.niebla = [[0.075, 0.115, 0.088], 0.46]; k.nieblaDe = [0.60, 0.98, 0.02]; luciernagas(k, 560, 260, 420, 200, 18, [0.6, 1, 0.5], { a: 0.7, b: 0.2 }); motas(k, 600, 300, 380, 230, 40, [0.62, 0.95, 0.70], { a: 0.4, sube: 14 });
@@ -77,7 +82,7 @@ const tomas: Toma[] = [
   tomaCuadro('callan', 'a3', 9.0, (k, t, dur) => {
     const G = GOLPES_CALLAN, F = 3.62, u = G.reduce((s, q) => s + golpe(t, q, 9), 0) * (t < F ? 1 : 0), fin = golpe(t, F, 3);
     k.camara([[0, 452, 300, 2.02, -1.2], [F, 474, 280, 2.30, 0.4], [F + 1.6, 486, 276, 2.02, 0.2], [dur, 500, 272, 1.70, 0]]); k.px = claves([[0, 14], [F, -4], [dur, -12]], t); k.py = 3; k.piv = 0.24; k.foco = 0.24; k.desenfoque = 6; k.sacude = 1.3 * u + 4 * fin; k.dol = 0.02;
-    k.arco = [1, 0, -0.86, 0.05, 0.21]; k.arde = 0.25; k.halo = 0.6; k.muerto = [0.19, 0.22, 0.20]; k.mas.tope = -0.17; ANTORCHAS.forEach(([x, y], i) => { const q = F + 0.35 + [1.2, 0, 1.9, 3.1, 3.22][i], v = t < q ? 0.62 + 0.55 * Math.min(1, u) + 0.08 * Math.sin(t * 11 + i) + 0.7 * golpe(t, q - 0.09, 14) * (t > q - 0.09 ? 1 : 0) : 0; k.fuente(x, y, 27, v); if (t < q) k.luz(x, y - 2, 55, 60, FUEGO, 0.17 * v); humito(k, q, x, y - 6, { alto: 46, r: 3.2, a: 0.34, b: 0.24, viento: 9 }); });
+    k.arco = [1, 0, -0.86, 0.04, 0.26]; k.arde = 0.25; k.halo = 0.6; { const m = mez(0.86, 0.44, sua(F + 0.3, F + 4, t)); k.muerto = [m * 0.92, m, m * 0.86]; } k.mas.tope = -0.17; ANTORCHAS.forEach(([x, y], i) => { const q = F + 0.35 + [1.2, 0, 1.9, 3.1, 3.22][i], v = t < q ? 0.62 + 0.55 * Math.min(1, u) + 0.08 * Math.sin(t * 11 + i) + 0.7 * golpe(t, q - 0.09, 14) * (t > q - 0.09 ? 1 : 0) : 0; k.fuente(x, y, 27, v); if (t < q) k.luz(x, y - 2, 55, 60, FUEGO, 0.17 * v); humito(k, q, x, y - 6, { alto: 46, r: 3.2, a: 0.34, b: 0.24, viento: 9 }); });
     CUEROS.forEach(([x, y, rx, ry], i) => { G.forEach((q, j) => { if ((j + i) % 2 === 0 || j > 5) salta(k, q + (i % 3) * 0.02, x, y, rx, ry, 13, 58 + 26 * h1(i + j), { b: 0.24, sem: i * 97 + j * 13 }); }); salta(k, F, x, y, rx, ry, 46, 165, { b: 0.24, sem: i * 31 + 900, g: 1.15 }); salta(k, F + 0.05, x, y, rx, ry, 26, 96, { b: 0.24, sem: i * 47 + 1700 }); k.pedazo(x, y, rx * 1.5, ry * 2.4, { dy: 2.0 * Math.min(1, u) * ((i & 1) ? 1 : 0.8) + 3 * golpe(t, F, 8) * (t > F ? 1 : 0) }); });
     const ap = sua(F + 0.3, F + 4, t), a = mez(0.96, 0.66, ap); k.amb = [a * mez(1, 0.86, ap), a, a * mez(0.94, 1.10, ap)]; k.luz(300, 30, 340, 460, [0.55, 0.82, 0.95], 0.85 * ap); k.nube = [16, -3]; k.niebla = [[0.075, 0.105, 0.088], 0.36 + 0.2 * ap]; k.nieblaDe = [0.72, 0.96, 0.02]; k.viento = 0.8 + 2.5 * fin; k.flash = 0.08 * fin; k.flashC = [1, 0.7, 0.4];
     motas(k, 470, 300, 300, 120, 40, [0.9, 0.75, 0.45], { a: 0.4 * (1 - ap), b: 0.25, sube: 12 }); cuervos(k, F + 0.1, 560, 190, 60, -52, 12, { b: 0.1, g: 0.42, abre: 60, sem: 21 }); k.vineta = 0.74; k.contraste = 0.18;

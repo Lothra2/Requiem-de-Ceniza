@@ -4,7 +4,7 @@
 //   NODE_PATH=$(npm root -g) CHROMIUM=... GPU=1 URL="http://127.0.0.1:5193/?modo=b" node juego/herramientas/t4800_piedra.cjs [pc|movil] [partes separadas por coma]
 const fs = require('fs');
 const { entrar } = require('./comun_pruebas.cjs');
-const vista = process.argv[2] || 'pc', TODAS = ['huellas', 'preguntas', 'mision', 'suenos', 'reflejo', 'vinieron', 'levantarse', 'libro', 'guardar', 'apagado'], partes = (process.argv[3] || TODAS.join(',')).split(',');
+const vista = process.argv[2] || 'pc', TODAS = ['huellas', 'preguntas', 'mision', 'juntas', 'suenos', 'reflejo', 'vinieron', 'levantarse', 'libro', 'guardar', 'apagado'], partes = (process.argv[3] || TODAS.join(',')).split(',');
 const DIR = `/tmp/requiem-pruebas/piedra/${vista}`;
 const fallos = [], out = {};
 const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
@@ -38,6 +38,11 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
   const boton = async (id) => {
     const c = await ev((id) => { const r = (window.__botonPos || {})[id], cv = document.getElementById('juego'), q = cv.getBoundingClientRect(); return r ? [q.left + (r[0] + r[2] / 2) * q.width / cv.width, q.top + (r[1] + r[3] / 2) * q.height / cv.height, r[2] * q.width / cv.width, r[3] * q.height / cv.height] : null; }, id);
     if (!c) return null; if (S.tactil) await S.p.touchscreen.tap(c[0], c[1]); else await S.p.mouse.click(c[0], c[1]); await S.p.waitForTimeout(220); return c;
+  };
+  /** Las opciones de una elección se dibujan sin texto en su botón: se tocan por su lugar. */
+  const elegir = async (k, opcion) => {
+    const c = await ev((i) => { const cv = document.getElementById('juego'), q = cv.getBoundingClientRect(), P = window.__opcionesPos || []; const r = P[i]; return r ? [q.left + (r[0] + r[2] / 2) * q.width / cv.width, q.top + (r[1] + r[3] / 2) * q.height / cv.height, r[3] * q.height / cv.height] : null; }, opcion);
+    if (!c) { mal(`${k}: no encontré la opción ${opcion}`); return; } if (S.tactil && c[2] < 43.5) mal(`${k}: la opción mide ${c[2].toFixed(1)} pt`); if (S.tactil) await S.p.touchscreen.tap(c[0], c[1]); else await S.p.mouse.click(c[0], c[1]); await S.p.waitForTimeout(400);
   };
   /** Hablarle a alguien del pueblo con un clic (o toque) en su cuerpo. */
   const hablarle = async (n) => {
@@ -179,10 +184,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
       const antes = await ev(() => { const d = window.__juego().heroe.d; return { hab: d.puntosHab, at: d.puntosAtrib, vit: d.vit }; });
       await ir('a5_bastion'); await hablarle('odran'); await foto(`mision_${k}_5_eleccion`);
       const op = await ev(() => { const r = window.__ui.eleccion; return r; }); if (op !== 'm5t_piedra') mal(`${k}: no pregunta (${op})`);
-      { // las opciones se dibujan sin texto en su botón: se tocan por su lugar
-        const c = await ev((i) => { const cv = document.getElementById('juego'), q = cv.getBoundingClientRect(), P = window.__opcionesPos || []; const r = P[i]; return r ? [q.left + (r[0] + r[2] / 2) * q.width / cv.width, q.top + (r[1] + r[3] / 2) * q.height / cv.height, r[3] * q.height / cv.height] : null; }, opcion);
-        if (!c) mal(`${k}: no encontré la opción ${opcion}`); else { if (S.tactil && c[2] < 43.5) mal(`${k}: la opción mide ${c[2].toFixed(1)} pt`); if (S.tactil) await S.p.touchscreen.tap(c[0], c[1]); else await S.p.mouse.click(c[0], c[1]); await S.p.waitForTimeout(400); }
-      }
+      await elegir(k, opcion);
       await foto(`mision_${k}_6_hecho`);
       const des = await ev(() => { const d = window.__juego().heroe.d; return { m: d.misiones.m5t_piedra, dec: (d.decisiones || {}).piedra, el: (d.elecciones || {}).m5t_piedra, hab: d.puntosHab, at: d.puntosAtrib, vit: d.vit, txt: window.__ui.dialogoTexto }; });
       R.premio = [des.hab - antes.hab, des.at - antes.at, des.vit - antes.vit]; R.dec = des.dec; if (des.dec !== k || des.m !== 3 || des.el !== opcion) mal(`${k}: quedó ${JSON.stringify(des)}`);
@@ -199,6 +201,21 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
       await ev(() => { window.__ui.izq = 'misiones'; window.__ui.misionesActo = 5; window.__ui.origen = null; }); await S.p.waitForTimeout(300); await foto(`mision_${k}_9_lista`);
       await ev(() => { window.__ui.izq = null; });
     }
+  }
+
+  // ------------------------------------------------------------------ 4 bis. en la misma charla se cierra el acto y se decide por la piedra: primero el sueño, después el viaje
+  if (partes.includes('juntas')) {
+    await abrir('monje', 60, "d.misiones = { m1_hambre: 3, m1_campanas: 3, m1_abadesa: 3, m5_heraldo: 3, m5_dragon: 3, m5_ozmaren: 2, m5t_piedra: 2 }; d.acto = 5; d.zona = 'a5_bastion'; d.pos = undefined; d.actosHechos = [1, 2, 3, 4, 5]; d.heraldo = [1, 2, 3, 4]; d.heraldoMuerto = true; d.finalElegido = 'destruir'; d.huellas = ['lapida']; d.viajes = ['a1_refugio', 'a5_bastion']; d.suenos = 5;");
+    await ir('a5_bastion'); await hablarle('auren'); if (await ev(() => window.__juego().heroe.d.misiones.m5_ozmaren) !== 3) mal('juntas: Auren no recibió la del acto');
+    // (sin soltar la charla: al alejarse de Auren se cerraría y el viaje saldría solo)
+    await ev(() => { const j = window.__juego(), n = j.npcs.find((q) => q.npc === 'odran'); j.heroe.x = n.x + 1; j.heroe.y = n.y + 1; j.heroe.camino = null; j.heroe.destino = null; window.__hablar('odran'); }); await S.p.waitForTimeout(400);
+    if (await ev(() => window.__ui.eleccion) !== 'm5t_piedra') mal('juntas: Odrán no pregunta'); await elegir('juntas', 0);
+    const d = await ev(() => { const d = window.__juego().heroe.d; return [d.misiones.m5t_piedra, (d.decisiones || {}).piedra, window.__estado()]; }); if (d[0] !== 3 || d[1] !== 'perdonar' || d[2] !== 'juego') mal(`juntas: quedó ${JSON.stringify(d)}`);
+    await ev(() => { window.__ui.izq = null; }); for (let i = 0; i < 30 && await ev(() => window.__estado()) === 'juego'; i++) await S.p.waitForTimeout(100);
+    const q = await ev(() => window.__sueno()); if (!q || q.n !== 4) mal(`juntas: no sale el sueño (${await ev(() => window.__estado())})`);
+    for (let i = 0; i < 40 && await ev(() => window.__estado()) === 'cine'; i++) { await S.p.keyboard.press('Escape'); await S.p.waitForTimeout(250); }
+    let z = ''; for (let i = 0; i < 300; i++) { await S.p.waitForTimeout(200); const r = await ev(() => [window.__estado(), window.__juego().zona.id]); z = r[1]; if (r[0] === 'juego' && z.startsWith('a6_')) break; }
+    out.juntas = z; if (!z.startsWith('a6_')) mal(`juntas: después del sueño no viaja al acto 6 (sigue en ${z})`); await foto('juntas_acto6');
   }
 
   // ------------------------------------------------------------------ 7. los sueños: uno por carga, en orden, y cómo se ven
@@ -360,10 +377,12 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
     for (const [k, quien, mas, dice] of DICE) {
       await decide(quien, mas); await alTrono(); await ev(() => { window.__fuerte = setInterval(() => { const h = window.__juego().heroe; h.vidaMax = 1e7; h.vida = 1e7; }, 60); }); const R = (out.dios[k] = []);
       for (const [f, pct] of [[1, 0.6], [2, 0.28]]) {
-        let q = null; for (let i = 0; i < 220; i++) { q = await ev(([f, pct]) => { const j = window.__juego(), m = j.monstruos.find((q) => q.def.id === 'aun_saar'), e = window.__jefeEstado ? window.__jefeEstado(m) : null; if (m.vida > m.vidaMax * pct) m.vida = m.vidaMax * pct; const d = j.piedraFinal.dicho; return [m.habla, d[f], j.mensajes.slice(-3).map((q) => q.txt), e && e.fase]; }, [f, pct]); if (q[1]) break; await S.p.waitForTimeout(150); }
+        let q = null; for (let i = 0; i < 220; i++) { q = await ev(([f, pct]) => { const j = window.__juego(), m = j.monstruos.find((q) => q.def.id === 'aun_saar'), e = m.kit || null; if (m.vida > m.vidaMax * pct) m.vida = m.vidaMax * pct; const d = j.piedraFinal.dicho; return [m.habla, d[f], j.mensajes.slice(-3).map((q) => q.txt), e && e.fase]; }, [f, pct]); if (q[1]) break; await S.p.waitForTimeout(150); }
         await S.p.waitForTimeout(350); await foto(`dios_${k.replace(/ /g, '_')}_${f}`); const h = await ev(() => window.__juego().monstruos.find((q) => q.def.id === 'aun_saar').habla); R.push(h); const espera = f === 1 ? 'Cuando te encontré' : dice; if (!h || !h.startsWith(espera)) mal(`${k}: en la fase ${f + 1} dice «${h}»`);
       }
       await ev(() => clearInterval(window.__fuerte));
+      // volver a la misma pelea (el dios conserva la fase en que quedó): lo que ya pasó no lo suelta al entrar, dormido y de lejos
+      if (k === 'te esperan') { await ir('a7_campamento'); await ir('a7_trono', true); await esperarJuego(2.4); const q = await ev(() => { const j = window.__juego(), m = j.monstruos.find((q) => q.def.id === 'aun_saar'), e = m.kit || null; return [m.estado, e && e.fase, Object.keys(j.piedraFinal.dicho).length]; }); R.push(q); if (q[2]) mal(`al volver al trono suelta la frase sin pelea (${JSON.stringify(q)})`); }
     }
   }
 

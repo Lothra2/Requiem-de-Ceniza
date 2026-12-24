@@ -27,8 +27,8 @@ export const teLevantan = (d: DatosHeroe): boolean => { const p = presentes(d); 
 
 interface Fogata { x: number; y: number; faltas: Record<string, ObjZ>; /** Dónde va cada uno, desde el fuego. */ puestos: Record<string, [number, number]> }
 export interface Levanta { /** Segundos de reloj desde que cayó. */ t: number; /** Los que están alrededor. */ n: string[] }
-interface Final { /** Con quién habló: su mejora sigue hasta cerrar el juego. */ contigo: string[]; /** Ya lo levantaron en esta pelea. */ levanto: boolean; /** Lo que ya dijo el dios en esta pelea. */ dicho: Record<number, boolean>; levanta: Levanta | null }
-export const finalPiedra = (j: Juego): Final => ((j as unknown as { piedraFinal?: Final }).piedraFinal ??= { contigo: [], levanto: false, dicho: {}, levanta: null });
+interface Final { /** Con quién habló: su mejora sigue hasta cerrar el juego. */ contigo: string[]; /** Ya lo levantaron en esta pelea. */ levanto: boolean; /** Lo que ya dijo el dios en esta pelea. */ dicho: Record<number, boolean>; /** En qué fase estaba al llegar tú: si vuelves a la misma pelea la conserva, y lo que ya pasó no lo dice otra vez. */ desde: number; levanta: Levanta | null }
+export const finalPiedra = (j: Juego): Final => ((j as unknown as { piedraFinal?: Final }).piedraFinal ??= { contigo: [], levanto: false, dicho: {}, desde: 0, levanta: null });
 const fogataDe = (z: Zona): Fogata | undefined => (z as unknown as { fogataPiedra?: Fogata }).fogataPiedra;
 
 // ------------------------------------------------------------------ la última fogata
@@ -137,7 +137,7 @@ function ponerFogata(j: Juego): Fogata | null {
 }
 /** Al entrar a una zona (historia.ts): la gente en su puesto, o lo suyo si no vino. Y cada llegada al trono es una pelea nueva. */
 export function entrarFinal(j: Juego) {
-  const z = j.zona, e = finalPiedra(j); e.levanto = false; e.dicho = {}; e.levanta = null; (j.heroe as unknown as { intocable?: number }).intocable = 0;
+  const z = j.zona, e = finalPiedra(j), dios = elDios(j); e.levanto = false; e.dicho = {}; e.desde = (dios && estadoDe(dios)?.fase) ?? 0; e.levanta = null; (j.heroe as unknown as { intocable?: number }).intocable = 0;
   // (si la historia volvió a empezar, los que iban contigo ya no van: esa gente todavía no te debe nada)
   const p = presentes(j.heroe.d), seVan = e.contigo.filter((id) => !p.includes(id)); if (seVan.length) { e.contigo = e.contigo.filter((id) => p.includes(id)); for (const id of seVan) delete j.heroe.buffs['vino_' + id]; recalc(j); }
   if (sinPiedra() || z.id !== ESCALERAS) return;
@@ -181,11 +181,11 @@ export const TOCA_PISO = 0.34, EN_PIE = 0.6, DE_PIE = 1.25, DICE_MARCA = 2.5, SE
  * para un momento, los que vinieron están alrededor y lo levantan con más de media vida.
  */
 export function levantarse(j: Juego): boolean {
-  const h = j.heroe, x = h as unknown as { intocable?: number; quema?: number; quemaDps?: number }, e = finalPiedra(j);
+  const h = j.heroe, x = h as unknown as { intocable?: number; quema?: number; quemaDps?: number; matador?: string }, e = finalPiedra(j);
   if ((x.intocable ?? 0) > j.t) { h.vida = Math.max(1, h.vida); return true; } // (recién levantado no se vuelve a caer)
   if (sinPiedra() || e.levanto || !teLevantan(h.d)) return false; const dios = elDios(j); if (!dios || dios.estado !== 'perseguir') return false;
   e.levanto = true; e.levanta = { t: 0, n: presentes(h.d) }; x.intocable = j.t + INTOCABLE + 0.1;
-  h.vida = 1; h.veneno = h.venenoDps = h.sangrado = h.frio = h.congelado = h.aturdido = h.miedo = 0; x.quema = x.quemaDps = 0;
+  h.vida = 1; h.veneno = h.venenoDps = h.sangrado = h.frio = h.congelado = h.aturdido = h.miedo = 0; x.quema = x.quemaDps = 0; x.matador = undefined;
   h.acc = 'quieto'; h.t = 0; h.camino = null; h.destino = null; h.objetivo = null; h.recoger = null; h.usar = null; h.salto = null; h.torbellino = 0;
   j.congela = EN_PIE; j.proyectiles = j.proyectiles.filter((p) => p.deHeroe);
   Sonido.latido(false); Sonido.silencioMuerte(1.6); Sonido.efecto('campana', { vol: 0.5, tono: 0.55 }); Sonido.susurro();
@@ -216,7 +216,7 @@ function pasoLevanta(j: Juego, dt: number) {
 // ------------------------------------------------------------------ lo que dice el dios
 /** Al empezar su segunda y su tercera fase, una vez por pelea, cuando ya pasó el cartel y no está diciendo otra cosa. */
 function dicePiedra(j: Juego) {
-  const m = elDios(j); if (!m || m.habla) return; const k = estadoDe(m), e = finalPiedra(j), d = j.heroe.d; if (!k || k.trans || k.fase < 1 || k.tFase < 1.4 || e.dicho[k.fase] || e.levanta || j.heroe.muerto) return;
+  const m = elDios(j); if (!m || m.habla || m.estado !== 'perseguir') return; const k = estadoDe(m), e = finalPiedra(j), d = j.heroe.d; if (!k || k.trans || k.fase <= e.desde || k.tFase < 1.4 || e.dicho[k.fase] || e.levanta || j.heroe.muerto) return;
   const q = DEL_DIOS.find((l) => l.fase === k.fase && (!l.si || decisionDe(d, l.si.decision[0]) === l.si.decision[1]) && (!l.pocos || !teLevantan(d))); e.dicho[k.fase] = true; if (!q) return;
   msg(j, q.texto, '#ff6040'); { const u = j.mensajes[j.mensajes.length - 1]; if (u) (u as unknown as { jefe?: boolean }).jefe = true; }
   m.habla = q.texto[j.idi]; (m as unknown as { hablaT?: number }).hablaT = Math.max(4.5, Math.min(9, q.texto[j.idi].length / 14));

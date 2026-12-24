@@ -23,12 +23,12 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
   /** Sin pelea ni niebla: el héroe no muere y no queda nadie. */
   const limpiar = () => ev(() => { const j = window.__juego(), h = j.heroe; h.vida = h.vidaMax = 1e7; j.zona.oscuridad = Math.min(j.zona.oscuridad, 0.35); j.monstruos.forEach((o) => { if (!o.dueno) { o.vida = 0; o.muerto = true; o.tMuerto = 999; } }); });
   const ir = async (z, quedan = false) => { await ev((z) => window.__ir(z), z); for (let i = 0; i < 400 && !(await ev((z) => { const j = window.__juego(); return j && j.zona.id === z && window.__estado() === 'juego'; }, z)); i++) await S.p.waitForTimeout(100); await esperarJuego(1.2); if (!quedan) await limpiar(); };
-  /** El héroe parado a unas casillas de un punto, a un costado en la pantalla (así no lo tapa), sobre piso libre. `lado`: 1 a la derecha, -1 a la izquierda. */
+  /** El héroe parado a unas casillas de un punto, a un costado en la pantalla (así no lo tapa), sobre piso libre. `lado`: 1 a la derecha, -1 a la izquierda, 0 más abajo. */
   const cerca = (x, y, r, lado = 1) => ev(([x, y, r, lado]) => {
     const j = window.__juego(), h = j.heroe, Z = j.zona;
     // (solo donde se llega caminando desde la puerta: en un bolsillo cerrado no hay camino hasta la pieza)
     const W = Z.W, vis = (window.__visitable ||= {}), kz = Z.id + Z.objetos.length + h.d.id; let al = vis[kz]; if (!al) { al = vis[kz] = new Uint8Array(W * Z.H); const e = Object.values(Z.entradas)[0], c = [Math.floor(e[1]) * W + Math.floor(e[0])]; al[c[0]] = 1; for (let k = 0; k < c.length; k++) { const i = c[k], a = i % W, b = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = a + dx, Y = b + dy, n = Y * W + X; if (X >= 0 && Y >= 0 && X < W && Y < Z.H && !al[n] && (Z.bloq[n] === 0 || Z.bloq[n] === 3)) { al[n] = 1; c.push(n); } } } }
-    for (const q of [r, r + 1, r - 1, r + 2]) for (let k = 0; k < 16; k++) { const a = (lado > 0 ? -Math.PI / 4 : (3 * Math.PI) / 4) + (k % 2 ? lado : -lado) * Math.ceil(k / 2) * Math.PI / 8, X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q, b = Z.bloq[Math.floor(Y) * Z.W + Math.floor(X)]; if (b === 0 && al[Math.floor(Y) * W + Math.floor(X)]) { h.x = Math.floor(X) + 0.5; h.y = Math.floor(Y) + 0.5; h.camino = null; h.destino = null; h.objetivo = null; h.usar = null; return true; } }
+    for (const q of [r, r + 1, r - 1, r + 2]) for (let k = 0; k < 16; k++) { const a = (lado > 0 ? -Math.PI / 4 : lado < 0 ? (3 * Math.PI) / 4 : Math.PI / 4) + (k % 2 ? lado || 1 : -(lado || 1)) * Math.ceil(k / 2) * Math.PI / 8, X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q, b = Z.bloq[Math.floor(Y) * Z.W + Math.floor(X)]; if (b === 0 && al[Math.floor(Y) * W + Math.floor(X)]) { h.x = Math.floor(X) + 0.5; h.y = Math.floor(Y) + 0.5; h.camino = null; h.destino = null; h.objetivo = null; h.usar = null; return true; } }
     return false;
   }, [x, y, r, lado]);
   /** El centro de la caja de clic de un objeto con esa etiqueta, en puntos de la página. */
@@ -65,9 +65,11 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
   /** Clic en un objeto con esa etiqueta y ese dato hasta que se abra la página. */
   const leer = async (tag, dato) => {
     const o = await ev(([tag, dato]) => { const o = window.__juego().zona.objetos.find((q) => q.tag === tag && Object.entries(dato).every(([k, v]) => q.dato && q.dato[k] === v)); return o ? [o.cx, o.cy, o.id + '|' + o.v] : null; }, [tag, dato]); if (!o) return null;
-    for (const lado of [1, -1]) {
+    for (const lado of [1, -1, 0]) {
       await cerca(o[0], o[1], 4, lado); await esperarJuego(0.9); await limpiar(); await S.p.waitForTimeout(250); // (los esqueletos del camposanto se levantan al pasar y un toque sobre uno es para pelear)
       const c = await ev(([tag, dato]) => { const p = window.__picks().find((q) => q.tipo === 'objeto' && q.ref.tag === tag && Object.entries(dato).every(([k, v]) => q.ref.dato[k] === v)); return p ? [(p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2] : null; }, [tag, dato]); if (!c) continue;
+      // (en el teléfono el bloque de la Marca se queda con los toques: junto a un hito la cámara sube y lo que está a la altura de los pies cae ahí; se prueba desde otro lado, como haría cualquiera)
+      if (S.tactil && lado && c[1] > S.L.H - (await ev(() => window.__marcaAlto || 0)) - 6) continue;
       const antes = await ev(([x, y]) => ({ en: window.__picksEn(x, y), hud: (window.__toques || []).filter((u) => x >= u.r[0] && x <= u.r[0] + u.r[2] && y >= u.r[1] && y <= u.r[1] + u.r[3]).map((u) => u.id) }), c);
       await S.tap(c[0], c[1]); const tr = []; for (let i = 0; i < 60; i++) { await S.p.waitForTimeout(100); if ((await pagina()).izq === 'pagina') { await S.p.waitForTimeout(300); return { ...(await pagina()), pieza: o[2] }; } if (i % 12 === 0) tr.push(await ev(() => { const h = window.__juego().heroe; return [h.objetivo ? 'pelea ' + h.objetivo.def.id : '', h.usar ? h.usar.tag : '', +h.x.toFixed(1), +h.y.toFixed(1), h.acc, window.__estado(), window.__ui.izq, window.__ui.der]; })); }
       console.log('    (el toque no abrió)', await ev(() => window.__juego().heroe.d.id), tag, JSON.stringify(dato), o.join(' '), 'lado', lado, 'en', c.map(Math.round).join(','), JSON.stringify(antes), JSON.stringify(tr)); await foto(`falla_${tag}_${Object.values(dato).join('_')}_${lado}`);

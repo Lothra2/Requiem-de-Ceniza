@@ -355,7 +355,7 @@ async function empezarPartida(d: DatosHeroe) {
   // atajos: los que no tengan, se llenan con las habilidades aprendidas
   while (d.atajos.length < 10) d.atajos.push(null);
   for (const id of Object.keys(d.habs)) { const hb = habilidadDe(id); if (hb.tipo !== 'pasiva' && !d.atajos.includes(id)) { const i = d.atajos.findIndex((a) => !a); if (i >= 0) d.atajos[i] = id; } }
-  j = crearJuego(d, IDI);
+  j = crearJuego(d, IDI); suenoPendiente = null;
   reiniciarAvisoLibro();
   ui.cofre = cargarCofre();
   const zid = ZONAS[d.zona] ? d.zona : PUEBLO_DE[d.acto] ?? 'a1_refugio';

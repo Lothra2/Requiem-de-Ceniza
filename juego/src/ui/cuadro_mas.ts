@@ -27,7 +27,7 @@ export class Mas {
 /** Las funciones del pincel (usan U, D, P0, rR, fb, hs, lz y fue, que ya están definidas arriba). */
 export const MAS_GLSL = `
 uniform vec4 uOj[16],uOc[16],uEs,uAc,uAd,uVh,uVk,uSo,uBx,uBz,uBy; uniform vec3 uVc,uVf,uSp; uniform int uNo; uniform float uBm[12],uEb,uEn,uEd,uTo,uLf,uVa;
-float gPar=0., gGar=0., gBor=0.;
+float gPar=0., gGar=0., gBor=0., gDie=0., gLab=0.; vec3 gBoc=vec3(0.);
 // los párpados: arriba baja una banda de piel de alto b, abajo sube otra, y se juntan en m
 vec2 parpados(vec2 q){ for(int i=0;i<16;i++){ if(i>=uNo) break; float c=uOc[i].x; if(c<.002) continue; vec2 r=q-uOj[i].xy; float cs=cos(uOc[i].y), sn=sin(uOc[i].y); vec2 e=vec2(cs*r.x+sn*r.y,-sn*r.x+cs*r.y)/uOj[i].zw; if(abs(e.x)>=1.||abs(e.y)>3.2) continue;
   float h=sqrt(1.-e.x*e.x), m=uOc[i].z*h, L=mix(-h,m,c), M=mix(h,m,c), B=abs(uOc[i].w), B2=B*.6, v=e.y; gPar=max(gPar,step(0.,uOc[i].w)*smoothstep(.35,1.,c)*exp(-pow((v-m)/.085,2.))*smoothstep(0.,.35,h));
@@ -35,12 +35,12 @@ vec2 parpados(vec2 q){ for(int i=0;i<16;i++){ if(i>=uNo) break; float c=uOc[i].x
 // la boca del cielo: el medio de la raja pintada, y cada labio que se corre con su canto y con sus dientes
 float medio(float x){ float f=clamp((x-uBx.x)/(uBx.y-uBx.x),0.,1.)*11.; int i=int(min(f,10.)); return mix(uBm[i],uBm[i+1],f-float(i)); }
 float diente(float x,float s){ float w=x*.030+rR(vec2(x*.0021,s*.37+.11))*2.6+s*.43, a=1.-abs(2.*fract(w)-1.), n=.35+.95*rR(vec2(floor(w)*.137,s*.61+.23)), w2=x*.071+rR(vec2(x*.0043,s*.29+.6))*2.+s*.7; return pow(a,1.7)*n+.30*pow(1.-abs(2.*fract(w2)-1.),1.5); }
-vec2 abreCielo(vec2 q){ if(uBx.z<.05) return q; float u=(q.x-uBx.x)/(uBx.y-uBx.x); if(u<=0.||u>=1.||D(q)>uBy.x) return q; float m=medio(q.x), v=q.y-m, s=v<0.?-1.:1., pe=pow(sin(3.14159*u),.66)*(.84+.32*rR(vec2(q.x*.0021+uT*.012,s*.31+.5))), H=uBx.z*pe*(s<0.?uBz.x:1.), h=max(0.,H*(1.-uBz.y*diente(q.x,s)*smoothstep(.0,.22,pe))), B=uBx.w*(.35+.65*pe), a=abs(v);
-  if(a<h){ gGar=1.; gBor=(h-a)/max(H,1.); } else if(a<H+B) q.y=m+s*(a-h)*(H+B)/max(H+B-h,1e-3); return q; }
-// la garganta: un túnel de fuego y de humo que sale hacia uno
-vec3 garganta(vec2 q){ float cx=mix(uBx.x,uBx.y,uBy.y), L=(uBx.y-uBx.x)*.5; vec2 p=vec2((q.x-cx)/L,(q.y-medio(cx)-uBy.z)/max(uBx.z*1.25,1.)); float r=length(p*vec2(1.25,1.)), a=atan(p.y,p.x)/6.28319, lr=log(r+.035);
-  float n1=textureLod(uRu,vec2(a*2.+.05*sin(uT*.5),lr*.26-uT*.150),0.).r, n2=textureLod(uRu,vec2(a*5.+n1*.10,lr*.55-uT*.290+.4),0.).g, n3=1.-textureLod(uRu,vec2(a*3.-n2*.09,lr*.40-uT*.220+.7),0.).a, n=n1*.50+n2*.30+n3*.34;
-  float ho=exp(-r*r*2.6), ca=(ho*1.05+.42*exp(-r*1.5))*(.42+1.15*n)*uBz.z; vec3 c=fue(clamp(ca,0.,1.18)); c+=vec3(1.,.80,.48)*pow(ho,3.)*(.55+.45*n)*uBz.z*uBy.w; c*=1.-smoothstep(.50,.80,n1*.6+n3*.5)*(1.-ho)*.72; c*=mix(.10,1.,smoothstep(0.,.16,gBor)); return c; }
+vec2 abreCielo(vec2 q){ if(uBx.z<.05) return q; float u=(q.x-uBx.x)/(uBx.y-uBx.x); if(u<=0.||u>=1.||D(q)>uBy.x) return q; float m=medio(q.x), v=q.y-m, s=v<0.?-1.:1., pe=pow(sin(3.14159*u),.66)*(.84+.32*rR(vec2(q.x*.0021+uT*.012,s*.31+.5))), H=max(uBx.z*pe*(s<0.?uBz.x:1.),.01), h=H*(1.-uBz.y*diente(q.x,s)*smoothstep(.0,.22,pe)), B=uBx.w*(.35+.65*pe), a=abs(v);
+  if(a<h){ float e=abs(2.*u-1.), w=a/H; gGar=1.; gBor=h-a; gBoc=vec3(sqrt(e*e+w*w*(1.-e*e)),atan(v/H*sqrt(max(0.,1.-e*e)),2.*u-1.)/6.28319,1.-.72*smoothstep(.55,1.,e)*(1.-w*w*.5)); } else if(a<H){ gDie=1.+a-h; q.y=m+s*(H-a)*1.15; } else { gLab=a-H+.01; if(a<H+B) q.y=m+s*(a-H)*(H+B)/B; } return q; }
+// la garganta: un túnel con la forma de la boca. Las paredes arden cerca de los labios y se pierden en lo negro, y de adentro sale el grito, en anillos
+vec3 garganta(vec2 q){ float r=gBoc.x, an=gBoc.y, lr=log(r+.045); float n1=textureLod(uRu,vec2(an*2.,lr*.24+uT*.085),0.).r, n2=textureLod(uRu,vec2(an*5.+n1*.12,lr*.52+uT*.170+.4),0.).g, n3=1.-textureLod(uRu,vec2(an*3.-n2*.10,lr*.36+uT*.120+.7),0.).a, n=n1*.42+n2*.30+n3*.42;
+  float ri=.5+.5*sin(lr*13.+(n1-.5)*7.+uT*1.7), pa=pow(r,2.3)*(.30+.80*ri)*(.35+1.25*n)*gBoc.z, g0=fract(uT*.46), g1=fract(uT*.46+.5), on=exp(-pow((r-g0)*7.,2.))*(1.-g0)*smoothstep(0.,.12,g0)+exp(-pow((r-g1)*7.,2.))*(1.-g1)*smoothstep(0.,.12,g1), ca=(pa*1.02+on*uBy.w*(.18+.50*n)*(.5+.5*ri))*uBz.z;
+  vec3 c=fue(clamp(ca,0.,1.1))+vec3(.050,.007,.004)*(.4+n)*uBz.z; return c*mix(.25,1.,smoothstep(0.,3.,gBor)); }
 vec2 masAntes(vec2 q){ if(uNo>0) q=parpados(q); return abreCielo(q); }
 // el agua: su color y el frente que la aclara. La sombra: la silueta de quien ya no está, sobre el fondo
 vec3 masColor(vec3 c,vec2 q,float agua,float fondo){
@@ -68,7 +68,7 @@ vec3 escarchaDe(vec3 c,vec2 q){ float gr=textureLod(uRu,q*.017,0.).g, gg=texture
 // el aliento: sale de la boca, se abre y se deshace en volutas
 vec3 vahoDe(vec3 c,vec2 q){ vec2 r=q-uVh.xy, d=vec2(cos(uVh.z),sin(uVh.z)); float u=dot(r,d)/uVh.w; if(u<=-.10||u>=1.35) return c; float u1=max(u,0.), la=dot(r,vec2(-d.y,d.x))+(textureLod(uRu,vec2(u*.36-uT*.070,.23),0.).r-.5)*uVk.x*1.5*u1; vec2 to=(vec2(textureLod(uRu,q*.0042+vec2(-uT*.045,uT*.02),0.).r,textureLod(uRu,q.yx*.0042+vec2(uT*.03,-uT*.05),0.).r)-.5)*(20.+90.*u1); la+=to.x; float v=u+to.y/uVh.w, an=uVk.x*(.20+.80*pow(u1,.75));
   float n=textureLod(uRu,vec2(v*.62-uT*.105,la*.0046/(.40+u1)+.3),0.).r*.58+textureLod(uRu,vec2(v*1.5-uT*.190,la*.0118/(.40+u1)+uT*.02),0.).g*.50, k=exp(-la*la/(an*an))*smoothstep(-.10,.14,v)*smoothstep(uVf.y,uVf.y-.34,v)*smoothstep(uVf.x-.22,uVf.x+.08,v)*(1.-smoothstep(.40,1.25,u1))*smoothstep(.26,.92,n+.12); return mix(c,uVc*(.62+.55*n),clamp(k*uVk.y,0.,.88)); }
-vec3 masLuz(vec3 c,vec2 q,vec2 s){ if(gPar>.01) c*=1.-.72*gPar; if(uEs.w>.002) c=escarchaDe(c,q); if(gGar>.5) c=garganta(q); if(uVk.y>.003) c=vahoDe(c,aq(s,uVk.z)); return c; }
+vec3 masLuz(vec3 c,vec2 q,vec2 s){ if(gPar>.01) c*=1.-.72*gPar; if(uEs.w>.002) c=escarchaDe(c,q); if(gGar>.5) c=garganta(q); else if(gDie>0.) c=c*mix(.16,.62,clamp((gDie-1.)/16.,0.,1.))+fue(.60)*exp(-(gDie-1.)/2.4)*.95*uBz.z; else if(gLab>0.) c=c*mix(.55,1.,smoothstep(0.,10.,gLab))+vec3(1.,.34,.10)*exp(-gLab/16.)*.16*uBz.z*smoothstep(4.,30.,uBx.z); if(uVk.y>.003) c=vahoDe(c,aq(s,uVk.z)); return c; }
 `;
 
 type U = (n: string) => WebGLUniformLocation | null;

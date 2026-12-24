@@ -67,7 +67,7 @@ void main(){
     if(i==0){ float j=hs(px+uT)*.09; for(int m=1;m<9;m++){ float u=(float(m)-.5)/9.+j; vec3 w=A+v*u*.9; so=min(so,1.-smoothstep(1.,16.,D(w.xy)*uAl-w.z-5.)); if(so<.02) break; } so=mix(1.,so,uLc[0].a>0.?.82*smoothstep(.05,.15,d):0.); }
     lu+=uLc[i].rgb*abs(uLc[i].a)*at*df*so; }
   vec3 al=c*min(3.2,.62/(.17+brilloDe(q,ido))); vec3 base=mix(c*uAmb,mix(apagado(c,l,q),vi,clamp(L*1.6,0.,1.)),e); c=base+mix(c,al,.6)*lu+halo;
-  if(gPar>.01||gGar>.5||uEs.w>.002||uVk.y>.003) c=masLuz(c,q,s);
+  if(gPar>.01||gGar>.5||gDie>0.||gLab>0.||uEs.w>.002||uVk.y>.003) c=masLuz(c,q,s);
   // el haz con sus hebras
   if(wa.g>.01&&uHa>0.){ float he=textureLod(uRu,vec2((q.x*uHc.x-q.y*uHc.y)*.0075,q.y*.0010-uT*.010),0.).r; c+=vec3(.62,.70,.74)*wa.g*uHa*(smoothstep(.32,.86,he)*.30+.03); }
   // la niebla que se queda lejos

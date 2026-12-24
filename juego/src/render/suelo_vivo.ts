@@ -108,6 +108,17 @@ export function prepararSuelo(z: Zona): Promise<boolean> {
 /** ¿Está pintado todo lo que se ve ahora? (la pantalla del viaje espera por esto) */
 export const sueloListo = (z: Zona) => !sueloNuevo() || (lista && clave === claveSuelo(z) && faltan === 0 && cuadro > 0);
 let faltan = 99;
+/**
+ * (24 dic 2026, las películas) El piso que se va a ver después, pintado mientras en la pantalla hay otra cosa (una pintura): baja sus texturas y le pide al hilo los trozos que ve esa cámara
+ * (`ox` y `oy` como en `dibujarSuelo`, `w` y `h` lo que se ve del mundo). No dibuja nada. Devuelve true cuando ya está todo pintado (o si el piso vivo no va).
+ */
+export function adelantarSuelo(z: Zona, ox: number, oy: number, w: number, h: number): boolean {
+  if (!sueloNuevo()) return true; if (!lista || clave !== claveSuelo(z)) { void prepararSuelo(z); return false; }
+  const tx0 = Math.floor((-ox - 16) / N), tx1 = Math.floor((w + 16 - ox) / N), ty0 = Math.floor((-oy - 16) / N), ty1 = Math.floor((h + 16 - oy) / N), cx = (tx0 + tx1) / 2, cy = (ty0 + ty1) / 2, pide: [number, number, number][] = []; let nuevo = false;
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) { const id = idT(tx, ty), t = trozos.get(id); if (t) { t.usado = cuadro; continue; } if (!pedidos.has(id)) nuevo = true; pide.push([tx, ty, Math.abs(tx - cx) + Math.abs(ty - cy)]); }
+  if (nuevo) { pide.sort((a, b) => a[2] - b[2]); pedidos.clear(); for (const [tx, ty] of pide) pedidos.set(idT(tx, ty), cuadro); obrero!.postMessage({ t: 'pide', clave, rel: relDe, lista: pide.map((q) => [q[0], q[1]]) }); }
+  return !pide.length;
+}
 
 /** Los trozos que se ven, en puntos enteros del aparato. Devuelve false si el piso nuevo no está (se pinta el de siempre). */
 export function dibujarSuelo(z: Zona, tiempo: number, ox: number, oy: number): boolean {

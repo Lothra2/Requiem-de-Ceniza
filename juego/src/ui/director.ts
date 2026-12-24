@@ -20,7 +20,7 @@ import { MONSTRUOS } from '../datos/monstruos';
 import { nuevoHeroe, type DatosHeroe } from '../juego/heroe';
 import { hist } from '../juego/historia';
 import { hashTxt } from '../nucleo/azar';
-import { manifiesto, atlasDe, clavesCon, asegurar } from '../motor/assets';
+import { manifiesto, atlasDe, clavesCon, asegurar, tenerAMano } from '../motor/assets';
 import { esperarAun } from '../render/aun_vivo';
 import { Sonido } from '../audio/sonido';
 import { IDI, T } from './comun';
@@ -30,6 +30,8 @@ import { dibujarBrasa, reiniciarBrasa, type EstadoBrasa } from '../render/brasa_
 import { soltarLenguas } from '../render/fuego';
 import { acc } from '../nucleo/accesible';
 import { capturarCorte, dibujarCorte, hayCorte, soltarCorte } from './cortes';
+import { adelantarSuelo } from '../render/suelo_vivo';
+import { sangreCuadro } from '../render/sangre_suelo';
 import * as Pintor from '../motor/pintor';
 import { objetoMeta, dibujarTenido } from '../motor/assets';
 
@@ -151,8 +153,8 @@ const sonados = new Set<string>();
 
 /** El héroe de muestra (sin partida: desde el menú o una prueba). */
 export function heroeMuestra(): DatosHeroe {
-  // (las pruebas: `__muestraCine = { clase, genero, decide: { brasa, vigdis, corona } }`)
-  const q = (window as any).__muestraCine ?? {}, d = nuevoHeroe(q.clase || 'templario', 'Muestra'); (d as any).id = 'muestra_cine'; d.nivel = 14; if (q.genero) (d as any).aspecto = { ...((d as any).aspecto ?? {}), genero: q.genero };
+  // (las pruebas: `__muestraCine = { clase, genero, id, decide: { brasa, vigdis, corona } }`)
+  const q = (window as any).__muestraCine ?? {}, d = nuevoHeroe(q.clase || 'templario', 'Muestra'); (d as any).id = q.id || 'muestra_cine'; d.nivel = 14; if (q.genero) (d as any).aspecto = { ...((d as any).aspecto ?? {}), genero: q.genero };
   if (q.decide) { const { brasa, ...r } = q.decide, h = hist(d) as any; if (brasa) h.finalElegido = brasa; if (Object.keys(r).length) h.decisiones = { ...(h.decisiones ?? {}), ...r }; } return d;
 }
 /** La semilla con que el héroe ve esa zona (la misma que en entrarZona). */
@@ -182,7 +184,7 @@ export function prepararPelicula(g: Guion, d: DatosHeroe) {
   if (guionVivo === g && heroeVivo?.id === d.id && (listo || cargando)) return;
   Sonido.prepararCine([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => (q as any).cine).map((q) => q.id as string)))]);
   Sonido.preparar([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => !q.cine).map((q) => q.id)))]);
-  guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); tomaViva = -1; estado = null;
+  guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); deToma.clear(); anclas.clear(); tPiso = 0; tomaViva = -1; estado = null;
   const zonas = [...new Set(g.tomas.map((t) => t.zona).filter(Boolean) as string[])];
   const sprites = new Map<string, Set<string>>(), extra = new Map<string, string[]>();
   for (const t of g.tomas) if (t.zona && t.objetos) extra.set(t.zona, [...(extra.get(t.zona) ?? []), ...t.objetos]);
@@ -209,11 +211,51 @@ export function prepararPelicula(g: Guion, d: DatosHeroe) {
   })().catch(() => { cargando = false; listo = true; });
 }
 let tPide = 0;
+// ------------------------------------------------------------------ (24 dic 2026) lo que la toma que sigue va a pintar, a mano
+/**
+ * En el teléfono el cuidado de la memoria suelta los dibujos que llevan 4 s sin verse (main.ts, `cuidarMemoria`), y entre dos tomas del motor pasan más: la que seguía arrancaba con el piso
+ * pelado y las casas le aparecían de a una. Aquí se guarda qué pinta cada toma del motor (su piso, lo que hay cerca de su ancla, sus piezas y sus cuerpos) y se vuelve a pedir 7 s antes.
+ */
+const deToma = new Map<number, Set<string>>(); let aManoT = 0, sinBrasa: EstadoToma['brasa'] | null = null;
+function pintaDe(g: Guion, i: number, d: DatosHeroe): Set<string> {
+  let s = deToma.get(i); if (s) return s; s = new Set<string>(); const tm = g.tomas[i], z = escenas.get(tm.zona!)?.z; if (!z) return s; deToma.set(i, s);
+  const m: any = manifiesto(), [ax, ay] = tm.ancla?.(z) ?? [z.W / 2, z.H / 2], ids = new Set<string>(tm.objetos ?? []), pisos = new Set<string>();
+  for (const o of z.objetos) if (Math.abs(o.cx - ax) + Math.abs(o.cy - ay) < 46) ids.add(`${o.id}|${o.v}`);
+  for (const k of ids) for (const e of m.o?.[k]?.f ?? []) s.add(e[0]);
+  for (let ty = Math.max(0, Math.floor(ay / 5) - 7); ty < Math.min(z.th, ay / 5 + 8); ty++) for (let tx = Math.max(0, Math.floor(ax / 5) - 7); tx < Math.min(z.tw, ax / 5 + 8); tx++) { const q = z.pisos[ty * z.tw + tx]; if (q) pisos.add(q.id); }
+  for (const a of atlasDe('p', Object.keys(m.p ?? {}).filter((k) => pisos.has(k.slice(0, k.lastIndexOf('|')))))) s.add(a);
+  for (const a of tm.actores ?? []) { const sp = spriteDe(a, d); if (sp) for (const q of atlasDe('m', clavesCon('m', `${sp}/`))) s.add(q); if (a.tipo === 'heroe') for (const q of atlasDe('h', clavesCon('h', `${d.clase}/`))) s.add(q); }
+  return s;
+}
+const omite = (q: Toma, d: DatosHeroe) => !!q.omitir?.({ toma: q, j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: (sinBrasa ??= reiniciarBrasa()), mem: {}, heroe: d });
+/**
+ * El piso vivo (suelo_vivo.ts) es de una zona a la vez y lo pinta su hilo: al cortar de una pintura a otra tierra, la toma arrancaba sobre negro (un segundo o dos en el teléfono). Con una pintura en
+ * pantalla se adelanta el de la toma del motor que sigue, con la cámara con que arranca. Devuelve true si ya está pintado. `__sinAdelanto` apaga esto y lo de `aMano`.
+ */
+const anclas = new Map<number, [number, number]>();
+function pisoDe(g: Guion, k: number): boolean {
+  const tm = g.tomas[k], es = tm.zona ? escenas.get(tm.zona) : null; if (!es) return true;
+  let a = anclas.get(k); if (!a) anclas.set(k, (a = tm.ancla ? tm.ancla(es.z) : [0, 0]));
+  const cl = tm.cam ?? [{ t: 0, x: 0, y: 0 }], de = (f: (q: CamClave) => number | undefined, si: number) => entre(cl, 0, f) ?? si, zk = ultima(cl, 0, (q) => q.zoom)?.zoom ?? 1;
+  const zm = Math.max(1, Math.round(zk <= 0 ? ZM * RES : (zk * H * RES) / 640)) / RES, w = Math.ceil(W / zm), h = Math.ceil(H / zm), x = a[0] + de((q) => q.x, 0), y = a[1] + de((q) => q.y, 0);
+  sangreCuadro(es.j); // (la sangre seca de esa zona se estampa al llegar cada trozo: tiene que ser la suya)
+  return adelantarSuelo(es.z, w * de((q) => q.fx, 0.5) - (x - y) * 16, h * (zk <= 0 ? 0.5 - ALTO_HUD / (2 * zm * h) : de((q) => q.fy, 0.5)) - (x + y) * 8 + de((q) => q.alt, 0), w, h);
+}
+/** El de la primera toma, antes de que corra la película (vista otra vez desde el Códice la zona es otra): a lo sumo 4 s en negro. */
+let tPiso = 0;
+function pisoPrimera(): boolean {
+  if (tPiso < 0 || !guionVivo || !heroeVivo || (window as any).__sinAdelanto) return true; const g = guionVivo, d = heroeVivo, k = g.tomas.findIndex((q) => !omite(q, d)); if (!tPiso) tPiso = performance.now();
+  if (k >= 0 && !pisoDe(g, k) && performance.now() - tPiso < 4000) return false; tPiso = -1; return true;
+}
+function aMano(g: Guion, d: DatosHeroe, i: number, falta: number) {
+  const n = performance.now(); if (n - aManoT < 800 || (window as any).__sinAdelanto) return; aManoT = n; let libre = !g.tomas[i].zona; if (!libre) tenerAMano(pintaDe(g, i, d));
+  for (let k = i + 1, t = falta; k < g.tomas.length && t < 7; k++) { const q = g.tomas[k]; if (omite(q, d)) continue; if (q.zona) { tenerAMano(pintaDe(g, k, d)); if (libre) { pisoDe(g, k); libre = false; } } t += q.dur; }
+}
 /**
  * ¿Puede correr? Las zonas generadas, lo que pinta bajado y el héroe de la partida pintado con su equipo (si el pintor está
  * en medio, se espera: nunca la silueta de mientras se pinta). Con 30 s de espera sigue igual (algo se trabó).
  */
-export const peliculaLista = () => listo && (guionVivo?.espera?.() ?? true) && (!!guionVivo?.sinEsperarPintor || Pintor.progresoPintura >= 1 || performance.now() - tPide > 60000);
+export const peliculaLista = () => listo && pisoPrimera() && (guionVivo?.espera?.() ?? true) && (!!guionVivo?.sinEsperarPintor || Pintor.progresoPintura >= 1 || performance.now() - tPide > 60000);
 export const duracionPelicula = (g: Guion) => g.tomas.reduce((a, t) => a + t.dur, 0);
 
 // ------------------------------------------------------------------ curvas e interpolación
@@ -430,13 +472,13 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   const tm = g.tomas[i], tl = t - t0;
   if (listo && i !== tomaViva) { if (tm.corte && antes >= 0 && i > antes && tl < 0.4) capturarCorte(franja()); else soltarCorte(); }
   ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
-  if (!listo) { franjas(); if (!saltarViejo()) pistaSaltar(t); return false; }
+  if (!listo || (tomaViva < 0 && !pisoPrimera())) { franjas(); if (!saltarViejo()) pistaSaltar(t); return false; }
   if (i !== tomaViva || !estado) {
     tomaViva = i; estado = montar(i);
     // los sonidos se rearman al volver atrás (las pruebas saltan)
     for (const k of [...sonados]) if (!k.startsWith(tm.id + '@')) sonados.delete(k);
   }
-  const e = estado!;
+  const e = estado!; aMano(g, d, i, tm.dur - tl);
   // sonidos de la toma a su tiempo
   for (const s of tm.sonidos ?? []) { const k = `${tm.id}@${s.t}@${s.id}`; if (s.t <= tl && tl - s.t < 0.5 && !sonados.has(k)) { sonados.add(k); sonar(s); } }
   if (e.j && e.z) {

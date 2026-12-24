@@ -17,7 +17,7 @@ import { viejo4 } from './ui/movil4';
 import { puertaRapida } from './motor/puerta_rapida';
 import { teclasRegistro, panelRegistro } from './ui/registro';
 import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, pasoVista, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
-import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, soltarGrandes, precargar, marcarCuadro, memoriaAtlas, memoriaRel } from './motor/assets';
+import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, soltarGrandes, precargar, marcarCuadro, faltantes, memoriaAtlas, memoriaRel } from './motor/assets';
 import { esGrande } from './motor/cuerpos_grandes';
 import { aManoGrande } from './render/jefe_cuadro';
 import { prepararSuelo, sueloListo, sueloNuevo } from './render/suelo_vivo';
@@ -38,6 +38,9 @@ import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine,
 import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, tomaQuePasa, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion, duracionPelicula } from './ui/director';
 import { CINE_ACTO1 } from './ui/cine_acto1';
 import { PELI_ACTO1 } from './ui/peli_acto1';
+import { PELI_ACTO2 } from './ui/peli_acto2';
+import { PELI_ACTO3 } from './ui/peli_acto3';
+import { PELI_ACTO4 } from './ui/peli_acto4';
 import { PELI_INTRO, PELI_INTRO_CORTA, PELI_LLEGADA } from './ui/peli_intro';
 import { PELI_ACTO5 } from './ui/peli_acto5';
 import { PELI_ACTO6 } from './ui/peli_acto6';
@@ -88,7 +91,7 @@ let armaDios: { m: Monstruo; t: number; fin: number } | null = null;
 const presentadosSesion = new Set<string>();
 /** La muerte del jefe que cierra el acto: cámara lenta sobre el cuerpo y después la cinemática. */
 let caida: { m: Monstruo | null; t: number; acto: number; despues: () => void } | null = null;
-let cine: { clave: string; acto: number; t: number; despues: () => void } | null = null;
+let cine: { clave: string; acto: number; t: number; despues: () => void; /** terminó y espera al mundo (ver `volverDePelicula`): desde cuándo y cuántos cuadros lleva. */ vuelve?: number; nv?: number } | null = null;
 const DUR_CAIDA = 2.8;
 /** Qué jefe cierra cada acto (el de la misión que cierra el acto). */
 const JEFE_CIERRA: Record<string, number> = {};
@@ -109,7 +112,7 @@ const trasIntro = () => { const salta = introNueva() ? 2.25 : 0; reiniciarPortad
 /** Las películas de cierre hechas en el motor (ui/director.ts), por acto. Las demás siguen con ui/cine.ts. */
 const PELIS_VIEJAS: Record<number, Guion> = { 1: CINE_ACTO1, 2: CINE_ACTO2, 3: CINE_ACTO3, 4: CINE_ACTO4, 5: CINE_ACTO5, 6: CINE_ACTO6, 7: CINE_ACTO7 };
 // (24 dic 2026: las rehechas con los cuadros vivos, ui/peli_acto<N>.ts. Se decide al pedirlas: sin tarjeta o con `__pelisViejas`, las de antes)
-const PELIS_NUEVAS: Record<number, Guion> = { 1: PELI_ACTO1, 5: PELI_ACTO5, 6: PELI_ACTO6, 7: PELI_ACTO7 };
+const PELIS_NUEVAS: Record<number, Guion> = { 1: PELI_ACTO1, 2: PELI_ACTO2, 3: PELI_ACTO3, 4: PELI_ACTO4, 5: PELI_ACTO5, 6: PELI_ACTO6, 7: PELI_ACTO7 };
 const PELICULAS = new Proxy(PELIS_VIEJAS, { get: (v, a) => (conPelisNuevas() && PELIS_NUEVAS[a as any]) || (v as any)[a] });
 (window as any).__guionActo = (a: number) => PELICULAS[a];
 /** El héroe de la película: el de la partida o uno de muestra (desde el menú). */
@@ -117,9 +120,9 @@ let heroePeli: DatosHeroe | null = null;
 /** La película del final (7b, ui/cine_acto7.ts): se arma al entregar la Corona, con la Vigdis y los ecos del héroe. */
 let guionFin: Guion | null = null;
 const peliDe = (clave: string) => { if (clave === 'fin') return guionFin; if (clave === 'intro') return guionIntro(); if (clave === 'llegada') return guionLlegada(); const m = /^peli_(\d)$/.exec(clave); return m ? PELICULAS[+m[1]] ?? null : null; };
-/** Lo que sigue al final (el de la película o la pantalla de texto): el ciclo la primera vez, o de vuelta al juego. */
 (window as any).__peliFin = () => { if (!j) return false; const d = j.heroe.d, g = guionFinal(finalCompleto(d), d, decisionDe(d, 'vigdis'), ecosFinal(d)); if (!g) return false; guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; return true; };
 (window as any).__guionFin = () => guionFin;
+/** Lo que sigue al final (el de la película o la pantalla de texto): el ciclo la primera vez, o de vuelta al juego. */
 function trasFinal() { ui.izq = ui.der = null; if (j && j.heroe.d.actosHechos.includes(7) && !repeticion) { estado = 'ciclo'; finalT = 0; } else { estado = 'juego'; if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } repeticion = false; }
 function empezarCine(acto: number, despues: () => void, clave = claveCine(acto)) {
   if (clave === claveCine(acto) && PELICULAS[acto] && conPelicula(acto)) {
@@ -943,6 +946,20 @@ function heroeDeIntro(): DatosHeroe { let ultId = ''; try { ultId = localStorage
 // el tope (vuelve del caché del navegador si se necesita). En PC no hace falta.
 const TOPE_TACTIL_MB = 380;
 let ultimaPoda = 0;
+/**
+ * (24 dic 2026) La vuelta de una película al juego. La película deja en el hilo el piso de otra tierra y, en el teléfono, el cuidado de la memoria soltó lo de la zona: se volvía con el piso viejo,
+ * un instante de piso negro y las cosas saliendo de a una. Ahora el mundo se pinta a escondidas detrás del negro hasta que está entero (a lo sumo 2,5 s, con el juego quieto) y aclara en medio segundo. `__vueltaVieja` la de antes.
+ */
+let veloVuelta = 0;
+function volverDePelicula(jj: Juego) {
+  const c = cine!; c.nv = (c.nv ?? 0) + 1; faltantes.n = 0; try { enMundo(() => dibujarMundo(jj, 0, tiempo)); } catch { /* se pinta de verdad al volver */ }
+  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  if ((c.nv > 2 && sueloListo(jj.zona) && !faltantes.n) || performance.now() - c.vuelve! > 2500) { cine = null; estado = 'juego'; tEstado = 0; veloVuelta = performance.now(); c.despues(); }
+}
+function dibujarVeloVuelta() {
+  if (!veloVuelta) return; const k = 1 - (performance.now() - veloVuelta) / 500; if (k <= 0 || estado !== 'juego') { veloVuelta = 0; return; }
+  ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
+}
 function cuidarMemoria(ahora: number) {
   if (ahora - ultimaPoda < 1500) return;
   ultimaPoda = ahora; if (!(E.tactil || memoriaJusta())) { soltarGrandes(); return; }
@@ -986,6 +1003,7 @@ function cuadroSeguro(ahora: number) {
   if (pasoMenuTapa()) { E.clicIzq = false; E.clicDer = false; }
   try { paso(dt); } catch (e) { reportarFallo(e, 'paso'); }
   try { dibujarPasoMenu(); } catch (e) { reportarFallo(e, 'paso_menu'); }
+  dibujarVeloVuelta();
   terminarCuadro(); dibujarRendimiento();
   finCuadro();
 }
@@ -1047,6 +1065,7 @@ function paso(dt: number) {
     }
     case 'cine': {
       if (!cine) { estado = 'juego'; break; }
+      if (cine.vuelve && j) { E.clicIzq = false; volverDePelicula(j); break; }
       const peli = peliDe(cine.clave);
       // (la película no corre mientras baja lo que pinta: la toma espera en negro)
       // (la revelación del acto 5: la película se queda quieta en la elección hasta que se elige; saltar lleva a la elección)
@@ -1068,6 +1087,7 @@ function paso(dt: number) {
         E.clicIzq = false; Sonido.cineCortar(0.3); const q = tomaQuePasa()!, hasta = q.t0 + q.dur; cine.t = cine.t < hasta - q.sale - 0.05 ? hasta - q.sale : hasta + 0.001;
       }
       else if (fin || ((cine.t > 0.6 || (tEstado > 0.6 && !(window as any).__saltarViejo && !(window as any).__primeros10Viejo)) && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {
+        if (peli && j && /^(peli_|fin)/.test(cine.clave) && !peli.tomas[peli.tomas.length - 1].alJuego && !(window as any).__vueltaVieja) { E.clicIzq = false; terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); cine.vuelve = performance.now(); volverDePelicula(j); break; }
         E.clicIzq = false; const c = cine; cine = null; estado = j ? 'juego' : 'menu'; tEstado = 0;
         if (peli) { terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); } else soltarCine(); c.despues();
       }

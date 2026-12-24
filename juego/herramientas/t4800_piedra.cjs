@@ -14,7 +14,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
   fs.mkdirSync(DIR, { recursive: true });
   let S = null; // la sesión de ahora: { b, p, L, tap, errs, tactil }
   const errores = [];
-  const abrir = async (clase, nivel, ajustes = '') => { if (S) await cerrar(); S = await entrar(vista, clase, nivel, undefined, ajustes); S.p.on('crash', () => { console.log('SIN MEMORIA: el sistema cerró la página'); process.exit(3); }); return S; };
+  const abrir = async (clase, nivel, ajustes = '') => { if (S) await cerrar(); S = await entrar(vista, clase, nivel, undefined, ajustes); await S.p.addInitScript(() => { window.__sinResguardo = true; }); await S.p.evaluate(() => { window.__sinResguardo = true; }); /* (la placa de guardar una copia tapaba a la gente del pueblo) */ S.p.on('crash', () => { console.log('SIN MEMORIA: el sistema cerró la página'); process.exit(3); }); return S; };
   const cerrar = async () => { if (!S) return; errores.push(...S.errs); await S.b.close(); S = null; };
   const ev = (f, a) => S.p.evaluate(f, a);
   const foto = (n) => S.p.screenshot({ path: `${DIR}/${n}.png` });

@@ -188,7 +188,8 @@ export function levantarse(j: Juego): boolean {
   h.vida = 1; h.veneno = h.venenoDps = h.sangrado = h.frio = h.congelado = h.aturdido = h.miedo = 0; x.quema = x.quemaDps = 0; x.matador = undefined;
   h.acc = 'quieto'; h.t = 0; h.camino = null; h.destino = null; h.objetivo = null; h.recoger = null; h.usar = null; h.salto = null; h.torbellino = 0;
   j.congela = EN_PIE; j.proyectiles = j.proyectiles.filter((p) => p.deHeroe);
-  Sonido.latido(false); Sonido.silencioMuerte(1.6); Sonido.efecto('campana', { vol: 0.5, tono: 0.55 }); Sonido.susurro();
+  // (todo calla hasta que se pone de pie, y lo de ponerse de pie se oye entero)
+  Sonido.latido(false); Sonido.corte(EN_PIE); Sonido.efecto('campana', { vol: 0.5, tono: 0.55 }); Sonido.susurro();
   return true;
 }
 /** Qué parte de la caída lleva (1 en el piso, 0 de pie), o null si no está cayendo ni levantándose. Mientras tanto no obedece. */

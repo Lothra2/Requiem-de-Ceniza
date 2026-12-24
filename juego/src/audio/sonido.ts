@@ -3591,6 +3591,15 @@ export const Sonido = {
   _agachadas(): { n: number; carga: { combate: number; nivel: number } | null } { return { n: agachadas, carga: ultimaCarga }; },
   /** La muerte del héroe: el mundo baja a casi nada `seg` segundos con un zumbido bajo, y vuelve solo. */
   silencioMuerte(seg = 4.5): void { try { if (!listo || ac.state !== 'running') return; if (ac.currentTime < silencioHasta) return; silencioDeMuerte(seg); } catch { /* nada */ } },
+  /** Un corte seco: el mundo calla `seg` segundos y vuelve entero de golpe, así lo que suena al volver se oye («Levántate», juego/piedra_final.ts). Los susurros no se callan. */
+  corte(seg = 0.6): void {
+    try {
+      if (!listo || ac.state !== 'running') return; const t = ac.currentTime; if (t < silencioHasta) return; silencioHasta = t + seg;
+      for (const [b, v] of [[busMusica, vols.musica * 0.75], [busAmbiente, vols.efectos * 0.65], [busEfectos, vols.efectos]] as [GainNode, number][]) {
+        b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(v * 0.05, t + 0.14); b.gain.setValueAtTime(v * 0.05, t + seg - 0.08); b.gain.linearRampToValueAtTime(v, t + seg);
+      }
+    } catch { /* nada */ }
+  },
   latido(on: boolean): void {
     try {
       const v = !!on;

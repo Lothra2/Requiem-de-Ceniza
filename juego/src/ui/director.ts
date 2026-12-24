@@ -29,6 +29,8 @@ import { dibujarBrasa, reiniciarBrasa, type EstadoBrasa } from '../render/brasa_
 import { soltarLenguas } from '../render/fuego';
 import { acc } from '../nucleo/accesible';
 import { capturarCorte, dibujarCorte, hayCorte, soltarCorte } from './cortes';
+import { adelantarSuelo } from '../render/suelo_vivo';
+import { sangreCuadro } from '../render/sangre_suelo';
 import * as Pintor from '../motor/pintor';
 import { objetoMeta, dibujarTenido } from '../motor/assets';
 
@@ -179,7 +181,7 @@ const spriteDe = (a: Actor, d: DatosHeroe) => a.tipo === 'thor' ? spriteThor(asp
 export function prepararPelicula(g: Guion, d: DatosHeroe) {
   if (guionVivo === g && heroeVivo?.id === d.id && (listo || cargando)) return;
   Sonido.prepararCine([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => (q as any).cine).map((q) => q.id as string)))]);
-  guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); deToma.clear(); tomaViva = -1; estado = null;
+  guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); deToma.clear(); anclas.clear(); tPiso = 0; tomaViva = -1; estado = null;
   const zonas = [...new Set(g.tomas.map((t) => t.zona).filter(Boolean) as string[])];
   const sprites = new Map<string, Set<string>>(), extra = new Map<string, string[]>();
   for (const t of g.tomas) if (t.zona && t.objetos) extra.set(t.zona, [...(extra.get(t.zona) ?? []), ...t.objetos]);
@@ -222,15 +224,35 @@ function pintaDe(g: Guion, i: number, d: DatosHeroe): Set<string> {
   for (const a of tm.actores ?? []) { const sp = spriteDe(a, d); if (sp) for (const q of atlasDe('m', clavesCon('m', `${sp}/`))) s.add(q); if (a.tipo === 'heroe') for (const q of atlasDe('h', clavesCon('h', `${d.clase}/`))) s.add(q); }
   return s;
 }
+const omite = (q: Toma, d: DatosHeroe) => !!q.omitir?.({ toma: q, j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: (sinBrasa ??= reiniciarBrasa()), mem: {}, heroe: d });
+/**
+ * El piso vivo (suelo_vivo.ts) es de una zona a la vez y lo pinta su hilo: al cortar de una pintura a otra tierra, la toma arrancaba sobre negro (un segundo o dos en el teléfono). Con una pintura en
+ * pantalla se adelanta el de la toma del motor que sigue, con la cámara con que arranca. Devuelve true si ya está pintado.
+ */
+const anclas = new Map<number, [number, number]>();
+function pisoDe(g: Guion, k: number): boolean {
+  const tm = g.tomas[k], es = tm.zona ? escenas.get(tm.zona) : null; if (!es) return true;
+  let a = anclas.get(k); if (!a) anclas.set(k, (a = tm.ancla ? tm.ancla(es.z) : [0, 0]));
+  const cl = tm.cam ?? [{ t: 0, x: 0, y: 0 }], de = (f: (q: CamClave) => number | undefined, si: number) => entre(cl, 0, f) ?? si, zk = ultima(cl, 0, (q) => q.zoom)?.zoom ?? 1;
+  const zm = Math.max(1, Math.round(zk <= 0 ? ZM * RES : (zk * H * RES) / 640)) / RES, w = Math.ceil(W / zm), h = Math.ceil(H / zm), x = a[0] + de((q) => q.x, 0), y = a[1] + de((q) => q.y, 0);
+  sangreCuadro(es.j); // (la sangre seca de esa zona se estampa al llegar cada trozo: tiene que ser la suya)
+  return adelantarSuelo(es.z, w * de((q) => q.fx, 0.5) - (x - y) * 16, h * (zk <= 0 ? 0.5 - ALTO_HUD / (2 * zm * h) : de((q) => q.fy, 0.5)) - (x + y) * 8 + de((q) => q.alt, 0), w, h);
+}
+/** El de la primera toma, antes de que corra la película (vista otra vez desde el Códice la zona es otra): a lo sumo 4 s en negro. */
+let tPiso = 0;
+function pisoPrimera(): boolean {
+  if (tPiso < 0 || !guionVivo || !heroeVivo) return true; const g = guionVivo, d = heroeVivo, k = g.tomas.findIndex((q) => !omite(q, d)); if (!tPiso) tPiso = performance.now();
+  if (k >= 0 && !pisoDe(g, k) && performance.now() - tPiso < 4000) return false; tPiso = -1; return true;
+}
 function aMano(g: Guion, d: DatosHeroe, i: number, falta: number) {
-  const n = performance.now(); if (n - aManoT < 800) return; aManoT = n; if (g.tomas[i].zona) tenerAMano(pintaDe(g, i, d));
-  for (let k = i + 1, t = falta; k < g.tomas.length && t < 7; k++) { const q = g.tomas[k]; if (q.omitir?.({ toma: q, j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: (sinBrasa ??= reiniciarBrasa()), mem: {}, heroe: d })) continue; if (q.zona) tenerAMano(pintaDe(g, k, d)); t += q.dur; }
+  const n = performance.now(); if (n - aManoT < 800) return; aManoT = n; let libre = !g.tomas[i].zona; if (!libre) tenerAMano(pintaDe(g, i, d));
+  for (let k = i + 1, t = falta; k < g.tomas.length && t < 7; k++) { const q = g.tomas[k]; if (omite(q, d)) continue; if (q.zona) { tenerAMano(pintaDe(g, k, d)); if (libre) { pisoDe(g, k); libre = false; } } t += q.dur; }
 }
 /**
  * ¿Puede correr? Las zonas generadas, lo que pinta bajado y el héroe de la partida pintado con su equipo (si el pintor está
  * en medio, se espera: nunca la silueta de mientras se pinta). Con 30 s de espera sigue igual (algo se trabó).
  */
-export const peliculaLista = () => listo && (guionVivo?.espera?.() ?? true) && (!!guionVivo?.sinEsperarPintor || Pintor.progresoPintura >= 1 || performance.now() - tPide > 60000);
+export const peliculaLista = () => listo && pisoPrimera() && (guionVivo?.espera?.() ?? true) && (!!guionVivo?.sinEsperarPintor || Pintor.progresoPintura >= 1 || performance.now() - tPide > 60000);
 export const duracionPelicula = (g: Guion) => g.tomas.reduce((a, t) => a + t.dur, 0);
 
 // ------------------------------------------------------------------ curvas e interpolación
@@ -447,7 +469,7 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   const tm = g.tomas[i], tl = t - t0;
   if (listo && i !== tomaViva) { if (tm.corte && antes >= 0 && i > antes && tl < 0.4) capturarCorte(franja()); else soltarCorte(); }
   ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
-  if (!listo) { franjas(); if (!saltarViejo()) pistaSaltar(t); return false; }
+  if (!listo || (tomaViva < 0 && !pisoPrimera())) { franjas(); if (!saltarViejo()) pistaSaltar(t); return false; }
   if (i !== tomaViva || !estado) {
     tomaViva = i; estado = montar(i);
     // los sonidos se rearman al volver atrás (las pruebas saltan)

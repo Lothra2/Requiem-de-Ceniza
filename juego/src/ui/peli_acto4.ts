@@ -92,7 +92,8 @@ const tomas: Toma[] = [
   tomaCuadro('casa', 'v', 7.8, (k, t, dur) => {
     // no llega caminando: la nieve que pasa se junta y es él
     const va = 1 - sua(0.1, 2.7, t), ve = 1 - va, ro = sua(4.2, 6.0, t);
-    k.camara([[0, 560, 236, 1.16, -1.1], [2.8, 476, 206, 1.44, -0.2], [dur, 418, 170, 2.04, 0.5]]); k.px = claves([[0, -16], [dur, 11]], t); k.py = claves([[0, 5], [dur, -4]], t); k.piv = 0.4; k.foco = 0.5; k.desenfoque = 6;
+    const tel = Math.max(0, 1 - visto() / 444); // (en el teléfono se ve menos alto: un poco más arriba, que la mano quedaba sin dedos)
+    k.camara([[0, 560, 236 - 100 * tel, 1.16, -1.1], [2.8, 476, 206 - 150 * tel, 1.44, -0.2], [dur, 418, 170 - 140 * tel, 2.04, 0.5]]); k.px = claves([[0, -16], [dur, 11]], t); k.py = claves([[0, 5], [dur, -4]], t); k.piv = 0.4; k.foco = 0.5; k.desenfoque = 6;
     k.deshace = mez(-0.42, 1.25, va); k.deshaceDe = [650, 300, -0.95, -0.30]; k.deshaceV = [1.0, -0.30]; k.deshaceC = [0.66, 0.76, 0.90]; k.deshaceHondo = 0.12;
     k.mas.ojo(385.2, 126.2, 6.6, 3.5, claves([[0, 1], [3.9, 1], [4.7, 0.05]], t) + 0.9 * Math.exp(-(((t - 6.6) / 0.08) ** 2)), { g: 0.06, m: 0.82, b: 0.9 }); const bo = claves([[0, 0.8], [3.0, 0.8], [3.2, 0.1], [3.45, 0.5], [3.7, 0.2], [4.0, 0.8], [4.35, 0.75], [4.55, 0.1], [4.8, 0.55], [5.0, 0.15], [5.25, 0.6], [5.45, 0.2], [5.75, 0.55], [5.95, 0.2], [6.4, 0.85]], t); k.pedazo(409, 159, 31, 22, { dy: -12.5 * bo, dx: -1.5 * bo });
     k.pedazo(575, 130, 130, 150, { g: -0.09 * sua(2.4, 6.8, t), gx: 470, gy: 205 }); k.pedazo(366, 150, 135, 150, { g: -0.05 * sua(3.6, 5.6, t) - 0.010 * Math.sin(t * 0.8), gx: 366, gy: 222 }); if (ro > 0.05) resplandor(k, 387, 126, 5, [1, 0.42, 0.16], 0.55 * ro, 0.5);

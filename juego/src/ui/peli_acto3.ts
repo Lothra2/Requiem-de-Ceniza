@@ -72,7 +72,7 @@ const tomas: Toma[] = [
   }, { entra: 0.9, sale: 0, textos: [L(1, 3.2, 9.2)], sonidos: [{ t: 0.1, id: 'coro_agua', cine: true, vol: 0.9 }, { t: 1.4, id: 'brasa_vuela', cine: true, vol: 0.9 }, { t: 1.5, id: 'fuego_impacto', vol: 0.4, tono: 0.7 }, { t: 3.0, id: 'chapoteo', vol: 0.3, tono: 0.8 }, { t: 5.4, id: 'chapoteo', vol: 0.22, tono: 1.1 }] }),
   tomaCuadro('gracias', 'v', 7.8, (k, t, dur) => {
     k.mas.espejo = 1; const X = (x: number) => 1000 - x, pa = Math.exp(-(((t - 1.0) / 0.62) ** 2)), xl = mez(1050, 150, sua(0.0, 2.1, t)); // (mira para el otro lado: las equis se dan vuelta. La brasa le pasa por encima: solo se ve su luz)
-    const tel = Math.max(0, 1 - 790 * H / W / 444); k.camara([[0, X(352), 196 - 70 * tel, 2.02, 0.9], [dur, X(344), 172 - 70 * tel, 2.42, 0]]); // (en el teléfono se ve menos alto: un poco más arriba, que el pelo quedaba cortado)
+    const tel = Math.max(0, 1 - 790 * H / W / 444); k.camara([[0, X(378), 170 - 110 * tel, 1.92, 0.9], [3.3, X(374), 168 - 110 * tel, 2.04, 0.5], [dur, X(344), 172 - 70 * tel, 2.42, 0]]); // (la mano entera hasta que la baja; en el teléfono se ve menos alto: un poco más arriba)
     k.px = claves([[0, -12], [dur, 9]], t); k.py = -3; k.piv = 0.38; k.foco = 0.40; k.desenfoque = 8;
     // (la boca es la mandíbula, que sube y baja con el mentón: dice «gra-cias» y se cierra. Los párpados se le caen, sin cerrarse del todo)
     const boca = claves([[0, 0.72], [2.45, 0.78], [2.72, 0.06], [3.0, 0.52], [3.25, 0.22], [3.75, 0.80], [5.2, 0.92]], t); k.pedazo(X(409), 159, 31, 22, { dy: -12.5 * boca, dx: 1.5 * boca }); k.mas.ojo(X(385.2), 126.2, 6.6, 3.5, claves([[0, 0.05], [4.3, 0.15], [6.0, 0.78]], t) + 0.9 * Math.exp(-(((t - 1.75) / 0.08) ** 2)), { g: 0.06, m: 0.82, b: 0.9 });

@@ -1,5 +1,6 @@
 import { registrar } from '../objeto';
 import { tronoHuesos } from './tronos';
+import { carneViva, pozoAlmas } from './rarezas';
 import { masa, hueso, bulto, type Comp, type Pieza, type V3 } from '../render';
 import '../cuerpo';
 
@@ -80,6 +81,7 @@ registrar(
   {
     id: 'mis_pozo_almas', nombre: ['Pozo de las almas', 'Well of souls'], tema: 'misterio', variantes: ['piedra', 'hueso'], cuadros: 8, t: 3, huella: [2, 2], bloquea: true,
     armar: (v, f, a) => {
+      const nuevo = pozoAlmas(a, v, f); if (nuevo) return nuevo;
       const mat = v === 'hueso' ? 'cu_hueso' : 'piedra_musgo', ps: Pieza[] = [];
       ps.push(a.cilindro(0, 0, 0, 15, 11, { mat }), a.cilindro(0, 0, 1, 12, 11, { mat: 'negro', resta: true }), a.cilindro(0, 0, 1, 11.5, 0.5, { mat: 'cu_ectoplasma' }));
       if (v === 'hueso') for (let i = 0; i < 10; i++) { const an = (i / 10) * Math.PI * 2; ps.push(a.esfera(Math.cos(an) * 13.5, Math.sin(an) * 13.5, 11.5, 2.2, { mat: 'cu_hueso' })); }
@@ -105,6 +107,7 @@ registrar(
   {
     id: 'mis_carne_viva', nombre: ['Carne viva', 'Living flesh'], tema: 'misterio', variantes: ['charco', 'muro'], cuadros: 8, t: 4, huella: [2, 2], bloquea: true,
     armar: (v, f, a) => {
+      const nueva = carneViva(a, v, f); if (nueva) return nueva;
       const cs: Comp[] = [], ps: Pieza[] = [], late = 0.5 + 0.5 * onda(f);
       const muro = v === 'muro';
       for (let i = 0; i < (muro ? 14 : 9); i++) {

@@ -1,5 +1,6 @@
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
+import { hongos } from './rarezas';
 import { ruido } from '../render';
 
 // Cuevas: paredes de roca, entradas, estalagmitas, cristales, pozas, huesos, minas y campamentos abandonados.
@@ -393,6 +394,7 @@ registrar(
   {
     id: 'cue_hongos', nombre: ['Hongos de cueva', 'Cave mushrooms'], tema: 'cueva', variantes: ['grupo', 'gigante', 'luz'], huella: [2, 2], bloquea: false,
     armar: (v, _f, a) => {
+      const nuevos = hongos(a, v); if (nuevos) return v === 'luz' ? { piezas: nuevos, resplandor: { c: [0, 0, 10], r: 26, color: '#58b4c4' } } : nuevos;
       const ps: Pieza[] = [a.elipsoide(0, 0, 0, 16, 14, 1.4, { mat: 'tierra' })];
       const hongo = (x: number, y: number, h: number, rc: number, cap: string) => {
         const dx = (a.r() - 0.5) * h * 0.25, dy = (a.r() - 0.5) * h * 0.25;

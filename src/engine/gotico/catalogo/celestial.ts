@@ -1,5 +1,6 @@
 import { tronoDios } from './tronos_tres';
 import { registrar, type Arma, type ObjetoDef, type Tema } from '../objeto';
+import { ojoCielo } from './rarezas';
 import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp, type Pieza, type V3, type Escena } from '../render';
 import { TAU, PI, rad, add, sub, esc, len, nor, cruz, mez, ciclo, onda, jit, elegir, polar, rotM, transformar, roca, pena, craneo, tela, catenaria, cadena, fuego } from '../actos45';
@@ -493,6 +494,7 @@ registrar(
   {
     id: 'cel_ojo_cielo', nombre: ['Ojo de oro en el cielo', 'Golden eye in the sky'], tema: TEMA, variantes: ['abierto', 'entornado', 'triple', 'llorando'], cuadros: 8, t: 4, huella: [2, 2], bloquea: false,
     armar: (v, f, a) => {
+      const nuevo = ojoCielo(a, v, f); if (nuevo) return nuevo;
       const ps: Pieza[] = [];
       const ojo = (c: V3, R: number, fase: number) => {
         // un ojo en forma de almendra: párpados de oro que se cierran de a ratos, el iris de luz que mira y la pupila

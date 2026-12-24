@@ -1,5 +1,6 @@
 import { conVarianteY, registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
+import { huevos } from './rarezas';
 import { ruido } from '../render';
 
 // El acto 2 con intención (22 nov 2026, Rick: "bajé por unas escaleras y por el portal y el mundo se parece mucho"). Las cinco
@@ -442,6 +443,7 @@ registrar(
   {
     id: 'a2_huevos', nombre: ['Huevos de escarabajo', 'Scarab eggs'], tema: T2, variantes: ['nidada', 'rotos'], huella: [2, 2], bloquea: false,
     armar: (v, _f, a) => {
+      const nuevo = huevos(a, v === 'rotos' ? 'rotos' : 'nido', 2, true); if (nuevo) return { piezas: nuevo, resplandor: { c: [0, 0, 6], r: 18, color: '#98b050' } };
       const ps: Pieza[] = [];
       ps.push(a.elipsoide(0, 0, 0.5, 14, 12, 1.4, { mat: 'a2_nido', tono: -0.1 }));
       for (let i = 0; i < 11; i++) {

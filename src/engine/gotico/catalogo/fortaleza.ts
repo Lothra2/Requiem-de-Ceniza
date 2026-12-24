@@ -1,5 +1,6 @@
 import { registrar, type Arma, type ObjetoDef, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
+import { cristales } from './rarezas';
 import { ruido, type Escena } from '../render';
 
 /**
@@ -170,6 +171,7 @@ registrar(...conEjes(
   {
     id: 'for_cristales', nombre: ['Formación de cristales', 'Crystal formation'], tema: 'fortaleza', variantes: ['azul', 'morado', 'grande'], huella: [3, 3], huellaPor: { grande: [4, 4] }, bloquea: true,
     armar: (v, _f, a) => {
+      const nuevo = cristales(a, v === 'grande' ? 'alto' : 'grupo', v === 'morado' ? 'morado' : 'azul', v === 'grande' ? 1.2 : 1.15); if (nuevo) return nuevo;
       const ps: Pieza[] = [];
       const mat = v === 'morado' ? 'cristal' : 'fortaleza_cristal';
       ps.push(a.elipsoide(0, 0, 0, 22, 20, 7, { mat: L, tono: -0.05 }), a.caja(0, 0, -30, 100, 100, 30, { mat: L, resta: true }));

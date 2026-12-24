@@ -1,5 +1,7 @@
 import { penaFria } from './penas';
 import { tronoEscarcha } from './tronos_tres';
+import { cristales, racimoVivo } from './rarezas';
+import { serac } from './utileria';
 import { conVarianteY, registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp } from '../render';
@@ -114,6 +116,7 @@ registrar(
   {
     id: 'hie2_cristal', nombre: ['Cristal gigante', 'Giant ice crystal'], tema: 'hielo', variantes: ['cumulo', 'gigante', 'inclinado', 'brillante', 'negro'], huella: [2, 2], huellaPor: { gigante: [3, 3] }, bloquea: true,
     armar: (v, _f, a) => {
+      const nuevo = v === 'brillante' ? racimoVivo(a, 'grupo', 'hielo', 0, 1, '#80d0ec') : cristales(a, v === 'gigante' ? 'alto' : v === 'inclinado' ? 'inclinado' : 'grupo', v === 'negro' ? 'negro' : 'hielo', v === 'gigante' ? 1.25 : 1); if (nuevo) return nuevo;
       const ps: Pieza[] = [helada(a, 22, 20)];
       ps.push(...roca(a, [0, 0, 1], [10, 9, 5], { mat: 'hie2_roca', n: 4, facetas: 2 }));
       const mat = v === 'negro' ? HO : H2;
@@ -294,6 +297,7 @@ registrar(
   {
     id: 'hie2_serac', nombre: ['Serac', 'Ice serac'], tema: 'hielo', variantes: ['serac', 'grupo', 'derrumbe', 'torre'], huella: [3, 3], bloquea: true,
     armar: (v, _f, a) => {
+      const nuevo = serac(a, v); if (nuevo) return nuevo;
       const ps: Pieza[] = [helada(a, 30, 26)];
       const bloque = (x: number, y: number, s: number, h: number) => { ps.push(pena(a, x, y, h * 0.5, s, s * 0.85, h * 0.55, { mat: elegir(a, [H2, H2, HO]), n: 9, tono: jit(a, 0.05) })); ps.push(a.elipsoide(x, y, h * 0.95, s * 0.6, s * 0.5, 1.8, { mat: E })); };
       if (v === 'serac') { bloque(0, 0, 16, 44); bloque(14, 10, 9, 20); }

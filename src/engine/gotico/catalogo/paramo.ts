@@ -1,5 +1,6 @@
 import { pintarArroyo, aguaConPiezas, estiloArroyo, CUADROS_AGUA } from '../agua';
 import { pintarDecal, VARIANTES_DECAL, VARIANTES_CHARCO, CUADROS_CHARCO } from '../decals_paramo';
+import { brezal } from './brezal';
 import { registrar, conVarianteY, esCodo, codoArco, herramientas, TEMAS, type Arma, type Pieza, type Tema } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { ruido, hueso, bulto, masa, type Comp, type Escena } from '../render';
@@ -1032,6 +1033,7 @@ M.par_enebro = { rampa: ['#050807', '#0a100d', '#101914', '#16221b', '#1d2c23', 
 reg({
   id: 'par_brezo', nombre: ['Brezal', 'Heather'], tema: PAR, variantes: ['morado', 'seco', 'florido', 'mezcla', 'grande'], huella: [1, 1], huellaPor: { grande: [2, 2] }, bloquea: false,
   armar: (v, _f, a) => {
+    const nuevo = brezal(a, 'par_brezo', v); if (nuevo) return nuevo;
     const ps: Pieza[] = [];
     const R = v === 'grande' ? 22 : 12;
     sueloP(a, ps, R + 6, R + 4, { matas: 3, piedras: 1 });
@@ -1067,6 +1069,7 @@ function arbusto(a: Arma, ps: Pieza[], x: number, y: number, R: number, H: numbe
 reg({
   id: 'par_matorral', nombre: ['Matorral', 'Scrub'], tema: PAR, variantes: ['espinoso', 'seco', 'aulaga', 'enebro'], huella: [1, 1], bloquea: false,
   armar: (v, _f, a) => {
+    const nuevo = brezal(a, 'par_matorral', v); if (nuevo) return nuevo;
     const ps: Pieza[] = [];
     sueloP(a, ps, 16, 14, { matas: 3, piedras: 1 });
     const R = 9 + a.r() * 4;
@@ -1081,6 +1084,7 @@ reg({
 reg({
   id: 'par_pasto', nombre: ['Pasto del páramo', 'Moor grass'], tema: PAR, variantes: ['verde', 'seco', 'juncos', 'cardos', 'flores'], huella: [1, 1], bloquea: false,
   armar: (v, _f, a) => {
+    const nuevo = brezal(a, 'par_pasto', v); if (nuevo) return nuevo;
     const ps: Pieza[] = [];
     sueloP(a, ps, 15, 12, { matas: 0, piedras: 1, manchas: 2 });
     if (v === 'verde' || v === 'seco' || v === 'flores') for (let i = 0; i < 5; i++) { const p = i ? polar(a.r() * PI2, 4 + a.r() * 8) : [0, 0, 0]; mata(a, ps, p[0], p[1], 7 + Math.floor(a.r() * 5), (v === 'seco' ? 12 : 9) + a.r() * 5, v === 'seco' ? 'ext_pasto_seco' : a.r() < 0.25 ? 'ext_pasto_seco' : 'ext_pasto'); }

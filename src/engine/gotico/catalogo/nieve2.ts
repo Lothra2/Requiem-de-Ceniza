@@ -1,5 +1,6 @@
 import { penaFria } from './penas';
 import { conVarianteY, registrar, type Arma, type Pieza, type V3 } from '../objeto';
+import { tienda, ventisquero } from './utileria';
 import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp } from '../render';
 import {
@@ -158,20 +159,23 @@ registrar(
   {
     id: 'nie2_ventisquero', nombre: ['Ventisquero', 'Snowdrift'], tema: 'nieve', variantes: ['ola', 'duna', 'lanza', 'mano', 'cuervos'], huella: [3, 2], bloquea: false,
     armar: (v, _f, a) => {
-      const ps: Pieza[] = [], cs: Comp[] = [];
+      const nuevo = ventisquero(a, v === 'ola' ? 'ola' : 'duna'); if (nuevo && (v === 'ola' || v === 'duna')) return nuevo;
+      const ps: Pieza[] = nuevo ?? [], cs: Comp[] = [];
       const L = v === 'duna' ? 40 : 26;
+      if (!nuevo) {
       for (let i = 0; i < 7; i++) { const t = i / 6 - 0.5, h = (1 - Math.abs(t) * 1.5) * (v === 'ola' ? 11 : 8) + a.r() * 2; const bx = 12 + a.r() * 4, by = 9 + a.r() * 3, hz = Math.max(2, h), cz = Math.max(hz, by * 0.6); cs.push(bulto([t * L * 2, jit(a, 3) - t * 5, hz - cz], [bx, by, cz], { giro: -15 + jit(a, 10) })); }
       if (v === 'ola') for (let i = 0; i < 4; i++) cs.push(bulto([-12 + i * 8, -6, 10 + Math.sin(i) * 1.5], [6, 4, 2.2], { giro: -15 }));
       // crestas que talla el viento y piedras que asoman
       for (let i = 0; i < 5; i++) { const t = jit(a, 0.45), x = t * L * 2, h = (1 - Math.abs(t) * 1.5) * (v === 'ola' ? 11 : 8); cs.push(bulto([x + jit(a, 4), jit(a, 5), Math.max(1, h * 0.85)], [8 + a.r() * 4, 2.6, 2.4], { giro: -15 + jit(a, 8), tono: 0.08 })); }
       ps.push(masa(cs, { mat: N, suave: 5, tono: -0.04 }));
       for (let i = 0; i < 3; i++) ps.push(pena(a, jit(a, L * 1.4), 6 + a.r() * 6, 0.5, 2.5 + a.r() * 2.5, 2 + a.r() * 2, 2 + a.r() * 1.5, { mat: 'nie2_roca' }));
+      }
       if (v === 'lanza') {
-        ps.push(a.palo([-6, 2, 0], [-2, -2, 40], 0.8, { mat: 'madera' }), a.poliedro([[-2.4, -1.6, 39], [-1.6, -2.4, 39], [-2, -2, 46]], { mat: 'hierro' }));
+        ps.push(a.palo([-6, 2, 0], [-2, -2, 40], 0.8, { mat: 'madera' }), ...(nuevo ? Array.from({ length: 5 }, (_, i) => a.poliedro([[-2.2 + i * 2.6, -1.9 - i * 0.7, 38 - i * 1.6], [0.6 + i * 2.6, -2.6 - i * 0.7, 36.6 - i * 1.6], [-2.4 + i * 2.6, -1.7 - i * 0.7, 29 + a.r() * 3], [0.4 + i * 2.6, -2.4 - i * 0.7, 28 + a.r() * 4], [-1 + i * 2.6, -2.8 - i * 0.7, 34 - i]], { mat: 'ut_cuero_c', tono: (i % 2) * 0.08 - 0.05 })) : [a.poliedro([[-2.4, -1.6, 39], [-1.6, -2.4, 39], [-2, -2, 46]], { mat: 'hierro' })]));
         ps.push(...transformar([a.cilindro(0, 0, 0, 8, 1.6, { mat: 'madera_vieja' }), a.esfera(0, 0, 1.6, 2, { mat: 'hierro' })], rotM(30, 70), [8, 6, 7]));
         ps.push(a.elipsoide(-4, 0, 9, 4, 3, 2.5, { mat: N }));
       }
-      if (v === 'mano') {
+      if (v === 'mano' || (nuevo && v === 'cuervos')) {
         // un brazo helado que sale de la nieve, los dedos abiertos
         const K = 1.5, Q = (x: number, y: number, z: number): V3 => [6 + x * K, 9 + y * K, z * K];
         const brazo = [masa([hueso(Q(0, 0, -1), Q(0.6, -0.6, 7), 1.7, 1.4), hueso(Q(0.6, -0.6, 7), Q(-0.4, -1.4, 12), 1.4, 1.1), bulto(Q(-0.6, -1.6, 13.4), [1.5, 1.9, 1.7]),
@@ -181,7 +185,7 @@ registrar(
         ps.push(a.cilindro(6, 10, 0.5, 3.4, 4, { mat: 'cu_tela_parda', r1: 2.6 }));
         ps.push(a.cilindro(-6, -4, 0, 2.8, 8, { mat: 'hierro_oxido', r1: 2.4, incl: 40 }), a.elipsoide(-6, -2, 6, 3.2, 3.2, 2.4, { mat: 'hierro_oxido', tono: -0.1 }));
       }
-      if (v === 'cuervos') { ps.push(sangre(a, 6, 14, 9)); ps.push(...cuerpo({ cu: CUERPOS.barbaro, eq: EQUIPOS.barbaro, acc: 'morir', f: 7, dir: 'so', m: rotM(20), t: [4, 18, 0], s: 0.95 })); cuervo(ps, [14, 26, 2], 200, true, 1.6); cuervo(ps, [-8, 24, 2], 330, true, 1.6); cuervo(ps, [20, 10, 1], 120, false, 1.5); }
+      if (v === 'cuervos') { ps.push(sangre(a, 6, 14, 9)); if (!nuevo) ps.push(...cuerpo({ cu: CUERPOS.barbaro, eq: EQUIPOS.barbaro, acc: 'morir', f: 7, dir: 'so', m: rotM(20), t: [4, 18, 0], s: 0.95 })); cuervo(ps, [14, 26, 2], 200, true, 1.6); cuervo(ps, [-8, 24, 2], 330, true, 1.6); cuervo(ps, [20, 10, 1], 120, false, 1.5); }
       ps.push(suelo(a));
       return ps;
     },
@@ -685,6 +689,7 @@ registrar(
   {
     id: 'nie2_tienda', nombre: ['Tienda de pieles', 'Hide tent'], tema: 'nieve', variantes: ['cerrada', 'abierta', 'derrumbada', 'grande'], huella: [4, 4], huellaPor: { grande: [5, 5] }, bloquea: true,
     armar: (v, _f, a) => {
+      const nueva = tienda(a, v); if (nueva) return nueva;
       const ps: Pieza[] = [];
       const R = v === 'grande' ? 34 : 26, H = v === 'grande' ? 66 : 52;
       ps.push(manto(a, R + 10, R + 8, 7, N, 3));

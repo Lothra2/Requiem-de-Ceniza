@@ -1,5 +1,7 @@
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
+import { caldero } from './rarezas';
+import { barril } from './utileria';
 
 // Lo de siempre: cofres, piedras de viaje, portales, pozos, santuarios, urnas, oro, escaleras y bocas de cueva.
 MATERIALES.comun_vida = { rampa: ['#2a0507', '#4a090b', '#6e1210', '#93201a', '#b8382a', '#d86650', '#eea08a'], ruido: 0.45, escala: 0.16, emite: true };
@@ -383,6 +385,7 @@ registrar(
   {
     id: 'com_santuario_caldero', nombre: ['Caldero de las brujas', 'Cauldron shrine'], tema: 'comun', variantes: ['activo', 'gastado'], cuadros: 4, t: 4, huella: [2, 2], bloquea: true,
     armar: (v, f, a) => {
+      const nuevo = caldero(a, v, f, 4, v === 'activo' ? 'rz_luz_verde' : null); if (nuevo) return v === 'activo' ? { piezas: nuevo, resplandor: { c: [0, 0, 20], r: 24, color: '#6cb050' } } : nuevo;
       const on = v === 'activo', ps: Pieza[] = [];
       suelo(a, ps, 21, 21, 2);
       for (let i = 0; i < 7; i++) { const ang = (i / 7) * Math.PI * 2 + a.r() * 0.3; ps.push(a.elipsoide(Math.cos(ang) * 15, Math.sin(ang) * 15, 1, 3.6 + a.r() * 1.5, 3 + a.r(), 2.6 + a.r() * 1.5, { mat: 'piedra', giro: (ang * 180) / Math.PI })); }
@@ -498,6 +501,7 @@ registrar(
   {
     id: 'com_barril_explosivo', nombre: ['Barril explosivo', 'Exploding barrel'], tema: 'comun', variantes: ['entero', 'tumbado', 'reventado'], huella: [1, 1], bloquea: true,
     armar: (v, _f, a) => {
+      const nuevo = barril(a, v); if (nuevo) return nuevo;
       const ps: Pieza[] = [];
       suelo(a, ps, 11, 11, 2);
       if (v === 'reventado') {

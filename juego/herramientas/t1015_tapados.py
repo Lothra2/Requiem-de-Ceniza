@@ -26,10 +26,12 @@ import re
 MURO = re.compile(r'muro|muralla|nichos|pared_toba|esquina|almena|reja|tapia|cerca_piedra')
 NO_VICTIMA = re.compile(r'escombro|muro|muralla|almena|penasco|risco|nichos|reja|puerta|porton|escalera|portal|piedra_viaje|borde|puente|riel|^via|isla|rio_|arroyo|dec_escalon|^casa_|esquina|macizo|pared_toba')
 
+_man = json.load(open(os.path.join(ASSETS, 'manifiesto.json')))['atlas']
+def archivo_de(n): return _man[n][0] if n in _man else n + '.webp'
 atlas = {}
 def img(nombre):
     if nombre not in atlas:
-        atlas[nombre] = Image.open(os.path.join(ASSETS, nombre + '.webp')).convert('RGBA')
+        atlas[nombre] = Image.open(os.path.join(ASSETS, archivo_de(nombre))).convert('RGBA')
     return atlas[nombre]
 mascaras = {}
 def cuadro(id_, v):

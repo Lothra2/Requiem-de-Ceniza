@@ -3,6 +3,7 @@ import { aPantalla, type Comp, type V3 } from '../render';
 import { createRaster, type Raster } from '../../core/raster';
 import { G, bloque, vela, llama, cadena, cuervo, calavera, huesoLargo, costillar, cascotes, rr, onda, type Op } from '../kit_muerte';
 import { reg, cuerpo, juntas, POSES, Mancha, ManchaPared, SUP, PALETAS, GIBS, type Pose } from './gore';
+import { foso } from './utileria';
 
 /**
  * Horror para ambientar (para un jugador adulto): lo que deja el enemigo a su paso y lo que se mueve en lo oscuro.
@@ -495,6 +496,7 @@ reg({
 reg({
   id: 'hor_foso_sangre', nombre: ['Foso de sangre que hierve', 'Boiling blood pit'], variantes: ['piedra', 'carne'], huella: [3, 3], bloquea: true, cuadros: 8, t: 3,
   armar: (v, f, g, a) => {
+    const nuevo = foso(a, v, f); if (nuevo) { g.ps.push(...nuevo); return { piezas: g.ps, resplandor: resplandor('hor_foso_sangre', v, 0.42 + 0.06 * onda(f, 8)) }; }
     const R = 18, n = 14;
     if (v === 'piedra') for (let i = 0; i < n; i++) { const t = (i / n) * TAU + r2(a, 0.06); if (a.r() < 0.1) continue; bloque(g, Math.cos(t) * (R + 2 + a.r()), Math.sin(t) * (R + 2 + a.r()), -0.5 - a.r(), 8 + a.r() * 3, 5 + a.r() * 2, 3.5 + a.r() * 3, { mat: a.r() < 0.3 ? 'mu_piedra_musgo' : 'mu_granito', giro: (t * 180) / Math.PI + 90 + r2(a, 12), incl: r2(a, 10), b: 1, j: 1 }); }
     else {

@@ -1,5 +1,6 @@
 import { penaFria } from './penas';
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
+import { racimoVivo } from './rarezas';
 import { MATERIALES } from '../materiales';
 
 // Cuevas de hielo: paredes y púas de hielo, pilares, cristales que brillan, cuerpos atrapados en bloques, estanques
@@ -149,6 +150,7 @@ registrar(
   {
     id: 'hie_cristales', nombre: ['Cristales de hielo', 'Ice crystal formation'], tema: 'hielo', variantes: ['grupo', 'alto', 'anillo'], cuadros: 4, t: 4, huella: [2, 2], bloquea: true,
     armar: (v, f, a) => {
+      const nuevo = racimoVivo(a, v, 'hielo', f, 4, '#6ad0f0'); if (nuevo) return nuevo;
       const pulso = Math.sin((f / 4) * 2 * PI) * 0.08;
       const ps: Pieza[] = [...escarcha(a, 22, 20)];
       if (v === 'anillo') {

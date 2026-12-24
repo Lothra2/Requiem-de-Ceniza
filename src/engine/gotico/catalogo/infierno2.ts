@@ -1,5 +1,6 @@
 import { tronoInfierno } from './tronos_dos';
 import { conVarianteY, registrar, esCodo, codoArco, type Arma, type Pieza, type V3 } from '../objeto';
+import { caldero, charcoInfierno, fumarola, huevos } from './rarezas';
 import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp } from '../render';
 import {
@@ -597,6 +598,7 @@ registrar(
   {
     id: 'inf2_caldero', nombre: ['Caldero infernal', 'Hell cauldron'], tema: 'infierno', variantes: ['sangre', 'lava', 'restos'], cuadros: 8, t: 3, huella: [2, 2], bloquea: true,
     armar: (v, f, a) => {
+      const nuevo = caldero(a, v, f, 8, v === 'lava' ? 'rz_lava' : v === 'sangre' ? 'rz_luz_s' : null, 12.5); if (nuevo) return { piezas: nuevo, resplandor: { c: [0, 0, v === 'restos' ? 4 : 22], r: v === 'restos' ? 14 : 24, color: v === 'lava' ? '#e87020' : '#a02818' } };
       const ps: Pieza[] = [ceniza(a, 22, 20)];
       for (let i = 0; i < 6; i++) { const t = (i / 6) * TAU; ps.push(...roca(a, [Math.cos(t) * 14, Math.sin(t) * 14, 3], [4, 4, 4], { mat: R0, n: 3, facetas: 0 })); }
       brasas(a, ps, [0, 0, 1], 11, f, 8);
@@ -660,6 +662,7 @@ registrar(
   {
     id: 'inf2_huevo', nombre: ['Huevos de demonio', 'Demon eggs'], tema: 'infierno', variantes: ['nido', 'eclosion', 'uno'], cuadros: 8, t: 4, huella: [3, 3], bloquea: true,
     armar: (v, f, a) => {
+      const nuevo = huevos(a, v, f); if (nuevo) return { piezas: nuevo, resplandor: { c: [0, 0, 16], r: 17, color: '#a04a28' } };
       const ps: Pieza[] = [manto(a, 26, 24, 6, 'inf2_carne', 2, { tono: -0.15 })];
       const huevo = (c: V3, s: number, fase: number, roto = false) => {
         const k = 1 + onda(f, 8, fase) * 0.04, cs: Comp[] = [bulto(add(c, [0, 0, 9 * s]), [6.4 * s * k, 6.4 * s * k, 10 * s * k], { mat: 'inf2_piel' })];
@@ -679,6 +682,7 @@ registrar(
   {
     id: 'inf2_fumarola', nombre: ['Fumarola', 'Fumarole'], tema: 'infierno', variantes: ['chica', 'grande', 'cono'], cuadros: 8, t: 3, huella: [2, 2], bloquea: true,
     armar: (v, f, a) => {
+      const nueva = fumarola(a, v, f); if (nueva) return { piezas: nueva, resplandor: { c: [0, 0, v === 'cono' ? 32 : v === 'grande' ? 18 : 11], r: 22, color: '#e06820' } };
       const ps: Pieza[] = [ceniza(a, 20, 18)];
       const H = v === 'cono' ? 22 : v === 'grande' ? 10 : 6, R = v === 'chica' ? 7 : 12;
       ps.push(masa([hueso([0, 0, -2], [0, 0, H], R + 6, R * 0.5), ...Array.from({ length: 5 }, (_, i) => { const t = (i / 5) * TAU + a.r(); return bulto([Math.cos(t) * R, Math.sin(t) * R, 2], [5, 4, 3 + a.r() * 3], { giro: deg(t) }); })], { mat: elegir(a, [R0, K]), suave: 3 }));
@@ -721,6 +725,7 @@ registrar(
   {
     id: 'inf2_sangre', nombre: ['Charco de sangre', 'Blood pool'], tema: 'infierno', variantes: ['charca', 'manos', 'huesos'], cuadros: 8, t: 4, huella: [3, 3], bloquea: false, plano: true,
     armar: (v, f, a) => {
+      const nuevo = charcoInfierno(a, v, f); if (nuevo) return nuevo;
       const ps: Pieza[] = [];
       ps.push(...losa(a, 26, 20, 0, 1, 'inf2_carne', 12, { tono: -0.25 }), ...losa(a, 22, 17, 0, 1.6, 'sangre', 12));
       for (let i = 0; i < 3; i++) { const u = ciclo(f + i * 2.6, 8), t = i * 2.2; ps.push(a.cilindro(Math.cos(t) * 8, Math.sin(t) * 6, 1.6, 1 + u * 6, 0.2, { mat: 'sangre', tono: 0.25 - u * 0.25 })); }

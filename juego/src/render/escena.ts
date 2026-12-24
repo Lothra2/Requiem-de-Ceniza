@@ -22,7 +22,7 @@ import { sangreCuadro, sangreViva, esDelPiso, esSangreFija, gotaPiso, palDe } fr
 import { manchasMuro } from './sangre_muro';
 import { dibujarLente } from './sangre_lente';
 import { lamparaDe, antorchaDe, cuadroLuz } from './luz_forma';
-import { cuadrosPiso, variantePiso, cuadrosHeroe, cuadrosMonstruo, objetoMeta, dibujar, dibujarTenido, manifiesto, precargar, relDe, siSePierdeLaTarjeta, type Cuadro } from '../motor/assets';
+import { cuadrosPiso, variantePiso, cuadrosHeroe, cuadrosMonstruo, objetoMeta, caraDe, dibujar, dibujarTenido, manifiesto, precargar, relDe, siSePierdeLaTarjeta, type Cuadro } from '../motor/assets';
 import type { Juego, Ent, Monstruo, Efecto, Mancha } from '../juego/mundo';
 import { CUADROS, DIRS, DIR_VEC, ZANCADA, ALTO_CLASE } from '../juego/mundo';
 import { vistaPnj, FPS_OFICIO } from '../juego/pueblo_vivo';
@@ -41,7 +41,7 @@ import { velaVesperio } from './vela_vesperio';
 import { armaViva, moverDerrames, derramesDelMundo, luzPisoArma, golpeVivo, estiloEstela, luzViva, LUZ_RGB, elemMonstruo, mascaraMonstruo, llamaArmaAtras, type ElemArma } from './arma_viva';
 import { auraEquipo } from '../juego/visual';
 import { calorOzmaren, fuegoMundo, dibujarFuegosMundo, profFuegosMundo } from './fuego';
-import { prepararFuegos, vivosDe, tieneFuegoDoom, dibujarVivos, spriteSinLlama } from './fuego_vivo';
+import { brasaFria, prepararFuegos, vivosDe, tieneFuegoDoom, dibujarVivos, spriteSinLlama } from './fuego_vivo';
 import { dibujarPfx, alfaCuerpo, efectoPfx, dirPfx, claridadPfx, nochePfx } from './pfx';
 import { estadosPfx, usosPfx } from '../juego/pfx_usos';
 import { fuerzaElectro, tinteElectro, dibujarElectro, cabezaDe, dibujarEscarcha, dibujarVeneno, dibujarAturdido, dibujarMarcaPresa, mascaraDe } from './electro';
@@ -606,7 +606,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (pisoVivo && o.id === 'sendero_paso' && !/piedras/.test(o.v) && senderoVivo(z)) continue; // (el sendero va adentro del piso: suelo_datos.ts, `__senderoPegado`)
     if (rioVivo && o.id === 'par_arroyo') continue; // (el arroyo lo pinta el piso, agua_pintor.ts, y el puente va sin su pedazo de agua)
     const meta = objetoMeta(rioVivo && o.id === 'par_puente' ? 'par_puente_seco' : o.id, o.v); if (!meta || !meta.f.length) continue;
-    let q = meta.f[Math.floor(f25 / meta.t) % meta.f.length];
+    let q = meta.caras ? caraDe(meta, o, z.id, Math.floor(f25 / meta.t)) : meta.f[Math.floor(f25 / meta.t) % meta.f.length];
     // cofres que se abren: la animación se toca una vez y queda abierto
     if (o.v.startsWith('abriendo') && o.dato?.abre !== undefined) {
       const i = Math.floor(((j.t - o.dato.abre) * 25) / meta.t);
@@ -616,7 +616,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5);
     // fuego de Doom vivo: el gemelo sin llama y el fuego encima
     const vivos = vivosDe(o), sprApag = !vivos && kitApagado(j, o) ? spriteSinLlama(o) : null, gem = vivos?.[0].s.sprite ? objetoMeta(vivos[0].s.sprite, o.v) : sprApag ? objetoMeta(sprApag, o.v) : null; // (sprApag: el brasero que apagó el jefe, su gemelo sin llama)
-    if ((vivos || sprApag) && gem?.f.length) q = gem.f[0];
+    if ((vivos || sprApag) && gem?.f.length) q = gem.f[0]; if (vivos) q = brasaFria(q, vivos[0]);
     // (un objeto grande que se pisa por dentro, como el círculo de piedras o una fosa, se ordena por su borde de atrás: por
     // su centro, el que entraba quedaba dibujado detrás de la losa entera)
     // (el río es agua: va como suelo y nunca tapa a nadie)

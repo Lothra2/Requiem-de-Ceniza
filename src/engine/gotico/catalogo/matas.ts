@@ -38,9 +38,9 @@ Object.assign(MATERIALES, {
   mt_negro: M(['#030202', '#070505', '#0c0908'], 0.2, 0.5),
 });
 
-const az = (a: Arma, k = 1) => (a.r() - 0.5) * 2 * k;
-const mas = (p: V, q: V, k = 1): V => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k];
-const nor = (v: V): V => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+export const az = (a: Arma, k = 1) => (a.r() - 0.5) * 2 * k;
+export const mas = (p: V, q: V, k = 1): V => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k];
+export const nor = (v: V): V => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const cruz = (p: V, q: V): V => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
 
 /** Una hoja larga: tramos planos que se angostan y se arquean por su peso. `g` hacia dónde, `el` cuánto arranca parada, `cae` cuánto se dobla (radianes en todo el largo). */
@@ -54,16 +54,16 @@ export function brizna(a: Arma, ps: Pieza[], b: V, g: number, el: number, L: num
   o.punta?.(p);
 }
 /** Una rama que se quiebra, se afina y se abre en otras. */
-function rama(a: Arma, ps: Pieza[], p: V, u: V, L: number, r: number, gen: number, mat: string, o: { abre?: number; hijos?: number; sube?: number; quiebra?: number; paso?: (p: V, u: V) => void; punta?: (p: V, u: V) => void } = {}) {
+export function rama(a: Arma, ps: Pieza[], p: V, u: V, L: number, r: number, gen: number, mat: string, o: { abre?: number; hijos?: number; sube?: number; quiebra?: number; paso?: (p: V, u: V) => void; punta?: (p: V, u: V) => void } = {}) {
   let q = p, d = nor(u); const n = 3, qb = o.quiebra ?? 0.32;
   for (let k = 0; k < n; k++) { d = nor([d[0] + az(a, qb), d[1] + az(a, qb), d[2] + az(a, qb * 0.6) + (o.sube ?? 0)]); const s = mas(q, d, L / n); ps.push(a.palo(q, s, r * (1 - (k / n) * 0.35), { mat, r1: r * (1 - ((k + 1) / n) * 0.35), tono: az(a, 0.08) })); o.paso?.(s, d); q = s; }
   if (gen <= 0) { o.punta?.(q, d); return; }
   const h = o.hijos ?? 2, g0 = a.r() * PI2; for (let i = 0; i < h; i++) { const g = g0 + (i / h) * PI2 + az(a, 0.5), ab = (o.abre ?? 0.75) * (0.7 + a.r() * 0.6); rama(a, ps, q, [d[0] + Math.cos(g) * ab, d[1] + Math.sin(g) * ab, d[2] + az(a, 0.2)], L * (0.62 + a.r() * 0.2), r * 0.6, gen - 1, mat, o); }
 }
-const puas = (a: Arma, ps: Pieza[], p: V, n: number, L: number, mat: string, r = 0.3) => { for (let i = 0; i < n; i++) { const g = a.r() * PI2, e = az(a, 0.9); ps.push(a.palo(p, mas(p, [Math.cos(g) * Math.cos(e), Math.sin(g) * Math.cos(e), Math.sin(e)], L * (0.7 + a.r() * 0.5)), r, { mat, r1: 0.05 })); } };
-const arrimo = (a: Arma, ps: Pieza[], R: number, mat: string, n = 5) => { const g0 = 2.2 + az(a, 0.5); for (let i = 0; i < n; i++) { const g = g0 + az(a, 1.1), d = R * (0.35 + a.r() * 0.6), w = 1.4 + a.r() * 2; ps.push(a.elipsoide(Math.cos(g) * d, Math.sin(g) * d * 0.85, -0.35, w * 1.5, w * 0.8, 0.7 + a.r() * 0.6, { mat, giro: a.r() * 180, tono: az(a, 0.08) })); } };
-const monton = (a: Arma, ps: Pieza[], R: number, alto: number, mat: string) => { ps.push(a.elipsoide(az(a, 1), az(a, 1), -0.3, R, R * 0.8, alto, { mat, giro: a.r() * 180 })); for (let i = 0; i < 3; i++) { const g = a.r() * PI2; ps.push(a.elipsoide(Math.cos(g) * R * 0.6, Math.sin(g) * R * 0.55, -0.4, R * 0.5, R * 0.4, alto * 0.7, { mat, giro: a.r() * 180, tono: az(a, 0.06) })); } };
-const cruzado = (a: Arma, k = 2.4): V => [az(a, k), az(a, k * 0.8), 0];
+export const puas = (a: Arma, ps: Pieza[], p: V, n: number, L: number, mat: string, r = 0.3) => { for (let i = 0; i < n; i++) { const g = a.r() * PI2, e = az(a, 0.9); ps.push(a.palo(p, mas(p, [Math.cos(g) * Math.cos(e), Math.sin(g) * Math.cos(e), Math.sin(e)], L * (0.7 + a.r() * 0.5)), r, { mat, r1: 0.05 })); } };
+export const arrimo = (a: Arma, ps: Pieza[], R: number, mat: string, n = 5) => { const g0 = 2.2 + az(a, 0.5); for (let i = 0; i < n; i++) { const g = g0 + az(a, 1.1), d = R * (0.35 + a.r() * 0.6), w = 1.4 + a.r() * 2; ps.push(a.elipsoide(Math.cos(g) * d, Math.sin(g) * d * 0.85, -0.35, w * 1.5, w * 0.8, 0.7 + a.r() * 0.6, { mat, giro: a.r() * 180, tono: az(a, 0.08) })); } };
+export const monton = (a: Arma, ps: Pieza[], R: number, alto: number, mat: string) => { ps.push(a.elipsoide(az(a, 1), az(a, 1), -0.3, R, R * 0.8, alto, { mat, giro: a.r() * 180 })); for (let i = 0; i < 3; i++) { const g = a.r() * PI2; ps.push(a.elipsoide(Math.cos(g) * R * 0.6, Math.sin(g) * R * 0.55, -0.4, R * 0.5, R * 0.4, alto * 0.7, { mat, giro: a.r() * 180, tono: az(a, 0.06) })); } };
+export const cruzado = (a: Arma, k = 2.4): V => [az(a, k), az(a, k * 0.8), 0];
 
 /** Hoja chata en rombo (hiedra, hojas secas): `u` hacia dónde apunta, `f` hacia dónde mira. */
 export function hojita(a: Arma, ps: Pieza[], c: V, u: V, f: V, L: number, w: number, mat: string, tono = 0) { const l = nor(cruz(u, f)), pts: V[] = []; for (const q of [mas(c, u, -L * 0.45), mas(c, u, L * 0.55), mas(mas(c, l, w), u, -L * 0.08), mas(mas(c, l, -w), u, -L * 0.08)]) for (const z of [0, 0.5]) pts.push(mas(q, f, z)); ps.push(a.poliedro(pts, { mat, tono: tono + az(a, 0.08) })); }

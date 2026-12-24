@@ -8,7 +8,7 @@ import { MEDIDAS_FUEGO } from '../../../src/engine/gotico/datos/fuegos_doom_medi
 import { llamasListas, llamaDePie, elDePaleta } from './llamas';
 import { ZONAS } from '../mundo/actos';
 import { E } from '../nucleo/lienzo';
-import { BASE } from '../motor/assets';
+import { BASE, imagenDe, type Cuadro } from '../motor/assets';
 import { finalCompleto, decisionesDe } from '../juego/historia';
 import type { Juego } from '../juego/mundo';
 import type { ObjZ, Zona } from '../mundo/zona';
@@ -53,6 +53,15 @@ function paletaZona(j: Juego, z: Zona): D.NombrePaleta | null {
   if (z.acto === 7) { try { if (decisionesDe(j.heroe.d).corona && finalCompleto(j.heroe.d) === 'corona_fria') return 'corona_fria'; } catch { /* sin historia */ } }
   if (TEMAS_FRIOS.has(tema) || z.acto === 4 || z.acto === 7) return 'animas';
   return null;
+}
+
+// Donde el fuego es de ánimas, la leña y las piedras seguían alumbradas de amarillo (el calor viene horneado) y la fogata se leía como un montón de arena: acá toman el color de su
+// fuego, una vez por dibujo. `__fogataTibia` lo de antes.
+const frias = new Map<string, Cuadro>();
+export function brasaFria(q: Cuadro, v: { paleta: D.NombrePaleta }): Cuadro {
+  if (v.paleta !== 'animas' || (globalThis as any).__fogataTibia) return q; const k = `${q.atlas},${q.x},${q.y}`; let r = frias.get(k); if (r) return r; const im = q.img ?? imagenDe(q.atlas); if (!im) return q;
+  const cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h; const c = cv.getContext('2d')!, pon = () => c.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); pon(); c.globalCompositeOperation = 'color'; c.globalAlpha = 0.82; c.fillStyle = '#4b8796'; c.fillRect(0, 0, q.w, q.h); c.globalAlpha = 1; c.globalCompositeOperation = 'multiply'; c.fillStyle = '#93a9b4'; c.fillRect(0, 0, q.w, q.h); c.globalCompositeOperation = 'destination-in'; pon();
+  r = { ...q, img: cv, atlas: 'fria:' + k, x: 0, y: 0 }; if (frias.size > 60) frias.clear(); frias.set(k, r); return r;
 }
 
 const vivos = new Map<string, Vivo>();

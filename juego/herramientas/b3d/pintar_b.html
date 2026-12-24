@@ -3895,6 +3895,8 @@ function girarMundo(b, eje, ang) { b.parent.updateMatrixWorld(true); const pq = 
 function aplicarPorte(pt, acc) {
   if (acc === 'morir') return; // (cayendo, el porte tuerce el cuerpo)
   { const g = { ...(pt['*'] || {}), ...(pt[acc] || {}) }; const R = Math.PI / 180;
+    // (muertos del mapa, 23 dic 2026) `tumba`: vuelca el cuerpo entero por la cadera, giros en orden [[eje, grados], ...]; `piso` (más abajo) lo asienta en el suelo
+    if (g.tumba) for (const [ej, gr] of g.tumba) girarMundo(H.hueso.pelvis, ej === 'x' ? V(1, 0, 0) : ej === 'y' ? V(0, 1, 0) : V(0, 0, 1), gr * R);
     // `giro` (0 a 1): le quita al clip esa parte de lo que la cadera gira sobre sí misma respecto del reposo (los golpes de los clips
     // de espada dan media vuelta y el héroe quedaba de espaldas); `giroPecho` lo mismo con el pecho encima de la cadera
     if (g.giro && H.pelvRef) { const q = H.hueso.pelvis.getWorldQuaternion(new THREE.Quaternion()).multiply(H.pelvRef.clone().invert()); const f = V(0, 0, 1).applyQuaternion(q); const yaw = Math.atan2(f.x, f.z); girarMundo(H.hueso.pelvis, V(0, 1, 0), -yaw * g.giro); }
@@ -3922,6 +3924,7 @@ function aplicarPorte(pt, acc) {
     if (g.codos) for (const s of [1, -1]) girarMundo(H.hueso[s > 0 ? 'upperarm_l' : 'upperarm_r'], V(0, 0, 1), s * g.codos * R);
     if (g.abre) for (const s of [1, -1]) girarMundo(H.hueso[s > 0 ? 'thigh_l' : 'thigh_r'], V(0, 0, 1), s * g.abre * R);
     if (g.agacha) { const y0 = Math.min(H.hueso.foot_l.getWorldPosition(V()).y, H.hueso.foot_r.getWorldPosition(V()).y); for (const s of ['l', 'r']) { girarMundo(H.hueso['thigh_' + s], V(1, 0, 0), -g.agacha * R); girarMundo(H.hueso['calf_' + s], V(1, 0, 0), g.agacha * 1.8 * R); girarMundo(H.hueso['foot_' + s], V(1, 0, 0), -g.agacha * 0.8 * R); } H.raiz.updateMatrixWorld(true); H.bajada += Math.max(0, Math.min(H.hueso.foot_l.getWorldPosition(V()).y, H.hueso.foot_r.getWorldPosition(V()).y) - y0); }
+    if (g.piso) { H.raiz.updateMatrixWorld(true); let m = 1e9; for (const [hb, r] of [['Head', 0.1], ['neck_01', 0.07], ['pelvis', 0.12], ['spine_02', 0.13], ['spine_03', 0.14], ['upperarm_l', 0.07], ['upperarm_r', 0.07], ['lowerarm_l', 0.05], ['lowerarm_r', 0.05], ['hand_l', 0.035], ['hand_r', 0.035], ['calf_l', 0.065], ['calf_r', 0.065], ['foot_l', 0.05], ['foot_r', 0.05], ['ball_l', 0.03], ['ball_r', 0.03]]) if (H.hueso[hb]) m = Math.min(m, H.hueso[hb].getWorldPosition(V()).y - r * g.piso); H.bajada = m - H.raiz.position.y; }
   }
 }
 /** La zancada de un ciclo (unidades del juego, ya con el alto y la escala): lo que va y vuelve el pie de adelante atrás, dos veces. */

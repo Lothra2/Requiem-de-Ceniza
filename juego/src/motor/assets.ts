@@ -11,11 +11,13 @@ export interface Cuadro {
   /** Luz por GPU: relieve y alto del cuadro pintado en vivo (los horneados los traen en sus atlas gemelos). */
   rel?: CanvasImageSource; alt?: CanvasImageSource;
 }
-export interface ObjMeta { f: Cuadro[]; t: number; hu: [number, number]; b: number; tema: string; luz: [number, string, number] | 0; plano: number }
+export interface ObjMeta { f: Cuadro[]; /** (muertos del mapa, 23 dic 2026) varias caras de la misma pieza: cada una sale en un sitio, y en algunos actos solo unas. */ caras?: Cuadro[]; /** cuántos cuadros tiene cada cara (las que se mecen) */ cn?: number; porActo?: Record<string, number[]>; t: number; hu: [number, number]; b: number; tema: string; luz: [number, string, number] | 0; plano: number }
 interface Manifiesto { atlas: Record<string, [string, number, number]>; h: Record<string, any[]>; m: Record<string, any[]>; o: Record<string, any>; p: Record<string, any[]>; i?: Record<string, any[]>; w?: Record<string, any[]>; wm?: Record<string, any>; r?: Record<string, any[]>; za?: Record<string, number> }
 
 let man: Manifiesto | null = null;
 const imgs = new Map<string, HTMLImageElement | ImageBitmap | HTMLCanvasElement>();
+/** La imagen de un atlas si ya bajó (sin pedirla). */
+export const imagenDe = (n: string) => imgs.get(n) ?? null;
 const cargando = new Map<string, Promise<void>>();
 const cuadros = new Map<string, Cuadro[]>();
 const objetos = new Map<string, ObjMeta>();
@@ -28,6 +30,8 @@ export async function cargarManifiesto(): Promise<void> {
   const r = await fetch(BASE + 'manifiesto.json');
   man = await r.json();
   await capaExtra();
+  // las cosas del mapa sin el plato de debajo (herramientas/disolver_discos.py): con `__discosViejos` vuelven los cuadros de antes
+  if ((globalThis as any).__discosViejos) try { const v = await (await fetch('./mov/discos_viejos.json')).json(); for (const k in v) if ((man as any).o[k]) Object.assign((man as any).o[k], v[k]); } catch { /* sin lo de antes */ }
   await capaDeModo();
 }
 /**
@@ -267,9 +271,15 @@ export function objetoMeta(id: string, v: string): ObjMeta | null {
   if (o) return o;
   const raw = man?.o[k];
   if (!raw) return null;
-  o = { ...raw, f: raw.f.map(aCuadro) } as ObjMeta;
+  o = { ...raw, f: raw.f.map(aCuadro) } as ObjMeta; if (raw.caras) o.caras = raw.caras.map(aCuadro);
   objetos.set(k, o);
   return o;
+}
+/** La cara que le toca a esta pieza en su sitio (`caras` del manifiesto): siempre la misma en el mismo punto, y según el acto. `__unaCara` la primera en todas partes. */
+export function caraDe(m: ObjMeta, o: { cx: number; cy: number }, zona: string, paso = 0): Cuadro {
+  const c = m.caras, cn = m.cn ?? 1; if (!c || (globalThis as any).__unaCara) return m.f[paso % m.f.length]; const nc = c.length / cn; const acto = zona[0] === 'a' ? zona[1] : '1', q = m.porActo; let L: number[] | null = q ? q[acto] ?? null : null;
+  if (q && !L) { const fuera = new Set(Object.values(q).flat()); L = Array.from({ length: nc }, (_, i) => i).filter((i) => !fuera.has(i)); }
+  const h = Math.sin(o.cx * 12.9898 + o.cy * 78.233 + 4.7) * 43758.5453, u = h - Math.floor(h); return c[(L ? L[Math.floor(u * L.length)] : Math.floor(u * nc)) * cn + (paso % cn)];
 }
 /** Atlas que usa una lista de claves. */
 export function atlasDe(grupo: 'h' | 'm' | 'p' | 'o' | 'i' | 'w', claves: string[]): Set<string> {

@@ -1,5 +1,6 @@
 import { registrar, conVarianteY, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
+import { ojosFondo, racimoVivo, reliquia } from './rarezas';
 import { masa, hueso as hM, bulto, ruido, type Comp, type Escena } from '../render';
 import {
   PI, rad, add, mez, onda, entre, forma, mover, pena, penasco, espeleo, prisma, viga, cadena, calavera, huesoL, farol, cadaver,
@@ -336,6 +337,7 @@ registrar(
   {
     id: 'abi_ojos', nombre: ['Ojos en el fondo', 'Eyes in the depths'], tema: 'abismo', variantes: ['par', 'muchos', 'gigante'], cuadros: 8, t: 5, huella: [3, 3], bloquea: false,
     armar: (v, f, a) => {
+      const nuevo = ojosFondo(a, v, f); if (nuevo) return nuevo;
       const ps: Pieza[] = [], n = v === 'muchos' ? 7 : 1;
       for (let i = 0; i < n; i++) {
         const s = v === 'gigante' ? 3.2 : v === 'muchos' ? entre(a, 0.8, 1.4) : 1.6, x = n > 1 ? entre(a, -30, 30) : 0, y = n > 1 ? entre(a, -30, 30) : 0, z = entre(a, -150, -90), fase = Math.floor(a.r() * 8);
@@ -670,6 +672,7 @@ registrar(
   {
     id: 'abi_cristal_vacio', nombre: ['Cristales del vacío', 'Void crystals'], tema: 'abismo', variantes: ['suelo', 'flotante', 'borde'], cuadros: 6, t: 5, huella: [3, 3], bloquea: true,
     armar: (v, f, a) => {
+      if (v !== 'flotante') { const nuevo = racimoVivo(a, 'grupo', 'vacio', f, 6, '#9a68d8'); if (nuevo) return nuevo; }
       const fm = forma(a, 4), ps: Pieza[] = [], pulso = onda(f, 6) * 0.1, z0 = v === 'flotante' ? 24 + onda(f, 6) * 2 : 0;
       if (v === 'flotante') ps.push(...mover([pena(a, 0, 0, 0, 12, 10, 5, { mat: 'abi_roca_alta', n: 12 }), masa(espeleo(a, [0, 0, -2], 20, 8, { mat: ROCA, dir: -1, anillos: false }), { mat: ROCA, suave: 2, tono: -0.15 })], [0, 0, z0 - 2], a.r() * 360));
       else for (let i = 0; i < 4; i++) { const t = (i / 4) * 2 * PI + a.r(); penasco(a, ps, [Math.cos(t) * 10, Math.sin(t) * 9, 2], [entre(a, 7, 10), entre(a, 6, 9), entre(a, 4, 7)], { mat: 'abi_roca_alta', n: 1 }); }
@@ -787,6 +790,7 @@ registrar(
   {
     id: 'abi_reliquia', nombre: ['Reliquia que flota', 'Floating relic'], tema: 'abismo', variantes: ['orbe', 'craneo', 'libro'], cuadros: 8, t: 4, huella: [2, 2], bloquea: true,
     armar: (v, f, a) => {
+      const nueva = reliquia(a, v, f); if (nueva) return { piezas: nueva, resplandor: { c: [0, 0, 26], r: 28, color: '#a878d8' } };
       const ps: Pieza[] = [], z = 30 + onda(f, 8) * 3;
       // pedestal flotante de tres piedras que giran despacio y la reliquia arriba
       for (let i = 0; i < 3; i++) { const t = (i / 3) * 2 * PI + (f / 8) * 0.8; ps.push(sillar(a, [Math.cos(t) * 9, Math.sin(t) * 9, z - 18 + i * 2], 6, 6, 5, (t * 180) / PI, 'abi_sillar', 0.25)); }

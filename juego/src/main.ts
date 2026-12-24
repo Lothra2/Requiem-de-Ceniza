@@ -17,7 +17,9 @@ import { viejo4 } from './ui/movil4';
 import { puertaRapida } from './motor/puerta_rapida';
 import { teclasRegistro, panelRegistro } from './ui/registro';
 import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, pasoVista, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
-import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, precargar, marcarCuadro } from './motor/assets';
+import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, soltarGrandes, precargar, marcarCuadro, faltantes, memoriaAtlas, memoriaRel } from './motor/assets';
+import { esGrande } from './motor/cuerpos_grandes';
+import { aManoGrande } from './render/jefe_cuadro';
 import { prepararSuelo, sueloListo, sueloNuevo } from './render/suelo_vivo';
 import * as Assets from './motor/assets';
 import { memoriaJusta, topeImagenes } from './motor/memoria_tactil';
@@ -36,6 +38,9 @@ import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine,
 import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, tomaQuePasa, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion, duracionPelicula } from './ui/director';
 import { CINE_ACTO1 } from './ui/cine_acto1';
 import { PELI_ACTO1 } from './ui/peli_acto1';
+import { PELI_ACTO2 } from './ui/peli_acto2';
+import { PELI_ACTO3 } from './ui/peli_acto3';
+import { PELI_ACTO4 } from './ui/peli_acto4';
 import { PELI_INTRO, PELI_INTRO_CORTA, PELI_LLEGADA } from './ui/peli_intro';
 import { PELI_ACTO5 } from './ui/peli_acto5';
 import { PELI_ACTO6 } from './ui/peli_acto6';
@@ -53,7 +58,7 @@ import { dibujarHudForja } from './ui/hud_forja';
 import { historiaEntrar, historiaPaso, leerLibro, hist, finalDe, reiniciarHistoria, estadoMision, usarObjetoMision, finalCompleto, decisionDe, decisionesDe, vozMarca, leerRestos, ecosFinal } from './juego/historia';
 import { leerHuella, pasoPiedra, sonar, suenoAlVolver, suenoTras } from './juego/piedra';
 import { caido, cuerposPiedra } from './juego/piedra_final';
-import { dibujarSueno, soltarSueno, velaDespertar } from './ui/cine_suenos';
+import { dibujarSueno, soltarSueno } from './ui/cine_suenos';
 import { dibujarHistoria } from './ui/historia_ui';
 import { dibujarLibro, libroAbierto, alternarLibro, pasoLibro, iconoLibro, reiniciarAvisoLibro, avisoHud } from './ui/libro';
 import { FANTASMAS, HERALDO, type FinalElegido } from './mundo/actos';
@@ -89,7 +94,7 @@ let armaDios: { m: Monstruo; t: number; fin: number } | null = null;
 const presentadosSesion = new Set<string>();
 /** La muerte del jefe que cierra el acto: cámara lenta sobre el cuerpo y después la cinemática. */
 let caida: { m: Monstruo | null; t: number; acto: number; despues: () => void } | null = null;
-let cine: { clave: string; acto: number; t: number; despues: () => void } | null = null;
+let cine: { clave: string; acto: number; t: number; despues: () => void; /** terminó y espera al mundo (ver `volverDePelicula`): desde cuándo y cuántos cuadros lleva. */ vuelve?: number; nv?: number } | null = null;
 const DUR_CAIDA = 2.8;
 /** Qué jefe cierra cada acto (el de la misión que cierra el acto). */
 const JEFE_CIERRA: Record<string, number> = {};
@@ -110,7 +115,7 @@ const trasIntro = () => { const salta = introNueva() ? 2.25 : 0; reiniciarPortad
 /** Las películas de cierre hechas en el motor (ui/director.ts), por acto. Las demás siguen con ui/cine.ts. */
 const PELIS_VIEJAS: Record<number, Guion> = { 1: CINE_ACTO1, 2: CINE_ACTO2, 3: CINE_ACTO3, 4: CINE_ACTO4, 5: CINE_ACTO5, 6: CINE_ACTO6, 7: CINE_ACTO7 };
 // (24 dic 2026: las rehechas con los cuadros vivos, ui/peli_acto<N>.ts. Se decide al pedirlas: sin tarjeta o con `__pelisViejas`, las de antes)
-const PELIS_NUEVAS: Record<number, Guion> = { 1: PELI_ACTO1, 5: PELI_ACTO5, 6: PELI_ACTO6, 7: PELI_ACTO7 };
+const PELIS_NUEVAS: Record<number, Guion> = { 1: PELI_ACTO1, 2: PELI_ACTO2, 3: PELI_ACTO3, 4: PELI_ACTO4, 5: PELI_ACTO5, 6: PELI_ACTO6, 7: PELI_ACTO7 };
 const PELICULAS = new Proxy(PELIS_VIEJAS, { get: (v, a) => (conPelisNuevas() && PELIS_NUEVAS[a as any]) || (v as any)[a] });
 (window as any).__guionActo = (a: number) => PELICULAS[a];
 /** El héroe de la película: el de la partida o uno de muestra (desde el menú). */
@@ -118,9 +123,9 @@ let heroePeli: DatosHeroe | null = null;
 /** La película del final (7b, ui/cine_acto7.ts): se arma al entregar la Corona, con la Vigdis y los ecos del héroe. */
 let guionFin: Guion | null = null;
 const peliDe = (clave: string) => { if (clave === 'fin') return guionFin; if (clave === 'intro') return guionIntro(); if (clave === 'llegada') return guionLlegada(); const m = /^peli_(\d)$/.exec(clave); return m ? PELICULAS[+m[1]] ?? null : null; };
-/** Lo que sigue al final (el de la película o la pantalla de texto): el ciclo la primera vez, o de vuelta al juego. */
 (window as any).__peliFin = () => { if (!j) return false; const d = j.heroe.d, g = guionFinal(finalCompleto(d), d, decisionDe(d, 'vigdis'), ecosFinal(d)); if (!g) return false; guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; return true; };
 (window as any).__guionFin = () => guionFin;
+/** Lo que sigue al final (el de la película o la pantalla de texto): el ciclo la primera vez, o de vuelta al juego. */
 function trasFinal() { ui.izq = ui.der = null; if (j && j.heroe.d.actosHechos.includes(7) && !repeticion) { estado = 'ciclo'; finalT = 0; } else { estado = 'juego'; if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } repeticion = false; }
 function empezarCine(acto: number, despues: () => void, clave = claveCine(acto)) {
   if (clave === claveCine(acto) && PELICULAS[acto] && conPelicula(acto)) {
@@ -248,7 +253,10 @@ function atlasZona(zid: string): Set<string> {
   // por tema si todavía no hay zona
   for (const k of Object.keys(m.o)) if (ids.has(k)) for (const e of m.o[k].f) s.add(e[0]);
   if (!sueloNuevo()) for (const a of atlasDe('p', Object.keys(m.p))) s.add(a); // (con el piso vivo las baldosas de antes no se cargan: 48 MB menos)
-  for (const a of atlasDe('h', clavesCon('h', `${j!.heroe.d.clase}/`))) s.add(a);
+  // (teléfono, 24 dic 2026: el héroe con su equipo se pinta en vivo y de sus cuadros de salida solo hace falta el reposo por si la tarjeta falla. Los demás, unos 45 MB, y los
+  // efectos horneados de siempre (`w`, 75 MB que en el B casi nunca se dibujan) bajan la primera vez que se ven. Así el viaje a una zona pesa 120 MB menos)
+  const liviano = memoriaJusta() && ((j as any).firma ?? 'base') !== 'base';
+  for (const a of atlasDe('h', clavesCon('h', `${j!.heroe.d.clase}/`).filter((k) => !liviano || k.includes('/quieto/')))) s.add(a);
   const pool = POBLACION[POBL_ZONA[zid] ?? ''] ?? [];
   const def = ZONAS[zid];
   const mons = new Set(pool.map((p) => MONSTRUOS[p]?.sprite).filter(Boolean));
@@ -262,15 +270,17 @@ function atlasZona(zid: string): Set<string> {
   // del iPhone mataba la página)
   // (las poses de la vida antes de la pelea van en atlas aparte, `bv_`: solo las de quien las está usando en esta zona)
   const vida = (k: string) => /\/(of_(comer|rezo|charla|cuclillas)|v_\w+)\//.test(k);
-  if (!E.tactil) for (const id of mons) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter((k) => !vida(k)))) s.add(a);
+  // (los cuerpos grandes van por rumbos, motor/cuerpos_grandes.ts: de entrada, en el PC, su reposo, sus golpes y su andar; lo demás se arma al acercarse, render/jefe_cuadro.ts)
+  if (!E.tactil) for (const id of mons) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter((k) => !vida(k) && (!esGrande(id) || !/\/(correr|morir)\/|\/r[\d.]+$/.test(k))))) s.add(a);
   if (!E.tactil && !vidaVieja() && z) { const usa = new Set<string>(); for (const mo of j!.monstruos) if (quehacerDe(mo)) usa.add(mo.def.sprite); for (const id of usa) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter(vida))) s.add(a); }
+  else if (def.jefe && esGrande(MONSTRUOS[def.jefe]?.sprite) && !(def.jefe === 'aun_saar' && aunListo())) { const jf = j!.monstruos.find((q) => q.def.id === def.jefe) ?? j!.jefe; if (jf) for (const a of aManoGrande(jf, hh, 0)) s.add(a); }
   else if (def.jefe && !(def.jefe === 'aun_saar' && aunListo())) for (const a of atlasDe('m', clavesCon('m', `${MONSTRUOS[def.jefe]?.sprite}/`))) s.add(a); // (Aun-Saar es un cuerpo en vivo: sus cuadros horneados solo hacen falta si la tarjeta no puede)
   // (pueblo vivo: de cada PNJ, su reposo y solo lo que hace en este pueblo: su oficio o su andar, no los de otros pueblos)
   if (def.tipo === 'pueblo') for (const n of GENTE[def.acto] ?? []) { const sp = NPCS[n]?.sprite ?? n, quieto = (window as any).__puebloQuieto, anda = CAMINANTES[def.acto]?.includes(n);
     const usa = (k: string) => { const acc = k.split('/')[1]; return acc === 'quieto' || !acc?.startsWith('of_') && acc !== 'caminar' || !quieto && (anda ? acc === 'caminar' : acc === OFICIO_PNJ[sp]?.acc); };
     for (const a of atlasDe('m', clavesCon('m', `${sp}/`).filter(usa))) s.add(a); }
   if (j) for (const c of cuerposPiedra(j, zid)) for (const a of atlasDe('m', clavesCon('m', `${c}/quieto`))) s.add(a); // (los que vinieron: en la última fogata, y arriba si van a levantarlo)
-  for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a);
+  if (!memoriaJusta()) for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a);
   // kit de gore (sangre, pedazos, reventón) y los sustos: siempre, son livianos
   for (const k of Object.keys(m.o)) if (k.startsWith('gore_') && !k.startsWith('gore_pared') && !k.startsWith('gore_huellas') || /^hor_(ojos|sombra|manos|susurro)\|/.test(k)) for (const e of m.o[k].f) s.add(e[0]);
   // íconos del equipo de Thor
@@ -323,7 +333,7 @@ async function irAZona(id: string, entrada: string) {
   const z = ZONAS[id];
   // el jefe de las zonas vecinas se baja en segundo plano, para que nunca aparezca sin cuerpo
   const vecinos = new Set<string>();
-  for (const sa of z.salidas) { const dj = ZONAS[sa.destino]?.jefe; if (!dj) continue; for (const sp of [MONSTRUOS[dj]?.sprite, MONSTRUOS[MONSTRUOS[dj]?.invoca ?? '']?.sprite]) if (sp) for (const a of atlasDe('m', clavesCon('m', `${sp}/`))) vecinos.add(a); }
+  for (const sa of z.salidas) { const dj = ZONAS[sa.destino]?.jefe; if (!dj) continue; for (const sp of [MONSTRUOS[dj]?.sprite, MONSTRUOS[MONSTRUOS[dj]?.invoca ?? '']?.sprite]) if (sp && !esGrande(sp)) for (const a of atlasDe('m', clavesCon('m', `${sp}/`))) vecinos.add(a); }
   if (!E.tactil) precargar(vecinos);
   Sonido.musica(MUSICA_ACTO(z.acto, z.tipo) as any);
   Sonido.ambiente(z.tipo === 'mazmorra' ? 'cueva' : z.lluvia ? 'lluvia' : z.acto === 3 ? 'selva' : z.acto === 5 ? 'infierno' : z.tipo === 'pueblo' ? 'fuego' : 'viento');
@@ -958,12 +968,27 @@ function heroeDeIntro(): DatosHeroe { let ultId = ''; try { ultId = localStorage
 // el tope (vuelve del caché del navegador si se necesita). En PC no hace falta.
 const TOPE_TACTIL_MB = 380;
 let ultimaPoda = 0;
+/**
+ * (24 dic 2026) La vuelta de una película al juego. La película deja en el hilo el piso de otra tierra y, en el teléfono, el cuidado de la memoria soltó lo de la zona: se volvía con el piso viejo,
+ * un instante de piso negro y las cosas saliendo de a una. Ahora el mundo se pinta a escondidas detrás del negro hasta que está entero (a lo sumo 2,5 s, con el juego quieto) y aclara en medio segundo. `__vueltaVieja` la de antes.
+ */
+let veloVuelta = 0;
+function volverDePelicula(jj: Juego) {
+  const c = cine!; c.nv = (c.nv ?? 0) + 1; faltantes.n = 0; try { enMundo(() => dibujarMundo(jj, 0, tiempo)); } catch { /* se pinta de verdad al volver */ }
+  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  if ((c.nv > 2 && sueloListo(jj.zona) && !faltantes.n) || performance.now() - c.vuelve! > 2500) { cine = null; estado = 'juego'; tEstado = 0; veloVuelta = performance.now(); c.despues(); }
+}
+function dibujarVeloVuelta() {
+  if (!veloVuelta) return; const k = 1 - (performance.now() - veloVuelta) / 500; if (k <= 0 || estado !== 'juego') { veloVuelta = 0; return; }
+  ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
+}
 function cuidarMemoria(ahora: number) {
-  if (!(E.tactil || memoriaJusta()) || ahora - ultimaPoda < 1500) return;
-  ultimaPoda = ahora;
+  if (ahora - ultimaPoda < 1500) return;
+  ultimaPoda = ahora; if (!(E.tactil || memoriaJusta())) { soltarGrandes(); return; }
   // (teléfono, 5 dic: el tope cuenta también los relieves de la luz avanzada, que antes no se soltaban, y se anota la memoria para el informe
   // de fallos; motor/memoria_tactil.ts)
-  if (memoriaJusta()) { liberarAtlas(new Set(), topeImagenes(), 4000, true); anotarMemoria(); return; }
+  // (si se pasa del tope, primero los rumbos de los cuerpos grandes que ya nadie mira: pesan mucho y cambian seguido, motor/cuerpos_grandes.ts)
+  if (memoriaJusta()) { if (memoriaAtlas() + memoriaRel() > topeImagenes()) soltarGrandes(40, 1300); liberarAtlas(new Set(), topeImagenes(), 4000, true); anotarMemoria(); return; }
   liberarAtlas(new Set(), (window as any).__topeTactil ?? TOPE_TACTIL_MB, 4000);
 }
 /** Un error en un cuadro no puede congelar el juego (Rick, 27 nov 2026: se le quedó todo congelado en el Pozo de los Nombres).
@@ -1000,7 +1025,7 @@ function cuadroSeguro(ahora: number) {
   if (pasoMenuTapa()) { E.clicIzq = false; E.clicDer = false; }
   try { paso(dt); } catch (e) { reportarFallo(e, 'paso'); }
   try { dibujarPasoMenu(); } catch (e) { reportarFallo(e, 'paso_menu'); }
-  velaDespertar(estado === 'juego');
+  dibujarVeloVuelta();
   terminarCuadro(); dibujarRendimiento();
   finCuadro();
 }
@@ -1062,6 +1087,7 @@ function paso(dt: number) {
     }
     case 'cine': {
       if (!cine) { estado = 'juego'; break; }
+      if (cine.vuelve && j) { E.clicIzq = false; volverDePelicula(j); break; }
       const peli = peliDe(cine.clave);
       // (la película no corre mientras baja lo que pinta: la toma espera en negro)
       // (la revelación del acto 5: la película se queda quieta en la elección hasta que se elige; saltar lleva a la elección)
@@ -1083,6 +1109,8 @@ function paso(dt: number) {
         E.clicIzq = false; Sonido.cineCortar(0.3); const q = tomaQuePasa()!, hasta = q.t0 + q.dur; cine.t = cine.t < hasta - q.sale - 0.05 ? hasta - q.sale : hasta + 0.001;
       }
       else if (fin || ((cine.t > 0.6 || (tEstado > 0.6 && !(window as any).__saltarViejo && !(window as any).__primeros10Viejo)) && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {
+        if (peli && j && /^(peli_|fin)/.test(cine.clave) && !peli.tomas[peli.tomas.length - 1].alJuego && !(window as any).__vueltaVieja) { E.clicIzq = false; terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); cine.vuelve = performance.now(); volverDePelicula(j); break; }
+        if (cine.clave === 'sueno' && j && !(window as any).__vueltaVieja) { E.clicIzq = false; soltarSueno(fin ? 1.4 : 0.5); cine.vuelve = performance.now(); volverDePelicula(j); break; } // (de un sueño se vuelve igual)
         E.clicIzq = false; const c = cine; cine = null; estado = j ? 'juego' : 'menu'; tEstado = 0;
         if (peli) { terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); } else if (c.clave === 'sueno') soltarSueno(fin ? 1.4 : 0.5); else soltarCine(); c.despues();
       }

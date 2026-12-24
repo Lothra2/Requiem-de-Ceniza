@@ -3421,6 +3421,7 @@ export const Sonido = {
   cine(id: string, o?: { vol?: number; tono?: number }): void {
     try {
       if (!listo || ac.state !== 'running') return;
+      if (id === 'silencio') { Sonido.cineCortar(o?.vol ?? 0.3); return; } // (el corte a silencio de verdad: se calla todo lo de la película, `vol` es en cuántos segundos)
       const fx = CINE[id]; if (!fx) return;
       const v = gan(lim(o?.vol ?? 1, 0, 2), bc());
       const dur = fx(v, ac.currentTime + 0.01, o?.tono && o.tono > 0 ? o.tono : 1);

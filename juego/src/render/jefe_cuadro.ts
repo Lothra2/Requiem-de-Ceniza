@@ -8,7 +8,9 @@
 // y en pantalla se pintó (t3840).
 import type { Juego } from '../juego/mundo';
 import type { Cuadro } from '../motor/assets';
-import { imagenViva, cargarAtlas, cuadrosMonstruo, tenerAMano } from '../motor/assets';
+import { imagenViva, cargarAtlas, cuadrosMonstruo, tenerAMano, manifiesto } from '../motor/assets';
+import { esGrande, atlasGrande } from '../motor/cuerpos_grandes';
+import { E } from '../nucleo/lienzo';
 import { viejo4 } from '../ui/movil4';
 
 let cuadroN = 0;
@@ -26,6 +28,8 @@ export function cuadroSeguro(e: any, q: Cuadro | undefined, t: number): Cuadro |
   if (viejo4('__jefeSinCuadroViejo') || (e.tipo !== 'monstruo' && e.tipo !== 'invocado')) return q;
   if (q && vivo(q)) return q;
   if (q && q.atlas) void cargarAtlas(q.atlas);
+  // (los cuerpos por rumbos: mientras se arma el rumbo nuevo, el mismo momento del paso visto desde el rumbo de al lado, así nunca se congela)
+  const v = q ? delLado(e, q) : undefined; if (v) { e.__motivoFalta = 'vecino'; return v; }
   const u = e.__qVisto as { q: Cuadro; t: number } | undefined;
   if (u && t - u.t < HOLD && vivo(u.q)) { e.__motivoFalta = q ? 'atlas' : 'sinCuadros'; return u.q; }
   // (si nunca se vio, o pasó mucho: el reposo de ese rumbo si está en memoria)
@@ -58,11 +62,40 @@ export function contarJefe(j: Juego, aPant: (x: number, y: number) => [number, n
  * los que ya están cuentan como usados (el cuidado de la memoria no los suelta mientras el jefe esté cerca).
  */
 let tPre = -9;
+// ------------------------------------------------------------------ los cuerpos grandes, por rumbos (24 dic 2026, motor/cuerpos_grandes.ts)
+const D8 = ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'];
+/** El rumbo k de 16 (de 22,5 grados, 0 = se) como lo nombra el manifiesto: 'se', 'r22.5', 's'... */
+const RUMBO16 = Array.from({ length: 16 }, (_, k) => (k % 2 ? 'r' + k * 22.5 : D8[k / 2]!));
+/** El cuadro `q` de un cuerpo grande visto desde el rumbo armado más cercano (el mismo cuadro del paso o del golpe). */
+function delLado(e: any, q: Cuadro): Cuadro | undefined {
+  const sp = e.def?.sprite as string | undefined; if (!esGrande(sp)) return undefined; const m = (manifiesto() as any).m, a = /~(\w+)~([\w.]+)$/.exec(q.atlas); if (!a) return undefined;
+  const dir = a[2]!, k0 = RUMBO16.indexOf(dir); if (k0 < 0) return undefined;
+  for (const acc of a[1] === 'base' ? [e.accVis ?? e.acc, e.acc, 'quieto', 'atacar', 'lanzar', 'especial', 'herido'] : [a[1]!]) { const fs = cuadrosMonstruo(sp!, acc, dir), i = fs.indexOf(q); if (i < 0) continue; for (const dk of [1, -1, 2, -2, 3, -3, 4, -4]) { const d = RUMBO16[(k0 + dk + 16) % 16]!; if (!m[`${sp}/${acc}/${d}`]) continue; const v = cuadrosMonstruo(sp!, acc, d)[i]; if (v && vivo(v)) return v; } }
+  return undefined;
+}
+/** Los atlas por rumbo que conviene tener de este cuerpo: lo de pelear hacia donde mira y hacia el héroe (y los de al lado), el andar y la carrera de los rumbos por donde puede venir, y la caída cuando le queda poca vida. */
+export function aManoGrande(m: any, h: { x: number; y: number }, cuanto: number): string[] {
+  const sp = m.def.sprite as string, M = (manifiesto() as any).atlas, s = new Set<string>(), mete = (acc: string, k: number) => { const n = atlasGrande(sp, acc, RUMBO16[(k + 32) % 16]!); if (M[n]) s.add(n); };
+  const g = ((Math.atan2(h.y - m.y, h.x - m.x) / (Math.PI * 2)) * 16 + 16) % 16, kh = Math.round(g) % 16, kb = (Math.round(g / 2) % 8) * 2, km = Math.max(0, D8.indexOf(m.dir)) * 2, ru = m.rumbo as number | undefined, kr = ru === undefined ? km : Math.round(((ru / (Math.PI * 2)) * 16 + 32) % 16) % 16;
+  mete('quieto', km); mete('caminar', kr); mete('correr', kr); mete('quieto', kb); mete('caminar', kh); mete('correr', kh); if (m.vida < m.vidaMax * 0.4 || m.muerto) mete('morir', km);
+  // (en el teléfono, `cuanto` 0,5: solo el vecino del lado hacia donde se está yendo el héroe)
+  const l = g > kh ? 1 : -1, lb = g > kb ? 2 : -2; for (let i = 1; i <= Math.ceil(cuanto); i++) { for (const q of cuanto < 1 ? [l * i] : [l * i, -l * i]) { mete('caminar', kh + q); mete('correr', kh + q); } mete('quieto', kb + lb * i); if (cuanto > 1) mete('quieto', kb - lb * i); }
+  return [...s];
+}
+let tGra = -9;
+function precargarGrandes(j: Juego) {
+  if (j.t - tGra < 0.4 && j.t >= tGra) return; tGra = j.t; const h = j.heroe;
+  for (const m of j.monstruos as any[]) {
+    if (m.dueno || !esGrande(m.def?.sprite) || (m.muerto && m.t > 3)) continue; const jefe = m.def.jefe || m.calidad >= 3 || m.jefeZona, d = Math.hypot(m.x - h.x, m.y - h.y); if (d > (jefe ? 30 : m.estado === 'dormido' ? 13 : 18)) continue;
+    tenerAMano(aManoGrande(m, h, E.tactil ? 0.5 : jefe ? 2 : 1));
+  }
+}
 export function precargarJefes(j: Juego) {
+  if (!viejo4('__jefeSinCuadroViejo')) precargarGrandes(j);
   if (viejo4('__jefeSinCuadroViejo') || j.t - tPre < 2) return; tPre = j.t;
   const h = j.heroe;
   for (const m of j.monstruos as any[]) {
-    if (m.muerto || m.dueno || !(m.def?.jefe || m.calidad >= 3 || m.jefeZona) || Math.hypot(m.x - h.x, m.y - h.y) > 30) continue;
+    if (m.muerto || m.dueno || esGrande(m.def?.sprite) || !(m.def?.jefe || m.calidad >= 3 || m.jefeZona) || Math.hypot(m.x - h.x, m.y - h.y) > 30) continue;
     const ns = new Set<string>();
     for (const acc of ['quieto', 'caminar', 'correr', 'atacar']) for (const d of ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se', ...[1, 3, 5, 7, 9, 11, 13, 15].map((k) => 'r' + k * 22.5)]) for (const q of cuadrosMonstruo(m.def.sprite, acc, d)) if (q.atlas) ns.add(q.atlas);
     tenerAMano(ns);

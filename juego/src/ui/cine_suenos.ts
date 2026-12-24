@@ -54,8 +54,5 @@ function linea(s: string, k: number) {
   const partir = () => { ren = []; let a = ''; for (const p of s.split(' ')) { const q = a ? a + ' ' + p : p; if (a && medirGotico(q, tam).w > max) { ren.push(a); a = p; } else a = q; } if (a) ren.push(a); }; partir(); while (ren.length > 2 && tam > 12) { tam--; partir(); }
   const lh = Math.round(tam * 1.25), y0 = Math.round(H - H * 0.075 - ((ren.length - 1) * lh) / 2 + tam * 0.1); ctx.save(); ctx.globalAlpha = k; ren.forEach((r, i) => textoGotico(r, W / 2, y0 + i * lh, tam, { alin: 'center', tono: [232, 222, 204], max, brillo: 0.06 })); ctx.restore();
 }
-/** Al terminar o saltarlo: calla y suelta lo suyo. */
-export function soltarSueno(seg = 0.8) { cual = -1; L = null; soltarPintor(); Sonido.cineCortar(seg); Sonido.fondoFuera(seg); desperto = performance.now(); }
-let desperto = 0;
-/** Los ojos que se abren: el juego vuelve del negro en casi un segundo. */
-export function velaDespertar(jugando: boolean) { if (!desperto) return; const k = 1 - (performance.now() - desperto) / 900; if (k <= 0 || !jugando) { desperto = 0; return; } ctx.save(); ctx.globalAlpha = k * k * (3 - 2 * k); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+/** Al terminar o saltarlo: calla y suelta lo suyo. (El juego vuelve del negro como de una película: `volverDePelicula`, main.ts.) */
+export function soltarSueno(seg = 0.8) { cual = -1; L = null; soltarPintor(); Sonido.cineCortar(seg); Sonido.fondoFuera(seg); }

@@ -8,6 +8,7 @@ import { ctx, W, H, RES, E } from '../nucleo/lienzo';
 import { acc } from '../nucleo/accesible';
 import { imagenPortada } from './portada';
 import { pintarMano, progMano, type Mano } from './mano_viva';
+import { mascaraVidrio, volarVidrio, type Vidrio } from './vidrio';
 import { hayPintura, abrirPintura, cerrarPintura, programa, progListo, textura, ruido, tela, pasar, abrirSueltos, suelto, cuadro as quad, soltarTodo, GLSL, type Pintura, type Prog, type Tela, type Sueltos, type Rect } from './pintura_gl';
 
 const G = window as any, RAIZ = './mov/extra/portada/pelis/', HOJAS = './mov/extra/portada/prologo/';
@@ -16,9 +17,9 @@ export type V2 = [number, number]; export type V3 = [number, number, number];
 // ------------------------------------------------------------------ los pinceles
 const FRAG = `#version 300 es
 precision highp float;
-uniform sampler2D uP,uH,uG,uW,uB,uFo;
-uniform vec2 uM,uRes,uC,uPar,uDir,uDof,uEt,uDw,uCo,uCd; uniform float uZ,uRot,uPiv,uDol,uT,uAn,uVi,uE0,uGl,uAl,uFi,uDi,uFl,uAg,uAb,uHa,uCk,uCs,uTx,uCor,uCl;
-uniform vec3 uDh; uniform vec4 uHu,uRj,uRk; uniform vec4 uBo[3],uBp[3]; uniform int uNb; uniform vec4 uWa[8],uWb[8],uS[16],uL[6],uLc[6],uEr,uNi,uDd; uniform vec2 uWp[8]; uniform int uNw,uNs,uNl; uniform vec3 uEm,uAmb,uDc,uFlc,uNd,uCt,uHc;
+uniform sampler2D uP,uH,uG,uW,uB,uFo,uMs;
+uniform vec2 uM,uRes,uC,uPar,uDir,uDof,uEt,uDw,uCo,uCd; uniform float uZ,uRot,uPiv,uDol,uT,uAn,uVi,uE0,uGl,uAl,uFi,uDi,uFl,uAg,uAb,uHa,uCk,uCs,uTx,uCor,uCl,uNu;
+uniform vec3 uDh; uniform vec4 uHu,uRj,uRk,uVd; uniform vec4 uBo[3],uBp[3]; uniform int uNb; uniform vec4 uWa[8],uWb[8],uS[16],uL[6],uLc[6],uEr,uNi,uDd; uniform vec2 uWp[8]; uniform int uNw,uNs,uNl; uniform vec3 uEm,uAmb,uDc,uFlc,uNd,uCt,uHc;
 out vec4 o;
 ${GLSL}
 // el fuego por su calor: hollín, sangre, naranja, amarillo y casi blanco (cada escalón más fuerte que el de abajo: el rojo solo nunca encandila)
@@ -57,6 +58,8 @@ void main(){
   if(uFi>0.&&rf<.7) c=max(vec3(0.),c+(c-P0(q,1.8))*uFi);
   if(hun>.002){ vec3 fo; if(g.r>.01&&uAn>0.){ float fa=fract(uT/7.), wb=abs(2.*fa-1.); vec2 v=uDir*g.r+(vec2(rR(q*.0035+uT*.012),rR(q.yx*.0035-uT*.012))-.5)*g.r*uAn*.55; fo=mix(P2(q-v*(fa-.5),rf),P2(q-v*(fract(fa+.5)-.5),rf),wb); } else fo=P2(q,rf); c=mix(c,fo,hun); }
   float ido=0.; if(uDi>-.5){ float a=uDi-umbra0(q); vec2 wn=normalize(uDw+1e-4); float he=rR(vec2(dot(q,wn)*.0060-uT*.05,dot(q,vec2(-wn.y,wn.x))*.034)); ido=smoothstep(-.13,.09,a+(he-.5)*.20)*quien(q); if(ido>.002){ vec2 q2=d>uDh.x-.04?aq(s,max(0.,uDh.x-.08)):q; float rf2=uDof.y*abs(uDh.x-.08-uDof.x); vec3 fo=vec3(0.); if(uDh.y>.5){ if(g.r>.01&&uAn>0.){ float fa=fract(uT/7.), wb=abs(2.*fa-1.); vec2 v=uDir*g.r+(vec2(rR(q*.0035+uT*.012),rR(q.yx*.0035-uT*.012))-.5)*g.r*uAn*.55; fo=mix(P2(q2-v*(fa-.5),rf2),P2(q2-v*(fract(fa+.5)-.5),rf2),wb); } else fo=P2(q2,rf2); } c=mix(c,fo*(1.+uDh.z),ido); h=mix(h,vec3(max(0.,uDh.x-.08),.5,.5),ido); g.b*=1.-ido; d=h.r; } }
+  // el cielo roto: por donde ya no hay vidrio se ve lo de atrás (con su propia luz), y por las rajas se escapa
+  float vh=0.; vec3 vl=vec3(0.); if(uVd.a>.5){ float ci=quien(q); if(ci>.002){ vec3 ms=textureLod(uMs,U(q),0.).rgb; vh=ms.r*ci; vec3 fo=F0(q,rf>.7?log2(rf*.6):0.); fo+=(fo-F0(q,1.8))*uFi*.8; c=mix(c,fo,vh); float ti=.80+.30*rR(vec2(q.x*.010-uT*.21,q.y*.012+uT*.17)); vl=uVd.rgb*(1.-vh)*ci*(ms.g*2.6+ms.b*.62)*ti+uVd.rgb*vh*lz(fo)*.30*(ti-.95); } }
   if(wa.r>.01) c*=1.+wa.r*uAb*(ola*2.4-.55);
   float l=lz(c), e=smoothstep(uEt.x,uEt.y,dot(c,uEr.rgb))*g.b;
   // cuánto arde cada cosa
@@ -69,7 +72,7 @@ void main(){
   for(int i=0;i<6;i++){ if(i>=uNl) break; vec3 v=uL[i].xyz-A; float D2=dot(v,v), at=1./(1.+D2/(uL[i].w*uL[i].w)); at*=at; float df=max(0.,dot(n,v/sqrt(D2+1e-3)))*.86+.14, so=1.;
     if(i==0){ float j=hs(px+uT)*.09; for(int m=1;m<9;m++){ float u=(float(m)-.5)/9.+j; vec3 w=A+v*u*.9; so=min(so,1.-smoothstep(1.,16.,D(w.xy)*uAl-w.z-5.)); if(so<.02) break; } so=mix(1.,so,uLc[0].a>0.?.82*smoothstep(.05,.15,d):0.); }
     lu+=uLc[i].rgb*abs(uLc[i].a)*at*df*so; }
-  vec3 al=c*min(3.2,.62/(.17+lz(hun>.5?F0(q,4.):P0(q,5.)))); vec3 base=mix(c*uAmb,mix(uEm*pow(l,1.1),vi,clamp(L*1.6,0.,1.)),e); c=base+mix(c,al,.6)*lu+halo;
+  vec3 al=c*min(3.2,.62/(.17+lz(hun>.5?F0(q,4.):P0(q,5.)))); al=mix(al,vec3(lz(al)),uNu); vec3 base=mix(c*mix(uAmb,vec3(1.04),vh),mix(uEm*pow(l,1.1),vi,clamp(L*1.6,0.,1.)),e); c=base+mix(mix(c,vec3(lz(c)),uNu),al,.6)*lu*(1.-vh*.94)+halo*(1.-vh)+vl;
   // el agua que le chorrea al subir, y la espuma donde corta el mar
   if(mia>.5&&uHu.w>.002){ float ca=smoothstep(.50,.86,rR(vec2(q.x*.034,q.y*.0042-uT*.62))*.62+rR(vec2(q.x*.083+.4,q.y*.0100-uT*1.05))*.46); c=mix(c,(vec3(.24,.34,.33)+lu*.6)*(.45+.9*lz(al)),ca*uHu.w*.66); }
   if(esp>.002){ float e1=fb(vec2(q.x*.020+uT*.10,q.y*.036-uT*.42)), e2=fb(vec2(q.x*.062-uT*.22,q.y*.105-uT*.95)), es=esp*1.25+(e1-.5)*.85+(e2-.5)*.45; c=mix(c,vec3(.42,.53,.51)*(.42+lz(lu)*.85)*(.62+.62*e2),clamp(smoothstep(.30,.92,es)*min(1.,esp*3.),0.,.88)); }
@@ -82,7 +85,7 @@ void main(){
   // el haz con sus hebras
   if(wa.g>.01&&uHa>0.){ float he=textureLod(uRu,vec2((q.x*uHc.x-q.y*uHc.y)*.0075,q.y*.0010-uT*.010),0.).r; c+=vec3(.62,.70,.74)*wa.g*uHa*(smoothstep(.32,.86,he)*.30+.03); }
   // la niebla que se queda lejos
-  if(uNi.a>0.){ float f=smoothstep(uNd.x,uNd.y,1.-d)*(.38+.95*fb(q*.0021+vec2(uT*uNd.z,-uT*.006)))*uNi.a; c=mix(c,uNi.rgb*(1.+halo*2.),clamp(f,0.,.97)); }
+  if(uNi.a>0.){ float f=smoothstep(uNd.x,uNd.y,1.-d)*(.38+.95*fb(q*.0021+vec2(uT*uNd.z,-uT*.006)))*uNi.a*(1.-vh*.9); c=mix(c,uNi.rgb*(1.+halo*2.),clamp(f,0.,.97)); }
   // lo que se deshace: por dónde ya pasó no queda nada, el canto arde y el polvo se va con el viento
   if(uDi>-.5){ float aw=0., al=0.; vec2 wn=normalize(uDw+1e-4), wp=vec2(-wn.y,wn.x); vec3 ac=vec3(0.); vec2 qv=aq(s,uPiv);
     for(int i=0;i<16;i++){ float u=(float(i)+hs(px+fract(uT)*37.))/16.; vec2 b=qv-uDw*u*(26.+210.*u); b+=wp*(rR(vec2(qv.x*.0036-uT*.07,qv.y*.0046+u*.22))-.5)*104.*u; float a2=uDi-umbral(b), m=smoothstep(-.17,.02,a2)*(1.-smoothstep(.02,.44,a2)); if(m>.004){ float he=smoothstep(.26,.72,rR(vec2(dot(b,wn)*.0044-uT*.050,dot(b,wp)*.0300))), w=m*(.10+.90*he)*pow(1.-u,1.3); ac+=P0(b,1.+u*3.)*w; aw+=w; } }
@@ -137,13 +140,14 @@ export class Pincel {
   x = 500; y = 281; z = 1; rot = 0; /** Cuánto se corre lo de adelante respecto de `piv` (en unidades del cuadro) y cuánto se mete la cámara. */ px = 0; py = 0; piv = 0.35; dol = 0; libre = false;
   /** Vida del cuadro: nubes (rumbo y tamaño), viento en la tela, agua (cuánto se mueve y cuánto brilla). */ nube: V2 = [14, -6]; anNube = 30; viento = 1; agua = 0; brilloAgua = 0.5; haz = 0; hazDir: V2 = [1, 0.42];
   /** Lo que arde: cuánto (1 como está pintado), cuánto titila, su resplandor y de qué color queda apagado. */ arde = 1; titila = 1; halo = 0.9; muerto: V3 = [0.16, 0.17, 0.21]; arco: [number, number, number, number, number] = [1, 0, -1.05, 0.05, 0.24]; fuentes: number[][] = [];
-  /** La luz: cuánto queda de la pintada y las que se suman [x, y, alto, alcance, r, g, b, fuerza]; la primera echa sombra (con fuerza negativa no). */ amb: V3 = [1, 1, 1]; luces: number[][] = []; relieve = 170;
+  /** La luz: cuánto queda de la pintada y las que se suman [x, y, alto, alcance, r, g, b, fuerza]; la primera echa sombra (con fuerza negativa no). */ amb: V3 = [1, 1, 1]; luces: number[][] = []; relieve = 170; /** Cuánto deja la luz su propio color en vez de teñirse con el de la pintura (el oro sobre lo verde salía limón). */ neutro = 0;
   mueve: number[][] = []; niebla: [V3, number] = [[0, 0, 0], 0]; nieblaDe: V3 = [0.5, 1, 0.012]; foco = 0.5; desenfoque = 0; filo = 0.28;
   deshace = -1; deshaceDe: [number, number, number, number] = [500, 0, 0, 1]; deshaceV: V2 = [1, -0.25]; deshaceC: V3 = [0, 0, 0]; /** Solo se deshace lo que está más cerca que esto (atrás queda la lámina _f del cuadro, o negro si no trae). */ deshaceHondo = -1; /** Cuánto más claro (o más oscuro) queda el fondo donde ya no hay nadie. */ deshaceLuz = 0;
   /** La brasa que vuela. `largo`: hasta dónde llega su cola (recién nacida no puede ser más larga que lo que voló). `tras`: cuánto de cerca la tapa. */ cometa: { x: number; y: number; dx: number; dy: number; k: number; s: number; tinte?: V3; tras?: number; largo?: number } | null = null;
   flash = 0; flashC: V3 = [1, 0.6, 0.34]; sacude = 0; sat = 1; sombras: V3 = [1, 1, 1]; claros: V3 = [1, 1, 1]; vineta = 0.62; negro = 0; brillo = 0.8; umbral = 0.55; contraste = 0.12;
   /** Lo que sube del agua (lo que dice `quien` en la lámina _f): corrido `dy` hacia abajo y cortado por el mar en `y`; `cae`: cuánta agua le chorrea; `hor`: dónde está el horizonte. */ sube: { y: number; dy: number; cae?: number; hor?: number } | null = null;
   /** El mar que se parte: de (x0, y0) en el horizonte a (x1, y1) abajo, `an` de medio ancho abajo, `k` cuánto se abrió, `luz` la que sale del fondo. */ zanja: { x0: number; x1: number; y0: number; y1: number; an: number; k: number; luz?: number } | null = null;
+  /** El cielo que se rompe (ui/vidrio.ts): lo de atrás es la lámina _f. */ vidrio: Vidrio | null = null;
   /** La mano que sostiene la Brasa (ui/mano_viva.ts) y lo que va por delante de ella. */ mano: Mano | null = null; encima: ((q: Pinta) => void)[] = [];
   cola: ((q: Pinta) => void)[] = [];
   /** La cámara por claves. */
@@ -204,20 +208,21 @@ interface Lienzo { p: WebGLTexture; h: WebGLTexture; g: WebGLTexture; w: WebGLTe
 const imgs = new Map<string, HTMLImageElement>(), subidos = new Map<string, Lienzo>(), rec = new Map<string, Rect>();
 export const conCuadros = () => hayPintura() && !G.__cuadrosQuietos && !falla;
 const im = (a: string) => { const i = imgs.get(a); return i && i.complete && i.naturalWidth ? i : null; };
-const CON_AGUA = /^(a1|a3|a5|a6|a7|j3|j6|l5|n6)$/, CON_FONDO = /^(v|a6)$/;
+const CON_AGUA = /^(a1|a3|a5|a6|a7|j3|j6|l5|n6|r6)$/, CON_FONDO = /^(v|a6|r6)$/;
+/** r6 es el mismo cuadro que a6 con otra cosa detrás. */ const BASE = (id: string) => (id === 'r6' ? 'a6' : id);
 /** Pide las pinturas de una película, en el orden en que salen (la siguiente se sube mientras corre la de ahora). */
 export function pedirCuadros(ids: string[], sueltas: string[] = []) {
-  orden = ids; if (!conCuadros()) return; if (!P) { P = abrirPintura(); if (!P) { falla = true; return; } qF = programa(P, FRAG); qH = programa(P, HALO); qB = programa(P, BRILLO); qD = programa(P, DIFUSO); qZ = programa(P, FINAL); S = abrirSueltos(P); S.d = new Float32Array(8 * 6 * 1500); ru = ruido(P); const c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, 2, 2); nada = textura(P, c, { crudo: true }); }
-  if (sueltas.includes('carbon')) progMano(P); pidio = performance.now(); const pide = (a: string, r = RAIZ) => { if (imgs.has(a)) return; const i = new Image(); i.decoding = 'async'; i.src = r + a; imgs.set(a, i); i.decode?.().catch(() => { /* nada */ }); };
-  for (const id of new Set(ids)) { for (const e of ['', '_h', '_g']) pide(id + e + '.webp'); if (CON_AGUA.test(id)) pide(id + '_w.webp'); if (CON_FONDO.test(id)) pide(id + '_f.webp'); } if (ids.some((i) => i === 'v' || i === 'l4')) for (let i = 0; i < 5; i++) pide(`hoja${i}.webp`, HOJAS); for (const a of sueltas) pide(a + '.webp');
+  orden = ids; if (!conCuadros()) return; if (!P) { P = abrirPintura(); if (!P) { falla = true; return; } qF = programa(P, FRAG); qH = programa(P, HALO); qB = programa(P, BRILLO); qD = programa(P, DIFUSO); qZ = programa(P, FINAL); S = abrirSueltos(P); S.d = new Float32Array(8 * 6 * 2600); ru = ruido(P); const c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, 2, 2); nada = textura(P, c, { crudo: true }); }
+  if (sueltas.includes('carbon') || sueltas.includes('mano')) progMano(P); pidio = performance.now(); const pide = (a: string, r = RAIZ) => { if (imgs.has(a)) return; const i = new Image(); i.decoding = 'async'; i.src = r + a; imgs.set(a, i); i.decode?.().catch(() => { /* nada */ }); };
+  for (const id of new Set(ids)) { for (const e of ['', '_h', '_g']) pide(BASE(id) + e + '.webp'); if (CON_AGUA.test(id)) pide(BASE(id) + '_w.webp'); if (CON_FONDO.test(id)) pide(id + '_f.webp'); } if (ids.some((i) => i === 'v' || i === 'l4')) for (let i = 0; i < 5; i++) pide(`hoja${i}.webp`, HOJAS); for (const a of sueltas) if (a !== 'mano') pide(a + '.webp');
 }
 export function soltarCuadros() { if (!P) return; cerrarPintura(P); P = null; qF = qH = qB = qD = qZ = null; S = null; ru = nada = null; tA = t1 = t2 = t3 = t4 = null; subidos.clear(); rec.clear(); imgs.clear(); orden = []; }
 /** ¿Se puede arrancar? Los pinceles y el primer cuadro, o ya se esperó bastante (entonces va lo de pixel). */
 export const cuadrosListos = (n = 1): boolean => !conCuadros() || !P || performance.now() - pidio > 9000 || (pinceles() && orden.slice(0, n).every((id) => bajado(id)));
-const bajado = (id: string) => !!im(id + '.webp') && !!im(id + '_h.webp') && !!im(id + '_g.webp') && (!CON_AGUA.test(id) || !!im(id + '_w.webp')) && (!CON_FONDO.test(id) || !!im(id + '_f.webp'));
+const bajado = (id: string) => !!im(BASE(id) + '.webp') && !!im(BASE(id) + '_h.webp') && !!im(BASE(id) + '_g.webp') && (!CON_AGUA.test(id) || !!im(BASE(id) + '_w.webp')) && (!CON_FONDO.test(id) || !!im(id + '_f.webp'));
 function pinceles(): boolean { if (!P || P.perdido || falla) return false; let ok = true; for (const q of [qF!, qH!, qB!, qD!, qZ!, S!.q]) if (!progListo(P, q)) { if (q.mal) falla = true; ok = false; } if (ok && !S!.at) atlas(); return ok; }
 function subir(id: string): Lienzo | null {
-  const ya = subidos.get(id); if (ya) return ya; if (!bajado(id)) return null; const k = E.tactil && id[0] !== 'c' && id !== 'n6' ? 0.74 : 1, c = im(id + '.webp')!, L: Lienzo = { p: textura(P!, c, { mip: true, crudo: true, k }), h: textura(P!, im(id + '_h.webp')!, { crudo: true }), g: textura(P!, im(id + '_g.webp')!, { crudo: true }), w: CON_AGUA.test(id) ? textura(P!, im(id + '_w.webp')!, { crudo: true }) : null, f: CON_FONDO.test(id) ? textura(P!, im(id + '_f.webp')!, { mip: true, crudo: true }) : null, b: null, tx: c.naturalWidth * k / 1000, arco: '' };
+  const ya = subidos.get(id); if (ya) return ya; if (!bajado(id)) return null; const k = E.tactil && id[0] !== 'c' && id !== 'n6' ? 0.74 : 1, c = im(BASE(id) + '.webp')!, L: Lienzo = { p: textura(P!, c, { mip: true, crudo: true, k }), h: textura(P!, im(BASE(id) + '_h.webp')!, { crudo: true }), g: textura(P!, im(BASE(id) + '_g.webp')!, { crudo: true }), w: CON_AGUA.test(id) ? textura(P!, im(BASE(id) + '_w.webp')!, { crudo: true }) : null, f: CON_FONDO.test(id) ? textura(P!, im(id + '_f.webp')!, { mip: true, crudo: true }) : null, b: null, tx: c.naturalWidth * k / 1000, arco: '' };
   subidos.set(id, L); return L;
 }
 function bajarDe(id: string) { const L = subidos.get(id); if (!L || !P) return; for (const t of [L.p, L.h, L.g, L.w, L.f]) if (t) P.gl.deleteTexture(t); if (L.b) { P.gl.deleteTexture(L.b.t); P.gl.deleteFramebuffer(L.b.f); } subidos.delete(id); }
@@ -247,12 +252,14 @@ export function dibujarCuadro(id: string, t: number, dur: number, vida: Vida) {
   if (P!.cv.width !== w || P!.cv.height !== h) { P!.cv.width = w; P!.cv.height = h; } tA = tela(P!, tA, w, h); const w4 = Math.ceil(w / 4), h4 = Math.ceil(h / 4), w12 = Math.ceil(w / 14), h12 = Math.ceil(h / 14); t1 = tela(P!, t1, w4, h4); t2 = tela(P!, t2, w4, h4); t3 = tela(P!, t3, w12, h12); t4 = tela(P!, t4, w12, h12);
   const ar = k.arco.join(); if (L.arco !== ar) { L.arco = ar; L.b = tela(P!, L.b, 192, Math.round(192 * U / 1000)); pasar(P!, qH!, L.b, L.b.w, L.b.h, [['uP', L.p], ['uG', L.g]], (u) => { gl.uniform2f(u('uRes'), L.b!.w, L.b!.h); gl.uniform2f(u('uEt'), k.arco[3], k.arco[4]); gl.uniform4f(u('uEr'), k.arco[0], k.arco[1], k.arco[2], 1); }); }
   const lista = (a: number[][], n: number, m: number, de = 0) => { const f = new Float32Array(n * m); a.slice(0, n).forEach((v, i) => { for (let j = 0; j < m; j++) f[i * m + j] = v[de + j] ?? 0; }); return f; };
-  pasar(P!, qF!, tA, w, h, [['uP', L.p], ['uH', L.h], ['uG', L.g], ['uW', L.w ?? nada!], ['uB', L.b!.t], ['uRu', ru!], ['uFo', L.f ?? nada!]], (u) => {
+  const lleno: Rect = (() => { const b = rec.get('brasa')!; return [b[0] + 6, b[1] + 6, 4, 4]; })(), mascara = k.vidrio && L.f ? mascaraVidrio(P!, S!, k.vidrio, U, lleno, rec.get('luz')!) : null, vc = k.vidrio?.c ?? [1, 0.78, 0.40];
+  pasar(P!, qF!, tA, w, h, [['uP', L.p], ['uH', L.h], ['uG', L.g], ['uW', L.w ?? nada!], ['uB', L.b!.t], ['uRu', ru!], ['uFo', L.f ?? nada!], ['uMs', mascara?.t ?? nada!]], (u) => {
+    gl.uniform4f(u('uVd'), vc[0] * (k.vidrio?.luz ?? 0), vc[1] * (k.vidrio?.luz ?? 0), vc[2] * (k.vidrio?.luz ?? 0), mascara ? 1 : 0);
     gl.uniform2f(u('uM'), 1000, U); gl.uniform2f(u('uRes'), w, h); gl.uniform2f(u('uC'), cx, cy); gl.uniform2f(u('uPar'), k.px, k.py); gl.uniform1f(u('uZ'), Z); gl.uniform1f(u('uRot'), k.rot); gl.uniform1f(u('uPiv'), k.piv); gl.uniform1f(u('uDol'), k.dol); gl.uniform1f(u('uT'), t + (id.charCodeAt(0) * 7 + (id.charCodeAt(1) || 0) * 3) % 50); gl.uniform1f(u('uTx'), L.tx);
     gl.uniform2f(u('uDir'), k.nube[0], k.nube[1]); gl.uniform1f(u('uAn'), k.anNube); gl.uniform1f(u('uVi'), k.viento); gl.uniform1f(u('uAg'), k.agua); gl.uniform1f(u('uAb'), k.brilloAgua); gl.uniform1f(u('uHa'), k.haz); gl.uniform3f(u('uHc'), k.hazDir[0], k.hazDir[1], 0);
     gl.uniform1i(u('uNw'), k.mueve.length); gl.uniform4fv(u('uWa'), lista(k.mueve, 8, 4)); gl.uniform4fv(u('uWb'), lista(k.mueve, 8, 4, 4)); gl.uniform2fv(u('uWp'), lista(k.mueve, 8, 2, 8));
     gl.uniform4f(u('uEr'), k.arco[0], k.arco[1], k.arco[2], k.titila); gl.uniform2f(u('uEt'), k.arco[3], k.arco[4]); gl.uniform3f(u('uEm'), ...k.muerto); gl.uniform1f(u('uE0'), k.arde); gl.uniform1f(u('uGl'), k.halo); gl.uniform1i(u('uNs'), k.fuentes.length); gl.uniform4fv(u('uS'), lista(k.fuentes, 16, 4));
-    gl.uniform3f(u('uAmb'), ...k.amb); gl.uniform1f(u('uAl'), k.relieve); gl.uniform1i(u('uNl'), k.luces.length); gl.uniform4fv(u('uL'), lista(k.luces, 6, 4)); gl.uniform4fv(u('uLc'), lista(k.luces, 6, 4, 4));
+    gl.uniform3f(u('uAmb'), ...k.amb); gl.uniform1f(u('uAl'), k.relieve); gl.uniform1f(u('uNu'), k.neutro); gl.uniform1i(u('uNl'), k.luces.length); gl.uniform4fv(u('uL'), lista(k.luces, 6, 4)); gl.uniform4fv(u('uLc'), lista(k.luces, 6, 4, 4));
     gl.uniform4f(u('uNi'), k.niebla[0][0], k.niebla[0][1], k.niebla[0][2], k.niebla[1]); gl.uniform3f(u('uNd'), ...k.nieblaDe); gl.uniform2f(u('uDof'), k.foco, k.desenfoque); gl.uniform1f(u('uFi'), k.filo);
     gl.uniform1f(u('uDi'), k.deshace); gl.uniform4f(u('uDd'), ...k.deshaceDe); gl.uniform2f(u('uDw'), ...k.deshaceV); gl.uniform3f(u('uDc'), ...k.deshaceC); gl.uniform3f(u('uDh'), k.deshaceHondo, L.f ? 1 : 0, k.deshaceLuz);
     gl.uniform4f(u('uHu'), k.sube?.y ?? 0, k.sube?.dy ?? 0, k.sube && L.f ? 1 : 0, k.sube?.cae ?? 0); gl.uniform4f(u('uRj'), k.zanja?.x0 ?? 0, k.zanja?.x1 ?? 0, k.zanja?.an ?? 0, k.zanja?.k ?? 0); gl.uniform4f(u('uRk'), k.zanja?.y0 ?? 345, k.zanja?.y1 ?? 562, k.zanja?.luz ?? 0, k.sube?.hor ?? 345);
@@ -261,7 +268,7 @@ export function dibujarCuadro(id: string, t: number, dur: number, vida: Vida) {
     gl.uniform1f(u('uFl'), k.flash * acc.destellos); gl.uniform3f(u('uFlc'), ...k.flashC);
   });
   const cr = Math.cos(k.rot), sr = Math.sin(k.rot), X = (x: number, y: number, b = k.piv): V2 => { const e = b - k.piv, f = 1 + k.dol * e, dx = (x - cx + k.px * e) * f * Z, dy = (y - cy + k.py * e) * f * Z; return [dx * cr - dy * sr + w / 2, dx * sr + dy * cr + h / 2]; };
-  const q: Pinta = { S: S!, X, u: Math.max(0.6, Z), t, w, h, r: (i) => rec.get(i)!, tactil: E.tactil }; for (const f of k.cola) f(q); soltarTodo(P!, S!, tA);
+  const q: Pinta = { S: S!, X, u: Math.max(0.6, Z), t, w, h, r: (i) => rec.get(i)!, tactil: E.tactil }; for (const f of k.cola) f(q); soltarTodo(P!, S!, tA); if (mascara) volarVidrio(P!, S!, tA, k.vidrio!, L.p, U, (x, y) => X(x, y, 0.9), q.u, k.amb, lleno);
   if (k.mano && S!.at && progListo(P!, progMano(P!))) pintarMano(P!, tA, k.mano, X(k.mano.x, k.mano.y, 1.05), Z * k.mano.e, t, S!.at, S!.aw, S!.ah, ru!, (i) => rec.get(i)); if (k.encima.length) { for (const f of k.encima) f(q); soltarTodo(P!, S!, tA); }
   const res = (n: Tela) => (u: (s: string) => WebGLUniformLocation | null) => gl.uniform2f(u('uRes'), n.w, n.h), dif = (de: Tela, a: Tela, x: number, y: number) => pasar(P!, qD!, a, a.w, a.h, [['uA', de.t]], (u) => { res(a)(u); gl.uniform2f(u('uPa'), x, y); });
   pasar(P!, qB!, t1, w4, h4, [['uA', tA.t]], (u) => { res(t1!)(u); gl.uniform1f(u('uCo2'), k.umbral); }); dif(t1, t2, 1, 0); dif(t2, t1, 0, 1); dif(t1, t2, 2, 0); dif(t2, t1, 0, 2); dif(t1, t3, 1, 0); dif(t3, t4, 0, 1); dif(t4, t3, 2, 0); dif(t3, t4, 0, 2);
@@ -279,7 +286,7 @@ function camaraDe(k: Pincel, w: number, h: number) {
 
 // ------------------------------------------------------------------ sin tarjeta: la misma cámara sobre la versión de pixel
 const JEFES = ['', 'abadesa', 'rey_sin_sombra', 'madre_cienaga', 'rey_escarcha', 'senor_demonio', 'campana_ahoga', 'aun_saar'];
-const QUIETO = (id: string) => id[0] === 'a' || id[0] === 'n' ? `carga/acto_${id[1]}.webp` : id[0] === 'j' ? `jefes/${JEFES[+id[1]]}.webp` : id[0] === 'l' ? `intro/lamina_${id[1]}.webp` : id === 'v' ? 'intro/lamina_4.webp' : `clases/${id.slice(2)}.webp`;
+const QUIETO = (id: string) => id[0] === 'a' || id[0] === 'n' || id === 'r6' ? `carga/acto_${id[1]}.webp` : id[0] === 'j' ? `jefes/${JEFES[+id[1]]}.webp` : id[0] === 'l' ? `intro/lamina_${id[1]}.webp` : id === 'v' ? 'intro/lamina_4.webp' : `clases/${id.slice(2)}.webp`;
 function cuadroQuieto(id: string, k: Pincel) {
   const m = imagenPortada(QUIETO(id)), Wd = Math.round(W * RES), Hd = Math.round(H * RES), { cx, cy, Z } = camaraDe(k, Wd, Hd); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, Wd, Hd);
   if (m) { const v = id === 'v', iw = m.naturalWidth, an = (v ? 1000 / 0.48 : 1000) * Z, al = an * m.naturalHeight / iw, x = Wd / 2 - (cx + (v ? 262 / 0.48 : 0)) * Z, y = Hd / 2 - (cy + (v ? 108 / 0.48 : 0)) * Z; ctx.drawImage(m, Math.round(x), Math.round(y), Math.round(an), Math.round(al)); const o = Math.min(1, k.negro + 0.35 * Math.max(0, 1 - (k.amb[0] + k.amb[1] + k.amb[2]) / 3)); if (o > 0.01) { ctx.globalAlpha = o; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, Wd, Hd); } }

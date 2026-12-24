@@ -7,7 +7,7 @@
 //  muelle    Oyá suelta las amarras
 //  agua      algo pálido camina sobre el agua, cantando
 //  tambores  nadie los toca: cada golpe hace saltar el agua de los cueros, las antorchas laten con ellos, las aves se van, y el acto que empieza
-import { ctx } from '../nucleo/lienzo';
+import { ctx, W, H } from '../nucleo/lienzo';
 import { aPant, olvidarCubetas } from '../render/escena';
 import { polvoEn } from '../render/llamas';
 import { ondaAire } from '../render/aire';
@@ -102,8 +102,8 @@ const tomas: Toma[] = [
     z.objetos.push({ id: 'des2_duna', v: 'baja', cx: e.ax - 0.9, cy: e.ay - 0.9, hw: 1, hh: 1, bloquea: false, capa: 'monton' } as any); olvidarCubetas(z); } },
   tomaCuadro('desierto', 'a2', 10.4, (k, t, dur) => {
     // de noche la brasa sale por la puerta del templo y se va hacia el este: pasa por encima del disco y de los colosos, y cuando toca el horizonte sale el sol
-    const S = 6.4, b = ruta([[0.5, 452, 136, 0.40], [1.7, 520, 74, 0.55], [3.2, 640, 176, 0.95], [4.7, 768, 118, 0.80], [S, 862, 104, 0.24]], t), va = sua(0.5, 0.8, t) * (1 - sua(S - 0.12, S + 0.1, t)), sol = sua(S, S + 3.0, t), da = golpe(t, S, 1.5) * (t > S ? 1 : 0);
-    k.camara([[0, 474, 152, 2.10, 0.9], [2.0, 540, 160, 1.86, 0.3], [4.6, 706, 176, 1.66, -0.4], [6.6, 716, 180, 1.56, -0.2], [dur, 632, 258, 1.16, 0]]); k.px = claves([[0, 15], [5, -9], [dur, -16]], t); k.py = claves([[0, 3], [dur, -4]], t); k.dol = claves([[0, 0.06], [dur, 0]], t); k.piv = 0.18; k.foco = claves([[0, 0.10], [4, 0.24], [dur, 0.2]], t); k.desenfoque = claves([[0, 6], [dur, 3]], t);
+    const S = 6.4, b = ruta([[0.5, 452, 136, 0.40], [1.7, 520, 74, 0.55], [3.2, 640, 176, 0.95], [4.7, 768, 118, 0.80], [S, 862, 104, 0.24]], t), va = sua(0.5, 0.8, t) * (1 - sua(S - 0.12, S + 0.1, t)), sol = sua(S, S + 3.0, t), da = golpe(t, S, 1.5) * (t > S ? 1 : 0), ba = Math.max(0, 1 - 790 * H / W / 444); // (en el teléfono se ve menos alto: la cámara queda un poco más arriba y el sol entra)
+    k.camara([[0, 474, 152, 2.10, 0.9], [2.0, 540, 160, 1.86, 0.3], [4.6, 706, 176, 1.66, -0.4], [6.6, 716, 180 - 50 * ba, 1.56, -0.2], [dur, 632, 258 - 120 * ba, 1.16, 0]]); k.px = claves([[0, 15], [5, -9], [dur, -16]], t); k.py = claves([[0, 3], [dur, -4]], t); k.dol = claves([[0, 0.06], [dur, 0]], t); k.piv = 0.18; k.foco = claves([[0, 0.10], [4, 0.24], [dur, 0.2]], t); k.desenfoque = claves([[0, 6], [dur, 3]], t);
     k.arde = 0; k.muerto = [mez(0.13, 0.30, sol), mez(0.16, 0.19, sol), mez(0.27, 0.19, sol)]; k.titila = 0.1; k.mas.tope = 0.17; k.fuente(860, 100, 300, 1.04 * sua(S, S + 1.5, t) + 0.22 * da); k.halo = 0.42;
     const n = 1 - sol; k.amb = [mez(0.90, 0.36, n), mez(0.84, 0.47, n), mez(0.86, 0.86, n)]; k.luz(b.x, b.y + 14, 90, mez(150, 260, Math.min(1, b.s)), FUEGO, 1.9 * va, true); k.luz(120, -120, 380, 760, LUNA, 0.75 * n); k.luz(860, 92, 130, mez(120, 620, sol), [1, 0.46, 0.20], 0.42 * sol + 0.50 * da); k.luz(452, 134, 40, 70, FUEGO, 2.2 * golpe(t, 0.5, 0.9) * (t > 0.5 ? 1 : 0));
     k.cometa = va > 0.01 ? { x: b.x, y: b.y, dx: b.dx, dy: b.dy, k: va, s: b.s, largo: mez(30, 190, sua(0.5, 2.6, t)) * (0.5 + 0.7 * b.s), tras: claves([[0.5, 0.92], [2.4, 0.4], [4.4, 0.5], [6, 0.94]], t) } : null;
@@ -120,7 +120,7 @@ const tomas: Toma[] = [
     k.camara([[0, 330, 268, 1.50, 0.6], [2.6, 372, 268, 1.56, 0.2], [dur, 412, 288, 2.10, -0.3]]); k.px = claves([[0, 13], [dur, -13]], t); k.py = claves([[0, 4], [dur, -3]], t); k.dol = claves([[0, 0.05], [dur, 0.01]], t); k.piv = 0.26; k.foco = claves([[0, 0.16], [3.5, 0.24]], t); k.desenfoque = 6;
     barca(k, bx, mez(246, 226, u), be, { a: 1 - 0.25 * u, b: 0.14 }); k.luz(bx - 20, 226, 46, 110, [1, 0.55, 0.22], 0.62 * (1 - 0.4 * u));
     // él: pálido, sin apuro, cantándole a algo de arriba. Alumbra un poco lo que tiene cerca, y el agua no se hunde
-    const boya = -1.4 * Math.abs(Math.sin(t * Math.PI / paso)); resplandor(k, px, py - 66, 120, [0.62, 0.72, 0.95], 0.17 * ve, 0.3); figura(k, 'palido', px, py + boya, 122, { a: 0.96 * ve, c: [1.16, 1.27, 1.32], espejo: true, pie: 0.62, b: 0.3, onda: 1.3, reflejo: 0.62, gira: 0.012 * Math.sin(t * 1.7), pies: 0.05 }); k.luz(px - 10, py - 74, 74, 150, [0.66, 0.78, 1], 1.05 * ve);
+    const boya = -1.4 * Math.abs(Math.sin(t * Math.PI / paso)); resplandor(k, px, py - 66, 120, [0.62, 0.72, 0.95], 0.20 * ve, 0.3); figura(k, 'palido', px + 9 + 3 * Math.sin(t * 0.9), py + boya, 124, { a: 0.16 * ve, c: [1.0, 1.2, 1.4], espejo: true, pie: 0.62, b: 1.4, onda: 2.4, gira: 0.02 * Math.sin(t * 1.3 + 1), pies: 0.05 }); figura(k, 'palido', px, py + boya, 122, { a: 0.97 * ve, c: [1.24, 1.36, 1.44], espejo: true, pie: 0.62, b: 0.3, onda: 1.3, reflejo: 0.62, gira: 0.012 * Math.sin(t * 1.7), pies: 0.05 }); k.luz(px - 10, py - 74, 74, 150, [0.66, 0.78, 1], 1.05 * ve);
     for (let i = 0; i < 10; i++) { const q = 1.0 + i * paso, uu = q / dur; if (q > dur) break; anillos(k, q, mez(690, 356, sua(-0.5, dur + 2, q) * 0.55 + uu * 0.45) + (i % 2 ? 9 : -9), 352 - 6 * sua(3, 9, q) + 1, 58, { b: 0.3, a: 0.85 * sua(0.8, 2.6, q), n: 3 }); }
     k.amb = [0.56, 0.66, 0.74]; k.luz(300, -80, 330, 620, [0.52, 0.72, 0.86], 0.62, true); k.agua = 7; k.brilloAgua = 0.55; k.nube = [14, -3]; k.anNube = 26; k.viento = 1.0; k.niebla = [[0.070, 0.098, 0.100], 0.42]; k.nieblaDe = [0.66, 0.96, 0.02];
     bruma(k, 344, 40, 11, [0.34, 0.46, 0.48], { a: 0.13, v: -20, b: 0.28, g: 0.8 }); bruma(k, 420, 60, 6, [0.24, 0.34, 0.35], { a: 0.11, v: -30, b: 0.55, g: 1.1, sem: 60 }); luciernagas(k, 470, 330, 380, 100, 22, [0.62, 1, 0.46], { a: 0.6, b: 0.35, g: 0.8 }); motas(k, px, py - 60, 90, 80, 24, [0.78, 0.86, 1], { a: 0.5 * ve, b: 0.3, sube: 9 });

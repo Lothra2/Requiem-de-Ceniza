@@ -115,7 +115,8 @@ const tomas: Toma[] = [
   tomaCuadro('llama', 'j5', 8.2, (k, t, dur) => {
     // no se le ve el cuerpo. Laten los ojos y el aro, al mismo paso que la Marca, y con cada latido asoma apenas el canto de lo que hay
     const la = lub(t - 0.5), ha = Math.sin(t * 1.9) * 0.5 + 0.5, di = sua(2.2, 3.2, t) * (1 - sua(6.6, 7.6, t)), en = sua(0.1, 0.9, t);
-    k.camara([[0, 505, 236, 1.30, 0.8], [dur, 556, 312, 1.92, -0.4]]); k.px = claves([[0, -12], [dur, 10]], t); k.py = claves([[0, 5], [dur, -4]], t); k.piv = 0.5; k.foco = 0.55; k.desenfoque = 3;
+    // (en el teléfono se ve menos alto: la cámara baja un poco, que los ojos quedaban en el borde)
+    const ba = Math.max(0, 1 - visto() / 444); k.camara([[0, 505, 236 + 130 * ba, 1.30 - 0.6 * ba, 0.8], [dur, 556, 312 + 90 * ba, 1.92 - 0.5 * ba, -0.4]]); k.px = claves([[0, -12], [dur, 10]], t); k.py = claves([[0, 5], [dur, -4]], t); k.piv = 0.5; k.foco = 0.55; k.desenfoque = 3;
     k.arco = [1, 0.1, -1.0, 0.05, 0.28]; k.arde = 0.018 + 0.035 * la; k.muerto = [0.016, 0.010, 0.010]; k.halo = 0.75; k.titila = 0.9; k.mas.tope = -0.10; for (let i = 0; i < 11; i++) { const g = (i / 11) * 6.2832; k.fuente(501 + Math.cos(g) * 116, 196 + Math.sin(g) * 92, 40, en * (0.36 + 0.10 * Math.sin(t * 5 + i * 1.7) + 0.85 * la)); }
     k.fuente(541, 350, 15, en * (1.0 + 0.9 * la)); k.fuente(604, 370, 12, en * (1.0 + 0.9 * la)); k.fuente(556, 436, 46, 0.10 * la + 0.42 * di * ha); k.fuente(540, 780, 120, 0.16 * la); resplandor(k, 541, 350, 34, SANGRE, 0.30 * (0.4 + la), 0.6); resplandor(k, 604, 370, 26, SANGRE, 0.24 * (0.4 + la), 0.6);
     k.amb = [0.022, 0.018, 0.020]; k.luz(501, 190, 120, 330, [1, 0.34, 0.12], 0.30 * la); k.nube = [6, -20]; k.niebla = [[0.020, 0.006, 0.005], 0.5]; suben(k, 520, 700, 40, 420, 620, { a: 0.55, b: 0.7, g: 0.9 }); k.flash = 0.03 * la; k.flashC = [1, 0.3, 0.1]; k.vineta = 0.86; k.contraste = 0.2; k.filo = 0.4;

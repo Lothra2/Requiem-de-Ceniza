@@ -4,7 +4,7 @@
 //   NODE_PATH=$(npm root -g) CHROMIUM=... GPU=1 URL="http://127.0.0.1:5193/?modo=b" node juego/herramientas/t4800_piedra.cjs [pc|movil] [partes separadas por coma]
 const fs = require('fs');
 const { entrar } = require('./comun_pruebas.cjs');
-const vista = process.argv[2] || 'pc', TODAS = ['huellas', 'preguntas', 'mision', 'juntas', 'suenos', 'reflejo', 'vinieron', 'levantarse', 'libro', 'guardar', 'apagado'], partes = (process.argv[3] || TODAS.join(',')).split(',');
+const vista = process.argv[2] || 'pc', TODAS = ['huellas', 'preguntas', 'mision', 'juntas', 'suenos', 'reflejo', 'vinieron', 'levantarse', 'dios', 'libro', 'guardar', 'apagado'], partes = (process.argv[3] || TODAS.join(',')).split(',');
 const DIR = `/tmp/requiem-pruebas/piedra/${vista}`;
 const fallos = [], out = {};
 const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
@@ -340,7 +340,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
   }
 
   // ------------------------------------------------------------------ 10. «Levántate»: una vez por pelea, si hay quien lo levante. Y lo que dice el dios
-  if (partes.includes('levantarse')) {
+  if (partes.includes('levantarse') || partes.includes('dios')) {
     out.levantarse = {}; await abrir('berserker', 66, FINAL + " d.id = 'trono1';");
     /** En el trono, con el dios despierto y pasada su presentación. */
     const alTrono = async () => {
@@ -354,7 +354,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
     /** Un golpe de los que matan, del dios, y qué pasó. (Sin el escudo del ladrido de Thor: es un quinto de la vida, y con la de la prueba lo paraba todo.) */
     const golpe = () => ev(() => { const j = window.__juego(), h = j.heroe, m = j.monstruos.find((q) => q.def.id === 'aun_saar'); h.vida = Math.min(h.vida, 5); h.escudoHueso = 0; window.__mundo.danar(j, h, { min: 1e6, max: 1e6, elem: 'fuego', sinFallo: true, fuente: m }); return { muerto: !!h.muerto, L: !!(j.piedraFinal && j.piedraFinal.levanta), muertes: h.d.muertes }; });
     const otroDia = async () => { await S.p.waitForTimeout(4200); await S.p.keyboard.press('Escape'); for (let i = 0; i < 100 && await ev(() => window.__juego().heroe.muerto || window.__estado() !== 'juego'); i++) await S.p.waitForTimeout(150); await esperarJuego(0.4); };
-    for (const [k, quien, mas, levantan] of [['cinco', TODOS, {}, true], ['solo Odrán', ['odran'], {}, true], ['tres sin él', ['tomas', 'nahla', 'oya'], { piedra: 'callar' }, true], ['dos', ['tomas', 'nahla'], {}, false], ['apagado', TODOS, {}, false]]) {
+    if (partes.includes('levantarse')) for (const [k, quien, mas, levantan] of [['cinco', TODOS, {}, true], ['solo Odrán', ['odran'], {}, true], ['tres sin él', ['tomas', 'nahla', 'oya'], { piedra: 'callar' }, true], ['dos', ['tomas', 'nahla'], {}, false], ['apagado', TODOS, {}, false]]) {
       const R = (out.levantarse[k] = {}); await decide(quien, mas); await ev((v) => { window.__sinPiedra = v; }, k === 'apagado'); const e0 = await alTrono(); if (e0 !== 'perseguir') { mal(`${k}: el dios no despierta (${e0})`); continue; }
       if (levantan) await ev(() => { const j = window.__juego(), h = j.heroe, m = j.monstruos.find((q) => !q.dueno && q.def.id !== 'aun_saar') || null; if (!m) return; m.x = h.x + 1.1; m.y = h.y; m.vida = m.vidaMax = 1e5; m.estado = 'perseguir'; m.cd = 99; window.__cercano = m; });
       // (con el inventario abierto y apretando la poción: nada tapa el momento y no se gasta el frasco)
@@ -375,7 +375,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
     }
     await ev(() => { window.__sinPiedra = false; });
     // lo que dice al empezar la segunda y la tercera: la que toca según lo que hiciste, encima de su cabeza y una sola vez
-    out.dios = {}; const DICE = [['te esperan', TODOS, {}, '¿Por qué te sostienen?'], ['nadie', ['tomas'], { vigdis: 'salvar' }, '¿Quién te espera abajo?'], ['callaste', ['tomas'], { vigdis: 'salvar', piedra: 'callar' }, 'El viejo te mintió'], ['bebiste', ['tomas'], { vigdis: 'salvar', brasa: 'absorber', piedra: 'callar' }, 'Ya bebes como yo'], ['ella', [], { brasa: 'absorber' }, 'Dejaste que ella']];
+    out.dios = {}; const DICE = !partes.includes('dios') ? [] : [['te esperan', TODOS, {}, '¿Por qué te sostienen?'], ['nadie', ['tomas'], { vigdis: 'salvar' }, '¿Quién te espera abajo?'], ['callaste', ['tomas'], { vigdis: 'salvar', piedra: 'callar' }, 'El viejo te mintió'], ['bebiste', ['tomas'], { vigdis: 'salvar', brasa: 'absorber', piedra: 'callar' }, 'Ya bebes como yo'], ['ella', [], { brasa: 'absorber' }, 'Dejaste que ella']];
     for (const [k, quien, mas, dice] of DICE) {
       await decide(quien, mas); await alTrono(); await ev(() => { window.__fuerte = setInterval(() => { const h = window.__juego().heroe; h.vidaMax = 1e7; h.vida = 1e7; }, 60); }); const R = (out.dios[k] = []);
       for (const [f, pct] of [[1, 0.6], [2, 0.28]]) {

@@ -19,7 +19,7 @@ import { ZONAS } from '../mundo/actos';
 import { MONSTRUOS } from '../datos/monstruos';
 import { nuevoHeroe, type DatosHeroe } from '../juego/heroe';
 import { hashTxt } from '../nucleo/azar';
-import { manifiesto, atlasDe, clavesCon, asegurar } from '../motor/assets';
+import { manifiesto, atlasDe, clavesCon, asegurar, tenerAMano } from '../motor/assets';
 import { esperarAun } from '../render/aun_vivo';
 import { Sonido } from '../audio/sonido';
 import { IDI, T } from './comun';
@@ -179,7 +179,7 @@ const spriteDe = (a: Actor, d: DatosHeroe) => a.tipo === 'thor' ? spriteThor(asp
 export function prepararPelicula(g: Guion, d: DatosHeroe) {
   if (guionVivo === g && heroeVivo?.id === d.id && (listo || cargando)) return;
   Sonido.prepararCine([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => (q as any).cine).map((q) => q.id as string)))]);
-  guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); tomaViva = -1; estado = null;
+  guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); deToma.clear(); tomaViva = -1; estado = null;
   const zonas = [...new Set(g.tomas.map((t) => t.zona).filter(Boolean) as string[])];
   const sprites = new Map<string, Set<string>>(), extra = new Map<string, string[]>();
   for (const t of g.tomas) if (t.zona && t.objetos) extra.set(t.zona, [...(extra.get(t.zona) ?? []), ...t.objetos]);
@@ -206,6 +206,26 @@ export function prepararPelicula(g: Guion, d: DatosHeroe) {
   })().catch(() => { cargando = false; listo = true; });
 }
 let tPide = 0;
+// ------------------------------------------------------------------ (24 dic 2026) lo que la toma que sigue va a pintar, a mano
+/**
+ * En el teléfono el cuidado de la memoria suelta los dibujos que llevan 4 s sin verse (main.ts, `cuidarMemoria`), y entre dos tomas del motor pasan más: la que seguía arrancaba con el piso
+ * pelado y las casas le aparecían de a una. Aquí se guarda qué pinta cada toma del motor (su piso, lo que hay cerca de su ancla, sus piezas y sus cuerpos) y se vuelve a pedir 7 s antes.
+ */
+const deToma = new Map<number, Set<string>>(); let aManoT = 0, sinBrasa: EstadoToma['brasa'] | null = null;
+function pintaDe(g: Guion, i: number, d: DatosHeroe): Set<string> {
+  let s = deToma.get(i); if (s) return s; s = new Set<string>(); const tm = g.tomas[i], z = escenas.get(tm.zona!)?.z; if (!z) return s; deToma.set(i, s);
+  const m: any = manifiesto(), [ax, ay] = tm.ancla?.(z) ?? [z.W / 2, z.H / 2], ids = new Set<string>(tm.objetos ?? []), pisos = new Set<string>();
+  for (const o of z.objetos) if (Math.abs(o.cx - ax) + Math.abs(o.cy - ay) < 46) ids.add(`${o.id}|${o.v}`);
+  for (const k of ids) for (const e of m.o?.[k]?.f ?? []) s.add(e[0]);
+  for (let ty = Math.max(0, Math.floor(ay / 5) - 7); ty < Math.min(z.th, ay / 5 + 8); ty++) for (let tx = Math.max(0, Math.floor(ax / 5) - 7); tx < Math.min(z.tw, ax / 5 + 8); tx++) { const q = z.pisos[ty * z.tw + tx]; if (q) pisos.add(q.id); }
+  for (const a of atlasDe('p', Object.keys(m.p ?? {}).filter((k) => pisos.has(k.slice(0, k.lastIndexOf('|')))))) s.add(a);
+  for (const a of tm.actores ?? []) { const sp = spriteDe(a, d); if (sp) for (const q of atlasDe('m', clavesCon('m', `${sp}/`))) s.add(q); if (a.tipo === 'heroe') for (const q of atlasDe('h', clavesCon('h', `${d.clase}/`))) s.add(q); }
+  return s;
+}
+function aMano(g: Guion, d: DatosHeroe, i: number, falta: number) {
+  const n = performance.now(); if (n - aManoT < 800) return; aManoT = n; if (g.tomas[i].zona) tenerAMano(pintaDe(g, i, d));
+  for (let k = i + 1, t = falta; k < g.tomas.length && t < 7; k++) { const q = g.tomas[k]; if (q.omitir?.({ toma: q, j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: (sinBrasa ??= reiniciarBrasa()), mem: {}, heroe: d })) continue; if (q.zona) tenerAMano(pintaDe(g, k, d)); t += q.dur; }
+}
 /**
  * ¿Puede correr? Las zonas generadas, lo que pinta bajado y el héroe de la partida pintado con su equipo (si el pintor está
  * en medio, se espera: nunca la silueta de mientras se pinta). Con 30 s de espera sigue igual (algo se trabó).
@@ -433,7 +453,7 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
     // los sonidos se rearman al volver atrás (las pruebas saltan)
     for (const k of [...sonados]) if (!k.startsWith(tm.id + '@')) sonados.delete(k);
   }
-  const e = estado!;
+  const e = estado!; aMano(g, d, i, tm.dur - tl);
   // sonidos de la toma a su tiempo
   for (const s of tm.sonidos ?? []) { const k = `${tm.id}@${s.t}@${s.id}`; if (s.t <= tl && tl - s.t < 0.5 && !sonados.has(k)) { sonados.add(k); sonar(s); } }
   if (e.j && e.z) {

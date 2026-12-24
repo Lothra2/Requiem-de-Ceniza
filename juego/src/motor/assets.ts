@@ -239,7 +239,8 @@ export function precargar(nombres: Iterable<string>) { for (const n of nombres) 
 export const atlasListo = (n: string) => imgs.has(n);
 /** (24 dic 2026, las películas en el teléfono) Baja unos atlas al caché del navegador SIN abrirlos (abierto un atlas son 17 MB, su archivo uno o dos): cuando hagan falta, tenerlos es cosa de un instante. De a uno. */
 export async function traerSinAbrir(nombres: Iterable<string>, sigue: () => boolean) {
-  for (const n of nombres) { if (!sigue()) return; const a = imgs.has(n) || cargando.has(n) ? null : man?.atlas[n]?.[0]; if (a) try { const r = await fetch(urlDe(a)); if (r.ok) await r.arrayBuffer(); } catch { /* se pide otra vez al dibujarlo */ } }
+  const ya = new Set<string>(); // (uno por rumbo de un cuerpo grande no es un archivo: se traen los atlas de donde se recorta)
+  for (const n of nombres) for (const q of esReceta(n) ? fuentesDe(n) : [n]) { if (!sigue()) return; const a = imgs.has(n) || cargando.has(n) || ya.has(q) ? null : man?.atlas[q]?.[0]; if (!a || a[0] === '#') continue; ya.add(q); try { const r = await fetch(urlDe(a)); if (r.ok) await r.arrayBuffer(); } catch { /* se pide otra vez al dibujarlo */ } }
 }
 /** (tanda 4) Lo que se quiere tener a mano aunque no se dibuje (los atlas del jefe que se acerca): cuenta como usado ahora, así el cuidado de la memoria del táctil no lo suelta. */
 export function tenerAMano(nombres: Iterable<string>) { const t = performance.now(); for (const n of nombres) { if (!imgs.has(n)) { const f = faltantes.n; cargarAtlas(n); faltantes.n = f; /* (nadie lo está pintando todavía) */ } else usado.set(n, t); } }
@@ -385,7 +386,7 @@ export function dibujar(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: n
 // lienzo de trabajo para teñir sprites (golpe, hielo, veneno, campeones)
 import { fundirDiscos } from './discos';
 import { memoriaJusta, topeImagenes } from './memoria_tactil';
-import { partirGrandes, esReceta, armarReceta } from './cuerpos_grandes';
+import { partirGrandes, esReceta, armarReceta, fuentesDe } from './cuerpos_grandes';
 import { lienzoTrabajo } from './lienzos';
 export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {
   if (!q) return false;

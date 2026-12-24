@@ -38,6 +38,8 @@ export function partirGrandes(M: any) {
 }
 /** ¿El atlas (o el relieve) se arma aquí en vez de bajarse? */
 export const esReceta = (n: string) => RECETAS.has(n);
+/** De qué atlas grandes salen los recortes de uno por rumbo. */
+export const fuentesDe = (n: string): string[] => RECETAS.get(n)?.de.map(([a]) => a) ?? [];
 
 let obrero: Worker | null | undefined; let local: Taller | null = null; const espera = new Map<string, (b: ImageBitmap | null) => void>();
 const taller = () => (local ??= new Taller(memoriaJusta() ? 1 : 2, memoriaJusta() ? 1 : 3, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, bajaBitmap));

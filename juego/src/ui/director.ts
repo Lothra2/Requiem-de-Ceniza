@@ -23,7 +23,7 @@ import { hashTxt } from '../nucleo/azar';
 import { manifiesto, atlasDe, clavesCon, asegurar, atlasListo, tenerAMano, traerSinAbrir, faltantes, relDe, relBajando } from '../motor/assets';
 import { lab } from '../render/luz_gpu';
 import { memoriaJusta } from '../motor/memoria_tactil';
-import { esperarAun } from '../render/aun_vivo';
+import { esperarAun, aunListo } from '../render/aun_vivo';
 import { Sonido } from '../audio/sonido';
 import { IDI, T } from './comun';
 import { textoGotico, medirGotico } from './texto_gotico';
@@ -167,8 +167,8 @@ export function heroeMuestra(): DatosHeroe {
 /** La semilla con que el héroe ve esa zona (la misma que en entrarZona). */
 const semillaDe = (d: DatosHeroe, zid: string) => (hashTxt(d.id + zid) % 100000) + (hashTxt(zid + d.id + (d.ciclo ?? 0)) % 1000);
 
-/** Lo que hay que bajar para una zona y sus actores. */
-function atlasDeEscena(z: Zona, d: DatosHeroe, sprites: Set<string>, extra: string[] = []): Set<string> {
+/** Lo que hay que bajar para una zona y sus cuerpos (`poses`: de cada uno solo las acciones y los rumbos que se le ven, ver `posesDe`; los jefes van en atlas por rumbo, motor/cuerpos_grandes.ts). */
+function atlasDeEscena(z: Zona, poses: ['m' | 'h', string][], extra: string[] = []): Set<string> {
   const m: any = manifiesto(), s = new Set<string>();
   const ids = new Set<string>(extra);
   for (const o of z.objetos) ids.add(`${o.id}|${o.v}`);
@@ -176,8 +176,7 @@ function atlasDeEscena(z: Zona, d: DatosHeroe, sprites: Set<string>, extra: stri
   for (const k of ids) for (const e of m.o?.[k]?.f ?? []) s.add(e[0]);
   for (const a of atlasDe('p', Object.keys(m.p ?? {}))) s.add(a);
   for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a);
-  for (const a of atlasDe('h', clavesCon('h', `${d.clase}/`))) s.add(a);
-  for (const sp of sprites) for (const a of atlasDe('m', clavesCon('m', `${sp}/`))) s.add(a);
+  for (const [c, k] of poses) for (const e of m[c]?.[k] ?? []) s.add(e[0]);
   for (const k of Object.keys(m.o ?? {})) if (k.startsWith('gore_') && !k.startsWith('gore_pared')) for (const e of m.o[k].f) s.add(e[0]);
   return s;
 }
@@ -193,13 +192,12 @@ export function prepararPelicula(g: Guion, d: DatosHeroe) {
   Sonido.preparar([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => !q.cine).map((q) => q.id)))]);
   guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); deToma.clear(); anclas.clear(); tPiso = 0; tomaViva = -1; estado = null;
   const zonas = [...new Set(g.tomas.map((t) => t.zona).filter(Boolean) as string[])];
-  const sprites = new Map<string, Set<string>>(), extra = new Map<string, string[]>();
+  const extra = new Map<string, string[]>();
   for (const t of g.tomas) if (t.zona && t.objetos) extra.set(t.zona, [...(extra.get(t.zona) ?? []), ...t.objetos]);
-  for (const t of g.tomas) if (t.zona) for (const a of t.actores ?? []) { const sp = spriteDe(a, d); if (sp) (sprites.get(t.zona) ?? sprites.set(t.zona, new Set()).get(t.zona)!).add(sp); }
   const yo = g;
   (async () => {
     const todo = new Set<string>();
-    if ([...sprites.values()].some((q) => q.has('jefe_aun_saar')) && (await esperarAun(9000))) for (const q of sprites.values()) q.delete('jefe_aun_saar'); // (Aun-Saar es un cuerpo en vivo: se calienta antes de arrancar y sus cuadros horneados no se bajan)
+    if (g.tomas.some((t) => t.zona && t.actores?.some((a) => spriteDe(a, d) === 'jefe_aun_saar'))) await esperarAun(9000); // (Aun-Saar es un cuerpo en vivo: se calienta antes de arrancar y sus cuadros horneados no se bajan, ver `posesDe`)
     for (const id of zonas) {
       await new Promise((r) => setTimeout(r, 0));
       if (guionVivo !== yo) return;
@@ -209,7 +207,7 @@ export function prepararPelicula(g: Guion, d: DatosHeroe) {
       j.zona = z; (j as any).sinAntorcha = true; (j as any).lucesCine = [];
       j.heroe.x = -500; j.heroe.y = -500;
       escenas.set(id, { z, j });
-      for (const a of atlasDeEscena(z, d, sprites.get(id) ?? new Set(), extra.get(id))) todo.add(a);
+      for (const a of atlasDeEscena(z, g.tomas.flatMap((tm, k) => (tm.zona === id ? posesDe(tm, anclaDe(g, k, z), d) : [])), extra.get(id))) todo.add(a);
     }
     // (con los retratos del primer plano)
     for (const a of atlasDe('r' as any, clavesCon('r' as any, `${d.clase}/`))) todo.add(a);
@@ -219,7 +217,7 @@ export function prepararPelicula(g: Guion, d: DatosHeroe) {
     if (memoriaJusta() && !w.__peliTodoDeUna && !w.__sinAdelanto) {
       if (sueloNuevo()) for (const a of atlasDe('p', Object.keys((manifiesto() as any).p ?? {}))) todo.delete(a);
       await asegurar(ya); void traerSinAbrir(new Set([...luego, ...todo]), () => guionVivo === yo);
-    } else await asegurar(todo);
+    } else await asegurar(new Set([...ya, ...luego, ...todo]));
     relieves(ya);
     if (guionVivo === yo) { listo = true; cargando = false; }
   })().catch(() => { cargando = false; listo = true; });
@@ -251,14 +249,15 @@ function posesDe(tm: Toma, [ax, ay]: [number, number], d: DatosHeroe): ['m' | 'h
     const m = e.actores.get(q.id) as any, k = k16De(m.dir), f = q.u < 0 ? 0 : ((k - q.u + 24) % 16) - 8; q.acc.add(m.acc);
     if (f === -8) for (let n = 0; n < 16; n++) q.k.add(n); else for (let n = 0; n <= Math.abs(f); n++) q.k.add(((q.u < 0 ? k : q.u) + Math.sign(f) * n + 16) % 16); q.u = k; } }
   const M: any = manifiesto().m; for (const q of as) if (!q.h && q.sp) for (const c of [...q.acc]) if (SUPLE[c] && !M[`${q.sp}/${c}/s`]) q.acc.add(SUPLE[c]);
-  for (const q of as) if (q.sp) for (const c of q.acc) for (const k of q.k) { if (k % 2 === 0) r.push([q.h ? 'h' : 'm', `${q.sp}/${c}/${D8[k / 2]}`]); if (q.h) r.push(['h', `${q.sp}/${c}@${k}`]); else if (k % 2) r.push(['m', `${q.sp}/${c}/r${k * 22.5}`]); }
+  for (const q of as) if (q.sp && !(q.sp === 'jefe_aun_saar' && aunListo())) for (const c of q.acc) for (const k of q.k) { if (k % 2 === 0) r.push([q.h ? 'h' : 'm', `${q.sp}/${c}/${D8[k / 2]}`]); if (q.h) r.push(['h', `${q.sp}/${c}@${k}`]); else if (k % 2) r.push(['m', `${q.sp}/${c}/r${k * 22.5}`]); }
+  for (const k of tm.cuerpos ?? []) r.push(['m', k]);
   return r;
 }
 function pintaDe(g: Guion, i: number, d: DatosHeroe): Set<string> {
   let s = deToma.get(i); if (s) return s; s = new Set<string>(); const tm = g.tomas[i], z = escenas.get(tm.zona!)?.z; if (!z) return s; deToma.set(i, s);
   const m: any = manifiesto(), a = anclaDe(g, i, z), ids = new Set<string>(tm.objetos ?? []), vistas: [number, number, number, number][] = []; for (let t = 0; t <= tm.dur; t += 0.6) vistas.push(vistaEn(tm, a, t));
   const ve = (o: { id: string; v: string; cx: number; cy: number }) => { const k = `${o.id}|${o.v}`, q = m.o?.[k]?.f?.[0]; if (!q || ids.has(k)) return; const X = (o.cx - o.cy) * 16 - q[5], Y = (o.cx + o.cy) * 8 - q[6]; if (vistas.some(([ox, oy, w, h]) => X + ox < w + 48 && X + q[3] + ox > -48 && Y + oy < h + 48 && Y + q[4] + oy > -48)) ids.add(k); };
-  for (const [c, k] of [...posesDe(tm, a, d), ...(tm.cuerpos ?? []).map((k) => ['m', k])]) for (const e of m[c]?.[k] ?? []) s.add(e[0]); // (los cuerpos primero: si en el teléfono no caben todos los relieves, que sean los suyos)
+  for (const [c, k] of posesDe(tm, a, d)) for (const e of m[c]?.[k] ?? []) s.add(e[0]); // (los cuerpos primero: si en el teléfono no caben todos los relieves, que sean los suyos)
   for (const o of z.objetos) ve(o); for (const sa of z.salidas) for (const o of sa.piezas ?? []) ve(o as any); for (const p of tm.primer ?? []) { const k = typeof p.id === 'function' ? p.id(z) : p.id; if (k) ids.add(k); }
   for (const k of ids) { const q = m.o?.[k]; for (const e of [...(q?.f ?? []), ...(q?.caras ?? [])]) s.add(e[0]); }
   // (las baldosas de siempre, solo si el piso vivo no va: son 48 MB)

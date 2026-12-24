@@ -32,15 +32,17 @@ export const limpiarEleccionPeli = () => { elegido = null; };
  * La elección sobre la escena quieta y oscura: la última frase de la revelación arriba y los dos botones en la letra gótica (en
  * táctil miden 44 puntos o más). Destruir en hierro frío, absorber en brasa.
  */
-function botonesEleccion(tl: number) {
+export function botonesEleccion(tl: number, velo = 0.55, lados = false) {
   const k = Math.min(1, Math.max(0, (tl - 1.2) / 1.2)); if (k <= 0) return;
-  ctx.save(); ctx.globalAlpha = 0.55 * k; ctx.fillStyle = '#020102'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  ctx.save(); ctx.globalAlpha = velo * k; ctx.fillStyle = '#020102'; ctx.fillRect(0, 0, W, H); ctx.restore();
   if (k < 1 || elegido) return;
-  const bw = Math.min(260, W * 0.34), bh = 44, by = Math.round(H * 0.72), g = 24;
+  // (`lados`: uno a cada lado de él, para no taparle el pecho; con la pantalla parada, uno encima del otro)
+  const ancho = W > H * 1.15, bw = !lados ? Math.min(260, W * 0.34) : ancho ? Math.min(268, W * 0.27) : Math.min(320, W * 0.82), bh = 44, by = Math.round(H * (!lados ? 0.72 : ancho ? 0.60 : 0.70)), g = 24;
+  const A: [number, number] = !lados ? [W / 2 - bw - g / 2, by] : ancho ? [Math.round(W * 0.205 - bw / 2), by] : [W / 2 - bw / 2, by], B: [number, number] = !lados ? [W / 2 + g / 2, by] : ancho ? [Math.round(W * 0.795 - bw / 2), by] : [W / 2 - bw / 2, by + bh + 14];
   // (dónde caen, en puntos CSS: las pruebas tocan ahí)
-  (window as any).__botonesEleccion = [[W / 2 - bw - g / 2, by, bw, bh], [W / 2 + g / 2, by, bw, bh]].map((r) => r.map((v) => v * ESCALA));
-  if (boton(OPCIONES_BRASA.destruir[0], W / 2 - bw - g / 2, by, bw, bh, { gotico: true, tono: 'hierro', en: OPCIONES_BRASA.destruir[1] } as any)) elegido = 'destruir';
-  if (boton(OPCIONES_BRASA.absorber[0], W / 2 + g / 2, by, bw, bh, { gotico: true, tono: 'brasa', en: OPCIONES_BRASA.absorber[1] } as any)) elegido = 'absorber';
+  (window as any).__botonesEleccion = [A, B].map(([x, y]) => [x, y, bw, bh].map((v) => v * ESCALA));
+  if (boton(OPCIONES_BRASA.destruir[0], A[0], A[1], bw, bh, { gotico: true, tono: 'hierro', en: OPCIONES_BRASA.destruir[1] } as any)) elegido = 'destruir';
+  if (boton(OPCIONES_BRASA.absorber[0], B[0], B[1], bw, bh, { gotico: true, tono: 'brasa', en: OPCIONES_BRASA.absorber[1] } as any)) elegido = 'absorber';
 }
 
 // ------------------------------------------------------------------ el héroe y la Brasa

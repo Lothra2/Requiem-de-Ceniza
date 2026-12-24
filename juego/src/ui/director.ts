@@ -18,6 +18,7 @@ import { generarZona, type Zona } from '../mundo/zona';
 import { ZONAS } from '../mundo/actos';
 import { MONSTRUOS } from '../datos/monstruos';
 import { nuevoHeroe, type DatosHeroe } from '../juego/heroe';
+import { hist } from '../juego/historia';
 import { hashTxt } from '../nucleo/azar';
 import { manifiesto, atlasDe, clavesCon, asegurar } from '../motor/assets';
 import { esperarAun } from '../render/aun_vivo';
@@ -149,7 +150,11 @@ let listo = false, cargando = false, tomaViva = -1, estado: EstadoToma | null = 
 const sonados = new Set<string>();
 
 /** El héroe de muestra (sin partida: desde el menú o una prueba). */
-export function heroeMuestra(): DatosHeroe { const d = nuevoHeroe('templario', 'Muestra'); (d as any).id = 'muestra_cine'; d.nivel = 14; return d; }
+export function heroeMuestra(): DatosHeroe {
+  // (las pruebas: `__muestraCine = { clase, genero, decide: { brasa, vigdis, corona } }`)
+  const q = (window as any).__muestraCine ?? {}, d = nuevoHeroe(q.clase || 'templario', 'Muestra'); (d as any).id = 'muestra_cine'; d.nivel = 14; if (q.genero) (d as any).aspecto = { ...((d as any).aspecto ?? {}), genero: q.genero };
+  if (q.decide) { const { brasa, ...r } = q.decide, h = hist(d) as any; if (brasa) h.finalElegido = brasa; if (Object.keys(r).length) h.decisiones = { ...(h.decisiones ?? {}), ...r }; } return d;
+}
 /** La semilla con que el héroe ve esa zona (la misma que en entrarZona). */
 const semillaDe = (d: DatosHeroe, zid: string) => (hashTxt(d.id + zid) % 100000) + (hashTxt(zid + d.id + (d.ciclo ?? 0)) % 1000);
 

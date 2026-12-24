@@ -39,7 +39,7 @@ for (const zid of [...new Set(TX.HUELLAS.map((h: any) => h.zona))] as string[]) 
       let llega = false; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (Math.hypot(a, b) <= 2 && despues[(Math.round(o.cy) + b) * z.W + Math.round(o.cx) + a]) llega = true; if (!llega) p.push(`no se llega a ${o.id}`);
       const r = rect(o); if (!r) { p.push(`sin caja de dibujo: ${o.id}|${o.v}`); continue; } const cerca = z.objetos.filter((q: any) => !suyos.includes(q) && Math.abs(q.cx - o.cx) < 30 && Math.abs(q.cy - o.cy) < 30 && !ladoDeAca(q, o.cx, o.cy));
       const k = SI.cubierta(region(r), prof(o), cerca, plano); if (k > 0.4) p.push(`${o.id} tapada ${Math.round(k * 100)} %`);
-      for (const q of cerca) { if (q.capa === 'trampa' && Math.hypot(q.cx - o.cx, q.cy - o.cy) < 2.2) p.push(`${o.id} sobre una trampa`); if (q.dato?.mision && Math.hypot(q.cx - o.cx, q.cy - o.cy) < 2.5) p.push(`${o.id} con lo de ${q.dato.mision} encima`); }
+      for (const q of cerca) { if (q.capa === 'trampa' && Math.hypot(q.cx + (q.hw - 1) / 2 - o.cx, q.cy + (q.hh - 1) / 2 - o.cy) < 1 + Math.max(q.hw, q.hh) / 2) p.push(`${o.id} sobre una trampa`); if (q.dato?.mision && Math.hypot(q.cx - o.cx, q.cy - o.cy) < 2.5) p.push(`${o.id} con lo de ${q.dato.mision} encima`); }
     }
     if (p.length) { mal++; console.log(zid, s, p.join(' | ')); }
   }

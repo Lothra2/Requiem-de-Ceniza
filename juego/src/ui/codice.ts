@@ -67,7 +67,7 @@ export function panelCodice(j: Juego, x: number, y: number) {
   if (est.pestana === 'decisiones') {
     const dec = decisionesDe(d) as Record<string, string>;
     let yy = y + 90;
-    for (const k of ['vigdis', 'brasa', 'corona']) {
+    for (const k of ['vigdis', 'brasa', ...(dec.piedra && !(globalThis as any).__sinPiedra ? ['piedra'] : []), 'corona']) {
       texto(TT(NOMBRE_DECISION[k]), x + 20, yy, { tam: 13, color: '#ffd080' });
       const v = dec[k], t = v ? TT(TEXTO_DECISION[k][v]) : T('Todavía no decidiste.', 'You have not decided yet.');
       const ls = envolver(t, 270, 12); ls.forEach((l, i) => texto(l, x + 26, yy + 17 + i * 15, { tam: 12, color: v ? '#d8c49a' : '#7a6a50' }));

@@ -7,6 +7,7 @@
 // Cada toma deja pasar a la que sigue con un toque (`clicPasa`), y Saltar pasa la película entera.
 import { ctx, W, H } from '../nucleo/lienzo';
 import { EPILOGOS, ECOS_FINAL, ECO_VESPERIO, type Final } from '../mundo/decisiones';
+import { ECO_PIEDRA } from '../mundo/piedra';
 import type { DatosHeroe } from '../juego/heroe';
 import type { Guion, SonidoToma, Texto, Toma } from './director';
 import { T, leer, tituloFin, tomaRefugio } from './cine_acto7';
@@ -414,6 +415,9 @@ const dosVeces = (dur: number, textos: Texto[]): Toma => tomaCuadro('eco_auren',
 function eco(par: Par, i: number): Toma {
   const D = leer(par, 7), tx = T(par, 0.6, D - 0.5), m = MISION.get(par);
   if (par === ECO_VESPERIO.destruir) return cantaSolo(D, tx); if (par === ECO_VESPERIO.absorber) return suVoz(D, tx); if (m === 'm5t_juicio:1') return dosVeces(D, tx); if (m === 'm2_nombres:1') return pozo(D, tx); if (m === 'm3_tunde:0') return barco(D, tx); if (m === 'm7_boveda:1') return estrella(D, tx);
+  // (lo que decidiste con la piedra: Odrán junto al fuego, con Thor si se lo perdonaste y solo si no)
+  const calla = par === ECO_PIEDRA.callar, suyo: [string, string, number, number][] = [['odran', 'odran', 1.6, -0.4], ...(calla ? [] : [['thor', '', -1.9, -0.6] as [string, string, number, number]])];
+  if (calla || par === ECO_PIEDRA.perdonar) { const o = tomaRefugio('eco_piedra', D, tx, suyo, { frio: calla }); return { ...o, sonidos: con('fe_eco', o.sonidos ?? []) }; }
   const r = tomaRefugio('eco' + i, D, tx, [['tomas', 'tomas', 1.6, -0.4], ['thor', '', -1.9, -0.6]]); return { ...r, sonidos: con('fe_eco', r.sonidos ?? []), entra: 0.8, sale: 0.8 };
 }
 

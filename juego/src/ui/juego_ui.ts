@@ -5,6 +5,9 @@ import { vozAbajo } from './historia_ui';
 import { panelHoja, botonHoja, tituloFicha, opcionesHeroePropio, usarOlvido, marcasCaida } from './heroe_propio';
 import { esOlvido, esCirio, reinicioViejo, prepararVitDon, sumarVitDon } from '../juego/reinicio';
 import { tituloDe, nombreConTitulo } from '../juego/titulos';
+import { ocultaMision, preguntaDe, preguntar, sinPiedra } from '../juego/piedra';
+import { hablaVino } from '../juego/piedra_final';
+import { filaContigo, pieVino, textoLevantate } from './piedra_ui';
 import { iconoPintado } from './iconos_hab';
 import { ctx, W, H, E, RES, pulso, ESCALA, hudForja } from '../nucleo/lienzo';
 import { barraJefeForja, dintelPausa, jefeEnPantalla } from './forja_jefe';
@@ -457,7 +460,7 @@ export function alternar(p: PanelId, lado: 'izq' | 'der') {
 // ------------------------------------------------------------------ cosas de arriba: jefe, plaquita del monstruo, mensajes
 export function dibujarArriba(j: Juego, encima: Monstruo | null) {
   delete hud.jefeFrase;
-  misionPC(j); vozAbajo(j);
+  misionPC(j); vozAbajo(j); filaContigo(j); textoLevantate(j); // (los que vinieron: quién va contigo y el momento en que te levantan, ui/piedra_ui.ts)
   // purga en curso: cuántos faltan y cuánto tiempo queda
   const pu = (j as any).purga;
   if (pu) { const s = Math.max(0, Math.ceil(pu.t)); const falta = Math.max(0, pu.n - (pu.hechos ?? 0)); texto(`${T('Purga', 'Purge')}: ${falta} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, W / 2, j.jefe && !j.jefe.muerto ? 64 : 52, { alin: 'center', tam: 16, color: s < 20 ? '#ff6040' : '#ffb060', fuente: TITULO }); }
@@ -534,10 +537,12 @@ function mensajesTactil(j: Juego) {
   const anchoMax = Math.min(Lp(300), P.mini[0] - mx - Lp(12));
   let y = (hud.rastreo ? hud.rastreo[1] + hud.rastreo[3] : P.orbes[1] + P.orbes[3] + Lp(22)) + Lp(8) + tam;
   if (hud.registroBtn) y = Math.max(y, hud.registroBtn[1] + hud.registroBtn[3] + Lp(6) + tam);
+  if (hud.contigo) y = Math.max(y, hud.contigo[1] + hud.contigo[3] + Lp(5) + tam);
   // (el teléfono en pelea, ui/movil_pelea.ts: la frase del jefe sale una sola vez, en su placa, y no también aquí en rojo; con la fila de
   //  arriba recogida los mensajes suben a la esquina, y con el jefe van debajo de su dintel y su frase)
   const tel = esTelefono() && !movilViejo();
   if (tel && (window as any).__filaRecogida) { y = P.m.t + Lp(6) + tam; for (const k of ['jefe', 'jefeFrase'] as const) { const r = hud[k]; if (r && mx < r[0] + r[2] && mx + anchoMax > r[0]) y = Math.max(y, r[1] + r[3] + Lp(6) + tam); } }
+  if (tel && (window as any).__filaRecogida && hud.contigo) y = Math.max(y, hud.contigo[1] + hud.contigo[3] + Lp(5) + tam);
   const y0 = y - tam; let anchoM = 0;
   const ultimos = (tel ? j.mensajes.filter((m) => !(m as any).jefe) : j.mensajes).slice(-3);
   // la placa oscura detrás (con la caja del cuadro anterior: el texto se mide al dibujarlo)
@@ -832,7 +837,8 @@ function dibujarPanel(j: Juego, p: PanelId, x: number, t: number, y = panelY()) 
       const PH = Math.min(H - y - 8, Math.max(220, 118 + cuerpo.length * alto + 64));
       marco(x, y, PW, PH); titulo((ui as any).paginaPanel ?? T('Página arrancada', 'Torn page'), x, y, PW);
       const cx = x + PW / 2;
-      texto((ui as any).paginaTitulo ?? '', cx, y + 58, { alin: 'center', tam: 16, color: '#e0b860', fuente: TITULO });
+      const tit: string = (ui as any).paginaTitulo ?? ''; let tamT = 16; while (!sinPiedra() && tamT > 11 && ancho(tit, tamT, TITULO) > PW - 44) tamT--; // (un título largo se salía del marco)
+      texto(tit, cx, y + 58, { alin: 'center', tam: tamT, color: '#e0b860', fuente: TITULO });
       // (los restos no son de una serie: en vez de «1 de 1», el lugar donde pasó)
       texto((ui as any).paginaSub ?? `${(ui as any).paginaN} ${T('de', 'of')} ${(ui as any).paginaTotal ?? 9}`, cx, y + 76, { alin: 'center', tam: 11, color: '#8a7456' });
       ctx.fillStyle = 'rgba(200,160,80,0.45)'; ctx.fillRect(cx - 60, y + 86, 120, 1); ctx.fillStyle = '#c8a050'; ctx.fillRect(cx - 2, y + 84, 4, 4);
@@ -1722,8 +1728,9 @@ function panelTienda(j: Juego, x: number, y: number, t: number) {
 // ---------------- diálogo con la gente del campamento
 export function hablarCon(j: Juego, id: string) {
   { const n = j.npcs.find((q) => q.npc === id); (ui as any).origen = n ? [n.x, n.y] : [j.heroe.x, j.heroe.y]; }
-  ui.npc = id; ui.izq = 'dialogo'; ui.der = null; (ui as any).eleccion = null; (ui as any).oferta = null;
+  ui.npc = id; ui.izq = 'dialogo'; ui.der = null; (ui as any).eleccion = null; (ui as any).oferta = null; (ui as any).piedra = null;
   const d = j.heroe.d;
+  { const v = hablaVino(j, id); (ui as any).vino = v ? id : null; if (v) { ui.dialogoTexto = TT(v); Sonido.efecto('click'); return; } } // (en la última fogata: dice lo suyo y nada más, juego/piedra_final.ts)
   ui.dialogoTexto = TT(saludoDe(id, d));
   Sonido.efecto('click');
   revisarMisiones(j, id);
@@ -1796,35 +1803,45 @@ function panelDialogo(j: Juego, x: number, y: number) {
   if (eleccion || oferta) texto(TT((eleccion ?? oferta)!.nombre), x + 160, y + 52, { alin: 'center', tam: 12, color: eleccion ? '#ffd080' : '#80c0ff' });
   // (30 nov 2026) en el táctil las opciones se juntan primero y se acomodan al final: cada una de 44 pt de verdad (medían 20 en
   // el teléfono), en dos columnas si son más de tres, pegadas abajo, y el texto se corta donde empiezan. `__dialogoViejo` lo de antes
-  const grandes = E.tactil && !(window as any).__dialogoViejo, lista: { s: string; f: () => void; color?: string }[] = [];
+  // (la piedra boca abajo: con su pregunta hay una opción más. Van de a dos por fila también en PC, y la que no entra en media fila se parte en dos renglones)
+  const piedra = !eleccion && !oferta && !!preguntaDe(n.id, d);
+  const grandes = (E.tactil && !(window as any).__dialogoViejo) || piedra, lista: { s: string; f: () => void; color?: string }[] = [];
   let by = y + 300;
   const op = (s: string, f: () => void, color?: string) => { if (grandes) { lista.push({ s, f, color }); return; } if (boton(s, x + 15, by, 290, 26, { tam: 12, color })) { E.clicIzq = false; f(); } by += 30; };
   const lineas = envolver(ui.dialogoTexto ?? '', 280, 14);
   if (!grandes) lineas.slice(0, 12).forEach((l, i) => texto(l, x + 20, y + 72 + i * 18, { tam: 14, color: '#e0d0b0' }));
+  if ((ui as any).vino === n.id) pieVino(n.id, x, y + 72 + lineas.length * 18 + 12, j.t);
   try { opcionesDialogo(j, n, d, x, by, op, eleccion, oferta); } finally {
     if (grandes) {
       // con más de tres van de a dos por fila; lo que no entra en media fila (el texto de la opción) va solo en la suya
-      const hB = Math.ceil(dedoLocal()), dos = lista.length > 3, wM = 143, pos: [number, number, number][] = [];
+      const hB = E.tactil ? Math.ceil(dedoLocal()) : 26, dos = lista.length > 3, wM = 143, pos: [number, number, number][] = [];
+      const parte = (s: string) => (piedra && dos && ancho(s, 12, TITULO) > wM - 14 ? envolver(s, wM - 26, 11, TITULO) : null), hF = piedra && dos ? Math.max(hB, 34) : hB;
       let fila = 0, col = 0;
       for (const q of lista) {
-        const cabe = dos && ancho(q.s, 12, TITULO) <= wM - 14;
+        const cabe = dos && (ancho(q.s, 12, TITULO) <= wM - 14 || parte(q.s)?.length === 2);
         if (!cabe) { if (col) { fila++; col = 0; } pos.push([fila, 0, 290]); fila++; continue; }
         pos.push([fila, col, wM]); if (col) { fila++; col = 0; } else col = 1;
       }
-      const filas = fila + (col ? 1 : 0);
-      const y0 = eleccion?.eleccion ? y + 300 : Math.min(y + 300, y + 432 - 12 - filas * (hB + 4));
+      const filas = fila + (col ? 1 : 0); if (piedra && col) pos[pos.length - 1][2] = 290;
+      const y0 = eleccion?.eleccion ? y + 300 : Math.min(y + 300, y + 432 - 12 - filas * (hF + 4));
       lineas.slice(0, Math.max(2, Math.floor((y0 - 6 - (y + 72)) / 18) + 1)).forEach((l, i) => texto(l, x + 20, y + 72 + i * 18, { tam: 14, color: '#e0d0b0' }));
       let hecho = false;
-      lista.forEach((q, i) => { const [f, c, wB] = pos[i]; if (boton(q.s, x + 15 + c * (wM + 4), y0 + f * (hB + 4), wB, hB, { tam: 12, color: q.color }) && !hecho) { hecho = true; E.clicIzq = false; q.f(); } });
+      lista.forEach((q, i) => {
+        const [f, c, wB] = pos[i], bx = x + 15 + c * (wM + 4), bY = y0 + f * (hF + 4), ls = wB === wM ? parte(q.s) : null;
+        if (boton(ls ? '' : q.s, bx, bY, wB, hF, { tam: 12, color: q.color, id: q.s }) && !hecho) { hecho = true; E.clicIzq = false; q.f(); }
+        ls?.forEach((l, k) => texto(l, bx + wB / 2, bY + hF / 2 - 3 + k * 14, { alin: 'center', tam: 11, color: q.color ?? (dentro(bx, bY, wB, hF) ? '#fff0c0' : '#d8c8a0'), fuente: TITULO }));
+      });
     }
   }
 }
 function opcionesDialogo(j: Juego, n: (typeof NPCS)[string], d: DatosHeroe, x: number, by: number, op: (s: string, f: () => void, color?: string) => void, eleccion: (typeof MISIONES)[number] | undefined, oferta: (typeof MISIONES)[number] | undefined) {
+  if ((ui as any).vino === n.id) { op(T('Adiós', 'Farewell'), () => { ui.izq = null; }); return; }
   if (menuMerc(j, n, op)) return; // (Hald, capitán de los Cenicientos: contratar y levantar al Ceniciento)
   if (eleccion?.eleccion) {
     eleccion.eleccion.opciones.forEach((o, i) => {
       const ls = envolver(TT(o.texto), 270, 12), hb = Math.max(14 + ls.length * 15, E.tactil && !(window as any).__dialogoViejo ? Math.ceil(dedoLocal()) : 0);
-      if (boton('', x + 15, by, 290, hb, { tam: 12 })) { E.clicIzq = false; entregar(j, eleccion, i); }
+      const toca = boton('', x + 15, by, 290, hb, { tam: 12 }); ((window as any).__opcionesPos ??= [])[i] = (window as any).__botonPos['']; // (pruebas: dónde quedó cada opción)
+      if (toca) { E.clicIzq = false; entregar(j, eleccion, i); }
       ls.forEach((l, k) => texto(l, x + 160, by + 17 + k * 15, { alin: 'center', tam: 12, color: '#ffd080' }));
       by += hb + 6;
     });
@@ -1838,7 +1855,10 @@ function opcionesDialogo(j: Juego, n: (typeof NPCS)[string], d: DatosHeroe, x: n
     if (!(window as any).__encargoTapaViejo) { for (const q of opcionesD2(j, n.id)) op(q.txt, q.fn, q.color); oficiosDialogo(j, n, op); }
     return;
   }
+  // (contestó por la piedra: se lee sola, y de ahí se vuelve a lo de siempre)
+  if ((ui as any).piedra === n.id) { op(T('Hablar de otra cosa', 'Talk of something else'), () => { (ui as any).piedra = null; ui.dialogoTexto = TT(saludoDe(n.id, d)); }); op(T('Adiós', 'Farewell'), () => { ui.izq = null; }); return; }
   op(T('Cuéntame', 'Tell me'), () => { ui.dialogoTexto = TT(relatoDe(n.id, d)); });
+  { const q = preguntaDe(n.id, d); if (q) op(T('Preguntar por la piedra', 'Ask about the stone'), () => { ui.dialogoTexto = TT(preguntar(d, q)); (ui as any).piedra = n.id; Sonido.susurro(); }); }
   const act = activaDe(n.id, d);
   if (act) op(`${T('Sobre', 'About')}: ${TT(act.nombre)}`, () => { ui.dialogoTexto = TT(act.pedido); });
   else if (n.oficio === 'misiones') op(T('Misiones', 'Quests'), () => { revisarMisiones(j, n.id); });
@@ -1935,8 +1955,10 @@ function panelMisiones(j: Juego, x: number, y: number) {
   const tw = Math.floor(290 / Math.max(1, actos.length));
   actos.forEach((a, i) => { if (boton(String(a), x + 15 + i * tw, y + 44, tw - 3, 22, { tam: 12, color: a === act ? '#ffd080' : undefined })) { (ui as any).misionesActo = a; E.clicIzq = false; } });
   let yy = y + 86;
-  const lista = MISIONES.filter((m) => m.acto === act).sort((a, b) => Number(!!a.lateral) - Number(!!b.lateral));
+  const lista = MISIONES.filter((m) => m.acto === act && !ocultaMision(d, m.id)).sort((a, b) => Number(!!a.lateral) - Number(!!b.lateral));
   let lateral = false;
+  // (con un encargo más en el acto 5 la lista no entraba: si hace falta, los renglones se juntan)
+  const paso = (m: Mision) => ((d.misiones[m.id] ?? 0) === 3 && eleccionDe(d, m.id) !== undefined ? 40 : 32), kP = sinPiedra() ? 1 : Math.min(1, 306 / lista.reduce((a, m) => a + paso(m), 0));
   for (const m of lista) {
     if (m.lateral && !lateral) { lateral = true; texto(T('Encargos', 'Side tasks'), x + 18, yy, { tam: 11, color: '#806a50' }); yy += 14; }
     else if (yy === y + 86) { texto(T('Historia', 'Story'), x + 18, yy, { tam: 11, color: '#806a50' }); yy += 14; }
@@ -1945,10 +1967,10 @@ function panelMisiones(j: Juego, x: number, y: number) {
     const quien = TT(NPCS[quienDa(m, d)]?.nombre ?? ['', '']);
     texto(TT(m.nombre), x + 18, yy, { color: col, tam: 13 });
     const est = e === 3 ? T('Terminada', 'Completed') : e === 2 ? `${T('Vuelve con', 'Return to')} ${quien}` : e === 1 ? objetivoTxt(m, d) : `${T('Habla con', 'Speak with')} ${quien}`;
-    texto(est.length > 52 ? est.slice(0, 50) + '…' : est, x + 30, yy + 14, { tam: 10, color: '#a09070' });
+    texto(est.length > 52 ? est.slice(0, 50) + '…' : est, x + 30, yy + (kP < 0.9 ? 12 : 14), { tam: 10, color: '#a09070' });
     const el = eleccionDe(d, m.id);
-    if (e === 3 && el !== undefined && m.eleccion) texto(`· ${TT(m.eleccion.opciones[el].texto)}`.slice(0, 56), x + 30, yy + 26, { tam: 10, color: '#8a7ab0' });
-    yy += e === 3 && el !== undefined ? 40 : 32;
+    if (e === 3 && el !== undefined && m.eleccion) texto(`· ${TT(m.eleccion.opciones[el].texto)}`.slice(0, 56), x + 30, yy + (kP < 0.9 ? 22 : 26), { tam: 10, color: '#8a7ab0' });
+    yy += Math.floor(paso(m) * kP);
   }
 }
 function panelMenu(j: Juego, x: number, y: number) {
@@ -2156,7 +2178,7 @@ export function dibujarMapa(j: Juego, grande: boolean) {
     ...z.objetos.filter((o) => (o.tag === 'cofre' || o.tag === 'santuario') && visto(o.cx, o.cy)).map((o) => [o.cx + 0.5, o.cy + 0.5]),
     // (tanda 2) también los signos de la gente, el héroe, el portal y el cuerpo: antes el signo de un vecino se pintaba encima del
     // nombre de otro («Piedra de vi», «Hermana Ly»). `__etiquetasMapaViejas` lo de antes.
-    ...(etiquetasMapaNuevas() ? [...j.npcs.map((n) => [n.x, n.y]), [h.x, h.y], ...cadaveresEn(h.d, z.id).map(({ c }) => [c.x, c.y]),
+    ...(etiquetasMapaNuevas() ? [...j.npcs.filter((n) => !(n as any).miraA || visto(n.x, n.y)).map((n) => [n.x, n.y]), [h.x, h.y], ...cadaveresEn(h.d, z.id).map(({ c }) => [c.x, c.y]),
       ...(j.portal && ((j as any).portalZona === z.id || z.tipo === 'pueblo') ? [z.tipo === 'pueblo' && z.entradas.portal ? [z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1] : [j.portal.x, j.portal.y]] : [])] : [])]) { const [a, b] = p(x0, y0); puestas.push([a - 5 * k, b - 5 * k, 10 * k, 10 * k]); }
   // Las salidas van por su rumbo (bajar, subir, superficie, guarida, otra región, campamento, casa) y no por el tipo del
   // destino: antes, en una mazmorra, la escalera de subir y la de bajar eran la misma boca morada. Las que bajan o suben
@@ -2199,7 +2221,8 @@ export function dibujarMapa(j: Juego, grande: boolean) {
   marcasCaida(h.d, z.id, p, k, grande, (a, b) => Math.abs(a - cx) <= 84 && Math.abs(b - cy) <= 76, etiqueta); // (cayó aquí: la hoja de vida)
   for (const { c } of cadaveresEn(h.d, z.id)) { const [a, b] = p(c.x, c.y); if (!grande && (Math.abs(a - cx) > 84 || Math.abs(b - cy) > 76)) continue; calaveraCuerpo(a, b, k, j.t); if (grande) etiqueta(T('Tu cuerpo', 'Your corpse'), a, b - 7 * k - 2, '#e8dcc0'); }
   for (const n of j.npcs) {
-    const [a, b] = p(n.x, n.y), mq = marcaNpc(n.npc, h.d);
+    if ((n as any).miraA && !visto(n.x, n.y)) continue; // (los de la última fogata salen cuando se los encuentra, y no reciben encargos)
+    const [a, b] = p(n.x, n.y), mq = (n as any).miraA ? null : marcaNpc(n.npc, h.d);
     signoMapa(mq === '!' ? 'oferta' : mq === '?' ? 'entrega' : 'npc', a, b, k); usados.add(mq === '!' ? 'oferta' : mq === '?' ? 'entrega' : 'npc');
     if (grande) etiqueta(TT(NPCS[n.npc].nombre), a, b - 6 * k - 2, mq ? '#ffe070' : '#c0c0ff', 10, [a, b - 5 * k]);
   }

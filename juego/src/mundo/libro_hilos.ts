@@ -26,7 +26,11 @@ export type Fuente =
   | { t: 'jefe'; id: string }
   /** Lo que cuenta o dice alguien: `k` relato o linea, y el comienzo del texto en castellano para encontrarlo (o 'base' para el relato de siempre). */
   | { t: 'npc'; n: string; k: 'relato' | 'linea'; ini: string }
-  | { t: 'desvio'; z: string };
+  | { t: 'desvio'; z: string }
+  /** «La piedra boca abajo» (mundo/piedra.ts): una huella leída, un sueño, lo que contestó alguien al preguntarle por la piedra. */
+  | { t: 'huella'; id: string }
+  | { t: 'sueno'; n: number }
+  | { t: 'pregunta'; id: string };
 
 export interface Pieza {
   id: string;
@@ -36,6 +40,8 @@ export interface Pieza {
   clave?: boolean;
   /** Pieza de más: se escribe si se oye, pero no cuenta ni deja hueco (depende de cuándo se habló con alguien). */
   extra?: boolean;
+  /** No asoma, ni como hueco, hasta terminar esta misión: Odrán no lo escribe antes de decirlo. */
+  tras?: string;
   /** Acto en el que se puede encontrar (si no, sale de la fuente). Lo de un acto que no llegó no se muestra ni como hueco. */
   acto?: number;
   /** Hueco: mancha de tinta, hoja arrancada o sangre seca (si no, sale de la pieza). */
@@ -46,7 +52,7 @@ export interface Pieza {
   quema?: boolean;
 }
 /** Dibujos del margen y del emblema de cada hilo (ui/libro_dibujos.ts). */
-export type Dibujo = 'sello' | 'brasa' | 'campanilla' | 'ojo' | 'candado' | 'barco' | 'hacha' | 'atril' | 'campana' | 'escalera' | 'copa' | 'pregunta' | 'craneo' | 'pluma' | 'soga' | 'luna';
+export type Dibujo = 'sello' | 'brasa' | 'campanilla' | 'ojo' | 'candado' | 'barco' | 'hacha' | 'atril' | 'campana' | 'escalera' | 'copa' | 'pregunta' | 'craneo' | 'pluma' | 'soga' | 'luna' | 'lapida';
 export interface Hilo {
   id: string;
   /** El emblema (capitular, índice, ilustración) y los dibujos que van al margen. */
@@ -238,5 +244,37 @@ export const HILOS: Hilo[] = [
     { id: 'pre_barrio', f: { t: 'fantasma', id: 'v_barrio' }, clave: true },
     { id: 'pre_cielo', f: { t: 'fantasma', id: 'v_cielo' }, clave: true },
     { id: 'pre_jardin', f: { t: 'fantasma', id: 'v_jardin' }, clave: true },
+  ] },
+  // «La piedra boca abajo»: no asoma hasta que hay algo suyo, y no tiene nombre ni cierre hasta que Odrán lo cuenta (juego/libro.ts)
+  { id: 'piedra', emblema: 'lapida', margen: ['lapida', 'luna', 'brasa'], campo: '#3c3a40', piezas: [
+    { id: 'pie_lapida', f: { t: 'huella', id: 'lapida' }, hueco: 'arrancada' },
+    { id: 'pie_pala', f: { t: 'huella', id: 'pala' }, hueco: 'mancha' },
+    { id: 'pie_maren', f: { t: 'huella', id: 'maren' } },
+    { id: 'pie_lys1', f: { t: 'pregunta', id: 'lys1' } },
+    { id: 'pie_tomas1', f: { t: 'pregunta', id: 'tomas1' }, hueco: 'arrancada' },
+    { id: 'pie_brannoc1', f: { t: 'pregunta', id: 'brannoc1' } },
+    { id: 'pie_sueno1', f: { t: 'sueno', n: 0 }, hueco: 'mancha' },
+    { id: 'pie_nombre', f: { t: 'huella', id: 'nombre' } },
+    { id: 'pie_nahla2', f: { t: 'pregunta', id: 'nahla2' } },
+    { id: 'pie_cartografo2', f: { t: 'pregunta', id: 'cartografo2' }, gore: 'huella' },
+    { id: 'pie_sueno2', f: { t: 'sueno', n: 1 }, hueco: 'mancha' },
+    { id: 'pie_agua', f: { t: 'huella', id: 'agua' } },
+    { id: 'pie_oya3', f: { t: 'pregunta', id: 'oya3' } },
+    { id: 'pie_tlalli3', f: { t: 'pregunta', id: 'tlalli3' } },
+    { id: 'pie_ixel3', f: { t: 'pregunta', id: 'ixel3' } },
+    { id: 'pie_sueno3', f: { t: 'sueno', n: 2 }, hueco: 'mancha' },
+    { id: 'pie_volteadas', f: { t: 'huella', id: 'volteadas' } },
+    { id: 'pie_sigrun4', f: { t: 'pregunta', id: 'sigrun4' } },
+    { id: 'pie_vigdis4', f: { t: 'pregunta', id: 'vigdis4' }, gore: 'gotas' },
+    { id: 'pie_sueno4', f: { t: 'sueno', n: 3 }, hueco: 'mancha' },
+    { id: 'pie_lys5', f: { t: 'pregunta', id: 'lys5' } },
+    { id: 'pie_auren5', f: { t: 'pregunta', id: 'auren5' } },
+    { id: 'pie_pedido', f: { t: 'pedido', m: 'm5t_piedra' }, tras: 'm5t_piedra' },
+    { id: 'pie_vuelta', f: { t: 'pista', m: 'm5t_piedra', i: 0 }, tras: 'm5t_piedra' },
+    { id: 'pie_tapa', f: { t: 'pista', m: 'm5t_piedra', i: 1 }, tras: 'm5t_piedra', gore: 'huella' },
+    { id: 'pie_vidrio', f: { t: 'pista', m: 'm5t_piedra', i: 2 }, tras: 'm5t_piedra' },
+    { id: 'pie_madre', f: { t: 'fantasma', id: 'v_madre' }, tras: 'm5t_piedra', acto: 5, extra: true },
+    { id: 'pie_eleccion', f: { t: 'eleccion', m: 'm5t_piedra' }, tras: 'm5t_piedra', clave: true },
+    { id: 'pie_sueno5', f: { t: 'sueno', n: 4 }, tras: 'm5t_piedra', hueco: 'mancha' },
   ] },
 ];

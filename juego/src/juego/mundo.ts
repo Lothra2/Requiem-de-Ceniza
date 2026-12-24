@@ -4,6 +4,7 @@ import { vozMensaje } from '../audio/voz';
 import { avisoVoz } from '../audio/aviso_voz';
 import { contarBaja, anotarCaida } from './hoja';
 import { npcVivo } from './historia';
+import { caido, levantarse } from './piedra_final'; // («La piedra boca abajo»: los que vinieron lo levantan una vez ante el dios)
 import { generarZona, pasable, buscarCamino, lineaLibre, lineaPasable, libreCerca, type Zona, type ObjZ } from '../mundo/zona';
 import { ZONAS, POBL_ZONA, MISIONES, FRASE_JEFE, FRASE_JEFE_ZONA } from '../mundo/actos';
 import { MONSTRUOS, POBLACION, MODS, NOMBRES_UNICOS, type DefMonstruo } from '../datos/monstruos';
@@ -420,6 +421,8 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
   j.eventos.push({ tipo: 'zona', dato: zid });
 }
 
+/** Alguien parado en un lugar que no es su pueblo (juego/piedra_final.ts). */
+export const nuevoNpc = (npc: string, x: number, y: number, dir: Dir): Npc => ({ ...(nueva({ tipo: 'npc', x, y, dir }) as Ent), tipo: 'npc', npc, hablando: false } as Npc);
 function crearNpcs(z: Zona, d: DatosHeroe): Npc[] {
   const todos = GENTE[z.acto] ?? [];
   const gente = todos.filter((id) => { const dm = NPCS[id]?.desaparece; return (!dm || (d.misiones[dm] ?? 0) < 2) && npcVivo(id, d); });
@@ -788,7 +791,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   (globalThis as any).__peleaT = typeof performance !== 'undefined' ? performance.now() : 0; // (rendimiento: el pintor del héroe cede más el turno mientras hay golpes, motor/pintor.ts)
   // (pruebas: t940_rayo_muro guarda quién le pegó al blanco marcado en __z)
   if ((window as any).__traza && v === (window as any).__z) ((window as any).__trazas ??= []).push(new Error().stack?.split('\n').slice(1, 9).join(' | '));
-  if (v.muerto) return 0;
+  if (v.muerto || (v.tipo === 'heroe' && (v as any).intocable > j.t)) return 0; // (intocable: recién levantado, piedra_final.ts)
   if (v.tipo === 'monstruo' && (v as any).fm?.estatua && firmaInvulnerable(j, v as Monstruo)) return 0; // (firmas: la gárgola dormida)
   // nada del héroe ni de sus aliados le pega a un aliado (Thor, invocados, escoltas)
   if (g.deHeroe && (v as Monstruo).dueno) return 0;
@@ -1314,7 +1317,7 @@ export function ganarXp(j: Juego, xp: number) {
 }
 function morirHeroe(j: Juego) {
   const h = j.heroe;
-  if (h.muerto) return;
+  if (h.muerto || levantarse(j)) return;
   h.muerto = true; h.acc = 'morir'; h.t = 0; h.vida = 0; (h as any).murioEn = j.t; if (!muerteLenta()) transicionPfx('fx_trans_quemar');
   h.d.muertes++;
   anotarCaida(h.d, j.zona.id, h.x, h.y, (h as any).matador ?? (h.sangrado > 0 ? 'sangre' : h.veneno > 0 ? 'veneno' : 'otro')); (h as any).matador = undefined; // (la hoja de vida)
@@ -3545,7 +3548,7 @@ const pendientes = (h: any): boolean[] => (h.rellenar ??= h.d.cinturon.map(() =>
 /** Si se saca a mano una poción del cinturón, esa columna deja de rellenarse sola hasta la próxima vez que se tome. */
 export function noRellenar(j: Juego, i: number) { pendientes(j.heroe)[i] = false; }
 export function usarPocion(j: Juego, i: number) {
-  const h = j.heroe; if (h.muerto) return;
+  const h = j.heroe; if (h.muerto || caido(j) !== null) return; // (en el piso, mientras lo levantan, no se gasta un frasco)
   const o = h.d.cinturon[i]; if (!o) return;
   beberPocion(j, o); (h as any).bebioCol = i;
   if (cant(o) > 1) o.cantidad = cant(o) - 1; else h.d.cinturon[i] = null;

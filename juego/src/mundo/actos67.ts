@@ -115,3 +115,4 @@ Object.assign(ENTRADA_ZONA, {
 import './misiones_historia';
 import './zona_secreta';
 import './misiones_objetos';
+import './mision_piedra';

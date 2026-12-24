@@ -4,13 +4,15 @@
 // de la Marca, lo que contó alguien, un rincón apartado) se anota desde ahora en el campo opcional `libro` del héroe.
 // Los textos de cada pieza son los que el jugador ya leyó (mundo/libro_hilos.ts dice de dónde salen).
 import { HILOS, type Hilo, type Pieza, type Fuente } from '../mundo/libro_hilos';
-import { HILO_TXT, CIERRES, ROJOS, MARGEN, PISTA_PIEZA, PISTA_TIPO, TIERRA, EPITETO, PORTADA } from '../mundo/libro_cierres';
+import { HILO_TXT, CIERRES, ROJOS, MARGEN, PISTA_PIEZA, PISTA_TIPO, TIERRA, EPITETO, PORTADA, PIEDRA_SIN_NOMBRE, CIERRE_PIEDRA } from '../mundo/libro_cierres';
 import { MISIONES, DIARIOS, PAGINAS, RESTOS_ACTO, FANTASMAS, HERALDO, ENTREACTO, PELICULA, conPelicula, REVELACION, TRAS_ELEGIR, VOZ_MARCA, ENTRADA_ZONA, FRASE_JEFE, FRASE_JEFE_ZONA, ZONAS, INTRO, PUEBLO_DE, daMision, type Mision } from '../mundo/actos';
 import { DESVIO } from '../mundo/zona';
 import { DIALOGOS, NPCS, GENTE, type Linea } from '../datos/npcs';
 import { MONSTRUOS } from '../datos/monstruos';
 import { hist, prog, eleccionDe, finalDe, tituloRestos, quienDa, decisionDe } from './historia';
 import { OIDO } from './libro_oido';
+import { HUELLAS, PREGUNTAS, SUENOS, V_MADRE } from '../mundo/piedra';
+import { MISION_PIEDRA, huellaLeida, sinPiedra, suenoVisto } from './piedra';
 import type { DatosHeroe } from './heroe';
 
 type T2 = [string, string];
@@ -56,8 +58,12 @@ function actoFuente(f: Fuente): number {
     case 'voz': case 'entrada': case 'jefeZona': case 'desvio': return actoZona(f.z);
     case 'jefe': { const z = Object.values(ZONAS).find((q) => q.jefe === f.id); return z?.acto ?? 1; }
     case 'npc': return lineaNpc(f)?.acto ?? actoNpc(f.n);
+    case 'huella': return actoZona(HUELLAS.find((x) => x.id === f.id)?.zona ?? '');
+    case 'sueno': return SUENOS[f.n]?.acto ?? 1;
+    case 'pregunta': return preg(f.id)?.acto ?? 1;
   }
 }
+const preg = (id: string) => PREGUNTAS.find((q) => q.id === id);
 export const actoPieza = (p: Pieza) => p.acto ?? Math.min(...fuentes(p).map(actoFuente));
 /** Hasta dónde llegó el héroe (lo de más adelante no asoma, ni como hueco). */
 export function actoAlcanzado(d: DatosHeroe): number { return Math.min(7, Math.max(d.acto ?? 1, ...((d.actosHechos ?? []).map((a) => a + 1)))); }
@@ -91,7 +97,9 @@ function tieneFuente(d: DatosHeroe, f: Fuente, pid: string): boolean {
     case 'jefeZona': return MISIONES.some((m) => m.objetivo.zona === f.z && m.objetivo.tipo === 'matar' && est(d, m.id) >= 2) || oidos.includes(pid);
     case 'jefe': return (((d as any).jefesVistos ?? []) as string[]).includes(f.id) || oidos.includes(pid);
     case 'npc': return oidos.includes(pid) || derivaNpc(d, f);
-    case 'desvio': return oidos.includes(pid);
+    case 'desvio': case 'pregunta': return oidos.includes(pid);
+    case 'huella': return huellaLeida(d, f.id);
+    case 'sueno': return suenoVisto(d, f.n);
   }
 }
 /**
@@ -130,7 +138,7 @@ function textoFuente(d: DatosHeroe, f: Fuente, pid: string): { ru: T2; tx: T2 } 
       return { ru: [`${m.nombre[0]}: lo que elegiste`, `${m.nombre[1]}: what you chose`], tx: [`${el.pregunta[0]} Elegiste: ${o.texto[0]} ${o.hecho[0]}`, `${el.pregunta[1]} You chose: ${o.texto[1]} ${o.hecho[1]}`] };
     }
     case 'caza': { const o = mision(f.m).objetivo as any; return { ru: o.nombre, tx: o.frase }; }
-    case 'fantasma': { const fa = FANTASMAS.find((x) => x.id === f.id)!, z = z2(fa.zona); const t = fa.titulo ?? ['Un muerto que no se fue', 'One who did not leave'];
+    case 'fantasma': { if (f.id === 'v_madre') return { ru: V_MADRE.titulo, tx: une(V_MADRE.lineas.map(q)) }; const fa = FANTASMAS.find((x) => x.id === f.id)!, z = z2(fa.zona); const t = fa.titulo ?? ['Un muerto que no se fue', 'One who did not leave'];
       return { ru: [`${t[0]}, en ${z[0]}`, `${t[1]}, in ${z[1]}`], tx: une([fa.texto, ...(fa.mas ?? [])].map(q)) }; }
     case 'heraldo': { const z = z2(HERALDO.zonas[f.a]); const enc = (HERALDO.encuentro as any)[f.a] as T2, hu = (HERALDO.huida as any)[f.a] as T2 | undefined;
       return { ru: [`El que canta, en ${z[0]}`, `The singer, in ${z[1]}`], tx: une([enc, ...(hu ? [hu] : [])].map(q)) }; }
@@ -144,6 +152,9 @@ function textoFuente(d: DatosHeroe, f: Fuente, pid: string): { ru: T2; tx: T2 } 
     case 'jefe': { const m = MONSTRUOS[f.id], n = m?.nombre ?? ['', '']; return { ru: [n[0].split(',')[0], n[1].split(',')[0]], tx: q(FRASE_JEFE[f.id]) }; }
     case 'npc': { const l = lineaNpc(f); return { ru: NPCS[f.n]?.nombre ?? ['', ''], tx: l?.txt ?? ['', ''] }; }
     case 'desvio': { const fi = DESVIO[f.z]; return { ru: fi.nombre, tx: fi.texto }; }
+    case 'huella': { const u = HUELLAS.find((x) => x.id === f.id)!; return { ru: u.titulo, tx: u.texto }; }
+    case 'sueno': { const u = SUENOS[f.n]; return { ru: [`${u.titulo[0]}, un sueño`, `${u.titulo[1]}, a dream`], tx: une(u.lineas.map((l): T2 => [l[2], l[3]])) }; }
+    case 'pregunta': { const u = preg(f.id)!; return { ru: NPCS[u.npc]?.nombre ?? ['', ''], tx: u.texto }; }
   }
 }
 
@@ -167,6 +178,7 @@ function pistaDe(d: DatosHeroe, p: Pieza, acto: number): T2 {
   if (f.t === 'fantasma') { const zz = FANTASMAS.find((x) => x.id === f.id)?.zona ?? ''; z = estuvo(d, zz) ? ZONAS[zz]?.nombre ?? t : t; }
   if ('m' in f) { const m = mision(f.m); if (m) { n = EPITETO[quienDa(m, d)] ?? EPITETO[daMision(m)] ?? n; const zz = m.objetivo.zona; z = estuvo(d, zz) ? ZONAS[zz]?.nombre ?? t : t; } }
   if (f.t === 'npc') n = EPITETO[f.n] ?? n;
+  if (f.t === 'pregunta') n = EPITETO[preg(f.id)?.npc ?? ''] ?? n;
   if (f.t === 'resto' && f.i === 3 && f.a <= HERALDO.final) tipo = 'carta';
   if (f.t === 'muerte') tipo = 'heraldo';
   if (f.t === 'revelacion' || f.t === 'brasa') tipo = 'entreacto';
@@ -175,6 +187,15 @@ function pistaDe(d: DatosHeroe, p: Pieza, acto: number): T2 {
   const s: T2 = [r(pl[0], 0).replace(/\ba el /g, 'al ').replace(/\bde el /g, 'del ').replace(/\bA el /g, 'Al '), r(pl[1], 1)];
   // (la mayúscula del principio si la pista empieza con quien se pregunta)
   return [s[0].charAt(0).toUpperCase() + s[0].slice(1), s[1].charAt(0).toUpperCase() + s[1].slice(1)];
+}
+
+/** A quien no salvaste ya no hay cómo preguntarle: su hoja no queda esperando. */
+const yaNoEsta = (d: DatosHeroe, p: Pieza) => fuentes(p).some((f) => f.t === 'pregunta' && preg(f.id)?.npc === 'vigdis') && decisionDe(d, 'vigdis') === 'sacrificar';
+/** El hilo de la piedra: sin su nombre y sin cierre hasta que Odrán lo cuenta, y el cierre según lo que hiciste con sus hojas. */
+function nombrarPiedra(d: DatosHeroe, vh: VistaHilo) {
+  const contada = est(d, MISION_PIEDRA) === 3 || vh.piezas.some((v) => v.p.clave && v.estado === 'tiene'); vh.late = !contada && est(d, MISION_PIEDRA) > 0;
+  if (!contada) { Object.assign(vh, PIEDRA_SIN_NOMBRE); return; }
+  if (vh.cierreNuevo !== undefined) vh.cierre = CIERRE_PIEDRA[(decisionDe(d, 'piedra') as 'perdonar' | 'callar' | undefined) ?? (leer(d).el?.pie_eleccion === 1 ? 'callar' : 'perdonar')] ?? CIERRE_PIEDRA.perdonar;
 }
 
 /** Todo el libro tal como lo tiene este héroe ahora. */
@@ -189,6 +210,8 @@ export function vistaLibro(d: DatosHeroe, ligero = false): VistaHilo[] {
       const acto = actoPieza(p), f = tieneP(d, p), escrita = vistas.has(p.id);
       let estado: EstadoPieza = f || escrita ? 'tiene' : acto > alc ? 'futuro' : 'hueco';
       if (estado !== 'tiene' && p.extra) estado = 'oculta';
+      if (p.tras && !escrita && est(d, p.tras) !== 3) estado = 'oculta'; // (Odrán no lo escribe antes de decirlo)
+      if (estado === 'hueco' && h.id === 'piedra' && yaNoEsta(d, p)) estado = 'oculta';
       const vp: VistaPieza = { p, hilo: h, estado, acto };
       if (estado === 'tiene') {
         if (!ligero) { const tx = textoFuente(d, f ?? fuentes(p)[0], p.id); vp.ru = tx.ru; vp.tx = tx.tx; }
@@ -196,14 +219,16 @@ export function vistaLibro(d: DatosHeroe, ligero = false): VistaHilo[] {
       } else if (estado === 'hueco' && !ligero) vp.pista = pistaDe(d, p, acto);
       ps.push(vp);
     }
-    const cuenta = ps.filter((v) => !v.p.extra && v.estado !== 'futuro');
+    const cuenta = ps.filter((v) => !v.p.extra && v.estado !== 'futuro' && v.estado !== 'oculta');
     const tiene = cuenta.filter((v) => v.estado === 'tiene').length;
+    if (h.id === 'piedra' && (sinPiedra() || !ps.some((v) => v.estado === 'tiene'))) continue; // (no se anuncia: el hilo aparece con lo primero que se encuentra)
     const claves = h.piezas.filter((p) => p.clave);
     const faltanClave = claves.filter((p) => !tienen.has(p.id));
     const t = HILO_TXT[h.id], sinNombre = tiene === 0 && !ps.some((v) => v.estado === 'tiene');
     const vh: VistaHilo = { h, nombre: sinNombre ? PORTADA.sinNombre : t.nombre, corto: sinNombre ? PORTADA.sinCorto : t.corto, abre: sinNombre ? PORTADA.sinAbre : t.abre, piezas: ps, tiene, total: cuenta.length, futuro: ps.some((v) => v.estado === 'futuro' && !v.p.extra), late: false, nuevas: ps.filter((v) => v.nueva).length };
     if (!faltanClave.length && claves.length) { vh.cierre = CIERRES[h.id]; vh.cierreNuevo = !(L.c ?? []).includes(h.id); if (vh.cierreNuevo) vh.nuevas++; }
     else vh.late = faltanClave.length === 1 && actoPieza(faltanClave[0]) <= alc;
+    if (h.id === 'piedra') nombrarPiedra(d, vh);
     out.push(vh);
   }
   // los hilos rojos y las notas de la otra mano (solo entre piezas que se tienen)
@@ -247,6 +272,7 @@ function registrar() {
     else if (f.t === 'jefe') pon(FRASE_JEFE[f.id], p.id);
     else if (f.t === 'npc') pon(lineaNpc(f)?.txt, p.id);
     else if (f.t === 'desvio') pon(DESVIO[f.z]?.texto, p.id);
+    else if (f.t === 'pregunta') pon(preg(f.id)?.texto, p.id);
     else if (f.t === 'caza') pon((mision(f.m)?.objetivo as any)?.frase, p.id);
     else if (f.t === 'fantasma') pon(FANTASMAS.find((x) => x.id === f.id)?.texto, p.id);
   }
@@ -271,7 +297,7 @@ export { PORTADA };
 /** Para las pruebas: las misiones, las piezas que se anotan al oírlas y todas las piezas. */
 (globalThis as any).__libroDatos = () => ({
   misiones: MISIONES.map((m) => ({ id: m.id, el: !!m.eleccion })),
-  oidos: HILOS.flatMap((h) => h.piezas.filter((p) => fuentes(p).some((f) => ['npc', 'desvio', 'voz', 'entrada', 'jefeZona', 'jefe', 'caza'].includes(f.t))).map((p) => p.id)),
+  oidos: HILOS.flatMap((h) => h.piezas.filter((p) => fuentes(p).some((f) => ['npc', 'desvio', 'voz', 'entrada', 'jefeZona', 'jefe', 'caza', 'pregunta'].includes(f.t))).map((p) => p.id)),
   todas: HILOS.flatMap((h) => h.piezas.map((p) => p.id)),
 });
 (globalThis as any).__libroCuenta = cuentaLibro;

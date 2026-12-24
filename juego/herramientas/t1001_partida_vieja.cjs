@@ -26,7 +26,10 @@ const { entrar } = require('./comun_pruebas.cjs');
   // guardar otra vez: las claves viejas quedan, aparece la nueva
   await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.evaluate(() => { window.__U.ui.guardarAhora = true; }); await p.waitForTimeout(600);
   const nueva = await p.evaluate(() => JSON.parse(localStorage.getItem('marca.heroes'))[0]);
-  const sin = (d) => { const o = { ...d }; for (const k of ['mapas', 'jugado', 'pos', 'vidaActual', 'manaActual', 'zona']) delete o[k]; return JSON.stringify(o); };
+  // (24 dic 2026: `suenos` es un campo nuevo y opcional: al volver a la partida se ve un sueño y se anota cuál, juego/piedra.ts)
+  const sin = (d) => { const o = { ...d }; for (const k of ['mapas', 'jugado', 'pos', 'vidaActual', 'manaActual', 'zona', 'suenos']) delete o[k]; return JSON.stringify(o); };
+  const distintas = (d) => [...new Set([...Object.keys(d), ...Object.keys(vieja)])].filter((k) => JSON.stringify(d[k]) !== JSON.stringify(vieja[k]));
+  console.log('campos que cambian al cargar:', distintas(viva.d).join(' '), '| después de guardar:', distintas(nueva).join(' '));
   const R = {
     'misma zona': viva.zona === vieja.zona, 'héroe en celda libre': viva.libre,
     'niebla reiniciada': viva.visto < viva.de * 0.6,

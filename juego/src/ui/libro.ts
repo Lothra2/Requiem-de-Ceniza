@@ -88,7 +88,7 @@ export const libroAbierto = () => est.fase !== 'cerrado';
 // ------------------------------------------------------------------ armar las hojas
 const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'];
 function firmaDe(d: DatosHeroe, g: Geo, vs: VistaHilo[]) {
-  return [IDI, g.PW, g.PH, g.solo ? 1 : 0, g.fila, vs.map((h) => [h.h.id, h.cierre ? 1 : 0, h.late ? 1 : 0, h.piezas.map((p) => `${p.p.id}${p.estado[0]}${p.margen ? 'm' : ''}${(p.rojos ?? []).length}`).join(',')].join(':')).join('|')].join('/') + (d.acto ?? 0);
+  return [IDI, g.PW, g.PH, g.solo ? 1 : 0, g.fila, vs.map((h) => [h.h.id, h.corto[0], h.cierre ? h.cierre[0].length : 0, h.late ? 1 : 0, h.piezas.map((p) => `${p.p.id}${p.estado[0]}${p.margen ? 'm' : ''}${(p.rojos ?? []).length}`).join(',')].join(':')).join('|')].join('/') + (d.acto ?? 0);
 }
 function armar(d: DatosHeroe, g: Geo) {
   const vs = vistaLibro(d), firma = firmaDe(d, g, vs);
@@ -263,7 +263,7 @@ function armar(d: DatosHeroe, g: Geo) {
       let i0 = 0;
       for (const l of cl) { if (!cabe(LH)) nueva(); hoja.ops.push({ k: 'texto', x: X(), y, s: l, tinta: 'tinta', i0, key: 'c:' + vh.h.id }); i0 += l.length + 1; y += LH; if (!hoja.claves.includes('c:' + vh.h.id)) hoja.claves.push('c:' + vh.h.id); }
       const fi = L2(PORTADA.firma);
-      if (!cabe(26)) nueva();
+      if (!cabe(26)) { nueva(); hoja.claves.push('c:' + vh.h.id); } // (24 dic 2026: la firma que caía sola en la hoja siguiente no se pintaba la primera vez)
       hoja.ops.push({ k: 'texto', x: X() + tw - anchoMano(fi) - 24, y: y + 4, s: fi, tinta: 'rubrica', i0, key: 'c:' + vh.h.id });
       hoja.ops.push({ k: 'sello', x: X() + tw - 10, y: y + 9, key: 'c:' + vh.h.id }); y += 26;
     } else if (vh.late) {

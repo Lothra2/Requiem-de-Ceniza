@@ -10,6 +10,8 @@ import { nivelEnDificultad, type DatosHeroe } from './heroe';
 import { Sonido } from '../audio/sonido';
 import { R, dist } from '../nucleo/azar';
 import { oirLibro } from './libro_oido';
+import { entrarPiedra, trasPista, vesperioMadre, sinMision, sinPiedra, sobreHuella } from './piedra';
+import { ECO_PIEDRA } from '../mundo/piedra';
 
 // ------------------------------------------------------------------ lo que se guarda en el héroe (campos libres del guardado)
 export interface Historia {
@@ -31,6 +33,11 @@ export interface Historia {
   restos?: string[];
   /** Fantasmas escuchados enteros (ids de `FANTASMAS`), para el Códice y el epílogo. Campo nuevo y opcional. */
   fantasmas?: string[];
+  /** «La piedra boca abajo» (juego/piedra.ts): las huellas leídas. Campo nuevo y opcional. */
+  huellas?: string[];
+  /** Sus sueños al volver a la partida: cuál sigue (0 a 4, de a uno por carga), y si ya soñó con la tapa que se abre. No se borran al volver a empezar. */
+  suenos?: number;
+  suenoTapa?: boolean;
 }
 export const hist = (d: DatosHeroe) => d as DatosHeroe & Historia;
 export const estadoMision = (d: DatosHeroe, id: string) => d.misiones[id] ?? 0;
@@ -52,7 +59,7 @@ export function npcVivo(id: string, d: DatosHeroe): boolean {
 /** Quién da y recibe esta misión ahora: si quien la daba ya no está, la recibe quien da las principales del acto. */
 export const quienDa = (m: Mision, d: DatosHeroe) => { const q = daMision(m); return npcVivo(q, d) ? q : DA_MISIONES[m.acto]; };
 /** Al empezar otra dificultad la historia vuelve a empezar. */
-export function reiniciarHistoria(d: DatosHeroe) { const h = hist(d); h.elecciones = {}; h.decisiones = {}; h.heraldo = []; h.heraldoMuerto = false; h.finalElegido = undefined; h.misionProg = {}; (d as any).jefesVistos = []; }
+export function reiniciarHistoria(d: DatosHeroe) { const h = hist(d); h.elecciones = {}; h.decisiones = {}; h.heraldo = []; h.heraldoMuerto = false; h.finalElegido = undefined; h.misionProg = {}; h.huellas = []; (d as any).jefesVistos = []; }
 
 // ------------------------------------------------------------------ misiones por persona
 const requisitos = (d: DatosHeroe, m: Mision) => (m.requiere ?? []).every((r) => estadoMision(d, r) === 3);
@@ -62,16 +69,16 @@ export function ofertaDe(npc: string, d: DatosHeroe): Mision | null {
   const principales = delActo.filter((m) => !m.lateral);
   const hayPrincipal = principales.some((m) => estadoMision(d, m.id) === 1);
   for (const m of delActo) {
-    if (daMision(m) !== npc || !npcVivo(npc, d) || estadoMision(d, m.id) !== 0 || !requisitos(d, m)) continue;
+    if (daMision(m) !== npc || !npcVivo(npc, d) || estadoMision(d, m.id) !== 0 || !requisitos(d, m) || sinMision(m.id)) continue;
     if (!m.lateral) { if (hayPrincipal || principales.find((q) => estadoMision(d, q.id) === 0) !== m) continue; }
     return m;
   }
   return null;
 }
 /** Misión cumplida que esta persona tiene que recibir (de cualquier acto). */
-export const entregaDe = (npc: string, d: DatosHeroe) => MISIONES.find((m) => quienDa(m, d) === npc && estadoMision(d, m.id) === 2) ?? null;
+export const entregaDe = (npc: string, d: DatosHeroe) => MISIONES.find((m) => quienDa(m, d) === npc && estadoMision(d, m.id) === 2 && !sinMision(m.id)) ?? null;
 /** Misión en curso que dio esta persona. */
-export const activaDe = (npc: string, d: DatosHeroe) => MISIONES.find((m) => quienDa(m, d) === npc && estadoMision(d, m.id) === 1) ?? null;
+export const activaDe = (npc: string, d: DatosHeroe) => MISIONES.find((m) => quienDa(m, d) === npc && estadoMision(d, m.id) === 1 && !sinMision(m.id)) ?? null;
 /** Marca sobre la cabeza: '?' si hay algo que entregar, '!' si hay algo que ofrecer. */
 export function marcaNpc(npc: string, d: DatosHeroe): '!' | '?' | null { return entregaDe(npc, d) ? '?' : ofertaDe(npc, d) ? '!' : null; }
 /** Al aceptar una misión de llegar a un lugar ya visitado (con piedra encendida) se da por cumplida. */
@@ -94,6 +101,7 @@ function cumple(l: Linea, d: DatosHeroe): boolean {
   if (l.heraldo !== undefined && !(hist(d).heraldo ?? []).includes(l.heraldo)) return false;
   if (l.final && finalDe(d) !== l.final) return false;
   if (l.decision && decisionDe(d, l.decision[0]) !== l.decision[1]) return false;
+  if (l.si && !l.si(d)) return false;
   return true;
 }
 /** La línea que corresponde ahora (la última de la lista que se cumpla), o null para usar las de siempre. */
@@ -153,9 +161,11 @@ export const tituloRestos = (acto: number, i: number): [string, string] =>
   i === 3 && acto <= HERALDO.final ? ['Una carta sin mandar', 'An unsent letter'] : i === 3 && acto === 7 ? ['Uno de los siete', 'One of the seven'] : ['Lo que pasó aquí', 'What happened here'];
 
 /** Las líneas del epílogo que salen de lo que hiciste: hasta dos de los encargos y, si escuchaste a Vesperio en los cuatro
- *  sitios, la suya primero. */
+ *  sitios, la suya primero. Lo que decidiste con la piedra va al final y toma el lugar de una de las de encargos. */
 export function ecosFinal(d: DatosHeroe): [string, string][] {
-  const out = ECOS_FINAL.filter((e) => eleccionDe(d, e.mision) === e.opcion).map((e) => e.texto).slice(0, 2);
+  const piedra = sinPiedra() ? undefined : ECO_PIEDRA[decisionDe(d, 'piedra') as 'perdonar' | 'callar'];
+  const out = ECOS_FINAL.filter((e) => eleccionDe(d, e.mision) === e.opcion).map((e) => e.texto).slice(0, piedra ? 1 : 2);
+  if (piedra) out.push(piedra);
   const oidos = hist(d).fantasmas ?? [], todos = FANTASMAS.filter((f) => f.trasHeraldo).every((f) => oidos.includes(f.id));
   if (todos && !(globalThis as any).__fantasmasViejos) out.unshift(ECO_VESPERIO[finalDe(d) === 'absorber' ? 'absorber' : 'destruir']);
   return out;
@@ -166,18 +176,18 @@ export interface Eco { x: number; y: number; txt: [string, string]; t: number; d
 export interface Fantasma { id: string; sprite: string; texto: [string, string]; x: number; y: number; dir: Dir; estado: 'espera' | 'habla' | 'muere' | 'ido'; t: number; /** Las líneas que dice, en orden, y cuál va. */ lineas: [string, string][]; i: number; voz: string; luz?: string }
 export const ecos = (j: Juego): Eco[] => ((j as any).ecos ??= []);
 export const fantasmas = (j: Juego): Fantasma[] => (j.zona as any)?.fantasmas ?? [];
-function eco(j: Juego, x: number, y: number, txt: [string, string], dur: number, color: string) { ecos(j).push({ x, y, txt, t: 0, dur, color }); }
+export function eco(j: Juego, x: number, y: number, txt: [string, string], dur: number, color: string) { ecos(j).push({ x, y, txt, t: 0, dur, color }); }
 /**
  * La voz de la Marca (`VOZ_MARCA`): sube del brazo del héroe y lo sigue, color brasa, un poco después de la línea de
  * ambiente (el `t` negativo es la espera). También queda en el registro.
  */
-export function vozMarca(j: Juego, txt: [string, string]) {
+export function vozMarca(j: Juego, txt: [string, string], espera = 1.4) {
   const h = j.heroe;
-  ecos(j).push({ x: h.x, y: h.y, txt, t: -1.4, dur: Math.max(6, Math.min(10, txt[j.idi].length / 13)), color: '#ff7a50', sigue: true });
+  ecos(j).push({ x: h.x, y: h.y, txt, t: -espera, dur: Math.max(6, Math.min(10, txt[j.idi].length / 13)), color: '#ff7a50', sigue: true });
   msg(j, txt, '#ff6a48');
   // (solo para el HUD: la brasa del rosetón late mientras la Marca habla)
-  (j as any).vozMarcaHud = { t0: j.t + 1.4, dur: Math.max(6, Math.min(10, txt[j.idi].length / 13)) };
-  setTimeout(() => Sonido.susurro(), 1400);
+  (j as any).vozMarcaHud = { t0: j.t + espera, dur: Math.max(6, Math.min(10, txt[j.idi].length / 13)) };
+  setTimeout(() => Sonido.susurro(), espera * 1000);
 }
 
 // ------------------------------------------------------------------ al entrar a una zona
@@ -185,6 +195,7 @@ export function historiaEntrar(j: Juego) {
   const z = j.zona, h = j.heroe, d = h.d;
   (j as any).ecos = [];
   marcarRestos(z);
+  entrarPiedra(j); // (la piedra boca abajo, juego/piedra.ts: lo que se encuentra si se mira, las pistas de su misión y los que vinieron)
   misionesEntrar(j);
   // fantasmas: uno por zona, en un lugar alejado de la entrada (una vez por zona viva)
   if (!(z as any).fantasmas) {
@@ -201,6 +212,7 @@ export function historiaEntrar(j: Juego) {
         lineas: [f.texto, ...(viejo ? [] : f.mas ?? [])], i: 0, voz: f.voz ?? '#c8d8f0', luz: f.luz } as Fantasma;
     });
   }
+  vesperioMadre(j); // (Vesperio ante la tumba de Maren, solo con la misión de la piedra)
   // Hjaldur sin el calor que le robó Vigdis: llega con un cuarto menos de vida
   if (decisionDe(d, 'vigdis') === 'sacrificar') for (const m of j.monstruos) if (m.def.id === 'rey_escarcha' && !(m as any).sinCalor) { (m as any).sinCalor = true; m.vidaMax = Math.round(m.vidaMax * 0.75); m.vida = Math.min(m.vida, m.vidaMax); }
   // el heraldo
@@ -299,7 +311,7 @@ function cumplir(j: Juego, m: Mision) {
 function lugaresLejos(j: Juego, n: number, minDist = 8): [number, number][] {
   const z = j.zona, h = j.heroe;
   const cand: [number, number][] = [...z.spawns.filter((s) => s.tipo !== 'jefe').map((s) => [s.cx, s.cy] as [number, number]), ...z.marcas.map((m) => [m.cx, m.cy] as [number, number])]
-    .filter(([x, y]) => dist(x, y, h.x, h.y) > minDist);
+    .filter(([x, y]) => dist(x, y, h.x, h.y) > minDist && !sobreHuella(z, x, y));
   const out: [number, number][] = [];
   while (out.length < n && cand.length) {
     let mejor = 0, md = -1;
@@ -320,7 +332,7 @@ function misionesEntrar(j: Juego) {
   const puestas: Record<string, boolean> = ((z as any).misionPuesta ??= {});
   for (const m of MISIONES) {
     const o = m.objetivo;
-    if (o.zona !== z.id || estadoMision(d, m.id) !== 1) continue;
+    if (o.zona !== z.id || estadoMision(d, m.id) !== 1 || m.id === 'm5t_piedra') continue; // (las pistas de la piedra las pone juego/piedra.ts, en su sitio)
     const p = prog(d);
     if (o.tipo === 'pistas' && !puestas[m.id]) {
       puestas[m.id] = true;
@@ -446,7 +458,7 @@ export function usarObjetoMision(j: Juego, o: ObjZ): { titulo: [string, string];
   if (o.tag === 'pista' && ob.tipo === 'pistas') {
     const i = o.dato.i as number; p[m.id] = (p[m.id] ?? 0) | (1 << i);
     o.tag = undefined; Sonido.efecto('abrir'); Sonido.susurro();
-    const n = bits(p[m.id]);
+    const n = bits(p[m.id]); trasPista(j, o, m.id, i);
     if (n >= ob.pistas.length) cumplir(j, m);
     return { titulo: m.nombre, texto: ob.pistas[i].texto, n, total: ob.pistas.length };
   }

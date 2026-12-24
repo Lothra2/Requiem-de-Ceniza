@@ -355,7 +355,9 @@ function caminar(j: Juego, n: Npc, v: Vivo, dt: number) {
 
 /** Lo de antes (y lo de los que no tienen oficio): te siguen con la mirada cuando te acercas y vuelven a su rumbo. */
 export function quietoMirando(j: Juego, n: Npc, dt: number) {
-  const h = j.heroe, o = n as unknown as { dir0?: Dir; tCerca?: number };
+  const h = j.heroe, o = n as unknown as { dir0?: Dir; tCerca?: number; miraA?: [number, number] };
+  // (los de la última fogata miran el fuego, y a ti solo si te les acercas a hablar: juego/piedra_final.ts)
+  if (o.miraA) { const ati = n.hablando || h.hablar === n || Math.hypot(n.x - h.x, n.y - h.y) < 1.7; girarHacia(n, (ati ? h.x : o.miraA[0]) - n.x, (ati ? h.y : o.miraA[1]) - n.y, dt * 0.45); return; }
   o.dir0 ??= n.dir;
   if (Math.hypot(n.x - h.x, n.y - h.y) < 5) { o.tCerca = j.t; mirarA(n, h.x - n.x, h.y - n.y, dt, 0.45); }
   else if (j.t - (o.tCerca ?? -9) > 2.5 && (n.dir !== o.dir0 || enPaso(n as unknown as Andante))) { const [vx, vy] = DIR_VEC[o.dir0] ?? [0, 1]; if (conPasos(n)) encararA(n as unknown as Andante, o.dir0, dt); else girarHacia(n, vx, vy, dt * 0.3); }

@@ -60,6 +60,9 @@ import { pedirRostro } from './ui/cine_rostro';
 import { dibujarHudTactil, consejoTactil, disposicion } from './ui/hud_tactil';
 import { dibujarHudForja } from './ui/hud_forja';
 import { historiaEntrar, historiaPaso, leerLibro, hist, finalDe, reiniciarHistoria, estadoMision, usarObjetoMision, finalCompleto, decisionDe, decisionesDe, vozMarca, leerRestos, ecosFinal } from './juego/historia';
+import { leerHuella, pasoPiedra, sonar, suenoAlVolver, suenoTras } from './juego/piedra';
+import { caido, cuerposPiedra } from './juego/piedra_final';
+import { dibujarSueno, soltarSueno } from './ui/cine_suenos';
 import { dibujarHistoria } from './ui/historia_ui';
 import { dibujarLibro, libroAbierto, alternarLibro, pasoLibro, iconoLibro, reiniciarAvisoLibro, avisoHud } from './ui/libro';
 import { FANTASMAS, HERALDO, type FinalElegido } from './mundo/actos';
@@ -173,7 +176,7 @@ let calentarMundo = 0;
 type Estado = 'carga' | 'intro' | 'menu' | 'seleccion' | 'crear' | 'opciones' | 'juego' | 'zona' | 'final' | 'entreacto' | 'revelacion' | 'ciclo' | 'cine';
 let finalT = 0;
 // historia: la cinemática entre actos espera a que se cierre el diálogo; la revelación lleva al final si se elige al caer Aun-Saar
-let entreActo = 0, entreActoPendiente = 0, entreT = 0;
+let entreActo = 0, entreActoPendiente = 0, entreT = 0; let suenoPendiente: number | null = null;
 let revT = 0, revEleccion: FinalElegido | null = null, revLuegoFinal = false;
 let estado: Estado = 'carga';
 let tEstado = 0, tiempo = 0, cargaActo = 1;
@@ -289,6 +292,7 @@ function atlasZona(zid: string): Set<string> {
   if (def.jefe) mons.add(MONSTRUOS[def.jefe]?.sprite);
   if (Object.values(HERALDO.zonas).includes(zid)) mons.add(MONSTRUOS[HERALDO.id]?.sprite);
   for (const f of FANTASMAS) if (f.zona === zid) mons.add(f.sprite);
+  if (z) for (const f of (z as any).fantasmas ?? []) mons.add(f.sprite); // (los que no son de la tabla: Vesperio ante la tumba de Maren)
   for (const p of pool) { const inv = MONSTRUOS[p]?.invoca; if (inv) mons.add(MONSTRUOS[inv]?.sprite); }
   // (en el teléfono y el iPad los monstruos no se cargan de entrada: cada atlas baja la primera vez que se dibuja y se
   // suelta cuando lleva un rato sin verse, ver `cuidarMemoria`. Con todos de una, una zona pasaba los 600 MB y Safari
@@ -304,6 +308,7 @@ function atlasZona(zid: string): Set<string> {
   if (def.tipo === 'pueblo') for (const n of GENTE[def.acto] ?? []) { const sp = NPCS[n]?.sprite ?? n, quieto = (window as any).__puebloQuieto, anda = CAMINANTES[def.acto]?.includes(n);
     const usa = (k: string) => { const acc = (k.split('/')[1] ?? '').replace('p_caminar', 'caminar'); return acc === 'quieto' || !acc.startsWith('of_') && acc !== 'caminar' || !quieto && (anda ? acc === 'caminar' : acc === OFICIO_PNJ[sp]?.acc) || !E.tactil && !aldeaVieja() && /of_(fuego|charla|descansa)|caminar/.test(acc); };
     for (const a of atlasDe('m', clavesCon('m', `${sp}/`).filter(usa))) s.add(a); }
+  if (j) for (const c of cuerposPiedra(j, zid)) for (const a of atlasDe('m', clavesCon('m', `${c}/quieto`))) s.add(a); // (los que vinieron: en la última fogata, y arriba si van a levantarlo)
   if (def.tipo === 'pueblo' && !aldeaVieja()) for (const id of cuerposAldea(def.acto)) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter((k) => !E.tactil || !/^al\d\w+\/(caminar|correr)\//.test(k)))) s.add(a); // (aldeas vivas: los que viven en este pueblo, un atlas por cuerpo; en el teléfono los cuadros de andar bajan cuando alguien va a dar el primer paso)
   if (!memoriaJusta() && (window as any).__modoAnim !== 'b') for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a); // (con el B casi nunca se dibujan: 10 MB que se bajan si hacen falta)
   // kit de gore (sangre, pedazos, reventón) y los sustos: siempre, son livianos
@@ -420,7 +425,7 @@ async function empezarPartida(d: DatosHeroe) {
   // atajos: los que no tengan, se llenan con las habilidades aprendidas
   while (d.atajos.length < 10) d.atajos.push(null);
   for (const id of Object.keys(d.habs)) { const hb = habilidadDe(id); if (hb.tipo !== 'pasiva' && !d.atajos.includes(id)) { const i = d.atajos.findIndex((a) => !a); if (i >= 0) d.atajos[i] = id; } }
-  j = crearJuego(d, IDI);
+  j = crearJuego(d, IDI); suenoPendiente = null;
   reiniciarAvisoLibro();
   ui.cofre = cargarCofre();
   const zid = ZONAS[d.zona] ? d.zona : PUEBLO_DE[d.acto] ?? 'a1_refugio';
@@ -437,6 +442,13 @@ async function empezarPartida(d: DatosHeroe) {
   // héroe nuevo: la carta del acto 1 antes de empezar
   // (la llegada hecha película en el motor, ui/cine_intro.ts: termina en lo que ve el juego; `__introVieja` la carta de antes)
   if (d.acto === 1 && !Object.keys(d.misiones).length && !(d as any).vioCarta1) { (d as any).vioCarta1 = true; if (introPeli() && j) empezarLlegada(j); else empezarEntreacto(0); }
+  else empezarSueno(suenoAlVolver(d)); // («La piedra boca abajo»: al volver a la partida, un sueño por carga)
+}
+/** Un sueño (ui/cine_suenos.ts), en el estado de las películas: se salta igual y al terminar se despierta donde estaba. */
+function empezarSueno(n: number | null) {
+  if (n === null || !j) return; sonar(j.heroe.d, n); guardar();
+  cine = { clave: 'sueno', acto: n, t: 0, despues: () => { if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } };
+  estado = 'cine'; tEstado = 0; ui.izq = ui.der = null; E.clicIzq = false; Sonido.musica(null as any);
 }
 /** La película de la llegada al Refugio (héroe nuevo): anota dónde lo dejó el juego, con Thor y la gente, y la corre. */
 function empezarLlegada(jj: Juego) {
@@ -481,6 +493,8 @@ function enSitio(jj: Juego, lado: 'izq' | 'der', x: number, y: number, obj: Mons
 let toqueMano: { x: number; y: number; t: number; dif: boolean; lev: boolean; mov: boolean } | null = null;
 let arrastre: { x: number; y: number } | null = null;
 /** (pruebas, tanda 4) qué blancos hay en un punto del lienzo: tipo, etiqueta y profundidad */
+(window as any).__picks = () => picks; // (pruebas: los blancos del clic del cuadro)
+(window as any).__hablar = (id: string) => { if (j) hablarCon(j, id); }; // (pruebas: hablarle a alguien sin buscarlo en la pantalla)
 (window as any).__picksEn = (x: number, y: number) => picks.filter((p) => x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1).map((p) => [p.tipo, (p.ref as any)?.tag ?? (p.ref as any)?.def?.id ?? (p.ref as any)?.id ?? '', +p.prof.toFixed(2)]);
 function encimaDe(): Pick | null {
   let best: Pick | null = null;
@@ -603,6 +617,7 @@ function controlar(jj: Juego, dt: number) {
   }
   // (héroe vivo: primero cae, calla el mundo y habla la Marca; recién después se despierta con un clic. Esc despierta ya)
   if (h.muerto) { if (E.clicIzq && tEstado > esperaMuerte()) revivir(jj); return; }
+  if (caido(jj) !== null) { if (ui.izq !== 'menu' && (ui.izq || ui.der || ui.mapa)) cerrarPaneles(); return; } // («Levántate»: mientras lo levantan no obedece, y nada lo tapa)
   curarEnTiempo(jj, dt);
   // lo que abrió un NPC o un objeto se cierra solo si te alejas más de 4 casillas
   { const o = (ui as any).origen as [number, number] | null; if (o && (ui.izq || ui.der) && dist(h.x, h.y, o[0], o[1]) > 4.5) cerrarPaneles(); else if (o && !ui.izq && !ui.der) (ui as any).origen = null; }
@@ -870,6 +885,10 @@ function usarObjeto(jj: Juego, o: ObjZ) {
     ui.dialogoTexto = TT(r.texto); ui.izq = 'pagina' as any;
     Object.assign(ui as any, { paginaPanel: T('Restos', 'Remains'), paginaTitulo: TT(r.titulo), paginaSub: TT(jj.zona.nombre) });
     Sonido.susurro();
+  } else if (o.tag === 'huella') {
+    // («La piedra boca abajo», juego/piedra.ts: se lee en la misma página que los restos)
+    const r = leerHuella(jj, o);
+    if (r) { ui.dialogoTexto = TT(r.texto); ui.izq = 'pagina' as any; Object.assign(ui as any, { paginaPanel: T('Huella', 'Trace'), paginaTitulo: TT(r.titulo), paginaSub: TT(jj.zona.nombre) }); Sonido.susurro(); guardar(); }
   } else if (o.tag === 'libro') {
     Object.assign(ui as any, { paginaPanel: undefined, paginaSub: undefined });
     const p = leerLibro(h.d, jj.zona.acto);
@@ -936,6 +955,7 @@ function procesarEventos(jj: Juego) {
     else if (e.tipo === 'mision_hecha') {
       guardar(); const m = MISIONES.find((q) => q.id === e.dato);
       if (m?.cierraActo && m.acto < 7) entreActoPendiente = m.acto;
+      suenoPendiente = suenoTras(jj.heroe.d, e.dato) ?? suenoPendiente;
       // al entregar la Corona: la cinemática del final (si la Forja ya la entregó) y después el epílogo
       if (m?.final) setTimeout(() => {
         if (estado !== 'juego') return;
@@ -976,6 +996,8 @@ function heroeDeIntro(): DatosHeroe { let ultId = ''; try { ultId = localStorage
 (window as any).__peli = (acto = 1) => { const antes = estado; empezarCine(acto, () => { estado = antes; }); };
 (window as any).__cine = (clave: string, acto = 1, marcas: string[] = []) => { marcasCine(marcas); const antes = estado; cine = { clave, acto, t: 0, despues: () => { estado = antes; } }; precargarCine(clave, acto); estado = 'cine'; };
 (window as any).__cineT = (s: number) => { if (cine) cine.t = s; };
+(window as any).__sueno = () => (estado === 'cine' && cine?.clave === 'sueno' ? { n: cine.acto, t: cine.t } : null); // (pruebas: qué se está soñando)
+(window as any).__sonar = (n: number) => empezarSueno(n);
 (window as any).__carga = (k: number, m: string) => { estado = 'carga'; cargaK = k; cargaMsg = m; };
 (window as any).__viaje = (k: number, acto: number, m: string) => { if (estado !== 'zona' || cargaActo !== acto) empezarCarga(acto); estado = 'zona'; cargaK = k; cargaActo = acto; cargaMsg = m; };
 (window as any).__usar = (o: ObjZ) => { if (j) usarObjeto(j, o); };
@@ -1110,7 +1132,7 @@ function paso(dt: number) {
       if (!peli || peliculaLista()) { const paso = cine.clave === 'intro' && introNueva() ? dtReal : dt; /* (la intro va con su música: si un cuadro se traba, la imagen no se atrasa) */ cine.t = pausa !== null && cine.t <= pausa + 0.01 ? Math.min(pausa, cine.t + paso) : cine.t + paso; }
       // (la portada se arma mientras corre lo último de la intro: el corte a ella es seco)
       if (cine.clave === 'intro' && peli && introNueva() && cine.t > duracionPelicula(peli) - 9) vivaLista();
-      const fin = peli ? dibujarPelicula(peli, heroePeli ?? heroeMuestra(), cine.t) : dibujarCine(cine.clave, cine.acto, cine.t);
+      const fin = peli ? dibujarPelicula(peli, heroePeli ?? heroeMuestra(), cine.t) : cine.clave === 'sueno' ? dibujarSueno(cine.acto, cine.t) : dibujarCine(cine.clave, cine.acto, cine.t);
       const r = peli ? eleccionPeli() : null;
       if (r && pausa !== null) {
         limpiarEleccionPeli(); E.clicIzq = false;
@@ -1125,8 +1147,9 @@ function paso(dt: number) {
       }
       else if (fin || ((cine.t > 0.6 || (tEstado > 0.6 && !(window as any).__saltarViejo && !(window as any).__primeros10Viejo)) && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {
         if (peli && j && /^(peli_|fin)/.test(cine.clave) && !peli.tomas[peli.tomas.length - 1].alJuego && !(window as any).__vueltaVieja) { E.clicIzq = false; terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); cine.vuelve = performance.now(); volverDePelicula(j); break; }
+        if (cine.clave === 'sueno' && j && !(window as any).__vueltaVieja) { E.clicIzq = false; soltarSueno(fin ? 1.4 : 0.5); cine.vuelve = performance.now(); volverDePelicula(j); break; } // (de un sueño se vuelve igual)
         E.clicIzq = false; const c = cine; cine = null; estado = j ? 'juego' : 'menu'; tEstado = 0;
-        if (peli) { terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); } else soltarCine(); c.despues();
+        if (peli) { terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); } else if (c.clave === 'sueno') soltarSueno(fin ? 1.4 : 0.5); else soltarCine(); c.despues();
       }
       break;
     }
@@ -1263,7 +1286,7 @@ function paso(dt: number) {
       (window as any).__caeJefe = !!caida; // (render/escena.ts y luces.ts: ni botín, ni números, ni columnas de luz encima de su muerte)
       const dtMundo = presentaActo ? dt * ritmoMundoActo(aunArmando(presentaActo.m) !== null ? Math.min(presentaActo.t, 1.6) : presentaActo.t) : armaDios ? dt * (0.4 + 0.6 * Math.min(1, armaDios.fin / 0.5)) : presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
       try { entorno(jj, dt, pausa || presentaActo ? 0.45 : ui.izq || ui.der ? 0.8 : 1); } catch { /* el sonido nunca corta el juego */ }
-      if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
+      if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoPiedra(jj, dtMundo, (ui.izq as string) === 'pagina'); } catch (e) { reportarFallo(e, 'piedra'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
       // (30 nov 2026) los íconos 3D de lo que lleva y de lo nuevo de la tienda se pintan antes, de a uno y con calma; en el táctil el frasco del cinturón apunta solo
       try { tiro.tactil = E.tactil; if (jj.t - preIconosT > 2 || preIconosT > jj.t) { preIconosT = jj.t; precalentarHeroe(jj); } pasoPrecalentar(jj.zona.tipo === 'pueblo' || !!ui.izq || !!ui.der); } catch { /* nada */ }
       { const jf = caida?.m && (caida.m as any).__altoCam ? caida.m : jj.jefe; vistaJefe(!!jf && (!jf.muerto || !!caida) && !jj.heroe.muerto && Math.hypot(jf.x - jj.heroe.x, jf.y - jj.heroe.y) < 18 && jj.monstruos.includes(jf), // (24 dic 2026: mientras cae el jefe la vista sigue abierta: al volver de golpe el gigante moría con media cabeza afuera)
@@ -1289,7 +1312,9 @@ function paso(dt: number) {
       if (presenta) dibujarPresentacion(presenta.m, presenta.t);
       if (presentaActo) dibujarPresentaActo(presentaActo.m, presentaActo.acto, presentaActo.t, E.tactil);
       if (caida) dibujarCaida(caida.m, caida.t, DUR_CAIDA);
-      if (entreActoPendiente && ui.izq !== 'dialogo') { empezarEntreacto(entreActoPendiente); entreActoPendiente = 0; }
+      // (primero el sueño: si en la misma charla se cerró también el acto, el viaje espera a que despierte)
+      if (suenoPendiente !== null && ui.izq !== 'dialogo') { empezarSueno(suenoPendiente); suenoPendiente = null; }
+      else if (entreActoPendiente && ui.izq !== 'dialogo') { empezarEntreacto(entreActoPendiente); entreActoPendiente = 0; }
       if (!caida) etiquetasBotin(jj); // (24 dic 2026: mientras cae el jefe de acto nada le tapa la muerte; los nombres de lo que soltó salen al volver)
       // brillo general
       if (opciones.brillo < 0.95 || opciones.brillo > 1.05) { ctx.save(); ctx.globalCompositeOperation = opciones.brillo > 1 ? 'lighter' : 'source-over'; ctx.fillStyle = opciones.brillo > 1 ? `rgba(40,36,30,${(opciones.brillo - 1) * 0.6})` : `rgba(0,0,0,${(1 - opciones.brillo) * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
@@ -1387,7 +1412,7 @@ function textoDentro(s: string, x: number, y: number, o: { color?: string; alin?
 function etiquetaPick(jj: Juego, p: Pick) {
   if (p.tipo === 'npc') { const n = (p.ref as Npc); import('./datos/npcs').then(() => { }); textoDentro(TT(npcsNombre(n.npc)), (p.x0 + p.x1) / 2, p.y0 - 6, { alin: 'center', color: '#e0e0ff' }); }
   else if (p.tipo === 'salida') { const sa = p.ref as Salida, sel = !!sa.sello && !!j && estadoMision(j.heroe.d, sa.sello) === 0 && !(window as any).__puertaVieja; tooltip(sel ? [[TT(sa.nombre), '#ffd060'], [TT(['Sellada: habla con Maestre Odrán en el Refugio', 'Sealed: speak with Master Odran at the Refuge']), '#d09080']] : [[TT(sa.nombre), '#ffd060']], (p.x0 + p.x1) / 2, p.y0 + 20); }
-  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.tag === 'cadaver' ? (E.tactil && !viejo3('__pistasTecladoViejas') ? T('Tu cuerpo (tócalo: recupera lo tuyo)', 'Your corpse (tap: take back your gear)') : T('Tu cuerpo (clic: recuperar lo tuyo)', 'Your corpse (click: take back your gear)')) : o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : ''; if (n) textoDentro(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
+  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.tag === 'cadaver' ? (E.tactil && !viejo3('__pistasTecladoViejas') ? T('Tu cuerpo (tócalo: recupera lo tuyo)', 'Your corpse (tap: take back your gear)') : T('Tu cuerpo (clic: recuperar lo tuyo)', 'Your corpse (click: take back your gear)')) : o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : o.tag === 'huella' ? T('Mirar', 'Look') : ''; if (n) textoDentro(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
   else if (p.tipo === 'portal') textoDentro(T('Portal', 'Portal'), (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#80b0ff' });
   void jj;
 }

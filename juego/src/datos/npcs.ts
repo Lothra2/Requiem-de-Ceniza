@@ -195,6 +195,8 @@ export interface Linea {
   final?: FinalElegido;
   /** Una decisión de la cadena principal (clave y valor, ver mundo/decisiones). */
   decision?: [string, string];
+  /** Otra condición sobre el héroe (mundo/mision_piedra.ts). */
+  si?: (d: unknown) => boolean;
 }
 export const DIALOGOS: Record<string, { lineas?: Linea[]; relatos?: Linea[] }> = {
   odran: { lineas: [

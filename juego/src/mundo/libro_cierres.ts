@@ -78,6 +78,12 @@ export const HILO_TXT: Record<string, { nombre: T2; corto: T2; abre: T2 }> = {
     nombre: ['La brasa es una pregunta', 'The Ember Is a Question'],
     abre: ['Vesperio dijo una vez que la brasa no era un demonio sino una pregunta. Nadie supo cuál.', 'Vesperio once said the ember was not a demon but a question. No one knew which.'],
   },
+  // (con su nombre recién cuando Odrán lo cuenta; antes, `PIEDRA_SIN_NOMBRE`)
+  piedra: {
+    corto: ['La piedra', 'The Stone'],
+    nombre: ['La piedra boca abajo', 'The Stone Lying Face Down'],
+    abre: ['Este hilo tiene nombre desde hace un año. Me lo callé.', 'This thread has had a name for a year. I kept it to myself.'],
+  },
 };
 
 /** El cierre de Odrán: se escribe cuando el hilo junta sus piezas clave. */
@@ -130,6 +136,18 @@ export const CIERRES: Record<string, T2> = {
     'Ya sé cuál era. No es quién le va a dar de beber. Es quién va a tener sed cuando él se apague. Un dios que se muere de sed desde antes del mundo no busca agua. Busca un heredero. Primero miró a Vesperio, que le barrió la casa y le abrió las cinco puertas. Después te vio a ti, y el pálido dejó de existir, y desde la muerte vino a decirlo con celos de hermano mayor. Lys oyó la pregunta y calló. Auren la oyó y no la entendió. Yo la escribo con la respuesta al lado, que es lo único que sabe hacer un libro. Si alguna noche te sale una canción que no aprendiste, ya sabes de quién es la voz.',
     'Now I know which it was. Not who will give him to drink. Who will thirst when he goes out. A god dying of thirst since before the world is not looking for water. He is looking for an heir. First he looked at Vesperio, who swept his house and opened the five doors for him. Then he saw you, and the pale man ceased to exist, and from death he came to say so with an elder brother\'s jealousy. Lys heard the question and kept silent. Auren heard it and did not understand it. I write it down with the answer beside it, which is the only thing a book knows how to do. If some night a song you never learned comes out of you, you will know whose voice it is.',
   ],
+};
+
+/** «La piedra boca abajo» (mundo/piedra.ts) mientras Odrán no la cuenta: el hilo no lleva su nombre, y él se hace el que no sabe. */
+export const PIEDRA_SIN_NOMBRE: { nombre: T2; corto: T2; abre: T2 } = {
+  nombre: ['Un hilo al que Odrán no quiso ponerle nombre', 'A thread Odran would not name'],
+  corto: ['El que no nombró', 'Left Unnamed'],
+  abre: ['De esto no escribo. Lo que hay en estas hojas lo trajiste tú.', 'I do not write about this. What is on these pages, you brought.'],
+};
+/** Y su cierre, según lo que decidiste con sus hojas. */
+export const CIERRE_PIEDRA: Record<'perdonar' | 'callar', T2> = {
+  perdonar: ['Lo escribí mal un año entero. Hoy lo escribí bien. Despertó.', 'I wrote it wrong for a whole year. Today I wrote it right. Woke.'],
+  callar: ['Faltan hojas. Se las llevó quien tenía derecho.', 'Pages are missing. The one who had the right took them.'],
 };
 
 /** El hilo rojo: una nota corta de Odrán entre dos piezas de hilos distintos que se tocan (ids de libro_hilos.ts). */
@@ -185,6 +203,13 @@ export const PISTA_PIEZA: Record<string, T2> = {
   pre_barrio: ['Entre campanas enterradas espera el mismo muerto.', 'The same dead man waits among buried bells.'],
   pre_cielo: ['Donde la escalera se corta en el aire, alguien canta solo.', 'Where the stair breaks off in the air, someone sings alone.'],
   pre_jardin: ['Ante el cáliz del jardín, la pregunta tiene respuesta.', 'Before the garden\'s chalice, the question has its answer.'],
+  // (la piedra: lo tachó, y al tacharlo dice dónde)
+  pie_lapida: ['Este renglón lo taché yo. Hablaba del camposanto.', 'I struck out this line myself. It was about the churchyard.'],
+  pie_pala: ['De noche hay un farol entre las piedras. No pienso escribir de quién.', 'At night there is a lantern among the stones. I do not intend to write whose.'],
+  pie_maren: ['En el camposanto hay flores que no crecen en el páramo.', 'In the churchyard there are flowers that do not grow on the moor.'],
+  pie_nombre: ['En la arena guardan los nombres en un pozo. Ojalá no bajes a leerlos.', 'In the sand they keep the names in a well. I hope you never go down to read them.'],
+  pie_agua: ['En la selva hay agua quieta bajo tierra. No te asomes.', 'In the jungle there is still water underground. Do not lean over it.'],
+  pie_volteadas: ['En la nieve hay piedras vueltas. Allá te van a decir por qué.', 'In the snow there are turned stones. They will tell you why up there.'],
 };
 
 /** Cómo se llama la tierra de cada acto en la letra de Odrán (para las pistas, sin nombrar zonas que no se vieron). */
@@ -224,6 +249,8 @@ export const PISTA_TIPO: Record<string, T2> = {
   desvio: ['En {z} hay un rincón apartado del camino. Se llega a propósito.', 'In {z} there is a nook far from the road. You only reach it on purpose.'],
   caza: ['Alguien con nombre anda suelto en {z}.', 'Someone with a name roams loose in {z}.'],
   intro: ['Esto se sabe desde el principio.', 'This has been known from the start.'],
+  pregunta: ['Pregúntale por la piedra a {n}. A mí no.', 'Ask {n} about the stone. Not me.'],
+  sueno: ['Esto no se busca. Se sueña.', 'This is not looked for. It is dreamed.'],
 };
 /** Lo que se lee en las hojas en blanco al final de un hilo que sigue en actos que no llegaron. */
 export const AUN_NO: T2 = ['Lo demás todavía no pasó. Dejo las hojas en blanco.', 'The rest has not happened yet. I leave the pages blank.'];

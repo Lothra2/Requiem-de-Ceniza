@@ -18,7 +18,9 @@ import { dibujarFragua, dibujarRespiradero, esRespiradero, fraguaViva } from './
 import * as LL from './lluvia';
 import * as CV from './clima_vivo';
 import { esMisterio, itemsMisterio } from './misterio_vivo';
-import { nuevoCuadroReflejos, piesEnAgua, reflejoAgua } from './reflejo_agua';
+import { brasaEnAgua, nuevoCuadroReflejos, piesEnAgua, reflejoAgua } from './reflejo_agua';
+import { cajaHuella, noSeRefleja, seVio } from '../juego/piedra';
+import { cuadroHuella, esHuella, llamitas } from './huella_viva';
 import { ordenMuros, type ObjM } from '../mundo/orden_muros';
 import { esMuro } from './suelo_datos';
 import { sangreCuadro, sangreViva, esDelPiso, esSangreFija, gotaPiso, palDe } from './sangre_suelo';
@@ -71,6 +73,7 @@ import { hayBestias, cuerpoEnLuz } from './bestias_luz';
 import { itemsChoques, moverChoques } from './marcial';
 import { pintarCuerpoBuff, seguirCuerpoBuff } from './cuerpo_buff';
 import { MEDIO, enPlenoCambio, vistaForma, cuadrosForma, accForma, zancadaForma, ESC_FORMA, SPRITE_FORMA, type Forma } from './formas';
+import { caido } from '../juego/piedra_final';
 import { tajoHeroe, torbellinoAro, tajoAplica, varaDruidaB } from './tajos';
 import { itemsReglas } from './reglas_mundo';
 import { cuadroVida, llamaRonda, itemsVida, echado, sombraEchado, type VistaVida } from './vida_mundo';
@@ -631,7 +634,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5);
     // fuego de Doom vivo: el gemelo sin llama y el fuego encima
     const vivos = vivosDe(o), sprApag = !vivos && kitApagado(j, o) ? spriteSinLlama(o) : null, gem = vivos?.[0].s.sprite ? objetoMeta(vivos[0].s.sprite, o.v) : sprApag ? objetoMeta(sprApag, o.v) : null; // (sprApag: el brasero que apagó el jefe, su gemelo sin llama)
-    if ((vivos || sprApag) && gem?.f.length) q = gem.f[0]; if (vivos) q = brasaFria(q, vivos[0]);
+    if ((vivos || sprApag) && gem?.f.length) q = gem.f[0]; if (vivos) q = brasaFria(q, vivos[0]); if (esHuella(o)) q = cuadroHuella(o, q, z);
     // (un objeto grande que se pisa por dentro, como el círculo de piedras o una fosa, se ordena por su borde de atrás: por
     // su centro, el que entraba quedaba dibujado detrás de la losa entera)
     // (el río es agua: va como suelo y nunca tapa a nadie)
@@ -803,6 +806,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       if (o.dato?.abre !== undefined && j.t - o.dato.abre < 2.6 && /cofre/.test(o.id)) luzCofre(px, py, j.t - o.dato.abre, /ornado|noble|sarcofago|gg/.test(o.id) ? 1.25 : 1, /maldito/.test(o.id) ? '#b060ff' : '#ffc860');
       if (esAncla.has(o)) anclasCuadro.push({ q, br, px, py });
       // fuego vivo sobre fogatas, braseros, piras y antorchas
+      if (esHuella(o) && !vivos) llamitas(ctx, o, px, py, tiempo);
       if (resp) dibujarRespiradero(ctx, o, px, py, tiempo, alfa * (1 - cielo.frio)); else if (vivos && (gem?.f.length || !vivos[0].s.sprite)) dibujarVivos(ctx, vivos, px, py, alfa);
       else if (meta.luz && !tieneFuegoDoom(o) && ES_FUEGO.test(o.id) && !/^(arma_|mis_)/.test(o.id) && !/apagad/.test(o.v)) fuegoMundo(ctx, px, py - meta.luz[2] * 1.1, Math.max(0.3, Math.min(1.3, meta.luz[0] / 160)), tiempo, cam.x, cam.y, o.cx + o.cy);
     } });
@@ -810,6 +814,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (o.tag === 'pista' || o.tag === 'reliquia' || o.tag === 'altar' || o.tag === 'libro' || o.tag === 'cofre' || o.tag === 'santuario' || o.tag === 'pozo' || o.tag === 'baul' || o.tag === 'romper' || o.tag === 'volcar' || o.id === 'com_piedra_viaje') picks.push({ tipo: 'objeto', ref: o, x0: px - q.ax, y0: py - q.ay, x1: px - q.ax + q.w, y1: py - q.ay + q.h, prof });
     // los restos de una matanza se leen, pero solo desde el bulto del medio: la pieza entera es grande y se robaba los clics para caminar
     else if (o.tag === 'restos') { const w = Math.max(24, q.w * 0.5), hh = Math.max(20, q.h * 0.55), x0 = px - q.ax + (q.w - w) / 2, y0 = py - q.ay + q.h - hh - q.h * 0.1; picks.push({ tipo: 'objeto', ref: o, x0, y0, x1: x0 + w, y1: y0 + hh, prof }); }
+    else if (o.tag === 'huella') picks.push({ tipo: 'objeto', ref: o, ...cajaHuella(q, px, py, E.tactil), prof }); // («La piedra boca abajo»: se lee como los restos)
   }
   (window as any).__viento = { mecen: nMecen, doblan: nDoblan, cerca: nCerca };
   // salidas (las puertas/escaleras ya están como objetos; aquí solo la zona de clic)
@@ -1793,6 +1798,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   if (vv && vv.i >= 0) i = vv.i;
   // (héroe vivo: el gesto del reposo y la caída lenta, render/heroe_vivo.ts)
   if (e.tipo === 'heroe' && !formaVista) { const cv = cuadrosHeroeVivo(j, e, acc, fs); if (cv) { fs = cv.fs; i = cv.i; if (vu) accVu = cv.acc ?? acc; } }
+  else if (e.tipo === 'heroe' && formaVista) { const r = caido(j), fm = r === null ? [] : cuadrosForma(formaVista, 'morir', e.dir); if (fm.length) { fs = [fm[Math.round(r! * (fm.length - 1))]]; i = 0; } } // («Levántate» hecho bestia, juego/piedra_final.ts)
   // (dinámica del golpe, render/dinamica.ts: al pararse el paso termina hasta la pose más parecida al reposo, y al arrancar el ciclo
   // empieza en fase con el reposo que se veía; cuadros horneados de verdad, nada mezclado. `__sinPuentes` lo de antes)
   let puVisto = false, accVisto: string = acc;
@@ -1844,7 +1850,9 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     (e as any).visto = { acc: accVisto, i: Math.min(fs.length - 1, i), n: fs.length, pu: puVisto, re: q !== qSin, dp: !qa ? 0 : qa !== qv ? distanciaPose(qa, qv) : (e as any).visto?.dp ?? 0 }; (e as any).vistoQ = qv; }
   const esc = vf && vf.cuerpo ? ESC_FORMA[vf.cuerpo] * vf.k : vf && vf.u < 1 ? (e.escala ?? 1) * vf.k : e.escala;
 
-  if (!e.muerto && !((e as any).alto > 2) && !sobrePuente(j, e) && !sinReflejo(e, px, py, W, H)) reflejoAgua(ctx, q, px, py, esc, tiempo); // (parado junto al agua: su reflejo)
+  if (!e.muerto && !((e as any).alto > 2) && !sobrePuente(j, e) && !sinReflejo(e, px, py, W, H)) { // (parado junto al agua: su reflejo. El héroe no tiene hasta que perdona a Odrán: solo se ve su brasa, juego/piedra.ts)
+    if (e.tipo === 'heroe' && noSeRefleja(j.heroe.d)) brasaEnAgua(ctx, px, py, (esc ?? 1) * (vf && vf.cuerpo ? 0.6 : 1), tiempo); else if (reflejoAgua(ctx, q, px, py, esc, tiempo) && e.tipo === 'heroe' && !camCine.on) seVio(j);
+  }
   if (!e.muerto) { if (vv && echado(e)) sombraEchado(ctx, q, px, py, esc); else { const enCapa = unaCapa() && sobrePuente(j, e) <= 0 && !((e as any).alto > 2), [sx, sy] = aPant(e.x, e.y); sombras(ctx, e, q, px, py, esc, enCapa ? [px - sx, py - sy] : null); } }
   if (e.tipo === 'heroe' && !e.muerto && !camCine.on) aroHeroe(ctx, px, py, esc ?? 1); // (el héroe que se lee, render/heroe_legible.ts)
   // los aliados llevan un aro en los pies (Thor dorado, invocados verdes): de noche un lobo enemigo se confundía con Thor

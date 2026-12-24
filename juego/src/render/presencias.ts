@@ -464,7 +464,11 @@ export function itemsPresencias(ctx: CanvasRenderingContext2D, j: Juego, aP: AP,
   for (const tr of j.torretas as any[]) { const est = estiloTrampa(tr.hab ?? 'torreta', tr.elem ?? 'fisico'), plano = est === 'brasa' || est === 'brasa_oro' || est === 'runa_rayo';
     out.push({ prof: plano ? -1e6 + tr.x + tr.y + 0.63 : tr.x + tr.y, draw: () => dibTrampa(ctx, j, tr, est, aP, tiempo) }); }
   // la armadura de hueso: placas de hueso que giran alrededor del pecho, las de atrás detrás del cuerpo
-  if ((h as any).escudoHueso > 0 && !h.muerto && !vivo3b('armadura_hueso') && !((globalThis as any).__vivo7?.('armadura_hueso') && ((globalThis as any).__corazaPropia?.(h) ?? true))) for (let k = 0; k < 6; k++) { const an = tiempo * 2.6 + k * 1.047, atras = Math.sin(an) < 0;
+  // (24 dic) el escudo que da el ladrido de Thor no es de hueso: tres hilos de luz que dan vueltas a la cintura (las plaquitas blancas se leían como ladrillos sueltos en las ocho clases). `__ladridoPlacas` lo de antes
+  const eh = (h as any).escudoHueso as number; if (!(eh > 0)) ladrido.max = 0; else if (eh > ladrido.max) { ladrido.max = eh; ladrido.t0 = tiempo; } if (eh > 0 && eh < ladrido.ant - 0.5) ladrido.golpe = tiempo; ladrido.ant = eh > 0 ? eh : 0;
+  const placas = eh > 0 && !h.muerto && !vivo3b('armadura_hueso') && !((globalThis as any).__vivo7?.('armadura_hueso') && ((globalThis as any).__corazaPropia?.(h) ?? true)), deThor = placas && h.d.clase !== 'nigromante' && !(globalThis as any).__ladridoPlacas;
+  if (deThor) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 0.8, lado }, prof: h.x + h.y + lado * 0.04, draw: () => dibLadrido(ctx, aP, h.x, h.y, tiempo, lado, eh / Math.max(1, ladrido.max)) });
+  if (placas && !deThor) for (let k = 0; k < 6; k++) { const an = tiempo * 2.6 + k * 1.047, atras = Math.sin(an) < 0;
     out.push({ ax: h.x, ay: h.y, rodea: { r: 0.8, lado: atras ? -1 : 1 }, prof: h.x + h.y + (atras ? -0.03 : 0.05), draw: () => dibHueso(ctx, aP, h.x, h.y, an, k, tiempo) }); }
   // los cuervos y los halcones de los poderes: pájaros de pixel con su sombra en el piso, en el orden del mundo
   for (const c of j.cuervos as any[]) { out.push({ prof: -1e6 + c.x + c.y + 0.62, draw: () => dibSombraAve(ctx, j, aP, c, tiempo) }); out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + (!c.marca && bandada() ? ((v) => v[0] + v[1])(vueloAve(j, c, tiempo)) : 0.4), draw: () => dibAve(ctx, j, aP, c, tiempo) }); }
@@ -716,6 +720,14 @@ export function lucesPresencias(j: Juego, aP: AP): { x: number; y: number; h: nu
 export function tieneEstilo(id: string): boolean { return presenciasVivas() && (!!BUFF[id] || !!AURA[id]) && (formasVivas() || (id !== 'forma_lobo' && id !== 'forma_oso')); }
 
 /** Una placa de hueso de la armadura del nigromante: un hueso de pixel con su canto oscuro, que gira y sube y baja. */
+const ladrido = { max: 0, ant: 0, t0: 0, golpe: -9 };
+/** El escudo del ladrido: hilos de luz azul claro que giran inclinados a distinta altura, con su cola que se apaga; se encienden cuando paran un golpe y se afinan según lo que queda. */
+function dibLadrido(ctx: CanvasRenderingContext2D, aP: AP, hx: number, hy: number, t: number, lado: number, f: number) {
+  const [px, py] = aP(hx, hy), nace = Math.min(1, (t - ladrido.t0) / 0.35), g = Math.max(0, 1 - (t - ladrido.golpe) / 0.28), N = 12; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (let k = 0; k < 3; k++) { const an0 = t * (1.9 + 0.25 * k) * (k === 1 ? -1 : 1) + k * 2.1, R = (17 + k * 2.2) * (0.6 + 0.4 * nace) * (1 + 0.12 * g), alto = -26 - k * 11, inc = [0.16, -0.2, 0.1][k]; let ax = 0, ay = 0, va = false;
+    for (let i = 0; i <= N; i++) { const u = i / N, an = an0 - (k === 1 ? -1 : 1) * (1 - u) * 1.75, x = px + Math.cos(an) * R, y = py + alto + Math.sin(an) * R * 0.4 + Math.cos(an) * R * inc, ok = (Math.sin(an) >= 0 ? 1 : -1) === lado; if (ok && va) { const al = u * u * nace * (0.35 + 0.35 * f + 0.6 * g); ctx.globalAlpha = Math.min(1, al * 0.4); ctx.strokeStyle = '#5a8cff'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x, y); ctx.stroke(); ctx.globalAlpha = Math.min(1, al); ctx.strokeStyle = u > 0.8 ? '#f4f9ff' : '#bcd8ff'; ctx.lineWidth = 0.6 + 0.7 * u; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x, y); ctx.stroke(); } va = ok; ax = x; ay = y; } }
+  ctx.restore();
+}
 function dibHueso(ctx: CanvasRenderingContext2D, aP: AP, hx: number, hy: number, an: number, k: number, t: number) {
   const [px, py] = aP(hx, hy), r = 19 + (k % 2) * 3, x = Math.round(px + Math.cos(an) * r), y = Math.round(py - 28 - (k % 3) * 7 + Math.sin(an) * r * 0.42 + Math.sin(t * 3 + k) * 2);
   const lado = Math.cos(an), l = Math.max(2, Math.round(5 * Math.abs(Math.sin(an)) + 2)); // de canto se ve corto

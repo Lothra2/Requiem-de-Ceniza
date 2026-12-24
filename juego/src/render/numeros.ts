@@ -6,6 +6,7 @@
 import type { Numero } from '../juego/mundo';
 import { hudPintado } from '../ui/hud_piezas';
 import { lienzoForjado } from '../ui/letra_forjada';
+import { numerosVivos, numeroVivo, numeroRecibido, letreroVivo, cajaNumero, marcoDe } from './numeros_vivos';
 
 const CIFRA: Record<string, string[]> = {
   '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'], '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
@@ -40,6 +41,7 @@ const lado = (n: object) => { let v = azar.get(n); if (v === undefined) { v = Ma
 
 /** Dibuja los números del cuadro. `aPant` lleva del mundo a la pantalla; `fuente` es la letra de los títulos. */
 export function dibujarNumeros(ctx: CanvasRenderingContext2D, numeros: Numero[], aPant: (x: number, y: number) => [number, number], fuente: string, heroe?: { x: number; y: number; escala?: number; muerto?: boolean }) {
+  if (numerosVivos()) { dibujarVivos(ctx, numeros, aPant, heroe); return; }
   const su = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.textAlign = 'center';
   const puestos: [number, number, number, number][] = [];
   const viejo = (window as any).__numerosHeroeViejo;
@@ -90,6 +92,24 @@ export function dibujarNumeros(ctx: CanvasRenderingContext2D, numeros: Numero[],
   ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.imageSmoothingEnabled = su;
 }
 
+/** (24 dic) Los números vivos: dónde va cada uno sin pisarse. Cada uno elige su corrimiento al nacer y se lo queda (antes se acomodaban de nuevo en cada cuadro y saltaban de sitio). */
+const corre = new WeakMap<Numero, [number, number]>();
+function dibujarVivos(ctx: CanvasRenderingContext2D, numeros: Numero[], aPant: (x: number, y: number) => [number, number], heroe?: { x: number; y: number; escala?: number; muerto?: boolean }) {
+  fundirHeroe(numeros); const M = marcoDe(ctx); let caja: [number, number, number, number] | null = null; if (heroe && !heroe.muerto) { const [hx, hy] = aPant(heroe.x, heroe.y), e = heroe.escala ?? 1; caja = [hx - 15 * e, hy - 88 * e, 30 * e, 84 * e]; }
+  const puestas: [number, number, number, number][] = [], nuevos: Numero[] = [], pisa = (a: number[], b: number[]) => a[0] < b[0] + b[2] + 1 && a[0] + a[2] + 1 > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1]; let vivos = 0;
+  const sitio = (n: Numero): [number, number] => { const [px, py] = aPant(n.x, n.y); return [px, py - (n.z - 30 * n.t)]; };
+  for (const n of numeros) if (n.elem && !esDelHeroe(n)) { const c = corre.get(n); if (!c) { nuevos.push(n); continue; } const [px, py] = sitio(n), q = cajaNumero(M, n, px + c[0], py + c[1]); puestas.push(q); vivos++; }
+  for (const n of nuevos) { // (el que nace busca lugar: su sitio, a los lados, más arriba; con mucha gente encima el golpe menor se calla)
+    if (vivos > 14 && n.menor && !n.crit && !n.mata) { corre.set(n, [1e5, 0]); continue; } const [px, py] = sitio(n), q0 = cajaNumero(M, n, px, py), [w, h] = [q0[2], q0[3]], l = (n.dx ?? 1) >= 0 ? 1 : -1; let el: [number, number] = [0, 0], hay = false;
+    for (let v = 0; v < 4 && !hay; v++) for (const s of [0, l, -l]) { const c: [number, number] = [s * (w * 0.8 + 3), -v * h * 0.86], q = [q0[0] + c[0], q0[1] + c[1], w, h]; if (caja && pisa(q, caja) && !n.crit && !n.mata) continue; if (puestas.some((p) => pisa(q, p))) continue; el = c; hay = true; break; }
+    if (!hay) { if (n.menor) { corre.set(n, [1e5, 0]); continue; } el = [0, -4 * h * 0.8]; } corre.set(n, el); puestas.push([q0[0] + el[0], q0[1] + el[1], w, h]); vivos++; }
+  // (los comunes primero; encima los críticos y los que matan)
+  const orden = (n: Numero) => (n.crit ? 2 : 0) + (n.mata ? 1 : 0); const L = numeros.filter((n) => n.elem && !esDelHeroe(n) && (corre.get(n)?.[0] ?? 0) < 9e4).sort((a, b) => orden(a) - orden(b) || b.t - a.t);
+  for (const n of L) { const [px, py] = sitio(n); numeroVivo(M, n, px, py, corre.get(n)!); }
+  for (const n of numeros) { if (n.elem && !esDelHeroe(n)) continue; const [px, py] = aPant(n.x, n.y); if (esDelHeroe(n)) numeroRecibido(M, n, px, py, Math.max(30, (n as any).z0 ?? n.z - 30 * n.t)); else letreroVivo(M, n, px, py - (n.z - 30 * n.t)); }
+  ctx.globalAlpha = 1;
+}
+
 // ---- lo que recibe el héroe (11 dic 2026). Antes cada golpe recibido era un número rojo sobre su cabeza y, con cuatro o cinco
 //  pegándole, la pila de rojos (hasta cuatro renglones) le tapaba la cabeza y los golpes que él daba. Ahora los golpes que le
 //  llegan juntos (medio segundo) se suman en un solo número, que va chico a su izquierda, a la altura del pecho, y cae.
@@ -101,7 +121,7 @@ function fundirHeroe(numeros: Numero[]) {
   for (const n of numeros) {
     if (!esDelHeroe(n) || fundidos.has(n)) { numeros[i++] = n; continue; }
     const q = numeros.find((o) => o !== n && fundidos.has(o) && o.t < 0.5 && Math.abs(o.x - n.x) < 2.5 && Math.abs(o.y - n.y) < 2.5);
-    if (q) { q.txt = String(+q.txt + +n.txt); q.t = Math.min(q.t, 0.18); (q as any).pulso = 1; continue; } // (se suma y vuelve a latir)
+    if (q) { q.txt = String(+q.txt + +n.txt); q.f = (q.f ?? 0) + (n.f ?? 0); q.t = Math.min(q.t, 0.18); (q as any).pulso = 1; continue; } // (se suma y vuelve a latir)
     fundidos.add(n); (n as any).z0 = n.z - 30 * n.t; numeros[i++] = n;
   }
   numeros.length = i;

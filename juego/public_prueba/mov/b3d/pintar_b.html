@@ -159,13 +159,14 @@ function martilloB14(x, y, z, M) { const c = M.celda ?? 25, q = (v) => Math.floo
   return f < 0.22 ? -(M.hondo ?? 0.18) : f > 0.93 ? (M.luz ?? 0.34) : f > 0.7 ? 0.08 : 0; }
 function conColor(geo, c) { const g = geo.index ? geo.toNonIndexed() : geo; const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (!g.attributes.normal) g.computeVertexNormals(); return g; }
 /** Una pieza rígida en el espacio del maniquí de pie (metros, mira a +Z, la derecha es -X), pegada a un hueso. */
+let PELO_REG = null; // (el pelo y la barba, para que cuelguen: `tramar`)
 let PIEL_REG = null; // (vuelta 6 del berserker) las piezas de la piel de lobo, para recortarlas por arriba en cada cuadro
 function pieza(H, hueso, geo, mat, pos, rot = [0, 0, 0], esc = [1, 1, 1], tono = 0, fl = 0) {
   const g1 = conColor(geo, cod(mat, tono, fl));
   if (/^b_acero/.test(mat) && H.eq?.martillo && !window.__templarioB14) { const M = H.eq.martillo, P = g1.attributes.position, C = g1.attributes.color, wp = V(pos.x, pos.y, pos.z); for (let i = 0; i + 2 < P.count; i += 3) { const t = martilloB14((P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3 * esc[0] + wp.x, (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3 * esc[1] + wp.y, (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3 * esc[2] + wp.z, M); for (let k = 0; k < 3; k++) C.setY(i + k, Math.max(0, Math.min(1, C.getY(i + k) + t))); } } else
   if (/^b_acero/.test(mat) && !window.__templarioB12) { const P = g1.attributes.position, C = g1.attributes.color; for (let i = 0; i + 2 < P.count; i += 3) { const t = martilloB12((P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3 * 7, (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3 * 7, (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3 * 7); for (let k = 0; k < 3; k++) C.setY(i + k, Math.max(0, Math.min(1, C.getY(i + k) + t))); } }
   const m = new THREE.Mesh(g1, MAT_ID); if (PIEL_REG) PIEL_REG.push(m); m.position.copy(pos); m.rotation.set(...rot); m.scale.set(...esc); m.updateMatrixWorld(true);
-  H.raiz.add(m); m.updateMatrixWorld(true); H.hueso[hueso].attach(m); return m;
+  H.raiz.add(m); m.updateMatrixWorld(true); if (PELO_REG) { m.userData.M0 = m.matrixWorld.clone(); PELO_REG.push(m); } H.hueso[hueso].attach(m); return m;
 }
 /** Una pieza orientada: su eje Y local va por `eje` (y X por `lado` si se da). */
 function piezaEje(H, hueso, geo, mat, pos, eje, lado, tono = 0, fl = 0) {
@@ -173,7 +174,7 @@ function piezaEje(H, hueso, geo, mat, pos, eje, lado, tono = 0, fl = 0) {
   const y = eje.clone().normalize(); let x = lado ? lado.clone() : (Math.abs(y.y) < 0.9 ? V(0, 1, 0) : V(1, 0, 0)).cross(y);
   x.sub(y.clone().multiplyScalar(x.dot(y))).normalize(); const z = x.clone().cross(y).normalize();
   m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); m.position.copy(pos);
-  H.raiz.add(m); m.updateMatrixWorld(true); H.hueso[hueso].attach(m); return m;
+  H.raiz.add(m); m.updateMatrixWorld(true); if (PELO_REG) { m.userData.M0 = m.matrixWorld.clone(); PELO_REG.push(m); } H.hueso[hueso].attach(m); return m;
 }
 const esfera = (r, sx = 1, sy = 1, sz = 1, seg = 10) => { const g = new THREE.SphereGeometry(r, seg, Math.max(6, seg * 0.7 | 0)); g.scale(sx, sy, sz); return g; };
 const casquete = (r, abre = 0.55, seg = 12) => new THREE.SphereGeometry(r, seg, 8, 0, Math.PI * 2, 0, Math.PI * abre);
@@ -1114,6 +1115,7 @@ function vestir(H, P, r) {
     pieza(H, y > 1.25 ? 'spine_03' : 'spine_02', toro(1, 0.09, 14, Math.PI * 1.7), piel, V(0, y, -0.005), [Math.PI / 2 + 0.25, 0, Math.PI / 2 + Math.PI * 0.15], [rr * 1.15, rr * 0.85, rr], 0.05 - k * 0.02);
   }
   // --- pelo y barba (si no lo tapa la cabeza)
+  PELO_REG = [];
   const tapa = eq.cabeza && /capucha|yelmo|gran_yelmo|casco|mascara|calavera|turbante/.test(eq.cabeza.tipo);
   const pelo = cu.pelo || 'cu_pelo_negro', pein = ARC_B() && eq.peinado && (!cu.peinado || cu.peinado === eq.peinadoSi) ? eq.peinado : cu.peinado || (cu.oseo ? 'calvo' : 'corto'); // (arcanista B11) el peinado del diseño si el cuerpo trae el de la clase
   const cerrado = eq.cabeza && eq.cabeza.tipo === 'casco' && /gran_yelmo|mascara|bacinete|astado|cofia/.test(eq.cabeza.forma || '');
@@ -1176,6 +1178,7 @@ function vestir(H, P, r) {
       if (L > 0.1) { pieza(H, 'Head', cono(0.05, L, 6), pelo, V(0, 1.57 - L * 0.4, 0.1), [Math.PI + 0.3, 0, 0], [1, 1, 0.6], -0.04); if (bb === 'trenzada') for (let k = 0; k < 3; k++) pieza(H, 'Head', toro(0.022, 0.007, 8), 'cu_oro', V(0, 1.53 - k * 0.04, 0.12 - k * 0.012), [Math.PI / 2 - 0.3, 0, 0], [1, 1, 1], 0, 1); } }
   }
   if (eq.barbaGrande && BERS_B() && !(eq.cabeza && (/^(gran_yelmo|mascara|yelmo)$/.test(eq.cabeza.tipo) || /gran_yelmo|mascara|bacinete|astado/.test(eq.cabeza.forma || '')))) barbaB13(H, eq.barbaGrande, cu.pelo || 'cu_pelo_negro'); // (berserker B13)
+  H.pelos = PELO_REG; PELO_REG = null;
   // --- lo de la cabeza
   const ca = eq.cabeza;
   if (ca) {
@@ -1663,6 +1666,7 @@ function faldaJirones(H, P, o) {
 /** (druida, vuelta 5) el campo de las manchas de musgo sobre la tela: islas irregulares (0 a 1,5 aprox.). */
 const musgoMancha = (x, y, z) => Math.sin(x * 31 + y * 17 + 0.7) * Math.cos(z * 23 - y * 11) + 0.55 * Math.sin(x * 71 - z * 53 + y * 29 + 2.1);
 function mantoCorto(H, P, mc) {
+  const reg0 = PELO_REG; PELO_REG = []; // (24 dic) el manto y sus mechas, para que cuelguen con peso (`tramar`)
   const rr = rnd(mc.semilla ?? 23), NS = 44, NV = 11, abre0 = mc.abre?.[0] ?? 0.4, abre1 = mc.abre?.[1] ?? 0.6;
   // el perfil (radio, alto) desde el cuello hasta el borde: sobre los hombros del maniquí (el brazo sale de 0,19)
   const PR = [[0.09, 1.55], [0.13, 1.505], [0.2, 1.472], [0.255, 1.43], [0.277, 1.365], [0.288, 1.29], [0.295, 1.21], [0.3, 1.15]];
@@ -1681,7 +1685,7 @@ function mantoCorto(H, P, mc) {
   for (let v = 0; v < NV; v++) for (let u = 0; u < NS; u++) { const a = v * (NS + 1) + u, b = a + NS + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
   const g2 = g.toNonIndexed(); g2.computeVertexNormals();
-  const m = new THREE.Mesh(g2, MAT_ID); H.raiz.add(m); m.updateMatrixWorld(true); H.hueso.spine_03.attach(m);
+  const m = new THREE.Mesh(g2, MAT_ID); H.raiz.add(m); m.updateMatrixWorld(true); m.userData.M0 = m.matrixWorld.clone(); m.userData.lienzo = true; PELO_REG.push(m); H.hueso.spine_03.attach(m);
   // las hebras sueltas del borde deshilachado: finas, colgando de las puntas de los dientes
   const NH = mc.hebras ?? 26; for (let k = 0; k < NH; k++) { const q = (k + rr() * 0.7) / NH, a = abre1 + (TAU - 2 * abre1) * q, u = Math.round(q * NS), [rad, y] = perfil(mc.corto ?? 1), esp = Math.pow(Math.max(0, -Math.cos(a)), 3);
     const r2 = rad * (1 + 0.12 * Math.abs(Math.sin(a))), yb = y - (0.06 * (mc.punta ?? 1) * esp + 0.015) * L - (L - 1) * 0.12 - dien[u], Lh = 0.025 + rr() * (NH > 26 ? 0.07 : 0.045);
@@ -1730,6 +1734,7 @@ function mantoCorto(H, P, mc) {
     pieza(H, 'spine_03', esfera(0.13, 1.05, 0.72, 0.42, 14), mc.mat, V(0, 1.39, -0.215), [0.3, 0, 0], [1, 1, 1], 0.16);
     pieza(H, 'spine_03', esfera(0.085, 0.95, 0.5, 0.25, 12), mc.mat, V(0, 1.43, -0.24), [0.25, 0, 0], [1, 1, 1], -0.2);
     for (const s of [1, -1]) pieza(H, 'spine_03', caja(0.012, 0.14, 0.03), mc.mat, V(s * 0.12, 1.39, -0.23), [0.3, 0, s * 0.18], [1, 1, 1], 0.14); }
+  (H.mantos ||= []).push(...PELO_REG); PELO_REG = reg0;
 }
 /** La manga ancha que cae: del codo a la muñeca, se abre y lo de abajo cuelga más largo, con el borde en jirones (pegada al antebrazo). */
 function mangaAncha(H, P, s, mt) {
@@ -2221,7 +2226,7 @@ function telaPiel(H, m0, pos, idx, si, sw, col, porCara = false) {
   const g2 = g.toNonIndexed(); g2.computeVertexNormals();
   // (B5) cada cara con un solo material: el índice del material no se interpola entre vértices de materiales distintos
   if (porCara) { const c = g2.attributes.color; for (let f = 0; f < c.count; f += 3) { const m = c.getX(f), b = c.getZ(f); for (let k = 1; k < 3; k++) { c.setX(f + k, m); c.setZ(f + k, b); } } }
-  const fa = new THREE.SkinnedMesh(g2, MAT_ID); fa.frustumCulled = false; m0.parent.add(fa); fa.bind(m0.skeleton, m0.bindMatrix); (H.telas ||= []).push(fa); return fa;
+  const fa = new THREE.SkinnedMesh(g2, MAT_ID); fa.frustumCulled = false; m0.parent.add(fa); fa.bind(m0.skeleton, m0.bindMatrix); fa.userData.M0 = m0.matrixWorld.clone(); (H.telas ||= []).push(fa); return fa;
 }
 function tabardo(H, P, tb) {
   const m0 = H.raiz.getObjectByProperty('isSkinnedMesh', true); const sk = m0.skeleton; const bi = (n) => sk.bones.findIndex((b) => b.name === n); const inv = m0.matrixWorld.clone().invert();
@@ -3920,6 +3925,13 @@ function aplicarPorte(pt, acc) {
       const q = new THREE.Quaternion().setFromUnitVectors(cur, obj); const qk = new THREE.Quaternion().slerp(q, d[3] ?? 1); const ax = V(qk.x, qk.y, qk.z); const sn = ax.length();
       if (sn > 1e-6) girarMundo(b, ax.divideScalar(sn), 2 * Math.atan2(sn, qk.w)); }
     if (g.inclina) girarMundo(H.hueso.pelvis, V(0, 0, 1), g.inclina * R);
+    // (24 dic, el andar de cada clase) la cadera que se mece sola: el torso y los muslos quedan como venían (los pies no se corren); `vaiven`: el tronco de un lado al otro
+    // sobre la cadera; `balR` y `balL`: cuánto más va el brazo adelante; `talon`: en puntas de pie (grados), con la punta en el piso
+    if (g.cadY || g.cadZ) { const L = ['spine_01', 'thigh_l', 'thigh_r'].map((n) => H.hueso[n]), Q = L.map((b) => b.getWorldQuaternion(new THREE.Quaternion())); if (g.cadY) girarMundo(H.hueso.pelvis, V(0, 1, 0), g.cadY * R); if (g.cadZ) girarMundo(H.hueso.pelvis, V(0, 0, 1), g.cadZ * R); H.raiz.updateMatrixWorld(true); L.forEach((b, i) => b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(Q[i]))); H.raiz.updateMatrixWorld(true); }
+    if (g.vaiven) { girarMundo(H.hueso.spine_01, V(0, 0, 1), g.vaiven * 0.5 * R); girarMundo(H.hueso.spine_03, V(0, 0, 1), g.vaiven * 0.5 * R); girarMundo(H.hueso.Head, V(0, 0, 1), -g.vaiven * 0.7 * R); }
+    if (g.balR) girarMundo(H.hueso.upperarm_r, V(1, 0, 0), -g.balR * R);
+    if (g.balL) girarMundo(H.hueso.upperarm_l, V(1, 0, 0), -g.balL * R);
+    if (g.talon) { H.raiz.updateMatrixWorld(true); const yb = () => Math.min(H.hueso.ball_l.getWorldPosition(V()).y, H.hueso.ball_r.getWorldPosition(V()).y), y0 = yb(); for (const s of ['l', 'r']) { girarMundo(H.hueso['foot_' + s], V(1, 0, 0), g.talon * R); girarMundo(H.hueso['ball_' + s], V(1, 0, 0), -g.talon * R); } H.raiz.updateMatrixWorld(true); H.bajada += yb() - y0; }
     if (g.hombros) for (const s of [1, -1]) girarMundo(H.hueso[s > 0 ? 'clavicle_l' : 'clavicle_r'], V(0, 0, 1), s * g.hombros * R);
     if (g.codos) for (const s of [1, -1]) girarMundo(H.hueso[s > 0 ? 'upperarm_l' : 'upperarm_r'], V(0, 0, 1), s * g.codos * R);
     if (g.abre) for (const s of [1, -1]) girarMundo(H.hueso[s > 0 ? 'thigh_l' : 'thigh_r'], V(0, 0, 1), s * g.abre * R);
@@ -3933,6 +3945,65 @@ window.__llenarMateriales = (n) => { for (let i = 0; i < n; i++) idxMat('prueba_
 window.__preparar = (mats) => { MATS = mats; RAMPAS = []; return true; };
 window.__fasePie = (cn) => { H.raiz.rotation.y = 0; H.raiz.scale.setScalar(1); H.raiz.position.set(0, 0, 0); const D = CLIPS[cn].duration; return Array.from({ length: 8 }, (_, i) => { pose(cn, D * i / 8); H.raiz.updateMatrixWorld(true); return +(H.hueso.foot_r.getWorldPosition(V()).z - H.hueso.foot_l.getWorldPosition(V()).z).toFixed(2); }); }; // (hornear2) la fase del paso de un clip: el pie derecho menos el izquierdo, adelante
 window.__huesos = () => Object.fromEntries(Object.entries(H.hueso).map(([k, b]) => { const v = V(); b.getWorldPosition(v); return [k, v.toArray().map((x) => +x.toFixed(3))]; })); // (para medir: dónde queda cada hueso del maniquí de pie)
+// ------------------------------------------------------------------ el paso firme (24 dic 2026)
+/** Rick: "no quiero que los personajes patinen, que si corren sea proporcional a sus zancadas". Medido, corriendo el cuerpo avanzaba 130 a 175 unidades por ciclo y el pie barría 38 a 52: el trote
+ *  del maniquí es de casi el doble de velocidad y se veía en cámara lenta, volando. Acá el clip pone el carácter (cómo levanta el talón, cuánto abre los pies, para dónde va la rodilla) y esto pone las
+ *  cuentas: `z` es lo que avanza el cuerpo por ciclo (unidades del juego) y `beta` la parte del ciclo que cada pie está en el piso. Mientras apoya, la punta barre hacia atrás exactamente lo que avanza
+ *  el cuerpo; en el aire va de un apoyo al otro saliendo y llegando a esa misma velocidad. La mitad del apoyo cae donde caía en el clip, así la cadera sigue rebotando a tiempo.
+ *  Deja en cada cuadro `est[i].pisa`, que `pisar` resuelve con las dos piernas. `o`: { z, beta, alza (cuánto levanta el pie respecto del clip), ancho }. `__pisaVieja` lo de antes. */
+window.__pasoFirme = (rc, o) => { if (!H || !H.hueso.thigh_l || !H.hueso.ball_l) return null; if (H.escVuelo !== true) { escalar(); H.escVuelo = true; }
+  const N = rc.cuadros.length, M = Math.max(48, N * 2), esc = ESC * (rc.escala || 1), z = o.z / esc, be = o.beta, S = ['l', 'r'], C = S.map(() => []), fr = (x) => ((x % 1) + 1) % 1, PL = plantaDe(), y0 = PL.bola - piernasAlza() - (rc.elevar || 0) * (H.cu.alto ?? 1) / esc, cad = []; let cadZ = 0; const med = (a, b, t) => a.map((q, w) => q + (b[w] - q) * t);
+  rc.est ||= rc.cuadros.map((_, i) => ({ u: i / N })); for (const e of rc.est) delete e.pisa;
+  for (let i = 0; i < M; i++) { posarEn(rc, i / M * N, 0); H.raiz.updateMatrixWorld(true); const b = H.bajada || 0; { const q = H.hueso.pelvis.getWorldPosition(V()); cad.push(q.y - b); cadZ += (H.hueso.thigh_l.getWorldPosition(V()).z + H.hueso.thigh_r.getWorldPosition(V()).z) / 2 / M; } S.forEach((s, k) => { const w = (n) => H.hueso[n + '_' + s].getWorldPosition(V()), h = w('thigh'), r = w('calf'), a = w('foot'), p = w('ball'), ta = H.hueso['foot_' + s].localToWorld(PL.talon[s].clone()), n = a.clone().sub(h).normalize(), po = r.clone().sub(h); po.addScaledVector(n, -po.dot(n)); if (po.length() > 0.02) po.normalize(); else po.set(0, 0, 0); po.z += 0.25; po.normalize();
+    C[k].push({ p: [p.x, p.y - b, p.z], a: [a.x - p.x, a.y - p.y, a.z - p.z], h: Math.min(p.y, ta.y) - b, t: [ta.y - p.y, ta.z - p.z], q: H.hueso['foot_' + s].getWorldQuaternion(new THREE.Quaternion()), k: po }); }); }
+  const R = S.map((s, k) => { const L = C[k], h0 = Math.min(...L.map((c) => c.h)), hM = Math.max(...L.map((c) => c.h)); let sx = 0, sy = 0, n = 0, za = 0, zb = 0; // (apoya: la punta o el talón cerca de lo más bajo que llega, y yendo hacia atrás)
+    L.forEach((c, i) => { const g = i / M * 2 * Math.PI; za += c.p[2] * Math.cos(g); zb += c.p[2] * Math.sin(g); }); const mz = fr(Math.atan2(zb, za) / (2 * Math.PI) + 0.25); // (de lo que va y viene el pie: a un cuarto de ciclo de lo más adelante pasa bajo el cuerpo, yendo hacia atrás)
+    L.forEach((c, i) => { const v = L[(i + 1) % M].p[2] - L[(i + M - 1) % M].p[2]; if (c.h - h0 < Math.max(0.025, 0.14 * (hM - h0)) && v < 0 && Math.abs(fr(i / M - mz + 0.5) - 0.5) < 0.36) { sx += Math.cos(i / M * 2 * Math.PI); sy += Math.sin(i / M * 2 * Math.PI); n++; } }); let mid = n ? fr(Math.atan2(sy, sx) / (2 * Math.PI)) : mz; if (n < M * 0.12 || Math.abs(fr(mid - mz + 0.5) - 0.5) > 0.11) { mid = mz; n = M * be * 0.8; } const bc = Math.max(0.16, Math.min(0.72, n / M));
+    for (let i = 1; i < M; i++) if (L[i].q.dot(L[i - 1].q) < 0) L[i].q.set(-L[i].q.x, -L[i].q.y, -L[i].q.z, -L[i].q.w);
+    const en = (f) => { const x = fr(f) * M, i = Math.floor(x) % M, j = (i + 1) % M, t = x - Math.floor(x), A = L[i], B = L[j]; return { p: med(A.p, B.p, t), a: med(A.a, B.a, t), h: A.h + (B.h - A.h) * t, t: med(A.t, B.t, t), q: A.q.clone().slerp(B.q, t), k: A.k.clone().lerp(B.k, t).normalize() }; };
+    return { mid, bc, h0, en, cz: cadZ + (o.corre ?? 0) / esc, cx: en(mid).p[0] * (o.ancho ?? 1), lo: en(mid + bc / 2).p[0], td: en(mid - bc / 2).p[0] }; });
+  // (los dos pies a medio ciclo uno del otro: el clip a veces los trae corridos y una zancada salía más larga que la otra)
+  { const d = fr(R[1].mid - R[0].mid) - 0.5; R[0].m = fr(R[0].mid + d / 2); R[1].m = fr(R[1].mid - d / 2); }
+  // (pisa con el talón si la punta viene alzada y rueda hacia la punta: el que está en el piso es el que barre parejo) lo que sube la punta y lo que se corre
+  const talon = (c) => (c.t[0] < 0 ? [-c.t[0], PL.largo - c.t[1]] : [0, 0]);
+  const cuad = rc.est.map((e, i) => { const P = { c: [R[0].cz, R[1].cz], z: o.z, sube: 0, baja: 0 }; S.forEach((s, k) => { const r = R[k]; let d = fr(i / N - r.m + 0.5) - 0.5, x, y, zz, c; const A = z * be;
+      if (Math.abs(d) <= be / 2) { c = r.en(r.mid + d * r.bc / be); const [ty, tz] = talon(c); x = r.cx; zz = r.cz - z * d + tz; y = y0 + ty; }
+      else { const t = fr(d - be / 2) / (1 - be), m = -z * (1 - be), t2 = t * t, t3 = t2 * t, al = o.alza ?? 1, f0 = r.mid + r.bc / 2, f1 = r.mid - r.bc / 2 + 1, su = (q) => Math.max(0, q.h - r.h0) * al + talon(q)[0], c0 = r.en(f0), c1 = r.en(f1); c = r.en(f0 + t * (f1 - f0));
+        zz = r.cz + (2 * t3 - 3 * t2 + 1) * (-A / 2) + (t3 - 2 * t2 + t) * m + (-2 * t3 + 3 * t2) * (A / 2) + (t3 - t2) * m + talon(c0)[1] * (1 - t) ** 2 + talon(c1)[1] * t2; x = r.cx + (c.p[0] - (r.lo + (r.td - r.lo) * t)) * (o.ancho ?? 1);
+        y = y0 + Math.max(talon(c)[0], su(c) + (talon(c0)[0] - su(c0)) * (1 - t) ** 2 + (talon(c1)[0] - su(c1)) * t2); }
+      P[s] = [x, y, zz, x + c.a[0], y + c.a[1], zz + c.a[2], c.q.x, c.q.y, c.q.z, c.q.w, c.k.x, c.k.y, c.k.z]; }); return P; });
+  for (const s of S) for (let i = 1; i < N; i++) { const a = cuad[i - 1][s], b = cuad[i][s]; if (a[6] * b[6] + a[7] * b[7] + a[8] * b[8] + a[9] * b[9] < 0) for (let q = 6; q < 10; q++) b[q] = -b[q]; }
+  // el empuje: al final del apoyo el talón se levanta y el pie rueda sobre la punta (`empuje`, grados al despegar); en el aire se deshace
+  const G = Math.PI / 180, em = (o.empuje ?? 45) * G, sv = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); }, rueda = (a, g) => { const c = Math.cos(g), n = Math.sin(g); return [a[0], a[1] * c - a[2] * n, a[1] * n + a[2] * c]; };
+  const giroDe = (a, u) => Math.max(0, em * sv((u - 0.45) / 0.55) - Math.max(0, Math.atan2(a[1], -a[2]) - PL.fi));
+  S.forEach((s, k) => { const r = R[k], fin = giroDe(r.en(r.mid + r.bc / 2).a, 1); cuad.forEach((P, i) => { const d = fr(i / N - r.m + 0.5) - 0.5, a = P[s], v0 = [a[3] - a[0], a[4] - a[1], a[5] - a[2]], g = Math.abs(d) <= be / 2 ? giroDe(v0, d / be + 0.5) : fin * (1 - sv(fr(d - be / 2) / (1 - be) / 0.45)), v = rueda(v0, g), q = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), g).multiply(new THREE.Quaternion(a[6], a[7], a[8], a[9])); a[3] = a[0] + v[0]; a[4] = a[1] + v[1]; a[5] = a[2] + v[2]; a[6] = q.x; a[7] = q.y; a[8] = q.z; a[9] = q.w; a.push(g); }); });
+  // la cadera: el trote del clip rebotaba 9 unidades (28 cm); rebota lo que pide el paso (`bote`, unidades de punta a punta), tan alta como dejan las piernas que pisan (la del empuje queda casi estirada), menos lo que la clase va agachada (`agacho`)
+  const cm = cad.reduce((a, b) => a + b, 0) / M, cr = Math.max(...cad) - Math.min(...cad), kb = o.bote == null ? 1 : Math.min(1.6, (o.bote / esc) / Math.max(1e-4, cr)); let tope = (PL.cadera + piernasAlza()) * 0.99 - piernasAlza() - cm; cuad.forEach((P, i) => { const x = i / N * M, a = Math.floor(x) % M, y = cad[a] + (cad[(a + 1) % M] - cad[a]) * (x - Math.floor(x)); P.sube = (y - cm) * (kb - 1);
+    posarEn(rc, i, 0); H.raiz.updateMatrixWorld(true); S.forEach((s, k) => { if (Math.abs(fr(i / N - R[k].m + 0.5) - 0.5) > be / 2) return; const h = H.hueso['thigh_' + s].getWorldPosition(V()), r = H.hueso['calf_' + s].getWorldPosition(V()), w = H.hueso['foot_' + s].getWorldPosition(V()), L = (h.distanceTo(r) + r.distanceTo(w)) * 0.985, T = tobilloDe(P, s, 1), q = T.y + Math.sqrt(Math.max(0.0004, L * L - (T.x - h.x) ** 2 - (T.z - h.z) ** 2)) - h.y; tope = Math.min(tope, q - P.sube); }); });
+  const ct = tope - (o.agacho ?? 0.4) / esc; for (const P of cuad) P.sube += ct;
+  for (const s of S) for (let i = 1; i < N; i++) { const a = cuad[i - 1][s], b = cuad[i][s]; if (a[6] * b[6] + a[7] * b[7] + a[8] * b[8] + a[9] * b[9] < 0) for (let q = 6; q < 10; q++) b[q] = -b[q]; }
+  // cuánto tiene que bajar además para que las piernas lleguen, alisado (si no, la cabeza daría tironcitos)
+  const falta = cuad.map((P, i) => { posarEn(rc, i, 0); subirCadera(P.sube); return faltaPierna(P, 1); }), g = 3, an = Math.max(1, Math.round(N / 16)); const mx = falta.map((_, i) => { let m = 0; for (let q = -an; q <= an; q++) m = Math.max(m, falta[(i + q + N) % N]); return m; }); cuad.forEach((P, i) => { let s = 0, w = 0; for (let q = -an * g; q <= an * g; q++) { const e = Math.exp(-((q / (an * 1.4)) ** 2)); s += mx[(i + q + N * 4) % N] * e; w += e; } P.baja = s / w; rc.est[i] = { ...rc.est[i], pisa: P }; });
+  return { esc, y0: +(y0 * esc).toFixed(2), mid: R.map((r) => +r.mid.toFixed(3)), apoyaClip: R.map((r) => +r.bc.toFixed(2)), cz: R.map((r) => +(r.cz * esc).toFixed(1)), bote: +(cr * esc).toFixed(1), altura: +((cm + ct + piernasAlza()) / (PL.cadera + piernasAlza())).toFixed(3), baja: +(Math.max(...cuad.map((P) => P.baja)) * esc).toFixed(2) }; };
+/** La planta del pie en el reposo (metros del maniquí): a qué altura queda la punta (el piso), a qué distancia el talón, y el talón en el marco del hueso del pie. */
+function plantaDe() { if (H.planta) return H.planta; const g = [H.raiz.rotation.y, H.raiz.scale.x, H.raiz.position.clone()]; H.raiz.rotation.y = 0; H.raiz.scale.setScalar(1); H.raiz.position.set(0, 0, 0); pose('Idle_Loop', 0); for (const s of ['l', 'r']) for (const n of ['calf_', 'foot_']) { const b = H.hueso[n + s]; if (b.userData.p0) b.position.copy(b.userData.p0); } H.raiz.updateMatrixWorld(true);
+  const P = { talon: {} }; for (const s of ['l', 'r']) { const f = H.hueso['foot_' + s], a = f.getWorldPosition(V()), p = H.hueso['ball_' + s].getWorldPosition(V()), d = V(p.x - a.x, 0, p.z - a.z), L = d.length(); d.normalize(); const t = V(a.x, p.y, a.z).addScaledVector(d, -0.045); P.talon[s] = f.worldToLocal(t.clone()); P.bola = p.y; P.largo = -(L + 0.045); P.fi = Math.atan2(a.y - p.y, L); } P.cadera = H.hueso.pelvis.getWorldPosition(V()).y; H.raiz.rotation.y = g[0]; H.raiz.scale.setScalar(g[1]); H.raiz.position.copy(g[2]); return (H.planta = P); }
+/** La cadera (y todo lo que cuelga de ella) sube o baja `m` metros del maniquí. */
+function subirCadera(m) { const p = H.hueso.pelvis; if (Math.abs(m) > 1e-5) { H.raiz.updateMatrixWorld(true); const w = p.getWorldPosition(V()); w.y += m; p.position.copy(p.parent.worldToLocal(w)); } H.raiz.updateMatrixWorld(true); }
+/** Dónde va el tobillo de cada pie en este cuadro, con la zancada `zk` veces más larga (al correr más rápido) y con el piso donde lo dejó el agachado. */
+const tobilloDe = (P, s, zk) => { const a = P[s], cz = P.c[s === 'l' ? 0 : 1]; return V(a[3], a[4] + (H.bajada || 0), a[5] + (a[2] - cz) * (zk - 1)); };
+/** Lo que le falta bajar a la cadera para que las dos piernas lleguen a su tobillo (metros del maniquí). */
+function faltaPierna(P, zk) { let m = 0; H.raiz.updateMatrixWorld(true); for (const s of ['l', 'r']) { const h = H.hueso['thigh_' + s].getWorldPosition(V()), r = H.hueso['calf_' + s].getWorldPosition(V()), a = H.hueso['foot_' + s].getWorldPosition(V()), L = (h.distanceTo(r) + r.distanceTo(a)) * 0.985, T = tobilloDe(P, s, zk), d2 = (T.x - h.x) ** 2 + (T.z - h.z) ** 2; m = Math.max(m, h.y - T.y - Math.sqrt(Math.max(0.0004, L * L - d2))); } return Math.max(0, m); }
+/** Las dos piernas a su blanco: la cadera baja lo que haga falta, el muslo y la pantorrilla por IK con la rodilla hacia donde la llevaba el clip, y el pie con su giro. */
+function pisar(P, zk = 1) { const pel = H.hueso.pelvis; if (!pel || !P?.l) return; subirCadera(P.sube ?? 0); subirCadera(-Math.max(P.baja * (zk > 1 ? zk * zk : 1), faltaPierna(P, zk)));
+  for (const s of ['l', 'r']) { const a = P[s], T = tobilloDe(P, s, zk), up = H.hueso['thigh_' + s], lo = H.hueso['calf_' + s], fo = H.hueso['foot_' + s], h = up.getWorldPosition(V()), e = lo.getWorldPosition(V()), w = fo.getWorldPosition(V()), la = h.distanceTo(e), lb = e.distanceTo(w), dv = T.clone().sub(h); const d = Math.max(Math.abs(la - lb) + 1e-3, Math.min((la + lb) * 0.998, dv.length())), n = dv.normalize(), ca = Math.max(-1, Math.min(1, (la * la + d * d - lb * lb) / (2 * la * d))), sa = Math.sqrt(1 - ca * ca), po = V(a[10], a[11], a[12]); po.addScaledVector(n, -po.dot(n)); if (po.lengthSq() < 1e-6) po.set(0, 0, 1); po.normalize();
+    const e2 = h.clone().addScaledVector(n, la * ca).addScaledVector(po, la * sa); girarHacia(up, e.clone().sub(h), e2.clone().sub(h)); H.raiz.updateMatrixWorld(true); const e3 = lo.getWorldPosition(V()); girarHacia(lo, fo.getWorldPosition(V()).sub(e3), h.clone().addScaledVector(n, d).sub(e3)); H.raiz.updateMatrixWorld(true);
+    fo.quaternion.copy(lo.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(_ql.set(a[6], a[7], a[8], a[9]).normalize())); if (a[13] > 0.01) { H.raiz.updateMatrixWorld(true); girarMundo(H.hueso['ball_' + s], V(1, 0, 0), -a[13] * 0.9); } } // (los dedos quedan en el piso mientras el pie rueda)
+  H.raiz.updateMatrixWorld(true); }
+/** (pruebas, t5000) Un punto del ciclo medido: los pies, la altura de la cadera y cuánto abre cada rodilla (180: recta), en unidades del juego; y la planta del reposo, para saber dónde está el piso. */
+window.__pasoMide = (rc, f) => { if (H.escVuelo !== true) { escalar(); H.escVuelo = true; } H.raiz.rotation.set(0, 0, 0); const pd = posarEn(rc, f, 0); pd.sinPies = false; const pies = pararCuerpo(pd, 0, '', 0), w = (n) => H.hueso[n].getWorldPosition(V()); return { pies, cadera: w('pelvis').y, rodilla: ['l', 'r'].map((s) => { const a = w('thigh_' + s), b = w('calf_' + s), c = w('foot_' + s); return a.sub(b).angleTo(c.sub(b)) * 180 / Math.PI; }), idle: (() => { pose('Idle_Loop', 0); H.raiz.scale.setScalar(ESC); H.raiz.position.set(0, 0, 0); H.raiz.updateMatrixWorld(true); return { bola: +w('ball_l').y.toFixed(2), tobillo: +w('foot_l').y.toFixed(2), bolaR: +w('ball_r').y.toFixed(2), cadera: +w('pelvis').y.toFixed(1) }; })() }; };
+/** (24 dic, el andar de cada clase) Lo que da de sí el paso de esta receta con este cuerpo: la zancada (unidades del juego por ciclo) y dónde queda cada pie en cada cuadro. */
+window.__pasoDe = (rc) => { if (!H) return null; if (H.escVuelo !== true) { escalar(); H.escVuelo = true; } const n = rc.cuadros.length, pies = []; let a = 1e9, b = -1e9; for (let f = 0; f < n; f++) { H.raiz.rotation.set(0, 0, 0); const pd = posarEn(rc, f, 0); pd.sinPies = false; const p = pararCuerpo(pd, 0, '', 0); pies.push(p); a = Math.min(a, p[1][0]); b = Math.max(b, p[1][0]); } return { z: +(2 * (b - a)).toFixed(2), pies }; };
 window.__clips = () => Object.fromEntries(Object.entries(CLIPS).map(([k, c]) => [k, c.duration]));
 /** (B10) `piernasK`: los muslos (y lo que cuelga de ellos) más largos, y el cuerpo alzado lo que crecen (Ozmaren con las piernas largas
  *  del sprite); `__disenoB9` lo apaga. La zancada se mide con ellas. */
@@ -4112,12 +4183,17 @@ function frascoMano(ver, mat = 'fuego_verde') {
   if (H.frascoM) H.frascoM.visible = !!ver;
 }
 /** Brazos por IK en general: e.ik = { l|r: [x, y, z, w, px, py, pz] }, el punto relativo al hombro en largos de brazo. */
-function brazosB(pd, fi) {
-  const e = pd.est?.[fi]; H.ikArco = null; frascoMano(false);
+function brazosB(pd, fi) { const e = pd.est?.[fi]; brazosE(pd, fi, e); escudoMira(e?.porte?.escudoM); }
+/** (24 dic) `porte.escudoM`: hacia dónde mira la cara del escudo, [grados desde el frente hacia su lado, cuánto se echa atrás, peso]. Va parado (la punta al piso) esté como esté el
+ *  antebrazo: por eso se acomoda al final, con el brazo ya puesto. */
+function escudoMira(m) { if (!H.escudoG || !(m || H.escudoM)) return; const R = Math.PI / 180, q0 = H.escudoQ0 ||= H.escudoG.quaternion.clone(); H.escudoM = !!m; H.escudoG.quaternion.copy(q0); if (m) { H.raiz.updateMatrixWorld(true);
+  const qR = H.raiz.getWorldQuaternion(new THREE.Quaternion()), la = Math.sign(H.hueso.upperarm_l.getWorldPosition(V()).sub(H.hueso.upperarm_r.getWorldPosition(V())).applyQuaternion(qR.clone().invert()).x) || 1, a = m[0] * R, i = (m[1] || 0) * R;
+  const N = V(Math.sin(a) * la * Math.cos(i), Math.sin(i), Math.cos(a) * Math.cos(i)), X = V(0, 1, 0).cross(N).normalize(), Y = N.clone().cross(X).normalize(), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, N)).premultiply(qR); H.escudoG.quaternion.slerp(H.escudoG.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q), m[2] ?? 1); } H.escudoG.updateMatrixWorld(true); }
+function brazosE(pd, fi, e) { H.ikArco = null; frascoMano(false);
   if (!e || window.__ikViejo) return;
   if (e.arco) arquero(e.arco);
   if (e.arcoBajo) arcoBajo(e.arcoBajo, e.arcoAbre || 0);
-  if (pd.acc === 'atacar' && H.cu.dosManos && H.arma?.grupo && !window.__unaMano) { // (vuelta 4 del berserker) el hachazo a dos manos: la izquierda al mango, debajo de la derecha
+  if (pd.acc === 'atacar' && H.cu.dosManos && H.arma?.grupo && !window.__unaMano && !(H.escudoG && !window.__cadenaVieja)) { // (vuelta 4 del berserker) el hachazo a dos manos: la izquierda al mango, debajo de la derecha
     const u = e.u ?? fi / 8, w = Math.max(0, Math.min(1, u / 0.12, (1 - u) / 0.14)); H.raiz.updateMatrixWorld(true); const g = H.arma.grupo, o = g.getWorldPosition(V()), ax = V(0, 1, 0).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())).normalize();
     ikBrazo('l', o.clone().addScaledVector(ax, -(H.cu.dosManos.bajo ?? 0.2)), V(0.5, -1, 0.4), w); }
   if (e.ik) for (const s of ['r', 'l']) { const k = e.ik[s]; if (!k || !(k[3] > 0)) continue; H.raiz.updateMatrixWorld(true);
@@ -4140,7 +4216,7 @@ function gestoArma(pd, fi) {
     const x = d.clone().cross(f).normalize(), qt = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, d, f));
     const qw = g.getWorldQuaternion(new THREE.Quaternion()).slerp(qt, Math.min(1, e.arma[3]));
     const qp = g.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); g.quaternion.copy(qp.multiply(qw)); g.updateMatrixWorld(true); }
-  if (e.manoArma && e.manoArma[1] > 0) { H.raiz.updateMatrixWorld(true); const o = V(0, e.manoArma[0] * (A.largo || 1), 0).applyMatrix4(g.matrixWorld);
+  if (e.manoArma && e.manoArma[1] > 0 && !H.escudoG) { H.raiz.updateMatrixWorld(true); const o = V(0, e.manoArma[0] * (A.largo || 1), 0).applyMatrix4(g.matrixWorld);
     ikBrazo('l', o, V(e.manoArma[2] ?? 0.5, e.manoArma[3] ?? -1, e.manoArma[4] ?? 0.3), e.manoArma[1]); H.raiz.updateMatrixWorld(true); }
 }
 window.__dbgIK = () => { H.raiz.updateMatrixWorld(true); const g = H.arma?.grupo; const y = g ? V(0, 1, 0).applyQuaternion(g.getWorldQuaternion(_qk())) : null; const f = (n) => H.hueso[n].getWorldPosition(V()).toArray().map((x) => +x.toFixed(2)); return { y: y && y.toArray().map((x) => +x.toFixed(2)), S: f('upperarm_r'), E: f('lowerarm_r'), W: f('hand_r'), Wl: f('hand_l'), rot: H.raiz.rotation.y }; };
@@ -4156,6 +4232,7 @@ function posarCuerpo(pd, fi, n, dir, grados, cn, t) {
   H.bajada = 0; if (pd.porte) aplicarPorte(pd.porte, pd.acc);
   H.rumboAct = dir; H.gradosAct = grados; // (las alas pueden encogerse distinto por rumbo en el golpe: A.recogeRumbo)
   if (pd.est || H.anim?.length || H.cu.encoger) animarB(pd, fi);
+  if (pd.est?.[fi]?.pisa && !window.__pisaVieja) pisar(pd.est[fi].pisa, pd.zk ?? 1); // (el paso firme: el pie apoyado barre lo que avanza el cuerpo)
   if (pd.acc === 'morir' && H.cu.morirGiro && !window.__morirSinGiro) { const u = pd.est?.[fi]?.u ?? pd.uCuadro ?? fi / Math.max(1, n - 1); girarMundo(H.hueso.pelvis, V(0, 1, 0), H.cu.morirGiro * Math.PI / 180 * suave01(u / 0.55)); H.raiz.updateMatrixWorld(true); } // (vuelta 4 del berserker) cae de espaldas en diagonal: de frente tendido de lado, no sentado hacia la cámara
   brazosB(pd, fi);
   if (H.piel && H.eq.hombros?.recorte && !window.__pielHalo) { const hy = H.hueso.Head.getWorldPosition(V()).y - H.eq.hombros.recorte, w = V(); const bx = new THREE.Box3(); for (const m of H.piel) m.visible = pd.acc === 'morir' || bx.setFromObject(m).max.y < hy; } // (la punta de cada pieza, no su base) // (vuelta 6) la piel nunca sube por encima de los hombros ni rodea la cabeza: lo que queda más alto que la cabeza (menos `recorte`) no se pinta; `__pielHalo` lo de antes
@@ -4349,7 +4426,9 @@ function componer(TAM, SS, ox, oy, pd, hoja) {
 const VU = { ok: null, por: '', T: 0, SS: 3, G: null, A: null, sua: null, p: [], tMat: null, tRam: null, nMat: -1, sello: -1, pbos: [], ms: { pose: 0, dibujo: 0, n: 0 } };
 const VS_TODO = `#include <common>
 #include <skinning_pars_vertex>
-varying vec3 vN; varying vec3 vP; varying float vM; varying float vF; varying vec3 vC; varying vec3 vW; varying float vY; varying vec2 vZW; varying vec3 vPw;
+varying vec3 vN; varying vec3 vP; varying float vM; varying float vF; varying vec3 vC; varying vec3 vW; varying float vY; varying vec2 vZW; varying vec3 vPw; varying float vTela;
+attribute vec4 nI; attribute vec4 nW; attribute float aTela; uniform sampler2D uDesp;
+vec3 nodoT(float i) { return texelFetch(uDesp, ivec2(int(i + 0.5), 0), 0).xyz; }
 void main() {
   vP = position;
 #ifdef USE_COLOR
@@ -4366,14 +4445,103 @@ void main() {
 #include <project_vertex>
   vN = normalize(transformedNormal);
   vW = normalize(inverseTransformDirection(transformedNormal, viewMatrix));
-  vPw = (modelMatrix * vec4(transformed, 1.0)).xyz; vY = vPw.y; vZW = gl_Position.zw;
+  vPw = (modelMatrix * vec4(transformed, 1.0)).xyz; vTela = 0.0;
+  vec3 dT = nodoT(nI.x) * nW.x + nodoT(nI.y) * nW.y + nodoT(nI.z) * nW.z + nodoT(nI.w) * nW.w; // (la tela con peso: lo que se corrió)
+  if (dot(dT, dT) > 0.0) { vPw += dT; gl_Position = projectionMatrix * (mvPosition + viewMatrix * vec4(dT, 0.0)); vTela = aTela; }
+  vY = vPw.y; vZW = gl_Position.zw;
 }`;
-const FS_TODO = 'varying vec3 vC; varying vec3 vW; varying float vY; varying vec2 vZW; varying vec3 vPw; uniform vec3 uVa; uniform vec3 uVb; uniform float uVr;\nlayout(location = 0) out vec4 gId; layout(location = 1) out vec4 gLuz; layout(location = 2) out vec4 gHo; layout(location = 3) out vec4 gNr;\n'
-  + MAT_LUZ.fragmentShader.replace(/gl_FragColor = (vec4\(L, [\s\S]*?gA\));\s*\}\s*$/, (m, v) => `gLuz = ${v}; gId = vec4(vC, 1.0); float z = 0.5 * vZW.x / vZW.y + 0.5; 
-  vec3 w = normalize(vW); if (!gl_FrontFacing) w = -w;
+const FS_TODO = 'varying float vTela; varying vec3 vC; varying vec3 vW; varying float vY; varying vec2 vZW; varying vec3 vPw; uniform vec3 uVa; uniform vec3 uVb; uniform float uVr;\nlayout(location = 0) out vec4 gId; layout(location = 1) out vec4 gLuz; layout(location = 2) out vec4 gHo; layout(location = 3) out vec4 gNr;\n'
+  + MAT_LUZ.fragmentShader.replace('void main() { vec3 n = normalize(vN);', 'void main() { vec3 wT = vec3(0.0); if (vTela > 0.0) { wT = normalize(cross(dFdx(vPw), dFdy(vPw))); if (!gl_FrontFacing) wT = -wT; } vec3 n = vTela > 0.0 ? mat3(viewMatrix) * wT : normalize(vN);').replace(/gl_FragColor = (vec4\(L, [\s\S]*?gA\));\s*\}\s*$/, (m, v) => `gLuz = ${v}; gId = vec4(vC, 1.0); float z = 0.5 * vZW.x / vZW.y + 0.5; 
+  vec3 w = vTela > 0.0 ? wT : normalize(vW); if (!gl_FrontFacing) w = -w;
   float vv = 0.0; if (uVr > 0.0) { vec3 ab = uVb - uVa; vec3 l = uVa + ab * clamp(dot(vPw - uVa, ab) / max(dot(ab, ab), 1e-5), 0.0, 1.0) - vPw; float d = length(l); vv = d < 2.2 ? 1.0 : pow(clamp(1.0 - d / uVr, 0.0, 1.0), 1.25) * (0.22 + 0.78 * max(0.0, dot(w, l / d))); }
-  gHo = vec4(1.0 - z, clamp(vv, 0.0, 1.0), 0.0, 1.0); gNr = vec4(w * 0.5 + 0.5, clamp(vY / 256.0, 0.0, 1.0)); }`);
-Object.assign(MAT_LUZ.uniforms, { uVa: { value: V() }, uVb: { value: V() }, uVr: { value: 0 } }); // (armas vivas: el tramo que alumbra y hasta dónde llega)
+  gHo = vec4(1.0 - z, clamp(vv, 0.0, 1.0), fract(sin(dot(floor(vP * 27.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453), 1.0); gNr = vec4(w * 0.5 + 0.5, clamp(vY / 256.0, 0.0, 1.0)); }`);
+// ================================================================== (24 dic 2026) la tela y el pelo con peso
+// Rick: "para los héroes, revisar capa, trajes, falda y pelo con física. Hoy la tela va tiesa, pegada a los huesos". Cada prenda que cuelga (capa, falda,
+// abrigo, tabardo, manto) y el pelo o la barba largos llevan una malla chica de nodos con masa: lo de arriba va cosido al cuerpo y lo demás cuelga,
+// se atrasa, pega contra las piernas y la espalda, lo levanta el aire de la carrera y se acomoda solo. La malla fina de la prenda (miles de puntos) no se
+// toca: cada punto sabe entre qué nodos está y el sombreador lo corre lo que se corrieron ellos (un texel por nodo). Así el paso cuesta décimas de milisegundo.
+// Corre solo cuando `__vuelo` trae `fis` (el héroe vivo); lo horneado, el inventario y las películas salen igual. `__telaTiesa` la apaga.
+const NTEX = 256, DESP = new Float32Array(NTEX * 4), TEX_DESP = new THREE.DataTexture(DESP, NTEX, 1, THREE.RGBAFormat, THREE.FloatType); TEX_DESP.needsUpdate = true;
+let despLimpio = true;
+const HUESOS_TOPE = [['thigh_l', 'calf_l', 0.088], ['thigh_r', 'calf_r', 0.088], ['calf_l', 'foot_l', 0.062], ['calf_r', 'foot_r', 0.062], ['pelvis', 'spine_02', 0.15], ['spine_02', 'neck_01', 0.145], ['neck_01', 'Head', 0.1], ['upperarm_l', 'lowerarm_l', 0.058], ['upperarm_r', 'lowerarm_r', 0.058]];
+const TOPES_DE = { falda: [0, 1, 2, 3, 4], capa: [0, 1, 2, 3, 4, 5, 7, 8], manto: [0, 1, 2, 3, 4, 5, 7, 8], pelo: [5, 6, 7, 8] };
+/** Arma las mallas de nodos del cuerpo (una vez por cuerpo, la primera vez que hace falta). */
+function tramar() {
+  const S = { gr: [], n: 0, t: 0 }; H.trama = S; const v = V(), P0 = (m) => { const a = m.geometry.attributes.position, M = m.userData.M0, o = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(M); o[i * 3] = v.x; o[i * 3 + 1] = v.y; o[i * 3 + 2] = v.z; } return o; };
+  const L = [], abajo = [];
+  for (const m of H.telas || []) { if (!m.userData.M0) continue; const p = P0(m); let y0 = 9, y1 = -9; for (let i = 1; i < p.length; i += 3) { if (p[i] < y0) y0 = p[i]; if (p[i] > y1) y1 = p[i]; } if (y1 - y0 < 0.16) continue; (y1 < 1.3 ? abajo : L).push({ m, p, y0, y1, tela: 1 }); }
+  const grupos = L.map((x) => ({ tipo: 'capa', ms: [x], y1: x.y1, y0: x.y0, da: 0.4, dh: 0.15 })); if (abajo.length) grupos.push({ tipo: 'falda', ms: abajo, y1: Math.max(...abajo.map((x) => x.y1)), y0: Math.min(...abajo.map((x) => x.y0)), da: Math.PI * 2 / 14, dh: 0.15 });
+  { const ps = []; let y0 = 9; for (const m of H.mantos || []) { if (!m.userData.M0) continue; const p = P0(m); let a = 9; for (let i = 1; i < p.length; i += 3) if (p[i] < a) a = p[i]; if (a > 1.36) continue; ps.push({ m, p, tela: m.userData.lienzo ? 1 : 0 }); y0 = Math.min(y0, a); } if (ps.length && y0 < 1.3) grupos.push({ tipo: 'manto', ms: ps, y1: 1.43, y0, da: Math.PI * 2 / 14, dh: 0.15 }); }
+  { const ps = []; let y0 = 9; for (const m of H.pelos || []) { if (!m.userData.M0) continue; const p = P0(m); let a = 9; for (let i = 1; i < p.length; i += 3) if (p[i] < a) a = p[i]; if (a > 1.53) continue; ps.push({ m, p, tela: 0 }); y0 = Math.min(y0, a); } if (ps.length && y0 < 1.5) grupos.push({ tipo: 'pelo', ms: ps, y1: 1.6, y0, da: Math.PI * 2 / 9, dh: 0.085 }); }
+  let base = 2;
+  for (const g of grupos) {
+    const NA = Math.round(Math.PI * 2 / g.da), pelo = g.tipo === 'pelo', rigido = pelo || g.tipo === 'manto', cel = new Map(), ang = (x, z) => Math.atan2(x, z + (pelo ? 0.02 : 0)), filas = Math.max(1, Math.round((g.y1 - g.y0) / g.dh)), dh = (g.y1 - g.y0) / filas;
+    g.ms.forEach((x, mi) => { const p = x.p; for (let i = 0; i < p.length / 3; i++) { const X = p[i * 3], Y = p[i * 3 + 1], Z = p[i * 3 + 2]; if (rigido && Y > g.y1 + dh * 0.5) continue; const ia = ((Math.round(ang(X, Z) / g.da) % NA) + NA) % NA, ir = Math.max(0, Math.min(filas, Math.round((g.y1 - Y) / dh))), k = ir * 100 + ia; let c = cel.get(k); if (!c) cel.set(k, c = { ia, ir, x: 0, y: 0, z: 0, n: 0, l: [] }); c.x += X; c.y += Y; c.z += Z; c.n++; c.l.push(mi, i); } });
+    if (base + cel.size > NTEX) { console.warn('tela: sin sitio para', g.tipo, cel.size); continue; }
+    const N = [...cel.values()].sort((a, b) => a.ir - b.ir || a.ia - b.ia), n = N.length, id = new Map(); N.forEach((c, i) => { id.set(c.ir * 100 + c.ia, i); c.x /= c.n; c.y /= c.n; c.z /= c.n; let d0 = 9; for (let q = 0; q < c.l.length; q += 2) { const p = g.ms[c.l[q]].p, i2 = c.l[q + 1] * 3, d = (p[i2] - c.x) ** 2 + (p[i2 + 1] - c.y) ** 2 + (p[i2 + 2] - c.z) ** 2; if (d < d0) { d0 = d; c.mi = c.l[q]; c.vi = c.l[q + 1]; } } const p = g.ms[c.mi].p; c.x = p[c.vi * 3]; c.y = p[c.vi * 3 + 1]; c.z = p[c.vi * 3 + 2]; c.l = null; });
+    const de = (ir, ia) => id.get(ir * 100 + ((ia % NA) + NA) % NA), dis = (a, b) => Math.hypot(N[a].x - N[b].x, N[a].y - N[b].y, N[a].z - N[b].z);
+    // de qué cuelga cada uno: el de arriba en su columna (o el de al lado más cercano), y cuánto hay hasta lo cosido
+    const G = { tipo: g.tipo, n, base, ms: g.ms.map((x) => x.m), mi: new Uint16Array(n), vi: new Int32Array(n), fijo: new Uint8Array(n), largo: new Float32Array(n), pin: new Int16Array(n).fill(-1), fila: new Float32Array(n), col: new Float32Array(n), X: new Float32Array(n * 3), U: new Float32Array(n * 3), W: new Float32Array(n * 3), W1: new Float32Array(n * 3), li: [], lr: [], ld: [], la: [], lado: new Float32Array(n), topes: TOPES_DE[g.tipo], rad: null, pelo };
+    N.forEach((c, i) => { G.mi[i] = c.mi; G.vi[i] = c.vi; G.fijo[i] = c.ir === 0 ? 1 : 0; G.fila[i] = c.ir / filas; G.col[i] = c.ia; if (c.ir) { let a = -1; for (let r = c.ir - 1; r >= 0 && a < 0; r--) for (const s of [0, -1, 1, -2, 2]) { const q = de(r, c.ia + s); if (q !== undefined) { a = q; break; } } if (a < 0) { G.fijo[i] = 1; return; } G.pin[i] = G.fijo[a] ? a : G.pin[a]; G.largo[i] = G.largo[a] + dis(a, i); } });
+    const une = (a, b, k, ap = 0.35) => { if (a === undefined || b === undefined || (G.fijo[a] && G.fijo[b])) return; G.li.push(a, b); G.lr.push(dis(a, b)); G.ld.push(k); G.la.push(k >= 1 ? 1 : ap); }; // (`ap`: cuánto aguanta que la aprieten)
+    N.forEach((c, i) => { une(i, de(c.ir + 1, c.ia), 1); une(i, de(c.ir, c.ia + 1), pelo ? 0.25 : 0.85, pelo ? 0.35 : 0.9); if (!pelo) { une(i, de(c.ir + 1, c.ia + 1), 0.18); une(i, de(c.ir + 1, c.ia - 1), 0.18); une(i, de(c.ir + 2, c.ia), 0.12); } });
+    if (G.tipo === 'capa' || G.tipo === 'manto') { const xs = N.map((c) => Math.abs(c.x)), mx = Math.max(...xs, 0.05); N.forEach((c, i) => { G.lado[i] = c.x / mx; }); } // (a la izquierda del cuerpo o a la derecha: el aire de la carrera la abre)
+    // hasta dónde deja acercarse cada hueso: lo que mide, pero nunca más de lo que la prenda ya se arrima en reposo (si no, la empujaría parado)
+    G.rad = new Float32Array(n * G.topes.length); const huR = (q) => V().setFromMatrixPosition(H.hueso[q].userData.inv0.clone().invert());
+    G.topes.forEach((t, q) => { const [a, b, r] = HUESOS_TOPE[t], A = huR(a), B = huR(b), ab = B.clone().sub(A), l2 = ab.lengthSq(); N.forEach((c, i) => { const p = V(c.x, c.y, c.z), u = Math.max(0, Math.min(1, p.clone().sub(A).dot(ab) / l2)); const r0 = r * (1 + 0.12 * ((H.cu.ancho ?? 1) - 1)) + (G.tipo === 'falda' ? 0.03 : 0.012), d0 = p.distanceTo(A.clone().addScaledVector(ab, u)) - 0.008; G.rad[i * G.topes.length + q] = Math.min(r0, G.tipo === 'falda' && G.largo[i] > 0.14 && t < 4 ? Math.max(d0, r0 * 0.88) : d0); }); }); // (la falda: entre nodo y nodo la pierna asomaba, así que la pierna empuja un poco más ancha)
+    // cada punto de la prenda, entre qué nodos está
+    g.ms.forEach((x) => { const p = x.p, c = p.length / 3, nI = new Float32Array(c * 4), nW = new Float32Array(c * 4), aT = new Float32Array(c); for (let i = 0; i < c; i++) { const X = p[i * 3], Y = p[i * 3 + 1], Z = p[i * 3 + 2]; let k = 1; if (rigido) { k = pelo ? (Z > 0.03 ? (1.55 - Y) / 0.09 : (1.6 - Y) / 0.1) : (1.44 - Y) / 0.1; k = Math.max(0, Math.min(1, k)); if (k <= 0) continue; }
+        const fa = ang(X, Z) / g.da, fr = Math.max(0, Math.min(filas, (g.y1 - Y) / dh)), i0 = Math.floor(fa), r0 = Math.min(filas - 1, Math.floor(fr)), ka = fa - i0, kr = fr - r0; let s = 0; [[r0, i0, (1 - kr) * (1 - ka)], [r0, i0 + 1, (1 - kr) * ka], [r0 + 1, i0, kr * (1 - ka)], [r0 + 1, i0 + 1, kr * ka]].forEach(([r, a, w], q) => { const d = de(r, a); if (d === undefined || w <= 0) return; nI[i * 4 + q] = base + d; nW[i * 4 + q] = w; s += w; });
+        if (s < 1e-4) { let d0 = 9, b = 0; N.forEach((o, q) => { const d = (o.x - X) ** 2 + (o.y - Y) ** 2 + (o.z - Z) ** 2; if (d < d0) { d0 = d; b = q; } }); nI[i * 4] = base + b; nW[i * 4] = 1; s = 1; } for (let q = 0; q < 4; q++) nW[i * 4 + q] *= k / s; aT[i] = x.tela; }
+      const at = (d, m) => new THREE.Float32BufferAttribute(d, m), ge = x.m.geometry; ge.setAttribute('nI', at(nI, 4)); ge.setAttribute('nW', at(nW, 4)); ge.setAttribute('aTela', at(aT, 1)); });
+    S.gr.push(G); S.n += n; base += n; g.ms.forEach((x) => { x.p = null; });
+  }
+  return S;
+}
+/** Un paso de la tela: a dónde la lleva el cuerpo en esta pose, y lo que hace ella. `f` = { dt, ux, uz (lo que avanza el cuerpo, metros por segundo), wx, wz (el viento), ola (vueltas del aleteo), salta (venía de otra cosa) }. */
+const _tv = V(), _tA = V(), _tB = V();
+function moverTela(f) {
+  const S = H.trama || tramar(); if (!S.gr.length) return false; const esc = H.raiz.scale.x, su = 0.4, nuevo = !S.lista || f.nuevo, dt = Math.max(0, Math.min(0.1, f.dt || 0)), sub = Math.max(1, Math.min(4, Math.ceil(dt / 0.0175))), h = dt / sub;
+  const tope = HUESOS_TOPE.map(([a, b]) => { _tA.setFromMatrixPosition(H.hueso[a].matrixWorld); _tB.setFromMatrixPosition(H.hueso[b].matrixWorld); return [_tA.x, _tA.y, _tA.z, _tB.x - _tA.x, _tB.y - _tA.y, _tB.z - _tA.z]; });
+  // (los topes de antes, para correrlos de a poco entre paso y paso: una pierna que salta de golpe atravesaba la falda)
+  const tope0 = nuevo || f.salta || !S.tope ? tope : S.tope; S.tope = tope; const dUx = nuevo ? 0 : (f.ux - (S.ux ?? f.ux)) * esc, dUz = nuevo ? 0 : (f.uz - (S.uz ?? f.uz)) * esc; S.ux = f.ux; S.uz = f.uz;
+  const ax = ((f.wx || 0) - f.ux) * esc, az = ((f.wz || 0) - f.uz) * esc, va = Math.hypot(ax, az) / esc, g = -9.8 * esc;
+  for (const G of S.gr) { const { n, X, U, W, W1, fijo, largo, li, lr, ld, la, lado, pin, rad, topes, fila, col, pelo } = G, capa = G.tipo === 'capa' || G.tipo === 'manto', manto = G.tipo === 'manto', nt = topes.length;
+    for (let i = 0; i < n; i++) { const m = G.ms[G.mi[i]]; _tv.fromBufferAttribute(m.geometry.attributes.position, G.vi[i]); if (m.isSkinnedMesh) m.applyBoneTransform(G.vi[i], _tv); _tv.applyMatrix4(m.matrixWorld); W1[i * 3] = _tv.x; W1[i * 3 + 1] = _tv.y; W1[i * 3 + 2] = _tv.z; }
+    if (nuevo) { X.set(W1); U.fill(0); W.set(W1); } else if (f.salta) { for (let i = 0; i < n * 3; i++) X[i] += W1[i] - W[i]; W.set(W1); }
+    const abre = capa ? Math.min(1, va / 5) ** 1.3 * 20 * esc : 0, ex0 = H.raiz.matrixWorld.elements, lx = ex0[0] / esc, lz = ex0[2] / esc; // (el eje de los costados del cuerpo)
+    if (dt > 0) { const roce = Math.exp(-(pelo ? 3.2 : capa ? 1.5 : 2.4) * h), arr = 1 - Math.exp(-(pelo ? 1.6 : capa ? 2.5 : 1.7) * h), dr = pelo ? 0.03 : manto ? 0.0035 : capa ? 0.0045 : 0.03, ina = capa ? 0.8 : pelo ? 0.7 : 0.5, olaF = Math.min(1, va / 5.5) ** 1.5 * (pelo ? 7 : capa ? 17 : 7) * esc;
+      for (let i = 0; i < n; i++) if (!fijo[i]) { U[i * 3] -= dUx * ina; U[i * 3 + 2] -= dUz * ina; } // (arrancar y frenar: la tela no se entera hasta que la tironean)
+      for (let s = 0; s < sub; s++) { const k1 = (s + 1) / sub, k0 = s / sub;
+        for (let i = 0; i < n; i++) { const a = i * 3; if (fijo[i]) { for (let q = 0; q < 3; q++) X[a + q] = W[a + q] + (W1[a + q] - W[a + q]) * k1; continue; }
+          // el aire que la lleva, el aleteo que baja por la prenda, y su peso
+          const rx = X[a], rz = X[a + 2], rl = Math.hypot(rx, rz) || 1, al = olaF * fila[i] * Math.sin(6.2832 * (f.ola || 0) - fila[i] * 4.6 + col[i] * 0.85) * h;
+          let ux = U[a] * roce, uy = U[a + 1] * roce, uz = U[a + 2] * roce; ux += (ax - ux) * arr + (rx / rl) * al + lx * lado[i] * fila[i] * abre * h; uz += (az - uz) * arr + (rz / rl) * al + lz * lado[i] * fila[i] * abre * h; uy += g * h - uy * arr; if (capa) uy += olaF * 1.15 * fila[i] * Math.sin(6.2832 * (f.ola || 0) - fila[i] * 3.7 + lado[i] * 1.9 + 1.1) * h; // (la capa se retuerce: un lado sube mientras el otro baja)
+          const px = X[a] + ux * h, py = X[a + 1] + uy * h, pz = X[a + 2] + uz * h;
+          // lo que la prenda recuerda de su corte: mucho junto a la costura, casi nada en el ruedo
+          const kd = 1 - Math.pow(1 - (dr + (0.55 - dr) * Math.pow(Math.max(0, 1 - largo[i] / (pelo ? 0.16 : manto ? 0.24 : capa ? 0.3 : 0.4)), 2)), h * 60), tx = W[a] + (W1[a] - W[a]) * k1, ty = W[a + 1] + (W1[a + 1] - W[a + 1]) * k1, tz = W[a + 2] + (W1[a + 2] - W[a + 2]) * k1;
+          U[a] = X[a]; U[a + 1] = X[a + 1]; U[a + 2] = X[a + 2]; // (U guarda de dónde salió, para sacar la velocidad al final)
+          X[a] = px + (tx - px) * kd; X[a + 1] = py + (ty - py) * kd; X[a + 2] = pz + (tz - pz) * kd; }
+        for (let it = 0; it < 3; it++) {
+          for (let q = 0; q < lr.length; q++) { const i = li[q * 2], j = li[q * 2 + 1], a = i * 3, b = j * 3, dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, r = lr[q] * esc; let k = (d - r) / d * ld[q]; if (d < r) k *= la[q]; const wi = fijo[i] ? 0 : 1, wj = fijo[j] ? 0 : 1, w = wi + wj; if (!w) continue; k /= w; if (wi) { X[a] += dx * k; X[a + 1] += dy * k; X[a + 2] += dz * k; } if (wj) { X[b] -= dx * k; X[b + 1] -= dy * k; X[b + 2] -= dz * k; } }
+          for (let i = 0; i < n; i++) { if (fijo[i]) continue; const a = i * 3;
+            for (let q = 0; q < nt; q++) { const r = rad[i * nt + q] * esc; if (r <= 0) continue; const T0 = tope0[topes[q]], T1 = tope[topes[q]], cx = T0[0] + (T1[0] - T0[0]) * k1, cy = T0[1] + (T1[1] - T0[1]) * k1, cz = T0[2] + (T1[2] - T0[2]) * k1, ex = T0[3] + (T1[3] - T0[3]) * k1, ey = T0[4] + (T1[4] - T0[4]) * k1, ez = T0[5] + (T1[5] - T0[5]) * k1;
+              let x = X[a] - cx, y = X[a + 1] - cy, z = X[a + 2] - cz; const u = Math.max(0, Math.min(1, (x * ex + y * ey + z * ez) / (ex * ex + ey * ey + ez * ez))); x -= ex * u; y -= ey * u; z -= ez * u; const d2 = x * x + y * y + z * z; if (d2 < r * r) { const d = Math.sqrt(d2) || 1e-3, k = (r - d) / d; X[a] += x * k; X[a + 1] += y * k; X[a + 2] += z * k; } }
+            const p = pin[i]; if (p >= 0) { const b = p * 3, dx = X[a] - X[b], dy = X[a + 1] - X[b + 1], dz = X[a + 2] - X[b + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz), r = largo[i] * esc * 1.02; if (d > r) { const k = r / d; X[a] = X[b] + dx * k; X[a + 1] = X[b + 1] + dy * k; X[a + 2] = X[b + 2] + dz * k; } }
+            if (X[a + 1] < su) X[a + 1] = su; } }
+        const vm = 14 * esc; for (let i = 0; i < n; i++) { if (fijo[i]) continue; const a = i * 3; for (let q = 0; q < 3; q++) U[a + q] = Math.max(-vm, Math.min(vm, (X[a + q] - U[a + q]) / h)); } }
+      W.set(W1); }
+    for (let i = 0; i < n; i++) { const o = (G.base + i) * 4, a = i * 3; if (!(Math.abs(X[a]) < 1e4)) { X.set(W1); U.fill(0); } DESP[o] = X[a] - W1[a]; DESP[o + 1] = X[a + 1] - W1[a + 1]; DESP[o + 2] = X[a + 2] - W1[a + 2]; } }
+  S.lista = true; if (nuevo && !f.asienta) for (let q = 0; q < 14; q++) moverTela({ ...f, dt: 0.06, nuevo: false, salta: false, asienta: true }); // (la primera vez cae un rato antes de que se vea)
+  TEX_DESP.needsUpdate = true; despLimpio = false; return true;
+}
+/** (lo que no lleva física sale como siempre) */
+function telaQuieta() { if (despLimpio) return; DESP.fill(0); TEX_DESP.needsUpdate = true; despLimpio = true; }
+/** ¿Este cuerpo lleva algo que cuelgue? (cuántos nodos) */
+window.__telaNodos = () => { if (!H) return 0; const S = H.trama || tramar(); return S.gr.reduce((q, g) => q + g.n, 0); };
+window.__telaDatos = () => H?.trama?.gr.map((g) => ({ tipo: g.tipo, n: g.n, uniones: g.lr.length, x: Array.from(g.X).map((x) => +x.toFixed(1)), w: Array.from(g.W1).map((x) => +x.toFixed(1)) }));
+
+Object.assign(MAT_LUZ.uniforms, { uVa: { value: V() }, uVb: { value: V() }, uVr: { value: 0 }, uDesp: { value: TEX_DESP } }); // (armas vivas: el tramo que alumbra y hasta dónde llega)
 const MAT_TODO = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: MAT_LUZ.uniforms, side: THREE.DoubleSide, vertexColors: true, vertexShader: VS_TODO, fragmentShader: FS_TODO });
 const VS_Q = 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const COMUN_Q = `precision highp float; precision highp int; precision highp sampler2D;
@@ -4438,7 +4606,9 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy); ivec4 a = B(texelFetch(tA, p, 0)
   oO = vec4(floor(c + 0.5) / 255.0, 1.0); }`;
 // 4: el contorno selectivo de un punto por fuera
 const FS_CONTORNO = `uniform sampler2D tA, tO, tRam; uniform float uCL, uCS; layout(location = 0) out vec4 oO;
-bool M(ivec2 q) { return !fuera(q) && B(texelFetch(tA, q, 0)).a != 0; }
+bool S(ivec2 q) { return !fuera(q) && B(texelFetch(tA, q, 0)).a != 0; }
+// (24 dic) lo que quedó suelto en el aire (la punta de un jirón, un pelo: uno, dos o tres puntos sin nada a dos de distancia) no se pinta: con su contorno se leía como una crucecita negra al lado del cuerpo
+bool M(ivec2 q) { if (!S(q)) return false; int n = 0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) if ((x != 0 || y != 0) && S(q + ivec2(x, y))) n++; if (n > 3) return true; for (int i = -2; i <= 2; i++) if (S(q + ivec2(i, -2)) || S(q + ivec2(i, 2)) || S(q + ivec2(-2, i)) || S(q + ivec2(2, i))) return true; return false; }
 void main() { ivec2 p = ivec2(gl_FragCoord.xy); if (M(p)) { oO = texelFetch(tO, p, 0); return; }
   bool de = M(p + ivec2(1, 0)), ab = M(p + ivec2(0, 1)), iz = M(p - ivec2(1, 0)), ar = M(p - ivec2(0, 1)); if (!de && !ab && !iz && !ar) { oO = vec4(0.0); return; }
   bool luz = de || ab; ivec2 q = de ? p + ivec2(1, 0) : ab ? p + ivec2(0, 1) : iz ? p - ivec2(1, 0) : p - ivec2(0, 1); vec3 c;
@@ -4454,6 +4624,36 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy); if (uGira == 1) p.y = uT - 1 - p
   for (int i = 0; i < 8; i++) { if (g[i] != gj) continue; hay = true; int n = 0; for (int j = 0; j < 8; j++) if (g[j] == gj && c[j] == c[i]) n++; if (n > bn) { bn = n; mejor = i; } }
   if (mejor < 0 && !hay && gj >= 0 && (aj.g & 2) == 0) { bn = 2; for (int i = 0; i < 8; i++) { if (g[i] < 0) continue; int n = 0; for (int j = 0; j < 8; j++) if (g[j] >= 0 && c[j] == c[i]) n++; if (n > bn) { bn = n; mejor = i; } } }
   oO = mejor < 0 ? c0 : vec4(vec3(c[mejor]) / 255.0, 1.0); }`;
+// 7 (24 dic): lo que se le pegó al cuerpo: el agua hasta su marca, el barro, la nieve, la ceniza, el polvo, la sangre y lo gastado del equipo. Antes se armaba en la CPU mirando la
+// silueta de cada cuadro guardado (y en los cuadros de paso no salía). Acá va pegado al cuerpo de verdad: sube desde el piso por la altura de cada punto, la nieve se posa en
+// lo que mira arriba y el grano sale de la malla en reposo, así que no nada por encima al caminar. Va después de los puntos sueltos, que si no se comen las motas.
+const FS_SUCIO = `uniform sampler2D tA, tO, tNr, tHo, tMat; uniform int uEsp, uNS; uniform vec4 uSuc, uSuc2, uGast; uniform vec3 uBar; uniform float uSuelo; uniform vec4 uSang[32]; layout(location = 0) out vec4 oO;
+float hz(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+bool vacio(ivec2 q) { return fuera(q) || B(texelFetch(tA, q, 0)).a == 0; }
+void main() { ivec2 p = ivec2(gl_FragCoord.xy); p.y = uT - 1 - p.y; vec4 c0 = texelFetch(tO, p, 0); if (c0.a < 0.5) { oO = vec4(0.0); return; } ivec4 a = B(texelFetch(tA, p, 0)); if (a.a == 0) { oO = c0; return; }
+  vec3 c = vec3(B(c0).rgb); int fl = a.g, bits = B(texelFetch(tMat, ivec2(a.r, 0), 0)).g; bool brilla = (fl & 2) != 0, arma = (fl & 1) != 0, piel = (fl & 4) != 0, metal = (bits & 1) != 0, pelo = (bits & 16) != 0;
+  int bx = (uEsp == 1 ? p.x : uT - 1 - p.x) * SS, by = (uT - 1 - p.y) * SS; float alto = 999.0, arr = 0.0, r = 0.0; for (int k = 0; k < NN; k++) { ivec2 q = ivec2(bx + (k + 4) % 3, by + ((k + 4) / 3) % 3); vec4 h = texelFetch(tHo, q, 0); if (h.a < 0.5) continue; vec4 n = texelFetch(tNr, q, 0); alto = n.a * 256.0 - uSuelo; arr = n.g * 2.0 - 1.0; r = h.b; break; }
+  float r2 = fract(r * 17.31 + 0.41), r3 = fract(r * 5.77 + 0.13);
+  if (!brilla) {
+    // lo gastado: el arma pierde el filo y se pica, la armadura se apaga (la cara, el pelo y las manos no)
+    if (arma && uGast.x > 0.0) { float g = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, vec3(g), 0.45 + 0.2 * uGast.x) * (1.0 - 0.1 * uGast.x); c = min(c, vec3(uGast.x > 1.5 ? 132.0 : 164.0)); if (r2 < 0.09 * uGast.x) c = mix(c, vec3(98.0, 52.0, 28.0), 0.75); }
+    else if (!arma && !piel && !pelo && uGast.y > 0.0) { float g = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, vec3(g), (metal ? 0.34 : 0.2) * uGast.y); if (metal) c = min(c, vec3(uGast.y > 1.5 ? 126.0 : 158.0)); else c *= 1.0 - 0.07 * uGast.y; if (metal && r2 < 0.07 * uGast.y) c = mix(c, vec3(92.0, 48.0, 26.0), 0.7); else if (uGast.y > 1.5 && r2 > 0.95) c *= 0.55; }
+    if (!arma) {
+      bool canto = vacio(p + ivec2(0, -1)), izq = vacio(p + ivec2(-1, 0));
+      // el agua: oscurece hasta la marca y moja los cantos; la lluvia sola, apenas y por arriba
+      float marca = 2.0 + 33.0 * uSuc.y; if (uSuc.y > 0.04 && alto < marca + (r - 0.5) * 2.5) { bool br = (canto && arr > 0.1 && r2 < 0.3) || (izq && r2 < 0.12) || r3 < 0.018; float wk = min(1.0, uSuc.y + 0.35); c = br ? mix(c, vec3(150.0, 174.0, 200.0), 0.34 * wk) : mix(c, c * vec3(0.52, 0.57, 0.66) + vec3(0.0, 2.0, 5.0), wk); if (abs(alto - marca) < 1.0) c = mix(c, vec3(92.0, 112.0, 128.0), 0.2); } // (mojado: el mismo color más hondo, no negro, y pocos brillos)
+      else if (uSuc2.y > 0.0) { c = (canto && arr > 0.25 && r2 < 0.3) ? mix(c, vec3(168.0, 192.0, 218.0), 0.32) : c * (arr > 0.35 ? 0.86 : 0.93); }
+      // el barro: mojado oscuro y con algún brillo, seco pardo claro y cuarteado
+      if (uSuc.x > 0.03) { float t = 2.5 + 27.0 * uSuc.x, b = t * (0.5 + 0.62 * r); if (alto < b || (alto < t * 1.4 && r3 > 0.93)) { vec3 h = uBar * 0.55, s = min(vec3(255.0), uBar * 1.2 + 9.0), m = mix(h, s, uSuc2.z); if (uSuc2.z < 0.5 && r2 < 0.06) m = vec3(150.0, 140.0, 118.0); else if (uSuc2.z > 0.6 && r2 > 0.92) m = mix(uBar, vec3(30.0, 22.0, 14.0), 0.6); c = mix(c, m * (0.82 + 0.3 * max(0.0, arr)), 0.9); } }
+      // la nieve se posa en lo que mira arriba y se pega a las botas; la ceniza igual, más rala; el polvo, de las rodillas abajo
+      if (uSuc.z > 0.03) { float hay = arr - (0.93 - 0.3 * uSuc.z) - (r - 0.5) * 0.14; bool arriba = hay > 0.0 && alto > 46.0; if (arriba || (alto < 1.5 + 6.0 * uSuc.z && r < 0.5) || r3 < 0.005 * uSuc.z) c = mix(c, arriba && (hay > 0.12 || canto) ? vec3(214.0, 224.0, 236.0) : vec3(166.0, 182.0, 204.0), arriba && hay > 0.05 ? 0.86 : 0.66); } // (24 dic: en una capa pareja sobre los hombros, la cabeza y las botas; antes eran puntos sueltos por todo el cuerpo y se leía como ruido)
+      if (uSuc.w > 0.03) { float hay = arr - (0.95 - 0.36 * uSuc.w) - (r - 0.5) * 0.3, aba = alto < 34.0 ? (0.62 - alto / 60.0) * uSuc.w : 0.0; if ((hay > 0.0 && alto > 46.0) || r < aba * 0.42) c = mix(c, r2 < 0.1 ? vec3(146.0, 142.0, 136.0) : vec3(98.0, 94.0, 90.0), hay > 0.0 ? 0.6 : 0.5); }
+      if (uSuc2.x > 0.03 && alto < 15.0 && r < 0.42 * uSuc2.x) c = mix(c, vec3(150.0, 120.0, 78.0), 0.5); }
+    // la sangre: cada mancha en su prenda, con la gota que corrió; fresca roja, vieja casi negra
+    for (int i = 0; i < 32; i++) { if (i >= uNS) break; vec4 s = uSang[i]; vec2 d = vec2(p) - s.xy; if (abs(d.x) > 2.5 || d.y < -2.5 || d.y > 6.5) continue; float se = floor(s.z / 8.0), g = mod(s.z, 8.0), ed = s.w; bool dea = g > 3.5; if (dea != arma) continue; float ta = dea ? g - 4.0 : g;
+      float hx = hz(vec2(d.x + se, d.y * 3.0 + se)); bool en = abs(d.x) < 0.5 && abs(d.y) < 0.5 || (ta > 1.5 ? max(abs(d.x), abs(d.y)) < 1.5 && hx < 0.62 || length(d) < 2.4 && hx < 0.2 : abs(d.x) + abs(d.y) < 1.5 && hx < 0.6); float la = floor(hz(vec2(se, 9.0)) * 5.0); bool go = !en && abs(d.x) < 0.5 && d.y > 0.0 && d.y <= la + 0.5; if (!en && !go) continue;
+      vec3 q = mix(vec3(150.0, 14.0, 12.0), vec3(52.0, 10.0, 8.0), ed); if (abs(d.x) + abs(d.y) < 0.5 && ed < 0.3) q = vec3(178.0, 28.0, 22.0); c = mix(c, q * (0.8 + 0.35 * max(0.0, arr)), go ? 0.85 - 0.1 * d.y : 0.92); } }
+  oO = vec4(floor(clamp(c, 0.0, 255.0) + 0.5) / 255.0, 1.0); }`;
 // (relieve, solo donde lo pide la luz avanzada) la normal y el alto del punto, el contorno con los del vecino; van al lado del color en el lienzo
 const FS_RELIEVE = `uniform sampler2D tA, tId, tNr, tO; uniform int uEsp, uQue, uX; layout(location = 0) out vec4 oO;
 void main() { ivec2 p = ivec2(gl_FragCoord.xy) - ivec2(uX, 0); p.y = uT - 1 - p.y; if (texelFetch(tO, p, 0).a < 0.5) { oO = vec4(0.0); return; }
@@ -4476,7 +4676,8 @@ function vueloListo(T, relieve) {
     VU.contorno = matQ(FS_CONTORNO, { ...u(), ...t('tA', 'tO', 'tRam'), uCL: { value: 0 }, uCS: { value: 0 } });
     VU.sueltos = matQ(FS_SUELTOS, { ...u(), ...t('tA', 'tO'), uGira: { value: 0 } }); VU.final = matQ(FS_SUELTOS, { ...u(), ...t('tA', 'tO'), uGira: { value: 1 } });
     VU.nor = matQ(FS_RELIEVE, { ...u(), ...t('tA', 'tId', 'tNr', 'tO'), uEsp: { value: 0 }, uQue: { value: 0 }, uX: { value: 0 } }); VU.alto = matQ(FS_RELIEVE, { ...u(), ...t('tA', 'tId', 'tNr', 'tO'), uEsp: { value: 0 }, uQue: { value: 1 }, uX: { value: 0 } });
-    VU.p = [VU.bajar, VU.suave, VU.color, VU.contorno, VU.sueltos, VU.final, VU.nor, VU.alto]; }
+    VU.sucio = matQ(FS_SUCIO, { ...u(), ...t('tA', 'tO', 'tNr', 'tHo', 'tMat'), uEsp: { value: 0 }, uNS: { value: 0 }, uSuc: { value: new THREE.Vector4() }, uSuc2: { value: new THREE.Vector4() }, uGast: { value: new THREE.Vector4() }, uBar: { value: V() }, uSuelo: { value: 0 }, uSang: { value: Array.from({ length: 32 }, () => new THREE.Vector4()) } });
+    VU.p = [VU.bajar, VU.suave, VU.color, VU.contorno, VU.sueltos, VU.final, VU.nor, VU.alto, VU.sucio]; }
   if (VU.T !== T) { for (const b of [VU.G, VU.A, VU.sua, VU.o1, VU.o2]) b?.dispose(); const N = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false };
     VU.G = new THREE.WebGLMultipleRenderTargets(T * 3, T * 3, 4, N); VU.A = new THREE.WebGLMultipleRenderTargets(T, T, 3, { ...N, depthBuffer: false }); VU.sua = new THREE.WebGLRenderTarget(T, T, { ...N, depthBuffer: false }); VU.o1 = new THREE.WebGLRenderTarget(T, T, { ...N, depthBuffer: false }); VU.o2 = new THREE.WebGLRenderTarget(T, T, { ...N, depthBuffer: false }); VU.T = T; for (const m of VU.p) m.uniforms.uT.value = T; }
   const cw = relieve ? T * 3 : T, cv = rend.domElement; if (cv.width !== cw || cv.height !== T) rend.setSize(cw, T, false);
@@ -4504,7 +4705,11 @@ function componerGPU(T, pd) {
   u.uEx.value = (pd.expo || 1) * (pd.expoK || 1); u.uExp.value = pd.expo || 1; u.uBanda.value = H.eq?.trama?.banda ?? COLOR.banda; u.uBaja.value = COLOR.baja; u.uBrPiel.value = H.cu.brilloPiel || 0; u.uAnillos.value = H.eq?.anillos ? 1 : 0; u.uSinRim.value = H.eq?.pelo?.sinRim ? 1 : 0; const vi = pd.viva && H.arma?.grupo ? pd.viva : null; u.uVk.value = vi ? vi.k : 0; u.uVs.value = vi?.s || 0; if (vi) u.uVc.value.set(...vi.c); pasoQ(VU.color, VU.o1);
   u = VU.contorno.uniforms; u.tA.value = A[0]; u.tO.value = VU.o1.texture; u.tRam.value = VU.tRam; u.uCL.value = COLOR.cLuz; u.uCS.value = COLOR.cSombra; pasoQ(VU.contorno, VU.o2);
   u = VU.sueltos.uniforms; u.tA.value = A[0]; u.tO.value = VU.o2.texture; pasoQ(VU.sueltos, VU.o1);
-  rend.setRenderTarget(null); rend.setViewport(0, 0, T, T); u = VU.final.uniforms; u.tA.value = A[0]; u.tO.value = VU.o1.texture; mallaQ.material = VU.final; rend.render(escQ, camQ);
+  if (pd.suc) { // (lo que se le pegó encima, después de todo)
+    const X = pd.suc; u = VU.sueltos.uniforms; u.tA.value = A[0]; u.tO.value = VU.o1.texture; pasoQ(VU.sueltos, VU.o2); u = VU.sucio.uniforms; u.tA.value = A[0]; u.tO.value = VU.o2.texture; u.tNr.value = G[3]; u.tHo.value = G[2]; u.tMat.value = VU.tMat; u.uEsp.value = esp; u.uSuelo.value = X.suelo || 0;
+    u.uSuc.value.set(X.barro || 0, X.mojado || 0, X.nieve || 0, X.ceniza || 0); u.uSuc2.value.set(X.polvo || 0, X.lluvia ? 1 : 0, X.seco || 0, 0); u.uGast.value.set(X.gastA || 0, X.gastR || 0, 0, 0); u.uBar.value.set(...(X.rgb || [104, 76, 46])); const L = X.puntos || []; u.uNS.value = Math.min(32, L.length); for (let i = 0; i < Math.min(32, L.length); i++) u.uSang.value[i].set(L[i][0], L[i][1], L[i][2], L[i][3]);
+    rend.setRenderTarget(null); rend.setViewport(0, 0, T, T); mallaQ.material = VU.sucio; rend.render(escQ, camQ); }
+  else { rend.setRenderTarget(null); rend.setViewport(0, 0, T, T); u = VU.final.uniforms; u.tA.value = A[0]; u.tO.value = VU.o1.texture; mallaQ.material = VU.final; rend.render(escQ, camQ); }
   if (pd.relieve) { rend.autoClear = false; for (const [m, i] of [[VU.nor, 1], [VU.alto, 2]]) { u = m.uniforms; u.tA.value = A[0]; u.tId.value = G[0]; u.tNr.value = G[3]; u.tO.value = VU.o1.texture; u.uEsp.value = esp; u.uX.value = T * i; rend.setViewport(T * i, 0, T, T); mallaQ.material = m; rend.render(escQ, camQ); } rend.autoClear = true; rend.setViewport(0, 0, T * 3, T); }
   return true;
 }
@@ -4537,7 +4742,7 @@ function posarEn(rc, f, grados) {
   const pd = { ...rc, cuadros: [c], est: est ? [est] : undefined, tensa: rc.tensa ? [en(rc.tensa)] : null, agarre: rc.agarre ? [en(rc.agarre)] : undefined, sangre: null, medios: 0, uCuadro: N > 1 ? g / (N - 1) : 0, sinPies: true };
   H.clonarMezcla = true; posarCuerpo(pd, 0, 1, '', grados, c[0], c[1]); return pd;
 }
-const cosasMov = () => { const L = (H.movibles ||= Object.values(H.hueso)); return H.arma?.grupo ? [...L, H.arma.grupo] : L; };
+const cosasMov = () => { const L = (H.movibles ||= Object.values(H.hueso)); const q = []; if (H.arma?.grupo) q.push(H.arma.grupo); if (H.escudoG) q.push(H.escudoG); return q.length ? [...L, ...q] : L; };
 const _ql = new THREE.Quaternion(), _qm = new THREE.Quaternion();
 /** Las ocho esquinas de lo que cuelga de un grupo (un arma, un escudo), en su marco. */
 function cajaDe(g) { g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), bx = new THREE.Box3(), v = V(), M = new THREE.Matrix4(); g.traverse((o) => { if (!o.isMesh || !o.geometry?.attributes.position) return; M.multiplyMatrices(inv, o.matrixWorld); const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) bx.expandByPoint(v.fromBufferAttribute(P, i).applyMatrix4(M)); });
@@ -4549,6 +4754,18 @@ function poseMezclada(v, grados, hondo = 0) {
   const pd = posarEn(v.rc, v.f, grados);
   if (F) { for (const [b, p, q, s] of F) { b.position.lerp(p, w); b.quaternion.slerp(q, w); b.scale.lerp(s, w); } H.bajada = H.bajada * (1 - w) + baj * w; H.raiz.updateMatrixWorld(true); }
   return pd;
+}
+/** Dónde cae cada mancha de sangre en este cuadro: pegada a su hueso (o al tramo vivo del arma), y nada si su cara queda de espaldas. */
+const VISTA3 = V(), _mA = V(), _mB = V(), _mF = V(), _mR = V();
+function manchasEn(L, ox, oy, rc) {
+  const R = []; if (!L || !L.length) return R; VISTA3.setFromMatrixColumn(cam.matrixWorld, 2); const e = H.raiz.matrixWorld.elements, es = H.raiz.scale.x, T2 = ox * 2, g = H.arma?.grupo; _mF.set(e[8], e[9], e[10]).divideScalar(es); _mR.set(-e[0], -e[1], -e[2]).divideScalar(es);
+  const hu = (n, o) => o.setFromMatrixPosition(H.hueso[n].matrixWorld), pon = (p, z, w) => { const q = p.project(cam); let x = (q.x + 1) / 2 * T2 - ox; if (!rc.sinEspejo) x = -x; R.push([Math.round(ox + x), Math.round((1 - q.y) / 2 * T2), z, w]); };
+  for (const m of L) { if (R.length >= 32) break; const z = (m.s % 997) * 8 + m.r; // (la semilla, el tamaño y si va en el arma, en un solo número)
+    if (m.arma) { if (!g) continue; const [u0, u1] = H.arma.vivo || [0.12, 1]; pon(_mA.set(0, H.arma.largo * (u0 + (u1 - u0) * m.u), 0).applyMatrix4(g.matrixWorld), z + 4, m.e); continue; }
+    const sd = m.lado ? 'l' : 'r', B2 = m.parte === 'brazo' ? ['upperarm_' + sd, 'lowerarm_' + sd, 'hand_' + sd] : m.parte === 'pierna' ? ['thigh_' + sd, 'calf_' + sd, 'foot_' + sd] : ['neck_01', 'spine_02', 'pelvis'], k = m.alt < 0.5 ? 0 : 1; hu(B2[k], _mA).lerp(hu(B2[k + 1], _mB), (m.alt - k * 0.5) * 2);
+    const c = Math.cos(m.ang), s2 = Math.sin(m.ang), nx = _mF.x * c + _mR.x * s2, ny = _mF.y * c + _mR.y * s2, nz = _mF.z * c + _mR.z * s2; if (nx * VISTA3.x + ny * VISTA3.y + nz * VISTA3.z < 0.12) continue;
+    const r = (m.parte === 'brazo' ? 0.055 : m.parte === 'pierna' ? 0.085 : 0.15) * es; _mA.x += nx * r; _mA.y += ny * r; _mA.z += nz * r; pon(_mA, z, m.e); }
+  return R;
 }
 /**
  * (al vuelo) Un cuadro ya, en el lienzo de WebGL de esta página: `v` = { rc, f, grados, relieve?, de?: { rc, f, w }, banca?, inclina?, mira? }.
@@ -4569,7 +4786,9 @@ window.__vuelo = (v) => {
   cam.left = -ox * k; cam.right = (T - ox) * k; cam.top = oy * k; cam.bottom = -(T - oy) * k; cam.near = DIST - 300; cam.far = DIST + 300; cam.updateProjectionMatrix();
   pararCuerpo(pd, 0, '', v.grados);
   if (v.banca || v.inclina) { H.raiz.quaternion.multiply(_ql.setFromAxisAngle(V(0, 0, 1), (v.banca || 0) * Math.PI / 180)).multiply(_qm.setFromAxisAngle(V(1, 0, 0), (v.inclina || 0) * Math.PI / 180)); H.raiz.updateMatrixWorld(true); }
+  if (v.fis && !(window.__telaTiesa ?? window.parent?.__telaTiesa)) { try { moverTela(v.fis); } catch (e) { window.__telaFallo = String(e?.stack || e).slice(0, 400); H.trama = { gr: [], n: 0 }; telaQuieta(); } } else telaQuieta();
   pd.expoK = rc.luzMorir && rc.acc === 'morir' && !window.__muerteOscura ? 1 + (rc.luzMorir - 1) * suave01(pd.uCuadro) : 1;
+  if (v.suc) pd.suc = { ...v.suc, puntos: manchasEn(v.suc.manchas, ox, oy, rc), suelo: 0 };
   const t1 = performance.now(); if (!componerGPU(T, pd)) return null; const t2 = performance.now();
   const g = H.arma?.grupo, pt = (p) => { const q = p.project(cam); const r = [(q.x + 1) / 2 * T - ox, (1 - q.y) / 2 * T - oy]; if (!rc.sinEspejo) r[0] = -r[0]; return r; };
   const a0 = g ? pt(V(0, 0, 0).applyMatrix4(g.matrixWorld)) : pt(H.hueso.hand_r.getWorldPosition(V())), a1 = g ? pt(V(0, H.arma.largo, 0).applyMatrix4(g.matrixWorld)) : a0; let hoja = [...a0, ...a1];
@@ -4578,6 +4797,7 @@ window.__vuelo = (v) => {
   // la caja donde cabe seguro (los huesos, las puntas del arma y del escudo, con aire para la ropa): el recorte exacto llega después (`__vueloPedir`)
   let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; const zm = rc.zoom || 1, mete = (r, m) => { const x = ox + r[0], y = oy + r[1]; if (x - m < bx0) bx0 = x - m; if (x + m > bx1) bx1 = x + m; if (y - m < by0) by0 = y - m; if (y + m > by1) by1 = y + m; };
   const aire = (rc.aire ?? 35) * zm; for (const b of (H.movibles || Object.values(H.hueso))) mete(pt(_v.setFromMatrixPosition(b.matrixWorld)), b === H.hueso.Head ? aire * 1.4 : aire);
+  if (!despLimpio) for (const G of H.trama.gr) for (let i = 0; i < G.n; i++) mete(pt(_v.set(G.X[i * 3], G.X[i * 3 + 1], G.X[i * 3 + 2])), 7 * zm); // (la capa en el aire también entra)
   if (g) { const e = H.arma.caja ||= cajaDe(g); for (const c of e) mete(pt(_v.copy(c).applyMatrix4(g.matrixWorld)), 3 * zm); }
   if (H.escudoG) { const e = H.cajaEscudo ||= cajaDe(H.escudoG); for (const c of e) mete(pt(_v.copy(c).applyMatrix4(H.escudoG.matrixWorld)), 3 * zm); }
   const caja = [Math.max(0, Math.floor(bx0)), Math.max(0, Math.floor(by0)), Math.min(T, Math.ceil(bx1) + 1), Math.min(T, Math.ceil(by1) + 1)];

@@ -18,6 +18,7 @@ import { generarZona, type Zona } from '../mundo/zona';
 import { ZONAS } from '../mundo/actos';
 import { MONSTRUOS } from '../datos/monstruos';
 import { nuevoHeroe, type DatosHeroe } from '../juego/heroe';
+import { hist } from '../juego/historia';
 import { hashTxt } from '../nucleo/azar';
 import { manifiesto, atlasDe, clavesCon, asegurar, tenerAMano } from '../motor/assets';
 import { esperarAun } from '../render/aun_vivo';
@@ -150,10 +151,11 @@ const omitidas = new Set<number>(), evaluadas = new Set<number>();
 let listo = false, cargando = false, tomaViva = -1, estado: EstadoToma | null = null, tAnt = -1;
 const sonados = new Set<string>();
 
-/** El héroe de muestra (sin partida: desde el menú o una prueba, que elige su clase, su cuerpo y lo que decidió con `__muestraCine`). */
+/** El héroe de muestra (sin partida: desde el menú o una prueba). */
 export function heroeMuestra(): DatosHeroe {
-  const q = (window as any).__muestraCine ?? {}, d = nuevoHeroe(q.clase || 'templario', 'Muestra') as any; d.id = q.id || 'muestra_cine'; d.nivel = 14;
-  if (q.genero) d.aspecto = { genero: q.genero }; if (q.decide) { const { brasa, ...r } = q.decide; d.decisiones = r; if (brasa) d.finalElegido = brasa; } return d;
+  // (las pruebas: `__muestraCine = { clase, genero, id, decide: { brasa, vigdis, corona } }`)
+  const q = (window as any).__muestraCine ?? {}, d = nuevoHeroe(q.clase || 'templario', 'Muestra'); (d as any).id = q.id || 'muestra_cine'; d.nivel = 14; if (q.genero) (d as any).aspecto = { ...((d as any).aspecto ?? {}), genero: q.genero };
+  if (q.decide) { const { brasa, ...r } = q.decide, h = hist(d) as any; if (brasa) h.finalElegido = brasa; if (Object.keys(r).length) h.decisiones = { ...(h.decisiones ?? {}), ...r }; } return d;
 }
 /** La semilla con que el héroe ve esa zona (la misma que en entrarZona). */
 const semillaDe = (d: DatosHeroe, zid: string) => (hashTxt(d.id + zid) % 100000) + (hashTxt(zid + d.id + (d.ciclo ?? 0)) % 1000);
@@ -181,6 +183,7 @@ const spriteDe = (a: Actor, d: DatosHeroe) => a.tipo === 'thor' ? spriteThor(asp
 export function prepararPelicula(g: Guion, d: DatosHeroe) {
   if (guionVivo === g && heroeVivo?.id === d.id && (listo || cargando)) return;
   Sonido.prepararCine([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => (q as any).cine).map((q) => q.id as string)))]);
+  Sonido.preparar([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => !q.cine).map((q) => q.id)))]);
   guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); deToma.clear(); anclas.clear(); tPiso = 0; tomaViva = -1; estado = null;
   const zonas = [...new Set(g.tomas.map((t) => t.zona).filter(Boolean) as string[])];
   const sprites = new Map<string, Set<string>>(), extra = new Map<string, string[]>();
@@ -547,7 +550,7 @@ function pistaSaltar(t = 9, pasa = false) {
   (window as any).__pistaSaltar = { t, s };
 }
 function sonar(s: SonidoToma) {
-  if (s.cine) Sonido.cine(s.id, { vol: s.vol, tono: s.tono }); else Sonido.efecto(s.id, { vol: s.vol ?? 1, tono: s.tono });
+  if (s.cine) Sonido.cine(s.id, { vol: s.vol, tono: s.tono }); else if (s.id.startsWith('in_')) Sonido.pista(s.id, { vol: s.vol, tono: s.tono }); else Sonido.efecto(s.id, { vol: s.vol ?? 1, tono: s.tono });
   ((window as any).__cineSonados ??= []).push(s.id);
 }
 /** Al terminar o saltar: suelta lo de la película. */

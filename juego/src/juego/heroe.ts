@@ -445,7 +445,7 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   // de verdad antes de pasarla a su familia (katana, tridente...). `__armasSinForja` (desde el arranque) lo de antes
   if (out.arma && out.arma !== dis.arma && !(globalThis as any).__armasSinForja) out.arma = { ...out.arma, nivel: out.arma.nivel ?? nivelForja(h.equipo.arma), forma: out.arma.tipo };
   if (!(globalThis as any).__armaTipoCrudo) {
-    if (out.arma?.tipo && TIPO_ARMA_B[out.arma.tipo]) out.arma = { ...out.arma, tipo: TIPO_ARMA_B[out.arma.tipo] };
+    if (out.arma?.tipo && TIPO_ARMA_B[out.arma.tipo]) out.arma = { ...out.arma, tipo: TIPO_ARMA_B[out.arma.tipo], golpe: out.arma.tipo }; // (`golpe`: con qué movimientos pega, motor/golpes_b.ts: un estoque se dibuja como espada pero entra a fondo)
     if (out.izq?.tipo === 'rodela') out.izq = { ...out.izq, tipo: 'escudo_rodela' };
   }
   if (out.cabeza?.icono) out.cabeza = cabezaB(out.cabeza);

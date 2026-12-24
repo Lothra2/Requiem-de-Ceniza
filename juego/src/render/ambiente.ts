@@ -25,18 +25,19 @@ import { claveCuerpo, cuadrosClase } from './partes_heroe';
  * apoya cada pie, en el cuadro en que apoya (antes salía cada 0,46 casillas a un costado de la marcha y no coincidía con
  * la pisada: Rick, 19 nov 2026).
  */
-export const pisadaHeroe = { acc: '', dir: '', i: 0, n: 0, resto: 0, vx: 0, vy: 0, esc: 1, listo: false, bestia: '' as string };
+export const pisadaHeroe = { acc: '', /** (24 dic) el paso de la velocidad que lleva (motor/andares_b.ts) */ paso: '', dir: '', i: 0, n: 0, resto: 0, vx: 0, vy: 0, esc: 1, listo: false, bestia: '' as string };
 type Pie = { x: number; y: number; ang: number };
 const cachePies = new Map<string, { lado: number; pie: [number, number, number, number] } | null>();
 /** El pie que apoya en este cuadro: lado (0 der, 1 izq) y talón/punta en el piso, en el marco del cuerpo (adelante, derecha). */
 function pieApoyado(d: any, arma: string, izq: string | undefined, dir: string, acc: string, f: number) {
   // (prueba de movimiento B: el pie que apoya sale del cuadro del 3D, medido al hornear: [talón adelante, derecha, alto,
   // punta adelante, derecha, alto] de cada pie; apoya el que está más bajo)
-  const pb = (manifiesto() as any).pies?.[d.clase]?.[acc] as number[][][] | undefined;
+  const pc = (manifiesto() as any).pies?.[d.clase], pb = (pc?.[(pisadaHeroe.acc === acc && pisadaHeroe.paso) || acc] ?? pc?.[acc]) as number[][][] | undefined;
   if (pb?.length) {
     const fr = pb[Math.floor((f / cuadrosClase(d.clase, acc)) * pb.length) % pb.length] ?? pb[0];
-    const [l, r] = fr, zl = Math.min(l[2], l[5]), zr = Math.min(r[2], r[5]), p = zl <= zr ? l : r;
-    return { lado: zl <= zr ? 1 : 0, pie: [p[0], p[1], p[3], p[4]] as [number, number, number, number] };
+    // (24 dic: con los dos en el piso, el que acaba de caer es el de adelante: el paso de un lado sonaba y dejaba la huella un pelo tarde)
+    const [l, r] = fr, zl = Math.min(l[2], l[5]), zr = Math.min(r[2], r[5]), izq = Math.abs(zl - zr) < 0.35 ? l[3] >= r[3] : zl <= zr, p = izq ? l : r;
+    return { lado: izq ? 1 : 0, pie: [p[0], p[1], p[3], p[4]] as [number, number, number, number] };
   }
   // (flojo del héroe, 30 nov 2026: el cuerpo con su aspecto, él o ella cambia el paso; antes salía del cuerpo de la clase.
   // `__huellaClase` vuelve a lo de antes)

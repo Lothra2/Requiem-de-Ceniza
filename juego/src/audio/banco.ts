@@ -19,15 +19,21 @@ export const bancoVivo = () => !G.__sonidoViejo && estado !== 'nada' && estado !
 /** Baja la ficha y los grupos, de a uno (lo de pelear primero). Se llama una vez, cuando el audio arranca. */
 export async function arrancarBanco(c: AudioContext) {
   ac = c; if (estado !== 'nada' || G.__sonidoViejo) return; estado = 'baja';
-  const trae = async (f: string) => { for (let k = 0; k < 3; k++) { try { const r = await fetch(RAIZ + f); if (r.ok) return r; } catch { /* otra vez */ } await new Promise((s) => setTimeout(s, 700 * (k + 1))); } return null; };
-  const [a, b] = await Promise.all([trae('banco.json'), trae('ambientes.json')]); if (!a) { estado = 'roto'; return; }
-  ficha = (await a.json()).s; if (b) { amb = await b.json(); for (const [id, t] of Object.entries(amb!.s)) ficha![id] = ['sueltos', t]; }
-  estado = 'listo';
-  traer = trae; for (const g of ['combate', 'pasos', 'cosas', 'voces', 'magia', 'firmas', 'sueltos', 'ambiente']) await grupo(g);
+  if (!(await leerFicha())) { estado = 'roto'; return; }
+  estado = 'listo'; for (const [ids, n] of pendientes.splice(0)) precalentar(ids, n);
+  for (const g of ['combate', 'pasos', 'cosas', 'voces', 'magia', 'firmas', 'sueltos', 'ambiente']) await grupo(g);
 }
-let traer: ((f: string) => Promise<Response | null>) | null = null; const bajando = new Set<string>();
+const trae = async (f: string) => { for (let k = 0; k < 3; k++) { try { const r = await fetch(RAIZ + f); if (r.ok) return r; } catch { /* otra vez */ } await new Promise((s) => setTimeout(s, 700 * (k + 1))); } return null; };
+let leyendo: Promise<boolean> | null = null; const pendientes: [string[], number][] = [];
+const leerFicha = () => (leyendo ??= (async () => {
+  const [a, b] = await Promise.all([trae('banco.json'), trae('ambientes.json')]); if (!a) return false;
+  const f = (await a.json()).s; if (b) { amb = await b.json(); for (const [id, t] of Object.entries(amb!.s)) f[id] = ['sueltos', t]; } ficha = f; return true;
+})());
+/** Baja un grupo antes de que el navegador deje sonar nada (la intro: cuando se toca para comenzar, su música ya tiene que estar aquí). */
+export async function adelantar(g: string) { if (!G.__sonidoViejo && (await leerFicha())) await grupo(g); }
+const bajando = new Set<string>();
 /** Baja un grupo (los de los jefes, `j1` a `j7`, recién cuando hace falta el suyo). */
-async function grupo(g: string) { if (!traer || grupos.has(g) || bajando.has(g)) return; bajando.add(g); const r = await traer(g + '.bin'); if (r) { grupos.set(g, await r.arrayBuffer()); listos.forEach((f) => f(g)); } bajando.delete(g); }
+async function grupo(g: string) { if (grupos.has(g) || bajando.has(g)) return; bajando.add(g); const r = await trae(g + '.bin'); if (r) { grupos.set(g, await r.arrayBuffer()); listos.forEach((f) => f(g)); } bajando.delete(g); }
 const listos: ((g: string) => void)[] = [];
 /** Para lo que quiere pedir tomas apenas baja su grupo. */
 export const alBajar = (f: (g: string) => void) => { listos.push(f); for (const g of grupos.keys()) f(g); };
@@ -60,7 +66,7 @@ export const casiLista = (id: string) => { const f = bancoVivo() && ficha?.[id];
 /** Lo que se le sube o baja a ese efecto en la mezcla (cada receta de `fabrica.py` ya sale a su volumen: hoy no hace falta ninguno). */
 export const gananciaDe = (id: string) => ficha?.[id]?.[2] ?? 1;
 /** Deja listas las tomas de esos efectos (al entrar a una zona: las voces de sus monstruos, sus pasos). */
-export function precalentar(ids: string[], n = POR_ID()) { if (!bancoVivo() || !ficha) { if (estado === 'nada' || estado === 'baja') setTimeout(() => precalentar(ids, n), 1500); return; } const falta: string[] = []; for (const id of ids) { const f = ficha[id]; if (!f) continue; if (!grupos.has(f[0])) { falta.push(id); void grupo(f[0]); continue; } for (let i = 0; i < Math.min(n, f[1].length); i++) pedir(id, i); } if (falta.length) setTimeout(() => precalentar(falta, n), 1200); }
+export function precalentar(ids: string[], n = POR_ID()) { if (!bancoVivo() || !ficha) { if (estado === 'nada' || estado === 'baja') pendientes.push([ids, n]); return; } const falta: string[] = []; for (const id of ids) { const f = ficha[id]; if (!f) continue; if (!grupos.has(f[0])) { falta.push(id); void grupo(f[0]); continue; } for (let i = 0; i < Math.min(n, f[1].length); i++) pedir(id, i); } if (falta.length) setTimeout(() => precalentar(falta, n), 1200); }
 /** Una toma al azar, sin repetir las últimas. Null si no hay ninguna lista (y pide las que falten para la próxima). */
 export function tomar(id: string): Toma | null {
   if (!bancoVivo() || !ficha) return null; const f = ficha[id]; if (!f) return null; if (!grupos.has(f[0])) { void grupo(f[0]); return null; }

@@ -3428,6 +3428,17 @@ export const Sonido = {
       liberar(v, dur + 0.5);
     } catch { /* nada */ }
   },
+  /** Una pista grabada de película (la música de la intro, hornear/sonido/intro.py). Va por el bus del cine: al saltar se va con un fundido, y no compite por el sitio con los efectos. Si todavía no
+   *  está en la memoria entra unos milisegundos tarde, pero en el punto donde ya debería ir (los golpes que trae escritos caen con la imagen). */
+  pista(id: string, o?: { vol?: number; tono?: number }): void {
+    const t0 = performance.now(), prueba = (n: number) => {
+      try {
+        if (!listo || ac.state !== 'running') return; const g = enBanco(id) ? tomar(id) : null, tarde = (performance.now() - t0) / 1000;
+        if (!g) { if (n < 30) setTimeout(() => prueba(n + 1), 50); return; }
+        const r = o?.tono && o.tono > 0 ? o.tono : 1; if (tarde * r > g.dur - 0.2) return; const v = gan(lim(o?.vol ?? 1, 0, 2), bc()), dur = tocarToma(g, v, ac.currentTime + 0.005, r, 1, 0, ac, tarde > 0.04 ? tarde * r : 0); liberar(v, dur + 0.5);
+      } catch { /* nada */ }
+    }; prueba(0);
+  },
   /** Corta la música de la cinemática (al saltarla o al terminar), con un fundido corto. */
   cineCortar(seg = 0.5): void {
     try {
@@ -3457,7 +3468,7 @@ export const Sonido = {
       const t = ac.currentTime + 0.005;
       if (grab) { // (banco.ts: la grabación. Lo lejano pierde agudos y gana eco, y lo grande agacha el resto)
         const cama = id.startsWith('s_'), voz = crearVoz(vol, op.pan ?? 0, d * (cama ? 0.6 : 0.85), cama ? 0 : (REVERB_EXTRA[id] ?? 0) * 0.45, HORROR.has(id) ? busHorror : cama ? busAmbiente : busEfectos);
-        const dur = tocarToma(grab, voz, t, tono, gananciaDe(id) * (cama ? 1.5 : 1)); vocesFin.push(t + dur); anotarVoz(voz, dur, prio); liberar(voz, dur + 0.3);
+        const dur = tocarToma(grab, voz, t, tono, gananciaDe(id) * (cama ? 1.5 : 1)); vocesFin.push(t + dur); anotarVoz(voz, dur, prio, id); liberar(voz, dur + 0.3);
         const ag = AGACHA[id]; if (ag && vol * (1 - d) > 0.3) agachar(ag[0] * Math.min(1, vol * (1 - d * 0.7)), ag[1]);
         registro(id, vol, d, 'banco'); return;
       }

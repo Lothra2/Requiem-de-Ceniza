@@ -1,4 +1,5 @@
 // La simulación: héroe, monstruos, invocados, proyectiles, áreas, botín y efectos de una zona.
+import { PASO_CLASE } from '../datos/paso_clase';
 import { vozMensaje } from '../audio/voz';
 import { avisoVoz } from '../audio/aviso_voz';
 import { contarBaja, anotarCaida } from './hoja';
@@ -141,7 +142,7 @@ export interface Proyectil {
 }
 export interface Area { /** Lo que se dibuja al caer (por omisión explosion_fuego; '' nada, el efecto ya trae su impacto). */ fxCaida?: string; escCaida?: number; x: number; y: number; radio: number; dano: [number, number]; elem: Elemento; t: number; dur: number; tick: number; prox: number; deHeroe: boolean; efecto: string; retraso: number; caida?: boolean; /** Al caer deja la marca quemada de este radio. */ quemar?: number; /** Al caer congela el juego estos segundos (el golpe se siente). */ congela?: number; /** El poder que la puso (solo visual: render/poderes_vivos.ts). */ hab?: string }
 export interface Suelo { o: Objeto | null; oro: number; x: number; y: number; t: number; id: number; /** Lo botó el jugador: no se recoge solo (sí con clic). */ botado?: boolean }
-export interface Numero { x: number; y: number; z: number; txt: string; color: string; t: number; grande?: boolean; chico?: boolean; /** Golpe menor de un combo: número un poco más chico. */ menor?: boolean }
+export interface Numero { x: number; y: number; z: number; txt: string; color: string; t: number; grande?: boolean; chico?: boolean; /** Golpe menor de un combo: número un poco más chico. */ menor?: boolean; /** (24 dic, render/numeros_vivos.ts, solo para dibujarlo) el elemento, cuánto de su vida se llevó (0 a 1), hacia dónde fue el golpe (en la pantalla), si fue crítico y si lo mató */ elem?: Elemento; f?: number; dx?: number; dy?: number; crit?: boolean; mata?: boolean }
 export interface Efecto { id: string; x: number; y: number; t: number; dir: number; escala: number; z?: number; seguir?: Ent; dur?: number }
 export interface Particula { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; dur: number; color: string; tam: number; tipo: 'chispa' | 'humo' | 'sangre' | 'brasa' | 'nieve' | 'hoja' | 'pluma' | 'ceniza'; grav: number }
 export interface Mancha {
@@ -689,7 +690,9 @@ export function msg(j: Juego, txt: [string, string], color = '#e0d0a0') {
   const r = registroDe(j), u = r[r.length - 1];
   if (!(u && u.txt[0] === txt[0] && j.t - u.t < 1.5)) { r.push({ txt, color, t: j.t }); if (r.length > 300) r.splice(0, r.length - 300); }
 }
-function numero(j: Juego, e: Ent, v: number, color: string, grande = false, menor = false) { j.numeros.push({ x: e.x + (menor ? (R() - 0.5) * 0.5 : 0), y: e.y, z: 60 * e.escala, txt: String(Math.round(v)), color, t: 0, grande, menor }); }
+function numero(j: Juego, e: Ent, v: number, color: string, grande = false, menor = false, mas?: Partial<Numero>) { j.numeros.push({ x: e.x + (menor ? (R() - 0.5) * 0.5 : 0), y: e.y, z: 60 * e.escala, txt: String(Math.round(v)), color, t: 0, grande, menor, ...mas }); }
+/** Hacia dónde fue el golpe, visto en la pantalla (para que el número salga despedido para ese lado). */
+const haciaPant = (v: Ent, de?: Ent) => { if (!de || de === v) return {}; const a = v.x - de.x, b = v.y - de.y, x = a - b, y = (a + b) / 2, l = Math.hypot(x, y) || 1; return { dx: x / l, dy: y / l }; };
 /** Un letrero corto que flota sobre alguien (por qué no salió un poder, 'Aturdido'...). Uno por clave cada 1,2 s. */
 function letrero(j: Juego, e: Ent, txt: [string, string], color: string) {
   const h = j.heroe, k = 'L' + txt[0]; if ((h.avisos[k] ?? -99) > j.t - 1.2) return; h.avisos[k] = j.t;
@@ -870,7 +873,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   v.vida -= total;
   v.destello = 0.12;
   if (total > 0) {
-    if (g.parte === undefined || Math.round(total) >= 1) numero(j, v, total, v.tipo === 'heroe' ? '#ff4040' : crit || nucleo ? '#ffe040' : COLOR_ELEM[g.elem], crit || nucleo, g.parte !== undefined && g.parte < 2 && v.vida > 0); // el golpe que mata se lee en tamaño normal (la vida ya viene descontada)
+    if (g.parte === undefined || Math.round(total) >= 1) numero(j, v, total, v.tipo === 'heroe' ? '#ff4040' : crit || nucleo ? '#ffe040' : COLOR_ELEM[g.elem], crit || nucleo, g.parte !== undefined && g.parte < 2 && v.vida > 0, { elem: g.elem, f: total / Math.max(1, v.vidaMax), crit: crit || nucleo, mata: v.tipo !== 'heroe' && v.vida <= 0, ...haciaPant(v, g.fuente) }); // el golpe que mata se lee en tamaño normal (la vida ya viene descontada)
     if (g.robo && g.deHeroe) h.vida = Math.min(h.vidaMax, h.vida + total * g.robo / 100);
     if (g.deHeroe && h.c.robo_mana) h.mana = Math.min(h.c.manaMax, h.mana + total * h.c.robo_mana / 100);
   }
@@ -1376,7 +1379,6 @@ function golpeArma(j: Juego, mult: number, elemHab?: Elemento, extraHab?: [numbe
   return { min: c.dano[0] * mult * fk, max: c.dano[1] * mult * fk, elem: 'fisico', precision: c.precision, critico: c.critico, robo: c.robo_vida, aturdir: c.aturdir, aplastar: c.golpe_aplastante, herida: c.herida_abierta, lento: c.ralentizar, deHeroe: true, fuente: h, extra, arma: true };
 }
 /** Velocidad de ataque/lanzamiento: duración de la animación. */
-const PASO_CLASE: Record<string, number> = { monje: 1.07, cazadora: 1.05, arcanista: 1.0, alquimista: 1.0, druida: 1.0, nigromante: 0.98, berserker: 0.98, templario: 0.95 };
 export const durAtaque = (h: Heroe) => clamp(0.62 / (1 + h.c.vel_ataque / 100), 0.25, 1);
 export const durLanzar = (h: Heroe) => clamp(0.6 / (1 + h.c.vel_lanzar / 100), 0.25, 1);
 const rangoMelee = (h: Heroe) => (h.c.tipoArma === 'lanza' || h.c.tipoArma === 'alabarda' || h.c.tipoArma === 'guadana' ? 2.0 : 1.4);
@@ -1573,11 +1575,15 @@ function seguirThor(j: Juego, m: Monstruo, dh: number, dt: number) {
   t.ptx ??= px0; t.pty ??= py0; const kp = Math.min(1, dt / 0.4); t.ptx += (px0 - t.ptx) * kp; t.pty += (py0 - t.pty) * kp;
   const [tx, ty] = pasable(j.zona, t.ptx, t.pty) ? [t.ptx, t.pty] : [px0, py0];
   const dObj = Math.hypot(tx - m.x, ty - m.y);
-  if (!t.sigue && dh > 3.2 && t.tEst > 0.2) { t.sigue = true; t.tEst = 0; }
-  else if (t.sigue && (dh < 2.2 || dObj < 0.4) && t.tEst > 0.2) { t.sigue = false; t.tEst = 0; }
+  // (24 dic 2026: va al paso del héroe. Antes lo alcanzaba de un pique, se paraba y volvía a arrancar, una y otra vez: ahora mide a qué velocidad va el héroe y trota o galopa a esa, un poco más
+  // rápido si se quedó atrás y más despacio al llegar. `__thorAlcanza` lo de antes)
+  const alPaso = !(window as any).__thorAlcanza, mov = t.hx === undefined ? 0 : Math.min(12, Math.hypot(h.x - t.hx, h.y - t.hy) / Math.max(1e-3, dt)); t.hx = h.x; t.hy = h.y; t.vH = (t.vH ?? 0) + (mov - (t.vH ?? 0)) * Math.min(1, dt / 0.22); const anda = alPaso && t.vH > 1.2;
+  if (!t.sigue && (dh > 3.2 || (anda && dh > 2.1)) && t.tEst > 0.2) { t.sigue = true; t.tEst = 0; }
+  else if (t.sigue && (anda ? dObj < 0.25 && dh < 1.9 : dh < 2.2 || dObj < 0.4) && t.tEst > 0.2) { t.sigue = false; t.tEst = 0; }
   if (dh > 20) { const q = libreCerca(j.zona, tx, ty); m.x = q[0] + 0.5; m.y = q[1] + 0.5; t.vAct = 0; t.camino = null; return; }
-  const galopa = h.acc === 'correr' || dh > 7;
-  const vDes = t.sigue ? m.vel * (dh > 6 ? 1.75 : galopa ? 1.45 : 1.1) : 0;
+  if (alPaso) t.gal = t.gal ? t.vAct > 4.1 : t.vAct > 4.8; // (hasta casi 5 casillas por segundo trota, de ahí para arriba galopa)
+  const galopa = alPaso ? !!t.gal : h.acc === 'correr' || dh > 7;
+  const vDes = !t.sigue ? 0 : !alPaso ? m.vel * (dh > 6 ? 1.75 : galopa ? 1.45 : 1.1) : dh > 7 ? m.vel * 1.75 : anda ? Math.max(t.vH * 0.6, Math.min(m.vel * 1.6, t.vH * (0.96 + 0.3 * (dObj - 0.6)))) : Math.max(1.5, Math.min(m.vel * 1.15, 1.2 + dObj * 1.9));
   t.vAct += (vDes - t.vAct) * Math.min(1, dt / 0.25);
   if (t.vAct < 0.05 && !t.sigue) { t.vAct = 0; if ((m.acc === 'caminar' || (m.acc as string) === 'correr') && t.tEst > 0.2) m.acc = 'quieto'; return; }
   // rodear: si no hay línea libre, el camino de los monstruos (se recalcula cada medio segundo)
@@ -2512,7 +2518,7 @@ function actualizarHeroe(j: Juego, dt: number) {
   // cada clase con su paso: los livianos son un poco más veloces y los de armadura un poco menos (antes las ocho iban igual)
   // (aguante, reglas de Diablo 2: sin aliento camina aunque esté en correr, ver aguante.ts)
   const corre = h.correr && puedeCorrer(j, !!(h.camino && h.camino.length));
-  const vel = (corre ? 5.4 : 3.4) * (PASO_CLASE[h.d.clase] ?? 1) * (1 + h.c.vel_mover / 100) * (h.frio > 0 ? 0.6 : 1) * frenoAgarre(j);
+  const rVel = (1 + h.c.vel_mover / 100) * (h.frio > 0 ? 0.6 : 1) * frenoAgarre(j), vel = (corre ? 5.4 : 3.4) * (PASO_CLASE[h.d.clase] ?? 1) * rVel; (h as any).rVel = rVel; // (la zancada con que se pinta sale de cuántas veces la velocidad de la clase va: render/heroe_vuelo.ts)
   if (h.camino && h.camino.length) {
     const [tx, ty] = h.camino[0];
     if (moverHacia(j, h, tx, ty, vel, dt, h.camino.length === 1)) h.camino.shift();

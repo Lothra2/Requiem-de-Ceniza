@@ -9,10 +9,13 @@ R = os.path.normpath(os.path.dirname(os.path.abspath(__file__)) + '/..'); M = js
 def ruta(a):
     if a + '_h' in X.get('rel', {}): return R + '/public_prueba/mov/extra/' + X['rel'][a + '_h'][0]
     q = M['rel'].get(a + '_h'); return R + '/public/assets/' + q[0] if q else None
+def dibujo(a):
+    for m, b in ((X, '/public_prueba/mov/extra/'), (M, '/public/assets/')):
+        if a in m.get('atlas', {}): q = m['atlas'][a]; return R + b + (q[0] if isinstance(q, list) else q)
 def uno(arg):
     at, L = arg; p = ruta(at); out = {}
     if not p or not os.path.exists(p): return out
-    im = np.asarray(Image.open(p).convert('RGBA'))
+    im = np.asarray(Image.open(p).convert('RGBA')); dib = np.asarray(Image.open(dibujo(at)).convert('RGBA'))[..., 3]
     for k, f, hu in L:
         _, x, y, w, h, ax, ay = f[:7]; a = im[y:y + h, x:x + w]; q = a[..., 3] > 128
         if not q.any(): continue
@@ -25,7 +28,17 @@ def uno(arg):
         for v in range(hu[1] - 1, -1, -1): # (lo que no se ve porque algo de adelante lo tapa sube como lo de adelante)
             for u in range(hu[0] - 1, -1, -1):
                 if d[v, u] < 0: d[v, u] = max([d[b, a] for b, a in ((v, u + 1), (v + 1, u), (v + 1, u + 1)) if b < hu[1] and a < hu[0]] or [0])
-        if d.max() >= 24: out[k] = ''.join('0123456789abcdefghijklmnopqrstuvwxyz'[int(min(35, round(t / 6)))] for t in d.ravel())
+        # (24 dic 2026) nada puede asomar del dibujo: lo que no se veia (la mitad de atras de un techo) tomaba el alto de la cumbrera y la luz creia que ahi habia una caja: al lado de cada casa quedaba
+        # un panel oscuro de cantos rectos, montado sobre el piso. Cada celda baja hasta que sus cuatro puntas de arriba caen adentro de la silueta.
+        m = dib[y:y + h, x:x + w] > 215; hay = m.any(0); arr = np.where(hay, m.argmax(0), h + 999).astype(float); arr = np.minimum.reduce([np.pad(arr, 3, mode='edge')[i:i + w] for i in range(1, 6)]) # (2 puntos de holgura)
+        for v in range(hu[1]):
+            for u in range(hu[0]):
+                if d[v, u] <= 0: continue
+                a0, b0 = u - hu[0] / 2, v - hu[1] / 2; z = d[v, u]
+                for du, dv in ((.06, .06), (.94, .06), (.06, .94), (.94, .94), (.5, .5)):
+                    X_ = int((a0 + du - b0 - dv) * 16 + ax); Y_ = (a0 + du + b0 + dv) * 8 + ay; z = min(z, Y_ - arr[X_] if 0 <= X_ < w else 0)
+                d[v, u] = max(0, z)
+        if d.max() >= 24: out[k] = ''.join('0123456789abcdefghijklmnopqrstuvwxyz'[int(min(35, round(max(0, t - 1.5) / 6)))] for t in d.ravel())
     return out
 if __name__ == '__main__':
     P = defaultdict(list)

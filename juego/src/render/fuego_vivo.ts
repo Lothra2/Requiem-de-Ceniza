@@ -13,6 +13,7 @@ import { finalCompleto, decisionesDe } from '../juego/historia';
 import type { Juego } from '../juego/mundo';
 import type { ObjZ, Zona } from '../mundo/zona';
 import { kitApagado } from '../juego/jefes';
+import { esHuella } from './huella_viva';
 
 interface Capa { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; img: ImageData }
 export interface Vivo {
@@ -119,7 +120,7 @@ export function prepararFuegos(j: Juego, dt: number, aPant: (x: number, y: numbe
   const [hx, hy] = aPant(j.heroe.x, j.heroe.y);
   const cands: { o: ObjZ; ss: FuegoMundoDoom[]; d: number; vitral: boolean }[] = [];
   for (const o of z.objetos) {
-    const ss = FUEGOS_DOOM[o.id + '|' + o.v]; if (!ss || kitApagado(j, o)) continue; // (jefes.ts: apagado, sin llama)
+    const ss = FUEGOS_DOOM[o.id + '|' + o.v]; if (!ss || kitApagado(j, o) || esHuella(o)) continue; // (jefes.ts: apagado, sin llama. huella_viva.ts: las velas de la piedra llevan sus llamitas)
     const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5);
     const vitral = ss[0].clase === 'vitral', m = vitral ? 500 : 160;
     if (px < -m || px > W + m || py < -80 || py > H + (vitral ? 600 : 260)) continue;

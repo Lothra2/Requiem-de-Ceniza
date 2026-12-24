@@ -829,7 +829,8 @@ function dibujarPanel(j: Juego, p: PanelId, x: number, t: number, y = panelY()) 
       const PH = Math.min(H - y - 8, Math.max(220, 118 + cuerpo.length * alto + 64));
       marco(x, y, PW, PH); titulo((ui as any).paginaPanel ?? T('Página arrancada', 'Torn page'), x, y, PW);
       const cx = x + PW / 2;
-      texto((ui as any).paginaTitulo ?? '', cx, y + 58, { alin: 'center', tam: 16, color: '#e0b860', fuente: TITULO });
+      const tit: string = (ui as any).paginaTitulo ?? ''; let tamT = 16; while (tamT > 11 && ancho(tit, tamT, TITULO) > PW - 44) tamT--; // (un título largo se salía del marco)
+      texto(tit, cx, y + 58, { alin: 'center', tam: tamT, color: '#e0b860', fuente: TITULO });
       // (los restos no son de una serie: en vez de «1 de 1», el lugar donde pasó)
       texto((ui as any).paginaSub ?? `${(ui as any).paginaN} ${T('de', 'of')} ${(ui as any).paginaTotal ?? 9}`, cx, y + 76, { alin: 'center', tam: 11, color: '#8a7456' });
       ctx.fillStyle = 'rgba(200,160,80,0.45)'; ctx.fillRect(cx - 60, y + 86, 120, 1); ctx.fillStyle = '#c8a050'; ctx.fillRect(cx - 2, y + 84, 4, 4);

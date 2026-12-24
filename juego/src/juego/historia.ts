@@ -10,6 +10,7 @@ import { nivelEnDificultad, type DatosHeroe } from './heroe';
 import { Sonido } from '../audio/sonido';
 import { R, dist } from '../nucleo/azar';
 import { oirLibro } from './libro_oido';
+import { ponerHuellas } from './piedra';
 
 // ------------------------------------------------------------------ lo que se guarda en el héroe (campos libres del guardado)
 export interface Historia {
@@ -31,6 +32,8 @@ export interface Historia {
   restos?: string[];
   /** Fantasmas escuchados enteros (ids de `FANTASMAS`), para el Códice y el epílogo. Campo nuevo y opcional. */
   fantasmas?: string[];
+  /** «La piedra boca abajo» (juego/piedra.ts): las huellas leídas. Campo nuevo y opcional. */
+  huellas?: string[];
 }
 export const hist = (d: DatosHeroe) => d as DatosHeroe & Historia;
 export const estadoMision = (d: DatosHeroe, id: string) => d.misiones[id] ?? 0;
@@ -166,18 +169,18 @@ export interface Eco { x: number; y: number; txt: [string, string]; t: number; d
 export interface Fantasma { id: string; sprite: string; texto: [string, string]; x: number; y: number; dir: Dir; estado: 'espera' | 'habla' | 'muere' | 'ido'; t: number; /** Las líneas que dice, en orden, y cuál va. */ lineas: [string, string][]; i: number; voz: string; luz?: string }
 export const ecos = (j: Juego): Eco[] => ((j as any).ecos ??= []);
 export const fantasmas = (j: Juego): Fantasma[] => (j.zona as any)?.fantasmas ?? [];
-function eco(j: Juego, x: number, y: number, txt: [string, string], dur: number, color: string) { ecos(j).push({ x, y, txt, t: 0, dur, color }); }
+export function eco(j: Juego, x: number, y: number, txt: [string, string], dur: number, color: string) { ecos(j).push({ x, y, txt, t: 0, dur, color }); }
 /**
  * La voz de la Marca (`VOZ_MARCA`): sube del brazo del héroe y lo sigue, color brasa, un poco después de la línea de
  * ambiente (el `t` negativo es la espera). También queda en el registro.
  */
-export function vozMarca(j: Juego, txt: [string, string]) {
+export function vozMarca(j: Juego, txt: [string, string], espera = 1.4) {
   const h = j.heroe;
-  ecos(j).push({ x: h.x, y: h.y, txt, t: -1.4, dur: Math.max(6, Math.min(10, txt[j.idi].length / 13)), color: '#ff7a50', sigue: true });
+  ecos(j).push({ x: h.x, y: h.y, txt, t: -espera, dur: Math.max(6, Math.min(10, txt[j.idi].length / 13)), color: '#ff7a50', sigue: true });
   msg(j, txt, '#ff6a48');
   // (solo para el HUD: la brasa del rosetón late mientras la Marca habla)
-  (j as any).vozMarcaHud = { t0: j.t + 1.4, dur: Math.max(6, Math.min(10, txt[j.idi].length / 13)) };
-  setTimeout(() => Sonido.susurro(), 1400);
+  (j as any).vozMarcaHud = { t0: j.t + espera, dur: Math.max(6, Math.min(10, txt[j.idi].length / 13)) };
+  setTimeout(() => Sonido.susurro(), espera * 1000);
 }
 
 // ------------------------------------------------------------------ al entrar a una zona
@@ -185,6 +188,7 @@ export function historiaEntrar(j: Juego) {
   const z = j.zona, h = j.heroe, d = h.d;
   (j as any).ecos = [];
   marcarRestos(z);
+  ponerHuellas(j); // (la piedra boca abajo: lo que se encuentra si se mira, juego/piedra.ts)
   misionesEntrar(j);
   // fantasmas: uno por zona, en un lugar alejado de la entrada (una vez por zona viva)
   if (!(z as any).fantasmas) {

@@ -9,7 +9,7 @@ import type { DatosHeroe } from './heroe';
 import { decisionDe, eco, estadoMision, fantasmas, hist, prog, vozMarca, type Fantasma } from './historia';
 import { actoAlcanzado } from './libro';
 import { oirLibro } from './libro_oido';
-import { buscarSitio, defPieza, lejosDePuertas, luzCortada, ponerGrupo, terrenoDe, type PiezaSitio, type Terreno } from './sitios';
+import { buscarSitio, defPieza, lejosDePuertas, luzCortada, masTapada, ponerGrupo, terrenoDe, TAPADA, type PiezaSitio, type Terreno } from './sitios';
 import { cubierta, regionCuerpo } from '../mundo/siluetas';
 import { entrarFinal, leerFalta, pasoFinal } from './piedra_final';
 
@@ -31,16 +31,31 @@ export const SITIO_VELAS: [number, number] = [0.4, 2.4];
 
 const grupoDe = (h: Huella, ox = 0, oy = 0): (PiezaSitio & { h: string })[] => [
   { id: h.obj, v: h.v, dx: ox, dy: oy, ver: true, h: h.id },
-  ...(h.con ?? []).map(([id, v, dx, dy]) => ({ id, v, dx: ox + dx, dy: oy + dy, h: h.id })),
-  ...(h.id === 'lapida' ? [{ id: 'cem2_velas_tumba', v: 'altarcito', dx: ox + SITIO_VELAS[0], dy: oy + SITIO_VELAS[1], guarda: true, h: h.id }, { id: 'cem2_lapida_nombre', v: 'pergamino', dx: ox + h.con![0][2], dy: oy + h.con![0][3], guarda: true, h: h.id }] : []),
+  ...(h.con ?? []).map(([id, v, dx, dy]) => ({ id, v, dx: ox + dx, dy: oy + dy, ver: h.id === 'lapida', h: h.id })), // (la piedra boca abajo es de lo que va todo esto: tampoco la tapa nada)
+  ...(h.id === 'lapida' ? [{ id: 'cem2_velas_tumba', v: 'altarcito', dx: ox + SITIO_VELAS[0], dy: oy + SITIO_VELAS[1], guarda: true, h: h.id }, { id: 'cem2_lapida_nombre', v: 'pergamino', dx: ox + h.con![0][2], dy: oy + h.con![0][3], guarda: true, ver: true, h: h.id }] : []),
 ];
 /** Desde dónde se busca y hasta cuánto se aleja: por tandas, de la que se quiere a la que queda. Solo se pasa a la siguiente si en una no hay sitio. */
 function anclas(z: Zona, h: Huella, t: Terreno): [number, number, number][][] {
   const lejos = lejosDePuertas(t).map(([x, y]) => [x, y, 7] as [number, number, number]).slice(0, 14);
-  const junto = (x: number, y: number): [number, number, number][][] => [[[x, y, 12]], [[x, y, 24]], lejos];
+  const junto = (x: number, y: number): [number, number, number][][] => [[[x, y, 12]], [[x, y, 24]], [[x, y, 40]], lejos];
   if (h.sitio === 'desvio') { const l = (z.lugares ?? []).find((q) => q.papel === 'desvio'); if (l) return junto(l.cx - 1, l.cy - 1); }
   if (h.sitio === 'hito') { const o = z.objetos.find((q) => q.id === 'acto_hito'); if (o) return junto(o.cx + 5, o.cy + 5); }
   return [lejos];
+}
+/** Dónde va el grupo: el sitio que menos molesta de la primera tanda donde cabe. */
+function donde(z: Zona, h: Huella, t: Terreno, ps: PiezaSitio[]): { x: number; y: number } | null {
+  for (const an of anclas(z, h, t)) {
+    let mejor: { x: number; y: number; k: number } | null = null;
+    for (const [x, y, R] of an) { const s = buscarSitio(t, ps, x, y, R); if (s && (!mejor || s.k < mejor.k)) mejor = s; if (mejor && mejor.k < 1.2) break; }
+    if (!mejor) continue; if (an.length > 1) return mejor;
+    // (si de cerca una pieza queda detrás de algo, o una vela con la luz cortada por el monte de adelante, vale alejarse unos pasos más)
+    for (const R of [24, 40]) {
+      const mal = masTapada(t, ps, mejor.x, mejor.y) > TAPADA; if (R <= an[0][2] || (!mal && (R > 24 || luzCortada(t, ps, mejor.x, mejor.y) <= 0.12))) continue;
+      const s = buscarSitio(t, ps, an[0][0], an[0][1], R); if (s && s.k < mejor.k && (mal || luzCortada(t, ps, s.x, s.y) < 0.12)) mejor = s;
+    }
+    return mejor;
+  }
+  return null;
 }
 /** Al entrar a una zona (historia.ts): las huellas, las pistas de la misión y los que vinieron. Un error aquí nunca deja una zona sin cargar. */
 export function entrarPiedra(j: Juego) { try { ponerHuellas(j); pistasPiedra(j); entrarFinal(j); } catch (e) { console.error('piedra', e); } }
@@ -56,23 +71,12 @@ function ponerHuellas(j: Juego) {
   };
   for (const h of hs) {
     if (typeof h.sitio === 'object') continue;
-    // las que van a unas casillas de esta entran con ella, en su sitio exacto; si juntas no caben, cada una donde pueda cerca de su lugar
+    // las que van a unas casillas de esta entran con ella, en su sitio exacto («la tumba de al lado»); solo si en toda la zona no caben juntas, cada una donde pueda cerca de su lugar
     const suyas = hs.filter((q) => typeof q.sitio === 'object' && q.sitio.cerca === h.id).map((q) => ({ q, s: q.sitio as { dx: number; dy: number } }));
     const todo = [...grupoDe(h), ...suyas.flatMap(({ q, s }) => grupoDe(q, s.dx, s.dy))];
-    // (de cada tanda, el sitio que menos molesta; si el grupo no cabe entero en la tanda, se prueba con la primera pieza sola antes de irse más lejos)
-    buscar: for (const an of anclas(z, h, t)) for (const ps of suyas.length ? [todo, grupoDe(h)] : [todo]) {
-      let mejor: { x: number; y: number; k: number } | null = null;
-      for (const [x, y, R] of an) { const s = buscarSitio(t, ps, x, y, R); if (s && (!mejor || s.k < mejor.k)) mejor = s; if (mejor && mejor.k < 1.2) break; }
-      if (!mejor) continue;
-      // (si de cerca una vela queda con la luz cortada por el monte de adelante, vale alejarse unos pasos más)
-      if (an.length === 1 && an[0][2] < 24 && luzCortada(t, ps, mejor.x, mejor.y) > 0.12) { const s = buscarSitio(t, ps, an[0][0], an[0][1], 24); if (s && s.k < mejor.k && luzCortada(t, ps, s.x, s.y) < 0.12) mejor = s; }
-      poner(ps, mejor.x, mejor.y); zp.sitios[h.id] = [mejor.x, mejor.y];
-      for (const { q, s } of suyas) {
-        if (ps === todo) { zp.sitios[q.id] = [mejor.x + s.dx, mejor.y + s.dy]; continue; }
-        const g = grupoDe(q), c = buscarSitio(t, g, mejor.x + s.dx, mejor.y + s.dy, 9); if (c) { poner(g, c.x, c.y); zp.sitios[q.id] = [c.x, c.y]; }
-      }
-      break buscar;
-    }
+    const c = donde(z, h, t, todo); if (c) { poner(todo, c.x, c.y); zp.sitios[h.id] = [c.x, c.y]; for (const { q, s } of suyas) zp.sitios[q.id] = [c.x + s.dx, c.y + s.dy]; continue; }
+    const sola = suyas.length ? donde(z, h, t, grupoDe(h)) : null; if (!sola) continue; poner(grupoDe(h), sola.x, sola.y); zp.sitios[h.id] = [sola.x, sola.y];
+    for (const { q, s } of suyas) { const g = grupoDe(q), l = buscarSitio(t, g, sola.x + s.dx, sola.y + s.dy, 9); if (l) { poner(g, l.x, l.y); zp.sitios[q.id] = [l.x, l.y]; } }
   }
   // (quien estaba parado donde ahora hay una piedra se hace a un lado)
   for (const m of j.monstruos) if (z.bloq[Math.floor(m.y) * z.W + Math.floor(m.x)] === 1) { const q = libreCerca(z, m.x, m.y); m.x = q[0] + 0.5; m.y = q[1] + 0.5; m.camino = null; }

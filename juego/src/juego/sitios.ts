@@ -58,6 +58,14 @@ function cortada(t: Terreno, cx: number, cy: number): number {
 }
 /** La vela del grupo que más luz pierde si el grupo va en (x, y). */
 export const luzCortada = (t: Terreno, ps: PiezaSitio[], x: number, y: number) => Math.max(0, ...poner(ps, x, y).filter((p) => ARDE.test(p.id + p.v)).map((p) => cortada(t, p.cx, p.cy)));
+/** Desde aquí una pieza ya no se reconoce detrás de lo que tiene delante. */
+export const TAPADA = 0.35;
+/** La pieza del grupo que más tapada queda si va en (x, y), de 0 a 1. */
+export function masTapada(t: Terreno, ps: PiezaSitio[], x: number, y: number): number {
+  const cerca = t.z.objetos.filter((o) => Math.abs(o.cx - x) < 24 && Math.abs(o.cy - y) < 24), mata = new Set<ObjZ>(t.matas.values());
+  return Math.max(0, ...poner(ps, x, y).map((p) => { const r = rect(p.id, p.v, p.cx, p.cy); return r ? tapan(p, r, cerca, mata) : 0; }));
+}
+const tapan = (p: Puesta, r: [number, number, number, number], cerca: ObjZ[], mata: Set<ObjZ>) => cubierta(region(r), p.cx + p.cy + (p.hw + p.hh) / 2 - 1, cerca, (o) => !!defPieza(o.id)?.plano || mata.has(o as ObjZ));
 /** ¿Entra el grupo con el centro en (x, y)? Devuelve cuánto molesta (0 nada) o null si no entra. */
 function molesta(t: Terreno, ps: Puesta[], cerca: ObjZ[]): number | null {
   const { z } = t, { W, H } = z, suyas = new Set<number>();
@@ -74,9 +82,9 @@ function molesta(t: Terreno, ps: Puesta[], cerca: ObjZ[]): number | null {
   const mata = new Set<ObjZ>(t.matas.values());
   for (const p of ps) {
     const r = rect(p.id, p.v, p.cx, p.cy); if (!r) continue;
-    const c = cubierta(region(r), p.cx + p.cy + (p.hw + p.hh) / 2 - 1, cerca, (o) => !!defPieza(o.id)?.plano || mata.has(o as ObjZ));
+    const c = tapan(p, r, cerca, mata);
     if (p.ver && c > 0.2) return null;
-    if (c > 0.02) k += c * 6;
+    if (c > 0.02) k += c * 6 + (c > TAPADA ? 3 : 0);
     if (ARDE.test(p.id + p.v)) { const q = cortada(t, p.cx, p.cy); if (q > 0.04) k += q * 5; }
     const a = (r[2] - r[0]) * (r[3] - r[1]);
     for (const o of cerca) {

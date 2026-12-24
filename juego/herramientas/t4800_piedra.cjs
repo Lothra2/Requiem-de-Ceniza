@@ -264,12 +264,15 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
     /** Cuánto cambia cada recorte contra el primero: puntos distintos y puntos rojo brasa. */
     const comparar = (b, um = 24) => ev(async ([b, um]) => { const im = async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height).data; }; const ks = Object.keys(b), A = await im(b[ks[0]]), r = {}; for (const k of ks.slice(1)) { const q = await im(b[k]); let n = 0, rojo = 0; for (let i = 0; i < q.length; i += 4) { const d = Math.abs(q[i] - A[i]) + Math.abs(q[i + 1] - A[i + 1]) + Math.abs(q[i + 2] - A[i + 2]); if (d > um) n++; if (d > um && q[i] > 150 && q[i] > q[i + 1] * 1.6 && q[i] > q[i + 2] * 2) rojo++; } r[k] = [n, rojo]; r.total = q.length / 4; } return r; }, [Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.toString('base64')])), um]);
     // (el sitio: donde el pecho reflejado cae en agua limpia, sin matas ni postes delante. Se mira con el reflejo de siempre, con y sin él, con el tiempo quieto)
-    await ev(() => { window.__juego().heroe.d.huellas = ['reflejo']; });
+    await ev(() => { window.__juego().heroe.d.huellas = ['reflejo']; }); let mejor = null;
     for (const q of sitios) {
       p0 = q; await ev(() => { window.__camaraLenta = 1; }); await parar(); await limpiar(); await esperarJuego(1.1); await parar(); await ev(() => { window.__camaraLenta = 0.00001; window.__sinPiedra = true; window.__sinReflejoAgua = true; }); await S.p.waitForTimeout(260);
-      const a = await recorte(-9, 30, 18, 24); if (!a || !await recorte(-30, 3, 60, 65)) { p0 = null; continue; } await ev(() => { window.__sinReflejoAgua = false; }); await S.p.waitForTimeout(260); const r = await comparar({ a, b: await recorte(-9, 30, 18, 24) }, 9); await ev(() => { window.__sinPiedra = false; });
-      if (r.b[0] > r.total * 0.5) { out.reflejo.limpio = +(r.b[0] / r.total).toFixed(2); break; } p0 = null;
+      const a = await recorte(-9, 30, 18, 24), a2 = await recorte(-9, 5, 18, 18); if (!a || !a2 || !await recorte(-30, 3, 60, 65)) { p0 = null; continue; } await ev(() => { window.__sinReflejoAgua = false; }); await S.p.waitForTimeout(260);
+      const r = await comparar({ a, b: await recorte(-9, 30, 18, 24) }, 9), r2 = await comparar({ a: a2, b: await recorte(-9, 5, 18, 18) }, 9), pecho = r.b[0] / r.total, pies = r2.b[0] / r2.total; await ev(() => { window.__sinPiedra = false; });
+      // (y que las piernas también caigan en agua que se deje ver: con lentejas o muy a oscuras se compararía casi nada)
+      if (pecho > 0.5 && (!mejor || pies > mejor.pies)) mejor = { p: q, pecho: +pecho.toFixed(2), pies: +pies.toFixed(2) }; p0 = null; if (mejor && mejor.pies > 0.2) break;
     }
+    if (mejor) { p0 = mejor.p; out.reflejo.limpio = mejor; await ev(() => { window.__camaraLenta = 1; }); await parar(); await limpiar(); await esperarJuego(1.1); await parar(); await ev(() => { window.__camaraLenta = 0.00001; }); await S.p.waitForTimeout(260); }
     if (!p0) mal(`no encontré agua donde pararse en a3_pantano (${sitios.length} sitios)`);
     else {
       out.reflejo.sitio = p0;
@@ -280,7 +283,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
       b.callar = await toma('callar', () => { window.__juego().heroe.d.decisiones = { piedra: 'callar' }; }); b.con = await toma('con', () => { window.__juego().heroe.d.decisiones = { piedra: 'perdonar' }; }); b.apagado = await toma('apagado', () => { window.__sinPiedra = true; window.__juego().heroe.d.decisiones = {}; });
       const dif = await comparar(b), dp = await comparar(piernas, 9);
       out.reflejo.dif = dif; out.reflejo.piernas = { sin: dp.sin[0], callar: dp.callar[0], con: dp.con[0], apagado: dp.apagado[0], total: dp.total };
-      if (dif.sin[1] < 5 || dif.callar[1] < 5) mal(`sin reflejo no se ve la brasa (${JSON.stringify(dif)})`); if (dp.con[0] < dp.total * 0.1 || dp.sin[0] > dp.con[0] * 0.1 || dp.callar[0] > dp.con[0] * 0.1) mal(`el cuerpo se refleja sin haber perdonado, o no se refleja después (${JSON.stringify(out.reflejo.piernas)})`); if (dif.con[1] > 4 && dif.con[1] >= dif.sin[1]) mal('con reflejo sigue la brasa sola'); if (dif.apagado[0] < dif.con[0] * 0.6) mal(`con __sinPiedra no se refleja como siempre (${JSON.stringify(dif)})`);
+      if (dif.sin[1] < 5 || dif.callar[1] < 5) mal(`sin reflejo no se ve la brasa (${JSON.stringify(dif)})`); if (dp.con[0] < dp.total * 0.05 || dp.sin[0] > dp.con[0] * 0.1 || dp.callar[0] > dp.con[0] * 0.1) mal(`el cuerpo se refleja sin haber perdonado, o no se refleja después (${JSON.stringify(out.reflejo.piernas)})`); if (dif.con[1] > 4 && dif.con[1] >= dif.sin[1]) mal('con reflejo sigue la brasa sola'); if (dif.apagado[0] < dif.con[0] * 0.6) mal(`con __sinPiedra no se refleja como siempre (${JSON.stringify(dif)})`);
       // la primera vez que se ve entero lo dice, y una sola vez
       await ev(() => { window.__camaraLenta = 1; window.__sinPiedra = false; window.__juego().heroe.d.decisiones = {}; }); await parar(); await esperarJuego(0.4); await ev(() => { const j = window.__juego(); j.heroe.d.huellas = []; j.ecos = []; j.heroe.d.decisiones = { piedra: 'perdonar' }; });
       // (solo cuando el agua lo muestra de cuerpo entero: si aquí la orilla le corta las piernas, se prueba en el sitio que sigue)

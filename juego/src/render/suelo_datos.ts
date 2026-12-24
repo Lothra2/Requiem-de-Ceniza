@@ -41,6 +41,9 @@ export function datosDe(z: Zona, m: MetaSuelos, fuegos: Float32Array = new Float
   const def = ZONAS[z.id] as any, tipos: string[] = [], de = (id: string) => { let i = tipos.indexOf(id); if (i < 0) { i = tipos.length; tipos.push(id); } return i; };
   const { tw, th, W: ZW, H: ZH } = z, NW = tw * 2 + 1, NH = th * 2 + 1, nodos = new Int8Array(NW * NH).fill(-1), h = (x: number, y: number) => { const q = Math.sin(x * 127.1 + y * 311.7 + z.semilla * 0.37) * 43758.5453; return q - Math.floor(q); };
   let liq = -1, liquido: DatosSuelo['liquido'] = ''; const mar = marDe(z.id);
+  // la lava viva (24 dic 2026, lava_pintor.ts; `__lavaVieja` la de antes): el río sale de sus piezas como el arroyo, y las charcas también
+  const lavaV = lavaViva(z), rioL = lavaV ? cauceDe(z) : null, lavaR = !!rioL?.lava, enRio = new Set<number>(); if (lavaV) for (const o of z.objetos) if (LAVA_PIEZA.test(o.id)) enRio.add(Math.floor((o.cy + 0.5) / 5) * tw + Math.floor((o.cx + 0.5) / 5));
+  const bajoLava = (() => { const c = new Map<string, number>(); for (const p of z.pisos) if (p && !/^(lava|lava_grietas)$/.test(p.id)) c.set(p.id, (c.get(p.id) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'tierra'; })();
   const hayTex = (id: string) => (m.p[id] ? id : 'tierra');
   const PAR = ['par_seco', 'par_tierra', 'par_barro'];
   /** El tipo de la baldosa visto desde una esquina suya (ex, ey: 0, 1 o 0,5 el centro). */
@@ -49,7 +52,11 @@ export function datosDe(z: Zona, m: MetaSuelos, fuegos: Float32Array = new Float
     if (!p) { if (mar) { liquido = mar; return (liq = de('~' + mar)); } if (!z.relleno || !z.rellenoPiso) return -1; for (let y = by * 5; y < by * 5 + 5; y++) for (let x = bx * 5; x < bx * 5 + 5; x++) if (z.relleno[y * ZW + x]) return de(z.rellenoPiso === 'par_suelo' ? 'par_seco' : hayTex(z.rellenoPiso)); return -1; }
     if (p.id === 'par_suelo') { const e = [p.v % 3, Math.floor(p.v / 3) % 3, Math.floor(p.v / 9) % 3, Math.floor(p.v / 27) % 3], q = ex === 0.5 && ey === 0.5 ? e[Math.floor(h(bx, by) * 4)] : ex === 0.5 ? e[(h(bx, by + ey) < 0.5 ? 0 : 1) + (ey ? 2 : 0)] : ey === 0.5 ? e[(ex ? 1 : 0) + (h(bx + ex, by) < 0.5 ? 0 : 2)] : e[(ex ? 1 : 0) + (ey ? 2 : 0)]; return de(PAR[q]); }
     if (p.id === 'agua' || p.id === 'pantano') { liquido = p.id; return (liq = de('~' + p.id)); }
-    if (p.id === 'lava' || (p.id === 'lava_grietas' && z.bloq[(by * 5 + 2) * ZW + bx * 5 + 2] === 1)) { liquido = 'lava'; return (liq = de('~lava')); }
+    if (p.id === 'lava' || (p.id === 'lava_grietas' && z.bloq[(by * 5 + 2) * ZW + bx * 5 + 2] === 1)) {
+      if (lavaR) return de(hayTex(bajoLava)); // (con el cauce de lava viva la baldosa del río es la piedra de al lado: el río se abre en ella)
+      if (lavaV && p.id === 'lava_grietas' && !enRio.has(by * tw + bx)) return de(p.id); // (una columna parada en la piedra agrietada no la vuelve un pozo)
+      liquido = 'lava'; return (liq = de('~lava'));
+    }
     return de(hayTex(p.id));
   };
   for (let j = 0; j < NH; j++) for (let i = 0; i < NW; i++) {
@@ -58,8 +65,9 @@ export function datosDe(z: Zona, m: MetaSuelos, fuegos: Float32Array = new Float
     const si = op.filter((t) => t >= 0); nodos[j * NW + i] = si.length ? si[Math.floor(h(i * 1.7, j * 2.3) * si.length)] : -1;
   }
   // el arroyo: no hay baldosa de agua, el cauce sale de sus piezas (que con el piso nuevo ya no se dibujan) y se abre entre los pisos
-  const viva = !(globalThis as any).__aguaVieja, rio0 = viva && liq < 0 ? cauceDe(z) : null, rio = rio0 && !rio0.lava ? rio0 : null; if (rio) { liquido = 'rio'; liq = de('~rio'); if (m.p.par_barro) de('par_barro'); }
-  const ag = rio ? ([0, 'arroyo', 4] as [EstiloAgua, string, number]) : AGUA[z.id.split('~')[0]] ?? ([2, (liquido as string) === 'pantano' ? 'pantano' : 'mar', 3] as [EstiloAgua, string, number]);
+  const viva = !(globalThis as any).__aguaVieja, rio0 = viva && liq < 0 ? cauceDe(z) : null, rio = rio0 && (!rio0.lava || lavaR) ? rio0 : null; if (rio?.lava) { liquido = 'lava'; liq = de('~lava'); } else if (rio) { liquido = 'rio'; liq = de('~rio'); if (m.p.par_barro) de('par_barro'); }
+  const charcas = lavaV ? charcasDe(z) : null; if (charcas && liq < 0) { liquido = 'lava'; liq = de('~lava'); }
+  const ag = lavaV && (liquido as string) === 'lava' ? ([rio ? 0 : 2, 'lava', 6] as [EstiloAgua, string, number]) : rio ? ([0, 'arroyo', 4] as [EstiloAgua, string, number]) : AGUA[z.id.split('~')[0]] ?? ([2, (liquido as string) === 'pantano' ? 'pantano' : 'mar', 3] as [EstiloAgua, string, number]);
   const cel = new Uint8Array(ZW * ZH), muro = new Uint8Array(ZW * ZH);
   for (let y = 0; y < ZH; y++) for (let x = 0; x < ZW; x++) { const o = y * ZW + x, p = z.pisos[Math.floor(y / 5) * tw + Math.floor(x / 5)]; cel[o] = z.relleno?.[o] && !(globalThis as any).__sinRelleno ? 2 : z.hueco?.[o] ? 1 : p ? 0 : 3; if (z.bloq[o] === 1) muro[o] = 2; }
   const tapa = new Uint8Array(ZW * ZH); for (let o = 0; o < cel.length; o++) if (cel[o] === 1 || cel[o] === 3) tapa[o] = 1;
@@ -67,8 +75,15 @@ export function datosDe(z: Zona, m: MetaSuelos, fuegos: Float32Array = new Float
   const casa = !!def?.casa, mg = MUGRE[z.id.split('~')[0]] && !casa ? MUGRE[z.id.split('~')[0]] : MUGRE[casa ? 'casa' : def?.tema ?? ''] ?? ['tierra', 0.7], mugre = m.p[mg[0]] ? de(mg[0]) : -1;
   const pasos = senderoVivo(z) ? z.objetos.filter((o) => o.id === 'sendero_paso' && !/piedras/.test(o.v)) : [], ts = SENDA[z.id.split('~')[0]], sendaT = pasos.length > 1 && m.p[ts] ? de(ts) : -1, senda = sendaT >= 0 ? Float32Array.from(pasos.flatMap((o) => [o.cx + 0.5, o.cy + 0.5])) : null;
   const junta: number[] = []; for (let k = 0; k < tipos.length; k++) { const q = JUNTA[tipos[k]]; junta.push(q && m.p[q] ? de(q) : m.p[tipos[k]]?.d ? de('tierra') : -1); }
-  const d: DatosSuelo = { clave: claveSuelo(z), tw, th, W: ZW, H: ZH, semilla: z.semilla, tipos, nodos, cel, muro, alturas: z.alturas ?? null, relieve: z.tipo === 'mazmorra' ? 0 : z.tipo === 'pueblo' ? 0.6 : 1, mugre, mugreK: mg[1], junta, liq, liquido, viva, aguaEst: ag[0], aguaPal: PALETAS.indexOf(ag[1]), cara: ag[2], cauce: rio?.pts ?? null, puentes: rio?.puentes ?? null, fuegoCol, isla: !mar && (!z.relleno || !z.relleno.some((v) => v)), fuegos, tapa, senda, sendaT, sendaK: SENDA_K[z.id.split('~')[0]] ?? 0.94, mx: 0, moja: (z as any).lluvia && z.tipo !== 'mazmorra' && !casa && !(globalThis as any).__lluviaVieja ? 1 : 0 };
+  const d: DatosSuelo = { clave: claveSuelo(z), tw, th, W: ZW, H: ZH, semilla: z.semilla, tipos, nodos, cel, muro, alturas: z.alturas ?? null, relieve: z.tipo === 'mazmorra' ? 0 : z.tipo === 'pueblo' ? 0.6 : 1, mugre, mugreK: mg[1], junta, liq, liquido, viva, lavaViva: lavaV, charcas: (liquido as string) === 'lava' ? charcas : null, aguaEst: ag[0], aguaPal: PALETAS.indexOf(ag[1]), cara: ag[2], cauce: rio?.pts ?? null, puentes: rio?.puentes ?? null, fuegoCol, isla: !mar && (!z.relleno || !z.relleno.some((v) => v)), fuegos, tapa, senda, sendaT, sendaK: SENDA_K[z.id.split('~')[0]] ?? 0.94, mx: 0, moja: (z as any).lluvia && z.tipo !== 'mazmorra' && !casa && !(globalThis as any).__lluviaVieja ? 1 : 0 };
   return mar ? conMar(d) : d;
+}
+/** ¿La lava de la zona se pinta viva en el piso? (los tramos del río y las charcas horneadas ya no se dibujan) */
+export const lavaViva = (z: Zona) => !(globalThis as any).__lavaVieja && !(globalThis as any).__aguaVieja && !(globalThis as any).__sueloViejo && !marDe(z.id);
+export const LAVA_PIEZA = /^inf2_(rio_lava|charca_lava)$/;
+/** Las charcas de lava de la zona: medio (u, v), radio y azar. Nunca más grandes que las celdas que bloquean. */
+function charcasDe(z: Zona): Float32Array | null {
+  const q: number[] = []; for (const o of z.objetos) if (o.id === 'inf2_charca_lava') q.push((o.cx - (o.hw - 1) / 2 + o.hw / 2) * 16, (o.cy - (o.hh - 1) / 2 + o.hh / 2) * 16, Math.min(o.hw, o.hh) * 8 * (o.v === 'chica' ? 0.86 : 1.04), 1 + ((o.cx * 31 + o.cy * 57) & 1023)); return q.length ? Float32Array.from(q) : null;
 }
 /** La misma zona con agua alrededor: todos sus campos corridos M_MAR baldosas (el pintor corre las coordenadas igual, `mx`). */
 function conMar(d: DatosSuelo): DatosSuelo {

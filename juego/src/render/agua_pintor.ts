@@ -8,6 +8,7 @@
 //  - los CHARCOS de las texturas, lo mismo en chico;
 //  - la lluvia y los pasos abren anillos solo en el agua, y cada fuego deja abajo su columna de luz temblando.
 // Lo que no cambia de un punto (hondura, por dónde corre, el fondo, la luz que le toca) se calcula una vez, al pintar el trozo; por cuadro van dos miradas a una tabla y un color.
+import { pintarLava } from './lava_pintor';
 export const N_AGUA = 256;
 export type EstiloAgua = 0 | 1 | 2 | 3; // río, mar, quieta, la arena que lame la ola (los charcos de las texturas van como quieta, más chicos)
 /** Los puntos de agua de un trozo que se pintan igual. */
@@ -25,9 +26,10 @@ const PAL: Record<string, string[]> = {
   negra: ['#030406', '#06080b', '#0a0d12', '#0f141b', '#161d27', '#202a36', '#313e49', '#4f5d66', '#808d92', '#b9c2c2'],
   cueva: ['#030608', '#060d11', '#0a161a', '#0f2125', '#162f33', '#214244', '#355a5a', '#567876', '#8aa8a0', '#c8d8ca'],
   cripta: ['#040605', '#070c0a', '#0b1511', '#111f19', '#192c24', '#253e33', '#395647', '#5a7763', '#8da48e', '#c8d6c0'],
+  /** (la lava: de la placa negra al blanco; la pinta lava_pintor.ts) */ lava: ['#0a0706', '#1b120f', '#31201a', '#4b271b', '#731f0c', '#a42a08', '#d84a08', '#f47c16', '#ffb940', '#ffedb0'],
   barro: ['#070605', '#0d0b08', '#15110d', '#1f1914', '#2b241d', '#3a3229', '#51483c', '#72685a', '#9c9485', '#cbc5b6'],
 };
-export const PALETAS = Object.keys(PAL);
+export const PALETAS = Object.keys(PAL), P_LAVA = PALETAS.indexOf('lava');
 const PASOS = 64, tablas: Uint32Array[] = PALETAS.map((k) => { const c = PAL[k].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]), o = new Uint32Array(PASOS); for (let i = 0; i < PASOS; i++) { const f = (i / (PASOS - 1)) * (c.length - 1), a = Math.min(c.length - 2, Math.floor(f)), t = f - a, m = [0, 1, 2].map((q) => Math.round(c[a][q] + (c[a + 1][q] - c[a][q]) * t)); o[i] = (0xff000000 | (m[2] << 16) | (m[1] << 8) | m[0]) >>> 0; } return o; });
 
 // ------------------------------------------------------------------ las tablas de movimiento (256 x 256, se repiten)
@@ -71,9 +73,9 @@ export function juntarAgua(px: Uint32Array, luces: [number, number, number, numb
     const n = cta[k]; if (!n) continue; const w: GrupoAgua = { est: ((k - 1) >> 5) as EstiloAgua, pal: (k - 1) & 31, n, idx: new Uint16Array(n), dep: new Uint8Array(n), c1: new Uint16Array(n), c2: new Uint16Array(n), ref: new Uint8Array(n), luz: new Uint8Array(n), ori: new Uint8Array(n) }; let c = 0;
     for (let i = M; i < NB; i++) if ((q[i] & 127) === k && q[i]) { w.idx[c] = i - M; w.dep[c] = BORR.dep[i]; w.c1[c] = BORR.c1[i]; w.c2[c] = BORR.c2[i]; w.luz[c] = BORR.luz[i]; w.ori[c] = BORR.ori[i]; c++; }
     // la columna de luz que cada fuego deja abajo, sobre el agua: angosta arriba, se abre y se apaga al bajar
-    for (const [lx, ly, al, f] of luces) for (let i = 0; i < n; i++) { const y = w.idx[i] >> 8, dy = y - ly; if (dy < -3 || dy > al) continue; const dx = Math.abs((w.idx[i] & 255) - lx), an = (3 + dy * 0.16) * 2.4; if (dx > an) continue; w.ref[i] = Math.min(255, w.ref[i] + (1 - Math.max(0, dy) / al) * (1 - dx / an) ** 1.3 * f * 255); }
+    if (w.pal !== P_LAVA) for (const [lx, ly, al, f] of luces) for (let i = 0; i < n; i++) { const y = w.idx[i] >> 8, dy = y - ly; if (dy < -3 || dy > al) continue; const dx = Math.abs((w.idx[i] & 255) - lx), an = (3 + dy * 0.16) * 2.4; if (dx > an) continue; w.ref[i] = Math.min(255, w.ref[i] + (1 - Math.max(0, dy) / al) * (1 - dx / an) ** 1.3 * f * 255); }
     // (y alrededor, el agua picada devuelve chispas de su color: más cuanto más cerca)
-    for (const [lx, ly, al, f] of luces) for (let i = 0; i < n; i++) { const dx = (w.idx[i] & 255) - lx, dy = ((w.idx[i] >> 8) - ly) * 1.9, r = al * 1.25, d2 = dx * dx + dy * dy; if (d2 < r * r) w.ref[i] = Math.min(255, w.ref[i] + (1 - Math.sqrt(d2) / r) ** 1.5 * f * 130); }
+    if (w.pal !== P_LAVA) for (const [lx, ly, al, f] of luces) for (let i = 0; i < n; i++) { const dx = (w.idx[i] & 255) - lx, dy = ((w.idx[i] >> 8) - ly) * 1.9, r = al * 1.25, d2 = dx * dx + dy * dy; if (d2 < r * r) w.ref[i] = Math.min(255, w.ref[i] + (1 - Math.sqrt(d2) / r) ** 1.5 * f * 130); }
     g.push(w);
   }
   const fondo = px.slice(M); for (let i = M; i < NB; i++) if (q[i]) fondo[i - M] = BORR.fon[i];
@@ -85,6 +87,7 @@ export function juntarAgua(px: Uint32Array, luces: [number, number, number, numb
 export function pintarAgua(A: AguaTrozo, t: number, lluvia: number, anillos: Anillo[], out: Uint32Array, rayo = 0) {
   preparar(); out.fill(0); const { x0, y0, w, h, tibio, fondo } = A, T = t * 30, [tr, tg, tb] = tibio, RF = RAFAGA!, aire = Math.floor(T * 0.5), RY = rayo * 26;
   for (const g of A.g) {
+    if (g.pal === P_LAVA) { pintarLava(g, tablas[P_LAVA], x0, y0, w, h, t, out, A.semilla); continue; }
     const { est, n, idx, dep, c1, c2, ref, luz, ori } = g, P = tablas[g.pal], H = HEBRA!, Q = QUIETA!, O1 = OLA!;
     // cuánto se corre cada tabla por cuadro (el río baja; la ola avanza hacia la orilla; lo quieto deriva apenas, una capa contra la otra)
     const a1 = est === 0 ? -Math.floor(T * 1.35) : est === 2 ? Math.floor(T * 0.20) : Math.floor(T * 0.40), a2 = est === 0 ? -Math.floor(T * 0.8) : est === 2 ? -Math.floor(T * 0.13) : Math.floor(T * 0.16), v2 = est === 2 ? Math.floor(T * 0.07) << 8 : 0;

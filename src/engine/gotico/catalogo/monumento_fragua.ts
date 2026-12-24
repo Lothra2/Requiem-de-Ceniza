@@ -29,7 +29,10 @@ M.mon_fr_basalto = {
 M.mon_fr_quemado = { rampa: ['#050302', '#0c0605', '#160a07', '#22100a', '#30160c', '#401e10'], ruido: 0.3, escala: 0.2, patron: (p, n) => (n[2] > 0.7 ? 0.2 : 0) + (ruido(p[0] * 0.08, p[1] * 0.08, p[2] * 0.08) - 0.5) * 0.3 };
 /** La lava: corre al blanco en el medio y se enfría en costra negra a los lados. */
 /** Basalto junto a la lava: el canto encendido de naranja por el resplandor del río. */
-M.mon_fr_brillo = { rampa: ['#1a0804', '#2c120a', '#401c10', '#562816', '#6e361c', '#884624', '#a2582e'], ruido: 0.22, escala: 0.22, emite: true, patron: (p, n) => (n[2] > 0.7 ? 0.2 : -0.1) + (ruido(p[0] * 0.05, p[1] * 0.05, p[2] * 0.2) - 0.5) * 0.24 };
+// (24 dic 2026: era emisivo, sin sombra ni cara, y se leía como lápidas naranjas de cartón. Ahora es piedra de verdad del color de la brasa: toma la luz)
+M.mon_fr_brillo = { rampa: ['#0e0504', '#1e0b07', '#34130b', '#501e10', '#702d16', '#92411e', '#b45a2a', '#cf7a40'], ruido: 0.4, escala: 0.22, patron: (p, n) => (n[2] > 0.7 ? 0.16 : -0.04) + (ruido(p[0] * 0.05, p[1] * 0.05, p[2] * 0.2) - 0.5) * 0.4 + (ruido(p[0] * 0.03, p[1] * 0.03, p[2] * 0.03) - 0.5) * 0.24 };
+/** La costra que flota sobre la lava: placas de roca recién enfriada. */
+M.mon_fr_costra = { rampa: ['#080505', '#130c0a', '#211511', '#32201a', '#462d24', '#5c3d30', '#745040'], ruido: 0.6, escala: 0.3, patron: (p, n) => (n[2] > 0.6 ? 0.08 : -0.12) + (ruido(p[0] * 0.22, p[1] * 0.22, p[2] * 0.22) > 0.7 ? -0.16 : 0) };
 M.mon_fr_humo = { rampa: ['#0a0807', '#14100e', '#1e1916', '#29221e', '#352c27', '#423731'], ruido: 0.5, escala: 0.08 };
 M.mon_fr_lava = { rampa: ['#2a0602', '#5a0e03', '#8c1c04', '#c03406', '#e8580c', '#ff8a1e', '#ffbe4a', '#ffe8a0'], ruido: 0.5, escala: 0.18, emite: true, patron: (p) => (ruido(p[0] * 0.06, p[1] * 0.06, 1) > 0.62 ? -0.45 : (ruido(p[0] * 0.2, p[1] * 0.2, 3) - 0.5) * 0.4) };
 /** La brasa de Ozmaren: el cristal que arde. */
@@ -43,6 +46,12 @@ M.mon_fr_bronce = {
 };
 M.mon_fr_verdin = { rampa: ['#08140f', '#10241b', '#183628', '#224a37', '#2e5f47', '#3c7558'], ruido: 0.4, escala: 0.3 };
 M.mon_fr_escoria = { rampa: ['#060504', '#0d0a08', '#16110d', '#201913', '#2b2119'], ruido: 0.6, escala: 0.4 };
+const viejaF = () => !!(globalThis as any).__fraguaVieja;
+/** Una placa de costra echada sobre la lava. `P` da el punto de la superficie (a lo largo 0 a 1, de costado) y su alto. */
+function placa(F: G, P: (s: number, l: number) => V3, s: number, l: number, ds: number, dl: number, alto = 1.8) {
+  const a = F.a, n = 5 + Math.floor(a.r() * 2), g0 = a.r() * TAU, q = Array.from({ length: n }, (_, i) => { const g = g0 + (i / n) * TAU, k = 0.72 + a.r() * 0.42; return P(s + Math.cos(g) * ds * k, l + Math.sin(g) * dl * k); });
+  F.poli([...q.map(([x, y, z]) => [x, y, z + 1.6] as V3), ...q.map(([x, y, z]) => [x, y, z + 2 + alto] as V3)], { mat: 'mon_fr_costra', tono: (a.r() - 0.5) * 0.16 });
+}
 const BA = 'mon_fr_basalto', QU = 'mon_fr_quemado', LA = 'mon_fr_lava', HI = 'mon_fr_hierro', OX = 'mon_fr_oxido', ES = 'mon_fr_escoria';
 
 /** Columna de basalto de seis caras, de `z0` a `z1`, radio `r`, con el canto de arriba biselado y un giro propio. */
@@ -86,24 +95,33 @@ function armar(F: G, _v: string, f: number) {
       if (u > 300 - Math.abs(v) - 12) break;
       if (prev) {
         const [pv, pu, pz, pt] = prev, pnx = -Math.sin(pt), pny = Math.cos(pt);
-        for (const [w, mat, dz, tono] of [[24, QU, 0, -0.05], [17, LA, 1.2, 0.05], [8, 'mon_fr_brasa', 2, 0.12]] as [number, string, number, number][])
+        for (const [w, mat, dz, tono] of [[24, QU, 0, -0.05], [17, LA, 1.2, viejaF() ? 0.05 : -0.3], [8, 'mon_fr_brasa', 2, viejaF() ? 0.12 : -0.2 + (a.r() - 0.5) * 0.24]] as [number, string, number, number][])
           F.poli([[pv - pnx * w, pu - pny * w, pz + dz], [pv + pnx * w, pu + pny * w, pz + dz], [v - nx * w, u - ny * w, z + dz], [v + nx * w, u + ny * w, z + dz], [pv - pnx * w, pu - pny * w, pz + dz + 2], [pv + pnx * w, pu + pny * w, pz + dz + 2], [v - nx * w, u - ny * w, z + dz + 2], [v + nx * w, u + ny * w, z + dz + 2]], { mat, tono: tono + (1 - r / R) * 0.15 + p * 0.05 });
+      }
+      // la costra: en los bordes casi cerrada, en el medio abierta; las placas bajan con la ladera
+      if (prev && !viejaF()) {
+        const [pv, pu, pz, pt] = prev, S = (q: number, l: number): V3 => { const T = pt + (t - pt) * q, X = pv + (v - pv) * q, Y = pu + (u - pu) * q; return [X - Math.sin(T) * l, Y + Math.cos(T) * l, pz + (z - pz) * q]; };
+        for (const l0 of [-15.5, -10.5, -5, 0.5, 5.5, 11, 16]) { const borde = Math.abs(l0) > 9; if (a.r() > (borde ? 0.94 : 0.46)) continue; placa(F, S, 0.5 + (a.r() - 0.5) * 0.7, l0 + (a.r() - 0.5) * 2, borde ? 0.62 : 0.42, borde ? 3.2 : 2.3, borde ? 2.6 : 1.6); }
       }
       prev = [v, u, z, t];
     }
     // el charco al pie, con su costra
-    const [v, u, t] = centroRio(k, R + 24); F.elip(v, u, 1, 44, 30, 3, { mat: LA, tono: 0.12, giro: (t * 180) / Math.PI }); F.elip(v, u, 0.4, 58, 42, 2, { mat: QU, giro: (t * 180) / Math.PI });
+    const [v, u, t] = centroRio(k, R + 24); F.elip(v, u, 1, 44, 30, 3, { mat: LA, tono: viejaF() ? 0.12 : -0.26, giro: (t * 180) / Math.PI }); F.elip(v, u, 0.4, 58, 42, 2, { mat: QU, giro: (t * 180) / Math.PI });
+    if (!viejaF()) { const ct = Math.cos(t), st = Math.sin(t); if (!viejaF()) F.elip(v, u, 1.6, 24, 15, 3, { mat: 'mon_fr_brasa', tono: -0.12, giro: (t * 180) / Math.PI }); for (let i = 0; i < 64; i++) { const g = a.r() * TAU, d = Math.sqrt(a.r()) * 0.94, x = Math.cos(g) * 42 * d, y = Math.sin(g) * 28 * d; if (d < 0.6 && a.r() < 0.35) continue; placa(F, (q, l) => { const X = x + (q - 0.5) * 9, Y = y + l; return [v + X * ct - Y * st, u + X * st + Y * ct, 1.6]; }, 0.5, 0, 0.62 + d * 0.25, 4.2 + d * 3, 1.2 + d); } }
   }
   // ------------------------------------------------------------ el cráter: el pozo de lava, la brasa de Ozmaren y la columna de humo
   {
-    F.cil(0, UC, 400, CR - 2, 34, { mat: LA, tono: 0.2 + p * 0.1 }); F.cil(0, UC, 404, CR - 14, 32, { mat: 'mon_fr_brasa', tono: 0.1 });
+    F.cil(0, UC, 400, CR - 2, 34, { mat: LA, tono: viejaF() ? 0.2 + p * 0.1 : -0.18 }); F.cil(0, UC, 404, CR - 14, 32, { mat: 'mon_fr_brasa', tono: 0.1 });
+    if (!viejaF()) for (let i = 0; i < 26; i++) { const g = a.r() * TAU, d = 18 + a.r() * 20; placa(F, (q, l) => [Math.cos(g) * d + (q - 0.5) * 9, UC + Math.sin(g) * d + l, 434], 0.5, 0, 0.5, 4, 1.8); }
     const B = F.sub(0, UC, 420, 18, 10);
-    B.poli([[-18, -14, 0], [16, -16, 0], [18, 14, 0], [-14, 18, 0], [-10, -8, 70], [12, -6, 64], [10, 10, 72], [-8, 12, 66], [2, 0, 104]], { mat: 'mon_fr_brasa', tono: 0.15 + p * 0.1 });
+    B.poli([[-18, -14, 0], [16, -16, 0], [18, 14, 0], [-14, 18, 0], [-10, -8, 70], [12, -6, 64], [10, 10, 72], [-8, 12, 66], [2, 0, 104]], { mat: 'mon_fr_brasa', tono: viejaF() ? 0.15 + p * 0.1 : -0.16 });
+    // (la brasa tiene caras: la que mira para acá más viva, y el corazón al blanco)
+    if (!viejaF()) { B.poli([[-10, 12, 4], [10, 14, 4], [-6, 13, 62], [8, 11, 66], [2, 4, 98], [0, 16, 30]], { mat: 'mon_fr_brasa', tono: 0.06 }); B.poli([[-4, 17, 14], [5, 17.6, 14], [-2, 15, 52], [4, 14.6, 56], [1, 18.4, 32]], { mat: 'mon_fr_brasa', tono: 0.34 }); }
     B.poli([[18, -6, 0], [34, -10, 0], [36, 8, 0], [20, 10, 0], [28, -2, 50]], { mat: 'mon_fr_brasa', tono: 0.05 });
     B.poli([[-20, 4, 0], [-34, -4, 0], [-30, 16, 0], [-18, 16, 0], [-30, 6, 40]], { mat: 'mon_fr_brasa', tono: 0 });
     for (let k = 0; k < 9; k++) { const t = (k / 9) * TAU; columna(F, Math.cos(t) * (CR + 4), UC + Math.sin(t) * (CR + 4), 0, 448 + (k % 3) * ESC * 0.5, RH, QU, t, -0.04); }
     // la columna de humo y ceniza que sube torcida, oscura, con la panza encendida por la brasa
-    for (let k = 0; k < 7; k++) for (let j = 0; j < 3; j++) { const z = 462 + k * 20 + (a.r() - 0.5) * 10, dx = Math.sin(k * 0.7) * 12 + k * 5 + (j - 1) * (10 + k * 3) + (a.r() - 0.5) * 8, rr = 14 + k * 3 + a.r() * 6; F.elip(dx, UC - k * 4 + (a.r() - 0.5) * 16, z, rr, rr * 0.85, rr * 0.8, { mat: 'mon_fr_humo', tono: k < 2 ? 0.25 - j * 0.05 : -0.03 * k + (a.r() - 0.5) * 0.06 }); }
+    if (viejaF()) for (let k = 0; k < 7; k++) for (let j = 0; j < 3; j++) { const z = 462 + k * 20 + (a.r() - 0.5) * 10, dx = Math.sin(k * 0.7) * 12 + k * 5 + (j - 1) * (10 + k * 3) + (a.r() - 0.5) * 8, rr = 14 + k * 3 + a.r() * 6; F.elip(dx, UC - k * 4 + (a.r() - 0.5) * 16, z, rr, rr * 0.85, rr * 0.8, { mat: 'mon_fr_humo', tono: k < 2 ? 0.25 - j * 0.05 : -0.03 * k + (a.r() - 0.5) * 0.06 }); }
   }
   // ------------------------------------------------------------ las dos chimeneas de hierro que salen del cono a los lados de la boca
   for (const s of [-1, 1]) {
@@ -112,7 +130,7 @@ function armar(F: G, _v: string, f: number) {
     for (let k = 0; k < 7; k++) F.cil(x, u, 30 + k * ((h - 60) / 6), 25 - k * 1.1, 6, { mat: OX, tono: 0.05 });
     F.cil(x, u, h, 17, 14, { mat: HI, r1: 28 }); F.cil(x, u, h + 14, 28, 6, { mat: HI, tono: 0.06 });
     F.cil(x, u, h + 15, 22, 5, { mat: LA, tono: 0.25 + p * 0.1 });
-    for (let k = 0; k < 5; k++) llama(F, x + (a.r() - 0.5) * 20, u + (a.r() - 0.5) * 20, h + 20, 7, 34 + a.r() * 22, f, 4, k + 30);
+    if (viejaF()) for (let k = 0; k < 5; k++) llama(F, x + (a.r() - 0.5) * 20, u + (a.r() - 0.5) * 20, h + 20, 7, 34 + a.r() * 22, f, 4, k + 30);
     // los tirantes de hierro que la atan al cono
     for (const dz of [0.4, 0.7]) F.palo([x, u, h * dz], [x - s * 40, u - 40, h * dz + 30], 2.4, { mat: HI });
   }
@@ -128,11 +146,14 @@ function armar(F: G, _v: string, f: number) {
     for (let r = 0; r < 3; r++) { const R0 = AR + 6 + r * 11, uu = UF - 2 - r * 6; aro(F.sub(0, uu, 0), 0, ZA, R0, 5.6, r === 1 ? OX : HI, 0, Math.PI, 26); for (const sx of [-1, 1]) F.caja(sx * R0, uu, 0, 11, 11, ZA, { mat: r === 1 ? OX : HI }); for (let k = 0; k < 9; k++) { const t = (k / 8) * Math.PI; F.esf(Math.cos(t) * R0, uu + 5.4, ZA + Math.sin(t) * R0, 1.6, { mat: HI, tono: 0.15 }); } }
     // adentro: el resplandor que va de rojo en las paredes a naranja y al blanco al fondo, la forja con su fuego, las cadenas al trasluz
     for (let i = 0; i < 4; i++) { const uu = UF - 20 - i * 14, w = AR * 2 - 6 - i * 4; F.caja(-w / 2 - 1, uu, 0, 3, 14, ZA + AR - 10 - i * 6, { mat: i < 2 ? 'mon_fr_brillo' : LA, tono: -0.1 + i * 0.08 }); F.caja(w / 2 + 1, uu, 0, 3, 14, ZA + AR - 10 - i * 6, { mat: i < 2 ? 'mon_fr_brillo' : LA, tono: -0.1 + i * 0.08 }); }
-    F.caja(0, UF - 79, 0, AR * 2, 2, ZA + AR, { mat: 'mon_fr_brasa', tono: 0.2 + p * 0.1 });
-    F.caja(0, UF - 70, 0, AR * 1.4, 6, 34, { mat: HI, tono: -0.1 }); F.caja(0, UF - 70, 34, AR * 1.2, 7, 4, { mat: LA, tono: 0.2 }); for (let k = 0; k < 4; k++) llama(F, -20 + k * 13, UF - 70, 38, 6, 26 + a.r() * 10, f, 4, k + 50);
+    if (viejaF()) F.caja(0, UF - 79, 0, AR * 2, 2, ZA + AR, { mat: 'mon_fr_brasa', tono: 0.2 + p * 0.1 });
+    // (el fondo del horno: cortinas de lava que chorrean, al blanco abajo y rojas arriba, con la costra pegada entre una y otra)
+    else { const w = AR * 2, n = 22, H = ZA + AR; for (let i = 0; i < n; i++) { const x = -w / 2 + ((i + 0.5) / n) * w, m = 7; let z = 0; for (let k = 0; k < m; k++) { const dz = (H / m) * (0.8 + a.r() * 0.4), u0 = z / H; F.caja(x + (a.r() - 0.5), UF - 79 + (a.r() - 0.5) * 2.4, z, w / n + 0.6, 2, Math.min(dz, H - z) + 0.5, { mat: 'mon_fr_brasa', tono: 0.34 - u0 * 0.72 + (a.r() - 0.5) * 0.3 }); z += dz; if (z >= H) break; } if (a.r() < 0.55) { const zz = H * (0.3 + a.r() * 0.6); F.poli([[x - 2.4, UF - 77, zz], [x + 2.2, UF - 77, zz + 3], [x - 1.4, UF - 75.4, zz], [x + 1.4, UF - 75.4, zz], [x + (a.r() - 0.5) * 2, UF - 76.4, zz - 12 - a.r() * 22]], { mat: 'mon_fr_costra' }); } } }
+    F.caja(0, UF - 70, 0, AR * 1.4, 6, 34, { mat: HI, tono: -0.1 }); F.caja(0, UF - 70, 34, AR * 1.2, 7, 4, { mat: LA, tono: 0.2 }); for (let k = 0; k < 4; k++) { const al = 26 + a.r() * 10; if (viejaF()) llama(F, -20 + k * 13, UF - 70, 38, 6, al, f, 4, k + 50); }
     for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) cadena(F, [sx * (14 + k * 14), UF - 60, ZA + AR - 8], [sx * (16 + k * 12), UF - 58, 60 - k * 20], 3, HI, 1.6);
-    F.caja(0, UF - 36, 0.5, AR * 2 - 6, 70, 1.6, { mat: LA, tono: 0.05 });
-    F.poli([[-20, UF - 50, 0.6], [20, UF - 50, 0.6], [-24, UF + 30, 0.6], [24, UF + 30, 0.6], [-20, UF - 50, 2], [20, UF - 50, 2], [-24, UF + 30, 1.2], [24, UF + 30, 1.2]], { mat: LA, tono: 0.15 });
+    F.caja(0, UF - 36, 0.5, AR * 2 - 6, 70, 1.6, { mat: LA, tono: viejaF() ? 0.05 : -0.28 });
+    if (!viejaF()) for (let i = 0; i < 44; i++) { const x = (a.r() - 0.5) * (AR * 2 - 12), y = UF - 66 + a.r() * 92; if (Math.abs(x) < 9 && a.r() < 0.6) continue; placa(F, (q, l) => [x + (q - 0.5) * 8, y + l, 0.9], 0.5, 0, 0.5, 4.2, 1.2); }
+    F.poli([[-20, UF - 50, 0.6], [20, UF - 50, 0.6], [-24, UF + 30, 0.6], [24, UF + 30, 0.6], [-20, UF - 50, 2], [20, UF - 50, 2], [-24, UF + 30, 1.2], [24, UF + 30, 1.2]], { mat: LA, tono: viejaF() ? 0.15 : -0.14 });
     // la clave: la cara de Sahrim en hierro, con los ojos al rojo, y la brasa de Ozmaren grabada encima
     { const c = F.sub(0, UF + 2, ZA + AR + 30); c.elip(0, 0, 0, 20, 8, 24, { mat: HI, tono: 0.04 }); for (const e of [-1, 1]) { c.elip(e * 7, 6.4, 4, 3.4, 1.4, 2, { mat: 'mon_fr_brasa', tono: 0.1 }); c.palo([e * 14, 2, 14], [e * 30, 0, 34], 4, { mat: HI, r1: 1 }); } c.poli([[-2, 6, 0], [2, 6, 0], [-2, 6, -8], [2, 6, -8], [-3, 11, -8], [3, 11, -8]], { mat: HI }); c.caja(0, 7, -14, 12, 2, 2, { mat: 'mon_fr_brasa', tono: -0.1 }); for (let k = 0; k < 8; k++) c.palo([-8 + k * 2.3, 6, -18], [-9 + k * 2.6, 7, -30 - (k % 2) * 4], 1.4, { mat: HI, r1: 0.6 }); }
     // las cadenas gruesas que cuelgan del arco y los ganchos

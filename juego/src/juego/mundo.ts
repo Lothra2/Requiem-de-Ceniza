@@ -3436,7 +3436,7 @@ function actualizarTrampas(j: Juego, dt: number) {
       else if (o.v === 'aviso') {
         o.v = 'erupcion'; d.t = 0.6;
         for (const e of pisan({ ...o, cx: o.cx + 0.5, cy: o.cy + 0.5 } as ObjZ, 1.6)) golpeTrampa(j, e, 'grieta', 'fuego');
-        efecto(j, 'explosion_fuego', o.cx + 1, o.cy + 1, 0, 0.9); particulas(j, o.cx + 1, o.cy + 1, 16, 'brasa', '#ffb040', 1.5, 40); sonar(j, 'explosion', o.cx + 1, o.cy + 1, 0.5);
+        efecto(j, 'pilar_infernal', o.cx + 1, o.cy + 1, 0, 0.6); efecto(j, 'explosion_fuego', o.cx + 1, o.cy + 1, 0, 0.9); particulas(j, o.cx + 1, o.cy + 1, 16, 'brasa', '#ffb040', 1.5, 40); sonar(j, 'explosion', o.cx + 1, o.cy + 1, 0.5);
       } else { o.v = 'quieta'; d.t = 4 + R() * 2; }
     } else if (d.trampa === 'lazo') {
       if (o.v !== 'armado') continue;

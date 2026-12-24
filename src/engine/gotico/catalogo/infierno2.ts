@@ -1,6 +1,8 @@
 import { tronoInfierno } from './tronos_dos';
 import { conVarianteY, registrar, esCodo, codoArco, type Arma, type Pieza, type V3 } from '../objeto';
 import { caldero, charcoInfierno, fumarola, huevos } from './rarezas';
+import { grietaViva, grietaVieja, respiradero } from './grietas';
+import { puenteBasalto, puenteEspina } from './puentes_lava';
 import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp } from '../render';
 import {
@@ -99,6 +101,40 @@ function grieta(a: Arma, ps: Pieza[], pts: V3[], w: number, f: number) {
   }
 }
 
+/** Columna de basalto: seis caras, los cantos vivos, la tapa quebrada y el pie encendido por la lava. */
+function columnaBasalto(a: Arma, ps: Pieza[], x: number, y: number, r: number, h: number) {
+  const g0 = a.r() * PI, ix = jit(a, 0.9), iy = jit(a, 0.9), q = (R: number, z: number, k = 1): V3[] => Array.from({ length: 6 }, (_, i) => { const g = g0 + (i * PI) / 3; return [x + Math.cos(g) * R + (z / h) * ix * k, y + Math.sin(g) * R + (z / h) * iy * k, z]; });
+  const n = Math.max(1, Math.round(h / 8)); for (let k = 0; k < n; k++) { const z0 = (h * k) / n, z1 = (h * (k + 1)) / n - 0.35, c = r * (1 + jit(a, 0.05)); ps.push(a.poliedro([...q(c, z0), ...q(c * 0.98, z1)], { mat: 'inf2_basalto', tono: jit(a, 0.07) + (k === n - 1 ? 0.05 : 0) })); }
+  ps.push(a.poliedro([...q(r * 1.06, 0), ...q(r * 1.02, 1.1)], { mat: 'lava', tono: -0.34 }));
+  if (h > 9 && a.r() < 0.6) ps.push(a.poliedro([...q(r * 0.55, h - 0.4), [x + jit(a, 1), y + jit(a, 1), h + 1.6 + a.r() * 1.6]], { mat: 'inf2_basalto', tono: 0.08 }));
+}
+/** El puente de antes, con su pedazo de río horneado (`__lavaVieja`). */
+function puenteLava(v: string, f: number, a: Arma): { piezas: Pieza[]; resplandor: { c: V3; r: number; color: string } } {
+      const ps: Pieza[] = [];
+      // la lava corre de lado a lado (a lo largo de y) bajo el puente, que cruza a lo largo de x
+      rioLava(a, ps, (t) => [[jit(a, 0) + Math.sin(t * 4) * 3, -40 + t * 80, 0], 15], f, 10, false);
+      for (const s of [-1, 1]) for (let i = 0; i < 6; i++) ps.push(pena(a, s * (20 + a.r() * 8), -36 + i * 14, 2, 6 + a.r() * 3, 6, 3 + a.r() * 3, { mat: elegir(a, [R0, K]) }));
+      const L = 52, z = 10;
+      if (v === 'piedra' || v === 'roto') {
+        // dovelas de piedra quemada a lo largo del arco, cada una un poco torcida
+        for (let i = 0; i <= 12; i++) { const x = -L / 2 + (i / 12) * L, zz = z + Math.sin((i / 12) * PI) * 6; if (v === 'roto' && (i === 6 || i === 7)) continue; ps.push(a.caja(x, jit(a, 0.6), zz - 5, L / 12 - 0.5, 17 + jit(a, 1), 6, { mat: 'inf2_piedra', giro: jit(a, 3), incl: -Math.cos((i / 12) * PI) * 12 + jit(a, 3), inclEje: 'y', tono: jit(a, 0.08) })); }
+        for (const s of [-1, 1]) penasco(a, ps, [s * L / 2, 0, 0], 9, 12, 'inf2_basalto');
+        if (v === 'roto') for (let i = 0; i < 4; i++) ps.push(pena(a, jit(a, 6), jit(a, 10), 1.5, 2 + a.r() * 3, 2 + a.r() * 3, 1.5, { mat: 'inf2_basalto' }));
+        for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = -L / 2 + 6 + i * 13; if (v === 'roto' && Math.abs(x) < 8) continue; ps.push(a.palo([x, s * 8, z + Math.sin(((x + L / 2) / L) * PI) * 6], [x, s * 8, z + 8 + Math.sin(((x + L / 2) / L) * PI) * 6], 1, { mat: 'inf2_basalto' })); }
+      } else if (v === 'hueso') {
+        costillar(a, ps, [0, 0, z + 8], L + 6, 10, 0, { alto: z + 8, n: 9, grueso: 1.4, mat: HU });
+        for (let i = 0; i < 9; i++) ps.push(a.caja(-L / 2 + 3 + i * 6, 0, z + 6, 4.6, 16, 1.4, { mat: HU, tono: jit(a, 0.06), giro: jit(a, 4) }));
+      } else {
+        for (const s of [-1, 1]) { ps.push(a.palo([s * L / 2, -9, 0], [s * L / 2, -9, 30], 2, { mat: HI }), a.palo([s * L / 2, 9, 0], [s * L / 2, 9, 30], 2, { mat: HI })); }
+        for (const y of [-9, 9]) cadena(a, ps, catenaria([-L / 2, y, 30], [L / 2, y, 30], 10, 12), 2.6, 0.6, HI);
+        const tab = catenaria([-L / 2, 0, 16], [L / 2, 0, 16], 6, 10);
+        for (let i = 0; i < tab.length; i++) { if (a.r() < 0.15) continue; ps.push(a.caja(tab[i][0], 0, tab[i][2], 4.4, 16, 1.4, { mat: 'a45_carbon', giro: jit(a, 5) })); }
+        for (let i = 0; i < 4; i++) ps.push(a.palo([-L / 2 + 10 + i * 10, -9, 26], [-L / 2 + 10 + i * 10, -8, tab[2 + i * 2][2]], 0.3, { mat: HI }));
+      }
+      ps.push(suelo(a));
+      return { piezas: ps, resplandor: { c: [0, 0, 2], r: 50, color: LUZ } };
+}
+
 // ------------------------------------------------------------------ piezas del infierno
 /** Pica (estaca) con la punta ensangrentada, de b hacia arriba. */
 function pica(a: Arma, ps: Pieza[], b: V3, d: V3, L: number, r = 1.4, mat = 'madera_vieja') {
@@ -171,6 +207,7 @@ registrar(
   {
     id: 'inf2_grieta', nombre: ['Grieta incandescente', 'Glowing fissure'], tema: 'infierno', variantes: ['recta', 'ramificada', 'estrella', 'abierta'], cuadros: 8, t: 3, huella: [4, 2], huellaPor: { estrella: [4, 4] }, bloquea: false, plano: true,
     armar: (v, f, a) => {
+      if (!grietaVieja()) return { piezas: [...grietaViva(a, v, f), suelo(a)], resplandor: { c: [0, 0, 2], r: 44, color: LUZ } };
       const ps: Pieza[] = [ceniza(a, 22, 10, 4)];
       const linea = (p0: V3, ang: number, L: number, n: number): V3[] => { const r: V3[] = [p0]; let t = ang; for (let i = 0; i < n; i++) { t += jit(a, 0.45); r.push(add(r[i], [Math.cos(t) * L / n, Math.sin(t) * L / n, 0])); } return r; };
       const w = v === 'abierta' ? 5 : 2.6;
@@ -363,30 +400,35 @@ registrar(
   // ------------------------------------------------------------------ puentes sobre la lava
   {
     id: 'inf2_puente', nombre: ['Puente sobre la lava', 'Bridge over lava'], tema: 'infierno', variantes: ['piedra', 'hueso', 'roto', 'cadenas'], cuadros: 8, t: 3, huella: [5, 3], bloquea: false,
-    armar: (v, f, a) => {
+    armar: (v, f, a) => puenteLava(v, f, a),
+  },
+  /** El puente del río de lava viva (24 dic 2026; el río lo pinta el piso del juego, render/lava_pintor.ts): del ancho que se camina, puentes_lava.ts. Tema propio: ningún riego lo toma. */
+  {
+    id: 'inf2_puente_seco', nombre: ['Puente sobre la lava', 'Bridge over lava'], tema: 'puente_solo' as any, variantes: ['piedra', 'hueso'], huella: [6, 3], bloquea: false,
+    armar: (v, _f, a) => ({ piezas: [...(v === 'hueso' ? puenteEspina(a) : puenteBasalto(a)), suelo(a)], resplandor: { c: [0, 0, 2], r: 50, color: LUZ } }),
+  },
+  /** El cráter de las columnas de fuego (`alta`, `doble`) y de los géiseres: solo la piedra y la boca encendida. El fuego va vivo encima (render/respiraderos.ts). */
+  {
+    id: 'inf2_respiradero', nombre: ['Respiradero', 'Fire vent'], tema: 'puente_solo' as any, variantes: ['alta', 'doble', 'activo', 'chico', 'humo', 'azul'], huella: [2, 2], bloquea: true,
+    armar: (v, _f, a) => ({ piezas: [...respiradero(a, v), suelo(a)], resplandor: { c: [0, 0, v === 'chico' || v === 'humo' ? 12 : 26], r: v === 'humo' ? 40 : 60, color: v === 'azul' ? '#6ab4ff' : LUZ } }),
+  },
+  /** Lo que hay adentro de una charca de lava (la lava la pinta el piso): el islote de columnas de basalto y los calcinados. */
+  {
+    id: 'inf2_charca_seca', nombre: ['Charca de lava', 'Lava pool'], tema: 'puente_solo' as any, variantes: ['isla', 'craneos'], huella: [3, 3], huellaPor: { isla: [5, 5] }, bloquea: true,
+    armar: (v, _f, a) => {
       const ps: Pieza[] = [];
-      // la lava corre de lado a lado (a lo largo de y) bajo el puente, que cruza a lo largo de x
-      rioLava(a, ps, (t) => [[jit(a, 0) + Math.sin(t * 4) * 3, -40 + t * 80, 0], 15], f, 10, false);
-      for (const s of [-1, 1]) for (let i = 0; i < 6; i++) ps.push(pena(a, s * (20 + a.r() * 8), -36 + i * 14, 2, 6 + a.r() * 3, 6, 3 + a.r() * 3, { mat: elegir(a, [R0, K]) }));
-      const L = 52, z = 10;
-      if (v === 'piedra' || v === 'roto') {
-        // dovelas de piedra quemada a lo largo del arco, cada una un poco torcida
-        for (let i = 0; i <= 12; i++) { const x = -L / 2 + (i / 12) * L, zz = z + Math.sin((i / 12) * PI) * 6; if (v === 'roto' && (i === 6 || i === 7)) continue; ps.push(a.caja(x, jit(a, 0.6), zz - 5, L / 12 - 0.5, 17 + jit(a, 1), 6, { mat: 'inf2_piedra', giro: jit(a, 3), incl: -Math.cos((i / 12) * PI) * 12 + jit(a, 3), inclEje: 'y', tono: jit(a, 0.08) })); }
-        for (const s of [-1, 1]) penasco(a, ps, [s * L / 2, 0, 0], 9, 12, 'inf2_basalto');
-        if (v === 'roto') for (let i = 0; i < 4; i++) ps.push(pena(a, jit(a, 6), jit(a, 10), 1.5, 2 + a.r() * 3, 2 + a.r() * 3, 1.5, { mat: 'inf2_basalto' }));
-        for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = -L / 2 + 6 + i * 13; if (v === 'roto' && Math.abs(x) < 8) continue; ps.push(a.palo([x, s * 8, z + Math.sin(((x + L / 2) / L) * PI) * 6], [x, s * 8, z + 8 + Math.sin(((x + L / 2) / L) * PI) * 6], 1, { mat: 'inf2_basalto' })); }
-      } else if (v === 'hueso') {
-        costillar(a, ps, [0, 0, z + 8], L + 6, 10, 0, { alto: z + 8, n: 9, grueso: 1.4, mat: HU });
-        for (let i = 0; i < 9; i++) ps.push(a.caja(-L / 2 + 3 + i * 6, 0, z + 6, 4.6, 16, 1.4, { mat: HU, tono: jit(a, 0.06), giro: jit(a, 4) }));
+      if (v === 'isla') {
+        // columnas de seis lados, apretadas, la más alta atrás: rajadas arriba y al rojo donde tocan la lava
+        const q: [number, number, number, number][] = []; for (let i = 0; i < 90 && q.length < 13; i++) { const g = a.r() * TAU, d = Math.sqrt(a.r()) * 17, x = Math.cos(g) * d, y = Math.sin(g) * d * 0.9, r = 3.4 + a.r() * 1.9; if (q.some((c) => Math.hypot(c[0] - x, c[1] - y) < (c[2] + r) * 0.84)) continue; q.push([x, y, r, Math.max(3, (30 - d * 1.35 - (x + y) * 0.42) * (0.72 + a.r() * 0.5))]); }
+        for (const [x, y, r, h] of q) columnaBasalto(a, ps, x, y, r, h);
+        for (let i = 0; i < 7; i++) { const g = a.r() * TAU, d = 17 + a.r() * 7; ps.push(pena(a, Math.cos(g) * d, Math.sin(g) * d, 0.6, 2 + a.r() * 2.6, 1.8 + a.r() * 2, 1.4 + a.r() * 2, { mat: 'inf2_basalto', n: 9 })); }
       } else {
-        for (const s of [-1, 1]) { ps.push(a.palo([s * L / 2, -9, 0], [s * L / 2, -9, 30], 2, { mat: HI }), a.palo([s * L / 2, 9, 0], [s * L / 2, 9, 30], 2, { mat: HI })); }
-        for (const y of [-9, 9]) cadena(a, ps, catenaria([-L / 2, y, 30], [L / 2, y, 30], 10, 12), 2.6, 0.6, HI);
-        const tab = catenaria([-L / 2, 0, 16], [L / 2, 0, 16], 6, 10);
-        for (let i = 0; i < tab.length; i++) { if (a.r() < 0.15) continue; ps.push(a.caja(tab[i][0], 0, tab[i][2], 4.4, 16, 1.4, { mat: 'a45_carbon', giro: jit(a, 5) })); }
-        for (let i = 0; i < 4; i++) ps.push(a.palo([-L / 2 + 10 + i * 10, -9, 26], [-L / 2 + 10 + i * 10, -8, tab[2 + i * 2][2]], 0.3, { mat: HI }));
+        for (let i = 0; i < 5; i++) { const t = (i / 5) * TAU + a.r() * 0.7, d = i ? 7 + a.r() * 7 : 0; craneo(a, ps, [Math.cos(t) * d, Math.sin(t) * d * 0.9, 1.1 + a.r() * 0.7], 2.7 + a.r() * 0.5, a.r() * 360, { mat: 'a45_carbon', incl: jit(a, 34) }); }
+        for (let i = 0; i < 4; i++) { const t = a.r() * TAU, d = 5 + a.r() * 8, g = a.r() * TAU, x = Math.cos(t) * d, y = Math.sin(t) * d; huesoLargo(ps, [x, y, 0.5], [x + Math.cos(g) * 7, y + Math.sin(g) * 7, 1.6 + a.r() * 3], 0.8, 'a45_carbon'); }
+        for (let i = 0; i < 3; i++) { const x = -5 + i * 3.2, y = 6 + jit(a, 1); ps.push(masa([hueso([x, y, -1], [x + 1, y - 2, 6 + a.r() * 2], 0.8, 0.7), hueso([x + 1, y - 2, 6.6], [x + 2.4, y - 5.4, 8], 0.7, 0.35)], { mat: 'a45_carbon' })); }
       }
       ps.push(suelo(a));
-      return { piezas: ps, resplandor: { c: [0, 0, 2], r: 50, color: LUZ } };
+      return ps;
     },
   },
   // ------------------------------------------------------------------ géiseres de fuego

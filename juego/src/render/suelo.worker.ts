@@ -1,5 +1,6 @@
 // El hilo del piso (23 dic 2026): recibe las texturas y la zona una vez y pinta los trozos que le piden, los más urgentes primero (suelo_pintor.ts).
 import { pintarAgua, type AguaTrozo, type Anillo } from './agua_pintor';
+import { lavaFria } from './lava_pintor';
 import { armarTex, armarCampo, pintarTrozo, type Campo, type DatosSuelo, type MetaSuelos, type TexSuelo } from './suelo_pintor';
 
 let meta: MetaSuelos | null = null; const tex = new Map<string, TexSuelo>(), campos = new Map<string, Campo>();
@@ -35,7 +36,7 @@ self.onmessage = (ev: MessageEvent) => {
     const usa = new Set<string>(); for (const c of campos.values()) for (const t of c.d.tipos) usa.add(t); for (const k of [...tex.keys()]) if (!usa.has(k)) { tex.delete(k); (self as any).postMessage({ t: 'suelta', id: k }); }
   } else if (m.t === 'agua') {
     // un cuadro del agua que se ve: todos los trozos en el mismo mensaje, para que no se corten entre sí
-    const t0 = performance.now(), l: any[] = [], bufs: ArrayBuffer[] = []; for (const b of m.vuelta ?? []) if (vueltas.length < 40) vueltas.push(b); tAgua = m.tiempo; lluviaAgua = m.lluvia;
+    const t0 = performance.now(), l: any[] = [], bufs: ArrayBuffer[] = []; for (const b of m.vuelta ?? []) if (vueltas.length < 40) vueltas.push(b); tAgua = m.tiempo; lluviaAgua = m.lluvia; lavaFria.k = m.frio ?? 0;
     if (m.clave === claveAgua) for (const [tx, ty] of m.lista) { const A = aguas.get(idT(tx, ty)); if (!A) continue; const px = cuadroAgua(A, tx, ty, m.tiempo, m.lluvia, m.rayo, m.anillos); bufs.push(px.buffer as ArrayBuffer); l.push({ tx, ty, x0: A.x0, y0: A.y0, w: A.w, h: A.h, px }); }
     (self as any).postMessage({ t: 'agua', clave: m.clave, l, ms: performance.now() - t0 }, bufs);
   } else if (m.t === 'fuera') { for (const id of m.ids) aguas.delete(id);

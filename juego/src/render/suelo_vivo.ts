@@ -36,7 +36,7 @@ async function traerLiquido(q: string) {
 // ------------------------------------------------------------------ los trozos
 export interface TrozoVivo { tx: number; ty: number; cv: HTMLCanvasElement | null; px: Uint32Array | null; alto: Uint8Array | null; rel: HTMLCanvasElement | null; alt: HTMLCanvasElement | null; bri: HTMLCanvasElement | null; /** El agua viva de abajo (se repinta varias veces por segundo) y su caja. */ agua: HTMLCanvasElement | null; liq: boolean; usado: number; conRel: boolean; /** lo que ya se le estampó encima (sangre) */ v: number }
 const trozos = new Map<number, TrozoVivo>(), pool: HTMLCanvasElement[] = [], pedidos = new Map<number, number>();
-let clave = '', lista = false, liquidoDe: DatosSuelo['liquido'] = '', cuadro = 0, relDe = false, preparando: { clave: string; p: Promise<boolean> } | null = null, msPintar: number[] = [];
+let clave = '', lista = false, liquidoDe: DatosSuelo['liquido'] = '', conLava = false, cuadro = 0, relDe = false, preparando: { clave: string; p: Promise<boolean> } | null = null, msPintar: number[] = [];
 const idT = (tx: number, ty: number) => (ty + 4096) * 8192 + (tx + 4096);
 function lienzo(): HTMLCanvasElement { const c = pool.pop() ?? document.createElement('canvas'); if (c.width !== N) { c.width = N; c.height = N; } return c; }
 const aguaFuera: number[] = [];
@@ -48,14 +48,16 @@ const aLienzo = (u: Uint32Array) => { const c = lienzo(); c.getContext('2d')!.pu
 const vuelta: ArrayBuffer[] = [], anillos: number[] = []; let ultAgua = 0, volando = 0, msAgua = 0, nAgua = 0;
 const ponerAgua = (t: TrozoVivo, q: { x0: number; y0: number; w: number; h: number; px: Uint32Array }) => { t.agua!.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(q.px.buffer as ArrayBuffer, 0, q.w * q.h * 4), q.w, q.h), q.x0, q.y0); vuelta.push(q.px.buffer as ArrayBuffer); };
 /** El fogonazo de un relámpago (0 a 1), que también aclara el agua; lo pone la tormenta. */
-export const cielo = { rayo: 0, lluvia: 0 };
+export const cielo = { rayo: 0, lluvia: 0, /** 0 a 1: la lava que se enfría y se cierra (la película del acto 5). */ frio: 0 };
 /** ¿Hay agua en ese punto del mundo (celdas)? */
-export function aguaEn(x: number, y: number): boolean { const X = Math.floor((x - y) * 16), Y = Math.floor((x + y) * 8), t = trozoEn(X, Y); return !!t?.agua && !!t.px && t.px[(Y - t.ty * N) * N + X - t.tx * N] === 0; }
+export function aguaEn(x: number, y: number): boolean { if (conLava) return false; const X = Math.floor((x - y) * 16), Y = Math.floor((x + y) * 8), t = trozoEn(X, Y); return !!t?.agua && !!t.px && t.px[(Y - t.ty * N) * N + X - t.tx * N] === 0; }
+/** ¿Hay lava en ese punto del mundo (celdas)? */
+export function lavaEn(x: number, y: number): boolean { if (!conLava) return false; const X = Math.floor((x - y) * 16), Y = Math.floor((x + y) * 8), t = trozoEn(X, Y); return !!t?.agua && !!t.px && t.px[(Y - t.ty * N) * N + X - t.tx * N] === 0; }
 /** Un anillo en el agua (un paso, algo que cae): celdas y fuerza (1 normal, 2 grande). Fuera del agua no hace nada. */
 export function ondaEn(x: number, y: number, f = 1, tiempo = ultT) { if (!aguaEn(x, y)) return false; anillos.push((x - y) * 16, (x + y) * 8, tiempo, f); if (anillos.length > 160) anillos.splice(0, 40); return true; }
 let ultT = 0, ultOX = 0, ultOY = 0;
 /** ¿Hay agua en ese punto de la pantalla del mundo? (con la cámara del último cuadro) */
-export function aguaPx(sx: number, sy: number): boolean { const X = sx - ultOX, Y = sy - ultOY, tx = Math.floor(X / N), ty = Math.floor(Y / N), t = trozos.get(idT(tx, ty)); return !!t?.agua && !!t.px && t.px[(Y - ty * N) * N + X - tx * N] === 0; }
+export function aguaPx(sx: number, sy: number): boolean { if (conLava) return false; const X = sx - ultOX, Y = sy - ultOY, tx = Math.floor(X / N), ty = Math.floor(Y / N), t = trozos.get(idT(tx, ty)); return !!t?.agua && !!t.px && t.px[(Y - ty * N) * N + X - tx * N] === 0; }
 const enTrozos = (sx: number, sy: number, w: number, h: number, f: (t: TrozoVivo | undefined, cx: number, cy: number, w: number, h: number, dx: number, dy: number) => void) => { const X0 = sx - ultOX, Y0 = sy - ultOY; for (let ty = Math.floor(Y0 / N); ty * N < Y0 + h; ty++) for (let tx = Math.floor(X0 / N); tx * N < X0 + w; tx++) { const a = Math.max(X0, tx * N), b = Math.max(Y0, ty * N), c = Math.min(X0 + w, tx * N + N), d = Math.min(Y0 + h, ty * N + N); f(trozos.get(idT(tx, ty)), a - tx * N, b - ty * N, c - a, d - b, a - X0, b - Y0); } };
 /** Borra de `c` (en 0, 0) lo que en ese rectángulo de la pantalla es tierra: queda solo lo que cae sobre el agua. Quien llama pone 'destination-out'. */
 export function taparTierra(c: CanvasRenderingContext2D, sx: number, sy: number, w: number, h: number) { enTrozos(sx, sy, w, h, (t, a, b, ww, hh, dx, dy) => { if (t?.agua && t.cv) c.drawImage(t.cv, a, b, ww, hh, dx, dy, ww, hh); else c.fillRect(dx, dy, ww, hh); }); }
@@ -67,7 +69,7 @@ function moverAgua(tiempo: number, tx0: number, ty0: number, tx1: number, ty1: n
   if (volando > 0 && cuadro - volando < 90) return; if (Math.abs(tiempo - ultAgua) < 1 / (memoriaJusta() ? 9 : 12)) return; const lista: [number, number][] = [];
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if (trozos.get(idT(tx, ty))?.agua) lista.push([tx, ty]); if (!lista.length) return;
   for (let k = 0; k < anillos.length;) if (tiempo - anillos[k + 2] > 2 || tiempo < anillos[k + 2]) anillos.splice(k, 4); else k += 4;
-  ultAgua = tiempo; volando = cuadro; const v = vuelta.splice(0); obrero!.postMessage({ t: 'agua', clave, lista, tiempo, lluvia: cielo.lluvia, rayo: cielo.rayo, anillos: anillos.length ? Float64Array.from(anillos) : null, vuelta: v }, v);
+  ultAgua = tiempo; volando = cuadro; const v = vuelta.splice(0); obrero!.postMessage({ t: 'agua', clave, lista, tiempo, lluvia: cielo.lluvia, rayo: cielo.rayo, frio: cielo.frio, anillos: anillos.length ? Float64Array.from(anillos) : null, vuelta: v }, v);
 }
 /** Lo que se le agrega a un trozo recién pintado (la sangre que ya había en la zona): lo pone sangre_suelo.ts. */
 export const alPintar: { f: ((t: TrozoVivo) => void) | null } = { f: null };
@@ -98,8 +100,8 @@ export function prepararSuelo(z: Zona): Promise<boolean> {
   if (!sueloNuevo()) return Promise.resolve(false); const k = claveSuelo(z); if (k === clave && lista) return Promise.resolve(true); if (preparando?.clave === k) return preparando.p;
   const p = (async () => {
     if (!(await arrancar()) || !meta) return false;
-    try { const [fu, fc] = fuegosDe(z), d = datosDe(z, meta, fu, fc); await Promise.all([...d.tipos.filter((t) => !t.startsWith('~')).map(mandarTex), traerLiquido(d.viva && d.liquido !== 'lava' ? '' : d.liquido)]); if (preparando?.clave !== k) return false;
-      vaciarSuelo(); clave = k; faltan = 99; liquidoDe = d.viva && d.liquido !== 'lava' ? '' : d.liquido; cielo.rayo = 0; cielo.lluvia = (z as any).lluvia && z.tipo !== 'mazmorra' ? 0.85 : 0; obrero!.postMessage({ t: 'zona', d }); lista = true; return true;
+    try { const [fu, fc] = fuegosDe(z), d = datosDe(z, meta, fu, fc); await Promise.all([...d.tipos.filter((t) => !t.startsWith('~')).map(mandarTex), traerLiquido(d.viva && (d.liquido !== 'lava' || d.lavaViva) ? '' : d.liquido)]); if (preparando?.clave !== k) return false;
+      vaciarSuelo(); clave = k; faltan = 99; liquidoDe = d.viva && (d.liquido !== 'lava' || d.lavaViva) ? '' : d.liquido; conLava = d.liquido === 'lava'; cielo.rayo = 0; cielo.frio = 0; cielo.lluvia = (z as any).lluvia && z.tipo !== 'mazmorra' ? 0.85 : 0; obrero!.postMessage({ t: 'zona', d }); lista = true; return true;
     } catch (e) { console.warn('piso vivo:', e); (G.__sueloErrores ??= []).push(String(e)); return false; }
   })(); preparando = { clave: k, p }; return p;
 }
@@ -138,6 +140,8 @@ export function dibujarSuelo(z: Zona, tiempo: number, ox: number, oy: number): b
     ctx.drawImage(t.cv, x0, y0, x1 - x0, y1 - y0);
     if (rl && t.rel) { rl[0].drawImage(t.rel, x0, y0, x1 - x0, y1 - y0); rl[1].drawImage(t.alt!, x0, y0, x1 - x0, y1 - y0); }
   }
+  // (la película del acto 5: la tierra entera se enfría con la lava, también las grietas del basalto)
+  if (conLava && cielo.frio > 0.01) { ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = Math.min(1, cielo.frio); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#8c8785'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   if (rl) for (const c of rl) c.restore(); ctx.restore(); ctx.imageSmoothingEnabled = suave;
   // tope de memoria: los que se ven, su anillo y unos pocos más
   const tope = (tx1 - tx0 + 3) * (ty1 - ty0 + 3) + (memoriaJusta() ? 6 : 24);

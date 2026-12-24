@@ -10,8 +10,9 @@ import { esquivarHud, etiquetasMundo, hud, cruzan } from '../ui/hud_rects';
 import { NPCS } from '../datos/npcs';
 import { LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { memoriaJusta } from '../motor/memoria_tactil';
-import { dibujarSuelo, sueloNuevo } from './suelo_vivo';
-import { marDe, senderoVivo } from './suelo_datos';
+import { cielo, dibujarSuelo, sueloNuevo } from './suelo_vivo';
+import { lavaViva, marDe, senderoVivo } from './suelo_datos';
+import { dibujarFragua, dibujarRespiradero, esRespiradero, fraguaViva } from './respiraderos';
 import * as LL from './lluvia';
 import * as CV from './clima_vivo';
 import { esMisterio, itemsMisterio } from './misterio_vivo';
@@ -593,7 +594,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // (el número con que se ordena el héroe contra lo grande, profHeroe; con él se decide también qué pieza le abre la ventana)
   const hp = (window as any).__heroProfFijo ? h.x + h.y : profHeroe(j, h);
   // objetos del mapa
-  const rioVivo = pisoVivo && !(window as any).__aguaVieja;
+  const rioVivo = pisoVivo && !(window as any).__aguaVieja, lavaV = rioVivo && lavaViva(z);
   let nCerca = 0; const profMuros = (window as any).__ordenSinMuros ? null : ordenZona(z);
   for (const o of (window as any).__sinCubetas ? z.objetos : objetosVisibles(z)) {
     if (!cerca(o.cx + 0.5, o.cy + 0.5, 4)) continue;
@@ -605,7 +606,10 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (pisoVivo && (o.id === 'par_charco_suelo' ? rioVivo : o.id === 'par_decal' && /^(musgo|grava|piedras|pasto)/.test(o.v)) && !(window as any).__calcosViejos) continue; // (las manchas que se le pegaban al piso de antes: el de ahora trae su musgo, su grava y sus charcos)
     if (pisoVivo && o.id === 'sendero_paso' && !/piedras/.test(o.v) && senderoVivo(z)) continue; // (el sendero va adentro del piso: suelo_datos.ts, `__senderoPegado`)
     if (rioVivo && o.id === 'par_arroyo') continue; // (el arroyo lo pinta el piso, agua_pintor.ts, y el puente va sin su pedazo de agua)
-    const meta = objetoMeta(rioVivo && o.id === 'par_puente' ? 'par_puente_seco' : o.id, o.v); if (!meta || !meta.f.length) continue;
+    // (la lava también: el río, las charcas y lo que hay adentro, que va aparte; lava_pintor.ts, `__lavaVieja`)
+    const seco = lavaV && o.id.startsWith('inf2_') ? LAVA_SECA[o.id] : undefined; if (seco === '' || (seco && o.id === 'inf2_charca_lava' && !/^(isla|craneos)/.test(o.v))) continue;
+    const resp = (o.id === 'inf2_columna_fuego' || o.id === 'inf2_geiser') && esRespiradero(o) && !!objetoMeta('inf2_respiradero', o.v)?.f.length; // (el cráter horneado y el fuego vivo encima: respiraderos.ts)
+    const meta = objetoMeta(rioVivo && o.id === 'par_puente' ? 'par_puente_seco' : resp ? 'inf2_respiradero' : seco ?? o.id, o.v); if (!meta || !meta.f.length) continue;
     let q = meta.caras ? caraDe(meta, o, z.id, Math.floor(f25 / meta.t)) : meta.f[Math.floor(f25 / meta.t) % meta.f.length];
     // cofres que se abren: la animación se toca una vez y queda abierto
     if (o.v.startsWith('abriendo') && o.dato?.abre !== undefined) {
@@ -621,6 +625,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // su centro, el que entraba quedaba dibujado detrás de la losa entera)
     // (el río es agua: va como suelo y nunca tapa a nadie)
     const prof = meta.plano || o.id === 'par_arroyo' || o.id === 'inf2_rio_lava' ? -1e6 + o.cx + o.cy : pisable(j.zona, o) ? o.cx + o.cy - (o.hw + o.hh) / 2 + 1 : profMuros?.get(o) ?? o.cx + o.cy + (o.hw + o.hh) / 2 - 1; // (profMuros: el número que cumple con los muros que la tapan y los que tapa, orden_muros.ts)
+    // (la Fragua de Ozmaren: el fuego de las chimeneas y el humo del cráter van vivos, justo después de la pieza que los sostiene)
+    if (o.id === 'mon_fragua_medio' && fraguaViva()) items.push({ prof: prof + 0.03, t: 'objetos', draw: () => { const ka = (o as any).alfaCine ?? 1; if (ka > 0.01 && px > -420 && px < W + 420 && py > -40 && py < H + 860) dibujarFragua(ctx, px, py, tiempo, cielo.frio, ka); } });
     // (el pilar de una esquina, `pilaresMuro` en zona.ts: después de la franja que le sigue; el de una punta de atrás, su mitad de adentro va antes que el muro, que sale de él)
     if (o.id === 'muro_pilar') {
       if (px - q.ax > W || px - q.ax + q.w < 0 || py - q.ay > H || py - q.ay + q.h < 0) continue; const p0 = o.cx + o.cy, X0 = px, Y0 = py, qp = q, corte = o.capa === 'pilar_y' ? q.ax - 5 : o.capa === 'pilar_x' ? q.ax + 5 : -1, sub = (a: number, b: number) => ({ ...qp, x: qp.x + a, w: b - a, ax: qp.ax - a }) as Cuadro, [hxp, hyp] = aPant(h.x, h.y);
@@ -697,7 +703,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (tiras && arde) items.push({ prof, t: 'objetos', draw: () => {
       if (px - q.ax > W || px - q.ax + q.w < 0 || py - q.ay > H || py - q.ay + q.h < 0) return;
       const alfa = (o as any).alfaCine ?? 1; if (alfa <= 0.004) return;
-      if (vivos && (gem?.f.length || !vivos[0].s.sprite)) dibujarVivos(ctx, vivos, px, py, alfa);
+      if (resp) dibujarRespiradero(ctx, o, px, py, tiempo, alfa * (1 - cielo.frio)); else if (vivos && (gem?.f.length || !vivos[0].s.sprite)) dibujarVivos(ctx, vivos, px, py, alfa);
       else if (meta.luz && !tieneFuegoDoom(o) && ES_FUEGO.test(o.id) && !/^(arma_|mis_)/.test(o.id) && !/apagad/.test(o.v)) fuegoMundo(ctx, px, py - meta.luz[2] * 1.1, Math.max(0.3, Math.min(1.3, meta.luz[0] / 160)), tiempo, cam.x, cam.y, o.cx + o.cy);
     } });
     if (tiras) {
@@ -786,7 +792,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       if (o.dato?.abre !== undefined && j.t - o.dato.abre < 2.6 && /cofre/.test(o.id)) luzCofre(px, py, j.t - o.dato.abre, /ornado|noble|sarcofago|gg/.test(o.id) ? 1.25 : 1, /maldito/.test(o.id) ? '#b060ff' : '#ffc860');
       if (esAncla.has(o)) anclasCuadro.push({ q, br, px, py });
       // fuego vivo sobre fogatas, braseros, piras y antorchas
-      if (vivos && (gem?.f.length || !vivos[0].s.sprite)) dibujarVivos(ctx, vivos, px, py, alfa);
+      if (resp) dibujarRespiradero(ctx, o, px, py, tiempo, alfa * (1 - cielo.frio)); else if (vivos && (gem?.f.length || !vivos[0].s.sprite)) dibujarVivos(ctx, vivos, px, py, alfa);
       else if (meta.luz && !tieneFuegoDoom(o) && ES_FUEGO.test(o.id) && !/^(arma_|mis_)/.test(o.id) && !/apagad/.test(o.v)) fuegoMundo(ctx, px, py - meta.luz[2] * 1.1, Math.max(0.3, Math.min(1.3, meta.luz[0] / 160)), tiempo, cam.x, cam.y, o.cx + o.cy);
     } });
     if (o.dato?.mision && (o.tag === 'pista' || o.tag === 'reliquia' || o.tag === 'altar' || o.tag === 'destino')) items.push({ prof: prof - 0.01, draw: () => haloMision(px, py, tiempo, o.tag === 'destino') });
@@ -1500,6 +1506,8 @@ const MECE_MAS = /telar|liana|alga|helecho|pasto|hierba|junco|flor|cardo|planta|
 // (antes era /colg|ahorc|pendul|horca/ y agarraba estructuras plantadas en el piso: la horca, el árbol del ahorcado, la
 // campana en su mástil, la jaula en su poste y hasta armas clavadas: se hamacaban desde arriba y la base se corría sobre el
 // piso, Rick lo vio en el campamento, 19 nov 2026. Ahora solo lo que cuelga suelto, sin apoyo dibujado en el piso)
+/** Con la lava viva en el piso: qué pieza va en vez de la horneada con su pedazo de lava ('' ninguna). */
+const LAVA_SECA: Record<string, string> = { inf2_rio_lava: '', inf2_charca_lava: 'inf2_charca_seca', inf2_puente: 'inf2_puente_seco' };
 const CUELGA = /^(abi_cadena\|colgante|cri_telarana\|colgante|cat2_raices\|colgantes(_der)?)$/;
 const BLANDA = /^(arb_(arbusto|helecho|pasto_alto|flores|juncos)|dec_planta|par_(juncos_orilla|pasto)|sel2?_(helecho|planta|planta_hojas)|des2?_arbusto|cem_flores_secas)$/;
 function pajaro(x: number, y: number, t: number) {

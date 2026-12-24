@@ -143,6 +143,8 @@ export function siluetaEnPiso(q: any, px: number, py: number, ax: number, ay: nu
   dibujarTenidoK(q, color); ctx.restore();
 }
 import { dibujarTenido } from '../motor/assets';
+import { cielo, sueloNuevo } from '../render/suelo_vivo';
+import { LAVA_PIEZA, lavaViva } from '../render/suelo_datos';
 const dibujarTenidoK = (q: any, color: string) => dibujarTenido(ctx, q, 0, 0, color, 1, 1);
 
 /**
@@ -151,10 +153,10 @@ const dibujarTenidoK = (q: any, color: string) => dibujarTenido(ctx, q, 0, 0, co
  * silueta): primero sin color (gris del mismo brillo) y después hundido hacia el pardo de la roca fría. En el pase del mundo.
  */
 export function enfriarPiezas(e: EstadoToma, re: RegExp, u: number, k = 0.9) {
-  const z = e.z; if (!z || u <= 0) return;
+  const z = e.z; if (!z || u <= 0) return; const lv = lavaViva(z) && sueloNuevo(); if (lv) cielo.frio = Math.min(1, u); // (el río y las charcas los pinta el piso: se cierran solos)
   const m = ctx.getTransform().inverse(), a = m.transformPoint(new DOMPoint(0, 0)), b = m.transformPoint(new DOMPoint(ctx.canvas.width, ctx.canvas.height));
   const yCorte = b.y - Math.min(1, u) * (b.y - a.y) * 1.05;
-  const todas = [...z.objetos, ...z.salidas.flatMap((s) => s.piezas ?? [])].filter((o) => re.test(o.id));
+  const todas = [...z.objetos, ...z.salidas.flatMap((s) => s.piezas ?? [])].filter((o) => re.test(o.id) && !(lv && LAVA_PIEZA.test(o.id)));
   ctx.save(); ctx.beginPath(); ctx.rect(a.x, yCorte, b.x - a.x, b.y - yCorte + 2); ctx.clip(); ctx.imageSmoothingEnabled = false;
   for (const o of todas) {
     const q = metaDe(o.id, o.v); if (!q) continue;

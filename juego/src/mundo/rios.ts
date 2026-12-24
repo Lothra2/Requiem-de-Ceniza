@@ -26,17 +26,17 @@ export function cauceDe(z: Zona): Cauce | null {
   for (let k = 0; k < 3; k++) { const q: [number, number][] = [P[0]]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], c = P[i + 1]; q.push([a[0] * 0.75 + c[0] * 0.25, a[1] * 0.75 + c[1] * 0.25], [a[0] * 0.25 + c[0] * 0.75, a[1] * 0.25 + c[1] * 0.75]); } q.push(P[P.length - 1]); P = q; }
   return { pts: Float32Array.from(P.flat()), puentes: Float32Array.from(pu), lava: b[0].l };
 }
-/** Cuánto se corre el medio y qué medio ancho lleva a los `al` del nacimiento. `q`: 1 suelto, 0 junto a un puente (derecho y con su ancho justo). Nunca pasa de la baldosa. */
-export function vueltas(al: number, q: number, S: number): [number, number] {
+/** Cuánto se corre el medio y qué medio ancho lleva a los `al` del nacimiento. `q`: 1 suelto, 0 junto a un puente (derecho y con su ancho justo). Nunca pasa de la baldosa. `an`: el medio ancho suelto. */
+export function vueltas(al: number, q: number, S: number, an = 22): [number, number] {
   const me = Math.max(-14, Math.min(14, (Math.sin(al / 31 + S) * 0.55 + (ruidoRio(al / 62, 3, S + 91) - 0.5) * 2.2) * 11 + (ruidoRio(al / 19, 7, S + 92) - 0.5) * 5)) * q;
-  return [me, 19 + ((ruidoRio(al / 57, 11, S + 93) - 0.5) * 15 + (ruidoRio(al / 15, 13, S + 94) - 0.5) * 5) * q];
+  return [me, Math.min(41 - Math.abs(me), 19 + (an - 19) * q + ((ruidoRio(al / 57, 11, S + 93) - 0.5) * 15 + (ruidoRio(al / 15, 13, S + 94) - 0.5) * 5) * q)];
 }
 /** Qué tan lejos de un puente está un punto (0 encima, 1 a unas seis celdas). */
 export function sueltoDe(P: Float32Array, u: number, v: number): number { let q = 1; for (let p = 0; p + 1 < P.length; p += 2) q = Math.min(q, Math.max(0, (Math.hypot(P[p] - u, P[p + 1] - v) - 30) / 60)); return q; }
 /** Un punto cada `paso` unidades a lo largo del río: el medio ya corrido (u, v), hacia dónde baja, el medio ancho y qué tan suelto. */
 export function alLargo(C: Cauce, S: number, paso: number): { u: number; v: number; tx: number; ty: number; an: number; q: number; al: number }[] {
   const o: { u: number; v: number; tx: number; ty: number; an: number; q: number; al: number }[] = [], P = C.pts; let largo = 0, sig = paso * 0.5;
-  for (let k = 0; k + 3 < P.length; k += 2) { const dx = P[k + 2] - P[k], dy = P[k + 3] - P[k + 1], len = Math.hypot(dx, dy); if (len < 0.01) continue; const tx = dx / len, ty = dy / len; while (sig < largo + len) { const e = sig - largo, q = sueltoDe(C.puentes, P[k], P[k + 1]), [me, an] = vueltas(sig, q, S); o.push({ u: P[k] + tx * e - ty * me, v: P[k + 1] + ty * e + tx * me, tx, ty, an, q, al: sig }); sig += paso; } largo += len; }
+  for (let k = 0; k + 3 < P.length; k += 2) { const dx = P[k + 2] - P[k], dy = P[k + 3] - P[k + 1], len = Math.hypot(dx, dy); if (len < 0.01) continue; const tx = dx / len, ty = dy / len; while (sig < largo + len) { const e = sig - largo, q = sueltoDe(C.puentes, P[k], P[k + 1]), [me, an] = vueltas(sig, q, S, C.lava ? 27 : 22); o.push({ u: P[k] + tx * e - ty * me, v: P[k + 1] + ty * e + tx * me, tx, ty, an, q, al: sig }); sig += paso; } largo += len; }
   return o;
 }
 

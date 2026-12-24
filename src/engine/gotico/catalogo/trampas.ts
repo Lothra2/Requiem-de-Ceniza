@@ -1,3 +1,4 @@
+import { grietaTrampa, grietaVieja } from './grietas';
 import { registrar, type Arma, type Pieza } from '../objeto';
 import { G, raiz, bajoTierra, bloque, llama } from '../kit_muerte';
 import './infierno2';
@@ -89,7 +90,7 @@ registrar(
   { id: 'trampa_brasero', nombre: ['Brasero flojo', 'Loose brazier'], tema: 'comun', variantes: ['en_pie', 'volcado'], huella: [1, 1], bloquea: true,
     armar: (v, _f, a) => { const { ps, g } = raiz(a); const { c } = brasero(g.esc(1.9), a, v === 'volcado'); bajoTierra(ps); return { piezas: ps, resplandor: { c: [c[0] * 1.9, c[1] * 1.9, c[2] * 1.9], r: v === 'volcado' ? 30 : 36, color: '#ff9440' } }; } },
   { id: 'trampa_grieta', nombre: ['Grieta que respira', 'Breathing fissure'], tema: 'comun', variantes: ['quieta', 'aviso', 'erupcion'], huella: [2, 2], bloquea: false,
-    armar: (v, _f, a) => { const { ps, g } = raiz(a); const f = ['quieta', 'aviso', 'erupcion'].indexOf(v); grieta(g, a, f); bajoTierra(ps); return { piezas: ps, resplandor: { c: [0, 0, 2 + f * 6], r: 16 + f * 10, color: f === 2 ? '#ffb040' : '#ff5a18' } }; } },
+    armar: (v, _f, a) => { const { ps, g } = raiz(a); const f = ['quieta', 'aviso', 'erupcion'].indexOf(v); if (grietaVieja()) grieta(g, a, f); else ps.push(...grietaTrampa(a, f)); bajoTierra(ps); return { piezas: ps, resplandor: { c: [0, 0, 2 + f * 6], r: 16 + f * 10, color: f === 2 ? '#ffb040' : '#ff5a18' } }; } },
   { id: 'trampa_lazo', nombre: ['Lazo', 'Snare'], tema: 'comun', variantes: ['armado', 'saltado'], huella: [1, 1], bloquea: false,
     armar: (v, _f, a) => { const { ps, g } = raiz(a); lazo(g.esc(1.7), a, v === 'armado'); bajoTierra(ps); return ps as Pieza[]; } },
 );

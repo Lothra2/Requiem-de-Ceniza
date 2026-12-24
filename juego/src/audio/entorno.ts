@@ -66,7 +66,7 @@ function lugarDe(id: string): Lugar {
   const z: any = ZONAS[id]; const t = TEMA[z?.tema] ?? TEMA.cripta, q = { ...t, ...(ZONA[id] ?? {}) }; if (z?.casa) return { ...q, eco: 'casa', base: [['viento', 0.5, 650]], suelto: [['s_madera', 4], ['s_respiro', 1], ['s_portazo', 1.4], ['s_rafaga', 1.4]], cada: [4, 10], agua: null }; return q;
 }
 // ------------------------------------------------------------------ lo que suena desde un sitio
-const FUEGO = /fogata|hoguera|brasero|antorcha|pira|horno|fragua|forja|caldero|incensario|candelabro_grande|trampa_brasero/; const quietos = new WeakMap<object, { n: number; f: [number, number, number][] }>();
+const FUEGO = /fogata|hoguera|columna_fuego|geiser|brasero|antorcha|pira|horno|fragua|forja|caldero|incensario|candelabro_grande|trampa_brasero/; const quietos = new WeakMap<object, { n: number; f: [number, number, number][] }>();
 function fuegosDe(z: Juego['zona']) { let q = quietos.get(z); if (q && q.n === z.objetos.length) return q.f; const f: [number, number, number][] = []; for (const o of z.objetos) if (FUEGO.test(o.id + '|' + o.v) && objetoMeta(o.id, o.v)?.luz) f.push([o.cx, o.cy, /fogata|hoguera|pira|horno|fragua|forja/.test(o.id + o.v) ? 1.15 : /antorcha/.test(o.id) ? 0.55 : 0.75]); quietos.set(z, (q = { n: z.objetos.length, f })); return f; }
 const lado = (dx: number, dy: number) => lim((dx - dy) / 11, -0.92, 0.92);
 /** Cuánta agua hay cerca y hacia dónde queda (mira la que ya está pintada: el piso vivo). Los charcos de la lluvia y los del piso no cuentan: no corren. */

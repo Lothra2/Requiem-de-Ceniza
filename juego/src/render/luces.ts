@@ -28,6 +28,8 @@ import { puntoSalida } from '../mundo/zona';
 import { auraEquipo } from '../juego/visual';
 import { lucesOzmaren, ALTO_OZMAREN } from './fuego';
 import { vivosDe } from './fuego_vivo';
+import { esRespiradero, pulsoRespiradero } from './respiraderos';
+import { LAVA_PIEZA, lavaViva } from './suelo_datos';
 import { efectoPfx } from './pfx';
 /** La luz de un poder: la tabla de la Forja o, si es de pixelfx, la que trae el efecto. */
 const luzDe = (id: string): any => (id.startsWith('pfx:') ? efectoPfx(id.slice(4))?.luz : LUZ_EFECTO[id]);
@@ -201,10 +203,10 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     }
     const lc: any = meta.luz[1];
     const c: [number, number, number] = Array.isArray(lc) ? [lc[0], lc[1], lc[2]] : String(lc).includes(',') ? (String(lc).split(',').map(Number) as any) : [255, 150, 60];
-    const deAntes = (window as any).__lucesAmontonadas, juntas = deAntes ? 1 : amontono(z).get(o) ?? 1, veta = !deAntes && VETA.test(o.id) ? 0.55 : 1, rb = Math.min(260, meta.luz[0] * 1.3) * veta;
+    const deAntes = (window as any).__lucesAmontonadas, juntas = deAntes ? 1 : amontono(z).get(o) ?? 1, veta = !deAntes && VETA.test(o.id) ? 0.55 : 1, rb = Math.min(260, meta.luz[0] * 1.3 * (LAVA_PIEZA.test(o.id) && lavaViva(z) ? 1.4 : 1)) * veta; // (la lava viva alumbra su orilla más lejos)
     const r = rb * (0.93 + Math.sin(t * 9 + o.cx) * 0.04 + R() * 0.03);
     const ka = (o as any).alfaCine ?? 1; if (ka <= 0.01) continue;
-    L.push({ x: px, y: py, h: Math.max(20, meta.luz[2] * 1.2), r, c, k: 0.9 * kZona * ka * juntas * (veta < 1 ? 0.75 : 1), id: `o${o.cx},${o.cy}${o.id}`, fija: [o.cx + 0.5 + sx0, o.cy + 0.5 + sy0], rb });
+    L.push({ x: px, y: py, h: Math.max(20, meta.luz[2] * 1.2), r, c, k: 0.9 * kZona * ka * juntas * (veta < 1 ? 0.75 : 1) * (esRespiradero(o) ? pulsoRespiradero(o, t) : 1), id: `o${o.cx},${o.cy}${o.id}`, fija: [o.cx + 0.5 + sx0, o.cy + 0.5 + sy0], rb });
   }
   // (entrega 6) la losa de púas: su barrido de luz fría (puas.ts), para que se vea venir también en lo oscuro
   if (!(window as any).__puasMudas && !(window as any).__puasViejas) for (const o of trampasPuas(z)) {

@@ -62,7 +62,7 @@ export function precargarJefes(j: Juego) {
   if (viejo4('__jefeSinCuadroViejo') || j.t - tPre < 2) return; tPre = j.t;
   const h = j.heroe;
   for (const m of j.monstruos as any[]) {
-    if (m.muerto || m.dueno || !(m.def?.jefe || m.calidad >= 3 || m.jefeZona) || Math.hypot(m.x - h.x, m.y - h.y) > 30) continue;
+    if (m.muerto || m.dueno || m.cine /* (en las películas lo pide el director) */ || !(m.def?.jefe || m.calidad >= 3 || m.jefeZona) || Math.hypot(m.x - h.x, m.y - h.y) > 30) continue;
     const ns = new Set<string>();
     for (const acc of ['quieto', 'caminar', 'correr', 'atacar']) for (const d of ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se', ...[1, 3, 5, 7, 9, 11, 13, 15].map((k) => 'r' + k * 22.5)]) for (const q of cuadrosMonstruo(m.def.sprite, acc, d)) if (q.atlas) ns.add(q.atlas);
     tenerAMano(ns);

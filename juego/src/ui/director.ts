@@ -20,7 +20,9 @@ import { MONSTRUOS } from '../datos/monstruos';
 import { nuevoHeroe, type DatosHeroe } from '../juego/heroe';
 import { hist } from '../juego/historia';
 import { hashTxt } from '../nucleo/azar';
-import { manifiesto, atlasDe, clavesCon, asegurar, tenerAMano } from '../motor/assets';
+import { manifiesto, atlasDe, clavesCon, asegurar, atlasListo, tenerAMano, traerSinAbrir, faltantes, relDe, relBajando } from '../motor/assets';
+import { lab } from '../render/luz_gpu';
+import { memoriaJusta } from '../motor/memoria_tactil';
 import { esperarAun } from '../render/aun_vivo';
 import { Sonido } from '../audio/sonido';
 import { IDI, T } from './comun';
@@ -30,8 +32,9 @@ import { dibujarBrasa, reiniciarBrasa, type EstadoBrasa } from '../render/brasa_
 import { soltarLenguas } from '../render/fuego';
 import { acc } from '../nucleo/accesible';
 import { capturarCorte, dibujarCorte, hayCorte, soltarCorte } from './cortes';
-import { adelantarSuelo } from '../render/suelo_vivo';
+import { adelantarSuelo, sueloNuevo } from '../render/suelo_vivo';
 import { sangreCuadro } from '../render/sangre_suelo';
+import { k16De } from '../render/giro_vista';
 import * as Pintor from '../motor/pintor';
 import { objetoMeta, dibujarTenido } from '../motor/assets';
 
@@ -68,6 +71,10 @@ export interface Toma {
   zona?: string;
   /** Piezas que la toma pone en la zona (`id|v`): se bajan con lo demás. */
   objetos?: string[];
+  /** Cuerpos que la toma pinta a mano, fuera de sus actores (claves del manifiesto, `sprite/acción/rumbo`): se piden con lo suyo. */
+  cuerpos?: string[];
+  /** Lo que la toma decide mirando la zona (para qué lado va), antes de pedir lo que pinta y al montarla: puede cambiar su cámara y sus actores. */
+  acomoda?: (z: Zona, ax: number, ay: number) => void;
   /** El ancla dentro de la zona (casillas): todo lo de la toma es relativo a ella. */
   ancla?: (z: Zona) => [number, number];
   cam?: CamClave[];
@@ -206,7 +213,14 @@ export function prepararPelicula(g: Guion, d: DatosHeroe) {
     }
     // (con los retratos del primer plano)
     for (const a of atlasDe('r' as any, clavesCon('r' as any, `${d.clase}/`))) todo.add(a);
-    await asegurar(todo);
+    // (24 dic 2026, teléfono: abrir todo de una eran 500 a 700 MB de imágenes justo al caer el jefe, y con menos que eso Safari cierra la página. Se abre lo de los primeros 8 s, lo demás baja al caché
+    //  sin abrirse y cada toma abre lo suyo 7 s antes, ver `aMano`. `__peliTodoDeUna` lo de antes)
+    const w = window as any, ya = new Set<string>(), luego = new Set<string>(); let t = 0; if (!w.__sinAdelanto) g.tomas.forEach((q, k) => { if (omite(q, d)) return; if (q.zona) for (const a of pintaDe(g, k, d)) (t < 8 ? ya : luego).add(a); t += q.dur; });
+    if (memoriaJusta() && !w.__peliTodoDeUna && !w.__sinAdelanto) {
+      if (sueloNuevo()) for (const a of atlasDe('p', Object.keys((manifiesto() as any).p ?? {}))) todo.delete(a);
+      await asegurar(ya); void traerSinAbrir(new Set([...luego, ...todo]), () => guionVivo === yo);
+    } else await asegurar(todo);
+    relieves(ya);
     if (guionVivo === yo) { listo = true; cargando = false; }
   })().catch(() => { cargando = false; listo = true; });
 }
@@ -214,17 +228,42 @@ let tPide = 0;
 // ------------------------------------------------------------------ (24 dic 2026) lo que la toma que sigue va a pintar, a mano
 /**
  * En el teléfono el cuidado de la memoria suelta los dibujos que llevan 4 s sin verse (main.ts, `cuidarMemoria`), y entre dos tomas del motor pasan más: la que seguía arrancaba con el piso
- * pelado y las casas le aparecían de a una. Aquí se guarda qué pinta cada toma del motor (su piso, lo que hay cerca de su ancla, sus piezas y sus cuerpos) y se vuelve a pedir 7 s antes.
+ * pelado y las casas le aparecían de a una. Aquí se guarda qué pinta cada toma del motor y se vuelve a pedir 7 s antes. Solo lo suyo, que la memoria del teléfono es poca: las piezas que caen en
+ * alguna de sus vistas (con el tamaño de su dibujo), las que ella pone, y de cada cuerpo lo que hace en la toma.
  */
-const deToma = new Map<number, Set<string>>(); let aManoT = 0, sinBrasa: EstadoToma['brasa'] | null = null;
+const deToma = new Map<number, Set<string>>(), anclas = new Map<number, [number, number]>(); let aManoT = 0, sinBrasa: EstadoToma['brasa'] | null = null;
+const anclaDe = (g: Guion, k: number, z: Zona): [number, number] => { let a = anclas.get(k); if (!a) { anclas.set(k, (a = g.tomas[k].ancla?.(z) ?? [0, 0])); g.tomas[k].acomoda?.(z, a[0], a[1]); } return a; };
+/** La vista de una toma del motor en el segundo `t`: dónde cae la celda (0, 0) en el mundo que se ve y cuánto mundo entra (la misma cuenta de `camCine` en escena.ts, sin el temblor ni la respiración). */
+function vistaEn(tm: Toma, [ax, ay]: [number, number], t: number): [number, number, number, number] {
+  const cl = tm.cam ?? [{ t: 0, x: 0, y: 0 }], de = (f: (q: CamClave) => number | undefined, si: number) => entre(cl, t, f) ?? si, zk = ultima(cl, t, (q) => q.zoom)?.zoom ?? 1;
+  const zm = Math.max(1, Math.round(zk <= 0 ? ZM * RES : (zk * H * RES) / 640)) / RES, w = Math.ceil(W / zm), h = Math.ceil(H / zm), x = ax + de((q) => q.x, 0), y = ay + de((q) => q.y, 0);
+  return [w * de((q) => q.fx, 0.5) - (x - y) * 16, h * (zk <= 0 ? 0.5 - ALTO_HUD / (2 * zm * h) : de((q) => q.fy, 0.5)) - (x + y) * 8 + de((q) => q.alt, 0), w, h];
+}
+/**
+ * Lo que hace cada cuerpo de la toma y hacia dónde mira, como claves del manifiesto: un jefe del B pesa de 100 a 200 MB por acción con sus ocho rumbos, y en una toma se le ven uno o dos. Sale de mover
+ * a los actores de mentira por toda la toma (`moverActores`, lo mismo que se va a ver). El que gira pasa por los rumbos de en medio (render/giro_vista.ts), caminando también por los finos.
+ */
+const D8 = ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'], SUPLE: Record<string, string> = { correr: 'caminar', lanzar: 'atacar' }; // (sin cuadros de una acción van los de la otra, como `framesMonstruo`)
+function posesDe(tm: Toma, [ax, ay]: [number, number], d: DatosHeroe): ['m' | 'h', string][] {
+  const as = (tm.actores ?? []).map((a) => ({ id: a.id, h: a.tipo === 'heroe', sp: a.tipo === 'heroe' ? d.clase as string : spriteDe(a, d), acc: new Set<string>(['quieto']), k: new Set<number>(), u: -1 }));
+  const e = { toma: tm, ax, ay, actores: new Map(as.map((q) => [q.id, { dir: 'se' }])) } as unknown as EstadoToma, r: ['m' | 'h', string][] = [];
+  for (let t = 0; t <= tm.dur + 0.05; t += 0.1) { moverActores(e, t); for (const q of as) {
+    const m = e.actores.get(q.id) as any, k = k16De(m.dir), f = q.u < 0 ? 0 : ((k - q.u + 24) % 16) - 8; q.acc.add(m.acc);
+    if (f === -8) for (let n = 0; n < 16; n++) q.k.add(n); else for (let n = 0; n <= Math.abs(f); n++) q.k.add(((q.u < 0 ? k : q.u) + Math.sign(f) * n + 16) % 16); q.u = k; } }
+  const M: any = manifiesto().m; for (const q of as) if (!q.h && q.sp) for (const c of [...q.acc]) if (SUPLE[c] && !M[`${q.sp}/${c}/s`]) q.acc.add(SUPLE[c]);
+  for (const q of as) if (q.sp) for (const c of q.acc) for (const k of q.k) { if (k % 2 === 0) r.push([q.h ? 'h' : 'm', `${q.sp}/${c}/${D8[k / 2]}`]); if (q.h) r.push(['h', `${q.sp}/${c}@${k}`]); else if (k % 2) r.push(['m', `${q.sp}/${c}/r${k * 22.5}`]); }
+  return r;
+}
 function pintaDe(g: Guion, i: number, d: DatosHeroe): Set<string> {
   let s = deToma.get(i); if (s) return s; s = new Set<string>(); const tm = g.tomas[i], z = escenas.get(tm.zona!)?.z; if (!z) return s; deToma.set(i, s);
-  const m: any = manifiesto(), [ax, ay] = tm.ancla?.(z) ?? [z.W / 2, z.H / 2], ids = new Set<string>(tm.objetos ?? []), pisos = new Set<string>();
-  for (const o of z.objetos) if (Math.abs(o.cx - ax) + Math.abs(o.cy - ay) < 46) ids.add(`${o.id}|${o.v}`);
-  for (const k of ids) for (const e of m.o?.[k]?.f ?? []) s.add(e[0]);
-  for (let ty = Math.max(0, Math.floor(ay / 5) - 7); ty < Math.min(z.th, ay / 5 + 8); ty++) for (let tx = Math.max(0, Math.floor(ax / 5) - 7); tx < Math.min(z.tw, ax / 5 + 8); tx++) { const q = z.pisos[ty * z.tw + tx]; if (q) pisos.add(q.id); }
-  for (const a of atlasDe('p', Object.keys(m.p ?? {}).filter((k) => pisos.has(k.slice(0, k.lastIndexOf('|')))))) s.add(a);
-  for (const a of tm.actores ?? []) { const sp = spriteDe(a, d); if (sp) for (const q of atlasDe('m', clavesCon('m', `${sp}/`))) s.add(q); if (a.tipo === 'heroe') for (const q of atlasDe('h', clavesCon('h', `${d.clase}/`))) s.add(q); }
+  const m: any = manifiesto(), a = anclaDe(g, i, z), ids = new Set<string>(tm.objetos ?? []), vistas: [number, number, number, number][] = []; for (let t = 0; t <= tm.dur; t += 0.6) vistas.push(vistaEn(tm, a, t));
+  const ve = (o: { id: string; v: string; cx: number; cy: number }) => { const k = `${o.id}|${o.v}`, q = m.o?.[k]?.f?.[0]; if (!q || ids.has(k)) return; const X = (o.cx - o.cy) * 16 - q[5], Y = (o.cx + o.cy) * 8 - q[6]; if (vistas.some(([ox, oy, w, h]) => X + ox < w + 48 && X + q[3] + ox > -48 && Y + oy < h + 48 && Y + q[4] + oy > -48)) ids.add(k); };
+  for (const [c, k] of [...posesDe(tm, a, d), ...(tm.cuerpos ?? []).map((k) => ['m', k])]) for (const e of m[c]?.[k] ?? []) s.add(e[0]); // (los cuerpos primero: si en el teléfono no caben todos los relieves, que sean los suyos)
+  for (const o of z.objetos) ve(o); for (const sa of z.salidas) for (const o of sa.piezas ?? []) ve(o as any); for (const p of tm.primer ?? []) { const k = typeof p.id === 'function' ? p.id(z) : p.id; if (k) ids.add(k); }
+  for (const k of ids) { const q = m.o?.[k]; for (const e of [...(q?.f ?? []), ...(q?.caras ?? [])]) s.add(e[0]); }
+  // (las baldosas de siempre, solo si el piso vivo no va: son 48 MB)
+  if (!sueloNuevo()) { const pisos = new Set<string>(); for (let ty = Math.max(0, Math.floor(a[1] / 5) - 7); ty < Math.min(z.th, a[1] / 5 + 8); ty++) for (let tx = Math.max(0, Math.floor(a[0] / 5) - 7); tx < Math.min(z.tw, a[0] / 5 + 8); tx++) { const q = z.pisos[ty * z.tw + tx]; if (q) pisos.add(q.id); }
+    for (const q of atlasDe('p', Object.keys(m.p ?? {}).filter((k) => pisos.has(k.slice(0, k.lastIndexOf('|')))))) s.add(q); }
   return s;
 }
 const omite = (q: Toma, d: DatosHeroe) => !!q.omitir?.({ toma: q, j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: (sinBrasa ??= reiniciarBrasa()), mem: {}, heroe: d });
@@ -232,24 +271,26 @@ const omite = (q: Toma, d: DatosHeroe) => !!q.omitir?.({ toma: q, j: null, z: nu
  * El piso vivo (suelo_vivo.ts) es de una zona a la vez y lo pinta su hilo: al cortar de una pintura a otra tierra, la toma arrancaba sobre negro (un segundo o dos en el teléfono). Con una pintura en
  * pantalla se adelanta el de la toma del motor que sigue, con la cámara con que arranca. Devuelve true si ya está pintado. `__sinAdelanto` apaga esto y lo de `aMano`.
  */
-const anclas = new Map<number, [number, number]>();
 function pisoDe(g: Guion, k: number): boolean {
   const tm = g.tomas[k], es = tm.zona ? escenas.get(tm.zona) : null; if (!es) return true;
-  let a = anclas.get(k); if (!a) anclas.set(k, (a = tm.ancla ? tm.ancla(es.z) : [0, 0]));
-  const cl = tm.cam ?? [{ t: 0, x: 0, y: 0 }], de = (f: (q: CamClave) => number | undefined, si: number) => entre(cl, 0, f) ?? si, zk = ultima(cl, 0, (q) => q.zoom)?.zoom ?? 1;
-  const zm = Math.max(1, Math.round(zk <= 0 ? ZM * RES : (zk * H * RES) / 640)) / RES, w = Math.ceil(W / zm), h = Math.ceil(H / zm), x = a[0] + de((q) => q.x, 0), y = a[1] + de((q) => q.y, 0);
   sangreCuadro(es.j); // (la sangre seca de esa zona se estampa al llegar cada trozo: tiene que ser la suya)
-  return adelantarSuelo(es.z, w * de((q) => q.fx, 0.5) - (x - y) * 16, h * (zk <= 0 ? 0.5 - ALTO_HUD / (2 * zm * h) : de((q) => q.fy, 0.5)) - (x + y) * 8 + de((q) => q.alt, 0), w, h);
+  return adelantarSuelo(es.z, ...vistaEn(tm, anclaDe(g, k, es.z), 0));
 }
-/** El de la primera toma, antes de que corra la película (vista otra vez desde el Códice la zona es otra): a lo sumo 4 s en negro. */
+/** El de la primera toma, antes de que corra la película (vista otra vez desde el Códice la zona es otra), y sus dibujos (entre la muerte del jefe y la película el teléfono pudo soltarlos): a lo sumo 4 s en negro. */
 let tPiso = 0;
 function pisoPrimera(): boolean {
   if (tPiso < 0 || !guionVivo || !heroeVivo || (window as any).__sinAdelanto) return true; const g = guionVivo, d = heroeVivo, k = g.tomas.findIndex((q) => !omite(q, d)); if (!tPiso) tPiso = performance.now();
-  if (k >= 0 && !pisoDe(g, k) && performance.now() - tPiso < 4000) return false; tPiso = -1; return true;
+  if (k >= 0 && g.tomas[k].zona && performance.now() - tPiso < 4000) { const s = [...pintaDe(g, k, d)]; tenerAMano(s); if (!pisoDe(g, k) || !relieves(s)) return false; }
+  tPiso = -1; return true;
+}
+/** Los relieves de la luz avanzada de esos atlas: pedidos recién al dibujar, la luz de la toma se acomodaba a la vista. Devuelve si no falta nada de lo que cabe (en el teléfono `relDe` respeta el tope). */
+function relieves(s: Iterable<string>): boolean {
+  const f = faltantes.n; let ok = true; for (const a of s) if (!atlasListo(a)) ok = false; else if (lab.on) for (const e of ['_n', '_h']) { relDe(a + e); if (relBajando(a + e)) ok = false; }
+  faltantes.n = f; return ok;
 }
 function aMano(g: Guion, d: DatosHeroe, i: number, falta: number) {
-  const n = performance.now(); if (n - aManoT < 800 || (window as any).__sinAdelanto) return; aManoT = n; let libre = !g.tomas[i].zona; if (!libre) tenerAMano(pintaDe(g, i, d));
-  for (let k = i + 1, t = falta; k < g.tomas.length && t < 7; k++) { const q = g.tomas[k]; if (omite(q, d)) continue; if (q.zona) { tenerAMano(pintaDe(g, k, d)); if (libre) { pisoDe(g, k); libre = false; } } t += q.dur; }
+  const n = performance.now(); if (n - aManoT < 800 || (window as any).__sinAdelanto) return; aManoT = n; let libre = !g.tomas[i].zona; const pide = (k: number) => { const s = pintaDe(g, k, d); tenerAMano(s); relieves(s); }; if (!libre) pide(i);
+  for (let k = i + 1, t = falta; k < g.tomas.length && t < 7; k++) { const q = g.tomas[k]; if (omite(q, d)) continue; if (q.zona) { pide(k); if (libre) { pisoDe(g, k); libre = false; } } t += q.dur; }
 }
 /**
  * ¿Puede correr? Las zonas generadas, lo que pinta bajado y el héroe de la partida pintado con su equipo (si el pintor está
@@ -280,7 +321,7 @@ function montar(i: number): EstadoToma | null {
   const g = guionVivo!, tm = g.tomas[i], d = heroeVivo!;
   const es = tm.zona ? escenas.get(tm.zona) ?? null : null;
   const j = es?.j ?? null, z = es?.z ?? null;
-  const [ax, ay] = z && tm.ancla ? tm.ancla(z) : [0, 0];
+  const [ax, ay] = z && tm.ancla ? tm.ancla(z) : [0, 0]; if (z) tm.acomoda?.(z, ax, ay);
   const actores = new Map<string, any>();
   if (j && z) {
     j.monstruos = []; j.particulas = []; j.efectos = []; j.manchas = []; j.numeros = []; j.proyectiles = []; j.areas = [];
@@ -583,3 +624,5 @@ export function pausaEn(g: Guion, d: DatosHeroe): number | null {
 (window as any).__peliOlvidar = () => { omitidas.clear(); evaluadas.clear(); tomaViva = -1; };
 export { soltarParticulas };
 (window as any).__peliLista = () => peliculaLista();
+/** Las pruebas: qué atlas abre la toma k (los que pide `aMano`). */
+(window as any).__peliPinta = (k: number) => (guionVivo && heroeVivo && guionVivo.tomas[k]?.zona ? [...pintaDe(guionVivo, k, heroeVivo)] : null);

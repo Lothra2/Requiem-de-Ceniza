@@ -25,7 +25,7 @@ import { sangreCuadro, sangreViva, esDelPiso, esSangreFija, gotaPiso, palDe } fr
 import { manchasMuro } from './sangre_muro';
 import { dibujarLente } from './sangre_lente';
 import { lamparaDe, antorchaDe, cuadroLuz } from './luz_forma';
-import { cuadrosPiso, variantePiso, cuadrosHeroe, cuadrosMonstruo, objetoMeta, caraDe, dibujar, dibujarTenido, manifiesto, precargar, relDe, siSePierdeLaTarjeta, type Cuadro } from '../motor/assets';
+import { cuadrosPiso, variantePiso, cuadrosHeroe, cuadrosMonstruo, objetoMeta, caraDe, dibujar, dibujarTenido, manifiesto, precargar, relDe, atlasListo, siSePierdeLaTarjeta, type Cuadro } from '../motor/assets';
 import type { Juego, Ent, Monstruo, Efecto, Mancha } from '../juego/mundo';
 import { CUADROS, DIRS, DIR_VEC, ZANCADA, ALTO_CLASE } from '../juego/mundo';
 import { vistaPnj, FPS_OFICIO } from '../juego/pueblo_vivo';
@@ -769,7 +769,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       // fuera de la pantalla no se pinta (con lo que se mece de margen): unas 300 llamadas menos en el páramo
       const mg = Math.abs(ciz) * q.h + 2, x0 = px - q.ax, y0 = py - q.ay;
       const rec = kRec > 0.01 && !(x0 + q.w + mg < 0 || x0 - mg > W || y0 > H || y0 + q.h < 0) ? piezaRecortada(q, br, px, py, hx, hy - ALTO_PECHO, kRec) : null;
-      if (x0 + q.w + mg < 0 || x0 - mg > W || y0 > H || y0 + q.h < 0) { if (!q.img) precargar([q.atlas]); if (lab.on) { relDe(q.atlas + '_n'); relDe(q.atlas + '_h'); } } // (que sigan bajando antes de entrar)
+      if (x0 + q.w + mg < 0 || x0 - mg > W || y0 > H || y0 + q.h < 0) { if (!camCine.on || atlasListo(q.atlas)) { /* (en una película lo que se va a ver lo pide el director, ui/director.ts: `pintaDe`) */ if (!q.img) precargar([q.atlas]); if (lab.on) { relDe(q.atlas + '_n'); relDe(q.atlas + '_h'); } } } // (que sigan bajando antes de entrar)
       else if (rec) {
         // la pieza con su ventana: lo que se mece, igual que abajo (el pie quieto y lo de arriba cizallado)
         const X = Math.round(px - q.ax), Y = Math.round(py - q.ay), corte = ciz && !cuelga && alto > PISO_QUIETO + 4 ? q.ay - PISO_QUIETO : 0;

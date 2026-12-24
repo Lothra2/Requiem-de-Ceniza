@@ -221,6 +221,12 @@ export function fuegoTitulo(im: HTMLImageElement | null, x: number, y: number, w
  * El golpe de la entrada para la escena: cuánto se corre la pantalla (puntos lógicos, ya por `acc.temblor`) y cuánto
  * destella (0 a 1, ya por `acc.destellos`) a `t` segundos de aparecer el título.
  */
+let ultS = -1, sG = false, sE = false;
+/** (24 dic 2026) Los dos sonidos del nombre (el martillazo y el fuego que prende) sin dibujar nada: el nombre vivo (nombre_vivo.ts) se pinta en la tarjeta. */
+export function sonarNombre(t: number) {
+  if (t < ultS - 0.5) { sG = sE = false; pendiente.golpe = pendiente.enciende = pendiente.tras = -1; } ultS = t;
+  if (!sG && t >= GOLPE_T && t < ENCIENDE_T) { sG = true; pendiente.golpe = t; } if (!sE && t >= ENCIENDE_T && t < ENCIENDE_T + 1) { sE = true; pendiente.enciende = t; } sonar(t);
+}
 export function golpeTitulo(t: number): { dx: number; dy: number; destello: number; bocanada: number } {
   if (viejo() || t < GOLPE_T - 0.01) return { dx: 0, dy: 0, destello: 0, bocanada: 0 };
   const u = t - GOLPE_T, a = 7 * Math.exp(-u / 0.13) * (u < 0.7 ? 1 : 0) * acc.temblor;

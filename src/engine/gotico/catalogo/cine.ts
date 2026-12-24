@@ -1,5 +1,6 @@
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { corona, colocar } from './botin';
+import { palo, esfera, poliedro } from '../render';
 
 // Piezas de las películas de cierre de acto (ui/cine_acto*.ts): no las pone ningún mapa, las pone la toma en su copia de la zona.
 
@@ -151,16 +152,32 @@ registrar({
 });
 
 /**
- * La Corona de Aun-Saar (acto 7): la de oro con sus seis puntas y sus gemas, sin el gorro, grande (como se ve a ×4 en la toma). Rueda
+ * La Corona de Aun-Saar (acto 7), la misma que lleva puesta en la pelea (render/aun_vivo.ts): dos sarmientos de oro trenzados, espinas
+ * hacia afuera y brasas que siguen vivas en las juntas (24 dic 2026; antes era una corona de rey con rubíes, que no era la suya). Rueda
  * de canto por el piso hacia +x (el eje del aro a lo largo de y, un poco echada): `r0`..`r7` es el giro sobre su eje en pasos de
- * 7,5° (las seis puntas se repiten cada 60°: el bucle de ocho cuadros no salta); `t0`..`t3` se va echando al frenar (tambalea) y
- * `echada` queda en el piso, apenas apoyada en las puntas.
+ * 7,5° (el dibujo se repite cada 60°: el bucle de ocho cuadros no salta); `t0`..`t3` se va echando al frenar (tambalea) y
+ * `echada` queda en el piso, apenas apoyada en las espinas.
  */
 const S_CORONA = 2.6, R_CORONA = 3.2 * S_CORONA;
+function coronaEspinas(s: number): Pieza[] {
+  const ps: Pieza[] = [], R = 3.05 * s, n = 36, P = (t: number, dr: number, z: number): V3 => [Math.cos(t) * (R + dr), Math.sin(t) * (R + dr), z];
+  // los dos sarmientos, uno por encima del otro (seis cruces por vuelta), con un tercero fino que los ata
+  for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const t0 = (i / n) * Math.PI * 2, t1 = ((i + 1.12) / n) * Math.PI * 2, f = (t: number) => P(t, 0.42 * s * Math.cos(6 * t + k * Math.PI), 1.15 * s + 0.62 * s * Math.sin(6 * t + k * Math.PI)); ps.push(palo(f(t0), f(t1), (k ? 0.4 : 0.5) * s, { mat: 'bt_oro', tono: k ? -0.1 : 0.03 })); }
+  for (let i = 0; i < 12; i++) { const t0 = ((i + 0.2) / 12) * Math.PI * 2, t1 = ((i + 0.62) / 12) * Math.PI * 2; ps.push(palo(P(t0, 0.75 * s, 0.35 * s), P(t1, 0.7 * s, 1.95 * s), 0.17 * s, { mat: 'bt_oro', tono: -0.16 })); }
+  // las espinas: tres largos que se repiten seis veces, hacia afuera y hacia arriba, cada una con su inclinación
+  const ESP: [number, number, number, number, number][] = [[0.05, 2.9, 0.9, 0.34, 0.5], [0.4, 1.7, 0.35, -0.42, 0.38], [0.73, 2.2, 1.45, 0.12, 0.42]]; // (dónde, largo, cuánto sube, cuánto se tuerce, grueso)
+  for (let q = 0; q < 6; q++) for (const [d, l, up, tw, g] of ESP) {
+    const t = ((q + d) / 6) * Math.PI * 2, c = Math.cos(t), si = Math.sin(t), L = Math.hypot(1, up, tw), w: V3 = [(c - si * tw) / L, (si + c * tw) / L, up / L], b = P(t, 0.25 * s, (up > 1 ? 1.7 : 1.15) * s), lado: V3 = [-si, c, 0], alto: V3 = [-w[2] * c, -w[2] * si, Math.hypot(w[0], w[1])], e = (a: number, h: number): V3 => [b[0] + lado[0] * a * g * s + alto[0] * h * g * s, b[1] + lado[1] * a * g * s + alto[1] * h * g * s, b[2] + alto[2] * h * g * s];
+    ps.push(poliedro([e(-1, 0), e(1, 0), e(0, 1), e(0, -1), [b[0] + w[0] * l * s, b[1] + w[1] * l * s, b[2] + w[2] * l * s]], { mat: 'bt_oro', tono: 0.08 }));
+  }
+  // la brasa que le queda en las juntas: todavía está tibia
+  for (let q = 0; q < 6; q++) { const t = ((q + 0.25) / 6) * Math.PI * 2; ps.push(esfera(...P(t, 0.5 * s, 1.15 * s), 0.36 * s, { mat: 'cu_ojo_brasa' })); }
+  return ps;
+}
 function coronaCine(v: string): Pieza[] {
   const echa: Record<string, number> = { t0: 62, t1: 48, t2: 30, t3: 14, echada: 5 };
   const inc = v.startsWith('r') ? 74 : echa[v] ?? 74, giro = v.startsWith('r') ? +v.slice(1) * 7.5 : v === 'echada' ? 20 : 12 + (+v.slice(1) || 0) * 9;
-  const ps = corona(S_CORONA, 'bt_oro', ['bt_rubi', 'bt_rubi', 'bt_zafiro'], '');
+  const ps = (globalThis as any).__coronaRey ? corona(S_CORONA, 'bt_oro', ['bt_rubi', 'bt_rubi', 'bt_zafiro'], '') : coronaEspinas(S_CORONA);
   // (el aro se apoya en el canto de abajo: su punto más bajo toca el piso)
   return colocar(ps, [0, 0, R_CORONA * Math.sin((inc * Math.PI) / 180) + 0.6], giro, inc, 90);
 }

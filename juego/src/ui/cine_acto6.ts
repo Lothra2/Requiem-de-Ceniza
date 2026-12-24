@@ -9,10 +9,12 @@ import { aPant } from '../render/escena';
 import { libreCerca, type Zona } from '../mundo/zona';
 import { estallido } from '../render/brasa_cine';
 import { finalDe } from '../juego/historia';
-import { textoGotico } from './texto_gotico';
+import { textoGotico, medirGotico } from './texto_gotico';
 import { type Guion, type Toma, type Texto, type EstadoToma } from './director';
 import { caeRayo, fogonazo, golpeFinal, salpica } from './cine_fuegos';
 import { polvoEn } from '../render/llamas';
+import { aunListo } from '../render/aun_vivo';
+import { aunDe } from '../render/aun_escena';
 import { CieloRoto } from '../render/cielo_roto';
 import { MarEntra } from '../render/cine_mar';
 import { acc } from '../nucleo/accesible';
@@ -238,8 +240,15 @@ export const PECHO = 130;
  * cada lado y una garganta que alumbra de oro desde adentro. `k` lo que se abrió, 0 a 1; `sonrie` tira de las comisuras. Guarda
  * dónde quedó en la pantalla (`e.mem.boca`, puntos lógicos) para que el nombre se escriba delante.
  */
-export function bocaPecho(e: EstadoToma, k: number, tl: number, sonrie = 0) {
+export function bocaPecho(e: EstadoToma, k: number, tl: number, sonrie = 0, habla = 0) {
   const m = e.actores.get('aun') as any; if (!m) return;
+  // (24 dic 2026: el dios en vivo trae su propia boca en el costado, con sus dientes: aquí solo se le dice cuánto abrirla. Habla a sílabas y, cuando sonríe, aprieta los dientes)
+  const vi = aunListo() ? aunDe(m) : null, bo = vi?.A.sitio.boca;
+  if (vi && bo) {
+    const sil = habla > 0 ? 0.36 + 0.86 * Math.abs(Math.sin(tl * 7.3 + 1.7 * Math.sin(tl * 2.9))) * habla : 0; m.bocaCine = habla > 0 ? sil : k * (0.92 + 0.12 * Math.sin(tl * 5.2)) * (1 - 0.72 * sonrie);
+    const [px, py] = aPant(m.x, m.y), T = ctx.getTransform(), q = T.transformPoint(new DOMPoint(px + bo[0] - bo[1], py - 1.2247449 * bo[2] + 0.5 * (bo[0] + bo[1]))); e.mem.boca = [q.x / RES, q.y / RES, T.a / RES]; e.mem.bocaVista = [bo[0] - bo[1], 1.2247449 * bo[2] - 0.5 * (bo[0] + bo[1])];
+    const Lz = lucesDe(e); if (Lz && k > 0) Lz.push({ id: 'boca', x: m.x + bo[0] / 16 + 0.5, y: m.y + bo[1] / 16 + 0.5, z: bo[2] * 1.1, r: 120, c: [255, 170, 80], k: 0.5 * k, sinSombra: true }); return;
+  }
   const [px, py] = aPant(m.x, m.y), X = Math.round(px), Y = Math.round(py - PECHO);
   const T = ctx.getTransform(); const q = T.transformPoint(new DOMPoint(X, Y)); e.mem.boca = [q.x / RES, q.y / RES, T.a / RES];
   const ALTO = 27, ANCHO = 13, lat = 0.8 + 0.2 * Math.sin(tl * 5), ruido = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -276,12 +285,17 @@ function nombreDicho(e: EstadoToma, tl: number, t0: number, rajado: boolean) {
   const b = e.mem.boca; if (!b || tl < t0) return;
   const u = tl - t0, k = Math.min(1, u / 0.8) * (1 - Math.max(0, (u - 3.6) / 1.2)); if (k <= 0) return;
   const completo = (e.heroe.nombre || '').toUpperCase(), nombre = rajado ? completo.slice(0, Math.ceil(completo.length * 0.6)) : completo;
-  const tam = Math.max(44, Math.round(H / 6.2)), x = b[0], y = b[1] + tam * 0.36;
+  const vivo = !!e.mem.bocaVista, tam = Math.max(44, Math.round(H / (vivo ? 7 : 6.2))), x = vivo ? W / 2 : b[0], y = b[1] + tam * (vivo ? 1.62 : 0.36);
   ctx.save(); ctx.globalAlpha = k;
   // (una sombra que lo despega de la boca: se lee a la primera)
-  const gr = ctx.createRadialGradient(x, b[1], 0, x, b[1], tam * Math.max(2, nombre.length * 0.45)); gr.addColorStop(0, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(x - tam * 6, b[1] - tam * 2, tam * 12, tam * 4);
-  textoGotico(nombre, x, y, tam, { alin: 'center', tono: ORO, brillo: 0.3 + 0.25 * latido(u) } as any);
-  ctx.restore();
+  const yc = y - tam * 0.36, gr = ctx.createRadialGradient(x, yc, 0, x, yc, tam * Math.max(2, nombre.length * 0.45)); gr.addColorStop(0, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(x - tam * 6, yc - tam * 2, tam * 12, tam * 4);
+  // (con el dios en vivo cada letra le sale de la boca, chica y al rojo, y cae a su lugar debajo; el nombre entero queda latiendo)
+  const llega = 0.5 + nombre.length * 0.07;
+  if (vivo && u < llega + 0.1) {
+    const op = { alin: 'center', tono: ORO } as any, an = [...nombre].map((c) => medirGotico(c, tam, op).w), tot = medirGotico(nombre, tam, op).w, sep = nombre.length > 1 ? (tot - an.reduce((q, w) => q + w, 0)) / (nombre.length - 1) : 0; let cx = x - tot / 2;
+    [...nombre].forEach((c, i) => { const v = Math.max(0, Math.min(1, (u - i * 0.07) / 0.5)), fx = cx + an[i]! / 2; cx += an[i]! + sep; if (v <= 0 || c === ' ') return; const q = 1 - (1 - v) ** 2.4, px = b[0] + (fx - b[0]) * q, py = b[1] + (y - b[1]) * q - Math.sin(v * Math.PI) * tam * 0.5, t2 = v < 0.4 ? tam * 0.45 : v < 0.75 ? tam * 0.72 : tam; ctx.globalAlpha = Math.min(1, v * 5); textoGotico(c, px, py, t2, { alin: 'center', tono: v < 0.7 ? 'brasa' : ORO, brillo: 0.9 * (1 - v) } as any); });
+  } else textoGotico(nombre, x, y, tam, { alin: 'center', tono: ORO, brillo: 0.3 + 0.25 * latido(u) } as any);
+  ctx.restore(); if (vivo) b[1] = yc;
   if (u > 3.4) { ctx.save(); ctx.fillStyle = '#c8a060'; for (let i = 0; i < 60; i++) { const v = u - 3.4; ctx.globalAlpha = Math.max(0, 1 - v / 1.4) * hash(i); ctx.fillRect(Math.round(x + (hash(i) - 0.5) * tam * nombre.length * 0.7), Math.round(b[1] - v * 40 * hash(i + 3)), 2, 2); } ctx.restore(); }
 }
 
@@ -304,12 +318,12 @@ function tomaNombre(fin: 'destruir' | 'absorber' | null, n: number): Toma {
   return {
     id: 'nombre' + (fin ? '_' + fin : ''), dur: 8, zona: 'a7_trono', ancla: anclaJefe, entra: 0.2, sale: 0.8, oscuridad: 0.92, hundir: 0.76,
     omitir: (e) => (finalDe(e.heroe) ?? null) !== fin,
-    cam: [{ t: 0, x: 0.5, y: 0.5, alt: 128, zoom: 3, fy: 0.52 }, { t: 8, x: 0.45, y: 0.45, alt: 130 }],
+    cam: [{ t: 0, x: 0.35, y: -0.05, alt: 158, zoom: 3, fy: 0.5 }, { t: 8, x: 0.3, y: -0.1, alt: 164, c: 'suave' }],
     actores: [{ id: 'aun', tipo: 'mon', mon: 'aun_saar', claves: [{ t: 0, x: 0, y: 0, dir: 's', acc: 'quieto' }] }],
     focos: [{ de: 'aun', z: PECHO, r: 150 }],
     luces: [{ id: 'arriba', color: [230, 190, 110], sombra: true, claves: [{ t: 0, x: 0.5, y: 0.5, z: 260, r: 260, k: 0.55 }] }],
     sonidos: [{ t: 1.6, id: 'coro_vesperio', cine: true, tono: 0.5, vol: 0.8 }, { t: 1.6, id: 'sub', cine: true }],
-    mundo: (e, tl) => bocaPecho(e, 1, tl, fin === 'absorber' ? Math.min(1, tl / 1.4) : 0),
+    mundo: (e, tl) => bocaPecho(e, 1, tl, fin === 'absorber' ? Math.min(1, tl / 1.4) * (tl < 1.7 ? 1 : 0) : 0, tl > 1.6 && tl < 5.2 ? Math.min(1, (tl - 1.6) * 5, (5.2 - tl) * 3) : 0),
     pantalla: (e, tl) => nombreDicho(e, tl, 1.6, fin === 'destruir'),
     textos: [L(n, 2.6, 7.8)],
   };
@@ -399,12 +413,13 @@ const tomas: Toma[] = [
   {
     // el trono: Aun-Saar quieto en lo oscuro; en el pecho se le abre la boca
     id: 'trono', dur: 9, ...trono, entra: 0.8, sale: 0.4, oscuridad: 0.9, hundir: 0.7,
-    cam: [{ t: 0, x: 2.4, y: 2.4, alt: 90, zoom: 1, fy: 0.55 }, { t: 5.5, x: 1.2, y: 1.2, alt: 80, c: 'suave' }, { t: 5.51, x: 0.8, y: 0.8, alt: 74, zoom: 2, fy: 0.52 }, { t: 9, x: 0.6, y: 0.6, alt: 74, c: 'suave' }],
+    cam: [{ t: 0, x: 2.4, y: 2.4, alt: 90, zoom: 1, fy: 0.55 }, { t: 5.5, x: 1.2, y: 1.2, alt: 110, c: 'suave' }, { t: 5.51, x: 0.4, y: 0.4, alt: 186, zoom: 2, fy: 0.52 }, { t: 9, x: 0.3, y: 0.2, alt: 176, c: 'suave' }],
     actores: [{ id: 'aun', tipo: 'mon', mon: 'aun_saar', claves: [{ t: 0, x: 0, y: 0, dir: 's', acc: 'quieto' }] }],
     focos: [{ de: 'aun', z: 70, r: 200 }],
     luces: [{ id: 'arriba', color: [230, 190, 110], sombra: true, claves: [{ t: 0, x: 0.5, y: 0.5, z: 260, r: 260, k: 0.7 }] }],
     sonidos: [{ t: 0, id: 'dron_marca', cine: true, tono: 0.6 }, { t: 5.5, id: 'sub', cine: true }],
-    paso: (e, tl, dt) => { if (e.j && Math.random() < dt * 25) ceniza(e.j, e.ax, e.ay, 1, '#8a7a6a'); },
+    // (una estatua apagada con la cabeza caída; a los 3,6 s se le prende la primera grieta, la corona echa a andar, alza la cabeza y recién ahí se abre la boca)
+    paso: (e, tl, dt) => { const m = e.actores.get('aun') as any; if (m) { const u = Math.min(1, Math.max(0, (tl - 3.6) / 2.1)); m.apagaCine = 1 - u * u * (3 - 2 * u); } if (e.j && Math.random() < dt * 25) ceniza(e.j, e.ax, e.ay, 1, '#8a7a6a'); },
     mundo: (e, tl) => bocaPecho(e, Math.min(1, Math.max(0, (tl - 5.6) / 2.4)), tl),
     textos: [L(4, 1.2, 8.6)],
   },

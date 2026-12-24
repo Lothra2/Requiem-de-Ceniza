@@ -92,8 +92,8 @@ export const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 export const NOMBRE_ACTO: Record<number, [string, string]> = { 1: ['El Valle de Velmora', 'The Vale of Velmora'], 2: ['Las Arenas de Sahrim', 'The Sands of Sahrim'], 3: ['La Selva de Yhuantl', 'The Jungle of Yhuantl'], 4: ['Los Picos de Hrimgard', 'The Peaks of Hrimgard'], 5: ['La Herida', 'The Wound'], 6: ['Ysmeral, la Ciudad Ahogada', 'Ysmeral, the Drowned City'], 7: ['La Corona del Dios Sediento', 'The Crown of the Thirsting God'] };
 /** El cartel del acto que empieza, solo (al entregar la misión del acto: la transición). Devuelve true al terminar. */
 export function cartelActo(acto: number, t: number, dur = 6.5): boolean { cartel(t, dur, acto); return t >= dur; }
-export function cartel(tl: number, dur: number, acto = 2) {
-  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
+export function cartel(tl: number, dur: number, acto = 2, sobre = false) {
+  if (!sobre) { ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); } // (`sobre`: encima de la tierra que empieza, ui/pelis_kit.ts)
   const k = Math.min(1, Math.max(0, (tl - 0.4) / 1.2), Math.max(0, (dur - tl) / 1.2));
   const tam = Math.round(H / 9), S = (IDI ? 'ACT ' : 'ACTO ') + ROMANO[acto], ty = Math.round(H * 0.47);
   // (como los renglones del menú: la grilla de la letra y la del canto de brasa son la misma)

@@ -280,6 +280,19 @@ if __name__ == '__main__':
     ids = [k for k in R if len(sys.argv) < 2 or k in sys.argv[1].split(',')]; os.makedirs(SAL, exist_ok=True)
     with ProcessPoolExecutor(4) as p: H = list(p.map(hornea, ids))
     for id, g, o in H: print(f'{id:20s} {g:9s}', ' '.join(f'{d:.2f}s/{q:.1f}' for _, d, _, q in o))
+    if os.environ.get('AGREGA'): # (AGREGA=1 con una lista de ids: los suma a lo ya horneado sin rehacer lo demás; si ya estaban, los cambia)
+        J = json.load(open(SAL + '/banco.json')); B = J['s']; gr = {}
+        for id, g, o in H:
+            if g not in gr: # se rearma el grupo sin los que cambian
+                viejo = open(f'{SAL}/{g}.bin', 'rb').read(); b = bytearray(); nn = [q for q, gg, _ in H if gg == g]
+                for k in [k for k, v in B.items() if v[0] == g and k not in nn]:
+                    for t in B[k][1]: x = viejo[t[0]:t[0] + t[1]]; t[0] = len(b); b += x
+                gr[g] = b
+            b = gr[g]; L = []
+            for q in o: L.append([len(b), len(q[0]), q[1]]); b += q[0]
+            B[id] = [g, L]
+        for g, b in gr.items(): open(f'{SAL}/{g}.bin', 'wb').write(b); J['g'][g] = len(b)
+        json.dump(J, open(SAL + '/banco.json', 'w'), separators=(',', ':')); print({g: len(b) // 1024 for g, b in gr.items()}, 'KB', len(B), 'efectos')
     if len(sys.argv) < 2:
         B = {}; gr = {}
         for id, g, o in H:

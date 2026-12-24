@@ -138,7 +138,7 @@ function textoFuente(d: DatosHeroe, f: Fuente, pid: string): { ru: T2; tx: T2 } 
     case 'entreacto': { const fi = finalDe(d); return { ru: [`Cuando terminó el acto ${f.a}`, `When act ${f.a} ended`], tx: conPelicula(f.a) ? une(PELICULA[f.a].filter((l) => !l.si || (decisionDe(d, l.si[0]) ?? (l.si[0] === 'vigdis' ? 'salvar' : '')) === l.si[1]).map((l) => (l.voz ? [`«${l.es}»`, `“${l.en}”`] : [l.es, l.en]) as T2)) : une((ENTREACTO[f.a] ?? []).map((t) => (fi && t.textoSegun?.[fi]) || t.texto)) }; }
     case 'revelacion': return { ru: ['En el Corazón de la Brasa', 'In the Heart of the Ember'], tx: une(REVELACION) };
     case 'brasa': { const fi = finalDe(d) ?? (leer(d).el?.[pid] === 1 ? 'absorber' : 'destruir'); return { ru: ['Lo que hiciste con la Brasa', 'What you did with the Ember'], tx: TRAS_ELEGIR[fi] }; }
-    case 'voz': { const z = z2(f.z); return { ru: [`Tu brazo, en ${z[0]}`, `Your arm, in ${z[1]}`], tx: VOZ_MARCA[f.z] }; }
+    case 'voz': { const z = z2(f.z); return { ru: [`La Marca, en ${z[0]}`, `The Mark, in ${z[1]}`], tx: VOZ_MARCA[f.z] }; }
     case 'entrada': return { ru: z2(f.z), tx: ENTRADA_ZONA[f.z] };
     case 'jefeZona': { const z = z2(f.z); return { ru: [`Lo que dijo en ${z[0]}`, `What it said in ${z[1]}`], tx: FRASE_JEFE_ZONA[f.z] }; }
     case 'jefe': { const m = MONSTRUOS[f.id], n = m?.nombre ?? ['', '']; return { ru: [n[0].split(',')[0], n[1].split(',')[0]], tx: q(FRASE_JEFE[f.id]) }; }

@@ -31,6 +31,7 @@ import { R, rng } from '../nucleo/azar';
 import { Sonido } from '../audio/sonido';
 import { vozOpciones } from '../audio/voz';
 import { dibujarPortada, tituloFijo, dibujarCarta, prepararCarta } from './portada';
+import { cargaForja } from './barra_forja';
 import { catedralPant } from './portada_pixel';
 import { ilustrada } from './portada_ilustrada';
 import { brasaRenglon } from './brasa_menu';
@@ -922,6 +923,7 @@ export function dibujarOpciones(t: number, fondo: boolean): 'volver' | null {
 }
 
 export function pantallaCarga(k: number, msg: string, t: number) {
+  if (!(window as any).__cargaVieja && cargaForja(k, msg, t)) { document.getElementById('carga0')?.remove(); return; } // (barra_forja.ts: el nombre que late y la hoja de hierro)
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   brasas(t, 20);
   // pensado para pantallas bajas (teléfono apaisado): título arriba con su alto acotado y la barra abajo con margen

@@ -1,0 +1,18 @@
+// Las pantallas de carga (ui/barra_forja.ts y ui/carga.ts): `node t5000_carga.cjs <etiqueta> [movil,pc1080,vertical,ipad] [inicio,1,2,...]`. Saca el arranque con la barra en tres puntos y el viaje a
+// cada acto, y una lámina por vista en /tmp/requiem-pruebas/carga/<etiqueta>/. `BANDERAS=__cargaVieja` (o `__cargaPixel`) las de antes. `HTML=1` además lo que se ve antes de que baje el juego.
+const { chromium } = require('playwright'), fs = require('fs'), { execFileSync } = require('child_process');
+const etq = process.argv[2] || 'ahora', VISTAS = { pc: [1280, 720, false, 1], pc1080: [1920, 1080, false, 1], ipad: [1194, 834, true, 2], movil: [844, 390, true, 3], vertical: [390, 844, true, 3] }, vistas = (process.argv[3] || 'movil').split(','), que = (process.argv[4] || 'inicio,1,2,3,4,5,6,7').split(','), dir = `/tmp/requiem-pruebas/carga/${etq}`; fs.mkdirSync(dir, { recursive: true });
+const LUGAR = { 1: 'El Páramo de Velmora', 2: 'Las Dunas de Sahrim', 3: 'La Selva de Yhuantl', 4: 'El Paso del Glaciar', 5: 'El Río de Lava', 6: 'La Costa de los Ahogados', 7: 'El Cielo Roto' };
+(async () => {
+  for (const v of vistas) {
+    const [w, h, tactil, dpr] = VISTAS[v], b = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: tactil, isMobile: tactil, deviceScaleFactor: dpr }), p = await c.newPage(), errs = [], F = [];
+    p.on('pageerror', (e) => errs.push(e.message)); await p.addInitScript(([ban, FU]) => { localStorage.setItem('marca.intro', '1'); window.__portadaGL = !!FU; for (const k of ban) window[k] = true; try { sessionStorage.setItem('vertical-ok', '1'); } catch { /* nada */ } }, [(process.env.BANDERAS || '').split(',').filter(Boolean), process.env.FUEGO]);
+    if (process.env.HTML) { const q = await c.newPage(); await q.route('**/src/main.ts*', (r) => r.abort()); await q.goto(process.env.URL || 'http://127.0.0.1:5197/?modo=b', { waitUntil: 'load' }); await q.waitForTimeout(1500); await q.screenshot({ path: `${dir}/${v}_html.png` }); F.push(`${dir}/${v}_html.png`); await q.close(); }
+    await p.goto(process.env.URL || 'http://127.0.0.1:5197/?modo=b'); await p.waitForFunction(() => window.__carga && window.__estado, null, { timeout: 90000 });
+    const foto = async (n) => { const f = `${dir}/${v}_${n}.png`; await p.screenshot({ path: f }); F.push(f); };
+    if (que.includes('inicio')) for (const k of [0.08, 0.46, 1]) { for (let i = 0; i < 12; i++) { await p.evaluate((k) => window.__carga(k, 'Despertando el valle...'), k); await p.waitForTimeout(120); } await foto('inicio_' + k); }
+    for (const a of que.filter((x) => /^\d$/.test(x))) { for (let i = 0; i < 34; i++) { await p.evaluate(([k, a, m]) => window.__viaje(k, a, m), [Math.min(0.62, 0.02 * i), Number(a), LUGAR[a]]); await p.waitForTimeout(100); } await foto('viaje' + a); }
+    console.log(v, 'errores', JSON.stringify([...new Set(errs)]).slice(0, 600)); await b.close();
+    execFileSync('python3', ['-c', `import sys\nfrom PIL import Image\nf=sys.argv[2:]\nim=[Image.open(x).convert('RGB') for x in f]\nw=min(900 if im[0].width>im[0].height else 420,im[0].width); im=[i.resize((w,i.height*w//i.width),Image.LANCZOS) for i in im]; c=2 if im[0].width>im[0].height else 5; r=(len(im)+c-1)//c; o=Image.new('RGB',(c*w+(c-1)*6,r*im[0].height+(r-1)*6))\nfor i,x in enumerate(im): o.paste(x,((i%c)*(w+6),(i//c)*(x.height+6)))\no.save(sys.argv[1])`, `${dir}/lamina_${v}.png`, ...F]);
+  }
+})();

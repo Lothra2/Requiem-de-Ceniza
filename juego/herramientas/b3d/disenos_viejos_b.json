@@ -145,6 +145,481 @@
    "extras": {
     "espinazo": "cu_hueso"
    }
+  },
+  "jefe_rey_sin_sombra": {
+   "cuerpo": {
+    "alto": 1.85,
+    "ancho": 1.05,
+    "musculo": 0.5,
+    "demacrado": true,
+    "piel": "gore_piel_momia",
+    "parches": "jf_venda_vieja",
+    "ojos": "cu_ojo_verde",
+    "peinado": "calvo",
+    "sinOjos": true,
+    "astillas": "jf_venda_vieja",
+    "antesB9": {
+     "cuerpo": {
+      "suave": null,
+      "musculos": null,
+      "paleta": null
+     },
+     "equipo": {}
+    },
+    "suave": true,
+    "musculos": 0.6,
+    "paleta": {
+     "hi": 1.0,
+     "lo": 0.08
+    }
+   },
+   "piernas": {
+    "tipo": "faldon",
+    "mat": "cu_tela_indigo",
+    "mat2": "gore_piel_momia"
+   },
+   "cinturon": {
+    "mat": "cu_oro",
+    "hebilla": "fuego_verde"
+   },
+   "manos": {
+    "tipo": "brazales",
+    "mat": "cu_oro"
+   },
+   "capa": {
+    "mat": "cu_tela_indigo",
+    "largo": 1,
+    "ribete": "cu_oro"
+   },
+   "arma": {
+    "tipo": "baculo",
+    "mango": "cu_oro",
+    "gema": "fuego_verde"
+   },
+   "extras": {
+    "tiras": "jf_venda_vieja"
+   },
+   "forma": "rey_sin_sombra"
+  },
+  "jefe_rey_escarcha": {
+   "cuerpo": {
+    "alto": 2.312,
+    "ancho": 1.3,
+    "musculo": 0.9,
+    "piel": "jf_piel_escarcha",
+    "ojos": "cu_ojo_hielo",
+    "pelo": "jf_escarcha",
+    "peinado": "largo",
+    "barba": "larga",
+    "cabeza": 0.95,
+    "grosor": 1.25,
+    "astillas": "jf_hielo_azul",
+    "antesB9": {
+     "cuerpo": {
+      "suave": null,
+      "musculos": null
+     },
+     "equipo": {
+      "torso": {
+       "tipo": "placas",
+       "mat": "cu_placa_oscura",
+       "mat2": "jf_hielo_azul"
+      },
+      "capa": {
+       "mat": "cu_pelaje_gris",
+       "largo": 1,
+       "ribete": "cu_pelaje"
+      },
+      "gorguera": "cu_pelaje_gris"
+     }
+    },
+    "suave": true,
+    "musculos": 1.2
+   },
+   "torso": null,
+   "piernas": {
+    "tipo": "grebas",
+    "mat": "cu_placa_oscura",
+    "mat2": "cu_placa_oscura"
+   },
+   "pies": {
+    "tipo": "sabatones",
+    "mat": "cu_placa_oscura"
+   },
+   "manos": {
+    "tipo": "guanteletes",
+    "mat": "cu_placa_oscura"
+   },
+   "cinturon": {
+    "mat": "cu_cuero_oscuro",
+    "hebilla": "cu_ojo_hielo"
+   },
+   "capa": {
+    "mat": "cu_pelaje",
+    "largo": 1,
+    "ribete": "cu_pelaje_gris"
+   },
+   "gorguera": "cu_pelaje",
+   "faldon_pieles": "cu_pelaje_gris",
+   "arma": {
+    "tipo": "hacha",
+    "mat": "jf_hielo_azul",
+    "mango": "cu_cuero_oscuro",
+    "escala": 1.45,
+    "hojaEscala": 1.7,
+    "hielo": true
+   },
+   "forma": "rey_escarcha"
+  },
+  "jefe_ozmaren": {
+   "cuerpo": {
+    "armaFija": true,
+    "alto": 2.661,
+    "ancho": 2.0,
+    "musculo": 1,
+    "piel": "jf_piel_ozmaren",
+    "ojos": "cu_ojo_brasa",
+    "peinado": "calvo",
+    "garras": true,
+    "boca": "fauces",
+    "cola": "jf_piel_fuego",
+    "cabeza": 1.38,
+    "grasa": 0,
+    "grosor": 1.15,
+    "escalaHueso": {
+     "spine_01": 1.0,
+     "clavicle_l": 1.15,
+     "clavicle_r": 1.15,
+     "upperarm_l": 1.1,
+     "upperarm_r": 1.1,
+     "lowerarm_l": 1.32,
+     "lowerarm_r": 1.32
+    },
+    "antesB9": {
+     "cuerpo": {
+      "placas": {
+       "esc": 8,
+       "mat": "jf_lava_fria",
+       "tono": 0.1,
+       "oscuras": 0,
+       "grieta": 0.035,
+       "lavaDesde": 0.82,
+       "pecho": 0.12,
+       "var": 0
+      },
+      "vetasLuz": {
+       "mats": [
+        "jf_piel_fuego"
+       ],
+       "fuerza": 0,
+       "grano": 0.08,
+       "placas": 1,
+       "placasEsc": 11
+      },
+      "musculos": null,
+      "tonoVertice": null,
+      "luzDura": null,
+      "cabeza": 0.9,
+      "brilloPiel": null,
+      "garrasK": null,
+      "garrasMat": null,
+      "piel": "jf_piel_fuego",
+      "torsoEje": null
+     },
+     "equipo": {
+      "cinturon": {
+       "mat": "jf_hierro_rojo",
+       "hebilla": "cu_lava"
+      },
+      "alas": {
+       "tipo": "murcielago",
+       "mat": "cu_piel_roja",
+       "mat2": "jf_obsidiana",
+       "env": 1.35,
+       "jirones": true,
+       "filo": "fuego",
+       "rotas": 1,
+       "reposo": 0.6,
+       "alza": 0.35,
+       "sigue": 0.4
+      },
+      "hombros": {
+       "tipo": "puas",
+       "mat": "jf_obsidiana"
+      }
+     }
+    },
+    "musculos": 2.6,
+    "tonoVertice": {},
+    "luzDura": {
+     "relleno": 0.08,
+     "lamb": 1.0
+    },
+    "brilloPiel": 0.9,
+    "paleta": {
+     "hi": 1.0,
+     "lo": 0.06,
+     "gam": 1.0
+    },
+    "garrasK": 2.6,
+    "garrasMat": "cu_hueso",
+    "torsoEje": true,
+    "antesB10": {
+     "cuerpo": {
+      "vetasLuz": null,
+      "cuernoGrande": null,
+      "ojosGrandes": null,
+      "escalaHueso": {
+       "spine_01": 1.18
+      },
+      "grosor": 1.55,
+      "cabeza": 1.22,
+      "piel": "cu_piel_roja",
+      "grasa": 0.25,
+      "cintura": null,
+      "piernaGrosor": null,
+      "paleta": {
+       "hi": 0.98,
+       "lo": 0.06,
+       "gam": 1.15
+      },
+      "unPar": null,
+      "cuernoK": null,
+      "ojosSprite": null,
+      "costillarSprite": null
+     },
+     "equipo": {
+      "alas": {
+       "tipo": "murcielago",
+       "mat": "jf_membrana_fuego",
+       "mat2": "cu_piel_roja",
+       "env": 0.9,
+       "jirones": true,
+       "filo": "fuego",
+       "rotas": 1,
+       "reposo": 0.62,
+       "alza": 0.35,
+       "sigue": 0.4,
+       "comba": 0.22
+      },
+      "hombros": {
+       "tipo": "roca",
+       "mat": "cu_cuerno",
+       "esc": 1.55
+      },
+      "manos": {
+       "tipo": "brazales",
+       "mat": "jf_obsidiana"
+      }
+     }
+    },
+    "cuernoGrande": true,
+    "vetasLuz": {
+     "mats": [
+      "cu_piel_roja",
+      "jf_piel_ozmaren",
+      "cu_cuerno"
+     ],
+     "fuerza": 0,
+     "grano": 0.12,
+     "placas": 0,
+     "placasEsc": 22
+    },
+    "ojosGrandes": true,
+    "escalaB10": 1.08,
+    "piernasK": 1.2,
+    "cintura": [
+     [
+      0.85,
+      0.7
+     ],
+     [
+      1.02,
+      0.5
+     ],
+     [
+      1.18,
+      0.62
+     ],
+     [
+      1.35,
+      0.95
+     ],
+     [
+      1.5,
+      1.0
+     ]
+    ],
+    "piernaGrosor": 0.68,
+    "unPar": true,
+    "cuernoK": 0.7,
+    "ojosSprite": true,
+    "costillarSprite": true
+   },
+   "piernas": {
+    "tipo": "taparrabo",
+    "mat": "jf_obsidiana"
+   },
+   "cinturon": {
+    "mat": "jf_obsidiana",
+    "hebilla": "cu_lava"
+   },
+   "manos": null,
+   "hombros": {
+    "tipo": "roca",
+    "mat": "cu_cuerno",
+    "esc": 0.85
+   },
+   "arma": {
+    "tipo": "garras",
+    "mat": "jf_garra"
+   },
+   "alas": {
+    "tipo": "murcielago",
+    "mat": "jf_hierro_rojo",
+    "mat2": "cu_piel_roja",
+    "env": 1.35,
+    "jirones": true,
+    "filo": "fuego",
+    "rotas": 1,
+    "reposo": 1.0,
+    "alza": 0.0,
+    "sigue": 0.4,
+    "comba": 0.22,
+    "bajaAtras": 0.5
+   },
+   "forma": "ozmaren"
+  },
+  "jefe_madre_cienaga": {
+   "cuerpo": {
+    "genero": "m",
+    "alto": 2.298,
+    "ancho": 1.7,
+    "grasa": 0.5,
+    "musculo": 0.2,
+    "demacrado": true,
+    "piel": "jf_piel_sapo",
+    "sinOjos": true,
+    "peinado": "calvo",
+    "garras": true,
+    "quitar": [
+     "muslo",
+     "pierna",
+     "tobillo",
+     "pie"
+    ],
+    "desliza": true,
+    "cabeza": 1.1,
+    "grosor": 1.25,
+    "escalaHueso": {
+     "spine_01": 1.45
+    },
+    "recortarSuelo": true,
+    "antesB9": {
+     "cuerpo": {
+      "suave": null
+     },
+     "equipo": {}
+    },
+    "suave": true
+   },
+   "forma": "madre_cienaga"
+  },
+  "jefe_campana_ahoga": {
+   "cuerpo": {
+    "genero": "m",
+    "alto": 2.0,
+    "ancho": 1.15,
+    "grasa": 0.6,
+    "musculo": 0.2,
+    "piel": "j2_piel_ahogada",
+    "sinOjos": true,
+    "pelo": "j2_alga",
+    "peinado": "largo",
+    "quitar": [
+     "muslo",
+     "pierna",
+     "tobillo",
+     "pie",
+     "cadera"
+    ],
+    "desliza": true,
+    "astillas": "j2_bronce",
+    "parches": "m67_lividez",
+    "escalaHueso": {
+     "spine_01": 1.22
+    },
+    "antesB9": {
+     "cuerpo": {
+      "suave": null
+     },
+     "equipo": {}
+    },
+    "suave": true
+   },
+   "extras": {
+    "corona_espinas": "j2_hueso",
+    "algas": "j2_alga",
+    "tiras": "j2_tela"
+   },
+   "forma": "campana"
+  },
+  "jefe_aun_saar": {
+   "cuerpo": {
+    "alto": 3.05,
+    "ancho": 2.3,
+    "musculo": 1,
+    "piel": "j2_marmol",
+    "sinOjos": true,
+    "peinado": "calvo",
+    "quitar": [
+     "muslo",
+     "pierna",
+     "tobillo",
+     "pie"
+    ],
+    "encoger": [
+     "lowerarm_l",
+     "lowerarm_r"
+    ],
+    "elevar": 24,
+    "desliza": true,
+    "cabeza": 0.85,
+    "astillas": "j2_marmol",
+    "grosor": 1.7,
+    "escalaHueso": {
+     "spine_01": 1.35
+    },
+    "vuelco": {
+     "pivote": [
+      0,
+      -0.28,
+      0.05
+     ],
+     "eje": [
+      1,
+      0,
+      0.7
+     ],
+     "ang": 84,
+     "radio": 0.22
+    },
+    "antesB9": {
+     "cuerpo": {
+      "suave": null,
+      "musculos": null,
+      "luzDura": null
+     },
+     "equipo": {}
+    },
+    "suave": true,
+    "musculos": 1.4,
+    "luzDura": {
+     "relleno": 0.12,
+     "lamb": 1.0
+    }
+   },
+   "forma": "aun_saar"
   }
  }
 }

@@ -7,9 +7,11 @@
 import type { Juego, Monstruo } from '../juego/mundo';
 import type { Estado, Ataque, Marca } from '../juego/jefes';
 import { aro, rellena, pt } from './jefes_mundo';
-import { ctx as ctxUI, E } from '../nucleo/lienzo';
+import { ctx as ctxUI, E, W } from '../nucleo/lienzo';
 import { estadoDe } from '../juego/jefes';
 import { copaDe, saciado, haloS, R_HALO, R_ESPIRAL, type Halo } from '../juego/jefe_aunsaar';
+import { itemsAunVivo, cimaAun, aunDe } from './aun_escena';
+import { aunListo } from './aun_vivo';
 
 type AP = (x: number, y: number) => [number, number];
 interface Item { prof: number; draw: () => void; heroe?: boolean; sala?: boolean }
@@ -43,7 +45,7 @@ function hornear(clave: string, r: number, pinta: (c: CanvasRenderingContext2D, 
 function pegar(c: CanvasRenderingContext2D, aP: AP, L: { cv: HTMLCanvasElement; ox: number; oy: number }, x: number, y: number, a: number) {
   const [px, py] = aP(x, y); c.save(); c.globalAlpha = cl(a); c.drawImage(L.cv, Math.round(px - L.ox), Math.round(py - L.oy)); c.restore();
 }
-function cima(o: any, py: number, reserva: number): number { const dc = o.__dibCuerpo; return dc ? Math.round(dc.py - dc.q.ay * dc.esc) : Math.round(py - reserva); }
+function cima(o: any, py: number, reserva: number): number { const cv = cimaAun(o); if (cv !== null) return Math.round(py - cv); const dc = o.__dibCuerpo; return dc ? Math.round(dc.py - dc.q.ay * dc.esc) : Math.round(py - reserva); }
 
 // ------------------------------------------------------------------ la gloria del piso (fase 2 en adelante)
 export function gloriaSala(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
@@ -83,9 +85,10 @@ function copaCabeza(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado,
   // (sobre la cabeza; si la cabeza queda arriba de la pantalla, la copa baja hasta el borde: siempre se ve)
   const [px, py] = aP(m.x, m.y), y0 = Math.max(46, cima(m, py, 150) - 8), k = copaDe(e), a = e.at, bebe = a && a.def.id === 'trago';
   const ladeo = bebe ? (a!.fase === 'aviso' ? cl(a!.t / a!.aviso) * 1.6 : 1.6) : 0;
-  caliz(c, px, y0, k, ladeo, saciado(e) > 0 ? 0.8 : k >= 0.85 ? 0.6 : 0, t);
+  // (el cuerpo vivo lleva su copa en una mano, con la sangre que sube: solo va la barra fina, debajo de ella)
+  const vi = aunListo() ? aunDe(m) : null, sc = vi?.A.sitio.copa; if (!vi) caliz(c, px, y0, k, ladeo, saciado(e) > 0 ? 0.8 : k >= 0.85 ? 0.6 : 0, t);
   // la barra fina de lo que le falta para rebosar (con la marca del borde)
-  const w = 46, x = Math.round(px - w / 2), y = y0 + 4;
+  const w = vi ? 34 : 46, x = Math.round((vi && sc ? px + sc[0] - sc[1] : px) - w / 2), y = vi && sc ? Math.round(py - 1.2247 * sc[2] + 0.5 * (sc[0] + sc[1]) + 30) : y0 + 4;
   c.fillStyle = OSC; c.fillRect(x - 2, y - 1, w + 4, 6); c.fillStyle = '#2a0a08'; c.fillRect(x, y, w, 4);
   c.fillStyle = k >= 0.85 && Math.floor(t * 8) % 2 === 0 ? '#ff8a70' : SANGRE; c.fillRect(x, y, Math.round(w * cl(k)), 4); c.fillStyle = '#ff6a5a'; c.fillRect(x, y, Math.round(w * cl(k)), 1);
   if (bebe && a!.fase === 'aviso') {
@@ -101,8 +104,9 @@ export function copaAunUI(j: Juego, rect: [number, number, number, number] | nul
   const e = estadoDe(m); if (!e) return;
   const t = performance.now() / 1000, k = copaDe(e), a = e.at, bebe = a && a.def.id === 'trago', [x, y, w] = rect;
   // (en PC a la derecha del dintel; en el táctil ahí van los botones de arriba: debajo del dintel, en su punta derecha)
-  const h = rect[3], tac = !!E.tactil;
-  ctxUI.save(); ctxUI.translate(Math.round(tac ? x + w - 16 : x + w + 18), Math.round(tac ? y + h + 2 : y + 2)); ctxUI.scale(tac ? 1.2 : 1.5, tac ? 1.2 : 1.5);
+  // (en pelea la fila de arriba del teléfono se recoge: si al lado del dintel hay sitio, va ahí; debajo le caía encima a la frase del dios)
+  const h = rect[3], tac = !!E.tactil, bajo = tac && x + w + 64 > W - 96;
+  ctxUI.save(); ctxUI.translate(Math.round(bajo ? x + w - 16 : tac ? x + w + 32 : x + w + 18), Math.round(bajo ? y + h + 2 : tac ? y + h / 2 - 20 : y + 2)); ctxUI.scale(tac ? 1.2 : 1.5, tac ? 1.2 : 1.5);
   caliz(ctxUI, 0, 26, k, bebe ? 1.2 : 0, saciado(e) > 0 ? 0.9 : k >= 0.85 ? 0.7 : 0, t);
   ctxUI.restore();
 }
@@ -139,6 +143,7 @@ function halos(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, hl: Ha
   for (const q of [-w, w]) { c.save(); c.globalAlpha = al; for (let s = 0.8; s <= mk.r; s += 0.3) { const [x, y] = aP(mk.x + ux * s - uy * q, mk.y + uy * s + ux * q); pt(c, x + 1, y + 1, 3, OSC); pt(c, x, y, 3, late ? '#ffffff' : ORO); } c.restore(); }
   trazo(c, aP, mk.x + ux * mk.r - uy * w, mk.y + uy * mk.r + ux * w, mk.x + ux * mk.r + uy * w, mk.y + uy * mk.r - ux * w, late ? '#ffffff' : BLANCO, al, 3);
   if (a.fase === 'aviso') for (let i = 0; i < 3; i++) { const s = 1.2 + ((i / 3 + t * 0.9) % 1) * (mk.r - 1.6); cheuron(c, aP, mk.x + ux * s, mk.y + uy * s, (mk.ang as number) + (i === 1 ? Math.PI : 0), late ? '#ffffff' : BLANCO, 0.5 + 0.45 * k); }
+  if (aunListo()) return; // (con el cuerpo vivo la corona gira en su cabeza y sus arcos salen rodando de verdad: itemsAunVivo)
   if (a.fase === 'accion' && hl) { const [s, va] = haloS(hl, a.t); haloRueda(c, aP, mk.x + ux * s, mk.y + uy * s, t * (va ? 9 : -9), 1); }
   else if (a.fase === 'aviso') haloRueda(c, aP, mk.x + ux * 0.9, mk.y + uy * 0.9, t * 3, 0.4 + 0.6 * k);
 }
@@ -155,7 +160,7 @@ function dedo(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t: numb
   });
   pegar(c, aP, L, mk.x, mk.y, 1);
   // la luz que baja (una columna que se angosta hasta tocar el piso)
-  if (k > 0.45) { const [x, y] = aP(mk.x, mk.y), u = cl((k - 0.45) / 0.55), w = Math.round(14 - 8 * u); c.save(); c.globalAlpha = 0.25 + 0.5 * u; for (let yy = 0; yy < 220; yy += 4) { c.fillStyle = yy % 8 ? ORO : BLANCO; c.fillRect(Math.round(x - w / 2), Math.round(y - 220 * u + yy * u - 4), w, 2); } c.restore(); }
+  if (k > 0.45 && !aunListo()) { const [x, y] = aP(mk.x, mk.y), u = cl((k - 0.45) / 0.55), w = Math.round(14 - 8 * u); c.save(); c.globalAlpha = 0.25 + 0.5 * u; for (let yy = 0; yy < 220; yy += 4) { c.fillStyle = yy % 8 ? ORO : BLANCO; c.fillRect(Math.round(x - w / 2), Math.round(y - 220 * u + yy * u - 4), w, 2); } c.restore(); }
 }
 
 // ------------------------------------------------------------------ la Escalera que cae
@@ -173,7 +178,7 @@ function losa(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t: numb
   });
   pegar(c, aP, L, mk.x, mk.y, 1);
   // la losa que baja en el último tramo
-  if (tt > mk.cae - 0.38) {
+  if (tt > mk.cae - 0.38 && !aunListo()) {
     const u = cl((tt - (mk.cae - 0.38)) / 0.38), dy = (1 - u) * (1 - u) * 200;
     c.save();
     const pts = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)];
@@ -192,6 +197,7 @@ export function itemsAunSaar(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: n
   if (e.pozoK > 0) out.push({ prof: suelo - 0.6, sala: true, draw: () => gloriaSala(c, aP, e, t) });
   out.push({ prof: m.x + m.y + 0.66, draw: () => saciadoDib(c, aP, m, e, t) });
   out.push({ prof: m.x + m.y + 0.73, draw: () => copaCabeza(c, aP, m, e, t) });
+  if (a && a.fase !== 'ir') itemsAunVivo(c, aP, t, m, a, a.fase === 'aviso' ? a.t : a.fase === 'accion' ? a.aviso + a.t : a.aviso + a.accion + a.t, out);
   if (!a || a.fase === 'ir' || a.fase === 'recupera') return;
   if (a.def.id === 'halos') { const hs = a.d.hs as Halo[]; a.marcas.forEach((mk, i) => out.push({ prof: suelo + 0.1, draw: () => halos(c, aP, mk, a, hs?.[i], t) })); }
   if (a.def.id === 'dedo') for (const mk of a.marcas) if (!mk.hecho) out.push({ prof: suelo + 0.1, draw: () => dedo(c, aP, mk, a, t) });
@@ -206,7 +212,8 @@ type Luz = { id: string; x: number; y: number; h: number; r: number; c: [number,
 /** Las luces de Aun-Saar: la copa (más roja cuanto más llena), el saciado, los halos, el dedo y las losas. */
 export function lucesAunSaar(j: Juego, aP: AP, t: number, m: Monstruo, e: Estado, L: Luz[]) {
   const [px, py] = aP(m.x, m.y), k = copaDe(e);
-  L.push({ id: 'auCopa', x: px, y: py - 140, h: 60, r: 90 + 60 * k, c: [255, Math.round(200 - 140 * k), Math.round(120 - 80 * k)], k: 0.25 + 0.35 * k, sinSombra: true });
+  const vi = aunListo() ? aunDe(m) : null, sc = vi?.A.sitio.copa;
+  L.push({ id: 'auCopa', x: sc ? px + sc[0] - sc[1] : px, y: sc ? py - 1.2247 * sc[2] + 0.5 * (sc[0] + sc[1]) : py - 140, h: 60, r: 90 + 60 * k, c: [255, Math.round(200 - 140 * k), Math.round(120 - 80 * k)], k: 0.25 + 0.35 * k, sinSombra: true });
   if (saciado(e) > 0) L.push({ id: 'auSaciado', x: px, y: py - 40, h: 40, r: 170, c: [255, 215, 120], k: 0.6, sinSombra: true });
   const a = e.at; if (!a || (a.fase !== 'aviso' && a.fase !== 'accion')) return;
   const q = a.fase === 'aviso' ? cl(a.t / a.aviso) : 1;

@@ -6,9 +6,11 @@ import { ctx, W, H, E } from '../nucleo/lienzo';
 import { IDI, TITULO, texto, envolver } from './comun';
 import { BASE } from '../motor/assets';
 import { Sonido } from '../audio/sonido';
-import { fuegoTitulo, golpeTitulo, ENCIENDE_T } from './titulo_fuego';
+import { sonarNombre, fuegoTitulo, golpeTitulo, ENCIENDE_T } from './titulo_fuego';
 import { acc } from '../nucleo/accesible';
 import { prepararPixel, pixelLista, portadaPixel, dibujarPixel, catedralPant } from './portada_pixel';
+import * as pviva from './portada_viva';
+import { nombreNuevo, prepararNombre, nombreFijo } from './nombre_vivo';
 
 const RAIZ = BASE + 'portada/';
 /** (la prueba de movimiento lee la portada publicada; las cartas de los viajes rehechas en esta rama van en su capa extra) */
@@ -36,6 +38,7 @@ export function prepararPortada() {
       for (const c of m.fondo.capas) pedir(c.archivo);
       pedir(m.fondo.relampago.archivo); pedir(m.fondo.ceniza.archivo); pedir('fondo/luna.webp'); pedir('fondo/luna_nubes.webp');
     }
+    if (nombreNuevo()) { prepararNombre(IDI ? 'en' : 'es'); return; } // (el nombre nuevo: las hojas del título de antes, unos 6 MB, ya no se bajan)
     for (const idi of ['es', 'en']) pedir(m.titulo[idi].fijo['800']);
     // las animaciones del título del idioma activo, después
     setTimeout(() => { const t = m.titulo[IDI ? 'en' : 'es']; for (const k of ['revelar', 'anim']) for (const h of t[k]['800'].hojas) pedir(h); }, 400);
@@ -144,7 +147,7 @@ export function dibujarPortada(tReal: number, o: { sinTitulo?: boolean } = {}): 
   const fondoK = Math.min(1, Math.max(0, (t - 0.2) / 1.6));
   // la portada de pixel (la de ahora): la escena entera la arma portada_pixel.ts; acá queda el título encima
   if (portadaPixel()) {
-    dibujarPixel(t, fondoK, gp);
+    pviva.ponerNombre(!o.sinTitulo); dibujarPixel(t, fondoK, gp);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     const m1 = performance.now();
     if (!o.sinTitulo) dibujarTitulo(t - 2.2, vertical, gp.destello, gp.bocanada);
@@ -391,6 +394,14 @@ function nueva(pc: any, alAzar: boolean): Part {
 }
 /** El título en su lugar de la portada; tRel < 0 todavía no aparece. */
 function dibujarTitulo(tRel: number, vertical: boolean, destello = 0, bocanada = 0) {
+  // (24 dic 2026) el nombre nuevo: con tarjeta ya lo pintó la portada viva; sin ella va el quieto, que aparece con el golpe y late
+  if (nombreNuevo()) {
+    const p = pviva.viva() ? pviva.nombrePuesto : null; if (p) (window as any).__tituloRect = p; sonarNombre(tRel); if (p) return;
+    const cp0 = catedralPant, iz = cp0 && !vertical ? Math.min(W * 0.74, cp0[4] ?? cp0[0]) : W * 0.72, L0 = W * 0.24, an = vertical ? W * 0.9 : Math.min(iz - L0, W * 0.5), cx0 = vertical ? W / 2 : (L0 + iz) / 2, cy0 = vertical ? H * 0.15 : H * 0.045 + an * 0.17;
+    (window as any).__tituloRect = [cx0 - an / 2, cy0 - an * 0.19, an, an * 0.38]; if (tRel < 0) return; nombreFijo(IDI ? 'en' : 'es', cx0, cy0, an, Math.min(1, tRel / 0.6), Math.max(0, tRel));
+    if (destello > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; nombreFijo(IDI ? 'en' : 'es', cx0, cy0, an, Math.min(1, destello)); ctx.restore(); }
+    return;
+  }
   const ti = man.titulo[IDI ? 'en' : 'es'], col = man.titulo.colocacion?.[vertical ? 'movil_vertical' : 'escritorio'] ?? { ancho_rel: 0.54, centro_y_rel: 0.235 };
   // (se mide por ancho, pero nunca más alto que el 40 % de la pantalla: en monitores anchos crecía hasta tapar la catedral)
   let w = Math.min(W * col.ancho_rel, H * 0.4 / 0.6), x = W / 2 - w / 2;
@@ -429,6 +440,7 @@ function dibujarTitulo(tRel: number, vertical: boolean, destello = 0, bocanada =
 }
 /** El título fijo nuevo en cualquier lugar (pantallas de carga, final). Devuelve false si todavía no llegó. */
 export function tituloFijo(cx: number, cy: number, ancho: number, alfa = 1): boolean {
+  if (nombreNuevo()) return nombreFijo(IDI ? 'en' : 'es', cx, cy, Math.min(W * 0.92, ancho * 1.34), alfa, performance.now() / 1000);
   prepararPortada(); if (!man) return false;
   const im = lista(man.titulo[IDI ? 'en' : 'es'].fijo['800']); if (!im) return false;
   const h = ancho * (im.naturalHeight / im.naturalWidth);
@@ -472,6 +484,7 @@ export async function esperarPortada(tope = 8000) {
   prepararPortada();
   const t0 = performance.now();
   while (performance.now() - t0 < tope) {
+    if (nombreNuevo()) { prepararNombre(IDI ? 'en' : 'es'); if (portadaLista() && man) return true; await new Promise((r) => setTimeout(r, 100)); continue; }
     if (portadaLista() && man && ['es', 'en'].every((i) => lista(man.titulo[i].fijo['800']))) return true;
     await new Promise((r) => setTimeout(r, 100));
   }

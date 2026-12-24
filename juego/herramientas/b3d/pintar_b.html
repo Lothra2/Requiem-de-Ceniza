@@ -4607,5 +4607,9 @@ window.__huesos = () => { const o = {}; const g = SkeletonUtils.clone(BASES.h); 
 window.__alcance = (cn) => { H.raiz.rotation.y = 0; H.raiz.scale.setScalar(1); const D = CLIPS[cn].duration, o = []; for (let t = 0; t <= D + 1e-6; t += 1 / 30) { pose(cn, t); const pv = H.hueso.pelvis.getWorldPosition(V()); const f = (h) => { const v = H.hueso[h].getWorldPosition(V()).sub(pv); return [+v.z.toFixed(2), +v.y.toFixed(2)]; }; o.push([+t.toFixed(2), ...f('hand_r'), ...f('hand_l')]); } return o.map((x) => x.join(',')).join(' | '); };
 // (teléfono, 5 dic 2026: el juego suelta la página cuando nadie pinta; antes de quitar el iframe se suelta el contexto de WebGL)
 window.__soltarGL = () => { try { RT?.dispose(); rend.renderLists?.dispose(); rend.dispose(); rend.forceContextLoss(); } catch { /* nada */ } };
+/** (jefes como su retrato, 24 dic 2026) los jefes esculpidos viven aparte (escultor.js y jefes_b.js): los trae el horneador; el juego no los carga. */
+window.__cargarJefes = async () => { const { crearEscultor } = await import('./escultor.js'), { instalar } = await import('./jefes_b.js');
+  const T = { THREE, V, cod, MAT_ID, cuerpo: () => H, base: () => BASES[H.mujer ? 'm' : 'h'], conColor, materiales: (o) => { Object.assign(MATS, o); RAMPAS = []; }, fbmV, ruidoV, hashV, rnd, pieza, piezaEje, cintaCurva, FORMAS, esfera, casquete, cil, caja, cono, toro, grupoEn, rellenar, tuboG, hojaG, prismaG, pedazoG, esferaG, trisG, cadenaG, comba, huesoEn, puntoDe, llamasG, camp, suave01, TAU, girarMundo };
+  const S = crearEscultor(T); instalar(T, S); window.__taller = T; window.__escultor = S; window.__rampaColor = (n) => { idxMat(n); return rampaColor(rampa(IDX[n]), EMISIVOS.test(n)); }; return true; };
 window.__listo = true;
 </script>

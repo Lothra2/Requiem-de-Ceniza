@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>lab del cuerpo vivo</title><style>body{margin:0;background:#1b1918}canvas{image-rendering:pixelated}</style>
+<script type="module">
+// El laboratorio de Aun-Saar en vivo (sin el juego): corre una escena a 60 por segundo y guarda los cuadros pedidos en una hoja.
+import { AunVivo, MEDIDA } from '/src/render/aun_vivo.ts';
+import { pintorVivo, modeloVivo, malVivo } from '/src/motor/vivo3d.ts';
+const cl = (x) => Math.max(0, Math.min(1, x));
+// lo que dura cada ataque en juego/jefe_aunsaar.ts: aviso, acción, recuperación
+const ATQ = { trago: [2.0, 0.6, 0.6], halos: [1.0, 3.1, 0.6], dedo: [1.2, 0.5, 1.1], manos: [0.95, 0.1, 0.4], escalera: [2.6, 1.6, 2.3] };
+const RUM = { se: 0, s: 45, so: 90, o: 135, no: 180, n: 225, ne: 270, e: 315 };
+window.__guion = (n, t, o) => {
+  const e = { t: 100 + t, dt: 1 / 60, x: 0, y: 0, g: o.g ?? 45, acc: 'quieto', u: 0, ta: 0, fase: o.fase ?? 0, vida: 1, copa: o.copa ?? 0.45, saciado: 0, at: null, trans: 0, vul: 0, rodillas: false, hx: o.hx ?? 3, hy: o.hy ?? 3, golpe: null, muerto: false, tm: 0, durM: 1.3 };
+  const A = ATQ[n]; if (A) { const t0 = 0.8, q = t - t0; if (q >= 0) { const f = q < A[0] ? 'aviso' : q < A[0] + A[1] ? 'accion' : q < A[0] + A[1] + A[2] ? 'recupera' : ''; if (f) { e.at = { id: n, fase: f, t: f === 'aviso' ? q : f === 'accion' ? q - A[0] : q - A[0] - A[1], dur: f === 'aviso' ? A[0] : f === 'accion' ? A[1] : A[2] }; if (f === 'recupera' && (n === 'escalera' || n === 'dedo')) { e.vul = A[0] + A[1] + A[2] - q; e.rodillas = n === 'escalera'; } if (n === 'trago') { e.copa = f === 'aviso' ? 1 : f === 'accion' ? 1 - e.at.t / A[1] : 0; if (f !== 'aviso') e.saciado = 3; } } } }
+  if (n === 'trans') { const q = t - 0.8; if (q >= 0 && q < 2.4) { e.trans = 1 - q / 2.4; } if (q > 0) e.fase = (o.fase ?? 0) + 1; }
+  if (n === 'golpes') { const k = Math.floor(t / 0.45), r = t - k * 0.45; if (k > 0 && r < 1 / 60) e.golpe = { dx: [1, -1, 0.3][k % 3], dy: [0.5, 0.6, -1][k % 3], k: [0.35, 0.6, 1][k % 3] }; if (k > 0 && r < 0.3) { e.acc = 'herido'; e.u = r / 0.3; } }
+  if (n === 'andar') { const w = 0.9; e.x = Math.cos(t * w) * 4; e.y = Math.sin(t * w) * 4; e.g = (Math.atan2(Math.cos(t * w), -Math.sin(t * w)) * 180 / Math.PI + 360) % 360; e.acc = 'caminar'; }
+  if (n === 'morir') { const q = t - 0.6; if (q >= 0) { e.muerto = true; e.tm = q; } }
+  if (n === 'girar') { e.g = [45, 135, 225, 315][Math.floor(t / 0.8) % 4]; }
+  return e;
+};
+window.__listo = async () => { for (let i = 0; i < 200; i++) { const P = pintorVivo('aun'); if (P) return true; if (malVivo('aun')) return malVivo('aun'); await new Promise((r) => setTimeout(r, 50)); } return 'tarda'; };
+window.__hoja = (esc, o = {}) => {
+  const P = pintorVivo('aun'), M = modeloVivo('aun'), T = MEDIDA.T, Z = o.zoom ?? 1, R = o.rec ?? [60, 0, 360, 480], cols = o.cols ?? 8; const fotos = [], ms = [];
+  for (const q of esc) { globalThis.__bocaFija = q.boca; const A = new AunVivo(M); let i = 0, par = 0; const ts = q.ts, fin = Math.max(...ts) + 0.001, prev = o.fuego === false ? 0 : (o.prev ?? 0.8); for (let t = 0; t <= fin; t += 1 / 60) { const e = window.__guion(q.n, t, q); A.paso(e); par ^= 1; const foto = i < ts.length && t >= ts[i] - 1e-6; if (!foto && !(prev && par && i < ts.length && t > ts[i] - prev)) continue;
+    const a = performance.now(), ok = P.pintar(T, MEDIDA.ox, MEDIDA.oy, A.dibs, e.t, { luz: A.luz, fuego: prev ? A.fuegoV(2) : null }); if (!foto) continue; const cv = document.createElement('canvas'); cv.width = R[2]; cv.height = R[3]; const c = cv.getContext('2d'); c.drawImage(P.lienzo, R[0], R[1], R[2], R[3], 0, 0, R[2], R[3]); ms.push(performance.now() - a); fotos.push({ cv, n: q.n + ' ' + ts[i].toFixed(2) + (ok ? '' : ' MAL') }); i++; } }
+  const fil = Math.ceil(fotos.length / cols), W = cols * R[2] * Z, H = fil * (R[3] * Z + 14), out = document.createElement('canvas'); out.width = W; out.height = H; const c = out.getContext('2d'); c.fillStyle = o.fondo ?? '#3a3430'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = false; c.font = '11px sans-serif';
+  fotos.forEach((f, i) => { const x = (i % cols) * R[2] * Z, y = Math.floor(i / cols) * (R[3] * Z + 14); c.drawImage(f.cv, x, y + 14, R[2] * Z, R[3] * Z); c.fillStyle = '#ffd890'; c.fillText(f.n, x + 4, y + 11); }); document.body.innerHTML = ''; document.body.append(out); return { url: out.toDataURL('image/png'), ms: ms.map((x) => +x.toFixed(0)), roto: P.roto };
+};
+window.__pronto = 1;
+</script>

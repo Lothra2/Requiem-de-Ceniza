@@ -25,10 +25,21 @@
       #girar small { color: #9a8060; font-size: 14px; }
       @keyframes girar { 0%, 30% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
       @media (orientation: portrait) and (pointer: coarse) { html:not(.vertical-ok) #girar { display: flex; } }
+      /* (24 dic 2026) lo primero que se ve, antes de que baje el juego: el nombre y la hoja de hierro en el mismo sitio en que los pinta ui/barra_forja.ts, que después los reemplaza */
+      #carga0 { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: radial-gradient(ellipse at 50% 44%, #1a0f0b 0%, #0b0706 45%, #020202 100%); pointer-events: none; }
+      #carga0 img { position: absolute; left: 50%; transform-origin: 50% 50%; opacity: 0; transition: opacity .5s; }
+      #carga0 .n { top: 40%; width: calc(min(66vw, 142vh) / .9232); transform: translate(-50%, -61.3%); }
+      #carga0 .g { mix-blend-mode: screen; animation: late 2.7s linear infinite; }
+      #carga0 .b { top: 80%; width: calc(min(62vw, 120vh) / .9372); transform: translate(-50%, -49.2%); }
+      #carga0 .v { opacity: 1; }
+      @keyframes late { 0%, 100% { filter: brightness(.35); } 5% { filter: brightness(1.7); } 11% { filter: brightness(.5); } 17% { filter: brightness(1.2); } 26% { filter: brightness(.35); } }
+      @media (orientation: portrait) { #carga0 .n { top: 36%; width: calc(90vw / .9232); } #carga0 .b { top: 66%; width: calc(86vw / .9372); } }
     </style>
   </head>
   <body>
     <canvas id="juego"></canvas>
+    <div id="carga0"></div>
+    <script>(function(){try{var o=JSON.parse(localStorage.getItem('marca.opciones')||'{}'),i=o.idioma===1?'en':'es',c=document.getElementById('carga0'),r='./mov/extra/portada/nombre/';[['n',i+'.webp'],['n g',i+'_g.webp'],['b','barra.webp']].forEach(function(x){var m=new Image();m.className=x[0];m.onload=function(){m.className+=' v'};m.src=r+x[1];c.appendChild(m)})}catch(e){}})()</script>
     <div id="girar" onclick="document.documentElement.classList.add('vertical-ok');try{sessionStorage.setItem('vertical-ok','1')}catch(e){}"><div class="tel"></div><div>Gira el teléfono<br>El Réquiem se juega en horizontal</div><small>o toca para seguir en vertical</small></div>
     <script>try{if(sessionStorage.getItem('vertical-ok'))document.documentElement.classList.add('vertical-ok')}catch(e){}</script>
     <input id="nombre" maxlength="16" autocomplete="off" spellcheck="false" />

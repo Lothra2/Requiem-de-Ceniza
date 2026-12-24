@@ -45,7 +45,7 @@ export const NPCS: Record<string, NPC> = Object.fromEntries(([
     cuerpo: { genero: 'h', alto: 0.72, piel: 'cu_piel_clara', pelo: 'cu_pelo_rubio', peinado: 'corto', musculo: 0, ancho: 0.85, cabeza: 1.12 },
     equipo: { torso: { tipo: 'camisa', mat: 'cu_tela_parda' }, piernas: { tipo: 'pantalon', mat: 'cu_tela_parda' }, pies: { tipo: 'vendas', mat: 'cu_tela_blanca' } },
     saludo: [['Tomás no habla. Te muestra un dibujo de carbón: una campana con un ojo adentro.', 'Tomas does not speak. He shows you a charcoal drawing: a bell with an eye inside it.'], ['Tomás dibuja siete figuras con capucha alrededor de un pozo. Una de ellas no tiene cara.', 'Tomas draws seven hooded figures around a well. One of them has no face.']],
-    relato: ['Tomás señala tu brazo, donde está la Marca, y después el cielo. Junta las manos como si cayera algo. Después se tapa los oídos.', 'Tomas points at your arm, at the Mark, and then at the sky. He brings his hands together as if something fell. Then he covers his ears.'] },
+    relato: ['Tomás señala tu pecho, donde está la Marca, y después el cielo. Junta las manos como si cayera algo. Después se tapa los oídos.', 'Tomas points at your chest, at the Mark, and then at the sky. He brings his hands together as if something fell. Then he covers his ears.'] },
   // ----------------------------------------------------------- Acto 2: el Oasis de Qadir
   { id: 'qadir', nombre: ['Qadir el aguador', 'Qadir the water-bearer'], oficio: 'misiones',
     cuerpo: { genero: 'h', piel: 'cu_piel_morena', pelo: 'cu_pelo_negro', peinado: 'corto', barba: 'larga', musculo: 0.4 },
@@ -220,7 +220,7 @@ export const DIALOGOS: Record<string, { lineas?: Linea[]; relatos?: Linea[] }> =
     { acto: 5, texto: ['Te seguí hasta aquí. Alguien tiene que coserte cuando vuelvas, y nadie conoce tus heridas como yo.', 'I followed you here. Someone has to stitch you up when you return, and no one knows your wounds like I do.'] },
     { acto: 5, hecha: ['m5_heraldo'], texto: ['Vesperio. Lo recuerdo. Era el más dulce del coro. Cantaba bajito, de noche, para que las novicias no tuviéramos miedo. Nunca lo denuncié. Yo también tengo la culpa.', 'Vesperio. I remember him. He was the sweetest of the choir. He sang softly, at night, so we novices would not be afraid. I never reported him. The guilt is mine too.'] },
     { acto: 6, texto: ['El agua salada cierra las heridas, dicen. Mentira. Las conserva.', 'Salt water closes wounds, they say. A lie. It preserves them.'] },
-    { acto: 6, final: 'destruir', texto: ['Déjame ver tu brazo. Gris y frío. Es solo una cicatriz ahora, y de cicatrices yo sé.', 'Let me see your arm. Grey and cold. It is only a scar now, and I know about scars.'] },
+    { acto: 6, final: 'destruir', texto: ['Déjame ver la Marca. Gris y fría. Es solo una cicatriz ahora, y de cicatrices yo sé.', 'Let me see the Mark. Grey and cold. It is only a scar now, and I know about scars.'] },
     { acto: 6, final: 'absorber', texto: ['Tu piel está tibia. Demasiado tibia. Siéntate. No, no te voy a curar. No sé curar esto.', 'Your skin is warm. Too warm. Sit down. No, I will not heal you. I do not know how to heal this.'] },
     { acto: 7, texto: ['Aquí arriba no sangra nadie. Lo que se rompe se vuelve oro. Prefiero la sangre.', 'Up here no one bleeds. What breaks turns to gold. I prefer blood.'] },
     { acto: 7, final: 'absorber', texto: ['Cuando subas al trono, ¿vas a bajar? No me contestes. Quiero creer que sí.', 'When you climb to the throne, will you come back down? Do not answer. I want to believe you will.'] },
@@ -340,9 +340,9 @@ export const DIALOGOS: Record<string, { lineas?: Linea[]; relatos?: Linea[] }> =
     { hecha: ['m4_barbaro'], texto: ['Fundí el martillo. Sonó como mi abuelo cuando se reía. Ahora el acero de la montaña te reconoce.', 'I melted the hammer. It sounded like my grandfather laughing. Now the mountain steel knows you.'] },
   ] },
   nino_nieve: { lineas: [
-    { activa: 'm4_nino', texto: ['El niño mira hacia las minas. «Ahí abajo late. ¿Lo oyes? Igual que tu brazo.»', 'The child looks toward the mines. "It beats down there. Do you hear it? Just like your arm."'] },
+    { activa: 'm4_nino', texto: ['El niño mira hacia las minas. «Ahí abajo late. ¿Lo oyes? Igual que tu pecho.»', 'The child looks toward the mines. "It beats down there. Do you hear it? Just like your chest."'] },
     { eleccion: ['m4_nino', 0], texto: ['Junto a la puerta hay nieve con forma de niño. Si te acercas, la nieve susurra: «Gracias. Hace frío. Qué bonito.»', 'By the gate there is snow in the shape of a child. If you come close, the snow whispers: "Thank you. It is cold. How lovely."'] },
-    { eleccion: ['m4_nino', 1], texto: ['El niño ya no te mira a los ojos. Te mira el brazo. «Ella ya eligió. Ahora le toca a él, el de arriba, el que tiene sed.»', 'The child no longer looks you in the eye. He looks at your arm. "It has chosen. Now it is his turn, the one above, the thirsty one."'] },
+    { eleccion: ['m4_nino', 1], texto: ['El niño ya no te mira a los ojos. Te mira el pecho. «Ella ya eligió. Ahora le toca a él, el de arriba, el que tiene sed.»', 'The child no longer looks you in the eye. He looks at your chest. "It has chosen. Now it is his turn, the one above, the thirsty one."'] },
   ], relatos: [
     { texto: ['El niño dice: «Cuando caiga el último sello, la brasa va a necesitar un cuerpo. Ya eligió uno. Y el que la perdió, allá arriba, va a venir a buscarlo». Y te mira.', 'The child says: "When the last seal falls, the ember will need a body. It has already chosen one. And the one who lost it, up above, will come looking for it." And he looks at you.'] },
   ] },
@@ -371,7 +371,7 @@ export const DIALOGOS: Record<string, { lineas?: Linea[]; relatos?: Linea[] }> =
   nerea: { lineas: [
     { activa: 'm6_arrecife', texto: ['El Arrecife está al norte de la costa. Si oyes a alguien cantar «Nerea, Nerea», es mi madre. No le tengas miedo.', 'The Reef lies north of the coast. If you hear someone singing "Nerea, Nerea", it is my mother. Do not be afraid of her.'] },
     { hecha: ['m6_arrecife'], texto: ['Esta noche soñé que mi madre peinaba mi pelo mojado. Por primera vez se secó un poco.', 'Tonight I dreamed my mother combed my wet hair. For the first time it dried a little.'] },
-    { final: 'destruir', texto: ['Tu brazo huele a vela apagada. Me gusta. En Ysmeral apagábamos las velas para dormir tranquilos.', 'Your arm smells of a snuffed candle. I like it. In Ysmeral we snuffed the candles to sleep in peace.'] },
+    { final: 'destruir', texto: ['Tu Marca huele a vela apagada. Me gusta. En Ysmeral apagábamos las velas para dormir tranquilos.', 'Your Mark smells of a snuffed candle. I like it. In Ysmeral we snuffed the candles to sleep in peace.'] },
     { final: 'absorber', texto: ['Cuando pasas, las campanas de abajo suenan solas. Mi madre decía que solo sonaban así para los santos. O para los ahogados.', 'When you pass, the bells below ring on their own. My mother said they only rang like that for saints. Or for the drowned.'] },
   ] },
   sor_salitre: { lineas: [

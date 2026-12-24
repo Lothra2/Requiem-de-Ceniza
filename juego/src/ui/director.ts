@@ -20,6 +20,7 @@ import { MONSTRUOS } from '../datos/monstruos';
 import { nuevoHeroe, type DatosHeroe } from '../juego/heroe';
 import { hashTxt } from '../nucleo/azar';
 import { manifiesto, atlasDe, clavesCon, asegurar } from '../motor/assets';
+import { esperarAun } from '../render/aun_vivo';
 import { Sonido } from '../audio/sonido';
 import { IDI, T } from './comun';
 import { textoGotico, medirGotico } from './texto_gotico';
@@ -27,6 +28,7 @@ import type { TonoGotico } from './letra_gotica';
 import { dibujarBrasa, reiniciarBrasa, type EstadoBrasa } from '../render/brasa_cine';
 import { soltarLenguas } from '../render/fuego';
 import { acc } from '../nucleo/accesible';
+import { capturarCorte, dibujarCorte, hayCorte, soltarCorte } from './cortes';
 import * as Pintor from '../motor/pintor';
 import { objetoMeta, dibujarTenido } from '../motor/assets';
 
@@ -111,10 +113,24 @@ export interface Toma {
    * llegada al campamento). Con `zoom: 0` en la cámara el acercamiento es el de la vista del jugador.
    */
   alJuego?: number;
+  /** El cuadro vivo de la toma (ui/cuadro_vivo.ts), o cuál según el héroe. */
+  cuadro?: string | ((d: DatosHeroe) => string);
+  /** Cómo se entra desde la toma anterior en vez del fundido a negro: se funde con ella, la quema o la quiebra como un vidrio (ui/cortes.ts), en `t` segundos. */
+  corte?: { como: 'funde' | 'quema' | 'vidrio'; t: number };
   /** Un clic o una tecla (no Esc) pasan a la toma siguiente en vez de saltar la película (las láminas del prólogo de la intro). */
   clicPasa?: boolean;
 }
-export interface Guion { id: string; acto: number; tomas: Toma[]; musica?: string; /** No espera al pintor del héroe (la llegada: el héroe sale recién en la última toma, y mientras tanto se pinta). */ sinEsperarPintor?: boolean; /** Lo propio que tiene que estar antes de arrancar (las pinturas del prólogo). */ espera?: () => boolean; /** Al terminar o saltarla: suelta lo propio. */ alTerminar?: () => void }
+export interface Guion {
+  id: string; acto: number; tomas: Toma[]; musica?: string;
+  /** No espera al pintor del héroe (la llegada: el héroe sale recién en la última toma, y mientras tanto se pinta). */
+  sinEsperarPintor?: boolean;
+  /** Lo propio que se pide al empezar a prepararla (los cuadros vivos). */
+  prepara?: (d: DatosHeroe) => void;
+  /** Lo propio que tiene que estar antes de arrancar (las pinturas del prólogo, los cuadros). */
+  espera?: () => boolean;
+  /** Al terminar o saltarla: suelta lo propio. */
+  alTerminar?: () => void;
+}
 
 // ------------------------------------------------------------------ el estado
 export interface EstadoToma {
@@ -160,7 +176,7 @@ const spriteDe = (a: Actor, d: DatosHeroe) => a.tipo === 'thor' ? spriteThor(asp
 export function prepararPelicula(g: Guion, d: DatosHeroe) {
   if (guionVivo === g && heroeVivo?.id === d.id && (listo || cargando)) return;
   Sonido.prepararCine([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => (q as any).cine).map((q) => q.id as string)))]);
-  guionVivo = g; heroeVivo = d; listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); tomaViva = -1; estado = null;
+  guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); tomaViva = -1; estado = null;
   const zonas = [...new Set(g.tomas.map((t) => t.zona).filter(Boolean) as string[])];
   const sprites = new Map<string, Set<string>>(), extra = new Map<string, string[]>();
   for (const t of g.tomas) if (t.zona && t.objetos) extra.set(t.zona, [...(extra.get(t.zona) ?? []), ...t.objetos]);
@@ -168,6 +184,7 @@ export function prepararPelicula(g: Guion, d: DatosHeroe) {
   const yo = g;
   (async () => {
     const todo = new Set<string>();
+    if ([...sprites.values()].some((q) => q.has('jefe_aun_saar')) && (await esperarAun(9000))) for (const q of sprites.values()) q.delete('jefe_aun_saar'); // (Aun-Saar es un cuerpo en vivo: se calienta antes de arrancar y sus cuadros horneados no se bajan)
     for (const id of zonas) {
       await new Promise((r) => setTimeout(r, 0));
       if (guionVivo !== yo) return;
@@ -357,17 +374,22 @@ function vineta(kv = 1) {
 function franjas(k = 1) { if (k <= 0.001) return; ctx.save(); ctx.fillStyle = '#000'; const b = Math.round(franja() * k); ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b + 1); ctx.restore(); }
 /** Cuánto queda de las franjas y la viñeta en la toma (1, salvo en los últimos segundos de una toma `alJuego`). */
 const kCine = (tm: Toma, tl: number) => (tm.alJuego ? Math.min(1, Math.max(0, (tm.dur - tl) / tm.alJuego)) ** 1.5 : 1);
+const RENGLONES = new Map<string, { ren: string[]; tam: number }>();
 /** Un texto en la letra gótica de pixel, centrado en la franja de abajo (o arriba), con su entrada y salida. */
 function dibujarTexto(tx: Texto, tl: number) {
   const k = Math.min(1, Math.max(0, (tl - tx.t0) / 0.7), Math.max(0, (tx.t1 - tl) / 0.6)); if (k <= 0) return;
   let s = IDI ? tx.en : tx.es; if (tx.voz) s = IDI ? `“${s}”` : `«${s}»`;
   const b = franja(), max = W * 0.86;
-  let tam = Math.max(E.tactil ? 18 : 17, Math.round(H / 29));
-  // en uno o dos renglones, partido por palabras (una línea larga, como las de la intro, baja la letra hasta caber en dos)
-  let ren: string[] = [];
-  const partir = () => { ren = []; if (medirGotico(s, tam).w <= max) { ren.push(s); return; } const ps = s.split(' '); let a = ''; for (const p of ps) { const n = a ? a + ' ' + p : p; if (medirGotico(n, tam).w > max && a) { ren.push(a); a = p; } else a = n; } if (a) ren.push(a); };
-  partir();
-  while (ren.length > 2 && tam > 12) { tam--; partir(); }
+  // en uno o dos renglones parejos, partido donde respira la frase (una línea larga, como las de la intro, baja la letra hasta caber en dos)
+  const cl = `${Math.round(max)}|${H}|${s}`; let q = RENGLONES.get(cl);
+  if (!q) {
+    let tam = Math.max(E.tactil ? 18 : 17, Math.round(H / 29)), ren: string[] = []; const ps = s.split(' '), an = (t: string) => medirGotico(t, tam).w;
+    const partir = () => { ren = []; if (an(s) <= max) { ren.push(s); return; } let a = ''; for (const p of ps) { const n = a ? a + ' ' + p : p; if (an(n) > max && a) { ren.push(a); a = p; } else a = n; } if (a) ren.push(a); };
+    partir(); while (ren.length > 2 && tam > 12) { tam--; partir(); }
+    if (ren.length === 2) { let mejor = 1e9; for (let i = 1; i < ps.length; i++) { const u = ps.slice(0, i).join(' '), v = ps.slice(i).join(' '), wu = an(u), wv = an(v); if (wu > max || wv > max) continue; const c = (Math.abs(wu - wv) + max * 0.12) * (/[.!?…»”]$/.test(ps[i - 1]) ? 0.3 : /[,;:]$/.test(ps[i - 1]) ? 0.6 : /^(a|al|and|con|de|del|el|en|her|his|in|la|las|los|of|on|que|se|so|su|the|to|tu|un|una|with|y|your)$/i.test(ps[i - 1]) || (/^\p{Lu}/u.test(ps[i - 1]) && /^\p{Lu}/u.test(ps[i])) ? 1.8 : 1); if (c < mejor) { mejor = c; ren = [u, v]; } } }
+    if (RENGLONES.size > 60) RENGLONES.clear(); RENGLONES.set(cl, (q = { ren, tam }));
+  }
+  const { ren, tam } = q;
   const lh = Math.round(tam * 1.25), y0 = tx.arriba ? Math.round(b * 0.5 - ((ren.length - 1) * lh) / 2 + tam * 0.36) : Math.round(H - b * 0.5 - ((ren.length - 1) * lh) / 2 + tam * 0.36);
   ctx.save(); ctx.globalAlpha = k;
   ren.forEach((r, i) => textoGotico(r, W / 2, y0 + i * lh, tam, { alin: 'center', tono: tx.tono ?? [242, 230, 204], max, brillo: tx.voz ? 0.1 : 0.2 }));
@@ -388,7 +410,7 @@ export function dibujarPelicula(g: Guion, d: DatosHeroe, t: number): boolean {
   return r;
 }
 function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
-  prepararPelicula(g, d); tomaPasa = null;
+  prepararPelicula(g, d); tomaPasa = null; const antes = tomaViva;
   const dt = tAnt < 0 || t < tAnt ? 1 / 30 : Math.min(0.1, t - tAnt); tAnt = t;
   let t0 = 0, i = 0;
   const durDe = (k: number) => (omitidas.has(k) ? 0 : g.tomas[k].dur);
@@ -399,8 +421,9 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   if (listo && i < g.tomas.length && i !== tomaViva && g.tomas[i].omitir?.({ toma: g.tomas[i], j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: reiniciarBrasa(), mem: {}, heroe: d })) { omitidas.add(i); return dibujarPeli(g, d, t); }
   // (la que termina en lo que ve el juego no deja un cuadro negro al cortar: el último cuadro queda hasta que el juego pinta)
   if (i >= g.tomas.length) { const ult = g.tomas[g.tomas.length - 1]; terminar(ult.alJuego ? 0.8 : 2.5); if (ult.alJuego) (window as any).__finCineJuego = performance.now(); if (!ult.alJuego) { ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); } return true; }
-  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
   const tm = g.tomas[i], tl = t - t0;
+  if (listo && i !== tomaViva) { if (tm.corte && antes >= 0 && i > antes && tl < 0.4) capturarCorte(franja()); else soltarCorte(); }
+  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
   if (!listo) { franjas(); if (!saltarViejo()) pistaSaltar(t); return false; }
   if (i !== tomaViva || !estado) {
     tomaViva = i; estado = montar(i);
@@ -450,8 +473,9 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
     vineta(kCine(tm, tl));
   } else tm.paso?.(e, tl, dt);
   tm.pantalla?.(e, tl, dt);
-  // fundidos
-  const fe = tm.entra ?? 0.6, fs = tm.sale ?? 0.6;
+  // fundidos (o el corte desde la toma anterior)
+  if (tm.corte && tl < tm.corte.t) dibujarCorte(tm.corte.como, tl / tm.corte.t, tl);
+  const fe = tm.corte && hayCorte() ? 0 : tm.entra ?? 0.6, fs = tm.sale ?? 0.6;
   const kE = fe > 0 ? Math.min(1, tl / fe) : 1, kS = fs > 0 ? Math.min(1, Math.max(0, (tm.dur - tl) / fs)) : 1;
   if (kE < 1) { ctx.save(); ctx.globalAlpha = 1 - kE; ctx.fillStyle = tm.colorEntra ?? '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   if (kS < 1) { ctx.save(); ctx.globalAlpha = 1 - kS; ctx.fillStyle = tm.colorSale ?? '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
@@ -470,10 +494,10 @@ export const tomaQuePasa = () => tomaPasa;
 function pistaSaltar(t = 9, pasa = false) {
   const s = pasa ? (E.tactil ? T('Toca para seguir', 'Tap to continue') : T('Clic para seguir, Esc para saltar', 'Click to continue, Esc to skip')) : E.tactil ? T('Toca para saltar', 'Tap to skip') : T('Clic o Esc para saltar', 'Click or Esc to skip');
   if (saltarViejo()) { ctx.save(); ctx.globalAlpha = 0.5; textoGotico(s, W - 14, H - 8, 9, { alin: 'right', tono: 'ceniza', talla: 'menuda' }); ctx.restore(); return; }
-  // los primeros 5 s en hueso y más grande, después baja a ceniza (no estorba la película); siempre en la franja de abajo
-  const k = Math.max(0, Math.min(1, (t - 4) / 1.5)), tam = E.tactil ? 15 : 12;
-  // (en las láminas del prólogo va en la franja de arriba: el texto de dos renglones de abajo llega hasta el borde)
-  const y = pasa ? Math.round(franja() * 0.5 + tam * 0.36) : H - 9;
+  // los primeros 5 s en hueso y más grande, después baja a ceniza (no estorba la película); siempre en la franja de arriba: abajo, en el
+  // teléfono, le caía encima al final de los textos largos
+  const k = Math.max(0, Math.min(1, (t - 4) / 1.5)), tam = E.tactil ? 14 : 12;
+  const y = Math.round(franja() * 0.5 + tam * 0.36);
   ctx.save(); ctx.globalAlpha = 0.95 - 0.4 * k; textoGotico(s, W - 16, y, tam, { alin: 'right', tono: k < 0.5 ? 'hueso' : 'ceniza' }); ctx.restore();
   (window as any).__pistaSaltar = { t, s };
 }
@@ -483,7 +507,7 @@ function sonar(s: SonidoToma) {
 }
 /** Al terminar o saltar: suelta lo de la película. */
 export function terminar(fundido = 0.5) {
-  tomaPasa = null; camCine.on = false; tomaViva = -1; estado = null; tAnt = -1; sonados.clear();
+  tomaPasa = null; soltarCorte(); camCine.on = false; tomaViva = -1; estado = null; tAnt = -1; sonados.clear();
   Sonido.cineCortar(fundido); guionVivo?.alTerminar?.();
 }
 /** Suelta las zonas y el guion (para que una película nueva arme de cero). */

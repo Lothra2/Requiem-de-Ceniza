@@ -62,8 +62,10 @@ export function miedoPaso(j: Juego, dt: number) {
   }
   if (m.manos) { m.manos.t += dt; if (m.manos.t > 1.6) m.manos = null; }
   // susurro: niebla con rostros que deriva cerca de un jefe despierto
+  // (24 dic 2026: en la pelea con un jefe con kit solo se oye; los rostros de niebla pasaban por encima de los avisos y del cuerpo)
   const jf = j.jefe && !j.jefe.muerto && j.jefe.estado === 'perseguir' ? j.jefe : null;
-  if (jf && m.susurros.length < 3 && R() < dt * 0.4) { const a = R() * Math.PI * 2, r = 2 + R() * 4; { const sx = jf.x + Math.cos(a) * r, sy = jf.y + Math.sin(a) * r; Sonido.susurro(...panDe(j, sx, sy)); } m.susurros.push({ x: jf.x + Math.cos(a) * r, y: jf.y + Math.sin(a) * r, v: R() < 0.6 ? 'humo' : 'rostros', t: 0, vx: (R() - 0.5) * 0.6, vy: (R() - 0.5) * 0.6 }); }
+  if (jf && (jf as any).kit) { m.susurros.length = 0; if (R() < dt * 0.12) { const a = R() * Math.PI * 2; Sonido.susurro(...panDe(j, jf.x + Math.cos(a) * 4, jf.y + Math.sin(a) * 4)); } }
+  else if (jf && m.susurros.length < 3 && R() < dt * 0.4) { const a = R() * Math.PI * 2, r = 2 + R() * 4; { const sx = jf.x + Math.cos(a) * r, sy = jf.y + Math.sin(a) * r; Sonido.susurro(...panDe(j, sx, sy)); } m.susurros.push({ x: jf.x + Math.cos(a) * r, y: jf.y + Math.sin(a) * r, v: R() < 0.6 ? 'humo' : 'rostros', t: 0, vx: (R() - 0.5) * 0.6, vy: (R() - 0.5) * 0.6 }); }
   for (const s of m.susurros) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; }
   m.susurros = m.susurros.filter((s) => s.t < 6);
 }

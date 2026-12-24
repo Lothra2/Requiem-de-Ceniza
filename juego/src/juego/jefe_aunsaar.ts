@@ -34,8 +34,9 @@ function heridoAun(j: Juego, m: Monstruo, e: Estado, g: Golpe, total: number) {
   if (e.trans || G.__copaQuieta) return;
   const h = j.heroe, sube = total / h.vidaMax / CAPA[Math.min(e.fase, 2)]!;
   e.d.copa = Math.min(1.05, copaDe(e) + sube);
-  const n = Math.min(8, 2 + Math.round(sube * 30)), dx = m.x - h.x, dy = m.y - h.y;
-  for (let i = 0; i < n; i++) j.particulas.push({ x: h.x + entre(-0.2, 0.2), y: h.y + entre(-0.2, 0.2), z: 30, vx: dx / 0.55 + entre(-0.6, 0.6), vy: dy / 0.55 + entre(-0.6, 0.6), vz: entre(110, 150), t: 0, dur: 0.55, color: i % 3 ? '#c8101a' : '#ff4a3a', tam: 3, tipo: 'chispa', grav: 120 } as any);
+  // (24 dic 2026: sube a la copa donde esté; el cuerpo vivo la lleva en una mano y deja anotado el sitio en `copaEn`)
+  const cp = (m as any).copaEn as [number, number, number] | undefined, n = Math.min(cp ? 14 : 8, 2 + Math.round(sube * (cp ? 60 : 30))), dx = (cp ? cp[0] : m.x) - h.x, dy = (cp ? cp[1] : m.y) - h.y, vz0 = cp ? (cp[2] - 30 + 0.5 * 120 * 0.55 * 0.55) / 0.55 : 0;
+  for (let i = 0; i < n; i++) j.particulas.push({ x: h.x + entre(-0.2, 0.2), y: h.y + entre(-0.2, 0.2), z: 30, vx: dx / 0.55 + entre(-0.6, 0.6), vy: dy / 0.55 + entre(-0.6, 0.6), vz: cp ? vz0 + entre(-12, 12) : entre(110, 150), t: 0, dur: 0.55, color: i % 3 ? '#c8101a' : '#ff4a3a', tam: 3, tipo: 'chispa', grav: 120 } as any);
   void g;
 }
 /** Lo que le pegas de rodillas (abierto después de un golpe grande) le derrama la copa. */
@@ -43,7 +44,7 @@ function recibeAun(j: Juego, m: Monstruo, e: Estado, vale: number) {
   if (e.vul <= 0 || copaDe(e) <= 0 || G.__copaQuieta) return;
   const antes = copaDe(e); e.d.copa = Math.max(0, antes - (vale / m.vidaMax) * VUELCA);
   const D = depsJ();
-  if (j.t - ((e.d.gota as number) ?? -9) > 0.12) { e.d.gota = j.t; for (let i = 0; i < 5; i++) j.particulas.push({ x: m.x + entre(-0.3, 0.3), y: m.y + entre(-0.3, 0.3), z: 120, vx: entre(-1.5, 1.5), vy: entre(-1.5, 1.5), vz: entre(0, 20), t: 0, dur: entre(0.6, 0.9), color: i % 2 ? '#c8101a' : '#ffd060', tam: 3, tipo: 'chispa', grav: 160 } as any); }
+  if (j.t - ((e.d.gota as number) ?? -9) > 0.12) { e.d.gota = j.t; const cp = (m as any).copaEn as [number, number, number] | undefined; for (let i = 0; i < 5; i++) j.particulas.push({ x: (cp ? cp[0] : m.x) + entre(-0.3, 0.3), y: (cp ? cp[1] : m.y) + entre(-0.3, 0.3), z: cp ? cp[2] : 120, vx: entre(-1.5, 1.5), vy: entre(-1.5, 1.5), vz: entre(0, 20), t: 0, dur: entre(0.6, 0.9), color: i % 2 ? '#c8101a' : '#ffd060', tam: 3, tipo: 'chispa', grav: 160 } as any); }
   if (antes > 0.25 && copaDe(e) <= 0.02 && !e.d.dijoVacia) { e.d.dijoVacia = true; D.letrero(j, m, ['¡Se le derrama la copa!', 'His cup spills!'], '#ffd890'); D.sonar(j, 'jefe_copa_vuelca', m.x, m.y, 0.8); }
   if (copaDe(e) > 0.3) e.d.dijoVacia = false;
 }

@@ -1,4 +1,6 @@
 // Réquiem de Ceniza: arranque, estados (carga, intro, menú, elegir, crear, juego) y el control del héroe.
+import { aunListo, esperarAun } from './render/aun_vivo';
+import { aunFuera, aunArmando } from './render/aun_escena';
 import { alCaer } from './render/lluvia';
 import { cuadroAhorro, reiniciarAhorro } from './nucleo/calidad';
 import { mapaSinHud } from './ui/movil_menus';
@@ -31,6 +33,8 @@ import { dibujarFinal, dibujarEntreacto, dibujarRevelacion, dibujarCiclo } from 
 import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine, soltarCine } from './ui/cine';
 import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, tomaQuePasa, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion } from './ui/director';
 import { CINE_ACTO1 } from './ui/cine_acto1';
+import { PELI_ACTO1 } from './ui/peli_acto1';
+import { conPelisNuevas } from './ui/pelis_kit';
 import { CINE_ACTO2 } from './ui/cine_acto2';
 import { CINE_ACTO3 } from './ui/cine_acto3';
 import { CINE_ACTO4 } from './ui/cine_acto4';
@@ -59,10 +63,10 @@ import { estadoPueblo, cajasPueblo } from './juego/pueblo_vivo';
 import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
 import { rectsMapa } from './ui/juego_ui';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
-import { panoramicaActiva, dibujarMundo, dibujarLetrerosSalida, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
+import { panoramicaActiva, monFrente, dibujarMundo, dibujarLetrerosSalida, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
 import { vinetaSangre, dibujarPresentacion, dibujarCaida, DUR_PRESENTA } from './ui/horror';
 import { dibujarPresentaActo, cortarPresentaActo, ritmoMundoActo, presentacionVieja, retratoJefe, DUR_PRES_ACTO } from './ui/presenta_jefe';
-import { dintelPausa } from './ui/forja_jefe';
+import { dintelPausa, jefeEnPantalla } from './ui/forja_jefe';
 import { prepararPortada, esperarPortada, reiniciarPortada, durForjaTitulo, tituloFijo } from './ui/portada';
 import { cuidarViva } from './ui/portada_viva';
 import { miedoPaso } from './juego/miedo';
@@ -71,6 +75,8 @@ import { dibujarMiedo } from './render/miedo';
 let presenta: { m: Monstruo; t: number } | null = null;
 /** La presentación del jefe de acto (retrato, nombre y epíteto, ui/presenta_jefe.ts): una vez por sesión por jefe. */
 let presentaActo: { m: Monstruo; t: number; acto: number } | null = null;
+/** Aun-Saar se está armando con la cámara encima (después de su retrato, la primera vez) */
+let armaDios: { m: Monstruo; t: number; fin: number } | null = null;
 const presentadosSesion = new Set<string>();
 /** La muerte del jefe que cierra el acto: cámara lenta sobre el cuerpo y después la cinemática. */
 let caida: { m: Monstruo | null; t: number; acto: number; despues: () => void } | null = null;
@@ -86,7 +92,11 @@ import { GUION_INTRO, GUION_LLEGADA, GUION_INTRO_CORTA, GUION_LLEGADA_CORTA, int
 let introEntera = false;
 const guionIntro = () => (introEntera || !introCorta() ? GUION_INTRO : GUION_INTRO_CORTA);
 /** Las películas de cierre hechas en el motor (ui/director.ts), por acto. Las demás siguen con ui/cine.ts. */
-const PELICULAS: Record<number, Guion> = { 1: CINE_ACTO1, 2: CINE_ACTO2, 3: CINE_ACTO3, 4: CINE_ACTO4, 5: CINE_ACTO5, 6: CINE_ACTO6, 7: CINE_ACTO7 };
+const PELIS_VIEJAS: Record<number, Guion> = { 1: CINE_ACTO1, 2: CINE_ACTO2, 3: CINE_ACTO3, 4: CINE_ACTO4, 5: CINE_ACTO5, 6: CINE_ACTO6, 7: CINE_ACTO7 };
+// (24 dic 2026: las rehechas con los cuadros vivos, ui/peli_acto<N>.ts. Se decide al pedirlas: sin tarjeta o con `__pelisViejas`, las de antes)
+const PELIS_NUEVAS: Record<number, Guion> = { 1: PELI_ACTO1 };
+const PELICULAS = new Proxy(PELIS_VIEJAS, { get: (v, a) => (conPelisNuevas() && PELIS_NUEVAS[a as any]) || (v as any)[a] });
+(window as any).__guionActo = (a: number) => PELICULAS[a];
 /** El héroe de la película: el de la partida o uno de muestra (desde el menú). */
 let heroePeli: DatosHeroe | null = null;
 /** La película del final (7b, ui/cine_acto7.ts): se arma al entregar la Corona, con la Vigdis y los ecos del héroe. */
@@ -237,7 +247,7 @@ function atlasZona(zid: string): Set<string> {
   const vida = (k: string) => /\/(of_(comer|rezo|charla|cuclillas)|v_\w+)\//.test(k);
   if (!E.tactil) for (const id of mons) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter((k) => !vida(k)))) s.add(a);
   if (!E.tactil && !vidaVieja() && z) { const usa = new Set<string>(); for (const mo of j!.monstruos) if (quehacerDe(mo)) usa.add(mo.def.sprite); for (const id of usa) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter(vida))) s.add(a); }
-  else if (def.jefe) for (const a of atlasDe('m', clavesCon('m', `${MONSTRUOS[def.jefe]?.sprite}/`))) s.add(a);
+  else if (def.jefe && !(def.jefe === 'aun_saar' && aunListo())) for (const a of atlasDe('m', clavesCon('m', `${MONSTRUOS[def.jefe]?.sprite}/`))) s.add(a); // (Aun-Saar es un cuerpo en vivo: sus cuadros horneados solo hacen falta si la tarjeta no puede)
   // (pueblo vivo: de cada PNJ, su reposo y solo lo que hace en este pueblo: su oficio o su andar, no los de otros pueblos)
   if (def.tipo === 'pueblo') for (const n of GENTE[def.acto] ?? []) { const sp = NPCS[n]?.sprite ?? n, quieto = (window as any).__puebloQuieto, anda = CAMINANTES[def.acto]?.includes(n);
     const usa = (k: string) => { const acc = k.split('/')[1]; return acc === 'quieto' || !acc?.startsWith('of_') && acc !== 'caminar' || !quieto && (anda ? acc === 'caminar' : acc === OFICIO_PNJ[sp]?.acc); };
@@ -284,6 +294,7 @@ async function irAZona(id: string, entrada: string) {
   if (id === 'a1_pozo' && conPelicula(1)) pedirRostro(j.heroe.d);
   // el presagio: al bajar a una mazmorra o meterse en una casa abandonada (no al volver a un lugar ya limpio de sustos)
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
+  if (ZONAS[id].jefe === 'aun_saar') await esperarAun(6000); else aunFuera(); // (el cuerpo en vivo del dios: se baja y se calienta con la pantalla del viaje puesta, y suelta la tarjeta al salir)
   const atl = atlasZona(id);
   // primero soltar lo viejo que no hace falta (partidas largas: sin esto el navegador se queda sin recursos)
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone
@@ -383,6 +394,15 @@ let presaEnMenu = false;
 /** El clic izquierdo sostenido empezó sobre un monstruo: si ese muere, sigue con el que esté bajo el cursor. */
 let mantenerMonstruo = false;
 /** Colchón de entrada: un clic de habilidad durante un golpe o un hechizo se guarda y sale apenas termina la animación. */
+/** (24 dic 2026) Cuánto hay que ver hacia arriba frente al monumento del acto (0: la vista de siempre). Se abre con un segundo de calma delante de
+ *  la obra y se cierra al alejarse o apenas empieza una pelea: nunca cambia de tamaño a mitad de un golpe. */
+let monCalma = 0, monAbierta = false;
+function vistaMonumento(j: Juego, dt: number): number {
+  const pelea = j.t - (j.heroe.tCombate ?? -99) < 4 || j.heroe.muerto;
+  if (pelea || monFrente.w < (monAbierta ? 0.15 : 0.45)) { monAbierta = false; monCalma = 0; return 0; }
+  monCalma += dt; if (monCalma > 0.6) monAbierta = true;
+  return monAbierta ? monFrente.alto : 0;
+}
 let preIconosT = -9;
 let colchon: { lado: 'izq' | 'der'; x: number; y: number; obj: Monstruo | null; t: number } | null = null;
 const COLCHON_T = 0.3;
@@ -894,6 +914,7 @@ function heroeDeIntro(): DatosHeroe { let ultId = ''; try { ultId = localStorage
 (window as any).__cine = (clave: string, acto = 1, marcas: string[] = []) => { marcasCine(marcas); const antes = estado; cine = { clave, acto, t: 0, despues: () => { estado = antes; } }; precargarCine(clave, acto); estado = 'cine'; };
 (window as any).__cineT = (s: number) => { if (cine) cine.t = s; };
 (window as any).__carga = (k: number, m: string) => { estado = 'carga'; cargaK = k; cargaMsg = m; };
+(window as any).__viaje = (k: number, acto: number, m: string) => { if (estado !== 'zona' || cargaActo !== acto) empezarCarga(acto); estado = 'zona'; cargaK = k; cargaActo = acto; cargaMsg = m; };
 (window as any).__usar = (o: ObjZ) => { if (j) usarObjeto(j, o); };
 // Memoria de imágenes en el teléfono y el iPad: lo que no se dibujó en los últimos 4 s se suelta cuando el total pasa
 // el tope (vuelve del caché del navegador si se necesita). En PC no hace falta.
@@ -925,6 +946,7 @@ function cuadro(ahora: number) {
   requestAnimationFrame(cuadro);
   try { cuadroSeguro(ahora); } catch (e) { reportarFallo(e, 'cuadro'); try { finCuadro(); } catch { /* nada */ } }
 }
+let carga0: HTMLElement | null = document.getElementById('carga0');
 function cuadroSeguro(ahora: number) {
   marcarCuadro(ahora); empezarCuadro(ahora);
   cuadroAhorro(ahora, estado === 'juego'); // (nucleo/calidad.ts: si el aparato va trabado, baja lo cosmético de los enemigos comunes)
@@ -935,6 +957,7 @@ function cuadroSeguro(ahora: number) {
   tiempo += dt; tEstado += dt;
   // si sales del menú antes de que el título termine de forjarse, entra ya la música del menú
   if (musicaMenuEn && estado !== 'menu') { musicaMenuEn = 0; if (estado !== 'intro' && estado !== 'juego') Sonido.musica('menu'); }
+  if (carga0 && (estado !== 'carga' || tiempo > 9)) { carga0.remove(); carga0 = null; } // (la del arranque, index.html: pantallaCarga la quita apenas pinta la suya)
   baseLienzo();
   if (pasoMenuTapa()) { E.clicIzq = false; E.clicDer = false; }
   try { paso(dt); } catch (e) { reportarFallo(e, 'paso'); }
@@ -1143,20 +1166,25 @@ function paso(dt: number) {
         }
         if (presentaActo) {
           { const fij = (window as any).__presActoFijo; if (typeof fij === 'number') presentaActo.t = fij; else presentaActo.t += dt; } foco.x = presentaActo.m.x; foco.y = presentaActo.m.y; foco.k = Math.min(1, presentaActo.t / 0.4, Math.max(0, (DUR_PRES_ACTO - presentaActo.t) / 0.5));
+          const dios = aunArmando(presentaActo.m) !== null; if (dios) { const s = Math.min(1, presentaActo.t / 1.2), d = 2 * s * s * (3 - 2 * s); foco.x -= d; foco.y -= d; if (presentaActo.t > 0.4) foco.k = 1; } // (Aun-Saar: la cámara se queda con él, más arriba, porque todavía le falta armarse)
           if (presentaActo.t > 0.2 && cortarPresentaActo()) presentaActo.t = Math.max(presentaActo.t, DUR_PRES_ACTO - 0.3);
-          if (presentaActo.t >= DUR_PRES_ACTO || presentaActo.m.muerto) { presentaActo = null; foco.k = 0; }
+          if (presentaActo.t >= DUR_PRES_ACTO || presentaActo.m.muerto) { armaDios = dios ? { m: presentaActo.m, t: 0, fin: 0 } : null; presentaActo = null; if (!dios) foco.k = 0; }
         }
+        // el dios se arma después de su retrato: la cámara lo mira entero y el mundo va lento hasta que se cierra (render/aun_escena.ts)
+        if (armaDios) { const o = armaDios; o.t += dt; if (aunArmando(o.m) === null || o.t > 3.4) o.fin += dt; { const s = Math.min(1, o.t / 1.5), d = 2 + 3.4 * s * s * (3 - 2 * s); foco.x = o.m.x - d; foco.y = o.m.y - d; } foco.k = Math.max(0, 1 - o.fin / 0.9); foco.cede = o.fin > 0; if (foco.k <= 0) { armaDios = null; foco.cede = false; } }
       } else presentaActo = null;
-      dintelPausa.on = !!presentaActo;
+      dintelPausa.on = !!presentaActo || !!armaDios;
       (window as any).__presentaActo = presentaActo ? { id: presentaActo.m.def.id, t: presentaActo.t } : null;
       if (presenta) { presenta.t += dt; foco.x = presenta.m.x; foco.y = presenta.m.y; foco.k = Math.min(1, presenta.t / 0.6, Math.max(0, (DUR_PRESENTA - presenta.t) / 0.6)); if (presenta.t >= DUR_PRESENTA || presenta.m.muerto) { presenta = null; foco.k = 0; } }
-      if (caida) { caida.t += dt; if (caida.m) { foco.x = caida.m.x; foco.y = caida.m.y; } foco.k = Math.min(1, caida.t / 0.4); if (caida.t >= DUR_CAIDA) { const c = caida; caida = null; foco.k = 0; empezarCine(c.acto, c.despues); } }
-      const dtMundo = presentaActo ? dt * ritmoMundoActo(presentaActo.t) : presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
+      if (caida) { caida.t += dt; if (caida.m) { foco.x = caida.m.x; foco.y = caida.m.y; } foco.k = Math.min(1, caida.t / 0.4); if (caida.t >= DUR_CAIDA) { const c = caida; caida = null; if (c.m?.def.id === 'aun_saar') (c.m as any).sinCorona = true; /* (la Corona te la llevas tú) */ foco.k = 0; empezarCine(c.acto, c.despues); } }
+      (window as any).__caeJefe = !!caida; // (render/escena.ts y luces.ts: ni botín, ni números, ni columnas de luz encima de su muerte)
+      const dtMundo = presentaActo ? dt * ritmoMundoActo(aunArmando(presentaActo.m) !== null ? Math.min(presentaActo.t, 1.6) : presentaActo.t) : armaDios ? dt * (0.4 + 0.6 * Math.min(1, armaDios.fin / 0.5)) : presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
       try { entorno(jj, dt, pausa || presentaActo ? 0.45 : ui.izq || ui.der ? 0.8 : 1); } catch { /* el sonido nunca corta el juego */ }
       if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
       // (30 nov 2026) los íconos 3D de lo que lleva y de lo nuevo de la tienda se pintan antes, de a uno y con calma; en el táctil el frasco del cinturón apunta solo
       try { tiro.tactil = E.tactil; if (jj.t - preIconosT > 2 || preIconosT > jj.t) { preIconosT = jj.t; precalentarHeroe(jj); } pasoPrecalentar(jj.zona.tipo === 'pueblo' || !!ui.izq || !!ui.der); } catch { /* nada */ }
-      { const jf = jj.jefe; vistaJefe(!!jf && !jf.muerto && !jj.heroe.muerto && Math.hypot(jf.x - jj.heroe.x, jf.y - jj.heroe.y) < 18 && jj.monstruos.includes(jf), !!jf && ((jf as any).__altoCam ?? 0) > 205, (jf as any)?.__altoCam ?? 0); pasoVista(); } // (jefes flojo: en el teléfono la vista se abre un paso en la pelea con el jefe)
+      { const jf = caida?.m && (caida.m as any).__altoCam ? caida.m : jj.jefe; vistaJefe(!!jf && (!jf.muerto || !!caida) && !jj.heroe.muerto && Math.hypot(jf.x - jj.heroe.x, jf.y - jj.heroe.y) < 18 && jj.monstruos.includes(jf), // (24 dic 2026: mientras cae el jefe la vista sigue abierta: al volver de golpe el gigante moría con media cabeza afuera)
+        !!jf && ((jf as any).__altoCam ?? 0) > 205, (jf as any)?.__altoCam ?? 0, vistaMonumento(jj, dt)); pasoVista(); } // (jefes flojo: en el teléfono la vista se abre un paso en la pelea con el jefe)
       medir('mundo', () => enMundo(() => { dibujarMundo(jj, dtMundo, tiempo); dibujarMiedo(jj, tiempo); dibujarHistoria(jj, tiempo); }));
       // (tanda 4: con el mapa grande abierto el letrero de la salida quedaba tenue debajo de su velo; ahora se dibuja después del mapa,
       //  legible y apartado de los nombres del mapa. `__letreroBajoMapaViejo` lo de antes)
@@ -1179,7 +1207,7 @@ function paso(dt: number) {
       if (presentaActo) dibujarPresentaActo(presentaActo.m, presentaActo.acto, presentaActo.t, E.tactil);
       if (caida) dibujarCaida(caida.m, caida.t, DUR_CAIDA);
       if (entreActoPendiente && ui.izq !== 'dialogo') { empezarEntreacto(entreActoPendiente); entreActoPendiente = 0; }
-      etiquetasBotin(jj);
+      if (!caida) etiquetasBotin(jj); // (24 dic 2026: mientras cae el jefe de acto nada le tapa la muerte; los nombres de lo que soltó salen al volver)
       // brillo general
       if (opciones.brillo < 0.95 || opciones.brillo > 1.05) { ctx.save(); ctx.globalCompositeOperation = opciones.brillo > 1 ? 'lighter' : 'source-over'; ctx.fillStyle = opciones.brillo > 1 ? `rgba(40,36,30,${(opciones.brillo - 1) * 0.6})` : `rgba(0,0,0,${(1 - opciones.brillo) * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
       if (ui.mapa) dibujarMapa(jj, true); else dibujarMapa(jj, false);
@@ -1244,7 +1272,7 @@ function paso(dt: number) {
       guardadoT += dt; if (guardadoT > 45) { guardadoT = 0; guardar(); }
       if ((ui as any).guardarAhora) { (ui as any).guardarAhora = false; guardar(); avisoGuardado = performance.now(); Sonido.efecto('click'); }
       { const dtg = (performance.now() - Math.max(avisoGuardado, guardadoEn)) / 1000, fuerte = performance.now() - avisoGuardado < 2600;
-        if (dtg < (fuerte ? 2.6 : 1.4)) { const a = Math.min(1, dtg * 4, ((fuerte ? 2.6 : 1.4) - dtg) * 3) * (fuerte ? 1 : 0.55);
+        if (dtg < (fuerte ? 2.6 : 1.4) && (fuerte || jefeEnPantalla() < 0.02)) { /* (con el dintel del jefe puesto, el aviso chico caía encima de su nombre) */ const a = Math.min(1, dtg * 4, ((fuerte ? 2.6 : 1.4) - dtg) * 3) * (fuerte ? 1 : 0.55);
           ctx.save(); ctx.globalAlpha = a; texto('◆ ' + T('Partida guardada', 'Game saved'), W / 2, fuerte ? H * 0.3 : 16, { alin: 'center', tam: fuerte ? 20 : 11, color: fuerte ? '#ffe0a0' : '#b8a070', fuente: fuerte ? undefined : undefined }); ctx.restore(); } }
       jj.heroe.d.jugado += dt;
       dibujarCursor(pickEncima?.tipo === 'monstruo' ? 'atacar' : pickEncima?.tipo === 'npc' ? 'hablar' : pickEncima ? 'agarrar' : 'senalar');

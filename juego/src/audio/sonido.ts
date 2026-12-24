@@ -958,6 +958,16 @@ const EFECTOS: Record<string, Fx> = {
     campanaFM(o, t + 0.6, 98 * p, 4, 0.14);
     return 2.8;
   },
+  /** El dios se arma: piedras que se encajan cada vez más seguido, el coro que crece y el golpe que lo cierra (el de verdad está grabado: hornear/sonido/jefes.py). */
+  jefe_dios_arma(o, t, p) {
+    for (let i = 0; i < 14; i++) crujido(o, t + 0.3 + 1.86 * (1 - (1 - i / 14) ** 1.7), 0.09, al(700, 2200) * p, 0.05 + i * 0.006);
+    voz(o, t, 2.3, [[0, 55 * p], [2.3, 65 * p]], 'o', 0.14, { dist: 1.3, vib: 3, ruido: 0.3, ataque: 1.6, esc: 1.3 }); golpeSordo(o, t + 2.24, 110 * p, 34 * p, 1.0, 0.6); campanaFM(o, t + 2.24, 220 * p, 2.4, 0.14); return 4.2;
+  },
+  /** El dios se rompe: la raja, los pedazos que caen de a uno y el coro que se queda sin aire. */
+  jefe_dios_cae(o, t, p) {
+    golpeSordo(o, t, 130 * p, 40 * p, 0.9, 0.5); for (let i = 0; i < 10; i++) { const tt = t + 0.28 + i * 0.11 + al(0, 0.05); golpeSordo(o, tt, al(120, 200) * p, 60 * p, 0.35, 0.12); crujido(o, tt, 0.08, al(900, 2400) * p, 0.06); }
+    for (let i = 0; i < 4; i++) campanaFM(o, t + 0.5 + i * 0.19, (1175 - i * 120) * p, 1.2, 0.04); voz(o, t + 0.1, 2.4, [[0, 110 * p], [2.4, 55 * p]], 'a', 0.14, { dist: 1.3, vib: 4, ruido: 0.5, ataque: 0.1, esc: 1.3 }); return 4;
+  },
   // ---------------- el Libro de Odrán (síntesis, sin archivos)
   /** Abrir el libro: el broche que suelta, el cuero que cruje al doblar el lomo y el golpe sordo de la tapa sobre la mesa. */
   libro_abrir(o, t, p) {

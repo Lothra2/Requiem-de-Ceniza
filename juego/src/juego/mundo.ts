@@ -15,6 +15,7 @@ import { TALISMAN_JEFE } from '../datos/talismanes';
 import type { Elemento } from './tipos_objetos';
 import { R, entre, elegir, clamp, dist, hashTxt } from '../nucleo/azar';
 import { Sonido } from '../audio/sonido';
+import { enBanco } from '../audio/banco';
 import { oirLibro } from './libro_oido';
 import { beberEspecial, caidasExtra, alSoltar } from './objetos_d2_mundo';
 import { repartir, pasoRonda, densidad, type SitioTirado } from './reparto';
@@ -220,7 +221,7 @@ export function superficieDe(j: Juego): 'piedra' | 'tierra' | 'nieve' | 'madera'
   return 'tierra';
 }
 // (lo de hueso y lo de piedra o metal no sangra rojo: suelta polvo gris. El gólem dejaba un charco de sangre)
-const sangraHueso = (m: Monstruo) => m.def?.sonido === 'hueso' || /golem|gargola|mano_dorada|suplicante|cangrejo_relicario|guardian_halo/.test(m.def?.id ?? '');
+const sangraHueso = (m: Monstruo) => m.def?.sonido === 'hueso' || /golem|gargola|mano_dorada|suplicante|cangrejo_relicario|guardian_halo|aun_saar/.test(m.def?.id ?? ''); // (Aun-Saar es mármol y oro: le saltan esquirlas y brasas, no sangre)
 const colorSangre = (m: Monstruo) => (sangraHueso(m) ? '#4a4436' : m.def?.elem === 'veneno' ? '#2a4a10' : '#6a0a0a');
 /** Salpicadura en la dirección del golpe: sangre que vuela y una mancha alargada en el piso detrás del herido. */
 function salpicar(j: Juego, v: Monstruo, de: Ent | undefined, fuerza: number, crit: boolean) {
@@ -908,7 +909,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
     const m = v as Monstruo;
     if (crit && g.elem === 'fisico' && vocesNuevas()) sonar(j, 'golpe_critico', v.x, v.y, 0.75);
     if (total > 0 && m.vida > 0 && (crit || total > m.vidaMax * 0.06)) vozMonstruo(j, m, 'dolor', crit ? 1.2 : 1);
-    sonar(j, g.elem !== 'fisico' ? SONIDO_ELEM[g.elem] : m.def.sonido === 'hueso' ? 'golpe_hueso' : m.def.sonido === 'metal' ? 'golpe_metal' : 'golpe_carne', v.x, v.y, g.parte !== undefined && g.parte < 2 ? 0.65 : 0.8, g.parte === undefined ? undefined : g.parte === 2 ? 0.82 : 1.12);
+    sonar(j, g.elem !== 'fisico' ? SONIDO_ELEM[g.elem] : m.def.id === 'aun_saar' && enBanco('golpe_marmol') ? 'golpe_marmol' : m.def.sonido === 'hueso' ? 'golpe_hueso' : m.def.sonido === 'metal' ? 'golpe_metal' : 'golpe_carne', v.x, v.y, g.parte !== undefined && g.parte < 2 ? 0.65 : 0.8, g.parte === undefined ? undefined : g.parte === 2 ? 0.82 : 1.12);
     // gore: la carne chapotea, y un crítico desgarra
     if (total > 0 && (g.elem === 'fisico' || g.elem === 'sangre') && !sangraHueso(m) && m.def.sonido !== 'metal') {
       if (crit) sonar(j, 'desgarro', v.x, v.y, 0.75);
@@ -1254,7 +1255,8 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   if ((m.def.jefe && R() < 0.3) || (m.calidad >= 2 && !m.def.jefe && R() < 0.07)) caidas.push({ obj: crearObjetoThor(R() < 0.5 ? 'collar' : 'barda', m.nivel) });
   if (m.calidad >= 2 && !m.def.jefe && R() < 0.25) caidas.push({ obj: crearObjeto(m.nivel, R() < 0.3 ? 'raro' : 'magico', (b) => b.ranura === 'talisman') });
   caidas.push(...caidasExtra(j, m));
-  soltar(j, m.x, m.y, caidas);
+  // (24 dic 2026: el jefe que cierra el acto cae en cámara lenta y después viene su película: lo que suelta no truena ni alza su columna encima de la muerte; sigue ahí al volver)
+  callaBotin = !!m.def.jefe && MISIONES.some((q) => q.cierraActo && q.objetivo.tipo === 'matar' && q.objetivo.monstruo === m.def.id) && !(window as any).__botinEncima; soltar(j, m.x, m.y, caidas); callaBotin = false;
   // (los primeros 10 minutos: el primer élite o el primer grupo que cae entero suelta un raro de la clase, con su columna de luz)
   { const pr = primerRaro(m, j.monstruos, h.d, j.zona.tipo === 'pueblo'); if (pr) { pr.identificado = true; soltar(j, m.x, m.y, [{ obj: pr }]); const sq = j.suelo[j.suelo.length - 1]; efecto(j, 'pilar_luz', sq.x, sq.y, 0, 0.8); sonar(j, 'objeto_unico', sq.x, sq.y, 0.8); } }
   firmaMuere(j, m); // (firmas: los bandidos huyen, los vengativos se enfurecen)
@@ -1264,21 +1266,23 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   if (m.misionUnico && (h.d.misiones[m.misionUnico] ?? 0) <= 1) { h.d.misiones[m.misionUnico] = 2; j.eventos.push({ tipo: 'mision', dato: m.misionUnico }); }
   if (m.def.jefe) {
     j.eventos.push({ tipo: 'jefe_muerto', dato: m.def.id });
-    efecto(j, 'alma_ascendente', m.x, m.y, 0, 2);
+    if (m.def.id !== 'aun_saar' || (window as any).__aunHorneado) efecto(j, 'alma_ascendente', m.x, m.y, 0, 2); // (Aun-Saar es una cáscara: no tiene alma que subir)
     j.sacudida = 1;
     if (!h.d.actosHechos.includes(h.d.acto)) h.d.actosHechos.push(h.d.acto);
   }
   if (j.jefe === m) j.jefe = null;
   void g;
 }
+let callaBotin = false;
 export function soltar(j: Juego, x: number, y: number, caidas: Caida[]) {
-  alSoltar(caidas);
+  alSoltar(caidas); const calla = callaBotin;
   caidas.forEach((c, i) => {
     const a = (i / Math.max(1, caidas.length)) * Math.PI * 2 + R();
     const r = 0.6 + R() * 1.2;
     let px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
     if (!pasable(j.zona, px, py)) { const q = libreCerca(j.zona, px, py); px = q[0] + 0.5; py = q[1] + 0.5; }
     j.suelo.push({ o: c.obj ?? null, oro: c.oro ?? 0, x: px, y: py, t: 0, id: nid++ });
+    if (calla) return;
     if (c.obj && (c.obj.rareza === 'unico' || c.obj.rareza === 'legendario' || c.obj.rareza === 'conjunto')) {
       sonar(j, 'objeto_unico', px, py); efecto(j, 'pilar_luz', px, py, 0, 0.6);
       // el legendario se siente: un golpe seco de cámara, un respiro de una décima y el trueno lejano (`__botinSuave` lo quita)
@@ -2276,7 +2280,7 @@ export function actualizar(j: Juego, dt: number) {
     (j as any).oscurece = 3.5 * (1 - h.c.valor / 150);
     const frases: [string, string][] = [
       [`Alguien susurró «${h.d.nombre}».`, `Someone whispered "${h.d.nombre}".`], ['Las llamas se encogen. Algo respira detrás de ti.', 'The flames shrink. Something breathes behind you.'],
-      ['Se escucha una campana. Muy lejos. Debajo.', 'A bell rings. Far away. Below.'], ['La Marca en tu brazo arde un instante.', 'The Mark on your arm burns for a moment.'],
+      ['Se escucha una campana. Muy lejos. Debajo.', 'A bell rings. Far away. Below.'], ['La Marca en tu pecho arde un instante.', 'The Mark on your chest burns for a moment.'],
       ['Pasos. Se detienen cuando te detienes.', 'Footsteps. They stop when you stop.'], ['Un niño ríe en la oscuridad.', 'A child laughs in the dark.'],
       ['Huele a cera derretida y a pelo quemado.', 'It smells of melted wax and burnt hair.'], ['Algo cae del techo. Es tibio.', 'Something drips from above. It is warm.'],
     ];
@@ -2631,6 +2635,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
         else { m.estado = 'dormido'; m.acc = 'quieto'; if (R() < dt * 0.3) m.dir = DIRS[(DIRS.indexOf(m.dir) + (R() < 0.5 ? 1 : 7)) % 8]; }
         return;
       }
+      if (m.def.id === 'aun_saar' && !(globalThis as any).__aunHorneado) { m.estado = 'dormido'; m.acc = 'quieto'; return; } // (hasta que lo despiertan es un montón de mármol roto: no pasea)
       // deambular cerca de su lugar
       if (m.pensar <= 0) { m.pensar = entre(2, 5); m.estado = R() < 0.5 ? 'deambular' : 'dormido'; (m as any).dest = [m.ox + entre(-3, 3), m.oy + entre(-3, 3)]; }
       if (m.estado === 'deambular' && (m as any).dest) { if (moverHacia(j, m, (m as any).dest[0], (m as any).dest[1], m.vel * 0.4, dt, true)) { m.estado = 'dormido'; m.acc = 'quieto'; } else m.acc = 'caminar'; }

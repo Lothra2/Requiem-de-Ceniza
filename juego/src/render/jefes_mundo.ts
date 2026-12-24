@@ -5,7 +5,8 @@
 // runas que giran, canto oscuro, brasa adentro) y lo que pega fuerte termina en un borde blanco que late. `__avisosViejos` los apaga.
 import type { Juego, Monstruo } from '../juego/mundo';
 import { estadoDe, kitCiego, type Estado, type Marca, type Ataque } from '../juego/jefes';
-import { ctx as ctxUI, W as WUI } from '../nucleo/lienzo';
+import { ctx as ctxUI, W as WUI, H as HUI, E, ALTO_HUD } from '../nucleo/lienzo';
+import { cimaAun } from './aun_escena';
 import { imagenViva } from '../motor/assets';
 import { textoGotico } from '../ui/texto_gotico';
 import { itemsMadre, lucesMadre, tamborSala, charcoBarro, veloNana } from './jefe_madre_mundo';
@@ -491,8 +492,9 @@ export function bannerJefe(j: Juego, bajo = 0) { // (`bajo`: hasta dónde llega 
   const b = e.banner, a = cl(Math.min(b.t / 0.35, (b.dur - b.t) / 0.7)), idi = (j as any).idi ?? 0;
   const txt = b.txt[idi] ?? b.txt[0];
   ctxUI.save(); ctxUI.globalAlpha = a;
-  const y = b.sub ? Math.max(96, bajo ? bajo + 24 : 0) : Math.max(118, bajo ? bajo + 42 : 0);
-  if (!b.sub) { ctxUI.fillStyle = 'rgba(6,3,3,0.6)'; ctxUI.fillRect(WUI / 2 - 270, y - 34, 540, 60); }
+  // (24 dic 2026: el cuerpo vivo de Aun-Saar llega hasta ahí arriba y el cartel le tapaba la cara justo cuando se abre: en el PC va abajo, sobre el HUD)
+  const vivo = cimaAun(m) !== null, bajoPc = vivo && !E.tactil, y = bajoPc ? HUI - ALTO_HUD - (b.sub ? 66 : 74) : b.sub ? Math.max(96, bajo ? bajo + 24 : 0) : Math.max(118, bajo ? bajo + 42 : 0);
+  if (!b.sub) { ctxUI.fillStyle = vivo ? 'rgba(6,3,3,0.32)' : 'rgba(6,3,3,0.6)'; ctxUI.fillRect(WUI / 2 - 270, y - 34, 540, 60); }
   textoGotico(txt, WUI / 2, y, b.sub ? 20 : 36, { alin: 'center', tono: b.sub ? 'hueso' : 'brasa', brillo: b.sub ? 0 : 0.8, max: b.sub ? 360 : 500 });
   ctxUI.restore();
 }

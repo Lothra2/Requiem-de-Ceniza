@@ -475,7 +475,7 @@ function iniciar(j: Juego, m: Monstruo, k: KitJefe): Estado {
   // su fuego no la hace inmune a los que queman: el 60 % de resistencia dejaba a la arcanista y al alquimista el doble de lentos que al resto
   if (k.resFuego !== undefined && (m.res.fuego ?? 0) > k.resFuego && (m.res.fuego ?? 0) < 100) m.res.fuego = k.resFuego; // (una inmunidad de dificultad, 100 o más, no se toca)
   for (const [el, tope] of Object.entries(k.resTope ?? {})) { const r0 = (m.res as any)[el] ?? 0; if (r0 > tope && r0 < 100) (m.res as any)[el] = tope; }
-  e.banner = { txt: k.fases[0]!.banner ?? ['', ''], t: 0, dur: 2.4, sub: true };
+  e.banner = (m as any).armando !== undefined ? null : { txt: k.fases[0]!.banner ?? ['', ''], t: 0, dur: 2.4, sub: true }; // (Aun-Saar acaba de pasar su retrato con ese mismo título)
   return e;
 }
 function limpiar(j: Juego, m: Monstruo, e: Estado) { e.at = null; e.trans = null; e.hijos.length = 0; e.humos.length = 0; (j as any).kitCiego = false; (m as any).alto = 0; }
@@ -592,6 +592,7 @@ export function kitPaso(j: Juego, m: Monstruo, dt: number): boolean {
   if (m.estado !== 'perseguir') return false;
   let e = estadoDe(m); if (!e) e = iniciar(j, m, k);
   if (j.heroe.muerto) { limpiar(j, m, e); return false; }
+  if (j.t - ((m as any).armando ?? -9) < 0.25 && j.t >= (m as any).armando) { m.acc = 'quieto'; m.t = 0; m.cd = Math.max(m.cd, 0.35); return true; } // (Aun-Saar se está armando, render/aun_escena.ts: los pedazos suben y recién después pelea)
   e.t += dt; e.tFase += dt;
   if (e.vul > 0) e.vul = Math.max(0, e.vul - dt);
   if (e.k.manto) { if (e.manto > 0) e.manto -= dt; if (e.mantoRef > 0) e.mantoRef -= dt; } // (el aguante de los otros cuatro: el letrero como mucho cada 2,5 s)

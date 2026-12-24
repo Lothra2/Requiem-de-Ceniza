@@ -307,17 +307,17 @@ Object.assign(MOV_ENEMIGO, {
   jefe_rey_escarcha: { quieto: 'Idle_Loop', caminar: mez([WF, 0.6], [WC, 0.4]), atacar: { hachazo: 'Sword_Regular_A' }, // (jefes4: con HZ se tendía casi horizontal)
     especial: ['Jump_Land', 0, 1.27], herido: { herido: 'Hit_Knockback' },
     porte: { '*': { pecho: -4, abre: 9, cabeza: -6, hombros: -4 } }, morir: MUERTE.atras },
-  jefe_rey_sin_sombra: { quieto: 'Idle_Loop', caminar: mez([WF, 0.7], [Z, 0.3]), atacar: { hachazo: 'Sword_Regular_A' }, especial: ['Push_Loop', 0.0, 1.3], porte: { '*': { pecho: -4, cabeza: -6 } }, morir: MUERTE.atras },
+  jefe_rey_sin_sombra: { quieto: 'Idle_Loop', caminar: mez([WF, 0.7], [Z, 0.3]), atacar: { hachazo: 'Sword_Regular_A' }, especial: ['Push_Loop', 0.0, 1.3], porte: { '*': { pecho: -4, cabeza: -15 } }, morir: MUERTE.atras },
   jefe_abadesa: { quieto: 'Idle_Loop', caminar: WF, atacar: [[ZS, 0.2, 1.5]], especial: ['Idle_Rail_Call', 0.2, 1.9], estPorte: { especial: { cabeza: -20, pecho: -8 } },
     porte: { '*': { pecho: 8, cabeza: 10, adelante: 10 } }, morir: MUERTE.atras },
-  jefe_campana_ahoga: { quieto: 'Zombie_Idle_Loop', caminar: 'Idle_Talking_Loop', atacar: [[ZS, 0.2, 1.5]], especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { cabeza: -26, pecho: -12, codos: 80, hombros: -10 } },
-    porte: { '*': { pecho: 2, cabeza: -6, codos: 38 } }, morir: [['Zombie_Idle_Loop', 0, 1.2]], morirPorte: { pecho: 22, cabeza: 26, adelante: 40, codos: -20 } },
-  jefe_madre_cienaga: { quieto: 'Zombie_Idle_Loop', caminar: 'Zombie_Idle_Loop', atacar: [[ZS, 0.2, 1.5]], especial: ['Idle_Rail_Call', 0.2, 1.9], estPorte: { especial: { pecho: -26, cabeza: -30 } },
-    porte: { '*': { pecho: 16, cuello: 0, cabeza: -32, hombros: 10, adelante: 38, codos: 18 } }, morir: [['Zombie_Idle_Loop', 0, 1.2]], morirPorte: { adelante: 70, cabeza: -10, pecho: -32, codos: 15 } },
+  jefe_campana_ahoga: { quieto: 'Idle_Loop', caminar: 'Idle_Loop', atacar: [[ZS, 0.2, 1.5]], especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { cabeza: -26, pecho: -12, codos: 80, hombros: -10 } }, // (jefes como su retrato, 24 dic 2026) la cara al cielo y los brazos abiertos a los lados de la campana
+    porte: { '*': { pecho: 0, cuello: -4, cabeza: -20, abre: 24, codos: 8 } }, morir: [['Zombie_Idle_Loop', 0, 1.2]], morirPorte: { pecho: 22, cabeza: 26, adelante: 40, codos: -20 } },
+  jefe_madre_cienaga: { quieto: 'Idle_Loop', caminar: 'Idle_Loop', atacar: [[ZS, 0.2, 1.5]], especial: ['Idle_Rail_Call', 0.2, 1.9], estPorte: { especial: { pecho: -16, cabeza: -22 } }, // (jefes como su retrato, 24 dic 2026) erguida sobre el buche: encorvada sobre él (Zombie_Idle_Loop con el pecho a 16) solo se le veía el pelo
+    porte: { '*': { pecho: 4, cuello: 4, cabeza: -20, hombros: 6, adelante: 30, codos: 26 } }, morir: [['Idle_Loop', 0, 1.2]], morirPorte: { adelante: 70, cabeza: -10, pecho: -32, codos: 15 } },
   jefe_ozmaren: { quieto: 'Idle_Loop', caminar: mez([WC, 0.6], [WL, 0.4]), atacar: { hachazo: HZ }, especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -24, cabeza: -26, hombros: -12, codos: 80 } },
-    herido: { herido: 'Hit_Knockback' }, porte: { '*': process.env.OZ_B9 === '1' ? { pecho: 20, abre: 18, agacha: 14, hombros: -8, cabeza: -14, codos: 12 } : (process.env.OZ_B10 === '1' ? { pecho: 4, abre: 9, agacha: 2, hombros: -2, cabeza: -18, codos: 40 } : { pecho: 26, abre: 9, agacha: 6, hombros: 10, cabeza: -4, codos: 12, adelante: 18 }) }, morir: MUERTE.atras }, /* (B10 cuarta: la joroba del sprite, los hombros arriba y los brazos colgando; OZ_B10=1 la tercera) */ // (B10: erguido como el sprite, las piernas largas a la vista; OZ_B9=1 el agazapado de antes)
+    herido: { herido: 'Hit_Knockback' }, porte: { '*': process.env.OZ_B9 === '1' ? { pecho: 20, abre: 18, agacha: 14, hombros: -8, cabeza: -14, codos: 12 } : (process.env.OZ_B10 === '1' ? { pecho: 4, abre: 9, agacha: 2, hombros: -2, cabeza: -18, codos: 40 } : { pecho: 13, abre: 10, agacha: 6, hombros: 8, cuello: -8, cabeza: -34, codos: 16, adelante: 14 } /* (jefes como su retrato, 24 dic 2026) la cara a la vista: con el pecho a 26 y la cabeza gacha solo se veía la coronilla */) }, morir: MUERTE.atras }, /* (B10 cuarta: la joroba del sprite, los hombros arriba y los brazos colgando; OZ_B10=1 la tercera) */ // (B10: erguido como el sprite, las piernas largas a la vista; OZ_B9=1 el agazapado de antes)
   jefe_aun_saar: { quieto: 'Idle_Loop', caminar: 'Idle_Loop', atacar: ESPELL, especial: [['Idle_Loop', 0, 1.6]], estPorte: { especial: { pecho: -16, cabeza: -22 } },
-    porte: { '*': { pecho: -6, cabeza: -6, codos: 40, hombros: -6 } }, morir: [['Idle_Loop', 0, 1.2]], morirPorte: { pecho: 24, cabeza: 22, codos: 30 }, morirCurva: 'peso' },
+    porte: { '*': { pecho: -8, cuello: -4, cabeza: -18, codos: 14, abre: 12, hombros: -4 } }, morir: [['Idle_Loop', 0, 1.2]], morirPorte: { pecho: 24, cabeza: 22, codos: 30 }, morirCurva: 'peso' }, // (jefes como su retrato, 24 dic 2026) el pecho abierto y la cara sin cara mirando a la cámara
 });
 // (B10) El conjuro sale del reposo y vuelve a él (claves con 'R'): con Push_Loop la bruja y los suyos se doblaban hasta el piso y
 // terminaban agachados, y el Spell_Simple de siempre terminaba con la mano arriba (el cuadro siguiente saltaba al reposo).
@@ -1031,7 +1031,8 @@ async function hornear(p, e, durs) {
   // con ACCS se rehacen solo esas acciones: lo demás del meta se guarda aunque vaya FORZAR
   const meta = fs.existsSync(metaF) && (!process.env.FORZAR || ACCS_SOLO) ? JSON.parse(fs.readFileSync(metaF, 'utf8')) : { grupo: e.grupo, acc: {} };
   const cu = e.def.cuerpo || {};
-  const r = await p.evaluate((d) => window.__armar(d), { cuerpo: e.gente ? { ...cu, gente: 1 } : PULIDO.has(e.id) && process.env.CABEZA_GACHA !== '1' ? { frente: 1, pulido: 1, ...cu } : brazoLargo(e.id, cu), equipo: e.def.equipo || {}, granoTodo: !e.heroe && process.env.GRANO_B9 !== '1' ? +(process.env.GRANO_TODO || 1.1) : 0 /* (B10) el grano del sprite en la ropa y la piel; GRANO_B9=1 lo apaga */, liso: true, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
+  const r = await p.evaluate((d) => window.__armar(d), { cuerpo: e.gente ? { ...cu, gente: 1 } : PULIDO.has(e.id) && process.env.CABEZA_GACHA !== '1' ? { frente: 1, pulido: 1, ...cu } : brazoLargo(e.id, cu), equipo: e.def.equipo || {}, granoTodo: !e.heroe && process.env.GRANO_B9 !== '1' ? +(process.env.GRANO_TODO || cu.grano || 1.1) : 0 /* (B10) el grano del sprite en la ropa y la piel; GRANO_B9=1 lo apaga */, liso: true, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
+  const diagPiezas = async (cu0) => { if (process.env.DIAG_PIEZAS) console.log(cu0 + '\n' + await p.evaluate(() => { const T = window.__taller, H = T.cuerpo(), L = [], v = T.V(); H.raiz.updateMatrixWorld(true); H.raiz.traverse((o) => { if (!o.isMesh || !o.visible) return; const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9], q0 = o.geometry.attributes.position; for (let i = 0; i < q0.count; i += Math.max(1, q0.count >> 9)) { v.fromBufferAttribute(q0, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); const w = [v.x, v.y, v.z]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], w[k]); b[k] = Math.max(b[k], w[k]); } } let q = o; while (q && !q.isBone) q = q.parent; const f = (x) => x.map((y) => +y.toFixed(2)).join(','); L.push(`${o.isSkinnedMesh ? 'piel' : q?.name} n${q0.count} [${f(a)}] [${f(b)}]`); }); return L.join('\n'); })); }; await diagPiezas('ARMADO'); // (jefes como su retrato) DIAG_PIEZAS=1: cada malla con su hueso y su caja, armado y después de posar
   const alto = cu.alto ?? 1;
   const mov = movDe(e), escala = e.heroe ? ESCALA_HEROE : 1;
   // (carrera de 48, 4 dic 2026) CORRER48=1: solo el cuarto y los tres cuartos del paso de correr del héroe, en los 16 rumbos
@@ -1042,7 +1043,7 @@ async function hornear(p, e, durs) {
   // (jefes4) la luz de los jefes y alados: la luz media y el contraste del reposo (8 rumbos) iguales a los del sprite de siempre
   // (lum_viejo.json, con_viejo.json de lum_viejo.py): salían más oscuros y parejos (el señor demonio 33 contra 48 de luz y la mitad
   // de contraste). pd.duro abre la luz alrededor del medio (el grano no se agranda) y pd.expo la sube. LUZ_JEFE=0 lo apaga.
-  let luzJ = {};
+  let luzJ = {}; if (cu.luzMeta) { [LUM_VIEJO[e.id], CON_VIEJO[e.id]] = cu.luzMeta; if (cu.luzMeta[2]) DURO_MAX[e.id] = cu.luzMeta[2]; delete CALIB_EXTRA[e.id]; LUZ_MORIR[e.id] = 1.1; } // (jefes como su retrato, 24 dic 2026) `luzMeta: [luz, contraste, tope de la clave dura]`: la luz del diseño, no la del sprite de siempre
   const comun = !e.heroe && !e.gente && !CALIBRAR.has(e.id) && LUM_COMUNES[e.id] && !e.def.equipo?.mon1 && !e.def.equipo?.mon2; // (tanda 2: también mon2) // (monstruos del acto 1) los rehechos no se calibran contra el sprite de siempre: su paleta es otra (LUZ_MON1 abajo)
   if ((e.def.equipo?.mon1 || e.def.equipo?.mon2) && LUZ_MON1[e.id]) { luzJ = LUZ_MON1[e.id]; meta.luz = luzJ; }
   if (comun) {
@@ -1117,6 +1118,7 @@ async function hornear(p, e, durs) {
     meta.acc[acc] = fr; meta.clips = meta.clips || {}; meta.clips[acc] = lista.map(([c, t]) => (Array.isArray(c) ? c.map((x) => x[0] + '@' + x[1].toFixed(2) + '*' + x[2].toFixed(2)).join('+') : c + '@' + t.toFixed(3)));
     fs.writeFileSync(metaF, JSON.stringify(meta));
   }
+  await diagPiezas('POSADO');
   // el héroe de cerca para el inventario (y la vigilia): el reposo en 8 rumbos a 1,4 y 2,1 veces, nítido en vez de agrandado
   if (e.heroe && process.env.CERCA !== '0') for (const [acc, z] of [['muneco14', 1.4], ['muneco21', 2.1], ['muneco26', 2.6]]) {
     if (meta.acc[acc] && !process.env.FORZAR && !ACCS_SOLO) continue; if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
@@ -1134,7 +1136,7 @@ async function hornear(p, e, durs) {
   console.log('cuerpos', cola.length, 'fuera', Object.keys(FUERA).join(', '));
   await Promise.all(Array.from({ length: Math.min(hilos, cola.length) }, async () => {
     const { b, p } = await abrir('pintar_b.html'); await p.waitForFunction(() => window.__listo, null, { timeout: 180000 });
-    await p.evaluate((m) => window.__preparar(m), MATS); const durs = await p.evaluate(() => window.__clips());
+    await p.evaluate((m) => window.__preparar(m), MATS); await p.evaluate(() => window.__cargarJefes?.()); /* (jefes como su retrato) */ const durs = await p.evaluate(() => window.__clips());
     for (let e; (e = cola.shift());) { const t1 = Date.now(); try { await hornear(p, e, durs); console.log('listo', e.id, ((Date.now() - t1) / 1000).toFixed(0) + ' s'); } catch (err) { console.log('FALLO', e.id, err.message); } }
     await b.close();
   }));

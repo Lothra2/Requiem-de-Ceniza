@@ -1,3 +1,4 @@
+import { lucesAunVivo } from './aun_escena';
 import { luzVela } from './vela_vesperio';
 import { lucesFauna } from './fauna';
 import { lucesClima } from './clima_vivo';
@@ -394,6 +395,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
       L.push({ id: 'ca0', x: px, y: py - 60 * es, h: 70 * es, r: 190 + tan * 90 + Math.sin(t * 1.3) * 12, c: [70, 220, 190], k: 0.7 + tan * 0.3 + Math.sin(t * 1.3) * 0.06, de: m });
       L.push({ id: 'ca1', x: px, y: py - 20 * es, h: 24, r: 120 + tan * 60, c: [120, 255, 220], k: 0.35 + tan * 0.4, de: m, sinSombra: true });
     } else {
+      const vl = lucesAunVivo(m, aPant); if (vl) { for (const l of vl) if (l.k > 0.01) L.push({ ...l, de: m }); continue; } // (el cuerpo vivo: su fuego de adentro alumbra y late con él)
       const pulso = 0.5 + 0.5 * Math.sin(t * 2.4) * Math.sin(t * 0.9 + 1);
       L.push({ id: 'as0', x: px, y: py - 150 * es, h: 160 * es, r: 260 + Math.sin(t * 0.8) * 15, c: [255, 240, 205], k: 0.75 + (m.fase ?? 0) * 0.08, de: m });
       L.push({ id: 'as1', x: px, y: py - 120 * es, h: 120 * es, r: 140 + pulso * 70 + esp * 90, c: [255, 205, 110], k: 0.45 + pulso * 0.35 + esp * 0.3, de: m, sinSombra: true });
@@ -405,7 +407,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     L.push({ id: `lv${mk.cx},${mk.cy}`, x: px, y: py, h: 8, r: 110, c: [255, 80, 20], k: 0.35 + 0.25 * Math.sin(t * 1.7 + mk.cx * 0.7) + R() * 0.08 });
   }
   // botín en el piso: luz del color de su rareza
-  for (const sl of j.suelo) {
+  if (!(globalThis as any).__caeJefe) for (const sl of j.suelo) {
     const o = sl.o; if (!o) continue;
     const c = LUZ_RAREZA[o.rareza]; if (!c) continue;
     const [px, py] = aPant(sl.x, sl.y); if (!dentro(px, py, 120)) continue;

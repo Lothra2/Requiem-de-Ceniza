@@ -21,6 +21,7 @@ import { type Guion, type Toma, type Texto, type EstadoToma, brasaEn } from './d
 import { baja, fogonazo, golpeFinal } from './cine_fuegos';
 import { bolaDeFuego, ondaEn, polvoEn } from '../render/llamas';
 import { ondaAire } from '../render/aire';
+import { aunListo } from '../render/aun_vivo';
 import { linea, anclaJefe, anclaSalida, despejarPiezas, despejarPies, vez, ceniza, columnaDe, latido, tituloGotico } from './cine_kit';
 import { anclaFachada, anclaCamino } from './cine_acto1';
 import { nievePiso, anclaPuertaFortin } from './cine_acto4';
@@ -29,14 +30,22 @@ const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => 
 const hash = (n: number) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
 // ------------------------------------------------------------------ la Corona
-/** La Corona en las manos (la pieza horneada, echada), a `z` puntos del dibujo sobre el piso y con `k` de alfa: lo que se da. */
-function coronaEnMano(x: number, y: number, z: number, k: number, esc = 0.7) {
-  const q = objetoMeta('cine_corona', 't1')?.f[0]; if (!q || k <= 0) return;
+const SOLAS = new Map<string, HTMLCanvasElement>();
+/** Un cuadro de la Corona sin la sombra horneada del piso (lo medio transparente se va). */
+function coronaSola(v: string): { cv: HTMLCanvasElement; ax: number; ay: number } | null {
+  const q = objetoMeta('cine_corona', v)?.f[0]; if (!q) return null; let cv = SOLAS.get(v);
+  if (!cv) { cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h; const c = cv.getContext('2d', { willReadFrequently: true })!; if (!dibujar(c, q, q.ax, q.ay)) return null; const im = c.getImageData(0, 0, q.w, q.h); let n = 0; for (let i = 3; i < im.data.length; i += 4) if (im.data[i]! < 250) im.data[i] = 0; else n++; if (!n) return null; c.putImageData(im, 0, 0); SOLAS.set(v, cv); }
+  return { cv, ax: q.ax, ay: q.ay };
+}
+/** La Corona en las manos, a `z` puntos del dibujo sobre el piso y con `k` de alfa: lo que se da. Con `puesta` va a la altura de la frente y solo se ve
+ *  la mitad de adelante del aro (la de atrás la tapa el cráneo). */
+function coronaEnMano(x: number, y: number, z: number, k: number, esc = 0.7, puesta = false) {
+  const q = coronaSola(puesta ? 'echada' : 't1'); if (!q || k <= 0) return;
   const [px, py] = aPant(x, y);
   // (a escala de la mano: la pieza es la del piso, grande para el ×4; puesta en la cabeza, a la mitad)
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = k; ctx.translate(Math.round(px), Math.round(py - z)); ctx.scale(esc, esc);
-  // (en el aire no lleva la sombra horneada del piso: se corta lo que queda por debajo de su apoyo)
-  ctx.beginPath(); ctx.rect(-q.ax - 2, -q.ay - 2, q.w + 4, q.ay + 3); ctx.clip(); dibujar(ctx, q, 0, 0); ctx.restore();
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = k; ctx.translate(Math.round(px), Math.round(py - z + (puesta ? 4 : 0))); ctx.scale(esc, esc);
+  if (puesta) { ctx.beginPath(); ctx.rect(-q.ax - 2, -6, q.cv.width + 4, q.cv.height); ctx.clip(); }
+  ctx.drawImage(q.cv, -q.ax, -q.ay); ctx.restore();
 }
 // ------------------------------------------------------------------ 7a: la Corona tibia
 const HX = 2.6, HY = -0.9, PIES: [number, number] = [HX - 1.0, HY + 0.9];
@@ -177,9 +186,17 @@ const tomas: Toma[] = [
     // el oro de las grietas del piso: late mientras vive y se apaga de afuera hacia adentro cuando cae
     suelo: (e, tl) => grietasOro(e, tl, 5.6),
     // (la boca abierta mientras está de pie; se cierra mientras se dobla; ya caído no va)
-    mundo: (e, tl) => { if (tl < 4.3) bocaPecho(e, tl < 3.55 ? 1 : Math.max(0, 1 - (tl - 3.55) / 0.7), tl); },
-    // (un dios que cae: la luz se le escapa en haces, el oro salta y al tocar el piso la sala entera se queda en blanco un instante)
-    paso: (e, tl, dt) => { vez(e, 'golpe', tl, 3.3, () => { golpeFinal(e, 0.2, 0.1, null, 2.6); bolaDeFuego(e.ax + 0.2, e.ay + 0.2, 44, 'luz', { z: 80 }); }); for (const [i, q] of [4.0, 4.4, 4.8, 5.2, 5.5].entries()) vez(e, 'haz' + i, tl, q, () => { const a = 0.5 + i * 1.26; baja(e, Math.cos(a) * 2.2, Math.sin(a) * 2.2, 26, 1.8, i % 2 ? 'alba' : 'oro'); }); vez(e, 'cae', tl, 5.8, () => { ondaEn(e.ax + 0.2, e.ay + 0.2, 6, 'luz'); bolaDeFuego(e.ax + 0.2, e.ay + 0.2, 86, 'luz', { z: 30 }); baja(e, 0.2, 0.2, 70, 3.2, 'oro'); ondaAire(e.ax, e.ay, 15, { z: 40, amp: 1.8, d: 1.4, n: 2, cada: 0.2, rgb: [255, 226, 160] }); polvoEn(e.ax, e.ay, 5); fogonazo(e, 1); }); if (e.j && tl > 5.8 && Math.random() < dt * 30) ceniza(e.j, e.ax, e.ay, 1, '#9a8a6a'); },
+    mundo: (e, tl) => { const m = e.actores.get('aun') as any; if (m) m.fase = 2; if (tl < 4.3) bocaPecho(e, tl < 3.55 ? 1 : Math.max(0, 1 - (tl - 3.55) / 0.7), tl); }, // (en vivo: en su tercera fase, rajado y ardiendo)
+    // (un dios que cae. 24 dic 2026: el cuerpo se rompe de verdad, así que lo de alrededor se corre: antes cinco columnas de luz y dos bolas de fuego lo tapaban entero.
+    //  Ahora el golpe es un fogonazo chico, la sala tiembla con cada pedazo que toca el piso y el polvo de mármol corre)
+    paso: (e, tl, dt) => {
+      const vivo = aunListo() !== null;
+      vez(e, 'golpe', tl, 3.3, () => { golpeFinal(e, 0.2, 0.1, null, vivo ? 1.5 : 2.6); if (!vivo) bolaDeFuego(e.ax + 0.2, e.ay + 0.2, 44, 'luz', { z: 80 }); });
+      if (!vivo) for (const [i, q] of [4.0, 4.4, 4.8, 5.2, 5.5].entries()) vez(e, 'haz' + i, tl, q, () => { const a = 0.5 + i * 1.26; baja(e, Math.cos(a) * 2.2, Math.sin(a) * 2.2, 26, 1.8, i % 2 ? 'alba' : 'oro'); });
+      if (vivo) for (const [i, q] of [4.75, 5.1, 5.45, 5.8, 6.2, 6.6].entries()) vez(e, 'pedazo' + i, tl, q, () => { const a = i * 2.1; polvoEn(e.ax + Math.cos(a) * 1.2, e.ay + Math.sin(a) * 1.2, i === 3 ? 4 : 1.6); });
+      vez(e, 'cae', tl, 5.8, () => { ondaEn(e.ax + 0.2, e.ay + 0.2, vivo ? 4 : 6, 'luz'); if (!vivo) { bolaDeFuego(e.ax + 0.2, e.ay + 0.2, 86, 'luz', { z: 30 }); baja(e, 0.2, 0.2, 70, 3.2, 'oro'); } ondaAire(e.ax, e.ay, 15, { z: 40, amp: vivo ? 1.1 : 1.8, d: 1.4, n: 2, cada: 0.2, rgb: [255, 226, 160] }); polvoEn(e.ax, e.ay, 5); fogonazo(e, vivo ? 0.35 : 1); });
+      if (e.j && tl > 5.8 && Math.random() < dt * 30) ceniza(e.j, e.ax, e.ay, 1, '#9a8a6a');
+    },
   },
   {
     // la Corona rueda (×4): se suelta de los trozos, rueda de canto con su sombra hasta los pies del héroe, tambalea y se echa;
@@ -198,6 +215,7 @@ const tomas: Toma[] = [
     ],
     sonidos: [{ t: 0.6, id: 'rueda', cine: true, tono: 1.6, vol: 0.8 }, { t: 4.05, id: 'golpe_metal', vol: 0.35, tono: 1.8 }, { t: 4.5, id: 'golpe_metal', vol: 0.25, tono: 2.1 }, { t: 4.9, id: 'golpe_metal', vol: 0.4, tono: 1.6 }, ...[5.4, 6.6].map((t) => ({ t, id: 'latido', cine: true, vol: 0.5 }))],
     paso: (e, tl, dt) => {
+      { const m = e.actores.get('aun') as any; if (m) { m.sinCorona = true; if (aunListo()) { m.x = e.ax - 2.5; m.y = e.ay + 1.1; } } } // (la que rueda es la suya; en vivo su montón es ancho y va a un lado, para que ruede por piso limpio)
       const o = coronaObj(e), c = coronaEn(tl); o.cx = e.ax + c.x - 0.5; o.cy = e.ay + c.y - 0.5; o.v = c.v; e.mem.corona = [e.ax + c.x, e.ay + c.y];
       // (al rodar levanta polvo dorado del piso; quieta, humea)
       if (e.j && c.rueda && Math.random() < dt * 18) e.j.particulas.push({ x: e.ax + c.x, y: e.ay + c.y, z: 1, vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4, vz: 6 + Math.random() * 8, t: 0, dur: 0.7, color: '#a08860', tam: 1, grav: 20, tipo: 'ceniza' } as any);
@@ -444,7 +462,7 @@ const cabeza = (h: any) => (h?.cimaCine ? h.cimaCine - 4 : 75);
 function coronaPuesta(e: EstadoToma, tl: number, t0: number, t1: number) {
   const h = e.actores.get('heroe') as any; if (!h || tl < t0 - 1.2) return;
   const u = Math.min(1, Math.max(0, (tl - t0) / (t1 - t0))), s2 = u * u * (3 - 2 * u), z = tl < t0 ? 26 + (tl - t0 + 1.2) * 10 : 38 + 14 * Math.sin(s2 * Math.PI) + s2 * (cabeza(h) - 38);
-  coronaEnMano(h.x + 0.15 * (1 - s2), h.y - 0.15 * (1 - s2), z, Math.min(1, (tl - t0 + 1.2) / 0.4), 0.7 - 0.22 * s2);
+  coronaEnMano(h.x + 0.15 * (1 - s2), h.y - 0.15 * (1 - s2), z, Math.min(1, (tl - t0 + 1.2) / 0.4), 0.7 - 0.22 * s2, s2 > 0.94);
 }
 /** La toma del héroe que se pone la Corona (×3): sube las manos, la Corona baja a la cabeza. `arde` con la Brasa bebida (brasas que
  *  suben y la sombra roja que late); sin ella no pasa nada (la Marca gris y una luz fría). */
@@ -617,7 +635,7 @@ function reyCeniza(vigdis: string | undefined, ecos: [string, string][]): Toma[]
     focos: [{ de: 'heroe', z: 40, r: 140 }],
     luces: [{ id: 'sed', color: [255, 40, 16], sombra: true, claves: [{ t: 0, x: 1.6, y: 1.6, z: 8, r: 220, k: 0.7 }] }],
     sonidos: [{ t: 0, id: 'dron_marca', cine: true, tono: 0.5 }, ...[0.8, 1.9, 3.0, 4.1, 5.2, 6.3, 7.4].map((t) => ({ t, id: 'latido', cine: true, vol: 0.8 }))],
-    mundo: (e, tl) => { const h = e.actores.get('heroe') as any; if (h) coronaEnMano(h.x, h.y, cabeza(h), 1, 0.48); void tl; },
+    mundo: (e, tl) => { const h = e.actores.get('heroe') as any; if (h) coronaEnMano(h.x, h.y, cabeza(h), 1, 0.48, true); void tl; },
     paso: (e, tl, dt) => {
       const Ls = (e.j as any)?.lucesCine as any[]; if (Ls && Ls[0]) Ls[0].k = 0.35 + 0.6 * latido(tl);
       // (lo que tiene calor viene: brasas y ceniza tibia que se arrastran por el piso hacia el trono)
@@ -679,7 +697,7 @@ function coronaFria(vigdis: string | undefined, ecos: [string, string][]): Toma[
   const D1 = leer(l[1], 10), D2 = leer(l[2], 11);
   // la gente del Refugio lo recibe en corro; él quieto en el medio, con la Corona puesta
   const gente: [string, string, number, number][] = [['heroe', '', 0.6, 0.6], ['odran', 'odran', -2.2, 2.0], ['lys', 'lys', 3.2, -1.6], ['brannoc', 'brannoc', 3.4, 1.4], ['tomas', 'tomas', 1.2, 3.4], ['ysolde', 'ysolde', -2.0, -1.4]];
-  const conCorona: Toma['mundo'] = (e) => { const h = e.actores.get('heroe') as any; if (h) coronaEnMano(h.x, h.y, cabeza(h), 1, 0.48); };
+  const conCorona: Toma['mundo'] = (e) => { const h = e.actores.get('heroe') as any; if (h) coronaEnMano(h.x, h.y, cabeza(h), 1, 0.48, true); };
   ts.push({ ...tomaRefugio('recibe', D1, T(l[1], 0.8, D1 - 0.5), gente, { frio: true, mundo: conCorona }), objetos: ['cine_corona|t1'], actores: gente.map(([qid, sp, x, y]) => (qid === 'heroe' ? { id: 'heroe', tipo: 'heroe' as const, claves: [{ t: 0, x, y, dir: 's' as const }] } : { id: qid, tipo: 'sprite' as const, sprite: sp, claves: [{ t: 0, x, y, mira: [0.6, 0.6] as [number, number] }] })), focos: [{ de: [0.6, 0.6], z: 30, r: 200 }] });
   // el invierno largo: nieve sobre el Refugio, Ysolde le tira las cartas y sale la misma (el rey con escarcha en la cara)
   ts.push({ ...tomaRefugio('invierno', D2, T(l[2], 0.8, D2 - 0.5), [['heroe', '', 1.6, -0.4], ['ysolde', 'ysolde', -0.4, 1.6]], { frio: true, nieve: true, mundo: (e, tl) => { conCorona(e, tl, 0); cartaRey(e, tl); } }), objetos: ['cine_corona|t1'] });
@@ -709,7 +727,7 @@ function tomaSolo(D: number, textos: Texto[]): Toma {
     sonidos: [{ t: 0, id: 'viento_nieve', cine: true, vol: 0.5, tono: 0.6 }],
     suelo: (e) => nievePiso(e, 8),
     mundo: (e, tl) => {
-      const h = e.actores.get('heroe') as any; if (!h) return; coronaEnMano(h.x, h.y, cabeza(h), 1, 0.48);
+      const h = e.actores.get('heroe') as any; if (!h) return; coronaEnMano(h.x, h.y, cabeza(h), 1, 0.48, true);
       // la escarcha que le crece en la cara y en la Corona: cristales de pixel que destellan
       const [px, py] = aPant(h.x, h.y); ctx.save(); ctx.imageSmoothingEnabled = false;
       for (let i = 0; i < 16; i++) { const k = Math.min(1, tl / 4 - i * 0.04); if (k <= 0) continue; const x = Math.round(px - 7 + hash(i) * 14), y = Math.round(py - 50 + hash(i + 7) * 14); ctx.globalAlpha = k * (0.6 + 0.4 * Math.sin(tl * 3 + i)); ctx.fillStyle = i % 3 ? '#dff0ff' : '#ffffff'; ctx.fillRect(x, y, 1, 1); if (i % 5 === 0) { ctx.fillRect(x - 1, y, 3, 1); } }

@@ -1,4 +1,5 @@
 // Dibuja la zona: pisos, manchas, objetos y personajes por profundidad, poderes, partículas, luz, niebla y clima.
+import { aunVivo, aunAtras, aunAdelante } from './aun_escena';
 import { ahorroDe } from '../nucleo/calidad';
 import { nuevoCuadroSombras } from './luces';
 import { ctx, W, H, E, ZM, MW, MH, baseLienzo, enMundo, ALTO_HUD } from '../nucleo/lienzo';
@@ -163,7 +164,7 @@ import { legibleMonstruo } from './monstruo_legible';
 
 export const cam = { x: 0, y: 0 };
 /** Hacia dónde mira la cámara además del héroe (presentación de un jefe): k de 0 a 1. */
-export const foco = { x: 0, y: 0, k: 0 };
+export const foco = { x: 0, y: 0, k: 0, /** la cámara de la pelea ya puede ir entrando mientras el foco se va (Aun-Saar, al terminar de armarse) */ cede: false };
 /**
  * La cámara de las cinemáticas (ui/director.ts): con `on`, el punto (x, y) del mundo (en casillas) queda en (fx, fy) de la
  * pantalla del mundo (fracción del ancho y el alto) y `alt` lo sube en puntos del dibujo. Manda por encima de todo lo demás
@@ -303,6 +304,8 @@ let cercaMon = 0;
  * en 2,5 s. Mientras dura el mundo espera (`panoramicaActiva`, main.ts). Un clic o una tecla la cortan. Sin temblor (respeta
  * `acc.temblor` porque no sacude). `__sinPanoramica` la apaga.
  */
+/** (24 dic 2026) lo que mide de los pies del héroe a la cima de la pieza ancla que tiene delante (0 si no hay): el teléfono abre la vista con esto (main.ts) */
+export let monFrente = { alto: 0, w: 0 };
 let monCima: { cima: number; zona: string } | null = null, pano: { t: number; cima: number } | null = null;
 const panoVistas = new Set<string>();
 const SUBE = 0.9, QUEDA = 0.7, BAJA = 0.9;
@@ -390,13 +393,14 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   nuevoCuadroSombras(); nuevoCuadroReflejos();
   const sx = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 12 * acc.temblor : 0, sy = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 8 * acc.temblor : 0;
   // frente a la pieza ancla (la catedral), la cámara sube suave para que se vean las torres
-  let alzar = 0, monCerca = 0; monCima = null;
+  let alzar = 0, monCerca = 0; monCima = null; monFrente = { alto: 0, w: 0 };
   for (const sa of z.salidas) if (sa.piezas?.length) {
     const fa = sa.piezas[sa.piezas.length - 1], pu = puertaAncla(sa); if ((fa as any).alfaCine === 0) continue;
     // (la distancia de frente y de costado se mide desde la puerta y por su eje: la catedral por y, los monumentos por la diagonal)
     const rx = h.x - pu.x, ry = h.y - pu.y, dy = pu.mon ? rx * pu.dx + ry * pu.dy : h.y - fa.cy, dx = pu.mon ? Math.abs(rx * pu.dy - ry * pu.dx) : Math.abs(h.x - fa.cx);
     if (!(dy > -2 && dy < (luzMonumento(fa.id) ? 30 : 26) && dx < 16)) continue;
     const w = (luzMonumento(fa.id) && !(window as any).__alzarCorto ? Math.min(1, (30 - dy) / 6) : Math.min(1, (26 - dy) / 14)) * Math.min(1, (16 - dx) / 6);
+    if (w > monFrente.w) { let ar = 1e9; for (const o of sa.piezas) { const q = objetoMeta(o.id, o.v)?.f[0]; if (q) ar = Math.min(ar, (o.cx + o.cy + 1) * 8 - q.ay); } monFrente = { alto: ar < 1e9 ? (h.x + h.y) * 8 - ar : 0, w }; }
     // (los monumentos de los actos 2 a 7, monumentos.ts) sube lo justo para que entre la pieza más alta (con margen por el
     // adelanto de la cámara al caminar)
     // (23 dic 2026) nunca más de lo que cabe: con la vista de cerca (ZM 2) los 240 y 290 puntos del mundo sacaban al héroe entero de la pantalla
@@ -444,14 +448,14 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // fachada entera (el foco de siempre, sin zoom); se suelta antes si el héroe camina más de 2 casillas
   if (!camCine.on) planoLlegada(j, dt);
   // cámara de jefe: entre el héroe y el jefe, con el jefe entero debajo de su barra y el héroe arriba del HUD
-  const jf = j.jefe, enPelea = !!jf && !jf.muerto && Math.hypot(jf.x - h.x, jf.y - h.y) < 16 && foco.k <= 0;
+  const jf = j.jefe, enPelea = !!jf && !jf.muerto && Math.hypot(jf.x - h.x, jf.y - h.y) < 16 && (foco.k <= 0 || foco.cede);
   camJefe += ((enPelea ? 1 : 0) - camJefe) * Math.min(1, dt * 1.8);
   if (camJefe > 0.002 && jf) {
     const q0 = cuadrosMonstruo(jf.def.sprite, 'quieto', 's')[0];
     // (jefes flojo, 18 dic: el alto del cuadro quieto mirando al sur se quedaba corto con los cuerpos del B que se alzan al atacar (la
     //  Madre: 139 quieta y 216 en la nana); ahora el más alto que se le vio en la pelea. `__camJefeVieja` lo de antes)
-    const dcj = (jf as any).__dibCuerpo, altoVisto = !(window as any).__camJefeVieja && dcj ? ((jf as any).__altoMax = Math.max((jf as any).__altoMax ?? 0, dcj.q.ay * dcj.esc)) : 0;
-    const alto = Math.max((q0?.ay ?? 120) * (jf.escala ?? 1), altoVisto); (jf as any).__altoCam = alto; // (main.ts lo mira para abrir la vista del teléfono)
+    const dcj = (jf as any).__dibCuerpo, altoVisto = !(window as any).__camJefeVieja && dcj ? ((jf as any).__altoMax = Math.max((jf as any).__altoMax ?? 0, dcj.alto ?? dcj.q.ay * dcj.esc)) : 0;
+    const alto = dcj?.alto ? altoVisto : Math.max((q0?.ay ?? 120) * (jf.escala ?? 1), altoVisto); (jf as any).__altoCam = alto; // (main.ts lo mira para abrir la vista del teléfono)
     const bx = (jf.x - jf.y) * 16, by = (jf.x + jf.y) * 8, hx = (h.x - h.y) * 16, hy = (h.x + h.y) * 8, c0 = (H - ALTO_HUD / ZM) / 2;
     // (teléfono, 18 dic 2026, rama b3d-jefe4: la barra del jefe está en puntos de la interfaz y el resto en puntos del mundo; en el
     //  teléfono se pasa al mundo (ZM) y el héroe puede bajar hasta H - 112 en vez de H - 170: el héroe sigue sobre el cinturón y el jefe
@@ -474,7 +478,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const k = camJefe * camJefe * (3 - 2 * camJefe);
     cam.x += ((hx + bx) / 2 + sx - cam.x) * k; cam.y += (ty + sy - cam.y) * k;
   }
-  if (foco.k > 0) { const k = foco.k * foco.k * (3 - 2 * foco.k); cam.x += ((foco.x - foco.y) * 16 - camS.x) * k; cam.y += ((foco.x + foco.y) * 8 - 60 - camS.y + camAlzada) * k; }
+  if (foco.k > 0) { const k = foco.k * foco.k * (3 - 2 * foco.k), ce = foco.cede; cam.x += ((foco.x - foco.y) * 16 - (ce ? cam.x - sx : camS.x)) * k; cam.y += ((foco.x + foco.y) * 8 - 60 - (ce ? cam.y - sy : camS.y - camAlzada)) * k; }
   if (camCine.on) { cam.x = (camCine.x - camCine.y) * 16 + sx + MW / 2 - MW * camCine.fx; cam.y = (camCine.x + camCine.y) * 8 + sy - camCine.alt + (MH - ALTO_HUD / ZM) / 2 - MH * camCine.fy; }
   else panoramica(dt);
   // (pruebas, 7 dic: `__camFija = true` deja la cámara donde está; la usa t3100 con los poderes que mueven al héroe)
@@ -810,7 +814,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const s of j.suelo) {
     if (!cerca(s.x, s.y)) continue;
     const [px, py] = aPant(s.x, s.y);
-    items.push({ prof: s.x + s.y - 0.5, draw: () => dibujarBotinSuelo(s, px, py, tiempo) });
+    if (!(window as any).__caeJefe) items.push({ prof: s.x + s.y - 0.5, draw: () => dibujarBotinSuelo(s, px, py, tiempo) }); // (mientras cae el jefe de acto lo que soltó no se ve: sus columnas de luz le quemaban la muerte)
   }
   if (pisoVivo && sangreViva()) manchasMuro(z, j.t, ...aPant(0, 0), W, H, ctx, items); // (la sangre que dio contra una pared, sangre_muro.ts)
   // pedazos de cuerpo y reventones del kit de gore
@@ -1055,7 +1059,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   dibujarBarras(j);
   velosJefe(ctx, j, W, H, aPant); // (jefes.ts: el humo del incensario ciega)
   // números de daño (encima de la oscuridad para que se lean)
-  if (!(window as any).__sinNumeros && !kitCiego(j)) dibujarNumeros(ctx, j.numeros, aPant, TITULO, j.heroe as any); // (`__sinNumeros`: las pruebas que miden el blanco)
+  if (!(window as any).__sinNumeros && !(window as any).__caeJefe && !kitCiego(j)) dibujarNumeros(ctx, j.numeros, aPant, TITULO, j.heroe as any); // (`__sinNumeros`: las pruebas que miden el blanco)
   frasesMonstruos();
   // salidas: se leen de lejos. Sin puerta, un umbral de luz (dos pilares y un arco, aro en el piso y motas que suben);
   // con puerta o escalera, el objeto es el marco y lleva solo el aro y las motas. La luz propia que tiñe el piso va en luces.ts.
@@ -1664,6 +1668,20 @@ function dibujarEnt(j: Juego, e: Ent, tiempo: number) {
   // (pruebas, 7 dic: `__sinCuerpoHeroe` no pinta el cuerpo del héroe y deja todo lo demás igual, su luz incluida: t3205 lo usa)
   if (e.tipo === 'heroe' && (window as any).__sinCuerpoHeroe) return;
   marcarHeroe(e.tipo === 'heroe'); try { dibujarEnt0(j, e, tiempo); if (!e.muerto && !((e as any).alto > 2) && !sobrePuente(j, e)) { const [a, b] = aPant(e.x, e.y); piesEnAgua(ctx, a, b, 9 * (e.escala || 1)); } } finally { marcarHeroe(false); } }
+/** Aun-Saar en vivo (render/aun_escena.ts): su sombra y su resplandor, el cuerpo de este instante, sus brasas y lo que lleva encima. */
+function dibujarAunVivo(j: Juego, m: Monstruo, px: number, py: number, tiempo: number): boolean {
+  const v = aunVivo(j, m, camCine.on); if (!v) return false; const q = v.q, al = (m as any).alfaCine ?? 1; if (al <= 0.01) return true; const cab = py - v.A.cima;
+  ctx.save(); if (al < 1) ctx.globalAlpha = al; aunAtras(ctx, v, px, py, 1, !!v.roto);
+  const de = m.destello > 0.05 && !(window as any).__sinDestello && !m.muerto ? Math.min(1, (m.destello - 0.05) / 0.07) : 0, ok = de ? dibujarTenido(ctx, q, px, py, '#fff0d0', 0.16 * de, 1) : dibujar(ctx, q, px, py, 1);
+  ctx.restore(); // (sin el realce de los demás: el mármol y el oro ya son claros y con su fuego al lado se quemaban)
+  aunAdelante(ctx, v, m, px, py, 1, tiempo); anotarPintado(m, q, ok, j.t); if (m.muerto) return true;
+  (m as any).__dibCuerpo = { q, px, py, esc: 1, t: tiempo, alto: v.des !== 0 ? 258 : Math.min(258, v.A.cima) }; // (sin `qVista`: al morir no le sale el alma celeste de los demás, es una cáscara vacía)
+  if ((window as any).__cajas) (window as any).__cajas.push({ tipo: 'monstruo', id: m.id, sp: m.def.sprite, q, x: px, y: py, esc: 1, m: ctx.getTransform() });
+  if (!camCine.on) { const marca = usosPfx.estado.get('marca') ?? 'fx_presa_marcada'; for (const id of estadosPfx(m as any)) { if (id === 'fx_congelado' || id === 'fx_envenenado') continue; if (id === marca) { if (!marcaCazadora()) dibujarMarcaPresa(ctx, m.id, px, cab, tiempo); continue; } if (id === 'fx_aturdido') { dibujarAturdido(ctx, m.id, px, cab, 2, tiempo); continue; } estadoNuevo(ctx, id, m.id % 97, px, py, 70, cab, tiempo); } }
+  picks.push({ tipo: 'monstruo', ref: m, x0: px - 44, y0: py - Math.min(230, v.A.cima), x1: px + 44, y1: py + 10, prof: m.x + m.y }); if (v.des === 0) anotarBarra(m, px, py - 150);
+  if (m.habla && m !== j.jefe) frasesPendientes.push({ txt: m.habla, x: px, y: cab, a: Math.min(1, ((m as any).hablaT ?? 1) / 0.6) });
+  return true;
+}
 function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // reventado por exceso de daño: no queda cuerpo (los gibs de la Forja irán en su lugar)
   if (e.muerto && (e as any).reventado) return;
@@ -1697,6 +1715,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   let fs: Cuadro[];
   let acc = e.acc;
   const m = e as Monstruo;
+  if (e.tipo === 'monstruo' && m.def?.sprite === 'jefe_aun_saar' && dibujarAunVivo(j, m, px, py, tiempo)) return; // (24 dic 2026: el dios es un cuerpo 3D en vivo, render/aun_escena.ts)
   let kvPies = -1, vv: VistaVida | null = null;
   // el druida transformado es la bestia: sus cuadros, su ritmo de patas y su tamaño (render/formas.ts)
   const vf = e.tipo === 'heroe' ? vistaForma(j, j.t) : null;

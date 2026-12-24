@@ -196,6 +196,20 @@ def _(r, i): return S((coro(r, [38, 45, 50, 54], 1.8, 'o', 4.2), 0, 0), (T('Ghos
 def _(r, i): return S((tono(G('metalPot%d' % (i + 1)), .6), 0, -3), *[(lodo(r, k + i, .9), .06 + k * .09, -4 - k * .6) for k in range(5)], (agua(r, i, .8), .05, -5), (T('GhostMoan05', .8, 0, .9, .4), .12, -4), seg=1.1, nivel=-15.5)
 @ef('jefe_fase_aun', 2, 'j7', largo=True)
 def _(r, i): b = serie(i, 45, 43); return S((coro(r, [b, b + 7, b + 12, b + 16, b + 19], 2.8, 'a', 5), 0, 0), (coro(r, [b - 12, b - 5], 2.8, 'o'), 0, -3), (campana(r, MD(b + 12), 3.2, 1.4), .02, -4), (gong(.4), 0, -4), (sub(70, 28, 1.3, .45), 0, -2), (vidrio(r, i, .55), .05, -12), seg=3.4, eco=-8, nivel=-12, sucio=1.3, corta_a=4.0, fin=1.1)
+@ef('jefe_dios_arma', 2, 'j7', largo=True)
+def _(r, i):
+    """El dios se arma (2,4 s, render/aun_escena.ts): los pedazos de mármol tiemblan, suben y se encajan cada vez más seguido, el coro crece y al final cierra la corona."""
+    n = 17; q = [(piedra(r, k + i, U(r, .85, 1.35)) if k % 3 else cascote(r, k + i, U(r, .9, 1.2)), .3 + 1.86 * (1 - (1 - k / n) ** 1.7), -12 + k * .42) for k in range(n)]; j = [(tono(G('item_stone_0%d' % (k % 4 + 1)), U(r, .7, 1.1)), .42 + 1.76 * (1 - (1 - k / 11) ** 1.7), -9 + k * .4) for k in range(11)]
+    return S((crece(lp(T('deep_rumble', .8, 12 + i * 9, 2.3), 200), 2.25, 1.1), 0, -1), *q, *j, (crece(coro(r, [33, 40, 45, 52], 2.25, 'o'), 2.25, 1.5), 0, -4), (crece(inhala(r, 2.2, 160, 3200), 2.2), 0, -8), (boom(r, i, .8), 2.24, -1), (piedra(r, i + 5, .6), 2.24, 0), (campana(r, serie(i, 220, 196), 2.6, 1.5), 2.24, -4), (gong(.55), 2.24, -6), (coro(r, [45, 52, 57, 61], 1.5, 'a'), 2.2, -4), (hp(llama(r, 1.1), 700), 2.24, -5), (sub(84, 30, .8), 2.24, -1), seg=2.8, eco=-10, nivel=-13, corta_a=4.3, fin=1.1)
+@ef('jefe_dios_cae', 2, 'j7', largo=True)
+def _(r, i):
+    """El dios se rompe (3,6 s): el mármol se raja, cada cáscara cae por su cuenta, los arcos de la corona ruedan por el piso y el coro se queda sin aire."""
+    t = [.30, .42, .50, .61, .70, .80, .93, 1.06, 1.22, 1.45]; g = [.62, .8, .7, .95, .74, 1.0, .66, .9, 1.1, 1.3]
+    return S((vidrio(r, i, .5), 0, -3), (piedra(r, i, .55), 0, 0), (gong(.42), .02, -5), (sub(96, 26, 1.0, .3), .02, -1), *[(piedra(r, k + i + 1, g[k]), t[k], -2 - k * .55) for k in range(10)], *[(golpe(r, k + i, .6 + .04 * k), t[k], -3 - k * .7) for k in range(0, 10, 2)], *[(cascote(r, k + i, 1.0 + .1 * k), 1.1 + k * .34, -7 - k * 2) for k in range(4)], *[(campana(r, f, 1.5 - k * .2, 1.7), .5 + k * .19, -9 - k) for k, f in enumerate((1174.7, 987.8, 1318.5, 880))], (coro(r, [45, 52, 57], 1.5, 'a', 6), .05, -4), (lp(coro(r, [33, 40, 44], 2.4, 'u', 3.6), 900), .9, -5), (T('GhostMoan0%d.wav' % serie(i, 4, 1), .5, 0, 1.9, .8), .7, -5), (al_reves(inhala(r, 1.6, 120, 1700)), 1.2, -9), (hp(quema(r, 2.4), 900), 1.0, -17), seg=3.0, eco=-9, nivel=-13, corta_a=4.6, fin=1.3)
+@ef('golpe_marmol', 7, 'j7')
+def _(r, i):
+    """Le pegan al dios: el mármol salta en esquirlas y adentro chisporrotea."""
+    return S((corta(piedra(r, i, U(r, 1.15, 1.5)), .34, .16), 0, -1), (golpe(r, i, 1.1), 0, -3), (tono(G('item_stone_0%d' % (i % 4 + 1)), U(r, .8, 1.05)), .004, 0), (corta(vidrio(r, i, U(r, 1.2, 1.5)), .22, .12), .01, -13), (corta(cascote(r, i, 1.5), .5, .3), .05, -10), (corta(hp(quema(r, .35), 1200), .35, .2), .02, -15), seg=.7, eco=-17, nivel=-15.5, corta_a=.75, fin=.2)
 # ================================================================== las reglas y las firmas
 @ef('maldicion_cae', 3, 'firmas')
 def _(r, i): return S((lp(campana(r, serie(i, 116, 103.8, 123.5), 1.4, .6), 700), 0, 0), (T('GhostMoan0%d.wav' % serie(i, 5, 1, 4), 1.0, 0, 1.2, .5), .05, -3), (coro(r, [45, 46], 1.4, 'u'), .05, -5), (T('ghostbreath', .8, 0, 1.4, .6), 0, -7), seg=2.0, eco=-11, brillo=2000, nivel=-16)

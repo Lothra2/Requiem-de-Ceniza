@@ -1,6 +1,7 @@
 // Miedo y sangre en pantalla: la viñeta roja cuando te queda poca vida y la presentación de cada jefe la primera vez.
 import { ctx, W, H } from '../nucleo/lienzo';
-import { texto, T, TT, TITULO, rasterACanvas } from './comun';
+import { T, TT, rasterACanvas } from './comun';
+import { textoGotico } from './texto_gotico';
 import { veloSangre } from '../../../src/engine/gotico/catalogo/horror';
 import type { Monstruo } from '../juego/mundo';
 
@@ -72,12 +73,11 @@ export function dibujarPresentacion(m: Monstruo, t: number) {
   const ln = Math.min(1, Math.max(0, (t - 0.35) / 0.6));
   const tam = Math.min(64, W / 14);
   ctx.globalAlpha = ln * sal;
-  texto(nom, W / 2 + 3, H * 0.66 + 3, { alin: 'center', tam, color: '#000', fuente: TITULO });
-  texto(nom, W / 2, H * 0.66, { alin: 'center', tam, color: '#f0d8a8', fuente: TITULO });
+  textoGotico(nom, W / 2, H * 0.66, tam, { alin: 'center', tono: 'hueso', max: W * 0.86, brillo: 0.7 * ln, encendido: Math.max(0, 1 - (t - 0.4) / 0.9) });
   if (tit) {
     const lt = Math.min(1, Math.max(0, (t - 0.9) / 0.6));
     ctx.globalAlpha = lt * sal;
-    texto(tit, W / 2, H * 0.66 + tam * 0.8, { alin: 'center', tam: Math.round(tam * 0.38), color: '#c06040', fuente: TITULO });
+    textoGotico(tit, W / 2, H * 0.66 + tam * 0.78, tam * 0.46, { alin: 'center', tono: 'sangre', max: W * 0.8 });
   }
   // brasas que suben detrás del nombre
   ctx.globalCompositeOperation = 'lighter';
@@ -102,10 +102,9 @@ export function dibujarCaida(m: Monstruo | null, t: number, dur: number) {
     const [nom] = TT(m.nombre).split(/,\s*/);
     const tam = Math.min(46, W / 18), a = Math.min(1, Math.max(0, (t - 0.5) / 0.6)) * k;
     ctx.globalAlpha = a;
-    texto(nom, W / 2 + 2, H * 0.72 + 2, { alin: 'center', tam, color: '#000', fuente: TITULO });
-    texto(nom, W / 2, H * 0.72, { alin: 'center', tam, color: '#c8b090', fuente: TITULO });
+    textoGotico(nom, W / 2, H * 0.72, tam, { alin: 'center', tono: 'hueso', max: W * 0.86, brillo: 0.5 * a });
     ctx.globalAlpha = Math.min(1, Math.max(0, (t - 1.1) / 0.6)) * k;
-    texto(T('ha caído', 'has fallen'), W / 2, H * 0.72 + tam * 0.75, { alin: 'center', tam: Math.round(tam * 0.42), color: '#a04030', fuente: TITULO });
+    textoGotico(T('ha caído', 'has fallen'), W / 2, H * 0.72 + tam * 0.78, tam * 0.5, { alin: 'center', tono: 'sangre' });
   }
   ctx.restore();
 }

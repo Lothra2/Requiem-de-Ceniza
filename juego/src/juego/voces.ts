@@ -43,6 +43,6 @@ export const GRUPO_JEFE: Record<string, string[]> = {
   madre_cienaga: ['jefe_tambor_aviso', 'jefe_tambor', 'jefe_puesta', 'jefe_huevo_cae', 'jefe_huevo_rompe', 'jefe_huevo_nace', 'jefe_escupe', 'jefe_barro_cae', 'jefe_nana', 'jefe_mordida', 'jefe_fase_madre'],
   rey_escarcha: ['jefe_aliento_aviso', 'jefe_aliento', 'jefe_hachazo_aviso', 'jefe_hachazo', 'jefe_hielo_forma', 'jefe_quiebre_aviso', 'jefe_quiebre', 'jefe_arrodilla', 'jefe_fase_hjaldur'],
   campana_ahoga: ['jefe_ola_aviso', 'jefe_ola', 'jefe_ancla_aviso', 'jefe_ancla', 'jefe_cadena', 'jefe_ahogo', 'jefe_bolsa_vuelve', 'jefe_tanido_aviso', 'jefe_tanido', 'jefe_fase_campana'],
-  aun_saar: ['jefe_halos_aviso', 'jefe_halos', 'jefe_dedo_aviso', 'jefe_dedo', 'jefe_escalera_aviso', 'jefe_losa', 'jefe_trago_aviso', 'jefe_trago', 'jefe_copa_vuelca', 'jefe_fase_aun'],
+  aun_saar: ['jefe_halos_aviso', 'jefe_halos', 'jefe_dedo_aviso', 'jefe_dedo', 'jefe_escalera_aviso', 'jefe_losa', 'jefe_trago_aviso', 'jefe_trago', 'jefe_copa_vuelca', 'jefe_fase_aun', 'jefe_dios_arma', 'jefe_dios_cae', 'golpe_marmol'],
   senor_demonio: ['jefe_bebe', 'jefe_aliento_oz_aviso', 'jefe_aliento_oz', 'jefe_martillo_aviso', 'jefe_martillo', 'jefe_grieta', 'jefe_sed_aviso', 'jefe_sed', 'jefe_fase_ozmaren'],
 };

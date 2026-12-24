@@ -303,11 +303,14 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
         return { x: f.x, y: f.y, bajada: +Math.hypot(sa.cx - f.x, sa.cy - f.y).toFixed(1), npcs: j.npcs.map((n) => [n.npc, +n.x.toFixed(1), +n.y.toFixed(1), n.dir, en(n.x, n.y)]), faltas: Object.entries(f.faltas).map(([k, o]) => [k, o.tag || null, en(o.cx + 0.5, o.cy + 0.5)]), sigue: en(b[0], b[1]), cerca: j.monstruos.filter((m) => !m.dueno && m.estado !== 'perseguir' && pf[Math.floor(m.y) * W + Math.floor(m.x)] >= 0 && pf[Math.floor(m.y) * W + Math.floor(m.x)] < 24).length, fuegos: z.objetos.filter((o) => o.capa === 'fogata' && o.id === 'camp_fogata').length };
       });
       if (!f) { mal(`${k}: no hay fogata`); continue; } Object.assign(R, f);
+      // (el mapa no los nombra hasta que se los encuentra: cuántas etiquetas salen con ellos y sin ellos)
+      const enMapa = () => ev(async () => { const j = window.__juego(), n = j.npcs, r = []; for (const q of [n, []]) { j.npcs = q; window.__mapaEtiquetas = null; window.__ui.mapa = true; for (let i = 0; i < 200 && !window.__mapaEtiquetas; i++) await new Promise((s) => setTimeout(s, 30)); r.push(window.__mapaEtiquetas ? window.__mapaEtiquetas.puestas : -1); } window.__ui.mapa = false; j.npcs = n; return r[0] - r[1]; });
+      R.mapaAntes = await enMapa(); if (R.mapaAntes) mal(`${k}: el mapa nombra a ${R.mapaAntes} antes de encontrarlos`);
       if (f.npcs.map((n) => n[0]).sort().join() !== [...quien].sort().join()) mal(`${k}: están ${f.npcs.map((n) => n[0])}`); if (f.faltas.filter((q) => q[1]).map((q) => q[0]).sort().join() !== TODOS.filter((q) => !quien.includes(q)).sort().join()) mal(`${k}: faltan ${JSON.stringify(f.faltas)}`);
       if (f.npcs.some((n) => !n[4]) || f.faltas.some((q) => !q[2])) mal(`${k}: a alguien no se llega`); if (!f.sigue) mal(`${k}: la fogata cierra la bajada`); if (f.bajada > 15) mal(`${k}: la fogata queda a ${f.bajada} de la bajada`); if (f.fuegos !== 1) mal(`${k}: ${f.fuegos} fuegos`); if (f.cerca) mal(`${k}: hay ${f.cerca} monstruos encima`);
       // (la prueba lo lleva de un salto desde la puerta: lo que lo vio allá no viene detrás)
       const posar = () => ev(([x, y]) => { const j = window.__juego(), h = j.heroe; j.monstruos = j.monstruos.filter((m) => m.dueno || Math.hypot(m.x - x, m.y - y) > 15 && m.estado !== 'perseguir'); h.vida = h.vidaMax; h.x = x + 0.4; h.y = y + 5; h.camino = null; h.destino = null; h.dir = 'n'; for (const m of j.monstruos) if (m.dueno) { m.x = h.x - 1.6; m.y = h.y; m.camino = null; } }, [f.x, f.y]);
-      await posar(); await esperarJuego(2.6); await foto(`ultima_${quien.length}_1`);
+      await posar(); await esperarJuego(2.6); await foto(`ultima_${quien.length}_1`); R.mapaDespues = await enMapa(); if (quien.length && !R.mapaDespues) mal(`${k}: el mapa no los nombra ni al encontrarlos`);
       // cada uno dice lo suyo, una sola opción, y viene contigo
       const stats = () => ev(() => { const h = window.__juego().heroe, c = h.c; return { vida: Math.round(h.vidaMax), fuego: Math.round(c.res.fuego), def: Math.round(c.def), regen: +c.regen_vida.toFixed(1), dano: +c.dano[1].toFixed(1) }; });
       R.antes = await stats(); R.dicen = {};

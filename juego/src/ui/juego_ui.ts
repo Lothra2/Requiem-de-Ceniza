@@ -2151,7 +2151,7 @@ export function dibujarMapa(j: Juego, grande: boolean) {
     ...z.objetos.filter((o) => (o.tag === 'cofre' || o.tag === 'santuario') && visto(o.cx, o.cy)).map((o) => [o.cx + 0.5, o.cy + 0.5]),
     // (tanda 2) también los signos de la gente, el héroe, el portal y el cuerpo: antes el signo de un vecino se pintaba encima del
     // nombre de otro («Piedra de vi», «Hermana Ly»). `__etiquetasMapaViejas` lo de antes.
-    ...(etiquetasMapaNuevas() ? [...j.npcs.map((n) => [n.x, n.y]), [h.x, h.y], ...cadaveresEn(h.d, z.id).map(({ c }) => [c.x, c.y]),
+    ...(etiquetasMapaNuevas() ? [...j.npcs.filter((n) => !(n as any).miraA || visto(n.x, n.y)).map((n) => [n.x, n.y]), [h.x, h.y], ...cadaveresEn(h.d, z.id).map(({ c }) => [c.x, c.y]),
       ...(j.portal && ((j as any).portalZona === z.id || z.tipo === 'pueblo') ? [z.tipo === 'pueblo' && z.entradas.portal ? [z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1] : [j.portal.x, j.portal.y]] : [])] : [])]) { const [a, b] = p(x0, y0); puestas.push([a - 5 * k, b - 5 * k, 10 * k, 10 * k]); }
   // Las salidas van por su rumbo (bajar, subir, superficie, guarida, otra región, campamento, casa) y no por el tipo del
   // destino: antes, en una mazmorra, la escalera de subir y la de bajar eran la misma boca morada. Las que bajan o suben
@@ -2194,7 +2194,8 @@ export function dibujarMapa(j: Juego, grande: boolean) {
   marcasCaida(h.d, z.id, p, k, grande, (a, b) => Math.abs(a - cx) <= 84 && Math.abs(b - cy) <= 76, etiqueta); // (cayó aquí: la hoja de vida)
   for (const { c } of cadaveresEn(h.d, z.id)) { const [a, b] = p(c.x, c.y); if (!grande && (Math.abs(a - cx) > 84 || Math.abs(b - cy) > 76)) continue; calaveraCuerpo(a, b, k, j.t); if (grande) etiqueta(T('Tu cuerpo', 'Your corpse'), a, b - 7 * k - 2, '#e8dcc0'); }
   for (const n of j.npcs) {
-    const [a, b] = p(n.x, n.y), mq = marcaNpc(n.npc, h.d);
+    if ((n as any).miraA && !visto(n.x, n.y)) continue; // (los de la última fogata salen cuando se los encuentra, y no reciben encargos)
+    const [a, b] = p(n.x, n.y), mq = (n as any).miraA ? null : marcaNpc(n.npc, h.d);
     signoMapa(mq === '!' ? 'oferta' : mq === '?' ? 'entrega' : 'npc', a, b, k); usados.add(mq === '!' ? 'oferta' : mq === '?' ? 'entrega' : 'npc');
     if (grande) etiqueta(TT(NPCS[n.npc].nombre), a, b - 6 * k - 2, mq ? '#ffe070' : '#c0c0ff', 10, [a, b - 5 * k]);
   }

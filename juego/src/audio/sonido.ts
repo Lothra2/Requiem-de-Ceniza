@@ -3152,6 +3152,7 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 // frase con su duración (un acorde de órgano que entra lento, el coro, una campana honda, el golpe del timbal, el latido,
 // la brasa que nace y la que vuela). Todo pasa por su propio bus (el volumen de la música), que se corta al saltar.
 // ============================================================================
+let pistaViva: { id: string; bus: unknown } | null = null; // (la última pista de película que arrancó, y en qué bus)
 let busCine: GainNode | null = null;
 function bc(): GainNode {
   if (!busCine) { busCine = gan(0.9, busMusica); const e = gan(0.35, ecoMusica); busCine.connect(e); }
@@ -3430,12 +3431,13 @@ export const Sonido = {
   },
   /** Una pista grabada de película (la música de la intro, hornear/sonido/intro.py). Va por el bus del cine: al saltar se va con un fundido, y no compite por el sitio con los efectos. Si todavía no
    *  está en la memoria entra unos milisegundos tarde, pero en el punto donde ya debería ir (los golpes que trae escritos caen con la imagen). */
-  pista(id: string, o?: { vol?: number; tono?: number }): void {
-    const t0 = performance.now(), prueba = (n: number) => {
+  pista(id: string, o?: { vol?: number; tono?: number; desde?: number }): void {
+    if (o?.desde && pistaViva && pistaViva.id === id && pistaViva.bus === busCine) return; // (sigue sola)
+    const t0 = performance.now() - (o?.desde ?? 0) * 1000, prueba = (n: number) => {
       try {
         if (!listo || ac.state !== 'running') return; const g = enBanco(id) ? tomar(id) : null, tarde = (performance.now() - t0) / 1000;
         if (!g) { if (n < 30) setTimeout(() => prueba(n + 1), 50); return; }
-        const r = o?.tono && o.tono > 0 ? o.tono : 1; if (tarde * r > g.dur - 0.2) return; const v = gan(lim(o?.vol ?? 1, 0, 2), bc()), dur = tocarToma(g, v, ac.currentTime + 0.005, r, 1, 0, ac, tarde > 0.04 ? tarde * r : 0); liberar(v, dur + 0.5);
+        const r = o?.tono && o.tono > 0 ? o.tono : 1; if (tarde * r > g.dur - 0.2) return; const v = gan(lim(o?.vol ?? 1, 0, 2), bc()), dur = tocarToma(g, v, ac.currentTime + 0.005, r, 1, 0, ac, tarde > 0.04 ? tarde * r : 0); liberar(v, dur + 0.5); pistaViva = { id, bus: busCine };
       } catch { /* nada */ }
     }; prueba(0);
   },

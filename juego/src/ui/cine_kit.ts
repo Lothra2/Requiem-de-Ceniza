@@ -179,8 +179,10 @@ export function enfriarPiezas(e: EstadoToma, re: RegExp, u: number, k = 0.9) {
  * «La Vigilia» y «Fin»). `modo` 'brasa' lleva el canto de brasa que lame las letras; 'escarcha' es hierro frío con la escarcha que
  * le crece encima y destellos. Pinta el negro de fondo.
  */
-export function tituloGotico(S: string, sub: string, tl: number, dur: number, modo: 'brasa' | 'escarcha' = 'brasa') {
-  ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
+export function tituloGotico(S: string, sub: string, tl: number, dur: number, modo: 'brasa' | 'escarcha' = 'brasa', sobre = false) {
+  // (`sobre`: encima de un cuadro vivo, con un velo oscuro detrás de las letras en vez del negro)
+  if (sobre) { const v = Math.min(1, Math.max(0, tl / 1.6)), g = ctx.createLinearGradient(0, H * 0.18, 0, H * 0.82); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.32, `rgba(3,2,3,${0.66 * v})`); g.addColorStop(0.68, `rgba(3,2,3,${0.66 * v})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, H * 0.18, W, H * 0.64); ctx.restore(); }
+  else { ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   const k = Math.min(1, Math.max(0, (tl - 0.4) / 1.2), Math.max(0, (dur - tl) / 1.4));
   const tam = Math.round(H / 10.5), ty = Math.round(H * 0.47);
   const A = ctx.getTransform().a, kp = puntoGotico(tam, A), cel = kp / A, r = rasterGotico(S);

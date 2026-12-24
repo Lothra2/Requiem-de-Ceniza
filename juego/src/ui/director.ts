@@ -64,7 +64,8 @@ export interface LuzClave { t: number; x?: number; y?: number; z?: number; r?: n
 export interface LuzToma { id: string; color: [number, number, number]; claves: LuzClave[]; sombra?: boolean; titila?: number }
 /** Un texto: aparece en t0, se va en t1. `voz` es quien habla (va en su color y entre comillas latinas). */
 export interface Texto { t0: number; t1: number; es: string; en: string; tono?: TonoGotico; voz?: boolean; arriba?: boolean }
-export interface SonidoToma { t: number; id: string; vol?: number; tono?: number; cine?: boolean }
+/** `desde`: la pista grabada ya viene sonando de la toma de antes; si se cortó (pasaron la toma con un toque), entra en ese segundo suyo. */
+export interface SonidoToma { t: number; id: string; vol?: number; tono?: number; cine?: boolean; desde?: number }
 export interface Toma {
   id: string; dur: number;
   /** La zona (id de ZONAS). Sin zona la toma no pinta mundo (un primer plano o un cartel, con su `pantalla`). */
@@ -590,7 +591,7 @@ function pistaSaltar(t = 9, pasa = false) {
   (window as any).__pistaSaltar = { t, s };
 }
 function sonar(s: SonidoToma) {
-  if (s.cine) Sonido.cine(s.id, { vol: s.vol, tono: s.tono }); else if (s.id.startsWith('in_')) Sonido.pista(s.id, { vol: s.vol, tono: s.tono }); else Sonido.efecto(s.id, { vol: s.vol ?? 1, tono: s.tono });
+  if (s.cine) Sonido.cine(s.id, { vol: s.vol, tono: s.tono }); else if (/^(in|fv|fc|fr|ff|fe)_/.test(s.id)) Sonido.pista(s.id, { vol: s.vol, tono: s.tono, desde: s.desde }); else Sonido.efecto(s.id, { vol: s.vol ?? 1, tono: s.tono });
   ((window as any).__cineSonados ??= []).push(s.id);
 }
 /** Al terminar o saltar: suelta lo de la película. */

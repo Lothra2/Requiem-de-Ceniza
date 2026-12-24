@@ -23,7 +23,10 @@ def hondo(f):
 
 class C:
     """Un cuadro: `caja` es el pedazo del original (en unidades de 1000 de ancho del original) que se usa; adentro todo va otra vez de 0 a 1000."""
-    def __init__(s, f, ancho, caja=None):
+    # (`crece`: cuánto pasa lo de adelante de su canto pintado, en unidades. Una pintura afilada lleva un filo claro alrededor de cada figura: si queda del lado del fondo, al correr la
+    # cámara se estira a rayitas. Esas van con más.)
+    def __init__(s, f, ancho, caja=None, crece=1.6):
+        s.crece = crece
         im = cv2.imread(f); d = hondo(f); h, w = im.shape[:2]; d = cv2.resize(d, (w, h), interpolation=cv2.INTER_CUBIC)
         if caja: x, y, a, b = [int(v * w / 1000) for v in caja]; im = im[y:y + b, x:x + a]; d = d[y:y + b, x:x + a]
         h, w = im.shape[:2]; alto = round(ancho * h / w / 2) * 2; s.im = cv2.resize(im, (ancho, alto), interpolation=cv2.INTER_AREA if ancho < w else cv2.INTER_LANCZOS4); s.d = np.clip(cv2.resize(d, (ancho, alto), interpolation=cv2.INTER_AREA), 0, 1)
@@ -55,16 +58,16 @@ class C:
         for _ in range(3):
             q = 9 * k; pf = g ** 3 + 1e-3; pb = (1 - g) ** 3 + 1e-3; F = np.dstack([bl(c[..., i] * pf, q) for i in range(3)]) / bl(pf, q)[..., None]; B2 = np.dstack([bl(c[..., i] * pb, q) for i in range(3)]) / bl(pb, q)[..., None]
             df = np.linalg.norm(c - F, axis=2); db = np.linalg.norm(c - B2, axis=2); sep = np.linalg.norm(F - B2, axis=2); v = (db - df) / (sep + 6) * np.clip(sep / 14, 0, 1); g = np.clip(.5 + (g - .5) * 1.5 + v * .55, 0, 1); g = cv2.medianBlur((g * 255).astype(np.uint8), 5).astype(np.float32) / 255
-        g = np.clip((g - .5) * 5 + .5, 0, 1); g = cv2.dilate(g, e(max(1, round(1.6 * k)))); fu = np.clip((ra - .035) / .05, 0, 1); return np.clip(d * (1 - fu) + (lo + g * ra) * fu, 0, 1)
-    def sal(s, id, flujo=None, tela=None, arde=None, agua=None, haz=None, q=86, suav=1.6, relieve=1.0, fondo=None, quien=None):
+        g = np.clip((g - .5) * 5 + .5, 0, 1); g = cv2.dilate(g, e(max(1, round(s.crece * k)))); fu = np.clip((ra - .035) / .05, 0, 1); return np.clip(d * (1 - fu) + (lo + g * ra) * fu, 0, 1)
+    def sal(s, id, flujo=None, tela=None, arde=None, agua=None, haz=None, q=86, suav=1.6, relieve=1.0, fondo=None, quien=None, fw=960):
         Z = np.zeros((s.gh, s.g), np.float32); f = lambda v: Z if v is None else np.broadcast_to(np.clip(v, 0, 1), (s.gh, s.g)); G8 = lambda *a: Image.fromarray((np.dstack([f(v) for v in a]) * 255 + .5).astype(np.uint8), 'RGB')
         Image.fromarray(s.im[..., ::-1]).save(f'{SAL}/{id}.webp', quality=q, method=6); G8(flujo, tela, 1 + Z if arde is None else arde).save(f'{SAL}/{id}_g.webp', lossless=True, method=6)
         if agua is not None or haz is not None: G8(agua, haz, Z).save(f'{SAL}/{id}_w.webp', lossless=True, method=6)
         if fondo is not None:
-            fh = round(960 * s.H / s.W); fo = cv2.resize(fondo, (960, fh), interpolation=cv2.INTER_AREA)[..., ::-1]
+            fh = round(fw * s.H / s.W); fo = cv2.resize(fondo, (fw, fh), interpolation=cv2.INTER_AREA)[..., ::-1]
             # (`quien`: solo eso se va o sube; va en el alfa de medio a entero, para que el color de debajo no se pierda al decodificar)
-            if quien is not None: Image.fromarray(np.dstack([fo, (np.clip(cv2.resize(quien.astype(np.float32), (960, fh), interpolation=cv2.INTER_AREA), 0, 1) * 127 + 128).astype(np.uint8)]), 'RGBA').save(f'{SAL}/{id}_f.webp', quality=84, method=6, exact=True)
-            else: Image.fromarray(fo).save(f'{SAL}/{id}_f.webp', quality=82, method=6)
+            if quien is not None: Image.fromarray(np.dstack([fo, (np.clip(cv2.resize(quien.astype(np.float32), (fw, fh), interpolation=cv2.INTER_AREA), 0, 1) * 127 + 128).astype(np.uint8)]), 'RGBA').save(f'{SAL}/{id}_f.webp', quality=84, method=6, exact=True)
+            else: Image.fromarray(fo).save(f'{SAL}/{id}_f.webp', quality=82 if fw == 960 else 89, method=6)
         # la profundidad y hacia dónde mira cada punto: de la forma grande y de la chica (así la luz que se mueve la modela)
         hw = 800 if s.W > s.H else 640; hh = round(hw * s.H / s.W); d = cv2.resize(s.d, (hw, hh), interpolation=cv2.INTER_AREA); nx = np.zeros_like(d); ny = np.zeros_like(d); E = hw / (560 if s.W > s.H else 480)
         for sg, k in ((suav, 26.), (suav * 3, 44.), (suav * 7, 60.)): b = cv2.GaussianBlur(d, (0, 0), sg * E); nx -= cv2.Sobel(b, cv2.CV_32F, 1, 0, ksize=3) / 8 * k * E * relieve; ny -= cv2.Sobel(b, cv2.CV_32F, 0, 1, ksize=3) / 8 * k * E * relieve
@@ -306,9 +309,72 @@ def palido():  # Vesperio entero (la lámina del campanario), recortado y sin sa
     piel = cv2.GaussianBlur(((l > .34) & (a > .5)).astype(np.float32), (0, 0), 2.2) * np.clip(s.sua(-y, -.50, -.20) + s.sua(-np.hypot((x - .52) / .09, (y - .55) / .07), -1.3, -.7), 0, 1); pelo = s.sua(-y, -.215, -.165) * s.sua(-np.abs(x - .555), -.17, -.13) * s.sua(-l, -.30, -.16)
     L = L * (1 - .62 * pelo); L = np.clip(L * (1 - piel) + piel * np.clip(l * 1.70 + .15, 0, 1.03), .02, 1.03); a = a * (1 - .94 * s.sua(y, .72, .955)) * (1 - .30 * s.sua(d, 4, 40) * (1 - piel) * s.sua(y, .2, .5)); col = L[..., None] * np.float32([1.10, 1.0, .92])
     h = 372; w = round(s.W * h / s.H); o = np.dstack([col.clip(0, 1)[..., ::-1], a]); o[..., :3] *= o[..., 3:]; o = cv2.resize(o, (w, h), interpolation=cv2.INTER_AREA); o[..., :3] /= np.maximum(o[..., 3:], 1e-3); Image.fromarray((o.clip(0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(f'{SAL}/palido.webp', quality=90, method=6); print('palido', w, h, os.path.getsize(f'{SAL}/palido.webp') // 1024, 'KB')
+def sin_nada(s):
+    """Donde no hay nada pintado no hay nada cerca: el modelo le inventa una viñeta al fondo negro de los retratos (las esquinas salían más cerca que la cabeza) y ahí se cortaba el resplandor de la Corona."""
+    w = 640; h = round(w * s.H / s.W); l = cv2.resize(s.im, (w, h), interpolation=cv2.INTER_AREA).max(2).astype(np.float32); hay = cv2.GaussianBlur((l > 22).astype(np.float32), (0, 0), 9); hay = np.clip((hay - .02) / .10, 0, 1); hay = cv2.GaussianBlur(cv2.dilate(hay, np.ones((7, 7))), (0, 0), 3)
+    # (adentro de la figura también hay negro: lo que está encerrado por lo pintado es de ella)
+    n, et = cv2.connectedComponents((hay < .5).astype(np.uint8)); borde = set(np.unique(np.concatenate([et[0], et[: int(h * .8), 0], et[: int(h * .8), -1]]))) - {0}; afuera = cv2.GaussianBlur(np.isin(et, list(borde)).astype(np.float32), (0, 0), 2); f = cv2.resize(afuera, (s.W, s.H), interpolation=cv2.INTER_LINEAR); s.d = s.d * (1 - f) + np.minimum(s.d, .02) * f; s.dg = cv2.resize(s.d, (s.g, s.gh), interpolation=cv2.INTER_AREA)
 for _c in ('alquimista', 'arcanista', 'berserker', 'cazadora', 'druida', 'monje', 'nigromante', 'templario'):
     def _f(c=_c):
-        s = C(f'{B}/clases_hf/{c}_{1 if c == "monje" else 0}.png', 1120); s.sal('c_' + c, (1 - s.sua(s.dg, .3, .45)) * .3, s.sua(s.dg, .3, .45) * s.sua(s.Y, 700, 1300) * .35, q=84)
+        s = C(f'{B}/clases_hf/{c}_{1 if c == "monje" else 0}.png', 1120); sin_nada(s); s.sal('c_' + c, (1 - s.sua(s.dg, .3, .45)) * .3, s.sua(s.dg, .3, .45) * s.sua(s.Y, 700, 1300) * .35, q=84)
     H['c_' + _c] = _f
+# ------------------------------------------------------------------ los cuadros propios de los finales (24 dic 2026, ui/peli_finales.ts): los hizo el pintor libre (iconos/pintor.py) sobre bocetos a mano
+def lumbre(s, sitios, r=62, a=.12, b=.40):  # dónde puede arder: lo cálido y claro alrededor de cada llama pintada
+    m = np.zeros((s.gh, s.g), np.float32)
+    for x, y in sitios: m = np.maximum(m, s.eli(x, y, r, r * 1.15) ** .6)
+    f = s.sua(calido(s.ig, a, b) * s.ig.max(2), .16, .5); return np.clip(cv2.GaussianBlur(cv2.dilate(f, np.ones((3, 3))), (0, 0), 1.1) * m * 1.15, 0, 1)
+@cuadro
+def gt():  # las antorchas que reciben al rey sin calor
+    s = C(f'{B}/finales_hf/gente.png', 1376, crece=2.6); T = [(91, 238), (242, 186), (380, 147), (522, 104), (664, 72), (907, 66), (877, 106), (832, 155), (798, 192), (757, 236)]
+    # (solo la llama: el resplandor que está pintado alrededor también es naranja, y si arde se le ve el canto)
+    m = np.zeros((s.gh, s.g), np.float32)
+    for x, y in T: m = np.maximum(m, np.clip(1.5 - 1.5 * np.hypot((s.X - x) / 20, (s.Y - y) / 30), 0, 1))
+    am = s.ig[..., 1] - s.ig[..., 0]; s.sal('gt', s.cielo(.16, 26, 330) * .9, None, cv2.GaussianBlur(np.clip(s.sua(am, .20, .40) * m, 0, 1), (0, 0), .8), q=90)
+@cuadro
+def t1():  # la tumba de Vigdis en el paso del norte: limpia, con su farol; la _f es el mismo sitio con la nieve encima (k.mas.nevada la pone y la saca por manchones)
+    s = C(f'{B}/finales_hf/tumba.png', 1344, crece=3.4); n = cv2.resize(cv2.imread(f'{B}/finales_hf/tumba_n.png'), (s.W, s.H), interpolation=cv2.INTER_LANCZOS4); s.sal('t1', s.cielo(.10, 30, 240) * .9, None, lumbre(s, [(343, 416)], 60), q=90, fondo=n, fw=1344)
+@cuadro
+def t2():  # la misma tumba, abierta y vacía: la fosa, y unas huellas que se van loma arriba
+    s = C(f'{B}/finales_hf/fosa.png', 1344, crece=3.4); s.sal('t2', s.cielo(.10, 30, 240) * .9, None, lumbre(s, [(343, 416)], 60), q=90)
+@cuadro
+def t3():  # el rey con la Corona Fría, sentado al lado de la tumba con la nieve encima
+    s = C(f'{B}/finales_hf/rey_tumba.png', 1344, crece=3.4); s.sal('t3', s.cielo(.10, 30, 240) * .9, s.pol([(640, 330), (800, 330), (866, 520), (636, 520)], 10) * .8, lumbre(s, [(344, 422)], 60), q=90)
+@cuadro
+def es():  # Mira de espaldas entre dos fuegos, con el cielo entero encima
+    s = C(f'{B}/finales_hf/estrellas.png', 1344, crece=3.4); s.sal('es', None, np.maximum(s.pol([(516, 236), (596, 236), (640, 430), (470, 430)], 12) * .7, s.pol([(480, 330), (640, 330), (700, 560), (400, 560)], 16) * .45), lumbre(s, [(168, 516), (802, 514)], 66), q=90)
+@cuadro
+def co():  # el rey sin calor en su trono, con la nieve adentro
+    s = C(f'{B}/finales_hf/corte.png', 1344, crece=3.4); s.sal('co', None, s.pol([(400, 360), (490, 360), (500, 540), (395, 540)], 12) * .25, None, haz=np.clip(s.pol([(1000, 60), (900, 40), (420, 470), (700, 560)], 40) * .55 + s.pol([(0, 60), (90, 40), (420, 470), (200, 560)], 40) * .3, 0, 1), q=90)
+@cuadro
+def inv():  # los inviernos de Santa Oria
+    s = C(f'{B}/finales_hf/invierno.png', 1344, crece=3.4); s.sal('in', s.cielo(.12, 30, 330) * .9, None, None, agua=s.agua_de([(0, 500), (330, 484), (640, 484), (1000, 590), (1000, 619), (0, 619)]) * .8, q=90)
+@cuadro
+def la():  # el farol que Vigdis deja prendido en el paso, y ella que se va. Al fondo espera alguien: en el cuadro no está, en la _f sí (k.mas.nevada lo saca de entre la niebla al final)
+    s = C(f'{B}/finales_hf/lampara.png', 1344, crece=3.4); con = s.im.copy(); m = s.masc(); cv2.ellipse(m, (1174, 510), (13, 22), 0, 0, 360, 1, -1); s.borra(m, 5); s.sal('la', None, None, lumbre(s, [(465, 384)], 70), q=90, fondo=con, fw=1344)
+@cuadro
+def cd():  # el caldo en el primer escalón, y arriba el trono. En la _f ya no humea (k.mas.nevada se lo lleva)
+    s = C(f'{B}/finales_hf/caldo.png', 1344, crece=3.4); con = s.im.copy(); a = s.im.astype(np.float32); Y, X = np.mgrid[0:s.H, 0:s.W].astype(np.float32); hu = np.zeros((s.H, s.W), np.float32); cv2.fillPoly(hu, [np.int32([(470, 480), (560, 480), (610, 340), (700, 200), (690, 70), (500, 70), (440, 300)])], 1.)
+    # (el fondo son peldaños borrosos: fila por fila, de un lado al otro)
+    iz, de = a[:, 415:435].mean(1), a[:, 705:725].mean(1); u = np.clip((X - 425) / 290, 0, 1)[..., None]; li = iz[:, None] * (1 - u) + de[:, None] * u; li = cv2.GaussianBlur(li, (0, 0), 3); m = cv2.GaussianBlur(hu, (0, 0), 12) * np.clip((474 - Y) / 14, 0, 1); m = m[..., None]; sin = np.clip(a * (1 - m) + (li + np.random.default_rng(4).normal(0, 1.5, a.shape[:2])[..., None]) * m, 0, 255).astype(np.uint8)
+    s.sal('cd', cv2.resize(cv2.GaussianBlur(hu, (0, 0), 16), (s.g, s.gh)) * s.sua(-s.Y, -345, -300) * .9, None, None, q=90, fondo=sin, fw=1344); s.im = con
+@cuadro
+def ct():  # la carta que siempre sale: el rey con escarcha en la cara
+    s = C(f'{B}/finales_hf/carta.png', 896, crece=3.4); s.sal('ct', None, s.sua(s.Y, 640, 1100) * .35, None, q=90)
+@cuadro
+def au():  # Auren sin cara, con la palma abierta
+    s = C(f'{B}/finales_hf/auren.png', 1344, crece=3.4); s.sal('au', None, s.pol([(640, 140), (900, 260), (960, 619), (420, 619), (330, 470), (520, 420)], 14) * .35, None, q=90)
+@cuadro
+def mi():  # Mira de espaldas con los brazos abiertos, bajo su estrella
+    s = C(f'{B}/finales_hf/mira.png', 1344, crece=3.4); s.sal('mi', None, np.maximum(s.pol([(470, 200), (536, 200), (556, 340), (455, 340)], 8) * .8, np.maximum(s.pol([(300, 320), (440, 300), (430, 480), (330, 560)], 14) * .8, s.pol([(400, 400), (610, 400), (660, 619), (360, 619)], 14) * .5)), None, q=90)
+@cuadro
+def fu():  # él solo frente al fuego, en la nieve
+    s = C(f'{B}/finales_hf/fuego.png', 1344, crece=3.4); s.sal('fu', None, s.pol([(420, 190), (550, 190), (610, 520), (380, 520)], 14) * .35, lumbre(s, [(674, 330), (668, 260), (676, 390)], 78), q=90)
+@cuadro
+def od():  # el sitio de la primera noche: Odrán, el perro echado y el fuego, con el lugar vacío de este lado
+    # (como en `gt`, arde solo la llama; y la niebla corre alrededor de la abadía, no por encima: si no, las torres se deshacen)
+    s = C(f'{B}/finales_hf/odran.png', 1344, crece=3.0); m = np.zeros((s.gh, s.g), np.float32)
+    for x, y, a, b in ((484, 516, 58, 78), (427, 368, 20, 34)): m = np.maximum(m, np.clip(1.6 - 1.6 * np.hypot((s.X - x) / a, (s.Y - y) / b), 0, 1))
+    am = s.ig[..., 1] - s.ig[..., 0]; s.sal('od', s.cielo(.14, 30, 330) * .9 * (1 - s.pol([(436, 262), (440, 120), (478, 60), (500, -40), (536, -40), (556, 110), (604, 120), (606, 262)], 9)), None, cv2.GaussianBlur(np.clip(s.sua(am, .20, .42) * m, 0, 1), (0, 0), .8), q=90)
+
 if __name__ == '__main__':
     for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else H): H[n]()

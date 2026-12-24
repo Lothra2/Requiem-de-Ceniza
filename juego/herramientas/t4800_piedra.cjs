@@ -232,25 +232,35 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
   if (partes.includes('reflejo')) {
     out.reflejo = {}; await abrir('templario', 40, "d.suenos = 4; d.suenoTapa = true; d.misiones = { m1_hambre: 3, m1_campanas: 3, m1_abadesa: 3 }; d.acto = 3; d.actosHechos = [1, 2];");
     await ir('a3_pantano');
-    // un sitio pisable con agua delante de los pies (hacia abajo en la pantalla) y lejos de lo alto
-    const sitio = async () => ev(async () => {
-      const j = window.__juego(), Z = j.zona, h = j.heroe, W = Z.W, cs = []; for (let y = 6; y < Z.H - 8; y++) for (let x = 6; x < W - 8; x++) { let k = 0; for (const [a, b] of [[0, 0], [1, 1], [2, 2], [3, 3], [2, 3], [3, 2]]) { const n = Z.pisos ? (Z.pisos[Math.floor((y + b) / 5) * Math.ceil(W / 5) + Math.floor((x + a) / 5)] || '') : ''; if (/agua/.test(n) && Z.bloq[(y + b) * W + x + a] === 0) k++; } if (k === 6) { let alto = 0; for (const o of Z.objetos) if (o.cx + o.cy > x + y && Math.abs(o.cx - x) < 6 && Math.abs(o.cy - y) < 6) alto++; cs.push([alto, x, y]); } }
-      cs.sort((a, b) => a[0] - b[0]); return cs.length ? cs[0].slice(1) : null;
+    // sitios pisables con el agua honda delante de los pies (hacia abajo en la pantalla): baldosas de agua a los tres lados, y sin nada alto delante
+    const sitios = await ev(() => {
+      const Z = window.__juego().zona, W = Z.W, agua = (tx, ty) => /agua/.test((Z.pisos[ty * Z.tw + tx] || {}).id || ''), cs = [];
+      for (let ty = 1; ty < Z.th - 2; ty++) for (let tx = 1; tx < Z.tw - 2; tx++) if (agua(tx, ty) && agua(tx + 1, ty) && agua(tx, ty + 1) && agua(tx + 1, ty + 1)) for (const [a, b] of [[2, 2], [1, 1], [3, 3]]) { const x = tx * 5 + a, y = ty * 5 + b; if (Z.bloq[y * W + x] !== 0) continue; let alto = 0; for (const o of Z.objetos) { const pr = o.cx + o.cy - x - y, la = Math.abs((o.cx - o.cy) - (x - y)), g = o.hw + o.hh; if (pr > -1 && pr < 8 + g * 3 && la < 4 + g * 1.5) alto += g; } cs.push([alto, x, y]); }
+      const van = []; for (const q of cs.sort((a, b) => a[0] - b[0])) if (van.length < 60 && van.every((v) => Math.hypot(v[0] - q[1], v[1] - q[2]) > 3)) van.push(q.slice(1)); return van;
     });
-    const p0 = await sitio(); if (!p0) mal('no encontré agua donde pararse en a3_pantano');
+    let p0 = null; const parar = () => ev(([x, y]) => { const j = window.__juego(), h = j.heroe; h.x = x + 0.5; h.y = y + 0.5; h.camino = null; h.destino = null; h.dir = 'so'; for (const m of j.monstruos) if (m.dueno) { m.x = x + 3; m.y = y - 1.5; m.camino = null; } j.ecos = []; }, p0);
+    const recorte = async (dx, dy, w, h) => { const c = await ev(() => { const h = window.__juego().heroe, [a, b] = window.__aPant(h.x, h.y); return [a, b, (window.__aPant(h.x + 1, h.y)[0] - a) / 16]; }); const v = S.p.viewportSize(), q = { x: c[0] + dx * c[2], y: c[1] + dy * c[2], width: w * c[2], height: h * c[2] }; return q.x < 0 || q.y < 0 || q.x + q.width > v.width || q.y + q.height > v.height ? null : S.p.screenshot({ clip: q }); };
+    /** Cuánto cambia cada recorte contra el primero: puntos distintos y puntos rojo brasa. */
+    const comparar = (b, um = 24) => ev(async ([b, um]) => { const im = async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height).data; }; const ks = Object.keys(b), A = await im(b[ks[0]]), r = {}; for (const k of ks.slice(1)) { const q = await im(b[k]); let n = 0, rojo = 0; for (let i = 0; i < q.length; i += 4) { const d = Math.abs(q[i] - A[i]) + Math.abs(q[i + 1] - A[i + 1]) + Math.abs(q[i + 2] - A[i + 2]); if (d > um) n++; if (d > um && q[i] > 150 && q[i] > q[i + 1] * 1.6 && q[i] > q[i + 2] * 2) rojo++; } r[k] = [n, rojo]; r.total = q.length / 4; } return r; }, [Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.toString('base64')])), um]);
+    // (el sitio: donde el pecho reflejado cae en agua limpia, sin matas ni postes delante. Se mira con el reflejo de siempre, con y sin él, con el tiempo quieto)
+    await ev(() => { window.__juego().heroe.d.huellas = ['reflejo']; });
+    for (const q of sitios) {
+      p0 = q; await ev(() => { window.__camaraLenta = 1; }); await parar(); await limpiar(); await esperarJuego(1.1); await parar(); await ev(() => { window.__camaraLenta = 0.00001; window.__sinPiedra = true; window.__sinReflejoAgua = true; }); await S.p.waitForTimeout(260);
+      const a = await recorte(-9, 30, 18, 24); if (!a || !await recorte(-30, 3, 60, 65)) { p0 = null; continue; } await ev(() => { window.__sinReflejoAgua = false; }); await S.p.waitForTimeout(260); const r = await comparar({ a, b: await recorte(-9, 30, 18, 24) }, 9); await ev(() => { window.__sinPiedra = false; });
+      if (r.b[0] > r.total * 0.5) { out.reflejo.limpio = +(r.b[0] / r.total).toFixed(2); break; } p0 = null;
+    }
+    if (!p0) mal(`no encontré agua donde pararse en a3_pantano (${sitios.length} sitios)`);
     else {
-      const parar = () => ev(([x, y]) => { const j = window.__juego(), h = j.heroe; h.x = x + 0.5; h.y = y + 0.5; h.camino = null; h.destino = null; h.dir = 'so'; for (const m of j.monstruos) if (m.dueno) { m.x = x + 3; m.y = y - 1.5; m.camino = null; } j.ecos = []; }, p0);
-      await parar(); await limpiar(); await esperarJuego(2.2); await parar(); await esperarJuego(0.4);
+      out.reflejo.sitio = p0;
       // con el tiempo quieto, el mismo sitio de cuatro maneras; la cuenta es de lo que cambia bajo los pies contra el agua sola
-      const toma = async (n, f) => { await ev(f); await S.p.waitForTimeout(260); await foto(`reflejo_${n}`); const c = await ev(() => { const h = window.__juego().heroe, [a, b] = window.__aPant(h.x, h.y); return [a, b]; }); return S.p.screenshot({ clip: { x: Math.max(0, c[0] - 60), y: c[1] + 6, width: 120, height: 130 } }); };
-      await ev(() => { window.__camaraLenta = 0.00001; });
+      const toma = async (n, f) => { await ev(f); await S.p.waitForTimeout(260); await foto(`reflejo_${n}`); return recorte(-30, 3, 60, 65); };
       const b = {}; b.agua = await toma('agua', () => { window.__sinReflejoAgua = true; }); b.sin = await toma('sin', () => { window.__sinReflejoAgua = false; window.__juego().heroe.d.decisiones = {}; });
       b.callar = await toma('callar', () => { window.__juego().heroe.d.decisiones = { piedra: 'callar' }; }); b.con = await toma('con', () => { window.__juego().heroe.d.decisiones = { piedra: 'perdonar' }; }); b.apagado = await toma('apagado', () => { window.__sinPiedra = true; window.__juego().heroe.d.decisiones = {}; });
-      const dif = await ev(async (b) => { const im = async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height).data; }; const A = await im(b.agua), r = {}; for (const k of ['sin', 'callar', 'con', 'apagado']) { const q = await im(b[k]); let n = 0, rojo = 0; for (let i = 0; i < q.length; i += 4) { const d = Math.abs(q[i] - A[i]) + Math.abs(q[i + 1] - A[i + 1]) + Math.abs(q[i + 2] - A[i + 2]); if (d > 24) n++; if (q[i] > 150 && q[i] > q[i + 1] * 1.6 && q[i] > q[i + 2] * 2) rojo++; } r[k] = [n, rojo]; } return r; }, Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.toString('base64')])));
+      const dif = await comparar(b);
       out.reflejo.dif = dif;
-      if (dif.sin[1] < 8 || dif.callar[1] < 8) mal(`sin reflejo no se ve la brasa (${JSON.stringify(dif)})`); if (dif.sin[0] * 2 > dif.con[0]) mal(`el cuerpo se refleja sin haber perdonado (${JSON.stringify(dif)})`); if (dif.con[1] > 4 && dif.con[1] >= dif.sin[1]) mal('con reflejo sigue la brasa sola'); if (dif.apagado[0] < dif.con[0] * 0.6) mal(`con __sinPiedra no se refleja como siempre (${JSON.stringify(dif)})`);
+      if (dif.sin[1] < 5 || dif.callar[1] < 5) mal(`sin reflejo no se ve la brasa (${JSON.stringify(dif)})`); if (dif.sin[0] * 2 > dif.con[0]) mal(`el cuerpo se refleja sin haber perdonado (${JSON.stringify(dif)})`); if (dif.con[1] > 4 && dif.con[1] >= dif.sin[1]) mal('con reflejo sigue la brasa sola'); if (dif.apagado[0] < dif.con[0] * 0.6) mal(`con __sinPiedra no se refleja como siempre (${JSON.stringify(dif)})`);
       // la primera vez que se ve entero lo dice, y una sola vez
-      await ev(() => { window.__camaraLenta = 1; window.__sinPiedra = false; const j = window.__juego(); j.heroe.d.decisiones = { piedra: 'perdonar' }; j.heroe.d.huellas = []; j.ecos = []; }); await parar(); await esperarJuego(1.2);
+      await ev(() => { window.__camaraLenta = 1; window.__sinPiedra = false; window.__juego().heroe.d.decisiones = {}; }); await parar(); await esperarJuego(0.4); await ev(() => { const j = window.__juego(); j.heroe.d.huellas = []; j.ecos = []; j.heroe.d.decisiones = { piedra: 'perdonar' }; }); await esperarJuego(1.4);
       const e1 = await ev(() => [(window.__juego().ecos || []).map((e) => e.txt[0]), window.__juego().heroe.d.huellas]); await foto('reflejo_eco'); if (!e1[0].some((q) => q.startsWith('En el agua hay alguien')) || !e1[1].includes('reflejo')) mal(`no dijo lo del agua (${JSON.stringify(e1)})`);
       await ev(() => { window.__juego().ecos = []; }); await esperarJuego(1.5); if (await ev(() => (window.__juego().ecos || []).length)) mal('lo del agua sale otra vez'); out.reflejo.eco = e1;
     }

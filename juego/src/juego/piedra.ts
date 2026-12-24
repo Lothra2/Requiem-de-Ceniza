@@ -180,6 +180,6 @@ export function pasoPiedra(j: Juego, dt: number, leyendo: boolean) {
   if (sinPiedra()) return;
   const e = estadoPiedra(j), h = j.heroe;
   // la primera vez que se ve entero en el agua (una sola en esta historia)
-  if (e.seVio) { e.seVio = false; if (!leyendo && !h.muerto && decisionDe(h.d, 'piedra') === 'perdonar' && !huellaLeida(h.d, 'reflejo')) { anotarHuella(h.d, 'reflejo'); eco(j, h.x, h.y, REFLEJO, 6.5, '#a8c8d8'); msg(j, REFLEJO, '#88a8b8'); } }
+  if (e.seVio) { e.seVio = false; if (!leyendo && !h.muerto && decisionDe(h.d, 'piedra') === 'perdonar' && !huellaLeida(h.d, 'reflejo')) { anotarHuella(h.d, 'reflejo'); eco(j, h.x + 2, h.y + 2, REFLEJO, 6.5, '#a8c8d8'); msg(j, REFLEJO, '#88a8b8'); } }
   if (e.voz && !leyendo) { e.voz.t -= dt; if (e.voz.zona !== j.zona.id || j.heroe.muerto) e.voz = undefined; else if (e.voz.t <= 0) { vozMarca(j, e.voz.txt, 0); e.voz = undefined; } }
 }

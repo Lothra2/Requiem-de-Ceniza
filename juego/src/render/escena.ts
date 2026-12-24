@@ -17,8 +17,8 @@ import { dibujarFragua, dibujarRespiradero, esRespiradero, fraguaViva } from './
 import * as LL from './lluvia';
 import * as CV from './clima_vivo';
 import { esMisterio, itemsMisterio } from './misterio_vivo';
-import { nuevoCuadroReflejos, piesEnAgua, reflejoAgua } from './reflejo_agua';
-import { cajaHuella } from '../juego/piedra';
+import { brasaEnAgua, nuevoCuadroReflejos, piesEnAgua, reflejoAgua } from './reflejo_agua';
+import { cajaHuella, noSeRefleja, seVio } from '../juego/piedra';
 import { cuadroHuella, esHuella, llamitas } from './huella_viva';
 import { ordenMuros, type ObjM } from '../mundo/orden_muros';
 import { esMuro } from './suelo_datos';
@@ -1833,7 +1833,9 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     (e as any).visto = { acc: accVisto, i: Math.min(fs.length - 1, i), n: fs.length, pu: puVisto, re: q !== qSin, dp: !qa ? 0 : qa !== qv ? distanciaPose(qa, qv) : (e as any).visto?.dp ?? 0 }; (e as any).vistoQ = qv; }
   const esc = vf && vf.cuerpo ? ESC_FORMA[vf.cuerpo] * vf.k : vf && vf.u < 1 ? (e.escala ?? 1) * vf.k : e.escala;
 
-  if (!e.muerto && !((e as any).alto > 2) && !sobrePuente(j, e)) reflejoAgua(ctx, q, px, py, esc, tiempo); // (parado junto al agua: su reflejo)
+  if (!e.muerto && !((e as any).alto > 2) && !sobrePuente(j, e)) { // (parado junto al agua: su reflejo. El héroe no tiene hasta que perdona a Odrán: solo se ve su brasa, juego/piedra.ts)
+    if (e.tipo === 'heroe' && noSeRefleja(j.heroe.d)) brasaEnAgua(ctx, px, py, (esc ?? 1) * (vf && vf.cuerpo ? 0.6 : 1), tiempo); else if (reflejoAgua(ctx, q, px, py, esc, tiempo) && e.tipo === 'heroe' && !camCine.on) seVio(j);
+  }
   if (!e.muerto) { if (vv && echado(e)) sombraEchado(ctx, q, px, py, esc); else sombras(ctx, e, q, px, py, esc); }
   if (e.tipo === 'heroe' && !e.muerto && !camCine.on) aroHeroe(ctx, px, py, esc ?? 1); // (el héroe que se lee, render/heroe_legible.ts)
   // los aliados llevan un aro en los pies (Thor dorado, invocados verdes): de noche un lobo enemigo se confundía con Thor

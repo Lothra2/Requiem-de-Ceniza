@@ -19,4 +19,5 @@ const linea = (npc: string, l: Linea) => { const ls = ((DIALOGOS[npc] ??= {}).li
 linea('odran', { acto: 5, activa: M.id, si: con, texto: M.pedido });
 // (Eskel primero dice lo de tu Marca, que es una hoja del Libro y arriba no hay otra ocasión de oírla)
 const oyo = (d: unknown, pieza: string) => ((d as { libro?: { o?: string[] } }).libro?.o ?? []).includes(pieza);
-for (const q of DESPUES) linea(q.npc, { acto: q.acto, hecha: [M.id], ...(q.piedra ? { decision: ['piedra', q.piedra] as [string, string] } : {}), si: q.npc === 'eskel' ? (d) => con() && oyo(d, 'sie_vael') : con, texto: q.texto });
+// (Odrán, también en el Refugio: está al lado del camposanto y ahí se le puede entregar igual)
+for (const q of DESPUES) for (const acto of q.npc === 'odran' ? [1, q.acto] : [q.acto]) linea(q.npc, { acto, hecha: [M.id], ...(q.piedra ? { decision: ['piedra', q.piedra] as [string, string] } : {}), si: q.npc === 'eskel' ? (d) => con() && oyo(d, 'sie_vael') : con, texto: q.texto });

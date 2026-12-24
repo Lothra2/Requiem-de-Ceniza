@@ -185,7 +185,8 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
       { const r = await leer('huella', { pista: 0 }); if (!r || !r.texto.startsWith('Le das la vuelta')) mal(`${k}: la piedra no se relee`); await foto(`mision_${k}_4_de_pie`); await S.p.keyboard.press('Escape'); }
       // la vuelta y la elección
       const antes = await ev(() => { const d = window.__juego().heroe.d; return { hab: d.puntosHab, at: d.puntosAtrib, vit: d.vit }; });
-      await ir('a5_bastion'); await hablarle('odran'); await foto(`mision_${k}_5_eleccion`);
+      // (una vez en el Bastión y la otra en el Refugio, que está al lado del camposanto: Odrán vive en los dos)
+      const pueblo = opcion ? 'a1_refugio' : 'a5_bastion'; await ir(pueblo); await hablarle('odran'); await foto(`mision_${k}_5_eleccion`);
       const op = await ev(() => { const r = window.__ui.eleccion; return r; }); if (op !== 'm5t_piedra') mal(`${k}: no pregunta (${op})`);
       await elegir(k, opcion);
       await foto(`mision_${k}_6_hecho`);

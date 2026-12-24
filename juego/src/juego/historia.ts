@@ -10,7 +10,7 @@ import { nivelEnDificultad, type DatosHeroe } from './heroe';
 import { Sonido } from '../audio/sonido';
 import { R, dist } from '../nucleo/azar';
 import { oirLibro } from './libro_oido';
-import { entrarPiedra, trasPista, vesperioMadre, sinMision, sinPiedra } from './piedra';
+import { entrarPiedra, trasPista, vesperioMadre, sinMision, sinPiedra, sobreHuella } from './piedra';
 import { ECO_PIEDRA } from '../mundo/piedra';
 
 // ------------------------------------------------------------------ lo que se guarda en el héroe (campos libres del guardado)
@@ -311,7 +311,7 @@ function cumplir(j: Juego, m: Mision) {
 function lugaresLejos(j: Juego, n: number, minDist = 8): [number, number][] {
   const z = j.zona, h = j.heroe;
   const cand: [number, number][] = [...z.spawns.filter((s) => s.tipo !== 'jefe').map((s) => [s.cx, s.cy] as [number, number]), ...z.marcas.map((m) => [m.cx, m.cy] as [number, number])]
-    .filter(([x, y]) => dist(x, y, h.x, h.y) > minDist);
+    .filter(([x, y]) => dist(x, y, h.x, h.y) > minDist && !sobreHuella(z, x, y));
   const out: [number, number][] = [];
   while (out.length < n && cand.length) {
     let mejor = 0, md = -1;

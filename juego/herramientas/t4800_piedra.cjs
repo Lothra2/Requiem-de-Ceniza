@@ -76,10 +76,12 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
 
   // ------------------------------------------------------------------ 1 y 2. las huellas
   if (partes.includes('huellas')) {
-    await abrir('templario', 40); out.huellas = {};
+    // (con la misión de Nahla y la de Sigrun en marcha, que ponen lo suyo en las mismas zonas: nada les cae encima)
+    await abrir('templario', 40, "d.misiones = { ...d.misiones, m2s_nombres: 1, m4_sangre: 1 };"); out.huellas = {};
     const ZONAS = { a1_cementerio: ['lapida', 'pala', 'maren'], a2_nombres1: ['nombre'], a3_hundida1: ['agua'], a4_picos: ['volteadas'] };
     for (const [z, ids] of Object.entries(ZONAS)) {
       await ir(z);
+      { const q = await ev(() => { const os = window.__juego().zona.objetos, hu = os.filter((o) => o.tag === 'huella'), mi = os.filter((o) => o.dato && o.dato.mision); return [mi.length, Math.min(99, ...hu.flatMap((a) => mi.map((b) => +Math.hypot(a.cx - b.cx, a.cy - b.cy).toFixed(1))))]; }); if ((z === 'a2_nombres1' || z === 'a4_picos') && !q[0]) mal(`${z}: la otra misión no puso lo suyo`); if (q[1] < 4) mal(`${z}: algo de otra misión cae a ${q[1]} casillas de una huella`); out.huellas[z + ':misiones'] = q; }
       for (const id of ids) {
         const d = await ev((id) => { // está, sobre piso, se llega y no hay otra cosa con etiqueta encima
           const j = window.__juego(), Z = j.zona, os = Z.objetos.filter((o) => o.tag === 'huella' && o.dato.huella === id); if (!os.length) return null;

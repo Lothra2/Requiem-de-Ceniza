@@ -29,7 +29,7 @@ export function terrenoDe(z: Zona, extra: [number, number, number][] = []): Terr
   for (const [x, y] of Object.values(z.entradas)) redondo(x, y, 5);
   for (const s of z.salidas) { const [x, y] = puntoSalida(z, s); redondo(x, y, 6); }
   for (const s of z.spawns) if (s.tipo === 'jefe') redondo(s.cx, s.cy, 13);
-  for (const o of z.objetos) if (o.tag || o.id === 'com_piedra_viaje') redondo(o.cx + (o.hw - 1) / 2, o.cy + (o.hh - 1) / 2, 1.2 + Math.max(o.hw, o.hh) / 2);
+  for (const o of z.objetos) if (o.tag || o.id === 'com_piedra_viaje' || o.capa === 'trampa') redondo(o.cx + (o.hw - 1) / 2, o.cy + (o.hh - 1) / 2, 1.2 + Math.max(o.hw, o.hh) / 2);
   for (const [x, y, r] of extra) redondo(x, y, r);
   const matas = new Map<number, ObjZ>();
   for (const o of z.objetos) if (!o.bloquea && !o.tag && o.hw * o.hh === 1 && MATA.test(o.id) && z.bloq[Math.round(o.cy) * W + Math.round(o.cx)] === 3) matas.set(Math.round(o.cy) * W + Math.round(o.cx), o);

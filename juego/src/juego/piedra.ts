@@ -23,6 +23,9 @@ export function anotarHuella(d: DatosHeroe, id: string) { const l = (hist(d).hue
 /** Lo que se guarda en la zona viva: dónde quedó cada huella (casillas) y sus piezas. */
 interface ZonaPiedra { sitios: Record<string, [number, number]>; piezas: Record<string, ObjZ[]>; /** El altarcito del borde del hoyo (misión del acto 5). */ velas?: ObjZ; aviso?: boolean }
 export const piedraDe = (z: Zona): ZonaPiedra | null => ((z as unknown as { piedra?: ZonaPiedra }).piedra ?? null);
+/** ¿Lo que se ponga en (x, y) taparía una huella o le robaría el clic? Lo pregunta `lugaresLejos` (historia.ts): las reliquias y los altares de otras misiones van a los
+ *  mismos rincones apartados, y en el Pozo de los Nombres caían encima de la piedra una de cada dos veces. En puntos de la pantalla: lo alto tapa hacia arriba y su sombra va a la derecha. */
+export const sobreHuella = (z: Zona, x: number, y: number) => Object.values(piedraDe(z)?.piezas ?? {}).some((os) => os.some((o) => { const dx = (x - y - o.cx + o.cy) * 16, dy = (x + y - o.cx - o.cy) * 8; return dx > -175 && dx < 130 && dy > -85 && dy < 200; }));
 /** El altarcito de la misión del acto 5, entre el hoyo y la tumba de Maren: su lugar se guarda desde que se pone la tumba (y el de la piedra de pie). */
 export const SITIO_VELAS: [number, number] = [0.4, 2.4];
 

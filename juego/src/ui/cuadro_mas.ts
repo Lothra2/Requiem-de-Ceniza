@@ -19,13 +19,14 @@ export class Mas {
   rio: { c: V3; k: number; x: number; y: number; r: number; an?: number } | null = null;
   vaho: { x: number; y: number; a: number; l: number; an: number; k: number; b?: number; de?: number; hasta?: number; c?: V3 } | null = null;
   sombra: { dx: number; dy: number; e: number; k: number; x: number; y: number; suave?: number; c?: number } | null = null;
+  /** El cuadro tiene su lámina _f y se ve lo que hay detrás: la luz de donde ya no hay nadie es la del fondo, y una llama apagada (con `tope`) deja ver la pared. */ fondo = false; /** Ya no queda nada de él, ni una hebra: todo es la lámina _f (0 a 1). */ vacio = 0;
   boca: BocaMas | null = null; /** Lo apagado no se tiñe de `muerto`: su brillo se aplasta hasta este tope (0 a 1) y se pierde en lo que lo rodea. Negativo: se tiñe igual, pero aplastado (una llama blanca no deja su fantasma). */ tope = 0;
   ojo(x: number, y: number, rx: number, ry: number, cierre: number, o: OjoMas = {}) { if (this.ojos.length < 16) this.ojos.push([x, y, rx, ry, Math.min(1, Math.max(0, cierre)), o.g ?? 0, o.m ?? 0.42, (o.b ?? 1.2) * (o.liso ? -1 : 1)]); return this; }
 }
 
 /** Las funciones del pincel (usan U, D, P0, rR, fb, hs, lz y fue, que ya están definidas arriba). */
 export const MAS_GLSL = `
-uniform vec4 uOj[16],uOc[16],uEs,uAc,uAd,uVh,uVk,uSo,uBx,uBz,uBy; uniform vec3 uVc,uVf,uSp; uniform int uNo; uniform float uBm[12],uEb,uEn,uEd,uTo;
+uniform vec4 uOj[16],uOc[16],uEs,uAc,uAd,uVh,uVk,uSo,uBx,uBz,uBy; uniform vec3 uVc,uVf,uSp; uniform int uNo; uniform float uBm[12],uEb,uEn,uEd,uTo,uLf,uVa;
 float gPar=0., gGar=0., gBor=0.;
 // los párpados: arriba baja una banda de piel de alto b, abajo sube otra, y se juntan en m
 vec2 parpados(vec2 q){ for(int i=0;i<16;i++){ if(i>=uNo) break; float c=uOc[i].x; if(c<.002) continue; vec2 r=q-uOj[i].xy; float cs=cos(uOc[i].y), sn=sin(uOc[i].y); vec2 e=vec2(cs*r.x+sn*r.y,-sn*r.x+cs*r.y)/uOj[i].zw; if(abs(e.x)>=1.||abs(e.y)>3.2) continue;
@@ -46,8 +47,14 @@ vec3 masColor(vec3 c,vec2 q,float agua,float fondo){
   if(uAc.a>.002&&agua>.01){ float f=smoothstep(uAd.z-uAd.w,uAd.z+uAd.w,length((q-uAd.xy)*vec2(1.,2.1))+(fb(vec2(q.x*.0052+uT*.010,q.y*.0125-uT*.016))-.5)*uAd.w*3.2), l=lz(c); c=mix(c,uAc.rgb*(l*2.1+.012)+vec3(l*l*.9),clamp(agua*1.25,0.,1.)*uAc.a*f); }
   if(uSo.w>.002&&fondo>.002){ vec2 p=(q-uSp.xy-uSo.xy)/uSo.z+uSp.xy; p+=(vec2(rR(q*.0040+uT*.030),rR(q.yx*.0040-uT*.026))-.5)*22.; float lo=uSp.z, s=0.; for(int i=0;i<5;i++){ float a=float(i)*1.2566+.4; vec2 o=i==0?vec2(0.):vec2(cos(a),sin(a))*(lo*5.); s+=clamp(textureLod(uFo,U(p+o),lo).a*2.-1.,0.,1.); } vec2 b=step(vec2(4.),p)*step(p,uM-4.); c*=1.-uSo.w*fondo*(s/5.)*mix(1.,b.x*b.y,.9); }
   return c; }
+// el brillo de más aplastado hasta el tope, con el color de lo que lo rodea
+vec3 aplasta(vec3 c,float l,vec2 q){ vec3 b=P0(q,4.6); return mix(c/max(l,1e-3),b/max(lz(b),1e-3),smoothstep(uTo*.6,uTo*1.2,l))*(l<uTo?l:uTo+(l-uTo)*.05); }
 // lo que está apagado: de su color (uEm) o, con un tope, lo mismo que lo rodea (el brillo de más se aplasta y la forma se pierde en el fondo)
-vec3 apagado(vec3 c,float l,vec2 q){ if(uTo<=0.) return uEm*pow(l<-uTo||uTo==0.?l:-uTo+(l+uTo)*.05,1.1); vec3 b=P0(q,4.6); return mix(c/max(l,1e-3),b/max(lz(b),1e-3),smoothstep(uTo*.6,uTo*1.2,l))*(l<uTo?l:uTo+(l-uTo)*.05)*uAmb; }
+vec3 apagado(vec3 c,float l,vec2 q){ if(uTo<=0.) return uEm*pow(l<-uTo||uTo==0.?l:-uTo+(l+uTo)*.05,1.1); if(uLf>.5){ vec3 d=vec3(c.r,min(c.g,max(c.r,c.b)*1.04),c.b); d*=min(1.,uTo/max(lz(d),1e-3)); return mix(textureLod(uFo,U(q),0.).rgb,d,quien(q))*uAmb; } return aplasta(c,l,q)*uAmb; }
+// cuánto alumbra lo de alrededor (para que una luz levante lo oscuro): donde ya no hay nadie manda el fondo
+float brilloDe(vec2 q,float ido){ float a=lz(P0(q,5.)); return uLf>.5?mix(a,lz(textureLod(uFo,U(q),4.).rgb),ido):a; }
+// donde ya no hay nadie no queda ni su resplandor ni su relieve, y lo que está apagado y no es él deja ver el fondo también cuando le pega una luz
+void masFondo(inout vec3 c,inout vec3 h,inout vec3 halo,vec2 q,float e,float L,float ido){ if(uLf<.5){ c=mix(c,aplasta(c,lz(c),q),e*(1.-clamp(L*1.6,0.,1.))); return; } float a=quien(q), k=max(e*(1.-clamp(L*1.6,0.,1.))*(1.-a),uVa*(1.-ido)); halo*=(1.-ido)*(1.-uVa); h.gb=mix(vec2(.5),h.gb,a*(1.-ido)*(1.-uVa)); if(k>.002) c=mix(c,textureLod(uFo,U(q),0.).rgb,k); }
 // un helecho de escarcha: el tallo curvo y sus barbas a 60 grados, más cortas hacia la punta. L, su largo; s, su dado
 float helecho(vec2 r,float g,float L,float s){ vec2 d=vec2(cos(g),sin(g)); float u=dot(r,d), t=u/L; if(t<-.03||t>1.) return 0.; float v=dot(r,vec2(-d.y,d.x))+(s-.5)*.60*L*t*t, a=abs(v), W=L*.40*pow(1.-t,.8)*smoothstep(-.03,.16,t); if(a>W) return 0.;
   float b=u-a*.60, p=max(L*.058,2.6/uZ), k=floor(b/p), f=abs(fract(b/p)-.5)*2., h=hs(vec2(k+s*71.,v>0.?3.:9.)), m=W*(.40+.60*h), an=mix(.60,.14,a/max(m,1e-3)), aa=2./(uZ*p), ba=(1.-smoothstep(an-aa*.5,an+aa,f))*(1.-smoothstep(m*.80,m,a)), ta=1.-smoothstep(0.,1.4/uZ,a-L*.010*(1.-t)-.2); return max(ta,ba*(.50+.50*h)); }
@@ -68,7 +75,7 @@ type U = (n: string) => WebGLUniformLocation | null;
 /** Le pasa a la tarjeta lo que pidió la toma (después de lo de ui/cuadro_vivo.ts, con su mismo programa puesto). */
 export function ponerMas(gl: WebGL2RenderingContext, u: U, m: Mas) {
   const n = m.ojos.length; gl.uniform1i(u('uNo'), n); if (n) { const a = new Float32Array(64), b = new Float32Array(64); m.ojos.forEach((o, i) => { a.set(o.slice(0, 4), i * 4); b.set(o.slice(4, 8), i * 4); }); gl.uniform4fv(u('uOj'), a); gl.uniform4fv(u('uOc'), b); }
-  gl.uniform1f(u('uEj'), m.espejo); gl.uniform1f(u('uTo'), m.tope); const e = m.escarcha; gl.uniform4f(u('uEs'), e?.x ?? 0, e?.y ?? 0, e?.r ?? 0, e?.k ?? 0); gl.uniform1f(u('uEb'), Math.max(1, e?.an ?? 160)); gl.uniform1f(u('uEn'), e?.brillo ?? 0.5); gl.uniform1f(u('uEd'), e?.densa ?? 0.3);
+  gl.uniform1f(u('uEj'), m.espejo); gl.uniform1f(u('uTo'), m.tope); gl.uniform1f(u('uLf'), m.fondo ? 1 : 0); gl.uniform1f(u('uVa'), m.vacio); const e = m.escarcha; gl.uniform4f(u('uEs'), e?.x ?? 0, e?.y ?? 0, e?.r ?? 0, e?.k ?? 0); gl.uniform1f(u('uEb'), Math.max(1, e?.an ?? 160)); gl.uniform1f(u('uEn'), e?.brillo ?? 0.5); gl.uniform1f(u('uEd'), e?.densa ?? 0.3);
   const r = m.rio; gl.uniform4f(u('uAc'), r?.c[0] ?? 0, r?.c[1] ?? 0, r?.c[2] ?? 0, r?.k ?? 0); gl.uniform4f(u('uAd'), r?.x ?? 0, r?.y ?? 0, r?.r ?? 0, Math.max(1, r?.an ?? 90));
   const v = m.vaho; gl.uniform4f(u('uVh'), v?.x ?? 0, v?.y ?? 0, v?.a ?? 0, Math.max(1, v?.l ?? 1)); gl.uniform4f(u('uVk'), Math.max(1, v?.an ?? 1), v?.k ?? 0, v?.b ?? 0.5, 0); gl.uniform3f(u('uVf'), v?.de ?? -0.3, v?.hasta ?? 2, 0); gl.uniform3f(u('uVc'), ...(v?.c ?? [0.60, 0.72, 0.84] as V3));
   const s = m.sombra; gl.uniform4f(u('uSo'), s?.dx ?? 0, s?.dy ?? 0, s?.e ?? 1, s?.k ?? 0); gl.uniform3f(u('uSp'), s?.x ?? 0, s?.y ?? 0, s?.suave ?? 2.5);

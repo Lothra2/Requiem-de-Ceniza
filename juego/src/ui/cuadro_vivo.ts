@@ -59,14 +59,14 @@ void main(){
   // cuánto arde cada cosa
   float sw=0., sl=0.; for(int i=0;i<16;i++){ if(i>=uNs) break; vec2 r=(q-uS[i].xy)/uS[i].z; float w=exp(-dot(r,r)); sw+=w; sl+=w*uS[i].w; } float L=mix(uE0,sl/max(sw,1e-4),clamp(sw*1.6,0.,1.));
   float fl=mix(1.,.74+.34*fb(vec2(q.x*.012,q.y*.010+uT*.28))+.22*rR(vec2(q.x*.035+uT*.09,q.y*.03+uT*.55)),uEr.a);
-  vec3 vi=c*fl*max(L,0.)+c*l*max(0.,L-1.)*1.3; vec3 lu=vec3(0.), halo=textureLod(uB,U(q),0.).rgb*max(L,0.)*uGl;
+  vec3 vi=c*fl*max(L,0.)+c*l*max(0.,L-1.)*1.3; vec3 lu=vec3(0.), halo=textureLod(uB,U(q),0.).rgb*max(L,0.)*uGl; if(uLf>.5||uTo>0.) masFondo(c,h,halo,q,e,L,ido);
   // las luces: con la forma del cuadro, y la primera con su sombra
   vec3 n=normalize(vec3(h.gb*2.-1.,.62)); { float l1=lz(P0(q+vec2(1.6,0.),1.)), l2=lz(P0(q-vec2(1.6,0.),1.)), l3=lz(P0(q+vec2(0.,1.6),1.)), l4=lz(P0(q-vec2(0.,1.6),1.)); n=normalize(n+vec3(l2-l1,l4-l3,0.)*2.2*(1.-ido)); }
   vec3 A=vec3(q,d*uAl);
   for(int i=0;i<6;i++){ if(i>=uNl) break; vec3 v=uL[i].xyz-A; float D2=dot(v,v), at=1./(1.+D2/(uL[i].w*uL[i].w)); at*=at; float df=max(0.,dot(n,v/sqrt(D2+1e-3)))*.86+.14, so=1.;
     if(i==0){ float j=hs(px+uT)*.09; for(int m=1;m<9;m++){ float u=(float(m)-.5)/9.+j; vec3 w=A+v*u*.9; so=min(so,1.-smoothstep(1.,16.,D(w.xy)*uAl-w.z-5.)); if(so<.02) break; } so=mix(1.,so,uLc[0].a>0.?.82*smoothstep(.05,.15,d):0.); }
     lu+=uLc[i].rgb*abs(uLc[i].a)*at*df*so; }
-  vec3 al=c*min(3.2,.62/(.17+lz(P0(q,5.)))); vec3 base=mix(c*uAmb,mix(apagado(c,l,q),vi,clamp(L*1.6,0.,1.)),e); c=base+mix(c,al,.6)*lu+halo;
+  vec3 al=c*min(3.2,.62/(.17+brilloDe(q,ido))); vec3 base=mix(c*uAmb,mix(apagado(c,l,q),vi,clamp(L*1.6,0.,1.)),e); c=base+mix(c,al,.6)*lu+halo;
   if(gPar>.01||gGar>.5||uEs.w>.002||uVk.y>.003) c=masLuz(c,q,s);
   // el haz con sus hebras
   if(wa.g>.01&&uHa>0.){ float he=textureLod(uRu,vec2((q.x*uHc.x-q.y*uHc.y)*.0075,q.y*.0010-uT*.010),0.).r; c+=vec3(.62,.70,.74)*wa.g*uHa*(smoothstep(.32,.86,he)*.30+.03); }
@@ -184,21 +184,23 @@ export const hojas = (k: Pincel, n: number, o: { a?: number; b?: number; e?: num
 export const resplandor = (k: Pincel, x: number, y: number, r: number, c: V3, a: number, b = 0.3) => k.dibuja((q) => { const p = q.X(x, y, b); suelto(q.S, p[0], p[1], r * 2 * q.u, r * 2 * q.u, q.r('luz'), c, a, 1); });
 
 // ------------------------------------------------------------------ las pinturas: pedirlas, subirlas, soltarlas
-const ALTO: Record<string, number> = {}; const alto = (id: string) => ALTO[id] ?? (/^[jc]/.test(id) ? 1500 : 562.5);
+const ALTO: Record<string, number> = { a3r: 561.1, a5b: 992.5 }; const alto = (id: string) => ALTO[id] ?? (/^[jc]/.test(id) ? 1500 : 562.5);
 let P: Pintura | null = null, qF: Prog | null = null, qH: Prog | null = null, qB: Prog | null = null, qD: Prog | null = null, qZ: Prog | null = null, S: Sueltos | null = null, ru: WebGLTexture | null = null, nada: WebGLTexture | null = null, falla = false, orden: string[] = [], pidio = 0;
 let tA: Tela | null = null, t1: Tela | null = null, t2: Tela | null = null, t3: Tela | null = null, t4: Tela | null = null;
 interface Lienzo { p: WebGLTexture; h: WebGLTexture; g: WebGLTexture; w: WebGLTexture | null; f: WebGLTexture | null; b: Tela | null; tx: number; arco: string }
 const imgs = new Map<string, HTMLImageElement>(), subidos = new Map<string, Lienzo>(), rec = new Map<string, Rect>();
 export const conCuadros = () => hayPintura() && !G.__cuadrosQuietos && !falla;
 const im = (a: string) => { const i = imgs.get(a); return i && i.complete && i.naturalWidth ? i : null; };
-const CON_AGUA = /^(a1|a3|a5|a6|a7|j3|j6|l3|l5)$/, CON_FONDO = /^(v)$/;
+const CON_AGUA = /^(a1|a3|a3r|a5|a5b|a6|a7|j3|j6|l3|l5)$/, CON_FONDO = /^(v|j2)$/;
 /** Pide las pinturas de una película, en el orden en que salen (la siguiente se sube mientras corre la de ahora). */
 export function pedirCuadros(ids: string[]) {
   orden = ids; if (!conCuadros()) return; if (!P) { P = abrirPintura(); if (!P) { falla = true; return; } qF = programa(P, FRAG); qH = programa(P, HALO); qB = programa(P, BRILLO); qD = programa(P, DIFUSO); qZ = programa(P, FINAL); S = abrirSueltos(P); S.d = new Float32Array(8 * 6 * 1500); ru = ruido(P); const c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, 2, 2); nada = textura(P, c, { crudo: true }); }
   pidio = performance.now(); const pide = (a: string, r = RAIZ) => { if (imgs.has(a)) return; const i = new Image(); i.decoding = 'async'; i.src = r + a; imgs.set(a, i); i.decode?.().catch(() => { /* nada */ }); };
   for (const id of new Set(ids)) { for (const e of ['', '_h', '_g']) pide(id + e + '.webp'); if (CON_AGUA.test(id)) pide(id + '_w.webp'); if (CON_FONDO.test(id)) pide(id + '_f.webp'); } if (ids.some((i) => i === 'v' || i === 'l4')) for (let i = 0; i < 5; i++) pide(`hoja${i}.webp`, HOJAS);
 }
-export function soltarCuadros() { if (!P) return; cerrarPintura(P); P = null; qF = qH = qB = qD = qZ = null; S = null; ru = nada = null; tA = t1 = t2 = t3 = t4 = null; subidos.clear(); rec.clear(); imgs.clear(); orden = []; }
+/** Una figura suelta con su alfa (`<id>.webp`, de hasta unos 370 puntos de alto) que se va a poder pintar con `figura` (ui/pelis_efectos.ts): se pide después de `pedirCuadros`. */
+const figs = new Set<string>(); export function pedirFigura(id: string) { if (!P || !conCuadros()) return; figs.add(id); if (imgs.has(id + '.webp')) return; const i = new Image(); i.decoding = 'async'; i.src = RAIZ + id + '.webp'; imgs.set(id + '.webp', i); i.decode?.().catch(() => { /* nada */ }); }
+export function soltarCuadros() { if (!P) return; figs.clear(); cerrarPintura(P); P = null; qF = qH = qB = qD = qZ = null; S = null; ru = nada = null; tA = t1 = t2 = t3 = t4 = null; subidos.clear(); rec.clear(); imgs.clear(); orden = []; }
 /** ¿Se puede arrancar? Los pinceles y el primer cuadro, o ya se esperó bastante (entonces va lo de pixel). */
 export const cuadrosListos = (n = 1): boolean => !conCuadros() || !P || performance.now() - pidio > 9000 || (pinceles() && orden.slice(0, n).every((id) => bajado(id)));
 const bajado = (id: string) => !!im(id + '.webp') && !!im(id + '_h.webp') && !!im(id + '_g.webp') && (!CON_AGUA.test(id) || !!im(id + '_w.webp')) && (!CON_FONDO.test(id) || !!im(id + '_f.webp'));
@@ -215,6 +217,7 @@ function atlas() {
   // el cuervo en cuatro aleteos: el cuerpo de costado y las dos alas
   for (let f = 0; f < 4; f++) { const r = lugar('ave' + f, 64, 40), cx = r[0] + 32, cy = r[1] + 21, a = [-0.95, -0.25, 0.55, -0.1][f]; g.save(); g.beginPath(); g.rect(r[0], r[1], 64, 40); g.clip(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(cx, cy, 11, 3.6, -0.05, 0, 7); g.fill(); g.beginPath(); g.moveTo(cx + 9, cy - 2.4); g.lineTo(cx + 17, cy - 1.2); g.lineTo(cx + 9, cy + 1.6); g.fill(); g.beginPath(); g.moveTo(cx - 9, cy); g.lineTo(cx - 21, cy - 2.6); g.lineTo(cx - 20, cy + 3); g.lineTo(cx - 8, cy + 2.4); g.fill(); for (const [s, l, d] of [[1, 24, 0], [0.8, 19, 4]] as V3[]) { const an = -Math.PI / 2 - a * s * 1.0, ex = cx - 3 - d + Math.cos(an - 0.55) * l, ey = cy + Math.sin(an - 0.55) * l * 0.82 * (a > 0 ? 1 : 1), fx = a > 0.3 ? -1 : 1; g.beginPath(); g.moveTo(cx + 5 - d, cy - 1); g.quadraticCurveTo(cx + 3 - d, (cy + ey * 1) / 2, ex, ey * fx + (fx < 0 ? cy * 2 : 0)); g.lineTo(ex - 5, (ey + 5) * fx + (fx < 0 ? cy * 2 : 0)); g.quadraticCurveTo(cx - 9 - d, cy + 1, cx - 7 - d, cy + 1.5); g.closePath(); g.fill(); } g.restore(); }
   for (let i = 0; i < 5; i++) { const m = im(`hoja${i}.webp`); if (m) { const r = lugar('hoja' + i, m.naturalWidth, m.naturalHeight); g.drawImage(m, r[0], r[1]); } }
+  for (const id of figs) { const m = im(id + '.webp'); if (m) { const r = lugar(id, m.naturalWidth, m.naturalHeight); g.drawImage(m, r[0], r[1]); } }
   S!.at = textura(P!, c, { mip: true }); S!.aw = N; S!.ah = 512; c.width = 1;
 }
 
@@ -226,6 +229,7 @@ function ritmo() { const n = performance.now(), d = n - antes; antes = n; if (d 
 export function dibujarCuadro(id: string, t: number, dur: number, vida: Vida) {
   const k = new Pincel(); k.t = t; k.dur = dur; k.U = alto(id); vida(k, t, dur);
   if (!conCuadros() || !pinceles()) return cuadroQuieto(id, k); if (!hojaYa && im('hoja0.webp') && !rec.has('hoja0')) { hojaYa = true; atlasOtraVez(); }
+  for (const f of figs) if (S!.at && !rec.has(f) && im(f + '.webp')) { atlasOtraVez(); break; }
   const L = subir(id); if (!L) return cuadroQuieto(id, k);
   { const i = orden.indexOf(id); if (i >= 0) { if (t > dur * 0.45) { const s = orden.slice(i + 1).find((o) => o !== id); if (s) subir(s); } for (const o of [...subidos.keys()]) if (o !== id && orden.lastIndexOf(o) < i) bajarDe(o); } }
   ritmo(); const gl = P!.gl, Wd = Math.round(W * RES), Hd = Math.round(H * RES), s: number = G.__portadaS ?? Math.max(1, Math.round(Hd / 760)) + grueso, w = Math.ceil(Wd / s), h = Math.ceil(Hd / s), U = k.U, { cx, cy, Z } = camaraDe(k, w, h);

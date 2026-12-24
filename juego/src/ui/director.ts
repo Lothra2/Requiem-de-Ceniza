@@ -150,7 +150,7 @@ const sonados = new Set<string>();
 
 /** El héroe de muestra (sin partida: desde el menú o una prueba, que elige su clase, su cuerpo y lo que decidió con `__muestraCine`). */
 export function heroeMuestra(): DatosHeroe {
-  const q = (window as any).__muestraCine ?? {}, d = nuevoHeroe(q.clase || 'templario', 'Muestra') as any; d.id = 'muestra_cine'; d.nivel = 14;
+  const q = (window as any).__muestraCine ?? {}, d = nuevoHeroe(q.clase || 'templario', 'Muestra') as any; d.id = q.id || 'muestra_cine'; d.nivel = 14;
   if (q.genero) d.aspecto = { genero: q.genero }; if (q.decide) { const { brasa, ...r } = q.decide; d.decisiones = r; if (brasa) d.finalElegido = brasa; } return d;
 }
 /** La semilla con que el héroe ve esa zona (la misma que en entrarZona). */

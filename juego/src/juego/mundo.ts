@@ -141,7 +141,7 @@ export interface Proyectil {
 }
 export interface Area { /** Lo que se dibuja al caer (por omisión explosion_fuego; '' nada, el efecto ya trae su impacto). */ fxCaida?: string; escCaida?: number; x: number; y: number; radio: number; dano: [number, number]; elem: Elemento; t: number; dur: number; tick: number; prox: number; deHeroe: boolean; efecto: string; retraso: number; caida?: boolean; /** Al caer deja la marca quemada de este radio. */ quemar?: number; /** Al caer congela el juego estos segundos (el golpe se siente). */ congela?: number; /** El poder que la puso (solo visual: render/poderes_vivos.ts). */ hab?: string }
 export interface Suelo { o: Objeto | null; oro: number; x: number; y: number; t: number; id: number; /** Lo botó el jugador: no se recoge solo (sí con clic). */ botado?: boolean }
-export interface Numero { x: number; y: number; z: number; txt: string; color: string; t: number; grande?: boolean; chico?: boolean; /** Golpe menor de un combo: número un poco más chico. */ menor?: boolean }
+export interface Numero { x: number; y: number; z: number; txt: string; color: string; t: number; grande?: boolean; chico?: boolean; /** Golpe menor de un combo: número un poco más chico. */ menor?: boolean; /** (24 dic, render/numeros_vivos.ts, solo para dibujarlo) el elemento, cuánto de su vida se llevó (0 a 1), hacia dónde fue el golpe (en la pantalla), si fue crítico y si lo mató */ elem?: Elemento; f?: number; dx?: number; dy?: number; crit?: boolean; mata?: boolean }
 export interface Efecto { id: string; x: number; y: number; t: number; dir: number; escala: number; z?: number; seguir?: Ent; dur?: number }
 export interface Particula { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; dur: number; color: string; tam: number; tipo: 'chispa' | 'humo' | 'sangre' | 'brasa' | 'nieve' | 'hoja' | 'pluma' | 'ceniza'; grav: number }
 export interface Mancha {
@@ -689,7 +689,9 @@ export function msg(j: Juego, txt: [string, string], color = '#e0d0a0') {
   const r = registroDe(j), u = r[r.length - 1];
   if (!(u && u.txt[0] === txt[0] && j.t - u.t < 1.5)) { r.push({ txt, color, t: j.t }); if (r.length > 300) r.splice(0, r.length - 300); }
 }
-function numero(j: Juego, e: Ent, v: number, color: string, grande = false, menor = false) { j.numeros.push({ x: e.x + (menor ? (R() - 0.5) * 0.5 : 0), y: e.y, z: 60 * e.escala, txt: String(Math.round(v)), color, t: 0, grande, menor }); }
+function numero(j: Juego, e: Ent, v: number, color: string, grande = false, menor = false, mas?: Partial<Numero>) { j.numeros.push({ x: e.x + (menor ? (R() - 0.5) * 0.5 : 0), y: e.y, z: 60 * e.escala, txt: String(Math.round(v)), color, t: 0, grande, menor, ...mas }); }
+/** Hacia dónde fue el golpe, visto en la pantalla (para que el número salga despedido para ese lado). */
+const haciaPant = (v: Ent, de?: Ent) => { if (!de || de === v) return {}; const a = v.x - de.x, b = v.y - de.y, x = a - b, y = (a + b) / 2, l = Math.hypot(x, y) || 1; return { dx: x / l, dy: y / l }; };
 /** Un letrero corto que flota sobre alguien (por qué no salió un poder, 'Aturdido'...). Uno por clave cada 1,2 s. */
 function letrero(j: Juego, e: Ent, txt: [string, string], color: string) {
   const h = j.heroe, k = 'L' + txt[0]; if ((h.avisos[k] ?? -99) > j.t - 1.2) return; h.avisos[k] = j.t;
@@ -870,7 +872,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   v.vida -= total;
   v.destello = 0.12;
   if (total > 0) {
-    if (g.parte === undefined || Math.round(total) >= 1) numero(j, v, total, v.tipo === 'heroe' ? '#ff4040' : crit || nucleo ? '#ffe040' : COLOR_ELEM[g.elem], crit || nucleo, g.parte !== undefined && g.parte < 2 && v.vida > 0); // el golpe que mata se lee en tamaño normal (la vida ya viene descontada)
+    if (g.parte === undefined || Math.round(total) >= 1) numero(j, v, total, v.tipo === 'heroe' ? '#ff4040' : crit || nucleo ? '#ffe040' : COLOR_ELEM[g.elem], crit || nucleo, g.parte !== undefined && g.parte < 2 && v.vida > 0, { elem: g.elem, f: total / Math.max(1, v.vidaMax), crit: crit || nucleo, mata: v.tipo !== 'heroe' && v.vida <= 0, ...haciaPant(v, g.fuente) }); // el golpe que mata se lee en tamaño normal (la vida ya viene descontada)
     if (g.robo && g.deHeroe) h.vida = Math.min(h.vidaMax, h.vida + total * g.robo / 100);
     if (g.deHeroe && h.c.robo_mana) h.mana = Math.min(h.c.manaMax, h.mana + total * h.c.robo_mana / 100);
   }

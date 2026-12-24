@@ -692,6 +692,9 @@ function controlar(jj: Juego, dt: number) {
       else if (h.acc !== 'atacar' && h.acc !== 'lanzar') { (h as any).repath = ((h as any).repath ?? 0) - dt; if (!h.camino || (h as any).repath <= 0) { (h as any).repath = 0.3; caminarA(jj, m.x, m.y); } }
     }
   }
+  // (24 dic, la cadena de golpes: ¿ya se sabe que después de este golpe viene otro? Solo para el dibujo: con eso el envión se engancha con el que sigue, render/heroe_vuelo.ts)
+  { const q = (ui as any).colaHab as { id: string } | null, act = h.habActual ?? 'ataque', pide = (h as any).usarId ?? ((h as any).usarDer ? h.d.der : h.d.izq), alc = (h.c.tipoArma === 'lanza' || h.c.tipoArma === 'alabarda' || h.c.tipoArma === 'guadana' ? 2.0 : 1.4) + 0.2;
+    (h as any).sigueGolpe = h.acc === 'atacar' && (q ? q.id === act : !!h.objetivo && !h.objetivo.muerto && (E.izq || E.der) ? pide === act : !!(h.d as any).agresivo && jj.monstruos.some((m) => !m.muerto && !m.dueno && m.estado !== 'surgir' && dist(m.x, m.y, h.x, h.y) < alc + m.radio)); }
   // llegar a cosas
   const llega = (x: number, y: number, r = 1.6) => dist(h.x, h.y, x, y) <= r;
   if (h.recoger && llega(h.recoger.x, h.recoger.y, 1.3)) { recogerSuelo(jj, h.recoger); h.recoger = null; h.camino = null; pista('botin', E.tactil ? ['Toca la bolsa, arriba a la derecha, para ver tu inventario. Toca dos veces un objeto para ponértelo.', 'Tap the bag, top right, to see your inventory. Double tap an item to equip it.'] : ['Pulsa I para ver tu inventario. Clic derecho sobre un objeto para ponértelo.', 'Press I for your inventory. Right click an item to equip it.']); }

@@ -234,7 +234,9 @@ const fr = (acc: string, t: number, dur: number, e?: Ent, accPies?: string, nRea
   if (e && (acc === 'atacar' || acc === 'lanzar') && e.golpeEn > 0 && dur > 0) { const an = e.tipo === 'heroe' ? animClase((e as any).d?.clase, acc) : undefined;
     // un combo (el monje) lleva sus golpes en cuadros fijos: la animación corre pareja para que cada uno caiga en el suyo
     if (an?.golpes?.length && (e as any).combo3) return Math.min(n - 1, Math.floor((t / dur) * n));
-    return cuadroAtaque(Math.min(1, t / dur), Math.min(0.9, e.golpeEn / dur), n, sensacionDe(e).curva, an?.impacto !== undefined ? Math.round((an.impacto / an.cuadros) * n) : undefined); }
+    // (24 dic) el golpe con el arma del que conjura (nigromante, arcanista) iba con el ritmo del conjuro: la guadaña se quedaba congelada en alto antes de caer
+    const cv = sensacionDe(e).curva, curva = cv === 'canal' && acc === 'atacar' && e.tipo === 'heroe' && !(globalThis as any).__cadenaVieja ? 'seco' : cv;
+    return cuadroAtaque(Math.min(1, t / dur), Math.min(0.9, e.golpeEn / dur), n, curva, an?.impacto !== undefined ? Math.round((an.impacto / an.cuadros) * n) : undefined); }
   return Math.min(n - 1, Math.floor((t / Math.max(0.05, dur)) * n));
 };
 

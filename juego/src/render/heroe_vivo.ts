@@ -311,14 +311,16 @@ const marca = { x: 0, y: 0, k: 0 };
 /** Lo llama escena.ts después de dibujar al héroe (vivo o caído). */
 export function dibujarHeroeVivo(ctx: CanvasRenderingContext2D, j: Juego, e: Ent, q: Cuadro, px: number, py: number, esc: number, tiempo: number) {
   // el equipo gastado (render/desgaste.ts): va primero, debajo de la suciedad y la sangre
-  if (e.tipo === 'heroe') { const [ga, gr] = desgasteDe(j.heroe.d); const cd = ga || gr ? capaDesgaste(q as any, ga, gr, 1, gr ? fueraArm(j, q) : null) : null; if (cd && !j.heroe.buffs.forma_oso && !j.heroe.buffs.forma_lobo) pegarDesgaste(ctx, cd, Math.round(px - q.ax * esc), Math.round(py - q.ay * esc), q.w * esc, q.h * esc); }
+  // (24 dic) pintado al vuelo ya trae puesto lo gastado, el barro, el agua y la sangre (render/sucio_vuelo.ts)
+  const enVuelo = !!(q as any).vuelo && !W_().__suciedadCPU;
+  if (e.tipo === 'heroe' && !enVuelo) { const [ga, gr] = desgasteDe(j.heroe.d); const cd = ga || gr ? capaDesgaste(q as any, ga, gr, 1, gr ? fueraArm(j, q) : null) : null; if (cd && !j.heroe.buffs.forma_oso && !j.heroe.buffs.forma_lobo) pegarDesgaste(ctx, cd, Math.round(px - q.ax * esc), Math.round(py - q.ay * esc), q.w * esc, q.h * esc); }
   if (!heroeVivo() || e.tipo !== 'heroe') { marca.k = 0; return; }
   const dt = Math.max(0, Math.min(0.1, tiempo - ultT)); ultT = tiempo;
   const ox = Math.round(px - q.ax * esc), oy = Math.round(py - q.ay * esc), w = q.w * esc, h = q.h * esc;
   if (!e.muerto) pasos(j, e);
   ctx.save(); ctx.imageSmoothingEnabled = false;
   // la suciedad y la sangre
-  if (!W_().__suciedadVieja && (vivo.manchas.length || vivo.barro > 0.03 || vivo.mojado > 0.05 || lloviendo(j) || vivo.nieve > 0.03 || vivo.ceniza > 0.03 || vivo.polvo > 0.03)) {
+  if (!enVuelo && !W_().__suciedadVieja && (vivo.manchas.length || vivo.barro > 0.03 || vivo.mojado > 0.05 || lloviendo(j) || vivo.nieve > 0.03 || vivo.ceniza > 0.03 || vivo.polvo > 0.03)) {
     const c = capaSucia(j, q); if (c) ctx.drawImage(c, ox, oy, w, h);
   }
   // (flojo del héroe) el agua que escurre: recién salido del agua o bajo la lluvia, gotas que caen del ruedo, las botas y las

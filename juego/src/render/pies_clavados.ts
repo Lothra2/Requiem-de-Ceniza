@@ -101,7 +101,7 @@ export function tablaCuerpo(id: string, acc: string, nV: number): Tabla | null {
 export function tablaHeroe(d: any, acc: string, nV: number): Tabla | null {
   const b = deB(d.clase, acc);
   const eq = equipoVisual(d) as any, arma = eq.arma?.tipo ?? 'nada', izq = eq.izq?.tipo;
-  const k = 'H|' + (b ? 'b|' + d.clase : claveCuerpo(d) + '|' + arma + '|' + izq) + '|' + acc + '|' + nV + ((globalThis as any).__dobleViejo ? '|v' : '');
+  const k = 'H|' + (b ? 'b|' + d.clase : claveCuerpo(d) + '|' + arma + '|' + izq) + '|' + acc + '|' + nV + ((globalThis as any).__dobleViejo ? '|v' : '') + (b ? '|' + ((globalThis as any).__pasosV?.ver ?? 0) : ''); // (con el andar propio de la clase la tabla se mide al armar el cuerpo: motor/andares_b.ts)
   let t = tablas.get(k);
   if (t === undefined) {
     let f: C[][] | null = b ? aLista(b, nV) : null;

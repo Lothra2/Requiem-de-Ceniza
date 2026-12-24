@@ -3662,6 +3662,8 @@ const HORROR_MISION: Record<string, [string, string][]> = {
   a1_bosque: [['hor_colgados', 'pies'], ['hor_cuervos_cadaver', 'horca'], ['hor_colgados', 'munecas'], ['hor_cuervos_cadaver', 'suelo']],
   a1_cripta: [['hor_mesa_tortura', 'con_cuerpo'], ['hor_escritura_sangre', 'palabras'], ['hor_colgados', 'ganchos'], ['hor_cabezas_picas', 'tres'], ['hor_pila_cadaveres', 'chica']],
 };
+/** (24 dic 2026) la pared de carne es para pegarla a un muro: suelta en medio de la nieve era una plancha roja parada. A cielo abierto va la pila de muertos. `__carneSuelta` lo de antes. */
+const horrorDe = (def: DefZona): [string, string[]][] => { const l = HORROR_ACTO[def.acto] ?? HORROR_ACTO[1]; return def.tipo === 'exterior' && !(globalThis as any).__carneSuelta ? l.map((q) => (q[0] === 'hor_pared_carne' ? ['hor_pila_cadaveres', ['chica', 'grande']] : q)) : l; };
 function ambientarHorror(z: Zona, def: DefZona) {
   const k = new Constructor(z), r = rng(z.semilla * 7717 + 31);
   k.capa = 'horror';
@@ -3674,7 +3676,7 @@ function ambientarHorror(z: Zona, def: DefZona) {
     for (let i = 0; i < 14; i++) { const a = r() * Math.PI * 2, d = d0 + r() * 5; const o = k.poner(id, Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d), v); if (o) return o; }
     return null;
   };
-  const lista = HORROR_ACTO[def.acto] ?? HORROR_ACTO[1];
+  const lista = horrorDe(def);
   // sala del jefe: 3 a 5 piezas alrededor, nunca encima de él (radio 4 a 9)
   const jf = z.spawns.find((s) => s.tipo === 'jefe');
   if (jf) { const n = 2 + Math.floor(r() * 2); for (let i = 0; i < n; i++) { const [id, vs] = lista[Math.floor(r() * lista.length)]; poner(id, vs[Math.floor(r() * vs.length)], jf.cx, jf.cy, 15); } }
@@ -3919,7 +3921,7 @@ function curarAdornos(z: Zona, def: DefZona) {
   for (const o of z.objetos) if (!quitar.has(o) && !CAPA_RIEGO.has(o.capa ?? '') && CU_ANCLA_GORE.test(o.id)) anclas.push({ cx: o.cx, cy: o.cy, n: 0 });
   const jf = z.spawns.find((s) => s.tipo === 'jefe'); if (jf) anclas.push({ cx: jf.cx, cy: jf.cy, n: 0, r0: 11.5, r1: 15 });
   if (def.tipo !== 'pueblo') {
-    const lista = HORROR_ACTO[def.acto] ?? HORROR_ACTO[1];
+    const lista = horrorDe(def);
     // (una cada 3500 celdas más o menos, de 2 a 5: primero junto a los de élite, después junto a un grupo cualquiera)
     // (en las mazmorras más seguidas: es donde pasa lo peor, y el gore suelto que no cabe se perdía. Rick: mucho gore)
     const obra = def.tipo === 'mazmorra';

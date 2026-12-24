@@ -1279,7 +1279,7 @@ function paso(dt: number) {
       if ((ui as any).guardarAhora) { (ui as any).guardarAhora = false; guardar(); avisoGuardado = performance.now(); Sonido.efecto('click'); }
       { const dtg = (performance.now() - Math.max(avisoGuardado, guardadoEn)) / 1000, fuerte = performance.now() - avisoGuardado < 2600;
         if (dtg < (fuerte ? 2.6 : 1.4) && (fuerte || jefeEnPantalla() < 0.02)) { /* (con el dintel del jefe puesto, el aviso chico caía encima de su nombre) */ const a = Math.min(1, dtg * 4, ((fuerte ? 2.6 : 1.4) - dtg) * 3) * (fuerte ? 1 : 0.55);
-          ctx.save(); ctx.globalAlpha = a; texto('◆ ' + T('Partida guardada', 'Game saved'), W / 2, fuerte ? H * 0.3 : 16, { alin: 'center', tam: fuerte ? 20 : 11, color: fuerte ? '#ffe0a0' : '#b8a070', fuente: fuerte ? undefined : undefined }); ctx.restore(); } }
+          ctx.save(); ctx.globalAlpha = a; texto('◆ ' + T('Partida guardada', 'Game saved'), W / 2, fuerte ? H * 0.3 : E.tactil ? 60 : 16, /* (en el teléfono la fila de botones lo tapaba) */ { alin: 'center', tam: fuerte ? 20 : 11, color: fuerte ? '#ffe0a0' : '#b8a070', fuente: fuerte ? undefined : undefined }); ctx.restore(); } }
       jj.heroe.d.jugado += dt;
       dibujarCursor(pickEncima?.tipo === 'monstruo' ? 'atacar' : pickEncima?.tipo === 'npc' ? 'hablar' : pickEncima ? 'agarrar' : 'senalar');
       break;

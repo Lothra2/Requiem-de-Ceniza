@@ -122,11 +122,26 @@ function fatuo(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, f: Fatuo, dt: nu
     for (let i = 5; i < f.cola.length; i += 5) { const [qx, qy] = aP(f.cola[i][0], f.cola[i][1]); ctx.globalAlpha = ga * f.k * (1 - i / 28) * 0.7; ctx.fillStyle = i < 12 ? '#c8ffdc' : '#58b088'; ctx.fillRect(Math.round(qx + Math.sin(t * 6 + i) * 1.5), Math.round(qy - f.cola[i][2] - i * 0.12), 1, 1); } ctx.globalAlpha = ga; } };
 }
 
-/** Los remolinos de la llanura: el embudo del fluido (llamas.ts) que cruza un trecho y se deshace. Arena en las Dunas, ceniza y brasa en el acto 5, nieve en los Picos. */
-let tRemolino = 5;
+/** Los remolinos de la llanura: cruzan un trecho y se deshacen. Arena en las Dunas, ceniza y brasa en el acto 5, nieve en los Picos. Eran el embudo del fluido, translúcido y del tamaño de una
+ *  casa: tapaba la pelea y se leía como un poder. Ahora (24 dic 2026) es lo que el viento levanta: motas que giran subiendo, rayas cortas donde van rápido y la falda que barre el piso.
+ *  `__remolinoFluido` vuelve al embudo. */
+interface Rem { x: number; y: number; vx: number; vy: number; t: number; d: number; el: string; s: number; alto: number }
+const rems: Rem[] = [], TONO_REM: Record<string, [string, string, string]> = { nieve: ['#f2f7fb', '#c6d6e2', '#8fa4b6'], arena: ['#f0d8a6', '#c9a468', '#8a6a3c'], ceniza: ['#cfc8c2', '#948b86', '#5a5250'] };
+function dibRemolino(ctx: CanvasRenderingContext2D, q: Rem, px: number, py: number) {
+  const u0 = q.t / q.d, vive = Math.min(1, u0 * 4) * Math.min(1, (1 - u0) * 3); if (vive < 0.03) return; const t = q.t, T = TONO_REM[q.el], sem = q.s, alto = q.alto * (0.5 + 0.5 * vive), n = E.tactil ? 44 : 74, a0 = ctx.globalAlpha;
+  const eje = (h: number) => Math.sin(t * 1.3 + h * 0.045 + sem) * (2 + h * 0.13) + h * 0.10;
+  ctx.fillStyle = T[2]; for (let i = 0; i < 18; i++) { const f = h2(i, sem) + t * (0.5 + h2(i, 7) * 0.4), u = f - Math.floor(f), an = i * 2.4 + t * 5.5, r = 5 + u * 17; ctx.globalAlpha = a0 * vive * 0.42 * (1 - u); ctx.fillRect(Math.round(px + Math.cos(an) * r) - 2, Math.round(py + Math.sin(an) * r * 0.42), 5, 1); }
+  for (let i = 0; i < n; i++) {
+    const v = 0.16 + h2(i * 3, sem) * 0.24, f = h2(i + 31, sem) + t * v, u = f - Math.floor(f), h = u * alto, r = 2.5 + h * 0.20 + h2(i, 5) * (3 + h * 0.10), an = i * 1.7 + t * (8.5 - h * 0.055), s = Math.sin(an), al = Math.min(1, u * 7) * Math.min(1, (1 - u) * 2.6) * vive * (s > 0 ? 0.85 : 0.45);
+    const x = Math.round(px + eje(h) + Math.cos(an) * r), y = Math.round(py - h + s * r * 0.40), la = Math.round(1 + Math.abs(s) * Math.min(5, r * 0.32) * (h2(i, 13) > 0.45 ? 1 : 0)); ctx.globalAlpha = a0 * al * (la > 2 ? 0.55 : 1);
+    ctx.fillStyle = q.el === 'ceniza' && h2(i, 41) > 0.86 ? '#ff8a3a' : T[h2(i, 17) > 0.62 ? 0 : 1]; ctx.fillRect(x - (la >> 1), y, la, 1); if (h2(i, 23) > 0.8) ctx.fillRect(x, y - 1, 1, 1);
+  }
+  ctx.globalAlpha = a0;
+}
+let tRemolino = 5, zonaRem = '';
 function remolinos(j: Juego, dt: number) {
-  const id = j.zona.id, el = /^a2_(dunas|oasis|ruinas)/.test(id) && j.zona.tipo === 'exterior' ? 'arena' : id === 'a5_llanuras' ? 'ceniza' : id === 'a4_picos' ? 'nieve' : null; if (!el || (tRemolino -= dt) > 0) return; tRemolino = (E.tactil ? 11 : 7) + Math.random() * 9;
-  const h = j.heroe; for (let k = 0; k < 14; k++) { const a = Math.random() * 6.28, d = 6 + Math.random() * 7, x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d; if (!libre(j, x, y) || !libre(j, x + 1, y + 1)) continue; const v = 0.7 + Math.random() * 0.7, b = Math.random() * 6.28; remolinoEn(x, y, 22 + Math.random() * 22, 4 + Math.random() * 2.5, el, { alfa: 0.62, vx: Math.cos(b) * v, vy: Math.sin(b) * v }); return; }
+  const id = j.zona.id, el = /^a2_(dunas|oasis|ruinas)/.test(id) && j.zona.tipo === 'exterior' ? 'arena' : id === 'a5_llanuras' ? 'ceniza' : id === 'a4_picos' ? 'nieve' : null; const ya = G.__remolinoYa; if (!el || ((tRemolino -= dt) > 0 && !ya)) return; G.__remolinoYa = 0; tRemolino = (E.tactil ? 11 : 7) + Math.random() * 9;
+  const h = j.heroe; for (let k = 0; k < 14; k++) { const a = Math.random() * 6.28, d = ya ? 4 : 6 + Math.random() * 7, x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d; if (!libre(j, x, y) || !libre(j, x + 1, y + 1)) continue; const v = 0.7 + Math.random() * 0.7, b = Math.random() * 6.28; if (G.__remolinoFluido) remolinoEn(x, y, 22 + Math.random() * 22, 4 + Math.random() * 2.5, el, { alfa: 0.62, vx: Math.cos(b) * v, vy: Math.sin(b) * v }); else rems.push({ x, y, vx: Math.cos(b) * v, vy: Math.sin(b) * v, t: 0, d: 5 + Math.random() * 4, el, s: Math.random() * 50, alto: 44 + Math.random() * 30 }); return; }
 }
 /** Una gota del techo: cae, salpica y deja su anillo si había agua. `r` es el dado de la baldosa. */
 function gotera(ctx: CanvasRenderingContext2D, aP: AP, x: number, y: number, r: number, t: number): ItemF | null {
@@ -143,7 +158,8 @@ export function itemsFauna(ctx: CanvasRenderingContext2D, j: Juego, aP: AP, W: n
   lucesFauna.length = 0; if (G.__sinFauna || !faunaNueva()) return []; const z = j.zona; if (zona !== z.id + ':' + z.semilla) armar(j);
   const t0 = G.__medirFauna ? performance.now() : 0, out: ItemF[] = [], h = j.heroe, tac = E.tactil, d2 = Math.min(dt, 0.05), ve = (px: number, py: number, m = 20) => px > -m && py > -m && px < W + m && py < H + m;
   for (const [k, c] of colonias) { c.t += dt; if (c.t > 80 && Math.hypot(c.x - h.x, c.y - h.y) > 18) colonias.delete(k); }
-  remolinos(j, dt);
+  remolinos(j, dt); if (h.d === undefined || zonaRem !== zona) { rems.length = 0; zonaRem = zona; }
+  for (let i = rems.length - 1; i >= 0; i--) { const q = rems[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t > q.d) { rems.splice(i, 1); continue; } const [px, py] = aP(q.x, q.y); if (ve(px, py, 90)) out.push({ prof: q.x + q.y, draw: () => dibRemolino(ctx, q, px, py) }); }
   // los muertos con sus moscas (también los que acaban de caer, a los tres segundos) y las llamas con sus polillas: los más cercanos
   let nm = tac ? 4 : 9; for (const o of muertos) { if (nm <= 0) break; if (Math.abs(o.x - h.x) + Math.abs(o.y - h.y) > 26) continue; const [px, py] = aP(o.x, o.y); if (!ve(px, py)) continue; nm--; const s = o.x * 3.1 + o.y * 7.7; out.push({ prof: o.x + o.y + o.w / 2 + 0.2, draw: () => moscas(ctx, px, py, Math.min(3, o.w), s, t, tac ? 4 : 5 + Math.floor(h2(s, 1) * 4)) }); }
   const tema = temaDe(j); if (!SIN_BICHO.test(tema)) for (const m of j.monstruos) { if (nm <= 0) break; if (!m.muerto || ((m as any).tMuerto ?? 0) < 3 || (m as any).revienta !== undefined || /hueso|esquel|espect|apareci|golem|gargola/.test(m.def.sprite)) continue; const [px, py] = aP(m.x, m.y); if (!ve(px, py)) continue; nm--; out.push({ prof: m.x + m.y + 0.6, draw: () => moscas(ctx, px, py, 1, m.id, t, 3) }); }

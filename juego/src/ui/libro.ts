@@ -88,7 +88,7 @@ export const libroAbierto = () => est.fase !== 'cerrado';
 // ------------------------------------------------------------------ armar las hojas
 const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'];
 function firmaDe(d: DatosHeroe, g: Geo, vs: VistaHilo[]) {
-  return [IDI, g.PW, g.PH, g.solo ? 1 : 0, g.fila, vs.map((h) => [h.h.id, h.cierre ? 1 : 0, h.late ? 1 : 0, h.piezas.map((p) => `${p.p.id}${p.estado[0]}${p.margen ? 'm' : ''}${(p.rojos ?? []).length}`).join(',')].join(':')).join('|')].join('/') + (d.acto ?? 0);
+  return [IDI, g.PW, g.PH, g.solo ? 1 : 0, g.fila, vs.map((h) => [h.h.id, h.corto[0], h.cierre ? h.cierre[0].length : 0, h.late ? 1 : 0, h.piezas.map((p) => `${p.p.id}${p.estado[0]}${p.margen ? 'm' : ''}${(p.rojos ?? []).length}`).join(',')].join(':')).join('|')].join('/') + (d.acto ?? 0);
 }
 function armar(d: DatosHeroe, g: Geo) {
   const vs = vistaLibro(d), firma = firmaDe(d, g, vs);

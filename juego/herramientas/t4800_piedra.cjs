@@ -4,7 +4,7 @@
 //   NODE_PATH=$(npm root -g) CHROMIUM=... GPU=1 URL="http://127.0.0.1:5193/?modo=b" node juego/herramientas/t4800_piedra.cjs [pc|movil] [partes separadas por coma]
 const fs = require('fs');
 const { entrar } = require('./comun_pruebas.cjs');
-const vista = process.argv[2] || 'pc', TODAS = ['huellas', 'preguntas', 'mision', 'suenos', 'reflejo'], partes = (process.argv[3] || TODAS.join(',')).split(',');
+const vista = process.argv[2] || 'pc', TODAS = ['huellas', 'preguntas', 'mision', 'suenos', 'reflejo', 'vinieron', 'levantarse', 'libro', 'guardar', 'apagado'], partes = (process.argv[3] || TODAS.join(',')).split(',');
 const DIR = `/tmp/requiem-pruebas/piedra/${vista}`;
 const fallos = [], out = {};
 const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
@@ -13,7 +13,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
   fs.mkdirSync(DIR, { recursive: true });
   let S = null; // la sesión de ahora: { b, p, L, tap, errs, tactil }
   const errores = [];
-  const abrir = async (clase, nivel, ajustes = '') => { if (S) await cerrar(); S = await entrar(vista, clase, nivel, undefined, ajustes); return S; };
+  const abrir = async (clase, nivel, ajustes = '') => { if (S) await cerrar(); S = await entrar(vista, clase, nivel, undefined, ajustes); S.p.on('crash', () => { console.log('SIN MEMORIA: el sistema cerró la página'); process.exit(3); }); return S; };
   const cerrar = async () => { if (!S) return; errores.push(...S.errs); await S.b.close(); S = null; };
   const ev = (f, a) => S.p.evaluate(f, a);
   const foto = (n) => S.p.screenshot({ path: `${DIR}/${n}.png` });
@@ -264,6 +264,177 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
       const e1 = await ev(() => [(window.__juego().ecos || []).map((e) => e.txt[0]), window.__juego().heroe.d.huellas]); await foto('reflejo_eco'); if (!e1[0].some((q) => q.startsWith('En el agua hay alguien')) || !e1[1].includes('reflejo')) mal(`no dijo lo del agua (${JSON.stringify(e1)})`);
       await ev(() => { window.__juego().ecos = []; }); await esperarJuego(1.5); if (await ev(() => (window.__juego().ecos || []).length)) mal('lo del agua sale otra vez'); out.reflejo.eco = e1;
     }
+  }
+
+  // ------------------------------------------------------------------ 9. la última fogata: con cinco, con dos y sin nadie
+  const FINAL = "d.suenos = 4; d.suenoTapa = true; d.misiones = { m1_hambre: 3, m1_campanas: 3, m1_abadesa: 3 }; d.acto = 7; d.actosHechos = [1, 2, 3, 4, 5, 6];";
+  /** Lo que decidió, para que vengan estos (y nadie más). */
+  const decide = (quien, mas = {}) => ev(([q, mas]) => { const d = window.__juego().heroe.d; d.decisiones = { vigdis: q.includes('vigdis') ? 'salvar' : 'sacrificar', ...(q.includes('odran') ? { piedra: 'perdonar' } : {}), ...mas }; d.elecciones = { m1_reliquia: q.includes('tomas') ? 0 : 1, m2_nombres: q.includes('nahla') ? 0 : 1, m3_tunde: q.includes('oya') ? 0 : 1 }; }, [quien, mas]);
+  const TODOS = ['odran', 'tomas', 'nahla', 'vigdis', 'oya'];
+  if (partes.includes('vinieron')) {
+    out.vinieron = {}; await abrir('templario', 66, FINAL + " d.id = 'ultima0';"); let vuelta = 0;
+    for (const quien of [TODOS, ['tomas', 'oya'], []]) {
+      const R = (out.vinieron[quien.length] = {}), k = `${quien.length} que vinieron`; await ir('a7_campamento'); await ev((n) => { window.__mundo.olvidarZonas(); const j = window.__juego(); j.heroe.d.id = 'ultima' + n; if (j.piedraFinal) j.piedraFinal.contigo = []; for (const q of Object.keys(j.heroe.buffs)) if (q.startsWith('vino_')) delete j.heroe.buffs[q]; window.__mundo.recalc(j); }, vuelta++); await decide(quien); await ir('a7_escaleras', true);
+      const f = await ev(() => {
+        const j = window.__juego(), z = j.zona, f = z.fogataPiedra; if (!f) return null; const W = z.W, a = new Int32Array(W * z.H).fill(-1), e = Object.values(z.entradas)[0], q = [Math.floor(e[1]) * W + Math.floor(e[0])]; a[q[0]] = 0; for (let k = 0; k < q.length; k++) { const i = q[k]; for (const d of [1, -1, W, -W]) if (a[i + d] < 0 && (z.bloq[i + d] === 0 || z.bloq[i + d] === 3)) { a[i + d] = a[i] + 1; q.push(i + d); } }
+        const pf = new Int32Array(W * z.H).fill(-1), qf = [Math.floor(f.y + 2) * W + Math.floor(f.x + 2)]; pf[qf[0]] = 0; for (let k = 0; k < qf.length; k++) { const i = qf[k]; for (const d of [1, -1, W, -W]) if (pf[i + d] < 0 && (z.bloq[i + d] === 0 || z.bloq[i + d] === 3)) { pf[i + d] = pf[i] + 1; qf.push(i + d); } }
+        const sa = z.salidas.find((s) => s.destino === 'a7_trono'), en = (x, y) => a[Math.floor(y) * W + Math.floor(x)] >= 0, b = z.entradas.salida_a7_trono;
+        return { x: f.x, y: f.y, bajada: +Math.hypot(sa.cx - f.x, sa.cy - f.y).toFixed(1), npcs: j.npcs.map((n) => [n.npc, +n.x.toFixed(1), +n.y.toFixed(1), n.dir, en(n.x, n.y)]), faltas: Object.entries(f.faltas).map(([k, o]) => [k, o.tag || null, en(o.cx + 0.5, o.cy + 0.5)]), sigue: en(b[0], b[1]), cerca: j.monstruos.filter((m) => !m.dueno && m.estado !== 'perseguir' && pf[Math.floor(m.y) * W + Math.floor(m.x)] >= 0 && pf[Math.floor(m.y) * W + Math.floor(m.x)] < 24).length, fuegos: z.objetos.filter((o) => o.capa === 'fogata' && o.id === 'camp_fogata').length };
+      });
+      if (!f) { mal(`${k}: no hay fogata`); continue; } Object.assign(R, f);
+      if (f.npcs.map((n) => n[0]).sort().join() !== [...quien].sort().join()) mal(`${k}: están ${f.npcs.map((n) => n[0])}`); if (f.faltas.filter((q) => q[1]).map((q) => q[0]).sort().join() !== TODOS.filter((q) => !quien.includes(q)).sort().join()) mal(`${k}: faltan ${JSON.stringify(f.faltas)}`);
+      if (f.npcs.some((n) => !n[4]) || f.faltas.some((q) => !q[2])) mal(`${k}: a alguien no se llega`); if (!f.sigue) mal(`${k}: la fogata cierra la bajada`); if (f.bajada > 15) mal(`${k}: la fogata queda a ${f.bajada} de la bajada`); if (f.fuegos !== 1) mal(`${k}: ${f.fuegos} fuegos`); if (f.cerca) mal(`${k}: hay ${f.cerca} monstruos encima`);
+      // (la prueba lo lleva de un salto desde la puerta: lo que lo vio allá no viene detrás)
+      const posar = () => ev(([x, y]) => { const j = window.__juego(), h = j.heroe; j.monstruos = j.monstruos.filter((m) => m.dueno || Math.hypot(m.x - x, m.y - y) > 15 && m.estado !== 'perseguir'); h.vida = h.vidaMax; h.x = x + 0.4; h.y = y + 5; h.camino = null; h.destino = null; h.dir = 'n'; for (const m of j.monstruos) if (m.dueno) { m.x = h.x - 1.6; m.y = h.y; m.camino = null; } }, [f.x, f.y]);
+      await posar(); await esperarJuego(2.6); await foto(`ultima_${quien.length}_1`);
+      // cada uno dice lo suyo, una sola opción, y viene contigo
+      const stats = () => ev(() => { const h = window.__juego().heroe, c = h.c; return { vida: Math.round(h.vidaMax), fuego: Math.round(c.res.fuego), def: Math.round(c.def), regen: +c.regen_vida.toFixed(1), dano: +c.dano[1].toFixed(1) }; });
+      R.antes = await stats(); R.dicen = {};
+      for (const n of quien) {
+        if (!await hablarle(n)) continue; const q = await ev((n) => ({ txt: window.__ui.dialogoTexto, bot: Object.keys(window.__botonPos || {}), con: window.__juego().piedraFinal.contigo.length, buff: window.__juego().heroe.buffs['vino_' + n], msg: window.__juego().mensajes.slice(-1)[0]?.txt }), n); R.dicen[n] = q.txt.slice(0, 40);
+        if (!q.buff) mal(`${k}: ${n} no da su mejora`); await foto(`ultima_${quien.length}_2_${n}`);
+        if (q.bot.some((b) => /Preguntar|Hablar de|Aceptar|Comprar/.test(b))) mal(`${k}: ${n} ofrece ${q.bot}`); const c = await boton('Adiós'); if (!c) mal(`${k}: ${n} sin «Adiós» (${q.bot})`); else if (S.tactil && c[3] < 43.5) mal(`${k}: «Adiós» mide ${c[3].toFixed(1)}`);
+        await S.p.waitForTimeout(150); if (await ev(() => window.__ui.izq)) mal(`${k}: ${n} no se cierra`);
+      }
+      if (quien.length) { // hablarle otra vez repite y no suma; la fila los nombra
+        const b0 = await ev(() => JSON.stringify(Object.keys(window.__juego().heroe.buffs).filter((q) => q.startsWith('vino_')))), v0 = await stats(); await hablarle(quien[0]); await ev(() => { window.__ui.izq = null; }); if (await ev(() => JSON.stringify(Object.keys(window.__juego().heroe.buffs).filter((q) => q.startsWith('vino_')))) !== b0 || JSON.stringify(await stats()) !== JSON.stringify(v0)) mal(`${k}: hablarle dos veces suma dos veces`);
+        R.despues = v0; const a0 = R.antes; if (quien.includes('odran') && v0.vida < a0.vida * 1.05) mal(`${k}: Odrán no da vida`); if (quien.includes('tomas') && v0.fuego < Math.min(75, a0.fuego + 12)) mal(`${k}: Tomás no da resistencia`); if (quien.includes('nahla') && v0.def <= a0.def) mal(`${k}: Nahla no da defensa`); if (quien.includes('vigdis') && v0.regen < a0.regen + 14) mal(`${k}: Vigdis no cierra heridas`); if (quien.includes('oya') && v0.dano <= a0.dano) mal(`${k}: Oyá no da daño`);
+        await posar(); await esperarJuego(1.2); await foto(`ultima_${quien.length}_3_fila`); if (!await ev(() => !!window.__hud().hud.contigo)) mal(`${k}: la fila no se dibuja`);
+      }
+      // y en el sitio de cada uno que no vino, lo suyo
+      R.faltan = {}; for (const n of TODOS) if (!quien.includes(n)) { const r = await leer('huella', { falta: n }); if (!r) { mal(`${k}: no se lee lo de ${n}`); continue; } R.faltan[n] = r.texto.slice(0, 40); if (r.titulo !== 'Un sitio junto al fuego') mal(`${k}: ${n} se titula ${r.titulo}`); await foto(`ultima_${quien.length}_4_${n}`); await S.p.keyboard.press('Escape'); await S.p.waitForTimeout(150); }
+      if (await ev(() => (window.__juego().heroe.d.huellas || []).length)) mal(`${k}: leer lo de quien no vino se anota como huella`);
+      // salir y volver: los mismos en los mismos sitios, y siguen contigo
+      await ir('a7_jardin', true); await ev(() => { window.__juego().monstruos.length = 0; }); const fuera = await ev(() => Object.keys(window.__juego().heroe.buffs).filter((q) => q.startsWith('vino_')).length); if (fuera !== quien.length) mal(`${k}: afuera quedan ${fuera} mejoras`); await ir('a7_escaleras', true);
+      const g = await ev(() => { const j = window.__juego(); return [j.npcs.map((n) => [n.npc, +n.x.toFixed(1), +n.y.toFixed(1)]), j.zona.objetos.filter((o) => o.capa === 'fogata' && o.id === 'camp_fogata').length]; }); if (JSON.stringify(g[0]) !== JSON.stringify(f.npcs.map((n) => n.slice(0, 3))) || g[1] !== 1) mal(`${k}: al volver quedan ${JSON.stringify(g)}`);
+      // morir y despertar no los echa; volver a cargar la partida, sí
+      if (quien.length === 5) {
+        await ev(() => { const j = window.__juego(), h = j.heroe; h.vida = 0; window.__mundo.danar(j, h, { min: 1e6, max: 1e6, elem: 'fuego', sinFallo: true }); }); await esperarJuego(0.4); if (!await ev(() => window.__juego().heroe.muerto)) mal('en las Escaleras no muere'); await S.p.waitForTimeout(4200); await S.p.keyboard.press('Escape'); for (let i = 0; i < 100 && await ev(() => window.__juego().heroe.muerto || window.__estado() !== 'juego'); i++) await S.p.waitForTimeout(150); await esperarJuego(0.6);
+        const v = await ev(() => Object.keys(window.__juego().heroe.buffs).filter((q) => q.startsWith('vino_')).length); if (v !== 5) mal(`al despertar quedan ${v} mejoras`);
+        await volver(); const w = await ev(() => [Object.keys(window.__juego().heroe.buffs).filter((q) => q.startsWith('vino_')).length, JSON.stringify(Object.keys(window.__juego().heroe.d)).includes('vino')]); if (w[0] || w[1]) mal(`al volver a cargar siguen ${JSON.stringify(w)}`); await ir('a7_escaleras', true); if (await ev(() => window.__juego().npcs.length) !== 5) mal('al volver a cargar no están');
+      }
+      // apagado: nada
+      if (!quien.length) { await ir('a7_campamento'); await decide(TODOS); await ev(() => { window.__sinPiedra = true; window.__mundo.olvidarZonas(); }); await ir('a7_escaleras', true); const n = await ev(() => { const j = window.__juego(); return [j.npcs.length, !!j.zona.fogataPiedra, j.zona.objetos.filter((o) => o.capa === 'fogata' || o.capa === 'huella').length]; }); if (n[0] || n[1] || n[2]) mal(`con __sinPiedra queda ${JSON.stringify(n)}`); await ev(() => { window.__sinPiedra = false; }); }
+    }
+  }
+
+  // ------------------------------------------------------------------ 10. «Levántate»: una vez por pelea, si hay quien lo levante. Y lo que dice el dios
+  if (partes.includes('levantarse')) {
+    out.levantarse = {}; await abrir('berserker', 66, FINAL + " d.id = 'trono1';");
+    /** En el trono, con el dios despierto y pasada su presentación. */
+    const alTrono = async () => {
+      await ir('a7_campamento'); await ev(() => { const j = window.__juego(); window.__mundo.olvidarZonas(); j.heroe.vida = j.heroe.vidaMax; }); await ir('a7_trono', true);
+      await ev(() => { const j = window.__juego(), h = j.heroe, m = j.monstruos.find((q) => q.def.id === 'aun_saar'); for (const r of [6, 7, 5, 8]) for (let a = 0; a < 16; a++) { const X = m.x + Math.cos(a * 0.39 + 0.78) * r, Y = m.y + Math.sin(a * 0.39 + 0.78) * r; if (j.zona.bloq[Math.floor(Y) * j.zona.W + Math.floor(X)] === 0) { h.x = X; h.y = Y; h.camino = null; a = 99; } } });
+      // (aguanta lo que le tiren mientras el dios despierta: el golpe que mata lo da la prueba)
+      await ev(() => { clearInterval(window.__aguanta); window.__aguanta = setInterval(() => { const h = window.__juego().heroe; h.vidaMax = h.vida = 1e7; }, 30); });
+      for (let i = 0; i < 200; i++) { const q = await ev(() => window.__juego().monstruos.find((q) => q.def.id === 'aun_saar').estado); if (q === 'perseguir' && i > 30) break; await S.p.waitForTimeout(100); }
+      await esperarJuego(1.5); return ev(() => { clearInterval(window.__aguanta); const j = window.__juego(), h = j.heroe; window.__mundo.recalc(j); h.vida = h.vidaMax; return j.monstruos.find((q) => q.def.id === 'aun_saar').estado; });
+    };
+    /** Un golpe de los que matan, del dios, y qué pasó. */
+    const golpe = () => ev(() => { const j = window.__juego(), h = j.heroe, m = j.monstruos.find((q) => q.def.id === 'aun_saar'); h.vida = Math.min(h.vida, 5); window.__mundo.danar(j, h, { min: 1e6, max: 1e6, elem: 'fuego', sinFallo: true, fuente: m }); return { muerto: !!h.muerto, L: !!(j.piedraFinal && j.piedraFinal.levanta), muertes: h.d.muertes }; });
+    const otroDia = async () => { await S.p.waitForTimeout(4200); await S.p.keyboard.press('Escape'); for (let i = 0; i < 100 && await ev(() => window.__juego().heroe.muerto || window.__estado() !== 'juego'); i++) await S.p.waitForTimeout(150); await esperarJuego(0.4); };
+    for (const [k, quien, mas, levantan] of [['cinco', TODOS, {}, true], ['solo Odrán', ['odran'], {}, true], ['tres sin él', ['tomas', 'nahla', 'oya'], { piedra: 'callar' }, true], ['dos', ['tomas', 'nahla'], {}, false], ['apagado', TODOS, {}, false]]) {
+      const R = (out.levantarse[k] = {}); await decide(quien, mas); await ev((v) => { window.__sinPiedra = v; }, k === 'apagado'); const e0 = await alTrono(); if (e0 !== 'perseguir') { mal(`${k}: el dios no despierta (${e0})`); continue; }
+      if (levantan) await ev(() => { const j = window.__juego(), h = j.heroe, m = j.monstruos.find((q) => !q.dueno && q.def.id !== 'aun_saar') || null; if (!m) return; m.x = h.x + 1.1; m.y = h.y; m.vida = m.vidaMax = 1e5; m.estado = 'perseguir'; m.cd = 99; window.__cercano = m; });
+      const mu0 = await ev(() => window.__juego().heroe.d.muertes), a = await golpe(); if (k === 'cinco') await foto('levantate_0');
+      if (!levantan) { if (!a.muerto || a.L) mal(`${k}: tendría que morir (${JSON.stringify(a)})`); R.muere = a.muerto; await otroDia(); continue; }
+      if (a.muerto || !a.L || a.muertes !== mu0) { mal(`${k}: no lo levantan (${JSON.stringify(a)})`); await otroDia(); continue; }
+      // de rodillas, casi quieto; a los 0,6 s, de pie con el 60 %
+      const linea = []; let voz = null; for (let i = 0; i < 60; i++) { const q = await ev(() => { const j = window.__juego(), h = j.heroe, L = j.piedraFinal.levanta, e = (j.ecos || []).find((q) => q.sigue); return { t: L ? +L.t.toFixed(2) : null, vida: +(h.vida / h.vidaMax).toFixed(2), muerto: !!h.muerto, eco: e ? e.txt[0] : null, inmune: h.intocable > j.t }; }); linea.push(q); voz ??= q.eco; if (k === 'cinco' && i < 14) await foto(`levantate_${String(i + 1).padStart(2, '0')}`); if (q.t === null) break; await S.p.waitForTimeout(k === 'cinco' ? 60 : 120); }
+      const antes = linea.filter((q) => q.t !== null && q.t < 0.55), dp = linea.filter((q) => q.t !== null && q.t > 0.75); R.vida = dp[0] && dp[0].vida; R.voz = voz;
+      if (antes.some((q) => q.vida > 0.2)) mal(`${k}: ya tenía vida en el piso`); if (!dp.length || dp[0].vida < 0.58 || dp[0].vida > 0.68) mal(`${k}: vuelve con ${dp[0] && dp[0].vida}`); if (!dp[0] || !dp[0].inmune) mal(`${k}: no queda sin daño`); if (!voz || !voz.startsWith('Esa palabra ya la oíste')) mal(`${k}: la Marca dice ${voz}`);
+      const lejos = await ev(() => { const j = window.__juego(), h = j.heroe, m = window.__cercano; window.__cercano = null; if (!m) return null; const r = [Math.hypot(m.x - h.x, m.y - h.y), m.aturdido]; m.muerto = true; m.vida = 0; m.tMuerto = 999; return r; }); R.empujon = lejos && +lejos[0].toFixed(1);
+      // con el aro prendido no le entra nada; después, sí, y la segunda caída es de verdad
+      for (let i = 0; i < 80 && await ev(() => window.__juego().heroe.intocable > window.__juego().t); i++) { const v = await ev(() => { const j = window.__juego(), h = j.heroe, v0 = h.vida; window.__mundo.danar(j, h, { min: 50, max: 50, elem: 'fuego', sinFallo: true }); return h.intocable > j.t ? v0 - h.vida : 0; }); if (v) { mal(`${k}: con el aro prendido perdió ${v}`); break; } await S.p.waitForTimeout(100); }
+      R.dura = await ev(() => +(window.__juego().heroe.intocable).toFixed(2)); const b = await golpe(); if (!b.muerto || b.L) mal(`${k}: lo levantan dos veces en la misma pelea (${JSON.stringify(b)})`); if (b.muertes !== mu0 + 1) mal(`${k}: las muertes pasan de ${mu0} a ${b.muertes}`); if (k === 'cinco') { await S.p.waitForTimeout(900); await foto('levantate_segunda'); } await otroDia();
+      if (k === 'solo Odrán') { await decide(quien, mas); await alTrono(); const c = await golpe(); if (c.muerto || !c.L) mal('en la pelea siguiente no lo levantan'); await ev(() => { const j = window.__juego(); j.heroe.intocable = 0; }); await esperarJuego(0.3); }
+    }
+    await ev(() => { window.__sinPiedra = false; });
+    // lo que dice al empezar la segunda y la tercera: la que toca según lo que hiciste, encima de su cabeza y una sola vez
+    out.dios = {}; const DICE = [['te esperan', TODOS, {}, '¿Por qué te sostienen?'], ['nadie', ['tomas'], { vigdis: 'salvar' }, '¿Quién te espera abajo?'], ['callaste', ['tomas'], { vigdis: 'salvar', piedra: 'callar' }, 'El viejo te mintió'], ['bebiste', ['tomas'], { vigdis: 'salvar', brasa: 'absorber', piedra: 'callar' }, 'Ya bebes como yo'], ['ella', [], { brasa: 'absorber' }, 'Dejaste que ella']];
+    for (const [k, quien, mas, dice] of DICE) {
+      await decide(quien, mas); await alTrono(); await ev(() => { window.__fuerte = setInterval(() => { const h = window.__juego().heroe; h.vidaMax = 1e7; h.vida = 1e7; }, 60); }); const R = (out.dios[k] = []);
+      for (const [f, pct] of [[1, 0.6], [2, 0.28]]) {
+        let q = null; for (let i = 0; i < 220; i++) { q = await ev(([f, pct]) => { const j = window.__juego(), m = j.monstruos.find((q) => q.def.id === 'aun_saar'), e = window.__jefeEstado ? window.__jefeEstado(m) : null; if (m.vida > m.vidaMax * pct) m.vida = m.vidaMax * pct; const d = j.piedraFinal.dicho; return [m.habla, d[f], j.mensajes.slice(-3).map((q) => q.txt), e && e.fase]; }, [f, pct]); if (q[1]) break; await S.p.waitForTimeout(150); }
+        await S.p.waitForTimeout(350); await foto(`dios_${k.replace(/ /g, '_')}_${f}`); const h = await ev(() => window.__juego().monstruos.find((q) => q.def.id === 'aun_saar').habla); R.push(h); const espera = f === 1 ? 'Cuando te encontré' : dice; if (!h || !h.startsWith(espera)) mal(`${k}: en la fase ${f + 1} dice «${h}»`);
+      }
+      await ev(() => clearInterval(window.__fuerte));
+    }
+  }
+
+  // ------------------------------------------------------------------ 11. el Libro de Odrán y el epílogo
+  if (partes.includes('libro')) {
+    out.libro = {}; await abrir('arcanista', 40, "d.suenos = 0; d.misiones = { m1_hambre: 1 }; d.acto = 1;"); await ev(() => { const j = window.__juego(); j.heroe.d.suenos = 0; });
+    const GENTE_ = ['Lys', 'Tomás', 'Brannoc', 'Ysolde', 'Nahla', 'Oyá', 'Tlalli', 'Ixel', 'Sigrun', 'Hakon', 'Vigdis', 'Auren', 'Vesperio', 'Maren'];
+    /** Pone la partida así, abre el libro y devuelve el hilo (y lo que se lee en sus hojas). */
+    const abrirCon = async (n, f, arg) => {
+      await ev(() => { window.__libroCerrar && window.__libroCerrar(); window.__ui.izq = null; window.__ui.der = null; }); await ev(f, arg); await ev(() => { window.__libroAbrir(); const e = window.__libro; e.fase = 'abierto'; e.t = 0; }); await S.p.waitForTimeout(500);
+      const r = await ev(() => { const h = window.__libroHilos().find((q) => q.id === 'piedra'), hs = window.__libroHojas(); return { h, indice: hs.filter((q) => !q.hilo).map((q) => q.texto).join(' '), texto: hs.filter((q) => q.hilo === 'piedra').map((q) => q.texto).join(' '), fuera: window.__libroFuera(), enc: window.__libroEncimados ? window.__libroEncimados() : [] }; });
+      if (r.fuera.length) mal(`libro ${n}: se sale ${r.fuera.slice(0, 2)}`); if (r.enc.length) mal(`libro ${n}: encimado ${r.enc.slice(0, 2)}`); return r;
+    };
+    const hojas = async (n, h, cuantas) => { for (let k = 0; k < cuantas; k++) { await ev(([a, k]) => { const e = window.__libro, g = window.__libroGeo(); e.vuelta = null; e.vista = g.solo ? a + k : Math.ceil(a / 2) + k; }, [h.primera, k]); await S.p.waitForTimeout(250); await ev(() => { let t = 0; for (const e of window.__libro.escr.values()) t = Math.max(t, e.t0 + e.hueco + e.dur); if (t) window.__libroReloj = t + 9; }); await S.p.waitForTimeout(350); await foto(`libro_${n}_${k + 1}`); await ev(() => { delete window.__libroReloj; }); } };
+    { const r = await ev(() => window.__libroRotas()); if (r.length) mal(`fuentes rotas ${r}`); }
+    // sin nada suyo, el hilo no asoma
+    let r = await abrirCon('vacío', () => {}); if (r.h || /no quiso ponerle nombre|no nombró/.test(r.indice)) mal('el hilo asoma sin haber encontrado nada');
+    // con la tumba leída: un hilo sin nombre, con lo tachado de este acto y nada de los que siguen
+    r = await abrirCon('tumba', () => { window.__juego().heroe.d.huellas = ['lapida']; }); out.libro.tumba = r.h && { tiene: r.h.tiene, total: r.h.total, huecos: r.h.huecos }; if (!r.h) mal('con la tumba leída no asoma'); else {
+      await foto('libro_1_indice'); if (!r.texto.includes('Un hilo que Odrán no quiso ponerle nombre') || r.h.cierre) mal(`el hilo se llama ${r.texto.slice(0, 80)}`); if (r.texto.includes('La piedra boca abajo')) mal('dice su nombre antes de tiempo');
+      if (JSON.stringify([...r.h.huecos].sort()) !== JSON.stringify(['pie_pala', 'pie_maren', 'pie_lys1', 'pie_tomas1', 'pie_brannoc1', 'pie_sueno1'].sort())) mal(`huecos ${r.h.huecos}`); for (const g of GENTE_) if (r.texto.includes(g)) mal(`una pista nombra a ${g}`); await hojas('1_tumba', r.h, 2); }
+    // preguntarle a Lys de verdad queda escrito
+    await ev(() => { window.__libroCerrar(); }); await ir('a1_refugio'); if (await hablarle('lys')) { for (let k = 0; k < 3 && await ev(() => !!window.__ui.oferta); k++) await boton('Ahora no'); await boton('Preguntar por la piedra'); await S.p.waitForTimeout(300); if (!await ev(() => (window.__juego().heroe.d.libro.o || []).includes('pie_lys1'))) mal('lo que dijo Lys no quedó en el libro'); await foto('libro_2_lys'); await ev(() => { window.__ui.izq = null; }); }
+    // en el acto 5, con todo leído y la misión a medias: ni una palabra de la verdad
+    const TODO5 = () => { const d = window.__juego().heroe.d; d.acto = 5; d.actosHechos = [1, 2, 3, 4]; d.huellas = ['lapida', 'pala', 'maren', 'nombre', 'agua', 'volteadas']; d.suenos = 4; d.heraldo = [1, 2, 3, 4]; d.heraldoMuerto = true; d.misiones = { m1_hambre: 3, m1_campanas: 3, m1_abadesa: 3, m5_heraldo: 3, m5t_piedra: 2 }; d.misionProg = { m5t_piedra: 7 }; d.decisiones = { vigdis: 'salvar' }; (d.libro ||= {}).o = ['pie_lys1', 'pie_tomas1', 'pie_brannoc1', 'pie_nahla2', 'pie_cartografo2', 'pie_oya3', 'pie_tlalli3', 'pie_ixel3', 'pie_sigrun4', 'pie_vigdis4', 'pie_lys5', 'pie_auren5']; };
+    r = await abrirCon('acto5', TODO5); out.libro.acto5 = r.h && { tiene: r.h.tiene, total: r.h.total, late: r.h.late, huecos: r.h.huecos }; if (!r.h || r.h.cierre || r.h.huecos.length || !r.h.late) mal(`en el acto 5 ${JSON.stringify(out.libro.acto5)}`); for (const q of ['La piedra boca abajo', 'Le das la vuelta', 'Diez huecos de clavo', 'hecha vidrio', 'te me moriste', 'Despertó']) if (r.texto.includes(q)) mal(`el libro cuenta «${q}» antes que Odrán`); if (r.h) await hojas('3_acto5', r.h, 8);
+    // Vigdis sacrificada: su hoja no queda esperando
+    r = await abrirCon('sin Vigdis', () => { const d = window.__juego().heroe.d; d.decisiones = { vigdis: 'sacrificar' }; d.libro.o = d.libro.o.filter((q) => q !== 'pie_vigdis4'); }); if (r.h && r.h.huecos.includes('pie_vigdis4')) mal('pide preguntarle a quien ya no está');
+    // contada: su nombre, la misión entera y el cierre de cada decisión
+    for (const [k, op, cierre] of [['perdonar', 0, 'Hoy lo escribí bien. Despertó.'], ['callar', 1, 'Se las llevó quien tenía derecho.']]) {
+      r = await abrirCon(k, ([k, op]) => { const d = window.__juego().heroe.d; d.misiones.m5t_piedra = 3; d.decisiones = { vigdis: 'salvar', piedra: k }; d.elecciones = { m5t_piedra: op }; d.suenoTapa = true; d.fantasmas = ['v_madre']; delete d.libro.v; delete d.libro.c; delete d.libro.el; }, [k, op]);
+      out.libro[k] = r.h && { tiene: r.h.tiene, total: r.h.total, cierre: r.h.cierre }; if (!r.h || !r.h.cierre || !r.texto.includes(cierre)) mal(`${k}: el cierre no sale`); for (const q of ['La piedra boca abajo', 'Le das la vuelta', 'Vesperio, ante la tumba de Maren', 'La tapa, un sueño']) if (!r.texto.includes(q)) mal(`${k}: falta «${q}»`); if (r.texto.includes('no quiso ponerle nombre')) mal(`${k}: sigue sin nombre`);
+      if (r.h) { await hojas(`4_${k}`, r.h, k === 'perdonar' ? 12 : 0); await ev(() => { const hs = window.__libroHojas(); let u = 0; hs.forEach((q, i) => { if (q.hilo === 'piedra') u = i; }); const e = window.__libro, g = window.__libroGeo(); e.vuelta = null; e.vista = g.solo ? u : Math.ceil(u / 2); }); await S.p.waitForTimeout(300); await ev(() => { let t = 0; for (const e of window.__libro.escr.values()) t = Math.max(t, e.t0 + e.hueco + e.dur); window.__libroReloj = t + 9; }); await S.p.waitForTimeout(400); await foto(`libro_5_cierre_${k}`); await ev(() => { delete window.__libroReloj; }); }
+    }
+    // apagado no queda ni el hilo
+    r = await abrirCon('apagado', () => { window.__sinPiedra = true; }); if (r.h) mal('con __sinPiedra el hilo sigue'); await ev(() => { window.__sinPiedra = false; window.__libroCerrar(); });
+    // el epílogo: la línea de la piedra al final, en lugar de una de encargos, y nunca más de tres
+    out.libro.ecos = {}; for (const [k, q] of [['sin decidir', { dec: {}, van: 2 }], ['perdonar', { dec: { piedra: 'perdonar' }, van: 2 }], ['callar', { dec: { piedra: 'callar' }, van: 2 }], ['con Vesperio', { dec: { piedra: 'perdonar' }, f: ['v_costa', 'v_barrio', 'v_cielo', 'v_jardin'], van: 3 }], ['apagado', { dec: { piedra: 'perdonar' }, sin: true, van: 2 }]]) {
+      const e = await ev((q) => { const d = window.__juego().heroe.d; window.__sinPiedra = !!q.sin; d.decisiones = q.dec; d.fantasmas = q.f || []; d.elecciones = { m1_reliquia: 0, m3_tunde: 0, m5t_juicio: 1 }; const r = window.__ecosFinal().map((e) => e[0]); window.__sinPiedra = false; return r; }, q); out.libro.ecos[k] = e.map((s) => s.slice(0, 30));
+      const es = e.filter((s) => s.startsWith('En el camposanto')); if (e.length !== q.van) mal(`epílogo ${k}: ${e.length} líneas`); if (es.length !== (q.dec.piedra && !q.sin ? 1 : 0)) mal(`epílogo ${k}: ${es.length} de la piedra`); if (es.length && !e[e.length - 1].includes(q.dec.piedra === 'perdonar' ? '«Despertó»' : 'sigue boca abajo')) mal(`epílogo ${k}: ${e[e.length - 1]}`);
+    }
+  }
+
+  // ------------------------------------------------------------------ 12. guardar y volver: con todo a medias, y una partida de antes de esta historia
+  if (partes.includes('guardar')) {
+    out.guardar = {}; const CAMPOS = () => { const d = window.__juego().heroe.d; return JSON.stringify({ hu: d.huellas, s: d.suenos, t: d.suenoTapa, m: d.misiones.m5t_piedra, p: (d.misionProg || {}).m5t_piedra, o: ((d.libro || {}).o || []).filter((q) => q.startsWith('pie_')), de: d.decisiones, el: d.elecciones }); };
+    // en mitad del acto 5, con la misión aceptada y una sola pista leída
+    await abrir('druida', 58, "d.suenos = 4; d.huellas = ['lapida', 'nombre']; d.misiones = { m1_hambre: 3, m1_campanas: 3, m1_abadesa: 3, m5_heraldo: 3, m5t_piedra: 1 }; d.acto = 5; d.zona = 'a5_bastion'; d.actosHechos = [1, 2, 3, 4]; d.heraldo = [1, 2, 3, 4]; d.heraldoMuerto = true; d.viajes = ['a1_refugio', 'a5_bastion']; d.libro = { o: ['pie_lys1'] };");
+    await ir('a1_cementerio'); { const r = await leer('pista', { i: 1 }); if (!r) mal('no se leyó la pista del medio'); await S.p.keyboard.press('Escape'); } const antes = await ev(CAMPOS); await volver(); const tras = await ev(CAMPOS); out.guardar.medias = tras; if (antes !== tras) mal(`guardar cambia lo de la piedra: ${antes} / ${tras}`);
+    await ir('a1_cementerio'); const q = await ev(() => window.__juego().zona.objetos.filter((o) => o.tag === 'pista').map((o) => o.dato.i).sort()); if (JSON.stringify(q) !== '[0,2]') mal(`al volver quedan las pistas ${q}`); for (const i of [0, 2]) { if (!await leer('pista', { i })) mal(`al volver no se lee la pista ${i}`); await S.p.keyboard.press('Escape'); await S.p.waitForTimeout(200); } if (await ev(() => window.__juego().heroe.d.misiones.m5t_piedra) !== 2) mal('las tres pistas en dos sesiones no cumplen la misión');
+    // en inglés: la misma partida, y ni una palabra en español en lo de este hilo
+    await ev(() => { const o = JSON.parse(localStorage.getItem('marca.opciones') || '{}'); o.idioma = 1; localStorage.setItem('marca.opciones', JSON.stringify(o)); }); await volver(); await ir('a1_cementerio'); const ingles = [];
+    { const r = await leer('huella', { huella: 'pala' }); if (!r || !/^A spade driven/.test(r.texto)) mal(`en inglés la pala dice ${r && r.texto.slice(0, 40)}`); else ingles.push(r.titulo, r.texto); await foto('ingles_1_pala'); await S.p.keyboard.press('Escape'); }
+    await ir('a5_bastion'); await hablarle('auren'); for (let k = 0; k < 3 && await ev(() => !!window.__ui.oferta); k++) await boton('Not now'); if (!await boton('Ask about the stone')) mal('en inglés no sale la pregunta'); else { await S.p.waitForTimeout(250); ingles.push(await ev(() => window.__ui.dialogoTexto)); await foto('ingles_2_auren'); } await ev(() => { window.__ui.izq = null; });
+    await ev(() => { const d = window.__juego().heroe.d; d.misiones.m5t_piedra = 3; d.elecciones = { m5t_piedra: 0 }; d.decisiones = { piedra: 'perdonar', vigdis: 'salvar' }; window.__libroAbrir(); const e = window.__libro; e.fase = 'abierto'; e.t = 0; }); await S.p.waitForTimeout(600); ingles.push(await ev(() => window.__libroHojas().filter((h) => h.hilo === 'piedra').map((h) => h.texto).join(' '))); if (!ingles[ingles.length - 1].includes('Today I wrote it right. Woke.')) mal('en inglés el cierre no sale'); await ev(() => window.__libroCerrar());
+    for (const q of ingles) if (/[áéíóúñ¿¡]/.test(q)) mal(`en inglés quedó español: ${(q.match(/.{0,30}[áéíóúñ¿¡].{0,20}/) || [''])[0]}`);
+    await ev(() => { const o = JSON.parse(localStorage.getItem('marca.opciones') || '{}'); o.idioma = 0; localStorage.setItem('marca.opciones', JSON.stringify(o)); });
+    // una partida de antes: sin ninguno de los campos nuevos, y un héroe sin misiones
+    for (const [k, aj] of [['vieja', "d.acto = 3; d.zona = 'a3_muelle'; d.actosHechos = [1, 2]; d.viajes = ['a1_refugio', 'a2_oasis', 'a3_muelle']; d.misiones = { m1_hambre: 3, m1_campanas: 3, m1_abadesa: 3, m1_reliquia: 3 }; d.elecciones = { m1_reliquia: 1 }; for (const q of ['huellas', 'suenos', 'suenoTapa', 'libro', 'fantasmas', 'decisiones', 'misionProg', 'restos']) delete d[q];"], ['sin misiones', "d.misiones = {}; d.vioCarta1 = true; for (const q of ['huellas', 'suenos', 'suenoTapa', 'libro', 'fantasmas', 'decisiones', 'elecciones', 'misionProg', 'restos']) delete d[q];"]]) {
+      await abrir('monje', 30, aj); const s0 = await ev(() => window.__juego().heroe.d.suenos); if (k === 'vieja' ? s0 !== 1 : !!s0) mal(`${k}: al cargar los sueños quedan en ${s0}`); await ir('a1_cementerio'); if (await ev(() => window.__juego().zona.objetos.filter((o) => o.tag === 'huella').length) < 3) mal(`${k}: el camposanto no tiene las huellas`); if (!await leer('huella', { huella: 'lapida' })) mal(`${k}: no se lee la tumba`); await S.p.keyboard.press('Escape');
+      await ir('a7_escaleras'); const n = await ev(() => { const j = window.__juego(), f = j.zona.fogataPiedra; return [j.npcs.length, f && Object.values(f.faltas).filter((o) => o.tag).length]; }); out.guardar[k] = n; if (!n[1] || n[0] + n[1] !== 5) mal(`${k}: en la última fogata ${JSON.stringify(n)}`); await ev(() => window.__libroAbrir()); await S.p.waitForTimeout(600); const h = await ev(() => window.__libroHilos().find((q) => q.id === 'piedra')); if (!h || h.tiene < 1) mal(`${k}: el hilo no asoma tras leer la tumba`); await ev(() => window.__libroCerrar()); const v = await volver(); out.guardar[k + '_sueno'] = v; if (await ev(() => (window.__juego().heroe.d.huellas || []).join()) !== 'lapida') mal(`${k}: la huella no se guardó`);
+    }
+  }
+
+  // ------------------------------------------------------------------ 13. `__sinPiedra` desde el arranque: no queda nada de este hilo
+  if (partes.includes('apagado')) {
+    out.apagado = {}; const b0 = process.env.BANDERAS; process.env.BANDERAS = [b0, '__sinPiedra'].filter(Boolean).join(',');
+    await abrir('templario', 60, "d.huellas = ['lapida', 'pala', 'maren', 'nombre', 'agua', 'volteadas']; d.suenos = 0; d.misiones = { m1_hambre: 3, m1_campanas: 3, m1_abadesa: 3, m5_heraldo: 3, m5t_piedra: 1 }; d.acto = 5; d.zona = 'a5_bastion'; d.actosHechos = [1, 2, 3, 4]; d.heraldo = [1, 2, 3, 4]; d.heraldoMuerto = true; d.decisiones = { piedra: 'callar', vigdis: 'salvar' }; d.elecciones = { m1_reliquia: 0, m2_nombres: 0, m3_tunde: 0 }; d.viajes = ['a1_refugio', 'a5_bastion'];");
+    process.env.BANDERAS = b0 || ''; if (await ev(() => window.__juego().heroe.d.suenos)) mal('apagado: soñó igual');
+    for (const [z, gente] of [['a5_bastion', ['odran', 'lys', 'auren']], ['a1_refugio', ['odran', 'lys', 'tomas']]]) {
+      await ir(z); for (const n of gente) { if (!await hablarle(n)) continue; const q = await ev(() => [window.__ui.oferta || null, Object.keys(window.__botonPos || {}), window.__ui.eleccion || null]); if (q[0] === 'm5t_piedra' || q[2] === 'm5t_piedra' || q[1].includes('Preguntar por la piedra')) mal(`apagado: ${n} en ${z} ${JSON.stringify(q)}`); await ev(() => { window.__ui.izq = null; }); }
+    }
+    await ev(() => { window.__ui.izq = 'misiones'; window.__ui.misionesActo = 5; }); await S.p.waitForTimeout(300); await foto('apagado_misiones'); await ev(() => { window.__ui.izq = null; });
+    for (const z of ['a1_cementerio', 'a2_nombres1', 'a3_hundida1', 'a4_picos', 'a7_escaleras']) { await ir(z); const n = await ev(() => { const j = window.__juego(); return [j.zona.objetos.filter((o) => o.capa === 'huella' || o.capa === 'fogata' || o.tag === 'huella' || (o.tag === 'pista' && o.capa === 'huella')).length, (j.zona.fantasmas || []).filter((f) => f.id === 'v_madre').length, j.npcs.length, !!j.zona.piedra, !!j.zona.fogataPiedra]; }); out.apagado[z] = n; if (n[0] || n[1] || n[2] || n[3] || n[4]) mal(`apagado: en ${z} queda ${JSON.stringify(n)}`); }
+    await ev(() => window.__libroAbrir()); await S.p.waitForTimeout(500); if (await ev(() => window.__libroHilos().some((q) => q.id === 'piedra'))) mal('apagado: el libro tiene el hilo'); await ev(() => window.__libroCerrar()); if (await ev(() => window.__ecosFinal().some((e) => e[0].startsWith('En el camposanto')))) mal('apagado: el epílogo habla de la piedra');
+    const v = await volver(false); if (v) mal(`apagado: al volver sueña ${JSON.stringify(v)}`); if (await ev(() => (window.__juego().heroe.d.huellas || []).length) !== 6) mal('apagado: se perdieron las huellas guardadas');
   }
 
   await cerrar();

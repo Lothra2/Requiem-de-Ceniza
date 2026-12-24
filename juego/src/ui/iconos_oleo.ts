@@ -1,0 +1,37 @@
+// Las imágenes de los poderes, pintadas (24 dic 2026, Rick: "que las imágenes de los objetos y poderes quiero también queden AAA"). Los 240 poderes tienen su
+// cuadro al óleo de 192 puntos, hecho sobre la composición de siempre (ui/iconos_recetas.ts) con un pintor libre (hornear/iconos): una hoja por clase en
+// mov/extra/iconos, y solo baja la del héroe que se está viendo. ui/iconos_hab.ts lo achica al tamaño exacto en que se ve, con el mismo marco, el
+// mismo gris de lo que no se aprendió y el mismo redondo del táctil. Lo que no tiene cuadro (el golpe con el arma, agresivo y calmo) y la marca de agua del
+// árbol siguen con el dibujo de siempre, y también mientras la hoja baja. `__iconosPixel` vuelve a los de antes.
+import type { Habilidad } from '../datos/clases';
+
+const G = globalThis as any, RAIZ = './mov/extra/iconos/';
+interface Indice { lado: number; col: number; hojas: Record<string, { f: string; ids: string[] }> }
+let indice: Indice | null | undefined, pide = false; const donde = new Map<string, { clase: string; i: number }>(), hojas = new Map<string, ImageBitmap | HTMLImageElement | 'baja'>();
+function pedirIndice() {
+  if (pide) return; pide = true;
+  fetch(RAIZ + 'poderes.json').then((r) => (r.ok ? r.json() : null)).then((x: Indice | null) => { indice = x; if (x) for (const [clase, h] of Object.entries(x.hojas)) h.ids.forEach((id, i) => donde.set(id, { clase, i })); }).catch(() => { indice = null; });
+}
+function hoja(clase: string): ImageBitmap | HTMLImageElement | null {
+  const h = hojas.get(clase); if (h) return h === 'baja' ? null : h; hojas.set(clase, 'baja');
+  const im = new Image(); im.onload = () => { if (typeof createImageBitmap === 'function') createImageBitmap(im).then((b) => hojas.set(clase, b), () => hojas.set(clase, im)); else hojas.set(clase, im); }; im.onerror = () => { setTimeout(() => hojas.delete(clase), 8000); }; im.src = RAIZ + indice!.hojas[clase]!.f; return null;
+}
+export interface Oleo { im: CanvasImageSource; x: number; y: number; l: number }
+/** El cuadro de un poder, si ya bajó (si no, lo pide). */
+export function oleoDe(hb: Habilidad): Oleo | null {
+  if (!hb.id || G.__iconosPixel || typeof __PRUEBA__ === 'undefined' || !__PRUEBA__ || typeof Image === 'undefined') return null;
+  if (!indice) { if (indice === undefined) pedirIndice(); return null; }
+  const d = donde.get(hb.id); if (!d) return null; const im = hoja(d.clase); if (!im) return null; const l = indice.lado; return { im, x: (d.i % indice.col) * l, y: Math.floor(d.i / indice.col) * l, l };
+}
+/** Pide de una la hoja de una clase (al entrar con un héroe, así el primer panel ya sale pintado). */
+export function pedirOleos(clase: string) { if (!indice) { if (indice === undefined) pedirIndice(); setTimeout(() => { if (indice?.hojas[clase]) hoja(clase); }, 1500); } else if (indice.hojas[clase]) hoja(clase); }
+
+/** El cuadro a T x T puntos: achicado por mitades (así no pierde ni baila nada), con un pelo de filo para que en chico se lea. */
+export function pintarOleo(o: Oleo, T: number): Uint8ClampedArray {
+  let w = o.l, cv = document.createElement('canvas'); cv.width = cv.height = w; let c = cv.getContext('2d', { willReadFrequently: true })!; c.drawImage(o.im, o.x, o.y, o.l, o.l, 0, 0, w, w);
+  while (w / 2 >= T) { const n = document.createElement('canvas'); n.width = n.height = w / 2; const q = n.getContext('2d', { willReadFrequently: true })!; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(cv, 0, 0, w, w, 0, 0, w / 2, w / 2); cv = n; c = q; w /= 2; }
+  if (w !== T) { const n = document.createElement('canvas'); n.width = n.height = T; const q = n.getContext('2d', { willReadFrequently: true })!; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(cv, 0, 0, w, w, 0, 0, T, T); c = q; }
+  const d = c.getImageData(0, 0, T, T).data, s = new Uint8ClampedArray(d.length), k = T <= 30 ? 0.62 : T <= 56 ? 0.45 : T <= 110 ? 0.28 : 0.14;
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const i = (y * T + x) * 4, a = ((y ? y - 1 : y) * T + x) * 4, b = ((y < T - 1 ? y + 1 : y) * T + x) * 4, e = (y * T + (x ? x - 1 : x)) * 4, f = (y * T + (x < T - 1 ? x + 1 : x)) * 4; for (let q = 0; q < 3; q++) { const v = d[i + q]!; s[i + q] = v + (v - (d[a + q]! + d[b + q]! + d[e + q]! + d[f + q]!) / 4) * k; } s[i + 3] = 255; }
+  return s;
+}

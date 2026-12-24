@@ -274,7 +274,7 @@ function trozos(s: string, n: number): string[] {
 /** Lo que entra en la franja: dos renglones de unas 46 letras. */
 const CABE = 88;
 /** Un texto del epílogo (español e inglés), de t0 a t1; si no entra en dos renglones va en partes seguidas, por sus frases. */
-function T(par: [string, string], t0: number, t1: number, o: Partial<Texto> = {}): Texto[] {
+export function T(par: [string, string], t0: number, t1: number, o: Partial<Texto> = {}): Texto[] {
   const n = Math.max(Math.ceil(par[0].length / CABE), Math.ceil(par[1].length / (CABE + 8)));
   const es = trozos(par[0], n), en = trozos(par[1], n), m = Math.min(es.length, en.length);
   if (m < 2) return [T1(par, t0, t1, o)];
@@ -291,7 +291,7 @@ const anclaFogata = (z: Zona): [number, number] => { const o = z.objetos.find((q
 // eslint-disable-next-line
 export const anclaCentro = (z: Zona): [number, number] => { const q = libreCerca(z, z.W / 2, z.H / 2); return [q[0] + 0.5, q[1] + 0.5]; };
 /** Una toma del Refugio junto al fuego (los ecos y la última línea de la Vigilia). */
-function tomaFuego(id: string, dur: number, textos: Texto[], fuegoMira = true): Toma {
+export function tomaFuego(id: string, dur: number, textos: Texto[], fuegoMira = true): Toma {
   return {
     id, dur, zona: 'a1_refugio', ancla: anclaFogata, entra: 0.8, sale: 0.8, oscuridad: 0.86, hundir: 0.6, sinClima: ['fx_lluvia', 'fx_tormenta'],
     preparar: (e) => { const z: any = e.z; if (z) z.lluvia = false; despejarPies(e, 2.2, -0.8, 1.3); despejarPies(e, -1.0, 1.9, 1.3); despejarPies(e, -2.0, -0.7, 1.2); },
@@ -310,7 +310,7 @@ function tomaFuego(id: string, dur: number, textos: Texto[], fuegoMira = true): 
   };
 }
 /** Lo que tarda en leerse una línea del epílogo (unas 16 letras por segundo y el respiro de la toma). */
-const leer = (par: [string, string], min = 8) => Math.max(min, Math.round((Math.max(par[0].length, par[1].length * 0.95) / 16 + 2.6) * 2) / 2);
+export const leer = (par: [string, string], min = 8) => Math.max(min, Math.round((Math.max(par[0].length, par[1].length * 0.95) / 16 + 2.6) * 2) / 2);
 /** Estira una toma a `D` segundos: todas sus claves, sonidos, temblores y textos en la misma proporción. */
 function estirar(tm: Toma, D: number): Toma {
   const f = D / tm.dur; if (Math.abs(f - 1) < 0.01) return tm;
@@ -322,7 +322,7 @@ function estirar(tm: Toma, D: number): Toma {
   };
 }
 /** El título del final y «Fin», en la letra gótica con su brasa (o su escarcha en la Corona Fría). */
-function tituloFin(tl: number, par: [string, string], frio: boolean) { tituloGotico((IDI ? par[1] : par[0]).toUpperCase(), IDI ? 'The End' : 'Fin', tl, 8, frio ? 'escarcha' : 'brasa'); }
+export function tituloFin(tl: number, par: [string, string], frio: boolean, sobre = false, dur = 8) { tituloGotico((IDI ? par[1] : par[0]).toUpperCase(), IDI ? 'The End' : 'Fin', tl, dur, frio ? 'escarcha' : 'brasa', sobre); }
 /** La línea de Vigdis: salvada llega al Refugio con el deshielo y nieve en el pelo; entregada, su tumba en el Fortín amanece limpia. */
 function tomaVigdis(par: [string, string], salvada: boolean): Toma {
   if (salvada) return {
@@ -496,7 +496,7 @@ function tomaPonerse(par: [string, string], arde: boolean): Toma {
 /** Dónde está el asiento del dios en su ruedo (el trono que puso la puesta en escena del jefe), o el ruedo. */
 const anclaAsiento = (z: Zona): [number, number] => { const [jx, jy] = anclaJefe(z); const o = z.objetos.filter((q) => q.capa === 'jefe' && /trono|altar|idolo|pulpito|relicario/.test(q.id)).sort((p, q) => Math.hypot(p.cx - jx, p.cy - jy) - Math.hypot(q.cx - jx, q.cy - jy))[0]; return o ? [o.cx + 0.5, o.cy + 0.5] : [jx, jy]; };
 /** La toma del Refugio de noche (la fogata), con quien haga falta: `quienes` [id, sprite, x, y], o nadie. */
-function tomaRefugio(id: string, dur: number, textos: Texto[], quienes: [string, string, number, number][], o: { frio?: boolean; rojo?: boolean; nieve?: boolean; sonidos?: Toma['sonidos']; paso?: Toma['paso']; mundo?: Toma['mundo'] } = {}): Toma {
+export function tomaRefugio(id: string, dur: number, textos: Texto[], quienes: [string, string, number, number][], o: { frio?: boolean; rojo?: boolean; nieve?: boolean; sonidos?: Toma['sonidos']; paso?: Toma['paso']; mundo?: Toma['mundo'] } = {}): Toma {
   return {
     id, dur, zona: 'a1_refugio', ancla: anclaFogata, entra: 0.8, sale: 0.8, oscuridad: o.frio ? 0.8 : 0.88, hundir: 0.6, sinClima: ['fx_lluvia', 'fx_tormenta'],
     preparar: (e) => { const z: any = e.z; if (z) z.lluvia = false; for (const [, , x, y] of quienes) despejarPies(e, x, y, 1.3); },

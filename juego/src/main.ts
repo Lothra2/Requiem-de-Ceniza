@@ -11,6 +11,7 @@ import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
 import { partidaEnEnlace } from './ui/traslado';
+import { ofrecerCopia, pedirPersistencia } from './ui/resguardo';
 import { registrar as registrarInstalacion, abrirInstalar } from './nucleo/instalar';
 import { avancePuerta } from './render/equipo_estable';
 import { viejo4 } from './ui/movil4';
@@ -52,6 +53,8 @@ import { CINE_ACTO4 } from './ui/cine_acto4';
 import { CINE_ACTO5, eleccionPeli, limpiarEleccionPeli } from './ui/cine_acto5';
 import { CINE_ACTO6 } from './ui/cine_acto6';
 import { CINE_ACTO7, guionFinal } from './ui/cine_acto7';
+import { peliFinal } from './ui/peli_finales';
+import { ECOS_FINAL, ECO_VESPERIO } from './mundo/decisiones';
 import { pedirRostro } from './ui/cine_rostro';
 import { dibujarHudTactil, consejoTactil, disposicion } from './ui/hud_tactil';
 import { dibujarHudForja } from './ui/hud_forja';
@@ -120,10 +123,12 @@ let heroePeli: DatosHeroe | null = null;
 /** La película del final (7b, ui/cine_acto7.ts): se arma al entregar la Corona, con la Vigdis y los ecos del héroe. */
 let guionFin: Guion | null = null;
 const peliDe = (clave: string) => { if (clave === 'fin') return guionFin; if (clave === 'intro') return guionIntro(); if (clave === 'llegada') return guionLlegada(); const m = /^peli_(\d)$/.exec(clave); return m ? PELICULAS[+m[1]] ?? null : null; };
-(window as any).__peliFin = () => { if (!j) return false; const d = j.heroe.d, g = guionFinal(finalCompleto(d), d, decisionDe(d, 'vigdis'), ecosFinal(d)); if (!g) return false; guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; return true; };
+/** El final que le toca: el de los cuadros vivos (ui/peli_finales.ts) o, sin tarjeta o con `__pelisViejas`, el de siempre. */
+const guionDelFinal = (d: DatosHeroe) => (conPelisNuevas() ? peliFinal : guionFinal)(finalCompleto(d), d, decisionDe(d, 'vigdis'), (window as any).__ecosPrueba?.map((i: number) => (i < 0 ? ECO_VESPERIO[finalDe(d) === 'absorber' ? 'absorber' : 'destruir'] : ECOS_FINAL[i].texto)) ?? ecosFinal(d)); // (`__ecosPrueba`: qué ecos, para las pruebas)
+(window as any).__peliFin = () => { const d = j?.heroe.d ?? heroeMuestra(), g = guionDelFinal(d); if (!g) return false; guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; return true; };
 (window as any).__guionFin = () => guionFin;
 /** Lo que sigue al final (el de la película o la pantalla de texto): el ciclo la primera vez, o de vuelta al juego. */
-function trasFinal() { ui.izq = ui.der = null; if (j && j.heroe.d.actosHechos.includes(7) && !repeticion) { estado = 'ciclo'; finalT = 0; } else { estado = 'juego'; if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } repeticion = false; }
+function trasFinal() { ui.izq = ui.der = null; if (j && j.heroe.d.actosHechos.includes(7) && !repeticion) { estado = 'ciclo'; finalT = 0; } else { estado = j ? 'juego' : 'menu'; if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } repeticion = false; }
 function empezarCine(acto: number, despues: () => void, clave = claveCine(acto)) {
   if (clave === claveCine(acto) && PELICULAS[acto] && conPelicula(acto)) {
     heroePeli = j ? j.heroe.d : heroeMuestra(); prepararPelicula(PELICULAS[acto], heroePeli); pedirRostro(heroePeli);
@@ -349,6 +354,7 @@ async function irAZona(id: string, entrada: string) {
   const voz = VOZ_MARCA[id]; if (voz && nueva) vozMarca(j, voz);
   ((j as any).vistas ??= new Set()).add(id);
   msg(j, ZONAS[id].nombre, '#e0c890');
+  if (z.tipo === 'pueblo') setTimeout(() => { if (estado === 'juego' && j?.zona.id === id) ofrecerCopia(j.idi === 1); }, 4000); // (24 dic 2026: la copia de la partida fuera del teléfono, ui/resguardo.ts)
   if (z.tipo !== 'pueblo') pista('fuera', E.tactil ? ['Mueve al héroe con el pulgar izquierdo o tocando el suelo. Golpe pega al más cercano, el arco lanza tus poderes y abajo están tus pociones.', 'Move with your left thumb or by tapping the ground. Hit strikes the nearest foe, the arc casts your powers and your potions are below.'] : ['Clic izquierdo sobre un monstruo para pegarle. Clic derecho lanza tu poder. 1 a 4 toma pociones.', 'Left click a monster to strike it. Right click casts your power. 1 to 4 drinks potions.']);
   // (el teléfono en pelea: el consejo de principiante salía a un héroe de nivel 64 en la sala del trono de Aun-Saar, iluminada en oro y con el
   //  jefe por despertar. Solo para quien empieza (nivel 12 o menos), en una mazmorra oscura de verdad y sin jefe. `__consejoOscuroViejo`)
@@ -904,7 +910,7 @@ function procesarEventos(jj: Juego) {
         if (estado !== 'juego') return;
         const alFinal = () => { ui.izq = ui.der = null; estado = 'final'; finalT = 0; Sonido.musica('intro'); };
         // (el final hecho película, con su epílogo; los finales que todavía no la tienen siguen con la cinemática y el texto)
-        const d = jj.heroe.d, g = conPelicula(7) ? guionFinal(finalCompleto(d), d, decisionDe(d, 'vigdis'), ecosFinal(d)) : null;
+        const d = jj.heroe.d, g = conPelicula(7) ? guionDelFinal(d) : null;
         if (g) { guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; ui.izq = ui.der = null; E.clicIzq = false; Sonido.musica(null as any); return; }
         const cf = claveFinal(finalCompleto(d));
         if (cf) empezarCine(7, alFinal, cf); else alFinal();
@@ -1363,7 +1369,7 @@ async function arrancar() {
   ajustar(); instalarEntrada();
   void partidaEnEnlace((() => { try { return JSON.parse(localStorage.getItem('marca.opciones') ?? '{}').idioma === 1; } catch { return false; } })());
   cargarOpciones(); cargarPartidas();
-  alPrimerGesto(() => { Sonido.iniciar(); aplicarMusicaEstado(); });
+  alPrimerGesto(() => { Sonido.iniciar(); aplicarMusicaEstado(); pedirPersistencia(); });
   requestAnimationFrame(cuadro);
   try {
     await cargarBase();

@@ -66,7 +66,7 @@ void main(){
   // el cielo roto: por donde ya no hay vidrio se ve lo de atrás (con su propia luz), y por las rajas se escapa
   float vh=0.; vec3 vl=vec3(0.); if(uVd.a>.5){ float ci=quien(q); if(ci>.002){ vec3 ms=textureLod(uMs,U(q),0.).rgb; vh=ms.r*ci; vec3 fo=F0(q,rf>.7?log2(rf*.6):0.); fo+=(fo-F0(q,1.8))*uFi*.8; c=mix(c,fo,vh); float ti=.80+.30*rR(vec2(q.x*.010-uT*.21,q.y*.012+uT*.17)); vl=uVd.rgb*(1.-vh)*ci*(ms.g*2.6+ms.b*.62)*ti+uVd.rgb*vh*lz(fo)*.30*(ti-.95); } }
   if(wa.r>.01) c*=1.+wa.r*uAb*(ola*2.4-.55);
-  if(uAc.a>.002||uSo.w>.002) c=masColor(c,q,wa.r,max(ido,1.-quien(q)));
+  if(uAc.a>.002||uSo.w>.002||uNv>.002) c=masColor(c,q,wa.r,max(ido,1.-quien(q)));
   float l=lz(c), e=smoothstep(uEt.x,uEt.y,dot(c,uEr.rgb))*g.b;
   // cuánto arde cada cosa
   float sw=0., sl=0.; for(int i=0;i<16;i++){ if(i>=uNs) break; vec2 r=(q-uS[i].xy)/uS[i].z; float w=exp(-dot(r,r)); sw+=w; sl+=w*uS[i].w; } float L=mix(uE0,sl/max(sw,1e-4),clamp(sw*1.6,0.,1.));

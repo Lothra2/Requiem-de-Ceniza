@@ -9,6 +9,7 @@
 import type { Habilidad } from '../datos/clases';
 import { pintarIcono } from './iconos_recetas';
 import { MAT, type RGB } from './icono_pintor';
+import { oleoDe, pintarOleo } from './iconos_oleo';
 
 const cache = new Map<string, HTMLCanvasElement>();
 /** Cuánto tardó lo pintado (para medir el primer horneado: `window.__iconosHorneado`). */
@@ -34,10 +35,10 @@ function marcoPixel(d: Uint8ClampedArray, T: number, oro: boolean, gema: RGB[]) 
 /** El icono de una habilidad, pintado y guardado, de s × s puntos (redondeado). */
 export function iconoPintado(hb: Habilidad, s: number, apagado = false, redondo = false, soloGlifo = false, sinMarco = false): HTMLCanvasElement {
   // (los botones del HUD táctil pasan también seudo habilidades sin id: el escudo de Calmo, el golpe con el arma de la clase)
-  const T = Math.max(8, Math.round(s)), clave = `${hb.id ?? ''}~${hb.glifo}~${hb.elem}|${T}|${apagado ? 1 : 0}${redondo ? 1 : 0}${soloGlifo ? 1 : 0}${sinMarco ? 1 : 0}`;
+  const ol = soloGlifo ? null : oleoDe(hb), T = Math.max(8, Math.round(s)), clave = `${ol ? 'o' : ''}${hb.id ?? ''}~${hb.glifo}~${hb.elem}|${T}|${apagado ? 1 : 0}${redondo ? 1 : 0}${soloGlifo ? 1 : 0}${sinMarco ? 1 : 0}`;
   let cv = cache.get(clave); if (cv) return cv;
   const t0 = performance.now();
-  const d = pintarIcono(hb, T, { soloGlifo });
+  const d = ol ? pintarOleo(ol, T) : pintarIcono(hb, T, { soloGlifo }); // (24 dic 2026: el cuadro pintado del poder, ui/iconos_oleo.ts)
   if (!soloGlifo && !sinMarco && !redondo) marcoPixel(d, T, !!hb.definitiva, MAT.rubi);
   if (redondo && !soloGlifo) {
     const c = (T - 1) / 2, r = T / 2;

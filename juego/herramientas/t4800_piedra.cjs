@@ -330,13 +330,16 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
       for (let i = 0; i < 200; i++) { const q = await ev(() => window.__juego().monstruos.find((q) => q.def.id === 'aun_saar').estado); if (q === 'perseguir' && i > 30) break; await S.p.waitForTimeout(100); }
       await esperarJuego(1.5); return ev(() => { clearInterval(window.__aguanta); const j = window.__juego(), h = j.heroe; window.__mundo.recalc(j); h.vida = h.vidaMax; return j.monstruos.find((q) => q.def.id === 'aun_saar').estado; });
     };
-    /** Un golpe de los que matan, del dios, y qué pasó. */
-    const golpe = () => ev(() => { const j = window.__juego(), h = j.heroe, m = j.monstruos.find((q) => q.def.id === 'aun_saar'); h.vida = Math.min(h.vida, 5); window.__mundo.danar(j, h, { min: 1e6, max: 1e6, elem: 'fuego', sinFallo: true, fuente: m }); return { muerto: !!h.muerto, L: !!(j.piedraFinal && j.piedraFinal.levanta), muertes: h.d.muertes }; });
+    /** Un golpe de los que matan, del dios, y qué pasó. (Sin el escudo del ladrido de Thor: es un quinto de la vida, y con la de la prueba lo paraba todo.) */
+    const golpe = () => ev(() => { const j = window.__juego(), h = j.heroe, m = j.monstruos.find((q) => q.def.id === 'aun_saar'); h.vida = Math.min(h.vida, 5); h.escudoHueso = 0; window.__mundo.danar(j, h, { min: 1e6, max: 1e6, elem: 'fuego', sinFallo: true, fuente: m }); return { muerto: !!h.muerto, L: !!(j.piedraFinal && j.piedraFinal.levanta), muertes: h.d.muertes }; });
     const otroDia = async () => { await S.p.waitForTimeout(4200); await S.p.keyboard.press('Escape'); for (let i = 0; i < 100 && await ev(() => window.__juego().heroe.muerto || window.__estado() !== 'juego'); i++) await S.p.waitForTimeout(150); await esperarJuego(0.4); };
     for (const [k, quien, mas, levantan] of [['cinco', TODOS, {}, true], ['solo Odrán', ['odran'], {}, true], ['tres sin él', ['tomas', 'nahla', 'oya'], { piedra: 'callar' }, true], ['dos', ['tomas', 'nahla'], {}, false], ['apagado', TODOS, {}, false]]) {
       const R = (out.levantarse[k] = {}); await decide(quien, mas); await ev((v) => { window.__sinPiedra = v; }, k === 'apagado'); const e0 = await alTrono(); if (e0 !== 'perseguir') { mal(`${k}: el dios no despierta (${e0})`); continue; }
       if (levantan) await ev(() => { const j = window.__juego(), h = j.heroe, m = j.monstruos.find((q) => !q.dueno && q.def.id !== 'aun_saar') || null; if (!m) return; m.x = h.x + 1.1; m.y = h.y; m.vida = m.vidaMax = 1e5; m.estado = 'perseguir'; m.cd = 99; window.__cercano = m; });
+      // (con el inventario abierto y apretando la poción: nada tapa el momento y no se gasta el frasco)
+      const conPanel = k === 'tres sin él'; if (conPanel) await ev(() => { window.__ui.der = 'inventario'; }); const frascos = () => ev(() => JSON.stringify(window.__juego().heroe.d.cinturon.map((o) => o && (o.cantidad ?? 1)))), f0 = await frascos();
       const mu0 = await ev(() => window.__juego().heroe.d.muertes), a = await golpe(); if (k === 'cinco') await foto('levantate_0');
+      if (conPanel && !a.muerto) { await S.p.keyboard.press('1'); await S.p.waitForTimeout(350); if (await ev(() => !!(window.__ui.izq || window.__ui.der))) mal('el inventario tapa el momento'); if (await frascos() !== f0) mal('en el piso se gastó un frasco'); }
       if (!levantan) { if (!a.muerto || a.L) mal(`${k}: tendría que morir (${JSON.stringify(a)})`); R.muere = a.muerto; await otroDia(); continue; }
       if (a.muerto || !a.L || a.muertes !== mu0) { mal(`${k}: no lo levantan (${JSON.stringify(a)})`); await otroDia(); continue; }
       // de rodillas, casi quieto; a los 0,6 s, de pie con el 60 %
@@ -368,7 +371,8 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
     const GENTE_ = ['Lys', 'Tomás', 'Brannoc', 'Ysolde', 'Nahla', 'Oyá', 'Tlalli', 'Ixel', 'Sigrun', 'Hakon', 'Vigdis', 'Auren', 'Vesperio', 'Maren'];
     /** Pone la partida así, abre el libro y devuelve el hilo (y lo que se lee en sus hojas). */
     const abrirCon = async (n, f, arg) => {
-      await ev(() => { window.__libroCerrar && window.__libroCerrar(); window.__ui.izq = null; window.__ui.der = null; }); await ev(f, arg); await ev(() => { window.__libroAbrir(); const e = window.__libro; e.fase = 'abierto'; e.t = 0; }); await S.p.waitForTimeout(500);
+      await ev(() => { window.__libroCerrar && window.__libroCerrar(); window.__ui.izq = null; window.__ui.der = null; }); await ev(f, arg); await ev(() => { window.__libroAbrir(); const e = window.__libro; e.fase = 'abierto'; e.t = 0; e.tVista = 9; });
+      for (let i = 0; i < 60 && await ev(() => window.__libro.tVista >= 9); i++) await S.p.waitForTimeout(100); await S.p.waitForTimeout(400); // (que se rearme: con la máquina cargada tardaba más de medio segundo)
       const r = await ev(() => { const h = window.__libroHilos().find((q) => q.id === 'piedra'), hs = window.__libroHojas(); return { h, indice: hs.filter((q) => !q.hilo).map((q) => q.texto).join(' '), texto: hs.filter((q) => q.hilo === 'piedra').map((q) => q.texto).join(' '), fuera: window.__libroFuera(), enc: window.__libroEncimados ? window.__libroEncimados() : [] }; });
       if (r.fuera.length) mal(`libro ${n}: se sale ${r.fuera.slice(0, 2)}`); if (r.enc.length) mal(`libro ${n}: encimado ${r.enc.slice(0, 2)}`); return r;
     };
@@ -378,7 +382,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
     let r = await abrirCon('vacío', () => {}); if (r.h || /no quiso ponerle nombre|no nombró/.test(r.indice)) mal('el hilo asoma sin haber encontrado nada');
     // con la tumba leída: un hilo sin nombre, con lo tachado de este acto y nada de los que siguen
     r = await abrirCon('tumba', () => { window.__juego().heroe.d.huellas = ['lapida']; }); out.libro.tumba = r.h && { tiene: r.h.tiene, total: r.h.total, huecos: r.h.huecos }; if (!r.h) mal('con la tumba leída no asoma'); else {
-      await foto('libro_1_indice'); if (!r.texto.includes('Un hilo que Odrán no quiso ponerle nombre') || r.h.cierre) mal(`el hilo se llama ${r.texto.slice(0, 80)}`); if (r.texto.includes('La piedra boca abajo')) mal('dice su nombre antes de tiempo');
+      await foto('libro_1_indice'); if (!r.texto.includes('Un hilo al que Odrán no quiso ponerle nombre') || r.h.cierre) mal(`el hilo se llama ${r.texto.slice(0, 80)}`); if (r.texto.includes('La piedra boca abajo')) mal('dice su nombre antes de tiempo');
       if (JSON.stringify([...r.h.huecos].sort()) !== JSON.stringify(['pie_pala', 'pie_maren', 'pie_lys1', 'pie_tomas1', 'pie_brannoc1', 'pie_sueno1'].sort())) mal(`huecos ${r.h.huecos}`); for (const g of GENTE_) if (r.texto.includes(g)) mal(`una pista nombra a ${g}`); await hojas('1_tumba', r.h, 2); }
     // preguntarle a Lys de verdad queda escrito
     await ev(() => { window.__libroCerrar(); }); await ir('a1_refugio'); if (await hablarle('lys')) { for (let k = 0; k < 3 && await ev(() => !!window.__ui.oferta); k++) await boton('Ahora no'); await boton('Preguntar por la piedra'); await S.p.waitForTimeout(300); if (!await ev(() => (window.__juego().heroe.d.libro.o || []).includes('pie_lys1'))) mal('lo que dijo Lys no quedó en el libro'); await foto('libro_2_lys'); await ev(() => { window.__ui.izq = null; }); }

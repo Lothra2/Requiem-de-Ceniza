@@ -3,7 +3,7 @@ import { vozMensaje } from '../audio/voz';
 import { avisoVoz } from '../audio/aviso_voz';
 import { contarBaja, anotarCaida } from './hoja';
 import { npcVivo } from './historia';
-import { levantarse } from './piedra_final'; // («La piedra boca abajo»: los que vinieron lo levantan una vez ante el dios)
+import { caido, levantarse } from './piedra_final'; // («La piedra boca abajo»: los que vinieron lo levantan una vez ante el dios)
 import { generarZona, pasable, buscarCamino, lineaLibre, lineaPasable, libreCerca, type Zona, type ObjZ } from '../mundo/zona';
 import { ZONAS, POBL_ZONA, MISIONES, FRASE_JEFE, FRASE_JEFE_ZONA } from '../mundo/actos';
 import { MONSTRUOS, POBLACION, MODS, NOMBRES_UNICOS, type DefMonstruo } from '../datos/monstruos';
@@ -3539,7 +3539,7 @@ const pendientes = (h: any): boolean[] => (h.rellenar ??= h.d.cinturon.map(() =>
 /** Si se saca a mano una poción del cinturón, esa columna deja de rellenarse sola hasta la próxima vez que se tome. */
 export function noRellenar(j: Juego, i: number) { pendientes(j.heroe)[i] = false; }
 export function usarPocion(j: Juego, i: number) {
-  const h = j.heroe; if (h.muerto) return;
+  const h = j.heroe; if (h.muerto || caido(j) !== null) return; // (en el piso, mientras lo levantan, no se gasta un frasco)
   const o = h.d.cinturon[i]; if (!o) return;
   beberPocion(j, o); (h as any).bebioCol = i;
   if (cant(o) > 1) o.cantidad = cant(o) - 1; else h.d.cinturon[i] = null;

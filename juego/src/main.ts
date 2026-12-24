@@ -538,7 +538,7 @@ function controlar(jj: Juego, dt: number) {
   }
   // (héroe vivo: primero cae, calla el mundo y habla la Marca; recién después se despierta con un clic. Esc despierta ya)
   if (h.muerto) { if (E.clicIzq && tEstado > esperaMuerte()) revivir(jj); return; }
-  if (caido(jj) !== null) return; // («Levántate»: mientras lo levantan no obedece)
+  if (caido(jj) !== null) { if (ui.izq !== 'menu' && (ui.izq || ui.der || ui.mapa)) cerrarPaneles(); return; } // («Levántate»: mientras lo levantan no obedece, y nada lo tapa)
   curarEnTiempo(jj, dt);
   // lo que abrió un NPC o un objeto se cierra solo si te alejas más de 4 casillas
   { const o = (ui as any).origen as [number, number] | null; if (o && (ui.izq || ui.der) && dist(h.x, h.y, o[0], o[1]) > 4.5) cerrarPaneles(); else if (o && !ui.izq && !ui.der) (ui as any).origen = null; }
@@ -1185,7 +1185,7 @@ function paso(dt: number) {
       (window as any).__caeJefe = !!caida; // (render/escena.ts y luces.ts: ni botín, ni números, ni columnas de luz encima de su muerte)
       const dtMundo = presentaActo ? dt * ritmoMundoActo(aunArmando(presentaActo.m) !== null ? Math.min(presentaActo.t, 1.6) : presentaActo.t) : armaDios ? dt * (0.4 + 0.6 * Math.min(1, armaDios.fin / 0.5)) : presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
       try { entorno(jj, dt, pausa || presentaActo ? 0.45 : ui.izq || ui.der ? 0.8 : 1); } catch { /* el sonido nunca corta el juego */ }
-      if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoPiedra(jj, dtMundo, (ui.izq as string) === 'pagina'); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
+      if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoPiedra(jj, dtMundo, (ui.izq as string) === 'pagina'); } catch (e) { reportarFallo(e, 'piedra'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
       // (30 nov 2026) los íconos 3D de lo que lleva y de lo nuevo de la tienda se pintan antes, de a uno y con calma; en el táctil el frasco del cinturón apunta solo
       try { tiro.tactil = E.tactil; if (jj.t - preIconosT > 2 || preIconosT > jj.t) { preIconosT = jj.t; precalentarHeroe(jj); } pasoPrecalentar(jj.zona.tipo === 'pueblo' || !!ui.izq || !!ui.der); } catch { /* nada */ }
       { const jf = caida?.m && (caida.m as any).__altoCam ? caida.m : jj.jefe; vistaJefe(!!jf && (!jf.muerto || !!caida) && !jj.heroe.muerto && Math.hypot(jf.x - jj.heroe.x, jf.y - jj.heroe.y) < 18 && jj.monstruos.includes(jf), // (24 dic 2026: mientras cae el jefe la vista sigue abierta: al volver de golpe el gigante moría con media cabeza afuera)

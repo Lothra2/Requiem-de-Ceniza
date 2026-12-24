@@ -140,7 +140,7 @@ export const CIERRES: Record<string, T2> = {
 
 /** «La piedra boca abajo» (mundo/piedra.ts) mientras Odrán no la cuenta: el hilo no lleva su nombre, y él se hace el que no sabe. */
 export const PIEDRA_SIN_NOMBRE: { nombre: T2; corto: T2; abre: T2 } = {
-  nombre: ['Un hilo que Odrán no quiso ponerle nombre', 'A thread Odran would not name'],
+  nombre: ['Un hilo al que Odrán no quiso ponerle nombre', 'A thread Odran would not name'],
   corto: ['El que no nombró', 'Left Unnamed'],
   abre: ['De esto no escribo. Lo que hay en estas hojas lo trajiste tú.', 'I do not write about this. What is on these pages, you brought.'],
 };

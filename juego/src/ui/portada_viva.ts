@@ -11,6 +11,8 @@ import { ctx, E, W, H } from '../nucleo/lienzo';
 import { acc } from '../nucleo/accesible';
 import { Sonido } from '../audio/sonido';
 import { GOLPE_T } from './titulo_fuego';
+import { abrirNombre, nombreListo, nombreNuevo, prepararNombre, cajaNombre, pintarNombre, chispasNombre, soplarNombre, avivarNombre, type Nombre } from './nombre_vivo';
+import { IDI } from './comun';
 import { hayPintura, abrirPintura, cerrarPintura, programa, progListo, textura, ruido, tela, pasar, abrirSueltos, suelto, cuadro, soltarTodo, GLSL, GLSL_PAL, type Pintura, type Prog, type Tela, type Sueltos, type Rect } from './pintura_gl';
 
 const G = window as any;
@@ -68,10 +70,10 @@ void main(){
     c+=vec3(1.,.93,.74)*exp(-hd*hd/(46.*z*z))*1.7*uCom.z+vec3(1.,.40,.13)*exp(-hd/300.)*(nub*.95+.03)*uCom.z*(1.-.85*exp(-dl/130.));
   }
   // el golpe: el anillo que corre por las nubes
-  if(uImp.w>.003){ float di=distance(p0*vec2(1.,1.5),uImp.xy*vec2(1.,1.5)), R=1150.*pow(uImp.z,.62); c+=vec3(1.,.46,.16)*(exp(-pow((di-R)/64.,2.))*1.1*(nub+.12)+exp(-di/260.)*(nub*1.1+.18))*uImp.w*(1.-.70*exp(-dl/130.)); }
+  if(uImp.w>.003){ float di=distance(p0*vec2(1.,1.5),uImp.xy*vec2(1.,1.5)), R=1150.*pow(uImp.z,.62); c+=vec3(1.,.46,.16)*(exp(-(((di-R)/64.)*((di-R)/64.)))*1.1*(nub+.12)+exp(-di/260.)*(nub*1.1+.18))*uImp.w*(1.-.70*exp(-dl/130.)); }
   // el humo del techo: sube, se tuerce con el viento y lleva la lumbre en la panza
   { vec2 q=S(.42)-uTecho; float h=-q.y; if(h>-26.&&arde>.01){ float cx=h*.44+h*h*.00042+17.*sin(h*.0125-uT*.55), w=15.+h*.29; float n=fb(vec2((q.x-cx)*.0072,q.y*.0062+uT*.105)), n2=fb(vec2((q.x-cx)*.017+.3,q.y*.014+uT*.21));
-      float ds=smoothstep(.30,.74,n*.7+n2*.42)*exp(-pow((q.x-cx)/w,2.)*1.15)*smoothstep(-26.,10.,h)*smoothstep(620.,140.,h)*min(1.,arde*1.4);
+      float ds=smoothstep(.30,.74,n*.7+n2*.42)*exp(-(((q.x-cx)/w)*((q.x-cx)/w))*1.15)*smoothstep(-26.,10.,h)*smoothstep(620.,140.,h)*min(1.,arde*1.4);
       vec3 hu=mix(vec3(.030,.030,.038),vec3(.62,.21,.055)*(.5+n2),exp(-max(h,0.)/62.)*uLat); hu+=vec3(.20,.24,.34)*uRay.z*.8; c=mix(c,hu,ds*.86); } }
   // la niebla de lejos, entre el pueblo y la loma
   { float b=banda(p0,872.,62.,1.,.0072,.0); c=mix(c,vec3(.150,.170,.215)+vec3(.30,.36,.52)*uRay.z*.8+vec3(.55,.20,.06)*uCom.z*.2,b*.42); }
@@ -142,6 +144,11 @@ void main(){
 
 // ================================================================== lo que se baja y se arma
 const ARCH = ['lejos.webp', 'catedral.webp', 'cerca.webp', 'fuego.webp', 'guia.png', 'lut.png', 'dios.webp'] as const;
+let nb: Nombre | null = null, conNombre = true, tNombre = 0;
+/** Si la portada lleva el nombre encima (portada.ts lo dice antes de cada cuadro) y dónde quedó la última vez (puntos lógicos; null si no se pintó). */
+export const ponerNombre = (v: boolean) => { conNombre = v; };
+export let nombrePuesto: [number, number, number, number] | null = null;
+const idiN = () => (IDI ? 'en' : 'es');
 let tUso = 0, tLlama = 0; // (cuándo se pintó y cuándo se preguntó por última vez)
 let esc: any = null, pidio = false, falla = false, P: Pintura | null = null, qA: Prog | null = null, qF: Prog | null = null, S: Sueltos | null = null, te: Tela | null = null, ru: WebGLTexture | null = null, subidas = 0, tPide = 0;
 const imgs = new Map<string, HTMLImageElement>(), tex = new Map<string, WebGLTexture>(), suel = new Map<string, Rect>();
@@ -158,7 +165,7 @@ export function prepararViva() {
 function abrir() {
   P = abrirPintura(); if (!P) { falla = true; return; }
   P.cv.addEventListener('webglcontextrestored', () => { /* se rehace de cero en el próximo cuadro */ });
-  qA = programa(P, FRAG_ESCENA); qF = programa(P, FRAG_FINAL); S = abrirSueltos(P); ru = ruido(P); subidas = 0;
+  qA = programa(P, FRAG_ESCENA); qF = programa(P, FRAG_FINAL); S = abrirSueltos(P); ru = ruido(P); subidas = 0; if (nombreNuevo()) { prepararNombre(idiN(), true); nb = abrirNombre(P); (nb as any).ru = ru; tNombre = 0; }
 }
 /** Todo abajo y armado. Sube una textura por llamada: ninguna espera larga. */
 export function vivaLista(): boolean {
@@ -173,12 +180,14 @@ export function vivaLista(): boolean {
   if (!esc || !sueltosDe(esc).every(listaIm)) return false;
   if (!S!.at) { atlasSueltos(); subidas++; return false; }
   const ok = progListo(P, qA!) && progListo(P, qF!) && progListo(P, S!.q); if (qA!.mal || qF!.mal || S!.q.mal) { falla = true; return false; }
+  // (el nombre se espera hasta 6 s más: si no llegó, la portada sale igual y él aparece cuando esté)
+  if (ok && nb && !nb.q.mal && !nombreListo(P, nb, idiN())) { if (!tNombre) tNombre = performance.now(); if (performance.now() - tNombre < 6000) return false; }
   return ok;
 }
 /** Cada cuadro, desde main.ts: con la partida corriendo y 6 s sin pintarla, se suelta (unos 70 MB de la tarjeta, 27 en el teléfono). Al volver al menú se arma sola. */
 export function cuidarViva() { if (P && !P.perdido && subidas && performance.now() - Math.max(tUso, tLlama) > 6000) soltarViva(); }
 /** Al salir del menú: la tarjeta vuelve a ser toda del juego. */
-export function soltarViva() { if (!P) return; cerrarPintura(P); P = null; qA = qF = null; S = null; te = null; ru = null; tex.clear(); suel.clear(); tPide = performance.now(); }
+export function soltarViva() { if (!P) return; cerrarPintura(P); P = null; qA = qF = null; S = null; nb = null; te = null; ru = null; tex.clear(); suel.clear(); tPide = performance.now(); }
 
 /** Los cuerpos, los pájaros, la ceniza y las luces, juntos en una lámina de 512. */
 function atlasSueltos() {
@@ -228,6 +237,7 @@ function enCamino(u: number): [number, number, number] { const L = CAMINO.slice(
 function callar() { if (!suena) return; suena = false; Sonido.fondoFuera(1.2); }
 let tFon = 0, suena = false, tCalla = 0;
 let camX = 0, camY = 0, tPrev = -1, tSon = -1, sMas = 0, lento = 0, cuadros = 0, tReal = 0;
+let conRayo = false;
 /** Dibuja la escena en el lienzo del juego. Devuelve dónde quedó la puerta (puntos del aparato) y la catedral (puntos lógicos), como la ilustrada. */
 export function dibujarViva(t: number, kf: number, sacude: { dx: number; dy: number }): { puerta: [number, number]; catedral: number[] } | null {
   if (!P || !esc || P.perdido || !vivaLista()) return null; tUso = performance.now();
@@ -277,9 +287,26 @@ export function dibujarViva(t: number, kf: number, sacude: { dx: number; dy: num
     gl.uniform4f(u('uRay'), 0, 0, rz, 0); gl.uniform4f(u('uFog'), 1165, 105, 0.62, 0); gl.uniform3f(u('uFla'), fl + ff * 0.55, fl * 0.42 + ff * 0.62, fl * 0.14 + ff * 0.85); gl.uniform3f(u('uFuego'), PU[0], PU[1], Math.min(1, ign / 420) * lat); void pxv; void pyv;
     gl.uniform1f(u('uPal'), G.__portadaPal ?? 0.16); gl.uniform1f(u('uTr'), (G.__portadaTr ?? 5) / 255);
   });
+  // ================================================================== 4) el nombre
+  nombrePuesto = null;
+  if (nb && conNombre && nombreListo(P, nb, idiN())) {
+    // (contra dónde queda la catedral con la cámara quieta: el nombre no se corre mientras la cámara baja)
+    let iz = Infinity; for (const [py, qx] of esc.perfil) if (oy + py * ms < Hl * 0.42) iz = Math.min(iz, ox + qx * ms); if (!Number.isFinite(iz)) iz = Wl * 0.7;
+    const L = Wl * (tactil ? 0.245 : 0.235), Rr = Math.min(iz - Wl * 0.004, Wl * 0.74), c = vertical ? cajaNombre(idiN(), Wl / 2, Hl * 0.052, Wl * 0.92, Hl * 0.24) : cajaNombre(idiN(), (L + Rr) / 2, Hl * 0.030, Math.min(Rr - L, Wl * 0.50), Hl * 0.43);
+    if (c) {
+      const ap = sua(CAE_T - 0.95, CAE_T - 0.35, t), rv = ray && t < CAE_T ? Math.min(1, ray.f * 1.1) * 0.9 : 0, rx = ray ? (ray.r.x - 1300) / 900 : 0; const sa: [number, number, number, number] = [c[0] + sx * 0.6, c[1] + sy * 0.6, c[2], c[3]];
+      soplarNombre((E.x / Math.max(1, W)) * DW / s, (E.y / Math.max(1, H)) * DH / s, sa, t); if (ray && ray.f > 0.55) { if (!conRayo) avivarNombre(0.35); conRayo = true; } else if (!ray) conRayo = false;
+      pintarNombre(P, nb, Wl, Hl, sa, { t, gol, sale: Math.max(ap, rv), ray: [Math.max(-1.2, Math.min(1.2, rx)), 0.55, rz * 1.5] });
+      chispasNombre(S!, nb, sa, gol, t, { brasa: suel.get('brasa')!, luz: suel.get('luz')!, ceniza: [suel.get('ceniza0')!, suel.get('ceniza1')!, suel.get('ceniza2')!] }); soltarTodo(P, S!, { f: null as any, t: null as any, w: Wl, h: Hl });
+      const k9 = Math.abs(ctx.getTransform().a) || 1; nombrePuesto = [(Math.floor((DW - Wl * s) / 2) + c[0] * s) / k9, (Math.floor((DH - Hl * s) / 2) + c[1] * s) / k9, c[2] * s / k9, c[3] * s / k9];
+    }
+  }
   // ---- al lienzo del juego: puntos enteros, sin suavizar
   const ka = Math.abs(ctx.getTransform().a) || 1, dx = Math.floor((DW - Wl * s) / 2) + Math.round(sacude.dx * ka), dy = Math.floor((DH - Hl * s) / 2) + Math.round(sacude.dy * ka);
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, DW, DH); ctx.globalAlpha = Math.min(1, Math.max(0, kf * 1.6)); ctx.drawImage(P.cv, 0, 0, Wl, Hl, dx, dy, Wl * s, Hl * s); ctx.restore();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, DW, DH); ctx.globalAlpha = Math.min(1, Math.max(0, kf * 1.6));
+  // (con el temblor el cuadro se corre unos puntos: por debajo va el mismo cuadro apenas más grande, si no se ve la franja negra del borde)
+  if (sacude.dx || sacude.dy) { const m = Math.ceil((Math.abs(sacude.dx) + Math.abs(sacude.dy)) * ka) + s; ctx.drawImage(P.cv, 0, 0, Wl, Hl, -m, -m, DW + 2 * m, DH + 2 * m); }
+  ctx.drawImage(P.cv, 0, 0, Wl, Hl, dx, dy, Wl * s, Hl * s); ctx.restore();
   sonar();
   const [a0, b0] = pun(CV[0], CV[1], 0.45), [a1, b1] = pun(CV[2], CV[3], 0.45), [pa, pb] = pun(PU[0], PU[1] - 20, 0.45); let izq = Infinity;
   for (const [py, qx] of esc.perfil) { const [a, b] = pun(qx, py, 0.45); if (b < Hl * 0.5) izq = Math.min(izq, a); } if (!tactil) { const [lx, ly] = pun(LU[0] - LU[2] * 1.5, LU[1] - LU[2], 0.15); if (ly < Hl * 0.5) izq = Math.min(izq, lx); } if (!Number.isFinite(izq)) izq = a0;

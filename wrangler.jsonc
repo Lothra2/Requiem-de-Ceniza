@@ -1,0 +1,9 @@
+{
+  // El juego como sitio de Cloudflare (Workers con archivos estáticos). Lo arma `npm run build:cloudflare` en dist-cf:
+  // el juego de siempre en la raíz y la prueba de movimiento en /prueba/.
+  "name": "requiem-de-ceniza",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist-cf"
+  }
+}

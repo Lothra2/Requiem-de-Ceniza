@@ -1,4 +1,15 @@
 node_modules
-juego/public
-juego/public_prueba
-juego/dist
+dist
+*.tsbuildinfo
+.DS_Store
+# atlas intermedios del horneado (se publican en webp)
+/juego/public/assets/*.png
+.claude/worktrees/
+
+# configuraciones temporales de vite para pruebas en otro puerto
+juego/_vite*.config.ts
+juego/herramientas/_m_*
+dist-cf
+
+# caché de python
+__pycache__/

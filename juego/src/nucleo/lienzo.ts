@@ -91,11 +91,24 @@ function zoomGigante(alto: number): number {
   const z = (H - 60 - Math.max(150, ((window as any).__marcaAlto ?? 0) + 6)) / (alto + 16 + 85); // (la arcada: el héroe sobre el bloque de la Marca)
   return z >= 1 ? 1 : Math.max(0.55, Math.floor(z * 50) / 50);
 }
-export function vistaJefe(on: boolean, grande = false, alto = 0) {
+/**
+ * (24 dic 2026, Rick en su iPhone: «estoy como detrás de algo») Frente al monumento de un acto, con la vista «Muy cerca», el teléfono solo
+ * veía los pies de la obra. Con calma (sin pelea) la vista se abre como con los jefes: lo justo para que entre desde los pies del héroe hasta
+ * la cima, nunca a menos de ×0,8 (el héroe no se pierde). `alto` son los puntos del mundo de los pies a la cima, 0 cierra. `__vistaMonVieja` lo de antes.
+ */
+function zoomMonumento(alto: number): number { const z = (H - 14 - Math.max(118, ((window as any).__marcaAlto ?? 0) + 14)) / (alto + 10); return z >= 1 ? 1 : Math.max(0.8, Math.floor(z * 50) / 50); }
+export function vistaJefe(on: boolean, grande = false, alto = 0, monumento = 0) {
   const w = window as unknown as { __camJefeVieja?: boolean; __camJefeGrandeVieja?: boolean };
   const tac = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   // (24 dic 2026: en el PC, con un jefe gigante, la vista también se abre un paso: de cerca Aun-Saar quedaba con la cabeza detrás del dintel. `__camJefePcVieja` lo de antes)
   const pc = grande && !tac && !(w as any).__camJefePcVieja;
+  const mon = !on && monumento > 0 && tac && vista > 0 && !(w as any).__vistaMonVieja && Math.min(window.innerWidth, window.innerHeight) < 500;
+  if (mon) {
+    const zm = Math.min(vistaJefeOn && vistaJefeGrande ? vistaJefeZg : 1, zoomMonumento(monumento)), dm = trans?.dest;
+    if (dm ? dm.on && dm.gr && dm.zg === zm : vistaJefeOn && vistaJefeGrande && vistaJefeZg === zm) return;
+    cambiarVista(() => { vistaJefeOn = true; vistaJefeGrande = true; vistaJefeZg = zm; });
+    return;
+  }
   const gr = pc || (grande && !w.__camJefeGrandeVieja && tac && Math.min(window.innerWidth, window.innerHeight) < 500);
   const quiere = on && (pc ? vista > 0 : tac && (vista === 2 || (gr && vista === 1) || (gr && zoomGigante(alto) < 1))) && !w.__camJefeVieja;
   const zg = quiere && gr && !pc ? Math.min(vistaJefeOn && vistaJefeGrande ? vistaJefeZg : 1, zoomGigante(alto)) : 1;

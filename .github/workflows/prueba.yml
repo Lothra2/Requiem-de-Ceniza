@@ -1,0 +1,37 @@
+# La prueba de movimiento (rama `movimiento`): se arma aparte y se deja en gh-pages/prueba/, sin tocar el resto del sitio.
+# Los atlas de siempre los lee del juego publicado (../assets/); acá solo va el código y lo nuevo (public_prueba).
+# Ojo: cada publicación de main rehace gh-pages entero y borra /prueba/: se vuelve a subir con "Run workflow".
+name: Publicar la prueba de movimiento
+on:
+  push:
+    branches: [movimiento]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: prueba
+  cancel-in-progress: true
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: movimiento
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: PRUEBA=1 npm run build
+      - run: mv juego/dist /tmp/prueba
+      - name: Subir a gh-pages/prueba
+        run: |
+          git clone -q --depth 1 --branch gh-pages "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/paginas
+          cd /tmp/paginas
+          rm -rf prueba && cp -r /tmp/prueba prueba
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A prueba
+          git commit -qm "Prueba de movimiento ${GITHUB_SHA::7}" || exit 0
+          for i in 1 2 3; do git push -q origin gh-pages && break; git pull -q --rebase origin gh-pages; done

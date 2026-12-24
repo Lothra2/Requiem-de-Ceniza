@@ -37,7 +37,7 @@ const DIR = `/tmp/requiem-pruebas/monumentos/juego/${et}`; fs.mkdirSync(DIR, { r
         return { d: c[2] };
       }, pu);
       if (!r || r.sin) { console.log(zid, pu, 'sin sitio'); continue; }
-      await p.waitForTimeout(2600);
+      await p.waitForTimeout(+(process.env.ESPERA || 2600));
       const m = await p.evaluate(async () => {
         const j = window.__juego(), z = j.zona, s = z.salidas.find((q) => q.piezas && q.piezas.length);
         const A = await import('/src/motor/assets.ts'), Lz = await import('/src/nucleo/lienzo.ts');

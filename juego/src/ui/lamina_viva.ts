@@ -31,7 +31,7 @@ void main(){
   vec3 c=mix(pt(q-v*(a-.5),uLod),pt(q-v*(fract(a+.5)-.5),uLod),wb);
   // (la lámina 1 tiene su versión cerrada: la cara entera en las nubes. La grieta la abre por su camino)
   float L=uL0, ab=1.; if(uNl>1){ float dm=1e5, tm=0., ac=0., tot=0.; for(int i=1;i<8;i++){ if(i>=uNl) break; tot+=distance(uL[i-1],uL[i]); } for(int i=1;i<8;i++){ if(i>=uNl) break; float t, d=seg(q,uL[i-1],uL[i],t), le=distance(uL[i-1],uL[i]); if(d<dm){ dm=d; tm=(ac+t*le)/tot; } ac+=le; }
-    float ce=exp(-dm*dm/(150.*150.)), fr=smoothstep(uPro+.015,uPro-.05,tm+(rR(q*.02)-.5)*.05+(uN==1?dm*.00035:0.)), pu=exp(-pow((tm-uPro)/.05,2.)); if(uN==1||uN==4){ ab=mix(1.,fr,smoothstep(.005,.10,ce)); c=mix(mix(textureLod(uQ,(q-v*(a-.5))/M,0.).rgb,textureLod(uQ,(q-v*(fract(a+.5)-.5))/M,0.).rgb,wb),c,ab); fr=1.; } L=mix(L,fr*uGo.x+pu*uGo.y,clamp(ce*1.5,0.,1.)); }
+    float ce=exp(-dm*dm/(150.*150.)), fr=smoothstep(uPro+.015,uPro-.05,tm+(rR(q*.02)-.5)*.05+(uN==1?dm*.00035:0.)), pu=exp(-(((tm-uPro)/.05)*((tm-uPro)/.05))); if(uN==1||uN==4){ ab=mix(1.,fr,smoothstep(.005,.10,ce)); c=mix(mix(textureLod(uQ,(q-v*(a-.5))/M,0.).rgb,textureLod(uQ,(q-v*(fract(a+.5)-.5))/M,0.).rgb,wb),c,ab); fr=1.; } L=mix(L,fr*uGo.x+pu*uGo.y,clamp(ce*1.5,0.,1.)); }
   float l=lz(c), ca=smoothstep(.05,.24,c.r-c.b*(uN==4?.92:1.05))*smoothstep(.07,.22,c.r);
   // cuánto arde: las fuentes sueltas y la grieta, que se abre por su camino
   float sw=0., sl=0.; for(int i=0;i<9;i++){ if(i>=uNs) break; float w=exp(-dot(q-uS[i].xy,q-uS[i].xy)/(uS[i].z*uS[i].z)); sw+=w; sl+=w*uS[i].w; } L=mix(L,sl/max(sw,1e-4),clamp(sw*1.6,0.,1.));

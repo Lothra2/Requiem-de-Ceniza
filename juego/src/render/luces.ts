@@ -22,6 +22,7 @@ import { luzDeArma } from '../../../src/engine/gotico/elementos_arma';
 import { baseDe as baseDeObj } from '../juego/objetos';
 const hexRgb = (c: string): [number, number, number] => { const n = parseInt(c.replace('#', '').slice(0, 6), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 import { manifiesto, objetoMeta, imgDe } from '../motor/assets';
+import { anotarRoce, anotarSombra } from './capa_sombras';
 import type { Juego, Ent } from '../juego/mundo';
 import { R } from '../nucleo/azar';
 import { fuerzaElectro } from './electro';
@@ -523,13 +524,15 @@ export const olvidarSombras = () => estadoSombras.clear();
 // presupuesto de sombras por cuadro: con decenas de monstruos y muchas luces (acto 5) las sombras completas se comían el cuadro
 let gastoSombras = 0;
 export const nuevoCuadroSombras = () => { gastoSombras = 0; };
-export function sombras(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: number, py: number, esc: number) {
+/** `capa`: cuánto está corrido el cuerpo de su sitio en el piso; con eso la sombra va a la capa única (render/capa_sombras.ts). Sin `capa` (sobre un puente) se pinta en el orden, como antes. */
+export function sombras(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: number, py: number, esc: number, capa: [number, number] | null = null) {
   // Khamer-Ul no tiene sombra: es su maldición
   if ((e as any).def?.sprite === 'jefe_rey_sin_sombra') return;
   // sombra de contacto, siempre: ancla los pies al piso
   // (solo un roce bajo los pies: la sombra de verdad es la silueta proyectada de más abajo, que ahora está siempre)
   const rr = (e.radio / 0.45) * 0.9 * esc;
-  ctx.save(); ctx.globalAlpha = q.img ? 0.2 : 0.32; ctx.fillStyle = '#000';
+  if (capa) anotarRoce(e, capa[0], capa[1], rr * 15, rr * 6.6, 0.68);
+  ctx.save(); ctx.globalAlpha = capa ? 0.1 : q.img ? 0.2 : 0.32; ctx.fillStyle = '#000';
   ctx.beginPath(); ctx.ellipse(px, py, rr * (q.img ? 6.5 : 11), rr * (q.img ? 2.8 : 5), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   if (!q.img) return;
   // sombras suavizadas: cada luz fija tiene su sombra por entidad, que gira y se estira despacio (~150 ms) y aparece
@@ -557,19 +560,23 @@ export function sombras(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: nu
   const lista: { gx: number; gy: number; len: number; a: number }[] = [];
   for (const v of est.s.values()) { const n = Math.hypot(v.gx, v.gy) || 1; lista.push({ gx: v.gx / n, gy: v.gy / n, len: v.len, a: v.a }); }
   lista.sort((x, y) => y.a - x.a); lista.length = Math.min(lista.length, 3);
-  if (sol > 0) lista.push({ gx: 0.55, gy: -0.83, len: 0.85, a: sol * 0.7 });
+  if (sol > 0 && !capa) lista.push({ gx: 0.55, gy: -0.83, len: 0.85, a: sol * 0.7 }); // (en la capa única el cielo echa una sola sombra, para el mismo lado que la horneada de las piezas)
   // sin luces cerca igual hay sombra: la del cielo (luna, resplandor), con la misma caída que traen horneada los objetos
   // del mapa. Se apaga a medida que las luces fijas mandan, para no sumar una sombra de más junto a una fogata.
   const fuertes = lista.reduce((t, v) => t + v.a, 0);
-  if (fuertes < 0.6) lista.push({ gx: 0.93, gy: 0.36, len: 0.8, a: 0.5 * (1 - fuertes / 0.6) });
+  if (fuertes < 0.6) lista.push({ gx: 0.93, gy: 0.36, len: 0.8, a: (capa ? 0.58 : 0.5) * (1 - fuertes / 0.6) });
   if (!lista.length) return;
-  if (!silueta(q, '#000')) return;
+  if (!capa && !silueta(q, '#000')) return;
   const n = lista.length;
   const norm = n > 2 ? Math.sqrt(2 / n) : 1;
   // los sprites gigantes (jefes) se dibujan con menos sombras y una sola copia: son caros
   const grande = q.w * q.h * esc * esc > 50000;
   // lejos del centro de la pantalla, o pasado el presupuesto, basta la sombra de la luz más fuerte en una sola copia
   const lejos = Math.hypot(px - W / 2, py - H * 0.45) > 320;
+  if (capa) { // (24 dic: a la capa única. La segunda y la tercera luz pesan menos: una sombra manda y las otras se insinúan)
+    const L = ((lejos || gastoSombras > 150 || ahorroDe(e as any) >= 1) && !grande && e.tipo !== 'heroe') || grande ? lista.slice(0, grande ? 2 : 1) : lista;
+    L.forEach((s, i) => { let ux = -s.gy, uy = s.gx; if (ux < 0) { ux = -ux; uy = -uy; } anotarSombra(e, q, capa[0], capa[1], esc, { ax: ux, ay: uy * 0.5, cx: -s.gx * s.len, cy: -s.gy * 0.5 * s.len }, Math.min(0.8, s.a * norm * (i ? 0.62 : 0.94))); }); gastoSombras += L.length; return;
+  }
   if ((lejos || gastoSombras > 150 || ahorroDe(e as any) >= 1) && !grande && e.tipo !== 'heroe') { const s0 = lista[0]; dibujarSombra(ctx, q, px, py, esc, s0.gx, s0.gy, s0.len, Math.min(0.72, s0.a), 1); gastoSombras += 1; return; }
   const usar = grande ? lista.slice(0, 2) : lista;
   const tope = (window as any).__luzQuemaViejo ? 0.82 : 0.9;

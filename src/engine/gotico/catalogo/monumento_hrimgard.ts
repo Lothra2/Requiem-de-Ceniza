@@ -1,9 +1,9 @@
 import { registrar, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { ruido, type Comp } from '../render';
-import { G, raiz, bajoTierra, bloque, letras, grieta, llama, figuraVelada, calavera, cadena } from '../kit_muerte';
+import { G, raiz, bajoTierra, bloque, llama, figuraVelada, calavera, cadena } from '../kit_muerte';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
-import { tronco, derrumbe, aro } from './monumentos_kit2';
+import { glaciar, portal, aleros } from './glaciar';
 
 /**
  * La Boca del Aliento (acto 4, El Paso del Glaciar; baja a `a4_hielo1`, las Cuevas del Aliento Helado). Canon: hace trescientos
@@ -72,7 +72,7 @@ M.mon_hr_crudo = { rampa: ['#2a2620', '#403a31', '#585044', '#706758', '#897e6c'
 M.mon_hr_amarillo = { rampa: ['#2a1d06', '#45300a', '#634610', '#835d16', '#a1741e', '#ba8a2a'], ruido: 0.3, escala: 0.3 };
 M.mon_hr_bronce = { rampa: ['#140c05', '#28190a', '#402a12', '#5a3c1a', '#755024', '#8f6531', '#a87b42', '#c49556'], ruido: 0.25, escala: 0.3, brillo: 0.6 };
 M.mon_hr_piel = { rampa: ['#0f0c0a', '#1d1813', '#2c241c', '#3d3226', '#4f4132', '#62513f'], ruido: 0.6, escala: 0.6 };
-const HI = 'mon_hr_hielo', SE = 'mon_hr_serac', NI = 'mon_hr_nieve', RO = 'mon_hr_roca', GR = 'mon_hr_granito', TA = 'mon_hr_talla', RU = 'mon_hr_runa', MA = 'mon_hr_madera', FE = 'mu_hierro', BR = 'mon_hr_bronce';
+const SE = 'mon_hr_serac', NI = 'mon_hr_nieve', GR = 'mon_hr_granito', RU = 'mon_hr_runa', MA = 'mon_hr_madera', FE = 'mu_hierro', BR = 'mon_hr_bronce';
 
 /** Prisma de hielo de seis caras con su punta, de `p` hacia `d` (unitario): radio `r`, largo `L`. */
 function cristal(g: G, p: V3, d: V3, r: number, L: number, mat = SE, tono = 0) {
@@ -83,113 +83,15 @@ function cristal(g: G, p: V3, d: V3, r: number, L: number, mat = SE, tono = 0) {
   const b = anillo(0, r), m = anillo(L * 0.78, r * 0.92), tip: V3 = [p[0] + d[0] * L, p[1] + d[1] * L, p[2] + d[2] * L];
   g.poli([...b, ...m], { mat, tono }); g.poli([...m, tip], { mat, tono: tono + 0.08 });
 }
-/** Carámbanos que cuelgan de un canto (de x0 a x1 en u, a la altura z). */
-function carambanos(g: G, x0: number, x1: number, u: number, z: number, n: number, largo: number) {
-  const a = g.a; for (let i = 0; i < n; i++) { const x = x0 + a.r() * (x1 - x0), L = largo * (0.3 + a.r() * 0.7); g.palo([x, u, z], [x + (a.r() - 0.5) * 1.5, u + 0.5, z - L], 1 + a.r() * 1.2, { mat: SE, r1: 0.15, tono: 0.1 }); }
-}
-/** Nieve encima de una repisa: almohadas chatas. */
-function nieveSobre(g: G, x0: number, x1: number, u0: number, u1: number, z: number, n: number) {
-  const a = g.a; for (let i = 0; i < n; i++) g.elip(x0 + a.r() * (x1 - x0), u0 + a.r() * (u1 - u0), z, 8 + a.r() * 10, 5 + a.r() * 6, 2 + a.r() * 2, { mat: NI, giro: a.r() * 180, tono: (a.r() - 0.5) * 0.06 });
-}
 
 // ================================================================== la obra
+/** El glaciar roto con su boca, el portal de los jarls adentro, el barco preso y los que quedaron en el hielo (glaciar.ts). */
 function armar(F: G, _v: string, f: number) {
-  const a = F.a, p = 0.5 + 0.5 * Math.sin((f / 4) * TAU);
-  // ------------------------------------------------------------ el glaciar: una masa que sube en gradas de hielo hacia atrás
-  // (la cascada de hielo: cada grada con su lomo nevado casi llano y su escalón roto a plomo, que es lo que da el volumen), más
-  // alto a la izquierda, con la lengua que llega adelante hasta la puerta y la rodea
-  const ESC = [176, 104, 34, -36, -106, -176, -240], ALT = [196, 246, 294, 338, 382, 420, 452], UB0 = -284, V0g = -212, V1g = 212;
-  // el frente de cada grada en `v`: sale y entra por columnas, y a los costados se recoge (no se sale de las piezas)
-  const NV = 16, dv = (V1g - V0g) / NV, cols: number[][] = ESC.map(() => { const out: number[] = []; let c0 = 0; for (let i = 0; i < NV; i++) { if (i === 0 || a.r() < 0.55) c0 = (a.r() - 0.5) * 44 + (a.r() < 0.25 ? 22 : 0); out.push(c0); } return out; });
-  const frenteDe = (j: number, i: number) => { const v = V0g + (i + 0.5) * dv, lado = v < 0 ? 212 - j * 8 : 200 - j * 18; return Math.abs(v) > lado ? -1e4 : Math.min(ESC[j] + cols[j][i], 300 - Math.abs(v) - 8); };
-  const altoDe = (j: number, v: number, u: number) => ALT[j] - v * 0.22 + Math.sin(v * 0.03 + j) * 8 + (ESC[j] - u) * 0.1 - Math.max(0, Math.abs(v) - 150) * 0.7;
-  for (let j = 0; j < ESC.length; j++) for (let i = 0; i < NV; i++) {
-    const v0 = V0g + i * dv, v1 = v0 + dv, uf = frenteDe(j, i), ub = j === ESC.length - 1 || frenteDe(j + 1, i) < -1000 ? UB0 : Math.min(frenteDe(j + 1, i), uf - 30);
-    if (uf < -1000 || uf <= ub + 6) continue;
-    const h0 = altoDe(j, v0, uf), h1 = altoDe(j, v1, uf), hb0 = altoDe(j, v0, ub), hb1 = altoDe(j, v1, ub);
-    // el bloque de la grada: la cara de adelante a plomo con estrías (su material) y el lomo de encima, claro
-    F.poli([[v0, ub, 0], [v1, ub, 0], [v0, uf, 0], [v1, uf, 0], [v0, ub, hb0], [v1, ub, hb1], [v0, uf, h0], [v1, uf, h1]], { mat: j === 0 ? 'mon_hr_pared' : HI, tono: (a.r() - 0.5) * 0.05 });
-    F.poli([[v0, uf - 3, 0], [v1, uf - 3, 0], [v0, uf, 0], [v1, uf, 0], [v0, uf - 3, h0 - 3], [v1, uf - 3, h1 - 3], [v0, uf + 0.5, h0 - 8], [v1, uf + 0.5, h1 - 8]], { mat: 'mon_hr_pared', tono: (a.r() - 0.5) * 0.08 });
-    // el lomo de nieve que redondea el canto y cuelga un poco, con los carámbanos
-    if (a.r() < 0.22) F.elip((v0 + v1) / 2, uf - 2, (h0 + h1) / 2, dv * 0.6, 9, 4, { mat: NI, tono: (a.r() - 0.5) * 0.05 });
-    if (a.r() < 0.5) carambanos(F, v0 + 3, v1 - 3, uf + 3, (h0 + h1) / 2 - 6, 3, 18 + a.r() * 26);
-    // la grieta del escalón: una hendidura en V, honda y negra azul, con el labio de nieve de los dos lados
-    if (i > 0 && Math.abs(cols[j][i] - cols[j][i - 1]) > 9) { const h = Math.min(h0, altoDe(j, v0, frenteDe(j, i - 1))); F.poli([[v0 - 5, uf - 40, h + 0.5], [v0 + 5, uf - 40, h + 0.5], [v0 - 5, uf + 1, h - 4], [v0 + 5, uf + 1, h - 4], [v0, uf - 40, h - 26], [v0, uf + 1, h - 30]], { mat: 'mon_hr_grieta' }); }
-  }
-  // las grietas en V que cruzan el lomo de cada grada a lo largo (siguen la forma), con su labio
-  for (let j = 1; j < ESC.length; j++) for (let k = 0; k < 2; k++) {
-    const vc = (k ? 60 : -90) + (a.r() - 0.5) * 60, L = 50 + a.r() * 40, uc = ESC[j] - 24 - a.r() * 16, gi = (a.r() - 0.5) * 18, h = altoDe(j, vc, uc), c = F.sub(vc, uc, h, gi);
-    c.poli([[-L / 2, -5, 0.6], [L / 2, -5, 0.6], [-L / 2, 5, 0.6], [L / 2, 5, 0.6], [-L / 2 + 6, 0, -22], [L / 2 - 6, 0, -22]], { mat: 'mon_hr_grieta' });
-    c.elip(0, -7, 0.4, L * 0.52, 3.4, 2.2, { mat: NI, tono: 0.05 }); c.elip(0, 7, 0.4, L * 0.52, 3.4, 2.2, { mat: NI, tono: -0.02 });
-  }
-  // las cuevas de hielo de la pared de adelante, lejos de la puerta: hondas, oscuras, con su azul al fondo
-  for (const [vc, zc] of [[-128, 60], [112, 44], [160, 120]] as number[][]) { const uf = 168; F.elip(vc, uf + 6, zc, 22, 24, 30, { mat: HI, resta: true }); F.elip(vc, uf - 16, zc, 16, 4, 22, { mat: 'mon_hr_aliento', tono: -0.2 }); carambanos(F, vc - 18, vc + 18, uf + 10, zc + 26, 6, 20); }
-  // unos seracs de cantos rotos en lo alto a la izquierda y trozos caídos al pie
-  for (let k = 0; k < 5; k++) { const v = -200 + k * 36 + (a.r() - 0.5) * 16, u = -200 + a.r() * 50, z0 = altoDe(5, v, u) - 12, s2 = 13 + a.r() * 8; F.poli([[v - s2, u - s2, z0], [v + s2, u - s2, z0], [v - s2, u + s2, z0], [v + s2, u + s2, z0], [v - s2 * 0.4, u - s2 * 0.5, z0 + 40 + a.r() * 34], [v + s2 * 0.7, u - s2 * 0.2, z0 + 28 + a.r() * 22], [v - s2 * 0.6, u + s2 * 0.5, z0 + 22], [v + s2 * 0.3, u + s2 * 0.4, z0 + 46 + a.r() * 26]], { mat: SE, tono: (a.r() - 0.5) * 0.1 }); F.elip(v, u, z0 + 40, 9, 9, 3, { mat: NI }); }
-  for (let k = 0; k < 7; k++) { const v = (k % 2 ? 1 : -1) * (110 + k * 12), u = 170 + a.r() * 20 - Math.max(0, Math.abs(v) - 130), s2 = 9 + a.r() * 9; F.poli([[v - s2, u - s2 * 0.7, 0], [v + s2 * 0.8, u - s2, 0], [v - s2 * 0.9, u + s2 * 0.8, 0], [v + s2, u + s2 * 0.6, 0], [v - s2 * 0.5, u - s2 * 0.3, s2 * 1.6], [v + s2 * 0.6, u - s2 * 0.6, s2 * 1.2], [v - s2 * 0.7, u + s2 * 0.5, s2 * 1.4], [v + s2 * 0.4, u + s2 * 0.2, s2 * 1.9]], { mat: SE, tono: (a.r() - 0.5) * 0.1 }); }
-  // ------------------------------------------------------------ el barco del último jarl, preso adentro del hielo: la popa hundida
-  // en la masa, el casco ladeado que atraviesa la pared y la proa de dragón que sale a la izquierda con su faro
-  {
-    const Lb = F.sub(10, 108, 204, -6, -6, 'y'), U = 0, Z = 0, V0 = -150, V1 = 150;
-    const sec = (v: number) => { const t = (v - V0) / (V1 - V0); return Math.sin(Math.min(1, Math.max(0, t)) * Math.PI) ** 0.55; };
-    for (let i = 0; i < 16; i++) {
-      const va = V0 + ((V1 - V0) * i) / 16, vb = V0 + ((V1 - V0) * (i + 1)) / 16, wa = 4 + sec(va) * 26, wb = 4 + sec(vb) * 26, la = Z + 6 + (1 - sec(va)) * 26, lb = Z + 6 + (1 - sec(vb)) * 26;
-      for (const sd of [-1, 1]) for (let t = 0; t < 4; t++) { const k0 = t / 4, k1 = (t + 1) / 4; Lb.poli([[va, U + sd * wa * (1 - k0), Z + 30 - k0 * 24], [vb, U + sd * wb * (1 - k0), Z + 30 - k0 * 24], [va, U + sd * wa * (1 - k1), Z + 30 - k1 * 24], [vb, U + sd * wb * (1 - k1), Z + 30 - k1 * 24], [va, U, Math.min(la, Z + 30 - k0 * 24)], [vb, U, Math.min(lb, Z + 30 - k0 * 24)], [va, U, Math.min(la, Z + 30 - k1 * 24)], [vb, U, Math.min(lb, Z + 30 - k1 * 24)]], { mat: MA, tono: (t % 2 ? -0.06 : 0.04) }); }
-      if (i > 1 && i < 15) { Lb.sub((va + vb) / 2, U + wa + 1.6, Z + 26, 0, 90, 'x').cil(0, 0, 0, 9, 1.6, { mat: ['mon_hr_rojo', 'mon_hr_amarillo', 'mon_hr_crudo', 'mon_hr_rojo'][i % 4], tono: -0.05 }); Lb.esf((va + vb) / 2, U + wa + 3.4, Z + 26, 2.4, { mat: BR }); Lb.elip((va + vb) / 2, U + wa + 2, Z + 35, 6, 3, 2, { mat: NI }); }
-    }
-    Lb.palo([V0, U + 4, Z + 24], [V1, U + 4, Z + 24], 2.2, { mat: MA, tono: 0.08 });
-    { let q: V3 = [V0, U + 2, Z + 26]; for (let k = 1; k <= 7; k++) { const t = k / 7, n: V3 = [V0 - Math.sin(t * 1.4) * 40, U + 4 + t * 6, Z + 26 + t * 64]; Lb.palo(q, n, 7 - k * 0.6, { mat: MA, r1: 7 - (k + 1) * 0.6, tono: 0.02 }); q = n; }
-      const c = Lb.sub(q[0], q[1], q[2], 0); c.poli([[-2, -6, -6], [6, -6, -6], [-2, 6, -6], [6, 6, -6], [-20, -4, 2], [-20, 4, 2], [0, -5, 6], [0, 5, 6]], { mat: MA, tono: 0.06 }); c.poli([[-2, -5, -8], [4, -5, -8], [-2, 5, -8], [4, 5, -8], [-18, -3, -6], [-18, 3, -6], [-2, -4, -4], [-2, 4, -4]], { mat: MA }); c.elip(-8, 5, 2, 2, 1, 1.6, { mat: RU, tono: 0.2 }); c.elip(-8, -5, 2, 2, 1, 1.6, { mat: RU, tono: 0.2 });
-      for (const s of [-1, 1]) c.palo([2, s * 4, 5], [12, s * 7, 18], 1.6, { mat: MA, r1: 0.3 }); for (let k = 0; k < 4; k++) c.palo([-16 + k * 4, 3, -5], [-16 + k * 4, 3.4, -9], 0.6, { mat: 'mu_hueso', r1: 0.1 });
-      c.elip(-6, 0, 7, 10, 6, 2.4, { mat: NI }); carambanos(c, -18, 0, 4, -6, 5, 12);
-      c.cil(6, 0, 8, 4, 2, { mat: FE, r1: 7 }); for (let k = 0; k < 6; k++) { const t = (k / 6) * TAU; c.palo([6 + Math.cos(t) * 5, Math.sin(t) * 5, 9], [6 + Math.cos(t) * 8, Math.sin(t) * 8, 20], 0.7, { mat: FE }); }
-      for (let k = 0; k < 4; k++) llama(c, 6 + (a.r() - 0.5) * 4, (a.r() - 0.5) * 4, 11, 4.4, 18 + a.r() * 6, f, 4, k); }
-    // el mástil partido y la vela con la escarcha
-    Lb.palo([-20, U, Z + 20], [-26, U + 2, Z + 110], 4.4, { mat: MA, r1: 3.6 });
-    for (let k = 0; k < 5; k++) { const x0 = -86 + k * 22; Lb.poli([[x0, U + 6, Z + 104], [x0 + 22, U + 6, Z + 106], [x0, U + 8, Z + 104], [x0 + 22, U + 8, Z + 106], [x0 + 6, U + 10, Z + 46 + (k % 3) * 8], [x0 + 26, U + 12, Z + 52], [x0 + 6, U + 12, Z + 46 + (k % 3) * 8], [x0 + 26, U + 14, Z + 52]], { mat: k % 2 ? 'mon_hr_rojo' : 'mon_hr_crudo', tono: -0.04 }); for (let j = 0; j < 3; j++) Lb.elip(x0 + 6 + a.r() * 14, U + 12, Z + 60 + a.r() * 40, 5 + a.r() * 4, 1.4, 3 + a.r() * 3, { mat: NI, tono: 0.05 }); }
-    Lb.palo([-96, U + 6, Z + 106], [26, U + 6, Z + 108], 2, { mat: MA });
-    carambanos(Lb, V0 + 20, V1 - 40, U + 18, Z + 4, 18, 34);
-    // el hielo que lo traga donde entra en la pared: lenguas de hielo sobre el casco
-    for (let k = 0; k < 4; k++) { const x = -10 + k * 22; Lb.elip(x, U + 8, Z + 14 + (a.r() - 0.5) * 8, 20 + a.r() * 8, 22, 18 + a.r() * 6, { mat: 'mon_hr_pared', tono: 0.06 }); }
-  }
-  // ------------------------------------------------------------ la portada de los jarls, metida en la base del hielo
-  const UF = 214;
-  {
-    // el macizo de granito oscuro que la sostiene, hundido en la pared de hielo, con el arco de medio punto tallado en tres roscas
-    tronco(F, 0, 186, 0, 214, 176, 60, 160, 50, { mat: GR });
-    nieveSobre(F, -76, 76, 168, 206, 214, 8); carambanos(F, -80, 80, 212, 206, 14, 30);
-    // el vano: jambas rectas hasta 112 y el arco de medio punto encima; lo hondo azul que sale de adentro
-    const AR = 38, ZA = 112;
-    F.caja(0, UF - 34, 0, AR * 2, 80, ZA, { mat: GR, resta: true }); F.sub(0, UF - 34, ZA, 0, 90, 'x').cil(0, 0, -40, AR, 80, { mat: GR, resta: true });
-    F.caja(0, UF - 72, 0, AR * 2, 2, ZA + AR, { mat: 'mon_hr_aliento', tono: 0.05 + p * 0.08 });
-    for (let i = 0; i < 7; i++) F.caja(0, UF - 10 - i * 8, 8 - i * 1.6, AR * 2 - 4, 8, 2, { mat: SE, tono: -0.1 - i * 0.04 });
-    for (let k = 0; k < 6; k++) F.elip((a.r() - 0.5) * 50, UF - 46 + a.r() * 30, 10 + a.r() * 30, 14 + a.r() * 8, 10, 8, { mat: 'mon_hr_aliento', tono: 0.2 + a.r() * 0.15 });
-    // las tres roscas del arco, claras sobre lo oscuro, y las jambas escalonadas
-    for (let r = 0; r < 3; r++) { const R0 = AR + 4 + r * 9, uu = UF - 2 + r * 0.01 - r * 5; aro(F.sub(0, uu, 0), 0, ZA, R0, 3.6, 'mon_hr_claro', 0, Math.PI, 24, 0, -r * 0.05); for (const s of [-1, 1]) F.caja(s * R0, uu, 0, 7, 7, ZA, { mat: 'mon_hr_claro', tono: -r * 0.05 }); }
-    // la sierpe grande que da la vuelta al arco: gruesa, clara, con la cabeza abajo a la izquierda y la cola anudada a la derecha
-    { let q: V3 | null = null; const R = AR + 34; for (let k = 0; k <= 46; k++) { const t = k / 46, ang = Math.PI * (1 - t), r2 = R + Math.sin(t * TAU * 4) * 5, n: V3 = [Math.cos(ang) * r2 * (t < 0.04 || t > 0.96 ? 1 : 1), UF + 4, ZA + Math.sin(ang) * r2 - (t < 0.12 ? (0.12 - t) * 500 : t > 0.88 ? (t - 0.88) * 500 : 0)]; if (q) { F.palo(q, n, 5.4, { mat: 'mon_hr_claro', tono: k % 3 === 0 ? -0.12 : 0.08 }); if (k % 2) F.palo([q[0], q[1] + 4, q[2]], [n[0], n[1] + 4, n[2]], 1.4, { mat: 'mon_hr_oscuro' }); } q = n; }
-      const hz = ZA + Math.sin(Math.PI) * R - 60; const c = F.sub(-R, UF + 6, Math.max(20, hz)); c.poli([[-7, -4, -2], [7, -4, -2], [-7, -4, 12], [7, -4, 12], [-4, 14, 0], [4, 14, 0], [-4, 12, 8], [4, 12, 8]], { mat: 'mon_hr_claro', tono: 0.1 }); for (const e of [-1, 1]) c.elip(e * 4.6, 6, 9, 1.4, 1.8, 1.2, { mat: RU, tono: 0.2 }); for (let k = 0; k < 3; k++) c.palo([-3 + k * 3, 13, 1], [-3 + k * 3, 14, -3], 0.6, { mat: 'mu_hueso', r1: 0.1 });
-      for (let k = 0; k < 3; k++) aro(F.sub(R + 2, UF + 6, 0), 0, 34 + k * 9, 6 - k, 2.2, 'mon_hr_claro', 0, TAU, 12); }
-    // las runas que brillan en el intradós y las jambas
-    for (let k = 0; k < 9; k++) { const ang = (k / 8) * Math.PI; F.elip(Math.cos(ang) * (AR + 13), UF + 4.6, ZA + Math.sin(ang) * (AR + 13), 2.6, 0.8, 2.6, { mat: RU, tono: -0.05 + p * 0.12 }); }
-    for (const s of [-1, 1]) for (let k = 0; k < 6; k++) F.elip(s * (AR + 13), UF + 4.6, 14 + k * 16, 2.4, 0.8, 3, { mat: RU, tono: -0.05 + p * 0.12 });
-    // el portón abierto hacia adentro, con las runas encendidas
-    for (const s of [-1, 1]) { const c = F.sub(s * AR, UF - 10, 0, s * 66); c.caja(-s * 18, 0, 0, 36, 7, 112, { mat: MA, tono: -0.04 }); for (const z of [18, 56, 94]) c.caja(-s * 18, 4, z, 38, 1.4, 5, { mat: FE }); for (let k = 0; k < 5; k++) c.elip(-s * 18, 4.4, 26 + k * 17, 3, 0.6, 4, { mat: RU, tono: -0.1 + p * 0.15 }); }
-    // el arco de hielo que el glaciar echó encima de la portada, con sus carámbanos
-    { const R = 96; for (let k = 0; k < 18; k++) { const t0 = (k / 18) * Math.PI, t1 = ((k + 1) / 18) * Math.PI; F.palo([Math.cos(t0) * R, 196, 150 + Math.sin(t0) * R * 0.6], [Math.cos(t1) * R, 196, 150 + Math.sin(t1) * R * 0.6], 13, { mat: SE, tono: 0.04 }); }
-      F.elip(0, 194, 150 + R * 0.6 + 8, 60, 14, 8, { mat: NI }); carambanos(F, -90, 90, 208, 150 + R * 0.4, 16, 40); }
-    // las hachas cruzadas del jarl con el escudo, sobre la clave, y las antorchas de la cara
-    for (const s of [-1, 1]) { const p0: V3 = [s * 64, UF + 4, 176], p1: V3 = [-s * 22, UF + 6, 260]; F.palo(p0, p1, 3.6, { mat: MA, r1: 3 }); const c = F.sub(p1[0], p1[1], p1[2]); c.poli([[s * 2, -2.6, 5], [s * 2, 2.6, 5], [s * 2, -2.6, -11], [s * 2, 2.6, -11], [-s * 24, -1.2, 14], [-s * 24, 1.2, 14], [-s * 24, -1.2, -20], [-s * 24, 1.2, -20]], { mat: FE, tono: 0.06 }); c.palo([-s * 23, 2, 14], [-s * 23, 2, -20], 1, { mat: 'acero', tono: 0.2 }); }
-    F.sub(0, UF + 8, 214, 0, 90, 'x').cil(0, 0, 0, 22, 4, { mat: MA, tono: 0.04 }); aro(F.sub(0, UF + 12, 0), 0, 214, 21, 1.8, FE, 0, TAU, 24); F.sub(0, UF + 12, 214, 0, 90, 'x').cil(0, 0, 0, 6, 5, { mat: BR, r1: 3 });
-    for (const s of [-1, 1]) { const x = s * 80; F.palo([x, UF - 26, 110], [x, UF - 8, 118], 1.6, { mat: FE }); F.cil(x, UF - 6, 114, 3, 6, { mat: FE, r1: 5 }); for (let k = 0; k < 3; k++) llama(F, x + (a.r() - 0.5) * 3, UF - 6 + (a.r() - 0.5) * 3, 120, 3, 12 + a.r() * 4, f, 4, k + 10); }
-    for (let k = 0; k < 5; k++) F.elip((a.r() - 0.5) * 70, UF + 6 + a.r() * 10, 0.3, 10 + a.r() * 8, 5, 0.6, { mat: NI, giro: a.r() * 180 });
-    calavera(F.sub(-24, UF + 10, 2, 120), 3.4, 'mu_hueso', true, 0.05); calavera(F.sub(30, UF + 8, 2, 60), 3.4, 'mu_hueso', false, 0);
-  }
-  void cadena; void letras; void grieta; void derrumbe; void RO;
+  const p = 0.5 + 0.5 * Math.sin((f / 4) * TAU); glaciar(F, f); portal(F, f);
   return {
-    der: { c: [0, UF - 30, 50] as V3, r: 90 + p * 14, color: '#6ad0ff' },
-    izq: { c: [-180, 130, 300] as V3, r: 110 + p * 18, color: '#ffa040' },
-    medio: { c: [0, UF - 4, 120] as V3, r: 80 + p * 10, color: '#ff9a40' },
+    der: { c: [20, 176, 70] as V3, r: 92 + p * 14, color: '#6ad0ff' },
+    izq: { c: [-222, 50, 172] as V3, r: 74 + p * 12, color: '#ffa040' },
+    medio: { c: [0, 168, 80] as V3, r: 100 + p * 10, color: '#6ad0ff' },
   };
 }
 registrarMonumento({
@@ -203,61 +105,38 @@ registrarMonumento({
 /** El jarl de pie con la espada clavada y las dos manos en el pomo, la cabeza baja: el yelmo con nasal, la barba en trenzas,
  *  la cota hasta las rodillas y la capa con la piel sobre los hombros. La escarcha en lo que mira arriba y carámbanos. */
 function jarl(g: G, viejo: boolean) {
-  const k = 4.3, m = TA, LC = 'mon_hr_claro', OS = 'mon_hr_oscuro', cs: Comp[] = [], cl: Comp[] = [], ca: Comp[] = [], cb: Comp[] = [];
-  bloque(g, 0, 0, 0, 130, 130, 16, { mat: GR, b: 2, j: 1 }); letras(g.sub(0, 65.4, 0), -52, 52, 0, 4, 2, RU, 4.6, 2);
-  const S = g.esc(k).sub(0, 0, 16 / k);
-  // las piernas con las botas y las vendas de cuero (casi todo bajo la cota y la capa)
-  for (const sx of [-1, 1]) { cl.push(S.bu([sx * 3.8, 2.4, 1.4], [2.6, 4.4, 1.6]), S.hu([sx * 3.8, 0, 2], [sx * 4, 0, 19], 3, 2.7), S.hu([sx * 4, 0, 19], [sx * 4.4, -0.4, 33], 3.8, 3.4)); for (let i = 0; i < 4; i++) S.cil(sx * 3.9, 0, 4 + i * 3.6, 3.1 - i * 0.05, 1.2, { mat: 'mon_hr_piel', tono: 0.05 }); }
-  // el cuerpo: pecho ancho, la panza bajo la cota
-  cs.push(S.hu([0, 0, 34], [0, 0, 54], 7.6, 8.8), S.bu([0, 1.4, 49], [9, 6, 6.4]), S.bu([0, 1.6, 40], [7.6, 5.6, 6]), S.hu([0, 0, 56], [0, 0.6, 60], 2.8, 2.6));
-  // los brazos: del hombro al codo y del codo al pomo de la espada (las dos manos encima, una sobre otra)
-  const brazo = (sx: number, roto: boolean) => {
-    ca.push(S.hu([sx * 8.6, -0.4, 55], [sx * 9.2, 2.6, 44.6], 3, 2.6));
-    if (!roto) ca.push(S.hu([sx * 9.2, 2.6, 44.6], [sx * 2, 9.4, 42.4], 2.5, 2.1), S.bu([sx * 1.4, 10.2, 42.6 + (sx > 0 ? 1.6 : 0)], [2.2, 2.4, 2]));
-  };
-  brazo(-1, viejo); brazo(1, false);
-  S.masa(cl, { mat: m, suave: 0.6 }); S.masa(cs, { mat: m, suave: 0.8 }); S.masa(ca, { mat: m, suave: 0.5 });
-  for (const sx of [-1, 1]) if (!(viejo && sx < 0)) S.sub(sx * 5.4, 6.4, 43.4, sx * -45, 70, 'y').cil(0, 0, -2, 2.6, 4, { mat: 'mon_hr_piel', tono: 0.1 });
-  // la cota de malla: hasta las rodillas, partida adelante, con las hileras de anillos marcadas, y el cinto
-  tronco(S, 0, 0, 16, 40, 21, 13.4, 18, 11.4, { mat: m, tono: -0.08 }); S.caja(0, 6.4, 16, 2, 1.4, 14, { mat: m, resta: true });
-  for (let i = 0; i < 9; i++) { const z = 18 + i * 2.4; S.caja(0, 0, z, 30, 20, 0.18, { mat: m, resta: true }); }
-  S.caja(0, 0, 38.6, 20.4, 13.2, 2.6, { mat: 'mon_hr_piel', tono: 0.12 }); S.caja(0, 6.8, 38.6, 3.4, 1, 2.6, { mat: BR });
-  // la capa que cae detrás hasta el pedestal, con sus pliegues, y el manto de pieles sobre los hombros que baja por la espalda
-  S.poli([[-14, -4, 59], [14, -4, 59], [-14, -8, 58], [14, -8, 58], [-13, -7, 0.4], [13, -7, 0.4], [-14, -12, 0.4], [14, -12, 0.4]], { mat: OS });
-  for (const sx of [-1, 1]) S.poli([[sx * 9, -4, 59], [sx * 15.4, -4, 58], [sx * 9, 4, 58], [sx * 15.4, 3, 56], [sx * 12, -6, 30], [sx * 17, -8, 20], [sx * 12.6, 1, 34], [sx * 16.6, -2, 24]], { mat: OS, tono: 0.04 });
-  for (let i = 0; i < 8; i++) S.palo([-15 + i * 4.3, -13.4, 2], [-12 + i * 3.4, -8.8, 56], 1.1, { mat: OS, resta: true });
-  for (let i = 0; i < 16; i++) { const t = (i / 15) * Math.PI * 1.1 - 0.05, r0 = 9.6 + (i % 3) * 0.6; S.elip(Math.cos(t) * r0, -Math.sin(t) * 3.4 + 1, 57.4 + (i % 2) * 1.2, 3.4, 3.2, 2.8, { mat: 'mon_hr_piel', tono: (i % 3) * 0.04 }); }
-  for (let i = 0; i < 8; i++) S.elip(-8 + (i % 4) * 5.4, -6.8, 52 - Math.floor(i / 4) * 5, 3.2, 2, 3, { mat: 'mon_hr_piel', tono: 0.02 });
-  // la espada clavada: la hoja hundida en el pedestal, la cruz, el puño y el pomo bajo las manos
-  S.poli([[-1.8, 10, 36], [1.8, 10, 36], [-1.8, 10.8, 36], [1.8, 10.8, 36], [-0.4, 10, -2], [0.4, 10, -2], [-0.4, 10.8, -2], [0.4, 10.8, -2]], { mat: 'acero', tono: 0.06 });
-  S.palo([-7, 10.4, 36.6], [7, 10.4, 36.6], 1, { mat: FE, r1: 0.7 }); S.palo([0, 10.4, 37], [0, 10.4, 41.6], 0.9, { mat: 'mon_hr_piel' }); S.esf(0, 10.4, viejo ? 42.6 : 45.6, 1.6, { mat: BR });
-  // la cabeza, apenas baja: la cara de hombre gastada por el viento
-  const C = S.sub(0, 1.2, 64.4, 0, 8);
-  C.elip(0, -0.4, 0, 3.8, 4.2, 4.8, { mat: LC });
-  C.poli([[-3.4, 3.2, 2.6], [3.4, 3.2, 2.6], [-3.2, 4, 1.4], [3.2, 4, 1.4], [-3, 2.6, 3.6], [3, 2.6, 3.6], [-2.8, 3.4, 2.2], [2.8, 3.4, 2.2]], { mat: LC, tono: 0.04 });
-  for (const sx of [-1, 1]) { C.elip(sx * 1.6, 3.4, 0.9, 1, 0.5, 0.55, { mat: LC, tono: -0.28 }); C.elip(sx * 3.7, 0.4, 0, 0.7, 1.2, 1.4, { mat: LC }); }
-  C.poli([[-0.7, 3.8, 1.6], [0.7, 3.8, 1.6], [-0.7, 3.4, 1.6], [0.7, 3.4, 1.6], [-1.2, 5.6, -1.8], [1.2, 5.6, -1.8], [-1.1, 4.2, -2.2], [1.1, 4.2, -2.2]], { mat: LC, tono: 0.05 });
-  // el bigote que cae y la barba larga que baja por el pecho en dos trenzas con sus anillos
-  for (const sx of [-1, 1]) C.palo([sx * 0.4, 4.8, -2.6], [sx * 3.2, 4.2, -5.6], 0.9, { mat: LC, r1: 0.4, tono: 0.02 });
-  cb.push(C.bu([0, 3.4, -4.6], [3.4, 2, 3]), C.hu([0, 3.8, -5], [0, 4.8, -11.6], 3.2, 2.4));
-  C.masa(cb, { mat: LC, suave: 0.6 });
-  for (let i = 0; i < 5; i++) for (const sx of [-1, 1]) C.palo([sx * (1.8 - i * 0.05), 5.4 + i * 0.4, -11.6 - i * 1.9], [sx * (1.7 - i * 0.05), 5.8 + i * 0.4, -13.1 - i * 1.9], 1.2 - i * 0.07, { mat: LC, tono: (i % 2) * 0.05 });
-  for (let i = 0; i < 6; i++) C.palo([-2 + i * 0.8, 4.6, -6], [-2.4 + i * 0.96, 5, -10], 0.3, { mat: LC, resta: true });
-  for (const sx of [-1, 1]) C.cil(sx * 1.5, 4.9, -21.8, 1.1, 1, { mat: BR });
-  // el yelmo cónico con su banda, el nasal y las carrilleras
-  C.cil(0, -0.4, 1.6, 4.4, 8.4, { mat: LC, r1: 0.5, tono: 0.02 }); C.cil(0, -0.4, 1.4, 4.6, 1.2, { mat: LC, tono: 0.14 }); for (let i = 0; i < 4; i++) { const t = (i / 4) * TAU + 0.4; C.palo([Math.cos(t) * 4.4, -0.4 + Math.sin(t) * 4.4, 1.6], [Math.cos(t) * 0.6, -0.4 + Math.sin(t) * 0.6, 9.6], 0.4, { mat: LC, tono: 0.16 }); }
-  C.caja(0, 4.1, -0.8, 1, 0.9, 3.6, { mat: LC, tono: 0.12 }); for (const sx of [-1, 1]) C.caja(sx * 3.7, 0.6, -1.8, 0.8, 3.4, 4, { mat: LC, tono: 0.08 });
-  // la nieve en el yelmo, el manto y los antebrazos; los carámbanos de la barba y de los brazos
-  C.elip(0, -0.4, 4.6, 3, 3, 1.2, { mat: NI }); for (const sx of [-1, 1]) S.elip(sx * 9.6, -1, 60, 4.4, 4, 1.4, { mat: NI }); S.elip(0, 10.2, 44.6, 2.4, 2.4, 0.8, { mat: NI });
-  for (let i = 0; i < 7; i++) S.palo([-5 + i * 1.7, 5.6 + (i % 2), 42], [-5 + i * 1.7, 5.8 + (i % 2), 38.6 - (i % 3)], 0.35, { mat: SE, r1: 0.05 });
-  if (viejo) {
-    // el que se partió: le falta el antebrazo izquierdo (caído al pie, con la mano todavía cerrada), una raja le cruza el pecho
-    grieta(S.sub(3, 7, 0), 0, 0, 18, 56, m); S.caja(-6, 4, 56, 7, 6, 6, { mat: m, resta: true, giro: 20, incl: 30 });
-    const P = g.sub(-34, 44, 16.6, 30); P.palo([0, 0, 4], [32, 6, 6], 8.4, { mat: m, r1: 7 }); P.esf(36, 7, 6, 8, { mat: m }); P.elip(16, 3, 12, 14, 8, 2, { mat: NI });
-    for (let i = 0; i < 5; i++) bloque(g, -40 + i * 9, 54 + (i % 2) * 6, 16, 6 + i, 5, 4, { mat: m, giro: i * 30, b: 0.6, j: 0.4 });
+  const a = g.a, ST = 'mon_hr_estatua', OS = 'mon_hr_estatua', J = (k: number) => (a.r() - 0.5) * 2 * k, S = g.esc(4.1).sub(0, 0, 6.6, 0);
+  // el pedestal: tres hiladas de piedra sin escuadrar, gastadas, con la nieve en las repisas y las runas de su nombre
+  for (const [z, h, w] of [[-3, 13, 74], [9, 11, 66], [19, 9, 58]] as V3[]) { const n = 5; for (let k = 0; k < 4; k++) for (let i = 0; i < n; i++) { const x0 = -w + (2 * w * i) / n, x1 = -w + (2 * w * (i + 1)) / n - 1.2, c = g.sub(0, 0, 0, k * 90); if ((k === 1 || k === 2) && i === 2 && a.r() < 0) continue; c.poli([[x0 + J(1), w - 30, z], [x1 + J(1), w - 30, z], [x0 + J(1), w + J(1.6), z], [x1 + J(1), w + J(1.6), z], [x0 + 1, w - 30, z + h], [x1 - 1, w - 30, z + h], [x0 + 1.2, w - 1.6 + J(1), z + h + J(0.8)], [x1 - 1.2, w - 1.6 + J(1), z + h + J(0.8)]], { mat: 'mon_hr_talla', tono: J(0.07) }); } g.caja(0, 0, z, (w - 20) * 2, (w - 20) * 2, h, { mat: 'mon_hr_talla' }); }
+  for (let i = 0; i < 26; i++) { const k = i % 4, w = [74, 66, 58][i % 3], z = [10.4, 20.2, 28.4][i % 3], x = J(w - 8), c = g.sub(0, 0, 0, k * 90); c.elip(x, w - 5, z, 11 + a.r() * 9, 5 + a.r() * 3, 2.4 + a.r() * 1.4, { mat: 'gl_nieve', tono: J(0.04) }); }
+  for (let i = 0; i < 9; i++) { const x = -40 + i * 10, y = 67.4, z = 11; g.palo([x, y, z], [x, y, z + 7], 0.8, { mat: RU }); if (i % 2) g.palo([x, y, z + 6.6], [x + 3.4, y, z + 4], 0.7, { mat: RU }); if (i % 3 !== 1) g.palo([x, y, z + 3.6], [x - 3.2, y, z + 6], 0.7, { mat: RU }); if (i % 4 === 2) g.palo([x, y, z + 1], [x + 3.2, y, z + 3.4], 0.7, { mat: RU }); }
+  // el manto: una sola caída de piedra desde los hombros hasta el piso, con pliegues hondos que se abren abajo
+  const an = (z: number) => { const t = z / 56; return [12.6 - 1.6 * Math.sin(t * 2.6) - 2.0 * t * t, 9.6 - 1.2 * Math.sin(t * 2.6) - 2.2 * t * t]; };
+  { const C: Comp[] = []; C.push(S.hu([0, -1, 6], [0, -1.6, 50], 8.6, 6.6), S.bu([0, -1.4, 52], [11.4, 6.6, 6.2])); for (let i = 0; i < 22; i++) { const t = 0.42 + (i / 21) * (TAU - 0.84) + Math.PI / 2, [rx0, ry0] = an(0), [rx1, ry1] = an(54), ab = 0.88 + a.r() * 0.18, q0: V3 = [Math.cos(t) * rx0 * ab, Math.sin(t) * ry0 * ab, 0.4], q1: V3 = [Math.cos(t + J(0.05)) * rx0 * 0.84, Math.sin(t) * ry0 * 0.84, 22], q2: V3 = [Math.cos(t) * rx1 * 0.92, Math.sin(t) * ry1 * 0.86 - 0.6, 53]; C.push(S.hu(q0, q1, 1.9 + a.r() * 0.7, 1.5), S.hu(q1, q2, 1.5, 1.1)); } S.masa(C, { mat: OS, suave: 0.9 }); }
+  // la túnica y la cota que asoman adelante, el cinto y las botas
+  { const C: Comp[] = [S.hu([0, 2.6, 9], [0, 2.2, 44], 6.6, 6.2), S.bu([0, 3, 47], [8.4, 4.8, 7])]; for (let i = 0; i < 7; i++) C.push(S.hu([-5.4 + i * 1.8, 8.4 - Math.abs(i - 3) * 0.5, 7], [-4 + i * 1.33, 7.0 - Math.abs(i - 3) * 0.3, 36], 0.95, 0.75)); S.masa(C, { mat: ST, suave: 0.7, tono: -0.05 }); for (const s of [-1, 1]) S.masa([S.bu([s * 4.2, 8.6, 1.7], [2.5, 4.4, 1.9]), S.hu([s * 4.2, 5.4, 2], [s * 4, 4.4, 10], 2.5, 2.7)], { mat: ST, suave: 0.8, tono: -0.03 }); S.masa([S.hu([-6.6, 6.0, 37.6], [0, 8.8, 36.6], 1.25), S.hu([0, 8.8, 36.6], [6.6, 6.0, 37.6], 1.25)], { mat: ST, suave: 0.5, tono: 0.07 }); }
+  // los brazos: bajan por dentro del manto y se juntan sobre el pomo
+  for (const s of [-1, 1]) { const roto = viejo && s < 0; const C: Comp[] = [S.bu([s * 10.8, -0.6, 53], [4.0, 4.4, 4.4]), S.hu([s * 11.2, -0.2, 52], [s * 11.6, 3.6, 41.6], 3.3, 2.9)]; if (!roto) C.push(S.hu([s * 11.6, 3.6, 41.6], [s * 3.4, 11.4, 41.4], 2.8, 2.1)); S.masa(C, { mat: ST, suave: 0.9 }); if (!roto) { S.cil(s * 5.6, 9.6, 41.4, 2.6, 2.8, { mat: ST, tono: 0.08, eje: [s * 0.72, -0.69, 0] }); const m: Comp[] = [S.bu([s * 1.2, 12, 42.4 + (s > 0 ? 1.7 : 0)], [2.7, 2.1, 1.5])]; for (let k = 0; k < 4; k++) m.push(S.hu([s * (2.6 - k * 1.35), 13.2, 43 + (s > 0 ? 1.7 : 0)], [s * (2.4 - k * 1.3), 14.2, 41 + (s > 0 ? 1.7 : 0)], 0.68, 0.6)); S.masa(m, { mat: ST, suave: 0.4, tono: 0.05 }); } }
+  // la piel sobre los hombros: mechones de piedra
+  { const C: Comp[] = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 17; i++) { const t = -0.16 + (i / 16) * (Math.PI + 0.32) + Math.PI, R = 9.6 + r * 1.5, x = Math.cos(t) * R, y = Math.sin(t) * (R * 0.60) + 1.4, z = 57.6 - r * 2.7 + J(0.3); C.push(S.hu([x * 0.88, y * 0.88, z], [x * 1.13 + J(0.4), y * 1.13, z - 4.2 - a.r() * 1.4], 1.35, 0.45)); } S.masa(C, { mat: ST, suave: 0.45, tono: 0.03 }); }
+  // la espada clavada: ancha, con el canal, la cruz y el pomo
+  S.poli([[-2.3, 12.4, 37], [2.3, 12.4, 37], [-2.3, 13.2, 37], [2.3, 13.2, 37], [0, 13.7, 37], [0, 11.9, 37], [-1.5, 12.4, 4], [1.5, 12.4, 4], [-1.5, 13.2, 4], [1.5, 13.2, 4], [0, 12.8, -1]], { mat: 'mon_hr_claro', tono: 0.12 }); S.masa([S.hu([-7.6, 12.8, 36.8], [0, 12.8, 38], 1.1, 1.3), S.hu([0, 12.8, 38], [7.6, 12.8, 36.8], 1.3, 1.1)], { mat: ST, suave: 0.4, tono: 0.08 }); S.palo([0, 12.8, 38], [0, 12.8, 46], 1.05, { mat: ST }); S.elip(0, 12.8, 47.4, 2.2, 1.6, 2.1, { mat: ST, tono: 0.1 });
+  // la cabeza: ceño hondo, nariz larga, la barba en dos trenzas gruesas que bajan por el pecho
+  const C0 = S.sub(0, 1.9, 64.2, 0, viejo ? 15 : 9), c: Comp[] = [C0.bu([0, -0.4, 0.6], [4.1, 4.5, 5]), C0.hu([0, 0.2, -4], [0, -0.6, -9], 3.3, 4.2), C0.bu([0, 2.9, -2.3], [3.0, 2.3, 2.6]), C0.hu([-2.9, 3.4, 1.9], [2.9, 3.4, 1.9], 0.95), C0.hu([0, 3.9, 1.7], [0, 5.4, -1.3], 0.78, 1.0)]; for (const s of [-1, 1]) c.push(C0.bu([s * 2.5, 2.9, -0.8], [1.35, 1.5, 1.2])); C0.masa(c, { mat: ST, suave: 0.7, tono: 0.05 }); for (const s of [-1, 1]) C0.elip(s * 1.75, 3.75, 0.65, 1.05, 0.7, 0.62, { mat: 'mon_hr_oscuro', tono: -0.2 });
+  { const b: Comp[] = [C0.bu([0, 3.5, -5.2], [3.9, 2.3, 3.4]), C0.hu([0, 4.0, -6], [0, 5.6, -13], 3.3, 2.7)]; for (const s of [-1, 1]) { b.push(C0.hu([s * 0.5, 5.2, -2.7], [s * 3.7, 4.3, -6.6], 1.05, 0.5)); for (let i = 0; i < 6; i++) b.push(C0.bu([s * (1.7 + (i % 2) * 0.3), 6.2 + i * 0.35, -13.4 - i * 2.1], [1.55 - i * 0.07, 1.3, 1.45])); } for (let i = 0; i < 6; i++) b.push(C0.hu([-2.6 + i * 1.05, 5.0, -5.4], [-2.2 + i * 0.88, 6.7, -12.6], 0.7, 0.55)); C0.masa(b, { mat: ST, suave: 0.45, tono: 0.02 }); for (const s of [-1, 1]) C0.cil(s * 1.8, 8.2, -26.4, 1.25, 1.4, { mat: ST, tono: 0.1 }); }
+  // el yelmo con su cresta, la banda, el nasal, las carrilleras y las alas de cuervo quebradas
+  { const h: Comp[] = [C0.bu([0, -0.4, 3.2], [4.9, 5.2, 4.6]), C0.hu([0, -0.4, 6], [0, -0.6, 9.6], 2.6, 0.7), C0.hu([0, 4.7, 3], [0, 5.0, -0.9], 0.72, 0.62)]; for (const s of [-1, 1]) h.push(C0.bu([s * 4.0, 0.9, -1.6], [0.95, 2.7, 3.3])); C0.masa(h, { mat: ST, suave: 0.6, tono: 0.1 }); for (let i = 0; i < 20; i++) { const t0 = (i / 20) * TAU, t1 = ((i + 1) / 20) * TAU; C0.palo([Math.cos(t0) * 5.0, -0.4 + Math.sin(t0) * 5.3, 2.3], [Math.cos(t1) * 5.0, -0.4 + Math.sin(t1) * 5.3, 2.3], 0.72, { mat: ST, tono: 0.14 }); } for (const s of [-1, 1]) { if (viejo && s > 0) continue; for (let k = 0; k < 4; k++) C0.poli([[s * 4.9, -1 - k * 0.5, 3.4 + k * 0.5], [s * 5.7, -1.4 - k * 0.5, 3.4 + k * 0.5], [s * 4.9, -2.4 - k * 0.5, 4.4 + k * 0.4], [s * (8.6 - k * 0.5), -4.4 - k * 1.1, 12.4 - k * 2.0], [s * (8.0 - k * 0.5), -3.4 - k * 1.1, 11.6 - k * 2.0], [s * 5.6, -0.4 - k * 0.5, 4.2 + k * 0.4]], { mat: ST, tono: 0.05 - k * 0.03 }); } }
+  // la nieve que se le juntó y el hielo de la barba, las manos y el manto
+  C0.elip(0, -1.4, 7.4, 3.0, 3.2, 1.3, { mat: 'gl_nieve' }); for (const s of [-1, 1]) { S.elip(s * 9.6, -1.2, 58.0, 4.6, 4.6, 1.7, { mat: 'gl_nieve', incl: s * 24, inclEje: 'y' }); S.elip(s * 12.2, -0.4, 55.6, 2.6, 3.4, 1.2, { mat: 'gl_nieve', incl: s * 44, inclEje: 'y' }); S.elip(s * 7.4, 8.4, 43.8, 3.6, 2, 0.9, { mat: 'gl_nieve' }); } S.elip(0, 12.6, 46, 3.2, 2, 0.9, { mat: 'gl_nieve' }); aleros(S, [-9, 7.6, 39.8], [-3, 11.6, 39.8], viejo ? 0 : 7, 5); aleros(S, [3, 11.6, 39.8], [9.6, 7.6, 39.8], 7, 5); aleros(C0, [-1.6, 6.6, -14], [1.6, 6.6, -14], 5, 6); aleros(S, [-7.2, 12.8, 36.2], [7.2, 12.8, 36.2], 7, 4);
+  for (let i = 0; i < 14; i++) { const t = i / 13 * TAU, R = 13.4 + a.r() * 1.8; S.elip(Math.cos(t) * R, Math.sin(t) * R * 0.86, 0.1, 4 + a.r() * 2.6, 3 + a.r() * 2, 1.0 + a.r() * 0.8, { mat: 'gl_nieve', giro: a.r() * 180, tono: J(0.04) }); }
+  if (viejo) { // el que se partió: le falta el antebrazo (caído al pie, la mano todavía cerrada) y una raja le baja por el pecho
+    S.sub(-11.6, 3.8, 40.6, 20, 30).caja(0, 0, -3, 7, 7, 4, { mat: 'mon_hr_oscuro', resta: true }); let q: V3 = [3.4, 8.6, 50]; for (let i = 1; i <= 8; i++) { const w: V3 = [3.4 - i * 1.0 + J(0.9), 8.7 - i * 0.02, 50 - i * 2.8]; S.palo(q, w, 0.62, { mat: 'mon_hr_oscuro', resta: true }); q = w; } const P = g.sub(-42, 58, 30, 24, -8, 'y'); P.masa([P.hu([0, 0, 6], [36, 6, 7], 10.4, 8.4), P.bu([44, 7, 7], [9, 7, 6.4])], { mat: ST, suave: 3 }); for (let k = 0; k < 4; k++) P.palo([50, 2 + k * 3.6, 10], [53, 2 + k * 3.6, 3], 2.5, { mat: ST }); P.elip(16, 3, 15, 16, 7, 2.6, { mat: 'gl_nieve' }); for (let i = 0; i < 7; i++) trozoPiedra(g, -54 + i * 11, 66 + J(6), 5 + a.r() * 5, 28);
   }
-  g.elip(0, 0, 16.2, 60, 60, 3, { mat: NI, tono: -0.04 }); g.elip(30, -20, 17, 26, 18, 6, { mat: NI });
 }
+/** Un cascote de la estatua. */
+function trozoPiedra(g: G, x: number, y: number, s: number, z: number) { const a = g.a, P: V3[] = []; for (let i = 0; i < 6; i++) { const t = (i / 6) * TAU; P.push([x + Math.cos(t) * s * (0.8 + a.r() * 0.4), y + Math.sin(t) * s * (0.7 + a.r() * 0.4), z], [x + Math.cos(t) * s * 0.7, y + Math.sin(t) * s * 0.6, z + s * (0.7 + a.r() * 0.5)]); } g.poli(P, { mat: 'mon_hr_estatua', tono: (a.r() - 0.5) * 0.12 }); }
+/** La piedra de los reyes: granito gastado por el viento, con el liquen y la escarcha en lo que mira arriba y el agua que le corrió por los pliegues. */
+M.mon_hr_estatua = { rampa: ['#0b0d10', '#16191d', '#24282d', '#353a40', '#494f56', '#5f666d', '#777e85', '#91989e', '#adb3b8', '#c8ccd0'], ruido: 0.14, escala: 0.5, patron: (p, n) => { const hn = Math.hypot(n[0], n[1]) || 1, u = (-p[0] * n[1] + p[1] * n[0]) / hn; return 0.10 + (ruido(p[0] * 0.05, p[1] * 0.05, p[2] * 0.05) - 0.5) * 0.26 + (ruido(p[0] * 0.4, p[1] * 0.4, p[2] * 0.4) - 0.5) * 0.18 - Math.max(0, ruido(u * 0.22, p[2] * 0.012, 5) - 0.6) * 0.9 + (n[2] > 0.62 ? 0.26 : n[2] < -0.3 ? -0.12 : 0) + (ruido(p[0] * 0.11, p[1] * 0.11, p[2] * 0.11) > 0.72 ? 0.10 : 0); } };
 registrar({
   id: 'mon_hr_jarl', nombre: ['Jarl de granito', 'Granite jarl'], tema: 'nieve', variantes: ['izq', 'der_viejo'], huella: [6, 6], bloquea: true,
   armar: (v, _f, a) => { const { ps, g } = raiz(a, -45); jarl(g, v === 'der_viejo'); bajoTierra(ps); return ps; },

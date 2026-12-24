@@ -1,8 +1,0 @@
-// (no se sube) qué efectos nacen al lanzar un poder: node _m_efectos_de.cjs <clase> <poder>
-const { entrar } = require('./comun_pruebas.cjs');
-(async () => { const [clase, hab] = process.argv.slice(2), { b, p } = await entrar('pc', clase, 30);
-  for (let k = 0; k < 3; k++) { await p.evaluate(() => { window.__vueloLento = 900; window.__sinLluvia = true; window.__ir('a1_paramo'); }); await p.waitForTimeout(2500); if (await p.evaluate(() => window.__juego()?.zona?.def?.id === 'a1_paramo' || window.__juego()?.zona?.id === 'a1_paramo')) break; }
-  const r = await p.evaluate(async ([hab]) => { const j = window.__juego(), h = j.heroe, M = window.__mundo, Dm = await import('/src/datos/monstruos.ts'); h.d.habs[hab] = 5; M.recalc(j); j.monstruos = []; for (const [a, c] of [[1.15, 0.25], [1.7, 0.9], [0.8, 1.3]]) { const m = M.crearMonstruo(Dm.MONSTRUOS.zombi, 12, h.x + a, h.y + c, 0, 0); m.vida = m.vidaMax = 99999; m.cd = 999; j.monstruos.push(m); } h.mana = 9999; h.furia = 999;
-    const vis = new Map(), t0 = performance.now(); window.__vistoFx = vis; const m = j.monstruos[0]; M.usarHabilidad(j, hab, m.x, m.y, m);
-    return await new Promise((ok) => { const f = () => { const t = Math.round(performance.now() - t0); for (const e of j.efectos) { const k = `${e.id}|${e.hab ?? ''}|${e.de ? 'enH' : ''}`; if (!vis.has(k)) vis.set(k, [t, +(e.x - h.x).toFixed(2), +(e.y - h.y).toFixed(2), e.z ?? 0, e.dur ?? e.d]); } if (t < 2600) requestAnimationFrame(f); else ok([...vis].map(([k, v]) => k + ' ' + JSON.stringify(v))); }; f(); }); }, [hab]);
-  console.log(r.join('\n')); await b.close(); })();

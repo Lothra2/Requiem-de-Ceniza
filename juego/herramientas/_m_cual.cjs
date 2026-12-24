@@ -1,4 +1,0 @@
-const { entrar } = require('./comun_pruebas.cjs'); (async () => { const { b, p } = await entrar('pc', 'alquimista', 30); const [z, re, dx, dy] = process.argv.slice(2);
-  await p.evaluate((q) => window.__ir(q), z); await p.waitForTimeout(4000);
-  const r = await p.evaluate(([re, dx, dy]) => { const j = window.__juego(), h = j.heroe, Z = j.zona, R = new RegExp(re); const o = Z.objetos.find((o) => R.test(o.id + '|' + o.v)); h.x = o.cx + +dx; h.y = o.cy + +dy; return [o.id, o.v]; }, [re, dx, dy]); await p.waitForTimeout(2500);
-  console.log(r, JSON.stringify(await p.evaluate(() => { const j = window.__juego(), h = j.heroe; return j.zona.objetos.filter((o) => Math.hypot(o.cx - h.x, o.cy - h.y) < 16).map((o) => { const q = window.__aPant(o.cx, o.cy); return [o.id + '|' + o.v, Math.round(q[0] ?? q.x), Math.round(q[1] ?? q.y)]; }); }))); await b.close(); })();

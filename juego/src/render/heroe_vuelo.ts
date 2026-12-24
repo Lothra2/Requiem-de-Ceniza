@@ -11,11 +11,12 @@
 // `__vueloSeco` deja el vuelo sin fundidos, inclinación ni mirada (para comparar).
 import type { Juego, Ent } from '../juego/mundo';
 import type { Cuadro } from '../motor/assets';
-import { vueloDe, recetaV, recetasV, armaVuelo, cuadroV, adelantarV, revisarVuelo, type PoseV, type PedidoV } from '../motor/vuelo_b';
-import { eligeGolpe, sigueGolpe, anotarTipos } from '../motor/golpes_b';
+import { vueloDe, recetaV, recetasV, armaVuelo, cuadroV, adelantarV, revisarVuelo, telaVuelo, medidasVuelo, pasoV, type PoseV, type PedidoV } from '../motor/vuelo_b';
+import { eligeGolpe, sigueGolpe, enganchado, anotarTipos } from '../motor/golpes_b';
 import { HABILIDADES } from '../datos/clases';
 import { curvaReaccion, type Sacud } from './dinamica';
 import { memoriaJusta } from '../motor/memoria_tactil';
+import { sucioVuelo } from './sucio_vuelo';
 
 const G = globalThis as any;
 anotarTipos(HABILIDADES as any);
@@ -29,11 +30,15 @@ export function nVuelo(acc: string): number { const rc = recetaV(acc); if (!rc) 
 const fDe = (acc: string, i: number, rcAcc = acc) => (acc === 'atacar' || acc === 'lanzar' ? (i / (nVuelo(acc) - 1)) * ((recetaV(rcAcc)?.cuadros.length ?? 12) - 1) : i / veces(acc));
 
 interface Trans { de: PoseV; t0: number; dur: number }
-const S = { id: -1, t: -1, g: 45, vg: 0, acc: '', tAcc: 0, i: 0, p: null as PoseV | null, tr: null as Trans | null, banca: 0, inclina: 0, pecho: 0, mira: 0, vx: 0, vy: 0, x: 0, y: 0, rapido: 0, pose: '', igual: 0, golpe: '' };
+const S = { id: -1, t: -1, g: 45, vg: 0, acc: '', tAcc: 0, i: 0, p: null as PoseV | null, tr: null as Trans | null, banca: 0, inclina: 0, pecho: 0, mira: 0, vx: 0, vy: 0, x: 0, y: 0, rapido: 0, pose: '', igual: 0, golpe: '', suelto: '', tEng: -9 };
+/** (que no vaya y venga entre engancharse y recogerse: un cambio cada 0,12 s como mucho) */
+const t0Eng = (t: number) => { if (t - S.tEng < 0.12 && t >= S.tEng) return false; S.tEng = t; return true; };
 /** Lo que se vio en el último cuadro (escena.ts y las pruebas). */
 export const vistoVuelo = { g: 45, acc: '', f: 0, w: 0, banca: 0, inclina: 0, pecho: 0, mira: 0, n: 0 };
 G.__vistoVuelo = vistoVuelo;
 
+/** El paso con que anda (24 dic 2026): el de su clase, o el de la velocidad que lleva de verdad (botas ligeras, frío, frenado). Lo leen también los pies clavados y las huellas. */
+export const pasoHeroe = (j: Juego, acc: string): string => (acc === 'correr' || acc === 'caminar' ? pasoV(acc, (j.heroe as any).rVel ?? 1) : acc);
 const dif = (a: number, b: number) => ((a - b + 540) % 360) - 180;
 const suave = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
 /** Cuánto dura pasar de una acción a otra (s). El golpe entra rápido: el fundido nunca lo atrasa. */
@@ -127,20 +132,47 @@ export function cuadroVuelo(j: Juego, e: Ent, acc: string, i: number): Cuadro | 
   // cambió la acción (o volvió a empezar el golpe): se sale de la pose que se veía
   const vuelve = !ciclo(acc) && acc === S.acc && acc !== 'morir' && i < S.i - 2, golpea = acc === 'atacar' || acc === 'lanzar';
   // (cada golpe con su movimiento: la cadena del arma o lo propio del poder, motor/golpes_b.ts)
-  if (golpea && (acc !== S.acc || vuelve || !S.golpe)) S.golpe = eligeGolpe(acc, (j.heroe as any).habActual, armaVuelo(), !!(e as any).combo3, j.t, recetasV() ?? {}); else if (golpea) sigueGolpe(j.t); else S.golpe = '';
-  const p: PoseV = { acc: golpea ? S.golpe : acc, f: fDe(acc, i, golpea ? S.golpe : acc) }, seco = !!G.__vueloSeco, t = j.t;
+  if (golpea && (acc !== S.acc || vuelve || !S.golpe)) S.golpe = eligeGolpe(acc, (j.heroe as any).habActual, armaVuelo(), !!(e as any).combo3, j.t, recetasV() ?? {}), S.suelto = S.golpe; else if (golpea) sigueGolpe(j.t); else S.golpe = '';
+  // (24 dic, la cadena de verdad: pasado el golpe, si ya se sabe que viene otro, el envión va derecho a donde arranca ese; si no, se recoge)
+  if (golpea) { const en = enganchado(), u = e.dur > 0 ? e.t / e.dur : 0, g = e.dur > 0 ? (e.golpeEn || e.dur * 0.5) / e.dur : 0.5; if (en && u > g) { const q = (j.heroe as any).sigueGolpe ? en : S.suelto; if (q !== S.golpe && t0Eng(j.t)) { if (S.p) S.tr = { de: S.p, t0: j.t, dur: 0.09 }; S.golpe = q; } } }
+  const accP = golpea ? S.golpe : pasoHeroe(j, acc), p: PoseV = { acc: accP, f: fDe(acc, i, golpea ? S.golpe : acc) }, seco = !!G.__vueloSeco, t = j.t;
+  if (acc === S.acc && !golpea && S.p && S.p.acc !== accP && !seco) S.tr = { de: S.p, t0: t, dur: 0.2 }; // (cambió la velocidad: la zancada se alarga o se acorta de a poco, en el mismo momento del paso)
   if ((acc !== S.acc || vuelve) && S.p && !seco) { const dur = durTrans(S.acc, acc); const de = S.tr && t - S.tr.t0 < S.tr.dur ? { ...S.p, de: { p: S.tr.de, w: 1 - suave((t - S.tr.t0) / S.tr.dur) } } : S.p; S.tr = { de: hondura(de) > 2 ? S.p : de, t0: t, dur }; }
   S.acc = acc; S.i = i;
   let w = 0; if (S.tr) { const u = (t - S.tr.t0) / S.tr.dur; if (u >= 1 || u < 0) S.tr = null; else w = 1 - suave(u); }
   S.p = p;
   // (del reposo a caminar y al revés el paso ya se ve entero en el fundido; con el peso en doce escalones se repite lo guardado si se repite)
-  const v: PedidoV = { p: w > 0.02 && S.tr ? { ...p, de: { p: S.tr.de, w: Math.round(w * 12) / 12 } } : p, g: red(S.g, 11.25) % 360, banca: red(S.banca, 3), inclina: red(S.inclina, 3), pecho: red(S.pecho, 3), mira: red(S.mira, 8), viva: vivaDe(j, e, acc, i, Math.max(1, nVuelo(acc))) };
+  const nodos = !seco && !e.muerto && acc !== 'morir' ? telaVuelo() : 0;
+  const v: PedidoV = { p: w > 0.02 && S.tr ? { ...p, de: { p: S.tr.de, w: nodos ? w : Math.round(w * 12) / 12 } } : p, g: red(S.g, nodos ? 1 : 11.25) % 360, banca: red(S.banca, nodos ? 1 : 3), inclina: red(S.inclina, nodos ? 1 : 3), pecho: red(S.pecho, nodos ? 1 : 3), mira: red(S.mira, nodos ? 4 : 8), viva: vivaDe(j, e, acc, i, Math.max(1, nVuelo(acc))), suc: (e as any) === j.heroe || e.tipo === 'heroe' ? sucioVuelo(j) : null };
+  if (nodos) { const q = conTela(j, e, acc, i, v); if (q !== undefined) return q; }
   const q = cuadroV(v, !!v.p.de);
   Object.assign(vistoVuelo, { g: v.g, acc: p.acc, f: p.f, w: v.p.de?.w ?? 0, banca: v.banca, inclina: v.inclina, pecho: v.pecho, mira: v.mira, n: vistoVuelo.n + 1 });
   // los que siguen, ya: el recorte exacto llega un cuadro después y así casi nunca se pinta en el mismo momento en que hace falta
   // (solo con el rumbo y la inclinación quietos: doblando, lo adelantado ya no sirve cuando llega su turno)
   const pose = `${v.g}|${v.banca}|${v.inclina}|${v.pecho}|${v.mira}`; S.igual = pose === S.pose ? S.igual + 1 : 0; S.pose = pose;
   if (q && !v.p.de && S.igual >= 2 && !G.__vueloSinAdelanto) { const N = nVuelo(acc), cuantos = memoriaJusta() ? 1 : 2; let hechos = 0; for (let k = 1; k <= 3 && hechos < cuantos; k++) { const i2 = ciclo(acc) ? (i + k) % N : Math.min(N - 1, i + k); if (adelantarV({ ...v, viva: golpea ? v.viva : vivaDe(j, e, acc, i2, Math.max(1, N)), p: { acc: p.acc, f: fDe(acc, i2, p.acc) } })) hechos++; } }
+  return q;
+}
+/**
+ * (24 dic 2026) La tela y el pelo con peso. Mientras algo cambia (arranca, dobla, pega, frena) cada cuadro se pinta con la prenda donde de verdad está; cuando
+ * el cuerpo lleva un rato haciendo lo mismo la prenda ya dio con su vaivén y el ciclo se repite: esos cuadros se guardan y no cuesta nada más.
+ * El aleteo va atado al ciclo del paso para que la vuelta cierre. `__telaTiesa` la apaga.
+ */
+const T = { t: -9, firme: '', desde: -9, ola: 0, tp: -9, q: null as Cuadro | null, ux: 0, uz: 0, acc: '', sinPagina: 0 };
+function conTela(j: Juego, e: Ent, acc: string, i: number, v: PedidoV): Cuadro | null | undefined {
+  const t = j.t, golpea = acc === 'atacar' || acc === 'lanzar', N = Math.max(1, nVuelo(acc)), nuevo = t < T.t || S.id !== T.sinPagina, dt = nuevo ? 0 : t - T.t; T.sinPagina = S.id;
+  const firme = `${acc}|${v.g}|${v.banca}|${v.inclina}|${v.pecho}|${v.mira}|${v.p.de ? 't' : ''}`; if (nuevo || firme !== T.firme || golpea || acc === 'gesto' || acc === 'herido') { T.firme = firme; T.desde = t; }
+  const ci = ciclo(acc), fija = ci && !v.p.de && t - T.desde > (acc === 'quieto' ? 2.2 : 1.3) && !G.__telaSuelta;
+  // a qué velocidad va (casillas por segundo, una casilla es más o menos un metro; los ejes del 3D son los del mundo cruzados) y el viento del lugar
+  const v0 = S.rapido, a = (S.g * Math.PI) / 180, gx = Math.cos(a) * v0, gy = Math.sin(a) * v0, ab = (j as any).zona?.tipo !== 'mazmorra' ? 1 : 0.18, raf = ab * (0.55 + 0.4 * Math.sin(t * 0.7) + 0.3 * Math.sin(t * 1.9 + 1.3));
+  const vi = fija ? ab * 0.6 : raf, wx = 0.62 * vi, wz = -0.78 * vi, ux = gy, uz = gx;
+  // las vueltas del aleteo: enteras por ciclo si se repite, si no por el reloj
+  const cada = acc === 'correr' ? 2 : acc === 'caminar' ? 2 : 3; if (ci) { const fa = (i / N) * cada; let d = fa - (T.ola % 1); d -= Math.round(d); T.ola += fija ? d : d * Math.min(1, dt * 6) + dt * 2.4 * 0.5; } else T.ola += dt * 3.2;
+  v.fis = { dt: Math.min(0.1, dt), ux, uz, wx, wz, ola: T.ola, nuevo, salta: dt > 0.12 }; v.fija = fija;
+  // (a lo sumo unas 50 veces por segundo en el teléfono: el cuerpo tampoco cambia más seguido que eso)
+  const ahora = performance.now(), minimo = memoriaJusta() ? 19 : 0; if (!fija && T.q && acc === T.acc && ahora - T.tp < minimo && !nuevo) return T.q;
+  const n0 = medidasVuelo.pintados, q = cuadroV(v, false); if (medidasVuelo.pintados !== n0 || nuevo) T.t = t; T.tp = ahora; T.acc = acc; T.q = fija ? null : q; // (si salió de lo guardado, la prenda no se movió: al volver se le pasa lo que faltó)
+  Object.assign(vistoVuelo, { g: v.g, acc: v.p.acc, f: v.p.f, w: v.p.de?.w ?? 0, banca: v.banca, inclina: v.inclina, pecho: v.pecho, mira: v.mira, n: vistoVuelo.n + 1, fija });
   return q;
 }
 const hondura = (p: PoseV): number => (p.de ? 1 + hondura(p.de.p) : 0);

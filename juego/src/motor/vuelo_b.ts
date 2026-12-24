@@ -10,17 +10,20 @@ import { motorB, armarSi, soltarMotorB } from './pintor_b';
 import { memoriaJusta } from './memoria_tactil';
 import { relieveActivo } from '../render/luz_gpu';
 import { conGolpes, clipsDe } from './golpes_b';
-import type { Cuadro } from './assets';
+import { conAndares } from './andares_b';
+import { manifiesto, type Cuadro } from './assets';
 
 const G = globalThis as any;
 export interface PoseV { acc: string; f: number; de?: { p: PoseV; w: number } }
 /** `viva`: la luz del arma viva sobre el cuerpo (elemento y escalón de 0 a 8, ver render/arma_viva.ts). */
-export interface PedidoV { p: PoseV; g: number; banca?: number; inclina?: number; mira?: number; pecho?: number; viva?: { el: string; n: number } | null }
+export interface PedidoV { p: PoseV; g: number; banca?: number; inclina?: number; mira?: number; pecho?: number; viva?: { el: string; n: number } | null; fis?: FisV; fija?: boolean; suc?: { clave: string; datos: any } | null }
+/** (24 dic) Lo que mueve la tela y el pelo: el tiempo que pasó, a qué velocidad va el cuerpo y el viento (metros por segundo, en los ejes del 3D), la vuelta del aleteo. `fija` en el pedido: ya se acomodó y el ciclo se repite, así que ese cuadro se guarda. */
+export interface FisV { dt: number; ux: number; uz: number; wx: number; wz: number; ola: number; nuevo?: boolean; salta?: boolean }
 
 let w: any = null, firmaV = '', claseV = '', cuerpoV: any = null, equipoV: any = null, recetas: Record<string, any> | null = null;
 /** 'no' (apagado o no pudo), 'pidiendo', 'listo' */
 let estado: 'no' | 'pidiendo' | 'listo' = 'no', roto = '';
-export const medidasVuelo = { pintados: 0, guardados: 0, ms: 0, peor: 0, media: 0, crudos: 0, vistos: 0, armados: 0, msArmar: 0, borrados: 0, relevos: 0 };
+export const medidasVuelo = { pintados: 0, guardados: 0, ms: 0, peor: 0, media: 0, crudos: 0, vistos: 0, armados: 0, msArmar: 0, borrados: 0, relevos: 0, sueltos: 0 };
 G.__medidasVuelo = medidasVuelo;
 export const vueloPuede = () => G.__modoAnim === 'b' && !G.__sinVuelo && !roto && !G.__pintorBMuerto;
 /** ¿Se pinta al vuelo este equipo? */
@@ -32,6 +35,12 @@ let armaV: string | undefined;
 /** El arma que lleva el cuerpo armado y todas sus recetas (para elegir el golpe). */
 export const armaVuelo = () => armaV;
 export const recetasV = () => recetas;
+/** (24 dic) Cuántos nodos de tela o pelo con peso lleva el cuerpo armado (0: nada que cuelgue). */
+let nodosV = 0;
+export const telaVuelo = () => (estado === 'listo' && !G.__telaTiesa && !telaLenta ? nodosV : 0);
+// (si con la tela cada cuadro cuesta demasiado en este aparato, vuelve a la de antes: los cuadros se repiten y se guardan)
+let telaLenta = false, lentos = 0;
+const msTela = () => (G.__telaMs as number) ?? (memoriaJusta() ? 8.5 : 13);
 
 /** Deja lista la página con este cuerpo y equipo. Devuelve false si no se puede (y entonces pinta el de siempre). */
 export async function pedirVuelo(clase: string, cuerpo: any, equipo: any, firma: string): Promise<boolean> {
@@ -45,14 +54,22 @@ export async function pedirVuelo(clase: string, cuerpo: any, equipo: any, firma:
   try { armarSi(w, 'vuelo|' + clase + '|' + firma, clase, cuerpo, equipo); } catch (e) { romper('no arma: ' + String((e as any)?.message ?? e).slice(0, 80)); return false; }
   medidasVuelo.armados++; medidasVuelo.msArmar = Math.round(performance.now() - t0);
   try { w.__clipsListos?.(clipsDe(clase)); } catch { /* sin espejo: el golpe de siempre */ }
-  recetas = conGolpes(R, clase, equipo?.arma?.tipo, G.__capaB.recetas); armaV = equipo?.arma?.tipo; claseV = clase; cuerpoV = cuerpo; equipoV = equipo; const antes = firmaV; firmaV = firma;
+  armaV = equipo?.arma?.golpe ?? equipo?.arma?.tipo; const an = conAndares(R, clase, w); recetas = conGolpes(an.R, clase, armaV, G.__capaB.recetas); medirPasos(clase, an.pasos); variar = (acc, r) => { const k = an.variante(acc, r); if (k !== acc && !recetas![k]) { recetas![k] = an.R[k]; medirPasos(clase, an.pasos); } return k; }; claseV = clase; cuerpoV = cuerpo; equipoV = equipo; const antes = firmaV; firmaV = firma;
   // el primer cuadro (compila los sombreadores): si sale vacío o negro, este aparato no puede
   try { const q = pintarV({ p: { acc: 'quieto', f: 0 }, g: 45 }); if (!q) throw new Error(roto || 'no pintó');
     const cv = q.img as HTMLCanvasElement, d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data; let n = 0, luz = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { n++; luz += d[i] + d[i + 1] + d[i + 2]; }
     if (n < 150 || luz / n < 12) throw new Error('salió ' + (n < 150 ? 'vacío' : 'negro')); } catch (e) { firmaV = antes; romper(String((e as any)?.message ?? e).slice(0, 120)); return false; }
+  try { nodosV = w.__telaNodos?.() ?? 0; } catch { nodosV = 0; }
   medidasVuelo.peor = 0; estado = 'listo'; return true;
 }
-function romper(por: string) { roto = por; estado = 'no'; G.__vueloRoto = por; try { console.warn('vuelo: ' + por); } catch { /* nada */ } olvidar(); }
+/** (24 dic, el andar de cada clase) La zancada y dónde pisa cada pie, medidos con este cuerpo: van en las tablas del manifiesto de donde los leen el paso, los pies clavados y las huellas. */
+const deAntes: Record<string, any> = {};
+function medirPasos(clase: string, pasos: Record<string, { z: number; pies: any }>) { const m = manifiesto() as any; if (!m?.zb?.[clase] || !m?.pies?.[clase]) return; const a = (deAntes[clase] ??= { zb: { ...m.zb[clase] }, pies: { ...m.pies[clase] } }); m.zb[clase] = { ...a.zb }; m.pies[clase] = { ...a.pies }; for (const [k, v] of Object.entries(pasos)) { m.zb[clase][k] = v.z; m.pies[clase][k] = v.pies; } G.__pasosV = { clase, antes: a.zb, ahora: m.zb[clase], ver: (G.__pasosV?.ver ?? 0) + 1 }; }
+let variar: ((acc: string, r: number) => string) | null = null;
+/** (24 dic) El paso de la velocidad que lleva: con botas ligeras la zancada es más larga, con frío o frenado son pasitos. `r`: cuántas veces la velocidad de la clase. Se arma la primera vez que hace falta. */
+export function pasoV(acc: string, r: number): string { if (!variar || !w || estado !== 'listo' || roto || (acc !== 'correr' && acc !== 'caminar') || !(r > 0.05) || G.__pasoUnico) return acc; if (Math.abs(Math.log(r)) < 0.09) return acc;
+  try { armarSi(w, 'vuelo|' + claseV + '|' + firmaV, claseV, cuerpoV, equipoV); return variar(acc, r); } catch { return acc; } }
+function romper(por: string) { roto = por; estado = 'no'; if (claseV) medirPasos(claseV, {}); G.__vueloRoto = por; try { console.warn('vuelo: ' + por); } catch { /* nada */ } olvidar(); }
 
 // ------------------------------------------------------------------ lo guardado
 interface Guardado { q: Cuadro; uso: number; crudo: boolean }
@@ -68,7 +85,7 @@ function guardar(clave: string, q: Cuadro, crudo: boolean) {
   for (const [k, x] of guardados) { if (guardados.size <= tope() * 0.92) break; if (performance.now() - x.uso < 4000) break; guardados.delete(k); soltar(x.q); }
 }
 const claveP = (p: PoseV): string => p.acc + ':' + Math.round(p.f * 16) + (p.de ? '<' + Math.round(p.de.w * 50) + ':' + claveP(p.de.p) + '>' : '');
-export const claveV = (v: PedidoV) => firmaV + '|' + claseV + '|' + claveP(v.p) + '|' + Math.round(v.g * 100) + '|' + (v.banca || 0) + ',' + (v.inclina || 0) + ',' + (v.mira || 0) + ',' + (v.pecho || 0) + (v.viva?.n ? '|' + v.viva.el + v.viva.n : '');
+export const claveV = (v: PedidoV) => firmaV + '|' + claseV + '|' + claveP(v.p) + '|' + Math.round(v.g * 100) + '|' + (v.banca || 0) + ',' + (v.inclina || 0) + ',' + (v.mira || 0) + ',' + (v.pecho || 0) + (v.viva?.n ? '|' + v.viva.el + v.viva.n : '') + (v.fija ? '|T' : '') + (v.suc ? '|S' + v.suc.clave : '');
 /** Cómo alumbra cada elemento al que lleva el arma: su color, hasta dónde llega (unidades del juego) y cuánto oscurece lo que toca (la sombra). */
 const LUZ_VIVA: Record<string, { c: number[]; r: number; s: number }> = { fuego: { c: [255, 116, 30], r: 34, s: 0.1 }, frio: { c: [92, 178, 255], r: 32, s: 0.08 }, rayo: { c: [158, 146, 255], r: 38, s: 0.05 }, veneno: { c: [96, 214, 44], r: 30, s: 0.12 }, sombra: { c: [132, 40, 214], r: 32, s: 0.42 }, luz: { c: [255, 216, 132], r: 38, s: 0 }, sangre: { c: [214, 22, 20], r: 30, s: 0.2 } };
 const vivaDe = (v: PedidoV) => { const l = v.viva?.n ? LUZ_VIVA[v.viva.el] : null; return l ? { c: l.c, r: l.r, s: l.s, k: v.viva!.n / 6 } : null; };
@@ -80,7 +97,7 @@ function pintarV(v: PedidoV): Cuadro | null {
   // (la página es una sola: si otro la usó con otro cuerpo, el muerto o la vigilia, se vuelve a armar este)
   try { armarSi(w, 'vuelo|' + claseV + '|' + firmaV, claseV, cuerpoV, equipoV); } catch { return null; }
   const t0 = performance.now(), x = aRc(v.p), rel = relieveActivo() && !memoriaJusta() && !G.__bSinRelieve;
-  let r: any; try { r = w.__vuelo({ ...x, grados: v.g, banca: v.banca || 0, inclina: v.inclina || 0, mira: v.mira || 0, pecho: v.pecho || 0, relieve: rel, viva: vivaDe(v) }); } catch (e) { if (perdido()) { void revivir(); return null; } romper('falló: ' + String((e as any)?.message ?? e).slice(0, 100)); return null; }
+  let r: any; try { r = w.__vuelo({ ...x, grados: v.g, banca: v.banca || 0, inclina: v.inclina || 0, mira: v.mira || 0, pecho: v.pecho || 0, relieve: rel, viva: vivaDe(v), fis: v.fis, suc: v.suc?.datos }); } catch (e) { if (perdido()) { void revivir(); return null; } romper('falló: ' + String((e as any)?.message ?? e).slice(0, 100)); return null; }
   if (perdido()) { void revivir(); return null; }
   if (!r) { romper('la tarjeta no puede (' + (w.__vueloMs?.().por || 'WebGL') + ')'); return null; }
   const T = r.T, [x0, y0, x1, y1] = r.caja as number[], cw = x1 - x0, ch = y1 - y0, gl = w.__vueloLienzo() as HTMLCanvasElement;
@@ -91,6 +108,7 @@ function pintarV(v: PedidoV): Cuadro | null {
   const ms = performance.now() - t0; medidasVuelo.pintados++; medidasVuelo.ms += ms; medidasVuelo.peor = Math.max(medidasVuelo.peor, ms); medidasVuelo.media = medidasVuelo.media ? medidasVuelo.media * 0.94 + ms * 0.06 : ms;
   // (¿este aparato da? con más de 26 ms por cuadro sostenido, el pintor de siempre)
   if (medidasVuelo.pintados > 60 && medidasVuelo.media > (G.__vueloLento ?? 26)) relevar++; else relevar = 0;
+  if (v.fis && medidasVuelo.sueltos > 90) { if (medidasVuelo.media > msTela()) lentos++; else lentos = Math.max(0, lentos - 1); if (lentos > 120 && !telaLenta) { telaLenta = true; G.__telaLenta = Math.round(medidasVuelo.media * 10) / 10; } }
   if (relevar > 40 && !G.__vueloIgual_) { romper('lento: ' + Math.round(medidasVuelo.media) + ' ms por cuadro'); G.__pintarOtraVez?.(); }
   return q;
 }
@@ -113,9 +131,27 @@ export function revisarVuelo() {
   for (let k = 0; k < pendientes.length; k++) {
     const p = pendientes[k]; let d: Uint8Array | null | undefined; try { d = w.__vueloLeer(p.id); } catch { d = undefined; }
     if (d === null) { if (t - p.t > 1500) { pendientes.splice(k--, 1); } continue; }
-    pendientes.splice(k--, 1); const g = guardados.get(p.clave); if (!d || !g || g.q !== p.q) continue;
+    pendientes.splice(k--, 1); if (!p.clave) { if (d) tomarSilueta(p.q, d); continue; } const g = guardados.get(p.clave); if (!d || !g || g.q !== p.q) continue;
     const q2 = recortar(p.q, d); if (!q2) continue; g.q = q2; g.crudo = false; soltar(p.q); medidasVuelo.relevos++;
   }
+}
+// (la tela viva: cada cuadro es único y no se guarda, pero la suciedad, la escarcha o los rayos sobre el cuerpo necesitan su silueta. Se pide de vuelta
+// igual, y mientras la de este cuadro no llega se usa la del anterior corrida a sus pies: `siluetaCerca`)
+const sueltos = new WeakSet<Cuadro>(); let ultSil: { w: number; h: number; a: Uint8Array; ax: number; ay: number } | null = null;
+function pedirSilueta(q: Cuadro) { let id = -1; try { id = w.__vueloPedir(); } catch { id = -1; } if (id >= 0) pendientes.push({ id, q, clave: '', t: performance.now() }); }
+function tomarSilueta(q: Cuadro, d: Uint8Array) {
+  const T = Math.round(Math.sqrt(d.length / 4)), [cx, cy] = (q as any).caja0 as number[], W = q.w, H = q.h, a = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) { let j = ((y + cy) * T + cx) * 4 + 3; for (let x = 0, o = y * W; x < W; x++, j += 4, o++) if (d[j]) a[o] = 1; }
+  ultSil = { w: W, h: H, a, ax: q.ax, ay: q.ay }; siluetas.set(q, { w: W, h: H, a }); tramoVe(q, d, T);
+}
+/** Qué tramos del arma se ven, del mismo cuadro o del anterior (casi no cambia de uno al otro). */
+function tramoVe(q: Cuadro, d: Uint8Array, T: number) { const h = q.hoja as number[] | undefined; if (!h || h.length < 9) return; const [cx, cy] = (q as any).caja0 as number[], ax = q.ax + cx, ay = q.ay + cy, en = (x: number, y: number) => x >= 0 && y >= 0 && x < T && y < T; let ve = 0;
+  for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6, X = Math.round(ax + h[5] + (h[7] - h[5]) * u), Y = Math.round(ay + h[6] + (h[8] - h[6]) * u); let si = false; for (let dy = -1; dy <= 1 && !si; dy++) for (let dx = -1; dx <= 1; dx++) if (en(X + dx, Y + dy)) { const j = ((Y + dy) * T + X + dx) * 4; if (d[j + 3] && (d[j + 1] & 1)) { si = true; break; } } if (si || !en(X, Y) || !d[(Y * T + X) * 4 + 3]) ve |= 1 << i; } h[4] = veAnt = ve; }
+/** La silueta de este cuadro, o la del anterior puesta en su sitio (los pies en el mismo punto). */
+export function siluetaCerca(q: Cuadro): { w: number; h: number; a: Uint8Array } | null {
+  const ya = siluetas.get(q); if (ya) return ya; if (!ultSil || !sueltos.has(q)) return null; const u = ultSil, dx = Math.round(u.ax - q.ax), dy = Math.round(u.ay - q.ay), a = new Uint8Array(q.w * q.h);
+  for (let y = 0; y < q.h; y++) { const y2 = y + dy; if (y2 < 0 || y2 >= u.h) continue; const x0 = Math.max(0, -dx), x1 = Math.min(q.w, u.w - dx); if (x1 > x0) a.set(u.a.subarray(y2 * u.w + x0 + dx, y2 * u.w + x1 + dx), y * q.w + x0); }
+  return { w: q.w, h: q.h, a };
 }
 /** La silueta de un cuadro pintado al vuelo: { w, h, a } con 1 donde hay cuerpo (render/electro.ts la usa sin leer el lienzo). */
 export const siluetas = new WeakMap<object, { w: number; h: number; a: Uint8Array }>();
@@ -139,6 +175,7 @@ function recortar(q: Cuadro, d: Uint8Array): Cuadro | null {
 /** El cuadro pedido: el guardado, o pintado ya. `suelto`: no se va a repetir (una transición): no se pide de vuelta. */
 export function cuadroV(v: PedidoV, suelto = false, soloSiEsta = false): Cuadro | null {
   if (!vueloActivo()) return null;
+  if (v.fis && !v.fija) { if (soloSiEsta) return null; if (reviviendo) return ultimoQ; const q = pintarV(v); if (!q) return reviviendo ? ultimoQ : null; medidasVuelo.vistos++; medidasVuelo.sueltos++; if (ultimoQ && sueltos.has(ultimoQ)) soltar(ultimoQ); sueltos.add(q); ultimoQ = q; pedirSilueta(q); return q; }
   const clave = claveV(v), g = guardados.get(clave);
   if (g) { g.uso = performance.now(); guardados.delete(clave); guardados.set(clave, g); medidasVuelo.guardados++; if (g.crudo) medidasVuelo.crudos++; medidasVuelo.vistos++; return g.q; }
   if (soloSiEsta) return null;

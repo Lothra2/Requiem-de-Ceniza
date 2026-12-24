@@ -4,6 +4,7 @@ import { MATERIALES } from '../materiales';
 import { G, bloque, cadena, cuervo, vela, calavera, letras, grieta, esqueleto, figuraVelada, arbolMuerto, llama, punta } from '../kit_muerte';
 import { cadaver, muneco, ropaDe, tendido, mata, pena, pano } from '../exteriores';
 import { campana, duna, ramaM, mezV } from './hitos_mayores';
+import { giganteHielo } from './gigante';
 import './selva2';
 import './nieve2';
 import './infierno2';
@@ -282,74 +283,6 @@ export function puertaJarls(a: Arma): Hito {
   g.elip(4, 18, 0.5, 3, 3, 0.6, { mat: 'ext_carbon' }); for (let k = 0; k < 3; k++) g.palo([4 + r2(a, 2), 18 + r2(a, 2), 0.8], [4 + r2(a, 2), 18 + r2(a, 2), 1.2], 0.5, { mat: 'ext_carbon' });
   cuervo(pu.sub(0, -6, 62.5, 160).esc(0.9), 'grazna'); cuervo(pu.sub(0, 9, 62.2, 20).esc(0.85), 'posado');
   return ps;
-}
-
-/** Cristal de hielo: prisma de seis caras con el pie en `b`, que sube por `d` (largo L, radio r) y termina en punta; las caras
- * salen chatas y los cantos duros (poliedro), cada una con su tono. */
-function cristal(g: G, b: V3, d: V3, L: number, r: number, mat: string, tono = 0) {
-  const a = g.a, l = Math.hypot(...d), u: V3 = [d[0] / l, d[1] / l, d[2] / l], t0: V3 = Math.abs(u[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1];
-  const e1n: V3 = [u[1] * t0[2] - u[2] * t0[1], u[2] * t0[0] - u[0] * t0[2], u[0] * t0[1] - u[1] * t0[0]], k1 = Math.hypot(...e1n), e1: V3 = [e1n[0] / k1, e1n[1] / k1, e1n[2] / k1];
-  const e2: V3 = [u[1] * e1[2] - u[2] * e1[1], u[2] * e1[0] - u[0] * e1[2], u[0] * e1[1] - u[1] * e1[0]], pts: V3[] = [], f0 = a.r() * TAU;
-  const P = (s: number, rr: number, an: number): V3 => [b[0] + u[0] * s + (e1[0] * Math.cos(an) + e2[0] * Math.sin(an)) * rr, b[1] + u[1] * s + (e1[1] * Math.cos(an) + e2[1] * Math.sin(an)) * rr, b[2] + u[2] * s + (e1[2] * Math.cos(an) + e2[2] * Math.sin(an)) * rr];
-  for (let k = 0; k < 6; k++) { const an = f0 + (k / 6) * TAU + r2(a, 0.15); pts.push(P(-r * 0.4, r * (0.9 + a.r() * 0.2), an), P(L * (0.68 + a.r() * 0.1), r * (0.75 + a.r() * 0.15), an)); }
-  pts.push(P(L, r * 0.08, 0));
-  g.poli(pts, { mat, tono: tono + r2(a, 0.06) });
-}
-/** El gigante del Paso del Glaciar: el glaciar lo agarró a medio levantarse. Un frente de cristales de hielo (caras chatas,
- * cantos duros, grietas oscuras y escarcha en lo alto) lo tiene hundido hasta la cintura y le come el brazo izquierdo; afuera
- * quedan el pecho, los dos hombros, la cabeza de carne helada (frente, cuencas hondas, nariz, la boca apretada, la barba de
- * carámbanos y la melena blanca) y el brazo derecho que todavía agarra el hacha clavada en el paso. Delante, la obra de los
- * que quisieron sacarlo: la escala contra el hielo, las picas, la soga, el trineo con bloques y el farol; uno se quedó. */
-export function giganteHielo(a: Arma): Hito {
-  const ps: Pieza[] = [], g = new G(a, ps), L = g.sub(-14, -14, 0, 45), HI = 'hielo', HH = 'hie2_hielo', PIEL = 'jf_piel_escarcha';
-  // (en el marco L: +x mira al camino, y de lado a lado en la pantalla)
-  // el frente del glaciar detrás: cristales grandes que se inclinan hacia atrás, más altos detrás de él
-  for (let i = 0; i < 22; i++) { const y = -36 + i * 3.4 + r2(a, 1.2), alto = 26 + (1 - Math.abs(y) / 38) * 34 + a.r() * 12, x = -14 - a.r() * 8; cristal(L, [x, y, -4], [-0.35 + r2(a, 0.2), r2(a, 0.3), 1], alto, 4.6 + a.r() * 3, a.r() < 0.5 ? HI : HH, i % 3 ? 0 : 0.08); }
-  // el cuerpo: pecho, hombros y cuello (la cintura queda adentro del hielo)
-  const cs: Comp[] = [];
-  cs.push(L.bu([-4, 0, 26], [9, 14, 13]), L.bu([-3, 0, 34], [9.5, 15, 9]), L.bu([-4, -15, 38], [7.5, 8, 7.5]), L.bu([-5, 15, 38], [7.5, 8, 7.5]), L.hu([-3, 0, 40], [-1.6, 0, 50], 5, 4.4));
-  // la cabeza de un viejo jarl, no de una bestia (entrega 5: la de antes, ancha y de hocico chato, se leía de simio): más alta
-  // que ancha, el cuello que la levanta de los hombros, frente alta, arcos de las cejas finos, pómulos, la nariz larga y
-  // recta de lomo marcado, la mandíbula angosta (casi toda tapada por la barba)
-  cs.push(L.bu([-2, 0, 55.4], [6.2, 5.6, 7.4]), L.bu([2.6, 0, 58], [3, 5, 3]), L.bu([3.2, 0, 50.6], [3.4, 4.2, 4.4]), L.bu([3.4, 0, 47.2], [2.8, 3.4, 2.2]));
-  for (const q of [-1, 1]) cs.push(L.bu([4.7, q * 2.5, 55.2], [1.4, 2.1, 0.8]), L.bu([4.2, q * 3.5, 52.4], [1.7, 1.4, 1.5]), L.bu([0.6, q * 5.6, 53.4], [1.2, 0.8, 2.2]));
-  // el brazo derecho afuera: del hombro al codo, el antebrazo y el puño en el mango
-  const hom: V3 = [-4, -16, 37], codo: V3 = [6, -25, 28], mano: V3 = [15, -23, 22];
-  cs.push(L.hu(hom, codo, 6, 5), L.hu(codo, mano, 5, 4.2), L.bu(mano, [4.4, 4, 3.8]));
-  // el izquierdo: el codo asoma del hielo y el resto se lo comió el glaciar
-  cs.push(L.hu([-5, 16, 36], [-1, 25, 28], 5.6, 4.8));
-  L.masa(cs, { mat: PIEL, suave: 2.2, tono: 0.12 });
-  // la nariz aparte, para que el lomo y la punta se lean: larga, recta, un poco caída
-  L.masa([L.hu([5.2, 0, 55], [7.4, 0, 50.8], 0.9, 1.3), L.bu([7.2, 0, 50.6], [1.2, 1.5, 1]), L.bu([6.4, -1, 50.4], [0.8, 0.7, 0.6]), L.bu([6.4, 1, 50.4], [0.8, 0.7, 0.6])], { mat: PIEL, suave: 0.7, tono: 0.16 });
-  // las cuencas hondas bajo las cejas, con el ojo helado al fondo
-  for (const q of [-1, 1]) { L.elip(5.3, q * 2.5, 53.6, 1.2, 1.5, 0.9, { mat: 'negro', tono: 0.1 }); L.esf(5.7, q * 2.5, 53.5, 0.45, { mat: 'dec_runa_fria', tono: -0.2 }); }
-  // la barba blanca de viejo: el bigote que cae, la barba que baja por el pecho en mechones y se le congeló en carámbanos
-  { const b: Comp[] = [L.bu([6, -1.8, 49.2], [1.4, 2.4, 0.9]), L.bu([6, 1.8, 49.2], [1.4, 2.4, 0.9]), L.bu([5.2, 0, 46.6], [2.6, 4.4, 2.8])];
-    for (let i = 0; i < 7; i++) { const y = -3.6 + i * 1.2, l = 9 + a.r() * 5 - Math.abs(y) * 0.8; b.push(L.hu([5.2 - Math.abs(y) * 0.2, y, 46.4], [7.4 - Math.abs(y) * 0.3 + a.r(), y * 0.8, 46 - l], 1.4, 0.6)); }
-    L.masa(b, { mat: 'cu_pelo_blanco', suave: 0.9 }); }
-  for (let i = 0; i < 9; i++) { const y = -3 + i * 0.75, l = 4 + a.r() * 4; L.palo([7.6 - Math.abs(y) * 0.3, y * 0.8, 36.6 - Math.abs(y) * 0.4], [7.9 - Math.abs(y) * 0.3, y * 0.8, 36.6 - l], 0.6, { mat: HI, r1: 0.05 }); }
-  // la melena larga: de la coronilla cae por la espalda y por encima de los hombros, en mechones con escarcha
-  { const m: Comp[] = [L.bu([-2.6, 0, 60.4], [5.4, 5.6, 2.4])]; for (let i = 0; i < 13; i++) { const t = -1.45 + (i / 12) * 2.9, y = Math.sin(t) * 6, x0 = -2 - Math.cos(t) * 4.6; m.push(L.hu([x0, y, 60.5 - Math.abs(y) * 0.25], [x0 - 4 - a.r() * 3, y * 1.9, 36 + a.r() * 6], 1.6, 0.6)); } L.masa(m, { mat: 'cu_pelo_blanco', suave: 1 }); }
-  for (let i = 0; i < 7; i++) { const p = mezV(hom, mano, a.r()); L.cil(p[0], p[1], p[2] - 3.6, 0.7, -2 - a.r() * 4, { mat: HI, r1: 0.05 }); }
-  // el hacha: el mango baja del puño y la hoja queda clavada en el paso
-  const fin: V3 = [26, -18, 0]; L.palo([mano[0] - 4, mano[1] - 1, 27], fin, 1.7, { mat: 'nie2_tronco' });
-  { const s = L.sub(fin[0] - 1.5, fin[1], 3, -20, -30, 'y'); s.poli([[0, -1, -6], [0, 1, -6], [0, -1, 8], [0, 1, 8], [12, -0.3, -9], [12, 0.3, -9], [12, -0.3, 12], [12, 0.3, 12]], { mat: 'mu_hierro', tono: 0.04 }); }
-  // el glaciar adelante: lo agarra hasta la cintura (cristales que salen hacia afuera) y le cubre el brazo izquierdo
-  for (let i = 0; i < 18; i++) { const y = -22 + i * 2.6 + r2(a, 1), x = 3 + a.r() * 5; cristal(L, [x, y, -3], [0.4 + r2(a, 0.15), r2(a, 0.4), 1], (Math.abs(y) < 13 ? 24 : 12) + a.r() * 10 + (y > 8 ? 8 : 0), 3.4 + a.r() * 2.4, a.r() < 0.6 ? HI : HH, 0.06); }
-  for (let i = 0; i < 6; i++) cristal(L, [-2 + r2(a, 3), 20 + r2(a, 6), 18 + a.r() * 8], [0.3, 0.4 + r2(a, 0.3), 1], 14 + a.r() * 8, 3.4, HI, 0.04);
-  // la losa de hielo del suelo con sus grietas oscuras
-  L.poli([[-6, -30, -1], [12, -32, -1], [-8, 30, -1], [14, 28, -1], [-4, -26, 2], [10, -28, 2.4], [-6, 26, 2], [12, 24, 2.4], [18, 0, 0.8]], { mat: HH, tono: 0.05 });
-  for (let c = 0; c < 5; c++) { let p: V3 = [4 + r2(a, 6), r2(a, 20), 2.5]; for (let k = 0; k < 5; k++) { const q: V3 = [p[0] + r2(a, 3), p[1] + r2(a, 4), 2.5]; L.palo(p, q, 0.22, { mat: 'negro', tono: 0.3 }); p = q; } }
-  // la obra de los que quisieron sacarlo: la escala contra el hielo con el farol colgado, las picas, el trineo con bloques
-  { const e0: V3 = [20, 8, 0], e1: V3 = [7, 6, 26]; for (const q of [-1, 1]) L.palo([e0[0], e0[1] + q * 2.4, 0], [e1[0], e1[1] + q * 2.4, e1[2]], 0.6, { mat: 'madera_vieja' }); for (let k = 1; k < 8; k++) { const p = mezV(e0, e1, k / 8); L.palo([p[0], p[1] - 2.4, p[2]], [p[0], p[1] + 2.4, p[2]], 0.4, { mat: 'madera_vieja' }); }
-    const fz = mezV(e0, e1, 0.78); L.palo(fz, [fz[0] + 2.4, fz[1], fz[2] + 0.6], 0.3, { mat: 'mu_hierro' }); const fp = L.P(fz[0] + 2.6, fz[1], fz[2] - 7.2); farol(g, fp[0], fp[1], fp[2], 1); }
-  for (const [x, y, z] of [[7, -6, 14], [8, 12, 12], [6, 2, 9]]) { L.palo([x, y, z], [x + 5, y, z + 3], 0.4, { mat: 'madera_vieja' }); L.palo([x - 0.5, y - 1.6, z + 1], [x - 0.5, y + 1.6, z - 1], 0.35, { mat: 'mu_hierro' }); }
-  { const s = L.sub(30, 16, 0, 20); s.caja(0, -3, 1.6, 16, 1, 0.8, { mat: 'madera_vieja' }); s.caja(0, 3, 1.6, 16, 1, 0.8, { mat: 'madera_vieja' }); for (const x of [-6, 0, 6]) s.caja(x, 0, 2.4, 1.6, 8, 0.7, { mat: 'madera_vieja' }); for (const x of [-4, 3]) cristal(s, [x, 0, 2.6], [r2(a, 0.2), r2(a, 0.2), 1], 5, 2.6, HI); }
-  { const p = L.P(30, -6, 0); cadaver(a, ps, 'explorador', p, 200, { bruces: false, s: 0.45 }); for (let i = 0; i < 3; i++) g.elip(p[0] + r2(a, 4), p[1] + r2(a, 4), 1.6, 3 + a.r() * 2, 2.4, 1, { mat: 'nieve', giro: a.r() * 180 }); }
-  duna(g, [16, -6, 0], 18, 7, 3, 70, 3, 'nieve'); duna(g, [-20, 14, 0], 20, 7, 4, 20, 3, 'nieve');
-  cuervo(L.sub(-2, 0, 61, 0).esc(0.9), 'grazna');
-  const lz = L.P(16, 8, 18);
-  return { piezas: ps, resplandor: { c: [lz[0] * 2.4, lz[1] * 2.4, lz[2] * 2.4], r: 34, color: '#ffbe6a' } };
 }
 
 // ================================================================== acto 5

@@ -456,7 +456,7 @@ export const MISIONES: Mision[] = [
 
 /** Lo que se ve al entrar a una zona por primera vez (una línea de ambiente). */
 export const ENTRADA_ZONA: Record<string, [string, string]> = {
-  a1_refugio: ['Lona remendada, un fuego que no calienta y gente con ceniza en la piel. Te miran el brazo antes que la cara.', 'Patched canvas, a fire that gives no heat and people with ash on their skin. They look at your arm before your face.'],
+  a1_refugio: ['Lona remendada, un fuego que no calienta y gente con ceniza en la piel. Te miran la Marca antes que la cara.', 'Patched canvas, a fire that gives no heat and people with ash on their skin. They look at your Mark before your face.'],
   a2_oasis: ['El agua del oasis está clara. Nadie la bebe después de medianoche.', 'The oasis water is clear. No one drinks it after midnight.'],
   a3_muelle: ['El río golpea el muelle con ritmo de corazón. El agua baja roja desde la selva.', 'The river beats against the landing like a heart. The water comes down red from the jungle.'],
   a4_fortin: ['Muros de hielo, perros que no ladran y una jarla que no duerme. Aquí a los muertos los entierran boca abajo.', 'Walls of ice, dogs that do not bark and a jarl who does not sleep. Here the dead are buried face down.'],
@@ -493,7 +493,7 @@ export const ENTRADA_ZONA: Record<string, [string, string]> = {
   a1_abadia1: ['Las velas siguen encendidas. Nadie las prendió.', 'The candles are still lit. No one lit them.'],
   a1_abadia2: ['Alguien canta en el claustro. De noche.', 'Someone is singing in the cloister. At night.'],
   a1_cata1: ['Se escucha una piedra de afilar.', 'You hear a whetstone.'],
-  a1_pozo: ['El calor sube del fondo. La Marca en tu brazo late.', 'Heat rises from below. The Mark on your arm throbs.'],
+  a1_pozo: ['El calor sube del fondo. La Marca en tu pecho late.', 'Heat rises from below. The Mark on your chest throbs.'],
   a2_dunas: ['El viento borra tus huellas apenas las dejas.', 'The wind erases your footprints as soon as you make them.'],
   a2_oasis_muerto: ['El agua es negra y quieta como un ojo.', 'The water is black and still, like an eye.'],
   a2_tumbas1: ['Huele a canela. Y a algo dulce.', 'It smells of cinnamon. And of something sweet.'],
@@ -512,7 +512,7 @@ export const ENTRADA_ZONA: Record<string, [string, string]> = {
 
 /** La voz de la Marca: lo que la brasa (y en los actos 6 y 7 el dios) te dice al entrar por primera vez a ciertos lugares. */
 export const VOZ_MARCA: Record<string, [string, string]> = {
-  a1_cementerio: ['Tu brazo late. Dentro de la Marca algo dice, muy bajo: «Ahí abajo duerme una hermana mía. Despiértala».', 'Your arm throbs. Inside the Mark something says, very low: "A sister of mine sleeps down there. Wake her."'],
+  a1_cementerio: ['La Marca te late en el pecho. Adentro algo dice, muy bajo: «Ahí abajo duerme una hermana mía. Despiértala».', 'The Mark throbs in your chest. Inside it something says, very low: "A sister of mine sleeps down there. Wake her."'],
   a1_pozo: ['La Marca: «Ella me tuvo en las manos y no se quemó. Tú tampoco te vas a quemar. Somos de la misma sangre».', 'The Mark: "She held me in her hands and did not burn. You will not burn either. We are of the same blood."'],
   a2_tumbas1: ['La Marca: «El rey me vendió su sombra. Tú me vas a dar algo mejor. Todavía no sabes qué».', 'The Mark: "The king sold me his shadow. You will give me something better. You do not know what yet."'],
   a3_templo1: ['La Marca: «Cuenta los escalones. Son tantos como los años que llevo esperándote».', 'The Mark: "Count the steps. There are as many as the years I have waited for you."'],
@@ -712,7 +712,7 @@ export const FANTASMAS: DefFantasma[] = [
       ['Tú lo oyes, ¿verdad? Lo oigo yo también, a través de ti. Como quien oye una fiesta desde la calle, con la cara pegada al vidrio.', 'You hear Him, do you not? I hear Him too, through you. Like someone hearing a feast from the street, with his face pressed to the glass.']] },
   { id: 'v_barrio', zona: 'a6_barrio2', get sprite() { return spriteVesperio(); }, junto: 'hito', trasHeraldo: true, voz: '#e0c8ff', luz: '#b48cff', titulo: ['Vesperio, entre las campanas', 'Vesperio, among the bells'],
     texto: ['Nueve campanas enterradas y ninguna me reconoce. Yo era el que mejor cantaba. Pregúntale a cualquiera.', 'Nine buried bells and not one remembers me. I was the best singer. Ask anyone.'],
-    mas: [['Esa voz en tu brazo ya no es la de ella. Ozmaren se calló cuando cayó el último sello. Ahora te habla Él. Directo.', 'That voice in your arm is not hers anymore. Ozmaren fell silent when the last seal broke. Now He speaks to you. Directly.'],
+    mas: [['Esa voz en tu pecho ya no es la de ella. Ozmaren se calló cuando cayó el último sello. Ahora te habla Él. Directo.', 'That voice in your chest is not hers anymore. Ozmaren fell silent when the last seal broke. Now He speaks to you. Directly.'],
       ['A mí nunca me habló así. Yo le barrí la casa, le encendí las velas, le abrí las cinco puertas. Y la cena se la sirven a otro.', 'He never spoke to me like that. I swept His house, lit His candles, opened His five doors. And supper is served to someone else.']] },
   { id: 'v_cielo', zona: 'a7_cielo', get sprite() { return spriteVesperio(); }, junto: 'hito', trasHeraldo: true, voz: '#e0c8ff', luz: '#b48cff', titulo: ['Vesperio, en la escalera', 'Vesperio, on the stair'],
     texto: ['La noche que la celda amaneció cerrada y vacía, yo estaba aquí. Subí cantando hasta donde se corta la escalera.', 'The night the cell was found locked and empty, I was here. I climbed singing to where the stair breaks off.'],
@@ -764,7 +764,7 @@ export const PELICULA: Record<number, LineaPelicula[]> = {
     { es: 'Subió por el pozo y salió por Santa Oria. Las campanas doblaron solas.', en: 'It climbed the well and burst out over Santa Oria. The bells tolled on their own.' },
     { es: 'Gracias. Una puerta menos.', en: 'Thank you. One door fewer.', voz: true },
     { es: 'Tomó el camino del sur, hacia Sahrim, donde los reyes no mueren. Solo duermen.', en: 'It took the southern road, toward Sahrim, where kings do not die. They only sleep.' },
-    { es: 'Y en tu brazo, la Marca se calentó un poco más.', en: 'And on your arm, the Mark grew a little warmer.' },
+    { es: 'Y en tu pecho, la Marca se calentó un poco más.', en: 'And on your chest, the Mark grew a little warmer.' },
   ],
   2: [
     { es: 'Khamer-Ul volvió al polvo.', en: 'Khamer-Ul went back to dust.' },
@@ -828,7 +828,7 @@ export const ENTREACTO: Record<number, TomaEntreacto[]> = {
     { escena: 'catacumbas', seed: 3, texto: ['La Abadesa cayó. La brasa no.', 'The Abbess fell. The ember did not.'] },
     { escena: 'catedral', seed: 5, texto: ['Subió por el pozo como una chispa que se niega a morir, y en el claustro las campanas doblaron una última vez.', 'It rose up the well like a spark that refuses to die, and in the cloister the bells tolled one last time.'] },
     { escena: 'desierto', seed: 4, texto: ['Tomó el camino del sur, hacia Sahrim, donde los reyes no mueren. Solo duermen.', 'It took the southern road, toward Sahrim, where kings do not die. They only sleep.'] },
-    { escena: 'tumba', seed: 2, figura: 'heraldo', texto: ['Y en tu brazo, la Marca se calentó un poco más.', 'And on your arm, the Mark grew a little warmer.'] },
+    { escena: 'tumba', seed: 2, figura: 'heraldo', texto: ['Y en tu pecho, la Marca se calentó un poco más.', 'And on your chest, the Mark grew a little warmer.'] },
   ],
   2: [
     { escena: 'tumba', seed: 6, texto: ['Khamer-Ul volvió al polvo, sin sombra que lo acompañara.', 'Khamer-Ul returned to dust, with no shadow to keep him company.'] },

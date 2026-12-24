@@ -298,7 +298,7 @@ function boxer(nivel: number, d: Dir, acc: AccThor, f: number): Escena {
     const raiz = ap(marco, del ? B(7.4, s * 3.2, -1.6) : B(-7.8, s * 3.0, -0.4));
     const l1 = (del ? 6.3 : 6.8) * S, l2 = (del ? 7.4 : 7.2) * S;
     let st = { x: 0, z: 0, vuelo: 0 };
-    if (acc === 'caminar') st = paso(f / 8 + (del ? 0 : 0.5) + (s > 0 ? 0.5 : 0), 9 * S, 3.2 * S, 0.52);
+    if (acc === 'caminar') st = vb ? paso(f / 8 + (del ? 0 : 0.5) + (s > 0 ? 0.5 : 0), 14.5 * S, 3.9 * S, 0.44) : paso(f / 8 + (del ? 0 : 0.5) + (s > 0 ? 0.5 : 0), 9 * S, 3.2 * S, 0.52); // (24 dic 2026, nadie patina: al lado del héroe va a 60 unidades por segundo; con pasitos de 20 por ciclo las patas eran un ventilador, el trote de un bóxer es de 38)
     else if (acc === 'correr') st = paso(ph - (del ? 0.47 + (s > 0 ? 0 : 0.07) : (s > 0 ? 0.07 : 0)), 17 * S, 3.8 * S, 0.36);
     const x0 = del ? 7.7 + P.adel : -8.6 + P.atras;
     let pieW = ap(W, [x0 * S + st.x, s * (del ? 3.3 + P.abre * 1.6 : 3.1 + P.abre * 0.8) * S, st.z + (del ? P.alzaDel : P.alzaTra) * S]);

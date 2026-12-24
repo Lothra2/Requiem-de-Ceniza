@@ -7,7 +7,7 @@
 import type { Juego, Monstruo } from '../juego/mundo';
 import type { Estado, Ataque, Marca } from '../juego/jefes';
 import { aro, rellena, pt } from './jefes_mundo';
-import { ctx as ctxUI, E } from '../nucleo/lienzo';
+import { ctx as ctxUI, E, W } from '../nucleo/lienzo';
 import { estadoDe } from '../juego/jefes';
 import { copaDe, saciado, haloS, R_HALO, R_ESPIRAL, type Halo } from '../juego/jefe_aunsaar';
 import { itemsAunVivo, cimaAun, aunDe } from './aun_escena';
@@ -104,8 +104,9 @@ export function copaAunUI(j: Juego, rect: [number, number, number, number] | nul
   const e = estadoDe(m); if (!e) return;
   const t = performance.now() / 1000, k = copaDe(e), a = e.at, bebe = a && a.def.id === 'trago', [x, y, w] = rect;
   // (en PC a la derecha del dintel; en el táctil ahí van los botones de arriba: debajo del dintel, en su punta derecha)
-  const h = rect[3], tac = !!E.tactil;
-  ctxUI.save(); ctxUI.translate(Math.round(tac ? x + w - 16 : x + w + 18), Math.round(tac ? y + h + 2 : y + 2)); ctxUI.scale(tac ? 1.2 : 1.5, tac ? 1.2 : 1.5);
+  // (en pelea la fila de arriba del teléfono se recoge: si al lado del dintel hay sitio, va ahí; debajo le caía encima a la frase del dios)
+  const h = rect[3], tac = !!E.tactil, bajo = tac && x + w + 64 > W - 96;
+  ctxUI.save(); ctxUI.translate(Math.round(bajo ? x + w - 16 : tac ? x + w + 32 : x + w + 18), Math.round(bajo ? y + h + 2 : tac ? y + h / 2 - 20 : y + 2)); ctxUI.scale(tac ? 1.2 : 1.5, tac ? 1.2 : 1.5);
   caliz(ctxUI, 0, 26, k, bebe ? 1.2 : 0, saciado(e) > 0 ? 0.9 : k >= 0.85 ? 0.7 : 0, t);
   ctxUI.restore();
 }

@@ -99,6 +99,10 @@ export function cuadro(S: Sueltos, e: number[], r: Rect, c: [number, number, num
   const u0 = r[0] / S.aw, v0 = r[1] / S.ah, u1 = (r[0] + r[2]) / S.aw, v1 = (r[1] + r[3]) / S.ah, uv = [u0, v0, u1, v0, u1, v1, u0, v1], al = a * (1 - suma);
   for (const i of [0, 1, 2, 0, 2, 3]) { const k = S.n++ * 8, d = S.d; d[k] = e[i * 2]; d[k + 1] = e[i * 2 + 1]; d[k + 2] = uv[i * 2]; d[k + 3] = uv[i * 2 + 1]; d[k + 4] = c[0] * a; d[k + 5] = c[1] * a; d[k + 6] = c[2] * a; d[k + 7] = al; }
 }
+/** Un triángulo suelto, con el pedazo de la textura punto por punto (los vidrios). */
+export function triangulo(S: Sueltos, e: number[], uv: number[], c: [number, number, number], a: number, suma = 0) {
+  if (a <= 0.003 || (S.n + 3) * 8 > S.d.length) return; const al = a * (1 - suma); for (let i = 0; i < 3; i++) { const k = S.n++ * 8, d = S.d; d[k] = e[i * 2]; d[k + 1] = e[i * 2 + 1]; d[k + 2] = uv[i * 2] / S.aw; d[k + 3] = uv[i * 2 + 1] / S.ah; d[k + 4] = c[0] * a; d[k + 5] = c[1] * a; d[k + 6] = c[2] * a; d[k + 7] = al; }
+}
 /** Derecho, centrado en (x, y), de w x h y girado `g`. */
 export function suelto(S: Sueltos, x: number, y: number, w: number, h: number, r: Rect, c: [number, number, number], a: number, suma = 0, g = 0) {
   const cs = Math.cos(g) / 2, sn = Math.sin(g) / 2, ax = w * cs, ay = w * sn, bx = -h * sn, by = h * cs;

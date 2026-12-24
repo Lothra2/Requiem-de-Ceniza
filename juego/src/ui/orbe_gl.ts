@@ -24,7 +24,7 @@ void main(){
   vec3 c;
   // ---- el vidrio vacío: aire oscuro, el humo de lo que se fue y la película que escurre
   { float h=fb(q*.22+vec2(uT*.010,-uT*.020)); c=mix(vec3(.020,.018,.022),vec3(.070,.064,.076),smoothstep(-.9,1.,p.y+.5*p.x*-1.)*.7)+HON*.7*h; float yP=mix(-1.02,.89,uPk);
-    if(uPel>.01&&p.y<yP){ float wx=q.x+(rR(q*.30+4.1)-.5)*.16, c1=rR(vec2(wx*.92+.13,.31)), c2=rR(vec2(wx*2.7+.41,.63)), lar=.10+1.25*c1*c1+.55*pow(c2,3.), cae=smoothstep(.42,.80,c1*.55+c2*.45), yT=yP-.10*rR(vec2(wx*1.7,.9)), dl=(yT-p.y)/lar, al=smoothstep(-.02,.05,yT-p.y)*(1.-smoothstep(.55,1.,dl)); c=mix(c,MED*(.34+.60*cae),uPel*al*(.30+.62*cae)); float gota=exp(-pow((dl-.93)/.07,2.))*smoothstep(.62,.86,c1); c+=(MED*.8+VIV*.25)*gota*uPel; } }
+    if(uPel>.01&&p.y<yP){ float wx=q.x+(rR(q*.30+4.1)-.5)*.16, c1=rR(vec2(wx*.92+.13,.31)), c2=rR(vec2(wx*2.7+.41,.63)), lar=.10+1.25*c1*c1+.55*pow(c2,3.), cae=smoothstep(.42,.80,c1*.55+c2*.45), yT=yP-.10*rR(vec2(wx*1.7,.9)), dl=(yT-p.y)/lar, al=smoothstep(-.02,.05,yT-p.y)*(1.-smoothstep(.55,1.,dl)); c=mix(c,MED*(.34+.60*cae),uPel*al*(.30+.62*cae)); float gota=exp(-(((dl-.93)/.07)*((dl-.93)/.07)))*smoothstep(.62,.86,c1); c+=(MED*.8+VIV*.25)*gota*uPel; } }
   // ---- la cara de arriba, vista de canto: refleja y se riza en anillos
   if(uK>.004&&p.y<yB+aa*2.){ float yc=(p.y-(yF+yB)*.5)/max(cv,.004), d2=length(vec2(ex*1.0,yc)); float an=.5+.5*sin(d2*(8.+uRem*16.)-uT*(1.5+uRem*16.)+rR(q*.3+uT*.02)*4.); vec3 s=mix(MED*.58,VIV*.62,an*(.13+.9*uOla*4.+uRem*.55))+ALM*.12*smoothstep(.4,1.,-ex*.6+yc*.5); s*=1.-.75*uRem*exp(-d2*d2*7.); c=mix(c,s,smoothstep(aa*uR,-aa*uR,dB)*lleno); c+=VIV*exp(-pow(dB/1.1,2.))*.35*lleno; }
   // ---- el cuerpo del líquido
@@ -42,11 +42,11 @@ void main(){
     b*=mix(.50,1.12,smoothstep(1.02,.35,rr)); b+=VIV*exp(-pow(dF/2.6,2.))*.30;
     c=mix(c,b,smoothstep(aa*uR,-aa*uR,dF)*lleno); c+=ALM*exp(-pow(dF/1.05,2.))*(.55+.8*uOla*4.)*lleno*(.5+.5*z); }
   // la onda del golpe
-  if(uGol>.01){ float rg=.10+(1.-uGol)*1.35, bj=step(p.y,yF); c+=VIV*exp(-pow((r-rg)/.16,2.))*uGol*uGol*(.18+.62*bj); }
+  if(uGol>.01){ float rg=.10+(1.-uGol)*1.35, bj=step(p.y,yF); c+=VIV*exp(-(((r-rg)/.16)*((r-rg)/.16)))*uGol*uGol*(.18+.62*bj); }
   // la escarcha que entra por el canto
   if(uE.y>.01){ float cr=1.-abs(2.*fb(p*1.1+3.)-1.), es=smoothstep(.98-.40*uE.y,1.04,r+(cr-.5)*.46); c=mix(c,vec3(.50,.70,.90)*(.40+.75*cr*cr),es*.72*uE.y); c=mix(c,c.bgr*vec3(.8,.95,1.25),uE.y*.22); }
   // ---- el vidrio: el canto grueso, la luz de la ventana arriba a la izquierda, la media luna de abajo y las rayas del uso
-  c*=mix(1.,.30,smoothstep(.72,1.,r)); { float an=atan(p.y,p.x), ri=exp(-pow((r-.955)/.022,2.)); c+=ri*(vec3(.36,.38,.44)*smoothstep(.2,1.,cos(an-2.25))+ (uM==0?vec3(.44,.10,.05):vec3(.08,.22,.50))*smoothstep(.1,1.,cos(an+.85)))*uIn; float mc=exp(-pow((r-.84)/.075,2.))*smoothstep(.35,1.,cos(an+1.0)); c+=VIV*mc*.42*(.35+.65*uK)*uIn;
+  c*=mix(1.,.30,smoothstep(.72,1.,r)); { float an=atan(p.y,p.x), ri=exp(-(((r-.955)/.022)*((r-.955)/.022))); c+=ri*(vec3(.36,.38,.44)*smoothstep(.2,1.,cos(an-2.25))+ (uM==0?vec3(.44,.10,.05):vec3(.08,.22,.50))*smoothstep(.1,1.,cos(an+.85)))*uIn; float mc=exp(-(((r-.84)/.075)*((r-.84)/.075)))*smoothstep(.35,1.,cos(an+1.0)); c+=VIV*mc*.42*(.35+.65*uK)*uIn;
     vec2 v=gira(.62)*(p-vec2(-.36,.50)); float vt=smoothstep(1.,.35,length(v/vec2(.36,.175)))*(.62+.55*rR(p*vec2(1.4,.5)+.2)); c+=vec3(.80,.83,.90)*vt*.46*uIn; vec2 v2=p-vec2(-.60,.16); c+=vec3(.7,.75,.85)*exp(-dot(v2*vec2(1.,.55),v2*vec2(1.,.55))/.0042)*.20*uIn; vec2 v3=p-vec2(.47,-.52); c+=vec3(1.)*exp(-dot(v3,v3)/.0040)*.13*uIn; }
   c=c/(1.+max(vec3(0.),c-.85)*.5); float al=smoothstep(1.+aa,1.-aa,r); o=vec4(clamp(c,0.,1.)*al,al);
 }`;

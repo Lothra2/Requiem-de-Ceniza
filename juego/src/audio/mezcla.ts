@@ -67,8 +67,8 @@ export const limpiarBucles = () => soltarBucles(new Set([...fondos.values()].map
 
 // ------------------------------------------------------------------ una toma
 /** Toca una grabación en `d`. Devuelve lo que dura. `corrida` (0 a 1) cuánto se corren el tono y el volumen de una vez a otra. */
-export function tocarToma(m: Toma, d: AudioNode, t: number, tono: number, k: number, corrida = 1, ac = g!.ac): number {
-  const s = ac.createBufferSource(); s.buffer = m.b; const r = tono * (1 + (Math.random() - 0.5) * 0.07 * corrida); s.playbackRate.value = r; const v = ac.createGain(); v.gain.value = k * (1 + (Math.random() - 0.5) * 0.24 * corrida); s.connect(v); v.connect(d); s.start(t, m.ini); return Math.max(0.05, (m.b.duration - m.ini) / r);
+export function tocarToma(m: Toma, d: AudioNode, t: number, tono: number, k: number, corrida = 1, ac = g!.ac, desde = 0): number {
+  const s = ac.createBufferSource(); s.buffer = m.b; const r = tono * (1 + (Math.random() - 0.5) * 0.07 * corrida); s.playbackRate.value = r; const v = ac.createGain(); v.gain.value = k * (1 + (Math.random() - 0.5) * 0.24 * corrida); s.connect(v); v.connect(d); s.start(t, m.ini + desde); return Math.max(0.05, (m.b.duration - m.ini - desde) / r);
 }
 
 // ------------------------------------------------------------------ agacharse
@@ -85,15 +85,21 @@ export function importancia(id: string): number {
   if (/^p_|^paso|^s_|chapoteo|chispa|click|hojas/.test(id)) return 0; if (/^v_.*_(alerta|ataque|dolor)$|grunido|chillido|libro_|objeto_cae|susurro/.test(id)) return 1;
   if (/^jefe_|rugido_jefe|muerte_heroe|dolor_heroe|nivel|objeto_unico|mision|negado|mana_falta|portal|trueno|campana|marca_|santuario|golpe_critico|v_jefe/.test(id)) return 3; return 2;
 }
-interface Voz { fin: number; prio: number; nodo: GainNode; t0: number }
+interface Voz { fin: number; prio: number; nodo: GainNode; t0: number; id: string }
 let voces: Voz[] = [];
 export const vocesVivas = () => { const t = g?.ac.currentTime ?? 0; voces = voces.filter((v) => v.fin > t); return voces.length; };
-/** ¿Entra otro sonido? Si está lleno corta el más viejo de los que importan menos. */
+/** ¿Entra otro sonido? Si está lleno sale uno de los que importan menos, el que ya dijo casi todo, y se va apagando en un cuarto de segundo (24 dic 2026, Rick: "sonidos de poderes que no se corten
+ *  de golpe": antes se callaba en 40 ms el más viejo, que casi siempre era el fuego a media llamarada). Uno igual de importante solo le cede el sitio cuando ya va por su cola. */
 export function hacerSitio(prio: number, tope: number): boolean {
-  if (!g) return false; if (vocesVivas() < tope) return true; let q: Voz | null = null; for (const v of voces) if (v.prio < prio && (!q || v.prio < q.prio || (v.prio === q.prio && v.t0 < q.t0))) q = v; if (!q) return false;
-  const t = g.ac.currentTime; try { q.nodo.gain.cancelScheduledValues(t); q.nodo.gain.setTargetAtTime(0, t, 0.012); } catch { /* ya */ } voces.splice(voces.indexOf(q), 1); return true;
+  if (!g) return false; if (vocesVivas() < tope) return true; const t = g.ac.currentTime, va = (v: Voz) => (t - v.t0) / Math.max(0.05, v.fin - v.t0); let q: Voz | null = null, qq = -1;
+  for (const v of voces) { const a = va(v), n = v.prio < prio ? 2 - v.prio * 0.35 + a : v.prio === prio && a > 0.5 ? a : -1; if (n > qq) { q = v; qq = n; } }
+  if (!q) return voces.length < tope + 8 && prio > 0;
+  seVa(q, va(q) > 0.4 ? 0.12 : 0.08); return true;
 }
-export const anotarVoz = (nodo: GainNode, dur: number, prio: number) => { voces.push({ nodo, prio, t0: g!.ac.currentTime, fin: g!.ac.currentTime + dur }); };
+/** Una voz se va apagando desde donde está (nunca a tijera). */
+function seVa(v: Voz, tau: number) { const t = g!.ac.currentTime, w = v.nodo.gain; try { if ((w as any).cancelAndHoldAtTime) (w as any).cancelAndHoldAtTime(t); else { const x = w.value; w.cancelScheduledValues(t); w.setValueAtTime(x, t); } w.setTargetAtTime(0, t, tau); } catch { /* ya */ } voces.splice(voces.indexOf(v), 1); }
+/** La anota. De un mismo sonido largo (el fuego, la explosión) suenan cuatro colas a la vez como mucho: la más vieja se retira despacio y la mezcla no se vuelve un ronquido. */
+export const anotarVoz = (nodo: GainNode, dur: number, prio: number, id = '') => { const t = g!.ac.currentTime; voces.push({ nodo, prio, t0: t, fin: t + dur, id }); if (dur < 1.2 || !id) return; const m = voces.filter((v) => v.id === id && v.fin > t); if (m.length > 4) seVa(m[0], 0.22); };
 
 export function conectarMezcla(x: Grafo) { g = x; lugar('cripta'); }
 G.__mezcla = () => ({ sala, cambio, voces: vocesVivas(), fondos: fondosVivos(), agachado: g ? +(agachado - g.ac.currentTime).toFixed(2) : 0, ultFondos });

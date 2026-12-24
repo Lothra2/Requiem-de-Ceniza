@@ -13,6 +13,7 @@ import type { Juego } from '../juego/mundo';
 import { cuadrosPiso, imagenViva } from '../motor/assets';
 import { viejo4 } from '../ui/movil4';
 import { lienzoTrabajo } from '../motor/lienzos';
+import { colorSuelo } from './suelo_vivo';
 
 export const legibleViejo = () => !!(window as any).__heroeLegibleViejo;
 let nec = 0, tNec = 0, tapadoAhora = 0, tapadoAntes = 0;
@@ -24,6 +25,7 @@ const lumCv = typeof document !== 'undefined' ? document.createElement('canvas')
 /** El brillo medio de un piso (0 a 1), una vez por piso: su primer cuadro achicado a un punto. */
 function luzPiso(id: string): number {
   const ya = lumPisos.get(id); if (ya !== undefined) return ya;
+  const cs = colorSuelo(id); if (cs) { lumPisos.set(id, cs[3]); return cs[3]; } // (el piso vivo trae su color: sus baldosas de antes no se cargan)
   const q = cuadrosPiso(id, 0)[0], im = q ? imagenViva(q) : null; if (!im || !lumCv) return 0;
   let v = 0; try { lumCv.width = lumCv.height = 1; const c = lumCv.getContext('2d', { willReadFrequently: true })!; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.clearRect(0, 0, 1, 1); c.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; v = d[3] ? (0.299 * d[0] + 0.587 * d[1] + 0.114 * d[2]) / 255 : 0; } catch { v = 0; }
   lumPisos.set(id, v); return v;

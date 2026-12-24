@@ -9,8 +9,9 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); SAL = os.path.join(AQUI, '../
 CARP = sys.argv[1:]; RONDA = CARP[1]
 man = json.load(open(os.path.join(SAL, 'manifiesto.json')))
 NUEVAS = {'of_comer', 'of_rezo', 'of_charla', 'of_cuclillas', 'v_alza', 'v_despierta', 'v_duerme', 'v_ronda', 'v_vela'}
-# fuera lo de una corrida anterior
-for k in [k for k in man['atlas'] if k.startswith('bv_')]:
+# fuera lo de una corrida anterior (de los monstruos: los heroes de la pantalla de elegir usan el mismo prefijo, `bv_<clase>_<k>` de empacar_vigilia.py, y el 23 dic esta linea se los llevo: nadie se veia en esa pantalla)
+HEROES = {'berserker', 'templario', 'arcanista', 'cazadora', 'nigromante', 'monje', 'druida', 'alquimista'}
+for k in [k for k in man['atlas'] if k.startswith('bv_') and k[3:].rsplit('_', 1)[0] not in HEROES]:
     for t, q in (('atlas', k), ('rel', k + '_n'), ('rel', k + '_h')):
         if q in man[t]:
             p = os.path.join(SAL, man[t][q][0]); os.path.exists(p) and os.remove(p); del man[t][q]

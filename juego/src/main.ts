@@ -12,13 +12,14 @@ import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
 import { partidaEnEnlace } from './ui/traslado';
 import { ofrecerCopia, pedirPersistencia } from './ui/resguardo';
+import { pedirOleos } from './ui/iconos_oleo';
 import { registrar as registrarInstalacion, abrirInstalar } from './nucleo/instalar';
 import { avancePuerta } from './render/equipo_estable';
 import { viejo4 } from './ui/movil4';
 import { puertaRapida } from './motor/puerta_rapida';
 import { teclasRegistro, panelRegistro } from './ui/registro';
 import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, pasoVista, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
-import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, objetoMeta, liberarAtlas, soltarGrandes, precargar, marcarCuadro, faltantes, memoriaAtlas, memoriaRel } from './motor/assets';
+import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, conLaminas, laminaZona, laminasVivas, liberarAtlas, soltarGrandes, precargar, marcarCuadro, faltantes, memoriaAtlas, memoriaRel } from './motor/assets';
 import { esGrande } from './motor/cuerpos_grandes';
 import { aManoGrande } from './render/jefe_cuadro';
 import { prepararSuelo, sueloListo, sueloNuevo } from './render/suelo_vivo';
@@ -165,6 +166,7 @@ import { cambiarArmas } from './juego/armas2';
 import { dejarCadaverDe, recuperarCadaver, apagarMarca, esExtremo } from './juego/cadaveres';
 import { extremoCrear, reiniciarCrear, muerteExtremo, preguntarExtremo, preguntandoExtremo, modalExtremo, cerrarExtremo } from './ui/reglas_ui';
 import { OFICIOS } from './juego/merc';
+import { cerrarPaso, abrirPaso } from './nucleo/red';
 import './juego/reglas_ganchos';
 
 let calentarMundo = 0;
@@ -237,13 +239,32 @@ async function cargarBase() {
   await cargarManifiesto();
   const m = manifiesto();
   const temas = ['campamento', 'monasterio', 'cementerio', 'arboles', 'campo', 'comun', 'armas'];
-  const atl = new Set<string>([...atlasDe('p', Object.keys(m.p)), ...atlasDe('o', Object.keys(m.o).filter((k) => temas.includes(m.o[k].tema))), ...atlasDe('m', clavesCon('m', 'zombi/')), ...atlasDe('m', clavesCon('m', 'cultista/'))]);
+  // (con el piso vivo las baldosas de antes solo se ven en crear y elegir héroe: esas bajan cuando el menú ya está, abajo. Eran 1,5 MB y 22 archivos antes de la portada)
+  const pisos = sueloNuevo() ? new Set<string>() : atlasDe('p', Object.keys(m.p));
+  const atl = new Set<string>([...pisos, ...(conLaminas() ? [] : atlasDe('o', Object.keys(m.o).filter((k) => temas.includes(m.o[k].tema)))), ...atlasDe('m', clavesCon('m', 'zombi/')), ...atlasDe('m', clavesCon('m', 'cultista/'))]);
   for (const c of CLASES) for (const k of ['quieto', 'atacar']) for (const a of atlasDe('h', clavesCon('h', `${c.id}/${k}/`))) atl.add(a);
   // (teléfono, 5 dic 2026, motor/memoria_tactil.ts: en el B esto eran 772 MB de imágenes de una, antes de la portada: los atlas del B son de
   // 2048 x 2048 y cada clase trae 3 o 4. En el teléfono solo los pisos y la clase del último héroe; lo demás baja al dibujarse o al entrar
   // a la zona, como ya bajaban los monstruos. En el PC lo de siempre)
-  if (memoriaJusta()) { atl.clear(); for (const a of atlasDe('p', Object.keys(m.p))) atl.add(a); const cl = heroes.length ? heroeDeIntro().clase : null; if (cl) for (const k of ['quieto']) for (const a of atlasDe('h', clavesCon('h', `${cl}/${k}/`))) atl.add(a); }
-  await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; });
+  // (24 dic 2026: en el PC tampoco: con el B eran 18 MB antes del menú, y ni el menú ni la portada los pintan)
+  if (memoriaJusta() || (window as any).__modoAnim === 'b') { atl.clear(); for (const a of pisos) atl.add(a); const cl = heroes.length ? heroeDeIntro().clase : null; if (cl) for (const k of ['quieto']) for (const a of atlasDe('h', clavesCon('h', `${cl}/${k}/`))) atl.add(a); }
+  await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; }); if (!pisos.size) setTimeout(() => precargar(atlasDe('p', ['lajas|0'])), 1500);
+}
+/** El kit de la sangre y los sustos: hace falta en todas partes. */
+const SIEMPRE = (k: string) => k.startsWith('gore_') && !k.startsWith('gore_pared') && !k.startsWith('gore_huellas') || /^hor_(ojos|sombra|manos|susurro)\|/.test(k), ICONOS_THOR = ['thor_icono_collar|icono', 'thor_icono_barda|icono', 'thor_icono_collar|suelo'];
+let porId: Map<string, { k: string[]; mb: number }> | null = null;
+/**
+ * Las piezas de la zona, en su lámina (motor/assets.ts, `laminaZona`): lo que está puesto y, de lo que se toca (cofres, urnas, trampas, piedras), también sus otras caras: así abrir un cofre no espera nada.
+ * En el teléfono son dos tandas: la de lo que está cerca de donde se entra, que se espera, y la del resto de la zona con la sangre y los sustos, que baja cuando ya se juega (`laminasLuego`). `__laminasDeUna` todo junto.
+ */
+let laminasLuego: { z: string; s: Set<string> } | null = null;
+function piezasZona(z: Juego['zona'] | null, zid: string, lejos: (o: { cx: number; cy: number; hw?: number; hh?: number }) => boolean): Set<string> {
+  const o = (manifiesto() as any).o as Record<string, any>, ya = new Set<string>(), luego = new Set<string>(ICONOS_THOR);
+  if (!porId) { porId = new Map(); for (const k of Object.keys(o)) { const i = k.slice(0, k.indexOf('|')); let q = porId.get(i); if (!q) porId.set(i, (q = { k: [], mb: 0 })); q.k.push(k); for (const e of o[k].f) q.mb += (e[3] * e[4]) / 250e3; } }
+  for (const k of Object.keys(o)) if (SIEMPRE(k)) luego.add(k);
+  if (z) for (const q of z.objetos) { const ks = lejos(q) ? luego : ya; ks.add(claveAtlas(q)); if (!(q.tag || q.dato || q.id.startsWith('trampa_'))) continue; const h = porId.get(q.id); if (h && (h.mb < 2 || q.dato?.mision)) for (const k of h.k) ks.add(claveAtlas({ id: q.id, v: k.slice(k.indexOf('|') + 1) })); }
+  if (!E.tactil || !z || (window as any).__laminasDeUna) { laminasLuego = null; return laminaZona(zid, [...ya, ...luego]); }
+  const s = laminaZona(zid, ya), t = laminaZona(zid, [...ya, ...luego]); laminasLuego = { z: zid, s: new Set([...t].filter((a) => !s.has(a))) }; return s;
 }
 function atlasZona(zid: string): Set<string> {
   const m = manifiesto();
@@ -254,14 +275,14 @@ function atlasZona(zid: string): Set<string> {
   const hh = j!.heroe, lejos = (o: { cx: number; cy: number; hw?: number; hh?: number }) => E.tactil && (o.hw ?? 1) * (o.hh ?? 1) < 30 && Math.abs(o.cx - hh.x) + Math.abs(o.cy - hh.y) > 40; // (las piezas grandes, como la catedral, siempre: se ven de lejos)
   if (z) for (const o of z.objetos) { if (lejos(o)) continue; ids.add(claveAtlas(o)); if (o.dato?.mision) for (const k of Object.keys(m.o)) if (k.startsWith(o.id + '|')) ids.add(k); }
   // piezas que cambian de variante con la historia (la catedral): todas sus variantes
-  if (z) for (const sa of z.salidas) for (const o of sa.piezas ?? []) for (const k of Object.keys(m.o)) if (k.startsWith(o.id + '|')) ids.add(k);
+  if (z && !conLaminas()) for (const sa of z.salidas) for (const o of sa.piezas ?? []) for (const k of Object.keys(m.o)) if (k.startsWith(o.id + '|')) ids.add(k);
   // por tema si todavía no hay zona
-  for (const k of Object.keys(m.o)) if (ids.has(k)) for (const e of m.o[k].f) s.add(e[0]);
+  if (conLaminas()) { for (const a of piezasZona(z, zid, lejos)) s.add(a); } else for (const k of Object.keys(m.o)) if (ids.has(k)) for (const e of m.o[k].f) s.add(e[0]);
   if (!sueloNuevo()) for (const a of atlasDe('p', Object.keys(m.p))) s.add(a); // (con el piso vivo las baldosas de antes no se cargan: 48 MB menos)
   // (teléfono, 24 dic 2026: el héroe con su equipo se pinta en vivo y de sus cuadros de salida solo hace falta el reposo por si la tarjeta falla. Los demás, unos 45 MB, y los
   // efectos horneados de siempre (`w`, 75 MB que en el B casi nunca se dibujan) bajan la primera vez que se ven. Así el viaje a una zona pesa 120 MB menos)
   const liviano = memoriaJusta() && ((j as any).firma ?? 'base') !== 'base';
-  for (const a of atlasDe('h', clavesCon('h', `${j!.heroe.d.clase}/`).filter((k) => !liviano || k.includes('/quieto/')))) s.add(a);
+  for (const a of atlasDe('h', clavesCon('h', `${j!.heroe.d.clase}/`).filter((k) => !k.includes('/munecoV') && (!liviano || k.includes('/quieto/'))))) s.add(a);
   const pool = POBLACION[POBL_ZONA[zid] ?? ''] ?? [];
   const def = ZONAS[zid];
   const mons = new Set(pool.map((p) => MONSTRUOS[p]?.sprite).filter(Boolean));
@@ -284,28 +305,38 @@ function atlasZona(zid: string): Set<string> {
     const usa = (k: string) => { const acc = (k.split('/')[1] ?? '').replace('p_caminar', 'caminar'); return acc === 'quieto' || !acc.startsWith('of_') && acc !== 'caminar' || !quieto && (anda ? acc === 'caminar' : acc === OFICIO_PNJ[sp]?.acc) || !E.tactil && !aldeaVieja() && /of_(fuego|charla|descansa)|caminar/.test(acc); };
     for (const a of atlasDe('m', clavesCon('m', `${sp}/`).filter(usa))) s.add(a); }
   if (def.tipo === 'pueblo' && !aldeaVieja()) for (const id of cuerposAldea(def.acto)) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter((k) => !E.tactil || !/^al\d\w+\/(caminar|correr)\//.test(k)))) s.add(a); // (aldeas vivas: los que viven en este pueblo, un atlas por cuerpo; en el teléfono los cuadros de andar bajan cuando alguien va a dar el primer paso)
-  if (!memoriaJusta()) for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a);
+  if (!memoriaJusta() && (window as any).__modoAnim !== 'b') for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a); // (con el B casi nunca se dibujan: 10 MB que se bajan si hacen falta)
   // kit de gore (sangre, pedazos, reventón) y los sustos: siempre, son livianos
-  for (const k of Object.keys(m.o)) if (k.startsWith('gore_') && !k.startsWith('gore_pared') && !k.startsWith('gore_huellas') || /^hor_(ojos|sombra|manos|susurro)\|/.test(k)) for (const e of m.o[k].f) s.add(e[0]);
+  if (!conLaminas()) for (const k of Object.keys(m.o)) if (SIEMPRE(k)) for (const e of m.o[k].f) s.add(e[0]);
   // íconos del equipo de Thor
-  for (const a of atlasDe('o', ['thor_icono_collar|icono', 'thor_icono_barda|icono', 'thor_icono_collar|suelo'])) s.add(a);
+  if (!conLaminas()) for (const a of atlasDe('o', ICONOS_THOR)) s.add(a);
   // invocaciones del héroe
   if (j!.heroe.d.merc) for (const a of atlasDe('m', clavesCon('m', `${OFICIOS[j!.heroe.d.merc.tipo].sprite}/`))) s.add(a); // (el Ceniciento)
   // (teléfono, 5 dic: los cuerpos de las invocaciones solo para quien invoca, el nigromante, el druida y la cazadora; en el B son 2048 x 2048 y
   // pasaban de 100 MB en cada zona para cualquier clase. Thor siempre. En el PC lo de siempre)
-  const invoca = !memoriaJusta() || ['nigromante', 'druida', 'cazadora'].includes(j!.heroe.d.clase);
+  const invoca = (!memoriaJusta() && (window as any).__modoAnim !== 'b') || ['nigromante', 'druida', 'cazadora'].includes(j!.heroe.d.clase); // (24 dic: en el PC con el B, igual)
   for (const id of [...(invoca ? ['esqueleto', 'esqueleto_arquero', 'ogro', 'necrofago', 'espectro'] : []), `thor_${aspectoThor(j!.heroe.d)}`, `thor_${Math.min(5, aspectoThor(j!.heroe.d) + 1)}`]) for (const a of atlasDe('m', clavesCon('m', `${id}/`))) s.add(a);
   // las formas del druida (el héroe transformado y el Oso espíritu): sus atlas de entrada, así el cambio no espera
   { const hb = j!.heroe.d.habs ?? {}; if (hb.forma_lobo) for (const a of atlasDe('m', clavesCon('m', 'lobo_druida/'))) s.add(a); if (hb.forma_oso || hb.oso_espiritu) for (const a of atlasDe('m', clavesCon('m', 'oso_pardo/'))) s.add(a); }
   // armas del arsenal para íconos
   // (teléfono, 5 dic: no de entrada, unos 83 MB que casi nunca se dibujan; bajan cuando cae un arma. En el PC lo de siempre)
-  if (!memoriaJusta()) for (const k of Object.keys(m.o)) if (k.startsWith('arma_') && (k.endsWith('|flota') || k.endsWith('|suelo'))) for (const e of m.o[k].f) s.add(e[0]);
+  // (24 dic 2026: con las láminas tampoco: la que cae se recorta sola en el obrero, y las casillas llevan su pintura)
+  if (!memoriaJusta() && !conLaminas()) for (const k of Object.keys(m.o)) if (k.startsWith('arma_') && (k.endsWith('|flota') || k.endsWith('|suelo'))) for (const e of m.o[k].f) s.add(e[0]);
   return s;
+}
+/** Las puertas que sella la historia: sellada hasta aceptar la misión, entera después y herida cuando se cumple la otra (la catedral tras la Abadesa). */
+function sellosHistoria(jj: Juego) {
+  const O = (manifiesto() as any)?.o ?? {}, hay = (id: string, v: string) => !!O[id + '|' + v];
+  for (const s of jj.zona.salidas) if (s.sello && s.obj) {
+    const d = jj.heroe.d, quiere = catedralForzada ?? (estadoMision(d, s.sello) === 0 ? 'sellada' : s.herida && estadoMision(d, s.herida) === 3 ? 'herida' : 'entera');
+    for (const o of s.piezas ?? [s.obj]) { const v = hay(o.id, quiere) ? quiere : quiere === 'entera' && hay(o.id, 'abierta') ? 'abierta' : o.v; if (v !== o.v) o.v = v; }
+  }
 }
 async function irAZona(id: string, entrada: string) {
   reiniciarAhorro();
   if (!j) return;
   estado = 'zona'; tEstado = 0; cargaK = 0; cargaMsg = TT(ZONAS[id].nombre); cargaActo = ZONAS[id].acto; empezarCarga(cargaActo);
+  cerrarPaso(); // (los sonidos y las voces esperan a que la zona esté abierta: nucleo/red.ts)
   cerrarPaneles(); ui.mano = null;
   await new Promise((r) => setTimeout(r, 30));
   entrarZona(j, id, entrada);
@@ -327,7 +358,7 @@ async function irAZona(id: string, entrada: string) {
   // el presagio: al bajar a una mazmorra o meterse en una casa abandonada (no al volver a un lugar ya limpio de sustos)
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
   if (ZONAS[id].jefe === 'aun_saar') await esperarAun(6000); else aunFuera(); // (el cuerpo en vivo del dios: se baja y se calienta con la pantalla del viaje puesta, y suelta la tarjeta al salir)
-  const atl = atlasZona(id);
+  sellosHistoria(j); const atl = atlasZona(id);
   // primero soltar lo viejo que no hace falta (partidas largas: sin esto el navegador se queda sin recursos)
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone
   // mata la página pasados los 600 a 700 MB de imágenes ("A problem repeatedly occurred", Rick, 19 nov 2026), y una zona
@@ -351,7 +382,7 @@ async function irAZona(id: string, entrada: string) {
     const zc = j.zona, t1c = performance.now(); while (!sueloListo(zc) && estado === 'zona' && performance.now() - t1c < 4000) { calentarMundo = 1; await new Promise((r) => setTimeout(r, 24)); } calentarMundo = 0; }
   if (!(window as any).__cargaVieja) while (tEstado < 0.5 && estado === 'zona') await new Promise((r) => setTimeout(r, 30));
   precargarViaje(z.acto); precargarViaje(z.acto + 1);
-  estado = 'juego'; tEstado = 0;
+  estado = 'juego'; tEstado = 0; abrirPaso(); if (laminasLuego?.z === id) void asegurar(laminasLuego.s); laminasLuego = null;
   const frase = ENTRADA_ZONA[id];
   const nueva = !(j as any).vistas?.has(id);
   if (frase && nueva) msg(j, frase, '#c0a0a0');
@@ -384,7 +415,7 @@ async function empezarPartida(d: DatosHeroe) {
   // un equipo nuevo así sale antes (lo que falte va en silueta, render/heroe_cuadros.ts, nunca el héroe de otro)
   if (!(window as any).__sinPrecalentarHeroe) pintarHeroe(d.clase, cuerpoDe(d), equipoDibujo(d), firmaVisual(d));
   // (menús forjados) el tablero de Opciones se hornea ya, detrás de la pantalla de carga: así abrirlo desde la pausa no da tirón
-  try { precalentarMenus(); } catch { /* nada */ }
+  try { precalentarMenus(); pedirOleos(d.clase); } catch { /* nada */ } // (y la lámina con los íconos pintados de sus poderes)
   olvidarZonas();
   // atajos: los que no tengan, se llenan con las habilidades aprendidas
   while (d.atajos.length < 10) d.atajos.push(null);
@@ -735,11 +766,7 @@ function controlar(jj: Juego, dt: number) {
   for (const n of jj.npcs) n.hablando = ui.npc === n.npc && !!(ui.izq || ui.der);
   if (h.usar && llega(h.usar.cx + 0.5, h.usar.cy + 0.5, 2.2 + Math.max(h.usar.hw, h.usar.hh) / 2)) { usarObjeto(jj, h.usar); h.usar = null; h.camino = null; }
   // puertas selladas por la historia: la variante del objeto sigue a la misión y no se puede pasar antes
-  for (const s of jj.zona.salidas) if (s.sello && s.obj) {
-    // sellada hasta aceptar la misión, entera después y herida cuando se cumple la otra (la catedral tras la Abadesa)
-    const quiere = catedralForzada ?? (estadoMision(h.d, s.sello) === 0 ? 'sellada' : s.herida && estadoMision(h.d, s.herida) === 3 ? 'herida' : 'entera');
-    for (const o of s.piezas ?? [s.obj]) { const v = objetoMeta(o.id, quiere) ? quiere : quiere === 'entera' && objetoMeta(o.id, 'abierta') ? 'abierta' : o.v; if (v !== o.v) o.v = v; }
-  }
+  sellosHistoria(jj);
   // a una salida elegida (clic o toque) se entra al llegar a su umbral; a una puerta, al llegar a ella
   // la puerta de una obra (la catedral, los monumentos) queda metida en la huella que bloquea: a veces lo más cerca que se llega
   // queda a 3 o 4 casillas y el héroe se quedaba parado delante sin entrar (en a5_rio, a6_barrio2 y otros). Si ya no tiene
@@ -976,8 +1003,8 @@ function cuidarMemoria(ahora: number) {
   // (teléfono, 5 dic: el tope cuenta también los relieves de la luz avanzada, que antes no se soltaban, y se anota la memoria para el informe
   // de fallos; motor/memoria_tactil.ts)
   // (si se pasa del tope, primero los rumbos de los cuerpos grandes que ya nadie mira: pesan mucho y cambian seguido, motor/cuerpos_grandes.ts)
-  if (memoriaJusta()) { if (memoriaAtlas() + memoriaRel() > topeImagenes()) soltarGrandes(40, 1300); liberarAtlas(new Set(), topeImagenes(), 4000, true); anotarMemoria(); return; }
-  liberarAtlas(new Set(), (window as any).__topeTactil ?? TOPE_TACTIL_MB, 4000);
+  if (memoriaJusta()) { if (memoriaAtlas() + memoriaRel() > topeImagenes()) soltarGrandes(40, 1300); liberarAtlas(laminasVivas(), topeImagenes(), 4000, true); anotarMemoria(); return; }
+  liberarAtlas(laminasVivas(), (window as any).__topeTactil ?? TOPE_TACTIL_MB, 4000);
 }
 /** Un error en un cuadro no puede congelar el juego (Rick, 27 nov 2026: se le quedó todo congelado en el Pozo de los Nombres).
  *  Antes solo `paso` estaba protegido y el cuadro pedía el siguiente al final: un error fuera de `paso` paraba el juego para

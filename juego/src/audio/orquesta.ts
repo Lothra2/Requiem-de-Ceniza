@@ -2,6 +2,7 @@
 // verdad (VSCO 2 Community Edition, dominio público, créditos en CREDITOS.md) y un coro armado voz por voz, que prepara `juego/hornear/sonido/orquesta.py`. Aquí se baja solo el instrumento que
 // pide la obra que suena, se decodifican solo las notas que se van a tocar (en el teléfono a 24 kHz: la mitad de memoria) y se tocan: la nota grabada más cercana, corrida al tono justo, con su
 // bucle si se sostiene. Qué se toca y cuándo lo escribe `partitura.ts`. `__musicaVieja` vuelve a los osciladores.
+import { paso, SIN_APURO } from '../nucleo/red';
 import { decodificar } from './banco';
 const G = globalThis as any, RAIZ = './mov/extra/audio/orquesta/';
 interface Grabada { m: number; n: string; o: number; l: number; a: number; b: number; buf: AudioBuffer | null; ini: number; uso: number; pide: boolean }
@@ -18,7 +19,7 @@ export async function abrirOrquesta(ac: BaseAudioContext) {
   estado = 'roto';
 }
 const esperan: (() => void)[] = [];
-async function bin(id: string): Promise<ArrayBuffer | null> { const q = bins.get(id); if (q && q !== 'baja') return q; if (q === 'baja') return null; bins.set(id, 'baja'); for (let k = 0; k < 3; k++) { try { const r = await fetch(`${RAIZ}${id}.bin`); if (r.ok) { const b = await r.arrayBuffer(); bins.set(id, b); return b; } } catch { /* otra vez */ } await new Promise((s) => setTimeout(s, 900 * (k + 1))); } bins.delete(id); return null; }
+async function bin(id: string): Promise<ArrayBuffer | null> { const q = bins.get(id); if (q && q !== 'baja') return q; if (q === 'baja') return null; bins.set(id, 'baja'); await paso(); for (let k = 0; k < 3; k++) { try { const r = await fetch(`${RAIZ}${id}.bin`, SIN_APURO); if (r.ok) { const b = await r.arrayBuffer(); bins.set(id, b); return b; } } catch { /* otra vez */ } await new Promise((s) => setTimeout(s, 900 * (k + 1))); } bins.delete(id); return null; }
 /** Dónde empieza la nota (el mp3 trae hasta 50 ms de silencio adelante). */
 function principio(b: AudioBuffer): number { const d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 0.09)); for (let i = 0; i < n; i++) if (d[i] > 0.0025 || d[i] < -0.0025) return Math.max(0, i / b.sampleRate - 0.002); return 0; }
 function siguiente() {

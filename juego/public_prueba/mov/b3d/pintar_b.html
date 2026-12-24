@@ -17,9 +17,21 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const KZ = Math.sqrt(1.5);
 const V0 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const cargar = (u) => new Promise((ok, mal) => new GLTFLoader().load(u, ok, undefined, mal));
-const [g1, g2, gf] = await Promise.all([cargar('./UAL1_Standard_RM.glb'), cargar('./UAL2_Standard_RM.glb'), cargar('./Mannequin_F.glb')]);
+// (24 dic 2026, entrar más rápido en el teléfono) los movimientos que se usan van apretados en un archivo (herramientas/b3d/empacar_clips.py: medio mega en vez de seis) y cada uno se arma la primera vez que
+// se pide. Donde no está ese archivo (el laboratorio), las dos bibliotecas enteras de siempre
+const [apretados, gm, gf] = await Promise.all([fetch('./clips_b.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null), cargar('./Mannequin_M.glb').catch(() => null), cargar('./Mannequin_F.glb')]);
+const g1 = apretados && gm ? gm : await cargar('./UAL1_Standard_RM.glb'), g2 = apretados && gm ? null : await cargar('./UAL2_Standard_RM.glb');
 const CLIPS = {};
-for (const a of [...g1.animations, ...g2.animations]) {
+if (!g2) {
+  const n = new DataView(apretados).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(apretados, 4, n))), D = new Int16Array(apretados, 4 + n), TIPO = ['.quaternion', '.position', '.scale'];
+  const arma = (c) => {
+    const ts = c.t.map(([k, l]) => (l ? Float32Array.from(l) : Float32Array.from({ length: k }, (_, i) => i / 30))), T = [];
+    for (const [u, p, ti, o, lo, r] of c.p) { const t = ts[ti], N = t.length, C = p ? 3 : 4, v = new Float32Array(N * C); for (let k = 0; k < C; k++) { let q = 0; for (let i = 0, e = o + k * N; i < N; i++) { q = ((q + D[e + i] + 32768) & 65535) - 32768; v[i * C + k] = ((q + 32767) / 65534) * (p ? r[k] : 2) + (p ? lo[k] : -1); } } T.push(p ? new THREE.VectorKeyframeTrack(h.huesos[u] + TIPO[p], t, v) : new THREE.QuaternionKeyframeTrack(h.huesos[u] + TIPO[p], t, v)); }
+    for (const [u, p, v] of c.k) T.push(p ? new THREE.VectorKeyframeTrack(h.huesos[u] + TIPO[p], [0], v) : new THREE.QuaternionKeyframeTrack(h.huesos[u] + TIPO[p], [0], v));
+    return new THREE.AnimationClip(c.n, c.d, T);
+  };
+  for (const c of h.clips) Object.defineProperty(CLIPS, c.n, { enumerable: true, configurable: true, get() { const v = arma(c); Object.defineProperty(CLIPS, c.n, { value: v, enumerable: true, configurable: true, writable: true }); return v; } });
+} else for (const a of [...g1.animations, ...g2.animations]) {
   if (CLIPS[a.name]) continue;
   // sin desplazamiento de la raíz en el piso (el juego mueve al personaje)
   for (const t of a.tracks) if (t.name === 'root.position') for (let i = 0; i < t.values.length; i += 3) { t.values[i] = 0; t.values[i + 2] = 0; }
@@ -4004,6 +4016,7 @@ function pisar(P, zk = 1) { const pel = H.hueso.pelvis; if (!pel || !P?.l) retur
 window.__pasoMide = (rc, f) => { if (H.escVuelo !== true) { escalar(); H.escVuelo = true; } H.raiz.rotation.set(0, 0, 0); const pd = posarEn(rc, f, 0); pd.sinPies = false; const pies = pararCuerpo(pd, 0, '', 0), w = (n) => H.hueso[n].getWorldPosition(V()); return { pies, cadera: w('pelvis').y, rodilla: ['l', 'r'].map((s) => { const a = w('thigh_' + s), b = w('calf_' + s), c = w('foot_' + s); return a.sub(b).angleTo(c.sub(b)) * 180 / Math.PI; }), idle: (() => { pose('Idle_Loop', 0); H.raiz.scale.setScalar(ESC); H.raiz.position.set(0, 0, 0); H.raiz.updateMatrixWorld(true); return { bola: +w('ball_l').y.toFixed(2), tobillo: +w('foot_l').y.toFixed(2), bolaR: +w('ball_r').y.toFixed(2), cadera: +w('pelvis').y.toFixed(1) }; })() }; };
 /** (24 dic, el andar de cada clase) Lo que da de sí el paso de esta receta con este cuerpo: la zancada (unidades del juego por ciclo) y dónde queda cada pie en cada cuadro. */
 window.__pasoDe = (rc) => { if (!H) return null; if (H.escVuelo !== true) { escalar(); H.escVuelo = true; } const n = rc.cuadros.length, pies = []; let a = 1e9, b = -1e9; for (let f = 0; f < n; f++) { H.raiz.rotation.set(0, 0, 0); const pd = posarEn(rc, f, 0); pd.sinPies = false; const p = pararCuerpo(pd, 0, '', 0); pies.push(p); a = Math.min(a, p[1][0]); b = Math.max(b, p[1][0]); } return { z: +(2 * (b - a)).toFixed(2), pies }; };
+window.__clipsBase = () => CLIPS;
 window.__clips = () => Object.fromEntries(Object.entries(CLIPS).map(([k, c]) => [k, c.duration]));
 /** (B10) `piernasK`: los muslos (y lo que cuelga de ellos) más largos, y el cuerpo alzado lo que crecen (Ozmaren con las piernas largas
  *  del sprite); `__disenoB9` lo apaga. La zancada se mide con ellas. */

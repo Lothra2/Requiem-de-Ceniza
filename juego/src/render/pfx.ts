@@ -29,6 +29,8 @@ export const todosPfx = () => (datos ? Object.values(datos) : []);
 
 // paquetes: los bytes comprimidos, guardados (pesan poco); las páginas decodificadas, con tope
 const paquetes = new Map<string, ArrayBuffer | null>();
+/** Las páginas sueltas (en la prueba y en desarrollo). `__pfxPaquetes` los paquetes de antes. */
+const sueltas = () => !(window as any).__pfxPaquetes && typeof createImageBitmap === 'function' && ((typeof __PRUEBA__ !== 'undefined' && __PRUEBA__) || !!(import.meta as any).env?.DEV);
 function paquete(g: string): ArrayBuffer | null {
   if (paquetes.has(g)) return paquetes.get(g)!;
   paquetes.set(g, null);
@@ -44,6 +46,11 @@ function pagina(p: Pagina): Viva['bmp'] {
   let v = paginas.get(p.archivo);
   const ahora = performance.now();
   if (v) { v.uso = ahora; return v.bmp; }
+  if (sueltas()) { // (24 dic 2026) cada página en su archivo (hornear/fx_paginas.py): para ver nevar bajaba un paquete de 4,3 MB, y un solo efecto de los de antes traía 8,6 que se quedaban en memoria
+    const n: Viva = { bmp: null, mpx: (p.w * p.h) / 1e6, uso: ahora, pidiendo: true }; paginas.set(p.archivo, n); memoriaPfx.mpx += n.mpx; memoriaPfx.paginas++;
+    fetch(`./mov/extra/fx/${p.archivo.replace(/\.png$/, '')}.webp`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((x) => createImageBitmap(x)).then((x) => { if (paginas.get(p.archivo) === n) { n.bmp = x; n.pidiendo = false; } else x.close(); }).catch(() => setTimeout(() => { if (paginas.get(p.archivo) === n) soltar(p.archivo); }, 3000));
+    podar(); return null;
+  }
   const buf = paquete(p.ubic[0]); if (!buf) return null;
   v = { bmp: null, mpx: (p.w * p.h) / 1e6, uso: ahora, pidiendo: true };
   paginas.set(p.archivo, v);

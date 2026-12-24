@@ -36,7 +36,8 @@ import { adelantarSuelo, sueloNuevo } from '../render/suelo_vivo';
 import { sangreCuadro } from '../render/sangre_suelo';
 import { k16De } from '../render/giro_vista';
 import * as Pintor from '../motor/pintor';
-import { objetoMeta, dibujarTenido } from '../motor/assets';
+import { objetoMeta, dibujarTenido, conLaminas, laminaExtra } from '../motor/assets';
+import { claveAtlas } from '../render/lumbre_viva';
 
 // ------------------------------------------------------------------ el guion
 export type Curva = 'suave' | 'lineal' | 'entra' | 'sale' | 'corte';
@@ -172,13 +173,13 @@ const semillaDe = (d: DatosHeroe, zid: string) => (hashTxt(d.id + zid) % 100000)
 function atlasDeEscena(z: Zona, poses: ['m' | 'h', string][], extra: string[] = []): Set<string> {
   const m: any = manifiesto(), s = new Set<string>();
   const ids = new Set<string>(extra);
-  for (const o of z.objetos) ids.add(`${o.id}|${o.v}`);
+  for (const o of z.objetos) { ids.add(`${o.id}|${o.v}`); ids.add(claveAtlas(o)); } // (de lo que arde, el dibujo sin su llama)
   for (const sa of z.salidas) for (const o of sa.piezas ?? []) ids.add(`${o.id}|${o.v}`);
-  for (const k of ids) for (const e of m.o?.[k]?.f ?? []) s.add(e[0]);
+  if (conLaminas()) { for (const k of Object.keys(m.o ?? {})) if (k.startsWith('gore_') && !k.startsWith('gore_pared')) ids.add(k); for (const a of laminaExtra('cine~' + z.id, ids)) s.add(a); } else for (const k of ids) for (const e of m.o?.[k]?.f ?? []) s.add(e[0]); // (las piezas del mapa van en láminas, motor/assets.ts)
   for (const a of atlasDe('p', Object.keys(m.p ?? {}))) s.add(a);
   for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a);
   for (const [c, k] of poses) for (const e of m[c]?.[k] ?? []) s.add(e[0]);
-  for (const k of Object.keys(m.o ?? {})) if (k.startsWith('gore_') && !k.startsWith('gore_pared')) for (const e of m.o[k].f) s.add(e[0]);
+  if (!conLaminas()) for (const k of Object.keys(m.o ?? {})) if (k.startsWith('gore_') && !k.startsWith('gore_pared')) for (const e of m.o[k].f) s.add(e[0]);
   return s;
 }
 const spriteDe = (a: Actor, d: DatosHeroe) => a.tipo === 'thor' ? spriteThor(aspectoThor(d)).sprite : a.tipo === 'mon' ? MONSTRUOS[a.mon!]?.sprite : a.tipo === 'sprite' ? a.sprite! : null;
@@ -257,10 +258,10 @@ function posesDe(tm: Toma, [ax, ay]: [number, number], d: DatosHeroe): ['m' | 'h
 function pintaDe(g: Guion, i: number, d: DatosHeroe): Set<string> {
   let s = deToma.get(i); if (s) return s; s = new Set<string>(); const tm = g.tomas[i], z = escenas.get(tm.zona!)?.z; if (!z) return s; deToma.set(i, s);
   const m: any = manifiesto(), a = anclaDe(g, i, z), ids = new Set<string>(tm.objetos ?? []), vistas: [number, number, number, number][] = []; for (let t = 0; t <= tm.dur; t += 0.6) vistas.push(vistaEn(tm, a, t));
-  const ve = (o: { id: string; v: string; cx: number; cy: number }) => { const k = `${o.id}|${o.v}`, q = m.o?.[k]?.f?.[0]; if (!q || ids.has(k)) return; const X = (o.cx - o.cy) * 16 - q[5], Y = (o.cx + o.cy) * 8 - q[6]; if (vistas.some(([ox, oy, w, h]) => X + ox < w + 48 && X + q[3] + ox > -48 && Y + oy < h + 48 && Y + q[4] + oy > -48)) ids.add(k); };
+  const ve = (o: { id: string; v: string; cx: number; cy: number }) => { const k = `${o.id}|${o.v}`, q = m.o?.[k]?.f?.[0]; if (!q || ids.has(k)) return; const X = (o.cx - o.cy) * 16 - q[5], Y = (o.cx + o.cy) * 8 - q[6]; if (vistas.some(([ox, oy, w, h]) => X + ox < w + 48 && X + q[3] + ox > -48 && Y + oy < h + 48 && Y + q[4] + oy > -48)) { ids.add(k); ids.add(claveAtlas(o)); } };
   for (const [c, k] of posesDe(tm, a, d)) for (const e of m[c]?.[k] ?? []) s.add(e[0]); // (los cuerpos primero: si en el teléfono no caben todos los relieves, que sean los suyos)
   for (const o of z.objetos) ve(o); for (const sa of z.salidas) for (const o of sa.piezas ?? []) ve(o as any); for (const p of tm.primer ?? []) { const k = typeof p.id === 'function' ? p.id(z) : p.id; if (k) ids.add(k); }
-  for (const k of ids) { const q = m.o?.[k]; for (const e of [...(q?.f ?? []), ...(q?.caras ?? [])]) s.add(e[0]); }
+  if (conLaminas()) for (const q of atlasDe('o', [...ids])) s.add(q); else for (const k of ids) { const q = m.o?.[k]; for (const e of [...(q?.f ?? []), ...(q?.caras ?? [])]) s.add(e[0]); }
   // (las baldosas de siempre, solo si el piso vivo no va: son 48 MB)
   if (!sueloNuevo()) { const pisos = new Set<string>(); for (let ty = Math.max(0, Math.floor(a[1] / 5) - 7); ty < Math.min(z.th, a[1] / 5 + 8); ty++) for (let tx = Math.max(0, Math.floor(a[0] / 5) - 7); tx < Math.min(z.tw, a[0] / 5 + 8); tx++) { const q = z.pisos[ty * z.tw + tx]; if (q) pisos.add(q.id); }
     for (const q of atlasDe('p', Object.keys(m.p ?? {}).filter((k) => pisos.has(k.slice(0, k.lastIndexOf('|')))))) s.add(q); }

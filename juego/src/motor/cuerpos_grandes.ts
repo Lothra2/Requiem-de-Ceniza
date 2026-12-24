@@ -5,8 +5,9 @@
 // archivos nuevos: cada atlas chico es una receta de recortes de los grandes, que arma un obrero (motor/mini.worker.ts) cuando se pide. Para el
 // resto del juego son atlas como cualquiera (motor/assets.ts), así que se sueltan solos cuando no se usan. Ozmaren peleando queda en unos 150 MB.
 // Qué se tiene a mano de cada uno lo decide render/jefe_cuadro.ts. `__cuerposEnteros` (antes de cargar) lo de antes.
-import { Taller, bajaBitmap, type Pedido, type Pegue } from './mini_obra';
+import { Taller, bajaBlob, type Pedido, type Pegue } from './mini_obra';
 import { memoriaJusta } from './memoria_tactil';
+import { capasDisco } from './discos';
 
 const G = globalThis as any;
 /** Desde cuántos bytes decodificados se parte un cuerpo (en el teléfono también los medianos: el gigante helado, el trol, el ogro). */
@@ -36,21 +37,66 @@ export function partirGrandes(M: any) {
     GRANDES.add(id);
   }
 }
+/**
+ * (24 dic 2026, entrar más rápido) Las piezas del mapa, cada una en su archivo chico (`mov/extra/pz/`, juego/hornear/piezas_sueltas.py): una zona bajaba 13 MB de hojas de 2048 y abría 84 millones de puntos
+ * para usar 2. `pz.json` dice en qué archivo y dónde quedó cada cuadro, por hoja y esquina. Lo que no esté ahí sale de su hoja de siempre. `__hojasEnteras` (antes de cargar) lo de antes.
+ */
+let sueltas: { f: string[]; a: Map<string, Map<number, [number, number, number]>> } | null = null;
+export function ponerSueltas(d: { f: string[]; a: Record<string, number[]> } | null) {
+  if (!d?.f || G.__hojasEnteras || G.__pielVieja || G.__discosEnteros || G.__discosViejos) return; const a = new Map<string, Map<number, [number, number, number]>>();
+  for (const k in d.a) { const v = d.a[k]!, m = new Map<number, [number, number, number]>(); for (let i = 0; i < v.length; i += 5) m.set(v[i]! * 4096 + v[i + 1]!, [v[i + 2]!, v[i + 3]!, v[i + 4]!]); a.set(k, m); } sueltas = { f: d.f, a };
+}
+/** ¿Ese cuadro viaja en su archivo chico? */
+export const enSuelta = (atlas: string, x: number, y: number) => !!sueltas?.a.get(atlas)?.has(x * 4096 + y);
+/** La dirección de un archivo chico de piezas, o nada si el nombre es el de una hoja de siempre. */
+export const urlSuelta = (n: string) => (n.startsWith('pz/') ? './mov/extra/' + n + '.webp' : null);
+function desdeSueltas(de: [string, Pegue[]][]): [string, Pegue[]][] {
+  if (!sueltas) return de; const out = new Map<string, Pegue[]>();
+  for (const [a, ps] of de) { const m = sueltas.a.get(a); for (const p of ps) { const q = m?.get(p[0] * 4096 + p[1]), n = q ? 'pz/' + sueltas.f[q[0]] : a; let l = out.get(n); if (!l) out.set(n, (l = [])); l.push(q ? [q[1], q[2], p[2], p[3], p[4], p[5]] : p); } }
+  return [...out];
+}
+/**
+ * (24 dic 2026) Las láminas de las piezas del mapa. Una zona usa cien piezas regadas en veinte o treinta atlas de 2048: eran unos 200 MB abiertos (el triple con sus
+ * relieves) para pintar 10. Acá se juntan los cuadros que se piden (`[atlas, x, y, w, h]`, sin repetir) en láminas propias, en repisas, y se anota la receta de cada una con la de
+ * sus relieves. Devuelve dónde quedó cada cuadro.
+ */
+export function juntarEnLaminas(M: any, L: any[][], nombre: (i: number) => string): [string, number, number][] {
+  const LADO = 2048, G2 = 2, orden = L.map((_, i) => i).sort((p, q) => L[q]![4] - L[p]![4] || L[q]![3] - L[p]![3]), out: [string, number, number][] = new Array(L.length); let area = 0, ancho = 0; for (const e of L) { area += (e[3] + G2) * (e[4] + G2); ancho = Math.max(ancho, e[3] + G2); }
+  const W = Math.min(LADO, Math.max(ancho, 128, Math.ceil(Math.sqrt(area * 1.08) / 4) * 4)); interface Hoja { r: { y: number; h: number; x: number }[]; y: number; w: number; de: Map<string, Pegue[]> } const hojas: Hoja[] = [];
+  for (const i of orden) {
+    const e = L[i]!, w = e[3] + G2, h = e[4] + G2; let puesto: [number, number, number] | null = null;
+    // (en la repisa donde sobra menos alto; si no entra en ninguna, una nueva; si no hay sitio, otra lámina)
+    for (let k = 0; k < hojas.length && !puesto; k++) { const H = hojas[k]!; let mejor = -1, s = 1e9; H.r.forEach((q, n) => { if (q.x + w <= W && q.h >= h && q.h - h < s) { s = q.h - h; mejor = n; } }); if (mejor >= 0 && s <= h) { const q = H.r[mejor]!; puesto = [k, q.x, q.y]; q.x += w; } else if (H.y + h <= LADO) { puesto = [k, 0, H.y]; H.r.push({ y: H.y, h, x: w }); H.y += h; } }
+    if (!puesto) { hojas.push({ r: [{ y: 0, h, x: w }], y: h, w: 0, de: new Map() }); puesto = [hojas.length - 1, 0, 0]; }
+    const H = hojas[puesto[0]]!; H.w = Math.max(H.w, puesto[1] + w); let p = H.de.get(e[0]); if (!p) H.de.set(e[0], (p = [])); p.push([e[1], e[2], e[3], e[4], puesto[1], puesto[2]]); out[i] = [nombre(puesto[0]), puesto[1], puesto[2]];
+  }
+  hojas.forEach((H, k) => {
+    const n = nombre(k), w = H.w, h = H.y, de = [...H.de]; M.atlas[n] = ['#', w, h]; RECETAS.set(n, { w, h, de: desdeSueltas(de) }); LAMINAS.add(n);
+    if (de.every(([a]) => M.rel?.[a + '_n'] && M.rel?.[a + '_h'])) for (const q of ['_n', '_h']) { M.rel[n + q] = ['#', w, h]; RECETAS.set(n + q, { w, h, de: de.map(([a, p]) => [a + q, p]) }); }
+  });
+  return out;
+}
+const LAMINAS = new Set<string>();
+/** ¿Es una lámina de piezas del mapa? (esas no se sueltan con los cuerpos grandes) */
+export const esLamina = (n: string) => LAMINAS.has(n);
 /** ¿El atlas (o el relieve) se arma aquí en vez de bajarse? */
 export const esReceta = (n: string) => RECETAS.has(n);
 /** De qué atlas grandes salen los recortes de uno por rumbo. */
 export const fuentesDe = (n: string): string[] => RECETAS.get(n)?.de.map(([a]) => a) ?? [];
 
 let obrero: Worker | null | undefined; let local: Taller | null = null; const espera = new Map<string, (b: ImageBitmap | null) => void>();
-const taller = () => (local ??= new Taller(memoriaJusta() ? 1 : 2, memoriaJusta() ? 1 : 3, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, bajaBitmap));
+const avances = new Map<string, number>();
+/** Cuánto lleva armada una receta (0 a 1), para la barra de carga. */
+export const avanceDe = (n: string) => avances.get(n) ?? 0;
+const taller = () => (local ??= new Taller(memoriaJusta() ? 1 : 2, memoriaJusta() ? 1 : 3, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, bajaBlob));
 /** (pruebas) cuántos se armaron, en cuánto tiempo y cuántos en la página en vez del obrero. */
 export const grandesMedidas = { n: 0, ms: 0, peor: 0, enPagina: 0, mal: 0 };
 function hilo(): Worker | null {
   if (obrero !== undefined) return obrero;
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || G.__grandesEnPagina) return (obrero = null);
   try {
-    obrero = new Worker(new URL('./mini.worker.ts', import.meta.url), { type: 'module' }); const M = memoriaJusta(); obrero.postMessage({ max: M ? 2 : 3, quedan: M ? 1 : 4 });
-    obrero.onmessage = (e) => { const f = espera.get(e.data.id); espera.delete(e.data.id); f?.(e.data.b); };
+    obrero = new Worker(new URL('./mini.worker.ts', import.meta.url), { type: 'module' }); const M = memoriaJusta(); obrero.postMessage({ max: M ? 3 : (navigator.hardwareConcurrency || 4) >= 8 ? 6 : 4, quedan: M ? 1 : 4, red: 12 });
+    obrero.onmessage = (e) => { if (e.data.k !== undefined) { avances.set(e.data.id, e.data.k); return; } const f = espera.get(e.data.id); espera.delete(e.data.id); f?.(e.data.b); };
     // (un navegador sin lienzo en los obreros: lo pendiente y lo que venga se arma en la página)
     obrero.onerror = () => { obrero?.terminate(); obrero = null; for (const f of [...espera.values()]) f(null); espera.clear(); };
   } catch { obrero = null; }
@@ -58,9 +104,10 @@ function hilo(): Worker | null {
 }
 /** Arma el atlas chico `n`. `url` da la dirección de cada atlas grande (de color o de relieve) por su nombre. */
 export async function armarReceta(n: string, url: (a: string) => string): Promise<ImageBitmap | null> {
-  const r = RECETAS.get(n)!, t0 = performance.now(); const p: Pedido = { id: n, w: r.w, h: r.h, de: r.de.map(([a, q]) => ({ u: new URL(url(a), location.href).href, p: q })) };
+  const r = RECETAS.get(n)!, t0 = performance.now(); const ab = (u: string) => new URL(u, location.href).href, p: Pedido = { id: n, w: r.w, h: r.h, de: r.de.map(([a, q]) => ({ u: ab(url(a)), p: q })) };
+  if (LAMINAS.has(n)) for (let i = 0; i < r.de.length; i++) { const c = await capasDisco(r.de[i]![0]); if (c) p.de[i]!.c = c.map(ab); } // (el borde de los discos de tierra, como al bajar el atlas entero)
   const h = hilo(); let b = h ? await new Promise<ImageBitmap | null>((ok) => { espera.set(n, ok); h.postMessage(p); }) : null;
   if (!b) { grandesMedidas.enPagina++; b = await taller().pedir(p); }
-  const ms = performance.now() - t0; grandesMedidas.n++; grandesMedidas.ms += ms; grandesMedidas.peor = Math.max(grandesMedidas.peor, ms); if (!b) grandesMedidas.mal++; return b;
+  avances.delete(n); const ms = performance.now() - t0; grandesMedidas.n++; grandesMedidas.ms += ms; grandesMedidas.peor = Math.max(grandesMedidas.peor, ms); if (!b) grandesMedidas.mal++; return b;
 }
 if (typeof window !== 'undefined') G.__grandes = () => ({ ...grandesMedidas, ids: [...GRANDES], obrero: !!obrero });

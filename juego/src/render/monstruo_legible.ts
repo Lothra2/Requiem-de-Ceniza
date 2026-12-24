@@ -13,6 +13,7 @@
 import type { Cuadro } from '../motor/assets';
 import type { Juego } from '../juego/mundo';
 import { cuadrosPiso, imagenViva } from '../motor/assets';
+import { colorSuelo } from './suelo_vivo';
 
 export const monLegibleViejo = () => !!(window as any).__monstruoLegibleViejo;
 
@@ -37,6 +38,7 @@ function colorCuerpo(sp: string, q: Cuadro): Col | null {
 }
 function colorPiso(id: string): Col | null {
   const ya = colPiso.get(id); if (ya !== undefined) return ya;
+  const cs = colorSuelo(id); if (cs) { colPiso.set(id, cs as Col); return cs as Col; } // (el piso vivo trae su color: sus baldosas de antes no se cargan)
   const q = cuadrosPiso(id, 0)[0], im = q ? imagenViva(q) : null; if (!q || !im) return null;
   const c = colorMedio(im, q.x, q.y, q.w, q.h); colPiso.set(id, c); return c;
 }

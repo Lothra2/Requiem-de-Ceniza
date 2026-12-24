@@ -1,20 +1,80 @@
 {
- "salto_lobo": "b80_2",
- "desatar": "b80_2",
- "cuerno_ancestros": "b80_2",
- "andanada": [
-  "t_1",
-  50,
-  50,
-  412
- ],
- "flecha_racimo": "t_1",
- "lluvia_flechas": "t_2",
- "estocada": [
-  "t_2",
-  66,
-  14,
-  430
- ],
- "cepo_dientes": "t_2"
+"salto_lobo": "b80_2",
+"desatar": "b80_2",
+"cuerno_ancestros": "b80_2",
+"andanada": [
+"t_1",
+50,
+50,
+412
+],
+"flecha_racimo": "t_1",
+"lluvia_flechas": "t_2",
+"estocada": [
+"t_2",
+66,
+14,
+430
+],
+"cepo_dientes": "t_2",
+"rafaga_virotes": "v_461",
+"virote_lastre": "v_461",
+"virote_escarcha": "v_461",
+"resorte_templado": "v_572",
+"virote_explosivo": "v_461",
+"virote_tormenta": "v_572",
+"tormenta_virotes": "v_461",
+"virote_veneno": "v_461",
+"virote_perforante": "v_572",
+"golem_sangre": [
+"t_2",
+36,
+14,
+440
+],
+"nudillos_hierro": "t_2",
+"pies_pluma": "t_2",
+"aliento_montana": "t_1",
+"vientre_hierro": [
+"t_1",
+30,
+0,
+470
+],
+"tercer_ojo": "t_1",
+"puno_dios": [
+"t_1",
+20,
+0,
+480
+],
+"oso_espiritu": "t_1",
+"cuervos": [
+"t_1",
+20,
+0,
+470
+],
+"mago_hueso": "t_1",
+"marcha_fosa": "t_1",
+"granizada": [
+"t_1",
+14,
+0,
+470
+],
+"medula_piedra": [
+"t_1",
+16,
+8,
+480
+],
+"dientes_tumba": "r_553",
+"tornado": "r_602",
+"rafaga_golpes": [
+"r_602",
+40,
+60,
+440
+]
 }

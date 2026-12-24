@@ -10,6 +10,7 @@
 // - Los archivos de la clase y el idioma del héroe se bajan al entrar al juego (unos 300 KB); los demás nunca.
 // - Pasa por la cadena del juego (Sonido.vozSalida: el maestro y el limitador) con su volumen propio (Opciones, Voz).
 // - Nada se guarda en la partida. `__vozVieja` la apaga entera.
+import { paso as redLibre, SIN_APURO } from '../nucleo/red';
 import { Sonido } from './sonido';
 import type { Juego } from '../juego/mundo';
 import { momentoDeAviso } from './aviso_voz';
@@ -81,7 +82,7 @@ function precargar(clase: string, idi: 0 | 1) {
 function bajar(a: string) {
   if (crudos.has(a)) return;
   crudos.set(a, 'bajando');
-  fetch(BASE + a).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { crudos.set(a, b); }).catch(() => crudos.set(a, null));
+  redLibre().then(() => fetch(BASE + a, SIN_APURO)).then((r: Response) => (r.ok ? r.arrayBuffer() : null)).then((b: ArrayBuffer | null) => { crudos.set(a, b); }).catch(() => crudos.set(a, null));
 }
 /** El buffer listo para sonar, o null (y lo pide) si todavía no. */
 function buffer(ac: AudioContext, a: string): AudioBuffer | null {

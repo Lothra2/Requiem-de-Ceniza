@@ -5,7 +5,7 @@
 // ('marca_muneco': la del pintor poda lo que no reconoce y se llevaría los héroes pintados).
 //
 // Mientras se pinta un equipo nuevo se sigue viendo el anterior (`previo`), nunca un hueco ni un borrón.
-import Obrero from './pintor.worker.ts?worker&inline';
+import Obrero from './pintor.worker.ts?worker';
 import { accionesClase } from '../juego/anim';
 
 /** Un cuadro listo del muñeco: ya iluminado, con su ancla y la hoja del arma (para el arma viva). */

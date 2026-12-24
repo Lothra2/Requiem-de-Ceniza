@@ -36,6 +36,6 @@ let fallas = 0; const ok = (n, c, x = '') => { console.log((c ? 'ok   ' : 'FALLA
     ok('entrar y salir no acumula nada', new Set(n).size === 1, n);
     await p.evaluate(() => { window.__aldeaVieja = true; }); await ir('a1_refugio'); ok('`__aldeaVieja` vuelve a lo de antes', await p.evaluate(() => !window.__juego().aldea && !window.__aldea())); await p.evaluate(() => { window.__aldeaVieja = false; });
   }
-  const sin = (k) => k.join('|').split(/([,|])/).filter((q) => q !== 'pistas').join('').replace(/,+/g, ','), k1 = await claves(); ok('la partida guarda las mismas claves', sin(k0) === sin(k1), sin(k0) === sin(k1) ? '' : [k0, k1]); // (`pistas` es de siempre: los consejos que ya salieron)
+  const sin = (k) => k.join('|').split(/([,|])/).filter((q) => q !== 'pistas' && q !== 'libro').join('').replace(/,+/g, ','), k1 = await claves(); ok('la partida guarda las mismas claves', sin(k0) === sin(k1), sin(k0) === sin(k1) ? '' : [k0, k1]); // (`pistas` y `libro` son de siempre: los consejos que ya salieron y lo que Odrán anotó)
   const malos = errs.filter((e) => !/favicon|ERR_ABORTED/.test(e)); ok('sin errores en la página', !malos.length, malos.slice(0, 4)); console.log(fallas ? `${fallas} FALLAS` : 'TODO BIEN'); await b.close(); process.exit(fallas ? 1 : 0);
 })();

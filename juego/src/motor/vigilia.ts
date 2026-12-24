@@ -17,7 +17,7 @@
 //    no bajaba);
 // 4. el gesto (no sale hasta tener sus 12; sale al elegir y cada 10 s). Lo pintado se guarda en su propia base de IndexedDB ('marca_vigilia'): la segunda vez
 // sale entero de una. La clave lleva __PINTOR__: si cambia cómo se pinta el cuerpo, se vuelve a pintar solo.
-import Obrero from './pintor.worker.ts?worker&inline';
+import Obrero from './pintor.worker.ts?worker';
 import { accionesClase } from '../juego/anim';
 import { hayGPU } from '../render/luz_gpu';
 

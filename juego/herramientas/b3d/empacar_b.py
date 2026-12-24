@@ -92,7 +92,8 @@ import shutil, time
 BASE3D = os.environ.get('B3D_BASE', '/home/user/b3d_base'); R = os.path.join(SAL, '..', 'b3d')
 # (three.js va en lib3/, no en node_modules/: git ignora node_modules y en /prueba el pintor no cargaba; la página publicada apunta
 # su importmap a ./lib3/)
-for rel in ['node_modules/three/build/three.module.js', 'node_modules/three/examples/jsm/loaders/GLTFLoader.js', 'node_modules/three/examples/jsm/utils/SkeletonUtils.js', 'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js', 'UAL1_Standard_RM.glb', 'UAL2_Standard_RM.glb', 'Mannequin_F.glb', 'UAL_License.txt']:
+# (24 dic 2026: UAL1 y UAL2 ya no viajan con el juego: sus movimientos van apretados, empacar_clips.py. Los originales están en fuentes/)
+for rel in ['node_modules/three/build/three.module.js', 'node_modules/three/examples/jsm/loaders/GLTFLoader.js', 'node_modules/three/examples/jsm/utils/SkeletonUtils.js', 'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js', 'Mannequin_F.glb', 'UAL_License.txt']:
     dst = os.path.join(R, rel.replace('node_modules/three/', 'lib3/'))
     os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy(os.path.join(BASE3D, rel), dst)
 shutil.rmtree(os.path.join(R, 'node_modules'), ignore_errors=True)

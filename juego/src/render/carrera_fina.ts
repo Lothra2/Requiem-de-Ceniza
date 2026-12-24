@@ -226,7 +226,7 @@ if (typeof window !== 'undefined') {
 //     medio (24) y después el cuarto y los tres cuartos (48), los tres entre cada dos cuadros de verdad; con el medio de verdad, el cuarto
 //     entre el cuadro y su medio y los tres cuartos entre el medio y el que sigue. Lo de verdad lo reemplaza apenas llega.
 // Solo en el B y con equipo o aspecto (lo de salida va horneado). `__corridaVieja` vuelve a todo lo de antes.
-import CorridaObrero from '../motor/corrida.worker.ts?worker&inline';
+import CorridaObrero from '../motor/corrida.worker.ts?worker';
 import { finosB, claveDeListaB, cuadrosFinos, cuadrosDeFirma, cuadrosVivos, deFirmaB } from '../motor/pintor';
 import { viejo3 } from '../ui/movil3';
 import type { CrudoI } from '../motor/intermedio';

@@ -26,13 +26,20 @@ export const BASE = typeof __PRUEBA__ !== 'undefined' && __PRUEBA__ ? '../assets
 
 const aCuadro = (e: any[]): Cuadro => ({ img: null, atlas: e[0], x: e[1], y: e[2], w: e[3], h: e[4], ax: e[5], ay: e[6], hoja: e.length >= 12 ? e.slice(7) : e.length >= 11 ? [e[7], e[8], e[9], e[10]] : undefined });
 
+declare const __VERSION__: string;
+/** (24 dic 2026) Los manifiestos van con la versión en la dirección: al abrir otra vez salen de lo que guardó el navegador (antes cada arranque volvía a bajar 2 MB). En desarrollo, siempre de nuevo. */
+const datos = (u: string): Promise<any> => ((import.meta as any).env?.DEV ? fetch(`${u}?t=${Date.now()}`, { cache: 'no-store' }) : fetch(`${u}?v=${__VERSION__}`)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+/** Los que faltan leer, ya pedidos: salen todos a la vez en vez de uno detrás de otro. */
+const enCamino = new Map<string, Promise<any>>(), trae = (u: string) => { const p = enCamino.get(u) ?? datos(u); enCamino.delete(u); return p; };
 export async function cargarManifiesto(): Promise<void> {
-  const r = await fetch(BASE + 'manifiesto.json');
-  man = await r.json();
+  const modo = (globalThis as { __modoAnim?: string }).__modoAnim, pide = (u: string) => { enCamino.set(u, datos(u)); }; pide(BASE + 'manifiesto.json'); pide('./mov/extra/pz/pz.json');
+  if (typeof __PRUEBA__ !== 'undefined' && __PRUEBA__) pide('./mov/extra/manifiesto.json'); if (modo && modo !== 'actual') pide(`./mov/${modo}/manifiesto.json`); if (modo === 'b' && !(globalThis as any).__posesViejas) pide('./mov/b/poses_poder.json');
+  man = (await trae(BASE + 'manifiesto.json')) ?? (await (await fetch(BASE + 'manifiesto.json')).json());
   await capaExtra();
   // las cosas del mapa sin el plato de debajo (herramientas/disolver_discos.py): con `__discosViejos` vuelven los cuadros de antes
   if ((globalThis as any).__discosViejos) try { const v = await (await fetch('./mov/discos_viejos.json')).json(); for (const k in v) if ((man as any).o[k]) Object.assign((man as any).o[k], v[k]); } catch { /* sin lo de antes */ }
   await capaDeModo();
+  ponerSueltas(await trae('./mov/extra/pz/pz.json')); // (las piezas del mapa, cada una en su archivo chico)
   if (man) partirGrandes(man); // (los jefes enormes, por rumbos: motor/cuerpos_grandes.ts)
 }
 /**
@@ -43,7 +50,7 @@ export async function cargarManifiesto(): Promise<void> {
 async function capaExtra() {
   if (!man || !(typeof __PRUEBA__ !== 'undefined' && __PRUEBA__)) return;
   let c: any = null;
-  try { const r = await fetch(`./mov/extra/manifiesto.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) c = await r.json(); } catch { /* sin capa */ }
+  c = await trae('./mov/extra/manifiesto.json');
   if (!c) return;
   const M = man as any;
   // (23 dic: `piel` son los atlas de objetos que solo cambiaron la textura (hornear/textura): con `__pielVieja` quedan los publicados, lisos)
@@ -62,7 +69,7 @@ async function capaDeModo() {
   const modo = (globalThis as { __modoAnim?: string }).__modoAnim;
   if (!man || !modo || modo === 'actual') return;
   let c: any = null;
-  try { const r = await fetch(`./mov/${modo}/manifiesto.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) c = await r.json(); } catch { /* sin capa */ }
+  c = await trae(`./mov/${modo}/manifiesto.json`);
   if (!c) return;
   const M = man as any;
   // (23 dic: `piel` son los atlas de objetos que solo cambiaron la textura (hornear/textura): con `__pielVieja` quedan los publicados, lisos)
@@ -81,7 +88,7 @@ async function capaDeModo() {
   // mov/b/poses_poder.json, van encima de las del empaque; la versión cambia para que el héroe pintado en vivo se repinte. render/poses_b.ts
   // repinta solo esas acciones del héroe de salida. `__posesViejas` lo de antes)
   if (c.recetas && modo === 'b' && !(globalThis as any).__posesViejas) {
-    try { const r = await fetch(`./mov/b/poses_poder.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) { const pp = await r.json(), B = (globalThis as any).__capaB;
+    try { const pp = await trae('./mov/b/poses_poder.json'); if (pp) { const B = (globalThis as any).__capaB;
       for (const [cl, accs] of Object.entries(pp.recetas ?? {})) for (const [acc, rc] of Object.entries(accs as any)) if (B.recetas[cl]) B.recetas[cl][acc] = rc;
       B.version += '~p' + (pp.v ?? 1); B.poses = pp.recetas ?? {}; } } catch { /* sin poses nuevas */ }
   }
@@ -143,7 +150,7 @@ function tarjetaPerdida() {
   for (const [n, r] of rels) if (r instanceof HTMLCanvasElement) rels.delete(n);
   const limpiar = (q: Cuadro) => { if (q.img instanceof HTMLCanvasElement) q.img = null; };
   for (const l of cuadros.values()) l.forEach(limpiar);
-  for (const o of objetos.values()) o.f.forEach(limpiar);
+  deMetas(limpiar);
   for (const f of alPerder) f();
 }
 // (iPhone, 13 dic 2026: Safari cerró la página de Rick cargando la Cueva del Pastor con solo 152 MB de atlas a la vista. Con <img> y
@@ -176,7 +183,7 @@ export function cargarAtlas(nombre: string): Promise<void> {
   const f = fallo.get(nombre);
   if (f && performance.now() - f < 4000) return Promise.resolve(); // (lo que no existe o acaba de fallar no cuenta como faltante: no hay qué esperar)
   faltantes.n++;
-  if (esReceta(nombre)) p = armarReceta(nombre, (a) => urlDe(man!.atlas[a]![0])).then((b) => { cargando.delete(nombre); if (!b) { console.warn('no se armó', nombre); fallo.set(nombre, performance.now()); return; } imgs.set(nombre, atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida) as any) : b); usado.set(nombre, performance.now()); fallo.delete(nombre); });
+  if (esReceta(nombre)) p = armarReceta(nombre, (a) => urlSuelta(a) ?? urlDe(man!.atlas[a]![0])).then((b) => { cargando.delete(nombre); if (!b) { console.warn('no se armó', nombre); fallo.set(nombre, performance.now()); return; } imgs.set(nombre, atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida) as any) : b); usado.set(nombre, performance.now()); fallo.delete(nombre); });
   else p = (async () => {
     for (let i = 0; i < REINTENTOS; i++) {
       if (i) await new Promise((r) => setTimeout(r, 300 * 2 ** i));
@@ -214,6 +221,8 @@ export function liberarAtlas(mantener: Set<string>, topeMB = 500, edadMs = 5000,
   for (const n of cand) { if (total <= tope) break; total -= bytesAtlas(n) + (conRel ? bytesRel(n + '_n') + bytesRel(n + '_h') : 0); fuera.add(n); }
   return echar(fuera, conRel);
 }
+/** Pasa por todos los cuadros de las piezas del mapa que alguien puede tener (las sueltas, las de la zona y las de las zonas de antes). */
+function deMetas(f: (q: Cuadro) => void) { const m = (o: ObjMeta) => { o.f.forEach(f); o.caras?.forEach(f); }; for (const o of objetos.values()) m(o); for (const z of laminas.values()) for (const o of z.metas.values()) m(o); }
 function echar(fuera: Set<string>, conRel: boolean): string[] {
   if (!fuera.size) return [];
   if (conRel) for (const n of fuera) { soltarRel(n + '_n'); soltarRel(n + '_h'); }
@@ -221,7 +230,7 @@ function echar(fuera: Set<string>, conRel: boolean): string[] {
   // los cuadros guardan la imagen: soltarla para que se pueda recoger y se vuelva a pedir al dibujar
   const limpiar = (q: Cuadro) => { if (q.img && fuera.has(q.atlas)) q.img = null; };
   for (const l of cuadros.values()) l.forEach(limpiar);
-  for (const o of objetos.values()) o.f.forEach(limpiar);
+  deMetas(limpiar);
   return [...fuera];
 }
 /**
@@ -229,7 +238,7 @@ function echar(fuera: Set<string>, conRel: boolean): string[] {
  * donde miró: si entre todos pasan del tope, los que llevan rato sin dibujarse se sueltan (vuelven a armarse si hacen falta).
  */
 export function soltarGrandes(topeMB = 700, edadMs = 12000): string[] {
-  let total = 0; const L: string[] = []; for (const n of imgs.keys()) if (esReceta(n)) { L.push(n); total += bytesAtlas(n) + bytesRel(n + '_n') + bytesRel(n + '_h'); }
+  let total = 0; const L: string[] = []; for (const n of imgs.keys()) if (esReceta(n) && !esLamina(n)) { L.push(n); total += bytesAtlas(n) + bytesRel(n + '_n') + bytesRel(n + '_h'); }
   const tope = topeMB * 1e6; if (total <= tope) return []; const ahora = performance.now(), fuera = new Set<string>();
   for (const n of L.filter((n) => ahora - (usado.get(n) ?? 0) > edadMs).sort((a, b) => (usado.get(a) ?? 0) - (usado.get(b) ?? 0))) { if (total <= tope) break; total -= bytesAtlas(n) + bytesRel(n + '_n') + bytesRel(n + '_h'); fuera.add(n); }
   return echar(fuera, true);
@@ -240,15 +249,15 @@ export const atlasListo = (n: string) => imgs.has(n);
 /** (24 dic 2026, las películas en el teléfono) Baja unos atlas al caché del navegador SIN abrirlos (abierto un atlas son 17 MB, su archivo uno o dos): cuando hagan falta, tenerlos es cosa de un instante. De a uno. */
 export async function traerSinAbrir(nombres: Iterable<string>, sigue: () => boolean) {
   const ya = new Set<string>(); // (uno por rumbo de un cuerpo grande no es un archivo: se traen los atlas de donde se recorta)
-  for (const n of nombres) for (const q of esReceta(n) ? fuentesDe(n) : [n]) { if (!sigue()) return; const a = imgs.has(n) || cargando.has(n) || ya.has(q) ? null : man?.atlas[q]?.[0]; if (!a || a[0] === '#') continue; ya.add(q); try { const r = await fetch(urlDe(a)); if (r.ok) await r.arrayBuffer(); } catch { /* se pide otra vez al dibujarlo */ } }
+  for (const n of nombres) for (const q of esReceta(n) ? fuentesDe(n) : [n]) { if (!sigue()) return; const a = imgs.has(n) || cargando.has(n) || ya.has(q) ? null : urlSuelta(q) ?? man?.atlas[q]?.[0]; if (!a || a[0] === '#') continue; ya.add(q); try { const r = await fetch(q.startsWith('pz/') ? a : urlDe(a)); if (r.ok) await r.arrayBuffer(); } catch { /* se pide otra vez al dibujarlo */ } }
 }
 /** (tanda 4) Lo que se quiere tener a mano aunque no se dibuje (los atlas del jefe que se acerca): cuenta como usado ahora, así el cuidado de la memoria del táctil no lo suelta. */
 export function tenerAMano(nombres: Iterable<string>) { const t = performance.now(); for (const n of nombres) { if (!imgs.has(n)) { const f = faltantes.n; cargarAtlas(n); faltantes.n = f; /* (nadie lo está pintando todavía) */ } else usado.set(n, t); } }
 export async function asegurar(nombres: Iterable<string>, progreso?: (h: number, t: number) => void) {
-  const ns = [...new Set(nombres)].filter((n) => !imgs.has(n));
-  let h = 0;
-  progreso?.(0, ns.length);
-  await Promise.all(ns.map((n) => cargarAtlas(n).then(() => progreso?.(++h, ns.length))));
+  const ns = [...new Set(nombres)].filter((n) => !imgs.has(n)); if (!progreso) { await Promise.all(ns.map((n) => cargarAtlas(n))); return; }
+  // (una lámina pesa en la barra lo que pesan los atlas de donde se recorta, y avanza con cada uno)
+  const peso = new Map(ns.map((n) => [n, esReceta(n) ? Math.max(1, fuentesDe(n).length) : 1])), total = [...peso.values()].reduce((a, b) => a + b, 0), listos = new Set<string>(), dice = () => { let h = 0; for (const [n, p] of peso) h += listos.has(n) ? p : p * avanceDe(n); progreso(h, total); };
+  dice(); const reloj = setInterval(dice, 90); try { await Promise.all(ns.map((n) => cargarAtlas(n).then(() => { listos.add(n); dice(); }))); } finally { clearInterval(reloj); }
 }
 
 function lista(grupo: 'h' | 'm' | 'p' | 'i' | 'r' | 'sel', clave: string): Cuadro[] {
@@ -294,10 +303,53 @@ export function objetoMeta(id: string, v: string): ObjMeta | null {
   if (o) return o;
   const raw = man?.o[k];
   if (!raw) return null;
-  o = { ...raw, f: raw.f.map(aCuadro) } as ObjMeta; if (raw.caras) o.caras = raw.caras.map(aCuadro);
+  o = conLaminas() ? suelta(k, raw) : metaDe(raw, aCuadro);
   objetos.set(k, o);
   return o;
 }
+const metaDe = (raw: any, c: (e: any[]) => Cuadro): ObjMeta => { const o = { ...raw, f: raw.f.map(c) } as ObjMeta; if (raw.caras) o.caras = raw.caras.map(c); return o; };
+
+// ------------------------------------------------------------------ la lámina de la zona
+/**
+ * (24 dic 2026) Las piezas del mapa vienen regadas: una zona usa unas cien, que viven en veinte o treinta atlas de 2048. Eran unos 200 MB abiertos en cada zona (más el doble
+ * con sus relieves) para pintar 10, y cada atlas que entra a la tarjeta es un tirón. Al entrar a una zona sus piezas se juntan en una o dos láminas propias (`laminaZona`), y la que
+ * aparece después (un cofre que se abre, un arma en el piso) lleva la suya, chica (`suelta`). Las arma el obrero de motor/cuerpos_grandes.ts recortando de los atlas de siempre:
+ * no hay archivos nuevos y cada cuadro es punto por punto el de antes. `__laminasViejas` (antes de cargar) los atlas enteros.
+ */
+export const conLaminas = () => !!man && !(globalThis as any).__laminasViejas && typeof createImageBitmap === 'function' && typeof document !== 'undefined';
+interface Lamina { metas: Map<string, ObjMeta>; n: number }
+const laminas = new Map<string, Lamina>(); let laminaViva = '';
+const rectos = (k: string): any[][] => { const r = (man as any).o[k]; return r.caras ? [...r.f, ...r.caras] : r.f; };
+/** Junta unas piezas en láminas nuevas y devuelve cómo queda cada una. */
+function empacar(claves: string[], nombre: (i: number) => string): Map<string, ObjMeta> {
+  const L: any[][] = [], de = new Map<string, number>(), id = (e: any[]) => e[0] + ',' + e[1] + ',' + e[2] + ',' + e[3] + ',' + e[4];
+  for (const k of claves) for (const e of rectos(k)) { const q = id(e); if (!de.has(q)) { de.set(q, L.length); L.push(e); } }
+  const en = juntarEnLaminas(man, L, nombre), out = new Map<string, ObjMeta>();
+  for (const k of claves) out.set(k, metaDe((man as any).o[k], (e) => { const [n, x, y] = en[de.get(id(e))!]!; return aCuadro([n, x, y, ...e.slice(3)]); }));
+  return out;
+}
+/** Una pieza que no está en la lámina de la zona: la suya propia, si con eso se ahorra más de la mitad de sus atlas (y si esos atlas no están ya abiertos). */
+function suelta(k: string, raw: any): ObjMeta {
+  let usa = 0, pesa = 0; const at = new Set<string>(); for (const e of rectos(k)) { usa += e[3] * e[4]; at.add(e[0]); }
+  let abiertos = true; for (const a of at) { const v = man!.atlas[a]; if (!v || v[0] === '#') return metaDe(raw, aCuadro); pesa += v[1] * v[2]; if (!imgs.has(a) && !cargando.has(a)) abiertos = false; }
+  return abiertos || (usa > pesa * 0.5 && !rectos(k).every((e: any[]) => enSuelta(e[0], e[1], e[2]))) ? metaDe(raw, aCuadro) : empacar([k], (i) => `u~${k}~${i}`).get(k)!;
+}
+/** Al entrar a una zona: sus piezas (`claves` del manifiesto) quedan en su lámina. Devuelve los atlas que hay que tener. Volver a una zona usa la misma. */
+export function laminaZona(zona: string, claves: Iterable<string>): Set<string> {
+  const ks = [...new Set(claves)].filter((k) => (man as any).o[k]), s = new Set<string>(); let z = laminas.get(zona); if (!z) laminas.set(zona, (z = { metas: new Map(), n: 0 }));
+  const faltan = ks.filter((k) => !z!.metas.has(k)); if (faltan.length) { const n0 = z.n; for (const [k, m] of empacar(faltan, (i) => { z!.n = Math.max(z!.n, n0 + i + 1); return `z~${zona}~${n0 + i}`; })) z.metas.set(k, m); }
+  if (laminaViva && laminaViva !== zona) { const v = laminas.get(laminaViva); if (v) for (const [k, m] of v.metas) if (objetos.get(k) === m) objetos.delete(k); } laminaViva = zona;
+  for (const k of ks) { const m = z.metas.get(k)!; objetos.set(k, m); for (const q of m.f) s.add(q.atlas); if (m.caras) for (const q of m.caras) s.add(q.atlas); }
+  return s;
+}
+/** Lo que pinta una película: lo que no esté ya en la lámina de la zona se junta en una de la película, sin tocar lo demás. Devuelve los atlas de todo. */
+export function laminaExtra(nombre: string, claves: Iterable<string>): Set<string> {
+  const ks = [...new Set(claves)].filter((k) => (man as any).o[k]), v = laminas.get(laminaViva), puestas = (k: string) => v?.metas.get(k) === objetos.get(k) && objetos.has(k), n = 'x-' + nombre, z = laminas.get(n) ?? { metas: new Map<string, ObjMeta>(), n: 0 }; laminas.set(n, z);
+  const faltan = ks.filter((k) => !puestas(k) && !z.metas.has(k)); if (faltan.length) { const n0 = z.n; for (const [k, m] of empacar(faltan, (i) => { z.n = Math.max(z.n, n0 + i + 1); return `z~${n}~${n0 + i}`; })) z.metas.set(k, m); }
+  const s = new Set<string>(); for (const k of ks) { if (!puestas(k)) objetos.set(k, z.metas.get(k)!); const m = objetos.get(k)!; for (const q of m.f) s.add(q.atlas); if (m.caras) for (const q of m.caras) s.add(q.atlas); } return s;
+}
+/** Las láminas de la zona donde se está (el cuidado de la memoria no las suelta: volver a armarlas pide veinte atlas). */
+export function laminasVivas(): Set<string> { const s = new Set<string>(), z = laminas.get(laminaViva); if (z) for (let i = 0; i < z.n; i++) s.add(`z~${laminaViva}~${i}`); return s; }
 /** La cara que le toca a esta pieza en su sitio (`caras` del manifiesto): siempre la misma en el mismo punto, y según el acto. `__unaCara` la primera en todas partes. */
 export function caraDe(m: ObjMeta, o: { cx: number; cy: number }, zona: string, paso = 0): Cuadro {
   const c = m.caras, cn = m.cn ?? 1; if (!c || (globalThis as any).__unaCara) return m.f[paso % m.f.length]; const nc = c.length / cn; const acto = zona[0] === 'a' ? zona[1] : '1', q = m.porActo; let L: number[] | null = q ? q[acto] ?? null : null;
@@ -310,6 +362,7 @@ export function atlasDe(grupo: 'h' | 'm' | 'p' | 'o' | 'i' | 'w', claves: string
   const g = (man as any)?.[grupo] ?? {};
   for (const k of claves) {
     const v = g[k]; if (!v) continue;
+    if (grupo === 'o' && conLaminas()) { const i = k.indexOf('|'), m = objetoMeta(k.slice(0, i), k.slice(i + 1)); if (m) { for (const q of m.f) s.add(q.atlas); if (m.caras) for (const q of m.caras) s.add(q.atlas); } continue; }
     const fs = grupo === 'o' ? v.f : v;
     for (const e of fs) s.add(e[0]);
   }
@@ -364,7 +417,7 @@ export function imgDe(q: Cuadro): CanvasImageSource | null { return imagenViva(q
 //  conoce, pero copias de cuadros guardadas en otros lados (el modo B, los rumbos finos, las sombras) seguían con la imagen cerrada:
 //  "The image source is detached" cortaba el cuadro entero. Un ImageBitmap cerrado mide 0: si es así se suelta y se vuelve a pedir.
 //  `__atlasCerradoViejo` lo de antes)
-const cerrado = (im: unknown): boolean => typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap && im.width === 0 && !(window as any).__atlasCerradoViejo;
+const cerrado = (im: unknown): boolean => (typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap || im instanceof HTMLCanvasElement) && (im as ImageBitmap).width === 0 && !(window as any).__atlasCerradoViejo;
 /** La imagen del cuadro si sigue viva (si el atlas se soltó, la suelta del cuadro y la vuelve a pedir). */
 export function imagenViva(q: Cuadro): CanvasImageSource | null {
   if (q.img && cerrado(q.img)) q.img = null;
@@ -386,7 +439,7 @@ export function dibujar(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: n
 // lienzo de trabajo para teñir sprites (golpe, hielo, veneno, campeones)
 import { fundirDiscos } from './discos';
 import { memoriaJusta, topeImagenes } from './memoria_tactil';
-import { partirGrandes, esReceta, armarReceta, fuentesDe } from './cuerpos_grandes';
+import { partirGrandes, esReceta, armarReceta, fuentesDe, juntarEnLaminas, esLamina, avanceDe, ponerSueltas, enSuelta, urlSuelta } from './cuerpos_grandes';
 import { lienzoTrabajo } from './lienzos';
 export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {
   if (!q) return false;
@@ -420,4 +473,4 @@ export function dibujarSilueta(c: CanvasRenderingContext2D, q: Cuadro | undefine
   return dibujarTenido(c, q, x, y, color, 1, escala);
 }
 /** (pruebas, t5100) lo que hace falta para mirar los atlas desde la página. */
-if (typeof window !== 'undefined') (window as any).__assets = { cuadrosMonstruo, cargarAtlas, imagenDe, relDe, memoriaAtlas, memoriaRel, manifiesto };
+if (typeof window !== 'undefined') (window as any).__assets = { cuadrosMonstruo, cargarAtlas, imagenDe, relDe, memoriaAtlas, memoriaRel, manifiesto, objetoMeta, laminas: () => [...laminas].map(([k, z]) => [k, z.metas.size, z.n]), viva: () => laminaViva }, (window as any).__enLamina = (k: string) => laminas.get(laminaViva)?.metas.has(k);

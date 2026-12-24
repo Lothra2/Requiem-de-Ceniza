@@ -14,7 +14,7 @@ import { dibujarSello } from './forja_menu';
 import { iconoObjeto3D, iconoDeLoot, iconoDeArma, cacheIconos3D } from '../../../src/engine/gotico/iconos3d';
 import { aLoot, arma3dDe } from './loot';
 import { iconoArma3D, cacheArmas3D } from '../../../src/engine/gotico/hud';
-import ObreroIconos from './iconos.worker.ts?worker&inline';
+import ObreroIconos from './iconos.worker.ts?worker';
 import { iconoD2, lineasD2 } from './objetos_d2_ui';
 import { deslizar, marcoDesliz, sinScroll } from './ficha_scroll';
 import { lineasTactil, viejo3, unaVez } from './movil3';
@@ -281,12 +281,11 @@ export function pasoPrecalentar(calma: boolean) {
 (window as any).__precalentar = { estado: estadoPrecalentar, cola: () => colaPre.length, listo: (o: Objeto, w?: number, h?: number) => { const d = desc3D(o); if (!d) return null; return iconos3d.has(JSON.stringify(d) + '|' + Math.round(w ?? o.w * 29 - 1) + '|' + Math.round(h ?? o.h * 29 - 1)); } };
 /** Ícono horneado de la Forja para el equipo de Thor (collar animado, barda fija). */
 export function iconoThor(o: Objeto, x: number, y: number, w: number, h: number, t = 0): boolean {
-  const m = objetoMeta(o.base === 'thor_collar' ? 'thor_icono_collar' : 'thor_icono_barda', 'icono'); if (!m || !m.f.length) return false;
-  const q = m.f[Math.floor((t * 25) / (m.t ?? 3)) % m.f.length]; if (!q) return false;
-  const k = Math.min((w - 4) / q.w, (h - 4) / q.h, 2);
+  const oleo = { pieza: 'propio', variante: o.base === 'thor_collar' ? 'thor_collar' : 'thor_barda' }, pintado = tieneOleo(oleo), m = pintado ? null : objetoMeta(o.base === 'thor_collar' ? 'thor_icono_collar' : 'thor_icono_barda', 'icono'); if (!pintado && (!m || !m.f.length)) return false;
   ctx.save(); ctx.imageSmoothingEnabled = false;
   if (o.tramo === 5 || o.rareza === 'legendario') { ctx.globalAlpha = 0.35 + Math.sin(t * 3) * 0.1; ctx.fillStyle = '#ffb040'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.globalAlpha = 1; }
-  const ok = dibujar(ctx, q, x + w / 2 - (q.w / 2 - q.ax) * k, y + h / 2 - (q.h / 2 - q.ay) * k, k);
+  let ok = pintado && pintarObjeto(oleo, x, y, w, h); // (24 dic 2026) pintados al óleo como los demás
+  if (m) { const q = m.f[Math.floor((t * 25) / (m.t ?? 3)) % m.f.length]!, k = Math.min((w - 4) / q.w, (h - 4) / q.h, 2); ok = dibujar(ctx, q, x + w / 2 - (q.w / 2 - q.ax) * k, y + h / 2 - (q.h / 2 - q.ay) * k, k); }
   if (o.tramo) { ctx.font = `bold 9px ${TITULO}`; ctx.fillStyle = '#ffd890'; ctx.textAlign = 'right'; ctx.fillText(['', 'I', 'II', 'III', 'IV', 'V'][o.tramo], x + w - 3, y + h - 3); }
   ctx.restore(); return ok;
 }

@@ -3,7 +3,8 @@
 // los renglones de la ficha y los íconos de pixel. juego_ui.ts la llama en pocos sitios (ganchos chicos) y le pasa lo suyo con
 // `registrarUI` (la rejilla de objetos, el estado de la interfaz y dónde está el panel), así este módulo no importa juego_ui.
 import { ctx, E, W, H } from '../nucleo/lienzo';
-import { texto, T, TT, IDI, marco, titulo, boton, dentro, envolver, icono, tooltip, TITULO, DEDO } from './comun';
+import { texto, T, TT, IDI, marco, titulo, boton, dentro, envolver, icono, tooltip, TITULO, DEDO, desc3D } from './comun';
+import { pintarObjeto } from './oleo_objetos';
 import { CELDA_INV } from '../../../src/engine/gotico/hud';
 import { Sonido } from '../audio/sonido';
 import { msg, recalc, type Juego } from '../juego/mundo';
@@ -31,9 +32,13 @@ const aPantalla = (x: number, y: number, w: number, h: number): [number, number,
 
 // ------------------------------------------------------------------ íconos de pixel
 const iconos = new Map<string, HTMLCanvasElement>();
+/** Los que guardan algo vivo: su aura (ui/oleo_objetos.ts) late del color de lo que llevan adentro. */
+const LATE: Record<string, string> = { relicario_oria: 'fuego', trofeo_ceniza_pozo: 'fuego', trofeo_sombra_rey: 'sombra', cirio_abad: 'sagrado' };
 /** El ícono de pixel de los objetos nuevos (relicario, trofeos, frascos que se tiran). false si no le toca. */
 export function iconoD2(o: Objeto, x: number, y: number, w: number, h: number, t = 0): boolean {
   const id = idIconoD2(o); if (!id) return false;
+  // (24 dic 2026) pintados al óleo, como los demás: los frascos con la pintura de su poción, y los que guardan algo vivo respiran
+  if (pintarObjeto(id.startsWith('frasco_') ? desc3D(o) : { pieza: 'propio', variante: id, encanto: LATE[id] }, x, y, w, h)) return true;
   const s = Math.max(8, Math.floor(Math.min(w, h) - 2)), f = Math.floor(t * 6) % 8, k = `${id}|${s}|${f}`;
   let c = iconos.get(k);
   if (!c) {

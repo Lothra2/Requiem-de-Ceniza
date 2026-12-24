@@ -13,6 +13,7 @@ import { marcaNpc } from './historia';
 import { girarHacia, dirDe, DIR_VEC, sonarEn, thorDe, nuevaEnt, type Juego, type Npc, type Ent } from './mundo';
 import type { Dir } from '../../../src/engine/gotico/figura';
 import { cuadrosMonstruo, objetoMeta } from '../motor/assets';
+import { adelantar } from '../audio/banco';
 import { vivo as heroeSucio } from './heroe_vivo';
 import { puebloQuieto, fijosPueblo, seTapan, FPS_OFICIO, type Caja } from './pueblo_vivo';
 import { andarA, encararA, para, pasoLibre, enPaso, olvida, descarta, pensarRutas, llevaPaso, cuerpoDePies, pasoViejo, plantado, cercaDe, bultos, GIRO, type Andante } from './pasos';
@@ -168,7 +169,7 @@ const visita = { m: -1, j: -1, c: 0 };
 /** Al entrar al pueblo, con los que tienen nombre ya en su sitio. */
 export function prepararAldea(j: Juego) {
   (j as any).aldea = null; const z = j.zona, h = j.heroe, hoja = h.d.hoja, jefes = hoja?.m?.[2] ?? 0, cai = hoja?.c?.[hoja.c.length - 1]?.t ?? 0;
-  if (z.tipo !== 'pueblo' || aldeaVieja() || !ALDEAS[z.acto]) return;
+  if (z.tipo !== 'pueblo' || aldeaVieja() || !ALDEAS[z.acto]) return; void adelantar('aldea');
   const Z = z as any; if (!Z.aldeaLibre) Z.aldeaLibre = liberarInvisibles(z); const P: Plano = (Z.aldeaPlano ??= armarPlano(j, z.acto));
   const mis = MISIONES.find((m) => (h.d.misiones[m.id] ?? 0) === 2 && j.npcs.some((n) => n.npc === m.da));
   const A: Aldeana = { zona: z.id, acto: z.acto, gente: [], plano: P, globos: [], bolas: [], t: 0, caminos: 1, ninos: null, prox: 3 + R() * 2, proxCharla: 9 + R() * 5, viva: null, dichas: [], sangre: heroeSucio.manchas.length, rayo: false, fueraPnj: new Set(), dadosT: null,
@@ -284,9 +285,9 @@ function hechos(j: Juego, A: Aldeana, v: Vec, acc: string, dt: number) {
     case 'of_hala': if (k === 3) sonarEn(j, 's_madera', v.x + vx * 2, v.y + vy * 2, 0.2, 0.6); break;
     case 'of_venda': if (k === 4 && R() < 0.12) sonarEn(j, 'v_murmullo', v.x, v.y, 0.18, a.def?.voz ? Math.min(1.35, a.def.voz) : 1); break;
     case 'of_rezo': case 'of_postra': if (k === 1 && A.t > a.suena) { a.suena = A.t + 9 + R() * 8; if (cercaHeroe(j, v, 8)) sonarEn(j, 'v_rezo', v.x, v.y, 0.2, Math.min(1.35, a.def?.voz ?? 1)); } break;
-    case 'of_queja': if (k === 2) sonarEn(j, 'v_hombre_dolor', v.x, v.y, 0.16, 0.86); break;
-    case 'of_rie': if (k === 2 && R() < 0.6) sonarEn(j, 'v_murmullo', v.x, v.y, 0.26, 1.12); break;
-    case 'of_ladra': if (k === 1 || k === Math.floor(N / 2) + 1) sonarEn(j, 'v_bestia_dolor', v.x, v.y, 0.34, 1.25 + R() * 0.12); break;
+    case 'of_queja': if (k === 2) { if (R() < 0.5) sonarEn(j, 'a_tos', v.x, v.y, 0.3, 0.92 + R() * 0.1); else sonarEn(j, 'v_hombre_dolor', v.x, v.y, 0.16, 0.86); } break;
+    case 'of_rie': if (k === 2 && R() < 0.6) sonarEn(j, 'a_risa', v.x, v.y, 0.3, Math.max(0.78, Math.min(1.2, (a.def?.voz ?? 1) * 0.92))); break;
+    case 'of_ladra': if (k === 1 || k === Math.floor(N / 2) + 1) sonarEn(j, 'a_ladra', v.x, v.y, 0.5, (/husky/.test(v.npc) ? 0.88 : 1.02) + R() * 0.08); break;
     case 'of_duerme': if (k === 1 && A.t > a.suena && cercaHeroe(j, v, 5)) { a.suena = A.t + 3.4; sonarEn(j, 'v_ronquido', v.x, v.y, 0.1, 1.5); } break;
     default: break;
   }
@@ -360,13 +361,22 @@ function planBicho(j: Juego, A: Aldeana, v: Vec): Paso[] {
     default: return [haz('quieto', 3)];
   }
 }
+/** Lo que se oye de cada animal cuando nadie lo molesta: cada uno a su tiempo y solo de cerca (hornear/sonido/aldeas.py; `__aldeaMuda` lo apaga). */
+const VOZ_BICHO: [RegExp, string, number, number, number, number, number][] = [ // (quién, el sonido, cada cuánto, desde dónde se oye, fuerza y tono)
+  [/gallo/, 'a_gallina', 9, 24, 11, 0.26, 0.8], [/gallina/, 'a_gallina', 6, 17, 10, 0.24, 1], [/cabra/, 'a_oveja', 14, 34, 13, 0.24, 1.08], [/cerdo/, 'a_cerdo', 7, 18, 9, 0.28, 1], [/camello/, 'a_camello', 20, 44, 13, 0.3, 1],
+  [/gato/, 'a_gato', 24, 52, 8, 0.2, 1], [/cuervo/, 'a_cuervo', 16, 40, 16, 0.3, 1], [/gaviota/, 'a_gaviota', 9, 24, 18, 0.3, 1]];
+function vozBicho(j: Juego, A: Aldeana, v: Vec) {
+  const a = v.a; if (A.t < a.suena || G.__aldeaMuda) return; const q = VOZ_BICHO.find(([re]) => re.test(v.npc)); if (!q) { a.suena = 1e9; return; }
+  const [, id, t0, t1, r, vol, tono] = q; if (!a.suena) { a.suena = A.t + entre(1.5, t1); return; } a.suena = A.t + entre(t0, t1); if (v.vivo.accVis === 'of_duerme' || !cercaHeroe(j, v, r)) return; sonarEn(j, id, v.x, v.y, vol, tono * entre(0.96, 1.05));
+}
 function pasoBicho(j: Juego, A: Aldeana, v: Vec, dt: number) {
+  vozBicho(j, A, v);
   const a = v.a, h = j.heroe, que = a.bicho!.que, d = Math.hypot(h.x - v.x, h.y - v.y), anda = (h.acc === 'caminar' || h.acc === 'correr'), T = thorDe(j);
   if (que === 'ave') { volar(j, A, v, dt, d, anda); if (a.dato.vuela) return; }
   // la gallina que huye: del héroe, de Thor y de los niños
   if ((que === 'gallina' || que === 'gato') && !(a.dato.huye > 0)) {
     let sx = 0, sy = 0; const mide = (e: Ent, r: number) => { const x = v.x - e.x, y = v.y - e.y, l = Math.hypot(x, y); if (l < r && l > 0.01) { sx += x / l; sy += y / l; } }; if (anda || d < 1.1) mide(h, que === 'gato' ? 1.7 : 2.3); if (T) mide(T, 2.6); if (que === 'gallina') { for (const n of A.ninos?.L ?? []) if (n.vivo.accVis === 'correr') mide(n, 1.8); }
-    if (sx || sy) { const l = Math.hypot(sx, sy) || 1; a.dato.huye = que === 'gallina' ? entre(0.9, 1.6) : entre(1, 1.8); a.dato.hx = sx / l; a.dato.hy = sy / l; a.plan = []; olvida(v); if (que === 'gallina' && cercaHeroe(j, v, 9)) { for (let i = 0; i < 6; i++) polvo(j, v.x, v.y, 9, uno(['#e8e0d0', '#b8a890', '#8a6a48']), 1, 0.9 + R() * 0.6, (R() - 0.5) * 2, (R() - 0.5) * 2, 26 + R() * 24, 'pluma', 34); if (A.t > (A as any).cacareo || !(A as any).cacareo) { (A as any).cacareo = A.t + 1.2; sonarEn(j, 'v_alado_dolor', v.x, v.y, 0.2, 1.7 + R() * 0.2); } } }
+    if (sx || sy) { const l = Math.hypot(sx, sy) || 1; a.dato.huye = que === 'gallina' ? entre(0.9, 1.6) : entre(1, 1.8); a.dato.hx = sx / l; a.dato.hy = sy / l; a.plan = []; olvida(v); if (que === 'gallina' && cercaHeroe(j, v, 9)) { for (let i = 0; i < 6; i++) polvo(j, v.x, v.y, 9, uno(['#e8e0d0', '#b8a890', '#8a6a48']), 1, 0.9 + R() * 0.6, (R() - 0.5) * 2, (R() - 0.5) * 2, 26 + R() * 24, 'pluma', 34); if (A.t > (A as any).cacareo || !(A as any).cacareo) { (A as any).cacareo = A.t + 1.2; sonarEn(j, 'a_susto', v.x, v.y, 0.42, 0.95 + R() * 0.12); } } }
   }
   if (a.dato.huye > 0 && conPasos(v)) {
     a.dato.huye -= dt; v.t += dt; v.vivo.tOficio += dt; (v as any).alto = 0; const zig = (a.dato.zig ??= R() < 0.5 ? 1 : -1), hx = a.dato.hx - a.dato.hy * 0.42 * zig, hy = a.dato.hy + a.dato.hx * 0.42 * zig, n0 = v.pz?.cola.length ?? 0;
@@ -400,6 +410,7 @@ function pasoNinos(j: Juego, A: Aldeana, dt: number) {
   if (A.viva && (L.includes(A.viva.a as Vec) || L.includes(A.viva.b as Vec))) return;
   // si vienes bañado en sangre, se asustan
   if (A.sangre > 9 && A.t < 22 && dh < 5.5 && N.fase !== 'susto') { fase('susto', 6); const v = L[0]; if (A.globos.length < 2) decir(j, A, v, ['¡Mira cuánta sangre!', 'Look at all that blood!'], true); for (const q of L) { const x = q.x - h.x, y = q.y - h.y, l = Math.hypot(x, y) || 1, s = { x: q.x + (x / l) * 5, y: q.y + (y / l) * 5 }; manda(q, [haz(tiene(q.npc, 'of_susto') ? 'of_susto' : 'quieto', 1.1, { mira: 'heroe' }), ir(bien(s.x, s.y) ? s : { x: cx, y: cy }, { corre: true }), haz(tiene(q.npc, 'of_susto') ? 'of_susto' : 'quieto', 2.5, { mira: 'heroe' })]); } return; }
+  if (/pilla|sigue|nieve/.test(N.fase) && A.t > ((A as any).juegan ?? 4) && dh < 14 && !G.__aldeaMuda) { (A as any).juegan = A.t + entre(9, 19); const v = uno(L); sonarEn(j, 'a_ninos', v.x, v.y, 0.3, entre(0.96, 1.06)); }
   if (N.t > N.T) { const f = N.fase, acto4 = A.acto === 4, con = R(); if (f === 'pilla' || f === 'sigue' || f === 'susto') fase('descansa', entre(8, 13)); else if (dh < 9 && con < 0.45) fase('sigue', entre(8, 13)); else if (acto4 && con < 0.85) fase('nieve', entre(14, 24)); else if (A.acto === 1 && con < 0.7 && A.gente.some((q) => q.a.rol === 'sentado')) fase('cuento', entre(16, 22)); else fase('pilla', entre(14, 24)); }
   switch (N.fase) {
     case 'pilla': {

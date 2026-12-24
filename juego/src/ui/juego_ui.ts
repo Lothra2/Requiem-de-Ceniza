@@ -79,9 +79,10 @@ const panelY = () => Math.max(0, Math.round((H - BAR_H - 432) / 2));
 
 let cursoresC: Record<string, { c: HTMLCanvasElement; a: [number, number] }> | null = null;
 let orbes: Record<string, HTMLCanvasElement[]> | null = null;
-export function prepararHud() {
+/** Los cursores y, solo si se van a ver (el HUD clásico), los orbes de siempre: pintarlos era un tercio de segundo del teléfono al abrir. */
+export function prepararHud(conOrbes = false) {
   if (!cursoresC) { cursoresC = {}; for (const c of cursores()) cursoresC[c.id] = { c: rasterACanvas(c.img), a: c.ancla }; }
-  if (!orbes) { orbes = {}; for (const t of ['vida', 'mana', 'veneno', 'helado'] as const) { orbes[t + '1'] = []; orbes[t + '0'] = []; for (let f = 0; f < 8; f++) { orbes[t + '1'].push(rasterACanvas(orbe(t, 0.985, f))); orbes[t + '0'].push(rasterACanvas(orbe(t, 0, f))); } } }
+  if (conOrbes && !orbes) { orbes = {}; for (const t of ['vida', 'mana', 'veneno', 'helado'] as const) { orbes[t + '1'] = []; orbes[t + '0'] = []; for (let f = 0; f < 8; f++) { orbes[t + '1'].push(rasterACanvas(orbe(t, 0.985, f))); orbes[t + '0'].push(rasterACanvas(orbe(t, 0, f))); } } }
 }
 export function dibujarCursor(tipo: string) {
   if (E.tactil && !ui.mano) return;
@@ -106,7 +107,7 @@ export function dibujarCursor(tipo: string) {
 // ------------------------------------------------------------------ iconos de habilidad (propios)
 /** Un orbe de vida o maná del HUD dibujado a cualquier tamaño (lo usa el HUD táctil). */
 export function orbeHud(tipo: string, k: number, x: number, y: number, s: number, f: number) {
-  prepararHud(); if (!orbes) return;
+  prepararHud(true); if (!orbes) return;
   const S = ladoOrbe();
   ctx.drawImage(orbes[tipo + '0'][f], x, y, s, s);
   const corte = S * (1 - Math.max(0, Math.min(1, k))) * 0.86 + S * 0.07;
@@ -230,7 +231,7 @@ export function dibujarBarra(j: Juego, t: number) {
   // pantalla baja con un panel abierto: la barra no se dibuja (taparía el panel)
   for (const k of ['agresivo', 'golpe', 'poder', 'barra']) delete hud[k];
   if (compacto() && (ui.izq || ui.der)) return;
-  prepararHud();
+  prepararHud(true);
   const h = j.heroe, bx = barraX(), by = barraY();
   hud.barra = [Math.max(0, bx), by, Math.min(W, 800), BAR_H];
   ctx.fillStyle = '#080605'; ctx.fillRect(0, by + 56, W, BAR_H - 56);
@@ -1589,7 +1590,7 @@ function panelElegir(j: Juego, x: number, y: number) {
   const lista: Habilidad[] = [ATAQUE, ...habilidadesDe(h.d.clase).filter((hb) => (h.d.habs[hb.id] ?? 0) > 0 && hb.tipo !== 'pasiva' && (ui.elegirLado === 'der' || hb.tipo !== 'aura'))];
   const at = ui.elegirAtajo;
   marco(x, y, PANEL_W, PANEL_H); titulo(at >= 0 ? `${T('Atajo', 'Hotkey')} ${teclaAtajo(at)}` : ui.elegirLado === 'izq' ? T('Botón izquierdo', 'Left button') : T('Botón derecho', 'Right button'), x, y, PANEL_W);
-  texto(E.tactil ? T('Toca un poder para leer qué hace; tócalo otra vez para ponerlo', 'Tap a skill to read it; tap again to equip it') : at >= 0 ? T('Clic en un poder para ponerlo en este atajo', 'Click a skill to put it on this hotkey') : T('Clic lo pone en el botón; su tecla (5-9, 0, F7-F10) lo pone en ese atajo', 'Click sets the button; a hotkey (5-9, 0, F7-F10) sets that hotkey'), x + 160, y + 52, { alin: 'center', tam: 11, color: '#a09070' });
+  const ayuda = envolver(E.tactil ? T('Toca un poder para leer qué hace; tócalo otra vez para ponerlo', 'Tap a skill to read it; tap again to equip it') : at >= 0 ? T('Clic en un poder para ponerlo en este atajo', 'Click a skill to put it on this hotkey') : T('Clic lo pone en el botón; su tecla (5-9, 0, F7-F10) lo pone en ese atajo', 'Click sets the button; a hotkey (5-9, 0, F7-F10) sets that hotkey'), PANEL_W - 28, 11); ayuda.slice(0, 2).forEach((l, i) => texto(l, x + PANEL_W / 2, y + (ayuda.length > 1 ? 45 + i * 12 : 52), { alin: 'center', tam: 11, color: '#a09070' })); // (en dos renglones si no entra: se salía del marco)
   let encima: Habilidad | null = null, ey = 0;
   lista.forEach((hb, i) => {
     const xx = x + 16 + (i % 6) * 48, yy = y + 64 + Math.floor(i / 6) * 50, s = 42;

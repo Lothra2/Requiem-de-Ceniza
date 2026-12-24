@@ -7,6 +7,8 @@
 const RAIZ = 'mov/extra/discos/';
 let lista: Record<string, number> | null = null, pedida: Promise<void> | null = null;
 const pedirLista = () => (pedida ??= fetch(RAIZ + 'discos.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((d) => { lista = d; }));
+/** Las capas de un atlas (lo que se borra y lo que sigue por debajo), para el obrero que recorta (motor/cuerpos_grandes.ts). Nada si no tiene. */
+export async function capasDisco(nombre: string): Promise<string[] | undefined> { if ((window as any).__discosEnteros) return undefined; if (!lista) await pedirLista(); const n = lista?.[nombre]; return n ? [RAIZ + nombre + '.webp', ...(n === 2 ? [RAIZ + nombre + '_s.webp'] : [])] : undefined; }
 type Img = HTMLImageElement | ImageBitmap | HTMLCanvasElement;
 async function capa(url: string): Promise<ImageBitmap | null> { try { const r = await fetch(url); if (!r.ok) return null; return await createImageBitmap(await r.blob()); } catch { return null; } }
 export async function fundirDiscos(nombre: string, im: Img): Promise<Img> {

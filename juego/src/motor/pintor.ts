@@ -1,6 +1,8 @@
 // Pinta en vivo (con Web Workers) los cuadros del héroe cuando cambia el equipo, y los guarda en IndexedDB.
 import { cuadrosHeroeFinos, hayFinosHorneados, type Cuadro } from './assets';
+/*sin huella*/ /* (24 dic 2026: el obrero va en su propio archivo y se baja cuando hace falta. La línea de abajo queda de comentario para que la huella no cambie y nadie se repinte)
 import Obrero from './pintor.worker.ts?worker&inline';
+*/ import Obrero from './pintor.worker.ts?worker'; /*sin huella*/
 import { accionesClase } from '../juego/anim';
 import { ordenarTrabajos } from './pintor_orden'; /*sin huella*/
 import { motorB, armarSi, cuadroB, RUMBO_B } from './pintor_b'; /*sin huella*/

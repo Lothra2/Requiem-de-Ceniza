@@ -285,7 +285,7 @@ def hornea(id):
         out.append((a_mp3(x, 112 if g == 'intro' or g.startswith('final_') else 80), round(len(x) / SR, 3), round(float(np.abs(x).max()), 2), round(float(fuerza(x)), 1)))
     return id, g, out
 if __name__ == '__main__':
-    import jefes, intro, finales; R.update(jefes.R); R.update(intro.R); R.update(finales.R) # (los jefes, las firmas y las reglas: jefes.py; la música de la intro: intro.py; la de los cuatro finales: finales.py)
+    import jefes, intro, finales, aldeas; R.update(jefes.R); R.update(intro.R); R.update(finales.R); R.update(aldeas.R) # (los jefes, las firmas y las reglas: jefes.py; la música de la intro: intro.py; la de los cuatro finales: finales.py)
     ids = [k for k in R if len(sys.argv) < 2 or k in sys.argv[1].split(',')]; os.makedirs(SAL, exist_ok=True)
     with ProcessPoolExecutor(int(os.environ.get('HILOS', 4))) as p: H = list(p.map(hornea, ids))
     for id, g, o in H: print(f'{id:20s} {g:9s}', ' '.join(f'{d:.2f}s/{q:.1f}' for _, d, _, q in o))

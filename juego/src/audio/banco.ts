@@ -2,6 +2,8 @@
 // ambientes `ambientes.py`, por capas, a partir de grabaciones CC0 (créditos en CREDITOS.md). Aquí se bajan por grupos, se decodifican recién cuando hacen falta (en el teléfono
 // entero serían más de 100 MB en memoria) y se sirven de a una toma al azar sin repetir las últimas. Lo que todavía no está listo devuelve null y suena la síntesis de siempre.
 // `__sonidoViejo` apaga todo esto.
+import { paso, SIN_APURO } from '../nucleo/red';
+
 const G = globalThis as any;
 const RAIZ = './mov/extra/audio/';
 
@@ -23,7 +25,7 @@ export async function arrancarBanco(c: AudioContext) {
   estado = 'listo'; for (const [ids, n] of pendientes.splice(0)) precalentar(ids, n);
   for (const g of ['combate', 'pasos', 'cosas', 'voces', 'magia', 'firmas', 'sueltos', 'ambiente']) await grupo(g);
 }
-const trae = async (f: string) => { for (let k = 0; k < 3; k++) { try { const r = await fetch(RAIZ + f); if (r.ok) return r; } catch { /* otra vez */ } await new Promise((s) => setTimeout(s, 700 * (k + 1))); } return null; };
+const trae = async (f: string) => { for (let k = 0; k < 3; k++) { try { const r = await fetch(RAIZ + f, SIN_APURO); if (r.ok) return r; } catch { /* otra vez */ } await new Promise((s) => setTimeout(s, 700 * (k + 1))); } return null; };
 let leyendo: Promise<boolean> | null = null; const pendientes: [string[], number][] = [];
 const leerFicha = () => (leyendo ??= (async () => {
   const [a, b] = await Promise.all([trae('banco.json'), trae('ambientes.json')]); if (!a) return false;
@@ -33,7 +35,7 @@ const leerFicha = () => (leyendo ??= (async () => {
 export async function adelantar(g: string) { if (!G.__sonidoViejo && (await leerFicha())) await grupo(g); }
 const bajando = new Set<string>();
 /** Baja un grupo (los de los jefes, `j1` a `j7`, recién cuando hace falta el suyo). */
-async function grupo(g: string) { if (grupos.has(g) || bajando.has(g)) return; bajando.add(g); const r = await trae(g + '.bin'); if (r) { grupos.set(g, await r.arrayBuffer()); listos.forEach((f) => f(g)); } bajando.delete(g); }
+async function grupo(g: string) { if (grupos.has(g) || bajando.has(g)) return; bajando.add(g); if (g !== 'combate' && g !== 'pasos') await paso(); const r = await trae(g + '.bin'); if (r) { grupos.set(g, await r.arrayBuffer()); listos.forEach((f) => f(g)); } bajando.delete(g); }
 const listos: ((g: string) => void)[] = [];
 /** Para lo que quiere pedir tomas apenas baja su grupo. */
 export const alBajar = (f: (g: string) => void) => { listos.push(f); for (const g of grupos.keys()) f(g); };
@@ -79,7 +81,7 @@ export function tomar(id: string): Toma | null {
 /** Un bucle de ambiente. Null mientras baja (vuelve a preguntar). */
 export function bucle(id: string): Bucle | null {
   if (!bancoVivo() || !amb || !(id in amb.b)) return null; const q = bucles.get(id); if (q === 'baja' || q === 'roto') return null; if (q) return q; bucles.set(id, 'baja');
-  fetch(`${RAIZ}bucles/${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then(decodifica).then((b) => { bucles.set(id, { b, ini: 0.3, largo: amb!.b[id] }); }, () => { bucles.set(id, 'roto'); setTimeout(() => bucles.delete(id), 20000); }); return null;
+  paso().then(() => fetch(`${RAIZ}bucles/${id}.mp3`, SIN_APURO)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then(decodifica).then((b) => { bucles.set(id, { b, ini: 0.3, largo: amb!.b[id] }); }, () => { bucles.set(id, 'roto'); setTimeout(() => bucles.delete(id), 20000); }); return null;
 }
 /** Los bucles que ya no se usan se sueltan (cada uno pesa 4 a 5 MB decodificado). */
 export function soltarBucles(quedan: Set<string>) { for (const [id, b] of bucles) if (typeof b === 'object' && !quedan.has(id)) bucles.delete(id); }

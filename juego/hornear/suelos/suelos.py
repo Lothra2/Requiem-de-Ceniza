@@ -125,7 +125,10 @@ def hielo(sem=851, mats=('hielo_v', 'nieve_v'), base=.42, polvo=.60):
     """Hielo de lago: hondo y oscuro, con grietas blancas a distintas honduras y la nieve barrida encima."""
     s = Suelo(list(mats)); x, y = tuerce(6, 12, 1.0, 60, sem); g = fbm(5, sem + 1, 4); H = (fbm(9, sem + 2, 3) - .5) * 1.0; t = base + (g - .5) * .52 + (fbm(24, sem + 3, 3) - .5) * .12; m = np.zeros(X.shape, np.uint8)
     for n, w, k, d in ((5, .95, .34, 0), (9, .55, .2, 3), (16, .4, .10, 7)): r = voronoi(puntos(n, sem + 5 + n, 0, 1.3), x + d, y + d); q = (r.e < w * (0.35 + fbm(12, sem + 9 + n, 2))); t = np.where(q, t + k, t); H = H - np.where(q & (n < 9), .5, 0)
-    bur = ruido(170, sem + 14) > .86; t = np.where(bur, t + .12, t); s.alto = H.astype(np.float32); s.tono = t.astype(np.float32); s.mat = m.astype(np.uint8); a = fbm((5, 9), sem + 15, 4); z = fbm((12, 40), sem + 16, 3); q = a + (z - .5) * .16 > polvo; s.pon(q, 1, H + 1.2 + (a - polvo) * 12 + z * 1.0, .56 + (z - .5) * .16); return fin(s, ao=.6)
+    bur = ruido(170, sem + 14) > .86; t = np.where(bur, t + .12, t); s.alto = H.astype(np.float32); s.tono = t.astype(np.float32); s.mat = m.astype(np.uint8); a = fbm((5, 9), sem + 15, 4); z = fbm((12, 40), sem + 16, 3)
+    # (24 dic 2026: la nieve arrancaba de golpe, con su escalon y de un solo tono: parecia papel recortado encima del hielo. Ahora el viento la barre: el borde se deshace en granos, sube de a poco y lleva sus ondas)
+    f = a + (z - .5) * .16; gr = ruido(230, sem + 17) * .7 + ruido(90, sem + 18) * .3; den = paso(polvo - .10, polvo + .04, f); q = gr < den * .92 + paso(.7, 1, den) * .3; ad = paso(polvo - .03, polvo + .17, f); on = cresta((16, 84), sem + 19, 3, x=X + (fbm(5, sem + 20, 2) - .5) * 70)
+    s.pon(q, 1, H + .10 + ad * 3.2 + (on - .5) * 1.5 * ad, .39 + ad * .17 + (on - .55) * .26 * (.35 + ad) + (gr - .5) * .07); return fin(s, ao=.6)
 def selva(sem=901, base=(.42, 'par_tierra'), hojas=(('hoja_verde', 'hoja_parda', 'hoja_roja'), 2600), musgo=.50, raiz=14):
     """Suelo de selva: hojas de a una, unas sobre otras, raices que las levantan y musgo en lo humedo."""
     s = Suelo([base[1], *hojas[0], 'musgo_v', 'a3_raiz']); tierra(s, np.ones((N, N), bool), 0, sem, base[0] - .04, 0, 1.0, .24, .4); den = paso(.28, .5, fbm(5, sem + 3, 3)); nh = len(hojas[0]); sellar(s.alto, s.tono, s.mat, hojas[1], sem + 4, (2.6, 5.0), f_hoja, list(range(1, nh + 1)) + [2, 2], .16, den, .3, .55, tono0=.45)
@@ -159,6 +162,9 @@ def _parejo(id, s, p, k=1.08):
     R = {m: rampa(m) for m in s.mats}; em = np.isin(p['mat'], [i for i, m in enumerate(s.mats) if rampa(m).get('emite')]); t0 = p['tono'].copy(); lo, hi = -.12, .15
     for _ in range(9):
         d = (lo + hi) / 2; p['tono'] = np.where(em, t0, t0 + d); l = float((pintar(p, s.mats, R, 640, 160)[~em] @ np.array([.2126, .7152, .0722])).mean() / 255); lo, hi = (d, hi) if l < a * k else (lo, d)
+def color_medio(im, rampas):
+    """El color medio de un piso ya horneado (0 a 1): rojo, verde, azul, claridad y la claridad de su quinto mas claro. Lo lee el juego para el contorno del heroe y de los monstruos (lo claro pide un canto oscuro)."""
+    im = im[:AH].astype(np.float32); t = np.clip(np.round((im[..., 0] / 2 / 127 * 1.25 - .15) * 63), 0, 63).astype(int); m = np.clip(np.round(im[..., 2] / 32), 0, len(rampas) - 1).astype(int); C = np.stack(rampas)[m, t] / 255.0; L = C @ np.array([.299, .587, .114]); return [round(float(v), 3) for v in (*C.reshape(-1, 3).mean(0), L.mean(), np.percentile(L, 80))]
 def _exporta(id):
     """Un piso a su textura: 640 x 160 con tono (R), alto (G) y material (B); los de piezas (dura) llevan abajo hacia donde queda el centro de su pieza
     (R, G: unidades + 128) y su numero (B). El color no va: lo pone el juego con la rampa del material."""
@@ -167,7 +173,7 @@ def _exporta(id):
     if s.dura and s.rep is not None: # (el centro de cada pieza va clavado a una grilla de 8 unidades: todos sus puntos dan el mismo y la pieza entera se queda o se va)
         jj, ii = np.mgrid[0:AH, 0:AW]; uu, vv = jj + ii / 2, jj - ii / 2; p['dx'] = np.round((uu + p['dx'] + .75) / 8) * 8 - uu; p['dy'] = np.round((vv + p['dy'] + .25) / 8) * 8 - vv
         im = np.concatenate([im, np.stack([np.clip(np.round(p['dx']) + 128, 0, 255), np.clip(np.round(p['dy']) + 128, 0, 255), np.clip(p['id'], 0, 255)], -1).astype(np.uint8)])
-    f = f'{DESTINO}/{id}.webp'; Image.fromarray(im).save(f, lossless=True, quality=100, method=6); R0 = {m: rampa(m) for m in s.mats}; lum = float((pintar(p, s.mats, R0, 640, 160) @ np.array([.2126, .7152, .0722])).mean() / 255); return id, dict(m=s.mats, a=round(a, 2), b=round(b, 2), l=round(lum, 3), **({'d': 1} if im.shape[0] > AH else {})), os.path.getsize(f)
+    f = f'{DESTINO}/{id}.webp'; Image.fromarray(im).save(f, lossless=True, quality=100, method=6); R0 = {m: rampa(m) for m in s.mats}; lum = float((pintar(p, s.mats, R0, 640, 160) @ np.array([.2126, .7152, .0722])).mean() / 255); return id, dict(m=s.mats, a=round(a, 2), b=round(b, 2), l=round(lum, 3), c=color_medio(im, [np.clip(np.round(rampa64(rampa(m)['rampa'])), 0, 255) for m in s.mats]), **({'d': 1} if im.shape[0] > AH else {})), os.path.getsize(f)
 if __name__ == '__main__':
     if sys.argv[1] == 'hornear':
         # (python3 suelos.py hornear [id,id]: escribe las texturas y al final suelos.json con lo de cada piso y los 64 tonos de cada material)
@@ -177,6 +183,11 @@ if __name__ == '__main__':
         for id, m, n in r: d['p'][id] = m
         d['p'] = {k: d['p'][k] for k in sorted(d['p'])}; us = sorted({m for v in d['p'].values() for m in v['m']}); d['r'] = {m: base64.b64encode(np.clip(np.round(rampa64(rampa(m)['rampa'])), 0, 255).astype(np.uint8).tobytes()).decode() for m in us}; d['e'] = [m for m in us if rampa(m).get('emite')]
         json.dump(d, open(J, 'w'), separators=(',', ':')); print(len(r), 'pisos', sum(q[2] for q in r) // 1024, 'KB; json', os.path.getsize(J) // 1024, 'KB; el mayor', max(r, key=lambda q: q[2])[::2])
+    if sys.argv[1] == 'colores':
+        # (el color medio de los pisos que ya estan horneados, sin volver a hornearlos)
+        import base64; from PIL import Image; J = DESTINO + '/suelos.json'; d = json.load(open(J)); R = {k: np.frombuffer(base64.b64decode(v), np.uint8).reshape(64, 3).astype(np.float32) for k, v in d['r'].items()}
+        for id, m in d['p'].items(): m['c'] = color_medio(np.asarray(Image.open(f'{DESTINO}/{id}.webp').convert('RGB')), [R[q] for q in m['m']])
+        json.dump(d, open(J, 'w'), separators=(',', ':')); print(len(d['p']), 'pisos', {k: (v['l'], v['c'][3]) for k, v in list(d['p'].items())[::13]})
     if sys.argv[1] == 'lamina':
         from multiprocessing import Pool; from PIL import Image, ImageDraw
         ids = sys.argv[3].split(',') if len(sys.argv) > 3 else list(registro())

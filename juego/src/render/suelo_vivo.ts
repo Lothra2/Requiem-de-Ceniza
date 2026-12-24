@@ -164,5 +164,7 @@ export const trozoEn = (X: number, Y: number): TrozoVivo | null => trozos.get(id
 export const trozosVivos = () => trozos.values();
 /** El brillo medio de un piso (0 a 1) para el contorno del héroe y los monstruos (-1 si no se sabe). */
 export const lumSuelo = (id: string): number => { const q = (meta as any)?.p?.[id === 'par_suelo' ? 'par_seco' : id]?.l; return q === undefined ? -1 : q; };
+/** El color medio de un piso vivo (rojo, verde, azul, claridad y la claridad de su quinto más claro, de 0 a 1), para el contorno del héroe y de los monstruos. */
+export const colorSuelo = (id: string): [number, number, number, number, number] | null => (sueloNuevo() && (meta as any)?.p?.[id === 'par_suelo' ? 'par_seco' : id]?.c) || null;
 G.__suelo = () => ({ clave, lista, trozos: trozos.size, conLienzo: [...trozos.values()].filter((t) => t.cv).length, faltan, pedidos: pedidos.size, conAgua: [...trozos.values()].filter((t) => t.agua).length, msAgua, nAgua, roto, msMedio: msPintar.reduce((a, b) => a + b, 0) / Math.max(1, msPintar.length), msMax: Math.max(0, ...msPintar), errores: G.__sueloErrores ?? [] });
 G.__aguaEn = aguaEn;

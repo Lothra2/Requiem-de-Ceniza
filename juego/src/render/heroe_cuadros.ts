@@ -22,7 +22,7 @@ const vacio = () => (vacioCv ??= document.createElement('canvas'));
 import { pintarSuelto, progresoPintura, cuadrosVivos, cuadrosDeFirma } from '../motor/pintor';
 import { cuerpoDe, equipoVisual, firmaVisual } from '../juego/heroe';
 import { GESTO_CUADROS } from '../../../src/engine/gotico/figura';
-import Obrero from '../motor/pintor.worker.ts?worker&inline';
+import Obrero from '../motor/pintor.worker.ts?worker';
 import { anotarMeta, partesDe, cuadrosClase, type MetaCuadro } from './partes_heroe';
 import { pisadaHeroe } from './ambiente';
 import { vivo, heroeVivo } from '../juego/heroe_vivo';

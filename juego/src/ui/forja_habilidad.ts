@@ -6,13 +6,14 @@
 import { ctx } from '../nucleo/lienzo';
 import { Lienzo, PALETA as P } from '../../../src/engine/gotico/hud';
 import { iconoPintado } from './iconos_hab';
+import { oleoDe } from './iconos_oleo';
 import { cacheRaster, texto, TITULO } from './comun';
 import type { Habilidad } from '../datos/clases';
 
 const iconos = new Map<string, HTMLCanvasElement>();
 /** El ícono a pixel entero: s × s puntos, con su bisel de vidrio a pixel (el ícono ya viene pintado a ese tamaño). */
 export function iconoPixel(hb: Habilidad, s: number, apagado = false): HTMLCanvasElement {
-  const clave = `${hb.id ?? ''}~${hb.glifo}~${hb.elem}|${s}|${apagado ? 1 : 0}`;
+  const clave = `${oleoDe(hb) ? 'o' : ''}${hb.id ?? ''}~${hb.glifo}~${hb.elem}|${s}|${apagado ? 1 : 0}`;
   let cv = iconos.get(clave); if (cv) return cv;
   cv = document.createElement('canvas'); cv.width = cv.height = s;
   const c = cv.getContext('2d', { willReadFrequently: true })!;

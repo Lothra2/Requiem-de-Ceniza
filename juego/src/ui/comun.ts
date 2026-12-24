@@ -18,6 +18,7 @@ import ObreroIconos from './iconos.worker.ts?worker&inline';
 import { iconoD2, lineasD2 } from './objetos_d2_ui';
 import { deslizar, marcoDesliz, sinScroll } from './ficha_scroll';
 import { lineasTactil, viejo3, unaVez } from './movil3';
+import { pintarObjeto, precalentarOleo, tieneOleo } from './oleo_objetos';
 
 export let IDI: 0 | 1 = 0;
 export const fijarIdioma = (i: 0 | 1) => { IDI = i; };
@@ -205,13 +206,21 @@ export function calentarPanel(idioma: string, o: any, claves: string[]): boolean
   colaI.unshift({ k, panel: { idioma, o } }); despacharI(); return true;
 }
 (window as any).__iconos = () => ({ ...estadoIconos, cola: colaI.length, listos: iconos3d.size });
-function desc3D(o: Objeto): any {
+function desc3DDe(o: Objeto): any {
   const b = baseDe(o);
   if (b?.ranura === 'arma') { const a = arma3dDe(o); return a ? (iconoDeArma(a) ?? { arma: a }) : null; }
   try { return iconoDeLoot(aLoot(o)); } catch { return null; }
 }
+/** (24 dic 2026) la descripción de cada objeto se guarda mientras no le cambie el dibujo: con la bolsa pintada encima se pide en cada cuadro. */
+const descs = new WeakMap<Objeto, { s: string; d: any }>();
+export function desc3D(o: Objeto): any {
+  const s = `${o.base}|${o.rareza}|${o.nombre?.[0] ?? ''}|${o.identificado === false ? 0 : 1}|${o.engarces?.length ?? 0}|${o.vivo ?? ''}|${o.nivel ?? 0}|${o.tam ?? ''}`, q = descs.get(o); if (q && q.s === s) return q.d;
+  const d = desc3DDe(o); descs.set(o, { s, d }); return d;
+}
+(window as any).__iconoDesc = desc3D;
 function icono3D(o: Objeto, x: number, y: number, w: number, h: number): boolean {
   const d = desc3D(o); if (!d) return false;
+  if (pintarObjeto(d, x, y, w, h)) return true; // (24 dic 2026) el pintado al óleo: ui/oleo_objetos.ts
   const k = JSON.stringify(d) + '|' + Math.round(w) + '|' + Math.round(h);
   let c = iconos3d.get(k);
   if (!c) {
@@ -248,6 +257,7 @@ export function precalentarIconos(objs: (Objeto | null | undefined)[], tam?: (o:
   for (const o of objs) {
     if (!o || o.tipo === 'thor') continue;
     let d: any; try { d = desc3D(o); } catch { d = null; } if (!d) continue;
+    if (tieneOleo(d)) { precalentarOleo(d); continue; } // (el pintado no pasa por el motor: solo hay que bajarlo)
     for (const [w, h] of tam ? tam(o) : [[o.w * 29 - 1, o.h * 29 - 1] as [number, number]]) {
       const k = JSON.stringify(d) + '|' + Math.round(w) + '|' + Math.round(h);
       if (iconos3d.has(k) || pedidosPre.has(k)) continue;

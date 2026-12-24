@@ -925,7 +925,7 @@ const TOPE_TACTIL_MB = 380;
 let ultimaPoda = 0;
 /**
  * (24 dic 2026) La vuelta de una película al juego. La película deja en el hilo el piso de otra tierra y, en el teléfono, el cuidado de la memoria soltó lo de la zona: se volvía con el piso viejo,
- * un instante de piso negro y las cosas saliendo de a una. Ahora el mundo se pinta a escondidas detrás del negro hasta que está entero (a lo sumo 2,5 s, con el juego quieto) y aclara en medio segundo.
+ * un instante de piso negro y las cosas saliendo de a una. Ahora el mundo se pinta a escondidas detrás del negro hasta que está entero (a lo sumo 2,5 s, con el juego quieto) y aclara en medio segundo. `__vueltaVieja` la de antes.
  */
 let veloVuelta = 0;
 function volverDePelicula(jj: Juego) {
@@ -1061,7 +1061,7 @@ function paso(dt: number) {
         E.clicIzq = false; const q = tomaQuePasa()!, hasta = q.t0 + q.dur; cine.t = cine.t < hasta - q.sale - 0.05 ? hasta - q.sale : hasta + 0.001;
       }
       else if (fin || ((cine.t > 0.6 || (tEstado > 0.6 && !(window as any).__saltarViejo && !(window as any).__primeros10Viejo)) && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {
-        if (peli && j && /^(peli_|fin)/.test(cine.clave) && !peli.tomas[peli.tomas.length - 1].alJuego) { E.clicIzq = false; terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); cine.vuelve = performance.now(); volverDePelicula(j); break; }
+        if (peli && j && /^(peli_|fin)/.test(cine.clave) && !peli.tomas[peli.tomas.length - 1].alJuego && !(window as any).__vueltaVieja) { E.clicIzq = false; terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); cine.vuelve = performance.now(); volverDePelicula(j); break; }
         E.clicIzq = false; const c = cine; cine = null; estado = j ? 'juego' : 'menu'; tEstado = 0;
         if (peli) { terminarPelicula(fin ? 2.5 : 0.5); soltarPelicula(); } else soltarCine(); c.despues();
       }

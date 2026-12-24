@@ -227,7 +227,7 @@ function pintaDe(g: Guion, i: number, d: DatosHeroe): Set<string> {
 const omite = (q: Toma, d: DatosHeroe) => !!q.omitir?.({ toma: q, j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: (sinBrasa ??= reiniciarBrasa()), mem: {}, heroe: d });
 /**
  * El piso vivo (suelo_vivo.ts) es de una zona a la vez y lo pinta su hilo: al cortar de una pintura a otra tierra, la toma arrancaba sobre negro (un segundo o dos en el teléfono). Con una pintura en
- * pantalla se adelanta el de la toma del motor que sigue, con la cámara con que arranca. Devuelve true si ya está pintado.
+ * pantalla se adelanta el de la toma del motor que sigue, con la cámara con que arranca. Devuelve true si ya está pintado. `__sinAdelanto` apaga esto y lo de `aMano`.
  */
 const anclas = new Map<number, [number, number]>();
 function pisoDe(g: Guion, k: number): boolean {
@@ -241,11 +241,11 @@ function pisoDe(g: Guion, k: number): boolean {
 /** El de la primera toma, antes de que corra la película (vista otra vez desde el Códice la zona es otra): a lo sumo 4 s en negro. */
 let tPiso = 0;
 function pisoPrimera(): boolean {
-  if (tPiso < 0 || !guionVivo || !heroeVivo) return true; const g = guionVivo, d = heroeVivo, k = g.tomas.findIndex((q) => !omite(q, d)); if (!tPiso) tPiso = performance.now();
+  if (tPiso < 0 || !guionVivo || !heroeVivo || (window as any).__sinAdelanto) return true; const g = guionVivo, d = heroeVivo, k = g.tomas.findIndex((q) => !omite(q, d)); if (!tPiso) tPiso = performance.now();
   if (k >= 0 && !pisoDe(g, k) && performance.now() - tPiso < 4000) return false; tPiso = -1; return true;
 }
 function aMano(g: Guion, d: DatosHeroe, i: number, falta: number) {
-  const n = performance.now(); if (n - aManoT < 800) return; aManoT = n; let libre = !g.tomas[i].zona; if (!libre) tenerAMano(pintaDe(g, i, d));
+  const n = performance.now(); if (n - aManoT < 800 || (window as any).__sinAdelanto) return; aManoT = n; let libre = !g.tomas[i].zona; if (!libre) tenerAMano(pintaDe(g, i, d));
   for (let k = i + 1, t = falta; k < g.tomas.length && t < 7; k++) { const q = g.tomas[k]; if (omite(q, d)) continue; if (q.zona) { tenerAMano(pintaDe(g, k, d)); if (libre) { pisoDe(g, k); libre = false; } } t += q.dur; }
 }
 /**

@@ -272,6 +272,9 @@ export interface Portal { x: number; y: number; destino: string; x2?: number; y2
 let nid = 1;
 const nueva = (o: Partial<Ent>): Ent => ({ id: nid++, tipo: 'monstruo', x: 0, y: 0, dir: 's', acc: 'quieto', t: 0, dur: 0, golpeEn: 0, golpeo: false, vida: 1, vidaMax: 1, vel: 3, radio: 0.45, muerto: false, tMuerto: 0, frio: 0, congelado: 0, veneno: 0, venenoDps: 0, aturdido: 0, miedo: 0, sangrado: 0, destello: 0, escala: 1, ...o });
 
+/** Un cuerpo nuevo con los valores de siempre (lo usa la gente de las aldeas, juego/aldea.ts). */
+export const nuevaEnt = (o: Partial<Ent>): Ent => nueva(o);
+
 export interface Heroe extends Ent {
   tipo: 'heroe';
   d: DatosHeroe; c: Calc; mana: number;

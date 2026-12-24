@@ -14,6 +14,7 @@ import type { Juego } from '../juego/mundo';
 import type { ObjZ, Zona } from '../mundo/zona';
 import { kitApagado } from '../juego/jefes';
 import { esHuella } from './huella_viva';
+import { lumbreViva, conLumbre, lumbreDe, lumbreEn, brasaAnimas, prepararLumbre, dibujarLumbre, statsLumbre, type FuegoVivo } from './lumbre_viva';
 
 interface Capa { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; img: ImageData }
 export interface Vivo {
@@ -60,7 +61,7 @@ function paletaZona(j: Juego, z: Zona): D.NombrePaleta | null {
 // fuego, una vez por dibujo. `__fogataTibia` lo de antes.
 const frias = new Map<string, Cuadro>();
 export function brasaFria(q: Cuadro, v: { paleta: D.NombrePaleta }): Cuadro {
-  if (v.paleta !== 'animas' || (globalThis as any).__fogataTibia) return q; const k = `${q.atlas},${q.x},${q.y}`; let r = frias.get(k); if (r) return r; const im = q.img ?? imagenDe(q.atlas); if (!im) return q;
+  if (v.paleta !== 'animas' || (globalThis as any).__fogataTibia) return q; if ((v as unknown as { lumbre?: boolean }).lumbre) return brasaAnimas(q); const k = `${q.atlas},${q.x},${q.y}`; let r = frias.get(k); if (r) return r; const im = q.img ?? imagenDe(q.atlas); if (!im) return q;
   const cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h; const c = cv.getContext('2d')!, pon = () => c.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); pon(); c.globalCompositeOperation = 'color'; c.globalAlpha = 0.82; c.fillStyle = '#4b8796'; c.fillRect(0, 0, q.w, q.h); c.globalAlpha = 1; c.globalCompositeOperation = 'multiply'; c.fillStyle = '#93a9b4'; c.fillRect(0, 0, q.w, q.h); c.globalCompositeOperation = 'destination-in'; pon();
   r = { ...q, img: cv, atlas: 'fria:' + k, x: 0, y: 0 }; if (frias.size > 60) frias.clear(); frias.set(k, r); return r;
 }
@@ -68,7 +69,7 @@ export function brasaFria(q: Cuadro, v: { paleta: D.NombrePaleta }): Cuadro {
 const vivos = new Map<string, Vivo>();
 const relojMapa = () => performance.now() / 1000 % 3600; let semillas = 0;
 const activos = new Map<ObjZ, Vivo[]>();
-let zonaClave = '', cuadro = 0, frio: D.NombrePaleta | null = null;
+let zonaClave = '', cuadro = 0, frio: D.NombrePaleta | null = null, zonaVit: Zona | null = null, nVit = -1, vitrales: ObjZ[] = [];
 export const statsFuego = { vivos: 0, candidatos: 0, ms: 0, msDibujo: 0, msDibujoUlt: 0 };
 
 function crear(s: FuegoMundoDoom, pal: D.NombrePaleta | null): Vivo | null {
@@ -117,9 +118,11 @@ export function prepararFuegos(j: Juego, dt: number, aPant: (x: number, y: numbe
   if ((window as any).__sinFuegoDoom) { statsFuego.vivos = 0; return; }
   const clave = z.id + ':' + z.semilla;
   if (clave !== zonaClave) { vivos.clear(); zonaClave = clave; frio = paletaZona(j, z); }
+  // (24 dic 2026) los fuegos del mapa son fluidos de verdad, con su leña y su cuenco (lumbre_viva.ts, `__fuegosViejos` lo de antes); acá quedan los vitrales y la puerta de la catedral
+  const nuevos = lumbreViva(); if (nuevos) { prepararLumbre(j, dt, aPant, W, H, frio); if (z !== zonaVit || z.objetos.length !== nVit) { zonaVit = z; nVit = z.objetos.length; vitrales = z.objetos.filter((o) => FUEGOS_DOOM[o.id + '|' + o.v] && !conLumbre(o)); } }
   const [hx, hy] = aPant(j.heroe.x, j.heroe.y);
   const cands: { o: ObjZ; ss: FuegoMundoDoom[]; d: number; vitral: boolean }[] = [];
-  for (const o of z.objetos) {
+  for (const o of nuevos ? vitrales : z.objetos) {
     const ss = FUEGOS_DOOM[o.id + '|' + o.v]; if (!ss || kitApagado(j, o) || esHuella(o)) continue; // (jefes.ts: apagado, sin llama. huella_viva.ts: las velas de la piedra llevan sus llamitas)
     const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5);
     const vitral = ss[0].clase === 'vitral', m = vitral ? 500 : 160;
@@ -156,20 +159,20 @@ export function prepararFuegos(j: Juego, dt: number, aPant: (x: number, y: numbe
     });
     if (lista.length) { activos.set(c.o, lista); if (!c.vitral) n++; }
   }
-  statsFuego.vivos = n; statsFuego.candidatos = cands.length;
+  statsFuego.vivos = n + (nuevos ? statsLumbre.fuegos : 0); statsFuego.candidatos = cands.length;
   statsFuego.ms = performance.now() - t0;
 }
 
 /** Los fuegos vivos de este objeto en este cuadro (o nada: se dibuja el original con su llama horneada). */
-export const vivosDe = (o: ObjZ) => activos.get(o);
+export const vivosDe = (o: ObjZ): Vivo[] | undefined => activos.get(o) ?? (lumbreEn(o) as unknown as Vivo[] | undefined);
 /** Hay fuego de Doom para este objeto (vivo o no): entonces no lleva el fuego viejo encima. */
 /** El sprite sin llama de un objeto con fuego de Doom (para dibujarlo apagado). */
-export const spriteSinLlama = (o: ObjZ) => FUEGOS_DOOM[o.id + '|' + o.v]?.[0]?.sprite ?? null;
-export const tieneFuegoDoom = (o: ObjZ) => !!FUEGOS_DOOM[o.id + '|' + o.v];
+export const spriteSinLlama = (o: ObjZ) => (lumbreViva() && conLumbre(o) ? lumbreDe(o)!.s : null) ?? FUEGOS_DOOM[o.id + '|' + o.v]?.[0]?.sprite ?? null;
+export const tieneFuegoDoom = (o: ObjZ) => !!FUEGOS_DOOM[o.id + '|' + o.v] || lumbreViva(); // (con el fuego nuevo no va ninguna mancha encima: lo que arde está en su tabla)
 
 /** Dibuja los fuegos vivos de un objeto sobre su gemelo sin llama (ancla en px, py). */
 export function dibujarVivos(ctx: CanvasRenderingContext2D, vs: Vivo[], px: number, py: number, alfa = 1) {
-  const t0 = performance.now();
+  const t0 = performance.now(), nuevo = vs[0] as unknown as FuegoVivo; if (nuevo?.lumbre) { dibujarLumbre(ctx, nuevo, px, py, alfa, (q) => brasaFria(q, vs[0])); statsFuego.msDibujo += performance.now() - t0; return; }
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = alfa;
   for (const v of vs) {
     const { s, f } = v;

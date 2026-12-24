@@ -39,6 +39,7 @@ import { spriteConLuz, lab } from '../render/luz_gpu';
 import { luzFogataSprite, FICHA } from './seleccion';
 import { fuegoMundo, dibujarFuegosMundo } from '../render/fuego';
 import { fuegoSuelto, dibujarVivos, fuegoSueltoFino, dibujarVivosPixel } from '../render/fuego_vivo';
+import { fogataMenu } from '../render/lumbre_viva';
 import { armaRapida } from '../render/fuego_especial';
 
 /** Alto del héroe de la presentación por unidad de K (con la capucha o el casco), en puntos del cuadro. */
@@ -473,6 +474,8 @@ function fogata(fx: number, fy: number, e: number, t: number, aviva: number, chi
   const fog = objetoMeta('camp_fogata_sin_llama', 'grande') ?? objetoMeta('camp_fogata', 'grande');
   const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   const ef = Math.max(1, Math.round(e * 2) / 2) * (chico ? 0.85 : 1);
+  // (24 dic 2026: la llama viva del mundo, render/lumbre_viva.ts. `__fuegosViejos` o mientras baja su dibujo, la de antes)
+  const viva = fogataMenu(ctx, fx, fy, ef, 1 / 60, aviva); if (!viva) {
   if (fog) dibujar(ctx, fog.f[Math.floor((t * 25) / fog.t) % fog.f.length], fx, fy, ef);
   // la grilla fina: celdas de unos 2,5 puntos del aparato (como el fuego del título), a medio punto lógico de paso
   const res = ctx.getTransform().a, cf = Math.max(0.5, Math.round((2.5 / (1.6 * ef * res)) * 2) / 2), fina = !(window as any).__fogataGruesa && cf < 3;
@@ -481,6 +484,7 @@ function fogata(fx: number, fy: number, e: number, t: number, aviva: number, chi
   else for (const [ox, oy, tm] of [[-9, -5, 1.5], [9, -5, 1.5], [0, -8, 1.7], [0, -30, 1.1]] as [number, number, number][]) fuegoMundo(ctx, fx + ox * ef * 0.5, fy + oy * ef * 0.5, tm * ef * 0.5, t, 0, 0);
   fuegoMundo(ctx, fx, fy - 15 * ef, 0.2 * ef * aviva, t, 0, 0);
   dibujarFuegosMundo(ctx, t, 0, 0);
+  }
   // el resplandor del fuego en el aire
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const r = 70 * ef * (0.9 + 0.2 * Math.sin(t * 9.1)) * aviva, g = ctx.createRadialGradient(fx, fy - 18 * ef, 0, fx, fy - 18 * ef, r);

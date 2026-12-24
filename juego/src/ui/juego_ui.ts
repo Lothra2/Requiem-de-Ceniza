@@ -18,7 +18,7 @@ import { marcaNpc } from '../juego/historia';
 import { marcoForjado, botonForjado, barraInferior, orbe, zonasBarra, ladoOrbe, barraJefe, cursores, cartelMuerte, panelInventario, EQUIPO as EQUIPO_HUD, CELDA_INV, BOLSA as BOLSA_HUD, type ObjetoInv } from '../../../src/engine/gotico/hud';
 import { aLoot, arma3dDe } from './loot';
 import { deslizar, marcoDesliz, olvidarDesliz, sinScroll } from './ficha_scroll';
-import { texto, T, TT, IDI, marco, titulo, boton, dentro, icono, precalentarIconos, panelCaliente, calentarPanel, DEDO, dedoLocal, iconoThor, lineasObjeto, tooltip, cacheRaster, rasterACanvas, envolver, ancho, TITULO, FUENTE } from './comun';
+import { texto, T, TT, IDI, marco, titulo, boton, dentro, icono, desc3D, precalentarIconos, panelCaliente, calentarPanel, DEDO, dedoLocal, iconoThor, lineasObjeto, tooltip, cacheRaster, rasterACanvas, envolver, ancho, TITULO, FUENTE } from './comun';
 import { textoGotico } from './texto_gotico';
 import { dibujarSello } from './forja_menu';
 import { CLASES, nombreClaseDe, HABILIDADES, habilidadesDe, ATAQUE, TIERS, ESCALA_HECHIZOS, type Habilidad } from '../datos/clases';
@@ -66,6 +66,8 @@ import { hud } from './hud_rects';
 import { registrarUI, puedeIdentificarYa, identificarYa, encimaRejilla, clicIzqBolsaD2, clicDerBolsaD2, soltarSobreD2, clicEquipoD2, panelRelicario, panelFavor, premioD2, alHablarD2, opcionesD2, precioVentaD2, noSeVende, lineasD2, modoId } from './objetos_d2_ui';
 import { stockCurandera, reponer, esTomo, esPergaminoId, esRelicario, esLanzable } from '../juego/objetos_d2';
 import { sinIdentificar } from '../juego/identificar';
+import { pintarObjeto, tieneOleo } from './oleo_objetos';
+import { cacheIconos3D } from '../../../src/engine/gotico/iconos3d';
 // (reglas de Diablo 2, 29 nov 2026: ver reglas_ui.ts)
 import { lineaInmune, pestanasArmas, panelMerc, menuMerc, calaveraCuerpo, malesSuelto, fraccionAguante } from './reglas_ui';
 import { cadaveresEn } from '../juego/cadaveres';
@@ -848,13 +850,35 @@ function dibujarPanel(j: Juego, p: PanelId, x: number, t: number, y = panelY()) 
 
 // ---------------- inventario (el panel de la Forja con el héroe real y armas 3D)
 const CAS_HUD: Record<string, Casilla | null> = { casco: 'cabeza', pecho: 'torso', arma: 'arma', mano_libre: 'izq', guantes: 'manos', cinturon: 'cinturon', botas: 'pies', amuleto: 'amuleto', anillo_izq: 'anillo1', anillo_der: 'anillo2', talisman: 'talisman' };
-let cacheInv: { k: string; c: HTMLCanvasElement } | null = null;
+/** (24 dic 2026) Lo que lleva ícono pintado (ui/oleo_objetos.ts) no lo dibuja el panel del motor: va encima, a los puntos del aparato, con sus marcas. */
+interface Pintada { o: Objeto; d: any; x: number; y: number; w: number; h: number; bolsa: boolean; compara: 1 | -1 | 0 }
+let cacheInv: { k: string; c: HTMLCanvasElement; p: Pintada[] } | null = null;
+const VACIO = { pieza: 'vacio' } as any;
+/** Para el motor, un ícono que no pinta nada: la casilla queda con su fondo de rareza. */
+function sinIcono(w: number, h: number) { const k = `${JSON.stringify(VACIO)}|${w}|${h}|0`; if (!cacheIconos3D.has(k)) cacheIconos3D.set(k, { w: 1, h: 1, data: new Uint8ClampedArray(4) } as any); return VACIO; }
+const COLOR_ENGASTE: Record<string, string> = { rubi: '#dc2828', zafiro: '#3c6ef0', esmeralda: '#28c85a', amatista: '#aa46dc', diamante: '#ebf0ff', topacio: '#f0c83c', runa: '#d2aa5a' };
+/** Lo pintado y, encima, lo que el motor le ponía a cada casilla de la bolsa: engastes, durabilidad y la flecha de si es mejor. */
+function pintadasInv(x: number, y: number, ps: Pintada[]) {
+  for (const p of ps) {
+    pintarObjeto(p.d, x + p.x + 1.5, y + p.y + 1.5, p.w - 3, p.h - 3); if (!p.bolsa) continue;
+    const X = x + p.x + 1, Y = y + p.y + 1, w = p.w - 2, h = p.h - 2, o = p.o; ctx.save();
+    if (o.huecos) { const n = o.huecos, paso = Math.min(9, (w - 6) / n), x0 = X + (w - paso * (n - 1)) / 2; for (let i = 0; i < n; i++) { const g = gemaDe(o.engarces[i]), cx = x0 + i * paso, cy = Y + h - 9; ctx.fillStyle = '#17120e'; ctx.beginPath(); ctx.arc(cx, cy, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#8d7a58'; ctx.lineWidth = 0.8; ctx.stroke(); if (g) { ctx.fillStyle = COLOR_ENGASTE[g] ?? '#c8c8c8'; ctx.beginPath(); ctx.arc(cx, cy, 2.3, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(cx - 0.8, cy - 0.9, 0.7, 0, Math.PI * 2); ctx.fill(); } } }
+    if (o.durabMax) { const f = Math.max(0, Math.min(1, o.durab / o.durabMax)); ctx.fillStyle = 'rgba(10,8,8,0.8)'; ctx.fillRect(X + 4, Y + h - 3, w - 8, 2); ctx.fillStyle = f > 0.5 ? '#5abe50' : f > 0.25 ? '#dcb43c' : '#dc3c32'; ctx.fillRect(X + 4, Y + h - 3, Math.max(1, (w - 8) * f), 2); }
+    if (p.compara) { const cx = X + w - 6, cy = Y + 6, k = p.compara > 0 ? -1 : 1; ctx.fillStyle = 'rgba(8,6,5,0.75)'; ctx.beginPath(); ctx.moveTo(cx, cy + 3.6 * k); ctx.lineTo(cx + 5, cy - 2.6 * k); ctx.lineTo(cx - 5, cy - 2.6 * k); ctx.fill(); ctx.fillStyle = p.compara > 0 ? '#5ae65a' : '#e6463c'; ctx.beginPath(); ctx.moveTo(cx, cy + 2.4 * k); ctx.lineTo(cx + 3.5, cy - 1.8 * k); ctx.lineTo(cx - 3.5, cy - 1.8 * k); ctx.fill(); }
+    ctx.restore();
+  }
+}
 let esperaInv: { k: string; claves: string[]; t: number } | null = null;
 /** Lo que el motor necesita para armar el panel del inventario, y la clave de cada objeto que lleva ícono (para saber si ya está pintado). */
 function datosInv(j: Juego, act: number) {
   const h = j.heroe, d = h.d;
     const equipo: Record<string, { it: any; arma3d?: any }> = {};
-    for (const [hid, cas] of Object.entries(CAS_HUD)) { const o = cas ? d.equipo[cas] : undefined; if (o) equipo[hid] = { it: aLoot(o), arma3d: arma3dDe(o) }; }
+    const pintadas: Pintada[] = [];
+    for (const [hid, cas] of Object.entries(CAS_HUD)) {
+      const o = cas ? d.equipo[cas] : undefined; if (!o) continue; const q = desc3D(o), e = EQUIPO_HUD.find((z) => z.id === hid);
+      if (e && tieneOleo(q)) { equipo[hid] = { it: aLoot(o), icono3d: sinIcono(e.w - 4, e.h - 4) } as any; pintadas.push({ o, d: q, x: e.x, y: e.y, w: e.w, h: e.h, bolsa: false, compara: 0 }); }
+      else equipo[hid] = { it: aLoot(o), arma3d: arma3dDe(o) };
+    }
     const bolsa: ObjetoInv[] = d.bolsa.filter((e) => (e.b ?? 0) === act).map((e) => {
       const r = baseDe(e.o)?.ranura; const cas = r === 'anillo' ? 'anillo1' : (r as Casilla);
       const puesto = cas ? d.equipo[cas] : undefined;
@@ -862,20 +886,22 @@ function datosInv(j: Juego, act: number) {
       if (puesto && e.o.tipo === 'equipo' && (window as any).__comparaVieja) { const a = (e.o.dano ? (e.o.dano[0] + e.o.dano[1]) : 0) + (e.o.def ?? 0) + e.o.stats.length * 3, b = (puesto.dano ? puesto.dano[0] + puesto.dano[1] : 0) + (puesto.def ?? 0) + puesto.stats.length * 3; compara = a > b ? 1 : a < b ? -1 : 0; }
       // la flecha de la casilla: lo que de verdad le cambia al héroe (calcular del juego), no la suma de números del objeto
       else if (e.o.tipo === 'equipo') { const m = mejoraCacheada(d, e.o); if (m && m.puede && (m.actual || m.veredicto > 0)) compara = m.veredicto; }
+      const q = desc3D(e.o), pw = e.o.w * CELDA_INV + 1, ph = e.o.h * CELDA_INV + 1;
+      if (tieneOleo(q)) { pintadas.push({ o: e.o, d: q, x: BOLSA_HUD.x + e.x * CELDA_INV, y: BOLSA_HUD.y + e.y * CELDA_INV, w: pw, h: ph, bolsa: true, compara }); return { it: aLoot(e.o), icono3d: sinIcono(pw - 4, ph - 4), x: e.x, y: e.y, w: e.o.w, h: e.o.h } as ObjetoInv; }
       return { it: aLoot(e.o), arma3d: arma3dDe(e.o), x: e.x, y: e.y, w: e.o.w, h: e.o.h, durabilidad: e.o.durabMax ? e.o.durab / e.o.durabMax : undefined, engastes: e.o.huecos ? Array.from({ length: e.o.huecos }, (_, i) => gemaDe(e.o.engarces[i])) : undefined, compara } as ObjetoInv;
     });
     const ocup = d.bolsa.reduce((s2, e) => s2 + e.o.w * e.o.h, 0);
   const claveO = (o: Objeto) => o.uid + '|' + (o.identificado === false ? 0 : 1) + '|' + o.engarces.length;
-  const claves = [...Object.values(d.equipo).filter(Boolean).map((o) => claveO(o!)), ...d.bolsa.filter((e) => (e.b ?? 0) === act).map((e) => claveO(e.o))];
+  const claves = [...Object.values(d.equipo).filter(Boolean) as Objeto[], ...d.bolsa.filter((e) => (e.b ?? 0) === act).map((e) => e.o)].filter((o) => !tieneOleo(desc3D(o))).map(claveO); // (lo pintado no espera al obrero)
   const o: Parameters<typeof panelInventario>[1] = { heroe: { cuerpo: cuerpoDe(d), equipo: equipoVisual(d), ropaBase: ropaBase(d.clase) }, sinHeroe: true, equipo, bolsa, bolsaActiva: act, oro: d.oro, resumen: { danio: h.c.dano, defensa: h.c.def, res: [h.c.res.fuego, h.c.res.frio, h.c.res.rayo, h.c.res.veneno], peso: [ocup, BOLSA_W * BOLSA_H * 3] }, cuadro: 0 };
-  return { o, claves };
+  return { o, claves, pintadas };
 }
 /** (cada 2 s, con la bolsa cerrada o abierta) Si hay algo sin su ícono, el obrero lo va pintando: al abrir la bolsa ya está. */
 export function calentarInventario(j: Juego) { try { const A = datosInv(j, (ui as any).bolsaActiva ?? 0); if (!panelCaliente(A.claves)) calentarPanel(IDI ? 'en' : 'es', A.o, A.claves); } catch { /* nada */ } }
 function panelInv(j: Juego, x: number, y: number, t: number) {
   const h = j.heroe, d = h.d;
   const act = (ui as any).bolsaActiva ?? 0;
-  const firma = JSON.stringify([IDI, act, d.oro, d.nivel, d.fue, d.des, Object.entries(d.equipo).map(([k, o]) => [k, o!.uid, Math.ceil(o!.durab), o!.engarces.length, o!.identificado === false ? 0 : 1]), d.bolsa.map((e) => [e.o.uid, e.x, e.y, e.b ?? 0, e.o.engarces.length, Math.ceil(e.o.durab), e.o.identificado === false ? 0 : 1, e.o.huecos]), h.c.dano, h.c.def]);
+  const firma = JSON.stringify([IDI, act, d.oro, d.nivel, d.fue, d.des, Object.entries(d.equipo).map(([k, o]) => [k, o!.uid, Math.ceil(o!.durab), o!.engarces.length, o!.identificado === false ? 0 : 1, tieneOleo(desc3D(o!)) ? 1 : 0]), d.bolsa.map((e) => [e.o.uid, e.x, e.y, e.b ?? 0, e.o.engarces.length, Math.ceil(e.o.durab), e.o.identificado === false ? 0 : 1, e.o.huecos, tieneOleo(desc3D(e.o)) ? 1 : 0]), h.c.dano, h.c.def]);
   if (!cacheInv || cacheInv.k !== firma) {
     // (rendimiento, 23 dic 2026) Con cosas nuevas, pintar sus íconos acá paraba el juego 0,2 a 1,2 s. Si falta alguno y hay un panel anterior
     // que mostrar, los pinta el obrero y el panel nuevo entra cuando están (a lo sumo 1,5 s); si ya están todos, se arma al toque como siempre.
@@ -884,12 +910,12 @@ function panelInv(j: Juego, x: number, y: number, t: number) {
     else {
       const A = datosInv(j, act);
       if (!(esperaInv && esperaInv.k === firma) && !panelCaliente(A.claves) && calentarPanel(IDI ? 'en' : 'es', A.o, A.claves)) esperaInv = { k: firma, claves: A.claves, t: ahoraI };
-      else { const p = panelInventario(IDI ? 'en' : 'es', A.o); cacheInv = { k: firma, c: rasterACanvas(p.img) }; esperaInv = null; }
+      else { const p = panelInventario(IDI ? 'en' : 'es', A.o); cacheInv = { k: firma, c: rasterACanvas(p.img), p: A.pintadas }; esperaInv = null; }
     }
   }
   // (la primera vez, si todavía se están pintando los íconos: la losa vacía un instante, sin parar el juego)
   if (!cacheInv) marco(x, y, 320, 432); else
-  ctx.drawImage(cacheInv.c, x, y);
+  { ctx.drawImage(cacheInv.c, x, y); pintadasInv(x, y, cacheInv.p); }
   // el héroe en su nicho: en vivo, con lo que lleva, en pixel art y se puede girar (ui/muneco.ts)
   munecoInventario(j, x, y, t, !!ui.mano);
   // pestañas y ordenar

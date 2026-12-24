@@ -66,7 +66,7 @@ void main(){
   // el cielo roto: por donde ya no hay vidrio se ve lo de atrás (con su propia luz), y por las rajas se escapa
   float vh=0.; vec3 vl=vec3(0.); if(uVd.a>.5){ float ci=quien(q); if(ci>.002){ vec3 ms=textureLod(uMs,U(q),0.).rgb; vh=ms.r*ci; vec3 fo=F0(q,rf>.7?log2(rf*.6):0.); fo+=(fo-F0(q,1.8))*uFi*.8; c=mix(c,fo,vh); float ti=.80+.30*rR(vec2(q.x*.010-uT*.21,q.y*.012+uT*.17)); vl=uVd.rgb*(1.-vh)*ci*(ms.g*2.6+ms.b*.62)*ti+uVd.rgb*vh*lz(fo)*.30*(ti-.95); } }
   if(wa.r>.01) c*=1.+wa.r*uAb*(ola*2.4-.55);
-  if(uAc.a>.002||uSo.w>.002) c=masColor(c,q,wa.r,max(ido,1.-quien(q)));
+  if(uAc.a>.002||uSo.w>.002||uNv>.002) c=masColor(c,q,wa.r,max(ido,1.-quien(q)));
   float l=lz(c), e=smoothstep(uEt.x,uEt.y,dot(c,uEr.rgb))*g.b;
   // cuánto arde cada cosa
   float sw=0., sl=0.; for(int i=0;i<16;i++){ if(i>=uNs) break; vec2 r=(q-uS[i].xy)/uS[i].z; float w=exp(-dot(r,r)); sw+=w; sl+=w*uS[i].w; } float L=mix(uE0,sl/max(sw,1e-4),clamp(sw*1.6,0.,1.));
@@ -108,7 +108,9 @@ void main(){
     float he=rR(vec2(av*.0060/z-uT*1.25,la*.020/(z*(.42+u)))), n2=fb(vec2(av*.013/z-uT*2.1,la*.050/z+uT*.2)), co=step(0.,av)*exp(-la*la/(an*an))*pow(1.-u,1.35), ca=co*(.42+1.05*he)*(.55+.85*n2)*1.55;
     c=mix(c,c*.45,step(0.,av)*exp(-la*la/(an*an*5.))*smoothstep(.02,.30,u)*pow(1.-u,.8)*n2*.7*ta*uCk); c+=((fue(ca)+vec3(1.,.93,.74)*exp(-hd*hd/(9.*z*z))*1.7+vec3(1.,.50,.17)*exp(-hd/(13.*z))*.62)*ta+vec3(1.,.38,.12)*exp(-hd/(64.*z))*.24)*uCk*uCt; }
   // (más allá de la tela, con la cámara libre, no hay nada: si no, el canto se estiraba en rayas)
-  { vec2 b0=mix(vec2(-30.),vec2(-6.),uLi), b1=mix(vec2(-1.),vec2(120.,30.),uLi); vec2 b=smoothstep(b0,b1,q)*smoothstep(b0,b1,uM-q); c*=b.x*b.y; }
+  { vec2 b0=mix(vec2(-30.),vec2(-6.),uLi), b1=mix(vec2(-1.),vec2(120.,30.),uLi); vec2 b=smoothstep(b0,b1,q)*smoothstep(b0,b1,uM-q); float bb=b.x*b.y; c*=bb;
+    // (lo de atrás sigue más allá de la tela: el resplandor del aro se cortaba en un rectángulo)
+    if(uTk.y>.5&&bb<1.){ vec4 a=texture(uTr,gl_FragCoord.xy/uRes); c+=a.rgb*(1.-bb)*(1.-smoothstep(uTk.z-50.,uTk.z+50.,q.y)); } }
   c*=1.+uFl*uFlc*1.6; c+=uFlc*uFl*.10; c=max(vec3(0.),c);
   // el hombro de la película: lo que se pasa de luz se dobla sin perder el color (y solo lo muy fuerte se va a blanco)
   float m=max(c.r,max(c.g,c.b)); if(m>.62){ float f2=.62+.38*(1.-exp(-(m-.62)/.52)); c=mix(c*f2/m,vec3(f2),smoothstep(1.4,6.,m)*.42); } o=vec4(c,1.);
@@ -164,8 +166,8 @@ export class Pincel {
   corona(c: Corona) { this.coronas.push(c); return this; }
   cola: ((q: Pinta) => void)[] = [];
   /** Lo de los actos 2, 3 y 4: párpados, espejo, escarcha, el color del río, el vaho, la sombra sola y la boca del cielo (ui/cuadro_mas.ts). */ mas = new Mas();
-  /** La cámara por claves. */
-  camara(c: ClaveCam[]) { const [x, y, z, r] = camino(c, this.t); this.x = x; this.y = y; this.z = z; this.rot = r * Math.PI / 180; return this; }
+  /** La cámara por claves. `tel`: el encuadre del teléfono, si el de siempre deja una cabeza fuera (allá la franja que se ve es una cuarta parte más baja). */
+  camara(c: ClaveCam[], tel?: ClaveCam[]) { const [x, y, z, r] = camino(tel && W / H > 1.95 ? tel : c, this.t); this.x = x; this.y = y; this.z = z; this.rot = r * Math.PI / 180; return this; }
   /** Una fuente que arde en (x, y) de radio r: `k` 0 apagada, 1 como está pintada, más de 1 avivada. */
   fuente(x: number, y: number, r: number, k: number) { if (this.fuentes.length < 16) this.fuentes.push([x, y, r, k]); return this; }
   luz(x: number, y: number, z: number, r: number, c: V3, k: number, sombra = false) { if (this.luces.length < 6 && k > 0.002) this.luces.push([x, y, z, r, c[0], c[1], c[2], sombra ? k : -k]); return this; }
@@ -215,14 +217,14 @@ export const hojas = (k: Pincel, n: number, o: { a?: number; b?: number; e?: num
 export const resplandor = (k: Pincel, x: number, y: number, r: number, c: V3, a: number, b = 0.3) => k.dibuja((q) => { const p = q.X(x, y, b); suelto(q.S, p[0], p[1], r * 2 * q.u, r * 2 * q.u, q.r('luz'), c, a, 1); });
 
 // ------------------------------------------------------------------ las pinturas: pedirlas, subirlas, soltarlas
-const ALTO: Record<string, number> = { a3r: 561.1, a5b: 992.5 }; const alto = (id: string) => ALTO[id] ?? (/^[jc]/.test(id) ? 1500 : 562.5);
+const ALTO: Record<string, number> = { a3r: 561.1, a5b: 992.5, gt: 465.1, t1: 666.7, t2: 666.7, t3: 666.7, es: 619, co: 619, in: 619, la: 619, cd: 619, au: 619, mi: 619, fu: 619, od: 619, ct: 1375 }; const alto = (id: string) => ALTO[id] ?? (/^[jc]/.test(id) ? 1500 : 562.5);
 let P: Pintura | null = null, qF: Prog | null = null, qH: Prog | null = null, qB: Prog | null = null, qD: Prog | null = null, qZ: Prog | null = null, S: Sueltos | null = null, ru: WebGLTexture | null = null, nada: WebGLTexture | null = null, falla = false, orden: string[] = [], pidio = 0;
 let tA: Tela | null = null, tC: Tela | null = null, t1: Tela | null = null, t2: Tela | null = null, t3: Tela | null = null, t4: Tela | null = null;
 interface Lienzo { p: WebGLTexture; h: WebGLTexture; g: WebGLTexture; w: WebGLTexture | null; f: WebGLTexture | null; b: Tela | null; tx: number; arco: string }
 const imgs = new Map<string, HTMLImageElement>(), subidos = new Map<string, Lienzo>(), rec = new Map<string, Rect>();
 export const conCuadros = () => hayPintura() && !G.__cuadrosQuietos && !falla;
 const im = (a: string) => { const i = imgs.get(a); return i && i.complete && i.naturalWidth ? i : null; };
-const CON_AGUA = /^(a1|a3|a3r|a5|a5b|a6|a7|j3|j6|l5|n6|r6)$/, CON_FONDO = /^(v|j2|a6|r6|g1)$/;
+const CON_AGUA = /^(a1|a3|a3r|a5|a5b|a6|a7|j3|j6|l5|n6|r6|in|co)$/, CON_FONDO = /^(v|j2|a6|r6|g1|t1|la|cd)$/;
 /** r6 es el mismo cuadro que a6 con otra cosa detrás. */ const BASE = (id: string) => (id === 'r6' ? 'a6' : id);
 /** Pide las pinturas de una película, en el orden en que salen (la siguiente se sube mientras corre la de ahora). */
 export function pedirCuadros(ids: string[], sueltas: string[] = []) {
@@ -238,7 +240,7 @@ export const cuadrosListos = (n = 1): boolean => !conCuadros() || !P || performa
 const bajado = (id: string) => !!im(BASE(id) + '.webp') && !!im(BASE(id) + '_h.webp') && !!im(BASE(id) + '_g.webp') && (!CON_AGUA.test(id) || !!im(BASE(id) + '_w.webp')) && (!CON_FONDO.test(id) || !!im(id + '_f.webp'));
 function pinceles(): boolean { if (!P || P.perdido || falla) return false; let ok = true; for (const q of [qF!, qH!, qB!, qD!, qZ!, S!.q]) if (!progListo(P, q)) { if (q.mal) falla = true; ok = false; } if (ok && !S!.at) atlas(); return ok; }
 function subir(id: string): Lienzo | null {
-  const ya = subidos.get(id); if (ya) return ya; if (!bajado(id)) return null; const k = E.tactil && id[0] !== 'c' && id[0] !== 'n' ? 0.74 : 1, c = im(BASE(id) + '.webp')!, L: Lienzo = { p: textura(P!, c, { mip: true, crudo: true, k }), h: textura(P!, im(BASE(id) + '_h.webp')!, { crudo: true }), g: textura(P!, im(BASE(id) + '_g.webp')!, { crudo: true }), w: CON_AGUA.test(id) ? textura(P!, im(BASE(id) + '_w.webp')!, { crudo: true }) : null, f: CON_FONDO.test(id) ? textura(P!, im(id + '_f.webp')!, { mip: true, crudo: true }) : null, b: null, tx: c.naturalWidth * k / 1000, arco: '' };
+  const ya = subidos.get(id); if (ya) return ya; if (!bajado(id)) return null; const k = E.tactil && id[0] !== 'c' && id[0] !== 'n' && !(id in QUIETO_FIN) ? 0.74 : 1, c = im(BASE(id) + '.webp')!, L: Lienzo = { p: textura(P!, c, { mip: true, crudo: true, k }), h: textura(P!, im(BASE(id) + '_h.webp')!, { crudo: true }), g: textura(P!, im(BASE(id) + '_g.webp')!, { crudo: true }), w: CON_AGUA.test(id) ? textura(P!, im(BASE(id) + '_w.webp')!, { crudo: true }) : null, f: CON_FONDO.test(id) ? textura(P!, im(id + '_f.webp')!, { mip: true, crudo: true }) : null, b: null, tx: c.naturalWidth * k / 1000, arco: '' };
   subidos.set(id, L); return L;
 }
 function bajarDe(id: string) { const L = subidos.get(id); if (!L || !P) return; for (const t of [L.p, L.h, L.g, L.w, L.f]) if (t) P.gl.deleteTexture(t); if (L.b) { P.gl.deleteTexture(L.b.t); P.gl.deleteFramebuffer(L.b.f); } subidos.delete(id); }
@@ -308,7 +310,9 @@ function camaraDe(k: Pincel, w: number, h: number) {
 
 // ------------------------------------------------------------------ sin tarjeta: la misma cámara sobre la versión de pixel
 const JEFES = ['', 'abadesa', 'rey_sin_sombra', 'madre_cienaga', 'rey_escarcha', 'senor_demonio', 'campana_ahoga', 'aun_saar'];
-const QUIETO = (id: string) => id[0] === 'a' || id[0] === 'n' || id === 'r6' ? `carga/acto_${id[1]}.webp` : id[0] === 'j' ? `jefes/${JEFES[+id[1]]}.webp` : id[0] === 'l' ? `intro/lamina_${id[1]}.webp` : id === 'v' ? 'intro/lamina_4.webp' : id === 'g1' ? 'intro/lamina_1.webp' : `clases/${id.slice(2)}.webp`;
+/** Los de los finales no tienen su versión de pixel: va la de su tierra. */
+const QUIETO_FIN: Record<string, string> = { gt: 'carga/acto_1', in: 'carga/acto_1', es: 'intro/lamina_1', t1: 'carga/acto_4', t2: 'carga/acto_4', t3: 'carga/acto_4', la: 'carga/acto_4', co: 'carga/acto_4', fu: 'carga/acto_4', od: 'carga/acto_1', cd: 'carga/acto_7', au: 'carga/acto_7', mi: 'carga/acto_7', ct: 'jefes/rey_escarcha' };
+const QUIETO = (id: string) => QUIETO_FIN[id] ? QUIETO_FIN[id] + '.webp' : id[0] === 'a' || id[0] === 'n' || id === 'r6' ? `carga/acto_${id[1]}.webp` : id[0] === 'j' ? `jefes/${JEFES[+id[1]]}.webp` : id[0] === 'l' ? `intro/lamina_${id[1]}.webp` : id === 'v' ? 'intro/lamina_4.webp' : id === 'g1' ? 'intro/lamina_1.webp' : `clases/${id.slice(2)}.webp`;
 function cuadroQuieto(id: string, k: Pincel) {
   const m = imagenPortada(QUIETO(id)), Wd = Math.round(W * RES), Hd = Math.round(H * RES), { cx, cy, Z } = camaraDe(k, Wd, Hd); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, Wd, Hd);
   if (m) { const v = id === 'v', iw = m.naturalWidth, an = (v ? 1000 / 0.48 : 1000) * Z, al = an * m.naturalHeight / iw, x = Wd / 2 - (cx + (v ? 262 / 0.48 : 0)) * Z, y = Hd / 2 - (cy + (v ? 108 / 0.48 : 0)) * Z; ctx.drawImage(m, Math.round(x), Math.round(y), Math.round(an), Math.round(al)); const o = Math.min(1, k.negro + 0.35 * Math.max(0, 1 - (k.amb[0] + k.amb[1] + k.amb[2]) / 3)); if (o > 0.01) { ctx.globalAlpha = o; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, Wd, Hd); } }

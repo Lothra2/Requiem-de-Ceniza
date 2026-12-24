@@ -1,0 +1,106 @@
+// Que nadie patine en las aldeas (24 dic 2026, Rick: "No quiero que los personajes patinen, que si corren sean proporcional a sus zancadas"). Sin navegador, con el juego de verdad:
+// mueve a cada persona y a cada animal y mide, en cada cuadro que se dibuja (60 por segundo), dónde queda en el piso el pie que está apoyado. Lo que se corre desde que cae hasta que
+// despega es lo que patina: en puntos de pantalla y en porcentaje de la zancada de ese cuerpo.
+//   npx tsx juego/herramientas/t5150_pies_aldea.mts <etiqueta> [rumbos,casos,pueblos] [cuerpos]
+//     rumbos    cada cuerpo va de un punto a otro en cada uno de los 8 rumbos (derecho y hasta 20° a cada lado: nadie camina siempre justo en un rumbo)
+//     casos     arranca y frena en trayectos cortos, se da vuelta en el sitio, rodea a uno parado, el héroe se le viene encima, cambia de idea a mitad de camino, huye
+//     pueblos   los siete pueblos vivos, con el héroe paseando (SEG= segundos por pueblo)
+//   BANDERAS=__pasoAldeaViejo el andar de antes. PREVIA=<carpeta>[,<otra>] usa los cuadros de un horneado que todavía no se empacó. SEMILLA=. DETALLE=1 los peores apoyos.
+// Deja /tmp/requiem-pruebas/aldeas/pies/<etiqueta>.json. La tabla de antes y ahora: t5151_pies_tabla.py. Falla si alguien pasa de 1 punto por cuadro o de 4 % de la zancada.
+import { createServer } from 'vite'; import { fileURLToPath } from 'node:url'; import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+const mulberry = (seed: number) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const SEM = +(process.env.SEMILLA || 77); let azar = mulberry(SEM); Math.random = () => azar();
+const nada: any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : nada), apply: () => nada, construct: () => nada }), G = globalThis as any;
+G.document ??= nada; G.window ??= globalThis; G.__modoAnim = 'b'; G.__PRUEBA__ = true; for (const b of (process.env.BANDERAS || '').split(',').filter(Boolean)) G[b] = true;
+const raiz = fileURLToPath(new URL('..', import.meta.url));
+G.fetch = async (u: string) => { const p = String(u).replace(/\?.*$/, '').replace(/^(\.\.?\/)+/, ''); for (const d of ['public_prueba/', 'public/']) { const f = raiz + d + p; if (existsSync(f)) { const t = readFileSync(realpathSync(f)); return { ok: true, status: 200, json: async () => JSON.parse(t.toString()), text: async () => t.toString(), arrayBuffer: async () => t.buffer }; } } return { ok: false, status: 404, json: async () => ({}), text: async () => '' }; };
+const sv = await createServer({ root: raiz, configFile: false, logLevel: 'error', define: { __PRUEBA__: 'true' }, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
+const L = (p: string) => sv.ssrLoadModule(p), HE = await L('/src/juego/heroe.ts'), MU = await L('/src/juego/mundo.ts'), AS = await L('/src/motor/assets.ts'), AL = await L('/src/juego/aldea.ts'), DA = await L('/src/datos/aldeas.ts'), PV = await L('/src/juego/pueblo_vivo.ts'), ZO = await L('/src/mundo/zona.ts'), PC = await L('/src/render/pies_clavados.ts'), PA = await L('/src/juego/pasos.ts');
+await AS.cargarManifiesto(); const man = AS.manifiesto() as any, etiqueta = process.argv[2] || 'ahora', partes = (process.argv[3] || 'rumbos,casos,pueblos').split(','), viejo = PA.pasoViejo();
+if (process.env.PREVIA) { let q = 0; for (const D of process.env.PREVIA.split(',')) for (const id of readdirSync(D)) { const f = D + '/' + id + '/meta.json'; if (!existsSync(f)) continue; const M = JSON.parse(readFileSync(f, 'utf8')); if ((!M.pies?.quieto && !/^al_/.test(id)) || !M.acc?.caminar) continue; q++; if (M.pies) man.pies[id] = M.pies; if (M.zb) man.zb[id] = { ...man.zb[id], ...M.zb }; for (const [a, ds] of Object.entries(M.acc as Record<string, Record<string, any[]>>)) for (const [d, fr] of Object.entries(ds)) man.m[id + '/' + a + '/' + d] = fr.map((c) => ['previa', 0, 0, c.w, c.h, c.ax, c.ay]); } console.log('cuerpos de la previa', q); }
+const D8 = ['se', 's', 'so', 'o', 'no', 'n', 'ne', 'e'], U = D8.map((_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)]), DT = 1 / 60, px = (dx: number, dy: number) => Math.hypot((dx - dy) * 16, (dx + dy) * 8);
+
+// ------------------------------------------------------------------ lo que se dibuja (las mismas cuentas que render/escena.ts)
+/** El reposo de antes: la guardia del maniquí, con un pie adelante y las piernas abiertas (medido en el horneado de esa mañana, por alto de cuerpo). */
+const GUARDIA = [[9.8, 6.38], [-5.39, -9.36]];
+/** Las patas de los animales antes de hornearlos de nuevo en diagonal (BICHOS_ANTES=<json>, para la columna de antes). */
+/** Pata por pata (el motor lleva las de cuatro de a pares: aquí se mira cada una). */
+const HUELLAS = JSON.parse(readFileSync(raiz + 'src/datos/pies_aldea.json', 'utf8'));
+const PATAS = process.env.BICHOS_ANTES ? JSON.parse(readFileSync(process.env.BICHOS_ANTES, 'utf8')) : null;
+function visto(v: any) {
+  const vp = PV.vistaPnj(v), id = v.vivo.sprite, C = PA.cuerpoDePies(id), esc = v.escala ?? 1; let acc = 'quieto', k = 0, ox = 0, oy = 0; const ang = Math.max(0, D8.indexOf(v.dir)) * (Math.PI / 4);
+  if (vp && /^(p_)?(caminar|correr)$/.test(vp.acc)) { acc = vp.acc.replace('p_', ''); const fs = AS.cuadrosMonstruo(vp.sprite ?? id, vp.acc, v.dir), n = fs.length || 8;
+    if (vp.k !== undefined) { k = vp.k; ox = vp.ox ?? 0; oy = vp.oy ?? 0; }
+    else { const t = PC.tablaCuerpo(id, acc, n); if (t) { k = PC.cuadroPorDistancia(t, v.recorrido ?? 0, esc); [ox, oy] = PC.clavar(v, t, id + '|' + acc + '|' + n, k, k, ang, v.rumbo, esc); } else { k = acc === 'caminar' ? Math.floor((vp.t / (MU.ZANCADA.caminar * (man.za?.[id] ?? 1))) * n) % n : Math.floor(vp.t * (PV.FPS_OFICIO.correr ?? 7)) % n; [ox, oy] = PC.corrido(v); } } }
+  else { if (vp && vp.acc !== 'quieto' && vp.acc !== 'p_quieto') acc = vp.acc; if (viejo) [ox, oy] = PC.corrido(v); }
+  if (!C) return null; const M = acc === 'correr' ? C.cor : acc === 'caminar' ? C.cam : null, f: ([number, number] | null)[] = [0, 1].map((a) => (M ? M.c[a][k % M.n] : acc === 'quieto' ? (man.pies?.[C.sp ?? id]?.quieto || (C.patas === 4 || /^al_/.test(id)) ? C.g[a] : GUARDIA[a].map((x) => x * (ALTO[id] ?? 1))) : null));
+  const PT = PATAS?.[id] ?? (viejo ? null : HUELLAS[id]); if (PT) { const L = PT[acc]?.[k % (PT[acc]?.length || 1)] as number[][] | undefined; f.length = 0; for (let a = 0; a < PT.quieto[0].length; a++) { const w = L?.find((x) => x[0] === a); f.push(w && w[3] <= 0.16 ? [w[1], w[2]] : null); } }
+  const c = Math.cos(ang), s = Math.sin(ang), q = esc / 16; return { acc, k, Z: (((M ?? C.cam ?? C.cor)!.medio[0] + (M ?? C.cam ?? C.cor)!.medio[1]) * esc) / 16, p: f.map((w) => (w ? [v.x + ox + (w[0] * c - w[1] * s) * q, v.y + oy + (w[0] * s + w[1] * c) * q] : null)) };
+}
+const ALTO: Record<string, number> = {}; { const cj = await import('./b3d/aldea_datos.cjs' as any).then((m: any) => m.default ?? m); for (const [id, d] of Object.entries(cj.VEC as any)) { ALTO[id] = (d as any).cuerpo.alto ?? 1; ALTO[id + '_c'] = ALTO[id]; } }
+
+// ------------------------------------------------------------------ la medida
+interface Ap { x0: number; y0: number; x: number; y: number; t: number; max: number; paso: number; Z: number; acc: string }
+interface Suma { n: number; paso: number; max: number; pc: number; sumPc: number; sumMax: number; mal: number; cuadros: number }
+const nueva = (): Suma => ({ n: 0, paso: 0, max: 0, pc: 0, sumPc: 0, sumMax: 0, mal: 0, cuadros: 0 }), tabla: Record<string, Suma> = {}, peores: { pc: number; paso: number; max: number; que: string }[] = [];
+class Mira {
+  ap: (Ap | null)[] = [null, null, null, null]; v: any; que: string; rumbo: string; constructor(v: any, que: string, rumbo = '') { this.v = v; this.que = que; this.rumbo = rumbo; }
+  ve() { const q = visto(this.v); if (!q) return; for (let a = 0; a < q.p.length; a++) { const p = q.p[a], o = this.ap[a]; if (!p) { this.fin(a); continue; } if (!o) { this.ap[a] = { x0: p[0], y0: p[1], x: p[0], y: p[1], t: 0, max: 0, paso: 0, Z: q.Z, acc: q.acc }; continue; } const s = px(p[0] - o.x, p[1] - o.y), m = px(p[0] - o.x0, p[1] - o.y0); o.t++; o.paso = Math.max(o.paso, s); o.max = Math.max(o.max, m); (o as any).lej = Math.max((o as any).lej ?? 0, Math.hypot(p[0] - o.x0, p[1] - o.y0)); o.x = p[0]; o.y = p[1]; if (q.acc !== 'quieto') o.acc = q.acc; } }
+  /** Terminó el apoyo (o saltó: volar, caer): se anota. */
+  fin(a: number) { const o = this.ap[a]; this.ap[a] = null; if (!o || !o.t) return; const pc = (((o as any).lej ?? 0) / o.Z) * 100, id = this.v.vivo.sprite; for (const k of [id + '|' + this.que + '|' + this.rumbo, '*|' + this.que + '|']) { const S = (tabla[k] ??= nueva()); S.n++; S.cuadros += o.t; S.paso = Math.max(S.paso, o.paso); S.max = Math.max(S.max, o.max); S.pc = Math.max(S.pc, pc); S.sumPc += pc; S.sumMax += o.max; if (o.paso > 1.001 || pc > 4.001) S.mal++; } if (o.paso > 1.001 || pc > 4.001) { peores.push({ pc, paso: o.paso, max: o.max, que: id + ' ' + this.que + ' ' + this.rumbo + ' ' + o.acc + ' (' + this.v.x.toFixed(1) + ',' + this.v.y.toFixed(1) + ')' }); } }
+  cierra() { for (const a of [0, 1, 2, 3]) this.fin(a); }
+  suelta() { this.ap = [null, null, null, null]; }
+}
+
+// ------------------------------------------------------------------ un campo pelado para probar a cada uno solo
+const d0 = HE.nuevoHeroe('templario', 'Pies'); d0.id = 'pies'; d0.nivel = 20; const j = MU.crearJuego(d0, 0); j.t = 1000; MU.entrarZona(j, 'a1_refugio', 'centro'); const A = AL.aldeaDe(j), T = AL._taller, zv = j.zona;
+j.zona = Object.assign(Object.create(Object.getPrototypeOf(zv)), zv, { W: 200, H: 200, bloq: new Uint8Array(200 * 200), objetos: [], salidas: [], marcas: [], entradas: { centro: [100, 100] }, aldeaFijos: [] }); j.npcs = []; j.monstruos = []; A.gente = []; A.ninos = null; A.viva = null; const h = j.heroe; h.x = 20; h.y = 20; h.acc = 'quieto';
+const GENTE = Object.keys(man.pies).filter((k) => /^al\d/.test(k) && man.m[k + '/caminar/s']), NOMBRE = ['odran', 'eskel', 'qadir', 'ixel', 'tomas', 'nerea', 'nino_nieve', 'lys', 'brannoc', 'ysolde', 'nahla', 'barzin', 'cartografo', 'oya', 'tlalli', 'jorun', 'sigrun', 'vigdis', 'hakon', 'auren', 'tarn', 'sor_salitre', 'mira', 'hollin', 'hald'].filter((k) => man.pies[k]?.caminar && man.m[k + '/caminar/s']), BICHOS = Object.keys(man.zb).filter((k) => /^al_/.test(k) && man.m[k + '/caminar/s']);
+const pide = process.argv[4] ? new Set(process.argv[4].split(',')) : null, TODOS = [...GENTE, ...NOMBRE, ...BICHOS].filter((k) => !pide || pide.has(k)); console.log('gente', GENTE.length, 'con nombre', NOMBRE.length, 'animales', BICHOS.length, viejo ? '(el andar de ANTES)' : '(de a pasos enteros)');
+const QUE: Record<string, string> = { al_gallina: 'gallina', al_gallina_b: 'gallina', al_gallina_n: 'gallina', al_gallo: 'gallina', al_gato: 'gato', al_perro: 'perro', al_husky: 'perro', al_cabra: 'pasta', al_cabra_b: 'pasta', al_cerdo: 'pasta' };
+function hacer(id: string, x = 100, y = 100, dir = 'se'): any { const b = BICHOS.includes(id), def = Object.values(DA.ALDEAS as any).flatMap((a: any) => a.gente).find((g: any) => g.id === id.replace(/_c$/, '')) as any; const v: any = { ...MU.nuevaEnt({ tipo: 'npc', x, y, dir, vida: 1, vidaMax: 1, radio: b ? 0.25 : 0.4 }), npc: id, hablando: false, vecino: true, vivo: { sprite: id, accVis: 'quieto', tOficio: 0 } }; v.a = { rol: b ? 'bicho' : def?.rol ?? 'pnj', def: b ? null : def ?? null, bicho: b ? { que: QUE[id] ?? 'ave', id } : null, plan: [], t: 0, ruta: null, ri: 0, intento: 0, trab: 0, ux: x, uy: y, tp: 0, lento: 0, casa: [x, y], sitio: null, miro: 1e9, dijo: 1e9, saludo: 1e9, aparta: 0, charla: false, acum: 0, dato: {}, suena: 1e9, escon: false }; return v; }
+function cuadro(gente: any[]) { A.t += DT; j.t += DT; A.caminos = 1; A.gente = gente; T.juntar(j, A); if (!viejo) PA.pensarRutas(700); }
+/** Va hasta (x, y) con el andar del juego. Devuelve los segundos, o -1 si no llegó. */
+function va(v: any, m: Mira | null, x: number, y: number, corre: boolean, gente = [v], tope = 40): number { v.a.ruta = null; v.a.trab = 0; v.a.intento = 0; for (let t = 0; t < tope; t += DT) { cuadro(gente); v.vivo.tOficio += DT; const ya = T.andar(j, A, v, x, y, corre ? 3.4 : 1.15, corre, DT); if (ya) { if (viejo) v.vivo.accVis = 'quieto'; m?.ve(); return t; } m?.ve(); } return -1; }
+const err: string[] = [], llega: number[] = [], tiempos: Record<string, number[]> = {};
+const corren = (id: string) => (man.pies[id]?.correr && man.m[id + '/correr/s']) || (BICHOS.includes(id) && man.m[id + '/correr/s']);
+
+if (partes.includes('rumbos')) for (const id of TODOS) for (const corre of corren(id) ? [false, true] : [false]) for (let r = 0; r < 8; r++) {
+  if (corre && !BICHOS.includes(id) && !viejo && !PA.cuerpoDePies(id)?.cor) continue; const v = hacer(id, 100, 100, D8[r]), m = new Mira(v, corre ? 'corre' : 'camina', D8[r]); for (let i = 0; i < 10; i++) { cuadro([v]); m.ve(); }
+  for (const g of [0, 10, -20, 20, -10]) { const an = (r * Math.PI) / 4 + (g * Math.PI) / 180, l = BICHOS.includes(id) ? 5 : 8, x = v.x + Math.cos(an) * l, y = v.y + Math.sin(an) * l, x0 = v.x, y0 = v.y, s = va(v, m, x, y, corre); const d = Math.hypot(x - v.x, y - v.y); if (s < 0 || d > 0.7) err.push(`${id} ${D8[r]} ${g} no llegó (a ${d.toFixed(2)})`); else { llega.push(d); (tiempos[id + (corre ? ' corre' : '')] ??= []).push(l / s); } for (let i = 0; i < 6; i++) { cuadro([v]); if (!viejo) PA.para(v, DT); m.ve(); } v.x += 100 - v.x; v.y += 100 - v.y; m.suelta(); void x0; void y0; }
+  m.cierra();
+}
+if (partes.includes('casos')) for (const id of TODOS) {
+  // trayectos cortos: arranca y frena
+  { const v = hacer(id), m = new Mira(v, 'corto'); for (let i = 0; i < 26; i++) { const an = azar() * 6.283, l = [0.2, 0.35, 0.5, 0.8, 1.1, 1.5, 2, 2.6, 3.3][i % 9], x = v.x + Math.cos(an) * l, y = v.y + Math.sin(an) * l, s = va(v, m, x, y, false); const d = Math.hypot(x - v.x, y - v.y); if (s < 0 || d > (v.a.bicho ? 0.6 : 0.32)) err.push(`${id} corto ${l} no llegó (a ${d.toFixed(2)})`); else llega.push(d); for (let q = 0; q < 8; q++) { cuadro([v]); if (!viejo) PA.para(v, DT); m.ve(); } } m.cierra(); }
+  // se da vuelta en el sitio
+  { const v = hacer(id), m = new Mira(v, 'gira'); let peor = 0; for (let i = 0; i < 24; i++) { const x0 = v.x, y0 = v.y, g = D8[(D8.indexOf(v.dir) + [1, 2, 3, 4, 7, 6, 5][i % 7]) % 8]; for (let t = 0; t < 3; t += DT) { cuadro([v]); v.vivo.tOficio += DT; const ya = T.encarar(v, g, DT); m.ve(); if (ya) break; } peor = Math.max(peor, Math.hypot(v.x - x0, v.y - y0)); if (v.dir !== g) err.push(`${id} no terminó de girar a ${g}`); } if (peor > 0.05) err.push(`${id} gira y queda corrido ${peor.toFixed(2)}`); m.cierra(); }
+  // rodea a uno parado en medio del camino
+  if (!BICHOS.includes(id)) { for (let r = 0; r < 8; r += 1) { const v = hacer(id, 100, 100, D8[r]), o = hacer('al1_abuelo', 100 + U[r][0] * 3.6 + 0.1, 100 + U[r][1] * 3.6 - 0.1), m = new Mira(v, 'rodea', ''); const x = 100 + U[r][0] * 8, y = 100 + U[r][1] * 8, s = va(v, m, x, y, false, [v, o]); if (s < 0 || Math.hypot(x - v.x, y - v.y) > 0.4) err.push(`${id} no rodeó hacia ${D8[r]} (a ${Math.hypot(x - v.x, y - v.y).toFixed(2)})`); m.cierra(); } }
+  // sale de encima de otro (dos que quedaron casi en el mismo sitio)
+  if (!BICHOS.includes(id)) { for (let r = 0; r < 8; r++) for (const lejos of ALTO[id] < 0.9 ? [0.75, 1.4] : [1.4]) { const v = hacer(id, 100, 100, D8[(r * 3 + 1) % 8]), o = hacer('al1_nino', 100 + U[(r + 4) % 8][0] * 0.32, 100 + U[(r + 4) % 8][1] * 0.32, D8[r]), m = new Mira(v, 'sale', ''), an = (r * Math.PI) / 4 + 0.2, x = 100 + Math.cos(an) * lejos, y = 100 + Math.sin(an) * lejos, s = va(v, m, x, y, false, [v, o], 6); if (s < 0 || Math.hypot(x - v.x, y - v.y) > 0.4) err.push(`${id} no salió de encima hacia ${D8[r]} ${lejos} (a ${Math.hypot(x - v.x, y - v.y).toFixed(2)})`); m.cierra(); } }
+  // el héroe se le viene encima corriendo (parado, y de camino)
+  if (!BICHOS.includes(id)) { for (let r = 0; r < 8; r++) { const v = hacer(id, 100, 100, D8[(r + 3) % 8]), m = new Mira(v, 'empuja', ''), an = (r * Math.PI) / 4 + 0.13; h.x = 100 - Math.cos(an) * 6; h.y = 100 - Math.sin(an) * 6; h.rumbo = an; h.acc = 'correr'; h.dir = D8[r]; v.a.plan = [{ q: 'haz', acc: 'quieto', s: 9, listo: true }]; let cerca = 9; for (let t = 0; t < 3.4; t += DT) { h.x += Math.cos(an) * 5 * DT; h.y += Math.sin(an) * 5 * DT; cuadro([v]); if (!T.reaccionar(j, A, v, DT)) T.mover(j, A, v, DT); m.ve(); cerca = Math.min(cerca, Math.hypot(v.x - h.x, v.y - h.y)); } m.cierra(); (tiempos['_empuja'] ??= []).push(cerca); } h.x = 20; h.y = 20; h.acc = 'quieto'; }
+  // cambia de idea a mitad de un paso
+  { const v = hacer(id), m = new Mira(v, 'cambia'); for (let i = 0; i < 14; i++) { const an = azar() * 6.283, x = v.x + Math.cos(an) * 7, y = v.y + Math.sin(an) * 7, corta = 0.4 + azar() * 1.6; v.a.ruta = null; for (let t = 0; t < corta; t += DT) { cuadro([v]); T.andar(j, A, v, x, y, 1.15, false, DT); m.ve(); } } m.cierra(); }
+  // huye (gallinas y gatos)
+  if (['gallina', 'gato'].includes(QUE[id])) { const v = hacer(id), m = new Mira(v, 'huye'); for (let i = 0; i < 8; i++) { h.x = v.x - 1; h.y = v.y - 0.4 + azar(); h.acc = 'caminar'; v.a.dato.huye = 0; for (let t = 0; t < 2.6; t += DT) { cuadro([v]); T.pasoBicho(j, A, v, DT); m.ve(); if (t > 0.2) { h.x = 20; h.y = 20; h.acc = 'quieto'; } } } m.cierra(); h.x = 20; h.y = 20; h.acc = 'quieto'; }
+}
+if (partes.includes('pueblos')) {
+  const PUEBLOS: Record<string, number> = { a1_refugio: 1, a2_oasis: 2, a3_muelle: 3, a4_fortin: 4, a5_bastion: 5, a6_barco: 6, a7_campamento: 7 }, SEG = +(process.env.SEG || 60);
+  for (const [zid, acto] of Object.entries(PUEBLOS)) { azar = mulberry(SEM + acto * 104729); const d = HE.nuevoHeroe('templario', 'Pies'); d.id = 'pies' + SEM; d.nivel = 30; const j = MU.crearJuego(d, 0); MU.olvidarZonas(); j.t = 1000; MU.entrarZona(j, zid, 'centro'); const h = j.heroe, z = j.zona, A = AL.aldeaDe(j), mira = new Map<any, Mira>(); let meta: any = null, tm = 0;
+    for (let t = 0; t < SEG; t += DT) {
+      const fase = Math.floor(t / 9) % 3; if (fase && (!meta || t > tm)) { const G2 = [...A.gente, ...j.npcs], v = G2[Math.floor(azar() * G2.length)]; h.__c = ZO.buscarCamino(z, h.x, h.y, v.x, v.y, 5000) ?? []; meta = 1; tm = t + 6; } if (!fase) { h.__c = []; meta = null; }
+      const c = h.__c?.[0]; if (c) { const dx = c[0] - h.x, dy = c[1] - h.y, l = Math.hypot(dx, dy), p = Math.min(l, 4.6 * DT); if (l < 0.05) h.__c.shift(); else { h.x += (dx / l) * p; h.y += (dy / l) * p; h.rumbo = Math.atan2(dy, dx); } h.acc = 'correr'; } else h.acc = 'quieto';
+      PV.actualizarPueblo(j, DT); j.t += DT; j.particulas = [];
+      for (const v of [...A.gente, ...j.npcs]) { if (!v.vivo) continue; let m = mira.get(v); const lejos = Math.hypot(v.x - h.x, v.y - h.y) > 24; if (!m || m.v.vivo.sprite !== (m as any).sp) { m?.suelta(); m = new Mira(v, 'pueblo', zid); (m as any).sp = v.vivo.sprite; mira.set(v, m); } if (lejos || v.a?.dato?.vuela || (v.vivo.accVis || '').startsWith('of_')) { m.suelta(); continue; } m.ve(); }
+    } for (const m of mira.values()) m.cierra(); console.log('  pueblo', zid, 'listo'); }
+}
+// ------------------------------------------------------------------ lo que salió
+const sal = '/tmp/requiem-pruebas/aldeas/pies'; mkdirSync(sal, { recursive: true }); const vel = Object.fromEntries(Object.entries(tiempos).map(([k, l]) => [k, +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(2)])); writeFileSync(`${sal}/${etiqueta}.json`, JSON.stringify({ etiqueta, viejo, tabla, vel, err, peores: peores.sort((a, b) => b.pc - a.pc).slice(0, 400) }));
+const f = (x: number, n = 2) => x.toFixed(n).padStart(6); console.log('\nqué'.padEnd(12), 'apoyos', 'por cuadro (px)', 'en el apoyo (px)', '% zancada', 'media %', 'fuera de meta');
+for (const [k, S] of Object.entries(tabla)) if (k.startsWith('*|')) console.log(k.slice(2).replace('|', '').padEnd(12), String(S.n).padStart(6), f(S.paso), '        ', f(S.max), '        ', f(S.pc, 1), '   ', f(S.sumPc / S.n, 2), '   ', S.mal, `(${((100 * S.mal) / S.n).toFixed(1)} %)`);
+if (llega.length) { llega.sort((a, b) => a - b); console.log(`\nllegan a ${llega[Math.floor(llega.length / 2)].toFixed(3)} casillas del punto (el peor de cada veinte ${llega[Math.floor(llega.length * 0.95)].toFixed(3)}, el peor ${llega[llega.length - 1].toFixed(3)})`); }
+if (tiempos['_empuja']) { const l = tiempos['_empuja'].sort((a, b) => a - b); console.log('el héroe corriendo pasa a', l[0].toFixed(2), 'del que menos se apartó, mediana', l[l.length >> 1].toFixed(2)); }
+if (process.env.DETALLE) for (const p of peores.slice(0, +process.env.DETALLE > 1 ? +process.env.DETALLE : 25)) console.log('  ', f(p.pc, 1), '%', f(p.paso), 'px/cuadro', f(p.max), 'px', p.que); const u = [...new Set(err)]; console.log('\nproblemas', u.length); for (const e of u.slice(0, 20)) console.log('  MAL', e);
+const mal = Object.entries(tabla).filter(([k]) => k.startsWith('*|')).reduce((a, [, S]) => a + S.mal, 0); await sv.close(); process.exit(mal || u.length ? 1 : 0);

@@ -168,13 +168,14 @@ function bajarImagen(url: string): Promise<HTMLImageElement | ImageBitmap | HTML
 /** (24 dic 2026) Lo que alguien quiso pintar y todavía no había bajado (atlas y relieves), desde que se puso en 0: con esto se sabe si un cuadro salió entero (la vuelta de las películas, main.ts). */
 export const faltantes = { n: 0 };
 export function cargarAtlas(nombre: string): Promise<void> {
-  if (imgs.has(nombre)) return Promise.resolve(); faltantes.n++;
+  if (imgs.has(nombre)) return Promise.resolve();
   let p = cargando.get(nombre);
-  if (p) return p;
+  if (p) { faltantes.n++; return p; }
   const archivo = man!.atlas[nombre]?.[0];
   if (!archivo) return Promise.resolve();
   const f = fallo.get(nombre);
-  if (f && performance.now() - f < 4000) return Promise.resolve();
+  if (f && performance.now() - f < 4000) return Promise.resolve(); // (lo que no existe o acaba de fallar no cuenta como faltante: no hay qué esperar)
+  faltantes.n++;
   if (esReceta(nombre)) p = armarReceta(nombre, (a) => urlDe(man!.atlas[a]![0])).then((b) => { cargando.delete(nombre); if (!b) { console.warn('no se armó', nombre); fallo.set(nombre, performance.now()); return; } imgs.set(nombre, atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida) as any) : b); usado.set(nombre, performance.now()); fallo.delete(nombre); });
   else p = (async () => {
     for (let i = 0; i < REINTENTOS; i++) {
@@ -236,8 +237,13 @@ export function soltarGrandes(topeMB = 700, edadMs = 12000): string[] {
 /** Pide atlas en segundo plano (p. ej. el jefe de la zona siguiente). */
 export function precargar(nombres: Iterable<string>) { for (const n of nombres) if (!imgs.has(n)) cargarAtlas(n); }
 export const atlasListo = (n: string) => imgs.has(n);
+/** (24 dic 2026, las películas en el teléfono) Baja unos atlas al caché del navegador SIN abrirlos (abierto un atlas son 17 MB, su archivo uno o dos): cuando hagan falta, tenerlos es cosa de un instante. De a uno. */
+export async function traerSinAbrir(nombres: Iterable<string>, sigue: () => boolean) {
+  const ya = new Set<string>(); // (uno por rumbo de un cuerpo grande no es un archivo: se traen los atlas de donde se recorta)
+  for (const n of nombres) for (const q of esReceta(n) ? fuentesDe(n) : [n]) { if (!sigue()) return; const a = imgs.has(n) || cargando.has(n) || ya.has(q) ? null : man?.atlas[q]?.[0]; if (!a || a[0] === '#') continue; ya.add(q); try { const r = await fetch(urlDe(a)); if (r.ok) await r.arrayBuffer(); } catch { /* se pide otra vez al dibujarlo */ } }
+}
 /** (tanda 4) Lo que se quiere tener a mano aunque no se dibuje (los atlas del jefe que se acerca): cuenta como usado ahora, así el cuidado de la memoria del táctil no lo suelta. */
-export function tenerAMano(nombres: Iterable<string>) { const t = performance.now(); for (const n of nombres) { if (!imgs.has(n)) cargarAtlas(n); else usado.set(n, t); } }
+export function tenerAMano(nombres: Iterable<string>) { const t = performance.now(); for (const n of nombres) { if (!imgs.has(n)) { const f = faltantes.n; cargarAtlas(n); faltantes.n = f; /* (nadie lo está pintando todavía) */ } else usado.set(n, t); } }
 export async function asegurar(nombres: Iterable<string>, progreso?: (h: number, t: number) => void) {
   const ns = [...new Set(nombres)].filter((n) => !imgs.has(n));
   let h = 0;
@@ -380,7 +386,7 @@ export function dibujar(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: n
 // lienzo de trabajo para teñir sprites (golpe, hielo, veneno, campeones)
 import { fundirDiscos } from './discos';
 import { memoriaJusta, topeImagenes } from './memoria_tactil';
-import { partirGrandes, esReceta, armarReceta } from './cuerpos_grandes';
+import { partirGrandes, esReceta, armarReceta, fuentesDe } from './cuerpos_grandes';
 import { lienzoTrabajo } from './lienzos';
 export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {
   if (!q) return false;

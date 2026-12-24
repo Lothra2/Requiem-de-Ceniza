@@ -27,7 +27,11 @@ export function reiniciarAhorro() { nivel = 0; tMal = tBien = 0; ema = 16.7; esp
 export function ahorro(): number { const f = W.__ahorroNivel; return typeof f === 'number' ? f : nivel; }
 /** El escalón para un cuerpo: el héroe, sus aliados, los élites y los jefes no ahorran. */
 export function ahorroDe(e: { tipo?: string; calidad?: number; dueno?: unknown }): number {
-  const n = ahorro(); if (!n) return 0;
+  const n = ahorro();
+  // (24 dic 2026, las aldeas vivas: en el teléfono la gente sin nombre va con una sola sombra y el filo de una sola luz, y los animales chicos sin filo; en el PC, solo los animales.
+  //  Son catorce a dieciséis cuerpos más por pueblo. `__vecinosCaros` los pinta como a todos)
+  if ((e as any).vecino && !W.__vecinosCaros) return Math.max(n, (e as any).a?.bicho ? (E.tactil ? 2 : 1) : E.tactil ? 1 : 0);
+  if (!n) return 0;
   return e.tipo === 'monstruo' && !(e.calidad && e.calidad > 0) && !e.dueno ? n : 0;
 }
 W.__ahorro = () => ({ nivel, ema: +ema.toFixed(1), espera });

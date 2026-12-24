@@ -4237,7 +4237,7 @@ function posarCuerpo(pd, fi, n, dir, grados, cn, t) {
   brazosB(pd, fi);
   if (H.piel && H.eq.hombros?.recorte && !window.__pielHalo) { const hy = H.hueso.Head.getWorldPosition(V()).y - H.eq.hombros.recorte, w = V(); const bx = new THREE.Box3(); for (const m of H.piel) m.visible = pd.acc === 'morir' || bx.setFromObject(m).max.y < hy; } // (la punta de cada pieza, no su base) // (vuelta 6) la piel nunca sube por encima de los hombros ni rodea la cabeza: lo que queda más alto que la cabeza (menos `recorte`) no se pinta; `__pielHalo` lo de antes
   soltarArma(pd, fi, n);
-  agarrarAsta(pd, fi); pararAntorcha();
+  agarrarAsta(pd, fi); pararAntorcha(); window.__trasPose?.(H, pd, fi); // (aldeas vivas, 24 dic 2026: lo que lleva la gente en las manos, aldea_trastos.js)
   gestoArma(pd, fi);
 }
 /** El cuerpo ya posado, a su tamaño, girado hacia `grados` y con la luz puesta; devuelve dónde están los pies (para las huellas). */

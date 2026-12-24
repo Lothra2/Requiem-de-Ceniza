@@ -11,16 +11,19 @@
 import { FACTOR as FACTOR_PUEBLO } from '../mundo/pueblo_grande';
 import { NPCS } from '../datos/npcs';
 import { OFICIO_PNJ, CAMINANTES, RUMBOS_OFICIO, type Taller } from '../datos/pueblo_vivo';
+import { FPS_ALDEA } from '../datos/aldeas';
 import { buscarCamino, pasable, type Zona, type ObjZ } from '../mundo/zona';
-import { girarHacia, dirDe, DIR_VEC, sonarEn, type Juego, type Npc } from './mundo';
+import { girarHacia, dirDe, DIR_VEC, sonarEn, ZANCADA, type Juego, type Npc } from './mundo';
 import type { Dir } from '../../../src/engine/gotico/figura';
 import { GOLPE_FORJA, CUADROS_OFICIO } from '../../../src/engine/gotico/catalogo/oficios';
-import { cuadrosMonstruo, objetoMeta } from '../motor/assets';
+import { cuadrosMonstruo, objetoMeta, manifiesto } from '../motor/assets';
+import { andarA, encararA, para, enPaso, cuerpoDePies, pasoViejo, vistaPaso, type Andante } from './pasos';
+import { prepararAldea, pasoAldea, rutinaPnj, atiende, dejaDeAtender, llamando, aldeaDe, desvia, ocupadoAhi } from './aldea';
 
 export const puebloQuieto = () => !!(globalThis as { __puebloQuieto?: boolean }).__puebloQuieto;
 
 /** Ritmo de cada oficio en el juego (cuadros por segundo). */
-export const FPS_OFICIO: Record<string, number> = { of_forjar: 8, of_leer: 6, of_rezar: 6, of_remover: 7, of_orbe: 7, of_vigilar: 6, of_cantar: 6, of_azotar: 7 };
+export const FPS_OFICIO: Record<string, number> = { of_forjar: 8, of_leer: 6, of_rezar: 6, of_remover: 7, of_orbe: 7, of_vigilar: 6, of_cantar: 6, of_azotar: 7, correr: 14, quieto: 2.2, p_quieto: 2.2, ...FPS_ALDEA };
 /** Qué piezas del pueblo sirven de taller a cada oficio, y cuál se pone si no hay ninguna cerca. */
 const TALLERES: Record<Taller, { es: RegExp; poner: [string, string]; hu: [number, number] }> = {
   // (solo piezas bajas: detrás de una fragua o una forja de piedra el herrero quedaba tapado entero)
@@ -58,7 +61,7 @@ const vivo = (n: Npc) => (n as unknown as { vivo?: Vivo }).vivo;
 //  hacer: el reposo en los 8 rumbos, su oficio y, si camina, el caminar), contra los demás, el baúl, la piedra de viaje y las
 //  salidas, en el sitio de cada uno y en cada punto de la ruta del que camina. `__solapeViejo` vuelve a la cuenta de antes.)
 /** Caja en pantalla alrededor de los pies (izquierda, arriba, derecha, abajo), en puntos del mundo. */
-type Caja = [number, number, number, number];
+export type Caja = [number, number, number, number];
 const MARGEN = 4;
 const solapeViejo = () => !!(globalThis as { __solapeViejo?: boolean }).__solapeViejo;
 const RUMBOS8: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
@@ -76,7 +79,7 @@ function cajaPnj(n: Npc): Caja {
   return c ?? [-28 * e, -90 * e, 28 * e, 8 * e];
 }
 /** Lo fijo que una persona no puede tapar ni tener encima: el baúl, la piedra de viaje y cada salida (su pieza y el umbral). */
-function fijosPueblo(z: Zona): { x: number; y: number; c: Caja }[] {
+export function fijosPueblo(z: Zona): { x: number; y: number; c: Caja }[] {
   const out: { x: number; y: number; c: Caja }[] = [];
   const deObj = (o: ObjZ) => { const f = objetoMeta(o.id, o.v ?? '')?.f?.[0]; if (f) out.push({ x: o.cx + 0.5, y: o.cy + 0.5, c: [-f.ax, -f.ay, f.w - f.ax, f.h - f.ay] }); };
   for (const o of z.objetos) if (o.tag === 'baul' || /piedra_viaje/.test(o.id)) deObj(o);
@@ -85,13 +88,13 @@ function fijosPueblo(z: Zona): { x: number; y: number; c: Caja }[] {
 }
 const pantX = (x: number, y: number) => (x - y) * 16, pantY = (x: number, y: number) => (x + y) * 8;
 /** ¿Se pisan en la pantalla la caja A en (x1, y1) y la B en (x2, y2)? */
-function seTapan(a: Caja, x1: number, y1: number, b: Caja, x2: number, y2: number, m = MARGEN) {
+export function seTapan(a: Caja, x1: number, y1: number, b: Caja, x2: number, y2: number, m = MARGEN) {
   const ax = pantX(x1, y1), ay = pantY(x1, y1), bx = pantX(x2, y2), by = pantY(x2, y2);
   return ax + a[0] < bx + b[2] + m && bx + b[0] < ax + a[2] + m && ay + a[1] < by + b[3] + m && by + b[1] < ay + a[3] + m;
 }
 /** Para las pruebas (t2500): las cajas de cada PNJ y de lo fijo, en celdas y puntos del mundo. */
 export function cajasPueblo(j: Juego) {
-  return { gente: j.npcs.map((n) => ({ id: n.npc, x: n.x, y: n.y, c: cajaPnj(n), ruta: vivo(n)?.ruta ?? null })), fijos: fijosPueblo(j.zona) };
+  return { gente: j.npcs.map((n) => ({ id: n.npc, x: (vivo(n) as any)?.rut?.x0 ?? n.x, y: (vivo(n) as any)?.rut?.y0 ?? n.y, c: cajaPnj(n), ruta: vivo(n)?.ruta ?? null })), fijos: fijosPueblo(j.zona) };
 }
 
 /** La celda libre más cercana a (x, y) con un anillo de vecinos pasables (para que nadie quede pegado a nada). */
@@ -191,6 +194,7 @@ export function prepararPueblo(j: Juego) {
     // (sin ruta se queda parado: también lejos de todos en la pantalla)
     if (!v.ruta && !viejo && (gente(n.x, n.y, n, true) || tapado(n.x, n.y))) correr(n, 7, true) || correr(n, 14, true);
   }
+  prepararAldea(j); // (24 dic 2026: la gente sin nombre y los animales, juego/aldea.ts; `__aldeaVieja` los saca)
 }
 
 /** Los lugares a donde va el que camina: el fuego, el pozo, la fuente, una carpa, los puestos. */
@@ -236,6 +240,16 @@ function rutaEntre(z: Zona, n: Npc, v: Vivo, ocupadas: Set<number>, otros: [numb
   n.x = mejor[0][0]; n.y = mejor[0][1];
   v.mira = [mejor[1][0], mejor[1][1]];
 }
+/** Anda de a pasos enteros (juego/pasos.ts). */
+const conPasos = (n: Npc) => { const v = vivo(n); return !!v && !pasoViejo() && !!cuerpoDePies(v.sprite); };
+/** Se queda en reposo (si está a mitad de un paso, lo termina él). */
+const reposa = (n: Npc, v: Vivo) => { if (enPaso(n as unknown as Andante) && !pasoViejo()) return; if (v.accVis !== 'quieto') { v.accVis = 'quieto'; v.tOficio = 0; } else v.tOficio += 0; };
+/** Se da vuelta hacia (dx, dy): marcando el paso, o como antes. true si ya mira para ahí. */
+function mirarA(n: Npc, dx: number, dy: number, dt: number, antes: number, paso?: number): boolean {
+  if (!dx && !dy) return true; if (!conPasos(n)) { girarHacia(n, dx, dy, dt * antes, paso); return true; }
+  // (no se da vuelta por un pelo: a menos de 34° de lo que mira ya está mirando)
+  const [ux, uy] = DIR_VEC[n.dir], l = Math.hypot(dx, dy) || 1; if (!enPaso(n as unknown as Andante) && (ux * dx + uy * dy) / l > 0.83) return true; return encararA(n as unknown as Andante, enPaso(n as unknown as Andante) ? n.dir : dirDe(dx, dy), dt);
+}
 const holgada = (z: Zona, x: number, y: number, tope = 2) => { if (!pasable(z, x, y)) return false; let k = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if ((a || b) && !pasable(z, x + a, y + b)) k++; return k <= tope; };
 
 /** Cada cuadro: trabajar, caminar o mirar al héroe. Devuelve false si el pueblo vivo está apagado (va lo de antes). */
@@ -248,29 +262,35 @@ export function actualizarPueblo(j: Juego, dt: number): boolean {
   return true;
 }
 function pasoPueblo(j: Juego, dt: number) {
-  const h = j.heroe;
+  const h = j.heroe, viva = !!aldeaDe(j);
   for (const n of j.npcs) {
     n.t += dt;
     const v = vivo(n);
     if (!v) { quietoMirando(j, n, dt); continue; }
     const d = Math.hypot(n.x - h.x, n.y - h.y);
     const llama = h.hablar === n || n.hablando;
-    if (llama || d < CERCA) { v.conHeroe = true; v.tLejos = j.t; }
-    else if (v.conHeroe && (d > SUELTA || j.t - (v.tLejos ?? 0) > 2.5) && j.t - (v.tLejos ?? 0) > 1.2) v.conHeroe = false;
+    if ((v as any).charla && !llama) { v.conHeroe = false; continue; } // (conversa con otro: lo mueve aldea.ts)
+    if (d > SUELTA + 1.5) dejaDeAtender(v);
+    if (llama || (d < CERCA && atiende(j, n, v, d))) { v.conHeroe = true; v.tLejos = j.t; }
+    else if (v.conHeroe && (d > SUELTA || j.t - (v.tLejos ?? 0) > (viva ? 0.3 : 2.5)) && j.t - (v.tLejos ?? 0) > (viva ? 0.25 : 1.2)) v.conHeroe = false;
     if (v.conHeroe) {
       // termina el golpe que estaba dando (el oficio sigue hasta volver al reposo) y se da vuelta hacia el héroe
       if (v.acc && v.accVis === v.acc) { const N = CUADROS_OFICIO[v.acc as keyof typeof CUADROS_OFICIO] ?? 12, k = Math.floor(v.tOficio * (FPS_OFICIO[v.acc] ?? 7)) % N; if (k !== 0 && !llama && (N - k) / (FPS_OFICIO[v.acc] ?? 7) < 0.9) { avanzarOficio(j, n, v, dt); continue; } }
-      v.accVis = 'quieto';
-      girarHacia(n, h.x - n.x, h.y - n.y, dt * 0.6);
+      if (conPasos(n)) { v.tOficio += dt; if (!mirarA(n, h.x - n.x, h.y - n.y, dt, 0.6)) continue; }
+      const manos = !llama && llamando(j, n, v); if (!manos) { if (conPasos(n)) reposa(n, v); else v.accVis = 'quieto'; } else { if (v.accVis !== 'of_charla') { v.accVis = 'of_charla'; v.tOficio = 0; } v.tOficio += dt; }
+      if (!conPasos(n)) girarHacia(n, h.x - n.x, h.y - n.y, dt * 0.6);
       continue;
     }
+    if (rutinaPnj(j, n, v, dt)) continue; // (se estira, va al fuego a calentarse las manos y vuelve: juego/aldea.ts)
     if (v.ruta) { caminar(j, n, v, dt); continue; }
     if (v.acc && v.dirTrabajo) {
+      if (conPasos(n) && (enPaso(n as unknown as Andante) || n.dir !== v.dirTrabajo)) { v.tOficio += dt; if (encararA(n as unknown as Andante, v.dirTrabajo, dt)) { reposa(n, v); v.tOficio = 0; } else reposa(n, v); continue; }
       if (n.dir !== v.dirTrabajo) { v.accVis = 'quieto'; const [vx, vy] = DIR_VEC[v.dirTrabajo]; girarHacia(n, vx, vy, dt * 0.45); if (n.dir === v.dirTrabajo) v.tOficio = 0; continue; }
       if (v.accVis !== v.acc) { v.accVis = v.acc; v.tOficio = 0; v.golpeVisto = -1; }
       avanzarOficio(j, n, v, dt);
     } else quietoMirando(j, n, dt);
   }
+  pasoAldea(j, dt);
 }
 
 function avanzarOficio(j: Juego, n: Npc, v: Vivo, dt: number) {
@@ -291,7 +311,17 @@ function avanzarOficio(j: Juego, n: Npc, v: Vivo, dt: number) {
   }
 }
 
+/** El que pasea entre dos lugares, de a pasos enteros. */
+function pasear(j: Juego, n: Npc, v: Vivo, dt: number) {
+  const r = v.ruta!, e = n as unknown as Andante; v.tOficio += dt; v.sentido ??= 1;
+  if ((n as unknown as { encima?: boolean }).encima) { para(e, dt); return; }
+  if ((v.pausa ?? 0) > 0) { v.pausa! -= dt; if (v.mira) mirarA(n, v.mira[0] - n.x, v.mira[1] - n.y, dt, 0.4); else para(e, dt); reposa(n, v); return; }
+  const k = v.sentido > 0 ? r.length - 1 : 0, [x, y] = r[k], q = andarA(j.zona, e, x, y, { cerca: 0.35 }, dt); if (q === 0) return; reposa(n, v);
+  // llegó (o hay alguien ahí): se queda un rato mirando lo que vino a ver
+  const antes = r[Math.max(0, Math.min(r.length - 1, k - v.sentido))]; v.i = k; v.sentido = -v.sentido as 1 | -1; v.pausa = q < 0 ? 1.5 + Math.random() * 2 : 3 + Math.random() * 4; v.mira = [x + (x - antes[0]) * 2, y + (y - antes[1]) * 2];
+}
 function caminar(j: Juego, n: Npc, v: Vivo, dt: number) {
+  if (conPasos(n)) { pasear(j, n, v, dt); return; }
   const r = v.ruta!;
   // con el puntero encima se queda donde está (y te mira de reojo si estás cerca)
   if ((n as unknown as { encima?: boolean }).encima) { v.accVis = 'quieto'; return; }
@@ -311,6 +341,11 @@ function caminar(j: Juego, n: Npc, v: Vivo, dt: number) {
   }
   const [tx, ty] = r[sig], dx = tx - n.x, dy = ty - n.y, l = Math.hypot(dx, dy);
   const paso = Math.min(l, PASO * dt);
+  // (24 dic 2026: con las aldeas vivas ya no se queda mirando al héroe mientras no se vaya: sigue su camino y le da la vuelta a quien se le cruce)
+  if (aldeaDe(j) && l > 1e-4) {
+    const [ux, uy] = desvia(j, n, dx / l, dy / l), x = n.x + ux * paso, y = n.y + uy * paso, m = Math.hypot(ux, uy) * paso; if (pasable(j.zona, x, y)) { n.x = x; n.y = y; n.recorrido = (n.recorrido ?? 0) + m; if (m > 1e-5) (n as unknown as { rumbo: number }).rumbo = Math.atan2(uy, ux); }
+    if (l > 0.05 && m > paso * 0.2) { const quiere = dirDe(ux, uy); if (quiere !== n.dir) girarHacia(n, ux, uy, dt, 0.09); } v.accVis = m > paso * 0.25 ? 'caminar' : 'quieto'; if (Math.hypot(tx - n.x, ty - n.y) < 0.03 || (l < 1 && ocupadoAhi(n, tx, ty))) v.i = sig; return;
+  }
   if (l > 1e-4) { n.x += (dx / l) * paso; n.y += (dy / l) * paso; n.recorrido = (n.recorrido ?? 0) + paso; (n as unknown as { rumbo: number }).rumbo = Math.atan2(dy, dx); }
   // gira de a un sector, como todos (sin saltar de rumbo en cada celda)
   if (l > 0.05) { const quiere = dirDe(dx, dy); if (quiere !== n.dir) girarHacia(n, dx, dy, dt, 0.09); }
@@ -324,16 +359,21 @@ export function quietoMirando(j: Juego, n: Npc, dt: number) {
   // (los de la última fogata miran el fuego, y a ti solo si te les acercas a hablar: juego/piedra_final.ts)
   if (o.miraA) { const ati = n.hablando || h.hablar === n || Math.hypot(n.x - h.x, n.y - h.y) < 1.7; girarHacia(n, (ati ? h.x : o.miraA[0]) - n.x, (ati ? h.y : o.miraA[1]) - n.y, dt * 0.45); return; }
   o.dir0 ??= n.dir;
-  if (Math.hypot(n.x - h.x, n.y - h.y) < 5) { o.tCerca = j.t; girarHacia(n, h.x - n.x, h.y - n.y, dt * 0.45); }
-  else if (j.t - (o.tCerca ?? -9) > 2.5 && n.dir !== o.dir0) { const [vx, vy] = DIR_VEC[o.dir0] ?? [0, 1]; girarHacia(n, vx, vy, dt * 0.3); }
+  if (Math.hypot(n.x - h.x, n.y - h.y) < 5) { o.tCerca = j.t; mirarA(n, h.x - n.x, h.y - n.y, dt, 0.45); }
+  else if (j.t - (o.tCerca ?? -9) > 2.5 && (n.dir !== o.dir0 || enPaso(n as unknown as Andante))) { const [vx, vy] = DIR_VEC[o.dir0] ?? [0, 1]; if (conPasos(n)) encararA(n as unknown as Andante, o.dir0, dt); else girarHacia(n, vx, vy, dt * 0.3); }
+  else if (enPaso(n as unknown as Andante) && conPasos(n)) para(n as unknown as Andante, dt);
 }
 
 /** Lo que dibuja escena.ts: la acción visible del PNJ y su cuadro (o null: el reposo de siempre). */
-export function vistaPnj(n: Npc): { sprite: string; acc: string; t: number } | null {
-  const v = vivo(n); if (!v || v.accVis === 'quieto') return null;
+export function vistaPnj(n: Npc): { sprite: string; acc: string; t: number; k?: number; ox?: number; oy?: number } | null {
+  const v = vivo(n); if (!v) return null; if (!pasoViejo()) { const q = vistaPaso(n as unknown as Andante); if (q) return q; }
+  // (el reposo de la gente respira despacio, y el de los que tienen nombre tiene los pies como los deja el paso)
+  if (v.accVis === 'quieto') { const C = pasoViejo() || (n as any).a?.bicho ? null : cuerpoDePies(v.sprite); if (!C) return null; const p = cuadrosMonstruo(C.sp, 'p_quieto', n.dir).length ? 'p_quieto' : 'quieto'; return { sprite: C.sp, acc: p, t: n.t + (n.id % 7) * 0.31 }; }
+  // (los animales de las aldeas: su paso medido en el horneado, `zb`; la gente lleva la tabla de sus pies y la usa escena.ts)
+  if ((n as any).vecino && (v.accVis === 'caminar' || v.accVis === 'correr')) { const m = manifiesto() as any, zb = m.pies?.[v.sprite] ? 0 : m.zb?.[v.sprite]?.[v.accVis]; if (zb) { const ciclos = ((n.recorrido ?? 0) * 16) / zb; return { sprite: v.sprite, acc: v.accVis, t: v.accVis === 'caminar' ? ciclos * ZANCADA.caminar : (ciclos * 8) / FPS_OFICIO.correr }; } }
   return { sprite: v.sprite, acc: v.accVis, t: v.accVis === 'caminar' ? n.recorrido ?? 0 : v.tOficio };
 }
 /** Para las pruebas: el estado de cada PNJ. */
 export function estadoPueblo(j: Juego) {
-  return j.npcs.map((n) => { const v = vivo(n); return { id: n.npc, x: n.x, y: n.y, dir: n.dir, acc: v?.accVis ?? 'quieto', oficio: v?.acc ?? null, dirTrabajo: v?.dirTrabajo ?? null, taller: v?.taller ?? null, ruta: v?.ruta ? [v.ruta[0], v.ruta[v.ruta.length - 1], v.ruta.length] : null, conHeroe: !!v?.conHeroe }; });
+  return j.npcs.map((n) => { const v = vivo(n); return { id: n.npc, x: n.x, y: n.y, dir: n.dir, acc: v?.accVis ?? 'quieto', oficio: v?.acc ?? null, dirTrabajo: v?.dirTrabajo ?? null, taller: v?.taller ?? null, ruta: v?.ruta ? [v.ruta[0], v.ruta[v.ruta.length - 1], v.ruta.length] : null, conHeroe: !!v?.conHeroe, rutina: (v as any)?.rut?.q ?? ((v as any)?.charla ? 'charla' : null) }; });
 }

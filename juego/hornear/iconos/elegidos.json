@@ -1,0 +1,20 @@
+{
+ "salto_lobo": "b80_2",
+ "desatar": "b80_2",
+ "cuerno_ancestros": "b80_2",
+ "andanada": [
+  "t_1",
+  50,
+  50,
+  412
+ ],
+ "flecha_racimo": "t_1",
+ "lluvia_flechas": "t_2",
+ "estocada": [
+  "t_2",
+  66,
+  14,
+  430
+ ],
+ "cepo_dientes": "t_2"
+}

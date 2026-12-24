@@ -56,7 +56,7 @@ export function tomaLleva(id: string, dur: number, viva: boolean, o: Partial<Tom
  */
 export function tomaPonerse(id: string, dur: number, viva: boolean, o: Partial<Toma> = {}): Toma {
   const G = 4.2; return tomaHeroe(id, dur, (d) => (k, t) => {
-    const h = hondoDe(k, d), g = t - G, pr = sua(0, 0.9, g), la = viva ? lub(g < 0 ? t - 0.4 : (g - 0.05) * 1.25) : 0, f = viva ? 0.6 + 0.9 * sua(0, 0.5, g) : 0, hi = viva ? 0 : sua(1.6, 7.5, g), { mx, my, cx, cy, cara, q } = heroeAOscuras(k, d, t, { f, la, gris: !viva, frio: 0.10 + (viva ? 0.10 * pr : 0.05), luna: viva ? 0.34 * (1 - pr * 0.6) : 0.75 + 0.25 * hi }), pl = plano(q, cara);
+    const h = hondoDe(k, d), g = t - G, pr = sua(0, 0.9, g), la = viva ? lub(g < 0 ? t - 0.4 : (g - 0.05) * 1.25) : 0, f = viva ? 0.6 + 0.9 * sua(0, 0.5, g) : 0, hi = viva ? 0 : sua(1.6, 7.5, g), { mx, my, cx, cy, cara, q } = heroeAOscuras(k, d, t, { f, la, gris: !viva, frio: 0.10 + (viva ? 0.10 * pr : 0.10), luna: viva ? 0.34 * (1 - pr * 0.6) : 1.35 + 0.35 * hi }), pl = plano(q, cara);
     // de dónde baja: de adelante y arriba, echada, y al llegar se para y le queda detrás
     const v = sua(0.3, G - 0.35, t), w = sua(G - 1.15, G, t), alto = mez(h.y - 330, h.y - 26, v) + 26 * w, e = (h.r / 100) * mez(1.18, 1, w), yy = alto + (g > 0 ? 9 * Math.exp(-g * 7) * Math.sin(g * 34) : 0), n: V3 = [mez(0.22, 0.10, w), mez(1, 0.05, w), mez(0.42, 1, w)], ab = viva ? sua(0.12, 0.62, g) * (1 + 0.12 * Math.exp(-Math.max(0, g - 0.5) * 5) * Math.sin(Math.max(0, g - 0.5) * 24)) : 0.42 * sua(0.2, 1.5, g), ca = viva ? 0.22 + 0.95 * sua(0, 0.35, g) + 0.18 * la * pr : 0.14 * (1 - sua(0, 0.9, g)), pe = viva ? 7 * sua(0.02, 0.75, g) + 0.8 : 0.4 * (1 - sua(0, 0.8, g)), fu = viva ? sua(0.35, 1.5, g) : 0;
     k.camara([[0, cx, cy - 130, pl.z * 1.18, 0.7], [G - 0.3, h.x, h.y + 6, pl.z * 1.30, 0.1], [G + 1.2, mez(h.x, mx, 0.3), mez(h.y, my, viva ? 0.34 : 0.12), pl.z * (viva ? 1.10 : 1.34), -0.3], [dur, mez(h.x, mx, viva ? 0.4 : 0.1), mez(h.y, my, viva ? 0.44 : 0.10), pl.z * (viva ? 0.98 : 1.58), -0.6]]); k.px = 10 * Math.sin(t * 0.35 - 1); k.py = 0;
@@ -65,7 +65,7 @@ export function tomaPonerse(id: string, dur: number, viva: boolean, o: Partial<T
     if (w < 0.98) { k.corona({ ...base, atras: true } as Corona); k.corona({ ...base, parte: 1, a: 1 - sua(0.45, 0.85, w), b: 0.6 } as Corona); } else k.corona({ ...base, atras: true } as Corona);
     if (viva) {
       const lz = pr * (0.80 + 0.35 * la); k.luz(h.x, h.y - 60, -60, 420, [1, 0.42, 0.13], 1.5 * lz); k.luz(h.x - 190, h.y - 60, 120, 240, [1, 0.46, 0.15], 0.62 * lz); k.luz(h.x + 190, h.y - 60, 120, 240, [1, 0.46, 0.15], 0.62 * lz);
-      k.detras.push((z) => { const p = z.X(h.x, h.y, k.hondo), L = z.r('luz'); suelto(z.S, p[0], p[1], h.r * 5.4 * z.u, h.r * 5.4 * z.u, L, [1, 0.30, 0.09], 0.42 * pr, 1); suelto(z.S, p[0], p[1], h.r * 3.1 * z.u, h.r * 3.1 * z.u, L, [1, 0.40, 0.13], 0.34 * pr * (0.8 + 0.2 * la), 1); });
+      gloria(k, h, pr, 0.8 + 0.2 * la);
       rayos(k, h.x, h.y, h.r, 0.75 * sua(0.2, 1.6, g), t); chispas(k, G + 0.02, h.x, h.y - h.r * 0.6, 150, 640, { b: 0.35, abre: 2, cae: 240, ancho: h.r * 1.6, g: 0.9, dura: 1.9 }); suben(k, h.x, h.y - h.r * 0.4, 46, h.r * 2.4, 420, { a: 0.95 * pr, b: 0.35 }); suben(k, mx, my, 18, 90, 320, { a: pr, b: 0.8, sem: 90 });
       k.sacude = 11 * golpe(t, G, 3.2) + 1.2 * pr * la; k.flash = 0.75 * golpe(t, G + 0.02, 3.6) + 0.10 * la * pr; k.flashC = [1, 0.46, 0.16]; k.vineta = 0.8; k.brillo = 0.55; k.umbral = 0.72;
     } else {
@@ -76,9 +76,13 @@ export function tomaPonerse(id: string, dur: number, viva: boolean, o: Partial<T
     if (cara) k.pedazo(cx, cy, 190, 210, { dy: 7 * Math.exp(-Math.max(0, g) * 6) * (g > 0 ? 1 : 0), g: 0.012 * Math.sin(t * 0.5) + (viva ? -0.03 * pr : 0.03 * sua(1, 4, g)), gx: cx, gy: cy + 190 });
   }, { late: viva ? 1 : 0, ...o });
 }
+/** El resplandor detrás de su cabeza: ancho y bajo, que se muere antes de los hombros (redondo se cortaba en una raya donde empieza el pecho). */
+export function gloria(k: Pincel, h: { x: number; y: number; r: number }, a: number, la = 1) {
+  if (a > 0.01) k.detras.push((z) => { const p = z.X(h.x, h.y - h.r * 0.52, k.hondo), p2 = z.X(h.x, h.y - h.r * 0.30, k.hondo), L = z.r('luz'), r = h.r * z.u; suelto(z.S, p[0], p[1], r * 6.2, r * 3.2, L, [1, 0.30, 0.09], 0.46 * a, 1); suelto(z.S, p2[0], p2[1], r * 3.3, r * 2.3, L, [1, 0.40, 0.13], 0.36 * a * la, 1); });
+}
 /** Los rayos de luz que salen del aro y giran despacio. */
 export function rayos(k: Pincel, x: number, y: number, r: number, a: number, t: number, c: V3 = [1, 0.42, 0.14]) {
-  if (a <= 0.01) return; k.detras.push((q) => { const L = q.r('luz'), o = q.X(x, y, k.hondo); for (let i = 0; i < 14; i++) { const an = i / 14 * 6.283 + t * 0.045 * (i % 2 ? 1 : -1) + 0.1 * Math.sin(t * 0.4 + i), l = r * (1.5 + 1.1 * h1(i)), f = (0.05 + 0.09 * Math.max(0, Math.sin(t * (0.6 + 0.5 * h1(i + 4)) + i * 1.7))) * a, d0 = r * 0.95 + l / 2; suelto(q.S, o[0] + Math.cos(an) * d0 * q.u, o[1] + Math.sin(an) * d0 * q.u, l * 1.3 * q.u, (26 + 46 * h1(i + 9)) * q.u, L, c, f, 1, an); } });
+  if (a <= 0.01) return; k.detras.push((q) => { const L = q.r('luz'), o = q.X(x, y, k.hondo); for (let i = 0; i < 14; i++) { const an = i / 14 * 6.283 + t * 0.045 * (i % 2 ? 1 : -1) + 0.1 * Math.sin(t * 0.4 + i), l = r * (1.5 + 1.1 * h1(i)), f = (0.05 + 0.09 * Math.max(0, Math.sin(t * (0.6 + 0.5 * h1(i + 4)) + i * 1.7))) * a * (1 - sua(0.05, 0.45, Math.sin(an))), d0 = r * 0.95 + l / 2; suelto(q.S, o[0] + Math.cos(an) * d0 * q.u, o[1] + Math.sin(an) * d0 * q.u, l * 1.3 * q.u, (26 + 46 * h1(i + 9)) * q.u, L, c, f, 1, an); } });
 }
 /** El aliento en el frío: una nube chica cada vez que suelta el aire. */
 export function vaho(k: Pincel, d: DatosHeroe, t: number, a: number) {

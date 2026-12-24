@@ -11,6 +11,7 @@ import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
 import { partidaEnEnlace } from './ui/traslado';
+import { ofrecerCopia, pedirPersistencia } from './ui/resguardo';
 import { registrar as registrarInstalacion, abrirInstalar } from './nucleo/instalar';
 import { avancePuerta } from './render/equipo_estable';
 import { viejo4 } from './ui/movil4';
@@ -52,6 +53,8 @@ import { CINE_ACTO4 } from './ui/cine_acto4';
 import { CINE_ACTO5, eleccionPeli, limpiarEleccionPeli } from './ui/cine_acto5';
 import { CINE_ACTO6 } from './ui/cine_acto6';
 import { CINE_ACTO7, guionFinal } from './ui/cine_acto7';
+import { peliFinal } from './ui/peli_finales';
+import { ECOS_FINAL, ECO_VESPERIO } from './mundo/decisiones';
 import { pedirRostro } from './ui/cine_rostro';
 import { dibujarHudTactil, consejoTactil, disposicion } from './ui/hud_tactil';
 import { dibujarHudForja } from './ui/hud_forja';
@@ -78,6 +81,7 @@ import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
 import { rectsMapa } from './ui/juego_ui';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
 import { panoramicaActiva, monFrente, dibujarMundo, dibujarLetrerosSalida, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
+import { claveAtlas } from './render/lumbre_viva';
 import { vinetaSangre, dibujarPresentacion, dibujarCaida, DUR_PRESENTA } from './ui/horror';
 import { dibujarPresentaActo, cortarPresentaActo, ritmoMundoActo, presentacionVieja, retratoJefe, DUR_PRES_ACTO } from './ui/presenta_jefe';
 import { dintelPausa, jefeEnPantalla } from './ui/forja_jefe';
@@ -123,10 +127,12 @@ let heroePeli: DatosHeroe | null = null;
 /** La película del final (7b, ui/cine_acto7.ts): se arma al entregar la Corona, con la Vigdis y los ecos del héroe. */
 let guionFin: Guion | null = null;
 const peliDe = (clave: string) => { if (clave === 'fin') return guionFin; if (clave === 'intro') return guionIntro(); if (clave === 'llegada') return guionLlegada(); const m = /^peli_(\d)$/.exec(clave); return m ? PELICULAS[+m[1]] ?? null : null; };
-(window as any).__peliFin = () => { if (!j) return false; const d = j.heroe.d, g = guionFinal(finalCompleto(d), d, decisionDe(d, 'vigdis'), ecosFinal(d)); if (!g) return false; guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; return true; };
+/** El final que le toca: el de los cuadros vivos (ui/peli_finales.ts) o, sin tarjeta o con `__pelisViejas`, el de siempre. */
+const guionDelFinal = (d: DatosHeroe) => (conPelisNuevas() ? peliFinal : guionFinal)(finalCompleto(d), d, decisionDe(d, 'vigdis'), (window as any).__ecosPrueba?.map((i: number) => (i < 0 ? ECO_VESPERIO[finalDe(d) === 'absorber' ? 'absorber' : 'destruir'] : ECOS_FINAL[i].texto)) ?? ecosFinal(d)); // (`__ecosPrueba`: qué ecos, para las pruebas)
+(window as any).__peliFin = () => { const d = j?.heroe.d ?? heroeMuestra(), g = guionDelFinal(d); if (!g) return false; guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; return true; };
 (window as any).__guionFin = () => guionFin;
 /** Lo que sigue al final (el de la película o la pantalla de texto): el ciclo la primera vez, o de vuelta al juego. */
-function trasFinal() { ui.izq = ui.der = null; if (j && j.heroe.d.actosHechos.includes(7) && !repeticion) { estado = 'ciclo'; finalT = 0; } else { estado = 'juego'; if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } repeticion = false; }
+function trasFinal() { ui.izq = ui.der = null; if (j && j.heroe.d.actosHechos.includes(7) && !repeticion) { estado = 'ciclo'; finalT = 0; } else { estado = j ? 'juego' : 'menu'; if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); } repeticion = false; }
 function empezarCine(acto: number, despues: () => void, clave = claveCine(acto)) {
   if (clave === claveCine(acto) && PELICULAS[acto] && conPelicula(acto)) {
     heroePeli = j ? j.heroe.d : heroeMuestra(); prepararPelicula(PELICULAS[acto], heroePeli); pedirRostro(heroePeli);
@@ -152,6 +158,8 @@ import { esperaMuerte } from './juego/heroe_vivo';
 import { ZONAS, PUEBLO_DE, MUSICA_ACTO, ENTRADA_ZONA, MISIONES, POBL_ZONA, VOZ_MARCA, conPelicula } from './mundo/actos';
 import { POBLACION, MONSTRUOS } from './datos/monstruos';
 import { GENTE } from './datos/npcs';
+import { cuerposAldea } from './datos/aldeas';
+import { aldeaVieja } from './juego/aldea';
 import { CLASES, nombreClase } from './datos/clases';
 import { dist, R, elegir } from './nucleo/azar';
 import { pasable, lineaLibre, puntoSalida, type ObjZ, type Salida } from './mundo/zona';
@@ -247,7 +255,7 @@ function atlasZona(zid: string): Set<string> {
   const ids = new Set<string>();
   // (en el teléfono y el iPad solo lo que está cerca de donde se entra: lo demás baja al verse)
   const hh = j!.heroe, lejos = (o: { cx: number; cy: number; hw?: number; hh?: number }) => E.tactil && (o.hw ?? 1) * (o.hh ?? 1) < 30 && Math.abs(o.cx - hh.x) + Math.abs(o.cy - hh.y) > 40; // (las piezas grandes, como la catedral, siempre: se ven de lejos)
-  if (z) for (const o of z.objetos) { if (lejos(o)) continue; ids.add(`${o.id}|${o.v}`); if (o.dato?.mision) for (const k of Object.keys(m.o)) if (k.startsWith(o.id + '|')) ids.add(k); }
+  if (z) for (const o of z.objetos) { if (lejos(o)) continue; ids.add(claveAtlas(o)); if (o.dato?.mision) for (const k of Object.keys(m.o)) if (k.startsWith(o.id + '|')) ids.add(k); }
   // piezas que cambian de variante con la historia (la catedral): todas sus variantes
   if (z) for (const sa of z.salidas) for (const o of sa.piezas ?? []) for (const k of Object.keys(m.o)) if (k.startsWith(o.id + '|')) ids.add(k);
   // por tema si todavía no hay zona
@@ -277,9 +285,10 @@ function atlasZona(zid: string): Set<string> {
   else if (def.jefe && !(def.jefe === 'aun_saar' && aunListo())) for (const a of atlasDe('m', clavesCon('m', `${MONSTRUOS[def.jefe]?.sprite}/`))) s.add(a); // (Aun-Saar es un cuerpo en vivo: sus cuadros horneados solo hacen falta si la tarjeta no puede)
   // (pueblo vivo: de cada PNJ, su reposo y solo lo que hace en este pueblo: su oficio o su andar, no los de otros pueblos)
   if (def.tipo === 'pueblo') for (const n of GENTE[def.acto] ?? []) { const sp = NPCS[n]?.sprite ?? n, quieto = (window as any).__puebloQuieto, anda = CAMINANTES[def.acto]?.includes(n);
-    const usa = (k: string) => { const acc = k.split('/')[1]; return acc === 'quieto' || !acc?.startsWith('of_') && acc !== 'caminar' || !quieto && (anda ? acc === 'caminar' : acc === OFICIO_PNJ[sp]?.acc); };
+    const usa = (k: string) => { const acc = (k.split('/')[1] ?? '').replace('p_caminar', 'caminar'); return acc === 'quieto' || !acc.startsWith('of_') && acc !== 'caminar' || !quieto && (anda ? acc === 'caminar' : acc === OFICIO_PNJ[sp]?.acc) || !E.tactil && !aldeaVieja() && /of_(fuego|charla|descansa)|caminar/.test(acc); };
     for (const a of atlasDe('m', clavesCon('m', `${sp}/`).filter(usa))) s.add(a); }
   if (j) for (const c of cuerposPiedra(j, zid)) for (const a of atlasDe('m', clavesCon('m', `${c}/quieto`))) s.add(a); // (los que vinieron: en la última fogata, y arriba si van a levantarlo)
+  if (def.tipo === 'pueblo' && !aldeaVieja()) for (const id of cuerposAldea(def.acto)) for (const a of atlasDe('m', clavesCon('m', `${id}/`).filter((k) => !E.tactil || !/^al\d\w+\/(caminar|correr)\//.test(k)))) s.add(a); // (aldeas vivas: los que viven en este pueblo, un atlas por cuerpo; en el teléfono los cuadros de andar bajan cuando alguien va a dar el primer paso)
   if (!memoriaJusta()) for (const a of atlasDe('w', Object.keys(m.w ?? {}))) s.add(a);
   // kit de gore (sangre, pedazos, reventón) y los sustos: siempre, son livianos
   for (const k of Object.keys(m.o)) if (k.startsWith('gore_') && !k.startsWith('gore_pared') && !k.startsWith('gore_huellas') || /^hor_(ojos|sombra|manos|susurro)\|/.test(k)) for (const e of m.o[k].f) s.add(e[0]);
@@ -354,6 +363,7 @@ async function irAZona(id: string, entrada: string) {
   const voz = VOZ_MARCA[id]; if (voz && nueva) vozMarca(j, voz);
   ((j as any).vistas ??= new Set()).add(id);
   msg(j, ZONAS[id].nombre, '#e0c890');
+  if (z.tipo === 'pueblo') { const libre = () => estado === 'juego' && !ui.izq && !ui.der && !ui.mapa && !ui.confirmar && !(ui as any).npc, ofrece = (n: number) => { if (estado !== 'juego' || j?.zona.id !== id) return; if (libre()) ofrecerCopia(j.idi === 1, libre); else if (n < 40) setTimeout(() => ofrece(n + 1), 3000); }; setTimeout(() => ofrece(0), 4000); } // (24 dic 2026: la copia de la partida fuera del teléfono, ui/resguardo.ts)
   if (z.tipo !== 'pueblo') pista('fuera', E.tactil ? ['Mueve al héroe con el pulgar izquierdo o tocando el suelo. Golpe pega al más cercano, el arco lanza tus poderes y abajo están tus pociones.', 'Move with your left thumb or by tapping the ground. Hit strikes the nearest foe, the arc casts your powers and your potions are below.'] : ['Clic izquierdo sobre un monstruo para pegarle. Clic derecho lanza tu poder. 1 a 4 toma pociones.', 'Left click a monster to strike it. Right click casts your power. 1 to 4 drinks potions.']);
   // (el teléfono en pelea: el consejo de principiante salía a un héroe de nivel 64 en la sala del trono de Aun-Saar, iluminada en oro y con el
   //  jefe por despertar. Solo para quien empieza (nivel 12 o menos), en una mazmorra oscura de verdad y sin jefe. `__consejoOscuroViejo`)
@@ -924,7 +934,7 @@ function procesarEventos(jj: Juego) {
         if (estado !== 'juego') return;
         const alFinal = () => { ui.izq = ui.der = null; estado = 'final'; finalT = 0; Sonido.musica('intro'); };
         // (el final hecho película, con su epílogo; los finales que todavía no la tienen siguen con la cinemática y el texto)
-        const d = jj.heroe.d, g = conPelicula(7) ? guionFinal(finalCompleto(d), d, decisionDe(d, 'vigdis'), ecosFinal(d)) : null;
+        const d = jj.heroe.d, g = conPelicula(7) ? guionDelFinal(d) : null;
         if (g) { guionFin = g; heroePeli = d; prepararPelicula(g, d); pedirRostro(d); cine = { clave: 'fin', acto: 7, t: 0, despues: trasFinal }; estado = 'cine'; ui.izq = ui.der = null; E.clicIzq = false; Sonido.musica(null as any); return; }
         const cf = claveFinal(finalCompleto(d));
         if (cf) empezarCine(7, alFinal, cf); else alFinal();
@@ -1388,7 +1398,7 @@ async function arrancar() {
   ajustar(); instalarEntrada();
   void partidaEnEnlace((() => { try { return JSON.parse(localStorage.getItem('marca.opciones') ?? '{}').idioma === 1; } catch { return false; } })());
   cargarOpciones(); cargarPartidas();
-  alPrimerGesto(() => { Sonido.iniciar(); aplicarMusicaEstado(); });
+  alPrimerGesto(() => { Sonido.iniciar(); aplicarMusicaEstado(); pedirPersistencia(); });
   requestAnimationFrame(cuadro);
   try {
     await cargarBase();

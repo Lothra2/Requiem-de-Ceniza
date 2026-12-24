@@ -4,6 +4,7 @@
 import { MEDIDAS_FUEGO } from '../../../src/engine/gotico/datos/fuegos_doom_medidas';
 import { imgDe, objetoMeta, relDe, type Cuadro } from '../motor/assets';
 import { relieveActivo } from './luz_gpu';
+import { lumbreEn } from './lumbre_viva';
 import type { ObjZ, Zona } from '../mundo/zona';
 import { FALTAS, LETRAS_FALTAS, PALETA_FALTAS } from './faltas_datos';
 
@@ -14,7 +15,7 @@ export const esHuella = (o: ObjZ) => o.capa === 'huella';
 /** El cuadro con que se dibuja una pieza del hilo: la vela sin su llama horneada (la viva va encima) y la piedra nevada. */
 export function cuadroHuella(o: ObjZ, q: Cuadro, z: Zona): Cuadro {
   if (o.dato?.falta) return falta(o.dato.falta) ?? q;
-  if (VELAS.test(o.id)) return objetoMeta(o.id + '_sin_llama', o.v)?.f[0] ?? q;
+  if (VELAS.test(o.id)) return lumbreEn(o) ? q : objetoMeta(o.id + '_sin_llama', o.v)?.f[0] ?? q; // (con el fuego nuevo ya viene sin la suya, y las llamas las pone lumbre_viva.ts)
   return z.acto === 4 && PIEDRAS.test(o.id) ? nevada(q) : q;
 }
 

@@ -28,6 +28,10 @@ export async function leerCodigo(cod: string): Promise<Record<string, string> | 
   } catch { return null; }
 }
 const heroesDe = (s: string | null | undefined): { nombre?: string; clase?: string; nivel?: number }[] => { try { const h = JSON.parse(s ?? '[]'); return Array.isArray(h) ? h : []; } catch { return []; } };
+/** (24 dic 2026) Cuándo se sacó la última copia afuera y con qué nivel, y cuándo se avisó por última vez (ui/resguardo.ts). No es la partida. */
+export function leerResguardo(): { t?: number; n?: number; av?: number } { try { return JSON.parse(localStorage.getItem('marca.resguardo') ?? '{}') ?? {}; } catch { return {}; } }
+export function escribirResguardo(q: { t?: number; n?: number; av?: number }) { try { localStorage.setItem('marca.resguardo', JSON.stringify({ ...leerResguardo(), ...q })); } catch { /* nada */ } }
+const sacada = () => escribirResguardo({ t: Date.now(), n: heroesDe(localStorage.getItem('marca.heroes')).reduce((a, h) => Math.max(a, h.nivel ?? 1), 0) });
 const resumen = (s: string | null | undefined) => heroesDe(s).map((h) => `${h.nombre ?? '?'} (${h.clase ?? '?'} ${h.nivel ?? 1})`).join(', ');
 function escribir(d: Record<string, string>) {
   (window as any).__sinGuardar = true; // (que el autoguardado no pise lo que se trae mientras la página se recarga)
@@ -104,8 +108,11 @@ export async function abrirExportar(en: boolean) {
   const cod = await codigoPartida(); if (!capa) return;
   const t = cajaTexto(c, cod, true); t.onfocus = () => t.select();
   const aviso = parrafo(c, '', '#90d090');
-  botonD(c, T('Copiar el código', 'Copy code'), async () => { try { await navigator.clipboard.writeText(cod); aviso.textContent = T('Copiado.', 'Copied.'); } catch { t.focus(); t.select(); try { document.execCommand('copy'); aviso.textContent = T('Copiado.', 'Copied.'); } catch { aviso.textContent = T('Mantén apretado el texto y elige Copiar.', 'Press and hold the text and choose Copy.'); } } }, true);
-  botonD(c, T('Bajar como archivo', 'Download as file'), () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cod], { type: 'text/plain' })); a.download = 'requiem-partida.txt'; a.click(); });
+  // (teléfono e iPad: la hoja de compartir del sistema, con «Guardar en Archivos», iCloud, el correo o un mensaje a uno mismo)
+  const arch = typeof File === 'function' ? new File([cod], `requiem-partida-${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' }) : null;
+  if (arch && (navigator as any).canShare?.({ files: [arch] })) botonD(c, T('Guardar en mis archivos', 'Save to my files'), () => { navigator.share({ files: [arch], title: 'Réquiem de Ceniza' }).then(() => { sacada(); aviso.textContent = T('Listo. Para volver a ella: Opciones, Partida, Traer, y elige ese archivo.', 'Done. To go back to it: Options, Save, Import, and pick that file.'); }, () => { /* se cerró la hoja sin elegir */ }); }, true);
+  botonD(c, T('Copiar el código', 'Copy code'), async () => { try { await navigator.clipboard.writeText(cod); sacada(); aviso.textContent = T('Copiado.', 'Copied.'); } catch { t.focus(); t.select(); try { document.execCommand('copy'); aviso.textContent = T('Copiado.', 'Copied.'); } catch { aviso.textContent = T('Mantén apretado el texto y elige Copiar.', 'Press and hold the text and choose Copy.'); } } }, true);
+  botonD(c, T('Bajar como archivo', 'Download as file'), () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cod], { type: 'text/plain' })); a.download = 'requiem-partida.txt'; a.click(); sacada(); });
   if (!/github\.io$/.test(location.hostname)) {
     const a = document.createElement('a'); a.href = SITIO + '#partida=' + cod; a.target = '_blank'; a.rel = 'noopener'; a.textContent = T('Abrir el sitio nuevo con mi partida puesta', 'Open the new site with my save loaded');
     a.style.cssText = 'display:block;margin-top:12px;color:#ffc060;font-size:15px'; c.appendChild(a);

@@ -38,11 +38,11 @@ let fallas = 0; const ok = (n, c, x = '') => { console.log((c ? 'ok   ' : 'FALLA
       for (let i = 0; i < 96; i++) { const t0 = window.__juego().t, r0 = performance.now(); while (window.__juego().t - t0 < 0.25 && performance.now() - r0 < 2000) await new Promise((r) => setTimeout(r, 30)); const j = window.__juego(), z = j.zona; out.push(window.__pueblo().map((n) => ({ ...n, bloq: z.bloq[Math.floor(n.y) * z.W + Math.floor(n.x)] })));
         window.__cajas = []; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const cs = [...new Map((window.__cajas || []).filter((c) => c.tipo === 'npc').map((c) => [c.id, c])).values()]; window.__cajas = null; // (dos cuadros: el último de cada uno)
         const ids = new Map(j.npcs.map((n) => [n.id, n])), bs = cs.map((c) => ({ n: ids.get(c.id), b: caja(c), c })).filter((o) => o.n);
-        for (let a = 0; a < bs.length; a++) for (let b = a + 1; b < bs.length; b++) { const A = bs[a].b, B = bs[b].b; if (A[0] < B[2] && B[0] < A[2] && A[1] < B[3] && B[1] < A[3]) sol.push(bs[a].n.npc + '/' + bs[b].n.npc); }
+        for (let a = 0; a < bs.length; a++) for (let b = a + 1; b < bs.length; b++) { const A = bs[a].b, B = bs[b].b, va = (n) => /va|fuego|vuelve/.test(n.vivo?.rut?.q ?? '') || n.vivo?.accVis === 'caminar'; if (va(bs[a].n) || va(bs[b].n)) continue; if (A[0] < B[2] && B[0] < A[2] && A[1] < B[3] && B[1] < A[3]) sol.push(bs[a].n.npc + '/' + bs[b].n.npc); }
         // lo fijo en el mismo espacio del dibujo: el corrimiento sale de un PNJ dibujado
         const fj = window.__cajasPueblo()?.fijos ?? [];
         if (bs.length) { const o = bs[0], ox = o.c.x - (o.n.x - o.n.y) * 16, oy = o.c.y - (o.n.x + o.n.y) * 8;
-          for (const f of fj) { const fx = ox + (f.x - f.y) * 16, fy = oy + (f.x + f.y) * 8, F = [fx + f.c[0], fy + f.c[1], fx + f.c[2], fy + f.c[3]]; for (const q of bs) { const A = q.b; if (A[0] < F[2] && F[0] < A[2] && A[1] < F[3] && F[1] < A[3]) sol.push(q.n.npc + '/fijo@' + f.x.toFixed(0) + ',' + f.y.toFixed(0)); } } } }
+          for (const f of fj) { const fx = ox + (f.x - f.y) * 16, fy = oy + (f.x + f.y) * 8, F = [fx + f.c[0], fy + f.c[1], fx + f.c[2], fy + f.c[3]]; for (const q of bs) { if (/va|fuego|vuelve/.test(q.n.vivo?.rut?.q ?? '') || q.n.vivo?.accVis === 'caminar') continue; const A = q.b; if (A[0] < F[2] && F[0] < A[2] && A[1] < F[3] && F[1] < A[3]) sol.push(q.n.npc + '/fijo@' + f.x.toFixed(0) + ',' + f.y.toFixed(0)); } } } }
       window.__solapesMuestra = [...new Set(sol)]; return out; });
     solapesVistos.push(...(await p.evaluate(() => window.__solapesMuestra)));
     // y sin depender de quién quedó en la pantalla: cada PNJ (todas sus acciones y rumbos) contra los demás y lo fijo, también en
@@ -69,7 +69,9 @@ let fallas = 0; const ok = (n, c, x = '') => { console.log((c ? 'ok   ' : 'FALLA
       resumen.push({ zid, id, of, accs, ruta: ruta ? ruta[2] : 0, pasos: +pasos.toFixed(1), caja: +Math.max(x1 - x0, y1 - y0).toFixed(1) });
       ok(`${zid} ${id} no pisa nada`, pisa === 0, `${pisa} muestras sobre algo`);
       if (ANTES) continue;
-      if (of) ok(`${zid} ${id} trabaja (${of})`, s.filter((n) => n.acc === of).length > s.length * 0.7, accs);
+      // (24 dic 2026, las aldeas vivas: cada tanto deja el oficio un momento, `rutina`: se estira, levanta la cabeza, conversa o va al fuego y vuelve. Entre el oficio y sus
+      //  rutinas tiene que estar casi todo el tiempo, y si no se fue al fuego, más de la mitad en lo suyo)
+      if (of) { const enOf = s.filter((n) => n.acc === of).length, enRu = s.filter((n) => n.acc !== of && n.rutina).length, fue = s.some((n) => /va|fuego|vuelve/.test(n.rutina || '')); ok(`${zid} ${id} trabaja (${of})`, enOf + enRu > s.length * 0.85 && (fue || enOf > s.length * 0.5), `${accs} oficio ${enOf}, rutina ${enRu} de ${s.length}${fue ? ' (fue al fuego)' : ''}`); }
       if (ruta) { ok(`${zid} ${id} camina`, anda > 10 && pasos > 6, `anda ${anda}/${s.length}, ${pasos.toFixed(1)} celdas`); ok(`${zid} ${id} no se va lejos`, Math.max(x1 - x0, y1 - y0) < 17 * K, `caja ${Math.max(x1 - x0, y1 - y0).toFixed(1)}`); }
       if (!of && !ruta && !ANTES) console.log(`     ${zid} ${id}: en su reposo`);
     }
@@ -93,12 +95,12 @@ let fallas = 0; const ok = (n, c, x = '') => { console.log((c ? 'ok   ' : 'FALLA
       const pos = await p.evaluate((id) => { const n = window.__juego().npcs.find((q) => q.npc === id); return [n.x, n.y]; }, id);
       await ponerHeroe(pos[0], pos[1], 5.6); await esperar(3);
       const antes = (await est()).find((n) => n.id === id);
-      const c = await p.evaluate((id) => { const n = window.__juego().npcs.find((q) => q.npc === id); return window.__aPant(n.x, n.y - 0.45); }, id);
+      const c = await p.evaluate((id) => { const n = window.__juego().npcs.find((q) => q.npc === id), v = window.__vista(), k = (document.getElementById('juego').getBoundingClientRect().width / v.W) * (v.ZM || 1), a = window.__aPant(n.x, n.y); return [a[0], a[1] - 26 * k]; }, id); // (al cuerpo, que es adonde va el dedo: apuntando a los pies de uno que camina, cuando el toque llega ya no está)
       if (tactil) await p.touchscreen.tap(c[0], c[1]); else { await p.mouse.move(c[0], c[1]); await p.waitForTimeout(120); await p.mouse.click(c[0], c[1]); }
       let abierto = false;
       for (let k = 0; k < 60 && !abierto; k++) { await p.waitForTimeout(200); abierto = await p.evaluate((id) => window.__ui.npc === id && !!(window.__ui.izq || window.__ui.der), id); }
-      const mientras = (await est()).find((n) => n.id === id);
-      const mira = await p.evaluate((id) => { const j = window.__juego(), n = j.npcs.find((q) => q.npc === id), h = j.heroe; const a = Math.atan2(h.y - n.y, h.x - n.x), V = { se: [1, 0], s: [1, 1], so: [0, 1], o: [-1, 1], no: [-1, 0], n: [-1, -1], ne: [0, -1], e: [1, -1] }[n.dir]; const b = Math.atan2(V[1], V[0]); return Math.abs(((a - b) * 180 / Math.PI + 540) % 360 - 180); }, id);
+      let mientras = (await est()).find((n) => n.id === id);
+      let mira = 180; for (let k = 0; k < 14 && (mira > 46 || mientras.acc !== 'quieto'); k++) { if (k) { await p.waitForTimeout(140); mientras = (await est()).find((n) => n.id === id); } mira = await p.evaluate((id) => { const j = window.__juego(), n = j.npcs.find((q) => q.npc === id), h = j.heroe; const a = Math.atan2(h.y - n.y, h.x - n.x), V = { se: [1, 0], s: [1, 1], so: [0, 1], o: [-1, 1], no: [-1, 0], n: [-1, -1], ne: [0, -1], e: [1, -1] }[n.dir]; const b = Math.atan2(V[1], V[0]); return Math.abs(((a - b) * 180 / Math.PI + 540) % 360 - 180); }, id); } // (se da vuelta marcando el paso, de a un rumbo: se le da poco más de un segundo)
       const pk = abierto ? null : await p.evaluate(() => [window.__pick && window.__pick(), window.__ui.izq, window.__ui.der, window.__ui.npc]);
       if (!abierto) await p.screenshot({ path: `${DIR}/falla_${zid}_${id}.png` });
       ok(`${zid} ${id} se le habla con ${tactil ? 'un toque' : 'un clic'} mientras ${antes.acc}`, abierto, abierto ? antes.acc : { acc: antes.acc, pick: pk });

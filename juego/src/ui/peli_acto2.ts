@@ -1,4 +1,4 @@
-// El cierre del acto 2, «Su sombra no lo esperó», rehecho con los cuadros vivos (24 dic 2026; el de antes, ui/cine_acto2.ts con `__pelisViejas`). Unos 68 s:
+// El cierre del acto 2, «Su sombra no lo esperó», rehecho con los cuadros vivos (24 dic 2026; el de antes, ui/cine_acto2.ts con `__pelisViejas`). Unos 70 s:
 //  camara    el golpe final, en la cámara del rey donde fue la pelea
 //  polvo     una sola toma: se le apaga la llama del cetro, después la gema y los ojos, uno y otro. Se vuelve polvo de la corona para abajo, y donde estaba el pecho queda la brasa. En la
 //            pared, su sombra no se fue con él

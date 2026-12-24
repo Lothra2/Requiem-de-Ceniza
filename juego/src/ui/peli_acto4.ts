@@ -17,8 +17,9 @@ import { decisionDe } from '../juego/historia';
 import { CINE_ACTO4 } from './cine_acto4';
 import { linea, VIOLETA } from './cine_kit';
 import { tomaCuadro, tomaMarca, tituloEncima, peli, sua, lub, golpe, mez } from './pelis_kit';
-import { suben, chispas, nieve, motas, arena, cuervos, resplandor, claves, type V2, type V3 } from './cuadro_vivo';
+import { conCuadros, dibujarCuadro, suben, chispas, nieve, motas, arena, cuervos, resplandor, claves, type V2, type V3, type Vida } from './cuadro_vivo';
 import { humito, copos, rajas, ruta, bruma, traga, relampago } from './pelis_efectos';
+import type { DatosHeroe } from '../juego/heroe';
 import type { Zona } from '../mundo/zona';
 import type { EstadoToma, Texto, Toma } from './director';
 
@@ -38,6 +39,19 @@ const LUNA = { id: 'luna', color: [120, 150, 225] as [number, number, number], c
 const CALOR = { farol: 1.75, entra: 2.8, x: 2.8, y: 0.35 };
 /** Los cuatro fuegos que se apagan (dónde, su tamaño y a qué segundo) y el que queda. */
 const SELLOS: [number, number, number, number][] = [[315, 335, 58, 1.7], [690, 335, 58, 2.9], [308, 412, 74, 3.9], [704, 412, 74, 4.7]], ULTIMO: V2 = [508, 450];
+
+/**
+ * El héroe a oscuras. Hay cuatro clases cuya pintura es del otro cuerpo y no se le puede ver el pecho (ella berserker, él cazador, ella druida, ella monje): entonces va la Marca sola, de muy cerca y sin
+ * más luz que la suya. No se sabe de quién es ese cuero, y late igual (antes salía el héroe grande de la vigilia: un muñeco de pixel entre los óleos, y sin ropa si era de pieles).
+ */
+const MARCA = tomaMarca('marca', 7.0, 'crece', { textos: [L(7, 1.3, 6.4)], sonidos: [{ t: 0, id: 'dron_marca', cine: true }, ...[0.4, 1.35, 2.2, 2.95, 3.65, 4.3, 4.9, 5.45, 5.95, 6.4].map((t, i) => ({ t, id: 'latido', cine: true, vol: 0.9 + i * 0.05 }))] });
+const ajeno = (d: DatosHeroe) => { const g = (d as any).aspecto?.genero as 'h' | 'm' | undefined; return !!g && (g === 'm') !== /arcanista|cazadora|alquimista/.test(d.clase) && /berserker|cazadora|druida|monje/.test(d.clase) && conCuadros(); };
+const pechoSolo: Vida = (k, t, dur) => {
+  const mx = 479, my = 604, u = t / dur, la = lub((t - 0.4) * (1 + u * 0.9)), f = 0.75 + 0.75 * u;
+  k.camara([[0, mx + 8, my + 8, 2.15, -1.1], [dur, mx - 4, my - 2, 2.75, 0.6]]); k.px = mez(-10, 10, u); k.py = 4 - 8 * u; k.piv = 0.6; k.foco = 0.62; k.desenfoque = 4; k.amb = [0.020, 0.023, 0.032]; k.arde = 0; k.titila = 0.2; k.muerto = [0.030, 0.034, 0.044]; k.arco = [1, 0.1, -1.05, 0.05, 0.26];
+  k.fuente(mx, my, 62, f * (0.6 + 1.7 * la)); k.luz(mx, my, 210, 105, [1, 0.27, 0.09], f * (0.30 + 0.95 * la) * 2.1, true); k.luz(mx - 380, my - 420, 420, 420, [0.42, 0.55, 0.95], 0.16); k.pedazo(mx, my + 60, 330, 360, { e: 0.012 * Math.sin(t * 1.5), dy: -1.6 * Math.sin(t * 1.5) });
+  suben(k, mx, my, 26, 60, 220, { a: 0.5 + u, b: 0.7 }); k.flash = la * f * (0.08 + 0.18 * u); k.flashC = [1, 0.27, 0.09]; k.brillo = 0.9; k.vineta = 0.88; k.contraste = 0.16; k.filo = 0.3;
+};
 
 const tomas: Toma[] = [
   // (se lo ve entero, que antes el cuadro le cortaba la cabeza, y el corte cae cuando se le doblan las piernas: lo que le pasa después se ve de cerca)
@@ -111,7 +125,7 @@ const tomas: Toma[] = [
     let lu = 0; for (const [q] of RA) lu += golpe(t, q, 7) * (t > q ? 1 : 0); k.flash = 0.10 * lu + 0.22 * er * er; k.flashC = [1, 0.62, 0.46]; k.sacude = 5 * er + 1.4 * gr * tie + 2 * lu; k.nube = [mez(16, 40, gr), mez(-4, -18, gr)]; k.anNube = mez(26, 46, gr); k.viento = 1.4 + 2.2 * gr; k.agua = 5;
     k.niebla = [[0.075, 0.040, 0.034], 0.22]; k.nieblaDe = [0.74, 0.98, 0.03]; motas(k, 500, 600, 520, 420, 80, [1, 0.45, 0.20], { a: 0.6, b: 0.4, sube: 40 }); cuervos(k, AB + 0.2, 300, 560, 80, -40, 12, { b: 0.15, g: 0.5, abre: 90, sem: 9 }); k.brillo = 0.55; k.vineta = 0.72; k.contraste = 0.20;
   }, { entra: 0.6, sale: 0.7, textos: [L(6, 5.6, 12.6)], sonidos: [{ t: 0, id: 'fondo_pozo', cine: true, vol: 0.6 }, { t: 0.1, id: 'brasa_vuela', cine: true }, { t: 2.45, id: 'explosion', vol: 0.8 }, { t: 2.5, id: 'golpe', cine: true }, { t: 3.4, id: 'trueno', vol: 0.8 }, { t: 5.5, id: 'herida', cine: true }, { t: 5.9, id: 'trueno', vol: 0.6 }, { t: 6.8, id: 'sin_rostro_grito', vol: 0.5, tono: 0.6 }, { t: 8.7, id: 'trueno', vol: 0.6 }, { t: 9.4, id: 'sin_rostro_grito', vol: 0.42, tono: 0.5 }, { t: 11.8, id: 'trueno', vol: 0.5 }] }),
-  tomaMarca('marca', 7.0, 'crece', { textos: [L(7, 1.3, 6.4)], sonidos: [{ t: 0, id: 'dron_marca', cine: true }, ...[0.4, 1.35, 2.2, 2.95, 3.65, 4.3, 4.9, 5.45, 5.95, 6.4].map((t, i) => ({ t, id: 'latido', cine: true, vol: 0.9 + i * 0.05 }))] }),
+  { ...MARCA, cuadro: (d) => (ajeno(d) ? 'c_cazadora' : 'c_' + d.clase), omitir: (e) => !ajeno(e.heroe) && !!MARCA.omitir?.(e), pantalla: (e, tl, dt) => { if (ajeno(e.heroe)) dibujarCuadro('c_cazadora', tl, MARCA.dur, pechoSolo); else MARCA.pantalla?.(e, tl, dt); } },
   tomaCuadro('llama', 'j5', 8.2, (k, t, dur) => {
     // no se le ve el cuerpo. Laten los ojos y el aro, al mismo paso que la Marca, y con cada latido asoma apenas el canto de lo que hay
     const la = lub(t - 0.5), ha = Math.sin(t * 1.9) * 0.5 + 0.5, di = sua(2.2, 3.2, t) * (1 - sua(6.6, 7.6, t)), en = sua(0.1, 0.9, t);

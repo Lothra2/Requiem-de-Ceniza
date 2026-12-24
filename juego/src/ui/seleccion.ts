@@ -8,6 +8,7 @@ import { CLASES, HABILIDADES, nombreClase, type Habilidad } from '../datos/clase
 import { iconoHab } from './juego_ui';
 import { fuegoMundo, dibujarFuegosMundo } from '../render/fuego';
 import { fuegoSuelto, dibujarVivos } from '../render/fuego_vivo';
+import { fogataMenu } from '../render/lumbre_viva';
 import { R } from '../nucleo/azar';
 import { spriteConLuz } from '../render/luz_gpu';
 import { Sonido } from '../audio/sonido';
@@ -282,6 +283,7 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   // brasas), no una llama pintada que se repite
   const fog = objetoMeta('camp_fogata_sin_llama', 'grande') ?? objetoMeta('camp_fogata', 'grande');
   const dibFogata = () => {
+    if (fogataMenu(ctx, fx, fy, 2, dt)) return; // (24 dic 2026: la llama viva del mundo. `__fuegosViejos` o mientras baja su dibujo, la de antes)
     if (fog) dibujar(ctx, fog.f[Math.floor(t * 25 / fog.t) % fog.f.length], fx, fy, 2);
     // el fuego de Doom de la fogata del juego, al doble como su sprite; unas brasas sueltas de las otras llamas encima
     const vs = fuegoSuelto('camp_fogata|grande', dt);

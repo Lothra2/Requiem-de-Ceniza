@@ -158,6 +158,8 @@ for (const id of ['nahla', 'tlalli', 'vigdis']) Object.assign(MOV_GENTE[id], { o
 MOV_GENTE.tlalli.estFn = { of_remover: EST_GENTE.removerVara };
 for (const id of ['hald', 'oya', 'sigrun']) MOV_GENTE[id].estFn = { of_vigilar: EST_GENTE.vigilar };
 MOV_GENTE.odran.estFn = { of_leer: EST_GENTE.leer }; MOV_GENTE.cartografo.estFn = { of_leer: EST_GENTE.leerPasa };
+// (aldeas vivas, 24 dic 2026) ALDEA_B=1: la gente sin nombre y lo que les faltaba hacer a los que tienen nombre (aldea_datos.cjs)
+if (process.env.ALDEA_B === '1') require('./aldea_datos.cjs').instalar({ D, MATS, DISENO, MOV_GENTE, OFICIO_GENTE, EST_GENTE, mezV, tramoK });
 // (HB) La cabeza de los héroes va alzada (`cabeza` negativo en el porte): la cámara mira desde arriba y con la cabeza a plomo o gacha
 // se veía solo la coronilla, el pelo como un tazón sobre los ojos.
 const MOV_HEROE = {
@@ -525,6 +527,7 @@ const CORRER_ENEMIGO = (() => { const J = 'Jog_Fwd_Loop', SP = 'Sprint_Loop', WC
   o.bruja = [m([J, 0.55], [ZW, 0.45]), { pecho: 8 }]; o.penitente = [m([J, 0.6], [ZW, 0.4]), { pecho: 7 }];
   for (const id of ['espectro', 'aparecida', 'segador', 'caballero_espectral', 'jefe_abadesa']) o[id] = ['anda', { pecho: 14 }];
   return o; })();
+if (process.env.ALDEA_B === '1') require('./aldea_datos.cjs').ciro(MOV_ENEMIGO, D.monstruos.penitente?.cuerpo?.alto);
 function movDe(e) {
   if (e.heroe) return MOV_HEROE[e.id] || {};
   if (e.gente) return MOV_GENTE[e.id] || { porte: {} };
@@ -1042,6 +1045,7 @@ async function hornear(p, e, durs) {
   const meta = fs.existsSync(metaF) && (!process.env.FORZAR || ACCS_SOLO) ? JSON.parse(fs.readFileSync(metaF, 'utf8')) : { grupo: e.grupo, acc: {} };
   const cu = e.def.cuerpo || {};
   const r = await p.evaluate((d) => window.__armar(d), { cuerpo: e.gente ? { ...cu, gente: 1 } : PULIDO.has(e.id) && process.env.CABEZA_GACHA !== '1' ? { frente: 1, pulido: 1, ...cu } : brazoLargo(e.id, cu), equipo: e.def.equipo || {}, granoTodo: !e.heroe && process.env.GRANO_B9 !== '1' ? +(process.env.GRANO_TODO || cu.grano || 1.1) : 0 /* (B10) el grano del sprite en la ropa y la piel; GRANO_B9=1 lo apaga */, liso: true, semilla: [...e.id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) & 0xffff });
+  if (process.env.ALDEA_B === '1') await p.evaluate((L) => window.__trastos(L), e.def.trastos || []); // (aldeas vivas)
   const diagPiezas = async (cu0) => { if (process.env.DIAG_PIEZAS) console.log(cu0 + '\n' + await p.evaluate(() => { const T = window.__taller, H = T.cuerpo(), L = [], v = T.V(); H.raiz.updateMatrixWorld(true); H.raiz.traverse((o) => { if (!o.isMesh || !o.visible) return; const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9], q0 = o.geometry.attributes.position; for (let i = 0; i < q0.count; i += Math.max(1, q0.count >> 9)) { v.fromBufferAttribute(q0, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); const w = [v.x, v.y, v.z]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], w[k]); b[k] = Math.max(b[k], w[k]); } } let q = o; while (q && !q.isBone) q = q.parent; const f = (x) => x.map((y) => +y.toFixed(2)).join(','); L.push(`${o.isSkinnedMesh ? 'piel' : q?.name} n${q0.count} [${f(a)}] [${f(b)}]`); }); return L.join('\n'); })); }; await diagPiezas('ARMADO'); // (jefes como su retrato) DIAG_PIEZAS=1: cada malla con su hueso y su caja, armado y después de posar
   const alto = cu.alto ?? 1;
   const mov = movDe(e), escala = e.heroe ? ESCALA_HEROE : 1;
@@ -1081,6 +1085,8 @@ async function hornear(p, e, durs) {
       luzJ = { expo: +expo.toFixed(3), duro: +duro.toFixed(3), piv }; console.log('  ', e.id, 'luz', JSON.stringify(luzJ)); }
     meta.luz = luzJ;
   }
+  // (aldeas vivas) dónde tiene los pies parado: el que se detiene termina el paso en esos mismos (juego/pasos.ts)
+  if (process.env.ALDEA_B === '1' || process.env.SOLO_PIES === '1') { const aq = e.def.claves.p_quieto ? 'p_quieto' : 'quieto', nq = e.def.claves[aq] ? Object.values(e.def.claves[aq])[0] : 4, r = await p.evaluate((pd) => window.__cuadros(pd), { cuadros: await cuadrosDe(p, e, aq, nq, durs), rumbos: { se: 0 }, porte: mov.porte, acc: aq, escala, tam: 200, ss: 1, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: 0, elevar: cu.elevar ?? 0, est: estDe(e, aq, nq), clonarMezcla: esB5(e), relieve: false }); (meta.pies ||= {}).quieto = r.map((c) => c.pies); if (process.env.SOLO_PIES === '1') { console.log('PIES', e.id, JSON.stringify(meta.pies.quieto)); return; } } // (SOLO_PIES=1: solo decir dónde los tiene)
   for (const [acc, dirs0] of Object.entries(e.def.claves)) {
     if (ACCS_SOLO && !ACCS_SOLO.includes(acc)) continue;
     if (meta.acc[acc] && !ACCS_SOLO) continue;
@@ -1101,12 +1107,15 @@ async function hornear(p, e, durs) {
       else if (fino) { const tt = tramosDe(e, acc); const tr = tt.tramos.map(([c, a = 0, b]) => [c, a, b ?? durs[c]]); const [c, a, b] = tr[0]; lista = lista.concat(lista.map((_, i) => [c, a + (b - a) * (i + 0.5) / n])); } }
     let tam = Math.ceil(200 * Math.max(1, alto) * (ZOOM || 1) / 2) * 2, res;
     let estAcc = estDe(e, acc, lista.length);
-    const firmeB = acc === 'correr' && CORRER_TODOS && !e.heroe && !cu.flota && !cu.desliza && CORRER_ENEMIGO[e.id]?.[0] !== 'anda' && process.env.PASO_FIRME !== '0';
+    // (aldeas vivas, "que nadie patine") el paso firme: el pie que pisa barre exactamente lo que avanza el cuerpo (`__pasoFirme` de pintar_b.html, con la zancada de aldea_datos.cjs)
+    const firA = process.env.ALDEA_B === '1' && mov.firme?.[acc];
+    if (firA) { const rc = { cuadros: lista, est: estAcc || lista.map((_, i) => ({ u: i / lista.length })), porte: mov.porte, acc, escala, tam, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? 0 }, r = await p.evaluate(([rc, o]) => { const q = window.__pasoFirme(rc, o); return q && { q, est: rc.est }; }, [rc, firA]); if (!r) throw new Error('sin piernas para el paso firme'); estAcc = r.est; const fr1 = (x) => ((x % 1) + 1) % 1, dm = fr1(r.q.mid[1] - r.q.mid[0]) - 0.5; firA.m = [fr1(r.q.mid[0] + dm / 2), fr1(r.q.mid[1] - dm / 2)]; (meta.firmeQ ||= {})[acc] = r.q; }
+    const firmeB = !firA && acc === 'correr' && CORRER_TODOS && !e.heroe && !cu.flota && !cu.desliza && CORRER_ENEMIGO[e.id]?.[0] !== 'anda' && process.env.PASO_FIRME !== '0';
     if (firmeB) { // (24 dic 2026, nadie patina) la carrera con el pie clavado: el pie que pisa barre lo que avanza el cuerpo a la velocidad del juego (`__pasoFirme` de pintar_b.html). PASO_FIRME=0 el paso corto de antes
       const o = pasoFirmeDe(e, cu), rc = { cuadros: lista, est: estAcc || lista.map((_, i) => ({ u: i / lista.length })), porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? 0, tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length) };
       const r = await p.evaluate(([rc, o]) => { const q = window.__pasoFirme(rc, o); return q && { q, est: rc.est }; }, [rc, o]); if (!r) throw new Error('sin piernas para el paso firme');
       estAcc = r.est; meta.correrCorto = undefined; meta.firme = { ...o, ...r.q, ciclos: +(o.v / o.z).toFixed(2) }; meta.zb.correr = +o.z.toFixed(2); console.log('  ', e.id, 'paso firme', JSON.stringify(meta.firme)); }
-    if (!firmeB && acc === 'correr' && CORRER_TODOS && !e.heroe && !cu.flota && !cu.desliza && process.env.CORRER_CORTO_B !== '0') { // (hornear2) el paso corto
+    if (!firmeB && !firA && acc === 'correr' && CORRER_TODOS && !e.heroe && !cu.flota && !cu.desliza && process.env.CORRER_CORTO_B !== '0') { // (hornear2) el paso corto
       const base = { cuadros: lista, rumbos: { se: 0 }, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, ss: 1, cabeza: (cu.cabeza ?? 1) * 1.12, joroba: ZOMBIS.has(e.id) ? 0 : Math.max(0, (cu.joroba ?? 0) - 0.2), elevar: cu.elevar ?? 0, clonarMezcla: esB5(e), relieve: false };
       const conP = (w) => (estAcc || lista.map((_, i) => ({ u: i / lista.length }))).map((o) => (w > 0 ? { ...o, piernas: [reposoDe(e, true), w] } : o));
       const zDe = async (w) => zCiclo((await p.evaluate((pd) => window.__cuadros(pd), { ...base, est: conP(w) })).map((c) => c.pies.map((q, k) => [k, q[3], q[4], q[5]])));
@@ -1128,6 +1137,8 @@ async function hornear(p, e, durs) {
     if (e.heroe) { meta.recetas = meta.recetas || {}; meta.recetas[acc] = { ...(DISENO[e.id]?.arma?.cuelga ? { agarreEsp: 1 } : {}) /* (templario B12) el agarre es de la espada: con asta no va */, cuadros: lista, n, medios: fino ? n : 0, rumbos: Object.fromEntries(Object.keys(dirs0).map((d) => [d, RUMBO[d]])), sangre: sangreDe(acc, lista.length, e), est: estDe(e, acc, lista.length) || (acc === 'morir' ? lista.map((_, i) => ({ u: i / Math.max(1, lista.length - 1) })) : undefined), tensa: tensaDe(e, acc, lista.length), agarre: agarreDe(e, acc, lista.length) || undefined /* (arcanista, vuelta 4) el báculo parado al lanzar, también en vivo */, porte: process.env.MOV === '0' ? null : mov.porte, acc, escala, tam, cabeza: CAB(e) }; }
     const fr = {};
     if (acc === 'caminar' || acc === 'correr') { meta.pies = meta.pies || {}; meta.pies[acc] = res.filter((c) => c.dir === Object.keys(dirs0)[0]).map((c) => c.pies); }
+    if (firA) { // dónde pisa cada pie, para juego/pasos.ts: [zancada, parte del ciclo apoyado, medio del apoyo (0 y 1), dónde cae (adelante, derecha) en el medio del apoyo, y lo que dura el ciclo en segundos]
+      const P = meta.pies[acc], N = P.length, med = (l) => l.sort((x, y) => x - y)[l.length >> 1], o = [firA.z, firA.beta, ...firA.m]; for (const q of [0, 1]) { const ad = [], de = []; P.forEach((f, k) => { const d = ((((k / N - firA.m[q] + 0.5) % 1) + 1) % 1) - 0.5; if (Math.abs(d) < firA.beta * 0.24) { ad.push(f[q][3] + firA.z * d); de.push(f[q][4]); } }); o.push(+med(ad).toFixed(3), +med(de).toFixed(3)); if (Math.max(...ad) - Math.min(...ad) > 0.35) console.log('   OJO', e.id, acc, 'el pie', q, 'no barre parejo', ad.map((x) => x.toFixed(2)).join(' ')); } o.push(firA.t ?? 0); (meta.pies.firme ||= {})[acc] = o.map((x) => +(+x).toFixed(4)); meta.zb[acc] = firA.z; }
     res.forEach((c) => { const k = (fr[c.dir] ??= []).length; const f = `${acc}_${c.dir}_${k}.png`; if (c.png) fs.writeFileSync(path.join(dir, f), Buffer.from(c.png.split(',')[1], 'base64')); // (relieve: los gemelos _n y _h del cuadro)
       for (const [suf, u] of [['_n', c.rel], ['_h', c.alt]]) { const g = path.join(dir, f.replace(/\.png$/, suf + '.png')); if (c.png && u) fs.writeFileSync(g, Buffer.from(u.split(',')[1], 'base64')); else if (fs.existsSync(g)) fs.unlinkSync(g); } fr[c.dir].push({ f: c.png ? f : null, w: c.w, h: c.h, ax: c.ax, ay: c.ay, hoja: c.hoja, ...(c.tapa !== undefined ? { tapa: c.tapa } : {}) }); });
     meta.acc[acc] = fr; meta.clips = meta.clips || {}; meta.clips[acc] = lista.map(([c, t]) => (Array.isArray(c) ? c.map((x) => x[0] + '@' + x[1].toFixed(2) + '*' + x[2].toFixed(2)).join('+') : c + '@' + t.toFixed(3)));
@@ -1151,7 +1162,7 @@ async function hornear(p, e, durs) {
   console.log('cuerpos', cola.length, 'fuera', Object.keys(FUERA).join(', '));
   await Promise.all(Array.from({ length: Math.min(hilos, cola.length) }, async () => {
     const { b, p } = await abrir('pintar_b.html'); await p.waitForFunction(() => window.__listo, null, { timeout: 180000 });
-    await p.evaluate((m) => window.__preparar(m), MATS); await p.evaluate(() => window.__cargarJefes?.()); /* (jefes como su retrato) */ const durs = await p.evaluate(() => window.__clips());
+    await p.evaluate((m) => window.__preparar(m), MATS); await p.evaluate(() => window.__cargarJefes?.()); if (process.env.ALDEA_B === '1') await p.evaluate(async () => { (await import('./aldea_trastos.js')).instalar(window.__taller); }); /* (jefes como su retrato) */ const durs = await p.evaluate(() => window.__clips());
     for (let e; (e = cola.shift());) { const t1 = Date.now(); try { await hornear(p, e, durs); console.log('listo', e.id, ((Date.now() - t1) / 1000).toFixed(0) + ' s'); } catch (err) { console.log('FALLO', e.id, err.message); } }
     await b.close();
   }));

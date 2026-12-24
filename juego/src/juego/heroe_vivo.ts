@@ -41,6 +41,7 @@ export const vivo = {
   /** Zona en la que se juntó lo de arriba (al cambiar a un pueblo se limpia). */
   zona: '',
 };
+(globalThis as any).__vivoHeroe = () => vivo; // (pruebas)
 
 // ------------------------------------------------------------------ el golpe
 /** Lo llama `danar` cuando el héroe recibe daño. */
@@ -90,8 +91,9 @@ function sumarManchas(j: Juego, n: number, propia: boolean) {
 export function vivirHeroe(j: Juego, dt: number) {
   if (!heroeVivo()) return;
   const h = j.heroe, z = j.zona;
-  // un pueblo limpia todo al llegar (el agua del pozo, el fuego de siempre)
-  if (vivo.zona !== z.id) { vivo.zona = z.id; if (z.tipo === 'pueblo') limpiar(); }
+  // un pueblo limpia todo al llegar (el agua del pozo, el fuego de siempre). (24 dic 2026, las aldeas vivas: llegas como vienes, la gente te ve la sangre y se te va en unos
+  // veinte segundos. `__aldeaVieja` lo de antes: limpio en el umbral)
+  if (vivo.zona !== z.id) { vivo.zona = z.id; llegaT = j.t; if (z.tipo === 'pueblo' && W().__aldeaVieja) limpiar(); }
   vivo.fam = aguaEn(h.x, h.y) && !(z.puentes ?? []).some((p) => Math.abs(h.y - p.cy) < 1.6 && Math.abs(h.x - p.cx) < 3.2) ? 'agua' : familiaEn(z, h.x, h.y); // (el charco de la lluvia suena a charco)
   vivo.piso = pisoBajo(z, h.x, h.y) ?? '';
   if (h.muerto) { cansancio(j, dt, true); muerte(j); return; }
@@ -101,6 +103,7 @@ export function vivirHeroe(j: Juego, dt: number) {
   quietud(j);
 }
 
+let llegaT = -99;
 export function limpiar() { vivo.manchas.length = 0; vivo.barro = vivo.mojado = vivo.nieve = vivo.ceniza = vivo.polvo = 0; }
 
 function suciedad(j: Juego, dt: number) {
@@ -128,7 +131,7 @@ function suciedad(j: Juego, dt: number) {
     if (vivo.manchas.length && Math.random() < dt * lava * 30) vivo.manchas.shift();
   }
   // en el pueblo todo se va en unos segundos (por si se camina sucio adentro)
-  if (z.tipo === 'pueblo') { const q = dt * 0.3; vivo.barro = Math.max(0, vivo.barro - q); vivo.nieve = Math.max(0, vivo.nieve - q); vivo.ceniza = Math.max(0, vivo.ceniza - q); vivo.polvo = Math.max(0, vivo.polvo - q); if (vivo.manchas.length && Math.random() < dt * 4) vivo.manchas.shift(); }
+  if (z.tipo === 'pueblo') { const viejo = !!W().__aldeaVieja, en = j.t - llegaT, q = dt * (viejo ? 0.3 : en < 5 ? 0 : 0.07); vivo.barro = Math.max(0, vivo.barro - q); vivo.nieve = Math.max(0, vivo.nieve - q); vivo.ceniza = Math.max(0, vivo.ceniza - q); vivo.polvo = Math.max(0, vivo.polvo - q); if (vivo.manchas.length && Math.random() < dt * (viejo ? 4 : en < 6 ? 0 : 2.6)) vivo.manchas.shift(); }
 }
 
 function cansancio(j: Juego, dt: number, muerto: boolean) {

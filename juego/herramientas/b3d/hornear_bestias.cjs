@@ -173,6 +173,7 @@ async function hornear(p, id) {
   if (process.env.DATOS !== '0') execFileSync('npx', ['tsx', path.join(__dirname, 'bestias_datos.mts'), ids.join(',')], { cwd: path.join(__dirname, '../../..'), stdio: 'inherit' });
   const mats = JSON.parse(fs.readFileSync(path.join(__dirname, 'materiales.json'), 'utf8'));
   const info = JSON.parse(fs.readFileSync(path.join(PIEZAS, '_mats.json'), 'utf8'));
+  for (const [k, v] of Object.entries(info)) if (!mats[k] && v.rampa) mats[k] = v.rampa; // (los animales de las aldeas traen sus colores, aldea_bichos.mts)
   const cola = [...ids].sort((a, b) => fs.statSync(path.join(PIEZAS, b + '.json')).size - fs.statSync(path.join(PIEZAS, a + '.json')).size);
   const hilos = Math.max(1, +(process.env.HILOS || 3)), t0 = Date.now();
   await Promise.all(Array.from({ length: Math.min(hilos, cola.length) }, async () => {

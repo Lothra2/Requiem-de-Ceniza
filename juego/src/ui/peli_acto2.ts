@@ -59,7 +59,7 @@ const OJO_I: V2 = [447, 370], OJO_D: V2 = [545, 390], LLAMA: V2 = [660, 850], GE
 const TAMBOR = 1.3, GOLPES = (() => { const r: number[] = []; let x = 0, d = 0.7; while (x < 9) { r.push(+(x + TAMBOR).toFixed(3)); x += d; d = Math.max(0.28, d * 0.95); } return r; })();
 
 /** La sombra que se va: la toma de antes desde su segundo 2,3 (el que sigue es el lado derecho; `preparar` la da vuelta si a la derecha hay un muro). */
-const PASILLO: Toma = (() => { const q = trozo(SOMBRA, 2.3, 7.0, { mundo: (e, tl) => sombraViva(e, tl), entra: 0.35, sale: 0.6, textos: [L(1, 0.8, 6.4)], objetos: ['des2_duna|baja'],
+const PASILLO: Toma = (() => { const q = trozo(SOMBRA, 2.3, 7.0, { mundo: (e, tl) => sombraViva(e, tl), entra: 0.35, sale: 0, textos: [L(1, 0.8, 6.4)], objetos: ['des2_duna|baja'],
   cam: [{ t: 0, x: 4.4, y: 0, alt: 26, zoom: 2, fy: 0.5 }, { t: 3.4, x: 7.2, y: 1.4, alt: 26, c: 'suave' }, { t: 7, x: 9.8, y: 3.5, alt: 26, c: 'suave' }],
   brasa: [{ t: 0, x: 5.4, y: 0.4, z: 36, k: 1, tam: 0.9 }, { t: 1.6, x: 9.2, y: -0.2, z: 40, c: 'sale' }, { t: 3.6, x: 13.1, y: 0.8, z: 44, c: 'suave' }, { t: 5.2, x: 16.4, y: 4.8, z: 48, c: 'suave' }, { t: 7, x: 20.5, y: 11, z: 54, c: 'suave' }],
   focos: [{ de: 'brasa', r: 230 }, { de: 'heroe', z: 30, r: 130, k: 0.85 }], luces: [{ id: 'frio', color: [130, 120, 180], sombra: true, claves: [{ t: 0, x: 1.5, y: 1.5, z: 160, r: 280, k: 0.42 }] }] }, ['sangre', 'pecho']); return { ...q, actores: q.actores!.filter((a) => a.id !== 'rey') }; })();
@@ -111,7 +111,7 @@ const tomas: Toma[] = [
     { const g = Math.exp(-(((t - 3.1) / 0.42) ** 2)); if (g > 0.02) { resplandor(k, 553, 283, 50, [1, 0.62, 0.28], 0.40 * g, 0.42); resplandor(k, 550, 281, 9, [1.2, 1, 0.7], 0.8 * g, 0.42); } } if (da > 0.02) { for (const [x, r, a] of [[860, 105, 0.26], [770, 90, 0.13], [950, 90, 0.13], [690, 70, 0.07]]) resplandor(k, x, 110, r, [1, 0.38, 0.14], a * da, 0.02); resplandor(k, 860, 109, 9, [1.4, 1.0, 0.6], da, 0.02); }
     estrellas(k, 0, 0, 290, 96, 90, { a: n * 0.9, sem: 3 }); estrellas(k, 590, 0, 1000, 98, 120, { a: n * 0.9, sem: 200 }); arena(k, 110, [mez(0.42, 0.95, sol), mez(0.50, 0.54, sol), mez(0.74, 0.32, sol)], { v: 250, a: 0.6 }); bruma(k, 330, 110, 10, [mez(0.20, 0.62, sol), mez(0.24, 0.30, sol), mez(0.40, 0.18, sol)], { a: 0.16, v: 34, b: 0.35 }); motas(k, 520, 330, 460, 150, 50, [mez(0.5, 1, sol), mez(0.6, 0.6, sol), mez(0.95, 0.35, sol)], { a: 0.35, sube: 5 });
     k.viento = 1.5; k.nube = [22, -3]; k.anNube = 26; k.niebla = [[mez(0.055, 0.21, sol), mez(0.070, 0.10, sol), mez(0.130, 0.075, sol)], 0.34]; k.nieblaDe = [0.70, 0.95, 0.03]; k.flash = 0.05 * da; k.sat = mez(0.62, 1.02, sol); k.vineta = 0.72; k.contraste = 0.16; k.sombras = [mez(0.86, 1.04, sol), mez(0.96, 1, sol), mez(1.18, 0.96, sol)];
-  }, { entra: 0.6, sale: 0.7, textos: [L(2, 1.4, 8.8)], sonidos: [{ t: 0, id: 'viento_arena', cine: true, vol: 0.7 }, { t: 0.5, id: 'brasa_vuela', cine: true }, { t: 3.0, id: 'campana', cine: true, tono: 1.6, vol: 0.4 }, { t: 6.3, id: 'canto_alba', cine: true, vol: 0.55 }] }),
+  }, { corte: { como: 'quema', t: 1.0 }, sale: 0.7, textos: [L(2, 1.4, 8.8)], sonidos: [{ t: 0, id: 'viento_arena', cine: true, vol: 0.7 }, { t: 0.5, id: 'brasa_vuela', cine: true }, { t: 3.0, id: 'campana', cine: true, tono: 1.6, vol: 0.4 }, { t: 6.3, id: 'canto_alba', cine: true, vol: 0.55 }] }),
   // (el canal es el de la zona de cada héroe: se saca lo que otros dejaron cerca, que quedaba cortado en el borde)
   { ...MUELLE, dur: 9.0, textos: [L(3, 3.4, 8.4)], preparar: (e) => { if (!e.z) return; e.z.objetos = e.z.objetos.filter((o) => o.id !== 'cine_barca' && !(/^(relato|matanza|escena|macabro|horror|interactivo|trampa)$/.test((o as any).capa ?? '') && Math.hypot(o.cx - e.ax, o.cy - e.ay) < 18)); MUELLE.preparar?.(e); olvidarCubetas(e.z); } },
   tomaCuadro('agua', 'a3r', 9.0, (k, t, dur) => {
@@ -125,7 +125,7 @@ const tomas: Toma[] = [
     k.amb = [0.56, 0.66, 0.74]; k.luz(300, -80, 330, 620, [0.52, 0.72, 0.86], 0.62, true); k.agua = 7; k.brilloAgua = 0.55; k.nube = [14, -3]; k.anNube = 26; k.viento = 1.0; k.niebla = [[0.070, 0.098, 0.100], 0.42]; k.nieblaDe = [0.66, 0.96, 0.02];
     bruma(k, 344, 40, 11, [0.34, 0.46, 0.48], { a: 0.13, v: -20, b: 0.28, g: 0.8 }); bruma(k, 420, 60, 6, [0.24, 0.34, 0.35], { a: 0.11, v: -30, b: 0.55, g: 1.1, sem: 60 }); luciernagas(k, 470, 330, 380, 100, 22, [0.62, 1, 0.46], { a: 0.6, b: 0.35, g: 0.8 }); motas(k, px, py - 60, 90, 80, 24, [0.78, 0.86, 1], { a: 0.5 * ve, b: 0.3, sube: 9 });
     k.sat = 0.80; k.filo = 0.12; k.sombras = [0.92, 1.0, 1.06]; k.vineta = 0.78; k.contraste = 0.18;
-  }, { entra: 0.7, sale: 0.7, textos: [L(4, 2.2, 8.4)], sonidos: [{ t: 0, id: 'coro_agua', cine: true }, { t: 1.6, id: 'coro_vesperio', cine: true, vol: 0.55, tono: 0.92 }, ...[2.05, 4.15, 6.25, 8.3].map((q, i) => ({ t: q, id: 'chapoteo', vol: 0.12, tono: 1.25 - i * 0.04 }))] }),
+  }, { entra: 0.7, sale: 0, textos: [L(4, 2.2, 8.4)], sonidos: [{ t: 0, id: 'coro_agua', cine: true }, { t: 1.6, id: 'coro_vesperio', cine: true, vol: 0.55, tono: 0.92 }, ...[2.05, 4.15, 6.25, 8.3].map((q, i) => ({ t: q, id: 'chapoteo', vol: 0.12, tono: 1.25 - i * 0.04 }))] }),
   tomaCuadro('tambores', 'a3', 14.2, (k, t, dur) => {
     // nadie los toca. Empieza pegado a un cuero quieto, con agua encima
     const u = Math.min(1.2, GOLPES.reduce((s, q) => s + golpe(t, q, 8), 0)), ap = sua(1.3, 9, t), G = (i: number) => GOLPES.filter((_, j) => (i === 0 ? j < 40 : j >= [0, 2, 1, 4, 5][i] && (j + i) % (j > 9 ? 1 : 2) === 0));
@@ -137,6 +137,6 @@ const tomas: Toma[] = [
     k.niebla = [[0.062, 0.092, 0.086], 0.36]; k.nieblaDe = [0.70, 0.96, 0.02]; k.nube = [18, -3]; k.anNube = 26; k.viento = 0.9 + 1.2 * u; k.sacude = 1.5 * u * (0.5 + 0.5 * ap);
     cuervos(k, 3.4, 620, 170, 60, -56, 9, { b: 0.1, g: 0.42, abre: 60, sem: 5 }); cuervos(k, 5.6, 300, 150, -70, -50, 14, { b: 0.1, g: 0.5, abre: 90, sem: 61 }); cuervos(k, 7.4, 760, 210, 80, -46, 12, { b: 0.1, g: 0.42, abre: 80, sem: 141 }); luciernagas(k, 560, 420, 430, 80, 34, [0.62, 1, 0.46], { a: 0.8 * sua(5, 8, t), b: 0.3, g: 0.9 }); motas(k, 480, 290, 320, 130, 40, [1, 0.72, 0.38], { a: 0.4 * ap, b: 0.25, sube: 16 });
     k.vineta = 0.74; k.contraste = 0.17;
-  }, { entra: 0.7, sale: 1.5, textos: [L(5, 2.6, 7.8)], encima: tituloEncima(3, 8.2, 14.2), sonidos: [{ t: 0, id: 'coro_agua', cine: true, vol: 0.5 }, { t: TAMBOR, id: 'tambores', cine: true }, { t: 3.4, id: 'llamada', vol: 0.3 }, { t: 8.4, id: 'titulo', cine: true }] }),
+  }, { corte: { como: 'funde', t: 1.0 }, sale: 1.5, textos: [L(5, 2.6, 7.8)], encima: tituloEncima(3, 8.2, 14.2), sonidos: [{ t: 0, id: 'coro_agua', cine: true, vol: 0.5 }, { t: TAMBOR, id: 'tambores', cine: true }, { t: 3.4, id: 'llamada', vol: 0.3 }, { t: 8.4, id: 'titulo', cine: true }] }),
 ];
 export const PELI_ACTO2 = (() => { const g = peli('acto2', 2, tomas), p = g.prepara; g.prepara = (d) => { p?.(d); pedirFigura('palido'); }; return g; })();

@@ -8,7 +8,7 @@
   contraluz fría en verde) y hondura. Se pinta a SS veces y se baja a 1 con la moda del material.
 -->
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
-<script>/* (teléfono, 5 dic 2026) si el módulo falla al cargar, el juego lo sabe enseguida (motor/pintor_b.ts) */ addEventListener('error', (e) => { window.__falloB ||= String(e.message || e.error); }); addEventListener('unhandledrejection', (e) => { window.__falloB ||= String(e.reason?.message || e.reason); });</script>
+<script>/* (teléfono, 5 dic 2026) si el módulo falla al cargar, el juego lo sabe enseguida (motor/pintor_b.ts) */ addEventListener('error', (e) => { const t = e.target; if (t && t !== window && t.tagName && t.tagName !== 'SCRIPT') return; window.__falloB ||= String(e.message || e.error || 'no bajó una parte del 3D'); }, true); /* (25 dic 2026) lo que falte se vuelve a pedir solo, como en el juego: nucleo/red_firme.ts */ try { const F = parent !== window && parent.__fetchFirme; if (F) window.fetch = (u, o) => F(u && typeof u === 'object' && u.url ? u : new URL(u, location.href).href, o); } catch { /* suelta, sin el juego */ } addEventListener('unhandledrejection', (e) => { window.__falloB ||= String(e.reason?.message || e.reason); });</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';

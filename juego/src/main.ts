@@ -1,4 +1,5 @@
 // Réquiem de Ceniza: arranque, estados (carga, intro, menú, elegir, crear, juego) y el control del héroe.
+import './nucleo/red_firme'; // (la primera de todas: lo que falla en la red se vuelve a pedir solo)
 import { aunListo, esperarAun } from './render/aun_vivo';
 import { aunFuera, aunArmando } from './render/aun_escena';
 import { alCaer } from './render/lluvia';

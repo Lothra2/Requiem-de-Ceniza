@@ -3,6 +3,9 @@
 // se pasa a calor: la distancia al borde da un cuerpo que arde por dentro y se apaga en el canto, los surcos se hunden, los filos y el emblema
 // quedan al blanco, y alrededor le crece un aire tramado de su color (pixel, no degradé). Con `llama`, el calor se deshilacha hacia atrás: la figura
 // está hecha de fuego. Se arma una vez por figura, rumbo, tamaño y fase, y se pega. `__formasPlanas` vuelve al recorte.
+import { puntosLuego } from '../motor/lectura';
+import type { Cuadro } from '../motor/assets';
+
 const G = globalThis as any;
 export const conFormaLuz = () => !G.__formasPlanas && G.__modoAnim === 'b';
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((x) => (x + 0.5) / 16);
@@ -56,11 +59,19 @@ export function pilarDeLuz(ctx: CanvasRenderingContext2D, x: number, y: number, 
   const al = Math.min(H, Math.round(alto)), a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * Math.min(1, a); ctx.drawImage(c, 0, H - al, W, al + pie, Math.round(x - W / 2), Math.round(y - al), W, al + pie); ctx.globalAlpha = a0;
 }
 // ------------------------------------------------------------------ el doble de luz de un cuerpo
-/** El mismo cuadro que se ve (el héroe, un muerto) hecho de luz: su relieve pasa a calor y el canto queda encendido. Una sola lectura por llamada. */
-export function dobleDeLuz(q: { img?: any; x: number; y: number; w: number; h: number; ax: number; ay: number } | null | undefined, rampa: string): { c: HTMLCanvasElement; ox: number; oy: number } | null {
-  if (!q || !q.img || q.w < 2) return null; try { const M = 7, W = q.w + M * 2, H = q.h + M * 2, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(q.img, q.x, q.y, q.w, q.h, M, M, q.w, q.h); const s = g.getImageData(0, 0, W, H).data, mat = new Uint8Array(W * H); let lo = 255, hi = 0;
-    const lum = new Float32Array(W * H); for (let i = 0, k = 0; i < lum.length; i++, k += 4) if (s[k + 3] > 90) { mat[i] = 2; const l = s[k] * 0.35 + s[k + 1] * 0.5 + s[k + 2] * 0.15; lum[i] = l; if (l > hi) hi = l; if (l < lo) lo = l; }
-    g.clearRect(0, 0, W, H); const d = Math.max(20, hi - lo) * 0.8; for (let i = 0; i < lum.length; i++) if (mat[i]) { const v = (lum[i] - lo) / d; mat[i] = v > 0.78 ? 3 : v < 0.2 ? 5 : v < 0.07 ? 1 : 2; } pintaLuz(g, mat, W, H, rampa, { aire: 6, calor: 0.45, cuerpo: 0.86 }); return { c, ox: q.ax + M, oy: q.ay + M }; } catch { return null; }
+/**
+ * El mismo cuadro que se ve (el héroe, un muerto) hecho de luz: su relieve pasa a calor y el canto queda encendido. (25 dic 2026) En un PC con tarjeta leer el cuadro paraba el juego (el rastro de la
+ * Embestida, cada mejora y cada cambio de forma leían de 16 a 18 veces por segundo): los puntos los trae el hilo de lectura y el lienzo, que se devuelve vacío, queda pintado uno o dos cuadros después (`listo`).
+ */
+export interface DobleLuz { c: HTMLCanvasElement; ox: number; oy: number; listo: boolean }
+export function dobleDeLuz(q: { img?: any; x: number; y: number; w: number; h: number; ax: number; ay: number } | null | undefined, rampa: string): DobleLuz | null {
+  if (!q || !q.img || q.w < 2) return null; try { const M = 7, W = q.w + M * 2, H = q.h + M * 2, c = document.createElement('canvas'); c.width = W; c.height = H; const r: DobleLuz = { c, ox: q.ax + M, oy: q.ay + M, listo: false };
+    // (`s`: los puntos, de `an` de ancho, con el cuadro corrido `mg` puntos)
+    const pinta = (g: CanvasRenderingContext2D, s: Uint8ClampedArray, an: number, mg: number) => { const mat = new Uint8Array(W * H), lum = new Float32Array(W * H); let lo = 255, hi = 0;
+      for (let y = 0; y < q.h; y++) for (let x = 0, i = (y + M) * W + M, k = ((y + mg) * an + mg) * 4; x < q.w; x++, i++, k += 4) if (s[k + 3] > 90) { mat[i] = 2; const l = s[k] * 0.35 + s[k + 1] * 0.5 + s[k + 2] * 0.15; lum[i] = l; if (l > hi) hi = l; if (l < lo) lo = l; }
+      const d = Math.max(20, hi - lo) * 0.8; for (let i = 0; i < lum.length; i++) if (mat[i]) { const v = (lum[i] - lo) / d; mat[i] = v > 0.78 ? 3 : v < 0.2 ? 5 : v < 0.07 ? 1 : 2; } pintaLuz(g, mat, W, H, rampa, { aire: 6, calor: 0.45, cuerpo: 0.86 }); r.listo = true; };
+    const P = puntosLuego(q as Cuadro, (d) => { if (d) pinta(c.getContext('2d')!, d, q.w, 0); }); if (P === false) return null; if (P) return r;
+    const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(q.img, q.x, q.y, q.w, q.h, M, M, q.w, q.h); const s = g.getImageData(0, 0, W, H).data; g.clearRect(0, 0, W, H); pinta(g, s, W, M); return r; } catch { return null; }
 }
 // ------------------------------------------------------------------ glifos y calaveras de llama
 const chicos = new Map<string, { c: HTMLCanvasElement; ox: number; oy: number }>();

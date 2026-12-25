@@ -124,13 +124,17 @@ export function dibRoble(ctx: CanvasRenderingContext2D, x: number, y: number, t:
   if (a <= 0.02) return; const s = robleDeLuz(t * 3, rampa), a0 = ctx.globalAlpha, H = s.c.height, X = Math.round(x) - s.ox, Y = Math.round(y) - s.oy, sale = Math.round((1 - crece) * H); ctx.globalAlpha = a0 * a; for (let yy = 0; yy < H - sale; yy += 4) { const v = Math.max(0, 1 - yy / 130), dx = Math.round(Math.sin(t * 1.25 + yy * 0.018) * 3.4 * v * v); ctx.drawImage(s.c, 0, yy, s.c.width, Math.min(4, H - sale - yy), X + dx, Y + yy + sale, s.c.width, Math.min(4, H - sale - yy)); } ctx.globalAlpha = a0;
 }
 // ------------------------------------------------------------------ el cuerpo que cambia
-let ulti: { q: any; im: any; b: number; r: string; d: ReturnType<typeof dobleDeLuz> } | null = null;
+type Encendido = { q: any; im: any; b: number; r: string; t: number; d: ReturnType<typeof dobleDeLuz> };
+let ulti: Encendido | null = null, viene: Encendido | null = null, tVisto = -9;
 /**
  * El druida que se vuelve bestia (o al revés): encima del cuerpo ya pintado, el mismo cuerpo de luz del bosque. Antes del cambio la luz le trepa de los pies a la
  * cabeza (`k` de 0 a 1); después el cuerpo nuevo se enfría de abajo hacia arriba. El borde va comido, con sus chispas.
  */
 export function cuerpoEnLuz(ctx: CanvasRenderingContext2D, q: any, px: number, py: number, esc: number, k: number, sale: boolean, t: number, rampa = 'verde'): boolean {
-  if (!q?.img || !hayBestias()) return false; const bk = Math.floor(t * 16); if (!ulti || ulti.q !== q || ulti.im !== q.img || ulti.r !== rampa || (ulti.b !== bk && !q.atlas)) ulti = { q, im: q.img, b: bk, r: rampa, d: dobleDeLuz(q, rampa) }; const d = ulti.d; if (!d) return false;
+  if (!q?.img || !hayBestias()) return false; const bk = Math.floor(t * 16); if (Math.abs(t - tVisto) > 0.3) ulti = viene = null; tVisto = t;
+  // (el que viene se pide mientras se sigue viendo el de antes: en un PC con tarjeta llega uno o dos cuadros después)
+  const cambia = (e: Encendido | null) => !e || e.q !== q || e.im !== q.img || e.r !== rampa || (e.b !== bk && !q.atlas); if (cambia(ulti) && (!viene || (cambia(viene) && (!viene.d || viene.d.listo || t - viene.t > 0.25)))) viene = { q, im: q.img, b: bk, r: rampa, t, d: dobleDeLuz(q, rampa) };
+  if (viene?.d?.listo) { ulti = viene; viene = null; } const d = ulti?.d; if (!d) return false;
   const W = d.c.width, H = d.c.height, x0 = px - d.ox * esc, y0 = py - d.oy * esc, lin = H * (1.06 - 1.18 * k), a0 = ctx.globalAlpha, paso = 3; ctx.save(); ctx.imageSmoothingEnabled = false;
   for (let x = 0; x < W; x += paso) { const c = lin + (ruido(x * 0.13 + t * 7, 3) - 0.5) * 26 + (ruido(x * 0.5, t * 16) - 0.5) * 8, y = Math.max(0, Math.min(H, Math.round(c))), a = sale ? 0 : y, b = sale ? y : H; if (b - a < 1) continue; ctx.drawImage(d.c, x, a, Math.min(paso, W - x), b - a, x0 + x * esc, y0 + a * esc, Math.min(paso, W - x) * esc, (b - a) * esc); if (y > 2 && y < H - 2 && (x / paso) % 2 < 1) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * 0.9; ctx.fillStyle = '#e8ffc8'; const v = (t * 3 + x * 0.37) % 1; ctx.fillRect(Math.round(x0 + x * esc), Math.round(y0 + y * esc - v * 14), 1, v < 0.5 ? 2 : 1); ctx.globalAlpha = a0; ctx.globalCompositeOperation = 'source-over'; } }
   ctx.restore(); return true;

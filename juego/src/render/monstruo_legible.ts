@@ -13,7 +13,7 @@
 import type { Cuadro } from '../motor/assets';
 import type { Juego } from '../juego/mundo';
 import { cuadrosPiso, imagenViva } from '../motor/assets';
-import { lecturaDe, cuerpoDe } from '../motor/lectura';
+import { lecturaDe, cuerpoDe, puntosDe } from '../motor/lectura';
 import { colorSuelo } from './suelo_vivo';
 
 export const monLegibleViejo = () => !!(window as any).__monstruoLegibleViejo;
@@ -21,21 +21,32 @@ export const monLegibleViejo = () => !!(window as any).__monstruoLegibleViejo;
 type Col = [number, number, number, number, number]; // r, g, b (0 a 1), luminancia media y la de lo claro (el percentil 80, para las pruebas)
 const cv8 = typeof document !== 'undefined' ? document.createElement('canvas') : null;
 /** El color medio de lo opaco de un pedazo de imagen (a 24 x 24, sin contar lo transparente) y lo claro que tiene. */
-function colorMedio(im: CanvasImageSource, x: number, y: number, w: number, h: number): Col | null {
+function colorMedio(im: CanvasImageSource, x: number, y: number, w: number, h: number, P?: Uint8ClampedArray): Col | null {
   if (!cv8) return null;
   try {
-    const N = 24; cv8.width = cv8.height = N; const c = cv8.getContext('2d', { willReadFrequently: true })!; c.imageSmoothingEnabled = true; c.clearRect(0, 0, N, N);
-    c.drawImage(im, x, y, w, h, 0, 0, N, N); const d = c.getImageData(0, 0, N, N).data; let r = 0, g = 0, b = 0, n = 0; const ls: number[] = [];
+    const N = 24; if (P) return medido(achicado(P, w, h, N)); cv8.width = cv8.height = N; const c = cv8.getContext('2d', { willReadFrequently: true })!; c.imageSmoothingEnabled = true; c.clearRect(0, 0, N, N);
+    c.drawImage(im, x, y, w, h, 0, 0, N, N); return medido(c.getImageData(0, 0, N, N).data);
+  } catch { return null; }
+}
+/** Los puntos de un cuadro (del hilo de lectura) a N x N, cada celda con la media de lo suyo. */
+function achicado(P: Uint8ClampedArray, w: number, h: number, N: number): Uint8ClampedArray {
+  const s = new Float64Array(N * N * 5), d = new Uint8ClampedArray(N * N * 4);
+  for (let y = 0, i = 0; y < h; y++) { const f = Math.min(N - 1, Math.floor((y * N) / h)) * N; for (let x = 0; x < w; x++, i += 4) { const o = (f + Math.min(N - 1, Math.floor((x * N) / w))) * 5, a = P[i + 3]!; s[o] += P[i]! * a; s[o + 1] += P[i + 1]! * a; s[o + 2] += P[i + 2]! * a; s[o + 3] += a; s[o + 4]++; } }
+  for (let k = 0; k < N * N; k++) { const a = s[k * 5 + 3]!; if (a) { d[k * 4] = s[k * 5]! / a; d[k * 4 + 1] = s[k * 5 + 1]! / a; d[k * 4 + 2] = s[k * 5 + 2]! / a; d[k * 4 + 3] = a / s[k * 5 + 4]!; } }
+  return d;
+}
+function medido(d: Uint8ClampedArray): Col | null {
+  { let r = 0, g = 0, b = 0, n = 0; const ls: number[] = [];
     for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]! / 255; if (a < 0.6) continue; r += d[i]! * a; g += d[i + 1]! * a; b += d[i + 2]! * a; n += a; ls.push((0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!) / 255); }
     if (n < 4) return null; r /= n * 255; g /= n * 255; b /= n * 255; ls.sort((p, q) => p - q);
     return [r, g, b, 0.299 * r + 0.587 * g + 0.114 * b, ls[Math.floor(ls.length * 0.8)]!];
-  } catch { return null; }
+  }
 }
 const colCuerpo = new Map<string, Col | null>(), colPiso = new Map<string, Col | null>();
 function colorCuerpo(sp: string, q: Cuadro): Col | null {
   const ya = colCuerpo.get(sp); if (ya !== undefined) return ya;
-  const im = imagenViva(q); if (!im) return null;
-  const c = colorMedio(im, q.x, q.y, q.w, q.h); colCuerpo.set(sp, c); return c;
+  const im = imagenViva(q); if (!im) return null; const P = puntosDe(q, true); if (P === null) return null; // (viene del hilo de lectura: uno o dos cuadros)
+  const c = colorMedio(im, q.x, q.y, q.w, q.h, P); colCuerpo.set(sp, c); return c;
 }
 function colorPiso(id: string): Col | null {
   const ya = colPiso.get(id); if (ya !== undefined) return ya;

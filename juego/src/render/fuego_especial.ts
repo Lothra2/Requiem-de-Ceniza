@@ -6,6 +6,7 @@ import { kCometa } from './tamano_poder';
 import * as D from '../../../src/engine/gotico/fuego_doom';
 import { ESPECIALES } from '../../../src/engine/gotico/datos/fuegos_doom';
 import { dibujar, type Cuadro } from '../motor/assets';
+import { lecturaDe } from '../motor/lectura';
 import { E } from '../nucleo/lienzo';
 import { hexRgb } from './fuego_vivo';
 import type { Juego, Ent } from '../juego/mundo';
@@ -49,6 +50,12 @@ const tmp = document.createElement('canvas'), tg = tmp.getContext('2d', { willRe
 /** Alfa del cuadro con margen, umbral 200 (la sombra del piso no arde). Devuelve la máscara y la esquina relativa al ancla. */
 function silueta(q: Cuadro, esc: number, mx: number, my: number) {
   const w = Math.ceil(q.w * esc) + mx * 2, h = Math.ceil(q.h * esc) + my;
+  // (25 dic 2026) en un PC con tarjeta cada enemigo que ardía paraba el juego a leer su cuadro varias veces por segundo: lo leído ya lo tiene el hilo (motor/lectura.ts). La sombra del piso es negra
+  // pura y no cuenta: en la luz del cuerpo queda en 1.
+  const L = lecturaDe(q); if (L === null) return null;
+  if (L) { const a = new Uint8Array(w * h), x0 = q.x - L.x0, y0 = q.y - L.y0, dw = Math.floor(q.w * esc), dh = Math.min(h - my, Math.floor(q.h * esc));
+    for (let y = 0; y < dh; y++) { const sy = y0 + Math.min(q.h - 1, Math.floor((y + 0.5) / esc)), f = sy * L.w, fl = (sy >> 1) * L.lw; for (let x = 0, o = (y + my) * w + mx; x < dw; x++, o++) { const sx = x0 + Math.min(q.w - 1, Math.floor((x + 0.5) / esc)), i = f + sx; if ((L.a[i >> 3]! >> (i & 7)) & 1 && L.l[fl + (sx >> 1)]! > 2) a[o] = 255; } }
+    return { a, w, h, ox: -q.ax * esc - mx, oy: -q.ay * esc - my }; }
   if (tmp.width < w || tmp.height < h) { tmp.width = Math.max(tmp.width, w); tmp.height = Math.max(tmp.height, h); }
   tg.clearRect(0, 0, w, h);
   if (!dibujar(tg, q, mx + q.ax * esc, my + q.ay * esc, esc)) return null;
@@ -56,6 +63,7 @@ function silueta(q: Cuadro, esc: number, mx: number, my: number) {
   for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] >= 200 ? 255 : 0;
   return { a, w, h, ox: -q.ax * esc - mx, oy: -q.ay * esc - my };
 }
+(globalThis as any).__silueta = silueta; // (pruebas)
 interface Cuerpo { s: Suelto; q: Cuadro | null; cambios: number; apagado: boolean; desde: number }
 const cuerpos = new WeakMap<Ent, Cuerpo>();
 let vivosCuerpo = 0;

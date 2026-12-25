@@ -3,6 +3,8 @@
 // Todo a puntos enteros, con canto oscuro (se lee sobre arena clara y sobre piedra negra) y en el orden del mundo, como familias_mundo.ts.
 // El aviso del jefe es otro lenguaje que el del común: el común es un disco rojo que se llena; el del jefe es un sello (aro doble con
 // runas que giran, canto oscuro, brasa adentro) y lo que pega fuerte termina en un borde blanco que late. `__avisosViejos` los apaga.
+import { leeEnHilo } from '../motor/lectura';
+import { filoEnTarjeta } from './filo_gl';
 import type { Juego, Monstruo } from '../juego/mundo';
 import { estadoDe, kitCiego, type Estado, type Marca, type Ataque } from '../juego/jefes';
 import { ctx as ctxUI, W as WUI, H as HUI, E, ALTO_HUD } from '../nucleo/lienzo';
@@ -214,6 +216,10 @@ function capaAvisos(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m:
   L.setTransform(1, 0, 0, 1, 0, 0);
   // en la grilla del mundo: lo que se dibujó con fuerza (alfa de 0,45 o más: el tramado tenue de un relleno no se rodea punto por punto),
   // cerrado (F, crecido 2), y los dos cantos por fuera: el oscuro (F crecido k) y el filo (k + kf)
+  const fc = FILO_AVISO[e.k.id] ?? '#ff2a3c', fr = parseInt(fc.slice(1, 3), 16), fg = parseInt(fc.slice(3, 5), 16), fb = parseInt(fc.slice(5, 7), 16);
+  const pega = (filo: HTMLCanvasElement) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(filo, 0, 0, gw, gh, x0, y0, gw * sc, gh * sc); c.globalAlpha = 1; c.drawImage(K.cv, 0, 0, w, h, x0, y0, w, h); c.restore(); costoCapa.ms += performance.now() - t0; costoCapa.n++; };
+  // (25 dic 2026) en un PC con tarjeta los cantos los hace ella (render/filo_gl.ts): leer la capa paraba el juego en cada cuadro del aviso
+  const enT = leeEnHilo() && !G.__filoCPU ? filoEnTarjeta(K.cv, w, h, gw, gh, sc, cierre, k, kf, [fr, fg, fb]) : null; if (enT) { pega(enT); return; }
   const [B, , , , R] = K.g as [typeof K.g[0], typeof K.g[0], typeof K.g[0], typeof K.g[0], typeof K.g[0]];
   B.c.setTransform(1, 0, 0, 1, 0, 0); B.c.globalAlpha = 1; B.c.globalCompositeOperation = 'copy'; B.c.imageSmoothingEnabled = true;
   B.c.drawImage(K.cv, 0, 0, w, h, 0, 0, w / sc, h / sc); B.c.globalCompositeOperation = 'source-over';
@@ -225,15 +231,12 @@ function capaAvisos(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m:
     for (let x = 0; x < gw; x++) { let cnt = 0; for (let y = 0; y < Math.min(gh, r); y++) cnt += tmp[y * gw + x]!; for (let y = 0; y < gh; y++) { if (y + r < gh) cnt += tmp[(y + r) * gw + x]!; if (y - r - 1 >= 0) cnt -= tmp[(y - r - 1) * gw + x]!; out[y * gw + x] = cnt > 0 ? 1 : 0; } }
     return out; };
   const F = crece(a, cierre), D1 = crece(F, k), D2 = crece(D1, kf); a = new Uint8Array(0);
-  const fc = FILO_AVISO[e.k.id] ?? '#ff2a3c', fr = parseInt(fc.slice(1, 3), 16), fg = parseInt(fc.slice(3, 5), 16), fb = parseInt(fc.slice(5, 7), 16);
   const im = R.c.createImageData(gw, gh), d = im.data;
   for (let q = 0; q < n; q++) { if (F[q] || !D2[q]) continue; const o = q * 4; if (D1[q]) { d[o] = 5; d[o + 1] = 3; d[o + 2] = 2; d[o + 3] = 230; } else { d[o] = fr; d[o + 1] = fg; d[o + 2] = fb; d[o + 3] = 215; } }
   R.c.setTransform(1, 0, 0, 1, 0, 0); R.c.putImageData(im, 0, 0);
-  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
-  c.drawImage(R.cv, 0, 0, gw, gh, x0, y0, gw * sc, gh * sc);
-  c.globalAlpha = 1; c.drawImage(K.cv, 0, 0, w, h, x0, y0, w, h);
-  c.restore();
-  costoCapa.ms += performance.now() - t0; costoCapa.n++;
+  pega(R.cv);
+  // (pruebas) la misma capa por la tarjeta, punto por punto
+  if (G.__filoCompara) { const v = filoEnTarjeta(K.cv, w, h, gw, gh, sc, cierre, k, kf, [fr, fg, fb]); if (v) { const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!; x.canvas.width = gw; x.canvas.height = gh; x.drawImage(v, 0, 0, gw, gh, 0, 0, gw, gh); const p2 = x.getImageData(0, 0, gw, gh).data; let dif = 0, tot = 0; for (let q = 0; q < n; q++) { const o = q * 4, a1 = d[o + 3]! > 100, a2 = p2[o + 3]! > 100; if (a1 || a2) { tot++; if (a1 !== a2 || (a1 && Math.abs(d[o]! - p2[o]!) > 12)) dif++; } } (G.__filoCompara as any[]).push([e.k.id, tot, dif]); } }
 }
 
 let fantasma: { cv: HTMLCanvasElement; c: CanvasRenderingContext2D } | null = null;

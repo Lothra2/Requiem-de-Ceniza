@@ -28,6 +28,11 @@ self.addEventListener('message', (e) => { if (e.data && e.data.tipo === 'lista')
 
 const conPlazo = (p, ms) => new Promise((ok, mal) => { const t = setTimeout(() => mal(new Error('plazo')), ms); p.then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); mal(e); }); });
 
+// (25 dic 2026) Recién publicada una versión, el sitio contesta «ocupado» (503) a ratos: acá se insiste por todos (el programa, sus partes, el 3D del héroe, las piezas), antes de que alguien quede sin lo suyo
+const OCUPADO = (r) => r.status >= 500 || r.status === 429, PAUSAS = [400, 1100, 2600];
+async function insistir(req) {
+  for (let k = 0; ; k++) { const r = await fetch(req); if (!OCUPADO(r) || k >= PAUSAS.length) return r; await new Promise((ok) => setTimeout(ok, PAUSAS[k] * (0.75 + Math.random() * 0.5))); }
+}
 async function pagina(req) {
   const c = await caches.open(JUEGO);
   try {
@@ -42,17 +47,17 @@ async function pagina(req) {
       await c.put(raiz() + 'index.html', limpia.clone()).catch(() => {});
       return limpia;
     }
-    if (r) return r;
+    if (r && r.status < 500 && r.status !== 429) return r; // (con «ocupado» sale la guardada, aquí abajo)
   } catch { /* sin red: la guardada */ }
   const g = await c.match(raiz() + 'index.html');
-  return g || fetch(req);
+  return g || insistir(req);
 }
 
 async function archivo(rel, req) {
   const l = await leerLista(), h = l.f[rel], c = await caches.open(JUEGO);
   if (h) { const g = await c.match(clave(rel, h)); if (g) return g; }
   try {
-    const r = await fetch(req);
+    const r = await insistir(req);
     if (h && r.status === 200) await c.put(clave(rel, h), r.clone()).catch(() => {});
     return r;
   } catch (e) {

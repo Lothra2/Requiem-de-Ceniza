@@ -6,6 +6,7 @@
 //  - `roseton`: la tracería del piso, tallada y ardiendo en olas que salen del centro;
 //  - `dovelas`: las piedras que faltan en el arco, flotando cada una a su ritmo.
 // `__portalViejo` vuelve al óvalo de antes. Costo: `window.__portales()`.
+import { puntosDe } from '../motor/lectura';
 import { E } from '../nucleo/lienzo';
 import { objetoMeta, dibujar, type Cuadro } from '../motor/assets';
 
@@ -92,8 +93,9 @@ const CLARO: Record<string, number> = { paramo: 0.5, cementerio: 0.45, selva: 0.
 /** Las piedras del arco encendidas por dentro: lo que da a la herida toma su luz (una vez por tierra y color), más en el canto que la mira. */
 const cantos = new Map<string, HTMLCanvasElement | null>();
 function cantoArco(estilo: string, q: Cuadro, c: number[]): HTMLCanvasElement | null {
-  const k = estilo + c.join(), y = cantos.get(k); if (y !== undefined) return y; const cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h; const g = cv.getContext('2d', { willReadFrequently: true })!; if (!q.img) return null; g.drawImage(q.img as CanvasImageSource, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h);
-  let d: ImageData; try { d = g.getImageData(0, 0, q.w, q.h); } catch { cantos.set(k, null); return null; } const p = d.data, W0 = q.w, a = (i: number, j: number) => (i < 0 || j < 0 || i >= W0 || j >= q.h ? 0 : p[(j * W0 + i) * 4 + 3]), out = new ImageData(W0, q.h);
+  const k = estilo + c.join(), y = cantos.get(k); if (y !== undefined) return y; if (!q.img) return null; const P = puntosDe(q, true); if (P === null) return null; // (en un PC con tarjeta los trae el hilo de lectura: el canto sale uno o dos cuadros después)
+  const cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h; const g = cv.getContext('2d', P ? undefined : { willReadFrequently: true })!; let p: Uint8ClampedArray;
+  if (P) p = P; else try { g.drawImage(q.img as CanvasImageSource, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); p = g.getImageData(0, 0, q.w, q.h).data; } catch { cantos.set(k, null); return null; } const W0 = q.w, a = (i: number, j: number) => (i < 0 || j < 0 || i >= W0 || j >= q.h ? 0 : p[(j * W0 + i) * 4 + 3]), out = new ImageData(W0, q.h);
   for (let j = 0; j < q.h; j++) for (let i = 0; i < W0; i++) {
     const o = (j * W0 + i) * 4; if (p[o + 3] < 128) continue; const x = i - q.ax + 0.5, yy = j - q.ay + 0.5, u = x / 1.414, z = -yy / 1.2247, zz = z - 45, A = 18.2, sd = (zz > 0 ? Math.max(Math.hypot(u + A, zz) - 2 * A, Math.hypot(u - A, zz) - 2 * A) : Math.abs(u) - A) * 1.34; if (sd > 30 || sd < -6) continue;
     const L = (p[o] * 0.3 + p[o + 1] * 0.59 + p[o + 2] * 0.11) / 255, s = x > 0 ? -1 : 1, canto = zz > 0 ? (a(i, j + 1) < 60 || a(i + s, j) < 60 ? 1 : 0) : a(i + s, j) < 60 || a(i + s * 2, j) < 60 ? 1 : 0, f = Math.exp(-Math.max(0, sd) / 8) * (0.30 + L * 1.5) * 0.8 + canto * Math.exp(-Math.max(0, sd) / 13) * 0.75; if (f < 0.03) continue;

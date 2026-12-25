@@ -56,15 +56,19 @@ export function motorB(): Promise<any> {
   if (G.__pintorBMuerto) return Promise.reject(new Error(G.__pintorBMuerto));
   { const no = porQueNoB(); if (no) { G.__pintorBMuerto = no; return Promise.reject(new Error(no)); } }
   listo = new Promise((ok, mal) => {
-    ifr = document.createElement('iframe');
+    let intento = 0, t0 = performance.now();
+    const abrir = () => { ifr = document.createElement('iframe');
     ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
     ifr.style.cssText = 'position:fixed;width:2px;height:2px;left:-20px;top:-20px;border:0;opacity:0;pointer-events:none';
-    ifr.src = './mov/b3d/pintar_b.html';
-    document.body.appendChild(ifr);
-    const t0 = performance.now();
+    ifr.src = './mov/b3d/pintar_b.html' + (intento ? '?r=' + intento : '');
+    document.body.appendChild(ifr); t0 = performance.now(); };
     const mirar = async () => {
       const w = ifr?.contentWindow as any;
+      // (la página misma contestó «ocupado»: terminó de cargar y no es la nuestra)
+      { let otra = false; try { const D = ifr?.contentDocument; otra = !!D && D.readyState === 'complete' && performance.now() - t0 > 600 && D.location.href !== 'about:blank' && !D.querySelector('script[type=importmap]'); } catch { otra = true; } if (otra && w && !w.__listo) w.__falloB ||= 'la página del 3D no bajó'; }
       // (la página avisa si su módulo falló al cargar: `__falloB`, ver pintar_b.html; antes se esperaba 3 minutos)
+      // (25 dic 2026: recién publicada una versión, GitHub contesta «ocupado» a ratos; un archivo que faltó dejaba al héroe sin su 3D toda la sesión. Se vuelve a abrir hasta tres veces)
+      if (w?.__falloB && !w.__listo && intento < 3 && !G.__redVieja) { console.warn('el pintor del B se vuelve a abrir:', String(w.__falloB).slice(0, 120)); intento++; ifr?.remove(); ifr = null; await new Promise((r) => setTimeout(r, [900, 2600, 6000][intento - 1])); abrir(); setTimeout(mirar, 250); return; }
       if (w?.__falloB && !w.__listo) { G.__pintorBMuerto = String(w.__falloB).slice(0, 160); listo = null; ifr?.remove(); ifr = null; mal(new Error(G.__pintorBMuerto)); return; }
       if (w?.__listo) {
         try { base = await (await fetch('./mov/b3d/materiales.json')).json(); w.__preparar(base); ok(w); } catch (e) { listo = null; mal(e); }
@@ -74,7 +78,7 @@ export function motorB(): Promise<any> {
       usar();
       setTimeout(mirar, 250);
     };
-    mirar();
+    abrir(); mirar();
   });
   return listo;
 }

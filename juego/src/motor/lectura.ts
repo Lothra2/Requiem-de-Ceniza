@@ -79,6 +79,14 @@ export function puntosDe(q: Cuadro, suelta = false): Uint8ClampedArray | null | 
   if (pide(q, im, 'puntos', (r) => { if (r?.d) puntos.set(k, r.d); else { puntos.delete(k); malos.add(k); } })) puntos.set(k, null);
   return null;
 }
+/**
+ * Los puntos de este cuadro tal como está AHORA, una sola vez: `f` los recibe uno o dos cuadros después (o `null` si no se pudo). Para lo que cambia a cada rato, como el héroe al vuelo.
+ * Devuelve `undefined` si no vive en la tarjeta (leerlo directo no cuesta) y `false` si hay demasiado en camino: probar más tarde.
+ */
+export function puntosLuego(q: Cuadro, f: (d: Uint8ClampedArray | null) => void): boolean | undefined {
+  const im = q.img; if (!im || G.__lecturaVieja || !enTarjeta(im) || q.w < 1 || q.h < 1 || !hilo()) return undefined;
+  return pide(q, im, 'puntos', (r) => f(r?.d ?? null));
+}
 /** ¿Se puede leer sin esperar? (hay tarjeta y hay hilo) */
 export const leeEnHilo = () => tarjeta && !G.__lecturaVieja && !!hilo();
 /** Los puntos de una imagen ya sacada (la tabla del héroe al vuelo): llegan cuando la tarjeta puede. */

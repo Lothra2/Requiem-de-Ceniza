@@ -1,3 +1,4 @@
+import { columnaHielo } from './hielos';
 import { penaFria } from './penas';
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { racimoVivo } from './rarezas';
@@ -129,7 +130,7 @@ registrar(
   },
   {
     id: 'hie_pilar', nombre: ['Pilar congelado', 'Frozen pillar'], tema: 'hielo', variantes: ['entero', 'roto'], huella: [2, 2], bloquea: true,
-    armar: (v, _f, a) => {
+    armar: (v, _f, a) => { { const q = columnaHielo(a, v); if (q) return q; } // (25 dic 2026: hielos.ts)
       const ps: Pieza[] = [...escarcha(a, 22, 20), a.elipsoide(0, 0, 0, 16, 15, 8, { mat: 'hie_hielo_oscuro' })];
       const j = (a.r() - 0.5) * 5;
       if (v === 'entero') {

@@ -3,6 +3,8 @@
 # Uso: CUADROS_B=/tmp/w/firmeB python3 juego/herramientas/b3d/cambiar_accion.py correr <id> [<id>...]     (24 dic 2026, la carrera con el pie clavado)   PRUEBA=1 no toca nada y dice cuánto pesaría
 import hashlib, json, os, sys, time
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from alto_sano import guarda_alto  # (el alto siempre sin pérdida)
 Image.MAX_IMAGE_PIXELS = None
 AQUI = os.path.dirname(os.path.abspath(__file__)); CUADROS = os.environ['CUADROS_B']; SAL = os.environ.get('SAL_B') or os.path.join(AQUI, '../../public_prueba/mov/b'); ANCHO = 2048; REL_Q = int(os.environ.get('REL_Q', '90')); PRUEBA = bool(os.environ.get('PRUEBA'))
 acc_ = sys.argv[1]; manF = os.path.join(SAL, 'manifiesto.json'); man = json.load(open(manF))
@@ -54,7 +56,7 @@ for id_ in sys.argv[2:]:
                 gr = Image.new('RGBA', (an, al + 1), (0, 0, 0, 0))
                 for r, xx, yy in hoja:
                     if pega[r][1]: gr.paste(pega[r][1][ii], (xx, yy))
-                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); gr.save(t2, 'WEBP', quality=REL_Q, method=6, alpha_quality=80); escribir.append(('rel', nom + suf, t2, gr.size))
+                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); guarda_alto(gr, t2) if suf == '_h' else gr.save(t2, 'WEBP', quality=REL_Q, method=6, alpha_quality=80); escribir.append(('rel', nom + suf, t2, gr.size))
     ahora = sum(os.path.getsize(e[2]) for e in escribir)
     if PRUEBA:
         for e in escribir: os.remove(e[2])

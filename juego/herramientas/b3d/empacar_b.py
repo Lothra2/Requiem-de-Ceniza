@@ -3,6 +3,8 @@
 # Cada cuadro: [atlas, x, y, w, h, ax, ay(, hx1, hy1, hx2, hy2)]. Uso: python3 juego/herramientas/b3d/empacar_b.py [calidad]
 import hashlib, json, os, sys
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from alto_sano import guarda_alto  # (el alto siempre sin pérdida)
 CUADROS = os.environ.get('CUADROS_B', '/tmp/requiem-pruebas/b/cuadros')
 SAL = os.path.join(os.path.dirname(__file__), '../../public_prueba/mov/b')
 # sin pérdida por omisión: con tan pocos colores (unos 750 por atlas) pesa menos que con pérdida 85 y no lava el pixel;
@@ -67,7 +69,7 @@ for id_ in sorted(os.listdir(CUADROS)):
                 gr = Image.new('RGBA', (ancho, alto + 1), (0, 0, 0, 0))
                 for im, xx, yy, r in hoja:
                     if r: gr.paste(r[ii], (xx, yy))
-                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); gr.save(t2, 'WEBP', **({'quality': REL_Q, 'method': 6, 'alpha_quality': 60} if REL_Q else {'lossless': True, 'method': 4, 'exact': True}))
+                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); guarda_alto(gr, t2) if suf == '_h' else gr.save(t2, 'WEBP', **({'quality': REL_Q, 'method': 6, 'alpha_quality': 60} if REL_Q else {'lossless': True, 'method': 4, 'exact': True}))
                 arch2 = f'{nom}{suf}.{hashlib.md5(open(t2, "rb").read()).hexdigest()[:8]}.webp'; os.replace(t2, os.path.join(SAL, arch2))
                 man['rel'][nom + suf] = [arch2, gr.width, gr.height]
         a.save(tmp, 'WEBP', **({'quality': Q, 'method': 6, 'alpha_quality': 100} if Q else {'lossless': True, 'method': 4}))

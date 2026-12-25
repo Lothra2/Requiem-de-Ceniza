@@ -14,7 +14,7 @@
 // se enciende del elemento que conjura; en la mano, mientras carga, lo del elemento (lenguas, cristales que se juntan, arcos chicos);
 // y el golpe con el báculo suelta su chispa arcana. `__arcanistaVieja` vuelve a todo lo de antes. Solo es dibujo: daño, alcance,
 // tiempos y la partida no cambian.
-import { bolaDeFuego, colorDePaletas, fluidoDe, llamasListas, polvoEn, ponerFx } from './llamas';
+import { bolaDeFuego, colorDePaletas, fluidoDe, llamasListas, polvoEn, ponerFx, regadosFx } from './llamas';
 import { nubeGas } from './druida';
 import { ZONAS } from '../mundo/actos';
 import type { Juego, Efecto } from '../juego/mundo';
@@ -117,7 +117,7 @@ const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 70 : 140);
 /** (23 dic 2026) El fluido de cada paleta: los reventones, ondas, humos y nubes de la clase salen de la simulación (render/llamas.ts); null, lo de siempre. */
 const fluido = colorDePaletas(PAL, { fuego: 'fuego', magma: 'fuego', negro: 'sombra', rajaNegra: 'sombra', hielo: 'frio', escarcha: 'frio', rayo: 'rayo', volt: 'rayo', arcano: 'sombra' });
-function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fluidoDe(o as any, fluido((o as any).p ?? PAL.fuego))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.fuego, ...o } as Fx; fxs.push(f); return f; }
+function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if ((o as any).pts && (o.k as string === 'llamas' || o.k as string === 'cristales' || o.k as string === 'puas')) (o as any).pts = regadosFx(o.x, o.y, (o as any).pts); if (fluidoDe(o as any, fluido((o as any).p ?? PAL.fuego))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.fuego, ...o } as Fx; fxs.push(f); return f; }
 ((window as any).__limpiadores ??= []).push(() => { fxs.length = 0; cargasAnt = 0; nubeT = 0; });
 (window as any).__arcanistaFx = fxs;
 function son(id: string, x: number, y: number, vol: number, tono?: number) {

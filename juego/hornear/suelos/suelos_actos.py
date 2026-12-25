@@ -4,6 +4,7 @@ import suelos as S
 from suelos import piedra, tierra, peludo, cascajo, rizos, fin, tuerce, RAMPAS
 TODO = np.ones((N, N), bool)
 RAMPAS.update({
+  'a4_cuarzo': ['#1c1813', '#332c22', '#514737', '#746853', '#978a72', '#b8ac93', '#d6ccb6'], 'a4_oxido': ['#140c07', '#27170c', '#3d2513', '#55361b', '#6c4825', '#835c34'],
   'calor': ['#170403', '#320a05', '#551408', '#7e240c', '#a83c12', '#d0601e', '#ee9040'],
   'hielo_v': ['#040912', '#0a1525', '#11263b', '#1b3a54', '#2a5571', '#417491', '#6596ae', '#98bccd', '#d6e8ee'],
   'glaciar_v': ['#061020', '#0c2038', '#143554', '#1f4d72', '#326b91', '#4f8bae', '#7aabc7', '#aecddd', '#e2eff4'],
@@ -108,8 +109,20 @@ def a4_hielo_glaciar():
     s, k = S.hielo(1921, ('glaciar_v', 'nieve_v'), .46, .60); return s, k
 def a4_socavon():
     s, k = S.suelo_tierra(1941, 'a4_tierra_mina', True); s.mats = ['a4_tierra_mina', 'grava', 'pasto_v', 'hoja_parda', 'charco', 'tablon_v', 'hierro_oxido']; k['briznas'] = []; h = borroso(s.alto, 3) + (fbm(5, 1950, 3) - .5) * 5; n = np.quantile(h, .16); agua(s, h < n, 4, n - .2, (n - h) / 2.4, 1951, .34, .16, .32); x, y = X + (ruido(40, 1952) - .5) * .5, Y + (ruido(40, 1953) - .5) * .5; r = hiladas(1954, (12, 13, 14), (40, 70), x, y, .6); f = fbm(4, 1955, 3); hay = (f + (rnd(r.id, 3) - .5) * .16 > .58); e = r.e - np.maximum(0, ruido((30, 80), 1956) - .6) * 7; v = fbm((14, 150), 1957, 3, x=X + rnd(r.id, 6) * 170); q = hay & (e > .4); s.pon(q, 5, 1.6 + paso(.4, 1.6, e) * 1.6 + (rnd(r.id, 7) - .5) * 1.6 + (v - .5) * 1.3 + r.dx * (rnd(r.id, 8) - .5) * .05, .46 + (rnd(r.id, 9) - .5) * .2 + (v - .5) * .34); cl = q & (np.hypot(np.abs(r.dy) - 3.2, r.e - 2.8) < .75); s.pon(cl, 6, s.alto + .5, .5 + 0 * X); return s, k
+def filon(cel, sem, ancho, sobre=None):
+    """Un filon de mineral: distancia al medio en unidades y su ancho en cada punto. Se hincha y se estrangula, dobla en angulo (sigue la fractura
+    de la roca y no una curva de soga) y se corta donde `sobre` no lo deja."""
+    x, y = tuerce(3.2, 30, 1.2, 90, sem + 3); f = fbm(cel, sem, 3, x=x, y=y); g = np.hypot(np.roll(f, -1, 1) - np.roll(f, 1, 1), np.roll(f, -1, 0) - np.roll(f, 1, 0)) * M / 2; g = borroso(g.astype(np.float32), 2.0)
+    d = np.abs(f - .5) / np.maximum(g, 1.2e-3) + (ruido(46, sem + 4) - .5) * 1.5 + (ruido(120, sem + 5) - .5) * .9; w = ancho * paso(.38, .78, fbm(cel * 3, sem + 6, 3)); return d, w * (1 if sobre is None else sobre)
 def a4_veta_madre():
-    s, k = S.cueva(('a4_roca_veta', 'grava', 'a4_tierra_mina'), 1971, .47, 1.2, 520); s.mats += ['oro_v', 'a4_mena_roja']; tr = fbm(6, 1987, 3); v = np.maximum(vena(3, 1980, 2.2, .8), vena(5, 1981, .9, .8) * (tr > .54)); rj = vena(4, 1982, 1.4, .8) * (tr < .47); s.pon(rj > .15, 4, s.alto + rj * .9, .44 + rj * .2 + (ruido(110, 1983) - .5) * .34); s.pon(v > .12, 3, s.alto + v * 1.3 + (ruido(130, 1984) - .5) * 1.0, .42 + v * .22 + (ruido(110, 1985) - .5) * .5); sellar(s.alto, s.tono, s.mat, 90, 1986, (.7, 1.8), f_guijarro, [3, 3, 4], .9, None, .3, .9, tono0=.56); return s, k
+    """La Veta Madre: el cuarzo sucio corre por la fractura en lentes, el oro va adentro en pepitas y el oxido mancha la roca de al lado. Lo rojo no es
+    hierro: se mete por las grietas y late. (Antes las vetas eran tiras de oro lisas de un solo ancho y se leian como sogas tiradas en el piso.)"""
+    s, k = S.cueva(('a4_roca_veta', 'grava', 'a4_tierra_mina'), 1971, .47, 1.2, 520); s.mats += ['oro_v', 'a4_mena_roja', 'a4_cuarzo', 'a4_oxido']; tr = fbm(5, 1987, 3)
+    d, w = filon(3, 1980, 5.6); d2, w2 = filon(5, 1981, 2.8, paso(.48, .56, tr)); u = np.minimum(np.where(w > .2, d - w, 99), np.where(w2 > .2, d2 - w2, 99)); W = np.maximum(w, w2)
+    ox = (u < 3.4) & (u >= 0) & (ruido(150, 1990) > .30 + u * .20); s.pon(ox, 6, None, .42 + (fbm(40, 1991, 3) - .5) * .4 - np.maximum(u, 0) * .04); q = u < 0; c = clamp(-u / np.maximum(W, .6)); fr = voronoi(puntos(64, 1992, 0, 1.3), *tuerce(.8, 60, .3, 120, 1993)); s.pon(q, 5, s.alto + .4 + c * .7 + (rnd(fr.id, 3) - .5) * 1.2 - (fr.e < .32) * .9, .30 + (rnd(fr.id, 4) - .5) * .30 + c * .08 + (ruido(120, 1994) - .5) * .14)
+    pe = voronoi(puntos(90, 1995, 0, 1.3)); R = np.hypot(pe.dx, pe.dy); au = q & (rnd(pe.id, 5) < .34 + .5 * paso(.40, .70, fbm(9, 1996, 3))) & (R < .6 + rnd(pe.id, 6) * 1.05); s.pon(au, 3, s.alto + .7 * clamp(1.4 - R), .54 + (rnd(pe.id, 7) - .5) * .5 - R * .12); hi = q & ~au & (np.abs(ruido(34, 1997) - .5) < .035) & (fbm(12, 1998, 2) > .5); s.pon(hi, 3, s.alto + .2, .46 + (ruido(90, 1999) - .5) * .5)
+    a = voronoi(puntos(13, 1972, 1, 1.3), *tuerce(5, 14, 1.4, 60, 1971)); rj = (a.e < .55 * paso(.52, .40, tr) * (.5 + ruido(24, 1982))) & ~q; s.pon(rj, 4, s.alto - 1.2, .48 + (ruido(60, 1983) - .5) * .5); ch = clamp(borroso(rj.astype(np.float32), 1.6) * 1.6); s.pon((ruido(170, 1984) < ch * .7) & ~rj & ~q, 4, None, .16 + ch * .3)
+    sellar(s.alto, s.tono, s.mat, 70, 1986, (.7, 1.9), f_guijarro, [5, 5, 3, 6], .9, None, .3, .9, tono0=.5); return s, k
 def a4_losas_tumulo():
     s = Suelo(['a4_losa_tumulo', 'a4_pizarra', 'pizarra_v', 'escarcha_v', 'a4_runa'], True); x, y = tuerce(2.0, 24, .7, 80, 2001); r = voronoi(puntos(10, 2002, 2, 1.3), x, y); tierra(s, TODO, 1, 2003, .42, -1.0); den, e, jj = piedra(s, r, [(0, 6), (2, 4)], 2004, j=.7, jv=.8, bisel=3.0, alto=2.9, chip=8, inc=.05, hund=1.6, rug=1.3, taz=.12, grieta=.2); cascajo(s, 360, [0, 2], 2030, (.7, 2.0), np.where(den, .03, 1.0)); run = (rnd(r.id, 9) > .90) & den; a = np.abs(((r.dx + 60) % 6) - 3) < .55; b = (np.abs(r.dy) < 6.5) & (np.abs(r.dx) < 12); di = np.abs(((r.dx + r.dy * (1 - 2 * (np.floor((r.dx + 60) / 6) % 2))) + 60) % 12 - 6) < .6; q = run & b & (a | (di & (np.abs(r.dy) < 3.5))); s.alto = np.where(q, s.alto - .8, s.alto); s.pon(q, 4, s.alto, .5 + (ruido(60, 2031) - .5) * .4); f = fbm(6, 2032, 4); es = paso(.44, .66, f) * paso(8, 0, e + (fbm(30, 2033, 3) - .5) * 8) + (ruido(150, 2034) - .5) * .5 > .38; peludo(s, es & ~q, 3, 2035, .54, .5, .22, .2); return fin(s)
 def a4_grieta_hielo():

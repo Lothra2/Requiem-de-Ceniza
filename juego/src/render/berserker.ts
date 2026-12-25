@@ -14,7 +14,7 @@
 // - La sangre: el Desgarro deja al blanco sangrando, la Sangría y el Río carmesí beben (la sangre vuelve al héroe en hilos), la Marea
 //   roja es una ola de verdad con su cresta, el Torrente deja el reguero, el Pacto el sello de sangre bajo los pies.
 // `__berserkerVieja` vuelve a todo lo de antes. Solo es dibujo y sonido: daño, alcance, tiempos y la partida no cambian.
-import { colorDePaletas, fluidoDe, llamasListas, polvoEn, hogueraDe, ponerFx } from './llamas';
+import { colorDePaletas, fluidoDe, llamasListas, polvoEn, hogueraDe, ponerFx, sitioFx, tocaFx } from './llamas';
 import { coronaEn, hayCorona } from './corona';
 import { burbujaL } from './burbujas';
 import { hayAire, ondaAire } from './aire';
@@ -163,7 +163,7 @@ function patada(ux: number, uy: number, k: number) { if (!jRef) return; const sx
 const golpeHecho = new Map<string, number>();
 function unaVez(clave: string, t: number, ventana: number) { const u = golpeHecho.get(clave) ?? -9; if (t - u < ventana) return false; golpeHecho.set(clave, t); return true; }
 const cerca = (j: Juego, x: number, y: number, r = 0.9) => { let b: any = null, bd = r; for (const m of j.monstruos as any[]) { if (m.muerto || m.dueno) continue; const d = Math.hypot(m.x - x, m.y - y); if (d < bd) { bd = d; b = m; } } return b; };
-const enRadio = (j: Juego, x: number, y: number, r: number) => (j.monstruos as any[]).filter((m) => !m.muerto && !m.dueno && Math.hypot(m.x - x, m.y - y) <= r);
+const enRadio = (j: Juego, x: number, y: number, r: number) => (j.monstruos as any[]).filter((m) => !m.muerto && !m.dueno && Math.hypot(m.x - x, m.y - y) <= r && tocaFx(x, y, m));
 // (las manchas de sangre que deja en el piso: el sistema de siempre de mundo.ts, con su tope; aquí además a lo sumo 14 por segundo)
 let manchasSeg = 0;
 function mancha(x: number, y: number, r: number, forma: 'charco' | 'salpicadura' | 'gota' | 'rastro', ang = 0, tipo: 'sangre' | 'hielo' = 'sangre') {
@@ -313,7 +313,7 @@ export function efectoBerserker(j: Juego, e: Efecto & { hab?: string }): boolean
       polvo(h.x, h.y, 6, 2.2, 7, 0.9); marcar(j, h.x, h.y, 5, 'debil', 4, PAL.bronce);
       sacude(0.18); son('campana', h.x, h.y, 0.3, 0.45); return true;
     case 'grito_guerra': if (!enH || !unaVez('grg', t, 0.4)) return true;
-      grito(h, 3.2, PAL.furia, 3, 0.6, 0.35, 0.1); if (hayAire()) { for (let i = 0, n = Math.round(9 * KT()); i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.4; ponerFx(hogueraDe(9 + 6 * R(), i)[0], 'fuego', h.x + Math.cos(an) * 1.05, h.y + Math.sin(an) * 1.05, { d: 0.55 + 0.35 * R(), t: -0.05 - 0.12 * R(), luz: i % 3 ? 0 : 0.6, sem: i * 41 }); } } else fx({ k: 'estallido', x: h.x, y: h.y, z: altoHeroe(), d: 0.4, s: 0.8, p: PAL.furia, n: 10 });
+      grito(h, 3.2, PAL.furia, 3, 0.6, 0.35, 0.1); if (hayAire()) { for (let i = 0, n = Math.round(9 * KT()); i < n; i++) { const an = (i / n) * 6.2832 + R() * 0.4; const sq = sitioFx(h.x, h.y, h.x + Math.cos(an) * 1.05, h.y + Math.sin(an) * 1.05); if (sq) ponerFx(hogueraDe(9 + 6 * R(), i)[0], 'fuego', sq[0], sq[1], { d: 0.55 + 0.35 * R(), t: -0.05 - 0.12 * R(), luz: i % 3 ? 0 : 0.6, sem: i * 41 }); } } else fx({ k: 'estallido', x: h.x, y: h.y, z: altoHeroe(), d: 0.4, s: 0.8, p: PAL.furia, n: 10 });
       sacude(0.15); son('golpe_carne', h.x, h.y, 0.25, 0.6); return true;
     case 'canto_remero': if (!enH || !unaVez('rem', t, 0.5)) return true;
       // el canto del remero: tres tiempos de remo, cada uno una onda verde lenta y su aro

@@ -126,6 +126,7 @@ const POSES: Record<string, Pose> = {
 };
 /** Estatua petrificada de uno que intentó antes: piedra gris con grietas de oro y alguna parte quebrada. */
 function petrificado(a: Arma, pose: string, giro: number, t: V3, s = 1, o: { roto?: boolean; mat?: string } = {}): Pieza[] {
+  if ((globalThis as any).__sinPetrificados) return []; // (25 dic 2026: la figura la pone empacar_estatuas.py con un cuerpo de verdad)
   const sinBrazo = o.roto && a.r() < 0.6 ? (a.r() < 0.5 ? 0 : 1) : undefined;
   const ps = figura(POSES[pose], o.mat ?? PE, s, { sinBrazo, sinCabeza: o.roto && sinBrazo === undefined });
   const P = POSES[pose];
@@ -367,6 +368,7 @@ registrar(
       ps.push(a.caja(0, 0, 0, 92, 14, 1.2, { mat: ML }), a.caja(0, 0, 0, 14, 92, 1.2, { mat: ML }));
       for (let i = 0; i < n; i++) {
         const p: V3 = v === 'en_fila' ? [-36 + i * 24, 18, 0] : polar((i / n) * 360 + 45 + jit(a, 10), 30);
+        if ((globalThis as any).__sinPetrificados) continue;
         ps.push(a.caja(p[0], p[1], 0, 16, 16, 6, { mat: ML }), a.caja(p[0], p[1], 6, 18, 18, 1.4, { mat: OV }));
         ps.push(...petrificado(a, elegir(a, ['rodillas', 'alzados', 'tendiendo', 'encogido', 'sentado']), (Math.atan2(-p[1], -p[0]) * 180) / PI + jit(a, 20), add(p, [0, 0, 7.4]), 0.9, { roto: a.r() < 0.3 }));
       }

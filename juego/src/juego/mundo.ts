@@ -24,30 +24,8 @@ import { repartir, pasoRonda, densidad, type SitioTirado } from './reparto';
 import { zancada } from '../../../src/engine/gotico/figura';
 import { golpeAlHeroe, salpicaAlHeroe, vivirHeroe, heroeVivo, muerteLenta } from './heroe_vivo';
 import { vozMonstruo, vocesNuevas, tajoHeroe } from './voces';
-import { manifiesto, objetoMeta } from '../motor/assets';
-/**
- * Qué celdas tapan un tiro: solo los objetos altos (muros, árboles, columnas, casas). Las cosas bajas (cercas, piedras,
- * cajas, lápidas chicas) bloquean el paso pero un proyectil les pasa por encima; antes cualquier objeto lo frenaba y en
- * el páramo, lleno de cosas bajas, uno de cada tres tiros moría en el camino. Alto = 58 px o más de sprite.
- */
-const tapaTiros = new WeakMap<Zona, { n: number; a: Uint8Array }>();
-function tapaTiro(z: Zona, x: number, y: number): boolean {
-  const i = Math.floor(y) * z.W + Math.floor(x), b = z.bloq[i];
-  if (b === 2) return true; if (b !== 1) return false;
-  let c = tapaTiros.get(z);
-  if (!c || c.n !== z.objetos.length) {
-    c = { n: z.objetos.length, a: new Uint8Array(z.W * z.H) };
-    for (const o of z.objetos) {
-      if (!o.bloquea) continue;
-      const m = objetoMeta(o.id, o.v), alto = m?.f?.[0]?.h ?? 999;
-      if (alto < 58) continue;
-      const x0 = Math.round(o.cx - (o.hw - 1) / 2), y0 = Math.round(o.cy - (o.hh - 1) / 2);
-      for (let yy = y0; yy < y0 + o.hh; yy++) for (let xx = x0; xx < x0 + o.hw; xx++) if (xx >= 0 && yy >= 0 && xx < z.W && yy < z.H) c.a[yy * z.W + xx] = 1;
-    }
-    tapaTiros.set(z, c);
-  }
-  return c.a[i] === 1;
-}
+import { manifiesto } from '../motor/assets';
+import { tapaTiro, alcanzaGolpe, caeAfuera } from '../mundo/tapa'; // (lo que el escenario le tapa a un poder, `__poderesCruzan`)
 import { muertePfx, usosPfx, transicionPfx } from './pfx_usos';
 
 /** Celdas que avanza un ciclo completo de caminar o correr (cuerpo de alto 1), según la pisada del motor. */
@@ -1648,7 +1626,7 @@ export function crearInvocado(j: Juego, invId: string, n: number, x: number, y: 
   return m;
 }
 const golpeSimple = (j: Juego, d: [number, number], elem: Elemento): Golpe => ({ min: d[0], max: d[1], elem, deHeroe: true, fuente: j.heroe, sinFallo: true });
-const enRadio = (j: Juego, x: number, y: number, r: number) => enemigosDe(j, true).filter((e) => dist(e.x, e.y, x, y) <= r + e.radio) as Monstruo[];
+const enRadio = (j: Juego, x: number, y: number, r: number) => enemigosDe(j, true).filter((e) => dist(e.x, e.y, x, y) <= r + e.radio && alcanzaGolpe(j.zona, x, y, e.x, e.y, e.radio)) as Monstruo[];
 const esJefe = (e: Ent) => !!(e as Monstruo).def?.jefe;
 
 /** Lo que pasa en el cuadro del golpe. */
@@ -1793,7 +1771,7 @@ function resolverHabilidad0(j: Juego, parte?: number, cb?: { remate: boolean }) 
       const r = hb.radio ?? 3;
       let ax = tx, ay = ty;
       if (dist(ax, ay, h.x, h.y) > 12) { const a = Math.atan2(ty - h.y, tx - h.x); ax = h.x + Math.cos(a) * 12; ay = h.y + Math.sin(a) * 12; }
-      if (hb.enHeroe) { ax = h.x; ay = h.y; }
+      if (hb.enHeroe) { ax = h.x; ay = h.y; } else [ax, ay] = caeAfuera(j.zona, ax, ay, h.x, h.y); // (apuntado adentro de una estatua o de un muro: contra la cara que mira al héroe)
       const dur = val(hb.duracion, n) || 0.1;
       const golpeArea = (x: number, y: number, rr: number, d: [number, number], ef: string, retraso: number, elem: Elemento = hb.elem, caida = false) => j.areas.push({ x, y, radio: rr, dano: d, elem, t: 0, dur: 0.1, tick: 1, prox: 0, deHeroe: true, efecto: ef, retraso, caida });
       // ---- cadáveres
@@ -2495,7 +2473,7 @@ function actualizarHeroe(j: Juego, dt: number) {
       const r = hb.radio ?? 1.8;
       const extra = hb.dano ? danoHab(j, hb, n) : undefined;
       habEnCurso = hb.id; deDonde = [s.x0, s.y0];
-      for (const e of enemigosDe(j, true)) if (dist(e.x, e.y, h.x, h.y) <= r + (hb.tipo === 'carga' ? 0.6 : 0)) { const g = golpeArma(j, mult, hb.elem !== 'fisico' ? hb.elem : undefined, extra); if (hb.tipo === 'carga') g.empuje = 1; if (danar(j, e, g) > 0) ganarFuria(j, 4); }
+      for (const e of enemigosDe(j, true)) if (dist(e.x, e.y, h.x, h.y) <= r + (hb.tipo === 'carga' ? 0.6 : 0) && alcanzaGolpe(j.zona, h.x, h.y, e.x, e.y, e.radio)) { const g = golpeArma(j, mult, hb.elem !== 'fisico' ? hb.elem : undefined, extra); if (hb.tipo === 'carga') g.empuje = 1; if (danar(j, e, g) > 0) ganarFuria(j, 4); }
       efecto(j, hb.tipo === 'salto' ? 'onda_aterrizaje' : 'polvo_carga', h.x, h.y, DIRS.indexOf(h.dir));
       j.sacudida = 0.3; sonar(j, 'golpe_metal'); habEnCurso = null; deDonde = null;
       h.salto = null; h.acc = 'quieto';
@@ -2507,7 +2485,7 @@ function actualizarHeroe(j: Juego, dt: number) {
     const [tx, ty] = (h as any).torbDir;
     if (moverHacia(j, h, tx, ty, 4.5, dt)) h.torbellino = Math.min(h.torbellino, 0.05);
     h.acc = 'atacar'; h.dir = DIRS[Math.floor(j.t * 16) % 8];
-    if (Math.floor(j.t * 5) !== Math.floor((j.t - dt) * 5)) { habEnCurso = 'torbellino'; deDonde = [h.x, h.y]; for (const e of enemigosDe(j, true)) if (dist(e.x, e.y, h.x, h.y) < 2.2) { if (danar(j, e, golpeArma(j, (h as any).torbMult)) > 0) ganarFuria(j, 2); } habEnCurso = null; deDonde = null; }
+    if (Math.floor(j.t * 5) !== Math.floor((j.t - dt) * 5)) { habEnCurso = 'torbellino'; deDonde = [h.x, h.y]; for (const e of enemigosDe(j, true)) if (dist(e.x, e.y, h.x, h.y) < 2.2 && alcanzaGolpe(j.zona, h.x, h.y, e.x, e.y, e.radio)) { if (danar(j, e, golpeArma(j, (h as any).torbMult)) > 0) ganarFuria(j, 2); } habEnCurso = null; deDonde = null; }
     if (Math.floor(j.t * 6) !== Math.floor((j.t - dt) * 6)) sonar(j, 'tajo', h.x, h.y, 0.5);
     if (h.torbellino <= 0) { h.acc = 'quieto'; h.destino = null; }
     return;
@@ -3386,10 +3364,11 @@ function chocar(j: Juego, p: Proyectil, contraMundo: boolean) {
 }
 function explotar(j: Juego, p: Proyectil) {
   const r = p.explota || 1.5;
+  if (p.arco) [p.x, p.y] = caeAfuera(j.zona, p.x, p.y, p.arco.x0, p.arco.y0); // (el frasco que cae adentro de la estatua se rompe contra ella)
   // (manda el elemento de la habilidad: el virote de escarcha y el de veneno viajan como golpe físico y reventaban en fuego)
   const elx = (p.hab?.elem && p.hab.elem !== 'fisico' ? p.hab.elem : p.elem) as Elemento;
   efecto(j, elx === 'frio' ? 'nova_escarcha' : elx === 'veneno' ? 'nube_veneno' : elx === 'rayo' ? 'impacto_rayo' : elx === 'sombra' ? 'estallido_cadaver' : elx === 'luz' ? 'castigo' : 'explosion_fuego', p.x, p.y, 0, r / 2);
-  for (const e of enemigosDe(j, p.deHeroe)) if (dist(e.x, e.y, p.x, p.y) < r + e.radio) {
+  for (const e of enemigosDe(j, p.deHeroe)) if (dist(e.x, e.y, p.x, p.y) < r + e.radio && alcanzaGolpe(j.zona, p.x, p.y, e.x, e.y, e.radio)) {
     // (jefes flojo, 18 dic) el frasco del alquimista contra un fuerte: se rompe contra el cuerpo grande y lo baña entero (×1,4 a élites y
     // jefes). Contra los de a montón, igual que siempre. Con el racimo que cae sobre el fuerte (ver el arco de las bombas), el alquimista
     // dejó de tardar tres veces lo de las otras clases contra cualquier jefe. `__racimoViejo` lo de antes
@@ -3484,6 +3463,8 @@ export function volcarBrasero(j: Juego, o: ObjZ) {
 
 /** (solo para el dibujo) el golpe que se está repartiendo es de un área (la onda del Puño de dios no revienta como el puño) */
 let golpeArea = false;
+/** Lo que cae del cielo sobre toda su zona: un muro en el medio no lo tapa. */
+const LLUEVE = /^(lluvia_flechas|ventisca|tempestad|lluvia_acida|granizada)/;
 function actualizarAreas(j: Juego, dt: number) {
   for (const a of j.areas) {
     habEnCurso = a.deHeroe ? a.hab ?? null : null; deDonde = null;
@@ -3494,7 +3475,7 @@ function actualizarAreas(j: Juego, dt: number) {
     if (a.prox <= 0) {
       a.prox = a.tick;
       golpeArea = true;
-      for (const e of enemigosDe(j, a.deHeroe)) if (dist(e.x, e.y, a.x, a.y) < a.radio + e.radio) danar(j, e, { min: a.dano[0], max: a.dano[1], elem: a.elem, deHeroe: a.deHeroe, fuente: a.deHeroe ? j.heroe : undefined, sinFallo: true });
+      for (const e of enemigosDe(j, a.deHeroe)) if (dist(e.x, e.y, a.x, a.y) < a.radio + e.radio && (LLUEVE.test(a.hab ?? a.efecto) || alcanzaGolpe(j.zona, a.x, a.y, e.x, e.y, e.radio))) danar(j, e, { min: a.dano[0], max: a.dano[1], elem: a.elem, deHeroe: a.deHeroe, fuente: a.deHeroe ? j.heroe : undefined, sinFallo: true });
       golpeArea = false;
       if (a.efecto === 'lluvia_flechas') for (let k = 0; k < 5; k++) particulas(j, a.x + entre(-a.radio, a.radio), a.y + entre(-a.radio, a.radio), 1, 'chispa', '#d0c090', 0.3, 2);
       if (a.elem === 'frio' && a.efecto === 'ventisca') for (let k = 0; k < 6; k++) particulas(j, a.x + entre(-a.radio, a.radio), a.y + entre(-a.radio, a.radio), 1, 'nieve', '#e0f4ff', 0.5, 90);

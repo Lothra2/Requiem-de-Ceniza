@@ -13,7 +13,7 @@ const PI = Math.PI, TAU = PI * 2; type V = V3;
 const az = (a: Arma, k = 1) => (a.r() - 0.5) * 2 * k;
 const mas = (p: V, q: V, k = 1): V => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k];
 const nor = (v: V): V => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-type E = 'paramo' | 'cementerio' | 'desierto' | 'nieve' | 'selva' | 'infierno' | 'ahogada' | 'celestial';
+export type E = 'paramo' | 'cementerio' | 'desierto' | 'nieve' | 'selva' | 'infierno' | 'ahogada' | 'celestial';
 
 // ------------------------------------------------------------------ la piedra de cada tierra
 /** Piedra trabajada que lleva siglos afuera: manchas anchas, grano, hoyos y chorreones en las caras paradas. */
@@ -39,16 +39,16 @@ Object.assign(MATERIALES, {
 type Giro = [number, number, number];
 const girar = (v: V, g: Giro): V => { const [z, x, y] = g; let [a, b, c] = v; [b, c] = [b * Math.cos(x) - c * Math.sin(x), b * Math.sin(x) + c * Math.cos(x)]; [a, c] = [a * Math.cos(y) + c * Math.sin(y), -a * Math.sin(y) + c * Math.cos(y)]; [a, b] = [a * Math.cos(z) - b * Math.sin(z), a * Math.sin(z) + b * Math.cos(z)]; return [a, b, c]; };
 /** Un sillar: los cantos corridos y, de vez en cuando, una esquina que saltó. `c` es el centro de abajo (o el centro si está caído). */
-function sillar(a: Arma, ps: Pieza[], c: V, w: number, d: number, h: number, mat: string, o: { roto?: number; tono?: number; g?: Giro; centro?: boolean } = {}) {
+export function sillar(a: Arma, ps: Pieza[], c: V, w: number, d: number, h: number, mat: string, o: { roto?: number; tono?: number; g?: Giro; centro?: boolean } = {}) {
   const P: V[] = [], g = o.g ?? [0, 0, 0], roto = o.roto ?? 0.2, j = Math.min(w, d, h) * 0.05; for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const x = (sx * w) / 2 + az(a, j), y = (sy * d) / 2 + az(a, j), z = (sz * h) / 2 + az(a, j); if (a.r() < roto) { const k = 0.2 + a.r() * 0.34; P.push([x - sx * w * k, y, z], [x, y - sy * d * k, z], [x, y, z - sz * h * k]); } else P.push([x, y, z]); }
   ps.push(a.poliedro(P.map((q) => mas(mas(girar(q, g), c), [0, 0, o.centro ? 0 : h / 2])), { mat, tono: (o.tono ?? 0) + az(a, 0.07) }));
 }
 /** Una dovela: el pedazo de arco entre dos puntos, más ancho por fuera. `y0` a `y1` es el grueso del muro. */
-function dovela(a: Arma, ps: Pieza[], c: V, A: [number, number], B: [number, number], t0: number, t1: number, d: number, mat: string) { const P: V[] = []; for (const [ux, uz] of [A, B]) for (const t of [t0, t1]) for (const s of [-1, 1]) P.push([c[0] + ux * t + az(a, 0.35), c[1] + (s * d) / 2 + az(a, 0.35), c[2] + uz * t + az(a, 0.35)]); ps.push(a.poliedro(P, { mat, tono: az(a, 0.08) })); }
+export function dovela(a: Arma, ps: Pieza[], c: V, A: [number, number], B: [number, number], t0: number, t1: number, d: number, mat: string) { const P: V[] = []; for (const [ux, uz] of [A, B]) for (const t of [t0, t1]) for (const s of [-1, 1]) P.push([c[0] + ux * t + az(a, 0.35), c[1] + (s * d) / 2 + az(a, 0.35), c[2] + uz * t + az(a, 0.35)]); ps.push(a.poliedro(P, { mat, tono: az(a, 0.08) })); }
 /** Un tambor de columna: prisma de doce lados entre dos puntos. `corte` lo deja partido en sesgo por arriba. */
-function tambor(a: Arma, ps: Pieza[], p: V, q: V, r0: number, r1: number, mat: string, corte = 0) { const u = nor([q[0] - p[0], q[1] - p[1], q[2] - p[2]]), l: V = nor(Math.abs(u[2]) > 0.8 ? [1, 0, -u[0] / u[2]] : [-u[1], u[0], 0]), m: V = [u[1] * l[2] - u[2] * l[1], u[2] * l[0] - u[0] * l[2], u[0] * l[1] - u[1] * l[0]], P: V[] = [], g0 = a.r() * TAU, gc = a.r() * TAU; for (let i = 0; i < 12; i++) { const g = g0 + (i / 12) * TAU, d = mas(mas([0, 0, 0], l, Math.cos(g)), m, Math.sin(g)); P.push(mas(p, d, r0)); P.push(mas(mas(q, d, r1), u, corte ? -corte * (0.5 + 0.5 * Math.cos(g - gc)) - a.r() * corte * 0.35 : 0)); } ps.push(a.poliedro(P, { mat, tono: az(a, 0.05) })); }
+export function tambor(a: Arma, ps: Pieza[], p: V, q: V, r0: number, r1: number, mat: string, corte = 0) { const u = nor([q[0] - p[0], q[1] - p[1], q[2] - p[2]]), l: V = nor(Math.abs(u[2]) > 0.8 ? [1, 0, -u[0] / u[2]] : [-u[1], u[0], 0]), m: V = [u[1] * l[2] - u[2] * l[1], u[2] * l[0] - u[0] * l[2], u[0] * l[1] - u[1] * l[0]], P: V[] = [], g0 = a.r() * TAU, gc = a.r() * TAU; for (let i = 0; i < 12; i++) { const g = g0 + (i / 12) * TAU, d = mas(mas([0, 0, 0], l, Math.cos(g)), m, Math.sin(g)); P.push(mas(p, d, r0)); P.push(mas(mas(q, d, r1), u, corte ? -corte * (0.5 + 0.5 * Math.cos(g - gc)) - a.r() * corte * 0.35 : 0)); } ps.push(a.poliedro(P, { mat, tono: az(a, 0.05) })); }
 /** Columna en pie: basa, tambores apenas corridos y, si está entera, su capitel. Devuelve la cima. */
-function columna(a: Arma, ps: Pieza[], e: E, x: number, y: number, alto: number, r: number, entera: boolean): V {
+export function columna(a: Arma, ps: Pieza[], e: E, x: number, y: number, alto: number, r: number, entera: boolean): V {
   const m = 'ru_' + e, f = e === 'celestial' || e === 'desierto' || e === 'cementerio' ? m + '_e' : m, lx = az(a, 0.03), ly = az(a, 0.03); sillar(a, ps, [x, y, 0], r * 3, r * 3, 2.6, m, { roto: 0.35 }); if (e !== 'selva') ps.push(a.cilindro(x, y, 2.4, r * 1.32, 1.7, { mat: m, r1: r * 1.2, tono: 0.04 }), a.cilindro(x, y, 4, r * 1.12, 1.1, { mat: m, tono: -0.05 }));
   let z = e === 'selva' ? 2.4 : 5; const p = (zz: number): V => [x + lx * zz, y + ly * zz, zz]; let R = r;
   while (z < alto - 0.5) { let h = Math.min(alto - z, (e === 'infierno' ? 6 : 9) + a.r() * 5); if (alto - z - h < 3) h = alto - z; const fin = z + h >= alto - 0.5, j = az(a, 0.45), R1 = R * (e === 'desierto' ? 0.965 : 0.985);
@@ -57,7 +57,7 @@ function columna(a: Arma, ps: Pieza[], e: E, x: number, y: number, alto: number,
     z += h; R = R1; }
   const t = p(alto); if (!entera) return t; capitel(a, ps, e, t, R); return mas(t, [0, 0, r * 1.9]);
 }
-function capitel(a: Arma, ps: Pieza[], e: E, t: V, r: number, g: Giro = [0, 0, 0]) {
+export function capitel(a: Arma, ps: Pieza[], e: E, t: V, r: number, g: Giro = [0, 0, 0]) {
   const m = 'ru_' + e, en = (v: V): V => mas(t, girar(v, g));
   if (e === 'desierto') { for (let i = 0; i < 10; i++) { const w = (i / 10) * TAU, c = Math.cos(w), s = Math.sin(w), P: V[] = []; for (const [rr, z, an] of [[r * 0.95, 0, 0.3], [r * 1.25, r * 0.9, 0.34], [r * 1.75, r * 1.7, 0.2]] as V[]) for (const k of [-1, 1]) for (const q of [0.82, 1]) P.push(en([Math.cos(w + k * an) * rr * q, Math.sin(w + k * an) * rr * q, z])); void c; void s; ps.push(a.poliedro(P, { mat: i % 3 ? m : 'ru_ocre', tono: az(a, 0.06) })); } sillar(a, ps, en([0, 0, r * 1.7 + 1]), r * 2.2, r * 2.2, 2.4, m, { g, centro: true }); return; }
   if (e === 'nieve') { sillar(a, ps, en([0, 0, 1.6]), r * 2.5, r * 2.5, 3.4, m, { g, centro: true }); for (const s of [-1, 1]) { const q = en([s * r * 1.3, r * 1.1, 1.8]); ps.push(a.esfera(q[0], q[1], q[2], 1.4, { mat: m, tono: 0.08 })); } sillar(a, ps, en([0, 0, 4.4]), r * 3, r * 2.8, 2.4, m, { g, centro: true }); return; }
@@ -69,7 +69,7 @@ function capitel(a: Arma, ps: Pieza[], e: E, t: V, r: number, g: Giro = [0, 0, 0
 
 // ------------------------------------------------------------------ lo que cada tierra le hace encima
 /** Sobre un canto o una cima: musgo que se derrama, nieve en laja, enredaderas, percebes, ceniza viva, arena u oro que se despega. `w`, `d` lo que mide arriba. */
-function encima(a: Arma, ps: Pieza[], e: E, c: V, w: number, d: number, prob = 0.75) {
+export function encima(a: Arma, ps: Pieza[], e: E, c: V, w: number, d: number, prob = 0.75) {
   if (a.r() > prob) return; const [x, y, z] = c;
   const parche = (mat: string, n: number, alto: number, k = 1) => { for (let i = 0; i < n; i++) ps.push(a.elipsoide(x + az(a, w * 0.42), y + az(a, d * 0.42), z - 0.2, w * (0.2 + a.r() * 0.2) * k, d * (0.2 + a.r() * 0.22) * k, alto * (0.6 + a.r() * 0.7), { mat, giro: a.r() * 180, tono: az(a, 0.08) })); };
   if (e === 'paramo') parche('ru_musgo', 4, 1.1); else if (e === 'cementerio') { parche('ru_musgo', 2, 0.9); }
@@ -122,11 +122,11 @@ Object.assign(MATERIALES, {
 });
 const RUNA: Record<E, string> = { paramo: 'mt_runa_verde', cementerio: 'mt_runa_fria', desierto: 'mt_runa_oro', nieve: 'mt_runa_fria', selva: 'mt_runa_verde', infierno: 'mt_runa_brasa', ahogada: 'mt_runa_fria', celestial: 'mt_runa_oro' };
 /** Signos de trazos quebrados, uno encima del otro, tallados en la cara que mira a la cámara (+y). `w` y `h` la caja. */
-const SIGNOS: number[][][] = [
+export const SIGNOS: number[][][] = [
   [[0, 0, 0, 1], [0, 0.75, 0.4, 0.5], [0.4, 0.5, 0, 0.25]], [[0, 0, 0, 1], [0, 0.45, -0.42, 0.95], [0, 0.45, 0.42, 0.95]], [[0, 1, 0.42, 0.65], [0.42, 0.65, -0.38, 0], [0, 1, -0.42, 0.65], [-0.42, 0.65, 0.38, 0]], [[-0.4, 0, -0.4, 1], [0.4, 0, 0.4, 1], [-0.4, 1, 0.4, 0], [-0.4, 0, 0.4, 1]],
   [[-0.3, 0, -0.3, 1], [-0.3, 1, 0.34, 0.75], [0.34, 0.75, -0.3, 0.5], [-0.3, 0.5, 0.34, 0.25], [0.34, 0.25, -0.3, 0]], [[0, 0, 0, 1], [0, 1, 0.38, 0.72], [0, 0, -0.38, 0.28]], [[-0.1, 0.55, 0.34, 0.95], [-0.1, 0.55, 0.34, 0.3], [0.1, 0.45, -0.34, 0.05], [0.1, 0.45, -0.34, 0.7]], [[0, 0, 0, 1], [-0.4, 0.3, 0.4, 0.7]],
 ];
-function runa(a: Arma, ps: Pieza[], mat: string, c: V, w: number, h: number, inc = 0) { const n = Math.max(2, Math.round(h / (w * 1.15))), g0 = Math.floor(a.r() * SIGNOS.length); for (let k = 0; k < n; k++) for (const [x0, z0, x1, z1] of SIGNOS[(g0 + k * 5) % SIGNOS.length]) { const H = h / n, en = (x: number, z: number): V => { const zz = (k + 0.1 + z * 0.8) * H - h / 2; return [c[0] + x * w + inc * zz, c[1], c[2] + zz]; }; const p = en(x0, z0), q = en(x1, z1); ps.push(a.palo(mas(p, [0, -0.25, 0]), mas(q, [0, -0.25, 0]), 0.95, { mat: 'ru_hueco', r1: 0.95 }), a.palo(mas(p, [0, 0.25, 0]), mas(q, [0, 0.25, 0]), 0.52, { mat, r1: 0.52 })); } }
+export function runa(a: Arma, ps: Pieza[], mat: string, c: V, w: number, h: number, inc = 0) { const n = Math.max(2, Math.round(h / (w * 1.15))), g0 = Math.floor(a.r() * SIGNOS.length); for (let k = 0; k < n; k++) for (const [x0, z0, x1, z1] of SIGNOS[(g0 + k * 5) % SIGNOS.length]) { const H = h / n, en = (x: number, z: number): V => { const zz = (k + 0.1 + z * 0.8) * H - h / 2; return [c[0] + x * w + inc * zz, c[1], c[2] + zz]; }; const p = en(x0, z0), q = en(x1, z1); ps.push(a.palo(mas(p, [0, -0.25, 0]), mas(q, [0, -0.25, 0]), 0.95, { mat: 'ru_hueco', r1: 0.95 }), a.palo(mas(p, [0, 0.25, 0]), mas(q, [0, 0.25, 0]), 0.52, { mat, r1: 0.52 })); } }
 
 // ------------------------------------------------------------------ las columnas, la pila y el muro
 function columnas(a: Arma, ps: Pieza[], e: E) {

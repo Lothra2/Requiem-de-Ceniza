@@ -226,39 +226,50 @@ export function matas(a: Arma, ps: Pieza[], n: number, x0: number, x1: number, y
   for (let i = 0; i < n; i++) ps.push(a.elipsoide(rnd(a, x0, x1), rnd(a, y0, y1), 1, rnd(a, 3, 6), rnd(a, 3, 6), rnd(a, 2.5, 5), { mat: a.r() < 0.6 ? 'pasto' : 'hojas', tono: rnd(a, -0.1, 0.1) }));
 }
 
+/** La cabaña de piedra; `nieve` es la de los Picos y el Glaciar (`casa_nevada`). */
+function cabanaPiedra(v: string, a: Arma, nieve = false) {
+  const ps: Pieza[] = [];
+  const mus = v === 'musgosa', luz = v === 'iluminada';
+  const LX = 100, LY = 74, Z = 56, pie = mus && !nieve ? 'piedra_musgo' : 'piedra_bloques';
+  if (!nieve) base(a, ps, LX + 40, LY + 40);
+  ps.push(a.caja(0, 0, 0, LX, LY, Z, { mat: pie }));
+  esquinas(a, ps, LX / 2, LY / 2, 0, Z);
+  esquinas(a, ps, -LX / 2 + 4.5, LY / 2, 0, Z);
+  esquinas(a, ps, LX / 2, -LY / 2 + 4.5, 0, Z);
+  const t: Techo = { eje: 'x', cx: 0, cy: 0, z: Z, L: LX, W: LY, H: 46, al: 9, alL: 7, g: 8 };
+  techo(a, ps, t, nieve ? 'ut_nieve' : 'paja', pie, { tono: nieve ? -0.1 : mus ? -0.46 : -0.38 });
+  const fy = cara(a, 'y', LY / 2), fx = cara(a, 'x', LX / 2);
+  // chimenea de piedra pegada al hastial
+  ps.push(fx.bx(16, 7, 0, 22, 14, 44, { mat: pie, tono: 0.04 }), fx.bx(16, 5, 44, 15, 10, 70, { mat: pie, tono: 0.04 }), fx.bx(16, 5, 114, 18, 13, 3, { mat: 'piedra_gris' }), fx.bx(16, 5, 116.5, 9, 6, 1, { mat: 'negro' }));
+  puerta(a, ps, fy, -18, 26, 50, luz ? 'luz' : 'cerrada', { marco: 'piedra_gris', arco: true });
+  ps.push(fy.bx(-18, 5, 0, 34, 10, 2.5, { mat: 'piedra_gris' }));
+  ventana(a, ps, fy, 24, 24, 13, 16, { luz, marco: 'madera_vieja', alfeizar: 'piedra_gris', postigos: 'abiertos' });
+  ventana(a, ps, fx, -18, 24, 12, 15, { luz, marco: 'madera_vieja', alfeizar: 'piedra_gris' });
+  ventana(a, ps, fx, -8, Z + 10, 10, 12, { luz, marco: 'madera_vieja', alfeizar: 'piedra_gris', sinCruz: true });
+  if (nieve) { // (25 dic 2026) en los Picos y el Glaciar la cabaña de paja con musgo se leía de otro mundo: la nieve en el techo, el fleco de hielo del alero y lo que se arrimó contra los muros
+    for (let i = 0; i < 26; i++) { const s = -LX / 2 - 5 + (i / 25) * (LX + 10) + rnd(a, -1.4, 1.4), l = 3 + a.r() * a.r() * 17; ps.push(a.palo([s, LY / 2 + 8.4, Z - 4.6], [s, LY / 2 + 8.6, Z - 5 - l], 0.95, { mat: 'ut_caramb', r1: 0.1 })); }
+    for (const [x, y, w, d] of [[-34, LY / 2 + 6, 26, 11], [22, LY / 2 + 6, 22, 9], [LX / 2 + 5, 14, 9, 20], [LX / 2 + 4, -22, 8, 15]]) { const P: V3[] = []; for (let k = 0; k < 12; k++) { const g = (k / 12) * Math.PI * 2, q = 0.8 + a.r() * 0.34; P.push([x + Math.cos(g) * w * q, y + Math.sin(g) * d * q, -0.4], [x + Math.cos(g) * w * 0.55 * q, y - 1 + Math.sin(g) * d * 0.5 * q, 5 + a.r() * 5]); } ps.push(a.poliedro(P, { mat: 'ut_nieve', tono: -0.06 })); }
+    ps.push(a.caja(-18, LY / 2 + 4, 2.5, 20, 8, 1.4, { mat: 'ut_nieve', tono: -0.1 })); if (!mus) lena(a, ps, -38, LY / 2 + 9, 30, 'x', 3);
+  } else if (mus) {
+    for (let i = 0; i < 7; i++) { const s = rnd(a, -55, 50), u = rnd(a, 6, 44); ps.push(a.elipsoide(s, u, Z + 46 - u * (46 / 37) + 8.5, rnd(a, 6, 14), rnd(a, 5, 10), 2.5, { mat: 'musgo' })); }
+    matas(a, ps, 10, -LX / 2, LX / 2 + 10, LY / 2, LY / 2 + 14);
+    ps.push(fy.bx(30, 1, 0, 30, 2, 18, { mat: 'hojas', tono: -0.1 }));
+  } else {
+    lena(a, ps, -38, LY / 2 + 9, 30, 'x', 3);
+    barril(a, ps, LX / 2 + 10, -18);
+    matas(a, ps, 4, -LX / 2, LX / 2, LY / 2 + 6, LY / 2 + 18);
+  }
+  return conLuz(ps, luz, [0, LY / 2 + 16, 26], 66);
+}
+
 registrar(
   {
     id: 'casa_piedra', nombre: ['Cabaña de piedra', 'Stone cottage'], tema: 'casas', variantes: ['intacta', 'iluminada', 'musgosa'], huella: [8, 6], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [];
-      const mus = v === 'musgosa', luz = v === 'iluminada';
-      const LX = 100, LY = 74, Z = 56, pie = mus ? 'piedra_musgo' : 'piedra_bloques';
-      base(a, ps, LX + 40, LY + 40);
-      ps.push(a.caja(0, 0, 0, LX, LY, Z, { mat: pie }));
-      esquinas(a, ps, LX / 2, LY / 2, 0, Z);
-      esquinas(a, ps, -LX / 2 + 4.5, LY / 2, 0, Z);
-      esquinas(a, ps, LX / 2, -LY / 2 + 4.5, 0, Z);
-      const t: Techo = { eje: 'x', cx: 0, cy: 0, z: Z, L: LX, W: LY, H: 46, al: 9, alL: 7, g: 8 };
-      techo(a, ps, t, 'paja', pie, { tono: mus ? -0.46 : -0.38 });
-      const fy = cara(a, 'y', LY / 2), fx = cara(a, 'x', LX / 2);
-      // chimenea de piedra pegada al hastial
-      ps.push(fx.bx(16, 7, 0, 22, 14, 44, { mat: pie, tono: 0.04 }), fx.bx(16, 5, 44, 15, 10, 70, { mat: pie, tono: 0.04 }), fx.bx(16, 5, 114, 18, 13, 3, { mat: 'piedra_gris' }), fx.bx(16, 5, 116.5, 9, 6, 1, { mat: 'negro' }));
-      puerta(a, ps, fy, -18, 26, 50, luz ? 'luz' : 'cerrada', { marco: 'piedra_gris', arco: true });
-      ps.push(fy.bx(-18, 5, 0, 34, 10, 2.5, { mat: 'piedra_gris' }));
-      ventana(a, ps, fy, 24, 24, 13, 16, { luz, marco: 'madera_vieja', alfeizar: 'piedra_gris', postigos: 'abiertos' });
-      ventana(a, ps, fx, -18, 24, 12, 15, { luz, marco: 'madera_vieja', alfeizar: 'piedra_gris' });
-      ventana(a, ps, fx, -8, Z + 10, 10, 12, { luz, marco: 'madera_vieja', alfeizar: 'piedra_gris', sinCruz: true });
-      if (mus) {
-        for (let i = 0; i < 7; i++) { const s = rnd(a, -55, 50), u = rnd(a, 6, 44); ps.push(a.elipsoide(s, u, Z + 46 - u * (46 / 37) + 8.5, rnd(a, 6, 14), rnd(a, 5, 10), 2.5, { mat: 'musgo' })); }
-        matas(a, ps, 10, -LX / 2, LX / 2 + 10, LY / 2, LY / 2 + 14);
-        ps.push(fy.bx(30, 1, 0, 30, 2, 18, { mat: 'hojas', tono: -0.1 }));
-      } else {
-        lena(a, ps, -38, LY / 2 + 9, 30, 'x', 3);
-        barril(a, ps, LX / 2 + 10, -18);
-        matas(a, ps, 4, -LX / 2, LX / 2, LY / 2 + 6, LY / 2 + 18);
-      }
-      return conLuz(ps, luz, [0, LY / 2 + 16, 26], 66);
-    },
+    armar: (v, _f, a) => cabanaPiedra(v, a),
+  },
+  {
+    id: 'casa_nevada', nombre: ['Cabaña nevada', 'Snowbound cottage'], tema: 'acto4' as any, variantes: ['intacta', 'iluminada', 'musgosa'], huella: [8, 6], bloquea: true,
+    armar: (v, _f, a) => cabanaPiedra(v, a, true),
   },
   {
     id: 'casa_dos_pisos', nombre: ['Casa de dos pisos', 'Two-story house'], tema: 'casas', variantes: ['intacta', 'iluminada', 'abandonada'], huella: [9, 7], bloquea: true,

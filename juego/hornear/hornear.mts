@@ -171,6 +171,7 @@ if (GRUPOS.includes('o')) for (const d of REGISTRO) {
     // VARIANTES=suelo hornea solo esas; CUADROS=1 corta la animación (para el botín en el piso)
     if (VARIANTES && !VARIANTES.includes(v)) continue;
     const k = `${d.id}|${v}`;
+    if (process.env.CLAVE && !new RegExp(process.env.CLAVE).test(k)) continue; // (CLAVE='roca_penasco.h_' hornea solo las variantes que calcen: las demás siguen en su hoja)
     let luz = null; try { luz = fuenteDe(d.id, v); } catch { /* sin luz */ }
     objMeta[k] = { t: d.t ?? 3, hu: huellaDe(d, v), b: d.bloquea ? 1 : 0, tema: d.tema, luz: luz ? [Math.round(luz.r), luz.color, Math.round(luz.z)] : 0, plano: d.plano ? 1 : 0 };
     jobs.push({ id_job: nid++, grupo: 'o', clave: k, tipo: 'objeto', id: d.id, v, seed: 1, cuadros: CUADROS_MAX ? Math.min(CUADROS_MAX, d.cuadros ?? 1) : d.cuadros ?? 1 });

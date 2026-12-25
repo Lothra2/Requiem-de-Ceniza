@@ -1,4 +1,5 @@
-import { conVarianteY, registrar, type Pieza } from '../objeto';
+import { muroY } from './muros_y';
+import { registrar, type Pieza } from '../objeto';
 import { MATERIALES } from '../materiales';
 
 // El muro del Claustro Profanado (22 nov 2026): la Nave y el Claustro de la abadía llevaban la misma pared lisa con el mismo
@@ -32,4 +33,4 @@ registrar({
     return ps;
   },
 });
-conVarianteY('a1_muro_claustro');
+muroY('a1_muro_claustro');

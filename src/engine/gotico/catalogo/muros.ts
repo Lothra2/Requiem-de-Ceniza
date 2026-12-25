@@ -1,3 +1,5 @@
+import { pilarNorte } from './hielos';
+import { pilarObsidiana } from './obsidiana';
 import { registrar, REGISTRO, huellaDe, type Arma, type Pieza, type V3 } from '../objeto';
 import { girarPiezas } from '../render';
 
@@ -185,6 +187,8 @@ registrar({
   armar: (v, _f, a) => {
     const clase = /_(remate|roto)$/.exec(v)?.[1] ?? 'entero', fam = v.replace(/_(remate|roto)$/, ''), [id, vx] = ESQUINAS_MURO[fam] ?? ESQUINAS_MURO.obra_cementerio, d = REGISTRO.find((x) => x.id === id); if (!d) return [];
     let n = 0; for (const c of v) n += c.charCodeAt(0); for (let i = n % 31; i > 0; i--) a.r();
+    if (/^a4_muro_(salon|tumulo)$/.test(fam)) { const { alto, grueso } = medirMuro(piezasDe(d.armar(vx, 0, a))), P = pilarNorte(a, clase, fam === 'a4_muro_salon', alto, grueso); if (P) return P; }
+    if (fam === 'a5_muro_obsidiana') { const { alto, grueso } = medirMuro(piezasDe(d.armar(vx, 0, a))), P = pilarObsidiana(a, clase, Math.min(alto, 104), Math.min(grueso, 14)); if (P) return P; }
     const { alto, grueso, mat } = medirMuro(piezasDe(d.armar(vx, 0, a))), e = TIERRA.find(([re]) => re.test(fam))?.[1] ?? 'cementerio', S = grueso + 7, roto = clase === 'roto', H1 = roto ? alto * (0.50 + a.r() * 0.18) : alto + 4, ps: Pieza[] = [], sg = Math.max(9, Math.min(14, alto / 8));
     // el zócalo: dos gradas y el bocel
     ps.push(a.caja(0, 0, 0, S + 7, S + 7, 6, { mat, tono: -0.12 }), a.caja(0, 0, 6, S + 3.6, S + 3.6, 5, { mat, tono: -0.03 }), a.caja(0, 0, 11, S + 1.2, S + 1.2, 2, { mat, tono: 0.08 }));

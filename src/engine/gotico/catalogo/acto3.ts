@@ -1,4 +1,5 @@
-import { conVarianteY, registrar, type Pieza } from '../objeto';
+import { muroY } from './muros_y';
+import { registrar, type Pieza } from '../objeto';
 import { MATERIALES } from '../materiales';
 
 // Los muros del acto 3 (22 nov 2026): las Calles y el Palacio de la Ciudad Hundida y los Escalones del Templo llevaban la
@@ -87,4 +88,4 @@ registrar(
     },
   },
 );
-conVarianteY('a3_muro_casas', 'a3_muro_jade');
+muroY('a3_muro_casas', 'a3_muro_jade');

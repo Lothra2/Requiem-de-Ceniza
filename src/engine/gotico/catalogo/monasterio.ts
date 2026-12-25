@@ -265,58 +265,86 @@ registrar({
 });
 
 // ------------------------------------------------------------------ braseros
+/* (25 dic 2026) Los braseros y la antorcha de las puertas de la abadía eran cajas apiladas y tres palos rectos. Son hierro forjado y piedra tallada: patas en S con su
+ * garra, corona de púas en el borde, la piña que cuelga, columnillas y capitel, calaveras bajo el cuenco, y el pilar de la antorcha con sus sillares, su
+ * ménsula de voluta y su remate a cuatro aguas. La boca del fuego queda donde estaba: el foco de cada uno (`lumbre_focos.ts`) sigue valiendo. */
+const TAU = Math.PI * 2;
+/** Una barra de hierro doblada: pasa por todos los puntos y adelgaza de r0 a r1. */
+function forja(g: G, pts: V3[], r0: number, r1: number, o: Op) { const n = pts.length - 1; for (let i = 0; i < n; i++) g.palo(pts[i], pts[i + 1], r0 + (r1 - r0) * i / n, { ...o, r1: r0 + (r1 - r0) * (i + 1) / n }); }
+/** Un aro de hierro acostado. */
+function aro(g: G, z: number, R: number, r: number, o: Op, n = 14) { for (let i = 0; i < n; i++) { const t = i / n * TAU, u = (i + 1) / n * TAU; g.palo([Math.cos(t) * R, Math.sin(t) * R, z], [Math.cos(u) * R, Math.sin(u) * R, z], r, o); } }
+/** La corona de púas del borde: una larga y una corta, abiertas hacia afuera, con su nudo. */
+function corona(g: G, z: number, R: number, n: number, h: number, o: Op) {
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n * TAU, c = Math.cos(t), s = Math.sin(t), k = i % 2 ? 0.62 : 1; g.palo([c * R, s * R, z], [c * (R + 1.5 * k), s * (R + 1.5 * k), z + h * k], 0.85, { ...o, r1: 0.18 }); if (i % 2 === 0) g.esf(c * (R + 0.5), s * (R + 0.5), z + h * 0.36, 1.05, { mat: o.mat, tono: (o.tono ?? 0) + 0.06 }); }
+}
+const brasas = (g: G, a: Arma, z: number, R: number) => { g.cil(0, 0, z - 0.6, R * 1.15, 1.2, { mat: 'negro' }); for (let i = 0; i < 7; i++) { const t = a.r() * TAU, d = Math.sqrt(a.r()) * R * 0.8; g.elip(Math.cos(t) * d, Math.sin(t) * d, z + 0.5, 1.8, 1.5, 1.2, { mat: 'roca', tono: -0.18, giro: a.r() * 90 }); } };
 registrar({
   id: 'mon_brasero', nombre: ['Brasero de la catedral', 'Cathedral brazier'], tema: 'monasterio', variantes: ['tripode', 'pedestal', 'cuenco_grande', 'jaula', 'fuego_azul'], cuadros: 6, t: 3, huella: [1, 1], bloquea: true,
   armar: (v, f, a) => {
-    const ps: Pieza[] = [], g = new G(a, ps).sub(0, 0, 0, a.r() * 90);
+    const ps: Pieza[] = [], g = new G(a, ps).sub(0, 0, 0, a.r() * 90), H0 = { mat: 'hierro', tono: -0.08 }, H1 = { mat: 'hierro', tono: 0.02 };
     let fz = 30, R = 6.5, H = 13, fuego = 'fuego';
     if (v === 'tripode' || v === 'fuego_azul') {
-      for (let i = 0; i < 3; i++) { const t = (i / 3) * Math.PI * 2; g.palo([Math.cos(t) * 10, Math.sin(t) * 10, 0], [Math.cos(t) * 4, Math.sin(t) * 4, 24], 1.1, { mat: 'hierro' }); g.esf(Math.cos(t) * 10.5, Math.sin(t) * 10.5, 0.8, 1.6, { mat: 'hierro' }); }
-      g.cil(0, 0, 12, 4.5, 1.2, { mat: 'hierro' });
-      g.cil(0, 0, 22, 3.5, 6, { mat: 'hierro', r1: 9 }); g.cil(0, 0, 27.6, 9.4, 1, { mat: 'hierro', tono: 0.08 });
+      const perfil: P2[] = [[12.6, 1.2], [10.8, 1.0], [9.4, 3.4], [9.0, 7.2], [7.4, 11.8], [4.9, 15.4], [4.3, 19], [6.6, 23.2]];
+      for (let i = 0; i < 3; i++) {
+        const t = i / 3 * TAU + 0.35, c = Math.cos(t), s = Math.sin(t); forja(g, perfil.map(([r, z]) => [c * r, s * r, z] as V3), 1.5, 1.15, H0); g.esf(c * 13.2, s * 13.2, 1.7, 1.75, H1);
+        g.palo([c * 7.2, s * 7.2, 12.2], [0, 0, 10.6], 0.65, H0); // (los tirantes que se juntan en la piña)
+      }
+      aro(g, 12.4, 7.4, 0.75, H1); g.elip(0, 0, 9.4, 1.7, 1.7, 2.6, H1); g.cil(0, 0, 5.6, 0.2, 2.2, { ...H1, r1: 1.0 });
+      g.cil(0, 0, 21.4, 3.0, 2.4, { ...H0, r1: 5.6 }); g.cil(0, 0, 23.8, 5.6, 3.6, { ...H0, r1: 9.0 }); g.cil(0, 0, 27.2, 9.7, 1.3, H1); aro(g, 25.2, 7.7, 0.55, H1, 12); corona(g, 28, 9.2, 10, 5.2, H1);
       fz = 28; if (v === 'fuego_azul') fuego = 'fuego_azul';
     } else if (v === 'pedestal') {
-      g.caja(0, 0, 0, 14, 14, 3, { mat: 'mon_piedra', tono: -0.05 }); g.cil(0, 0, 3, 4.5, 24, { mat: 'piedra_bloques', r1: 3.6 });
-      g.cil(0, 0, 27, 3.6, 7, { mat: 'mon_piedra', r1: 10 }); g.cil(0, 0, 33, 10.5, 2, { mat: 'mon_piedra', tono: 0.05 });
+      g.caja(0, 0, 0, 16, 16, 2.6, { mat: 'mon_piedra', tono: -0.16 }); g.caja(0, 0, 2.6, 13, 13, 2.2, { mat: 'mon_piedra', tono: -0.08 }); g.cil(0, 0, 4.8, 6.2, 1.5, { mat: 'mon_piedra', tono: 0.02 });
+      g.cil(0, 0, 6, 3.7, 19.5, { mat: 'mon_piedra', tono: -0.2, r1: 3.3 });
+      for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4 * TAU, c = Math.cos(t) * 4.1, s = Math.sin(t) * 4.1; g.cil(c, s, 6.3, 1.9, 1.4, { mat: 'mon_piedra' }); g.cil(c, s, 7.6, 1.3, 15.4, { mat: 'mon_piedra', tono: -0.05 }); g.cil(c, s, 22.8, 1.3, 2.2, { mat: 'mon_piedra', tono: 0.04, r1: 2.3 }); g.elip(c * 1.35, s * 1.35, 26, 1.5, 1.5, 1.9, { mat: 'mon_piedra', tono: 0.06 }); }
+      g.cil(0, 0, 14.4, 5.8, 1.3, { mat: 'mon_piedra', tono: 0.03 }); // (el anillo que abraza las columnillas)
+      g.cil(0, 0, 24.8, 5.2, 2.4, { mat: 'mon_piedra', tono: -0.02, r1: 6.6 }); g.cil(0, 0, 27.2, 6.0, 5.2, { mat: 'mon_piedra', tono: -0.1, r1: 10.2 }); g.cil(0, 0, 32.2, 10.9, 1.7, { mat: 'mon_piedra', tono: 0.06 });
+      aro(g, 30.4, 9.5, 0.7, H1); corona(g, 33.6, 9.9, 10, 4.6, H1);
+      for (let i = 0; i < 3; i++) g.elip((a.r() - 0.5) * 13, 5 + a.r() * 2.4, 2.6 + a.r() * 2, 2.4, 1.3, 1.1, { mat: 'musgo' });
       fz = 34; R = 7.5; H = 15;
     } else if (v === 'cuenco_grande') {
-      g.cil(0, 0, 0, 10, 3, { mat: 'mon_piedra', tono: -0.06 }); g.cil(0, 0, 3, 11, 9, { mat: 'mon_piedra', r1: 17 });
-      g.cil(0, 0, 11.5, 17.5, 2, { mat: 'mon_piedra', tono: 0.05 });
-      for (let i = 0; i < 4; i++) { const t = (i / 4) * Math.PI * 2 + 0.4; g.elip(Math.cos(t) * 13, Math.sin(t) * 13, 7, 2.5, 2.5, 2.5, { mat: 'mon_piedra', tono: 0.08 }); }
+      g.cil(0, 0, 0, 12.6, 1.8, { mat: 'mon_piedra', tono: -0.18 }); g.cil(0, 0, 1.8, 10.6, 1.8, { mat: 'mon_piedra', tono: -0.08 });
+      g.cil(0, 0, 3.4, 9.6, 3.4, { mat: 'mon_piedra', tono: -0.22, r1: 13.2 }); g.cil(0, 0, 6.8, 13.2, 4.6, { mat: 'mon_piedra', tono: -0.12, r1: 16.8 }); g.cil(0, 0, 11.2, 17.9, 1.9, { mat: 'mon_piedra', tono: 0.05 });
+      aro(g, 10.4, 16.6, 0.8, H1, 20); for (let i = 0; i < 7; i++) { const t = (i + 0.3) / 7 * TAU; calavera(g.sub(Math.cos(t) * 13.6, Math.sin(t) * 13.6, 3.6, t / GR), 3.0, 'hueso'); }
+      corona(g, 12.8, 17.0, 16, 4.6, H1); for (let i = 0; i < 6; i++) g.elip((a.r() - 0.5) * 30, (a.r() - 0.5) * 30, 0.4, 2.2, 1.7, 0.7, { mat: 'negro' });
       fz = 12.5; R = 13; H = 22;
     } else {
-      g.cil(0, 0, 0, 7, 2, { mat: 'hierro' }); g.cil(0, 0, 2, 1.6, 26, { mat: 'hierro' });
-      g.cil(0, 0, 26, 7, 1.5, { mat: 'hierro' });
-      for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2; g.palo([Math.cos(t) * 6.5, Math.sin(t) * 6.5, 27], [Math.cos(t) * 8, Math.sin(t) * 8, 40], 0.8, { mat: 'hierro' }); }
-      g.cil(0, 0, 39, 8.5, 1.2, { mat: 'hierro' });
+      for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4 * TAU, c = Math.cos(t), s = Math.sin(t); forja(g, [[c * 9.6, s * 9.6, 1.1], [c * 7.6, s * 7.6, 1.0], [c * 5.2, s * 5.2, 3.4], [c * 2.4, s * 2.4, 6.2], [0, 0, 6.8]], 1.35, 1.1, H0); g.esf(c * 10.1, s * 10.1, 1.5, 1.5, H1); }
+      g.cil(0, 0, 5, 1.6, 20, H0); g.cil(0, 0, 8.6, 2.7, 1.5, H1); g.esf(0, 0, 15.6, 2.8, H1); g.cil(0, 0, 21.2, 2.6, 1.4, H1); g.cil(0, 0, 24, 1.8, 2.6, { ...H0, r1: 5.4 }); g.cil(0, 0, 26.4, 5.8, 1.1, H1);
+      for (let i = 0; i < 8; i++) { const t = i / 8 * TAU, c = Math.cos(t), s = Math.sin(t), k = i % 2 ? 0 : 1; forja(g, [[c * 5.2, s * 5.2, 26.8], [c * 7.2, s * 7.2, 30.4], [c * 7.9, s * 7.9, 34.6], [c * 7.5, s * 7.5, 38.4], [c * (8.9 + k * 0.9), s * (8.9 + k * 0.9), 42.2 + k * 1.8]], 0.95, 0.3, H0); }
+      aro(g, 31.2, 7.5, 0.75, H1); aro(g, 37.6, 7.8, 0.75, H1);
       fz = 27.5; R = 5.5; H = 14;
     }
-    g.cil(0, 0, fz - 0.6, R * 1.15, 1.2, { mat: 'negro' });
-    for (let i = 0; i < 5; i++) g.elip((a.r() - 0.5) * R, (a.r() - 0.5) * R, fz + 0.5, 1.6, 1.4, 1.1, { mat: 'roca', tono: -0.15 });
-    llama(g, 0, 0, fz, R, H, f, 6, fuego);
+    brasas(g, a, fz, R); llama(g, 0, 0, fz, R, H, f, 6, fuego);
     const color = fuego === 'fuego_azul' ? '#6ab4ff' : '#ff9a3a';
     return { piezas: ps, resplandor: { c: [0, 0, fz + H * 0.4], r: 32 + R * 1.5, color } };
   },
 });
 
-// ------------------------------------------------------------------ antorcha en un bloque de piedra
+// ------------------------------------------------------------------ antorcha en un pilar de sillares
 registrar({
   id: 'mon_antorcha', nombre: ['Antorcha de pared', 'Wall torch'], tema: 'monasterio', variantes: ['izq', 'der', 'apagada'], cuadros: 6, t: 3, huella: [1, 1], bloquea: true,
   armar: (v, f, a) => {
-    const ps: Pieza[] = [], g = new G(a, ps).sub(0, 0, 0, orient(v));
-    g.caja(0, -2, 0, 20, 16, 6, { mat: 'mon_piedra', tono: -0.06 });
-    g.caja(0, -2, 6, 17, 13, 60, { mat: 'piedra_bloques' });
-    g.caja(0, -2, 66, 20, 16, 3, { mat: 'mon_piedra', tono: 0.04 });
-    g.caja(0, 4.5, 34, 8, 1, 10, { mat: 'hierro' });
-    g.palo([0, 5, 38], [0, 10, 42], 1, { mat: 'hierro' }); g.palo([0, 5, 35], [0, 10, 40.5], 0.8, { mat: 'hierro' });
-    g.cil(0, 10, 39.5, 2.6, 3, { mat: 'hierro', r1: 3 });
-    const t = g.sub(0, 10.5, 34, 0, -14);
-    t.palo([0, 0, 0], [0, 0, 16], 1.2, { mat: 'madera' });
-    t.elip(0, 0, 16.5, 2.2, 2.2, 3, { mat: 'cuerda', tono: -0.2 });
-    if (v !== 'apagada') {
-      llama(t, 0, 0, 17.5, 3.2, 14, f, 6);
-      return { piezas: ps, resplandor: { c: [0, 14, 56], r: 30, color: '#ff9a3a' } };
+    const ps: Pieza[] = [], g = new G(a, ps).sub(0, 0, 0, orient(v)), P = 'mon_piedra', H0 = { mat: 'hierro', tono: -0.06 }, H1 = { mat: 'hierro', tono: 0.05 }, yc = -2;
+    g.caja(0, yc, 0, 21.5, 17.5, 3.4, { mat: P, tono: -0.24 }); g.caja(0, yc, 3.4, 18.8, 14.8, 2.8, { mat: P, tono: -0.14 }); g.caja(0, yc, 6.2, 17, 13, 1.5, { mat: P, tono: -0.02 });
+    // el fuste: el alma oscura y los sillares a soga y tizón, con el canto de adelante achaflanado por dos columnillas
+    g.caja(0, yc, 7, 13.4, 9.6, 50, { mat: P, tono: -0.42 });
+    for (let i = 0, z = 7.8; z < 55; i++, z += 8) {
+      const h = Math.min(8, 56 - z) - 0.8, W = 14.6, D = 10.8, l = W * (i % 2 ? 0.6 : 0.42), t = () => -0.2 + (a.r() - 0.5) * 0.15 - (z > 44 ? 0.1 : 0), q = () => (a.r() < 0.18 ? 0.8 : 0); if (h < 3) break;
+      g.caja(-W / 2 + l / 2, yc, z, l - 0.7, D - q(), h, { mat: P, tono: t() }); g.caja(W / 2 - (W - l) / 2, yc, z, W - l - 0.7, D - q(), h, { mat: P, tono: t() });
     }
+    for (const x of [-7.2, 7.2]) for (const y of [yc + 5.3]) { g.cil(x, y, 7.4, 2.1, 1.6, { mat: P, tono: -0.02 }); g.cil(x, y, 9, 1.4, 44, { mat: P, tono: -0.12 }); g.cil(x, y, 30, 1.95, 1.2, { mat: P, tono: 0 }); g.cil(x, y, 52.6, 1.4, 2.8, { mat: P, tono: 0, r1: 2.5 }); }
+    // el capitel volado, el tejadillo a cuatro aguas y su florón
+    g.caja(0, yc, 55.4, 17.4, 13.4, 1.8, { mat: P, tono: -0.1 }); g.caja(0, yc, 57.2, 20, 16, 2.8, { mat: P, tono: 0.02 });
+    const x1 = 9.2, y1 = 7.2, x2 = 2.2, y2 = 1.8, z1 = 60, z2 = 66.5; g.poli([[-x1, yc - y1, z1], [x1, yc - y1, z1], [x1, yc + y1, z1], [-x1, yc + y1, z1], [-x2, yc - y2, z2], [x2, yc - y2, z2], [x2, yc + y2, z2], [-x2, yc + y2, z2]], { mat: P, tono: -0.04 });
+    if (v !== 'apagada') { g.cil(0, yc, 66, 1.7, 2.2, { mat: P }); g.caja(0, yc, 68.6, 5.6, 1.9, 1.9, { mat: P, tono: 0.04 }); g.caja(0, yc, 68.6, 1.9, 5.6, 1.9, { mat: P, tono: 0.04 }); g.cil(0, yc, 70, 1.7, 4.6, { mat: P, tono: 0.05, r1: 0.3 }); }
+    else { g.caja(1.6, yc + 0.6, 65.6, 3.4, 2.6, 2.2, { mat: P, tono: -0.1, giro: 24, incl: 16 }); g.caja(11.4, yc + 9.4, 0, 4.6, 3.4, 2.8, { mat: P, tono: -0.12, giro: 32 }); }
+    for (let i = 0; i < 4; i++) g.elip((a.r() - 0.5) * 17, yc + 6.6 + a.r() * 1.6, 2 + a.r() * 5, 2.6, 1.1, 1.3, { mat: 'musgo' });
+    // la ménsula de hierro: placa en punta con sus clavos, voluta y aro
+    g.prisma([[-2.6, 27], [2.6, 27], [2.6, 41], [0, 45.5], [-2.6, 41]], 3.3, 4.5, H0); for (const z of [29.4, 40]) g.esf(0, 4.7, z, 0.85, H1);
+    forja(g, [[0, 4.2, 38.4], [0, 7.4, 38.8], [0, 10.2, 40.6]], 1.05, 0.9, H1); forja(g, [[0, 4.4, 30], [0, 7.2, 30.6], [0, 9.0, 33.2], [0, 9.0, 36.2], [0, 7.4, 37.2], [0, 6.6, 35.6]], 0.95, 0.5, H0);
+    g.cil(0, 10, 39.2, 2.5, 3.2, { ...H0, r1: 3.2 }); aro(g.sub(0, 10, 0), 42.4, 3.1, 0.6, H1, 10);
+    const t = g.sub(0, 10.5, 34, 0, -14); t.palo([0, 0, 0], [0, 0, 16], 1.2, { mat: 'madera' }); t.elip(0, 0, 16.5, 2.2, 2.2, 3, { mat: 'cuerda', tono: -0.2 });
+    if (v !== 'apagada') { llama(t, 0, 0, 17.5, 3.2, 14, f, 6); return { piezas: ps, resplandor: { c: [0, 14, 56], r: 30, color: '#ff9a3a' } }; }
     t.elip(0, 0, 18.5, 1.8, 1.8, 1.5, { mat: 'negro' });
     return ps;
   },

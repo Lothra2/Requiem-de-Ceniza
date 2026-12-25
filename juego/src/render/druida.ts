@@ -12,7 +12,7 @@
 //   atrapados, la raíz madre que sale y se hunde en arco, la zarza que gira, las esporas del corro, las placas de corteza que se le
 //   cierran al héroe, el espíritu del roble detrás de él y el bosque que despierta.
 // `__druidaVieja` vuelve a todo lo de antes. Solo es dibujo, luz y sonido: daño, alcance, tiempos y la partida no cambian.
-import { colorDePaletas, fluidoDe, nubarron, llamasListas, pintaFx, cuadroLazo, bolaEn, polvoEn, nubeEn } from './llamas';
+import { colorDePaletas, fluidoDe, nubarron, llamasListas, pintaFx, cuadroLazo, bolaEn, polvoEn, nubeEn, sitioFx } from './llamas';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
@@ -224,7 +224,7 @@ const golpeTierra = (x: number, y: number, vol = 0.4, tono = 0.55) => son('explo
 /** Las lanzas de raíz que brotan del piso: n raíces repartidas en un anillo (r0 a r1 casillas), de a una, con su terrón. */
 function lanzasRaiz(x: number, y: number, n: number, r0: number, r1: number, alto: number, d: number, retraso = 0, p = PAL.corteza, conTerron = true) {
   const pts: number[][] = []; n = Math.max(3, Math.round(n * (E.tactil ? 0.7 : 1)));
-  for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + rnd(-0.25, 0.25), rr = r0 + (r1 - r0) * R(), qx = x + Math.cos(an) * rr, qy = y + Math.sin(an) * rr;
+  for (let i = 0; i < n; i++) { const an = (i / n) * 6.2832 + rnd(-0.25, 0.25), rr = r0 + (r1 - r0) * R(), sq = sitioFx(x, y, x + Math.cos(an) * rr, y + Math.sin(an) * rr); if (!sq) continue; const [qx, qy] = sq;
     // [x, y, alto, ancho, inclinación hacia afuera (-1 a 1 en pantalla), retraso, semilla]
     const [sx] = enPant(Math.cos(an), Math.sin(an)); pts.push([qx, qy, alto * rnd(0.75, 1.2), rnd(4.2, 6) * Math.min(1.2, alto / 40 + 0.4), sx * rnd(0.3, 0.8), retraso + (rr - r0) / Math.max(0.5, r1 - r0 + 0.5) * 0.12 + R() * 0.04, Math.floor(R() * 1e5)]);
     if (conTerron && R() < 0.35) diferidoPiezas(retraso + 0.02, qx, qy, 2, C_TIERRA); }
@@ -671,7 +671,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
       pegaL(ctx, hornea(`es|${rq}|${f.sem % 13}`, W, H, W / 2, H / 2, (Lq, cx, cy) => { mancha(Lq, cx, cy, rq, '#6a9cc0', 0.3, f.sem, 0.35); mancha(Lq, cx, cy, rq * 0.6, '#9ac4e0', 0.32, f.sem + 2, 0.4);
         for (let i = 0; i < 10; i++) { const an = hsh(f.sem, i) * 6.28, rr = rq * (0.4 + 0.6 * hsh(i, f.sem)); for (let k = 0; k < 6; k++) Lq.r(cx + Math.cos(an) * rx(rr) * (0.6 + k * 0.07), cy + Math.sin(an) * ry(rr) * (0.6 + k * 0.07), 1, 1, '#c4dcee', 0.9); } }), px, py, a * 0.85); break; }
     case 'cristales': { const crece = Math.min(1, t / 0.1) * (u > 0.75 ? (1 - u) / 0.25 : 1), a = Math.min(1, (1 - u) * 3), n = Math.round(f.r * (E.tactil ? 0.6 : 1)), pts: [number, number, number, number][] = [];
-      for (let i = 0; i < n; i++) { const an = hsh(f.sem, i) * 6.2832, rr = 0.15 + 0.55 * hsh(i, f.sem), [qx, qy] = aP(f.x + Math.cos(an) * rr * f.s, f.y + Math.sin(an) * rr * f.s); pts.push([Math.round(qx), Math.round(qy), Math.round((9 + 15 * hsh(i + 7, f.sem)) * f.s * crece), 1 + Math.round(2 * hsh(i + 3, f.sem))]); }
+      for (let i = 0; i < n; i++) { const an = hsh(f.sem, i) * 6.2832, rr = 0.15 + 0.55 * hsh(i, f.sem), sq = sitioFx(f.x, f.y, f.x + Math.cos(an) * rr * f.s, f.y + Math.sin(an) * rr * f.s); if (!sq) continue; const [qx, qy] = aP(sq[0], sq[1]); pts.push([Math.round(qx), Math.round(qy), Math.round((9 + 15 * hsh(i + 7, f.sem)) * f.s * crece), 1 + Math.round(2 * hsh(i + 3, f.sem))]); }
       pts.sort((A, B) => A[1] - B[1]);
       if (hayHielo()) { const kh = Math.min(1.45, 0.62 + f.s * 0.42), c2 = t < 0.12 ? crece * (1 + 0.15 * Math.sin(t * 26)) : crece; pts.forEach(([x, y], i) => puaHielo(ctx, x, y, (11 + 17 * hsh(i + 7, f.sem)) * kh, Math.max(-0.45, Math.min(0.45, (x - px) / (34 * Math.max(1, f.s)))), i * 5 + f.sem, a, c2)); break; }
       for (const [x, y, hk, w] of pts) { if (hk < 2) continue; const inc = (x % 3) - 1;

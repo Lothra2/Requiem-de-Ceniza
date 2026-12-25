@@ -1,4 +1,5 @@
-import { conVarianteY, registrar, type Pieza } from '../objeto';
+import { muroY } from './muros_y';
+import { registrar, type Pieza } from '../objeto';
 import { MATERIALES } from '../materiales';
 
 // Los muros del acto 7 (22 nov 2026): la Bóveda, el Relicario y el Trono llevaban la misma muralla de runas de la fortaleza.
@@ -74,5 +75,5 @@ registrar(
     },
   },
 );
-conVarianteY('a7_muro_astros', 'a7_muro_relicario', 'a7_muro_sed');
+muroY('a7_muro_astros', 'a7_muro_relicario', 'a7_muro_sed');
 void PI;

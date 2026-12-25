@@ -193,7 +193,7 @@ export function cargarAtlas(nombre: string): Promise<void> {
       soltarTurno();
       if (im) { imgs.set(nombre, im); usado.set(nombre, performance.now()); fallo.delete(nombre); cargando.delete(nombre); return; }
     }
-    console.warn('no cargó', archivo);
+    console.warn('no cargó', archivo); faltaArchivo(archivo);
     fallo.set(nombre, performance.now());
     cargando.delete(nombre);
   })();
@@ -439,7 +439,7 @@ export function dibujar(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: n
 // lienzo de trabajo para teñir sprites (golpe, hielo, veneno, campeones)
 import { fundirDiscos } from './discos';
 import { memoriaJusta, topeImagenes } from './memoria_tactil';
-import { partirGrandes, esReceta, armarReceta, fuentesDe, juntarEnLaminas, esLamina, avanceDe, ponerSueltas, enSuelta, urlSuelta } from './cuerpos_grandes';
+import { partirGrandes, esReceta, faltaArchivo, armarReceta, fuentesDe, juntarEnLaminas, esLamina, avanceDe, ponerSueltas, enSuelta, urlSuelta } from './cuerpos_grandes';
 import { lienzoTrabajo } from './lienzos';
 export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {
   if (!q) return false;

@@ -14,6 +14,12 @@
 // pinta después de la luz (el rayo, `arcoTapado` en poderes_vivos.ts) y la luz de los poderes (`luzTapada` en escena.ts) se arman en
 // un lienzo aparte y se les borra la silueta de las piezas altas que tienen delante (`tapasDe`, `siluetasEn`, `siluetasTramo`).
 // Lo que está DENTRO de la huella de una pieza que bloquea cuenta como detrás. `__poderesEncima` vuelve a lo de antes.
+//
+// (25 dic 2026, Rick en el mundo de hielo: "lancé una bomba con la alquimista y parte del fuego quedó detrás de una estatua") Faltaba la otra mitad: lo que
+// nace al COSTADO o DELANTE de una pieza grande. La pieza se ordenaba entera con el número de su punta de adelante, y lo que ardía junto a su cara de
+// al lado suma menos: quedaba debajo de ella. Los cuerpos no tenían ese problema porque lo grande se parte en tiras cerca de ellos (orden_piezas.ts). Ahora
+// los poderes también la parten (`cajasPoder`: dónde nacieron los del cuadro anterior) y lo que igual quede debajo de una pieza que tiene detrás se SUBE
+// justo encima de ella, si en el medio no hay otra que lo tape ni un cuerpo delante. `__poderesEnteros` vuelve a antes de esto.
 import { dibujar, type Cuadro } from '../motor/assets';
 
 /** Una pieza de poder (o lo que sea del orden) que sabe dónde nace. */
@@ -44,7 +50,7 @@ const MARGEN = 110;
 /** Pone el ancla a una pieza del orden (y la devuelve). */
 export function anclar<T extends { prof: number }>(it: T, x: number, y: number): T { (it as any).ax = x; (it as any).ay = y; return it; }
 
-type ItemObj = { prof: number; draw: () => void; t?: string; o?: any; q?: Cuadro; px?: number; py?: number; fa?: number; fb?: number; fy?: number; fy0?: number; ax?: number; ay?: number; banda?: boolean; rodea?: { r: number; lado: number } };
+type ItemObj = { /** medio ancho del dibujo en puntos, si se sabe */ mx?: number; prof: number; draw: () => void; t?: string; o?: any; q?: Cuadro; px?: number; py?: number; fa?: number; fb?: number; fy?: number; fy0?: number; ax?: number; ay?: number; banda?: boolean; rodea?: { r: number; lado: number } };
 
 /** Las piezas altas del último cuadro (las arma bajoLoAlto; las usan el rayo y la luz, que se pintan después). */
 let tapas: Tapa[] = [];
@@ -52,12 +58,23 @@ let origen: [number, number] = [0, 0];
 
 /** ¿El punto del mundo (bx, by) está del todo detrás de la huella de la pieza? (no en una esquina de lado) */
 const detras = (T: Tapa, bx: number, by: number): boolean => (bx < T.x0 || by < T.y0 || T.bl) && !(bx >= T.x1 || by >= T.y1);
+/** ¿Y del todo delante (pasada su cara de adelante, sin quedar detrás por el otro lado)? */
+const delante = (T: Tapa, bx: number, by: number): boolean => (bx >= T.x1 || by >= T.y1) && !(bx < T.x0 || by < T.y0);
+
+/** Dónde nacieron los poderes del último cuadro (casillas, uno por casilla). */
+const nacen = new Map<number, [number, number]>();
+/** Suma a las cajas de los cuerpos (escena.ts: lo que tiene una cerca se parte en tiras) las de los poderes del cuadro anterior. */
+export function cajasPoder(out: number[], aP: (x: number, y: number) => [number, number], W: number, H: number): void {
+  if ((window as any).__poderesEnteros) return;
+  for (const [x, y] of nacen.values()) { const [sx, sy] = aP(x, y); if (sx < -80 || sx > W + 80 || sy < -20 || sy > H + 120) continue; out.push(sx - 40, sy - 92, sx + 40, sy + 14); }
+}
 
 /**
  * Baja las piezas con ancla que se pintarían encima de una pieza alta que tienen delante. `aP` pasa del mundo a la pantalla,
  * `W` y `H` son la pantalla del mundo (lo de fuera no cuenta).
  */
-export function bajoLoAlto(items: ItemObj[], aP: (x: number, y: number) => [number, number], W: number, H: number, ctx: CanvasRenderingContext2D): void {
+export function bajoLoAlto(items: ItemObj[], aP: (x: number, y: number) => [number, number], W: number, H: number, ctx: CanvasRenderingContext2D, cuerpos: number[] = []): void {
+  losCuerpos = cuerpos; nacen.clear();
   // (`__bajoLoAltoN = 0` cuenta las piezas que se pintaban encima de lo alto, también con `__poderesEncima`, sin bajarlas: pruebas)
   const w = window as any, cuenta = typeof w.__bajoLoAltoN === 'number', solo = poderesEncima();
   tapas = []; pendiente = null; cubre = null; origen = aP(0, 0); gastado.luz = 0; gastado.arco = 0;
@@ -72,6 +89,8 @@ export function bajoLoAlto(items: ItemObj[], aP: (x: number, y: number) => [numb
 }
 /** Las piezas altas se arman solo si algo las pide (un poder con ancla, la luz o el rayo que se pintan después) y solo las que caen cerca
  * en pantalla de lo que las pide (`cubre`): sin poderes no cuesta, y con un poder en una esquina no se miran las de la otra. */
+/** (de a dos: el número con que se ordena cada cuerpo y su x en la pantalla) */
+let losCuerpos: number[] = [];
 let pendiente: { items: ItemObj[]; aP: (x: number, y: number) => [number, number]; W: number; H: number } | null = null;
 let cubre: [number, number, number, number] | null = null, idTapa = 0;
 function armarTapas(items: ItemObj[], aP: (x: number, y: number) => [number, number], W: number, H: number, bb: [number, number, number, number] | null): Tapa[] {
@@ -93,6 +112,7 @@ function bajar(items: ItemObj[], aP: (x: number, y: number) => [number, number],
   let bl = 1e9, bt = 1e9, br = -1e9, bb = -1e9; const anc: ItemObj[] = [];
   for (const it of items) if (it.ax !== undefined && it.ay !== undefined && it.prof > -1e5 && it.t !== 'objetos') { anc.push(it); const [ex, ey] = aP(it.ax, it.ay); const e = it.rodea ? it.rodea.r * 23 + 40 : 0; bl = Math.min(bl, ex - e); br = Math.max(br, ex + e); bt = Math.min(bt, ey); bb = Math.max(bb, ey); }
   if (bl > br) { if (!solo) pendiente = { items, aP, W, H }; return; }
+  for (const it of anc) { if (it.banda || nacen.size >= 40) continue; const k = Math.round(it.ax!) * 4096 + Math.round(it.ay!); if (!nacen.has(k)) nacen.set(k, [it.ax!, it.ay!]); }
   // (con margen para las luces y el rayo de esos mismos poderes, que se piden después: así se arman una vez por cuadro)
   const taps = armarTapas(items, aP, W, H, [bl - MARGEN - 300, bt - 300, br + MARGEN + 300, bb + 400]);
   if (!taps.length) return;
@@ -126,6 +146,7 @@ function bajar(items: ItemObj[], aP: (x: number, y: number) => [number, number],
       // la MENOR de las que lo tapan: un muro va en tiras y bajarlo solo debajo de la de adelante lo dejaba encima de las de atrás
       p = Math.min(p, T.prof - 0.004);
     }
+    if (p === it.prof && !it.banda && !solo && !w.__poderesEnteros) p = subir(ts, i1, it, ax, ay, ex === ex ? ex : aP(ax, ay)[0], ex === ex ? ey : aP(ax, ay)[1]);
     if (p !== it.prof) { if (dbg) dbg.push([ax, ay, it.prof, p]); if (cuenta && solo) w.__bajoLoAltoN++; if (!solo) it.prof = p; }
     // (con la cuenta y sin la bandera: vuelve a mirar con la profundidad que quedó; lo que siga encima de una pieza que tiene delante
     // cuenta, para que la prueba lo vea si algo se escapa)
@@ -136,6 +157,16 @@ function bajar(items: ItemObj[], aP: (x: number, y: number) => [number, number],
       if (ex < T.l - mg || ex > T.r + mg || ey < T.t || ey > T.b + 6) continue; w.__bajoLoAltoN++; break; }
     if (tc) w.__bajoLoAltoMs.cuenta = (w.__bajoLoAltoMs.cuenta ?? 0) + performance.now() - tc;
   }
+}
+
+/** Lo que nace delante de una pieza que se iba a pintar después: justo encima de ella, si nada de lo que hay entre medio lo tapa. */
+function subir(ts: Tapa[], desde: number, it: ItemObj, ax: number, ay: number, ex: number, ey: number): number {
+  const p = it.prof, mx = Math.max(12, it.mx ?? 24); let i0 = desde; while (i0 > 0 && ts[i0 - 1].prof >= p) i0--; while (i0 < ts.length && ts[i0].prof < p) i0++;
+  let q = p; for (let i = i0; i < ts.length && ts[i].prof < p + 14; i++) { const T = ts[i]; if (ex < T.l - mx || ex > T.r + mx || ey < T.t || ey > T.b + 40 || !delante(T, ax, ay)) continue; q = T.prof + 0.004; }
+  if (q === p) return p;
+  for (let i = i0; i < ts.length && ts[i].prof < q; i++) { const T = ts[i]; if (ex >= T.l - mx && ex <= T.r + mx && ey >= T.t && ey <= T.b + 6 && detras(T, ax, ay)) return p; }
+  for (let i = 0; i < losCuerpos.length; i += 2) if (losCuerpos[i] > p && losCuerpos[i] <= q && Math.abs(losCuerpos[i + 1] - ex) < mx + 30) return p;
+  return q;
 }
 
 /** Ancho de las tiras en que se parte lo que rodea un punto (puntos de la pantalla del mundo). */

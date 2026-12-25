@@ -1,3 +1,4 @@
+import { aleroHelado, alceHelado, cascadaHelada, enElHielo, pilarRuna, portalHielo, pozoHielo } from './hielos';
 import { penaFria } from './penas';
 import { tronoEscarcha } from './tronos_tres';
 import { cristales, racimoVivo } from './rarezas';
@@ -133,7 +134,7 @@ registrar(
   // ------------------------------------------------------------------ estalactitas y salientes
   {
     id: 'hie2_estalactita', nombre: ['Estalactitas de hielo', 'Ice stalactites'], tema: 'hielo', variantes: ['saliente', 'estalagmitas', 'columnas', 'arco_roca'], huella: [3, 2], bloquea: true,
-    armar: (v, _f, a) => {
+    armar: (v, _f, a) => { { const q = aleroHelado(a, v); if (q) return q; }
       const ps: Pieza[] = [helada(a, 30, 20)];
       if (v === 'estalagmitas') for (let i = 0; i < 9; i++) { const x = jit(a, 26), y = jit(a, 14), L = 12 + a.r() * 34; ps.push(masa([hueso([x, y, -1], [x + jit(a, 2), y + jit(a, 2), L], 3 + L * 0.08, 0.3), bulto([x, y, 1], [4 + L * 0.06, 4 + L * 0.06, 3])], { mat: a.r() < 0.4 ? E : H2, suave: 1.5 })); }
       else {
@@ -154,7 +155,7 @@ registrar(
   // ------------------------------------------------------------------ lago congelado
   {
     id: 'hie2_lago', nombre: ['Lago congelado', 'Frozen lake'], tema: 'hielo', variantes: ['chico', 'grande', 'agrietado', 'agujero', 'atrapado'], huella: [4, 3], huellaPor: { grande: [6, 5] }, bloquea: false, plano: true,
-    armar: (v, _f, a) => {
+    armar: (v, _f, a) => { { const q = enElHielo(a, 'hie2_lago', v); if (q) return q; } // (25 dic 2026: hielos.ts)
       const R = v === 'grande' ? 48 : 30, ry = v === 'grande' ? 38 : 22, ps: Pieza[] = [];
       ps.push(...losa(a, R + 7, ry + 6, 0, 1.4, E, 14, { tono: -0.12 }));
       ps.push(...losa(a, R, ry, 0, 1.8, H2, 14));
@@ -194,7 +195,7 @@ registrar(
   // ------------------------------------------------------------------ cadáveres helados
   {
     id: 'hie2_cadaver', nombre: ['Cadáver helado', 'Frozen corpse'], tema: 'hielo', variantes: ['tendido', 'arrodillado', 'abrazados', 'bestia', 'esqueleto'], huella: [2, 2], huellaPor: { bestia: [3, 3] }, bloquea: false,
-    armar: (v, _f, a) => {
+    armar: (v, _f, a) => { if (v === 'bestia') { const q = alceHelado(a); if (q) return q; }
       const ps: Pieza[] = [helada(a, 26, 22)];
       let cs: Pieza[] = [];
       if (v === 'tendido') cs = cuerpo({ cu: CUERPOS.soldado, eq: EQUIPOS.soldado_lanza, acc: 'morir', f: 7, dir: elegir(a, ['s', 'se', 'e']) });
@@ -214,7 +215,7 @@ registrar(
   // ------------------------------------------------------------------ cascada helada
   {
     id: 'hie2_cascada', nombre: ['Cascada helada', 'Frozen waterfall'], tema: 'hielo', variantes: ['alta', 'ancha', 'rota', 'goteo'], cuadros: 8, t: 3, huella: [4, 2], bloquea: true,
-    armar: (v, f, a) => {
+    armar: (v, f, a) => { { const q = cascadaHelada(a, v, f); if (q) return q; }
       const ps: Pieza[] = [helada(a, 34, 22)];
       const H = v === 'alta' ? 96 : 70, W = v === 'ancha' ? 34 : 22;
       // el risco detrás
@@ -311,7 +312,7 @@ registrar(
   // ------------------------------------------------------------------ campos de escarcha
   {
     id: 'hie2_escarcha', nombre: ['Campo de escarcha', 'Frost field'], tema: 'hielo', variantes: ['flores', 'agujas', 'campo', 'helechos'], huella: [3, 3], bloquea: false,
-    armar: (v, _f, a) => {
+    armar: (v, _f, a) => { { const q = enElHielo(a, 'hie2_escarcha', v); if (q) return q; }
       const ps: Pieza[] = [helada(a, 30, 26, 6)];
       const n = v === 'campo' ? 26 : 14;
       for (let i = 0; i < n; i++) {
@@ -346,7 +347,7 @@ registrar(
   // ------------------------------------------------------------------ pilares rúnicos
   {
     id: 'hie2_pilar_runa', nombre: ['Pilar rúnico de hielo', 'Runic ice pillar'], tema: 'hielo', variantes: ['entero', 'agrietado', 'apagado'], cuadros: 8, t: 4, huella: [2, 2], bloquea: true,
-    armar: (v, f, a) => {
+    armar: (v, f, a) => { { const q = pilarRuna(a, v, f); if (q) return q; } // (25 dic 2026: hielos.ts)
       const ps: Pieza[] = [helada(a, 20, 18)];
       const H = 84, R = 9;
       ps.push(a.cilindro(0, 0, 0, R + 5, 6, { mat: 'hie2_roca', r1: R + 3 }));
@@ -470,7 +471,7 @@ registrar(
   // ------------------------------------------------------------------ portal helado
   {
     id: 'hie2_portal', nombre: ['Portal helado', 'Frozen portal'], tema: 'hielo', variantes: ['activo', 'apagado', 'roto'], cuadros: 8, t: 3, huella: [4, 2], bloquea: true,
-    armar: (v, f, a) => {
+    armar: (v, f, a) => { { const q = portalHielo(a, v, f); if (q) return q; }
       const ps: Pieza[] = [helada(a, 30, 18)], loc: Pieza[] = [];
       const R = 26, cs: Comp[] = [];
       for (let i = 0; i < 16; i++) { if (v === 'roto' && (i === 5 || i === 6)) continue; const t0 = (i / 16) * TAU, t1 = ((i + 1) / 16) * TAU; cs.push(hueso([Math.cos(t0) * R, 0, R + 6 + Math.sin(t0) * R * 1.1], [Math.cos(t1) * R, 0, R + 6 + Math.sin(t1) * R * 1.1], 4.4, 4.4)); cs.push(bulto([Math.cos(t0) * (R + 3), 0, R + 6 + Math.sin(t0) * (R + 3) * 1.1], [3, 3, 3], { mat: E })); }
@@ -528,7 +529,7 @@ registrar(
   // ------------------------------------------------------------------ charcos congelados
   {
     id: 'hie2_charco', nombre: ['Charco congelado', 'Frozen puddle'], tema: 'hielo', variantes: ['charco', 'placas', 'sangre', 'huellas'], huella: [2, 2], bloquea: false, plano: true,
-    armar: (v, _f, a) => {
+    armar: (v, _f, a) => { { const q = enElHielo(a, 'hie2_charco', v); if (q) return q; }
       const ps: Pieza[] = [];
       if (v === 'placas') for (let i = 0; i < 6; i++) ps.push(...losa(a, 5 + a.r() * 6, 4 + a.r() * 5, 0, 1 + a.r() * 0.6, elegir(a, [H2, E]), 6, { x: jit(a, 16), y: jit(a, 14) }));
       else { ps.push(...losa(a, 20, 15, 0, 0.8, E, 10, { tono: -0.1 }), ...losa(a, 15, 11, 0, 1.2, v === 'sangre' ? 'sangre' : H2, 10)); grietas(a, ps, 15, 11, 1.3, 2); }
@@ -541,7 +542,7 @@ registrar(
   // ------------------------------------------------------------------ pozo en el hielo
   {
     id: 'hie2_pozo', nombre: ['Pozo en el hielo', 'Ice pit'], tema: 'hielo', variantes: ['abierto', 'sellado', 'luz'], cuadros: 8, t: 4, huella: [3, 3], bloquea: true,
-    armar: (v, f, a) => {
+    armar: (v, f, a) => { { const q = pozoHielo(a, v, f); if (q) return q; }
       const ps: Pieza[] = [...losa(a, 30, 28, 0, 1.2, E, 12, { tono: -0.1 })];
       const R = 16;
       for (let i = 0; i < 12; i++) { const t = (i / 12) * TAU; ps.push(pena(a, Math.cos(t) * (R + 3), Math.sin(t) * (R + 3), 3, 5 + a.r() * 2, 4 + a.r() * 2, 3.6 + a.r() * 3, { mat: elegir(a, [H2, 'hie2_roca']), giro: deg(t) })); }

@@ -615,6 +615,23 @@ export function sombraSuelta(ctx: CanvasRenderingContext2D, q: Cuadro | undefine
   dibujarSombra(ctx, q, px, py, esc, gx / d, gy / d, Math.max(0.45, Math.min(2.2, (d / lh) * 0.95)), alfa);
 }
 
+/**
+ * (25 dic 2026) El cuerpo junto a un fuego tiene volumen: claro del lado que lo mira y en sombra del otro. El tinte del fuego va en 'color-dodge' sobre todo lo que toca, y como un cuerpo ya
+ * es más claro que el piso se quemaba primero: el héroe al lado de un brasero quedaba lavado, naranja y sin forma (con la luz avanzada, peor). Antes de que caiga esa luz se lo oscurece con un
+ * degradado en 'multiply' hacia donde está el fuego (con varios, hacia donde pesan más), y lo que el fuego suma cae sobre un cuerpo con claroscuro. `__cuerpoLavado` lo de antes.
+ */
+export function volumenDeLuz(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: number, py: number, esc: number, tapa = 1) {
+  if (!q.img || (window as any).__cuerpoLavado || ahorroDe(e as any) >= 1) return; let sx = 0, sy = 0, s = 0;
+  for (const i of influencias(e, px, py)) { if (i.l.blanca) continue; const n = Math.max(1, i.d); sx -= (i.gx / n) * i.f; sy -= (i.gy / n) * 0.5 * i.f; s += i.f; }
+  const V = (window as any).__volumen ?? VOLUMEN, k = Math.min(1, s * V.k) * tapa; if (k < 0.08) return;
+  const n = Math.hypot(sx, sy), dir = Math.min(1, n / (s * 0.6)), ux = n > 1e-3 ? sx / n : 0, uy = n > 1e-3 ? sy / n : -1, hw = Math.min(q.w * 0.5, q.ay * 0.26), hh = q.ay * 0.5, ext = Math.abs(ux) * hw + Math.abs(uy) * hh, mx = q.ax, my = q.ay * 0.52;
+  const g = gctx.createLinearGradient(mx + ux * ext, my + uy * ext, mx - ux * ext, my - uy * ext), c = (v: number[], m: number) => `rgb(${v.map((x, i) => Math.round(V.medio[i] + (x - V.medio[i]) * m)).join(',')})`; // (rodeado de fuegos no hay lado de sombra: parejo)
+  g.addColorStop(0, c(V.claro, 0.35 + 0.65 * dir)); g.addColorStop(0.46, c(V.medio, 1)); g.addColorStop(1, c(V.sombra, dir)); if (!silueta(q, g)) return;
+  const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = k; ctx.drawImage(tmp, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); ctx.imageSmoothingEnabled = su;
+}
+/** Lo que multiplica la luz del fuego en el cuerpo: el lado que la mira, el medio y el de sombra (que tira a frío). `k`: con cuánta luz llega entero. */
+const VOLUMEN = { claro: [214, 200, 186], medio: [150, 136, 130], sombra: [84, 78, 96], k: 1.1 };
+
 /** Reflejo de las luces de color sobre el cuerpo: el lado que mira a la luz se enciende con su color. */
 export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: number, py: number, esc: number) {
   if (!q.img) return;

@@ -1,4 +1,6 @@
-import { conVarianteY, registrar, type Pieza } from '../objeto';
+import { muroNorte } from './hielos';
+import { muroY } from './muros_y';
+import { registrar, type Pieza } from '../objeto';
 import { MATERIALES } from '../materiales';
 
 // Los muros del acto 4 (22 nov 2026): la Cripta del Rey Bárbaro llevaba el muro de las criptas del acto 1 y el Trono de Hjaldur
@@ -24,7 +26,7 @@ function escudo(a: any, ps: Pieza[], x: number, z: number, r: number, mat: strin
 registrar(
   {
     id: 'a4_muro_tumulo', nombre: ['Muro del túmulo', 'Barrow wall'], tema: T4, variantes: ['piedra', 'escudos', 'runas', 'roto'], huella: [5, 1], bloquea: true,
-    armar: (v, _f, a) => {
+    armar: (v, _f, a) => { { const q = muroNorte(a, v, false); if (q) return q; } // (25 dic 2026: hielos.ts)
       const ps: Pieza[] = [];
       ps.push(a.caja(0, 0, 0, L, T, H, { mat: 'a4m_pizarra', tono: -0.15 }));
       // la piedra seca: lajas de pizarra apiladas de canto, desparejas, cada hilada corrida
@@ -55,7 +57,7 @@ registrar(
   },
   {
     id: 'a4_muro_salon', nombre: ['Pared del salón', 'Hall wall'], tema: T4, variantes: ['tallas', 'escudos', 'hielo', 'roto'], huella: [5, 1], bloquea: true,
-    armar: (v, _f, a) => {
+    armar: (v, _f, a) => { { const q = muroNorte(a, v, true); if (q) return q; }
       const ps: Pieza[] = [];
       // zócalo de piedra y la pared de tablones verticales
       ps.push(a.caja(0, 0, 0, L, T + 4, 12, { mat: 'a4m_pizarra' }), a.caja(0, 0, 12, L, T, H - 12, { mat: 'a4m_madera', tono: -0.1 }));
@@ -80,4 +82,4 @@ registrar(
     },
   },
 );
-conVarianteY('a4_muro_tumulo', 'a4_muro_salon');
+muroY('a4_muro_tumulo', 'a4_muro_salon');

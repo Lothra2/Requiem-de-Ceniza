@@ -3,7 +3,7 @@
 A las piezas de siempre les pone lo mismo que tienen las demás: la piel (textura/enriquecer.py) y el pie sin el plato de tierra (herramientas/disolver_discos.py).
 Escribe juego/src/datos/lumbre_focos.ts: de qué fuego es cada pieza, dónde nace cada llama y de qué tamaño.
    python3 juego/hornear/lumbre/empacar.py [lamina salida.png id,id...]      (lamina: solo mira, no escribe nada)"""
-import glob, json, os, re, sys, time
+import glob, hashlib, json, os, re, sys, time
 import numpy as np
 from PIL import Image
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.abspath(os.path.join(AQUI, '../../..')); A = os.path.join(RAIZ, 'juego/public/assets/'); X = os.path.join(RAIZ, 'juego/public_prueba/mov/extra/'); D = '/tmp/w/lumbre/'
@@ -62,9 +62,9 @@ def lista(k, m):
         elif COSTRA.match(k) and not k.startswith('inf_forja'): cd = costra(cd, sum(map(ord, k)))
         d = ((cd, nd_, ad), qd['ax'], qd['ay'])
     if not m['nueva'] and not DI.FUERA.match(k.split('|')[0]):
-        r = DI.disolver(c, n[..., :3], a[..., :3], sum(map(ord, k)))
+        r = DI.disolver(c, n, a, sum(map(ord, k)))
         if r and r[3] >= 80 and r[3] >= 0.07 * (c[..., 3] > 200).sum(): p, dx, dy = DI.recortar(r[:3]); c, n, a = p; ax -= dx; ay -= dy
-    return ((c, n[..., :3], a[..., :3]), ax, ay), d and ((d[0][0], d[0][1][..., :3], d[0][2][..., :3]), d[1], d[2])
+    return ((c, n, a), ax, ay), d and ((d[0][0], d[0][1], d[0][2]), d[1], d[2]) # (el relieve y el alto con su transparencia: sin ella, con la luz avanzada cada fuego llevaba un rectangulo oscuro)
 VAPOR = {'camp_asador|con_olla': (0, -29), 'nie2_hoguera|caldero': (0, -31), 'par_fogata_bandidos|olla': (0, -28), 'des2_fogata|tetera': (1, -9), 'for2_caldero_aceite|hirviendo': (0, -33), 'mue_fogon|con_olla': None, 'com_santuario_caldero|activo': None}
 def grupo(k):
     z = {}
@@ -85,7 +85,11 @@ if len(sys.argv) > 1 and sys.argv[1] == 'lamina':
             if s is None: continue
             s = Image.fromarray(s); e = min(1, cw * .98 / s.width, cw * .98 / s.height); s = s.resize((max(1, int(s.width * e)), max(1, int(s.height * e))), 0 if e == 1 else Image.LANCZOS); s = s.resize((s.width * Z, s.height * Z), 0); im.paste(s, (((i % 2) * 3 + j) * cw * Z + (cw * Z - s.width) // 2, (i // 2 + 1) * cw * Z - s.height), s)
     im.save(sys.argv[2]); print(len(L), im.size); sys.exit()
-LADO = 1024; et = time.strftime('%d%H%M'); G = {}; F = {}; area = 0
+previos = {}
+for q in sorted(glob.glob(A + 'o_lumbre_*.webp')):
+    f = os.path.basename(q); r = re.search(r'(_[nh])\.webp$', f); v = np.asarray(Image.open(q).convert('RGBA'))
+    if os.path.exists(X + f): previos[(hashlib.sha1(v.tobytes() + bytes(str(v.shape), 'ascii')).hexdigest(), r.group(1) if r else '')] = f
+LADO = 1024; G = {}; F = {}; area = 0
 for k in sorted(M):
     b, d = lista(k, M[k]); g = grupo(k); L = G.setdefault(g, []); L.append((k, 'lu_', '', *b)); 
     if d: L.append((k, 'lu_', '_d', *d))
@@ -99,13 +103,17 @@ for g, L in sorted(G.items()):
         pos[i] = (len(hojas) - 1, x, y); alto = max(alto, h); x += w + 1; hojas[-1] = max(hojas[-1], y + h)
     for n, hh in enumerate(hojas):
         for q, suf in enumerate(('', '_n', '_h')):
-            im = np.zeros((hh, lado, 4 if not q else 3), np.uint8)
+            im = np.zeros((hh, lado, 4), np.uint8)
             for i, p in enumerate(L):
                 hn, px, py = pos[i]
                 if hn == n: s = p[3][q]; im[py:py + s.shape[0], px:px + s.shape[1]] = s
-            nom = f'o_lumbre_{g}{n}'; f = f'{nom}_{et}{suf}.webp'
+            nom = f'o_lumbre_{g}{n}'
             if suf == '_h': im[..., 2] = 0
-            for R in (A, X): Image.fromarray(im).save(R + f, lossless=True, quality=100, method=5, exact=not q)
+            if q: im[im[..., 3] == 0] = 0
+            hu = hashlib.sha1(im.tobytes() + bytes(str(im.shape), 'ascii')).hexdigest(); f = previos.get((hu, suf))  # (25 dic: la hoja igual punto por punto conserva su archivo, no se sube otra vez)
+            if not f:
+                f = f'{nom}_{hu[:8]}{suf}.webp'; print('  nueva', f)
+                for R in (A, X): Image.fromarray(im).save(R + f, lossless=True, quality=100, method=5, exact=not q)
             (rel if suf else atlas)[nom + suf] = [f, lado, hh]; peso += os.path.getsize(A + f)
     for i, p in enumerate(L): n, px, py = pos[i]; s = p[3][0].shape; hechos[p[1] + p[0].replace('|', p[2] + '|')] = (p[0], [f'o_lumbre_{g}{n}', px, py, s[1], s[0], int(p[4]), int(p[5])])
     print('grupo', g, len(L), 'cuadros', [f'{lado}x{h}' for h in hojas])

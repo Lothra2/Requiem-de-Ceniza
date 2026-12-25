@@ -141,7 +141,7 @@ import { brilloPuas } from './puas';
 import { portalVivo, portalNuevo, estiloArco } from './portal_vivo';
 import { regionPortal, cubierta } from '../mundo/siluetas';
 import { proyectilTemplario, itemsTemplario } from './templario';
-import { bajoLoAlto, poderesEncima, tapasDe, siluetasEn, pisoDe, reloj, costo, quedaTapado, gastarTapado, type Tapa } from './bajo_lo_alto';
+import { bajoLoAlto, cajasPoder, poderesEncima, tapasDe, siluetasEn, pisoDe, reloj, costo, quedaTapado, gastarTapado, type Tapa } from './bajo_lo_alto';
 import { lienzoTrabajo } from '../motor/lienzos';
 import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
 import { proyectilNigromante, itemsNigromante } from './nigromante';
@@ -166,7 +166,7 @@ import('../mundo/suelo_sprite.json').then((m) => fijarSuelo((m as any).default ?
 // (`_partes`, `_franjas`) viven en el mismo objeto de la zona (no se guardan): un WeakMap por objeto y cuadro costaba más
 const enTiras = { has: (o: object) => !!(o as any)._tiras };
 import { luzMonumento, PIEZA_MONUMENTO } from '../mundo/monumentos';
-import { recolectar, sombras, reflejos, luces, destello, destelloColor, luzFuerte } from './luces';
+import { recolectar, sombras, reflejos, volumenDeLuz, luces, destello, destelloColor, luzFuerte } from './luces';
 import { medirNecesidad, alfaTapa, aroHeroe, cantoHeroe, fantasmaHeroe } from './heroe_legible';
 import { legibleMonstruo } from './monstruo_legible';
 
@@ -597,12 +597,13 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   const pisan: Ent[] = [h]; for (const m of j.monstruos) if (!m.muerto && Math.abs(m.x - h.x) + Math.abs(m.y - h.y) < 22) pisan.push(m);
   // (7 dic) las cajas en pantalla de los cuerpos (héroe, monstruos y muertos, gente, Thor, invocados): solo la pieza que tiene uno
   // cerca se parte en tiras (orden_piezas.ts); la que no, entera como siempre (cuesta 2 a 3 veces menos llamadas). `__tirasSiempre`
-  const cajasCuerpos: number[] = [];
+  const cajasCuerpos: number[] = [], profCuerpos: number[] = [];
   if (!(window as any).__tirasSiempre) for (const e of [h as Ent, ...j.monstruos, ...((j as any).npcs ?? []), ...vecinosDe(j)] as Ent[]) {
     const [sx, sy] = aPant(e.x, e.y); if (sx < -300 || sx > W + 300 || sy < -100 || sy > H + 500) continue;
     const alto = 150 * Math.max(1, (e as any).def?.escala ?? (e as any).escala ?? 1);
-    cajasCuerpos.push(sx - 40, sy - alto, sx + 40, sy + 16);
+    cajasCuerpos.push(sx - 40, sy - alto, sx + 40, sy + 16); profCuerpos.push(e === h ? profHeroe(j, h) : e.x + e.y, sx);
   }
+  cajasPoder(cajasCuerpos, aPant, W, H); // (25 dic: y los poderes: la estatua con un fuego al lado también va en tiras, bajo_lo_alto.ts)
   const fViento = (window as any).__sinViento ? 0 : z.tipo === 'mazmorra' ? 0.25 : z.lluvia ? 1.9 : 1;
   let nMecen = 0, nDoblan = 0;
   // (el número con que se ordena el héroe contra lo grande, profHeroe; con él se decide también qué pieza le abre la ventana)
@@ -873,7 +874,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // Solo quedan arriba los de pantalla entera.
   for (const e of j.efectos) {
     const partido = (e as any).partido && !(window as any).__sinPartir;
-    if (!partido && !enOrden(e)) continue;
+    if (!partido && !enOrden(e)) continue; if (e.id === 'arco_cadena' || sinHorneado(e)) continue; // (25 dic: lo que ya no se dibuja horneado no arma sus veinte franjas con recorte por cuadro)
     const pinta = () => { ctx.globalCompositeOperation = mezclaDe(e.id) as GlobalCompositeOperation; dibujarEfecto(e, tiempo); };
     if (esDePiso(e)) {
       const [, py] = aPant(e.x, e.y), F = 16, alc = Math.round(60 + 70 * Math.min(2.4, e.escala ?? 1));
@@ -1024,8 +1025,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     for (const c of cub.values()) items.push({ prof: c.x + c.y + 0.1, ax: c.x, ay: c.y, draw: () => { for (const p of c.ps) pintaParticula(p); ctx.globalAlpha = 1; } }); }
   for (const it of energiaEnOrden(ctx, j, aPant)) items.push(it); // (las estelas de lo lanzado, las motas del conjuro y el rayo del que muere, energia.ts)
   // (6 dic) lo de los poderes que nace detrás de una pieza alta no se pinta encima de ella (render/bajo_lo_alto.ts, `__poderesEncima`)
-  bajoLoAlto(items, aPant, W, H, ctx);
-  if ((window as any).__ordenDbg) (window as any).__ordenUlt = items.map((it) => ({ p: it.prof, t: it.t, ax: it.ax, ay: it.ay, b: it.banda, o: (it.o as any)?.id, d: String(it.draw).slice(0, 80) }));
+  bajoLoAlto(items, aPant, W, H, ctx, profCuerpos);
+  if ((window as any).__ordenDbg) (window as any).__ordenUlt = items.map((it) => ({ p: it.prof, t: it.t, ax: it.ax, ay: it.ay, b: it.banda, o: (it.o as any)?.id, ...(it.o ? { cx: (it.o as any).cx, cy: (it.o as any).cy, l: (it.fa ?? 0) - (it.q?.ax ?? 0), r: (it.fb ?? it.q?.w ?? 0) - (it.q?.ax ?? 0) } : {}), d: String(it.draw).slice(0, 80) }));
   if (unaCapa()) items.push({ prof: -9e4, t: 'cuerpos', draw: () => pintarSombras(ctx, W, H, aPant) }); // (todas las sombras de una vez sobre el piso, render/capa_sombras.ts)
   items.sort((a, b) => a.prof - b.prof);
   if (rend.on) { let cur = ''; for (const it of items) { const t = it.t ?? 'otros'; if (t !== cur) tramo(cur = t); it.draw(); } }
@@ -1437,6 +1438,7 @@ function luzCofre(px0: number, py0: number, t: number, k: number, col: string) {
 }
 function dibujarEfecto(e: Efecto, _t: number) {
   if (e.id === 'arco_cadena' || sinHorneado(e)) return;
+  { const c = (window as any).__horneadosVistos; if (c) { const k = e.id + '|' + ((e as any).hab ?? ''); c[k] = (c[k] ?? 0) + 1; } } // (pruebas: qué efectos de la biblioteca vieja todavía se dibujan, `_m_horneados.cjs`)
   // (el glifo horneado de la trampa armada: ahora la trampa misma late, render/presencias.ts)
   if (e.id === 'glifo_trampa' && presenciasVivas()) return;
   if (e.id === 'combustion') { if (poderesVivos()) { const [px, py] = aPant(e.x, e.y); dibujarCombustion(ctx, e, px, py); } else if (e.t >= 0.2) dibujarEfecto({ ...e, id: 'explosion_fuego', t: e.t - 0.2 } as Efecto, _t); return; }
@@ -1917,7 +1919,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // Ozmaren sobre su lava: un borde rojo brillante en la silueta (detrás del cuerpo) para que se despegue del piso
   if (!e.muerto && e.tipo === 'monstruo' && m.def.sprite === 'jefe_ozmaren') { ctx.save(); ctx.globalAlpha = 0.5; for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) dibujarTenido(ctx, q, px + ox, py + oy, '#ff5a20', 1, esc); ctx.restore(); }
   // (lo leve del B, 19 dic: el cuerpo que se pierde en su piso, el azul en el hielo o el blanco en el mármol, lleva contorno y sombra a sus pies; render/monstruo_legible.ts)
-  if (!e.muerto && e.tipo === 'monstruo' && !(e as any).dueno && !camCine.on) legibleMonstruo(ctx, j, m, q, px, py, esc ?? 1, tiempo);
+  if (!e.muerto && e.tipo === 'monstruo' && !(e as any).dueno && !camCine.on) legibleMonstruo(ctx, j, m, q, px, py, esc ?? 1, tiempo, luzFuerte(e, px, py));
   // la muerte por elemento se ve en el cuerpo: carbonizado, hecho hielo, sacudido por el rayo (blanco y negro, como una
   // radiografía), derretido en verde, negro de sombra o blanco de luz
   const mE = e.muerto ? ((e as any).mElem as string | undefined) : undefined, tm = e.tMuerto;
@@ -1979,11 +1981,11 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   }
   if (alfaM * tapa < 1) ctx.globalAlpha = 1;
   if (vv && ok && e.tipo === 'monstruo') llamaRonda(ctx, m, px, py, esc, vv, dirMon, Math.min(fs.length - 1, i), tiempo);
-  if (ok && !e.muerto && !(window as any).__sinReflejos) reflejos(ctx, e, q, px, py, esc);
+  if (ok && !e.muerto && !(window as any).__sinReflejos) { volumenDeLuz(ctx, e, q, px, py, esc, tapa); reflejos(ctx, e, q, px, py, esc); }
   if (ok && tapaDx >= 0 && !enPlenoCambio(j.t)) fantasmaHeroe(ctx, q, px, py, esc ?? 1, tapaDx);
   if (ok && e.tipo === 'heroe') dibujarHeroeVivo(ctx, j, e, q, px, py, esc, tiempo);
   if (ok && e.tipo === 'heroe' && !e.muerto && !formaVista) pintarCuerpoBuff(ctx, j, q, px, py, esc ?? 1);
-  if (ok && e.tipo === 'heroe' && !e.muerto && !camCine.on) cantoHeroe(ctx, q, px, py, esc ?? 1);
+  if (ok && e.tipo === 'heroe' && !e.muerto && !camCine.on) cantoHeroe(ctx, q, px, py, esc ?? 1, luzFuerte(e, px, py));
   // (los primeros 10 minutos: cuánto mide el héroe en el mundo visible, para las pruebas; alto del cuerpo en puntos del mundo)
   if (ok && e.tipo === 'heroe' && !camCine.on) (window as any).__heroeDib = { alto: altoCabeza(q, q) * (esc ?? 1), px, py };
   if (ok && fEl > 0) dibujarElectro(ctx, e.id, q, px, py, esc, fEl, j.t);

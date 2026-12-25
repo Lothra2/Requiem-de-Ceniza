@@ -124,7 +124,7 @@ function sombra(): HTMLCanvasElement | null {
  * Antes de pintar el cuerpo de un monstruo vivo: la sombra a sus pies y su contorno si se pierde en el piso. `cuadro` es el número del
  * cuadro de dibujo (para sumar el costo por cuadro).
  */
-export function legibleMonstruo(ctx: CanvasRenderingContext2D, j: Juego, m: any, q: Cuadro, px: number, py: number, esc: number, cuadro: number) {
+export function legibleMonstruo(ctx: CanvasRenderingContext2D, j: Juego, m: any, q: Cuadro, px: number, py: number, esc: number, cuadro: number, luz = 0) {
   if (monLegibleViejo() || !q) return;
   const t0 = performance.now(); if (cuadro !== ultimoCuadro) { ultimoCuadro = cuadro; costo.cuadros++; }
   try {
@@ -145,7 +145,9 @@ export function legibleMonstruo(ctx: CanvasRenderingContext2D, j: Juego, m: any,
       ctx.globalAlpha = ga * 0.6 * k; ctx.drawImage(sv, Math.round(px - ancho / 2), Math.round(py - alto / 2), Math.round(ancho), Math.round(alto)); } }
     // el contorno de dos tonos
     const s = Math.max(1, Math.round(1 / Math.max(0.35, esc))), cv = contornoDe(q, s);
-    if (cv) { ctx.globalAlpha = ga * Math.min(1, 0.95 * k); ctx.drawImage(cv, 0, 0, cv.width, cv.height, px - (q.ax + 2 * s) * esc, py - (q.ay + 2 * s) * esc, cv.width * esc, cv.height * esc); costo.dibujados++; }
+    // (25 dic: junto a un fuego el cuerpo ya se despega solo por su lado de luz y su sombra, y el punto claro, encendido por la luz, era un filo blanco de calcomanía)
+    const kf = (window as any).__cuerpoLavado ? 1 : 1 - 0.85 * Math.min(1, luz * 1.2);
+    if (cv) { ctx.globalAlpha = ga * Math.min(1, 0.95 * k) * kf; ctx.drawImage(cv, 0, 0, cv.width, cv.height, px - (q.ax + 2 * s) * esc, py - (q.ay + 2 * s) * esc, cv.width * esc, cv.height * esc); costo.dibujados++; }
     ctx.globalAlpha = ga; ctx.imageSmoothingEnabled = su;
   } finally { costo.ms += performance.now() - t0; }
 }

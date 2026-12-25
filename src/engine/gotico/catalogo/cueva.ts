@@ -1,3 +1,4 @@
+import { bocaNevada } from './hielos';
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { hongos } from './rarezas';
@@ -163,7 +164,7 @@ registrar(
   },
   {
     id: 'cue_entrada', nombre: ['Entrada de cueva', 'Cave entrance'], tema: 'cueva', variantes: ['cueva', 'mina', 'derrumbe'], huella: [7, 3], bloquea: true,
-    armar: (v, _f, a) => {
+    armar: (v, _f, a) => { { const q = bocaNevada(a, v); if (q) return q; } // (25 dic 2026: hielos.ts, solo sale en la nieve)
       const ps: Pieza[] = [];
       muroRoca(a, ps, [[-58, 0], [58, 0]], 128, 26);
       // hombros de roca a los lados de la boca y el dintel

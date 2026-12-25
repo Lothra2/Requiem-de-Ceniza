@@ -19,7 +19,7 @@
 // - Bosque: la savia brota en raíces y gotas de ámbar; la Cacería salvaje suena con el cuerno, ondas de oro hasta su radio y la
 //   cornamenta sobre la cazadora.
 // `__cazadoraVieja` vuelve a todo lo de antes. Solo es dibujo: daño, alcance, tiempos y la partida no cambian.
-import { bolaDeFuego, colorDePaletas, fluidoDe, ondaEn, polvoEn } from './llamas';
+import { bolaDeFuego, colorDePaletas, fluidoDe, ondaEn, polvoEn, regadosFx } from './llamas';
 import { choqueEn, hayChoque, rayasVel } from './marcial';
 import { conFormaLuz, pintaLuz } from './forma_luz';
 import { ciervoDeLuz, hayBestias, loboCorre, mordisco } from './bestias_luz';
@@ -200,7 +200,7 @@ const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 90 : 180);
 /** (23 dic 2026) El fluido de cada paleta: los reventones, ondas, humos y nubes de la clase salen de la simulación (render/llamas.ts); null, lo de siempre. */
 const fluido = colorDePaletas(PAL, { fuego: 'fuego', hielo: 'frio', escarcha: 'frio', rayo: 'rayo', cobre: 'tierra', tierra: 'tierra', bosque: 'hoja', savia: 'vela', espiritu: 'animas', sangre: 'sangre', acero: 'piedra', madera: 'tierra', presa: 'sangre' });
-function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fluidoDe(o as any, fluido((o as any).p ?? PAL.acero))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.acero, ...o } as Fx; fxs.push(f); return f; }
+function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if ((o as any).pts && (o.k as string === 'llamas' || o.k as string === 'cristales' || o.k as string === 'puas')) (o as any).pts = regadosFx(o.x, o.y, (o as any).pts); if (fluidoDe(o as any, fluido((o as any).p ?? PAL.acero))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.acero, ...o } as Fx; fxs.push(f); return f; }
 (W_().__limpiadores ??= []).push(() => { fxs.length = 0; vistas.clear(); trampas.clear(); });
 W_().__cazadoraFx = fxs;
 function son(id: string, x: number, y: number, vol: number, tono?: number) {

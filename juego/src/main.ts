@@ -1076,16 +1076,28 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
  * caché). Si es otra, se guarda la partida y se recarga. Así el teléfono no se queda con la copia vieja del juego.
  */
 let buscando = false, ultimaBusqueda = -1e9;
+/** (25 dic 2026) La versión que hay que traer y desde cuándo se sabe. Antes la página se recargaba en el acto, también en plena pelea o a mitad de una película. */
+let versionNueva = '', versionDesde = 0;
 function buscarVersion() {
-  if (import.meta.env.DEV || buscando || performance.now() - ultimaBusqueda < 20000) return;
+  if (import.meta.env.DEV || buscando || versionNueva || performance.now() - ultimaBusqueda < 20000) return;
   buscando = true; ultimaBusqueda = performance.now();
   fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
-    if (d && d.v && d.v !== __VERSION__) { guardarYa(); try { sessionStorage.setItem('marca.recargo', d.v); } catch { /* nada */ }
+    if (d && d.v && d.v !== __VERSION__) { try { sessionStorage.setItem('marca.recargo', d.v); } catch { /* nada */ }
       // (una sola vez por versión: si el sitio todavía sirve la página vieja, no se queda recargando en círculo)
       let ya = ''; try { ya = sessionStorage.getItem('marca.recargo_hecho') ?? ''; } catch { /* nada */ }
-      if (ya !== d.v) { try { sessionStorage.setItem('marca.recargo_hecho', d.v); } catch { /* nada */ } location.replace(location.pathname + '?v=' + encodeURIComponent(d.v) + location.hash); } }
+      if (ya !== d.v) { versionNueva = d.v; versionDesde = performance.now(); entraVersion(); } }
   }).catch(() => { /* sin red: se sigue con lo que hay */ }).finally(() => { buscando = false; });
 }
+/** Guarda y recarga en un momento de calma: en los menús al toque; jugando, sin pelea ni jefe despierto; las películas y las cartas terminan primero. A los diez minutos entra igual (menos peleando). */
+function entraVersion() {
+  if (!versionNueva) return; const rato = performance.now() - versionDesde;
+  if (estado === 'juego' && j) { if (j.heroe.muerto || j.jefe || j.t - (j.heroe.tCombate ?? -99) < 5) return; } else if (!/^(carga|intro|menu|seleccion|opciones)$/.test(estado) && rato < 600000) return;
+  const v = versionNueva; versionNueva = ''; guardarYa(); try { sessionStorage.setItem('marca.recargo_hecho', v); } catch { /* nada */ }
+  location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash);
+}
+setInterval(entraVersion, 1000);
+// (un archivo que ya no está: hay versión nueva y esta página se quedó vieja. Se pregunta ya, o apenas pasen los 20 s de la última vez)
+addEventListener('falta_archivo', () => { const falta = 20500 - (performance.now() - ultimaBusqueda); if (falta <= 0) buscarVersion(); else setTimeout(buscarVersion, falta); });
 buscarVersion();
 setInterval(buscarVersion, 5 * 60 * 1000);
 registrarInstalacion();

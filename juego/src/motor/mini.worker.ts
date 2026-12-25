@@ -3,6 +3,6 @@
 import { Taller, bajaBlob, type Pedido } from './mini_obra';
 let T: Taller | null = null;
 self.onmessage = (e: MessageEvent) => {
-  const d = e.data; if (d.max) { T = new Taller(d.max, d.quedan, (w, h) => new OffscreenCanvas(w, h), bajaBlob, undefined, d.red); T.avisa = (id, k) => (self as any).postMessage({ id, k }); return; }
+  const d = e.data; if (d.max) { T = new Taller(d.max, d.quedan, (w, h) => new OffscreenCanvas(w, h), bajaBlob, undefined, d.red); T.avisa = (id, k) => (self as any).postMessage({ id, k }); T.falto = (u) => (self as any).postMessage({ falto: u }); return; }
   const p = d as Pedido; T!.pedir(p).then((b) => (self as any).postMessage({ id: p.id, b }, b ? [b] : []), () => (self as any).postMessage({ id: p.id, b: null }));
 };

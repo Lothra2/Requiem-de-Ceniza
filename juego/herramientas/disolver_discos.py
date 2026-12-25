@@ -7,7 +7,7 @@
 #   python3 juego/herramientas/disolver_discos.py hornear uso.json                         escribe los atlas nuevos y el manifiesto (uso.json: t4620_uso.mjs)
 # Después de hornear piezas del catálogo hay que volver a pasarlo (lo que ya no tiene plato no cambia). Los cuadros de antes quedan en
 # `public_prueba/mov/discos_viejos.json`: `__discosViejos` en la página los vuelve a poner.
-import json, os, re, sys, time
+import glob, hashlib, json, os, re, sys, time
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
@@ -57,7 +57,7 @@ class Atlas:
         k = at + suf
         if k not in s.c:
             if len(s.c) > 30: s.c.pop(next(iter(s.c)))
-            f = (s.m['atlas'][at] if not suf else s.m['rel'][k])[0]; im = Image.open(R + f); s.c[k] = np.asarray(im.convert('RGBA' if not suf else 'RGB'))
+            f = (s.m['atlas'][at] if not suf else s.m['rel'][k])[0]; im = Image.open(R + f); s.c[k] = np.asarray(im.convert('RGBA')) # (el relieve y el alto llevan su transparencia: 255 la pieza, 128 lo que arde, 0 el resto)
         return s.c[k]
     def cuadro(s, f): at, x, y, w, h = f[:5]; return tuple(s.capa(at, q)[y:y + h, x:x + w].copy() for q in ('', '_n', '_h'))
 def elegidas(T, ids=None):
@@ -83,13 +83,17 @@ def recortar(p):
     ys, xs = np.nonzero(p[0][..., 3] > 0); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; return tuple(q[y0:y1, x0:x1] for q in p), int(x0), int(y0)
 def hornear(uso):
     """`uso`: {id|var: {n, z: {zona: veces}}} (dónde sale cada pieza). Solo lo que se usa, y solo donde el plato pesa: cada atlas se baja entero, así que van por acto."""
-    T = Atlas(); m = T.m; et = time.strftime('%H%M%S'); viejo = {}; G = {}; saldo = []
+    T = Atlas(); m = T.m; viejo = {}; G = {}; saldo = []
     # se empieza siempre de lo horneado: lo que ya se había deshecho vuelve a sus cuadros de antes (salvo lo que se horneó de nuevo después)
     if os.path.exists(VIEJOS):
         for k, v in json.load(open(VIEJOS)).items():
             if k in m['o'] and m['o'][k]['f'][0][0].startswith('o_sueltos_'): m['o'][k].update(v)
         for t in ('atlas', 'rel'):
-            for n in [n for n in m[t] if n.startswith('o_sueltos_')]: f = R + m[t].pop(n)[0]; os.path.exists(f) and os.remove(f)
+            for n in [n for n in m[t] if n.startswith('o_sueltos_')]: m[t].pop(n)
+    # (25 dic) la hoja que sale igual punto por punto se queda con su archivo de antes: no se sube otra vez al repo. Ojo: siempre con el uso ENTERO (lo que no esta en la lista vuelve a tener su plato)
+    if len(uso) < 2500: raise SystemExit(f'el uso trae {len(uso)} piezas: tiene que ser el entero (t4640_uso.mjs), si no las demas vuelven a tener el plato')
+    huella = lambda im: hashlib.sha1(im.tobytes() + bytes(str(im.shape), 'ascii')).hexdigest(); previos = {}
+    for f in sorted(os.path.basename(q) for q in glob.glob(R + 'o_sueltos_*.webp')): previos[(huella(np.asarray(Image.open(R + f).convert('RGBA'))), f.rsplit('.', 1)[0][-2:] if re.search(r'_[nh]\.webp$', f) else '')] = f
     # el gemelo sin llama (el que se ve cuando el fuego es vivo) sale donde sale su pieza
     for k in list(m['o']):
         i, _, v = k.partition('|')
@@ -116,16 +120,21 @@ def hornear(uso):
             pos[(g, i)] = (len(hojas) - 1, x, y); alto = max(alto, h); x += w + 1; hojas[-1] = max(hojas[-1], y + h)
         for n, hh in enumerate(hojas):
             for q, suf in enumerate(('', '_n', '_h')):
-                im = np.zeros((hh, LADO, 4 if not q else 3), np.uint8)
+                im = np.zeros((hh, LADO, 4), np.uint8)
                 for i, p in enumerate(L):
                     hn, px, py = pos[(g, i)]
                     if hn == n: im[py:py + p[q].shape[0], px:px + p[q].shape[1]] = p[q]
-                nom = f'o_sueltos_{g}{n}'; f = f'{nom}_{et}{suf}.webp'; Image.fromarray(im).save(R + f, lossless=True, quality=100, method=5, exact=not q); (m['rel'] if suf else m['atlas'])[nom + suf] = [f, LADO, hh]; total += os.path.getsize(R + f)
+                if q: im[im[..., 3] == 0] = 0 # (25 dic: iban sin transparencia y con la luz avanzada cada pieza llevaba un rectangulo oscuro)
+                nom = f'o_sueltos_{g}{n}'; hu = huella(im); f = previos.get((hu, suf))
+                if not f: f = f'{nom}_{hu[:8]}{suf}.webp'; Image.fromarray(im).save(R + f, lossless=True, quality=100, method=5, exact=not q); print('  nueva', f)
+                (m['rel'] if suf else m['atlas'])[nom + suf] = [f, LADO, hh]; total += os.path.getsize(R + f)
         print('acto', g, len(L), 'cuadros', [f'{LADO}x{h}' for h in hojas])
     for k, g, hechos in saldo:
         def fin(f): q = hechos[tuple(f)]; n, x, y = pos[(q[0], q[1])]; p = G[q[0]][q[1]][0]; return [f'o_sueltos_{q[0]}{n}', x, y, p.shape[1], p.shape[0], *q[2:]]
         d = m['o'][k]; d['f'] = [fin(f) for f in d['f']]
         if d.get('caras'): d['caras'] = [fin(f) for f in d['caras']]
+    usan = {v[0] for t in ('atlas', 'rel') for v in m[t].values()}
+    for q in glob.glob(R + 'o_sueltos_*.webp'): os.path.basename(q) in usan or os.remove(q)
     json.dump(m, open(R + 'manifiesto.json', 'w'), separators=(',', ':')); json.dump(viejo, open(VIEJOS, 'w'), separators=(',', ':')); print(len(viejo), 'piezas', sum(map(len, G.values())), 'cuadros', round(total / 1e6, 1), 'MB')
 if __name__ == '__main__':
     if sys.argv[1] == 'lamina': lamina(sys.argv[2], sys.argv[3].split(','), int(sys.argv[4]) if len(sys.argv) > 4 else 2)

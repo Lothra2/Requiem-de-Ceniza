@@ -8,6 +8,8 @@ import { impactoEn } from './impacto';
 import { cortinaEn, estallaHielo, estallaLuz, estallaSombra } from './reventones';
 import { coronaEn, hayCorona } from './corona';
 import { novaHielo } from './hielo';
+import { fijarZonaFx, regadosFx, sitioFx } from '../mundo/tapa';
+export { regadosFx, sitioFx, tocaFx } from '../mundo/tapa';
 
 const G = globalThis as any;
 type Cu = [number, number, number, number, number, number];
@@ -123,12 +125,13 @@ export function ponerFx(n: string, el: ElFx, x: number, y: number, o: Partial<Ll
 }
 export function moverLlamas(dt: number) { cuidar(); for (let i = mundo.length - 1; i >= 0; i--) { const q = mundo[i]; q.t += dt; if (q.sigue) { q.x = q.sigue.x; q.y = q.sigue.y; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.t >= q.d) mundo.splice(i, 1); } }
 type AP = (x: number, y: number) => [number, number];
-export interface ItemFx { prof: number; draw: () => void; ax: number; ay: number }
+export interface ItemFx { prof: number; draw: () => void; ax: number; ay: number; mx?: number }
+const anchos = new Map<string, number>(); const medioAncho = (n: string) => { let v = anchos.get(n); if (v === undefined) { const h = hojaDe(n); if (!h) return 24; v = 0; for (const L of h.cu) for (const c of L) v = Math.max(v, c[2] / 2); anchos.set(n, v); } return v; };
 export function itemsLlamas(ctx: CanvasRenderingContext2D, aP: AP): ItemFx[] {
   const out: ItemFx[] = []; for (const q of mundo) { if (q.t < 0) continue; const h = hojaDe(q.n); if (!h) continue; const i = h.lazo ? cuadroLazo(q.n, q.t * q.vel, q.sem % 32) : (q.t + (q.ini ?? 0)) * q.vel * h.fps, fin = h.lazo ? Math.min(1, (q.d - q.t) / 0.45, q.t / 0.16 + 0.2) : 1;
     const dib = (serie: number) => () => { const [px, py] = aP(q.x, q.y); pintaFx(ctx, q.n, q.el, i, px, py - q.z, { serie, alfa: q.alfa * (h.lazo ? Math.min(1, fin * 1.6) : 1), esc: q.esc * (h.lazo && fin < 1 ? 0.6 + 0.4 * fin : 1), espejo: h.capas ? false : q.espejo }); };
     if (h.capas) { out.push({ prof: q.x + q.y - q.r * 0.75 + q.prof, ax: q.x, ay: q.y, draw: dib(0) }, { prof: q.x + q.y + q.r * 0.75 + q.prof, ax: q.x, ay: q.y, draw: dib(1) }); }
-    else out.push({ prof: q.x + q.y + (q.tras ? -0.3 : 0.3) + q.prof, ax: q.x, ay: q.y, draw: dib(q.serie ?? 0) }); }
+    else out.push({ prof: q.x + q.y + (q.tras ? -0.3 : 0.3) + q.prof, ax: q.x, ay: q.y, mx: medioAncho(q.n) * q.esc, draw: dib(q.serie ?? 0) }); }
   return out;
 }
 /** Las luces de lo que arde (luces.ts). Un estallido pega fuerte y se apaga con su fuego. */
@@ -160,7 +163,7 @@ export function bolaDeFuego(x: number, y: number, px: number, el: ElFx = 'fuego'
 export function estallidoEn(x: number, y: number, radio: number, el: ElFx = 'fuego', o: { z?: number; aro?: boolean; quedan?: number; luz?: number; t?: number } = {}): boolean {
   if (!bolaDeFuego(x, y, radio * 15.6, el, o)) return false; const t = o.t ?? 0;
   if (o.aro !== false && radio >= 1.1) ondaEn(x, y, radio, el, 0.5, t);
-  const nq = o.quedan ?? Math.min(9, Math.round(radio * 3)); for (let i = 0; i < nq; i++) { const a = (i / nq) * 6.28 + Math.random() * 0.8, r = radio * (0.25 + 0.6 * Math.random()), w = 9 + Math.random() * 9, [h] = hogueraDe(w, i); ponerFx(h, el, x + Math.cos(a) * r, y + Math.sin(a) * r, { t: t - 0.18 - Math.random() * 0.2, d: 0.7 + Math.random() * 1.1, luz: i % 3 ? 0 : 0.6, sem: i * 37 + Math.floor(x * 11) }); }
+  const nq = o.quedan ?? Math.min(9, Math.round(radio * 3)); for (let i = 0; i < nq; i++) { const a = (i / nq) * 6.28 + Math.random() * 0.8, r = radio * (0.25 + 0.6 * Math.random()), w = 9 + Math.random() * 9, [h] = hogueraDe(w, i); ponerDesde(h, el, x, y, x + Math.cos(a) * r, y + Math.sin(a) * r, { t: t - 0.18 - Math.random() * 0.2, d: 0.7 + Math.random() * 1.1, luz: i % 3 ? 0 : 0.6, sem: i * 37 + Math.floor(x * 11) }); }
   return true;
 }
 /** De qué color es el polvo de donde se está parado (lo pone escena.ts con la zona). */
@@ -169,20 +172,22 @@ let pisoDe: (x: number, y: number) => ElFx = () => 'tierra'; export const fijarP
 export function polvoEn(x: number, y: number, radio: number, el: ElFx | null = null, alfa = 0.9, t = 0): boolean { if (!llamasListas()) return false; const [n, e] = talla(T_POLVO, radio * PXC); return !!n && !!ponerFx(n, el ?? pisoDe(x, y), x, y, { esc: e, r: radio, luz: 0, alfa, t, ini: 0.1, d: largoFx(n) - 0.1 }); }
 /** La onda de un rayo: la corriente que corre por el piso. Dos aros de arcos que saltan de punta a punta, cada uno más afuera, y otros que salen del medio, con el polvo que
  *  levanta (antes era un aro de llamas azules: se leía como hongos). */
-let juegoFx: any = null; export const fijarJuegoFx = (j: any) => { juegoFx = j; };
+let juegoFx: any = null; export const fijarJuegoFx = (j: any) => { juegoFx = j; fijarZonaFx(j?.zona ?? null); };
+/** (25 dic 2026) Lo que se riega desde (cx, cy): donde de verdad llega, contra la estatua o el muro que lo frena (mundo/tapa.ts, `__poderesCruzan`). */
+const ponerDesde = (n: string, el: ElFx, cx: number, cy: number, x: number, y: number, o: Partial<Llama>) => { const s = sitioFx(cx, cy, x, y); return s ? ponerFx(n, el, s[0], s[1], o) : null; };
 function corrienteEn(x: number, y: number, radio: number, t: number): boolean {
-  const j = juegoFx; if (!j) return false; const R = Math.random, arco = (a0: number, r0: number, a1: number, r1: number, ta: number) => j.efectos.push({ id: 'arco_cadena', x: x + Math.cos(a0) * r0, y: y + Math.sin(a0) * r0, x2: x + Math.cos(a1) * r1, y2: y + Math.sin(a1) * r1, t: t - ta, dir: 0, escala: 1, z: 0, dur: 0.3, za: 3, zb: 3, chico: true, quieto: true, sinLuz: true, suave: true, sem: Math.floor(R() * 1e6) });
+  const j = juegoFx; if (!j) return false; const R = Math.random, arco = (a0: number, r0: number, a1: number, r1: number, ta: number) => { const p = sitioFx(x, y, x + Math.cos(a0) * r0, y + Math.sin(a0) * r0), q = sitioFx(x, y, x + Math.cos(a1) * r1, y + Math.sin(a1) * r1); if (p && q && Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.2) j.efectos.push({ id: 'arco_cadena', x: p[0], y: p[1], x2: q[0], y2: q[1], t: t - ta, dir: 0, escala: 1, z: 0, dur: 0.3, za: 3, zb: 3, chico: true, quieto: true, sinLuz: true, suave: true, sem: Math.floor(R() * 1e6) }); };
   const n = E.tactil ? 6 : Math.min(11, Math.round(5 + radio * 1.4)), g = R() * 6.28; for (let i = 0; i < n; i++) { const a = g + (i / n) * 6.2832, b = g + ((i + 1) / n) * 6.2832; if (R() > 0.24) arco(a + (R() - 0.5) * 0.2, radio * (0.84 + 0.2 * R()), b + (R() - 0.5) * 0.3, radio * (0.8 + 0.26 * R()), 0.13 + 0.05 * R()); if (radio > 2 && !E.tactil && R() > 0.42) arco(a + 0.3, radio * (0.42 + 0.2 * R()), b + 0.3, radio * (0.45 + 0.24 * R()), 0.07); if (i % 2 === 0) arco(a, 0.2, a + (R() - 0.5) * 0.5, radio * (0.7 + 0.25 * R()), 0.02 + 0.05 * R()); }
   polvoEn(x, y, radio, null, 0.75, t); return true;
 }
 /** Una onda de llamas que corre por el piso hasta `radio` casillas. */
-export function ondaEn(x: number, y: number, radio: number, el: ElFx = 'fuego', luz = 0.8, t = 0, alfa = 1): boolean { if (!llamasListas()) return false; if (el === 'rayo' && !G.__rayoLlama && corrienteEn(x, y, radio, t)) return true; if (el === 'frio' && !G.__hieloLlama) { polvoEn(x, y, radio, 'nieve', 0.9 * alfa, t); if (radio < 1.4 || !novaHielo(x, y, radio, { t })) coronaEn(x, y, radio * 0.94, 'escarcha', { alto: 9 + 4.5 * Math.sqrt(radio), d: 0.36 + 0.055 * radio, t }); return true; } if (el === 'sombra' && !G.__sombraLlama) { polvoEn(x, y, radio, 'sombra', 0.8 * alfa, t); coronaEn(x, y, radio * 0.8, 'oscuro', { alto: 10 + 5 * Math.sqrt(radio), d: 0.42 + 0.06 * radio, t }); const n = Math.min(14, Math.round(4 + radio * 2.4)), a0 = Math.random() * 6; for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.283, r = radio * (0.62 + 0.3 * Math.random()), [h] = hogueraDe(9 + 8 * Math.random(), i); ponerFx(h, 'sombra', x + Math.cos(a) * r, y + Math.sin(a) * r, { t: t - 0.1 - r * 0.03, d: 0.6 + Math.random() * 0.6, luz: i % 4 ? 0 : 0.6, sem: i * 29 }); } return true; } if (el === 'luz' && !G.__luzLlama) { cortinaEn(x, y, radio, 'luz', { t, alfa }); polvoEn(x, y, radio * 0.95, null, 0.45 * alfa, t); return true; } const [n, e] = talla(T_ONDA, radio * PXC); return !!n && !!ponerFx(n, el, x, y, { esc: e, r: radio, luz, t, d: largoFx(n) - 0.085, alfa, ini: 0.085 }); } // (los dos primeros cuadros, donde es una flor de pétalos, no se ven)
+export function ondaEn(x: number, y: number, radio: number, el: ElFx = 'fuego', luz = 0.8, t = 0, alfa = 1): boolean { if (!llamasListas()) return false; if (el === 'rayo' && !G.__rayoLlama && corrienteEn(x, y, radio, t)) return true; if (el === 'frio' && !G.__hieloLlama) { polvoEn(x, y, radio, 'nieve', 0.9 * alfa, t); if (radio < 1.4 || !novaHielo(x, y, radio, { t })) coronaEn(x, y, radio * 0.94, 'escarcha', { alto: 9 + 4.5 * Math.sqrt(radio), d: 0.36 + 0.055 * radio, t }); return true; } if (el === 'sombra' && !G.__sombraLlama) { polvoEn(x, y, radio, 'sombra', 0.8 * alfa, t); coronaEn(x, y, radio * 0.8, 'oscuro', { alto: 10 + 5 * Math.sqrt(radio), d: 0.42 + 0.06 * radio, t }); const n = Math.min(14, Math.round(4 + radio * 2.4)), a0 = Math.random() * 6; for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.283, r = radio * (0.62 + 0.3 * Math.random()), [h] = hogueraDe(9 + 8 * Math.random(), i); ponerDesde(h, 'sombra', x, y, x + Math.cos(a) * r, y + Math.sin(a) * r, { t: t - 0.1 - r * 0.03, d: 0.6 + Math.random() * 0.6, luz: i % 4 ? 0 : 0.6, sem: i * 29 }); } return true; } if (el === 'luz' && !G.__luzLlama) { cortinaEn(x, y, radio, 'luz', { t, alfa }); polvoEn(x, y, radio * 0.95, null, 0.45 * alfa, t); return true; } const [n, e] = talla(T_ONDA, radio * PXC); return !!n && !!ponerFx(n, el, x, y, { esc: e, r: radio, luz, t, d: largoFx(n) - 0.085, alfa, ini: 0.085 }); } // (los dos primeros cuadros, donde es una flor de pétalos, no se ven)
 /** Una columna que sale del piso. */
 export function columnaEn(x: number, y: number, grande = false, el: ElFx = 'fuego', t = 0): boolean { return !!ponerFx(grande ? 'columna_g' : 'columna_c', el, x, y, { luz: 1, t }); }
 /** Una nube de gas que se arrastra: varias de su tamaño regadas hasta cubrir `radio` casillas (una sola agrandada se ve a bloques). */
 export function nubeEn(x: number, y: number, radio: number, d: number, el: ElFx = 'veneno', alfa = 0.85, t = 0): Llama | null {
   if (!llamasListas()) return null; const w = radio * PXC, n = w < 62 ? 1 : w < 96 ? 1 : Math.min(E.tactil ? 4 : 6, Math.round((w / 62) ** 1.5)), luz = el === 'veneno' ? 0.35 : 0; let r: Llama | null = null; const a0 = Math.random() * 6.28;
-  for (let i = 0; i < n; i++) { const [h] = talla(T_NUBE, n > 1 ? 78 : w), a = a0 + (i / n) * 6.28, q = n > 1 ? radio * 0.55 : 0; r = ponerFx(h, el, x + Math.cos(a) * q, y + Math.sin(a) * q, { d, r: Math.min(radio, 1.8) * 0.5, luz: i ? 0 : luz, alfa, t: t - i * 0.05 }); } return r;
+  for (let i = 0; i < n; i++) { const [h] = talla(T_NUBE, n > 1 ? 78 : w), a = a0 + (i / n) * 6.28, q = n > 1 ? radio * 0.55 : 0; r = ponerDesde(h, el, x, y, x + Math.cos(a) * q, y + Math.sin(a) * q, { d, r: Math.min(radio, 1.8) * 0.5, luz: i ? 0 : luz, alfa, t: t - i * 0.05 }) ?? r; } return r;
 }
 /** El viento que da vueltas alrededor de un punto (o de alguien, `sigue`) mientras dura. */
 export function vorticeEn(x: number, y: number, radio: number, d: number, el: ElFx, o: Partial<Llama> = {}): Llama | null { if (!llamasListas()) return null; const [n, e] = talla(T_VORTICE, radio * PXC); return n ? ponerFx(n, el, x, y, { d, esc: e, r: radio, luz: 0, ...o }) : null; }
@@ -219,7 +224,7 @@ export function fluidoDe(f: PideFx, el: ElFx | null): boolean {
     case 'nube': return !!nubeEn(f.x, f.y, r, f.d, el, f.alfa ?? 0.8, t);
     case 'polvo': return polvoEn(f.x, f.y, Math.max(0.9, r), el === 'tierra' || el === 'piedra' ? null : el, 0.85, t);
     case 'geiser': return columnaEn(f.x, f.y, s > 1.2, el, t);
-    case 'llamas': { if (!f.pts || f.m?.franja) return false; f.pts.forEach(([dx, dy, k, ret], i) => { const [h] = hogueraDe((9 + 9 * Math.min(1.6, k)) * Math.min(1.3, s), i); ponerFx(h, el, f.x + dx, f.y + dy, { t: t - (ret ?? 0), d: f.d * (0.85 + 0.15 * ((i * 0.618) % 1)), luz: i % 3 ? 0 : 0.7, sem: i * 53 + 7 }); }); return true; }
+    case 'llamas': { if (!f.pts || f.m?.franja) return false; regadosFx(f.x, f.y, f.pts).forEach(([dx, dy, k, ret], i) => { const [h] = hogueraDe((9 + 9 * Math.min(1.6, k)) * Math.min(1.3, s), i); ponerFx(h, el, f.x + dx, f.y + dy, { t: t - (ret ?? 0), d: f.d * (0.85 + 0.15 * ((i * 0.618) % 1)), luz: i % 3 ? 0 : 0.7, sem: i * 53 + 7 }); }); return true; }
   }
   return false;
 }

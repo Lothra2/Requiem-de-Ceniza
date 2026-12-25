@@ -1,3 +1,4 @@
+import { rocaHelada } from './hielos';
 import { registrar, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { masa, bulto, hueso as hM, ruido, type Comp } from '../render';
@@ -337,7 +338,7 @@ registrar(
   {
     id: 'roca_penasco', nombre: ['Roca de caverna', 'Cavern rock'], tema: 'cueva',
     variantes: ['c', 'h', 'm'].flatMap((f) => MACIZOS.map((v) => f + '_' + v)), huella: [2, 2], bloquea: false,
-    armar: (v, _f) => {
+    armar: (v, _f, a) => { if (v[0] === 'h') { const q = rocaHelada(a, v); if (q) return q; } // (25 dic 2026: hielos.ts)
       const r = azar(v), ps: Pieza[] = [], fam = v[0] as 'c' | 'h' | 'm', cl = v[2], dir = +v.split('_')[2], [lo, hi] = CLASES_MAC[cl] ?? [50, 66];
       { const al = entre(r, lo, hi), m = macizo(r, ps, al, fam, cl === 'b', dir); adornarPenasco(r, ps, fam, cl === 'b', m.sobre, m.voladizos); }
       ps.push(suelo());

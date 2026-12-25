@@ -1,3 +1,4 @@
+import { muroY } from './muros_y';
 import { conVarianteY, registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { huevos } from './rarezas';
@@ -564,4 +565,5 @@ registrar(
     },
   },
 );
-conVarianteY('a2_muro_pozo', 'a2_muro_sol', 'a2_muro_dormidos', 'a2_muro_rey', 'a2_columnata', 'a2_lecho_dormido');
+conVarianteY('a2_columnata', 'a2_lecho_dormido');
+muroY('a2_muro_pozo', 'a2_muro_sol', 'a2_muro_dormidos', 'a2_muro_rey');

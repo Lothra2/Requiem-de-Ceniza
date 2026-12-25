@@ -88,7 +88,9 @@ let obrero: Worker | null | undefined; let local: Taller | null = null; const es
 const avances = new Map<string, number>();
 /** Cuánto lleva armada una receta (0 a 1), para la barra de carga. */
 export const avanceDe = (n: string) => avances.get(n) ?? 0;
-const taller = () => (local ??= new Taller(memoriaJusta() ? 1 : 2, memoriaJusta() ? 1 : 3, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, bajaBlob));
+const taller = () => { if (!local) { local = new Taller(memoriaJusta() ? 1 : 2, memoriaJusta() ? 1 : 3, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, bajaBlob); local.falto = faltaArchivo; } return local; };
+/** (25 dic 2026) Un archivo que ya no está en el sitio: casi siempre es que salió otra versión con el juego abierto. main.ts lo escucha y busca la nueva. */
+export function faltaArchivo(u: string) { console.warn('ya no está', u); try { window.dispatchEvent(new CustomEvent('falta_archivo', { detail: u })); } catch { /* sin página */ } }
 /** (pruebas) cuántos se armaron, en cuánto tiempo y cuántos en la página en vez del obrero. */
 export const grandesMedidas = { n: 0, ms: 0, peor: 0, enPagina: 0, mal: 0 };
 function hilo(): Worker | null {
@@ -96,7 +98,7 @@ function hilo(): Worker | null {
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || G.__grandesEnPagina) return (obrero = null);
   try {
     obrero = new Worker(new URL('./mini.worker.ts', import.meta.url), { type: 'module' }); const M = memoriaJusta(); obrero.postMessage({ max: M ? 3 : (navigator.hardwareConcurrency || 4) >= 8 ? 6 : 4, quedan: M ? 1 : 4, red: 12 });
-    obrero.onmessage = (e) => { if (e.data.k !== undefined) { avances.set(e.data.id, e.data.k); return; } const f = espera.get(e.data.id); espera.delete(e.data.id); f?.(e.data.b); };
+    obrero.onmessage = (e) => { if (e.data.falto) { faltaArchivo(e.data.falto); return; } if (e.data.k !== undefined) { avances.set(e.data.id, e.data.k); return; } const f = espera.get(e.data.id); espera.delete(e.data.id); f?.(e.data.b); };
     // (un navegador sin lienzo en los obreros: lo pendiente y lo que venga se arma en la página)
     obrero.onerror = () => { obrero?.terminate(); obrero = null; for (const f of [...espera.values()]) f(null); espera.clear(); };
   } catch { obrero = null; }

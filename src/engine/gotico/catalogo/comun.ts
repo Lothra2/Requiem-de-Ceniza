@@ -1,3 +1,4 @@
+import { escaleraSube } from './hielos';
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { caldero } from './rarezas';
@@ -620,7 +621,7 @@ registrar(
   },
   {
     id: 'com_escalera_subida', nombre: ['Escalera que sube', 'Stairs up'], tema: 'comun', variantes: ['piedra', 'musgo'], huella: [3, 4], bloquea: true,
-    armar: (v, _f, a) => {
+    armar: (v, _f, a) => { if (!(globalThis as { __hielosViejos?: boolean }).__hielosViejos) return escaleraSube(a, 'paramo'); // (25 dic 2026: hielos.ts)
       const ps: Pieza[] = [];
         suelo(a, ps, 32, 30, 4);
         // muro de roca al fondo con un arco oscuro; los peldaños suben hacia él

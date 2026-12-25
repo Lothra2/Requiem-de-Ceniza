@@ -1,4 +1,6 @@
-import { conVarianteY, registrar, type Pieza } from '../objeto';
+import { muroY } from './muros_y';
+import { muroObsidiana } from './obsidiana';
+import { registrar, type Pieza } from '../objeto';
 import { MATERIALES } from '../materiales';
 
 // Los muros del acto 5 (22 nov 2026): la Fragua, la Garganta, el Corazón de la Brasa y el Abismo de los Susurros llevaban la
@@ -51,6 +53,7 @@ registrar(
   {
     id: 'a5_muro_obsidiana', nombre: ['Muro de obsidiana', 'Obsidian wall'], tema: T5, variantes: ['herida', 'herida2', 'brasa', 'brasa2', 'runas', 'liso', 'roto'], huella: [5, 1], bloquea: true,
     armar: (v, _f, a) => {
+      const nuevo = muroObsidiana(a, v); if (nuevo) return nuevo;
       const ps: Pieza[] = [];
       ps.push(a.caja(0, 0, 0, L, T, H, { mat: 'a5m_obsidiana', tono: -0.1 }));
       // la obsidiana en lajas facetadas, partidas en diagonal
@@ -74,4 +77,4 @@ registrar(
     },
   },
 );
-conVarianteY('a5_muro_fragua', 'a5_muro_obsidiana');
+muroY('a5_muro_fragua', 'a5_muro_obsidiana');

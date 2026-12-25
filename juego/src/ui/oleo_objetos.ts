@@ -100,10 +100,13 @@ function pintar(p: Pintura, d: any, W: number, H: number): Hecha {
   const pad = Math.max(2, Math.round(Math.min(W, H) * 0.05)), f = lienzo(w + pad * 2, h + pad * 2), q = f.getContext('2d')!; q.imageSmoothingQuality = 'high'; const so = Math.max(1, Math.round(pad * 0.5)); q.save(); q.shadowColor = 'rgba(0,0,0,0.62)'; q.shadowBlur = so * 1.6; q.shadowOffsetX = so; q.shadowOffsetY = so; q.drawImage(c, pad, pad, w, h); q.restore(); c.width = 0;
   const en = d.arma ? d.arma.encanto : d.encanto; let aura: HTMLCanvasElement | undefined;
   if (en && ENCANTO[en]) { // (el encanto: la hoja se enciende del color de su elemento y le sale un aura que respira)
-    const m = lienzo(f.width, f.height), k = m.getContext('2d')!; k.drawImage(f, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = ENCANTO[en]!; k.fillRect(0, 0, m.width, m.height); aura = lienzo(f.width, f.height); const u = aura.getContext('2d')!; const z = Math.max(1, Math.round(Math.min(w, h) / 9));
-    u.globalAlpha = 0.5; u.imageSmoothingQuality = 'high'; for (const v of [z, z * 2]) { const s = lienzo(Math.max(2, Math.ceil(m.width / v)), Math.max(2, Math.ceil(m.height / v))), y = s.getContext('2d')!; y.imageSmoothingQuality = 'high'; y.drawImage(m, 0, 0, s.width, s.height); u.drawImage(s, 0, 0, aura.width, aura.height); }
+    const m = lienzo(f.width, f.height), k = m.getContext('2d')!; k.drawImage(f, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = ENCANTO[en]!; k.fillRect(0, 0, m.width, m.height); const z = Math.max(1, Math.round(Math.min(w, h) / 9));
+    // (25 dic: el aura va en un lienzo del tamaño de la casilla, con aire para lo que se difumina, y se apaga antes de los cuatro bordes. En el lienzo justo de la pieza salía cortada a regla)
+    const aw = Math.max(f.width, W + (f.width - W) % 2), ah = Math.max(f.height, H + (f.height - H) % 2), ox = (aw - f.width) / 2, oy = (ah - f.height) / 2, g0 = lienzo(aw, ah); g0.getContext('2d')!.drawImage(m, ox, oy); aura = lienzo(aw, ah); const u = aura.getContext('2d')!;
+    u.globalAlpha = 0.5; u.imageSmoothingQuality = 'high'; for (const v of [z, z * 2]) { const s = lienzo(Math.max(2, Math.ceil(aw / v)), Math.max(2, Math.ceil(ah / v))), y = s.getContext('2d')!; y.imageSmoothingQuality = 'high'; y.drawImage(g0, 0, 0, s.width, s.height); u.drawImage(s, 0, 0, aw, ah); }
+    u.globalAlpha = 1; u.globalCompositeOperation = 'destination-in'; for (const [L, gx, gy] of [[aw, aw, 0], [ah, 0, ah]] as [number, number, number][]) { const G2 = u.createLinearGradient(0, 0, gx, gy), b = Math.min(0.45, (z * 1.6) / L); G2.addColorStop(0, 'rgba(0,0,0,0)'); G2.addColorStop(b, '#000'); G2.addColorStop(1 - b, '#000'); G2.addColorStop(1, 'rgba(0,0,0,0)'); u.fillStyle = G2; u.fillRect(0, 0, aw, ah); }
   }
-  puntos += f.width * f.height * (aura ? 2 : 1); return { c: f, aura, pad, t: performance.now(), uso: performance.now() };
+  puntos += f.width * f.height + (aura ? aura.width * aura.height : 0); return { c: f, aura, pad, t: performance.now(), uso: performance.now() };
 }
 /** ¿Esta forma tiene su pintura en el índice (y bajó bien)? Con el índice todavía en camino, no. */
 export function tieneOleo(d: any): boolean {
@@ -120,13 +123,14 @@ export function pintarObjeto(d: any, x: number, y: number, w: number, h: number)
     const p = pinturas.get(k); if (p === undefined) { pedir(k); return true; } if (typeof p === 'string') return p === 'baja';
     if (ya - cuadroT > 12) { cuadroT = ya; enCuadro = 0; } if (enCuadro >= POR_CUADRO) return true; p.uso = ya; q = pintar(p, d, W, H); const ms = performance.now() - ya; enCuadro += ms; estadoOleo.hechas++; estadoOleo.ms += ms; estadoOleo.max = Math.max(estadoOleo.max, ms); hechas.set(ck, q);
     // (las que hace rato no se ven se sueltan: a lo sumo unos 10 millones de puntos hechos y 90 pinturas a mano)
-    if (puntos > 1e7 || hechas.size > 260) for (const [a, v] of [...hechas].sort((s, t) => s[1].uso - t[1].uso).slice(0, hechas.size >> 2)) { puntos -= v.c.width * v.c.height * (v.aura ? 2 : 1); v.c.width = 0; if (v.aura) v.aura.width = 0; hechas.delete(a); }
+    if (puntos > 1e7 || hechas.size > 260) for (const [a, v] of [...hechas].sort((s, t) => s[1].uso - t[1].uso).slice(0, hechas.size >> 2)) { puntos -= v.c.width * v.c.height + (v.aura ? v.aura.width * v.aura.height : 0); v.c.width = 0; if (v.aura) v.aura.width = 0; hechas.delete(a); }
     if (pinturas.size > 90) for (const [a, v] of [...pinturas].filter((s) => typeof s[1] !== 'string').sort((s, t) => (s[1] as Pintura).uso - (t[1] as Pintura).uso).slice(0, 30)) { void v; pinturas.delete(a); }
   }
   q.uso = ya; const X = Math.round(m.e + (x + w / 2) * m.a - q.c.width / 2), Y = Math.round(m.f + (y + h / 2) * m.d - q.c.height / 2), al = ctx.globalAlpha * Math.min(1, (ya - q.t) / 160 + 0.15);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-  if (q.aura) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (0.62 + 0.28 * Math.sin(ya / 520)); ctx.drawImage(q.aura, X, Y); ctx.globalCompositeOperation = 'source-over'; }
-  ctx.globalAlpha = al; ctx.drawImage(q.c, X, Y); if (q.aura) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (0.16 + 0.10 * Math.sin(ya / 520)); ctx.drawImage(q.aura, X, Y); }
+  const Xa = q.aura ? X - (q.aura.width - q.c.width) / 2 : 0, Ya = q.aura ? Y - (q.aura.height - q.c.height) / 2 : 0;
+  if (q.aura) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (0.62 + 0.28 * Math.sin(ya / 520)); ctx.drawImage(q.aura, Xa, Ya); ctx.globalCompositeOperation = 'source-over'; }
+  ctx.globalAlpha = al; ctx.drawImage(q.c, X, Y); if (q.aura) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (0.16 + 0.10 * Math.sin(ya / 520)); ctx.drawImage(q.aura, Xa, Ya); }
   ctx.restore(); return true;
 }
 G.__oleoObjetos = { estado: estadoOleo, listas: () => hechas.size, clave: claveForma, indice: () => indice, pinturas };

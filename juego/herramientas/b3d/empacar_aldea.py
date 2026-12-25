@@ -8,12 +8,14 @@
 # Uso: python3 juego/herramientas/b3d/empacar_aldea.py [carpeta de gente] [carpeta de animales] [ids]   (SAL_B=<copia de mov/b> para ensayar sin tocar lo publicado)
 import hashlib, json, os, sys
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from alto_sano import guarda_alto  # (el alto siempre sin pérdida)
 AQUI = os.path.dirname(os.path.abspath(__file__)); SAL = os.path.realpath(os.environ.get('SAL_B') or os.path.join(AQUI, '../../public_prueba/mov/b')); ANCHO = 1024; REL_Q = 80
 GENTE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/w/aldea_c'; BICHOS = sys.argv[2] if len(sys.argv) > 2 else '/tmp/w/bichos_c'; SOLO = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else None
 hecho = {}; peso = 0; pix = 0
 def guarda(img, nom, suf, **kw):
     global peso
-    t = os.path.join(SAL, nom + suf + '.tmp.webp'); img.save(t, 'WEBP', **kw); arch = f'{nom}{suf}.{hashlib.md5(open(t, "rb").read()).hexdigest()[:8]}.webp'; os.replace(t, os.path.join(SAL, arch)); peso += os.path.getsize(os.path.join(SAL, arch)); return [arch, img.width, img.height]
+    t = os.path.join(SAL, nom + suf + '.tmp.webp'); guarda_alto(img, t) if suf == '_h' else img.save(t, 'WEBP', **kw); arch = f'{nom}{suf}.{hashlib.md5(open(t, "rb").read()).hexdigest()[:8]}.webp'; os.replace(t, os.path.join(SAL, arch)); peso += os.path.getsize(os.path.join(SAL, arch)); return [arch, img.width, img.height]
 def empaca(base, id_, nom, items):
     """Los cuadros pedidos en hojas de ANCHO, con su relieve. Devuelve (atlas, relieve, claves de `m`)."""
     global pix

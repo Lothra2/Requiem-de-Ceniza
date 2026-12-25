@@ -1,6 +1,6 @@
 // Fuegos de Doom que no son objetos (ESPECIALES de la Forja): el arma encantada, los cuerpos que arden (estado quemado),
 // los cadáveres muertos por fuego, el suelo que sigue ardiendo después de un poder y el cuerpo de Ozmaren.
-import { llamasListas, hogueraDe, ponerFx, elDePaleta, LUZ_FX, bolaEn, llamaDePie, pintaFx } from './llamas';
+import { llamasListas, hogueraDe, ponerFx, sitioFx, elDePaleta, LUZ_FX, bolaEn, llamaDePie, pintaFx } from './llamas';
 import { hojaArde, hojaFluida } from './hoja_viva';
 import { kCometa } from './tamano_poder';
 import * as D from '../../../src/engine/gotico/fuego_doom';
@@ -198,7 +198,7 @@ export function seguirSuelo(j: Juego, dt: number) {
 export function prender(x: number, y: number, radio: number, frio = false, paleta?: D.NombrePaleta, dura?: number, tapa = false) {
   // (23 dic 2026) el piso arde con llamas simuladas, cada una con su tamaño y su tiempo: las del medio más altas y las que más duran
   if (llamasListas()) { const el = paleta ? elDePaleta(paleta) : frio ? 'animas' : 'fuego', D0 = dura ?? nVal(ESPECIALES.suelo_ardiente.dura_s, 4), n = Math.min(E.tactil ? 9 : 16, Math.max(3, Math.round(radio * radio * 2.1 + 2)));
-    for (let i = 0; i < n; i++) { const a = i * 2.39996 + x, r = radio * 0.92 * Math.sqrt((i + 0.4) / n), k = 1 - r / radio, w = 10 + 17 * k * Math.min(1, radio / 1.6) + ((i * 7) % 5), [h, w0] = hogueraDe(w, i); ponerFx(h, el, x + Math.cos(a) * r, y + Math.sin(a) * r, { t: -0.04 * i * Math.random(), d: D0 * (0.55 + 0.5 * k + 0.15 * Math.random()), esc: Math.abs(w / w0 - 1) < 0.14 ? 1 : w / w0, luz: i % 4 ? 0 : 0.8, sem: i * 53 + Math.floor(x * 7) }); } return; }
+    for (let i = 0; i < n; i++) { const a = i * 2.39996 + x, r = radio * 0.92 * Math.sqrt((i + 0.4) / n), k = 1 - r / radio, w = 10 + 17 * k * Math.min(1, radio / 1.6) + ((i * 7) % 5), [h, w0] = hogueraDe(w, i), q = sitioFx(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r); if (q) ponerFx(h, el, q[0], q[1], { t: -0.04 * i * Math.random(), d: D0 * (0.55 + 0.5 * k + 0.15 * Math.random()), esc: Math.abs(w / w0 - 1) < 0.14 ? 1 : w / w0, luz: i % 4 ? 0 : 0.8, sem: i * 53 + Math.floor(x * 7) }); } return; }
   const esp = ESPECIALES.suelo_ardiente, c = esp.celda;
   if (charcos.length >= (E.tactil ? 4 : 8)) charcos.shift();
   const rpx = Math.min(80, radio * nVal(esp.radio_px_por_casilla, 16)), rc = rpx / c;

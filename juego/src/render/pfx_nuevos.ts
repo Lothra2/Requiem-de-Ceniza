@@ -14,6 +14,7 @@ import { estallaLuz, cortinaEn } from './reventones';
 import { dobleDeLuz, pilarDeLuz } from './forma_luz';
 import { raizViva } from './raices';
 import { novaHielo } from './hielo';
+import { prender } from './fuego_especial';
 
 const G = globalThis as any;
 export const hayPfxNuevos = () => !G.__pfxViejos && G.__modoAnim === 'b' && llamasListas();
@@ -68,10 +69,29 @@ function abre(x: number, y: number, r: number) { coronaEn(x, y, r * 0.8, 'oscuro
 /** Un chorro desde el sitio hacia `dir` (ocho rumbos): bolas cada vez más grandes que se encienden una tras otra. */
 function aliento(e: Efecto, s: number, el: ElFx) { if ((e as any).hab === 'palma_dragon') return; const a = ((e.dir ?? 0) * Math.PI) / 4, vx = Math.cos(a), vy = Math.sin(a); for (let i = 0; i < 6; i++) bolaDeFuego(e.x + vx * (0.7 + i * 0.62), e.y + vy * (0.7 + i * 0.62), (11 + i * 4.2) * s, el, { z: 26 - i * 2, t: -i * 0.045, luz: i % 2 ? 0 : 0.7 }); }
 
+/**
+ * (25 dic 2026) Los del mundo, sin `pfx:` (los que piden los monstruos, los jefes y el piso): aros de neón de un punto, el pentagrama morado, la mancha de fuego difusa que quedaba cortada
+ * en franjas contra una estatua (las puntas de las llamas por detrás aunque el fuego estuviera delante). Cada uno pide su materia, y el piso que arde son llamas paradas cada una en su sitio
+ * (`prender`), que se frenan contra lo alto (mundo/tapa.ts). Los de un poder con su propio dibujo no llegan acá: los para antes el de su clase. `__fxMundoViejos` vuelve a los de antes.
+ */
+const HUESO = { o: '#1c1610', c: '#d8ccb0', l: '#fffaf0', e: '#8a7c60' }, rayoCae = (x: number, y: number, s: number) => { const j = jRef as any; ondaEn(x, y, 1.3 * s, 'rayo'); estallaLuz(x, y, 16 * s, { z: 8 }); if (j) j.efectos.push({ id: 'arco_cadena', x: x + (R() - 0.5), y: y - 0.8, x2: x, y2: y, t: 0, dir: 0, escala: 1, z: 0, dur: 0.32, za: 240 + R() * 60, zb: 0, suelo: true, cielo: true, sem: Math.floor(R() * 1e6) }); };
+const MUNDO: Record<string, (e: Efecto, s: number) => unknown> = {
+  onda_aterrizaje: (e, s) => golpe(e.x, e.y, 1.5 * s), grito_guerra: (e, s) => { ondaAire(e.x, e.y, 3.2 * s, { z: 18, n: 3, cada: 0.12, amp: 1.05 }); polvoEn(e.x, e.y, 1.5 * s, null, 0.6); }, polvo_carga: (e, s) => polvoEn(e.x, e.y, 0.9 * s, null, 0.7), tornado: (e, s) => remolinoEn(e.x, e.y, 28 * s, 1.4, 'tierra'),
+  suelo_ardiente: (e) => prender(e.x, e.y, Math.max(0.9, Math.min(3.4, 2.1 * (e.escala || 1))), false, undefined, e.dur ?? 3), crater_ardiente: (e) => prender(e.x, e.y, Math.max(0.9, Math.min(3, 1.7 * (e.escala || 1))), false, undefined, e.dur ?? 3), llanto_animas: (e) => prender(e.x, e.y, Math.max(0.9, Math.min(3, 1.7 * (e.escala || 1))), true, undefined, e.dur ?? 2.4),
+  explosion_fuego: (e, s) => { if (!(e as any).hab) { estallidoEn(e.x, e.y, 1.7 * s); ondaAire(e.x, e.y, 3 * s, { z: 14, amp: 1.05, rgb: [255, 170, 90] }); } }, pilar_infernal: (e, s) => { columnaEn(e.x, e.y, s > 0.7); coronaEn(e.x, e.y, 0.9 * Math.max(0.6, s), 'lava', { alto: 34 }); }, aliento_infernal: (e, s) => aliento(e, s, 'fuego'),
+  circulo_invocacion: (e, s) => abre(e.x, e.y, 1.05 * s), maldicion_sombra: (e, s) => { vorticeEn(e.x, e.y, 1.3 * s, 0.9, 'sombra', { alfa: 0.8 }); coronaEn(e.x, e.y, 0.9 * s, 'oscuro', { alto: 24 }); }, paso_sombrio: (e, s) => { nubeEn(e.x, e.y, 0.9 * s, 0.7, 'sombra', 0.8); pilarEn(e.x, e.y, 6 * s, 0.4, 'violeta'); },
+  destello_teleporte: (e, s) => { pilarEn(e.x, e.y, 9 * s, 0.5, 'violeta'); estallaLuz(e.x, e.y, 12 * s, { z: 30 }); polvoEn(e.x, e.y, 1.1 * s, 'sombra', 0.6); }, pilar_luz: (e, s) => { pilarEn(e.x, e.y, 13 * s, 1, 'oro'); cortinaEn(e.x, e.y, 1.5 * s, 'luz'); }, castigo: (e, s) => { pilarEn(e.x, e.y, 10 * s, 0.6, 'oro'); estallaLuz(e.x, e.y, 18 * s, { z: 10 }); polvoEn(e.x, e.y, 1.2 * s, null, 0.7); },
+  chispas_curacion: (e) => cura(e.x, e.y, 'jade'), subida_nivel: (e, s) => TABLA.fx_ascenso(e, s), alma_ascendente: (e, s) => TABLA.fx_alma_sube(e, s), nova_escarcha: (e, s) => ondaEn(e.x, e.y, 2.6 * s, 'frio'), impacto_rayo: (e, s) => { ondaEn(e.x, e.y, 1 * s, 'rayo'); estallaLuz(e.x, e.y, 12 * s, { z: 14 }); }, relampago: (e, s) => rayoCae(e.x, e.y, s), trueno: (e, s) => rayoCae(e.x, e.y, 1.2 * s),
+  nube_veneno: (e, s) => nubeEn(e.x, e.y, 1.3 * s, Math.max(0.8, e.dur ?? 1.6), 'veneno', 0.8), estallido_cadaver: (e, s) => { coronaEn(e.x, e.y, 1.1 * s, 'sangre', { alto: 40, gotas: 30 }); coronaEn(e.x, e.y, 0.6 * s, 'sangre', { alto: 58, t: -0.06 }); polvoEn(e.x, e.y, 1, 'sangre', 0.5); }, estallido_enredaderas: (e, s) => { meter({ k: 'enredo', x: e.x, y: e.y, d: Math.max(0.9, e.dur ?? 1.5), w: 1.5 * s }); polvoEn(e.x, e.y, 1.3 * s, 'hoja', 0.7); },
+  muro_llamas: (e) => { if (!(e as any).hab) prender(e.x, e.y, Math.max(0.8, Math.min(2.6, 1.2 * (e.escala || 1))), false, undefined, e.dur ?? 2.5); },
+  estallido_esquirlas: (e, s) => { bolaDeFuego(e.x, e.y, 20 * s, 'frio', { z: 14 }); novaHielo(e.x, e.y, 0.8 * s, { quedan: 0.5, alto: 18 }); }, nova_veneno: (e, s) => { ondaEn(e.x, e.y, 2.4 * s, 'veneno'); coronaEn(e.x, e.y, 1.6 * s, 'veneno', { alto: 22 }); }, impacto_veneno: (e, s) => coronaEn(e.x, e.y, 0.7 * s, 'veneno', { alto: 30, gotas: 20 }),
+  impacto_sagrado: (e, s) => { estallaLuz(e.x, e.y, 14 * s, { z: 24 }); cortinaEn(e.x, e.y, 0.9 * s, 'luz'); }, nova_sangre: (e, s) => { coronaEn(e.x, e.y, 2 * s, 'sangre', { alto: 30, gotas: 34 }); polvoEn(e.x, e.y, 1.8 * s, 'sangre', 0.5); }, chispas_metal: (e, s) => impactoEn(e.x, e.y, (e as any).z || 34, 1 * s, undefined, ACERO),
+  impacto_hueso: (e, s) => impactoEn(e.x, e.y, (e as any).z || 30, 1.1 * s, undefined, HUESO), chispas_carne: (e, s) => impactoEn(e.x, e.y, (e as any).z || 30, 0.9 * s, undefined, ROJO), salpicadura_sangre: (e, s) => coronaEn(e.x, e.y, 0.5 * s, 'sangre', { alto: 26, gotas: 18, z: (e as any).z || 0 }),
+};
 const hechos = new WeakSet<object>();
 /** true si este efecto de la biblioteca vieja ya no se dibuja (y, la primera vez, lanza lo que va en su lugar). */
 export function pfxNuevo(e: Efecto): boolean {
-  if (!e.id.startsWith('pfx:') || !hayPfxNuevos()) return false; const id = e.id.slice(4); if (FUERA.has(id)) return true; const f = TABLA[id]; if (!f) return false; if (!hechos.has(e)) { hechos.add(e); if (e.t < 0.5) f(e, Math.max(0.4, Math.min(1.8, e.escala || 1))); } return true;
+  if (!hayPfxNuevos()) return false; if (!e.id.startsWith('pfx:')) { const f = G.__fxMundoViejos ? undefined : MUNDO[e.id]; if (!f) return false; if (!hechos.has(e)) { hechos.add(e); if (e.t < 0.5) f(e, Math.max(0.4, Math.min(1.8, e.escala || 1))); } return true; } const id = e.id.slice(4); if (FUERA.has(id)) return true; const f = TABLA[id]; if (!f) return false; if (!hechos.has(e)) { hechos.add(e); if (e.t < 0.5) f(e, Math.max(0.4, Math.min(1.8, e.escala || 1))); } return true;
 }
 
 // ------------------------------------------------------------------ lo que vuela

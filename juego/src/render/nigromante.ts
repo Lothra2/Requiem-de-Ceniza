@@ -13,7 +13,7 @@
 // Además: los cadáveres que se pueden usar se leen en el piso (un charco de sombra con el canto de hueso y un alma que sube), y el
 // golpe con el cetro suelta astillas y un alma. `__nigromanteVieja` vuelve a todo lo de antes. Solo es dibujo: daño, alcance, tiempos
 // y la partida no cambian.
-import { colorDePaletas, fluidoDe } from './llamas';
+import { colorDePaletas, fluidoDe, regadosFx } from './llamas';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
@@ -136,7 +136,7 @@ const fxs: Fx[] = [];
 const tope = () => (E.tactil ? 70 : 140);
 /** (23 dic 2026) El fluido de cada paleta: los reventones, ondas, humos y nubes de la clase salen de la simulación (render/llamas.ts); null, lo de siempre. */
 const fluido = colorDePaletas(PAL, { hueso: 'ceniza', alma: 'sombra', sangre: 'sangre', carne: 'sangre', tierra: 'tierra', brasa: 'fuego', putrido: 'veneno', vida: 'sangre', terror: 'sombra', debilidad: 'sombra', osario: 'sombra', costillas: 'ceniza', vidrio: 'nieve' });
-function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if (fluidoDe(o as any, fluido((o as any).p ?? PAL.hueso))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.hueso, ...o } as Fx; fxs.push(f); return f; }
+function fx(o: Partial<Fx> & { k: K; x: number; y: number; d: number }) { if ((o as any).pts && (o.k as string === 'llamas' || o.k as string === 'cristales' || o.k as string === 'puas')) (o as any).pts = regadosFx(o.x, o.y, (o as any).pts); if (fluidoDe(o as any, fluido((o as any).p ?? PAL.hueso))) return null; if (fxs.length >= tope()) return null; const f: Fx = { z: 0, t: 0, s: 1, r: 1, sem: Math.floor(R() * 1e6), p: PAL.hueso, ...o } as Fx; fxs.push(f); return f; }
 // las piezas sueltas (hueso, tierra, sangre, dientes): no se suman, caen y rebotan; algunas quedan en el piso un rato
 interface Pz { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; d: number; c: string; s: number; g: number; piso?: number; quieto?: boolean; alma?: boolean; hx?: number; hy?: number }
 const pzs: Pz[] = [];

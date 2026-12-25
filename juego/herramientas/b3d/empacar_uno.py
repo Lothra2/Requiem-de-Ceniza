@@ -4,6 +4,8 @@
 # Uso: python3 juego/herramientas/b3d/empacar_uno.py <id> [<id>...]   (arcanista B11, 12 dic 2026: empacar_b.py rehace todo, ~20 min)
 import hashlib, json, os, sys, time, shutil
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from alto_sano import guarda_alto  # (el alto siempre sin pérdida)
 Image.MAX_IMAGE_PIXELS = None
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CUADROS = os.environ.get('CUADROS_B', '/tmp/requiem-pruebas/b/cuadros')
@@ -51,7 +53,7 @@ for id_ in sys.argv[1:]:
                 gr = Image.new('RGBA', (ancho, alto_ + 1), (0, 0, 0, 0))
                 for im, xx, yy, r in hoja:
                     if r: gr.paste(r[ii], (xx, yy))
-                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); gr.save(t2, 'WEBP', **({'quality': REL_Q, 'method': 6, 'alpha_quality': 60} if REL_Q else {'lossless': True, 'method': 4, 'exact': True}))
+                t2 = os.path.join(SAL, nom + suf + '.tmp.webp'); guarda_alto(gr, t2) if suf == '_h' else gr.save(t2, 'WEBP', **({'quality': REL_Q, 'method': 6, 'alpha_quality': 60} if REL_Q else {'lossless': True, 'method': 4, 'exact': True}))
                 arch2 = f'{nom}{suf}.{hashlib.md5(open(t2, "rb").read()).hexdigest()[:8]}.webp'; os.replace(t2, os.path.join(SAL, arch2)); man['rel'][nom + suf] = [arch2, gr.width, gr.height]
         tmp = os.path.join(SAL, nom + '.tmp.webp'); a.save(tmp, 'WEBP', lossless=True, method=4)
         arch = f'{nom}.{hashlib.md5(open(tmp, "rb").read()).hexdigest()[:8]}.webp'; os.replace(tmp, os.path.join(SAL, arch))

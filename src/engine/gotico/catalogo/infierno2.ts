@@ -1,3 +1,4 @@
+import { obeliscoHerida } from './obsidiana';
 import { tronoInfierno } from './tronos_dos';
 import { conVarianteY, registrar, esCodo, codoArco, type Arma, type Pieza, type V3 } from '../objeto';
 import { caldero, charcoInfierno, fumarola, huevos } from './rarezas';
@@ -672,6 +673,7 @@ registrar(
   {
     id: 'inf2_obelisco', nombre: ['Obelisco rúnico', 'Runic obelisk'], tema: 'infierno', variantes: ['rojo', 'verde', 'apagado'], cuadros: 8, t: 4, huella: [2, 2], bloquea: true,
     armar: (v, f, a) => {
+      const nuevo = obeliscoHerida(a, v, (i) => 0.5 + 0.5 * onda(f + i * 0.7, 8)); if (nuevo) return v === 'apagado' ? nuevo : { piezas: nuevo, resplandor: { c: [0, 0, 46], r: 44, color: v === 'verde' ? '#4ad03a' : '#e0561c' } };
       const ps: Pieza[] = [ceniza(a, 20, 18)];
       const runa = v === 'verde' ? 'inf2_runa_verde' : 'inf2_runa';
       ps.push(a.caja(0, 0, 0, 24, 24, 5, { mat: 'inf2_basalto', giro: 45 }), a.caja(0, 0, 5, 18, 18, 4, { mat: O, giro: 45 }));

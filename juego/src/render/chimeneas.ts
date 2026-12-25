@@ -12,7 +12,7 @@ import type { ObjZ } from '../mundo/zona';
 const P: [number, number, number, number, number?][] = [[-37, -379, 14, 1], [99, -298, 9, 0.7]], C: [number, number, number, number, number?][] = [[-49, -104, 3, 0.5]];
 const BOCAS: Record<string, [number, number, number, number, number?][]> = {
   'camp_fragua|encendida': [[0, -117, 8, 1, 1]], 'casa_herreria|encendida': [[-6, -287, 13, 1.1, 1]], 'for_forja|activa': [[-1, -121, 16, 1]], 'min_horno|encendido': [[0, -70, 6, 0.9, 1]],
-  'nie2_cabana|luz': [[-45, -167, 8, 0.85]], 'casa_piedra|iluminada': [[60, -169, 8, 0.85]], 'casa_entramado|iluminada': [[-31, -287, 11, 0.9]], 'casa_dos_pisos|iluminada': [[-12, -366, 10, 0.9]], 'casa_caseta_piedra|iluminada': [[9, -216, 8, 0.7]],
+  'nie2_cabana|luz': [[-45, -167, 8, 0.85]], 'casa_piedra|iluminada': [[60, -169, 8, 0.85]], 'casa_nevada|iluminada': [[60, -169, 8, 0.85]], 'casa_entramado|iluminada': [[-31, -287, 11, 0.9]], 'casa_dos_pisos|iluminada': [[-12, -366, 10, 0.9]], 'casa_caseta_piedra|iluminada': [[9, -216, 8, 0.7]],
   'casa_posada|iluminada': P, 'casa_posada|de_dia': P, 'ahg_casco_pueblo|chozas': C, 'ahg_casco_pueblo|faroles': C, 'ahg_casco_pueblo|mercado': C, 'par_molino|quemado': [[0, -130, 14, 0.8]],
 };
 interface Bocanada { x: number; y: number; t: number; d: number; v: number; k: number; s: number; e0: number }

@@ -1,3 +1,4 @@
+import { piedrasVivas } from './hielos';
 import { penaFria } from './penas';
 import { conVarianteY, registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { tienda, ventisquero } from './utileria';
@@ -620,7 +621,7 @@ registrar(
   },
   {
     id: 'nie2_runa_viva', nombre: ['Piedra rúnica encendida', 'Glowing rune stone'], tema: 'nieve', variantes: ['alta', 'circulo', 'arco'], cuadros: 8, t: 4, huella: [2, 2], huellaPor: { circulo: [5, 5], arco: [4, 2] }, bloquea: true,
-    armar: (v, f, a) => {
+    armar: (v, f, a) => { { const q = piedrasVivas(a, v, f); if (q) return q; } // (25 dic 2026: hielos.ts)
       const ps: Pieza[] = [];
       const brillo = 0.5 + 0.5 * onda(f, 8);
       const viva = (c: V3, alto: number, ancho: number, giro: number, fase = 0) => { const loc: Pieza[] = []; piedraRunica(a, loc, c, alto, ancho, giro, { runas: 'runa', incl: jit(a, 4) }); ps.push(...loc.map((p) => (p.mat === 'runa' ? { ...p, tono: -0.3 + (0.5 + 0.5 * onda(f, 8, fase)) * 0.45 } : p))); };

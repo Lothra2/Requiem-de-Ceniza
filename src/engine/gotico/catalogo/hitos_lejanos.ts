@@ -5,6 +5,9 @@ import { G, bloque, cadena, cuervo, vela, calavera, letras, grieta, esqueleto, f
 import { cadaver, muneco, ropaDe, tendido, mata, pena, pano } from '../exteriores';
 import { campana, duna, ramaM, mezV } from './hitos_mayores';
 import { giganteHielo } from './gigante';
+import { puertaDeLosJarls } from './hielos';
+import { sinCuerpo } from './hitos_gente';
+import { rotM, transformar } from '../actos45';
 import './selva2';
 import './nieve2';
 import './infierno2';
@@ -410,7 +413,7 @@ export function campanaMarea(a: Arma): Hito {
   for (let i = 0; i < 7; i++) { const u = a.r(); g.elip(18 + u * 22 + r2(a, 4), 30 + u * 8 + r2(a, 4), -0.2, 5 + a.r() * 4, 2 + a.r() * 1.5, 0.5, { mat: a.r() < 0.5 ? 'ahg_espuma' : 'ahg_arena', giro: -20 + r2(a, 20), tono: -0.05 }); }
   // el bote volcado, la red con un ahogado y los barriles
   { const s = g.sub(14, -14, 0, 30), cs: Comp[] = []; for (let i = 0; i < 5; i++) { const u = -12 + i * 6; cs.push(s.bu([u, 0, 3], [5, 6.4 * Math.sqrt(1 - (u / 15) ** 2) + 1, 4])); } s.masa(cs, { mat: M, suave: 2 }); s.palo([-15, 0, 1], [15, 0, 1], 0.9, { mat: M, tono: 0.1 }); s.caja(4, 0, 6.6, 3, 2, 1.2, { mat: 'negro', giro: 20 }); }
-  { const h = cadaver(a, ps, 'campesino', [22, 8, 0], 120, { bruces: true, s: 0.45 }); for (let i = 0; i < 9; i++) { const p = mezV(h.pecho, h.pies[0] ?? h.pelvis, a.r()); g.palo([p[0] - 5, p[1] - 5, p[2] + 3], [p[0] + 5, p[1] + 5, p[2] + 2], 0.2, { mat: 'ahg_soga' }); } }
+  if (!sinCuerpo([22, 8, 0], 'ahogado')) { const h = cadaver(a, ps, 'campesino', [22, 8, 0], 120, { bruces: true, s: 0.45 }); for (let i = 0; i < 9; i++) { const p = mezV(h.pecho, h.pies[0] ?? h.pelvis, a.r()); g.palo([p[0] - 5, p[1] - 5, p[2] + 3], [p[0] + 5, p[1] + 5, p[2] + 2], 0.2, { mat: 'ahg_soga' }); } }
   for (const [x, y, t] of [[-24, 10, 0], [-20, 16, 70], [4, 26, 0]]) { const s = g.sub(x, y, t ? 4 : 0, a.r() * 90, t, 'y'); s.cil(0, 0, 0, 4, 9, { mat: M, r1: 4 }); s.elip(0, 0, 4.5, 4.6, 4.6, 4, { mat: M }); for (const zz of [1.5, 7]) s.cil(0, 0, zz, 4.5, 0.6, { mat: 'mu_oxido' }); }
   // el farol de un mástil y las algas que trajo la última marea
   const fp = mezV([-30, 6, -2], top, 0.55); g.palo(fp, [fp[0] + 3, fp[1] + 3, fp[2]], 0.4, { mat: 'mu_hierro' }); farol(g, fp[0] + 3.2, fp[1] + 3.2, fp[2] - 6.4, 1.1);
@@ -437,7 +440,7 @@ export function abadesaSal(a: Arma): Hito {
   // los peregrinos de sal, de rodillas mirándola, en arco adelante; a uno se le partió la cabeza
   for (let i = 0; i < 5; i++) {
     const t = Math.PI / 4 + (i - 2) * 0.42, d = 30 + r2(a, 2), x = C[0] + Math.cos(t) * d, y = C[1] + Math.sin(t) * d;
-    const f = g.sub(x, y, 0, (t * 180) / Math.PI + 180); figuraVelada(f, 27, { mat: S, pose: i % 2 ? 'reza' : 'rodillas', tono: r2(a, 0.05) });
+    const f = g.sub(x, y, 0, (t * 180) / Math.PI + 180); if (!sinCuerpo(f.P(0, 0, 0), 'sal')) figuraVelada(f, 27, { mat: S, pose: i % 2 ? 'reza' : 'rodillas', tono: r2(a, 0.05) });
     if (i === 3) { f.elip(0.3, 0, 23 * 27 / 34 + 1, 3.6, 3.6, 4.6, { mat: S, resta: true }); calavera(g.sub(x + 4, y + 3, 1, a.r() * 360).esc(0.5), 3.3, S, false); }
   }
   // el costillar de la ballena a un costado, con el coral en los huesos
@@ -524,7 +527,7 @@ export function escaleraSiete(a: Arma): Hito {
   // el arco roto donde terminaba: un brazo de oro que sube y se corta
   for (let k = 0; k < 8; k++) { const t = (k / 12) * Math.PI, t2 = ((k + 1) / 12) * Math.PI; E.palo([(N - 1) * paso, -Math.cos(t) * 12, N * alza + Math.sin(t) * 16], [(N - 1) * paso, -Math.cos(t2) * 12, N * alza + Math.sin(t2) * 16], 1.8, { mat: k % 3 ? O : M }); }
   // los seis marcados, cada uno más arriba, bebidos (la sed los dejó secos)
-  for (let i = 0; i < 6; i++) { const st = 1 + i * 2 + (i > 2 ? 1 : 0), x = st * paso, zz = (st + 1) * alza; muneco(a, ps, tendido(E.P(x + 0.4, r2(a, 5), zz), 0 + r2(a, 50), a.r() < 0.5, 2.6), { ...ropaDe(a, 'explorador'), piel: 'sed_piel_seca', capucha: undefined }, { brazos: [120 + r2(a, 50), 40 + r2(a, 40)], codos: [r2(a, 30), r2(a, 30)], piernas: [10 + a.r() * 15, 5 + a.r() * 20], rodillas: [10 + a.r() * 30, a.r() * 30], cabeza: r2(a, 40) }, { s: 0.45 }); }
+  for (let i = 0; i < 6; i++) { const st = 1 + i * 2 + (i > 2 ? 1 : 0), x = st * paso, zz = (st + 1) * alza; if (sinCuerpo(E.P(x + 0.4, 0, zz), 'bebido')) continue; muneco(a, ps, tendido(E.P(x + 0.4, r2(a, 5), zz), 0 + r2(a, 50), a.r() < 0.5, 2.6), { ...ropaDe(a, 'explorador'), piel: 'sed_piel_seca', capucha: undefined }, { brazos: [120 + r2(a, 50), 40 + r2(a, 40)], codos: [r2(a, 30), r2(a, 30)], piernas: [10 + a.r() * 15, 5 + a.r() * 20], rodillas: [10 + a.r() * 30, a.r() * 30], cabeza: r2(a, 40) }, { s: 0.45 }); }
   // al pie: el bastón y el manto del que volvió (Eskel), doblado sobre el primer peldaño
   E.palo([-2, -6, alza + 0.2], [-1, 6, alza + 0.6], 0.6, { mat: 'madera_vieja' }); E.elip(0.6, 2, alza + 0.4, 2.6, 3.6, 0.9, { mat: 'cu_tela_ceniza' });
   // las nubes y la luz que sube del corte
@@ -553,7 +556,7 @@ export function calizAunSaar(a: Arma): Hito {
   // los que se arrodillaron: seis de mármol alrededor, mirando el cáliz; dos con los brazos rotos a sus pies
   for (let i = 0; i < 6; i++) {
     const t = Math.PI / 4 + (i - 2.5) * 0.62 + r2(a, 0.06), d = 27, x = C[0] + Math.cos(t) * d, y = C[1] + Math.sin(t) * d;
-    const f = g.sub(x, y, 0, (t * 180) / Math.PI + 180); figuraVelada(f, 26, { mat: M, pose: i % 2 ? 'reza' : 'rodillas', tono: r2(a, 0.04) });
+    const f = g.sub(x, y, 0, (t * 180) / Math.PI + 180); if (!sinCuerpo(f.P(0, 0, 0), 'marmol')) figuraVelada(f, 26, { mat: M, pose: i % 2 ? 'reza' : 'rodillas', tono: r2(a, 0.04) });
     if (i === 1 || i === 4) for (let k = 0; k < 2; k++) g.palo([x + r2(a, 4), y + r2(a, 4), 0.8], [x + r2(a, 6), y + r2(a, 6), 0.9], 1.1, { mat: M });
     g.elip(x, y, 0.2, 6, 5, 0.7, { mat: 'cel_luz_oro', tono: -0.4, giro: (t * 180) / Math.PI });
   }
@@ -564,6 +567,6 @@ export function calizAunSaar(a: Arma): Hito {
 }
 
 export const HITOS_LEJANOS: Record<string, (a: Arma) => Hito> = {
-  a3_tambor: tamborYhuantl, a3_barco: barcoAma, a4_puerta: puertaJarls, a4_gigante: giganteHielo, a5_yunque: yunqueSahrim, a5_crisol: crisolFragua,
+  a3_tambor: tamborYhuantl, a3_barco: barcoAma, a4_puerta: (a: Arma) => ((globalThis as { __hielosViejos?: boolean }).__hielosViejos ? puertaJarls(a) : transformar(puertaDeLosJarls(a), rotM(0), [0, 0, 0], 1 / 2.4)), a4_gigante: giganteHielo, a5_yunque: yunqueSahrim, a5_crisol: crisolFragua,
   a6_campana: campanaMarea, a6_abadesa: abadesaSal, a6_campanario: campanarioLadeado, a6_coro: coroCampanas, a7_escalera: escaleraSiete, a7_caliz: calizAunSaar,
 };

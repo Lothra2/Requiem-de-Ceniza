@@ -1,4 +1,4 @@
-import { conVarianteY, TEMAS, type Tema, type V3 } from '../objeto';
+import { conVarianteY, TEMAS, type Arma, type Tema, type V3 } from '../objeto';
 import {
   G, hacerObj, bloque, ojiva, altoOjiva, letras, grieta, tierra, musgo, hiedra, cascotes, calavera, calaveraSimple, huesoLargo, huesos, huesito,
   esqueleto, costillar, mirar, vela, llama, cadena, voluta, punta, figuraVelada, rr, elegir, onda, orient, base, GR, type P2,
@@ -321,20 +321,27 @@ obj('cri_candelabro', ['Candelabro de hierro', 'Iron candelabrum'], ['tres', 'si
   if (v === 'goteado') g.elip(1, 2, 0.2, 7, 6, 0.6, { mat: 'mu_cera', tono: -0.04 });
   return { piezas: g.ps, resplandor: { c: [0, 0, 46] as V3, r: 24, color: '#ffb35a' } };
 }, { cuadros: 4, t: 3 });
-obj('cri_candelabro_pared', ['Candelabro de pared', 'Wall candle sconce'], conDer(['dos', 'tres', 'apagado', 'con_calavera']), [3, 1], true, (v, f, g0, a) => {
-  const g = g0.sub(0, 0, 0, orient(v)), b = base(v), m = elegir(a, PIEDRA), mh = elegir(a, ['mu_hierro', 'mu_oxido']);
-  muro(g, 48, 84, 12, m);
+// (25 dic 2026) Lo que cuelga de la pared, sin su propio pedazo de pared (`obr_*`): el candelabro y las cadenas traían pegado un lienzo de sillares con musgo que solo casaba en las criptas del acto 1; contra
+// la obsidiana, el jade, las tablas del norte o la arenisca se leía como un pilar de ladrillo suelto. Acá la placa de hierro va clavada directo en el muro de la zona, corrida hasta tocarlo. `zona.ts`
+// (`piedraDeSuTierra`) cambia unos por otros. En las cuevas, que no tienen muro, las cadenas van entre dos estacas (`estaca`).
+const AL_MURO = -14.2;
+const placaDe = (g: G, x: number, z: number, w = 5, h = 6.4) => { g.caja(x, 5.6, z - h / 2, w, 1.5, h, { mat: 'mu_hierro', tono: -0.04 }); for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.elip(x + dx * (w / 2 - 0.9), 6.5, z + dz * (h / 2 - 1), 0.55, 0.5, 0.55, { mat: 'mu_hierro', tono: 0.22 }); };
+const candelabroPared = (suelto: boolean) => (v: string, f: number, g0: G, a: Arma) => {
+  const gg = g0.sub(0, 0, 0, orient(v)), g = suelto ? gg.sub(0, AL_MURO, 0) : gg, b = base(v), m = elegir(a, PIEDRA), mh = elegir(a, ['mu_hierro', 'mu_oxido']);
+  if (suelto) { placaDe(g, 0, 46, 9, 20); g.palo([0, 6.4, 58], [0, 6.4, 65], 0.9, { mat: mh, r1: 0.2 }); for (const sx of [-1, 1]) g.palo([sx * 3.4, 6.4, 36.6], [sx * 6.2, 6.4, 33], 0.8, { mat: mh, r1: 0.2 }); } else muro(g, 48, 84, 12, m);
   const s = g.sub(0, 6, 44);
   s.caja(0, 0, -6, 6, 1.4, 14, { mat: mh }); s.cil(0, 0.8, 1, 1.8, 1, { mat: mh, eje: [0, 1, 0] });
   const xs = b === 'tres' ? [-8, 0, 8] : [-7, 7];
   if (b === 'con_calavera') calavera(s.sub(0, 1, -10, 90), 3.2);
   xs.forEach((x, i) => { s.palo([0, 0.8, -2], [x, 6, 2], 0.6, { mat: mh }); s.cil(x, 6, 2, 2.2, 0.8, { mat: mh, r1: 2.8 }); vela(s, x, 6, 2.8, 4 + a.r() * 6, 1.2, f, 4, i, b !== 'apagado'); s.elip(x + 1, 6.6, 0.2, 0.6, 0.6, 3 + a.r() * 2, { mat: 'mu_cera', tono: 0.05 }); });
-  g.elip(0, 6.6, 2, 6, 2, 0.6, { mat: 'mu_cera', tono: -0.06 });
-  tierra(g, 22, 6, 3, 'mu_tierra', 0, 9);
+  if (suelto) for (let i = 0; i < 5; i++) { const x = (i % 2 ? 1 : -1) * (2 + a.r() * 8); g.elip(x, 9 + a.r() * 5, 0.2, 1.6 + a.r() * 2, 1.2 + a.r(), 0.7, { mat: 'mu_cera', tono: az2(a) }); } else { g.elip(0, 6.6, 2, 6, 2, 0.6, { mat: 'mu_cera', tono: -0.06 }); tierra(g, 22, 6, 3, 'mu_tierra', 0, 9); }
   if (b === 'apagado') return;
   const r = g.P(0, 12, 54);
   return { piezas: g.ps, resplandor: { c: r, r: 22, color: '#ffb35a' } };
-}, { cuadros: 4, t: 3 });
+};
+const az2 = (a: Arma) => (a.r() - 0.5) * 0.16;
+obj('cri_candelabro_pared', ['Candelabro de pared', 'Wall candle sconce'], conDer(['dos', 'tres', 'apagado', 'con_calavera']), [3, 1], true, candelabroPared(false), { cuadros: 4, t: 3 });
+obj('obr_candelabro_pared', ['Candelabro clavado al muro', 'Wall sconce'], ['dos', 'tres', 'apagado', 'con_calavera'].flatMap((v) => [v, v + '_der']), [3, 1], true, candelabroPared(true), { cuadros: 4, t: 3 });
 /** Lámpara de aceite que cuelga del techo con su cadena (el techo está fuera de cuadro, a 110). */
 obj('cri_lampara_aceite', ['Lámpara de aceite colgante', 'Hanging oil lamp'], ['simple', 'triple', 'de_craneo', 'rota', 'corona'], [1, 1], false, (v, f, g, a) => {
   const mh = elegir(a, ['mu_hierro', 'mu_bronce', 'bronce']), n = 6, z = 52 + a.r() * 10;
@@ -528,12 +535,11 @@ obj('cri_sangre_seca', ['Sangre seca', 'Dried blood'], ['charco', 'rastro', 'sal
   if (v === 'con_huesos') { huesos(g, 5, 10, 8, 0, 0, 0.9, 2); calavera(g.sub(rr(a, -4, 4), rr(a, -4, 4), 0, mirar(a)), 3.2, 'mu_hueso', false); costillar(g.sub(6, -4, 0, a.r() * 180), 4); }
   if (v === 'manos') { mancha(0, 0, 8, 6); for (let i = 0; i < 4; i++) { const s = g.sub(rr(a, -14, 14), rr(a, -12, 12), 0, a.r() * 360); s.elip(0, 0, 0, 2.2, 1.8, 0.3, { mat: 'mu_sangre' }); for (let k = 0; k < 4; k++) s.palo([1.6, -1.4 + k * 0.9, 0.1], [4 - Math.abs(k - 1.5) * 0.4, -1.8 + k * 1.2, 0.1], 0.4, { mat: 'mu_sangre' }); s.palo([0, 1.6, 0.1], [1.8, 3.4, 0.1], 0.45, { mat: 'mu_sangre' }); } }
 }, { plano: true });
-obj('cri_cadenas_pared', ['Cadenas en la pared', 'Wall shackles'], conDer(['vacias', 'con_esqueleto', 'rotas', 'gancho']), [3, 1], true, (v, _f, g0, a) => {
-  const g = g0.sub(0, 0, 0, orient(v)), b = base(v), m = elegir(a, PIEDRA);
-  muro(g, 48, 84, 12, m);
+const cadenasPared = (suelto: boolean) => (v0: string, _f: number, g0: G, a: Arma) => {
+  const est = v0.startsWith('estaca'), v = est ? v0.replace(/^estaca\d?/, (q) => (q.endsWith('2') ? 'vacias' : 'con_esqueleto')) : v0, gg = g0.sub(0, 0, 0, orient(v0)), g = suelto && !est ? gg.sub(0, AL_MURO, 0) : est ? gg.sub(0, -8, 0) : gg, b = base(v), m = elegir(a, PIEDRA);
+  if (est) { for (const sx of [-1, 1]) { g.palo([sx * 14.5, 4.6, -1], [sx * 13.6, 5.2, 66], 2.3, { mat: 'mu_oxido', r1: 1.8 }); g.palo([sx * 13.6, 5.2, 66], [sx * 13.5, 5.2, 72], 1.8, { mat: 'mu_oxido', r1: 0.2 }); } for (const z of [56, 12]) g.palo([-17, 5.4, z + 0.8], [17, 5.4, z - 0.4], 1.5, { mat: 'mu_oxido' }); } else if (suelto) { for (const x of b === 'gancho' ? [0] : [-10, 10]) placaDe(g, x, b === 'gancho' ? 60 : 54); if (b !== 'gancho') for (const x of [-7, 7]) placaDe(g, x, 12); } else muro(g, 48, 84, 12, m);
   const argolla = (x: number, z: number) => { g.cil(x, 6, z, 1.6, 1.2, { mat: 'mu_hierro', eje: [0, 1, 0] }); g.cil(x, 7, z - 2.4, 2, 0.9, { mat: 'mu_hierro', eje: [0, 1, 0] }); g.cil(x, 6.8, z - 2.4, 1.3, 1.6, { mat: 'mu_hierro', resta: true, eje: [0, 1, 0] }); };
-  for (const x of [-10, 10]) argolla(x, 54);
-  for (const x of [-7, 7]) argolla(x, 12);
+  if (!suelto || b !== 'gancho') { for (const x of [-10, 10]) argolla(x, 54); for (const x of [-7, 7]) argolla(x, 12); }
   if (b === 'con_esqueleto') {
     const s = g.sub(0, 9, 0);
     calavera(s.sub(0.5, 0, 42, 90, 22, 'x'), 3.2);
@@ -551,9 +557,11 @@ obj('cri_cadenas_pared', ['Cadenas en la pared', 'Wall shackles'], conDer(['vaci
     for (const sx of [-1, 1]) { cadena(g, [sx * 10, 7, 51.6], [sx * 7 + (b === 'rotas' ? sx * 6 : 0), 9 + (b === 'rotas' ? 4 : 0), b === 'rotas' ? 36 : 30], b === 'rotas' ? 2 : 5, 'mu_hierro', 0.8); cadena(g, [sx * 7, 7, 9.6], [sx * 8, 12, 0.8], 2, 'mu_hierro', 0.8); }
     if (b === 'vacias') for (const sx of [-1, 1]) { g.cil(sx * 7, 9, 28, 2.4, 1.6, { mat: 'mu_hierro' }); g.cil(sx * 7, 9, 27, 1.6, 4, { mat: 'mu_hierro', resta: true }); }
   }
-  tierra(g, 20, 6, 3, 'mu_tierra', 0, 9);
+  if (suelto) { if (b === 'con_esqueleto') for (let i = 0; i < 4; i++) g.elip(rr(a, -8, 8), rr(a, 9, 15), 0.1, 2 + a.r() * 3, 1.4 + a.r() * 1.6, 0.25, { mat: 'mu_sangre_seca' }); } else tierra(g, 20, 6, 3, 'mu_tierra', 0, 9);
   if (b !== 'gancho') huesos(g, 2, 12, 3, 0, 10);
-});
+};
+obj('cri_cadenas_pared', ['Cadenas en la pared', 'Wall shackles'], conDer(['vacias', 'con_esqueleto', 'rotas', 'gancho']), [3, 1], true, cadenasPared(false));
+obj('obr_cadenas_pared', ['Cadenas clavadas al muro', 'Wall chains'], ['vacias', 'con_esqueleto', 'rotas', 'gancho', 'estaca', 'estaca2'].flatMap((v) => [v, v + '_der']), [3, 1], true, cadenasPared(true));
 
 // ================================================================== tumbas del piso, relicarios y guardianes
 obj('cri_lapida_suelo', ['Lápida del piso', 'Floor tomb slab'], ['bronce', 'grabada', 'rota', 'hundida', 'calavera'], [2, 3], false, (v, _f, g, a) => {

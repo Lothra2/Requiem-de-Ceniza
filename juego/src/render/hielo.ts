@@ -3,6 +3,7 @@
 // velo tramado con estrellas de seis brazos que se ramifican, tendidas en el piso, y crece desde el centro. Las púas son prismas con tres caras
 // (la de la luz, la del medio y la de sombra), la arista que brilla y el corazón más claro. Se arman una vez y se pegan. `__hieloViejo`, lo de antes.
 import { E } from '../nucleo/lienzo';
+import { sitioFx } from '../mundo/tapa';
 const G = globalThis as any;
 export const hayHielo = () => !G.__hieloViejo && G.__modoAnim === 'b';
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((x) => (x + 0.5) / 16);
@@ -51,7 +52,7 @@ const puas: Pua[] = []; ((globalThis as any).__limpiadores ??= []).push(() => { 
 /** Anillos de púas que brotan de a uno hasta `radio` casillas. `quedan`, los segundos de más que se quedan antes de hundirse; `dentro`, desde qué parte del radio. */
 export function novaHielo(x: number, y: number, radio: number, o: { t?: number; quedan?: number; alto?: number; dentro?: number; paso?: number } = {}): boolean {
   if (!hayHielo()) return false; const tac = E.tactil, m = Math.max(1, Math.round(radio / 0.62)), al = o.alto ?? Math.min(34, 15 + radio * 4.5); for (let j = 0; j < m; j++) { const q = (j + 0.75) / m; if (q < (o.dentro ?? 0)) continue; const r = q * radio, n = Math.max(3, Math.round((3 + r * 5.2) * (tac ? 0.6 : 1))), a0 = Math.random() * 6.28;
-    for (let i = 0; i < n; i++) { if (puas.length >= (tac ? 90 : 190)) return true; const an = a0 + (i / n) * 6.283 + (Math.random() - 0.5) * 0.35, rr = r + (Math.random() - 0.5) * 0.3, ca = Math.cos(an), sa = Math.sin(an); puas.push({ x: x + ca * rr, y: y + sa * rr, h: al * (0.5 + 0.55 * q) * (0.65 + 0.6 * Math.random()), inc: Math.max(-0.45, Math.min(0.45, (ca - sa) * 0.32 + (Math.random() - 0.5) * 0.12)), sem: Math.floor(Math.random() * 97), t: (o.t ?? 0) - r * (o.paso ?? 0.055) - Math.random() * 0.03, d: 0.5 + (o.quedan ?? 0) + Math.random() * 0.22, sale: 0.06 + Math.random() * 0.03 }); } } return true;
+    for (let i = 0; i < n; i++) { if (puas.length >= (tac ? 90 : 190)) return true; const an = a0 + (i / n) * 6.283 + (Math.random() - 0.5) * 0.35, rr = r + (Math.random() - 0.5) * 0.3, ca = Math.cos(an), sa = Math.sin(an), sq = sitioFx(x, y, x + ca * rr, y + sa * rr); if (!sq) continue; puas.push({ x: sq[0], y: sq[1], h: al * (0.5 + 0.55 * q) * (0.65 + 0.6 * Math.random()), inc: Math.max(-0.45, Math.min(0.45, (ca - sa) * 0.32 + (Math.random() - 0.5) * 0.12)), sem: Math.floor(Math.random() * 97), t: (o.t ?? 0) - r * (o.paso ?? 0.055) - Math.random() * 0.03, d: 0.5 + (o.quedan ?? 0) + Math.random() * 0.22, sale: 0.06 + Math.random() * 0.03 }); } } return true;
 }
 export function moverHielo(dt: number) { for (let i = puas.length - 1; i >= 0; i--) { const p = puas[i]; p.t += dt; if (p.t >= p.d) puas.splice(i, 1); } }
 export function itemsHielo(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) => [number, number]): { prof: number; draw: () => void; ax: number; ay: number }[] {

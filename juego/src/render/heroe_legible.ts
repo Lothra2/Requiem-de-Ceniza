@@ -132,10 +132,14 @@ function contornoDe(q: Cuadro, s: number, oscuro = false): HTMLCanvasElement | n
 let golpeVivo = () => 0;
 /** (heroe_vivo.ts le dice cuánto filo rojo del golpe queda: 0 nada, 1 recién pegado) */
 export function fijarGolpeVivo(f: () => number) { golpeVivo = f; }
-function contorno(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number, esc: number) {
+// (25 dic 2026) junto a un fuego el filo claro se sumaba a la luz del fuego y el héroe quedaba con un borde blanco de recorte de papel: ahí el filo pasa a oscuro, como
+// sobre un piso claro (la silueta la dibuja la sombra, no más luz). Despacio, para que el latido del fuego no lo haga titilar. `__cuerpoLavado` lo de antes.
+let luzS = 0, luzT = 0;
+function luzQuieta(luz: number): number { const t = performance.now(), dt = Math.min(0.2, Math.max(0, (t - luzT) / 1000)); luzS = t - luzT > 1500 ? luz : luzS + (luz - luzS) * Math.min(1, dt * 4); luzT = t; return luzS; }
+function contorno(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number, esc: number, luz = 0) {
   if ((window as any).__contornoHeroeViejo) return;
   const a = (typeof (window as any).__contornoAlfa === 'number' ? (window as any).__contornoAlfa : 0.4 + 0.25 * nec) * (1 - golpeVivo()); if (a < 0.02) return;
-  const s = Math.max(1, Math.round(1 / Math.max(0.35, esc))), k = claro;
+  const s = Math.max(1, Math.round(1 / Math.max(0.35, esc))), k = (window as any).__cuerpoLavado ? claro : Math.max(claro, Math.min(1, luzQuieta(luz) * 1.15));
   const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false;
   // (tanda 4) sobre lo claro el filo es oscuro (a 0,8 de la fuerza del claro: un canto negro pesa más); entre los dos, se funden
   for (const [os, f] of [[false, 1 - k], [true, k * 0.8]] as [boolean, number][]) { if (f < 0.03) continue; const cv = contornoDe(q, s, os); if (!cv) continue;
@@ -144,10 +148,10 @@ function contorno(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: numb
 }
 
 /** Después de pintar el cuerpo del héroe: anota dónde quedó (para el fantasma) y le pone el canto si hace falta. */
-export function cantoHeroe(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number, esc: number) {
+export function cantoHeroe(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number, esc: number, luz = 0) {
   if (legibleViejo()) return;
   visto = { q, px, py, esc }; (window as any).__heroeVisto = visto;
-  const t0 = performance.now(); contorno(ctx, q, px, py, esc); canto(ctx, q, px, py, esc, 0.5 * nec); costo.ms += performance.now() - t0;
+  const t0 = performance.now(); contorno(ctx, q, px, py, esc, luz); canto(ctx, q, px, py, esc, 0.5 * nec); costo.ms += performance.now() - t0;
 }
 
 /** Después de pintar un enemigo que tapa al héroe: el héroe asoma por su silueta (no por la caja), recortado al cuerpo del enemigo. */

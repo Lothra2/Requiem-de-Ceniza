@@ -1,7 +1,7 @@
 // Hornea la leña y los cuencos de todos los fuegos del mapa, sin llama (24 dic 2026): `lu_<pieza>` y, si algo queda delante de la llama, `lu_<pieza>_d`. Pinta con el motor y con
 // relieve, recorta y deja cada una en /tmp/w/lumbre con sus focos; después empacar.py las mete en sus propios atlas y escribe juego/src/datos/lumbre_focos.ts.
-//   npx tsx juego/hornear/lumbre/hornear.mts [parte/partes] [id,id...]   (en tres procesos: 0/3, 1/3 y 2/3)      python3 juego/hornear/lumbre/empacar.py
-(globalThis as any).__relieve = true;
+//   npx tsx juego/hornear/lumbre/hornear.mts [parte/partes] [id,id...]   (en tres procesos: 0/3, 1/3 y 2/3; para rehacer unas pocas, META=9: su meta se lee despues de las de siempre y manda)      python3 juego/hornear/lumbre/empacar.py
+(globalThis as any).__relieve = true; if (process.env.SIN_CUERPOS) (globalThis as any).__hitoSinCuerpos = true; // (los hitos con gente de verdad: los cuerpos se los pone despues empacar_hitos.py lumbre)
 import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 const raiz = new URL('../../../src/engine/gotico/', import.meta.url).pathname; for (const f of readdirSync(raiz + 'catalogo')) await import(raiz + 'catalogo/' + f);
 const { pintarObjeto, objeto } = await import(raiz + 'objeto.ts'), { ID_LUMBRE, focosLumbre } = await import('./lenas'), { conLlama, registrarVieja, focosViejos, CON_FRENTE, SOLO_HUMO } = await import('./viejas');
@@ -20,4 +20,4 @@ for (let i = p; i < L.length; i += de) { const { id, v, nueva } = L[i], k = id +
   if (nueva) f = focosLumbre(id, v) ?? []; else if (!SOLO_HUMO.some((q: string[]) => q[0] === id && q[1] === v)) { const q = focosViejos(id, v); if (!q) { console.log('sin llama', k); continue; } pal = q.mat; tipo = q.tipo; const o = pintarObjeto(id, v, 0, 1); f = tipo === 'vidrio' ? q.f : q.f.filter((x: number[]) => x[2] >= 12 || seVe(o, b, x)); if (!f.length) { console.log('sin llama a la vista', k); continue; } }
   const conD = nueva ? f.length > 0 : (CON_FRENTE.get(id) ?? []).includes(v), d = conD ? guarda('lu_' + k + '_d'.replace('|', ''), pintarObjeto('lu_' + id + '_d', v, 0, 1)) : null; meta[k] = { base, d, f, pal, tipo, nueva }; hechas++;
 } catch (e) { console.log('MAL', k, String(e).slice(0, 160)); } }
-writeFileSync(OUT + `meta_${p}.json`, JSON.stringify(meta)); console.log('parte', p, hechas, 'piezas', Math.round((Date.now() - t0) / 1000), 's');
+writeFileSync(OUT + `meta_${process.env.META ?? p}.json`, JSON.stringify(meta)); console.log('parte', p, hechas, 'piezas', Math.round((Date.now() - t0) / 1000), 's');

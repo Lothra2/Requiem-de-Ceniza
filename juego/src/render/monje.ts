@@ -12,7 +12,7 @@
 // - Espíritu (oro y jade): las palmas de oro de las Mil palmas, la lanza del espíritu, la campana del templo que tañe, el loto que se
 //   abre, las tablillas del mantra de piedra, las alas de la grulla, el jade de la Palma serena y el espíritu que se eleva del Ascenso.
 // `__monjeVieja` vuelve a todo lo de antes. Solo es dibujo, luz y sonido: daño, alcance, tiempos y la partida no cambian.
-import { colorDePaletas, fluidoDe, bolaEn, bolaDeFuego, polvoEn, llamasListas, columnaEn, pintaFx, cuadroLazo, ponerFx, hogueraDe } from './llamas';
+import { colorDePaletas, fluidoDe, bolaEn, bolaDeFuego, polvoEn, llamasListas, columnaEn, pintaFx, cuadroLazo, ponerFx, hogueraDe, sitioFx } from './llamas';
 import { nochePfx } from './pfx';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
@@ -341,7 +341,7 @@ export function golpeMonje(ev: any): boolean {
     case 'palma_dragon': { // (el fuego de siempre se queda: esto va encima)
       if (unaVez('pal' + idDe(ev), t, 0.3) && ultimo) { const ang = Math.atan2(...(enPant(ux, uy).reverse() as [number, number]));
         if (conVivo()) { const X = x + ux * 1.7, Y = y + uy * 1.7, lx = X - h.x, ly = Y - h.y; fx({ k: 'dragon', x: h.x + ux * 0.5, y: h.y + uy * 0.5, x2: X, y2: Y, z: pecho(34), d: 0.6, p: PAL.fuego, ang }); bolaDeFuego(X, Y, 36, 'fuego', { z: 26, t: -0.3 }); coronaEn(X, Y, 1.1, 'lava', { alto: 26, t: -0.32 }); ondaAire(X, Y, 3, { z: 20, t: -0.3, amp: 1.15, rgb: PAL.fuego.rgb });
-          for (let k = 1; k <= 7; k++) { const q = k / 7.5, sd = (k % 2 ? 1 : -1) * 0.16, [hg] = hogueraDe(10 + 9 * R(), k); ponerFx(hg, 'fuego', h.x + lx * q - ly * 0.12 * sd * 4, h.y + ly * q + lx * 0.12 * sd * 4, { t: -0.05 - q * 0.26, d: 0.9 + R() * 0.9, luz: k % 3 ? 0 : 0.7, sem: k * 41 }); } }
+          for (let k = 1; k <= 7; k++) { const q = k / 7.5, sd = (k % 2 ? 1 : -1) * 0.16, [hg] = hogueraDe(10 + 9 * R(), k), sq = sitioFx(h.x, h.y, h.x + lx * q - ly * 0.12 * sd * 4, h.y + ly * q + lx * 0.12 * sd * 4); if (sq) ponerFx(hg, 'fuego', sq[0], sq[1], { t: -0.05 - q * 0.26, d: 0.9 + R() * 0.9, luz: k % 3 ? 0 : 0.7, sem: k * 41 }); } }
         else fx({ k: 'dragon', x: h.x, y: h.y, x2: x + ux * 2.2, y2: y + uy * 2.2, z: pecho(34), d: 0.42, p: PAL.fuego, ang });
         fx({ k: 'huella', x: x + ux * 0.5, y: y + uy * 0.5, d: 3.4, p: PAL.fuego, ang: Math.atan2(uy, ux), s: 1.1 });
         brasas(x, y, z, 14, 3.5); son('fuego_lanzar', x, y, 0.5, 0.8); }
@@ -748,7 +748,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
         for (let i = 0; i < 10; i++) { const an = hsh(f.sem, i) * 6.28, rr = rq * (0.4 + 0.6 * hsh(i, f.sem)); for (let k = 0; k < 6; k++) Lq.r(cx + Math.cos(an) * rx(rr) * (0.6 + k * 0.07), cy + Math.sin(an) * ry(rr) * (0.6 + k * 0.07), 1, 1, '#c4dcee', 0.9); } }), px, py, a * 0.85); break; }
     case 'cristales': { // el hielo que brota del piso: prismas finos con el canto de luz a la izquierda, el cuerpo oscuro alrededor; se hunden al final
       const crece = Math.min(1, t / 0.1) * (u > 0.75 ? (1 - u) / 0.25 : 1), a = Math.min(1, (1 - u) * 3), n = Math.round(f.r * (E.tactil ? 0.6 : 1)), pts: [number, number, number, number][] = [];
-      for (let i = 0; i < n; i++) { const an = hsh(f.sem, i) * 6.2832, rr = 0.15 + 0.55 * hsh(i, f.sem), [qx, qy] = aP(f.x + Math.cos(an) * rr * f.s, f.y + Math.sin(an) * rr * f.s); pts.push([Math.round(qx), Math.round(qy), Math.round((9 + 15 * hsh(i + 7, f.sem)) * f.s * crece), 1 + Math.round(2 * hsh(i + 3, f.sem))]); }
+      for (let i = 0; i < n; i++) { const an = hsh(f.sem, i) * 6.2832, rr = 0.15 + 0.55 * hsh(i, f.sem), sq = sitioFx(f.x, f.y, f.x + Math.cos(an) * rr * f.s, f.y + Math.sin(an) * rr * f.s); if (!sq) continue; const [qx, qy] = aP(sq[0], sq[1]); pts.push([Math.round(qx), Math.round(qy), Math.round((9 + 15 * hsh(i + 7, f.sem)) * f.s * crece), 1 + Math.round(2 * hsh(i + 3, f.sem))]); }
       pts.sort((A, B) => A[1] - B[1]);
       if (hayHielo()) { pts.forEach(([x, y, hk], i) => puaHielo(ctx, x, y, (12 + 17 * hsh(i + 7, f.sem)) * f.s, Math.max(-0.45, Math.min(0.45, (x - px) / 34)), i * 5 + f.sem, a, (hk > 0 ? crece : 0) * (t < 0.14 ? Math.min(1, t / 0.09) * (1 + 0.12 * Math.sin(t * 22)) : 1))); break; }
       for (const [x, y, hk, w] of pts) { if (hk < 2) continue; const inc = (x % 3) - 1;

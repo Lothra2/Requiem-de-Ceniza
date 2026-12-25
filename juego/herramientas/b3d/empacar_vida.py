@@ -5,6 +5,8 @@
 # Uso: python3 juego/herramientas/b3d/empacar_vida.py <carpeta de poses> <carpeta de la ronda> [<carpeta extra>...]
 import hashlib, json, os, sys
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from alto_sano import guarda_alto  # (el alto siempre sin pérdida)
 AQUI = os.path.dirname(os.path.abspath(__file__)); SAL = os.path.join(AQUI, '../../public_prueba/mov/b'); ANCHO = 2048; REL_Q = 80
 CARP = sys.argv[1:]; RONDA = CARP[1]
 man = json.load(open(os.path.join(SAL, 'manifiesto.json')))
@@ -57,7 +59,7 @@ for id_ in ids:
         ancho = max(xx + im.width for im, xx, _, _ in hoja); nom = f'bv_{id_}_{k}'
         def guarda(img, suf, **kw):
             global peso
-            t = os.path.join(SAL, nom + suf + '.tmp.webp'); img.save(t, 'WEBP', **kw); arch = f'{nom}{suf}.{hashlib.md5(open(t, "rb").read()).hexdigest()[:8]}.webp'; os.replace(t, os.path.join(SAL, arch)); peso += os.path.getsize(os.path.join(SAL, arch)); return [arch, img.width, img.height]
+            t = os.path.join(SAL, nom + suf + '.tmp.webp'); guarda_alto(img, t) if suf == '_h' else img.save(t, 'WEBP', **kw); arch = f'{nom}{suf}.{hashlib.md5(open(t, "rb").read()).hexdigest()[:8]}.webp'; os.replace(t, os.path.join(SAL, arch)); peso += os.path.getsize(os.path.join(SAL, arch)); return [arch, img.width, img.height]
         a = Image.new('RGBA', (ancho, alto + 1), (0, 0, 0, 0))
         for im, xx, yy, _ in hoja: a.paste(im, (xx, yy))
         man['atlas'][nom] = guarda(a, '', lossless=True, method=4); nombres.append(nom)

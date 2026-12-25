@@ -24,7 +24,7 @@ import { pfxNuevo } from './pfx_nuevos';
 import { rayoVivo } from './rayos';
 import { burbujaPx } from './burbujas';
 import { coronaEn, hayCorona } from './corona';
-import { bolaDeFuego, columnaEn, llamasListas, nubeEn, ondaEn, polvoEn, vorticeEn, type ElFx } from './llamas'; // (23 dic 2026: el fuego, el humo y el polvo simulados; `__poderesDisco` lo de antes)
+import { bolaDeFuego, columnaEn, llamasListas, nubeEn, ondaEn, polvoEn, vorticeEn, sitioFx, type ElFx } from './llamas'; // (23 dic 2026: el fuego, el humo y el polvo simulados; `__poderesDisco` lo de antes)
 import { tapasDe, siluetasTramo, reloj, costo, quedaTapado, gastarTapado } from './bajo_lo_alto';
 import { seguirTemplario, golpeTemplario, efectoTemplario, ocultoTemplario } from './templario';
 import { seguirArcanista, golpeArcanista, efectoArcanista, ocultoArcanista, proyArcanista } from './arcanista';
@@ -644,7 +644,7 @@ function ondaRayo(j: Juego, x: number, y: number, radio: number) {
 
 /** Lo simulado de cada definitiva: la onda que corre por el piso, las columnas que salen y el humo, del color de lo suyo. */
 function fluidoDefinitiva(id: string, elem: string, x: number, y: number, r: number) {
-  const corro = (n: number, d: number, el: ElFx, grande: boolean, gap = 0.05) => { const a0 = R() * 6.283; for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.283, q = d * rnd(0.85, 1.15); columnaEn(x + Math.cos(a) * q, y + Math.sin(a) * q, grande && !(i % 2), el, -0.08 - i * gap); } };
+  const corro = (n: number, d: number, el: ElFx, grande: boolean, gap = 0.05) => { const a0 = R() * 6.283; for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.283, q = d * rnd(0.85, 1.15), sq = sitioFx(x, y, x + Math.cos(a) * q, y + Math.sin(a) * q); if (sq) columnaEn(sq[0], sq[1], grande && !(i % 2), el, -0.08 - i * gap); } };
   if (id === 'rio_carmesi' || elem === 'sangre') { ondaEn(x, y, r, 'sangre', 0.7); corro(E.tactil ? 4 : 7, r * 0.6, 'sangre', true); return; }
   if (elem === 'luz') { ondaEn(x, y, r, 'luz', 0.9); ondaEn(x, y, r * 0.55, 'luz', 0, -0.14); corro(E.tactil ? 4 : 6, r * 0.62, 'luz', false, 0.06); return; }
   if (elem === 'sombra' || id === 'lamento_osario' || id === 'legion_ceniza' || id === 'condena_osario') { ondaEn(x, y, r, 'sombra', 0.7); nubeEn(x, y, r * 0.7, 2.4, 'sombra', 0.6, -0.15); corro(E.tactil ? 3 : 5, r * 0.55, 'sombra', false); return; }

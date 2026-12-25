@@ -11,6 +11,7 @@ import { ATRIO_CATEDRAL } from '../../../src/engine/gotico/catalogo/atrio_oria';
 import { monumentoDe, PIEZA_MONUMENTO } from './monumentos';
 import { ESQUINAS_MURO, PILARES } from '../../../src/engine/gotico/catalogo/muros';
 import { FAM_SENDERO } from '../../../src/engine/gotico/catalogo/senderos';
+import { FORMA_ESCOMBRO, PIES_MURO } from '../../../src/engine/gotico/catalogo/escombros_tierra';
 import { juncosDeTramo } from '../../../src/engine/gotico/agua';
 import { pisosParamo, estadoEn } from '../../../src/engine/gotico/suelo_paramo';
 import { regarDecalsParamo } from '../../../src/engine/gotico/decals_paramo';
@@ -2575,7 +2576,7 @@ export function generarZona(def: DefZona, semilla: number): Zona {
   asentarCampamentos(z);
   ponerTrampas(z, def);
   alumbrarVias(z, def);
-  unSoloTrono(z, def); fuegoDeSuColor(z);
+  unSoloTrono(z, def); fuegoDeSuColor(z); piedraDeSuTierra(z, def);
   desmontarFinal(z, def);
   // (lo que una zona pone por su cuenta, con su propio azar: el coro del Sueño, que va en filas a propósito)
   varianteDe(def.id)?.tras?.(z, def);
@@ -3165,6 +3166,31 @@ function alumbrarVias(z: Zona, def: DefZona) {
 }
 const CAJAS_DECO = CAJAS_DECO_J as unknown as Record<string, [number, number, number, number]>;
 /** (23 dic 2026) La columna de fuego verde chillón no es de la tierra de la Brasa: la misma pieza, con su fuego. Sin azar. `__columnaVerde` la deja. */
+/** (25 dic 2026) La escalera de subir es de la piedra de cada acto (en el hielo y en la arena salía la misma caja gris) y las cabañas de los Picos y el Glaciar llevan su nieve. Sin azar: cambia el dibujo, no la planta. */
+const ESCALERA_ACTO: Record<string, string> = { a2: 'desierto', a3: 'selva', a4: 'nieve', a5: 'infierno', a6: 'ahogada', a7: 'celestial' };
+/** Y lo mismo el derrumbe que llena los huecos de las mazmorras (el sillar gris con musgo salía en el templo de oro y en la fragua: `catalogo/escombros_tierra.ts`) y lo que cuelga de la pared, que traía pegado su
+ *  propio lienzo de ladrillo (`obr_*`: la placa va clavada en el muro de la zona; en las cuevas, que no tienen muro, entre dos estacas). `__piedraUnica` vuelve a lo de antes. */
+function piedraDeSuTierra(z: Zona, def: DefZona) {
+  if ((globalThis as any).__piedraUnica) return; const e = ESCALERA_ACTO[def.id.slice(0, 2)], cueva = !!tematicaDe(def).organica, mina = def.tema === 'mina';
+  // (las estatuas eran una sola por tierra y un muñeco: ahora son cuatro cuerpos de piedra, `catalogo/pedestales.ts` y b3d/empacar_estatuas.py; la que llora sangre es de la piedra de cada mundo. `__estatuasViejas`)
+  const tierra = e ?? (/cement|cripta|abadia|cata|pozo/.test(def.id) ? 'cementerio' : 'paramo'), estatuas = !(globalThis as any).__estatuasViejas, sitio = (o: ObjZ, n: number) => Math.abs(Math.round(o.cx * 5 + o.cy * 3)) % n;
+  const familia = (o: ObjZ) => (o.id === 'muro_obra' ? 'obra_' + o.v.split('_')[0] : o.id), muros = z.objetos.filter((o) => (o.hw >= 4 && o.hh <= 2 || o.hh >= 4 && o.hw <= 2) && CON_PILAR.has(familia(o)));
+  const muroDe = (o: ObjZ) => { let f = '', d = 2.6; for (const m of muros) { const q = Math.max(Math.abs(m.cx - o.cx) - m.hw / 2, Math.abs(m.cy - o.cy) - m.hh / 2); if (q < d) { d = q; f = familia(m); } } return f; };
+  for (const o of z.objetos) {
+    if (o.id === 'dec_hito' && estatuas && o.v?.endsWith('_estatua')) { o.v = (e ?? o.v.slice(0, -8)) + '_' + 'abc'[sitio(o, 3)]; o.id = 'tie_estatua'; continue; } // (la del acto, no la del estilo de la obra: en el Vientre salía un demonio de la fragua)
+    if (o.id === 'mis_estatua_doliente' && estatuas) { o.id = 'tie_estatua'; o.v = tierra + '_d'; continue; }
+    // (el contrafuerte eran cajas apiladas: va el pilar del muro que tiene al lado, entero, roto o con remate; el derrumbe eran bolas en el aire)
+    if (o.id === 'dec_muro' && !o.tag) {
+      const est = o.v.slice(0, o.v.lastIndexOf('_')), n = sitio(o, 10); if (o.v.endsWith('_derrumbe')) { o.id = 'tie_escombros'; o.v = (e ?? est) + '_' + PIES_MURO[n % 4]; continue; }
+      if (o.v.endsWith('_contrafuerte')) { const f = muroDe(o); if (f) { o.id = 'muro_pilar'; o.v = f + (n < 5 ? '_roto' : n < 7 ? '_remate' : ''); o.capa = 'pilar'; } else if (o.capa === 'relleno') { o.id = 'dec_ruina'; o.v = (e ?? est) + '_columnas'; } else { o.id = 'muro_pilar'; o.v = 'obra_' + (e ?? est) + '_roto'; o.capa = 'pilar'; } continue; }
+    }
+    if (o.id === 'muro_obra' && o.capa === 'relleno' && /^(infierno|nieve)_roto/.test(o.v)) { o.id = 'dec_ruina'; o.v = o.v.split('_')[0] + '_muro'; continue; } // (la barra amarilla y los puntitos de la fragua y del túmulo)
+    if (e && o.id === 'com_escalera_subida') { o.id = 'esc_subida'; o.v = e; } else if (def.tema === 'nieve' && o.id === 'casa_piedra') o.id = 'casa_nevada';
+    else if (e && !mina && !o.tag && FORMA_ESCOMBRO[o.id + '|' + o.v]) { o.v = e + '_' + FORMA_ESCOMBRO[o.id + '|' + o.v]; o.id = 'tie_escombros'; }
+    else if (o.id === 'cri_cadenas_pared') { o.id = 'obr_cadenas_pared'; if (cueva) o.v = (Math.round(o.cx * 7 + o.cy * 3) & 1 ? 'estaca' : 'estaca2') + (o.v?.endsWith('_der') ? '_der' : ''); }
+    else if (o.id === 'cri_candelabro_pared' && !cueva) o.id = 'obr_candelabro_pared';
+  }
+}
 function fuegoDeSuColor(z: Zona) { if (!(globalThis as any).__columnaVerde) for (const o of z.objetos) if (o.id === 'inf2_columna_fuego' && o.v === 'verde') o.v = Math.round(o.cx * 7 + o.cy * 3) & 1 ? 'alta' : 'doble'; }
 /**
  * Un solo trono en la sala del jefe (23 dic 2026): el de huesos que el misterio riega ahí caía al lado del asiento propio del jefe (el de la Campana y el de

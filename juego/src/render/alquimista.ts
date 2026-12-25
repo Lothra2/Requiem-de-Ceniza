@@ -14,7 +14,7 @@
 // El fuego (el virote de pólvora, el del dragón, la bomba ígnea, la de racimo y el gran crisol) se queda entero, con su fuego de Doom y su
 // brillo sumado de siempre: lo de este módulo va encima, nunca en su lugar. `__alquimistaVieja` vuelve a todo lo de antes. Solo es dibujo,
 // luz y sonido: daño, alcance, tiempos y la partida no cambian.
-import { bolaDeFuego, colorDePaletas, fluidoDe, llamasListas, nubarron, ondaEn, polvoEn } from './llamas';
+import { bolaDeFuego, colorDePaletas, fluidoDe, llamasListas, nubarron, ondaEn, polvoEn, sitioFx, tocaFx } from './llamas';
 import { burbujaL } from './burbujas';
 import { coronaEn } from './corona';
 import type { Juego, Efecto } from '../juego/mundo';
@@ -242,8 +242,8 @@ function frio(x: number, y: number, r: number, k = 1) {
 /** La tormenta que se suelta: rayos violetas a cada uno del radio, la estrella en el piso con sus marcas y la estática que queda. */
 function tormenta(x: number, y: number, r: number) {
   if (conFluido()) { bolaDeFuego(x, y, 46, 'rayo', { z: 10 }); polvoEn(x, y, r * 1.1, null, 0.8); coronaEn(x, y, r * 0.55, 'mercurio', { alto: 20 }); }
-  let n = 0; for (const m of (jRef?.monstruos ?? []) as any[]) { if (m.dueno || m.muerto || Math.hypot(m.x - x, m.y - y) > r + 0.6 || n >= 6) continue; n++; fx({ k: 'rayo', x, y, z: 12, x2: m.x, y2: m.y, z2: pecho(altoDe(m)) * 0.8, d: 0.32, p: PAL.rayo, s: 1.2, t: -n * 0.03 }); }
-  for (let k = 0; k < 7; k++) { const an = (k / 7) * 6.2832 + rnd(-0.3, 0.3), l = r * rnd(0.6, 1); fx({ k: 'rayo', x, y, z: 6, x2: x + Math.cos(an) * l, y2: y + Math.sin(an) * l, z2: 0, d: 0.28, p: PAL.rayo, s: 1, t: -0.04 - k * 0.015 }); }
+  let n = 0; for (const m of (jRef?.monstruos ?? []) as any[]) { if (m.dueno || m.muerto || Math.hypot(m.x - x, m.y - y) > r + 0.6 || n >= 6 || !tocaFx(x, y, m)) continue; n++; fx({ k: 'rayo', x, y, z: 12, x2: m.x, y2: m.y, z2: pecho(altoDe(m)) * 0.8, d: 0.32, p: PAL.rayo, s: 1.2, t: -n * 0.03 }); }
+  for (let k = 0; k < 7; k++) { const an = (k / 7) * 6.2832 + rnd(-0.3, 0.3), l = r * rnd(0.6, 1), sq = sitioFx(x, y, x + Math.cos(an) * l, y + Math.sin(an) * l); if (sq) fx({ k: 'rayo', x, y, z: 6, x2: sq[0], y2: sq[1], z2: 0, d: 0.28, p: PAL.rayo, s: 1, t: -0.04 - k * 0.015 }); }
   fx({ k: 'quemado', x, y, d: 3.2, r: 0.7, p: PAL.rayo }); fx({ k: 'grietas', x, y, d: 2.4, g: grietasDe(8, r * 0.7, Math.floor(R() * 1e6)), p: PAL.rayo });
   fx({ k: 'onda', x, y, d: 0.4, r: r * 1.05, p: PAL.rayo, s: 1.6 }); fx({ k: 'estatica', x, y, d: 1.1, r: r * 0.85, p: PAL.rayo });
 }
@@ -520,7 +520,7 @@ function dibFx0(ctx: CanvasRenderingContext2D, f: Fx, aP: AP, j: Juego, parte = 
         for (let i = 0; i < 12; i++) { const an = (i / 12) * 6.2832 + hsh(f.sem, i) * 0.4, rr = rq * (0.55 + 0.45 * hsh(i, f.sem)); for (let k = 0; k < 9; k++) { const kk = 0.2 + k * 0.09; Lq.r(cx + Math.cos(an) * rx(rr) * kk, cy + Math.sin(an) * ry(rr) * kk, k < 5 ? 2 : 1, 1, k < 4 ? '#c2e2f4' : '#8ac0e4', 0.9); } } }), px, py, a * 0.9); break; }
     case 'cristales': { // el hielo que brota del piso: prismas con el canto de luz a la izquierda y el cuerpo oscuro alrededor; se hunden al final
       const crece = Math.min(1, t / 0.1) * (u > 0.75 ? (1 - u) / 0.25 : 1), a = Math.min(1, (1 - u) * 3), n = Math.round(f.r * (E.tactil ? 0.6 : 1)), pts: [number, number, number, number][] = [];
-      const aroH = f.id === 'aro'; for (let i = 0; i < n; i++) { const an = aroH ? (i / n) * 6.2832 + hsh(f.sem, i) * 0.2 : hsh(f.sem, i) * 6.2832, rr = aroH ? (0.3 + 0.7 * Math.min(1, t / 0.18)) * (0.93 + 0.08 * hsh(i, f.sem)) : 0.25 + 0.75 * hsh(i, f.sem), [qx, qy] = aP(f.x + Math.cos(an) * rr * f.s, f.y + Math.sin(an) * rr * f.s); pts.push([Math.round(qx), Math.round(qy), Math.round((aroH ? 14 + 14 * hsh(i + 7, f.sem) : (9 + 15 * hsh(i + 7, f.sem)) * Math.min(1.4, f.s)) * crece), 1 + Math.round(2 * hsh(i + 3, f.sem))]); }
+      const aroH = f.id === 'aro'; for (let i = 0; i < n; i++) { const an = aroH ? (i / n) * 6.2832 + hsh(f.sem, i) * 0.2 : hsh(f.sem, i) * 6.2832, rr = aroH ? (0.3 + 0.7 * Math.min(1, t / 0.18)) * (0.93 + 0.08 * hsh(i, f.sem)) : 0.25 + 0.75 * hsh(i, f.sem), sq = sitioFx(f.x, f.y, f.x + Math.cos(an) * rr * f.s, f.y + Math.sin(an) * rr * f.s); if (!sq) continue; const [qx, qy] = aP(sq[0], sq[1]); pts.push([Math.round(qx), Math.round(qy), Math.round((aroH ? 14 + 14 * hsh(i + 7, f.sem) : (9 + 15 * hsh(i + 7, f.sem)) * Math.min(1.4, f.s)) * crece), 1 + Math.round(2 * hsh(i + 3, f.sem))]); }
       pts.sort((A, B) => A[1] - B[1]);
       // (cada prisma sale de su lienzo, por alto de a dos puntos: dibujarlos fila por fila cada cuadro costaba más de 1 ms con el aro)
       for (const [x, y, hk0, w] of pts) { const hk = hk0 & ~3; if (hk < 4) continue; const inc = (((x % 3) + 3) % 3) - 1;

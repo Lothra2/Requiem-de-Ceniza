@@ -1,4 +1,5 @@
-import { conVarianteY, registrar, type Pieza } from '../objeto';
+import { muroY } from './muros_y';
+import { registrar, type Pieza } from '../objeto';
 import { MATERIALES } from '../materiales';
 
 // El Faro Apagado por dentro (22 nov 2026): se leía como cualquier mazmorra gris. El muro de la torre, encalado y gastado por
@@ -61,4 +62,4 @@ registrar(
     },
   },
 );
-conVarianteY('a6_muro_faro');
+muroY('a6_muro_faro');

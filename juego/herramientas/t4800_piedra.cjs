@@ -14,7 +14,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
   fs.mkdirSync(DIR, { recursive: true });
   let S = null; // la sesión de ahora: { b, p, L, tap, errs, tactil }
   const errores = [];
-  const abrir = async (clase, nivel, ajustes = '') => { if (S) await cerrar(); S = await entrar(vista, clase, nivel, undefined, ajustes); await S.p.addInitScript(() => { window.__sinResguardo = true; }); await S.p.evaluate(() => { window.__sinResguardo = true; }); /* (la placa de guardar una copia tapaba a la gente del pueblo) */ S.p.on('crash', () => { console.log('SIN MEMORIA: el sistema cerró la página'); process.exit(3); }); return S; };
+  const abrir = async (clase, nivel, ajustes = '') => { if (S) await cerrar(); S = await entrar(vista, clase, nivel, undefined, ajustes); await S.p.addInitScript(() => { window.__sinResguardo = true; }); await S.p.evaluate(() => { window.__sinResguardo = true; }); /* (la placa de guardar una copia tapaba a la gente del pueblo) */ S.p.on('console', (m) => { if (/^no (se armó|cargó)/.test(m.text())) errores.push(m.text()); }); S.p.on('crash', () => { console.log('SIN MEMORIA: el sistema cerró la página'); process.exit(3); }); return S; };
   const cerrar = async () => { if (!S) return; errores.push(...S.errs); await S.b.close(); S = null; };
   const ev = (f, a) => S.p.evaluate(f, a);
   const foto = (n) => S.p.screenshot({ path: `${DIR}/${n}.png` });
@@ -33,6 +33,8 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
   }, [x, y, r, lado]);
   /** El centro de la caja de clic de un objeto con esa etiqueta, en puntos de la página. */
   const cajaDe = (tag, id) => ev(([tag, id]) => { const l = window.__picks ? window.__picks() : []; const p = l.find((q) => q.tipo === 'objeto' && q.ref.tag === tag && (id === undefined || Object.values(q.ref.dato || {}).includes(id))); return p ? [(p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, p.x1 - p.x0, p.y1 - p.y0] : null; }, [tag, id]);
+  /** Espera a que las piezas de una huella tengan su dibujo (en el teléfono lo que está lejos de la puerta baja ya jugando; lo que arde sale del fuego nuevo, `claveAtlas`). Devuelve los segundos, o null si no llegó. */
+  const seVe = async (id) => { const t0 = Date.now(); for (;;) { const f = await ev(async (id) => { let cl = (o) => o.id + '|' + o.v; try { cl = (await import('/src/render/lumbre_viva.ts')).claveAtlas; } catch { /* la compilada */ } const hay = new Set(window.__atlasVivos().map((x) => x[0])); return window.__juego().zona.objetos.filter((o) => o.tag === 'huella' && o.dato.huella === id).map((o) => window.__objetoMeta(...cl(o).split('|'))).map((m) => (m ? m.f[0].atlas : 'sin hornear')).filter((a) => !hay.has(a)); }, id); if (!f.length) return +((Date.now() - t0) / 1000).toFixed(1); if (Date.now() - t0 > 20000) { console.log('    (sin dibujo)', id, f.join(' ')); return null; } await S.p.waitForTimeout(150); } };
   const pagina = () => ev(() => ({ izq: window.__ui.izq, panel: window.__ui.paginaPanel, titulo: window.__ui.paginaTitulo, sub: window.__ui.paginaSub, texto: window.__ui.dialogoTexto }));
 
   /** Toca un botón por su texto (donde quedó dibujado). Devuelve [x, y, ancho, alto] en puntos de la página, o null si no está. */
@@ -97,7 +99,7 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
         }, id);
         if (!d) { mal(`${z}: falta la huella ${id}`); continue; }
         if (!d.llega) mal(`${z}: no se llega a ${id}`); if (d.encima.length) mal(`${z}: ${id} cayó sobre ${d.encima}`);
-        await cerca(d.cx, d.cy, 5); await limpiar(); await esperarJuego(1.4); await foto(`huella_${id}_1`);
+        await cerca(d.cx, d.cy, 5); await limpiar(); await esperarJuego(1.4); d.seVe = await seVe(id); if (d.seVe === null) mal(`${id}: la pieza no se dibuja`); await foto(`huella_${id}_1`);
         let c = null; for (let i = 0; i < 20 && !(c = await cajaDe('huella', id)); i++) await S.p.waitForTimeout(150);
         if (!c) { mal(`${id}: sin caja de clic`); continue; }
         if (vista === 'pc') { await S.p.mouse.move(S.L.l + c[0] * S.L.k, S.L.t + c[1] * S.L.k); await S.p.waitForTimeout(250); if (id === 'lapida') await foto('huella_lapida_2_raton'); }

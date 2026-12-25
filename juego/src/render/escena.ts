@@ -68,7 +68,7 @@ import { varianteDe } from '../mundo/zonas_propias';
 import { ambienteSuelo, ambienteAire, ambienteCfg } from './ambiente';
 import { seguirPoderes, itemsPoderes, dibujarArcos, dibujarCombustion, poderesVivos, sinHorneado } from './poderes_vivos';
 import { seguirPresencias, itemsPresencias, presenciasVivas, alfaInvocado, aroInvocado, rimHeroe, tieneEstilo } from './presencias';
-import { sinCharco } from './sin_charco';
+import { sinCharco, prepararSinCharco } from './sin_charco';
 import { hayBestias, cuerpoEnLuz } from './bestias_luz';
 import { itemsChoques, moverChoques } from './marcial';
 import { pintarCuerpoBuff, seguirCuerpoBuff } from './cuerpo_buff';
@@ -86,6 +86,7 @@ let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { itemsNuevos, moverNuevos, proyectilNuevo, estadoNuevo } from './pfx_nuevos';
 import { itemsHielo, moverHielo } from './hielo';
 import { siluetaCuadro } from '../motor/assets';
+import { lecturaDe, luzMedia } from '../motor/lectura';
 import { cuadroSeguro, anotarPintado, faltaPor, nuevoCuadroCuerpos, contarJefe, precargarJefes } from './jefe_cuadro';
 import { rumboVisto, parVisto, k16De } from './giro_vista';
 import { rumboDibujado, anotarQuieto, giroSaltaViejo } from './giro_heroe';
@@ -1318,10 +1319,16 @@ function gotaAire(p: Juego['particulas'][number], x: number, y: number, pal: num
   ctx.fillStyle = C[1]; ctx.fillRect(X, Y, g, g); if (g > 1) { ctx.fillStyle = C[2]; ctx.fillRect(X, Y, 1, 1); }
 }
 const bocanadas = new Map<string, HTMLCanvasElement>();
+/** Un color de CSS en números, una vez por color y en un lienzo de lectura (25 dic 2026: leerlo del lienzo de cada bocanada hacía esperar a la tarjeta). */
+const rgbs = new Map<string, [number, number, number]>(); let rgbCtx: CanvasRenderingContext2D | null = null;
+function rgbDe(color: string): [number, number, number] {
+  let v = rgbs.get(color); if (v) return v; if (!rgbCtx) { const c = document.createElement('canvas'); c.width = c.height = 1; rgbCtx = c.getContext('2d', { willReadFrequently: true })!; }
+  rgbCtx.globalCompositeOperation = 'copy'; rgbCtx.fillStyle = color; rgbCtx.fillRect(0, 0, 1, 1); const d = rgbCtx.getImageData(0, 0, 1, 1).data; v = [d[0]!, d[1]!, d[2]!]; rgbs.set(color, v); return v;
+}
 /** Una bocanada de humo a la grilla del mundo (23 dic 2026: eran círculos planos y transparentes que de cerca se leían como cuadrados grises): borde deshecho por el ruido, más clara arriba a la izquierda y a escalones tramados, como el resto del pixel art. `__humoViejo` lo de antes. */
 function bocanada(color: string, r: number, v: number): HTMLCanvasElement {
   const q = `${color}|${r}|${v}`, ya = bocanadas.get(q); if (ya) return ya; const n = r * 2 + 1, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d')!, im = g.createImageData(n, n), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  g.fillStyle = color; g.fillRect(0, 0, 1, 1); const [R0, G0, B0] = g.getImageData(0, 0, 1, 1).data; const h = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + v * 53.3 + 7) * 43758.5453; return s - Math.floor(s); }, ru = (x: number, y: number) => { const a = Math.floor(x), b = Math.floor(y), p = x - a, w = y - b, u = p * p * (3 - 2 * p), t = w * w * (3 - 2 * w); return (h(a, b) * (1 - u) + h(a + 1, b) * u) * (1 - t) + (h(a, b + 1) * (1 - u) + h(a + 1, b + 1) * u) * t; };
+  const [R0, G0, B0] = rgbDe(color), h = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + v * 53.3 + 7) * 43758.5453; return s - Math.floor(s); }, ru = (x: number, y: number) => { const a = Math.floor(x), b = Math.floor(y), p = x - a, w = y - b, u = p * p * (3 - 2 * p), t = w * w * (3 - 2 * w); return (h(a, b) * (1 - u) + h(a + 1, b) * u) * (1 - t) + (h(a, b + 1) * (1 - u) + h(a + 1, b + 1) * u) * t; };
   const e = 3.4 / r; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = (x - r) / r, dy = (y - r) / r, d = Math.hypot(dx, dy), f = ru(x * e + 11, y * e + 5) * 0.62 + ru(x * e * 2.3, y * e * 2.3 + 9) * 0.38, a = Math.max(0, Math.min(1, (1 - d) * 1.7 - 0.95 + f * 1.15)), niv = Math.floor(a * 5 + (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / 5; if (niv <= 0) continue;
     const L = 0.82 + 0.34 * Math.max(-1, Math.min(1, -(dx + dy) * 0.55 + (f - 0.5) * 1.3)), i = (y * n + x) * 4; im.data[i] = R0 * L; im.data[i + 1] = G0 * L; im.data[i + 2] = B0 * L; im.data[i + 3] = niv * 150; } g.putImageData(im, 0, 0);
   if (bocanadas.size > 400) bocanadas.clear(); bocanadas.set(q, c); return c;
@@ -1576,18 +1583,30 @@ const REALCE = { heroe: 0.4, aliado: 0.22, monstruo: 0.22 };
  */
 const lumCuadros = new WeakMap<object, number>();
 let lumCv: HTMLCanvasElement | null = null;
-function claveRealce(q: Cuadro): number {
+// (25 dic) En un PC con tarjeta la luz sale de lo que ya leyó un hilo aparte (motor/lectura.ts): antes cada cuadro nuevo de cada enemigo paraba el juego a esperar a la tarjeta. Y el
+//  héroe al vuelo, que estrena dibujo en cada cuadro, se mide uno cada 2,5 s: su luz media no cambia de un paso al otro. `__lecturaVieja` lo de antes.
+const lumDe = new WeakMap<object, { l: number; t: number; q: Cuadro | null }>();
+function medirLuz(q: Cuadro): number {
+  try {
+    lumCv ??= document.createElement('canvas'); lumCv.width = lumCv.height = 12; const c = lumCv.getContext('2d', { willReadFrequently: true })!;
+    c.clearRect(0, 0, 12, 12); c.drawImage(q.img as CanvasImageSource, q.x, q.y, q.w, q.h, 0, 0, 12, 12);
+    const d = c.getImageData(0, 0, 12, 12).data; let s = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; n++; }
+    return n ? s / n : 0;
+  } catch { return 0; }
+}
+/** La luz media del cuadro sin parar a esperar (null: viene en camino). */
+const luzDe = (q: Cuadro): number | null => { const L = lecturaDe(q); return L ? luzMedia(L, q) : L === null ? null : medirLuz(q); };
+function claveRealce(q: Cuadro, e?: object): number {
   if ((window as any).__realceFijo || !q.img) return 1;
   let l = lumCuadros.get(q);
   if (l === undefined) {
-    try {
-      lumCv ??= document.createElement('canvas'); lumCv.width = lumCv.height = 12; const c = lumCv.getContext('2d', { willReadFrequently: true })!;
-      c.clearRect(0, 0, 12, 12); c.drawImage(q.img as CanvasImageSource, q.x, q.y, q.w, q.h, 0, 0, 12, 12);
-      const d = c.getImageData(0, 0, 12, 12).data; let s = 0, n = 0;
-      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; n++; }
-      l = n ? s / n : 0;
-    } catch { l = 0; }
-    lumCuadros.set(q, l);
+    const viejo = !!(window as any).__lecturaVieja, ahora = performance.now(); let u = e && !viejo ? lumDe.get(e) : undefined; if (e && !viejo && !u) lumDe.set(e, (u = { l: 0, t: -1e9, q: null }));
+    if ((q as any).vuelo && u) {
+      if (u.q) { const v = luzDe(u.q); if (v !== null) { u.l = v; u.q = null; u.t = ahora; } else if (ahora - u.t > 4000) u.q = null; }
+      else if (ahora - u.t > 2500) { const v = luzDe(q); if (v === null) { u.q = q; u.t = ahora - 2500; } else { u.l = v; u.t = ahora; } }
+      l = u.l;
+    } else { const v = luzDe((q as any).base ?? q); if (v === null) l = u?.l ?? 0; else { l = v; lumCuadros.set(q, l); if (u) u.l = l; } }
   }
   return Math.max(0, Math.min(1, 1 - (l - 0.42) / 0.3));
 }
@@ -1867,7 +1886,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // (dinámica del golpe, render/dinamica.ts: la reacción al golpe según de dónde viene)
   let q = vu ? cuadroVuelo(j, e, accVu, Math.min(fs.length - 1, i))! : e.tipo === 'heroe' && !formaVista ? respirar(j, e, fs[Math.min(fs.length - 1, i)])! : fs[Math.min(fs.length - 1, i)];
   if (vu && q) anotarMeta(q, metaActual(j, e)); if (vu && !q) q = cuadrosHeroe(j.heroe.d.clase, acc, e.dir)[0]; if (!q) return; // (si la tarjeta falla justo ahora: lo horneado un instante, y desde el cuadro que viene el pintor de siempre)
-  if (e.tipo !== 'heroe') { q = cuadroSeguro(e, q, j.t)!; if (e.muerto) q = sinCharco(q, i, fs.length)!; } // (23 dic 2026: sin el charco plano horneado debajo del muerto, render/sin_charco.ts) (tanda 4: sin el atlas de esta acción todavía, el último cuadro que se vio; render/jefe_cuadro.ts)
+  if (e.tipo !== 'heroe') { q = cuadroSeguro(e, q, j.t)!; if (e.muerto) { prepararSinCharco(fs, i); q = sinCharco(q, i, fs.length)!; } } // (23 dic 2026: sin el charco plano horneado debajo del muerto, render/sin_charco.ts) (tanda 4: sin el atlas de esta acción todavía, el último cuadro que se vio; render/jefe_cuadro.ts)
   // (modo B: el tramo vivo de las armas de cabeza ancha cruza la cabeza entera, render/tramo_b.ts; `__tramoEje` lo de antes)
   if (e.tipo === 'heroe' && !formaVista) q = tramoCabeza(q, j.heroe.c.tipoArma);
   const qSin = q;
@@ -2004,7 +2023,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // sigue oscuro. El héroe más que los demás: es el que se mira todo el tiempo
   if (ok && !e.muerto && alfaM >= 1 && j.zona.tipo !== 'pueblo' && !(window as any).__sinRealce && ahorroDe(e as any) < 2) { // (en el pueblo iba con fuerza 0: se pintaba cada cuerpo otra vez, y se leía cada cuadro nuevo, para nada)
     // junto a un fuego el realce baja: el cuerpo queda en clave baja y lo dibuja el filo de luz (ver reflejos)
-    const k = ((window as any).__realce ?? (e.tipo === 'heroe' ? REALCE.heroe : (e as any).dueno || e.tipo === 'npc' ? REALCE.aliado : REALCE.monstruo)) * (1 - 0.55 * luzFuerte(e, px, py)) * claveRealce(q);
+    const k = ((window as any).__realce ?? (e.tipo === 'heroe' ? REALCE.heroe : (e as any).dueno || e.tipo === 'npc' ? REALCE.aliado : REALCE.monstruo)) * (1 - 0.55 * luzFuerte(e, px, py)) * claveRealce(q, e);
     // (en el pueblo hay luz de sobra: nada)
     if (k > 0) { ctx.save(); ctx.globalCompositeOperation = (window as any).__realceModo ?? 'screen'; ctx.globalAlpha = k * tapa; dibujar(ctx, q, px, py, esc); ctx.restore(); }
   }

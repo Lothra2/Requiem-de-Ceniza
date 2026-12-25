@@ -12,6 +12,7 @@ import { relieveActivo } from '../render/luz_gpu';
 import { conGolpes, clipsDe } from './golpes_b';
 import { conAndares } from './andares_b';
 import { manifiesto, type Cuadro } from './assets';
+import { leeEnHilo, leerImagen } from './lectura';
 
 const G = globalThis as any;
 export interface PoseV { acc: string; f: number; de?: { p: PoseV; w: number } }
@@ -124,6 +125,20 @@ async function revivir() {
 G.__vueloUsa = () => estado === 'listo' && !roto;
 G.__vueloRevivir = revivir;
 /** Lo que se pidió de vuelta a la tarjeta y ya llegó: el recorte exacto, qué tramo del arma se ve y la silueta (para no leer lienzos). */
+/** Llegó la tabla de un cuadro guardado: queda recortado a su silueta exacta. */
+function llegaTabla(q: Cuadro, clave: string, d: Uint8Array) { const g = guardados.get(clave); if (!g || g.q !== q) return; const q2 = recortar(q, d); if (!q2) return; g.q = q2; g.crudo = false; soltar(q); medidasVuelo.relevos++; }
+// (25 dic 2026) En un PC con tarjeta la tabla del cuadro (qué punto es cuerpo y cuál es arma) la lee un hilo aparte, motor/lectura.ts. `getBufferSubData` paraba el juego hasta que la
+// tarjeta vaciaba TODA su cola, aunque el aviso ya hubiera llegado, una vez por cuadro: con la tarjeta simulada eran dos tercios del tiempo. La de la tela viva se pide de a una (mientras,
+// vale la silueta del cuadro anterior, `siluetaCerca`). `__lecturaVieja` lo de antes.
+let enHilo = 0, tPedida = 0;
+function porHilo(q: Cuadro, clave: string): boolean {
+  if (!leeEnHilo() || typeof w?.__vueloTabla !== 'function') return false; const t = performance.now();
+  if (!clave && (enHilo > 0 && t - tPedida < 1500 || t - tPedida < 45)) return true;
+  let P: Promise<ImageBitmap> | null = null; try { P = w.__vueloTabla(); } catch { P = null; } if (!P) return false;
+  if (!clave) { enHilo++; tPedida = t; }
+  leerImagen(P, (d) => { if (!clave) enHilo = Math.max(0, enHilo - 1); if (!d) return; if (clave) llegaTabla(q, clave, d as any); else tomarSilueta(q, d as any); });
+  return true;
+}
 export function revisarVuelo() {
   const t = performance.now();
   while (tumba.length && t - tumba[0].t > 2500) { const c = tumba.shift()!.cv; c.width = c.height = 0; }
@@ -131,14 +146,13 @@ export function revisarVuelo() {
   for (let k = 0; k < pendientes.length; k++) {
     const p = pendientes[k]; let d: Uint8Array | null | undefined; try { d = w.__vueloLeer(p.id); } catch { d = undefined; }
     if (d === null) { if (t - p.t > 1500) { pendientes.splice(k--, 1); } continue; }
-    pendientes.splice(k--, 1); if (!p.clave) { if (d) tomarSilueta(p.q, d); continue; } const g = guardados.get(p.clave); if (!d || !g || g.q !== p.q) continue;
-    const q2 = recortar(p.q, d); if (!q2) continue; g.q = q2; g.crudo = false; soltar(p.q); medidasVuelo.relevos++;
+    pendientes.splice(k--, 1); if (!p.clave) { if (d) tomarSilueta(p.q, d); continue; } if (d) llegaTabla(p.q, p.clave, d);
   }
 }
 // (la tela viva: cada cuadro es único y no se guarda, pero la suciedad, la escarcha o los rayos sobre el cuerpo necesitan su silueta. Se pide de vuelta
 // igual, y mientras la de este cuadro no llega se usa la del anterior corrida a sus pies: `siluetaCerca`)
 const sueltos = new WeakSet<Cuadro>(); let ultSil: { w: number; h: number; a: Uint8Array; ax: number; ay: number } | null = null;
-function pedirSilueta(q: Cuadro) { let id = -1; try { id = w.__vueloPedir(); } catch { id = -1; } if (id >= 0) pendientes.push({ id, q, clave: '', t: performance.now() }); }
+function pedirSilueta(q: Cuadro) { if (porHilo(q, '')) return; let id = -1; try { id = w.__vueloPedir(); } catch { id = -1; } if (id >= 0) pendientes.push({ id, q, clave: '', t: performance.now() }); }
 function tomarSilueta(q: Cuadro, d: Uint8Array) {
   const T = Math.round(Math.sqrt(d.length / 4)), [cx, cy] = (q as any).caja0 as number[], W = q.w, H = q.h, a = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) { let j = ((y + cy) * T + cx) * 4 + 3; for (let x = 0, o = y * W; x < W; x++, j += 4, o++) if (d[j]) a[o] = 1; }
@@ -181,6 +195,7 @@ export function cuadroV(v: PedidoV, suelto = false, soloSiEsta = false): Cuadro 
   if (soloSiEsta) return null;
   if (reviviendo) return ultimoQ;
   const q = pintarV(v); if (!q) return reviviendo ? ultimoQ : null; medidasVuelo.vistos++; ultimoQ = q;
+  if (!suelto && porHilo(q, clave)) { guardar(clave, q, true); medidasVuelo.crudos++; return q; }
   let id = -1; if (!suelto) try { id = w.__vueloPedir(); } catch { id = -1; }
   guardar(clave, q, id >= 0); if (id >= 0) { pendientes.push({ id, q, clave, t: performance.now() }); medidasVuelo.crudos++; }
   return q;
@@ -188,7 +203,7 @@ export function cuadroV(v: PedidoV, suelto = false, soloSiEsta = false): Cuadro 
 /** Pinta uno que se va a necesitar enseguida (si no está). Devuelve true si pintó. */
 export function adelantarV(v: PedidoV): boolean {
   if (!vueloActivo() || reviviendo) return false; const clave = claveV(v); if (guardados.has(clave)) return false;
-  const q = pintarV(v); if (!q) return false; let id = -1; try { id = w.__vueloPedir(); } catch { id = -1; } guardar(clave, q, id >= 0); if (id >= 0) pendientes.push({ id, q, clave, t: performance.now() }); return true;
+  const q = pintarV(v); if (!q) return false; if (porHilo(q, clave)) { guardar(clave, q, true); return true; } let id = -1; try { id = w.__vueloPedir(); } catch { id = -1; } guardar(clave, q, id >= 0); if (id >= 0) pendientes.push({ id, q, clave, t: performance.now() }); return true;
 }
 export const tieneV = (v: PedidoV) => guardados.has(claveV(v));
 

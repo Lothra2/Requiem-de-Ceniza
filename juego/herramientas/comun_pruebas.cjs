@@ -4,7 +4,10 @@ const VISTAS = { pc: { viewport: { width: 1280, height: 720 } }, pc1080: { viewp
 async function entrar(vista, clase, nivel, URL = process.env.URL || 'http://127.0.0.1:5190/', ajustes = '') {
   // (GPU=1: el lienzo acelerado por SwiftShader en el proceso de la GPU, como t890: el JS por cuadro se parece al de un aparato con tarjeta)
   const args = process.env.GPU ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-accelerated-2d-canvas'] : [];
-  const b = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args }); const c = await b.newContext({ ...VISTAS[vista], deviceScaleFactor: +(process.env.DPR || 1) });
+  // (GPU=2, 25 dic 2026: la única que pone los lienzos 2D en la tarjeta de verdad, con una tarjeta simulada en el procesador (Mesa llvmpipe por EGL). Con GPU=1 el lienzo sigue en la memoria del
+  //  procesador (`chrome://gpu`: «Canvas: Software only») y no se ve lo que traba un PC: leer un pedacito de un atlas que vive en la tarjeta. Sumar BANDERAS=__atlasLienzo, como en un PC)
+  const real = process.env.GPU === '2'; if (real) args.splice(0, args.length, '--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-accelerated-2d-canvas');
+  const b = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args, ...(real ? { env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: 'llvmpipe' } } : {}) }); const c = await b.newContext({ ...VISTAS[vista], deviceScaleFactor: +(process.env.DPR || 1) });
   const p = await c.newPage(); const errs = []; c.on('response', (r) => { if (r.status() >= 400) errs.push('HTTP ' + r.status() + ' ' + r.url()); }); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await p.addInitScript(() => { localStorage.setItem('marca.intro', '1'); });
   if (process.env.BANDERAS) await p.addInitScript((bs) => { for (const k of bs) window[k] = true; }, process.env.BANDERAS.split(',').filter(Boolean)); // (BANDERAS=__x,__y desde el arranque)

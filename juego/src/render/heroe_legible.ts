@@ -77,19 +77,27 @@ export function aroHeroe(ctx: CanvasRenderingContext2D, px: number, py: number, 
  * no cambia: el héroe cambia de cuadro unas 10 veces por segundo) y pegado sumado a la fuerza `a`. */
 // (uno por cuadro del héroe, guardados: los ciclos de golpe y de reposo se repiten y así un canto recién armado no se vuelve a copiar
 //  en cada cuadro. Como mucho 96, unos 5 MB)
+// (25 dic 2026) el héroe al vuelo estrena dibujo en cada cuadro: guardar sus cantos no sirve de nada y eran dos o tres lienzos nuevos por cuadro. Se arman en ocho que dan la vuelta.
+const pozo: { cv: HTMLCanvasElement; r: CanvasRenderingContext2D }[] = []; let ip = 0;
+function dePozo(w: number, h: number) { let t = pozo[ip]; if (!t) { const cv = document.createElement('canvas'); cv.width = Math.max(160, w); cv.height = Math.max(200, h); pozo[ip] = t = { cv, r: cv.getContext('2d')! }; } ip = (ip + 1) % 8; if (t.cv.width < w || t.cv.height < h) { t.cv.width = Math.max(t.cv.width, w); t.cv.height = Math.max(t.cv.height, h); }
+  t.r.globalCompositeOperation = 'source-over'; t.r.globalAlpha = 1; t.r.clearRect(0, 0, t.cv.width, t.cv.height); return t; }
+const alVuelo = (q: Cuadro) => !!(q as any).vuelo && !(window as any).__cantosNuevos;
+/** Lo último armado de cada clase (el canto, el contorno claro y el oscuro): con varios enemigos encima se pide el mismo varias veces por cuadro. */
+const ultimo: Record<string, { q: Cuadro; s: number; cv: HTMLCanvasElement | null } | undefined> = {};
 const rims = new Map<string, HTMLCanvasElement | null>(); const idsImg = new WeakMap<object, number>(); let nImg = 0;
 function rimDe(q: Cuadro, s: number): HTMLCanvasElement | null {
-  const im = q.img; if (!im) return null;
+  const im = q.img; if (!im) return null; const suelto = alVuelo(q);
   let ii = idsImg.get(im as object); if (ii === undefined) idsImg.set(im as object, ii = ++nImg);
   const clave = `${ii}|${q.x}|${q.y}|${q.w}|${q.h}|${s}`;
-  const ya = rims.get(clave); if (ya !== undefined) { rims.delete(clave); rims.set(clave, ya); return ya; }
+  if (suelto && ultimo.rim?.q === q && ultimo.rim.s === s) return ultimo.rim.cv;
+  const ya = suelto ? undefined : rims.get(clave); if (ya !== undefined) { rims.delete(clave); rims.set(clave, ya); return ya; }
   const t0 = performance.now(); costo.rim++;
   // (de un solo lienzo: la silueta fría y le resta ella misma corrida hacia abajo; queda el canto que mira arriba. Los costados se
   //  probaron a 0,3 y costaban el doble sin que se notaran)
-  let cv: HTMLCanvasElement | null = document.createElement('canvas'); cv.width = q.w; cv.height = q.h; const r = cv.getContext('2d')!;
+  const T = suelto ? dePozo(q.w, q.h) : null; let cv: HTMLCanvasElement | null = T?.cv ?? document.createElement('canvas'); if (!T) { cv.width = q.w; cv.height = q.h; } const r = T?.r ?? cv.getContext('2d')!;
   try { r.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); r.globalCompositeOperation = 'source-in'; r.fillStyle = 'rgb(150,190,255)'; r.fillRect(0, 0, q.w, q.h);
     r.globalCompositeOperation = 'destination-out'; r.drawImage(im, q.x, q.y, q.w, q.h, 0, s, q.w, q.h); r.globalCompositeOperation = 'source-over'; } catch { cv = null; }
-  rims.set(clave, cv); if (rims.size > 96) rims.delete(rims.keys().next().value!);
+  if (suelto) ultimo.rim = { q, s, cv }; else rims.set(clave, cv); if (rims.size > 96) rims.delete(rims.keys().next().value!);
   costo.msRim += performance.now() - t0;
   return cv;
 }
@@ -110,22 +118,23 @@ function canto(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: number,
  */
 const contornos = new Map<string, HTMLCanvasElement | null>();
 function contornoDe(q: Cuadro, s: number, oscuro = false): HTMLCanvasElement | null {
-  const im = q.img; if (!im) return null;
+  const im = q.img; if (!im) return null; const suelto = alVuelo(q), W = q.w + 2 * s, H = q.h + 2 * s;
   let ii = idsImg.get(im as object); if (ii === undefined) idsImg.set(im as object, ii = ++nImg);
   const clave = `${ii}|${q.x}|${q.y}|${q.w}|${q.h}|${s}|${oscuro ? 1 : 0}`;
-  const ya = contornos.get(clave); if (ya !== undefined) { contornos.delete(clave); contornos.set(clave, ya); return ya; }
+  const cual = oscuro ? 'oscuro' : 'claro'; if (suelto && ultimo[cual]?.q === q && ultimo[cual]!.s === s) return ultimo[cual]!.cv;
+  const ya = suelto ? undefined : contornos.get(clave); if (ya !== undefined) { contornos.delete(clave); contornos.set(clave, ya); return ya; }
   const t0 = performance.now(); costo.rim++;
   // el lienzo mide un punto más por lado: el cuadro crecido en ocho rumbos (en claro), menos el cuadro mismo; arriba se suma un poco más
-  let cv: HTMLCanvasElement | null = document.createElement('canvas'); cv.width = q.w + 2 * s; cv.height = q.h + 2 * s; const r = cv.getContext('2d')!;
+  const T = suelto ? dePozo(W, H) : null; let cv: HTMLCanvasElement | null = T?.cv ?? document.createElement('canvas'); if (!T) { cv.width = W; cv.height = H; } const r = T?.r ?? cv.getContext('2d')!;
   try {
     r.imageSmoothingEnabled = false;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) r.drawImage(im, q.x, q.y, q.w, q.h, s + dx! * s, s + dy! * s, q.w, q.h);
-    r.globalCompositeOperation = 'source-in'; r.fillStyle = oscuro ? 'rgb(14,11,18)' : 'rgb(214,226,246)'; r.fillRect(0, 0, cv.width, cv.height);
+    r.globalCompositeOperation = 'source-in'; r.fillStyle = oscuro ? 'rgb(14,11,18)' : 'rgb(214,226,246)'; r.fillRect(0, 0, W, H);
     // (lo de arriba más claro: el canto que mira al cielo; el oscuro, parejo)
-    if (!oscuro) { r.globalCompositeOperation = 'source-atop'; const g = r.createLinearGradient(0, 0, 0, cv.height); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(120,140,180,0.35)'); r.fillStyle = g; r.fillRect(0, 0, cv.width, cv.height); }
+    if (!oscuro) { r.globalCompositeOperation = 'source-atop'; const g = r.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(120,140,180,0.35)'); r.fillStyle = g; r.fillRect(0, 0, W, H); }
     r.globalCompositeOperation = 'destination-out'; r.drawImage(im, q.x, q.y, q.w, q.h, s, s, q.w, q.h); r.globalCompositeOperation = 'source-over';
   } catch { cv = null; }
-  contornos.set(clave, cv); if (contornos.size > 96) contornos.delete(contornos.keys().next().value!);
+  if (suelto) ultimo[cual] = { q, s, cv }; else contornos.set(clave, cv); if (contornos.size > 96) contornos.delete(contornos.keys().next().value!);
   costo.msRim += performance.now() - t0;
   return cv;
 }
@@ -143,7 +152,7 @@ function contorno(ctx: CanvasRenderingContext2D, q: Cuadro, px: number, py: numb
   const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false;
   // (tanda 4) sobre lo claro el filo es oscuro (a 0,8 de la fuerza del claro: un canto negro pesa más); entre los dos, se funden
   for (const [os, f] of [[false, 1 - k], [true, k * 0.8]] as [boolean, number][]) { if (f < 0.03) continue; const cv = contornoDe(q, s, os); if (!cv) continue;
-    ctx.globalAlpha = a * f; ctx.drawImage(cv, 0, 0, cv.width, cv.height, px - (q.ax + s) * esc, py - (q.ay + s) * esc, cv.width * esc, cv.height * esc); }
+    const W = q.w + 2 * s, H = q.h + 2 * s; ctx.globalAlpha = a * f; ctx.drawImage(cv, 0, 0, W, H, px - (q.ax + s) * esc, py - (q.ay + s) * esc, W * esc, H * esc); }
   ctx.restore(); ctx.imageSmoothingEnabled = su;
 }
 

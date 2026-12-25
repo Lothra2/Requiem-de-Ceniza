@@ -4637,6 +4637,9 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy); if (uGira == 1) p.y = uT - 1 - p
   for (int i = 0; i < 8; i++) { if (g[i] != gj) continue; hay = true; int n = 0; for (int j = 0; j < 8; j++) if (g[j] == gj && c[j] == c[i]) n++; if (n > bn) { bn = n; mejor = i; } }
   if (mejor < 0 && !hay && gj >= 0 && (aj.g & 2) == 0) { bn = 2; for (int i = 0; i < 8; i++) { if (g[i] < 0) continue; int n = 0; for (int j = 0; j < 8; j++) if (g[j] >= 0 && c[j] == c[i]) n++; if (n > bn) { bn = n; mejor = i; } } }
   oO = mejor < 0 ? c0 : vec4(vec3(c[mejor]) / 255.0, 1.0); }`;
+// 8 (25 dic): la tabla del cuadro para el hilo que la lee (`__vueloTabla`): el verde encendido es el arma y el alfa entero el cuerpo (el lienzo multiplica por el alfa: a medias se perdería)
+const FS_TABLA = `uniform sampler2D tA; layout(location = 0) out vec4 oO;
+void main() { ivec2 p = ivec2(gl_FragCoord.xy); p.y = uT - 1 - p.y; ivec4 a = B(texelFetch(tA, p, 0)); oO = a.a == 0 ? vec4(0.0) : vec4(0.0, float(a.g & 1), 0.0, 1.0); }`;
 // 7 (24 dic): lo que se le pegó al cuerpo: el agua hasta su marca, el barro, la nieve, la ceniza, el polvo, la sangre y lo gastado del equipo. Antes se armaba en la CPU mirando la
 // silueta de cada cuadro guardado (y en los cuadros de paso no salía). Acá va pegado al cuerpo de verdad: sube desde el piso por la altura de cada punto, la nieve se posa en
 // lo que mira arriba y el grano sale de la malla en reposo, así que no nada por encima al caminar. Va después de los puntos sueltos, que si no se comen las motas.
@@ -4690,7 +4693,8 @@ function vueloListo(T, relieve) {
     VU.sueltos = matQ(FS_SUELTOS, { ...u(), ...t('tA', 'tO'), uGira: { value: 0 } }); VU.final = matQ(FS_SUELTOS, { ...u(), ...t('tA', 'tO'), uGira: { value: 1 } });
     VU.nor = matQ(FS_RELIEVE, { ...u(), ...t('tA', 'tId', 'tNr', 'tO'), uEsp: { value: 0 }, uQue: { value: 0 }, uX: { value: 0 } }); VU.alto = matQ(FS_RELIEVE, { ...u(), ...t('tA', 'tId', 'tNr', 'tO'), uEsp: { value: 0 }, uQue: { value: 1 }, uX: { value: 0 } });
     VU.sucio = matQ(FS_SUCIO, { ...u(), ...t('tA', 'tO', 'tNr', 'tHo', 'tMat'), uEsp: { value: 0 }, uNS: { value: 0 }, uSuc: { value: new THREE.Vector4() }, uSuc2: { value: new THREE.Vector4() }, uGast: { value: new THREE.Vector4() }, uBar: { value: V() }, uSuelo: { value: 0 }, uSang: { value: Array.from({ length: 32 }, () => new THREE.Vector4()) } });
-    VU.p = [VU.bajar, VU.suave, VU.color, VU.contorno, VU.sueltos, VU.final, VU.nor, VU.alto, VU.sucio]; }
+    VU.tabla = matQ(FS_TABLA, { ...u(), ...t('tA') });
+    VU.p = [VU.bajar, VU.suave, VU.color, VU.contorno, VU.sueltos, VU.final, VU.nor, VU.alto, VU.sucio, VU.tabla]; }
   if (VU.T !== T) { for (const b of [VU.G, VU.A, VU.sua, VU.o1, VU.o2]) b?.dispose(); const N = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false };
     VU.G = new THREE.WebGLMultipleRenderTargets(T * 3, T * 3, 4, N); VU.A = new THREE.WebGLMultipleRenderTargets(T, T, 3, { ...N, depthBuffer: false }); VU.sua = new THREE.WebGLRenderTarget(T, T, { ...N, depthBuffer: false }); VU.o1 = new THREE.WebGLRenderTarget(T, T, { ...N, depthBuffer: false }); VU.o2 = new THREE.WebGLRenderTarget(T, T, { ...N, depthBuffer: false }); VU.T = T; for (const m of VU.p) m.uniforms.uT.value = T; }
   const cw = relieve ? T * 3 : T, cv = rend.domElement; if (cv.width !== cw || cv.height !== T) rend.setSize(cw, T, false);
@@ -4826,6 +4830,10 @@ window.__vueloPedir = () => { const gl = rend.getContext(), T = VU.T; let b = VU
 window.__vueloLeer = (id, fuerza) => { const gl = rend.getContext(), b = VU.pbos[id]; if (!b || !b.sync) return undefined;
   const st = gl.clientWaitSync(b.sync, 0, 0); if (st === gl.TIMEOUT_EXPIRED && !fuerza) return null; gl.deleteSync(b.sync); b.sync = null; if (st === gl.WAIT_FAILED) return undefined;
   const d = new Uint8Array(b.T * b.T * 4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b.buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, d); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); return d; };
+/** (al vuelo, 25 dic 2026) La misma tabla de `__vueloPedir`, como imagen y sin parar a nadie: se pinta en el lienzo (el juego ya copió el cuadro) y sale con `createImageBitmap`; la lee un hilo
+ *  aparte (motor/lectura.ts). En Chrome `getBufferSubData` espera a que la tarjeta vacíe su cola aunque el aviso ya haya llegado. Verde: arma. Alfa: cuerpo. La fila 0 es la de arriba. */
+window.__vueloTabla = () => { const T = VU.T, cv = rend.domElement; if (!T || !VU.tabla) return null; VU.tabla.uniforms.tA.value = VU.A.texture[0];
+  rend.setRenderTarget(null); rend.setViewport(0, 0, T, T); mallaQ.material = VU.tabla; rend.render(escQ, camQ); if (cv.width > T) rend.setViewport(0, 0, cv.width, T); return createImageBitmap(cv, 0, 0, T, T); };
 window.__vueloMs = () => ({ ...VU.ms, ok: VU.ok, por: VU.por });
 window.__vueloLienzo = () => rend.domElement;
 window.__vueloPerdido = () => { try { return rend.getContext().isContextLost(); } catch { return true; } };

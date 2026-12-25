@@ -13,6 +13,7 @@
 import type { Cuadro } from '../motor/assets';
 import type { Juego } from '../juego/mundo';
 import { cuadrosPiso, imagenViva } from '../motor/assets';
+import { lecturaDe, cuerpoDe } from '../motor/lectura';
 import { colorSuelo } from './suelo_vivo';
 
 export const monLegibleViejo = () => !!(window as any).__monstruoLegibleViejo;
@@ -77,6 +78,10 @@ function contornoDe(q: Cuadro, s: number): HTMLCanvasElement | null {
   const clave = `${ii}|${q.x}|${q.y}|${q.w}|${q.h}|${s}`;
   const ya = contornos.get(clave); if (ya !== undefined) { contornos.delete(clave); contornos.set(clave, ya); return ya; }
   const t0 = performance.now(); costo.armados++;
+  // (25 dic 2026) En un PC con tarjeta la silueta ya la leyó un hilo aparte (motor/lectura.ts) y el contorno se arma con números: sacar cada cuadro del atlas para quitarle las chispas
+  // paraba el juego a esperar a la tarjeta, 4 o 5 veces por cuadro en una pelea del acto 4. Si todavía no llegó, este cuadro va sin contorno y se vuelve a preguntar.
+  const L = lecturaDe(q); if (L === null) return null;
+  if (L) { const c = contornoLeido(cuerpoDe(L, q), q.w, q.h, s); contornos.set(clave, c); if (contornos.size > MAX_LEIDOS) contornos.delete(contornos.keys().next().value!); costo.msArmar += performance.now() - t0; return c; }
   let cv: HTMLCanvasElement | null = document.createElement('canvas'); cv.width = q.w + 4 * s; cv.height = q.h + 4 * s; const r = cv.getContext('2d')!;
   try {
     r.imageSmoothingEnabled = false;
@@ -93,6 +98,38 @@ function contornoDe(q: Cuadro, s: number): HTMLCanvasElement | null {
   contornos.set(clave, cv); if (contornos.size > 400) contornos.delete(contornos.keys().next().value!);
   costo.msArmar += performance.now() - t0;
   return cv;
+}
+/** (pruebas, t5450) el contorno de un cuadro, para comparar el armado con números y el de siempre. */
+(window as any).__contornos = { de: (q: Cuadro, s: number) => contornoDe(q, s), limpia: () => contornos.clear() };
+/** Cuántos contornos se guardan en el PC (cada uno, unos 80 KB): 14 enemigos en 8 rumbos pasaban de 400 y se rehacían todo el tiempo. */
+const MAX_LEIDOS = 1200;
+/**
+ * El mismo contorno, armado de la silueta sin tocar la tarjeta: el cuerpo sin sus pedazos sueltos, crecido dos pasos en claro (más claro arriba) y uno en oscuro, y se le resta el cuerpo entero.
+ */
+function contornoLeido(a: Uint8Array, w: number, h: number, s: number): HTMLCanvasElement | null {
+  const W = w + 4 * s, H = h + 4 * s, cuerpo = (window as any).__contornoChispasViejo ? a : sinPedazos(a, w, h);
+  // crecer: los corrimientos de siempre (de a `s` puntos), primero a lo ancho y después a lo alto
+  const crecer = (n: number) => { const x1 = new Uint8Array(W * H), r = new Uint8Array(W * H);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (cuerpo[y * w + x]) { const o = (y + 2 * s) * W + x + 2 * s; for (let d = -n; d <= n; d++) x1[o + d * s] = 1; }
+    for (let y = 2 * s; y < h + 2 * s; y++) for (let x = 0, i = y * W; x < W; x++, i++) if (x1[i]) for (let d = -n; d <= n; d++) r[i + d * s * W] = 1; return r; };
+  const claro = crecer(2), oscuro = crecer(1), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); if (!c) return null;
+  const im = c.createImageData(W, H), d = im.data, mez = (p: number, q: number, u: number) => p + (q - p) * u;
+  for (let y = 0, i = 0; y < H; y++) {
+    const v = (y + 0.5) / H, u = v < 0.5 ? v * 2 : (v - 0.5) * 2, A = v < 0.5 ? [226, 236, 255, 0.95] : [196, 212, 240, 0.7], B = v < 0.5 ? [196, 212, 240, 0.7] : [160, 178, 214, 0.5], R = mez(A[0]!, B[0]!, u), Ve = mez(A[1]!, B[1]!, u), Az = mez(A[2]!, B[2]!, u), al = mez(A[3]!, B[3]!, u) * 255;
+    for (let x = 0; x < W; x++, i++) { if (!claro[i]) continue; const bx = x - 2 * s, by = y - 2 * s; if (bx >= 0 && by >= 0 && bx < w && by < h && a[by * w + bx]) continue; const j = i * 4;
+      if (oscuro[i]) { d[j] = 9; d[j + 1] = 10; d[j + 2] = 18; d[j + 3] = 255; } else { d[j] = R; d[j + 1] = Ve; d[j + 2] = Az; d[j + 3] = al; } }
+  }
+  c.putImageData(im, 0, 0); return cv;
+}
+/** La silueta sin sus pedazos sueltos chicos: queda lo conectado de más de 2 % de los puntos o de 24 puntos. */
+function sinPedazos(a: Uint8Array, W: number, H: number): Uint8Array {
+  const comp = new Int32Array(W * H).fill(-1), tam: number[] = [], pila: number[] = []; let total = 0;
+  for (let i = 0; i < W * H; i++) { if (!a[i] || comp[i]! >= 0) continue; const id = tam.length; let n = 0; comp[i] = id; pila.push(i);
+    while (pila.length) { const k = pila.pop()!; n++; const kx = k % W, ky = (k / W) | 0;
+      for (let y = Math.max(0, ky - 1); y <= Math.min(H - 1, ky + 1); y++) for (let x = Math.max(0, kx - 1); x <= Math.min(W - 1, kx + 1); x++) { const m = y * W + x; if (a[m] && comp[m]! < 0) { comp[m] = id; pila.push(m); } } }
+    tam.push(n); total += n; }
+  if (tam.length < 2) return a; const min = Math.max(24, total * 0.02), r = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) if (comp[i]! >= 0 && tam[comp[i]!]! >= min) r[i] = 1; return r;
 }
 // el cuadro sin los pedazos sueltos chicos (chispas, gotas, motas): solo queda lo conectado de más de 2 % de los puntos o 24 puntos
 function sinSueltos(im: CanvasImageSource, q: Cuadro): HTMLCanvasElement | null {

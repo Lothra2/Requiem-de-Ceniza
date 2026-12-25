@@ -35,13 +35,13 @@ export function filoGolpe(q: Cuadro, M: Mascara, gx: number, gy: number): FiloGo
   const lado = (x: number, y: number) => (rumbo === 8 ? 0.5 : Math.max(0, Math.min(1, 0.5 - ((x - cx) * gx + (y - cy) * gy * 1.4) / ancho)));
   const C = new Uint8ClampedArray(W * H * 4), Dn = new Uint8ClampedArray(W * H * 4);
   const pon = (B: Uint8ClampedArray, x: number, y: number, r: number, g: number, b: number, al: number) => { const o = ((y + 1) * W + x + 1) * 4; B[o] = r; B[o + 1] = g; B[o + 2] = b; B[o + 3] = Math.round(Math.max(0, Math.min(1, al)) * 255); };
+  const hay = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && a[y * w + x]! > 0;
   for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
     const dentro = x >= 0 && y >= 0 && x < w && y < h && a[y * w + x];
     const s = lado(x, y);
     if (!dentro) {
       // el halo oscuro de afuera: solo pegado al canto (4 vecinos), más fuerte del lado del golpe
-      let pega = false; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + ax, yy = y + ay; if (xx >= 0 && yy >= 0 && xx < w && yy < h && a[yy * w + xx]) { pega = true; break; } }
-      if (pega) pon(C, x, y, 96, 6, 6, 0.32 + 0.4 * s);
+      if (hay(x + 1, y) || hay(x - 1, y) || hay(x, y + 1) || hay(x, y - 1)) pon(C, x, y, 96, 6, 6, 0.32 + 0.4 * s);
       continue;
     }
     const i = y * w + x, d = dist[i];

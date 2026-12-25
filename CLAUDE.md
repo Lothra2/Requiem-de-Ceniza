@@ -8175,6 +8175,24 @@ horas y horas", "que quede AAA".
 | **Las imágenes de los objetos** (631 formas: armas, armaduras, joyas, gemas, runas, pociones, lo de Thor): pintadas con el pintor libre encima de la forma del motor, el juego les devuelve los colores de cada pieza | `juego/hornear/iconos/objetos.py`, `elegidos_obj.json`, `ui/{oleo_forma,oleo_objetos}.ts` | `__iconosViejos` | `t5161_iconos_objetos.cjs` |
 | **El misterio que cruza los siete actos** («La piedra boca abajo»): huellas en el mundo, preguntas a la gente, escenas breves entre actos, una misión y su cierre. **No contarle a Rick de qué va**: que lo descubra jugando. Nada de lo guardado cambia, solo campos opcionales | `mundo/{piedra,mision_piedra}.ts`, `juego/{piedra,piedra_final,sitios}.ts`, `ui/{piedra_ui,cine_suenos,suenos_pintor}.ts`, `render/huella_viva.ts` | `__sinPiedra` | `t4800_piedra.cjs [pc\|movil] [partes]`, `t4801_piedra_sitios.mts` |
 
+### El PC con tarjeta: nadie lee esperando (25 dic 2026)
+
+Rick en su PC (RTX), peleando en el acto 4: unos 20 cuadros por segundo, contados en su video. En la nube no salía por ningún lado: **aquí el lienzo 2D vive en el procesador** (`chrome://gpu`: «Canvas:
+Software only», también con `GPU=1`). En un PC vive en la tarjeta, y leerlo (`getImageData`, dibujar un lienzo de la tarjeta en uno `willReadFrequently`, `readPixels`, y también `getBufferSubData` aunque su
+aviso ya haya llegado) **para el juego hasta que la tarjeta vacía toda su cola**. En una pelea eran 5 a 10 lecturas por cuadro.
+
+- **Cómo se ve ahora**: `GPU=2` en `comun_pruebas.cjs` usa una tarjeta simulada (Mesa llvmpipe por EGL: `--use-angle=gl-egl` con `LIBGL_ALWAYS_SOFTWARE=1`), la única que pone los lienzos en la tarjeta. Es
+  lenta (3 cuadros por segundo a 1080), pero el perfil dice la verdad: antes el 82 % del tiempo del juego era esperar (`getImageData` 63 %, `getBufferSubData` 15 %, y al quitar una crecía la otra), ahora 0 y el
+  hilo queda libre el 76 %. Sumar siempre `BANDERAS=__atlasLienzo`: el juego no reconoce a llvmpipe como tarjeta y no pone los atlas en lienzo.
+- **La regla**: en pelea, al caminar o al matar, nada lee un dibujo directo. Se pregunta a `motor/lectura.ts` (`lecturaDe`: qué puntos son cuerpo y cuánta luz tienen; `puntosDe`: los cuatro canales;
+  `leerImagen`: una imagen ya sacada), que contesta desde un hilo aparte (`lectura.worker.ts`). `null` es «viene en camino, pregunta otra vez» y `undefined` «no vive en la tarjeta, léelo directo». Los atlas de los
+  cuerpos (`esCuerpo` en assets.ts) pasan al hilo apenas bajan; lo suelto se pide la primera vez. `__lecturaVieja` vuelve a lo de antes.
+- **Quién leía**: `claveRealce` (la luz de cada cuerpo; el héroe al vuelo ahora se mide cada 2,5 s), `huella` (dinamica.ts), `mascaraDe` (electro.ts), el contorno de los actos 4 y 7 (`contornoDe`: 4 o 5 por cuadro, ahora
+  `contornoLeido` lo arma con números), la silueta del héroe al vuelo (`porHilo` en vuelo_b.ts y `__vueloTabla` en pintar_b.html), el charco de los muertos (`prepararSinCharco`, que lo pide apenas empieza a
+  caer), los fuegos nuevos (lumbre_viva.ts) y el color de las bocanadas (`rgbDe`).
+- **Prueba**: `t5450_lectura.cjs [zonas] [clase]` cuenta las lecturas que paran (antes 5 por cuadro, ahora 0; `VIEJA=1` lo de antes) y compara punto por punto lo que contesta el hilo, el contorno y la tabla del héroe (0
+  distintos). Correrla al tocar cualquier cosa que lea dibujos.
+
 - **Hornear piezas del mapa**: `RELIEVE=1 GRUPOS=o SOLO=<ids> CLAVE='<regex sobre "id|variante">' npx tsx juego/hornear/hornear.mts && python3 juego/hornear/atlas_webp.py` y **siempre** después `bash
   juego/hornear/despues.sh` (15 min: el uso de cada pieza en 10 semillas, el plato de tierra fuera, cajas, capas, siluetas, altos, la copia de /prueba y cada pieza en su archivo). `disolver_discos`
   va con el uso entero: con una lista a medias las demás vuelven a tener su plato. Una pieza con fuego tiene su gemela sin llama (`lu_<id>`): `META=9 npx tsx juego/hornear/lumbre/hornear.mts 0/1 <ids>`

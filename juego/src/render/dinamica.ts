@@ -17,6 +17,7 @@
 import type { Cuadro } from '../motor/assets';
 import { relDe, imgDe } from '../motor/assets';
 import { relieveActivo } from './luz_gpu';
+import { lecturaDe, cuerpoDe, luzPuntos } from '../motor/lectura';
 import { anotarMeta, metaDe } from './partes_heroe';
 
 const W = () => window as any;
@@ -46,6 +47,8 @@ let lector: CanvasRenderingContext2D | null = null, tic = 0, lecturas = 0, tJueg
 function huella(q: Cuadro): Huella | null {
   if (huellas.has(q)) return huellas.get(q)!;
   if (!imgDe(q) || q.w < 2 || q.h < 2) return null;
+  // (en un PC con tarjeta el atlas ya lo leyó un hilo aparte, motor/lectura.ts: pedírselo a la tarjeta paraba el juego a esperarla)
+  { const L = lecturaDe(q); if (L === null) return null; if (L) { const r = { w: q.w, h: q.h, ax: q.ax, ay: q.ay, a: cuerpoDe(L, q), l: luzPuntos(L, q) }; huellas.set(q, r); return r; } }
   // leer puntos le pide a la tarjeta que los devuelva: como mucho 4 cuadros nuevos por cuadro de pantalla (es una vez por cuadro: lo que no se pudo leer se
   // lee en el próximo cambio, y mientras tanto ese cambio va sin puente)
   // (con el reloj de las pruebas quieto, performance.now no avanza: también cuenta el reloj del juego)
@@ -229,6 +232,7 @@ export function inclinar(q: Cuadro, n: number, baja: number): Cuadro | null {
   };
   const img = hace(f[0]); if (!img) return null;
   const r: Cuadro = { img, atlas: '', x: 0, y: 0, w: q.w + 2 * ex, h: q.h, ax: q.ax + ex, ay: q.ay, hoja: q.hoja, rel: hace(f[1]), alt: hace(f[2]) };
+  (r as any).base = (q as any).base ?? q; // (su luz media es la del cuadro derecho: no hace falta leerlo otra vez)
   // (con la luz avanzada, sin el relieve listo no se inclina: la pieza saldría plana un instante)
   if (!r.rel || !r.alt) { r.rel = undefined; r.alt = undefined; if (q.rel || (q.atlas && relieveActivo())) return null; }
   const mt = metaDe(q); if (mt) anotarMeta(r, mt);

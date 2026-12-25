@@ -131,13 +131,13 @@ const atlasEnLienzo = (): boolean => {
 const alPerder = new Set<() => void>();
 /** Lo que hay que soltar si la tarjeta gráfica se reinicia (los lienzos guardados quedan vacíos). */
 export const siSePierdeLaTarjeta = (f: () => void) => { alPerder.add(f); };
-function aLienzo(b: ImageBitmap | HTMLImageElement, perder: () => void): HTMLCanvasElement | ImageBitmap | HTMLImageElement {
+function aLienzo(b: ImageBitmap | HTMLImageElement, perder: () => void, leible = false): HTMLCanvasElement | ImageBitmap | HTMLImageElement {
   try {
     const c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
     const g = c.getContext('2d'); if (!g) return b;
     g.drawImage(b, 0, 0);
     c.addEventListener('contextlost', perder);
-    if (b instanceof ImageBitmap) b.close();
+    if (b instanceof ImageBitmap && !(leible && leerEnHilo(c, b))) b.close(); // (los cuerpos: antes de soltarlo lo lee un hilo aparte, motor/lectura.ts)
     return c;
   } catch { return b; }
 }
@@ -160,20 +160,22 @@ function tarjetaPerdida() {
 async function bajarDirecto(url: string): Promise<ImageBitmap | null> {
   try { const r = await fetch(url); if (!r.ok) return null; const b = await r.blob(); return await createImageBitmap(b); } catch { return null; }
 }
-function bajar(url: string): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
+function bajar(url: string, leible = false): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
   if (memoriaJusta() && !(window as any).__bajarViejo && typeof createImageBitmap === 'function') return bajarDirecto(url).then((b) => b ?? bajarImagen(url));
-  return bajarImagen(url);
+  return bajarImagen(url, leible);
 }
-function bajarImagen(url: string): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
+function bajarImagen(url: string, leible = false): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
   return new Promise((ok) => {
     const im = new Image();
-    im.onload = () => { aBitmap(im).then((b) => { if (b !== im) im.src = ''; ok(atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida) as any) : b); }); };
+    im.onload = () => { aBitmap(im).then((b) => { if (b !== im) im.src = ''; ok(atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida, leible) as any) : b); }); };
     im.onerror = () => ok(null);
     im.src = url;
   });
 }
 /** (24 dic 2026) Lo que alguien quiso pintar y todavía no había bajado (atlas y relieves), desde que se puso en 0: con esto se sabe si un cuadro salió entero (la vuelta de las películas, main.ts). */
 export const faltantes = { n: 0 };
+/** El atlas de un cuerpo (héroe, gente, monstruos, bestias, jefes): de esos se leen puntos en pelea (motor/lectura.ts). */
+const esCuerpo = (n: string): boolean => (esReceta(n) ? fuentesDe(n).some((a) => man!.atlas[a]?.[0].startsWith('@b/')) : !!man!.atlas[n]?.[0].startsWith('@b/') || /^[hmnbjfg]_/.test(n));
 export function cargarAtlas(nombre: string): Promise<void> {
   if (imgs.has(nombre)) return Promise.resolve();
   let p = cargando.get(nombre);
@@ -183,12 +185,12 @@ export function cargarAtlas(nombre: string): Promise<void> {
   const f = fallo.get(nombre);
   if (f && performance.now() - f < 4000) return Promise.resolve(); // (lo que no existe o acaba de fallar no cuenta como faltante: no hay qué esperar)
   faltantes.n++;
-  if (esReceta(nombre)) p = armarReceta(nombre, (a) => urlSuelta(a) ?? urlDe(man!.atlas[a]![0])).then((b) => { cargando.delete(nombre); if (!b) { console.warn('no se armó', nombre); fallo.set(nombre, performance.now()); return; } imgs.set(nombre, atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida) as any) : b); usado.set(nombre, performance.now()); fallo.delete(nombre); });
+  if (esReceta(nombre)) p = armarReceta(nombre, (a) => urlSuelta(a) ?? urlDe(man!.atlas[a]![0])).then((b) => { cargando.delete(nombre); if (!b) { console.warn('no se armó', nombre); fallo.set(nombre, performance.now()); return; } imgs.set(nombre, atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida, esCuerpo(nombre)) as any) : b); usado.set(nombre, performance.now()); fallo.delete(nombre); });
   else p = (async () => {
     for (let i = 0; i < REINTENTOS; i++) {
       if (i) await new Promise((r) => setTimeout(r, 300 * 2 ** i));
       await turno();
-      let im = await bajar(urlDe(archivo) + (i ? `?r=${i}` : ''));
+      let im = await bajar(urlDe(archivo) + (i ? `?r=${i}` : ''), esCuerpo(nombre));
       if (im) im = (await fundirDiscos(nombre, im)) as typeof im; // (el borde de los discos de tierra, motor/discos.ts)
       soltarTurno();
       if (im) { imgs.set(nombre, im); usado.set(nombre, performance.now()); fallo.delete(nombre); cargando.delete(nombre); return; }
@@ -441,6 +443,7 @@ import { fundirDiscos } from './discos';
 import { memoriaJusta, topeImagenes } from './memoria_tactil';
 import { partirGrandes, esReceta, faltaArchivo, armarReceta, fuentesDe, juntarEnLaminas, esLamina, avanceDe, ponerSueltas, enSuelta, urlSuelta } from './cuerpos_grandes';
 import { lienzoTrabajo } from './lienzos';
+import { leerEnHilo } from './lectura';
 export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {
   if (!q) return false;
   if (q.img && cerrado(q.img)) q.img = null;

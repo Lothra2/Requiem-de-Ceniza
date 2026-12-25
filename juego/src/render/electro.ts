@@ -5,6 +5,7 @@
 // enteros del dibujo, y el sprite parpadea blanco azulado (con algún fogonazo de radiografía).
 import type { Cuadro } from '../motor/assets';
 import { siluetas as siluetaVuelo, siluetaCerca } from '../motor/vuelo_b';
+import { lecturaDe, cuerpoDe } from '../motor/lectura';
 
 /** Cuánto dura la sacudida después del último golpe de rayo (s). */
 export const DURA_ELECTRO = 0.8;
@@ -33,6 +34,8 @@ export function mascaraDe(q: Cuadro): Mascara | null {
   if (m.has(k)) return m.get(k)!;
   // (el héroe al vuelo, motor/vuelo_b.ts: su silueta ya vino con el recorte; el que todavía no la tiene se espera, no se lee)
   { const sv = siluetaVuelo.get(q); if (sv) { const r = deSilueta(sv.w, sv.h, sv.a); m.set(k, r); return r; } if ((q as any).vuelo && !(globalThis as any).__leerVuelo) { const c = siluetaCerca(q); return c ? deSilueta(c.w, c.h, c.a) : null; } }
+  // (en un PC con tarjeta el atlas ya lo leyó un hilo aparte, motor/lectura.ts)
+  { const L = lecturaDe(q); if (L === null) return null; if (L) { const r = deSilueta(q.w, q.h, cuerpoDe(L, q)); m.set(k, r); return r; } }
   // leer el cuadro le pide a la tarjeta que devuelva puntos: como mucho 3 cuadros nuevos por cuadro de pantalla
   const ahora = performance.now(); if (ahora - tic > 8) { tic = ahora; lecturas = 0; }
   if (lecturas >= 3) return null;

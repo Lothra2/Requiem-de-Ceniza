@@ -8,6 +8,7 @@
 //  · el viento la dobla por ráfagas, y también quien le pasa corriendo al lado.
 // Los fuegos chicos se reparten unas pocas simulaciones: cada uno la ve con su atraso y a veces de espejo, así dos antorchas vecinas nunca hacen lo mismo a la vez.
 // `__fuegosViejos` vuelve a todo lo de antes. `__lumbre` es el estado para las pruebas.
+import { puntosDe, leeEnHilo } from '../motor/lectura';
 import { Hoguera, pintaVela, ruidoF } from './hoguera';
 import { LUMBRE as FOCOS, type Lumbre as LumbreFija } from '../datos/lumbre_focos';
 import { FUEGOS_DOOM } from '../../../src/engine/gotico/datos/fuegos_doom';
@@ -62,6 +63,10 @@ export const statsLumbre = { fuegos: 0, llamas: 0, sims: 0, pasos: 0, ms: 0, msD
 
 const ANCHOS = [3, 4, 5, 6, 7, 8, 10, 12, 14, 17, 20, 24, 28, 33, 39], ALTOS = [4, 5, 6, 7, 9, 11, 13, 16, 19, 23, 28, 34, 41, 50, 60, 70];
 const cerca = (L: number[], v: number) => { let m = L[0]; for (const q of L) if (Math.abs(q - v) < Math.abs(m - v)) m = q; return m; };
+/** Un lienzo para guardar algo ya hecho y pintarlo muchas veces: vive en la tarjeta. */
+const lienzoT = (w: number, h: number) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return { cv, g: cv.getContext('2d')! }; };
+/** (25 dic) Lo que se está leyendo en el hilo aparte (motor/lectura.ts): en un PC con tarjeta, leer aquí cada fuego nuevo paraba el juego un instante al caminar. */
+const porLeer = new Map<string, Cuadro>();
 const lienzo = (w: number, h: number) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true })!; return { cv, g }; };
 function nuevaSim(clase: string, w: number, h: number, el: ElFx, propia: boolean): Sim {
   const vela = w <= 3, H = new Hoguera({ ancho: vela ? 2.6 : w, alto: h, boca: vela ? 0.3 : 0.42, sem: R() * 900 }), n = vela ? 44 : h < 17 ? 30 : h < 30 ? 16 : 6, { cv, g } = lienzo(H.w * n, H.h), im = g.createImageData(H.w, H.h);
@@ -82,8 +87,10 @@ interface Brasas { g: HTMLCanvasElement[]; w: number; h: number; ax: number; ay:
 const brasasDe = new Map<string, Brasas | null>();
 function leeBrasas(k: string, q: Cuadro, fr: Cuadro | null): Brasas | null | undefined {
   const r = brasasDe.get(k); if (r !== undefined) return r; const im = imgDe(q), fi = fr ? imgDe(fr) : null; if (!im || (fr && !fi)) return undefined;
-  const { cv, g } = lienzo(q.w, q.h); g.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); if (fr && fi) g.drawImage(fi, fr.x, fr.y, fr.w, fr.h, Math.round(q.ax) - Math.round(fr.ax), Math.round(q.ay) - Math.round(fr.ay), fr.w, fr.h);
-  const d = g.getImageData(0, 0, q.w, q.h).data, S = [0, 1, 2].map(() => g.createImageData(q.w, q.h)), CEL = new Map<number, [number, number, number]>(); let n = 0;
+  const junta = (g: CanvasRenderingContext2D) => { g.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); if (fr && fi) g.drawImage(fi, fr.x, fr.y, fr.w, fr.h, Math.round(q.ax) - Math.round(fr.ax), Math.round(q.ay) - Math.round(fr.ay), fr.w, fr.h); };
+  let leido: Uint8ClampedArray | undefined; if (leeEnHilo()) { let c = porLeer.get(k); if (!c) { const t = lienzoT(q.w, q.h); junta(t.g); c = { ...q, img: t.cv, x: 0, y: 0 } as Cuadro; if (porLeer.size > 60) porLeer.clear(); porLeer.set(k, c); } const P = puntosDe(c, true); if (P === null) return undefined; porLeer.delete(k); leido = P; }
+  const { cv, g } = lienzo(q.w, q.h); if (!leido) junta(g);
+  const d = leido ?? g.getImageData(0, 0, q.w, q.h).data, S = [0, 1, 2].map(() => g.createImageData(q.w, q.h)), CEL = new Map<number, [number, number, number]>(); let n = 0;
   for (let y = 0, i = 0; y < q.h; y++) for (let x = 0; x < q.w; x++, i += 4) { if (d[i + 3] < 200) continue; const a = d[i], b = d[i + 1], c = d[i + 2], M = Math.max(a, b, c), m = Math.min(a, b, c); if (M < 150 || (M - m) / M < 0.5) continue; const z = ruidoF(x * 0.34 + 7, y * 0.5 + 3) * 2.99, D = S[Math.floor(z)].data; D[i] = a; D[i + 1] = b * 0.85; D[i + 2] = c * 0.7; D[i + 3] = 255; n++; const ck = (y >> 3) * 256 + Math.floor(x / 9), ce = CEL.get(ck); if (ce) { ce[0] += x; ce[1] = Math.max(ce[1], y); ce[2]++; } else CEL.set(ck, [x, y, 1]); }
   cv.width = cv.height = 0; if (n < 4) { brasasDe.set(k, null); return null; }
   const L = S.map((s) => { const e = lienzo(q.w, q.h); e.g.putImageData(s, 0, 0); return e.cv; }), out = { g: L, w: q.w, h: q.h, ax: Math.round(q.ax), ay: Math.round(q.ay), sitios: [...CEL.values()].filter((c) => c[2] > 5).sort((a, b) => b[2] - a[2]).map(([x, y, m]) => [Math.round(x / m) - Math.round(q.ax), y - Math.round(q.ay), m] as [number, number, number]) }; brasasDe.set(k, out); return out;
@@ -175,10 +182,10 @@ function chispa(f: FuegoVivo, golpe: number) { if (!f.ll.length || f.ch.length >
 const baseDe = (f: FuegoVivo): Cuadro | undefined => { if (!f.d.auto && !f.d.suya) return objetoMeta(f.d.s, f.o.v)?.f[0]; const m = objetoMeta(f.o.id, f.o.v); return m ? (m.caras ? caraDe(m, f.o, zonaId, 0) : m.f[0]) : undefined; };
 /** Los quemados: las llamas chicas nacen donde más brasa tienen, separadas. */
 function prende(f: FuegoVivo, b: Brasas, n: number) { const L: [number, number, number][] = []; for (const q of b.sitios) { if (L.length >= n) break; if (L.every((p) => Math.abs(p[0] - q[0]) > 13 || Math.abs(p[1] - q[1]) > 11)) L.push(q); } for (const [x, y, m] of L) { const w = m > 22 ? 8 : 6, h = m > 22 ? 16 : 11; f.ll.push({ x, y, w, h, capa: 1, ...simDe(w, h, f.el, f.o.cx, f.o.cy), vela: false }); f.alto = Math.max(f.alto, h - y); } if (L.length) f.s.boca = [Math.round(L.reduce((s, q) => s + q[0], 0) / L.length), Math.round(L.reduce((s, q) => s + q[1], 0) / L.length) - 6]; }
-const frias = new Map<string, Cuadro>(), /** (el relieve de la copia: el pedazo del de su atlas, cuando baja) */ conRelieve = (o: Cuadro, q: Cuadro): Cuadro => { if (o === q || o.rel) return o; const n = relDe(q.atlas + '_n'), h = relDe(q.atlas + '_h'); if (n && h) { const c = (im: CanvasImageSource) => { const e = lienzo(q.w, q.h); e.g.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); return e.cv; }; o.rel = c(n); o.alt = c(h); } return o; };
+const frias = new Map<string, Cuadro>(), /** (el relieve de la copia: el pedazo del de su atlas, cuando baja) */ conRelieve = (o: Cuadro, q: Cuadro): Cuadro => { if (o === q || o.rel) return o; const n = relDe(q.atlas + '_n'), h = relDe(q.atlas + '_h'); if (n && h) { const c = (im: CanvasImageSource) => { const e = leeEnHilo() ? lienzoT(q.w, q.h) : lienzo(q.w, q.h); e.g.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); return e.cv; }; o.rel = c(n); o.alt = c(h); } return o; };
 /** En las tierras frías el fuego es de ánimas: cambia de color lo encendido (la brasa, la punta de la leña, el vidrio del farol) y la madera, la carne y el hierro quedan como son. */
 export function brasaAnimas(q: Cuadro): Cuadro {
-  const k = `${q.atlas},${q.x},${q.y}`, r = frias.get(k); if (r) return conRelieve(r, q); const im = imgDe(q); if (!im) return q; const { cv, g } = lienzo(q.w, q.h); g.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); const I = g.getImageData(0, 0, q.w, q.h), d = I.data, T = tonosFx('animas'); let n = 0;
+  const k = `${q.atlas},${q.x},${q.y}`, r = frias.get(k); if (r) return conRelieve(r, q); const im = imgDe(q); if (!im) return q; const P = puntosDe(q, true); if (P === null) return q; const { cv, g } = P ? lienzoT(q.w, q.h) : lienzo(q.w, q.h); if (!P) g.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); const I = P ? new ImageData(P as any, q.w, q.h) : g.getImageData(0, 0, q.w, q.h), d = I.data, T = tonosFx('animas'); let n = 0;
   for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; const a = d[i], b = d[i + 1], c = d[i + 2], s = (a - Math.min(b, c)) / Math.max(1, a); if (a < 90 || a < b || c > b * 0.62 || !(s > 0.8 || (a > 235 && s > 0.4))) continue; const t = T[Math.max(1, Math.min(8, Math.floor((0.3 * a + 0.59 * b + 0.11 * c) / 28)))]; d[i] = t & 255; d[i + 1] = (t >> 8) & 255; d[i + 2] = (t >> 16) & 255; n++; }
   let o = q; if (n) { g.putImageData(I, 0, 0); o = { ...q, img: cv, atlas: 'animas:' + k, x: 0, y: 0 } as Cuadro; } if (frias.size > 90) frias.clear(); frias.set(k, o); return conRelieve(o, q);
 }

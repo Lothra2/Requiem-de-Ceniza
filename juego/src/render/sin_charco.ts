@@ -4,6 +4,7 @@
 // cuerpo, que son del mismo color pero quedan adentro, no se tocan). `__charcoHorneado` lo deja.
 import { relDe, type Cuadro } from '../motor/assets';
 import { relieveActivo } from './luz_gpu';
+import { puntosDe, leeEnHilo } from '../motor/lectura';
 const G = globalThis as any;
 const guarda = new WeakMap<object, Cuadro>(); let taller: HTMLCanvasElement | null = null;
 const POZO = [[91, 30, 0], [73, 17, 4], [73, 25, 4], [71, 21, 4], [100, 25, 5], [86, 14, 8], [109, 21, 7], [93, 18, 2], [82, 13, 5], [90, 20, 7]], PECAS = [[43, 15, 10], [53, 10, 9], [55, 23, 8], [31, 10, 9], [66, 11, 9], [49, 9, 11], [59, 15, 7], [66, 32, 1], [94, 24, 16], [67, 18, 18], [45, 20, 10], [38, 15, 11], [44, 10, 11], [25, 9, 14]];
@@ -12,10 +13,15 @@ const cerca = (l: number[][], r: number, g: number, b: number) => { for (const c
 function relieves(r: Cuadro, q: Cuadro, forma: HTMLCanvasElement) {
   for (const [k, suf] of [['rel', '_n'], ['alt', '_h']] as const) { let c: HTMLCanvasElement | null = null; Object.defineProperty(r, k, { configurable: true, enumerable: true, get() { if (c || !relieveActivo()) return c ?? undefined; const im = relDe(q.atlas + suf); if (!im) return undefined; c = document.createElement('canvas'); c.width = q.w; c.height = q.h; const g = c.getContext('2d')!; g.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); g.globalCompositeOperation = 'destination-in'; g.drawImage(forma, 0, 0); return c; } }); }
 }
+/** (25 dic 2026) Apenas empieza a caer, pide al hilo aparte (motor/lectura.ts) los cuadros del final: leerlos en el momento paraba el juego a esperar a la tarjeta, una vez por cuadro nuevo de cada muerto. */
+export function prepararSinCharco(fs: Cuadro[], i: number) {
+  if (!leeEnHilo() || i >= fs.length * 0.6 || G.__charcoHorneado || G.__sangreVieja || G.__modoAnim !== 'b') return;
+  for (let k = Math.ceil(fs.length * 0.6); k < fs.length; k++) { const q = fs[k]; if (q?.img && !guarda.has(q) && (/^b/.test(q.atlas) || G.__charcoTodos)) puntosDe(q); }
+}
 /** El mismo cuadro sin el charco. Solo los últimos del morir (`i` de `n`) y solo en el modo B. */
 export function sinCharco(q: Cuadro | undefined, i: number, n: number): Cuadro | undefined {
   if (!q || G.__charcoHorneado || G.__sangreVieja || G.__modoAnim !== 'b' || i < n * 0.6 || !q.img || !/^b/.test(q.atlas) && !G.__charcoTodos) return q; const g0 = guarda.get(q); if (g0) return g0;
-  try { const W = q.w, H = q.h, N = W * H; if (W < 4 || H < 4 || N > 200000) return q; taller ??= document.createElement('canvas'); if (taller.width < W) taller.width = W; if (taller.height < H) taller.height = H; const t = taller.getContext('2d', { willReadFrequently: true })!; t.clearRect(0, 0, W, H); t.drawImage(q.img, q.x, q.y, W, H, 0, 0, W, H); const im = t.getImageData(0, 0, W, H), d = im.data, c = new Uint8Array(N);
+  try { const W = q.w, H = q.h, N = W * H; if (W < 4 || H < 4 || N > 200000) return q; taller ??= document.createElement('canvas'); if (taller.width < W) taller.width = W; if (taller.height < H) taller.height = H; const t = taller.getContext('2d', { willReadFrequently: true })!; const P = puntosDe(q, true); if (P === null) return q; /* (viene en camino) */ if (!P) { t.clearRect(0, 0, W, H); t.drawImage(q.img, q.x, q.y, W, H, 0, 0, W, H); } const im = P ? new ImageData(P as any, W, H) : t.getImageData(0, 0, W, H), d = im.data, c = new Uint8Array(N);
     for (let k = 0, p = 0; k < N; k++, p += 4) c[k] = d[p + 3] < 40 ? 0 : cerca(POZO, d[p], d[p + 1], d[p + 2]) ? 1 : cerca(PECAS, d[p], d[p + 1], d[p + 2]) ? 2 : 3;
     // cada mancha entera (el charco con su ribete oscuro): sale si es de verdad un charco (muchos puntos de los suyos) y toca lo vacío, o si es tan grande
     // que no puede ser una herida (lo que quedó encerrado entre un brazo y el cuerpo)

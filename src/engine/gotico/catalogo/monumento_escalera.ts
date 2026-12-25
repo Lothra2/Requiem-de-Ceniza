@@ -5,6 +5,7 @@ import { G, raiz, bajoTierra, bloque, llama, figuraVelada, letras, cascotes } fr
 import { loDelSeptimo, sueltosViejos } from './sueltos_dia25';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
 import { aro, tronco } from './monumentos_kit2';
+import { armarEscalera, armarEstela } from './escalera_trono';
 void figuraVelada;
 
 /**
@@ -156,17 +157,19 @@ function armar(F: G, v: string, f: number) {
   };
 }
 // la de la película del acto 7: la misma escalera apagándose (v1, v2, v3 y apagada; ui/cine_acto7.ts las funde una sobre otra)
+const viejaE = () => !!(globalThis as any).__escaleraDia24;
 const PIEZAS_ESC = [{ fr: 'atras', dx: -16, dy: -16, w: 12, h: 12 }, { fr: 'atras_i', dx: -16, dy: 0, w: 12, h: 20 }, { fr: 'atras_d', dx: 0, dy: -16, w: 20, h: 12 }, { fr: 'medio', dx: 0, dy: 0, w: 20, h: 20 }, { fr: 'izq', dx: 0, dy: 12, w: 20, h: 4 }, { fr: 'der', dx: 12, dy: 0, w: 4, h: 20 }];
 registrarMonumento({
-  id: 'cine_escalera', nombre: ['La Escalera al Trono, apagada', 'The Stair to the Throne, dimmed'], tema: 'cine' as any, cuadros: 1, variantes: ['v1', 'v2', 'v3', 'apagada'],
+  id: 'cine_escalera', nombre: ['La Escalera al Trono, apagada', 'The Stair to the Throne, dimmed'], tema: 'cine' as any, cuadros: 1, variantes: ['v0', 'v1', 'v2', 'v3', 'apagada'], // (v0: la de noviembre encendida; la del juego se esculpió de nuevo el 25 dic)
   piezas: PIEZAS_ESC, puerta: [10, 10],
   armar: (F, v, f) => { const r = armar(F, v, f); const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) { const [x, y] = deAvenida(l.c[0], l.c[1]); o[k] = { ...l, c: [x, y, l.c[2]] }; } return o; },
 });
 registrarMonumento({
   id: 'mon_escalera', nombre: ['La Escalera al Trono', 'The Stair to the Throne'], tema: 'celestial', cuadros: 1,
-  piezas: [{ fr: 'atras', dx: -16, dy: -16, w: 12, h: 12 }, { fr: 'atras_i', dx: -16, dy: 0, w: 12, h: 20 }, { fr: 'atras_d', dx: 0, dy: -16, w: 20, h: 12 }, { fr: 'medio', dx: 0, dy: 0, w: 20, h: 20 }, { fr: 'izq', dx: 0, dy: 12, w: 20, h: 4 }, { fr: 'der', dx: 12, dy: 0, w: 4, h: 20 }],
+  // (`frente`: las losas que pasan por delante del haz de luz, que va vivo entre `medio` y esta. Su huella cae adentro de la de `der`: no bloquea nada nuevo)
+  piezas: viejaE() ? PIEZAS_ESC : [{ fr: 'atras', dx: -16, dy: -16, w: 12, h: 12 }, { fr: 'atras_i', dx: -16, dy: 0, w: 12, h: 20 }, { fr: 'atras_d', dx: 0, dy: -16, w: 20, h: 12 }, { fr: 'medio', dx: 0, dy: 0, w: 20, h: 20, mas: [0, 18, 0, 18] }, { fr: 'frente', dx: 13, dy: 7, w: 2, h: 2, suyo: true }, { fr: 'izq', dx: 0, dy: 12, w: 20, h: 4, mas: [0, 18, 0, 60] }, { fr: 'der', dx: 12, dy: 0, w: 4, h: 20, mas: [0, 60, 0, 18], propio: true }],
   puerta: [10, 10],
-  armar: (F, v, f) => { const r = armar(F, v, f); const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) { const [x, y] = deAvenida(l.c[0], l.c[1]); o[k] = { ...l, c: [x, y, l.c[2]] }; } return o; },
+  armar: (F, v, f) => { const r = viejaE() ? armar(F, v, f) : armarEscalera(F, f); /* (25 dic: escalera_trono.ts) */ const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) { const [x, y] = deAvenida(l.c[0], l.c[1]); o[k] = { ...l, c: [x, y, l.c[2]] }; } return o; },
 });
 
 // ================================================================== las estelas de los siete
@@ -194,7 +197,7 @@ function estela(g: G, raspada: boolean) {
 }
 registrar({
   id: 'mon_es_estela', nombre: ['Estela de los siete', 'Stele of the seven'], tema: 'celestial', variantes: ['entera', 'raspada'], huella: [5, 5], bloquea: true,
-  armar: (v, _f, a) => { const { ps, g } = raiz(a, -45); estela(g, v === 'raspada'); bajoTierra(ps); return { piezas: ps, resplandor: { c: [0, 0, 340] as V3, r: 50, color: '#ffe8a0' } }; },
+  armar: (v, _f, a) => { const { ps, g } = raiz(a, -45); (viejaE() ? estela : armarEstela)(g, v === 'raspada'); bajoTierra(ps); return { piezas: ps, resplandor: { c: [0, 0, 340] as V3, r: 50, color: '#ffe8a0' } }; },
 });
 
 // ================================================================== los braseros de fuego blanco

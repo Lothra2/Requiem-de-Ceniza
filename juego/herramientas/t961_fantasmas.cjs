@@ -48,8 +48,9 @@ const DIR = '/tmp/requiem-pruebas/fantasmas';
     // se va lejos a mitad: el que tiene más que decir espera
     if (f.n > 1) {
       await esperarJuego(f.n > 1 ? 6.5 : 0);
-      const i0 = (await fantasmasDe())[0].i; await foto(`${z}_2`);
-      await p.evaluate(([x, y]) => { const j = window.__juego(), h = j.heroe; h.x = x + 30; h.y = y; h.camino = null; h.destino = null; h.objetivo = null; }, [f.x, f.y]);
+      await foto(`${z}_2`);
+      // (el renglón se lee en el mismo momento en que se va: leído antes de la foto, con la nube cargada la foto tardaba lo que él tarda en decir dos líneas y la prueba lo daba por malo)
+      const i0 = await p.evaluate(([x, y]) => { const j = window.__juego(), h = j.heroe, i = j.zona.fantasmas[0].i; h.x = x + 30; h.y = y; h.camino = null; h.destino = null; h.objetivo = null; return i; }, [f.x, f.y]);
       await esperarJuego(12);
       const i1 = (await fantasmasDe())[0]; if (i1.i !== i0 || i1.estado !== 'habla') fallos.push(`${z}: siguió hablando solo (${i0} a ${i1.i}, ${i1.estado})`);
       await p.evaluate(([x, y]) => { const j = window.__juego(), h = j.heroe; h.x = x + 3; h.y = y + 3; h.camino = null; h.destino = null; h.objetivo = null; }, [f.x, f.y]);

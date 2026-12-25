@@ -29,13 +29,15 @@ export function dibujarRespiradero(ctx: CanvasRenderingContext2D, o: ObjZ, x: nu
   if (e < 1.22) pintaFx(ctx, q.hoja, q.el, e * 30, X, Y, { alfa, espejo: (Math.floor(t / q.ciclo) & 1) === 1 });
 }
 
-// ------------------------------------------------------------------ la Fragua de Ozmaren: el fuego de sus chimeneas y el humo del cráter
-/** Las bocas de arriba, en puntos desde el pie de la pieza del medio (salen del modelo, catalogo/monumento_fragua.ts: a la derecha v por raíz de 2, hacia arriba el alto). */
-const CHIM: [number, number, string][] = [[-130, -466, 'hoguera_g'], [130, -405, 'hoguera_g']], CRATER: [number, number] = [0, -590];
+// ------------------------------------------------------------------ la Fragua de Ozmaren: el fuego de los hombros y el humo del cráter
+/** Las bocas de arriba, en puntos desde el pie de la pieza del medio (salen del modelo, catalogo/fragua_ozmaren.ts: a la derecha v por raíz de 2; hacia abajo 0,707 u menos 1,2247 z). */
+const CHIM: [number, number, string][] = [[-172, -221, 'hoguera_g'], [172, -221, 'hoguera_g']], CRATER: [number, number] = [0, -560];
 export const fraguaViva = () => !G.__fraguaVieja && llamasListas();
-/** El humo va antes que la pieza de adelante y el fuego después. `u` 0 a 1: la Fragua que se apaga (la película del acto 5). */
-export function dibujarFragua(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, u = 0, alfa = 1) {
-  // el humo: bocanadas que nacen en el cráter, suben torcidas, se abren y se van
+/** El humo del cráter (25 dic 2026: va detrás de la pieza del medio, así sale de atrás de la brasa y no la tapa): bocanadas que nacen, suben torcidas, se abren y se van. */
+export function humoFragua(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, alfa = 1) {
   for (let k = 5; k >= 0; k--) { const q = (t * 0.085 + k / 6) % 1, X = x + CRATER[0] + Math.sin(q * 4 + k) * 14 + q * q * 74, Y = y + CRATER[1] - q * 190, a = Math.min(1, q * 7) * (1 - q) ** 0.8 * 0.86; if (a > 0.02) pintaFx(ctx, q < 0.34 ? 'nubarron_m' : 'nubarron_g', 'ceniza', cuadroLazo('nubarron_g', t, k * 11), X, Y, { alfa: alfa * a, espejo: !!(k & 1) }); }
+}
+/** El fuego de los hombros del ídolo (catalogo/fragua_ozmaren.ts). `u` 0 a 1: la Fragua que se apaga (la película del acto 5). */
+export function dibujarFragua(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, u = 0, alfa = 1) {
   const v = 1 - Math.min(1, u * 1.4); if (v > 0.03) CHIM.forEach(([dx, dy, h], i) => { pintaFx(ctx, h, 'fuego', cuadroLazo(h, t, i * 13), x + dx, y + dy, { alfa: alfa * v, espejo: i === 1 }); llamaDePie(ctx, 'fuego', x + dx + (i ? 9 : -9), y + dy + 3, 20, t * 1.1, i * 7 + 3, v, alfa * v); });
 }

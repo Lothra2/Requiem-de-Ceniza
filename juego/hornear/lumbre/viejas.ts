@@ -20,7 +20,7 @@ MATERIALES.lu_pabilo = { rampa: ['#050403', '#0d0a08', '#191410', '#2a211a'], ru
 /** Qué materiales son llama en cada pieza, y con qué fuego arde: los comunes en todas, los propios de un tema solo en las piezas donde son fuego (el mismo material es un rayo de luz en otra). */
 const COMUN: Record<string, string> = { fuego: 'fuego', fuego_azul: 'azul', fuego_verde: 'verde', luz_vela: 'vela' };
 const PROPIO: [RegExp, Record<string, string>][] = [
-  [/^for_(forja|brasero)$/, { fortaleza_fuego: 'blanco' }], [/^cel_(brasero_blanco|candelabro_oro|altar_sed)$/, { cel_luz: 'blanco' }], [/^mon_es_brasero$/, { mon_es_blanco: 'blanco' }], [/^mon_sol_brasero$/, { mon_sol_brasa: 'fuego' }],
+  [/^for_(forja|brasero)$/, { fortaleza_fuego: 'blanco' }], [/^cel_(brasero_blanco|candelabro_oro|altar_sed)$/, { cel_luz: 'blanco' }], [/^mon_es_brasero$|^mon_escalera_/, { mon_es_blanco: 'blanco' }], [/^mon_sol_brasero$/, { mon_sol_brasa: 'fuego' }],
   [/^mon_fr_brasero$/, { mon_fr_lava: 'fuego' }], [/^mon_ys_brasero$/, { mon_ys_animas: 'verde' }], [/^abo_farol_rojo$/, { abo_llama: 'rojo' }], [/^ahg_|^acto_hito$/, { ahg_luz: 'vela' }], [/^abi_(altar|farol)$/, { abi_fuego: 'violeta' }]];
 const cacheMats = new Map<string, Record<string, string>>();
 export const matsLlama = (id: string): Record<string, string> => { let m = cacheMats.get(id); if (!m) { m = { ...COMUN }; for (const [re, q] of PROPIO) if (re.test(id)) Object.assign(m, q); cacheMats.set(id, m); } return m; };

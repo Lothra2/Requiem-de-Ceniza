@@ -14,7 +14,8 @@ import { LUZ_EFECTO } from '../../../src/engine/gotico/luz_efectos';
 import { memoriaJusta } from '../motor/memoria_tactil';
 import { cielo, dibujarSuelo, sueloNuevo } from './suelo_vivo';
 import { lavaViva, marDe, senderoVivo } from './suelo_datos';
-import { dibujarFragua, dibujarRespiradero, esRespiradero, fraguaViva } from './respiraderos';
+import { dibujarFragua, dibujarRespiradero, esRespiradero, fraguaViva, humoFragua } from './respiraderos';
+import { armarEscaleraViva, escaleraViva, gloriaEnNiebla, gloriaEscalera, hazEscalera } from './escalera_viva';
 import * as LL from './lluvia';
 import * as CV from './clima_vivo';
 import { esMisterio, itemsMisterio } from './misterio_vivo';
@@ -111,6 +112,8 @@ fijarPiso((x, y) => (zonaPolvo ? EL_PISO[familiaEn(zonaPolvo, x, y)] ?? 'tierra'
 let dtCuadro = 1 / 60;
 // bruma de altura: cada cuadro alto se pinta una vez con el degradado del color de la niebla de la zona
 let colorBruma = '78,82,96', anclasCuadro: { q: Cuadro; br: HTMLCanvasElement | null; px: number; py: number }[] = [], esAncla = new Set<object>();
+/** Dónde está la Escalera al Trono este cuadro (y su alfa): su gloria se pinta también sobre la niebla del borde del mapa, que si no la tapaba. */
+let gloriaEn: [number, number, number] | null = null;
 const brumas = new WeakMap<Cuadro, { c: string; cv: HTMLCanvasElement }>();
 function conBruma(q: Cuadro, c: string): HTMLCanvasElement | null {
   const g0 = brumas.get(q); if (g0 && g0.c === c) return g0.cv;
@@ -163,7 +166,7 @@ import { pesoHeroe, dibujarGolpesPoder, desdeMano, lujoArma, posturaPoder, alfaN
 import { tramoCabeza } from './tramo_b';
 import { posePoder } from './poses_b';
 import { aperturaRecorte, piezaRecortada, relieveRecortado, ALTO_PECHO, RX_REC } from './recorte';
-import { partesPieza, correrPartes, cortarFranjas, colsSuelo, fijarSuelo, capasDe, fijarCapas, ordenListo, soloDondeHayCuerpo } from './orden_piezas';
+import { partesPieza, correrPartes, cortarFranjas, colsSuelo, fijarSuelo, capasDe, fijarCapas, ordenListo, soloDondeHayCuerpo, cajasQueParten } from './orden_piezas';
 import('../mundo/capas_sprite.json').then((m) => fijarCapas((m as any).default ?? m)).catch(() => { /* sin capas: las tiras enteras */ });
 // (lo plano horneado de cada pieza: llega aparte, así no pesa en el arranque; mientras no está las piezas van en tiras sin piso aparte)
 import('../mundo/suelo_sprite.json').then((m) => fijarSuelo((m as any).default ?? m)).catch(() => { /* sin piso aparte */ });
@@ -521,7 +524,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   picksAnt = picks; picks = []; vivasMonstruo = 0;
   prepararFuegos(j, dt, aPant, W, H); zonaPolvo = j.zona; fijarJuegoFx(j); moverLlamas(dt); moverCoronas(dt); moverAire(dt); moverChoques(dt); moverRestos(dt); moverCintas(dt); moverImpactos(dt); moverReventones(dt); moverHielo(dt); moverNuevos(j, dt); seguirSuelo(j, dt); seguirPoderes(j); seguirPresencias(j); seguirCuerpoBuff(j); dtCuadro = dt; heroeDibujo = j.heroe; medirNecesidad(j); claridadPfx(j.zona.oscuridad);
-  colorBruma = '96,100,108'; anclasCuadro = []; esAncla = new Set(z.salidas.flatMap((sa) => sa.piezas ?? []));
+  if (z.id === 'a7_jardin') armarEscaleraViva(tiempo);
+  colorBruma = '96,100,108'; anclasCuadro = []; gloriaEn = null; esAncla = new Set(z.salidas.flatMap((sa) => sa.piezas ?? []));
   recolectar(j, tiempo, aPant, W, H);
   // explorar
   const btx = Math.floor(h.x / 5), bty = Math.floor(h.y / 5);
@@ -635,9 +639,10 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   const hp = (window as any).__heroProfFijo ? h.x + h.y : profHeroe(j, h);
   // objetos del mapa
   const rioVivo = pisoVivo && !(window as any).__aguaVieja, lavaV = rioVivo && lavaViva(z);
+  const asoma = (o: { id: string; v: string; cx: number; cy: number }) => { if ((window as any).__altosPorPie) return false; const q = objetoMeta(o.id, o.v)?.f?.[0]; if (!q || q.ay <= 320) return false; const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5); return px - q.ax < W && px - q.ax + q.w > 0 && py - q.ay < H && py - q.ay + q.h > 0; };
   let nCerca = 0; const profMuros = (window as any).__ordenSinMuros ? null : ordenZona(z);
   for (const o of (window as any).__sinCubetas ? z.objetos : objetosVisibles(z)) {
-    if (!cerca(o.cx + 0.5, o.cy + 0.5, 4)) continue;
+    if (!cerca(o.cx + 0.5, o.cy + 0.5, 4) && !asoma(o)) continue; // (25 dic: lo alto cuenta por su dibujo, no por su pie)
     if (o.id === 'muro_esquina' && (window as any).__sinEsquinas) continue; // (las esquinas de muro, para comparar)
     if (o.id === 'muro_pilar' && (window as any).__pilaresOcultos) continue;
     if (esMisterio(o.id)) continue; // (ojos, nieblas y nubes vivas: render/misterio_vivo.ts)
@@ -666,8 +671,11 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (el río es agua: va como suelo y nunca tapa a nadie)
     const prof = meta.plano || o.id === 'par_arroyo' || o.id === 'inf2_rio_lava' ? -1e6 + o.cx + o.cy : pisable(j.zona, o) ? o.cx + o.cy - (o.hw + o.hh) / 2 + 1 : profMuros?.get(o) ?? o.cx + o.cy + (o.hw + o.hh) / 2 - 1; // (profMuros: el número que cumple con los muros que la tapan y los que tapa, orden_muros.ts)
     const som = sombraQuieta(o); if (som) anotarQuieta(som, px, py, (o as any).alfaCine ?? 1); // (la sombra de lo grande, en la capa del piso)
-    // (la Fragua de Ozmaren: el fuego de las chimeneas y el humo del cráter van vivos, justo después de la pieza que los sostiene)
-    if (o.id === 'mon_fragua_medio' && fraguaViva()) items.push({ prof: prof + 0.03, t: 'objetos', draw: () => { const ka = (o as any).alfaCine ?? 1; if (ka > 0.01 && px > -420 && px < W + 420 && py > -40 && py < H + 860) dibujarFragua(ctx, px, py, tiempo, cielo.frio, ka); } });
+    // (la Fragua de Ozmaren: el fuego de los hombros va vivo, justo después de la pieza que lo sostiene, y el humo del cráter justo antes)
+    if (o.id === 'mon_fragua_medio' && fraguaViva()) items.push({ prof: o.cx + o.cy - 46, t: 'objetos', draw: () => { const ka = (o as any).alfaCine ?? 1; if (ka > 0.01 && px > -420 && px < W + 420 && py > -40 && py < H + 960) humoFragua(ctx, px, py, tiempo, ka); } }, { prof: prof + 0.03, t: 'objetos', draw: () => { const ka = (o as any).alfaCine ?? 1; if (ka > 0.01 && px > -420 && px < W + 420 && py > -40 && py < H + 860) dibujarFragua(ctx, px, py, tiempo, cielo.frio, ka); } });
+    // (la Escalera al Trono: la gloria detrás de la pieza del medio y el haz entre ella y las losas que le pasan por delante, `mon_escalera_frente`)
+    if (o.id === 'mon_escalera_medio' && escaleraViva() && px > -420 && px < W + 420 && py > -40 && py < H + 1300) { const ka = (o as any).alfaCine ?? 1; gloriaEn = ka > 0.01 ? [px, py, ka] : null; if (ka > 0.01) items.push({ prof: o.cx + o.cy - 46, t: 'objetos', draw: () => gloriaEscalera(ctx, px, py, tiempo, ka) }, // (antes que todas las tiras de la obra, también las de `atras`, que lleva la punta del halo)
+      { prof: prof + 0.03, t: 'objetos', draw: () => hazEscalera(ctx, px, py, tiempo, ka) }); }
     // (el pilar de una esquina, `pilaresMuro` en zona.ts: después de la franja que le sigue; el de una punta de atrás, su mitad de adentro va antes que el muro, que sale de él)
     if (o.id === 'muro_pilar') {
       if (px - q.ax > W || px - q.ax + q.w < 0 || py - q.ay > H || py - q.ay + q.h < 0) continue; const p0 = o.cx + o.cy, X0 = px, Y0 = py, qp = q, corte = o.capa === 'pilar_y' ? q.ax - 5 : o.capa === 'pilar_x' ? q.ax + 5 : -1, sub = (a: number, b: number) => ({ ...qp, x: qp.x + a, w: b - a, ax: qp.ax - a }) as Cuadro, [hxp, hyp] = aPant(h.x, h.y);
@@ -717,8 +725,9 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (7 dic) lo de abajo de cada franja de un muro (la sombra horneada, el pie) va con lo plano del piso
     // (la columna [a, b) del cuadro, ¿pisa la caja de un cuerpo? solo eso va partido: lo demás, como antes. `__tirasTodas` lo parte todo)
     // (las filas del cuadro, en la columna [a, b), que pisan las cajas de los cuerpos: con un margen de 8)
-    const filasCuerpo = (a: number, b: number): [number, number] | null => { const x0 = px - q.ax + a, x1 = px - q.ax + b, y0 = py - q.ay; let f0 = Infinity, f1 = -Infinity; for (let i = 0; i < cajasCuerpos.length; i += 4) if (cajasCuerpos[i] < x1 && cajasCuerpos[i + 2] > x0) { f0 = Math.min(f0, cajasCuerpos[i + 1] - y0 - 8); f1 = Math.max(f1, cajasCuerpos[i + 3] - y0 + 8); } return f1 > f0 ? [Math.max(0, Math.floor(f0)), Math.min(q.h, Math.ceil(f1))] : null; };
-    const toca = (a: number, b: number) => { const x0 = px - q.ax + a, x1 = px - q.ax + b, y0 = py - q.ay, y1 = y0 + q.h; for (let i = 0; i < cajasCuerpos.length; i += 4) if (cajasCuerpos[i] < x1 && cajasCuerpos[i + 2] > x0 && cajasCuerpos[i + 1] < y1 && cajasCuerpos[i + 3] > y0) return true; return false; };
+    let cajasP = cajasCuerpos; // (las que parten esta pieza: todas, salvo en una obra con luz viva, `cajasQueParten`)
+    const filasCuerpo = (a: number, b: number): [number, number] | null => { const x0 = px - q.ax + a, x1 = px - q.ax + b, y0 = py - q.ay; let f0 = Infinity, f1 = -Infinity; for (let i = 0; i < cajasP.length; i += 4) if (cajasP[i] < x1 && cajasP[i + 2] > x0) { f0 = Math.min(f0, cajasP[i + 1] - y0 - 8); f1 = Math.max(f1, cajasP[i + 3] - y0 + 8); } return f1 > f0 ? [Math.max(0, Math.floor(f0)), Math.min(q.h, Math.ceil(f1))] : null; };
+    const toca = (a: number, b: number) => { const x0 = px - q.ax + a, x1 = px - q.ax + b, y0 = py - q.ay, y1 = y0 + q.h; for (let i = 0; i < cajasP.length; i += 4) if (cajasP[i] < x1 && cajasP[i + 2] > x0 && cajasP[i + 1] < y1 && cajasP[i + 3] > y0) return true; return false; };
     if (tiras && cerca2 && !W_.__piezasEnteras) {
       let k = ''; for (const t of tiras) k += W_.__tirasTodas || toca(t.a, t.b) ? '1' : '0';
       const fm = (o as any)._franjas;
@@ -733,7 +742,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       const sinC = !!W_.__sinCapas, listo = ordenListo();
       const q0 = cuadro0(); let pc = (o as any)._partes; if (!pc || pc.q0 !== q0 || pc.cx !== o.cx || pc.cy !== o.cy || pc.sinC !== sinC || pc.listo !== listo) { pc = { q0, q: null, cx: o.cx, cy: o.cy, sinC, listo, base: partesPieza(o, q0, colsSuelo(claveSuelo()), sinC ? null : capasDe(claveSuelo())) }; (o as any)._partes = pc; }
       if (pc.q !== q) { pc.q = q; pc.pp = pc.base && correrPartes(pc.base, q0, q); pc.memo = {}; }
-      const pp0 = pc.pp, pp = pp0 && !W_.__tirasTodas ? soloDondeHayCuerpo(pp0, q, prof, toca, pc.memo, filasCuerpo) : pp0;
+      const pp0 = pc.pp; if (pp0 && ancla && /^mon_(escalera|fragua)_/.test(o.id) && !W_.__tirasDeMas) cajasP = cajasQueParten(pp0, q, cajasCuerpos, (i) => (i * 2 < profCuerpos.length ? profCuerpos[i * 2] : o.cx + o.cy + (cajasCuerpos[i * 4 + 3] - py) / 8), px - q.ax, py - q.ay);
+      const pp = pp0 && !W_.__tirasTodas ? soloDondeHayCuerpo(pp0, q, prof, toca, pc.memo, filasCuerpo) : pp0;
       if (pp) {
         tiras = pp.tiras; suelo = pp.suelo; (o as any)._tiras = true; partida = true;
         if (ancla) anclasCuadro.push({ q, br: q.ay > 200 && !monumentoPieza(o.id) ? conBruma(q, colorBruma) : null, px, py });
@@ -1548,7 +1558,7 @@ const ambJefe: { k: number; m: { x: number; y: number; v: number; f: number; s: 
 // Los objetos de la zona en cubetas de 8 x 8 casillas: el cuadro solo recorre las que tocan la pantalla (en el cementerio
 // eran miles por cuadro) y los rasgos que salen del nombre se calculan una vez por objeto, no en cada cuadro.
 const CUB = 8;
-const cubetas = new WeakMap<object, { n: number; W: number; H: number; c: (typeof objsTipo)[] }>();
+const cubetas = new WeakMap<object, { n: number; W: number; H: number; c: (typeof objsTipo)[]; altos: typeof objsTipo }>();
 /** Al volver de una película que termina en el juego (la llegada), el aro de los aliados entra de a poco (1,2 s), no de golpe. */
 const aroEntra = () => { const t0 = (window as any).__finCineJuego as number | undefined; return t0 ? Math.min(1, Math.max(0, (performance.now() - t0) / 1200)) : 1; };
 /** Las películas cambian los objetos de su copia de la zona (sacan lo que tapa, ponen velas): que las cubetas se rearmen. */
@@ -1559,7 +1569,7 @@ function objetosVisibles(z: Juego['zona']): any[] {
   if (!cb || cb.n !== z.objetos.length) {
     const W2 = Math.ceil(z.W / CUB) + 1, H2 = Math.ceil(z.H / CUB) + 1, c: any[][] = Array.from({ length: W2 * H2 }, () => []);
     for (const o of z.objetos) { const bx = Math.max(0, Math.min(W2 - 1, Math.floor(o.cx / CUB))), by = Math.max(0, Math.min(H2 - 1, Math.floor(o.cy / CUB))); c[by * W2 + bx].push(o); }
-    cb = { n: z.objetos.length, W: W2, H: H2, c }; cubetas.set(z, cb);
+    cb = { n: z.objetos.length, W: W2, H: H2, c, altos: z.objetos.filter((o) => (objetoMeta(o.id, o.v)?.f?.[0]?.ay ?? 0) > 420) }; cubetas.set(z, cb);
   }
   // las casillas que ve la pantalla (con margen: lo alto se ve desde lejos y lo que se mece se sale un poco)
   const esq = [aMundo(-260, -80), aMundo(W + 260, -80), aMundo(-260, H + 420), aMundo(W + 260, H + 420)];
@@ -1567,6 +1577,8 @@ function objetosVisibles(z: Juego['zona']): any[] {
   const bx0 = Math.max(0, Math.floor(x0 / CUB) - 1), bx1 = Math.min(cb.W - 1, Math.floor(x1 / CUB) + 1), by0 = Math.max(0, Math.floor(y0 / CUB) - 1), by1 = Math.min(cb.H - 1, Math.floor(y1 / CUB) + 1);
   objsTipo.length = 0;
   for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) { const l = cb.c[by * cb.W + bx]; for (let i = 0; i < l.length; i++) objsTipo.push(l[i]); }
+  // (25 dic 2026: lo más alto que el margen de abajo, por su dibujo y no por su pie. Cuando la cámara subía a la cima de un monumento, el pie quedaba tan abajo que la pieza entera se dejaba de pintar)
+  if (!(window as any).__altosPorPie) for (const o of cb.altos) { const bx = Math.max(0, Math.min(cb.W - 1, Math.floor(o.cx / CUB))), by = Math.max(0, Math.min(cb.H - 1, Math.floor(o.cy / CUB))); if (bx >= bx0 && bx <= bx1 && by >= by0 && by <= by1) continue; const q = objetoMeta(o.id, o.v)?.f?.[0]; if (!q) continue; const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5); if (px - q.ax < W && px - q.ax + q.w > 0 && py - q.ay < H && py - q.ay + q.h > 0) objsTipo.push(o); }
   return objsTipo;
 }
 const flagsCache = new WeakMap<object, { v: string; cuelga: boolean; meceMas: boolean; mece: boolean; blanda: boolean }>();
@@ -2395,6 +2407,7 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
   if (conAncla) {
     nc.globalCompositeOperation = 'destination-out';
     for (const a of anclasCuadro) { if (a.br) nc.drawImage(a.br, Math.round(a.px - a.q.ax), Math.round(a.py - a.q.ay)); else dibujar(nc, a.q, a.px, a.py); }
+    if (gloriaEn && hay) gloriaEnNiebla(nc, gloriaEn[0], gloriaEn[1], t, gloriaEn[2]);
     nc.globalCompositeOperation = 'source-over';
     ctx.drawImage(nieblaCv, 0, 0);
   }

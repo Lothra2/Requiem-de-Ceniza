@@ -149,10 +149,12 @@ function prepararEscalera(e: EstadoToma) {
   if ((z as any).cineEscalera) { e.mem.escalera = (z as any).cineEscalera; return; }
   despejarPiezas(z, 'a7_escaleras');
   const sa = z.salidas.find((q) => q.destino === 'a7_escaleras'); if (!sa?.piezas) return;
-  const base = sa.piezas.filter((o) => o.id.startsWith('mon_escalera_')), extra: any[] = [];
-  for (const o of base) for (const v of ETAPAS) { const n = { ...o, id: o.id.replace('mon_escalera_', 'cine_escalera_'), v, alfaCine: 0 }; extra.push(n); const i = z.objetos.indexOf(o); z.objetos.splice(i + 1 + ETAPAS.indexOf(v), 0, n as any); }
+  // (25 dic: la escalera del juego se esculpió de nuevo; esta película se apaga con la suya, `cine_escalera` de v0 a apagada, y la del juego no se pinta)
+  const deAhora = sa.piezas.filter((o) => o.id.startsWith('mon_escalera_')), base: any[] = [], extra: any[] = [];
+  for (const o of deAhora) { (o as any).alfaCine = 0; if (o.id.endsWith('_frente')) continue; const n = { ...o, id: o.id.replace('mon_escalera_', 'cine_escalera_'), v: 'v0', alfaCine: 1 }; base.push(n); z.objetos.splice(z.objetos.indexOf(o) + 1, 0, n as any); }
+  for (const o of base) for (const v of ETAPAS) { const n = { ...o, v, alfaCine: 0 }; extra.push(n); const i = z.objetos.indexOf(o); z.objetos.splice(i + 1 + ETAPAS.indexOf(v), 0, n as any); }
   // (también anclas: van enteras, no en franjas)
-  sa.piezas.unshift(...extra);
+  sa.piezas.unshift(...extra); sa.piezas.push(...base); // (la última es la de la puerta: de ella sale su luz)
   e.mem.escalera = (z as any).cineEscalera = { base, extra };
 }
 /** u de 0 (viva) a 1 (apagada): cada etapa entra encima de la anterior y la de abajo se va cuando la tapa entera. */
@@ -163,7 +165,7 @@ function apagarEscalera(e: EstadoToma, u: number) {
   for (const o of m.extra) { const k = ETAPAS.indexOf(o.v); if (f - (k + 1) >= 1) o.alfaCine = 0; }
   for (const o of m.base) (o as any).alfaCine = f >= 1 ? 0 : 1;
 }
-const ESCALERA = ['atras', 'atras_i', 'atras_d', 'medio', 'izq', 'der'].flatMap((fr) => ETAPAS.map((v) => `cine_escalera_${fr}|${v}`));
+const ESCALERA = ['atras', 'atras_i', 'atras_d', 'medio', 'izq', 'der'].flatMap((fr) => ['v0', ...ETAPAS].map((v) => `cine_escalera_${fr}|${v}`));
 const tomas: Toma[] = [
   {
     // Aun-Saar cae: el golpe corta a ×3, su muerte horneada a cámara lenta; la boca del pecho se cierra mientras se dobla

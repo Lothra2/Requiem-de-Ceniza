@@ -1,4 +1,4 @@
-import { luzMonumento } from '../mundo/monumentos';
+import { lucesObra, luzMonumento } from '../mundo/monumentos';
 import { lucesAunVivo } from './aun_escena';
 import { relieveActivo } from './luz_gpu';
 import { luzVela } from './vela_vesperio';
@@ -196,6 +196,8 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     // ríos de lava: un tramo de cada dos alumbra (la luz es grande y se solapa); igual se ve continuo
     if (/rio_lava/.test(o.id) && (Math.floor(o.cx / 5) + Math.floor(o.cy / 5)) % 2) continue;
     const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5);
+    // (25 dic 2026: la Fragua y la Escalera llevan sus luces donde están de verdad, los hombros, las manos, el cráter, el haz y el halo (`LUCES_OBRA`, monumentos.ts). Una luz por pedazo quedaba al pie del pedazo, y la de los de atrás la tapaba la misma obra. `__obraATapaLuz` lo de antes)
+    const obra = (window as any).__obraATapaLuz ? undefined : lucesObra(o.id); if (obra) { const ka = (o as any).alfaCine ?? 1; if (ka > 0.01) obra.forEach(([v, u, zl, rl, cl, kl], i) => { const x = px + v * 1.4142, y = py + u * 0.7071 - zl * 1.2247 + 14, h = 32; /* (la luz se pinta a lo sumo 40 puntos sobre su pie: la de arriba va con el pie arriba) */ if (dentro(x, y, rl)) L.push({ x, y, h, r: rl * (0.95 + Math.sin(t * (7.3 + i) + i * 2) * 0.03 + Math.sin(t * 2.1 + i) * 0.02), c: cl, k: kl * kZona * ka, id: `obra${i}${o.id}`, sinSombra: true, filoSuave: true } as any); }); continue; }
     if (!dentro(px, py, 320) || tapada(o, px, py)) continue;
     // (la luz que trae un muro: su ventana, su nicho o su boca de horno alumbra desde la cara, no desde adentro de la piedra)
     const hwL = o.hw ?? 1, hhL = o.hh ?? 1, deMuro = hwL !== hhL && esMuro(o.id), sx0 = deMuro && hhL > hwL ? hwL / 2 + 0.45 : 0, sy0 = deMuro && hwL > hhL ? hhL / 2 + 0.45 : 0;

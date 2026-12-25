@@ -131,6 +131,24 @@ export function correrPartes(pp: Partes, q0: { w: number; h: number; ax: number;
 }
 
 /**
+ * (25 dic 2026) Las cajas que de verdad obligan a partir una pieza: un cuerpo que está detrás de todas las tiras que lo cruzan ya queda tapado con la pieza entera. Partirla ahí no
+ * cambiaba nada contra él y sí contra lo que va pegado a la obra: la gloria de la Escalera al Trono se pintaba encima de un cuadro del halo porque había un monstruo cincuenta celdas más
+ * atrás. `cajas` de a cuatro (x0, y0, x1, y1 en pantalla), `num(i)` el número de la caja i, `X` e `Y` la esquina del cuadro en pantalla. `__tirasDeMas` lo de antes.
+ */
+const RC = 16, RF = 32;
+export function cajasQueParten(pp: Partes, q: { w: number; h: number }, cajas: number[], num: (i: number) => number, X: number, Y: number, margen = 3): number[] {
+  const P = pp as Partes & { min?: Float32Array }, nx = Math.ceil(q.w / RC), ny = Math.ceil(q.h / RF); let m = P.min;
+  if (!m || m.length !== nx * ny) { m = P.min = new Float32Array(nx * ny).fill(Infinity); for (const t of pp.tiras) for (let j = Math.max(0, Math.floor((t.y0 ?? 0) / RF)); j < ny && j * RF < t.y1; j++) for (let i = Math.max(0, Math.floor(t.a / RC)); i < nx && i * RC < t.b; i++) if (t.prof < m[j * nx + i]) m[j * nx + i] = t.prof; }
+  const r: number[] = [];
+  for (let c = 0; c < cajas.length; c += 4) {
+    const i0 = Math.max(0, Math.floor((cajas[c] - X) / RC)), i1 = Math.min(nx - 1, Math.floor((cajas[c + 2] - X) / RC)), j0 = Math.max(0, Math.floor((cajas[c + 1] - Y - 8) / RF)), j1 = Math.min(ny - 1, Math.floor((cajas[c + 3] - Y + 8) / RF)); let v = Infinity;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) v = Math.min(v, m[j * nx + i]);
+    if (num(c / 4) + margen >= v) r.push(cajas[c], cajas[c + 1], cajas[c + 2], cajas[c + 3]);
+  }
+  return r;
+}
+
+/**
  * Lo mismo para las franjas de los muros y lo largo (franjasDe en escena.ts): cada franja se corta en la fila más baja que todavía
  * es alta y lo de abajo (la sombra horneada, el disco del pie) va con lo plano del piso. Sin `cols` quedan como estaban.
  */

@@ -29,7 +29,9 @@ import { G, raiz, bajoTierra } from '../kit_muerte';
 /** (25 dic 2026) Lo que lleva `solo: '<fr>'` lo dibuja nada más ese pedazo (las velas de un umbral que comparten tres: cada llama va una vez). Lo que sale por la esquina de la huella necesita `mas` en los tres: el que no llega
  * lo muestra cortado, con lo de adentro en negro. */
 /** `mas`: cuánto más allá de su huella puede dibujar la pieza ([x0, x1, y0, y1], unidades): lo que se inclina hacia afuera (el campanario de Ysmeral). No toca lo que bloquea. */
-export interface PiezaMon { fr: string; dx: number; dy: number; w: number; h: number; mas?: [number, number, number, number] }
+/** `propio`: lo que lleva su `solo` lo dibuja entero, sin cortarlo a la caja (el aro de una puerta que cruza tres pedazos salía mitad a la sombra y mitad al sol: cada pedazo se alumbra aparte).
+ *  `suyo`: dibuja nada más lo que lleva su `solo` (lo que va por delante de algo vivo, como las losas que cruzan el haz de la Escalera). */
+export interface PiezaMon { fr: string; dx: number; dy: number; w: number; h: number; mas?: [number, number, number, number]; propio?: boolean; suyo?: boolean }
 export const DIAGONAL: PiezaMon[] = [
   { fr: 'atras', dx: -8, dy: -8, w: 10, h: 10 },
   { fr: 'medio', dx: 0, dy: 0, w: 14, h: 14 },
@@ -115,7 +117,7 @@ export function registrarMonumento(m: Monumento) {
         herr = a;
         const { ps, g } = raiz(a), gg = g.sub(-ox, -oy, 0);
         const luces = m.armar(gg.sub(0, 0, 0, -45), v, f, gg) || {};
-        const m4 = pz.mas ?? [0, 0, 0, 0], mias = partir(ps.filter((p) => { const u = (p as Pieza & { solo?: string }).solo; return !u || u === pz.fr; }), -pz.w * 8 - m4[0], pz.w * 8 + m4[1], -pz.h * 8 - m4[2], pz.h * 8 + m4[3]);
+        const m4 = pz.mas ?? [0, 0, 0, 0], de = (p: Pieza) => (p as Pieza & { solo?: string }).solo, enteras = pz.propio || pz.suyo, mias = pz.suyo ? [] : partir(ps.filter((p) => !de(p) || (!enteras && de(p) === pz.fr)), -pz.w * 8 - m4[0], pz.w * 8 + m4[1], -pz.h * 8 - m4[2], pz.h * 8 + m4[3]); if (enteras) mias.push(...ps.filter((p) => de(p) === pz.fr));
         // (lo hundido de un monumento llega más abajo que los 80 del corte de siempre: se corta todo lo que queda bajo el piso)
         bajoTierra(mias); mias.push(a.caja(0, 0, -600, 4000, 4000, 600, { mat: 'negro', resta: true }));
         const l = luces[pz.fr];

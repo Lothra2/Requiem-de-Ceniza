@@ -6,6 +6,7 @@ import { cuerdaDeQuemados, sueltosViejos } from './sueltos_dia25';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
 import { aro } from './monumentos_kit2';
 import { cuerpoYunque, hojaYunque, martilloForja, escoria } from './hitos_lejanos';
+import { armarFragua } from './fragua_ozmaren';
 
 /**
  * La Fragua de Ozmaren (acto 5, El Río de Lava; baja a `a5_fragua`). Canon: Ozmaren es la primera brasa, la que cayó hace mil
@@ -175,9 +176,9 @@ function armar(F: G, _v: string, f: number) {
 }
 registrarMonumento({
   id: 'mon_fragua', nombre: ['La Fragua de Ozmaren', 'Ozmaren\'s Forge'], tema: 'infierno', cuadros: 1,
-  piezas: [{ fr: 'atras', dx: -16, dy: -16, w: 12, h: 12 }, { fr: 'atras_i', dx: -16, dy: 0, w: 12, h: 20 }, { fr: 'atras_d', dx: 0, dy: -16, w: 20, h: 12 }, { fr: 'medio', dx: 0, dy: 0, w: 20, h: 20 }, { fr: 'izq', dx: 0, dy: 12, w: 20, h: 4 }, { fr: 'der', dx: 12, dy: 0, w: 4, h: 20 }],
+  piezas: [{ fr: 'atras', dx: -16, dy: -16, w: 12, h: 12 }, { fr: 'atras_i', dx: -16, dy: 0, w: 12, h: 20 }, { fr: 'atras_d', dx: 0, dy: -16, w: 20, h: 12 }, { fr: 'medio', dx: 0, dy: 0, w: 20, h: 20, mas: [0, 18, 0, 18] }, { fr: 'izq', dx: 0, dy: 12, w: 20, h: 4, mas: [0, 18, 0, 40] }, { fr: 'der', dx: 12, dy: 0, w: 4, h: 20, mas: [0, 40, 0, 18] }],
   puerta: [10, 10],
-  armar: (F, v, f) => { const r = armar(F, v, f); const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) { const [x, y] = deAvenida(l.c[0], l.c[1]); o[k] = { ...l, c: [x, y, l.c[2]] }; } return o; },
+  armar: (F, v, f) => { const r = (globalThis as any).__fraguaDia24 ? armar(F, v, f) : armarFragua(F, f); /* (25 dic: fragua_ozmaren.ts) */ const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) { const [x, y] = deAvenida(l.c[0], l.c[1]); o[k] = { ...l, c: [x, y, l.c[2]] }; } return o; },
 });
 
 // ================================================================== los yunques colosales de Sahrim
@@ -203,8 +204,8 @@ function hiladaGrande(g: G, z: number, w: number, d: number, h: number, mat: str
   g.caja(0, 0, z, w - 2 * T + 2, d - 2 * T + 2, h - 1.4, { mat, tono: -0.08 });
 }
 registrar({
-  id: 'mon_fr_yunque', nombre: ['Yunque de Sahrim', 'Anvil of Sahrim'], tema: 'infierno', variantes: ['martillo', 'tenazas'], huella: [6, 6], bloquea: true,
-  armar: (v, _f, a) => { const { ps, g } = raiz(a, -45); yunque(g.sub(0, 0, 0, v === 'tenazas' ? 0 : 180).esc(1.3), v === 'tenazas'); bajoTierra(ps); return ps; },
+  id: 'mon_fr_yunque', nombre: ['Yunque de Sahrim', 'Anvil of Sahrim'], tema: 'infierno', variantes: ['martillo', 'tenazas'], huella: [5, 5], bloquea: true,
+  armar: (v, _f, a) => { const { ps, g } = raiz(a, -45); yunque(g.sub(0, 0, 0, v === 'tenazas' ? 0 : 180).esc((globalThis as any).__fraguaDia24 ? 1.3 : 1), v === 'tenazas'); /* (25 dic: más chicos y más afuera, le tapaban las manos al ídolo) */ bajoTierra(ps); return ps; },
 });
 
 // ================================================================== los crisoles de la boca

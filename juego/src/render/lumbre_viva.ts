@@ -58,7 +58,7 @@ export interface FuegoVivo {
 }
 const sims = new Map<string, Sim[]>(); let todas: Sim[] = [];
 const vivos = new Map<ObjZ, FuegoVivo>(), activos = new Map<ObjZ, FuegoVivo[]>();
-let jAhora: Juego | null = null, zona: unknown = null, zonaId = '', nObj = 0, cuadro = 0, tLista = 0, lista: { o: ObjZ; v: string; d: Lumbre }[] = [], tiempo = 0, hx0 = 0, hy0 = 0, fuerte = 1, frioZ: NombrePaleta | null = null;
+let jAhora: Juego | null = null, zona: unknown = null, zonaId = '', nObj = 0, cuadro = 0, tLista = 0, lista: { o: ObjZ; v: string; d: Lumbre; b?: [number, number, number] }[] = [], tiempo = 0, hx0 = 0, hy0 = 0, fuerte = 1, frioZ: NombrePaleta | null = null;
 export const statsLumbre = { fuegos: 0, llamas: 0, sims: 0, pasos: 0, ms: 0, msDibujo: 0, ultDibujo: 0 };
 
 const ANCHOS = [3, 4, 5, 6, 7, 8, 10, 12, 14, 17, 20, 24, 28, 33, 39], ALTOS = [4, 5, 6, 7, 9, 11, 13, 16, 19, 23, 28, 34, 41, 50, 60, 70];
@@ -125,7 +125,7 @@ const hex = (h: string): [number, number, number] => { const n = parseInt(h.repl
 const PAL_EL: Record<string, NombrePaleta> = { fuego: 'infierno', vela: 'vela', azul: 'animas', verde: 'veneno', blanco: 'sagrado', celeste: 'corona_fria', violeta: 'sombra', rojo: 'sangre', gas: 'gas' };
 // (lo de «La piedra boca abajo», juego/piedra.ts, arde tibio en todas partes: lo prendió una persona)
 function crear(o: ObjZ, d: Lumbre): FuegoVivo {
-  const viejo = FUEGOS_DOOM[clave(o)]?.[0], meta = objetoMeta(o.id, o.v), propia = PAL_EL[d.p] ?? 'infierno', arde = d.f.length > 0 || !!d.auto, pal: NombrePaleta = arde && frioZ && !(o as { tibio?: boolean }).tibio && o.capa !== 'huella' && (d.p === 'fuego' || d.p === 'vela') ? frioZ : propia, el = elDePaleta(pal), l = meta?.luz || null, F = d.f;
+  const viejo = FUEGOS_DOOM[clave(o)]?.[0], meta = objetoMeta(o.id, o.v), propia = PAL_EL[d.p] ?? 'infierno', arde = d.f.length > 0 || !!d.auto, pal: NombrePaleta = arde && frioZ && !(o as { tibio?: boolean }).tibio && o.capa !== 'huella' && !/^mon_es(calera)?_/.test(o.id) && /* (la Escalera y sus estelas arden en oro también en la zona fría: el tinte frío de las brasas les volvía turquesa el oro) */ (d.p === 'fuego' || d.p === 'vela') ? frioZ : propia, el = elDePaleta(pal), l = meta?.luz || null, F = d.f;
   const ll: Llama[] = []; let alto = 0, bx = 0, by = 0, bp = 0; for (let i = 0; i < F.length; i += 5) { const [x, y, w, h, c] = [F[i], F[i + 1], F[i + 2], F[i + 3], F[i + 4]], vela = w === 0, s = simDe(vela ? 3 : w, h, vela && el === 'fuego' ? 'vela' : el, o.cx, o.cy); ll.push({ x, y, w: vela ? 3 : w, h, capa: c, ...s, vela }); alto = Math.max(alto, h - y); const p = (vela ? 1 : w) * h; bx += x * p; by += (y - h * 0.4) * p; bp += p; }
   const luz = viejo?.luz ?? { color: '', dx: Math.round(bx / Math.max(1, bp)), altura: Math.max(20, l ? l[2] * 1.2 : 30), radio: l ? Math.min(260, l[0] * 1.3) : 120, intensidad: 0.9, sombra: d.p !== 'vela' };
   const lc: any = l ? l[1] : null, col: [number, number, number] = pal !== propia ? hex(PALETAS[pal].luz) : viejo ? hex(viejo.luz.color) : Array.isArray(lc) ? [lc[0], lc[1], lc[2]] : typeof lc === 'string' && lc[0] === '#' ? hex(lc) : typeof lc === 'string' && lc.includes(',') ? (lc.split(',').map(Number) as [number, number, number]) : hex(PALETAS[pal].luz);
@@ -133,6 +133,8 @@ function crear(o: ObjZ, d: Lumbre): FuegoVivo {
   return { lumbre: true, o, d, el, paleta: pal, luz: col, s: { sprite: d.s, clase: d.p === 'vela' ? 'vela' : 'fogata', boca, celda: 1, humo: 0, brasas: 0, forma: { tipo: 'lumbre' }, luz: { dx: luz.dx ?? 0, altura: luz.altura, radio: luz.radio, intensidad: luz.intensidad * (d.fuerza ?? 1), mueve: 1, sombra: luz.sombra !== false && d.p !== 'vela' } },
     f: { w: 1, h: 1, calor: new Float32Array([CALOR_MAX * 0.5]), area: 2, medio: 0.5, nivel: 1 }, ll, ch: [], hu: [], tCh: R() * 0.6, tHu: R(), tPop: 2 + R() * 6, visto: cuadro, nace: tiempo, lena: -99, brasa: undefined, sem: R() * 100, k: 1, alto, cerca: false, int0: luz.intensidad * (d.fuerza ?? 1), apr: -1 };
 }
+/** Hasta dónde llegan los fuegos de una pieza desde su pie: el de más a la izquierda, el de más a la derecha y el más alto. */
+function bordeFuegos(d: Lumbre): [number, number, number] { let x0 = 0, x1 = 0, y0 = 0; for (let i = 0; i < d.f.length; i += 5) { x0 = Math.min(x0, d.f[i]); x1 = Math.max(x1, d.f[i]); y0 = Math.min(y0, d.f[i + 1]); } return [x0, x1, y0]; }
 /** Una vez por cuadro, antes de juntar las luces: qué fuegos se ven, sus simulaciones y lo que sueltan. */
 export function prepararLumbre(j: Juego, dt: number, aPant: (x: number, y: number) => [number, number], W: number, H: number, frio: NombrePaleta | null): void {
   const t0 = performance.now(); statsLumbre.ultDibujo = statsLumbre.msDibujo; statsLumbre.msDibujo = 0; const z = j.zona, h = j.heroe; jAhora = j; cuadro++; tiempo += dt; dt = Math.min(dt, 0.1);
@@ -140,7 +142,7 @@ export function prepararLumbre(j: Juego, dt: number, aPant: (x: number, y: numbe
   if (z.objetos.length !== nObj || tiempo > tLista) { nObj = z.objetos.length; tLista = tiempo + 1.5; lista = []; for (const o of z.objetos) { const d = LUMBRE[clave(o)]; if (d) lista.push({ o, v: o.v, d }); } }
   activos.clear(); let nLl = 0, nF = 0; const vx = dt > 0 ? (h.x - hx0) / dt : 0, vy = dt > 0 ? (h.y - hy0) / dt : 0, corre = Math.hypot(vx, vy); hx0 = h.x; hy0 = h.y;
   for (const q of lista) {
-    const o = q.o; if (o.v !== q.v) { q.v = o.v; q.d = LUMBRE[clave(o)]; } const d = q.d; if (!d) continue; const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5); if (px < -90 || px > W + 90 || py < -30 || py > H + 150) continue;
+    const o = q.o; if (o.v !== q.v) { q.v = o.v; q.d = LUMBRE[clave(o)]; q.b = undefined; } const d = q.d; if (!d) continue; const [px, py] = aPant(o.cx + 0.5, o.cy + 0.5); { const b = (q.b ??= bordeFuegos(d)); if (px + b[1] < -90 || px + b[0] > W + 90 || py < -30 || py + b[2] > H + 150) continue; } // (25 dic: con el pie de la pieza, los fuegos de lo alto de un monumento se helaban cuando la cámara subía a mirar la cima)
     if ((o as any).alfaCine === 0 || kitApagado(j, o)) continue; if (!d.auto && !d.suya && !objetoMeta(d.s, o.v)) continue;
     let f = vivos.get(o); if (f && f.d !== d) { soltar(f); vivos.delete(o); f = undefined; } if (!f) { f = crear(o, d); vivos.set(o, f); } if (f.visto < cuadro - 1) { f.ch.length = 0; f.hu.length = 0; } f.visto = cuadro; nF++;
     const dx = o.cx + 0.5 - h.x, dy = o.cy + 0.5 - h.y, dh = Math.hypot(dx, dy); f.cerca = dh < 9;

@@ -84,6 +84,7 @@ import { rectsMapa } from './ui/juego_ui';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
 import { panoramicaActiva, monFrente, hitoFrente, dibujarMundo, dibujarLetrerosSalida, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
 import { claveAtlas } from './render/lumbre_viva';
+import { claveSombra } from './render/capa_sombras';
 import { vinetaSangre, dibujarPresentacion, dibujarCaida, DUR_PRESENTA } from './ui/horror';
 import { dibujarPresentaActo, cortarPresentaActo, ritmoMundoActo, presentacionVieja, retratoJefe, DUR_PRES_ACTO } from './ui/presenta_jefe';
 import { dintelPausa, jefeEnPantalla } from './ui/forja_jefe';
@@ -266,7 +267,7 @@ function piezasZona(z: Juego['zona'] | null, zid: string, lejos: (o: { cx: numbe
   const o = (manifiesto() as any).o as Record<string, any>, ya = new Set<string>(), luego = new Set<string>(ICONOS_THOR);
   if (!porId) { porId = new Map(); for (const k of Object.keys(o)) { const i = k.slice(0, k.indexOf('|')); let q = porId.get(i); if (!q) porId.set(i, (q = { k: [], mb: 0 })); q.k.push(k); for (const e of o[k].f) q.mb += (e[3] * e[4]) / 250e3; } }
   for (const k of Object.keys(o)) if (SIEMPRE(k)) luego.add(k);
-  if (z) for (const q of z.objetos) { const ks = lejos(q) ? luego : ya; ks.add(claveAtlas(q)); if (!(q.tag || q.dato || q.id.startsWith('trampa_'))) continue; const h = porId.get(q.id); if (h && (h.mb < 2 || q.dato?.mision)) for (const k of h.k) ks.add(claveAtlas({ id: q.id, v: k.slice(k.indexOf('|') + 1) })); }
+  if (z) for (const q of z.objetos) { const ks = lejos(q) ? luego : ya, som = claveSombra(q); ks.add(claveAtlas(q)); if (som) ks.add(som); if (!(q.tag || q.dato || q.id.startsWith('trampa_'))) continue; const h = porId.get(q.id); if (h && (h.mb < 2 || q.dato?.mision)) for (const k of h.k) ks.add(claveAtlas({ id: q.id, v: k.slice(k.indexOf('|') + 1) })); }
   if (!E.tactil || !z || (window as any).__laminasDeUna) { laminasLuego = null; return laminaZona(zid, [...ya, ...luego]); }
   const s = laminaZona(zid, ya), t = laminaZona(zid, [...ya, ...luego]); laminasLuego = { z: zid, s: new Set([...t].filter((a) => !s.has(a))) }; return s;
 }
@@ -277,7 +278,7 @@ function atlasZona(zid: string): Set<string> {
   const ids = new Set<string>();
   // (en el teléfono y el iPad solo lo que está cerca de donde se entra: lo demás baja al verse)
   const hh = j!.heroe, lejos = (o: { cx: number; cy: number; hw?: number; hh?: number }) => E.tactil && (o.hw ?? 1) * (o.hh ?? 1) < 30 && Math.abs(o.cx - hh.x) + Math.abs(o.cy - hh.y) > 40; // (las piezas grandes, como la catedral, siempre: se ven de lejos)
-  if (z) for (const o of z.objetos) { if (lejos(o)) continue; ids.add(claveAtlas(o)); if (o.dato?.mision) for (const k of Object.keys(m.o)) if (k.startsWith(o.id + '|')) ids.add(k); }
+  if (z) for (const o of z.objetos) { if (lejos(o)) continue; ids.add(claveAtlas(o)); const som = claveSombra(o); if (som) ids.add(som); if (o.dato?.mision) for (const k of Object.keys(m.o)) if (k.startsWith(o.id + '|')) ids.add(k); }
   // piezas que cambian de variante con la historia (la catedral): todas sus variantes
   if (z && !conLaminas()) for (const sa of z.salidas) for (const o of sa.piezas ?? []) for (const k of Object.keys(m.o)) if (k.startsWith(o.id + '|')) ids.add(k);
   // por tema si todavía no hay zona

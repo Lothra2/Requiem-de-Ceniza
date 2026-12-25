@@ -1,3 +1,4 @@
+import { luzMonumento } from '../mundo/monumentos';
 import { lucesAunVivo } from './aun_escena';
 import { relieveActivo } from './luz_gpu';
 import { luzVela } from './vela_vesperio';
@@ -224,14 +225,17 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (const sa of z.salidas) if (sa.piezas?.length) {
     const fa = sa.piezas[sa.piezas.length - 1], [px, py] = aPant(fa.cx + 0.5, fa.cy - 4); if ((fa as any).alfaCine === 0) continue;
     if (!dentro(px, py, 700)) continue;
+    // (25 dic 2026) un monumento de los actos 2 a 7 no es la catedral de Santa Oria: llevaba su puerta roja y el latido de sus vitrales, y encima corridos a la derecha (los pedía por la última pieza).
+    // Va el color de su puerta y en su puerta. `__puertaRoja` lo de antes
+    const mon = (window as any).__puertaRoja ? undefined : luzMonumento(fa.id);
     // luna gris y sin tinte azul (el azul sumado era lo que enfriaba la catedral): solo para que se lea de lejos
     if (!(window as any).__sinLuna) L.push({ id: 'ancla0', x: px, y: py - 120, h: 260, r: 320, c: [110, 114, 122], k: 0, sinSombra: true });
     // el latido rojo de los vitrales solo si arden (sellada están apagados): con fuego de Doom late con su pulso
     const vit = z.objetos.find((o) => o.id === fa.id) ? vivosDe(fa) : undefined;
-    if (fa.v !== 'sellada') L.push({ id: 'ancla1', x: px, y: py - 60, h: 90, r: 200, c: [255, 50, 40], k: vit ? 0.22 * pulsoLuz(vit[0].f, 0.5).k : 0.18 + 0.1 * (0.5 + 0.5 * Math.sin(t * 1.4)), sinSombra: true });
+    if (fa.v !== 'sellada' && !mon) L.push({ id: 'ancla1', x: px, y: py - 60, h: 90, r: 200, c: [255, 50, 40], k: vit ? 0.22 * pulsoLuz(vit[0].f, 0.5).k : 0.18 + 0.1 * (0.5 + 0.5 * Math.sin(t * 1.4)), sinSombra: true });
     // la puerta abierta: luz roja fuerte justo afuera del umbral, con el pulso de los vitrales; tiñe el piso, al héroe, a Thor y a las
     // lápidas y les saca sombras largas hacia afuera (con sombra, a propósito)
-    if (fa.v !== 'sellada') { const [dx, dy] = aPant(fa.cx + 0.5, fa.cy + 2); const pulso = 0.5 + 0.5 * Math.sin(t * 1.4); L.push({ id: 'puerta', x: dx, y: dy, h: 22, r: 150 + pulso * 25, c: [255, 58, 18], k: 0.8 + pulso * 0.2 }); }
+    if (fa.v !== 'sellada') { const [dx, dy] = mon ? aPant(sa.cx + 1.5, sa.cy + 1.5) : aPant(fa.cx + 0.5, fa.cy + 2); const pulso = 0.5 + 0.5 * Math.sin(t * 1.4); L.push({ id: 'puerta', x: dx, y: dy, h: 22, r: 150 + pulso * 25, c: mon ? (mon.color.split(',').map(Number) as [number, number, number]) : [255, 58, 18], k: (mon ? 0.55 : 0.8) + pulso * 0.2 }); }
   }
   const iPoder0 = L.length; // (7 dic: de acá a Ozmaren, las luces de los poderes y del piso que arde: escena.ts no las deja aclarar la pieza alta que tienen delante)
   // el piso que sigue ardiendo (con `__poderesEncima`, en su sitio de antes: fuera de las luces de los poderes)

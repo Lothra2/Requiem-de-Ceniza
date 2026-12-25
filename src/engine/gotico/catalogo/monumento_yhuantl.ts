@@ -5,6 +5,7 @@ import { G, raiz as raizG, bajoTierra, bloque, letras, grieta, cascotes, calaver
 import { ramaM } from './hitos_mayores';
 import { altarDeSangre, sueltosViejos } from './sueltos_dia25';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
+import { armarPiramide } from './piramide_yhuantl';
 import { tronco, sillares, derrumbe } from './monumentos_kit2';
 import './templo_selva';
 import './selva2';
@@ -219,8 +220,8 @@ function armar(F: G, _v: string, f: number) {
   return { der: { c: [0, 214, 60] as V3, r: 80 + p * 12, color: '#40ff90' }, izq: { c: [0, 214, 60] as V3, r: 60, color: '#40ff90' }, medio: { c: [0, -76, 380] as V3, r: 100 + p * 14, color: '#ff8a30' }, atras: { c: [0, -116, 400] as V3, r: 80 + p * 10, color: '#ff9a40' } };
 }
 registrarMonumento({
-  id: 'mon_yhuantl', nombre: ['Pirámide de Yhuantl', 'Pyramid of Yhuantl'], tema: 'selva', cuadros: 1, piezas: [{ fr: 'atras', dx: -16, dy: -16, w: 12, h: 12 }, { fr: 'atras_i', dx: -16, dy: 0, w: 12, h: 20 }, { fr: 'atras_d', dx: 0, dy: -16, w: 20, h: 12 }, { fr: 'medio', dx: 0, dy: 0, w: 20, h: 20 }, { fr: 'izq', dx: 0, dy: 12, w: 20, h: 4 }, { fr: 'der', dx: 12, dy: 0, w: 4, h: 20 }], puerta: [10, 10],
-  armar: (F, v, f) => { const r = armar(F, v, f); const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) { const [x, y] = deAvenida(l.c[0], l.c[1]); o[k] = { ...l, c: [x, y, l.c[2]] }; } return o; },
+  id: 'mon_yhuantl', nombre: ['Pirámide de Yhuantl', 'Pyramid of Yhuantl'], tema: 'selva', cuadros: 1, piezas: [{ fr: 'atras', dx: -16, dy: -16, w: 12, h: 12 }, { fr: 'atras_i', dx: -16, dy: 0, w: 12, h: 20 }, { fr: 'atras_d', dx: 0, dy: -16, w: 20, h: 12 }, { fr: 'medio', dx: 0, dy: 0, w: 20, h: 20, mas: [0, 70, 0, 70] }, { fr: 'izq', dx: 0, dy: 12, w: 20, h: 4, mas: [0, 70, 0, 6] }, { fr: 'der', dx: 12, dy: 0, w: 4, h: 20, mas: [0, 6, 0, 70] }], puerta: [10, 10],
+  armar: (F, v, f) => { const r = (globalThis as { __piramideDia24?: boolean }).__piramideDia24 ? armar(F, v, f) : armarPiramide(F, f); const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) { const [x, y] = deAvenida(l.c[0], l.c[1]); o[k] = { ...l, c: [x, y, l.c[2]] }; } return o; },
 });
 
 // ================================================================== lo suelto de la avenida

@@ -4,6 +4,7 @@ import { ruido, type Comp } from '../render';
 import { G, raiz, bajoTierra, bloque, ojiva, llama, figuraVelada, calavera, cadena, letras, cascotes } from '../kit_muerte';
 import { campana } from './hitos_mayores';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
+import { armarCatedralHundida } from './ysmeral_nueva';
 import { tronco, aro, sillares } from './monumentos_kit2';
 const sillaresYs = sillares(64, 30, { var: 0.28, manchas: 0.8, pie: 20 });
 
@@ -167,9 +168,9 @@ function armar(F: G, _v: string, f: number) {
 }
 registrarMonumento({
   id: 'mon_ysmeral', nombre: ['Catedral de las Campanas Ahogadas', 'Cathedral of the Drowned Bells'], tema: 'ahogada', cuadros: 1,
-  piezas: [{ fr: 'atras', dx: -16, dy: -16, w: 12, h: 12 }, { fr: 'atras_i', dx: -16, dy: 0, w: 12, h: 20 }, { fr: 'atras_d', dx: 0, dy: -16, w: 20, h: 12 }, { fr: 'medio', dx: 0, dy: 0, w: 20, h: 20 }, { fr: 'izq', dx: 0, dy: 12, w: 20, h: 4 }, { fr: 'der', dx: 12, dy: 0, w: 4, h: 20 }],
+  piezas: [{ fr: 'atras', dx: -16, dy: -16, w: 12, h: 12 }, { fr: 'atras_i', dx: -16, dy: 0, w: 12, h: 20 }, { fr: 'atras_d', dx: 0, dy: -16, w: 20, h: 12 }, { fr: 'medio', dx: 0, dy: 0, w: 20, h: 20 }, { fr: 'izq', dx: 0, dy: 12, w: 20, h: 4, mas: [240, 0, 0, 160] }, { fr: 'der', dx: 12, dy: 0, w: 4, h: 20, mas: [0, 160, 240, 0] }],
   puerta: [10, 10],
-  armar: (F, v, f) => { const r = armar(F, v, f); const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) { const [x, y] = deAvenida(l.c[0], l.c[1]); o[k] = { ...l, c: [x, y, l.c[2]] }; } return o; },
+  armar: (F, v, f) => { const r = (globalThis as any).__ysmeralDia24 ? armar(F, v, f) : armarCatedralHundida(F, f); const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) { const [x, y] = deAvenida(l.c[0], l.c[1]); o[k] = { ...l, c: [x, y, l.c[2]] }; } return o; },
 });
 
 // ================================================================== el pie de lo que esta suelto en la plaza

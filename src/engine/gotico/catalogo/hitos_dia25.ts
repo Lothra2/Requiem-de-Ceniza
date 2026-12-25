@@ -34,7 +34,7 @@ export function corro(g: G, R: number, r: number, z: number, h: number, n: numbe
 M.hit_huehuetl = { rampa: ['#0f0805', '#1f110a', '#331c10', '#492918', '#613821', '#7a4a2d', '#93603c', '#ab774e'], ruido: 0.22, escala: 0.3, patron: (p) => (ruido((p[0] - p[1]) * 0.4, (p[0] + p[1]) * 0.4, p[2] * 0.03) - 0.5) * 0.34 + (ruido(p[0] * 0.7, p[1] * 0.7, p[2] * 0.2) > 0.76 ? -0.16 : 0) };
 const PY = 'mon_yh_piedra', LY = 'mon_yh_lisa', RY = 'mon_yh_rojo', AY = 'mon_yh_azul', JY = 'mon_yh_luz', MU = 'templo_selva_musgo', CO = 'sel2_corteza';
 /** Cabeza de sierpe emplumada al pie de una alfarda, mirando a +y: las fauces abiertas, los colmillos, la lengua partida y el penacho. */
-function sierpe(g: G) {
+export function sierpe(g: G) {
   const c = 'mon_yh_cabeza';
   g.masa([g.bu([0, -5, 13], [8, 9, 8]), g.bu([0, 5, 16], [7, 9, 4.6], { incl: 0 }), g.bu([0, 14, 17.4], [5.2, 5, 3.6]), g.bu([0, 18, 19], [3.6, 2.6, 2.6])], { mat: c, suave: 2.4 });
   g.masa([g.bu([0, -4, 4], [7.4, 9, 4.4]), g.hu([0, 0, 3.4], [0, 15, 2.6], 5, 3.2)], { mat: c, suave: 2, tono: -0.05 });
@@ -45,7 +45,7 @@ function sierpe(g: G) {
   for (let i = -3; i <= 3; i++) { const t = i * 0.36, L = 17 - Math.abs(i) * 1.2; g.poli([[Math.sin(t) * 6 - 2.6, -9, 15 + Math.cos(t) * 5], [Math.sin(t) * 6 + 2.6, -9, 15 + Math.cos(t) * 5], [Math.sin(t) * 6, -12.5, 14 + Math.cos(t) * 5], [Math.sin(t) * (6 + L) - 1.6, -11, 17 + Math.cos(t) * (4 + L)], [Math.sin(t) * (6 + L) + 1.6, -11, 17 + Math.cos(t) * (4 + L)], [Math.sin(t) * (5 + L), -14.5, 15 + Math.cos(t) * (4 + L)]], { mat: i % 2 ? RY : 'templo_selva_jade', tono: 0.02 }); }
 }
 /** Ramillete de copa: núcleos desparejos y hojas chatas que salen hacia afuera y le dan el borde dentado. */
-function racimo(g: G, c: V3, R: number, mat: string, tono = 0) {
+export function racimo(g: G, c: V3, R: number, mat: string, tono = 0) {
   const a = g.a, t0 = tono + az(a, 0.05);
   for (let i = 0; i < 2; i++) { const rr = R * (0.44 + a.r() * 0.22); g.elip(c[0] + az(a, R * 0.4), c[1] + az(a, R * 0.4), c[2] + az(a, R * 0.2), rr * 1.15, rr, rr * 0.6, { mat, giro: a.r() * 180, tono: t0 }); }
   const g0 = a.r() * TAU; for (let q = 0; q < 7; q++) { const t = g0 + (q / 7) * TAU + az(a, 0.35), el = -0.3 + a.r() * 0.9, L = R * (0.62 + a.r() * 0.36), ce = Math.cos(el); g.elip(c[0] + Math.cos(t) * ce * L, c[1] + Math.sin(t) * ce * L, c[2] + Math.sin(el) * L * 0.7, R * (0.3 + a.r() * 0.16), R * (0.15 + a.r() * 0.08), R * 0.09, { mat, giro: (t * 180) / Math.PI, incl: az(a, 30), tono: t0 + el * 0.12 + az(a, 0.05) }); }

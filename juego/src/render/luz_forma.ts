@@ -7,6 +7,7 @@ import { memoriaJusta } from '../motor/memoria_tactil';
 import { claveSuelo, esMuro, esAlto } from './suelo_datos';
 import type { DatosLuz } from './luz_pintor';
 import { objetoMeta, imagenViva } from '../motor/assets';
+import { PIEZA_MONUMENTO } from '../mundo/monumentos';
 
 /** Lo que no es obra: roca, peñascos, monte, derrumbes, escombro. */
 const ROCA = /roca|risco|penasco|macizo|derrumbe|escombro|cue_muro|barranco|acantilado|veta|carne|hielo|serac/;
@@ -18,11 +19,14 @@ function elHilo(): Worker | null {
   if (hilo || roto || typeof Worker === 'undefined') return hilo;
   try { hilo = new Worker(new URL('./luz.worker.ts', import.meta.url), { type: 'module' }); hilo.onmessage = recibir; hilo.onerror = (e) => { console.warn('hilo de la luz:', e.message); roto = true; hilo = null; }; } catch { roto = true; } return hilo;
 }
+// (25 dic 2026) Un monumento mira a la diagonal y no tiene caras a lo largo de los ejes: contado por casillas, la luz de su propia puerta dibujaba rectángulos verdes sobre la fachada y un cubo negro al lado de
+// cada pilar. No entra como muro: la luz de adelante lo baña pareja (como antes de que la luz tuviera forma) y la de un fuego que está detrás se le recorta con su silueta (DELANTE). Sus pilares siguen dando
+// sombra. `__monCajon` lo de antes.
 /** El alto de lo que tapa en cada celda (altos_celda.json, sacado del relieve horneado de cada pieza: hornear/altos_celda.py). */
 export function datosLuz(z: Zona): DatosLuz {
   const alt = new Uint8Array(z.W * z.H), cara = new Uint8Array(z.W * z.H), org = new Uint8Array(z.W * z.H), T = ALTOS as Record<string, string>; let tope = 0;
   for (const o of z.objetos) {
-    const muro = esMuro(o.id); if (!muro && !esAlto(o.id)) continue; const viva = ROCA.test(o.id) ? 1 : 0; const q = T[`${o.id}|${o.v}`]; if (!q) continue; const hw = o.hw ?? 1, hh = o.hh ?? 1, x0 = Math.round(o.cx - (hw - 1) / 2), y0 = Math.round(o.cy - (hh - 1) / 2);
+    const mon = !G.__monCajon && PIEZA_MONUMENTO.test(o.id), muro = !mon && esMuro(o.id); if (!muro && !esAlto(o.id)) continue; const viva = ROCA.test(o.id) ? 1 : 0; const q = T[`${o.id}|${o.v}`]; if (!q) continue; const hw = o.hw ?? 1, hh = o.hh ?? 1, x0 = Math.round(o.cx - (hw - 1) / 2), y0 = Math.round(o.cy - (hh - 1) / 2);
     for (let v = 0; v < hh; v++) for (let u = 0; u < hw; u++) { const x = x0 + u, y = y0 + v, a = parseInt(q[v * hw + u] ?? '0', 36) * 6; if (a < 18 || x < 0 || y < 0 || x >= z.W || y >= z.H) continue; const i = y * z.W + x; if (a > alt[i]) alt[i] = a; if (muro) { if (a > cara[i]) { cara[i] = a; org[i] = viva; } if (a > tope) tope = a; } }
   }
   return { W: z.W, H: z.H, alt, cara, org, tope };
@@ -45,7 +49,7 @@ function recibir(ev: MessageEvent) {
 // (25 dic 2026) El pintor de la lámpara conoce las casas, las carpas y las torres por sus casillas y su alto en cada una, no por su dibujo: el alero, la cumbrera de más de 210 puntos y lo que
 // sobresale de la planta caían como si fueran el piso de atrás, y el fuego que está del otro lado de la casa encendía un pedazo del techo con un escalón recto. Lo que tiene el fuego a su espalda (la
 // esquina de adelante más allá del fuego en los dos ejes: de él solo se ven caras que no lo miran) se recorta de la lámpara con su silueta de verdad. Una vez por fuego. `__lamparaCaja` lo de antes.
-const DELANTE = /casa_|_casa|torre|capilla|carpa|pabellon|tienda|molino|granero|cabana|choza|estatua|coloso|columna|pilar|obelisco|monolito|acto_hito/;
+const DELANTE = /casa_|_casa|torre|capilla|carpa|pabellon|tienda|molino|granero|cabana|choza|estatua|coloso|columna|pilar|obelisco|monolito|acto_hito|^mon_(sol|yhuantl|hrim|fragua|ysmeral|escalera)_/;
 function loDeDelante(z: Zona, v: LamparaViva, lx: number, ly: number): Zona['objetos'] {
   const L: Zona['objetos'] = [];
   for (const o of z.objetos) {

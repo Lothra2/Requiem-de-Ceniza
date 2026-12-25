@@ -14,6 +14,8 @@ json.dump(U,open('$U','w')); print('piezas distintas',len(U))"
 fi
 # (la sombra de lo que flota, fuera de la pieza vecina)
 python3 juego/hornear/sombras_sueltas.py
+# (y la de lo grande, en su propia lamina: va en la capa unica del piso)
+python3 juego/hornear/sombras_aparte.py
 # (el disolver empieza siempre de cero: con una lista a medias las demas piezas vuelven a tener su plato de tierra, paso el 25 dic. Va con el uso entero y las hojas iguales conservan su archivo)
 [ -n "$SIN_DISCOS" ] || python3 juego/herramientas/disolver_discos.py hornear $U
 # (la copia de /prueba va antes que las siluetas y los altos: leen de ella, y con la de antes salian las piezas viejas)

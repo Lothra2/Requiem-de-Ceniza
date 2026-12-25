@@ -6,6 +6,8 @@ import { duna, anfora } from './hitos_mayores';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
 import { tronco, aro, derrumbe } from './monumentos_kit2';
 import { colosoDelSol } from './coloso_sol';
+import { armarTemploDelSol } from './templo_sol';
+import { armarSolCaido } from './sol_caido';
 import './acto2';
 
 /**
@@ -266,7 +268,7 @@ function armar(F: G, _v: string, f: number) {
     atras: { c: [0, UC, ZC + 46] as V3, r: 36 + p * 6, color: '#ff8a30' },
   };
 }
-registrarMonumento({ id: 'mon_sol', nombre: ['Templo del Sol Caído', 'Temple of the Fallen Sun'], tema: 'desierto', armar: (F, v, f) => { const r = armar(F, v, f); const conv = (c: V3): V3 => { const [x, y] = deAvenida(c[0], c[1]); return [x, y, c[2]]; }; const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) o[k] = { ...l, c: conv(l.c) }; return o; } });
+registrarMonumento({ id: 'mon_sol', nombre: ['Templo del Sol Caído', 'Temple of the Fallen Sun'], tema: 'desierto', piezas: [{ fr: 'atras', dx: -8, dy: -8, w: 10, h: 10, mas: [150, 70, 150, 70] }, { fr: 'medio', dx: 0, dy: 0, w: 14, h: 14 }, { fr: 'izq', dx: 3, dy: 10, w: 7, h: 7, mas: [60, 0, 0, 40] }, { fr: 'der', dx: 10, dy: 3, w: 7, h: 7, mas: [0, 40, 60, 0] }], armar: (F, v, f) => { const r: Record<string, { c: V3; r: number; color: string }> = (globalThis as any).__temploSolDia24 ? armar(F, v, f) : armarTemploDelSol(F, f); const conv = (c: V3): V3 => { const [x, y] = deAvenida(c[0], c[1]); return [x, y, c[2]]; }; const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) o[k] = { ...l, c: conv(l.c) }; return o; } });
 
 // ================================================================== los colosos de la avenida
 /**
@@ -420,7 +422,7 @@ function disco(g: G, f: number) {
 }
 registrar({
   id: 'mon_sol_disco', nombre: ['El sol caído', 'The fallen sun'], tema: 'desierto', variantes: ['clavado'], huella: [9, 6], bloquea: true, cuadros: 4, t: 3,
-  armar: (_v, f, a) => { const { ps, g } = raiz(a); const r = disco(g, f); bajoTierra(ps); return { piezas: ps, resplandor: r }; },
+  armar: (_v, f, a) => { const { ps, g } = raiz(a); const r = (globalThis as { __solCaidoDia24?: boolean }).__solCaidoDia24 ? disco(g, f) : armarSolCaido(g, f); bajoTierra(ps); return { piezas: ps, resplandor: r }; },
 });
 
 // ================================================================== el campamento abandonado de los saqueadores

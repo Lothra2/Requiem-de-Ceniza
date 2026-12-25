@@ -2,7 +2,7 @@
 import { aunVivo, aunAtras, aunAdelante } from './aun_escena';
 import { ahorroDe } from '../nucleo/calidad';
 import { nuevoCuadroSombras } from './luces';
-import { girarSombras, pintarSombras, unaCapa } from './capa_sombras';
+import { anotarQuieta, girarSombras, pegarQuietas, pintarSombras, sombraQuieta, unaCapa } from './capa_sombras';
 import { ctx, W, H, E, ZM, MW, MH, baseLienzo, enMundo, ALTO_HUD } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
 import { ZONAS, PUEBLO_DE } from '../mundo/actos';
@@ -665,6 +665,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // su centro, el que entraba quedaba dibujado detrás de la losa entera)
     // (el río es agua: va como suelo y nunca tapa a nadie)
     const prof = meta.plano || o.id === 'par_arroyo' || o.id === 'inf2_rio_lava' ? -1e6 + o.cx + o.cy : pisable(j.zona, o) ? o.cx + o.cy - (o.hw + o.hh) / 2 + 1 : profMuros?.get(o) ?? o.cx + o.cy + (o.hw + o.hh) / 2 - 1; // (profMuros: el número que cumple con los muros que la tapan y los que tapa, orden_muros.ts)
+    const som = sombraQuieta(o); if (som) anotarQuieta(som, px, py, (o as any).alfaCine ?? 1); // (la sombra de lo grande, en la capa del piso)
     // (la Fragua de Ozmaren: el fuego de las chimeneas y el humo del cráter van vivos, justo después de la pieza que los sostiene)
     if (o.id === 'mon_fragua_medio' && fraguaViva()) items.push({ prof: prof + 0.03, t: 'objetos', draw: () => { const ka = (o as any).alfaCine ?? 1; if (ka > 0.01 && px > -420 && px < W + 420 && py > -40 && py < H + 860) dibujarFragua(ctx, px, py, tiempo, cielo.frio, ka); } });
     // (el pilar de una esquina, `pilaresMuro` en zona.ts: después de la franja que le sigue; el de una punta de atrás, su mitad de adentro va antes que el muro, que sale de él)
@@ -1074,7 +1075,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // (6 dic) lo de los poderes que nace detrás de una pieza alta no se pinta encima de ella (render/bajo_lo_alto.ts, `__poderesEncima`)
   bajoLoAlto(items, aPant, W, H, ctx, profCuerpos);
   if ((window as any).__ordenDbg) (window as any).__ordenUlt = items.map((it) => ({ p: it.prof, t: it.t, ax: it.ax, ay: it.ay, b: it.banda, o: (it.o as any)?.id, ...(it.o ? { cx: (it.o as any).cx, cy: (it.o as any).cy, l: (it.fa ?? 0) - (it.q?.ax ?? 0), r: (it.fb ?? it.q?.w ?? 0) - (it.q?.ax ?? 0), u: ((it as any).fy0 ?? 0) - (it.q?.ay ?? 0), v: ((it as any).fy0 ?? 0) + ((it as any).fy ?? it.q?.h ?? 0) - (it.q?.ay ?? 0) } : {}), d: String(it.draw).slice(0, 80) }));
-  if (unaCapa()) items.push({ prof: -9e4, t: 'cuerpos', draw: () => pintarSombras(ctx, W, H, aPant) }); // (todas las sombras de una vez sobre el piso, render/capa_sombras.ts)
+  items.push({ prof: -9e4, t: 'cuerpos', draw: () => (unaCapa() ? pintarSombras(ctx, W, H, aPant) : pegarQuietas(ctx)) }); // (todas las sombras de una vez sobre el piso, render/capa_sombras.ts)
   items.sort((a, b) => a.prof - b.prof);
   if (rend.on) { let cur = ''; for (const it of items) { const t = it.t ?? 'otros'; if (t !== cur) tramo(cur = t); it.draw(); } }
   else if ((window as any).__mideCajas) pintarMidiendo(ctx, items as any, aPant);

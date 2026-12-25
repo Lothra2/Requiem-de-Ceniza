@@ -607,7 +607,7 @@ function etiquetasBotin(jj: Juego) {
 }
 
 function controlar(jj: Juego, dt: number) {
-  const h = jj.heroe;
+  const h = jj.heroe, pano = panoramicaActiva() && !(window as any).__panoToca;
   // teclas
   if (pulso('i')) alternar('inv', 'der');
   if (pulso('c')) alternar('pers', 'izq');
@@ -624,7 +624,7 @@ function controlar(jj: Juego, dt: number) {
   for (let i = 1; i <= 4; i++) if (pulso(String(i))) usarPocion(jj, i - 1);
   // cada atajo con la tecla que lleva escrita en el panel (5 a 9, 0 y F7 a F10); con la elección abierta la tecla pone el poder ahí
   if (ui.der !== 'elegirHab') for (let k = 0; k < 10; k++) if (pulso(teclaAtajo(k))) { const id = h.d.atajos[k]; if (id) { h.d.der = id; recalc(jj); Sonido.efecto('click'); } }
-  if (pulso('Escape')) {
+  if (pulso('Escape') && !pano) { // (con la cámara subiendo a la cima, Esc solo la corta)
     if (h.muerto) { revivir(jj); return; }
     cancelarId();
     if (ui.izq || ui.der || ui.mapa || ui.confirmar) { cerrarPaneles(); ui.confirmar = null; } else ui.izq = 'menu';
@@ -637,9 +637,12 @@ function controlar(jj: Juego, dt: number) {
   { const o = (ui as any).origen as [number, number] | null; if (o && (ui.izq || ui.der) && dist(h.x, h.y, o[0], o[1]) > 4.5) cerrarPaneles(); else if (o && !ui.izq && !ui.der) (ui as any).origen = null; }
   if (ui.izq === 'cofre' && dist(h.x, h.y, (ui as any).cofreX ?? h.x, (ui as any).cofreY ?? h.y) > 4) ui.izq = null;
   if (ui.izq !== 'cofre' && (ui as any).baul) { (ui as any).baul.v = 'cerrado'; (ui as any).baul = null; Sonido.efecto('puerta', { vol: 0.5 }); }
-  pickEncima = ui.sobreUI ? null : encimaDe();
+  // (25 dic 2026) con la cámara subiendo sola a la cima de un monumento no se toca el mundo: el clic que la corta mandaba además al héroe a caminar hacia lo que quedaba bajo el cursor
+  // allá arriba, y los nombres de lo que pasaba por debajo iban saltando. `__panoToca` lo de antes
+  pickEncima = ui.sobreUI || pano ? null : encimaDe();
   // (pueblo vivo: el que camina se para mientras tengas el puntero encima, así no se escapa del clic)
   for (const n of jj.npcs) (n as any).encima = pickEncima?.tipo === 'npc' && pickEncima.ref === n;
+  if (pano) { if (!ui.sobreUI) { E.clicIzq = false; E.clicDer = false; } return; }
   const [mx, my] = aMundo(E.x / ZM, E.y / ZM);
   // (objetos de Diablo 2) apuntando un frasco: el clic en el mundo lo tira
   if (controlTiro(jj, mx, my, ui.sobreUI, E.clicIzq, E.clicDer, pulso('Escape'))) { E.clicIzq = false; E.clicDer = false; return; }

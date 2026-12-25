@@ -87,7 +87,7 @@ type AP = (x: number, y: number) => [number, number];
 export function itemsCoronas(ctx: CanvasRenderingContext2D, aP: AP): { prof: number; draw: () => void; ax: number; ay: number }[] {
   const out: any[] = []; for (const c of vivas) { if (c.t < 0) continue; const cu = Math.floor(c.t * 20); if (cu !== c.cu || !c.cv) { c.cu = cu; pintar(c); }
     const cv = c.cv!, dib = (i: number) => () => { const [px, py] = aP(c.x, c.y), s = ctx.imageSmoothingEnabled, a = ctx.globalAlpha; ctx.imageSmoothingEnabled = false; const f = total(c) - c.t; if (f < 0.1) ctx.globalAlpha = a * f / 0.1; ctx.drawImage(cv[i], 0, 0, c.w, c.h, Math.round(px) - c.ox, Math.round(py - c.z) - c.oy, c.w, c.h); ctx.imageSmoothingEnabled = s; ctx.globalAlpha = a; };
-    const m = Math.min(1.6, c.r * 0.6); out.push({ prof: c.x + c.y - m, ax: c.x, ay: c.y, draw: dib(0) }, { prof: c.x + c.y + m, ax: c.x, ay: c.y, draw: dib(1) }); }
+    const m = Math.min(1.6, c.r * 0.6); const caja = [-c.ox, -c.z - c.oy, c.w - c.ox, c.h - c.oy - c.z]; out.push({ prof: c.x + c.y - m, ax: c.x, ay: c.y, caja, draw: dib(0) }, { prof: c.x + c.y + m, ax: c.x, ay: c.y, caja, draw: dib(1) }); }
   return out;
 }
 G.__coronas = { vivas, poner: coronaEn };

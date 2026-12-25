@@ -1,10 +1,13 @@
+import { alfombraLuz, hongoCueva } from './hongos_muertos';
+import { capullosCueva, telaCueva } from './telaranas';
+import { conTejido } from './arboles_muertos';
 import { registrar, conVarianteY, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { masa, hueso as hM, bulto, ruido, type Comp } from '../render';
 import { armaSuelta, type Cuerpo, type Equipo } from '../cuerpo';
 import type { Dir } from '../figura';
 import {
-  PI, rad, add, mez, onda, entre, forma, suelo, mover, pena, piedras, roca, espeleo, prisma, viga, cuerda,
+  PI, rad, add, onda, entre, forma, suelo, mover, pena, piedras, roca, espeleo, prisma, viga, cuerda,
   calavera, huesoL, llama, farol, cadaver, recorte, semisDe, contornoOrg, penasco, paredRoca, bordeVacio, BORDES, paredesHueco,
 } from './subterraneo';
 
@@ -407,67 +410,15 @@ registrar(
   },
 );
 
-/** Hongo gigante: tallo curvo de masa, sombrero con láminas que brillan debajo y manchas. */
-function hongo(a: Arma, ps: Pieza[], x: number, y: number, h: number, R: number, ti: { lam: string; luz: string }, tipo: number) {
-  const cs: Comp[] = [], dx = (a.r() - 0.5) * h * 0.35, dy = (a.r() - 0.5) * h * 0.35, top: V3 = [x + dx, y + dy, h];
-  const mid: V3 = [x + dx * 0.3 + (a.r() - 0.5) * 4, y + dy * 0.3 + (a.r() - 0.5) * 4, h * 0.5];
-  const rt = Math.max(2, R * 0.17);
-  cs.push(bulto([x, y, 1.5], [rt * 2.2, rt * 2, rt * 1.4]), hM([x, y, 1], mid, rt * 1.5, rt * 1.05), hM(mid, top, rt * 1.05, rt * 0.9));
-  for (let i = 0; i < 4; i++) { const t = a.r() * 2 * PI; cs.push(hM([x, y, 1.5], [x + Math.cos(t) * rt * 3.4, y + Math.sin(t) * rt * 3.4, 0], rt * 0.8, rt * 0.3)); }
-  ps.push(masa(cs, { mat: 'c2_tallo', suave: rt * 0.9 }));
-  // anillo del tallo
-  ps.push(a.elipsoide(...mez(mid, top, 0.7), rt * 2, rt * 2, rt * 0.4, { mat: 'c2_tallo', tono: -0.08 }));
-  const capH = tipo === 1 ? R * 0.75 : tipo === 2 ? R * 0.35 : R * 0.5;
-  const cap = masa([bulto([top[0], top[1], top[2] + capH * 0.25], [R, R * 0.94, capH], { giro: a.r() * 180 }), bulto([top[0] + (a.r() - 0.5) * R * 0.4, top[1] + (a.r() - 0.5) * R * 0.4, top[2] + capH * 0.6], [R * 0.6, R * 0.55, capH * 0.6])], { mat: tipo === 2 ? 'c2_sombrero_rojo' : 'c2_sombrero', suave: R * 0.25 });
-  ps.push(cap);
-  // las láminas: un disco que brilla bajo el ala (se ve porque el ala es más angosta abajo)
-  ps.push(a.elipsoide(top[0], top[1], top[2] + capH * 0.12, R * 0.94, R * 0.88, capH * 0.22, { mat: ti.lam }));
-  for (let i = 0; i < 6 + Math.round(R / 3); i++) { const t = a.r() * 2 * PI, d = Math.sqrt(a.r()) * R * 0.75; ps.push(a.esfera(top[0] + Math.cos(t) * d, top[1] + Math.sin(t) * d, top[2] + capH * 0.25 + capH * Math.sqrt(Math.max(0, 1 - (d / R) ** 2)) * 0.95, entre(a, 0.6, 1.3) * (R / 14 + 0.5), { mat: ti.luz, tono: -0.1 })); }
-  return top;
-}
 
 registrar(
   {
     id: 'cue2_hongo_gigante', nombre: ['Hongos gigantes luminosos', 'Giant glowing mushrooms'], tema: 'cueva', variantes: ['azul', 'verde', 'ambar'], cuadros: 6, t: 4, huella: [3, 3], bloquea: true,
-    armar: (v, f, a) => {
-      const fm = forma(a, 5), ti = TINTE[v], ps: Pieza[] = [];
-      const lista: [number, number, number, number][] = fm === 0 ? [[0, 0, entre(a, 62, 78), entre(a, 18, 24)]]
-        : fm === 1 ? [[-6, -4, entre(a, 54, 66), 17], [12, 8, entre(a, 30, 40), 11]]
-          : fm === 2 ? [[-8, 2, entre(a, 46, 58), 14], [9, -9, entre(a, 36, 46), 12], [8, 13, 18, 7]]
-            : fm === 3 ? [[0, 0, entre(a, 40, 48), 22]] : [[-10, -6, 70, 15], [6, 4, 44, 12], [14, -10, 24, 8], [-4, 14, 14, 6]];
-      let alto: V3 = [0, 0, 0];
-      for (const [x, y, h, R] of lista) { const t = hongo(a, ps, x, y, h, R, ti, fm === 3 ? 2 : a.r() < 0.4 ? 1 : 0); if (t[2] > alto[2]) alto = t; }
-      // esporas que suben despacio
-      for (let i = 0; i < 9; i++) { const ox = (a.r() - 0.5) * 40, oy = (a.r() - 0.5) * 40, ph = a.r(), u = (ph + f / 6) % 1; ps.push(a.esfera(ox + Math.sin(u * 6 + i) * 2, oy, 6 + u * alto[2] * 1.1, 0.6 + (1 - u) * 0.4, { mat: ti.luz, tono: -u * 0.3 })); }
-      piedras(a, ps, 5, 26);
-      ps.push(a.elipsoide(0, 0, 0, 22, 19, 0.8, { mat: 'sub_tierra' }));
-      ps.push(suelo(a));
-      return { piezas: ps, resplandor: { c: [alto[0], alto[1], alto[2] * 0.75], r: 52, color: ti.col } };
-    },
+    ...conTejido((v, f) => hongoCueva(v, f)),
   },
   {
     id: 'cue2_hongos_luz', nombre: ['Alfombra de hongos luminosos', 'Glowing mushroom patch'], tema: 'cueva', variantes: ['azul', 'verde', 'ambar'], huella: [3, 3], bloquea: false,
-    armar: (v, _f, a) => {
-      const fm = forma(a, 4), ti = TINTE[v], ps: Pieza[] = [];
-      ps.push(a.elipsoide(0, 0, 0, 24, 20, 1, { mat: 'sub_tierra', giro: a.r() * 180 }));
-      if (fm % 2 === 0) {
-        // un tronco podrido o una raíz caída con hongos de repisa
-        const g = a.r() * 180, L = entre(a, 28, 40);
-        const p: V3 = [-Math.cos(rad(g)) * L / 2, -Math.sin(rad(g)) * L / 2, 3.5], q: V3 = [Math.cos(rad(g)) * L / 2, Math.sin(rad(g)) * L / 2, 3];
-        ps.push(masa([hM(p, q, 4.5, 3.8), bulto(p, [3, 6, 6], { eje: [q[0] - p[0], q[1] - p[1], 0] })], { mat: 'c2_raiz', suave: 2 }));
-        for (let i = 0; i < 7; i++) { const u = a.r(), c = mez(p, q, u), t = rad(g) + (a.r() < 0.5 ? PI / 2 : -PI / 2) + (a.r() - 0.5); ps.push(a.elipsoide(c[0] + Math.cos(t) * 4.2, c[1] + Math.sin(t) * 4.2, c[2] + entre(a, -1, 2.5), entre(a, 2, 3.5), entre(a, 2, 3.5), 0.8, { mat: i % 2 ? ti.lam : 'c2_sombrero', giro: (t * 180) / PI })); }
-      } else penasco(a, ps, [(a.r() - 0.5) * 8, (a.r() - 0.5) * 8, 4], [10, 8, 7], { mat: 'sub_roca_humeda', n: 2 });
-      const n = 16 + fm * 3;
-      for (let i = 0; i < n; i++) {
-        const t = a.r() * 2 * PI, d = 4 + Math.sqrt(a.r()) * 18, x = Math.cos(t) * d, y = Math.sin(t) * d, h = entre(a, 2.5, 8), R = entre(a, 1.2, 3.2);
-        const dx = (a.r() - 0.5) * 2, dy = (a.r() - 0.5) * 2;
-        ps.push(a.palo([x, y, 0], [x + dx, y + dy, h], R * 0.28, { mat: 'c2_tallo', r1: R * 0.22 }));
-        ps.push(a.elipsoide(x + dx, y + dy, h, R, R, R * (a.r() < 0.5 ? 0.45 : 0.8), { mat: a.r() < 0.55 ? ti.luz : 'c2_sombrero', tono: -0.15 }));
-        ps.push(a.elipsoide(x + dx, y + dy, h - R * 0.15, R * 0.9, R * 0.9, R * 0.2, { mat: ti.lam, tono: -0.1 }));
-      }
-      ps.push(suelo(a));
-      return { piezas: ps, resplandor: { c: [0, 0, 5], r: 34, color: ti.col } };
-    },
+    ...conTejido((v) => alfombraLuz(v)),
   },
 );
 
@@ -580,88 +531,11 @@ registrar(
   },
   {
     id: 'cue2_telarana', nombre: ['Telaraña gruesa', 'Thick spider web'], tema: 'cueva', variantes: ['esquina', 'sabana', 'capullos'], huella: [5, 2], bloquea: true,
-    armar: (v, f, a) => {
-      const fm = forma(a, 5), ps: Pieza[] = [], cs: Comp[] = [];
-      // los postes: dos estalagmitas o una roca alta y una estalagmita
-      const xL = -entre(a, 26, 32), xR = entre(a, 24, 32), hL = entre(a, 50, 70), hR = entre(a, 34, 60);
-      cs.push(...espeleo(a, [xL, 0, 0], hL, entre(a, 6, 8), { mat: 'sub_roca', curva: 0.15 }));
-      if (fm % 2) cs.push(...espeleo(a, [xR, 2, 0], hR, entre(a, 5, 7), { mat: 'sub_roca', curva: 0.2 }));
-      else penasco(a, ps, [xR, 2, hR * 0.35], [11, 10, hR * 0.4], { mat: 'sub_roca', n: 2 });
-      ps.push(masa(cs, { mat: 'sub_roca', suave: 2 }));
-      // la tela: rayos desde un centro y una espiral irregular; gruesa = hilos dobles y sábanas
-      const c: V3 = [entre(a, -6, 6), 1, entre(a, 26, 34)], m = { mat: 'sub_telarana' };
-      const anc: V3[] = [];
-      for (let i = 0; i < 4; i++) anc.push([xL + 4, 0, hL * (0.25 + i * 0.22)]);
-      for (let i = 0; i < 3; i++) anc.push([xR - 5, 1.5, (fm % 2 ? hR : hR * 0.75) * (0.3 + i * 0.25)]);
-      anc.push([xL * 0.4, 0.5, 0.5], [xR * 0.5, 0.5, 0.5], [0, 0.5, Math.min(hL, hR) * 0.95]);
-      anc.sort((p, q) => Math.atan2(p[2] - c[2], p[0] - c[0]) - Math.atan2(q[2] - c[2], q[0] - c[0]));
-      for (const p of anc) { ps.push(a.palo(c, p, 0.55, m)); if (v !== 'esquina') ps.push(a.palo([c[0] + 1, c[1], c[2] + 1], [p[0], p[1], p[2] + 1.5], 0.4, m)); }
-      const vueltas = v === 'esquina' ? 5 : 8;
-      for (let k = 1; k <= vueltas; k++) {
-        const s0 = k / (vueltas + 1);
-        for (let i = 0; i < anc.length; i++) {
-          if (v === 'sabana' && (k + i) % 5 === 0) continue;
-          const p = anc[i], q = anc[(i + 1) % anc.length], sg = (a.r() - 0.5) * 0.08;
-          ps.push(a.palo(mez(c, p, s0 + sg), mez(c, q, s0), 0.42, m));
-        }
-      }
-      if (v === 'sabana') {
-        // sábanas de seda tupida entre los hilos
-        for (let i = 0; i < 7; i++) { const p = anc[Math.floor(a.r() * anc.length)], q = mez(c, p, entre(a, 0.3, 0.8)); ps.push(a.elipsoide(q[0], 1, q[2], entre(a, 5, 10), 0.5, entre(a, 4, 8), { mat: 'c2_seda', giro: 0, incl: 0, tono: -0.05 })); }
-      }
-      const n = v === 'capullos' ? 4 + fm % 3 : fm % 2;
-      for (let i = 0; i < n; i++) {
-        const p = mez(c, anc[Math.floor(a.r() * anc.length)], entre(a, 0.3, 0.75)), L = entre(a, 5, 9), tw = Math.sin(f * 1.7 + i) * 0;
-        ps.push(masa([bulto([p[0], 2, p[2] - L * 0.5], [2.6, 2.6, L * 0.55]), bulto([p[0] + tw, 2, p[2] - L * 0.15], [2, 2, 2.5])], { mat: 'c2_seda', suave: 1.5 }));
-      }
-      piedras(a, ps, 5, 30);
-      for (let i = 0; i < 3; i++) huesoL(a, ps, [entre(a, -18, 18), entre(a, 6, 16), 1.2], [entre(a, -18, 18), entre(a, 6, 16), 1.2], 0.9);
-      if (fm >= 2) calavera(a, ps, entre(a, -10, 10), 12, 0, 0.9, 60);
-      ps.push(suelo(a));
-      return ps;
-    },
+    ...conTejido((v, _f, a) => telaCueva(v, a)),
   },
   {
     id: 'cue2_capullos', nombre: ['Capullos de araña', 'Spider cocoons'], tema: 'cueva', variantes: ['colgados', 'suelo', 'humano'], cuadros: 6, t: 4, huella: [3, 3], bloquea: true,
-    armar: (v, f, a) => {
-      const fm = forma(a, 4), ps: Pieza[] = [];
-      const capullo = (c: V3, L: number, r: number, inc: number, g: number, late: number) => {
-        const b: Pieza[] = [masa([bulto([0, 0, L * 0.5], [r, r * 0.9, L * 0.5]), bulto([0, 0, L * 0.86], [r * 0.7, r * 0.7, r * 0.8]), bulto([0, 0, L * 0.3], [r * (1.05 + late * 0.1), r * (0.95 + late * 0.1), L * 0.25])], { mat: 'c2_seda', suave: r * 0.5 })];
-        for (let k = 0; k < 4; k++) b.push(a.cilindro(0, 0, L * (0.2 + k * 0.17), r * 0.98, 0.5, { mat: 'sub_telarana', incl: (a.r() - 0.5) * 30, tono: 0.08 }));
-        ps.push(...mover(b, c, g, inc));
-      };
-      if (v === 'colgados') {
-        // de una roca alta y una estalagmita cuelgan hilos con capullos que se mecen
-        const cs = espeleo(a, [-16, -8, 0], entre(a, 64, 80), 8, { mat: 'sub_roca', curva: 0.4 });
-        ps.push(masa(cs, { mat: 'sub_roca', suave: 2 }));
-        penasco(a, ps, [16, -10, 22], [12, 10, 24], { mat: 'sub_roca', n: 2 });
-        const p0: V3 = [-14, -6, 66], p1: V3 = [16, -8, 44];
-        cuerda(a, ps, p0, p1, 0.5, 6, 8, 'sub_telarana');
-        for (let i = 0; i < 3 + fm % 2; i++) {
-          const u = 0.2 + i * 0.22, top: V3 = [p0[0] + (p1[0] - p0[0]) * u, p0[1] + (p1[1] - p0[1]) * u, p0[2] + (p1[2] - p0[2]) * u - Math.sin(u * PI) * 6];
-          const L = entre(a, 9, 16), cuelga = entre(a, 6, 18), sw = Math.sin(f * 1.05 + i * 2) * 3;
-          const c: V3 = [top[0] + sw, top[1] + sw * 0.5, top[2] - cuelga - L];
-          ps.push(a.palo(top, [c[0], c[1], c[2] + L], 0.35, { mat: 'sub_telarana' }));
-          capullo(c, L, entre(a, 2.6, 3.6), 180 + sw * 3, a.r() * 360, 0);
-        }
-      } else if (v === 'humano') {
-        // un cuerpo entero envuelto contra una roca; una mano libre que todavía se mueve
-        penasco(a, ps, [-8, -10, 18], [16, 12, 20], { mat: 'sub_roca', n: 3 });
-        const late = (f % 6) < 3 ? 1 : 0;
-        const b: Pieza[] = [masa([bulto([0, 0, 28], [5.5, 4.4, 28]), bulto([0, 0, 52], [4, 4, 5]), bulto([0, 0, 40 + late], [7, 5, 7])], { mat: 'c2_seda', suave: 3 })];
-        for (let k = 0; k < 8; k++) b.push(a.cilindro(0, 0, 6 + k * 6, 5.4 - Math.abs(k - 5) * 0.3, 0.6, { mat: 'sub_telarana', incl: (a.r() - 0.5) * 24, tono: 0.08 }));
-        const an = Math.sin(f * 1.05) * 8;
-        b.push(masa([hM([4, 3, 38], [8, 7, 32 + an * 0.3], 1.4, 1.2), bulto([9, 8, 31 + an * 0.3], [1.6, 1.3, 1.9])], { mat: 'cu_piel_gris', suave: 1 }));
-        ps.push(...mover(b, [4, 2, -1], 30, -12));
-        for (let i = 0; i < 6; i++) ps.push(a.palo([entre(a, -14, 8), entre(a, -14, -4), entre(a, 10, 40)], [entre(a, -2, 10), entre(a, -2, 6), entre(a, 8, 50)], 0.4, { mat: 'sub_telarana' }));
-      } else {
-        for (let i = 0; i < 4 + fm; i++) { const t = a.r() * 2 * PI, d = entre(a, 3, 16), L = entre(a, 10, 18); capullo([Math.cos(t) * d, Math.sin(t) * d, 2.5], L, entre(a, 2.8, 4), 90 - entre(a, 0, 20), a.r() * 360, i === 0 ? Math.max(0, onda(f, 6)) : 0); }
-        for (let i = 0; i < 10; i++) { const t = a.r() * 2 * PI, u = a.r() * 2 * PI; ps.push(a.palo([Math.cos(t) * 18, Math.sin(t) * 18, 0.3], [Math.cos(u) * 8, Math.sin(u) * 8, entre(a, 2, 6)], 0.3, { mat: 'sub_telarana' })); }
-      }
-      piedras(a, ps, 5, 24);
-      ps.push(suelo(a));
-      return ps;
-    },
+    ...conTejido(capullosCueva),
   },
   {
     id: 'cue2_aventurero', nombre: ['Aventurero muerto', 'Dead adventurer'], tema: 'cueva', variantes: ['guerrero', 'mago', 'arquero', 'ladron'], huella: [3, 2], bloquea: false,

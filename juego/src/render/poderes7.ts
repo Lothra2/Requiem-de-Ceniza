@@ -16,6 +16,7 @@
 //   - Ráfaga de golpes: cada puño llega de un lado con sus fantasmas y revienta el aire en un aro; los golpes seguidos crecen.
 //   - Flecha certera: la flecha con su hilo de oro recto; al pegar la mira de cuatro marcas se cierra sobre el blanco, la flecha
 //     queda clavada temblando y saltan astillas y sangre.
+import { cajasDe, type Caja } from './bajo_lo_alto';
 import { calaveraDeLuz, conFormaLuz } from './forma_luz';
 import { bolaDeFuego, llamasListas, nubeEn, ondaEn, polvoEn } from './llamas';
 import type { Juego } from '../juego/mundo';
@@ -26,7 +27,8 @@ import { hayChoque } from './marcial';
 import { rafagaChi } from './monje';
 
 type AP = (x: number, y: number) => [number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number }; caja?: Caja; que?: string; mo?: string }
+const CJ = cajasDe('poderes7'); // (lo que ocupa cada dibujo, para que lo alto de al lado no lo corte: render/bajo_lo_alto.ts)
 type RGB = [number, number, number];
 const W = () => window as any;
 export const SIETE = new Set(['sol_negro', 'muro_fuego', 'armadura_hueso', 'virote_lastre', 'rafaga_golpes', 'espiral_huesos', 'flecha_certera']);
@@ -472,7 +474,7 @@ export function items7(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): Item[] 
   if (W().__poderesViejos7 || W().__sinPoderesVivos || W().__sinMateria) return out;
   const h = j.heroe as any;
   for (const f of fxs) { if (f.t < 0) continue; const pr = f.x + f.y, plano = f.k === 'surcos' || f.k === 'aroPiso';
-    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + pr + 0.52 : pr + (f.k === 'clavada' ? 0.06 : f.k === 'mira' || f.k === 'puno' ? 0.5 : 0.12), draw: () => dibFx(ctx, f, aP) }); }
+    out.push({ que: f.k, mo: 'poderes7', caja: CJ[f.k], ax: f.x, ay: f.y, prof: plano ? -1e6 + pr + 0.52 : pr + (f.k === 'clavada' ? 0.06 : f.k === 'mira' || f.k === 'puno' ? 0.5 : 0.12), draw: () => dibFx(ctx, f, aP) }); }
   // las piezas en cubetas de media casilla (lo del piso con lo plano)
   const cub = new Map<number, Pz[]>(); for (const q of pzs) { if (q.t < 0) continue; const k = Math.floor((q.x + q.y) * 2); let v = cub.get(k); if (!v) cub.set(k, (v = [])); v.push(q); }
   for (const [k, v] of cub) out.push({ ax: v[0].x, ay: v[0].y, prof: k / 2 + 0.25, draw: () => { for (const q of v) dibPz(ctx, q, aP); lote().pinta(ctx); } });

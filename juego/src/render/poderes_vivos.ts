@@ -25,7 +25,8 @@ import { rayoVivo } from './rayos';
 import { burbujaPx } from './burbujas';
 import { coronaEn, hayCorona } from './corona';
 import { bolaDeFuego, columnaEn, llamasListas, nubeEn, ondaEn, polvoEn, vorticeEn, sitioFx, type ElFx } from './llamas'; // (23 dic 2026: el fuego, el humo y el polvo simulados; `__poderesDisco` lo de antes)
-import { tapasDe, siluetasTramo, reloj, costo, quedaTapado, gastarTapado } from './bajo_lo_alto';
+import { cajasDe, type Caja, tapasDe, siluetasTramo, reloj, costo, quedaTapado, gastarTapado } from './bajo_lo_alto';
+const CJ_PIEZA = cajasDe('pieza'), CJ_MARCA = cajasDe('marca');
 import { seguirTemplario, golpeTemplario, efectoTemplario, ocultoTemplario } from './templario';
 import { seguirArcanista, golpeArcanista, efectoArcanista, ocultoArcanista, proyArcanista } from './arcanista';
 import { seguirBerserker, golpeBerserker, efectoBerserker, ocultoBerserker } from './berserker';
@@ -773,11 +774,11 @@ function seguirMateria(j: Juego, dt: number) {
 }
 
 // ------------------------------------------------------------------ el dibujo
-function itemsMateria(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) => [number, number]): { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }[] {
+function itemsMateria(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) => [number, number]): { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number }; que?: string; mo?: string; caja?: Caja }[] {
   if (!conMateria()) return [];
-  const out: { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }[] = [];
+  const out: { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number }; que?: string; mo?: string; caja?: Caja }[] = [];
   // las piezas van en un solo item por fila de profundidad gruesa: un drawcall por pieza era caro con 400
-  for (const q of piezas) { if (q.t < 0) continue; out.push({ ax: q.x, ay: q.y, prof: q.x + q.y + (q.z <= 0.5 && q.k !== 'polvo' ? -0.3 : 0.08), draw: () => dibPieza(ctx, q, aP) }); }
+  for (const q of piezas) { if (q.t < 0) continue; out.push({ que: q.k, mo: 'pieza', caja: q.z > 170 ? [-40, -q.z - 60, 40, 14] : CJ_PIEZA[q.k], ax: q.x, ay: q.y, prof: q.x + q.y + (q.z <= 0.5 && q.k !== 'polvo' ? -0.3 : 0.08), draw: () => dibPieza(ctx, q, aP) }); }
   // la cabeza viva de los proyectiles chicos: el dardo de brasa y las brasas saltarinas arden en pixel, las chispas
   // errantes chisporrotean en arcos que cambian 24 veces por segundo, la astilla de escarcha destella
   if (jRef) for (const p of jRef.proyectiles as any[]) { if (!p.deHeroe || p.arco || proyArcanista(p)) continue; const id = p.hab?.id ?? p.habVivo; if (!id) continue;
@@ -789,7 +790,7 @@ function itemsMateria(ctx: CanvasRenderingContext2D, aP: (x: number, y: number) 
     if (m.k === 'ola' || m.k === 'remolino') { out.push({ ax: m.x, ay: m.y, rodea: { r: (m as any).r ?? 1.5, lado: -1 }, prof: pr - 0.7, draw: () => dibMarca(ctx, m, aP, -1) }); out.push({ ax: m.x, ay: m.y, rodea: { r: (m as any).r ?? 1.5, lado: 1 }, prof: pr + 0.7, draw: () => dibMarca(ctx, m, aP, 1) }); continue; }
     // (el chorro del Festín y el latido van delante del héroe y del muerto: cruzan de uno al otro)
     if ((m.k === 'chorro' || m.k === 'latido') && jRef) { out.push({ prof: Math.max(pr, jRef.heroe.x + jRef.heroe.y) + 0.12, draw: () => dibMarca(ctx, m, aP, 0) }); continue; }
-    out.push({ ax: m.x, ay: m.y, prof: plano ? -1e6 + pr + 0.6 : pr + (m.detras ? -0.06 : m.k === 'tajo' || m.k === 'estrella' ? 0.75 : 0.05), draw: () => dibMarca(ctx, m, aP, 0) }); }
+    out.push({ que: m.k, mo: 'marca', caja: CJ_MARCA[m.k], ax: m.x, ay: m.y, prof: plano ? -1e6 + pr + 0.6 : pr + (m.detras ? -0.06 : m.k === 'tajo' || m.k === 'estrella' ? 0.75 : 0.05), draw: () => dibMarca(ctx, m, aP, 0) }); }
   return out;
 }
 function cabezaFuego(ctx: CanvasRenderingContext2D, p: any, aP: (x: number, y: number) => [number, number]) {

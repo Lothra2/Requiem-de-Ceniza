@@ -71,6 +71,13 @@ export function alcanzaGolpe(z: Zona, cx: number, cy: number, x: number, y: numb
 let zonaFx: Zona | null = null; export const fijarZonaFx = (z: Zona | null) => { zonaFx = z; };
 /** Dónde queda de verdad lo que un poder riega desde (cx, cy) hacia (x, y): contra la estatua o el muro que lo frena, o null si no llega. */
 export const sitioFx = (cx: number, cy: number, x: number, y: number): [number, number] | null => (zonaFx ? hastaDonde(zonaFx, cx, cy, x, y) : [x, y]);
+const OCHO = [[0.7, 0.7], [1, 0], [0, 1], [0.7, -0.7], [-0.7, 0.7], [-1, 0], [0, -1], [-0.7, -0.7]];
+/** Un punto suelto de un poder, sin saber de dónde sale (los brotes de cada escalón): el mismo si no hay nada alto, el libre más cercano a un paso y medio (primero hacia la cámara), o null si cae bien adentro. */
+export function puntoFx(x: number, y: number): [number, number] | null {
+  const z = zonaFx; if (!z || viejo() || !tapaTiro(z, x, y)) return [x, y];
+  for (let r = 0.3; r < 1.6; r += 0.3) for (const [a, b] of OCHO) if (libre(z, x + a * r, y + b * r)) return [x + a * (r + 0.1), y + b * (r + 0.1)];
+  return null;
+}
 /** Los `pts` ([dx, dy, ...]) de lo que un poder deja en el piso, ya con el escenario. */
 export const regadosFx = <T extends number[]>(x: number, y: number, pts: T[]): T[] => regados(zonaFx, x, y, pts);
 /** ¿Lo que sale de (cx, cy) toca a ese cuerpo, o lo tapa un muro? */

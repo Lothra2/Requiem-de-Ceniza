@@ -17,7 +17,7 @@ import { colorDePaletas, fluidoDe, regadosFx } from './llamas';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
-import { poderesEncima, cubetasPts } from './bajo_lo_alto';
+import { cajasDe, type Caja, poderesEncima, cubetasPts } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, pega, mezcla, pintaMat, type Pal, type Grieta } from './templario';
 import { HABILIDADES } from '../datos/clases';
 import { vivo3b } from './poderes3b';
@@ -29,7 +29,8 @@ import { hayBestias, colmilloDeLuz } from './bestias_luz';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number }; caja?: Caja; que?: string; mo?: string }
+const CJ = cajasDe('nigromante'); // (lo que ocupa cada dibujo, para que lo alto de al lado no lo corte: render/bajo_lo_alto.ts)
 
 export const nigromanteVivo = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__nigromanteVieja; };
 const HABS_N = new Set(['lanza_hueso', 'armadura_hueso', 'dientes_tumba', 'explosion_cadaver', 'jaula_costillas', 'espiral_huesos', 'cosecha_osario', 'lamento_osario',
@@ -594,11 +595,11 @@ export function itemsNigromante(ctx: CanvasRenderingContext2D, j: Juego, aP: AP)
     // (6 dic) cada púa con la profundidad de donde brota (de a cubetas): la mitad de adelante iba con la del centro más 0,9 del radio
     // y las de un costado se pintaban encima del muro o la casa que tenían delante (bajo_lo_alto.ts, `__poderesEncima`)
     if (f.k === 'puas' && f.pts && !poderesEncima()) { cubetasPts(f.x, f.y, f.pts, out, (s) => () => { soloEl = s; try { dibFx(ctx, f, aP, j, 0); } finally { soloEl = null; } }); continue; }
-    if (f.k === 'puas') { out.push({ ax: f.x, ay: f.y, prof: fxp - 0.02, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, prof: fxp + (f.r ?? 1) * 0.9, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'puas') { out.push({ que: f.k, mo: 'nigromante', caja: CJ[f.k], ax: f.x, ay: f.y, prof: fxp - 0.02, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ que: f.k, mo: 'nigromante', caja: CJ[f.k], ax: f.x, ay: f.y, prof: fxp + (f.r ?? 1) * 0.9, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
     if (f.k === 'animas') { for (let i = 0; i < (f.pts?.length ?? 0); i++) { const s = animaEn(f, i); if (!s) continue; const solo = new Set([i]); out.push({ ax: s.x, ay: s.y, prof: s.x + s.y + 0.12, draw: () => { soloEl = solo; try { dibFx(ctx, f, aP, j, 0); } finally { soloEl = null; } } }); } continue; }
-    if (f.k === 'jaula') { out.push({ ax: f.x, ay: f.y, rodea: { r: 0.9, lado: -1 }, prof: fxp - 0.04, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, rodea: { r: 0.9, lado: 1 }, prof: fxp + 0.06, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'jaula') { out.push({ que: f.k, mo: 'nigromante', caja: CJ[f.k], ax: f.x, ay: f.y, rodea: { r: 0.9, lado: -1 }, prof: fxp - 0.04, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ que: f.k, mo: 'nigromante', caja: CJ[f.k], ax: f.x, ay: f.y, rodea: { r: 0.9, lado: 1 }, prof: fxp + 0.06, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
     const plano = f.k === 'sigilo' || f.k === 'rayas' || f.k === 'charco' || f.k === 'grietas' || f.k === 'onda' || f.k === 'astillasPiso' || f.k === 'hoyo';
-    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + fxp + (f.k === 'hoyo' ? 0.7 : 0.5) : fxp + (f.k === 'mano' ? 0.02 : f.k === 'tajoHueso' ? 0.3 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
+    out.push({ que: f.k, mo: 'nigromante', caja: CJ[f.k], ax: f.x, ay: f.y, prof: plano ? -1e6 + fxp + (f.k === 'hoyo' ? 0.7 : 0.5) : fxp + (f.k === 'mano' ? 0.02 : f.k === 'tajoHueso' ? 0.3 : 0.1), draw: () => dibFx(ctx, f, aP, j) });
   }
   // las piezas en franjas de media casilla
   if (pzs.length) { const cub = new Map<number, Pz[]>(), fino = !poderesEncima(); // (6 dic: con `fino`, cubetas de media casilla y a lo ancho, cada una con su ancla: bajo_lo_alto.ts)

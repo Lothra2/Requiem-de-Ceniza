@@ -66,7 +66,7 @@ import { dibujarSueno, soltarSueno } from './ui/cine_suenos';
 import { dibujarHistoria } from './ui/historia_ui';
 import { dibujarLibro, libroAbierto, alternarLibro, pasoLibro, iconoLibro, reiniciarAvisoLibro, avisoHud } from './ui/libro';
 import { FANTASMAS, HERALDO, type FinalElegido } from './mundo/actos';
-import { fijarAvisoLuz } from './render/luz_gpu';
+import { fijarAvisoLuz, lab } from './render/luz_gpu';
 import { medir, empezarCuadro, terminarCuadro, dibujarRendimiento } from './nucleo/rendimiento';
 import { cargarOpciones, opciones, guardarOpciones, dibujarIntro, menuPrincipal, dibujarSeleccion, dibujarCrear, dibujarOpciones, pantallaCarga, reiniciarOpciones, precalentarMenus } from './ui/menus';
 import { hud, etiquetasMundo } from './ui/hud_rects';
@@ -403,6 +403,8 @@ async function irAZona(id: string, entrada: string) {
 }
 // la luz avanzada se apagó sola porque el equipo no la aguanta: queda Clásica guardada y se avisa
 fijarAvisoLuz(() => {
+  // (25 dic) lo que el jugador prendió a mano no se le apaga: sigue encendida y no se vuelve a preguntar en la sesión
+  if (opciones.luzElegida) { lab.on = true; (window as any).__sinGuardiaLuz = true; return; }
   opciones.luz = 0; guardarOpciones();
   const t: [string, string] = ['La luz avanzada iba lenta en este equipo y pasó a Clásica (Opciones, Luz).', 'Advanced light was slow on this device and switched to Classic (Options, Light).'];
   if (j) { if (E.tactil) consejoTactil(t); else msg(j, t, '#ffb060'); }

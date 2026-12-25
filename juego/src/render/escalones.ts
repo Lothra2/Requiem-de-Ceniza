@@ -15,6 +15,7 @@ import { llamaDePie, llamasListas } from './llamas';
 import { burbujaL } from './burbujas';
 import { hayAire, ondaAire } from './aire';
 import { hayRaices, lajaRoca, raizViva } from './raices';
+import { puntoFx } from '../mundo/tapa';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
@@ -67,7 +68,7 @@ interface Pz { m: Mat; x: number; y: number; z: number; vx: number; vy: number; 
 interface Foco { x: number; y: number; t: number; d: number; c: RGB; k: number; r: number }
 const brs: Br[] = [], aros: Aro[] = [], pzs: Pz[] = [], focos: Foco[] = [];
 const tope = (n: number) => (E.tactil ? n >> 1 : n);
-function brote(m: Mat, x: number, y: number, h: number, retraso = 0, inc = 0, d = 0) { if (brs.length >= tope(68)) brs.shift(); brs.push({ m, x, y, t: -retraso, d: d || (m === 'rayo' ? 0.34 : m === 'fuego' ? 0.75 : m === 'luz' ? 0.6 : 0.95) + R() * 0.2, h: h * ES() * rnd(0.82, 1.14), w: 0, inc, sem: Math.floor(R() * 1e5) }); }
+function brote(m: Mat, x: number, y: number, h: number, retraso = 0, inc = 0, d = 0) { const s = puntoFx(x, y); if (!s) return; [x, y] = s; /* (nunca adentro de una estatua o de un muro) */ if (brs.length >= tope(68)) brs.shift(); brs.push({ m, x, y, t: -retraso, d: d || (m === 'rayo' ? 0.34 : m === 'fuego' ? 0.75 : m === 'luz' ? 0.6 : 0.95) + R() * 0.2, h: h * ES() * rnd(0.82, 1.14), w: 0, inc, sem: Math.floor(R() * 1e5) }); }
 /** (23 dic 2026) Para que un golpe pida lo que brota de su materia: lajas, púas, raíces... */
 export const broteEn = (m: Mat, x: number, y: number, h: number, retraso = 0, inc = 0, d = 0) => brote(m, x, y, h, retraso, inc, d);
 function onda(m: Mat, x: number, y: number, r: number, d = 0.42) { if (hayAire()) { ondaAire(x, y, r * 1.2, { z: 4, amp: 0.55, rgb: RGBM[m] ?? [226, 214, 190] }); return; } if (aros.length < tope(22)) aros.push({ m, x, y, t: 0, d, r, tipo: 'onda', sem: Math.floor(R() * 1e5) }); }

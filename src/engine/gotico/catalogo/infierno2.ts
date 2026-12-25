@@ -1,3 +1,5 @@
+import { arbolInfierno } from './arboles_tierras';
+import { conTejido } from './arboles_muertos';
 import { obeliscoHerida } from './obsidiana';
 import { tronoInfierno } from './tronos_dos';
 import { conVarianteY, registrar, esCodo, codoArco, type Arma, type Pieza, type V3 } from '../objeto';
@@ -8,7 +10,7 @@ import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp } from '../render';
 import {
   TAU, PI, deg, add, sub, nor, mez, jit, elegir, ciclo, onda, suelo, rotM, transformar, cuerpo, CUERPOS, EQUIPOS, envolver, rematerial,
-  roca, pena, prisma, manto, tronco, fuego, lengua, brasas, craneo, craneoBestia, huesoLargo, costillar, catenaria, cadena, tela, arbolMuerto, jaula, colgado, losa,
+  roca, pena, prisma, manto, tronco, fuego, lengua, brasas, craneo, craneoBestia, huesoLargo, costillar, catenaria, cadena, tela, jaula, colgado, losa,
 } from '../actos45';
 
 /**
@@ -552,16 +554,7 @@ registrar(
   // ------------------------------------------------------------------ árboles calcinados
   {
     id: 'inf2_arbol', nombre: ['Árbol calcinado', 'Charred tree'], tema: 'infierno', variantes: ['retorcido', 'partido', 'brasas', 'ahorcados'], huella: [2, 2], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [ceniza(a, 22, 20)];
-      if (v === 'partido') { arbolMuerto(a, ps, { H: 34, mat: 'a45_carbon', brasa: 'lava', ramas: 2, grueso: 1.8 }); for (let i = 0; i < 5; i++) ps.push(prisma(a, [jit(a, 3), jit(a, 3), 30], [jit(a, 0.5), jit(a, 0.5), 1], 5 + a.r() * 8, 1.4, 'a45_carbon', 0, 4)); tronco(a, ps, [6, 4, 4], [44, 20, 5], 4, { mat: 'a45_carbon', corte: 'lava' }); }
-      else {
-        const ramas = arbolMuerto(a, ps, { H: v === 'ahorcados' ? 110 : 90, mat: 'a45_carbon', brasa: v === 'brasas' ? 'lava' : undefined, ramas: 8, torsion: v === 'retorcido' ? 2.4 : 1.2 });
-        if (v === 'ahorcados') { const pun = (r: [V3, V3]) => Math.abs(r[0][0] - r[0][1]) * (r[0][2] > 70 && r[0][2] < 100 ? 1 : 0.1); const orden = [...ramas].sort((x, y) => pun(y) - pun(x)); for (const [p, d] of orden.slice(0, 2)) colgado(a, ps, add(p, nor([d[0], d[1], 0]), 7), Math.max(3, p[2] - 76), elegir(a, [CUERPOS.calcinado, CUERPOS.desollado]), EQUIPOS.nada, 0.9); }
-      }
-      ps.push(suelo(a));
-      return v === 'brasas' || v === 'partido' ? { piezas: ps, resplandor: { c: [0, 0, 20], r: 30, color: LUZ } } : ps;
-    },
+    ...conTejido((v) => arbolInfierno(v), 1.25),
   },
   // ------------------------------------------------------------------ carne viva
   {

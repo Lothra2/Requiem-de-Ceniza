@@ -1,3 +1,5 @@
+import { telaCueva } from './telaranas';
+import { conTejido } from './arboles_muertos';
 import { bocaNevada } from './hielos';
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
@@ -437,33 +439,7 @@ registrar(
   },
   {
     id: 'cue_telarana', nombre: ['Telaraña entre rocas', 'Spider web'], tema: 'cueva', variantes: ['entre_rocas', 'con_presa'], huella: [4, 2], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [];
-      estal(a, ps, -24, 0, 48, 7.5, 'cue_roca');
-      bloque(a, ps, 24, 2, 13, 'cue_roca', 1.6, 2);
-      const c: V3 = [0, 1, 24];
-      const anc: V3[] = [[-20, 0, 6], [-19, 0, 20], [-17, 0, 33], [-12, 0, 42], [17, 0, 32], [20, 0, 22], [20, 0, 10], [8, 0, 1], [-6, 0, 1]];
-      const ang = anc.map((p) => Math.atan2(p[2] - c[2], p[0] - c[0]));
-      const ord = anc.map((p, i) => [p, ang[i]] as [V3, number]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
-      const m = { mat: 'cue_telarana' };
-      for (const p of ord) ps.push(a.palo(c, [p[0], p[1] + (a.r() - 0.5), p[2]], 0.5, m));
-      for (let k = 1; k <= 5; k++) {
-        const s = k / 6;
-        for (let i = 0; i < ord.length; i++) {
-          const p = ord[i], q = ord[(i + 1) % ord.length];
-          const sag = (a.r() - 0.5) * 0.06;
-          ps.push(a.palo([c[0] + (p[0] - c[0]) * (s + sag), 1, c[2] + (p[2] - c[2]) * (s + sag)], [c[0] + (q[0] - c[0]) * s, 1, c[2] + (q[2] - c[2]) * s], 0.45, m));
-        }
-      }
-      if (v === 'con_presa') {
-        ps.push(a.palo([6, 1, 31], [6, 1, 27], 0.5, m), a.elipsoide(6, 1.5, 21, 3.6, 3.4, 7, { mat: 'cue_telarana', tono: -0.06 }));
-        for (let k = 0; k < 4; k++) ps.push(a.cilindro(6, 1.5, 16 + k * 2.6, 3.4 - Math.abs(k - 1.5) * 0.4, 0.9, { mat: 'cue_telarana', tono: 0.08, incl: (a.r() - 0.5) * 30 }));
-        calavera(a, ps, -4, 10, 0, 0.9, 60);
-        hueso(a, ps, [4, 12, 1.2], [12, 7, 1.2]);
-      }
-      ps.push(suelo(a));
-      return ps;
-    },
+    ...conTejido((v, _f, a) => telaCueva(v, a)),
   },
   {
     id: 'cue_vagoneta', nombre: ['Vagoneta de mina', 'Mine cart'], tema: 'cueva', variantes: ['mineral', 'vacia', 'volcada'], huella: [2, 2], bloquea: true,

@@ -56,7 +56,8 @@ M.rv_cueva = {
     return v - Math.min(1, Math.max(0, (p[2] - 64) / 90)) * 0.14;
   },
 };
-M.rv_cueva_b = { ...M.rv_cueva, rampa: ['#0e0d0c', '#1a1917', '#272522', '#35322d', '#44403a', '#55504a', '#67615a', '#7b746b'] };
+// (25 dic 2026: era un gris azulado parejo y la losa entera se leía como una chapa pegada a la roca: el mismo pardo, apenas más frío)
+M.rv_cueva_b = { ...M.rv_cueva, rampa: ['#0d0c0b', '#191714', '#26221d', '#343029', '#433d34', '#534b41', '#655c50', '#796f61'] };
 M.rv_junta = { rampa: ['#050404', '#0b0908', '#120f0c', '#1a1612'], ruido: 0.4, escala: 0.4, brillo: 0.45 };
 M.rv_piedra_clara = { rampa: ['#2a251f', '#3a332b', '#4c4338', '#605546', '#756856', '#8b7c67', '#a29079'], ruido: 0.4, escala: 0.4 };
 M.rv_nieve = { rampa: ['#4f5f70', '#667789', '#7f90a1', '#98a8b7', '#b0bfcb', '#c5d2dc', '#d8e2ea'], ruido: 0.2, escala: 0.2, brillo: 0.35 };
@@ -108,6 +109,16 @@ function lasca(r: Az, x: number, y: number, z: number, rx: number, ry: number, r
   for (let i = 0; i < nPts; i++) { const th = r() * 2 * PI, w = r() * 2 - 1, q = Math.sqrt(1 - w * w), k = 0.75 + r() * 0.25, px = Math.cos(th) * q * rx * k, py = Math.sin(th) * q * ry * k; pts.push([x + px * c - py * s, y + px * s + py * c, z + Math.max(-0.4, w) * rz * k]); }
   pts.push([x, y, z - rz * 0.4], [x + rx * 0.6 * c, y + rx * 0.6 * s, z], [x - ry * 0.6 * s, y + ry * 0.6 * c, z]);
   return poli(pts, mat, (r() - 0.5) * 0.14);
+}
+/** Hasta dónde sube la piedra en (x, y): la losa que llega más arriba. null si ahí no hay nada. */
+function cimaEn(ps: Pieza[], x: number, y: number): number | null {
+  let z: number | null = null;
+  for (const p of ps) {
+    if (p.k !== 'conv' || p.resta) continue; let hi = Infinity, lo = -Infinity, ok = true;
+    for (const [n, d] of p.planos) { const q = d - n[0] * x - n[1] * y; if (n[2] > 1e-6) hi = Math.min(hi, q / n[2]); else if (n[2] < -1e-6) lo = Math.max(lo, q / n[2]); else if (q < 0) { ok = false; break; } }
+    if (ok && hi >= lo && (z === null || hi > z)) z = hi;
+  }
+  return z;
 }
 /** El eje: (u a lo largo, w hacia adelante) -> (x, y). En el eje y el espejo por la diagonal: adelante es +x. */
 const ejeDe = (y: boolean) => (u: number, w: number, z: number): V3 => (y ? [w, u, z] : [u, w, z]);
@@ -257,7 +268,7 @@ const CLASES_MAC: Record<string, [number, number]> = { a: [76, 104], m: [50, 66]
 const MACIZOS = ['a', 'm', 'b'].flatMap((c) => ['1', '2', '3'].flatMap((n) => [0, 1, 2, 3, 4, 5, 6, 7].map((d) => `${c}${n}_${d}`)));
 /** Lo que se apoya arriba de cada repisa (para el musgo, la nieve y lo que gotea): x, y, z, ancho, y el rumbo del canto. */
 type Repisa = [number, number, number, number];
-function macizo(r: Az, ps: Pieza[], alto: number, fam: 'c' | 'h' | 'm', baja: boolean, dir: number): { sobre: Repisa[]; voladizos: V3[] } {
+function macizo(r: Az, ps: Pieza[], alto: number, fam: 'c' | 'h' | 'm', baja: boolean, dir: number, sem = '', suelta = false): { sobre: Repisa[]; voladizos: V3[]; detras: Repisa[]; q: Az } {
   // (tercera vuelta: la masa de bultos se leía como almohada o barro. Ahora roca de verdad: estratos de losas facetadas, cada
   //  uno con su retiro (unos vuelan sobre el de abajo y dejan su sombra), juntas húmedas oscuras entre estrato y estrato, cantos
   //  achaflanados, grietas cavadas y lascas sueltas. La planta se curva y se cierra en las puntas: el macizo es redondo de lejos
@@ -276,6 +287,12 @@ function macizo(r: Az, ps: Pieza[], alto: number, fam: 'c' | 'h' | 'm', baja: bo
   const est: number[] = [0]; { let z = entre(r, baja ? 6 : 10, baja ? 11 : 20); while (z < alto + 10) { est.push(z); z += baja ? entre(r, 7, 12) : entre(r, 13, 24); } }
   const inc = jit(0.3), zEst = (k: number, u: number) => (k === 0 ? 0 : est[k] + inc * u);
   const retiro: number[] = []; { let acc = 0; for (let k = 0; k < est.length; k++) { acc += k === 0 ? 0 : entre(r, 1, 6); retiro.push(acc - (k > 0 && r() < 0.3 ? entre(r, 3, 6) : 0)); } }
+  // (25 dic 2026) la espalda. Caía a plomo sobre un mismo plano: de costado (rumbos 3 y 7) la roca se veía cortada a cuchillo y de
+  // atrás (4, 5 y 6) era una tapia lisa con un escalón negro al pie, y son las piedras que más se repiten en el borde de cuevas y
+  // minas. Ahora se abomba, se cierra en las puntas, sube con su retiro y cada losa la quiebra a su manera, con su musgo, sus
+  // grietas y sus bloques caídos. Lleva su propio azar (`q`): el frente sale igual. Al hornear, `__espaldaPlana` lo de antes
+  const plana = suelta || !!(globalThis as { __espaldaPlana?: boolean }).__espaldaPlana, q = azar('espalda|' + sem + '|' + dir), jq = (k: number) => (q() - 0.5) * k, ga = q() * 6.28, gb = q() * 6.28, detras: Repisa[] = [];
+  const tr = (u: number) => { const f = Math.min(1, Math.abs(u) / L); return -(baja ? 21 : 22) - (baja ? 8 : 12) * (1 - f * f) - 3.5 * Math.sin(u * 0.12 + ga) - 2 * Math.sin(u * 0.31 + gb); };
   for (let k = 0; k < est.length; k++) {
     const cortes: number[] = [-L - 2]; { let u = -L - 2 + entre(r, 0, 8); while (u < L - 4) { cortes.push(u); u += entre(r, 10, 20); } cortes.push(L + 2); if (cortes[1] - cortes[0] < 4) cortes.splice(1, 1); }
     for (let i = 0; i < cortes.length - 1; i++) {
@@ -285,8 +302,11 @@ function macizo(r: Az, ps: Pieza[], alto: number, fam: 'c' | 'h' | 'm', baja: bo
       if (za1 - za0 < 2.5 && zb1 - zb0 < 2.5) continue;
       const top = za1 >= ha - 0.1 || zb1 >= hb - 0.1, fa0 = fr(ua) - retiro[k] + jit(3), fb0 = fr(ub) - retiro[k] + jit(3);
       const bt = entre(r, 1, 4), ch = top ? entre(r, 4, 9) : entre(r, 1, 3), atr = Math.max(fondo, Math.min(fa0, fb0) - entre(r, 12, 22));
+      const ba = Math.min(fa0 - 8, tr(ua) + retiro[k] * 0.85 + jq(5)), bb = Math.min(fb0 - 8, tr(ub) + retiro[k] * 0.85 + jq(5)), cb = entre(q, 0.5, 4), hb2 = top ? entre(q, 3, 8) : entre(q, 0.5, 2.5);
       const zt = Math.max(za1, zb1), pts: V3[] = [
-        P(ua, atr - 6, za0), P(ub, atr - 6, zb0), P(ua, atr, Math.max(za0, za1)), P(ub, atr, Math.max(zb0, zb1)),
+        ...(plana ? [P(ua, atr - 6, za0), P(ub, atr - 6, zb0), P(ua, atr, Math.max(za0, za1)), P(ub, atr, Math.max(zb0, zb1))] : [
+          P(ua, ba, za0), P(ub, bb, zb0), P(ua, ba + cb, Math.max(za0, za1 - hb2)), P(ub, bb + cb, Math.max(zb0, zb1 - hb2)), P(ua, ba + cb + hb2 * 0.9, Math.max(za0, za1)), P(ub, bb + cb + hb2 * 0.9, Math.max(zb0, zb1)),
+          P((ua + ub) / 2 + jq(6), (ba + bb) / 2 - entre(q, 0.5, 3.5), (za0 + zb0) / 2 + (zt - (za0 + zb0) / 2) * entre(q, 0.25, 0.65))]),
         P(ua, fa0, za0), P(ub, fb0, zb0), P(ua, fa0 - bt, Math.max(za0, za1 - ch)), P(ub, fb0 - bt, Math.max(zb0, zb1 - ch)),
         // la cara se parte en dos planos (la panza de la losa) y el canto de arriba se achaflana en el medio
         P((ua + ub) / 2 + jit(5), (fa0 + fb0) / 2 + entre(r, 0.5, 3), (za0 + zb0) / 2 + (zt - (za0 + zb0) / 2) * entre(r, 0.3, 0.6)),
@@ -296,7 +316,8 @@ function macizo(r: Az, ps: Pieza[], alto: number, fam: 'c' | 'h' | 'm', baja: bo
       // la nieve del hielo: un manto chato pegado a la cara de arriba de la losa (no bolas), que se asoma por el canto
       if (fam === 'h' && top) { const zA = Math.max(za0, za1), zB = Math.max(zb0, zb1), e = 2.6; ps.push(poli([P(ua + 1, fa0 - bt + 1.5, zA - ch - 0.3), P(ub - 1, fb0 - bt + 1.5, zB - ch - 0.3), P(ua + 1, fa0 - bt - 1.5, zA - ch + e), P(ub - 1, fb0 - bt - 1.5, zB - ch + e), P(ua + 1, atr + 2, zA + 0.2), P(ub - 1, atr + 2, zB + 0.2), P(ua + 1, atr + 2, zA + e + 1.4), P(ub - 1, atr + 2, zB + e + 1.4)], 'rv_nieve', jit(0.06))); }
       // la junta: una losa fina, oscura y húmeda, metida un poco bajo el estrato (es la sombra de la repisa)
-      if (k > 0 && za0 > 2) ps.push(poli([P(ua, fa0 - 2.5, za0 - 1.6), P(ub, fb0 - 2.5, zb0 - 1.6), P(ua, fa0 - 2.5, za0 + 0.6), P(ub, fb0 - 2.5, zb0 + 0.6), P(ua, atr, za0 - 1.6), P(ub, atr, zb0 - 1.6), P(ua, atr, za0 + 0.6), P(ub, atr, zb0 + 0.6)], junta, -0.08));
+      if (k > 0 && za0 > 2) ps.push(poli([P(ua, fa0 - 2.5, za0 - 1.6), P(ub, fb0 - 2.5, zb0 - 1.6), P(ua, fa0 - 2.5, za0 + 0.6), P(ub, fb0 - 2.5, zb0 + 0.6), P(ua, plana ? atr : ba + 2.5, za0 - 1.6), P(ub, plana ? atr : bb + 2.5, zb0 - 1.6), P(ua, plana ? atr : ba + 2.5, za0 + 0.6), P(ub, plana ? atr : bb + 2.5, zb0 + 0.6)], junta, -0.08));
+      if (!plana && dir > 2 && q() < 0.6) detras.push([...P((ua + ub) / 2, (ba + bb) / 2 + cb + (top ? 5 : 2), (za1 + zb1) / 2).slice(0, 3) as [number, number, number], top ? 6 : 3.5] as Repisa); // (el musgo de atrás, solo en las que se ven de costado o de espaldas)
       // la repisa que queda arriba (lo que mira arriba: musgo, nieve) y el voladizo de abajo (de donde gotea o cuelga)
       const ret = retiro[k + 1] ?? retiro[k] + 4, ancho = Math.max(0, ret - retiro[k]);
       if (!top && ancho > 2.5) sobre.push([...P((ua + ub) / 2, (fa0 + fb0) / 2 - bt - ancho / 2, (za1 + zb1) / 2).slice(0, 3) as [number, number, number], Math.min(ancho, 8)] as Repisa);
@@ -311,16 +332,28 @@ function macizo(r: Az, ps: Pieza[], alto: number, fam: 'c' | 'h' | 'm', baja: bo
     if (z1 - z0 < 8) continue;
     ps.push(poli([P(u - 1.2, w, z0), P(u + 1.2, w, z0), P(u + du - 1.6, w, z1), P(u + du + 1.6, w, z1), P(u + du * 0.5, w - entre(r, 6, 11), (z0 + z1) / 2)], 'roca', 0, true));
   }
+  // y las de la espalda, con lo que se le cayó
+  if (!plana && dir > 2) {
+    for (let g = 0; g < (baja ? 1 : 2 + Math.floor(q() * 2)); g++) {
+      const u = entre(q, -L * 0.65, L * 0.65), z1 = H(u) - 4, z0 = Math.max(3, z1 - entre(q, 14, 44)), w = tr(u) - 4, du = jq(9); if (z1 - z0 < 8) continue;
+      ps.push(poli([P(u - 1.2, w, z0), P(u + 1.2, w, z0), P(u + du - 1.6, w + 4, z1), P(u + du + 1.6, w + 4, z1), P(u + du * 0.5, w + entre(q, 9, 14), (z0 + z1) / 2)], 'roca', 0, true));
+    }
+    for (let i = 0; i < 3 + Math.floor(q() * 3); i++) { const u = entre(q, -L * 0.95, L * 0.95), c = P(u, tr(u) - entre(q, 0, 8), 0), sz = entre(q, 3, 7.5); ps.push(lasca(q, c[0], c[1], sz * 0.28, sz, sz * entre(q, 0.6, 0.95), sz * 0.62, mat, 8)); }
+  }
   // lascas sueltas en las repisas y bloques caídos al pie
-  for (let i = 0; i < Math.min(sobre.length, baja ? 2 : 5); i++) { const [x, y, z] = sobre[Math.floor(r() * sobre.length)], sz = entre(r, 2.5, 5); ps.push(lasca(r, x + jit(5), y + jit(5), z + sz * 0.3, sz, sz * 0.8, sz * 0.6, mat, 7)); }
+  for (let i = 0; i < Math.min(sobre.length, baja ? 2 : 5); i++) {
+    const [x, y, z] = sobre[Math.floor(r() * sobre.length)], sz = entre(r, 2.5, 5), X = x + jit(5), Y = y + jit(5), t = plana ? z : cimaEn(ps, X, Y), l = lasca(r, X, Y, (t ?? z) + sz * (plana ? 0.3 : 0.1), sz, sz * 0.8, sz * 0.6, mat, 7);
+    if (t !== null && Math.abs(t - z) < 16) ps.push(l); // (sentada en la piedra: al alto de la repisa quedaba flotando donde el canto cae)
+  }
   for (let i = 0; i < 3 + Math.floor(r() * 3); i++) { const u = entre(r, -L, L), c = P(u, fr(u) + entre(r, 3, 14), 0), sz = entre(r, 3, 8); ps.push(lasca(r, c[0], c[1], sz * 0.3, sz, sz * entre(r, 0.6, 0.9), sz * 0.65, mat, 8)); }
-  return { sobre, voladizos };
+  return { sobre, voladizos, detras, q };
 }
 function adornarPenasco(r: Az, ps: Pieza[], fam: 'c' | 'h' | 'm', baja: boolean, sobre: Repisa[], voladizos: V3[]) {
   if (fam === 'm') return; // (en la mina la roca va pelada: ni musgo ni nieve)
   // lo que mira arriba: en la cueva musgo en algunas repisas; en el hielo, el copete de nieve en todas (chato, como un manto, no bolas)
   for (const [x, y, z, e] of sobre) {
     if (fam === 'h') break; // (la nieve va en la losa misma)
+    if (!(globalThis as { __espaldaPlana?: boolean }).__espaldaPlana) break; // (25 dic 2026: eran platos verdes que quedaban flotando al costado. El musgo lo pone la piel, textura/enriquecer.py, pegado a la piedra y en sus grietas)
     if (r() > 0.45) continue;
     const cs2: Comp[] = [], n = 2 + Math.floor(r() * 2);
     for (let i = 0; i < n; i++) cs2.push(bulto([x + (r() - 0.5) * e * 1.6, y + (r() - 0.5) * e * 1.6, z + 0.3], [e * entre(r, 0.6, 1), e * entre(r, 0.45, 0.8), entre(r, 0.6, 1.2)], { giro: r() * 180 }));
@@ -334,13 +367,16 @@ function adornarPenasco(r: Az, ps: Pieza[], fam: 'c' | 'h' | 'm', baja: boolean,
   }
 }
 
+/** Un macizo suelto de cueva para otras piezas (los pilares de las telarañas): sus piezas, sin piso ni `resta` de abajo. */
+export function macizoSuelto(sem: string, alto: number, dir: number, musgo = true): Pieza[] { const r = azar(sem), ps: Pieza[] = [], m = macizo(r, ps, alto, 'c', false, dir, sem, true); if (musgo) adornarPenasco(r, ps, 'c', false, m.sobre, m.voladizos); return ps; } // (con la espalda de antes: los pilares van angostos y sin las juntas, y la nueva les abría huecos entre laja y laja)
+
 registrar(
   {
     id: 'roca_penasco', nombre: ['Roca de caverna', 'Cavern rock'], tema: 'cueva',
     variantes: ['c', 'h', 'm'].flatMap((f) => MACIZOS.map((v) => f + '_' + v)), huella: [2, 2], bloquea: false,
     armar: (v, _f, a) => { if (v[0] === 'h') { const q = rocaHelada(a, v); if (q) return q; } // (25 dic 2026: hielos.ts)
       const r = azar(v), ps: Pieza[] = [], fam = v[0] as 'c' | 'h' | 'm', cl = v[2], dir = +v.split('_')[2], [lo, hi] = CLASES_MAC[cl] ?? [50, 66];
-      { const al = entre(r, lo, hi), m = macizo(r, ps, al, fam, cl === 'b', dir); adornarPenasco(r, ps, fam, cl === 'b', m.sobre, m.voladizos); }
+      { const al = entre(r, lo, hi), m = macizo(r, ps, al, fam, cl === 'b', dir, v); adornarPenasco(r, ps, fam, cl === 'b', m.sobre, m.voladizos); adornarPenasco(m.q, ps, fam, cl === 'b', m.detras, []); }
       ps.push(suelo());
       return ps;
     },

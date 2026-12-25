@@ -87,7 +87,9 @@ def tema_de(idv):
 def cuadro(idv, rgba, nr, al, ax, ay, fuerza=1.0):
     oid = idv.split('|')[0]; t = tema_de(idv)
     if t in SIN or t is None or NO & set(oid.split('_')): return None
-    T, mus, mug = TEMA.get(t, TEMA['comun']); rgba, nr, al = (np.ascontiguousarray(q) for q in (rgba, nr, al)); m, l = materiales(rgba); m = np.ascontiguousarray(m); l = np.ascontiguousarray(l)
+    T, mus, mug = TEMA.get(t, TEMA['comun'])
+    if idv.startswith('roca_penasco|c_'): T = [.5] + list(T[1:])  # (25 dic: la roca de las cuevas húmedas lleva su musgo acá, ya no en matas sueltas)
+    rgba, nr, al = (np.ascontiguousarray(q) for q in (rgba, nr, al)); m, l = materiales(rgba); m = np.ascontiguousarray(m); l = np.ascontiguousarray(l)
     fuerza *= min(1.0, max(0.5, (max(rgba.shape[:2]) - 40) / 110)); ex = np.array([IM.get(mus, -1) if mus else -1, IM.get(mug, -1), IM['ladrillo'], IM.get('hierro_oxido', -1), IM['nieve']], np.int32); out = np.empty_like(rgba); h, w = rgba.shape[:2]
     L.enriquecer(w, h, P(rgba, ctypes.c_uint8), P(nr, ctypes.c_uint8), P(al, ctypes.c_uint8), ctypes.c_float(ax), ctypes.c_float(ay), P(m, ctypes.c_int32), P(l, ctypes.c_uint8), P(CLASE, ctypes.c_int32), P(NLEV, ctypes.c_int32), P(TABLA, ctypes.c_uint8), P(np.array(T, np.float32), ctypes.c_float), P(ex, ctypes.c_int32), ctypes.c_uint32(zlib.crc32(idv.encode()) & 0xffff), ctypes.c_float(fuerza), P(out, ctypes.c_uint8))
     return out

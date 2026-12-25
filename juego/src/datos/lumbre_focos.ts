@@ -39,8 +39,6 @@ export const LUMBRE: Record<string, Lumbre> = {
   'ahg_puerta_hundida|con_farol': {s:'lu_ahg_puerta_hundida',p:'vela',f:[33,-36,0,7,1]},
   'ahg_puerta_hundida|con_farol_y': {s:'lu_ahg_puerta_hundida',p:'vela',f:[4,-18,0,7,1]},
   'ahg_torre_farol|encendida': {s:'lu_ahg_torre_farol',p:'vela',f:[0,-191,0,7,1]},
-  'arb_arbol_quemado|brasas': {s:'lu_arb_arbol_quemado',p:'fuego',f:[-36,-14,7,9,1],d:1,g:0.27},
-  'arb_arbol_quemado|muñon': {s:'lu_arb_arbol_quemado',p:'fuego',f:[34,-9,7,9,1,15,9,7,9,1,15,20,7,9,1],d:1,g:0.57},
   'arc_brasero|cuenco': {s:'lu_arc_brasero',p:'azul',f:[0,-16,20,25,1,6,-15,11,15,1,-7,-15,11,17,1,1,-13,10,10,1],g:1.77},
   'arc_brasero|pie': {s:'lu_arc_brasero',p:'azul',f:[0,-44,14,17,1,4,-43,8,10,1,-5,-43,8,12,1],g:0.99},
   'camp_asador|con_carne': {s:'lu_camp_asador',p:'fuego',f:[-1,-6,17,30,1,9,0,13,25,1,-7,1,12,19,2,1,4,9,14,2],d:1,g:2.07},

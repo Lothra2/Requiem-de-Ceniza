@@ -20,7 +20,7 @@ import { coronaEn } from './corona';
 import type { Juego, Efecto } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
-import { poderesEncima } from './bajo_lo_alto';
+import { cajasDe, CAJA_TIRO, type Caja, poderesEncima } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, pega, type Pal, type Grieta } from './templario';
 import { manoAhora } from './peso_poder';
 import { cometa } from './fuego_especial';
@@ -29,7 +29,8 @@ import { vivo3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number }; caja?: Caja; que?: string; mo?: string }
+const CJ = cajasDe('alquimista'); // (lo que ocupa cada dibujo, para que lo alto de al lado no lo corte: render/bajo_lo_alto.ts)
 type Spr = { c: HTMLCanvasElement; ox: number; oy: number };
 
 export const alquimistaViva = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__alquimistaVieja; };
@@ -666,15 +667,15 @@ export function itemsAlquimista(ctx: CanvasRenderingContext2D, j: Juego, aP: AP)
   if (!alquimistaViva() || !mio()) return [];
   const out: Item[] = [], tt = j.t;
   // los virotes y los frascos de fuego (y los que llevan el cometa de la casa): encima de lo que pinta la casa justo antes
-  for (const p of j.proyectiles as any[]) { const tp = tipoProy(p); if (!tp || proyAlquimista(p)) continue; const pp = p, tq = tp; out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.075, draw: () => { const v = vistoCasa.get(pp); if (!v) return; ctx.save(); ctx.imageSmoothingEnabled = false;
+  for (const p of j.proyectiles as any[]) { const tp = tipoProy(p); if (!tp || proyAlquimista(p)) continue; const pp = p, tq = tp; out.push({ ax: p.x, ay: p.y, caja: CAJA_TIRO, prof: p.x + p.y + 0.075, draw: () => { const v = vistoCasa.get(pp); if (!v) return; ctx.save(); ctx.imageSmoothingEnabled = false;
     if (tq === 'frasco') { const id = pp.hab?.id, mini = id === 'bomba_cluster' && pp.arco && pp.arco.n === 0 && pp.arco.T < 0.5, ft = tipoFrasco(id, mini); if (conFluido()) estelaFrasco(ctx, pp, v[0], v[1], ft); pega(ctx, frascoImg(ft, v[2] + pp.x + pp.y, ft === 'mini' ? 1.25 : ft === 'crisol' ? 1.6 : 1.45), v[0], v[1], 1); }
     else pega(ctx, viroteImg(tq, v[2], ESC_V[tq] ?? 1.4), v[0], v[1], 1);
     ctx.restore(); } }); }
   for (const f of fxs) { if (f.t < 0) continue; const fxp = f.x + f.y;
     const plano = f.k === 'quemado' || f.k === 'grietas' || f.k === 'onda' || f.k === 'escarcha' || f.k === 'charco' || f.k === 'surco' || f.k === 'garras' || f.k === 'icor' || f.k === 'pulso';
-    if (f.k === 'frascos') { out.push({ ax: f.x, ay: f.y, rodea: { r: 1, lado: -1 }, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ ax: f.x, ay: f.y, rodea: { r: 1, lado: 1 }, prof: fxp + 0.5, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
+    if (f.k === 'frascos') { out.push({ que: f.k, mo: 'alquimista', caja: CJ[f.k], ax: f.x, ay: f.y, rodea: { r: 1, lado: -1 }, prof: fxp - 0.05, draw: () => dibFx(ctx, f, aP, j, 1) }); out.push({ que: f.k, mo: 'alquimista', caja: CJ[f.k], ax: f.x, ay: f.y, rodea: { r: 1, lado: 1 }, prof: fxp + 0.5, draw: () => dibFx(ctx, f, aP, j, 2) }); continue; }
     const prof = plano ? -1e6 + fxp + (f.k === 'quemado' ? 0.4 : f.k === 'charco' ? 0.42 : 0.5) : f.k === 'clavado' ? (f.m ? f.m.x + f.m.y + 0.02 : fxp) : fxp + (f.k === 'estrella' || f.k === 'golpe' || f.k === 'rayo' || f.k === 'raya' ? 1.2 : f.k === 'nube' || f.k === 'lluvia' || f.k === 'columna' ? 0.6 : f.k === 'tuercas' ? 0.3 : 0.1);
-    out.push({ ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j) }); }
+    out.push({ que: f.k, mo: 'alquimista', caja: CJ[f.k], ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j) }); }
   // la torreta de relojería (la de la casa no se pinta con el alquimista: render/presencias.ts)
   for (const tr of j.torretas as any[]) if ((tr.hab ?? 'torreta') === 'torreta') { const tq = tr; out.push({ ax: tr.x, ay: tr.y, prof: tr.x + tr.y, draw: () => torreta(ctx, j, tq, aP) }); }
   // las mejoras que duran

@@ -145,7 +145,8 @@ import { brilloPuas } from './puas';
 import { portalVivo, portalNuevo, estiloArco } from './portal_vivo';
 import { regionPortal, cubierta } from '../mundo/siluetas';
 import { proyectilTemplario, itemsTemplario } from './templario';
-import { bajoLoAlto, cajasPoder, poderesEncima, tapasDe, siluetasEn, pisoDe, reloj, costo, quedaTapado, gastarTapado, type Tapa } from './bajo_lo_alto';
+import { bajoLoAlto, cajasPoder, poderesEncima, tapasDe, siluetasEn, pisoDe, reloj, costo, quedaTapado, gastarTapado, type Tapa, pintarMidiendo, cajasDe, CAJA_TIRO, type Caja } from './bajo_lo_alto';
+const CJ_HORNEADO = cajasDe('horneado');
 import { lienzoTrabajo } from '../motor/lienzos';
 import { proyectilArcanista, itemsArcanista, congelaArcanista } from './arcanista';
 import { proyectilNigromante, itemsNigromante } from './nigromante';
@@ -161,7 +162,7 @@ import { pesoHeroe, dibujarGolpesPoder, desdeMano, lujoArma, posturaPoder, alfaN
 import { tramoCabeza } from './tramo_b';
 import { posePoder } from './poses_b';
 import { aperturaRecorte, piezaRecortada, relieveRecortado, ALTO_PECHO, RX_REC } from './recorte';
-import { partesPieza, cortarFranjas, colsSuelo, fijarSuelo, capasDe, fijarCapas, ordenListo, soloDondeHayCuerpo } from './orden_piezas';
+import { partesPieza, correrPartes, cortarFranjas, colsSuelo, fijarSuelo, capasDe, fijarCapas, ordenListo, soloDondeHayCuerpo } from './orden_piezas';
 import('../mundo/capas_sprite.json').then((m) => fijarCapas((m as any).default ?? m)).catch(() => { /* sin capas: las tiras enteras */ });
 // (lo plano horneado de cada pieza: llega aparte, así no pesa en el arranque; mientras no está las piezas van en tiras sin piso aparte)
 import('../mundo/suelo_sprite.json').then((m) => fijarSuelo((m as any).default ?? m)).catch(() => { /* sin piso aparte */ });
@@ -404,6 +405,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   tramo('camara');
   empezarRelieve(ctx);
   const z = j.zona, h = j.heroe;
+  cuerposLuz.length = 0;
   nuevoCuadroSombras(); nuevoCuadroReflejos(); girarSombras(j.zona.id);
   const sx = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 12 * acc.temblor : 0, sy = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 8 * acc.temblor : 0;
   // frente a la pieza ancla (la catedral), la cámara sube suave para que se vean las torres
@@ -593,7 +595,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   }
   tramo('lista');
   // lista de cosas a ordenar (t: de qué es, para el medidor F3)
-  type Item = { prof: number; draw: () => void; t?: string; o?: object; q?: Cuadro; fa?: number; fb?: number; fy?: number; fy0?: number; px?: number; py?: number; ax?: number; ay?: number; banda?: boolean };
+  type Item = { prof: number; draw: () => void; t?: string; o?: object; q?: Cuadro; fa?: number; fb?: number; fy?: number; fy0?: number; px?: number; py?: number; ax?: number; ay?: number; banda?: boolean; caja?: Caja; que?: string; mo?: string };
   energiaSuelo(ctx, j, aPant);
   const items: Item[] = [];
   const cerca = (x: number, y: number, m = 3) => { const [px, py] = aPant(x, y); return px > -220 * m / 3 && px < W + 220 && py > -60 && py < H + 320; };
@@ -628,7 +630,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (la lava también: el río, las charcas y lo que hay adentro, que va aparte; lava_pintor.ts, `__lavaVieja`)
     const seco = lavaV && o.id.startsWith('inf2_') ? LAVA_SECA[o.id] : undefined; if (seco === '' || (seco && o.id === 'inf2_charca_lava' && !/^(isla|craneos)/.test(o.v))) continue;
     const resp = (o.id === 'inf2_columna_fuego' || o.id === 'inf2_geiser') && esRespiradero(o) && !!objetoMeta('inf2_respiradero', o.v)?.f.length; // (el cráter horneado y el fuego vivo encima: respiraderos.ts)
-    const meta = objetoMeta(rioVivo && o.id === 'par_puente' ? 'par_puente_seco' : resp ? 'inf2_respiradero' : seco ?? o.id, o.v); if (!meta || !meta.f.length) continue;
+    const idM = rioVivo && o.id === 'par_puente' ? 'par_puente_seco' : resp ? 'inf2_respiradero' : seco ?? o.id, meta = objetoMeta(idM, o.v); if (!meta || !meta.f.length) continue;
     let q = meta.caras ? caraDe(meta, o, z.id, Math.floor(f25 / meta.t)) : meta.f[Math.floor(f25 / meta.t) % meta.f.length];
     // cofres que se abren: la animación se toca una vez y queda abierto
     if (o.v.startsWith('abriendo') && o.dato?.abre !== undefined) {
@@ -687,7 +689,11 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (las franjas son de una celda de grueso: lo largo y grueso, como un macizo de 9 x 3 o una casa alargada, va en tiras por diagonal)
     let tiras: { a: number; b: number; prof: number; y1?: number }[] | null = franjasDe(o, meta.plano, q, prof, (noParte && cerca2) || cuelga || o.dato?.abre !== undefined || pisable(z, o) || ancla || !!ciz || arde || (cerca2 && Math.min(o.hw, o.hh) >= 2 && !W_.__piezasEnteras && !W_.__franjaGruesa));
     let suelo: { a: number; b: number; y0: number }[] = [];
-    let partida = false, claveS: string | undefined; const claveSuelo = () => (claveS ??= (vivos && gem?.f.length ? vivos[0].s.sprite! : sprApag && gem?.f.length ? sprApag : o.id) + '|' + o.v);
+    let partida = false, claveS: string | undefined; const deGem = (vivos || sprApag) && !!gem?.f.length, nCara = () => { const n = meta.caras && !deGem && !W_.__unaCara && !W_.__carasSinDatos ? meta.caras.indexOf(q) : -1; return n < 0 ? -1 : n - (n % (meta.cn ?? 1)); };
+    // (25 dic: cada cara de un cadáver con sus datos, iban todas con los de la primera; y lo que se dibuja con otra pieza, el puente sin su agua, con los de esa)
+    const claveSuelo = () => { if (claveS !== undefined) return claveS; const n = nCara(); return (claveS = (deGem ? (vivos ? vivos[0].s.sprite! : sprApag) : W_.__carasSinDatos ? o.id : idM) + '|' + o.v + (n >= 0 ? '~' + n : '')); };
+    // (el cuadro del que son esos datos: el primero de la pieza o de su cara. Los demás se corren, `correrPartes`; `__cuadroSinCorrer` lo de antes)
+    const cuadro0 = (): Cuadro => { if (W_.__cuadroSinCorrer) return q; if (deGem) return gem!.f[0]; const n = nCara(); return n >= 0 ? meta.caras![n] : meta.f.length > 1 && meta.f.includes(q) ? meta.f[0] : q; };
     // (7 dic) lo de abajo de cada franja de un muro (la sombra horneada, el pie) va con lo plano del piso
     // (la columna [a, b) del cuadro, ¿pisa la caja de un cuerpo? solo eso va partido: lo demás, como antes. `__tirasTodas` lo parte todo)
     // (las filas del cuadro, en la columna [a, b), que pisan las cajas de los cuerpos: con un margen de 8)
@@ -697,7 +703,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       let k = ''; for (const t of tiras) k += W_.__tirasTodas || toca(t.a, t.b) ? '1' : '0';
       const fm = (o as any)._franjas;
       if (fm && fm.k === k && fm.q === q) { tiras = fm.tiras; suelo = fm.suelo; }
-      else if (k.includes('1')) { const t0 = tiras, vivas = t0.filter((_, i) => k[i] === '1'), cf = cortarFranjas(vivas, q, colsSuelo(claveSuelo())); tiras = [...t0.filter((_, i) => k[i] !== '1'), ...cf.tiras]; suelo = cf.suelo; (o as any)._franjas = { k, q, tiras, suelo }; }
+      else if (k.includes('1')) { const t0 = tiras, vivas = t0.filter((_, i) => k[i] === '1'), cf = cortarFranjas(vivas, q, colsSuelo(claveSuelo()), cuadro0()); tiras = [...t0.filter((_, i) => k[i] !== '1'), ...cf.tiras]; suelo = cf.suelo; (o as any)._franjas = { k, q, tiras, suelo }; }
     }
     // (7 dic) lo demás de dos celdas o más va en tiras por diagonal y su piso horneado con lo plano (orden_piezas.ts): ni lo plano
     // ni lo alto de una pieza tapa a quien no está detrás de verdad. `__piezasEnteras` lo de antes
@@ -705,14 +711,27 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (!tiras && !noParte && !meta.plano && prof > -1e5 && !W_.__piezasEnteras) {
       // (calculado una vez por pieza y cuadro de su dibujo)
       const sinC = !!W_.__sinCapas, listo = ordenListo();
-      let pc = (o as any)._partes; if (!pc || pc.q !== q || pc.cx !== o.cx || pc.cy !== o.cy || pc.sinC !== sinC || pc.listo !== listo) { pc = { q, cx: o.cx, cy: o.cy, sinC, listo, pp: partesPieza(o, q, colsSuelo(claveSuelo()), sinC ? null : capasDe(claveSuelo())), memo: {} }; (o as any)._partes = pc; }
+      const q0 = cuadro0(); let pc = (o as any)._partes; if (!pc || pc.q0 !== q0 || pc.cx !== o.cx || pc.cy !== o.cy || pc.sinC !== sinC || pc.listo !== listo) { pc = { q0, q: null, cx: o.cx, cy: o.cy, sinC, listo, base: partesPieza(o, q0, colsSuelo(claveSuelo()), sinC ? null : capasDe(claveSuelo())) }; (o as any)._partes = pc; }
+      if (pc.q !== q) { pc.q = q; pc.pp = pc.base && correrPartes(pc.base, q0, q); pc.memo = {}; }
       const pp0 = pc.pp, pp = pp0 && !W_.__tirasTodas ? soloDondeHayCuerpo(pp0, q, prof, toca, pc.memo, filasCuerpo) : pp0;
       if (pp) {
         tiras = pp.tiras; suelo = pp.suelo; (o as any)._tiras = true; partida = true;
         if (ancla) anclasCuadro.push({ q, br: q.ay > 200 && !monumentoPieza(o.id) ? conBruma(q, colorBruma) : null, px, py });
       }
     }
-    if (tiras && suelo.length) { const sl = suelo; items.push({ prof: -1e6 + o.cx + o.cy, t: 'objetos', draw: () => {
+    // (25 dic 2026) el piso horneado de la pieza (su sombra, su pie) iba al fondo de todo solo en las tiras que toca un cuerpo; en las demás seguía con la pieza, encima
+    // de la piedra vecina: entre unas y otras quedaba una raya vertical de sombra que caminaba con el héroe. Ahora espera lo mismo que la pieza entera, salvo que haya
+    // un cuerpo de por medio: entonces va justo debajo de él. Con un poder ardiendo ahí sigue al fondo. `__pisoAlFondo` lo de antes
+    const profPiso = (r: { a: number; b: number; y0: number }): number => {
+      const fondo = -1e6 + o.cx + o.cy; if (!partida || W_.__pisoAlFondo) return fondo; const x0 = px - q.ax + r.a, x1 = px - q.ax + r.b, y0 = py - q.ay + r.y0, y1 = py - q.ay + q.h; let m = prof;
+      for (let i = 0; i < cajasCuerpos.length; i += 4) {
+        // (la caja con que se parte la pieza es ancha a propósito, 40 a cada lado: acá cuenta el cuerpo de verdad, unos 24 por su tamaño)
+        const cuerpo = i / 2 < profCuerpos.length, alto2 = cajasCuerpos[i + 3] - 16 - cajasCuerpos[i + 1], mx = cuerpo ? 40 - 24 * (alto2 / 150) : 0;
+        if (cajasCuerpos[i] + mx < x1 && cajasCuerpos[i + 2] - mx > x0 && cajasCuerpos[i + 1] + (cuerpo ? alto2 * 0.25 : 0) < y1 && cajasCuerpos[i + 3] - (cuerpo ? 6 : 0) > y0) { if (!cuerpo) return fondo; m = Math.min(m, profCuerpos[i / 2] - 0.05); }
+      }
+      return m;
+    };
+    if (tiras && suelo.length) for (let i0 = 0; i0 < suelo.length; ) { const pr = profPiso(suelo[i0]); let i1 = i0 + 1; while (i1 < suelo.length && profPiso(suelo[i1]) === pr) i1++; const sl = i0 === 0 && i1 === suelo.length ? suelo : suelo.slice(i0, i1); i0 = i1; items.push({ prof: pr, t: 'objetos', draw: () => {
       if (px - q.ax > W || px - q.ax + q.w < 0 || py - q.ay > H || py - q.ay + q.h < 0) return;
       const a0 = ctx.globalAlpha; if ((o as any).alfaCine !== undefined) { if ((o as any).alfaCine <= 0.004) return; ctx.globalAlpha = (o as any).alfaCine; }
       for (const r of sl) dibujar(ctx, { ...q, x: q.x + r.a, w: r.b - r.a, ax: q.ax - r.a, y: q.y + r.y0, h: q.h - r.y0, ay: q.ay - r.y0 } as Cuadro, px, py);
@@ -778,16 +797,20 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       // lo plantado se mece de la franja del piso para arriba: la base, las raíces y la sombra horneada sobre el piso quedan
       // quietas (antes se cizallaba el cuadro entero y la sombra y el pie se corrían sobre el piso)
       const PISO_QUIETO = Math.min(26, Math.round(alto * 0.22));
+      // (25 dic 2026) lo que está pegado arriba en el muro (la telaraña del rincón: su dibujo termina 60 puntos antes del piso) no tiene pie: se mecía
+      // con el corte contado desde el piso, leía 42 filas más de las que mide y se traía un rectángulo de la pieza que tuviera debajo en la lámina (cabezas,
+      // sangre, un arco). Cuelga de arriba. `__cuelgaBasura` lo de antes
+      const pende = cuelga || (q.ay - q.h > 8 && !(window as any).__cuelgaBasura);
       // fuera de la pantalla no se pinta (con lo que se mece de margen): unas 300 llamadas menos en el páramo
       const mg = Math.abs(ciz) * q.h + 2, x0 = px - q.ax, y0 = py - q.ay;
       const rec = kRec > 0.01 && !(x0 + q.w + mg < 0 || x0 - mg > W || y0 > H || y0 + q.h < 0) ? piezaRecortada(q, br, px, py, hx, hy - ALTO_PECHO, kRec) : null;
       if (x0 + q.w + mg < 0 || x0 - mg > W || y0 > H || y0 + q.h < 0) { if (!camCine.on || atlasListo(q.atlas)) { /* (en una película lo que se va a ver lo pide el director, ui/director.ts: `pintaDe`) */ if (!q.img) precargar([q.atlas]); if (lab.on) { relDe(q.atlas + '_n'); relDe(q.atlas + '_h'); } } } // (que sigan bajando antes de entrar)
       else if (rec) {
         // la pieza con su ventana: lo que se mece, igual que abajo (el pie quieto y lo de arriba cizallado)
-        const X = Math.round(px - q.ax), Y = Math.round(py - q.ay), corte = ciz && !cuelga && alto > PISO_QUIETO + 4 ? q.ay - PISO_QUIETO : 0;
+        const X = Math.round(px - q.ax), Y = Math.round(py - q.ay), corte = ciz && !pende && alto > PISO_QUIETO + 4 ? q.ay - PISO_QUIETO : 0;
         const media = (window as any).__ventanaMedia, relP = (y: number, h: number) => { if (!media && conRel(br)) relieveRecortado(ctx, q, [0, y, q.w, h], px, py, hx, hy - ALTO_PECHO, kRec); }; // (el relieve, con el mismo mecido que su dibujo)
         if (corte) { ctx.drawImage(rec, 0, corte, q.w, q.h - corte, X, Y + corte, q.w, q.h - corte); relP(corte, q.h - corte); }
-        if (ciz) { ctx.save(); ctx.transform(1, 0, ciz, 1, -ciz * (cuelga ? py - q.ay : corte ? py - PISO_QUIETO : py), 0); }
+        if (ciz) { ctx.save(); ctx.transform(1, 0, ciz, 1, -ciz * (pende ? py - q.ay : corte ? py - PISO_QUIETO : py), 0); }
         ctx.drawImage(rec, 0, 0, q.w, corte || q.h, X, Y, q.w, corte || q.h); relP(0, corte || q.h);
         if (ciz) ctx.restore();
         // (la pieza con bruma de altura no lleva relieve: sin ventana se pinta sin él. Antes la ventana se lo pintaba en el
@@ -795,13 +818,13 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
         // sobre la fachada y el piso de al lado. `__relieveVentana` vuelve a lo de antes)
         if (media && conRel(br)) relieveRecortado(ctx, q, [0, 0, q.w, q.h], px, py, hx, hy - ALTO_PECHO, kRec);
       }
-      else if (ciz && !cuelga && !br && alto > PISO_QUIETO + 4) {
+      else if (ciz && !pende && !br && alto > PISO_QUIETO + 4) {
         const corte = q.ay - PISO_QUIETO; // fila del cuadro donde empieza lo quieto
         const abajo = { ...q, y: q.y + corte, h: q.h - corte, ay: q.ay - corte }, arriba = { ...q, h: corte };
         dibujar(ctx, abajo as Cuadro, px, py);
         ctx.save(); ctx.transform(1, 0, ciz, 1, -ciz * (py - PISO_QUIETO), 0); dibujar(ctx, arriba as Cuadro, px, py); ctx.restore();
       } else {
-        if (ciz) { ctx.save(); ctx.transform(1, 0, ciz, 1, -ciz * (cuelga ? py - q.ay : py), 0); }
+        if (ciz) { ctx.save(); ctx.transform(1, 0, ciz, 1, -ciz * (pende ? py - q.ay : py), 0); }
         if (br) { ctx.drawImage(br, Math.round(px - q.ax), Math.round(py - q.ay)); if (conRel(br)) relieveDe(ctx, q, px, py); } else dibujar(ctx, q, px, py);
         if (ciz) ctx.restore();
       }
@@ -887,10 +910,10 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
         items.push({ prof: e.x + e.y + (y0 + F / 2) / 8 - 0.55, t: 'efectos', ax: e.x + (y0 + F / 2) / 16, ay: e.y + (y0 + F / 2) / 16, banda: true, draw: () => { ctx.save(); ctx.beginPath(); ctx.rect(-4000, arriba ? py - 4000 : py + y0, W + 8000, arriba ? 4000 + y0 + F : borde ? 4000 : F); ctx.clip(); pinta(); ctx.restore(); } }); }
     } else if (partido) {
       const [, py] = aPant(e.x, e.y), mitad = (atras: boolean) => () => { ctx.save(); ctx.beginPath(); ctx.rect(-4000, atras ? py - 4000 : py, W + 8000, 4000); ctx.clip(); pinta(); ctx.restore(); };
-      items.push({ prof: e.x + e.y - 0.03, t: 'efectos', draw: mitad(true), ax: e.x, ay: e.y }, { prof: e.x + e.y + 0.03, t: 'efectos', draw: mitad(false), ax: e.x, ay: e.y });
+      items.push({ prof: e.x + e.y - 0.03, t: 'efectos', draw: mitad(true), ax: e.x, ay: e.y, que: e.id, mo: 'horneado', caja: CJ_HORNEADO[e.id] }, { prof: e.x + e.y + 0.03, t: 'efectos', draw: mitad(false), ax: e.x, ay: e.y, que: e.id, mo: 'horneado', caja: CJ_HORNEADO[e.id] });
     } else { const cd = colDetras(j, e);
       // (quinta pasada: la columna horneada que nace en el héroe va a dos tercios, menos de noche: se veía como un muro blanco)
-      items.push({ prof: e.x + e.y + (cd ? -0.05 : 0.06), t: 'efectos', ax: e.x, ay: e.y, draw: () => { ctx.save(); alfaEf = cd && !(window as any).__blancoViejo ? 0.45 - 0.08 * nochePfx() : vivo3b('muro_fuego') && /muro_infierno|cerco_llamas/.test(String((e as any).id)) ? 0 : 1; pinta(); alfaEf = 1; ctx.restore(); } }); }
+      items.push({ prof: e.x + e.y + (cd ? -0.05 : 0.06), t: 'efectos', ax: e.x, ay: e.y, que: e.id, mo: 'horneado', caja: CJ_HORNEADO[e.id], draw: () => { ctx.save(); alfaEf = cd && !(window as any).__blancoViejo ? 0.45 - 0.08 * nochePfx() : vivo3b('muro_fuego') && /muro_infierno|cerco_llamas/.test(String((e as any).id)) ? 0 : 1; pinta(); alfaEf = 1; ctx.restore(); } }); }
   }
   // Lo que está parado en el mundo y antes se pintaba al final, encima de todo: el portal del héroe, los umbrales de
   // salida, las torretas y las llamas de las fogatas sin fuego vivo. Ahora van en el orden de pintado: lo que tienen
@@ -963,7 +986,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     }
     ctx.fillStyle = '#fff'; ctx.fillRect(px - 2, py - 34, 4, 4);
   };
-  for (const p of j.proyectiles) items.push({ prof: p.x + p.y + 0.07, ax: p.x, ay: p.y, draw: () => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; dibujarProyectil(p); ctx.restore(); } });
+  for (const p of j.proyectiles) items.push({ prof: p.x + p.y + 0.07, ax: p.x, ay: p.y, caja: CAJA_TIRO, draw: () => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; dibujarProyectil(p); ctx.restore(); } });
   for (const it of itemsEnergia(ctx, aPant)) items.push(it);
   for (const it of itemsSuelo(ctx, aPant, dtCuadro)) items.push(it);
   for (const it of itemsLlamas(ctx, aPant)) items.push(it); // (el fuego simulado, render/llamas.ts, `__fuegoDoomViejo`)
@@ -1031,10 +1054,11 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const it of energiaEnOrden(ctx, j, aPant)) items.push(it); // (las estelas de lo lanzado, las motas del conjuro y el rayo del que muere, energia.ts)
   // (6 dic) lo de los poderes que nace detrás de una pieza alta no se pinta encima de ella (render/bajo_lo_alto.ts, `__poderesEncima`)
   bajoLoAlto(items, aPant, W, H, ctx, profCuerpos);
-  if ((window as any).__ordenDbg) (window as any).__ordenUlt = items.map((it) => ({ p: it.prof, t: it.t, ax: it.ax, ay: it.ay, b: it.banda, o: (it.o as any)?.id, ...(it.o ? { cx: (it.o as any).cx, cy: (it.o as any).cy, l: (it.fa ?? 0) - (it.q?.ax ?? 0), r: (it.fb ?? it.q?.w ?? 0) - (it.q?.ax ?? 0) } : {}), d: String(it.draw).slice(0, 80) }));
+  if ((window as any).__ordenDbg) (window as any).__ordenUlt = items.map((it) => ({ p: it.prof, t: it.t, ax: it.ax, ay: it.ay, b: it.banda, o: (it.o as any)?.id, ...(it.o ? { cx: (it.o as any).cx, cy: (it.o as any).cy, l: (it.fa ?? 0) - (it.q?.ax ?? 0), r: (it.fb ?? it.q?.w ?? 0) - (it.q?.ax ?? 0), u: ((it as any).fy0 ?? 0) - (it.q?.ay ?? 0), v: ((it as any).fy0 ?? 0) + ((it as any).fy ?? it.q?.h ?? 0) - (it.q?.ay ?? 0) } : {}), d: String(it.draw).slice(0, 80) }));
   if (unaCapa()) items.push({ prof: -9e4, t: 'cuerpos', draw: () => pintarSombras(ctx, W, H, aPant) }); // (todas las sombras de una vez sobre el piso, render/capa_sombras.ts)
   items.sort((a, b) => a.prof - b.prof);
   if (rend.on) { let cur = ''; for (const it of items) { const t = it.t ?? 'otros'; if (t !== cur) tramo(cur = t); it.draw(); } }
+  else if ((window as any).__mideCajas) pintarMidiendo(ctx, items as any, aPant);
   else for (const it of items) it.draw();
   contarJefe(j, aPant, W, H);
   tramo('efectos');
@@ -1986,7 +2010,8 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   }
   if (alfaM * tapa < 1) ctx.globalAlpha = 1;
   if (vv && ok && e.tipo === 'monstruo') llamaRonda(ctx, m, px, py, esc, vv, dirMon, Math.min(fs.length - 1, i), tiempo);
-  if (ok && !e.muerto && !(window as any).__sinReflejos) { volumenDeLuz(ctx, e, q, px, py, esc, tapa); reflejos(ctx, e, q, px, py, esc); }
+  if (ok && !e.muerto && !(window as any).__sinReflejos) { const lf = camCine.on || (window as any).__cuerpoCobre ? 0 : luzFuerte(e, px, py), guarda = lf > 0.1 && alfaM * tapa > 0.6 && cuerposLuz.length < (E.tactil ? 14 : 36); if (guarda) cuerposLuz.push({ e, q, px, py, esc: esc ?? 1, k: lf });
+    volumenDeLuz(ctx, e, q, px, py, esc, tapa * (guarda ? ((window as any).__volumenK ?? 0.6) : 1)); reflejos(ctx, e, q, px, py, esc); }
   if (ok && tapaDx >= 0 && !enPlenoCambio(j.t)) fantasmaHeroe(ctx, q, px, py, esc ?? 1, tapaDx);
   if (ok && e.tipo === 'heroe') dibujarHeroeVivo(ctx, j, e, q, px, py, esc, tiempo);
   if (ok && e.tipo === 'heroe' && !e.muerto && !formaVista) pintarCuerpoBuff(ctx, j, q, px, py, esc ?? 1);
@@ -2178,6 +2203,20 @@ function luzSuelta(ls: LuzTapa[]) {
   for (const l of ls) { lctx.globalAlpha = Math.min(1, l.kh); lctx.drawImage(SPR_HUECO, l.x - l.r, l.cy - l.r, l.r * 2, l.r * 2); bctx.globalAlpha = l.kt; bctx.drawImage(sprTinte(`rgb(${l.c[0]},${l.c[1]},${l.c[2]})`), l.x - l.rt, l.ty - l.rt, l.rt * 2, l.rt * 2); }
   lctx.globalAlpha = 1; bctx.globalAlpha = 1;
 }
+/** (25 dic 2026) Los cuerpos junto a una luz en este cuadro. El resplandor de los fuegos va sobre la pantalla entera ('color-dodge' y 'screen') y a un cuerpo, que ya
+ *  recibió su luz por su lado, lo aplanaba: el abrigo sin oscuros ni costuras, un muñeco de cobre en la Fragua y un fantasma celeste junto al fuego frío. A cada uno le
+ *  llega una parte, con su silueta y sin lo alto que tenga delante. `__cuerpoCobre` lo de antes. */
+const cuerposLuz: { e: Ent; q: Cuadro; px: number; py: number; esc: number; k: number }[] = [];
+function resguardarCuerpos(negro: boolean) {
+  if (!cuerposLuz.length) return; const K = (window as any).__kCuerpo ?? 0.6; bctx.save(); bctx.imageSmoothingEnabled = false; if (!negro) bctx.globalCompositeOperation = 'destination-out';
+  for (const c of cuerposLuz) {
+    const { q, px, py, esc } = c, im = imagenViva(q); if (!im) continue; const x0 = Math.floor(px - q.ax * esc), y0 = Math.floor(py - q.ay * esc), w = Math.ceil(q.w * esc) + 1, h = Math.ceil(q.h * esc) + 1; if (x0 > W || y0 > H || x0 + w < 0 || y0 + h < 0) continue;
+    const ts = tapasDe((c.e as any).x, (c.e as any).y, [x0, y0, x0 + w, y0 + h]), t = lienzoTrabajo(w, h); t.c.save(); t.c.setTransform(1, 0, 0, 1, 0, 0); t.c.globalAlpha = 1; t.c.imageSmoothingEnabled = false; t.c.globalCompositeOperation = 'copy'; t.c.drawImage(im, q.x, q.y, q.w, q.h, px - q.ax * esc - x0, py - q.ay * esc - y0, q.w * esc, q.h * esc);
+    if (ts.length) { t.c.globalCompositeOperation = 'destination-out'; siluetasEn(t.c, ts, x0, y0); } t.c.globalCompositeOperation = 'source-in'; t.c.fillStyle = '#000'; t.c.fillRect(0, 0, w, h); t.c.restore();
+    bctx.globalAlpha = K * Math.min(1, c.k * 1.6); bctx.drawImage(t.cv, 0, 0, w, h, x0, y0, w, h);
+  }
+  bctx.restore(); cuerposLuz.length = 0;
+}
 function luzTapada(ls: LuzTapa[], ts: Tapa[]) {
   // Solo lo que cae sobre las piezas (R: la caja de las luces contra la de las piezas) pasa por el lienzo chico, y a media resolución: el
   // hueco y el tinte son degradados y no pierden nada, el borde de la silueta queda apenas suavizado. Lo de fuera de R se pinta como
@@ -2265,6 +2304,7 @@ function dibujarLuz(j: Juego, t: number, cine = false) {
     costo(tl0, 'luz'); }
   // (pruebas: lo que costarían esas mismas luces pintadas como siempre, en un lienzo aparte del mismo tamaño)
   if (tapadas.size && (window as any).__luzBench) { const { c } = lienzoTrabajo(W, H); const tb = reloj(); for (const g of tapadas.values()) for (const l of g.ls) { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = Math.min(1, l.kh); c.drawImage(SPR_HUECO, l.x - l.r, l.cy - l.r, l.r * 2, l.r * 2); c.globalCompositeOperation = 'source-over'; c.globalAlpha = l.kt; c.drawImage(sprTinte(`rgb(${l.c[0]},${l.c[1]},${l.c[2]})`), l.x - l.rt, l.ty - l.rt, l.rt * 2, l.rt * 2); } c.globalAlpha = 1; costo(tb, 'luzBase'); }
+  resguardarCuerpos(multiplica);
   ctx.drawImage(luz, 0, 0);
   // (de día el piso ya es claro: el tinte de las luces sumado entero lo quemaba a blanco, así que baja con la claridad)
   // (12 dic, la luz que no quema: el tinte de los fuegos se mezcla en 'screen', que nunca pasa del blanco y frena al acercarse (un techo

@@ -28,10 +28,15 @@ def img(n, rel):
         cache[n] = np.asarray(Image.open(A + f[0]).convert('RGBA')) if f else None
     return cache[n]
 out = {}; n_tiras = 0; finas = {}
-for k, m in man['o'].items():
-    if m.get('plano') or not m.get('f'): continue
+def cuadros():  # (25 dic 2026: y cada cara con los suyos, `id|v~n`)
+    for k, m in man['o'].items():
+        if m.get('plano') or not m.get('f'): continue
+        yield k, m, m['f'][0]
+        for i, c in enumerate(m.get('caras') or []):
+            if i % (m.get('cn') or 1) == 0: yield f'{k}~{i}', m, c
+for k, m, fr in cuadros():
     hu = m.get('hu') or [1, 1]; hw, hh = hu[0], hu[1]
-    fr = m['f'][0]; a, x, y, w, h, ax, ay = fr[:7]
+    a, x, y, w, h, ax, ay = fr[:7]
     H = img(a + '_h', True); C = img(a, False)
     if H is None or C is None: continue
     al = C[y:y + h, x:x + w, 3] > 40

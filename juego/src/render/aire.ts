@@ -28,7 +28,7 @@ function deformar(ctx: CanvasRenderingContext2D, px: number, py: number, R: numb
 type AP = (x: number, y: number) => [number, number];
 export function itemsAire(ctx: CanvasRenderingContext2D, aP: AP): { prof: number; draw: () => void; ax: number; ay: number }[] {
   const out: any[] = []; for (const q of vivas) { if (q.t < 0) continue; const X = q.sigue?.x ?? q.x, Y = q.sigue?.y ?? q.y, u = q.t / q.d, e = 1 - (1 - u) ** 2.3, r = Math.max(0.25, q.r * e);
-    out.push({ prof: X + Y + r + 0.5, ax: X, ay: Y, draw: () => { const [px, py] = aP(X, Y), fin = 1 - u, R = r * 22.63, cy = py - q.z; if (!E.tactil && !G.__sinCalima && (acc.temblor ?? 1) > 0.05) deformar(ctx, px, cy, R, 16 + 20 * fin, 0.055 * q.amp * fin ** 0.8);
+    out.push({ prof: X + Y + r + 0.5, ax: X, ay: Y, caja: [-r * 25.5 - 16, -q.z - r * 14 - 16, r * 25.5 + 16, r * 14 - q.z + 16], draw: () => { const [px, py] = aP(X, Y), fin = 1 - u, R = r * 22.63, cy = py - q.z; if (!E.tactil && !G.__sinCalima && (acc.temblor ?? 1) > 0.05) deformar(ctx, px, cy, R, 16 + 20 * fin, 0.055 * q.amp * fin ** 0.8);
       // los trazos: cortos, a pixel, salen con el frente y se van quedando
       const a0 = ctx.globalAlpha, m0 = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; const [cr, cg, cb] = q.rgb;
       for (let i = 0; i < q.n; i++) { const an = (i / q.n) * 6.2832 + hsh(q.sem, i) * 0.34, ca = Math.cos(an), sa = Math.sin(an) * 0.52, s = hsh(q.sem, i + 50), f = R * (0.72 + 0.34 * s), l = (7 + 17 * hsh(q.sem, i + 90)) * (0.35 + 0.65 * fin), al = 0.34 * fin * (0.4 + 0.6 * s) * Math.min(1, u * 7); if (al < 0.03) continue; const np = Math.ceil(l);

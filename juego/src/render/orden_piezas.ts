@@ -120,15 +120,26 @@ export function partesPieza(o: { cx: number; cy: number; hw: number; hh: number 
 }
 
 /**
+ * (25 dic 2026) Las partes de un cuadro que no es el primero. Lo que es piso y lo que va atrás se midió en el primer cuadro de cada pieza, y en una pieza animada cada cuadro
+ * tiene su tamaño y su ancla (la torre que se desmorona, un brasero con su llama, la gota que cae): los cortes caían corridos y hasta leían filas de otra pieza. Se arman con el
+ * primero y se corren lo que va de un ancla a la otra; lo que llegaba al borde sigue llegando al borde.
+ */
+export function correrPartes(pp: Partes, q0: { w: number; h: number; ax: number; ay: number }, q: { w: number; h: number; ax: number; ay: number }): Partes {
+  const dx = q.ax - q0.ax, dy = q.ay - q0.ay; if (!dx && !dy && q.w === q0.w && q.h === q0.h) return pp;
+  const X = (x: number) => (x <= 0 ? 0 : x >= q0.w ? q.w : Math.max(0, Math.min(q.w, x + dx))), Y = (y: number) => (y <= 0 ? 0 : y >= q0.h ? q.h : Math.max(0, Math.min(q.h, y + dy)));
+  return { tiras: pp.tiras.map((t) => ({ ...t, a: X(t.a), b: X(t.b), y0: Y(t.y0 ?? 0), y1: Y(t.y1) })).filter((t) => t.b > t.a && t.y1 > t.y0), suelo: pp.suelo.map((r) => ({ a: X(r.a), b: X(r.b), y0: Y(r.y0) })).filter((r) => r.b > r.a && r.y0 < q.h) };
+}
+
+/**
  * Lo mismo para las franjas de los muros y lo largo (franjasDe en escena.ts): cada franja se corta en la fila más baja que todavía
  * es alta y lo de abajo (la sombra horneada, el disco del pie) va con lo plano del piso. Sin `cols` quedan como estaban.
  */
-export function cortarFranjas(fr: { a: number; b: number; prof: number }[], q: { h: number }, cols: Int16Array | null): Partes {
+export function cortarFranjas(fr: { a: number; b: number; prof: number }[], q: { h: number; ax: number; ay: number }, cols: Int16Array | null, q0: { ax: number; ay: number } = q): Partes {
   if (!cols) return { tiras: fr.map((f) => ({ ...f, y1: q.h })), suelo: [] };
-  const tiras: Tira[] = [], suelo: Recorte[] = [];
+  const tiras: Tira[] = [], suelo: Recorte[] = [], dx = q.ax - q0.ax, dy = q.ay - q0.ay; // (los datos son del cuadro q0: ver correrPartes)
   for (const f of fr) {
-    let L = -1; for (let k = Math.floor(f.a / 8); k <= Math.floor((f.b - 1) / 8) && k < cols.length; k++) L = Math.max(L, cols[k]);
-    const y1 = L + 1;
+    let L = -1; for (let k = Math.max(0, Math.floor((f.a - dx) / 8)); k <= Math.floor((f.b - 1 - dx) / 8) && k < cols.length; k++) L = Math.max(L, cols[k]);
+    const y1 = L < 0 ? 0 : Math.max(0, Math.min(q.h, L + 1 + dy));
     if (y1 > 0) tiras.push({ a: f.a, b: f.b, prof: f.prof, y1 });
     if (y1 < q.h) { const u = suelo[suelo.length - 1]; if (u && u.b === f.a && u.y0 === y1) u.b = f.b; else suelo.push({ a: f.a, b: f.b, y0: y1 }); }
   }

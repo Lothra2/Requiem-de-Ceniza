@@ -14,6 +14,7 @@
 // - La sangre: el Desgarro deja al blanco sangrando, la Sangría y el Río carmesí beben (la sangre vuelve al héroe en hilos), la Marea
 //   roja es una ola de verdad con su cresta, el Torrente deja el reguero, el Pacto el sello de sangre bajo los pies.
 // `__berserkerVieja` vuelve a todo lo de antes. Solo es dibujo y sonido: daño, alcance, tiempos y la partida no cambian.
+import { cajasDe, type Caja } from './bajo_lo_alto';
 import { colorDePaletas, fluidoDe, llamasListas, polvoEn, hogueraDe, ponerFx, sitioFx, tocaFx } from './llamas';
 import { coronaEn, hayCorona } from './corona';
 import { burbujaL } from './burbujas';
@@ -28,7 +29,8 @@ import { conFormaLuz, hachaDeLuz } from './forma_luz';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number }; caja?: Caja; que?: string; mo?: string }
+const CJ = cajasDe('berserker'); // (lo que ocupa cada dibujo, para que lo alto de al lado no lo corte: render/bajo_lo_alto.ts)
 
 export const berserkerViva = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__berserkerVieja; };
 const HABS_B = new Set(['tajo_salvaje', 'doble_golpe', 'hachazo_ancho', 'salto_lobo', 'desatar', 'ejecucion', 'torbellino', 'ira_jarl', 'rugido', 'bramido', 'grito_guerra',
@@ -668,8 +670,8 @@ export function itemsBerserker(ctx: CanvasRenderingContext2D, j: Juego, aP: AP):
     const prof = plano ? -1e6 + pr + 0.6 : f.k === 'grito' ? (Math.sin(0) > 1 ? 0 : hp - 0.05) : f.k === 'bebe' || f.k === 'latido' || f.k === 'placa' ? hp + 0.2 : f.k === 'ola' ? pr + 0.1 : pr + (f.k === 'impacto' || f.k === 'cicatriz' ? 0.3 : f.k === 'hacha' ? (conFormaLuz() ? 0.95 : 0.3) : 0.05);
     // el grito: la mitad de atrás del aro va detrás del héroe y la de adelante delante (cada mitad en su lugar del orden)
     if (f.k === 'grito') { const mitad = (abajo: boolean) => () => { mitadGrito = abajo ? 2 : 1; dibFx(ctx, f, aP, j); mitadGrito = 0; };
-      out.push({ ax: f.x, ay: f.y, rodea: { r: 1.5, lado: -1 }, prof: hp - 0.05, draw: mitad(false), k: 'grito' } as Item, { ax: f.x, ay: f.y, rodea: { r: 1.5, lado: 1 }, prof: hp + 0.3, draw: mitad(true), k: 'grito' } as Item); continue; }
-    out.push({ ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j), k: f.k } as Item); }
+      out.push({ que: f.k, mo: 'berserker', caja: CJ[f.k], ax: f.x, ay: f.y, rodea: { r: 1.5, lado: -1 }, prof: hp - 0.05, draw: mitad(false), k: 'grito' } as Item, { ax: f.x, ay: f.y, rodea: { r: 1.5, lado: 1 }, prof: hp + 0.3, draw: mitad(true), k: 'grito' } as Item); continue; }
+    out.push({ que: f.k, mo: 'berserker', caja: CJ[f.k], ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j), k: f.k } as Item); }
   giroAcero(ctx, j, aP, out);
   for (const [m, v] of marcas) { const [mx, my] = aP(m.x, m.y), z = altoCuerpo(m) + 10 + Math.round(Math.sin(j.t * 6 + m.id) * 2), al = Math.min(1, (v.hasta - j.t) * 2);
     out.push({ ax: m.x, ay: m.y, prof: m.x + m.y + 0.4, draw: () => pegaR(ctx, marcaImg(v.k, v.p), mx, my - z, al), k: 'marca' } as Item); }

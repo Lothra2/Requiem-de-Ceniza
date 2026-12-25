@@ -15,13 +15,15 @@
 //   - Patada voladora: el arco de la pierna que queda en el aire y el polvo del despegue.
 //   - Dientes de la tumba: el corro de dientes que sube del piso y se cierra sobre el blanco.
 //   - Espiral de huesos: la vértebra que gira con su cola de alma.
+import { cajasDe, type Caja } from './bajo_lo_alto';
 import type { Juego } from '../juego/mundo';
 import { E } from '../nucleo/lienzo';
 import { nochePfx } from './pfx';
 import { Lote } from './templario';
 
 type AP = (x: number, y: number) => [number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number }; caja?: Caja; que?: string; mo?: string }
+const CJ = cajasDe('poderes3b'); // (lo que ocupa cada dibujo, para que lo alto de al lado no lo corte: render/bajo_lo_alto.ts)
 const W = () => window as any;
 export const poderes3b = () => { const w = W(); return !w.__poderes3bViejo && !w.__sinPoderesVivos && !w.__sinMateria; };
 // (13 dic, segunda vuelta) los que en la revisión a ciegas no quedaron claramente mejor que el antes vuelven a lo de antes:
@@ -339,7 +341,7 @@ export function items3b(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): Item[]
   if (!poderes3b()) return [];
   const out: Item[] = [], h = j.heroe as any;
   for (const f of fxs) { if (f.t < 0) continue; const plano = f.k === 'onda' || f.k === 'despegue' || f.k === 'dientes' && false, pr = f.x + f.y;
-    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + pr + 0.52 : f.k === 'estoque' ? Math.max(pr, (f.x2 ?? f.x) + (f.y2 ?? f.y)) + 0.1 : pr + (f.k === 'dientes' ? 0.45 : f.k === 'choque' || f.k === 'helice' ? 0.6 : 0.12), draw: () => dibFx(ctx, f, aP) }); }
+    out.push({ que: f.k, mo: 'poderes3b', caja: CJ[f.k], ax: f.x, ay: f.y, prof: plano ? -1e6 + pr + 0.52 : f.k === 'estoque' ? Math.max(pr, (f.x2 ?? f.x) + (f.y2 ?? f.y)) + 0.1 : pr + (f.k === 'dientes' ? 0.45 : f.k === 'choque' || f.k === 'helice' ? 0.6 : 0.12), draw: () => dibFx(ctx, f, aP) }); }
   for (const p of j.proyectiles as any[]) { const id = p.hab?.id as string | undefined; if (!id || !ESTELA[id] || !p.deHeroe || !hist.has(p) || !vivo3b(id)) continue; out.push({ ax: p.x, ay: p.y, prof: p.x + p.y + 0.09, draw: () => estela(ctx, j, aP, p, id) }); }
   if (h.escudoHueso > 0 && !h.muerto && vivo3b('armadura_hueso')) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 0.85, lado }, prof: h.x + h.y + lado * 0.04, draw: () => hueso(ctx, j, aP, lado) });
   if (h.buffs?.armadura_escarcha && !h.muerto) for (const lado of [-1, 1]) out.push({ ax: h.x, ay: h.y, rodea: { r: 1, lado }, prof: h.x + h.y + lado * 0.04, draw: () => escarcha(ctx, j, aP, lado) });

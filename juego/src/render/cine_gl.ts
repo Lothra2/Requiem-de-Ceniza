@@ -12,10 +12,11 @@
 //  3. motas de polvo o ceniza a un punto del mundo que solo se ven al cruzar la luz.
 //  4. resplandor (bloom) solo de lo que emite (fuego, brasas, portales, poderes, vitrales), a un cuarto.
 //  5. tratamiento de color por zona (tabla de color de 32³ armada acá) y viñeta suave, con trama Bayer al punto del mundo.
-// Calidad: baja sola si el cuadro pasa de 33 ms sostenido (la niebla y el resplandor a un cuarto y a un octavo, menos luces,
-// sin haces); si en la más baja sigue lento se apaga y avisa. `__cineCalidad` la fija, `__cineSinGuardia` quita la guardia.
+// Calidad: baja un escalón solo si va muy lento y si eso de verdad ayuda (la niebla y el resplandor a un cuarto y a un octavo, menos
+// luces, sin haces). NUNCA se apaga sola: es lo que eligió el jugador. `__cineCalidad` la fija, `__cineSinGuardia` quita la guardia.
 // Nada de la partida: la llave es el campo opcional `opciones.imagen` ('cine'); `?gl=1` (o `?gl=0`) en la dirección manda.
 import { lab as labLuz } from './luz_gpu';
+import { bajandoAlgo } from '../motor/assets';
 
 type V3 = [number, number, number];
 export interface LuzCine { x: number; y: number; h: number; r: number; c: V3; k: number; blanca?: boolean }
@@ -410,24 +411,41 @@ const CAL = [
 const telefono = (() => { try { return matchMedia('(pointer: coarse)').matches || /iPhone|iPad|iPod/.test(navigator.userAgent); } catch { return false; } })();
 cineGL.calidad = telefono ? 1 : 0;
 
-// guardia: el cuadro entero de más de 33 ms sostenido 3 s baja la calidad; en la más baja, 4 s más y se apaga
-let ultimoT = 0, media = 16, lentoDesde = 0, desdeT = 0;
+// guardia (25 dic 2026, Rick en su PC: «trato de cambiar la imagen a cine y a los 10 segundos vuelve a la clásica»). Antes bajaba la calidad con más de 33 ms por cuadro y en la
+// más baja la APAGABA: una pantalla de 60 a 30 cuadros parejos (o el ahorro de energía del navegador, que corta a 30) da justo 33,3. Ahora lo que el jugador eligió NO se le quita
+// nunca. Si va por debajo de 24 cuadros por segundo 4 s seguidos (sin contar mientras bajan dibujos) prueba un escalón menos y compara 4 s contra 4 s: si no mejora un 12 %, la
+// tarjeta no era el problema, vuelve a la calidad que tenía y no prueba más en toda la sesión. Si con la más liviana sigue por debajo de 14, lo dice una sola vez.
+// `__cineGuardiaVieja` la de antes.
+type Vista = { t: number; s: number; n: number };
+const vista = (t: number): Vista => ({ t, s: 0, n: 0 }), mediaDe = (v: Vista) => v.s / Math.max(1, v.n);
+let ultimoT = 0, media = 16, lentoDesde = 0, desdeT = 0, lenta: Vista | null = null, prueba: { de: number; antes: number; v: Vista } | null = null, quieta = false, avisada = false;
 let alApagar: ((porque: string) => void) | null = null;
 export const fijarAvisoCine = (f: (porque: string) => void) => { alApagar = f; };
 function vigilar() {
   const w = window as any, ahora = performance.now();
-  if (!ultimoT || ahora - ultimoT > 1500) { ultimoT = ahora; desdeT = ahora; lentoDesde = 0; media = 16; return; }
+  const cortar = () => { if (prueba) cineGL.calidad = prueba.de; prueba = null; lenta = null; lentoDesde = 0; desdeT = ahora; };
+  if (!ultimoT || ahora - ultimoT > 1500) { ultimoT = ahora; media = 16; cortar(); return; } // (pestaña dormida, menú o zona nueva: se empieza de cero)
   const dt = ahora - ultimoT; ultimoT = ahora; media = media * 0.9 + dt * 0.1; cineGL.msCuadro = media;
   if (w.__cineSinGuardia || w.__cineCalidad != null) return;
-  if (ahora - desdeT < 4000) return;
-  if (media > 33) {
-    if (!lentoDesde) lentoDesde = ahora;
-    else if (ahora - lentoDesde > (cineGL.calidad < 3 ? 3000 : 4000)) {
-      lentoDesde = 0; desdeT = ahora;
-      if (cineGL.calidad < 3) cineGL.calidad++;
-      else { cineGL.on = false; cineGL.apagadaPorLenta = true; alApagar?.('lenta'); }
-    }
-  } else lentoDesde = 0;
+  if (w.__cineGuardiaVieja) {
+    if (ahora - desdeT < 4000) return;
+    if (media > 33) { if (!lentoDesde) lentoDesde = ahora; else if (ahora - lentoDesde > (cineGL.calidad < 3 ? 3000 : 4000)) { lentoDesde = 0; desdeT = ahora; if (cineGL.calidad < 3) cineGL.calidad++; else { cineGL.on = false; cineGL.apagadaPorLenta = true; alApagar?.('lenta'); } } } else lentoDesde = 0;
+    return;
+  }
+  if (quieta) return;
+  if (bajandoAlgo()) { cortar(); return; } // (esos cuadros se traban por lo que baja, no por la imagen)
+  if (ahora - desdeT < 3000) return;
+  if (prueba) { // el primer segundo se arman los lienzos del tamaño nuevo: no cuenta
+    if (ahora - prueba.v.t < 1000) return;
+    prueba.v.s += dt; prueba.v.n++; if (ahora - prueba.v.t < 5000) return;
+    if (mediaDe(prueba.v) > prueba.antes * 0.88) { cineGL.calidad = prueba.de; quieta = true; }
+    prueba = null; lenta = null; desdeT = ahora - 3000; return;
+  }
+  if (media < 42) { lenta = null; return; }
+  lenta ??= vista(ahora); lenta.s += dt; lenta.n++; if (ahora - lenta.t < 4000) return;
+  const m = mediaDe(lenta); lenta = null;
+  if (cineGL.calidad < 3) { prueba = { de: cineGL.calidad, antes: m, v: vista(ahora) }; cineGL.calidad++; }
+  else { quieta = true; if (m > 70 && !avisada) { avisada = true; alApagar?.('lenta'); } }
 }
 
 export interface ParamCine { zona: { id: string; tipo: string; tema?: string; oscuridad: number }; oscuro: number; tinta?: V3; org: [number, number]; rel: [HTMLCanvasElement, HTMLCanvasElement] | null; t: number; lluvia?: boolean }

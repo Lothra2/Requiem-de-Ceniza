@@ -1,3 +1,5 @@
+import { arbolOro } from './arboles_tierras';
+import { conTejido } from './arboles_muertos';
 import { tronoDios } from './tronos_tres';
 import { registrar, type Arma, type ObjetoDef, type Tema } from '../objeto';
 import { ojoCielo } from './rarezas';
@@ -672,20 +674,7 @@ registrar(
   },
   {
     id: 'cel_arbol_oro', nombre: ['Árbol de oro muerto', 'Dead golden tree'], tema: TEMA, variantes: ['alto', 'torcido', 'con_frutos', 'caido'], huella: [3, 3], bloquea: true,
-    armar: (v, _f, a) => {
-      const cs: Comp[] = [], ps: Pieza[] = [];
-      const rama = (p: V3, d: V3, L: number, r: number, k: number) => {
-        const q = add(p, nor(d), L); cs.push(hueso(p, q, r, r * 0.7, { mat: OV }));
-        if (k > 0) for (const s of [-1, 1]) rama(q, add(nor(d), [s * 0.55 + jit(a, 0.35), jit(a, 0.6), v === 'torcido' ? -0.1 : 0.25]), L * 0.72, r * 0.66, k - 1);
-        else if (v === 'con_frutos' && a.r() < 0.5) ps.push(a.esfera(q[0], q[1], q[2] - 2, 1.6, { mat: 'cel_luz_oro', tono: -0.2 }));
-      };
-      for (let i = 0; i < 5; i++) { const an = (i / 5) * TAU; cs.push(hueso([0, 0, 4], [Math.cos(an) * 16, Math.sin(an) * 16, -1], 3, 1, { mat: OV })); }
-      rama([0, 0, 0], [jit(a, 0.2), jit(a, 0.2), 1], v === 'alto' ? 42 : 30, 4.6, 4);
-      let out = [masa(cs, { mat: OV, suave: 1.6 }), ...ps];
-      if (v === 'caido') out = transformar(out, rotM(a.r() * 360, 80, 0), [0, 0, 4]);
-      out.push(a.caja(0, 0, 0, 30, 30, 1, { mat: ML, giro: 45 }));
-      return out;
-    },
+    ...conTejido((v) => arbolOro(v), 1.3),
   },
   {
     id: 'cel_escombros_marmol', nombre: ['Escombros de mármol', 'Marble rubble'], tema: TEMA, variantes: ['pocos', 'monton', 'con_capitel', 'con_oro'], huella: [3, 3], bloquea: false,

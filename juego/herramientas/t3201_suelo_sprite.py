@@ -19,11 +19,17 @@ def img(n):
         cache[n] = Image.open(A + f[0]).convert('RGBA') if f else None
     return cache[n]
 out, n_obj, n_pix = {}, 0, 0
-for k, m in man['o'].items():
-    if m.get('plano') or not m.get('f'): continue
+# (25 dic 2026: un cadáver, una horca o una caravana tiene varias caras y cada una su dibujo: `id|v~n`, la n de `caras`. Antes todas iban con los datos de la primera)
+def cuadros():
+    for k, m in man['o'].items():
+        if m.get('plano') or not m.get('f'): continue
+        yield k, m, m['f'][0]
+        for i, c in enumerate(m.get('caras') or []):
+            if i % (m.get('cn') or 1) == 0: yield f'{k}~{i}', m, c
+for k, m, fr in cuadros():
     hu = m.get('hu') or [1, 1]
     if hu[0] * hu[1] < 2: continue
-    fr = m['f'][0]; a, x, y, w, h = fr[0], fr[1], fr[2], fr[3], fr[4]
+    a, x, y, w, h = fr[0], fr[1], fr[2], fr[3], fr[4]
     H = img(a + '_h'); C = cache.get('c:' + a)
     if H is None: continue
     if C is None:

@@ -21,6 +21,7 @@
 // Lo horneado de estos poderes (el castigo, la columna, el pilar, las saetas sagradas, la lluvia de astros) no se pinta ni alumbra,
 // y los golpes de los poderes que no sonaban su sonido (Veredicto, Sentencia, Embate) lo suenan al pegar.
 // `__templarioViejo` vuelve a todo lo de antes. No cambia daño, alcance, tiempos ni nada que se guarde.
+import { cajasDe, type Caja } from './bajo_lo_alto';
 import { colorDePaletas, fluidoDe, llamaDePie } from './llamas';
 import { conFormaLuz, dobleDeLuz, pilarDeLuz } from './forma_luz';
 import { hayPilaresDeSello, selloVivo } from './sello_vivo';
@@ -37,7 +38,8 @@ import { acc as accesible } from '../nucleo/accesible';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number }; caja?: Caja; que?: string; mo?: string }
+const CJ = cajasDe('templario'); // (lo que ocupa cada dibujo, para que lo alto de al lado no lo corte: render/bajo_lo_alto.ts)
 
 export const templarioVivo = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__templarioViejo; };
 const HABS_T = new Set(['golpe_sagrado', 'celo', 'filo_alba', 'carga', 'corte_sello', 'juicio', 'espadas_votivas', 'sentencia_final', 'aura_fuerza', 'aura_oracion', 'aura_espinas',
@@ -693,7 +695,7 @@ export function itemsTemplario(ctx: CanvasRenderingContext2D, j: Juego, aP: AP):
     const plano = f.k === 'sello' || f.k === 'grietas' || f.k === 'onda' || f.k === 'arrastre' || f.k === 'estela', pr = f.x + f.y;
     const delante = f.k === 'mazo' || f.k === 'tajo' || f.k === 'cruz' || f.k === 'adentro' || f.k === 'choqueEscudo' || f.k === 'clavada' && f.s < 0.9 ? 0.3 : f.k === 'campana' && f.r !== 0 ? 0.5 : 0.05;
     const hp = j.heroe.x + j.heroe.y;
-    out.push({ ax: f.x, ay: f.y, prof: plano ? -1e6 + pr + 0.6 : f.k === 'juramento' || f.k === 'egida' ? hp + 0.35 : f.k === 'sellosCoro' || f.k === 'rezo' ? hp - 0.1 : f.k === 'motas' || f.k === 'selloVuelo' ? Math.max(pr, hp) + 0.2 : pr + delante, draw: () => dibFx(ctx, f, aP, j), k: f.k } as Item); }
+    out.push({ que: f.k, mo: 'templario', caja: CJ[f.k], ax: f.x, ay: f.y, prof: plano ? -1e6 + pr + 0.6 : f.k === 'juramento' || f.k === 'egida' ? hp + 0.35 : f.k === 'sellosCoro' || f.k === 'rezo' ? hp - 0.1 : f.k === 'motas' || f.k === 'selloVuelo' ? Math.max(pr, hp) + 0.2 : pr + delante, draw: () => dibFx(ctx, f, aP, j), k: f.k } as Item); }
   if (j.heroe.d.clase === 'templario') { itemsEnCurso(ctx, j, aP, out); itemsAura(ctx, j, aP, out); }
   // (`__medirTemplario`: lo que cuesta el dibujo por cuadro en `__templarioMs`, para t2965)
   const w = window as any; if (w.__medirTemplario) { w.__templarioMs ??= { ms: 0, cuadros: 0 }; w.__templarioMs.cuadros++; for (const it of out) { const d = it.draw, k = (it as any).k ?? 'otro'; it.draw = () => { const t0 = performance.now(); d(); const dt = performance.now() - t0; w.__templarioMs.ms += dt; (w.__templarioMs.por ??= {})[k] = ((w.__templarioMs.por[k] ?? 0) + dt); }; } }

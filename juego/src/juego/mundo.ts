@@ -1846,7 +1846,7 @@ function resolverHabilidad0(j: Juego, parte?: number, cb?: { remate: boolean }) 
         for (let k = 0; k < cn; k++) {
           const e = blancos.length ? blancos[k % blancos.length] : null;
           const a = R() * Math.PI * 2, rr = R() * r * 0.7;
-          golpeArea(e ? e.x : h.x + Math.cos(a) * rr, e ? e.y : h.y + Math.sin(a) * rr, 1.4, dh, 'relampago', 0.05 + k * 0.1, 'rayo');
+          golpeArea(...(e ? [e.x, e.y] as [number, number] : caeAfuera(j.zona, h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, h.x, h.y)), 1.4, dh, 'relampago', 0.05 + k * 0.1, 'rayo');
         }
         sonar(j, 'trueno'); j.sacudida = 0.5;
         break;
@@ -1866,7 +1866,7 @@ function resolverHabilidad0(j: Juego, parte?: number, cb?: { remate: boolean }) 
         const roca = hb.efecto === 'meteoro';
         for (let k = 0; k < cn; k++) {
           const a = R() * Math.PI * 2, rr = R() * r * 0.85;
-          golpeArea(ax + Math.cos(a) * rr, ay + Math.sin(a) * rr, roca ? 2 : 1.6, dh, roca ? 'crater_ardiente' : efectoDe(hb.efecto, hb.elem, hb), (roca ? 0.4 : 0.05) + k * (roca ? 0.25 : 0.15), hb.elem, roca);
+          golpeArea(...caeAfuera(j.zona, ax + Math.cos(a) * rr, ay + Math.sin(a) * rr, ax, ay), roca ? 2 : 1.6, dh, roca ? 'crater_ardiente' : efectoDe(hb.efecto, hb.elem, hb), (roca ? 0.4 : 0.05) + k * (roca ? 0.25 : 0.15), hb.elem, roca);
         }
         break;
       }

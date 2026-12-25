@@ -1,3 +1,5 @@
+import { arbolNieve } from './arboles_tierras';
+import { conTejido } from './arboles_muertos';
 import { piedrasVivas } from './hielos';
 import { penaFria } from './penas';
 import { conVarianteY, registrar, type Arma, type Pieza, type V3 } from '../objeto';
@@ -6,8 +8,7 @@ import { MATERIALES } from '../materiales';
 import { masa, hueso, bulto, ruido, type Comp } from '../render';
 import {
   TAU, PI, rad, deg, add, envolver, sub, esc, nor, mez, cruz, jit, elegir, ciclo, onda, suelo, rotM, transformar, tenir, cuerpo, CUERPOS, EQUIPOS,
-  roca, pena, prisma, manto, tronco, fuego, brasas, craneo, craneoBestia, huesoLargo, costillar, cadena, tela, pellejo, arbolMuerto,
-} from '../actos45';
+  roca, pena, prisma, manto, tronco, fuego, brasas, craneo, craneoBestia, huesoLargo, costillar, cadena, tela, pellejo, } from '../actos45';
 
 /**
  * Acto 5, la montaña (segunda tanda): pinos nevados de todos los tamaños, troncos caídos, peñascos con manto de nieve,
@@ -753,20 +754,7 @@ registrar(
   // ------------------------------------------------------------------ árbol muerto
   {
     id: 'nie2_arbol_muerto', nombre: ['Árbol muerto nevado', 'Snowy dead tree'], tema: 'nieve', variantes: ['retorcido', 'alto', 'ahorcado', 'cuervos', 'tocon'], huella: [2, 2], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [manto(a, 24, 20, 5, N, 3)];
-      if (v === 'tocon') {
-        arbolMuerto(a, ps, { H: 18, mat: 'corteza_muerta', cubre: N, ramas: 0, grueso: 2.6 });
-        ps.push(a.cilindro(0, 0, 14, 7, 1, { mat: 'madera_lisa', tono: 0.05 }), a.elipsoide(1, 0, 15.5, 5, 4.5, 1.5, { mat: N }));
-        tronco(a, ps, [8, 4, 4], [40, 16, 5], 4, { mat: 'corteza_muerta' }); ps.push(a.elipsoide(24, 10, 9, 12, 3, 1.4, { mat: N, giro: 20 }));
-      } else {
-        const ramas = arbolMuerto(a, ps, { H: v === 'alto' ? 120 : v === 'ahorcado' ? 112 : 84, mat: 'corteza_muerta', cubre: N, ramas: v === 'alto' ? 9 : 7, torsion: v === 'retorcido' ? 2.2 : 1 });
-        if (v === 'ahorcado') { const bien = ramas.filter((r) => r[0][2] > 72 && r[0][2] < 100); const pun = (r: [V3, V3]) => Math.abs(r[0][0] - r[0][1]); const [p, d] = (bien.length ? bien : ramas).reduce((m, r) => (pun(r) > pun(m) ? r : m)); const q = add(p, nor([d[0], d[1], 0]), 9); ahorcado(a, ps, q, Math.max(3, q[2] - 74)); }
-        if (v === 'cuervos') for (const [p, d] of ramas.slice(0, 4)) cuervo(ps, add(p, [0, 0, 1]), deg(Math.atan2(d[1], d[0])) + 90, false, 1.2);
-      }
-      ps.push(suelo(a));
-      return ps;
-    },
+    ...conTejido((v) => arbolNieve(v), 1.2),
   },
   // ------------------------------------------------------------------ escudos, lanzas y armas clavadas
   {

@@ -19,6 +19,7 @@
 // - Bosque: la savia brota en raíces y gotas de ámbar; la Cacería salvaje suena con el cuerno, ondas de oro hasta su radio y la
 //   cornamenta sobre la cazadora.
 // `__cazadoraVieja` vuelve a todo lo de antes. Solo es dibujo: daño, alcance, tiempos y la partida no cambian.
+import { cajasDe, type Caja } from './bajo_lo_alto';
 import { bolaDeFuego, colorDePaletas, fluidoDe, ondaEn, polvoEn, regadosFx } from './llamas';
 import { choqueEn, hayChoque, rayasVel } from './marcial';
 import { conFormaLuz, pintaLuz } from './forma_luz';
@@ -38,7 +39,8 @@ import { poderes3b, vivo3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number }; caja?: Caja; que?: string; mo?: string }
+const CJ = cajasDe('cazadora'); // (lo que ocupa cada dibujo, para que lo alto de al lado no lo corte: render/bajo_lo_alto.ts)
 const W_ = () => window as any;
 
 export const cazadoraViva = () => { const w = W_(); return !w.__sinPoderesVivos && !w.__sinMateria && !w.__cazadoraVieja; };
@@ -976,7 +978,7 @@ export function itemsCazadora(ctx: CanvasRenderingContext2D, j: Juego, aP: AP): 
   for (const f of fxs) { if (f.t < 0 && f.k !== 'mira' && f.k !== 'garras' && f.k !== 'onda') continue; if (f.t < 0) continue; const pr = f.x + f.y;
     const plano = f.k === 'quema' || f.k === 'quemaRayo' || f.k === 'onda' || f.k === 'grietas' || f.k === 'escarcha' || f.k === 'metralla' || f.k === 'sigilo' || f.k === 'cuerno' || f.k === 'raices' || f.k === 'polvo' || (f.k === 'cae' && f.hecho) || (f.k === 'tiesto' && f.hecho) || (f.k === 'clavada' && !f.m);
     const prof = plano ? -1e6 + pr + 0.6 : f.k === 'clavada' && f.m ? f.m.x + f.m.y + 0.05 : f.k === 'cepoMuerde' ? (f.m ? f.m.x + f.m.y + 0.04 : pr) : f.k === 'mira' && f.m ? f.m.x + f.m.y + 0.1 : f.k === 'estocada' ? Math.max(hp, (f.x2 ?? f.x) + (f.y2 ?? f.y)) + 0.5 : f.k === 'cornamenta' ? hp + (hayBestias() ? -0.12 : 0.3) : f.k === 'jauria' ? pr + ((f.x2! + f.y2!) - pr) * Math.min(1, f.t / f.d) + 0.15 : f.k === 'picada' || f.k === 'cae' ? pr + 0.5 : pr + 0.3;
-    out.push({ ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j) }); }
+    out.push({ que: f.k, mo: 'cazadora', caja: CJ[f.k], ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j) }); }
   W_().__nCurso = 0; if (j.heroe.d.clase === 'cazadora') { const n0 = out.length; itemsEnCurso(ctx, j, aP, out); W_().__nCurso = out.length - n0; for (let i = n0; i < out.length; i++) { const d = out[i].draw; out[i].draw = () => { try { d(); } catch (e) { console.warn('cazadora', e); } }; } }
   const w = W_(); if (w.__medirCazadora) { w.__cazadoraMs ??= { ms: 0, cuadros: 0 }; w.__cazadoraMs.cuadros++; const nF = out.length - (w.__nCurso ?? 0); out.forEach((it, i) => { const d = it.draw; it.draw = () => { const t0 = performance.now(); d(); const dd = performance.now() - t0; w.__cazadoraMs.ms += dd; if (i >= nF) { const pk = (w.__cazadoraKind ??= {}); pk.enCurso = (pk.enCurso ?? 0) + dd; } }; }); }
   return out;

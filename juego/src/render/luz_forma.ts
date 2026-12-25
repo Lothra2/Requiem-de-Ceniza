@@ -6,11 +6,12 @@ import ALTOS from '../mundo/altos_celda.json';
 import { memoriaJusta } from '../motor/memoria_tactil';
 import { claveSuelo, esMuro, esAlto } from './suelo_datos';
 import type { DatosLuz } from './luz_pintor';
+import { objetoMeta, imagenViva } from '../motor/assets';
 
 /** Lo que no es obra: roca, peñascos, monte, derrumbes, escombro. */
 const ROCA = /roca|risco|penasco|macizo|derrumbe|escombro|cue_muro|barranco|acantilado|veta|carne|hielo|serac/;
 const G = globalThis as any;
-export interface LamparaViva { cv: HTMLCanvasElement; x: number; y: number; w: number; h: number; usado: number }
+export interface LamparaViva { cv: HTMLCanvasElement; x: number; y: number; w: number; h: number; usado: number; /** Lo alto que tiene delante y todavía no se le recortó (su lámina puede estar bajando). */ falta?: Zona['objetos'] }
 const vivas = new Map<string, LamparaViva | 'pedida'>(); let clave = '', D: DatosLuz | null = null, n = 0; const ms: number[] = [], msA: number[] = [];
 let hilo: Worker | null = null, roto = false;
 function elHilo(): Worker | null {
@@ -41,9 +42,28 @@ function recibir(ev: MessageEvent) {
   if (m.t !== 'lampara' || m.clave !== clave) return; ms.push(m.ms); if (ms.length > 60) ms.shift(); const cv = document.createElement('canvas'); cv.width = m.w; cv.height = m.h; cv.getContext('2d')!.putImageData(new ImageData(m.px, m.w, m.h), 0, 0); vivas.set(m.id, { cv, x: m.x, y: m.y, w: m.w * 2, h: m.h, usado: n });
   const tope = memoriaJusta() ? 30 : 120; if (vivas.size > tope) for (const [k, v] of [...vivas.entries()].filter((e) => e[1] !== 'pedida').sort((a, b) => (a[1] as LamparaViva).usado - (b[1] as LamparaViva).usado)) { if (vivas.size <= tope) break; if (n - (v as LamparaViva).usado < 60) break; (v as LamparaViva).cv.width = 0; vivas.delete(k); }
 }
+// (25 dic 2026) El pintor de la lámpara conoce las casas, las carpas y las torres por sus casillas y su alto en cada una, no por su dibujo: el alero, la cumbrera de más de 210 puntos y lo que
+// sobresale de la planta caían como si fueran el piso de atrás, y el fuego que está del otro lado de la casa encendía un pedazo del techo con un escalón recto. Lo que tiene el fuego a su espalda (la
+// esquina de adelante más allá del fuego en los dos ejes: de él solo se ven caras que no lo miran) se recorta de la lámpara con su silueta de verdad. Una vez por fuego. `__lamparaCaja` lo de antes.
+const DELANTE = /casa_|_casa|torre|capilla|carpa|pabellon|tienda|molino|granero|cabana|choza|estatua|coloso|columna|pilar|obelisco|monolito|acto_hito/;
+function loDeDelante(z: Zona, v: LamparaViva, lx: number, ly: number): Zona['objetos'] {
+  const L: Zona['objetos'] = [];
+  for (const o of z.objetos) {
+    if (!DELANTE.test(o.id)) continue; const hw = (o.hw ?? 1) / 2, hh = (o.hh ?? 1) / 2, ox = o.cx + 0.5, oy = o.cy + 0.5;
+    if (lx > ox + hw + 0.2 || ly > oy + hh + 0.2 || (lx > ox - hw && ly > oy - hh)) continue; // (el fuego le da de frente, o es suyo)
+    const X = (ox - oy) * 16, Y = (ox + oy) * 8; if (X + 420 < v.x || X - 420 > v.x + v.w || Y + 60 < v.y || Y - 640 > v.y + v.h) continue; L.push(o);
+  }
+  return L;
+}
+function recortarLoDeDelante(v: LamparaViva) {
+  v.falta = v.falta!.filter((o) => {
+    const q = objetoMeta(o.id, o.v)?.f?.[0]; if (!q) return false; const X = Math.round((o.cx - o.cy) * 16) - q.ax - v.x, Y = Math.round((o.cx + o.cy + 1) * 8) - q.ay - v.y; if (X > v.w || X + q.w < 0 || Y > v.h || Y + q.h < 0) return false;
+    const im = imagenViva(q); if (!im) return true; const g = v.cv.getContext('2d')!; g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.94; try { g.drawImage(im, q.x, q.y, q.w, q.h, X / 2, Y, q.w / 2, q.h); } catch { g.restore(); return true; } g.restore(); return false;
+  });
+}
 /** La lámpara de esta luz si es de un fuego quieto y ya está armada. */
 export function lamparaDe(z: Zona, l: { id?: string; h: number; c: [number, number, number]; fija?: [number, number]; rb?: number }): LamparaViva | null {
-  if (!l.fija || !l.id || G.__luzRedonda || !elHilo()) return null; zonaLuz(z); const v = vivas.get(l.id); if (v && v !== 'pedida') { v.usado = n; return v; }
+  if (!l.fija || !l.id || G.__luzRedonda || !elHilo()) return null; zonaLuz(z); const v = vivas.get(l.id); if (v && v !== 'pedida') { v.usado = n; const nueva = !v.falta; if (nueva) v.falta = G.__lamparaCaja ? [] : loDeDelante(z, v, l.fija[0], l.fija[1]); if (v.falta!.length && (nueva || (n & 7) === 0)) recortarLoDeDelante(v); return v; }
   if (!v) { vivas.set(l.id, 'pedida'); const c = l.c; hilo!.postMessage({ t: 'lampara', clave, id: l.id, x: l.fija[0], y: l.fija[1], h: l.h, r: l.rb ?? 160, c, calido: c[0] > c[2] + 60 && c[0] >= c[1] }); }
   return null;
 }

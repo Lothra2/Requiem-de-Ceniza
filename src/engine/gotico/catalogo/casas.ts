@@ -1,5 +1,9 @@
 import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
+import { bulto, masa, ruido, type Comp } from '../render';
+import { conTejido } from './arboles_muertos';
+import { nevada } from './arboles_tierras';
+import { escalar } from './seda';
 
 /**
  * Casas y edificios del pueblo: casas de entramado, cabañas de piedra con techo de paja, posada, herrería,
@@ -11,6 +15,8 @@ import { MATERIALES } from '../materiales';
 MATERIALES.casas_revoque = { rampa: ['#1b1915', '#2e2a23', '#433d33', '#5a5244', '#716855', '#887e68', '#9e937c'], ruido: 0.3, escala: 0.18 };
 MATERIALES.casas_vidrio = { rampa: ['#060709', '#0c0e13', '#14171e', '#1d2129', '#282d37'], ruido: 0.3, escala: 0.3, brillo: 0.6 };
 MATERIALES.casas_ventana_luz = { rampa: ['#4a2410', '#6e3a16', '#93561f', '#b5742c', '#d09440', '#e4b45e'], ruido: 0.35, escala: 0.3, emite: true };
+/** Tejuela de madera podrida, en hiladas: lo que asoma donde la nieve se vino abajo. */
+MATERIALES.cn_tejuela = { rampa: ['#0b0908', '#161210', '#241d18', '#342a22', '#45382d', '#584839', '#6c5a48'], ruido: 0.3, escala: 0.4, patron: (p) => { const f = p[2] / 4.6, k = Math.floor(f), t = f - k, u = (p[0] + (k % 2 ? 2.6 : 0)) / 5.2, q = Math.floor(u), h = ruido(q * 3.1, k * 5.7, 2); return (h - 0.5) * 0.34 + (t < 0.2 ? -0.34 : t > 0.85 ? 0.1 : 0) + (u - q < 0.12 ? -0.24 : 0); } };
 MATERIALES.casas_brasa = { rampa: ['#3a0c04', '#62180a', '#8e2a0c', '#b84612', '#dc6e1e', '#f4a03a'], ruido: 0.6, escala: 0.5, emite: true };
 
 // ------------------------------------------------------------------ herramientas compartidas (también las usa pueblo.ts)
@@ -226,8 +232,22 @@ export function matas(a: Arma, ps: Pieza[], n: number, x0: number, x1: number, y
   for (let i = 0; i < n; i++) ps.push(a.elipsoide(rnd(a, x0, x1), rnd(a, y0, y1), 1, rnd(a, 3, 6), rnd(a, 3, 6), rnd(a, 2.5, 5), { mat: a.r() < 0.6 ? 'pasto' : 'hojas', tono: rnd(a, -0.1, 0.1) }));
 }
 
+/**
+ * La nieve de un techo de dos aguas (25 dic 2026; antes era una losa lisa con un rollo en la cumbrera): paños gruesos y desparejos que siguen la pendiente, la cornisa vencida
+ * del alero, la cumbrera que el viento dejó a un lado, y el paño que ya se vino abajo: se ve la tejuela y al pie quedó el montón.
+ */
+function mantoTecho(a: Arma, ps: Pieza[], t: Techo) {
+  const sl = t.H / (t.W / 2), n = Math.hypot(1, sl), Ls = t.L / 2 + t.alL, U = t.W / 2 + t.al, cs: Comp[] = [], cae = (s: number, f: number) => ((s - 15) / 19) ** 2 + ((f - 0.86) / 0.5) ** 2, bu = (s: number, sg: number, f: number, r: V3, alza: number) => { const u = f * U, z = t.z + t.H - u * sl + t.g; cs.push(bulto([t.cx + s, t.cy + sg * (u + (sl / n) * alza), z + alza / n], r, { ejes: [[1, 0, 0], [0, sg / n, -sl / n], [0, (sg * sl) / n, 1 / n]] })); };
+  for (let i = 0; i <= 13; i++) for (let k = 0; k < 6; k++) { const s = -Ls + 2 + (i / 13) * (2 * Ls - 4) + rnd(a, -2, 2), f = 0.1 + (k / 5) * 0.86, q = cae(s, f); if (q < 1) continue; const g = rnd(a, 2.4, 4.6) + (q < 1.5 ? 1.6 : 0) + f * 0.8; bu(s, 1, f, [rnd(a, 7, 10), rnd(a, 8, 11), g], g * 0.35); }
+  for (let i = 0; i <= 9; i++) bu(-Ls + (i / 9) * 2 * Ls, -1, 0.12, [9, 9, 3.4], 1);
+  // la cornisa: se asoma y cuelga; la cumbrera, corrida por el viento
+  for (let i = 0; i <= 15; i++) { const s = -Ls + 1 + (i / 15) * (2 * Ls - 2); if (cae(s, 0.95) < 1.05) continue; bu(s, 1, 1.0, [rnd(a, 5, 7.5), rnd(a, 4, 5.5), rnd(a, 3.4, 5.2)], 0.4); } for (let i = 0; i <= 12; i++) { const s = -Ls + 1 + (i / 12) * (2 * Ls - 2); cs.push(bulto([t.cx + s, t.cy + rnd(a, 0.5, 3.4), t.z + t.H + t.g + rnd(a, 0.2, 2)], [rnd(a, 6.5, 9), rnd(a, 5, 7), rnd(a, 2.6, 4.6)])); }
+  ps.push(masa(cs, { mat: 'ut_nieve', suave: 4.2, tono: -0.04 }));
+  // lo que cayó
+  const m: Comp[] = []; for (let i = 0; i < 17; i++) { const w = a.r() * Math.PI * 2, d = Math.sqrt(a.r()), x = 14 + Math.cos(w) * d * 21, y = t.W / 2 + 15 + Math.sin(w) * d * 8, h = (1 - d) * 7 + rnd(a, 1.4, 3.4); m.push(bulto([x, y, h * 0.35], [rnd(a, 4, 8), rnd(a, 3.4, 6), h])); } ps.push(masa(m, { mat: 'ut_nieve', suave: 2.4, tono: -0.07 })); for (let i = 0; i < 9; i++) { const x = 14 + rnd(a, -29, 29), y = t.W / 2 + rnd(a, 20, 31), r = rnd(a, 1.2, 3); ps.push(a.elipsoide(x, y, r * 0.4, r * 1.2, r, r, { mat: 'ut_nieve', giro: a.r() * 180, tono: -0.06 })); }
+}
 /** La cabaña de piedra; `nieve` es la de los Picos y el Glaciar (`casa_nevada`). */
-function cabanaPiedra(v: string, a: Arma, nieve = false) {
+export function cabanaPiedra(v: string, a: Arma, nieve = false) {
   const ps: Pieza[] = [];
   const mus = v === 'musgosa', luz = v === 'iluminada';
   const LX = 100, LY = 74, Z = 56, pie = mus && !nieve ? 'piedra_musgo' : 'piedra_bloques';
@@ -237,7 +257,7 @@ function cabanaPiedra(v: string, a: Arma, nieve = false) {
   esquinas(a, ps, -LX / 2 + 4.5, LY / 2, 0, Z);
   esquinas(a, ps, LX / 2, -LY / 2 + 4.5, 0, Z);
   const t: Techo = { eje: 'x', cx: 0, cy: 0, z: Z, L: LX, W: LY, H: 46, al: 9, alL: 7, g: 8 };
-  techo(a, ps, t, nieve ? 'ut_nieve' : 'paja', pie, { tono: nieve ? -0.1 : mus ? -0.46 : -0.38 });
+  techo(a, ps, t, nieve ? 'cn_tejuela' : 'paja', pie, { tono: nieve ? 0 : mus ? -0.46 : -0.38 }); if (nieve) mantoTecho(a, ps, t);
   const fy = cara(a, 'y', LY / 2), fx = cara(a, 'x', LX / 2);
   // chimenea de piedra pegada al hastial
   ps.push(fx.bx(16, 7, 0, 22, 14, 44, { mat: pie, tono: 0.04 }), fx.bx(16, 5, 44, 15, 10, 70, { mat: pie, tono: 0.04 }), fx.bx(16, 5, 114, 18, 13, 3, { mat: 'piedra_gris' }), fx.bx(16, 5, 116.5, 9, 6, 1, { mat: 'negro' }));
@@ -247,8 +267,8 @@ function cabanaPiedra(v: string, a: Arma, nieve = false) {
   ventana(a, ps, fx, -18, 24, 12, 15, { luz, marco: 'madera_vieja', alfeizar: 'piedra_gris' });
   ventana(a, ps, fx, -8, Z + 10, 10, 12, { luz, marco: 'madera_vieja', alfeizar: 'piedra_gris', sinCruz: true });
   if (nieve) { // (25 dic 2026) en los Picos y el Glaciar la cabaña de paja con musgo se leía de otro mundo: la nieve en el techo, el fleco de hielo del alero y lo que se arrimó contra los muros
-    for (let i = 0; i < 26; i++) { const s = -LX / 2 - 5 + (i / 25) * (LX + 10) + rnd(a, -1.4, 1.4), l = 3 + a.r() * a.r() * 17; ps.push(a.palo([s, LY / 2 + 8.4, Z - 4.6], [s, LY / 2 + 8.6, Z - 5 - l], 0.95, { mat: 'ut_caramb', r1: 0.1 })); }
-    for (const [x, y, w, d] of [[-34, LY / 2 + 6, 26, 11], [22, LY / 2 + 6, 22, 9], [LX / 2 + 5, 14, 9, 20], [LX / 2 + 4, -22, 8, 15]]) { const P: V3[] = []; for (let k = 0; k < 12; k++) { const g = (k / 12) * Math.PI * 2, q = 0.8 + a.r() * 0.34; P.push([x + Math.cos(g) * w * q, y + Math.sin(g) * d * q, -0.4], [x + Math.cos(g) * w * 0.55 * q, y - 1 + Math.sin(g) * d * 0.5 * q, 5 + a.r() * 5]); } ps.push(a.poliedro(P, { mat: 'ut_nieve', tono: -0.06 })); }
+    for (let i = 0; i < 26; i++) { const s = -LX / 2 - 5 + (i / 25) * (LX + 10) + rnd(a, -1.4, 1.4), l = 3 + a.r() * a.r() * 17; if (s > -2 && s < 30 && i % 3) continue; ps.push(a.palo([s, LY / 2 + 8.4, Z - 4.6], [s, LY / 2 + 8.6, Z - 5 - l], 0.95, { mat: 'ut_caramb', r1: 0.1 })); }
+    for (const [x, y, w, d] of [[-40, LY / 2 + 6, 20, 10], [LX / 2 + 5, 14, 9, 20], [LX / 2 + 4, -22, 8, 15]]) { const P: V3[] = []; for (let k = 0; k < 12; k++) { const g = (k / 12) * Math.PI * 2, q = 0.8 + a.r() * 0.34; P.push([x + Math.cos(g) * w * q, y + Math.sin(g) * d * q, -0.4], [x + Math.cos(g) * w * 0.55 * q, y - 1 + Math.sin(g) * d * 0.5 * q, 5 + a.r() * 5]); } ps.push(a.poliedro(P, { mat: 'ut_nieve', tono: -0.06 })); }
     ps.push(a.caja(-18, LY / 2 + 4, 2.5, 20, 8, 1.4, { mat: 'ut_nieve', tono: -0.1 })); if (!mus) lena(a, ps, -38, LY / 2 + 9, 30, 'x', 3);
   } else if (mus) {
     for (let i = 0; i < 7; i++) { const s = rnd(a, -55, 50), u = rnd(a, 6, 44); ps.push(a.elipsoide(s, u, Z + 46 - u * (46 / 37) + 8.5, rnd(a, 6, 14), rnd(a, 5, 10), 2.5, { mat: 'musgo' })); }
@@ -269,7 +289,7 @@ registrar(
   },
   {
     id: 'casa_nevada', nombre: ['Cabaña nevada', 'Snowbound cottage'], tema: 'acto4' as any, variantes: ['intacta', 'iluminada', 'musgosa'], huella: [8, 6], bloquea: true,
-    armar: (v, _f, a) => cabanaPiedra(v, a, true),
+    ...conTejido((v, _f, a) => { const r = cabanaPiedra(v, a, true), e = Array.isArray(r) ? { piezas: r } : r; return { ps: escalar(e.piezas, 1.55), hs: [], luz: (e as any).resplandor, tras: (x) => nevada(x, { desde: 0.76, respeta: true }), tinta: true }; }, 1.55),
   },
   {
     id: 'casa_dos_pisos', nombre: ['Casa de dos pisos', 'Two-story house'], tema: 'casas', variantes: ['intacta', 'iluminada', 'abandonada'], huella: [9, 7], bloquea: true,

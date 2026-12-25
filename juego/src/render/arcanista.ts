@@ -22,7 +22,7 @@ import { E } from '../nucleo/lienzo';
 import { chispasLibres } from './energia';
 import { prender, bolaFuego, anilloFuego } from './fuego_especial';
 import { Sonido } from '../audio/sonido';
-import { poderesEncima } from './bajo_lo_alto';
+import { cajasDe, type Caja, poderesEncima } from './bajo_lo_alto';
 import { Lote, aro, grietasDe, pintaGrietas, aura, pega, mezcla, pintaMat, type Pal, type Grieta } from './templario';
 import { manoAhora, puntaAhora } from './peso_poder';
 import { HABILIDADES } from '../datos/clases';
@@ -31,7 +31,8 @@ import { poderes3b, vivo3b } from './poderes3b';
 
 type AP = (x: number, y: number) => [number, number];
 type RGB = [number, number, number];
-interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number } }
+interface Item { prof: number; draw: () => void; ax?: number; ay?: number; rodea?: { r: number; lado: number }; caja?: Caja; que?: string; mo?: string }
+const CJ = cajasDe('arcanista'); // (lo que ocupa cada dibujo, para que lo alto de al lado no lo corte: render/bajo_lo_alto.ts)
 
 export const arcanistaViva = () => { const w = window as any; return !w.__sinPoderesVivos && !w.__sinMateria && !w.__arcanistaVieja; };
 const HABS_A = new Set(['saeta_ignea', 'brasas_saltarinas', 'bola_fuego', 'muro_fuego', 'combustion', 'lanza_magma', 'meteoro', 'sol_negro', 'esquirla', 'armadura_escarcha',
@@ -255,7 +256,7 @@ export function golpeArcanista(ev: any): boolean {
 const conFluido = () => !(window as any).__poderesDisco && llamasListas();
 /** La cola del Astro: por donde pasa deja estallidos simulados que nacen blancos, se enfrían a rojo y se van en humo (el mismo recorrido de `astro`). */
 function colaAstro(x: number, y: number, d: number) {
-  const n = E.tactil ? 11 : 20; for (let i = 0; i < n; i++) { const tt = d * ((i + 0.4) / n), q = (tt / d) ** 1.5, dx = 100 * (1 - q), z = 250 * (1 - q); ponerFx(i > n * 0.55 ? (i & 1 ? 'estallido_s1' : 'estallido_s2') : 'estallido_c' + (1 + (i % 3)), 'fuego', x + dx / 32 + rnd(-0.08, 0.08), y - dx / 32 + rnd(-0.08, 0.08), { z: Math.max(0, z - 6), t: -tt, vel: 1.35, luz: i % 4 ? 0 : 0.6, prof: 0.2 }); }
+  const n = E.tactil ? 11 : 20; for (let i = 0; i < n; i++) { const tt = d * ((i + 0.4) / n), q = (tt / d) ** 1.5, dx = 100 * (1 - q), z = 250 * (1 - q); ponerFx(i > n * 0.55 ? (i & 1 ? 'estallido_s1' : 'estallido_s2') : 'estallido_c' + (1 + (i % 3)), 'fuego', x, y, { ox: dx + rnd(-2.5, 2.5), z: Math.max(0, z - 6 + rnd(-1.3, 1.3)), t: -tt, vel: 1.35, luz: i % 4 ? 0 : 0.6, prof: 0.2 }); } // (el pie de cada bocanada es donde va a pegar: corrido por el piso caía adentro de la estatua de al lado)
 }
 /** Donde cae el Astro o el Sol negro: el cráter quemado, las grietas al rojo, el fuego que queda, dos ondas, el reventón, el humo y la roca que salta. */
 function impactoAstro(cx: number, cy: number, sol: boolean) {
@@ -921,9 +922,9 @@ export function itemsArcanista(ctx: CanvasRenderingContext2D, j: Juego, aP: AP):
       f.pts.forEach((q, i) => { const k = Math.round((q[0] + q[1]) * 2) * 1000 + Math.round((q[0] - q[1]) * 0.7); let c = cub.get(k); if (!c) cub.set(k, c = { x: f.x + q[0], y: f.y + q[1], s: new Set() }); c.s.add(i); });
       for (const c of cub.values()) out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + 0.05, draw: () => { soloEl = c.s; try { dibFx(ctx, f, aP, j, 0); } finally { soloEl = null; } } });
       continue; }
-    if (f.k === 'llamas' || f.k === 'cristales') { out.push({ ax: f.x, ay: f.y, prof: pr - 0.6, draw: () => dibFx(ctx, f, aP, j, -1) }); out.push({ ax: f.x, ay: f.y, prof: pr + 0.6, draw: () => dibFx(ctx, f, aP, j, 1) }); continue; }
+    if (f.k === 'llamas' || f.k === 'cristales') { out.push({ que: f.k, mo: 'arcanista', caja: CJ[f.k], ax: f.x, ay: f.y, prof: pr - 0.6, draw: () => dibFx(ctx, f, aP, j, -1) }); out.push({ que: f.k, mo: 'arcanista', caja: CJ[f.k], ax: f.x, ay: f.y, prof: pr + 0.6, draw: () => dibFx(ctx, f, aP, j, 1) }); continue; }
     const prof = plano ? -1e6 + pr + 0.6 : f.k === 'sepulcro' ? (f.m ? f.m.x + f.m.y : pr) + 0.08 : f.k === 'prisma' || (f.k === 'estallido' && f.m) ? hp + 0.4 : f.k === 'niebla' ? pr + 0.9 : pr + 0.3;
-    out.push({ ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j) }); }
+    out.push({ que: f.k, mo: 'arcanista', caja: CJ[f.k], ax: f.x, ay: f.y, prof, draw: () => dibFx(ctx, f, aP, j) }); }
   for (const it of out) { const d = it.draw; it.draw = () => { try { d(); } catch (e) { console.warn('arcanista', e); } }; }
   if (j.heroe.d.clase === 'arcanista') itemsEnCurso(ctx, j, aP, out);
   const w = window as any; if (w.__medirArcanista) { w.__arcanistaMs ??= { ms: 0, cuadros: 0 }; w.__arcanistaMs.cuadros++; for (const it of out) { const d = it.draw; it.draw = () => { const t0 = performance.now(); d(); w.__arcanistaMs.ms += performance.now() - t0; }; } }

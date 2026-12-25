@@ -3,6 +3,7 @@
 // fluidos en 3D (hornear/fuego3d: combustión, flotación, vorticidad) pasada a pixel art a la escala exacta del juego, en índices de una rampa:
 // acá se pinta del color de cada elemento (fuego, sombra, escarcha, veneno, luz, sangre, tierra...) la primera vez que hace falta.
 // Las hojas pesan de 8 a 200 KB y van en mov/fx. `__fuegoDoomViejo` vuelve al autómata y a las bolas de antes en todo.
+import type { Caja } from './bajo_lo_alto';
 import { E } from '../nucleo/lienzo';
 import { impactoEn } from './impacto';
 import { cortinaEn, estallaHielo, estallaLuz, estallaSombra } from './reventones';
@@ -112,7 +113,7 @@ export function llamaDePie(ctx: CanvasRenderingContext2D, el: ElFx, x: number, y
 }
 
 // ------------------------------------------------------------------ lo que queda en el mundo
-export interface Llama { /** segundos de la hoja que se saltan al empezar */ ini?: number; n: string; el: ElFx; x: number; y: number; z: number; t: number; d: number; esc: number; serie?: number; sigue?: { x: number; y: number } | null; alfa: number; sem: number; espejo: boolean; luz: number; r: number; prof: number; vel: number; vx: number; vy: number; vz: number; tras?: boolean }
+export interface Llama { /** segundos de la hoja que se saltan al empezar */ ini?: number; n: string; el: ElFx; x: number; y: number; z: number; t: number; d: number; esc: number; serie?: number; sigue?: { x: number; y: number } | null; alfa: number; sem: number; espejo: boolean; luz: number; r: number; prof: number; vel: number; vx: number; vy: number; vz: number; tras?: boolean; /** corrido a un lado en la pantalla, en puntos (la estela de lo que cae en diagonal: su pie sigue donde va a pegar) */ ox?: number }
 const mundo: Llama[] = []; const TOPE = () => (E.tactil ? 60 : 130);
 ((window as any).__limpiadores ??= []).push(() => { mundo.length = 0; });
 /**
@@ -125,19 +126,22 @@ export function ponerFx(n: string, el: ElFx, x: number, y: number, o: Partial<Ll
 }
 export function moverLlamas(dt: number) { cuidar(); for (let i = mundo.length - 1; i >= 0; i--) { const q = mundo[i]; q.t += dt; if (q.sigue) { q.x = q.sigue.x; q.y = q.sigue.y; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.t >= q.d) mundo.splice(i, 1); } }
 type AP = (x: number, y: number) => [number, number];
-export interface ItemFx { prof: number; draw: () => void; ax: number; ay: number; mx?: number }
+export interface ItemFx { prof: number; draw: () => void; ax: number; ay: number; mx?: number; caja?: Caja }
 const anchos = new Map<string, number>(); const medioAncho = (n: string) => { let v = anchos.get(n); if (v === undefined) { const h = hojaDe(n); if (!h) return 24; v = 0; for (const L of h.cu) for (const c of L) v = Math.max(v, c[2] / 2); anchos.set(n, v); } return v; };
+// (la caja del dibujo entero, de todos sus cuadros, espejada: render/bajo_lo_alto.ts)
+const cajasHoja = new Map<string, Caja>(); const cajaHoja = (n: string): Caja => { let v = cajasHoja.get(n); if (!v) { const h = hojaDe(n); if (!h) return [-24, -60, 24, 14]; let m = 0, t = 0, b = 0; for (const L of h.cu) for (const c of L) { if (!c[2]) continue; m = Math.max(m, c[4], c[2] - c[4]); t = Math.max(t, c[5]); b = Math.max(b, c[3] - c[5]); } cajasHoja.set(n, v = [-m, -t, m, b]); } return v; };
 export function itemsLlamas(ctx: CanvasRenderingContext2D, aP: AP): ItemFx[] {
   const out: ItemFx[] = []; for (const q of mundo) { if (q.t < 0) continue; const h = hojaDe(q.n); if (!h) continue; const i = h.lazo ? cuadroLazo(q.n, q.t * q.vel, q.sem % 32) : (q.t + (q.ini ?? 0)) * q.vel * h.fps, fin = h.lazo ? Math.min(1, (q.d - q.t) / 0.45, q.t / 0.16 + 0.2) : 1;
-    const dib = (serie: number) => () => { const [px, py] = aP(q.x, q.y); pintaFx(ctx, q.n, q.el, i, px, py - q.z, { serie, alfa: q.alfa * (h.lazo ? Math.min(1, fin * 1.6) : 1), esc: q.esc * (h.lazo && fin < 1 ? 0.6 + 0.4 * fin : 1), espejo: h.capas ? false : q.espejo }); };
-    if (h.capas) { out.push({ prof: q.x + q.y - q.r * 0.75 + q.prof, ax: q.x, ay: q.y, draw: dib(0) }, { prof: q.x + q.y + q.r * 0.75 + q.prof, ax: q.x, ay: q.y, draw: dib(1) }); }
-    else out.push({ prof: q.x + q.y + (q.tras ? -0.3 : 0.3) + q.prof, ax: q.x, ay: q.y, mx: medioAncho(q.n) * q.esc, draw: dib(q.serie ?? 0) }); }
+    const ox = q.ox ?? 0, dib = (serie: number) => () => { const [px, py] = aP(q.x, q.y); pintaFx(ctx, q.n, q.el, i, px + ox, py - q.z, { serie, alfa: q.alfa * (h.lazo ? Math.min(1, fin * 1.6) : 1), esc: q.esc * (h.lazo && fin < 1 ? 0.6 + 0.4 * fin : 1), espejo: h.capas ? false : q.espejo }); };
+    const c0 = cajaHoja(q.n), cj: Caja = [c0[0] * q.esc - 10 + ox, c0[1] * q.esc - q.z - 10, c0[2] * q.esc + 10 + ox, c0[3] * q.esc - q.z + 10];
+    if (h.capas) { out.push({ prof: q.x + q.y - q.r * 0.75 + q.prof, ax: q.x, ay: q.y, caja: cj, draw: dib(0) }, { prof: q.x + q.y + q.r * 0.75 + q.prof, ax: q.x, ay: q.y, caja: cj, draw: dib(1) }); }
+    else out.push({ prof: q.x + q.y + (q.tras ? -0.3 : 0.3) + q.prof, ax: q.x, ay: q.y, caja: cj, mx: medioAncho(q.n) * q.esc, draw: dib(q.serie ?? 0) }); }
   return out;
 }
 /** Las luces de lo que arde (luces.ts). Un estallido pega fuerte y se apaga con su fuego. */
 export function lucesLlamas(aP: AP): { id: string; x: number; y: number; h: number; r: number; c: [number, number, number]; k: number }[] {
   const out: any[] = []; mundo.forEach((q, i) => { const c = LUZ_FX[q.el]; if (!c || q.luz <= 0 || q.t < 0) return; const h = hojaDe(q.n); if (!h) return; const u = q.t / q.d, k = h.lazo ? Math.min(1, (q.d - q.t) / 0.5, q.t / 0.1) * (0.82 + 0.18 * Math.sin(q.t * 23 + q.sem)) : u < 0.08 ? u / 0.08 : Math.max(0, 1 - (u - 0.08) / 0.55) ** 1.4; if (k < 0.03) return;
-    const [x, y] = aP(q.x, q.y), g = /estallido_x|onda_[gxl]/.test(q.n) ? 330 : /_[gl]|estallido_[ms]|onda_[ms]/.test(q.n) ? 230 : /_m|estallido_c|onda_c|columna/.test(q.n) ? 150 : 84; out.push({ id: 'fx' + q.sem + '_' + i, x, y, h: 26 + q.z, r: g * Math.sqrt(q.esc), c, k: k * q.luz }); }); return out;
+    const [x, y] = aP(q.x, q.y), g = /estallido_x|onda_[gxl]/.test(q.n) ? 330 : /_[gl]|estallido_[ms]|onda_[ms]/.test(q.n) ? 230 : /_m|estallido_c|onda_c|columna/.test(q.n) ? 150 : 84; out.push({ id: 'fx' + q.sem + '_' + i, x: x + (q.ox ?? 0), y, h: 26 + q.z, r: g * Math.sqrt(q.esc), c, k: k * q.luz }); }); return out;
 }
 G.__llamas = { mundo, pintadas, listo: () => !!man, poner: ponerFx, hojas: () => man, calentar: calentarLlamas };
 

@@ -1,12 +1,30 @@
 // Lo que la historia dibuja sobre el mundo: fantasmas pálidos, voces que flotan y las marcas de misión sobre la gente.
-import { ctx, ZM, MW, W, H, ESCALA, E, ALTO_HUD } from '../nucleo/lienzo';
+import { ctx, ZM, MW, MH, W, H, ESCALA, E, ALTO_HUD } from '../nucleo/lienzo';
 import { aPant, framesMonstruo } from '../render/escena';
 import { dibujarTenido } from '../motor/assets';
 import { fantasmas, ecos, marcaNpc } from '../juego/historia';
 import { texto, TT, envolver, ancho } from './comun';
 import { hudPintado, subtitulo } from './hud_piezas';
+import { hud, cruzan } from './hud_rects';
 import type { Juego } from '../juego/mundo';
 import { dibujarLevantate } from './piedra_ui';
+
+/** (25 dic 2026) La línea de un fantasma parado arriba en la pantalla caía debajo de la fila de botones del teléfono y no se leía. Se corre al sitio
+ *  libre más cercano (abajo o a un lado) que no pise lo que el HUD lleva arriba ni caiga encima del héroe, y se queda ahí mientras siga libre
+ *  (x, y, w y h en puntos del mundo, `hud` en los de la interfaz; hx, hy los pies del héroe). `__ecoTapado` lo de antes. */
+function sitioEco(e: object, x: number, y: number, w: number, h: number, hx: number, hy: number): [number, number] {
+  if ((window as any).__ecoTapado) return [x, y];
+  const R = Object.values(hud).filter((r) => r[1] < MH * ZM * 0.5), g = e as { cdx?: number; cdy?: number; vdx?: number; vdy?: number };
+  const libre = (dx: number, dy: number, m = 0) => { const X = x + dx, Y = y + dy; if (X < 2 || X + w > MW - 2 || Y < 2) return false; if (X < hx + 24 - m && X + w > hx - 24 + m && Y < hy - m && Y + h > hy - 80 + m) return false; return !R.some((r) => cruzan([X * ZM, Y * ZM, w * ZM, h * ZM], [r[0] - 5 + m, r[1] - 3 + m, r[2] + 10 - 2 * m, r[3] + 6 - 2 * m])); };
+  let bx = 0, by = 0;
+  if (R.some((r) => cruzan([x * ZM, y * ZM, w * ZM, h * ZM], r))) {
+    let mejor = Infinity; for (let dy = 0; dy <= 130; dy += 5) for (let dx = 0; dx <= 260; dx += 10) { const c = dy + dx * 0.6; if (c >= mejor) break; if (libre(dx, dy)) { mejor = c; bx = dx; by = dy; break; } if (dx && libre(-dx, dy)) { mejor = c; bx = -dx; by = dy; break; } }
+    // (el sitio de antes sigue libre y no queda mucho peor: no salta de un lado al otro mientras el héroe camina)
+    if (g.cdx !== undefined && (g.cdx || g.cdy) && g.cdy! + Math.abs(g.cdx) * 0.6 < mejor + 40 && libre(g.cdx, g.cdy!, 3)) { bx = g.cdx; by = g.cdy!; }
+  }
+  g.cdx = bx; g.cdy = by; g.vdx = g.vdx === undefined ? bx : g.vdx + (bx - g.vdx) * 0.15; g.vdy = g.vdy === undefined ? by : g.vdy + (by - g.vdy) * 0.15;
+  return [x + g.vdx, y + g.vdy];
+}
 
 export function dibujarHistoria(j: Juego, tiempo: number) {
   dibujarLevantate(j, tiempo); // («Levántate», ui/piedra_ui.ts)
@@ -41,7 +59,8 @@ export function dibujarHistoria(j: Juego, tiempo: number) {
     const a = Math.min(1, e.t / 0.4, (e.dur - e.t) / 1.2);
     ctx.globalAlpha = Math.max(0, a);
     // (en el mundo ampliado la letra salía al doble y se iba de la pantalla: ahora mide lo mismo a cualquier vista y no se sale por los lados)
-    const q = hudPintado() ? Math.max(0.5, 1.15 / ZM) : 1, ls = envolver(TT(e.txt), 300 * q, 13 * q), an = Math.max(...ls.map((l) => ancho(l, 13 * q))) / 2 + 6, X = hudPintado() ? Math.max(an, Math.min(MW - an, px)) : px, Y0 = hudPintado() ? Math.max(20 + ls.length * 16 * q, py - 118 - e.t * 6) : py - 118 - e.t * 6;
+    const q = hudPintado() ? Math.max(0.5, 1.15 / ZM) : 1, ls = envolver(TT(e.txt), 300 * q, 13 * q), an = Math.max(...ls.map((l) => ancho(l, 13 * q))) / 2 + 6, X1 = hudPintado() ? Math.max(an, Math.min(MW - an, px)) : px, alto = ls.length * 16 * q, Y1 = hudPintado() ? Math.max(20 + alto, py - 118 - e.t * 6) : py - 118 - e.t * 6;
+    let X = X1, Y0 = Y1; if (hudPintado()) { const [hx, hy] = aPant(j.heroe.x, j.heroe.y), [sx, sy] = sitioEco(e, X1 - an, Y1 - alto + 3 * q, an * 2, alto + 2, hx, hy); X = sx + an; Y0 = sy + alto - 3 * q; }
     ls.forEach((l, i) => texto(l, X, Y0 - (ls.length - 1 - i) * 16 * q, { alin: 'center', tam: 13 * q, color: e.color }));
     ctx.globalAlpha = 1;
   }

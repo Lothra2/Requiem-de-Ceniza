@@ -21,11 +21,12 @@
 // los poderes también la parten (`cajasPoder`: dónde nacieron los del cuadro anterior) y lo que igual quede debajo de una pieza que tiene detrás se SUBE
 // justo encima de ella, si en el medio no hay otra que lo tape ni un cuerpo delante. `__poderesEnteros` vuelve a antes de esto.
 import { dibujar, type Cuadro } from '../motor/assets';
+import CAJAS from './cajas_poder.json';
 
 /** Una pieza de poder (o lo que sea del orden) que sabe dónde nace. */
 export interface ConAncla { prof: number; ax?: number; ay?: number }
 /** Una pieza alta del cuadro: su huella, su profundidad, su caja en pantalla y con qué pintar su silueta. */
-export interface Tapa { x0: number; y0: number; x1: number; y1: number; prof: number; l: number; t: number; r: number; b: number; xy: number; q: Cuadro; px: number; py: number; fa: number; fb: number; fy: number; fy0: number; bl: boolean; i: number; o: object }
+export interface Tapa { x0: number; y0: number; x1: number; y1: number; prof: number; l: number; t: number; r: number; b: number; xy: number; q: Cuadro; px: number; py: number; fa: number; fb: number; fy: number; fy0: number; bl: boolean; i: number; o: object; /** su lugar en el orden (para bajarla) */ it?: { prof: number } }
 
 export const poderesEncima = (): boolean => !!(window as any).__poderesEncima;
 /** (pruebas) Suma a `__bajoLoAltoMs` lo que costó algo de esto fuera de `bajoLoAlto` (la luz tapada, el rayo tapado, las tiras). */
@@ -46,11 +47,13 @@ export function quedaTapado(que: 'luz' | 'arco'): boolean {
 export function gastarTapado(que: 'luz' | 'arco', t0: number): void { const d = performance.now() - t0; gastado[que] += d; tipico[que] = d; }
 /** Cuánto llega a los lados lo que nace en un ancla (puntos de la pantalla del mundo). */
 const MARGEN = 110;
+/** Lo más lejos a los lados que se mira una pieza para lo que trae su propia caja (lo que cae en diagonal). */
+const ANCHO = 190;
 
 /** Pone el ancla a una pieza del orden (y la devuelve). */
 export function anclar<T extends { prof: number }>(it: T, x: number, y: number): T { (it as any).ax = x; (it as any).ay = y; return it; }
 
-type ItemObj = { /** medio ancho del dibujo en puntos, si se sabe */ mx?: number; prof: number; draw: () => void; t?: string; o?: any; q?: Cuadro; px?: number; py?: number; fa?: number; fb?: number; fy?: number; fy0?: number; ax?: number; ay?: number; banda?: boolean; rodea?: { r: number; lado: number } };
+type ItemObj = { /** medio ancho del dibujo en puntos, si se sabe */ mx?: number; /** lo que ocupa el dibujo alrededor de donde nace, si pasa de `CAJA0` (izquierda, arriba, derecha, abajo) */ caja?: Caja; prof: number; draw: () => void; t?: string; o?: any; q?: Cuadro; px?: number; py?: number; fa?: number; fb?: number; fy?: number; fy0?: number; ax?: number; ay?: number; banda?: boolean; rodea?: { r: number; lado: number }; /** (pruebas) qué es y de qué módulo, para `__mideCajas` */ que?: string; mo?: string };
 
 /** Las piezas altas del último cuadro (las arma bajoLoAlto; las usan el rayo y la luz, que se pintan después). */
 let tapas: Tapa[] = [];
@@ -61,12 +64,26 @@ const detras = (T: Tapa, bx: number, by: number): boolean => (bx < T.x0 || by < 
 /** ¿Y del todo delante (pasada su cara de adelante, sin quedar detrás por el otro lado)? */
 const delante = (T: Tapa, bx: number, by: number): boolean => (bx >= T.x1 || by >= T.y1) && !(bx < T.x0 || by < T.y0);
 
-/** Dónde nacieron los poderes del último cuadro (casillas, uno por casilla). */
-const nacen = new Map<number, [number, number]>();
+/** Lo que ocupa el dibujo de un poder alrededor de donde nace (izquierda, arriba, derecha, abajo, en puntos de la pantalla del mundo). Lo que cae del cielo o se levanta más trae la suya (`caja` en
+ * su pieza del orden): se midió poder por poder con t5430. Con una caja corta, la pieza alta de al lado se parte solo cerca del piso y el resto le corta el dibujo en rectángulos (los meteoros
+ * junto al gigante del Glaciar, 25 dic 2026). `__cajaCorta` lo de antes. */
+export type Caja = readonly [number, number, number, number];
+export const CAJA0: Caja = [-64, -210, 64, 24];
+/** Lo que vuela (con su estela). */
+export const CAJA_TIRO: Caja = [-112, -230, 112, 64];
+/** Las cajas medidas de los dibujos de cada módulo que pasan de `CAJA0` (cajas_poder.json, lo escribe `ESCRIBE=1 t5430_cajas_poder.cjs`). */
+export const cajasDe = (modulo: string): Record<string, Caja | undefined> => (CAJAS as unknown as Record<string, Record<string, Caja>>)[modulo] ?? {};
+/** La de algo redondo de radio `R` a `z` de alto. */
+export const cajaR = (R: number, z = 0): Caja => [-R - 6, -z - R - 6, R + 6, Math.max(14, R * 0.8 - z)];
+const cajaCorta: Caja = [-40, -92, 40, 14];
+const cajaDe = (it: ItemObj): Caja => { if ((window as any).__cajaCorta) return cajaCorta; if (it.caja) return it.caja; const m = it.mx ?? 0; return m > 64 ? [-m, -200, m, 24] : CAJA0; };
+
+/** Dónde nacieron los poderes del último cuadro (uno por casilla: x, y y lo que ocupan sus dibujos juntos). */
+const nacen = new Map<number, [number, number, number, number, number, number]>();
 /** Suma a las cajas de los cuerpos (escena.ts: lo que tiene una cerca se parte en tiras) las de los poderes del cuadro anterior. */
 export function cajasPoder(out: number[], aP: (x: number, y: number) => [number, number], W: number, H: number): void {
   if ((window as any).__poderesEnteros) return;
-  for (const [x, y] of nacen.values()) { const [sx, sy] = aP(x, y); if (sx < -80 || sx > W + 80 || sy < -20 || sy > H + 120) continue; out.push(sx - 40, sy - 92, sx + 40, sy + 14); }
+  for (const [x, y, l, t, r, b] of nacen.values()) { const [sx, sy] = aP(x, y); if (sx + r < -40 || sx + l > W + 40 || sy + b < -20 || sy + t > H + 20) continue; out.push(sx + l, sy + t, sx + r, sy + b); }
 }
 
 /**
@@ -102,7 +119,7 @@ function armarTapas(items: ItemObj[], aP: (x: number, y: number) => [number, num
     const x0p = px - q.ax, fa = it.fa ?? 0, fb = it.fb ?? q.w, l = x0p + fa, r = x0p + fb, fy0 = it.fy0 ?? 0, fy = it.fy ?? q.h - fy0, t = py - q.ay + fy0, b = t + fy;
     if (r < -60 || l > W + 60 || b < -40 || t > H + 260 || r < L || l > R || b < T0 || t > B) continue;
     const x0 = Math.round(o.cx - (o.hw - 1) / 2), y0 = Math.round(o.cy - (o.hh - 1) / 2);
-    tapas.push({ x0, y0, x1: x0 + o.hw, y1: y0 + o.hh, prof: it.prof, l, t, r, b, xy: ((l + r) / 2 - o0[0]) / 16, q, px, py, fa, fb, fy, fy0, bl: !!o.bloquea, i: idTapa++, o });
+    tapas.push({ x0, y0, x1: x0 + o.hw, y1: y0 + o.hh, prof: it.prof, l, t, r, b, xy: ((l + r) / 2 - o0[0]) / 16, q, px, py, fa, fb, fy, fy0, bl: !!o.bloquea, i: idTapa++, o, it });
   }
   tapas.sort((a, b) => a.prof - b.prof);
   return tapas;
@@ -112,22 +129,23 @@ function bajar(items: ItemObj[], aP: (x: number, y: number) => [number, number],
   let bl = 1e9, bt = 1e9, br = -1e9, bb = -1e9; const anc: ItemObj[] = [];
   for (const it of items) if (it.ax !== undefined && it.ay !== undefined && it.prof > -1e5 && it.t !== 'objetos') { anc.push(it); const [ex, ey] = aP(it.ax, it.ay); const e = it.rodea ? it.rodea.r * 23 + 40 : 0; bl = Math.min(bl, ex - e); br = Math.max(br, ex + e); bt = Math.min(bt, ey); bb = Math.max(bb, ey); }
   if (bl > br) { if (!solo) pendiente = { items, aP, W, H }; return; }
-  for (const it of anc) { if (it.banda || nacen.size >= 40) continue; const k = Math.round(it.ax!) * 4096 + Math.round(it.ay!); if (!nacen.has(k)) nacen.set(k, [it.ax!, it.ay!]); }
+  for (const it of anc) { if (it.banda) continue; const k = Math.round(it.ax!) * 4096 + Math.round(it.ay!), n = nacen.get(k), c = cajaDe(it);
+    if (n) { if (c[0] < n[2]) n[2] = c[0]; if (c[1] < n[3]) n[3] = c[1]; if (c[2] > n[4]) n[4] = c[2]; if (c[3] > n[5]) n[5] = c[3]; } else if (nacen.size < 40 || it.caja) nacen.set(k, [it.ax!, it.ay!, c[0], c[1], c[2], c[3]]); }
   // (con margen para las luces y el rayo de esos mismos poderes, que se piden después: así se arman una vez por cuadro)
   const taps = armarTapas(items, aP, W, H, [bl - MARGEN - 300, bt - 300, br + MARGEN + 300, bb + 400]);
   if (!taps.length) return;
   let ul = 1e9, ut = 1e9, ur = -1e9, ub = -1e9; for (const T of taps) { ul = Math.min(ul, T.l); ut = Math.min(ut, T.t); ur = Math.max(ur, T.r); ub = Math.max(ub, T.b); }
   // lo que rodea un punto: en tiras si alguna pieza alta lo pisa (si no, como estaba: una sola pieza)
-  if (!solo) for (const it of anc) if (it.rodea) partirRodea(it, items, taps, aP, ctx);
   // (las piezas altas por columnas de pantalla de 128 puntos, con lo que llega a los lados: cada poder mira solo las de su columna)
-  const COL = 128, cols = new Map<number, Tapa[]>();
-  for (const T of taps) for (let c = Math.floor((T.l - MARGEN) / COL), c1 = Math.floor((T.r + MARGEN) / COL); c <= c1; c++) { let l = cols.get(c); if (!l) cols.set(c, l = []); l.push(T); }
-  const dbg = (window as any).__bajoLoAltoDbg as unknown[] | undefined;
-  for (const it of anc) {
+  const COL = 128, cols = new Map<number, Tapa[]>(), porColumnas = () => { cols.clear(); for (const T of taps) for (let c = Math.floor((T.l - ANCHO) / COL), c1 = Math.floor((T.r + ANCHO) / COL); c <= c1; c++) { let l = cols.get(c); if (!l) cols.set(c, l = []); l.push(T); } };
+  porColumnas(); if (!solo && !w.__poderesEnteros && !w.__cajaCorta && !w.__altoNoBaja && bajarLoAlto(items, anc, cols, COL, aP)) { taps.sort((a, b) => a.prof - b.prof); porColumnas(); }
+  if (!solo) for (const it of anc) if (it.rodea) partirRodea(it, items, taps, aP, ctx);
+  const dbg = (window as any).__bajoLoAltoDbg as unknown[] | undefined, subidos: Subido[] = [], de0 = new Map<ItemObj, number>(); let kk = -1;
+  for (const it of anc) { kk++;
     if (it.ax === undefined || it.ay === undefined || (it.rodea && !solo)) continue;
     const ax = it.ax, ay = it.ay; let p = it.prof, [ex, ey] = aP(ax, ay);
     // (lejos en pantalla de toda pieza alta: nada que mirar; las franjas del piso son filas enteras)
-    if (!it.banda && (ex < ul - MARGEN || ex > ur + MARGEN || ey < ut || ey > ub + 6)) continue;
+    if (!it.banda && (ex < ul - ANCHO || ex > ur + ANCHO || ey < ut || ey + cajaDe(it)[1] > ub + 6)) continue;
     // (solo las piezas con la profundidad entre el ancla menos 9 y la del poder: las de más atrás no pisan en pantalla lo que nace
     // en el ancla, ni las franjas de un muro a más de unas 7 celdas a su costado)
     const ts = it.banda ? taps : cols.get(Math.floor(ex / COL)); if (!ts) continue;
@@ -147,6 +165,7 @@ function bajar(items: ItemObj[], aP: (x: number, y: number) => [number, number],
       p = Math.min(p, T.prof - 0.004);
     }
     if (p === it.prof && !it.banda && !solo && !w.__poderesEnteros) p = subir(ts, i1, it, ax, ay, ex === ex ? ex : aP(ax, ay)[0], ex === ex ? ey : aP(ax, ay)[1]);
+    if (p > it.prof && !solo) { const [sx, sy] = ex === ex ? [ex, ey] : aP(ax, ay); subidos.push({ p: it.prof, q: p, k: kk, x: sx, y: sy, mx: Math.max(12, it.mx ?? 24) }); de0.set(it, it.prof); }
     if (p !== it.prof) { if (dbg) dbg.push([ax, ay, it.prof, p]); if (cuenta && solo) w.__bajoLoAltoN++; if (!solo) it.prof = p; }
     // (con la cuenta y sin la bandera: vuelve a mirar con la profundidad que quedó; lo que siga encima de una pieza que tiene delante
     // cuenta, para que la prueba lo vea si algo se escapa)
@@ -157,15 +176,51 @@ function bajar(items: ItemObj[], aP: (x: number, y: number) => [number, number],
       if (ex < T.l - mg || ex > T.r + mg || ey < T.t || ey > T.b + 6) continue; w.__bajoLoAltoN++; break; }
     if (tc) w.__bajoLoAltoMs.cuenta = (w.__bajoLoAltoMs.cuenta ?? 0) + performance.now() - tc;
   }
+  if (subidos.length) arrastrar(anc, subidos, de0, cols, COL, aP);
 }
 
-/** Lo que nace delante de una pieza que se iba a pintar después: justo encima de ella, si nada de lo que hay entre medio lo tapa. */
+/** Lo que se subió encima de una pieza: su número de antes, el de ahora, su lugar en el orden y dónde cae en pantalla. */
+interface Subido { p: number; q: number; k: number; x: number; y: number; mx: number }
+/** (25 dic) Lo que sube arrastra a lo que tenía delante: la nube de la bomba subía encima de la estatua y le pasaba por encima a sus propias llamas, que se quedaban con su número.
+ * Cada pieza de poder que iba después de una subida, y la pisa en pantalla, sube con ella y en el mismo orden. `__subidaSola` lo de antes. */
+function arrastrar(anc: ItemObj[], subidos: Subido[], de0: Map<ItemObj, number>, cols: Map<number, Tapa[]>, COL: number, aP: (x: number, y: number) => [number, number]): void {
+  if ((window as any).__subidaSola) return;
+  for (let k = 0; k < anc.length; k++) { const it = anc[k]; if (it.banda || it.rodea || it.ax === undefined || it.ay === undefined) continue; const p = de0.get(it) ?? it.prof, mx = Math.max(12, it.mx ?? 24); let q = it.prof, ex = NaN, ey = NaN;
+    for (const s of subidos) { if (s.q <= q - 1e-6 || s.p > p || (s.p === p && s.k >= k)) continue; if (ex !== ex) [ex, ey] = aP(it.ax, it.ay); if (Math.abs(ex - s.x) > mx + s.mx || Math.abs(ey - s.y) > 120) continue; q = Math.max(q, s.q + 0.0004 + (p - s.p) * 1e-4 + (k - s.k) * 1e-7); }
+    if (q <= it.prof) continue;
+    // (lo mismo que `subir`: si en el medio hay algo que lo tapa o un cuerpo que va delante, se queda donde estaba)
+    const ts = cols.get(Math.floor(ex / COL)); let no = false; if (ts) for (const T of ts) if (T.prof >= it.prof && T.prof < q && ex >= T.l - mx && ex <= T.r + mx && ey >= T.t && ey <= T.b + 6 && detras(T, it.ax, it.ay)) { no = true; break; }
+    for (let i = 0; !no && i < losCuerpos.length; i += 2) if (losCuerpos[i] > it.prof && losCuerpos[i] <= q && Math.abs(losCuerpos[i + 1] - ex) < mx + 30) no = true;
+    if (!no) it.prof = q;
+  }
+}
+
+/** (25 dic 2026) Lo que nace delante de una pieza alta y pisa con su dibujo un tramo de ella que se iba a pintar después: ese TRAMO baja justo debajo del poder. Antes se subía el poder, y con
+ * eso cambiaba de lugar entre su propio humo, sus llamas y los cuerpos: la roca del meteoro quedaba encima de su estela, y con un cuerpo de por medio no se podía subir y el tramo cortaba el
+ * dibujo en un rectángulo. Lo que tiene un número mayor que algo parado delante de la pieza también está delante de ella (o al costado), así que pintarla antes no le hace mal a nadie; si hay un
+ * cuerpo detrás de una pieza que no es cuadrada, ese tramo no se toca (queda `subir`). `__altoNoBaja` lo de antes. */
+function bajarLoAlto(items: ItemObj[], anc: ItemObj[], cols: Map<number, Tapa[]>, COL: number, aP: (x: number, y: number) => [number, number]): boolean {
+  let algo = false; const nuevo = new Map<Tapa, number>();
+  for (const it of anc) { if (it.banda || it.rodea || it.prof < -1e5) continue; const ax = it.ax!, ay = it.ay!, [ex, ey] = aP(ax, ay), ts = cols.get(Math.floor(ex / COL)); if (!ts || ts[ts.length - 1].prof < it.prof) continue; const C = cajaDe(it), p = it.prof - 0.002;
+    for (let i = ts.length - 1; i >= 0; i--) { const T = ts[i]; if (T.prof < it.prof) break; if (T.prof > it.prof + 14 || ex + C[2] < T.l || ex + C[0] > T.r || ey + C[3] < T.t || ey + C[1] > T.b || !delante(T, ax, ay)) continue; const n = nuevo.get(T); if (n === undefined || p < n) nuevo.set(T, p); } }
+  for (const [T, n] of nuevo) { if (!T.it) continue; let no = false;
+    for (let i = 0; i < losCuerpos.length && !no; i += 2) { const s = losCuerpos[i], sx = losCuerpos[i + 1]; if (s <= n || s >= T.prof || sx < T.l - 20 || sx > T.r + 20) continue; const d = (sx - origen[0]) / 16; if (detras(T, (s + d) / 2, (s - d) / 2)) no = true; }
+    // (otra pieza parada detrás de esta, del otro extremo de una casa larga: su número también puede ser mayor que el del poder)
+    if (!no && T.x1 - T.x0 !== T.y1 - T.y0) for (const it of items) { const o = it.o, q = it.q; if (!o || !q || o === T.o || it.t !== 'objetos' || it.prof <= n || it.prof >= T.prof || !detras(T, o.cx + 0.5, o.cy + 0.5)) continue; const x = (it.px ?? aP(o.cx + 0.5, o.cy + 0.5)[0]) - q.ax; if (x + (it.fa ?? 0) < T.r && x + (it.fb ?? q.w) > T.l) { no = true; break; } }
+    if (no) continue; T.prof = n; T.it.prof = n; algo = true; }
+  return algo;
+}
+/** Lo que nace delante de una pieza que se iba a pintar después: justo encima de ella (de todos los tramos que su dibujo pisa, `cajaDe`). Si en el medio hay algo que lo tapa o un cuerpo que
+ * va delante, sube solo hasta debajo de eso. Lo que se sube sobre un mismo tramo queda en el orden que traía. */
 function subir(ts: Tapa[], desde: number, it: ItemObj, ax: number, ay: number, ex: number, ey: number): number {
-  const p = it.prof, mx = Math.max(12, it.mx ?? 24); let i0 = desde; while (i0 > 0 && ts[i0 - 1].prof >= p) i0--; while (i0 < ts.length && ts[i0].prof < p) i0++;
-  let q = p; for (let i = i0; i < ts.length && ts[i].prof < p + 14; i++) { const T = ts[i]; if (ex < T.l - mx || ex > T.r + mx || ey < T.t || ey > T.b + 40 || !delante(T, ax, ay)) continue; q = T.prof + 0.004; }
-  if (q === p) return p;
-  for (let i = i0; i < ts.length && ts[i].prof < q; i++) { const T = ts[i]; if (ex >= T.l - mx && ex <= T.r + mx && ey >= T.t && ey <= T.b + 6 && detras(T, ax, ay)) return p; }
-  for (let i = 0; i < losCuerpos.length; i += 2) if (losCuerpos[i] > p && losCuerpos[i] <= q && Math.abs(losCuerpos[i + 1] - ex) < mx + 30) return p;
+  const p = it.prof, corta = (window as any).__cajaCorta, C = cajaDe(it), mx = Math.max(12, it.mx ?? 24), L = corta ? -mx : C[0], R = corta ? mx : C[2], alto = corta ? 40 : -C[1]; let i0 = desde; while (i0 > 0 && ts[i0 - 1].prof >= p) i0--; while (i0 < ts.length && ts[i0].prof < p) i0++;
+  let tope = Infinity, q = p, alguna = false;
+  for (let i = i0; i < ts.length && ts[i].prof < p + 14; i++) { const T = ts[i]; if (ex + R < T.l || ex + L > T.r || ey < T.t || ey > T.b + alto || !delante(T, ax, ay)) continue; alguna = true; break; }
+  if (!alguna) return p;
+  for (let i = i0; i < ts.length && ts[i].prof < p + 14; i++) { const T = ts[i]; if (ex >= T.l - mx && ex <= T.r + mx && ey >= T.t && ey <= T.b + 6 && detras(T, ax, ay)) { tope = T.prof; break; } }
+  for (let i = 0; i < losCuerpos.length; i += 2) if (losCuerpos[i] > p && losCuerpos[i] < tope && Math.abs(losCuerpos[i + 1] - ex) < mx + 30) tope = losCuerpos[i];
+  if (corta && tope < p + 14) { for (let i = i0; i < ts.length && ts[i].prof < p + 14; i++) { const T = ts[i]; if (!(ex + R < T.l || ex + L > T.r || ey < T.t || ey > T.b + alto || !delante(T, ax, ay)) && T.prof + 0.004 >= tope) return p; } }
+  for (let i = i0; i < ts.length && ts[i].prof < p + 14; i++) { const T = ts[i]; if (ex + R < T.l || ex + L > T.r || ey < T.t || ey > T.b + alto || !delante(T, ax, ay)) continue; const n = T.prof + 0.004 + (corta ? 0 : (p - T.prof + 14) * 1e-4); if (n >= tope - 0.002) break; q = n; }
   return q;
 }
 
@@ -277,4 +332,21 @@ export function cubetasPts(x: number, y: number, pts: number[][], out: { prof: n
   const cub = new Map<number, { x: number; y: number; s: Set<number> }>();
   pts.forEach((q, i) => { const k = Math.round((q[0] + q[1]) * 2) * 1000 + Math.round((q[0] - q[1]) * 0.7); let c = cub.get(k); if (!c) cub.set(k, c = { x: x + q[0], y: y + q[1], s: new Set() }); c.s.add(i); });
   for (const c of cub.values()) out.push({ ax: c.x, ay: c.y, prof: c.x + c.y + mas, draw: mk(c.s) });
+}
+
+/** (pruebas) `__mideCajas = {}`: pinta el cuadro midiendo lo que ocupa de verdad cada pieza de poder alrededor de su ancla (izquierda, arriba, derecha, abajo, en puntos del mundo),
+ * por `__mideQue` (el poder que se está tirando) y el texto de su dibujo. */
+export function pintarMidiendo(ctx: CanvasRenderingContext2D, items: ItemObj[], aP: (x: number, y: number) => [number, number]): void {
+  const w = window as any, M = w.__mideCajas as Record<string, number[]>, c = ctx as any, inv = ctx.getTransform().inverse(); let l = 0, t = 0, r = 0, b = 0;
+  const pt = (x: number, y: number) => { const m = inv.multiply(ctx.getTransform()), X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f; if (X < l) l = X; if (X > r) r = X; if (Y < t) t = Y; if (Y > b) b = Y; };
+  const caja = (x: number, y: number, an: number, al: number) => { pt(x, y); pt(x + an, y); pt(x, y + al); pt(x + an, y + al); };
+  const N = ['drawImage', 'fillRect', 'moveTo', 'lineTo', 'arc', 'ellipse', 'quadraticCurveTo'], P = CanvasRenderingContext2D.prototype as any;
+  const f: Record<string, (...a: any[]) => void> = { drawImage: (...a) => { if (a.length > 5) caja(a[5], a[6], a[7], a[8]); else caja(a[1], a[2], a[3] ?? a[0].width, a[4] ?? a[0].height); }, fillRect: (x, y, an, al) => caja(x, y, an, al), moveTo: pt, lineTo: pt, arc: (x, y, R) => caja(x - R, y - R, 2 * R, 2 * R), ellipse: (x, y, a, d) => caja(x - a, y - d, 2 * a, 2 * d), quadraticCurveTo: (_a, _b, x, y) => pt(x, y) };
+  try { for (const it of items) { if (it.ax === undefined || it.ay === undefined || it.t === 'objetos' || it.prof < -1e5 || it.banda) { it.draw(); continue; }
+    l = t = 1e9; r = b = -1e9; for (const n of N) c[n] = function (...a: any[]) { if (ctx.globalAlpha > 0.02) f[n](...a); return P[n].apply(ctx, a); };
+    try { it.draw(); } finally { for (const n of N) delete c[n]; }
+    if (l > r) continue; const [ex, ey] = aP(it.ax, it.ay), C = cajaDe(it), k = it.que ? (it.mo ?? '?') + '.' + it.que : (w.__mideQue ?? '') + '|' + String(it.draw).replace(/\s+/g, ' ').slice(0, 110), q = M[k] ??= [0, 0, 0, 0, 0, 0]; q[0] = Math.min(q[0], l - ex); q[1] = Math.min(q[1], t - ey); q[2] = Math.max(q[2], r - ex); q[3] = Math.max(q[3], b - ey); q[4]++;
+    // (cuánto se sale de la caja que declara: lo que la prueba no perdona)
+    q[5] = Math.max(q[5], C[0] - (l - ex), C[1] - (t - ey), r - ex - C[2], b - ey - C[3]); } }
+  finally { for (const n of N) delete c[n]; }
 }

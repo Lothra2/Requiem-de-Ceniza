@@ -1,6 +1,8 @@
 import { registrar, type Arma, type Pieza } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { ruido, hueso, bulto, masa, type Comp } from '../render';
+import { arbolJaula as arbolJaulaN, arbolQuemado as arbolQuemadoN, arbolSeco as arbolSecoN, conTejido } from './arboles_muertos';
+import { arbolHongo as arbolHongoN, corroHongos, hongoGigante } from './hongos_muertos';
 
 /**
  * Árboles y plantas del páramo oscuro. Cada árbol crece con su gramática: un tronco con pie ensanchado y raíces de
@@ -80,7 +82,6 @@ const cruz = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] *
 const dist = (a: V, b: V) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const az = (a: Arma, k = 1) => (a.r() - 0.5) * 2 * k;
 const PI2 = Math.PI * 2;
-const pick = <T,>(a: Arma, xs: T[]) => xs[Math.floor(a.r() * xs.length)];
 /** Gira la dirección `d` un ángulo `ang` (radianes) hacia el costado `phi`. */
 function desvia(d: V, ang: number, phi: number): V {
   const t: V = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
@@ -800,36 +801,6 @@ function selva(v: string, a: Arma): Pieza[] {
   for (const h of E.horq.filter((x) => x.n === N).slice(0, Math.max(0, Math.floor((296 - cuenta(ps)) / 4)))) for (let k = 0; k < 4; k++) { const g = a.r() * PI2; ps.push(a.elipsoide(h.p[0] + Math.cos(g) * 2.5, h.p[1] + Math.sin(g) * 2.5, h.p[2] + 2, 3.5, 1.2, 1, { mat: 'hojas_selva', giro: (g * 180) / Math.PI, incl: 35, inclEje: 'y', tono: 0.05 })); }
   return ps;
 }
-/** Árbol de hongos de las cuevas: pie retorcido y pálido con sombreros en repisa, flecos y a veces luz. */
-function arbolHongo(v: string, a: Arma): Pieza[] | { piezas: Pieza[]; resplandor: { c: V; r: number; color: string } } {
-  const ps: Pieza[] = [], edad = edadDe(v);
-  const H = [28, 56, 70][edad] * (0.88 + a.r() * 0.24), r = [2.6, 5, 6.5][edad] * (0.9 + a.r() * 0.2);
-  const mat = pick(a, ['hongo', 'arboles_hongo_rojo', 'arboles_hongo_palido', 'arboles_brezo']), luz = a.r() < 0.5;
-  ps.push(a.elipsoide(0, 0, -0.3, r * 3.2, r * 2.8, 1.6, { mat: 'tierra', giro: a.r() * 180, tono: -0.1 }), a.elipsoide(az(a, 3), az(a, 3), 0.3, r * 2, r * 1.6, 1.4, { mat: 'musgo', tono: -0.05 }));
-  // pie: cadena de huesos que se tuerce
-  const cs: Comp[] = [bulto([0, 0, r * 0.6], [r * 1.6, r * 1.5, r * 1.1])];
-  let p: V = [0, 0, 0], d: V = nrm([az(a, 0.3), az(a, 0.3), 1]);
-  const pts: V[] = [p];
-  for (let i = 0; i < 4; i++) { d = nrm([d[0] + az(a, 0.45), d[1] + az(a, 0.45), d[2] + 0.15]); const q = mas(p, d, H / 4); cs.push(hueso(p, q, r * (1 - i * 0.12), r * (1 - (i + 1) * 0.12))); p = q; pts.push(q); }
-  for (let i = 0; i < 4; i++) { const g = a.r() * PI2, l = r * (2 + a.r()); cs.push(hueso([Math.cos(g) * r * 0.5, Math.sin(g) * r * 0.5, r * 0.8], [Math.cos(g) * l, Math.sin(g) * l, -0.5], r * 0.45, r * 0.2)); }
-  ps.push(masa(cs, { mat: 'arboles_hongo_palido', suave: 2.4 }));
-  const capa = (c: V, R: number, alto: number) => {
-    ps.push(a.elipsoide(c[0], c[1], c[2] - alto * 0.15, R * 0.95, R * 0.92, alto * 0.35, { mat: 'arboles_hongo_palido', tono: -0.25 }));
-    ps.push(a.elipsoide(c[0], c[1], c[2], R, R * (0.9 + a.r() * 0.15), alto, { mat, giro: a.r() * 180 }));
-    // flecos que cuelgan del borde
-    for (let k = 0; k < Math.round(R / 3); k++) { const g = a.r() * PI2; colgajo(a, ps, [c[0] + Math.cos(g) * R * 0.85, c[1] + Math.sin(g) * R * 0.85, c[2] - alto * 0.2], 4 + a.r() * R * 0.6, 0.6, 'arboles_hongo_palido', { tramos: 1 }); }
-    if (luz) for (let k = 0; k < Math.round(R / 2); k++) { const g = a.r() * PI2, dd = R * (0.2 + a.r() * 0.6); ps.push(a.esfera(c[0] + Math.cos(g) * dd, c[1] + Math.sin(g) * dd, c[2] + alto * Math.sqrt(1 - (dd / R) ** 2) * 0.9, 0.9 + a.r() * 0.6, { mat: 'arboles_hongo_luz' })); }
-  };
-  capa([p[0], p[1], p[2] + 1], r * (3 + a.r()), r * (1.3 + a.r() * 0.5));
-  ps.push(a.elipsoide(p[0] + az(a, r), p[1] + az(a, r), p[2] + r * 1.4, r * 1.8, r * 1.6, r * 1.1, { mat, tono: 0.04 }));
-  // repisas a los costados del pie
-  for (let i = 0; i < [1, 3, 4][edad]; i++) {
-    const q = pts[1 + Math.floor(a.r() * 3)], g = a.r() * PI2, R = r * (1.2 + a.r() * 0.9);
-    capa([q[0] + Math.cos(g) * r * 1.2, q[1] + Math.sin(g) * r * 1.2, q[2]], R, R * 0.35);
-  }
-  for (let i = 0; i < 3; i++) { const g = a.r() * PI2, dd = r * (1.8 + a.r() * 1.2); hongo(a, ps, Math.cos(g) * dd, Math.sin(g) * dd, 3 + a.r() * 4, 2 + a.r() * 2, mat, a.r()); }
-  return luz ? { piezas: ps, resplandor: { c: [p[0], p[1], p[2]], r: H * 0.8, color: '#3f9a7a' } } : ps;
-}
 
 // ------------------------------------------------------------------ muertos y quemados
 const gramSeco = (a: Arma, N: number, extra: Partial<Gram> = {}): Gram => ({
@@ -889,29 +860,6 @@ function arbolSeco(v: string, a: Arma): Pieza[] {
   if (a.r() < 0.35) { const q = E.horq.filter((h) => h.n === 1)[0]; if (q) { ps.push(a.elipsoide(q.p[0], q.p[1], q.p[2] + 2.5, 2.4, 1.4, 1.6, { mat: 'negro', giro: a.r() * 180 }), a.esfera(q.p[0] + 1.8, q.p[1], q.p[2] + 4, 1.1, { mat: 'negro' })); } }
   return ps;
 }
-function arbolQuemado(v: string, a: Arma): Pieza[] | { piezas: Pieza[]; resplandor: { c: V; r: number; color: string } } {
-  const ps: Pieza[] = [], brasas = v !== 'carbon';
-  const rT = 6 + a.r() * 1.8;
-  suelo(a, ps, 20, { mat: 'arboles_ceniza', pasto: 'arboles_ceniza', n: 4, piedra: 0.3 });
-  const o: OpcMadera = { mat: 'arboles_carbon', pie: pie(a, rT, 5, { nudosas: 1.4 }), nudos: 0.3, grietas: brasas ? 0.6 : 0.1, matGrieta: brasas ? 'lava' : 'arboles_ceniza', rPalo: 1.1, max: 18 };
-  if (v === 'muñon') {
-    const E = nuevoEsq(2), h = 22 + a.r() * 8;
-    E.segs.push({ a: [0, 0, 0], b: [az(a, 2), az(a, 2), h], r0: rT + 1, r1: rT * 0.85, g: 0, n: 2 });
-    crecer(a, E, gramSeco(a, 2, { quiebra: 0.5 }), [0, 0, h * 0.7], nrm([0.8, -0.3, 0.7]), 20, 2.6, 1, 0);
-    madera(a, ps, E, { ...o, grietas: brasas ? 0.9 : 0 });
-    for (let i = 0; i < 5; i++) {
-      const g = (i / 5) * PI2 + az(a, 0.3), rr = rT * 0.85, hh = 5 + a.r() * 12;
-      ps.push(a.poliedro([[Math.cos(g) * rr, Math.sin(g) * rr, h - 2], [Math.cos(g + 1.1) * rr, Math.sin(g + 1.1) * rr, h - 2], [0, 0, h - 1], [Math.cos(g + 0.55) * rr * 0.7, Math.sin(g + 0.55) * rr * 0.7, h + hh]], { mat: 'arboles_carbon' }));
-    }
-  } else {
-    const E = nuevoEsq(3);
-    crecer(a, E, gramSeco(a, 3, { quiebra: 0.45, sube: (n) => (n === 3 ? 0.03 : 0.18) }), [0, 0, 0], nrm([az(a, 0.12), az(a, 0.12), 1]), 44 + a.r() * 10, rT, 3);
-    madera(a, ps, E, o);
-  }
-  if (!brasas) return ps;
-  for (let i = 0; i < 5; i++) { const g = a.r() * PI2, d = 6 + a.r() * 12; ps.push(a.elipsoide(Math.cos(g) * d, Math.sin(g) * d, 0.8, 1.6, 1.4, 1, { mat: a.r() < 0.5 ? 'fuego' : 'lava', tono: -0.3 })); }
-  return { piezas: ps, resplandor: { c: [0, 0, 3], r: 18, color: '#d0441c' } };
-}
 function ancestral(v: string, a: Arma): Pieza[] {
   const ps: Pieza[] = [], muerto = v === 'muerto', N = muerto ? 3 : 2;
   const mat = muerto ? 'corteza_muerta' : 'arboles_roble';
@@ -968,50 +916,13 @@ registrar(
   { id: 'arb_palmera', nombre: ['Palmera', 'Palm tree'], tema: 'arboles', variantes: EDADES, huella: [1, 1], bloquea: true, armar: (v, _f, a) => palmera(v, a) },
   { id: 'arb_baobab', nombre: ['Baobab', 'Baobab'], tema: 'arboles', variantes: EDADES, huella: [3, 3], huellaPor: { joven: [2, 2] }, bloquea: true, armar: (v, _f, a) => baobab(v, a) },
   { id: 'arb_arbol_selva', nombre: ['Gigante de la selva', 'Jungle giant'], tema: 'arboles', variantes: EDADES, huella: [3, 3], huellaPor: { joven: [2, 2] }, bloquea: true, armar: (v, _f, a) => selva(v, a) },
-  { id: 'arb_arbol_hongo', nombre: ['Árbol de hongos', 'Mushroom tree'], tema: 'arboles', variantes: EDADES, huella: [2, 2], huellaPor: chico, bloquea: true, armar: (v, _f, a) => arbolHongo(v, a) },
-  { id: 'arb_arbol_seco', nombre: ['Árbol muerto', 'Gnarled dead tree'], tema: 'arboles', variantes: ['alto', 'torcido', 'partido', 'ahorcado'], huella: [1, 1], huellaPor: { partido: [3, 3] }, bloquea: true, armar: (v, _f, a) => arbolSeco(v, a) },
-  { id: 'arb_arbol_quemado', nombre: ['Árbol quemado', 'Burnt tree'], tema: 'arboles', variantes: ['carbon', 'brasas', 'muñon'], huella: [1, 1], bloquea: true, armar: (v, _f, a) => arbolQuemado(v, a) },
+  { id: 'arb_arbol_hongo', nombre: ['Árbol de hongos', 'Mushroom tree'], tema: 'arboles', variantes: EDADES, huella: [2, 2], huellaPor: chico, bloquea: true, ...conTejido((v) => arbolHongoN(v), 1.5) },
+  { id: 'arb_arbol_seco', nombre: ['Árbol muerto', 'Gnarled dead tree'], tema: 'arboles', variantes: ['alto', 'torcido', 'partido', 'ahorcado'], huella: [1, 1], huellaPor: { partido: [3, 3] }, bloquea: true, ...conTejido((v) => arbolSecoN(v), 1.45) },
+  { id: 'arb_arbol_quemado', nombre: ['Árbol quemado', 'Burnt tree'], tema: 'arboles', variantes: ['carbon', 'brasas', 'muñon'], huella: [1, 1], bloquea: true, ...conTejido((v) => arbolQuemadoN(v), 1.8) },
   { id: 'arb_arbol_ancestral', nombre: ['Árbol ancestral', 'Ancient giant tree'], tema: 'arboles', variantes: ['verde', 'muerto', 'hueco'], huella: [3, 3], bloquea: true, armar: (v, _f, a) => ancestral(v, a) },
   {
     id: 'arb_arbol_jaula', nombre: ['Árbol de la jaula', 'Gibbet tree'], tema: 'arboles', variantes: ['vacia', 'abierta', 'con_huesos'], huella: [2, 2], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [];
-      suelo(a, ps, 18, { pasto: 'paja', hojas: 'hojas_otono' });
-      const E = nuevoEsq(3);
-      crecer(a, E, gramSeco(a, 3, { quiebra: 0.25 }), [0, 0, 0], nrm([-0.15, -0.1, 1]), 48, 6.5, 3);
-      // la rama gruesa de donde cuelga
-      E.segs.push({ a: [0, 0, 46], b: [-1, -1, 60], r0: 5, r1: 4.5, g: 0, n: 3 }, { a: [-1, -1, 60], b: [26, -16, 76], r0: 4.2, r1: 2.6, g: 0, n: 3 });
-      madera(a, ps, E, { mat: 'corteza_muerta', pie: pie(a, 6.5, 5, { nudosas: 1.4 }), nudos: 0.3, pelado: 0.3, rPalo: 1.1, max: 16 });
-      ps.push(a.palo([26, -16, 76], [38, -24, 74], 2.6, { mat: 'corteza_muerta', r1: 1.2 }));
-      // cadena
-      const cx = 22, cy = -13.5, ztop = 72, zj = 50, Rj = 8, Hj = 24, z0 = zj - Hj;
-      for (let z = ztop; z > zj + 4; z -= 3.2) ps.push(a.caja(cx, cy, z - 3.2, z % 2 < 1 ? 2.2 : 0.9, z % 2 < 1 ? 0.9 : 2.2, 3, { mat: 'hierro_oxido' }));
-      ps.push(a.cilindro(cx, cy, zj, 3, 2, { mat: 'hierro_oxido', r1: 2 }), a.palo([cx, cy, zj + 2], [cx, cy, zj + 5], 1, { mat: 'hierro' }));
-      // jaula: piso, aros y barrotes
-      ps.push(a.cilindro(cx, cy, z0, Rj, 2, { mat: 'hierro_oxido' }));
-      for (const z of [z0 + Hj * 0.55, zj - 2]) {
-        ps.push(a.cilindro(cx, cy, z, Rj + 0.5, 1.6, { mat: 'hierro_oxido' }));
-        ps.push(a.cilindro(cx, cy, z - 1, Rj - 0.8, 3.6, { mat: 'hierro', resta: true }));
-      }
-      const N = 9, abierta = v === 'abierta';
-      for (let i = 0; i < N; i++) {
-        const g = (i / N) * PI2;
-        if (abierta && (i === 0 || i === 1)) continue;
-        ps.push(a.palo([cx + Math.cos(g) * Rj, cy + Math.sin(g) * Rj, z0], [cx + Math.cos(g) * Rj, cy + Math.sin(g) * Rj, zj], 0.8, { mat: 'hierro' }));
-        ps.push(a.palo([cx + Math.cos(g) * Rj, cy + Math.sin(g) * Rj, zj], [cx, cy, zj + 5], 0.75, { mat: 'hierro' }));
-      }
-      if (abierta) {
-        const hx = cx + Math.cos(-0.35) * Rj, hy = cy + Math.sin(-0.35) * Rj;
-        for (let k = 0; k < 3; k++) { const d = 3 + k * 3.2; ps.push(a.palo([hx + d * 0.55, hy + d * 0.83, z0 + 1], [hx + d * 0.55, hy + d * 0.83, zj - 2], 0.8, { mat: 'hierro' })); }
-        ps.push(a.palo([hx, hy, z0 + 3], [hx + 10 * 0.55, hy + 10 * 0.83, z0 + 3], 0.9, { mat: 'hierro_oxido' }), a.palo([hx, hy, zj - 3], [hx + 10 * 0.55, hy + 10 * 0.83, zj - 3], 0.9, { mat: 'hierro_oxido' }));
-      }
-      if (v === 'con_huesos') {
-        ps.push(a.esfera(cx + 2, cy + 2, z0 + 4.8, 2.8, { mat: 'hueso' }), a.caja(cx + 2.5, cy + 3.5, z0 + 2.5, 3, 2, 2, { mat: 'hueso', giro: 30 }));
-        ps.push(a.palo([cx - 4, cy - 2, z0 + 3], [cx + 5, cy - 3, z0 + 3.5], 0.9, { mat: 'hueso' }), a.palo([cx - 5, cy + 3, z0 + 3], [cx + 1, cy - 5, z0 + 3], 0.9, { mat: 'hueso' }));
-        ps.push(a.palo([cx + 3, cy + 6, zj - 6], [cx + 4, cy + 7.5, z0 + 2], 0.9, { mat: 'hueso' }));
-      }
-      return ps;
-    },
+    ...conTejido((v) => arbolJaulaN(v), 1.5),
   },
 );
 
@@ -1254,32 +1165,11 @@ registrar(
   },
   {
     id: 'arb_hongos', nombre: ['Corro de hongos', 'Mushroom cluster'], tema: 'arboles', variantes: ['pardos', 'rojos', 'palidos'], huella: [1, 1], bloquea: false,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [a.elipsoide(0, 0, -0.4, 11, 9, 1.6, { mat: 'tierra' }), a.elipsoide(az(a, 3), az(a, 3), 0.4, 7, 6, 1.6, { mat: 'musgo' })];
-      const mat = v === 'pardos' ? 'hongo' : v === 'rojos' ? 'arboles_hongo_rojo' : 'arboles_hongo_palido';
-      const n = 5 + Math.floor(a.r() * 4);
-      for (let i = 0; i < n; i++) {
-        const g = a.r() * PI2, d = a.r() * 8, big = i === 0 ? 1.4 : 0.6 + a.r() * 0.6;
-        hongo(a, ps, Math.cos(g) * d, Math.sin(g) * d, 6 * big + 1, 4.4 * big, mat, a.r() * 1.5);
-      }
-      return ps;
-    },
+    ...conTejido((v) => corroHongos(v)),
   },
   {
     id: 'arb_hongo_gigante', nombre: ['Hongo gigante', 'Giant mushroom'], tema: 'arboles', variantes: ['pardo', 'rojo', 'palido'], huella: [2, 2], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [a.elipsoide(0, 0, -0.4, 20, 17, 2, { mat: 'tierra' }), a.elipsoide(3, -2, 0.6, 12, 10, 2, { mat: 'musgo' })];
-      const mat = v === 'pardo' ? 'hongo' : v === 'rojo' ? 'arboles_hongo_rojo' : 'arboles_hongo_palido';
-      const H = 44 + a.r() * 12, R = 20 + a.r() * 4, g = a.r() * PI2, inc = 4 + a.r() * 4;
-      const top: V = [Math.cos(g) * inc, Math.sin(g) * inc, H];
-      ps.push(masa([bulto([0, 0, 3], [9, 8.5, 5]), hueso([0, 0, 0], mez([0, 0, 0], top, 0.5), 6.5, 5.5), hueso(mez([0, 0, 0], top, 0.5), top, 5.5, 5), bulto(mez([0, 0, 0], top, 0.3), [6, 6, 5], { tono: -0.05 })], { mat: 'arboles_hongo_palido', suave: 3 }));
-      ps.push(a.elipsoide(top[0], top[1], top[2] - R * 0.05, R * 0.92, R * 0.92, R * 0.2, { mat: 'arboles_hongo_palido', tono: -0.25 }));
-      ps.push(a.elipsoide(top[0], top[1], top[2] + R * 0.05, R, R * (0.9 + a.r() * 0.1), R * 0.5, { mat, giro: a.r() * 180 }));
-      if (mat === 'arboles_hongo_rojo') for (let i = 0; i < 12; i++) { const gg = a.r() * PI2, d = R * (0.2 + a.r() * 0.55), z = top[2] + R * 0.05 + R * 0.5 * Math.sqrt(1 - (d / R) ** 2); ps.push(a.esfera(top[0] + Math.cos(gg) * d, top[1] + Math.sin(gg) * d, z, 1.6 + a.r(), { mat: 'arboles_hongo_palido', tono: 0.15 })); }
-      hongo(a, ps, 12, 6, 14 + a.r() * 6, 8, mat, 2);
-      hongo(a, ps, -9, 10, 9, 5, mat, 1.5);
-      return ps;
-    },
+    ...conTejido((v) => hongoGigante(v)),
   },
   {
     id: 'arb_flores', nombre: ['Flores silvestres', 'Wildflower patch'], tema: 'arboles', variantes: ['lila', 'amarilla', 'blanca', 'mezcla', 'sangre', 'negra', 'oscura'], huella: [2, 2], bloquea: false,

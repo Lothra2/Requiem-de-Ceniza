@@ -1,3 +1,5 @@
+import { capulloSelva } from './telaranas';
+import { arbolSeda, conTejido, vencido } from './arboles_muertos';
 import { idoloSelva } from './tronos_tres';
 import { registrar, type Arma, type ObjetoDef, type Pieza, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
@@ -305,92 +307,12 @@ registrar(...conEjes(
   // ------------------------------------------------------------------ árbol con telarañas
   {
     id: 'sel_arbol_telarana', nombre: ['Árbol con telarañas', 'Webbed tree'], tema: 'selva', variantes: ['telarana', 'con_capullos'], huella: [3, 3], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [];
-      suelo(a, ps, 24, 'tierra', 1.2);
-      const puntas: V3[] = [];
-      const rama = (o: V3, d: V3, r: number, nivel: number) => {
-        const b: V3 = [o[0] + d[0], o[1] + d[1], o[2] + d[2]];
-        ps.push(a.palo(o, b, r, { mat: 'corteza_muerta', r1: r * 0.68 }));
-        if (nivel <= 0 || r < 1) { puntas.push(b); return; }
-        const n = 2 + (a.r() < 0.4 ? 1 : 0);
-        for (let i = 0; i < n; i++) {
-          const g = a.r() * PI2, L = Math.hypot(...d) * (0.62 + a.r() * 0.25), sube = 0.12 + a.r() * 0.35;
-          rama(b, [Math.cos(g) * L * (1 - sube), Math.sin(g) * L * (1 - sube), L * sube], r * 0.64, nivel - 1);
-        }
-      };
-      ps.push(a.cilindro(0, 0, 0, 10, 7, { mat: 'corteza_muerta', r1: 6.5 }));
-      rama([0, 0, 2], [jit(a, 6), jit(a, 6), 46], 6.8, 3);
-      for (let i = 0; i < 5; i++) { const g = a.r() * PI2; ps.push(a.palo([0, 0, 3], [Math.cos(g) * 18, Math.sin(g) * 18, 0], 2.6, { mat: 'corteza_muerta', r1: 1 })); }
-      const hebra = (p: V3, q: V3, t = 0) => ps.push(a.palo(p, q, 0.55, { mat: 'selva_telarana', tono: t }));
-      // la tela de rueda, de frente a la cámara, delante del tronco
-      const u: V3 = [Math.SQRT1_2, -Math.SQRT1_2, 0];
-      const c: V3 = [11 + jit(a, 3), 11 + jit(a, 3), 36 + jit(a, 4)];
-      const nr = 9, anclas: V3[] = [];
-      for (let i = 0; i < nr; i++) {
-        const g = (i / nr) * PI2 + jit(a, 0.15), r = 19 + a.r() * 9;
-        anclas.push([c[0] + u[0] * Math.cos(g) * r, c[1] + u[1] * Math.cos(g) * r, Math.max(0.5, c[2] + Math.sin(g) * r)]);
-      }
-      for (const p of anclas) hebra(c, p);
-      for (const k of [0.3, 0.55, 0.8]) for (let i = 0; i < nr; i++) {
-        const p = anclas[i], q = anclas[(i + 1) % nr];
-        hebra([c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k, c[2] + (p[2] - c[2]) * k], [c[0] + (q[0] - c[0]) * k, c[1] + (q[1] - c[1]) * k, c[2] + (q[2] - c[2]) * k], -0.12);
-      }
-      // amarras a las ramas y al piso
-      for (const p of anclas) {
-        if (p[2] > 30) { let m = puntas[0], dm = Infinity; for (const q of puntas) { const d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); if (d < dm) { dm = d; m = q; } } hebra(p, m, -0.15); }
-        else if (p[2] < 18) hebra(p, [p[0] + jit(a, 6), p[1] + jit(a, 6), 0], -0.15);
-      }
-      if (v === 'con_capullos') {
-        const altas = puntas.filter((p) => p[2] > 35).slice(0, 4);
-        for (const p of altas) {
-          const L = 8 + a.r() * 10, z = p[2] - L - 10;
-          hebra(p, [p[0], p[1], z + 10]);
-          ps.push(a.elipsoide(p[0], p[1], z, 4.5, 4.5, 10, { mat: 'selva_telarana', giro: a.r() * 90 }));
-          for (const dz of [-4, 2]) ps.push(a.elipsoide(p[0], p[1], z + dz, 4.9, 4.9, 1.3, { mat: 'selva_telarana', tono: -0.12 }));
-        }
-      }
-      return ps;
-    },
+    ...conTejido(arbolSeda, 1.8),
   },
   // ------------------------------------------------------------------ capullos
   {
     id: 'sel_capullo', nombre: ['Capullos de araña', 'Spider cocoons'], tema: 'selva', variantes: ['colgado', 'suelo', 'roto'], huella: [2, 2], bloquea: true,
-    armar: (v, _f, a) => {
-      const ps: Pieza[] = [];
-      suelo(a, ps, 16, 'tierra', 1);
-      const hebra = (p: V3, q: V3) => ps.push(a.palo(p, q, 0.6, { mat: 'selva_telarana' }));
-      const capullo = (x: number, y: number, z: number, h: number, incl = 0, giro = 0) => {
-        ps.push(a.elipsoide(x, y, z, h * 0.42, h * 0.4, h, { mat: 'selva_telarana', incl, giro }));
-        for (let k = -1; k <= 1; k++) ps.push(a.elipsoide(x, y, z + k * h * 0.45, h * 0.4, h * 0.38, h * 0.12, { mat: 'selva_telarana', tono: -0.12, incl, giro }));
-      };
-      if (v === 'colgado') {
-        // horca de rama seca
-        const t: V3 = [-6, -4, 70];
-        ps.push(a.cilindro(-8, -6, 0, 5, 4, { mat: 'corteza_muerta', r1: 3 }), a.palo([-8, -6, 0], t, 3, { mat: 'corteza_muerta', r1: 2.2 }));
-        const p1: V3 = [10, 8, 66], p2: V3 = [-22, 2, 60];
-        ps.push(a.palo(t, p1, 2, { mat: 'corteza_muerta', r1: 1.2 }), a.palo([-7, -5, 58], p2, 1.6, { mat: 'corteza_muerta', r1: 1 }));
-        const c1 = 34 + a.r() * 6, c2 = 30 + a.r() * 6;
-        hebra(p1, [p1[0], p1[1], c1 + 12]); capullo(p1[0], p1[1], c1, 12);
-        hebra(p2, [p2[0], p2[1], c2 + 10]); capullo(p2[0], p2[1], c2, 10);
-        hebra(t, [10, 8, 0]); hebra(p1, [18, -2, 0]); hebra(p2, [-24, 10, 0]);
-      } else {
-        const n = v === 'suelo' ? 3 : 1;
-        for (let i = 0; i < n; i++) {
-          const g = (i / n) * PI2 + a.r(), d = n > 1 ? 8 : 0, x = Math.cos(g) * d, y = Math.sin(g) * d, h = 10 + a.r() * 3;
-          capullo(x, y, h * 0.85, h, jit(a, 18), a.r() * 90);
-          for (let k = 0; k < 3; k++) { const gg = a.r() * PI2; hebra([x, y, h * (0.8 + a.r())], [x + Math.cos(gg) * 14, y + Math.sin(gg) * 14, 0]); }
-        }
-        if (v === 'roto') {
-          ps.push(a.elipsoide(3, 4, 15, 4, 4, 9, { mat: 'negro', resta: true }));
-          ps.push(a.elipsoide(1.5, 2.5, 10, 3, 3, 4, { mat: 'baba', tono: -0.05 }), a.elipsoide(6, 9, 0.5, 6, 4, 1, { mat: 'baba' }));
-          craneo(a, ps, 9, 10, 2.8, 2.8, 0.3);
-          ps.push(a.palo([3, 14, 1], [12, 16, 1.5], 0.9, { mat: 'hueso' }));
-          ps.push(a.elipsoide(-9, 4, 4, 4, 3.5, 4, { mat: 'selva_telarana', tono: -0.1, giro: 30 }));
-        }
-      }
-      return ps;
-    },
+    ...conTejido((v, _f, a) => capulloSelva(v, a, vencido)),
   },
   // ------------------------------------------------------------------ tronco y rocas en el pantano
   {

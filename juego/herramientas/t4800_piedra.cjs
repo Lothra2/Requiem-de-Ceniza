@@ -115,8 +115,8 @@ const mal = (s) => { fallos.push(s); console.log('  MAL', s); };
         out.huellas[id] = { ...d, caja: c.map(Math.round), titulo: pg.titulo, panel: pg.panel, sub: pg.sub, marca, antes, aun };
         // leerla otra vez: misma página, sin otra línea de la Marca
         await esperarJuego(6); const n0 = await ev(() => window.__juego().heroe.d.huellas.length);
-        await ev((id) => window.__usar(window.__juego().zona.objetos.find((o) => o.tag === 'huella' && o.dato.huella === id)), id); await S.p.waitForTimeout(300);
-        const pg2 = await pagina(); if (pg2.titulo !== pg.titulo) mal(`${id}: la segunda lectura no abre igual`);
+        await ev((id) => { const j = window.__juego(), h = j.heroe, d = (o) => Math.hypot(o.cx - h.x, o.cy - h.y); window.__usar(j.zona.objetos.filter((o) => o.tag === 'huella' && o.dato.huella === id).sort((a, b) => d(a) - d(b))[0]); }, id); await S.p.waitForTimeout(300); // (la pieza que tiene al lado: la tumba son dos y la otra puede quedar a más de 4,5 casillas, donde la página se cierra sola)
+        const pg2 = await pagina(); if (pg2.izq !== 'pagina' || pg2.titulo !== pg.titulo) mal(`${id}: la segunda lectura no abre igual`);
         await S.p.keyboard.press('Escape'); await esperarJuego(3); if (await ev(() => (window.__juego().ecos || []).some((e) => e.sigue && e.t < 3))) mal(`${id}: la Marca volvió a hablar al releerla`);
         if (await ev(() => window.__juego().heroe.d.huellas.length) !== n0) mal(`${id}: se anotó dos veces`);
       }

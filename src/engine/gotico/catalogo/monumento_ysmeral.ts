@@ -1,6 +1,6 @@
 import { registrar, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
-import { ruido } from '../render';
+import { ruido, type Comp } from '../render';
 import { G, raiz, bajoTierra, bloque, ojiva, llama, figuraVelada, calavera, cadena, letras, cascotes } from '../kit_muerte';
 import { campana } from './hitos_mayores';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
@@ -172,13 +172,32 @@ registrarMonumento({
   armar: (F, v, f) => { const r = armar(F, v, f); const o: Record<string, { c: V3; r: number; color: string }> = {}; for (const [k, l] of Object.entries(r)) { const [x, y] = deAvenida(l.c[0], l.c[1]); o[k] = { ...l, c: [x, y, l.c[2]] }; } return o; },
 });
 
+// ================================================================== el pie de lo que esta suelto en la plaza
+/**
+ * (25 dic 2026) Antes cada pieza suelta iba parada en una elipse lisa de agua verde que alumbraba: en el empedrado oscuro se leía como un plato. Ahora la plaza
+ * reventó debajo: losas levantadas alrededor, la luz de las ánimas que se cuela por las rajas, algas acostadas, corales y percebes, y lo que dejó la marea.
+ */
+function pieAhogado(g: G, r: number, n: number, o: { luz?: number; hueso?: number } = {}) {
+  const a = g.a, z = (d: number) => (a.r() - 0.5) * 2 * d;
+  // la luz de abajo, en rajas finas al ras (nunca un charco parejo)
+  for (let i = 0; i < (o.luz ?? 5); i++) { const t = (i / (o.luz ?? 5)) * TAU + z(0.3); let c: V3 = [Math.cos(t) * r * 0.5, Math.sin(t) * r * 0.5, 0.5]; const m = 3 + Math.floor(a.r() * 3); for (let k = 0; k < m; k++) { const f = t + z(0.5), q: V3 = [c[0] + Math.cos(f) * r * 0.17, c[1] + Math.sin(f) * r * 0.17, 0.5]; g.palo(c, q, 1.3 - k * 0.2, { mat: AN, tono: -0.1 - k * 0.1 }); c = q; } }
+  // las losas levantadas: dos vueltas, la de adentro más parada
+  for (let v = 0; v < 2; v++) for (let i = 0; i < n; i++) { const t = ((i + v * 0.5) / n) * TAU + z(0.12), R = r * (v ? 0.98 : 0.68) * (0.92 + a.r() * 0.16), al = 4 + a.r() * 3, w = r * (0.3 + a.r() * 0.16); if (v && a.r() < 0.35) continue;
+    const c = g.sub(Math.cos(t) * R, Math.sin(t) * R, v ? -1.6 : -0.6, (t * 180) / Math.PI + 90 + z(14), v ? z(5) : -(12 + a.r() * 14)); bloque(c, 0, 0, 0, w, w * (0.62 + a.r() * 0.3), al, { mat: PI, giro: z(12), b: 1.1, j: 1, tono: z(0.09) - (v ? 0.04 : 0) }); if (a.r() < 0.4) c.elip(z(w * 0.2), z(w * 0.15), al, w * 0.26, w * 0.2, 1, { mat: AL, tono: z(0.08), giro: a.r() * 180 }); }
+  // algas acostadas que salen de las rajas, corales y racimos de percebes
+  for (let i = 0; i < Math.round(r / 5); i++) { const t = a.r() * TAU; let c: V3 = [Math.cos(t) * r * 0.55, Math.sin(t) * r * 0.55, 3]; for (let k = 0; k < 5; k++) { const f = t + Math.sin(k * 1.4 + i) * 0.7, q: V3 = [c[0] + Math.cos(f) * r * 0.13, c[1] + Math.sin(f) * r * 0.13, Math.max(0.7, c[2] - 0.7)]; g.palo(c, q, 1.5 - k * 0.22, { mat: AL, tono: z(0.12) }); c = q; } }
+  for (let i = 0; i < 5; i++) { const t = a.r() * TAU, x = Math.cos(t) * r * 0.8, y = Math.sin(t) * r * 0.8; for (let k = 0; k < 4; k++) { const q: V3 = [x + z(4), y + z(4), 5 + a.r() * 5]; g.palo([x, y, 0], q, 1.3, { mat: CO, r1: 0.7, tono: z(0.1) }); g.palo(q, [q[0] + z(3), q[1] + z(3), q[2] + 3 + a.r() * 3], 0.8, { mat: CO, r1: 0.4, tono: 0.06 }); } }
+  for (let i = 0; i < 7; i++) { const t = a.r() * TAU, x = Math.cos(t) * r * 0.62, y = Math.sin(t) * r * 0.62, cs: Comp[] = []; for (let k = 0; k < 5; k++) cs.push(g.bu([x + z(3), y + z(3), 3 + a.r() * 2], [1.6 + a.r() * 1.2, 1.6 + a.r() * 1.2, 2])); g.masa(cs, { mat: PE, suave: 0.4, tono: z(0.1) }); }
+  if (o.hueso !== undefined) { const t = Math.PI / 2 + ((o.hueso - 24) * Math.PI) / 180; calavera(g.sub(Math.cos(t) * r * 0.98, Math.sin(t) * r * 0.98, 5.4, o.hueso + 72), 5, 'mu_hueso', true, -0.04); }
+}
+const discos = () => !!(globalThis as any).__discosYsmeral;
 // ================================================================== los pilares de los ahogados
 /** Lo que quedó del claustro: un pilar gótico de haz de columnillas, con su capitel de cabezas que gritan, el pináculo partido,
  *  un brazo de hierro con la campana de los ahogados colgando y su farol verde; la base comida de percebes en el agua. Uno se
  *  ladea, al otro le falta el pináculo. */
 function pilar(g: G, ladeado: boolean) {
   const a = g.a, P = ladeado ? g.sub(0, 0, 0, 0, 9, 'y') : g;
-  g.elip(0, 0, 0.6, 50, 44, 2, { mat: AG }); for (let k = 0; k < 8; k++) { const t = (k / 8) * TAU; bloque(g, Math.cos(t) * 30, Math.sin(t) * 26, -4, 14, 10, 8 + a.r() * 8, { mat: PI, giro: (t * 180) / Math.PI, incl: 20, b: 1, j: 0.6 }); }
+  if (discos()) { g.elip(0, 0, 0.6, 50, 44, 2, { mat: AG }); for (let k = 0; k < 8; k++) { const t = (k / 8) * TAU; bloque(g, Math.cos(t) * 30, Math.sin(t) * 26, -4, 14, 10, 8 + a.r() * 8, { mat: PI, giro: (t * 180) / Math.PI, incl: 20, b: 1, j: 0.6 }); } } else pieAhogado(g, 44, 11, { luz: 6, hueso: ladeado ? undefined : 0 });
   // la base en dos escalones y el haz de ocho columnillas
   P.cil(0, 0, -4, 30, 26, { mat: PI, r1: 26 }); P.cil(0, 0, 22, 24, 10, { mat: PI, r1: 21, tono: 0.04 });
   for (let k = 0; k < 8; k++) { const t = (k / 8) * TAU; P.cil(Math.cos(t) * 14, Math.sin(t) * 14, 30, 5.6, 230, { mat: PI, tono: (k % 2) * 0.05 }); }
@@ -216,29 +235,65 @@ registrar({
 });
 
 // ================================================================== los faroles de los marinos
+/** (25 dic) El farol: un madero que trajo la marea, con su brazo de hierro torcido, la linterna de barrotes con la luz de las ánimas adentro, la red con sus conchas y las piedras que lo calzan. */
+function farolAhogado(f: number, a: Parameters<typeof raiz>[0]) {
+  const { ps, g } = raiz(a), pp = 0.5 + 0.5 * Math.sin((f / 4) * TAU), z = (d: number) => (a.r() - 0.5) * 2 * d, MA = 'madera_vieja';
+  g.masa([g.hu([0, 0, -2], [-2.4, 0.6, 24], 3.6, 3.1), g.hu([-2.4, 0.6, 24], [-0.6, -0.4, 50], 3.1, 2.7), g.hu([-0.6, -0.4, 50], [-3, 0, 78], 2.7, 2), g.hu([-1, 0, 58], [-7, -1.6, 67], 1.6, 0.8)], { mat: MA, suave: 1.2, tono: 0.06 });
+  for (const h of [30, 33, 58, 61]) g.sub(-1.6, 0, h, 0, 90 + z(6)).cil(0, 0, -0.9, 3.7, 1.8, { mat: 'cuerda', tono: -0.04 });
+  { const b: V3[] = [[-2, 0, 60], [4, 0.6, 70], [11, 1, 72], [16, 1.2, 68]]; for (let k = 0; k < 3; k++) g.palo(b[k], b[k + 1], 1.5 - k * 0.15, { mat: HI, tono: 0.08 }); g.palo([-1.4, 0, 50], [8.6, 0.8, 70], 0.9, { mat: HI }); }
+  // la linterna
+  const c = g.sub(16, 1.2, 43, 0, z(3)); cadena(c, [0, 0, 25], [0, 0, 20], 0.2, HI, 0.9); c.cil(0, 0, 0, 5.6, 1.8, { mat: HI, r1: 5, tono: 0.06 }); c.cil(0, 0, 1.8, 3.9, 12, { mat: AN, tono: 0.16 + pp * 0.12, r1: 3.5 }); for (let k = 0; k < 6; k++) { const t = (k / 6) * TAU + 0.2; c.palo([Math.cos(t) * 4.7, Math.sin(t) * 4.7, 1], [Math.cos(t) * 4.3, Math.sin(t) * 4.3, 14], 0.62, { mat: HI, tono: 0.04 }); }
+  c.cil(0, 0, 13.6, 5.4, 1.4, { mat: HI, tono: 0.08 }); c.cil(0, 0, 15, 4.8, 5, { mat: HI, r1: 1, tono: 0.04 }); for (let k = 0; k < 2; k++) llama(c, 0, 0, 4, 2, 7, f, 4, k, AN);
+  // la red con sus conchas y sus boyas
+  for (let i = 0; i < 4; i++) { let q: V3 = [-1.6 + i * 0.6, 2.6 + (i % 2), 46 - i * 3]; for (let k = 0; k < 5; k++) { const n: V3 = [q[0] + z(1.6) + 0.5, q[1] + 0.3, q[2] - 4.4]; g.palo(q, n, 0.6, { mat: 'cuerda', tono: 0.05 }); if ((k + i) % 2) g.elip(n[0], n[1] + 0.6, n[2], 1.2, 0.7, 1, { mat: i % 2 ? PE : CO, tono: 0.08 }); q = n; } }
+  percebes(g.sub(0, 3, 0), -3, 3, 0, 22, 0, 9);
+  for (let k = 0; k < 7; k++) { const t = (k / 7) * TAU + z(0.2); bloque(g, Math.cos(t) * 8.4, Math.sin(t) * 8.4, -1.4, 7.4, 5.6, 4 + a.r() * 2.4, { mat: PI, giro: (t * 180) / Math.PI + z(16), incl: z(12), b: 0.8, j: 0.5, tono: z(0.08) }); }
+  for (let k = 0; k < 6; k++) { const t = k * 1.31 + 0.6; g.palo([Math.cos(t) * 7, Math.sin(t) * 7, 3], [Math.cos(t) * 14, Math.sin(t) * 14, 0.8], 1.3, { mat: AL, r1: 0.5, tono: z(0.1) }); }
+  bajoTierra(ps); return { piezas: ps, resplandor: { c: [16, 0, 52] as V3, r: 56 + pp * 8, color: '#4ad89a' } };
+}
 registrar({
   id: 'mon_ys_brasero', nombre: ['Farol de los ahogados', 'Lantern of the drowned'], tema: 'ahogada', variantes: ['encendido'], huella: [2, 2], bloquea: true, cuadros: 4, t: 3,
   armar: (_v, f, a) => {
+    if (!discos()) return farolAhogado(f, a);
     const { ps, g } = raiz(a), pp = 0.5 + 0.5 * Math.sin((f / 4) * TAU);
     g.palo([0, 0, 0], [0, 0, 70], 2.4, { mat: 'madera' }); g.palo([0, 0, 64], [14, 0, 66], 1.4, { mat: HI });
     g.cil(14, 0, 44, 5, 16, { mat: HI, r1: 4 }); g.cil(14, 0, 46, 4, 12, { mat: AN, tono: 0.2 + pp * 0.1 }); for (let k = 0; k < 2; k++) llama(g, 14, 0, 48, 2.6, 8, f, 4, k, 'mon_ys_animas');
     cadena(g, [14, 0, 66], [14, 0, 60], 0.2, HI, 1); percebes(g.sub(0, 2.6, 0), -2, 2, 0, 30, 0, 10);
-    g.elip(0, 0, 0.6, 12, 12, 1.4, { mat: AG });
+    if (discos()) g.elip(0, 0, 0.6, 12, 12, 1.4, { mat: AG }); else { const b = g; for (let k = 0; k < 6; k++) { const t = (k / 6) * TAU + 0.3; bloque(b, Math.cos(t) * 8, Math.sin(t) * 8, -1, 7, 5.4, 3.4 + (k % 3), { mat: PI, giro: (t * 180) / Math.PI, incl: 10, b: 0.7, j: 0.3, tono: (k % 2) * 0.06 }); } for (let k = 0; k < 4; k++) { const t = k * 1.7 + 0.6; b.palo([Math.cos(t) * 6, Math.sin(t) * 6, 3], [Math.cos(t) * 13, Math.sin(t) * 13, 0.8], 1.2, { mat: AL, r1: 0.6 }); } }
     bajoTierra(ps); return { piezas: ps, resplandor: { c: [14, 0, 52] as V3, r: 56 + pp * 8, color: '#4ad89a' } };
   },
 });
 
 // ================================================================== el ancla clavada y su cadena
+/** (25 dic) El ancla que el mar soltó en la plaza: la caña con sus zunchos, el cepo de madera con aros de hierro, el arganeo, los brazos con sus dos uñas anchas, la cadena que se pierde entre las losas y el que no la soltó. */
+function anclaDeYsmeral(a: Parameters<typeof raiz>[0]) {
+  const { ps, g: g0 } = raiz(a), g = g0.sub(0, 0, 0, -40, 15), z = (d: number) => (a.r() - 0.5) * 2 * d, H = { mat: HI };
+  g.poli([[-6, -4.6, -12], [6, -4.6, -12], [-6, 4.6, -12], [6, 4.6, -12], [-3.9, -3.4, 128], [3.9, -3.4, 128], [-3.9, 3.4, 128], [3.9, 3.4, 128]], { ...H, tono: 0.05 }); for (const [h, w] of [[34, 6.4], [66, 5.8], [100, 5]] as number[][]) g.caja(0, 0, h, w * 2 + 1.4, w * 1.6 + 1.4, 5, { ...H, tono: 0.12 });
+  // los brazos en media luna y las uñas: palas anchas de cara al que mira, con su canto y su pico
+  const R = 58, N = 9, br = (q: number, t: number): V3 => [q * Math.sin(t) * R, 0, 6 + (1 - Math.cos(t)) * R]; const cs: Comp[] = [g.bu([0, 0, 4], [11, 7.4, 8])];
+  for (const q of [-1, 1]) for (let k = 0; k < N; k++) cs.push(g.hu(br(q, (k / N) * 1.16), br(q, ((k + 1) / N) * 1.16), 7 - k * 0.34, 7 - (k + 1) * 0.34)); g.masa(cs, { ...H, suave: 1.6, tono: 0.02 });
+  for (const q of [-1, 1]) { const t = 1.16, c = br(q, t), T: V3 = [q * Math.cos(t), 0, Math.sin(t)], n: V3 = [-q * Math.sin(t), 0, Math.cos(t)], P = (u: number, v: number, w: number): V3 => [c[0] + T[0] * u + n[0] * w, v, c[2] + T[2] * u + n[2] * w];
+    g.poli([P(-15, -1.4, -11), P(-15, 1.4, -11), P(-11, -1.4, 18), P(-11, 1.4, 18), P(27, -0.9, 1), P(27, 0.9, 1), P(-3, -5.4, 3), P(-3, 5.4, 3)], { ...H, tono: 0.12 }); g.palo(P(-16, 5, 3), P(25, 1, 1.4), 1.5, { ...H, r1: 0.7, tono: 0.24 }); }
+  // el cepo de madera con sus aros, el arganeo y la cadena
+  for (const q of [-1, 1]) g.poli([[0, -6.4, 104], [0, 6.4, 104], [0, -6.4, 116], [0, 6.4, 116], [q * 48, -4, 106.6], [q * 48, 4, 106.6], [q * 48, -4, 113.6], [q * 48, 4, 113.6]], { mat: 'madera_vieja', tono: 0.08 }); for (const x of [-42, -27, -11, 11, 27, 42]) { const k = 1 - Math.abs(x) / 48 * 0.36; g.caja(x, 0, 110 - 6.6 * k, 3.6, 13.6 * k, 13.4 * k, { ...H, tono: 0.1 }); }
+  { let q: V3 = [9.6, 0, 137]; for (let k = 1; k <= 14; k++) { const t = (k / 14) * TAU, n: V3 = [Math.cos(t) * 9.6, Math.sin(t) * 2, 137 + Math.sin(t) * 9.6]; g.palo(q, n, 2.1, { ...H, tono: 0.08 }); q = n; } }
+  { const p0 = g.P(-6, 3, 130), pts: V3[] = [p0, [-34, 20, 60], [-46, 38, 8], [-30, 60, 2.6], [2, 58, 2.6], [30, 66, 2.6]]; for (let k = 0; k < pts.length - 1; k++) { const L = Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1], pts[k + 1][2] - pts[k][2]), m = Math.max(2, Math.round(L / 8.6)); for (let i = 0; i < m; i++) { const u0 = (i + 0.06) / m, u1 = (i + 0.98) / m, e = (u: number): V3 => [0, 1, 2].map((w) => pts[k][w] + (pts[k + 1][w] - pts[k][w]) * u) as V3, A = e(u0), B = e(u1), o = i % 2 ? 2.3 : 0, w = i % 2 ? 0 : 2; for (const l of [-1, 1]) g0.palo([A[0] + l * o, A[1], A[2] + l * w], [B[0] + l * o, B[1], B[2] + l * w], 1.25, { ...H, tono: 0.1 + (i % 2) * 0.06 }); } } }
+  // lo que le creció encima: percebes por tandas, algas del cepo y el coral de la cruz
+  percebes(g.sub(0, 5, 0), -5, 5, 8, 60, 0, 20); percebes(g.sub(0, 6.6, 0), -40, -14, 104, 114, 0, 7); algas(g, -40, 40, 6.6, 106, 11, 46); for (let k = 0; k < 6; k++) { const x = z(20); g.palo([x, 6, 12], [x + z(6), 10, 20 + a.r() * 9], 1.5, { mat: CO, r1: 0.6, tono: z(0.1) }); }
+  pieAhogado(g0, 42, 11, { luz: 7, hueso: -45 });
+  bajoTierra(ps); return ps;
+}
 registrar({
   id: 'mon_ys_ancla', nombre: ['El ancla de Ysmeral', 'The anchor of Ysmeral'], tema: 'ahogada', variantes: ['clavada'], huella: [5, 5], bloquea: true,
   armar: (_v, _f, a) => {
+    if (!discos()) return anclaDeYsmeral(a);
     const { ps, g: g0 } = raiz(a), g = g0.sub(0, 0, 0, -30, 18);
     g.palo([0, 0, -10], [0, 0, 110], 5, { mat: HI }); g.palo([-26, 0, 100], [26, 0, 100], 3.4, { mat: HI });
     for (const s of [-1, 1]) { let q: V3 = [0, 0, -6]; for (let k = 1; k <= 5; k++) { const t = (k / 5) * 1.3, n: V3 = [s * Math.sin(t) * 40, 0, -6 + (1 - Math.cos(t)) * 40]; g.palo(q, n, 4.4 - k * 0.3, { mat: HI }); q = n; } g.poli([[q[0], -3, q[2]], [q[0], 3, q[2]], [q[0] + s * 10, -1, q[2] + 14], [q[0] + s * 10, 1, q[2] + 14], [q[0] - s * 4, 0, q[2] - 6]], { mat: HI }); }
     g.cil(0, 0, 112, 6, 4, { mat: HI, r1: 7 });
     cadena(g0, [0, 0, 110], [-40, 30, 0.6], 20, HI, 2.4); cadena(g0, [-40, 30, 0.6], [-70, -10, 0.6], 2, HI, 2.4);
     percebes(g.sub(0, 5, 0), -4, 4, 20, 90, 0, 22); algas(g, -20, 20, 2, 96, 5, 40);
-    g0.elip(0, 0, 0.5, 46, 40, 2, { mat: AG }); cascotes(g0, 6, 30, 30, PI, 0, 0, 3);
+    if (discos()) { g0.elip(0, 0, 0.5, 46, 40, 2, { mat: AG }); cascotes(g0, 6, 30, 30, PI, 0, 0, 3); } else pieAhogado(g0, 40, 10, { luz: 6, hueso: -45 });
     bajoTierra(ps); return ps;
   },
 });
@@ -248,7 +303,7 @@ registrar({
   id: 'mon_ys_campana', nombre: ['La campana caída', 'The fallen bell'], tema: 'ahogada', variantes: ['abrazada'], huella: [5, 5], bloquea: true,
   armar: (_v, _f, a) => {
     const { ps, g: g0 } = raiz(a), g = g0.sub(0, 0, 0, -30);
-    g.elip(0, 0, 0.4, 50, 40, 2, { mat: AG });
+    if (discos()) g.elip(0, 0, 0.4, 50, 40, 2, { mat: AG }); else pieAhogado(g, 44, 11, { luz: 7 });
     campana(g, [-24, 0, 30], [0.96, 0, -0.28], 28, BR);
     percebes(g.sub(0, 22, 0), -20, 20, 4, 40, 0, 30);
     figuraVelada(g.sub(-30, 14, 0, 60), 34, { mat: 'mon_ys_sal', pose: 'abraza', tono: -0.1 }); figuraVelada(g.sub(24, 22, 0, -70), 34, { mat: 'mon_ys_sal', pose: 'rodillas', tono: -0.12 });

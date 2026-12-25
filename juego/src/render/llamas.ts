@@ -5,6 +5,7 @@
 // Las hojas pesan de 8 a 200 KB y van en mov/fx. `__fuegoDoomViejo` vuelve al autómata y a las bolas de antes en todo.
 import type { Caja } from './bajo_lo_alto';
 import { E } from '../nucleo/lienzo';
+import { leerIndices } from '../motor/lectura';
 import { impactoEn } from './impacto';
 import { cortinaEn, estallaHielo, estallaLuz, estallaSombra } from './reventones';
 import { coronaEn, hayCorona } from './corona';
@@ -68,10 +69,16 @@ interface Indice { d: Uint8Array; w: number; h: number }
 interface Pintada { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; hechos: Set<Cu>; uso: number }
 const indices = new Map<string, Indice | null>(), pintadas = new Map<string, Pintada>(); let bajando = 0;
 function traer(n: string): Indice | null | undefined {
-  if (indices.has(n)) return indices.get(n); indices.set(n, null); const im = new Image(); bajando++;
-  im.onload = () => { bajando--; const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); const q = g.getImageData(0, 0, im.width, im.height).data, d = new Uint8Array(im.width * im.height); for (let i = 0, k = 0; i < d.length; i++, k += 4) d[i] = q[k]; indices.set(n, { d, w: im.width, h: im.height }); cv.width = cv.height = 0; };
-  im.onerror = () => { bajando--; indices.delete(n); }; im.src = './mov/fx/' + n + '.webp?v=' + (G.__verFx ?? 2); return null;
+  if (indices.has(n)) return indices.get(n); indices.set(n, null); const url = './mov/fx/' + n + '.webp?v=' + (G.__verFx ?? 2);
+  // (25 dic 2026: en un PC se descomprime y se lee en el hilo de lectura; en el teléfono sigue la imagen de siempre)
+  if (!E.tactil && leerIndices(url, (r) => { bajando--; if (r) indices.set(n, r); else traerEnPagina(n, url); })) { bajando++; return null; }
+  traerEnPagina(n, url); return null;
 }
+function traerEnPagina(n: string, url: string) { const im = new Image(); bajando++;
+  im.onload = () => { bajando--; const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); const q = g.getImageData(0, 0, im.width, im.height).data, d = new Uint8Array(im.width * im.height); for (let i = 0, k = 0; i < d.length; i++, k += 4) d[i] = q[k]; indices.set(n, { d, w: im.width, h: im.height }); cv.width = cv.height = 0; };
+  im.onerror = () => { bajando--; indices.delete(n); }; im.src = url;
+}
+G.__hojasFx = indices; // (pruebas)
 /** La hoja `n` del color `el` con el cuadro `c` ya pintado (null si todavía no bajó). */
 function pintada(n: string, el: ElFx, c: Cu): HTMLCanvasElement | null {
   const k = n + '|' + el; let p = pintadas.get(k); if (p && p.hechos.has(c)) { p.uso = performance.now(); return p.cv; } const s = traer(n); if (!s) return null;

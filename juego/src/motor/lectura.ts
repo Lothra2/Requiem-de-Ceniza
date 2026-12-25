@@ -19,7 +19,7 @@ import type { Cuadro } from './assets';
 const G = globalThis as any;
 /** Lo leído: `a` un bit por punto (hay cuerpo), `l` la luz de 1 a 255 a la mitad de resolución (0 donde no hay cuerpo), y desde qué punto de la imagen arranca. */
 export interface Lectura { w: number; h: number; a: Uint8Array; l: Uint8Array; lw: number; x0: number; y0: number }
-type Respuesta = { w: number; h: number; a?: Uint8Array; l?: Uint8Array; lw?: number; d?: Uint8ClampedArray } | null;
+type Respuesta = { w: number; h: number; a?: Uint8Array; l?: Uint8Array; lw?: number; d?: Uint8ClampedArray | Uint8Array } | null;
 const espera = new Map<number, (r: Respuesta) => void>();
 let obrero: Worker | null | undefined, n = 0, tarjeta = false;
 /** (pruebas) lo pedido al hilo: atlas, sueltos, tablas del héroe, y lo que falló. */
@@ -35,7 +35,7 @@ function hilo(): Worker | null {
   } catch { obrero = null; }
   return obrero;
 }
-function pasar(b: ImageBitmap, que: 'mascara' | 'puntos', f: (r: Respuesta) => void): boolean {
+function pasar(b: ImageBitmap, que: 'mascara' | 'puntos' | 'indices', f: (r: Respuesta) => void): boolean {
   const h = hilo(); if (!h) return false; const id = ++n; espera.set(id, f);
   try { h.postMessage({ id, b, que }, [b]); return true; } catch { espera.delete(id); return false; }
 }
@@ -76,7 +76,7 @@ export function lecturaDe(q: Cuadro): Lectura | null | undefined {
 export function puntosDe(q: Cuadro, suelta = false): Uint8ClampedArray | null | undefined {
   const im = q.img; if (!im || G.__lecturaVieja || !enTarjeta(im) || q.w < 1 || q.h < 1) return undefined; const k = claveDe(q, im), D = puntos.get(k);
   if (D !== undefined) { if (D && suelta) puntos.delete(k); return D; } if (malos.has(k) || !hilo()) return undefined;
-  if (pide(q, im, 'puntos', (r) => { if (r?.d) puntos.set(k, r.d); else { puntos.delete(k); malos.add(k); } })) puntos.set(k, null);
+  if (pide(q, im, 'puntos', (r) => { if (r?.d) puntos.set(k, r.d as Uint8ClampedArray); else { puntos.delete(k); malos.add(k); } })) puntos.set(k, null);
   return null;
 }
 /**
@@ -85,13 +85,22 @@ export function puntosDe(q: Cuadro, suelta = false): Uint8ClampedArray | null | 
  */
 export function puntosLuego(q: Cuadro, f: (d: Uint8ClampedArray | null) => void): boolean | undefined {
   const im = q.img; if (!im || G.__lecturaVieja || !enTarjeta(im) || q.w < 1 || q.h < 1 || !hilo()) return undefined;
-  return pide(q, im, 'puntos', (r) => f(r?.d ?? null));
+  return pide(q, im, 'puntos', (r) => f((r?.d as Uint8ClampedArray | undefined) ?? null));
 }
 /** ¿Se puede leer sin esperar? (hay tarjeta y hay hilo) */
 export const leeEnHilo = () => tarjeta && !G.__lecturaVieja && !!hilo();
 /** Los puntos de una imagen ya sacada (la tabla del héroe al vuelo): llegan cuando la tarjeta puede. */
 export function leerImagen(P: Promise<ImageBitmap>, f: (d: Uint8ClampedArray | null) => void): void {
-  medidasHilo.imagenes++; P.then((b) => { if (!pasar(b, 'puntos', (r) => f(r?.d ?? null))) { b.close(); f(null); } }, () => f(null));
+  medidasHilo.imagenes++; P.then((b) => { if (!pasar(b, 'puntos', (r) => f((r?.d as Uint8ClampedArray | undefined) ?? null))) { b.close(); f(null); } }, () => f(null));
+}
+
+/**
+ * Una hoja de índices (opaca, un número por punto): baja, se descomprime y se lee fuera del hilo del juego. En un PC cada hoja de fuego que bajaba al arrancar era un tirón. Devuelve `false` si no hay hilo.
+ */
+export function leerIndices(url: string, f: (r: { d: Uint8Array; w: number; h: number } | null) => void): boolean {
+  if (G.__lecturaVieja || !hilo()) return false;
+  fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('hoja ' + r.status)))).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
+    .then((b) => { if (!pasar(b, 'indices', (r) => f(r?.d ? { d: r.d as Uint8Array, w: r.w, h: r.h } : null))) { b.close(); f(null); } }, () => f(null)); return true;
 }
 
 // ------------------------------------------------------------------ las respuestas

@@ -2,6 +2,7 @@ import { registrar, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { ruido } from '../render';
 import { G, raiz, bajoTierra, bloque, llama, figuraVelada, letras, cascotes } from '../kit_muerte';
+import { loDelSeptimo, sueltosViejos } from './sueltos_dia25';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
 import { aro, tronco } from './monumentos_kit2';
 void figuraVelada;
@@ -212,6 +213,7 @@ registrar({
 registrar({
   id: 'mon_es_septimo', nombre: ['Lo que dejó el séptimo', 'What the seventh left'], tema: 'celestial', variantes: ['caido'], huella: [4, 4], bloquea: false, plano: false,
   armar: (_v, f, a) => {
+    if (!sueltosViejos()) return loDelSeptimo(a, f); // (25 dic: sueltos_dia25.ts)
     const { ps, g: g0 } = raiz(a), g = g0.sub(0, 0, 0, -30);
     // el manto tirado, vacío, con la forma de alguien que se arrodilló, y el bastón con su remate de oro
     g.elip(0, 0, 1.4, 22, 14, 4, { mat: 'tela_roja', tono: -0.2 }); g.elip(-6, 2, 4, 10, 8, 4, { mat: 'tela_roja', tono: -0.25 });

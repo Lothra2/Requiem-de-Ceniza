@@ -82,7 +82,7 @@ import { estadoPueblo, cajasPueblo } from './juego/pueblo_vivo';
 import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
 import { rectsMapa } from './ui/juego_ui';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
-import { panoramicaActiva, monFrente, dibujarMundo, dibujarLetrerosSalida, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
+import { panoramicaActiva, monFrente, hitoFrente, dibujarMundo, dibujarLetrerosSalida, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
 import { claveAtlas } from './render/lumbre_viva';
 import { vinetaSangre, dibujarPresentacion, dibujarCaida, DUR_PRESENTA } from './ui/horror';
 import { dibujarPresentaActo, cortarPresentaActo, ritmoMundoActo, presentacionVieja, retratoJefe, DUR_PRES_ACTO } from './ui/presenta_jefe';
@@ -476,11 +476,18 @@ let mantenerMonstruo = false;
 /** (24 dic 2026) Cuánto hay que ver hacia arriba frente al monumento del acto (0: la vista de siempre). Se abre con un segundo de calma delante de
  *  la obra y se cierra al alejarse o apenas empieza una pelea: nunca cambia de tamaño a mitad de un golpe. */
 let monCalma = 0, monAbierta = false;
+/** (25 dic 2026) Y delante de un hito que no entra: al llegar a 11 celdas se abre y así queda hasta alejarse a 17. Cada hito se abre una vez por visita larga (si ya se miró 3 s, no vuelve hasta dentro de
+ *  dos minutos): ir y venir al lado no puede marear. `__vistaHitoVieja` lo de antes. */
+let hitoAbierto = '', hitoT = 0; const hitosVistos = new Map<string, number>();
 function vistaMonumento(j: Juego, dt: number): number {
-  const pelea = j.t - (j.heroe.tCombate ?? -99) < 4 || j.heroe.muerto;
-  if (pelea || monFrente.w < (monAbierta ? 0.15 : 0.45)) { monAbierta = false; monCalma = 0; return 0; }
-  monCalma += dt; if (monCalma > 0.6) monAbierta = true;
-  return monAbierta ? monFrente.alto : 0;
+  const pelea = j.t - (j.heroe.tCombate ?? -99) < 4 || j.heroe.muerto, hf = hitoFrente;
+  if (!pelea && monFrente.w >= (monAbierta ? 0.15 : 0.45)) { hitoAbierto = ''; monCalma += dt; if (monCalma > 0.6) monAbierta = true; return monAbierta ? monFrente.alto : 0; }
+  monAbierta = false;
+  if (pelea || (window as any).__vistaHitoVieja || !hf.id) { hitoAbierto = ''; monCalma = 0; return 0; }
+  if (hitoAbierto) { hitoT += dt; if (hitoT > 3) hitosVistos.set(hitoAbierto, j.t); if (hitoAbierto === hf.id && hf.d < 17) return hf.alto; hitoAbierto = ''; monCalma = 0; return 0; }
+  const visto = hitosVistos.get(hf.id); if (!hf.corta || hf.d > 11 || (visto !== undefined && j.t >= visto && j.t - visto < 120)) { monCalma = 0; return 0; }
+  monCalma += dt; if (monCalma > 0.6) { hitoAbierto = hf.id; hitoT = 0; return hf.alto; }
+  return 0;
 }
 let preIconosT = -9;
 let colchon: { lado: 'izq' | 'der'; x: number; y: number; obj: Monstruo | null; t: number } | null = null;

@@ -2,6 +2,7 @@ import { registrar, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { ruido } from '../render';
 import { G, raiz, bajoTierra, bloque, llama, figuraVelada, calavera, cadena, cascotes } from '../kit_muerte';
+import { cuerdaDeQuemados, sueltosViejos } from './sueltos_dia25';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
 import { aro } from './monumentos_kit2';
 import { cuerpoYunque, hojaYunque, martilloForja, escoria } from './hitos_lejanos';
@@ -223,6 +224,7 @@ registrar({
 registrar({
   id: 'mon_fr_cadena', nombre: ['La cuerda de los quemados', 'The burned chain gang'], tema: 'infierno', variantes: ['tirando'], huella: [6, 6], bloquea: true,
   armar: (_v, _f, a) => {
+    if (!sueltosViejos()) return cuerdaDeQuemados(a); // (25 dic: sueltos_dia25.ts)
     const { ps, g: g0 } = raiz(a), g = g0.sub(0, 0, 0, -30);
     // el carro de mineral, ladeado, con la rueda partida y el mineral que brilla
     bloque(g, 26, 0, 8, 34, 26, 20, { mat: 'madera', b: 1, j: 0.5, giro: 6 }); for (const e of [-1, 1]) g.sub(26 + e * 12, 14, 8, 0, 90, 'x').cil(0, 0, -2, 8, 3, { mat: HI });

@@ -40,6 +40,17 @@ def cera(c, ax, ay, F):
         if f[2]: continue
         dx, dy = X - ax - f[0], Y - ay - f[1]; z |= (np.abs(dx) <= 6) & (dy >= -1) & (dy <= 26)
     q &= z; k = (128 + (V - 128) * 0.42) / np.maximum(V, 1); r[q] = (r * k[..., None] * np.array([1, 0.965, 0.9]))[q]; c[..., :3] = np.clip(r, 0, 255).astype(np.uint8); return c
+def adelante(c, n, a, cd, ox, oy, dx, dy, focos):
+    """Lo que va delante de la llama es lo que se VE ahi en la pieza entera (con su piel), y solo hasta donde llega una llama. El motor pinta esa capa sin lo de atras, y lo que una pieza lleva adentro
+    quedaba a la vista (25 dic 2026: la escalinata de la piramide del acto 3 salia en el juego como el muro de ladrillos que tiene por dentro, y la casa de la herreria igual)."""
+    h, w = cd.shape[:2]; Y, X = np.mgrid[0:h, 0:w]; bx, by = X + ox, Y + oy; den = (bx >= 0) & (bx < c.shape[1]) & (by >= 0) & (by < c.shape[0]); bx = np.clip(bx, 0, c.shape[1] - 1); by = np.clip(by, 0, c.shape[0] - 1); cerca = np.zeros((h, w), bool)
+    for f in focos:
+        if f[4] != 1: continue
+        ex, ey = X - dx - f[0], Y - dy - f[1]; cerca |= (np.abs(ex) <= max(6, f[2]) * 0.8 + 16) & (ey <= 12) & (ey >= -(f[3] * 1.8 + 18))
+    si = (cd[..., 3] > 0) & den & (c[by, bx, 3] > 200) & cerca
+    if not si.any(): return None
+    r = [np.where(si[..., None], q[by, bx], 0).astype(np.uint8) for q in (c, n, a)]; ys, xs = np.nonzero(si); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    return tuple(q[y0:y1, x0:x1].copy() for q in r), dx - x0, dy - y0
 def lista(k, m):
     """La pieza lista: (capas, ax, ay) de la base y de lo de adelante."""
     q = m['base']; c, n, a = leer('lu_' + k, q); ax, ay = q['ax'], q['ay']; cr = c
@@ -52,15 +63,10 @@ def lista(k, m):
     d = None
     if m['d']:
         qd = m['d']; cd, nd_, ad = leer('lu_' + k + '_d', qd); cd = cd.copy(); ox, oy = ax - qd['ax'], ay - qd['ay']
-        for y in range(qd['h']):  # (lo de adelante lleva la piel de la base donde es el mismo punto)
-            Y = y + oy
-            if not 0 <= Y < q['h']: continue
-            x0, x1 = max(0, -ox), min(qd['w'], q['w'] - ox)
-            if x1 <= x0: continue
-            r, b = cr[Y, x0 + ox:x1 + ox], c[Y, x0 + ox:x1 + ox]; ig = (r == cd[y, x0:x1]).all(-1) & (r[..., 3] > 0); cd[y, x0:x1][ig] = b[ig] if not m['nueva'] else cd[y, x0:x1][ig]
-        if m['nueva']: cd = tizna(cd, 0.52)
-        elif COSTRA.match(k) and not k.startswith('inf_forja'): cd = costra(cd, sum(map(ord, k)))
-        d = ((cd, nd_, ad), qd['ax'], qd['ay'])
+        if m['nueva']: d = ((tizna(cd, 0.52), nd_, ad), qd['ax'], qd['ay'])
+        else:
+            d = adelante(c, n, a, cd, ox, oy, qd['ax'], qd['ay'], m['f'])
+            if d is None: m['d'] = None
     if not m['nueva'] and not DI.FUERA.match(k.split('|')[0]):
         r = DI.disolver(c, n, a, sum(map(ord, k)))
         if r and r[3] >= 80 and r[3] >= 0.07 * (c[..., 3] > 200).sum(): p, dx, dy = DI.recortar(r[:3]); c, n, a = p; ax -= dx; ay -= dy

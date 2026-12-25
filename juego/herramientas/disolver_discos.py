@@ -7,6 +7,7 @@
 #   python3 juego/herramientas/disolver_discos.py hornear uso.json                         escribe los atlas nuevos y el manifiesto (uso.json: t4620_uso.mjs)
 # Después de hornear piezas del catálogo hay que volver a pasarlo (lo que ya no tiene plato no cambia). Los cuadros de antes quedan en
 # `public_prueba/mov/discos_viejos.json`: `__discosViejos` en la página los vuelve a poner.
+from concurrent.futures import ThreadPoolExecutor
 import glob, hashlib, json, os, re, sys, time
 import numpy as np
 from PIL import Image, ImageDraw
@@ -110,7 +111,7 @@ def hornear(uso):
         for f in todos:
             a = T.cuadro(f); r = disolver(*a, sem) or (*a, 0); p, dx, dy = recortar(r[:3]); hechos[f] = (g, len(L), f[5] - dx, f[6] - dy, *f[7:]); L.append(p)
         saldo.append((k, g, hechos)); 
-    LADO = 1536; pos = {}; total = 0
+    LADO = 1536; pos = {}; ex = ThreadPoolExecutor(3); guarda = []; hojas_f = [] # (comprimir sin perdida es lo lento, y suelta el candado de Python: tres hojas a la vez)
     for g, L in sorted(G.items()):
         hojas = [0]; x = y = alto = 0
         for i in sorted(range(len(L)), key=lambda i: -L[i][0].shape[0]):
@@ -126,9 +127,11 @@ def hornear(uso):
                     if hn == n: im[py:py + p[q].shape[0], px:px + p[q].shape[1]] = p[q]
                 if q: im[im[..., 3] == 0] = 0 # (25 dic: iban sin transparencia y con la luz avanzada cada pieza llevaba un rectangulo oscuro)
                 nom = f'o_sueltos_{g}{n}'; hu = huella(im); f = previos.get((hu, suf))
-                if not f: f = f'{nom}_{hu[:8]}{suf}.webp'; Image.fromarray(im).save(R + f, lossless=True, quality=100, method=5, exact=not q); print('  nueva', f)
-                (m['rel'] if suf else m['atlas'])[nom + suf] = [f, LADO, hh]; total += os.path.getsize(R + f)
+                if not f: f = f'{nom}_{hu[:8]}{suf}.webp'; guarda.append(ex.submit(Image.fromarray(im).save, R + f, lossless=True, quality=100, method=5, exact=not q)); print('  nueva', f)
+                (m['rel'] if suf else m['atlas'])[nom + suf] = [f, LADO, hh]; hojas_f.append(f)
         print('acto', g, len(L), 'cuadros', [f'{LADO}x{h}' for h in hojas])
+    for q in guarda: q.result()
+    ex.shutdown(); total = sum(os.path.getsize(R + f) for f in hojas_f)
     for k, g, hechos in saldo:
         def fin(f): q = hechos[tuple(f)]; n, x, y = pos[(q[0], q[1])]; p = G[q[0]][q[1]][0]; return [f'o_sueltos_{q[0]}{n}', x, y, p.shape[1], p.shape[0], *q[2:]]
         d = m['o'][k]; d['f'] = [fin(f) for f in d['f']]

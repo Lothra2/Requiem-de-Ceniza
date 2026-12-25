@@ -5,7 +5,7 @@ import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { encode } from 'fast-png';
 const raiz = new URL('../../src/engine/gotico/', import.meta.url).pathname;
 for (const f of readdirSync(raiz + 'catalogo')) await import(raiz + 'catalogo/' + f);
-const { pintarObjeto, huellaDe, objeto } = await import(raiz + 'objeto.ts');
+const { pintarObjeto, huellaDe, objeto, REGISTRO } = await import(raiz + 'objeto.ts'); (await import('../hornear/sin_espesor.mts')).sanar(REGISTRO, (await import(raiz + 'render.ts')).poliedro);
 const OUT = process.argv[3] || '/tmp/requiem-pruebas/mundos2/piezas/lab.png'; mkdirSync(OUT.replace(/\/[^/]*$/, ''), { recursive: true });
 const Z = +(process.env.Z || 2), COLS = +(process.env.COLS || 5), CW = +(process.env.CW || 300), CH = +(process.env.CH || 300);
 const lista: [string, string][] = [];

@@ -3,6 +3,7 @@ import { MATERIALES } from '../materiales';
 import { ruido, type Comp } from '../render';
 import { G, raiz as raizG, bajoTierra, bloque, letras, grieta, cascotes, calavera, llama, huesos } from '../kit_muerte';
 import { ramaM } from './hitos_mayores';
+import { altarDeSangre, sueltosViejos } from './sueltos_dia25';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
 import { tronco, sillares, derrumbe } from './monumentos_kit2';
 import './templo_selva';
@@ -265,6 +266,7 @@ registrar({
 registrar({
   id: 'mon_yh_altar', nombre: ['Piedra de las ofrendas', 'Offering stone'], tema: 'selva', variantes: ['sangre'], huella: [4, 4], bloquea: true,
   armar: (_v, _f, a) => {
+    if (!sueltosViejos()) return altarDeSangre(a); // (25 dic: sueltos_dia25.ts)
     const { ps, g: g0 } = raizG(a), g = g0.sub(0, 0, 0, -45);
     bloque(g, 0, 0, 0, 52, 34, 14, { mat: RJ, b: 1.6, j: 0.8 }); letras(g.sub(0, 17, 0), -20, 20, 0, 10, 2, RJ, 3.6, 1.6);
     // el echado: piernas dobladas, el torso que se levanta sobre los codos, la cabeza girada a la avenida

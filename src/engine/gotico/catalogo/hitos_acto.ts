@@ -2,6 +2,9 @@ import { registrar, type Arma, type Pieza, type V3 } from '../objeto';
 import { campanario, robleSogas, pozoOasis, obeliscoSol, colosoDunas } from './hitos_mayores';
 import { HITOS_LEJANOS } from './hitos_lejanos';
 import { cruzParamo } from './hito_cruz';
+import { obeliscoDelSol, pozoSeco } from './hitos_dia25b';
+/** `__hitosDia24` vuelve a los hitos de antes del 25 de diciembre. */
+const de24 = () => !!(globalThis as { __hitosDia24?: boolean }).__hitosDia24;
 
 // Una pieza grande y única por acto (se ve una o dos veces por mundo abierto, de lejos se reconoce dónde estás) y el
 // aderezo de los muros de las mazmorras de obra: contrafuertes y derrumbes del estilo de cada una.
@@ -29,9 +32,9 @@ registrar(
       } else if (v === 'a1_roble') {
         const e = robleSogas(a); ps.push(...e.piezas, suelo(a)); return { ...e, piezas: ps };
       } else if (v === 'a2_pozo') {
-        ps.push(...pozoOasis(a));
+        if (de24()) ps.push(...pozoOasis(a)); else { const e = pozoSeco(a); ps.push(...e.piezas, suelo(a)); return { ...e, piezas: ps }; }
       } else if (v === 'a2_obelisco') {
-        ps.push(...obeliscoSol(a));
+        if (de24()) ps.push(...obeliscoSol(a)); else { const e = obeliscoDelSol(a); ps.push(...e.piezas, suelo(a)); return { ...e, piezas: ps }; }
       } else if (v === 'a2_coloso') {
         // la cabeza del rey sin sombra, tragada por la arena (hitos_mayores.ts)
         const e = colosoDunas(a); ps.push(...e.piezas, suelo(a)); return { ...e, piezas: ps };

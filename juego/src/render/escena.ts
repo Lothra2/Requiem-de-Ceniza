@@ -322,7 +322,9 @@ let cercaMon = 0;
  */
 /** (24 dic 2026) lo que mide de los pies del héroe a la cima de la pieza ancla que tiene delante (0 si no hay): el teléfono abre la vista con esto (main.ts) */
 export let monFrente = { alto: 0, w: 0 };
-let monCima: { cima: number; zona: string } | null = null, pano: { t: number; cima: number } | null = null;
+/** (25 dic 2026) lo mismo con el hito que el héroe tiene delante: cuánto mide hasta la cima, a cuántas celdas está y si con la vista de ahora se corta arriba */
+export let hitoFrente = { alto: 0, d: 99, corta: false, id: '' };
+let monCima: { cima: number; zona: string } | null = null, pano: { t: number; cima: number; zona: string } | null = null;
 const panoVistas = new Set<string>();
 const SUBE = 0.9, QUEDA = 0.7, BAJA = 0.9;
 export const panoramicaActiva = () => !!pano;
@@ -331,12 +333,13 @@ function panoramica(dt: number) {
   if (!pano && monCima && !(window as any).__sinPanoramica && !panoVistas.has(monCima.zona)) {
     panoVistas.add(monCima.zona);
     // (cuánto falta para ver lo más alto con la cámara como está ahora: con el alzado y el plano de llegada ya puestos)
-    if (50 - monCima.cima + (cam.y - camS.y) > 60) pano = { t: 0, cima: monCima.cima };
+    if (50 - monCima.cima + (cam.y - camS.y) > 60) pano = { t: 0, cima: monCima.cima, zona: monCima.zona };
   }
   if (!pano) return;
   pano.t += dt; (window as any).__panoT = pano.t;
   const t = pano.t, k = t < SUBE ? t / SUBE : t < SUBE + QUEDA ? 1 : Math.max(0, 1 - (t - SUBE - QUEDA) / BAJA), e = k * k * (3 - 2 * k);
-  cam.y -= Math.max(0, 50 - pano.cima + (cam.y - camS.y)) * e;
+  // (25 dic 2026) con la cima de este cuadro: en el PC y en el teléfono la vista se abre a la vez, y con la medida del principio la cámara se pasaba y el héroe se iba de la pantalla
+  cam.y -= Math.max(0, 50 - (monCima && monCima.zona === pano.zona && !(window as any).__panoFija ? monCima.cima : pano.cima) + (cam.y - camS.y)) * e;
   if (t >= SUBE + QUEDA + BAJA) { pano = null; (window as any).__panoT = undefined; }
 }
 /**
@@ -369,6 +372,14 @@ function puertaAncla(sa: { cx: number; cy: number; piezas?: { id: string; cx: nu
   if (mon && mon.eje !== 'y') return { x: sa.cx + 0.5, y: sa.cy + 0.5, dx: 0.7071, dy: 0.7071, ux: 22, uy: 0, mon };
   return { x: fa.cx + 0.5, y: fa.cy + 1.5, dx: 0, dy: 1, ux: 16, uy: 8, mon };
 }
+/** El haz que sale de una puerta, visto desde arriba: nace en el umbral (arriba, al centro) y se abre y se apaga hacia abajo. */
+const conosPuerta = new Map<string, HTMLCanvasElement>();
+function conoPuerta(C: string): HTMLCanvasElement {
+  let c = conosPuerta.get(C); if (c) return c; const w = 160, h = 128, [r, g, b] = C.split(',').map(Number); c = document.createElement('canvas'); c.width = w; c.height = h; const x2 = c.getContext('2d')!, im = x2.createImageData(w, h), d = im.data;
+  const on = (x: number, s: number) => Math.sin(x * 2.1 + s) * 0.5 + Math.sin(x * 4.7 + s * 1.7) * 0.3 + Math.sin(x * 9.3 + s * 2.3) * 0.2;
+  for (let y = 0; y < h; y++) { const v = y / (h - 1), an = 0.17 + v * 0.46, largo = Math.pow(1 - v, 1.45) * Math.min(1, v * 9 + 0.35); for (let x = 0; x < w; x++) { const u = (x / (w - 1)) * 2 - 1, q = u / an, cam = Math.exp(-q * q * 1.9) * Math.max(0, 1 - Math.pow(Math.abs(u), 6)), he = 0.84 + 0.16 * on(q * 2.2, 1.3) + 0.06 * on(q * 1.3 + v * 3, 4.1), a = Math.max(0, Math.min(1, cam * largo * he * 0.6)), i = (y * w + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = a * 255; } }
+  x2.putImageData(im, 0, 0); conosPuerta.set(C, c); return c;
+}
 /** La puerta abierta de la catedral: un cono de luz roja que sale sobre el piso hacia +y y brasas y ceniza que salen y suben. */
 function puertaCatedral(j: Juego, dt: number, t: number) {
   for (const sa of j.zona.salidas) {
@@ -380,11 +391,17 @@ function puertaCatedral(j: Juego, dt: number, t: number) {
     // el cono: del umbral hacia +y (abajo a la izquierda en pantalla), abriéndose
     const [ex, ey] = aPant(pu.x + pu.dx * 6.5, pu.y + pu.dy * 6.5), ux = pu.ux, uy = pu.uy; // de través en pantalla, para el ancho
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (!(window as any).__conoPuertaViejo) {
+      // (25 dic 2026) era un trapecio con degradé a lo largo y los cantos a cuchillo. Ahora es una textura pintada una vez por color: campana de lado a lado que se abre, hebras, y se deshace antes del borde
+      const q = conoPuerta(C), kx = ux * 5.2, ky = uy * 5.2; ctx.globalAlpha = 0.8 + pulso * 0.28 > 1 ? 1 : 0.8 + pulso * 0.28; ctx.imageSmoothingEnabled = true;
+      ctx.transform((kx * 2) / q.width, (ky * 2) / q.width, ((ex - px) * 1.5) / q.height, ((ey - py) * 1.5) / q.height, px - kx, py - ky); ctx.drawImage(q, 0, 0); ctx.restore(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    } else {
     const g = ctx.createLinearGradient(px, py, ex, ey);
     g.addColorStop(0, `rgba(${C},${0.42 + pulso * 0.15})`); g.addColorStop(0.5, `rgba(${C},${0.18 + pulso * 0.07})`); g.addColorStop(1, `rgba(${C},0)`);
     ctx.fillStyle = g; ctx.beginPath();
     ctx.moveTo(px - ux * 0.9, py - uy * 0.9); ctx.lineTo(px + ux * 0.9, py + uy * 0.9);
     ctx.lineTo(ex + ux * 2.6, ey + uy * 2.6); ctx.lineTo(ex - ux * 2.6, ey - uy * 2.6); ctx.closePath(); ctx.fill();
+    }
     // resplandor en el umbral
     const r = ctx.createRadialGradient(px, py - 10, 2, px, py - 10, 60);
     r.addColorStop(0, `rgba(${C2},${0.35 + pulso * 0.2})`); r.addColorStop(1, `rgba(${C},0)`);
@@ -410,7 +427,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   nuevoCuadroSombras(); nuevoCuadroReflejos(); girarSombras(j.zona.id);
   const sx = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 12 * acc.temblor : 0, sy = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 8 * acc.temblor : 0;
   // frente a la pieza ancla (la catedral), la cámara sube suave para que se vean las torres
-  let alzar = 0, monCerca = 0; monCima = null; monFrente = { alto: 0, w: 0 };
+  let alzar = 0, monCerca = 0; monCima = null; monFrente = { alto: 0, w: 0 }; hitoFrente = { alto: 0, d: 99, corta: false, id: '' };
   for (const sa of z.salidas) if (sa.piezas?.length) {
     const fa = sa.piezas[sa.piezas.length - 1], pu = puertaAncla(sa); if ((fa as any).alfaCine === 0) continue;
     // (la distancia de frente y de costado se mide desde la puerta y por su eje: la catedral por y, los monumentos por la diagonal)
@@ -421,7 +438,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (los monumentos de los actos 2 a 7, monumentos.ts) sube lo justo para que entre la pieza más alta (con margen por el
     // adelanto de la cámara al caminar)
     // (23 dic 2026) nunca más de lo que cabe: con la vista de cerca (ZM 2) los 240 y 290 puntos del mundo sacaban al héroe entero de la pantalla
-    const yc = (MH - ALTO_HUD / ZM) / 2, cabe = (window as any).__alzarSinTope ? 1e9 : Math.max(0, yc - (E.tactil ? 98 / ZM + 12 : 30)); /* (en el táctil, la arcada del HUD tapa los 92 puntos de abajo) */ let tope = Math.min(cabe, 252);
+    const yc = (MH - ALTO_HUD / ZM) / 2, cabe = (window as any).__alzarSinTope ? 1e9 : Math.max(0, yc - (E.tactil ? 98 / ZM + 12 : Math.max(30, 48 / ZM))); /* (en el táctil, la arcada del HUD tapa los 92 puntos de abajo; en el PC el rosetón sube unos 40 sobre su banda) */ let tope = Math.min(cabe, 252);
     if (luzMonumento(fa.id) && !(window as any).__alzarCatedral) {
       let cima = 1e9;
       for (const o of sa.piezas) { const q = objetoMeta(o.id, o.v)?.f[0]; if (q) cima = Math.min(cima, (o.cx + o.cy + 1) * 8 - q.ay - (h.x + h.y) * 8 + yc); }
@@ -443,6 +460,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const d = Math.hypot(h.x - o.cx, h.y - o.cy), w = d < 16 ? 1 : d > 26 ? 0 : (26 - d) / 10; if (!w) continue;
     const ox = (o.cx - o.cy) * 16, hx0 = (h.x - h.y) * 16; if (Math.abs(ox - hx0) > MW / 2 + q.w / 2) continue;
     const yc = (MH - ALTO_HUD / ZM) / 2, cima = (o.cx + o.cy + 1) * 8 - q.ay - (h.x + h.y) * 8 + yc, tope = Math.min(150, yc * 0.48);
+    if (d < hitoFrente.d && h.x + h.y > o.cx + o.cy - 2) hitoFrente = { alto: yc - cima, d, corta: cima + tope < 4, id: z.id + ':' + z.semilla + ':' + o.v };
     if (cima < 12) alzar = Math.max(alzar, Math.min(tope, 12 - cima) * w * w * (3 - 2 * w));
   }
   camAlzada += (alzar - camAlzada) * Math.min(1, dt * 2.5);

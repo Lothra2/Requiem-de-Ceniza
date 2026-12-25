@@ -5,6 +5,7 @@ import { G, raiz, bajoTierra, bloque, letras, grieta, cascotes, huesos, calavera
 import { duna, anfora } from './hitos_mayores';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
 import { tronco, aro, derrumbe } from './monumentos_kit2';
+import { colosoDelSol } from './coloso_sol';
 import './acto2';
 
 /**
@@ -354,7 +355,7 @@ function coloso(g: G, partido: boolean) {
 registrar({
   // (mira a la cámara, la avenida diagonal: `izq` entero y `der_partido` sin cabeza)
   id: 'mon_sol_coloso', nombre: ['Coloso del Sol Caído', 'Colossus of the Fallen Sun'], tema: 'desierto', variantes: ['izq', 'der_partido'], huella: [6, 6], bloquea: true,
-  armar: (v, _f, a) => { const { ps, g } = raiz(a, -45); coloso(g, v === 'der_partido'); bajoTierra(ps); return ps; },
+  armar: (v, _f, a) => { const { ps, g } = raiz(a, -45); ((globalThis as any).__colosoViejo ? coloso : colosoDelSol)(g, v === 'der_partido'); bajoTierra(ps); return ps; }, // (25 dic: esculpidos de nuevo, coloso_sol.ts)
 });
 
 // ================================================================== la escalinata de la avenida (plana: se pisa)

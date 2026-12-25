@@ -2,6 +2,7 @@ import { registrar, type V3 } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { ruido, type Comp } from '../render';
 import { G, raiz, bajoTierra, bloque, llama, figuraVelada, calavera, cadena } from '../kit_muerte';
+import { muroDeEscudos, trineoDeLosMonjes, sueltosViejos } from './sueltos_dia25';
 import { registrarMonumento, deAvenida } from './monumentos_kit';
 import { glaciar, portal, aleros } from './glaciar';
 
@@ -160,6 +161,7 @@ registrar({
 registrar({
   id: 'mon_hr_escudos', nombre: ['El último muro de escudos', 'The last shield wall'], tema: 'nieve', variantes: ['helado'], huella: [5, 5], bloquea: true,
   armar: (_v, _f, a) => {
+    if (!sueltosViejos()) return muroDeEscudos(a); // (25 dic: sueltos_dia25.ts)
     const { ps, g: g0 } = raiz(a), g = g0.sub(0, 0, 0, -18);
     g.elip(0, -6, 0, 40, 18, 7, { mat: NI });
     for (let i = 0; i < 6; i++) {
@@ -177,6 +179,7 @@ registrar({
 registrar({
   id: 'mon_hr_trineo', nombre: ['El trineo de los monjes', 'The monks\' sled'], tema: 'nieve', variantes: ['vacio'], huella: [5, 5], bloquea: true,
   armar: (_v, _f, a) => {
+    if (!sueltosViejos()) return trineoDeLosMonjes(a); // (25 dic: sueltos_dia25.ts)
     const { ps, g: g0 } = raiz(a), g = g0.sub(0, 0, 0, -20);
     g.elip(0, 0, 0, 36, 24, 5, { mat: NI });
     for (const s of [-1, 1]) { g.palo([-26, s * 12, 3], [24, s * 12, 3], 1.4, { mat: MA }); g.palo([24, s * 12, 3], [32, s * 12, 12], 1.4, { mat: MA }); }

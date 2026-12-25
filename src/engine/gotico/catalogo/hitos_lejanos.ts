@@ -7,6 +7,8 @@ import { campana, duna, ramaM, mezV } from './hitos_mayores';
 import { giganteHielo } from './gigante';
 import { puertaDeLosJarls } from './hielos';
 import { sinCuerpo } from './hitos_gente';
+import { tamborLlamada, crisolVolcado, coroAnimas, abadesaDeSal, escaleraDeLosSiete } from './hitos_dia25';
+import { calizSeco, campanarioHundido } from './hitos_dia25b';
 import { rotM, transformar } from '../actos45';
 import './selva2';
 import './nieve2';
@@ -566,7 +568,9 @@ export function calizAunSaar(a: Arma): Hito {
   return { piezas: ps, resplandor: { c: [C[0] * 2.4, C[1] * 2.4, (z0 + 38) * 2.4], r: 44, color: '#ffd878' } };
 }
 
+/** (al hornear) `__hitosDia24` vuelve a los cinco de antes del 25 de diciembre (hitos_dia25.ts). */
+const de24 = () => !!(globalThis as { __hitosDia24?: boolean }).__hitosDia24;
 export const HITOS_LEJANOS: Record<string, (a: Arma) => Hito> = {
-  a3_tambor: tamborYhuantl, a3_barco: barcoAma, a4_puerta: (a: Arma) => ((globalThis as { __hielosViejos?: boolean }).__hielosViejos ? puertaJarls(a) : transformar(puertaDeLosJarls(a), rotM(0), [0, 0, 0], 1 / 2.4)), a4_gigante: giganteHielo, a5_yunque: yunqueSahrim, a5_crisol: crisolFragua,
-  a6_campana: campanaMarea, a6_abadesa: abadesaSal, a6_campanario: campanarioLadeado, a6_coro: coroCampanas, a7_escalera: escaleraSiete, a7_caliz: calizAunSaar,
+  a3_tambor: (a: Arma) => (de24() ? tamborYhuantl(a) : tamborLlamada(a)), a3_barco: barcoAma, a4_puerta: (a: Arma) => ((globalThis as { __hielosViejos?: boolean }).__hielosViejos ? puertaJarls(a) : transformar(puertaDeLosJarls(a), rotM(0), [0, 0, 0], 1 / 2.4)), a4_gigante: giganteHielo, a5_yunque: yunqueSahrim, a5_crisol: (a: Arma) => (de24() ? crisolFragua(a) : crisolVolcado(a)),
+  a6_campana: campanaMarea, a6_abadesa: (a: Arma) => (de24() ? abadesaSal(a) : abadesaDeSal(a)), a6_campanario: (a: Arma) => (de24() ? campanarioLadeado(a) : campanarioHundido(a)), a6_coro: (a: Arma) => (de24() ? coroCampanas(a) : coroAnimas(a)), a7_escalera: (a: Arma) => (de24() ? escaleraSiete(a) : escaleraDeLosSiete(a)), a7_caliz: (a: Arma) => (de24() ? calizAunSaar(a) : calizSeco(a)),
 };

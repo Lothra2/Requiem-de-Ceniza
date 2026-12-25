@@ -9,9 +9,10 @@ if (process.env.RELIEVE) (globalThis as any).__relieve = true;
 // prueba de movimiento: MODO_ANIM=a pinta con el movimiento capturado (src/engine/gotico/mocap.ts)
 if (process.env.MODO_ANIM) (globalThis as any).__modoAnim = process.env.MODO_ANIM;
 for (const f of readdirSync(join(raiz, 'catalogo'))) await import(join(raiz, 'catalogo', f));
-const { pintarObjeto, objeto, herramientas } = await import(join(raiz, 'objeto.ts'));
+const { pintarObjeto, objeto, herramientas, REGISTRO } = await import(join(raiz, 'objeto.ts'));
 const { pintarPiso } = await import(join(raiz, 'pisos.ts'));
-const { pintarEscena, aPantalla } = await import(join(raiz, 'render.ts'));
+const { pintarEscena, aPantalla, poliedro } = await import(join(raiz, 'render.ts'));
+(await import('./sin_espesor.mts')).sanar(REGISTRO, poliedro); // (las láminas sin espesor salían como un cuadro o un disco)
 const { personajeEscena, esqueleto } = await import(join(raiz, 'cuerpo.ts'));
 const { pintarPoder } = await import(join(raiz, 'poderes.ts'));
 const extra = await import('../src/motor/hoja.ts');

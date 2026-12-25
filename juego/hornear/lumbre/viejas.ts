@@ -58,6 +58,8 @@ export const AJUSTE: Record<string, Ajuste> = {
   cat_trono_angel: { solo: (c) => c.z < 40 }, for2_trono: { solo: (c) => c.z < 40, frente: null }, mis_trono_huesos: { solo: (c) => c.z < 40, frente: null },
   des_trono_sol: { solo: (c) => c.z < 40, junta: 9, ancho: 1.4, alto: 1.15, frente: null }, cel_trono_respaldo: { solo: (c) => c.z < 40, junta: 9, ancho: 1.3, alto: 1.15, frente: null }, hie2_trono: { solo: (c) => c.z < 40, junta: 9, ancho: 1.25, alto: 1.2, frente: null }, sel_cabeza_idolo: { solo: (c) => c.z1 - c.z > 6, junta: 10, frente: null },
   'for2_brasero|colgante': { frente: null, alto: 0.6, ancho: 0.72 }, 'for2_brasero|farol': { frente: null }, 'hie2_brasero|farol': { frente: null, junta: 6 }, mon_ys_brasero: { frente: null },
+  // (el crisol del 25 dic: las llamas nacen adentro de la olla cavada y nada les queda delante; la capa de adelante le tapaba la boca con la olla sin cavar. Una sola lengua por llama, que no se le junten)
+  'acto_hito|a5_crisol': { frente: null, cama: 0, una: true, ancho: 1.5 },
   // el humo pegado al dibujo: de esas chimeneas ahora sale humo de verdad (render/chimeneas.ts)
   camp_fragua: { quita: (p, c) => p.k === 'elip' && c[0][2] > 88 },
   par_hoguera: { cama: 0 }, inf2_pira: { cama: 0 }, par_circulo: { cama: 0 }, arb_arbol_quemado: { cama: 0 }, hor_pila_cadaveres: { cama: 0 }, casa_torre_guardia: { cama: 0 }, par_torre_vigia: { cama: 6 }, sed_brasa: { cama: 0, ancho: 0.7, alto: 0.7 },

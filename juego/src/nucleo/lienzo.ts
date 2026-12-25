@@ -97,6 +97,14 @@ function zoomGigante(alto: number): number {
  * la cima, nunca a menos de ×0,8 (el héroe no se pierde). `alto` son los puntos del mundo de los pies a la cima, 0 cierra. `__vistaMonVieja` lo de antes.
  */
 function zoomMonumento(alto: number): number { const z = (H - 14 - Math.max(118, ((window as any).__marcaAlto ?? 0) + 14)) / (alto + 10); return z >= 1 ? 1 : Math.max(0.8, Math.floor(z * 50) / 50); }
+/**
+ * (25 dic 2026) En el PC la vista de fábrica es «Cerca»: a 1080 se ven 360 puntos del mundo a lo alto y frente a un coloso se le veían las rodillas. Con calma, delante de un monumento o de un
+ * hito que no entra, el mundo pasa a menos puntos de pantalla por punto (siempre enteros): los que hagan falta para que quepa de los pies del héroe a la cima, y nunca menos de la mitad.
+ * `vistaMonT` son esos puntos (0: nada abierto). `__vistaMonPcVieja` lo de antes.
+ */
+let vistaMonT = 0;
+const pasoPc = (dh: number) => (pcCerca && vista === 1 ? Math.max(2, Math.round(dh / 360)) : [1, 2, 3][vista] ?? 1);
+function pasoMonumento(alto: number): number { const dh = Math.round(window.innerHeight * (window.devicePixelRatio || 1)), T0 = pasoPc(dh); return Math.max(1, Math.ceil(T0 / 2), Math.min(T0 - 1, Math.floor((dh * 0.86) / (alto + 22)))); }
 export function vistaJefe(on: boolean, grande = false, alto = 0, monumento = 0) {
   const w = window as unknown as { __camJefeVieja?: boolean; __camJefeGrandeVieja?: boolean };
   const tac = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -109,28 +117,34 @@ export function vistaJefe(on: boolean, grande = false, alto = 0, monumento = 0) 
     cambiarVista(() => { vistaJefeOn = true; vistaJefeGrande = true; vistaJefeZg = zm; });
     return;
   }
+  if (!on && monumento > 0 && !tac && vista > 0 && !(w as any).__vistaMonVieja && !(w as any).__vistaMonPcVieja) {
+    const t = pasoMonumento(monumento), dm = trans?.dest, ya = dm ? (dm.on && dm.gr ? dm.mt : 0) : vistaJefeOn && vistaJefeGrande ? vistaMonT : 0;
+    if (ya && ya <= t) return; // (nunca vuelve a acercarse mientras está delante)
+    cambiarVista(() => { vistaJefeOn = true; vistaJefeGrande = true; vistaJefeZg = 1; vistaMonT = t; });
+    return;
+  }
   const gr = pc || (grande && !w.__camJefeGrandeVieja && tac && Math.min(window.innerWidth, window.innerHeight) < 500);
   const quiere = on && (pc ? vista > 0 : tac && (vista === 2 || (gr && vista === 1) || (gr && zoomGigante(alto) < 1))) && !w.__camJefeVieja;
   const zg = quiere && gr && !pc ? Math.min(vistaJefeOn && vistaJefeGrande ? vistaJefeZg : 1, zoomGigante(alto)) : 1;
   const d = trans?.dest; // (si ya va camino de esto, que siga)
-  if (d ? d.on === quiere && d.gr === (quiere && gr) && d.zg === zg : quiere === vistaJefeOn && (!quiere || gr === vistaJefeGrande) && zg === vistaJefeZg) return;
-  cambiarVista(() => { vistaJefeOn = quiere; vistaJefeGrande = quiere && gr; vistaJefeZg = zg; });
+  if (d ? d.on === quiere && d.gr === (quiere && gr) && d.zg === zg && !d.mt : quiere === vistaJefeOn && (!quiere || gr === vistaJefeGrande) && zg === vistaJefeZg && !vistaMonT) return;
+  cambiarVista(() => { vistaJefeOn = quiere; vistaJefeGrande = quiere && gr; vistaJefeZg = zg; vistaMonT = 0; });
 }
 // ---- (tanda 4) la vista del jefe se abre y se cierra en medio segundo, no de golpe. Mientras dura, el mundo se pinta con un acercamiento
 // de más (f ≥ 1) alrededor del centro de la cámara: al abrir se cambia enseguida y f baja de lo de antes a 1; al cerrar f sube hasta lo
 // que va a ser y recién ahí se cambia. `__vistaGolpeVieja` (o `__movil4Viejo`) lo de antes.
 const TRANS_S = 0.5;
-let trans: null | { t0: number; z0: number; z1: number; aplicar: (() => void) | null; dest?: { on: boolean; gr: boolean; zg: number } } = null;
+let trans: null | { t0: number; z0: number; z1: number; aplicar: (() => void) | null; dest?: { on: boolean; gr: boolean; zg: number; mt: number } } = null;
 let zmVisto = 0;
 function cambiarVista(poner: () => void) {
   if (viejoL4('__vistaGolpeVieja') || !ZM) { poner(); ajustar(); trans = null; return; }
   const z0 = trans ? zoomVisto() : ZM;
   // lo que va a ser: se prueba con la cuenta sin tocar el lienzo
-  const antes = { on: vistaJefeOn, gr: vistaJefeGrande, zg: vistaJefeZg };
+  const antes = { on: vistaJefeOn, gr: vistaJefeGrande, zg: vistaJefeZg, mt: vistaMonT };
   poner(); const z1 = zoomDe();
   if (z1 <= z0 + 1e-6) { ajustar(); trans = { t0: performance.now() / 1000, z0, z1: ZM, aplicar: null }; }
-  else { const nuevo = { on: vistaJefeOn, gr: vistaJefeGrande, zg: vistaJefeZg }; vistaJefeOn = antes.on; vistaJefeGrande = antes.gr; vistaJefeZg = antes.zg;
-    trans = { t0: performance.now() / 1000, z0, z1, dest: nuevo, aplicar: () => { vistaJefeOn = nuevo.on; vistaJefeGrande = nuevo.gr; vistaJefeZg = nuevo.zg; ajustar(); } }; }
+  else { const nuevo = { on: vistaJefeOn, gr: vistaJefeGrande, zg: vistaJefeZg, mt: vistaMonT }; vistaJefeOn = antes.on; vistaJefeGrande = antes.gr; vistaJefeZg = antes.zg; vistaMonT = antes.mt;
+    trans = { t0: performance.now() / 1000, z0, z1, dest: nuevo, aplicar: () => { vistaJefeOn = nuevo.on; vistaJefeGrande = nuevo.gr; vistaJefeZg = nuevo.zg; vistaMonT = nuevo.mt; ajustar(); } }; }
 }
 const suave = (u: number) => u * u * (3 - 2 * u);
 /** El acercamiento que se ve ahora (con la transición). */
@@ -207,7 +221,7 @@ export function ajustar(soloCuenta: boolean = false) {
   // con más mundo. Antes era 2 como mínimo: a 1920 × 1080 el mundo salía duplicado y con Windows al 125 %, borroso. La
   // barra y los menús van a una escala que se lea (1,5 a 1080: unos 720 de alto lógico). Rick, 18 nov 2026.
   if (!tactilL && ww >= wh && dh >= 900 && !(window as unknown as { __sinNativo?: boolean }).__sinNativo) {
-    const s = Math.max(1, Math.min(2.2, dh / 720)), T0 = pcCerca && vista === 1 ? Math.max(2, Math.round(dh / 360)) : [1, 2, 3][vista] ?? 1, T = vistaJefeOn && vistaJefeGrande ? Math.max(1, T0 - 1) : T0;
+    const s = Math.max(1, Math.min(2.2, dh / 720)), T0 = pasoPc(dh), T = vistaJefeOn && vistaJefeGrande ? (vistaMonT ? Math.min(vistaMonT, T0) : Math.max(1, T0 - 1)) : T0;
     // (con el HUD forjado el ancho no se corta en 1600: en 2560 × 1080 quedaba una franja negra a la derecha)
     W = hudForja() ? Math.round(dw / s) : Math.min(1600, Math.round(dw / s)); H = Math.round(dh / s);
     RES = dh / H; ZM = T / RES;

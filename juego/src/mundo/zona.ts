@@ -2669,7 +2669,19 @@ function fueraDelAgua(z: Zona): boolean {
   const mirar = !(globalThis as any).__salidasTapadas, pesado = (q: ObjZ) => !!defPorId(q.id) && !defPorId(q.id)!.plano && !(q.capa && ['riego', 'vida', 'macabro', 'pie'].includes(q.capa)) && q.hw * q.hh >= 6;
   const escondida = (o: ObjZ, cx: number, cy: number) => { const r = regionPieza(o.id, o.v, cx, cy); return r ? cubierta(r, cx + cy + (o.hw + o.hh) / 2 - 1, z.objetos, (q) => q === o || !pesado(q as ObjZ)) : 0; };
   const bocas = (): Region[] => [...z.salidas.filter((s) => !s.obj).map((s) => regionPortal(...puntoSalida(z, s), true)), ...(z.tipo === 'pueblo' && z.entradas.portal ? [regionPortal(z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1)] : [])];
-  const encima = (o: ObjZ, cx: number, cy: number, m: number) => { const a = Math.round(cx - (o.hw - 1) / 2) - m, b = Math.round(cy - (o.hh - 1) / 2) - m, w = o.hw + m * 2, h = o.hh + m * 2; return z.objetos.some((q) => q !== o && EDIFICIO.test(q.id) && !plano(q.id) && q.capa !== 'relleno' && !(o.id.slice(0, 4) === 'mon_' && q.id.slice(0, 4) === 'mon_') && x0De(q) < a + w && x0De(q) + q.hw > a && y0De(q) < b + h && y0De(q) + q.hh > b); };
+  // (25 dic 2026, Rick: "que no estén montados sobre otras cosas") lo suelto de un monumento no contaba: en 1 de cada 20 mapas una casa quedaba plantada en el ancla de
+  // Ysmeral o en los escudos del glaciar, una torre tapaba medio coro de campanas y el barco de Ama salía detrás de la pirámide. Afuera, una casa o una boca que le tapa más de un
+  // décimo a otro edificio o al asiento del jefe (o que otro tapa) se muda igual que la que cae en el río; el hito solo cuando choca con el monumento. En los pueblos no: ahí las casas van puestas a mano.
+  // `__casaMontada` lo deja como antes. Prueba: t4142_edificios.mjs
+  const montar = !(globalThis as any).__casaMontada && z.tipo === 'exterior';
+  const monta = (o: ObjZ, cx: number, cy: number, todo = false): number => {
+    if (!montar) return 0; const prof = cx + cy + (o.hw + o.hh) / 2 - 1, hito = o.id === 'acto_hito', yo = regionPieza(o.id, o.v, cx, cy), marca = yo && new Uint8Array(yo.x.length); let peor = 0;
+    for (const q of z.objetos) {
+      if (q === o || q.hw * q.hh < 9 || q.capa === 'relleno' || Math.abs(q.cx - cx) > 60 || Math.abs(q.cy - cy) > 60 || !(q.capa === 'monumento' || q.capa === 'jefe' || EDIFICIO.test(q.id)) || plano(q.id) || (hito && !todo && q.capa !== 'monumento' && !PIEZA_MONUMENTO.test(q.id))) continue;
+      if (prof <= profDe(q)) { if (yo) tapa(q, q.cx, q.cy, yo, marca!); continue; } // (lo que lo tapa a él se suma: dos piezas del mismo monumento de a un décimo eran un quinto)
+      const r = regionPieza(q.id, q.v, q.cx, q.cy); if (r) peor = Math.max(peor, tapa(o, cx, cy, r) / r.x.length); }
+    if (marca) { let n = 0; for (const v of marca) n += v; peor = Math.max(peor, n / marca.length); } return peor; };
+  const encima = (o: ObjZ, cx: number, cy: number, m: number) => { const a = Math.round(cx - (o.hw - 1) / 2) - m, b = Math.round(cy - (o.hh - 1) / 2) - m, w = o.hw + m * 2, h = o.hh + m * 2; return z.objetos.some((q) => q !== o && (EDIFICIO.test(q.id) || (montar && q.capa === 'monumento')) && !plano(q.id) && q.capa !== 'relleno' && !(o.id.slice(0, 4) === 'mon_' && q.id.slice(0, 4) === 'mon_') && x0De(q) < a + w && x0De(q) + q.hw > a && y0De(q) < b + h && y0De(q) + q.hh > b); };
   const mojada = (o: ObjZ, cx: number, cy: number) => { const a = Math.round(cx - (o.hw - 1) / 2), b = Math.round(cy - (o.hh - 1) / 2); let n = 0; for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) { const p = z.pisos[Math.floor(y / 5) * z.tw + Math.floor(x / 5)]; if (p && /^agua|agua$|agua_negra|lava_viva/.test(p.id)) n++; } return n / (o.hw * o.hh); };
   const cierra = (o: ObjZ, cx: number, cy: number) => bocas().some((r) => tapa(o, cx, cy, r) > r.x.length * 0.1);
   if (!mirar && !agua.some((v) => v)) return false;
@@ -2691,33 +2703,35 @@ function fueraDelAgua(z: Zona): boolean {
   const jefe = z.spawns.find((s) => s.tipo === 'jefe');
   for (const o of [...z.objetos]) {
     if (AGUA_RIO.test(o.id) || PUENTE_RIO.test(o.id) || plano(o.id)) continue;
-    const sal = salidaDe.get(o), grande = !!sal || GRANDE_RIO.test(o.id);
+    const sal = salidaDe.get(o), asiento = montar && o.capa === 'jefe' && !o.tag && !!o.bloquea && o.hw * o.hh >= 9, grande = !!sal || GRANDE_RIO.test(o.id) || asiento;
     if (!grande && !o.bloquea) continue;
-    const vista = mirar && grande && !sal?.piezas?.length && ((sal && escondida(o, o.cx, o.cy) > 0.2) || cierra(o, o.cx, o.cy) || encima(o, o.cx, o.cy, 0) || (/^casa_/.test(o.id) && mojada(o, o.cx, o.cy) > 0.12));
-    if (!vista && !tocaAgua(x0De(o), y0De(o), o.hw, o.hh, grande ? 2 : 0)) continue;
+    const vista = mirar && grande && !sal?.piezas?.length && ((sal && escondida(o, o.cx, o.cy) > 0.2) || cierra(o, o.cx, o.cy) || encima(o, o.cx, o.cy, 0) || monta(o, o.cx, o.cy) > 0.1 || (/^casa_/.test(o.id) && mojada(o, o.cx, o.cy) > 0.12));
+    if (!vista && !tocaAgua(x0De(o), y0De(o), o.hw, o.hh, grande && !asiento ? 2 : 0)) continue;
     if (sal && sal.piezas?.length) continue; // (un monumento o la catedral no se mudan: su río ya va por un costado)
     if (!grande) { const cs = celdasDe(o); z.objetos.splice(z.objetos.indexOf(o), 1); rehacer(cs, o); continue; }
     // mudarlo: el sitio libre más cercano (por anillos), con la puerta alcanzable
     const viejas = celdasDe(o); rehacer(viejas, o); // (sus celdas, como si no estuviera)
     const ok = alcanza(), ox = o.cx, oy = o.cy, ddx = sal ? o.cx - sal.cx : 0, ddy = sal ? o.cy - sal.cy : 0;
     let dest: [number, number] | null = null;
-    for (let rr = 1; rr <= 70 && !dest; rr++) for (let dy = -rr; dy <= rr && !dest; dy++) for (let dx = -rr; dx <= rr; dx++) {
+    // (25 dic) si nada cumple todo, una segunda vuelta que acepta el borde de un claro, un charco chico y rozar apenas a otro: peor es quedar montado
+    for (const flojo of montar ? [false, true] : [false]) for (let rr = 1; rr <= (asiento ? 14 : 70) && !dest; rr++) for (let dy = -rr; dy <= rr && !dest; dy++) for (let dx = -rr; dx <= rr; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
       const cx = ox + dx, cy = oy + dy, a = Math.round(cx - (o.hw - 1) / 2), b = Math.round(cy - (o.hh - 1) / 2);
-      if (a < 4 || b < 4 || a + o.hw > W - 4 || b + o.hh > H - 4 || tocaAgua(a, b, o.hw, o.hh, 2)) continue;
-      let libre = true;
-      for (let y = b - 1; y < b + o.hh + 1 && libre; y++) for (let x = a - 1; x < a + o.hw + 1; x++) { const i = y * W + x, dentro = x >= a && x < a + o.hw && y >= b && y < b + o.hh; if (dentro ? z.bloq[i] === 2 || (z.claros && z.claros[i]) || !z.pisos[Math.floor(y / 5) * z.tw + Math.floor(x / 5)] : z.bloq[i] === 2) { libre = false; break; } }
+      if (a < 4 || b < 4 || a + o.hw > W - 4 || b + o.hh > H - 4 || tocaAgua(a, b, o.hw, o.hh, flojo ? 1 : 2)) continue;
+      let libre = true, enClaro = 0;
+      for (let y = b - 1; y < b + o.hh + 1 && libre; y++) for (let x = a - 1; x < a + o.hw + 1; x++) { const i = y * W + x, dentro = x >= a && x < a + o.hw && y >= b && y < b + o.hh; if (dentro ? z.bloq[i] === 2 || (z.claros && z.claros[i] && (!flojo || (!asiento && ++enClaro > o.hw * o.hh * 0.3))) || !z.pisos[Math.floor(y / 5) * z.tw + Math.floor(x / 5)] : z.bloq[i] === 2) { libre = false; break; } }
       if (!libre) continue;
       // lo que ya está ahí: solo lo suelto y chico (se quita); una celda bloqueada sin objeto (roca, agua del pueblo) no se toca
       const enc = z.objetos.filter((q) => q !== o && !plano(q.id) && x0De(q) < a + o.hw && x0De(q) + q.hw > a && y0De(q) < b + o.hh && y0De(q) + q.hh > b);
       if (enc.some((q) => !sueltoRio(q))) continue;
       { let tapado = false; for (let y = b; y < b + o.hh && !tapado; y++) for (let x = a; x < a + o.hw; x++) { const i = y * W + x; if (z.bloq[i] === 1 && !enc.some((q) => x >= x0De(q) && x < x0De(q) + q.hw && y >= y0De(q) && y < y0De(q) + q.hh)) { tapado = true; break; } } if (tapado) continue; }
-      if (z.spawns.some((s) => Math.hypot(s.cx - cx, s.cy - cy) < (s.tipo === 'jefe' ? 14 : 6) + Math.max(o.hw, o.hh) / 2)) continue;
-      if (jefe && Math.hypot(jefe.cx - cx, jefe.cy - cy) < 14 + Math.max(o.hw, o.hh) / 2) continue;
+      if (z.spawns.some((s) => Math.hypot(s.cx - cx, s.cy - cy) < (s.tipo === 'jefe' ? (asiento ? 10.5 : 14) : 6) + Math.max(o.hw, o.hh) / 2)) continue;
+      if (jefe && Math.hypot(jefe.cx - cx, jefe.cy - cy) < (asiento ? 10.5 : 14) + Math.max(o.hw, o.hh) / 2) continue; // (el asiento del jefe va al borde de su ruedo)
       if (z.lugares?.some((l) => !(o.id === 'acto_hito' && l.papel === 'hito') && Math.hypot(l.cx - cx, l.cy - cy) < l.r + Math.max(o.hw, o.hh) / 2)) continue;
       // la puerta (el punto de la salida) y el de entrada, libres y alcanzables
-      if (mirar && (encima(o, cx, cy, 1) || (/^casa_/.test(o.id) && mojada(o, cx, cy) > 0) || (sal && escondida(o, cx, cy) > 0.12) || cierra(o, cx, cy) || z.salidas.some((q) => q.obj && q.obj !== o && !q.piezas?.length && (() => { const r = regionPieza(q.obj!.id, q.obj!.v, q.obj!.cx, q.obj!.cy); return !!r && cx + cy > q.obj!.cx + q.obj!.cy && tapa(o, cx, cy, r) > r.x.length * 0.2; })()))) continue;
-      if (sal) { const px = cx - ddx, py = cy - ddy, ex = Math.round(px), ey = Math.round(py + 3); if (ex < 0 || ey < 0 || ex >= W || ey >= H || !ok[ey * W + ex] || agua[ey * W + ex] || tocaAgua(ex, ey, 1, 1, 1)) continue; }
+      if (sal) { const px = cx - ddx, py = cy - ddy, ex = Math.round(px), ey = Math.round(py + 3); if (ex < 0 || ey < 0 || ex >= W || ey >= H || !ok[ey * W + ex] || agua[ey * W + ex] || tocaAgua(ex, ey, 1, 1, 1)) continue; } // (25 dic: primero esto, que cuesta poco)
+      if (montar && o.id === 'acto_hito') { let n = 0, m = 0; for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { if (Math.hypot(x, y) > 5.5) continue; const X = Math.round(cx) + 8 + x, Y = Math.round(cy) + 8 + y; n++; if (X < 0 || Y < 0 || X >= W || Y >= H || z.bloq[Y * W + X] === 2 || z.bloq[Y * W + X] === 1 || !z.pisos[Math.floor(Y / 5) * z.tw + Math.floor(X / 5)]) m++; } if (m > n * 0.12) continue; }
+      if (mirar && (encima(o, cx, cy, flojo ? 0 : 1) || monta(o, cx, cy, true) > (flojo ? 0.09 : 0.04) || (/^casa_/.test(o.id) && mojada(o, cx, cy) > (flojo ? 0.12 : 0)) || (sal && escondida(o, cx, cy) > 0.12) || cierra(o, cx, cy) || z.salidas.some((q) => q.obj && q.obj !== o && !q.piezas?.length && (() => { const r = regionPieza(q.obj!.id, q.obj!.v, q.obj!.cx, q.obj!.cy); return !!r && cx + cy > q.obj!.cx + q.obj!.cy && tapa(o, cx, cy, r) > r.x.length * 0.2; })()))) continue;
       // y que no corte el paso: lo que se alcanzaba se sigue alcanzando (salvo su huella)
       { const guard = new Map<number, number>(); for (let y = b; y < b + o.hh; y++) for (let x = a; x < a + o.hw; x++) { const i = y * W + x; guard.set(i, z.bloq[i]); z.bloq[i] = 1; }
         const ok2 = alcanza(); let perdidas = 0; for (let i = 0; i < N; i++) if (ok[i] && !ok2[i] && !guard.has(i)) perdidas++;

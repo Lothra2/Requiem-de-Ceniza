@@ -124,6 +124,10 @@ function conBruma(q: Cuadro, c: string): HTMLCanvasElement | null {
   brumas.set(q, { c, cv });
   return cv;
 }
+/** Si la pieza lleva su relieve para la luz avanzada. Lo alto con bruma (casas, la catedral, los hitos, los árboles grandes) se pintaba desde su
+ *  copia y sin él: la luz de la fogata le caía con el relieve de lo que tenía detrás, el empedrado del piso impreso en la fachada.
+ *  `__brumaSinRelieve` lo de antes, `__relieveVentana` lo de más antes (el relieve solo en la ventana). */
+const conRel = (br: HTMLCanvasElement | null) => !br || !(window as any).__brumaSinRelieve || (window as any).__relieveVentana;
 const nieblaCv = document.createElement('canvas');
 const congelados = new WeakSet<object>();
 const ES_FUEGO = /fogata|hoguera|brasero|pira|antorcha|fuego|caldero|hogar/;
@@ -131,7 +135,7 @@ import { acc } from '../nucleo/accesible';
 import { cineActivo, aplicarCine } from './cine_gl';
 import { empezarRelieve, aplicarLuzGPU, relieveCine, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, lab } from './luz_gpu';
 import { tramo, cerrarTramos, rend } from '../nucleo/rendimiento';
-import { fijarGanchoRelieve, relieveDe } from '../motor/assets';
+import { fijarGanchoRelieve, relieveDe, imagenViva } from '../motor/assets'; // (imagenViva: sin la pieza bajada no va su fuego; los vitrales de la catedral se veían flotando sobre el pasto)
 import { carrera48, vigilarCarrera, corridaB, anotarCorrida, corridaTrasVeraz } from './carrera_fina';
 import { tablaCuerpo, tablaHeroe, cuadroPorDistancia, clavar, corrido, anotar, andado, sePara, viejo as piesViejos } from './pies_clavados';
 import { puente, reaccion, reaccionViva, empujon, distanciaPose, type Peso } from './dinamica';
@@ -156,7 +160,7 @@ import { proyectilAlquimista, itemsAlquimista } from './alquimista';
 import { pesoHeroe, dibujarGolpesPoder, desdeMano, lujoArma, posturaPoder, alfaNacer } from './peso_poder';
 import { tramoCabeza } from './tramo_b';
 import { posePoder } from './poses_b';
-import { aperturaRecorte, piezaRecortada, ALTO_PECHO, RX_REC } from './recorte';
+import { aperturaRecorte, piezaRecortada, relieveRecortado, ALTO_PECHO, RX_REC } from './recorte';
 import { partesPieza, cortarFranjas, colsSuelo, fijarSuelo, capasDe, fijarCapas, ordenListo, soloDondeHayCuerpo } from './orden_piezas';
 import('../mundo/capas_sprite.json').then((m) => fijarCapas((m as any).default ?? m)).catch(() => { /* sin capas: las tiras enteras */ });
 // (lo plano horneado de cada pieza: llega aparte, así no pesa en el arranque; mientras no está las piezas van en tiras sin piso aparte)
@@ -645,7 +649,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (el pilar de una esquina, `pilaresMuro` en zona.ts: después de la franja que le sigue; el de una punta de atrás, su mitad de adentro va antes que el muro, que sale de él)
     if (o.id === 'muro_pilar') {
       if (px - q.ax > W || px - q.ax + q.w < 0 || py - q.ay > H || py - q.ay + q.h < 0) continue; const p0 = o.cx + o.cy, X0 = px, Y0 = py, qp = q, corte = o.capa === 'pilar_y' ? q.ax - 5 : o.capa === 'pilar_x' ? q.ax + 5 : -1, sub = (a: number, b: number) => ({ ...qp, x: qp.x + a, w: b - a, ax: qp.ax - a }) as Cuadro, [hxp, hyp] = aPant(h.x, h.y);
-      const pinta = (r: Cuadro, prof: number) => items.push({ prof, t: 'objetos', draw: () => { const tapa = prof > hp && hxp > X0 - r.ax - 6 && hxp < X0 - r.ax + r.w + 6 && hyp - 30 > Y0 - r.ay && hyp - 20 < Y0; const kR = (window as any).__alfaViejo ? 0 : aperturaRecorte(o, tapa, tiempo), rec = kR > 0.01 ? piezaRecortada(r, null, X0, Y0, hxp, hyp - ALTO_PECHO, kR) : null; if (rec) ctx.drawImage(rec, 0, 0, r.w, r.h, Math.round(X0 - r.ax), Math.round(Y0 - r.ay), r.w, r.h); else dibujar(ctx, r, X0, Y0); } });
+      const pinta = (r: Cuadro, prof: number) => items.push({ prof, t: 'objetos', draw: () => { const tapa = prof > hp && hxp > X0 - r.ax - 6 && hxp < X0 - r.ax + r.w + 6 && hyp - 30 > Y0 - r.ay && hyp - 20 < Y0; const kR = (window as any).__alfaViejo ? 0 : aperturaRecorte(o, tapa, tiempo), rec = kR > 0.01 ? piezaRecortada(r, null, X0, Y0, hxp, hyp - ALTO_PECHO, kR) : null; if (rec) { ctx.drawImage(rec, 0, 0, r.w, r.h, Math.round(X0 - r.ax), Math.round(Y0 - r.ay), r.w, r.h); if (!(window as any).__ventanaMedia) relieveRecortado(ctx, r, [0, 0, r.w, r.h], X0, Y0, hxp, hyp - ALTO_PECHO, kR); } else dibujar(ctx, r, X0, Y0); } });
       if (corte < 0) pinta(q, p0 + 0.92); else if (o.capa === 'pilar_y') { pinta(sub(0, corte), p0 - 0.15); pinta(sub(corte, q.w), p0 + 0.92); } else { pinta(sub(corte, q.w), p0 - 0.15); pinta(sub(0, corte), p0 + 0.92); } continue;
     }
     const alto = q.ay;
@@ -718,7 +722,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (tiras && arde) items.push({ prof: vivos ? (o.hw * o.hh <= 12 ? tiras.reduce((m, t) => Math.max(m, t.prof), prof) : prof) + 0.004 : prof, t: 'objetos', draw: () => { // (un pelo después de su última tira: las lenguas de adelante van sobre su leña)
       if (px - q.ax > W || px - q.ax + q.w < 0 || py - q.ay > H || py - q.ay + q.h < 0) return;
       const alfa = (o as any).alfaCine ?? 1; if (alfa <= 0.004) return;
-      if (resp) dibujarRespiradero(ctx, o, px, py, tiempo, alfa * (1 - cielo.frio)); else if (vivos && (gem?.f.length || !vivos[0].s.sprite)) dibujarVivos(ctx, vivos, px, py, alfa);
+      if (resp) dibujarRespiradero(ctx, o, px, py, tiempo, alfa * (1 - cielo.frio)); else if (vivos && (gem?.f.length || !vivos[0].s.sprite)) { if (imagenViva(q)) dibujarVivos(ctx, vivos, px, py, alfa); }
       else if (meta.luz && !tieneFuegoDoom(o) && ES_FUEGO.test(o.id) && !/^(arma_|mis_)/.test(o.id) && !/apagad/.test(o.v)) fuegoMundo(ctx, px, py - meta.luz[2] * 1.1, Math.max(0.3, Math.min(1.3, meta.luz[0] / 160)), tiempo, cam.x, cam.y, o.cx + o.cy);
     } });
     if (tiras) {
@@ -748,8 +752,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
           //  las franjas de un muro siguen abriendo solo las de delante)
           if (kRec > 0.01 && (t.prof > hp || (partida && !W_.__ventanaPartida)) && hx + RX_REC > x0 && hx - RX_REC < x0 + sub.w) {
             if (recCv === undefined) recCv = piezaRecortada(q, br, px, py, hx, hy - ALTO_PECHO, kRec);
-            if (recCv) { ctx.drawImage(recCv, t.a, ty, t.b - t.a, th, Math.round(px - q.ax) + t.a, Math.round(py - q.ay) + ty, t.b - t.a, th); if (!br || (window as any).__relieveVentana) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - 0.5 * kRec); relieveDe(ctx, sub, px, py); ctx.globalAlpha = a0; } }
-          } else if (br) ctx.drawImage(br, t.a, ty, t.b - t.a, th, Math.round(px - q.ax) + t.a, Math.round(py - q.ay) + ty, t.b - t.a, th); else dibujar(ctx, sub, px, py);
+            if (recCv) { ctx.drawImage(recCv, t.a, ty, t.b - t.a, th, Math.round(px - q.ax) + t.a, Math.round(py - q.ay) + ty, t.b - t.a, th); if (conRel(br)) relieveRecortado(ctx, q, [t.a, ty, t.b - t.a, th], px, py, hx, hy - ALTO_PECHO, kRec); }
+          } else if (br) { ctx.drawImage(br, t.a, ty, t.b - t.a, th, Math.round(px - q.ax) + t.a, Math.round(py - q.ay) + ty, t.b - t.a, th); if (conRel(br)) relieveDe(ctx, sub, px, py); } else dibujar(ctx, sub, px, py);
           if (ciz) ctx.restore();
           if (alfa < 1) ctx.globalAlpha = 1;
         } });
@@ -781,14 +785,15 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       else if (rec) {
         // la pieza con su ventana: lo que se mece, igual que abajo (el pie quieto y lo de arriba cizallado)
         const X = Math.round(px - q.ax), Y = Math.round(py - q.ay), corte = ciz && !cuelga && alto > PISO_QUIETO + 4 ? q.ay - PISO_QUIETO : 0;
-        if (corte) ctx.drawImage(rec, 0, corte, q.w, q.h - corte, X, Y + corte, q.w, q.h - corte);
+        const media = (window as any).__ventanaMedia, relP = (y: number, h: number) => { if (!media && conRel(br)) relieveRecortado(ctx, q, [0, y, q.w, h], px, py, hx, hy - ALTO_PECHO, kRec); }; // (el relieve, con el mismo mecido que su dibujo)
+        if (corte) { ctx.drawImage(rec, 0, corte, q.w, q.h - corte, X, Y + corte, q.w, q.h - corte); relP(corte, q.h - corte); }
         if (ciz) { ctx.save(); ctx.transform(1, 0, ciz, 1, -ciz * (cuelga ? py - q.ay : corte ? py - PISO_QUIETO : py), 0); }
-        ctx.drawImage(rec, 0, 0, q.w, corte || q.h, X, Y, q.w, corte || q.h);
+        ctx.drawImage(rec, 0, 0, q.w, corte || q.h, X, Y, q.w, corte || q.h); relP(0, corte || q.h);
         if (ciz) ctx.restore();
         // (la pieza con bruma de altura no lleva relieve: sin ventana se pinta sin él. Antes la ventana se lo pintaba en el
         // rectángulo entero del cuadro y la luz del arma, con el héroe detrás de la catedral, encendía bloques de bordes duros
         // sobre la fachada y el piso de al lado. `__relieveVentana` vuelve a lo de antes)
-        if (!br || (window as any).__relieveVentana) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - 0.5 * kRec); relieveDe(ctx, q, px, py); ctx.globalAlpha = a0; }
+        if (media && conRel(br)) relieveRecortado(ctx, q, [0, 0, q.w, q.h], px, py, hx, hy - ALTO_PECHO, kRec);
       }
       else if (ciz && !cuelga && !br && alto > PISO_QUIETO + 4) {
         const corte = q.ay - PISO_QUIETO; // fila del cuadro donde empieza lo quieto
@@ -797,7 +802,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
         ctx.save(); ctx.transform(1, 0, ciz, 1, -ciz * (py - PISO_QUIETO), 0); dibujar(ctx, arriba as Cuadro, px, py); ctx.restore();
       } else {
         if (ciz) { ctx.save(); ctx.transform(1, 0, ciz, 1, -ciz * (cuelga ? py - q.ay : py), 0); }
-        if (br) ctx.drawImage(br, Math.round(px - q.ax), Math.round(py - q.ay)); else dibujar(ctx, q, px, py);
+        if (br) { ctx.drawImage(br, Math.round(px - q.ax), Math.round(py - q.ay)); if (conRel(br)) relieveDe(ctx, q, px, py); } else dibujar(ctx, q, px, py);
         if (ciz) ctx.restore();
       }
       if (alfa < 1) ctx.globalAlpha = 1;
@@ -808,7 +813,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       if (esAncla.has(o)) anclasCuadro.push({ q, br, px, py });
       // fuego vivo sobre fogatas, braseros, piras y antorchas
       if (esHuella(o) && !vivos) llamitas(ctx, o, px, py, tiempo);
-      if (resp) dibujarRespiradero(ctx, o, px, py, tiempo, alfa * (1 - cielo.frio)); else if (vivos && (gem?.f.length || !vivos[0].s.sprite)) dibujarVivos(ctx, vivos, px, py, alfa);
+      if (resp) dibujarRespiradero(ctx, o, px, py, tiempo, alfa * (1 - cielo.frio)); else if (vivos && (gem?.f.length || !vivos[0].s.sprite)) { if (imagenViva(q)) dibujarVivos(ctx, vivos, px, py, alfa); }
       else if (meta.luz && !tieneFuegoDoom(o) && ES_FUEGO.test(o.id) && !/^(arma_|mis_)/.test(o.id) && !/apagad/.test(o.v)) fuegoMundo(ctx, px, py - meta.luz[2] * 1.1, Math.max(0.3, Math.min(1.3, meta.luz[0] / 160)), tiempo, cam.x, cam.y, o.cx + o.cy);
     } });
     if (o.dato?.mision && (o.tag === 'pista' || o.tag === 'reliquia' || o.tag === 'altar' || o.tag === 'destino')) items.push({ prof: prof - 0.01, draw: () => haloMision(px, py, tiempo, o.tag === 'destino') });

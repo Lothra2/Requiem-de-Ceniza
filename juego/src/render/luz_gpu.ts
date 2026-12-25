@@ -71,6 +71,28 @@ export function ganchoRelieve(c: CanvasRenderingContext2D, q: Cuadro, im: Canvas
   relC.globalAlpha = altC!.globalAlpha = 1;
 }
 
+/** El relieve de una parte del cuadro (`x`, `y`, `w`, `h` adentro del cuadro) de una pieza que se abrió alrededor del héroe (recorte.ts).
+ *  Afuera del óvalo va entero y adentro entra con la misma ventana que su dibujo. Antes iba la franja entera a media fuerza: la luz pintaba
+ *  esa franja distinta de sus vecinas de arriba a abajo (una banda recta en el muro) y, donde detrás no hay nada, el alfa quedaba en 0,5, que
+ *  es la marca de lo que brilla solo: la banda además soltaba resplandor. `masc`: alfa = lo que se quita, `mx`, `my` su esquina en el cuadro. */
+export function ganchoVentana(c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, parte: [number, number, number, number], masc: HTMLCanvasElement, mx: number, my: number, propio: (n: number, w: number, h: number) => { cv: HTMLCanvasElement; c: CanvasRenderingContext2D }) {
+  if (!activo || c !== principal || !relC || c.globalCompositeOperation !== 'source-over') return;
+  const [X, Y, w, h] = parte, x1 = Math.max(X, mx), y1 = Math.max(Y, my), x2 = Math.min(X + w, mx + masc.width), y2 = Math.min(Y + h, my + masc.height);
+  const sub = (a: number, b: number, d: number, e: number) => { if (d > a && e > b) ganchoRelieve(c, { ...q, x: q.x + a, y: q.y + b, w: d - a, h: e - b, ax: q.ax - a, ay: q.ay - b } as Cuadro, im, x, y, 1); };
+  if (x2 <= x1 || y2 <= y1) return sub(X, Y, X + w, Y + h);
+  sub(X, Y, X + w, y1); sub(X, y2, X + w, Y + h); sub(X, y1, x1, y2); sub(x2, y1, X + w, y2);
+  // lo de adentro del óvalo: el relieve (o, sin él, la silueta que borra lo de abajo) recortado con la máscara
+  const n = q.rel ?? relDe(q.atlas + '_n'), a = q.alt ?? relDe(q.atlas + '_h'), dx = Math.round(x - q.ax) + x1, dy = Math.round(y - q.ay) + y1, dw = x2 - x1, dh = y2 - y1;
+  const corta = (i: number, g: CanvasImageSource) => { const t = propio(i, dw, dh); t.c.globalCompositeOperation = 'copy'; t.c.drawImage(g, q.x + x1, q.y + y1, dw, dh, 0, 0, dw, dh); t.c.globalCompositeOperation = 'destination-out'; t.c.drawImage(masc, x1 - mx, y1 - my, dw, dh, 0, 0, dw, dh); t.c.globalCompositeOperation = 'source-over'; return t.cv; };
+  const tr = c.getTransform(); relC.setTransform(tr); altC!.setTransform(tr); relC.globalAlpha = altC!.globalAlpha = c.globalAlpha;
+  if (n) relC.drawImage(corta(0, n), 0, 0, dw, dh, dx, dy, dw, dh);
+  const borra = !n || !a ? corta(1, im) : null;
+  if (!n) { relC.globalCompositeOperation = 'destination-out'; relC.drawImage(borra!, 0, 0, dw, dh, dx, dy, dw, dh); relC.globalCompositeOperation = 'source-over'; }
+  if (n && a) altC!.drawImage(corta(2, a), 0, 0, dw, dh, dx, dy, dw, dh);
+  else { altC!.globalCompositeOperation = 'destination-out'; altC!.drawImage(borra!, 0, 0, dw, dh, dx, dy, dw, dh); altC!.globalCompositeOperation = 'source-over'; }
+  relC.globalAlpha = altC!.globalAlpha = 1;
+}
+
 // ------------------------------------------------------------------ WebGL
 let gl: WebGL2RenderingContext | null = null, glCv: HTMLCanvasElement | null = null;
 let pLuz: WebGLProgram, pBrillo: WebGLProgram, pBlur: WebGLProgram, pFin: WebGLProgram;

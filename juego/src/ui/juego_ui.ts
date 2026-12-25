@@ -715,7 +715,7 @@ function panelesMovil(j: Juego, t: number) {
   if (v === 'bolsa') {
     const act = u.bolsaActiva ?? 0, bw = Math.max(D, 86);
     // las tres bolsas y ordenar, grandes, arriba de la rejilla
-    const r: [number, number, number, number] = [8, 230, 312, 416];
+    const r: [number, number, number, number] = [8, 231, 312, 416]; // (desde 230 entraba la última fila de las pestañas chicas del panel: una línea de restos)
     const s = Math.max(1, Math.min(2, CW / (r[2] - r[0]), (CH - D - 10) / (r[3] - r[1])));
     const ancho = (r[2] - r[0]) * s, x0 = X0 + Math.floor((CW - ancho) / 2);
     for (let b = 0; b < BOLSA_HUD.bolsas; b++) {
@@ -960,9 +960,19 @@ function panelThor(j: Juego, x: number, y: number, t: number) {
   titulo('Thor', x, y - 6, W2);
   // retrato: su sprite del tramo actual, quieto mirando al frente
   const m = thorDe(j), tr = tramoThor(d);
-  const fs = cuadrosMonstruo(m?.def.sprite ?? `thor_${tr}`, 'quieto', 's');
+  // (25 dic: de tres cuartos, a puntos enteros del aparato y en su nicho con luz. De frente y a 1,4 se leía como un juguete de bloques. `__thorFrente` lo de antes)
+  const deFrente = !!(window as any).__thorFrente, fs = cuadrosMonstruo(m?.def.sprite ?? `thor_${tr}`, 'quieto', deFrente ? 's' : 'so');
   ctx.fillStyle = '#0a0806'; ctx.fillRect(x + 8, y + 30, W2 - 16, 74);
-  if (fs.length) { const q = fs[Math.floor(t * 4) % fs.length]; ctx.save(); ctx.imageSmoothingEnabled = false; dibujarCuadro(ctx, q, x + W2 / 2, y + 96, 1.4); ctx.restore(); }
+  if (fs.length && deFrente) { const q = fs[Math.floor(t * 4) % fs.length]; ctx.save(); ctx.imageSmoothingEnabled = false; dibujarCuadro(ctx, q, x + W2 / 2, y + 96, 1.4); ctx.restore(); }
+  else if (fs.length) {
+    const q = fs[Math.floor(t * 4) % fs.length], cx = x + W2 / 2, py = y + 94, vela = 0.9 + 0.1 * Math.sin(t * 5.3) * Math.sin(t * 2.1);
+    ctx.save(); ctx.beginPath(); ctx.rect(x + 8, y + 30, W2 - 16, 74); ctx.clip();
+    const luz = ctx.createRadialGradient(cx - 8, y + 58, 4, cx, y + 66, 62); luz.addColorStop(0, `rgba(150,92,44,${0.62 * vela})`); luz.addColorStop(0.55, `rgba(74,42,22,${0.5 * vela})`); luz.addColorStop(1, 'rgba(10,8,6,0)'); ctx.fillStyle = luz; ctx.fillRect(x + 8, y + 30, W2 - 16, 74);
+    const piso = ctx.createLinearGradient(0, y + 80, 0, y + 104); piso.addColorStop(0, 'rgba(120,84,50,0)'); piso.addColorStop(0.3, 'rgba(120,84,50,0.32)'); piso.addColorStop(1, 'rgba(30,20,12,0.5)'); ctx.fillStyle = piso; ctx.fillRect(x + 8, y + 80, W2 - 16, 24);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(cx + 2, py - 5, 32, 8, 0, 0, Math.PI * 2); ctx.fill();
+    const p = ctx.getTransform(), k = Math.max(1, Math.round(1.55 * p.a)), X = Math.round(p.a * (cx + 2) + p.e), Y = Math.round(p.d * py + p.f);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; dibujarCuadro(ctx, q, X, Y, k); ctx.restore();
+  }
   else texto(T('descansando', 'resting'), x + W2 / 2, y + 66, { color: '#a09070', tam: 10, alin: 'center' });
   // stats
   let ly = y + 116;

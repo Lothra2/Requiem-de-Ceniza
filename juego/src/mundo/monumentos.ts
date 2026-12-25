@@ -7,6 +7,9 @@ import type { DefZona } from './zona';
 import { piezasMonumento, puertaMonumento, fondoMonumento } from '../../../src/engine/gotico/catalogo/monumentos_kit';
 
 type Ancla = NonNullable<DefZona['ancla']>;
+/** (25 dic 2026) Lo que hay que ver allá arriba cuando la cámara sube a la cima (en puntos del mundo, de la punta para abajo): la panorámica lo centra en lo que queda libre sobre el HUD.
+ *  Sin fila, la cima va a 50 del borde, como siempre. El aro de la Escalera quedaba con el pie y el asiento del trono detrás de la barra. `__remateViejo` lo de antes. */
+export const REMATE: Record<string, number> = { a7_jardin: 650 };
 /** Las piezas de los monumentos (sus prefijos): no se riegan con el tema (van solo en su atrio) ni llevan la bruma de altura. */
 export const PIEZA_MONUMENTO = /^mon_(sol|yh|yhuantl|hr|hrim|fr|fragua|ys|ysmeral|es|escalera)_/;
 type Mon = Ancla & { color: string; motas?: [string, string, string]; eje?: 'y' | 'diag' };

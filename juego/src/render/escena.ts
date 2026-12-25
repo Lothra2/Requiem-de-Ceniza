@@ -174,7 +174,7 @@ import('../mundo/suelo_sprite.json').then((m) => fijarSuelo((m as any).default ?
 // (7 dic) lo que va en tiras este cuadro (`_tiras`), hasta cuándo tiene un cuerpo cerca (`_cercaT`) y las tiras calculadas
 // (`_partes`, `_franjas`) viven en el mismo objeto de la zona (no se guardan): un WeakMap por objeto y cuadro costaba más
 const enTiras = { has: (o: object) => !!(o as any)._tiras };
-import { luzMonumento, PIEZA_MONUMENTO } from '../mundo/monumentos';
+import { luzMonumento, PIEZA_MONUMENTO, REMATE } from '../mundo/monumentos';
 import { recolectar, sombras, reflejos, volumenDeLuz, luces, destello, destelloColor, luzFuerte } from './luces';
 import { medirNecesidad, alfaTapa, aroHeroe, cantoHeroe, fantasmaHeroe } from './heroe_legible';
 import { legibleMonstruo } from './monstruo_legible';
@@ -320,7 +320,7 @@ let cercaMon = 0;
 /**
  * La panorámica del monumento (actos 2 a 7): la primera vez en la sesión que el héroe llega frente a un monumento que no entra en
  * la pantalla, la cámara sube hasta lo más alto (el anillo de la Escalera, el humo de la Fragua), se queda un instante y vuelve,
- * en 2,5 s. Mientras dura el mundo espera (`panoramicaActiva`, main.ts). Un clic o una tecla la cortan. Sin temblor (respeta
+ * en 2,8 s. Mientras dura el mundo espera (`panoramicaActiva`, main.ts). Un clic o una tecla la cortan. Sin temblor (respeta
  * `acc.temblor` porque no sacude). `__sinPanoramica` la apaga.
  */
 /** (24 dic 2026) lo que mide de los pies del héroe a la cima de la pieza ancla que tiene delante (0 si no hay): el teléfono abre la vista con esto (main.ts) */
@@ -329,7 +329,7 @@ export let monFrente = { alto: 0, w: 0 };
 export let hitoFrente = { alto: 0, d: 99, corta: false, id: '' };
 let monCima: { cima: number; zona: string } | null = null, pano: { t: number; cima: number; zona: string } | null = null;
 const panoVistas = new Set<string>();
-const SUBE = 0.9, QUEDA = 0.7, BAJA = 0.9;
+const SUBE = 0.9, QUEDA = 1, BAJA = 0.9;
 export const panoramicaActiva = () => !!pano;
 if (typeof window !== 'undefined') { const cortar = () => { if (pano && pano.t > 0.15) pano.t = Math.max(pano.t, SUBE + QUEDA); }; window.addEventListener('keydown', cortar); window.addEventListener('pointerdown', cortar); }
 function panoramica(dt: number) {
@@ -342,7 +342,9 @@ function panoramica(dt: number) {
   pano.t += dt; (window as any).__panoT = pano.t;
   const t = pano.t, k = t < SUBE ? t / SUBE : t < SUBE + QUEDA ? 1 : Math.max(0, 1 - (t - SUBE - QUEDA) / BAJA), e = k * k * (3 - 2 * k);
   // (25 dic 2026) con la cima de este cuadro: en el PC y en el teléfono la vista se abre a la vez, y con la medida del principio la cámara se pasaba y el héroe se iba de la pantalla
-  cam.y -= Math.max(0, 50 - (monCima && monCima.zona === pano.zona && !(window as any).__panoFija ? monCima.cima : pano.cima) + (cam.y - camS.y)) * e;
+  // (y lo de arriba, centrado en lo que se ve sobre el HUD: REMATE en monumentos.ts)
+  const R = (window as any).__remateViejo ? 0 : REMATE[pano.zona.split(':')[0]] ?? 0, libre = MH - (E.tactil ? 98 / ZM + 12 : ALTO_HUD / ZM + 6), y0 = R ? Math.min(50, (libre - R) / 2) : 50;
+  cam.y -= Math.max(0, y0 - (monCima && monCima.zona === pano.zona && !(window as any).__panoFija ? monCima.cima : pano.cima) + (cam.y - camS.y)) * e;
   if (t >= SUBE + QUEDA + BAJA) { pano = null; (window as any).__panoT = undefined; }
 }
 /**

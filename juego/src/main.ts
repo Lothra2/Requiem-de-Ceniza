@@ -82,6 +82,7 @@ import { estadoPueblo, cajasPueblo } from './juego/pueblo_vivo';
 import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
 import { rectsMapa } from './ui/juego_ui';
 import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
+import { calentarEscalera } from './render/escalera_viva';
 import { panoramicaActiva, monFrente, hitoFrente, dibujarMundo, dibujarLetrerosSalida, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
 import { claveAtlas } from './render/lumbre_viva';
 import { claveSombra } from './render/capa_sombras';
@@ -358,6 +359,7 @@ async function irAZona(id: string, entrada: string) {
       msg(j, [`Tu camino sigue en el Acto ${a}. La piedra de viaje del campamento te lleva${pu ? ' a ' + pu.nombre[0] : ''}: tócala y elige la pestaña del Acto ${a}.`, `Your road goes on in Act ${a}. The camp's travel stone takes you there${pu ? ' to ' + pu.nombre[1] : ''}: touch it and pick the Act ${a} tab.`], '#80c0ff');
     } }
   const pisoListo = prepararSuelo(j.zona); // (el piso vivo baja sus texturas mientras baja lo demás)
+  const luzEscalera = id === 'a7_jardin' ? calentarEscalera() : null; // (la luz de la Escalera al Trono, armada antes de llegar)
   historiaEntrar(j);
   hojaEntrar(j); // (héroe propio: zonas pisadas y el título de ahora)
   // (la película del acto 1 cierra con el héroe grande de la vigilia: si no está pintado, se empieza a pintar en segundo plano en la guarida del jefe)
@@ -384,6 +386,7 @@ async function irAZona(id: string, entrada: string) {
   // (23 dic 2026: el primer cuadro del mundo de una zona nueva cuesta medio segundo (piso, detalles, atlas recién bajados): se pinta dos veces
   // escondido debajo de la pantalla del viaje, que lo tapa entero. `__sinCalentarMundo` lo de antes)
   await Promise.race([pisoListo, new Promise((r) => setTimeout(r, 6000))]);
+  if (luzEscalera) await Promise.race([luzEscalera, new Promise((r) => setTimeout(r, 3000))]);
   if (!(window as any).__sinCalentarMundo) { calentarMundo = 2; const t0c = performance.now(); while (calentarMundo > 0 && estado === 'zona' && performance.now() - t0c < 3000) await new Promise((r) => setTimeout(r, 16)); calentarMundo = 0;
     // (y los trozos del piso que se van a ver, pintados antes de abrir la pantalla)
     const zc = j.zona, t1c = performance.now(); while (!sueloListo(zc) && estado === 'zona' && performance.now() - t1c < 4000) { calentarMundo = 1; await new Promise((r) => setTimeout(r, 24)); } calentarMundo = 0; }

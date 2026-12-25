@@ -22,5 +22,6 @@ python3 juego/hornear/sombras_aparte.py
 junto "node juego/herramientas/t1013_cajas.mjs" "python3 juego/herramientas/t3201_suelo_sprite.py && python3 juego/herramientas/t3202_capas_sprite.py" "python3 juego/herramientas/capa_extra.py"
 junto "python3 juego/hornear/siluetas.py" "python3 juego/hornear/altos_celda.py" "python3 juego/hornear/piezas_sueltas.py"
 # (y que ningún relieve haya perdido su transparencia: con la luz avanzada cada pieza llevaría un rectángulo oscuro)
-junto "node juego/herramientas/t5195_manifiestos.mjs" "python3 juego/herramientas/t5196_relieves.py rapido"
+# (y que ninguna gemela de fuego se haya quedado con el modelo de antes de su pieza)
+junto "node juego/herramientas/t5195_manifiestos.mjs" "python3 juego/herramientas/t5196_relieves.py rapido" "python3 juego/herramientas/t5522_gemelas.py"
 echo DESPUES LISTO

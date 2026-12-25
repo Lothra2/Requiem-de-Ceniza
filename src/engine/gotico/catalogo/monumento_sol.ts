@@ -464,8 +464,9 @@ registrar({
     for (let i = 0; i < 3; i++) { const t = (i / 3) * TAU + 0.5; g.palo([Math.cos(t) * 10, Math.sin(t) * 10, 18], [Math.cos(t) * 3, Math.sin(t) * 3, 40], 1.4, { mat: B }); }
     g.cil(0, 0, 50, 6, 8, { mat: B, r1: 13 }); g.cil(0, 0, 58, 13, 2, { mat: B, tono: 0.1 });
     for (let i = 0; i < 8; i++) { const t = (i / 8) * TAU; g.palo([Math.cos(t) * 13, Math.sin(t) * 13, 59], [Math.cos(t) * 15.5, Math.sin(t) * 15.5, 63], 1, { mat: B }); }
-    g.elip(0, 0, 59, 11, 11, 2.4, { mat: 'ext_carbon' });
-    for (let i = 0; i < 5; i++) g.elip((a.r() - 0.5) * 12, (a.r() - 0.5) * 12, 60, 2.4, 2.4, 1.6, { mat: 'mon_sol_brasa', tono: -0.1 + p * 0.2 });
+    // (25 dic 2026: era un disco liso con cinco ascuas regadas, y con su fuego vivo se leía como un plato vacío. Las ascuas juntas al medio: así su gemela sin llama lleva la cama de carbón de los demás braseros, viejas.ts)
+    g.elip(0, 0, 58.2, 11, 11, 1.4, { mat: 'ext_carbon' });
+    for (let i = 0; i < 5; i++) g.elip((a.r() - 0.5) * 3, (a.r() - 0.5) * 3, 60, 2.6, 2.6, 2.4, { mat: 'mon_sol_brasa', tono: -0.1 + p * 0.2 });
     // el hollín en la piedra de atrás y la arena al pie
     duna(g, [-10, -6, 0], 18, 8, 5, 30, 3, AR);
     bajoTierra(ps);

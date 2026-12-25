@@ -39,11 +39,14 @@ const raja = () => lamina(240, 480, (x, y) => { const X = x - 120, Y = y - 240; 
 const nube = () => { const T = new Float32Array(20 * 22); for (let j = 0; j < 22; j++) for (let i = 0; i < 20; i++) T[j * 20 + i] = h1(i * 3.1 + j * 71.3); const N = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = sua(x - i), g = sua(y - j), k = j * 20 + i; return (T[k] * (1 - f) + T[k + 1] * f) * (1 - g) + (T[k + 20] * (1 - f) + T[k + 21] * f) * g; }; return lamina(740, 640, (x, y) => { const X = (x - 370) / 370, Y = (y - 320) / 320, r = Math.hypot(X, Y) + (N(x / 46, y / 34) - 0.5) * 0.36; return Math.max(0, Math.min(0.62, (1 - r) * 1.7)) * Math.min(1, (1 - Math.abs(X)) * 5) * Math.min(1, (1 - Math.abs(Y)) * 5); }, 8, true); };
 let L: { haz: Lamina[]; gloria: Lamina[]; raja: Lamina; nube: Lamina } | null = null, desde = -1;
 /** Arma lo que falte, un poco por cuadro. Devuelve si ya está todo. */
+const falta = () => { L ??= { haz: [haz(1), haz(2)], gloria: [gloria(1), gloria(2)], raja: raja(), nube: nube() }; return [L.nube, L.raja, ...L.gloria, ...L.haz].find((q) => !q.listo); };
 function lista(t: number): number {
-  L ??= { haz: [haz(1), haz(2)], gloria: [gloria(1), gloria(2)], raja: raja(), nube: nube() }; const F = [L.nube, L.raja, ...L.gloria, ...L.haz].find((q) => !q.listo); if (F) { F.paso(2.2); return 0; }
+  const F = falta(); if (F || !L) { F?.paso(2.2); return 0; }
   if (desde < 0 || t < desde) desde = t; return Math.min(1, (t - desde) / 1.2);
 }
 export const escaleraViva = () => !G.__escaleraQuieta;
+/** Las arma enteras (unos 0,3 s, de a 8 ms) con la pantalla del viaje puesta: el que sale por la puerta de la Escalera ya está al pie, la cámara sube enseguida y el trono se veía sin su luz. */
+export async function calentarEscalera(): Promise<void> { if (!escaleraViva()) return; for (let F = falta(); F; F = falta()) { F.paso(8); await new Promise((r) => setTimeout(r, 0)); } }
 /** Va armando las láminas apenas se entra al Jardín: al llegar a la Escalera ya están. */
 export const armarEscaleraViva = (t: number) => { if (escaleraViva() && desde < 0) lista(t); };
 const pega = (ctx: CanvasRenderingContext2D, c: HTMLCanvasElement, x: number, y: number, a: number) => { if (a > 0.01) { ctx.globalAlpha = Math.min(1, a); ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y)); } };

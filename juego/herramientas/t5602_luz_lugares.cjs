@@ -1,0 +1,16 @@
+// La imagen de Cine en los 98 lugares, parado junto a donde hay más fuegos, y la Clásica al lado (26 dic 2026). Tres partes a la vez tardan unos 5 min:
+//   for i in 0 1 2; do URL='http://127.0.0.1:5190/?modo=b' node juego/herramientas/t5602_luz_lugares.cjs /tmp/requiem-pruebas/luz_lugares movil $i/3 & done; wait
+//   python3 juego/herramientas/t5602_mide.py /tmp/requiem-pruebas/luz_lugares        (falla si algún lugar sale con más de 8 % de pantalla quemada)
+// SOLO=zona,zona esas nada más. ESPERA=6000 si la cámara venía viajando (la foto sale vacía o de otro lugar).
+const { entrar } = require('./comun_pruebas.cjs'); const fs = require('fs');
+(async () => { const [, , D, V, P] = process.argv, [i, n] = P.split('/').map(Number); fs.mkdirSync(D, { recursive: true }); const { b, p, errs } = await entrar(V, 'alquimista', 41, process.env.URL + '&gl=1', "d.id = 'luz1'");
+  await p.evaluate(() => { const o = document.createElement('style'); o.textContent = 'body > div:not(#juego) { display: none !important; }'; document.head.appendChild(o); });
+  const zs = (await p.evaluate(async () => Object.keys((await import('/src/mundo/actos.ts')).ZONAS))).filter((z, k) => process.env.SOLO ? process.env.SOLO.split(',').includes(z) : k % n === i); console.log('zonas', zs.length);
+  for (const z of zs) { const t0 = Date.now(); try { await p.evaluate((z) => window.__ir(z), z); await p.waitForFunction((z) => window.__estado() === 'juego' && window.__juego().zona.id === z, z, { timeout: 40000 });
+      const f = await p.evaluate(() => { const j = window.__juego(), Z = j.zona, h = j.heroe; for (const m of j.monstruos) if (!m.dueno) { m.x = 1; m.y = 1; m.vida = 0; } j.monstruos = j.monstruos.filter((m) => m.dueno); j.jefe = null; h.camino = h.destino = null; h.vida = h.vidaMax;
+        const R = /brasero|fogata|antorcha|hoguera|horno|farol|vela|candel|pira|brasa|forja|lampara|crisol|incensario|cirio|chimenea|lava|fuego/, fs = Z.objetos.filter((o) => R.test(o.id)); let mejor = null, mp = 0; const W = Z.w ?? Z.W ?? Z.ancho, H = Z.h ?? Z.H ?? Z.alto;
+        for (const o of fs) { let s = 0; for (const q of fs) { const d = Math.hypot(q.cx - o.cx, q.cy - o.cy); if (d < 9) s += 1 - d / 9; } if (s > mp) { mp = s; mejor = o; } }
+        if (mejor) { const libre = (x, y) => Z.bloq[y * W + x] === 0; fuera: for (let r = 1; r < 7; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = Math.round(mejor.cx) + dx, y = Math.round(mejor.cy) + dy; if (x > 0 && y > 0 && x < W && y < H && libre(x, y)) { h.x = x + 0.5; h.y = y + 0.5; break fuera; } } }
+        return { fuegos: fs.length, junto: +mp.toFixed(1), W, id: mejor && mejor.id }; });
+      await p.evaluate(() => { window.__cine = undefined; }); await p.waitForTimeout(+(process.env.ESPERA || 1500)); await p.screenshot({ path: `${D}/${z}_cine.jpg`, type: 'jpeg', quality: 92 }); await p.evaluate(() => { window.__cine = false; }); await p.waitForTimeout(450); await p.screenshot({ path: `${D}/${z}_clas.jpg`, type: 'jpeg', quality: 92 }); console.log(z, JSON.stringify(f), ((Date.now() - t0) / 1000).toFixed(1)); } catch (e) { console.log(z, 'MAL', String(e).slice(0, 120)); } }
+  console.log('FIN errores', errs.filter((e) => !/ERR_|404/.test(e)).slice(0, 3)); await b.close(); })();

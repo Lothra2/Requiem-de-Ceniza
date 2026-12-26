@@ -138,7 +138,7 @@ function brillo(el: ElemArma, u: number, t: number, sg: number): number {
  * Lo vivo del arma de `e` (el héroe o un enemigo con arma de elemento). Se llama después de dibujar el cuerpo. `ox, oy` es
  * dónde cae el origen del mundo en pantalla. `k` baja la fuerza (los enemigos van más contenidos).
  */
-export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: number; muerto?: boolean }, q: Cuadro, px: number, py: number, esc: number, el: ElemArma, tipo: string, t: number, dt: number, ox: number, oy: number, k = 1, conLuz = false, mascara?: number) {
+export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: number; muerto?: boolean }, q: Cuadro, px: number, py: number, esc: number, el: ElemArma, tipo: string, t: number, dt: number, ox: number, oy: number, k = 1, conLuz = false, mascara?: number, /** la llama ya la pone render/llama_mundo.ts */ sinLlama = false) {
   if (!q.hoja) return;
   // el tramo vivo que armó el motor (la hoja, la cabeza, el remate o la gema) si el cuadro lo trae; si no, la hoja entera
   const hj = q.hoja as number[], vivo = hj.length >= 9 ? 5 : 0, ve = mascara ?? (hj.length > 4 ? hj[4] : 63);
@@ -169,13 +169,15 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
   const nace = (kc: Clase, u: number, vx: number, vy: number, dur: number, tam = 1, b = 1, el2 = el) => {
     if (!ve_(u)) return;
     const hx = prev[0] + (ahora[0] - prev[0]) * b, hy = prev[1] + (ahora[1] - prev[1]) * b, tx = prev[2] + (ahora[2] - prev[2]) * b, ty = prev[3] + (ahora[3] - prev[3]) * b;
-    echar({ x: hx + (tx - hx) * u + (A() - 0.5) * 1.6, y: hy + (ty - hy) * u + (A() - 0.5) * 1.6, vx, vy, t: 0, dur, k: kc, el: el2, piso: piso + (A() - 0.5) * 6, tam, s: A() * 100 });
+    echar({ x: hx + (tx - hx) * u + (A() - 0.5) * 1.6, y: hy + (ty - hy) * u + (A() - 0.5) * 1.6, vx, vy, t: 0, dur, k: kc, el: el2, piso: piso + (A() - 0.5) * (6 + hondo(vx)), tam, s: A() * 100 });
   };
   const uAzar = (desde = 0.12) => desde + A() * (1 - desde);
   // el impulso de la hoja: lo que sale en el vuelo sigue un poco el golpe
   const ivx = ((ahora[2] - prev[2]) / Math.max(d, 0.016)) * 0.12, ivy = ((ahora[3] - prev[3]) / Math.max(d, 0.016)) * 0.12;
   const enVuelo = (porPx: number) => (pega && barrido > 2 ? cuota(sg + 'b' + el, barrido * porPx, 1) : 0);
 
+  // (26 dic 2026) con el metal ya teñido por el pintor (`METAL_VIVO` en motor/vuelo_b.ts) encima va solo lo que corre: la cresta de luz, no una raya entera que se coma la forma de la hoja
+  const tenida = conLuz && !!(q as any).vuelo && el !== 'acero' && !(globalThis as any).__hojaSinTinte, kF = tenida ? 0.34 : 1;
   ctx.save();
   // ---------------------------------------------------------------- el resplandor de la hoja (suave, por debajo)
   if (el !== 'acero') {
@@ -183,7 +185,7 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
     for (let s = 0; s < 6; s++) {
       if (!((ve >> s) & 1)) continue;
       const [ax, ay] = en(s / 6), [bx, by] = en((s + 1) / 6);
-      ctx.strokeStyle = r[2]; ctx.globalAlpha = (el === 'sombra' ? 0.1 : mas ? 0.27 : 0.16) * act; ctx.lineWidth = mas ? 8 : 6; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.strokeStyle = r[2]; ctx.globalAlpha = (el === 'sombra' ? 0.1 : mas ? 0.27 : 0.16) * act * (tenida ? 0.5 : 1); ctx.lineWidth = mas ? 8 : 6; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
     }
   }
   // ---------------------------------------------------------------- el filo
@@ -193,9 +195,10 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
     const u = i / n; if (!ve_(u) || u < 0.08) continue;
     const w = brillo(el, u, t, sg), x = Math.round(x0 + dx * u), y = Math.round(y0 + dy * u);
     if (el === 'acero') { if (w > 0.02) { punto(ctx, x, y, r[4], w * 0.9); punto(ctx, x + Math.round(nx), y + Math.round(ny), r[3], w * 0.35); } continue; }
-    punto(ctx, x, y, w > 0.8 ? r[4] : r[3], (0.3 + 0.55 * w) * (0.55 + 0.45 * act));
-    punto(ctx, x + Math.round(nx), y + Math.round(ny), r[2], 0.3 * w * (0.5 + act));
-    punto(ctx, x - Math.round(nx), y - Math.round(ny), r[2], 0.2 * w * (0.5 + act));
+    const cre = tenida ? kF * Math.max(0, Math.min(1, (w - 0.55) / 0.4)) + (pega ? 0.3 : 0) : 1; if (cre <= 0.02) continue;
+    punto(ctx, x, y, w > 0.8 ? r[4] : r[3], (0.3 + 0.55 * w) * (0.55 + 0.45 * act) * (tenida ? Math.min(1, cre * 1.7) : 1));
+    punto(ctx, x + Math.round(nx), y + Math.round(ny), r[2], 0.3 * w * (0.5 + act) * cre);
+    punto(ctx, x - Math.round(nx), y - Math.round(ny), r[2], 0.2 * w * (0.5 + act) * cre);
   }
   // (el destello en cruz cuando el brillo del acero llega a la punta)
   if (el === 'acero') { const c = (t % 2.6) / 2.6; if (c >= 0.25 && c < 0.36 && ve_(0.95)) { const kk = 1 - (c - 0.25) / 0.11, l = Math.round(1 + kk * 4); linea(ctx, x1 - l, y1, x1 + l, y1, r[4], kk); linea(ctx, x1, y1 - l, x1, y1 + l, r[4], kk); } }
@@ -205,7 +208,7 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
     case 'fuego': {
       // la llama es la de Doom en su grilla propia (ver armaArdeViva): acá solo brasas sueltas y humo en lo alto. Los
       // enemigos no llevan grilla (pesa: son muchos): lenguas de pixel que suben del filo
-      if (!conLuz) for (let i = cuota(sg + 'f1', 22 + 30 * act, d); i > 0; i--) nace('llama', uAzar(0.15), (A() - 0.5) * 5 + ivx * 0.2, -10 - A() * 14, 0.24 + A() * 0.2, A() < 0.3 ? 2 : A() < 0.75 ? 1 : 0);
+      if (!conLuz && !sinLlama) for (let i = cuota(sg + 'f1', 22 + 30 * act, d); i > 0; i--) nace('llama', uAzar(0.15), (A() - 0.5) * 5 + ivx * 0.2, -10 - A() * 14, 0.24 + A() * 0.2, A() < 0.3 ? 2 : A() < 0.75 ? 1 : 0);
       for (let i = cuota(sg + 'f2', 4 + 14 * act, d); i > 0; i--) nace('brasa', uAzar(0.3), (A() - 0.5) * 18 + ivx, -30 - A() * 30, 0.5 + A() * 0.7);
       for (let i = cuota(sg + 'f3', 2 + 3 * act, d); i > 0; i--) nace('humo', uAzar(0.4), (A() - 0.5) * 5, -22 - A() * 10, 0.7 + A() * 0.5, 1);
       break;
@@ -245,7 +248,7 @@ export function armaViva(ctx: CanvasRenderingContext2D, e: { acc: string; t: num
         }
       }
       // la descarga a tierra: de la punta al piso, un instante, con su chispazo
-      if (cuota(sg + 'r1', pega ? 2.4 : mas ? 1.5 : 0.9, d) > 0 && ve_(0.95)) { st.arcoT = t; st.rayo = H(t * 91) * 2 - 1; }
+      if (cuota(sg + 'r1', pega ? 2.4 : mas ? 1.5 : 0.9, d) > 0 && ve_(0.95)) { const lado = x1 - px; if (Math.abs(lado) > 9 * esc || (globalThis as any).__gotasEnRaya) { st.arcoT = t; st.rayo = (globalThis as any).__gotasEnRaya ? H(t * 91) * 2 - 1 : Math.sign(lado) * (0.3 + 0.7 * H(t * 91)); } } // (cae hacia afuera: con el arma arriba de la cabeza bajaba por encima del cuerpo)
       const dr = t - st.arcoT;
       if (dr >= 0 && dr < 0.1) {
         const tx = x1 + st.rayo * 12, ty = py - 1, al = 1 - dr / 0.1; let lx = x1, ly = y1;
@@ -418,9 +421,12 @@ function orbe(ctx: CanvasRenderingContext2D, cx0: number, cy0: number, rad: numb
  * El golpe que conecta: la materia del arma revienta en el blanco (x, y en pantalla del mundo a la altura del pecho).
  * `ox, oy` como en armaViva.
  */
+/** (26 dic 2026) Lo que sale volando cae regado también hacia el fondo y hacia acá, más cuanto más lejos va: las gotas de un espadazo de veneno caían todas en la misma fila y dibujaban
+ *  una raya verde de lado a lado de la pantalla. `__gotasEnRaya` lo de antes. */
+const enRaya = () => !!(globalThis as any).__gotasEnRaya, hondo = (vx: number) => (enRaya() ? 0 : Math.min(38, Math.abs(vx) * 0.42));
 export function golpeVivo(el: ElemArma, x: number, y: number, ox: number, oy: number, piso: number, fuerte: boolean) {
   const wx = x - ox, wy = y - oy, pw = piso - oy, n = fuerte ? 1.5 : 1;
-  const sale = (k: Clase, vel: number, arriba: number, dur: number, tam = 1, cuantas = 1) => { for (let i = 0; i < Math.round(cuantas * n); i++) { const a = A() * Math.PI * 2, v = vel * (0.4 + A() * 0.6); echar({ x: wx + (A() - 0.5) * 4, y: wy + (A() - 0.5) * 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - arriba * A(), t: 0, dur: dur * (0.7 + A() * 0.6), k, el, piso: pw + (A() - 0.5) * 8, tam, s: A() * 100 }); } };
+  const sale = (k: Clase, vel: number, arriba: number, dur: number, tam = 1, cuantas = 1) => { for (let i = 0; i < Math.round(cuantas * n); i++) { const a = A() * Math.PI * 2, v = vel * (0.4 + A() * 0.6); echar({ x: wx + (A() - 0.5) * 4, y: wy + (A() - 0.5) * 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - arriba * A(), t: 0, dur: dur * (0.7 + A() * 0.6), k, el, piso: pw + (A() - 0.5) * 8 + (enRaya() ? 0 : Math.sin(a) * v * 0.26), tam, s: A() * 100 }); } };
   echar({ x: wx, y: wy, vx: 0, vy: 0, t: 0, dur: 0.2, k: 'anillo', el, piso: pw, tam: fuerte ? 20 : 14, s: 0 });
   switch (el) {
     case 'fuego': sale('llama', 60, 25, 0.32, 2, 12); sale('brasa', 110, 60, 0.6, 1, 10); sale('humo', 20, 15, 0.8, 1, 4); break;

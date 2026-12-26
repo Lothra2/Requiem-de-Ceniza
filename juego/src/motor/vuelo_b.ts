@@ -88,8 +88,12 @@ function guardar(clave: string, q: Cuadro, crudo: boolean) {
 const claveP = (p: PoseV): string => p.acc + ':' + Math.round(p.f * 16) + (p.de ? '<' + Math.round(p.de.w * 50) + ':' + claveP(p.de.p) + '>' : '');
 export const claveV = (v: PedidoV) => firmaV + '|' + claseV + '|' + claveP(v.p) + '|' + Math.round(v.g * 100) + '|' + (v.banca || 0) + ',' + (v.inclina || 0) + ',' + (v.mira || 0) + ',' + (v.pecho || 0) + (v.viva?.n ? '|' + v.viva.el + v.viva.n : '') + (v.fija ? '|T' : '') + (v.suc ? '|S' + v.suc.clave : '');
 /** Cómo alumbra cada elemento al que lleva el arma: su color, hasta dónde llega (unidades del juego) y cuánto oscurece lo que toca (la sombra). */
-const LUZ_VIVA: Record<string, { c: number[]; r: number; s: number }> = { fuego: { c: [255, 116, 30], r: 34, s: 0.1 }, frio: { c: [92, 178, 255], r: 32, s: 0.08 }, rayo: { c: [158, 146, 255], r: 38, s: 0.05 }, veneno: { c: [96, 214, 44], r: 30, s: 0.12 }, sombra: { c: [132, 40, 214], r: 32, s: 0.42 }, luz: { c: [255, 216, 132], r: 38, s: 0 }, sangre: { c: [214, 22, 20], r: 30, s: 0.2 } };
-const vivaDe = (v: PedidoV) => { const l = v.viva?.n ? LUZ_VIVA[v.viva.el] : null; return l ? { c: l.c, r: l.r, s: l.s, k: v.viva!.n / 6 } : null; };
+export const LUZ_VIVA: Record<string, { c: number[]; r: number; s: number }> = { fuego: { c: [255, 116, 30], r: 34, s: 0.1 }, frio: { c: [92, 178, 255], r: 32, s: 0.08 }, rayo: { c: [158, 146, 255], r: 38, s: 0.05 }, veneno: { c: [96, 214, 44], r: 30, s: 0.12 }, sombra: { c: [132, 40, 214], r: 32, s: 0.42 }, luz: { c: [255, 216, 132], r: 38, s: 0 }, sangre: { c: [214, 22, 20], r: 30, s: 0.2 } };
+/** (26 dic 2026) El metal del arma viva, de lo hondo a lo claro: la hoja es de hielo, de brasa, de sangre... con su propio volumen. Antes era metal gris con una raya de luz encima y a la escala
+ *  del juego se leía como un tubo encendido. `__hojaSinTinte` lo de antes. */
+const METAL_VIVO: Record<string, { h: [number[], number[], number[]]; k: number }> = { fuego: { h: [[58, 12, 6], [214, 78, 16], [255, 232, 158]], k: 0.72 }, frio: { h: [[16, 44, 98], [74, 148, 220], [238, 251, 255]], k: 0.86 }, rayo: { h: [[26, 18, 92], [96, 84, 226], [240, 238, 255]], k: 0.74 }, veneno: { h: [[12, 38, 10], [62, 138, 32], [216, 250, 136]], k: 0.76 },
+  sombra: { h: [[8, 4, 16], [50, 18, 86], [184, 116, 246]], k: 0.84 }, luz: { h: [[96, 58, 10], [228, 170, 60], [255, 251, 226]], k: 0.74 }, sangre: { h: [[34, 4, 8], [146, 18, 22], [255, 158, 132]], k: 0.78 } };
+const vivaDe = (v: PedidoV) => { const l = v.viva?.n ? LUZ_VIVA[v.viva.el] : null; const m = l && !G.__hojaSinTinte ? METAL_VIVO[v.viva!.el] : null; return l ? { c: l.c, r: l.r, s: l.s, k: v.viva!.n / 6, h: m?.h, hk: m?.k } : null; };
 
 const aRc = (p: PoseV): any => { const rc = recetas![p.acc] ?? recetas!.quieto; return { rc, f: p.f, de: p.de ? { ...aRc(p.de.p), w: p.de.w } : undefined }; };
 let relevar = 0;
@@ -105,7 +109,7 @@ function pintarV(v: PedidoV): Cuadro | null {
   const copia = (dx: number) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; c.getContext('2d')!.drawImage(gl, dx + x0, y0, cw, ch, 0, 0, cw, ch); return c; };
   const q: Cuadro = { img: copia(0), atlas: '', x: 0, y: 0, w: cw, h: ch, ax: r.ax - x0, ay: r.ay - y0, hoja: Array.from(r.hoja as number[]) };
   if (rel) { q.rel = copia(T); q.alt = copia(T * 2); }
-  const X = q as any; X.vuelo = true; X.manos = r.manos ? { r: Array.from(r.manos.r), l: Array.from(r.manos.l) } : undefined; X.caja0 = [x0, y0]; if (q.hoja && q.hoja.length > 4) q.hoja[4] = veAnt;
+  const X = q as any; X.vuelo = true; X.manos = r.manos ? { r: Array.from(r.manos.r), l: Array.from(r.manos.l) } : undefined; X.caja0 = [x0, y0]; if (q.hoja && q.hoja.length > 4) q.hoja[4] = veAnt; if (q.hoja && q.hoja.length >= 14) q.hoja[13] = veAnt2; // (la segunda garra)
   const ms = performance.now() - t0; medidasVuelo.pintados++; medidasVuelo.ms += ms; medidasVuelo.peor = Math.max(medidasVuelo.peor, ms); medidasVuelo.media = medidasVuelo.media ? medidasVuelo.media * 0.94 + ms * 0.06 : ms;
   // (¿este aparato da? con más de 26 ms por cuadro sostenido, el pintor de siempre)
   if (medidasVuelo.pintados > 60 && medidasVuelo.media > (G.__vueloLento ?? 26)) relevar++; else relevar = 0;
@@ -113,7 +117,7 @@ function pintarV(v: PedidoV): Cuadro | null {
   if (relevar > 40 && !G.__vueloIgual_) { romper('lento: ' + Math.round(medidasVuelo.media) + ' ms por cuadro'); G.__pintarOtraVez?.(); }
   return q;
 }
-let veAnt = 63;
+let veAnt = 63, veAnt2 = 63;
 // (el teléfono puede quitarle la tarjeta a la página del 3D, o la página soltarse: se vuelve a abrir sola y, mientras, se ve lo guardado)
 let reviviendo = false, vueltas = 0, ultimoQ: Cuadro | null = null;
 function perdido(): boolean { try { return !w || !w.document || !!w.__vueloPerdido?.(); } catch { return true; } }
@@ -159,8 +163,10 @@ function tomarSilueta(q: Cuadro, d: Uint8Array) {
   ultSil = { w: W, h: H, a, ax: q.ax, ay: q.ay }; siluetas.set(q, { w: W, h: H, a }); tramoVe(q, d, T);
 }
 /** Qué tramos del arma se ven, del mismo cuadro o del anterior (casi no cambia de uno al otro). */
-function tramoVe(q: Cuadro, d: Uint8Array, T: number) { const h = q.hoja as number[] | undefined; if (!h || h.length < 9) return; const [cx, cy] = (q as any).caja0 as number[], ax = q.ax + cx, ay = q.ay + cy, en = (x: number, y: number) => x >= 0 && y >= 0 && x < T && y < T; let ve = 0;
-  for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6, X = Math.round(ax + h[5] + (h[7] - h[5]) * u), Y = Math.round(ay + h[6] + (h[8] - h[6]) * u); let si = false; for (let dy = -1; dy <= 1 && !si; dy++) for (let dx = -1; dx <= 1; dx++) if (en(X + dx, Y + dy)) { const j = ((Y + dy) * T + X + dx) * 4; if (d[j + 3] && (d[j + 1] & 1)) { si = true; break; } } if (si || !en(X, Y) || !d[(Y * T + X) * 4 + 3]) ve |= 1 << i; } h[4] = veAnt = ve; }
+function tramoVe(q: Cuadro, d: Uint8Array, T: number) { const h = q.hoja as number[] | undefined; if (!h || h.length < 9) return; const [cx, cy] = (q as any).caja0 as number[], ax = q.ax + cx, ay = q.ay + cy; h[4] = veAnt = seVen(d, T, ax, ay, h[5], h[6], h[7], h[8]); if (h.length >= 14) h[13] = veAnt2 = seVen(d, T, ax, ay, h[9], h[10], h[11], h[12]); }
+/** De los seis tramos de una hoja que va de (x0, y0) a (x1, y1), cuáles se ven (un bit cada uno): el mismo criterio de `componer` en pintar_b.html. */
+function seVen(d: Uint8Array, T: number, ax: number, ay: number, x0: number, y0: number, x1: number, y1: number): number { const en = (x: number, y: number) => x >= 0 && y >= 0 && x < T && y < T; let ve = 0;
+  for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6, X = Math.round(ax + x0 + (x1 - x0) * u), Y = Math.round(ay + y0 + (y1 - y0) * u); let si = false; for (let dy = -1; dy <= 1 && !si; dy++) for (let dx = -1; dx <= 1; dx++) if (en(X + dx, Y + dy)) { const j = ((Y + dy) * T + X + dx) * 4; if (d[j + 3] && (d[j + 1] & 1)) { si = true; break; } } if (si || !en(X, Y) || !d[(Y * T + X) * 4 + 3]) ve |= 1 << i; } return ve; }
 /** La silueta de este cuadro, o la del anterior puesta en su sitio (los pies en el mismo punto). */
 export function siluetaCerca(q: Cuadro): { w: number; h: number; a: Uint8Array } | null {
   const ya = siluetas.get(q); if (ya) return ya; if (!ultSil || !sueltos.has(q)) return null; const u = ultSil, dx = Math.round(u.ax - q.ax), dy = Math.round(u.ay - q.ay), a = new Uint8Array(q.w * q.h);
@@ -176,11 +182,8 @@ function recortar(q: Cuadro, d: Uint8Array): Cuadro | null {
   if (x0 < cx || y0 < cy || x1 >= cx + q.w || y1 >= cy + q.h) (G.__vueloCajas ??= []).push([x0 - cx, y0 - cy, cx + q.w - 1 - x1, cy + q.h - 1 - y1]); // (pruebas: la caja calculada con los huesos se quedó corta)
   x0 = Math.max(x0, cx); y0 = Math.max(y0, cy); x1 = Math.min(x1, cx + q.w - 1); y1 = Math.min(y1, cy + q.h - 1); const W = x1 - x0 + 1, H = y1 - y0 + 1; if (W < 2 || H < 2) return null;
   const copia = (im: any) => { if (!im) return undefined; const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d')!.drawImage(im, x0 - cx, y0 - cy, W, H, 0, 0, W, H); return c; };
-  const ax = q.ax + cx, ay = q.ay + cy, hoja = q.hoja ? q.hoja.slice() : undefined, en = (x: number, y: number) => x >= 0 && y >= 0 && x < T && y < T;
-  // (los seis tramos del arma: el mismo criterio de `componer` en pintar_b.html)
-  if (hoja && hoja.length >= 9) { let ve = 0; for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6, X = Math.round(ax + hoja[5] + (hoja[7] - hoja[5]) * u), Y = Math.round(ay + hoja[6] + (hoja[8] - hoja[6]) * u); let si = false;
-      for (let dy = -1; dy <= 1 && !si; dy++) for (let dx = -1; dx <= 1; dx++) if (en(X + dx, Y + dy)) { const j = ((Y + dy) * T + X + dx) * 4; if (d[j + 3] && (d[j + 1] & 1)) { si = true; break; } }
-      if (si || !en(X, Y) || !d[(Y * T + X) * 4 + 3]) ve |= 1 << i; } hoja[4] = ve; veAnt = ve; }
+  const ax = q.ax + cx, ay = q.ay + cy, hoja = q.hoja ? q.hoja.slice() : undefined;
+  if (hoja && hoja.length >= 9) hoja[4] = veAnt = seVen(d, T, ax, ay, hoja[5], hoja[6], hoja[7], hoja[8]); if (hoja && hoja.length >= 14) hoja[13] = veAnt2 = seVen(d, T, ax, ay, hoja[9], hoja[10], hoja[11], hoja[12]);
   const q2: Cuadro = { ...q, img: copia(q.img)!, w: W, h: H, ax: ax - x0, ay: ay - y0, hoja, rel: copia(q.rel), alt: copia(q.alt) }; const X = q2 as any; X.caja0 = [x0, y0]; X.exacto = true;
   const a = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const xx = x + x0, yy = y + y0, j = (yy * T + xx) * 4 + 3; a[y * W + x] = d[j] || (xx > 0 && d[j - 4]) || (xx < T - 1 && d[j + 4]) || (yy > 0 && d[j - T * 4]) || (yy < T - 1 && d[j + T * 4]) ? 1 : 0; }
   siluetas.set(q2, { w: W, h: H, a }); return q2;

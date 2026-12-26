@@ -706,7 +706,8 @@ export function dibujarSeleccion(t: number, heroes: DatosHeroe[], sel: number): 
       const nueva = gotica(), h2 = heroes[i], fs = cuadrosHeroe(h2.clase, 'quieto', 'so'), e2 = Math.max(0.6, (nichoH - (nueva ? (chico ? 36 : 54) : chico ? 30 : 44)) / 88);
       ctx.save(); arco(); ctx.clip(); if (!act) ctx.globalAlpha = 0.62 + 0.38 * Math.max(k, kh); ctx.imageSmoothingEnabled = false;
       // con su equipo (el reposo del mundo pintado a la escala de la carta); vivo si es la elegida o la que tiene el ratón
-      if (!viejo) heroeCarta(h2, x + nichoW / 2, y + nichoH - (nueva ? (chico ? 27 : 42) : chico ? 22 : 34), e2 * 84, t, act || kh > 0.2, (act ? 0.22 * resp : 0) + 0.3 * kh, i);
+      if (!viejo) { const pies = nueva ? (chico ? 27 : 42) : chico ? 22 : 34, r = nichoW / 2, techo = (dx: number) => { const u = Math.sqrt(Math.max(0, r - Math.abs(dx)) / r); return nichoH - pies - (1 - u) * (1 - u) * 0.9 * r - 2 * u * (1 - u) * 0.1 * r - 3; }; // (el arco de la carta, por dentro)
+        heroeCarta(h2, x + r, y + nichoH - pies, e2 * 84, t, act || kh > 0.2, (act ? 0.22 * resp : 0) + 0.3 * kh, i, techo); }
       else if (fs.length) dibujar(ctx, fs[Math.floor(t * 6 + i * 2) % fs.length], x + nichoW / 2, y + nichoH - (chico ? 20 : 30), e2);
       cartaApagada(h2, x, y, nichoW, nichoH, t); ctx.restore();
       if (nueva) {

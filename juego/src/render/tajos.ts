@@ -155,8 +155,13 @@ export function tajoHeroe(ctx: CanvasRenderingContext2D, j: Juego, e: any, q: Cu
     const s = st.s; const dbg = (window as any).__tajoDbg; if (dbg) dbg.push([+tiempo.toFixed(3), +(e.t ?? 0).toFixed(3), +(e.dur ?? 0).toFixed(3), s.map((m) => [Math.round(m[2]), Math.round(m[3]), +m[4].toFixed(3)])]);
     if (s.length < 2 && !(e2.forma === 'estocada' && s.length)) { ctx.restore(); return true; }
     // ¿barre o empuja? lo que gira poco es una estocada (la lanza, los golpes de punta)
-    let giro = 0; for (let i = 1; i < s.length; i++) { let d = Math.atan2(s[i][3] - s[i][1], s[i][2] - s[i][0]) - Math.atan2(s[i - 1][3] - s[i - 1][1], s[i - 1][2] - s[i - 1][0]); while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; giro += d; }
-    if (e2.forma === 'estocada' || Math.abs(giro) < 0.45) estocada(ctx, e2, s, px, py, tiempo);
+    // (26 dic: vale lo más que giró, no la suma: el arma va hacia atrás y vuelve, y al pasar por el medio la cuenta daba cero y salía una aguja blanca en pleno espadazo)
+    let giro = 0, gMin = 0, gMax = 0; for (let i = 1; i < s.length; i++) { let d = Math.atan2(s[i][3] - s[i][1], s[i][2] - s[i][0]) - Math.atan2(s[i - 1][3] - s[i - 1][1], s[i - 1][2] - s[i - 1][0]); while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; giro += d; gMin = Math.min(gMin, giro); gMax = Math.max(gMax, giro); }
+    const recto = (window as any).__agujaSiempre ? Math.abs(giro) < 0.45 : gMax - gMin < 0.45;
+    // (26 dic) la aguja solo cuando el arma empuja de verdad: al arrancar un golpe de arco todavía no giró nada y salía una raya clara de la
+    // punta para abajo, clavada en el piso. `__agujaSiempre` lo de antes
+    if (e2.forma !== 'estocada' && recto && !(window as any).__agujaSiempre && avance(s) < 9 * esc) { ctx.restore(); return true; }
+    if (e2.forma === 'estocada' || recto) estocada(ctx, e2, s, px, py, tiempo);
     else { const tv = st.hab === 'ataque' && hayBarrido() ? TONOS_VIVO[h.c.vivo as string] : undefined; arcoBarrido(ctx, tv ? { ...e2, cuerpo: tv[0], medio: tv[1], filo: tv[2], ancho: e2.ancho * 1.25, dur: e2.dur * 1.12 } : e2, s, px, py, tiempo, Math.round(q.ay * esc * 0.5)); } // (el golpe sin poder: del color del arma viva)
   } else if (e2.forma === 'puno') puno(ctx, e2, e, hj ?? null, px, py, fx, fy, prog, tiempo, esc);
   else if (e2.forma === 'escudo') cunaEscudo(ctx, e2, px, py, fx, fy, prog);
@@ -209,6 +214,9 @@ function arcoBarrido(ctx: CanvasRenderingContext2D, est: EstTajo, s: Muestra[], 
     for (let yy = 0; yy < 5; yy++) for (let xx = 0; xx < 3; xx++) if (g[yy] & (4 >> xx)) capas.add('#fff4c0', a2, x - 1 + xx, y - 2 + yy); }
 }
 const RUNAS = [[7, 2, 2, 2, 7], [5, 5, 7, 2, 2], [2, 5, 7, 5, 5], [7, 1, 7, 4, 7], [6, 5, 6, 5, 6]];
+
+/** Lo que la punta avanzó en el rumbo del arma, desde lo más atrás que estuvo en este golpe. */
+function avance(s: Muestra[]): number { const b = s[s.length - 1], dx = b[2] - b[0], dy = b[3] - b[1], L = Math.hypot(dx, dy) || 1; let atras = Infinity; for (const m of s) atras = Math.min(atras, (m[2] * dx + m[3] * dy) / L); return (b[2] * dx + b[3] * dy) / L - atras; }
 
 function estocada(ctx: CanvasRenderingContext2D, est: EstTajo, s: Muestra[], px: number, py: number, tiempo: number) {
   // una raya larga y afilada en el rumbo de la hoja, más allá de la punta: gruesa atrás, aguja adelante

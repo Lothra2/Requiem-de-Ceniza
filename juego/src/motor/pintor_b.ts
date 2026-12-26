@@ -113,7 +113,10 @@ export function armarB(w: any, clase: string, cuerpo: any, equipo: any) {
   w.__armar({ cuerpo, equipo, liso: true, semilla: semillaDe(clase), clase }); // (clase: la arcanista no lleva las armas ni el metal de la vuelta 2 del berserker)
 }
 /** Un cuadro de una receta en un rumbo (grados del B); `medio` toma el medio cuadro del paso fino. */
-export function cuadroB(w: any, receta: any, i: number, dir: string, grados: number, medio = false): { cv: HTMLCanvasElement | null; rel: HTMLCanvasElement | null; alt: HTMLCanvasElement | null; w: number; h: number; ax: number; ay: number; hoja: number[] | null } {
+/** (26 dic 2026) Lo vivo del arma en grande: qué le tapa el cuerpo a la llama, los puntos del tramo vivo que se ven, los del resto del arma, y sus tramos (desde el ancla), ver render/arma_grande.ts. */
+export interface MascaraViva { cv: HTMLCanvasElement; x: number; y: number; w: number; h: number; /** los mismos puntos, para quien los lee sin preguntarle a la tarjeta */ m: Uint8Array }
+export interface CapaViva { tapa: MascaraViva | null; arma: MascaraViva | null; resto: MascaraViva | null; /** cuánto del arma está a la vista (0 a 1) */ visto: number; segs: [number, number, number, number][] }
+export function cuadroB(w: any, receta: any, i: number, dir: string, grados: number, medio = false): { cv: HTMLCanvasElement | null; rel: HTMLCanvasElement | null; alt: HTMLCanvasElement | null; w: number; h: number; ax: number; ay: number; hoja: number[] | null; vivo?: CapaViva | null } {
   const k = medio && receta.medios ? receta.n + i : i;
   const pd = { ...receta, cuadros: [receta.cuadros[k]], sangre: receta.sangre ? [receta.sangre[k]] : null, tensa: receta.tensa ? [receta.tensa[k]] : null, est: receta.est ? [receta.est[k]] : undefined, agarre: receta.agarre && !(globalThis as any).__agarreRecetaViejo ? [receta.agarre[k]] : undefined, medios: 0, rumbos: { [dir]: grados }, lienzo: true, uCuadro: receta.n > 1 ? i / (receta.n - 1) : 0, colorViejo: !!(globalThis as any).__colorViejo, relieve: !(globalThis as any).__bSinRelieve && !(memoriaJusta() && !(globalThis as any).__relieveTel), contornoDuro: !!(globalThis as any).__contornoDuro }; // (color) __colorViejo vuelve a la pasada de color de antes
   usar();
@@ -121,14 +124,14 @@ export function cuadroB(w: any, receta: any, i: number, dir: string, grados: num
   const r = w.__cuadros(pd)[0];
   // (teléfono: también la hoja, que es un arreglo del iframe: cualquier objeto del iframe guardado en el juego mantiene viva toda su página,
   // three.js y los modelos, aunque el iframe se haya quitado; medido: unos 140 MB de pila que no bajaban)
-  if (r && memoriaJusta()) { r.cv = adoptar(r.cv); r.cvRel = adoptar(r.cvRel); r.cvAlt = adoptar(r.cvAlt); if (r.hoja) r.hoja = Array.from(r.hoja as number[]); }
+  if (r && memoriaJusta()) { r.cv = adoptar(r.cv); r.cvRel = adoptar(r.cvRel); r.cvAlt = adoptar(r.cvAlt); if (r.hoja) r.hoja = Array.from(r.hoja as number[]); if (r.vivo) { const m = (q: any) => (q ? { cv: adoptar(q.cv), x: +q.x, y: +q.y, w: +q.w, h: +q.h, m: Uint8Array.from(q.m as Uint8Array) } : null); r.vivo = { tapa: m(r.vivo.tapa), arma: m(r.vivo.arma), resto: m(r.vivo.resto), visto: +r.vivo.visto, segs: (r.vivo.segs as number[][]).map((l) => Array.from(l)) }; } }
   // (relieve: la normal y el alto de cada punto, para que la luz avanzada le pegue al héroe pintado en vivo como a lo horneado;
   // `__bSinRelieve` lo apaga)
   // (14 dic 2026, Rick en el iPhone: el héroe con equipo todo negro. En el teléfono los relieves de los atlas nunca bajan (el tope de
   // memoria), así que la luz avanzada solo reiluminaba al héroe, y cada cuadro pintado guardaba tres lienzos: color, relieve y alto.
   // Safari tiene un tope de memoria de lienzos; pasado, los lienzos nuevos salen vacíos o negros. Ahora en el teléfono el héroe se
   // pinta sin relieve: un tercio de los lienzos y la luz de siempre, como todo lo demás. `__relieveTel` lo de antes)
-  return { cv: r?.cv ?? null, rel: r?.cvRel ?? null, alt: r?.cvAlt ?? null, w: r?.w ?? 0, h: r?.h ?? 0, ax: r?.ax ?? 0, ay: r?.ay ?? 0, hoja: r?.hoja ?? null };
+  return { cv: r?.cv ?? null, rel: r?.cvRel ?? null, alt: r?.cvAlt ?? null, w: r?.w ?? 0, h: r?.h ?? 0, ax: r?.ax ?? 0, ay: r?.ay ?? 0, hoja: r?.hoja ?? null, vivo: r?.vivo ?? null };
 }
 /** Los rumbos del B en grados (los mismos de hornear_b.cjs). */
 export const RUMBO_B: Record<string, number> = { se: 0, s: 45, so: 90, o: 135, no: 180, n: 225, ne: 270, e: 315 };

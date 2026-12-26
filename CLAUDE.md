@@ -29,7 +29,7 @@ arriba solo queda el renglón en «Trabajo en curso».
 - **`notas/cine_historia.md`** (Películas, intro, historia y canon, voces y pueblos vivos): Cinemáticas de acto en el motor · Historia y canon · Voz del héroe · Pueblo vivo · La intro y la llegada en el motor · El prólogo pintado de la intro.
 - **`notas/rendimiento.md`** (Luz avanzada, imagen de cine, memoria y fluidez): Luz avanzada · El B en el iPhone: la memoria · Imagen de cine en WebGL · Rendimiento: corrida y arreglos · Rendimiento, segunda pasada · El PC con tarjeta: nadie lee esperando · Blindaje: el sitio contesta «ocupado».
 - **`notas/revisiones.md`** (Revisiones, arreglos sueltos y las reglas de Diablo 2): Arreglos del 22 nov 2026 · Auditoría de la primera hora · Reglas de Diablo 2 · Flojo de contenido · Arreglos del 1 dic 2026 · Revisión jugando · El informe de la sesión · Los primeros 10 minutos · El sitio en Cloudflare.
-- **`notas/diciembre.md`** (Del 23 al 25 de diciembre: lo último y lo más usado (tablas por frente, archivo, bandera y prueba)): La noche del 23 de diciembre: el mundo, la luz, los poderes, el héroe y las películas · 24 de diciembre: el nombre, las cargas, el Paso del Glaciar, los jefes de su retrato, Aun-Saar vivo y las películas nuevas · Aldeas vivas, el fuego de verdad y nadie patina en los pueblos · 25 de diciembre: el acto 4 y las paredes de los siete actos, las estatuas, los poderes que respetan el escenario y el misterio.
+- **`notas/diciembre.md`** (Del 23 al 25 de diciembre: lo último y lo más usado (tablas por frente, archivo, bandera y prueba)): La noche del 23 de diciembre: el mundo, la luz, los poderes, el héroe y las películas · 24 de diciembre: el nombre, las cargas, el Paso del Glaciar, los jefes de su retrato, Aun-Saar vivo y las películas nuevas · Aldeas vivas, el fuego de verdad y nadie patina en los pueblos · 25 de diciembre: el acto 4 y las paredes de los siete actos, las estatuas, los poderes que respetan el escenario y el misterio · 26 de diciembre: el arma viva, por delante y a grano fino.
 
 ## Trabajo en curso y decisiones tomadas (para no repetir)
 
@@ -92,6 +92,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Pueblo vivo** (rama `pueblo-vivo`, 1 dic 2026): la gente de los siete pueblos trabaja en su oficio (yunque, olla, libro,
   esfera, guardia, canto, el azote de Ciro), uno por pueblo camina entre dos lugares y todos dejan lo suyo para mirar al héroe y
   hablarle. Ver "Pueblo vivo". Toca `figura.ts` (el gancho de los oficios): los héroes con equipo se repintan solos una vez.
+- **El arma viva por delante y a grano fino** (26 dic 2026): en la pantalla de elegir, las cartas, el muñeco y el mundo el fuego del arma va delante de lo que va delante, y el arma por fuera de la ropa en las 8 clases. Ver "26 de diciembre: el arma viva" en `notas/diciembre.md`. `t5610_arma_viva.cjs`.
 - **La dirección principal es el juego de ahora** (26 dic 2026): `main` y `movimiento` van juntas y las dos direcciones abren lo mismo. Cómo se publica y dónde vive la partida, en "Publicar".
 - **Revisión del 11 dic 2026** (rama `movimiento`, publicada en /prueba): "Revisión jugando", "Movimiento vivo", "Los primeros 10
   minutos", "Familias con firma" y "El informe de la sesión" (secciones al final). GitHub Pages falla cerca de la mitad de los

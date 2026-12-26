@@ -35,6 +35,8 @@ import { grandeB, cartaB, cercanoB, precalentarB, luzArcana, vigiliaBVieja, FPS_
 import { pedirVigilia, cuadroV, bocetoV, kBoceto, cercano, SEL_N, SEL_ENT, SEL_FPS, CARTA_N, type CuadroV, type Pedido } from '../motor/vigilia';
 import { equipoVisual, equipoDibujo, firmaVisual, cuerpoDe, calcular, type DatosHeroe } from '../juego/heroe';
 import { armaViva, llamaArmaAtras, dibujarDerrames, pozoArma, type ElemArma } from '../render/arma_viva';
+import { armaGrande, armaGrandeVieja, fogataFina, soltarArmaGrande } from '../render/arma_grande';
+import { LUZ_RGB } from '../render/arma_viva';
 import { spriteConLuz, lab } from '../render/luz_gpu';
 import { luzFogataSprite, FICHA } from './seleccion';
 import { fuegoMundo, dibujarFuegosMundo } from '../render/fuego';
@@ -97,6 +99,8 @@ const suave = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k *
 
 // ------------------------------------------------------------------ el grande
 const portador = { acc: 'quieto', t: 0, id: 913 };
+/** El mismo, para lo vivo a su tamaño (render/arma_grande.ts). */
+const portadorB = { acc: 'quieto' };
 const pozo: unknown[] = [];
 let escenario: { cv: HTMLCanvasElement; c: CanvasRenderingContext2D } | null = null;
 const estado = { id: '', tAp: -1 as number, tPrev: 0 };
@@ -150,7 +154,7 @@ export function pedidoGrande(hr: DatosHeroe, prio = 0, alto = medidasVigilia().a
 export function precalentarVigilia(hr: DatosHeroe | undefined) {
   if (!hr || vigiliaVieja()) return;
   const v = vestido(hr), { K } = escalaGrande(medidasVigilia().alto, ctx.getTransform().a);
-  if (modoB() && !vigiliaBVieja()) { if (G_.__capaB?.recetas?.[hr.clase]?.munecoV26) { precalentarB(hr.clase, cuerpoDe(hr), equipoDibujo(hr), v.firmaMundo, K); return; } }
+  if (modoB() && !vigiliaBVieja()) { if (G_.__capaB?.recetas?.[hr.clase]?.munecoV26) { precalentarB(hr.clase, cuerpoDe(hr), equipoDibujo(hr), v.firmaMundo, K, v.el); return; } }
   pedirVigilia('grande', hr.clase, v.cuerpo, v.eq, v.firma, K, 1);
 }
 
@@ -214,7 +218,7 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
   // la sombra en el piso: tres anillos bajo los pies
   pie(c, px, py, Math.round(14 * K), luzK);
   const vivo = !!(v.el && q?.hoja && !(window as any).__sinDerrame);
-  const qv = vivo ? ({ hoja: q!.hoja!.map((x, i) => (i === 4 ? x : x / K)) } as any) : null;
+  const qv = vivo ? ({ hoja: q!.hoja!.map((x, i) => (i === 4 || i === 13 ? x : x / K)) } as any) : null;
   // en el gesto la hoja da media vuelta por cuadro: la llama se enfría detrás de ella y sube un paso más (fuego_especial.ts)
   armaRapida(portador, want.gesto && !(window as any).__llamaLenta);
   const z = q ? 1 : Math.max(1, Math.round(K / kBoceto(K))), zb = z;
@@ -293,9 +297,9 @@ export function heroeVigilia(hr: DatosHeroe, hx: number, hy: number, alto: numbe
  */
 function heroeB(hr: DatosHeroe, v: Vestido, hx: number, hy: number, alto: number, t: number, tc: number, chico: boolean): boolean {
   const m = ctx.getTransform(), s = m.a, { K, d } = escalaGrande(alto, s);
-  const gB = grandeB(hr.clase, cuerpoDe(hr), equipoDibujo(hr), v.firmaMundo, K, 2); if (!gB) return false;
+  const gB = grandeB(hr.clase, cuerpoDe(hr), equipoDibujo(hr), v.firmaMundo, K, 2, v.el); if (!gB) return false;
   const t0 = performance.now();
-  if (estado.id !== hr.id + '|' + v.firmaMundo + '|B') { estado.id = hr.id + '|' + v.firmaMundo + '|B'; estado.tAp = -1; pozo.length = 0; }
+  if (estado.id !== hr.id + '|' + v.firmaMundo + '|B') { estado.id = hr.id + '|' + v.firmaMundo + '|B'; estado.tAp = -1; pozo.length = 0; soltarArmaGrande(portadorB); }
   const dt = Math.max(0, Math.min(0.05, t - estado.tPrev)); estado.tPrev = t;
   // ---- qué cuadro: el gesto al elegirlo y después de dos vueltas del reposo; mientras el gesto no está, el reposo sigue
   const NR = gB.reposo.length, NG = gB.gesto?.length ?? 0, TG = NG / FPS_B, P = TG + (2 * NR) / FPS_B, u0 = ((tc % P) + P) % P;
@@ -319,7 +323,10 @@ function heroeB(hr: DatosHeroe, v: Vestido, hx: number, hy: number, alto: number
     ctx.fillStyle = gl; ctx.fillRect(-rl, -rl, rl * 2, rl * 2); ctx.restore();
   }
   motas(t, hx, hy, alto, fx, fy, s, false, chico);
-  const RK = REF * K, sw = Math.ceil(RK * 1.7), sh = Math.ceil(RK * 1.42), px = Math.round(sw * 0.5), py = sh - Math.round(RK * 0.14);
+  const gde = !!v.el && !armaGrandeVieja(); // (26 dic 2026: lo vivo del arma a su tamaño, render/arma_grande.ts; la espada en alto con su llama pide más aire arriba)
+  // (el lienzo sigue al arma, hasta el borde de la pantalla: con la lanza en alto el resplandor de la llama se cortaba arriba con regla)
+  const RK = REF * K, hjB = gde && qB?.hoja ? (qB.hoja as number[]).filter((_, i) => i !== 4 && i !== 13).map((x) => x * zz) : [], de64 = (x: number) => Math.ceil(x / 64) * 64, lejosX = hjB.reduce((a, x, i) => (i % 2 ? a : Math.max(a, Math.abs(x))), 0), altoA = hjB.reduce((a, y, i) => (i % 2 ? Math.max(a, -y) : a), 0);
+  const sw = Math.max(Math.ceil(RK * 1.7), hjB.length ? de64(2 * (lejosX + 58 * K)) : 0), sh = Math.ceil(Math.max(RK * (gde ? 1.52 : 1.28), hjB.length ? Math.min((m.d * hy + m.f) / d + 4, de64(altoA + 66 * K)) : 0) + RK * 0.14), px = Math.round(sw * 0.5), py = sh - Math.round(RK * 0.14);
   if (!escenario) { const cv = document.createElement('canvas'); escenario = { cv, c: cv.getContext('2d')! }; }
   const { cv, c } = escenario;
   if (cv.width !== sw || cv.height !== sh) { cv.width = sw; cv.height = sh; }
@@ -334,20 +341,22 @@ function heroeB(hr: DatosHeroe, v: Vestido, hx: number, hy: number, alto: number
     dibujarTenido(c, qB, 0, 0, '#040201', 1, zz); c.restore(); c.globalAlpha = 1;
   }
   const vivo = !!(v.el && qB?.hoja && !gB.sil && !(window as any).__sinDerrame);
-  const qv = vivo ? ({ hoja: (qB!.hoja as number[]).map((x, i) => (i === 4 ? x : (x * zz) / K)) } as any) : null;
+  const qv = vivo ? ({ hoja: (qB!.hoja as number[]).map((x, i) => (i === 4 || i === 13 ? x : (x * zz) / K)) } as any) : null;
   armaRapida(portador, enGesto && !(window as any).__llamaLenta);
   pozoArma(pozo);
   try {
-    if (vivo) { c.save(); c.translate(px, py); c.scale(K, K); llamaArmaAtras(c, portador, qv, 0, 0, 1, v.el!, v.tipo, t + (enGesto ? 1 : 0), dt, 0, 0); c.restore(); }
-    if (qB) {
+    if (vivo && !gde) { c.save(); c.translate(px, py); c.scale(K, K); llamaArmaAtras(c, portador, qv, 0, 0, 1, v.el!, v.tipo, t + (enGesto ? 1 : 0), dt, 0, 0); c.restore(); }
+    const cuerpo = () => { if (!qB) return;
       if (gB.sil) { c.globalAlpha = 0.9; dibujarTenido(c, qB, px, py, '#0a0708', 1, zz); c.globalAlpha = 1; } // (mientras el 3D pinta su equipo: la silueta, nunca el de salida)
       else if (dibujar(c, qB, px, py, zz)) {
         // el latido de la fogata sobre el cuerpo (un calor parejo que sube y baja) y la penumbra de la entrada
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = luzK * Math.max(0, 0.04 + 0.2 * (pulF - 0.7)) * (0.8 + 0.4 * (aviva - 1)); dibujarTenido(c, qB, px, py, '#ff7a30', 1, zz); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
         if (luzK < 1) { c.globalAlpha = (1 - luzK) * 0.94; dibujarTenido(c, qB, px, py, '#0a0708', 1, zz); c.globalAlpha = 1; }
       }
-    }
-    if (vivo) { c.save(); c.translate(px, py); c.scale(K, K); armaViva(c, portador, qv, 0, 0, 1, v.el!, v.tipo, t, dt, 0, 0, Math.max(0.35, luzK), false); dibujarDerrames(c, 0, 0, dt); c.restore(); } else pozo.length = 0;
+    };
+    if (vivo && gde) { portadorB.acc = enGesto ? 'lanzar' : 'quieto'; armaGrande(c, portadorB, { hoja: (qB!.hoja as number[]).map((x, i) => (i === 4 || i === 13 ? x : x * zz)), vivo: zz === 1 ? qB!.vivo : null }, px, py, K, v.el!, v.tipo, t, dt, luzK, cuerpo); pozo.length = 0; }
+    else cuerpo();
+    if (gde) { /* ya está */ } else if (vivo) { c.save(); c.translate(px, py); c.scale(K, K); armaViva(c, portador, qv, 0, 0, 1, v.el!, v.tipo, t, dt, 0, 0, Math.max(0.35, luzK), false); dibujarDerrames(c, 0, 0, dt); c.restore(); } else pozo.length = 0;
   } finally { pozoArma(); }
   // lo del gesto
   if (qB && !gB.sil && luzK > 0.3) {
@@ -356,14 +365,14 @@ function heroeB(hr: DatosHeroe, v: Vestido, hx: number, hy: number, alto: number
       const mn = enGesto ? gB.mano(fi, true) : null;
       luzArcana(c, mn ? px + mn[0] * zz : null, mn ? py + mn[1] * zz : null, enGesto && h ? px + h[2] * zz : null, enGesto && h ? py + h[3] * zz : null, K, uG, t);
     } else if (enGesto && h) {
-      const hs = h.map((x, i) => (i === 4 ? x : x * zz));
-      ((window as any).__chispasViejas ? gestoViejo : gesto)(c, { hoja: hs } as any, px, py, K, hr.clase, Math.min(1, uG * 1.4));
+      const hs = h.map((x, i) => (i === 4 || i === 13 ? x : x * zz));
+      ((window as any).__chispasViejas ? gestoViejo : gesto)(c, { hoja: hs } as any, px, py, K, hr.clase, Math.min(1, uG * 1.4), gde ? v.el : null);
       void vv;
     }
   }
   const HX = m.a * hx + m.e, HY = m.d * hy + m.f, OX = Math.round(HX - px * d), OY = Math.round(HY - py * d);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, 0, 0, sw, sh, OX, OY, sw * d, sh * d); ctx.restore();
-  fogata(fx, fy, fe, t, aviva, chico);
+  fogata(fx, fy, fe, t, aviva, chico, d);
   motas(t, hx, hy, alto, fx, fy, s, true, chico);
   const rc = ctx.canvas.getBoundingClientRect(), kx = rc.width / ctx.canvas.width;
   infoVigilia = { b: true, ...gB.info, NR, NG, gestoListo: gB.gestoListo, sil: gB.sil, f: fi, gesto: enGesto, K, d, zz, luzK: +luzK.toFixed(2), listo: !gB.sil && gB.gestoListo && gB.reposo.every(Boolean), css: [rc.left + OX * kx, rc.top + OY * kx, sw * d * kx, sh * d * kx], ms: +(performance.now() - t0).toFixed(2) };
@@ -411,11 +420,13 @@ function lluvia(c: CanvasRenderingContext2D, q: CuadroV, px: number, py: number,
  * caen un poco y se apagan, y unas brasas gruesas que suben. Todo a la escala de la figura (K): antes eran puntos de uno o
  * dos que no se veían.
  */
-function gesto(c: CanvasRenderingContext2D, q: CuadroV, px: number, py: number, K: number, clase: string, u: number) {
+function gesto(c: CanvasRenderingContext2D, q: CuadroV, px: number, py: number, K: number, clase: string, u: number, el: string | null = null) {
   const h = q.hoja; if (!h) return;
-  const col = FICHA[clase]?.luz ?? [255, 180, 90], k = Math.sin(Math.min(1, u) * Math.PI), vv = h.length >= 9 ? 5 : 0;
+  // (26 dic 2026: con un arma viva las chispas son de lo suyo. Antes un hacha de hielo soltaba chispas naranjas. Y van al grano de la figura: de a cuatro puntos se leían
+  // como cuadros blancos pegados al mango)
+  const lu = el && el !== 'acero' ? LUZ_RGB[el as ElemArma] : null, col = lu ?? FICHA[clase]?.luz ?? [255, 180, 90], k = Math.sin(Math.min(1, u) * Math.PI), vv = h.length >= 9 ? 5 : 0;
   const ax = px + h[vv], ay = py + h[vv + 1], bx = px + h[vv + 2], by = py + h[vv + 3], mx = px + h[0], my = py + h[1];
-  const Z = Math.max(1, Math.round(K * 0.85)), cel = (x: number, y: number, z: number) => c.fillRect(Math.round(x / z) * z, Math.round(y / z) * z, z, z);
+  const Z = Math.max(1, Math.round(K * 0.45)), cel = (x: number, y: number, z: number) => c.fillRect(Math.round(x / z) * z, Math.round(y / z) * z, z, z);
   c.save(); c.globalCompositeOperation = 'lighter';
   // el aire que se enciende alrededor de la mano y de la hoja
   const gr = 26 * K, g = c.createRadialGradient(mx, my, 0, mx, my, gr); g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${0.38 * k})`); g.addColorStop(0.5, `rgba(${col[0]},${col[1]},${col[2]},${0.12 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -431,7 +442,7 @@ function gesto(c: CanvasRenderingContext2D, q: CuadroV, px: number, py: number, 
     }
   }
   // chispas de la hoja: nacen a lo largo, salen hacia afuera y abajo con su estela
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 64; i++) {
     const nace = hash(i, 11) * 0.55, e = (u - nace) / (0.35 + hash(i, 12) * 0.25);
     if (e <= 0 || e >= 1) continue;
     const w = hash(i, 13), sx = ax + (bx - ax) * w, sy = ay + (by - ay) * w;
@@ -439,14 +450,14 @@ function gesto(c: CanvasRenderingContext2D, q: CuadroV, px: number, py: number, 
     const pos = (ee: number) => [sx + Math.cos(a) * v * ee, sy + Math.sin(a) * v * ee * 0.7 + 22 * K * 0.5 * ee * ee] as const;
     for (let tr = 3; tr >= 0; tr--) {
       const ee = Math.max(0, e - tr * 0.045), [x, y] = pos(ee), cal = 1 - ee, al = (1 - tr * 0.24) * (1 - e * 0.85);
-      c.fillStyle = cal > 0.75 && tr === 0 ? `rgba(255,252,236,${al})` : cal > 0.45 ? `rgba(${col[0]},${col[1]},${col[2]},${al})` : `rgba(255,${Math.round(70 + 90 * cal)},${Math.round(20 * cal)},${al * 0.85})`;
+      c.fillStyle = cal > 0.75 && tr === 0 ? `rgba(255,252,236,${al})` : cal > 0.45 ? `rgba(${col[0]},${col[1]},${col[2]},${al})` : lu ? `rgba(${Math.round(lu[0] * 0.62)},${Math.round(lu[1] * 0.62)},${Math.round(lu[2] * 0.62)},${al * 0.85})` : `rgba(255,${Math.round(70 + 90 * cal)},${Math.round(20 * cal)},${al * 0.85})`;
       cel(x, y, tr === 0 && hash(i, 2) < 0.35 ? Z * 2 : Z);
     }
   }
   // brasas gruesas que suben de la mano y se mecen
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 18; i++) {
     const e = (u * 1.2 + hash(i, 31)) % 1, x = mx + (hash(i, 32) - 0.5) * 18 * K + Math.sin(e * 6 + i) * 3 * K, y = my - e * 40 * K;
-    c.fillStyle = `rgba(255,${Math.round(150 + 90 * (1 - e))},${Math.round(60 * (1 - e))},${k * (1 - e)})`; cel(x, y, Z * (hash(i, 33) < 0.3 ? 2 : 1));
+    c.fillStyle = lu ? `rgba(${lu[0]},${lu[1]},${lu[2]},${k * (1 - e)})` : `rgba(255,${Math.round(150 + 90 * (1 - e))},${Math.round(60 * (1 - e))},${k * (1 - e)})`; cel(x, y, Z * (hash(i, 33) < 0.3 ? 2 : 1));
   }
   c.restore();
 }
@@ -470,11 +481,17 @@ function gestoViejo(c: CanvasRenderingContext2D, q: CuadroV, px: number, py: num
 }
 
 /** La fogata (las piedras y los leños horneados, con el fuego de Doom del juego encima), que se aviva al entrar. */
-function fogata(fx: number, fy: number, e: number, t: number, aviva: number, chico: boolean) {
+export function fogata(fx: number, fy: number, e: number, t: number, aviva: number, chico: boolean, grano = 1) {
   const fog = objetoMeta('camp_fogata_sin_llama', 'grande') ?? objetoMeta('camp_fogata', 'grande');
   const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   const ef = Math.max(1, Math.round(e * 2) / 2) * (chico ? 0.85 : 1);
   // (24 dic 2026: la llama viva del mundo, render/lumbre_viva.ts. `__fuegosViejos` o mientras baja su dibujo, la de antes)
+  // (26 dic 2026: al lado del héroe a un punto por punto se veía de bloques. Ahora arde con el mismo fuego que su arma, al mismo grano, render/arma_grande.ts. `__armaGrandeVieja` la de antes)
+  if (!armaGrandeVieja()) {
+    if (fog) dibujar(ctx, fog.f[Math.floor((t * 25) / fog.t) % fog.f.length], fx, fy, ef); const m = ctx.getTransform(), z = Math.max(1, grano), q = fogataFina((e * m.a * 1.12) / z, t, aviva);
+    if (q) { const X = Math.round(m.a * fx + m.e), Y = Math.round(m.d * (fy - 3 * ef) + m.f); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(q.cv, 0, 0, q.w, q.h, X + q.x * z, Y + q.y * z, q.w * z, q.h * z); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.16; ctx.drawImage(q.cv, 0, 0, q.w, q.h, X + q.x * z, Y + q.y * z, q.w * z, q.h * z); ctx.restore(); }
+    if (fog) { ctx.save(); ctx.beginPath(); ctx.moveTo(fx - 60 * ef, fy + 0.5 * ef); ctx.lineTo(fx - 13 * ef, fy + 0.5 * ef); ctx.quadraticCurveTo(fx, fy + 10.5 * ef, fx + 13 * ef, fy + 0.5 * ef); ctx.lineTo(fx + 60 * ef, fy + 0.5 * ef); ctx.lineTo(fx + 60 * ef, fy + 40 * ef); ctx.lineTo(fx - 60 * ef, fy + 40 * ef); ctx.clip(); dibujar(ctx, fog.f[Math.floor((t * 25) / fog.t) % fog.f.length], fx, fy, ef); ctx.restore(); } // (las piedras de adelante, delante del fuego; al medio el fuego se mete entre los leños)
+  } else {
   const viva = fogataMenu(ctx, fx, fy, ef, 1 / 60, aviva); if (!viva) {
   if (fog) dibujar(ctx, fog.f[Math.floor((t * 25) / fog.t) % fog.f.length], fx, fy, ef);
   // la grilla fina: celdas de unos 2,5 puntos del aparato (como el fuego del título), a medio punto lógico de paso
@@ -484,7 +501,7 @@ function fogata(fx: number, fy: number, e: number, t: number, aviva: number, chi
   else for (const [ox, oy, tm] of [[-9, -5, 1.5], [9, -5, 1.5], [0, -8, 1.7], [0, -30, 1.1]] as [number, number, number][]) fuegoMundo(ctx, fx + ox * ef * 0.5, fy + oy * ef * 0.5, tm * ef * 0.5, t, 0, 0);
   fuegoMundo(ctx, fx, fy - 15 * ef, 0.2 * ef * aviva, t, 0, 0);
   dibujarFuegosMundo(ctx, t, 0, 0);
-  }
+  } }
   // el resplandor del fuego en el aire
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const r = 70 * ef * (0.9 + 0.2 * Math.sin(t * 9.1)) * aviva, g = ctx.createRadialGradient(fx, fy - 18 * ef, 0, fx, fy - 18 * ef, r);
@@ -532,16 +549,20 @@ function motas(t: number, hx: number, hy: number, alto: number, fx: number, fy: 
  * Devuelve si ya está pintado.
  */
 const cartaDe = new Map<string, Pedido>();
-export function heroeCarta(h2: DatosHeroe, cx: number, piesY: number, alto: number, t: number, vivo: boolean, luz: number, i: number): boolean {
+/** Quién lleva cada arma viva de las cartas (su llama y lo que soltó), con la hora de su último cuadro. */
+const quienCarta = new Map<string, { acc: string; t: number }>();
+export function heroeCarta(h2: DatosHeroe, cx: number, piesY: number, alto: number, t: number, vivo: boolean, luz: number, i: number, techo?: (dx: number) => number): boolean {
   const v = vestido(h2), m = ctx.getTransform(), s = m.a, meta = alto * s;
   const d = Math.max(1, Math.ceil(meta / (REF_C * 2))), K = Math.max(0.6, Math.round((meta / (REF_C * d)) * 20) / 20);
   // (prueba de movimiento B: el héroe del 3D de cerca en la carta)
   // (vigilia B, 14 dic: el reposo vivo de 24 cuadros, ui/vigilia_b.ts; `__vigiliaBVieja` los cuatro cuadros de antes)
-  const cN = modoB() && !vigiliaBVieja() ? cartaB(h2.clase, cuerpoDe(h2), equipoDibujo(h2), v.firmaMundo, K * d) : null;
+  const cN = modoB() && !vigiliaBVieja() ? cartaB(h2.clase, cuerpoDe(h2), equipoDibujo(h2), v.firmaMundo, K * d, v.el, techo ? (x, y) => y / s <= techo(x / s) : null) : null;
   if (cN) {
     const n = cN.fs.length, qB = cN.sil ? cN.fs[0] : cercanoB(cN.fs, vivo ? Math.floor(t * 8 + i * 5) % n : 0), X = Math.round(m.a * cx + m.e), Y = Math.round(m.d * piesY + m.f);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-    const ok = qB ? (cN.sil ? (dibujarTenido(ctx, qB, X, Y, '#0a0708', 1, cN.z), false) : dibujar(ctx, qB, X, Y, cN.z)) : false;
+    let ok = false;
+    if (qB && !cN.sil && v.el && qB.vivo && !armaGrandeVieja()) { let w = quienCarta.get(h2.id); if (!w) quienCarta.set(h2.id, (w = { acc: 'quieto', t })); const dt = Math.max(0, Math.min(0.05, t - w.t)); w.t = t; armaGrande(ctx, w, { hoja: qB.hoja as number[], vivo: qB.vivo }, X, Y, cN.K, v.el, v.tipo, t + i * 1.7, dt, vivo ? 1 : 0.8, () => { ok = dibujar(ctx, qB, X, Y, cN.z); }); }
+    else ok = qB ? (cN.sil ? (dibujarTenido(ctx, qB, X, Y, '#0a0708', 1, cN.z), false) : dibujar(ctx, qB, X, Y, cN.z)) : false;
     ctx.restore(); return ok;
   }
   const bC = modoB() ? cuadrosB(h2, v.firmaMundo, 'muneco14', [0, 2, 4, 6]) : null;

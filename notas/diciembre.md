@@ -240,3 +240,32 @@ horas y horas", "que quede AAA".
   mitad de atrás de un aro que pasa por detrás de la estatua, y está bien. Los 7 jefes ya no piden ningún dibujo de la biblioteca vieja, solo su aro de aviso.
 - **Flojo**: nadie lo vio en un iPhone de verdad. El relieve (`_n`) de los cuerpos del modo B sigue comprimido con pérdida (el color de cada dos puntos se mezcla: uno de cada diez puntos sale 9 niveles
   corrido, no se nota): para dejarlo perfecto hay que hornear los cuerpos otra vez con `REL_Q=0`. Los textos del misterio esperan que Rick los lea jugando.
+
+## 26 de diciembre: el arma viva, por delante y a grano fino (rama `movimiento`)
+
+Rick, con un video de la pantalla de elegir héroe: «mi jugador tiene el fuego del arma como detrás del jugador. Por favor estos detalles no, revisa el resto de héroes también». El fuego se pintaba entero
+detrás del cuerpo, con las llamas del mundo agrandadas (bloques), y el arma misma colgaba metida en la ropa. Quedó así, en las 8 clases, en la pantalla de elegir, las cartas, el muñeco del inventario y el mundo:
+
+| Qué | Dónde | Volver atrás |
+| --- | --- | --- |
+| El pintor mide, punto por punto, qué parte del cuerpo queda delante del arma (`tapa: true` en la receta: `vivo` = `tapa`, `arma`, `resto`, `visto`, `segs`) y la luz que la hoja le echa a la ropa | `capaViva` y `mascarasVivas` en `pintar_b.html` | sin `tapa` sale igual que antes |
+| El fuego que nace de los puntos del arma, a un punto por punto (transporte de calor chico, sin tarjeta) | `render/fuego_fino.ts` | |
+| Los 7 elementos en grande: llama, hielo, rayo, veneno, sangre, luz y sombra, con la gema que gira y lo que sueltan | `render/arma_grande.ts` (0,4 a 0,6 ms por cuadro) | `__armaGrandeVieja` |
+| En el mundo, lo que arde en un tramo a la vista va delante y lo tapado detrás, dos grillas de calor (0,1 a 0,3 ms quieto, 0,5 a 1,5 pegando) | `render/llama_mundo.ts` | `__llamaDetras` |
+| El metal del arma viva es de su elemento (en vuelo, solo los puntos del arma, bit 64) | `METAL_VIVO` en `motor/vuelo_b.ts` | `__hojaSinTinte` |
+| Las garras arden en las dos manos (`hoja` trae 5 datos más: la segunda garra y sus seis bits en el 13) | `garrasForjaB`, `seVen` | `__garrasSinHoja` |
+| El arma que cae va por fuera de la ropa: `llevaDir` (hacia dónde apunta), `llevaMano` (el puño afuera), `plantada` (lanza, alabarda, guadaña y báculo de pie en la mano) | `equipoParaB` en `juego/heroe.ts` (`REV_B` `r7`) | `__armaAdentro`, `__manoAdentro`, `__astaCruzada` |
+| El muñeco y las cartas se achican o se corren lo justo para que entre el arma entera con su fuego | `munecoVivoB`, `cartaB`, `ui/muneco.ts` | `__munecoCortado`, `__cartaCortada` |
+| La fogata de la vigilia y la de crear héroe, con sus leños y el mismo fuego fino | `fogataFina`, `fogata` en `ui/vigilia.ts` | `__fogataCrearVieja` |
+| **El tercer héroe del teléfono (y el quinto del PC) se quedaba en silueta negra para siempre**: lo recién pedido nacía como lo más viejo y se borraba solo | `enVivo` en `ui/vigilia_b.ts` | |
+| El golpe: nada de llamitas iguales en fila, ni crucecitas en guirnalda, ni gotas en una raya de lado a lado, ni una aguja blanca al arrancar, y el rayo a tierra cae hacia afuera del cuerpo | `render/hoja_viva.ts`, `arma_viva.ts`, `tajos.ts` | `__llamasEnFila`, `__gotasEnRaya`, `__agujaSiempre` |
+
+- **Prueba**: `t5610_arma_viva.cjs medida [clases] [familias]` (las 8 clases por las 18 familias: en el reposo se ve más de la mitad del arma) y `t5610_arma_viva.cjs elegir movil|pc` (tres héroes en el
+  teléfono y seis en el PC: ninguno en silueta).
+- **`hoja` puede traer 14 datos**: quien la escale no toca el 4 ni el 13 (son bits).
+- **El fuego fino va a paso fijo** (`PASO`, 0,0115 s, en `llama_mundo.ts` y `arma_grande.ts`): a 144 o 240 cuadros por segundo, calcularlo en cada cuadro lo borroneaba y se perdían las lenguas. Mirado lado a lado a 60 y a 240 (`HZ=` en el laboratorio).
+- `t961_fantasmas` alejaba al héroe 30 casillas al este a secas: en uno de cada seis jardines eso es el vacío, el juego lo devolvía a 9 casillas del fantasma y la prueba daba «siguió hablando solo». Ahora busca piso.
+- Toda la página del pintor va dos veces (`juego/herramientas/b3d/pintar_b.html` y `juego/public_prueba/mov/b3d/pintar_b.html`): el cambio, en las dos.
+- **Los enemigos con el arma en llamas o en sombra** llevan el mismo fuego (4 a la vez, 2 en el teléfono; los demás siguen con sus lenguas sueltas). `__llamaMonstruoVieja` lo de antes.
+- `t881_muneco_giro` da un aviso en el PC y dos en el teléfono también con la versión publicada antes: es de la prueba (busca el muñeco del modo A y el inventario viejo del teléfono), no del juego.
+- **Flojo**: nadie lo vio en un iPhone ni con una RTX de verdad, solo en la nube.

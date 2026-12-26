@@ -11,7 +11,7 @@ const G = globalThis as any;
 export type ElHoja = 'fuego' | 'frio' | 'rayo' | 'veneno' | 'sombra' | 'luz' | 'sangre' | 'acero';
 const FX: Record<string, ElFx> = { fuego: 'fuego', sombra: 'sombra', frio: 'frio', luz: 'luz', veneno: 'veneno', sangre: 'sangre', rayo: 'rayo' };
 export const hojaFluida = () => !G.__llamaArmaDoom && llamasListas();
-interface Est { t: number; ult: number; vx: number; vy: number; golpe: number; rastro: number; hilo?: object | null }
+interface Est { t: number; ult: number; vx: number; vy: number; golpe: number; rastro: number; hilo?: object | null; /** a qué distancia salta la próxima llama suelta */ paso?: number }
 const ests = new WeakMap<object, Est>();
 type Seg = [number, number, number, number];
 /** De puntos de pantalla por segundo a casillas (para elegir el rumbo de la cola). */
@@ -66,16 +66,22 @@ export function itemsRestos(ctx: CanvasRenderingContext2D, aP: (x: number, y: nu
 export function arcoVivo(e: object, el: string, ahora: Seg, antes: Seg, wx: number, wy: number, pieX: number, pieY: number, pega: boolean, dt: number, vara = false) {
   if (!pega || G.__sinArcoVivo || !hojaFluida() || !FX[el]) return; let s = ests.get(e); if (!s) { s = { t: Math.random() * 9, ult: 0, vx: 0, vy: 0, golpe: 0, rastro: 0 }; ests.set(e, s); }
   const mx = ahora[2] - antes[2], my = ahora[3] - antes[3], m = Math.hypot(mx, my), d = Math.max(0.008, dt); if (m < 3 || m > 170 || m / d < 330) { s.rastro = 0; s.hilo = null; return; } // (solo lo rápido: el levantar del arma no deja nada)
-  const arde = el === 'fuego' || el === 'sombra', tac = E.tactil ? 1.6 : 1, paso = (arde ? (hayCinta() ? (vara ? 64 : 26) : 7.5) : el === 'luz' ? 9 : 6) * tac; s.rastro += m;
+  const arde = el === 'fuego' || el === 'sombra', tac = E.tactil ? 1.6 : 1, sueltas = arde && hayCinta() && !G.__llamasEnFila, regados = el === 'luz' && !G.__llamasEnFila; let paso = (sueltas ? s.paso ?? 40 : regados ? s.paso ?? 14 : arde ? (hayCinta() ? (vara ? 64 : 26) : 7.5) : el === 'luz' ? 9 : 6) * tac; s.rastro += m;
   const en = (b: number, u: number): [number, number, number] => { const hx = antes[0] + (ahora[0] - antes[0]) * b, hy = antes[1] + (ahora[1] - antes[1]) * b, X = hx + (antes[2] + mx * b - hx) * u, Y = hy + (antes[3] + my * b - hy) * u, ox = (X - pieX) / 32; return [wx + ox, wy - ox, Math.max(0, pieY - Y)]; }, tx = mx / m, ty = my / m;
   if (el === 'rayo') { const h = (s.hilo && (s.hilo as Resto).t < 0.1 && restos.includes(s.hilo as Resto) ? s.hilo : null) as Resto | null, [x, y, z] = en(1, 0.96); if (h?.pts && h.pts.length < 16) { h.pts.push([x, y, z]); h.t = 0; } else { const [x0, y0, z0] = en(0, 0.96); soltar({ k: 'hilo', el, x: wx, y: wy, z: 0, d: 0.24, pts: [[x0, y0, z0], [x, y, z]] }); s.hilo = restos[restos.length - 1]; } }
   const lamina = barreCinta(e, el, ahora, antes, wx, wy, pieX, pieY, d); // (el arco entero encendido, render/cinta_fuego.ts; lo que sigue son las llamas, las astillas y las gotas que se sueltan de él)
   for (let q = 0; s.rastro >= paso && q < 10; q++) { s.rastro -= paso; const b = Math.max(0, 1 - s.rastro / m), u = q % 3 === 2 ? az(0.45, 0.75) : az(0.86, 1.02), [x, y, z] = en(b, u);
+    // (26 dic 2026: las llamas que el golpe arranca. Eran la misma llamita parada cada 26 puntos, en fila, como velas de cumpleaños: ahora pocas, a distancia despareja, chicas, cada una a
+    // lo suyo y llevadas por donde iba la hoja; lo demás lo pinta la cinta. `__llamasEnFila` lo de antes)
+    if (sueltas) { s.paso = az(vara ? 70 : 46, vara ? 150 : 120); paso = s.paso * tac; const k = az(0.12, 0.5), hd = az(-0.5, 0.5); ponerFx(Math.random() < 0.72 ? 'hoguera_p1' : 'hoguera_p2', FX[el], x, y, { z: Math.max(0, z - 3), d: az(0.14, 0.32), vel: az(1.1, 2), luz: q ? 0 : 0.3, alfa: az(0.5, 0.92), vx: tx * k * 3 + hd, vy: -tx * k * 3 + hd, vz: az(10, 46) - ty * 40 * k, prof: 0.35 }); continue; }
     if (arde) { ponerFx(['hoguera_p1', 'hoguera_p2', 'hoguera_c1'][Math.floor(Math.random() * 2.35)], FX[el], x, y, { z: Math.max(0, z - 4), d: az(0.26, 0.5) + (lamina ? 0.12 : 0), luz: q ? 0 : 0.35, alfa: 0.95, vz: 14, prof: 0.35 }); continue; }
     // (sale disparado por donde iba la punta: la velocidad de pantalla pasada a casillas y a altura)
-    const v = az(0.5, 1.5), vx = (tx * 1.6 + az(-0.5, 0.5)) * v, vz = -ty * 60 * v + az(-10, 40);
-    if (el === 'frio') soltar({ k: 'astilla', el, x, y, z, vx, vy: -vx, vz, g: 260, d: az(0.5, 0.95), s: Math.random() < 0.35 ? 4 : Math.random() < 0.5 ? 3 : 2, an: Math.atan2(ty, tx) + az(-0.5, 0.5) });
-    else if (el === 'luz') { soltar({ k: 'destello', el, x, y, z, vx: vx * 0.15, vy: -vx * 0.15, vz: az(4, 18), d: az(0.22, 0.6), s: Math.floor(az(2, 6)) }); }
-    else if (el === 'rayo') { if (q % 2) soltar({ k: 'destello', el, x, y, z, vx: vx * 0.6, vy: -vx * 0.6, vz, g: 200, d: az(0.14, 0.34), s: Math.floor(az(1, 4)) }); }
-    else soltar({ k: 'gota', el, x, y, z, vx: vx * 1.1, vy: -vx * 1.1, vz, g: 420, d: 1.6, s: Math.random() < 0.4 ? 2 : 1 }); }
+    const v = az(0.5, 1.5), vh = (tx * 1.6 + az(-0.5, 0.5)) * v, vz = -ty * 60 * v + az(-10, 40);
+    // (26 dic 2026: también hacia el fondo y hacia acá. Iban todas de lado y al caer dibujaban una raya derecha de punta a punta. `__gotasEnRaya` lo de antes)
+    const ph = G.__gotasEnRaya ? 0 : az(-1, 1) * (0.8 + Math.abs(vh) * 0.9), vx = vh + ph, vy = ph - vh;
+    if (el === 'frio') soltar({ k: 'astilla', el, x, y, z, vx, vy, vz, g: 260, d: az(0.5, 0.95), s: Math.random() < 0.35 ? 4 : Math.random() < 0.5 ? 3 : 2, an: Math.atan2(ty, tx) + az(-0.5, 0.5) });
+    else if (regados) { s.paso = az(7, 34); paso = s.paso * tac; const jx = az(-0.22, 0.22), jy = az(-0.22, 0.22); soltar({ k: 'destello', el, x: x + jx, y: y + jy, z: Math.max(0, z + az(-7, 7)), vx: vx * 0.3, vy: vy * 0.3, vz: az(2, 30), d: az(0.16, 0.6), s: Math.random() < 0.26 ? Math.floor(az(3, 6)) : 1 }); } // (regados por el aire: uno cada nueve puntos hacían una guirnalda de crucecitas)
+    else if (el === 'luz') { soltar({ k: 'destello', el, x, y, z, vx: vx * 0.15, vy: vy * 0.15, vz: az(4, 18), d: az(0.22, 0.6), s: Math.floor(az(2, 6)) }); }
+    else if (el === 'rayo') { if (q % 2) soltar({ k: 'destello', el, x, y, z, vx: vx * 0.6, vy: vy * 0.6, vz, g: 200, d: az(0.14, 0.34), s: Math.floor(az(1, 4)) }); }
+    else soltar({ k: 'gota', el, x, y, z, vx: vx * 1.1, vy: vy * 1.1, vz, g: 420, d: 1.6, s: Math.random() < 0.4 ? 2 : 1 }); }
 }

@@ -48,6 +48,7 @@ import { energiaSuelo, energiaAire, itemsEnergia, energiaEnOrden } from './energ
 import { dibujarMarca } from './marcas';
 import { R, rng } from '../nucleo/azar';
 import { velaVesperio } from './vela_vesperio';
+import { cortarCola, llamaDelante, llamaDetras, llamaMundo } from './llama_mundo';
 import { armaViva, moverDerrames, derramesDelMundo, luzPisoArma, golpeVivo, estiloEstela, luzViva, LUZ_RGB, elemMonstruo, mascaraMonstruo, llamaArmaAtras, type ElemArma } from './arma_viva';
 import { auraEquipo } from '../juego/visual';
 import { calorOzmaren, fuegoMundo, dibujarFuegosMundo, profFuegosMundo } from './fuego';
@@ -314,7 +315,7 @@ export function framesMonstruo(sprite: string, acc: string, dir: string): Cuadro
 }
 
 
-let camAlzada = 0, camJefe = 0, vivasMonstruo = 0;
+let camAlzada = 0, camJefe = 0, vivasMonstruo = 0, finasMonstruo = 0;
 /** Qué tan cerca está el héroe de la puerta de un monumento de los actos 2 a 7 (0 a 1): la niebla se abre alrededor (su luz le gana). */
 let cercaMon = 0;
 /**
@@ -524,7 +525,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   // (pruebas, 7 dic: `__camFija = true` deja la cámara donde está; la usa t3100 con los poderes que mueven al héroe)
   { const w = window as any; if (w.__camFija) { if (!w.__camFijaXY) w.__camFijaXY = [cam.x, cam.y]; cam.x = w.__camFijaXY[0]; cam.y = w.__camFijaXY[1]; } else if (w.__camFijaXY) w.__camFijaXY = null; }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  picksAnt = picks; picks = []; vivasMonstruo = 0;
+  picksAnt = picks; picks = []; vivasMonstruo = 0; finasMonstruo = 0;
   prepararFuegos(j, dt, aPant, W, H); zonaPolvo = j.zona; fijarJuegoFx(j); moverLlamas(dt); moverCoronas(dt); moverAire(dt); moverChoques(dt); moverRestos(dt); moverCintas(dt); moverImpactos(dt); moverReventones(dt); moverHielo(dt); moverNuevos(j, dt); seguirSuelo(j, dt); seguirPoderes(j); seguirPresencias(j); seguirCuerpoBuff(j); dtCuadro = dt; heroeDibujo = j.heroe; medirNecesidad(j); claridadPfx(j.zona.oscuridad);
   if (z.id === 'a7_jardin') armarEscaleraViva(tiempo);
   colorBruma = '96,100,108'; anclasCuadro = []; gloriaEn = null; esAncla = new Set(z.salidas.flatMap((sa) => sa.piezas ?? []));
@@ -1953,8 +1954,13 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   }
   // la mitad de atrás del aura va antes del cuerpo
   if (e.tipo === 'heroe' && !e.muerto && !camCine.on) { auraHeroe(j, px, py, tiempo, true); torbellinoAro(ctx, j, px, py, tiempo, true); }
+  // (26 dic 2026) el enemigo que lleva el arma en llamas, con el mismo fuego que el héroe: lo que el cuerpo tapa, detrás, y lo demás, delante. Unos pocos a la vez; los otros siguen con sus
+  // lenguas sueltas. `__llamaMonstruoVieja` lo de antes
+  const elM = e.tipo === 'monstruo' && !e.muerto && !(e as any).dueno && q.hoja && llamaMundo() && !(window as any).__sinVivaMonstruos && !(window as any).__llamaMonstruoVieja && finasMonstruo < (E.tactil ? 2 : 4) && Math.hypot((q.hoja[2] - q.hoja[0]) * esc, (q.hoja[3] - q.hoja[1]) * esc) >= 10 ? elemMonstruo(e as any) : null, finaM = elM === 'fuego' || elM === 'sombra';
+  if (finaM) { finasMonstruo++; if ((e as any).dirLlama !== e.dir) { if (e.acc !== 'atacar') cortarCola(e); (e as any).dirLlama = e.dir; } const [ox, oy] = aPant(0, 0), hj = q.hoja as number[], ve = mascaraMonstruo(q, px, py, esc, e.dir) & (hj.length > 4 && hj[4] ? hj[4] : 63), en = (u: number, i: 0 | 1) => hj[i] + (hj[i + 2] - hj[i]) * u;
+    llamaDetras(ctx, e, { hoja: hj.length >= 9 ? [hj[0], hj[1], hj[2], hj[3], ve, hj[5], hj[6], hj[7], hj[8]] : [hj[0], hj[1], hj[2], hj[3], ve, en(0.25, 0), en(0.25, 1), hj[2], hj[3]] }, px, py, esc, elM as string, '', e.acc === 'atacar' || e.acc === 'lanzar', e.acc === 'caminar' || e.acc === 'correr', tiempo, dtCuadro, ox, oy); }
   // la llama del arma viva va detrás del cuerpo (el filo encendido va encima, después)
-  if (e.tipo === 'heroe' && !e.muerto && q.hoja && j.heroe.c.vivo && !(window as any).__sinDerrame) { const [ox, oy] = aPant(0, 0); llamaArmaAtras(ctx, e, q, px, py, esc, j.heroe.c.vivo as ElemArma, j.heroe.c.tipoArma, tiempo, dtCuadro, ox, oy); }
+  if (e.tipo === 'heroe' && !e.muerto && q.hoja && j.heroe.c.vivo && !(window as any).__sinDerrame) { const [ox, oy] = aPant(0, 0); if (llamaMundo()) { if (!formaVista) llamaDetras(ctx, j.heroe, q as any, px, py, esc, j.heroe.c.vivo as string, j.heroe.c.tipoArma, e.acc === 'atacar' || e.acc === 'lanzar', e.acc === 'caminar' || e.acc === 'correr', tiempo, dtCuadro, ox, oy); } else llamaArmaAtras(ctx, e, q, px, py, esc, j.heroe.c.vivo as ElemArma, j.heroe.c.tipoArma, tiempo, dtCuadro, ox, oy); } // (26 dic 2026: solo lo que arde en los tramos tapados; lo de adelante va después del cuerpo, render/llama_mundo.ts)
   let ok: boolean;
   // estados de pixelfx: el primero tiñe el cuerpo, todos van en bucle encima
   const ests = e.muerto ? [] : estadosPfx(e as any);
@@ -2112,7 +2118,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // cetros. Las únicas y legendarias sin elemento llevan el brillo que recorre el filo
   if (ok && e.tipo === 'heroe' && !e.muerto && q.hoja && !(window as any).__sinDerrame) {
     const ar = j.heroe.d.equipo.arma as any, el = (j.heroe.c.vivo ?? (ar && (ar.rareza === 'unico' || ar.rareza === 'legendario') ? 'acero' : null)) as ElemArma | null;
-    if (el && el !== ('fisico' as any)) { const [ox, oy] = aPant(0, 0); armaViva(ctx, e as any, q, px, py, esc, el, j.heroe.c.tipoArma, tiempo, dtCuadro, ox, oy, 1, true); }
+    if (el && el !== ('fisico' as any)) { const [ox, oy] = aPant(0, 0); if (!formaVista && llamaMundo()) llamaDelante(ctx, j.heroe, px, py); armaViva(ctx, e as any, q, px, py, esc, el, j.heroe.c.tipoArma, tiempo, dtCuadro, ox, oy, 1, true); }
   }
   // (el peso de los poderes: la mano, la carga y el golpe al soltar, render/peso_poder.ts; `__poderesPlanos` lo de antes)
   if (ok && e.tipo === 'heroe' && !formaVista) { const t0 = performance.now(); pesoHeroe(ctx, j, e, q, px, py, esc); dibujarGolpesPoder(ctx, px, py, dtCuadro, esc); const mp = (window as any).__pesoMs; if (mp) { mp.ms += performance.now() - t0; mp.n++; } }
@@ -2123,7 +2129,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // más contenida y sin luz propia, y como mucho seis a la vez
   if (ok && e.tipo === 'monstruo' && !e.muerto && !(e as any).dueno && q.hoja && !(window as any).__sinVivaMonstruos && vivasMonstruo < (E.tactil ? 3 : 6) && Math.hypot((q.hoja[2] - q.hoja[0]) * esc, (q.hoja[3] - q.hoja[1]) * esc) >= 10) {
     const el = elemMonstruo(m);
-    if (el) { vivasMonstruo++; const [ox, oy] = aPant(0, 0); armaViva(ctx, e as any, q, px, py, esc, el, '', tiempo, dtCuadro, ox, oy, 0.6, false, mascaraMonstruo(q, px, py, esc, e.dir)); }
+    if (el) { vivasMonstruo++; const [ox, oy] = aPant(0, 0); if (finaM) llamaDelante(ctx, e, px, py); armaViva(ctx, e as any, q, px, py, esc, el, '', tiempo, dtCuadro, ox, oy, 0.6, false, mascaraMonstruo(q, px, py, esc, e.dir), finaM); }
   }
   // (la llama viva de la palmatoria de Vesperio, render/vela_vesperio.ts)
   if (ok && e.tipo === 'monstruo' && !e.muerto && m.def.sprite === 'vesperio') velaVesperio(ctx, m as any, q, px, py, esc ?? 1, tiempo, alfaM);

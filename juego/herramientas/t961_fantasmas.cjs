@@ -50,9 +50,13 @@ const DIR = '/tmp/requiem-pruebas/fantasmas';
       await esperarJuego(f.n > 1 ? 6.5 : 0);
       await foto(`${z}_2`);
       // (el renglón se lee en el mismo momento en que se va: leído antes de la foto, con la nube cargada la foto tardaba lo que él tarda en decir dos líneas y la prueba lo daba por malo)
-      const i0 = await p.evaluate(([x, y]) => { const j = window.__juego(), h = j.heroe, i = j.zona.fantasmas[0].i; h.x = x + 30; h.y = y; h.camino = null; h.destino = null; h.objetivo = null; return i; }, [f.x, f.y]);
+      const i0 = await p.evaluate(([x, y]) => { const j = window.__juego(), h = j.heroe, i = j.zona.fantasmas[0].i, Z = j.zona; h.x = x + 30; h.y = y;
+        // (30 casillas al este a secas caía en el vacío en uno de cada seis jardines: el juego devolvía al héroe a tierra firme, a 9 del fantasma, y a esa distancia sí le sigue hablando)
+        busca: for (const r of [30, 27, 33, 24, 21, 18]) for (let k = 0; k < 24; k++) { const X = x + Math.cos(k * Math.PI / 12) * r, Y = y + Math.sin(k * Math.PI / 12) * r, b = Z.bloq[Math.floor(Y) * Z.W + Math.floor(X)]; if (X >= 1 && Y >= 1 && X < Z.W - 1 && Y < Z.H - 1 && (b === 0 || b === 3)) { h.x = X; h.y = Y; break busca; } }
+        h.camino = null; h.destino = null; h.objetivo = null; return i; }, [f.x, f.y]);
       await esperarJuego(12);
-      const i1 = (await fantasmasDe())[0]; if (i1.i !== i0 || i1.estado !== 'habla') fallos.push(`${z}: siguió hablando solo (${i0} a ${i1.i}, ${i1.estado})`);
+      const i1 = (await fantasmasDe())[0], lejos = await p.evaluate(([x, y]) => { const h = window.__juego().heroe; return Math.hypot(h.x - x, h.y - y); }, [f.x, f.y]);
+      if (i1.i !== i0 || i1.estado !== 'habla') fallos.push(`${z}: siguió hablando solo (${i0} a ${i1.i}, ${i1.estado}, con el héroe a ${lejos.toFixed(1)})`);
       await p.evaluate(([x, y]) => { const j = window.__juego(), h = j.heroe; h.x = x + 3; h.y = y + 3; h.camino = null; h.destino = null; h.objetivo = null; }, [f.x, f.y]);
     }
     for (let k = 0; k < 60; k++) { await esperarJuego(1); const g = (await fantasmasDe())[0]; if (k === 3) await foto(`${z}_3`); if (g.estado === 'ido') break; }

@@ -10,7 +10,9 @@
 // de la pantalla, de a un cuadro (el reposo salteado primero, así el bucle se afina mientras llega; el gesto después; las cartas al final).
 // `__vigiliaBVieja` vuelve a lo de antes.
 import { cuadrosHeroe, type Cuadro } from '../motor/assets';
-import { motorB, armarSi, cuadroB, RUMBO_B } from '../motor/pintor_b';
+import { motorB, armarSi, cuadroB, RUMBO_B, type CapaViva } from '../motor/pintor_b';
+import { LUZ_VIVA } from '../motor/vuelo_b';
+import { armaGrandeVieja } from '../render/arma_grande';
 import { memoriaJusta } from '../motor/memoria_tactil';
 
 export const vigiliaBVieja = () => !!(globalThis as any).__vigiliaBVieja;
@@ -28,7 +30,14 @@ function salteado(n: number): number[] {
 }
 
 // ------------------------------------------------------------------ lo pintado en vivo
-interface Vivo { fs: (Cuadro | null)[]; orden: number[]; hechos: number; t0: number; tFin: number; pide: number; prio: number; clase: string; cuerpo: any; equipo: any; firma: string; rc: any; fallos: number }
+/** (26 dic 2026) Un cuadro con lo vivo de su arma medido por el pintor (qué le tapa el cuerpo a la llama, render/arma_grande.ts). */
+export type CuadroVivo = Cuadro & { vivo?: CapaViva | null };
+/** Lo que hay que pedirle al pintor para un arma viva de cerca: la medida y la luz de la hoja sobre la ropa, que titila de cuadro en cuadro. */
+export function recetaViva(rc: any, el: string | null, i: number): any {
+  if (!el || armaGrandeVieja()) return rc; const l = LUZ_VIVA[el], n = rc.n || 48, w = (k: number) => Math.sin((i / n) * Math.PI * 2 * k);
+  return { ...rc, tapa: true, viva: l ? { ...l, k: 0.7 + (el === 'fuego' ? 0.1 : el === 'rayo' ? 0.16 : 0.05) * (w(Math.max(1, Math.round(n / 5))) * 0.6 + w(Math.max(1, Math.round(n / 3.4)) + 1) * 0.4) } : null };
+}
+interface Vivo { el: string | null; dir: string; fs: (CuadroVivo | null)[]; orden: number[]; hechos: number; t0: number; tFin: number; pide: number; prio: number; clase: string; cuerpo: any; equipo: any; firma: string; rc: any; fallos: number }
 const vivos = new Map<string, Vivo>();
 let bombeando = false;
 async function bombear() {
@@ -38,15 +47,15 @@ async function bombear() {
     for (;;) {
       const ahora = performance.now();
       let mejor: Vivo | null = null;
-      for (const v of vivos.values()) if (v.hechos < v.orden.length && v.fallos < 3 && ahora - v.pide < 1500 && (!mejor || v.prio > mejor.prio)) mejor = v;
+      for (const v of vivos.values()) if (v.hechos < v.orden.length && v.fallos < 3 && ahora - v.pide < 1500 && (!mejor || v.prio > mejor.prio || (v.prio === mejor.prio && v.pide > mejor.pide + 60))) mejor = v; // (a igual turno, primero lo que se está mirando ahora)
       if (!mejor) break;
       const i = mejor.orden[mejor.hechos];
       await new Promise((r) => setTimeout(r, memoriaJusta() ? 14 : 4));
       G.__pintandoB = performance.now();
       try {
         armarSi(w, 'vig|' + mejor.firma, mejor.clase, mejor.cuerpo, mejor.equipo);
-        const q = cuadroB(w, mejor.rc, i, 'so', RUMBO_B.so);
-        if (q.cv) mejor.fs[i] = { img: q.cv, atlas: '', x: 0, y: 0, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja ?? undefined } as Cuadro;
+        const q = cuadroB(w, recetaViva(mejor.rc, mejor.el, i), i, mejor.dir, RUMBO_B[mejor.dir]);
+        if (q.cv) mejor.fs[i] = { img: q.cv, atlas: '', x: 0, y: 0, w: q.w, h: q.h, ax: q.ax, ay: q.ay, hoja: q.hoja ?? undefined, vivo: q.vivo ?? null } as CuadroVivo;
         mejor.hechos++; if (mejor.hechos === mejor.orden.length) mejor.tFin = performance.now() - mejor.t0;
       } catch (e) {
         if (/se soltó/.test(String(e))) { try { w = await motorB(); } catch { return; } } else mejor.fallos++;
@@ -55,16 +64,18 @@ async function bombear() {
   } finally { bombeando = false; }
 }
 /** Lo pintado en vivo de una receta a un zoom (se pide de nuevo en cada cuadro: lo que no se pide en 1,5 s se deja de pintar). */
-function enVivo(clave: string, clase: string, cuerpo: any, equipo: any, firma: string, plantilla: any, zoom: number, prio: number, orden: number[]): Vivo | null {
+function enVivo(clave: string, clase: string, cuerpo: any, equipo: any, firma: string, plantilla: any, zoom: number, prio: number, orden: number[], el: string | null = null, dir = 'so'): Vivo | null {
   if (!plantilla) return null;
   let v = vivos.get(clave);
   if (!v) {
     const rc = { ...plantilla, zoom, tam: Math.ceil((220 * zoom) / 2) * 2 };
-    v = { fs: new Array(plantilla.n).fill(null), orden, hechos: 0, t0: performance.now(), tFin: -1, pide: 0, prio, clase, cuerpo, equipo, firma, rc, fallos: 0 };
+    v = { el, dir, fs: new Array(plantilla.n).fill(null), orden, hechos: 0, t0: performance.now(), tFin: -1, pide: performance.now(), prio, clase, cuerpo, equipo, firma, rc, fallos: 0 };
     vivos.set(clave, v);
-    // (lo de otros héroes que ya no se mira se suelta: en el teléfono quedan dos grandes)
+    // (lo de otros héroes que ya no se mira se suelta: en el teléfono quedan dos grandes. 26 dic 2026: lo recién pedido nacía como lo más viejo y se borraba a sí mismo en
+    // cada cuadro: el tercer héroe del teléfono, y el quinto del PC, se quedaban en silueta negra para siempre)
     const grandes = [...vivos.entries()].filter(([k]) => k.includes('|V|')).sort((a, b) => b[1].pide - a[1].pide);
     for (const [k] of grandes.slice(memoriaJusta() ? 4 : 8)) vivos.delete(k);
+    const munes = [...vivos.entries()].filter(([k]) => k.includes('|M|')).sort((a, b) => b[1].pide - a[1].pide); for (const [k] of munes.slice(memoriaJusta() ? 4 : 10)) vivos.delete(k); // (el muñeco: los rumbos que se miraron último)
   }
   v.pide = performance.now(); v.prio = prio;
   void bombear();
@@ -73,7 +84,7 @@ function enVivo(clave: string, clase: string, cuerpo: any, equipo: any, firma: s
 
 // ------------------------------------------------------------------ el grande
 export interface GrandeB {
-  reposo: (Cuadro | null)[]; gesto: (Cuadro | null)[] | null; gestoListo: boolean;
+  reposo: (CuadroVivo | null)[]; gesto: (CuadroVivo | null)[] | null; gestoListo: boolean;
   /** escala con que se dibuja cada cuadro (1 nítido); `sil`: lo que hay es un relleno (va en silueta) */
   z: number; sil: boolean;
   /** la mano libre (puntos del cuadro desde el ancla) del cuadro i del reposo o del gesto */
@@ -84,8 +95,9 @@ const recetaDe = (clase: string, acc: string) => G.__capaB?.recetas?.[clase]?.[a
 /** (gestos, 17 dic 2026) El gesto de la vigilia de cada clase (munecoVg). `__gestosVigiliaViejos` vuelve al de antes, que va al lado (munecoVgx) en las
  *  siete clases que lo cambiaron; la arcanista no cambió y no lo tiene. */
 const accGesto = (clase: string) => (G.__gestosVigiliaViejos && recetaDe(clase, 'munecoVgx26') ? 'munecoVgx' : 'munecoVg');
-export function grandeB(clase: string, cuerpo: any, equipo: any, firma: string, K: number, prio: number): GrandeB | null {
-  const horneado = firma === 'base' || G.__vigiliaBHorneada;
+export function grandeB(clase: string, cuerpo: any, equipo: any, firma: string, K: number, prio: number, el: string | null = null): GrandeB | null {
+  const vivo = el && !armaGrandeVieja() ? el : null; // (el arma viva pide su medida: también con el equipo del diseño se pinta en vivo)
+  const horneado = (firma === 'base' && !vivo) || G.__vigiliaBHorneada;
   // lo horneado que mejor llena K sin pasarse (o el más chico)
   const zb = ZB.find((z) => z <= K * 1.04) ?? ZB[ZB.length - 1];
   const rpH = cuadrosHeroe(clase, 'munecoV' + suf(zb), 'so'), gsH = cuadrosHeroe(clase, accGesto(clase) + suf(zb), 'so');
@@ -93,36 +105,51 @@ export function grandeB(clase: string, cuerpo: any, equipo: any, firma: string, 
   const manoDe = (z0: number, k: number) => (i: number, g: boolean) => { const m = recetaDe(clase, (g ? accGesto(clase) : 'munecoV') + suf(z0))?.manoL?.[i]; return m ? [m[0] * k, m[1] * k] as [number, number] : null; };
   const zH = zb <= K * 1.04 ? 1 : K / zb;
   if (horneado) return { reposo: rpH, gesto: gsH.length ? gsH : null, gestoListo: gsH.length > 0, z: zH, sil: false, mano: manoDe(zb, 1), info: { fuente: 'horneado', zoom: zb } };
-  const zoom = Math.max(1, Math.round(K * 20) / 20), k0 = 'vig|' + firma + '|V|' + zoom;
-  const r = enVivo(k0 + '|r', clase, cuerpo, equipo, firma, recetaDe(clase, 'munecoV26'), zoom, prio + 2, salteado(recetaDe(clase, 'munecoV26')?.n ?? 48));
+  const zoom = Math.max(1, Math.round(K * 20) / 20), k0 = 'vig|' + firma + '|V|' + zoom + (vivo ? '|' + vivo : '');
+  const r = enVivo(k0 + '|r', clase, cuerpo, equipo, firma, recetaDe(clase, 'munecoV26'), zoom, prio + 2, salteado(recetaDe(clase, 'munecoV26')?.n ?? 48), vivo);
   const reposoListo = !!r && r.hechos >= r.orden.length;
-  const ag = accGesto(clase), g = enVivo(k0 + '|' + ag, clase, cuerpo, equipo, firma, recetaDe(clase, ag + '26'), zoom, prio + 1, Array.from({ length: recetaDe(clase, ag + '26')?.n ?? 0 }, (_, i) => i));
+  const ag = accGesto(clase), g = enVivo(k0 + '|' + ag, clase, cuerpo, equipo, firma, recetaDe(clase, ag + '26'), zoom, prio + 1, Array.from({ length: recetaDe(clase, ag + '26')?.n ?? 0 }, (_, i) => i), vivo);
   if (!r || r.hechos === 0) return { reposo: rpH, gesto: null, gestoListo: false, z: zH, sil: true, mano: () => null, info: { fuente: 'pintando', hechos: 0 } };
   const gl = !!g && g.hechos >= g.orden.length && reposoListo;
   return { reposo: r.fs, gesto: gl ? g!.fs : null, gestoListo: gl, z: 1, sil: false, mano: manoDe(2.6, zoom / 2.6), info: { fuente: 'vivo', zoom, hechos: r.hechos + (g?.hechos ?? 0), n: r.orden.length + (g?.orden.length ?? 0), msReposo: Math.round(r.tFin), msGesto: Math.round(g?.tFin ?? -1) } };
 }
 
 // ------------------------------------------------------------------ la carta
-export function cartaB(clase: string, cuerpo: any, equipo: any, firma: string, zoomCarta: number): { fs: (Cuadro | null)[]; z: number; sil: boolean } | null {
+/** (26 dic 2026) El muñeco del inventario con un arma viva: sus cuadros de siempre (muneco14 o muneco21) pintados con la medida del arma. Null mientras no hay ninguno. */
+export function munecoVivoB(clase: string, cuerpo: any, equipo: any, firma: string, acc: string, dir: string, el: string | null, alto = 1e9): { fs: (CuadroVivo | null)[]; zoom: number } | null {
+  if (armaGrandeVieja()) return null; const pl = recetaDe(clase, acc); if (!pl || !pl.zoom || !(dir in RUMBO_B)) return null; const n = pl.n ?? pl.cuadros.length, kf = firma + '|' + acc + '|' + (el ?? '');
+  const pide = (z: number) => enVivo('vig|' + kf + '|M|' + dir + '|' + z, clase, cuerpo, equipo, firma, { ...pl, n }, z, 3, salteado(n), el, dir);
+  // (lo que mide de verdad, con el arma de asta y la llama de su punta: si no entra en el nicho, todo un poco más chico. Vale para los ocho lados)
+  const mide = (fs: (CuadroVivo | null)[], z: number) => { let m = 0; for (const q of fs) if (q) m = Math.max(m, q.ay, el && q.hoja ? -Math.min(q.hoja[1], q.hoja[3]) + (el === 'fuego' || el === 'sombra' ? 17 : 7) * z : 0); return m / z; };
+  const z0 = ajustes.get(kf) ?? pl.zoom, v = pide(z0); if (!v || v.hechos === 0) { const otro = [...vivos.entries()].filter(([k, w]) => k.startsWith('vig|' + kf + '|M|' + dir + '|') && w.hechos > 0).pop(); return otro ? { fs: otro[1].fs, zoom: otro[1].rc.zoom } : null; }
+  const h = Math.max(altos.get(kf) ?? 0, mide(v.fs, z0)); altos.set(kf, h); const z1 = h * pl.zoom <= alto ? pl.zoom : Math.max(0.8, Math.floor((alto / h) * 20) / 20); if (z1 !== z0) ajustes.set(kf, z1); return { fs: v.fs, zoom: z0 };
+}
+const ajustes = new Map<string, number>(), altos = new Map<string, number>();
+/** `cabe(x, y)` dice si un punto (en puntos de la pantalla desde los pies, y hacia arriba) queda dentro del arco de la carta. */
+export function cartaB(clase: string, cuerpo: any, equipo: any, firma: string, zoomCarta: number, el: string | null = null, cabe: ((x: number, y: number) => boolean) | null = null): { fs: (CuadroVivo | null)[]; z: number; sil: boolean; K: number } | null {
   const fsH = cuadrosHeroe(clase, 'munecoVc14', 'so');
   if (!fsH.length) return null;
-  if (firma === 'base' || G.__vigiliaBHorneada) return { fs: fsH, z: zoomCarta / 1.4, sil: false };
-  const pl = recetaDe(clase, 'munecoVc14'), zoom = Math.max(0.6, Math.round(zoomCarta * 20) / 20);
+  const vivo = el && !armaGrandeVieja() ? el : null; if ((firma === 'base' && !vivo) || G.__vigiliaBHorneada) return { fs: fsH, z: zoomCarta / 1.4, sil: false, K: zoomCarta };
+  // (26 dic 2026: con un arma de asta de pie la punta y su fuego quedaban afuera del arco, y se veía un palo cortado. La figura se achica lo justo para que entre todo)
+  const kf = 'vig|' + firma + '|C|', ka = kf + zoomCarta.toFixed(2) + '|' + (vivo ?? ''), f = ajusteC.get(ka) ?? 1, zoom = Math.max(f < 1 ? 0.45 : 0.6, Math.round(zoomCarta * f * 20) / 20), pl = recetaDe(clase, 'munecoVc14');
   // (en vivo la mitad de los cuadros: unas cuantas cartas a la vez pintan mucho)
   const orden = salteado(pl?.n ?? 24).filter((i) => i % 2 === 0);
-  const v = enVivo('vig|' + firma + '|C|' + zoom, clase, cuerpo, equipo, firma, pl, zoom, 0, orden);
-  if (!v || v.hechos === 0) return { fs: fsH, z: zoomCarta / 1.4, sil: true };
-  return { fs: v.fs, z: 1, sil: false };
+  const v = enVivo(kf + zoom + (vivo ? '|' + vivo : ''), clase, cuerpo, equipo, firma, pl, zoom, 0, orden, vivo);
+  if (!v || v.hechos === 0) { const otro = [...vivos.entries()].filter(([k, w]) => k.startsWith(kf) && w.hechos > 0 && (w.el ?? null) === vivo).pop(); return otro ? { fs: otro[1].fs, z: 1, sil: false, K: otro[1].rc.zoom } : { fs: fsH, z: zoomCarta / 1.4, sil: true, K: zoomCarta }; }
+  if (cabe && !(globalThis as any).__cartaCortada) { const P: [number, number][] = [], mas = vivo === 'fuego' || vivo === 'sombra' ? 9 : 3; for (const q of v.fs) { if (!q) continue; const h = q.hoja, ta = h ? Math.max(-h[1], -h[3]) : 0; if (h) P.push([h[0], -h[1] + mas * zoom], [h[2], -h[3] + mas * zoom]); if (!h || q.ay > ta + 5 * zoom) P.push([0, q.ay]); }
+    let g = f; const k = zoomCarta / zoom; while (g > 0.66 && P.some(([x, y]) => !cabe(x * k * g, y * k * g))) g = Math.round((g - 0.04) * 100) / 100; if (g < f) ajusteC.set(ka, g); }
+  return { fs: v.fs, z: 1, sil: false, K: zoom };
 }
+const ajusteC = new Map<string, number>();
 
 /** El cuadro pintado más cercano a i (cíclico; null si no hay ninguno). */
-export function cercanoB(fs: (Cuadro | null)[], i: number): Cuadro | null {
+export function cercanoB(fs: (CuadroVivo | null)[], i: number): CuadroVivo | null {
   const n = fs.length; if (!n) return null;
   for (let d = 0; d <= n / 2; d++) { const a = fs[(((i - d) % n) + n) % n], b = fs[(i + d) % n]; if (a) return a; if (b) return b; }
   return null;
 }
 /** Que el grande del héroe se vaya pintando antes de entrar a la vigilia (desde la portada, con menos prioridad). */
-export function precalentarB(clase: string, cuerpo: any, equipo: any, firma: string, K: number) { grandeB(clase, cuerpo, equipo, firma, K, -1); }
+export function precalentarB(clase: string, cuerpo: any, equipo: any, firma: string, K: number, el: string | null = null) { grandeB(clase, cuerpo, equipo, firma, K, -1, el); }
 (globalThis as any).__vigiliaBVivos = () => [...vivos.entries()].map(([k, v]) => [k, v.hechos, v.orden.length, Math.round(v.tFin)]);
 
 // ------------------------------------------------------------------ la luz arcana de la arcanista

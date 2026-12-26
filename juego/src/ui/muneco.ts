@@ -20,19 +20,23 @@ import { NICHO } from '../../../src/engine/gotico/hud';
 import { cuadrosMuneco, RUMBOS, type CuadroM } from '../motor/muneco';
 import { cuadrosVivos } from '../motor/pintor';
 import { cuadrosHeroe, dibujar, type Cuadro } from '../motor/assets';
-import { equipoVisual, firmaVisual, cuerpoDe } from '../juego/heroe';
+import { equipoVisual, equipoDibujo, firmaVisual, cuerpoDe } from '../juego/heroe';
 import { armaViva, llamaArmaAtras, dibujarDerrames, pozoArma, type ElemArma } from '../render/arma_viva';
+import { armaGrande, armaGrandeVieja } from '../render/arma_grande';
+import { munecoVivoB, cercanoB, type CuadroVivo } from './vigilia_b';
 import { lienzoTrabajo } from '../motor/lienzos';
 import type { Juego } from '../juego/mundo';
 
 /** Rumbo que mira el muñeco (índice en RUMBOS). De frente, un poco hacia su derecha: se ve la cara y el escudo. */
 let rumbo = RUMBOS.indexOf('s');
 let arrastre: { x0: number; r0: number } | null = null;
-let tPrev = 0;
+let tPrev = 0, corre = 0, tCorre = 0;
 /** Quien lleva el arma viva del muñeco (su estado de llama y su latido, aparte del héroe del mundo). */
 const portador = { acc: 'quieto', t: 0, id: 911 };
 /** Lo que suelta el arma del muñeco (en puntos del muñeco, no del mundo). */
 const pozo: unknown[] = [];
+/** El mismo, para lo vivo a su tamaño (render/arma_grande.ts). */
+const portadorB = { acc: 'quieto' };
 let escenario: { cv: HTMLCanvasElement; c: CanvasRenderingContext2D } | null = null;
 let info: Record<string, unknown> = {};
 let vestido: { k: string; eq: any; f: string } | null = null;
@@ -87,7 +91,9 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   if (!vestido || vestido.k !== ke) vestido = { k: ke, eq: equipoVisual(d0), f: firmaVisual(d0) };
   // (prueba de movimiento, modo B: el muñeco es el modelo horneado agrandado, no el cuerpo del motor)
   const r = (globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? { fs: null as CuadroM[] | null, viejo: false, listo: true, progreso: 1 } : cuadrosMuneco(d0.clase, cuerpoDe(d0), vestido.eq, vestido.f, K, dir);
-  let q: CuadroM | null = null, qm: Cuadro | null = null, s = 1, zB = 0, sombraMuneco = false;
+  // (26 dic 2026) con un arma viva, sus cuadros medidos por el pintor: así la llama va por delante de lo que queda atrás y detrás de lo que está delante
+  const elV = (h.c.vivo ?? null) as ElemArma | null, gde = !!elV && (elV as string) !== 'fisico' && !armaGrandeVieja();
+  let q: CuadroM | null = null, qm: Cuadro | null = null, s = 1, zB = 0, sombraMuneco = false, medido: CuadroVivo | null = null;
   const fase = Math.floor(t * 5.4);
   if (r.fs?.length) q = r.fs[fase % r.fs.length];
   else if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b' && cuadrosHeroe(d0.clase, 'muneco14', dir).length) {
@@ -98,7 +104,11 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
     const base = /^base(\||$)/.test(vestido.f) && !d0.aspecto, miente = (window as any).__munecoMiente;
     const vq = !vv && !base && !miente ? cuadrosVivos('quieto', dir) : null;
     (window as any).__munecoFuente = vv ? 'propio' : base ? 'base' : miente ? 'miente' : vq?.length ? 'reposo' : 'silueta'; // (para las pruebas)
-    if (vv || base || miente) { const fs = vv ?? cuadrosHeroe(d0.clase, ac, dir); qm = fs[fase % Math.max(1, fs.length)] ?? null; s = 1; zB = z; }
+    // (y también sin ella si no entra en el nicho: el nigromante, que es alto, o quien lleva un arma de asta de pie, salían con la cabeza o la punta cortada. `__munecoCortado` lo de antes)
+    const caben = sh - Math.max(6, Math.round(sh * 0.085)) - 3, fs0 = vv ?? (base ? cuadrosHeroe(d0.clase, ac, dir) : null), corta = !gde && !(window as any).__munecoCortado && !!fs0?.some((x) => x && x.ay > caben + 1);
+    const mv = gde || corta ? munecoVivoB(d0.clase, cuerpoDe(d0), equipoDibujo(d0), vestido.f, ac, dir, gde ? elV! : null, caben) : null;
+    if (mv) { qm = medido = cercanoB(mv.fs, Math.floor(fase % Math.max(1, mv.fs.length))); s = 1; zB = mv.zoom; (window as any).__munecoFuente = 'vivo'; }
+    else if (vv || base || miente) { const fs = vv ?? cuadrosHeroe(d0.clase, ac, dir); qm = fs[fase % Math.max(1, fs.length)] ?? null; s = 1; zB = z; }
     else if (vq?.length) { qm = vq[fase % vq.length] ?? null; s = Math.max(1, Math.round(z)); zB = s; }
     else { const fs = cuadrosHeroe(d0.clase, ac, dir); qm = fs[fase % Math.max(1, fs.length)] ?? null; s = 1; zB = z; sombraMuneco = true; }
   }
@@ -110,7 +120,9 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   if (cv.width !== sw || cv.height !== sh) { cv.width = sw; cv.height = sh; }
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false;
   c.clearRect(0, 0, sw, sh);
-  const px = Math.round(sw / 2), py = sh - Math.max(6, Math.round(sh * 0.085));
+  // (26 dic 2026) si el arma se sale por un costado del nicho, el muñeco se corre lo justo para el otro (de a poco: al girarlo no salta). `__munecoCortado` lo de antes
+  { const w2 = sw / 2 - 3, iz = q ? q.ax : qm ? qm.ax * s : 0, de = q ? q.cv.width - q.ax : qm ? (qm.w - qm.ax) * s : 0, meta2 = (window as any).__munecoCortado ? 0 : de > w2 ? -Math.min(de - w2, Math.max(0, w2 - iz)) : iz > w2 ? Math.min(iz - w2, Math.max(0, w2 - de)) : 0, dtc = Math.max(0, Math.min(0.1, t - tCorre)); tCorre = t; corre += (meta2 - corre) * Math.min(1, dtc * 9); if (Math.abs(meta2 - corre) < 0.4) corre = meta2; }
+  const px = Math.round(sw / 2 + corre), py = sh - Math.max(6, Math.round(sh * 0.085));
   const kc = q ? K : zB || s; // tamaño del cuerpo respecto del sprite del mundo
   // luz de la antorcha detrás, a la altura del pecho: separa la silueta del fondo oscuro del nicho
   {
@@ -123,13 +135,14 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   pedestal(c, px, py, Math.round(15 * kc), t);
   // ---- el arma viva: lo de detrás del cuerpo, el cuerpo, y encima el filo y su materia
   const ar = d0.equipo.arma as any, el = (h.c.vivo ?? (ar && (ar.rareza === 'unico' || ar.rareza === 'legendario') ? 'acero' : null)) as ElemArma | null;
-  const hoja = q ? q.hoja : qm?.hoja ? (qm.hoja as number[]).map((v, i) => (i === 4 ? v : v * s)) : undefined;
+  const hoja = q ? q.hoja : qm?.hoja ? (qm.hoja as number[]).map((v, i) => (i === 4 || i === 13 ? v : v * s)) : undefined;
   const vivo = !!(el && (el as string) !== 'fisico' && hoja && !(window as any).__sinDerrame);
   // (lo vivo se dibuja a la escala del mundo, ampliado K: la llama y las chispas guardan su tamaño respecto del arma)
-  const qv = vivo ? ({ hoja: hoja!.map((v, i) => (i === 4 ? v : v / kc)) } as any) : null;
+  const qv = vivo ? ({ hoja: hoja!.map((v, i) => (i === 4 || i === 13 ? v : v / kc)) } as any) : null;
   pozoArma(pozo);
   try {
-    if (vivo) { c.save(); c.translate(px, py); c.scale(kc, kc); llamaArmaAtras(c, portador, qv, 0, 0, 1, el!, h.c.tipoArma, t, dt, 0, 0); c.restore(); }
+    if (vivo && !gde) { c.save(); c.translate(px, py); c.scale(kc, kc); llamaArmaAtras(c, portador, qv, 0, 0, 1, el!, h.c.tipoArma, t, dt, 0, 0); c.restore(); }
+    const cuerpo = () => {
     if (q) c.drawImage(q.cv, px - q.ax, py - q.ay);
     else if (qm && sombraMuneco) { c.save(); c.filter = 'brightness(0.12)'; dibujar(c, qm, px, py, s); c.restore(); }
     else if (qm) dibujar(c, qm, px, py, s);
@@ -143,7 +156,9 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
       if (cd && q) pegarDesgaste(c, cd, px - q.ax, py - q.ay, q.cv.width, q.cv.height);
       else if (cd && qm) pegarDesgaste(c, cd, Math.round(px - qm.ax * s), Math.round(py - qm.ay * s), qm.w * s, qm.h * s);
     } }
-    if (vivo) {
+    };
+    if (vivo && gde && !sombraMuneco) { armaGrande(c, portadorB, { hoja, vivo: medido?.vivo ?? null }, px, py, kc, el!, h.c.tipoArma, t, dt, 1, cuerpo); pozo.length = 0; } else cuerpo();
+    if (gde) { /* ya está */ } else if (vivo) {
       c.save(); c.translate(px, py); c.scale(kc, kc);
       armaViva(c, portador, qv, 0, 0, 1, el!, h.c.tipoArma, t, dt, 0, 0, 1, false);
       dibujarDerrames(c, 0, 0, dt);

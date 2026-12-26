@@ -405,7 +405,7 @@ function cabezaB(c: any): any {
 }
 const TIPO_ARMA_B: Record<string, string> = { katana: 'cimitarra', falcata: 'cimitarra', estoque: 'espada', katar: 'daga', tridente: 'lanza', lanza_dragon: 'lanza', jabalina: 'lanza', maza_estrella: 'mangual', arco_largo: 'arco', arco_corto: 'arco', gran_baculo: 'baculo', orbe_mano: 'varita', cestus: 'garras' };
 /** Versión del 3D vivo de los héroes (4 dic: los escudos que caen, parados en el brazo; r4, 12 dic: garras, hoz y calaveras de la matriz del equipo). */
-const REV_B = 'r6'; // (r6, 23 dic: las armas con la forma de su nivel; r5, 13 dic: el metal de lo que cae en el B, `metalEquipoB` en pintor_b.ts, las hojas con forma y la piel de lobo que se queda)
+const REV_B = 'r7'; // (r7, 26 dic: el arma que cae por fuera de la ropa, `llevaDir`, y el arco vivo de punta a punta; r6, 23 dic: las armas con la forma de su nivel; r5, 13 dic: el metal de lo que cae en el B, `metalEquipoB` en pintor_b.ts, las hojas con forma y la piel de lobo que se queda)
 /** El escalón de forja (1 a 5) de un arma que no lo trae: por el nivel de su base, y uno más si es única, legendaria o de conjunto. */
 export function nivelForja(o?: Objeto | null): number {
   const b = o && BASES.find((x) => x.id === o.base); if (!o || !b) return 1;
@@ -474,8 +474,20 @@ export function equipoParaB(h: DatosHeroe): Equipo {
   // (druida B12, 13 dic) el báculo que cae en el druida se lleva de pie como su bastón (apoyado, la gema arriba y lejos de la cara), tomado
   // un poco más abajo y más grueso para que se lea a la escala del juego. `__baculoDruViejo` lo de antes
   if (dis.arma?.raiz && out.arma?.tipo === 'baculo' && out.arma !== dis.arma && !out.arma.raiz && !(globalThis as any).__baculoDruViejo) out.arma = { ...out.arma, raizCae: true, grueso: dis.arma.grueso ?? 1.6, bajar: dis.arma.bajarCae ?? 0.42, abreParada: dis.arma.abreParada };
+  // (26 dic 2026) el arma que cae y no es de asta se lleva por fuera de la ropa: colgando derecha atravesaba la falda, el faldón o el muslo y asomaba por abajo
+  // (el video de Rick: el cetro con su fuego entre las piernas). `__armaAdentro` lo de antes
+  const LL = LLEVA_ARMA[h.clase]; if (LL && out.arma && out.arma !== dis.arma && !out.arma.corta && !out.arma.cuelgaDir && NO_ASTA.test(out.arma.tipo) && !(globalThis as any).__armaAdentro) out.arma = { ...out.arma, llevaDir: LL };
+  const LM = LLEVA_MANO[h.clase]; if (LM && (h.clase !== 'arcanista' || out.arma?.tipo === 'garras') && (h.clase !== 'druida' || ASTA.test(out.arma?.tipo ?? '')) && out.arma && out.arma !== dis.arma && !out.arma.corta && !out.arma.cuelgaDir && out.arma.tipo !== 'arco' && !(globalThis as any).__armaAdentro) out.arma = { ...out.arma, llevaMano: LM };
+  const PL = PLANTADA[h.clase]; if (PL && out.arma && out.arma !== dis.arma && ASTA.test(out.arma.tipo) && !out.arma.raizCae && !(globalThis as any).__astaCruzada) out.arma = { ...out.arma, plantada: PL };
   return out;
 }
+/** Hacia dónde apunta en reposo y al andar el arma que cae, en las clases en que colgando derecha se metía en la ropa: [afuera, abajo, adelante] del cuerpo (la arcanista, como su vara del diseño). */
+const LLEVA_ARMA: Partial<Record<Clase, [number, number, number]>> = { arcanista: [0.85, 1, 1.05], druida: [0.85, 1, 0.95], templario: [0.7, 1, 0.8], berserker: [0.55, 1, 1] };
+/** El puño del arma que cae, afuera y adelante del hombro (en largos de brazo): en estas clases colgaba detrás de la cadera, adentro del faldón. */
+const LLEVA_MANO: Partial<Record<Clase, [number, number]>> = { berserker: [0.4, 0.14], arcanista: [0.36, 0.2], druida: [0.36, 0.2] };
+/** El arma de asta que cae, de pie en la mano con el pie en el piso: [cuánto se echa afuera, cuánto adelante, cuánto de eso conserva al andar]. */
+const PLANTADA: Partial<Record<Clase, [number, number, number?]>> = { nigromante: [0.1, 0.04, 0.9], templario: [0.16, 0.1], berserker: [0.16, 0.08], monje: [0.14, 0.06], alquimista: [0.14, 0.06], druida: [0.14, 0.06] };
+const ASTA = /^(lanza|alabarda|guadana|hoz|baculo)$/, NO_ASTA = /^(espada|cimitarra|mandoble|hacha|hacha_doble|maza|martillo|mangual|cetro|varita|daga|ballesta)$/;
 /** El equipo que se dibuja: en el modo B el de equipoParaB, si no el visual de siempre. */
 export const equipoDibujo = (h: DatosHeroe): Equipo => ((globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? equipoParaB(h) : equipoVisual(h));
 export function firmaVisual(h: DatosHeroe): string {

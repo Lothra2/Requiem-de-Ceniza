@@ -17,6 +17,8 @@ import { M } from './forja_taller';
 import { textoGotico } from './texto_gotico';
 import { emblemaClase, calaveraDificultad } from './emblema_clase';
 import { laminaClase, precargarArteClases } from './arte_clase';
+import { fogata } from './vigilia';
+import { armaGrandeVieja } from '../render/arma_grande';
 import { vistaViva, pestanaAspecto, heroeAspecto, pestanas, fichaAspecto, aspectoCreado } from './crear_aspecto';
 import type { Clase } from '../juego/tipos_objetos';
 
@@ -282,7 +284,10 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   // la fogata: las piedras y los leños horneados, y encima el fuego vivo del juego (lenguas que suben meciéndose, humo y
   // brasas), no una llama pintada que se repite
   const fog = objetoMeta('camp_fogata_sin_llama', 'grande') ?? objetoMeta('camp_fogata', 'grande');
+  let granoFuego = Math.max(1, Math.round(RES)); // (cuántos puntos del aparato mide el punto del héroe que tiene al lado)
   const dibFogata = () => {
+    // (26 dic 2026: la misma fogata de la pantalla de elegir, con sus leños y su fuego al grano del héroe: la de antes era un pegote de llama sin leña. `__fogataCrearVieja`)
+    if (!(window as any).__fogataCrearVieja && !armaGrandeVieja()) { fogata(fx, fy, H < 520 ? 1.5 : 2, t, 1, false, granoFuego); return; }
     if (fogataMenu(ctx, fx, fy, 2, dt)) return; // (24 dic 2026: la llama viva del mundo. `__fuegosViejos` o mientras baja su dibujo, la de antes)
     if (fog) dibujar(ctx, fog.f[Math.floor(t * 25 / fog.t) % fog.f.length], fx, fy, 2);
     // el fuego de Doom de la fogata del juego, al doble como su sprite; unas brasas sueltas de las otras llamas encima
@@ -355,6 +360,7 @@ export function dibujarCrear(t: number, sel: number | null): { accion: 'crear' |
   }
   ctx.imageSmoothingEnabled = suaveAntes;
   ctx.globalAlpha = 1;
+  if (q) granoFuego = Math.max(1, Math.min(4, Math.round(escQ * RES)));
   if (!viva) dibFogata();
   // luz: oscuridad alrededor, el fuego y el color de la clase
   ctx.save();

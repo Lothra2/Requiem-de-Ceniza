@@ -182,7 +182,7 @@ vec3 normalDe(vec2 st, vec3 cx, out float z, out float heroe) {
 //    la pantalla). Guarda la luz que multiplica (/4) y, aparte, el reflejo del piso mojado.
 const FS_LUZ = COMUN + `
 layout(location = 1) out vec4 o2;
-uniform float sombras, moja, escL, kAmb; uniform vec2 base, dimL;
+uniform float sombras, moja, escL, kAmb, gan, rod, tope; uniform vec2 base, dimL;
 // lo mojado: cada luz se refleja en el piso como una estela que baja desde su pie (la lluvia); más en los charcos (oscuros y fríos)
 vec3 reflejos(vec2 pxs, vec3 col) {
   float l = lumi(col);
@@ -229,7 +229,10 @@ void main() {
   float z, heroe; vec3 nf = normalDe(st, col, z, heroe);
   vec3 Ls = luzEn(pxs, nf, z, heroe, 1.0);
   if (sombras > 0.5 && rel > 0.5) Ls *= sombraDe(pxs, z);
-  vec3 L = amb * kAmb * luna + Ls * 1.5;
+  // (26 dic 2026) la exposición: hasta rod la luz va entera y de ahí se frena sin pasar nunca de tope. La antorcha del héroe sola multiplicaba el piso por 2,5 y cada fogata sumaba dos más:
+  // sobre un piso claro (el Bastión, el Oasis) una quinta parte de la pantalla salía en blanco (Rick en su iPhone)
+  vec3 L = amb * kAmb * luna + Ls * gan; float mL = max(L.r, max(L.g, L.b));
+  if (mL > rod) L *= (rod + (tope - rod) * (1.0 - exp(-(mL - rod) / (tope - rod)))) / mL;
   o = vec4(L * escL, lumi(Ls) * escL);
   o2 = vec4(reflejos(pxs, col) * escL, 1.0);
 }`;
@@ -319,7 +322,7 @@ void main() { float w[5] = float[](0.227, 0.194, 0.121, 0.054, 0.016); vec3 s = 
 
 // 3. la atmósfera (media o un cuarto): niebla con volumen anclada al mundo, encendida por las luces, con haces
 const FS_ATM = COMUN + `
-uniform float dens, kHaz; uniform vec2 viento; uniform vec3 nCol; uniform int nHaz; uniform float la[${MAXL}];
+uniform float dens, kHaz, aRod, aTope; uniform vec2 viento; uniform vec3 nCol; uniform int nHaz; uniform float la[${MAXL}];
 void main() {
   vec2 st = vec2(uv.x, 1.0 - uv.y), px = st * res;
   vec2 q = aPase(px) - org;                        // anclado al mundo
@@ -361,6 +364,8 @@ void main() {
     }
     acc += lc[i].rgb * k * min(1.0, k) * (glow * 0.8 + haz * 1.1);
   }
+  // (26 dic 2026) el aire encendido también tiene su techo: pegado a un cuenco de fuego blanco sumaba vez y media el color de la llama y dejaba un manchón blanco alrededor
+  float mA = max(acc.r, max(acc.g, acc.b)); if (mA > aRod) acc *= (aRod + (aTope - aRod) * (1.0 - exp(-(mA - aRod) / (aTope - aRod)))) / mA;
   vec3 ambN = nCol * (amb * 0.8 + 0.12) * d * (0.45 + 0.5 * b2);
   o = vec4((acc + ambN) * mix(0.25, 1.0, hay), d * mix(0.3, 1.0, hay));
 }`;
@@ -479,6 +484,7 @@ export function aplicarCine(c: CanvasRenderingContext2D, luces: LuzCine[], tr: D
   ls.forEach((q, i) => { const l = q.l; const ka = l.blanca ? -(0.8 + 0.7 * kHeroe) * l.k : Math.min(1.5, 0.5 + l.k * 0.95) * ((l as any).de ? 0.45 : 1);
     const cc = l.blanca ? [1, 0.88, 0.72] : [l.c[0] / 255, l.c[1] / 255, l.c[2] / 255];
     lp.set([q.x, q.y, l.h * k, q.r], i * 4); lc.set([cc[0], cc[1], cc[2], ka], i * 4); });
+  if (wq.__cineDbg) wq.__cineLs = { amb: 1 - p.oscuro, k, w, h, ls: ls.map((q, i) => ({ x: Math.round(q.x), y: Math.round(q.y), r: Math.round(q.r / k), fz: +lc[i * 4 + 3].toFixed(2), h: q.l.h, c: q.l.c, de: !!(q.l as any).de, blanca: !!q.l.blanca })) }; // (pruebas: las luces de este cuadro)
   // el tamaño de la fuente en el aire (canvas px): la llama, no el alcance. Lo que lleva alguien (la mano del héroe, su aura) no
   const la = new Float32Array(MAXL); ls.forEach((q, i) => { const l = q.l as LuzCine & { de?: unknown; sinSombra?: boolean }; la[i] = l.blanca || l.de ? 0 : (18 + 26 * Math.min(1.2, l.k)) * k * Math.min(1.25, Math.max(0.6, l.h / 40)); });
   const nHaz = Math.min(cal.haz, ls.filter((q, i) => la[i] > 0).length);
@@ -495,6 +501,7 @@ export function aplicarCine(c: CanvasRenderingContext2D, luces: LuzCine[], tr: D
   g.bindFramebuffer(g.FRAMEBUFFER, mA.f); g.viewport(0, 0, aw, ah);
   usar(P.atm, texBase); comun(P.atm);
   g.uniform1f(U(P.atm, 'dens'), (wq.__cineNiebla ?? 1) * peli.niebla); g.uniform1f(U(P.atm, 'kHaz'), peli.haz); g.uniform2f(U(P.atm, 'viento'), peli.viento[0], peli.viento[1]);
+  { const vieja = !!wq.__cineQuema; g.uniform1f(U(P.atm, 'aRod'), vieja ? 90 : wq.__cineAireRod ?? 0.2); g.uniform1f(U(P.atm, 'aTope'), vieja ? 99 : wq.__cineAireTope ?? 0.42); }
   g.uniform3f(U(P.atm, 'nCol'), peli.nieblaCol[0], peli.nieblaCol[1], peli.nieblaCol[2]); g.uniform1i(U(P.atm, 'nHaz'), nHaz); g.uniform1fv(U(P.atm, 'la'), la);
   quad();
   // resplandor
@@ -511,6 +518,7 @@ export function aplicarCine(c: CanvasRenderingContext2D, luces: LuzCine[], tr: D
   g.bindFramebuffer(g.FRAMEBUFFER, mL.f); g.drawBuffers([g.COLOR_ATTACHMENT0, g.COLOR_ATTACHMENT1]); g.viewport(0, 0, lw, lh);
   usar(P.luz, texBase); comun(P.luz);
   g.uniform2f(U(P.luz, 'base'), bx, by); g.uniform2f(U(P.luz, 'dimL'), lw, lh); g.uniform1f(U(P.luz, 'escL'), escL); g.uniform1f(U(P.luz, 'kAmb'), wq.__cineAmb ?? peli.amb);
+  { const vieja = !!wq.__cineQuema; g.uniform1f(U(P.luz, 'gan'), vieja ? 1.5 : wq.__cineGan ?? 1.5); g.uniform1f(U(P.luz, 'rod'), vieja ? 90 : wq.__cineRod ?? 0.65); g.uniform1f(U(P.luz, 'tope'), vieja ? 99 : wq.__cineTope ?? 1.25); }
   g.uniform1f(U(P.luz, 'moja'), (wq.__cineMoja ?? 1) * (p.lluvia ? peli.moja : peli.moja * 0.25)); g.uniform1f(U(P.luz, 'sombras'), cal.sombras && !wq.__cineSinSombras ? 1 : 0);
   quad();
   g.drawBuffers([g.COLOR_ATTACHMENT0]);

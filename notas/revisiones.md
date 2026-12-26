@@ -407,6 +407,8 @@ primera pelea quedaba a 20 a 25 casillas de la puerta del Páramo y en el teléf
 
 ## El sitio en Cloudflare (12 dic 2026, rama `movimiento`)
 
+(26 dic 2026: la raíz de los dos sitios abre el mismo juego que /prueba/, `juego/herramientas/puerta.mjs`. Ver "Publicar" en CLAUDE.md.)
+
 GitHub Pages ya no aguanta el peso (2,45 GB contra su tope de 1 GB: la mitad de los despliegues fallaban). El sitio se arma en Cloudflare
 (Workers con archivos estáticos, proyecto `requiem-de-ceniza`, creado por Rick desde el panel, **rama de producción `movimiento`**,
 sin builds de vista previa): `wrangler.jsonc` sirve `dist-cf`, y `npm run build:cloudflare` (`juego/herramientas/cloudflare_build.sh`)

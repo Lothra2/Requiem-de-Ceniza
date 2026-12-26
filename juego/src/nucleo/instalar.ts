@@ -32,7 +32,7 @@ export function registrar() {
   if (import.meta.env.DEV || !('serviceWorker' in navigator) || !('caches' in window)) return;
   inst.soportado = true;
   (window as any).__inst = inst; (window as any).__descargar = descargar; (window as any).__abrirInstalar = abrirInstalar;
-  navigator.serviceWorker.register('./sw.js').catch(() => { inst.soportado = false; });
+  navigator.serviceWorker.register(PUERTA() ? '../sw.js' : './sw.js').then((r) => { void r.update().catch(() => { /* sin red */ }); }, () => { inst.soportado = false; }); // (update: que entre el nuevo ya; solo, el navegador lo cambia cuando el de antes descansa)
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); diferido = e; inst.instalable = true; });
   addEventListener('appinstalled', () => { diferido = null; inst.instalable = false; void descargar(); });
   // instalada o ya pedida: se completa sola (después de que el juego arrancó, para no pelear con su propia carga)
@@ -52,14 +52,17 @@ async function traerLista(): Promise<{ v: string; f: Record<string, string>; s: 
     return l;
   } catch { return null; }
 }
-const claveDe = (rel: string, h: string) => new URL(rel + '?h=' + h, new URL('./', location.href)).href;
+// (26 dic 2026) La dirección principal abre este mismo juego: su página está una carpeta más arriba y apunta acá con <base>. Lo guardado se comparte entre las dos.
+const CASA = () => new URL('./', document.baseURI).href, PUERTA = () => new URL('./', location.href).href !== CASA();
+const PAGINAS = () => ['./index.html', ...(ES_PRUEBA ? ['../index.html'] : [])].map((p) => new URL(p, CASA()).href);
+const claveDe = (rel: string, h: string) => new URL(rel + '?h=' + h, CASA()).href;
 
 /** Solo mira cuánto falta (para el menú), sin bajar nada. */
 async function revisar() {
   const l = await traerLista(); if (!l) return;
   const c = await caches.open(JUEGO); let falta = 0, bytes = 0, hechos = 0;
   // (sin instalar, el service worker igual guarda lo que el juego va pidiendo: lo de versiones viejas se borra acá)
-  const vale = new Set(Object.entries(l.f).map(([rel, h]) => claveDe(rel, h))); vale.add(new URL('./index.html', location.href).href);
+  const vale = new Set(Object.entries(l.f).map(([rel, h]) => claveDe(rel, h))); for (const p of PAGINAS()) vale.add(p);
   for (const k of await c.keys()) if (!vale.has(k.url)) await c.delete(k);
   for (const [rel, h] of Object.entries(l.f)) { bytes += l.s[rel] ?? 0; if (await c.match(claveDe(rel, h))) hechos += l.s[rel] ?? 0; else falta++; }
   if (inst.bajando || inst.listo) return; // (si mientras tanto arrancó la descarga, sus cuentas mandan)
@@ -97,7 +100,7 @@ export async function descargar() {
     if (inst.error) return;
     if (fallas) { inst.error = 'incompleto'; return; }
     // lo de versiones viejas fuera (la página guardada y lo que no está en la lista)
-    const vale = new Set(todos.map(([rel, h]) => claveDe(rel, h))); vale.add(new URL('./index.html', location.href).href);
+    const vale = new Set(todos.map(([rel, h]) => claveDe(rel, h))); for (const p of PAGINAS()) vale.add(p);
     for (const k of await c.keys()) if (!vale.has(k.url)) await c.delete(k);
     inst.listo = true;
   } catch (e: any) { inst.error = e?.name === 'QuotaExceededError' ? 'sin espacio' : 'falló'; }

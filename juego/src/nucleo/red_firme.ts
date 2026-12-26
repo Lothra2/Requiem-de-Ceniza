@@ -10,7 +10,8 @@
 const G = globalThis as any, PAUSAS = [450, 1200, 2800, 6000];
 export const red = { pedidas: 0, salvadas: 0, perdidas: 0 }; G.__red = red;
 const espera = (k: number) => new Promise<void>((ok) => setTimeout(ok, PAUSAS[Math.min(k, PAUSAS.length - 1)]! * (0.75 + Math.random() * 0.5)));
-const propia = (u: string): URL | null => { try { const x = new URL(u, location.href); return x.origin === location.origin && /^https?:$/.test(x.protocol) ? x : null; } catch { return null; } };
+// (la dirección principal abre el juego desde otra carpeta, con <base>: lo relativo va contra la base de la página, no contra su dirección)
+const propia = (u: string): URL | null => { try { const x = new URL(u, typeof document !== 'undefined' ? document.baseURI : location.href); return x.origin === location.origin && /^https?:$/.test(x.protocol) ? x : null; } catch { return null; } };
 if (typeof window !== 'undefined' && typeof window.fetch === 'function' && !G.__redVieja) {
   const crudo = window.fetch.bind(window);
   const firme = async (input: any, init?: RequestInit): Promise<Response> => {

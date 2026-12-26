@@ -7,7 +7,7 @@ import { cuadroAhorro, reiniciarAhorro } from './nucleo/calidad';
 import { mapaSinHud } from './ui/movil_menus';
 import { viejo3 } from './ui/movil3';
 import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el teléfono ya soltó no cortan el cuadro)
-import './prueba';
+import { PRUEBA, quitarCruda } from './prueba';
 import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
@@ -200,7 +200,18 @@ function guardarPartidas() {
   if ((window as any).__sinGuardar) return; // (se acaba de traer o recuperar una partida y la página se recarga)
   const nueva = JSON.stringify(heroes);
   copiaRotativa(nueva);
-  try { localStorage.setItem('marca.heroes', nueva); } catch { /* sin espacio */ }
+  escribirFirme('marca.heroes', nueva);
+}
+/**
+ * (26 dic 2026) La partida manda: si el aparato no tiene lugar, se sueltan las copias (primero las de la página de antes, después las de acá, de la más vieja a la más nueva)
+ * y se vuelve a intentar. Antes quedaba sin guardar y sin decirlo. Si ni así cabe, se avisa en el registro, una vez.
+ */
+let sinLugar = false;
+function escribirFirme(k: string, v: string): boolean {
+  const soltar = [() => { /* así como está */ }, () => { if (PRUEBA) { quitarCruda('marca.copia2'); quitarCruda('marca.copia1'); } }, () => localStorage.removeItem('marca.copia2'), () => localStorage.removeItem('marca.copia1'), () => localStorage.removeItem('marca.respaldo')];
+  for (const s of soltar) { try { s(); localStorage.setItem(k, v); sinLugar = false; return true; } catch { /* la que sigue */ } }
+  if (!sinLugar && j) msg(j, ['No hay lugar en este aparato para guardar la partida. Saca una copia en Opciones, Partida, y libera espacio.', 'There is no room on this device to save. Export a copy in Options, Save, and free some space.'], '#ff8a4a');
+  sinLugar = true; return false;
 }
 /**
  * El seguro de la partida: antes de escribir, la partida que había pasa a 'marca.copia1' (como mucho una vez cada
@@ -219,7 +230,16 @@ function copiaRotativa(nueva: string) {
   } catch { try { localStorage.removeItem('marca.copia2'); } catch { /* nada */ } } // (sin espacio: la partida manda)
 }
 function cargarCofre(): EnBolsa[] { try { return JSON.parse(localStorage.getItem('marca.cofre') ?? '[]'); } catch { return []; } }
-function guardarCofre() { try { localStorage.setItem('marca.cofre', JSON.stringify(ui.cofre)); } catch { /* nada */ } }
+function guardarCofre() { escribirFirme('marca.cofre', JSON.stringify(ui.cofre)); }
+/** (26 dic 2026) Lo que había en el baúl de la partida de antes (nucleo/unir_partidas.ts) entra donde haya lugar; lo que no cabe espera en su propia clave. */
+function acomodarCofreExtra() {
+  try {
+    const l = JSON.parse(localStorage.getItem('marca.cofre_extra') ?? '[]') as EnBolsa[], quedan: EnBolsa[] = []; if (!Array.isArray(l) || !l.length) return;
+    for (const e of l) { const p = lugarEn(ui.cofre, e.o, COFRE_W, COFRE_H); if (p) ui.cofre.push({ o: e.o, x: p[0], y: p[1] }); else quedan.push(e); }
+    if (quedan.length === l.length || !escribirFirme('marca.cofre', JSON.stringify(ui.cofre))) return;
+    if (quedan.length) localStorage.setItem('marca.cofre_extra', JSON.stringify(quedan)); else localStorage.removeItem('marca.cofre_extra');
+  } catch { /* se intenta la próxima vez */ }
+}
 function guardar() {
   if (!j) return;
   const d = j.heroe.d;
@@ -434,7 +454,7 @@ async function empezarPartida(d: DatosHeroe) {
   for (const id of Object.keys(d.habs)) { const hb = habilidadDe(id); if (hb.tipo !== 'pasiva' && !d.atajos.includes(id)) { const i = d.atajos.findIndex((a) => !a); if (i >= 0) d.atajos[i] = id; } }
   j = crearJuego(d, IDI); suenoPendiente = null;
   reiniciarAvisoLibro();
-  ui.cofre = cargarCofre();
+  ui.cofre = cargarCofre(); acomodarCofreExtra();
   const zid = ZONAS[d.zona] ? d.zona : PUEBLO_DE[d.acto] ?? 'a1_refugio';
   await irAZona(zid, 'centro');
   // seguir donde quedó: el punto guardado, si todavía se puede pisar; lo que ronde cerca se despeja para no despertar rodeado

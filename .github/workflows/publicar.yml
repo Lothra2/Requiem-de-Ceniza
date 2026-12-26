@@ -1,4 +1,9 @@
 # Arma el juego y lo deja en la rama gh-pages, que es la que sirve GitHub Pages.
+#
+# (26 dic 2026) Desde hoy la dirección principal y /prueba/ son el mismo juego: los archivos viven en gh-pages/prueba/ y la página de la raíz
+# los abre desde ahí (juego/herramientas/puerta.mjs). Los atlas de siempre siguen en gh-pages/assets/ (los dejó la última publicación completa,
+# 6881650) y NO se rehacen acá: por eso ya no se empuja la rama desde cero, que borraba /prueba/. Si algún día hay que rehacerlos: armar 6881650
+# con `npm run build`, poner eso en la raíz y volver a correr este proceso.
 name: Publicar el juego
 on:
   push:
@@ -13,8 +18,6 @@ jobs:
   sitio:
     runs-on: ubuntu-latest
     steps:
-      # una sola versión: la de luz avanzada (relieve sin pérdida). Pesa ~1,25 GB: si GitHub Pages la rechaza por el
-      # tope de 1 GB, el sitio anterior sigue en línea
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -23,15 +26,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - run: mv juego/dist /tmp/sitio
+      - run: PRUEBA=1 npm run build
+      - run: mv juego/dist /tmp/juego
       - name: Subir a gh-pages
         run: |
-          cd /tmp/sitio
+          REPO="$PWD"
+          git clone -q --depth 1 --branch gh-pages "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/paginas
+          cd /tmp/paginas
+          rm -rf prueba && cp -r /tmp/juego prueba
+          node "$REPO/juego/herramientas/puerta.mjs" /tmp/paginas
           touch .nojekyll
-          git init -q -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -qm "Sitio de ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+          git commit -qm "Juego ${GITHUB_SHA::7}" || exit 0
+          for i in 1 2 3; do git push -q origin gh-pages && exit 0; git pull -q --rebase origin gh-pages; done
+          exit 1

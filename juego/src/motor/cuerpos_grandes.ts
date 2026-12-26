@@ -106,7 +106,7 @@ function hilo(): Worker | null {
 }
 /** Arma el atlas chico `n`. `url` da la dirección de cada atlas grande (de color o de relieve) por su nombre. */
 export async function armarReceta(n: string, url: (a: string) => string): Promise<ImageBitmap | null> {
-  const r = RECETAS.get(n)!, t0 = performance.now(); const ab = (u: string) => new URL(u, location.href).href, p: Pedido = { id: n, w: r.w, h: r.h, de: r.de.map(([a, q]) => ({ u: ab(url(a)), p: q })) };
+  const r = RECETAS.get(n)!, t0 = performance.now(); const ab = (u: string) => new URL(u, document.baseURI).href, p: Pedido = { id: n, w: r.w, h: r.h, de: r.de.map(([a, q]) => ({ u: ab(url(a)), p: q })) };
   if (LAMINAS.has(n)) for (let i = 0; i < r.de.length; i++) { const c = await capasDisco(r.de[i]![0]); if (c) p.de[i]!.c = c.map(ab); } // (el borde de los discos de tierra, como al bajar el atlas entero)
   const h = hilo(); let b = h ? await new Promise<ImageBitmap | null>((ok) => { espera.set(n, ok); h.postMessage(p); }) : null;
   if (!b) { grandesMedidas.enPagina++; b = await taller().pedir(p); }

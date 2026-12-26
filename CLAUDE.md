@@ -92,6 +92,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
 - **Pueblo vivo** (rama `pueblo-vivo`, 1 dic 2026): la gente de los siete pueblos trabaja en su oficio (yunque, olla, libro,
   esfera, guardia, canto, el azote de Ciro), uno por pueblo camina entre dos lugares y todos dejan lo suyo para mirar al héroe y
   hablarle. Ver "Pueblo vivo". Toca `figura.ts` (el gancho de los oficios): los héroes con equipo se repintan solos una vez.
+- **La dirección principal es el juego de ahora** (26 dic 2026): `main` y `movimiento` van juntas y las dos direcciones abren lo mismo. Cómo se publica y dónde vive la partida, en "Publicar".
 - **Revisión del 11 dic 2026** (rama `movimiento`, publicada en /prueba): "Revisión jugando", "Movimiento vivo", "Los primeros 10
   minutos", "Familias con firma" y "El informe de la sesión" (secciones al final). GitHub Pages falla cerca de la mitad de los
   despliegues por el peso del sitio (2,45 GB contra 1 GB): si falla, volver a publicar con un commit de verdad. Rick todavía no
@@ -220,8 +221,20 @@ no se suben (están en `.gitignore`): se hace commit recién después de pasar a
   Si pasa, ver el paso "Deploy to GitHub Pages" del flujo "pages build and deployment" y volver a publicar con un commit de
   verdad. Pendiente: bajar el peso de /prueba/ (atlas del B) antes de que deje de desplegar.
 
-- **Sitio**: cada push a `main` arma el juego y lo deja en `gh-pages` (`.github/workflows/publicar.yml`).
-  Dirección: https://lothra2.github.io/Requiem-de-Ceniza/
+- **Una sola versión en las dos direcciones** (26 dic 2026, Rick: "Pasa a la dirección principal"). La dirección principal, https://lothra2.github.io/Requiem-de-Ceniza/ , y
+  /prueba/ abren **el mismo juego, con los mismos archivos y la misma partida**. Se publica con un push a las dos ramas a la vez, siempre en el mismo commit:
+  `git push origin HEAD:refs/heads/movimiento HEAD:refs/heads/main` (`main` dispara GitHub Pages, `.github/workflows/publicar.yml`; `movimiento` dispara Cloudflare). Empujar solo
+  `movimiento` ya no toca GitHub Pages.
+  - **Dónde vive**: los archivos siguen en `gh-pages/prueba/` (el build con `PRUEBA=1`) y la página de la raíz los abre desde ahí con `<base href="./prueba/">`: la escribe
+    `juego/herramientas/puerta.mjs` después de cada build, con su service worker (el mismo `public_prueba/sw.js`, que sabe si está en la raíz), su manifiesto, sus íconos y su `version.json`.
+    Así nadie vuelve a bajar nada y un ícono instalado desde /prueba/ sigue igual. **Nada de rutas contra `location.href`**: van contra `document.baseURI`.
+  - `gh-pages/assets/` son los atlas de siempre (los dejó la publicación completa `6881650`) y no se rehacen: el juego lee encima lo de `mov/extra`. Por eso el proceso ya no empuja la rama
+    desde cero.
+  - **La partida**: vive en `prueba.marca.*` (el nombre quedó de cuando era la prueba, no cambiarlo: ahí están los héroes de Rick). Lo que hubiera en `marca.*`, de la página de antes, se suma una
+    vez (`nucleo/unir_partidas.ts`): los héroes que falten y lo del baúl que falte. Nunca se reemplaza ni se borra. La página de antes sigue en `/antes.html`.
+  - Prueba: `PRUEBA=1 npm run build` y `VIEJA=<carpeta con la raíz de antes> t5600_puerta.cjs movil|pc` (el visitante de antes con su service worker, la página nueva, jugar, /prueba/, sin internet).
+  - **Guardar sin lugar** (`escribirFirme` en main.ts): si el aparato no tiene espacio se sueltan las copias y se vuelve a intentar, y si ni así cabe se avisa. Antes no guardaba y no lo decía.
+    `t5601_sin_lugar.cjs`.
 - **Siempre la última versión**: `vite.config.ts` graba la versión (commit y hora) en el juego y en `dist/version.json`.
   Al abrir, al volver a la pestaña y cada 5 min el juego la pide sin caché y, si es otra, guarda y recarga una sola vez
   (`buscarVersion` en `main.ts`). La versión se lee abajo a la derecha del panel de Pausa. GitHub Pages cachea 10 min.

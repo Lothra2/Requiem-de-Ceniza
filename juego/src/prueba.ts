@@ -5,19 +5,26 @@
 //   siempre no se poda ni se pisa.
 // - El modo de animación (Actual, A, B) vive en `prueba.modo` (fuera de la partida).
 // Este módulo va primero en main.ts: los demás leen la partida al cargar.
+import { unirPartidas } from './nucleo/unir_partidas';
 export const PRUEBA: boolean = typeof __PRUEBA__ !== 'undefined' && __PRUEBA__;
 export type ModoAnim = 'actual' | 'a' | 'b';
 
 const PRE = 'prueba.';
+/** Borra una clave tal cual, sin el prefijo de esta partida (las copias de la página de antes, si falta lugar para guardar). */
+export let quitarCruda: (k: string) => void = (k) => localStorage.removeItem(k);
 if (PRUEBA) {
-  const S = Storage.prototype, get = S.getItem, set = S.setItem, rem = S.removeItem;
+  const S = Storage.prototype, get = S.getItem, set = S.setItem, rem = S.removeItem; quitarCruda = (k) => rem.call(localStorage, k);
   const cambia = (k: string) => (typeof k === 'string' && k.startsWith('marca.') ? PRE + k : k);
   try {
     if (!get.call(localStorage, PRE + 'copiada')) {
-      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('marca.')) { const v = get.call(localStorage, k); if (v !== null) set.call(localStorage, PRE + k, v); } }
+      // (los nombres se juntan antes de escribir: en Safari el orden cambia al sumar claves y alguna se podía saltar)
+      const ks: string[] = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('marca.')) ks.push(k); }
+      for (const k of ks) { const v = get.call(localStorage, k); if (v !== null) set.call(localStorage, PRE + k, v); }
       set.call(localStorage, PRE + 'copiada', String(Date.now()));
     }
   } catch { /* sin almacenamiento */ }
+  // (26 dic 2026) la dirección principal abre este mismo juego: los héroes que solo vivían en la partida de la página de antes se suman a esta (no se reemplaza ni se borra nada)
+  try { unirPartidas((k) => get.call(localStorage, k), (k, v) => set.call(localStorage, k, v)); } catch { /* sin almacenamiento */ }
   S.getItem = function (this: Storage, k: string) { return get.call(this, cambia(k)); };
   S.setItem = function (this: Storage, k: string, v: string) { return set.call(this, cambia(k), v); };
   S.removeItem = function (this: Storage, k: string) { return rem.call(this, cambia(k)); };

@@ -6,10 +6,15 @@
 //   lista del juego principal (../lista.json). La lista que se guarda junta las dos: lo de la prueba con su ruta y lo del
 //   juego con '../' adelante.
 // - Solo la portada (index.html) va por la página guardada. El pintor del 3D es otra página (un iframe) y va como archivo.
+//
+// (26 dic 2026) La dirección principal abre este mismo juego (juego/herramientas/puerta.mjs): su página vive una carpeta más
+// arriba y lee todo de /prueba/. Este archivo se copia también ahí, con las mismas cajas: lo guardado en una sirve en la otra.
+// Lo que guardaba el juego de antes (requiem-*, más de 1 GB) ya no lo lee nadie y se suelta.
 const JUEGO = 'prueba-juego', META = 'prueba-meta', FUENTES = 'prueba-fuentes';
 let lista = null;
 const EXTRAS = ['assets/fx/pfx_base.txt', 'assets/fx/pfx_poderes.txt', 'assets/fx/pfx_extra.txt', 'assets/fx/pfx_clima.txt'];
-const raiz = () => self.registration.scope;
+const PUERTA = !/\/prueba\/$/.test(self.registration.scope), VIEJAS = ['requiem-juego', 'requiem-meta', 'requiem-fuentes'];
+const raiz = () => (PUERTA ? new URL('prueba/', self.registration.scope).href : self.registration.scope);
 const raizJuego = () => new URL('../', raiz()).href;
 const clave = (rel, h) => new URL(rel, raiz()).href + '?h=' + h;
 
@@ -33,7 +38,7 @@ async function fijarLista(l) {
 }
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (e) => e.waitUntil(Promise.all([self.clients.claim(), ...(PUERTA ? VIEJAS.map((n) => caches.delete(n).catch(() => false)) : [])])));
 self.addEventListener('message', (e) => { if (e.data && e.data.tipo === 'lista') e.waitUntil(fijarLista(e.data.lista)); });
 
 const conPlazo = (p, ms) => new Promise((ok, mal) => { const t = setTimeout(() => mal(new Error('plazo')), ms); p.then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); mal(e); }); });
@@ -44,7 +49,8 @@ const OCUPADO = (r) => r.status >= 500 || r.status === 429, PAUSAS = [400, 1100,
 async function insistir(req) {
   for (let k = 0; ; k++) { const r = await fetch(req); if (!OCUPADO(r) || k >= PAUSAS.length) return r; await new Promise((ok) => setTimeout(ok, PAUSAS[k] * (0.75 + Math.random() * 0.5))); }
 }
-async function pagina(req) {
+/** La página del juego (`guardada`: con qué nombre se guarda, la de la dirección principal o la de /prueba/). */
+async function pagina(req, guardada) {
   const c = await caches.open(JUEGO);
   try {
     const [r, lp, lm] = await Promise.all([
@@ -55,12 +61,12 @@ async function pagina(req) {
     if (r && r.ok) {
       const limpia = r.redirected ? new Response(await r.blob(), { status: 200, headers: r.headers }) : r;
       if (lp && lm) await fijarLista(unir(lp, lm));
-      await c.put(raiz() + 'index.html', limpia.clone()).catch(() => {});
+      await c.put(guardada, limpia.clone()).catch(() => {});
       return limpia;
     }
     if (r && r.status < 500 && r.status !== 429) return r; // (con «ocupado» sale la guardada, aquí abajo)
   } catch { /* sin red: la guardada */ }
-  const g = await c.match(raiz() + 'index.html');
+  const g = await c.match(guardada);
   return g || insistir(req);
 }
 
@@ -94,8 +100,9 @@ self.addEventListener('fetch', (e) => {
   let rel;
   if (url.origin === self.location.origin && url.pathname.startsWith(base)) rel = decodeURIComponent(url.pathname.slice(base.length));
   else if (url.origin === self.location.origin && url.pathname.startsWith(baseJuego + 'assets/')) rel = '../' + decodeURIComponent(url.pathname.slice(baseJuego.length));
+  else if (PUERTA && url.origin === self.location.origin && (url.pathname === baseJuego || url.pathname === baseJuego + 'index.html')) { e.respondWith(pagina(req, raizJuego() + 'index.html')); return; }
   else return;
   if (rel === 'version.json' || rel === 'lista.json' || rel === 'sw.js') return;
-  if (rel === '' || rel === 'index.html') { e.respondWith(pagina(req)); return; }
+  if (rel === '' || rel === 'index.html') { e.respondWith(pagina(req, raiz() + 'index.html')); return; }
   e.respondWith(archivo(rel, req));
 });

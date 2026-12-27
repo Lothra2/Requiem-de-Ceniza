@@ -45,7 +45,31 @@ Ids: abadesa, khamer, madre, hjaldur, ozmaren, campana, aunsaar.
    como en la pelea, con su cuadro: nada se puede cortar), `'{"id":"<id>","modo":"ataque","at":"<ataque>","av":0.9,"ac":0.5,"re":0.8}'` y `anda`, `corre`, `pega`, `lanza`, `trans`, `cae`, `muere`.
 9. **En la pelea**: `node juego/herramientas/t5700_jefe3d.cjs <sprite> <etiqueta> [quieto,anda,<ataque>...|todos] [pc|movil]` (hojas en `/tmp/requiem-pruebas/jefes3d/<etiqueta>`).
 
+10. **Medir la tela**: `npx tsx juego/herramientas/forja3d/estira.mts <id> "" 14` corre todos sus gestos sin navegador y dice qué pedazo se estira o se da vuelta, en qué segundo y en qué lugar de la tela.
+    (`gestos` separados por coma en vez de `""`). Tiene que dar casi nada en lo que se ve.
+11. **La muerte en la película** (`e.entera`): se cae igual pero no se deshace, porque la toma que sigue lo mira de cerca. Al deshacerse en la pelea, apagar las partículas (`k * (1 - sua(2.6, 4.2, e.tm))`).
+    `Materia.polvo` cambia la luz del borde al deshacerse (sin él, brasa) y `uDes` (0 a 1) se lee en `falta`.
+
 El servidor de las pruebas va **sin recargas** (`npx vite --config juego/_vite_quieto.config.ts --port 5190`, no se sube): con el de siempre, guardar un archivo corta la prueba de otro.
+
+## Las tomas de las películas (`juego/src/ui/escenas3d/`)
+
+Las películas de cierre de cada acto (`ui/peli_acto<N>.ts`) son pinturas vivas con tomas intercaladas. Las tomas que eran escenas de pixel ampliadas se rehacen en 3D con los mismos cuerpos de la pelea. El modelo es
+`a1_pozo.ts` (interior, un jefe que cae) y `a2_muelle.ts` (exterior, agua, niebla, gente montada en una barca).
+- **Una toma** es un `Toma3`: `id`, `dur`, `antes` (segundos que corre sin verse, para que la tela y el fuego ya estén vivos), `trae` (cada cosa con su `.fj`, su `MATERIA` y su `Viva` si se mueve) y `arma(K)`, que
+  prepara y devuelve la función del cuadro `(t, dt) => Cuadro3`. `K.vivo(nombre, {x, y, g})` da un cuerpo que se mueve con `K.mueve(cuerpo, t, dt, {...Entrada})`, `K.pieza(nombre)` una pieza quieta que se puede poner
+  muchas veces con `lugar(x, y, z, giro, tamaño, ladeoX, ladeoY)` (`pieza.poca = true` usa su malla liviana). El héroe es `Encapuchado` (`figura.fj`): de espaldas, sin cara, porque cada jugador tiene el suyo.
+- **El cuadro** (`motor/forja/escena.ts`, `Cuadro3`): `cam` (con `camara([claves])`: `corte: true` es un corte seco), `antes` (la cámara anterior, para el desenfoque), `piezas` (`sinSombra`, `soloSombra`: no se ve pero la tira),
+  `ab` (luz principal `ld`/`lc`, recorte `rd`/`rc`, cielo, piso, hasta 8 `puntos`, `expo`), `centro` y `radio` (lo que entra en el mapa de sombra), `cielo` (atmósfera de verdad, nubes, estrellas, la Herida), `niebla`
+  (30 pasos por rayo con las sombras que la cortan), `agua` (refleja lo que hay en pantalla), `halos`, `llamas`, y el revelado (`brillo`, `vineta`, `satura`, `contraste`, `tinte`, `sombraTinte`, `obturador`, `aberra`).
+- **Los cuadros seguidos se juntan** (`F_ASIENTA`): cada cuadro se pinta con un vaivén de medio punto y otro ruido, y se suma a los de antes corridos a su lugar. Quita el grano de sombras y niebla y afina los bordes. Por eso
+  una foto suelta necesita unos cuadros de calentamiento (`cal`). Un salto de la cámara se reconoce solo como corte.
+- **Mirar**: `node juego/herramientas/forja3d/escena.cjs a.jpg '{"id":"a1_pozo","t":[0.5,3.4],"w":900,"h":506,"col":1,"cal":4}'` (`js`: cambia el cuadro `c` antes de pintarlo, por ejemplo la cámara). Dentro de la película de
+  verdad: `URL='http://127.0.0.1:5190/?modo=b' GPU=1 S=2 BANDERAS=__tomas3dSiempre,__tomas3dAlto=405 node juego/herramientas/t4900_pelis.cjs <etiqueta> <acto> 'a1_pozo:0.7,3.4' pc`.
+- **Enganchar** (`tomaForja` en `escenas3d/toma.ts`): `...tomaForja(POZO, { entra, sale, textos, sonidos }, la_toma_de_antes)`. Si la tarjeta no puede o no bajó a tiempo (16 s), sale la de antes. `__tomas3dViejas` las apaga todas,
+  `__toma3dVieja = '<id>'` una.
+- **Los escenarios** (`forja3d/escenarios.py <nombre> [foto]`): cada pieza a `mov/forja/set_<nombre>.fj` con un hueso. Materias en `escenas3d/materias.ts` (`MAT_SET`). `tubo` y `junta` hacen sogas, ramas y juncos.
+- **Paleta**: la de las pinturas vecinas (`mov/extra/portada/pelis/<id>.webp`): negros hondos y un solo color vivo. Mirar siempre la pintura que sigue y la de antes: la toma tiene que empalmar.
 
 ## Trampas que ya costaron
 
@@ -57,3 +81,7 @@ El servidor de las pruebas va **sin recargas** (`npx vite --config juego/_vite_q
 - Nada de luces blancas fuertes: la principal de `ab.lc` entre 1,6 y 2,2. A 160 puntos lo que separa del fondo es el recorte de atrás (`rd`, `recorte`) y lo que arde. Partículas chicas: `tam` 0,5 a 0,7.
 - El mundo del juego es espejo en x del modelo: `escribir({ espejo: true })` lo da vuelta, y la raíz va en `[-e.x / k, e.y / k, alto]`.
 - Mirar siempre la versión de la pelea (modo `rumbos`): lo que se ve increíble grande se puede volver un manchón a 160 puntos. La silueta manda.
+- **Una prenda que va amarrada a la malla de otra** (la sobrefalda a los nodos de la falda) no puede tomar el punto más cercano: con pliegues hondos cae en otro pliegue y sale un pedazo parado como una tabla. Va por su propio
+  lugar en la tela, con un solo corrimiento parejo para todas.
+- El cuerpo que baja (rodillas, muerte) amontona la tela: `Cuerpo.mover` la riega por el piso hacia afuera (`c.suelo`) y ningún nodo se da vuelta.
+- Un vidrio o una loza que se ve de cerca va **lisa en la malla**: las grietas finas, el hollín y las ramas encendidas van en la materia (`a_porcelana`, `a_rama`).

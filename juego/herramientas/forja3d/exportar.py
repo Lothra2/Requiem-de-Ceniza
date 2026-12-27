@@ -29,6 +29,8 @@ def pesos_rejilla(uv, nu, nv, cerrada, base):
 def liviana(p, k):
     """La misma pieza con `k` de sus triángulos, usando sus mismos puntos (cada punto simplificado se queda en el más cercano): no suma vértices al archivo."""
     import fast_simplification as fs; from scipy.spatial import cKDTree
+    g = getattr(p, 'sueltos', 0)                                                    # hojas y juncos: cada uno son `g` triángulos; la liviana saca hojas enteras
+    if g: q = p.T.reshape(-1, g, 3); return q[np.random.default_rng(1).permutation(len(q))[:max(1, int(len(q) * max(k, 0.5)))]].reshape(-1, 3).astype(np.int32)
     if len(p.T) < 400 or k >= 1: return p.T
     v, t = fs.simplify(p.V.astype(np.float32), p.T.astype(np.int32), 1 - k, agg=4); i = cKDTree(p.V).query(v)[1][t]; i = i[(i[:, 0] != i[:, 1]) & (i[:, 1] != i[:, 2]) & (i[:, 0] != i[:, 2])]; return i.astype(np.int32)
 def escribir(ruta, piezas, huesos, extra=None, poca=0.30):

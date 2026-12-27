@@ -14,6 +14,8 @@ import { ondaAire } from '../render/aire';
 import { cuadrosMonstruo, cuadrosHeroe, dibujar } from '../motor/assets';
 import { lienzoTrabajo } from '../motor/lienzos';
 import { cuadrosVivos } from '../motor/pintor';
+import { tomaForja } from './escenas3d/toma';
+import { MUELLE3 } from './escenas3d/a2_muelle';
 import { CINE_ACTO2 } from './cine_acto2';
 import { linea, vez, siluetaEnPiso } from './cine_kit';
 import { fogonazo } from './cine_fuegos';
@@ -115,7 +117,8 @@ const tomas: Toma[] = [
     k.viento = 1.5; k.nube = [22, -3]; k.anNube = 26; k.niebla = [[mez(0.055, 0.21, sol), mez(0.070, 0.10, sol), mez(0.130, 0.075, sol)], 0.34]; k.nieblaDe = [0.70, 0.95, 0.03]; k.flash = 0.05 * da; k.sat = mez(0.62, 1.02, sol); k.vineta = 0.72; k.contraste = 0.16; k.sombras = [mez(0.86, 1.04, sol), mez(0.96, 1, sol), mez(1.18, 0.96, sol)];
   }, { corte: { como: 'quema', t: 1.0 }, sale: 0.7, textos: [L(2, 1.4, 8.8)], sonidos: [{ t: 0, id: 'viento_arena', cine: true, vol: 0.7 }, { t: 0.5, id: 'brasa_vuela', cine: true }, { t: 3.0, id: 'campana', cine: true, tono: 1.6, vol: 0.4 }, { t: 6.3, id: 'canto_alba', cine: true, vol: 0.55 }] }),
   // (el canal es el de la zona de cada héroe: se saca lo que otros dejaron cerca, que quedaba cortado en el borde)
-  { ...MUELLE, dur: 9.0, textos: [L(3, 3.4, 8.4)], preparar: (e) => { if (!e.z) return; e.z.objetos = e.z.objetos.filter((o) => o.id !== 'cine_barca' && !(/^(relato|matanza|escena|macabro|horror|interactivo|trampa)$/.test((o as any).capa ?? '') && Math.hypot(o.cx - e.ax, o.cy - e.ay) < 18)); MUELLE.preparar?.(e); olvidarCubetas(e.z); } },
+  ...tomaForja(MUELLE3, { entra: 0.8, sale: 0.5, textos: [L(3, 3.6, 8.7)], sonidos: [{ t: 0, id: 'coro_agua', cine: true, vol: 0.45 }, { t: 0.45, id: 'puerta', vol: 0.22, tono: 0.7 }, { t: 1.1, id: 'chapoteo', vol: 0.22 }, { t: 3.0, id: 'puerta', vol: 0.12, tono: 0.62 }, ...[4.1, 7.4].map((q, i) => ({ t: q, id: 'chapoteo', vol: 0.18, tono: 0.95 - i * 0.05 }))] },
+    { ...MUELLE, dur: 9.0, textos: [L(3, 3.4, 8.4)], preparar: (e) => { if (!e.z) return; e.z.objetos = e.z.objetos.filter((o) => o.id !== 'cine_barca' && !(/^(relato|matanza|escena|macabro|horror|interactivo|trampa)$/.test((o as any).capa ?? '') && Math.hypot(o.cx - e.ax, o.cy - e.ay) < 18)); MUELLE.preparar?.(e); olvidarCubetas(e.z); } }),
   tomaCuadro('agua', 'a3r', 9.0, (k, t, dur) => {
     // el farol de la barca se va por el canal, junto al barco hundido. Y detrás, sobre el agua, camina él
     const u = t / dur, px = mez(690, 356, sua(-0.5, dur + 2, t) * 0.55 + u * 0.45), py = 352 - 6 * sua(3, 9, t), ve = sua(1.0, 3.4, t), paso = 1.05, bx = mez(236, 150, u), be = mez(1.12, 0.52, u);

@@ -9,7 +9,7 @@ const G = globalThis as any;
 const PACIENCIA = 16000;
 const fijas = new Map<string, boolean>(); let decidido = false, t0 = 0;
 const puede = () => !G.__tomas3dViejas && !TALLER.mal && (G.__tomas3dSiempre || G.__gpu?.ok !== false || E.tactil), apagada = (q: Toma3) => !puede() || G.__toma3dVieja === q.id;
-const va = (q: Toma3) => fijas.get(q.id) ?? (!apagada(q) && TALLER.lista(q));
+export const va = (q: Toma3) => fijas.get(q.id) ?? (!apagada(q) && TALLER.lista(q));
 /** Las 3D de una película (se piden al prepararla). */
 export const tomas3De = (L: Toma[]): Toma3[] => [...new Set(L.flatMap((t) => ((t as any).forja ? [(t as any).forja as Toma3] : [])))];
 export function pedirTomas3(L: Toma[]) { fijas.clear(); decidido = false; t0 = performance.now(); const q = tomas3De(L).filter((x) => !apagada(x)); if (q.length) void TALLER.pedir(q); }

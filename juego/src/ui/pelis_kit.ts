@@ -9,7 +9,9 @@ import { cartel } from './cine_kit';
 import type { Guion, Toma } from './director';
 import type { Tela3 } from './mano_viva';
 import type { DatosHeroe } from '../juego/heroe';
-import { con3D } from './escenas3d/toma';
+import { con3D, va as va3 } from './escenas3d/toma';
+import { pintarToma3 } from './escenas3d/taller';
+import { PUNO3, BEBE3 } from './escenas3d/a5_mano';
 
 export const conPelisNuevas = () => !(window as any).__pelisViejas && hayPintura();
 /** Una toma que es un cuadro vivo. `encima` va sobre el cuadro, ya en la pantalla. */
@@ -81,16 +83,19 @@ export function tomaMarca(id: string, dur: number, modo: ModoMarca, o: Partial<T
         k.mano = { x: bx, y, e, dedos: [ab, ab * 0.9, ab * 0.95, ab * 1.1], pulgar: 0.06, luz: kb * (0.62 + 0.55 * lb), carbon: 1, piel: MANO[d0.clase], baja: 46 * (1 - sua(0, 0.7, g)) }; suben(k, bx, y - 20 * e, 16, 70 * e, 170 * e, { a: 0.9, b: 1.0, g: e * 0.8 });
       }
     }
-    if (modo === 'bebe' && tras) { const a = 1 - sua(6.0, 7.0, t); hilos(k, bx, my + 250, mx, my, a); k.luz(mx, my + 210, 160, 260, [1, 0.42, 0.14], 1.5 * a * (0.7 + 0.3 * lb)); suben(k, mx, my, 26, 120, 380, { a: sua(4.0, 5.0, t), b: 0.75 }); chispas(k, C1, mx, my, 90, 280, { b: 0.95, abre: 2, cae: 60, delante: true }); }
+    if (modo === 'bebe' && tras) { const a = 1 - sua(6.0, 7.0, t); if (va3(BEBE3)) { for (let i = 0; i < 5; i++) { const v = fr((t - C1) * 0.62 + i / 5), sv = v * v * (3 - 2 * v), x = mez(bx + (i % 2 ? 58 : -58), mx, sv) + 22 * Math.sin(i * 2.4 + v * 5) * (1 - sv), y = mez(by + 36, my, sv); k.luz(x, y, 74 - 26 * sv, 92 - 30 * sv, [1, 0.40, 0.13], 1.55 * a * Math.sin(Math.PI * Math.min(1, v * 1.08)) ** 0.8); } /* (con la mano en 3D el fuego ya se vio entrar por la manga: acá le termina de subir al pecho por debajo de la ropa) */ } else hilos(k, bx, my + 250, mx, my, a); k.luz(mx, my + 210, 160, 260, [1, 0.42, 0.14], 1.5 * a * (0.7 + 0.3 * lb)); suben(k, mx, my, 26, 120, 380, { a: sua(4.0, 5.0, t), b: 0.75 }); chispas(k, C1, mx, my, 90, 280, { b: 0.95, abre: 2, cae: 60, delante: true }); }
     k.luz(mx, my, 240, 180, c, b * 2.7, !con); k.luz(mx, my + 30, 330, 430, c, b * 0.85); k.luz(mx - 420, cy - 260, 520, 520, [0.42, 0.55, 0.95], modo === 'puno' && tras ? 1.25 : gris ? 0.42 + 0.4 * sua(0.4, 0.8, u) : 0.34);
     k.pedazo(mx, my + 60, 330, 360, { e: 0.010 * Math.sin(t * 1.5), dy: -1.6 * Math.sin(t * 1.5) }); if (cara) k.pedazo(cx, cy, 190, 210, { g: 0.020 * Math.sin(t * 0.5) + (gris || modo === 'calla' ? 0.045 * sua(0.4, 0.8, u) : 0), gx: cx, gy: cy + 190 }); k.viento = 0.45; k.neutro = 0.6 * oro;
     if (modo === 'entra') { const g = golpe(t, dur * 0.38, 2.2); k.flash = g * 1.1; k.sacude = g * 5; k.cometa = u < 0.38 ? (() => { const v = sua(0.02, 0.38, u); return { x: mez(mx + 520, mx, v ** 1.6), y: mez(my - 320, my, v ** 1.2) + Math.sin(t * 3) * 14 * (1 - v), dx: -520, dy: 320, k: sua(0, 0.06, u), s: 1.1 }; })() : null; if (k.cometa) k.luz(k.cometa.x, k.cometa.y, 260, 300, [1, 0.42, 0.14], 1.8 * k.cometa.k); }
     k.flash += la * f * (modo === 'crece' ? 0.10 + 0.22 * u : 0.05); k.flashC = c; k.brillo = 0.9; k.vineta = 0.8; k.contraste = 0.16; k.filo = 0.4;
   };
-  return { id, dur, entra: 0.5, sale: 0.7, ...o, cuadro,
+  // (las dos decisiones, de cerca, van con la mano esculpida en 3D: escenas3d/a5_mano.ts. Si la tarjeta no puede, la mano pintada de antes)
+  const M3 = modo === 'puno' ? PUNO3 : modo === 'bebe' ? BEBE3 : null, M0 = 1.35, M1 = modo === 'puno' ? 6.7 : 4.0;
+  return { id, dur, entra: 0.5, sale: 0.7, ...o, cuadro, ...(M3 ? { forja: M3 } : {}),
     // (sin la pintura de su cuerpo hace falta el grande de la vigilia: si tampoco llegó, la toma no se ve)
     omitir: (e) => !conPintura(e.heroe) && !rostroListo(e.heroe),
     pantalla: (e, tl) => {
+      if (M3 && tl >= M0 && tl < M1 && va3(M3) && pintarToma3(M3, tl - M0)) return;
       if (conPintura(e.heroe)) { dibujarCuadro('c_' + e.heroe.clase, tl, dur, (k, t, du) => { vida(e.heroe)(k, t, du); (extra[modo] ?? nada)(k, t, du, MARCA[e.heroe.clase].m); }); return; }
       const u = tl / dur, f = modo === 'gris' || modo === 'calla' ? 1 - sua(0.3, 0.6, u) : modo === 'oro' && u > 0.26 && u < 0.52 ? 0 : 1; ctx.save(); ctx.fillStyle = '#030202'; ctx.fillRect(0, 0, W, H); ctx.restore(); dibujarRostro(e.heroe, tl, lub(tl - ini) * f, Math.min(1, tl / 1.2)); // (el héroe grande)
     } } as Toma;

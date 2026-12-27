@@ -214,7 +214,9 @@ def _ao(P, N, G, o, h, dirs, largo):
 def hornear_oclusion(piezas, h=0.022, largo=0.75, rayos=180, extra=0.25):
     """Oclusión de todas las piezas juntas (también la tela, que no es cerrada: cuenta como una lámina de un punto de grueso)."""
     from scipy import ndimage
-    P = np.concatenate([p.V for p in piezas]); a, b = P.min(0) - extra, P.max(0) + extra; n = np.ceil((b - a) / h).astype(int) + 1; S = np.ones(n, bool)
+    P = np.concatenate([p.V for p in piezas]); extra = min(extra, largo); a, b = P.min(0) - extra, P.max(0) + extra; n = np.ceil((b - a) / h).astype(int) + 1
+    while n.prod() > 36e6: h *= 1.12; n = np.ceil((b - a) / h).astype(int) + 1              # (la grilla nunca pasa de unos 700 MB: con un paso muy fino se comía los 16 GB de la máquina)
+    S = np.ones(n, bool)
     for p in piezas:
         A, B, C = p.V[p.T[:, 0]], p.V[p.T[:, 1]], p.V[p.T[:, 2]]; k = max(2, int(np.ceil(np.percentile(np.linalg.norm(B - A, axis=1), 95) / h * 1.5)))
         for i in range(k + 1):

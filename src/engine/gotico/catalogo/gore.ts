@@ -1,4 +1,4 @@
-import { registrar, type Arma } from '../objeto';
+import { registrar, type Arma, type ObjetoDef } from '../objeto';
 import { MATERIALES } from '../materiales';
 import { ruido, hash3, bulto, LUZ, type Comp, type Escena, type Pieza, type V3 } from '../render';
 import { G, raiz, bajoTierra } from '../kit_muerte';
@@ -147,11 +147,13 @@ interface Def {
   /** muestras por lado fijas: las manchas finas se pintan siempre con 2 (sin el picado de la sombra sobre lo chato) */
   ss?: number;
   armar: (v: string, f: number, g: G, a: Arma) => Res;
+  /** pintor propio por punto (la losa del sello roto): `armar` queda para la luz y el mapa */
+  pintar?: ObjetoDef['pintar'];
 }
 /** Registra con el grupo raíz de kit_muerte; corta lo que quedó bajo el piso salvo `sinCorte`. */
 export function reg(...ds: Def[]) {
   for (const d of ds) registrar({
-    id: d.id, nombre: d.nombre, tema: T, variantes: d.variantes, huella: d.huella ?? [1, 1], bloquea: d.bloquea ?? false, cuadros: d.cuadros, t: d.t, plano: d.plano,
+    id: d.id, nombre: d.nombre, tema: T, variantes: d.variantes, huella: d.huella ?? [1, 1], bloquea: d.bloquea ?? false, cuadros: d.cuadros, t: d.t, plano: d.plano, ...(d.pintar ? { pintar: d.pintar } : {}),
     armar: (v, f, a) => {
       const { ps, g } = raiz(a), r = d.armar(v, f, g, a);
       if (!d.sinCorte) bajoTierra(ps);

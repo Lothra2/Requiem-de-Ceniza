@@ -13,6 +13,33 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+// (27 dic 2026, Rick: «no es fluido ni en el PC») Las matrices sin repetir. Cada paso de la pose (la mano al mango, el codo, los pies clavados, la tela) pide el esqueleto al día, y se rehacía entero unas
+// cincuenta veces por cuadro aunque entre una y otra se hubiera movido un hueso solo: era la quinta parte de lo que costaba el juego en el PC. Ahora cada nodo recuerda de qué sitio, giro y tamaño salió su
+// matriz y con cuál de su padre, y solo se rehace si algo de eso cambió. Los números son los mismos, uno por uno. `__matricesTodas` lo de antes.
+if (!(window.__matricesTodas ?? window.parent?.__matricesTodas)) {
+  const P = THREE.Object3D.prototype; let serie = 0; const uno = new THREE.Matrix4(), mm = new THREE.Matrix4();
+  const pon = (o) => {
+    const pa = o.parent; let mal = o._mv === undefined;
+    if (o.matrixAutoUpdate) {
+      const p = o.position, q = o.quaternion, s = o.scale; let c = o._mc;
+      if (c === undefined) { c = o._mc = new Float64Array(10); c[0] = NaN; }
+      if (c[0] !== p.x || c[1] !== p.y || c[2] !== p.z || c[3] !== q._x || c[4] !== q._y || c[5] !== q._z || c[6] !== q._w || c[7] !== s.x || c[8] !== s.y || c[9] !== s.z) {
+        c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; o.matrix.compose(p, q, s); mal = true; }
+    } else mal = true;
+    const vp = pa === null ? 0 : pa._mv;
+    if (mal || o._mp !== pa || o._mpv !== vp) { if (pa === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(pa.matrixWorld, o.matrix); o._mv = ++serie; o._mp = pa; o._mpv = vp; }
+    o.matrixWorldNeedsUpdate = false;
+  };
+  P.updateMatrixWorld = function (force) { pon(this); const h = this.children; for (let i = 0, l = h.length; i < l; i++) { const k = h[i]; if (k.matrixWorldAutoUpdate === true || force === true) k.updateMatrixWorld(force); } };
+  P.updateWorldMatrix = function (arriba, abajo) { const pa = this.parent; if (arriba === true && pa !== null && pa.matrixWorldAutoUpdate === true) pa.updateWorldMatrix(true, false); pon(this); if (abajo === true) { const h = this.children; for (let i = 0, l = h.length; i < l; i++) if (h[i].matrixWorldAutoUpdate === true) h[i].updateWorldMatrix(false, true); } };
+  // la piel: su inversa solo si se movió, y los huesos que la mueven, de a uno (y la tabla de huesos sube a la tarjeta una vez, no en cada pasada)
+  THREE.SkinnedMesh.prototype.updateMatrixWorld = function (force) { P.updateMatrixWorld.call(this, force); if (this._mb === this._mv && this._mm === this.bindMode) return; this._mb = this._mv; this._mm = this.bindMode; this.bindMatrixInverse.copy(this.bindMode === 'detached' ? this.bindMatrix : this.matrixWorld).invert(); };
+  THREE.Skeleton.prototype.update = function () {
+    const B = this.bones, I = this.boneInverses, M = this.boneMatrices, n = B.length; let v = this._mv, cambia = false; if (v === undefined || v.length !== n) v = this._mv = new Float64Array(n); if (this._mM !== M) { v.fill(NaN); this._mM = M; }
+    for (let i = 0; i < n; i++) { const b = B[i], w = b ? b._mv : 0; if (v[i] === w) continue; v[i] = w; cambia = true; mm.multiplyMatrices(b ? b.matrixWorld : uno, I[i]); mm.toArray(M, i * 16); }
+    if (cambia && this.boneTexture !== null) this.boneTexture.needsUpdate = true;
+  };
+}
 
 const KZ = Math.sqrt(1.5);
 const V0 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

@@ -4,6 +4,7 @@ import { createRaster, type Raster } from '../../core/raster';
 import { G, bloque, vela, llama, cadena, cuervo, calavera, huesoLargo, costillar, cascotes, rr, onda, type Op } from '../kit_muerte';
 import { reg, cuerpo, juntas, POSES, Mancha, ManchaPared, SUP, PALETAS, GIBS, type Pose } from './gore';
 import { foso } from './utileria';
+import { pintarSello } from './sello_roto';
 
 /**
  * Horror para ambientar (para un jugador adulto): lo que deja el enemigo a su paso y lo que se mueve en lo oscuro.
@@ -819,6 +820,8 @@ reg({
   },
 }, {
   id: 'sed_sello_roto', nombre: ['Sello roto', 'Broken seal'], variantes: ['uno', 'dos', 'tres', 'cuatro', 'cinco'], huella: [7, 7], plano: true,
+  // (27 dic 2026) la losa tallada y reventada de sello_roto.ts; al hornear, `__selloViejo` vuelve al disco de cajas de abajo (que además alumbraba de celeste por sus runas)
+  ...((globalThis as any).__selloViejo ? {} : { pintar: (v: string) => pintarSello(v) }),
   armar: (v, _f, g, a) => {
     // la losa redonda en cinco gajos corridos (el que se soltó, hundido y sin su brillo), aro de siete muescas: seis con su
     // piedra, una vacía (la voz que se cansó), y la grieta que cruza
@@ -826,7 +829,7 @@ reg({
     for (let i = 0; i < 5; i++) {
       const a0 = (i / 5) * TAU + 0.2, a1 = ((i + 1) / 5) * TAU + 0.2, am = (a0 + a1) / 2, corr = i === roto ? 2.6 : 0.5 + a.r() * 0.6;
       for (let k = 0; k < 6; k++) { const t = a0 + ((k + 0.5) / 6) * (a1 - a0); for (const [d, w] of [[R * 0.3, R * 0.34], [R * 0.72, R * 0.36]] as const) g.sub(Math.cos(am) * corr + Math.cos(t) * d, Math.sin(am) * corr + Math.sin(t) * d, i === roto ? -0.5 : 0, (t * 180) / Math.PI).caja(0, 0, 0, w, (d * (a1 - a0)) / 6 + 0.9, 1.1, { mat: 'sed_losa', tono: (i === roto ? -0.2 : 0) + r2(a, 0.05) }); }
-      g.sub(Math.cos(am) * (R * 0.5 + corr), Math.sin(am) * (R * 0.5 + corr), 1, (am * 180) / Math.PI).caja(0, 0, 0, 7, 1, 0.4, { mat: i === roto ? 'sed_vidrio_negro' : 'runa', tono: i === roto ? 0 : -0.25 });
+      g.sub(Math.cos(am) * (R * 0.5 + corr), Math.sin(am) * (R * 0.5 + corr), 1, (am * 180) / Math.PI).caja(0, 0, 0, 7, 1, 0.4, { mat: i === roto || !(globalThis as any).__selloViejo ? 'sed_vidrio_negro' : 'runa', tono: i === roto ? 0 : -0.25 });
     }
     for (let i = 0; i < 7; i++) { const t = (i / 7) * TAU; g.elip(Math.cos(t) * R * 0.98, Math.sin(t) * R * 0.98, 0.4, 3.2, 3.2, 1, { mat: 'sed_vidrio_negro' }); if (i !== 4) g.elip(Math.cos(t) * R * 0.98, Math.sin(t) * R * 0.98, 1, 1.9, 1.9, 1.3, { mat: 'mu_cera', tono: -0.1 }); }
     g.elip(0, 0, 0.6, 5, 5, 1, { mat: 'sed_vidrio_negro' });

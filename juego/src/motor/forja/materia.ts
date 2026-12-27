@@ -18,8 +18,8 @@ export const V_PLENO = `#version 300 es
 out vec2 v; void main() { v = vec2(gl_VertexID == 1 ? 2.0 : 0.0, gl_VertexID == 2 ? 2.0 : 0.0); gl_Position = vec4(v * 2.0 - 1.0, 0.0, 1.0); }`;
 
 /** Lo que mueve cada punto con sus huesos (tH: fila 0 ahora, fila 1 el cuadro anterior; tres puntos por hueso). */
-export const PIEL = `uniform highp sampler2D tH;
-void huesos(uvec4 b, vec4 w, int f, out vec4 r0, out vec4 r1, out vec4 r2) { r0 = r1 = r2 = vec4(0.0); for (int i = 0; i < 4; i++) { if (w[i] < 0.004) continue; int x = int(b[i]) * 3; r0 += w[i] * texelFetch(tH, ivec2(x, f), 0); r1 += w[i] * texelFetch(tH, ivec2(x + 1, f), 0); r2 += w[i] * texelFetch(tH, ivec2(x + 2, f), 0); } }
+export const PIEL = `uniform highp sampler2D tH; uniform float uFija; uniform vec4 uF0, uF1, uF2;
+void huesos(uvec4 b, vec4 w, int f, out vec4 r0, out vec4 r1, out vec4 r2) { if (uFija > 0.5) { r0 = uF0; r1 = uF1; r2 = uF2; return; } r0 = r1 = r2 = vec4(0.0); for (int i = 0; i < 4; i++) { if (w[i] < 0.004) continue; int x = int(b[i]) * 3; r0 += w[i] * texelFetch(tH, ivec2(x, f), 0); r1 += w[i] * texelFetch(tH, ivec2(x + 1, f), 0); r2 += w[i] * texelFetch(tH, ivec2(x + 2, f), 0); } }
 `;
 export const V_CUERPO = `#version 300 es
 precision highp float; precision highp int; layout(location=0) in vec3 aP; layout(location=1) in float aM; layout(location=2) in vec2 aN; layout(location=3) in uvec4 aB; layout(location=4) in vec4 aW; layout(location=5) in vec4 aX; layout(location=6) in vec2 aU;
@@ -34,7 +34,7 @@ precision highp float; precision highp int; layout(location=0) in vec3 aP; layou
 uniform mat4 uVP; uniform vec4 uC, uUv; ${PIEL}out vec2 vU; out vec4 vX; flat out int vM; out vec3 vR; void main() { vec4 a, b, c, q = vec4(aP * uC.w + uC.xyz, 1.0); huesos(aB, aW, 0, a, b, c); vR = q.xyz; vU = aU * uUv.zw + uUv.xy; vX = aX; vM = int(aM + 0.5); gl_Position = uVP * vec4(dot(a, q), dot(b, q), dot(c, q), 1.0); }`;
 
 /** Lo que comparten todos los pinceles de materia. */
-export const COMUN = `precision highp float; precision highp int; uniform highp sampler3D tRu; uniform float uT, uHuella;
+export const COMUN = `precision highp float; precision highp int; uniform highp sampler3D tRu; uniform float uT, uHuella, uJ;
 #define ru(p) texture(tRu, p)
 float sm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 /** El calor de la brasa: de negro a rojo hondo, naranja y casi blanco. */
@@ -55,7 +55,9 @@ void m_tela_quemada(inout Sup s, vec3 R, vec2 u, vec4 x, float cer) { float ca =
   float t = uT * 0.25, fi = exp(-max(j, 0.0) * 13.0) * sm(0.05, 0.45, va), q = ru(vec3(u * vec2(1.9, 0.52), 0.66)).a, q2 = ru(vec3(u * vec2(5.5, 1.7), 0.18)).a, la = 0.55 + 0.45 * sin(uT * 1.7 + a.g * 21.0 + u.y * 3.0) * (0.6 + 0.4 * b.g), z = ca * (0.8 + 0.6 * uCalor);
   float br = (sm(0.085, 0.0, q) * 0.9 + sm(0.06, 0.0, q2) * 0.45) * sm(0.40, 0.62, a.g + z * 0.20) * z; br = br * la + fi * (0.18 + 0.80 * z) * (0.45 + 0.8 * ru(vec3(u * vec2(3.0, 1.0), t)).r); s.e = brasa(br); s.c *= 1.0 - 0.75 * clamp(fi + br, 0.0, 1.0); }
 // lino viejo
-void m_lino(inout Sup s, vec3 R, vec2 u, vec4 x, float cer) { float ao = x.y; vec4 a = ru(R * 1.7), b = ru(R * 8.0); s.c = mix(vec3(0.56, 0.525, 0.47), vec3(0.26, 0.225, 0.185), clamp(sm(0.42, 0.75, a.r) * 0.6 + (1.0 - ao) * 0.55, 0.0, 1.0)) * (0.86 + 0.28 * b.r); s.a = 0.9; s.v = 0.5; s.h = (b.r - 0.5) * 0.0014; vec2 k = u * 1100.0; float tr = sin(k.x) * sin(k.y); s.h += tr * 0.00009 * cer; s.c *= 1.0 + 0.16 * tr * cer; }
+void m_lino(inout Sup s, vec3 R, vec2 u, vec4 x, float cer) { float ao = x.y; vec4 a = ru(R * 1.7), b = ru(R * 8.0), g = ru(R * 26.0); // las arrugas finas corren a lo ancho y se juntan de a varias
+  float w1 = ru(vec3(R.xy * 1.3 + a.rg * 0.10, R.z * 4.6 + a.b * 0.45)).r, w2 = ru(vec3(R.xy * 2.6 + b.rg * 0.05, R.z * 10.0 + a.r * 0.9)).g, ar = 1.0 - abs(w1 * 2.0 - 1.0) * 1.7, a2 = 1.0 - abs(w2 * 2.0 - 1.0) * 1.8, hon = clamp(sm(0.55, 1.0, ar) * 0.7 + sm(0.5, 1.0, a2) * 0.45, 0.0, 1.0);
+  s.c = mix(vec3(0.56, 0.525, 0.47), vec3(0.25, 0.215, 0.175), clamp(sm(0.42, 0.75, a.r) * 0.55 + (1.0 - ao) * 0.6 + hon * 0.16, 0.0, 1.0)) * (0.84 + 0.24 * b.r + 0.12 * g.r); s.a = 0.92; s.v = 0.35; s.h = (b.r - 0.5) * 0.0012 - ar * 0.0013 - a2 * 0.0005 + (g.r - 0.5) * 0.0004; vec2 k = u * 1100.0; float tr = sin(k.x) * sin(k.y); s.h += tr * 0.00009 * cer; s.c *= 1.0 + 0.16 * tr * cer; }
 // hueso con piel seca; las puntas (calor) arden
 void m_hueso(inout Sup s, vec3 R, vec2 u, vec4 x, float cer) { float ca = x.x, ao = x.y, cu = x.z; vec4 a = ru(R * 3.0), b = ru(R * vec3(16.0, 16.0, 5.0)); float ho = 1.0 - sm(0.25, 0.85, ao), q = sm(0.10, 0.45, ca) * (1.0 - sm(0.45, 0.8, ca) * 0.5); s.c = mix(vec3(0.50, 0.435, 0.345), vec3(0.20, 0.145, 0.105), clamp(ho * 0.8 + sm(0.5, 0.78, a.g) * 0.55 + sm(0.42, 0.12, cu) * 0.5, 0.0, 1.0)) * (0.8 + 0.4 * b.r); s.c = mix(s.c, vec3(0.035, 0.022, 0.018), q * 0.85); s.a = 0.5; s.s = 0.4; s.h = (b.r - 0.5) * 0.0011;
   s.e = brasa(pow(ca, 1.9) * (1.05 + 0.5 * uFuria) * (0.82 + 0.25 * sin(uT * 5.0 + R.x * 60.0)) + sm(0.07, 0.0, b.a) * sm(0.12, 0.5, ca) * 0.7); }
@@ -66,8 +68,8 @@ void m_plata(inout Sup s, vec3 R, vec2 u, vec4 x, float cer) { float ao = x.y, c
 // carbón encendido
 void m_carbon(inout Sup s, vec3 R, vec2 u, vec4 x, float cer) { vec4 a = ru(R * 4.5 + vec3(0.0, 0.0, -uT * 0.02)), b = ru(R * 11.0); float f = 0.55 + 0.45 * sin(uT * 1.9 + a.g * 16.0); s.c = vec3(0.022, 0.018, 0.017); s.a = 0.95; s.h = (b.r - 0.5) * 0.003; s.e = brasa((sm(0.32, 0.0, a.a) * 0.95 + sm(0.22, 0.0, b.a) * 0.4 + 0.22) * x.x * (0.75 + 0.55 * f) * (1.0 + 0.5 * uCalor)); }
 `;
-/** Lo que un cuerpo trae de suyo: `falta` (GLSL, el cuerpo de float falta(int m, vec3 R, vec2 u, vec4 x): menos de 0 no se pinta, para telas y membranas rotas), `mas` (funciones propias) y `hace` (el cuerpo de la elección: llena `s` según `m`). */
-export interface Materia { id: string; falta?: string; mas?: string; hace: string }
+/** Lo que un cuerpo trae de suyo: `falta` (GLSL, el cuerpo de float falta(int m, vec3 R, vec2 u, vec4 x): menos de 0 no se pinta, para telas y membranas rotas; ahí también se lee uDes, de 0 a 1 mientras se deshace), `mas` (funciones propias) y `hace` (el cuerpo de la elección: llena `s` según `m`). */
+export interface Materia { id: string; falta?: string; mas?: string; hace: string; /** el cuerpo de `vec3 polvo(float de, vec3 R)`: la luz del borde cuando se deshace al morir (sin él, brasa) */ polvo?: string }
 /** La luz: una principal con sombra, una de atrás que recorta, hasta seis puntos (velas, brasas, fogatas), el cielo y el piso, y un entorno para los brillos. */
 export const LUZ = `uniform vec3 uLd, uLc, uRd, uRc, uCi, uPi; uniform vec4 uPu[6], uPc[6]; uniform int uNp; uniform highp sampler2DShadow tSo; uniform mat4 uSo; uniform vec4 uSoP; uniform vec3 uOjo; uniform float uOrto; uniform float uRecorte;
 float D_(float nh, float a) { float q = a * a, d = nh * nh * (q - 1.0) + 1.0; return q / (3.14159 * d * d + 1e-6); }
@@ -82,20 +84,23 @@ vec3 alumbra(Sup s, vec3 P, vec3 N, vec3 V, float ao, float so) { float nv = max
   for (int i = 0; i < uNp; i++) { vec3 d = uPu[i].xyz - P; float q = dot(d, d), r = uPu[i].w, k = clamp(1.0 - q * q / (r * r * r * r), 0.0, 1.0); k = k * k / (q + 0.012); if (k < 0.001) continue; c += una(s, N, V, d * inversesqrt(q), f0, nv, 1.0) * uPc[i].rgb * k * mix(1.0, ao, uPc[i].w); }
   vec3 am = mix(uPi, uCi, sm(-0.75, 0.9, N.z)); c += s.c * (1.0 - s.m) * am * ao * ao; vec3 Rr = reflect(-V, N); float so2 = sm(0.0, 0.7, ao); vec3 F = F_(f0, nv) ; F = f0 + (max(vec3(1.0 - s.a), f0) - f0) * pow(1.0 - nv, 5.0); c += entorno(Rr, s.a * s.a) * F * so2 * (1.0 - 0.55 * s.a) * 1.15; return c; }
 `;
-const FALTA = (m: Materia) => `float falta(int m, vec3 R, vec2 u, vec4 x) { ${m.falta ?? 'return 1.0;'} }
+const FALTA = (m: Materia) => `uniform float uDes; float falta(int m, vec3 R, vec2 u, vec4 x) { ${m.falta ?? 'return 1.0;'} }
 `;
 export const pincelCuerpo = (q: Materia) => `#version 300 es
-${COMUN}${SUP}${BIBLIOTECA}${FALTA(q)}${q.mas ?? ''}
-Sup materia(int m, vec3 R, vec2 u, vec4 x, vec3 N, float cer) { Sup s; s.c = vec3(0.2); s.a = 0.7; s.m = 0.0; s.e = vec3(0.0); s.v = 0.0; s.s = 0.0; s.h = 0.0; ${q.hace} return s; }
+${COMUN}${SUP}in vec3 vW, vN, vR; in vec2 vU; in vec4 vX, vCl, vAn; flat in int vM; uniform vec4 uTinte; uniform vec2 uRes, uZs; uniform float uObt; layout(location=0) out vec4 oC; layout(location=1) out vec4 oV;
 ${LUZ}
-in vec3 vW, vN, vR; in vec2 vU; in vec4 vX, vCl, vAn; flat in int vM; uniform vec4 uTinte; uniform vec2 uRes, uZs; uniform float uObt, uDes; layout(location=0) out vec4 oC; layout(location=1) out vec4 oV;
+/** Hacia el ojo desde este punto (lo que hace falta para ver adentro de un cristal). */
+vec3 haciaOjo() { return uOrto > 0.5 ? uOjo : normalize(uOjo - vW); }
+${BIBLIOTECA}${FALTA(q)}${q.mas ?? ''}
+vec3 polvo(float de, vec3 R) { ${q.polvo ?? 'return brasa(de * 1.4);'} }
+Sup materia(int m, vec3 R, vec2 u, vec4 x, vec3 N, float cer) { Sup s; s.c = vec3(0.2); s.a = 0.7; s.m = 0.0; s.e = vec3(0.0); s.v = 0.0; s.s = 0.0; s.h = 0.0; ${q.hace} return s; }
 vec3 bache(vec3 P, vec3 N, float h) { vec3 dx = dFdx(P), dy = dFdy(P), a = cross(dy, N), b = cross(N, dx); float d = dot(dx, a); vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b); return normalize(abs(d) * N - g); }
 void main() { vec3 V = uOrto > 0.5 ? uOjo : normalize(uOjo - vW), N = normalize(vN); if (dot(N, V) < 0.0) N = -N; if (falta(vM, vR, vU, vX) < 0.0) discard;
   // al deshacerse (la muerte) se la come la brasa de abajo hacia arriba
   float de = 0.0; if (uDes > 0.0) { float n = ru(vR * 0.9).r * 0.7 + ru(vR * 3.4).r * 0.3, z = uDes * 1.9 - 0.45 - (vR.z - uZs.x) * uZs.y * 0.86 + (n - 0.5) * 1.1; if (z > 0.0) discard; de = exp(z * 16.0); }
   float px = length(fwidth(vR)), cer = sm(0.0016, 0.0005, px); Sup s = materia(vM, vR, vU, vX, N, cer); float fh = sm(0.012, 0.002, px); vec3 M = normalize(mix(N, bache(vW, N, s.h), fh * 0.95 + 0.05)); if (dot(M, V) < 0.02) M = normalize(M + V * (0.03 - dot(M, V)));
-  s.e += brasa(de * 1.4); s.c *= 1.0 - de; float so = sombra(vW, N, gl_FragCoord.xy); vec3 c = alumbra(s, vW, M, V, vX.y, so) + s.e; c = mix(c, uTinte.rgb, uTinte.a); oC = vec4(min(c, vec3(60.0)), 1.0);
-  vec2 v = (vCl.xy / vCl.w - vAn.xy / vAn.w) * 0.5 * uRes * uObt; oV = vec4(v, 0.0, 1.0); }`;
+  s.e += polvo(de, vR); s.c *= 1.0 - de; float so = sombra(vW, N, gl_FragCoord.xy + uJ); vec3 c = alumbra(s, vW, M, V, vX.y, so) + s.e; c = mix(c, uTinte.rgb, uTinte.a); oC = vec4(min(c, vec3(60.0)), 1.0);
+  vec2 v = (vCl.xy / vCl.w - vAn.xy / vAn.w) * 0.5 * uRes * uObt; oV = vec4(v, uOrto > 0.5 ? gl_FragCoord.z : distance(uOjo, vW), 1.0); }`;
 /** Para el mapa de sombra. */
 export const pincelSombra = (q: Materia) => `#version 300 es
 ${COMUN}${FALTA(q)}in vec2 vU; in vec4 vX; flat in int vM; in vec3 vR; void main() { if (falta(vM, vR, vU, vX) < 0.0) discard; }`;

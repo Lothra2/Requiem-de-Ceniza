@@ -1,0 +1,59 @@
+# Los jefes y las películas en 3D: el taller y el motor (27 dic 2026)
+
+Rick: "los boss, no me convencen aún, tampoco los videos de los actos, hay cosas horribles y mal hechas. Aplica procedural geometry, PBR textures, atmospheric
+scattering, volumetric light, GPU particles, motion blur donde aplique para hacerlo increíble". Y: "esto para todos los bosses". Los horneados eran maniquíes de proporción
+humana con cuadritos de ruido. La vara es **el retrato pintado de cada uno** (`/tmp/requiem-pruebas/jefes_hf/jefe_<n>_0.png`: 1 Abadesa, 2 Khamer-Ul, 3 Madre Ciénaga,
+4 Hjaldur, 5 Ozmaren, 6 Campana, 7 Aun-Saar): el jefe de la pelea tiene que ser ese, en movimiento.
+
+## Cómo está armado
+
+1. **El taller** (`juego/herramientas/forja3d/`, Python con numba y Blender): esculpe por código (campos de distancia), suelta la tela de verdad y escribe un solo archivo
+   `juego/public_prueba/mov/forja/<id>.fj` (malla densa, malla liviana para la pelea, esqueleto, pesos, oclusión, curvatura, nodos de tela).
+   `PY=/tmp/claude-0/-home-user/84e57615-231a-5153-a2c5-888b23959ce6/scratchpad/bl/v/bin/python` (bpy 5.3, numba, scikit-image, fast-simplification, scipy). Correr desde la carpeta `forja3d`.
+2. **El motor** (`juego/src/motor/forja/`): WebGL2 propio. `materia.ts` (los materiales se calculan en la tarjeta punto por punto con un ruido 3D: ninguna imagen), `tarjeta.ts` (luz física
+   GGX con sombra de verdad, luces de punto, llamas, partículas que nacen donde estaba el hueso cuando nacieron, resplandor, desenfoque por punto, tonos de cine), `modelo.ts` (baja el .fj),
+   `cuerpo.ts` (huesos, brazos y piernas que llegan a donde se les pide, tela con peso), `andar.ts` (los pies clavados: nadie patina).
+3. **Cada jefe** (`juego/src/render/jefes3d/<id>.ts`): exporta `MATERIA`, `FICHA` y la clase `Viva` (sus posturas, sus gestos por ataque, su física, sus luces y sus partículas). El molde es `abadesa.ts`.
+4. **La pelea** (`juego/src/render/jefe3d.ts`): une el cuerpo con el monstruo. El módulo se encuentra solo por su nombre (`CUAL`: sprite → id). Sin archivo, sin tarjeta de verdad o si algo
+   falla, sale el horneado de siempre. Va al mismo grano que el mundo (un punto del dibujo por punto), con 3 x 3 muestras: un cuerpo el doble de fino se ve pegado de otro juego
+   (`__jefes3dFino` lo saca fino). Banderas: `__jefes3dViejos` (todos los de antes), `__jefe3dViejo = '<id>'` (uno), `__jefes3dSiempre` (en la nube, sin tarjeta), `__sinDesenfoque`.
+
+## Hacer un jefe, paso a paso
+
+Archivos de un jefe (nadie toca los de otro ni los comunes): `forja3d/<id>.py` (y `<id>_tela.py` si lleva tela), `mov/forja/<id>.fj`, `render/jefes3d/<id>.ts`.
+Ids: abadesa, khamer, madre, hjaldur, ozmaren, campana, aunsaar.
+
+1. **Mirar** el retrato entero y por pedazos, su sección en `notas/jefes.md`, su pelea en `juego/src/juego/jefe_<x>.ts` (los `id` de sus ataques, cuánto duran aviso, acción y recuperación, qué dispara y
+   desde dónde) y lo que ya se dibuja alrededor en `render/jefe_<x>_mundo.ts` (eso sigue igual).
+2. **Esculpir**. Metros, Z arriba, el cuerpo mira a -Y, su izquierda es +X. Una persona mide 1,75. Se esculpe en la postura del retrato (no en T) con el esqueleto a esa medida. Masas grandes
+   primero (silueta), después forma, después piel. `python <id>.py <pieza>` saca una foto con Cycles en 10 s: comparar con el retrato al lado y corregir hasta que sea. Cabeza y manos van 1,15 a 1,25
+   veces más grandes que las de verdad: la pelea se ve desde arriba y a 160 puntos de alto, y ahí se tienen que leer.
+3. **Tela** (`tela.simular`): cada prenda es una grilla (u a lo ancho, v a lo largo) cortada con la forma casi final y se suelta 35 a 60 cuadros. Primero lo de abajo, cada prenda ya caída es sólido para la
+   que va encima. La tela arranca por fuera (`apartar` en abadesa_tela.py).
+4. **Piezas** (`Pieza`): material (`mat`), `calor` (0 a 1: donde arde o brilla), `var` (0 a 1: donde se rompe o cambia), `uv` en metros. `recortar` saca lo que siempre queda tapado.
+5. **Huesos y pesos**: `ex.pesos_tramos` (por cercanía a los tramos), `ex.rejilla` (los nodos de una tela), `fijo` (una pieza dura a un hueso). Hasta 384 huesos contando los nodos. `ex.escribir(...)`.
+   Metas: 120 a 200 mil puntos, la liviana 60 a 100 mil triángulos, el archivo por debajo de 5 MB. `p.poca = 0.5` deja más densa una pieza en la liviana (la cara).
+6. **Materia** (GLSL en su archivo): `BIBLIOTECA` ya trae tela quemada, lino, hueso, hierro, plata y carbón. Lo propio va en `mas` con su prefijo. `ru(p)` es el ruido (r y g manchas, b celdas, a el filo entre
+   celdas; 8 celdas por unidad). También se puede leer el lugar en el mundo (`vW`), la normal (`vN`), `haciaOjo()` y las luces (`uLd`, `uLc`, `uRd`, `uRc`): con eso se ve adentro de un cristal o se deja pasar la luz. `brasa(h)` el color del fuego. `s.h` es el relieve fino en metros. Los colores van en lineal: el negro de una tela 0,03, el hueso 0,5, nada pasa de 0,9.
+7. **Vida** (`Viva`): `paso(e)` recibe la `Entrada` (qué hace en la pelea) y devuelve la `Salida`. Todo con peso: arranque que se carga, golpe rápido, se pasa y se asienta. Lo que cuelga va por
+   resorte, péndulo o tela. Respira siempre. La cabeza busca al héroe. Un gesto distinto para cada ataque (aviso, acción, recuperación), el golpe común, el conjuro, andar y correr, el cambio de fase
+   (`trans`), la caída vulnerable (`vul`, `rodillas`), el golpe recibido (`golpe`) y la muerte (`muerto`, `tm` en segundos, 3 a 4 s, con `deshace` u otra cosa propia de él). Los que pisan van con
+   `Andar` y `miembro`. La acción del kit manda el tiempo: la mano llega al sitio justo cuando el ataque sale.
+   La `Salida` lleva además `familias` (hasta 5 de partículas: `color` propio en lineal, `sube` negativo cae), `llamas` (con `color`), `halos` (luz que se ve en el aire: un resplandor alrededor de un punto,
+   tapado de verdad por el cuerpo, o un haz con dirección, ángulo y largo), `luces` (lo que alumbra la sala) y `piso: false` (no tiende sombra).
+8. **Mirar** en el laboratorio (3 s cada una, `NODE_PATH=$(npm root -g)`): `node juego/herramientas/forja3d/lab.cjs a.png '{"id":"<id>"}'` (grande, contra el retrato), `'{"id":"<id>","modo":"rumbos","cotas":1}'` (los 8 lados
+   como en la pelea, con su cuadro: nada se puede cortar), `'{"id":"<id>","modo":"ataque","at":"<ataque>","av":0.9,"ac":0.5,"re":0.8}'` y `anda`, `corre`, `pega`, `lanza`, `trans`, `cae`, `muere`.
+9. **En la pelea**: `node juego/herramientas/t5700_jefe3d.cjs <sprite> <etiqueta> [quieto,anda,<ataque>...|todos] [pc|movil]` (hojas en `/tmp/requiem-pruebas/jefes3d/<etiqueta>`).
+
+El servidor de las pruebas va **sin recargas** (`npx vite --config juego/_vite_quieto.config.ts --port 5190`, no se sube): con el de siempre, guardar un archivo corta la prueba de otro.
+
+## Trampas que ya costaron
+
+- **La tela se mete por dentro** si los triángulos del sólido miran hacia adentro: el simulador empuja hacia donde miran (`tela.afuera` ya los da vuelta) y si arranca metida (`apartar`).
+- Una tela que arranca plana sobre una cabeza le hace cuernos: cortarla a la medida (`_red_velo`: una red de puntos a mano, con spline) y clavar lo que tiene que quedar liso.
+- Las cuencas, la nariz y las grietas hondas se comen la cara en la malla: la forma va suave y el negro de un ojo lo pinta la materia con las coordenadas locales (`a_porcelana`).
+- El cráneo que se usa de sólido no se dibuja: la parte visible es otra malla.
+- `malla_sdf` guarda lo ya hecho en `/tmp/w/forja/cache` con la huella del código (de la función y de todo lo que usa): lo que no cambió sale al instante. Un campo dentro de otra función no puede llevar `cache=True`.
+- Nada de luces blancas fuertes: la principal de `ab.lc` entre 1,6 y 2,2. A 160 puntos lo que separa del fondo es el recorte de atrás (`rd`, `recorte`) y lo que arde. Partículas chicas: `tam` 0,5 a 0,7.
+- El mundo del juego es espejo en x del modelo: `escribir({ espejo: true })` lo da vuelta, y la raíz va en `[-e.x / k, e.y / k, alto]`.
+- Mirar siempre la versión de la pelea (modo `rumbos`): lo que se ve increíble grande se puede volver un manchón a 160 puntos. La silueta manda.

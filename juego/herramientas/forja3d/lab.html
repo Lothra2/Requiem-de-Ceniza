@@ -1,17 +1,37 @@
 <!doctype html><meta charset="utf-8"><title>laboratorio de los cuerpos 3D</title><body style="margin:0;background:#15131a"><script type="module">
+// El laboratorio de los cuerpos 3D (lo maneja lab.cjs): pinta una tira con el motor de verdad, sin el juego.
 import { Tarjeta, vistaJuego, OJO_JUEGO } from '/src/motor/forja/tarjeta.ts';
 import { bajarModelo } from '/src/motor/forja/modelo.ts';
 import { PM } from '/src/render/jefes3d/tipos.ts';
-const VIVAS = import.meta.glob('/src/render/jefes3d/*.ts');
-const T = new Tarjeta(); let D = {};
+const VIVAS = import.meta.glob('/src/render/jefes3d/*.ts'), T = new Tarjeta(), D = {};
 window.__listaT = () => T.lista(); window.__mal = () => globalThis.__forjaMal ?? '';
-/** o: {id, w, h, ss, u (puntos por metro), n, e (campos de la entrada), desde (segundos que corre antes), pasos: [segundos], fondo} : devuelve una tira */
-window.__tira = async (o) => { const id = o.id ?? 'abadesa'; if (!D[id]) { const Q = await VIVAS['/src/render/jefes3d/' + id + '.ts'](); T.materia(Q.MATERIA); const m = await bajarModelo(id); while (!T.lista()) { if (window.__mal()) return { mal: window.__mal() }; await new Promise((r) => setTimeout(r, 50)); } D[id] = { m, K: Q.Viva, M: Q.MATERIA }; }
-  const { m, K, M } = D[id], A = new K(m), g = T.subir(m, M); g.poca = !!o.poca; T.semillas(g, A.semillas(o.n ?? 1400)); if (o.k) A.k = o.k; const w = o.w ?? 420, h = o.h ?? 420, cv = document.createElement('canvas'), N = o.pasos.length, col = o.col ?? N; cv.width = w * col; cv.height = h * Math.ceil(N / col); const c = cv.getContext('2d'); let t = 20, ms = []; const E = { t, dt: 0, x: 0, y: 0, g: 45, acc: 'quieto', u: 0, ta: 0, dur: 0, golpeEn: 0, fase: 0, vida: 1, at: null, trans: 0, vul: 0, rodillas: false, golpe: null, muerto: false, tm: 0, alto: 0, hx: null, hy: null };
-  const fn = o.e ? new Function('s', 'E', o.e) : null; let s = -(o.desde ?? 0.8), i = 0; const d = 1 / (o.hz ?? 60);
-  while (i < N) { s += d; t += d; E.t = t; E.dt = d; if (fn) fn(s, E); const S = A.paso(E); T.huesos(g, A.c.H, A.c.A, t); if (s >= o.pasos[i] - 1e-6) { const u = (o.u ?? PM) , ok = T.jefe({ w, h, ss: o.ss ?? 2, vp: vistaJuego(w, h, u, o.ox ?? w / 2, o.oy ?? h * 0.9, [E.x * (o.sigue === false ? 0 : 1), E.y * (o.sigue === false ? 0 : 1), 0]), ojo: OJO_JUEGO, orto: true, centro: S.centro, radio: S.radio, cuerpo: g, huesos: A.c.H, antes: A.c.A, ab: S.ab, t, dt: d, obturador: o.obt ?? 0.02, deshace: S.deshace, furia: S.furia, calor: S.calor, familias: S.familias, llamas: S.llamas, brillo: o.brillo, px: o.px ?? Math.max(1, u / PM), pm: u * A.k });
-      if (!ok) return { mal: window.__mal() || 'no pintó' }; const X = (i % col) * w, Y = Math.floor(i / col) * h; c.fillStyle = o.fondo ?? '#2b2622'; c.fillRect(X, Y, w, h); if (o.piso !== false) { c.save(); c.beginPath(); c.rect(X, Y, w, h); c.clip(); c.strokeStyle = 'rgba(0,0,0,.28)'; const ox = X + (o.ox ?? w / 2), oy = Y + (o.oy ?? h * 0.9), q = 16 * u / PM; for (let k = -14; k < 15; k++) { c.beginPath(); c.moveTo(ox + (k - 14) * q * 2, oy + (k + 14) * q); c.lineTo(ox + (k + 14) * q * 2, oy + (k - 14) * q); c.stroke(); c.beginPath(); c.moveTo(ox + (k - 14) * q * 2, oy - (k + 14) * q); c.lineTo(ox + (k + 14) * q * 2, oy - (k - 14) * q); c.stroke(); } c.restore(); }
-      c.save(); c.beginPath(); c.rect(X, Y, w, h); c.clip(); c.drawImage(T.lienzo, w * 2, 0, w, h, X, Y, w, h); c.drawImage(T.lienzo, 0, 0, w, h, X, Y, w, h); c.globalCompositeOperation = 'lighter'; c.drawImage(T.lienzo, w, 0, w, h, X, Y, w, h); c.restore(); ms.push(T.ms); i++; } }
-  T.borrar(g); return { url: cv.toDataURL('image/png'), ms, tri: m.cab.ni / 3 }; };
+/** o: { id, modo, w, h, u, ss, n, hz, col, amplia, fondo, e, pasos, desde, fase }
+ *  modo 'cerca'  (por omisión): de frente y de espalda, grande (u 140): para mirarlo contra su retrato.
+ *  modo 'rumbos': los 8 lados como sale en la pelea (u 35, la malla liviana), ampliado.
+ *  modo 'ataque': { at, av, ac, re }: el aviso, el golpe y la recuperación en `n` cuadros. 'pega', 'lanza': los golpes comunes. 'anda', 'corre', 'trans', 'cae' (vulnerable) y 'muere'.
+ *  `e` (JS con s = segundos y E = la Entrada) cambia lo que haga falta; `g` el rumbo (45 mira a la cámara, 225 de espalda). */
+window.__tira = async (o) => {
+  const id = o.id ?? 'abadesa'; if (!D[id]) { const Q = await VIVAS['/src/render/jefes3d/' + id + '.ts'](); T.materia(Q.MATERIA); const m = await bajarModelo(id); while (!T.lista()) { if (window.__mal()) return { mal: window.__mal() }; await new Promise((r) => setTimeout(r, 50)); } D[id] = { m, K: Q.Viva, M: Q.MATERIA, F: Q.FICHA }; }
+  const { m, K, M, F } = D[id], modo = o.modo ?? (o.pasos ? 'suelto' : 'cerca'), juego = !['cerca', 'suelto'].includes(modo) || o.juego, u = o.u ?? (juego ? PM : 140), w = o.w ?? (juego ? F.w : 560), h = o.h ?? (juego ? F.h : 900), ox = o.ox ?? w / 2, oy = o.oy ?? (juego ? F.oy : h * 0.9), am = o.amplia ?? (juego ? 2 : 1), n = o.n ?? (modo === 'rumbos' ? 8 : modo === 'cerca' ? 2 : 12), av = o.av ?? 0.9, ac = o.ac ?? 0.6, re = o.re ?? 0.9, g0 = o.g ?? 62, dur = { rumbos: 8, cerca: 2, ataque: av + ac + re, pega: 1.0, lanza: 1.1, anda: 2, corre: 1.4, trans: 2.4, cae: 1.6, muere: 4 }[modo] ?? 2;
+  const pasos = o.pasos ?? Array.from({ length: n }, (_, i) => (modo === 'rumbos' || modo === 'cerca' ? 1.6 * (i + 1) : 0.05 + ((i + 0.5) / n) * dur)), N = pasos.length, col = o.col ?? (modo === 'cerca' ? 2 : 4), hz = o.hz ?? 60, d = 1 / hz;
+  const A = new K(m), gl = T.subir(m, M); gl.poca = o.poca ?? juego; T.semillas(gl, A.semillas(o.brasas ?? F.brasas ?? 1400)); if (o.k) A.k = o.k; const W = w * am, H = h * am, cv = document.createElement('canvas'); cv.width = W * col; cv.height = H * Math.ceil(N / col); const c = cv.getContext('2d'); let t = 20; const ms = [];
+  const E = { t, dt: 0, x: 0, y: 0, g: g0, acc: 'quieto', u: 0, ta: 0, dur: 0, golpeEn: 0, fase: o.fase ?? 0, vida: 1, at: null, trans: 0, vul: 0, rodillas: false, golpe: null, muerto: false, tm: 0, alto: 0, hx: null, hy: null }, fn = o.e ? new Function('s', 'E', o.e) : null; let s = -(o.desde ?? 0.8), i = 0;
+  const guion = () => {
+    if (modo === 'rumbos') E.g = Math.max(0, Math.floor(s / 1.6 - 0.001)) * 45; else if (modo === 'cerca') E.g = s < 1.61 ? 62 : 225;
+    else if (modo === 'ataque') { E.at = s < 0 ? null : s < av ? { id: o.at, fase: 'aviso', t: s, dur: av } : s < av + ac ? { id: o.at, fase: 'accion', t: s - av, dur: ac } : s < av + ac + re ? { id: o.at, fase: 'recupera', t: s - av - ac, dur: re } : null; if (E.at) E.acc = E.at.fase === 'aviso' ? 'lanzar' : 'quieto'; else E.acc = 'quieto'; }
+    else if (modo === 'pega' || modo === 'lanza') { E.acc = s < 0 ? 'quieto' : modo === 'pega' ? 'atacar' : 'lanzar'; E.dur = dur; E.golpeEn = dur * 0.5; E.ta = Math.max(0, s); E.u = Math.max(0, Math.min(1, s / dur)); }
+    else if (modo === 'anda' || modo === 'corre') { E.acc = modo === 'anda' ? 'caminar' : 'correr'; const v = modo === 'anda' ? 1.1 : 2.2, a = (E.g * Math.PI) / 180; E.x += Math.cos(a) * v * d; E.y += Math.sin(a) * v * d; }
+    else if (modo === 'trans') E.trans = s < 0 ? 0 : Math.min(1, s / 2.4); else if (modo === 'cae') { E.vul = s < 0 ? 0 : 1; E.rodillas = s >= 0; } else if (modo === 'muere') { E.muerto = s >= 0; E.tm = Math.max(0, s); }
+  };
+  while (i < N) {
+    s += d; t += d; E.t = t; E.dt = d; guion(); if (fn) fn(s, E); const S = A.paso(E); T.huesos(gl, A.c.H, A.c.A, t); if (s < pasos[i] - 1e-6) continue;
+    const ok = T.jefe({ w, h, ss: o.ss ?? (juego ? 3 : 2), vp: vistaJuego(w, h, u, ox, oy, [E.x, E.y, 0]), ojo: OJO_JUEGO, orto: true, centro: S.centro, radio: S.radio, cuerpo: gl, huesos: A.c.H, antes: A.c.A, ab: S.ab, t, dt: d, obturador: o.obt ?? 0.014, deshace: S.deshace, furia: S.furia, calor: S.calor, familias: S.familias, llamas: S.llamas, halos: S.halos, piso: S.piso, nitido: o.nitido ?? (juego ? 0.45 : 0), brillo: o.brillo, px: o.px ?? Math.max(1, u / PM), pm: u * A.k }); if (!ok) return { mal: window.__mal() || 'no pintó' };
+    const X = (i % col) * W, Y = Math.floor(i / col) * H; c.save(); c.beginPath(); c.rect(X, Y, W, H); c.clip(); c.fillStyle = o.fondo ?? '#2b2622'; c.fillRect(X, Y, W, H); c.translate(X, Y); c.scale(am, am); c.imageSmoothingEnabled = false;
+    if (o.piso !== false) { c.strokeStyle = 'rgba(0,0,0,.28)'; const q = (16 * u) / PM, a = ((E.x - E.y) * u) % (q * 2), b = ((E.x + E.y) * 0.5 * u) % q, X0 = ox - a, Y0 = oy - b; for (let k = -16; k < 17; k++) { c.beginPath(); c.moveTo(X0 + (k - 16) * q * 2, Y0 + (k + 16) * q); c.lineTo(X0 + (k + 16) * q * 2, Y0 + (k - 16) * q); c.stroke(); c.beginPath(); c.moveTo(X0 + (k - 16) * q * 2, Y0 - (k + 16) * q); c.lineTo(X0 + (k + 16) * q * 2, Y0 - (k - 16) * q); c.stroke(); } }
+    c.drawImage(T.lienzo, w * 2, 0, w, h, 0, 0, w, h); c.drawImage(T.lienzo, 0, 0, w, h, 0, 0, w, h); c.globalCompositeOperation = 'lighter'; c.drawImage(T.lienzo, w, 0, w, h, 0, 0, w, h); c.globalCompositeOperation = 'source-over';
+    if (juego && o.cotas) { c.strokeStyle = '#4f8'; c.strokeRect(0.5, 0.5, w - 1, h - 1); c.fillStyle = '#4f8'; c.fillRect(ox - 3, oy, 6, 1); c.fillRect(ox - 20, oy - S.cima * PM * 1.2247, 40, 1); } c.restore(); ms.push(T.ms); i++;
+  }
+  T.borrar(gl); return { url: cv.toDataURL('image/png'), ms, tri: (gl.poca ? m.cab.ni2 : m.cab.ni) / 3 };
+};
 window.__pronto = true;
 </script>

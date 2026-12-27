@@ -14,27 +14,23 @@ def grieta(x, y, z):
     return x - c, w
 @njit(cache=True, fastmath=True)
 def cara(x, y, z):
+    """La máscara de su retrato: loza lisa y sin boca, una nariz apenas, dos cuencas vacías y la grieta que la parte. Lo roto va solo junto a la grieta (las rayas finas y las ramas encendidas, en la materia)."""
     X = abs(x)
-    d = huevo(x, y, z, 0, 0.012, 0.026, 0.076, 0.096, 0.108)
-    d = une(d, huevo(x, y, z, 0, -0.030, -0.050, 0.052, 0.060, 0.066), 0.060)                  # maxilar
-    d = une(d, huevo(x, y, z, 0, -0.072, -0.097, 0.0190, 0.0165, 0.0150), 0.034)               # mentón
-    d = une(d, huevo(X, y, z, 0.036, -0.066, -0.016, 0.017, 0.017, 0.013), 0.030)              # pómulo
-    d = une(d, hueso(X, y, z, 0.004, -0.0835, 0.0300, 0.043, -0.0715, 0.0335, 0.0062, 0.0042), 0.018) # ceja
-    d = quita(d, huevo(X, y, z, 0.052, -0.073, -0.050, 0.008, 0.009, 0.022), 0.034)            # la mejilla apenas hundida
-    # cuencas: caen hacia afuera, hondas y vacías
-    ex, ez = giro(X - 0.0318, z - 0.0085, 0.17); d = quita(d, huevo(ex, y, ez, 0, -0.088, 0, 0.0240, 0.030, 0.0136), 0.0065)
-    d = une(d, hueso(x, y, z, 0, -0.0835, 0.0300, 0, -0.1040, -0.0235, 0.0046, 0.0068), 0.0165)    # nariz
-    d = une(d, huevo(X, y, z, 0.0078, -0.0935, -0.0262, 0.0050, 0.0075, 0.0042), 0.006)         # aletas
-    # la boca: cerrada, apenas un labio de porcelana
-    d = une(d, huevo(x, y, z, 0, -0.0870, -0.0520, 0.0165, 0.0065, 0.0040), 0.007); d = une(d, huevo(x, y, z, 0, -0.0862, -0.0628, 0.0140, 0.0068, 0.0050), 0.008)
-    d = quita(d, caja(x, y, z, 0, -0.096, -0.0572, 0.0180, 0.012, 0.0006, 0.0004), 0.0028)
-    # la grieta y los pedazos que ya se cayeron (a los lados de la grieta, por celdas)
+    d = huevo(x, y, z, 0, 0.012, 0.026, 0.0755, 0.096, 0.108)
+    d = une(d, huevo(x, y, z, 0, -0.028, -0.050, 0.0505, 0.061, 0.068), 0.070)                 # maxilar
+    d = une(d, huevo(x, y, z, 0, -0.068, -0.099, 0.0165, 0.0165, 0.0150), 0.045)               # mentón, en punta
+    d = une(d, huevo(X, y, z, 0.035, -0.062, -0.022, 0.020, 0.019, 0.017), 0.042)              # pómulo
+    d = une(d, hueso(X, y, z, 0.006, -0.0815, 0.0320, 0.043, -0.0705, 0.0345, 0.0060, 0.0040), 0.026) # ceja
+    d = quita(d, huevo(X, y, z, 0.053, -0.074, -0.056, 0.008, 0.009, 0.024), 0.045)            # la mejilla apenas hundida
+    d = une(d, hueso(x, y, z, 0, -0.0825, 0.0260, 0, -0.0930, -0.0190, 0.0036, 0.0056), 0.024) # nariz: un filo que se pierde
+    # cuencas: caen hacia afuera, hondas y vacías, con el canto redondo de la loza
+    ex, ez = giro(X - 0.0318, z - 0.0085, 0.17); d = quita(d, huevo(ex, y, ez, 0, -0.088, 0, 0.0240, 0.030, 0.0136), 0.0052)
     if y < 0.0:
-        g, w = grieta(x, y, z); a, b, q = celdas(x * 66 + 0.35 * ruido(x * 40, y * 40, z * 40), y * 30, z * 66, 5); cerca = suave(0.025, 0.004, abs(g - 0.005)) * suave(0.064, 0.02, z) * suave(-0.090, -0.05, z)
-        if q < cerca * 0.8: d = max(d, d + 0.0034 * suave(0.0, 0.12, b - a))                    # falta la loza
-        d = quita(d, max(abs(g) - w, -(d + 0.0085)), 0.0012)
-        fino = suave(0.075, 0.015, abs(g)) * 0.0011 * suave(0.05, 0.0, abs(b - a)); d += fino   # las finas que salen de la grande
-    return d + 0.0003 * fbm(x * 55, y * 55, z * 55, 3)
+        g, w = grieta(x, y, z); a, b, q = celdas(x * 98 + 0.6 * ruido(x * 60, y * 60, z * 60), 0.4, z * 98 + 0.6 * ruido(x * 60, 3.0, z * 60), 5); cerca = suave(0.0165, 0.004, abs(g)) * suave(0.108, 0.085, z) * suave(-0.112, -0.09, z)
+        if q < cerca * 0.62: d = d + 0.0030 * suave(0.0, 0.16, b - a) * suave(0.0165, 0.010, abs(g))   # los pedacitos que se cayeron del filo
+        d -= 0.0009 * suave(w + 0.0045, w + 0.0006, abs(g)) * suave(0.0, 0.05, 0.11 - z)                # el labio de la loza, apenas levantado
+        d = quita(d, max(abs(g) - w, -(d + 0.0100)), 0.0010)
+    return d
 
 # ------------------------------------------------------------------ la toca: ceñida a la frente, y el paño que baja al pecho
 @njit(cache=True, fastmath=True)
@@ -46,7 +42,7 @@ def toca(x, y, z):
     cu = math.sqrt((x / 1.12) ** 2 + (y - cy) ** 2) - r - pl; cu = max(cu, z, -0.272 - z + 0.012 * ruido(an * 5, 0.0, 3.0), y - 0.075 - 0.10 * u); d = une(d, cu * 0.8, 0.045)
     d += 0.0011 * math.sin(x * 230 + 6 * ruido(x * 14, y * 14, z * 14)) * suave(0.05, 0.09, z)
     d = une(d, max(abs(z - 0.070 - 0.10 * (y + 0.09)) - 0.0026, d - 0.0036, y - 0.05), 0.004)       # la banda de la frente
-    ab = huevo(x, y, z, 0, -0.130, -0.010, 0.0615, 0.112, 0.0975); d2 = quita(d, ab, 0.006); return une(d2, max(abs(ab) - 0.0036, d - 0.0040, y + 0.02), 0.005) + 0.0004 * ruido(x * 90, y * 90, z * 90)
+    ab = huevo(x, y, z, 0, -0.130, -0.010, 0.0615, 0.112, 0.0975); d2 = quita(d, ab, 0.006); return une(d2, max(abs(ab) - 0.0040, d - 0.0026, y + 0.02), 0.011) + 0.0004 * ruido(x * 90, y * 90, z * 90)
 
 # ------------------------------------------------------------------ las manos: hueso y piel, dedos que no terminan
 LARGO = {'indice': (0.076, 0.050, 0.040), 'medio': (0.084, 0.056, 0.043), 'anular': (0.078, 0.052, 0.041), 'menique': (0.060, 0.039, 0.034)}
@@ -161,9 +157,9 @@ MANO_D = dict(f=(0.04, -0.60, -0.80), palma=(0, 0.80, -0.60), dobla=[(6, 14, 14)
 MANO_I = dict(f=(0.16, -0.94, -0.28), palma=(0, 0.28, -0.94), dobla=[(-14, 26, 30), (-8, 24, 26), (-10, 30, 28), (-18, 32, 34)], abre=(17, 5, -7, -21))
 def armar(prev=True):
     import abadesa_tela as at; K = 1.0 if not prev else 0.45; P = at._p; L = []; RX = rot((1, 0, 0), at.CAB)
-    V, N, T = malla_sdf(cara, ((-0.10, -0.125, -0.135), (0.10, 0.12, 0.145)), 0.0014 if not prev else 0.0022, int(30000 * K)); g = np.array([grieta(*p) for p in V]); q = np.where(V[:, 1] < -0.02, np.exp(-(np.abs(g[:, 0]) / (g[:, 1] + 0.0022)) ** 2), 0)
+    V, N, T = malla_sdf(cara, ((-0.10, -0.125, -0.135), (0.10, 0.12, 0.145)), 0.0013 if not prev else 0.0022, int(34000 * K)); g = np.array([grieta(*p) for p in V]); q = np.where(V[:, 1] < -0.02, np.exp(-(np.abs(g[:, 0]) / (g[:, 1] + 0.0022)) ** 2), 0)
     L.append(Pieza('cara', V * at.KC, N, T, 1, calor=q, uv=V[:, [0, 2]], hueso='cabeza').mover(RX, P['cabeza']))
-    V, N, T = malla_sdf(toca, ((-0.20, -0.16, -0.29), (0.20, 0.27, 0.15)), 0.0024 if not prev else 0.0036, int(26000 * K)); L.append(Pieza('toca', V * at.KC, N, T, 2, uv=V[:, [0, 2]], hueso='cabeza').mover(RX, P['cabeza']))
+    V, N, T = malla_sdf(toca, ((-0.20, -0.16, -0.29), (0.20, 0.27, 0.15)), 0.0022 if not prev else 0.0036, int(30000 * K)); L.append(Pieza('toca', V * at.KC, N, T, 2, uv=V[:, [0, 2]], hueso='cabeza').mover(RX, P['cabeza']))
     for lado, M in (('d', MANO_D), ('i', MANO_I)):
         s = 1 if lado == 'd' else -1; w = P['mano_' + lado] * [s, 1, 1]; e = P['codo_' + lado] * [s, 1, 1]; fd = np.array(M['f']) * [s * (1 if lado == 'd' else 1), 1, 1]; R_ = marco_mano(fd, M['palma']); J = mano_huesos(M['dobla'], M['abre']); V, N, T, c = mano(J, int(16000 * K), 0.0016 if not prev else 0.0024, A=R_.T @ (e - w)); p = Pieza('mano_' + lado, V, N, T, 3, calor=c, uv=V[:, [0, 2]], hueso='mano_' + lado).mover(R_, w)
         L.append(p if lado == 'd' else p.espejo('mano_i')); M['J'] = (J @ R_.T + w) * [s, 1, 1]
@@ -207,7 +203,9 @@ def montar(L, ruta):
         for k in range(len(N)): H.append(dict(n=n, p=-2, a=[round(float(x), 4) for x in N[k]]))
         telas.append(dict(n=n, base=base, nu=nu, nv=nv, ce=int(ce), fi={'velo': 3}.get(n, 1), b=[[int(x) for x in r] for r in bi], w=[[round(float(x), 3) for x in r] for r in bw]))
     # la segunda falda se mueve con la primera: cada punto toma el lugar del punto de la falda que tiene más cerca
-    from scipy.spatial import cKDTree; k = cKDTree(Q['falda'].V).query(Q['sobre'].V)[1]; Q['sobre'].huesos, Q['sobre'].pesos = ex.pesos_rejilla(Q['falda'].uv[k], 14, 6, True, telas[0]['base'])
+    # (la falda va en pliegues hondos: el punto más cercano puede ser de otro pliegue, así que de ahí sale solo el corrimiento parejo; cada punto usa su propio lugar en la tela y los vecinos nunca se separan)
+    from scipy.spatial import cKDTree; k = cKDTree(Q['falda'].V).query(Q['sobre'].V)[1]; uf, us = Q['falda'].uv[k], Q['sobre'].uv; co = np.angle(np.mean(np.exp(2j * np.pi * (uf[:, 0] - us[:, 0])))) / (2 * np.pi); a_, b_ = np.polyfit(us[:, 1], uf[:, 1], 1); print(f'  sobrefalda: corrida {co:.3f}, alto {a_:.3f} x + {b_:.3f}')
+    Q['sobre'].huesos, Q['sobre'].pesos = ex.pesos_rejilla(np.stack([(us[:, 0] + co) % 1.0, np.clip(us[:, 1] * a_ + b_, 0, 1)], 1), 14, 6, True, telas[0]['base'])
     # cuánto se deshace cada borde (var) y cuánto arde (calor)
     r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
     for n, (a, b, e, ca) in {'falda': (0.50, 1.0, 1.2, 1.0), 'sobre': (0.18, 1.0, 1.1, 1.0), 'capa': (0.50, 1.0, 1.3, 0.45), 'manga_i': (0.55, 1.0, 1.3, 0.55), 'manga_d': (0.55, 1.0, 1.3, 0.55)}.items(): v = Q[n].uv[:, 1]; Q[n].var = r(v, a, b) ** e; Q[n].calor = ca * r(v, a * 0.85, 1.0) ** 1.4

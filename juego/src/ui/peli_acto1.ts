@@ -11,6 +11,8 @@ import { linea, VIOLETA } from './cine_kit';
 import { tomaCuadro, tomaMarca, tituloEncima, peli, sua, golpe, mez, lub } from './pelis_kit';
 import { suben, chispas, nieve, motas, arena, cuervos, hojas, resplandor, claves, type V2, type V3 } from './cuadro_vivo';
 import type { Texto, Toma } from './director';
+import { tomaForja } from './escenas3d/toma';
+import { POZO } from './escenas3d/a1_pozo';
 
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(1, n, t0, t1, o), FUEGO: V3 = [1, 0.46, 0.15];
 const vieja = (id: string) => CINE_ACTO1.tomas.find((t) => t.id === id)!;
@@ -23,7 +25,8 @@ const rumbo = (a: V2, b: V2, c: V2, u: number): V2 => [2 * (1 - u) * (b[0] - a[0
 const pozo = vieja('pozo');
 const tomas: Toma[] = [
   // el golpe, corto: lo que sigue ya no es una pelea
-  { ...pozo, dur: 6.2, textos: [], sale: 0.35 },
+  ...tomaForja(POZO, { entra: 0.7, sale: 0, sonidos: [{ t: 0, id: 'organo_pozo', cine: true }, { t: 0.75, id: 'latido', cine: true }, { t: 1.15, id: 'grunido', vol: 0.55 }, { t: 1.3, id: 'fuego_lanzar', vol: 0.5, tono: 0.7 }, { t: 2.26, id: 'coro_muerte', cine: true }, { t: 3.75, id: 'golpe_carne', vol: 0.8 }, { t: 3.75, id: 'golpe', cine: true }, { t: 3.8, id: 'sub', cine: true }, { t: 4.9, id: 'golpe_metal', vol: 0.45, tono: 0.7 }] },
+    { ...pozo, dur: 6.2, textos: [], sale: 0.35 }),
   tomaCuadro('mascara', 'j1', 16.5, (k, t, dur) => {
     k.camara([[0, 455, 250, 1.62, -1.6], [4.6, 446, 296, 1.98, -0.4], [6.9, 436, 520, 1.80, 0.8], [8.9, 500, 770, 1.60, 0.7], [12.0, 540, 1120, 1.78, 0], [dur, 546, 1168, 2.45, 0]]);
     k.px = claves([[0, -16], [5, 12], [10, -10], [dur, 10]], t); k.py = claves([[0, -8], [7, 6], [dur, -6]], t); k.piv = claves([[0, 0.42], [7, 0.5], [12, 0.8]], t); k.foco = claves([[0, 0.40], [6.5, 0.46], [9, 0.72], [12, 0.9]], t); k.desenfoque = 9;

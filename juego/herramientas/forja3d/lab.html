@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>laboratorio de los cuerpos 3D</title><body style="margin:0;background:#15131a"><script type="module">
+import { Tarjeta, vistaJuego, OJO_JUEGO } from '/src/motor/forja/tarjeta.ts';
+import { bajarModelo } from '/src/motor/forja/modelo.ts';
+import { PM } from '/src/render/jefes3d/tipos.ts';
+const VIVAS = import.meta.glob('/src/render/jefes3d/*.ts');
+const T = new Tarjeta(); let D = {};
+window.__listaT = () => T.lista(); window.__mal = () => globalThis.__forjaMal ?? '';
+/** o: {id, w, h, ss, u (puntos por metro), n, e (campos de la entrada), desde (segundos que corre antes), pasos: [segundos], fondo} : devuelve una tira */
+window.__tira = async (o) => { const id = o.id ?? 'abadesa'; if (!D[id]) { const Q = await VIVAS['/src/render/jefes3d/' + id + '.ts'](); T.materia(Q.MATERIA); const m = await bajarModelo(id); while (!T.lista()) { if (window.__mal()) return { mal: window.__mal() }; await new Promise((r) => setTimeout(r, 50)); } D[id] = { m, K: Q.Viva, M: Q.MATERIA }; }
+  const { m, K, M } = D[id], A = new K(m), g = T.subir(m, M); g.poca = !!o.poca; T.semillas(g, A.semillas(o.n ?? 1400)); if (o.k) A.k = o.k; const w = o.w ?? 420, h = o.h ?? 420, cv = document.createElement('canvas'), N = o.pasos.length, col = o.col ?? N; cv.width = w * col; cv.height = h * Math.ceil(N / col); const c = cv.getContext('2d'); let t = 20, ms = []; const E = { t, dt: 0, x: 0, y: 0, g: 45, acc: 'quieto', u: 0, ta: 0, dur: 0, golpeEn: 0, fase: 0, vida: 1, at: null, trans: 0, vul: 0, rodillas: false, golpe: null, muerto: false, tm: 0, alto: 0, hx: null, hy: null };
+  const fn = o.e ? new Function('s', 'E', o.e) : null; let s = -(o.desde ?? 0.8), i = 0; const d = 1 / (o.hz ?? 60);
+  while (i < N) { s += d; t += d; E.t = t; E.dt = d; if (fn) fn(s, E); const S = A.paso(E); T.huesos(g, A.c.H, A.c.A, t); if (s >= o.pasos[i] - 1e-6) { const u = (o.u ?? PM) , ok = T.jefe({ w, h, ss: o.ss ?? 2, vp: vistaJuego(w, h, u, o.ox ?? w / 2, o.oy ?? h * 0.9, [E.x * (o.sigue === false ? 0 : 1), E.y * (o.sigue === false ? 0 : 1), 0]), ojo: OJO_JUEGO, orto: true, centro: S.centro, radio: S.radio, cuerpo: g, huesos: A.c.H, antes: A.c.A, ab: S.ab, t, dt: d, obturador: o.obt ?? 0.02, deshace: S.deshace, furia: S.furia, calor: S.calor, familias: S.familias, llamas: S.llamas, brillo: o.brillo, px: o.px ?? Math.max(1, u / PM), pm: u * A.k });
+      if (!ok) return { mal: window.__mal() || 'no pintó' }; const X = (i % col) * w, Y = Math.floor(i / col) * h; c.fillStyle = o.fondo ?? '#2b2622'; c.fillRect(X, Y, w, h); if (o.piso !== false) { c.save(); c.beginPath(); c.rect(X, Y, w, h); c.clip(); c.strokeStyle = 'rgba(0,0,0,.28)'; const ox = X + (o.ox ?? w / 2), oy = Y + (o.oy ?? h * 0.9), q = 16 * u / PM; for (let k = -14; k < 15; k++) { c.beginPath(); c.moveTo(ox + (k - 14) * q * 2, oy + (k + 14) * q); c.lineTo(ox + (k + 14) * q * 2, oy + (k - 14) * q); c.stroke(); c.beginPath(); c.moveTo(ox + (k - 14) * q * 2, oy - (k + 14) * q); c.lineTo(ox + (k + 14) * q * 2, oy - (k - 14) * q); c.stroke(); } c.restore(); }
+      c.save(); c.beginPath(); c.rect(X, Y, w, h); c.clip(); c.drawImage(T.lienzo, w * 2, 0, w, h, X, Y, w, h); c.drawImage(T.lienzo, 0, 0, w, h, X, Y, w, h); c.globalCompositeOperation = 'lighter'; c.drawImage(T.lienzo, w, 0, w, h, X, Y, w, h); c.restore(); ms.push(T.ms); i++; } }
+  T.borrar(g); return { url: cv.toDataURL('image/png'), ms, tri: m.cab.ni / 3 }; };
+window.__pronto = true;
+</script>

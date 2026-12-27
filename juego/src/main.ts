@@ -2,6 +2,7 @@
 import './nucleo/red_firme'; // (la primera de todas: lo que falla en la red se vuelve a pedir solo)
 import { aunListo, esperarAun } from './render/aun_vivo';
 import { aunFuera, aunArmando } from './render/aun_escena';
+import { esperarJefe3d, soltarJefes3d, tieneCuerpo3d } from './render/jefe3d';
 import { alCaer } from './render/lluvia';
 import { cuadroAhorro, reiniciarAhorro } from './nucleo/calidad';
 import { mapaSinHud } from './ui/movil_menus';
@@ -386,6 +387,7 @@ async function irAZona(id: string, entrada: string) {
   if (id === 'a1_pozo' && conPelicula(1)) pedirRostro(j.heroe.d);
   // el presagio: al bajar a una mazmorra o meterse en una casa abandonada (no al volver a un lugar ya limpio de sustos)
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
+  { const sj = ZONAS[id].jefe ? MONSTRUOS[ZONAS[id].jefe!]?.sprite : undefined; soltarJefes3d(sj); if (sj && tieneCuerpo3d(sj)) await esperarJefe3d(sj, 9000); } // (los jefes son cuerpos 3D en vivo: se bajan y se calientan con la pantalla del viaje puesta)
   if (ZONAS[id].jefe === 'aun_saar') await esperarAun(6000); else aunFuera(); // (el cuerpo en vivo del dios: se baja y se calienta con la pantalla del viaje puesta, y suelta la tarjeta al salir)
   sellosHistoria(j); const atl = atlasZona(id);
   // primero soltar lo viejo que no hace falta (partidas largas: sin esto el navegador se queda sin recursos)

@@ -1,5 +1,6 @@
 import { lucesObra, luzMonumento } from '../mundo/monumentos';
 import { lucesAunVivo } from './aun_escena';
+import { lucesJefe3d } from './jefe3d';
 import { relieveActivo } from './luz_gpu';
 import { luzVela } from './vela_vesperio';
 import { lucesFauna } from './fauna';
@@ -394,6 +395,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (const m of j.monstruos) {
     if (m.muerto) continue;
     const sp = m.def.sprite;
+    const v3 = lucesJefe3d(m, aPant); if (v3) { const [px, py] = aPant(m.x, m.y); if (dentro(px, py, 420)) for (const l of v3) if (l.k > 0.01) L.push({ ...l, de: m }); continue; } // (el cuerpo 3D: lo que arde en él alumbra la sala desde su lugar)
     if (sp !== 'jefe_campana_ahoga' && sp !== 'jefe_aun_saar') continue;
     const [px, py] = aPant(m.x, m.y); if (!dentro(px, py, 420)) continue;
     const esp = m.acc === 'lanzar' || (m.acc as string) === 'especial' ? 1 : 0;

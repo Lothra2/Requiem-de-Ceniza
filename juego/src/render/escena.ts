@@ -1,5 +1,6 @@
 // Dibuja la zona: pisos, manchas, objetos y personajes por profundidad, poderes, partículas, luz, niebla y clima.
 import { aunVivo, aunAtras, aunAdelante } from './aun_escena';
+import { jefe3d, pintarJefe3d, cimaJefe3d, tieneCuerpo3d } from './jefe3d';
 import { ahorroDe } from '../nucleo/calidad';
 import { nuevoCuadroSombras } from './luces';
 import { anotarQuieta, girarSombras, pegarQuietas, pintarSombras, sombraQuieta, unaCapa } from './capa_sombras';
@@ -1782,6 +1783,15 @@ function dibujarAunVivo(j: Juego, m: Monstruo, px: number, py: number, tiempo: n
   if (m.habla && m !== j.jefe) frasesPendientes.push({ txt: m.habla, x: px, y: cab, a: Math.min(1, ((m as any).hablaT ?? 1) / 0.6) });
   return true;
 }
+/** Los jefes con cuerpo 3D (27 dic 2026, render/jefe3d.ts): su sombra en el piso, su cuerpo y su luz, pintados en vivo por la tarjeta. */
+function dibujarJefeVivo(j: Juego, m: Monstruo, px: number, py: number, tiempo: number): boolean {
+  const v = jefe3d(j, m, camCine.on, Math.abs(ctx.getTransform().a)); if (!v) return false; const q = v.q, al = (m as any).alfaCine ?? 1; if (al <= 0.01) return true; const alto = cimaJefe3d(m) ?? 170, cab = py - alto;
+  pintarJefe3d(ctx, v, px, py, al); anotarPintado(m, q, true, j.t); if (m.muerto) return true;
+  (m as any).__dibCuerpo = { q, px, py, esc: 1 / v.esc, t: tiempo, alto }; if ((window as any).__cajas) (window as any).__cajas.push({ tipo: 'monstruo', id: m.id, sp: m.def.sprite, q, x: px, y: py, esc: 1 / v.esc, m: ctx.getTransform() });
+  if (!camCine.on) { const marca = usosPfx.estado.get('marca') ?? 'fx_presa_marcada'; for (const id of estadosPfx(m as any)) { if (id === 'fx_congelado' || id === 'fx_envenenado') continue; if (id === marca) { if (!marcaCazadora()) dibujarMarcaPresa(ctx, m.id, px, cab, tiempo); continue; } if (id === 'fx_aturdido') { dibujarAturdido(ctx, m.id, px, cab, 2, tiempo); continue; } estadoNuevo(ctx, id, m.id % 97, px, py, 60, cab, tiempo); } }
+  picks.push({ tipo: 'monstruo', ref: m, x0: px - 40, y0: py - Math.min(200, alto), x1: px + 40, y1: py + 10, prof: m.x + m.y }); anotarBarra(m, px, cab);
+  if (m.habla && m !== j.jefe) frasesPendientes.push({ txt: m.habla, x: px, y: cab, a: Math.min(1, ((m as any).hablaT ?? 1) / 0.6) }); return true;
+}
 function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // reventado por exceso de daño: no queda cuerpo (los gibs de la Forja irán en su lugar)
   if (e.muerto && (e as any).reventado) return;
@@ -1815,6 +1825,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   let fs: Cuadro[];
   let acc = e.acc;
   const m = e as Monstruo;
+  if (e.tipo === 'monstruo' && tieneCuerpo3d(m.def?.sprite) && dibujarJefeVivo(j, m, px, py, tiempo)) return; // (27 dic 2026: los jefes son cuerpos 3D en vivo, render/jefe3d.ts)
   if (e.tipo === 'monstruo' && m.def?.sprite === 'jefe_aun_saar' && dibujarAunVivo(j, m, px, py, tiempo)) return; // (24 dic 2026: el dios es un cuerpo 3D en vivo, render/aun_escena.ts)
   let kvPies = -1, vv: VistaVida | null = null;
   // el druida transformado es la bestia: sus cuadros, su ritmo de patas y su tamaño (render/formas.ts)

@@ -20,12 +20,30 @@ export const viento = { r: 0.5, incl: 0.25 };
 // ------------------------------------------------------------------ dibujos hechos una vez
 const INCL = [0.14, 0.2, 0.26, 0.32, 0.38, 0.44, 0.5], cubo = (i: number) => { let m = 0; for (let k = 1; k < INCL.length; k++) if (Math.abs(INCL[k] - i) < Math.abs(INCL[m] - i)) m = k; return m; };
 const lz = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+// (27 dic 2026, Rick: «no es fluido ni en el PC») Cada gota tenía su lienzo por color y por fuerza de la luz, de a 700 guardados: con la llama titilando nunca alcanzaban y se armaban de 20 a 35
+// lienzos nuevos en cada cuadro. Ahora todas viven en una sola lámina: por largo, viento y color, y la fuerza de la luz va como transparencia al pegarla. Lo nuevo se pinta todo junto antes de pegar
+// la primera. `__gotasSueltas` lo de antes.
+/** Una lámina de casillas iguales: `casilla(clave, pinta)` da la esquina de la suya (la pinta si no estaba). Cuando se llena empieza de nuevo. */
+class Hojita {
+  cv: HTMLCanvasElement | null = null; private c!: CanvasRenderingContext2D; private m = new Map<number, number>(); private nx: number; private tope: number;
+  constructor(private w: number, private h: number, private W: number, private H: number) { this.nx = Math.floor(W / w); this.tope = this.nx * Math.floor(H / h); }
+  casilla(k: number, pinta: (c: CanvasRenderingContext2D, x: number, y: number) => void): number {
+    let i = this.m.get(k); if (i !== undefined) return i; if (!this.cv) { this.cv = lz(this.W, this.H); this.c = this.cv.getContext('2d')!; }
+    if (this.m.size >= this.tope) return -1; i = this.m.size; this.m.set(k, i); pinta(this.c, (i % this.nx) * this.w, Math.floor(i / this.nx) * this.h); return i;
+  }
+  /** Llena: se vacía entre un cuadro y otro (nunca con gotas a medio pegar). */
+  nuevoCuadro() { if (this.cv && this.m.size >= this.tope) { this.m.clear(); this.c.clearRect(0, 0, this.W, this.H); } }
+  pega(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, w: number, h: number) { ctx.drawImage(this.cv!, (i % this.nx) * this.w, Math.floor(i / this.nx) * this.h, w, h, x, y, w, h); }
+}
+const hojaHebras = new Hojita(20, 32, 1020, 1024), hojaSalpica = new Hojita(13, 9, 520, 1020);
 const hebras = new Map<number, HTMLCanvasElement>();
 /** Una gota en el aire: la cabeza clara abajo y la cola que se pierde. `col` 12 bits, `lu` 0 a 7, `cl` 0 fina, 1 cercana. */
+const pintaHebra = (g: CanvasRenderingContext2D, X: number, Y: number, ii: number, L: number, cl: number, col: number, a: number) => { const inc = INCL[ii], r = ((col >> 8) & 15) * 17, v = ((col >> 4) & 15) * 17, b = (col & 15) * 17; for (let y = 0; y < L; y++) { const e = y / (L - 1), x = Math.round((L - 1 - y) * inc); g.fillStyle = `rgba(${r},${v},${b},${(a * (0.10 + 0.90 * e * e)).toFixed(3)})`; g.fillRect(X + x, Y + y, 1 + cl, 1); } };
+const anchoHebra = (ii: number, L: number, cl: number) => Math.min(20, Math.ceil(L * INCL[ii]) + 2 + cl), fuerzaHebra = (lu: number) => Math.min(1, 0.26 + lu * 0.105);
+const casillaHebra = (ii: number, L: number, cl: number, col: number) => hojaHebras.casilla(((ii * 8 + (L >> 2)) * 2 + cl) * 4096 + col, (c, x, y) => pintaHebra(c, x, y, ii, L, cl, col, 1));
 function hebra(ii: number, L: number, cl: number, col: number, lu: number): HTMLCanvasElement {
   const k = ((((ii * 8 + (L >> 2)) * 2 + cl) * 4096 + col) * 8) + lu; let c = hebras.get(k); if (c) return c; if (hebras.size > 700) hebras.clear();
-  const inc = INCL[ii], w = Math.ceil(L * inc) + 2 + cl; c = lz(w, L); const g = c.getContext('2d')!, r = ((col >> 8) & 15) * 17, v = ((col >> 4) & 15) * 17, b = (col & 15) * 17, a = 0.26 + lu * 0.105;
-  for (let y = 0; y < L; y++) { const e = y / (L - 1), x = Math.round((L - 1 - y) * inc); g.fillStyle = `rgba(${r},${v},${b},${(Math.min(1, a) * (0.10 + 0.90 * e * e)).toFixed(3)})`; g.fillRect(x, y, 1 + cl, 1); }
+  const inc = INCL[ii], w = Math.ceil(L * inc) + 2 + cl; c = lz(w, L); const g = c.getContext('2d')!; pintaHebra(g, 0, 0, ii, L, cl, col, fuerzaHebra(lu));
   if (!cl && lu > 3) { g.fillStyle = `rgba(255,255,255,${(0.1 * lu).toFixed(2)})`; g.fillRect(0, L - 1, 1, 1); }
   hebras.set(k, c); return c;
 }
@@ -46,6 +64,7 @@ const SALPICA: [number, number, number][][] = [
   [[-5, 0, 2], [5, 0, 2], [-4, 1, 2], [4, 1, 2], [-2, 2, 1], [2, 2, 1], [-4, -1, 1], [4, -1, 1]],
 ];
 const salpicas = new Map<number, HTMLCanvasElement>();
+const casillaSalpica = (f: number, col: number) => hojaSalpica.casilla(f * 4096 + col, (g, X, Y) => { const r = ((col >> 8) & 15) * 17, v = ((col >> 4) & 15) * 17, b = (col & 15) * 17; for (const [x, y, n] of SALPICA[f]) { g.fillStyle = `rgba(${r},${v},${b},${(n / 9).toFixed(3)})`; g.fillRect(X + 6 + x, Y + 5 + y, 1, 1); } });
 function salpica(f: number, col: number, lu: number): HTMLCanvasElement {
   const k = (f * 4096 + col) * 8 + lu; let c = salpicas.get(k); if (c) return c; if (salpicas.size > 500) salpicas.clear(); c = lz(13, 9); const g = c.getContext('2d')!, r = ((col >> 8) & 15) * 17, v = ((col >> 4) & 15) * 17, b = (col & 15) * 17, a = 0.34 + lu * 0.10;
   for (const [x, y, n] of SALPICA[f]) { g.fillStyle = `rgba(${r},${v},${b},${Math.min(1, a * (n / 9)).toFixed(3)})`; g.fillRect(6 + x, 5 + y, 1, 1); } salpicas.set(k, c); return c;
@@ -68,13 +87,16 @@ const nace = (g: Gota, W: number, H: number, aM: Pant, alAzar: boolean) => {
   // el punto donde va a caer: en la pantalla o más abajo (su columna de aire la cruza igual)
   g.cl = R() < 0.07 ? 1 : 0; const H2 = H + 230, sx = R() * (W + 60) - 30, sy = R() * H2 - 6; [g.x, g.y] = aM(sx, sy); g.z = sy + 24 + R() * 60; g.v = (g.cl ? 900 : 640) * (0.85 + R() * 0.35); g.L = g.cl ? 32 : R() < 0.5 ? 16 : R() < 0.6 ? 22 : 12; if (alAzar) g.z *= R(); return g;
 };
+const pega: number[] = [];
 /** Las gotas que revientan: van con el piso, debajo de lo que está parado. */
 export function lluviaSuelo(ctx: CanvasRenderingContext2D, j: Juego, dt: number, aP: Pant, W: number, H: number) {
   const id = j.zona.id + ':' + j.zona.semilla; if (deZona !== id) { deZona = id; gotas.length = saltos.length = 0; }
+  const juntas = !G.__gotasSueltas; if (juntas) { hojaSalpica.nuevoCuadro(); pega.length = 0; }
   for (let i = saltos.length - 1; i >= 0; i--) {
     const s = saltos[i]; s.t += dt; const f = Math.floor(s.t / 0.045); if (f >= SALPICA.length) { saltos[i] = saltos[saltos.length - 1]; saltos.pop(); continue; }
-    const [px, py] = aP(s.x, s.y); if (px < -8 || py < -8 || px > W + 8 || py > H + 8) continue; ctx.drawImage(salpica(f, s.col, s.lu), Math.round(px) - 6, Math.round(py) - 5);
+    const [px, py] = aP(s.x, s.y); if (px < -8 || py < -8 || px > W + 8 || py > H + 8) continue; if (juntas) { const q = casillaSalpica(f, s.col); if (q >= 0) pega.push(q, Math.round(px) - 6, Math.round(py) - 5, Math.min(1, 0.34 + s.lu * 0.10)); } else ctx.drawImage(salpica(f, s.col, s.lu), Math.round(px) - 6, Math.round(py) - 5);
   }
+  if (juntas) { const a0 = ctx.globalAlpha; for (let i = 0; i < pega.length; i += 4) { ctx.globalAlpha = a0 * pega[i + 3]; hojaSalpica.pega(ctx, pega[i], pega[i + 1], pega[i + 2], 13, 9); } ctx.globalAlpha = a0; }
 }
 export const hayPiso = (z: Juego['zona'], x: number, y: number) => { const cx = Math.floor(x), cy = Math.floor(y); return cx >= 0 && cy >= 0 && cx < z.W && cy < z.H && !!z.pisos[Math.floor(cy / 5) * z.tw + Math.floor(cx / 5)] && z.bloq[cy * z.W + cx] !== 2 && z.bloq[cy * z.W + cx] !== 1; };
 /** Las gotas en el aire, la cortina y la tormenta: encima de todo, después de la luz. `k` la calidad (0,5 o 1). */
@@ -87,6 +109,7 @@ export function lluviaAire(ctx: CanvasRenderingContext2D, j: Juego, dt: number, 
   ctx.save(); const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   // la cortina: dos teselas a distinta velocidad, ancladas al mundo
   { const c = cortina(ii), [ox, oy] = aP(0, 0); for (let q = 0; q < (tac ? 1 : 2); q++) { const v = q ? 430 : 560, y0 = ((((oy + t * v) % TC) + TC) % TC) - TC, x0 = ((((ox - t * v * inc + q * 71) % TC) + TC) % TC) - TC; ctx.globalAlpha = (q ? 0.55 : 0.85) * (0.5 + 0.5 * viento.r) * (1 + cielo.rayo); for (let y = Math.round(y0); y < H; y += TC) for (let x = Math.round(x0); x < W; x += TC) ctx.drawImage(c, x, y); } ctx.globalAlpha = 1; }
+  const juntas = !G.__gotasSueltas; if (juntas) { hojaHebras.nuevoCuadro(); pega.length = 0; }
   for (const g of gotas) {
     g.z -= g.v * (0.85 + 0.3 * viento.r) * dt; let [px, py] = aP(g.x, g.y);
     if (g.z <= 0) {
@@ -95,8 +118,11 @@ export function lluviaAire(ctx: CanvasRenderingContext2D, j: Juego, dt: number, 
     }
     if (px < -80 || px > W + 80 || py < -20 || py > H + 330) { nace(g, W, H, aM, true); continue; } // (la cámara se fue: esa gota ya no se ve)
     const X = px + g.z * inc, Y = py - g.z; if (Y < -30 || Y > H || X < -20 || X > W + 20) continue;
-    const l = luzEn(X, py, g.z), c = hebra(ii, g.L, g.cl, l.col, g.cl ? Math.min(3, l.lu) : l.lu); ctx.drawImage(c, Math.round(X), Math.round(Y) - g.L);
+    const l = luzEn(X, py, g.z), lu = g.cl ? Math.min(3, l.lu) : l.lu;
+    if (juntas) { const q = casillaHebra(ii, g.L, g.cl, l.col); if (q >= 0) pega.push(q, Math.round(X), Math.round(Y) - g.L, anchoHebra(ii, g.L, g.cl), g.L, fuerzaHebra(lu), !g.cl && lu > 3 ? 0.1 * lu : 0); }
+    else ctx.drawImage(hebra(ii, g.L, g.cl, l.col, lu), Math.round(X), Math.round(Y) - g.L);
   }
+  if (juntas) { for (let i = 0; i < pega.length; i += 7) { ctx.globalAlpha = pega[i + 5]; hojaHebras.pega(ctx, pega[i], pega[i + 1], pega[i + 2], pega[i + 3], pega[i + 4]); } ctx.fillStyle = '#fff'; for (let i = 0; i < pega.length; i += 7) if (pega[i + 6]) { ctx.globalAlpha = pega[i + 6]; ctx.fillRect(pega[i + 1], pega[i + 2] + pega[i + 4] - 1, 1, 1); } ctx.globalAlpha = 1; }
   // más salpicaduras que gotas: las que caen fuera de foco también mojan
   if (saltos.length < (tac ? 70 : 160)) for (let q = (tac ? 110 : 230) * k * (0.7 + 0.5 * viento.r) * dt + R(); q >= 1; q--) { const sx = R() * W, sy = R() * H, [x, y] = aM(sx, sy); if (!hayPiso(z, x, y) || aguaEn(x, y)) continue; const l = luzEn(sx, sy, 0); saltos.push({ x, y, t: 0, col: l.col, lu: l.lu, m: true }); }
   ctx.imageSmoothingEnabled = sm; ctx.restore(); tormenta(ctx, j, dt, t, W, H);

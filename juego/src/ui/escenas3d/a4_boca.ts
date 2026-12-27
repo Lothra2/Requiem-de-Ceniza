@@ -35,17 +35,17 @@ export const BOCA3: Toma3 = {
   id: 'a4_boca', dur: 7.5, antes: 0.5, trae: { volcan: { fj: 'set_t4_volcan', de: async () => { TALLER.C?.sumar(...PINCEL_BOCA); return { MATERIA: MAT_VOLCAN }; } } },
   arma(K: Taller3) {
     // (en el teléfono, más ancho, la raja ocupa más cielo: abre un poco menos para que los dos labios queden en el cuadro)
-    const V = K.pieza('volcan'), asp = Math.min(2.4, Math.max(1.2, W / H)), [A, B] = puntas(asp) as [P3, P3], C = unit(A.map((x, i) => x + B[i]!)) as P3, cabe = Math.min(1, 0.72 / Math.tan(Math.acos(Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2])) / 2)); let antes: Camara | undefined;
-    return (t) => {
+    const V = K.pieza('volcan'), asp = Math.min(2.4, Math.max(1.2, W / H)), [A, B] = puntas(asp) as [P3, P3], C = unit(A.map((x, i) => x + B[i]!)) as P3, cabe = Math.min(1, 0.72 / Math.tan(Math.acos(Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2])) / 2)); let antes: Camara | undefined, abA = 0;
+    return (t, dt) => {
       const ab = cla([[0, 0.05], [0.9, 0.056], [GRITA, 0.20], [1.75, 0.155], [3.4, 0.58], [5.2, 0.74], [7.5, 0.93]], t) * mez(1, cabe, sua(GRITA, 3.4, t)) + 0.012 * late(t, 4) * sua(GRITA, 3, t), g = sua(1.1, 1.9, t), pu = late(t, 3.2), fu = conDestellos(1) * pu, br = (0.10 + 0.90 * sua(0.05, 0.75, ab)) * (0.72 + 0.55 * fu);
       const ra = conDestellos(golpe(t, RAYO, 9) * (0.55 + 0.45 * Math.sign(Math.sin((t - RAYO) * 70))) + 0.65 * golpe(t, RAYO + 0.19, 11)), sac = 0.55 * golpe(t, GRITA, 2.6) + 0.30 * late(t, 5.5) * g;
-      const cam = camara([{ t: 0, ojo: OJO, mira: mirar(OJO, PITCH), fov: FOV, foco: 400, abre: 0.00022 }, { t: 3.6, ojo: [1.2, 0.5, 2.0], mira: mirar([1.2, 0.5, 2.0], 39.4), fov: 52, foco: 400, abre: 0.00022 }, { t: 7.8, ojo: [3.6, 1.2, 2.1], mira: mirar([3.6, 1.2, 2.1], 41.6, -0.8), fov: 45, foco: 400, abre: 0.00022 }], t, { mano: 0.5, sacude: sac }), previa = antes ?? cam; antes = cam;
+      const cam = camara([{ t: 0, ojo: OJO, mira: mirar(OJO, PITCH), fov: FOV, foco: 400, abre: 0.00022 }, { t: 3.6, ojo: [1.2, 0.5, 2.0], mira: mirar([1.2, 0.5, 2.0], 39.4), fov: 52, foco: 400, abre: 0.00022 }, { t: 7.8, ojo: [3.6, 1.2, 2.1], mira: mirar([3.6, 1.2, 2.1], 41.6, -0.8), fov: 45, foco: 400, abre: 0.00022 }], t, { mano: 0.5, sacude: sac }), previa = antes ?? cam, abP = abA && dt < 0.2 ? abA : ab; antes = cam; abA = ab;
       const halos: Halo[] = [{ p: [CRA[0], CRA[1], 178], c: [1.0, 0.24, 0.05], k: 5200 * (0.75 + 0.35 * fu), r: 120 }];
       return { cam, antes: previa, piezas: [{ c: V, M: lugar(0, 0, 0), calor: 0.35 * fu }], halos,
         aire: [{ n: K.tactil ? 220 : 520, caja: 26, tam: 0.013, v: [1.6, 0.5, 2.6], revuelve: 0.9, c: [1.0, 0.36, 0.09], k: 2.2 * (0.5 + 0.5 * g), puntos: 0, centella: 0.7 }, { n: K.tactil ? 500 : 1300, caja: 18, tam: 0.017, v: [0.9, 0.35, 0.5], revuelve: 0.8, c: [0.42, 0.24, 0.17], k: 0.30 + 0.35 * br, puntos: 0.2 }],
         ab: { ld: C, lc: [11.5 * br, 2.45 * br, 0.50 * br], rd: unit([-0.35, -0.75, 0.6]), rc: [0.10, 0.082, 0.074], cielo: [0.020, 0.013, 0.010], piso: [0.012, 0.004, 0.002], recorte: 1.2, puntos: [{ p: [CRA[0], CRA[1], 176], r: 130, c: [52000 * (0.8 + 0.4 * fu), 9000 * (0.8 + 0.4 * fu), 1300], o: 0.2 }], expo: 1.25 }, centro: [330, 80, 95], radio: 250, sombras: K.tactil ? 1024 : 2048,
         niebla: { c: [0.030, 0.0125, 0.007], k: 0.0010, alto: 230, base: 0, humo: 0.55, viento: [0.4, 0.3, 0.5], sol: 0.0022, amb: 0.16, puntos: 0.10, hasta: 620, g: 0 },
-        cielo: { sol: AL, c: [0, 0, 0], k: 0, boca: { a: A, b: B, abre: ab, corre: t * 0.55, pulsos: gritos(t), grita: g, cra: AL, traga: sua(0.5, 2.4, t), rayo: [0.58, 0.33, ra] } }, brillo: 0.14, vineta: 0.62, satura: 1.10, contraste: 1.28, pelicula: 0.03, aberra: 0.002, obturador: 0.016 };
+        cielo: { sol: AL, c: [0, 0, 0], k: 0, boca: { a: A, b: B, abre: ab, antes: abP, corre: t * 0.55, pulsos: gritos(t), grita: g, cra: AL, traga: sua(0.5, 2.4, t), rayo: [0.58, 0.33, ra] } }, brillo: 0.14, vineta: 0.62, satura: 1.10, contraste: 1.28, pelicula: 0.03, aberra: 0.002, obturador: 0.016 };
     };
   },
 };

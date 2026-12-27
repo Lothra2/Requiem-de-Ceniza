@@ -14,7 +14,7 @@ const G = globalThis as any, PI = Math.PI;
 type C2 = CanvasRenderingContext2D;
 const N = 32; // rumbos: con 16 la lanza iba torcida respecto de por dónde vuela
 /** Lo alto del cuerpo de donde sale cada uno (la mano, la boca, el incensario): baja a la altura del pecho del héroe en el primer tercio de segundo. */
-const MANO: Record<string, number> = { abadesa: 84, senor_demonio: 88, rey_sin_sombra: 98, madre_cienaga: 92, rey_escarcha: 87, campana_ahoga: 96 };
+const MANO: Record<string, number> = { abadesa: 84, senor_demonio: 88, rey_sin_sombra: 98, madre_cienaga: 92, rey_escarcha: 87, campana_ahoga: 154 };
 /** Cuántas casillas adelante del centro del cuerpo está esa mano: ahí se ve nacer, y al medio segundo ya va por donde pega de verdad. */
 const BRAZO: Record<string, number> = { rey_escarcha: 2.7 };
 
@@ -106,7 +106,7 @@ export function figuraTiro(p: any): 'agua' | 'hielo' | 'carbon' | 'forja' | 'bra
   return id === 'abadesa' ? 'carbon' : id === 'senor_demonio' ? 'forja' : id === 'rey_sin_sombra' ? 'jade' : id === 'madre_cienaga' ? 'barro' : /^(saeta_fuego|pfx:fx_bola_fuego|pfx:fx_aliento_fuego)$/.test(p.efecto) ? 'brasa' : null;
 }
 /** A qué altura va ahora, en puntos (la luz sale de ahí y no de los pies). */
-export const altoTiro = (p: any): number => mez(MANO[p.fuente?.def?.id ?? ''] ?? 34, 34, sua(0, 0.36, p.t));
+export const altoTiro = (p: any): number => { const m = MANO[p.fuente?.def?.id ?? ''] ?? 34; return mez(m, 34, sua(0, m > 120 ? 0.52 : 0.36, p.t)); }; // (el chorro de la Campana le sale de la boca, a lo alto)
 /** Lo que se ve corrido hacia adelante al salir, en puntos de pantalla (dónde pega no cambia). */
 export function brazoTiro(p: any): [number, number] { const b = BRAZO[p.fuente?.def?.id ?? '']; if (!b || p.t > 0.5) return [0, 0]; const l = Math.hypot(p.vx, p.vy) || 1, q = b * (1 - p.t / 0.5); return [((p.vx - p.vy) / l) * 16 * q, ((p.vx + p.vy) / l) * 8 * q]; }
 /** Una brasa que cae del techo derecho hacia abajo, en (x, y): la piedra al blanco con su costra, la llama que la envuelve y la raya de lo rápido que baja (`vel` 0 a 1). */
@@ -125,8 +125,9 @@ export function tiroJefe(c: C2, p: any, px: number, py: number): boolean {
   const pega = (claves: string[], i: number, hacer: (k: string, i: number) => Bulto) => { const B = alguna(claves, i, hacer); if (B) pegaBulto(c, B, x, y, nace); };
   if (q === 'agua') { const k = jefe ? 1 : 0.78, i = Math.floor(fase * 16) % AGUA_N, cl: string[] = []; for (let h = 0; h < AGUA_N; h++) cl.push(`chorro${k}|${d}|${h}`); pega(cl, i, (n, h) => chorro(n, d, h, k)); }
   else if (q === 'hielo') { const k = jefe ? 1 : 0.76, i = Math.floor(fase * 14) % HIELO_N, cl: string[] = []; for (let h = 0; h < HIELO_N; h++) cl.push(`lanza${k}|${d}|${h}`); bolaEn(c, 'nieve', x - ux * 9 * k, y - uy * 9 * k, p.vx, p.vy, 9.5 * k * nace, fase, 0.62); pega(cl, i, (n, h) => lanza(n, d, h, k)); }
-  else if (q === 'carbon' || q === 'forja' || q === 'brasa') { // (la llama lo envuelve: le asoma dos puntos por delante y se le va quedando atrás)
-    const F = q === 'forja', R = F ? 8 : q === 'brasa' ? 4.5 : 6.5, i = Math.floor(fase * 13) % CARBON_N, cl: string[] = []; for (let h = 0; h < CARBON_N; h++) cl.push(`carbon${R}|${d}|${h}`); bolaEn(c, 'fuego', x + ux * 1.5, y + uy * 1.5, p.vx, p.vy, (R + 3.2) * nace, fase); pega(cl, i, (n, h) => carbon(n, d, h, R, F));
+  else if (q === 'carbon' || q === 'forja' || q === 'brasa') { // (la bola con volumen ya trae su costra ardiendo; con la piedra esculpida encima, el anillo de llama y las manchas oscuras hacían cara de calabaza)
+    const F = q === 'forja', R = F ? 8 : q === 'brasa' ? 4.5 : 6.5; bolaEn(c, 'fuego', x + ux * 1.5, y + uy * 1.5, p.vx, p.vy, (R + 3.2) * nace, fase);
+    if (G.__brasaBulto) { const i = Math.floor(fase * 13) % CARBON_N, cl: string[] = []; for (let h = 0; h < CARBON_N; h++) cl.push(`carbon${R}|${d}|${h}`); pega(cl, i, (n, h) => carbon(n, d, h, R, F)); }
   }
   else if (q === 'jade') { const i = [0, 1, 2, 1][Math.floor(fase * 30) % 4]!, cl = [0, 1, 2].map((h) => `jade${d}|${h}`); bolaEn(c, 'jade', x - ux * 6, y - uy * 6, p.vx, p.vy, 9.5 * nace, fase, 0.88); pega(cl, i, (n, h) => escarabajo(n, d, h)); }
   else { const i = Math.floor(fase * 13) % AGUA_N, cl: string[] = []; for (let h = 0; h < AGUA_N; h++) cl.push(`cieno|${d}|${h}`); pega(cl, i, (n, h) => chorro(n, d, h, 0.96, true)); }

@@ -129,7 +129,9 @@ def torso(x, y, z):
     d = une(d, hueso(X, y, z, .020, -.070, 1.506, .110, -.066, 1.522, .0130, .0110), .024); d = une(d, hueso(X, y, z, .110, -.066, 1.522, .250, .004, 1.545, .0110, .0150), .024)
     d = quita(d, huevo(X, y, z, .108, -.044, 1.560, .044, .022, .013), .030); d = quita(d, bola(X, y, z, 0, -.096, 1.528, .018), .020)
     d = une(d, hueso(X, y, z, .013, -.068, 1.520, .062, .022, 1.768, .0140, .0165), .016); d = une(d, hueso(X, y, z, .052, -.046, 1.542, .070, -.016, 1.735, .0085, .0080), .014); d = une(d, huevo(X, y, z, 0, -.054, 1.652, .017, .014, .036), .034)
-    return max(max(d, (z - 1.652 - ALZA - .85 * (y - .010)) * .76), .845 - z)      # (el cuello se corta al sesgo: adelante bajo, para que se le vea la barbilla con la cabeza echada atrás)
+    return max(max(d, z - 1.686 - ALZA), .845 - z)
+@njit(fastmath=True)
+def corte_cuello(y, z, li): return (z - 1.652 - ALZA - .85 * (y - .010)) * .76 if li > 0 else (z - 1.658 - ALZA - .30 * (y - .010)) * .958      # (dónde se le acaba el cuello, siempre al sesgo: en la pelea bien bajo adelante, para que se le vea la barbilla con la cabeza echada atrás. En la película la agacha y ahí el cuello tiene que llegarle a la quijada)
 # ------------------------------------------------------------------ el brazo, también bajo, y cómo vuelve a la cruz en que lo guarda el esqueleto
 HOM, COD = np.array([.2957, .0501, 1.4662]), np.array([.5906, .0912, 1.4663])   # sus coyunturas en cruz (las de siempre)
 _C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)                          # de esta cuenta a la del esqueleto (x, alto, adelante)
@@ -267,6 +269,7 @@ def campo_(x, y, z, li):
     i = int(math.floor((x + 5) / 10)); x = x - 10 * i
     if i < 9:
         s = carne(x, y, z)
+        if i == 8: s = max(s, corte_cuello(y, z, li))      # (antes de ahuecarlo: así el cuello queda con su tapa de mármol y no como un caño abierto)
         if s > .03 or s < -.06: return s if s > 0 else -s - ESP
         p = parte(x, y, z, i)
         en = entera(x, y, z)
@@ -349,6 +352,7 @@ def cuerpo(li=False):
     L = []; fn, bo, h, t1, t2, um, an, lb = (campo_p, borde_p, .0058, 2700, 1800, .0110, .008, .0100) if li else (campo_c, borde_c, .0036, 15000, 11500, .0055, .006, .0085)
     for i, n in enumerate(NOMBRES):
         sg = 1 if i < 12 else -1; k = i if i < 9 else 9 + (i - 9) % 3; c = CJ[k]; c = c if sg > 0 else ((-c[1][0], c[0][1], c[0][2]), (-c[0][0], c[1][1], c[1][2])); V, N, T = malla_i(fn, i, c, h, t1 if i < 9 else t2, 1.8); U = V * [sg, 1, 1]; s = _val(carne, U); p = Pieza(n, V, N, T, MARMOL, uv=V[:, [0, 2]], hueso=n)
+        if i == 8: s = np.maximum(s, np.array([corte_cuello(v[1], v[2], 1.0 if li else 0.0) for v in V]))
         de = np.clip((-s - um) / an, 0, 1); b = _vali(bo, i, V); m = _mancha(V, ORO_T) if i < 9 else _mancha(U, ORO_B[sg])
         if k == 11: q = sube(U, True); r = np.hypot(q[:, 1] - .0912, q[:, 2] - 1.4663); de = np.maximum(de, np.clip((q[:, 0] - MUN + .004) / .02, 0, 1) * (s > -.004) * .0 + (s > .012) * 1.0)      # (las astillas que se le salen: roca viva)
         p.calor = np.exp(-np.clip(b, 0, 1) / lb); p.var = np.where(de > .02, .5 + .5 * de, .45 * m); p.bind, p.Nb = V, N
@@ -385,11 +389,11 @@ def cara(x, y, z):
 @njit(fastmath=True)
 def vacio_cabeza(x, y, z): e, q, u, v, w = placa(x, y, z, 7.0, .4); return ovalo(x, y, z) + .027 - .020 * (q - .5) - .16 * (u * (q - .3) + w * (.6 - q))
 _af = []   # las astillas: de dónde a dónde (a lo largo del tajo, sobre él, adelante), grueso, cuánto se aplasta y su giro
-for _q in ((-.070, .002, -.052, -.372, .004, -.030, .0265, .60, .3), (-.110, .012, -.040, -.300, .016, -.026, .0170, .7, 1.1), (-.105, -.011, -.058, -.318, -.009, -.040, .0180, .7, .7), (-.130, .001, -.020, -.250, .020, .000, .0130, .8, .2), (-.165, -.014, -.036, -.270, -.024, -.024, .0090, .9, .9), (-.215, .013, -.034, -.335, .019, -.030, .0085, .9, .4),
-           (.060, .002, -.052, .300, -.002, -.030, .0205, .60, .8), (.090, .010, -.040, .226, .013, -.026, .0130, .7, .1), (.095, -.009, -.056, .252, -.010, -.038, .0135, .7, .5), (.140, .011, -.030, .214, .022, -.022, .0075, .9, .9), (.128, -.011, -.040, .198, -.022, -.030, .0080, .9, .3)): _af.append(_q)
-ASTI = np.array(_af); PUNTAS = np.array([(-.270, .004, -.031, -.425, .006, -.030, .0215, .62, .5), (-.262, .012, -.028, -.352, .022, -.024, .0095, .8, .2), (-.285, -.010, -.034, -.362, -.020, -.032, .0085, .8, .9), (.250, .000, -.031, .334, -.004, -.030, .0110, .7, .3), (.236, -.007, -.032, .290, -.016, -.030, .0060, .8, .7)])
-# (las de la pelea: la cámara las mira desde arriba y con el fondo que tienen en la pintura eran el ala de un sombrero. Acá son un filo parado, fino, y la materia las enciende)
-ASTI_P = np.array([(-.050, .001, -.056, -.372, .002, -.030, .0165, 1.70, .3), (-.105, .014, -.050, -.296, .026, -.030, .0085, 1.6, 1.1), (.050, .001, -.056, .302, -.002, -.030, .0145, 1.70, .8), (.088, -.012, -.050, .238, -.024, -.030, .0078, 1.6, .5)])
+for _q in ((-.078, .002, -.034, -.372, .004, -.030, .0225, 1.25, .3), (-.100, .014, -.028, -.300, .020, -.027, .0140, 1.3, 1.1), (-.098, -.013, -.037, -.318, -.012, -.034, .0150, 1.3, .7), (-.120, .004, -.018, -.250, .020, -.014, .0110, 1.2, .2), (-.150, -.016, -.030, -.270, -.026, -.026, .0080, 1.2, .9), (-.205, .015, -.034, -.335, .022, -.030, .0075, 1.2, .4),
+           (.078, .002, -.034, .300, -.002, -.030, .0180, 1.25, .8), (.094, .012, -.028, .226, .015, -.027, .0110, 1.3, .1), (.092, -.011, -.037, .252, -.012, -.034, .0120, 1.3, .5), (.136, .013, -.026, .214, .024, -.024, .0065, 1.2, .9), (.122, -.013, -.034, .198, -.024, -.030, .0070, 1.2, .3)): _af.append(_q)
+ASTI = np.array(_af); PUNTAS = np.array([(-.270, .004, -.031, -.425, .006, -.030, .0190, 1.25, .5), (-.262, .012, -.029, -.352, .022, -.026, .0090, 1.2, .2), (-.285, -.010, -.033, -.362, -.020, -.031, .0082, 1.2, .9), (.250, .000, -.031, .334, -.004, -.030, .0110, 1.2, .3), (.236, -.007, -.032, .290, -.016, -.030, .0060, 1.2, .7)])
+# (filos finos que nacen adentro de la cabeza: por delante queda la herida, hundida. Anchos hacia adelante, de arriba o de abajo eran el ala de un sombrero. Los de la pelea, además, son pocos y la materia los enciende)
+ASTI_P = np.array([(-.080, .001, -.030, -.372, .002, -.030, .0170, 1.60, .3), (-.100, .013, -.026, -.296, .026, -.030, .0088, 1.6, 1.1), (.080, .001, -.030, .302, -.002, -.030, .0150, 1.60, .8), (.096, -.012, -.026, .238, -.024, -.030, .0080, 1.6, .5)])
 PUNTAS_P = np.array([(-.268, .002, -.034, -.428, .004, -.030, .0135, 1.40, .5), (.226, .000, -.033, .338, -.003, -.030, .0100, 1.40, .3)])
 @njit(fastmath=True)
 def _astillas(x, y, z, A):
@@ -638,10 +642,14 @@ def cara_c(x, y, z): return laja_(x, y, z, 0.0, 1.0)
 @njit(fastmath=True)
 def cara_l(x, y, z): return laja_(x, y, z, 1.0, 1.0)
 @njit(fastmath=True)
-def alma(x, y, z):
-    """La noche del manto: el cristal que se ve arder entre laja y laja."""
+def alma_(x, y, z, o):
+    """La noche del manto: el cristal que se ve arder entre laja y laja (o: cuánto se hunde. En la película casi al ras: hondo y apagado, las lajas se leían como dos piernas)."""
     if z > 1.05 or z < .0: return max(z - 1.03, .02 - z) + .02
-    a, R, ro = _cono(x, y, z); e, q, u, v, w = placa(x, y, z, 7.0, .4); return max(max(ro + .016 - .014 * suave(.93, .99, z) - .020 * (q - .5) - .16 * (u * (q - .3) + w * (.6 - q)), z - 1.035), .16 - z)
+    a, R, ro = _cono(x, y, z); e, q, u, v, w = placa(x, y, z, 7.0, .4); return max(max(ro + o - .014 * suave(.93, .99, z) - .020 * (q - .5) - .16 * (u * (q - .3) + w * (.6 - q)), z - 1.035), .16 - z)
+@njit(fastmath=True)
+def alma_c(x, y, z): return alma_(x, y, z, -.012)
+@njit(fastmath=True)
+def alma_p(x, y, z): return alma_(x, y, z, .016)
 def _c3(a, z, o=0.0): A, B, cx, cy = _pl(z); X, Y = A * math.sin(a), -B * math.cos(a); r = math.hypot(X, Y); return np.array([cx + X * (1 + o / r), cy + Y * (1 + o / r), z])   # un lugar del manto: rumbo, alto y cuánto afuera
 ORO_L = [(*_c3(a, z, o), *_c3(b, w, o), r, t) for a, z, b, w, o, r, t in [(-1.05, .965, -.95, .915, .05, .034, .040), (-.75, .860, -.35, .885, .07, .024, .030), (.20, .950, .80, 1.000, .07, .026, .036), (-.80, .705, -.30, .805, .06, .018, .022), (-.68, .660, -.92, .520, .05, .024, .032), (-1.10, .430, -1.25, .385, .05, .028, .024), (.55, .720, .95, .700, .05, .038, .034), (1.35, .930, 1.55, .960, .08, .040, .036), (1.50, .800, 1.62, .815, .08, .040, .032),
     (-.40, .660, -.62, .420, .04, .022, .028), (.70, .460, 1.10, .500, .04, .032, .032), (2.40, .800, 3.20, .780, .05, .040, .044), (3.40, .550, 3.00, .430, .04, .038, .038), (2.20, .950, 2.90, .990, .06, .044, .034), (-1.95, .735, -1.75, .755, .09, .030, .034), (-2.00, .620, -1.85, .650, .06, .034, .026)]]
@@ -701,7 +709,7 @@ def manto(li=False):
     for i in range(NL):
         if li and i == 2: continue      # (a tamaño de pelea la segunda banda se pega con la primera)
         z0, z1 = LP[i, :LN[i], 1].min() - .05, LP[i, :LN[i], 1].max() + .05; V, N, T = malla_i(fn, i, ((-.36, -.30, z0), (.36, .30, z1)), h, tr, 2.0); f_ = _vali(fu, i, V); de = np.clip((-f_ - um) / an, 0, 1); p = Pieza(f'pano_l{i}', V, N, T, MARMOL, uv=V[:, [0, 2]], hueso='pano'); p.calor = _canto(V, de, lb); p.var = np.where(de > .02, .5 + .5 * de, .45 * _mancha(V, ORO_L)); p.suelta = float(LC[i, 1]); p.va = 'cadera' if i in (0, 1, 2, 7) else None; L.append(aristas(p, 24 if li else 40))
-    V, N, T = malla_sdf(alma, ((-.26, -.22, .14), (.26, .22, 1.06)), .0085 if li else .0060, 2400 if li else 9000, L=2.0); p = Pieza('pano_vacio', V, normales_malla(V, T), T, VACIO, uv=V[:, [0, 2]], calor=np.ones(len(V)), hueso='pano'); L.append(p); return L + astillas(li) + cascos()
+    V, N, T = malla_sdf(alma_p if li else alma_c, ((-.27, -.24, .14), (.27, .24, 1.06)), .0085 if li else .0060, 2400 if li else 9000, L=2.0); p = Pieza('pano_vacio', V, normales_malla(V, T), T, VACIO, uv=V[:, [0, 2]], calor=np.ones(len(V)), hueso='pano'); L.append(p); return L + astillas(li) + cascos()
 def cascos():
     R_ = np.random.default_rng(77); S = []
     for k in range(18):   # y el cascajo que flota alrededor

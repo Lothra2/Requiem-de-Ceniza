@@ -568,7 +568,8 @@ export function bannerJefe(j: Juego, bajo = 0) { // (`bajo`: hasta dónde llega 
   // (24 dic 2026: el cuerpo vivo de Aun-Saar llega hasta ahí arriba y el cartel le tapaba la cara justo cuando se abre: en el PC va abajo, sobre el HUD. 27 dic: igual con todo el que tiene cuerpo 3D, y en el teléfono
   //  también, en el primer sitio libre encima del cinturón y los botones)
   const vivo = cimaAun(m) !== null || cimaJefe3d(m) !== null, bajoPc = vivo && !E.tactil, mw = vivo && E.tactil ? 225 : 270, mh = vivo && E.tactil ? (b.sub ? 30 : 44) : 60, y = bajoPc ? HUI - ALTO_HUD - (b.sub ? 66 : 74) : vivo ? esquivarHud([WUI / 2 - mw, HUI - mh, mw * 2, mh]) + (b.sub ? 22 : 34) : b.sub ? Math.max(96, bajo ? bajo + 24 : 0) : Math.max(118, bajo ? bajo + 42 : 0);
-  if (!b.sub) { ctxUI.fillStyle = vivo ? 'rgba(6,3,3,0.32)' : 'rgba(6,3,3,0.6)'; ctxUI.fillRect(WUI / 2 - mw, y - 34, mw * 2, mh); }
+  if (!b.sub) { // (la penumbra detrás del cartel se apaga hacia los bordes: era un rectángulo de canto recto que cortaba el fuego de al lado)
+    ctxUI.save(); ctxUI.translate(WUI / 2, y - 34 + mh / 2); ctxUI.scale(1, (mh * 0.78) / mw); const q = vivo ? 0.50 : 0.72, g = ctxUI.createRadialGradient(0, 0, 0, 0, 0, mw); g.addColorStop(0, `rgba(6,3,3,${q})`); g.addColorStop(0.55, `rgba(6,3,3,${q * 0.7})`); g.addColorStop(1, 'rgba(6,3,3,0)'); ctxUI.fillStyle = g; ctxUI.fillRect(-mw, -mw, mw * 2, mw * 2); ctxUI.restore(); }
   textoGotico(txt, WUI / 2, y, b.sub ? 20 : 36, { alin: 'center', tono: b.sub ? 'hueso' : 'brasa', brillo: b.sub ? 0 : 0.8, max: b.sub ? 360 : 500 });
   ctxUI.restore();
 }

@@ -3,8 +3,8 @@
 // los muros de atrás. Ahora todas van a un lienzo aparte, a un punto por punto del mundo: donde se cruzan manda la más oscura (nunca se suman), son hondas junto a los pies y se abren y se
 // aclaran hacia la punta, con el frío de la noche adentro en vez de negro. Ese lienzo se pega una vez sobre el piso, antes que cualquier cosa parada: ninguna sombra ensucia a otro cuerpo.
 // La silueta es la del cuadro anterior puesta donde el cuerpo está ahora. `__sombrasMontadas` vuelve a lo de antes.
+import { guardado } from './guardado_luz';
 import { imgDe, objetoMeta, type Cuadro } from '../motor/assets';
-import { lienzoTrabajo } from '../motor/lienzos';
 import type { Ent } from '../juego/mundo';
 const G = globalThis as any;
 interface Tendida { ax: number; ay: number; cx: number; cy: number }
@@ -32,8 +32,9 @@ export const anotarRoce = (e: Ent, ox: number, oy: number, rx: number, ry: numbe
 const queda = (a: number) => `rgb(${Math.round(255 * (1 - a))},${Math.round(255 * (1 - a * 0.985))},${Math.round(255 * (1 - a * 0.93))})`;
 /** La silueta del cuadro teñida de lo que queda: honda en los pies y más clara hacia la cabeza. */
 function tinta(q: Cuadro, a: number): HTMLCanvasElement | null {
-  const im = imgDe(q); if (!im) return null; const t = lienzoTrabajo(q.w, q.h), k = t.c; k.globalCompositeOperation = 'copy'; try { k.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); } catch { k.globalCompositeOperation = 'source-over'; return null; }
-  const pie = Math.min(q.h, q.ay + 4), g = k.createLinearGradient(0, pie, 0, Math.max(0, pie - Math.max(40, q.h * 0.8))); g.addColorStop(0, queda(a)); g.addColorStop(0.35, queda(a * 0.92)); g.addColorStop(1, queda(a * 0.5)); k.globalCompositeOperation = 'source-in'; k.fillStyle = g; k.fillRect(0, 0, q.w, q.h); k.globalCompositeOperation = 'source-over'; return t.cv;
+  // (la fuerza en escalones de un sesentavo: no se distinguen, y así la silueta se guarda mientras dura el cuadro)
+  const im = imgDe(q); if (!im) return null; if (!G.__luzSinGuardar) a = Math.round(a * 60) / 60; return guardado(q, (4 << 24) | Math.round(a * 60), (k) => { k.globalCompositeOperation = 'copy'; try { k.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); } catch { k.globalCompositeOperation = 'source-over'; return false; }
+  const pie = Math.min(q.h, q.ay + 4), g = k.createLinearGradient(0, pie, 0, Math.max(0, pie - Math.max(40, q.h * 0.8))); g.addColorStop(0, queda(a)); g.addColorStop(0.35, queda(a * 0.92)); g.addColorStop(1, queda(a * 0.5)); k.globalCompositeOperation = 'source-in'; k.fillStyle = g; k.fillRect(0, 0, q.w, q.h); k.globalCompositeOperation = 'source-over'; return true; });
 }
 /** Pega la capa sobre el piso. `aPant` da los puntos del pase del mundo. */
 export function pintarSombras(ctx: CanvasRenderingContext2D, W: number, H: number, aPant: (x: number, y: number) => [number, number]) {

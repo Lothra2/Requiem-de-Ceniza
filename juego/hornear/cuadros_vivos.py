@@ -323,9 +323,50 @@ def lumbre(s, sitios, r=62, a=.12, b=.40):  # dónde puede arder: lo cálido y c
     m = np.zeros((s.gh, s.g), np.float32)
     for x, y in sitios: m = np.maximum(m, s.eli(x, y, r, r * 1.15) ** .6)
     f = s.sua(calido(s.ig, a, b) * s.ig.max(2), .16, .5); return np.clip(cv2.GaussianBlur(cv2.dilate(f, np.ones((3, 3))), (0, 0), 1.1) * m * 1.15, 0, 1)
+def loma(f, sal):
+    """La gente de las antorchas sube una cuesta, pero la niebla del óleo se comió la cuesta y los de arriba quedaban colgados en el aire (27 dic 2026). Se pinta el suelo que falta: el hombro de la loma por donde
+    pisan, su hierba, el camino por el que baja el rey, la tierra que asoma entre la niebla y la mancha de luz de cada antorcha. En puntos de 1376 de ancho."""
+    im = cv2.imread(f).astype(np.float32) / 255; H, W = im.shape[:2]; k = W / 1376; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); X /= k; Y /= k; az = np.random.default_rng(29); sua = lambda v, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
+    rui = lambda n, m, q=1.: cv2.resize(az.normal(0, 1, (max(2, m), max(2, n))).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) * q
+    CX = np.float32([-40, 40, 91, 200, 296, 395, 495, 600, 697, 820, 945, 1080, 1200, 1300, 1420]); CY = np.float32([640, 612, 590, 536, 477, 428, 374, 326, 280, 246, 225, 210, 203, 200, 199]); xs = np.arange(W) / k
+    from scipy.interpolate import PchipInterpolator as PI
+    cr = PI(CX, CY)(xs).astype(np.float32); g = lambda q: cv2.GaussianBlur(az.normal(0, 1, (1, W)).astype(np.float32), (0, 0), q * k)[0]; n1, n2 = g(26), g(7); esc = np.clip((cr - 150) / 330, .18, 1)  # (`esc`: lo lejos que está ese pedazo de loma)
+    cr = cr + (n1 / n1.std() * 3.2 + n2 / n2.std() * 1.3) * esc; d = Y - cr[None]  # puntos debajo del hombro
+    # la hierba del hombro: matas de briznas, más chicas arriba
+    ma = np.zeros((H, W), np.float32); mx = lambda x: int(np.clip(x * k, 0, W - 1))
+    for _ in range(2600):
+        x = az.uniform(-10, 1386); e = esc[mx(x)]; mata = .5 + .5 * np.sin(x * .09 + 3 * np.sin(x * .023)); h = az.uniform(2, 9) * e * (.45 + 1.1 * mata); y = cr[mx(x)] + az.uniform(-.5, 2.5) * e; t = az.uniform(-.5, .5) * h; q = [(x, y + 2), (x + t * .35, y - h * .6), (x + t, y - h)]
+        cv2.polylines(ma, [np.int32([(a * k * 8, b * k * 8) for a, b in q])], False, float(az.uniform(.55, 1)), max(1, round(1.1 * k * e)), cv2.LINE_AA, 3)
+    suelo = np.clip(np.maximum(sua(d, -.8, .8), ma), 0, 1); luzfu = im.max(2); am = np.clip(im[..., 2] - im[..., 0], 0, 1); llama = sua(luzfu, .62, .86); glo = cv2.GaussianBlur(am, (0, 0), 16 * k)
+    # la tierra: el mismo aire de la pintura, más hondo pegado al hombro, y la niebla que lo vuelve a tapar hacia el valle
+    dd = np.maximum(d, 0); hondo_ = (.60 * np.exp(-dd / 60) + .25 * np.exp(-dd / 190)) * (1 - .30 * sua(X, 900, 1376)); jir = rui(9, 5) * .5 + rui(22, 11) * .35; hondo_ *= np.clip(1 + .20 * jir, .5, 1.3); hondo_ *= 1 - .22 * np.clip(glo * 3, 0, 1)
+    # vetas del suelo: pasto echado y surcos que siguen la cuesta
+    pend = cv2.GaussianBlur(np.gradient(cr)[None], (0, 0), 30 * k)[0]; ve = np.zeros((H, W), np.float32)
+    for _ in range(5200):
+        x = az.uniform(0, 1376); c = cr[mx(x)]; b = az.uniform(0, 1) ** 1.5; y = c + 3 + b * min(260, 640 - c); 
+        if y > 640: continue
+        e = np.clip((y - 150) / 330, .16, 1.2); l = az.uniform(8, 30) * e; m = pend[mx(x)] * .8 + az.uniform(-.12, .12); v = az.choice([-1., 1.], p=[.62, .38]) * az.uniform(.35, 1) * (1 - .6 * b); cv2.line(ve, (int((x - l) * k * 8), int((y - l * m) * k * 8)), (int((x + l) * k * 8), int((y + l * m) * k * 8)), float(v), max(1, round(1.2 * k * e)), cv2.LINE_AA, 3)
+    ve = cv2.GaussianBlur(ve, (0, 0), .7 * k)
+    # el camino por donde baja, entre las dos filas: tierra pisada, más clara
+    CA = np.float32([(1096, 208, 7), (1068, 236, 11), (1022, 272, 18), (962, 314, 27), (900, 356, 37), (852, 396, 47), (826, 430, 55)]); ts = np.linspace(0, 1, len(CA)); tt = np.linspace(0, 1, 260); cx, cy, an = [PI(ts, CA[:, i])(tt) for i in range(3)]; ca = np.zeros((H, W), np.float32)
+    for x, y, a in zip(cx, cy, an): cv2.ellipse(ca, (int(x * k), int(y * k)), (max(1, int(a * k)), max(1, int(a * .30 * k))), 0, 0, 360, 1., -1, cv2.LINE_AA)
+    ca = cv2.GaussianBlur(ca, (0, 0), 3.2 * k) * np.clip(.8 + .35 * jir, .3, 1); ro = np.zeros((H, W), np.float32)
+    for q in (-.42, .40): cv2.polylines(ro, [np.int32([((x + a * q) * k, y * k) for x, y, a in zip(cx, cy, an)])], False, 1., max(1, round(1.6 * k)), cv2.LINE_AA)
+    ro = cv2.GaussianBlur(ro, (0, 0), 1.0 * k)
+    out = im * (1 - suelo * hondo_ * (1 - llama))[..., None]; al = cv2.GaussianBlur(im, (0, 0), 14 * k); cerca = np.clip(1 - dd / 300, .15, 1) * suelo * (1 - llama); fig = sua(luzfu, .10, .19)  # (`fig`: lo que no es una silueta: las vetas no se pintan encima de nadie)
+    out *= (1 + .26 * ve * cerca * fig)[..., None]; out += (al * .46 + np.float32([.012, .020, .030])) * (ca * .62 * suelo * fig * (1 - llama))[..., None]; out *= (1 - .30 * ro * suelo * fig)[..., None]
+    # cada antorcha alumbra el suelo donde pisa quien la lleva, y a sus pies hay sombra y mata: (x de la llama, x y y de los pies, ancho, cuánto)
+    for lx, px, py, a, c in ((126, 80, 603, 62, .30), (332, 296, 486, 52, .34), (525, 497, 382, 42, .36), (719, 697, 287, 33, .36), (914, 944, 231, 28, .34), (1250, 1272, 226, 26, .30), (1206, 1229, 282, 32, .34), (1147, 1186, 362, 38, .36), (1097, 1146, 450, 46, .36), (1042, 1100, 603, 60, .30)):
+        e = a / 60; poz = np.exp(-(((X - (px * .45 + lx * .55)) / (a * 2.5)) ** 2 + ((Y - py - 5 * e) / (a * .62)) ** 2)); poz *= suelo * np.clip(.62 + .55 * ve * fig + .16 * jir, .15, 1.6); out += poz[..., None] * np.float32([.045, .19, .42]) * c
+        so = np.exp(-(((X - px - 3 * e) / (a * .72)) ** 2 + ((Y - py - 1.5 * e) / (a * .13)) ** 2) * 1.4) * suelo; out *= (1 - .72 * so)[..., None]; tu = np.zeros((H, W), np.float32)
+        for _ in range(int(46)): x = px + az.normal(0, a * .42); h = az.uniform(4, 15) * e; t = az.uniform(-.45, .45) * h; y = py + az.uniform(1, 6) * e; cv2.polylines(tu, [np.int32([(u * k * 8, w * k * 8) for u, w in ((x, y), (x + t * .35, y - h * .6), (x + t, y - h))])], False, float(az.uniform(.5, 1)), max(1, round(1.3 * k * e)), cv2.LINE_AA, 3)
+        ti = cv2.GaussianBlur(im, (0, 0), 20 * k) * .30; out = out * (1 - tu[..., None] * .92) + ti * tu[..., None] * .92
+    # y un jirón de niebla que cruza la loma por delante, para que siga siendo la misma noche
+    ni = np.clip(rui(7, 4) * .5 + rui(16, 8) * .3 - .15, 0, 1) * suelo * sua(d, 16, 90) * .20; out = out * (1 - ni[..., None]) + cv2.GaussianBlur(im, (0, 0), 26 * k) * 1.02 * ni[..., None]
+    gr = az.normal(0, .0075, (H, W)).astype(np.float32); out += (gr * suelo)[..., None]; cv2.imwrite(sal, (np.clip(out, 0, 1) * 255 + .5).astype(np.uint8)); return sal
 @cuadro
 def gt():  # las antorchas que reciben al rey sin calor
-    s = C(f'{B}/finales_hf/gente.png', 1376, crece=2.6); T = [(91, 238), (242, 186), (380, 147), (522, 104), (664, 72), (907, 66), (877, 106), (832, 155), (798, 192), (757, 236)]
+    s = C(loma(f'{B}/finales_hf/gente.png', f'{B}/finales_hf/gente_loma.png'), 1376, crece=2.6); T = [(91, 238), (242, 186), (380, 147), (522, 104), (664, 72), (907, 66), (877, 106), (832, 155), (798, 192), (757, 236)]
     # (solo la llama: el resplandor que está pintado alrededor también es naranja, y si arde se le ve el canto)
     m = np.zeros((s.gh, s.g), np.float32)
     for x, y in T: m = np.maximum(m, np.clip(1.5 - 1.5 * np.hypot((s.X - x) / 20, (s.Y - y) / 30), 0, 1))

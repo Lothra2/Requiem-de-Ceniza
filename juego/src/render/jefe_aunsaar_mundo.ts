@@ -230,7 +230,7 @@ type Luz = { id: string; x: number; y: number; h: number; r: number; c: [number,
 export function lucesAunSaar(j: Juego, aP: AP, t: number, m: Monstruo, e: Estado, L: Luz[]) {
   const [px, py] = aP(m.x, m.y), k = copaDe(e);
   const vi = aunListo() ? aunDe(m) : null, sc = vi?.A.sitio.copa;
-  L.push({ id: 'auCopa', x: sc ? px + sc[0] - sc[1] : px, y: sc ? py - 1.2247 * sc[2] + 0.5 * (sc[0] + sc[1]) : py - 140, h: 60, r: 90 + 60 * k, c: [255, Math.round(200 - 140 * k), Math.round(120 - 80 * k)], k: 0.25 + 0.35 * k, sinSombra: true });
+  L.push({ id: 'auCopa', x: sc ? px + sc[0] - sc[1] : px, y: sc ? py - 1.2247 * sc[2] + 0.5 * (sc[0] + sc[1]) : py - 140, h: 60, ...(sc ? { r: 60 + 40 * k, k: 0.14 + 0.16 * k } : { r: 90 + 60 * k, k: 0.25 + 0.35 * k }), c: [255, Math.round(200 - 140 * k), Math.round(120 - 80 * k)], sinSombra: true });
   if (saciado(e) > 0) L.push({ id: 'auSaciado', x: px, y: py - 40, h: 40, r: 170, c: [255, 215, 120], k: 0.6, sinSombra: true });
   const a = e.at; if (!a || (a.fase !== 'aviso' && a.fase !== 'accion')) return;
   const q = a.fase === 'aviso' ? cl(a.t / a.aviso) : 1;

@@ -2,6 +2,7 @@ import { lucesObra, luzMonumento } from '../mundo/monumentos';
 import { lucesAunVivo } from './aun_escena';
 import { listoJefe3d, lucesJefe3d } from './jefe3d';
 import { relieveActivo } from './luz_gpu';
+import { guardado, rumbo32, clave12 } from './guardado_luz';
 import { luzVela } from './vela_vesperio';
 import { lucesFauna } from './fauna';
 import { lucesClima } from './clima_vivo';
@@ -498,9 +499,9 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
 let tmp: HTMLCanvasElement, tctx: CanvasRenderingContext2D;
 const gctx = document.createElement('canvas').getContext('2d')!; // (solo para crear degradados)
 const prep = (w: number, h: number) => { const t = lienzoTrabajo(w, h); tmp = t.cv; tctx = t.c; return tctx; };
-function silueta(q: Cuadro, relleno: string | CanvasGradient): boolean {
+function silueta(q: Cuadro, relleno: string | CanvasGradient, en: CanvasRenderingContext2D | null = null): boolean {
   const im = (window as any).__sombraSoltadaVieja ? q.img : imgDe(q); if (!im) return false;
-  prep(q.w, q.h);
+  if (en) { tctx = en; tmp = en.canvas; } else prep(q.w, q.h);
   tctx.globalCompositeOperation = 'copy';
   // (11 dic 2026, revisión jugando en el teléfono: el cuidado de la memoria suelta el atlas de un cuerpo (ImageBitmap cerrado) y la
   //  sombra seguía con su cuadro viejo: "The image source is detached" en cada cuadro, sin HUD y el héroe quieto en los Túneles. Un
@@ -635,10 +636,13 @@ export function volumenDeLuz(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, p
   if (!q.img || (window as any).__cuerpoLavado || ahorroDe(e as any) >= 1) return; let sx = 0, sy = 0, s = 0;
   for (const i of influencias(e, px, py)) { if (i.l.blanca) continue; const n = Math.max(1, i.d); sx -= (i.gx / n) * i.f; sy -= (i.gy / n) * 0.5 * i.f; s += i.f; }
   const V = (window as any).__volumen ?? VOLUMEN, k = Math.min(1, s * V.k) * tapa; if (k < 0.08) return;
-  const n = Math.hypot(sx, sy), dir = Math.min(1, n / (s * 0.6)), ux = n > 1e-3 ? sx / n : 0, uy = n > 1e-3 ? sy / n : -1, hw = Math.min(q.w * 0.5, q.ay * 0.26), hh = q.ay * 0.5, ext = Math.abs(ux) * hw + Math.abs(uy) * hh, mx = q.ax, my = q.ay * 0.52;
-  const g = gctx.createLinearGradient(mx + ux * ext, my + uy * ext, mx - ux * ext, my - uy * ext), c = (v: number[], m: number) => `rgb(${v.map((x, i) => Math.round(V.medio[i] + (x - V.medio[i]) * m)).join(',')})`; // (rodeado de fuegos no hay lado de sombra: parejo)
-  g.addColorStop(0, c(V.claro, 0.35 + 0.65 * dir)); g.addColorStop(0.46, c(V.medio, 1)); g.addColorStop(1, c(V.sombra, dir)); if (!silueta(q, g)) return;
-  const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = k; ctx.drawImage(tmp, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); ctx.imageSmoothingEnabled = su;
+  // (el lado de la luz en 32 rumbos y su fuerza en 8 escalones: con eso el dibujo se guarda, guardado_luz.ts)
+  const n = Math.hypot(sx, sy), fino = (window as any).__luzSinGuardar, d0 = Math.min(1, n / (s * 0.6)), dir = fino ? d0 : Math.round(d0 * 8) / 8, ru = rumbo32(n > 1e-3 ? sx : 0, n > 1e-3 ? sy : -1), an = (ru / 32) * Math.PI * 2, ux = fino ? (n > 1e-3 ? sx / n : 0) : Math.cos(an), uy = fino ? (n > 1e-3 ? sy / n : -1) : Math.sin(an);
+  const cvV = guardado(q, (1 << 24) | (ru << 8) | Math.round(dir * 8), (en) => {
+    const hw = Math.min(q.w * 0.5, q.ay * 0.26), hh = q.ay * 0.5, ext = Math.abs(ux) * hw + Math.abs(uy) * hh, mx = q.ax, my = q.ay * 0.52;
+    const g = gctx.createLinearGradient(mx + ux * ext, my + uy * ext, mx - ux * ext, my - uy * ext), c = (v: number[], m: number) => `rgb(${v.map((x, i) => Math.round(V.medio[i] + (x - V.medio[i]) * m)).join(',')})`; // (rodeado de fuegos no hay lado de sombra: parejo)
+    g.addColorStop(0, c(V.claro, 0.35 + 0.65 * dir)); g.addColorStop(0.46, c(V.medio, 1)); g.addColorStop(1, c(V.sombra, dir)); return silueta(q, g, en); }); if (!cvV) return;
+  const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = k; ctx.drawImage(cvV, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); ctx.imageSmoothingEnabled = su;
 }
 /** Lo que multiplica la luz del fuego en el cuerpo: el lado que la mira, el medio y el de sombra (que tira a frío). `k`: con cuánta luz llega entero. */
 const VOLUMEN = { claro: [214, 200, 186], medio: [150, 136, 130], sombra: [84, 78, 96], k: 1.1 };
@@ -646,6 +650,7 @@ const VOLUMEN = { claro: [214, 200, 186], medio: [150, 136, 130], sombra: [84, 7
 /** Reflejo de las luces de color sobre el cuerpo: el lado que mira a la luz se enciende con su color. */
 export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: number, py: number, esc: number) {
   if (!q.img) return;
+  const fino = (window as any).__luzSinGuardar;
   const ah = ahorroDe(e as any); if (ah >= 2) return; // (nucleo/calidad.ts: con el aparato trabado, los comunes van sin filo)
   const inf = influencias(e, px, py).filter((i) => !i.l.blanca).slice(0, ah || q.w * q.h * esc * esc > 50000 ? 1 : 2);
   for (const i of inf) {
@@ -658,21 +663,23 @@ export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: n
     const fs = (i.l as any).filoSuave ? 0.4 : 1;
     const fuerza = Math.min(0.2, i.f * 0.24) * fs;
     if (fuerza >= 0.03) {
-      const mx = q.ax, my = q.ay * 0.55, ext = Math.max(q.w, q.h) * 0.6;
-      const g = gctx.createLinearGradient(mx + ux * ext, my + uy * ext - (i.l.h > 30 ? ext * 0.3 : 0), mx - ux * ext, my - uy * ext);
-      g.addColorStop(0, hex(i.l.c, 1)); g.addColorStop(0.3, hex(i.l.c, 0.25)); g.addColorStop(0.5, hex(i.l.c, 0));
-      if (silueta(q, g)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fuerza; ctx.drawImage(tmp, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); }
+      const alta = i.l.h > 30, ru = rumbo32(ux, uy), an = (ru / 32) * Math.PI * 2, bx = fino ? ux : Math.cos(an), by = fino ? uy : Math.sin(an);
+      const cvB = guardado(q, (2 << 24) | (ru << 13) | (alta ? 4096 : 0) | clave12(i.l.c), (en) => { const mx = q.ax, my = q.ay * 0.55, ext = Math.max(q.w, q.h) * 0.6;
+        const g = gctx.createLinearGradient(mx + bx * ext, my + by * ext - (alta ? ext * 0.3 : 0), mx - bx * ext, my - by * ext);
+        g.addColorStop(0, hex(i.l.c, 1)); g.addColorStop(0.3, hex(i.l.c, 0.25)); g.addColorStop(0.5, hex(i.l.c, 0)); return silueta(q, g, en); });
+      if (cvB) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fuerza; ctx.drawImage(cvB, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); }
     }
     // (más fuerte cuando la luz viene de un costado; las figuras flacas, como un esqueleto, son casi todo borde: con la
     // luz encima o detrás el filo las contorneaba enteras como un fantasma, así que ahí baja)
     const flaca = (() => { const a = q.w * q.h; return a > 0 ? Math.min(1, (q.w * 0.5) / Math.max(1, q.h * 0.42)) : 1; })();
     const filo = Math.min(0.6, i.f * 0.8) * (0.3 + 0.7 * Math.abs(ux)) * (0.55 + 0.45 * flaca) * (((window as any).__filoK as number | undefined) ?? 1) * fs * (relieveActivo() && !(window as any).__filoNeon ? 0.45 : 1); // (__filoK: las películas lo bajan en un plano cerrado. Con la luz avanzada el pase de la tarjeta vuelve a encender ese mismo canto y junto a una luz fría salía un neón blanco de dos puntos: ahí va a menos de la mitad. `__filoNeon` lo de antes)
-    if ((window as any).__sinFilo || filo < 0.06 || !silueta(q, `rgb(${Math.min(255, i.l.c[0] + 40)},${Math.min(255, i.l.c[1] + 30)},${Math.min(255, i.l.c[2] + 20)})`)) continue;
+    if ((window as any).__sinFilo || filo < 0.06) continue;
     // lo que queda de la silueta después de restarle ella misma corrida hacia la luz es el canto que la mira
-    const k = Math.max(1, Math.round(1.6 / Math.max(0.5, esc)));
-    tctx.globalCompositeOperation = 'destination-out'; tctx.drawImage(q.img, q.x, q.y, q.w, q.h, Math.round(-ux * k), Math.round(-uy * k), q.w, q.h); tctx.globalCompositeOperation = 'source-over';
+    const k = Math.max(1, Math.round(1.6 / Math.max(0.5, esc))), ox = Math.round(-ux * k), oy = Math.round(-uy * k), cvF = guardado(q, (3 << 24) | ((ox + 8) << 16) | ((oy + 8) << 12) | clave12(i.l.c), (en) => {
+      if (!silueta(q, `rgb(${Math.min(255, i.l.c[0] + 40)},${Math.min(255, i.l.c[1] + 30)},${Math.min(255, i.l.c[2] + 20)})`, en)) return false;
+      en.globalCompositeOperation = 'destination-out'; en.drawImage(q.img!, q.x, q.y, q.w, q.h, ox, oy, q.w, q.h); en.globalCompositeOperation = 'source-over'; return true; }); if (!cvF) continue;
     const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = filo;
-    ctx.drawImage(tmp, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); ctx.imageSmoothingEnabled = su;
+    ctx.drawImage(cvF, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); ctx.imageSmoothingEnabled = su;
   }
 }
 

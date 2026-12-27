@@ -15,6 +15,7 @@
 // Calidad: baja un escalón solo si va muy lento y si eso de verdad ayuda (la niebla y el resplandor a un cuarto y a un octavo, menos
 // luces, sin haces). NUNCA se apaga sola: es lo que eligió el jugador. `__cineCalidad` la fija, `__cineSinGuardia` quita la guardia.
 // Nada de la partida: la llave es el campo opcional `opciones.imagen` ('cine'); `?gl=1` (o `?gl=0`) en la dirección manda.
+import { volcarLote, olvidarLote, soltarBlancos } from './relieve_lote';
 import { lab as labLuz } from './luz_gpu';
 import { bajandoAlgo } from '../motor/assets';
 
@@ -397,7 +398,7 @@ function iniciar(): boolean {
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     T.C = textura(gl.NEAREST); T.N = textura(gl.NEAREST); T.A = textura(gl.NEAREST); T.lut = textura(gl.LINEAR);
-    glCv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; for (const k of Object.keys(F)) delete F[k]; lutDe = ''; });
+    glCv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; olvidarLote(); for (const k of Object.keys(F)) delete F[k]; lutDe = ''; });
     return true;
   } catch (e) { console.warn('imagen de cine:', e); cineGL.soportado = false; gl = null; return false; }
 }
@@ -453,7 +454,9 @@ function vigilar() {
   else { quieta = true; if (m > 70 && !avisada) { avisada = true; alApagar?.('lenta'); } }
 }
 
-export interface ParamCine { zona: { id: string; tipo: string; tema?: string; oscuridad: number }; oscuro: number; tinta?: V3; org: [number, number]; rel: [HTMLCanvasElement, HTMLCanvasElement] | null; t: number; lluvia?: boolean }
+export interface ParamCine { zona: { id: string; tipo: string; tema?: string; oscuridad: number }; oscuro: number; tinta?: V3; org: [number, number]; rel: [HTMLCanvasElement, HTMLCanvasElement] | 'lote' | null; t: number; lluvia?: boolean }
+/** La tarjeta donde se junta el relieve del cuadro (relieve_lote.ts), o null si va por los dos lienzos de siempre. `__relieveLienzo` lo de antes. */
+export function loteCine(): WebGL2RenderingContext | null { const wq = window as any; if (telefono || !cineActivo() || !labLuz.on || wq.__cineSinRelieve || wq.__relieveLienzo || !iniciar()) { wq.__loteUsa = false; return null; } wq.__loteUsa = true; return gl; }
 /**
  * Al terminar el mundo (en vez de la oscuridad 2D): alumbra, pone la atmósfera, el resplandor y la película. `tr` es la
  * transformación del pase del mundo (lleva al lienzo). Devuelve false si no se pudo (queda lo de siempre).
@@ -470,7 +473,7 @@ export function aplicarCine(c: CanvasRenderingContext2D, luces: LuzCine[], tr: D
   subir(T.C, c.canvas);
   // (en el teléfono, sin relieve aunque la luz avanzada esté encendida: el relieve subido son 19 MB más y la memoria manda)
   const conRel = !!p.rel && labLuz.on && !wq.__cineSinRelieve && (!telefono || wq.__cineRelieveTel);
-  if (conRel) { subir(T.N, p.rel![0]); subir(T.A, p.rel![1]); }
+  if (conRel) { if (p.rel === 'lote') { try { volcarLote(T.N, T.A, w, h); g.activeTexture(g.TEXTURE0); } catch (e) { console.warn('relieve en lote:', e); wq.__relieveLienzo = true; return false; } } else { subir(T.N, p.rel![0]); subir(T.A, p.rel![1]); soltarBlancos(); } }
   // las luces al lienzo (las de los fuegos primero para los haces: las más fuertes y cercanas al centro)
   const k = tr.a, lp = new Float32Array(MAXL * 4), lc = new Float32Array(MAXL * 4);
   const ls = luces.map((l) => ({ l, x: tr.a * l.x + tr.c * l.y + tr.e, y: tr.b * l.x + tr.d * l.y + tr.f, r: l.r * k * 1.25 }))
@@ -546,3 +549,5 @@ export function memoriaCine(): number {
   return b / 1048576;
 }
 (window as any).__memoriaCine = memoriaCine;
+/** (pruebas, t5720) El relieve y el alto con que se alumbró el último cuadro, leídos de la tarjeta. */
+(window as any).__cineRelieve = (cual: 'N' | 'A') => { if (!gl || !glCv) return null; const g = gl, f = g.createFramebuffer(), w = glCv.width, h = glCv.height, d = new Uint8Array(w * h * 4); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, T[cual], 0); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, d); g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(f); return { w, h, d }; };

@@ -133,7 +133,7 @@ const alPerder = new Set<() => void>();
 export const siSePierdeLaTarjeta = (f: () => void) => { alPerder.add(f); };
 function aLienzo(b: ImageBitmap | HTMLImageElement, perder: () => void, leible = false): HTMLCanvasElement | ImageBitmap | HTMLImageElement {
   try {
-    const c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
+    const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; (c as any).__rv = 0; // (`__rv`: es una lámina, no cambia; render/relieve_lote.ts la sube una vez)
     const g = c.getContext('2d'); if (!g) return b;
     g.drawImage(b, 0, 0);
     c.addEventListener('contextlost', perder);
@@ -160,14 +160,22 @@ function tarjetaPerdida() {
 async function bajarDirecto(url: string): Promise<ImageBitmap | null> {
   try { const r = await fetch(url); if (!r.ok) return null; const b = await r.blob(); return await createImageBitmap(b); } catch { return null; }
 }
-function bajar(url: string, leible = false): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
+function bajar(url: string, leible = false, relieve = false): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
   if (memoriaJusta() && !(window as any).__bajarViejo && typeof createImageBitmap === 'function') return bajarDirecto(url).then((b) => b ?? bajarImagen(url));
-  return bajarImagen(url, leible);
+  // (27 dic 2026, Rick: «no es fluido ni en el PC») En PC cada lámina bajaba con <img> y se descomprimía en el hilo del juego: 20 a 60 ms parado por cada una, y al llegar a un sitio nuevo son varias
+  // seguidas. Del archivo directo la descomprime un hilo del navegador, y a la tarjeta suben de a una por cuadro. `__bajarEnElHilo` lo de antes.
+  if (!(window as any).__bajarEnElHilo && !(window as any).__bajarViejo && typeof createImageBitmap === 'function') return bajarDirecto(url).then((b) => {
+    if (!b) return bajarImagen(url, leible, relieve); if (!atlasEnLienzo() || (relieve && (window as any).__loteUsa)) return b; return new Promise((ok) => porTurno(() => ok(aLienzo(b, tarjetaPerdida, leible) as any))); });
+  return bajarImagen(url, leible, relieve);
 }
-function bajarImagen(url: string, leible = false): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
+/** Lo que sube a la tarjeta, de a uno por cuadro (varios si hay cola larga: en la pantalla del viaje no se nota y así no tarda). */
+const porSubir: (() => void)[] = []; let subiendo = false;
+function porTurno(f: () => void) { porSubir.push(f); if (!subiendo) { subiendo = true; setTimeout(subirUna, 0); } }
+function subirUna() { const n = Math.max(1, Math.ceil(porSubir.length / 5)); for (let i = 0; i < n && porSubir.length; i++) try { porSubir.shift()!(); } catch (e) { console.warn('lámina:', e); } if (porSubir.length) setTimeout(subirUna, 14); else subiendo = false; }
+function bajarImagen(url: string, leible = false, relieve = false): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
   return new Promise((ok) => {
     const im = new Image();
-    im.onload = () => { aBitmap(im).then((b) => { if (b !== im) im.src = ''; ok(atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida, leible) as any) : b); }); };
+    im.onload = () => { aBitmap(im).then((b) => { if (b !== im) im.src = ''; ok(atlasEnLienzo() && !(relieve && (window as any).__loteUsa) ? (aLienzo(b, tarjetaPerdida, leible) as any) : b); }); };
     im.onerror = () => ok(null);
     im.src = url;
   });
@@ -407,7 +415,7 @@ export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanv
     let pend = 0; for (const [n, r] of rels) if (r === 'bajando') pend += bytesAtlas(n.slice(0, -2));
     if (memoriaAtlas() * 1e6 + memoriaRel() * 1e6 + pend + bytesAtlas(nombre.slice(0, -2)) > topeImagenes() * 1e6) return null;
   }
-  rels.set(nombre, 'bajando'); void (esReceta(nombre) ? armarReceta(nombre, (q) => urlDe((man as any).rel[q][0])).then((b) => (b && atlasEnLienzo() ? aLienzo(b, tarjetaPerdida) : b)) : bajar(urlDe(a[0]))).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
+  rels.set(nombre, 'bajando'); void (esReceta(nombre) ? armarReceta(nombre, (q) => urlDe((man as any).rel[q][0])).then((b) => (b && atlasEnLienzo() && !(window as any).__loteUsa ? aLienzo(b, tarjetaPerdida) : b)) : bajar(urlDe(a[0]), false, true)).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
 }
 let gancho: ((c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, escala: number) => void) | null = null;
 export const fijarGanchoRelieve = (f: typeof gancho) => { gancho = f; };

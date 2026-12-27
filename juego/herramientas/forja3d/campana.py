@@ -186,6 +186,8 @@ def campana(na=184, nz=74):
     zi = np.concatenate([[0.0, 0.006, 0.02], np.linspace(0.045, 0.90, 19)]); W, U2, _ = _torno(int(na * 0.55), zi, False); T2 = _cose(int(na * 0.55), len(zi))[:, ::-1]
     # el labio: cierra el grueso entre el borde de afuera y el de adentro
     m = na; o = V.reshape(na, nz, 3)[:, 0]; a = np.arange(m) * 2 * math.pi / m; ri = radio(0.0) - 0.035; L = np.stack([o + (np.stack([np.sin(a) * ri, -np.cos(a) * ri, np.full(m, 0.0)], 1) - o) * t + np.array([0, 0, -0.004 * math.sin(math.pi * t)]) for t in (0, 0.25, 0.5, 0.75, 1.0)], 1).reshape(-1, 3); T3 = _cose(m, 5)[:, ::-1]
+    # el techo, por fuera y por dentro: sin él, cuando la campana se echa atrás se le ve la luz por arriba (dos ojos blancos)
+    tapa = lambda V, T, U, n, na, z: (np.concatenate([V, [[0, 0, z]]]), np.concatenate([T, np.stack([np.arange(na) * n + n - 1, ((np.arange(na) + 1) % na) * n + n - 1, np.full(na, len(V))], 1).astype(np.int32)]), np.concatenate([U, [[0, z]]])); V, T, U = tapa(V, T, U, nz, na, HB + 0.006); C = np.append(C, 0.0); W, T2, U2 = tapa(W, T2, U2, len(zi), int(na * 0.55), 0.915)
     return (V, T, U, C), (W, T2, U2), (L, T3, np.stack([np.repeat(a, 5), np.zeros(m * 5)], 1))
 @njit(cache=True, fastmath=True)
 def badajo(x, y, z):
@@ -369,7 +371,7 @@ def armar(prev=True):
     ax, az = np.meshgrid(np.linspace(-1.15, 1.15, 25), np.linspace(-0.85, 0.75, 17), indexing='ij'); dv = np.stack([np.sin(ax) * np.cos(az), -np.cos(ax) * np.cos(az), np.sin(az)], -1).reshape(-1, 3); ij = np.arange(25 * 17).reshape(25, 17); a_, b_, c_, d_ = ij[:-1, :-1].ravel(), ij[1:, :-1].ravel(), ij[1:, 1:].ravel(), ij[:-1, 1:].ravel(); To = np.concatenate([np.stack([a_, b_, c_], 1), np.stack([a_, c_, d_], 1)]).astype(np.int32); To = To if (np.cross(dv[To[:, 1]] - dv[To[:, 0]], dv[To[:, 2]] - dv[To[:, 0]]) * dv[To[:, 0]]).sum() > 0 else To[:, ::-1]   # el globo de cada ojo (lo que puede asomar)
     for l, sx in (('i', 1), ('d', -1)): Ve = (np.array([OJO[0] * sx, -OJO[1], OJO[2]]) + dv * OJO[3]) * 0.01; q('ojo_' + l, Ve * KC + H, dv, To, 19, uv=np.stack([Ve[:, 0] * 100 * sx, Ve[:, 2] * 100], 1))
     for n, fn, c, k in (('dientes_a', dientes_a, ((-0.032, -0.078, -0.065), (0.032, -0.036, -0.030)), 0.0), ('dientes_b', dientes_b, ((-0.03, -0.068, -0.112), (0.03, 0.002, -0.076)), 1.0)): V, N, T = malla_sdf(fn, c, 0.0009, 2400); q(n, V * KC + H, N, T, 12, uv=V[:, [0, 2]], calor=np.where((n[-1] == 'b') & (huevo_l(V) < 0.0012), 1.0, 0.0))
-    V, N, T = malla_sdf(corona, CAJA_CO, *Q_['cor']); q('corona', V * KC + H, N, T, 1, uv=np.stack([np.arctan2(V[:, 0], -V[:, 1]), V[:, 2]], 1), calor=np.clip((V[:, 2] - 0.075) / 0.12, 0, 1)); V, N, T = malla_sdf(cuero, ((-0.095, -0.105, -0.105), (0.095, 0.120, 0.122)), 0.0030, 3600); q('cuero', V * KC + H, N, T, 18, uv=np.stack([np.arctan2(V[:, 0], -V[:, 1]) * 0.08, V[:, 2]], 1)); recortar(L[-1], (N * (V - [0, 0.01, 0.0])).sum(1) > 0)
+    V, N, T = una_pieza(*malla_sdf(corona, CAJA_CO, *Q_['cor'])); q('corona', V * KC + H, N, T, 1, uv=np.stack([np.arctan2(V[:, 0], -V[:, 1]), V[:, 2]], 1), calor=np.clip((V[:, 2] - 0.075) / 0.12, 0, 1)); V, N, T = malla_sdf(cuero, ((-0.095, -0.105, -0.105), (0.095, 0.120, 0.122)), 0.0030, 3600); q('cuero', V * KC + H, N, T, 18, uv=np.stack([np.arctan2(V[:, 0], -V[:, 1]) * 0.08, V[:, 2]], 1)); recortar(L[-1], (N * (V - [0, 0.01, 0.0])).sum(1) > 0)
     # la campana y lo que vive en ella
     (V, T, U, C), (W, T2, U2), (B, T3, U3) = campana(*Q_['camp']); q('campana', V + Z0, None, T, 2, uv=U, calor=C); q('campana_a', W + Z0, None, T2, 3, uv=U2); q('labio', B + Z0, None, T3, 2, uv=U3 + [0, -0.01], calor=0.25); V, T, U, B = percebes(Q_['per']); q('percebes', V + Z0, None, T, 11, uv=U, var=B); V, T, U, B = cadena_campana(); q('cad_campana', V + Z0, None, T, 4, uv=U, var=B, calor=1.0); V, N, T = malla_sdf(badajo, ((-0.115, -0.115, -0.175), (0.115, 0.115, 0.96)), 0.0045, 2200); q('badajo', V + Z0, N, T, 13); V, T, U, B = musgo(); q('musgo', V + Z0, None, T, 16, uv=U, var=B)
     for k in range(4): V, T, U, B, G, p, m = anemona(k); a = q(f'anem{k}', V + Z0, None, T, 10, uv=U, var=B, calor=U[:, 1]); a.sec = G; a.pie = p + Z0; a.nor = m
@@ -410,7 +412,7 @@ def montar(L, J, ruta):
     fijo(Q['badajo'], ix['badajo']); fijo(Q['corona'], ix['cabeza']); fijo(Q['cuero'], ix['cabeza']); fijo(Q['dientes_a'], ix['cabeza']); fijo(Q['ojo_i'], ix['cabeza']); fijo(Q['ojo_d'], ix['cabeza']); fijo(Q['dientes_b'], ix['quijada'])
     # la cabeza: el cuello, el cráneo y la quijada, que gira en la oreja
     for p in (Q['cabeza'], Q['pegadas']):
-        h = (p.V - P['cabeza']) / (0.01 * KC); F, Zc = -h[:, 1], h[:, 2]; an = np.degrees(np.arctan2(Zc + 2.2, F + 0.3)); wq = sm(-23, -42, an) * sm(-104, -72, an) * sm(1.5, 4.0, np.hypot(F + 0.3, Zc + 2.2)); wn = sm(-6.0, -17.0, Zc) * (1 - wq) * sm(4.2, 1.0, F - 0.25 * (Zc + 16)); wp = wn * sm(-15.0, -22.0, Zc); wn = wn - wp; wc = 1 - wq - wn - wp
+        h = (p.V - P['cabeza']) / (0.01 * KC); F, Zc = -h[:, 1], h[:, 2]; an = np.degrees(np.arctan2(Zc + 2.2, F + 0.3)); wq = sm(-23, -42, an) * sm(-104, -72, an) * sm(1.5, 4.0, np.hypot(F + 0.3, Zc + 2.2)) * sm(4.5, 0.5, -9.5 - 0.62 * np.clip(F - 0.5, 0, 6.5) - Zc); wn = sm(-6.0, -17.0, Zc) * (1 - wq) * sm(4.2, 1.0, F - 0.25 * (Zc + 16)); wp = wn * sm(-15.0, -22.0, Zc); wn = wn - wp; wc = 1 - wq - wn - wp
         p.huesos = np.tile([[ix['cabeza'], ix['quijada'], ix['cuello'], ix['pecho']]], (len(p.V), 1)); p.pesos = np.clip(np.stack([wc, wq, wn, wp], 1), 0, 1)
     tor = [(ix['lomo'], P['lomo'] - [0, 0, 0.12], P['pecho'], 0.09), (ix['pecho'], P['pecho'], P['cuello'], 0.11)]; bra = {}; hom = {}
     for l, s in (('i', 1.0), ('d', -1.0)): m = np.array([s, 1, 1]); bra[l] = [(ix['brazo_' + l], P['hombro'] * m, P['codo'] * m, 0.036), (ix['ante_' + l], P['codo'] * m, P['mano'] * m, 0.027)]; hom[l] = (ix['pecho'], P['hombro'] * m * [0.35, 1, 1] + [0, 0, 0.03], P['hombro'] * m * [0.80, 1, 1] + [0, 0, 0.01], 0.045)
@@ -460,7 +462,7 @@ def montar(L, J, ruta):
         elif n == 'pegadas': p.ao = np.full(len(p.V), 0.75)
         elif n.startswith('ojo_'): p.ao = np.ones(len(p.V))
         f.curvatura(p)
-    PO = dict(cabeza=0.24, pegadas=1.0, cinta_d=1.0, cinta_i=1.0, corti_d=0.5, corti_i=0.5, coronilla=1.0, dientes_a=0.4, dientes_b=0.4, corona=0.36, cuero=0.5, campana=0.42, campana_a=0.5, labio=0.6, percebes=0.27, cad_campana=0.45, badajo=0.35, musgo=0.8, tronco=0.25, brazo_i=0.38, brazo_d=0.38, mano_i=0.48, mano_d=0.48, grillete_i=0.42, grillete_d=0.42, cad_brazo_i=0.45, cad_brazo_d=0.45, cad_larga_i=0.6, cad_larga_d=0.6, tunica=0.42, escote=0.42, estola_d=0.7, estola_i=0.7, cintura=0.6, piso=1.0)
+    PO = dict(cabeza=0.24, pegadas=1.0, cinta_d=1.0, cinta_i=1.0, corti_d=0.5, corti_i=0.5, coronilla=1.0, dientes_a=0.4, dientes_b=0.4, corona=0.33, cuero=0.5, campana=0.36, campana_a=0.42, labio=0.5, percebes=0.27, cad_campana=0.36, badajo=0.35, musgo=0.8, tronco=0.25, brazo_i=0.34, brazo_d=0.34, mano_i=0.42, mano_d=0.42, grillete_i=0.42, grillete_d=0.42, cad_brazo_i=0.38, cad_brazo_d=0.38, cad_larga_i=0.5, cad_larga_d=0.5, tunica=0.38, escote=0.42, estola_d=0.7, estola_i=0.7, cintura=0.5, piso=1.0)
     nf = lambda n: {'cabeza': 'cab', 'corona': 'cor', 'tronco': 'tron', 'brazo_i': 'bra', 'brazo_d': 'bra', 'mano_i': 'man', 'mano_d': 'man', 'grillete_i': 'gri', 'grillete_d': 'gri'}.get(n); C_ = {p.nombre: len(p.T) for p in L}
     for n in list(PO):   # (la liviana pesa lo mismo salga de la malla fina o del boceto)
         if nf(n): PO[n] *= min(1.0, BOCETO[nf(n)][1] / max(1, C_[n]))
@@ -473,7 +475,12 @@ def montar(L, J, ruta):
     for h in H:
         if not (h['n'] in ('raiz', 'campana', 'badajo', 'piso') or h['n'][:2] == 'an' and h['n'] not in ('ante_i', 'ante_d') and h['n'][:3] != 'anu'): h['a'] = r3(arr(h['a']))
     for l in 'id': cad[l]['p'] = r3(arr(cad[l]['p'])); cad[l]['paso'] = round(PASO * CRECE, 5)
+    for p in L:   # un peso de 1/255 la tarjeta se lo salta (corta en 0,004) y el punto se corre hacia el origen: salían dientes en la mandíbula
+        w = p.pesos / p.pesos.sum(1, keepdims=True); w[w < 0.0085] = 0; p.pesos = w / w.sum(1, keepdims=True)
     ex.escribir(ruta, L, H, poca=0.4, extra=dict(id='campana', telas=telas, hilos=hilos, cadenas=cad, anem=anem, dedos=ded, zl=ZL, hb=HB, perfil=[[round(float(a), 4), round(float(b), 4)] for a, b in _PB], boca=r3(arr(P['cabeza'] + np.array([0, -8.6, -7.0]) * 0.01 * KC)), cara=r3(arr(P['cabeza'] + np.array([0, -8.5, -2.0]) * 0.01 * KC)), cima=r3(arr(P['cabeza'] + [0, 0, 0.27])), ce=r3(arr(P['cabeza'])), kc=round(KC * CRECE * 0.01, 6)))
+def una_pieza(V, N, T):
+    """Se queda con la pieza más grande (las migas que el recorte deja flotando salen)."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; n = len(V); E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]]]); _, c = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(n, n)), directed=False); g = np.bincount(c[T[:, 0]]).argmax(); T = T[c[T[:, 0]] == g]; u, i = np.unique(T, return_inverse=True); return V[u], N[u], i.reshape(-1, 3).astype(np.int32)
 def recortar(p, vale):
     """Saca los triángulos con algún punto que no vale (lo que siempre queda tapado)."""
     T = p.T[vale[p.T].all(1)]; u = np.unique(T); ix = np.full(len(p.V), -1); ix[u] = np.arange(len(u)); p.T = ix[T].astype(np.int32)

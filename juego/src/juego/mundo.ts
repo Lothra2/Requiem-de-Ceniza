@@ -3339,6 +3339,8 @@ function actualizarProyectiles(j: Juego, dt: number) {
 }
 /** Qué efecto suelta un proyectil al pegar: el que sugiere la tabla de luces de la Forja, o uno por elemento. */
 function impactoDe(p: Proyectil): string {
+  // (27 dic 2026: el chorro de la Campana y del ahogado revienta en agua, no en astillas de hielo, y el pegote de la Madre en barro: render/tiros_jefe.ts, `__tirosViejos`)
+  if (!p.deHeroe && !(globalThis as any).__tirosViejos) { if (p.efecto === 'pfx:fx_chorro_agua') return 'pfx:fx_salpicadura'; if ((p.fuente as Monstruo | undefined)?.def?.id === 'madre_cienaga') return 'pfx:fx_baba'; }
   if (p.efecto.startsWith('pfx:')) { const im = usosPfx.impacto.get(p.efecto.slice(4)); if (im) return 'pfx:' + im; }
   const sug = LUZ_EFECTO[p.efecto]?.impacto; if (sug) return sug;
   const IMP: Partial<Record<Elemento, string>> = { fuego: 'explosion_fuego', frio: 'estallido_esquirlas', fisico: 'chispas_carne', rayo: 'impacto_rayo', veneno: 'impacto_veneno', luz: 'impacto_sagrado', sangre: 'salpicadura_sangre' };

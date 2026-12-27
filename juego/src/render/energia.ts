@@ -18,6 +18,7 @@ import { ocultoCazadora, proyCazadora, flechaCasaCazadora } from './cazadora';
 import { ocultoMonje, proyMonje } from './monje';
 import { ocultoDruida, proyDruida } from './druida';
 import { ocultoAlquimista, proyAlquimista } from './alquimista';
+import { figuraTiro, altoTiro } from './tiros_jefe';
 import { ocultoBerserker } from './berserker';
 import { ocultoNigromante, proyNigromante } from './nigromante';
 import { HABILIDADES } from '../datos/clases';
@@ -154,6 +155,8 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     if (proyMonje(p)) continue; // (render/monje.ts)
     if (proyDruida(p)) continue; // (render/druida.ts)
     if (proyAlquimista(p)) continue; // (render/alquimista.ts)
+    // (el tiro esculpido de los jefes trae su cola: sin la cinta de luz, que iba por el piso y lo lavaba, y con sus chispas a la altura de la que va: render/tiros_jefe.ts)
+    { const fj = figuraTiro(p); if (fj) { if (dt > 0 && fj !== 'barro' && R() < dt * (E.tactil ? 9 : 20) && chispas.length < 380) chispas.push({ x: p.x, y: p.y, z: altoTiro(p) + (R() - 0.5) * 8, vx: -p.vx * 0.10 + (R() - 0.5), vy: -p.vy * 0.10 + (R() - 0.5), vz: fj === 'agua' ? -20 - R() * 30 : 10 + R() * 30, t: 0, d: 0.3 + R() * 0.35, c: fj === 'jade' ? [96, 240, 156] : colorDe(p.efecto, p.elem), s: fj === 'brasa' ? 1 : 2, reb: 0 }); continue; } }
     let es = estelas.get(p); if (!es) { es = { p: [], c: colorDe(p.efecto, p.elem) }; estelas.set(p, es); }
     es.p.push([p.x, p.y, p.z ?? 20]); if (es.p.length > 9) es.p.shift();
     if (dt > 0 && R() < dt * (E.tactil ? 14 : 30) && chispas.length < 380) chispas.push({ x: p.x, y: p.y, z: (p.z ?? 20) + 4, vx: -p.vx * 0.08 + (R() - 0.5), vy: -p.vy * 0.08 + (R() - 0.5), vz: 10 + R() * 30, t: 0, d: 0.3 + R() * 0.35, c: es.c, s: 2, reb: 0 });

@@ -289,6 +289,13 @@ cambió y cómo se vuelve atrás.
 | Acto 6: la última campanada y el cielo que se rompe como vidrio de verdad | `a6_campana.ts`, `ui/vidrio3.ts` | lo mismo y `__vidrioViejo` |
 | Acto 7: la caída de Aun-Saar | `a7_cae.ts` | lo mismo |
 | Finales: Auren baja la Escalera con la Corona envuelta | `fin_baja.ts` | lo mismo |
+| Los avisos del piso y el fuego de los ataques de los siete los pinta la tarjeta con la materia de cada uno (brasa, sol, pantano, escarcha, piso que bebe, mar y oro), en vez de puntos y trama | `render/marcas3.ts`; quien dibuja sigue llamando a `aro`, `rellena`, `trazo`... | `__avisosDePuntos` (todo lo de abajo también) |
+| El mar de la Campana: agua con su red de luz, espuma en encaje y los fuegos reflejados, y la ola como una loma con volumen que tapa y se deja tapar | `render/mar3.ts` | `__marDePuntos` |
+| Lo que se ve de cerca en esas peleas, esculpido punto por punto: campanas de bronce, ancla y cadena, burbujas del aliento, huevos, la sombra del rey con su garra, el cáliz de Aun-Saar, las barras y los signos sobre la cabeza | `render/bulto.ts` | `__avisosDePuntos` |
+| El humo del incensario es humo de verdad (fluido) | `humo` en `render/jefes_mundo.ts`, paleta `incienso` de `llamas.ts` | `__humoCuadros` |
+| Las chispas y brasas sueltas de todo el juego llevan cola y resplandor (eran cuadritos) y el aire de la sala de un jefe tiene fondo y se queda en el mundo | `render/chispas.ts` | `__chispasCuadradas`, `__motasCuadradas` |
+| El retrato que entra al despertar un jefe arde como papel (antes, renglones que parecían una falla) | `quemado` en `ui/presenta_jefe.ts` | `__presentaRenglones` |
+| Si el aparato va justo, el jefe y las tomas 3D bajan solos de muestras y de ritmo | `render/ritmo3.ts`, `RIT` en `escenas3d/taller.ts` | `__jefes3dEntero`, `__aunEntero`, `__tomas3dEntero` |
 | El cartel con el nombre del jefe ya no le tapa la cara (abajo en PC, en el primer hueco libre en el teléfono) y la voz de la Marca espera a que se vaya | `bannerJefe` en `render/jefes_mundo.ts`, `vozAbajo` en `ui/historia_ui.ts` | |
 
 - **Quién lo ve**: la tarjeta tiene que ser de verdad (`infoGPU`) y el archivo haber bajado. Si no, el horneado o la toma de antes, sin aviso. En la nube hace falta `__jefes3dSiempre` y `__tomas3dSiempre`.

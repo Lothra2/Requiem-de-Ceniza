@@ -61,6 +61,7 @@ import { lucesCazadora, ocultoCazadora, proyCazadora, rayoTrampaCazadora } from 
 import { lucesMonje, ocultoMonje, proyMonje } from './monje';
 import { lucesDruida, ocultoDruida, proyDruida } from './druida';
 import { lucesAlquimista, ocultoAlquimista, proyAlquimista } from './alquimista';
+import { figuraTiro, altoTiro, brazoTiro } from './tiros_jefe';
 import { lucesNigromante, ocultoNigromante, proyNigromante } from './nigromante';
 import { luzPuas } from './puas';
 /** Las losas de púas de la zona (una vez por zona). */
@@ -278,13 +279,14 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
       // pixelfx: la curva por cuadro del propio efecto (intensidadLuz solo conoce la tabla de la Forja y daba 0)
       const ep = p.efecto.startsWith('pfx:') ? efectoPfx(p.efecto.slice(4)) : null;
       const k = (ep ? LE.intensidad * (LE.curva?.length ? LE.curva[Math.floor((p.t * 25) / ep.t) % LE.curva.length] : 1) : intensidadLuz(p.efecto, (manifiesto().wm?.[p.efecto]?.t ?? 2) / 25, p.t, true)) * (1 - (LE.parpadeo ?? 0) * R());
-      if (k <= 0.02) continue;
-      L.push({ id: idDe(p), x: px, y: py, h: Math.max(18, (p.z ?? 0) * 1.2), r: LE.radio * rk, c: ep ? hexRgb(LE.color) : rgbLuz(p.efecto), k, sinSombra: !LE.sombra, prio: LE.prioridad ?? 1 });
+      if (k <= 0.02) continue; const fj = figuraTiro(p); // (el tiro esculpido de los jefes: con la luz entera encima, la costra negra del carbón y el agua honda quedaban lavadas)
+      L.push({ id: idDe(p), x: fj ? px + brazoTiro(p)[0] : px, y: fj ? py + brazoTiro(p)[1] - (altoTiro(p) - 34) : py, h: Math.max(18, (p.z ?? 0) * 1.2), r: LE.radio * rk, c: fj === 'jade' ? [72, 226, 138] : ep ? hexRgb(LE.color) : rgbLuz(p.efecto), k: fj ? k * 0.5 : k, sinSombra: !LE.sombra, prio: LE.prioridad ?? 1 });
       continue;
     }
     const el = (manifiesto().wm?.[p.efecto]?.elem as string) ?? p.elem;
     const c = COLOR_ELEM[p.elem === 'rayo' || el === 'rayo' ? 'rayo' : p.elem && p.elem !== 'fisico' ? p.elem : el] ?? COLOR_ELEM.fisico;
     const fuerte = el === 'rayo' || p.elem === 'rayo' ? 1.35 : p.arco ? 0.5 : 1;
+    const fj = figuraTiro(p); if (fj) { L.push({ id: idDe(p), x: px + brazoTiro(p)[0], y: py + brazoTiro(p)[1] - (altoTiro(p) - 34), h: 41, r: fj === 'jade' || fj === 'barro' ? 130 : 170, c: fj === 'jade' ? [72, 226, 138] : c, k: fj === 'barro' ? 0.22 : 0.46, prio: 1 }); continue; } // (render/tiros_jefe.ts)
     L.push({ id: idDe(p), x: px, y: py, h: Math.max(18, (p.z ?? 0) * 1.2 + 30), r: 200 * fuerte * rk + Math.sin(t * 30 + p.x) * 10, c, k: Math.min(1, 0.85 * fuerte), prio: 1 });
   }
   // trampas armadas, el aura y los sellos de las invocaciones (render/presencias.ts)

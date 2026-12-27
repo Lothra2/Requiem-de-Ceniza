@@ -12,7 +12,7 @@ import { esquivarHud, hud } from '../ui/hud_rects';
 import { cimaAun } from './aun_escena';
 import { cimaJefe3d } from './jefe3d';
 import { bolaEn, cuadroLazo, llamaDePie, llamasListas, pintaFx } from './llamas';
-import { lucero, sombraRey } from './bulto';
+import { barraForja, lucero, signoJefe, sombraRey, TONOS } from './bulto';
 import { conMarcas, curva, disco, flecha, franja, grabando, marcas3, materia, recta, region } from './marcas3';
 import { imagenViva } from '../motor/assets';
 import { textoGotico } from '../ui/texto_gotico';
@@ -401,9 +401,9 @@ function linea(c: CanvasRenderingContext2D, aP: AP, mk: Marca, tAv: number, avis
 function ojoSol(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
   const [cx, cy] = e.pozo, k = e.pozoK, R = 2.3 * k, tarde = e.fase >= 2;
   const fuerte = tarde ? '#a8501c' : '#ffd060', suave = tarde ? '#5a2410' : '#ffb030', hueso = tarde ? '#d08040' : '#fff4c8';
-  rellena(c, aP, cx, cy, R, 1, suave, 0.18 + 0.06 * Math.sin(t * 1.8), 3);
-  rellena(c, aP, cx, cy, R, 0.55, fuerte, 0.16 + 0.06 * Math.sin(t * 2.4 + 1), 3);
-  aro(c, aP, cx, cy, R, fuerte, 0.85, 3, 0, 0);
+  const fl = grabando(c) ? 0.55 : 1; rellena(c, aP, cx, cy, R, 1, suave, (0.18 + 0.06 * Math.sin(t * 1.8)) * fl, 3);
+  rellena(c, aP, cx, cy, R, 0.55, fuerte, (0.16 + 0.06 * Math.sin(t * 2.4 + 1)) * fl, 3);
+  aro(c, aP, cx, cy, R, fuerte, 0.85 * (fl < 1 ? 0.75 : 1), 3, 0, 0);
   aro(c, aP, cx, cy, R * 0.62, hueso, 0.55, 2, t * 0.3, 8);
   if (grabando(c)) { for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU + t * 0.12, largo = (i % 2 ? 0.9 : 1.6) * k, x = Math.cos(an), y = Math.sin(an); recta(cx + x * R * 1.08, cy + y * R * 1.08, cx + x * (R * 1.08 + largo * 0.45), cy + y * (R * 1.08 + largo * 0.45), hueso, 0.75 * k, 3); recta(cx + x * (R * 1.08 + largo * 0.4), cy + y * (R * 1.08 + largo * 0.4), cx + x * (R * 1.08 + largo), cy + y * (R * 1.08 + largo), fuerte, 0.6 * k, 2); } return; }
   for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU + t * 0.12, largo = (i % 2 ? 0.9 : 1.6) * k; for (let s = 0; s < 6; s++) { const rr = R * 1.08 + (s / 6) * largo, [x, y] = aP(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); pt(c, x + 1, y + 1, 2, '#0a0605'); pt(c, x, y, 2, s < 2 ? hueso : fuerte); } }
@@ -491,7 +491,8 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
   const a = e.at;
   if (a && a.def.id === 'canto' && a.fase === 'aviso') {
     const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.max(TOPE_BARRA(), Math.round(py - 104 * esc - alto)), k = cl(a.t / a.aviso);
-    c.save(); c.fillStyle = '#0a0605'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#2a1608'; c.fillRect(x, y, w, h);
+    if (!G.__avisosDePuntos) { const corta = Math.min(1, ((a.d.acum as number) / m.vidaMax) / 0.032); barraForja(c, px, y, k, TONOS.brasa, a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0, t, { k: corta, col: e.manto > 0 ? '#7a6a58' : corta >= 1 ? '#ffffff' : '#ff4a30' }); for (let i = 0; i < 4; i++) { const u = (t * 0.55 + i / 4) % 1; lucero(c, px - 24 + i * 16 + Math.sin(u * 6 + i) * 4, y - 9 - u * 24, 3, '#ffcf80', Math.sin(u * Math.PI) * 0.85); } }
+    else { c.save(); c.fillStyle = '#0a0605'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#2a1608'; c.fillRect(x, y, w, h);
     c.fillStyle = '#ffd070'; c.fillRect(x, y, Math.round(w * k), h); c.fillStyle = '#fff2c0'; c.fillRect(x, y, Math.round(w * k), 2);
     for (let i = 1; i < 8; i++) { c.fillStyle = '#0a0605'; c.fillRect(x + Math.round((w * i) / 8), y, 1, h); }
     // lo que falta para cortarlo: una raya roja debajo con lo que le quitaron
@@ -499,18 +500,19 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
     c.fillStyle = '#0a0605'; c.fillRect(x - 2, y + h + 3, w + 4, 5); c.fillStyle = '#3a0e08'; c.fillRect(x, y + h + 4, w, 3); c.fillStyle = e.manto > 0 ? '#7a6a58' : cortar >= 1 ? '#ffffff' : '#ff4a30'; c.fillRect(x, y + h + 4, Math.round(w * cortar), 3);
     // las notas que suben
     for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i / 3) % 1; pt(c, px - 18 + i * 18 + Math.sin(u * 6) * 3, y - 6 - u * 22, 3, `rgba(255,224,150,${1 - u})`); }
-    c.restore();
+    c.restore(); }
   }
   if (a && a.def.id === 'hora' && a.fase === 'aviso') {
     // la hora sin sombra: una barra de oro que se llena (no se corta: hay que irse a la sombra) y un sol que crece sobre la cabeza
     const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.max(TOPE_BARRA(), Math.round(py - 104 * esc - alto)), k = cl(a.t / a.aviso);
-    c.save(); c.fillStyle = '#0a0605'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#2a2008'; c.fillRect(x, y, w, h);
+    if (!G.__avisosDePuntos) { barraForja(c, px, y, k, TONOS.oro, a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0, t); signoJefe(c, 'sol', px, y - 19, k, t); }
+    else { c.save(); c.fillStyle = '#0a0605'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#2a2008'; c.fillRect(x, y, w, h);
     c.fillStyle = '#ffd860'; c.fillRect(x, y, Math.round(w * k), h); c.fillStyle = '#fff6d0'; c.fillRect(x, y, Math.round(w * k), 2);
     for (let i = 1; i < 8; i++) { c.fillStyle = '#0a0605'; c.fillRect(x + Math.round((w * i) / 8), y, 1, h); }
     const rr = Math.round(4 + 6 * k), sy = y - 14;
     for (const [r2, col] of [[rr + 2, '#0a0605'], [rr, '#ffc040'], [Math.max(1, rr - 3), '#fff4c8']] as [number, string][]) { c.fillStyle = col; for (let yy = -r2; yy <= r2; yy++) { const ww = Math.round(Math.sqrt(r2 * r2 - yy * yy)); c.fillRect(Math.round(px) - ww, sy + yy, ww * 2 + 1, 1); } }
     for (let i = 0; i < 8; i++) { const an = (i / 8) * TAU + t * 0.8; pt(c, px + Math.cos(an) * (rr + 5), sy + Math.sin(an) * (rr + 5), 2, '#ffe28a'); }
-    c.restore();
+    c.restore(); }
   }
   if (e.brasa && alto3 === null) {
     // la brasa en las manos: un orbe de pixel que late; arriba cuando alza el brazo
@@ -576,7 +578,7 @@ export function lucesJefe(j: Juego, aP: AP, t: number): { id: string; x: number;
   if (G.__avisosViejos) return L;
   const m = (j as any).kitM as Monstruo | undefined; if (!m || m.muerto || !j.monstruos.includes(m)) return L;
   const e = estadoDe(m); if (!e) return L;
-  if (e.pozoK > 0.05) { const [x, y] = aP(e.pozo[0], e.pozo[1]), sol = e.k.pozo === 'sol'; L.push({ id: 'pozoJefe', x, y, h: 10, r: 230 * e.pozoK, c: sol ? (e.fase >= 2 ? [200, 90, 40] : [255, 210, 110]) : e.k.pozo === 'tambor' ? (e.fase >= 2 ? [210, 60, 40] : [220, 150, 80]) : e.k.pozo === 'herida' ? (e.d.blanco ? [255, 120, 90] : [230, 40, 50]) : e.k.pozo === 'marea' ? [120, 200, 200] : e.k.pozo === 'gloria' ? (e.d.nombre ? [255, 150, 90] : [255, 215, 120]) : [255, 90, 30], k: (0.55 + 0.12 * Math.sin(t * 2.6)) * e.pozoK * (sol && e.fase >= 2 ? 0.6 : 1), sinSombra: true }); }
+  if (e.pozoK > 0.05) { const [x, y] = aP(e.pozo[0], e.pozo[1]), sol = e.k.pozo === 'sol'; L.push({ id: 'pozoJefe', x, y, h: 10, r: 230 * e.pozoK, c: sol ? (e.fase >= 2 ? [200, 90, 40] : [255, 210, 110]) : e.k.pozo === 'tambor' ? (e.fase >= 2 ? [210, 60, 40] : [220, 150, 80]) : e.k.pozo === 'herida' ? (e.d.blanco ? [255, 120, 90] : [230, 40, 50]) : e.k.pozo === 'marea' ? [120, 200, 200] : e.k.pozo === 'gloria' ? (e.d.nombre ? [255, 150, 90] : [255, 215, 120]) : [255, 90, 30], k: (0.55 + 0.12 * Math.sin(t * 2.6)) * e.pozoK * (sol ? (e.fase >= 2 ? 0.5 : 0.62) : 1), sinSombra: true }); }
   if (e.manto > 0) { const [x, y] = aP(m.x, m.y); L.push({ id: 'manto', x, y: y - 40, h: 40, r: 130, c: e.k.manto?.luz ?? [255, 140, 40], k: 0.7, sinSombra: true }); }
   if (e.brasa) { const [x, y] = aP(m.x, m.y); L.push({ id: 'brasaJefe', x: x + 12, y: y - 34, h: 40, r: 150, c: [255, 150, 50], k: 0.8 + 0.15 * Math.sin(t * 7), sinSombra: true }); }
   const a = e.at;

@@ -8,6 +8,7 @@
 // Los números de la pelea no cambian (juego/jefe_campana.ts): el mar llega hasta R_MAR, el aire mide lo mismo, la ola va donde iba y su hueco también. Sin WebGL2 o con `__avisosDePuntos`, lo de antes.
 import type { Juego } from '../juego/mundo';
 import { luces } from './luces';
+import { RITMO3 } from './ritmo3';
 const G = globalThis as any, NT = 256, LADO = 46, PORC = 5; // (LADO: casillas que mide el mapa de la sala; PORC: puntos por casilla)
 type AP = (x: number, y: number) => [number, number];
 export interface OlaMar { x: number; y: number; ang: number; s: number; qg: number; hw: number; ancho: number; alto: number; a: number }
@@ -96,12 +97,15 @@ export function mar3(): boolean {
   return (t.lista = true);
 }
 const N_REB = 16; interface Pedazo { cx: number; cy: number; X: number; Y: number; w: number; h: number; ox: number; oy: number }
+// (un aparato que no alcanza, ritmo3.ts nivel 2: el mar se calcula un cuadro sí y uno no, y el otro repite el de antes corrido con la cámara)
+let copiaMar: HTMLCanvasElement | null = null, guarda: { cv: HTMLCanvasElement; x: number; y: number; w: number; h: number; ox: number; oy: number; t: number } | null = null;
 /** Pinta el mar (o la baba de la ola, si la sala está en seco) en el piso, sobre `c` (con la vista del mundo puesta). */
 export function pintarMar(c: CanvasRenderingContext2D, aP: AP, j: Juego, q: PideMar, t: number): boolean {
-  if (!mar3()) return false; const [cx, cy] = aP(q.cx, q.cy); let x0: number, y0: number, x1: number, y1: number;
+  if (!mar3()) return false; const [cx, cy] = aP(q.cx, q.cy); if (RITMO3.nivel > 1 && guarda && t > guarda.t && t - guarda.t < 0.12) { const g = guarda; guarda = null; c.save(); c.imageSmoothingEnabled = false; c.drawImage(g.cv, 0, 0, g.w, g.h, g.x + Math.round(cx - g.ox), g.y + Math.round(cy - g.oy), g.w, g.h); c.restore(); copiaMar = g.cv; return true; } let x0: number, y0: number, x1: number, y1: number;
   if (q.nivel > 0.004) { const r = q.r + 1; x0 = cx - r * 22.7; x1 = cx + r * 22.7; y0 = cy - r * 11.4; y1 = cy + r * 11.4; } else { x0 = y0 = 1e9; x1 = y1 = -1e9; for (const k of q.olas) for (const [s, a] of [[k.s + 0.4, -k.ancho], [k.s + 0.4, k.ancho], [k.s - 3.8, -k.ancho], [k.s - 3.8, k.ancho]] as const) { const [X, Y] = aP(k.x + Math.cos(k.ang) * s - Math.sin(k.ang) * a, k.y + Math.sin(k.ang) * s + Math.cos(k.ang) * a); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } }
   const M = c.getTransform(); x0 = Math.floor(Math.max(x0, -M.e / M.a - 1)); y0 = Math.floor(Math.max(y0, -M.f / M.d - 1)); x1 = Math.ceil(Math.min(x1, (c.canvas.width - M.e) / M.a + 1)); y1 = Math.ceil(Math.min(y1, (c.canvas.height - M.f) / M.d + 1)); const w = x1 - x0, h = y1 - y0; if (w < 2 || h < 2) return true;
-  correr(T!.mar, aP, j, q, t, [{ cx: 0, cy: 0, X: x0, Y: y0, w, h, ox: 0, oy: 0 }], w, h); c.save(); c.imageSmoothingEnabled = false; c.drawImage(T!.cv, 0, 0, w, h, x0, y0, w, h); c.restore(); return true;
+  correr(T!.mar, aP, j, q, t, [{ cx: 0, cy: 0, X: x0, Y: y0, w, h, ox: 0, oy: 0 }], w, h); c.save(); c.imageSmoothingEnabled = false; c.drawImage(T!.cv, 0, 0, w, h, x0, y0, w, h); c.restore();
+  if (RITMO3.nivel > 1) { copiaMar ??= document.createElement('canvas'); if (copiaMar.width < w || copiaMar.height < h) { copiaMar.width = Math.max(copiaMar.width, w); copiaMar.height = Math.max(copiaMar.height, h); } const k = copiaMar.getContext('2d')!; k.globalCompositeOperation = 'copy'; k.drawImage(T!.cv, 0, 0, w, h, 0, 0, w, h); guarda = { cv: copiaMar, x: x0, y: y0, w, h, ox: cx, oy: cy, t }; } return true;
 }
 /** La ola en rebanadas: cada una con su lugar en el piso (para el orden del mundo). Se pintan todas juntas la primera vez que se pide una. */
 export function pedazosOla(c: CanvasRenderingContext2D, aP: AP, j: Juego, q: PideMar, t: number): { x: number; y: number; draw: () => void }[] {

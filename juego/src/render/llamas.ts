@@ -26,7 +26,7 @@ export function llamasListas(): boolean {
 export const hojaDe = (n: string): Hoja | null => (man ? man[n] ?? null : null);
 
 // ------------------------------------------------------------------ los colores: 9 de llama, 7 de humo, 5 de humo alumbrado, y cuánto se ve el humo ralo
-export type ElFx = 'incienso' | 'acido' | 'tormenta' | 'nevada' | 'fuego' | 'vela' | 'animas' | 'frio' | 'veneno' | 'sombra' | 'luz' | 'sangre' | 'rayo' | 'gas' | 'tierra' | 'arena' | 'nieve' | 'ceniza' | 'piedra' | 'agua' | 'hoja';
+export type ElFx = 'incienso' | 'acido' | 'tormenta' | 'nevada' | 'fuego' | 'vela' | 'animas' | 'frio' | 'veneno' | 'sombra' | 'luz' | 'sangre' | 'rayo' | 'gas' | 'tierra' | 'arena' | 'nieve' | 'ceniza' | 'piedra' | 'agua' | 'hoja' | 'jade';
 const R = (s: string) => s.split(' ').map((x) => [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16)] as [number, number, number]);
 const F_FUEGO = '3a0806 6e1208 a8240a dc480e f87818 ffa62a ffd04a fff08c fffce4', H_FUEGO = '0c090b 171214 241c1e 352a2b 4a3c3b 62524e 7c6a63', L_FUEGO = '2e0f0a 52190c 7c2a10 a64218 cc6426';
 const RAMPAS: Record<ElFx, [string, string, string, number]> = {
@@ -35,6 +35,7 @@ const RAMPAS: Record<ElFx, [string, string, string, number]> = {
   animas: ['041a24 0a3644 126070 1e90a0 3cc0c8 78e0dc b0f4ea dcfff6 ffffff', '0a1418 12222a 1c343e 2a4a56 3c6470 54808a 74a0a8', '0a2c34 12464e 1c666e 2c8890 48aab0', 100],
   frio: ['071232 0c2460 164494 256cc8 4696ec 76bcfa a4d8ff cdebff f2fbff', '24344e 3a5072 547296 7698ba 9cbcd8 c4dcf0 ecf8ff', '183464 28589a 3e80cc 64a8ee 98d0ff', 120],
   veneno: ['0a1c04 17380a 2a5e10 46901a 6cc028 98e040 c2f46c e4ffa4 faffe0', '0c1806 172c0a 254412 38621a 528424 74aa36 a0d058', '16340a 28560e 408018 60aa24 8cd43c', 120],
+  jade: ['02140c 05301c 0a5a34 128c50 26bc70 5ce094 9cf6bc d0ffde f4fff8', '06140e 0c2418 143a28 205640 34765a 549a7a 84c0a0', '0a2c1a 124c30 1e7248 349c66 60c88c', 115], // (el fuego de Khamer-Ul: esmeralda, no veneno)
   sombra: ['0a0410 1c0a2c 34124e 561c80 7e2cb4 a64cdc c880f4 e6b8ff fbeaff', '060309 0e0716 190d28 28163e 3b2258 523276 6e4a98', '1a0830 300e54 4c1a7e 6e2cac 964cd8', 130],
   luz: ['4a2a06 7e4e0c b07016 d8941e f2b43c fccf60 ffe28c fff0bc fffbe8', '2a2418 443a26 625436 84744c a89668 ccba8c f0e2ba', '4e3408 7a5410 aa7c20 d8a83c fcd468', 90],
   sangre: ['1c0204 3c0408 64080c 920e10 c01a14 e03a20 f46a3c ffa078 ffd8c0', '0e0304 1c0608 300a0c 480e10 641616 822220 a23430', '300408 54080a 7c0e0e a41a14 cc2e1e', 130],
@@ -44,11 +45,12 @@ const RAMPAS: Record<ElFx, [string, string, string, number]> = {
   tormenta: ['0a0f1c 141e34 223456 3a5684 5a80b4 84aad8 b4d0f0 dcecff ffffff', '080a10 10141e 1b212e 2a3242 3c4658 545f74 76839a', '141c30 24324e 3a5074 5a78a0 88a8cc', 115], nevada: ['1a2634 2c3e52 48627c 6c8aa6 94b0c8 bad0e2 dce8f2 f2f8fc ffffff', '1a222c 2a3642 40505e 5a6e7e 7c92a2 a2b6c4 ccdae4', '2a3846 44586a 647e92 8ca4b8 b8ccda', 115], // (23 dic 2026: la nube de tormenta y la de granizo eran violetas)
   tierra: [F_FUEGO, '241a12 3a2c20 54422f 705a42 8e7658 ae9672 ceb890', '3a2614 5a3c20 7c5630 a07444 c4965e', 125],
   arena: [F_FUEGO, '4a3620 6a4e2e 8c6a40 ac8856 c8a672 dec092 f0dab4', '5a3c1c 7e5a2e a47a44 c89c60 e6c088', 125],
-  nieve: [F_FUEGO, '5a6a80 7c8ca2 9cacc0 bac8d8 d4e0ec eaf2fa ffffff', '5a6a80 7c8ca2 9cacc0 bac8d8 d4e0ec', 140],
+  // (27 dic 2026: «nieve» y «agua» tenían los tonos de llama del fuego: lo que volaba con ellas, el aliento de Hjaldur y el chorro de la Campana, salía naranja)
+  nieve: ['2c405e 46648c 6488b0 84a8cc a4c4e0 c0d8ee d8e8f6 ecf6fd ffffff', '5a6a80 7c8ca2 9cacc0 bac8d8 d4e0ec eaf2fa ffffff', '5a6a80 7c8ca2 9cacc0 bac8d8 d4e0ec', 140],
   ceniza: [F_FUEGO, '1a1818 2c2a2a 424040 5a5856 747270 908e8a aeaca6', '2e1a14 4a2a20 6a4032 8c5a48 ae7a64', 120],
   incienso: [F_FUEGO, '17120f 2a221d 423730 5e5046 7e6e60 a29080 c6b6a4', '34190c 5a2c12 84461e ae6832 d4925a', 118], // (27 dic 2026: el humo del incensario de la Abadesa, pardo y con la panza encendida por la brasa)
   piedra: [F_FUEGO, '1e2024 30343a 464c54 606872 7e8892 9ea8b0 c2cad0', '2a2c30 42464c 5e646c 7c848c 9ca4ac', 120],
-  agua: [F_FUEGO, '1a3448 2c5068 447088 6492a8 8cb6c8 b8d8e4 e8f8fc', '1a3448 2c5068 447088 6492a8 8cb6c8', 130],
+  agua: ['04202c 0a3a48 145664 227684 3a9aa4 62bec2 98deda ccf4f0 ffffff', '1a3448 2c5068 447088 6492a8 8cb6c8 b8d8e4 e8f8fc', '1a3448 2c5068 447088 6492a8 8cb6c8', 130],
   hoja: [F_FUEGO, '10160a 1c2610 2e3c18 465a22 648030 8cac48 bcdc7a', '161c0c 262e12 3a441a 525e26 6c7a38', 120],
 };
 /** Los nueve tonos del fuego de un elemento, de lo hondo al alma, ya en el orden de un lienzo (ABGR); el más hondo va a medias. */
@@ -56,7 +58,7 @@ const TONOS = new Map<string, Uint32Array>(); export function tonosFx(el: ElFx):
 /** La paleta del fuego de Doom (fuego_doom.ts) que le toca a cada nombre viejo. */
 export const elDePaleta = (p: string | undefined): ElFx => ({ infierno: 'fuego', clasica: 'fuego', vela: 'vela', animas: 'animas', corona_fria: 'frio', veneno: 'veneno', sombra: 'sombra', sagrado: 'luz', gas: 'gas', sangre: 'sangre' } as Record<string, ElFx>)[p ?? 'infierno'] ?? 'fuego';
 /** Color de la luz que echa cada uno (r, g, b). */
-export const LUZ_FX: Record<string, [number, number, number]> = { fuego: [255, 128, 44], vela: [255, 184, 96], animas: [96, 216, 208], frio: [130, 190, 255], veneno: [128, 222, 64], sombra: [140, 72, 224], luz: [255, 222, 146], sangre: [222, 44, 36], rayo: [168, 156, 255], gas: [96, 146, 255] };
+export const LUZ_FX: Record<string, [number, number, number]> = { fuego: [255, 128, 44], vela: [255, 184, 96], animas: [96, 216, 208], frio: [130, 190, 255], veneno: [128, 222, 64], jade: [72, 226, 138], sombra: [140, 72, 224], luz: [255, 222, 146], sangre: [222, 44, 36], rayo: [168, 156, 255], gas: [96, 146, 255] };
 const luts = new Map<ElFx, Uint32Array>();
 function lut(el: ElFx): Uint32Array {
   let t = luts.get(el); if (t) return t; t = new Uint32Array(256); const [f, h, l, a] = RAMPAS[el] ?? RAMPAS.fuego, F = R(f), H = R(h), L = R(l), pon = (i: number, c: number[], al = 255) => { t![i * 9] = ((al << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0; };

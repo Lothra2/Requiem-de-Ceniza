@@ -96,6 +96,18 @@ Las películas de cierre de cada acto (`ui/peli_acto<N>.ts`) son pinturas vivas 
 - **Ojo con los comentarios `//` dentro del GLSL**: si el resto de la función sigue en el mismo renglón, se lo tragan sin error (pasó con el violeta: caía en el último `else`). Usar `/* */`.
 - Prueba rápida en la pelea: `t4700_aun_vivo.cjs` (con `BANDERAS=__jefes3dSiempre`).
 
+## Los avisos, el mar y los bultos (27 dic 2026)
+
+- **`render/marcas3.ts`**: `conMarcas(c, aP, idJefe, t, dibuja)` corre `dibuja` grabando; mientras `grabando(c)`, las funciones de siempre (`aro`, `rellena`, `trazo`, `cheuron`) dejan pedidos (`disco`, `region`, `curva`, `recta`,
+  `franja`, `flecha`, `materia`) y al final salen todos juntos en una sola pasada de la tarjeta, en dos hojas: lo que tapa y lo que suma luz. `itemsJefes` ya envuelve cada cosa; el estilo por jefe está en `ESTILO`.
+  - Lo que se pinta directo en `c` mientras se graba queda DEBAJO de las marcas. Si algo va parado en el piso, va aparte: `out.push({ prof: x + y + 0.x, solo: true, draw })` (`solo`: no se envuelve).
+  - Lo horneado en su propio lienzo (`hornear`) no graba: un aviso que se quiera con materia no se hornea.
+  - `recta(..., aura)` es para el canto de un aviso (lleva por fuera el color que no hay en la sala). En grietas y rayos, sin aura: los teñía de rosado.
+- **`render/mar3.ts`**: un mapa de la sala (a cuánto queda el muro) más una tabla de ruido que se repite. `pintarMar` es el piso; `pedazosOla` da la ola en rebanadas de una casilla, cada una con su `prof`. La loma se busca
+  bajando por la altura en cada punto de pantalla (punto (x, y) a altura h cae donde el piso de (x + h/16, y + h/16)). Para otro mar basta `PideMar`: centro, radio, nivel, huecos de aire, cuerpos y olas.
+- **`render/bulto.ts`**: `bulto(clave, w, h, ox, oy, f)` esculpe una vez: `f(x, y)` da alto, color, brillo y luz propia de cada punto y sale alumbrado con la luz del juego. Lámina de todos: importar el módulo en la página y dibujarlos en un lienzo.
+- Nada de acentos graves adentro de los pinceles GLSL (cortan la plantilla) ni `//` en los de un renglón.
+
 ## Trampas que ya costaron
 
 - **La tela se mete por dentro** si los triángulos del sólido miran hacia adentro: el simulador empuja hacia donde miran (`tela.afuera` ya los da vuelta) y si arranca metida (`apartar`).

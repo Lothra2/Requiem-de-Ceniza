@@ -71,15 +71,15 @@ def arco(x, y, z):
     for i in range(3): e = 0.05 * i; d = une(d, max(math.sqrt((g + 0.045 - 0.075 * i) ** 2 + (abs(y) - 0.10 - 0.075 * i) ** 2) - 0.052, 6.70 - z), 0.012)
     d = une(d, max(math.sqrt((g - 0.27) ** 2 + (abs(y) - 0.20) ** 2) - 0.050, 6.70 - z), 0.012); mu = max(abs(y) - 0.24, 0.22 - g, z - 10.4, abs(x) - 2.301, 6.75 - z); hi = math.floor(z / 0.40); u = x / 0.80 + 0.5 * (hi % 2); mu += 0.012 * suave(0.014, 0.0, min(0.20 - abs(z / 0.40 - hi - 0.5) * 0.40, 0.40 - abs(u - math.floor(u) - 0.5) * 0.80)); mu = max(mu, (z - 9.75 - 0.9 * ruido(x * 0.7, 3.0, 0.5) - 0.25 * ruido(x * 3.0, 1.0, z * 2.0)) * 0.7); return min(d, mu) + _piedra(x, y, z)
 # ------------------------------------------------------------------ el anillo de agua: una cresta que se vuelca hacia afuera, de radio 1 y alto 1 (la toma la agranda y la baja)
-def anillo():
-    na, P = 360, []; pr = np.array([(-0.42, 0.0), (-0.30, 0.10), (-0.18, 0.30), (-0.08, 0.58), (0.00, 0.86), (0.06, 0.98), (0.12, 1.00), (0.16, 0.92), (0.15, 0.78), (0.10, 0.60), (0.08, 0.42), (0.11, 0.22), (0.20, 0.07), (0.30, 0.0)]); np_ = len(pr); V, U, B = [], [], []
+def anillo():   # una lámina que sube casi derecha y se abre arriba en dedos: angosta de grueso, que en el agua lo gordo se ve de gelatina
+    na, V, U, B = 720, [], [], []; pr = np.array([(-0.34, 0.0), (-0.22, 0.09), (-0.13, 0.27), (-0.06, 0.52), (0.00, 0.78), (0.05, 0.95), (0.09, 1.00), (0.115, 0.95), (0.10, 0.78), (0.07, 0.54), (0.07, 0.32), (0.11, 0.13), (0.20, 0.03), (0.30, 0.0)]); np_ = len(pr)
     for i in range(na):
-        a = 2 * math.pi * i / na; s = 0.62 + 0.38 * (0.5 + 0.5 * math.sin(a * 5 + 1.3 * math.sin(a * 2))) * (0.7 + 0.3 * math.sin(a * 13 + 0.7)) + 0.10 * math.sin(a * 29 + 2 * math.sin(a * 3)); dr = 0.030 * math.sin(a * 7 + 1.1) + 0.016 * math.sin(a * 17)
-        for j, (r, z) in enumerate(pr): z2 = z * (1 + (s - 1) * z ** 0.6); jx = 0.020 * math.sin(a * 47 + j * 1.7) * z; R = 1 + (r + jx) * 0.30 + dr; V.append((R * math.sin(a), -R * math.cos(a), z2)); U.append((a, j / (np_ - 1))); B.append(z)
+        a = 2 * math.pi * i / na; s = 0.80 + 0.075 * math.sin(a * 3 + 1.3 * math.sin(a * 2)) + 0.06 * math.sin(a * 8 + 0.7 + math.sin(a * 5)) + 0.060 * math.sin(a * 19 + 2 * math.sin(a * 3)) + 0.055 * math.sin(a * 43 + 3 * math.sin(a * 7)) + 0.045 * math.sin(a * 89 + 2.5 * math.sin(a * 13)); dr = 0.022 * math.sin(a * 7 + 1.1) + 0.012 * math.sin(a * 17) + 0.007 * math.sin(a * 43 + 1.0)
+        for j, (r, z) in enumerate(pr): z2 = z * (1 + (s - 1) * z ** 0.8); jx = 0.030 * math.sin(a * 53 + 2 * math.sin(a * 5)) * z; R = 1 + (r + jx) * 0.26 + dr * (0.4 + 0.6 * z); V.append((R * math.sin(a), -R * math.cos(a), z2)); U.append((a, j / (np_ - 1))); B.append(z)
     T = []
     for i in range(na):
         for j in range(np_ - 1): a, b = i * np_ + j, ((i + 1) % na) * np_ + j; T += [(a, b, b + 1), (a, b + 1, a + 1)]
-    V, T = np.array(V), np.array(T, np.int32); N = f.normales_malla(V, T); o = V * [1, 1, 0]; m = (N * o).sum(1).mean(); T = T if m > -9 else T[:, ::-1]; return Pieza('anillo', V, N, T, 4, uv=np.array(U), calor=np.array(B))
+    V, T = np.array(V), np.array(T, np.int32); N = f.normales_malla(V, T); return Pieza('anillo', V, N, T, 4, uv=np.array(U), calor=np.array(B))
 # ------------------------------------------------------------------ un pedazo de bronce: un casco curvo con el canto dentado
 @njit(cache=True, fastmath=True)
 def trozo(x, y, z):

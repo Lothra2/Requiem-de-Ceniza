@@ -9,10 +9,10 @@ import type { Juego, Monstruo } from '../juego/mundo';
 import type { Estado, Ataque, Marca } from '../juego/jefes';
 import { pasable } from '../mundo/zona';
 import { E } from '../nucleo/lienzo';
-import { anclaHierro, burbuja, campanaBronce, eslabon } from './bulto';
+import { anclaHierro, barraForja, burbuja, campanaBronce, eslabon, TONOS } from './bulto';
 import { mar3, pedazosOla, pintarMar, type OlaMar, type PideMar } from './mar3';
 import { curva, disco, flecha, franja, grabando, marcas3, materia, recta } from './marcas3';
-import { aro, rellena, pt } from './jefes_mundo';
+import { aro, rellena, pt, TOPE_BARRA } from './jefes_mundo';
 import { bolsasDe, aireDe, bolsaTanido, otraBolsa, anclaPos, frenteS, enHueco, R_MAR, CIERRA, VEL_OLA, LARGO_OLA, ANCHO_OLA, R_ANCLA, ARRASTRA0, ARRASTRA, type Bolsa, type Ancla } from '../juego/jefe_campana';
 
 type AP = (x: number, y: number) => [number, number];
@@ -307,9 +307,7 @@ function cadenaCamino(c: CanvasRenderingContext2D, m: Monstruo, an: Ancla, a: At
 }
 /** El tañido que viene: la campana de bronce que se mece sobre ella y el canto del tiempo, forjado, debajo. */
 function barra3(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, a: Ataque, t: number) {
-  const [px, py] = aP(m.x, m.y), k = cl(a.t / a.aviso), late = a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0, w = 66, x = Math.round(px - w / 2), y = cima(m, py, 120) - 18; c.save(); c.fillStyle = OSC; c.fillRect(x - 3, y, w + 6, 5); c.fillRect(x - 1, y - 2, w + 2, 9); c.fillStyle = '#6a4a22'; c.fillRect(x - 2, y + 1, w + 4, 3); c.fillRect(x, y - 1, w, 7); c.fillStyle = '#c89a54'; c.fillRect(x, y - 1, w, 1); c.fillStyle = '#061416'; c.fillRect(x + 1, y, w - 2, 5);
-  const v = Math.round((w - 2) * k); for (let i = 0; i < 5; i++) { c.fillStyle = late ? '#ffffff' : ['#d8fff4', '#8ce0d2', '#52b4a8', '#2f8480', '#1c5a5c'][i]!; c.fillRect(x + 1, y + i, v, 1); } c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; c.fillStyle = '#a8fff0'; c.fillRect(x + v - 1, y - 1, 3, 7); c.restore();
-  campanaBronce(c, px, y - 6, 22, Math.sin(t * (4 + 6 * k)) * (0.3 + 1.1 * k), false);
+  const [px, py] = aP(m.x, m.y), k = cl(a.t / a.aviso), y = Math.max(TOPE_BARRA(), cima(m, py, 120) - 18); barraForja(c, px, y, k, TONOS.mar, a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0, t); campanaBronce(c, px, y - 7, 22, Math.sin(t * (4 + 6 * k)) * (0.3 + 1.1 * k), false);
 }
 /** El aliento: ocho burbujas de aire sobre la cabeza que se van reventando. Sin aire laten en rojo. */
 function aliento3(c: CanvasRenderingContext2D, j: Juego, aP: AP, e: Estado, t: number) {

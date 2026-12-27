@@ -5,6 +5,7 @@
 // `__avisosViejos` lo apaga con todo lo demás.
 import type { Juego, Monstruo } from '../juego/mundo';
 import type { Estado, Ataque, Marca } from '../juego/jefes';
+import { barraForja, signoJefe, TONOS } from './bulto';
 import { aro, rellena, pt, sobre3d, TOPE_BARRA } from './jefes_mundo';
 import { flecha, grabando, materia, recta, region } from './marcas3';
 import { hielosDe, salidaHielo, enHielo, R0_ALIENTO, QUIEBRE_AVISO, type Hielo } from '../juego/jefe_hjaldur';
@@ -192,6 +193,7 @@ function selloHacha(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t
 function barraQuiebre(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, a: Ataque, t: number) {
   const [px, py] = aP(m.x, m.y), esc = m.escala ?? 1, alto = sobre3d(m, esc, ((m as any).alto ?? 0) as number), k = cl(a.t / a.aviso), late = a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0;
   const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.max(TOPE_BARRA(), Math.round(py - 104 * esc - alto));
+  if (!(globalThis as any).__avisosDePuntos) { barraForja(c, px, y, k, TONOS.hielo, late, t); signoJefe(c, 'cristal', px, y - 20, k, t); return; }
   c.save(); c.fillStyle = '#06080c'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#0c1a2a'; c.fillRect(x, y, w, h);
   c.fillStyle = late ? '#ffffff' : '#9cd0ff'; c.fillRect(x, y, Math.round(w * k), h); c.fillStyle = '#eaf6ff'; c.fillRect(x, y, Math.round(w * k), 2);
   for (let i = 1; i < 8; i++) { c.fillStyle = '#06080c'; c.fillRect(x + Math.round((w * i) / 8), y, 1, h); }

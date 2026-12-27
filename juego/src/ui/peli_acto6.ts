@@ -15,6 +15,8 @@ import { tomaCuadro, tomaMarca, tituloEncima, peli, sua, golpe, mez, humo } from
 import { suben, chispas, nieve, motas, lluvia, resplandor, claves, h1, fr, type Pincel, type V2, type V3 } from './cuadro_vivo';
 import { suelto } from './pintura_gl';
 import type { Texto, Toma } from './director';
+import { tomaForja } from './escenas3d/toma';
+import { CAMPANA3 } from './escenas3d/a6_campana';
 
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(6, n, t0, t1, o), ORO: V3 = [1, 0.74, 0.34], MAR: V3 = [0.54, 0.86, 0.78], VERDE: V3 = [0.30, 0.95, 0.72], GOTA: V3 = [0.58, 0.72, 0.70], VIOLETA: V3 = [0.52, 0.26, 1];
 const vieja = (id: string) => CINE_ACTO6.tomas.find((t) => t.id === id)!, rayo = (t: number, q: number) => golpe(t, q, 9) + 0.7 * golpe(t, q + 0.16, 5);
@@ -37,7 +39,8 @@ export function dios(k: Pincel, t: number, o: { ab: number; luz: number; aro: nu
 }
 
 const tomas: Toma[] = [
-  { ...vieja('campana'), dur: 5.5, textos: [], entra: 1.2, sale: 0.25, colorSale: '#bfe6da' },
+  // (en 3D: toca una última vez, el tañido levanta el agua, el héroe pega y el bronce se raja; termina mirándola cantar)
+  ...tomaForja(CAMPANA3, { entra: 0.9, sale: 0.22, colorSale: '#bfe6da', sonidos: [{ t: 0, id: 'campanas_ahogadas', cine: true, vol: 0.55 }, { t: 0, id: 'coro_agua', cine: true, vol: 0.6 }, { t: 1.95, id: 'campana', cine: true, tono: 0.5, vol: 1.3 }, { t: 1.97, id: 'golpe', cine: true }, { t: 2.1, id: 'chapoteo', vol: 0.6, tono: 0.55 }, { t: 2.7, id: 'chapoteo', vol: 0.35, tono: 0.7 }, { t: 3.62, id: 'golpe_metal', vol: 0.9 }, { t: 3.62, id: 'golpe', cine: true, vol: 0.9 }, { t: 3.66, id: 'hielo_cruje', cine: true, vol: 0.8, tono: 0.75 }, { t: 3.98, id: 'golpe_metal', vol: 0.4, tono: 0.55 }, { t: 4.28, id: 'hielo_cruje', cine: true, vol: 0.9, tono: 0.62 }, { t: 4.62, id: 'campana', cine: true, tono: 0.42, vol: 0.8 }, { t: 4.7, id: 'coro_muerte', cine: true, tono: 0.8 }, { t: 6.55, id: 'coro_agua', cine: true, vol: 0.7, tono: 1.05 }] }, { ...vieja('campana'), dur: 5.5, textos: [], entra: 1.2, sale: 0.25, colorSale: '#bfe6da' }),
   tomaCuadro('muda', 'j6', 13, (k, t, dur) => {
     const G = 1.5, canta = 1 - sua(G + 0.2, G + 0.9, t), ce = sua(G + 0.9, G + 2.9, t), fl = 1 - sua(G + 0.6, G + 4.6, t), os = Math.exp(-Math.max(0, t - G) * 0.42), ba = (t < G ? Math.sin(t * 2.6) * 0.022 : Math.sin(G * 2.6 + (t - G) * 2.6) * 0.060 * os), ap = t < 8.6 ? 1 - 0.38 * sua(G, G + 1, t) + 0.10 * Math.sin(t * 7) * (1 - fl) : Math.max(0, (0.62 + 0.5 * golpe(t, 9.3, 5) + 0.35 * golpe(t, 10.0, 6)) * (1 - sua(8.8, 10.6, t)));
     k.camara([[0, 432, 222, 2.25, 1.4], [4.6, 424, 250, 1.92, 0.4], [8.0, 420, 800, 1.42, -0.2], [dur, 432, 1085, 1.62, -0.6]]); k.px = claves([[0, -13], [5, 9], [dur, -8]], t); k.py = claves([[0, -6], [8, 7], [dur, 0]], t); k.piv = 0.5; k.foco = claves([[0, 0.60], [7, 0.62], [dur, 0.5]], t); k.desenfoque = 6;

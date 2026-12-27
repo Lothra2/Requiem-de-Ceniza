@@ -73,22 +73,16 @@ def solido(pts, planos, r, tris, nombre=None, partes=None):
     for j, c in enumerate(campos):
         i = q == j
         if i.any(): N[i] = _u(np.stack([c(V[i] + d) - c(V[i] - d) for d in np.eye(3) * e], 1))
-    o = val.copy(); o[np.arange(len(V)), q] = -9; bo = -o.max(1); _, t = cuerpo(V, True, partes); fu = q == 0; mat = np.where(fu, 12, 11); p = Pieza(nombre or 'trozo', V, N, T, mat, uv=V[:, [0, 2]], calor=np.where(fu, (t + .5) / 5, np.clip(1 + val[:, 0] / .055, 0, 1)), var=np.clip(bo / .06, 0, 1)); p.ao = np.ones(len(V)); p.curva = np.ones(len(V)); return p
+    o = val.copy(); o[np.arange(len(V)), q] = -9; bo = -o.max(1); _, t = cuerpo(V, True, partes); fu = q == 0
+    A = coo_matrix((np.ones(len(T) * 6), (T[:, [0, 1, 2, 1, 2, 0]].ravel(), T[:, [1, 2, 0, 0, 1, 2]].ravel())), shape=(len(V), len(V))).tocsr(); de = np.maximum(np.asarray(A.sum(1)).ravel(), 1)
+    for _ in range(3): k = A @ fu.astype(float) / de; fu = np.where(k > .62, True, np.where(k < .38, False, fu))   # (los puntos sueltos de un lado metidos en el otro)
+    mat = np.where(fu, 12, 11); p = Pieza(nombre or 'trozo', V, N, T, mat, uv=V[:, [0, 2]], calor=np.where(fu, (t + .5) / 5, np.clip(1 + val[:, 0] / .055, 0, 1)), var=np.clip(bo / .06, 0, 1)); p.ao = np.ones(len(V)); p.curva = np.ones(len(V)); return p
 def esquirla(c, L):
-    """Una esquirla: un puñado de planos al azar alrededor de un punto, chata y filosa. Cada cara con su medio, para saber cuánto falta para el canto."""
-    from scipy.spatial import HalfspaceIntersection, ConvexHull; k = dado.integers(7, 11); D = _u(dado.normal(size=(k, 3))); D = np.concatenate([D, np.eye(3), -np.eye(3)]); es = np.array([1.0, dado.uniform(.38, .75), dado.uniform(.16, .42)]) * L * .5; d = np.concatenate([dado.uniform(.55, 1.0, k), np.full(6, 1.25)])
-    if L < .036: D, d = np.concatenate([D[:3], np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]) / 3 ** .5]), np.r_[d[:3], dado.uniform(.5, .8, 4)]   # (las menudas, con pocas caras)
-    A = D / es; H = HalfspaceIntersection(np.concatenate([A, -d[:, None]], 1), np.zeros(3)); X = H.intersections; X = X[~np.isnan(X).any(1)]; hu = ConvexHull(X); R = np.linalg.qr(dado.normal(size=(3, 3)))[0]; R = R * np.sign(np.linalg.det(R)); V, N, T, va = [], [], [], []
-    gr = {}
-    for s, eq in zip(hu.simplices, hu.equations): gr.setdefault(tuple(np.round(eq, 3)), set()).update(s)
-    for eq, s in gr.items():
-        s = np.array(list(s)); n = np.array(eq[:3]); m = X[s].mean(0); a = _u(X[s[0]] - m); b = np.cross(n, a); s = s[np.argsort(np.arctan2((X[s] - m) @ b, (X[s] - m) @ a))]; o = len(V); q = X[s]; r = min(np.linalg.norm(np.cross(q[i] - m, _u(q[(i + 1) % len(q)] - q[i]))) for i in range(len(q))); V.append(m); N.append(n); va.append(r)
-        for v in q: V.append(v); N.append(_u(n + _u(v) * .28)); va.append(0.0)
-        T += [(o, o + 1 + i, o + 1 + (i + 1) % len(q)) for i in range(len(q))]
-    V, N = np.array(V) @ R.T + c, np.array(N) @ R.T; T = np.array(T, np.int32); ch = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); mal = (ch * N[T[:, 0]]).sum(1) < 0; T[mal] = T[mal][:, ::-1]; p = Pieza('esquirla', V, N, T, 11, uv=V[:, [0, 2]], calor=np.full(len(V), .35 * dado.random() ** 2), var=np.clip(np.array(va) / .06, 0, 1)); p.ao = np.ones(len(V)); p.curva = np.full(len(V), min(1.0, max(.14, L / .10))); return p   # (curva: qué tan grande es, para la astilla del canto)
+    """Una esquirla, chata y filosa (curva: qué tan grande es, para la astilla del canto)."""
+    V, N, T, va = hj.roto(dado, np.array([1.0, dado.uniform(.38, .75), dado.uniform(.16, .42)]) * L * .5, L < .036); p = Pieza('esquirla', V + c, N, T, 11, uv=V[:, [0, 2]], calor=np.full(len(V), .35 * dado.random() ** 2), var=np.clip(va / .06, 0, 1)); p.ao = np.ones(len(V)); p.curva = np.full(len(V), min(1.0, max(.14, L / .10))); return p
 def tiras(q, cada):
-    """Las tiras de una pieza de pelo, de a una: sus triángulos (van seguidos)."""
-    T = q.T; m = np.maximum.accumulate(T.max(1)); co = np.flatnonzero(np.r_[True, T.min(1)[1:] > m[:-1]]); L = np.split(T, co[1:]); si = dado.random(len(L)) < cada; return [t for t, k in zip(L, si) if k]
+    """Las tiras de una pieza de pelo, de a una: sus triángulos (van seguidos). `cada`: cuántas quedan de las cortas (cejas y pelusa) y de las largas."""
+    T = q.T; m = np.maximum.accumulate(T.max(1)); co = np.flatnonzero(np.r_[True, T.min(1)[1:] > m[:-1]]); L = np.split(T, co[1:]); si = dado.random(len(L)) < np.where([len(t) == 6 for t in L], cada[0], cada[1]); return [t for t, k in zip(L, si) if k]
 def hacer(ruta='set_t4_pedazos', foto=False):
     import time; t0 = time.time(); X = dado.uniform((-.62, -.40, 0.0), (.62, .46, 1.94), (300000, 3)); d, t = cuerpo(X, True); X = X[d < -.003]; re = regiones(X).argmin(1); print('adentro', len(X), f'{time.time() - t0:.0f} s', flush=True); TR = []
     # la cabeza, cortada a mano: la mitad con el ojo y la ceja, la otra, la barba con la boca, y atrás
@@ -105,7 +99,7 @@ def hacer(ruta='set_t4_pedazos', foto=False):
     print('pedazos', len(TR), flush=True); Q = {p.nombre: p for p in hj.armar(False)}; print('cuerpo', f'{time.time() - t0:.0f} s', flush=True); L, H, Z = [], [dict(n='raiz', p=-1, a=[0, 0, 0])], []; r5 = lambda v: [round(float(q), 4) for q in v]; dirs = np.array([(math.cos(i * 2.39996) * math.sqrt(1 - z * z), math.sin(i * 2.39996) * math.sqrt(1 - z * z), z) for i, z in enumerate(np.linspace(-.93, .93, 14))])
     def poner(p, b, nm, V=None):
         V = p.V if V is None else V; c = V.mean(0); i = len(H); H.append(dict(n=f't{i}', p=-1, a=r5(c))); p.huesos = np.tile([[i, 0, 0, 0]], (len(p.V), 1)); p.pesos = np.tile([[1.0, 0, 0, 0]], (len(p.V), 1)); L.append(p); s = np.unique((V @ dirs.T).argmax(0)); Z.append(dict(b=b, r=round(float(np.linalg.norm(V - c, axis=1).mean()), 4), h=[r5(v - c) for v in V[s]], **(dict(k=nm) if nm else {}))); return i
-    PE = [(q, tiras(q, ca)) for q, ca in ((Q['pelos_manto'], .13), (Q['pelos_barba'], .34), (Q['pelos_bigote'], .66), (Q['pelos_pelo'], .16))]; PE = [(q, L_, (q.raiz if q.nombre == 'pelos_manto' else q.V)[np.array([t.min() for t in L_])]) for q, L_ in PE]; cab = 0
+    PE = [(q, tiras(q, ca)) for q, ca in ((Q['pelos_manto'], (.13, .13)), (Q['pelos_barba'], (.24, .24)), (Q['pelos_bigote'], (.85, .36)), (Q['pelos_pelo'], (.12, .12)))]; PE = [(q, L_, (q.raiz if q.nombre == 'pelos_manto' else q.V)[np.array([t.min() for t in L_])]) for q, L_ in PE]; cab = 0
     for r, nm, pts, pl in TR:
         l = np.ptp(pts, 0).max(); tr = {'cara': 2600, 'cara2': 1700, 'barba': 1300, 'mano_i': 2600, 'mano_d': 1700, 'pie_i': 1100}.get(nm, 900 if l > .30 else 460 if l > .17 else 250); p = solido(pts, pl, r, tr, nm, SUELTA if nm == 'mano_i' else None); i = poner(p, NR[r], nm); cab += len(p.V)
         for q, TI, R in PE:   # las tiras de pelo que nacen en este pedazo

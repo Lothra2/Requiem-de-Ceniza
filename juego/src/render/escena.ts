@@ -1,5 +1,5 @@
 // Dibuja la zona: pisos, manchas, objetos y personajes por profundidad, poderes, partículas, luz, niebla y clima.
-import { chispa } from './chispas';
+import { aireJefe, chispa } from './chispas';
 import { aunVivo, aunAtras, aunAdelante } from './aun_escena';
 import { jefe3d, pintarJefe3d, cimaJefe3d, tieneCuerpo3d } from './jefe3d';
 import { ahorroDe } from '../nucleo/calidad';
@@ -88,6 +88,7 @@ import { kitCiego, kitApagado } from '../juego/jefes';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { itemsNuevos, moverNuevos, proyectilNuevo, estadoNuevo } from './pfx_nuevos';
+import { tiroJefe } from './tiros_jefe';
 import { itemsHielo, moverHielo } from './hielo';
 import { siluetaCuadro } from '../motor/assets';
 import { lecturaDe, luzMedia } from '../motor/lectura';
@@ -1007,6 +1008,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (proyectilCazadora(ctx, p, px, py)) return; // (las flechas y la jabalina de la cazadora, render/cazadora.ts)
     if (proyectilMonje(ctx, p, px, py)) return; // (el puño de viento, las medias lunas, la navaja, las palmas y la lanza del monje, render/monje.ts)
     if (proyectilDruida(ctx, p, px, py)) return; // (el aliento helado, la zarza y el remolino de polvo del druida, render/druida.ts)
+    if (tiroJefe(ctx, p, px, py)) return; // (el tiro suelto de los jefes, esculpido: render/tiros_jefe.ts, `__tirosViejos`)
     if (proyectilNuevo(ctx, p, px, py)) return; // (los de la biblioteca vieja con el fluido: render/pfx_nuevos.ts)
     ctx.globalAlpha = alfaNacer(p);
     if (!(window as any).__sinCometa && cometa(ctx, p, px, py, dtCuadro) === 'solo') return;
@@ -2896,11 +2898,12 @@ function clima(j: Juego, dt: number, t: number) {
       const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.72);
       g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${furia ? '200,20,10' : rgb},${(0.13 + (furia ? 0.13 * pulso : 0.04 * pulso)) * ambJefe.k})`);
       ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      // motas que suben desde el piso alrededor del jefe
-      const n = E.tactil ? 22 : 40; while (ambJefe.m.length < n) ambJefe.m.push({ x: Math.random() * W, y: H * (0.3 + Math.random() * 0.7), v: 14 + Math.random() * 34, f: Math.random() * 6, s: 1 + Math.floor(Math.random() * 3) });
+      // motas que suben desde el piso alrededor del jefe (27 dic 2026, render/chispas.ts: aire con fondo, del mundo y no de la pantalla)
+      const viejas = !!(window as any).__motasCuadradas; if (!viejas) { const [ox, oy] = aPant(0, 0); aireJefe(ctx, jf.def?.id === 'campana_ahoga' ? 'mar' : jf.def?.id === 'rey_sin_sombra' ? 'jade' : el, furia, t, dt, W, H, ox, oy, ambJefe.k, E.tactil); }
+      const n = viejas ? (E.tactil ? 22 : 40) : 0; while (ambJefe.m.length < n) ambJefe.m.push({ x: Math.random() * W, y: H * (0.3 + Math.random() * 0.7), v: 14 + Math.random() * 34, f: Math.random() * 6, s: 1 + Math.floor(Math.random() * 3) });
       ctx.globalCompositeOperation = el === 'sombra' || el === 'fisico' ? 'source-over' : 'lighter';
       const baja = el === 'frio';
-      for (const q of ambJefe.m) {
+      if (viejas) for (const q of ambJefe.m) {
         q.y += (baja ? q.v : -q.v) * dt * (furia ? 1.7 : 1); q.x += Math.sin(t * 1.3 + q.f) * 14 * dt;
         if (q.y < -6 || q.y > H + 6) { q.y = baja ? -4 : H + 4; q.x = Math.random() * W; }
         const a = (0.25 + 0.45 * Math.abs(Math.sin(t * 2.1 + q.f))) * ambJefe.k;

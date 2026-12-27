@@ -27,7 +27,7 @@ out vec2 v; void main() { v = vec2(gl_VertexID == 1 ? 2.0 : 0.0, gl_VertexID == 
 
 /** Lo que mueve cada punto con sus huesos (tH: fila 0 ahora, fila 1 el cuadro anterior; tres puntos por hueso). */
 export const PIEL = `uniform highp sampler2D tH; uniform float uFija; uniform vec4 uF0, uF1, uF2;
-void huesos(uvec4 b, vec4 w, int f, out vec4 r0, out vec4 r1, out vec4 r2) { if (uFija > 0.5) { r0 = uF0; r1 = uF1; r2 = uF2; return; } r0 = r1 = r2 = vec4(0.0); for (int i = 0; i < 4; i++) { if (w[i] < 0.004) continue; int x = int(b[i]) * 3; r0 += w[i] * texelFetch(tH, ivec2(x, f), 0); r1 += w[i] * texelFetch(tH, ivec2(x + 1, f), 0); r2 += w[i] * texelFetch(tH, ivec2(x + 2, f), 0); } }
+void huesos(uvec4 b, vec4 w, int f, out vec4 r0, out vec4 r1, out vec4 r2) { if (uFija > 0.5) { r0 = uF0; r1 = uF1; r2 = uF2; return; } /* (27 dic 2026: el corte iba en 0.004 y un peso de 1/255 vale 0.0039: se lo saltaba, los pesos no sumaban 1 y el punto se corria hacia el origen del mundo: dientes y flecos en las uniones) */ float s = 0.0; r0 = r1 = r2 = vec4(0.0); for (int i = 0; i < 4; i++) { if (w[i] < 0.002) continue; int x = int(b[i]) * 3; s += w[i]; r0 += w[i] * texelFetch(tH, ivec2(x, f), 0); r1 += w[i] * texelFetch(tH, ivec2(x + 1, f), 0); r2 += w[i] * texelFetch(tH, ivec2(x + 2, f), 0); } s = s > 0.0 ? 1.0 / s : 1.0; r0 *= s; r1 *= s; r2 *= s; }
 `;
 export const V_CUERPO = `#version 300 es
 precision highp float; precision highp int; layout(location=0) in vec3 aP; layout(location=1) in float aM; layout(location=2) in vec2 aN; layout(location=3) in uvec4 aB; layout(location=4) in vec4 aW; layout(location=5) in vec4 aX; layout(location=6) in vec2 aU;

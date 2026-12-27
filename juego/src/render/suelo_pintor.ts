@@ -12,7 +12,7 @@
 // Un trozo son 256 x 256 puntos del mundo (los mismos puntos de los sprites): se pinta una vez y se copia.
 
 import { alLargo, sueltoDe, vueltas } from '../mundo/rios';
-import { BORR, M_AGUA, PALETAS, juntarAgua, type AguaTrozo, type EstiloAgua } from './agua_pintor';
+import { BORR, M_AGUA, PALETAS, juntarAgua, type AguaTrozo, type EstiloAgua, type FuegoAgua } from './agua_pintor';
 export const N_TROZO = 256;
 const JUNTA_RAYADA = !!(globalThis as any).__juntaRayada;
 const TW = 640, TH = 160;
@@ -366,7 +366,7 @@ export function pintarTrozo(C: Campo, X0: number, Y0: number, conRel: boolean): 
     }
   }
   let agua: AguaTrozo | null = null;
-  if (conAgua) { orillas(d, px, X0, LAVA); if (C.pie.length) piedras(C, X0, Y0, px, alto); agua = juntarAgua(px, fuegosEn(d, X0, Y0), tibioDe(d, X0, Y0), (X0 / N) * 31 + Y0 / N); const c = M * N; px = px.slice(c); alto = alto.slice(c); if (rel) { rel = rel.slice(c); alt = alt!.slice(c); } if (bri) bri = bri.slice(c); }
+  if (conAgua) { orillas(d, px, X0, LAVA); if (C.pie.length) piedras(C, X0, Y0, px, alto); agua = juntarAgua(px, fuegosEn(d, X0, Y0), (X0 / N) * 31 + Y0 / N); const c = M * N; px = px.slice(c); alto = alto.slice(c); if (rel) { rel = rel.slice(c); alt = alt!.slice(c); } if (bri) bri = bri.slice(c); }
   if (d.isla) { if (cantoIsla(C, X0, Y0, px, alto)) algo = true; }
   return { px, alto, rel, alt, bri: hayBri ? bri : null, liq: hayLiq, vacio: !algo, agua };
 }
@@ -415,14 +415,11 @@ function orillas(d: DatosSuelo, px: Uint32Array, X0: number, lava = false) {
     }
   }
 }
-/** Los fuegos quietos que pueden reflejarse en el agua de este trozo: x, y del pie, hasta dónde baja la columna y su fuerza. */
-function fuegosEn(d: DatosSuelo, X0: number, Y0: number): [number, number, number, number][] {
-  const o: [number, number, number, number][] = [], F = d.fuegos; for (let k = 0; k + 4 < F.length; k += 5) { const x = (F[k] - F[k + 1]) * 16 - X0, y = (F[k] + F[k + 1]) * 8 - Y0, al = Math.min(130, F[k + 2] * 2.2 + 24); if (x < -170 || x > 426 || y > 350 || y + al < 0) continue; o.push([x, y, al, F[k + 4]]); } return o;
-}
-/** El color del fuego más cercano al medio del trozo. */
-function tibioDe(d: DatosSuelo, X0: number, Y0: number): [number, number, number] {
-  let m = 1e9, r: [number, number, number] = [255, 150, 60]; const F = d.fuegos, c = d.fuegoCol; if (!c) return r;
-  for (let k = 0, i = 0; k + 4 < F.length; k += 5, i += 3) { const D = Math.hypot((F[k] - F[k + 1]) * 16 - X0 - 128, ((F[k] + F[k + 1]) * 8 - Y0 - 128) * 1.6); if (D < m) { m = D; r = [c[i], c[i + 1], c[i + 2]]; } } return r;
+/** Los fuegos quietos que pueden reflejarse en el agua de este trozo: x, y del pie, hasta dónde baja la columna, su fuerza y su color. */
+function fuegosEn(d: DatosSuelo, X0: number, Y0: number): FuegoAgua[] {
+  const o: FuegoAgua[] = [], F = d.fuegos, c = d.fuegoCol;
+  for (let k = 0, i = 0; k + 4 < F.length; k += 5, i += 3) { const x = (F[k] - F[k + 1]) * 16 - X0, y = (F[k] + F[k + 1]) * 8 - Y0, al = Math.min(130, F[k + 2] * 2.2 + 24); if (x < -170 || x > 426 || y > 350 || y + al < 0) continue; o.push([x, y, al, F[k + 4], c ? c[i] : 255, c ? c[i + 1] : 150, c ? c[i + 2] : 60]); }
+  return o;
 }
 
 // ------------------------------------------------------------------ las islas: el canto de la losa sobre el vacío

@@ -493,6 +493,19 @@ function vineta(kv = 1) {
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = kv; ctx.drawImage(vin.c, 0, 0, W, H); ctx.restore();
 }
 /** Las franjas de cine (con `k` < 1 se van: se encogen hacia los bordes). */
+/**
+ * (27 dic 2026) Mientras la película se termina de armar, el negro no está muerto: a los 0,4 s aparece en el medio la brasa de la Marca, con su latido de corazón y unas chispas que suben. `__negroMudo` lo de antes.
+ */
+let negroDe = 0;
+function latidoEspera(s: number) {
+  if (s < 0.4 || (window as any).__negroMudo) return; const k = Math.min(1, (s - 0.4) / 0.8), u = (s % 1.1) / 1.1, la = Math.exp(-(((u - 0.10) / 0.05) ** 2)) + 0.6 * Math.exp(-(((u - 0.34) / 0.065) ** 2)), x = W / 2, y = H / 2, z = (1.6 * Math.min(W, H)) / 720;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const disco = (r: number, c: [number, string][]) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); for (const [q, v] of c) g.addColorStop(q, v); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  disco(150 * z * (0.85 + 0.3 * la), [[0, `rgba(255,96,34,${(0.10 + 0.17 * la) * k})`], [0.35, `rgba(190,44,14,${(0.045 + 0.075 * la) * k})`], [1, 'rgba(90,14,4,0)']]);
+  disco(11 * z * (0.9 + 0.35 * la), [[0, `rgba(255,232,178,${(0.62 + 0.38 * la) * k})`], [0.34, `rgba(255,140,48,${(0.5 + 0.4 * la) * k})`], [1, 'rgba(170,30,8,0)']]);
+  for (let i = 0; i < 9; i++) { const v = (s * (0.32 + (i % 4) * 0.07) + i * 0.37) % 1, a = Math.sin(v * Math.PI) ** 0.7 * k * 0.8, p = Math.max(1, Math.round((2.2 - v * 1.4) * z)); ctx.fillStyle = `rgba(255,${Math.round(190 - 110 * v)},${Math.round(90 - 70 * v)},${a})`; ctx.fillRect(Math.round(x + (Math.sin(i * 5.3 + s * 1.3) * (5 + 16 * v) + (i - 4) * 1.6) * z), Math.round(y - (6 + v * 74) * z), p, p); }
+  ctx.restore();
+}
 function franjas(k = 1) { if (k <= 0.001) return; ctx.save(); ctx.fillStyle = '#000'; const b = Math.round(franja() * k); ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b + 1); ctx.restore(); }
 /** Cuánto queda de las franjas y la viñeta en la toma (1, salvo en los últimos segundos de una toma `alJuego`). */
 const kCine = (tm: Toma, tl: number) => (tm.alJuego ? Math.min(1, Math.max(0, (tm.dur - tl) / tm.alJuego)) ** 1.5 : 1);
@@ -554,7 +567,8 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   const tm = g.tomas[i], tl = t - t0;
   if (arranca && i !== tomaViva) { if (tm.corte && antes >= 0 && i > antes && tl < 0.4) capturarCorte(franja()); else soltarCorte(); }
   ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
-  if (!arranca || (tomaViva < 0 && !pisoPrimera())) { franjas(); if (!saltarViejo()) pistaSaltar(t); return false; }
+  if (!arranca || (tomaViva < 0 && !pisoPrimera())) { negroDe ||= performance.now(); latidoEspera((performance.now() - negroDe) / 1000); franjas(); if (!saltarViejo()) pistaSaltar(t); return false; }
+  negroDe = 0;
   if (i !== tomaViva || !estado) {
     tomaViva = i; estado = montar(i);
     // los sonidos se rearman al volver atrás (las pruebas saltan)
@@ -638,7 +652,7 @@ function sonar(s: SonidoToma) {
 }
 /** Al terminar o saltar: suelta lo de la película. */
 export function terminar(fundido = 0.5) {
-  tomaPasa = null; soltarCorte(); camCine.on = false; tomaViva = -1; estado = null; tAnt = -1; sonados.clear();
+  tomaPasa = null; soltarCorte(); camCine.on = false; tomaViva = -1; estado = null; tAnt = -1; negroDe = 0; sonados.clear();
   Sonido.cineCortar(fundido); guionVivo?.alTerminar?.();
 }
 /** Suelta las zonas y el guion (para que una película nueva arme de cero). */

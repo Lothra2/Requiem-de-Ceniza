@@ -314,7 +314,11 @@ cambió y cómo se vuelve atrás.
 | Saltar una película mientras bajaba apagaba el 3D de las demás hasta recargar | `ui/escenas3d/taller.ts` | |
 | La mano con la Brasa: la cámara acompaña el fuego y la punta cortada de la manga nunca entra en el cuadro | `BEBE3` en `ui/escenas3d/a5_mano.ts` | |
 | Los mensajes de abajo se apagan mientras se presenta un jefe (se leían encima del retrato) | `velo` en `ui/registro.ts` | |
-| Un montón de botín alumbra una sola vez, con la luz de su mejor pieza (veinte luces juntas quemaban el piso) | `recolectar` en `render/luces.ts` | `__botinLucesTodas` |
+| Un montón de botín no es un código de barras: la columna grande de luz es una sola, la de la mejor pieza, y los pilares chicos se dejan aire (con diez legendarios juntos el héroe desaparecía en un tubo blanco). Las demás dejan su brillo al pie, y una sola luz por montón | `render/monton_botin.ts`, `recolectar` en `render/luces.ts` | `__columnasTodas`, `__botinLucesTodas` |
+| Al volver de la película la pelea está en calma: seguían cayendo los estallidos de la muerte del jefe y su onda final teñía de naranja la pantalla entera | `calmaTrasJefe` en `juego/mundo.ts`, la llama `empezarCine` | `__sinCalmaTrasJefe` |
+| Lo pesado de la película del acto (cuerpos y pinceles 3D) baja y se compila mientras se pelea con el jefe, sin dibujar nada. En el teléfono solo la primera toma. Si el héroe se va, se suelta | `anticipar3` y `soltarAnticipo` en `ui/escenas3d/toma.ts` | `__sinAnticipo3` |
+| Mientras la película se termina de armar, en el negro late la brasa de la Marca | `latidoEspera` en `ui/director.ts` | `__negroMudo` |
+| El reflejo de los fuegos en el agua lleva el color de cada fuego punto por punto: antes cada trozo de 256 tomaba uno solo y, entre un brasero naranja y una luz fría, quedaba una costura vertical | `juntarAgua` en `render/agua_pintor.ts`, `fuegosEn` en `suelo_pintor.ts` | |
 
 - **Quién lo ve**: la tarjeta tiene que ser de verdad (`infoGPU`) y el archivo haber bajado. Si no, el horneado o la toma de antes, sin aviso. En la nube hace falta `__jefes3dSiempre` y `__tomas3dSiempre`.
 - **Peso**: cada jefe entre 4 y 7 MB, bajado al entrar a la zona de su sala. Las tomas se piden al caer el jefe y esperan 16 s como mucho.

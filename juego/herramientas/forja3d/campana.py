@@ -41,7 +41,7 @@ def _tramo(X, Z, ax, az, bx, bz):
 @njit(cache=True, fastmath=True)
 def _parpado(u):
     """El borde del párpado de arriba y el del de abajo (u: de -1 a 1 a lo ancho del ojo)."""
-    k = max(0.0, 1 - u * u) ** 0.75; z = -0.40 - 0.20 * (1 - u * u) - 0.13 * u; return z + 0.30 * k, z - 0.24 * k
+    k = max(0.0, 1 - u * u) ** 0.75; z = -0.40 - 0.20 * (1 - u * u) - 0.13 * u; return z + 0.36 * k, z - 0.29 * k
 OJO = (3.10, 4.40, -0.30, 1.50)   # el globo: centro y radio
 @njit(cache=True, fastmath=True)
 def _cara(x, F, Z):
@@ -461,6 +461,9 @@ def montar(L, J, ruta):
         elif n.startswith('ojo_'): p.ao = np.ones(len(p.V))
         f.curvatura(p)
     PO = dict(cabeza=0.24, pegadas=1.0, cinta_d=1.0, cinta_i=1.0, corti_d=0.5, corti_i=0.5, coronilla=1.0, dientes_a=0.4, dientes_b=0.4, corona=0.36, cuero=0.5, campana=0.42, campana_a=0.5, labio=0.6, percebes=0.27, cad_campana=0.45, badajo=0.35, musgo=0.8, tronco=0.25, brazo_i=0.38, brazo_d=0.38, mano_i=0.48, mano_d=0.48, grillete_i=0.42, grillete_d=0.42, cad_brazo_i=0.45, cad_brazo_d=0.45, cad_larga_i=0.6, cad_larga_d=0.6, tunica=0.42, escote=0.42, estola_d=0.7, estola_i=0.7, cintura=0.6, piso=1.0)
+    nf = lambda n: {'cabeza': 'cab', 'corona': 'cor', 'tronco': 'tron', 'brazo_i': 'bra', 'brazo_d': 'bra', 'mano_i': 'man', 'mano_d': 'man', 'grillete_i': 'gri', 'grillete_d': 'gri'}.get(n); C_ = {p.nombre: len(p.T) for p in L}
+    for n in list(PO):   # (la liviana pesa lo mismo salga de la malla fina o del boceto)
+        if nf(n): PO[n] *= min(1.0, BOCETO[nf(n)][1] / max(1, C_[n]))
     for p in L: p.poca = PO.get(p.nombre, 1.0 if p.nombre[:4] == 'pelo' else 0.5 if p.nombre[:4] == 'hebr' else 0.7 if p.nombre[:4] == 'jiro' else 0.7)
     for p in L:
         if p.nombre[:4] in ('hebr', 'cort'): g = 40 if p.nombre[0] == 'h' else p.por; q = p.T.reshape(-1, g, 3); q = q[np.random.default_rng(4).permutation(len(q))]; q = q[:len(q) // 3 * 3]; p.T = q.reshape(-1, 3); p.sueltos = len(p.T) // 3

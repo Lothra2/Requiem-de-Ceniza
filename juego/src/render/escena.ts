@@ -1,4 +1,5 @@
 // Dibuja la zona: pisos, manchas, objetos y personajes por profundidad, poderes, partículas, luz, niebla y clima.
+import { chispa } from './chispas';
 import { aunVivo, aunAtras, aunAdelante } from './aun_escena';
 import { jefe3d, pintarJefe3d, cimaJefe3d, tieneCuerpo3d } from './jefe3d';
 import { ahorroDe } from '../nucleo/calidad';
@@ -1372,6 +1373,7 @@ function pintaParticula(p: Juego['particulas'][number]) {
   // (la sangre en el aire, 23 dic 2026: una gota con su cola hacia donde viene, que no se desvanece: cae y mancha el piso)
   if (p.tipo === 'sangre' && sangreViva()) { const pal = ((p as any).pal ??= palDe(p.color)) as number; if (pal >= 0) { if (p.z <= 0) { if (!(p as any).cayo) { (p as any).cayo = true; gotaPiso(p.x, p.y, pal); } return; } gotaAire(p, px, py - p.z, pal); return; } }
   if (p.tipo === 'humo' && !(window as any).__humoViejo) { const r = Math.max(3, Math.round(p.tam * (1.2 + 1.15 * Math.sqrt(1 - k)))), b = bocanada(p.color, r, (p as any).v3 ??= Math.floor(Math.random() * 4)); ctx.globalAlpha = Math.min(1, p.t / 0.08) * Math.pow(Math.max(0, k), 0.8) * 0.8; ctx.drawImage(b, Math.round(px - r), Math.round(py - p.z - r)); return; }
+  if ((p.tipo === 'chispa' || p.tipo === 'brasa') && !(window as any).__chispasCuadradas) { chispa(ctx, px, py - p.z, (p.vx - p.vy) * 16, (p.vx + p.vy) * 8 - (p.z > 0 ? p.vz : 0), p.tam, p.color, k); return; } // (27 dic 2026, render/chispas.ts: un punto al blanco con su cola)
   ctx.globalAlpha = Math.max(0, p.tipo === 'humo' ? k * 0.35 : k);
   ctx.fillStyle = p.color;
   if (p.tipo === 'humo') { ctx.beginPath(); ctx.arc(px, py - p.z, p.tam * (2 - k), 0, Math.PI * 2); ctx.fill(); }

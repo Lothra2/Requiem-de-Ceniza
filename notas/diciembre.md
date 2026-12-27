@@ -269,3 +269,30 @@ detrás del cuerpo, con las llamas del mundo agrandadas (bloques), y el arma mis
 - **Los enemigos con el arma en llamas o en sombra** llevan el mismo fuego (4 a la vez, 2 en el teléfono; los demás siguen con sus lenguas sueltas). `__llamaMonstruoVieja` lo de antes.
 - `t881_muneco_giro` da un aviso en el PC y dos en el teléfono también con la versión publicada antes: es de la prueba (busca el muñeco del modo A y el inventario viejo del teléfono), no del juego.
 - **Flojo**: nadie lo vio en un iPhone ni con una RTX de verdad, solo en la nube.
+
+## 27 de diciembre: los siete jefes esculpidos en 3D y las tomas flojas de las películas (rama `movimiento`)
+
+Rick: «los boss no me convencen aún, tampoco los videos de los actos, hay cosas horribles y mal hechas. Aplica procedural geometry, PBR textures, atmospheric scattering, volumetric light, GPU particles,
+motion blur donde aplique para hacerlo increíble. Esto para todos los bosses». El oficio entero (taller, motor, cómo se hace un jefe, cómo se hace una toma y las trampas) está en **`notas/forja3d.md`**. Acá, qué
+cambió y cómo se vuelve atrás.
+
+| Qué | Dónde | Volver atrás |
+| --- | --- | --- |
+| Los siete jefes de acto son un cuerpo 3D vivo en la pelea, el del retrato pintado: Abadesa, Khamer-Ul, Madre Ciénaga, Hjaldur, Ozmaren, la Campana y Aun-Saar | `render/jefe3d.ts` y `render/jefes3d/<id>.ts`, cuerpos en `mov/forja/<id>.fj` (Aun-Saar por `render/aun_escena.ts` y `aun_pintor3.ts`) | `__jefes3dViejos` (todos), `__jefe3dViejo = '<id>'` (uno), `__aunViejo` |
+| El motor: luz física con sombra propia, luz que se ve en el aire, niebla que la corta la sombra, atmósfera, partículas en la tarjeta, desenfoque por punto, resplandor | `motor/forja/` | `__sinDesenfoque` |
+| Película del acto 1: la Abadesa cae en su pozo | `ui/escenas3d/a1_pozo.ts` | `__tomas3dViejas` (todas), `__toma3dVieja = '<id>'` (una) |
+| Acto 2: la cámara del rey, la sombra que se le escapa y el muelle con Oyá y Thor | `a2_camara.ts`, `a2_sombra.ts`, `a2_muelle.ts` | lo mismo |
+| Acto 3: el vientre de la Madre Ciénaga | `a3_vientre.ts` | lo mismo |
+| Acto 4: Hjaldur en su trono, el hielo que lo revienta, la casa de Vigdis y su tumba | `a4_trono.ts` (`a4_trono`, `a4_rompe`), `a4_vigdis.ts` (`a4_fortin`, `a4_tumba`) | lo mismo |
+| Acto 4: la boca del cielo es una garganta de nube | `garganta2` en `ui/cuadro_mas.ts` | `__bocaVieja` |
+| Acto 5: la caída de Ozmaren y la mano con la Brasa (apretarla o bebérsela) | `a5_cae.ts`, `a5_mano.ts` | `__tomas3dViejas` |
+| Acto 6: la última campanada y el cielo que se rompe como vidrio de verdad | `a6_campana.ts`, `ui/vidrio3.ts` | lo mismo y `__vidrioViejo` |
+| Acto 7: la caída de Aun-Saar | `a7_cae.ts` | lo mismo |
+| Finales: Auren baja la Escalera con la Corona envuelta | `fin_baja.ts` | lo mismo |
+| El cartel con el nombre del jefe ya no le tapa la cara (abajo en PC, en el primer hueco libre en el teléfono) y la voz de la Marca espera a que se vaya | `bannerJefe` en `render/jefes_mundo.ts`, `vozAbajo` en `ui/historia_ui.ts` | |
+
+- **Quién lo ve**: la tarjeta tiene que ser de verdad (`infoGPU`) y el archivo haber bajado. Si no, el horneado o la toma de antes, sin aviso. En la nube hace falta `__jefes3dSiempre` y `__tomas3dSiempre`.
+- **Peso**: cada jefe entre 4 y 7 MB, bajado al entrar a la zona de su sala. Las tomas se piden al caer el jefe y esperan 16 s como mucho.
+- **Pruebas**: `t5700_jefe3d.cjs <sprite> <etiqueta> [todos] [pc|movil]` (cada ataque, el cambio de fase y la muerte de los seis primeros), `t4700_aun_vivo.cjs` con `BANDERAS=__jefes3dSiempre` (Aun-Saar) y
+  `t4900_pelis.cjs` con `BANDERAS=__tomas3dSiempre` (las películas). Laboratorio: `forja3d/lab.cjs` (un jefe) y `forja3d/escena.cjs` (una toma).
+- **Flojo**: nadie lo vio en un iPhone ni con una RTX de verdad. En la nube no hay tarjeta: se miró todo en foto y cuadro a cuadro, pero no se midieron cuadros por segundo. Los sonidos de las tomas nadie los oyó.

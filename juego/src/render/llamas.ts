@@ -26,7 +26,7 @@ export function llamasListas(): boolean {
 export const hojaDe = (n: string): Hoja | null => (man ? man[n] ?? null : null);
 
 // ------------------------------------------------------------------ los colores: 9 de llama, 7 de humo, 5 de humo alumbrado, y cuánto se ve el humo ralo
-export type ElFx = 'acido' | 'tormenta' | 'nevada' | 'fuego' | 'vela' | 'animas' | 'frio' | 'veneno' | 'sombra' | 'luz' | 'sangre' | 'rayo' | 'gas' | 'tierra' | 'arena' | 'nieve' | 'ceniza' | 'piedra' | 'agua' | 'hoja';
+export type ElFx = 'incienso' | 'acido' | 'tormenta' | 'nevada' | 'fuego' | 'vela' | 'animas' | 'frio' | 'veneno' | 'sombra' | 'luz' | 'sangre' | 'rayo' | 'gas' | 'tierra' | 'arena' | 'nieve' | 'ceniza' | 'piedra' | 'agua' | 'hoja';
 const R = (s: string) => s.split(' ').map((x) => [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16)] as [number, number, number]);
 const F_FUEGO = '3a0806 6e1208 a8240a dc480e f87818 ffa62a ffd04a fff08c fffce4', H_FUEGO = '0c090b 171214 241c1e 352a2b 4a3c3b 62524e 7c6a63', L_FUEGO = '2e0f0a 52190c 7c2a10 a64218 cc6426';
 const RAMPAS: Record<ElFx, [string, string, string, number]> = {
@@ -46,6 +46,7 @@ const RAMPAS: Record<ElFx, [string, string, string, number]> = {
   arena: [F_FUEGO, '4a3620 6a4e2e 8c6a40 ac8856 c8a672 dec092 f0dab4', '5a3c1c 7e5a2e a47a44 c89c60 e6c088', 125],
   nieve: [F_FUEGO, '5a6a80 7c8ca2 9cacc0 bac8d8 d4e0ec eaf2fa ffffff', '5a6a80 7c8ca2 9cacc0 bac8d8 d4e0ec', 140],
   ceniza: [F_FUEGO, '1a1818 2c2a2a 424040 5a5856 747270 908e8a aeaca6', '2e1a14 4a2a20 6a4032 8c5a48 ae7a64', 120],
+  incienso: [F_FUEGO, '17120f 2a221d 423730 5e5046 7e6e60 a29080 c6b6a4', '34190c 5a2c12 84461e ae6832 d4925a', 118], // (27 dic 2026: el humo del incensario de la Abadesa, pardo y con la panza encendida por la brasa)
   piedra: [F_FUEGO, '1e2024 30343a 464c54 606872 7e8892 9ea8b0 c2cad0', '2a2c30 42464c 5e646c 7c848c 9ca4ac', 120],
   agua: [F_FUEGO, '1a3448 2c5068 447088 6492a8 8cb6c8 b8d8e4 e8f8fc', '1a3448 2c5068 447088 6492a8 8cb6c8', 130],
   hoja: [F_FUEGO, '10160a 1c2610 2e3c18 465a22 648030 8cac48 bcdc7a', '161c0c 262e12 3a441a 525e26 6c7a38', 120],

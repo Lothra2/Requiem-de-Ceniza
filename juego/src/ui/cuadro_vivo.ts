@@ -237,14 +237,31 @@ export function pedirCuadros(ids: string[], sueltas: string[] = []) {
 }
 /** Una figura suelta con su alfa (`<id>.webp`, de hasta unos 370 puntos de alto) que se va a poder pintar con `figura` (ui/pelis_efectos.ts): se pide después de `pedirCuadros`. */
 const figs = new Set<string>(); export function pedirFigura(id: string) { if (!P || !conCuadros()) return; figs.add(id); if (imgs.has(id + '.webp')) return; const i = new Image(); i.decoding = 'async'; i.src = RAIZ + id + '.webp'; imgs.set(id + '.webp', i); i.decode?.().catch(() => { /* nada */ }); }
-export function soltarCuadros() { if (!P) return; figs.clear(); cerrarPintura(P); P = null; qF = qH = qB = qD = qZ = null; S = null; ru = nada = null; tA = tC = t1 = t2 = t3 = t4 = null; subidos.clear(); rec.clear(); imgs.clear(); orden = []; usaV3 = false; }
+export function soltarCuadros() { if (!P) return; figs.clear(); cerrarPintura(P); P = null; qF = qH = qB = qD = qZ = null; S = null; ru = nada = null; tA = tC = t1 = t2 = t3 = t4 = null; subidos.clear(); for (const m of medias.values()) for (const b of m.bm) b.close(); medias.clear(); rec.clear(); imgs.clear(); orden = []; usaV3 = false; }
 /** ¿Se puede arrancar? Los pinceles y el primer cuadro, o ya se esperó bastante (entonces va lo de pixel). */
 export const cuadrosListos = (n = 1): boolean => !conCuadros() || !P || performance.now() - pidio > 9000 || (pinceles() && orden.slice(0, n).every((id) => bajado(id)));
 const bajado = (id: string) => !!im(BASE(id) + '.webp') && !!im(BASE(id) + '_h.webp') && !!im(BASE(id) + '_g.webp') && (!CON_AGUA.test(id) || !!im(BASE(id) + '_w.webp')) && (!CON_FONDO.test(id) || !!im(id + '_f.webp'));
 function pinceles(): boolean { if (!P || P.perdido || falla) return false; let ok = true; for (const q of [qF!, qH!, qB!, qD!, qZ!, S!.q]) if (!progListo(P, q)) { if (q.mal) falla = true; ok = false; } if (ok && !S!.at) atlas(); return ok; }
+/** Una pintura a medio subir: sus texturas, una por paso. Un paso con `ya` en false puede contestar que todavía espera (la imagen se está abriendo en otro hilo); con true sube como sea. */
+interface Media { L: Lienzo; pasos: ((ya: boolean) => boolean)[]; bm: ImageBitmap[] }
+const medias = new Map<string, Media>();
+function empezar(id: string): Media {
+  const k = E.tactil && id[0] !== 'c' && id[0] !== 'n' && !(id in QUIETO_FIN) ? 0.74 : 1, b = BASE(id), m: Media = { L: { p: null!, h: null!, g: null!, w: null, f: null, b: null, tx: im(b + '.webp')!.naturalWidth * k / 1000, arco: '' }, pasos: [], bm: [] };
+  const pon = (de: 'p' | 'h' | 'g' | 'w' | 'f', a: string, o: Parameters<typeof textura>[2]) => {
+    // (subirla desde la imagen la descomprime otra vez, entera y frenando: se abre en otro hilo, que solo se puede desde el archivo, y acá se copia. Sin eso, o si ya le toca, sube como siempre)
+    let bm: ImageBitmap | null | undefined, pedida = false; const abre = () => { fetch(im(a)!.src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((q) => createImageBitmap(q, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((q) => { if (medias.get(id) === m) { bm = q; m.bm.push(q); } else q.close(); }).catch(() => { bm = null; }); };
+    m.pasos.push((ya) => { if (!ya && !pedida) { pedida = true; abre(); return false; } if (!ya && bm === undefined) return false; m.L[de] = textura(P!, bm ?? im(a)!, o); if (bm) { bm.close(); m.bm.splice(m.bm.indexOf(bm), 1); } return true; });
+  };
+  pon('p', b + '.webp', { mip: true, crudo: true, k }); pon('h', b + '_h.webp', { crudo: true }); pon('g', b + '_g.webp', { crudo: true }); if (CON_AGUA.test(id)) pon('w', b + '_w.webp', { crudo: true }); if (CON_FONDO.test(id)) pon('f', id + '_f.webp', { mip: true, crudo: true });
+  medias.set(id, m); return m;
+}
 function subir(id: string): Lienzo | null {
-  const ya = subidos.get(id); if (ya) return ya; if (!bajado(id)) return null; const k = E.tactil && id[0] !== 'c' && id[0] !== 'n' && !(id in QUIETO_FIN) ? 0.74 : 1, c = im(BASE(id) + '.webp')!, L: Lienzo = { p: textura(P!, c, { mip: true, crudo: true, k }), h: textura(P!, im(BASE(id) + '_h.webp')!, { crudo: true }), g: textura(P!, im(BASE(id) + '_g.webp')!, { crudo: true }), w: CON_AGUA.test(id) ? textura(P!, im(BASE(id) + '_w.webp')!, { crudo: true }) : null, f: CON_FONDO.test(id) ? textura(P!, im(id + '_f.webp')!, { mip: true, crudo: true }) : null, b: null, tx: c.naturalWidth * k / 1000, arco: '' };
-  subidos.set(id, L); return L;
+  const ya = subidos.get(id); if (ya) return ya; if (!bajado(id)) return null; const m = medias.get(id) ?? empezar(id); for (const f of m.pasos.splice(0)) f(true); medias.delete(id); subidos.set(id, m.L); return m.L;
+}
+/** (27 dic 2026) La pintura que viene, de a una textura por llamada y sin frenar, mientras se ve la toma de antes: subirla entera en su primer cuadro era un tirón en el corte. Devuelve si ya está arriba. */
+export function adelantarCuadro(id: string): boolean {
+  if (!P || P.perdido || !conCuadros() || !pinceles()) return false; if (subidos.has(id)) return true; if (!bajado(id)) return false;
+  const m = medias.get(id) ?? empezar(id); if (m.pasos[0]?.(false)) m.pasos.shift(); if (m.pasos.length) return false; medias.delete(id); subidos.set(id, m.L); return true;
 }
 function bajarDe(id: string) { const L = subidos.get(id); if (!L || !P) return; for (const t of [L.p, L.h, L.g, L.w, L.f]) if (t) P.gl.deleteTexture(t); if (L.b) { P.gl.deleteTexture(L.b.t); P.gl.deleteFramebuffer(L.b.f); } subidos.delete(id); }
 function atlas() {
@@ -270,7 +287,7 @@ export function dibujarCuadro(id: string, t: number, dur: number, vida: Vida) {
   if (!conCuadros() || !pinceles()) return cuadroQuieto(id, k); if ((im('hoja4.webp') && !rec.has('hoja4')) || (im('carbon.webp') && !rec.has('carbon0')) || (im('farol.webp') && !rec.has('farol0'))) atlasOtraVez();
   for (const f of figs) if (S!.at && !rec.has(f) && im(f + '.webp')) { atlasOtraVez(); break; }
   const L = subir(id); if (!L) return cuadroQuieto(id, k);
-  { const i = orden.indexOf(id); if (i >= 0) { if (t > dur * 0.45) { const s = orden.slice(i + 1).find((o) => o !== id); if (s) subir(s); } for (const o of [...subidos.keys()]) if (o !== id && orden.lastIndexOf(o) < i) bajarDe(o); } }
+  { const i = orden.indexOf(id); if (i >= 0) { if (t > dur * 0.45) { const s = orden.slice(i + 1).find((o) => o !== id); if (s) { if (G.__sinAdelanto3) subir(s); else adelantarCuadro(s); } } for (const o of [...subidos.keys()]) if (o !== id && orden.lastIndexOf(o) < i) bajarDe(o); } }
   ritmo(); const gl = P!.gl, Wd = Math.round(W * RES), Hd = Math.round(H * RES), s: number = G.__portadaS ?? Math.max(1, Math.round(Hd / 760)) + grueso, w = Math.ceil(Wd / s), h = Math.ceil(Hd / s), U = k.U, { cx, cy, Z } = camaraDe(k, w, h);
   if (P!.cv.width !== w || P!.cv.height !== h) { P!.cv.width = w; P!.cv.height = h; } tA = tela(P!, tA, w, h); const w4 = Math.ceil(w / 4), h4 = Math.ceil(h / 4), w12 = Math.ceil(w / 14), h12 = Math.ceil(h / 14); t1 = tela(P!, t1, w4, h4); t2 = tela(P!, t2, w4, h4); t3 = tela(P!, t3, w12, h12); t4 = tela(P!, t4, w12, h12);
   const ar = k.arco.join(); if (L.arco !== ar) { L.arco = ar; L.b = tela(P!, L.b, 192, Math.round(192 * U / 1000)); pasar(P!, qH!, L.b, L.b.w, L.b.h, [['uP', L.p], ['uG', L.g]], (u) => { gl.uniform2f(u('uRes'), L.b!.w, L.b!.h); gl.uniform2f(u('uEt'), k.arco[3], k.arco[4]); gl.uniform4f(u('uEr'), k.arco[0], k.arco[1], k.arco[2], 1); }); }

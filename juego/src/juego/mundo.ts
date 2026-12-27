@@ -2152,7 +2152,7 @@ export function actualizar(j: Juego, dt: number) {
         if (c.t < 2 && c.prox <= 0) {
           // (con el cuerpo esculpido, la mitad de los estallidos, más chicos y a su alrededor: encima le tapaban la caída)
           const e3 = !!c.en3d; c.prox = e3 ? 0.30 + R() * 0.24 : 0.16 + R() * 0.14; const a = R() * Math.PI * 2, d = e3 ? 1.7 + R() * 1.7 : R() * 1.6 * c.esc, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
-          efecto(j, EST[c.elem] ?? 'estallido_cadaver', x, y, 0, e3 ? 0.45 + R() * 0.35 : 0.6 + R() * 0.7); j.sacudida = Math.max(j.sacudida, 0.28);
+          efecto(j, e3 && c.elem === 'fuego' ? 'surge_brasa' : EST[c.elem] ?? 'estallido_cadaver', x, y, 0, e3 ? 0.45 + R() * 0.35 : 0.6 + R() * 0.7); j.sacudida = Math.max(j.sacudida, 0.28);
           particulas(j, x, y, 8, c.hueso ? 'humo' : 'sangre', c.hueso ? '#b8b0a0' : TINTA[c.pal][R() < 0.4 ? 1 : 0], 1.8, 30 * c.esc);
           sonar(j, 'explosion', x, y, 0.35);
         }

@@ -19,16 +19,46 @@ export const entrada = (o: Partial<Entrada> = {}): Entrada => ({ t: 0, dt: 0, x:
 export class Taller3 {
   C: Cine3 | null = null; private M = new Map<string, { m: ModeloF; q: any }>(); private P = new Map<string, CuerpoGL>(); private F = new Map<string, { hace: ReturnType<Toma3['arma']>; t: number }>(); mal = ''; ms = 0;
   tactil = E.tactil; private pide = new Map<string, Promise<void>>();
+  /** Lo que necesita cada toma ya bajada: sus materias y los pinceles sueltos que sumó. */ private D = new Map<string, string[]>(); /** las que no van a salir y por qué (no bajó algo suyo, o esta tarjeta no compila un pincel suyo): las demás siguen */ malas = new Map<string, string>(); /** cambia al cerrar: lo que venía bajando se deja ahí */ private vez = 0;
+  /** Lo que se le va haciendo a la que viene (`adelanta`): qué falta, y sus cuerpos ya hechos esperando a que ella los pida. */ private Q = new Map<string, (() => void)[]>(); private V = new Map<string, { A: Vivo; gl: CuerpoGL }>();
   /** Baja y compila lo de estas tomas (en orden; no frena). */
-  pedir(L: Toma3[]): Promise<void> { return (async () => { for (const q of L) { let p = this.pide.get(q.id); if (!p) this.pide.set(q.id, (p = this.preparar(q))); await p; } })(); }
-  private async preparar(q: Toma3) {
-    try { this.C ??= new Cine3(); await Promise.all(Object.entries(q.trae).map(async ([n, f]) => { if (this.M.has(n)) return; const [m, x] = await Promise.all([bajarModelo(f.fj), f.de()]); this.M.set(n, { m, q: { ...x, brasas: f.brasas } }); this.C!.materia(x.MATERIA); })); const t0 = performance.now(); while (!this.C.lista()) { if (!this.C.ok || performance.now() - t0 > 90000) throw new Error(G.__forjaMal ?? 'los pinceles no terminan'); await new Promise((r) => setTimeout(r, 40)); } } catch (e) { this.mal = String((e as Error)?.message ?? e).slice(0, 300); console.warn('toma3d', this.mal); }
+  pedir(L: Toma3[]): Promise<void> { const v = this.vez; return (async () => { for (const q of L) { if (v !== this.vez) return; let p = this.pide.get(q.id); if (!p) this.pide.set(q.id, (p = this.preparar(q, v))); await p; } })(); }
+  /** Una toma: baja sus cuerpos, pide sus pinceles y espera a que compilen (hasta 25 s: si tardan más, la cola sigue y ella entra igual si terminan antes de que la película llegue). Lo que le falle a una es de ella
+   *  sola (`malas`); `mal` es de la tarjeta. Si mientras tanto se cerró el taller (saltaron la película) no sigue: antes el error de encontrarlo cerrado dejaba sin 3D a todas las películas de la sesión. */
+  private async preparar(q: Toma3, v: number) {
+    const dice = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 300); let C: Cine3; try { C = this.C ??= new Cine3(); } catch (e) { this.mal = dice(e); console.warn('toma3d', this.mal); return; }
+    try {
+      const ya = new Set(C.nombres()); await Promise.all(Object.entries(q.trae).map(async ([n, f]) => { if (this.M.has(n)) return; const [m, x] = await Promise.all([bajarModelo(f.fj), f.de()]); if (v !== this.vez) { soltarModelo(f.fj); return; } this.M.set(n, { m, q: { ...x, brasas: f.brasas } }); C.materia(x.MATERIA); })); if (v !== this.vez) return;
+      const de = [...new Set([...Object.keys(q.trae).map((n) => this.M.get(n)!.q.MATERIA.id as string), ...C.nombres().filter((n) => !ya.has(n) && !/^(cuerpo|sombra|negro)_|^grieta$/.test(n))])], t0 = performance.now(); this.D.set(q.id, de);
+      while (!C.lista(de)) { if (v !== this.vez) return; if (!C.ok) throw new Error(G.__forjaMal ?? 'se perdió la tarjeta'); const r = C.rota(de); if (r) throw new Error(r); if (performance.now() - t0 > 25000) { console.warn('toma3d', q.id, 'sigue compilando'); return; } await new Promise((r) => setTimeout(r, 40)); }
+    } catch (e) { if (v !== this.vez) return; if (C.ok) this.malas.set(q.id, dice(e)); else this.mal = dice(e); console.warn('toma3d', q.id, dice(e)); }
   }
-  lista(q: Toma3): boolean { return !this.mal && !!this.C?.ok && Object.keys(q.trae).every((n) => this.M.has(n)) && this.C.lista(); }
+  /** ¿Puede verse ya? Sus cuerpos bajados y sus pinceles compilados (los de las demás no cuentan). */
+  lista(q: Toma3): boolean { const de = this.D.get(q.id); return !this.mal && !!de && !!this.C?.ok && !this.malas.has(q.id) && this.C.lista(de); }
+  /** ¿Se pueden seguir trayendo tomas con la película andando? (sin compilado en paralelo cada pincel nuevo la frenaría en seco) */ get deAPoco(): boolean { return !!this.C?.deAPoco; }
+  /** Lo que no llegó ya no se pide. */ basta() { this.vez++; }
   /** Una pieza quieta (se comparte: se puede poner muchas veces con su lugar). */
   pieza(n: string): CuerpoGL { let p = this.P.get(n); if (!p) { const x = this.M.get(n); if (!x) throw new Error('falta ' + n); p = this.C!.subir(x.m, x.q.MATERIA); this.P.set(n, p); } return p; }
   modelo(n: string): ModeloF { return this.M.get(n)!.m; }
-  vivo(n: string, e: Partial<Entrada> = {}): EnEscena { const x = this.M.get(n)!, A = new x.q.Viva(x.m) as Vivo, gl = this.C!.subir(x.m, x.q.MATERIA), b = x.q.brasas ?? x.q.FICHA?.brasas ?? 0; if (b) this.C!.semillas(gl, A.semillas(Math.round(b * (this.tactil ? 0.6 : 1)))); return { A, gl, S: null, e: entrada(e) }; }
+  private siembra(n: string, A: Vivo, gl: CuerpoGL) { const x = this.M.get(n)!, b = x.q.brasas ?? x.q.FICHA?.brasas ?? 0; if (b) this.C!.semillas(gl, A.semillas(Math.round(b * (this.tactil ? 0.6 : 1)))); }
+  vivo(n: string, e: Partial<Entrada> = {}): EnEscena { const h = this.V.get(n); if (h) { this.V.delete(n); return { ...h, S: null, e: entrada(e) }; } const x = this.M.get(n)!, A = new x.q.Viva(x.m) as Vivo, gl = this.C!.subir(x.m, x.q.MATERIA); this.siembra(n, A, gl); return { A, gl, S: null, e: entrada(e) }; }
+  /**
+   * Lo que una toma hace la primera vez, antes de que le toque y de a poco: subir sus piezas, hacer sus cuerpos, armarla y correr el segundo y medio que va antes de verse. De golpe, en su primer cuadro, era un tirón
+   * de 0,1 a 0,3 s justo en el corte. Cada llamada trabaja hasta `ms` (al menos un paso). Devuelve si ya no le queda nada. Se la llama mientras en pantalla hay una pintura: las piezas quietas se comparten y otra
+   * toma 3D a la vista podría estar usándolas. `soloSube`: nada más lo que pesa en la tarjeta (piezas y cuerpos), que con la película andando la hace esperar.
+   */
+  adelanta(q: Toma3, d: any, ms: number, soloSube = false): boolean {
+    if (!this.lista(q)) return false; const paso = 1 / 60, t0 = performance.now(), ya = () => performance.now() - t0 >= ms; let f = this.F.get(q.id);
+    try {
+      if (!f) {
+        let L = this.Q.get(q.id); if (!L) { L = []; for (const [n] of Object.entries(q.trae)) { const x = this.M.get(n)!; if (!x.q.Viva) { if (!this.P.has(n)) L.push(() => void this.pieza(n)); continue; } if (this.V.has(n)) continue; let A: Vivo, gl: CuerpoGL; L.push(() => { A = new x.q.Viva(x.m) as Vivo; }, () => { gl = this.C!.subir(x.m, x.q.MATERIA); }, () => { this.siembra(n, A, gl); this.V.set(n, { A, gl }); }); } this.Q.set(q.id, L); }
+        while (L.length) { L.shift()!(); if (ya()) return false; } if (soloSube) return true;
+        f = { hace: q.arma(this, d), t: -(q.antes ?? 1.5) }; this.F.set(q.id, f); this.Q.delete(q.id); if (ya()) return false;
+      }
+      while (f.t < -paso * 1.5) { f.t += paso; f.hace(f.t, paso); if (ya()) return f.t >= -paso * 1.5; }
+    } catch (e) { this.malas.set(q.id, String((e as Error)?.message ?? e).slice(0, 300)); console.warn('toma3d', q.id, 'no se arma:', this.malas.get(q.id)); return false; }
+    return true;
+  }
   /** Mueve un cuerpo un paso y sube sus huesos. */
   mueve(v: EnEscena, t: number, dt: number, o: Partial<Entrada> = {}): Salida { Object.assign(v.e, o, { t, dt }); v.S = v.A.paso(v.e); this.C!.huesos(v.gl, v.A.c.H, v.A.c.A, t); return v.S; }
   /** Pinta la toma en el tiempo `tl` (segundos de la toma). Devuelve el lienzo, o null si no pudo. */
@@ -37,7 +67,7 @@ export class Taller3 {
     let c: ReturnType<typeof f.hace> | null = null, dt = 0; if (tl - f.t > 0.25) while (tl - f.t > paso * 1.5) { f.t += paso; f.hace(f.t, paso); } // (al empezar o al saltar, corre lo que faltaba sin pintarlo)
     dt = Math.max(1e-4, tl - f.t); c = f.hace(tl, dt); f.t = tl; if (G.__toma3cam) c = G.__toma3cam(c, tl); if (!this.C!.cuadro({ ...c!, w, h, ss, t: tl + 100, dt })) return null; this.ms = this.C!.ms; return this.C!.lienzo;
   }
-  cerrar() { this.C?.cerrar(); this.C = null; for (const x of this.M.values()) soltarModelo(x.m.cab.id); this.M.clear(); this.P.clear(); this.F.clear(); this.pide.clear(); this.mal = ''; }
+  cerrar() { this.vez++; this.C?.cerrar(); this.C = null; for (const x of this.M.values()) soltarModelo(x.m.cab.id); this.M.clear(); this.P.clear(); this.F.clear(); this.pide.clear(); this.D.clear(); this.malas.clear(); this.Q.clear(); this.V.clear(); this.mal = ''; }
 }
 export const TALLER = new Taller3();
 /** El aparato que no llega: mientras se ve una toma se mide cuánto dura cada cuadro de verdad y, si la media pasa de 27 ms (menos de 37 por segundo), se pinta un escalón más chica, hasta la mitad. Queda así para las que
@@ -53,4 +83,4 @@ export function medida(): { w: number; h: number; ss: number; s: number } { cons
 export function pintarToma3(q: Toma3, tl: number, d?: any): boolean {
   if (G.__tomas3dViejas || G.__toma3dVieja === q.id) return false; ritmo(q); const m = medida(), I = TALLER.pintar(q, tl, m.w, m.h, m.ss, d); if (!I) return false; void conDestellos; ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.drawImage(I, 0, 0, m.w, m.h, 0, 0, W, H); ctx.restore(); return true;
 }
-G.__toma3 = () => ({ mal: TALLER.mal, ms: TALLER.ms, k: RIT.k });
+G.__toma3 = () => ({ mal: TALLER.mal, malas: Object.fromEntries(TALLER.malas), ms: TALLER.ms, k: RIT.k });

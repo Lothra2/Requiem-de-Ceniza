@@ -262,3 +262,44 @@ vez quedaba sin cargar toda la sesión: el juego caía a lo viejo y parecía rot
 - **La versión armada, en la nube**: `bash juego/herramientas/armar_prueba.sh` (4 s, sale en `/tmp/armado/prueba` sin copiar 1 GB de lo público), `node juego/herramientas/servidor_armado.mjs &` (puerto 5199, sirve igual
   que GitHub Pages, con `/__malo?on=1` contesta «ocupado») y `t5461_armado_ocupado.cjs [pc|movil]`: primera visita, al volver con el service worker y la página que nunca baja. Unos 270 «ocupado» de 315 archivos y
   0 sin bajar. Sirve para probar cualquier cosa que solo pase en lo publicado (los hilos empaquetados, el service worker).
+
+## Fluidez en el PC con Cine: un tercio menos por cuadro (27 dic 2026)
+
+Rick: «revisa el rendimiento porque no es fluido ni en el PC, quiero que manteniendo la calidad resuelvas». Todo lo de abajo da los mismos puntos (se comprobó cuadro contra cuadro) y cada cosa lleva su bandera
+para volver a lo de antes.
+
+- **Dónde se iba el tiempo**: con una tarjeta de verdad no frena la tarjeta, frena el procesador, y en dos hilos: el del juego (JavaScript y las órdenes de dibujo) y el que le pasa esas órdenes a la tarjeta
+  (`CrGpuMain`). Pesan la cantidad de lienzos distintos que se tocan en un cuadro (cada uno se cierra aparte), las mezclas que no son una suma simple (`darken`, `multiply`: la tarjeta copia lo de abajo primero) y
+  crear o cambiar de tamaño un lienzo. Las llamadas sueltas de `drawImage` pesan mucho menos que eso.
+- **Cómo se mide sin tarjeta** (`juego/herramientas/rend/`): Chromium con Mesa por EGL y `GALLIUM_NOOP=true`. La tarjeta no pinta nada, así que lo que queda es exactamente lo que cuestan los dos hilos, como en un PC
+  con una RTX. `NOOP=1 node juego/herramientas/rend/rend.cjs <zona> <quieto|camina|pelea|aldea> [clase]` (`SEG=`, `PERFIL=archivo.json`, `GUARDA=traza.json`, `BANDERAS=`). La que manda es la que alterna:
+  `node juego/herramientas/rend/hacer_alterna.cjs` escribe `_alterna.cjs`, y ese corre **la misma partida** turnando lo de antes y lo de ahora cada 0,6 s (`FLAGS=`): la nube cargada pesa igual en los dos. Con dos
+  corridas separadas el ruido tapa cualquier mejora. Los perfiles se leen con `porarchivo.py` (por archivo), `arbol.py` (quién llama), `quien.py` (quién usa una función del navegador), `tirones.py` (qué
+  tienen de más los cuadros largos) y `gpu.py` (el hilo de la tarjeta). Ojo: ahí corren dos `requestAnimationFrame` por cuadro (el del juego y el del informe): los cuadros por segundo que imprime son el doble.
+- **Lo que cambió** (la bandera vuelve a lo de antes):
+
+| Qué | Dónde | Bandera |
+| --- | --- | --- |
+| El relieve y el alto de cada dibujo ya no se pegan en dos lienzos más: se anotan y la tarjeta los pinta de un solo viaje | `render/relieve_lote.ts`, `loteCine` en `cine_gl.ts` | `__relieveLienzo` |
+| La capa de sombras de los cuerpos, en ese mismo viaje (`MIN` de la tarjeta en vez de `darken`) | `render/sombras_lote.ts` | `__sombrasLienzo` |
+| Las franjas de una pieza alta que van seguidas se pegan juntas | `render/juntar_tiras.ts` | `__tirasSueltas` |
+| La luz sobre cada cuerpo (el baño y el filo) se arma una vez y se guarda en lienzos que se reusan, los dos en uno solo | `render/guardado_luz.ts`, `filoDeLuz` en `luces.ts` | `__luzSinGuardar`, `__luzDeADos` |
+| Los cuerpos teñidos (frío, veneno, golpe) también se guardan | `dibujarTenido` en `motor/assets.ts` | `__luzSinGuardar` |
+| La lluvia, en un dibujo por capa | `render/lluvia.ts` | `__gotasSueltas` |
+| Ordenar lo que se pinta y las distancias del bucle | `render/ordenar.ts`, `hip` | `__hypotLento` |
+| Las láminas se descomprimen fuera del hilo del juego y entran a la tarjeta en franjas de 256 filas, unas pocas por cuadro (enteras son 16 MB de un golpe) | `bajarDirecto` y `enLienzo` en `motor/assets.ts`, `adelanta` en `relieve_lote.ts` | `__bajarEnElHilo`, `__laminaEntera`, `__subidaEntera` |
+| Las letras de los números de daño y los nombres se forjan una vez por color y se achican, y las que van a hacer falta se forjan en los ratos libres | `ui/letra_forjada.ts`, `ui/letras_previas.ts` | `__letraLenta`, `__letrasSinPrever` |
+| El héroe al vuelo: las matrices de sus huesos y piezas solo se rehacen si cambiaron | `pintar_b.html` (las dos copias) | `__matricesTodas` (antes de abrir la página) |
+
+- **Lo que se ponía peor con las horas** (medido con `rend/viajes.cjs`: doce zonas seguidas y de vuelta a la primera):
+  - Los relieves de la luz no se soltaban **nunca** en el PC: cada sitio nuevo sumaba unos 100 a 200 MB. A la zona doce iban 2,2 GB de relieves y la página pesaba 3,8 GB. Ahora se sueltan los de los sitios de antes
+    (`podarRelieves` en `assets.ts`, al viajar y cada segundo y medio): quedan entre 350 y 650 MB y la página en unos 2,3 GB. `__relSinPoda`.
+  - Los cajones de la luz guardada llegaban al tope con medidas de otros sitios y desde ahí la luz volvía a armarse en cada cuadro. Ahora el que nadie miró en cuatro segundos deja su lugar (`hacerSitio` en `guardado_luz.ts`).
+  - Lo demás no crece: lienzos vivos, sonidos abiertos (unos 130 MB) y lo leído de los cuerpos siguen a las láminas que hay.
+- **Medidas** (alternando, pelea con 14 enemigos en la Grieta con el héroe al vuelo, 1920 x 1080, procesador de la nube): el hilo del juego de 27,3 a 16,3 ms por cuadro y el de la tarjeta de 18,7 a 10,9. Con la máquina
+  sola: 11,3 y 6,3. En el pueblo 9,1 y 5,1. El pintor del héroe de 18,6 a 12 ms por pose. Una letra forjada nueva de 2 a 1 ms, y las cuatro medidas de un color de 118 a 22.
+- **Que se vea igual**: `GPU=2 CONTRA=<bandera> t5720_relieve_lote.cjs <zonas>` (el mismo cuadro quieto con lo de antes y lo de ahora, punto por punto, con el relieve y el alto aparte), `t5730_matrices.cjs [clases]` (el
+  héroe en 59 poses, 0 puntos distintos) y `t5731_letra.cjs` (960 letras, 0 distintas).
+- **Trampas**: `bufferSubData` tumbaba el proceso de la tarjeta con el Mesa del laboratorio (va `bufferData` entero). Guardar la luz creando lienzos nuevos costaba más que no guardarla: van en cajones por medida que se
+  reusan. Un lienzo que entra al lote y puede cambiar en el mismo cuadro se sube en el acto: el que no cambia más se marca con `__fijo` o `__rv`.
+- **Flojo**: nadie lo midió en el PC de Rick. El medidor F3 en una pelea con Cine dice dónde queda lo que falte.

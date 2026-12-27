@@ -19,7 +19,7 @@ export const cuentaLote = { piezas: 0, tandas: 0, subidas: 0, dinamicas: 0, mb: 
 
 export const loteAbierto = () => abierto;
 /** Empieza el cuadro. `gl` es el contexto donde vive el pase de la luz. */
-export function abrirLote(gl: WebGL2RenderingContext) { if (gl !== g) { olvidarLote(); g = gl; } n = 0; abierto = true; cuadro++; grandes = 0; cuentaLote.subidas = cuentaLote.dinamicas = 0; }
+export function abrirLote(gl: WebGL2RenderingContext) { if (gl !== g) { olvidarLote(); g = gl; } n = 0; abierto = true; cuadro++; grandes = 0; gasto = 0; const t = performance.now(); if (t - ultimo > 600) libre = cuadro + (ultimo ? 12 : 40); ultimo = t; cuentaLote.subidas = cuentaLote.dinamicas = 0; }
 export function cerrarLote() { abierto = false; }
 /** Se perdió la tarjeta: nada de lo subido vale. */
 export function olvidarLote() { estable = new WeakMap(); alfas = new WeakMap(); vivas.length = sueltas.length = usadas.length = 0; bytes = 0; masc = null; prog = null; blancos = null; g = null; n = 0; abierto = false; }
@@ -30,6 +30,20 @@ const sube = (t: Tex, s: Fuente) => {
   if (t.w === s.width && t.h === s.height) g!.texSubImage2D(g!.TEXTURE_2D, 0, 0, 0, g!.RGBA, g!.UNSIGNED_BYTE, s); else { g!.texImage2D(g!.TEXTURE_2D, 0, g!.RGBA, g!.RGBA, g!.UNSIGNED_BYTE, s); bytes += (s.width * s.height - t.w * t.h) * 4; t.w = s.width; t.h = s.height; t.b = t.w * t.h * 4; }
   g!.pixelStorei(g!.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); cuentaLote.subidas++;
 };
+// (27 dic 2026) Una lámina de relieve de 2048 x 2048 son 16 MB, y cada sitio nuevo trae varias: subir una entera en un cuadro era un tirón. Entran de a franjas de 256 filas, hasta PRES bytes por cuadro
+// entre todas, y la pieza espera sin su relieve hasta que la suya está entera (unos pocos cuadros). Recién llegado a un sitio (detrás del fundido) entran sin medida. `__subidaEntera` lo de antes.
+const PRES = 6 * 1048576, FR = 256; let gasto = 0, libre = 40, ultimo = 0; const parte = new WeakMap<object, number>();
+const deAFranjas = (s: Fuente) => s.width * s.height >= 500000 && s instanceof ImageBitmap && !(globalThis as any).__subidaEntera;
+/** Sube lo que quepa en este cuadro de esa lámina. Devuelve si ya está entera. */
+function adelanta(s: Fuente): boolean {
+  const v = (s as any).__rv ?? 0; let t = estable.get(s); if (t && t.t && t.v === v && t.w === s.width && t.h === s.height) return true;
+  if (cuadro >= libre && gasto >= PRES) return false; const gl = g!;
+  if (!t || !t.t) { t = { t: nuevaTex(), w: 0, h: 0, v: -1, us: 0, b: 0 }; estable.set(s, t); vivas.push(t); parte.delete(t); }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  if (t.w !== s.width || t.h !== s.height || !parte.has(t)) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, s.width, s.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); bytes += s.width * s.height * 4 - t.b; t.w = s.width; t.h = s.height; t.b = t.w * t.h * 4; t.v = -1; parte.set(t, 0); }
+  let y = parte.get(t)!; while (y < t.h && (cuadro < libre || gasto < PRES)) { const h = Math.min(FR, t.h - y); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, t.w, h, gl.RGBA, gl.UNSIGNED_BYTE, s); y += h; gasto += t.w * h * 4; }
+  gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); parte.set(t, y); t.us = cuadro; cuentaLote.subidas++; if (y < t.h) return false; t.v = v; parte.delete(t); return true;
+}
 /** Una lámina o un dibujo que no cambia (o que avisa con `__rv` cuando se vuelve a pintar): sube una vez. */
 function deLamina(s: Fuente): Tex {
   const v = (s as any).__rv ?? 0; let t = estable.get(s); if (!t || !t.t) { t = { t: nuevaTex(), w: 0, h: 0, v: -1, us: 0, b: 0 }; estable.set(s, t); vivas.push(t); }
@@ -49,7 +63,7 @@ function deAlfa(s: Fuente): Tex {
 /** ¿Este dibujo es una lámina guardada? (assets.ts les pone `__rv`; el piso lo sube cada vez que vuelve a pintar un trozo). Lo demás se toma como un lienzo de trabajo. */
 const esLamina = (s: unknown): boolean => !(s instanceof HTMLCanvasElement) || (s as any).__rv !== undefined;
 /** (las láminas grandes suben de a dos por cuadro: si no, llegar a un sitio nuevo daba un tirón. La que espera se queda un cuadro o dos sin su relieve) */
-let grandes = 0; const espera = (s: Fuente, alfa = false): boolean => { if (s.width * s.height < 500000 || cuadro < 40) return false; const t = (alfa ? alfas : estable).get(s); if (t && t.t && t.v === ((s as any).__rv ?? 0) && t.w === s.width) return false; return ++grandes > 2; };
+let grandes = 0; const espera = (s: Fuente, alfa = false): boolean => { if (!alfa && deAFranjas(s)) return !adelanta(s); if (s.width * s.height < 500000 || cuadro < libre) return false; const t = (alfa ? alfas : estable).get(s); if (t && t.t && t.v === ((s as any).__rv ?? 0) && t.w === s.width) return false; return ++grandes > 2; };
 
 /** Una pieza: `rn` y `ra` su relieve y su alto (o null), `im` su dibujo (para borrar lo de abajo donde no hay relieve). `tr` la transformación del lienzo. `mx`, `my`: con la ventana abierta alrededor del héroe. */
 export function meter(tr: DOMMatrix, rn: Fuente | null, ra: Fuente | null, im: Fuente | null, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number, alfa: number, heroe: boolean, mascara: Fuente | null = null, mx = 0, my = 0) {
@@ -151,6 +165,6 @@ function limpiar() {
 export const tarjetaLote = () => (abierto ? g : null);
 /** Cuánto tapa cada punto de ese dibujo: la textura y en qué canal viene (0 rojo, 3 alfa). Null si todavía no puede (espera su turno para subir). */
 export function alfaLote(im: Fuente): { t: WebGLTexture; canal: 0 | 3 } | null {
-  if (!abierto || !im || !im.width) return null; if (!esLamina(im)) return { t: suelta(im).t, canal: 3 }; if (espera(im, true)) return null; return { t: deAlfa(im).t, canal: 0 };
+  if (!abierto || !im || !im.width) return null; if ((im as any).__fijo) return { t: deLamina(im).t, canal: 3 }; if (!esLamina(im)) return { t: suelta(im).t, canal: 3 }; if (espera(im, true)) return null; return { t: deAlfa(im).t, canal: 0 };
 }
 export const nuevoPrograma = (vs: string, fs: string): WebGLProgram => { const gl = g!, sh = (t: number, s: string) => { const x = gl.createShader(t)!; gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error('lote: ' + gl.getShaderInfoLog(x)); return x; }, p = gl.createProgram()!; gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lote: ' + gl.getProgramInfoLog(p)); return p; };

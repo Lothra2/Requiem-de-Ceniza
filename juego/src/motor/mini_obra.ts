@@ -39,7 +39,9 @@ export class Taller {
   }
   private entrega(id: string, o: Obra) {
     this.obras.delete(id); const cv = o.cv as any; if (!cv) { o.ok(null); return; }
-    if (typeof cv.transferToImageBitmap === 'function') o.ok(cv.transferToImageBitmap()); else createImageBitmap(cv).then((b) => { cv.width = cv.height = 0; o.ok(b); }, () => o.ok(null));
+    // (27 dic 2026: con la memoria de la tarjeta al tope `transferToImageBitmap` tira un error, y esa lámina no llegaba nunca: se copia, y si tampoco se puede la página usa el atlas entero)
+    if (typeof cv.transferToImageBitmap === 'function') { let b: any = null; try { b = cv.transferToImageBitmap(); } catch { b = null; } if (b) { o.ok(b); return; } }
+    try { createImageBitmap(cv).then((b) => { cv.width = cv.height = 0; o.ok(b); }, () => o.ok(null)); } catch { o.ok(null); }
   }
   /** No bajó o no abrió: se intenta otra vez, cada vez más tarde, y a la quinta el pedido se devuelve vacío (la página usa el atlas entero). */
   private falla(u: string) {

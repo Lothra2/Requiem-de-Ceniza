@@ -12,6 +12,7 @@ export const DURA_ELECTRO = 0.8;
 
 export interface Mascara { w: number; h: number; a: Uint8Array; borde: Int32Array; dentro: Int32Array; arriba: number; abajo: number }
 const cache = new WeakMap<object, Map<string, Mascara | null>>();
+const prestada = new WeakMap<object, Mascara | null>();
 let cuantas = 0, lecturas = 0, tic = 0;
 let lector: CanvasRenderingContext2D | null = null;
 
@@ -33,7 +34,7 @@ export function mascaraDe(q: Cuadro): Mascara | null {
   const k = `${q.x},${q.y},${q.w},${q.h}`;
   if (m.has(k)) return m.get(k)!;
   // (el héroe al vuelo, motor/vuelo_b.ts: su silueta ya vino con el recorte; el que todavía no la tiene se espera, no se lee)
-  { const sv = siluetaVuelo.get(q); if (sv) { const r = deSilueta(sv.w, sv.h, sv.a); m.set(k, r); return r; } if ((q as any).vuelo && !(globalThis as any).__leerVuelo) { const c = siluetaCerca(q); return c ? deSilueta(c.w, c.h, c.a) : null; } }
+  { const sv = siluetaVuelo.get(q); if (sv) { const r = deSilueta(sv.w, sv.h, sv.a); m.set(k, r); return r; } if ((q as any).vuelo && !(globalThis as any).__leerVuelo) { let r = prestada.get(q); if (r === undefined) { const c = siluetaCerca(q); prestada.set(q, (r = c ? deSilueta(c.w, c.h, c.a) : null)); } return r; } } // (la del cuadro anterior puesta en su sitio: una vez por dibujo, no una por cada quien que la pide)
   // (en un PC con tarjeta el atlas ya lo leyó un hilo aparte, motor/lectura.ts)
   { const L = lecturaDe(q); if (L === null) return null; if (L) { const r = deSilueta(q.w, q.h, cuerpoDe(L, q)); m.set(k, r); return r; } }
   // leer el cuadro le pide a la tarjeta que devuelva puntos: como mucho 3 cuadros nuevos por cuadro de pantalla

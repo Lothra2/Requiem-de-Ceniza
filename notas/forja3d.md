@@ -73,7 +73,10 @@ Las películas de cierre de cada acto (`ui/peli_acto<N>.ts`) son pinturas vivas 
   Los `halos` se iluminan con la niebla que haya en ese lugar: arriba de donde se acaba la niebla (`alto`, `base`) no se ven. Una gloria detrás de alguien va en `cielo.sol` apuntando desde la cámara hacia su cabeza.
 - **Nieve que se derrite, tierra que se abre** (`Materia.derrite`): la pieza usa `deshace` a su manera en `falta`, sin disolverse entera (`MAT_TUMULO`, `derrite()` en `materias.ts`).
 - **El cielo que se rompe** (`ui/vidrio3.ts`, acto 6 y El Cielo Abierto): sobre una pintura, pero de verdad en 3D: la grieta nace del golpe, los pedazos salen con grosor, refractan lo que tienen detrás y sueltan polvo de vidrio,
-  con el movimiento juntado en 10 muestras. `__vidrioViejo`. **La boca del cielo** (`garganta2` en `ui/cuadro_mas.ts`, acto 4): una garganta de nube marchada por rayo. `__bocaVieja`.
+  con el movimiento juntado en 10 muestras. `__vidrioViejo`. **La boca del cielo** (acto 4) es una toma 3D: `a4_boca.ts` con el volcán de `boca4.py`
+  (`set_t4_volcan.fj`). La boca es un pincel aparte encima del cielo (labios de nube, garganta encendida) y con `abre: 0` se apaga también su luz. La de antes, `garganta2` en `ui/cuadro_mas.ts`, sigue para cuando no hay tarjeta. `__bocaVieja`.
+- **La loma de las antorchas** (El Rey de Ceniza, `reciben` en `ui/peli_finales.ts`): no es 3D en vivo, son cuadros vivos horneados con `juego/hornear/loma_antorchas.py` (`gt*.webp`: el terreno, cada encapuchado en su
+  sitio con su sombra, el rey que baja). Los fuegos de `ANTORCHAS` son los de verdad del juego.
 - **Piezas de cada película**: `escenarios.py` (acto 1 y 2), `escenarios_a2.py` y `escenarios_a3.py` (cámara del rey y el vientre), `casa_vigdis.py` (acto 4: casa, puerta, patio, pino, túmulo, poste), `mano.py` (acto 5, `BEBE3` y
   `PUNO3` en `mano3.ts`), `escalera7.py` y `auren.py` (La Vigilia: la escalera partida y Auren con el hábito cerrado y la Corona tapada con una tela). Las tomas: `ui/escenas3d/<acto o fin>_<nombre>.ts`.
 - **Gente con otra ropa**: `auren.py` muestra cómo reusar `figura.py` (brazos en otra pose, una prenda más soltada encima, una pieza en las manos) sin copiarlo.
@@ -83,7 +86,15 @@ Las películas de cierre de cada acto (`ui/peli_acto<N>.ts`) son pinturas vivas 
 ## Aun-Saar, que va por su lado (27 dic 2026)
 
 - **El cuerpo** sale de `forja3d/aunsaar.py` (torso, brazos, cabeza y boca por SDF, el sudario con tela de Blender: falda y ocho vendas en espiral simuladas en grueso y afinadas después con `afina`: más fina la
-  simulación se lee como papel crepé) a `mov/forja/aunsaar.fj`, más `aun_corona`, `aun_mano` y `aun_losa` (lo que tira en la pelea). `aunsaar.py exportar` tarda unos 90 s.
+  simulación se lee como papel crepé), más `aun_corona`, `aun_mano` y `aun_losa` (lo que tira en la pelea). `aunsaar.py exportar` tarda unos 90 s. `SOLO=<parte>,p_<parte>` rehornea solo eso (30 a 85 s) y `PRE=` le
+  cambia el nombre al archivo.
+- **Dos esculturas del mismo cuerpo**: `aunsaar.fj` es la de la película, con sus placas y quiebres en la malla, y `aun_pelea.fj` la de la pelea, lisa (a 160 puntos las placas eran ruido). `LEJOS` es la rama de la pelea
+  dentro de la materia. Se miran las dos con `forja3d/aun_lab.cjs`.
+- **Se esculpe con los brazos abajo y se guarda en cruz** (`p.bind`, `p.Nb`): los hombros y las axilas salen de verdad y la malla se dobla como siempre. El ruido de la tarjeta está copiado en Python (`ru`, `corre`,
+  `placa`) para que la placa esculpida caiga justo donde la materia la pinta.
+- **Todas las piezas en un solo campo compilado**, con el número de la pieza en x (10 m cada una): numba compila una vez y cada pieza se hornea en medio segundo (antes 7).
+- **La medida es la cabeza**: la figura se arma contando anchos de cabeza (las primeras salían de muñeco). `ALZA` es cuánto subió la cabeza. `corte_cuello` va antes de ahuecar, y `huesosNucleo` frena la cáscara del
+  cuello para que no se abra al mirar. Nada que salga de la cabeza hacia adelante puede ser ancho: de frente se lee como un pico.
 - **Se mueve con el esqueleto de siempre** (`render/aun_vivo.ts`, el del 24 dic): `aHuesos` en `render/jefes3d/aunsaar.ts` pasa sus matrices a las de la tarjeta. Por eso no está en `CUAL` de `jefe3d.ts`: en la
   pelea lo pinta `render/aun_pintor3.ts` desde `render/aun_escena.ts` (cuerpo, luz y sombra en tres lienzos) y en la película la clase `Viva`. `__aunViejo` es el cuerpo del 24 dic, `__aunHorneado` el horneado.
 - **En su sala se perdía** (oro sobre un piso de oro): detrás lleva un aura que se bebe la luz (`AURA` en aun_escena.ts, `__aunSinAura`), la corona arde por el canto de adentro y las junturas (`var` 1 en la malla), y
@@ -120,6 +131,8 @@ Las explosiones de `fluido.cpp` son un corte plano: de cerca, burbujas claras co
 - **La hoja**: gris, tres planos apilados (calor, luz del humo, alfa). El color lo pone `lut2(el)` de `llamas.ts` (64 de calor por 32 de humo), así una sola hoja sirve para fuego, frío, veneno, luz o sangre. `den` son
   los puntos de hoja por punto del juego. `F_VOL` es el fuego un paso más hondo que la rampa de siempre: con la luz encima, el ámbar se corría a limón.
 - **La bola lleva 17 rumbos**: 16 alrededor y uno cayendo derecho (la brasa del cielo).
+- **Las llamas quietas** (antorchas, copas, la Brasa en la mano) son lenguas de verdad: cada una nace, se estira, se parte y se suelta. `__brasaBulto` vuelve al bulto de antes. En la tarjeta (`V_LLAMA` de
+  `motor/forja/tarjeta.ts`) la llama se acerca un pelo a la cámara: pegada a su copa parpadeaba con ella.
 - **En el teléfono**, las hojas gigantes se piden cuando hacen falta (mientras, `talla` usa la más parecida que ya bajó) y lo que nadie usó en 15 s se suelta.
 - **El hielo**: `escarcha.py` hace crecer helechos (ramas de verdad con su relieve) y `puas.py` traza racimos de cristal con la luz que entra y se dobla. `render/hielo.ts` los pinta por color y los guarda.
 - **Trampa**: un comentario `//` metido en medio de un renglón largo se come lo que sigue. Una vez dejó sin bajar las hojas y nada avisó, salvo el tipo «se declara y no se lee»: ese aviso se mira siempre.
@@ -145,4 +158,8 @@ Las explosiones de `fluido.cpp` son un corte plano: de cerca, burbujas claras co
 - **Lo que cuelga de una mano** (incensario, lámpara) tiene un piso propio: si el cuerpo cae y la mano queda más abajo que ese piso, la cosa queda parada en el aire. Muerto en el piso se tumba (`tumba`), y al borde de
   un hoyo cuelga hacia adentro (`Entrada.hondo`).
 - Una escalera vista desde arriba no muestra sus escalones: solo se ven las huellas y parece una plaza. Se mira desde abajo, con la luz de atrás.
+- **Una pieza que termina en el aire** (la manga de la mano con la Brasa, un brazo suelto) no puede quedar con su punta a la vista: la cámara acompaña lo que pasa y la punta queda siempre fuera del cuadro. Mirando brazo
+  arriba se veía la manga cortada (`BEBE3` en `a5_mano.ts`).
+- **Las películas hay que verlas matando al jefe**, no solo con el lanzador de pruebas: la vista del jefe se empieza a cerrar en el último cuadro de su caída y se quedaba a medio camino toda la película (las tomas del motor
+  salían encogidas en el medio). `enMundoA` en `nucleo/lienzo.ts` pinta la toma sin esa transición.
 - Un vidrio o una loza que se ve de cerca va **lisa en la malla**: las grietas finas, el hollín y las ramas encendidas van en la materia (`a_porcelana`, `a_rama`).

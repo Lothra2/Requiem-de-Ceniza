@@ -265,9 +265,11 @@ export function enMundo(f: () => void) {
  * de `f` todo vuelve a la vista de siempre.
  */
 export function enMundoA(T: number, f: () => void) {
-  const zm0 = ZM, mw0 = MW, mh0 = MH;
-  ZM = Math.max(1, Math.round(T)) / RES; MW = Math.ceil(W / ZM); MH = Math.ceil(H / ZM);
-  try { enMundo(f); } finally { ZM = zm0; MW = mw0; MH = mh0; }
+  // (27 dic 2026: la vista del jefe se empieza a cerrar en el último cuadro de su caída y la película arranca ahí mismo. La toma tiene su propio acercamiento: con el de la vista a medio cerrar encima
+  // salía encogida en un cuadro al medio, con negro alrededor)
+  const zm0 = ZM, mw0 = MW, mh0 = MH, tr = trans;
+  ZM = Math.max(1, Math.round(T)) / RES; MW = Math.ceil(W / ZM); MH = Math.ceil(H / ZM); trans = null;
+  try { enMundo(f); } finally { ZM = zm0; MW = mw0; MH = mh0; trans = tr; }
 }
 /** Puntos del aparato por punto del mundo en la vista de siempre. */
 export const puntosMundo = () => ZM * RES;

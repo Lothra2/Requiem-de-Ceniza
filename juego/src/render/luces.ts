@@ -649,6 +649,11 @@ export function volumenDeLuz(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, p
 const VOLUMEN = { claro: [214, 200, 186], medio: [150, 136, 130], sombra: [84, 78, 96], k: 1.1 };
 
 /** Reflejo de las luces de color sobre el cuerpo: el lado que mira a la luz se enciende con su color. */
+/** Cuánto se enciende el canto de un cuerpo que mira a la luz. */
+function filoDeLuz(q: Cuadro, esc: number, f: number, ux: number, fs: number): number {
+  const a = q.w * q.h, flaca = a > 0 ? Math.min(1, (q.w * 0.5) / Math.max(1, q.h * 0.42)) : 1; void esc;
+  return Math.min(0.6, f * 0.8) * (0.3 + 0.7 * Math.abs(ux)) * (0.55 + 0.45 * flaca) * (((window as any).__filoK as number | undefined) ?? 1) * fs * (relieveActivo() && !(window as any).__filoNeon ? 0.45 : 1); // (__filoK: las películas lo bajan en un plano cerrado. Con la luz avanzada el pase de la tarjeta vuelve a encender ese mismo canto y junto a una luz fría salía un neón blanco de dos puntos: ahí va a menos de la mitad. `__filoNeon` lo de antes)
+}
 export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: number, py: number, esc: number) {
   if (!q.img) return;
   const fino = (window as any).__luzSinGuardar;
@@ -663,6 +668,19 @@ export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: n
     // dejaban los cuerpos que reciben de a varios rayos en blanco, segunda pasada de render/arcanista.ts)
     const fs = (i.l as any).filoSuave ? 0.4 : 1;
     const fuerza = Math.min(0.2, i.f * 0.24) * fs;
+    // (27 dic 2026) el baño y el filo de la misma luz, en un solo dibujo: la suma de los dos repartida según la fuerza de cada uno (en veinticuatroavos), pegada con la suma de las dos fuerzas. Da lo
+    // mismo que pegar uno y después el otro y son la mitad de lienzos. `__luzSinGuardar` y `__luzDeADos` los dos por separado, como antes
+    if (!fino && !(window as any).__luzDeADos && !(window as any).__sinFilo) {
+      const fj = filoDeLuz(q, esc, i.f, ux, fs), f1 = fuerza >= 0.03 ? fuerza : 0, f2 = fj >= 0.06 ? fj : 0, su = f1 + f2; if (su <= 0) continue;
+      const pa = Math.round((f1 / su) * 24), alta = i.l.h > 30, ru = rumbo32(ux, uy), an = (ru / 32) * Math.PI * 2, bx = Math.cos(an), by = Math.sin(an), k = Math.max(1, Math.round(1.6 / Math.max(0.5, esc))), ox = Math.round(-ux * k), oy = Math.round(-uy * k), im = imgDe(q); if (!im) continue;
+      const cv2 = guardado(q, 6 * 4294967296 + ((((((pa * 32 + ru) * 2 + (alta ? 1 : 0)) * 16 + ox + 8) * 16 + oy + 8) * 4096) + clave12(i.l.c)), (en) => { try {
+        const [r, v, z] = i.l.c; en.globalCompositeOperation = 'copy'; en.fillStyle = `rgba(${Math.min(255, r + 40)},${Math.min(255, v + 30)},${Math.min(255, z + 20)},${1 - pa / 24})`; en.fillRect(0, 0, q.w, q.h); if (pa < 24) { en.globalCompositeOperation = 'destination-out'; en.drawImage(im, q.x, q.y, q.w, q.h, ox, oy, q.w, q.h); }
+        if (pa > 0) { const mx = q.ax, my = q.ay * 0.55, ext = Math.max(q.w, q.h) * 0.6, g = gctx.createLinearGradient(mx + bx * ext, my + by * ext - (alta ? ext * 0.3 : 0), mx - bx * ext, my - by * ext); g.addColorStop(0, hex(i.l.c, 1)); g.addColorStop(0.3, hex(i.l.c, 0.25)); g.addColorStop(0.5, hex(i.l.c, 0));
+          en.globalCompositeOperation = 'lighter'; en.globalAlpha = pa / 24; en.fillStyle = g; en.fillRect(0, 0, q.w, q.h); en.globalAlpha = 1; }
+        en.globalCompositeOperation = 'destination-in'; en.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); en.globalCompositeOperation = 'source-over'; return true; } catch { en.globalAlpha = 1; en.globalCompositeOperation = 'source-over'; return false; } });
+      if (cv2) { const sv = ctx.imageSmoothingEnabled, ga = ctx.globalAlpha, gc = ctx.globalCompositeOperation; ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = su; ctx.drawImage(cv2, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.imageSmoothingEnabled = sv; ctx.globalAlpha = ga; ctx.globalCompositeOperation = gc; }
+      continue;
+    }
     if (fuerza >= 0.03) {
       const alta = i.l.h > 30, ru = rumbo32(ux, uy), an = (ru / 32) * Math.PI * 2, bx = fino ? ux : Math.cos(an), by = fino ? uy : Math.sin(an);
       const cvB = guardado(q, (2 << 24) | (ru << 13) | (alta ? 4096 : 0) | clave12(i.l.c), (en) => { const mx = q.ax, my = q.ay * 0.55, ext = Math.max(q.w, q.h) * 0.6;
@@ -672,8 +690,7 @@ export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: n
     }
     // (más fuerte cuando la luz viene de un costado; las figuras flacas, como un esqueleto, son casi todo borde: con la
     // luz encima o detrás el filo las contorneaba enteras como un fantasma, así que ahí baja)
-    const flaca = (() => { const a = q.w * q.h; return a > 0 ? Math.min(1, (q.w * 0.5) / Math.max(1, q.h * 0.42)) : 1; })();
-    const filo = Math.min(0.6, i.f * 0.8) * (0.3 + 0.7 * Math.abs(ux)) * (0.55 + 0.45 * flaca) * (((window as any).__filoK as number | undefined) ?? 1) * fs * (relieveActivo() && !(window as any).__filoNeon ? 0.45 : 1); // (__filoK: las películas lo bajan en un plano cerrado. Con la luz avanzada el pase de la tarjeta vuelve a encender ese mismo canto y junto a una luz fría salía un neón blanco de dos puntos: ahí va a menos de la mitad. `__filoNeon` lo de antes)
+    const filo = filoDeLuz(q, esc, i.f, ux, fs);
     if ((window as any).__sinFilo || filo < 0.06) continue;
     // lo que queda de la silueta después de restarle ella misma corrida hacia la luz es el canto que la mira
     const k = Math.max(1, Math.round(1.6 / Math.max(0.5, esc))), ox = Math.round(-ux * k), oy = Math.round(-uy * k), cvF = guardado(q, (3 << 24) | ((ox + 8) << 16) | ((oy + 8) << 12) | clave12(i.l.c), (en) => {

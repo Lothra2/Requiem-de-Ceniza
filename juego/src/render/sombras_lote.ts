@@ -32,7 +32,7 @@ void main() {
 const N = 400, V = 12, dat = new Float32Array(N * 4 * V); let de: WebGL2RenderingContext | null = null, pr: WebGLProgram | null = null, vao: WebGLVertexArrayObject | null = null, vb: WebGLBuffer | null = null, mala = false;
 export const cuentaSombras = { lote: 0, lienzo: 0, siluetas: 0, tandas: 0 }; (globalThis as any).__sombrasLote = cuentaSombras;
 function armar(gl: WebGL2RenderingContext) {
-  if (de === gl && pr) return; pr = nuevoPrograma(VS, FS); vao = gl.createVertexArray()!; vb = gl.createBuffer()!; const ib = gl.createBuffer()!, s = V * 4; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, dat.byteLength, gl.STREAM_DRAW);
+  if (de === gl && pr) return; pr = nuevoPrograma(VS, FS); vao = gl.createVertexArray()!; vb = gl.createBuffer()!; const ib = gl.createBuffer()!, s = V * 4; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
   [[0, 2, 0], [1, 2, 8], [2, 4, 16], [3, 4, 32]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l!); gl.vertexAttribPointer(l!, n!, gl.FLOAT, false, s, o!); });
   const ix = new Uint16Array(N * 6); for (let i = 0; i < N; i++) ix.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); gl.bindVertexArray(null);
   gl.useProgram(pr); gl.uniform1iv(gl.getUniformLocation(pr, 'T[0]'), Array.from({ length: 16 }, (_, i) => i)); de = gl;
@@ -53,7 +53,7 @@ export function sombrasEnLote(P: Silueta[], R: Mota[], w: number, h: number, x0:
       for (let e = 0; e < 4; e++) { const lx = e & 1 ? q.w + 1 : -1, ly = e & 2 ? q.h + 1 : -1, a = lx - q.ax, b = ly - q.ay; pone(s.px + (s.ax * a + s.cx * b) * s.esc, s.py + (s.ay * a + s.cy * b) * s.esc, q.x + lx, q.y + ly, q.x, q.y, q.x + q.w, q.y + q.h, s.a, k, (pie - ly) / lg); } n++;
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, cv.height - h, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, cv.height - y1, x1 - x0, y1 - y0); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(pr); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dat.subarray(0, v)); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(pr); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, dat.subarray(0, v), gl.STREAM_DRAW); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (R.length) gl.drawElements(gl.TRIANGLES, R.length * 6, gl.UNSIGNED_SHORT, 0);
     gl.blendEquation(gl.MIN); for (let k = 0; k < cortes.length; k++) { const i0 = cortes[k]!, i1 = k + 1 < cortes.length ? cortes[k + 1]! : n; if (i1 <= i0) continue; tomas[k]!.forEach((t, u) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.drawElements(gl.TRIANGLES, (i1 - i0) * 6, gl.UNSIGNED_SHORT, (R.length + i0) * 12); }
     gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); cuentaSombras.lote++; cuentaSombras.siluetas = n; cuentaSombras.tandas = cortes.length; return cv;

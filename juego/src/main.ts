@@ -21,7 +21,7 @@ import { viejo4 } from './ui/movil4';
 import { puertaRapida } from './motor/puerta_rapida';
 import { teclasRegistro, panelRegistro } from './ui/registro';
 import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, pasoVista, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
-import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, conLaminas, laminaZona, laminasVivas, liberarAtlas, soltarGrandes, precargar, marcarCuadro, faltantes, memoriaAtlas, memoriaRel } from './motor/assets';
+import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, conLaminas, laminaZona, laminasVivas, liberarAtlas, podarRelieves, soltarGrandes, subida, precargar, marcarCuadro, faltantes, memoriaAtlas, memoriaRel } from './motor/assets';
 import { esGrande } from './motor/cuerpos_grandes';
 import { aManoGrande } from './render/jefe_cuadro';
 import { prepararSuelo, sueloListo, sueloNuevo } from './render/suelo_vivo';
@@ -276,7 +276,7 @@ async function cargarBase() {
   // a la zona, como ya bajaban los monstruos. En el PC lo de siempre)
   // (24 dic 2026: en el PC tampoco: con el B eran 18 MB antes del menú, y ni el menú ni la portada los pintan)
   if (memoriaJusta() || (window as any).__modoAnim === 'b') { atl.clear(); for (const a of pisos) atl.add(a); const cl = heroes.length ? heroeDeIntro().clase : null; if (cl) for (const k of ['quieto']) for (const a of atlasDe('h', clavesCon('h', `${cl}/${k}/`))) atl.add(a); }
-  await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; }); if (!pisos.size) setTimeout(() => precargar(atlasDe('p', ['lajas|0'])), 1500);
+  subida.deCorrido = true; try { await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; }); } finally { subida.deCorrido = false; } // (con la pantalla de carga puesta las láminas entran de corrido a la tarjeta) if (!pisos.size) setTimeout(() => precargar(atlasDe('p', ['lajas|0'])), 1500);
 }
 /** El kit de la sangre y los sustos: hace falta en todas partes. */
 const SIEMPRE = (k: string) => k.startsWith('gore_') && !k.startsWith('gore_pared') && !k.startsWith('gore_huellas') || /^hor_(ojos|sombra|manos|susurro)\|/.test(k), ICONOS_THOR = ['thor_icono_collar|icono', 'thor_icono_barda|icono', 'thor_icono_collar|suelo'];
@@ -395,8 +395,8 @@ async function irAZona(id: string, entrada: string) {
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone
   // mata la página pasados los 600 a 700 MB de imágenes ("A problem repeatedly occurred", Rick, 19 nov 2026), y una zona
   // con lo de la anterior encima llegaba a 720. Volver atrás recarga del caché del navegador (rápido).
-  liberarAtlas(atl, E.tactil ? 0 : 500, E.tactil ? 0 : 5000, memoriaJusta());
-  await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; });
+  liberarAtlas(atl, E.tactil ? 0 : 500, E.tactil ? 0 : 5000, memoriaJusta()); if (!memoriaJusta()) podarRelieves(atl, 360, 5000);
+  subida.deCorrido = true; try { await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; }); } finally { subida.deCorrido = false; } // (con la pantalla de carga puesta las láminas entran de corrido a la tarjeta)
   const z = ZONAS[id];
   // el jefe de las zonas vecinas se baja en segundo plano, para que nunca aparezca sin cuerpo
   const vecinos = new Set<string>();
@@ -1061,7 +1061,7 @@ function dibujarVeloVuelta() {
 }
 function cuidarMemoria(ahora: number) {
   if (ahora - ultimaPoda < 1500) return;
-  ultimaPoda = ahora; if (!(E.tactil || memoriaJusta())) { soltarGrandes(); return; }
+  ultimaPoda = ahora; if (!(E.tactil || memoriaJusta())) { soltarGrandes(); podarRelieves(laminasVivas(), 640, 25000); return; }
   // (teléfono, 5 dic: el tope cuenta también los relieves de la luz avanzada, que antes no se soltaban, y se anota la memoria para el informe
   // de fallos; motor/memoria_tactil.ts)
   // (si se pasa del tope, primero los rumbos de los cuerpos grandes que ya nadie mira: pesan mucho y cambian seguido, motor/cuerpos_grandes.ts)

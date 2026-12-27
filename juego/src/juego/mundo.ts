@@ -1207,7 +1207,8 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
     } }
   // la muerte de pixelfx (el ánima que sube, el hielo que revienta, la explosión del jefe...). La nube que desintegra
   // el cuerpo no va cuando murió por un elemento: ahí el cuerpo se ve consumirse
-  let mp = muertePfx(m as any, g?.elem, R()); if ((m as any).mElem && mp && /desintegrar|alma_sube|implosion/.test(mp)) mp = null; if (mp) { (m as any).pfxMuerte = { id: mp, t0: j.t };
+  let mp = muertePfx(m as any, g?.elem, R()); if (m.def.jefe && (globalThis as any).__listoJefe3d?.(m.def.sprite) && !(window as any).__muerteJefeVieja) mp = null; // (27 dic 2026: el jefe con cuerpo 3D (render/jefe3d.ts) tiene su propia muerte y la explosión se la tapaba)
+  if ((m as any).mElem && mp && /desintegrar|alma_sube|implosion/.test(mp)) mp = null; if (mp) { (m as any).pfxMuerte = { id: mp, t0: j.t };
     // (el hielo que revienta se corta al segundo: después sus esquirlas se aplastaban en una raya a lo ancho de la pantalla)
     const hel = mp === 'fx_muerte_helada'; efecto(j, 'pfx:' + mp, m.x, m.y, 0, m.escala ?? 1, 0, hel ? 1.05 : 4.5); if (hel) (j.efectos[j.efectos.length - 1] as any).corte = true; }
   // condena del osario: el maldito revienta al morir

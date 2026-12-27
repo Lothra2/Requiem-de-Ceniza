@@ -45,7 +45,7 @@ function hornear(clave: string, r: number, pinta: (c: CanvasRenderingContext2D, 
 function pegar(c: CanvasRenderingContext2D, aP: AP, L: { cv: HTMLCanvasElement; ox: number; oy: number }, x: number, y: number, a: number) {
   const [px, py] = aP(x, y); c.save(); c.globalAlpha = cl(a); c.drawImage(L.cv, Math.round(px - L.ox), Math.round(py - L.oy)); c.restore();
 }
-function cima(o: any, py: number, reserva: number): number { const cv = cimaAun(o); if (cv !== null) return Math.round(py - cv); const dc = o.__dibCuerpo; return dc ? Math.round(dc.py - dc.q.ay * dc.esc) : Math.round(py - reserva); }
+function cima(o: any, py: number, reserva: number): number { const cv = cimaAun(o); if (cv !== null) return Math.round(py - cv); const dc = o.__dibCuerpo; return dc ? Math.round(dc.py - (dc.alto ?? dc.q.ay * dc.esc)) : Math.round(py - reserva); }
 
 // ------------------------------------------------------------------ la gloria del piso (fase 2 en adelante)
 export function gloriaSala(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
@@ -88,7 +88,7 @@ function copaCabeza(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado,
   // (el cuerpo vivo lleva su copa en una mano, con la sangre que sube: solo va la barra fina, debajo de ella)
   const vi = aunListo() ? aunDe(m) : null, sc = vi?.A.sitio.copa; if (!vi) caliz(c, px, y0, k, ladeo, saciado(e) > 0 ? 0.8 : k >= 0.85 ? 0.6 : 0, t);
   // la barra fina de lo que le falta para rebosar (con la marca del borde)
-  const w = vi ? 34 : 46, x = Math.round((vi && sc ? px + sc[0] - sc[1] : px) - w / 2), y = vi && sc ? Math.round(py - 1.2247 * sc[2] + 0.5 * (sc[0] + sc[1]) + 30) : y0 + 4;
+  const w = vi ? 34 : 46, x = Math.round((vi && sc ? px + sc[0] - sc[1] : px) - w / 2), y = vi && sc ? Math.round(py - 1.2247 * sc[2] + 0.5 * (sc[0] + sc[1]) + 25) : y0 + 4;
   c.fillStyle = OSC; c.fillRect(x - 2, y - 1, w + 4, 6); c.fillStyle = '#2a0a08'; c.fillRect(x, y, w, 4);
   c.fillStyle = k >= 0.85 && Math.floor(t * 8) % 2 === 0 ? '#ff8a70' : SANGRE; c.fillRect(x, y, Math.round(w * cl(k)), 4); c.fillStyle = '#ff6a5a'; c.fillRect(x, y, Math.round(w * cl(k)), 1);
   if (bebe && a!.fase === 'aviso') {

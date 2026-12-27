@@ -2,7 +2,7 @@
 import './nucleo/red_firme'; // (la primera de todas: lo que falla en la red se vuelve a pedir solo)
 import { aunListo, esperarAun } from './render/aun_vivo';
 import { aunFuera, aunArmando } from './render/aun_escena';
-import { esperarJefe3d, soltarJefes3d, tieneCuerpo3d } from './render/jefe3d';
+import { descansarJefes3d, esperarJefe3d, listoJefe3d, soltarJefes3d, tieneCuerpo3d } from './render/jefe3d';
 import { alCaer } from './render/lluvia';
 import { cuadroAhorro, reiniciarAhorro } from './nucleo/calidad';
 import { mapaSinHud } from './ui/movil_menus';
@@ -141,7 +141,7 @@ function trasFinal() { ui.izq = ui.der = null; if (j && j.heroe.d.actosHechos.in
 function empezarCine(acto: number, despues: () => void, clave = claveCine(acto)) {
   if (clave === claveCine(acto) && PELICULAS[acto] && conPelicula(acto)) {
     heroePeli = j ? j.heroe.d : heroeMuestra(); prepararPelicula(PELICULAS[acto], heroePeli); pedirRostro(heroePeli);
-    cine = { clave: 'peli_' + acto, acto, t: 0, despues }; estado = 'cine'; ui.izq = ui.der = null; E.clicIzq = false;
+    descansarJefes3d(); cine = { clave: 'peli_' + acto, acto, t: 0, despues }; estado = 'cine'; ui.izq = ui.der = null; E.clicIzq = false;
     Sonido.musica(null as any); return;
   }
   precargarCine(clave, acto);
@@ -313,7 +313,7 @@ function atlasZona(zid: string): Set<string> {
   const pool = POBLACION[POBL_ZONA[zid] ?? ''] ?? [];
   const def = ZONAS[zid];
   const mons = new Set(pool.map((p) => MONSTRUOS[p]?.sprite).filter(Boolean));
-  if (def.jefe) mons.add(MONSTRUOS[def.jefe]?.sprite);
+  if (def.jefe && !listoJefe3d(MONSTRUOS[def.jefe]?.sprite)) mons.add(MONSTRUOS[def.jefe]?.sprite); // (con su cuerpo 3D listo las láminas horneadas no hacen falta)
   if (Object.values(HERALDO.zonas).includes(zid)) mons.add(MONSTRUOS[HERALDO.id]?.sprite);
   for (const f of FANTASMAS) if (f.zona === zid) mons.add(f.sprite);
   if (z) for (const f of (z as any).fantasmas ?? []) mons.add(f.sprite); // (los que no son de la tabla: Vesperio ante la tumba de Maren)

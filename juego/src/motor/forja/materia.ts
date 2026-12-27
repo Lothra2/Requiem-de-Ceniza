@@ -14,6 +14,14 @@ void main() { vec3 p = vec3(gl_FragCoord.xy / 64.0, uZ); float a = per(p, 8, 1u)
   vec3 q = p * 8.0; ivec3 c = ivec3(floor(q)); float d1 = 9.0, d2 = 9.0; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) { ivec3 k = c + ivec3(x, y, z), m = ((k % 8) + 8) % 8; uint h = H(uvec3(m) + 977u);
     vec3 s = vec3(k) + vec3(float(h & 1023u), float((h >> 10u) & 1023u), float((h >> 20u) & 1023u)) / 1023.0 - q; float d = length(s); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
   o = vec4(clamp(0.5 + a, 0.0, 1.0), clamp(0.5 + b, 0.0, 1.0), clamp(d1 / 1.1, 0.0, 1.0), clamp((d2 - d1) * 1.6, 0.0, 1.0)); }`;
+/** Las grietas finas: 4 celdas por lado en 96 x 96 x 96, con la distancia exacta al borde (r, en medias celdas) y el azar de cada celda (g). Con esto una veta de 2 mm sale entera y del mismo grueso
+ *  (el filo de tRu tiene 8 puntos por celda: sirve para lo ancho). Solo se arma si alguna materia usa gr(). */
+export const F_GRIETA = `#version 300 es
+precision highp float; precision highp int; uniform float uZ; layout(location=0) out vec4 o;
+uint H(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v.x ^ (v.y << 7u) ^ v.z; }
+vec3 pun(ivec3 k, vec3 p, out uint h) { ivec3 m = ((k % 4) + 4) % 4; h = H(uvec3(m) + 4177u); return vec3(k) + vec3(float(h & 1023u), float((h >> 10u) & 1023u), float((h >> 20u) & 1023u)) / 1023.0 - p; }
+void main() { vec3 p = vec3(gl_FragCoord.xy / 96.0, uZ) * 4.0, a = vec3(9.0); ivec3 c = ivec3(floor(p)); float d1 = 99.0; uint h, id = 0u; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) { vec3 s = pun(c + ivec3(x, y, z), p, h); float d = dot(s, s); if (d < d1) { d1 = d; a = s; id = h; } }
+  float e = 9.0; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) { vec3 s = pun(c + ivec3(x, y, z), p, h), q = s - a; if (dot(q, q) > 1e-4) e = min(e, dot(0.5 * (a + s), normalize(q))); } o = vec4(clamp(e * 2.0, 0.0, 1.0), float(id & 255u) / 255.0, 0.0, 1.0); }`;
 export const V_PLENO = `#version 300 es
 out vec2 v; void main() { v = vec2(gl_VertexID == 1 ? 2.0 : 0.0, gl_VertexID == 2 ? 2.0 : 0.0); gl_Position = vec4(v * 2.0 - 1.0, 0.0, 1.0); }`;
 
@@ -34,8 +42,9 @@ precision highp float; precision highp int; layout(location=0) in vec3 aP; layou
 uniform mat4 uVP; uniform vec4 uC, uUv; ${PIEL}out vec2 vU; out vec4 vX; flat out int vM; out vec3 vR; void main() { vec4 a, b, c, q = vec4(aP * uC.w + uC.xyz, 1.0); huesos(aB, aW, 0, a, b, c); vR = q.xyz; vU = aU * uUv.zw + uUv.xy; vX = aX; vM = int(aM + 0.5); gl_Position = uVP * vec4(dot(a, q), dot(b, q), dot(c, q), 1.0); }`;
 
 /** Lo que comparten todos los pinceles de materia. */
-export const COMUN = `precision highp float; precision highp int; uniform highp sampler3D tRu; uniform float uT, uHuella, uJ;
+export const COMUN = `precision highp float; precision highp int; uniform highp sampler3D tRu, tGr; uniform float uT, uHuella, uJ;
 #define ru(p) texture(tRu, p)
+#define gr(p) texture(tGr, p)
 float sm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 /** El calor de la brasa: de negro a rojo hondo, naranja y casi blanco. */
 vec3 brasa(float h) { h = max(h, 0.0); return vec3(1.0, 0.10, 0.012) * min(h, 1.0) * h * 1.5 + vec3(1.0, 0.40, 0.055) * pow(max(h - 0.32, 0.0), 1.4) * 4.6 + vec3(1.0, 0.78, 0.42) * pow(max(h - 0.95, 0.0), 1.6) * 6.0; }

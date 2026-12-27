@@ -15,6 +15,8 @@ import { dios, traga, dientes } from './peli_acto6';
 import { tomaLleva, ORO } from './heroe_corona';
 import type { Corona } from './corona_viva';
 import type { Texto, Toma } from './director';
+import { tomaForja } from './escenas3d/toma';
+import { CAE3, GOLPE } from './escenas3d/a7_cae';
 
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(7, n, t0, t1, o), VIOLETA: V3 = [0.52, 0.26, 1];
 const vieja = (id: string) => CINE_ACTO7.tomas.find((t) => t.id === id)!;
@@ -52,7 +54,10 @@ export function coronaRueda(t: number): { c: Corona; X: number; Z: number; piso:
 const destello = (k: Pincel, x: number, y: number, r: number, a: number, c: V3 = [1.2, 1.05, 0.72], b = 0.9) => k.dibuja((q) => { if (a <= 0.02) return; const p = q.X(x, y, b), z = q.u * r, br = q.r('brasa'); suelto(q.S, p[0], p[1], z * 2.2, z * 0.10, br, c, a, 1); suelto(q.S, p[0], p[1], z * 0.10, z * 2.2, br, c, a, 1); suelto(q.S, p[0], p[1], z * 1.1, z * 1.1, q.r('luz'), c, a * 0.5, 1); }, true);
 
 const tomas: Toma[] = [
-  { ...vieja('cae'), dur: 7.2, textos: [], entra: 1.2, sale: 0.35, colorSale: '#f0d8a4' },
+  // (27 dic 2026) el golpe final, en 3D: se le sueltan las seis manos y se apaga (escenas3d/a7_cae.ts). Si no se puede, el de siempre en el motor
+  ...tomaForja(CAE3, { entra: 1.2, sale: 0.35, colorSale: '#f0d8a4', sonidos: [{ t: 0, id: 'dron_marca', cine: true, tono: 0.55 }, { t: 0.2, id: 'zumbido', cine: true, vol: 0.7 }, { t: GOLPE, id: 'golpe_carne' }, { t: GOLPE, id: 'coro_muerte', cine: true, tono: 0.7 }, { t: GOLPE + 0.02, id: 'sub', cine: true },
+    ...[3.92, 4.08, 4.24, 4.40, 4.56, 4.72, 4.86].map((t, i) => ({ t, id: 'golpe_metal', vol: 0.55 - 0.04 * i, tono: [0.62, 0.78, 0.55, 0.86, 0.70, 0.60, 1.25][i] })), { t: 5.75, id: 'golpe', cine: true, vol: 0.8 }, { t: 5.75, id: 'sub', cine: true, vol: 0.8 }], temblores: [[GOLPE, 0.4, 5], [4.1, 0.5, 2], [5.75, 0.9, 5]] },
+    { ...vieja('cae'), dur: 7.2, textos: [], entra: 1.2, sale: 0.35, colorSale: '#f0d8a4' }),
   tomaCuadro('vacia', 'j7', 12.4, (k, t, dur) => {
     const cie = sua(1.7, 3.4, t), tr = (i: number) => 1 - sua(0.7 + i * 0.48, 1.0 + i * 0.48, t) * (1 - 0.8 * golpe(t, 1.05 + i * 0.48, 9)), D0 = 3.9, de = (t - D0) / 4.9, luz = 1 - 0.8 * sua(1.2, 4.6, t), ca = sua(6.4, 8.2, t), C0 = 9.5, F0 = 10.7, f = Math.max(0, t - F0), cr = sua(C0, C0 + 0.75, t);
     k.camara([[0, 500, 700, 2.35, 0.7], [2.9, 494, 560, 1.55, 0.2], [5.6, 480, 330, 1.30, -0.2], [7.8, 500, 262, 1.0, 0], [9.6, 446, 250, 0.80, 0], [dur, 441, 262, 0.84, 0.2]]); if (t > 7.8) k.libre = true; k.px = claves([[0, 7], [5, -8], [7.4, 0]], t); k.py = claves([[0, 5], [7.4, 0]], t);

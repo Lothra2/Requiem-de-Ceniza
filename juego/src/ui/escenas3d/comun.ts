@@ -3,7 +3,7 @@ import { acc } from '../../nucleo/accesible';
 import { Cuerpo, Resorte, cl, mez, qang, qeje, qmul, sua, type V } from '../../motor/forja/cuerpo';
 import { Andar } from '../../motor/forja/andar';
 import type { ModeloF } from '../../motor/forja/modelo';
-import type { Camara } from '../../motor/forja/escena';
+import type { Camara, Estela } from '../../motor/forja/escena';
 import type { Entrada, Salida } from '../../render/jefes3d/tipos';
 export { cl, mez, sua };
 export const conDestellos = (k: number) => k * (acc.destellos ?? 1);
@@ -18,6 +18,13 @@ export function camara(L: ClaveCam[], t: number, o: { mano?: number; sacude?: nu
   const m = (x: number[], y: number[]) => x.map((v, i) => mez(v, y[i]!, u)), n = (f: keyof ClaveCam, d: number) => mez((a[f] as number) ?? d, (b[f] as number) ?? (a[f] as number) ?? d, u), k = (o.mano ?? 1) * 0.012, s = (o.sacude ?? 0) * (acc.temblor ?? 1), ojo = m(a.ojo, b.ojo), mira = m(a.mira, b.mira), l = Math.hypot(mira[0]! - ojo[0]!, mira[1]! - ojo[1]!, mira[2]! - ojo[2]!);
   const r = (f: number, p: number) => Math.sin(t * f + p) * 0.6 + Math.sin(t * f * 2.17 + p * 1.7) * 0.4, q = (p: number) => Math.sin(t * 61 + p) * 0.6 + Math.sin(t * 87 + p * 2.3) * 0.4; ojo[0]! += r(0.9, 0) * k * 2; ojo[1]! += r(0.8, 2) * k * 2; ojo[2]! += r(1.1, 4) * k; mira[0]! += (r(0.7, 1) * k + q(0) * s * 0.02) * l * 0.35; mira[1]! += (r(0.75, 3) * k + q(2) * s * 0.02) * l * 0.35; mira[2]! += (r(0.95, 5) * k + q(4) * s * 0.03) * l * 0.35;
   return { ojo, mira, fov: n('fov', 34), foco: n('foco', l), abre: n('abre', 0.006), rolo: n('rolo', 0) + r(0.5, 7) * 0.25 * (o.mano ?? 1) + q(6) * s * 0.5 };
+}
+/** Las chispas de un golpe, `t` segundos después: salen de `p` en abanico, caen con su peso, rebotan una vez en el piso y se apagan. Cada una es una cinta corta de fuego. */
+export function chispas(p: number[], t: number, o: { n?: number; s?: number; v?: number; sube?: number; dura?: number; r?: number; k?: number; c?: number[]; dir?: number[]; piso?: number } = {}): Estela[] {
+  const L: Estela[] = [], dura = o.dura ?? 0.8, n = o.n ?? 16; if (t <= 0 || t > dura * 1.6) return L; const h = (i: number, k: number) => { const x = Math.sin((i + 1) * 127.1 + k * 311.7 + (o.s ?? 0) * 74.7) * 43758.5453; return x - Math.floor(x); }, piso = (o.piso ?? 0) + 0.012, G9 = 9.2;
+  for (let i = 0; i < n; i++) { const d = dura * (0.45 + 1.1 * h(i, 0)); if (t >= d) continue; const an = h(i, 1) * 6.283, v = (o.v ?? 2.2) * (0.3 + 0.9 * h(i, 2)), vx = Math.cos(an) * v + (o.dir?.[0] ?? 0), vy = Math.sin(an) * v + (o.dir?.[1] ?? 0), vz = (o.sube ?? 2.6) * (0.3 + 0.9 * h(i, 3)) + (o.dir?.[2] ?? 0), z0 = Math.max(p[2]!, piso), tp = (vz + Math.sqrt(vz * vz + 2 * G9 * (z0 - piso))) / G9, vb = (G9 * tp - vz) * 0.38;
+    const en = (s: number) => { const q = Math.max(0, s - tp), f = (1 - Math.exp(-s * 1.4)) / 1.4; return [p[0]! + vx * f, p[1]! + vy * f, s < tp ? z0 + vz * s - 0.5 * G9 * s * s : piso + Math.max(0, vb * q - 0.5 * G9 * q * q)]; }, u = t / d; L.push({ pts: Array.from({ length: 9 }, (_, j) => en(Math.max(0, t - j * 0.0065))), r: (o.r ?? 0.008) * (1 - 0.6 * u), k: (o.k ?? 1) * (1 - u) ** 0.8 * (0.5 + 0.8 * h(i, 4)), c: o.c, s: i * 1.7 }); }
+  return L;
 }
 /** El encapuchado: respira, el manto pesa y el viento se lo mueve. Camina si `x`, `y` cambian (los pies no patinan). */
 export class Encapuchado {

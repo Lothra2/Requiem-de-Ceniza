@@ -1,8 +1,8 @@
 // El cierre del acto 2, «Su sombra no lo esperó», rehecho con los cuadros vivos (24 dic 2026; el de antes, ui/cine_acto2.ts con `__pelisViejas`). Unos 70 s:
-//  camara    el golpe final, en la cámara del rey donde fue la pelea
+//  camara    el golpe final en la cámara donde lo enterraron, en 3D (escenas3d/a2_camara.ts): se abre, el golpe se lo apaga, cae de rodillas y levanta la cara mientras se le acaba el aceite a la lámpara
 //  polvo     una sola toma: se le apaga la llama del cetro, después la gema y los ojos, uno y otro. Se vuelve polvo de la corona para abajo, y donde estaba el pecho queda la brasa. En la
 //            pared, su sombra no se fue con él
-//  sombra    la sombra se arrastra sola por el piso detrás de la brasa, y le roza los pies al héroe
+//  sombra    en 3D (escenas3d/a2_sombra.ts): la sombra se arrastra sola detrás de la brasa, le roza las botas al héroe y calza un instante en el hueco que le dejaron en la pared
 //  desierto  de noche: la brasa sale del templo y va hacia el este por encima de los colosos. Donde toca el horizonte, amanece
 //  muelle    Oyá suelta las amarras
 //  agua      algo pálido camina sobre el agua, cantando
@@ -16,6 +16,8 @@ import { lienzoTrabajo } from '../motor/lienzos';
 import { cuadrosVivos } from '../motor/pintor';
 import { tomaForja } from './escenas3d/toma';
 import { MUELLE3 } from './escenas3d/a2_muelle';
+import { CAMARA3 } from './escenas3d/a2_camara';
+import { SOMBRA3 } from './escenas3d/a2_sombra';
 import { CINE_ACTO2 } from './cine_acto2';
 import { linea, vez, siluetaEnPiso } from './cine_kit';
 import { fogonazo } from './cine_fuegos';
@@ -68,10 +70,11 @@ const PASILLO: Toma = (() => { const q = trozo(SOMBRA, 2.3, 7.0, { mundo: (e, tl
 
 const tomas: Toma[] = [
   // (la corona entera en cuadro, y el corte cae con él todavía de pie: lo que le pasa después se ve de cerca. Lo que salta es arena, no sangre)
+  ...tomaForja(CAMARA3, { entra: 0.7, sale: 0, sonidos: [{ t: 0, id: 'desierto', cine: true }, { t: 0.35, id: 'grunido', vol: 0.6 }, { t: 0.95, id: 'fuego_lanzar', vol: 0.45, tono: 0.65 }, { t: 3.0, id: 'coro_muerte', cine: true, tono: 0.94 }, { t: 3.0, id: 'golpe_carne' }, { t: 3.02, id: 'golpe_metal', vol: 0.4, tono: 0.7 }, { t: 4.6, id: 'arena_cae', cine: true }, { t: 4.85, id: 'golpe', cine: true }, { t: 4.85, id: 'sub', cine: true }] },
   { ...CAMARA, dur: 4.9, textos: [], sale: 0.3, temblores: [[3.3, 0.35, 2]], sonidos: CAMARA.sonidos!.filter((q) => q.t < 4),
     cam: [{ t: 0, x: 2.9, y: 1.2, alt: 74, zoom: 2, fy: 0.5 }, { t: 3.05, x: 1.8, y: 0.4, alt: 80, c: 'suave' }, { t: 3.06, x: 0.9, y: -0.5, alt: 97, zoom: 3, fy: 0.5 }, { t: 4.9, x: 0.8, y: -0.5, alt: 93, c: 'suave' }],
     actores: CAMARA.actores!.map((a) => a.id === 'rey' ? { ...a, claves: [{ t: 0, x: 0, y: 0, mira: [3, -0.6], acc: 'herido', dur: 1.6, ritmo: 0.5, bucle: true }, { t: 3.36, acc: 'morir', ritmo: 0.30 }] } : a) as Toma['actores'],
-    paso: (e, tl, dt) => { vez(e, 'golpe', tl, 3.3, () => { const X = e.ax + 0.15, Y = e.ay + 0.1; ondaAire(X, Y, 4.3, { z: 34, amp: 1.5, n: 2, cada: 0.12 }); polvoEn(X, Y, 2.4, 'arena', 0.9); fogonazo(e, 0.55); arenaRey(e, true, 80); }); if (tl > 3.45) arenaRey(e, false, 3); } },
+    paso: (e, tl, dt) => { vez(e, 'golpe', tl, 3.3, () => { const X = e.ax + 0.15, Y = e.ay + 0.1; ondaAire(X, Y, 4.3, { z: 34, amp: 1.5, n: 2, cada: 0.12 }); polvoEn(X, Y, 2.4, 'arena', 0.9); fogonazo(e, 0.55); arenaRey(e, true, 80); }); if (tl > 3.45) arenaRey(e, false, 3); } }),
   tomaCuadro('polvo', 'j2', 15.0, (k, t, dur) => {
     const fA = 1.9, eI = 4.9, eD = 5.9, B = 10.7, u = claves([[6.3, -0.36], [7.3, -0.02], [9.2, 0.46], [10.8, 0.96], [12.6, 1.95]], t), solo = sua(9.6, 12.2, t);
     k.camara([[0, 622, 822, 2.02, 1.2], [1.9, 602, 804, 2.12, 0.6], [4.2, 506, 366, 2.02, -0.5], [5.9, 502, 348, 1.96, -0.2], [7.3, 448, 232, 1.46, 0], [9.2, 474, 452, 1.44, 0.3], [10.9, 484, 770, 1.50, 0.4], [12.6, 452, 560, 1.14, 0.1], [dur, 446, 462, 1.02, 0]]);
@@ -95,6 +98,7 @@ const tomas: Toma[] = [
     sonidos: [{ t: 0, id: 'fondo_pozo', cine: true, vol: 0.55, tono: 1.05 }, { t: 1.86, id: 'jefe_apaga', vol: 0.6 }, { t: 4.86, id: 'jefe_apaga', vol: 0.4, tono: 1.2 }, { t: 5.86, id: 'jefe_apaga', vol: 0.45, tono: 1.1 }, { t: 6.2, id: 'viento_arena', cine: true, vol: 0.8 }, { t: 6.5, id: 'arena_cae', cine: true }, { t: 8.6, id: 'arena_cae', cine: true, vol: 0.8, tono: 0.92 }, { t: 10.6, id: 'brasa_nace', cine: true }, { t: 11.7, id: 'latido', cine: true }, { t: 12.8, id: 'latido', cine: true, vol: 0.8 }, { t: 12.7, id: 'sombra', cine: true, vol: 0.6 }, { t: 13.7, id: 'brasa_vuela', cine: true, vol: 0.8 }] }),
   // (más abierta que la de antes: la sombra entera en cuadro, con la cabeza por delante detrás de la brasa. De él queda un montón de arena, y ella lleva dos brasas por ojos. La sala es la de cada
   // héroe: se va para el lado que tiene más piso, y todo lo demás se da vuelta con ella)
+  ...tomaForja(SOMBRA3, { entra: 0.35, sale: 0, textos: [L(1, 0.8, 6.4)], sonidos: [{ t: 0.5, id: 'brasa_vuela', cine: true, vol: 0.5 }, { t: 0.8, id: 'sombra', cine: true, vol: 0.55 }, { t: 2.3, id: 'latido', cine: true }, { t: 4.15, id: 'sombra', cine: true, vol: 0.45, tono: 1.15 }, { t: 6.35, id: 'sub', cine: true, vol: 0.7 }, { t: 6.95, id: 'brasa_vuela', cine: true, vol: 0.6 }] },
   { ...PASILLO, cuerpos: ['jefe_rey_sin_sombra/quieto/s'], acomoda(z, ax, ay) {
     const libre = (X: number, Y: number) => { const x = Math.floor(ax + (X / 16 + Y / 8) / 2), y = Math.floor(ay + (Y / 8 - X / 16) / 2); return x > 0 && y > 0 && x < z.W && y < z.H && !z.bloq[y * z.W + x] ? 1 : 0; };
     const cuenta = (s: number) => { let n = 0; for (let i = 0; i <= 10; i++) n += libre(s * (40 + 15 * i), 20 + 9 * i) + libre(s * (110 + 6 * i), 70 + 11 * i) + libre(s * (170 + 3 * i), 60 + 12 * i); return n; }, D = cuenta(1), I = cuenta(-1), la = I > D + 2 ? -1 : 1;
@@ -103,7 +107,7 @@ const tomas: Toma[] = [
     SOMBRA.preparar?.(e); const z = e.z; if (!z) return; const la: number = (e.mem.lado = (e.toma as any).lado ?? 1);
     // (los muros que quedan delante de por donde pasa, fuera: la cámara mira por encima de ellos)
     z.objetos = z.objetos.filter((o) => { if ((o as any).capa === 'monton') return false; const X = (o.cx + 0.5 - e.ax - (o.cy + 0.5 - e.ay)) * 16 * la, Y = (o.cx + 0.5 - e.ax + (o.cy + 0.5 - e.ay)) * 8; return !(X > -60 && X < 400 && Y > 34 && Y < 330 && Y > 34 + (X > 230 ? (X - 230) * 0.5 : 0)); });
-    z.objetos.push({ id: 'des2_duna', v: 'baja', cx: e.ax - 0.9, cy: e.ay - 0.9, hw: 1, hh: 1, bloquea: false, capa: 'monton' } as any); olvidarCubetas(z); } },
+    z.objetos.push({ id: 'des2_duna', v: 'baja', cx: e.ax - 0.9, cy: e.ay - 0.9, hw: 1, hh: 1, bloquea: false, capa: 'monton' } as any); olvidarCubetas(z); } }),
   tomaCuadro('desierto', 'a2', 10.4, (k, t, dur) => {
     // de noche la brasa sale por la puerta del templo y se va hacia el este: pasa por encima del disco y de los colosos, y cuando toca el horizonte sale el sol
     const S = 6.4, b = ruta([[0.5, 452, 136, 0.40], [1.7, 520, 74, 0.55], [3.2, 640, 176, 0.95], [4.7, 768, 118, 0.80], [S, 862, 104, 0.24]], t), va = sua(0.5, 0.8, t) * (1 - sua(S - 0.12, S + 0.1, t)), sol = sua(S, S + 3.0, t), da = golpe(t, S, 1.5) * (t > S ? 1 : 0), ba = Math.max(0, 1 - 790 * H / W / 444); // (en el teléfono se ve menos alto: la cámara queda un poco más arriba y el sol entra)

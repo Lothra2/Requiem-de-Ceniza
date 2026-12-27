@@ -16,6 +16,8 @@ def simular(telas, solidos, cuadros=60, viento=None, gravedad=-9.81, calidad=6):
         o = _obj(sc, n, q['V'], None, q['quads']); vg = o.vertex_groups.new(name='fijo')
         for i, w in enumerate(q['fijo']):
             if w > 0: vg.add([i], float(w), 'REPLACE')
+        if 'va' in q:   # (27 dic 2026) lo que está clavado camina: de donde nace a `va`, entre los cuadros `cuando` (para retorcer o fruncir una tela)
+            o.shape_key_add(name='base'); k = o.shape_key_add(name='va'); k.data.foreach_set('co', np.asarray(q['va'], np.float32).ravel()); c0, c1 = q.get('cuando', (2, int(cuadros * .7))); k.value = 0.0; k.keyframe_insert('value', frame=c0); k.value = 1.0; k.keyframe_insert('value', frame=c1)
         md = o.modifiers.new('t', 'CLOTH'); s = md.settings; s.quality = q.get('calidad', calidad); s.mass = q.get('masa', 0.25); s.air_damping = q.get('aire', 1.2)
         s.tension_stiffness = s.compression_stiffness = q.get('tension', 14); s.shear_stiffness = q.get('corte', 5); s.bending_stiffness = q.get('doblez', 0.35); s.tension_damping = s.compression_damping = s.shear_damping = 5; s.bending_damping = 0.6
         s.vertex_group_mass = 'fijo'; s.pin_stiffness = 1.0

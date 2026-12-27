@@ -58,14 +58,17 @@ def globo(x, y, z): return bola(abs(x), y, z, 0.0345, -0.0690, 0.0005, 0.0138)
 # ------------------------------------------------------------------ la barba, el bigote y el pelo: primero la masa (después van los mechones encima)
 @njit(cache=True, fastmath=True)
 def barba(x, y, z):
-    X = abs(x); d = hueso(X, y, z, 0.0790, -0.0100, -0.0060, 0.0680, -0.0320, -0.0800, 0.0095, 0.0190); d = une(d, huevo(X, y, z, 0.0600, -0.0420, -0.0580, 0.0230, 0.0310, 0.0290), 0.020)
+    X = abs(x); d = hueso(X, y, z, 0.0790, -0.0100, -0.0060, 0.0680, -0.0320, -0.0800, 0.0095, 0.0190); d = une(d, huevo(X, y, z, 0.0600, -0.0420, -0.0580, 0.0230, 0.0310, 0.0290), 0.020); d = une(d, huevo(X, y, z, 0.0470, -0.0730, -0.0660, 0.0270, 0.0240, 0.0240), 0.016)
     d = une(d, huevo(X, y, z, 0.0450, -0.0520, -0.0860, 0.0330, 0.0370, 0.0360), 0.030); d = une(d, huevo(x, y, z, 0, -0.0740, -0.1020, 0.0440, 0.0340, 0.0400), 0.030)
     u = min(1.0, max(0.0, (-0.100 - z) / 0.110)); r = 0.0490 - 0.0290 * u; k = math.sqrt(x * x + ((y + 0.0820 + 0.018 * u) * 1.35) ** 2) - r; d = une(d, max(k, z + 0.090, -0.212 - z), 0.030)
     an = math.atan2(x, -(y + 0.05)); return d + 0.0022 * math.sin(an * 21 + 5 * ruido(x * 14, y * 14, z * 9)) * suave(-0.04, -0.10, z)
+# el bigote: un ala por lado (lugar y grueso, del medio a la punta). Nace pegado a la nariz, tapa los labios y cuelga por delante de la barba
+_ALA = np.array([(0.0000, -0.0985, -0.0550, 0.0140), (0.0110, -0.1000, -0.0555, 0.0150), (0.0275, -0.1000, -0.0625, 0.0166), (0.0440, -0.0965, -0.0800, 0.0168), (0.0585, -0.0915, -0.1050, 0.0146), (0.0690, -0.0870, -0.1360, 0.0108), (0.0755, -0.0840, -0.1720, 0.0045)])
 @njit(cache=True, fastmath=True)
 def bigote(x, y, z):
-    X = abs(x); d = hueso(X, y, z, 0.0040, -0.1040, -0.0500, 0.0250, -0.1030, -0.0650, 0.0075, 0.0125); d = une(d, hueso(X, y, z, 0.0250, -0.1040, -0.0640, 0.0480, -0.0905, -0.0990, 0.0130, 0.0125), 0.010)
-    d = une(d, hueso(X, y, z, 0.0480, -0.0905, -0.0990, 0.0600, -0.0840, -0.1580, 0.0125, 0.0030), 0.010); return d + 0.0012 * math.sin((z * 0.9 - X * 0.75) * 420 + 4 * ruido(x * 30, y * 30, z * 12))
+    X = abs(x); d = 9.0
+    for i in range(_ALA.shape[0] - 1): a, b = _ALA[i], _ALA[i + 1]; d = une(d, hueso(X, y, z, a[0], a[1], a[2], b[0], b[1], b[2], a[3] * 0.92, b[3] * 0.92), 0.005)
+    return d + 0.0008 * math.sin((z * 0.9 - X * 0.75) * 420 + 4 * ruido(x * 30, y * 30, z * 12))
 @njit(cache=True, fastmath=True)
 def pelo(x, y, z):
     """El pelo largo que sale de abajo de la corona y cae sobre el cuello de pieles."""
@@ -184,26 +187,70 @@ def juntar(L, nombre, mat, escarcha=None, **k):
     """De varias tandas de mechones a una pieza: var es a lo largo, curva el azar de cada uno y calor la escarcha."""
     o = 0; T, T2 = [], []
     for q in L: T.append(q['T'] + o); T2.append(q['T2'] + o); o += len(q['V'])
-    g = lambda c: np.concatenate([q[c] for q in L]); p = Pieza(nombre, g('V'), g('N'), np.concatenate(T), mat, uv=g('uv'), var=np.maximum(g('al'), 0.012), calor=np.concatenate([np.broadcast_to(q.get('esc', 0.0), (len(q['V']),)) for q in L]), **k); p.T2 = np.concatenate(T2); p.curva0 = g('az'); p.raiz = g('raiz'); return p
+    g = lambda c: np.concatenate([q[c] for q in L]); p = Pieza(nombre, g('V'), g('N'), np.concatenate(T), mat, uv=g('uv'), var=np.maximum(g('al'), 0.012), calor=np.concatenate([np.broadcast_to(q.get('esc', 0.0), (len(q['V']),)) for q in L]), **k); T, T2 = p.T, np.concatenate(T2); u = np.unique(np.concatenate([T.ravel(), T2.ravel()])); i = np.full(len(p.V), -1); i[u] = np.arange(len(u)); p.curva0 = g('az'); p.raiz = g('raiz')
+    for c, v in list(vars(p).items()):   # (lo que se sacó no deja puntos sueltos)
+        if isinstance(v, np.ndarray) and v.ndim and len(v) == len(i): setattr(p, c, v[u])
+    p.T = i[T].astype(np.int32); p.T2 = i[T2].astype(np.int32); p.usa = u
+    return p
 def solo(q, lejos):
     """Esta tanda va nada más de cerca (o nada más en la pelea)."""
     q['T' if lejos else 'T2'] = np.zeros((0, 3), np.int32); return q
+def camino(P, N, D, L, alza, cae, campo, aire, K=14):
+    """Por dónde va cada mechón: sale de P, va hacia D, lo baja su peso y no se mete en la masa. Devuelve el recorrido y hacia afuera (n x K x 3)."""
+    N = _u(N); D = _u(D - N * (D * N).sum(1, keepdims=True)); t = _u(D * np.cos(alza)[:, None] + N * np.sin(alza)[:, None]); p = P.copy(); G, M = [p], [N]
+    for k in range(K - 1):
+        t = _u(t + np.array([0, 0, -1.0]) * (np.broadcast_to(cae, len(p))[:, None] * (0.35 + k / (K - 1)) / (K - 1))); p = p + t * (L / (K - 1))[:, None]; g = campo[2](p, 0.004); p = p + g * np.clip(aire - campo[3](p), 0, None)[:, None]; G.append(p); M.append(_u(M[-1] * 0.6 + g * 0.4))
+    return np.stack(G, 1), np.stack(M, 1)
+def mechas(G, M, dado, m, radio, ancho, amp=(0.0050, 0.0100), ondas=(1.1, 1.9), punta=0.20, filas=8, esc=(0.1, 0.3), suelta=1.0, corta=0.36):
+    """Mechones de verdad: `m` hebras comparten la curva del suyo (dos ondas suaves en S, cada mechón con su fase), se juntan hacia la punta y cada una termina en su largo."""
+    from scipy.interpolate import CubicSpline
+    for _ in range(6): G[:, 1:-1] = G[:, 1:-1] * 0.5 + (G[:, :-2] + G[:, 2:]) * 0.25; M[:, 1:-1] = M[:, 1:-1] * 0.5 + (M[:, :-2] + M[:, 2:]) * 0.25
+    z = np.linspace(0, 1, G.shape[1]); v = np.linspace(0, 1, 48); G, M = CubicSpline(z, G, axis=1)(v), CubicSpline(z, M, axis=1)(v); n, K = G.shape[:2]; Tg = _u(np.gradient(G, axis=1)); M = _u(M - Tg * (M * Tg).sum(-1, keepdims=True)); W = np.cross(Tg, M); L = np.linalg.norm(np.diff(G, axis=1), axis=2).sum(1)
+    A = (dado.uniform(*amp, n) * np.clip(L / 0.10, 0.4, 1.35))[:, None] * _suav(0.0, 0.42, v)[None]; a = 6.283 * dado.uniform(*ondas, n)[:, None] * v[None] + dado.random(n)[:, None] * 6.283; G = G + W * (A * np.sin(a))[..., None] + M * (0.42 * A * (np.sin(a * 0.83 + 1.9) + 0.7))[..., None]
+    N_ = n * m; i = np.repeat(np.arange(n), m); r = np.sqrt(dado.random(N_)); th = dado.random(N_) * 6.283; ox, oy = r * np.cos(th), r * np.sin(th) * 0.65 + 0.20; la = 1 - corta * dado.random(N_) ** 1.2; sl = dado.random(N_) ** 3 * suelta; ga = (dado.random(N_) - 0.5) * 1.3; az = np.clip(0.60 * np.repeat(dado.random(n), m) + 0.40 * dado.random(N_) + 0.14 * oy, 0, 1); an = ancho * (0.70 + 0.60 * dado.random(N_)); P, Mm = [], []
+    for k in range(filas):
+        u = k / (filas - 1); x = u * la * (K - 1); j = np.minimum(x.astype(int), K - 2); f_ = (x - j)[:, None]; g, w, q = (z[i, j] * (1 - f_) + z[i, j + 1] * f_ for z in (G, W, M)); c = radio * (1 - (1 - punta) * u ** 1.15)
+        P.append(g + w * (ox * c + 0.012 * sl * u * u * np.sin(th * 3 + 5 * u))[:, None] + q * (oy * c + 0.012 * sl * u * u - (0.0030 if k == 0 else 0.0))[:, None]); Mm.append(_u(q + w * (0.75 * ox)[:, None]))
+    T_ = [_u(P[min(k + 1, filas - 1)] - P[max(k - 1, 0)]) for k in range(filas)]; lar = np.linalg.norm(np.diff(np.array(P), axis=0), axis=2).sum(0); off = dado.random(N_) * 3.1; V, NN, uv, al = [], [], [], []
+    for k in range(filas):
+        u = k / (filas - 1); b = _u(np.cross(T_[k], Mm[k])); b = _u(b * np.cos(ga)[:, None] + Mm[k] * np.sin(ga)[:, None]); a = an * (0.70 + 0.30 * min(1.0, u * 4)) * (1 - 0.82 * u ** 1.8)
+        for q in (-1, 1): V.append(P[k] + b * (q * a * 0.5)[:, None]); NN.append(_u(Mm[k] + b * q * 0.62)); uv.append(np.stack([off + q * a * 0.5, u * lar], 1)); al.append(np.full(N_, u))
+    q = filas * 2; h_ = lambda L: np.stack(L, 1).reshape(N_ * q, *L[0].shape[1:]); B = np.arange(N_)[:, None, None] * q; tira = lambda R: np.array([t for a, b in zip(R[:-1], R[1:]) for t in ((2 * a, 2 * a + 1, 2 * b + 1), (2 * a, 2 * b + 1, 2 * b))])
+    return dict(V=h_(V), N=h_(NN), T=(tira(range(filas))[None] + B).reshape(-1, 3).astype(np.int32), T2=(tira([0, 3, 5, filas - 1])[None] + B).reshape(-1, 3).astype(np.int32), uv=h_(uv), al=h_(al), az=np.repeat(az, q), raiz=np.repeat(P[0], q, 0), esc=np.repeat(np.repeat(dado.uniform(*esc, n), m), q))
+def limpios(G, M, big=None):
+    """El mechón que cruza la oreja, o que pasa por encima del bigote, no va."""
+    d = ((np.abs(G[..., 0]) - 0.100) / 0.034) ** 2 + ((G[..., 1] - 0.004) / 0.036) ** 2 + ((G[..., 2] + 0.006) / 0.040) ** 2; ok = ~(d < 1).any(1) & (G[..., 2].max(1) < 0.080)   # (ni sube por encima del aro de la corona)
+    if big is not None: f_ = big[3](G.reshape(-1, 3)).reshape(G.shape[:2]); ok &= ~((f_ < 0.0065) & (G[..., 2] > -0.125)).any(1)
+    return G[ok], M[ok]
+def cejas(dado, k, an, C, largo=(0.013, 0.012), esc=0.80, x=0.80):
+    """Hirsutas, blancas de escarcha, peinadas hacia afuera."""
+    t = dado.random(k); sg = np.where(np.arange(k) % 2, 1, -1); P = np.stack([sg * (0.007 + 0.060 * t), -0.1010 + 0.0075 * t + 0.034 * np.clip(t - 0.55, 0, 1), 0.0114 + 0.0170 * np.sin(np.clip(t * 1.4, 0, 1) * 1.57) - 0.016 * np.clip(t - 0.6, 0, 1) + 0.010 * (dado.random(k) - 0.5)], 1)
+    for _ in range(4): P = P - C['cara'][2](P, 0.003) * C['cara'][3](P)[:, None]
+    q = mechones(P, C['cara'][2](P, 0.003), np.stack([sg * (x + 0.5 * t), 0.4 * t - 0.1, 0.34 - 1.0 * t + 0.32 * (dado.random(k) - 0.5)], 1), largo[0] + largo[1] * dado.random(k), 0.0040 * an, 0.16 + 0.28 * dado.random(k), dado, cae=0.55, filas=4, afina=0.30, hunde=0.0016, onda=0.24); q['esc'] = esc; q['al'] = 0.25 + 0.75 * q['al']; return q
+def guias_bigote(dado, n, K=14):
+    """Los mechones del bigote: corren por su ala, la tercera parte nace del otro lado de la nariz (se cruzan: no hay raya al medio) y las puntas se meten en la barba, cada una en su largo."""
+    from scipy.interpolate import CubicSpline
+    l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(_ALA[:, :3], axis=0), axis=1))]); cs = CubicSpline(l / l[-1], _ALA); dc = cs.derivative(); sg = np.where(np.arange(n) % 2, 1.0, -1.0)[:, None] * np.array([1.0, 0, 0]) + np.array([0, 1.0, 1.0]); cruza = np.arange(n) % 3 == 0; medio = np.arange(n) % 9 == 0
+    s0 = np.where(cruza, 0.05 * dado.random(n), 0.70 * dado.random(n) ** 1.2); la = np.where(medio, 0.26 + 0.14 * dado.random(n), 0.30 + 0.52 * dado.random(n)); fi = dado.random(n) * 2 - 1; fi = np.where(cruza, 0.15 + 0.95 * fi, np.sign(fi) * np.abs(fi) ** 0.85 * 1.75); cr = np.where(cruza, 0.007 + 0.009 * dado.random(n), 0.0); az = dado.random(n); G, M = [], []
+    for k in range(K):
+        u = k / (K - 1); t = s0 + la * u; c = cs(np.minimum(t, 1.0)); g = _u(dc(np.minimum(t, 1.0))[:, :3]); p = c[:, :3] + g * (np.clip(t - 1, 0, None) * l[-1])[:, None]; f0 = np.array([[0.12, -1.0, 0.10]]); f0 = _u(f0 - g * (f0 * g).sum(1, keepdims=True)); b = np.cross(g, f0)
+        a = fi * (1 - 0.15 * u) + 0.10 * np.sin(az * 6.283 + 2.4 * u); r = _u(f0 * np.cos(a)[:, None] + b * np.sin(a)[:, None]); alto = c[:, 3] * (0.86 + 0.16 * az) * (1 - 0.62 * _suav(0.62, 1.20, t)) + 0.0022 * cruza; p = p + r * alto[:, None]; p[:, 0] -= cr * (1 - _suav(0.0, 0.42, np.full(n, u))); p[:, 2] -= 0.0035 * cruza * (1 - u); G.append(p * sg); M.append(r * sg)
+    return np.stack(G, 1), np.stack(M, 1)
+def claro(q, k): q['al'] = k + (1 - k) * q['al']; return q
 def pelos_cabeza(dado):
-    L = {'barba': [], 'bigote': [], 'pelo': []}; M = {n: malla_sdf(fn, ca, 0.0022, 14000) for n, fn, ca in (('barba', barba, ((-0.11, -0.14, -0.25), (0.11, 0.03, 0.02))), ('bigote', bigote, ((-0.09, -0.13, -0.17), (0.09, -0.05, -0.03))), ('pelo', pelo, ((-0.11, -0.09, -0.26), (0.11, 0.16, 0.15))))}; C = {n: f._campos(fn) for n, fn in (('barba', barba), ('bigote', bigote), ('pelo', pelo), ('cara', cara))}
-    for lejos, cu, an in ((False, 1.0, 1.0), (True, 0.36, 1.75)):
-        # la barba: baja y se junta en las trenzas (la del medio y las dos de los lados)
-        V, N, T = M['barba']; P = regar(V, T, int(1500 * cu), dado, lambda m: 0.55 + _suav(0.03, -0.05, m[:, 1])); k = len(P); n = C['barba'][2](P, 0.003); X = np.abs(P[:, 0]); sg = np.sign(P[:, 0]); lado = _suav(0.030, 0.046, X) * _suav(-0.17, -0.12, P[:, 2]); m1 = np.stack([sg * 0.060, np.full(k, -0.088), np.full(k, -0.150)], 1); m0 = np.stack([X * 0, np.full(k, -0.108), np.minimum(-0.215, P[:, 2] - 0.05)], 1); D = _mez(_u(m0 - P), _u(m1 - P), lado) + (dado.random(P.shape) - 0.5) * 0.14
-        alto = _suav(-0.20, -0.02, P[:, 2]); q = mechones(P, n, D, 0.056 + 0.040 * dado.random(k) - 0.014 * alto, (0.0078 + 0.0040 * dado.random(k)) * an, 0.18 + 0.26 * dado.random(k), dado, cae=0.40, filas=6, afina=0.34, campo=C['barba'], aire=0.0022, hunde=0.003, onda=0.46, junta=26.0, vuelo=0.55); q['esc'] = np.repeat(0.25 * dado.random(k) ** 2 + 0.25 * (1 - alto), 12); L['barba'].append(solo(q, lejos))
-        # el bigote: nace debajo de la nariz y cae en dos alas
-        V, N, T = M['bigote']; P = regar(V, T, int(620 * cu), dado, lambda m: 0.3 + _suav(-0.05, -0.09, m[:, 1]) + 1.6 * _suav(-0.062, -0.050, m[:, 2])); k = len(P); n = C['bigote'][2](P, 0.003); X = np.abs(P[:, 0]); sg = np.sign(P[:, 0]) + (P[:, 0] == 0); t = np.clip(X / 0.054, 0, 1); D = np.stack([sg * (0.95 - 0.80 * _suav(0.40, 0.95, t)), 0.20 * (1 - t) + 0.06, -1.15 - 1.2 * _suav(0.25, 0.9, t)], 1) + (dado.random(P.shape) - 0.5) * 0.10
-        q = mechones(P, n, D, 0.048 + 0.030 * dado.random(k), (0.0062 + 0.0030 * dado.random(k)) * an, 0.10 + 0.16 * dado.random(k), dado, cae=0.40, filas=6, afina=0.32, campo=C['bigote'], aire=0.0018, hunde=0.0022, onda=0.26, junta=34.0, vuelo=0.35); q['esc'] = np.repeat(0.30 * dado.random(k) ** 1.5 + 0.12, 12); L['bigote'].append(solo(q, lejos))
-        # las cejas: hirsutas, blancas de escarcha
-        k = int(190 * cu); t = dado.random(k); sg = np.where(np.arange(k) % 2, 1, -1); x = 0.007 + 0.060 * t; y = -0.1010 + 0.0075 * t + 0.034 * np.clip(t - 0.55, 0, 1); z = 0.0108 + 0.0172 * np.sin(np.clip(t * 1.4, 0, 1) * 1.57) - 0.016 * np.clip(t - 0.6, 0, 1) + 0.009 * (dado.random(k) - 0.5); P = np.stack([sg * x, y, z], 1)
-        for _ in range(4): P = P - C['cara'][2](P, 0.003) * C['cara'][3](P)[:, None]
-        n = C['cara'][2](P, 0.003); D = np.stack([sg * (0.60 + 0.6 * t), -0.20 + 0.5 * t, 0.42 - 0.95 * t + 0.35 * (dado.random(k) - 0.5)], 1); q = mechones(P, n, D, 0.013 + 0.012 * dado.random(k), 0.0042 * an, 0.20 + 0.35 * dado.random(k), dado, cae=0.50, filas=4, afina=0.30, hunde=0.0016, onda=0.30); q['esc'] = 0.45; L['bigote'].append(solo(q, lejos))
-        # el pelo: de abajo de la corona hacia atrás y abajo, por encima de la oreja y sobre las pieles
-        V, N, T = M['pelo']; P = regar(V, T, int(1050 * cu), dado, lambda m: np.where(m[:, 2] > 0.080, 0.02, 1.0) * np.where(m[:, 2] < -0.150, 0.25, 1.0) * np.where((m[:, 1] < 0.045) & (m[:, 2] < 0.030), 0.0, 1.0)); k = len(P); n = C['pelo'][2](P, 0.003); sie = _suav(0.060, 0.030, P[:, 1]) * _suav(0.0, 0.03, P[:, 2]); D = np.stack([P[:, 0] * 2.0, 0.45 * _suav(0.10, -0.05, P[:, 2]) + 0.10 + 1.6 * sie, -1.0 + 0.75 * sie], 1) + (dado.random(P.shape) - 0.5) * 0.16; ab = _suav(0.05, -0.16, P[:, 2])
-        q = mechones(P, n, D, (0.078 + 0.066 * dado.random(k) + 0.030 * ab) * (1 - 0.25 * sie), (0.0085 + 0.0045 * dado.random(k)) * an, 0.08 + 0.18 * dado.random(k), dado, cae=0.36, filas=6, afina=0.34, campo=C['pelo'], aire=0.0022, hunde=0.003, onda=0.42, junta=24.0, vuelo=0.45); q['esc'] = np.repeat(0.30 * dado.random(k) ** 2, 12); L['pelo'].append(solo(q, lejos))
+    L = {'barba': [], 'bigote': [], 'pelo': []}; M = {n: malla_sdf(fn, ca, 0.0022, 14000) for n, fn, ca in (('barba', barba, ((-0.11, -0.14, -0.25), (0.11, 0.03, 0.02))), ('bigote', bigote, ((-0.09, -0.13, -0.20), (0.09, -0.05, -0.03))), ('pelo', pelo, ((-0.11, -0.09, -0.26), (0.11, 0.16, 0.15))))}; C = {n: f._campos(fn) for n, fn in (('barba', barba), ('bigote', bigote), ('pelo', pelo), ('cara', cara))}
+    dado.bit_generator.advance(138702); dado = np.random.default_rng(404)   # (los dados que gastaba el pelo de antes se saltan: lo demás del cuerpo queda donde estaba)
+    # la barba: cada mechón baja y se junta en las trenzas (la del medio y las dos de los lados); debajo del bigote no nace ninguno
+    V, N, T = M['barba']; vis = lambda q: (lambda n: np.clip(0.22 - 0.95 * n[:, 1] + 0.55 * np.abs(n[:, 0]) - 0.25 * n[:, 2], 0.03, 1.2))(C['barba'][2](q, 0.003))   # donde se ve
+    P = regar(V, T, 230, dado, lambda m: np.where((np.abs(m[:, 0]) < 0.050) & (m[:, 2] > -0.080 - 0.85 * np.abs(m[:, 0])) & (m[:, 1] < -0.055), 1e-6, vis(m)) * np.where(m[:, 2] < -0.200, 0.35, 1.0), sep=0.92); k = len(P); X = np.abs(P[:, 0]); sg = np.sign(P[:, 0]); lado = _suav(0.030, 0.046, X) * _suav(-0.17, -0.12, P[:, 2]); alto = _suav(-0.20, -0.02, P[:, 2])
+    m1 = np.stack([sg * 0.060, np.full(k, -0.088), np.full(k, -0.150)], 1); m0 = np.stack([X * 0, np.full(k, -0.108), np.minimum(-0.215, P[:, 2] - 0.05)], 1); D = _mez(_u(m0 - P), _u(m1 - P), lado) + (dado.random(P.shape) - 0.5) * 0.30 + np.array([0, 0, -0.9]) * _suav(-0.075, -0.030, P[:, 2])[:, None]
+    G, Mg = limpios(*camino(P, C['barba'][2](P, 0.003), D, 0.096 + 0.066 * dado.random(k) - 0.010 * alto, 0.06 + 0.22 * dado.random(k), 0.66, C['barba'], 0.0030 + 0.0060 * dado.random(k)), C['bigote']); L['barba'].append(solo(mechas(G, Mg, dado, 8, 0.0112, 0.0058, ondas=(0.8, 1.45), filas=9, esc=(0.0, 0.34)), False)); L['barba'].append(solo(mechas(G, Mg, dado, 3, 0.0100, 0.0105, ondas=(0.8, 1.45), esc=(0.0, 0.34), suelta=0.4), True))
+    # el bigote y las cejas: lo más claro de la cara
+    G, Mg = guias_bigote(dado, 64); L['bigote'].append(solo(claro(mechas(G, Mg, dado, 12, 0.0052, 0.0032, amp=(0.0014, 0.0040), ondas=(0.8, 1.5), punta=0.26, esc=(0.80, 1.0), suelta=0.9, corta=0.45), 0.34), False)); L['bigote'].append(solo(claro(mechas(G, Mg, dado, 4, 0.0050, 0.0076, amp=(0.0014, 0.0040), ondas=(0.8, 1.5), punta=0.26, esc=(0.80, 1.0), suelta=0.3, corta=0.40), 0.34), True))
+    for lejos, cu, an in ((False, 1.0, 1.0), (True, 0.36, 1.75)): L['bigote'] += [solo(cejas(dado, int(190 * cu), an, C), lejos), solo(cejas(dado, int(170 * cu), an, C, (0.019, 0.014), 0.90, 0.95), lejos)]
+    # el pelo: de abajo de la corona hacia atrás y abajo, por encima de la oreja y sobre las pieles
+    V, N, T = M['pelo']; P = regar(V, T, 78, dado, lambda m: np.where(m[:, 2] > 0.080, 0.02, 1.0) * np.where(m[:, 2] < -0.150, 0.25, 1.0) * np.where((m[:, 1] < 0.045) & (m[:, 2] < 0.030), 0.0, 1.0)); k = len(P); sie = _suav(0.060, 0.030, P[:, 1]) * _suav(0.0, 0.03, P[:, 2]); ab = _suav(0.05, -0.16, P[:, 2]); D = np.stack([P[:, 0] * 2.0, 0.45 * _suav(0.10, -0.05, P[:, 2]) + 0.10 + 1.6 * sie, -1.0 + 1.02 * sie], 1) + (dado.random(P.shape) - 0.5) * (0.26 - 0.16 * sie[:, None])
+    G, Mg = limpios(*camino(P, C['pelo'][2](P, 0.003), D, (0.112 + 0.090 * dado.random(k) + 0.030 * ab) * (1 - 0.20 * sie), 0.04 + 0.16 * dado.random(k), 0.62 - 0.40 * sie, C['pelo'], 0.0030 + 0.0050 * dado.random(k))); L['pelo'].append(solo(mechas(G, Mg, dado, 9, 0.0125, 0.0060, amp=(0.0050, 0.0110), ondas=(0.8, 1.45), filas=9, esc=(0.0, 0.26)), False)); L['pelo'].append(solo(mechas(G, Mg, dado, 4, 0.0115, 0.0120, amp=(0.0050, 0.0110), ondas=(0.8, 1.45), esc=(0.0, 0.30), suelta=0.4), True))
     return [juntar(L['barba'], 'pelos_barba', 2), juntar(L['bigote'], 'pelos_bigote', 2), juntar(L['pelo'], 'pelos_pelo', 2)], M
 def trenza(pts, ancho, grosor, dado, cruces=5, r=0.62, filas=46, lados=8, punta=0.72):
     """Una trenza de tres cabos a lo largo de una curva: cada cabo es un tubo aplastado que pasa por arriba y por abajo."""
@@ -491,7 +538,7 @@ def armar(prev=True):
     dado = np.random.default_rng(7); L = []; K = 0.75 if prev else 1.0; cab = lambda p: p.mover(None, P['cabeza'], KC)
     V, N, T = malla_sdf(cara, ((-0.115, -0.140, -0.135), (0.115, 0.125, 0.145)), 0.0013, 25000); L.append(cab(Pieza('cara', V, N, T, 1, uv=V[:, [0, 2]], hueso='cabeza'))); V, N, T = malla_sdf(globo, ((-0.055, -0.09, -0.02), (0.055, -0.05, 0.02)), 0.0012, 1200); L.append(cab(Pieza('ojos', V, N, T, 7, uv=V[:, [0, 2]], hueso='cabeza'))); L.append(cab(corona(dado).pieza('corona', 3, hueso='cabeza')))
     PL, M = pelos_cabeza(dado); L += [cab(p) for p in PL]
-    for n in M: V, N, T = malla_sdf({'barba': barba, 'bigote': bigote, 'pelo': pelo}[n], {'barba': ((-0.11, -0.14, -0.25), (0.11, 0.03, 0.02)), 'bigote': ((-0.09, -0.13, -0.17), (0.09, -0.05, -0.03)), 'pelo': ((-0.11, -0.09, -0.26), (0.11, 0.16, 0.15))}[n], 0.0022, 5000); L.append(cab(Pieza('masa_' + n, V, N, T, 2, uv=V[:, [0, 2]], hueso='cabeza')))
+    for n in M: V, N, T = malla_sdf({'barba': barba, 'bigote': bigote, 'pelo': pelo}[n], {'barba': ((-0.11, -0.14, -0.25), (0.11, 0.03, 0.02)), 'bigote': ((-0.09, -0.13, -0.20), (0.09, -0.05, -0.03)), 'pelo': ((-0.11, -0.09, -0.26), (0.11, 0.16, 0.15))}[n], 0.0022, 5000); L.append(cab(Pieza('masa_' + n, V, N, T, 2, uv=V[:, [0, 2]], calor=np.full(len(V), 1.0 if n == 'bigote' else 0.0), hueso='cabeza')))
     for l, q in trenzas(dado).items(): L += [cab(p) for p in q]
     for l in 'di':
         V, N, T = mano(l, int(15000 * K)); p = Pieza('mano_' + l, V, N, T, 1, uv=V[:, [0, 2]], hueso='mano_' + l)
@@ -576,8 +623,8 @@ def montar(ruta='hjaldur', prev=True):
         if n == 'falda': base_f = telas[-1]['base']
         if n == 'capa': base_c = telas[-1]['base']
     # las pieles de la cadera van con el faldón
-    q = pieles_cadera(dado, PR['falda'], 0.7 if prev else 1.0); p = juntar(q, 'pelos_cadera', 0, hueso='falda'); p.huesos, p.pesos = ex.pesos_rejilla(np.concatenate([a['guv'] for a in q]), *TELAS['falda'], False, base_f); L.append(p)
-    q = pieles_capa(dado, PR['capa']); p = juntar(q, 'pelos_capa', 0, hueso='capa'); p.huesos, p.pesos = ex.pesos_rejilla(np.concatenate([a['guv'] for a in q]), *TELAS['capa'], False, base_c); L.append(p)
+    q = pieles_cadera(dado, PR['falda'], 0.7 if prev else 1.0); p = juntar(q, 'pelos_cadera', 0, hueso='falda'); p.huesos, p.pesos = ex.pesos_rejilla(np.concatenate([a['guv'] for a in q])[p.usa], *TELAS['falda'], False, base_f); L.append(p)
+    q = pieles_capa(dado, PR['capa']); p = juntar(q, 'pelos_capa', 0, hueso='capa'); p.huesos, p.pesos = ex.pesos_rejilla(np.concatenate([a['guv'] for a in q])[p.usa], *TELAS['capa'], False, base_c); L.append(p)
     # el ruedo del manto: un anillo de nodos con peso; lo de arriba va con el pecho y los brazos
     nu, nv = 14, 3; zs = (1.440, 1.310, 1.170); C = f._campos(manto); N = []
     for i in range(nu):
@@ -609,6 +656,7 @@ def montar(ruta='hjaldur', prev=True):
     for p in L:
         if p.nombre != 'pedazos': f.curvatura(p)
         if hasattr(p, 'curva0'): p.curva = p.curva0
+    for n in ('pelos_bigote', 'masa_bigote'): Q[n].ao = 0.62 + 0.38 * Q[n].ao   # (debajo de la nariz quedaba una franja negra)
     Q['mano_i'].ao = 0.74 + 0.26 * Q['mano_i'].ao; Q['mano_i'].curva = np.maximum(Q['mano_i'].curva, 0.45)
     from scipy.spatial import cKDTree; k_ = cKDTree(np.concatenate([Q['hielo_pecho'].V, Q['hielo_hombro'].V])); Q['casaca'].calor = np.exp(-(k_.query(Q['casaca'].V)[0] / 0.050) ** 2); k_ = cKDTree(Q['hielo_ante'].V); Q['mangas'].calor = np.exp(-(k_.query(Q['mangas'].V)[0] / 0.045) ** 2); Q['botas'].ao = Q['botas'].ao * _suav(0.004, 0.050, Q['botas'].V[:, 2])
     # la tela en metros: x a lo ancho, y desde el ruedo hacia arriba; var cuánto se deshace el borde y calor de quién es

@@ -7,13 +7,15 @@ import { leeEnHilo } from '../motor/lectura';
 import { filoEnTarjeta } from './filo_gl';
 import type { Juego, Monstruo } from '../juego/mundo';
 import { estadoDe, kitCiego, type Estado, type Marca, type Ataque } from '../juego/jefes';
-import { ctx as ctxUI, W as WUI, H as HUI, E, ALTO_HUD } from '../nucleo/lienzo';
+import { ctx as ctxUI, W as WUI, H as HUI, E, ALTO_HUD, ZM } from '../nucleo/lienzo';
+import { esquivarHud, hud } from '../ui/hud_rects';
 import { cimaAun } from './aun_escena';
+import { cimaJefe3d } from './jefe3d';
 import { imagenViva } from '../motor/assets';
 import { textoGotico } from '../ui/texto_gotico';
 import { itemsMadre, lucesMadre, tamborSala, charcoBarro, veloNana } from './jefe_madre_mundo';
 import { itemsHjaldur, lucesHjaldur } from './jefe_hjaldur_mundo';
-import { itemsOzmaren, lucesOzmaren, heridaSala } from './jefe_ozmaren_mundo';
+import { itemsOzmaren, lucesOzmaren, heridaSala, costraOzmaren } from './jefe_ozmaren_mundo';
 import { itemsCampana, lucesCampana } from './jefe_campana_mundo';
 import { itemsAunSaar, lucesAunSaar } from './jefe_aunsaar_mundo';
 
@@ -157,7 +159,7 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
   const out: Item[] = [];
   if (G.__avisosViejos) return out;
   for (const m of j.monstruos) {
-    const e = estadoDe(m); if (!e || m.muerto) continue;
+    const e = estadoDe(m); if (e && m.muerto && e.k.id === 'senor_demonio') costraOzmaren(c, j, aP, t, m, e, out); if (!e || m.muerto) continue; // (muerto Ozmaren, la lava de su costra vuelve)
     const n0 = out.length;
     itemsDe(c, j, aP, t, m, e, out);
     // (el teléfono en pelea, 19 dic 2026: los avisos del piso van en una capa con su canto oscuro y un filo de un color que no existe en
@@ -420,12 +422,16 @@ function humo(c: CanvasRenderingContext2D, aP: AP, hu: { x: number; y: number; r
   }
   c.restore();
 }
+/** Lo más arriba que puede ir una barra sobre el jefe (puntos del mundo): por debajo de su dintel, siempre a la vista. */
+export const TOPE_BARRA = () => (hud.jefe ? hud.jefe[1] + hud.jefe[3] + 14 : 84) / ZM;
+/** Cuánto hay que subir lo que va encima del jefe (las barras están pensadas para 104 puntos de cuerpo): con su cuerpo 3D, justo por encima de la corona, el abanico o los cuernos. */
+export function sobre3d(m: any, esc: number, alto: number): number { const c = cimaJefe3d(m); return c === null ? alto : Math.max(alto, c + 16 - 104 * esc); }
 /** Sobre el cuerpo: la barra del canto (con lo que falta para cortarlo), la brasa en las manos y las estrellas del que queda vulnerable. */
 function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: number) {
-  const [px, py] = aP(m.x, m.y), esc = m.escala ?? 1, alto = ((m as any).alto ?? 0) as number;
+  const [px, py] = aP(m.x, m.y), esc = m.escala ?? 1, alto0 = ((m as any).alto ?? 0) as number, alto3 = cimaJefe3d(m), alto = sobre3d(m, esc, alto0); // (con cuerpo 3D: por encima de su cabeza de verdad)
   const a = e.at;
   if (a && a.def.id === 'canto' && a.fase === 'aviso') {
-    const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.round(py - 104 * esc - alto), k = cl(a.t / a.aviso);
+    const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.max(TOPE_BARRA(), Math.round(py - 104 * esc - alto)), k = cl(a.t / a.aviso);
     c.save(); c.fillStyle = '#0a0605'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#2a1608'; c.fillRect(x, y, w, h);
     c.fillStyle = '#ffd070'; c.fillRect(x, y, Math.round(w * k), h); c.fillStyle = '#fff2c0'; c.fillRect(x, y, Math.round(w * k), 2);
     for (let i = 1; i < 8; i++) { c.fillStyle = '#0a0605'; c.fillRect(x + Math.round((w * i) / 8), y, 1, h); }
@@ -438,7 +444,7 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
   }
   if (a && a.def.id === 'hora' && a.fase === 'aviso') {
     // la hora sin sombra: una barra de oro que se llena (no se corta: hay que irse a la sombra) y un sol que crece sobre la cabeza
-    const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.round(py - 104 * esc - alto), k = cl(a.t / a.aviso);
+    const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.max(TOPE_BARRA(), Math.round(py - 104 * esc - alto)), k = cl(a.t / a.aviso);
     c.save(); c.fillStyle = '#0a0605'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#2a2008'; c.fillRect(x, y, w, h);
     c.fillStyle = '#ffd860'; c.fillRect(x, y, Math.round(w * k), h); c.fillStyle = '#fff6d0'; c.fillRect(x, y, Math.round(w * k), 2);
     for (let i = 1; i < 8; i++) { c.fillStyle = '#0a0605'; c.fillRect(x + Math.round((w * i) / 8), y, 1, h); }
@@ -447,7 +453,7 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
     for (let i = 0; i < 8; i++) { const an = (i / 8) * TAU + t * 0.8; pt(c, px + Math.cos(an) * (rr + 5), sy + Math.sin(an) * (rr + 5), 2, '#ffe28a'); }
     c.restore();
   }
-  if (e.brasa) {
+  if (e.brasa && alto3 === null) {
     // la brasa en las manos: un orbe de pixel que late; arriba cuando alza el brazo
     const alza = a && a.def.id === 'barrido' ? cl(a.fase === 'aviso' ? a.t / a.aviso : 1) : 0, bx = px + 12 * esc, by = py - (34 + 28 * alza) * esc - alto, p = 0.5 + 0.5 * Math.sin(t * 7);
     c.save();
@@ -457,10 +463,10 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
   }
   if (e.manto > 0) {
     // el manto de brasa: una llama que envuelve el cuerpo (lenguas de pixel que suben por la figura) y dos aros a los pies; avisa por qué pega menos
-    const k = cl(Math.min(e.manto / 0.25, (1.5 - e.manto) / 0.15 + 0.2)), h = 110 * esc, mc = e.k.manto?.col ?? ['#ffd070', '#ff8a20', '#c83410'], ma = e.k.manto?.aro ?? ['#ff9a40', '#ffd070'];
+    const k = cl(Math.min(e.manto / 0.25, (1.5 - e.manto) / 0.15 + 0.2)), h = alto3 !== null ? alto3 * 0.92 : 110 * esc, mc = e.k.manto?.col ?? ['#ffd070', '#ff8a20', '#c83410'], ma = e.k.manto?.aro ?? ['#ff9a40', '#ffd070'];
     c.save();
     for (let i = 0; i < 26; i++) {
-      const u = (t * 1.6 + i * 0.137) % 1, lado = (i % 2 ? 1 : -1) * (6 + ((i * 7) % 9)) * esc, x = px + lado + Math.sin(t * 6 + i) * 2, y = py - u * h - alto;
+      const u = (t * 1.6 + i * 0.137) % 1, lado = (i % 2 ? 1 : -1) * (6 + ((i * 7) % 9)) * esc, x = px + lado + Math.sin(t * 6 + i) * 2, y = py - u * h - (alto3 !== null ? 0 : alto);
       const tam = 3 + Math.round((1 - u) * 4); c.globalAlpha = 0.9 * k * (1 - u * 0.6);
       pt(c, x + 1, y + 1, tam, '#0a0605'); pt(c, x, y, tam, u < 0.35 ? mc[0] : u < 0.7 ? mc[1] : mc[2]);
     }
@@ -495,9 +501,10 @@ export function bannerJefe(j: Juego, bajo = 0) { // (`bajo`: hasta dónde llega 
   const b = e.banner, a = cl(Math.min(b.t / 0.35, (b.dur - b.t) / 0.7)), idi = (j as any).idi ?? 0;
   const txt = b.txt[idi] ?? b.txt[0];
   ctxUI.save(); ctxUI.globalAlpha = a;
-  // (24 dic 2026: el cuerpo vivo de Aun-Saar llega hasta ahí arriba y el cartel le tapaba la cara justo cuando se abre: en el PC va abajo, sobre el HUD)
-  const vivo = cimaAun(m) !== null, bajoPc = vivo && !E.tactil, y = bajoPc ? HUI - ALTO_HUD - (b.sub ? 66 : 74) : b.sub ? Math.max(96, bajo ? bajo + 24 : 0) : Math.max(118, bajo ? bajo + 42 : 0);
-  if (!b.sub) { ctxUI.fillStyle = vivo ? 'rgba(6,3,3,0.32)' : 'rgba(6,3,3,0.6)'; ctxUI.fillRect(WUI / 2 - 270, y - 34, 540, 60); }
+  // (24 dic 2026: el cuerpo vivo de Aun-Saar llega hasta ahí arriba y el cartel le tapaba la cara justo cuando se abre: en el PC va abajo, sobre el HUD. 27 dic: igual con todo el que tiene cuerpo 3D, y en el teléfono
+  //  también, en el primer sitio libre encima del cinturón y los botones)
+  const vivo = cimaAun(m) !== null || cimaJefe3d(m) !== null, bajoPc = vivo && !E.tactil, mw = vivo && E.tactil ? 225 : 270, mh = vivo && E.tactil ? (b.sub ? 30 : 44) : 60, y = bajoPc ? HUI - ALTO_HUD - (b.sub ? 66 : 74) : vivo ? esquivarHud([WUI / 2 - mw, HUI - mh, mw * 2, mh]) + (b.sub ? 22 : 34) : b.sub ? Math.max(96, bajo ? bajo + 24 : 0) : Math.max(118, bajo ? bajo + 42 : 0);
+  if (!b.sub) { ctxUI.fillStyle = vivo ? 'rgba(6,3,3,0.32)' : 'rgba(6,3,3,0.6)'; ctxUI.fillRect(WUI / 2 - mw, y - 34, mw * 2, mh); }
   textoGotico(txt, WUI / 2, y, b.sub ? 20 : 36, { alin: 'center', tono: b.sub ? 'hueso' : 'brasa', brillo: b.sub ? 0 : 0.8, max: b.sub ? 360 : 500 });
   ctxUI.restore();
 }

@@ -5,7 +5,7 @@
 // `__avisosViejos` lo apaga con todo lo demás.
 import type { Juego, Monstruo } from '../juego/mundo';
 import type { Estado, Ataque, Marca } from '../juego/jefes';
-import { aro, rellena, pt } from './jefes_mundo';
+import { aro, rellena, pt, sobre3d, TOPE_BARRA } from './jefes_mundo';
 import { hielosDe, salidaHielo, enHielo, R0_ALIENTO, QUIEBRE_AVISO, type Hielo } from '../juego/jefe_hjaldur';
 
 type AP = (x: number, y: number) => [number, number];
@@ -178,8 +178,8 @@ function selloHacha(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t
 
 /** Sobre la cabeza del rey mientras llama al quiebre: la barra de hielo que se llena (no se corta: hay que salir del hielo). */
 function barraQuiebre(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, a: Ataque, t: number) {
-  const [px, py] = aP(m.x, m.y), esc = m.escala ?? 1, alto = ((m as any).alto ?? 0) as number, k = cl(a.t / a.aviso), late = a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0;
-  const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.round(py - 104 * esc - alto);
+  const [px, py] = aP(m.x, m.y), esc = m.escala ?? 1, alto = sobre3d(m, esc, ((m as any).alto ?? 0) as number), k = cl(a.t / a.aviso), late = a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0;
+  const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.max(TOPE_BARRA(), Math.round(py - 104 * esc - alto));
   c.save(); c.fillStyle = '#06080c'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#0c1a2a'; c.fillRect(x, y, w, h);
   c.fillStyle = late ? '#ffffff' : '#9cd0ff'; c.fillRect(x, y, Math.round(w * k), h); c.fillStyle = '#eaf6ff'; c.fillRect(x, y, Math.round(w * k), 2);
   for (let i = 1; i < 8; i++) { c.fillStyle = '#06080c'; c.fillRect(x + Math.round((w * i) / 8), y, 1, h); }

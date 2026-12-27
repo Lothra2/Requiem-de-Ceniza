@@ -42,7 +42,7 @@ function pegar(c: CanvasRenderingContext2D, aP: AP, L: { cv: HTMLCanvasElement; 
 }
 /** El alto de la cabeza del que se dibujó (lo anota escena.ts en `__dibCuerpo`), o una medida de reserva. */
 function cima(o: any, py: number, reserva: number): number {
-  const dc = o.__dibCuerpo; return dc ? Math.round(dc.py - dc.q.ay * dc.esc) : Math.round(py - reserva);
+  const dc = o.__dibCuerpo; return dc ? Math.round(dc.py - (dc.alto ?? dc.q.ay * dc.esc)) : Math.round(py - reserva); // (con cuerpo 3D su alto de verdad: el cuadro trae aire arriba para el fuego)
 }
 
 // ------------------------------------------------------------------ el mar de la sala

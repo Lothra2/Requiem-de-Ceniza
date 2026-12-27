@@ -1,6 +1,6 @@
 import { lucesObra, luzMonumento } from '../mundo/monumentos';
 import { lucesAunVivo } from './aun_escena';
-import { lucesJefe3d } from './jefe3d';
+import { listoJefe3d, lucesJefe3d } from './jefe3d';
 import { relieveActivo } from './luz_gpu';
 import { luzVela } from './vela_vesperio';
 import { lucesFauna } from './fauna';
@@ -381,7 +381,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (let i = iPoder0; i < L.length; i++) (L[i] as any).poder = true;
   // Ozmaren arde: una luz naranja que palpita, más fuerte cuando abre el pecho
   for (const m of j.monstruos) {
-    if (m.muerto || m.def.sprite !== 'jefe_ozmaren') continue;
+    if (m.muerto || m.def.sprite !== 'jefe_ozmaren' || listoJefe3d(m.def.sprite)) continue; // (27 dic 2026: el cuerpo 3D trae las suyas; estas cuatro, de 200 a 340 puntos, le lavaban el carbón y la costra)
     const [px, py] = aPant(m.x, m.y); if (!dentro(px, py, 400)) continue;
     const furia = Math.min(1, (m.fase ?? 0) * 0.6 + (m.acc === 'lanzar' || (m.acc as string) === 'especial' ? 0.6 : 0));
     for (const [i, l] of lucesOzmaren(px, py, ALTO_OZMAREN * (m.escala ?? 1), t, furia, pulsosOzmaren).entries()) L.push({ id: 'oz' + i, x: l.x, y: l.y, h: l.h, r: l.r, c: l.nucleo ? [255, 150 + Math.round(l.k * 60), 60] : [255, 95 + Math.round(l.k * 40), 25], k: l.k, de: m });

@@ -68,8 +68,33 @@ Las películas de cierre de cada acto (`ui/peli_acto<N>.ts`) son pinturas vivas 
   verdad: `URL='http://127.0.0.1:5190/?modo=b' GPU=1 S=2 BANDERAS=__tomas3dSiempre,__tomas3dAlto=405 node juego/herramientas/t4900_pelis.cjs <etiqueta> <acto> 'a1_pozo:0.7,3.4' pc`.
 - **Enganchar** (`tomaForja` en `escenas3d/toma.ts`): `...tomaForja(POZO, { entra, sale, textos, sonidos }, la_toma_de_antes)`. Si la tarjeta no puede o no bajó a tiempo (16 s), sale la de antes. `__tomas3dViejas` las apaga todas,
   `__toma3dVieja = '<id>'` una.
+- **Lo que se ve en el aire** (`Cuadro3`): `aire` (nieve, ceniza, polvo, motas de oro: `{n, caja, tam, v, revuelve, c, k, puntos, centella, piso}`, una caja que se envuelve alrededor de la cámara y toma la luz de los puntos),
+  `estelas` (una cinta encendida que vuela: `{pts de la cabeza a la cola, r, k, c?, s?}`; los puntos sueltos se leían como velitas en fila), `tapan` (hasta 22 cápsulas que le tapan la luz al primer punto y al primer halo).
+  Los `halos` se iluminan con la niebla que haya en ese lugar: arriba de donde se acaba la niebla (`alto`, `base`) no se ven. Una gloria detrás de alguien va en `cielo.sol` apuntando desde la cámara hacia su cabeza.
+- **Nieve que se derrite, tierra que se abre** (`Materia.derrite`): la pieza usa `deshace` a su manera en `falta`, sin disolverse entera (`MAT_TUMULO`, `derrite()` en `materias.ts`).
+- **El cielo que se rompe** (`ui/vidrio3.ts`, acto 6 y El Cielo Abierto): sobre una pintura, pero de verdad en 3D: la grieta nace del golpe, los pedazos salen con grosor, refractan lo que tienen detrás y sueltan polvo de vidrio,
+  con el movimiento juntado en 10 muestras. `__vidrioViejo`. **La boca del cielo** (`garganta2` en `ui/cuadro_mas.ts`, acto 4): una garganta de nube marchada por rayo. `__bocaVieja`.
+- **Piezas de cada película**: `escenarios.py` (acto 1 y 2), `escenarios_a2.py` y `escenarios_a3.py` (cámara del rey y el vientre), `casa_vigdis.py` (acto 4: casa, puerta, patio, pino, túmulo, poste), `mano.py` (acto 5, `BEBE3` y
+  `PUNO3` en `mano3.ts`), `escalera7.py` y `auren.py` (La Vigilia: la escalera partida y Auren con el hábito cerrado y la Corona tapada con una tela). Las tomas: `ui/escenas3d/<acto o fin>_<nombre>.ts`.
+- **Gente con otra ropa**: `auren.py` muestra cómo reusar `figura.py` (brazos en otra pose, una prenda más soltada encima, una pieza en las manos) sin copiarlo.
 - **Los escenarios** (`forja3d/escenarios.py <nombre> [foto]`): cada pieza a `mov/forja/set_<nombre>.fj` con un hueso. Materias en `escenas3d/materias.ts` (`MAT_SET`). `tubo` y `junta` hacen sogas, ramas y juncos.
 - **Paleta**: la de las pinturas vecinas (`mov/extra/portada/pelis/<id>.webp`): negros hondos y un solo color vivo. Mirar siempre la pintura que sigue y la de antes: la toma tiene que empalmar.
+
+## Aun-Saar, que va por su lado (27 dic 2026)
+
+- **El cuerpo** sale de `forja3d/aunsaar.py` (torso, brazos, cabeza y boca por SDF, el sudario con tela de Blender: falda y ocho vendas en espiral simuladas en grueso y afinadas después con `afina`: más fina la
+  simulación se lee como papel crepé) a `mov/forja/aunsaar.fj`, más `aun_corona`, `aun_mano` y `aun_losa` (lo que tira en la pelea). `aunsaar.py exportar` tarda unos 90 s.
+- **Se mueve con el esqueleto de siempre** (`render/aun_vivo.ts`, el del 24 dic): `aHuesos` en `render/jefes3d/aunsaar.ts` pasa sus matrices a las de la tarjeta. Por eso no está en `CUAL` de `jefe3d.ts`: en la
+  pelea lo pinta `render/aun_pintor3.ts` desde `render/aun_escena.ts` (cuerpo, luz y sombra en tres lienzos) y en la película la clase `Viva`. `__aunViejo` es el cuerpo del 24 dic, `__aunHorneado` el horneado.
+- **En su sala se perdía** (oro sobre un piso de oro): detrás lleva un aura que se bebe la luz (`AURA` en aun_escena.ts, `__aunSinAura`), la corona arde por el canto de adentro y las junturas (`var` 1 en la malla), y
+  usa `canto`.
+- **`canto`** (`Pedido.canto` y `Salida.canto`, `[r, g, b, fuerza]`): el último paso de la tarjeta le pone por fuera un punto oscuro y por dentro un filo del color a lo que mira arriba y a la izquierda. Para
+  cualquier jefe que se confunda con su piso. Ozmaren y Aun-Saar lo usan.
+- **`gr(p)`** (materia.ts): la red de quiebres de un cristal o un mármol. `.r` es la distancia exacta al borde de la celda (metros = `gr(q * k).r * 0.125 / k`) y `.g` un azar por celda. Sirve para vetas, grietas y
+  filigranas de ancho parejo. Solo se arma si alguna materia la nombra.
+- **La medida del punto** (`uHuella`) va en metros del mundo: un cuerpo agrandado (Aun-Saar va a 2,357) tiene que dividirla en la película, o las vetas finas se apagan solas (`HU` en su materia).
+- **Ojo con los comentarios `//` dentro del GLSL**: si el resto de la función sigue en el mismo renglón, se lo tragan sin error (pasó con el violeta: caía en el último `else`). Usar `/* */`.
+- Prueba rápida en la pelea: `t4700_aun_vivo.cjs` (con `BANDERAS=__jefes3dSiempre`).
 
 ## Trampas que ya costaron
 
@@ -84,4 +109,7 @@ Las películas de cierre de cada acto (`ui/peli_acto<N>.ts`) son pinturas vivas 
 - **Una prenda que va amarrada a la malla de otra** (la sobrefalda a los nodos de la falda) no puede tomar el punto más cercano: con pliegues hondos cae en otro pliegue y sale un pedazo parado como una tabla. Va por su propio
   lugar en la tela, con un solo corrimiento parejo para todas.
 - El cuerpo que baja (rodillas, muerte) amontona la tela: `Cuerpo.mover` la riega por el piso hacia afuera (`c.suelo`) y ningún nodo se da vuelta.
+- **Lo que cuelga de una mano** (incensario, lámpara) tiene un piso propio: si el cuerpo cae y la mano queda más abajo que ese piso, la cosa queda parada en el aire. Muerto en el piso se tumba (`tumba`), y al borde de
+  un hoyo cuelga hacia adentro (`Entrada.hondo`).
+- Una escalera vista desde arriba no muestra sus escalones: solo se ven las huellas y parece una plaza. Se mira desde abajo, con la luz de atrás.
 - Un vidrio o una loza que se ve de cerca va **lisa en la malla**: las grietas finas, el hollín y las ramas encendidas van en la materia (`a_porcelana`, `a_rama`).

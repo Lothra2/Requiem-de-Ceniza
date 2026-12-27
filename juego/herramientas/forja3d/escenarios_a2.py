@@ -1,6 +1,6 @@
 """La Cámara del Rey (películas del acto 2: ui/escenas3d/a2_camara.ts y a2_sombra.ts): el piso de rombos, la columna, el rey sentado, el brasero, la pared del fondo y lo que quedó de él.
     $PY escenarios_a2.py <nombre>[,<nombre>] [foto]      nombres: piso, columna, estatua, brasero, pared, monton, brasa. Salen a mov/forja/set_rey_<nombre>.fj
-La materia (rombos con filete, signos grabados, pórfido, oro) la pinta la tarjeta: MAT_REY en ui/escenas3d/rey_sala.ts. 0 piso, 1 fuste con signos, 2 basalto, 3 pórfido, 4 oro viejo, 5 polvo de oro, 6 carbón, 7 la pared del fondo."""
+La materia (rombos con filete, signos grabados, pórfido, oro) la pinta la tarjeta: MAT_REY en ui/escenas3d/rey_sala.ts. 0 piso, 1 fuste con signos, 2 basalto, 3 pórfido, 4 oro viejo, 5 polvo de oro, 6 carbón, 7 la pared del fondo, 8 su lámina de oro."""
 import sys, os, math, numpy as np
 from numba import njit, prange
 import forja as f, exportar as ex
@@ -118,7 +118,7 @@ def hacer(n):
     if n == 'brasero':
         V, N, T = malla_sdf(brasero, ((-0.52, -0.52, -0.01), (0.52, 0.52, 1.21)), 0.0090, 26000); A, B, C = malla_sdf(carbon, ((-0.42, -0.42, 1.0), (0.42, 0.42, 1.26)), 0.011, 7000); return [Pieza('brasero', V, N, T, 4, uv=V[:, [0, 2]]), Pieza('carbon', A, B, C, 6, uv=A[:, :2], calor=np.clip(1 - np.hypot(A[:, 0], A[:, 1]) / 0.40, 0, 1) ** 0.6)]
     if n == 'pared':
-        V, N, T = malla_sdf(pared, ((-4.6, -0.30, -0.04), (4.6, 0.30, 9.0)), 0.026, 96000, L=1.2); g = np.array([rey2((x + 1.55) / KP, (z - 0.95) / KP) * KP for x, _, z in V]); s = np.array([rey2((x - 2.05) / KP, (z - 0.95) / KP) * KP for x, _, z in V]); return [Pieza('pared', V, N, T, np.where((g < 0.0) & (V[:, 1] < 0.2), 4, 7), uv=V[:, [0, 2]], var=np.where(s < 0.02, 1.0, 0.0), calor=np.clip(1 - np.minimum(np.abs(g), np.abs(s)) / 0.6, 0, 1))]
+        V, N, T = malla_sdf(pared, ((-4.6, -0.30, -0.04), (4.6, 0.30, 9.0)), 0.026, 96000, L=1.2); g = np.array([rey2((x + 1.55) / KP, (z - 0.95) / KP) * KP for x, _, z in V]); s = np.array([rey2((x - 2.05) / KP, (z - 0.95) / KP) * KP for x, _, z in V]); return [Pieza('pared', V, N, T, np.where((g < 0.0) & (V[:, 1] < 0.2), 8, 7), uv=V[:, [0, 2]], var=np.where(s < 0.055, 1.0, 0.0), calor=np.clip(1 - np.minimum(np.abs(g), np.abs(s)) / 0.6, 0, 1))]
     if n == 'monton': V, N, T = llano(_monton, (-2.3, -2.0), (2.3, 2.0), 0.022, 26000); vale = V[T][:, :, 2].max(1) > -0.03; T = T[vale]; return [Pieza('monton', V, N, T, 5, uv=V[:, :2])]
     if n == 'brasa': V, N, T = malla_sdf(brasa, ((-0.11, -0.10, -0.09), (0.11, 0.10, 0.09)), 0.0035, 6000); return [Pieza('brasa', V, N, T, 0, uv=V[:, :2], calor=np.ones(len(V)))]
     raise SystemExit('no conozco ' + n)
@@ -127,7 +127,7 @@ def guardar(n):
     for p in L: f.curvatura(p); p.huesos = np.zeros((len(p.V), 4), int); p.pesos = np.tile([[1.0, 0, 0, 0]], (len(p.V), 1))
     ex.escribir(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'../../public_prueba/mov/forja/set_rey_{n}.fj'), L, [dict(n='raiz', p=-1, a=[0, 0, 0])], dict(id='set_rey_' + n, telas=[]), poca=0.4); return L
 def foto(L, n, ojo, mira, lente=40):
-    import ver; ver.foto([(p.V, p.N, p.T, np.array([[0.20, 0.19, 0.18], [0.20, 0.17, 0.16], [0.13, 0.13, 0.14], [0.22, 0.06, 0.06], [0.75, 0.50, 0.18], [0.55, 0.40, 0.18], [0.03, 0.03, 0.03], [0.16, 0.16, 0.17]])[p.mat], 0, 0.7) for p in L], f'{SAL}/set_{n}.png', ojo=ojo, mira=mira, tam=(560, 700), lente=lente, muestras=8, luces=[((-5, -6, 9), (1, 0.9, 0.8), 2600, 1.0), ((6, 4, 5), (0.4, 0.9, 0.6), 1400, 1.5)])
+    import ver; ver.foto([(p.V, p.N, p.T, np.array([[0.20, 0.19, 0.18], [0.20, 0.17, 0.16], [0.13, 0.13, 0.14], [0.22, 0.06, 0.06], [0.75, 0.50, 0.18], [0.55, 0.40, 0.18], [0.03, 0.03, 0.03], [0.16, 0.16, 0.17], [0.75, 0.50, 0.18]])[p.mat], 0, 0.7) for p in L], f'{SAL}/set_{n}.png', ojo=ojo, mira=mira, tam=(560, 700), lente=lente, muestras=8, luces=[((-5, -6, 9), (1, 0.9, 0.8), 2600, 1.0), ((6, 4, 5), (0.4, 0.9, 0.6), 1400, 1.5)])
 VISTAS = {'piso': ((0, -9.0, 4.0), (0, -2, 0), 32), 'columna': ((3.5, -12.0, 4.0), (0, 0, 5.0), 34), 'estatua': ((-4.2, -8.5, 3.4), (0, 0, 2.6), 46), 'brasero': ((0.6, -2.6, 2.0), (0, 0, 0.62), 50), 'pared': ((1.5, -12, 3.6), (0, 0, 4.4), 32), 'monton': ((0, -4.0, 1.6), (0, 0, 0.1), 40), 'brasa': ((0.2, -0.5, 0.2), (0, 0, 0), 70)}
 if __name__ == '__main__':
     for n in sys.argv[1].split(','):

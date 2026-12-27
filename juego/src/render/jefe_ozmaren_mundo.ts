@@ -4,10 +4,11 @@
 // abren, los hilos de brasa que corren hacia él, la barra sobre la cabeza y las flechas al sitio a salvo). Los colores son los suyos:
 // carmesí de la Herida y brasa al blanco, no el naranja de siempre. Todo a puntos enteros con canto oscuro, en el orden del mundo, como
 // render/jefes_mundo.ts (que lo llama). Lo quieto (rescoldos, grietas del calor, la Herida) va horneado una vez y se pega.
+// Y la costra (27 dic 2026): la lava que tiene debajo se le apaga porque se la bebe (`costraOzmaren`, `__costraVieja` la quita).
 // `__avisosViejos` lo apaga con todo lo demás.
 import type { Juego, Monstruo } from '../juego/mundo';
 import type { Estado, Ataque, Marca } from '../juego/jefes';
-import { aro, rellena, pt } from './jefes_mundo';
+import { aro, rellena, pt, sobre3d, TOPE_BARRA } from './jefes_mundo';
 import { calorDe, rescoldosDe, salidaSed, quemaSed, LLENA, R_BEBE, SED_AVISO, type Rescoldo } from '../juego/jefe_ozmaren';
 
 type AP = (x: number, y: number) => [number, number];
@@ -321,8 +322,8 @@ function hilos(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, a: Ataque, t: n
   }
 }
 function barraSed(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, a: Ataque, t: number) {
-  const [px, py] = aP(m.x, m.y), esc = m.escala ?? 1, alto = ((m as any).alto ?? 0) as number, k = cl(a.t / a.aviso), late = a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0;
-  const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.round(py - 104 * esc - alto);
+  const [px, py] = aP(m.x, m.y), esc = m.escala ?? 1, alto = sobre3d(m, esc, ((m as any).alto ?? 0) as number), k = cl(a.t / a.aviso), late = a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0;
+  const w = 64, h = 7, x = Math.round(px - w / 2), y = Math.max(TOPE_BARRA(), Math.round(py - 104 * esc - alto));
   c.save(); c.fillStyle = OSC; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#2a0608'; c.fillRect(x, y, w, h);
   c.fillStyle = late ? '#ffffff' : '#e0202e'; c.fillRect(x, y, Math.round(w * k), h); c.fillStyle = '#ffb0a0'; c.fillRect(x, y, Math.round(w * k), 2);
   for (let i = 1; i < 8; i++) { c.fillStyle = OSC; c.fillRect(x + Math.round((w * i) / 8), y, 1, h); }
@@ -343,10 +344,57 @@ function flechas(c: CanvasRenderingContext2D, aP: AP, j: Juego, a: Ataque, t: nu
   }
 }
 
+// ------------------------------------------------------------------ la costra
+/** Una placa de la costra: sus renglones de puntos (x, y, ancho, en puntos del mundo contados desde la casilla 0,0), su medio, su azar, cuánto está apagada (0 a 1) y con qué escalón está pintada. */
+interface PlacaC { r: Int16Array; f?: Path2D; x: number; y: number; az: number; k: number; e: number; x0: number; y0: number; x1: number; y1: number }
+interface Costra { P: Map<number, PlacaC>; t: number; R: number; tm: number; z: unknown }
+const COSTRAS = new WeakMap<object, Costra>(), PL = 0.72, TW = 512, TH = 512; let hojaC: { cv: HTMLCanvasElement; c: CanvasRenderingContext2D; tr: (string | CanvasPattern)[] } | null = null;
+const costoC = { ms: 0, n: 0, max: 0, pint: 0 }; (globalThis as any).__costraMs = () => { const q = { ms: costoC.n ? costoC.ms / costoC.n : 0, max: costoC.max, n: costoC.n, pint: costoC.n ? costoC.pint / costoC.n : 0 }; costoC.ms = costoC.n = costoC.max = costoC.pint = 0; return q; };
+/** Los escalones de la costra: tramada en la orilla (Bayer de 4 x 4) y entera adentro. El color es el tope: se pega con 'darken', así la roca queda igual y la lava baja a rojo muerto. */
+const APAGA: [number, number][] = [[0, 0], [6, 0.80], [11, 0.88], [16, 0.80], [16, 1]], TOPE_C = '64,27,18';
+function hojaCostra() {
+  if (hojaC) return hojaC; const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; const c = cv.getContext('2d')!, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const tr = APAGA.map(([n, a]) => { const col = `rgba(${TOPE_C},${a})`; if (!n || n > 15) return col; const p = document.createElement('canvas'); p.width = p.height = 4; const q = p.getContext('2d')!; q.fillStyle = col; for (let i = 0; i < 16; i++) if (B[i]! < n) q.fillRect(i & 3, i >> 2, 1, 1); return c.createPattern(p, 'repeat') ?? col; });
+  return (hojaC = { cv, c, tr });
+}
+const semC = (i: number, j: number, k: number) => { let h = Math.imul(i + 4099, 374761393) ^ Math.imul(j + 7919, 668265263) ^ Math.imul(k + 31, 974634777); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** Arma la placa (i, j): una celda partida con el canto roto. Solo donde hay piso. (De a dos puntos a lo ancho, con distancias al cuadrado y contra los vecinos que la pueden cortar, del más cercano al más lejano: se arman una o dos por cuadro cuando él anda.) */
+function placaC(j0: Juego, i: number, j: number): PlacaC {
+  const z = j0.zona as unknown as { tw: number; W: number; H: number; pisos: unknown[]; bloq: Uint8Array }, S = (a: number, b: number): [number, number] => [(a + 0.5 + (semC(a, b, 1) - 0.5) * 0.8) * PL, (b + 0.5 + (semC(a, b, 2) - 0.5) * 0.8) * PL], [mx, my] = S(i, j), sx = Math.round((mx - my) * 16), sy = Math.round((mx + my) * 8), W: [number, number, number][] = [];
+  for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) if (a || b) { const [vx, vy] = S(i + a, j + b), d = (vx - mx) ** 2 + (vy - my) ** 2; if (d < 4.4) W.push([vx, vy, d]); } W.sort((p, q) => p[2] - q[2]); const n = W.length, V = new Float64Array(n * 2); for (let u = 0; u < n; u++) { V[u * 2] = W[u]![0]; V[u * 2 + 1] = W[u]![1]; }
+  const r: number[] = [], xa = (sx - 28) & ~1; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let y = sy - 14; y <= sy + 14; y++) { let ini = 1e9; for (let x = xa; x <= xa + 58; x += 2) { let si = false; if (x < xa + 58) { const wx = ((x + 0.5) / 16 + y / 8) / 2, wy = (y / 8 - (x + 0.5) / 16) / 2, ex = wx - mx, ey = wy - my, q = ex * ex + ey * ey; if (q < 1.1) { const d = Math.sqrt(q) + (semC(x >> 1, y, 5) - 0.5) * 0.09, d2 = d > 0 ? d * d : 0; si = d < 1; if (si) for (let u = 0; u < n; u++) { const fx = wx - V[u * 2]!, fy = wy - V[u * 2 + 1]!; if (fx * fx + fy * fy < d2) { si = false; break; } } if (si) { const X = Math.floor(wx), Y = Math.floor(wy); si = X >= 0 && Y >= 0 && X < z.W && Y < z.H && !!z.pisos[Math.floor(Y / 5) * z.tw + Math.floor(X / 5)] && z.bloq[Y * z.W + X] !== 2; } } }
+      if (si && ini > 1e8) ini = x; else if (!si && ini < 1e8) { r.push(ini, y, x - ini); x0 = Math.min(x0, ini); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); ini = 1e9; } } }
+  return { r: Int16Array.from(r), x: mx, y: my, az: semC(i, j, 3), k: 0, e: 0, x0, y0, x1, y1 };
+}
+/** Pinta una placa en la hoja, que da la vuelta (512 x 512): el piso no se corre con él, cada placa vive en su sitio. Al apagarse se suma encima (`mas`), al volver a arder se borra primero. */
+function pintaC(c: CanvasRenderingContext2D, p: PlacaC, tr: (string | CanvasPattern)[], mas: boolean) {
+  let f = p.f; if (!f) { f = p.f = new Path2D(); const r = p.r; for (let i = 0; i < r.length; i += 3) f.rect(r[i]!, r[i + 1]!, r[i + 2]!, 1); }
+  for (let v = Math.floor(p.y0 / TH); v <= Math.floor((p.y1 - 1) / TH); v++) for (let u = Math.floor(p.x0 / TW); u <= Math.floor((p.x1 - 1) / TW); u++) { c.setTransform(1, 0, 0, 1, -u * TW, -v * TH); if (!mas) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.fill(f); c.globalCompositeOperation = 'source-over'; } if (p.e) { c.fillStyle = tr[p.e]!; c.fill(f); } }
+}
+/** La isla de lava muerta, en puntos del mundo y contada desde sus pies: medio ancho, medio alto y cuánto queda corrida hacia arriba. Es alto (230 puntos de pantalla): lo que se ve detrás de su cuerpo es el piso de más atrás. */
+const IX = 122, IY = 80, IC = 50, lejosC = (dx: number, dy: number, f: number) => Math.hypot(((dx - dy) * 16) / (IX * f), ((dx + dy) * 8 + IC * f) / (IY * f));
+/** La costra: la Sed se bebe la lava que tiene debajo. Las placas se apagan a medida que se acerca y se vuelven a encender 1 a 2 s después de que pasa; de la lava viva de afuera corren hilos de brasa hacia sus pies. Crece de fase en
+ *  fase y al morir él la lava vuelve de afuera hacia adentro. Va debajo de todo lo que se esquiva (`sala`: no es un aviso). */
+export function costraOzmaren(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Monstruo, e: Estado, out: Item[]) {
+  if ((globalThis as any).__costraVieja) return; out.push({ prof: -1e6 + m.x + m.y - 0.55, sala: true, draw: () => {
+    const t0 = performance.now(); let q = COSTRAS.get(m); if (!q || q.z !== j.zona) { q = { P: new Map(), t, R: 0, tm: 0, z: j.zona }; COSTRAS.set(m, q); const h = hojaCostra(); h.c.setTransform(1, 0, 0, 1, 0, 0); h.c.clearRect(0, 0, TW, TH); }
+    const dt = cl(t - q.t, 0, 0.1); q.t = t; const H = hojaCostra(); if (m.muerto) q.tm += dt; else q.tm = 0; const bebe = e.at?.def.id === 'sed' && e.at.fase === 'aviso' ? cl(e.at.t / e.at.aviso) : 0, R0 = e.fase >= 2 ? 1.18 : 1 + 0.05 * e.fase, Rm = m.muerto ? R0 * (1 - cl((q.tm - 0.7) / 1.5)) : R0 + 0.22 * bebe; q.R += (Rm - q.R) * (1 - Math.exp(-dt * (m.muerto ? 14 : 2.4))); const R = q.R;
+    // las que se apagan, las que vuelven a arder
+    if (R > 0.08 && !m.muerto) { const a0 = ((IX + 12) * R) / 16, y0 = (-(IC + IY + 8) * R) / 8, y1 = ((IY - IC + 8) * R) / 8, i0 = Math.floor((m.x + (y0 - a0) / 2) / PL), i1 = Math.floor((m.x + (y1 + a0) / 2) / PL), j0 = Math.floor((m.y + (y0 - a0) / 2) / PL), j1 = Math.floor((m.y + (y1 + a0) / 2) / PL); for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) { const id = (a + 2048) * 4096 + b + 2048; if (q.P.has(id) || lejosC((a + 0.5) * PL - m.x, (b + 0.5) * PL - m.y, R) > 1.12) continue; q.P.set(id, placaC(j, a, b)); } }
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, pint = 0; for (const [id, p] of q.P) { const n = R > 0.04 ? lejosC(p.x - m.x, p.y - m.y, R) : 9, me = cl((1 + (p.az - 0.5) * 0.24 - n) / 0.20); p.k = me > p.k ? Math.min(me, p.k + dt / 0.45) : Math.max(me, p.k - dt / (1.0 + 0.7 * p.az)); const es = Math.round(p.k * 4); if (es !== p.e && p.r.length) { const mas = es > p.e; p.e = es; pintaC(H.c, p, H.tr, mas); pint++; } if (p.k <= 0 && n > 1.4) { q.P.delete(id); continue; } if (p.e && p.r.length) { x0 = Math.min(x0, p.x0); y0 = Math.min(y0, p.y0); x1 = Math.max(x1, p.x1); y1 = Math.max(y1, p.y1); } }
+    const [px, py] = aP(m.x, m.y), ox = Math.round(px - (m.x - m.y) * 16), oy = Math.round(py - (m.x + m.y) * 8); if (x1 - x0 > TW) x0 = x1 - TW; if (y1 - y0 > TH) y0 = y1 - TH;
+    const pega = () => { for (let y = y0; y < y1; ) { const Y = ((y % TH) + TH) % TH, h = Math.min(y1 - y, TH - Y); for (let x = x0; x < x1; ) { const X = ((x % TW) + TW) % TW, w = Math.min(x1 - x, TW - X); c.drawImage(H.cv, X, Y, w, h, ox + x, oy + y, w, h); x += w; } y += h; } };
+    if (x1 > x0) { c.save(); c.globalCompositeOperation = 'darken'; pega(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.42; pega(); c.restore(); }
+    // los hilos: salen de la lava viva de afuera y corren hacia sus pies
+    if (R > 0.4 && !m.muerto) { const n = 26, v = 0.30 + 0.40 * bebe; for (let i = 0; i < n; i++) { const g = t * v * (0.8 + 0.4 * semC(i, 3, 7)) + i * 0.618, vu = Math.floor(g), u = g - vu, an = TAU * semC(i, vu, 8), sen = Math.sin(an), cs = Math.cos(an), al = Math.min(1, u * 6, (1 - u) * 5); if (al < 0.15) continue; for (let s = 7; s >= 0; s--) { const w = Math.max(0, u - s * 0.011), q2 = 1.16 * (1 - Math.pow(w, 1.35)), on = 5 * Math.sin(q2 * 9 + i * 1.7) * q2, X = px + cs * IX * R * q2 - sen * on, Y = py - IC * R * q2 + sen * IY * R * q2 + cs * on * 0.5; c.fillStyle = s === 0 ? (al > 0.5 ? '#ffd090' : '#d87030') : s < 3 ? (al > 0.5 ? '#ff8428' : '#b04410') : s < 6 ? '#c43c0c' : '#6a1a08'; c.fillRect(Math.round(X), Math.round(Y), 2, 1); } } }
+    const ms = performance.now() - t0; costoC.ms += ms; costoC.n++; costoC.pint += pint; costoC.max = Math.max(costoC.max, ms);
+  } });
+}
 /** Todo lo de Ozmaren que va en el orden del mundo (lo llama itemsJefes). */
 export function itemsOzmaren(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Monstruo, e: Estado, out: Item[]) {
   const suelo = -1e6 + m.x + m.y, a = e.at, blanco = !!e.d.blanco;
   const sedYa = !!a && a.def.id === 'sed' && a.fase === 'aviso';
+  costraOzmaren(c, j, aP, t, m, e, out);
   for (const r of rescoldosDe(e)) out.push({ prof: suelo - 0.3, sala: !sedYa, draw: () => rescoldoDib(c, aP, r, t, blanco) }); // (`sala`: el rescoldo no se pinta sobre el cuerpo salvo cuando la Sed lo va a beber)
   out.push({ prof: suelo - 0.2, draw: () => calorPiso(c, aP, e, t), heroe: true });
   if (!a || a.fase === 'ir') return;

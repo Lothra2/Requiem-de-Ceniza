@@ -145,3 +145,12 @@ function limpiar() {
   // (los dibujos de un solo cuadro, como el héroe que se pinta al vuelo, se van a los dos segundos)
   for (let i = vivas.length - 1; i >= 0; i--) { const t = vivas[i]!; if (t === masc) continue; const v = cuadro - t.us; if (v > 1800 || v > 120 && (t.b < 600000 || bytes > tope)) { g!.deleteTexture(t.t); bytes -= t.b; t.w = t.h = t.b = 0; t.v = -1; t.t = null as any; vivas.splice(i, 1); } }
 }
+
+// ------------------------------------------------------------------ para la capa de sombras (render/sombras_lote.ts): la misma tarjeta y los mismos dibujos, solo cuánto tapa cada punto
+/** La tarjeta donde está abierto el lote, o null. */
+export const tarjetaLote = () => (abierto ? g : null);
+/** Cuánto tapa cada punto de ese dibujo: la textura y en qué canal viene (0 rojo, 3 alfa). Null si todavía no puede (espera su turno para subir). */
+export function alfaLote(im: Fuente): { t: WebGLTexture; canal: 0 | 3 } | null {
+  if (!abierto || !im || !im.width) return null; if (!esLamina(im)) return { t: suelta(im).t, canal: 3 }; if (espera(im, true)) return null; return { t: deAlfa(im).t, canal: 0 };
+}
+export const nuevoPrograma = (vs: string, fs: string): WebGLProgram => { const gl = g!, sh = (t: number, s: string) => { const x = gl.createShader(t)!; gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error('lote: ' + gl.getShaderInfoLog(x)); return x; }, p = gl.createProgram()!; gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lote: ' + gl.getProgramInfoLog(p)); return p; };

@@ -7,19 +7,31 @@ import { siSePierdeLaTarjeta, type Cuadro } from '../motor/assets';
 import { lienzoTrabajo } from '../motor/lienzos';
 import { memoriaJusta } from '../motor/memoria_tactil';
 
-interface G { cv: HTMLCanvasElement; c: CanvasRenderingContext2D; us: number; m: Map<number, G>; k: number }
-const porCuadro = new WeakMap<Cuadro, Map<number, G>>(), vivos: G[] = [], bolsa: G[] = []; let ahora = 0;
-export const cuentaGuardados = { pedidos: 0, hechos: 0, vivos: 0 }; (globalThis as any).__guardados = cuentaGuardados;
+interface G { cv: HTMLCanvasElement; c: CanvasRenderingContext2D; us: number; m: Map<number, G> | null; k: number }
+// Los lienzos viven en cajones por tamaño (redondeado a 32 puntos) y no se tiran nunca: el que hace falta se le quita al que lleva más rato sin verse. Crear un lienzo, o cambiarle el tamaño, es lo caro
+// (la tarjeta le busca lugar): como mucho seis nuevos por cuadro, y si no alcanza, ese dibujo va una vez a la rueda de trabajo, como antes.
+const porCuadro = new WeakMap<Cuadro, Map<number, G>>(), cajones = new Map<number, { l: G[]; mano: number }>(); let todos = 0, cuadro = 0, nuevos = 0;
+export const cuentaGuardados = { pedidos: 0, hechos: 0, creados: 0, sueltos: 0 }; (globalThis as any).__guardados = cuentaGuardados;
+/** Un lienzo de ese cajón que nadie haya mirado en los últimos `viejo` cuadros (la mano del reloj da una vuelta corta y sigue de donde quedó). */
+function reusar(cj: { l: G[]; mano: number }, viejo: number, pasos: number): G | null {
+  const n = cj.l.length; for (let i = Math.min(n, pasos); i > 0; i--) { if (++cj.mano >= n) cj.mano = 0; const g = cj.l[cj.mano]!; if (!g.m || cuadro - g.us > viejo || g.us > cuadro) return g; } return null;
+}
 /** El dibujo que `pinta` arma a partir del cuadro `q`, con su clave (un entero). `pinta` recibe un lienzo del tamaño de `q` por lo menos, con lo que tuviera: empieza con 'copy'. Null si no se pudo. */
 export function guardado(q: Cuadro, k: number, pinta: (c: CanvasRenderingContext2D) => boolean): HTMLCanvasElement | null {
-  cuentaGuardados.pedidos++; let m = porCuadro.get(q), g = m?.get(k); if (g) { g.us = performance.now(); return g.cv; }
+  const G = globalThis as any, nc: number = G.__enCuadro || cuadro; if (nc !== cuadro) { cuadro = nc; nuevos = 0; }
+  cuentaGuardados.pedidos++; let m = porCuadro.get(q), g: G | null | undefined = m?.get(k); if (g) { g.us = cuadro; return g.cv; }
   // (un dibujo que no es de lámina se pinta quizá una sola vez, como el héroe al vuelo: a la rueda, y se guarda recién si vuelve a aparecer)
-  if ((globalThis as any).__luzSinGuardar || !m && !q.atlas) { if (!m && !q.atlas) porCuadro.set(q, new Map()); const t = lienzoTrabajo(q.w, q.h); cuentaGuardados.hechos++; return pinta(t.c) ? t.cv : null; }
-  if (!m) porCuadro.set(q, (m = new Map())); g = bolsa.pop(); if (!g) { const cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h; g = { cv, c: cv.getContext('2d')!, us: 0, m, k }; } else if (g.cv.width !== q.w || g.cv.height !== q.h) { g.cv.width = q.w; g.cv.height = q.h; }
-  g.m = m; g.k = k; g.us = ahora = performance.now(); cuentaGuardados.hechos++; if (!pinta(g.c)) { bolsa.push(g); return null; } m.set(k, g); vivos.push(g); cuentaGuardados.vivos = vivos.length; if (vivos.length > (memoriaJusta() ? 220 : 900)) soltarViejos(); return g.cv;
+  if (G.__guardadosPor) { const t = k >> 24, P = G.__guardadosPor[t] ??= { nuevoQ: 0, nuevaK: 0 }; if (m) P.nuevaK++; else P.nuevoQ++; }
+  cuentaGuardados.hechos++; let suelto = !!G.__luzSinGuardar; if (!m) { porCuadro.set(q, (m = new Map())); if (!q.atlas) suelto = true; }
+  if (!suelto) {
+    const w = Math.max(32, (q.w + 31) & ~31), h = Math.max(32, (q.h + 31) & ~31), kc = w * 8192 + h, justa = memoriaJusta(); let cj = cajones.get(kc); if (!cj) cajones.set(kc, (cj = { l: [], mano: 0 }));
+    g = reusar(cj, 90, 10) ?? (todos >= (justa ? 120 : 420) ? reusar(cj, 14, 24) : null);
+    if (!g && nuevos < 6 && todos < (justa ? 200 : 800)) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; g = { cv, c: cv.getContext('2d')!, us: 0, m: null, k: 0 }; cj.l.push(g); todos++; nuevos++; cuentaGuardados.creados++; }
+    if (g) { if (g.m) g.m.delete(g.k); g.m = null; if (!pinta(g.c)) return null; g.m = m; g.k = k; g.us = cuadro; m.set(k, g); return g.cv; }
+  }
+  cuentaGuardados.sueltos++; const t = lienzoTrabajo(q.w, q.h); return pinta(t.c) ? t.cv : null;
 }
-function soltarViejos() { vivos.sort((a, b) => b.us - a.us); const n = Math.floor(vivos.length * 0.75); while (vivos.length > n) { const g = vivos.pop()!; if (ahora - g.us < 60) { vivos.push(g); break; } g.m.delete(g.k); if (bolsa.length < 60) bolsa.push(g); else g.cv.width = g.cv.height = 0; } }
-siSePierdeLaTarjeta(() => { for (const g of vivos) g.m.delete(g.k); vivos.length = bolsa.length = 0; });
+siSePierdeLaTarjeta(() => { for (const cj of cajones.values()) for (const g of cj.l) if (g.m) { g.m.delete(g.k); g.m = null; } cajones.clear(); todos = 0; });
 /** De qué lado viene la luz, en 32 rumbos (0 a 31). */
 export const rumbo32 = (x: number, y: number) => (Math.round((Math.atan2(y, x) / (Math.PI * 2)) * 32) + 32) % 32;
 /** Un color en 12 bits, para la clave. */

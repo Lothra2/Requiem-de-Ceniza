@@ -515,19 +515,20 @@ function silueta(q: Cuadro, relleno: string | CanvasGradient, en: CanvasRenderin
 }
 
 interface Influencia { l: Luz; f: number; gx: number; gy: number; d: number }
+// (27 dic: se pedían de tres a cinco veces por cuerpo y por cuadro, para la sombra, el volumen, el filo y la claridad. Se cuentan una)
+const memoInf = new WeakMap<object, { L: Luz[]; px: number; py: number; a: Influencia[] | null; s: Influencia[] | null }>();
 function influencias(e: Ent, px: number, py: number, paraSombra = false): Influencia[] {
-  const out: Influencia[] = [];
+  let m = memoInf.get(e); if (!m) memoInf.set(e, (m = { L: luces, px, py, a: null, s: null })); else if (m.L !== luces || m.px !== px || m.py !== py) { m.L = luces; m.px = px; m.py = py; m.a = m.s = null; }
+  const ya = paraSombra ? m.s : m.a; if (ya) return ya; const out: Influencia[] = [];
   for (const l of luces) {
     if (l.de === e || (paraSombra && l.sinSombra)) continue;
-    const gx = px - l.x, gy = (py - l.y) * 2; // piso sin aplastar
-    const d = Math.hypot(gx, gy);
-    if (d >= l.r) continue;
-    const f = l.k * Math.pow(1 - d / l.r, 0.8);
+    const gx = px - l.x, gy = (py - l.y) * 2, d2 = gx * gx + gy * gy; // piso sin aplastar
+    if (d2 >= l.r * l.r) continue;
+    const d = Math.sqrt(d2), f = l.k * Math.pow(1 - d / l.r, 0.8);
     if (f < 0.04) continue;
     out.push({ l, f, gx, gy, d });
   }
-  out.sort((a, b) => b.f - a.f);
-  return paraSombra ? out.slice(0, 5) : out.slice(0, 3);
+  if (out.length > 1) out.sort((a, b) => b.f - a.f); const n = paraSombra ? 5 : 3; if (out.length > n) out.length = n; if (paraSombra) m.s = out; else m.a = out; return out;
 }
 
 const estadoSombras = new Map<number, { t: number; s: Map<string, { gx: number; gy: number; len: number; a: number }> }>();

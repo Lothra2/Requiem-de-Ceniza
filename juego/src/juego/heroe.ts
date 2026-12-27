@@ -490,7 +490,11 @@ const PLANTADA: Partial<Record<Clase, [number, number, number?]>> = { nigromante
 const ASTA = /^(lanza|alabarda|guadana|hoz|baculo)$/, NO_ASTA = /^(espada|cimitarra|mandoble|hacha|hacha_doble|maza|martillo|mangual|cetro|varita|daga|ballesta)$/;
 /** El equipo que se dibuja: en el modo B el de equipoParaB, si no el visual de siempre. */
 export const equipoDibujo = (h: DatosHeroe): Equipo => ((globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? equipoParaB(h) : equipoVisual(h));
-export function firmaVisual(h: DatosHeroe): string {
+// (27 dic 2026: se armaba entera, el equipo ordenado y escrito como texto, unas diez veces por cuadro. Mientras corre un cuadro (`__enCuadro`, main.ts) vale la primera; fuera de él se cuenta siempre de nuevo,
+// así ponerse algo se ve en el acto)
+let firmaMemo: { n: number; h: DatosHeroe; r: string } | null = null;
+export function firmaVisual(h: DatosHeroe): string { const n = (globalThis as any).__enCuadro as number | undefined; if (!n) return firmaVisual0(h); if (firmaMemo && firmaMemo.n === n && firmaMemo.h === h) return firmaMemo.r; const r = firmaVisual0(h); firmaMemo = { n, h, r }; return r; }
+function firmaVisual0(h: DatosHeroe): string {
   // (prueba de movimiento, modo B: 'base' es el diseño horneado; con equipo propio o aspecto propio se pinta en vivo con el 3D)
   if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b') {
     const dis = (globalThis as any).__capaB?.disenos?.[h.clase]; if (!dis) return 'base';

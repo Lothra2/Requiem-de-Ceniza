@@ -59,7 +59,7 @@ export async function pedirVuelo(clase: string, cuerpo: any, equipo: any, firma:
   // el primer cuadro (compila los sombreadores): si sale vacío o negro, este aparato no puede
   try { const q = pintarV({ p: { acc: 'quieto', f: 0 }, g: 45 }); if (!q) throw new Error(roto || 'no pintó');
     const cv = q.img as HTMLCanvasElement, d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data; let n = 0, luz = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { n++; luz += d[i] + d[i + 1] + d[i + 2]; }
-    if (n < 150 || luz / n < 12) throw new Error('salió ' + (n < 150 ? 'vacío' : 'negro')); } catch (e) { firmaV = antes; romper(String((e as any)?.message ?? e).slice(0, 120)); return false; }
+    if (!G.__vueloCiego && (n < 150 || luz / n < 12)) throw new Error('salió ' + (n < 150 ? 'vacío' : 'negro')); } catch (e) { firmaV = antes; romper(String((e as any)?.message ?? e).slice(0, 120)); return false; }
   try { nodosV = w.__telaNodos?.() ?? 0; } catch { nodosV = 0; }
   medidasVuelo.peor = 0; estado = 'listo'; return true;
 }

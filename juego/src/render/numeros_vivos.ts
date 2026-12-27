@@ -20,6 +20,8 @@ const TONO: Record<string, { t: 'brasa' | 'hueso' | 'sangre' | C3; h: C3 }> = {
   fisico: { t: 'hueso', h: [255, 214, 150] }, fuego: { t: [255, 138, 40], h: [255, 110, 24] }, frio: { t: [150, 214, 255], h: [96, 176, 255] }, rayo: { t: [222, 226, 255], h: [140, 150, 255] },
   veneno: { t: [150, 226, 84], h: [110, 200, 50] }, sombra: { t: [186, 128, 240], h: [128, 60, 210] }, luz: { t: [255, 236, 170], h: [255, 226, 140] }, sangre: { t: 'sangre', h: [230, 30, 20] },
 };
+/** Los colores con que salen las cifras (para tenerlas forjadas de antes, ui/letras_previas.ts). */
+export const TONOS_NUMERO: ('brasa' | 'hueso' | 'sangre' | C3)[] = ['brasa', ...Object.values(TONO).map((x) => x.t)];
 const azar = (s: number) => { const v = Math.sin(s * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 let sigSem = 1; const semilla = new WeakMap<object, number>();
 const semDe = (n: object) => { let v = semilla.get(n); if (v === undefined) { v = (sigSem = (sigSem * 16807) % 2147483647) % 9973; semilla.set(n, v); } return v; };

@@ -49,8 +49,8 @@ const letras = new Map<string, HTMLCanvasElement>(), textos = new Map<string, { 
 const hs = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 const ruido = (x: number, y: number) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = hs(ix, iy), b = hs(ix + 1, iy), c = hs(ix, iy + 1), d = hs(ix + 1, iy + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 const CAL = [[255, 240, 188], [255, 172, 74], [196, 62, 18]];
-/** Una letra forjada, a `kp` puntos del aparato por punto. */
-function letra(ch: string, tono: TonoGotico, talla: TallaGotica, kp: number): HTMLCanvasElement {
+/** (`__letraLenta`) La de antes, punto por punto y de nuevo en cada tamaño. */
+function letraLenta(ch: string, tono: TonoGotico, talla: TallaGotica, kp: number): HTMLCanvasElement {
   const k = `${ch}|${tono}|${talla}|${kp}`; let c = letras.get(k); if (c) return c;
   const f = fina(ch, talla), { W, H, m, r } = f, d = distancia(m, W, H), P = rampaGotica(tono), arde = tono === 'brasa', sem = ch.charCodeAt(0) * 3.7;
   const bis = FINO * (talla === 'grande' ? 0.62 : 0.5), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!, im = g.createImageData(W, H), o = im.data;
@@ -74,6 +74,50 @@ function letra(ch: string, tono: TonoGotico, talla: TallaGotica, kp: number): HT
   g.putImageData(im, 0, 0); c = document.createElement('canvas'); c.width = Math.round(r.w * kp); c.height = Math.round(r.h * kp); const q = c.getContext('2d')!; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(cv, 0, 0, c.width, c.height); cv.width = 1;
   if (letras.size > 700) letras.delete(letras.keys().next().value!); letras.set(k, c); return c;
 }
+// (27 dic 2026, Rick: «no es fluido ni en el PC») Cada letra se forjaba entera por tamaño: una cifra de daño más grande que las de antes, o el nombre de un jefe, eran decenas de milésimas en medio de la
+// pelea. Ahora la letra se forja una vez por color (`base`, con la cuenta suelta en vez de listas por punto: el mismo resultado, punto por punto) y cada tamaño sale de achicarla.
+const bases = new Map<string, HTMLCanvasElement>(), lejos = new Map<string, Float32Array>();
+function base(ch: string, tono: TonoGotico, talla: TallaGotica): HTMLCanvasElement {
+  const k = `${ch}|${tono}|${talla}`; let cv = bases.get(k); if (cv) return cv;
+  const { W, H, m, r } = fina(ch, talla), kd = talla + ch; let d = lejos.get(kd); if (!d) { d = distancia(m, W, H); if (lejos.size > 160) lejos.delete(lejos.keys().next().value!); lejos.set(kd, d); }
+  const P = rampaGotica(tono), arde = tono === 'brasa', sem = ch.charCodeAt(0) * 3.7, bis = FINO * (talla === 'grande' ? 0.62 : 0.5);
+  cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!, im = g.createImageData(W, H), o = im.data;
+  // la altura del bisel, con un borde de cero alrededor
+  const AW = W + 2, al = new Float64Array(AW * (H + 2)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = Math.max(0, Math.min(1, d[y * W + x] / bis)); al[(y + 1) * AW + x + 1] = Math.sin(t * Math.PI / 2); }
+  // el ruido del martillo, con sus esquinas ya tiradas
+  const red = (ox: number, px: number, oy: number, py: number) => { const x0 = Math.floor(ox), y0 = Math.floor(oy), nx = Math.floor((W - 1) / px + ox) - x0 + 2, ny = Math.floor((H - 1) / py + oy) - y0 + 2, t = new Float64Array(nx * ny); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) t[y * nx + x] = hs(x0 + x, y0 + y);
+    return (x: number, y: number) => { const X = x / px + ox, Y = y / py + oy, ix = Math.floor(X), iy = Math.floor(Y), fx = X - ix, fy = Y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), q = (iy - y0) * nx + ix - x0, a = t[q], b = t[q + 1], c = t[q + nx], e = t[q + nx + 1]; return a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v; }; };
+  const mar = red(sem, 5.2, 0, 5.2), pic = red(sem * 2, 1.9, 0, 1.9), vet = arde ? red(sem, 7.5, 3, 9) : null;
+  const y0 = r.arriba * FINO, ya = r.alto * FINO, [cr, cg, cb, ca] = P.canto, gr = FINO * 0.86, sx = Math.round(FINO * 0.55), sy = Math.round(FINO * 0.95), L = P.luz, S = P.sombra, A0 = P.arriba, A1 = P.abajo, [C0, C1, C2] = CAL;
+  for (let y = 0; y < H; y++) {
+    const v = Math.max(0, Math.min(1, (y - y0) / ya)), pw = Math.pow(v, 0.9), m2 = v < 0.5;
+    const b0 = arde ? (m2 ? C0[0] + (C1[0] - C0[0]) * v * 2 : C1[0] + (C2[0] - C1[0]) * (v - 0.5) * 2) : A0[0] + (A1[0] - A0[0]) * pw, b1 = arde ? (m2 ? C0[1] + (C1[1] - C0[1]) * v * 2 : C1[1] + (C2[1] - C1[1]) * (v - 0.5) * 2) : A0[1] + (A1[1] - A0[1]) * pw, b2 = arde ? (m2 ? C0[2] + (C1[2] - C0[2]) * v * 2 : C1[2] + (C2[2] - C1[2]) * (v - 0.5) * 2) : A0[2] + (A1[2] - A0[2]) * pw;
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x, j = i * 4, dd = d[i], xs = x - sx, ys = y - sy, ds = xs >= 0 && ys >= 0 ? d[ys * W + xs] : -99, so = Math.max(0, Math.min(1, 1 + ds / (FINO * 0.7))) * 0.62, ct = Math.max(0, Math.min(1, (dd + gr) / (gr * 0.42))) * ca; let A = Math.max(so, ct), R = cr, G = cg, B = cb;
+      if (dd > -1) {
+        const cob = Math.max(0, Math.min(1, dd + 0.5)), q = (y + 1) * AW + x + 1, nx = al[q - 1] - al[q + 1], ny = al[q - AW] - al[q + AW], n = Math.hypot(nx, ny, 0.42), lz = (nx * -0.52 + ny * -0.72 + 0.42 * 0.46) / n, u = Math.max(-1, Math.min(1, lz));
+        let q0 = b0, q1 = b1, q2 = b2; if (u > 0.2) { const f = Math.min(1, (u - 0.2) * 1.05); q0 += (L[0] - q0) * f; q1 += (L[1] - q1) * f; q2 += (L[2] - q2) * f; } else { const f = Math.min(1, (0.2 - u) * 0.95); q0 += (S[0] - q0) * f; q1 += (S[1] - q1) * f; q2 += (S[2] - q2) * f; }
+        // el martillo y el desgaste: manchas anchas y picaduras; en lo que arde, vetas que van al blanco
+        let kk = 0.90 + 0.20 * mar(x, y); if (!arde) { if (pic(x, y) > 0.80) kk *= 0.78; } else kk += (1 - Math.min(1, Math.abs(vet!(x, y) - 0.5) * 9)) * 0.22;
+        R = R + (q0 * kk - R) * cob; G = G + (q1 * kk - G) * cob; B = B + (q2 * kk - B) * cob; A = Math.max(A, cob);
+      }
+      o[j] = Math.min(255, R); o[j + 1] = Math.min(255, G); o[j + 2] = Math.min(255, B); o[j + 3] = A * 255;
+    }
+  }
+  g.putImageData(im, 0, 0); if (bases.size > 420) bases.delete(bases.keys().next().value!); bases.set(k, cv); return cv;
+}
+/** Una letra forjada, a `kp` puntos del aparato por punto. */
+function letra(ch: string, tono: TonoGotico, talla: TallaGotica, kp: number): HTMLCanvasElement {
+  if ((window as any).__letraLenta) return letraLenta(ch, tono, talla, kp);
+  const k = `${ch}|${tono}|${talla}|${kp}`; let c = letras.get(k); if (c) return c; const cv = base(ch, tono, talla), r = fina(ch, talla).r;
+  c = document.createElement('canvas'); c.width = Math.round(r.w * kp); c.height = Math.round(r.h * kp); const q = c.getContext('2d')!; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(cv, 0, 0, c.width, c.height);
+  if (letras.size > 700) letras.delete(letras.keys().next().value!); letras.set(k, c); return c;
+}
+// Lo que se sabe que va a salir (las cifras de daño de cada color, el nombre del jefe de la sala) se forja de a una letra por vez en los ratos libres.
+const porForjar: { ch: string; tono: TonoGotico; talla: TallaGotica }[] = [], pedidas = new Set<string>();
+export function encargarLetras(s: string, tono: TonoGotico, talla: TallaGotica) { if (!letraFina()) return; for (const ch of versales(s)) { if (/\s/.test(ch)) continue; const k = `${ch}|${tono}|${talla}`; if (pedidas.has(k) || bases.has(k)) continue; pedidas.add(k); porForjar.push({ ch, tono, talla }); } }
+/** Forja una letra pendiente. Devuelve cuántas quedan. */
+export function forjarUna(): number { const l = porForjar.shift(); if (l) { pedidas.delete(`${l.ch}|${l.tono}|${l.talla}`); try { base(l.ch, l.tono, l.talla); } catch { /* sin lienzo no hay letra */ } } return porForjar.length; }
 /** El texto forjado, a puntos del aparato (mide lo mismo que el de bloques: r.w x r.h por `kp`). */
 export function lienzoForjado(s: string, tono: TonoGotico, talla: TallaGotica, kp: number): { c: HTMLCanvasElement; r: RasterGotico } {
   const k = `${s}|${tono}|${talla}|${kp}`; let t = textos.get(k); if (t) return t;

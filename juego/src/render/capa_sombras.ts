@@ -4,6 +4,7 @@
 // aclaran hacia la punta, con el frío de la noche adentro en vez de negro. Ese lienzo se pega una vez sobre el piso, antes que cualquier cosa parada: ninguna sombra ensucia a otro cuerpo.
 // La silueta es la del cuadro anterior puesta donde el cuerpo está ahora. `__sombrasMontadas` vuelve a lo de antes.
 import { guardado } from './guardado_luz';
+import { sombrasEnLote, type Silueta } from './sombras_lote';
 import { imgDe, objetoMeta, type Cuadro } from '../motor/assets';
 import type { Ent } from '../juego/mundo';
 const G = globalThis as any;
@@ -48,6 +49,9 @@ export function pintarSombras(ctx: CanvasRenderingContext2D, W: number, H: numbe
   for (const r of rocesL) { const [sx, sy] = aPant(r.e.x, r.e.y), px = sx + r.ox, py = sy + r.oy; if (px < -40 || px > W + 40 || py < -30 || py > H + 30) continue; R.push([r, px, py]); crece(px - r.rx, py - r.ry); crece(px + r.rx, py + r.ry); }
   for (const s of Q) { crece(s.px, s.py); crece(s.px + s.q.w, s.py + s.q.h); }
   x0 = Math.max(0, Math.floor(x0 - 2)); y0 = Math.max(0, Math.floor(y0 - 2)); x1 = Math.min(w, Math.ceil(x1 + 2)); y1 = Math.min(h, Math.ceil(y1 + 2)); if (x1 - x0 < 2 || y1 - y0 < 2) return;
+  // (27 dic 2026) con la imagen de Cine la tarjeta las pinta todas de dos golpes (sombras_lote.ts); lo de los monumentos, que trae su lámina, sigue por acá
+  if (!Q.length) { const L: Silueta[] = []; for (const [s, px, py] of P) { const im = imgDe(s.q); if (im) L.push({ q: s.q, im, px, py, ax: s.m.ax, ay: s.m.ay, cx: s.m.cx, cy: s.m.cy, esc: s.esc, a: G.__luzSinGuardar ? s.a : Math.round(s.a * 60) / 60 }); }
+    const g = sombrasEnLote(L, R.map(([r, x, y]) => ({ x, y, rx: r.rx, ry: r.ry, a: r.a })), w, h, x0, y0, x1, y1); if (g) { ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingEnabled = true; ctx.drawImage(g, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); ctx.restore(); return; } }
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#fff'; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.imageSmoothingEnabled = true;
   // el roce de los pies: una mota redonda y blanda
   if (!mota) { mota = document.createElement('canvas'); mota.width = 64; mota.height = 64; const k = mota.getContext('2d')!, g = k.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(6,6,14,1)'); g.addColorStop(0.45, 'rgba(6,6,14,0.72)'); g.addColorStop(1, 'rgba(6,6,14,0)'); k.fillStyle = g; k.fillRect(0, 0, 64, 64); }

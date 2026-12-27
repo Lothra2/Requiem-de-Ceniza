@@ -4,7 +4,7 @@
 // casi todas terminan pintándose una detrás de otra sin que nadie se meta en el medio. Aquí, ya ordenado todo, cada tira se arrima a la anterior de su misma pieza si nada de lo que se pinta entre las
 // dos la toca: el dibujo es el mismo y son la quinta parte de las llamadas. Lo de abajo de cada tira termina en su propia fila (ahí empieza su piso), así que las juntas salen de una copia de la pieza
 // a la que ya se le quitó el piso (`corte`), y el piso de otra que solo lo tiene a él. `__tirasSueltas` lo de antes.
-import { dibujar, imagenViva, relieveDe, type Cuadro } from '../motor/assets';
+import { dibujar, imagenViva, relieveDe, siSePierdeLaTarjeta, type Cuadro } from '../motor/assets';
 import { memoriaJusta } from '../motor/memoria_tactil';
 
 export interface Franja { a: number; b: number; y1: number }
@@ -17,7 +17,7 @@ export function corteDe(pp: { suelo: { a: number; b: number; y0: number }[] }, w
 }
 const abiertos = new Map<object, Grupo>(); export const cuentaTiras = { tiras: 0, grupos: 0, llamadas: 0, copias: 0, mb: 0 }; (globalThis as any).__tirasJuntas = cuentaTiras;
 /** Devuelve la lista (ya ordenada) con las tiras seguidas de cada pieza en un solo dibujo. */
-export function juntarTiras(items: ItemJ[], ctx: CanvasRenderingContext2D): ItemJ[] {
+export function juntarTiras(items: ItemJ[]): ItemJ[] {
   if ((globalThis as any).__tirasSueltas) return items; const out: ItemJ[] = []; abiertos.clear(); cuadro++; hechas = 0; cuentaTiras.tiras = cuentaTiras.grupos = 0; let tapon = -1; // (`tapon`: lo último que no se sabe cuánto ocupa; nada se arrima por encima de eso)
   for (const it of items) {
     const L = it.lisa; if (!L) { if (!it.cj && !(it.o && it.q && it.px !== undefined)) tapon = out.length; out.push(it); continue; }
@@ -25,9 +25,11 @@ export function juntarTiras(items: ItemJ[], ctx: CanvasRenderingContext2D): Item
     if (g && g.pos > tapon && libre(out, g.pos + 1, x0, y0, x1, y1)) { g.r.push(it.fa!, it.fb!, it.fy0!, it.fy0! + it.fy!); if (x0 < g.x0) g.x0 = x0; if (x1 > g.x1) g.x1 = x1; if (y0 < g.y0) g.y0 = y0; if (y1 > g.y1) g.y1 = y1; continue; }
     const n: Grupo = { it, pos: out.length, r: [it.fa!, it.fb!, it.fy0!, it.fy0! + it.fy!], x0, y0, x1, y1 }; it.gr = n; abiertos.set(it.o!, n); out.push(it); cuentaTiras.grupos++;
   }
-  for (const it of out) { const g = it.gr; if (g && g.r.length > 4) it.draw = () => pintaGrupo(ctx, g); }
   if (cuadro % 90 === 0) limpiar(); return out;
 }
+let ctxDe!: CanvasRenderingContext2D; export const empezarTiras = (c: CanvasRenderingContext2D) => { ctxDe = c; };
+/** El dibujo de una tira que quedó a la cabeza de su grupo (uno solo para todas: se llama como `it.draw()`). */
+export function dibGrupo(this: ItemJ | void) { const g = (this as ItemJ).gr; if (g) pintaGrupo(ctxDe, g); }
 /** ¿Nada de lo que ya se pinta desde `i` toca ese pedazo de pantalla? */
 function libre(out: ItemJ[], i: number, x0: number, y0: number, x1: number, y1: number): boolean {
   for (let k = out.length - 1; k >= i; k--) { const it = out[k]!, g = it.gr; let a: number, b: number, c: number, d: number;
@@ -38,8 +40,13 @@ function libre(out: ItemJ[], i: number, x0: number, y0: number, x1: number, y1: 
   return true;
 }
 type Col = { a: number; b: number; y0: number; y1: number };
+/** Una sola tira: como siempre. */
+function solo(ctx: CanvasRenderingContext2D, it: ItemJ, q: Cuadro, L: NonNullable<ItemJ['lisa']>, r: number[], im: CanvasImageSource) {
+  const a = r[0]!, w = r[1]! - a, y = r[2]!, h = r[3]! - y, sub = { ...q, x: q.x + a, w, ax: q.ax - a, y: q.y + y, ay: q.ay - y, h } as Cuadro; cuentaTiras.llamadas++;
+  if (L.br) { ctx.drawImage(im, a, y, w, h, Math.round(it.px! - q.ax) + a, Math.round(it.py! - q.ay) + y, w, h); if (L.rel) relieveDe(ctx, sub, it.px!, it.py!); } else dibujar(ctx, sub, it.px!, it.py!);
+}
 function pintaGrupo(ctx: CanvasRenderingContext2D, g: Grupo) {
-  const { it } = g, q = it.q!, L = it.lisa!, r = g.r, im = L.br ?? imagenViva(q); if (!im) { if (!L.br) dibujar(ctx, q, it.px!, it.py!); return; }
+  const { it } = g, q = it.q!, L = it.lisa!, r = g.r, im = L.br ?? imagenViva(q); if (r.length === 4 && im) { solo(ctx, it, q, L, r, im); return; } if (!im) { if (!L.br) dibujar(ctx, q, it.px!, it.py!); return; }
   // en vertical: los tramos seguidos de una misma columna; después, columnas pegadas con el mismo techo
   const cs: Col[] = []; for (let i = 0; i < r.length; i += 4) cs.push({ a: r[i]!, b: r[i + 1]!, y0: r[i + 2]!, y1: r[i + 3]! }); cs.sort((x, y) => x.a - y.a || x.b - y.b || x.y0 - y.y0);
   const v: Col[] = []; for (const c of cs) { const u = v[v.length - 1]; if (u && u.a === c.a && u.b === c.b && u.y1 === c.y0) u.y1 = c.y1; else v.push(c); }
@@ -80,3 +87,4 @@ function corte(im: CanvasImageSource, q: Cuadro, sx: number, sy: number, pb: Fra
 }
 function limpiar() { const tope = (memoriaJusta() ? 14 : 90) * 1048576; vivas.sort((a, b) => a.c.us - b.c.us); while (vivas.length && (bytes > tope || cuadro - vivas[0]!.c.us > 900)) { const v = vivas.shift()!; v.m.delete(v.k); bytes -= v.c.b; v.c.cv.width = v.c.cv.height = 0; } cuentaTiras.copias = vivas.length; }
 export function vaciarCopias() { for (const v of vivas) { v.m.delete(v.k); v.c.cv.width = v.c.cv.height = 0; } vivas.length = 0; bytes = 0; }
+siSePierdeLaTarjeta(vaciarCopias);

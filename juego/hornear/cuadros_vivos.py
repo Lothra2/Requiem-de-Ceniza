@@ -25,8 +25,9 @@ class C:
     """Un cuadro: `caja` es el pedazo del original (en unidades de 1000 de ancho del original) que se usa; adentro todo va otra vez de 0 a 1000."""
     # (`crece`: cuánto pasa lo de adelante de su canto pintado, en unidades. Una pintura afilada lleva un filo claro alrededor de cada figura: si queda del lado del fondo, al correr la
     # cámara se estira a rayitas. Esas van con más.)
-    def __init__(s, f, ancho, caja=None, crece=1.6):
-        s.crece = crece
+    # (`sabida`: lo cerca que está cada punto no lo adivinó el modelo: se midió, y ya viene con el canto a cuchillo. El número es a cuántos puntos de ancho se guarda.)
+    def __init__(s, f, ancho, caja=None, crece=1.6, sabida=0):
+        s.crece = crece; s.sabida = sabida
         im = cv2.imread(f); d = hondo(f); h, w = im.shape[:2]; d = cv2.resize(d, (w, h), interpolation=cv2.INTER_CUBIC)
         if caja: x, y, a, b = [int(v * w / 1000) for v in caja]; im = im[y:y + b, x:x + a]; d = d[y:y + b, x:x + a]
         h, w = im.shape[:2]; alto = round(ancho * h / w / 2) * 2; s.im = cv2.resize(im, (ancho, alto), interpolation=cv2.INTER_AREA if ancho < w else cv2.INTER_LANCZOS4); s.d = np.clip(cv2.resize(d, (ancho, alto), interpolation=cv2.INTER_AREA), 0, 1)
@@ -53,7 +54,9 @@ class C:
     def afila(s, w):
         """La profundidad con el canto a cuchillo y pegado al canto pintado: el modelo la da borrosa, y con eso la cámara estiraba la orilla de las figuras (salía mordida). Cada punto de
         la franja del canto se queda con el lado al que se parece su color, y lo de adelante crece un pelo para que lo que se estire sea el fondo y no la figura."""
-        h = round(w * s.H / s.W); d = cv2.resize(s.d, (w, h), interpolation=cv2.INTER_AREA); c = cv2.cvtColor(cv2.resize(s.im, (w, h), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2LAB).astype(np.float32); k = w / 1000.; e = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)); bl = lambda a, q: cv2.GaussianBlur(a, (0, 0), q)
+        h = round(w * s.H / s.W)
+        if getattr(s, 'sabida', 0): r = max(1, round(s.crece * w / 1000)); return cv2.dilate(cv2.resize(s.d, (w, h), interpolation=cv2.INTER_NEAREST), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
+        d = cv2.resize(s.d, (w, h), interpolation=cv2.INTER_AREA); c = cv2.cvtColor(cv2.resize(s.im, (w, h), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2LAB).astype(np.float32); k = w / 1000.; e = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)); bl = lambda a, q: cv2.GaussianBlur(a, (0, 0), q)
         R = max(4, round(6 * k)); lo = bl(cv2.erode(d, e(R)), 1.5); hi = bl(cv2.dilate(d, e(R)), 1.5); ra = hi - lo; g = np.clip((d - lo) / np.maximum(ra, 1e-3), 0, 1)
         for _ in range(3):
             q = 9 * k; pf = g ** 3 + 1e-3; pb = (1 - g) ** 3 + 1e-3; F = np.dstack([bl(c[..., i] * pf, q) for i in range(3)]) / bl(pf, q)[..., None]; B2 = np.dstack([bl(c[..., i] * pb, q) for i in range(3)]) / bl(pb, q)[..., None]
@@ -69,7 +72,7 @@ class C:
             if quien is not None: Image.fromarray(np.dstack([fo, (np.clip(cv2.resize(quien.astype(np.float32), (fw, fh), interpolation=cv2.INTER_AREA), 0, 1) * 127 + 128).astype(np.uint8)]), 'RGBA').save(f'{SAL}/{id}_f.webp', quality=84, method=6, exact=True)
             else: Image.fromarray(fo).save(f'{SAL}/{id}_f.webp', quality=82 if fw == 960 else 89, method=6)
         # la profundidad y hacia dónde mira cada punto: de la forma grande y de la chica (así la luz que se mueve la modela)
-        hw = 800 if s.W > s.H else 640; hh = round(hw * s.H / s.W); d = cv2.resize(s.d, (hw, hh), interpolation=cv2.INTER_AREA); nx = np.zeros_like(d); ny = np.zeros_like(d); E = hw / (560 if s.W > s.H else 480)
+        hw = getattr(s, 'sabida', 0) or (800 if s.W > s.H else 640); hh = round(hw * s.H / s.W); d = cv2.resize(s.d, (hw, hh), interpolation=cv2.INTER_AREA); nx = np.zeros_like(d); ny = np.zeros_like(d); E = hw / (560 if s.W > s.H else 480)
         for sg, k in ((suav, 26.), (suav * 3, 44.), (suav * 7, 60.)): b = cv2.GaussianBlur(d, (0, 0), sg * E); nx -= cv2.Sobel(b, cv2.CV_32F, 1, 0, ksize=3) / 8 * k * E * relieve; ny -= cv2.Sobel(b, cv2.CV_32F, 0, 1, ksize=3) / 8 * k * E * relieve
         l = np.sqrt(nx * nx + ny * ny + 1); nx, ny = nx / l, ny / l; Image.fromarray((np.dstack([s.afila(hw), nx * .5 + .5, ny * .5 + .5]) * 255 + .5).clip(0, 255).astype(np.uint8), 'RGB').save(f'{SAL}/{id}_h.webp', lossless=True, method=6)
         print(id, f'{s.W}x{s.H}', 'alto', round(s.U, 1), ' '.join(f'{e or "color"} {os.path.getsize(f"{SAL}/{id}{e}.webp") // 1024} KB' for e in ('', '_h', '_g', '_w', '_f') if os.path.exists(f'{SAL}/{id}{e}.webp')), flush=True)
@@ -323,54 +326,14 @@ def lumbre(s, sitios, r=62, a=.12, b=.40):  # dónde puede arder: lo cálido y c
     m = np.zeros((s.gh, s.g), np.float32)
     for x, y in sitios: m = np.maximum(m, s.eli(x, y, r, r * 1.15) ** .6)
     f = s.sua(calido(s.ig, a, b) * s.ig.max(2), .16, .5); return np.clip(cv2.GaussianBlur(cv2.dilate(f, np.ones((3, 3))), (0, 0), 1.1) * m * 1.15, 0, 1)
-def loma(f, sal):
-    """La gente de las antorchas sube una cuesta, pero la niebla del óleo se comió la cuesta y los de arriba quedaban colgados en el aire (27 dic 2026). Se pinta el suelo que falta: el hombro de la loma por donde
-    pisan, su hierba, el camino por el que baja el rey, la tierra que asoma entre la niebla y la mancha de luz de cada antorcha. En puntos de 1376 de ancho."""
-    im = cv2.imread(f).astype(np.float32) / 255; H, W = im.shape[:2]; k = W / 1376; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); X /= k; Y /= k; az = np.random.default_rng(29); sua = lambda v, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
-    rui = lambda n, m, q=1.: cv2.resize(az.normal(0, 1, (max(2, m), max(2, n))).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) * q
-    CX = np.float32([-40, 40, 91, 200, 296, 395, 495, 600, 697, 820, 945, 1080, 1200, 1300, 1420]); CY = np.float32([640, 612, 590, 536, 477, 428, 374, 326, 280, 246, 225, 210, 203, 200, 199]); xs = np.arange(W) / k
-    from scipy.interpolate import PchipInterpolator as PI
-    cr = PI(CX, CY)(xs).astype(np.float32); g = lambda q: cv2.GaussianBlur(az.normal(0, 1, (1, W)).astype(np.float32), (0, 0), q * k)[0]; n1, n2 = g(26), g(7); esc = np.clip((cr - 150) / 330, .18, 1)  # (`esc`: lo lejos que está ese pedazo de loma)
-    cr = cr + (n1 / n1.std() * 3.2 + n2 / n2.std() * 1.3) * esc; d = Y - cr[None]  # puntos debajo del hombro
-    # la hierba del hombro: matas de briznas, más chicas arriba
-    ma = np.zeros((H, W), np.float32); mx = lambda x: int(np.clip(x * k, 0, W - 1))
-    for _ in range(2600):
-        x = az.uniform(-10, 1386); e = esc[mx(x)]; mata = .5 + .5 * np.sin(x * .09 + 3 * np.sin(x * .023)); h = az.uniform(2, 9) * e * (.45 + 1.1 * mata); y = cr[mx(x)] + az.uniform(-.5, 2.5) * e; t = az.uniform(-.5, .5) * h; q = [(x, y + 2), (x + t * .35, y - h * .6), (x + t, y - h)]
-        cv2.polylines(ma, [np.int32([(a * k * 8, b * k * 8) for a, b in q])], False, float(az.uniform(.55, 1)), max(1, round(1.1 * k * e)), cv2.LINE_AA, 3)
-    suelo = np.clip(np.maximum(sua(d, -.8, .8), ma), 0, 1); luzfu = im.max(2); am = np.clip(im[..., 2] - im[..., 0], 0, 1); llama = sua(luzfu, .62, .86); glo = cv2.GaussianBlur(am, (0, 0), 16 * k)
-    # la tierra: el mismo aire de la pintura, más hondo pegado al hombro, y la niebla que lo vuelve a tapar hacia el valle
-    dd = np.maximum(d, 0); hondo_ = (.60 * np.exp(-dd / 60) + .25 * np.exp(-dd / 190)) * (1 - .30 * sua(X, 900, 1376)); jir = rui(9, 5) * .5 + rui(22, 11) * .35; hondo_ *= np.clip(1 + .20 * jir, .5, 1.3); hondo_ *= 1 - .22 * np.clip(glo * 3, 0, 1)
-    # vetas del suelo: pasto echado y surcos que siguen la cuesta
-    pend = cv2.GaussianBlur(np.gradient(cr)[None], (0, 0), 30 * k)[0]; ve = np.zeros((H, W), np.float32)
-    for _ in range(5200):
-        x = az.uniform(0, 1376); c = cr[mx(x)]; b = az.uniform(0, 1) ** 1.5; y = c + 3 + b * min(260, 640 - c); 
-        if y > 640: continue
-        e = np.clip((y - 150) / 330, .16, 1.2); l = az.uniform(8, 30) * e; m = pend[mx(x)] * .8 + az.uniform(-.12, .12); v = az.choice([-1., 1.], p=[.62, .38]) * az.uniform(.35, 1) * (1 - .6 * b); cv2.line(ve, (int((x - l) * k * 8), int((y - l * m) * k * 8)), (int((x + l) * k * 8), int((y + l * m) * k * 8)), float(v), max(1, round(1.2 * k * e)), cv2.LINE_AA, 3)
-    ve = cv2.GaussianBlur(ve, (0, 0), .7 * k)
-    # el camino por donde baja, entre las dos filas: tierra pisada, más clara
-    CA = np.float32([(1096, 208, 7), (1068, 236, 11), (1022, 272, 18), (962, 314, 27), (900, 356, 37), (852, 396, 47), (826, 430, 55)]); ts = np.linspace(0, 1, len(CA)); tt = np.linspace(0, 1, 260); cx, cy, an = [PI(ts, CA[:, i])(tt) for i in range(3)]; ca = np.zeros((H, W), np.float32)
-    for x, y, a in zip(cx, cy, an): cv2.ellipse(ca, (int(x * k), int(y * k)), (max(1, int(a * k)), max(1, int(a * .30 * k))), 0, 0, 360, 1., -1, cv2.LINE_AA)
-    ca = cv2.GaussianBlur(ca, (0, 0), 3.2 * k) * np.clip(.8 + .35 * jir, .3, 1); ro = np.zeros((H, W), np.float32)
-    for q in (-.42, .40): cv2.polylines(ro, [np.int32([((x + a * q) * k, y * k) for x, y, a in zip(cx, cy, an)])], False, 1., max(1, round(1.6 * k)), cv2.LINE_AA)
-    ro = cv2.GaussianBlur(ro, (0, 0), 1.0 * k)
-    out = im * (1 - suelo * hondo_ * (1 - llama))[..., None]; al = cv2.GaussianBlur(im, (0, 0), 14 * k); cerca = np.clip(1 - dd / 300, .15, 1) * suelo * (1 - llama); fig = sua(luzfu, .10, .19)  # (`fig`: lo que no es una silueta: las vetas no se pintan encima de nadie)
-    out *= (1 + .26 * ve * cerca * fig)[..., None]; out += (al * .46 + np.float32([.012, .020, .030])) * (ca * .62 * suelo * fig * (1 - llama))[..., None]; out *= (1 - .30 * ro * suelo * fig)[..., None]
-    # cada antorcha alumbra el suelo donde pisa quien la lleva, y a sus pies hay sombra y mata: (x de la llama, x y y de los pies, ancho, cuánto)
-    for lx, px, py, a, c in ((126, 80, 603, 62, .30), (332, 296, 486, 52, .34), (525, 497, 382, 42, .36), (719, 697, 287, 33, .36), (914, 944, 231, 28, .34), (1250, 1272, 226, 26, .30), (1206, 1229, 282, 32, .34), (1147, 1186, 362, 38, .36), (1097, 1146, 450, 46, .36), (1042, 1100, 603, 60, .30)):
-        e = a / 60; poz = np.exp(-(((X - (px * .45 + lx * .55)) / (a * 2.5)) ** 2 + ((Y - py - 5 * e) / (a * .62)) ** 2)); poz *= suelo * np.clip(.62 + .55 * ve * fig + .16 * jir, .15, 1.6); out += poz[..., None] * np.float32([.045, .19, .42]) * c
-        so = np.exp(-(((X - px - 3 * e) / (a * .72)) ** 2 + ((Y - py - 1.5 * e) / (a * .13)) ** 2) * 1.4) * suelo; out *= (1 - .72 * so)[..., None]; tu = np.zeros((H, W), np.float32)
-        for _ in range(int(46)): x = px + az.normal(0, a * .42); h = az.uniform(4, 15) * e; t = az.uniform(-.45, .45) * h; y = py + az.uniform(1, 6) * e; cv2.polylines(tu, [np.int32([(u * k * 8, w * k * 8) for u, w in ((x, y), (x + t * .35, y - h * .6), (x + t, y - h))])], False, float(az.uniform(.5, 1)), max(1, round(1.3 * k * e)), cv2.LINE_AA, 3)
-        ti = cv2.GaussianBlur(im, (0, 0), 20 * k) * .30; out = out * (1 - tu[..., None] * .92) + ti * tu[..., None] * .92
-    # y un jirón de niebla que cruza la loma por delante, para que siga siendo la misma noche
-    ni = np.clip(rui(7, 4) * .5 + rui(16, 8) * .3 - .15, 0, 1) * suelo * sua(d, 16, 90) * .20; out = out * (1 - ni[..., None]) + cv2.GaussianBlur(im, (0, 0), 26 * k) * 1.02 * ni[..., None]
-    gr = az.normal(0, .0075, (H, W)).astype(np.float32); out += (gr * suelo)[..., None]; cv2.imwrite(sal, (np.clip(out, 0, 1) * 255 + .5).astype(np.uint8)); return sal
 @cuadro
-def gt():  # las antorchas que reciben al rey sin calor
-    s = C(loma(f'{B}/finales_hf/gente.png', f'{B}/finales_hf/gente_loma.png'), 1376, crece=2.6); T = [(91, 238), (242, 186), (380, 147), (522, 104), (664, 72), (907, 66), (877, 106), (832, 155), (798, 192), (757, 236)]
-    # (solo la llama: el resplandor que está pintado alrededor también es naranja, y si arde se le ve el canto)
+def gt():  # las antorchas que reciben al rey sin calor: la gente del óleo sobre su loma de verdad (loma_antorchas.py, que también deja medido lo cerca que está cada punto y cuánto alumbra el fuego en el suelo)
+    s = C(f'{B}/finales_hf/gente_loma.png', 2048, crece=.8, sabida=1376); T = [(91, 238), (242, 186), (380, 147), (522, 104), (664, 72), (907, 66), (877, 106), (832, 155), (798, 192), (757, 236)]
+    # (solo la llama: el resplandor que está pintado alrededor también es naranja, y si arde se le ve el canto. Y el charco de luz de cada una: se aviva y titila con ella)
     m = np.zeros((s.gh, s.g), np.float32)
     for x, y in T: m = np.maximum(m, np.clip(1.5 - 1.5 * np.hypot((s.X - x) / 20, (s.Y - y) / 30), 0, 1))
-    am = s.ig[..., 1] - s.ig[..., 0]; s.sal('gt', s.cielo(.16, 26, 330) * .9, None, cv2.GaussianBlur(np.clip(s.sua(am, .20, .40) * m, 0, 1), (0, 0), .8), q=90)
+    am = s.ig[..., 1] - s.ig[..., 0]; ch, so = cv2.split(cv2.resize(cv2.imread(f'{B}/finales_hf/gente_loma_f.png'), (s.g, s.gh), interpolation=cv2.INTER_AREA).astype(np.float32) / 255)[:2]  # (los charcos de luz, y lo que no es niebla)
+    s.sal('gt', (1 - so) * s.lejos(so, 26) * .9, None, np.maximum(cv2.GaussianBlur(np.clip(s.sua(am, .20, .40) * m, 0, 1), (0, 0), .8), ch), q=90)
 @cuadro
 def t1():  # la tumba de Vigdis en el paso del norte: limpia, con su farol; la _f es el mismo sitio con la nieve encima (k.mas.nevada la pone y la saca por manchones)
     s = C(f'{B}/finales_hf/tumba.png', 1344, crece=3.4); n = cv2.resize(cv2.imread(f'{B}/finales_hf/tumba_n.png'), (s.W, s.H), interpolation=cv2.INTER_LANCZOS4); s.sal('t1', s.cielo(.10, 30, 240) * .9, None, lumbre(s, [(343, 416)], 60), q=90, fondo=n, fw=1344)

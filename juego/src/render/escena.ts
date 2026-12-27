@@ -141,7 +141,8 @@ const congelados = new WeakSet<object>();
 const ES_FUEGO = /fogata|hoguera|brasero|pira|antorcha|fuego|caldero|hogar/;
 import { acc } from '../nucleo/accesible';
 import { cineActivo, aplicarCine, loteCine } from './cine_gl';
-import { corteDe, juntarTiras, pintaPiso, type Franja, type ItemJ } from './juntar_tiras';
+import { porProf } from './ordenar';
+import { corteDe, dibGrupo, empezarTiras, juntarTiras, pintaPiso, type Franja, type ItemJ } from './juntar_tiras';
 import { empezarRelieve, aplicarLuzGPU, relieveCine, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, relieveEnLote, parLote, lab } from './luz_gpu';
 import { tramo, cerrarTramos, rend } from '../nucleo/rendimiento';
 import { fijarGanchoRelieve, relieveDe, imagenViva } from '../motor/assets'; // (imagenViva: sin la pieza bajada no va su fuego; los vitrales de la catedral se veían flotando sobre el pasto)
@@ -429,7 +430,11 @@ function puertaCatedral(j: Juego, dt: number, t: number) {
   }
 }
 fijarGanchoRelieve(ganchoRelieve);
-export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
+/** (27 dic 2026) `Math.hypot` cuida los números enormes y por eso es diez veces más lento que la raíz, y suelta basura. Pintando se llama miles de veces por cuadro: ahí va la raíz de siempre. Fuera de esto no se
+ *  toca (la generación de los mapas compara con él y tiene que dar exactamente lo mismo). `__hypotLento` lo deja. */
+const hypotDe = Math.hypot, hypotYa = function (a: number, b: number, c?: number): number { const n = arguments.length; return n === 2 ? Math.sqrt(a * a + b * b) : n === 3 ? Math.sqrt(a * a + b * b + c! * c!) : hypotDe.apply(Math, arguments as any); };
+export function dibujarMundo(j: Juego, dt: number, tiempo: number) { if ((window as any).__hypotLento) return dibujarMundo0(j, dt, tiempo); (Math as any).hypot = hypotYa; try { dibujarMundo0(j, dt, tiempo); } finally { (Math as any).hypot = hypotDe; } }
+function dibujarMundo0(j: Juego, dt: number, tiempo: number) {
   tramo('camara');
   empezarRelieve(ctx, camCine.on ? null : loteCine());
   const z = j.zona, h = j.heroe;
@@ -644,6 +649,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   cajasPoder(cajasCuerpos, aPant, W, H); // (25 dic: y los poderes: la estatua con un fuego al lado también va en tiras, bajo_lo_alto.ts)
   const fViento = (window as any).__sinViento ? 0 : z.tipo === 'mazmorra' ? 0.25 : z.lluvia ? 1.9 : 1;
   let nMecen = 0, nDoblan = 0;
+  const juntas = !(window as any).__tirasSueltas && !(window as any).__mideCajas; if (juntas) empezarTiras(ctx);
   // (el número con que se ordena el héroe contra lo grande, profHeroe; con él se decide también qué pieza le abre la ventana)
   const hp = (window as any).__heroProfFijo ? h.x + h.y : profHeroe(j, h);
   // objetos del mapa
@@ -736,7 +742,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (la columna [a, b) del cuadro, ¿pisa la caja de un cuerpo? solo eso va partido: lo demás, como antes. `__tirasTodas` lo parte todo)
     // (las filas del cuadro, en la columna [a, b), que pisan las cajas de los cuerpos: con un margen de 8)
     let cajasP = cajasCuerpos; // (las que parten esta pieza: todas, salvo en una obra con luz viva, `cajasQueParten`)
-    const filasCuerpo = (a: number, b: number): [number, number] | null => { const x0 = px - q.ax + a, x1 = px - q.ax + b, y0 = py - q.ay; let f0 = Infinity, f1 = -Infinity; for (let i = 0; i < cajasP.length; i += 4) if (cajasP[i] < x1 && cajasP[i + 2] > x0) { f0 = Math.min(f0, cajasP[i + 1] - y0 - 8); f1 = Math.max(f1, cajasP[i + 3] - y0 + 8); } return f1 > f0 ? [Math.max(0, Math.floor(f0)), Math.min(q.h, Math.ceil(f1))] : null; };
+    const filasCuerpo = (a: number, b: number): number => { const x0 = px - q.ax + a, x1 = px - q.ax + b, y0 = py - q.ay; let f0 = Infinity, f1 = -Infinity; for (let i = 0; i < cajasP.length; i += 4) if (cajasP[i] < x1 && cajasP[i + 2] > x0) { f0 = Math.min(f0, cajasP[i + 1] - y0 - 8); f1 = Math.max(f1, cajasP[i + 3] - y0 + 8); } return f1 > f0 ? Math.max(0, Math.floor(f0)) * 8192 + Math.max(0, Math.min(q.h, Math.ceil(f1))) : -1; };
     const toca = (a: number, b: number) => { const x0 = px - q.ax + a, x1 = px - q.ax + b, y0 = py - q.ay, y1 = y0 + q.h; for (let i = 0; i < cajasP.length; i += 4) if (cajasP[i] < x1 && cajasP[i + 2] > x0 && cajasP[i + 1] < y1 && cajasP[i + 3] > y0) return true; return false; };
     if (tiras && cerca2 && !W_.__piezasEnteras) {
       let k = ''; for (const t of tiras) k += W_.__tirasTodas || toca(t.a, t.b) ? '1' : '0';
@@ -801,10 +807,12 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       if ((o as any).alfaCine !== undefined) { alfa *= (o as any).alfaCine; if (alfa <= 0.004) continue; }
       let recCv: HTMLCanvasElement | null | undefined;
       const brL = q.ay > 200 && !monumentoPieza(o.id) ? conBruma(q, colorBruma) : null, lisa: Item['lisa'] = alfa === 1 && !ciz && kRec <= 0.01 && !!q.img ? { br: brL, rel: !brL || conRel(brL), pb: corteP } : undefined;
+      const seVe = px - q.ax < W && px - q.ax + q.w > 0 && py - q.ay < H && py - q.ay + q.h > 0;
       for (const t of tiras as { a: number; b: number; prof: number; y1?: number; y0?: number; capa?: boolean }[]) {
         // (y0: un tramo de lo de atrás de la tira, con su número, t3202; bajoLoAlto lo mira como una pieza más, con sus filas y su número)
+        if (lisa && seVe && juntas) { const ty = t.y0 ?? 0; items.push({ lisa, prof: t.prof, t: 'objetos', o, q, px, py, fa: t.a, fb: t.b, fy: (t.y1 ?? q.h) - ty, fy0: ty, draw: dibGrupo }); continue; } // (27 dic: las que no llevan nada propio las pinta juntar_tiras.ts)
         const ty = t.y0 ?? 0, th = (t.y1 ?? q.h) - ty, sub = { ...q, x: q.x + t.a, w: t.b - t.a, ax: q.ax - t.a, y: q.y + ty, ay: q.ay - ty, h: th } as Cuadro;
-        items.push({ lisa: px - q.ax < W && px - q.ax + q.w > 0 && py - q.ay < H && py - q.ay + q.h > 0 ? lisa : undefined, prof: t.prof, t: 'objetos', o, q, px, py, fa: t.a, fb: t.b, fy: th, fy0: ty, draw: () => {
+        items.push({ prof: t.prof, t: 'objetos', o, q, px, py, fa: t.a, fb: t.b, fy: th, fy0: ty, draw: () => {
           const x0 = px - sub.ax, mgc = Math.abs(ciz) * q.h + 2; if (x0 + sub.w + mgc < 0 || x0 - mgc > W || py - q.ay > H || py - q.ay + q.h < 0) return;
           if (alfa < 1) ctx.globalAlpha = alfa;
           // (lo que se mece, cada tira con el mismo cizallado desde el pie: juntas dan la pieza entera mecida)
@@ -1100,8 +1108,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   bajoLoAlto(items, aPant, W, H, ctx, profCuerpos);
   if ((window as any).__ordenDbg) (window as any).__ordenUlt = items.map((it) => ({ p: it.prof, t: it.t, ax: it.ax, ay: it.ay, b: it.banda, o: (it.o as any)?.id, ...(it.o ? { cx: (it.o as any).cx, cy: (it.o as any).cy, l: (it.fa ?? 0) - (it.q?.ax ?? 0), r: (it.fb ?? it.q?.w ?? 0) - (it.q?.ax ?? 0), u: ((it as any).fy0 ?? 0) - (it.q?.ay ?? 0), v: ((it as any).fy0 ?? 0) + ((it as any).fy ?? it.q?.h ?? 0) - (it.q?.ay ?? 0) } : {}), d: String(it.draw).slice(0, 80) }));
   items.push({ prof: -9e4, t: 'cuerpos', draw: () => (unaCapa() ? pintarSombras(ctx, W, H, aPant) : pegarQuietas(ctx)) }); // (todas las sombras de una vez sobre el piso, render/capa_sombras.ts)
-  items.sort((a, b) => a.prof - b.prof);
-  if (!(window as any).__mideCajas) items = juntarTiras(items as ItemJ[], ctx) as Item[];
+  porProf(items);
+  if (!(window as any).__mideCajas) items = juntarTiras(items as ItemJ[]) as Item[];
   if (rend.on) { let cur = ''; for (const it of items) { const t = it.t ?? 'otros'; if (t !== cur) tramo(cur = t); it.draw(); } }
   else if ((window as any).__mideCajas) pintarMidiendo(ctx, items as any, aPant);
   else for (const it of items) it.draw();
@@ -2087,7 +2095,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     // junto a un fuego el realce baja: el cuerpo queda en clave baja y lo dibuja el filo de luz (ver reflejos)
     const k = ((window as any).__realce ?? (e.tipo === 'heroe' ? REALCE.heroe : (e as any).dueno || e.tipo === 'npc' ? REALCE.aliado : REALCE.monstruo)) * (1 - 0.55 * luzFuerte(e, px, py)) * claveRealce(q, e);
     // (en el pueblo hay luz de sobra: nada)
-    if (k > 0) { ctx.save(); ctx.globalCompositeOperation = (window as any).__realceModo ?? 'screen'; ctx.globalAlpha = k * tapa; dibujar(ctx, q, px, py, esc); ctx.restore(); }
+    if (k > 0) { const ga = ctx.globalAlpha, gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = (window as any).__realceModo ?? 'screen'; ctx.globalAlpha = k * tapa; dibujar(ctx, q, px, py, esc); ctx.globalAlpha = ga; ctx.globalCompositeOperation = gc; }
   }
   if (alfaM * tapa < 1) ctx.globalAlpha = 1;
   if (vv && ok && e.tipo === 'monstruo') llamaRonda(ctx, m, px, py, esc, vv, dirMon, Math.min(fs.length - 1, i), tiempo);

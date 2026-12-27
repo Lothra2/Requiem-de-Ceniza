@@ -73,6 +73,7 @@ import { medir, empezarCuadro, terminarCuadro, dibujarRendimiento } from './nucl
 import { cargarOpciones, opciones, guardarOpciones, dibujarIntro, menuPrincipal, dibujarSeleccion, dibujarCrear, dibujarOpciones, pantallaCarga, reiniciarOpciones, precalentarMenus } from './ui/menus';
 import { hud, etiquetasMundo } from './ui/hud_rects';
 import { altoHudTactil } from './ui/movil_pelea';
+import { pasoLetras } from './ui/letras_previas';
 import { abrirTienda, cerrarPaneles, cambiarAgresivo, rectPanel, compacto, teclaAtajo, precalentarHeroe, pistaRosetonT } from './ui/juego_ui';
 import { empezarCarga, pantallaViaje, precargarViaje } from './ui/carga';
 import { pedirLetra } from './ui/letra_libro';
@@ -1082,12 +1083,13 @@ function reportarFallo(e: unknown, donde: string) {
 }
 (window as any).__fallos = () => { try { return JSON.parse(localStorage.getItem('marca.fallos') ?? '[]'); } catch { return []; } };
 function cuadro(ahora: number) {
-  requestAnimationFrame(cuadro);
-  try { cuadroSeguro(ahora); } catch (e) { reportarFallo(e, 'cuadro'); try { finCuadro(); } catch { /* nada */ } }
+  requestAnimationFrame(cuadro); (window as any).__enCuadro = ++nCuadro; // (lo que se cuenta una vez por cuadro, como la firma del equipo)
+  try { cuadroSeguro(ahora); } catch (e) { reportarFallo(e, 'cuadro'); try { finCuadro(); } catch { /* nada */ } } finally { (window as any).__enCuadro = 0; }
 }
+let nCuadro = 0;
 let carga0: HTMLElement | null = document.getElementById('carga0');
 function cuadroSeguro(ahora: number) {
-  marcarCuadro(ahora); empezarCuadro(ahora);
+  const ahoraJS = performance.now(); marcarCuadro(ahora); empezarCuadro(ahora);
   cuadroAhorro(ahora, estado === 'juego'); // (nucleo/calidad.ts: si el aparato va trabado, baja lo cosmético de los enemigos comunes)
   cuidarMemoria(ahora); if (estado === 'juego' || estado === 'zona' || estado === 'cine') cuidarViva();
   // (nunca hacia atrás: si el reloj del sistema retrocede, un paso negativo dejaba el tiempo del juego en negativo)
@@ -1103,6 +1105,7 @@ function cuadroSeguro(ahora: number) {
   try { dibujarPasoMenu(); } catch (e) { reportarFallo(e, 'paso_menu'); }
   dibujarVeloVuelta();
   terminarCuadro(); dibujarRendimiento();
+  if (estado === 'juego' && j) try { pasoLetras(j, performance.now() - ahoraJS); } catch { /* las letras salen igual, en su momento */ }
   finCuadro();
 }
 // autoguardado: cada 30 s en partida y al ocultar o cerrar la pestaña (antes solo al cambiar de zona)

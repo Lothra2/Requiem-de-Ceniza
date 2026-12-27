@@ -1637,21 +1637,34 @@ const REALCE = { heroe: 0.4, aliado: 0.22, monstruo: 0.22 };
  * entero hasta 0,42, nada desde 0,72. Se mide una vez por cuadro, a 12 x 12. `__realceFijo` lo de antes.
  */
 const lumCuadros = new WeakMap<object, number>();
-let lumCv: HTMLCanvasElement | null = null;
+let lumCv: HTMLCanvasElement | null = null, lumRec: HTMLCanvasElement | null = null;
 // (25 dic) En un PC con tarjeta la luz sale de lo que ya leyó un hilo aparte (motor/lectura.ts): antes cada cuadro nuevo de cada enemigo paraba el juego a esperar a la tarjeta. Y el
 //  héroe al vuelo, que estrena dibujo en cada cuadro, se mide uno cada 2,5 s: su luz media no cambia de un paso al otro. `__lecturaVieja` lo de antes.
 const lumDe = new WeakMap<object, { l: number; t: number; q: Cuadro | null }>();
 function medirLuz(q: Cuadro): number {
   try {
-    lumCv ??= document.createElement('canvas'); lumCv.width = lumCv.height = 12; const c = lumCv.getContext('2d', { willReadFrequently: true })!;
-    c.clearRect(0, 0, 12, 12); c.drawImage(q.img as CanvasImageSource, q.x, q.y, q.w, q.h, 0, 0, 12, 12);
+    if (!lumCv) { lumCv = document.createElement('canvas'); lumCv.width = lumCv.height = 12; } const c = lumCv.getContext('2d', { willReadFrequently: true })!;
+    // (primero el pedazo a su tamaño y después la reducción: reducir directo desde la lámina de 2048 x 2048 la hacía achicar entera, 4 ms por cada cuerpo)
+    if (!lumRec || lumRec.width < q.w || lumRec.height < q.h) { const w = Math.max(q.w, lumRec?.width ?? 0), h = Math.max(q.h, lumRec?.height ?? 0); lumRec = document.createElement('canvas'); lumRec.width = w; lumRec.height = h; }
+    const r = lumRec.getContext('2d', { willReadFrequently: true })!; r.imageSmoothingEnabled = false; r.globalCompositeOperation = 'copy'; r.drawImage(q.img as CanvasImageSource, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h);
+    c.clearRect(0, 0, 12, 12); c.drawImage(lumRec, 0, 0, q.w, q.h, 0, 0, 12, 12);
     const d = c.getImageData(0, 0, 12, 12).data; let s = 0, n = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; n++; }
     return n ? s / n : 0;
   } catch { return 0; }
 }
 /** La luz media del cuadro sin parar a esperar (null: viene en camino). */
-const luzDe = (q: Cuadro): number | null => { const L = lecturaDe(q); return L ? luzMedia(L, q) : L === null ? null : medirLuz(q); };
+// (27 dic 2026: en el teléfono se lee directo, y al empezar una pelea eran diez lecturas en un mismo cuadro: van dos por cuadro, y mientras le toca vale la del cuadro de antes de ese cuerpo)
+let medidasLuz = 0, medidasDe = -1, medidaUlt = 0;
+/** `sabida`: ese cuerpo ya tiene su luz medida de un cuadro anterior (casi igual): lo nuevo puede esperar, de a uno cada seis cuadros. */
+const luzDe = (q: Cuadro, sabida = false): number | null => {
+  const L = lecturaDe(q); if (L !== undefined) return L && luzMedia(L, q);
+  // (el mismo pedazo de lámina llega en objetos distintos, uno por cada cuerpo o rumbo que lo usa: se guarda por su lugar en la lámina)
+  const k = q.atlas ? `${q.atlas}|${q.x},${q.y}` : '', ya = k ? lumPorLugar.get(k) : undefined; if (ya !== undefined) return ya;
+  const c = (window as any).__enCuadro | 0; if (c) { if (sabida && c - medidaUlt < 6) return null; if (c !== medidasDe) { medidasDe = c; medidasLuz = 0; } if (++medidasLuz > 2) return null; medidaUlt = c; }
+  const l = medirLuz(q); if (k) { if (lumPorLugar.size > 6000) lumPorLugar.clear(); lumPorLugar.set(k, l); } return l;
+};
+const lumPorLugar = new Map<string, number>();
 function claveRealce(q: Cuadro, e?: object): number {
   if ((window as any).__realceFijo || !q.img) return 1;
   let l = lumCuadros.get(q);
@@ -1661,7 +1674,7 @@ function claveRealce(q: Cuadro, e?: object): number {
       if (u.q) { const v = luzDe(u.q); if (v !== null) { u.l = v; u.q = null; u.t = ahora; } else if (ahora - u.t > 4000) u.q = null; }
       else if (ahora - u.t > 2500) { const v = luzDe(q); if (v === null) { u.q = q; u.t = ahora - 2500; } else { u.l = v; u.t = ahora; } }
       l = u.l;
-    } else { const v = luzDe((q as any).base ?? q); if (v === null) l = u?.l ?? 0; else { l = v; lumCuadros.set(q, l); if (u) u.l = l; } }
+    } else { const v = luzDe((q as any).base ?? q, !!u && u.l > 0); if (v === null) l = u?.l ?? 0; else { l = v; lumCuadros.set(q, l); if (u) u.l = l; } }
   }
   return Math.max(0, Math.min(1, 1 - (l - 0.42) / 0.3));
 }

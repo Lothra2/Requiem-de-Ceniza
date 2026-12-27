@@ -1,5 +1,5 @@
 // Medidor de fluidez como en un PC con tarjeta: los lienzos viven en la tarjeta (Mesa por EGL) y, con NOOP=1, la tarjeta no pinta nada: lo que queda es lo que cuestan el hilo del juego y el hilo que
-// le habla a la tarjeta (CrGpuMain), que es lo que frena un PC con una RTX. Uso: rend.cjs <zona> <quieto|camina|pelea|aldea> [clase]
+// le habla a la tarjeta (CrGpuMain), que es lo que frena un PC con una RTX. Uso: rend.cjs <zona> <quieto|camina|pelea|aldea> [clase]   (MOVIL=1: como un iPhone acostado)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [,, ZONA = 'a1_paramo', ESC = 'camina', CLASE = 'alquimista'] = process.argv; const E = process.env;
@@ -7,8 +7,9 @@ const URL = E.URL || 'http://127.0.0.1:5190/?modo=b', W = +(E.VW || 1920), H = +
 (async () => {
   const args = ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-accelerated-2d-canvas', '--disable-frame-rate-limit', '--disable-gpu-vsync', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'];
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args, env: { ...E, LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: 'llvmpipe', ...(E.NOOP ? { GALLIUM_NOOP: 'true' } : {}) } });
-  const c = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
-  await p.addInitScript(([bs, op]) => { window.__vueloLento = 1e9; window.__vueloIgual_ = true; window.__vueloCiego = true; for (const k of bs) window[k] = true; localStorage.setItem('marca.intro', '1'); localStorage.setItem('prueba.marca.intro', '1'); for (const q of ['marca.opciones', 'prueba.marca.opciones']) if (!localStorage.getItem(q)) localStorage.setItem(q, op); }, [['__atlasLienzo', '__cine', ...(E.BANDERAS || '').split(',')].filter(Boolean), JSON.stringify({ vista: +(E.VISTA || 1), luz: 1, imagen: 'cine' })]);
+  const c = await b.newContext(E.MOVIL ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' } : { viewport: { width: W, height: H }, deviceScaleFactor: 1 }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
+  await p.addInitScript(([bs, op]) => { window.__vueloLento = 1e9; window.__vueloIgual_ = true; window.__vueloCiego = true; for (const k of bs) window[k] = true; localStorage.setItem('marca.intro', '1'); localStorage.setItem('prueba.marca.intro', '1'); for (const q of ['marca.opciones', 'prueba.marca.opciones']) if (!localStorage.getItem(q)) localStorage.setItem(q, op); }, [[...(E.MOVIL ? [] : ['__atlasLienzo', '__cine']), ...(E.BANDERAS || '').split(',')].filter(Boolean), JSON.stringify(E.MOVIL ? {} : { vista: +(E.VISTA || 1), luz: 1, imagen: 'cine' })]);
+  if (E.MIRA) await p.addInitScript({ path: E.MIRA });
   if (E.CUENTA) await p.addInitScript({ path: __dirname + '/cuenta.js' });
   const est = () => p.evaluate(() => window.__estado && window.__estado()).catch(() => null);
   const aMenu = async () => { for (let i = 0; i < 160; i++) { await p.waitForTimeout(500); if (await est() === 'menu') return; } };
@@ -41,7 +42,7 @@ const URL = E.URL || 'http://127.0.0.1:5190/?modo=b', W = +(E.VW || 1920), H = +
   const c0 = await cal();
   const h0 = await p.evaluate(() => { const h = window.__juego().heroe; window.__rq.on = true; return [h.x, h.y]; }); await p.waitForTimeout(SEG * 1000);
   const r = await p.evaluate(() => { const R = window.__rq; R.on = false; const h = window.__juego().heroe; return { t: R.t, js: R.js, h: [h.x, h.y], fases: window.__rendFases ? window.__rendFases.leer() : null, gpu: window.__gpu, pelea: window.__enPelea, vuelo: (() => { try { return window.__vueloEstado(); } catch (e) { return String(e).slice(0, 80); } })(), roto: window.__vueloRoto, guard: { ...window.__guardados }, lote: { ...window.__loteRelieve }, tiras: { ...window.__tirasJuntas }, mem: Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576) }; });
-  const c1 = await cal(); r.cal = +((c0 + c1) / 2).toFixed(2);
+  if (E.MIRA) console.log('MIRA ' + JSON.stringify(await p.evaluate(() => window.__ml), null, 1)); const c1 = await cal(); r.cal = +((c0 + c1) / 2).toFixed(2);
   if (E.TRAZA !== '0') { const fin = new Promise((ok) => cdp.once('Tracing.tracingComplete', ok)); await cdp.send('Tracing.end'); await Promise.race([fin, new Promise((ok) => setTimeout(ok, 40000))]); }
   const dt = r.t.slice(1).map((v, i) => v - r.t[i]).sort((a, b) => a - b), js = [...r.js].sort((a, b) => a - b), q = (v, k) => +(v[Math.min(v.length - 1, Math.floor(v.length * k))] || 0).toFixed(1);
   const out = { cal: r.cal, zona: ZONA, esc: ESC, clase: CLASE, cuadros: r.t.length, fps: +(r.t.length / SEG).toFixed(1), cuadro: { med: q(dt, .5), p95: q(dt, .95), p99: q(dt, .99), peor: q(dt, 1) }, js: { med: q(js, .5), p95: q(js, .95), p99: q(js, .99), peor: q(js, 1) }, anduvo: +Math.hypot(r.h[0] - h0[0], r.h[1] - h0[1]).toFixed(1), pelea: r.pelea, vuelo: r.vuelo, roto: r.roto, gpu: r.gpu && r.gpu.nombre };

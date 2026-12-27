@@ -425,6 +425,7 @@ function soltarRelieves(mantener: Set<string>, tope: number, total: number, edad
 /** (27 dic 2026, Rick: «no es fluido ni en el PC») En el PC los relieves no se soltaban nunca: cada sitio nuevo sumaba unos 100 MB y una partida larga pasaba de varios GB, con el navegador entero apretado.
  *  Lo de los sitios de antes que lleva rato sin dibujarse se suelta cuando entre todos pasan del tope (si vuelven a hacer falta, bajan del caché). `__relSinPoda` lo de antes. */
 export function podarRelieves(mantener: Set<string>, topeMB: number, edadMs: number): number { if ((window as any).__relSinPoda) return 0; const t = memoriaRel() * 1e6; return t > topeMB * 1e6 ? soltarRelieves(mantener, topeMB * 1e6, t, edadMs) : 0; }
+let uso = 0, usoDe = -1;
 export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanvasElement | null {
   relUsado.set(nombre, ahoraCuadro);
   const r = rels.get(nombre); if (r === 'bajando') faltantes.n++; if (r !== undefined) return r === 'bajando' ? null : r;
@@ -432,9 +433,10 @@ export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanv
   // (iPhone, 7 dic 2026: el páramo se cerró con 372 MB de atlas y 308 de relieves. Lo que está en pantalla no se puede soltar, así que el
   // tope no alcanzaba: en el teléfono un relieve nuevo no se baja si con él se pasa del tope; ese sprite va con la luz de siempre.
   // No se anota como nulo: se vuelve a probar cuando haya sitio. `__relSinTope` lo de antes)
+  // (27 dic 2026: con el tope lleno esta cuenta se hacía entera por cada pieza dibujada, en cada cuadro: casi un quinto del tiempo del juego en el teléfono. Se saca una vez por cuadro)
   if (memoriaJusta() && !(globalThis as any).__relSinTope) {
-    let pend = 0; for (const [n, r] of rels) if (r === 'bajando') pend += bytesAtlas(n.slice(0, -2));
-    if (memoriaAtlas() * 1e6 + memoriaRel() * 1e6 + pend + bytesAtlas(nombre.slice(0, -2)) > topeImagenes() * 1e6) return null;
+    if (usoDe !== ahoraCuadro) { usoDe = ahoraCuadro; let pend = 0; for (const [n, r] of rels) if (r === 'bajando') pend += bytesAtlas(n.slice(0, -2)); uso = memoriaAtlas() * 1e6 + memoriaRel() * 1e6 + pend; }
+    const mas = bytesAtlas(nombre.slice(0, -2)); if (uso + mas > topeImagenes() * 1e6) return null; uso += mas;
   }
   rels.set(nombre, 'bajando'); void (esReceta(nombre) ? armarReceta(nombre, (q) => urlDe((man as any).rel[q][0])).then((b) => (b && atlasEnLienzo() && !(window as any).__loteUsa ? (enLienzo(b) as any) : b)) : bajar(urlDe(a[0]), false, true)).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
 }

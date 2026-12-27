@@ -26,14 +26,14 @@ export function empezarRelieve(c: CanvasRenderingContext2D, gl: WebGL2RenderingC
   const w = c.canvas.width, h = c.canvas.height;
   if (!relCv) { relCv = document.createElement('canvas'); altCv = document.createElement('canvas'); relC = relCv.getContext('2d')!; altC = altCv.getContext('2d')!; }
   if (relCv.width !== w || relCv.height !== h) { relCv.width = altCv!.width = w; relCv.height = altCv!.height = h; }
-  relC!.setTransform(1, 0, 0, 1, 0, 0); altC!.setTransform(1, 0, 0, 1, 0, 0);
+  relC!.setTransform(1, 0, 0, 1, 0, 0); altC!.setTransform(1, 0, 0, 1, 0, 0); puesta = null; seguirTransf(c);
   relC!.clearRect(0, 0, w, h); altC!.clearRect(0, 0, w, h);
   relC!.imageSmoothingEnabled = false; altC!.imageSmoothingEnabled = false;
   principal = c; activo = true;
 }
 
 /** Los lienzos de relieve y alto del cuadro, si la luz avanzada está pintando sobre `c` (para copiar ahí los trozos del piso). */
-export const lienzosRelieve = (c: CanvasRenderingContext2D): [CanvasRenderingContext2D, CanvasRenderingContext2D] | null => (activo && !enLote && c === principal && relC ? [relC, altC!] : null);
+export const lienzosRelieve = (c: CanvasRenderingContext2D): [CanvasRenderingContext2D, CanvasRenderingContext2D] | null => (activo && !enLote && c === principal && relC ? (puesta = null, [relC, altC!]) : null);
 let enLote = false;
 /** ¿El relieve de este cuadro va en el lote? Entonces los trozos del piso se dejan con `parLote`. */
 export const relieveEnLote = (c: CanvasRenderingContext2D) => activo && enLote && c === principal;
@@ -49,14 +49,17 @@ function seguirTransf(c: CanvasRenderingContext2D) {
   x.transform = (a: number, b: number, d: number, e: number, f: number, h: number) => { x.__tv++; tf.call(c, a, b, d, e, f, h); }; x.resetTransform = () => { x.__tv++; rs.call(c); };
   x.setTransform = (a?: any, b?: number, d?: number, e?: number, f?: number, h?: number) => { x.__tv++; if (b === undefined) st.call(c, a); else st.call(c, a, b, d, e, f, h); };
 }
+// (27 dic 2026) La que ya tienen puesta los dos lienzos del relieve: cambiarla en cada pieza era un tercio de lo que costaba el relieve en el teléfono. Null: no se sabe (alguien más los tocó).
+let puesta: DOMMatrix | null = null;
+const ponTransf = (tr: DOMMatrix) => { if (tr === puesta && !(globalThis as any).__relTransfVieja) return; relC!.setTransform(tr); altC!.setTransform(tr); puesta = tr; };
 let falto = false;
 /** Mientras se pinta un trozo del piso guardado: el gancho dibuja su relieve en los lienzos del trozo. */
 export function desviarRelieve(c: CanvasRenderingContext2D, r: CanvasRenderingContext2D, a: CanvasRenderingContext2D) {
-  const antes = { principal, relC, altC, activo, esHeroe, enLote }; enLote = false; principal = c; relC = r; altC = a; activo = true; esHeroe = false; falto = false; return antes;
+  const antes = { principal, relC, altC, activo, esHeroe, enLote }; enLote = false; principal = c; relC = r; altC = a; activo = true; esHeroe = false; falto = false; puesta = null; return antes;
 }
 /** Vuelve al lienzo de siempre. Devuelve false si algún relieve estaba bajando (el trozo no se guarda). */
 export function devolverRelieve(a: ReturnType<typeof desviarRelieve>): boolean {
-  ({ principal, relC, altC, activo, esHeroe, enLote } = a); return !falto;
+  ({ principal, relC, altC, activo, esHeroe, enLote } = a); puesta = null; return !falto;
 }
 let esHeroe = false;
 /** Mientras se pinta el héroe: su silueta va en el azul del lienzo de altura (B no lo usa nada más) y el pase de luz no
@@ -76,7 +79,7 @@ export function ganchoRelieve(c: CanvasRenderingContext2D, q: Cuadro, im: Canvas
     meter(transf(c), n as any, a as any, im as any, q.x, q.y, q.w, q.h, dx, dy, q.w * escala, q.h * escala, c.globalAlpha, esHeroe); return;
   }
   if (!relC) return;
-  const tr = c.getTransform(); relC.setTransform(tr); altC!.setTransform(tr);
+  ponTransf(transf(c));
   relC.globalAlpha = altC!.globalAlpha = c.globalAlpha;
   const dx = escala === 1 ? Math.round(x - q.ax) : x - q.ax * escala, dy = escala === 1 ? Math.round(y - q.ay) : y - q.ay * escala, dw = q.w * escala, dh = q.h * escala;
   const n = q.rel ?? relDe(q.atlas + '_n'), a = q.alt ?? relDe(q.atlas + '_h');
@@ -110,7 +113,7 @@ export function ganchoVentana(c: CanvasRenderingContext2D, q: Cuadro, im: Canvas
   if (enLote) { meter(transf(c), n as any, a as any, im as any, q.x + x1, q.y + y1, dw, dh, dx, dy, dw, dh, c.globalAlpha, esHeroe, masc, q.x + mx, q.y + my); return; }
   if (!relC) return;
   const corta = (i: number, g: CanvasImageSource) => { const t = propio(i, dw, dh); t.c.globalCompositeOperation = 'copy'; t.c.drawImage(g, q.x + x1, q.y + y1, dw, dh, 0, 0, dw, dh); t.c.globalCompositeOperation = 'destination-out'; t.c.drawImage(masc, x1 - mx, y1 - my, dw, dh, 0, 0, dw, dh); t.c.globalCompositeOperation = 'source-over'; return t.cv; };
-  const tr = c.getTransform(); relC.setTransform(tr); altC!.setTransform(tr); relC.globalAlpha = altC!.globalAlpha = c.globalAlpha;
+  ponTransf(transf(c)); relC.globalAlpha = altC!.globalAlpha = c.globalAlpha;
   if (n) relC.drawImage(corta(0, n), 0, 0, dw, dh, dx, dy, dw, dh);
   const borra = !n || !a ? corta(1, im) : null;
   if (!n) { relC.globalCompositeOperation = 'destination-out'; relC.drawImage(borra!, 0, 0, dw, dh, dx, dy, dw, dh); relC.globalCompositeOperation = 'source-over'; }

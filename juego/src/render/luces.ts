@@ -100,6 +100,7 @@ export const COLOR_ELEM: Record<string, [number, number, number]> = {
 };
 const hex = (c: [number, number, number], a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
+const VALE_RAREZA: Record<string, number> = { raro: 1, conjunto: 2, unico: 3, legendario: 4 };
 const LUZ_RAREZA: Record<string, [number, number, number]> = { raro: [255, 230, 90], conjunto: [90, 230, 90], unico: [210, 170, 90], legendario: [255, 110, 40] };
 const ids = new WeakMap<object, string>(); let nId = 0;
 const idDe = (o: object) => { let v = ids.get(o); if (!v) { v = 'x' + nId++; ids.set(o, v); } return v; };
@@ -420,12 +421,14 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     L.push({ id: `lv${mk.cx},${mk.cy}`, x: px, y: py, h: 8, r: 110, c: [255, 80, 20], k: 0.35 + 0.25 * Math.sin(t * 1.7 + mk.cx * 0.7) + R() * 0.08 });
   }
   // botín en el piso: luz del color de su rareza
-  if (!(globalThis as any).__caeJefe) for (const sl of j.suelo) {
-    const o = sl.o; if (!o) continue;
-    const c = LUZ_RAREZA[o.rareza]; if (!c) continue;
-    const [px, py] = aPant(sl.x, sl.y); if (!dentro(px, py, 120)) continue;
-    L.push({ x: px, y: py, h: 30, r: o.rareza === 'legendario' ? 130 : o.rareza === 'unico' ? 110 : 80, c, k: 0.5 + Math.sin(t * 3 + sl.id) * 0.08, sinSombra: true });
-  }
+  // (27 dic 2026: lo que suelta un jefe son diez o quince piezas en el mismo sitio, y cada una con su luz: sumadas teñían la sala entera de naranja, todas a la vez. Un montón da una sola, la de su mejor
+  //  pieza, y entra de a poco. Una pieza sola alumbra como siempre. `__botinLucesTodas` lo de antes)
+  if (!(globalThis as any).__caeJefe) { const M = new Map<number, { sl: any; v: number; n: number }>(), todas = !!(globalThis as any).__botinLucesTodas;
+    for (const sl of j.suelo) { const o = sl.o; if (!o || !LUZ_RAREZA[o.rareza]) continue; const v = VALE_RAREZA[o.rareza] ?? 0, k = todas ? -sl.id : Math.round(sl.x / 4) * 4096 + Math.round(sl.y / 4), q = M.get(k); if (!q) M.set(k, { sl, v, n: 1 }); else { q.n++; if (v > q.v) { q.v = v; q.sl = sl; } } }
+    const reparte = todas ? 1 : Math.min(1, 2.4 / Math.max(1, M.size)); for (const [k, { sl }] of M) {
+      const o = sl.o, c = LUZ_RAREZA[o.rareza]!; const [px, py] = aPant(sl.x, sl.y); if (!dentro(px, py, 120)) continue;
+      L.push({ id: todas ? undefined : `bt${k}`, x: px, y: py, h: 30, r: o.rareza === 'legendario' ? 130 : o.rareza === 'unico' ? 110 : 80, c, k: (0.5 + Math.sin(t * 3 + sl.id) * 0.08) * reparte, sinSombra: true });
+    } }
   // portal
   if (j.portal) {
     const pz = (j as any).portalZona === z.id ? aPant(j.portal.x, j.portal.y) : z.tipo === 'pueblo' && z.entradas.portal ? aPant(z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1) : null;

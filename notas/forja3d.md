@@ -68,6 +68,10 @@ Las películas de cierre de cada acto (`ui/peli_acto<N>.ts`) son pinturas vivas 
   verdad: `URL='http://127.0.0.1:5190/?modo=b' GPU=1 S=2 BANDERAS=__tomas3dSiempre,__tomas3dAlto=405 node juego/herramientas/t4900_pelis.cjs <etiqueta> <acto> 'a1_pozo:0.7,3.4' pc`.
 - **Enganchar** (`tomaForja` en `escenas3d/toma.ts`): `...tomaForja(POZO, { entra, sale, textos, sonidos }, la_toma_de_antes)`. Si la tarjeta no puede o no bajó a tiempo (16 s), sale la de antes. `__tomas3dViejas` las apaga todas,
   `__toma3dVieja = '<id>'` una.
+- **Cuándo se decide y cuándo se arma**: cada toma decide si entra cuando la película llega a ella (`lista(de)` pregunta solo por los pinceles de esa toma), así la última puede seguir bajando mientras corren las primeras
+  (`__tomas3dDecideAntes`: todas al arrancar). Su primer cuadro (mapas de sombra, tela, texturas a la tarjeta) se arma de a poco durante la toma de antes y las pinturas también (`adelantarCuadro` en `ui/cuadro_vivo.ts`). De un
+  segundo o más pasó a 10 o 30 ms. `__sinAdelanto3`. A cambio el negro del arranque es más largo en la nube, que compila los pinceles sin tarjeta: si algún día molesta en un aparato de verdad, lo primero a sacar es
+  pintar la primera pintura en `calentar` (`director.ts`).
 - **Lo que se ve en el aire** (`Cuadro3`): `aire` (nieve, ceniza, polvo, motas de oro: `{n, caja, tam, v, revuelve, c, k, puntos, centella, piso}`, una caja que se envuelve alrededor de la cámara y toma la luz de los puntos),
   `estelas` (una cinta encendida que vuela: `{pts de la cabeza a la cola, r, k, c?, s?}`; los puntos sueltos se leían como velitas en fila), `tapan` (hasta 22 cápsulas que le tapan la luz al primer punto y al primer halo).
   Los `halos` se iluminan con la niebla que haya en ese lugar: arriba de donde se acaba la niebla (`alto`, `base`) no se ven. Una gloria detrás de alguien va en `cielo.sol` apuntando desde la cámara hacia su cabeza.

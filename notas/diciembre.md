@@ -309,6 +309,12 @@ cambió y cómo se vuelve atrás.
 | Los avisos que caen encima de un jefe esculpido lo tiñen apenas (a media fuerza el cuerpo parecía un fantasma) | `avisosSobreCuerpo` en `render/jefes_mundo.ts` | |
 | Los brillos de los siete ya no se prenden en puntitos sueltos en el canto y en la filigrana | `materia.ts` del motor | `__brilloCrudo` |
 | El cartel con el nombre del jefe ya no le tapa la cara (abajo en PC, en el primer hueco libre en el teléfono) y la voz de la Marca espera a que se vaya | `bannerJefe` en `render/jefes_mundo.ts`, `vozAbajo` en `ui/historia_ui.ts` | |
+| De la muerte del jefe a su película sin saltos: las tomas 3D salían encogidas en un cuadro en el medio (la vista del jefe quedaba a medio cerrar toda la película) y si los cuerpos bajaban tarde la toma se perdía | `enMundoA` en `nucleo/lienzo.ts`, `pasoVista()` en `ui/director.ts` | `__vistaTrabada` |
+| Cada toma 3D decide si entra cuando la película llega a ella (antes todas al arrancar) y su primer cuadro se arma durante la de antes: la caída de Aun-Saar trababa 2,6 s y ahora 10 ms | `lista(de)` en `ui/escenas3d/taller.ts`, `toma.ts`, `adelantarCuadro` en `ui/cuadro_vivo.ts` | `__tomas3dDecideAntes`, `__sinAdelanto3` |
+| Saltar una película mientras bajaba apagaba el 3D de las demás hasta recargar | `ui/escenas3d/taller.ts` | |
+| La mano con la Brasa: la cámara acompaña el fuego y la punta cortada de la manga nunca entra en el cuadro | `BEBE3` en `ui/escenas3d/a5_mano.ts` | |
+| Los mensajes de abajo se apagan mientras se presenta un jefe (se leían encima del retrato) | `velo` en `ui/registro.ts` | |
+| Un montón de botín alumbra una sola vez, con la luz de su mejor pieza (veinte luces juntas quemaban el piso) | `recolectar` en `render/luces.ts` | `__botinLucesTodas` |
 
 - **Quién lo ve**: la tarjeta tiene que ser de verdad (`infoGPU`) y el archivo haber bajado. Si no, el horneado o la toma de antes, sin aviso. En la nube hace falta `__jefes3dSiempre` y `__tomas3dSiempre`.
 - **Peso**: cada jefe entre 4 y 7 MB, bajado al entrar a la zona de su sala. Las tomas se piden al caer el jefe y esperan 16 s como mucho.

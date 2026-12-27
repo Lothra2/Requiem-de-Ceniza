@@ -278,7 +278,7 @@ if (typeof addEventListener === 'function') addEventListener('keydown', (e: Keyb
 /** ¿Este aparato puede con la luz avanzada? (WebGL2) */
 // Solo con tarjeta gráfica de verdad. Si Chrome da un WebGL por software (sin aceleración, tarjeta en lista negra:
 // SwiftShader, llvmpipe), el pase corre a un cuadro cada dos o tres segundos (Rick, 19 nov 2026): ahí no se enciende.
-export const infoGPU = (() => { try { const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); if (!g) return { ok: false, que: 'sin webgl2 acelerado' }; const ext = g.getExtension('WEBGL_debug_renderer_info'); const que = String(ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return { ok: !/swiftshader|llvmpipe|software|softpipe|basic render|microsoft basic/i.test(que), que }; } catch { return { ok: false, que: 'error' }; } })();
+export const infoGPU = (() => { try { const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); if (!g) return { ok: false, que: 'sin webgl2 acelerado' }; const ext = g.getExtension('WEBGL_debug_renderer_info'); const que = String(ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); const paralelo = !!g.getExtension('KHR_parallel_shader_compile'); g.getExtension('WEBGL_lose_context')?.loseContext(); return { paralelo, ok: !/swiftshader|llvmpipe|software|softpipe|basic render|microsoft basic/i.test(que), que }; } catch { return { ok: false, que: 'error' }; } })();
 (window as any).__gpu = infoGPU;
 export const hayGPU = infoGPU.ok;
 

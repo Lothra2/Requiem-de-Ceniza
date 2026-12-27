@@ -37,6 +37,7 @@ export class Taller3 {
   lista(q: Toma3): boolean { const de = this.D.get(q.id); return !this.mal && !!de && !!this.C?.ok && !this.malas.has(q.id) && this.C.lista(de); }
   /** ¿Se pueden seguir trayendo tomas con la película andando? (sin compilado en paralelo cada pincel nuevo la frenaría en seco) */ get deAPoco(): boolean { return !!this.C?.deAPoco; }
   /** Lo que no llegó ya no se pide. */ basta() { this.vez++; }
+  /** Lo que falló antes de tiempo (una bajada que no llegó mientras se peleaba) se vuelve a pedir con la película. */ otraVez(L: Toma3[]) { for (const q of L) if (this.malas.delete(q.id)) { this.pide.delete(q.id); this.D.delete(q.id); } }
   /** Una pieza quieta (se comparte: se puede poner muchas veces con su lugar). */
   pieza(n: string): CuerpoGL { let p = this.P.get(n); if (!p) { const x = this.M.get(n); if (!x) throw new Error('falta ' + n); p = this.C!.subir(x.m, x.q.MATERIA); this.P.set(n, p); } return p; }
   modelo(n: string): ModeloF { return this.M.get(n)!.m; }

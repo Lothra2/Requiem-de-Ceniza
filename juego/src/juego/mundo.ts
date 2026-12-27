@@ -685,6 +685,16 @@ function letrero(j: Juego, e: Ent, txt: [string, string], color: string) {
 }
 /** Efectos que rodean a quien los hace (gritos, ondas, círculos, novas): su mitad de atrás se dibuja detrás del cuerpo. */
 const RODEA = /^(grito_guerra|onda_aterrizaje|circulo_invocacion|surge_|nova_escarcha|glifo_trampa|maldicion_sombra|llanto_animas|estallido_enredaderas|pfx:fx_(aviso|circulo|aura|nova|onda|grito))/;
+/** (27 dic 2026) La pelea queda en calma cuando arranca la película del acto. Al volver de ella seguían cayendo los estallidos de la muerte del jefe, con su onda final (teñía de naranja la pantalla entera), sus tiros y sus
+ *  letreros en el aire, sobre alguien que ya se vio morir. La sangre que iba a llover queda ya en el piso. `__sinCalmaTrasJefe` vuelve a lo de antes */
+export function calmaTrasJefe(j: Juego) {
+  if ((globalThis as any).__sinCalmaTrasJefe) return;
+  for (const c of ((j as any).caidas ?? []) as any[]) if (!c.fin && !c.hueso) for (let i = 0; i < 12; i++) { const a = R() * Math.PI * 2, d = 1 + R() * 5; ponerMancha(j, { x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, r: 0.4 + R() * 0.7, color: TINTA[c.pal as keyof typeof TINTA][0], t: 0, tipo: 'sangre', forma: 'salpicadura', ang: a, sem: Math.floor(R() * 8), pal: c.pal }); }
+  (j as any).caidas = [];
+  j.efectos = j.efectos.filter((e) => (e.dur ?? 0) > 4); j.particulas = []; j.numeros = [];
+  j.proyectiles = j.proyectiles.filter((p) => p.deHeroe); j.areas = j.areas.filter((a) => a.deHeroe);
+  j.sacudida = 0; j.congela = 0; j.patada = undefined;
+}
 export function efecto(j: Juego, id: string, x: number, y: number, dir = 0, escala = 1, z = 0, dur?: number) {
   // lo que nace justo en los pies del héroe (auras, gritos, curación, subir de nivel, el círculo al conjurar) lo envuelve:
   // se parte en dos por la línea de sus pies, atrás por detrás del cuerpo y adelante por delante. Antes todo el efecto se

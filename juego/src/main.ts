@@ -39,6 +39,7 @@ import { entorno, entornoFuera } from './audio/entorno';
 import { T, TT, texto, ancho, IDI, fijarIdioma, tooltip, pasoPrecalentar } from './ui/comun';
 import { dibujarFinal, dibujarEntreacto, dibujarRevelacion, dibujarCiclo } from './ui/menus';
 import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine, soltarCine } from './ui/cine';
+import { anticipar3, soltarAnticipo } from './ui/escenas3d/toma';
 import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, tomaQuePasa, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion, duracionPelicula } from './ui/director';
 import { CINE_ACTO1 } from './ui/cine_acto1';
 import { PELI_ACTO1 } from './ui/peli_acto1';
@@ -104,6 +105,7 @@ let armaDios: { m: Monstruo; t: number; fin: number } | null = null;
 const presentadosSesion = new Set<string>();
 /** La muerte del jefe que cierra el acto: cámara lenta sobre el cuerpo y después la cinemática. */
 let caida: { m: Monstruo | null; t: number; acto: number; despues: () => void } | null = null;
+/** El jefe de acto con el que se está peleando, cuya película ya se está trayendo. */ let anticipado: Monstruo | null = null;
 let cine: { clave: string; acto: number; t: number; despues: () => void; /** terminó y espera al mundo (ver `volverDePelicula`): desde cuándo y cuántos cuadros lleva. */ vuelve?: number; nv?: number } | null = null;
 const DUR_CAIDA = 2.8;
 /** Qué jefe cierra cada acto (el de la misión que cierra el acto). */
@@ -142,6 +144,7 @@ function trasFinal() { ui.izq = ui.der = null; if (j && j.heroe.d.actosHechos.in
 function empezarCine(acto: number, despues: () => void, clave = claveCine(acto)) {
   if (clave === claveCine(acto) && PELICULAS[acto] && conPelicula(acto)) {
     heroePeli = j ? j.heroe.d : heroeMuestra(); prepararPelicula(PELICULAS[acto], heroePeli); pedirRostro(heroePeli);
+    if (j) calmaTrasJefe(j); // (juego/mundo.ts: al volver no siguen los estallidos de quien ya se vio morir)
     descansarJefes3d(); cine = { clave: 'peli_' + acto, acto, t: 0, despues }; estado = 'cine'; ui.izq = ui.der = null; E.clicIzq = false;
     Sonido.musica(null as any); return;
   }
@@ -150,7 +153,7 @@ function empezarCine(acto: number, despues: () => void, clave = claveCine(acto))
   cine = { clave, acto, t: 0, despues }; estado = 'cine'; ui.izq = ui.der = null; E.clicIzq = false;
   Sonido.musica('intro');
 }
-import { crearJuego, volcarBrasero, entrarZona, actualizar, usarHabilidad, habilidadDe, costoMana, DIR_VEC, caminarA, usarPocion, curarEnTiempo, recogerSuelo, abrirPortal, recalc, soltar, efecto, msg, particulas, olvidarZonas, anotarMapas, esDistancia, aspectoThor, thorDe, type Juego, type Monstruo, type Npc, type Suelo } from './juego/mundo';
+import { calmaTrasJefe, crearJuego, volcarBrasero, entrarZona, actualizar, usarHabilidad, habilidadDe, costoMana, DIR_VEC, caminarA, usarPocion, curarEnTiempo, recogerSuelo, abrirPortal, recalc, soltar, efecto, msg, particulas, olvidarZonas, anotarMapas, esDistancia, aspectoThor, thorDe, type Juego, type Monstruo, type Npc, type Suelo } from './juego/mundo';
 import { ruidoVida, vidaVieja, quehacerDe } from './juego/vida_monstruos';
 import { xpPara, nuevoHeroe, nivelHab, firmaVisual, equipoDibujo, cuerpoDe, type DatosHeroe, type EnBolsa, nivelEnDificultad, volverAEmpezar } from './juego/heroe';
 import { botin, colorObj, crearObjeto } from './juego/objetos';
@@ -365,6 +368,7 @@ function sellosHistoria(jj: Juego) {
 async function irAZona(id: string, entrada: string) {
   reiniciarAhorro();
   if (!j) return;
+  soltarAnticipo(); anticipado = null;
   estado = 'zona'; tEstado = 0; cargaK = 0; cargaMsg = TT(ZONAS[id].nombre); cargaActo = ZONAS[id].acto; empezarCarga(cargaActo);
   cerrarPaso(); // (los sonidos y las voces esperan a que la zona esté abierta: nucleo/red.ts)
   cerrarPaneles(); ui.mano = null;
@@ -1324,6 +1328,8 @@ function paso(dt: number) {
           presentadosSesion.add(jf.def.id); presentaActo = { m: jf, t: 0, acto: JEFE_CIERRA[jf.def.id] }; presenta = null;
           Sonido.efecto('campana' as any, { vol: 0.9, tono: 0.5 }); Sonido.efecto('rugido_jefe' as any, { vol: 0.85 });
         }
+        // (27 dic 2026, ui/escenas3d/toma.ts: lo pesado de la película de su acto se trae mientras se pelea con él, y no recién cuando cae)
+        if (jf && jf !== anticipado && !caida && !cine && !jf.muerto && JEFE_CIERRA[jf.def.id]) { anticipado = jf; const a = JEFE_CIERRA[jf.def.id]; if (PELICULAS[a] && conPelicula(a)) anticipar3(PELICULAS[a].tomas); }
         if (presentaActo) {
           { const fij = (window as any).__presActoFijo; if (typeof fij === 'number') presentaActo.t = fij; else presentaActo.t += dt; } foco.x = presentaActo.m.x; foco.y = presentaActo.m.y; foco.k = Math.min(1, presentaActo.t / 0.4, Math.max(0, (DUR_PRES_ACTO - presentaActo.t) / 0.5));
           const dios = aunArmando(presentaActo.m) !== null; if (dios) { const s = Math.min(1, presentaActo.t / 1.2), d = 2 * s * s * (3 - 2 * s); foco.x -= d; foco.y -= d; if (presentaActo.t > 0.4) foco.k = 1; } // (Aun-Saar: la cámara se queda con él, más arriba, porque todavía le falta armarse)

@@ -296,10 +296,15 @@ para volver a lo de antes.
     (`podarRelieves` en `assets.ts`, al viajar y cada segundo y medio): quedan entre 350 y 650 MB y la página en unos 2,3 GB. `__relSinPoda`.
   - Los cajones de la luz guardada llegaban al tope con medidas de otros sitios y desde ahí la luz volvía a armarse en cada cuadro. Ahora el que nadie miró en cuatro segundos deja su lugar (`hacerSitio` en `guardado_luz.ts`).
   - Lo demás no crece: lienzos vivos, sonidos abiertos (unos 130 MB) y lo leído de los cuerpos siguen a las láminas que hay.
+- **En el teléfono** (`MOVIL=1` en `rend.cjs`: iPhone acostado; ahí no hay lote ni lienzos de la tarjeta para las láminas), la misma pelea de 53,8 a 32,3 ms por cuadro en la nube:
+  - Con el tope de memoria lleno, `relDe` sumaba toda la memoria de láminas y relieves **por cada pieza dibujada**: un quinto del tiempo del juego. Se saca una vez por cuadro.
+  - La luz de cada cuerpo (`medirLuz` en `escena.ts`) se lee directo y cada lectura cuesta unos 3 ms: había hasta catorce por cuadro. Van dos por cuadro como mucho, una cada seis cuadros si ese cuerpo ya tiene la suya, y se
+    guarda por su lugar en la lámina (`lumPorLugar`).
+  - Los dos lienzos del relieve no cambian de transformación si no cambió la del juego (`ponTransf` en `luz_gpu.ts`, `__relTransfVieja`).
 - **Medidas** (alternando, pelea con 14 enemigos en la Grieta con el héroe al vuelo, 1920 x 1080, procesador de la nube): el hilo del juego de 27,3 a 16,3 ms por cuadro y el de la tarjeta de 18,7 a 10,9. Con la máquina
   sola: 11,3 y 6,3. En el pueblo 9,1 y 5,1. El pintor del héroe de 18,6 a 12 ms por pose. Una letra forjada nueva de 2 a 1 ms, y las cuatro medidas de un color de 118 a 22.
 - **Que se vea igual**: `GPU=2 CONTRA=<bandera> t5720_relieve_lote.cjs <zonas>` (el mismo cuadro quieto con lo de antes y lo de ahora, punto por punto, con el relieve y el alto aparte), `t5730_matrices.cjs [clases]` (el
   héroe en 59 poses, 0 puntos distintos) y `t5731_letra.cjs` (960 letras, 0 distintas).
 - **Trampas**: `bufferSubData` tumbaba el proceso de la tarjeta con el Mesa del laboratorio (va `bufferData` entero). Guardar la luz creando lienzos nuevos costaba más que no guardarla: van en cajones por medida que se
   reusan. Un lienzo que entra al lote y puede cambiar en el mismo cuadro se sube en el acto: el que no cambia más se marca con `__fijo` o `__rv`.
-- **Flojo**: nadie lo midió en el PC de Rick. El medidor F3 en una pelea con Cine dice dónde queda lo que falte.
+- **Flojo**: nadie lo midió en el PC de Rick ni en un iPhone (el laboratorio es Chromium: en Safari las proporciones cambian). El medidor F3 en una pelea con Cine dice dónde queda lo que falte.

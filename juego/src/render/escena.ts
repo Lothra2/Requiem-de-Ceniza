@@ -182,6 +182,7 @@ import('../mundo/suelo_sprite.json').then((m) => fijarSuelo((m as any).default ?
 const enTiras = { has: (o: object) => !!(o as any)._tiras };
 import { luzMonumento, PIEZA_MONUMENTO, REMATE } from '../mundo/monumentos';
 import { recolectar, sombras, reflejos, volumenDeLuz, luces, destello, destelloColor, luzFuerte } from './luces';
+import { montonesDeBotin, columnaDe } from './monton_botin';
 import { medirNecesidad, alfaTapa, aroHeroe, cantoHeroe, fantasmaHeroe } from './heroe_legible';
 import { legibleMonstruo } from './monstruo_legible';
 
@@ -903,6 +904,7 @@ function dibujarMundo0(j: Juego, dt: number, tiempo: number) {
   { const uv = !!(window as any).__umbralViejo || !!(window as any).__primeros10Viejo, ax = uv ? 26 : 19, ar = uv ? 70 : 62, ab = uv ? 12 : 6;
     for (const s of z.salidas) { const [px, py] = aPant(...puntoSalida(z, s)); picks.push({ tipo: 'salida', ref: s, x0: px - ax, y0: py - ar, x1: px + ax, y1: py + ab, prof: s.cx + s.cy - 2 }); } }
   // botín en el suelo
+  montonesDeBotin(j.suelo, dtCuadro);
   for (const s of j.suelo) {
     if (!cerca(s.x, s.y)) continue;
     const [px, py] = aPant(s.x, s.y);
@@ -2232,10 +2234,13 @@ function dibujarBotinSuelo(s: any, px: number, py: number, t: number) {
   // haz de luz debajo según la rareza (las runas y gemas también brillan)
   const pv = PILAR[o.rareza] ?? (o.tipo === 'runa' || o.tipo === 'gema' ? 'raro' : null);
   // únicos y legendarios: la columna de luz de pixelfx
-  if ((o.rareza === 'unico' || o.rareza === 'legendario') && dibujarPfx(ctx, 'fx_columna_botin', t, px, py, { alfa: Math.min(1, s.t * 2) })) {
+  // (27 dic, render/monton_botin.ts: de un montón, la columna es de la mejor pieza; las demás dejan su brillo al pie)
+  const col = o.rareza === 'unico' || o.rareza === 'legendario' ? columnaDe(s) : 1;
+  if (col < 0.98) { const k = (1 - col) * Math.min(1, s.t * 2) * (0.75 + 0.25 * Math.sin(t * 3 + px)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(px, py - 4, 1, px, py - 4, 20); g.addColorStop(0, `rgba(255,205,110,${0.34 * k})`); g.addColorStop(1, 'rgba(255,170,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py - 4, 20, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+  if ((o.rareza === 'unico' || o.rareza === 'legendario') && (col < 0.02 || dibujarPfx(ctx, 'fx_columna_botin', t, px, py, { alfa: Math.min(1, s.t * 2) * col }))) {
     // el legendario arde: el pie de la columna en brasa roja que late y chispas que suben (el único queda en oro)
     if (o.rareza === 'legendario' && !(window as any).__botinSuave) {
-      const k = Math.min(1, s.t * 2) * (0.7 + 0.3 * Math.sin(t * 5));
+      const k = Math.min(1, s.t * 2) * (0.7 + 0.3 * Math.sin(t * 5)) * (0.3 + 0.7 * col);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const g = ctx.createRadialGradient(px, py - 6, 1, px, py - 6, 30); g.addColorStop(0, `rgba(255,120,40,${0.55 * k})`); g.addColorStop(0.5, `rgba(220,50,20,${0.25 * k})`); g.addColorStop(1, 'rgba(160,20,10,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py - 6, 30, 16, 0, 0, Math.PI * 2); ctx.fill();

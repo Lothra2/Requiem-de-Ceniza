@@ -16,7 +16,15 @@ export const va = (q: Toma3): boolean => { const f = fijas.get(q.id); if (f !== 
 export function alLlegar(tm: Toma, pregunta: () => boolean): boolean { const antes = llega; llega = true; try { const r = pregunta(), q = (tm as any).forja as Toma3 | undefined; if (!r && q) va(q); return r; } finally { llega = antes; } }
 /** Las 3D de una película (se piden al prepararla). */
 export const tomas3De = (L: Toma[]): Toma3[] => [...new Set(L.flatMap((t) => ((t as any).forja ? [(t as any).forja as Toma3] : [])))];
-export function pedirTomas3(L: Toma[]) { fijas.clear(); decidido = false; t0 = performance.now(); const q = tomas3De(L).filter((x) => !apagada(x)); if (q.length) void TALLER.pedir(q); }
+export function pedirTomas3(L: Toma[]) { fijas.clear(); decidido = false; anticipo = false; t0 = performance.now(); const q = tomas3De(L).filter((x) => !apagada(x)); TALLER.otraVez(q); if (q.length) void TALLER.pedir(q); }
+/**
+ * (27 dic 2026) Mientras se pelea con el jefe se trae la película de su acto: los cuerpos y los escenarios bajan y los pinceles compilan en paralelo, sin dibujar ni subir nada a la tarjeta. Los pinceles son lo que más
+ * tarda, y pidiéndolos recién cuando el jefe caía la película arrancaba con un negro largo. En el teléfono, por la memoria, solo la primera toma. Si el aparato no compila en paralelo no se hace: frenaría la pelea.
+ * Si el héroe se va sin matarlo, `soltarAnticipo` lo cierra. `__sinAnticipo3` lo de antes, `__anticipo3` lo prende en las pruebas.
+ */
+let anticipo = false;
+export function anticipar3(L: Toma[]) { if (G.__sinAnticipo3 || !(G.__anticipo3 || G.__gpu?.paralelo)) return; const q = tomas3De(L).filter((x) => !apagada(x)); if (!q.length) return; anticipo = true; void TALLER.pedir(E.tactil ? q.slice(0, 1) : q); }
+export function soltarAnticipo() { if (anticipo) { anticipo = false; soltarTomas3(); } }
 /** ¿Se puede arrancar? (todas listas o sabiendo que no van a salir, o ya se esperó bastante: las que falten tienen hasta que les toque) */
 export function fijarTomas3(L: Toma[]): boolean {
   if (decidido) return true; const T = tomas3De(L), ok = T.every((q) => apagada(q) || TALLER.lista(q) || TALLER.malas.has(q.id)); if (!ok && !TALLER.mal && performance.now() - t0 < PACIENCIA) return false;

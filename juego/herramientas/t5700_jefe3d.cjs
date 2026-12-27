@@ -2,7 +2,7 @@
 //   CHROMIUM=... URL=http://127.0.0.1:5190/ node juego/herramientas/t5700_jefe3d.cjs <sprite> <etiqueta> [quieto,anda,<ataque>...|todos] [pc|movil]
 //   Además de los ataques: `trans` (el cambio de fase) y `muere`.
 //   sprite: jefe_abadesa, jefe_rey_sin_sombra, jefe_madre_cienaga, jefe_rey_escarcha, jefe_ozmaren, jefe_campana_ahoga, jefe_aun_saar. Las hojas: /tmp/requiem-pruebas/jefes3d/<etiqueta>/<ataque>.jpg
-// El héroe es invulnerable y se queda quieto: sirve para ver, no para medir la pelea. BANDERAS=__jefes3dViejos saca los de antes. FASE=0|1|2, CADA=80 (ms entre cuadros).
+// El héroe es invulnerable y se queda quieto: sirve para ver, no para medir la pelea. BANDERAS=__jefes3dViejos saca los de antes. FASE=0|1|2, CADA=80 (ms entre cuadros), ENTERO=1 deja también las pantallas enteras.
 process.env.BANDERAS = [process.env.BANDERAS, '__jefes3dSiempre'].filter(Boolean).join(',');
 const { entrar } = require('./comun_pruebas.cjs'), fs = require('fs'), { execFileSync } = require('child_process');
 (async () => {
@@ -26,7 +26,7 @@ from PIL import Image, ImageDraw
 F=json.load(open('${DIR}/_l.json')); W,H=440,340; o=Image.new('RGB',(W*4,H*3))
 for i,(f,n,bx,by) in enumerate(F):
     a=Image.open(f).convert('RGB'); w,h=a.size; k=min(w,h)/720; cw,ch=int(560*k),int(433*k); mv='${vista}'!='pc'; x=(w-cw)//2 if mv else min(max(0,int(bx)-cw//2),w-cw); y=max(0,int(h*0.40)-ch//2) if mv else min(max(0,int(by)-int(ch*0.72)),h-ch); a=a.crop((x,y,x+cw,y+ch)).resize((W,H),Image.LANCZOS); ImageDraw.Draw(a).text((6,4),n,fill=(120,255,160)); o.paste(a,(W*(i%4),H*(i//4)))
-o.save('${DIR}/${q}.jpg',quality=88)`]); for (const [f] of F) fs.unlinkSync(f); console.log(q, seg());
+o.save('${DIR}/${q}.jpg',quality=88)`]); if (!process.env.ENTERO) for (const [f] of F) fs.unlinkSync(f); console.log(q, seg());
   }
   console.log('errores', JSON.stringify(errs.filter((x) => !/404/.test(x)).slice(0, 4))); await b.close();
 })();

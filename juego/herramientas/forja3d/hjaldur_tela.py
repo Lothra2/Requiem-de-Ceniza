@@ -44,7 +44,7 @@ def prendas(k=1.0):
         if (c * N).sum() < 0: T = T[:, ::-1]
         R[n] = (V, T, uv, fn)
     return R
-MAT = {'falda': 5, 'capa': 5, 'delantal': 4}
+MAT = {'falda': 5, 'capa': 5, 'delantal': 10}
 def piezas(k=1.0):
     L = []
     for n, (V, T, uv, fn) in prendas(k).items(): p = Pieza(n, V, f.normales_malla(V, T), T, MAT[n], uv=uv, hueso=n); p.fn = fn; L.append(p)

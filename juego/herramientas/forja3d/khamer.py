@@ -68,7 +68,7 @@ def mascara(x, y, z):
 
 # ------------------------------------------------------------------ el abanico: láminas de lapislázuli entre varillas de oro, abierto detrás de la cabeza (centro en el origen, mira a -Y)
 import khamer_tela as kt
-LAM, ABRE, RA = 25, math.radians(119), 0.385
+LAM, ABRE, RA = 25, math.radians(119), 0.364
 def abanico(nr=30):
     """Una grilla por lámina: las columnas siguen a la varilla (banda con dos cordones), así el relieve sale filoso con pocos puntos. Da V, T, uv (lámina x 0,02 y radio), tinte (1: lámina de lapislázuli) por delante y por detrás."""
     da = 2 * ABRE / LAM; cols = [(0.0, 0.0042), (0.50, 0.0042), (0.66, 0.0088), (0.94, 0.0088), (1.12, 0.0)]; r = 0.075 + (RA - 0.075) * np.linspace(0, 1, nr + 1) ** 0.92; ri = r.copy(); ri[-3:] = [RA - 0.0165, RA - 0.0125, RA]; ri[:-3] = np.linspace(0.075, RA - 0.0205, nr - 2); r = ri
@@ -185,13 +185,13 @@ def campo_mano(J, A):
     @njit(fastmath=True)
     def mano(x, y, z):
         d = hueso(x, y, z, ax, ay, az, 0.0, 0.0, 0.0, 0.0200, 0.0165); d = une(d, bola(x, y, z, -0.0140, -0.0060, 0.004, 0.0090), 0.008)
-        for i in range(1, 5): b = J[i, 0]; d = une(d, hueso(x, y, z, b[0] * 0.42, 0.0020, -0.010, b[0], b[1] + 0.0015, b[2], 0.0135, 0.0102), 0.012); d = une(d, hueso(x, y, z, b[0] * 0.45, -0.0118, -0.010, b[0], b[1] - 0.0085, b[2] + 0.004, 0.0025, 0.0032), 0.005)
+        for i in range(1, 5): b = J[i, 0]; d = une(d, hueso(x, y, z, b[0] * 0.42, 0.0020, -0.010, b[0], b[1] + 0.0020, b[2], 0.0128, 0.0092), 0.010); d = une(d, hueso(x, y, z, b[0] * 0.45, -0.0122, -0.010, b[0], b[1] - 0.0084, b[2] + 0.004, 0.0030, 0.0036), 0.004)
         d = une(d, hueso(x, y, z, 0.010, 0.006, -0.016, J[0, 1, 0], J[0, 1, 1], J[0, 1, 2], 0.0135, 0.0105), 0.014)
         for i in range(5):
             g = 1.0 if i else 1.10
             for k in range(3):
-                a, b = J[i, k], J[i, k + 1]; r0 = (0.0094, 0.0086, 0.0076)[k] * g; r1 = (0.0084, 0.0076, 0.0060)[k] * g; e = _dedo(x, y, z, a[0], a[1], a[2], b[0], b[1], b[2], r0, r1, i * 0.37 + k * 0.2)
-                if k < 2: e = une(e, bola(x, y, z, b[0], b[1], b[2], (0.0094, 0.0084)[k] * g), 0.004)
+                a, b = J[i, k], J[i, k + 1]; r0 = (0.0082, 0.0074, 0.0067)[k] * g; r1 = (0.0075, 0.0067, 0.0052)[k] * g; e = _dedo(x, y, z, a[0], a[1], a[2], b[0], b[1], b[2], r0, r1, i * 0.37 + k * 0.2)
+                if k < 2: e = une(e, bola(x, y, z, b[0], b[1], b[2], (0.0097, 0.0085)[k] * g), 0.005)
                 d = une(d, e, 0.0045 if k else 0.007)
             d = une(d, bola(x, y, z, J[i, 0, 0], J[i, 0, 1] - 0.0020, J[i, 0, 2], 0.0112 if i else 0.0095), 0.006)
         return d + 0.0009 * fbm(x * 80, y * 80, z * 80, 3)
@@ -203,6 +203,7 @@ def mano(l, M, tris, h):
     s = 1 if l == 'd' else -1; w = kt._p['mano_' + l] * [s, 1, 1]; e = kt._p['codo_' + l] * [s, 1, 1]; Rm = marco_mano(np.array(M['f']) * [s, 1, 1], np.array(M['palma']) * [s, 1, 1]); J = mano_huesos(M['dobla'], M['abre'], M['pulgar']); A = Rm.T @ (e - w); A = A / np.linalg.norm(A); fn = campo_mano(J, A); P = np.concatenate([J.reshape(-1, 3), (A * 0.085)[None]]); V, N, T = malla_sdf(fn, (P.min(0) - 0.030, P.max(0) + 0.030), h, tris)
     pone = lambda p: p.mover(Rm, w, 1.0) if s > 0 else p.mover(Rm, w, 1.0).espejo(p.nombre); L = []; q = Pieza('mano_' + l, V * KM, N, T, 2, uv=V[:, [0, 2]]); L.append(pone(q)); mar = kt.marcha(fn); ej = kt.Eje([A * 0.070, (0, 0, 0), (0, 0.004, -0.050), (0, 0.010, -0.105)], (0, -1, 0)); TT = 2 * math.pi; W = []
     for i, (a, b, vu, f0, an, inc, ca) in enumerate([(0.012, 0.030, 1.3, 0.3, 0.030, 0.006, 0.3), (0.038, 0.060, 1.35, 1.7, 0.028, 0.008, 1.0), (0.066, 0.082, 1.25, 0.2, 0.026, -0.008, 0.2), (0.088, 0.108, 1.2, 2.6, 0.026, 0.008, 1.1), (0.110, 0.124, 1.1, 1.0, 0.024, -0.006, 0.6)]): W.append(kt.venda(mar, ej, (lambda u, a=a, b=b, inc=inc, vu=vu, f0=f0: a + (b - a) * u + inc * np.sin(TT * vu * u + f0)), (lambda u, f0=f0, vu=vu: f0 + TT * vu * u), an, capa=ca, sem=i + (300 if s > 0 else 320), du=0.0065, nv=6, r0=0.075, rm=0.026, alza=0.003))
+    for i, (a, b, f0, f1, an, ca) in enumerate([(0.128, 0.150, -2.0, 1.9, 0.024, 1.0), (0.160, 0.138, -1.7, 2.1, 0.018, 2.0)]): W.append(kt.venda(mar, ej, (lambda u, a=a, b=b: a + (b - a) * u + 0.004 * np.sin(u * 7)), (lambda u, f0=f0, f1=f1: f0 + (f1 - f0) * u), an, capa=ca, sem=i + (340 if s > 0 else 350), du=0.0055, nv=5, r0=0.075, rm=0.032, alza=0.004, punta=(0.016, 0.020)))   # las que cruzan los nudillos
     V, T, U, B, C = kt.junta(W); q = Pieza('vmano_' + l, V * KM, f.normales_malla(V, T), T, 0, uv=U * KM, calor=tin(C), var=B); L.append(pone(q)); M['J'] = (J * KM @ Rm.T + w) * [s, 1, 1]
     if l == 'i':
         JJ = J.copy()

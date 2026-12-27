@@ -5,7 +5,7 @@
 import { triangulo, cuadro as quad, soltarTodo, tela, type Pintura, type Sueltos, type Tela, type Rect } from './pintura_gl';
 
 type V2 = [number, number]; type V3 = [number, number, number];
-export interface Vidrio { x: number; y: number; /** Hasta dónde llegaron las rajas (en unidades del cuadro). */ raja: number; /** Segundos desde que reventó (menos de 0: todavía aguanta). */ rompe: number; /** Cuánta luz se escapa. */ luz: number; c?: V3 }
+export interface Vidrio { x: number; y: number; /** Hasta dónde llegaron las rajas (en unidades del cuadro). */ raja: number; /** Segundos desde que reventó (menos de 0: todavía aguanta). */ rompe: number; /** Cuánta luz se escapa. */ luz: number; c?: V3; /** Cuánto queda mirando a otro lado cada pedazo (en unidades del cuadro; ui/vidrio3.ts). */ tuerce?: number }
 interface Trozo { p: V2[]; c: V2; r: number; q: number; v: V3; e: V3; w: number }
 const h = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }, RA = [0, 24, 58, 104, 160, 226, 300, 380], J = 15;
 /** La telaraña, una vez por centro: los nudos, los pedazos y los trazos de raja (con su medio corrido, para que ninguna sea recta). */

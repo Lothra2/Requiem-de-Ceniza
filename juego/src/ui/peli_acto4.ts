@@ -1,7 +1,8 @@
-// El cierre del acto 4, «La casa está casi lista», rehecho con los cuadros vivos (24 dic 2026; el de antes, ui/cine_acto4.ts con `__pelisViejas`). Unos 77 s, 84 si Vigdis se entregó:
-//  trono     el golpe final: Hjaldur cae contra su trono y el hielo del piso se raja
+// El cierre del acto 4, «La casa está casi lista», rehecho con los cuadros vivos (24 dic 2026; el de antes, ui/cine_acto4.ts con `__pelisViejas`). Unos 87 s, 93 si Vigdis se entregó:
+//  trono     el golpe final: Hjaldur retrocede y cae sentado en su trono, el hielo le sube y levanta la cara
 //  escarcha  una sola toma: respira tres veces, cada vez menos. La cuarta no sale. Se le caen los párpados y la escarcha le crece encima
 //  calor     (solo si Vigdis se entregó) una luz tibia que no era de él le sale del pecho, le alumbra la cara y se va
+//  rompe     (solo en 3D) ya es de hielo: se raja desde el pecho, estalla, el pedazo de Brasa se va por el techo roto y la corona queda girando en el piso
 //  sellos    los primeros monjes y los cinco pedazos: cuatro fuegos se apagan, uno por uno, y con cada uno se va quien lo cuidaba. Queda uno, y late
 //  casa      la ventisca se junta y es Vesperio. Abre los ojos para mirar arriba, y lo que ve le pone la cara roja
 //  fortin    la casa de Vigdis en la nieve: cruza con su vela, prende el farol y vuelve adentro. O su casa sepultada y su túmulo: el calor que le robaron
@@ -19,8 +20,9 @@ import { linea, VIOLETA } from './cine_kit';
 import { tomaCuadro, tomaMarca, tituloEncima, peli, sua, lub, golpe, mez } from './pelis_kit';
 import { conCuadros, dibujarCuadro, suben, chispas, nieve, motas, arena, cuervos, resplandor, claves, type V2, type V3, type Vida } from './cuadro_vivo';
 import { humito, copos, rajas, ruta, bruma, traga, relampago } from './pelis_efectos';
-import { tomaForja } from './escenas3d/toma';
+import { tomaForja, va } from './escenas3d/toma';
 import { FORTIN3, TUMBA3 } from './escenas3d/a4_vigdis';
+import { TRONO3, ROMPE3, GOLPE, SIENTA, C2, C3, PARTE, CAIDA } from './escenas3d/a4_trono';
 import type { DatosHeroe } from '../juego/heroe';
 import type { Zona } from '../mundo/zona';
 import type { EstadoToma, Texto, Toma } from './director';
@@ -57,9 +59,11 @@ const pechoSolo: Vida = (k, t, dur) => {
 
 const tomas: Toma[] = [
   // (se lo ve entero, que antes el cuadro le cortaba la cabeza, y el corte cae cuando se le doblan las piernas: lo que le pasa después se ve de cerca)
+  ...tomaForja(TRONO3, { entra: 0.9, sale: 0, sonidos: [{ t: 0, id: 'dron_frio', cine: true }, { t: 0, id: 'viento_nieve', cine: true, vol: 0.4 }, { t: 0.15, id: 'jefe_aliento', vol: 0.24, tono: 0.9 }, { t: GOLPE - 0.16, id: 'fuego_lanzar', vol: 0.6 }, { t: GOLPE, id: 'golpe_metal' }, { t: GOLPE, id: 'golpe', cine: true }, { t: GOLPE + 0.06, id: 'grunido', vol: 0.9, tono: 0.72 }, { t: SIENTA, id: 'golpe', cine: true, tono: 0.7 }, { t: SIENTA + 0.02, id: 'sub', cine: true }, { t: SIENTA + 0.05, id: 'hielo_cruje', cine: true }, { t: SIENTA + 0.35, id: 'coro_muerte', cine: true, tono: 0.89, vol: 0.9 },
+    { t: C2 + 0.05, id: 'jefe_hielo_forma', vol: 0.5 }, { t: C2 + 0.55, id: 'hielo_cruje', cine: true, vol: 0.6, tono: 1.1 }, { t: C2 + 0.95, id: 'jefe_hielo_forma', vol: 0.36, tono: 0.9 }, { t: C3 + 0.1, id: 'latido', cine: true, vol: 0.8 }, { t: 6.1, id: 'jefe_aliento', vol: 0.34 }, { t: 6.9, id: 'latido', cine: true, vol: 0.7 }] },
   { ...TRONO, dur: 5.0, textos: [], sale: 0.3, temblores: [[3.3, 0.35, 3]], sonidos: TRONO.sonidos!.filter((q) => q.t < 4), focos: [{ de: 'rey', z: 108, r: 235 }, { de: 'heroe', z: 34, r: 120, k: 0.85 }],
     cam: [{ t: 0, x: 3.0, y: 1.4, alt: 104, zoom: 2, fy: 0.5 }, { t: 3.05, x: 2.0, y: 0.5, alt: 102, c: 'suave' }, { t: 3.06, x: 0.8, y: -0.4, alt: 112, zoom: 3, fy: 0.5 }, { t: 5, x: 0.6, y: -0.4, alt: 98, c: 'suave' }],
-    actores: TRONO.actores!.map((a) => a.id === 'rey' ? { ...a, claves: [{ t: 0, x: 0, y: 0, mira: [3, -0.6], acc: 'herido', dur: 1.5, ritmo: 0.5, bucle: true }, { t: 3.36, acc: 'morir', ritmo: 0.32 }] } : a) as Toma['actores'], mundo: undefined, paso: (e, tl) => TRONO.paso?.(e, Math.min(tl, 5.5), 0) },
+    actores: TRONO.actores!.map((a) => a.id === 'rey' ? { ...a, claves: [{ t: 0, x: 0, y: 0, mira: [3, -0.6], acc: 'herido', dur: 1.5, ritmo: 0.5, bucle: true }, { t: 3.36, acc: 'morir', ritmo: 0.32 }] } : a) as Toma['actores'], mundo: undefined, paso: (e, tl) => TRONO.paso?.(e, Math.min(tl, 5.5), 0) }),
   tomaCuadro('escarcha', 'j4', 11.6, (k, t, dur) => {
     // los tres alientos (cuándo sale cada uno, qué tan lejos llega, cuánto se ve) y el que no
     const A: [number, number, number, number][] = [[0.7, 300, 0.78, 2.3], [2.5, 215, 0.56, 1.8], [4.1, 120, 0.42, 0.9]], fr = sua(5.4, 9.7, t), ci = claves([[0, 0.08], [2.2, 0.16], [3.8, 0.34], [5.0, 0.40], [5.9, 0.60], [7.0, 1]], t), viva = 1 - sua(4.8, 6.9, t);
@@ -82,6 +86,9 @@ const tomas: Toma[] = [
     resplandor(k, p.x, p.y, 120 * p.s, ORO, 0.30 * va * la, 0.5); resplandor(k, p.x, p.y, 36 * p.s, [1.1, 0.82, 0.48], 0.60 * va * la, 0.5); resplandor(k, p.x, p.y, 10 * p.s, [1.3, 1.12, 0.86], 0.95 * va, 0.5); motas(k, p.x, p.y, 90, 80, 46, [1, 0.80, 0.46], { a: 0.8 * va, b: 0.5, sube: 12 }); suben(k, p.x, p.y, 10, 60, 130, { a: 0.4 * va, b: 0.5, g: 0.6, tinte: [1, 1.15, 1.4] });
     nieve(k, 50, { vx: -14, vy: 24, a: 0.7, g: 0.8 }); k.niebla = [[0.075, 0.095, 0.125], 0.35]; k.sat = 0.92; k.vineta = 0.74; k.contraste = 0.18; k.filo = 0.42;
   }, { corte: { como: 'funde', t: 0.9 }, sale: 0, omitir: (e) => !entregada(e), textos: [L(1, 1.5, 5.9)], sonidos: [{ t: 0.3, id: 'nana', cine: true }, { t: 0.4, id: 'brasa_nace', cine: true, vol: 0.4, tono: 1.4 }] }),
+  // el pedazo se suelta recién cuando él se rompe (la pintura de antes lo deja entero y cubierto). Sin tarjeta que pueda, se pasa directo a los sellos
+  ...tomaForja(ROMPE3, { corte: { como: 'funde', t: 0.5 }, sale: 0, omitir: () => !va(ROMPE3), sonidos: [{ t: 0, id: 'dron_frio', cine: true, vol: 0.5 }, { t: 0.33, id: 'hielo_cruje', cine: true, vol: 0.6, tono: 1.15 }, { t: 0.75, id: 'hielo_cruje', cine: true, vol: 0.8 }, { t: 1.0, id: 'brasa_nace', cine: true, vol: 0.8 }, { t: PARTE, id: 'explosion', vol: 0.8 }, { t: PARTE, id: 'golpe', cine: true }, { t: PARTE + 0.02, id: 'jefe_quiebre', vol: 0.9 }, { t: PARTE + 0.05, id: 'sub', cine: true },
+    ...[0.42, 0.80, 1.12, 1.40, 1.63, 1.82, 1.97, 2.09, 2.18, 2.25].map((t, i) => ({ t: CAIDA + t, id: 'golpe_metal', vol: 0.42 - i * 0.034, tono: 1.55 + 0.03 * (i % 3) })), { t: 3.55, id: 'brasa_vuela', cine: true, vol: 0.7 }] }),
   tomaCuadro('sellos', 'l2', 9.4, (k, t, dur) => {
     k.camara([[0, 500, 264, 1.12, 0.5], [4.7, 505, 338, 1.30, 0], [dur, 508, 424, 2.30, -0.6]]); k.px = claves([[0, 12], [5, -5], [dur, -10]], t); k.py = claves([[0, 4], [dur, -5]], t); k.dol = claves([[0, 0], [dur, 0.05]], t); k.piv = 0.5; k.foco = claves([[0, 0.45], [5, 0.6], [dur, 0.62]], t); k.desenfoque = claves([[0, 2], [dur, 6]], t);
     k.arco = [1, 0, -0.98, 0.05, 0.24]; k.halo = 0.55; k.titila = 0.9; k.muerto = [0.055, 0.058, 0.070]; k.mas.tope = -0.16; k.arde = 0.62 * (1 - sua(1.6, 4.9, t)); let vivos = 0, seco = 0;

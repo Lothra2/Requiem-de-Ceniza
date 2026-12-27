@@ -8,6 +8,7 @@ import type { DibV, ModeloV } from '../motor/vivo3d';
 import { MATERIA, FICHA, metaAun, modeloDe, aHuesos, huesosNucleo, ambienteAun, fuegosAun, semillasAun, type MetaAun } from './jefes3d/aunsaar';
 import { PM, AM } from './jefes3d/tipos';
 import type { AunVivo } from './aun_vivo';
+import { muestras3, ritmoNuevo } from './ritmo3';
 const G = globalThis as any; let tactil = false; // (lo dice jefe3d.ts al prepararse: este archivo no mira el lienzo del juego, así el laboratorio y las películas lo pueden traer solos)
 interface Suelta { g: CuerpoGL; H: Float32Array; meta: MetaAun }
 export interface OpcAun { /** quién es (para el tronco, el fuego y sus lugares) y dónde está (casillas) */ vivo?: AunVivo; x?: number; y?: number; dt?: number; corto?: boolean; tinte?: number[]; [k: string]: unknown }
@@ -20,7 +21,7 @@ export class PintorAun3 {
   pintar(T: number, ox: number, oy: number, dibs: DibV[], t: number, o: OpcAun = {}): boolean {
     const Q = this.T, d0 = dibs[0]; if (!Q.ok || !d0) return false; if (d0.malla !== 'cuerpo') return this.suelta(T, ox, oy, d0, t);
     const X = (o.x ?? 0) * AM, Y = (o.y ?? 0) * AM, V = o.vivo, dt = Math.max(0, Math.min(0.1, o.dt ?? 1 / 60)); this.A.set(this.H); aHuesos(this.meta, dibs, this.H, X, Y); if (V) huesosNucleo(this.meta, V, this.H, X, Y); if (o.corto) this.A.set(this.H);
-    Q.huesos(this.g, this.H, this.A, t, !!o.corto); const a = ambienteAun(V, X, Y), S = tactil ? 2 : 3;
+    Q.huesos(this.g, this.H, this.A, t, !!o.corto); const a = ambienteAun(V, X, Y), S = muestras3(tactil);
     const ok = Q.jefe({ w: T, h: T, ss: S, vp: vistaJuego(T, T, PM, ox, oy, [X, Y, 0]), ojo: OJO_JUEGO, orto: true, centro: [X, Y, 2.7], radio: 3.9, cuerpo: this.g, huesos: this.H, antes: this.A, ab: a.ab, t, dt, obturador: G.__sinDesenfoque ? 0 : 0.014, furia: a.furia, calor: a.calor, familias: a.familias, halos: a.halos, canto: a.canto, llamas: V ? fuegosAun(this.meta, V, X, Y, t) : ([] as Llama[]), tinte: o.tinte, px: 1, pm: PM * 2.36, nitido: 0.35, brillo: 0.13 }); this.ms = Q.ms; return ok;
   }
   /** Una cosa aparte del cuerpo: sin sombra propia ni partículas (se pinta en sus hojas, siempre del mismo tamaño para no rehacerlas). */
@@ -38,7 +39,7 @@ export const aunNuevoMal = () => mal || (G.__aunViejo ? 'viejo' : '');
 export function prepararAun3(): Promise<void> {
   return (pide ??= (async () => {
     try {
-      const J = await import('./jefe3d'); tactil = J.pideTactil(); if (G.__gpu?.ok === false && !tactil && !G.__jefes3dSiempre) throw new Error('sin tarjeta'); const T = J.tarjetaPelea(); if (!T.ok) throw new Error('tarjeta'); T.materia(MATERIA); const L = await Promise.all(['aunsaar', 'aun_corona', 'aun_mano', 'aun_losa'].map((n) => bajarModelo(n))), t0 = performance.now(); while (!T.lista()) { if (!T.ok) throw new Error(G.__forjaMal ?? 'pinceles'); if (performance.now() - t0 > 20000) throw new Error('tarda'); await new Promise((r) => setTimeout(r, 30)); }
+      ritmoNuevo(); const J = await import('./jefe3d'); tactil = J.pideTactil(); if (G.__gpu?.ok === false && !tactil && !G.__jefes3dSiempre) throw new Error('sin tarjeta'); const T = J.tarjetaPelea(); if (!T.ok) throw new Error('tarjeta'); T.materia(MATERIA); const L = await Promise.all(['aunsaar', 'aun_corona', 'aun_mano', 'aun_losa'].map((n) => bajarModelo(n))), t0 = performance.now(); while (!T.lista()) { if (!T.ok) throw new Error(G.__forjaMal ?? 'pinceles'); if (performance.now() - t0 > 180000) throw new Error('tarda'); await new Promise((r) => setTimeout(r, 30)); }
       const m = L[0]!, meta = metaAun(m), g = T.subir(m, MATERIA); g.poca = true; T.semillas(g, semillasAun(meta, tactil ? FICHA.brasas >> 1 : FICHA.brasas)); const su: Record<string, Suelta> = {};
       (['corona', 'mano', 'losa'] as const).forEach((n, i) => { const q = L[i + 1]!, h = q.cab.huesos.map((x) => x.n); const gg = T.subir(q as ModeloF, MATERIA); gg.poca = true; su[n] = { g: gg, H: new Float32Array(h.length * 12), meta: { ...meta, huesos: { [HUESOS_DE[n]!]: h }, base: n === 'mano' ? { mano0: 0 } : { [n]: 0 } } }; });
       const M = modeloDe(meta); M.mallas.losa ??= { i0: 0, ni: 0, nv: 0, huesos: ['l0', 'l1', 'l2'] }; P = { P: new PintorAun3(T, g, meta, su), M };

@@ -7,6 +7,9 @@
 import type { Juego, Monstruo } from '../juego/mundo';
 import type { Estado, Ataque, Marca } from '../juego/jefes';
 import { aro, rellena, pt } from './jefes_mundo';
+import { curva, disco, flecha, franja, grabando, materia, recta } from './marcas3';
+import { llamaDePie, llamasListas } from './llamas';
+import { calizOro } from './bulto';
 import { ctx as ctxUI, E, W } from '../nucleo/lienzo';
 import { estadoDe } from '../juego/jefes';
 import { copaDe, saciado, haloS, R_HALO, R_ESPIRAL, type Halo } from '../juego/jefe_aunsaar';
@@ -21,11 +24,13 @@ const OSC = '#0a0604';
 const ORO = '#ffd860', ORO2 = '#c89a30', ORO3 = '#7a5418', BLANCO = '#fff6d8', SANGRE = '#c8101a';
 
 function trazo(c: CanvasRenderingContext2D, aP: AP, x0: number, y0: number, x1: number, y1: number, col: string, a: number, g = 2) {
+  if (grabando(c)) { recta(x0, y0, x1, y1, col, a, g, g > 2); return; }
   const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) * 9)); c.save(); c.globalAlpha = cl(a);
   for (const [dx, dy, cc] of [[1, 1, OSC], [0, 0, col]] as [number, number, string][]) for (let i = 0; i <= n; i++) { const u = i / n, [x, y] = aP(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u); c.fillStyle = cc; c.fillRect(Math.round(x) + dx, Math.round(y) + dy, g, g); }
   c.restore();
 }
 function cheuron(c: CanvasRenderingContext2D, aP: AP, x: number, y: number, an: number, col: string, a: number) {
+  if (grabando(c)) { flecha(x, y, an, col, a); return; }
   c.save(); c.globalAlpha = cl(a);
   for (const [dx, dy, color] of [[1, 1, OSC], [0, 0, col]] as [number, number, string][]) {
     c.fillStyle = color;
@@ -50,6 +55,11 @@ function cima(o: any, py: number, reserva: number): number { const cv = cimaAun(
 // ------------------------------------------------------------------ la gloria del piso (fase 2 en adelante)
 export function gloriaSala(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
   const [cx, cy] = e.pozo, k = e.pozoK, tarde = !!e.d.nombre;
+  if (grabando(c)) { // (el oro reseco del piso: se abre en rayos rectos por donde sale la luz, y en la última fase sangra)
+    const v = 0.80 + 0.20 * Math.sin(t * 1.6); disco(cx, cy, 4.2 * k, ORO3, 0.80 * k); disco(cx, cy, 3.0 * k, ORO2, 0.42 * k); disco(cx, cy, 1.4 * k, ORO, 0.26 * k * v); if (tarde) materia('sangre', cx, cy, 0, 1.25 * k, 0, TAU, 0.85 * k, 0.6 + 0.4 * v);
+    for (let i = 0; i < 14; i++) { const an = (i / 14) * TAU + (i % 2) * 0.13, largo = (2.4 + (i % 3) * 0.8) * k, x = Math.cos(an), y = Math.sin(an), l = 0.55 + 0.45 * Math.sin(t * 2.1 + i * 1.9), r2 = largo * 0.6, a2 = an + (i % 2 ? 0.35 : -0.35); recta(cx + x * 0.5, cy + y * 0.5, cx + x * largo, cy + y * largo, tarde ? '#ff8a50' : '#ffd684', (0.30 + 0.34 * l) * k, 1.8); recta(cx + x * r2, cy + y * r2, cx + Math.cos(a2) * (r2 + 0.9 * k), cy + Math.sin(a2) * (r2 + 0.9 * k), tarde ? '#c83a2a' : ORO, (0.28 + 0.3 * l) * k, 1.5); }
+    curva(cx, cy, 4.2 * k, ORO2, 0.85 * k, 3, t * 0.05, 9); curva(cx, cy, 3.2 * k, ORO, 0.4 * k, 1.6, -t * 0.08, 24); return;
+  }
   const L = hornear('gloria' + (tarde ? 1 : 0), 4.6, (cc, ap) => {
     // oro reseco: placas que se despegan, y las grietas rectas que salen del medio (las de la película cuando cae)
     rellena(cc, ap, 0, 0, 4.2, 1, ORO3, 0.55, 2);
@@ -70,6 +80,7 @@ export function gloriaSala(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: nu
 // ------------------------------------------------------------------ la copa sobre la cabeza
 /** La copa de oro de pixel (cáliz: boca, cuenco, nudo, tallo y pie), con la sangre hasta `lleno` y ladeada `ladeo` (para beber). */
 function caliz(c: CanvasRenderingContext2D, x: number, y: number, lleno: number, ladeo: number, brilla: number, t: number) {
+  if (!(globalThis as any).__avisosDePuntos) { calizOro(c, x, y, lleno, ladeo, brilla, t); return; }
   const filas: [number, number][] = [[11, 0], [11, 2], [10, 4], [10, 6], [9, 8], [8, 10], [6, 12], [3, 14], [2, 16], [2, 18], [4, 20], [6, 22], [8, 24]];
   const sh = (yy: number) => Math.round(ladeo * (24 - yy) * 0.25);
   // el canto oscuro y el oro
@@ -115,6 +126,7 @@ function saciadoDib(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado,
   const s = saciado(e); if (s <= 0) return;
   const k = cl(Math.min(s / 0.6, 1)), [px, py] = aP(m.x, m.y), top = cima(m, py, 150), h = py - top;
   aro(c, aP, m.x, m.y, 1.8 + 0.15 * Math.sin(t * 6), ORO, 0.7 * k, 3, t * 0.7, 8);
+  if (!(globalThis as any).__avisosDePuntos && llamasListas()) { for (let i = 0; i < 8; i++) { const an = i * 0.785 + 0.3, r3 = 1.35 + 0.25 * (i % 2), [qx, qy] = aP(m.x + Math.cos(an) * r3, m.y + Math.sin(an) * r3); llamaDePie(c, 'luz', qx, qy + 2, 15 + (i * 5) % 9, t, i * 3 + 2, k, 0.85); } return; }
   c.save();
   for (let i = 0; i < 18; i++) { const u = (t * 1.3 + i * 0.137) % 1, lado = (i % 2 ? 1 : -1) * (8 + ((i * 7) % 16)), x = px + lado + Math.sin(t * 5 + i) * 2, y = py - u * h * 0.9; c.globalAlpha = 0.8 * k * (1 - u); pt(c, x + 1, y + 1, 3, OSC); pt(c, x, y, 3, u < 0.4 ? BLANCO : ORO); }
   c.restore();
@@ -137,10 +149,11 @@ function halos(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, hl: Ha
   // el camino de ida y vuelta: dos cantos de oro punteados, el tope donde da la vuelta y cheurones que van y vuelven
   const al = a.fase === 'aviso' ? 0.6 + 0.4 * k : 0.4;
   // la franja por donde rueda (tramada de oro oscuro) y sus dos cantos firmes
-  c.save(); c.globalAlpha = (a.fase === 'aviso' ? 0.2 + 0.3 * k : 0.15); c.fillStyle = ORO2;
+  const gl = grabando(c), borde = late ? '#ffffff' : ORO; if (gl) { const an = mk.ang as number; franja(mk.x, mk.y, an, 0.8, mk.r, w, ORO3, a.fase === 'aviso' ? 0.55 + 0.3 * k : 0.4); franja(mk.x, mk.y, an, 0.8, 0.8 + (mk.r - 0.8) * k, w * 0.92, ORO2, a.fase === 'aviso' ? 0.35 + 0.45 * k : 0.3); for (const q of [-w, w]) recta(mk.x + ux * 0.8 - uy * q, mk.y + uy * 0.8 + ux * q, mk.x + ux * mk.r - uy * q, mk.y + uy * mk.r + ux * q, borde, al, 3, true); }
+  else { c.save(); c.globalAlpha = (a.fase === 'aviso' ? 0.2 + 0.3 * k : 0.15); c.fillStyle = ORO2;
   for (let s = 0.8; s <= mk.r; s += 0.3) for (let q = -w; q <= w; q += 0.28) { const [x, y] = aP(mk.x + ux * s - uy * q, mk.y + uy * s + ux * q); if (((Math.round(x) >> 1) + (Math.round(y) >> 1)) & 1) continue; c.fillRect(Math.round(x), Math.round(y), 2, 2); }
   c.restore();
-  for (const q of [-w, w]) { c.save(); c.globalAlpha = al; for (let s = 0.8; s <= mk.r; s += 0.3) { const [x, y] = aP(mk.x + ux * s - uy * q, mk.y + uy * s + ux * q); pt(c, x + 1, y + 1, 3, OSC); pt(c, x, y, 3, late ? '#ffffff' : ORO); } c.restore(); }
+  for (const q of [-w, w]) { c.save(); c.globalAlpha = al; for (let s = 0.8; s <= mk.r; s += 0.3) { const [x, y] = aP(mk.x + ux * s - uy * q, mk.y + uy * s + ux * q); pt(c, x + 1, y + 1, 3, OSC); pt(c, x, y, 3, late ? '#ffffff' : ORO); } c.restore(); } }
   trazo(c, aP, mk.x + ux * mk.r - uy * w, mk.y + uy * mk.r + ux * w, mk.x + ux * mk.r + uy * w, mk.y + uy * mk.r - ux * w, late ? '#ffffff' : BLANCO, al, 3);
   if (a.fase === 'aviso') for (let i = 0; i < 3; i++) { const s = 1.2 + ((i / 3 + t * 0.9) % 1) * (mk.r - 1.6); cheuron(c, aP, mk.x + ux * s, mk.y + uy * s, (mk.ang as number) + (i === 1 ? Math.PI : 0), late ? '#ffffff' : BLANCO, 0.5 + 0.45 * k); }
   if (aunListo()) return; // (con el cuerpo vivo la corona gira en su cabeza y sus arcos salen rodando de verdad: itemsAunVivo)
@@ -151,6 +164,7 @@ function halos(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, hl: Ha
 // ------------------------------------------------------------------ el dedo de oro
 function dedo(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t: number) {
   const tt = a.fase === 'aviso' ? a.t : a.aviso + a.t, k = cl(tt / mk.cae), fin = tt > mk.cae - 0.32, late = fin && Math.floor(t * 18) % 2 === 0;
+  if (grabando(c)) { disco(mk.x, mk.y, mk.r, OSC, 0.55 + 0.25 * k); disco(mk.x, mk.y, mk.r * (0.3 + 0.7 * k), ORO, 0.35 + 0.55 * k); curva(mk.x, mk.y, mk.r, late ? '#ffffff' : BLANCO, 0.8 + 0.2 * k, fin ? 3 : 2); curva(mk.x, mk.y, mk.r * 0.66, ORO, 0.4 + 0.4 * k, 2, t * 0.5, 9); curva(mk.x, mk.y, mk.r * (0.12 + 0.88 * (1 - k)), BLANCO, 0.25 + 0.5 * k, 2); return; }
   const q = Math.round(k * 6), L = hornear('dedo' + q + (late ? 'L' : '') + (fin ? 'F' : ''), mk.r + 0.4, (cc, ap) => {
     const u = q / 6;
     rellena(cc, ap, 0, 0, mk.r, 1, OSC, 0.5 + 0.2 * u, 2);
@@ -168,6 +182,9 @@ function losa(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t: numb
   const tt = a.fase === 'aviso' ? a.t : a.aviso + a.t; if (tt < mk.ini - 0.02 || mk.hecho) return;
   const k = cl((tt - mk.ini) / Math.max(0.2, mk.cae - mk.ini)), fin = tt > mk.cae - 0.3, late = fin && Math.floor(t * 18) % 2 === 0;
   const r = mk.r, P = (u: number, v: number) => aP(mk.x + u * r, mk.y + v * r);
+  if (grabando(c)) { // (la sombra de la losa que viene: se cierra y se enciende por los cantos)
+    franja(mk.x - r, mk.y, 0, 0, 2 * r, r, OSC, 0.62 + 0.36 * k); franja(mk.x - r * k, mk.y, 0, 0, 2 * r * k, r * k, ORO, 0.25 + 0.5 * k); const e4: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]; for (let i = 0; i < 4; i++) recta(mk.x + e4[i]![0] * r, mk.y + e4[i]![1] * r, mk.x + e4[i + 1]![0] * r, mk.y + e4[i + 1]![1] * r, late ? '#ffffff' : sigue ? BLANCO : ORO, 0.7 + 0.3 * k, fin || sigue ? 3 : 2, true); return;
+  }
   // la sombra de la losa (un rombo de piso) que se oscurece, con el canto blanco al final; la que cae ya, más viva
   const q = Math.round(k * 5), L = hornear('losa' + q + (late ? 'L' : '') + (fin ? 'F' : '') + (sigue ? 'S' : ''), r + 0.4, (cc, ap) => {
     const u = q / 5;

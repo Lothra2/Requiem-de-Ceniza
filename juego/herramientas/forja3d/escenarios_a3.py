@@ -85,7 +85,7 @@ def _trepa(x, y, z):
     return d
 @njit(cache=True, fastmath=True)
 def columna(x, y, z): return une(_fuste(x, y, z), _trepa(x, y, z), 0.035)
-# ------------------------------------------------------------------ el paño del fondo: una costilla en el medio y la carne tendida entre una y otra (x a lo ancho, 3,6 m; ella queda hacia -y; 9,5 m de alto)
+# ------------------------------------------------------------------ el paño del fondo: una costilla en el medio y la carne tendida entre una y otra (x a lo ancho, 3,6 m, ella queda hacia -y, 9,5 m de alto)
 @njit(cache=True, fastmath=True)
 def _panza(z): return 0.95 * math.sin(min(z, 9.5) * 0.36) - 4.3 * suave(4.2, 10.6, z) ** 1.25                       # hacia dónde se va la pared con la altura: se abre y después se cierra en bóveda
 @njit(cache=True, fastmath=True)
@@ -128,7 +128,7 @@ def huevos(ani=14, lados=20):
             for k in range(lados): p, r = b + j * lados + k, b + j * lados + (k + 1) % lados; T += [(p, p + lados, r + lados), (p, r + lados, r)]
         b += len(n)
     return np.concatenate(V), np.concatenate(N), np.array(T, np.int32), np.concatenate(U), np.concatenate(W), np.concatenate(C)
-# ------------------------------------------------------------------ la luz del tajo: una media luna finita que solo alumbra (no tiene cuerpo). u.x: a lo largo, de 0 a 1; u.y: a lo ancho, de -1 a 1
+# ------------------------------------------------------------------ la luz del tajo: una media luna finita que solo alumbra (no tiene cuerpo). u.x: a lo largo, de 0 a 1. u.y: a lo ancho, de -1 a 1
 def tajo(n=72, m=6):
     a = np.linspace(-1.22, 1.22, n + 1); k = a / 1.22; w = 0.032 * np.clip(1 - k * k, 0, 1) ** 0.9 + 0.0004; v = np.linspace(-1, 1, m + 1); aa, vv = np.meshgrid(a, v, indexing='ij'); r = 1.0 + (vv - 0.35) * w[:, None]; V = np.stack([r * np.sin(aa), r * np.cos(aa) - 1.0, 0 * r], -1).reshape(-1, 3); N = np.tile([0.0, 0.0, 1.0], (len(V), 1)); T = []
     for i in range(n):

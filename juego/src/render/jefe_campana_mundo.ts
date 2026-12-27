@@ -8,17 +8,22 @@
 import type { Juego, Monstruo } from '../juego/mundo';
 import type { Estado, Ataque, Marca } from '../juego/jefes';
 import { pasable } from '../mundo/zona';
+import { E } from '../nucleo/lienzo';
+import { anclaHierro, burbuja, campanaBronce, eslabon } from './bulto';
+import { mar3, pedazosOla, pintarMar, type OlaMar, type PideMar } from './mar3';
+import { curva, disco, flecha, franja, grabando, marcas3, materia, recta } from './marcas3';
 import { aro, rellena, pt } from './jefes_mundo';
 import { bolsasDe, aireDe, bolsaTanido, otraBolsa, anclaPos, frenteS, enHueco, R_MAR, CIERRA, VEL_OLA, LARGO_OLA, ANCHO_OLA, R_ANCLA, ARRASTRA0, ARRASTRA, type Bolsa, type Ancla } from '../juego/jefe_campana';
 
 type AP = (x: number, y: number) => [number, number];
-interface Item { prof: number; draw: () => void; heroe?: boolean; sala?: boolean }
+interface Item { prof: number; draw: () => void; heroe?: boolean; sala?: boolean; /** Se pinta solo: no lleva marcas de la tarjeta alrededor (jefes_mundo.ts, itemsJefes). */ solo?: boolean }
 const TAU = Math.PI * 2;
 const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const OSC = '#04090a';
 const SAL = '#f0fff8', ESPUMA = '#c8f0e8', MAR = '#7ac8c8', HONDO = '#0e3a40', VERDIN = '#5aa890', BRONCE = '#8a6a3a';
 
 function cheuron(c: CanvasRenderingContext2D, aP: AP, x: number, y: number, an: number, col: string, a: number, g = 3) {
+  if (grabando(c)) { flecha(x, y, an, col, a, g / 3); return; }
   c.save(); c.globalAlpha = cl(a);
   for (const [dx, dy, color] of [[1, 1, OSC], [0, 0, col]] as [number, number, string][]) {
     c.fillStyle = color;
@@ -208,7 +213,7 @@ function anclaSello(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t
   // el ancla que viene cayendo (la sombra crece, el ancla baja en el último tramo)
   const [x, y] = aP(mk.x, mk.y);
   rellena(c, aP, mk.x, mk.y, 0.5 + 0.4 * k, 1, '#000000', 0.25 + 0.3 * k, 2);
-  if (a.t > a.aviso - 0.45) { const u = cl((a.t - (a.aviso - 0.45)) / 0.45); anclaDib(c, x, y - (1 - u) * (1 - u) * 200, 1); }
+  if (!grabando(c) && a.t > a.aviso - 0.45) { const u = cl((a.t - (a.aviso - 0.45)) / 0.45); anclaDib(c, x, y - (1 - u) * (1 - u) * 200, 1); }
 }
 function cadena(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, an: Ancla, a: Ataque, t: number) {
   const [ax, ay] = anclaPos(a, an, m.x, m.y), arrastra = a.fase === 'accion' && a.t >= ARRASTRA0 && a.t < ARRASTRA0 + ARRASTRA;
@@ -253,8 +258,87 @@ function flechas(c: CanvasRenderingContext2D, aP: AP, j: Juego, e: Estado, a: At
   for (let i = 0; i < 3; i++) { const s = 0.8 + i * 0.6 + ((t * 1.5) % 1) * 0.4; cheuron(c, aP, h.x + Math.cos(an) * s, h.y + Math.sin(an) * s, an, '#ffffff', (0.6 + 0.4 * k) * (1 - i * 0.2), 4); }
 }
 
+// ------------------------------------------------------------------ (27 dic 2026) lo mismo con materia: el mar y la ola de render/mar3.ts, las campanas de bronce, el ancla de hierro y su cadena
+/** Lo que el mar necesita saber de este cuadro: hasta dónde llegó, dónde queda aire, quién está metido en el agua y por dónde van las olas. */
+function pideMar(j: Juego, m: Monstruo, e: Estado, t: number): PideMar {
+  const ag = (e.d.agua as number) ?? 0, a = e.at, olas: OlaMar[] = [], cuerpos: [number, number, number][] = [[m.x, m.y, 0.7]], h = j.heroe; if (!h.muerto) cuerpos.push([h.x, h.y, 1]); for (const o of j.monstruos) if (o !== m && !o.muerto && cuerpos.length < 6 && Math.hypot(o.x - e.pozo[0], o.y - e.pozo[1]) < R_MAR) cuerpos.push([o.x, o.y, 1]);
+  if (a && a.fase !== 'ir') for (const mk of a.marcas) if (mk.est === 'ola' && olas.length < 2) {
+    const s = frenteS(a, (mk.golpe as number) ?? 0), k = a.fase === 'aviso' ? cl(a.t / a.aviso) : 1; if (a.fase === 'recupera') { const u = cl(a.t / 0.5); if (u < 1) olas.push({ x: mk.x, y: mk.y, ang: mk.ang as number, s: LARGO_OLA + 0.6, qg: mk.ox as number, hw: mk.oy as number, ancho: ANCHO_OLA, alto: 0, a: 1 - u }); continue; }
+    if (s === null || s < 0.8) olas.push({ x: mk.x, y: mk.y, ang: mk.ang as number, s: 0.8, qg: mk.ox as number, hw: mk.oy as number, ancho: 1.6 + (ANCHO_OLA - 1.6) * Math.min(1, k * 1.25), alto: 6 + 32 * k * k + 2 * Math.sin(t * 13), a: 0.4 + 0.6 * k }); // (el agua que se levanta junto a ella mientras avisa)
+    else if (s < LARGO_OLA + 1.4) { const f = cl((LARGO_OLA + 1.4 - s) / 2.2); olas.push({ x: mk.x, y: mk.y, ang: mk.ang as number, s, qg: mk.ox as number, hw: mk.oy as number, ancho: ANCHO_OLA, alto: (40 + 18 * Math.min(1, (s - 0.8) / 2.5)) * f, a: Math.min(1, f * 1.6) }); }
+  }
+  return { cx: e.pozo[0], cy: e.pozo[1], r: 0.6 + (R_MAR - 0.6) * Math.pow(cl(ag), 0.65), nivel: cl(ag * 3), hondo: e.d.rajada ? 1 : 0, aire: bolsasDe(e).slice(0, 4).map((b) => [b.x, b.y, b.r, b.cerrada > 0 ? cl(1 - b.cerrada / 0.45) : cl(ag * 1.6)]), cuerpos: ag > 0.05 ? cuerpos : [], olas };
+}
+/** El aire de una campana hundida: el piso seco con su luz, el canto que se lee de lejos y las burbujas que suben por la orilla. Cerrada: lo que le falta para volver. */
+function bolsaPiso(b: Bolsa, e: Estado, t: number, marcada: number) {
+  const ag = (e.d.agua as number) ?? 0, k = b.cerrada > 0 ? cl(1 - b.cerrada / CIERRA[Math.min(e.fase, 2)]!) : 1;
+  if (b.cerrada <= 0) { disco(b.x, b.y, b.r, '#bfe8e0', 0.40 * ag); disco(b.x, b.y, b.r * 0.55, '#e8fff8', 0.22 * ag * (0.85 + 0.15 * Math.sin(t * 2.1 + b.id))); if (!marcada) curva(b.x, b.y, b.r, SAL, 0.85 * ag, 2.4); }
+  else { curva(b.x, b.y, b.r, '#4a8c8c', 0.65 * ag, 2, t * 0.2, 9); curva(b.x, b.y, b.r * 0.72, ESPUMA, 0.85 * ag, 3, 0, 0, -Math.PI / 2, -Math.PI / 2 + TAU * k); }
+}
+function bolsaBulto(c: CanvasRenderingContext2D, aP: AP, b: Bolsa, e: Estado, t: number, marcada: number) {
+  const ag = (e.d.agua as number) ?? 0, cerr = b.cerrada > 0, [px, py] = aP(b.x, b.y), temb = b.temb > 0 ? Math.round(Math.sin(t * 40) * (0.6 + 1.6 * marcada)) : 0, lad = cerr ? 0.9 : 0.34 * Math.sin(t * 0.9 + b.id * 2) + 0.16;
+  if (cerr) { c.save(); c.beginPath(); c.rect(px - 60, py - 90, 120, 88); c.clip(); campanaBronce(c, px, py + 21, 38, lad, true); c.restore(); } else campanaBronce(c, px + temb, py - 1, 38, lad, !!e.d.rajada);
+  for (let i = 0; i < (cerr ? 4 : 9); i++) { const u = (t * 0.62 + i * 0.111 + b.id * 0.3) % 1, an = i * 2.4 + b.id, rr = cerr ? 0.35 : b.r * (0.82 + 0.16 * Math.sin(i * 5.1)), [x, y] = aP(b.x + Math.cos(an) * rr, b.y + Math.sin(an) * rr); burbuja(c, x + Math.sin(u * 9 + i) * 2.5, y - 3 - u * (cerr ? 20 : 42), 1 + ((i * 7) % 3), ag * Math.min(1, u * 6) * Math.min(1, (1 - u) * 2.5)); }
+}
+/** El camino de la ola: por donde pasa el agua, y el carril seco del hueco con sus cantos y sus flechas. */
+function olaCamino(c: CanvasRenderingContext2D, mk: Marca, a: Ataque, t: number) {
+  const ang = mk.ang as number, ux = Math.cos(ang), uy = Math.sin(ang), qg = mk.ox as number, hw = mk.oy as number, s = frenteS(a, (mk.golpe as number) ?? 0), k = a.fase === 'aviso' ? cl(a.t / a.aviso) : 1; if (s !== null && s > LARGO_OLA) return;
+  const late = a.fase === 'aviso' && a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0, s0 = Math.max(0.8, s ?? 0.8), band = (qa: number, qb: number, col: string, al: number) => { if (qb - qa < 0.1) return; const q = (qa + qb) / 2; franja(mk.x - uy * q, mk.y + ux * q, ang, s0, LARGO_OLA, (qb - qa) / 2, col, al); };
+  band(-ANCHO_OLA, qg - hw, HONDO, 0.35 + 0.4 * k); band(qg + hw, ANCHO_OLA, HONDO, 0.35 + 0.4 * k); band(-ANCHO_OLA, qg - hw, MAR, 0.10 + 0.22 * k); band(qg + hw, ANCHO_OLA, MAR, 0.10 + 0.22 * k); band(qg - hw, qg + hw, '#e8fff0', 0.16 + 0.12 * k);
+  for (const q of [qg - hw, qg + hw]) recta(mk.x + ux * s0 - uy * q, mk.y + uy * s0 + ux * q, mk.x + ux * LARGO_OLA - uy * q, mk.y + uy * LARGO_OLA + ux * q, late ? '#ffffff' : SAL, 0.75 + 0.25 * k, 3, true);
+  for (let i = 0; i < 5; i++) { const ss = 1.2 + ((i / 5 + t * 0.8) % 1) * (LARGO_OLA - 1.6); if (ss > s0) cheuron(c, aP0, mk.x + ux * ss - uy * qg, mk.y + uy * ss + ux * qg, ang, late ? '#ffffff' : '#a8f0f0', (0.6 + 0.4 * k) * cl((ss - s0) * 2)); }
+}
+const aP0: AP = (x, y) => [x, y];
+/** El ancla que cae: baja con su cadena detrás, corrida por la velocidad, y su sombra se cierra en el sello. */
+function anclaCae(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t: number) {
+  if (a.t <= a.aviso - 0.45) return; const u = cl((a.t - (a.aviso - 0.45)) / 0.45), [x, y] = aP(mk.x, mk.y), z = (1 - u) * (1 - u) * 230, v = (1 - u) * 26, a0 = c.globalAlpha;
+  for (let i = 0; i < 26; i++) eslabon(c, x + Math.sin(i * 0.5 + t * 6) * (1.4 + i * 0.1), y - z - 54 - i * 8, Math.PI / 2 + 0.12 * Math.cos(i * 0.5 + t * 6), i % 2 === 1, 5);
+  if (v > 2) for (let i = 3; i > 0; i--) { c.globalAlpha = a0 * (0.10 + 0.09 * (3 - i)); anclaHierro(c, x, y - z - v * i * 0.5, 0); } c.globalAlpha = a0; anclaHierro(c, x, y - z, t);
+}
+function cadena3(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, an: Ancla, a: Ataque, t: number) {
+  const [ax, ay] = anclaPos(a, an, m.x, m.y), arrastra = a.t >= ARRASTRA0 && a.t < ARRASTRA0 + ARRASTRA, [bx, by] = aP(m.x, m.y), [px, py] = aP(ax, ay), mx = bx + (px > bx ? 14 : -14), my = by - 46, L = Math.hypot(px - mx, py - 50 - my), n = Math.max(3, Math.round(L / 8)), cae = arrastra ? 3 : 14;
+  const en = (u: number): [number, number] => [mx + (px - mx) * u, my + (py - 50 - my) * u + Math.sin(u * Math.PI) * cae + (arrastra ? Math.sin(t * 46 + u * 14) * 1.2 : 0)]; for (let i = 0; i <= n; i++) { const u = i / n, [x, y] = en(u), [x2, y2] = en(u + 0.02); eslabon(c, x, y, Math.atan2(y2 - y, x2 - x), i % 2 === 1, 5); }
+  anclaHierro(c, px, py, t * (arrastra ? 5 : 1));
+}
+function cadenaCamino(c: CanvasRenderingContext2D, m: Monstruo, an: Ancla, a: Ataque, t: number) {
+  const [ax, ay] = anclaPos(a, an, m.x, m.y), arrastra = a.t >= ARRASTRA0, ang = Math.atan2(m.y - ay, m.x - ax), ux = Math.cos(ang), uy = Math.sin(ang), d = Math.hypot(m.x - ax, m.y - ay); if (a.t >= ARRASTRA0 + ARRASTRA) return;
+  if (d > 1.2) { franja(ax, ay, ang, 0, d - 0.8, 0.85, HONDO, 0.8); franja(ax, ay, ang, 0, d - 0.8, 0.85, MAR, arrastra ? 0.45 : 0.25); for (const q of [-0.85, 0.85]) recta(ax - uy * q, ay + ux * q, ax + ux * (d - 0.8) - uy * q, ay + uy * (d - 0.8) + ux * q, SAL, 0.8, 2.4, true); for (let i = 0; i < 3; i++) cheuron(c, aP0, ax + ux * (0.8 + ((i / 3 + t * 1.2) % 1) * Math.max(0.5, d - 1.6)), ay + uy * (0.8 + ((i / 3 + t * 1.2) % 1) * Math.max(0.5, d - 1.6)), ang, arrastra ? SAL : '#8ad0d0', 0.8); }
+  materia('agua', ax, ay, 0, 1.0, 0, TAU, 0.9, 0.5);
+}
+/** El tañido que viene: la campana de bronce que se mece sobre ella y el canto del tiempo, forjado, debajo. */
+function barra3(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, a: Ataque, t: number) {
+  const [px, py] = aP(m.x, m.y), k = cl(a.t / a.aviso), late = a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0, w = 66, x = Math.round(px - w / 2), y = cima(m, py, 120) - 18; c.save(); c.fillStyle = OSC; c.fillRect(x - 3, y, w + 6, 5); c.fillRect(x - 1, y - 2, w + 2, 9); c.fillStyle = '#6a4a22'; c.fillRect(x - 2, y + 1, w + 4, 3); c.fillRect(x, y - 1, w, 7); c.fillStyle = '#c89a54'; c.fillRect(x, y - 1, w, 1); c.fillStyle = '#061416'; c.fillRect(x + 1, y, w - 2, 5);
+  const v = Math.round((w - 2) * k); for (let i = 0; i < 5; i++) { c.fillStyle = late ? '#ffffff' : ['#d8fff4', '#8ce0d2', '#52b4a8', '#2f8480', '#1c5a5c'][i]!; c.fillRect(x + 1, y + i, v, 1); } c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; c.fillStyle = '#a8fff0'; c.fillRect(x + v - 1, y - 1, 3, 7); c.restore();
+  campanaBronce(c, px, y - 6, 22, Math.sin(t * (4 + 6 * k)) * (0.3 + 1.1 * k), false);
+}
+/** El aliento: ocho burbujas de aire sobre la cabeza que se van reventando. Sin aire laten en rojo. */
+function aliento3(c: CanvasRenderingContext2D, j: Juego, aP: AP, e: Estado, t: number) {
+  const aire = aireDe(e); if (aire >= 0.995 || e.fase < 1) return; const h = j.heroe, [px, py] = aP(h.x, h.y), y0 = cima(h, py, 78) - 14, n = 8, tel = E.tactil && Math.min(innerWidth, innerHeight) < 500, R = tel ? 6 : 5, paso = R * 2 + 1, late = aire < 0.3 ? 0.5 + 0.5 * Math.sin(t * (aire <= 0 ? 16 : 9)) : 0; c.save();
+  for (let i = 0; i < n; i++) {
+    const v = cl(aire * n - i), u = (i - (n - 1) / 2) / ((n - 1) / 2), x = px + u * ((n - 1) / 2) * paso, y = y0 + u * u * 5 + Math.sin(t * 2.4 + i * 0.9) * 0.8; c.globalAlpha = 0.55; c.fillStyle = OSC; for (let yy = -R - 1; yy <= R + 1; yy++) { const w = Math.round(Math.sqrt(Math.max(0, (R + 1.4) ** 2 - yy * yy))); c.fillRect(Math.round(x) - w, Math.round(y) + yy, w * 2 + 1, 1); } c.globalAlpha = 1;
+    if (v > 0.12) burbuja(c, x, y, Math.max(2, R * (0.45 + 0.55 * v)), 1); else { c.fillStyle = late > 0.5 ? '#ff6a58' : '#2c565a'; for (let q = 0; q < 14; q++) { const an = (q / 14) * TAU; c.fillRect(Math.round(x + Math.cos(an) * (R - 1.5)), Math.round(y + Math.sin(an) * (R - 1.5)), 1, 1); } }
+    if (late && v > 0.12) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 * late; c.fillStyle = '#ff3a28'; for (let yy = -R; yy <= R; yy++) { const w = Math.round(Math.sqrt(Math.max(0, R * R - yy * yy))); c.fillRect(Math.round(x) - w, Math.round(y) + yy, w * 2 + 1, 1); } c.globalCompositeOperation = 'source-over'; }
+  } c.restore();
+}
+function items3(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Monstruo, e: Estado, out: Item[]) {
+  const suelo = -1e6 + m.x + m.y, a = e.at, q = pideMar(j, m, e, t), hayAgua = ((e.d.agua as number) ?? 0) > 0.05, tan = a && a.def.id === 'tanido' && a.fase === 'aviso' ? bolsaTanido(e, a) : null;
+  if (q.nivel > 0.004 || q.olas.length) out.push({ prof: suelo - 0.6, sala: true, solo: true, draw: () => { pintarMar(c, aP, j, q, t); } });
+  if (q.olas.length) for (const p of pedazosOla(c, aP, j, q, t)) out.push({ prof: p.x + p.y + 0.35, solo: true, draw: p.draw });
+  if (hayAgua) out.push({ prof: suelo - 0.5, sala: true, draw: () => { for (const b of bolsasDe(e)) bolsaPiso(b, e, t, tan === b ? cl(a!.t / a!.aviso) : 0); } });
+  if (hayAgua) for (const b of bolsasDe(e)) { const mr = tan === b ? cl(a!.t / a!.aviso) : 0; out.push({ prof: b.x + b.y + 0.4, solo: true, draw: () => bolsaBulto(c, aP, b, e, t, mr) }); }
+  out.push({ prof: j.heroe.x + j.heroe.y + 0.74, solo: true, draw: () => aliento3(c, j, aP, e, t) }); if (!a || a.fase === 'ir') return;
+  for (const mk of a.marcas) {
+    if (mk.est === 'ola' && a.fase !== 'recupera') out.push({ prof: suelo + 0.1, draw: () => olaCamino(c, mk, a, t) });
+    else if (mk.est === 'ancla' && a.fase === 'aviso') { out.push({ prof: suelo + 0.1, draw: () => anclaSello(c, aP, mk, a, t) }); out.push({ prof: mk.x + mk.y + 0.5, solo: true, draw: () => anclaCae(c, aP, mk, a, t) }); }
+    else if (mk.est === 'tanido' && a.fase === 'aviso') out.push({ prof: suelo + 0.1, draw: () => tanidoSello(c, aP, mk, a, t) });
+  }
+  if (a.def.id === 'ancla' && a.fase === 'accion') for (const an of (a.d.an as Ancla[]) ?? []) { out.push({ prof: suelo + 0.1, draw: () => cadenaCamino(c, m, an, a, t) }); out.push({ prof: an.px + an.py + 0.3, solo: true, draw: () => cadena3(c, aP, m, an, a, t) }); }
+  if (a.def.id === 'tanido' && a.fase === 'aviso') { out.push({ prof: m.x + m.y + 0.72, solo: true, draw: () => barra3(c, aP, m, a, t) }); out.push({ prof: j.heroe.x + j.heroe.y + 0.6, draw: () => flechas(c, aP, j, e, a, t) }); }
+}
+
 /** Todo lo de la Campana que va en el orden del mundo (lo llama itemsJefes). */
 export function itemsCampana(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Monstruo, e: Estado, out: Item[]) {
+  if (marcas3() && mar3()) { items3(c, j, aP, t, m, e, out); return; }
   const suelo = -1e6 + m.x + m.y, a = e.at;
   out.push({ prof: suelo - 0.6, sala: true, draw: () => marSala(c, j, aP, e, t) });
   const tan = a && a.def.id === 'tanido' && a.fase === 'aviso' ? bolsaTanido(e, a) : null;

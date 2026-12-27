@@ -13,13 +13,14 @@ import { copaDe, saciado, haloS, type Halo } from '../juego/jefe_aunsaar';
 import { relieveActivo } from './luz_gpu';
 import { E } from '../nucleo/lienzo';
 import { Sonido } from '../audio/sonido';
+import { RITMO3, medirRitmo } from './ritmo3';
 
 const G = globalThis as any, TAU = Math.PI * 2, KZ = 1.2247449;
 type V3 = [number, number, number]; type AP = (x: number, y: number) => [number, number];
 const cl = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x), sm = (a: number, b: number, x: number) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const D8: Record<string, number> = { se: 0, s: 45, so: 90, o: 135, no: 180, n: 225, ne: 270, e: 315 };
 interface Chispa { x: number; y: number; vx: number; vy: number; t: number; d: number; k: 0 | 1 | 2 }
-interface Vivo { A: AunVivo; q: Cuadro; cv: HTMLCanvasElement; c: CanvasRenderingContext2D; rel?: HTMLCanvasElement; alt?: HTMLCanvasElement; /** (el cuerpo nuevo) lo que suma luz y su sombra en el piso */ luzC?: HTMLCanvasElement; sombraC?: HTMLCanvasElement; t: number; vida: number; sac: unknown; ac: number; ch: Chispa[]; aS: number; aP: number; quieto: number; g: number; visto: number; /** cuándo murió (reloj de verdad) */ tM: number; /** hecho pedazos en el piso (-1), armándose (cuándo empezó) o ya de pie (0) */ des: number; desT: number; /** cuándo lo despertaron, cuánto lleva armado (0 a 1) y el golpe de aire que suelta al cerrarse */ llama: number; arm: number; aro: number; aroK: number; roto?: boolean; sinC?: boolean; /** lo que tarda cada cuadro (media, en ms) y si va a un cuadro sí y uno no */ ritmo: number; lento: boolean; salta: number; par: number }
+interface Vivo { A: AunVivo; q: Cuadro; cv: HTMLCanvasElement; c: CanvasRenderingContext2D; rel?: HTMLCanvasElement; alt?: HTMLCanvasElement; /** (el cuerpo nuevo) lo que suma luz y su sombra en el piso */ luzC?: HTMLCanvasElement; sombraC?: HTMLCanvasElement; t: number; vida: number; sac: unknown; ac: number; ch: Chispa[]; aS: number; aP: number; quieto: number; g: number; visto: number; /** cuándo murió (reloj de verdad) */ tM: number; /** hecho pedazos en el piso (-1), armándose (cuándo empezó) o ya de pie (0) */ des: number; desT: number; /** cuándo lo despertaron, cuánto lleva armado (0 a 1) y el golpe de aire que suelta al cerrarse */ llama: number; arm: number; aro: number; aroK: number; roto?: boolean; sinC?: boolean; /** el cuadro que se saltó cuando el aparato no llega (ritmo3.ts) */ salta: number; par: number }
 const VIVOS = new WeakMap<object, Vivo>(); let ultimo: Vivo | null = null;
 const lienzo = (w: number, h = w) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
 export const aunMedidas = { n: 0, ms: 0, fis: 0, sueltos: 0 };
@@ -27,10 +28,10 @@ export const aunMedidas = { n: 0, ms: 0, fis: 0, sueltos: 0 };
 /** El cuerpo vivo de este Aun-Saar, ya movido y pintado para el instante `j.t` (null: todavía no está, o no se puede). */
 export function aunVivo(j: Juego, m: Monstruo, cine = false): Vivo | null {
   const L = aunListo(); if (!L) return null; let v = VIVOS.get(m);
-  if (!v) { const cv = lienzo(MEDIDA.T); v = { A: new AunVivo(L.M, !!L.nuevo), cv, c: cv.getContext('2d')!, q: { img: cv, atlas: '', x: 0, y: 0, w: MEDIDA.T, h: MEDIDA.T, ax: MEDIDA.ox, ay: MEDIDA.oy }, t: -1, vida: m.vida, sac: m.sacud, ac: 0, ch: [], aS: 0, aP: 0, quieto: 0, g: D8[m.dir] ?? 45, visto: 0, tM: 0, des: cine || m.muerto || m.estado === 'perseguir' || G.__aunSinArmar ? 0 : -1, desT: 0, llama: 0, arm: 0, aro: -9, aroK: 1, ritmo: 16, lento: false, salta: -1, par: 0 }; VIVOS.set(m, v); }
+  if (!v) { const cv = lienzo(MEDIDA.T); v = { A: new AunVivo(L.M, !!L.nuevo), cv, c: cv.getContext('2d')!, q: { img: cv, atlas: '', x: 0, y: 0, w: MEDIDA.T, h: MEDIDA.T, ax: MEDIDA.ox, ay: MEDIDA.oy }, t: -1, vida: m.vida, sac: m.sacud, ac: 0, ch: [], aS: 0, aP: 0, quieto: 0, g: D8[m.dir] ?? 45, visto: 0, tM: 0, des: cine || m.muerto || m.estado === 'perseguir' || G.__aunSinArmar ? 0 : -1, desT: 0, llama: 0, arm: 0, aro: -9, aroK: 1, salta: -1, par: 0 }; VIVOS.set(m, v); }
   if (v.t === j.t || v.salta === j.t) return v; const t0 = performance.now(), real = t0 - v.visto; ultimo = v; v.visto = t0; const dt = v.t < 0 ? 1 / 60 : j.t - v.t, corto = v.t < 0 || dt < 0 || dt > 0.6;
-  // (un aparato que no llega a 40 cuadros por segundo durante dos segundos lo pinta a un cuadro sí y uno no: el mundo sigue a su paso. `__aunEntero` lo apaga)
-  if (real < 250 && !cine) { v.ritmo += (real - v.ritmo) * 0.02; if (v.ritmo > 25 && !G.__aunEntero) v.lento = true; } if (v.lento && !corto && (v.par ^= 1)) { v.salta = j.t; return v; } v.t = j.t;
+  // (un aparato que no llega a 40 cuadros por segundo lo pinta con menos muestras y, si no alcanza, a un cuadro sí y uno no: ritmo3.ts, la misma vigilancia de los otros seis. `__aunEntero` la apaga)
+  if (!cine) medirRitmo(real, t0); if (RITMO3.nivel > 1 && !cine && !corto && (v.par ^= 1)) { v.salta = j.t; return v; } v.t = j.t;
   const k = estadoDe(m), a = k?.at && k.at.fase !== 'ir' ? k.at : null, muerto = !!m.muerto || (m.acc as string) === 'morir', h = !cine && j.heroe && !j.heroe.muerto ? j.heroe : null, ahora = performance.now() / 1000; const cayo = muerto && !v.tM; if (!muerto) v.tM = 0; else if (cayo) v.tM = ahora; const tm = muerto ? (cine ? m.t * 2 : ahora - v.tM) : 0; // (en el juego cae en tiempo de verdad: el mundo va a cámara lenta y él se rompe igual)
   // antes de despertar es un montón de mármol roto alrededor de su paño. Lo despiertan, pasa su retrato (ui/presenta_jefe.ts) mientras los pedazos tiemblan
   // y se les prende la grieta, y recién ahí suben y lo arman (la misma caída, al revés): 2,3 s de reloj la primera vez, 1,15 de juego si ya lo conoces

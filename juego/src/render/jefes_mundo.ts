@@ -11,6 +11,9 @@ import { ctx as ctxUI, W as WUI, H as HUI, E, ALTO_HUD, ZM } from '../nucleo/lie
 import { esquivarHud, hud } from '../ui/hud_rects';
 import { cimaAun } from './aun_escena';
 import { cimaJefe3d } from './jefe3d';
+import { bolaEn, cuadroLazo, llamaDePie, llamasListas, pintaFx } from './llamas';
+import { lucero, sombraRey } from './bulto';
+import { conMarcas, curva, disco, flecha, franja, grabando, marcas3, materia, recta, region } from './marcas3';
 import { imagenViva } from '../motor/assets';
 import { textoGotico } from '../ui/texto_gotico';
 import { itemsMadre, lucesMadre, tamborSala, charcoBarro, veloNana } from './jefe_madre_mundo';
@@ -20,7 +23,7 @@ import { itemsCampana, lucesCampana } from './jefe_campana_mundo';
 import { itemsAunSaar, lucesAunSaar } from './jefe_aunsaar_mundo';
 
 type AP = (x: number, y: number) => [number, number];
-interface Item { prof: number; draw: () => void; sala?: boolean; heroe?: boolean }
+interface Item { prof: number; draw: () => void; sala?: boolean; heroe?: boolean; solo?: boolean }
 const G = globalThis as any;
 const TAU = Math.PI * 2;
 const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -28,6 +31,7 @@ const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export function pt(c: CanvasRenderingContext2D, x: number, y: number, g: number, col: string) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), g, g); }
 /** Un aro de pixel en el piso (la proyección de un círculo de radio r casillas), con su canto oscuro. */
 export function aro(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r: number, col: string, a: number, g = 2, giro = 0, hueco = 0, a0 = 0, a1 = TAU) {
+  if (grabando(c)) { curva(cx, cy, r, col, a, g, giro, hueco, a0, a1); return; }
   const n = Math.max(48, Math.round(r * 95 * (a1 - a0) / TAU));
   c.save(); c.globalAlpha = cl(a);
   for (const [dx, dy, color] of [[1, 1, '#0a0605'], [0, 0, col]] as [number, number, string][]) {
@@ -42,6 +46,7 @@ export function aro(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number,
 }
 /** Relleno tramado (una de cada dos celdas) de un disco, hasta `k` de su radio. */
 export function rellena(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r: number, k: number, col: string, a: number, paso = 2) {
+  if (grabando(c)) { disco(cx, cy, r * k, col, a); return; }
   c.save(); c.globalAlpha = cl(a); c.fillStyle = col;
   const R = r * k, [ox, oy] = aP(cx, cy), rx = R * 22.6, ry = R * 11.3;
   for (let y = -Math.ceil(ry); y <= ry; y += paso) {
@@ -55,6 +60,7 @@ export function rellena(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: num
 }
 /** Las ocho runas que giran por dentro del sello (pequeñas rayitas). */
 function runas(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r: number, t: number, col: string, a: number) {
+  if (grabando(c)) { for (let i = 0; i < 8; i++) { const an = (i / 8) * TAU + t * 0.7, x = Math.cos(an), y = Math.sin(an), l = i % 2 ? 0.70 : 0.60; recta(cx + x * r * l, cy + y * r * l, cx + x * r * 0.79, cy + y * r * 0.79, col, a, 2); } return; }
   c.save(); c.globalAlpha = cl(a);
   for (let i = 0; i < 8; i++) {
     const an = (i / 8) * TAU + t * 0.7;
@@ -64,6 +70,7 @@ function runas(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r: n
 }
 /** Un cheurón de pixel (flecha) que señala el rumbo `an` (ángulo del mundo) en el punto del mundo (x, y). */
 function cheuron(c: CanvasRenderingContext2D, aP: AP, x: number, y: number, an: number, col: string, a: number) {
+  if (grabando(c)) { flecha(x, y, an, col, a); return; }
   c.save(); c.globalAlpha = cl(a);
   for (const [dx, dy, color] of [[1, 1, '#0a0605'], [0, 0, col]] as [number, number, string][]) {
     c.fillStyle = color;
@@ -106,6 +113,7 @@ function sello(c: CanvasRenderingContext2D, aP: AP, mk: Marca, tAv: number, avis
     aro(c, aP, mk.x, mk.y, mk.r, col.aro, 0.75 + 0.25 * p, 3, 0);
     aro(c, aP, mk.x, mk.y, mk.r * 0.72, col.runa, 0.35 + 0.3 * p, 2, -t * 0.6, 6);
     const [x, y] = aP(mk.x, mk.y), b = 1 - ((t * 1.4) % 1);
+    if (grabando(c)) { for (const s of [0, 1]) flecha(mk.x - 0.55 - b * 0.5 - s * 0.5, mk.y - 0.55 - b * 0.5 - s * 0.5, Math.PI / 4, '#e0f2ff', 0.9 - s * 0.4, 0.9); return; }
     for (let i = -3; i <= 3; i++) { const yy = Math.round(y - 14 - b * 10 - (3 - Math.abs(i)) * 2); pt(c, x + i * 2 + 1, yy + 1, 3, '#0a0605'); pt(c, x + i * 2, yy, 3, '#e0f2ff'); }
     return;
   }
@@ -119,7 +127,8 @@ function sello(c: CanvasRenderingContext2D, aP: AP, mk: Marca, tAv: number, avis
   rellena(c, aP, mk.x, mk.y, mk.r, mk.est === 'incienso' || oscura ? Math.max(0.35, k) : k, col.relleno, relleno, 2);
   if (mk.est === 'robada') {
     // la sombra arrancada: dedos de sombra que salen del borde hacia adentro y se cierran al final
-    for (let i = 0; i < 7; i++) { const an = (i / 7) * TAU + 0.3, largo = 0.25 + 0.5 * k; for (let q = 0; q < 5; q++) { const rr = mk.r * (1 - (q / 5) * largo), [x, y] = aP(mk.x + Math.cos(an + Math.sin(t * 3 + i) * 0.08) * rr, mk.y + Math.sin(an + Math.sin(t * 3 + i) * 0.08) * rr); pt(c, x + 1, y + 1, 3, '#0a0605'); pt(c, x, y, 3, q === 4 ? '#e0ccff' : '#2a1640'); } }
+    if (grabando(c)) { materia('sombra', mk.x, mk.y, mk.r * (1 - 0.75 * k), mk.r, 0, TAU, 0.55 + 0.4 * k, k); for (let i = 0; i < 7; i++) { const an = (i / 7) * TAU + 0.3 + Math.sin(t * 3 + i) * 0.08, l = 1 - (0.25 + 0.5 * k); recta(mk.x + Math.cos(an) * mk.r, mk.y + Math.sin(an) * mk.r, mk.x + Math.cos(an + 0.12) * mk.r * l, mk.y + Math.sin(an + 0.12) * mk.r * l, '#8a60d8', 0.4 + 0.5 * k, 2.4); } }
+    else for (let i = 0; i < 7; i++) { const an = (i / 7) * TAU + 0.3, largo = 0.25 + 0.5 * k; for (let q = 0; q < 5; q++) { const rr = mk.r * (1 - (q / 5) * largo), [x, y] = aP(mk.x + Math.cos(an + Math.sin(t * 3 + i) * 0.08) * rr, mk.y + Math.sin(an + Math.sin(t * 3 + i) * 0.08) * rr); pt(c, x + 1, y + 1, 3, '#0a0605'); pt(c, x, y, 3, q === 4 ? '#e0ccff' : '#2a1640'); } }
   }
   aro(c, aP, mk.x, mk.y, mk.r, late ? '#fff4d8' : col.aro, 0.55 + 0.45 * k, final ? 3 : 2, 0);
   aro(c, aP, mk.x, mk.y, mk.r * 0.8, late ? '#ffffff' : col.aro, 0.35 + 0.4 * k, 2, t * 0.5, 7);
@@ -131,26 +140,32 @@ function sector(c: CanvasRenderingContext2D, aP: AP, mk: Marca, tAv: number, avi
   const a0 = mk.a0 as number, a1 = mk.a1 as number, r = mk.r;
   if (mk.seguro) {
     // el sector a salvo: luz fría, bordes firmes y flechas que apuntan al jefe (por acá se entra)
+    if (grabando(c)) { region(mk.x, mk.y, 0.8, r, a0, a1, '#a8d8ff', 0.52 + 0.14 * Math.sin(t * 6)); for (const an of [a0, a1]) recta(mk.x + Math.cos(an) * 0.8, mk.y + Math.sin(an) * 0.8, mk.x + Math.cos(an) * r, mk.y + Math.sin(an) * r, '#d8f0ff', 0.95, 3, true); }
+    else {
     const [ox, oy] = aP(mk.x, mk.y); c.save(); c.globalAlpha = 0.28 + 0.12 * Math.sin(t * 6); c.fillStyle = '#a8d8ff';
     for (let rr = 1.2; rr <= r; rr += 0.55) for (let an = a0; an <= a1; an += 0.9 / rr / 3) { const [x, y] = aP(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr); if (((Math.round(x) >> 1) + (Math.round(y) >> 1)) & 1) continue; c.fillRect(Math.round(x), Math.round(y), 2, 2); }
     c.restore(); void ox; void oy;
     for (const an of [a0, a1]) { c.save(); c.globalAlpha = 0.9; for (let rr = 0.8; rr <= r; rr += 0.3) { const [x, y] = aP(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr); pt(c, x + 1, y + 1, 3, '#0a0605'); pt(c, x, y, 3, '#d8f0ff'); } c.restore(); }
+    }
     for (let i = 0; i < 4; i++) cheuron(c, aP, mk.x + Math.cos((a0 + a1) / 2) * (3 + i * 2.4 + ((t * 1.2) % 1) * 0.6), mk.y + Math.sin((a0 + a1) / 2) * (3 + i * 2.4 + ((t * 1.2) % 1) * 0.6), (a0 + a1) / 2 + Math.PI, '#ffffff', 0.85);
     aro(c, aP, mk.x, mk.y, r, '#a8d8ff', 0.7, 3, 0, 0, a0, a1);
     return;
   }
   // el arco del barrido: el cuarto de círculo que va a barrer, con el sentido marcado
   const k = cl(tAv / aviso), final = tAv > aviso - 0.32 && th === null, late = final && Math.floor(t * 18) % 2 === 0, col = COLORES.barrido!;
-  c.save(); c.globalAlpha = 0.14 + 0.3 * k; c.fillStyle = col.relleno;
+  const gl = grabando(c); if (gl) region(mk.x, mk.y, 0.6, r, a0, a1, col.relleno, 0.28 + 0.5 * k);
+  else { c.save(); c.globalAlpha = 0.14 + 0.3 * k; c.fillStyle = col.relleno;
   for (let rr = 0.8; rr <= r; rr += 0.5) for (let an = a0; an <= a1; an += 0.7 / rr / 3) { const [x, y] = aP(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr); if (((Math.round(x) >> 1) + (Math.round(y) >> 1)) & 1) continue; c.fillRect(Math.round(x), Math.round(y), 2, 2); }
-  c.restore();
+  c.restore(); }
   aro(c, aP, mk.x, mk.y, r, late ? '#fff4d8' : col.aro, 0.6 + 0.4 * k, final ? 3 : 2, 0, 0, a0, a1);
-  for (const an of [a0, a1]) { c.save(); c.globalAlpha = 0.85; for (let rr = 0.6; rr <= r; rr += 0.35) { const [x, y] = aP(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr); pt(c, x + 1, y + 1, 3, '#0a0605'); pt(c, x, y, 3, late ? '#ffffff' : col.aro); } c.restore(); }
+  for (const an of [a0, a1]) { if (gl) { recta(mk.x + Math.cos(an) * 0.6, mk.y + Math.sin(an) * 0.6, mk.x + Math.cos(an) * r, mk.y + Math.sin(an) * r, late ? '#ffffff' : col.aro, 0.6 + 0.4 * k, final ? 3 : 2, true); continue; } c.save(); c.globalAlpha = 0.85; for (let rr = 0.6; rr <= r; rr += 0.35) { const [x, y] = aP(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr); pt(c, x + 1, y + 1, 3, '#0a0605'); pt(c, x, y, 3, late ? '#ffffff' : col.aro); } c.restore(); }
   // los cheurones corren por el arco en el sentido en que va a barrer
   const s = mk.sentido ?? 1;
   for (let i = 0; i < 6; i++) { const u = (i / 6 + (th === null ? t * 0.9 : 0)) % 1, an = a0 + (a1 - a0) * (s > 0 ? u : 1 - u); for (const rr of [r * 0.45, r * 0.75]) cheuron(c, aP, mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr, an + (Math.PI / 2) * s, late ? '#ffffff' : col.runa, 0.55 + 0.4 * k); }
   // el rayo de la barrida (ya en acción): una línea de brasa blanca por delante y su estela
-  if (th !== null) {
+  if (th !== null && gl) { // (el filo de brasa y lo que deja: el sector ya barrido queda al rojo y se enfría)
+    region(mk.x, mk.y, 0.6, r, s > 0 ? th - 0.55 : th, s > 0 ? th : th + 0.55, '#ff6a20', 0.75); for (let i = 3; i >= 0; i--) { const an = th - i * 0.075 * s; recta(mk.x + Math.cos(an) * 0.6, mk.y + Math.sin(an) * 0.6, mk.x + Math.cos(an) * r, mk.y + Math.sin(an) * r, i === 0 ? '#fffbe8' : i < 2 ? '#ffc060' : '#ff6a20', (1 - i / 4) * 0.95, i === 0 ? 5 : 3); }
+  } else if (th !== null) {
     for (let i = 0; i < 6; i++) { const an = th - i * 0.07 * s; c.save(); c.globalAlpha = (1 - i / 6) * 0.9; for (let rr = 0.6; rr <= r; rr += 0.22) { const [x, y] = aP(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr); pt(c, x, y, i === 0 ? 4 : 3, i === 0 ? '#fffbe8' : i < 3 ? '#ffc060' : '#ff6a20'); } c.restore(); }
   }
 }
@@ -162,6 +177,16 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
     const e = estadoDe(m); if (e && m.muerto && e.k.id === 'senor_demonio') costraOzmaren(c, j, aP, t, m, e, out); if (!e || m.muerto) continue; // (muerto Ozmaren, la lava de su costra vuelve)
     const n0 = out.length;
     itemsDe(c, j, aP, t, m, e, out);
+    // (27 dic 2026) las marcas las pinta la tarjeta (render/marcas3.ts): lo del piso sale junto en dos hojas y lo que va a la altura de los cuerpos, cada cosa en su lugar del orden
+    if (marcas3()) {
+      const suelo = -1e6 + m.x + m.y, tel = E.tactil && Math.min(innerWidth, innerHeight) < 500, id = e.k.id, L = out.splice(n0), piso: Item[] = [], fino = tel ? 0.7 : 0;
+      for (const it of L) { if (it.solo) out.push(it); else if (it.prof < -1e5 && !it.sala && it.prof - suelo >= 0.04) piso.push(it); else { const d = it.draw; out.push({ ...it, draw: () => conMarcas(c, aP, id, t, d, { fino }) }); } }
+      if (piso.length) { piso.sort((a, b) => a.prof - b.prof); out.push({ prof: suelo + 0.1, draw: () => conMarcas(c, aP, id, t, () => { for (const it of piso) it.draw(); }, { fino }) }); }
+      // (lo que queda bajo su cuerpo: solo las líneas, a media luz y recortadas a su silueta. El tablero entero encima de medio jefe era lo peor de estas peleas)
+      if (!G.__avisosBajoCuerpo) out.push({ prof: m.x + m.y + 0.68, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, m, 0.5) });
+      const h = j.heroe; if (!G.__avisosBajoCuerpo && !h.muerto && id === 'senor_demonio') out.push({ prof: h.x + h.y + 0.55, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, h, 0.4) });
+      continue;
+    }
     // (el teléfono en pelea, 19 dic 2026: los avisos del piso van en una capa con su canto oscuro y un filo de un color que no existe en
     //  la sala; ver `capaAvisos`. `__avisosContrasteViejo` los deja como antes)
     if (!G.__avisosContrasteViejo) {
@@ -257,7 +282,7 @@ function avisosSobreCuerpo(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
   itemsDe(F.c, j, aP2, t, m, e, piso, true);
   const sus = piso.filter((it) => it.prof < -1e5 && !it.sala && (quien === m || it.heroe)).sort((a, b) => a.prof - b.prof);
   if (!sus.length) { F.c.restore(); return; }
-  for (const it of sus) it.draw();
+  if (marcas3()) conMarcas(F.c, aP2, e.k.id, t, () => { for (const it of sus) it.draw(); }, { soloLineas: true }); else for (const it of sus) it.draw();
   F.c.restore();
   // el recorte: solo lo que cae sobre el cuerpo dibujado
   F.c.globalCompositeOperation = 'destination-in';
@@ -289,17 +314,19 @@ function itemsDe(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Mo
         } });
         // la brasa que cae en el último tramo: baja desde arriba con su estela y se ve venir por la sombra
         if (hj.t > hj.aviso - 0.4) out.push({ prof: hj.x + hj.y + 0.6, draw: () => {
-          const u = cl((hj.t - (hj.aviso - 0.4)) / 0.4), [x, y] = aP(hj.x, hj.y), yy = y - (1 - u) * (1 - u) * 190;
+          const u = cl((hj.t - (hj.aviso - 0.4)) / 0.4), [x, y] = aP(hj.x, hj.y), yy = y - (1 - u) * (1 - u) * 190; if (!G.__avisosDePuntos && bolaEn(c, 'fuego', x, yy - 6, 1, 1, 8, t + hj.x)) return;
           for (let i = 5; i >= 0; i--) { const q = yy - i * 7 - 2; pt(c, x - 1 + 1, q + 1, i ? 3 : 5, '#0a0605'); pt(c, x - 1, q, i ? 3 : 5, i === 0 ? '#fff0b0' : i < 3 ? '#ffa030' : '#ff5a1e'); }
         } });
       } else if (hj.k === 'acecho') {
         out.push({ prof: suelo + 0.09, draw: () => acecho(c, aP, hj, t) });
+        if (marcas3()) out.push({ prof: hj.x + hj.y + 0.2, solo: true, draw: () => { const hunde = hj.hecho ? cl((hj.dur + 0.4 - hj.t) / 0.9) : 1, ent = cl(hj.t / Math.max(0.2, hj.aviso)) * hunde, [x, y] = aP(hj.x, hj.y); if (ent > 0.05) sombraRey(c, x, y, ent, t + hj.x, j.heroe.x - hj.x - (j.heroe.y - hj.y) < 0); } }); // (la silueta del rey, de pie en su charco y estirando la mano hacia vos)
       } else if (hj.est === 'barro') {
         out.push({ prof: suelo + 0.08, draw: () => charcoBarro(c, aP, hj, t) });
       } else {
         const k = cl(1 - (hj.t - hj.dur + 0.4) / 0.4);
         out.push({ prof: suelo + 0.08, draw: () => {
           const a2 = hj.t > hj.dur ? k : 1;
+          if (grabando(c)) { materia('brasas', hj.x, hj.y, 0, hj.r * 1.06, 0, TAU, 0.95 * a2 * cl(hj.t / 0.2), 0.7 + 0.3 * Math.sin(t * 3 + hj.x), hj.x * 3.7 % 1); curva(hj.x, hj.y, hj.r, '#ff7a30', 0.55 * a2, 2, t * 0.3, 0); return; }
           rellena(c, aP, hj.x, hj.y, hj.r, 1, '#3a1204', 0.5 * a2, 2);
           aro(c, aP, hj.x, hj.y, hj.r, '#ff7a30', 0.8 * a2, 2, t * 0.3, 9);
           for (let i = 0; i < 9; i++) { const an = i * 2.4 + t * 1.4, rr = hj.r * (0.2 + 0.7 * ((i * 0.37 + t * 0.8) % 1)), [x, y] = aP(hj.x + Math.cos(an) * rr, hj.y + Math.sin(an) * rr * 0.9); const al = 6 + 7 * Math.abs(Math.sin(t * 9 + i)); pt(c, x, y - al, 3, '#ffd070'); pt(c, x, y - al * 0.5, 3, '#ff7a30'); pt(c, x, y, 3, '#c83410'); }
@@ -316,7 +343,7 @@ function itemsDe(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Mo
     if (e.k.id === 'campana_ahoga') itemsCampana(c, j, aP, t, m, e, out);
     if (e.k.id === 'aun_saar') itemsAunSaar(c, j, aP, t, m, e, out);
     // ---- el humo del incensario
-    for (const hu of e.humos) out.push({ prof: hu.x + hu.y + 0.9, draw: () => humo(c, aP, hu, t) });
+    for (const hu of e.humos) humo(c, aP, hu, t, out);
     // ---- lo que va sobre el cuerpo: la barra del canto, la brasa en las manos, la marca de vulnerable
     if (!soloPiso) out.push({ prof: m.x + m.y + 0.7, draw: () => cuerpo(c, aP, m, e, t) });
   }
@@ -342,6 +369,17 @@ function linea(c: CanvasRenderingContext2D, aP: AP, mk: Marca, tAv: number, avis
   const col = COLORES[mk.est] ?? COLORES.cetro!, an = mk.ang as number, ux = Math.cos(an), uy = Math.sin(an), w = mk.w as number, r = mk.r;
   const k = cl(tAv / aviso), final = frente === null && tAv > aviso - 0.32, late = final && Math.floor(t * 18) % 2 === 0;
   const P = (s: number, q: number) => aP(mk.x + ux * s - uy * q, mk.y + uy * s + ux * q);
+  if (grabando(c)) {
+    const lado = (s0: number, s1: number, q: number, cc: string, al: number, g: number, au = false) => recta(mk.x + ux * s0 - uy * q, mk.y + uy * s0 + ux * q, mk.x + ux * s1 - uy * q, mk.y + uy * s1 + ux * q, cc, al, g, au);
+    if (frente === null) {
+      franja(mk.x, mk.y, an, 0.6, 0.6 + (r - 0.6) * (0.25 + 0.75 * k), w, col.relleno, 0.4 + 0.45 * k); franja(mk.x, mk.y, an, 0.6, r, w, col.relleno, 0.22);
+      for (const q of [-w, w]) lado(0.6, r, q, late ? '#ffffff' : col.aro, 0.65 + 0.35 * k, final ? 3 : 2, true); recta(mk.x + ux * r + uy * w, mk.y + uy * r - ux * w, mk.x + ux * r - uy * w, mk.y + uy * r + ux * w, late ? '#ffffff' : col.aro, 0.9, 3, true);
+      for (let i = 0; i < 5; i++) { const s = 1 + ((i / 5 + t * 0.9) % 1) * (r - 1.2); flecha(mk.x + ux * s, mk.y + uy * s, an, late ? '#ffffff' : col.runa, (0.5 + 0.45 * k) * Math.sin(((i / 5 + t * 0.9) % 1) * Math.PI)); }
+      return;
+    }
+    const hasta = r * frente, apaga = cl(1 - (uAcc - 0.6) / 0.4); if (hasta < 0.7) return; franja(mk.x, mk.y, an, 0.5, hasta, w, '#ffb030', 0.95 * apaga); franja(mk.x, mk.y, an, Math.max(0.5, hasta - 1.6), hasta, w * 0.8, '#fffbe8', 0.9 * apaga);
+    lado(0.5, hasta, 0, '#fffbe8', apaga, 6); for (const q of [-w * 0.5, w * 0.5]) lado(0.5, hasta, q, '#ffd860', 0.85 * apaga, 3); for (const q of [-w, w]) lado(0.5, hasta, q, '#ff9a30', 0.6 * apaga, 2); return;
+  }
   if (frente === null) {
     c.save(); c.globalAlpha = 0.16 + 0.34 * k; c.fillStyle = col.relleno;
     for (let s = 0.6; s <= r; s += 0.3) for (let q = -w; q <= w; q += 0.28) { const [x, y] = P(s, q); if (((Math.round(x) >> 1) + (Math.round(y) >> 1)) & 1) continue; c.fillRect(Math.round(x), Math.round(y), 2, 2); }
@@ -367,12 +405,16 @@ function ojoSol(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
   rellena(c, aP, cx, cy, R, 0.55, fuerte, 0.16 + 0.06 * Math.sin(t * 2.4 + 1), 3);
   aro(c, aP, cx, cy, R, fuerte, 0.85, 3, 0, 0);
   aro(c, aP, cx, cy, R * 0.62, hueso, 0.55, 2, t * 0.3, 8);
+  if (grabando(c)) { for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU + t * 0.12, largo = (i % 2 ? 0.9 : 1.6) * k, x = Math.cos(an), y = Math.sin(an); recta(cx + x * R * 1.08, cy + y * R * 1.08, cx + x * (R * 1.08 + largo * 0.45), cy + y * (R * 1.08 + largo * 0.45), hueso, 0.75 * k, 3); recta(cx + x * (R * 1.08 + largo * 0.4), cy + y * (R * 1.08 + largo * 0.4), cx + x * (R * 1.08 + largo), cy + y * (R * 1.08 + largo), fuerte, 0.6 * k, 2); } return; }
   for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU + t * 0.12, largo = (i % 2 ? 0.9 : 1.6) * k; for (let s = 0; s < 6; s++) { const rr = R * 1.08 + (s / 6) * largo, [x, y] = aP(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); pt(c, x + 1, y + 1, 2, '#0a0605'); pt(c, x, y, 2, s < 2 ? hueso : fuerte); } }
 }
 /** La sombra suelta de Khamer-Ul (fase 3): un charco negro con canto violeta que camina y, parada encima, la sombra del rey (una figura
  *  negra con su corona y los ojos de oro apagado, recortada en violeta) que se inclina hacia donde va. Cuando agarra se hunde. */
 function acecho(c: CanvasRenderingContext2D, aP: AP, hj: { x: number; y: number; r: number; t: number; aviso: number; dur: number; hecho?: boolean }, t: number) {
   const hunde = hj.hecho ? cl((hj.dur + 0.4 - hj.t) / 0.9) : 1, ent = cl(hj.t / Math.max(0.2, hj.aviso)) * hunde, r = hj.r * (0.5 + 0.5 * ent);
+  if (grabando(c)) { // (el charco negro que hierve; la silueta parada encima va aparte, a la altura de los cuerpos)
+    materia('sombra', hj.x, hj.y, 0, r * 1.12, 0, TAU, 0.95 * ent, 0.5); curva(hj.x, hj.y, r, '#b890ff', (0.6 + 0.3 * Math.sin(t * 7)) * ent, 3); curva(hj.x, hj.y, r * 0.7, '#5a3a90', 0.7 * ent, 2, -t * 0.8, 6); return;
+  }
   rellena(c, aP, hj.x, hj.y, r * 1.15, 1, '#000000', 0.35 * ent, 2);
   rellena(c, aP, hj.x, hj.y, r, 1, '#06030a', 0.85 * ent, 2);
   aro(c, aP, hj.x, hj.y, r, '#b890ff', (0.6 + 0.3 * Math.sin(t * 7)) * ent, 3, t * 0.5, 0);
@@ -401,6 +443,11 @@ function pozo(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
   c.beginPath(); for (let i = 0; i <= 32; i++) { const an = (i / 32) * TAU, r = R * (1 + 0.06 * Math.sin(an * 5 + 1)); const [x, y] = aP(cx + Math.cos(an) * r, cy + Math.sin(an) * r); if (i) c.lineTo(x, y); else c.moveTo(x, y); }
   c.closePath(); c.fillStyle = '#060303'; c.globalAlpha = 0.94; c.fill();
   c.restore();
+  if (grabando(c)) { // (el labio de roca al rojo, la brasa que respira en lo hondo y las grietas que salen)
+    materia('brasas', cx, cy, R * 0.94, R * 1.32, 0, TAU, 0.95 * cl(k * 2), 0.75 + 0.25 * Math.sin(t * 2.2)); disco(cx, cy, R * 0.97, '#0a0302', 0.95 * cl(k * 2)); disco(cx, cy, R * (0.66 + 0.05 * Math.sin(t * 2)), '#e03a10', 0.34 + 0.12 * Math.sin(t * 2.6)); disco(cx, cy, R * 0.36, '#ffb050', 0.34 + 0.12 * Math.sin(t * 3.4 + 1)); curva(cx, cy, R, '#ff8a3a', 0.85 * cl(k * 2), 3);
+    for (let i = 0; i < 9; i++) { let an = i * 0.7 + 0.3, x = cx + Math.cos(an) * R * 1.12, y = cy + Math.sin(an) * R * 1.12; const largo = (0.8 + (i % 3) * 0.55) * k * 1.4; for (let s = 0; s < 3; s++) { an += Math.sin(i * 5.3 + s * 2.7) * 0.5; const nx = x + Math.cos(an) * largo / 3, ny = y + Math.sin(an) * largo / 3; recta(x, y, nx, ny, s < 1 ? '#ff9a40' : s < 2 ? '#e0501a' : '#8a2c10', 0.85 * (1 - s * 0.2), 2.4 - s * 0.5); x = nx; y = ny; } }
+    return;
+  }
   // la brasa de abajo, que respira
   rellena(c, aP, cx, cy, R, 0.75 + 0.08 * Math.sin(t * 2), '#e03a10', 0.22 + 0.12 * Math.sin(t * 2.6), 3);
   rellena(c, aP, cx, cy, R, 0.4, '#ffb050', 0.18 + 0.1 * Math.sin(t * 3.4 + 1), 3);
@@ -409,8 +456,20 @@ function pozo(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
   // las grietas que salen de la boca
   for (let i = 0; i < 9; i++) { const an = i * 0.7 + 0.3, largo = (0.8 + (i % 3) * 0.55) * k; for (let s = 0; s < 8; s++) { const r = R * 1.05 + (s / 8) * largo * 1.4, a2 = an + Math.sin(s * 1.3 + i) * 0.1, [x, y] = aP(cx + Math.cos(a2) * r, cy + Math.sin(a2) * r); pt(c, x + 1, y + 1, 2, '#0a0605'); pt(c, x, y, 2, s < 3 ? '#ff8a30' : '#a83a14'); } }
 }
-/** El humo del incensario: bocanadas grises que suben y se abren; mientras dura, el héroe adentro no ve bien. */
-function humo(c: CanvasRenderingContext2D, aP: AP, hu: { x: number; y: number; r: number; t: number; dur: number }, t: number) {
+/** El humo del incensario: mientras dura, el héroe adentro no ve bien. (27 dic 2026) Eran 38 cuadros macizos que subían; ahora son nubes simuladas (render/llamas.ts) que hierven y se arrastran, unas detrás y
+ *  otras delante de quien está adentro, y los hilos del incienso que suben torciéndose. `__humoCuadros` vuelve a lo de antes, que también queda mientras bajan las hojas. */
+function humo(c: CanvasRenderingContext2D, aP: AP, hu: { x: number; y: number; r: number; t: number; dur: number }, t: number, out: { prof: number; draw: () => void }[]) {
+  if ((window as any).__humoCuadros || !llamasListas()) { out.push({ prof: hu.x + hu.y + 0.9, draw: () => humoCuadros(c, aP, hu, t) }); return; }
+  const a = cl(hu.t / 0.4) * (hu.t < hu.dur ? 1 : cl(1 - (hu.t - hu.dur) / 0.8)); if (a < 0.02) return; const abre = 0.55 + 0.45 * cl(hu.t / 0.7);
+  for (let i = 0; i < 6; i++) {
+    const an = i * 1.0472 + 0.4 + t * 0.1, rr = i % 2 ? hu.r * 0.72 * abre : hu.r * 0.34 * abre, X = hu.x + Math.cos(an) * rr, Y = hu.y + Math.sin(an) * rr;
+    out.push({ prof: X + Y + 0.4, draw: () => { const [x, y] = aP(X, Y); pintaFx(c, 'nube_m', 'incienso', cuadroLazo('nube_m', t * 0.85, i * 9 + 3), x, y - 2 - (i % 3) * 5 - 6 * abre, { alfa: (i % 2 ? 0.66 : 0.54) * a, espejo: !!(i & 2) }); } });
+  }
+  out.push({ prof: hu.x + hu.y + 1.1, draw: () => { // (los hilos: nacen donde cayó el incensario, se tuercen más cuanto más arriba y se deshacen)
+    c.save(); for (let i = 0; i < 5; i++) { const [bx, by] = aP(hu.x + Math.cos(i * 2.4) * 0.5, hu.y + Math.sin(i * 2.4) * 0.5), H = 58 + (i % 3) * 16; for (let s = 0; s < H; s++) { const u = s / H, x = bx + Math.sin(s * 0.09 - t * 2.1 + i * 1.7) * (1.5 + 9 * u) + Math.sin(s * 0.037 - t * 0.9 + i) * 7 * u; c.globalAlpha = a * 0.42 * Math.sin(Math.min(1, u * 1.6 + 0.12) * Math.PI) * (1 - u * 0.5); c.fillStyle = u < 0.22 ? '#d4925a' : u < 0.55 ? '#c6b6a4' : '#9a8c7e'; c.fillRect(Math.round(x), Math.round(by - 8 - s), u > 0.5 ? 2 : 1, 1); } } c.restore();
+  } });
+}
+function humoCuadros(c: CanvasRenderingContext2D, aP: AP, hu: { x: number; y: number; r: number; t: number; dur: number }, t: number) {
   const vida = hu.t < hu.dur ? 1 : 1 - (hu.t - hu.dur) / 0.8, ent = cl(hu.t / 0.3);
   c.save();
   for (let i = 0; i < 38; i++) {
@@ -465,7 +524,9 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
     // el manto de brasa: una llama que envuelve el cuerpo (lenguas de pixel que suben por la figura) y dos aros a los pies; avisa por qué pega menos
     const k = cl(Math.min(e.manto / 0.25, (1.5 - e.manto) / 0.15 + 0.2)), h = alto3 !== null ? alto3 * 0.92 : 110 * esc, mc = e.k.manto?.col ?? ['#ffd070', '#ff8a20', '#c83410'], ma = e.k.manto?.aro ?? ['#ff9a40', '#ffd070'];
     c.save();
-    for (let i = 0; i < 26; i++) {
+    const el = e.k.id === 'rey_escarcha' ? 'frio' : e.k.id === 'madre_cienaga' ? 'veneno' : e.k.id === 'campana_ahoga' ? 'animas' : e.k.id === 'aun_saar' ? 'luz' : e.k.id === 'senor_demonio' ? 'sangre' : 'fuego', conLlama = !G.__avisosDePuntos && llamasListas();
+    if (conLlama) for (let i = 0; i < 9; i++) { const an = i * 0.698 + 0.2, r3 = 1.15 + 0.2 * (i % 2), [qx, qy] = aP(m.x + Math.cos(an) * r3, m.y + Math.sin(an) * r3); llamaDePie(c, el, qx, qy + 2, (18 + (i * 7) % 11) * esc, t, i * 5 + 1, k, 0.92); }
+    else for (let i = 0; i < 26; i++) {
       const u = (t * 1.6 + i * 0.137) % 1, lado = (i % 2 ? 1 : -1) * (6 + ((i * 7) % 9)) * esc, x = px + lado + Math.sin(t * 6 + i) * 2, y = py - u * h - (alto3 !== null ? 0 : alto);
       const tam = 3 + Math.round((1 - u) * 4); c.globalAlpha = 0.9 * k * (1 - u * 0.6);
       pt(c, x + 1, y + 1, tam, '#0a0605'); pt(c, x, y, tam, u < 0.35 ? mc[0] : u < 0.7 ? mc[1] : mc[2]);
@@ -476,7 +537,7 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
   if (e.vul > 0 && !m.muerto) {
     // vulnerable: tres estrellas de oro que giran sobre la cabeza y un aro ámbar a los pies que late
     aro(c, aP, m.x, m.y, 1.5, '#ffd070', 0.5 + 0.4 * Math.abs(Math.sin(t * 8)), 2, t);
-    for (let i = 0; i < 3; i++) { const an = t * 3 + i * TAU / 3, x = px + Math.cos(an) * 14, y = py - 118 * esc - alto + Math.sin(an) * 4; pt(c, x + 1, y + 1, 5, '#0a0605'); pt(c, x - 2, y - 1, 5, '#ffd070'); pt(c, x - 1, y - 2, 3, '#fff8d0'); }
+    for (let i = 0; i < 3; i++) { const an = t * 3 + i * TAU / 3, x = px + Math.cos(an) * 14, y = py - 118 * esc - alto + Math.sin(an) * 4; if (!G.__avisosDePuntos) { lucero(c, x, y, Math.round(6 + 2 * Math.sin(an)), '#ffc850', 0.75 + 0.25 * Math.sin(an)); continue; } pt(c, x + 1, y + 1, 5, '#0a0605'); pt(c, x - 2, y - 1, 5, '#ffd070'); pt(c, x - 1, y - 2, 3, '#fff8d0'); }
   }
 }
 
@@ -499,7 +560,7 @@ export function bannerJefe(j: Juego, bajo = 0) { // (`bajo`: hasta dónde llega 
   const m = (j as any).kitM as Monstruo | undefined; if (!m || m.muerto || !j.monstruos.includes(m)) return;
   const e = estadoDe(m); if (!e?.banner) return;
   const b = e.banner, a = cl(Math.min(b.t / 0.35, (b.dur - b.t) / 0.7)), idi = (j as any).idi ?? 0;
-  const txt = b.txt[idi] ?? b.txt[0];
+  const txt = b.txt[idi] ?? b.txt[0]; if (a > 0.05) G.__cartelJefe = performance.now();
   ctxUI.save(); ctxUI.globalAlpha = a;
   // (24 dic 2026: el cuerpo vivo de Aun-Saar llega hasta ahí arriba y el cartel le tapaba la cara justo cuando se abre: en el PC va abajo, sobre el HUD. 27 dic: igual con todo el que tiene cuerpo 3D, y en el teléfono
   //  también, en el primer sitio libre encima del cinturón y los botones)

@@ -289,6 +289,7 @@ def craneo(x, y, z):
     d = quita(d, huevo(X, y, z, 0.076, -0.0300, -0.0370, 0.020, 0.040, 0.017), 0.014); d = quita(d, huevo(X, y, z, 0.084, 0.008, 0.050, 0.018, 0.040, 0.020), 0.018)
     d = quita(d, max(abs(x + 0.004 * ruido(z * 40, 1.0, 2.0)) - 0.0042 * suave(0.030, 0.060, z) * suave(0.135, 0.100, z), -(z - 0.030)), 0.0060) if z > 0.028 and y < 0.02 else d   # la frente rajada, de donde sale el fuego
     d = quita(d, huevo(x, y, z, 0, -0.0600, -0.0860, 0.0450, 0.0680, 0.0330), 0.0070)                                     # el paladar
+    d = une(d, huevo(X, y, z, 0.0360, -0.0300, -0.0380, 0.0250, 0.0420, 0.0200), 0.008); d = une(d, huevo(x, y, z, 0, 0.0140, -0.0370, 0.0480, 0.0360, 0.0270), 0.010)                                           # el paladar baja a los lados y atrás a cerrar con la garganta (gritando de frente se veía el fuego de atrás por el hueco)
     return d + 0.0016 * fbm(x * 42, y * 42, z * 42, 3)
 BIS = _v(0, 0.018, -0.030)                                                               # la bisagra de la mandíbula
 @njit(cache=True, fastmath=True)

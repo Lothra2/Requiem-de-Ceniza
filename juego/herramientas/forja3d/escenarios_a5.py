@@ -35,10 +35,10 @@ def _roca(x, y):
     r = math.sqrt(x * x + y * y); wx, wy = 0.42 * ruido(x * 0.45, y * 0.45, 1.0) + 0.10 * ruido(x * 1.7, y * 1.7, 4.0), 0.42 * ruido(x * 0.45 + 9, y * 0.45, 1.0) + 0.10 * ruido(x * 1.7 + 9, y * 1.7, 4.0); lla = suave(2.6, 1.5, r); lh = suave(1.3, 0.7, math.sqrt((x - 4.7) ** 2 + (y - 1.15) ** 2)); q = max(lla, lh)
     e1, a1, m1, n1, _ = placa((x + wx) / GR + 0.5, (y + wy) / GR + 0.44, 3.0); e1 *= GR; e2, a2, m2, n2, _ = placa((x + 0.6 * wx) / CH, (y + 0.6 * wy) / CH, 11.0); e2 *= CH; ro = 0.020 * ruido(x * 5.0, y * 5.0, 2.0) + 0.009 * ruido(x * 13.0, y * 13.0, 7.0)
     w1 = (0.075 + 0.085 * suave(-0.25, 0.45, ruido(x * 0.38, y * 0.38, 6.0))) * (0.55 + 0.45 * suave(1.0, 2.8, r)); w2 = 0.010 + 0.026 * suave(0.05, 0.5, ruido(x * 0.8, y * 0.8, 5.0)); E1, E2 = e1 + ro - w1, e2 + ro * 0.7 - w2
-    al = (0.16 * (a1 - 0.5) + 0.085 * (a2 - 0.4) + 0.10 * (h1(a2 * 91.0) - 0.5) * ((x + 0.6 * wx) / CH - m2) + 0.10 * (h1(a2 * 47.0) - 0.5) * ((y + 0.6 * wy) / CH - n2)) * (1.0 - 0.88 * q); h = al + 0.014 * fbm(x * 1.6, y * 1.6, 0.0, 4) + 0.0045 * ruido(x * 11, y * 11, 3.0)
+    lej = suave(2.6, 7.0, r); al = (0.26 * (a1 - 0.45) + 0.11 * (a2 - 0.4) + 0.17 * (h1(a2 * 91.0) - 0.5) * ((x + 0.6 * wx) / CH - m2) + 0.17 * (h1(a2 * 47.0) - 0.5) * ((y + 0.6 * wy) / CH - n2) + 0.30 * (h1(a1 * 71.0) - 0.5) * ((x + wx) / GR + 0.5 - m1) + 0.30 * (h1(a1 * 29.0) - 0.5) * ((y + wy) / GR + 0.44 - n1)) * (0.55 + 0.85 * lej) * (1.0 - 0.90 * q) + lej * (0.42 * suave(0.70, 1.0, a1) + 0.30 * suave(0.80, 1.0, a2)); h = al + 0.014 * fbm(x * 1.6, y * 1.6, 0.0, 4) + 0.0045 * ruido(x * 11, y * 11, 3.0)
     h -= 0.62 * suave(0.030, -0.030, E1) + 0.055 * suave(0.16, 0.0, E1) ** 1.6; h -= 0.30 * suave(0.016, -0.014, E2) + 0.022 * suave(0.075, 0.0, E2) ** 1.4
     bo = 9.3 + 1.3 * ruido(math.cos(math.atan2(y, x)) * 1.6, math.sin(math.atan2(y, x)) * 1.6, 8.0) + 0.35 * ruido(x * 0.9, y * 0.9, 9.0); h -= 3.4 * suave(-0.45, 1.6, r - bo) ** 1.2 + 0.25 * suave(-1.6, 0.4, r - bo)
-    return h, max(suave(0.34, 0.0, E1), 0.62 * suave(0.10, 0.0, E2), suave(0.9, 0.0, h + 0.62) if r > bo else 0.0)
+    return h, max(suave(0.34, 0.0, E1), 0.62 * suave(0.10, 0.0, E2)) * suave(0.30, 0.02, h + 0.15 + 0.42 * suave(9.0, 11.5, r))
 @njit(cache=True, fastmath=True)
 def _lava(x, y): return -0.150 + 0.020 * ruido(x * 0.9, y * 0.9, 2.0) + 0.012 * ruido(x * 3.1, y * 3.1, 5.0) - 0.42 * suave(9.0, 11.5, math.sqrt(x * x + y * y))
 @njit(parallel=True, fastmath=True)
@@ -92,6 +92,7 @@ def guardar(n):
     for p in L:
         if n in ('piso', 'columnas'): f.curvatura(p)
         elif n == 'trozo': p.curva = np.full(len(p.V), 0.62)
+        elif n == 'lago': p.ao = np.zeros(len(p.V))                                                         # (solo alumbra: de canto, la luz del recorte lo volvía un piso gris)
         p.huesos = np.zeros((len(p.V), 4), int); p.pesos = np.tile([[1.0, 0, 0, 0]], (len(p.V), 1))
     ex.escribir(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'../../public_prueba/mov/forja/set_a5_{n}.fj'), L, [dict(n='raiz', p=-1, a=[0, 0, 0])], dict(id='set_a5_' + n, telas=[]), poca=0.45 if n != 'lago' and n != 'trozo' else 1.0); print(n, [(len(p.V), len(p.T)) for p in L]); return L
 def foto(L, n, ojo, mira, lente=40):

@@ -22,7 +22,7 @@ export class Taller3 {
   /** Baja y compila lo de estas tomas (en orden; no frena). */
   pedir(L: Toma3[]): Promise<void> { return (async () => { for (const q of L) { let p = this.pide.get(q.id); if (!p) this.pide.set(q.id, (p = this.preparar(q))); await p; } })(); }
   private async preparar(q: Toma3) {
-    try { this.C ??= new Cine3(); await Promise.all(Object.entries(q.trae).map(async ([n, f]) => { if (this.M.has(n)) return; const [m, x] = await Promise.all([bajarModelo(f.fj), f.de()]); this.M.set(n, { m, q: { ...x, brasas: f.brasas } }); this.C!.materia(x.MATERIA); })); const t0 = performance.now(); while (!this.C.lista()) { if (!this.C.ok || performance.now() - t0 > 30000) throw new Error(G.__forjaMal ?? 'los pinceles no terminan'); await new Promise((r) => setTimeout(r, 40)); } } catch (e) { this.mal = String((e as Error)?.message ?? e).slice(0, 300); console.warn('toma3d', this.mal); }
+    try { this.C ??= new Cine3(); await Promise.all(Object.entries(q.trae).map(async ([n, f]) => { if (this.M.has(n)) return; const [m, x] = await Promise.all([bajarModelo(f.fj), f.de()]); this.M.set(n, { m, q: { ...x, brasas: f.brasas } }); this.C!.materia(x.MATERIA); })); const t0 = performance.now(); while (!this.C.lista()) { if (!this.C.ok || performance.now() - t0 > 90000) throw new Error(G.__forjaMal ?? 'los pinceles no terminan'); await new Promise((r) => setTimeout(r, 40)); } } catch (e) { this.mal = String((e as Error)?.message ?? e).slice(0, 300); console.warn('toma3d', this.mal); }
   }
   lista(q: Toma3): boolean { return !this.mal && !!this.C?.ok && Object.keys(q.trae).every((n) => this.M.has(n)) && this.C.lista(); }
   /** Una pieza quieta (se comparte: se puede poner muchas veces con su lugar). */
@@ -40,10 +40,17 @@ export class Taller3 {
   cerrar() { this.C?.cerrar(); this.C = null; for (const x of this.M.values()) soltarModelo(x.m.cab.id); this.M.clear(); this.P.clear(); this.F.clear(); this.pide.clear(); this.mal = ''; }
 }
 export const TALLER = new Taller3();
+/** El aparato que no llega: mientras se ve una toma se mide cuánto dura cada cuadro de verdad y, si la media pasa de 27 ms (menos de 37 por segundo), se pinta un escalón más chica, hasta la mitad. Queda así para las que
+ *  siguen: en el teléfono es mejor una toma un poco más blanda que una a tirones. `__tomas3dEntero` lo apaga, `__tomas3dVigila` lo prende también en las pruebas. */
+const RIT = { k: 1, ms: 16, n: 0, de: 0, id: '' };
+function ritmo(q: Toma3) {
+  const ya = performance.now(), d = ya - RIT.de; RIT.de = ya; if (RIT.id !== q.id || d > 250) { RIT.id = q.id; RIT.n = 0; RIT.ms = 16; return; } /* (recién empieza, o estuvo en pausa) */ if (G.__tomas3dEntero || !(G.__tomas3dVigila || (G.__gpu?.ok !== false && !G.__tomas3dSiempre)) || ++RIT.n < 8) return;
+  RIT.ms += (d - RIT.ms) * 0.09; if (RIT.ms > 27 && RIT.k > 0.5) { RIT.k = Math.max(0.5, RIT.k * 0.82); RIT.ms = 17; RIT.n = -12; }
+}
 /** El tamaño en que se pinta: el alto de cine (hasta 1080 puntos en un PC, 700 en el teléfono). Una muestra por punto: los cuadros seguidos se juntan en el tiempo y eso afina los bordes. */
-export function medida(): { w: number; h: number; ss: number; s: number } { const Wd = Math.round(W * RES), Hd = Math.round(H * RES), tope = G.__tomas3dAlto ?? (E.tactil ? 700 : 1080), s = Math.max(1, Hd / tope); return { w: Math.ceil(Wd / s), h: Math.ceil(Hd / s), ss: G.__tomas3dSs ?? 1, s }; }
+export function medida(): { w: number; h: number; ss: number; s: number } { const Wd = Math.round(W * RES), Hd = Math.round(H * RES), tope = (G.__tomas3dAlto ?? (E.tactil ? 700 : 1080)) * RIT.k, s = Math.max(1, Hd / tope); return { w: Math.ceil(Wd / s), h: Math.ceil(Hd / s), ss: G.__tomas3dSs ?? 1, s }; }
 /** Pinta la toma en la pantalla del juego. False: no se pudo (que salga la de antes). */
 export function pintarToma3(q: Toma3, tl: number, d?: any): boolean {
-  if (G.__tomas3dViejas || G.__toma3dVieja === q.id) return false; const m = medida(), I = TALLER.pintar(q, tl, m.w, m.h, m.ss, d); if (!I) return false; void conDestellos; ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.drawImage(I, 0, 0, m.w, m.h, 0, 0, W, H); ctx.restore(); return true;
+  if (G.__tomas3dViejas || G.__toma3dVieja === q.id) return false; ritmo(q); const m = medida(), I = TALLER.pintar(q, tl, m.w, m.h, m.ss, d); if (!I) return false; void conDestellos; ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.drawImage(I, 0, 0, m.w, m.h, 0, 0, W, H); ctx.restore(); return true;
 }
-G.__toma3 = () => ({ mal: TALLER.mal, ms: TALLER.ms });
+G.__toma3 = () => ({ mal: TALLER.mal, ms: TALLER.ms, k: RIT.k });

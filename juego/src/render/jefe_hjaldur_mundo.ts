@@ -6,6 +6,7 @@
 import type { Juego, Monstruo } from '../juego/mundo';
 import type { Estado, Ataque, Marca } from '../juego/jefes';
 import { aro, rellena, pt, sobre3d, TOPE_BARRA } from './jefes_mundo';
+import { flecha, grabando, materia, recta, region } from './marcas3';
 import { hielosDe, salidaHielo, enHielo, R0_ALIENTO, QUIEBRE_AVISO, type Hielo } from '../juego/jefe_hjaldur';
 
 type AP = (x: number, y: number) => [number, number];
@@ -17,6 +18,7 @@ const sem = (hl: { x: number; y: number }) => Math.abs(Math.sin(hl.x * 12.9898 +
 
 /** Relleno tramado de un sector (de r0 a r, de a0 a a1) en el piso. */
 function rellenaSector(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r0: number, r: number, a0: number, a1: number, col: string, a: number, paso = 2, fase = 0) {
+  if (grabando(c)) { region(cx, cy, r0, r, a0, a1, col, a); return; }
   c.save(); c.globalAlpha = cl(a); c.fillStyle = col;
   const [ox, oy] = aP(cx, cy), rx = r * 22.6, ry = r * 11.3, mid = (a0 + a1) / 2, w = (a1 - a0) / 2;
   for (let y = -Math.ceil(ry); y <= ry; y += paso) for (let x = -Math.ceil(rx); x <= rx; x += paso) {
@@ -30,6 +32,7 @@ function rellenaSector(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: numb
 }
 /** Una línea de puntos del piso entre dos puntos del mundo (con su canto oscuro). */
 function trazo(c: CanvasRenderingContext2D, aP: AP, x0: number, y0: number, x1: number, y1: number, col: string, a: number, g = 2) {
+  if (grabando(c)) { recta(x0, y0, x1, y1, col, a, g); return; }
   const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) * 9)); c.save(); c.globalAlpha = cl(a);
   for (const [dx, dy, cc] of [[1, 1, '#06080c'], [0, 0, col]] as [number, number, string][]) for (let i = 0; i <= n; i++) { const u = i / n, [x, y] = aP(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u); c.fillStyle = cc; c.fillRect(Math.round(x) + dx, Math.round(y) + dy, g, g); }
   c.restore();
@@ -90,6 +93,12 @@ function placa(c: CanvasRenderingContext2D, aP: AP, hl: Hielo, t: number, q: num
   if (hl.roto !== undefined) {
     // partida: los pedazos que se separan y se apagan
     const u = cl(hl.roto / 0.7);
+    if (grabando(c)) { // (los pedazos que se separan: astillas gruesas que corren hacia afuera, y el agua que queda)
+      const disco = hl.k === 'disco', mid = disco ? 0 : ((hl.a0 as number) + (hl.a1 as number)) / 2, cx = disco ? hl.x : hl.x + Math.cos(mid) * hl.r * 0.55, cy = disco ? hl.y : hl.y + Math.sin(mid) * hl.r * 0.55;
+      materia('agua', hl.x, hl.y, disco ? 0 : R0_ALIENTO, hl.r, disco ? 0 : (hl.a0 as number), disco ? TAU : (hl.a1 as number), 0.45 * (1 - u), 0, s);
+      for (let i = 0; i < 22; i++) { const an = (i / 22) * TAU + s * 6, rr = (disco ? hl.r : hl.r * 0.6) * (0.25 + 0.65 * ((i * 0.618 + s) % 1)) * (1 + u * 0.55), b = an + ((i * 0.37 + s) % 1) * 3 + u * 1.5, lg = (0.16 + 0.30 * ((i * 0.71 + s) % 1)) * (1 - u * 0.4), x = cx + Math.cos(an) * rr - u * 0.4, y = cy + Math.sin(an) * rr - u * 0.4; recta(x - Math.cos(b) * lg, y - Math.sin(b) * lg, x + Math.cos(b) * lg, y + Math.sin(b) * lg, i % 3 ? '#cfe8ff' : '#7aa8d8', 1 - u, 5 - u * 2); }
+      return;
+    }
     for (let i = 0; i < 18; i++) {
       const an = (i / 18) * TAU + s * 6, rr = (hl.k === 'disco' ? hl.r : hl.r * 0.6) * (0.3 + 0.6 * ((i * 0.618 + s) % 1)), cx = hl.k === 'disco' ? hl.x : hl.x + Math.cos(((hl.a0 as number) + (hl.a1 as number)) / 2) * hl.r * 0.55, cy = hl.k === 'disco' ? hl.y : hl.y + Math.sin(((hl.a0 as number) + (hl.a1 as number)) / 2) * hl.r * 0.55;
       const [x, y] = aP(cx + Math.cos(an) * rr * (1 + u * 0.5), cy + Math.sin(an) * rr * (1 + u * 0.5)); c.save(); c.globalAlpha = 1 - u; pt(c, x + 1, y + 1 - u * 10, 4, '#06080c'); pt(c, x, y - u * 10, 4, i % 3 ? '#cfe8ff' : '#7aa8d8'); c.restore();
@@ -97,12 +106,13 @@ function placa(c: CanvasRenderingContext2D, aP: AP, hl: Hielo, t: number, q: num
     return;
   }
   const late = q > 0 && QUIEBRE_AVISO * (1 - q) < 0.32 && Math.floor(t * 18) % 2 === 0;
+  if (grabando(c)) { const cono = hl.k === 'cono'; materia('hielo', hl.x, hl.y, cono ? R0_ALIENTO : 0, hl.r, cono ? (hl.a0 as number) : 0, cono ? (hl.a1 as number) : TAU, a * 0.95, late ? 1.4 : q > 0 ? 0.3 + 0.7 * q : 0, s); }
   // el cuerpo de la placa (lo quieto) va horneado en un lienzo por forma y estado: pintarlo punto por punto en cada cuadro costaba
   // unos 30 ms con ocho placas y tres conos en la nube. Se pega a puntos enteros con su alfa.
-  const L = cuerpoPlaca(hl, late ? 2 : q > 0 ? 1 : 0), [px, py] = aP(hl.x, hl.y);
-  c.save(); c.globalAlpha = cl(a); c.drawImage(L.cv, Math.round(px - L.ox), Math.round(py - L.oy)); c.restore();
+  else { const L = cuerpoPlaca(hl, late ? 2 : q > 0 ? 1 : 0), [px, py] = aP(hl.x, hl.y);
+  c.save(); c.globalAlpha = cl(a); c.drawImage(L.cv, Math.round(px - L.ox), Math.round(py - L.oy)); c.restore(); }
   // el brillo que corre por la placa (se lee como hielo pulido, no como agua)
-  { const u = (t * 0.35 + s) % 1, an = s * TAU, cx = hl.k === 'disco' ? hl.x : hl.x + Math.cos(((hl.a0 as number) + (hl.a1 as number)) / 2) * hl.r * 0.55, cy = hl.k === 'disco' ? hl.y : hl.y + Math.sin(((hl.a0 as number) + (hl.a1 as number)) / 2) * hl.r * 0.55, rr = hl.k === 'disco' ? hl.r * 0.7 : hl.r * 0.3;
+  if (!grabando(c)) { const u = (t * 0.35 + s) % 1, an = s * TAU, cx = hl.k === 'disco' ? hl.x : hl.x + Math.cos(((hl.a0 as number) + (hl.a1 as number)) / 2) * hl.r * 0.55, cy = hl.k === 'disco' ? hl.y : hl.y + Math.sin(((hl.a0 as number) + (hl.a1 as number)) / 2) * hl.r * 0.55, rr = hl.k === 'disco' ? hl.r * 0.7 : hl.r * 0.3;
     const x0 = cx + Math.cos(an) * rr * (u * 2 - 1) - Math.sin(an) * 0.5, y0 = cy + Math.sin(an) * rr * (u * 2 - 1) + Math.cos(an) * 0.5; trazo(c, aP, x0, y0, x0 + Math.sin(an) * 1.0, y0 - Math.cos(an) * 1.0, '#ffffff', 0.5 * a * Math.sin(u * Math.PI), 2); }
   // el quiebre: grietas blancas que salen del medio de la placa y crecen hasta el borde (cuánto falta); al final, todo el borde late blanco
   if (q > 0) {
@@ -146,10 +156,12 @@ function conoAlientoLegible(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a0: 
   // los bordes: canto negro de 4 puntos y la línea blanca encima (se lee sobre hielo claro y sobre tablas)
   for (const an of [a0, a1]) {
     const x0 = mk.x + Math.cos(an) * R0_ALIENTO, y0 = mk.y + Math.sin(an) * R0_ALIENTO, x1 = mk.x + Math.cos(an) * r, y1 = mk.y + Math.sin(an) * r;
+    if (grabando(c)) { recta(x0, y0, x1, y1, borde, 0.85 + 0.15 * k, clavado ? 3 : 2, true); continue; }
     trazo(c, aP, x0, y0, x1, y1, '#02060c', 0.9, 5); trazo(c, aP, x0, y0, x1, y1, borde, 0.85 + 0.15 * k, clavado ? 3 : 2);
   }
-  aro(c, aP, mk.x, mk.y, r + 0.08, '#02060c', 0.9, 4, 0, 0, a0, a1); aro(c, aP, mk.x, mk.y, r, borde, 0.85 + 0.15 * k, clavado ? 3 : 2, 0, 0, a0, a1);
+  if (!grabando(c)) aro(c, aP, mk.x, mk.y, r + 0.08, '#02060c', 0.9, 4, 0, 0, a0, a1); aro(c, aP, mk.x, mk.y, r, borde, 0.85 + 0.15 * k, clavado ? 3 : 2, 0, 0, a0, a1);
   if (clavado) aro(c, aP, mk.x, mk.y, r * 0.62, borde, 0.55, 2, 0, 5, a0, a1);
+  if (grabando(c)) { for (let i = 0; i < 26; i++) { const u = (i * 0.27 + t * (1.1 + 0.5 * ((i * 0.43) % 1))) % 1, an = a0 + ((i * 0.61) % 1) * (a1 - a0), rr = R0_ALIENTO + u * (r - R0_ALIENTO), l = 0.18 + 0.5 * u; recta(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr, mk.x + Math.cos(an) * Math.min(r, rr + l), mk.y + Math.sin(an) * Math.min(r, rr + l), '#f4fbff', (0.45 + 0.55 * k) * Math.sin(u * Math.PI) * 0.8, 1.6); } return; }
   // los copos que corren hacia afuera
   for (let i = 0; i < 16; i++) {
     const u = ((i * 0.27 + t * 1.3) % 1), an = a0 + ((i * 0.61) % 1) * (a1 - a0), rr = R0_ALIENTO + u * (r - R0_ALIENTO), [x, y] = aP(mk.x + Math.cos(an) * rr, mk.y + Math.sin(an) * rr);
@@ -195,6 +207,7 @@ function flechasFirme(c: CanvasRenderingContext2D, aP: AP, j: Juego, e: Estado, 
   const an = Math.atan2(q[1] - h.y, q[0] - h.x), k = cl(a.t / a.aviso);
   for (let i = 0; i < 3; i++) {
     const s2 = 0.8 + i * 0.6 + ((t * 1.5) % 1) * 0.4, bx = h.x + Math.cos(an) * s2, by = h.y + Math.sin(an) * s2;
+    if (grabando(c)) { flecha(bx, by, an, '#ffffff', (0.6 + 0.4 * k) * (1 - i * 0.2), 1.25); continue; }
     c.save(); c.globalAlpha = (0.6 + 0.4 * k) * (1 - i * 0.2);
     for (const [dx, dy, col] of [[1, 1, '#06080c'], [0, 0, '#ffffff']] as [number, number, string][]) { c.fillStyle = col; for (let p = -4; p <= 4; p++) { const qx = bx + Math.cos(an) * (0.5 - Math.abs(p) * 0.12) - Math.sin(an) * p * 0.16, qy = by + Math.sin(an) * (0.5 - Math.abs(p) * 0.12) + Math.cos(an) * p * 0.16, [px, py] = aP(qx, qy); c.fillRect(Math.round(px) + dx - 2, Math.round(py) + dy - 2, 4, 4); } }
     c.restore();

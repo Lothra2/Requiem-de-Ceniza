@@ -25,7 +25,7 @@ const NOMBRE: Record<string, [[string, string], [string, string]]> = {
 };
 export const presentacionVieja = () => !!(window as any).__presentacionVieja;
 /** El retrato del jefe (null mientras baja). Llamarlo antes lo empieza a bajar. */
-export const retratoJefe = (id: string) => imagenPortada(`jefes/${id}.webp`);
+export const retratoJefe = (id: string) => { const im = imagenPortada(`jefes/${id}.webp`); if (im && im.naturalWidth && !campo && !pedido) { pedido = true; setTimeout(() => campoDe(im), 900); } return im; }; // (y el dibujo del papel que arde queda hecho desde que entras a su zona: hacerlo en el momento era un tirón)
 
 const hs = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -37,6 +37,28 @@ export function ritmoMundoActo(t: number): number {
   return 0.35 + 0.65 * suave((t - 1.6) / (DUR_PRES_ACTO - 1.6));
 }
 
+// (27 dic 2026) el canto del retrato es papel que arde: antes el barrido iba en renglones, con la punta de cada uno en negro, naranja y blanco, y al irse se leía como una falla de la pantalla. Ahora el fuego se
+// come la lámina por una costa despareja: chamuscado, brasa y el filo al blanco, punto por punto. `__presentaRenglones` vuelve a lo de antes.
+let campo: { w: number; h: number; f: Float32Array; foto: HTMLCanvasElement; fuego: HTMLCanvasElement; mf: ImageData; mb: ImageData } | null = null;
+let pedido = false;
+function campoDe(im: HTMLImageElement) {
+  const w = im.naturalWidth, h = im.naturalHeight;
+  if (!campo || campo.w !== w || campo.h !== h) {
+    const f = new Float32Array(w * h), Z = new Float32Array(65536); for (let i = 0; i < 65536; i++) Z[i] = hs(i & 255, i >> 8); const vn = (x: number, y: number) => { const i = Math.floor(x), k = Math.floor(y), a = x - i, b = y - k, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), q = (k & 255) << 8, r = ((k + 1) & 255) << 8; return (Z[q | (i & 255)]! * (1 - u) + Z[q | ((i + 1) & 255)]! * u) * (1 - v) + (Z[r | (i & 255)]! * (1 - u) + Z[r | ((i + 1) & 255)]! * u) * v; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) f[y * w + x] = (x / w) * 0.72 + vn(x / 46, y / 46) * 0.26 + vn(x / 17 + 9, y / 17) * 0.13 + vn(x / 6 + 3, y / 6) * 0.06 + vn(x / 2.2, y / 2.2 + 5) * 0.03;
+    const foto = document.createElement('canvas'), fuego = document.createElement('canvas'); foto.width = fuego.width = w; foto.height = fuego.height = h; const c = foto.getContext('2d', { willReadFrequently: true })!; campo = { w, h, f, foto, fuego, mf: c.createImageData(w, h), mb: c.createImageData(w, h) };
+  }
+  return campo;
+}
+function quemado(im: HTMLImageElement, avance: number, t: number) {
+  const { f, foto, fuego, mf, mb } = campoDe(im), A = mf.data, B = mb.data, q = avance * 1.26, lat = 0.85 + 0.15 * Math.sin(t * 31); // (el borde, de afuera hacia adentro: filo al blanco, brasa, chamusquina)
+  for (let i = 0, k = 0; i < f.length; i++, k += 4) {
+    const e = q - f[i]!; if (e <= 0) { A[k + 3] = 0; B[k + 3] = 0; continue; } if (e > 0.2) { A[k + 3] = 255; B[k + 3] = 0; continue; }
+    A[k + 3] = e < 0.012 ? Math.round(21000 * e) : e < 0.13 ? Math.round(255 * (0.30 + 0.70 * Math.max(0, (e - 0.05) / 0.08))) : 255; const car = e < 0.11 ? 1 - e / 0.11 : 0, al = e < 0.012 ? 1 : e < 0.05 ? 1 - (e - 0.012) / 0.038 : 0, v = (0.6 + 0.4 * hs(i % 97, Math.floor(t * 14 + (i % 7)))) * lat; A[k] = A[k + 1] = A[k + 2] = 0; // (la foto se recorta y se oscurece con esto)
+    B[k] = 255; B[k + 1] = Math.round(e < 0.012 ? 226 : 40 + 150 * al); B[k + 2] = Math.round(e < 0.012 ? 150 : 10 + 30 * al); B[k + 3] = Math.round(255 * Math.min(1, al * v + 0.12 * car));
+  }
+  const c = foto.getContext('2d')!, g = fuego.getContext('2d')!; c.globalCompositeOperation = 'source-over'; c.putImageData(mf, 0, 0); c.globalCompositeOperation = 'source-in'; c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-over'; g.putImageData(mb, 0, 0); return { foto, fuego };
+}
 /**
  * Dibuja la presentación en el segundo `t`. Va después del mundo y antes del HUD (los botones y la palanca quedan encima).
  * `tactil` sube el retrato (abajo a la izquierda vive la palanca).
@@ -70,8 +92,12 @@ export function dibujarPresentaActo(m: Monstruo, acto: number, t: number, tactil
   const avance = t < DUR_PRES_ACTO - 0.45 ? suave(t / 0.34) : cl(sal);
   const bandas = Math.ceil(ph / cel);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-  const sc = cel / s; // filas de la imagen por banda
-  for (let b = 0; b < bandas; b++) {
+  const sc = cel / s, papel = !!im && !(window as any).__presentaRenglones; // filas de la imagen por banda
+  if (papel) {
+    if (avance >= 0.999) ctx.drawImage(im!, 0, 0, iw, ih, x0, y0, pw, ph);
+    else if (avance > 0.002) { const q = quemado(im!, avance, t); ctx.drawImage(q.foto, 0, 0, iw, ih, x0, y0, pw, ph); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(q.fuego, 0, 0, iw, ih, x0, y0, pw, ph); ctx.globalCompositeOperation = 'source-over'; }
+  }
+  for (let b = 0; b < (papel ? 0 : bandas); b++) {
     const mord = (hs(b * 0.37, 3) - 0.5) * 0.16 + (hs(Math.floor(b / 4), 7) - 0.5) * 0.12;
     const borde = Math.round((avance * 1.22 + mord * (1 - avance * 0.6)) * pw / cel) * cel;
     if (borde <= 0) continue;
@@ -102,6 +128,7 @@ export function dibujarPresentaActo(m: Monstruo, acto: number, t: number, tactil
     const by = y0 + ph * (0.35 + hs(i, 5) * 0.65) - e * v * CH * 0.18;
     const a = (1 - e / vida) * k * 0.9;
     ctx.fillStyle = hs(i, 6) < 0.5 ? `rgba(255,110,30,${a})` : `rgba(255,200,110,${a})`;
+    if (papel) { const u = Math.max(1, Math.round(s)), X = Math.round(bx), Y = Math.round(by), L = u * (2 + Math.floor(v * 2)); ctx.fillRect(X, Y, u, L); ctx.fillStyle = `rgba(255,236,190,${a})`; ctx.fillRect(X, Y, u, u); ctx.fillStyle = `rgba(255,90,20,${a * 0.16})`; ctx.fillRect(X - u, Y - u, u * 3, L + u * 2); ctx.fillRect(X - u * 2, Y, u * 5, L); continue; } // (una chispa con su cola y su resplandor)
     const tam = hs(i, 8) < 0.3 ? cel : Math.max(1, cel / 2);
     ctx.fillRect(Math.round(bx), Math.round(by / tam) * tam, tam, tam);
   }

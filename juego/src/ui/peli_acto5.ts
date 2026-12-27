@@ -1,5 +1,5 @@
 // El cierre del acto 5, «La sed se quedó sin boca», rehecho con los cuadros vivos (24 dic 2026; el de antes, ui/cine_acto5.ts con `__pelisViejas`). Unos 105 s con la revelación:
-//  ozmaren   el golpe final, en el Corazón de la Brasa
+//  a5_cae    el golpe final, en el Corazón de la Brasa: en 3D (escenas3d/a5_cae.ts) o, si no se puede, la escena de antes (`ozmaren`)
 //  boca      Ozmaren de cerca: se le apagan la corona, los ojos y la boca, todo el fuego se le junta en el corazón, y el corazón se le cae hecho brasa
 //  responde  la Brasa a los pies del héroe y la Marca, a destiempo, hasta que laten juntas
 //  monjes    hace mil inviernos: los cinco pedazos, y el sexto, que nadie vio
@@ -21,6 +21,8 @@ import type { Pincel } from './cuadro_vivo';
 import { suben, chispas, nieve, motas, lluvia, hojas, resplandor, claves, h1, type V2, type V3 } from './cuadro_vivo';
 import { suelto } from './pintura_gl';
 import type { Texto, Toma } from './director';
+import { tomaForja } from './escenas3d/toma';
+import { CAE5, GOLPE, HINCA } from './escenas3d/a5_cae';
 
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(5, n, t0, t1, o), FUEGO: V3 = [1, 0.44, 0.14], MAR: V3 = [0.54, 0.86, 0.78], GOTA: V3 = [0.58, 0.72, 0.70], BRUMA: V3 = [0.24, 0.32, 0.31];
 const vieja = (id: string) => CINE_ACTO5.tomas.find((t) => t.id === id)!;
@@ -36,7 +38,8 @@ const pisoCeniza = (k: Pincel, x: number, y: number, a: number) => k.dibuja((q) 
 });
 
 const tomas: Toma[] = [
-  { ...vieja('ozmaren'), dur: 6.3, textos: [], entra: 0.8, sale: 0.3, colorSale: '#ffb060' },
+  ...tomaForja(CAE5, { entra: 0.8, sale: 0.3, colorSale: '#ffb060', sonidos: [{ t: 0, id: 'ozmaren', cine: true }, { t: 0.35, id: 'grunido', vol: 0.6, tono: 0.8 }, { t: GOLPE, id: 'golpe_carne' }, { t: GOLPE, id: 'golpe', cine: true, vol: 0.8 }, { t: GOLPE + 0.08, id: 'coro_muerte', cine: true, tono: 0.84 }, { t: GOLPE + 0.15, id: 'fuego_lanzar', vol: 0.6, tono: 0.6 }, { t: 3.0, id: 'grunido', vol: 0.7, tono: 0.66 }, { t: HINCA, id: 'golpe', cine: true }, { t: HINCA, id: 'sub', cine: true }, { t: HINCA + 0.1, id: 'rueda', cine: true, vol: 0.6 }, { t: HINCA + 0.35, id: 'brasa_vuela', cine: true, vol: 0.6, tono: 0.7 }, ...[6.4, 7.4].map((t, i) => ({ t, id: 'latido', cine: true, vol: 0.8 + i * 0.1 }))] },
+    { ...vieja('ozmaren'), dur: 6.3, textos: [], entra: 0.8, sale: 0.3, colorSale: '#ffb060' }),
   tomaCuadro('boca', 'j5', 16, (k, t, dur) => {
     const cae = 11.2, tc = t - cae, PI = 1.95, cayo = tc > PI, SU = 1392, yb = tc <= 0 ? 770 : cayo ? SU - 26 * Math.abs(Math.sin((tc - PI) * 5.2)) * Math.exp(-(tc - PI) * 3.4) : 770 + 130 * tc + (SU - 770 - 130 * PI) * (tc / PI) ** 2, xb = 540 + (tc > 0 ? 10 * Math.sin(tc * 2) * Math.min(1, tc) + (cayo ? 26 * (1 - Math.exp(-(tc - PI) * 1.6)) : 0) : 0);
     k.camara([[0, 560, 400, 1.95, -1.4], [4.8, 545, 372, 1.62, -0.4], [7.2, 520, 560, 1.50, 0.6], [10.8, 530, 752, 1.72, 0.2], [cae, 535, 772, 1.76, 0]]);

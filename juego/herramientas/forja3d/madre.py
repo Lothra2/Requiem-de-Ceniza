@@ -364,7 +364,7 @@ def ruedo(a, v, sale=0.0):
     """La superficie del ruedo: a vueltas (0 al frente, + a su izquierda), v de 0 (arriba) a 1 (el piso)."""
     a, v = np.broadcast_arrays(np.asarray(a, float), np.asarray(v, float)); v = np.maximum(v, -1.0); zt = alto_ruedo(a); z = zt + (0.014 - zt) * v; r0 = piel_en(a, zt); r1 = np.maximum(0.62, r0 + 0.10) + 0.05 * np.sin(a * 2 * np.pi * 3 + 1); r = np.where(v < 0, piel_en(a, np.minimum(z, 1.45)), np.maximum(piel_en(a, np.maximum(z, 0.30)) * (z > 0.24) + 0.010, r0 + (r1 - r0) * np.maximum(v, 0) ** 1.5)) + sale; q = a * 2 * np.pi; return np.stack([np.sin(q) * r, 0.045 - np.cos(q) * r, z], -1)
 def _manojos(dado):
-    """Los manojos del manto: rumbo, de qué altura nace y hasta dónde baja, y cómo serpentea. Atrás nacen entre los hombros y la cintura; a los lados, debajo del brazo; adelante, unos pocos hilos."""
+    """Los manojos del manto: rumbo, de qué altura nace y hasta dónde baja, y cómo serpentea. Atrás nacen entre los hombros y la cintura, a los lados debajo del brazo y adelante son unos pocos hilos."""
     NC = 86; x = (np.arange(NC) + dado.random(NC)) / NC * 2 - 1; ca = 0.5 + 0.315 * np.sign(x) * np.abs(x) ** 0.92; at = _sm(0.25, 0.12, np.abs(ca - 0.5)); z0 = (0.56 + 0.34 * dado.random(NC)) * (1 - at) + (0.78 + 0.64 * dado.random(NC) ** 0.62) * at; zt = alto_ruedo(ca); return dict(n=NC, a=ca, v0=(zt - z0) / (zt - 0.014), v1=0.78 + 0.26 * dado.random(NC), f=dado.random((NC, 3)) * 6.28, at=at)
 def _hebras(dado, M, n, ns, lados, r0, fi, todas, sube=0.0, corta=0.0, sale=0.0):
     """`n` hebras repartidas en los manojos: se juntan, se retuercen, se cruzan con las de al lado y se abren en el piso."""
@@ -440,7 +440,7 @@ def pelo_en(G, u, v):
 def _onda(M, c, s):
     """La curva de cada mechón (metros, según lo que lleva recorrido), la misma para todas sus hebras: cuánto se va de costado y cuánto se despega."""
     F, t = M['fa'][c], s * 6.2832 / M['la'][c][:, None]; cre = _sm(0.16, 0.46, s) * M['am'][c][:, None]; return (0.0190 * np.sin(F[:, :1] + t) + 0.0060 * np.sin(F[:, 1:2] + t * 1.7)) * cre, 0.0085 * (1 + np.sin(F[:, 2:] + t * 0.9)) * (1 + 2.2 * M['su'][c][:, None]) * cre
-# las que le cruzan la cara, vistas desde el centro de la cabeza (a su izquierda; la otra, espejo): de la raya, por la frente o la sien, al cachete, y de ahí cuelgan
+# las que le cruzan la cara, vistas desde el centro de la cabeza (a su izquierda, la otra es su espejo): de la raya, por la frente o la sien, al cachete, y de ahí cuelgan
 _CARA = [((0.030, -0.070, 0.240), (0.098, -0.130, 0.168), (0.152, -0.098, 0.088), (0.172, -0.060, -0.010), (0.168, -0.070, -0.100), (0.146, -0.100, -0.190), (0.122, -0.120, -0.300), (0.116, -0.125, -0.420)),
          ((0.004, -0.100, 0.232), (0.022, -0.172, 0.190), (0.066, -0.190, 0.142), (0.126, -0.146, 0.104), (0.164, -0.090, 0.032), (0.170, -0.078, -0.070), (0.150, -0.098, -0.175), (0.128, -0.122, -0.290), (0.120, -0.128, -0.370)),
          ((0.045, -0.020, 0.245), (0.120, -0.080, 0.150), (0.170, -0.050, 0.060), (0.180, -0.020, -0.050), (0.165, -0.040, -0.150), (0.150, -0.080, -0.260), (0.140, -0.100, -0.380))]

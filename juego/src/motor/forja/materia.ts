@@ -112,6 +112,8 @@ void main() { vec3 V = uOrto > 0.5 ? uOjo : normalize(uOjo - vW), N = normalize(
   // al deshacerse (la muerte) se la come la brasa de abajo hacia arriba
   float de = 0.0; if (uDes > 0.0 && ${q.derrite ? 'false' : 'true'}) { float n = ru(vR * 0.9).r * 0.7 + ru(vR * 3.4).r * 0.3, z = uDes * 1.9 - 0.45 - (vR.z - uZs.x) * uZs.y * 0.86 + (n - 0.5) * 1.1; if (z > 0.0) discard; de = exp(z * 16.0); }
   float px = length(fwidth(vR)), cer = sm(0.0016, 0.0005, px); Sup s = materia(vM, vR, vU, vX, N, cer); float fh = sm(0.012, 0.002, px); vec3 M = normalize(mix(N, bache(vW, N, s.h), fh * 0.95 + 0.05)); if (dot(M, V) < 0.02) M = normalize(M + V * (0.03 - dot(M, V)));
+  ${(globalThis as any).__brilloCrudo ? '' : `/* donde la normal cambia mucho de un punto al vecino (grietas, filigrana, el canto de la silueta) el brillo se abre en vez de prenderse en puntitos sueltos que titilan */
+  vec3 n1 = dFdx(M), n2 = dFdy(M); s.a = pow(clamp(s.a * s.a * s.a * s.a + min(0.32 * (dot(n1, n1) + dot(n2, n2)), 0.18), 0.0, 1.0), 0.25);`}
   s.e += polvo(de, vR); s.c *= 1.0 - de; float so = sombra(vW, N, gl_FragCoord.xy + uJ); vec3 c = alumbra(s, vW, M, V, vX.y, so) + s.e; c = mix(c, uTinte.rgb, uTinte.a); oC = vec4(min(c, vec3(60.0)), 1.0);
   vec2 v = (vCl.xy / vCl.w - vAn.xy / vAn.w) * 0.5 * uRes * uObt; oV = vec4(v, uOrto > 0.5 ? gl_FragCoord.z : distance(uOjo, vW), 1.0); }`;
 /** Para el mapa de sombra. */

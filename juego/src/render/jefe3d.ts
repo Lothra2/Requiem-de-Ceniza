@@ -49,6 +49,7 @@ export function jefe3d(j: Juego, m: Monstruo, cine: boolean, esc: number): Vivo3
   let v = VIVOS.get(m); if (!v) { v = { A: new L.K(L.m), S: null, t: -1, q: { img: T.lienzo, atlas: 'vivo', x: 0, y: 0, w: 1, h: 1, ax: 0, ay: 0 } as Cuadro, w: 0, h: 0, ox: 0, oy: 0, esc: 1, vida: m.vida, sac: m.sacud, tM: 0, visto: 0, pintado: 0, salta: -1, par: 0, img: T.lienzo, g: D8[m.dir] ?? 45 }; VIVOS.set(m, v); }
   const S = G.__jefes3dFino ? Math.max(1, Math.min(E.tactil ? 2 : 3, Math.round(esc * 4) / 4)) : 1; // (al mismo grano que el mundo y el héroe: un cuerpo el doble de fino se ve pegado de otro juego)
   if ((v.t === j.t || v.salta === j.t) && v.S && v.esc === S) return v;
+  if (!cine) (m as any).en3d = true; // (su muerte ya está hecha: juego/mundo.ts no le suelta el alma violeta de siempre)
   const ya = performance.now(), antes = v.pintado, dt = v.t < 0 ? 1 / 60 : j.t - v.t, corto = v.t < 0 || dt < 0 || dt > 0.6; if (!cine && v.visto) medirRitmo(ya - v.visto, ya); v.visto = ya; const ss0 = muestras3(E.tactil);
   if (RITMO3.nivel > 1 && !cine && !corto && v.copia && v.img === v.copia && v.esc === S && (v.par ^= 1)) { v.salta = j.t; return v; } // (el aparato no llega: un cuadro sí y uno no, ver ritmo3.ts)
   const k = estadoDe(m), a = k?.at ?? null, muerto = !!m.muerto || (m.acc as string) === 'morir', h = !cine && j.heroe && !j.heroe.muerto ? j.heroe : null; v.t = j.t; v.pintado = ya; if (!muerto) v.tM = 0; else if (!v.tM) v.tM = ya; const tm = muerto ? (cine ? m.t : (ya - v.tM) / 1000) : 0;

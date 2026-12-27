@@ -7,7 +7,7 @@
 // `__khamerViejo` lo devuelve a las maniobras de siempre (y `__jefesViejos` apaga todos los kits). Nada se guarda en la partida.
 import type { Juego, Monstruo, Ent } from './mundo';
 import { pasable, lineaLibre } from '../mundo/zona';
-import { KITS, TOPE_JEFE, depsJ, pegaDisco, R, entre, dist, TAU, type AtaqueDef, type FaseDef, type Marca, type Estado, type Ataque } from './jefes';
+import { KITS, TOPE_JEFE, depsJ, pegaDisco, R, entre, dist, TAU, surge, type AtaqueDef, type FaseDef, type Marca, type Estado, type Ataque } from './jefes';
 
 /** Cuánto pega cada cosa (veces el daño del jefe; se calibra con t3500: lo que más duele es lo que más avisa). */
 export const KK: Record<string, number> = { cetro: 2.5, sombra: 1.6, hora: 4.5, acecho: 1.3 };
@@ -100,7 +100,7 @@ const DURMIENTES: AtaqueDef = {
     const D = depsJ(), q = a.d.q as [number, number], nm = D.crear(j, 'momia', m.nivel, q[0] + 0.5, q[1] + 0.5); if (!nm) return;
     nm.dano = [Math.min(nm.dano[0], Math.round(m.dano[0] * 0.5)), Math.min(nm.dano[1], Math.round(m.dano[1] * 0.5))];
     nm.estado = 'perseguir'; nm.objetivo = j.heroe; nm.acc = 'morir'; nm.t = 0; (nm as any).surgiendo = 1; j.monstruos.push(nm);
-    D.efecto(j, 'circulo_invocacion', q[0] + 0.5, q[1] + 0.5, 0, 0.7); D.particulas(j, q[0] + 0.5, q[1] + 0.5, 10, 'polvo', '#c8a870', 1.0, 6);
+    D.efecto(j, surge('arena'), q[0] + 0.5, q[1] + 0.5, 0, 0.9); D.particulas(j, q[0] + 0.5, q[1] + 0.5, 10, 'polvo', '#c8a870', 1.0, 6);
   },
 };
 

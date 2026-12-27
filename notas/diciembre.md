@@ -284,7 +284,7 @@ cambió y cómo se vuelve atrás.
 | Acto 2: la cámara del rey, la sombra que se le escapa y el muelle con Oyá y Thor | `a2_camara.ts`, `a2_sombra.ts`, `a2_muelle.ts` | lo mismo |
 | Acto 3: el vientre de la Madre Ciénaga | `a3_vientre.ts` | lo mismo |
 | Acto 4: Hjaldur en su trono, el hielo que lo revienta, la casa de Vigdis y su tumba | `a4_trono.ts` (`a4_trono`, `a4_rompe`), `a4_vigdis.ts` (`a4_fortin`, `a4_tumba`) | lo mismo |
-| Acto 4: la boca del cielo es una garganta de nube | `garganta2` en `ui/cuadro_mas.ts` | `__bocaVieja` |
+| Acto 4: el cielo que se abre como una boca, en 3D (labios de nube, garganta encendida, la luz cae sobre el volcán) | `a4_boca.ts`, y `garganta2` en `ui/cuadro_mas.ts` donde no hay tarjeta | `__tomas3dViejas`, `__bocaVieja` |
 | Acto 5: la caída de Ozmaren y la mano con la Brasa (apretarla o bebérsela) | `a5_cae.ts`, `a5_mano.ts` | `__tomas3dViejas` |
 | Acto 6: la última campanada y el cielo que se rompe como vidrio de verdad | `a6_campana.ts`, `ui/vidrio3.ts` | lo mismo y `__vidrioViejo` |
 | Acto 7: la caída de Aun-Saar | `a7_cae.ts` | lo mismo |
@@ -295,7 +295,19 @@ cambió y cómo se vuelve atrás.
 | El humo del incensario es humo de verdad (fluido) | `humo` en `render/jefes_mundo.ts`, paleta `incienso` de `llamas.ts` | `__humoCuadros` |
 | Las chispas y brasas sueltas de todo el juego llevan cola y resplandor (eran cuadritos) y el aire de la sala de un jefe tiene fondo y se queda en el mundo | `render/chispas.ts` | `__chispasCuadradas`, `__motasCuadradas` |
 | El retrato que entra al despertar un jefe arde como papel (antes, renglones que parecían una falla) | `quemado` en `ui/presenta_jefe.ts` | `__presentaRenglones` |
+| El tiro suelto de cada jefe, esculpido y con su cola: brasa que rueda (Abadesa y Ozmaren), escarabajo de jade (Khamer), cieno (Madre), lanza de hielo (Hjaldur) y chorro de agua (Campana). El de Hjaldur y el de la Campana salían de fuego naranja. Sale de la mano, el pecho o la boca, y la luz va con él. En chico, los de los cultistas, el ahogado, el gigante helado y el dragón de hueso | `render/tiros_jefe.ts` (la llama `escena.ts`, su luz `luces.ts` y sus chispas `energia.ts`) | `__tirosViejos` |
+| Lo que llama cada jefe sube a su manera (roca al rojo, ceniza e incienso, arena, hielo, agua, un haz de luz): salía el mismo aro violeta en los seis | `surge()` en `juego/jefes.ts`, `surge_*` en `render/pfx_nuevos.ts` | `__fxMundoViejos` |
+| Al jefe con cuerpo esculpido ya no le sube el alma violeta ni le vuela un cráneo de persona al morir de un crítico, y los estallidos de la caída van a su alrededor | `en3d` en `juego/mundo.ts` (`morirMonstruo`, `muerteBrutal`, `caidas`) | |
+| La losa del sello, tallada de nuevo, una por acto | `src/engine/gotico/catalogo/sello_roto.ts`, `juego/hornear/una_pieza.py` (lleva una sola pieza a la capa) | hornear con `__selloViejo` |
 | Si el aparato va justo, el jefe y las tomas 3D bajan solos de muestras y de ritmo | `render/ritmo3.ts`, `RIT` en `escenas3d/taller.ts` | `__jefes3dEntero`, `__aunEntero`, `__tomas3dEntero` |
+| En el teléfono (y donde la pantalla sea baja) la vista se abre lo justo para que el jefe esculpido quepa entero debajo de su barra: a Hjaldur, Khamer y la Campana se les cortaba la cabeza | `zoomGigante` en `nucleo/lienzo.ts`, el umbral en `main.ts` (`en3d`) | `__camJefe3dVieja` |
+| El aire de la sala tiene la materia de cada uno: plancton que alumbra en el mar de la Campana, motas de jade en la cámara de Khamer, escarcha que destella sin cruces en la de Hjaldur | `aireJefe` en `render/chispas.ts` | `__motasCuadradas` |
+| El aviso de la ola de la Campana se deshace en el agua por el costado de afuera y la punta (era un rectángulo de interfaz) | `suave` de `franja` en `render/marcas3.ts`, `olaCamino` en `render/jefe_campana_mundo.ts` | `__avisosDePuntos` |
+| El fuego de todo el juego, con volumen de verdad: estallidos, bolas, brasas que caen, columnas, ondas y llamas de pie. Las de antes, vistas de cerca, eran palomitas de maíz (burbujas claras con el pliegue oscuro). Ahora el bulto se enfría en humo y arde lo de adentro, y toman su color por elemento como siempre | `juego/hornear/fuego3d/volumen.py` (el horno), `mov/fx/v_*.webp` y `volumen.json` (el teléfono baja `volumen1.json`, a su medida: la mitad de peso), `render/llamas.ts` | `__fuegoPalomita` |
+| La brasa que cae del cielo baja con su cola y su piedra encendida (salía cortada como un tubo) | `brasaCae` en `render/tiros_jefe.ts`, `bolaCayendo` en `llamas.ts` | |
+| La escarcha del piso crece en helecho, con relieve, y las púas de hielo son racimos de cristal con luz adentro (eran puntos y triángulos planos) | `fuego3d/escarcha.py`, `fuego3d/puas.py`, `render/hielo.ts` | `__hieloPunteado`, `__puasPlanas` |
+| Los avisos que caen encima de un jefe esculpido lo tiñen apenas (a media fuerza el cuerpo parecía un fantasma) | `avisosSobreCuerpo` en `render/jefes_mundo.ts` | |
+| Los brillos de los siete ya no se prenden en puntitos sueltos en el canto y en la filigrana | `materia.ts` del motor | `__brilloCrudo` |
 | El cartel con el nombre del jefe ya no le tapa la cara (abajo en PC, en el primer hueco libre en el teléfono) y la voz de la Marca espera a que se vaya | `bannerJefe` en `render/jefes_mundo.ts`, `vozAbajo` en `ui/historia_ui.ts` | |
 
 - **Quién lo ve**: la tarjeta tiene que ser de verdad (`infoGPU`) y el archivo haber bajado. Si no, el horneado o la toma de antes, sin aviso. En la nube hace falta `__jefes3dSiempre` y `__tomas3dSiempre`.

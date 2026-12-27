@@ -7,14 +7,14 @@
 //   la Campana             un chorro de agua torcido como una soga, con la cabeza de espuma y las gotas que se le sueltan
 // El ahogado, el gigante helado y el dragón de hueso, que tiraban con las mismas dos recetas, llevan el chorro y la lanza en chico, y los que tiran fuego (cultistas, brujos, diablillos) su brasa chica adentro de la llama.
 // Nada del juego cambia: ni el daño, ni la velocidad, ni dónde pega. `__tirosViejos` vuelve a lo de antes.
-import { bolaEn, llamasListas } from './llamas';
+import { bolaCayendo, bolaEn, llamasListas } from './llamas';
 import { bulto, pegaBulto, hayBulto, cl01, fb2, ru2, sua, mez, mezc, type Bulto, type Punto } from './bulto';
 
 const G = globalThis as any, PI = Math.PI;
 type C2 = CanvasRenderingContext2D;
 const N = 32; // rumbos: con 16 la lanza iba torcida respecto de por dónde vuela
 /** Lo alto del cuerpo de donde sale cada uno (la mano, la boca, el incensario): baja a la altura del pecho del héroe en el primer tercio de segundo. */
-const MANO: Record<string, number> = { abadesa: 84, senor_demonio: 104, rey_sin_sombra: 98, madre_cienaga: 92, rey_escarcha: 87, campana_ahoga: 96 };
+const MANO: Record<string, number> = { abadesa: 84, senor_demonio: 88, rey_sin_sombra: 98, madre_cienaga: 92, rey_escarcha: 87, campana_ahoga: 96 };
 /** Cuántas casillas adelante del centro del cuerpo está esa mano: ahí se ve nacer, y al medio segundo ya va por donde pega de verdad. */
 const BRAZO: Record<string, number> = { rey_escarcha: 2.7 };
 
@@ -22,7 +22,7 @@ const BRAZO: Record<string, number> = { rey_escarcha: 2.7 };
 // Cada figura cuesta de 3 a 8 ms la primera vez (después es una copia): si faltan varias, se hace una por cuadro y mientras tanto va la que ya esté de ese mismo rumbo.
 let ultimo = 0;
 function alguna(claves: string[], i: number, hacer: (clave: string, i: number) => Bulto): Bulto | null {
-  if (hayBulto(claves[i]!)) return hacer(claves[i]!, i); const t = performance.now(); if (t - ultimo > 11) { const B = hacer(claves[i]!, i); ultimo = performance.now(); return B; }
+  if (hayBulto(claves[i]!)) return hacer(claves[i]!, i); const t = performance.now(); if (t - ultimo > 11) { const B = hacer(claves[i]!, i); ultimo = performance.now(); const q = (G.__tirosHechos ??= [0, 0, 0]); q[0]++; q[1] += ultimo - t; q[2] = Math.max(q[2], ultimo - t); return B; }
   for (let k = 1; k < claves.length; k++) { const q = (i + k) % claves.length; if (hayBulto(claves[q]!)) return hacer(claves[q]!, q); } return null;
 }
 const giro = (d: number) => { const a = (d / N) * PI * 2; return [Math.cos(a), Math.sin(a)] as const; };
@@ -109,6 +109,14 @@ export function figuraTiro(p: any): 'agua' | 'hielo' | 'carbon' | 'forja' | 'bra
 export const altoTiro = (p: any): number => mez(MANO[p.fuente?.def?.id ?? ''] ?? 34, 34, sua(0, 0.36, p.t));
 /** Lo que se ve corrido hacia adelante al salir, en puntos de pantalla (dónde pega no cambia). */
 export function brazoTiro(p: any): [number, number] { const b = BRAZO[p.fuente?.def?.id ?? '']; if (!b || p.t > 0.5) return [0, 0]; const l = Math.hypot(p.vx, p.vy) || 1, q = b * (1 - p.t / 0.5); return [((p.vx - p.vy) / l) * 16 * q, ((p.vx + p.vy) / l) * 8 * q]; }
+/** Una brasa que cae del techo derecho hacia abajo, en (x, y): la piedra al blanco con su costra, la llama que la envuelve y la raya de lo rápido que baja (`vel` 0 a 1). */
+export function brasaCae(c: C2, x: number, y: number, R: number, fase: number, vel = 1): boolean {
+  if (G.__tirosViejos || !llamasListas()) return false; const m0 = c.globalCompositeOperation, a0 = c.globalAlpha, d = N / 4, i = Math.floor(fase * 13) % CARBON_N, cl: string[] = []; for (let h = 0; h < CARBON_N; h++) cl.push(`carbon${R}|${d}|${h}`);
+  const L = Math.round(R * (3 + 8 * vel)), X = Math.round(x), Y = Math.round(y); c.globalCompositeOperation = 'lighter'; // (la raya: el alma corta y clara adentro de una vaina roja que se afina hacia arriba)
+  for (const [w, k, col, al] of [[R * 1.5, 1, '255,84,20', 0.34], [R * 0.8, 0.72, '255,150,54', 0.42], [Math.max(1, R * 0.28), 0.46, '255,232,180', 0.6]] as const) { const h = L * k, g = c.createLinearGradient(0, Y - h, 0, Y); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},${al})`); c.fillStyle = g; c.beginPath(); c.moveTo(X - 0.3, Y - h); c.lineTo(X + 0.3, Y - h); c.lineTo(X + w / 2, Y); c.lineTo(X - w / 2, Y); c.closePath(); c.fill(); }
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = a0; c.imageSmoothingEnabled = false; if (!bolaCayendo(c, 'fuego', x, y, R + 1.6, fase)) bolaEn(c, 'fuego', x, y + 1.5, 1, 1, R + 3.2, fase); // (la piedra de la hoja nueva ya trae su costra)
+  if (G.__brasaBulto) { const B = alguna(cl, i, (n, h) => carbon(n, d, h, R, false)); if (B) pegaBulto(c, B, x, y, 1); } c.globalCompositeOperation = m0; c.globalAlpha = a0; return true;
+}
 /** Pinta el tiro con el piso en (px, py) de pantalla. true si se encargó. */
 export function tiroJefe(c: C2, p: any, px: number, py: number): boolean {
   const q = figuraTiro(p); if (!q || !llamasListas()) return false; const jefe = !!p.fuente?.def?.jefe, t = p.t as number, sx = (p.vx - p.vy) * 16, sy = (p.vx + p.vy) * 8, l = Math.hypot(sx, sy) || 1, ux = sx / l, uy = sy / l, d = ((Math.round((Math.atan2(sy, sx) / (PI * 2)) * N) % N) + N) % N;

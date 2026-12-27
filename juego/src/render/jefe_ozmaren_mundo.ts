@@ -32,7 +32,11 @@ function calorCol(k: number): string {
 }
 
 /** El borde de sus avisos con el pincel de la tarjeta: brasa. (El rosa pálido de los puntos, sumando luz, salía blanco y se confundía con el blanco del último cuarto de segundo.) */
-const ARO_OZ = '#ff7a58';
+const ARO_OZ = '#ff6c40';
+/** Cuánta fuerza lleva el filo de cada marca: con más de tres a la vez se suman las luces de todas y el rojo de adentro se iba al rosado. */
+const filoDe = (a: Ataque) => (a.marcas.length > 3 ? 0.55 : 1);
+/** El último cuarto de segundo, cuando el borde late: su color y su fuerza. Con pocas marcas, blanco. Con muchas juntas las luces blancas se suman y lo de adentro se ve rosado: late en oro de brasa. */
+const lateDe = (f: number): [string, number] => (f < 1 ? ['#ffce8c', 0.74] : ['#ffffff', 1]);
 /** Relleno tramado de un sector (de r0 a r, de a0 a a1) en el piso. */
 function rellenaSector(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r0: number, r: number, a0: number, a1: number, col: string, a: number, paso = 2, fase = 0) {
   if (grabando(c)) { region(cx, cy, r0, r, a0, a1, col, a); return; }
@@ -101,7 +105,7 @@ function calorPiso(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
     grietas(cc, ap, 0, 0, 6, R_BEBE * (0.35 + 0.65 * u), 0.37, calorCol(0.3 + 0.65 * u), 0.55 + 0.45 * u, u > 0.6 ? 3 : 2);
   });
   pegar(c, aP, L, k.ax, k.ay, 1); void s; }
-  // el borde: crece en grosor y color; en el último tramo late blanco (lo que se esquiva)
+  // el borde: crece en grosor y color, y en el último tramo late blanco (lo que se esquiva)
   const fase = e.fase, rate = 1 / (LLENA[Math.min(fase, LLENA.length - 1)] ?? 6), final = k.c > 1 - rate * 0.38, late = final && Math.floor(t * 18) % 2 === 0;
   aro(c, aP, k.ax, k.ay, R_BEBE + 0.06, OSC, 0.5 + 0.4 * k.c, 3);
   aro(c, aP, k.ax, k.ay, R_BEBE, late ? '#ffffff' : grabando(c) ? (k.c > 0.7 ? '#ffb078' : k.c > 0.35 ? ARO_OZ : calorCol(0.45 + 0.4 * k.c)) : k.c > 0.7 ? '#ffe0c8' : k.c > 0.35 ? '#ffb0a8' : calorCol(0.45 + 0.5 * k.c), 0.55 + 0.45 * k.c, k.c > 0.5 ? 3 : 2);
@@ -170,10 +174,10 @@ function hojaHerida(): HojaH | null {
 }
 /** El latido de la Herida (0 a 1). */
 const latidoH = (t: number) => Math.min(1, Math.max(0, Math.sin(t * 5.2)) ** 6 + 0.6 * Math.max(0, Math.sin(t * 5.2 - 0.9)) ** 6);
-function heridaViva(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, k: number, blanco: boolean, t: number): boolean {
+function heridaViva(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, k: number, blanco: boolean, t: number, luz = 1): boolean {
   const H = hojaHerida(); if (!H) return false; if (k <= 0.02) return true;
   const L = blanco ? H.blanca : H.late, i = k < 0.97 ? H.abre[0] + Math.min(H.abre[1] - 1, Math.floor((k / 0.97) * H.abre[1])) : L[0] + (Math.floor(t * 3.4) % L[1]), X = (i % H.por) * H.w, Y = Math.floor(i / H.por) * 2 * H.h, [px, py] = aP(cx, cy), x = Math.round(px) - H.ax, y = Math.round(py) - H.ay;
-  c.save(); c.globalAlpha = cl(k * 4); c.drawImage(H.im, X, Y, H.w, H.h, x, y, H.w, H.h); c.globalCompositeOperation = 'lighter'; c.globalAlpha = cl(k * 4) * (0.70 + 0.30 * latidoH(t)); c.drawImage(H.im, X, Y + H.h, H.w, H.h, x, y, H.w, H.h); c.restore(); return true;
+  c.save(); c.globalAlpha = cl(k * 4); c.drawImage(H.im, X, Y, H.w, H.h, x, y, H.w, H.h); c.globalCompositeOperation = 'lighter'; c.globalAlpha = cl(k * 4) * (0.70 + 0.30 * latidoH(t)) * luz; if (luz > 0.01) c.drawImage(H.im, X, Y + H.h, H.w, H.h, x, y, H.w, H.h); c.restore(); return true;
 }
 /** (jefes flojo, 18 dic) La Herida que no se lee como una lanza tirada: más corta y mucho más ancha en el medio, con los labios
  *  desgarrados (bordes que se abren y se cierran a dentelladas, no un huso liso), la roca levantada y rota alrededor (lajas que se
@@ -233,7 +237,7 @@ function conoAliento(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, 
   }
   // el chorro: fuego lleno que gira (lenguas que corren hacia afuera) y los bordes
   const u = cl(1 - (a.t - a.accion + 0.25) / 0.25);
-  if (grabando(c)) { // (el piso del cono al rojo vivo, con ondas de fuego que lo recorren hacia afuera; las lenguas van en `llamasOz`)
+  if (grabando(c)) { // (el piso del cono al rojo vivo, con ondas de fuego que lo recorren hacia afuera. Las lenguas van en `llamasOz`)
     materia('brasas', mk.x, mk.y, r0, mk.r, a0, a1, 0.95 * u, 1, 0.61); region(mk.x, mk.y, r0, mk.r, a0, a1, '#ff5a30', 0.75 * u);
     for (let i = 0; i < 3; i++) { const v = (t * 1.5 + i / 3) % 1, rr = r0 + v * (mk.r - r0); region(mk.x, mk.y, Math.max(r0, rr - 0.9), rr, a0, a1, '#ffd080', 0.75 * u * Math.sin(v * Math.PI)); }
     for (const an of [a0, a1]) recta(mk.x + Math.cos(an) * r0, mk.y + Math.sin(an) * r0, mk.x + Math.cos(an) * mk.r, mk.y + Math.sin(an) * mk.r, '#ffd0a0', 0.8 * u, 2, true);
@@ -252,16 +256,16 @@ function conoAliento(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, 
 // ------------------------------------------------------------------ el martillo y sus grietas
 function selloMartillo(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t: number, parte: 'atras' | 'frente') {
   const k = cl(a.t / a.aviso), final = a.t > a.aviso - 0.32, late = final && Math.floor(t * 18) % 2 === 0;
-  const F0 = -Math.PI / 4, F1 = (3 * Math.PI) / 4, borde = late ? '#ffffff' : grabando(c) ? ARO_OZ : '#ffc0b0';
+  const F0 = -Math.PI / 4, F1 = (3 * Math.PI) / 4, borde = late ? (grabando(c) ? lateDe(filoDe(a))[0] : '#ffffff') : grabando(c) ? ARO_OZ : '#ffc0b0';
   if (parte === 'atras') {
     if (grabando(c)) materia('brasas', mk.x, mk.y, 0, mk.r, 0, TAU, 0.7 + 0.2 * k, 0.15 + 0.5 * k, 0.23); else {
     rellena(c, aP, mk.x, mk.y, mk.r, 1, '#0c0204', 0.6 + 0.2 * k, 2);
     rellena(c, aP, mk.x, mk.y, mk.r * 0.96, 1, '#0c0204', 0.3, 2); }
-    rellena(c, aP, mk.x, mk.y, mk.r, k, '#ff3a48', 0.3 + 0.35 * k, 2);
+    rellena(c, aP, mk.x, mk.y, mk.r, k, grabando(c) ? '#d81824' : '#ff3a48', 0.3 + 0.35 * k, 2);
     aro(c, aP, mk.x, mk.y, mk.r, borde, 0.85 + 0.15 * k, final ? 3 : 2, 0, 0, F1 - TAU, F0);
     // los nudillos: cuatro marcas en fila en el rumbo del golpe (el puño que va a caer)
     const an = (mk.ang as number) ?? 0, ux = Math.cos(an), uy = Math.sin(an);
-    for (let i = 0; i < 4; i++) { const q = (i - 1.5) * 0.42, x = mk.x - uy * q, y = mk.y + ux * q; rellena(c, aP, x, y, 0.22, 1, late ? '#ffffff' : '#ffb090', 0.5 + 0.5 * k, 2); }
+    for (let i = 0; i < 4; i++) { const q = (i - 1.5) * 0.42, x = mk.x - uy * q, y = mk.y + ux * q; rellena(c, aP, x, y, 0.22, 1, late ? borde : '#ffb090', 0.5 + 0.5 * k, 2); }
     return;
   }
   aro(c, aP, mk.x, mk.y, mk.r, borde, 0.95, final ? 3 : 2, 0, 0, F0, F1);
@@ -272,7 +276,7 @@ function grietaDib(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t:
   const P = (s: number, q: number) => aP(mk.x + ux * s - uy * q, mk.y + uy * s + ux * q);
   const tt = a.fase === 'aviso' ? a.t : a.fase === 'accion' ? a.aviso + a.t : a.aviso + a.accion + a.t, cae = mk.cae, k = cl((tt - mk.ini) / Math.max(0.2, cae - mk.ini)), late = tt > cae - 0.25 && !mk.hecho && Math.floor(t * 18) % 2 === 0;
   const sd = sem(mk.x + (mk.ang as number), mk.y);
-  if (!(globalThis as any).__grietasViejas) { grietaLegible(c, aP, mk, tt, t, P, ux, uy, w, s0, sd); return; }
+  if (!(globalThis as any).__grietasViejas) { grietaLegible(c, aP, mk, tt, t, P, ux, uy, w, s0, sd, filoDe(a)); return; }
   if (!mk.hecho && tt < mk.ini) {
     // mientras el puño sube: apenas la sombra de por dónde va a correr la raja (para leerla antes, sin que grite más que el golpe)
     c.save(); c.globalAlpha = 0.14 + 0.1 * cl(tt / mk.ini); c.fillStyle = '#0c0204';
@@ -297,15 +301,15 @@ function grietaDib(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t:
 }
 
 /** (jefes flojo, 18 dic) Las grietas del martillo se veían medio segundo y las tapaba el humo del golpe. Ahora: desde que el puño sube
- *  se ve por dónde va a correr cada raja (la franja oscura y la raja quebrada en brasa apagada, sin gritar más que el golpe); al caer el
+ *  se ve por dónde va a correr cada raja (la franja oscura y la raja quebrada en brasa apagada, sin gritar más que el golpe). Al caer el
  *  puño la raja se enciende de la punta del golpe hacia afuera con su canto negro grueso, el borde blanco late el último cuarto de
  *  segundo y, abierta, el fuego queda 1 s y deja la raja negra humeando otro medio segundo. `__grietasViejas` vuelve a la de antes. */
-function grietaLegible(c: CanvasRenderingContext2D, aP: AP, mk: Marca, tt: number, t: number, P: (s: number, q: number) => [number, number], ux: number, uy: number, w: number, s0: number, sd: number) {
+function grietaLegible(c: CanvasRenderingContext2D, aP: AP, mk: Marca, tt: number, t: number, P: (s: number, q: number) => [number, number], ux: number, uy: number, w: number, s0: number, sd: number, filo: number) {
   const cae = mk.cae, ini = mk.ini, antes = !mk.hecho && tt < ini, k = antes ? cl(tt / ini) : cl((tt - ini) / Math.max(0.2, cae - ini));
   const late = !mk.hecho && tt > cae - 0.25 && Math.floor(t * 18) % 2 === 0, n = 12;
   const qs: number[] = []; for (let i = 0; i <= n; i++) qs.push(i === 0 ? 0 : Math.sin(i * 2.3 + sd * 9) * w * 0.55);
   const punto = (i: number): [number, number] => { const sa = s0 + ((mk.r - s0) * i) / n; return [mk.x + ux * sa - uy * qs[i]!, mk.y + uy * sa + ux * qs[i]!]; };
-  if (grabando(c)) { grietaViva(mk, tt, k, antes, late, ux, uy, w, s0, sd); return; }
+  if (grabando(c)) { grietaViva(mk, tt, k, antes, late, ux, uy, w, s0, sd, filo); return; }
   if (!mk.hecho) {
     c.save(); c.globalAlpha = antes ? 0.3 + 0.15 * k : 0.5 + 0.3 * k; c.fillStyle = '#0c0204';
     for (let s = s0; s <= mk.r; s += 0.3) for (let q = -w; q <= w; q += 0.28) { const [x, y] = P(s, q); if (((Math.round(x) >> 1) + (Math.round(y) >> 1)) & 1) continue; c.fillRect(Math.round(x), Math.round(y), 2, 2); }
@@ -334,28 +338,32 @@ function rajaDe(sd: number, s0: number, r: number, w: number): [number, number, 
   RAJAS.set(id, L); return L;
 }
 /** La raja con el pincel de la tarjeta: la franja que se hunde, la grieta quebrada con sus ramitas (más ancha cerca del golpe, en punta al final) que se enciende hacia afuera, y abierta la lava que se enfría hasta quedar negra. */
-function grietaViva(mk: Marca, tt: number, k: number, antes: boolean, late: boolean, ux: number, uy: number, w: number, s0: number, sd: number) {
+function grietaViva(mk: Marca, tt: number, k: number, antes: boolean, late: boolean, ux: number, uy: number, w: number, s0: number, sd: number, filo: number) {
   const an = mk.ang as number, u = mk.hecho ? cl(1 - (tt - mk.cae) / 1.0) : 1, u2 = mk.hecho ? cl(1 - (tt - mk.cae - 1.0) / 0.5) : 1; if (u2 <= 0) return; const L = rajaDe(sd, s0, mk.r, w), en = (s: number, q: number): [number, number] => [mk.x + ux * s - uy * q, mk.y + uy * s + ux * q];
-  if (!mk.hecho) { franja(mk.x, mk.y, an, s0, mk.r, w, '#0c0204', antes ? 0.45 + 0.25 * k : 0.85 + 0.15 * k); if (!antes) franja(mk.x, mk.y, an, s0, s0 + (mk.r - s0) * (0.3 + 0.7 * k), w, '#ff3a20', 0.20 + 0.45 * k); }
-  const hasta = antes || mk.hecho ? mk.r : s0 + (mk.r - s0) * (0.3 + 0.7 * k), col = mk.hecho ? (u > 0.72 ? '#ffd090' : u > 0.3 ? '#ff7a3a' : u > 0 ? '#c8301c' : '#4a1410') : late ? '#ffffff' : antes ? '#c8382c' : k > 0.4 ? '#ffc898' : '#ff7a50', a = (antes ? 0.6 + 0.3 * k : late ? 0.6 : 0.95) * u2;
+  if (!mk.hecho) { franja(mk.x, mk.y, an, s0, mk.r, w, '#0c0204', antes ? 0.45 + 0.25 * k : 0.85 + 0.15 * k); if (!antes) franja(mk.x, mk.y, an, s0, s0 + (mk.r - s0) * (0.3 + 0.7 * k), w, '#e82a14', 0.20 + 0.40 * k); }
+  const hasta = antes || mk.hecho ? mk.r : s0 + (mk.r - s0) * (0.3 + 0.7 * k), col = mk.hecho ? (u > 0.72 ? '#ffd090' : u > 0.3 ? '#ff7a3a' : u > 0 ? '#c8301c' : '#4a1410') : late ? lateDe(filo)[0] : antes ? '#c8382c' : k > 0.4 ? '#ffc898' : '#ff7a50', a = (antes ? 0.6 + 0.3 * k : late ? 0.6 : 0.9) * u2;
   for (let i = 1; i < L.length; i++) {
     const [sa, qa] = L[i - 1]!, [sb, qb, ra] = L[i]!; if (sa >= hasta) break; const f = 1 - (sb - s0) / (mk.r - s0), g = (mk.hecho ? 1.8 + 3.4 * u : antes ? 1.8 : 3.2) * (0.45 + 0.75 * f), [xa, ya] = en(sa, qa), [xb, yb] = en(sb, qb); recta(xa, ya, xb, yb, col, a, g);
     if (ra && !late && f > 0.1) { const l = w * (0.5 + 0.35 * Math.abs(ra)), [xc, yc] = en(sb + l * 0.7, qb + Math.sign(ra) * l); recta(xb, yb, xc, yc, mk.hecho ? (u > 0.3 ? '#e0481c' : '#5a1810') : antes ? '#7a2018' : '#ff6034', a * 0.75, 1.4); }
   }
-  if (mk.hecho) return; const co = late ? '#ffffff' : '#ff5a44', ab = late ? 0.75 : antes ? 0.28 : 0.45 + 0.35 * k;
-  for (const l of [-w, w]) { const [xa, ya] = en(s0, l), [xb, yb] = en(mk.r, l); recta(xa, ya, xb, yb, co, ab, 1.9, true); } const [xa, ya] = en(mk.r, w), [xb, yb] = en(mk.r, -w); recta(xa, ya, xb, yb, late ? '#ffffff' : '#ff7a60', antes ? 0.42 : late ? 0.8 : 0.85, 2, true);
+  if (mk.hecho) return;
+  // (hasta dónde llega: no es una caja. Los dos labios de la roca que se va a abrir, partidos en tramos que se salen un poco para afuera y nunca para adentro, y se juntan en punta donde termina la raja)
+  const [cf, fl] = lateDe(filo), co = late ? cf : '#ff5426', ab = late ? 0.62 * fl : (antes ? 0.36 : 0.55 + 0.35 * k) * filo, id = Math.round(sd * 1e5) & 1023, N = 4;
+  const labio = (i: number, l: number): [number, number] => en(s0 + (mk.r - s0) * (i === 0 || i === N ? i / N : (i + 0.5 * (semC(id, i, l > 0 ? 46 : 47) - 0.5)) / N), l * w * (1 + (i % 2 ? 0.34 : 0.10) * semC(id, i, l > 0 ? 44 : 45)));
+  const [xp, yp] = en(mk.r + w * 0.95, L[L.length - 1]![1] * 0.5);
+  for (const l of [-1, 1]) { let [xa, ya] = labio(0, l); for (let i = 1; i <= N; i++) { const [xb, yb] = labio(i, l); recta(xa, ya, xb, yb, co, ab * (0.82 + 0.18 * (i / N)), 1.7 + 0.5 * (i / N), true); xa = xb; ya = yb; } recta(xa, ya, xp, yp, co, ab, 2, true); }
 }
 
 // ------------------------------------------------------------------ la Sed
 function boca(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t: number, parte: 'atras' | 'frente') {
   const k = cl(a.t / a.aviso), final = a.t > a.aviso - 0.32, late = final && Math.floor(t * 18) % 2 === 0, borde = late ? '#ffffff' : '#ffb0a8';
   const F0 = -Math.PI / 4, F1 = (3 * Math.PI) / 4;
-  if (parte === 'atras' && grabando(c)) { // (el piso alrededor de él se raja y se enciende hacia sus pies; los colmillos de brasa se cierran)
-    materia('brasas', mk.x, mk.y, 0, mk.r, 0, TAU, 0.80 + 0.15 * k, 0.05 + 0.22 * k + (late ? 0.4 : 0), 0.43); disco(mk.x, mk.y, mk.r * (0.3 + 0.7 * k), '#b80c1a', 0.22 + 0.30 * k); curva(mk.x, mk.y, mk.r, late ? '#ffffff' : ARO_OZ, 0.85 + 0.15 * k, final ? 3 : 2, 0, 0, F1 - TAU, F0);
-    for (let i = 0; i < 16; i++) { const an = (i / 16) * TAU + 0.1, l = 0.35 + 0.65 * k, P = (q: number, d: number): [number, number] => [mk.x + Math.cos(an + d) * (mk.r - l * q), mk.y + Math.sin(an + d) * (mk.r - l * q)], col = late ? '#ffffff' : i % 2 ? '#ff4a28' : '#ff6a3a', a2 = 0.6 + 0.35 * k; for (const [q0, q1, g] of [[0, 0.4, 4.6], [0.4, 0.72, 3], [0.72, 1, 1.6]] as [number, number, number][]) { const [x0, y0] = P(q0, q0 * q0 * 0.09), [x1, y1] = P(q1, q1 * q1 * 0.09); recta(x0, y0, x1, y1, col, a2, g); } }
+  if (parte === 'atras' && grabando(c)) { // (el piso alrededor de él se raja y se enciende hacia sus pies, y los colmillos de brasa se cierran)
+    materia('brasas', mk.x, mk.y, 0, mk.r, 0, TAU, 0.80 + 0.15 * k, 0.05 + 0.22 * k + (late ? 0.4 : 0), 0.43); disco(mk.x, mk.y, mk.r * (0.3 + 0.7 * k), '#a80814', 0.22 + 0.30 * k); const f = filoDe(a), [lc, lf] = lateDe(f); curva(mk.x, mk.y, mk.r, late ? lc : ARO_OZ, (0.85 + 0.15 * k) * (late ? 0.9 * lf : f), final ? 3 : 2, 0, 0, F1 - TAU, F0);
+    for (let i = 0; i < 16; i++) { const an = (i / 16) * TAU + 0.1, l = 0.35 + 0.65 * k, P = (q: number, d: number): [number, number] => [mk.x + Math.cos(an + d) * (mk.r - l * q), mk.y + Math.sin(an + d) * (mk.r - l * q)], col = late ? lc : i % 2 ? '#ff4a28' : '#ff6a3a', a2 = (0.6 + 0.35 * k) * (late ? 0.8 * lf : f); for (const [q0, q1, g] of [[0, 0.4, 4.6], [0.4, 0.72, 3], [0.72, 1, 1.6]] as [number, number, number][]) { const [x0, y0] = P(q0, q0 * q0 * 0.09), [x1, y1] = P(q1, q1 * q1 * 0.09); recta(x0, y0, x1, y1, col, a2, g); } }
     return;
   }
-  if (grabando(c)) { curva(mk.x, mk.y, mk.r, late ? '#ffffff' : ARO_OZ, 0.95, final ? 3 : 2, 0, 0, F0, F1); return; }
+  if (grabando(c)) { const f = filoDe(a), [lc, lf] = lateDe(f); curva(mk.x, mk.y, mk.r, late ? lc : ARO_OZ, 0.95 * (late ? 0.9 * lf : f), final ? 3 : 2, 0, 0, F0, F1); return; }
   if (parte === 'atras') {
     // el cuerpo (relleno, dientes y la mitad de atrás del borde) va horneado por escalón del aviso: pintarlo punto por punto en cada
     // cuadro, con una docena de venas, costaba unos 8 ms en la nube
@@ -377,8 +385,8 @@ function vena(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, t: numb
   if (a.t < mk.ini - 0.02) return;
   const k = cl((a.t - mk.ini) / Math.max(0.2, mk.cae - mk.ini)), final = a.t > a.aviso - 0.32, late = final && Math.floor(t * 18) % 2 === 0, s = Math.floor(sem(mk.x, mk.y) * 4);
   if (grabando(c)) { // (la vena que se abre: la tierra se raja, la sangre de brasa corre hacia adentro y el fuego asoma, `llamasOz`)
-    materia('brasas', mk.x, mk.y, 0, mk.r, 0, TAU, 0.6 + 0.35 * k, 0.3 + 0.7 * k, s * 0.25 + 0.07); disco(mk.x, mk.y, mk.r * (0.3 + 0.7 * k), late ? '#ff9a80' : '#e01c2a', 0.28 + 0.35 * k);
-    curva(mk.x, mk.y, mk.r, late ? '#ffffff' : ARO_OZ, 0.75 + 0.25 * k, final ? 3 : 2); curva(mk.x, mk.y, mk.r * (1.5 - 0.5 * k), '#ff9a80', 0.3 + 0.35 * k, 2, t * 0.6, 7); return;
+    materia('brasas', mk.x, mk.y, 0, mk.r, 0, TAU, 0.6 + 0.35 * k, 0.3 + 0.7 * k, s * 0.25 + 0.07); const f = filoDe(a), [lc, lf] = lateDe(f); disco(mk.x, mk.y, mk.r * (0.3 + 0.7 * k), late ? (f < 1 ? '#f0301c' : '#ff9a80') : '#c80e1a', 0.26 + 0.30 * k);
+    curva(mk.x, mk.y, mk.r, late ? lc : ARO_OZ, (0.75 + 0.25 * k) * (late ? 0.85 * lf : f), final ? 3 : 2); curva(mk.x, mk.y, mk.r * (1.5 - 0.5 * k), '#ff7a4c', (0.3 + 0.3 * k) * f, 1.8, t * 0.6, 7); return;
   }
   // horneada por escalón del aviso y por cara (cuatro): solo el aro que gira se pinta en cada cuadro
   const q = Math.round(k * 8), L = hornear('vena' + q + '|' + s + (late ? 'L' : '') + (final ? 'F' : ''), mk.r + 0.3, (cc, ap) => {
@@ -425,7 +433,7 @@ function cadenasCarcelero(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ata
 /** Los hilos de brasa que corren de cada vena hacia él mientras bebe. */
 function hilos(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, a: Ataque, t: number) {
   const k = cl(a.t / a.aviso);
-  if (grabando(c)) { // (la vena que corre por el piso de cada boca hasta él, con la luz que se bebe a tirones; las hebras que vuelan van aparte, `hebras`)
+  if (grabando(c)) { // (la vena que corre por el piso de cada boca hasta él, con la luz que se bebe a tirones. Las hebras que vuelan van aparte, `hebras`)
     for (const mk of a.marcas) { if (mk.est !== 'vena' || a.t < mk.ini) continue; const [q, L] = cauce(m, mk), nace = cl((a.t - mk.ini) / 0.45), s = sem(mk.x, mk.y) * 9, n = Math.max(6, Math.round(L * 2.2)), llega = 1 - 2.75 / L; let [ax, ay] = q(0);
       for (let i = 1; i <= n; i++) { const u = i / n; if (u > nace || u > llega) break; const [x, y] = q(u), lu = Math.pow(0.5 + 0.5 * Math.sin(u * L * 2.4 - t * (6 + 8 * k) + s), 3); recta(ax, ay, x, y, lu > 0.6 ? '#ffd8b0' : lu > 0.2 ? '#ff5a3c' : '#b81a20', (0.45 + 0.5 * k) * (0.6 + 0.4 * lu), 2 + 1.8 * lu * k); ax = x; ay = y; } }
     if (fuegoOz()) return;
@@ -493,9 +501,11 @@ function pintaC(c: CanvasRenderingContext2D, p: PlacaC, tr: (string | CanvasPatt
 }
 /** La isla de lava muerta, en puntos del mundo y contada desde sus pies: medio ancho, medio alto y cuánto queda corrida hacia arriba. Es alto (230 puntos de pantalla): lo que se ve detrás de su cuerpo es el piso de más atrás. */
 const IX = 122, IY = 80, IC = 50, lejosC = (dx: number, dy: number, f: number) => Math.hypot(((dx - dy) * 16) / (IX * f), ((dx + dy) * 8 + IC * f) / (IY * f));
-/** La costra: la Sed se bebe la lava que tiene debajo. Las placas se apagan a medida que se acerca y se vuelven a encender 1 a 2 s después de que pasa; de la lava viva de afuera corren hilos de brasa hacia sus pies. Crece de fase en
+/** La costra: la Sed se bebe la lava que tiene debajo. Las placas se apagan a medida que se acerca y se vuelven a encender 1 a 2 s después de que pasa, y de la lava viva de afuera corren hilos de brasa hacia sus pies. Crece de fase en
  *  fase y al morir él la lava vuelve de afuera hacia adentro. Va debajo de todo lo que se esquiva (`sala`: no es un aviso). */
 export function costraOzmaren(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Monstruo, e: Estado, out: Item[]) {
+  // (al morir él la Herida se cierra: los labios se juntan, la brasa del fondo se apaga y queda la cicatriz)
+  if (m.muerto && e.pozoK > 0.3 && !(globalThis as any).__avisosDePuntos) out.push({ prof: -1e6 + m.x + m.y - 0.5, sala: true, solo: true, draw: () => { const tm = COSTRAS.get(m)?.tm ?? 0, u = cl((tm - 0.35) / 1.5); heridaViva(c, aP, e.pozo[0], e.pozo[1], u > 0 ? Math.max(0.10, 0.96 * (1 - u * u * (3 - 2 * u))) : 1, !!e.d.blanco, t, 1 - cl((tm - 0.5) / 1.7)); } });
   if ((globalThis as any).__costraVieja) return; out.push({ prof: -1e6 + m.x + m.y - 0.55, sala: true, draw: () => {
     const t0 = performance.now(); let q = COSTRAS.get(m); if (!q || q.z !== j.zona) { q = { P: new Map(), t, R: 0, tm: 0, z: j.zona }; COSTRAS.set(m, q); const h = hojaCostra(); h.c.setTransform(1, 0, 0, 1, 0, 0); h.c.clearRect(0, 0, TW, TH); }
     const dt = cl(t - q.t, 0, 0.1); q.t = t; const H = hojaCostra(); if (m.muerto) q.tm += dt; else q.tm = 0; const bebe = e.at?.def.id === 'sed' && e.at.fase === 'aviso' ? cl(e.at.t / e.at.aviso) : 0, R0 = e.fase >= 2 ? 1.18 : 1 + 0.05 * e.fase, Rm = m.muerto ? R0 * (1 - cl((q.tm - 0.7) / 1.5)) : R0 + 0.22 * bebe; q.R += (Rm - q.R) * (1 - Math.exp(-dt * (m.muerto ? 14 : 2.4))); const R = q.R;
@@ -553,6 +563,9 @@ export function itemsOzmaren(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: n
       if (mk.est === 'boca') { out.push({ prof: suelo + 0.1, draw: () => boca(c, aP, mk, a, t, 'atras') }); out.push({ prof: m.x + m.y + 0.65, draw: () => { if (grabando(c)) hebras(m, a, t, true); boca(c, aP, mk, a, t, 'frente'); } }); }
       else if (mk.est === 'vena') out.push({ prof: suelo + 0.11, draw: () => vena(c, aP, mk, a, t) });
     }
+  }
+  if (a.def.id === 'sed' && a.fase !== 'aviso') { // (lo que reventó: el piso queda al rojo vivo hasta donde quemó y se enfría)
+    const u = cl(1 - (a.fase === 'accion' ? a.t : a.accion + a.t) / 0.95); if (u > 0) out.push({ prof: suelo + 0.1, draw: () => { if (!grabando(c)) return; for (const mk of a.marcas) { materia('brasas', mk.x, mk.y, 0, mk.r * 1.02, 0, TAU, 0.95 * cl(u * 1.8), u, sem(mk.x, mk.y)); disco(mk.x, mk.y, mk.r, '#ff4a18', 0.6 * u * u); } } });
   }
   if (a.def.id === 'sed' && a.fase === 'aviso') {
     out.push({ prof: suelo + 0.13, draw: () => hilos(c, aP, m, a, t) }); out.push({ prof: suelo + 0.135, draw: () => { if (grabando(c)) hebras(m, a, t, false); } });

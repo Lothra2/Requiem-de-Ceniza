@@ -124,7 +124,7 @@ def mus(x, y, z, ax, ay, az, bx, by, bz, ra, rb, pa):
     return math.sqrt((px - dx * t) ** 2 + (py - dy * t) ** 2 + (pz - dz * t) ** 2) - (ra + (rb - ra) * t + pa * math.sin(math.pi * t))
 @njit(cache=True, fastmath=True)
 def laja(x, y, z, ax, ay, az, bx, by, bz, nx, ny, nz, g0, g1, w0, w1):
-    """Una laja de piedra tallada: de a hasta b, de canto filoso y con lomo; n: hacia dónde mira su cara, g: el grueso y w: el ancho en cada punta."""
+    """Una laja de piedra tallada: de a hasta b, de canto filoso y con lomo. n: hacia dónde mira su cara, g: el grueso y w: el ancho en cada punta."""
     dx, dy, dz = bx - ax, by - ay, bz - az; L = dx * dx + dy * dy + dz * dz; l = math.sqrt(L); px, py, pz = x - ax, y - ay, z - az; t = min(1.0, max(0.0, (px * dx + py * dy + pz * dz) / L)); qx, qy, qz = px - dx * t, py - dy * t, pz - dz * t
     k = (nx * dx + ny * dy + nz * dz) / L; nx -= dx * k; ny -= dy * k; nz -= dz * k; k = 1 / math.sqrt(nx * nx + ny * ny + nz * nz); nx *= k; ny *= k; nz *= k; wx, wy, wz = (dy * nz - dz * ny) / l, (dz * nx - dx * nz) / l, (dx * ny - dy * nx) / l
     u = abs(qx * nx + qy * ny + qz * nz) / (g0 + (g1 - g0) * t); a = qx * wx + qy * wy + qz * wz; b = (qx * dx + qy * dy + qz * dz) / l; v = math.sqrt(a * a + b * b) / (w0 + (w1 - w0) * t); return ((u + v) * 0.6 + math.sqrt(u * u + v * v) * 0.4 - 1) * (g0 + (g1 - g0) * t) * 0.85
@@ -185,7 +185,7 @@ def torso(x, y, z):
     # se abre: las ventanas hondas y la herida
     d += 0.050 * ve * (0.25 + 0.75 * suave(-0.030, 0.006, pe)) + 0.028 * ho
     return d * 0.90 + 0.0040 * fbm(x * 13, y * 13, z * 13, 3)
-# ------------------------------------------------------------------ brazos y piernas (se esculpen del lado izquierdo, +X; el otro es otra piedra: mismo músculo, otro ruido)
+# ------------------------------------------------------------------ brazos y piernas (se esculpen del lado izquierdo, +X, y el otro es otra piedra: mismo músculo, otro ruido)
 _H0, _C0, _M0, _CA, _RO, _CO, _BO = (P[k] for k in ('hombro', 'codo', 'mano', 'cadera', 'rodilla', 'corvejon', 'bola'))
 @njit(fastmath=True)
 def brazo(x, y, z, sd):
@@ -233,7 +233,7 @@ def marcos(C, ref):
     for i in range(1, len(C)): v = a[i - 1] - t[i] * (a[i - 1] @ t[i]); a[i] = v / (np.linalg.norm(v) + 1e-12)
     return t, a, np.cross(t, a)
 def tubo(pts, radio, lados=12, filas=40, ref=(0, 0, 1), sec=None, des=None, tapa=0.0):
-    """Un tubo con punta a lo largo de `pts`. radio(s) en metros; sec(s, a) -> los dos lados (en radios); des(s, a) lo que sobresale (en radios). uv: x de 0 (el lado de `ref`) a 1 (el contrario), y de la raíz a la punta."""
+    """Un tubo con punta a lo largo de `pts`. radio(s) en metros, sec(s, a) -> los dos lados (en radios), des(s, a) lo que sobresale (en radios). uv: x de 0 (el lado de `ref`) a 1 (el contrario), y de la raíz a la punta."""
     C = curva(pts, filas); t, n1, n2 = marcos(C, ref); S = np.linspace(0, 1, filas + 1); an = np.arange(lados) / lados * 2 * np.pi; SS, A = np.meshgrid(S, an, indexing='ij'); R = np.asarray(radio(S), float)[:, None] * np.ones_like(A); X, Y = (np.cos(A), np.sin(A)) if sec is None else sec(SS, A); k = R * (1 + (des(SS, A) if des is not None else 0)); V = C[:, None] + n1[:, None] * (X * k)[..., None] + n2[:, None] * (Y * k)[..., None]
     V = V.reshape(-1, 3); T = []; m = lados
     for i in range(filas):
@@ -251,7 +251,7 @@ class Junta:
     def pieza(s, nombre, mat, **k):
         q = [np.concatenate([l[i] for l in s.L]) for i in range(8)]; p = Pieza(nombre, q[0], q[1], q[2], mat, uv=q[3], calor=q[4], var=q[5], **k); p.cual = q[6]; p.raiz = q[7]; return p
 def cuerno(pts, r0, r1=0.0025, anillos=18, filas=None, lados=14, ref=(0, 0, 1), dado=0.0, alto=0.26, liso=0.86, quilla=0.16, potencia=1.06, tuerce=2.3):
-    """Un cuerno anillado y retorcido: cada anillo es un labio de piedra que monta sobre el que sigue, ninguno igual a otro; se afila parejo hasta la punta."""
+    """Un cuerno anillado y retorcido: cada anillo es un labio de piedra que monta sobre el que sigue, ninguno igual a otro, y se afila parejo hasta la punta."""
     def des(S, A):
         B = A - tuerce * S; q = (S + 0.050 * (_rs(S * 6, dado) - 0.5) + 0.020 * (_rs(S * 19, dado + 3) - 0.5)) * anillos * (1 + 0.45 * S) + 0.34 * np.cos(B + dado) + 0.17 * np.sin(2 * B + dado * 3); n = np.floor(q); e = q - n; la = e ** 1.7 * _s(1.0, 0.88, e) - 0.33; roto = 0.55 + 0.75 * _rs(B * 1.4 + n * 5.3 + 40, dado + 9)
         return alto * (0.15 + 1.25 * _r1(n + dado * 13) ** 1.3) * la * roto * _s(1.0, liso - 0.30, S) + quilla * np.maximum(np.cos(B), 0) ** 3 * (0.5 + 1.3 * np.maximum(la + 0.33, 0)) * (1 - 0.6 * S) + 0.085 * np.cos(2 * B + 0.7) + 0.05 * np.cos(3 * B + dado) + 0.05 * (_rs(S * 40 + A * 1.5, dado + 5) - 0.5)
@@ -267,19 +267,19 @@ def garra(p, d, dentro, largo, r, dobla=62, dado=0.0, filas=22, lados=12, ancho=
     des = lambda S, A: 0.10 * (_rs(S * 11 + np.cos(A) * 1.1, dado) - 0.5) * _s(1.0, 0.7, S) - 0.10 * np.exp(-((np.cos(A) - 0.15) / 0.16) ** 2) * _s(0.98, 0.5, S) * _s(0.0, 0.12, S)
     return tubo(q, lambda S: r * (np.maximum(1 - S, 0) ** 0.62) * (0.86 + 0.34 * np.sin(np.pi * np.minimum(S * 1.6, 1))) + 0.0012, lados, filas, n, sec=sec, des=des)
 
-# ------------------------------------------------------------------ la cabeza (origen en el centro, mira a -Y; se agranda KC). La boca se esculpe abierta: así es su cara
+# ------------------------------------------------------------------ la cabeza (origen en el centro, mira a -Y, se agranda KC). La boca se esculpe abierta: así es su cara
 KC = 1.52
 @njit(cache=True, fastmath=True)
 def craneo(x, y, z):
     X = abs(x); d = huevo(x, y, z, 0, 0.034, 0.044, 0.064, 0.096, 0.066); d = une(d, huevo(x, y, z, 0, -0.032, 0.012, 0.050, 0.058, 0.062), 0.036)
     d = une(d, mus(x, y, z, 0, -0.050, 0.082, 0, 0.100, 0.096, 0.020, 0.026, 0.004), 0.026)                             # la cresta de atrás de la frente
-    # la frente en lajas que se montan y se van para atrás, hacia los cuernos; la de más abajo es el ceño: su canto le tapa el ojo
+    # la frente en lajas que se montan y se van para atrás, hacia los cuernos. La de más abajo es el ceño: su canto le tapa el ojo
     d = une(d, laja(X, y, z, 0.004, -0.078, 0.066, 0.050, 0.030, 0.124, 0.20, -0.40, 0.90, 0.010, 0.013, 0.017, 0.024), 0.005); d = une(d, laja(X, y, z, 0.003, -0.103, 0.038, 0.080, -0.004, 0.114, 0.30, -0.62, 0.72, 0.0110, 0.006, 0.019, 0.009), 0.004)
     d = une(d, laja(X, y, z, 0.0035, -0.1165, 0.0160, 0.104, -0.030, 0.090, 0.34, -0.80, 0.50, 0.0115, 0.005, 0.0160, 0.006), 0.004)
     # el pómulo: dos lajas que salen de la nariz y se van para atrás (de ahí sale el cuerno de la cara)
     d = une(d, laja(X, y, z, 0.018, -0.122, -0.0150, 0.097, -0.008, 0.0235, 0.60, -0.72, 0.30, 0.0085, 0.0185, 0.0120, 0.0215), 0.005); d = une(d, laja(X, y, z, 0.030, -0.110, -0.0350, 0.078, -0.020, -0.012, 0.76, -0.55, -0.25, 0.0080, 0.011, 0.0115, 0.015), 0.005)
     d = une(d, huevo(X, y, z, 0.053, -0.022, 0.088, 0.034, 0.036, 0.029), 0.012); d = une(d, huevo(X, y, z, 0.021, -0.048, 0.092, 0.018, 0.020, 0.018), 0.008)   # de donde nacen los cuernos
-    # hocico: largo, echado para adelante; el hueso de los dientes de arriba va rayado a lo alto
+    # hocico: largo, echado para adelante. El hueso de los dientes de arriba va rayado a lo alto
     m = mus(X, y, z, 0.000, -0.1370, -0.0500, 0.038, -0.1040, -0.0560, 0.0185, 0.0180, 0.0); m = une(m, mus(X, y, z, 0.038, -0.1040, -0.0560, 0.062, -0.0440, -0.0500, 0.0180, 0.0150, 0.0), 0.010); m = une(m, mus(X, y, z, 0.000, -0.1240, -0.0240, 0.036, -0.0960, -0.0300, 0.0200, 0.0165, 0.002), 0.014); m += 0.0016 * math.sin(math.atan2(X, -(y + 0.03)) * 38 + 1.5 * ruido(x * 30, 1.0, 3.0)) * suave(-0.024, -0.044, z); d = une(d, m, 0.011)
     d = une(d, mus(x, y, z, 0, -0.1060, 0.0230, 0, -0.1450, -0.0150, 0.0075, 0.0085, 0.0), 0.010)                        # el caballete
     d = une(d, mus(X, y, z, 0.0062, -0.1420, -0.0110, 0.0205, -0.1300, -0.0350, 0.0052, 0.0056, 0.0), 0.006)              # el labio de hueso de la nariz
@@ -475,7 +475,7 @@ CADENAS = {'lazo': dict(n=10, a=_v(-0.175, -0.050, 1.055), b=_v(0.330, -0.100, 0
 # ------------------------------------------------------------------ el aro de fuego
 ARO_C, ARO_R = _v(0, -0.070, 2.190), 0.275
 def aro():
-    """La mecha del aro: un hilo que se engorda y se adelgaza y dos hebras rotas que se le enroscan. Lo que se ve es el fuego que nace de ahí (las lenguas, en ozmaren.ts); donde se apaga, la mecha se corta."""
+    """La mecha del aro: un hilo que se engorda y se adelgaza y dos hebras rotas que se le enroscan. Lo que se ve es el fuego que nace de ahí (las lenguas, en ozmaren.ts). Donde se apaga, la mecha se corta."""
     n, m = 176, 6; V, U, W, T = [], [], [], []
     for h, (gr, an, vu, fa) in enumerate(((0.0062, 0.0, 0, 0.0), (0.0030, 0.0140, 7, 0.7), (0.0026, 0.0190, 11, 2.9))):
         b = len(V)
@@ -499,7 +499,7 @@ def _piel(G, V, N, m, la, ho, al, it, pl, tal, inc):
         h = ru(G, V[i, 0] * 9.0, V[i, 1] * 9.0, V[i, 2] * 9.0); D[i] = d + (h[0] - 0.5) * 0.0045 * (1 - la[i] * 0.6) * (0.3 + 0.7 * pl[i]); E[i] = e; L[i] = li
     return D, E, L
 def piel(nombre, V, N, T, mat, tris, lava=None, calor=None, var=None, hondo=0.0085, alza=0.0060, placas=None, talla=0.030, inclina=0.20, **k):
-    """De la masa lisa a la piedra partida: hunde las rajas, alza cada placa y simplifica. `lava(V)`: dónde está abierto (0 a 1); `var(V)`: cuán cerca del horno queda."""
+    """De la masa lisa a la piedra partida: hunde las rajas, alza cada placa y simplifica. `lava(V)`: dónde está abierto (0 a 1), `var(V)`: cuán cerca del horno queda."""
     import fast_simplification as fs; la = np.zeros(len(V)) if lava is None else lava(V); D, E, L = _piel(RU, V, N, mat, la, hondo, alza, 3, np.ones(len(V)) if placas is None else placas(V), talla, inclina); W = V + N * D[:, None]; n0 = len(T)
     if tris and n0 > tris: W, T = fs.simplify(W.astype(np.float32), T.astype(np.int32), 1 - tris / n0, agg=3); W = W.astype(np.float64); T = T.astype(np.int32)
     u = np.unique(T); ix = np.full(len(W), -1); ix[u] = np.arange(len(u)); W = W[u]; T = ix[T].astype(np.int32); p = Pieza(nombre, W, f.normales_malla(W, T), T, mat, **k); p.calor = np.zeros(len(W)) if calor is None else np.clip(calor(W), 0, 1); p.var = np.full(len(W), 0.5) if var is None else np.clip(var(W), 0, 1); return p

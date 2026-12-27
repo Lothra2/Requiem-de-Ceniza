@@ -88,6 +88,9 @@ const viejoL4 = (b: string) => !!(G4().__movil4Viejo || G4()[b]);
  */
 function zoomGigante(alto: number): number {
   if (viejoL4('__jefeEnteroViejo') || !(alto > 0)) return 1;
+  // (27 dic 2026) Los jefes esculpidos miden de 130 a 210 puntos: a ×1,3 la cabeza de Hjaldur y la de Khamer-Ul quedaban detrás de la barra de vida, y con la cuenta del gigante el héroe quedaba diminuto. La
+  // vista se abre lo justo para que entren enteros con el héroe a unas 4,5 casillas, y nunca a menos de ×0,8. `__camJefe3dVieja` lo de antes
+  if (alto <= 260 && !G4().__camJefe3dVieja) { const z = (H - 48 - Math.max(128, ((window as any).__marcaAlto ?? 0) + 6)) / (alto + 68); return z >= 1 ? 1 : Math.max(0.8, Math.floor(z * 50) / 50); }
   const z = (H - 60 - Math.max(150, ((window as any).__marcaAlto ?? 0) + 6)) / (alto + 16 + 85); // (la arcada: el héroe sobre el bloque de la Marca)
   return z >= 1 ? 1 : Math.max(0.55, Math.floor(z * 50) / 50);
 }

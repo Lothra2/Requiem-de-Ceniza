@@ -14,6 +14,7 @@ import { cimaJefe3d } from './jefe3d';
 import { bolaEn, cuadroLazo, llamaDePie, llamasListas, pintaFx } from './llamas';
 import { barraForja, lucero, signoJefe, sombraRey, TONOS } from './bulto';
 import { conMarcas, curva, disco, flecha, franja, grabando, marcas3, materia, recta, region } from './marcas3';
+import { brasaCae } from './tiros_jefe';
 import { imagenViva } from '../motor/assets';
 import { textoGotico } from '../ui/texto_gotico';
 import { itemsMadre, lucesMadre, tamborSala, charcoBarro, veloNana } from './jefe_madre_mundo';
@@ -93,7 +94,7 @@ const COLORES: Record<string, { aro: string; relleno: string; runa: string }> = 
   // Hjaldur (jefe_hjaldur.ts): el que llama a su guardia de hielo
   llamada_hielo: { aro: '#a8d8ff', relleno: '#2a4a70', runa: '#e8f6ff' },
   // Ozmaren (jefe_ozmaren.ts): el que llama a un carcelero desde la Herida
-  llamada_herida: { aro: '#ff4a5a', relleno: '#6a0c14', runa: '#ffd0c0' },
+  llamada_herida: { aro: '#ff5426', relleno: '#5a1208', runa: '#ffb070' },
   // la Campana (jefe_campana.ts) llama a un campanero ahogado; Aun-Saar (jefe_aunsaar.ts) a una mano dorada
   llamada_mar: { aro: '#8ad8d0', relleno: '#0e3a40', runa: '#f0fff8' },
   llamada_oro: { aro: '#ffd860', relleno: '#7a5418', runa: '#fff6d8' },
@@ -182,8 +183,8 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
       const suelo = -1e6 + m.x + m.y, tel = E.tactil && Math.min(innerWidth, innerHeight) < 500, id = e.k.id, L = out.splice(n0), piso: Item[] = [], fino = tel ? 0.7 : 0;
       for (const it of L) { if (it.solo) out.push(it); else if (it.prof < -1e5 && !it.sala && it.prof - suelo >= 0.04) piso.push(it); else { const d = it.draw; out.push({ ...it, draw: () => conMarcas(c, aP, id, t, d, { fino }) }); } }
       if (piso.length) { piso.sort((a, b) => a.prof - b.prof); out.push({ prof: suelo + 0.1, draw: () => conMarcas(c, aP, id, t, () => { for (const it of piso) it.draw(); }, { fino }) }); }
-      // (lo que queda bajo su cuerpo: solo las líneas, a media luz y recortadas a su silueta. El tablero entero encima de medio jefe era lo peor de estas peleas)
-      if (!G.__avisosBajoCuerpo) out.push({ prof: m.x + m.y + 0.68, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, m, 0.5) });
+      // (lo que queda bajo su cuerpo: solo las líneas, a media luz (en el esculpido, a un cuarto: a media parecía un fantasma) y recortadas a su silueta. El tablero entero encima de medio jefe era lo peor de estas peleas)
+      if (!G.__avisosBajoCuerpo) out.push({ prof: m.x + m.y + 0.68, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, m, (m as any).en3d ? 0.26 : 0.5) });
       const h = j.heroe; if (!G.__avisosBajoCuerpo && !h.muerto && id === 'senor_demonio') out.push({ prof: h.x + h.y + 0.55, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, h, 0.4) });
       continue;
     }
@@ -200,7 +201,7 @@ export function itemsJefes(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: num
     // (jefes flojo, 18 dic) lo del piso que queda bajo el cuerpo del jefe se pinta encima de él, recortado a su silueta y a media luz: el
     // anillo de adentro del tambor de la Madre, el centro del piso caliente de Ozmaren, el cono que nace a sus pies. `__avisosBajoCuerpo`
     // vuelve a lo de antes (el cuerpo los tapaba)
-    if (!G.__avisosBajoCuerpo) out.push({ prof: m.x + m.y + 0.68, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, m, 0.5) });
+    if (!G.__avisosBajoCuerpo) out.push({ prof: m.x + m.y + 0.68, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, m, (m as any).en3d ? 0.26 : 0.5) });
     // y bajo el héroe solo el piso que bebe de Ozmaren (se calienta debajo de sus pies), más suave para que el héroe se siga leyendo
     const h = j.heroe; if (!G.__avisosBajoCuerpo && !h.muerto && e.k.id === 'senor_demonio') out.push({ prof: h.x + h.y + 0.55, draw: () => avisosSobreCuerpo(c, j, aP, t, m, e, h, 0.4) });
   }
@@ -314,7 +315,7 @@ function itemsDe(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number, m: Mo
         } });
         // la brasa que cae en el último tramo: baja desde arriba con su estela y se ve venir por la sombra
         if (hj.t > hj.aviso - 0.4) out.push({ prof: hj.x + hj.y + 0.6, draw: () => {
-          const u = cl((hj.t - (hj.aviso - 0.4)) / 0.4), [x, y] = aP(hj.x, hj.y), yy = y - (1 - u) * (1 - u) * 190; if (!G.__avisosDePuntos && bolaEn(c, 'fuego', x, yy - 6, 1, 1, 8, t + hj.x)) return;
+          const u = cl((hj.t - (hj.aviso - 0.4)) / 0.4), [x, y] = aP(hj.x, hj.y), yy = y - (1 - u) * (1 - u) * 190; if (!G.__avisosDePuntos && (brasaCae(c, x, yy - 6, 6.5, t + hj.x, 1 - u) || bolaEn(c, 'fuego', x, yy - 6, 1, 1, 8, t + hj.x))) return;
           for (let i = 5; i >= 0; i--) { const q = yy - i * 7 - 2; pt(c, x - 1 + 1, q + 1, i ? 3 : 5, '#0a0605'); pt(c, x - 1, q, i ? 3 : 5, i === 0 ? '#fff0b0' : i < 3 ? '#ffa030' : '#ff5a1e'); }
         } });
       } else if (hj.k === 'acecho') {

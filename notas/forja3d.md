@@ -106,10 +106,31 @@ Las películas de cierre de cada acto (`ui/peli_acto<N>.ts`) son pinturas vivas 
 - **`render/mar3.ts`**: un mapa de la sala (a cuánto queda el muro) más una tabla de ruido que se repite. `pintarMar` es el piso; `pedazosOla` da la ola en rebanadas de una casilla, cada una con su `prof`. La loma se busca
   bajando por la altura en cada punto de pantalla (punto (x, y) a altura h cae donde el piso de (x + h/16, y + h/16)). Para otro mar basta `PideMar`: centro, radio, nivel, huecos de aire, cuerpos y olas.
 - **`render/bulto.ts`**: `bulto(clave, w, h, ox, oy, f)` esculpe una vez: `f(x, y)` da alto, color, brillo y luz propia de cada punto y sale alumbrado con la luz del juego. Lámina de todos: importar el módulo en la página y dibujarlos en un lienzo.
+- **`render/tiros_jefe.ts`**: el tiro suelto de cada jefe. Una figura por rumbo (32) y por cuadro, hecha con `bulto` la primera vez que hace falta y de a una por cuadro del juego (`alguna`). `MANO` es la altura de la
+  que sale y `BRAZO` cuántas casillas adelante: solo se ve, dónde pega no cambia. `window.__tirosHechos` da cuántas se hicieron, los ms en total y la peor.
 - Nada de acentos graves adentro de los pinceles GLSL (cortan la plantilla) ni `//` en los de un renglón.
+
+## El fuego y el hielo con volumen (27 dic 2026)
+
+Las explosiones de `fluido.cpp` son un corte plano: de cerca, burbujas claras con pliegues oscuros. Las de ahora se esculpen y se miran por rayo, cuadro a cuadro, y quedan en hojas de tres planos.
+
+- **El horno**: `juego/hornear/fuego3d/volumen.py` (numba, con el Python del laboratorio: el del sistema no lo trae). Una escena es una función que da densidad y calor en cada punto: `estallido`, `bola`, `columna`,
+  `onda`, `hoguera`. El rayo junta calor y humo con luz propia (el humo recibe la luz del fuego y se tapa a sí mismo). Mirar: `volumen.py ver <escena> <semilla> <z> <den> <foto.jpg> <zoom> <cada>`. Hornear todo o lo
+  que se nombre: `volumen.py [solo,estas] [carpeta]`. **`TEL=1`** hornea el juego del teléfono (`v1_*`, `volumen1.json`): su lienzo va a un punto por punto del juego y las otras hojas le pesaban el doble.
+- **La hoja**: gris, tres planos apilados (calor, luz del humo, alfa). El color lo pone `lut2(el)` de `llamas.ts` (64 de calor por 32 de humo), así una sola hoja sirve para fuego, frío, veneno, luz o sangre. `den` son
+  los puntos de hoja por punto del juego. `F_VOL` es el fuego un paso más hondo que la rampa de siempre: con la luz encima, el ámbar se corría a limón.
+- **La bola lleva 17 rumbos**: 16 alrededor y uno cayendo derecho (la brasa del cielo).
+- **En el teléfono**, las hojas gigantes se piden cuando hacen falta (mientras, `talla` usa la más parecida que ya bajó) y lo que nadie usó en 15 s se suelta.
+- **El hielo**: `escarcha.py` hace crecer helechos (ramas de verdad con su relieve) y `puas.py` traza racimos de cristal con la luz que entra y se dobla. `render/hielo.ts` los pinta por color y los guarda.
+- **Trampa**: un comentario `//` metido en medio de un renglón largo se come lo que sigue. Una vez dejó sin bajar las hojas y nada avisó, salvo el tipo «se declara y no se lee»: ese aviso se mira siempre.
 
 ## Trampas que ya costaron
 
+- **Los pesos del esqueleto van en bytes**: 1/255 vale 0,0039 y el corte iba en 0,004, así que se saltaba, los pesos no sumaban 1 y el punto se corría hacia el origen del mundo (dientes y flecos en mandíbulas y
+  hombros, peor cuanto más lejos del origen). `huesos` en `materia.ts` corta en 0,002 y divide por la suma.
+- **`capa_extra.py` compara contra `6881650`** (la publicación completa de los atlas de siempre), nunca contra origin/main: desde el 26 dic main es igual a esta rama y borraba la capa entera. Ahora se niega si perdería
+  más de una de cada diez láminas. Para una pieza sola, `una_pieza.py`.
+- Las recetas de polvo de `llamas.ts` (tierra, arena, nieve, agua...) tienen también nueve tonos de llama: si algo que vuela usa una, los pinta. Los de `nieve` y `agua` eran los del fuego.
 - **La tela se mete por dentro** si los triángulos del sólido miran hacia adentro: el simulador empuja hacia donde miran (`tela.afuera` ya los da vuelta) y si arranca metida (`apartar`).
 - Una tela que arranca plana sobre una cabeza le hace cuernos: cortarla a la medida (`_red_velo`: una red de puntos a mano, con spline) y clavar lo que tiene que quedar liso.
 - Las cuencas, la nariz y las grietas hondas se comen la cara en la malla: la forma va suave y el negro de un ojo lo pinta la materia con las coordenadas locales (`a_porcelana`).

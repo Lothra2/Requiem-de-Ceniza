@@ -11,7 +11,7 @@
 // Nada se guarda en la partida.
 import type { Juego, Monstruo, Ent } from './mundo';
 import { pasable, lineaLibre } from '../mundo/zona';
-import { KITS, TOPE_JEFE, depsJ, pegaDisco, R, entre, dist, TAU, angDif, enSector, type AtaqueDef, type FaseDef, type Estado, type Marca } from './jefes';
+import { KITS, TOPE_JEFE, depsJ, pegaDisco, R, entre, dist, TAU, surge, angDif, enSector, type AtaqueDef, type FaseDef, type Estado, type Marca } from './jefes';
 
 const G = globalThis as any;
 /** Cuánto pega cada cosa (veces el daño del jefe; se calibra con t3500: lo que más duele es lo que más avisa). */
@@ -185,7 +185,7 @@ const CARCELEROS: AtaqueDef = {
     const D = depsJ(), q = a.d.q as [number, number], nm = D.crear(j, 'carcelero', m.nivel, q[0] + 0.5, q[1] + 0.5); if (!nm) return;
     nm.dano = [Math.min(nm.dano[0], Math.round(m.dano[0] * 0.5)), Math.min(nm.dano[1], Math.round(m.dano[1] * 0.5))];
     nm.estado = 'perseguir'; nm.objetivo = j.heroe; nm.acc = 'morir'; nm.t = 0; (nm as any).surgiendo = 1; j.monstruos.push(nm);
-    D.efecto(j, 'circulo_invocacion', q[0] + 0.5, q[1] + 0.5, 0, 0.7); D.particulas(j, q[0] + 0.5, q[1] + 0.5, 12, 'brasa', '#ff3a4a', 1.1, 8);
+    D.efecto(j, surge('brasa'), q[0] + 0.5, q[1] + 0.5, 0, 0.9); D.particulas(j, q[0] + 0.5, q[1] + 0.5, 12, 'brasa', '#ff3a4a', 1.1, 8);
   },
 };
 
@@ -230,7 +230,7 @@ const SED: AtaqueDef = {
     }
     for (const mk of a.marcas) {
       mk.hecho = true;
-      D.efecto(j, mk.est === 'boca' ? 'pilar_infernal' : 'explosion_fuego', mk.x, mk.y, 0, mk.est === 'boca' ? 1.3 : 0.8);
+      D.efecto(j, mk.est === 'boca' ? 'pilar_infernal' : (globalThis as any).__fxMundoViejos ? 'explosion_fuego' : 'surge_brasa', mk.x, mk.y, 0, mk.est === 'boca' ? 1.3 : 0.85);
       const n = mk.est === 'boca' ? 40 : 14;
       for (let i = 0; i < n; i++) { const an = R() * TAU, rr = Math.sqrt(R()) * mk.r, v = entre(1, 3); j.particulas.push({ x: mk.x + Math.cos(an) * rr, y: mk.y + Math.sin(an) * rr, z: 2, vx: Math.cos(an) * v, vy: Math.sin(an) * v, vz: entre(16, 36), t: 0, dur: entre(0.6, 1.1), color: i % 3 ? '#ff3a3a' : '#fff0c0', tam: 3, tipo: 'brasa', grav: 16 } as any); }
     }

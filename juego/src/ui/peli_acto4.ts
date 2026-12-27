@@ -1,4 +1,4 @@
-// El cierre del acto 4, «La casa está casi lista», rehecho con los cuadros vivos (24 dic 2026; el de antes, ui/cine_acto4.ts con `__pelisViejas`). Unos 87 s, 93 si Vigdis se entregó:
+// El cierre del acto 4, «La casa está casi lista», rehecho con los cuadros vivos (24 dic 2026; el de antes, ui/cine_acto4.ts con `__pelisViejas`). Unos 88 s, 94 si Vigdis se entregó:
 //  trono     el golpe final: Hjaldur retrocede y cae sentado en su trono, el hielo le sube y levanta la cara
 //  escarcha  una sola toma: respira tres veces, cada vez menos. La cuarta no sale. Se le caen los párpados y la escarcha le crece encima
 //  calor     (solo si Vigdis se entregó) una luz tibia que no era de él le sale del pecho, le alumbra la cara y se va
@@ -7,7 +7,8 @@
 //  casa      la ventisca se junta y es Vesperio. Abre los ojos para mirar arriba, y lo que ve le pone la cara roja
 //  fortin    la casa de Vigdis en la nieve: cruza con su vela, prende el farol y vuelve adentro. O su casa sepultada y su túmulo: el calor que le robaron
 //            llega volando, prende el farol al pasar, se le mete a la tierra y la nieve de encima se deshiela
-//  herida    la brasa cae en la boca del volcán, el fuego sube hasta la raja del cielo, y el cielo se abre
+//  herida    la brasa cae en la boca del volcán, el fuego sube hasta la raja del cielo y la enciende
+//  boca      desde el pie del volcán: la raja se rasga, los labios de nube se separan con sus hilos y por la garganta sube el grito (en 3D; sin 3D el cielo se abre en la misma pintura)
 //  marca     el héroe a oscuras: la Marca ya no duele, late
 //  llama     algo sin cuerpo: dos ojos y un aro de fuego que laten igual
 //  titulo    la Herida bajo esa luz, y el acto que empieza
@@ -18,11 +19,12 @@ import { decisionDe } from '../juego/historia';
 import { CINE_ACTO4 } from './cine_acto4';
 import { linea, VIOLETA } from './cine_kit';
 import { tomaCuadro, tomaMarca, tituloEncima, peli, sua, lub, golpe, mez } from './pelis_kit';
-import { conCuadros, dibujarCuadro, suben, chispas, nieve, motas, arena, cuervos, resplandor, claves, type V2, type V3, type Vida } from './cuadro_vivo';
+import { conCuadros, dibujarCuadro, suben, chispas, nieve, motas, arena, cuervos, resplandor, claves, type ClaveCam, type V2, type V3, type Vida } from './cuadro_vivo';
 import { humito, copos, rajas, ruta, bruma, traga, relampago } from './pelis_efectos';
 import { tomaForja, va } from './escenas3d/toma';
 import { FORTIN3, TUMBA3 } from './escenas3d/a4_vigdis';
 import { TRONO3, ROMPE3, GOLPE, SIENTA, C2, C3, PARTE, CAIDA } from './escenas3d/a4_trono';
+import { BOCA3, ENTREGA, GRITA, CADA, RAYO } from './escenas3d/a4_boca';
 import type { DatosHeroe } from '../juego/heroe';
 import type { Zona } from '../mundo/zona';
 import type { EstadoToma, Texto, Toma } from './director';
@@ -57,6 +59,22 @@ const pechoSolo: Vida = (k, t, dur) => {
   suben(k, mx, my, 26, 60, 220, { a: 0.5 + u, b: 0.7 }); k.flash = la * f * (0.08 + 0.18 * u); k.flashC = [1, 0.27, 0.09]; k.brillo = 0.9; k.vineta = 0.88; k.contraste = 0.16; k.filo = 0.3;
 };
 
+/** La brasa cae en el volcán, el fuego sube y la raja del cielo se enciende. `corta`: se queda quieta donde la toma 3D (escenas3d/a4_boca.ts) la agarra y la abre; si no, se abre en la pintura. */
+const CORTA = 6.7, HERIDA = (corta: boolean): Vida => (k, t) => {
+    const dur = 13.4;
+    const CAE = 2.5, AR = 3.3, AB = 5.6, b = ruta([[0, -50, 664, 0.8], [0.9, 236, 574, 0.95], [1.8, 520, 462, 0.8], [CAE, 648, 506, 0.45]], t), vb = t < CAE ? sua(0, 0.25, t) : 0, er = golpe(t, CAE, 1.5) * (t > CAE ? 1 : 0), col = sua(CAE, CAE + 0.6, t), ig = sua(AR, AR + 1.9, t) * 1.15, vh = visto();
+    // el cielo tiembla antes de abrirse, se abre de golpe, y nunca termina de cerrarse
+    const ab = claves([[AB, 0], [AB + 0.4, 0.12], [AB + 0.9, 0.07], [AB + 2.4, 0.86], [AB + 3.3, 0.74], [AB + 5.2, 0.96], [dur, 1.0]], t), gr = sua(AB + 1.1, AB + 2.6, t), tie = 0.5 + 0.5 * Math.sin(t * 13) * Math.sin(t * 7.3);
+    k.camara([[0, 390, 712, 1.36, -0.8], [CAE, 590, 562, 1.32, 0.2], [AB - 0.6, 540, 306, 1.24, 0.3], ...(corta ? [[CORTA, ENTREGA.x, ENTREGA.y, ENTREGA.z, 0] as ClaveCam] : [[AB + 2.6, 480, 74 + vh * 0.5 / 1.10, 1.10, 0], [dur, 500, 70 + vh * 0.5, 1.0, 0]] as ClaveCam[])]); k.px = claves([[0, 12], [6, -4], [dur, 6]], t); k.py = claves([[0, -6], [6, 5], [dur, 0]], t); k.dol = claves([[0, 0.03], [dur, 0]], t); k.piv = 0.05; k.foco = claves([[0, 0.3], [2.4, 0.12], [4, 0.03]], t); k.desenfoque = claves([[0, 4], [5, 1.5]], t);
+    k.mas.boca = { ...RAJA, h: 98 * ab, b: 190, arriba: 1.05, dientes: 0.44, fuego: 0.6 + 0.4 * gr, hondo: 0.10, grito: gr * (0.7 + 0.3 * tie) };
+    // la raja está muerta hasta que le llega el fuego: se enciende desde donde sube la columna hacia las puntas
+    k.arco = [1, 0.05, -1.02, 0.05, 0.26]; k.arde = 0.82; k.muerto = [0.10, 0.085, 0.080]; k.mas.tope = -0.14; k.halo = 0.16; k.titila = 0.7; for (let i = 0; i < 12; i++) { const x = RAJA.x0 + (RAJA.x1 - RAJA.x0) * (i / 11), l = Math.abs(x - 648) / 540; k.fuente(x, medio(x) + (i > 7 ? 6 : 0), 74, sua(l - 0.05, l + 0.12, ig) * (0.95 + 0.15 * Math.sin(t * 5 + i))); }
+    if (vb > 0) k.cometa = { x: b.x, y: b.y, dx: b.dx, dy: b.dy, k: vb, s: b.s, largo: 170 }; k.luz(vb > 0 ? b.x : 650, vb > 0 ? b.y + 20 : 470 - 60 * col, 130, vb > 0 ? 190 : 260, FUEGO, vb > 0 ? 1.1 * vb : 2.0 * er + 0.45 * col, true); k.bola(CAE, 646, 496, 62, { b: 0.10, dura: 2.6, sube: 60 }).bola(CAE + 0.10, 662, 470, 48, { b: 0.10, dura: 2.4, sube: 150, sem: 3 }).bola(CAE + 0.24, 634, 440, 40, { b: 0.10, dura: 2.6, sube: 200, sem: 7 }); chispas(k, CAE + 0.05, 648, 500, 120, 420, { b: 0.1, abre: 0.7, cae: 330, dura: 2.4, g: 1.3 });
+    k.amb = [0.88, 0.83, 0.82]; k.luz(470, 236, 110, 330, SANGRE, 0.95 * ab * (0.8 + 0.2 * tie)); k.luz(480, 420, 460, 900, SANGRE, 0.26 * ab);
+    chispas(k, CAE, 648, 506, 90, 260, { b: 0.1, abre: 1.4, cae: 170 }); suben(k, 648, 500, 46 * col, 44, 290, { a: 0.9, b: 0.08, g: 1.0 }); traga(k, 500, 246, 110, { y0: 900, ancho: 1100, a: sua(AB + 0.6, AB + 2.4, t), piedra: 0.6 }); const RA: [number, number, number, number][] = [[AR + 0.1, 640, 650, 500], [AB + 0.3, 420, 300, 690], [AB + 1.6, 620, 860, 640], [AB + 3.1, 300, 90, 700], [AB + 4.6, 540, 640, 505], [AB + 6.2, 700, 940, 660]]; for (const [q, x0, x1, y1] of RA) relampago(k, q, [x0, medio(x0)], [x1, y1], { b: 0.05, g: 1.7 });
+    let lu = 0; for (const [q] of RA) lu += golpe(t, q, 7) * (t > q ? 1 : 0); k.flash = 0.10 * lu + 0.22 * er * er; k.flashC = [1, 0.62, 0.46]; k.sacude = 5 * er + 1.4 * gr * tie + 2 * lu; k.nube = [mez(16, 40, gr), mez(-4, -18, gr)]; k.anNube = mez(26, 46, gr); k.viento = 1.4 + 2.2 * gr; k.agua = 5;
+    k.niebla = [[0.075, 0.040, 0.034], 0.22]; k.nieblaDe = [0.74, 0.98, 0.03]; motas(k, 500, 600, 520, 420, 80, [1, 0.45, 0.20], { a: 0.6, b: 0.4, sube: 40 }); cuervos(k, AB + 0.2, 300, 560, 80, -40, 12, { b: 0.15, g: 0.5, abre: 90, sem: 9 }); k.brillo = 0.55; k.vineta = 0.72; k.contraste = 0.20;
+  }, SUENA = [{ t: 0, id: 'fondo_pozo', cine: true, vol: 0.6 }, { t: 0.1, id: 'brasa_vuela', cine: true }, { t: 2.45, id: 'explosion', vol: 0.8 }, { t: 2.5, id: 'golpe', cine: true }, { t: 3.4, id: 'trueno', vol: 0.8 }];
 const tomas: Toma[] = [
   // (se lo ve entero, que antes el cuadro le cortaba la cabeza, y el corte cae cuando se le doblan las piernas: lo que le pasa después se ve de cerca)
   ...tomaForja(TRONO3, { entra: 0.9, sale: 0, sonidos: [{ t: 0, id: 'dron_frio', cine: true }, { t: 0, id: 'viento_nieve', cine: true, vol: 0.4 }, { t: 0.15, id: 'jefe_aliento', vol: 0.24, tono: 0.9 }, { t: GOLPE - 0.16, id: 'fuego_lanzar', vol: 0.6 }, { t: GOLPE, id: 'golpe_metal' }, { t: GOLPE, id: 'golpe', cine: true }, { t: GOLPE + 0.06, id: 'grunido', vol: 0.9, tono: 0.72 }, { t: SIENTA, id: 'golpe', cine: true, tono: 0.7 }, { t: SIENTA + 0.02, id: 'sub', cine: true }, { t: SIENTA + 0.05, id: 'hielo_cruje', cine: true }, { t: SIENTA + 0.35, id: 'coro_muerte', cine: true, tono: 0.89, vol: 0.9 },
@@ -121,21 +139,12 @@ const tomas: Toma[] = [
     luces: [LUNA], focos: [{ de: [0.8, 0.6], z: 36, r: 270, k: 0.6 }], sonidos: [{ t: 0, id: 'viento_nieve', cine: true, vol: 0.5 }, { t: 0.5, id: 'nana', cine: true, vol: 0.8 }, { t: CALOR.farol, id: 'brasa_nace', cine: true, vol: 0.35, tono: 1.5 }, { t: CALOR.entra, id: 'brasa_nace', cine: true, vol: 0.4, tono: 1.15 }],
     preparar: (e) => { patio(e, false); nieveNoche(e); }, suelo: (e, tl) => { derrite(e, tl, CALOR.x, CALOR.y); ponNieve(e); }, mundo: (e, tl) => { brilloFarol(e, llamaFarol(tl, CALOR.farol)); brilloCalor(e, tl); copitos(tl); },
     paso: (e, tl, dt) => { luzFarol(e, llamaFarol(tl, CALOR.farol)); calorTumba(e, tl, dt); } }),
-  tomaCuadro('herida', 'a5b', 13.4, (k, t, dur) => {
-    const CAE = 2.5, AR = 3.3, AB = 5.6, b = ruta([[0, -50, 664, 0.8], [0.9, 236, 574, 0.95], [1.8, 520, 462, 0.8], [CAE, 648, 506, 0.45]], t), vb = t < CAE ? sua(0, 0.25, t) : 0, er = golpe(t, CAE, 1.5) * (t > CAE ? 1 : 0), col = sua(CAE, CAE + 0.6, t), ig = sua(AR, AR + 1.9, t) * 1.15, vh = visto();
-    // el cielo tiembla antes de abrirse, se abre de golpe, y nunca termina de cerrarse
-    const ab = claves([[AB, 0], [AB + 0.4, 0.12], [AB + 0.9, 0.07], [AB + 2.4, 0.86], [AB + 3.3, 0.74], [AB + 5.2, 0.96], [dur, 1.0]], t), gr = sua(AB + 1.1, AB + 2.6, t), tie = 0.5 + 0.5 * Math.sin(t * 13) * Math.sin(t * 7.3);
-    k.camara([[0, 390, 712, 1.36, -0.8], [CAE, 590, 562, 1.32, 0.2], [AB - 0.6, 540, 306, 1.24, 0.3], [AB + 2.6, 480, 74 + vh * 0.5 / 1.10, 1.10, 0], [dur, 500, 70 + vh * 0.5, 1.0, 0]]); k.px = claves([[0, 12], [6, -4], [dur, 6]], t); k.py = claves([[0, -6], [6, 5], [dur, 0]], t); k.dol = claves([[0, 0.03], [dur, 0]], t); k.piv = 0.05; k.foco = claves([[0, 0.3], [2.4, 0.12], [4, 0.03]], t); k.desenfoque = claves([[0, 4], [5, 1.5]], t);
-    k.mas.boca = { ...RAJA, h: 98 * ab, b: 190, arriba: 1.05, dientes: 0.44, fuego: 0.6 + 0.4 * gr, hondo: 0.10, grito: gr * (0.7 + 0.3 * tie) };
-    // la raja está muerta hasta que le llega el fuego: se enciende desde donde sube la columna hacia las puntas
-    k.arco = [1, 0.05, -1.02, 0.05, 0.26]; k.arde = 0.82; k.muerto = [0.10, 0.085, 0.080]; k.mas.tope = -0.14; k.halo = 0.16; k.titila = 0.7; for (let i = 0; i < 12; i++) { const x = RAJA.x0 + (RAJA.x1 - RAJA.x0) * (i / 11), l = Math.abs(x - 648) / 540; k.fuente(x, medio(x) + (i > 7 ? 6 : 0), 74, sua(l - 0.05, l + 0.12, ig) * (0.95 + 0.15 * Math.sin(t * 5 + i))); }
-    if (vb > 0) k.cometa = { x: b.x, y: b.y, dx: b.dx, dy: b.dy, k: vb, s: b.s, largo: 170 }; k.luz(vb > 0 ? b.x : 650, vb > 0 ? b.y + 20 : 470 - 60 * col, 130, vb > 0 ? 190 : 260, FUEGO, vb > 0 ? 1.1 * vb : 2.0 * er + 0.45 * col, true); k.bola(CAE, 646, 496, 62, { b: 0.10, dura: 2.6, sube: 60 }).bola(CAE + 0.10, 662, 470, 48, { b: 0.10, dura: 2.4, sube: 150, sem: 3 }).bola(CAE + 0.24, 634, 440, 40, { b: 0.10, dura: 2.6, sube: 200, sem: 7 }); chispas(k, CAE + 0.05, 648, 500, 120, 420, { b: 0.1, abre: 0.7, cae: 330, dura: 2.4, g: 1.3 });
-    k.amb = [0.88, 0.83, 0.82]; k.luz(470, 236, 110, 330, SANGRE, 0.95 * ab * (0.8 + 0.2 * tie)); k.luz(480, 420, 460, 900, SANGRE, 0.26 * ab);
-    chispas(k, CAE, 648, 506, 90, 260, { b: 0.1, abre: 1.4, cae: 170 }); suben(k, 648, 500, 46 * col, 44, 290, { a: 0.9, b: 0.08, g: 1.0 }); traga(k, 500, 246, 110, { y0: 900, ancho: 1100, a: sua(AB + 0.6, AB + 2.4, t), piedra: 0.6 }); const RA: [number, number, number, number][] = [[AR + 0.1, 640, 650, 500], [AB + 0.3, 420, 300, 690], [AB + 1.6, 620, 860, 640], [AB + 3.1, 300, 90, 700], [AB + 4.6, 540, 640, 505], [AB + 6.2, 700, 940, 660]]; for (const [q, x0, x1, y1] of RA) relampago(k, q, [x0, medio(x0)], [x1, y1], { b: 0.05, g: 1.7 });
-    let lu = 0; for (const [q] of RA) lu += golpe(t, q, 7) * (t > q ? 1 : 0); k.flash = 0.10 * lu + 0.22 * er * er; k.flashC = [1, 0.62, 0.46]; k.sacude = 5 * er + 1.4 * gr * tie + 2 * lu; k.nube = [mez(16, 40, gr), mez(-4, -18, gr)]; k.anNube = mez(26, 46, gr); k.viento = 1.4 + 2.2 * gr; k.agua = 5;
-    k.niebla = [[0.075, 0.040, 0.034], 0.22]; k.nieblaDe = [0.74, 0.98, 0.03]; motas(k, 500, 600, 520, 420, 80, [1, 0.45, 0.20], { a: 0.6, b: 0.4, sube: 40 }); cuervos(k, AB + 0.2, 300, 560, 80, -40, 12, { b: 0.15, g: 0.5, abre: 90, sem: 9 }); k.brillo = 0.55; k.vineta = 0.72; k.contraste = 0.20;
-  }, { entra: 0.6, sale: 0.7, textos: [L(6, 5.6, 12.6)], sonidos: [{ t: 0, id: 'fondo_pozo', cine: true, vol: 0.6 }, { t: 0.1, id: 'brasa_vuela', cine: true }, { t: 2.45, id: 'explosion', vol: 0.8 }, { t: 2.5, id: 'golpe', cine: true }, { t: 3.4, id: 'trueno', vol: 0.8 }, { t: 5.5, id: 'herida', cine: true }, { t: 5.9, id: 'trueno', vol: 0.6 }, { t: 6.8, id: 'sin_rostro_grito', vol: 0.5, tono: 0.6 }, { t: 8.7, id: 'trueno', vol: 0.6 }, { t: 9.4, id: 'sin_rostro_grito', vol: 0.42, tono: 0.5 }, { t: 11.8, id: 'trueno', vol: 0.5 }] }),
-  { ...MARCA, cuadro: (d) => (ajeno(d) ? 'c_cazadora' : 'c_' + d.clase), omitir: (e) => !ajeno(e.heroe) && !!MARCA.omitir?.(e), pantalla: (e, tl, dt) => { if (ajeno(e.heroe)) dibujarCuadro('c_cazadora', tl, MARCA.dur, pechoSolo); else MARCA.pantalla?.(e, tl, dt); } },
+  // la raja se enciende y, si se puede, la abre el 3D: la misma raja, en el mismo lugar del cuadro, vista desde el pie del volcán. Si no, se abre en la pintura
+  tomaCuadro('herida', 'a5b', CORTA, HERIDA(true), { entra: 0.6, sale: 0, omitir: () => !va(BOCA3), sonidos: [...SUENA, { t: 5.9, id: 'trueno', vol: 0.6 }] }),
+  ...tomaForja(BOCA3, { corte: { como: 'funde', t: 0.8 }, sale: 0, omitir: () => !va(BOCA3), textos: [L(6, 0.35, 7.1)], sonidos: [{ t: 0, id: 'fondo_pozo', cine: true, vol: 0.5 }, { t: GRITA - 0.12, id: 'herida', cine: true }, { t: GRITA, id: 'trueno', vol: 0.6 }, { t: 2.3, id: 'sin_rostro_grito', vol: 0.5, tono: 0.6 }, { t: RAYO, id: 'trueno', vol: 0.75 }, { t: 4.7, id: 'sin_rostro_grito', vol: 0.45, tono: 0.5 }, { t: 6.5, id: 'trueno', vol: 0.5 }, ...[1, 2, 3, 4, 5, 6].map((i) => ({ t: GRITA + i * CADA, id: 'latido', cine: true, vol: 0.55 + 0.05 * i, tono: 0.62 }))] }),
+  tomaCuadro('herida', 'a5b', 13.4, HERIDA(false), { entra: 0.6, sale: 0.7, omitir: () => va(BOCA3), textos: [L(6, 5.6, 12.6)], sonidos: [...SUENA, { t: 5.5, id: 'herida', cine: true }, { t: 5.9, id: 'trueno', vol: 0.6 }, { t: 6.8, id: 'sin_rostro_grito', vol: 0.5, tono: 0.6 }, { t: 8.7, id: 'trueno', vol: 0.6 }, { t: 9.4, id: 'sin_rostro_grito', vol: 0.42, tono: 0.5 }, { t: 11.8, id: 'trueno', vol: 0.5 }] }),
+  // (de lo negro de la garganta sale su pecho a oscuras: se funden, sin pasar por negro)
+  { ...MARCA, get corte() { return va(BOCA3) ? { como: 'funde' as const, t: 0.8 } : undefined; }, cuadro: (d) => (ajeno(d) ? 'c_cazadora' : 'c_' + d.clase), omitir: (e) => !ajeno(e.heroe) && !!MARCA.omitir?.(e), pantalla: (e, tl, dt) => { if (ajeno(e.heroe)) dibujarCuadro('c_cazadora', tl, MARCA.dur, pechoSolo); else MARCA.pantalla?.(e, tl, dt); } },
   tomaCuadro('llama', 'j5', 8.2, (k, t, dur) => {
     // no se le ve el cuerpo. Laten los ojos y el aro, al mismo paso que la Marca, y con cada latido asoma apenas el canto de lo que hay
     const la = lub(t - 0.5), ha = Math.sin(t * 1.9) * 0.5 + 0.5, di = sua(2.2, 3.2, t) * (1 - sua(6.6, 7.6, t)), en = sua(0.1, 0.9, t);

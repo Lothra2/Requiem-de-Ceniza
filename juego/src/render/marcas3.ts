@@ -39,9 +39,10 @@ export const disco = (x: number, y: number, r: number, col: string, a: number) =
 export function curva(x: number, y: number, r: number, col: string, a: number, g = 2, giro = 0, hueco = 0, a0 = 0, a1 = TAU) { if (r > 0.02) op(1, x, y, r, 0, a0 + giro, a1 + giro, g, col, a, giro, hueco, 0, 0, semilla(x, y), 0, ell(x, y, r, 16), true, hueco ? 0 : 1); }
 /** Una línea recta. `aura`: es el canto de un aviso (lleva por fuera el color que no hay en la sala). */
 export function recta(x0: number, y0: number, x1: number, y1: number, col: string, a: number, g = 2, aura = false) { const [ax, ay] = P(x0, y0), [bx, by] = P(x1, y1); op(2, x0, y0, 0, 0, 0, 0, g, col, a, 0, 0, x1, y1, semilla(x0, y1), 0, [Math.min(ax, bx) - 16, Math.min(ay, by) - 16, Math.max(ax, bx) + 16, Math.max(ay, by) + 16], true, aura ? 1 : 0); }
-export function franja(x: number, y: number, ang: number, s0: number, s1: number, w: number, col: string, a: number) {
+/** `suave`: 1 o -1 deshace en el piso el costado de ese lado y la punta (el agua que va a pasar, sin canto de regla). */
+export function franja(x: number, y: number, ang: number, s0: number, s1: number, w: number, col: string, a: number, suave = 0) {
   const ux = Math.cos(ang), uy = Math.sin(ang), e: [number, number][] = [[s0, -w], [s0, w], [s1, -w], [s1, w]].map(([s, q]) => P(x + ux * s! - uy * q!, y + uy * s! + ux * q!));
-  op(3, x + ux * s0, y + uy * s0, w, 0, 0, 0, 0, col, a, 0, 0, x + ux * s1, y + uy * s1, semilla(x, y), 0, [Math.min(...e.map((q) => q[0])) - 3, Math.min(...e.map((q) => q[1])) - 3, Math.max(...e.map((q) => q[0])) + 3, Math.max(...e.map((q) => q[1])) + 3], false);
+  op(3, x + ux * s0, y + uy * s0, w, 0, 0, 0, 0, col, a, suave, 0, x + ux * s1, y + uy * s1, semilla(x, y), 0, [Math.min(...e.map((q) => q[0])) - 3, Math.min(...e.map((q) => q[1])) - 3, Math.max(...e.map((q) => q[0])) + 3, Math.max(...e.map((q) => q[1])) + 3], false);
 }
 /** Un cheurón (la punta de una flecha) que señala el rumbo `an`. `t` su tamaño (1 el de siempre). */
 export function flecha(x: number, y: number, an: number, col: string, a: number, t = 1) {
@@ -91,8 +92,8 @@ void main() {
   vec2 p = vec2(gl_FragCoord.x - uPane.x, uAlto - (gl_FragCoord.y - uPane.y)) - uOri, w = uRef + vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0); vec4 tapa = vec4(0.0); vec3 luz = vec3(0.0);
   int tipo = int(A.x + 0.5); vec2 c = A.yz; float r = A.w, r0 = B.x, a0 = B.y, a1 = B.z, g = B.w; vec2 q = w - c; float l = length(q), an = atan(q.y, q.x), pp = porPunto(q, l); bool todo = a1 - a0 > TAU - 0.02; float mid = 0.5 * (a0 + a1), me = 0.5 * (a1 - a0), fa = todo ? -9.0 : (abs(vuelta(an - mid)) - me) * l * 19.0;
   if (tipo == 0 || tipo == 3) { /* un relleno: de, los puntos hacia adentro del borde más cercano */
-    float de; if (tipo == 0) { de = min((r - l) / pp, r0 > 0.01 ? (l - r0) / pp : 1e3); if (!todo) de = min(de, -fa); } else { vec2 e = D.zw - c; float L = length(e); vec2 u = e / max(L, 1e-4), v = vec2(-u.y, u.x); float s = dot(q, u), t = dot(q, v), ps = length(vec2((u.x - u.y) / 32.0, (u.x + u.y) / 16.0)), pt = length(vec2((v.x - v.y) / 32.0, (v.x + v.y) / 16.0)); de = min(min(s, L - s) / ps, (r - abs(t)) / pt); an = t * 2.0; l = s; }
-    float cu = smoothstep(-0.6, 0.9, de); if (cu <= 0.0) { discard; } vec3 col = C.rgb; float a = C.w * cu, L = gris(col), os = smoothstep(0.17, 0.05, L);
+    float de, sua = 1.0; if (tipo == 0) { de = min((r - l) / pp, r0 > 0.01 ? (l - r0) / pp : 1e3); if (!todo) de = min(de, -fa); } else { vec2 e = D.zw - c; float L = length(e); vec2 u = e / max(L, 1e-4), v = vec2(-u.y, u.x); float s = dot(q, u), t = dot(q, v), ps = length(vec2((u.x - u.y) / 32.0, (u.x + u.y) / 16.0)), pt = length(vec2((v.x - v.y) / 32.0, (v.x + v.y) / 16.0)); de = min(min(s, L - s) / ps, (r - abs(t)) / pt); an = t * 2.0; l = s; if (abs(D.x) > 0.5) { float on = (vn(w * 1.1 + uT * 0.5) - 0.5) * 1.6; sua = smoothstep(0.1, 2.6, (D.x > 0.0 ? r - t : r + t) + on) * smoothstep(0.1, 2.4, L - s + on); } }
+    float cu = smoothstep(-0.6, 0.9, de) * sua; if (cu <= 0.0) { discard; } vec3 col = C.rgb; float a = C.w * cu, L = gris(col), os = smoothstep(0.17, 0.05, L);
     float d = dibujo(w, q, l, an, r), bo = exp(-max(de, 0.0) / 6.5); if (tipo == 3) d = 0.30 + 1.1 * pow(0.5 + 0.5 * sin(l * 5.0 - uT * 9.0), 6.0) + 0.4 * fb(w * 3.0);
     float ta = mix(0.24 + 0.16 * min(d, 1.4) + 0.22 * bo, 0.50 + 0.22 * fb(w * 2.4) + 0.12 * bo, os); tapa = vec4(col * mix(0.72, 1.0, os), 1.0) * a * ta; luz = col * a * (0.16 * d + 0.26 * bo * (0.7 + 0.5 * vn(w * 6.0 + uT))) * (1.0 - os);
   } else if (tipo == 1) { /* la línea de un círculo */

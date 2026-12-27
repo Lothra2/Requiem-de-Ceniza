@@ -8,7 +8,7 @@
 // `__hjaldurViejo` lo devuelve a las maniobras de siempre (y `__jefesViejos` apaga todos los kits). Nada se guarda en la partida.
 import type { Juego, Monstruo, Ent } from './mundo';
 import { pasable, lineaLibre } from '../mundo/zona';
-import { KITS, TOPE_JEFE, depsJ, pegaDisco, R, entre, dist, TAU, angDif, enSector, type AtaqueDef, type FaseDef, type Estado, type Marca } from './jefes';
+import { KITS, TOPE_JEFE, depsJ, pegaDisco, R, entre, dist, TAU, surge, angDif, enSector, type AtaqueDef, type FaseDef, type Estado, type Marca } from './jefes';
 
 const G = globalThis as any;
 /** Cuánto pega cada cosa (veces el daño del jefe; se calibra con t3500: lo que más duele es lo que más avisa). */
@@ -165,7 +165,7 @@ const JURARON: AtaqueDef = {
     const D = depsJ(), q = a.d.q as [number, number], nm = D.crear(j, 'escarchado', m.nivel, q[0] + 0.5, q[1] + 0.5); if (!nm) return;
     nm.dano = [Math.min(nm.dano[0], Math.round(m.dano[0] * 0.5)), Math.min(nm.dano[1], Math.round(m.dano[1] * 0.5))];
     nm.estado = 'perseguir'; nm.objetivo = j.heroe; nm.acc = 'morir'; nm.t = 0; (nm as any).surgiendo = 1; j.monstruos.push(nm);
-    D.efecto(j, 'circulo_invocacion', q[0] + 0.5, q[1] + 0.5, 0, 0.7); D.particulas(j, q[0] + 0.5, q[1] + 0.5, 12, 'nieve', '#e0f0ff', 1.1, 8);
+    D.efecto(j, surge('escarcha'), q[0] + 0.5, q[1] + 0.5, 0, 0.9); D.particulas(j, q[0] + 0.5, q[1] + 0.5, 12, 'nieve', '#e0f0ff', 1.1, 8);
   },
 };
 

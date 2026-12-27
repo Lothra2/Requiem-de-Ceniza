@@ -684,7 +684,7 @@ function letrero(j: Juego, e: Ent, txt: [string, string], color: string) {
   j.numeros.push({ x: e.x, y: e.y, z: 64 * e.escala, txt: txt[j.idi], color, t: 0 });
 }
 /** Efectos que rodean a quien los hace (gritos, ondas, círculos, novas): su mitad de atrás se dibuja detrás del cuerpo. */
-const RODEA = /^(grito_guerra|onda_aterrizaje|circulo_invocacion|nova_escarcha|glifo_trampa|maldicion_sombra|llanto_animas|estallido_enredaderas|pfx:fx_(aviso|circulo|aura|nova|onda|grito))/;
+const RODEA = /^(grito_guerra|onda_aterrizaje|circulo_invocacion|surge_|nova_escarcha|glifo_trampa|maldicion_sombra|llanto_animas|estallido_enredaderas|pfx:fx_(aviso|circulo|aura|nova|onda|grito))/;
 export function efecto(j: Juego, id: string, x: number, y: number, dir = 0, escala = 1, z = 0, dur?: number) {
   // lo que nace justo en los pies del héroe (auras, gritos, curación, subir de nivel, el círculo al conjurar) lo envuelve:
   // se parte en dos por la línea de sus pies, atrás por detrás del cuerpo y adelante por delante. Antes todo el efecto se
@@ -1170,7 +1170,8 @@ function muerteBrutal(j: Juego, m: Monstruo, g?: Golpe) {
     if (!rev) (o.chorros ??= []).push({ x: m.x, y: m.y, t: 0, ac: 0, dur: 0.9 + R() * 0.7 + (crit ? 0.5 : 0), ang: ang + (R() - 0.5) * 1.2, esc, c1, c2 });
     particulas(j, m.x, m.y, crit ? 9 : 5, 'humo', c1, 0.8, 26 * esc);
     // un crítico arranca algo: la cabeza (o lo que tenga) sale volando
-    if (crit && !rev) { const gibs: Gib[] = (o.gibs ??= []); const v = 3 + R() * 3, a = ang + (R() - 0.5) * 0.5; gibs.push({ id: 'gore_gib_craneo', pal: PAL_GIB[pal], x: m.x, y: m.y, z: 44 * esc, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 120 + R() * 80, ang: R() * 8, va: (R() - 0.5) * 34, t: 0, vida: 20 + R() * 20 }); sonar(j, 'desgarro', m.x, m.y, 0.8); }
+    // (27 dic 2026: a un jefe con cuerpo esculpido no: le volaba un cráneo de persona y él seguía con su cabeza puesta)
+    if (crit && !rev && !(m as any).en3d) { const gibs: Gib[] = (o.gibs ??= []); const v = 3 + R() * 3, a = ang + (R() - 0.5) * 0.5; gibs.push({ id: 'gore_gib_craneo', pal: PAL_GIB[pal], x: m.x, y: m.y, z: 44 * esc, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 120 + R() * 80, ang: R() * 8, va: (R() - 0.5) * 34, t: 0, vida: 20 + R() * 20 }); sonar(j, 'desgarro', m.x, m.y, 0.8); }
   }
   // sangre en el lente: cuando revienta o cae de un crítico pegado a ti
   if (!hueso && !seco && (rev || crit) && dist(m.x, m.y, h.x, h.y) < 2.6) o.lente = { t: j.t, sem: R() * 100, n: rev ? 10 : 6, color: c1 };
@@ -1224,7 +1225,7 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   if (!secoM) { ponerMancha(j, { x: m.x, y: m.y, r: rm * 0.25, rmax: rm, color: colorSangre(m), t: 0, tipo: 'sangre', forma: sangraHueso(m) ? undefined : 'charco', sem: Math.floor(R() * 8), pal: paletaDe(m) });
     particulas(j, m.x, m.y, 14, 'sangre', m.def.sonido === 'hueso' ? '#d8d0b8' : '#7a0808', 1.4, 30); }
   muerteBrutal(j, m, g);
-  if (m.def.jefe || m.calidad >= 3) { ((j as any).caidas ??= []).push({ x: m.x, y: m.y, t: 0, prox: 0.15, esc: Math.max(1, m.escala ?? 1), elem: m.def.elem ?? 'fisico', pal: paletaDe(m), hueso: sangraHueso(m) }); j.congela = Math.max(j.congela ?? 0, 0.22); }
+  if (m.def.jefe || m.calidad >= 3) { ((j as any).caidas ??= []).push({ en3d: !!(m as any).en3d, x: m.x, y: m.y, t: 0, prox: 0.15, esc: Math.max(1, m.escala ?? 1), elem: m.def.elem ?? 'fisico', pal: paletaDe(m), hueso: sangraHueso(m) }); j.congela = Math.max(j.congela ?? 0, 0.22); }
   if (sinPremio(m)) { if (j.jefe === m) j.jefe = null; return; } // (familias: el esqueleto rearmado no da nada dos veces)
   // experiencia (con castigo si el monstruo es muy bajo)
   const dif = h.d.nivel - m.nivel;
@@ -1255,7 +1256,7 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   if (m.misionUnico && (h.d.misiones[m.misionUnico] ?? 0) <= 1) { h.d.misiones[m.misionUnico] = 2; j.eventos.push({ tipo: 'mision', dato: m.misionUnico }); }
   if (m.def.jefe) {
     j.eventos.push({ tipo: 'jefe_muerto', dato: m.def.id });
-    if (m.def.id !== 'aun_saar' || (window as any).__aunHorneado) efecto(j, 'alma_ascendente', m.x, m.y, 0, 2); // (Aun-Saar es una cáscara: no tiene alma que subir)
+    if (!(m as any).en3d && (m.def.id !== 'aun_saar' || (window as any).__aunHorneado)) efecto(j, 'alma_ascendente', m.x, m.y, 0, 2); // (Aun-Saar es una cáscara: no tiene alma que subir. 27 dic 2026: y los jefes con cuerpo esculpido mueren a su manera, render/jefe3d.ts: el alma violeta de siempre les caía encima)
     j.sacudida = 1;
     if (!h.d.actosHechos.includes(h.d.acto)) h.d.actosHechos.push(h.d.acto);
   }
@@ -2149,8 +2150,9 @@ export function actualizar(j: Juego, dt: number) {
       for (const c of cs) {
         c.t += dt; c.prox -= dt;
         if (c.t < 2 && c.prox <= 0) {
-          c.prox = 0.16 + R() * 0.14; const a = R() * Math.PI * 2, d = R() * 1.6 * c.esc, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
-          efecto(j, EST[c.elem] ?? 'estallido_cadaver', x, y, 0, 0.6 + R() * 0.7); j.sacudida = Math.max(j.sacudida, 0.28);
+          // (con el cuerpo esculpido, la mitad de los estallidos, más chicos y a su alrededor: encima le tapaban la caída)
+          const e3 = !!c.en3d; c.prox = e3 ? 0.30 + R() * 0.24 : 0.16 + R() * 0.14; const a = R() * Math.PI * 2, d = e3 ? 1.7 + R() * 1.7 : R() * 1.6 * c.esc, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
+          efecto(j, EST[c.elem] ?? 'estallido_cadaver', x, y, 0, e3 ? 0.45 + R() * 0.35 : 0.6 + R() * 0.7); j.sacudida = Math.max(j.sacudida, 0.28);
           particulas(j, x, y, 8, c.hueso ? 'humo' : 'sangre', c.hueso ? '#b8b0a0' : TINTA[c.pal][R() < 0.4 ? 1 : 0], 1.8, 30 * c.esc);
           sonar(j, 'explosion', x, y, 0.35);
         }

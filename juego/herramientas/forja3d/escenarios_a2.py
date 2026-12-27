@@ -37,7 +37,7 @@ def columna(x, y, z):
     r = math.sqrt(x * x + y * y); th = math.atan2(y, x); lo = abs(math.cos(4 * th)) ** 0.55; R = np.interp(z, _CZ, _CR); d = max((r - R * (0.915 + 0.085 * lo)) * 0.85, 0.30 - z, z - 8.0)
     b = max(r - 1.20 + 0.025 * suave(0.05, 0.0, abs(z - 0.20)), z - 0.40, -z - 0.05); b = une(b, math.sqrt(max(r - 1.13, 0.0) ** 2 + (z - 0.32) ** 2) - 0.09 if r > 1.0 else 9.0, 0.02); d = une(d, b, 0.03)
     if 0.35 < z < 2.0:   # las hojas del pie
-        a = th * 8 / math.pi; k = a - math.floor(a); k2 = a + 0.5 - math.floor(a + 0.5); g1, g2 = (z - 0.40) - 1.25 * (1 - abs(k * 2 - 1) ** 1.7), (z - 0.40) - 0.85 * (1 - abs(k2 * 2 - 1) ** 1.7); d -= 0.030 * suave(0.02, -0.02, g1) + 0.026 * suave(0.02, -0.02, g2) + 0.012 * cresta(g1, -0.045, 0.030) + 0.012 * cresta(g2, -0.045, 0.030)
+        a = th * 4 / math.pi; k = abs((a - math.floor(a)) * 2 - 1); k2 = abs((a + 0.5 - math.floor(a + 0.5)) * 2 - 1); g1, g2 = (z - 0.40 - 1.42 * (1 - k ** 1.45)) * 0.42, (z - 0.40 - 0.98 * (1 - k2 ** 1.45)) * 0.42; d -= 0.026 * suave(0.012, -0.012, g1) + 0.030 * suave(0.012, -0.012, g2) + 0.010 * cresta(g1, -0.030, 0.016) + 0.010 * cresta(g2, -0.030, 0.016) + 0.012 * suave(0.05, 0.0, k) * suave(0.0, -0.05, g1)
     for i in range(5): d = une(d, math.sqrt((r - 0.735) ** 2 + (z - 7.36 - 0.135 * i) ** 2) - 0.062, 0.010)
     if z > 7.7:
         u = min(1.0, max(0.0, (z - 7.95) / 1.60)); Rc = 0.735 + 0.30 * math.sin(math.pi * min(1.0, u * 1.12)) ** 0.85 * (1 - 0.35 * u); l2 = abs(math.cos(4 * th + 0.4)) ** 0.7; d = une(d, max((r - Rc * (0.93 + 0.07 * l2)) * 0.8, 7.9 - z, z - 9.55), 0.02); d = min(d, max(max(abs(x), abs(y)) - 0.80, z - 10.12, 9.52 - z))
@@ -48,7 +48,7 @@ def columna(x, y, z):
 def estatua(x, y, z):
     X = abs(x); d = caja(x, y, z, 0, 0.02, 0.26, 1.06, 1.50, 0.26, 0.03); d = min(d, caja(x, y, z, 0, 0.55, 1.16, 0.88, 0.90, 0.70, 0.03)); d = une(d, caja(x, y, z, 0, 1.24, 2.35, 0.70, 0.18, 1.95, 0.06), 0.05)
     c = hueso(X, y, z, 0.33, 0.40, 2.05, 0.35, -0.78, 2.02, 0.30, 0.255); c = une(c, hueso(X, y, z, 0.35, -0.80, 1.98, 0.35, -0.80, 0.78, 0.245, 0.200), 0.08); c = une(c, max(huevo(X, y, z, 0.35, -1.00, 0.60, 0.17, 0.46, 0.17), 0.50 - z), 0.06); c = une(c, caja(x, y, z, 0, -0.18, 1.98, 0.40, 0.72, 0.20, 0.08), 0.08); c = une(c, caja(x, y, z, 0, -0.30, 1.20, 0.30, 0.42, 0.72, 0.05), 0.05)
-    c = une(c, huevo(x, y, z, 0, 0.42, 2.80, 0.52, 0.34, 0.86), 0.14); c = une(c, hueso(X, y, z, 0.20, 0.42, 3.42, 0.76, 0.42, 3.34, 0.25, 0.24), 0.12); c = une(c, huevo(X, y, z, 0.24, 0.16, 3.16, 0.27, 0.16, 0.20), 0.08)
+    c = une(c, huevo(x, y, z, 0, 0.42, 2.80, 0.52, 0.34, 0.86), 0.14); c = une(c, hueso(X, y, z, 0.20, 0.42, 3.42, 0.76, 0.42, 3.34, 0.25, 0.24), 0.12); c = une(c, huevo(X, y, z, 0.25, 0.235, 3.14, 0.27, 0.115, 0.19), 0.12)
     c = une(c, hueso(X, y, z, 0.86, 0.40, 3.28, 0.84, 0.18, 2.42, 0.195, 0.165), 0.06); c = une(c, hueso(X, y, z, 0.84, 0.18, 2.40, 0.46, -0.60, 2.30, 0.165, 0.120), 0.05); c = une(c, caja(X, y, z, 0.41, -0.78, 2.31, 0.115, 0.215, 0.050, 0.045), 0.04)
     c = une(c, hueso(x, y, z, 0, 0.40, 3.45, 0, 0.32, 3.90, 0.22, 0.20), 0.08)
     # el tocado: el paño a rayas que cae a los lados, el abanico de piedra detrás y la barba
@@ -78,9 +78,20 @@ def rey2(x, z):   # su silueta de frente, en sus medidas (2,3 de alto); menos de
     d = min(d, _seg(X, z, 0.24, 1.58, 0.34, 1.32, 0.050, 0.038)); d = min(d, _seg(x, z, 0.34, 1.32, 0.40, 1.08, 0.038, 0.026)); d = min(d, _seg(x, z, -0.34, 1.32, -0.44, 1.22, 0.038, 0.030)); d = min(d, _seg(x, z, -0.44, 0.0, -0.44, 1.40, 0.016, 0.016)); return min(d, max(math.sqrt((x + 0.44) ** 2 + (z - 1.52) ** 2) - 0.085, z - 1.54))
 KP = 3.05
 @njit(cache=True, fastmath=True)
+def adorno2(x, z):   # lo que lleva grabado encima (0 a 1: cuánto se hunde), en sus medidas: varillas del abanico, máscara, collar, cinto y plisado
+    X = abs(x); r = math.sqrt(x * x + (z - 1.93) ** 2); a = 0.0
+    if r > 0.155 and z > 1.70 - 0.35 * X: q = math.atan2(x, z - 1.93) * 7.0; a = max(suave(0.10, 0.03, abs(q - math.floor(q) - 0.5)) * suave(0.335, 0.325, r), suave(0.007, 0.003, abs(r - 0.338)))
+    m = (math.sqrt((x / 0.088) ** 2 + ((z - 1.88) / 0.135) ** 2) - 1) * 0.088; a = a if m > 0.004 else 0.0; a = max(a, suave(0.007, 0.002, abs(m - 0.006)) * (1.0 if z > 1.74 else 0.0))
+    if m < 0: a = max(a, suave(0.004, -0.003, (math.sqrt(((X - 0.038) / 0.024) ** 2 + ((z - 1.905) / 0.012) ** 2) - 1) * 0.012), suave(0.004, 0.001, abs(X - 0.012)) * suave(0.004, -0.004, abs(z - 1.865) - 0.035), suave(0.004, 0.001, abs(z - 1.805)) * suave(0.004, -0.002, X - 0.030))
+    c = math.sqrt(x * x + (z - 1.80) ** 2)
+    if 0.10 < c < 0.315 and z < 1.71 and X < 0.20: q = c / 0.034; a = max(a, suave(0.14, 0.05, abs(q - math.floor(q) - 0.5)))
+    a = max(a, suave(0.006, 0.002, abs(abs(z - 1.205) - 0.024)) * suave(0.13, 0.12, X))
+    if 0.61 < z < 1.175: q = x / (0.030 + 0.030 * (1.20 - z)); a = max(a, suave(0.16, 0.06, abs(q - math.floor(q) - 0.5)) * 0.8)
+    return a
+@njit(cache=True, fastmath=True)
 def pared(x, y, z):   # 9,2 x 9 m, mira a -Y (y de 0 a 0,6)
     fi = math.floor(z / 0.92); u = x / 1.84 + 0.5 * (fi % 2); a = min(abs(z / 0.92 - math.floor(z / 0.92 + 0.5)) * 0.92, abs(u - math.floor(u + 0.5)) * 1.84); h = 0.018 * (h1(fi * 13 + math.floor(u + 0.5) * 7) - 0.5) - 0.026 * suave(0.012, 0.0, a + 0.004 * ruido(x * 6, 0.0, z * 6))
-    g = rey2((x + 1.55) / KP, (z - 0.95) / KP) * KP; h += 0.085 * suave(0.03, -0.02, g) - 0.030 * suave(0.06, 0.015, abs(g - 0.055))                      # él, en relieve
+    g = rey2((x + 1.55) / KP, (z - 0.95) / KP) * KP; h += (0.085 - 0.028 * adorno2((x + 1.55) / KP, (z - 0.95) / KP)) * suave(0.03, -0.02, g) - 0.030 * suave(0.06, 0.015, abs(g - 0.055))                      # él, en relieve
     s = rey2((x - 2.05) / KP, (z - 0.95) / KP) * KP; h -= 0.070 * suave(0.015, -0.02, s)                                                              # el hueco donde iría su sombra
     h += 0.10 * suave(0.06, 0.0, abs(z - 8.45) - 0.18) + 0.10 * suave(0.06, 0.0, abs(z - 0.42) - 0.30); m = 0.5 + 0.5 * ruido(x * 0.6, 1.0, z * 0.6); h -= 0.10 * suave(0.80, 0.92, m) + 0.006 * fbm(x * 3, 2.0, z * 3, 4)
     return max(-y - h, y - 0.5) * 0.7
@@ -107,7 +118,7 @@ def hacer(n):
     if n == 'brasero':
         V, N, T = malla_sdf(brasero, ((-0.52, -0.52, -0.01), (0.52, 0.52, 1.21)), 0.0090, 26000); A, B, C = malla_sdf(carbon, ((-0.42, -0.42, 1.0), (0.42, 0.42, 1.26)), 0.011, 7000); return [Pieza('brasero', V, N, T, 4, uv=V[:, [0, 2]]), Pieza('carbon', A, B, C, 6, uv=A[:, :2], calor=np.clip(1 - np.hypot(A[:, 0], A[:, 1]) / 0.40, 0, 1) ** 0.6)]
     if n == 'pared':
-        V, N, T = malla_sdf(pared, ((-4.6, -0.30, -0.04), (4.6, 0.30, 9.0)), 0.034, 74000, L=1.2); g = np.array([rey2((x + 1.55) / KP, (z - 0.95) / KP) * KP for x, _, z in V]); s = np.array([rey2((x - 2.05) / KP, (z - 0.95) / KP) * KP for x, _, z in V]); return [Pieza('pared', V, N, T, np.where((g < 0.0) & (V[:, 1] < 0.2), 4, 7), uv=V[:, [0, 2]], var=np.where(s < 0.02, 1.0, 0.0), calor=np.clip(1 - np.minimum(np.abs(g), np.abs(s)) / 0.6, 0, 1))]
+        V, N, T = malla_sdf(pared, ((-4.6, -0.30, -0.04), (4.6, 0.30, 9.0)), 0.026, 96000, L=1.2); g = np.array([rey2((x + 1.55) / KP, (z - 0.95) / KP) * KP for x, _, z in V]); s = np.array([rey2((x - 2.05) / KP, (z - 0.95) / KP) * KP for x, _, z in V]); return [Pieza('pared', V, N, T, np.where((g < 0.0) & (V[:, 1] < 0.2), 4, 7), uv=V[:, [0, 2]], var=np.where(s < 0.02, 1.0, 0.0), calor=np.clip(1 - np.minimum(np.abs(g), np.abs(s)) / 0.6, 0, 1))]
     if n == 'monton': V, N, T = llano(_monton, (-2.3, -2.0), (2.3, 2.0), 0.022, 26000); vale = V[T][:, :, 2].max(1) > -0.03; T = T[vale]; return [Pieza('monton', V, N, T, 5, uv=V[:, :2])]
     if n == 'brasa': V, N, T = malla_sdf(brasa, ((-0.11, -0.10, -0.09), (0.11, 0.10, 0.09)), 0.0035, 6000); return [Pieza('brasa', V, N, T, 0, uv=V[:, :2], calor=np.ones(len(V)))]
     raise SystemExit('no conozco ' + n)
@@ -116,7 +127,7 @@ def guardar(n):
     for p in L: f.curvatura(p); p.huesos = np.zeros((len(p.V), 4), int); p.pesos = np.tile([[1.0, 0, 0, 0]], (len(p.V), 1))
     ex.escribir(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'../../public_prueba/mov/forja/set_rey_{n}.fj'), L, [dict(n='raiz', p=-1, a=[0, 0, 0])], dict(id='set_rey_' + n, telas=[]), poca=0.4); return L
 def foto(L, n, ojo, mira, lente=40):
-    import ver; ver.foto([(p.V, p.N, p.T, np.array([[0.20, 0.19, 0.18], [0.20, 0.17, 0.16], [0.13, 0.13, 0.14], [0.22, 0.06, 0.06], [0.75, 0.50, 0.18], [0.55, 0.40, 0.18], [0.03, 0.03, 0.03]])[p.mat], 0, 0.7) for p in L], f'{SAL}/set_{n}.png', ojo=ojo, mira=mira, tam=(560, 700), lente=lente, muestras=8, luces=[((-5, -6, 9), (1, 0.9, 0.8), 2600, 1.0), ((6, 4, 5), (0.4, 0.9, 0.6), 1400, 1.5)])
+    import ver; ver.foto([(p.V, p.N, p.T, np.array([[0.20, 0.19, 0.18], [0.20, 0.17, 0.16], [0.13, 0.13, 0.14], [0.22, 0.06, 0.06], [0.75, 0.50, 0.18], [0.55, 0.40, 0.18], [0.03, 0.03, 0.03], [0.16, 0.16, 0.17]])[p.mat], 0, 0.7) for p in L], f'{SAL}/set_{n}.png', ojo=ojo, mira=mira, tam=(560, 700), lente=lente, muestras=8, luces=[((-5, -6, 9), (1, 0.9, 0.8), 2600, 1.0), ((6, 4, 5), (0.4, 0.9, 0.6), 1400, 1.5)])
 VISTAS = {'piso': ((0, -9.0, 4.0), (0, -2, 0), 32), 'columna': ((3.5, -12.0, 4.0), (0, 0, 5.0), 34), 'estatua': ((-4.2, -8.5, 3.4), (0, 0, 2.6), 46), 'brasero': ((0.6, -2.6, 2.0), (0, 0, 0.62), 50), 'pared': ((1.5, -12, 3.6), (0, 0, 4.4), 32), 'monton': ((0, -4.0, 1.6), (0, 0, 0.1), 40), 'brasa': ((0.2, -0.5, 0.2), (0, 0, 0), 70)}
 if __name__ == '__main__':
     for n in sys.argv[1].split(','):

@@ -26,15 +26,20 @@ def apartar(V, nu, nv, solidos, aire=0.020, vueltas=5):
         N = _afuera(A, T); k = cKDTree(A)
         for _ in range(vueltas): d, i = k.query(W, 6); n = N[i].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; h = ((W - A[i].mean(1)) * n).sum(1); e = np.where((d[:, 0] < 0.16) & (h < aire), aire - h, 0.0); M = (n * e[:, None]).reshape(nu + 1, nv + 1, 3); W = W + np.stack([gaussian_filter(M[:, :, c], 1.4) * 1.15 for c in range(3)], 2).reshape(-1, 3)
     return W
+def al_frente(V, nu, nv, solidos, aire=0.014):
+    """El delantal, que es cuero duro: cuelga derecho y solo se corre hacia adelante lo que haga falta para pasar por fuera de lo que tiene detrás."""
+    from scipy.spatial import cKDTree; from scipy.ndimage import gaussian_filter, maximum_filter; A = np.concatenate([q[0] for q in solidos]); A = A[A[:, 1] < -0.02]; k = cKDTree(A[:, [0, 2]]); W = V.copy(); e = np.array([max(0.0, y - (A[i, 1].min() - aire)) if len(i := k.query_ball_point((x, z), 0.026)) else 0.0 for x, y, z in W]); M = gaussian_filter(maximum_filter(e.reshape(nu + 1, nv + 1), 3), 1.6); W[:, 1] -= M.reshape(-1); return W
 def fina(V, nu, nv, k=1.0):
     """La misma tela con más puntos (curva suave entre los de la simulación)."""
     from scipy.interpolate import RectBivariateSpline as S2; M = V.reshape(nu + 1, nv + 1, 3); a, b = np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1); return [S2(a, b, M[:, :, c], kx=3, ky=3, s=0) for c in range(3)]
 def hacer(nu=0.6, cuadros=45, solo=()):
     S = malla_sdf(solido, ((-0.45, -0.36, -0.01), (0.45, 0.34, 1.56)), 0.013, 11000); E = malla_sdf(espalda, ((-0.56, -0.42, 0.20), (0.56, 0.34, 1.60)), 0.013, 11000); n = lambda k: int(k * nu); G = {k: (*tl.malla_grilla(g, n(a), n(b)), n(a), n(b)) for k, (g, a, b) in GR.items()}; out = {}; ruta = f'{DIR}/tela.npz'
     if solo: Z = np.load(ruta); out = {k: Z[k + 'V'] for k in G if k not in solo and Z[k + 'V'].shape == G[k][0].shape}
-    for k, so, q, viento in (('falda', lambda: [S], dict(masa=0.42, doblez=0.9, tension=18, dist=0.010), [((0.1, 1, -0.05), 5, 1.0)]), ('delantal', lambda: [S, (out['falda'], G['falda'][2])], dict(masa=0.60, doblez=4.0, tension=26, dist=0.010), None), ('capa', lambda: [E, (out['falda'], G['falda'][2])], dict(masa=0.40, doblez=1.0, tension=18, dist=0.012), [((0.25, 1, -0.05), 9, 1.2)])):
+    for k, so, q, viento in (('falda', lambda: [S], dict(masa=0.42, doblez=0.9, tension=18, dist=0.010), [((0.1, 1, -0.05), 5, 1.0)]), ('delantal', lambda: [S, (out['falda'], G['falda'][2])], None, None), ('capa', lambda: [E, (out['falda'], G['falda'][2])], dict(masa=0.40, doblez=1.0, tension=18, dist=0.012), [((0.25, 1, -0.05), 9, 1.2)])):
         if k in out: continue
-        V, Q, T, uv, a, b = G[k]; so = so(); V = apartar(V, a, b, [(x[0], x[-1]) for x in so], 0.022); v = uv[:, 1]; fijo = np.where(v < 0.03, 1.0, np.where(v < 0.08, 0.35, 0.0)); out.update(tl.simular({k: dict(V=V, quads=Q, fijo=fijo, **q)}, [(x[0], x[-1]) for x in so], cuadros, viento))
+        V, Q, T, uv, a, b = G[k]; so = so(); V = al_frente(V, a, b, so) if q is None else apartar(V, a, b, [(x[0], x[-1]) for x in so], 0.022); v = uv[:, 1]; fijo = np.where(v < 0.03, 1.0, np.where(v < 0.08, 0.35, 0.0))
+        if q is None: out[k] = V; continue
+        out.update(tl.simular({k: dict(V=V, quads=Q, fijo=fijo, **q)}, [(x[0], x[-1]) for x in so], cuadros, viento))
     np.savez(ruta, **{k + 'V': v for k, v in out.items()}, **{k + 'n': np.array(G[k][4:]) for k in G})
 def prendas(k=1.0):
     """Las prendas ya caídas, con los puntos que van al archivo. {nombre: (V, T, uv, curva de la tela)}"""

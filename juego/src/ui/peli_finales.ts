@@ -17,6 +17,8 @@ import { figura, estrellas, humito, copos, bruma, esquirlas, ruta } from './peli
 import { suelto } from './pintura_gl';
 import { tomaHeroe, tomaPonerse, heroeAOscuras, aroDetras, hondoDe, rayos, vaho, gloria, ORO } from './heroe_corona';
 import { enBanco, adelantar, precalentar } from '../audio/banco';
+import { tomaForja } from './escenas3d/toma';
+import { BAJA3 } from './escenas3d/fin_baja';
 
 type Par = [string, string];
 const FUEGO: V3 = [1, 0.42, 0.14], LUNA: V3 = [0.62, 0.74, 1], ROJO: V3 = [1, 0.22, 0.07], TIBIO: V3 = [1, 0.62, 0.30], ALBA: V3 = [1, 0.72, 0.52];
@@ -94,12 +96,14 @@ const recibe = (dur: number, textos: Texto[]): Toma => tomaCuadro('auren', 'au',
 }, { entra: 1.2, sale: 0, textos, sonidos: con('fv_manos', [s(0, 'dron_frio', 0.6), s(0.3, 'coro_vesperio', 0.5, { tono: 0.6 }), s(2.2, 'sub', 0.55), { t: 2.22, id: 'golpe_metal', vol: 0.22, tono: 0.8 }, s(dur - 1.7, 'viento_nieve', 0.4, { tono: 0.6 })]) });
 /** Auren, de negro, baja la Escalera gris con algo contra el pecho que todavía alumbra un poco. */
 const BAJADA: [number, number, number, number][] = [[-1.0, 512, 268, 26], [1.4, 556, 289, 29], [3.0, 604, 308, 33], [4.1, 615, 325, 36], [5.6, 582, 343, 40], [7.4, 536, 364, 45], [9.6, 480, 392, 53]];
-const bajaAuren = (dur: number, textos: Texto[]): Toma => tomaCuadro('baja', 'a7', dur, (k, t) => {
+const bajaVieja = (dur: number, textos: Texto[]): Toma => tomaCuadro('baja', 'a7', dur, (k, t) => {
   const r = ruta(BAJADA, t), ap = sua(0.4, 3.8, t), izq = sua(3.7, 4.4, t), paso = Math.abs(Math.sin(t * 3.6)) * 0.035 * r.s, y = r.y - paso; k.camara([[0, 640, 232, 2.35, 0.5], [dur, 652, 290, 1.96, -0.2]]); jardinGris(k); k.px = claves([[0, 10], [dur, -8]], t); k.foco = 0.44; k.desenfoque = 2.5; k.filo = 0.5; k.sat = 0.64; k.amb = [0.94, 0.98, 1.08];
   for (const [a, esp] of [[1 - izq, false], [izq, true]] as [number, boolean][]) figura(k, 'figura', r.x, y, r.s, { c: [0.30, 0.29, 0.32], b: 0.44, onda: 0.9, espejo: esp, a, pie: 0.72 });
   resplandor(k, r.x, y - r.s * 0.60, 15, ORO, 0.60 * (1 - ap) + 0.07, 0.45); k.luz(r.x, y - r.s * 0.4, 14, 54, ORO, 0.9 * (1 - 0.9 * ap), true); motas(k, r.x, y - r.s * 0.6, 14, 18, 12, [1, 0.84, 0.5], { a: 0.7 * (1 - ap), b: 0.45, sube: 9, g: 0.5 });
   nieve(k, 120, { vx: 5, vy: 22, c: [0.62, 0.61, 0.62], a: 0.85, g: 0.75 }); humo(k, 0, 560, 470, 9, 20, { ancho: 700, sube: 40, b: 0.6, c: [0.26, 0.255, 0.26], a: 0.6 });
 }, { entra: 0.9, sale: 0.8, textos, sonidos: con('fv_baja', [s(0, 'viento_nieve', 0.5, { tono: 0.75 }), ...[0.5, 1.4, 2.3, 3.2, 4.1, 5.0].filter((x) => x < dur - 0.6).map((t, i) => ({ t, id: 'golpe_metal', vol: 0.07 - i * 0.008, tono: 0.55 } as SonidoToma))]) });
+/** La misma, en 3D (escenas3d/fin_baja.ts): la escalera de mármol partida que dobla en el aire y él de negro, a contraluz, con el bulto contra el pecho. */
+const bajaAuren = (dur: number, textos: Texto[]): Toma[] => { const v = bajaVieja(dur, textos); return tomaForja(BAJA3, { entra: 0.9, sale: 0.8, textos, sonidos: v.sonidos }, v); };
 /** La cripta nueva: los que cantan, de día y de noche, y lo de abajo que se va quedando quieto. */
 const cripta = (dur: number, textos: Texto[]): Toma => tomaCuadro('cripta', 'l3', dur, (k, t) => {
   const u = t / dur, di = 0.5 - 0.5 * Math.cos(u * 4 * Math.PI), la = lub(t * 0.85), se = mez(1.10, 0.24, sua(0.10, 0.84, u)) * (0.78 + 0.34 * la), L: V3 = [mez(LUNA[0], 1, di), mez(LUNA[1], 0.86, di), mez(LUNA[2], 0.62, di)];
@@ -440,7 +444,7 @@ async function bajarPistas(fin: Final, tomas: Toma[], ecos: boolean) { const ids
 export function peliFinal(fin: Final, d: DatosHeroe, vigdis: string | undefined, ecos: Par[]): Guion {
   const ep = EPILOGOS[fin], l = ep.lineas, V = vigdis === 'salvar' || vigdis === 'sacrificar' ? ep.vigdis[vigdis] : null, D = (p: Par, min = 8) => leer(p, min), t = (p: Par, dur: number, t0 = 0.8) => T(p, t0, dur - 0.5), tomas: Toma[] = []; void d;
   if (fin === 'vigilia') {
-    tomas.push(recibe(6.8, T(parte(l[0], 0, 2), 0.7, 6.0)), bajaAuren(7.4, T(parte(l[0], 2, 4), 0.5, 6.8)), cripta(D(l[1]), t(l[1], D(l[1]))), vela(D(l[2]), t(l[2], D(l[2]))));
+    tomas.push(recibe(6.8, T(parte(l[0], 0, 2), 0.7, 6.0)), ...bajaAuren(7.4, T(parte(l[0], 2, 4), 0.5, 6.8)), cripta(D(l[1]), t(l[1], D(l[1]))), vela(D(l[2]), t(l[2], D(l[2]))));
     if (V && vigdis === 'salvar') tomas.push(deshielo(8.4, T(parte(V, 0, 2), 0.7, 7.8)), canta(8.2, T(parte(V, 2, 4), 0.5, 7.6))); else if (V) tomas.push(tibia(D(V), t(V, D(V))));
     tomas.push(...ecos.map(eco)); { const q = D(l[3], 10); const f = velan(q, T(l[3], 1.0, q - 0.6)); tomas.push({ ...f, sonidos: con('fv_fuego', [s(0, 'brasa_nace', 0.4), s(0.4, 'coro_vesperio', 0.4, { tono: 0.8 }), ...latidos(0.5, q * 0.62, 1.18, 0.5)]) }); }
     tomas.push(titulo(ep.titulo, 'a1', 'fv_titulo', (k, tl) => { k.camara([[0, 540, 300, 1.12, 0.2], [8.5, 560, 270, 1.3, -0.1]]); abadia(k, tl, () => 1.9, { frio: 1.02 }); k.luz(650, 350, -20, 230, ROJO, 0.10 + 0.08 * lub(tl * 0.7)); nieve(k, 60, { vx: 8, vy: 16, c: [0.5, 0.52, 0.56], a: 0.4, g: 0.7 }); }));

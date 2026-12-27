@@ -52,7 +52,7 @@ def arriba(x, y, z):
 @njit(cache=True, fastmath=True)
 def abajo(x, y, z):
     """La quijada, en su lugar de boca cerrada."""
-    fi = _angulo(x, y); zm = boca_z(fi); fin = suave(1.95, 1.25, abs(fi)); h = max(0.0, zm - z); ro = 0.975 - 0.35 * h - 17.0 * h * h; d = (_herr(x, y) - ro) * 0.195; d = max(d, zm - 0.120 - z, y - 0.06)
+    fi = _angulo(x, y); zm = boca_z(fi); fin = suave(1.95, 1.25, abs(fi)); h = max(0.0, zm - z); ro = 0.985 - 0.10 * h - 7.0 * h * h; d = (_herr(x, y) - ro) * 0.195; d = max(d, (zm - 0.138 - z) * 0.9, y - 0.06)
     d = une(d, labio(x, y, z, zm - 0.0170, 0.0170 * fin + 0.002, -0.0025 * fin - 0.012 * (1 - fin)), 0.036); return max(d, (z - zm) * 0.9)
 @njit(cache=True, fastmath=True)
 def _cerrar(y, z): a, b = y - QUI[0], z - QUI[1]; return QUI[0] + a * _cA + b * _sA, QUI[1] - a * _sA + b * _cA
@@ -109,18 +109,20 @@ def carnes(x, y, z):
     d = une(d, huevo(x, y, z, 0, 0.175, 1.390, 0.400, 0.265, 0.225), 0.10); d = une(d, huevo(x, y, z, 0, 0.130, 1.520, 0.255, 0.215, 0.150), 0.09); d = une(d, hueso(X, y, z, 0.120, 0.105, 1.500, 0.380, 0.115, 1.395, 0.150, 0.130), 0.09); d = une(d, hueso(x, y, z, 0, 0.090, 1.380, 0, -0.090, 1.520, 0.235, 0.205), 0.08)
     d = une(d, v, 0.055)                                                                                         # el vientre se apoya y hace pliegue
     px, pz = giro(X - 0.212, z - 1.095, 0.26); d = une(d, huevo(px, y, pz, 0, -0.160, 0, 0.212, 0.165, 0.140), 0.016 + 0.120 * suave(1.090, 1.230, z))                      # el pecho, vencido sobre el vientre
-    d = une(d, huevo(X, y, z, 0.340, 0.060, 1.060, 0.100, 0.150, 0.095), 0.080)                                  # el rollo del costado
+    d = une(d, huevo(X, y, z, 0.290, 0.070, 1.040, 0.092, 0.150, 0.095), 0.080)                                  # el rollo del costado
     d = une(d, huevo(X, y, z, 0.330, 0.130, 0.860, 0.130, 0.190, 0.085), 0.040); d = une(d, huevo(X, y, z, 0.360, 0.110, 0.640, 0.120, 0.200, 0.100), 0.050)
     return d
 @njit(cache=True, fastmath=True)
 def brazo(X, y, z):
     ax, ay, az = _ho; bx, by, bz = _co; cx, cy, cz = _mu
-    d = huevo(X, y, z, ax + 0.010, ay, az + 0.005, 0.168, 0.172, 0.180); d = une(d, hueso(X, y, z, ax + 0.04, ay + 0.02, az - 0.06, bx, by, bz, 0.142, 0.104), 0.060)
-    d = une(d, huevo(X, y, z, 0.565, 0.135, 1.095, 0.112, 0.125, 0.130), 0.050); d = une(d, huevo(X, y, z, bx + 0.006, by + 0.018, bz - 0.004, 0.108, 0.104, 0.104), 0.030)
+    d = huevo(X, y, z, ax + 0.010, ay, az + 0.005, 0.168, 0.172, 0.180); d = une(d, hueso(X, y, z, ax + 0.05, ay + 0.02, az - 0.06, bx + 0.012, by, bz, 0.136, 0.104), 0.060)
+    d = une(d, huevo(X, y, z, 0.592, 0.140, 1.095, 0.108, 0.125, 0.130), 0.050); d = une(d, huevo(X, y, z, bx + 0.006, by + 0.018, bz - 0.004, 0.108, 0.104, 0.104), 0.030)
     d = une(d, hueso(X, y, z, bx, by, bz, cx, cy, cz, 0.104, 0.062), 0.040); d = une(d, huevo(X, y, z, bx - 0.030, by - 0.130, bz - 0.125, 0.092, 0.140, 0.105), 0.050)
     return d
 @njit(cache=True, fastmath=True)
-def base(x, y, z): return une(carnes(x, y, z), brazo(abs(x), y, z), 0.045 + 0.075 * suave(1.24, 1.42, z))
+def base(x, y, z): return une(carnes(x, y, z), brazo(abs(x), y, z), 0.020 + 0.100 * suave(1.17, 1.40, z))
+@njit(cache=True, fastmath=True)
+def _brazos(x, y, z): return brazo(abs(x), y, z)
 def _al_cuerpo(o, d, fn=None, t=0.9):
     """Desde afuera hacia `o` por la dirección `d`: dónde toca la piel."""
     fn = fn or base; o, d = _v(*o), _u(_v(*d))
@@ -238,7 +240,7 @@ def tubos(P, R, lados=4, ref=None, T2=None, fibra=0.0, dado=None, chato=1.0, tap
         r = r * (1 + fibra * (0.62 - np.abs(np.sin(g * 2.5 + fa)) * 1.0 + 0.40 * (0.6 - np.abs(np.sin(g * 5.5 + 2.3 * np.sin(s_ * 11 + fa * 2) + fa * 1.7))) + 0.22 * np.sin(s_ * 34 + g * 2 + fa * 3)))
     V = P[:, :, None] + W[:, :, None] * (np.cos(e)[None, None, :, None] * r[..., None]) + H[:, :, None] * (np.sin(e)[None, None, :, None] * r[..., None] * chato); q = n * lados
     a = np.array([(k * lados + j, k * lados + (j + 1) % lados, (k + 1) * lados + (j + 1) % lados, (k + 1) * lados + j) for k in range(n - 1) for j in range(lados)]); t1 = np.concatenate([a[:, [0, 1, 2]], a[:, [0, 2, 3]]])
-    kk = sorted(set(list(range(0, n - 1, 2)) + [n - 1])) if n > 4 else list(range(n)); js = list(range(0, lados, 2)) if lados >= 8 else list(range(lados)) if lados != 4 else [0, 1, 2, 3]; b = np.array([(kk[i] * lados + js[j], kk[i] * lados + js[(j + 1) % len(js)], kk[i + 1] * lados + js[(j + 1) % len(js)], kk[i + 1] * lados + js[j]) for i in range(len(kk) - 1) for j in range(len(js))]); t2 = np.concatenate([b[:, [0, 1, 2]], b[:, [0, 2, 3]]])
+    kk = sorted(set(list(range(0, n - 1, 2)) + [n - 1])) if n > 4 else list(range(n)); js = list(range(0, lados, 2)) if lados >= 8 else [0, lados // 3 + (lados == 5), (2 * lados) // 3 + (lados == 4)] if lados > 3 else [0, 1, 2]; b = np.array([(kk[i] * lados + js[j], kk[i] * lados + js[(j + 1) % len(js)], kk[i + 1] * lados + js[(j + 1) % len(js)], kk[i + 1] * lados + js[j]) for i in range(len(kk) - 1) for j in range(len(js))]); t2 = np.concatenate([b[:, [0, 1, 2]], b[:, [0, 2, 3]]])
     B = (np.arange(m) * q)[:, None, None]; T = (t1[None] + B).reshape(-1, 3); T2 = (t2[None] + B).reshape(-1, 3); V = V.reshape(-1, 3); N = f.normales_malla(V, T); cen = np.repeat(P.reshape(-1, 3), lados, 0)
     if (N * (V - cen)).sum() < 0: T, T2, N = T[:, ::-1], T2[:, ::-1], -N
     return dict(V=V, N=N, T=T.astype(np.int32), T2=T2.astype(np.int32), th=np.tile(np.arange(lados) / lados, m * n), k=np.repeat(np.tile(np.arange(n) / (n - 1), m), lados), m=np.repeat(np.arange(m), q), eje=cen, r=np.repeat(R.reshape(-1), lados), fibra=float(fibra))
@@ -312,7 +314,7 @@ def ruedo(a, v, sale=0.0):
     a, v = np.broadcast_arrays(np.asarray(a, float), np.asarray(v, float)); v = np.maximum(v, -1.0); zt = alto_ruedo(a); z = zt + (0.014 - zt) * v; r0 = piel_en(a, zt); r1 = np.maximum(0.62, r0 + 0.10) + 0.05 * np.sin(a * 2 * np.pi * 3 + 1); r = np.where(v < 0, piel_en(a, np.minimum(z, 1.45)), np.maximum(piel_en(a, np.maximum(z, 0.30)) * (z > 0.24) + 0.010, r0 + (r1 - r0) * np.maximum(v, 0) ** 1.5)) + sale; q = a * 2 * np.pi; return np.stack([np.sin(q) * r, 0.045 - np.cos(q) * r, z], -1)
 def _manojos(dado):
     """Los manojos del manto: rumbo, de qué altura nace y hasta dónde baja, y cómo serpentea. Atrás nacen entre los hombros y la cintura; a los lados, debajo del brazo; adelante, unos pocos hilos."""
-    NC = 86; x = (np.arange(NC) + dado.random(NC)) / NC * 2 - 1; ca = 0.5 + 0.315 * np.sign(x) * np.abs(x) ** 0.92; at = _sm(0.25, 0.12, np.abs(ca - 0.5)); z0 = (0.56 + 0.34 * dado.random(NC)) * (1 - at) + (0.66 + 0.76 * dado.random(NC) ** 0.75) * at; zt = alto_ruedo(ca); return dict(n=NC, a=ca, v0=(zt - z0) / (zt - 0.014), v1=0.78 + 0.26 * dado.random(NC), f=dado.random((NC, 3)) * 6.28, at=at)
+    NC = 86; x = (np.arange(NC) + dado.random(NC)) / NC * 2 - 1; ca = 0.5 + 0.315 * np.sign(x) * np.abs(x) ** 0.92; at = _sm(0.25, 0.12, np.abs(ca - 0.5)); z0 = (0.56 + 0.34 * dado.random(NC)) * (1 - at) + (0.78 + 0.64 * dado.random(NC) ** 0.62) * at; zt = alto_ruedo(ca); return dict(n=NC, a=ca, v0=(zt - z0) / (zt - 0.014), v1=0.78 + 0.26 * dado.random(NC), f=dado.random((NC, 3)) * 6.28, at=at)
 def _hebras(dado, M, n, ns, lados, r0, fi, todas, sube=0.0, corta=0.0, sale=0.0):
     """`n` hebras repartidas en los manojos: se juntan, se retuercen, se cruzan con las de al lado y se abren en el piso."""
     c = np.concatenate([np.arange(M['n']), dado.integers(0, M['n'], n - M['n'])]) if todas else dado.integers(0, M['n'], n); w = np.linspace(0, 1, ns)[None]; q = lambda: dado.random((n, 1)); v0 = M['v0'][c][:, None] + (0.30 * q() ** 1.5 - sube * q()); v1 = np.minimum(M['v1'][c][:, None] + 0.12 * (q() - 0.5) - corta * q(), 1.03); v1 = np.maximum(v1, v0 + 0.30); v = v0 + (v1 - v0) * w; F = M['f'][c]; g = q() * 6.28 + v * (3.0 + 5.0 * q()); jun = 0.30 + 0.70 * np.abs(np.cos((v + 0.3 * q()) * 3.0)) ** 1.5; rm = (0.016 + 1.6 * r0) * jun * (0.35 + q())
@@ -322,7 +324,7 @@ def ruedo_hilos(dado):
     M = _manojos(dado); return [_hebras(dado, M, 136, 14, 6, 0.0150, 0.18, True), _hebras(dado, M, 150, 11, 4, 0.0062, 0.0, False, sube=0.1)]
 def algas(dado):
     """Lo mismo pero de alga: el verde negro del pelo que le sigue por la espalda."""
-    M = _manojos(dado); q = _hebras(dado, M, 270, 11, 3, 0.0052, 0.0, True, sube=0.30, corta=0.55, sale=0.030); q['calor'] = q['calor'] * 0; q['uu'] = q['m'] * 0.137 % 1.7 + q['th'] * 0.03; q['var'] = dado.random(270)[q['m']]; return juntar([q], 'algas', 2)
+    M = _manojos(dado); q = _hebras(dado, M, 230, 11, 3, 0.0054, 0.0, True, sube=0.30, corta=0.55, sale=0.030); q['calor'] = q['calor'] * 0; q['uu'] = q['m'] * 0.137 % 1.7 + q['th'] * 0.03; q['var'] = dado.random(230)[q['m']]; return juntar([q], 'algas', 2)
 def raigones(dado):
     """Las medianas, entre las grandes: arriba van con la cadera y abajo se arrastran con el ruedo."""
     P, R, lug = [], [], []
@@ -374,8 +376,8 @@ def pelo_en(G, u, v):
     x = np.clip(u, 0, 1) * (NPU - 1); y = np.clip(v, 0, 1) * (NPF - 1); i = np.minimum(np.floor(x).astype(int), NPU - 2); j = np.minimum(np.floor(y).astype(int), NPF - 2); a, b = (x - i)[..., None], (y - j)[..., None]; a2 = a * a * (3 - 2 * a); return (G[i, j] * (1 - a2) + G[i + 1, j] * a2) * (1 - b) + (G[i, j + 1] * (1 - a2) + G[i + 1, j + 1] * a2) * b
 def pelo(dado, G):
     """Mechones mojados: cada uno un manojo que se junta en punta, con su largo y su onda; hebras sueltas delante de la cara y la masa mojada de abajo."""
-    fu = CAB + _v(0, 0.04, -0.06); L = []; C = f._campos(_todo); NM = 78; um = (np.arange(NM) + dado.random(NM)) / NM; um = np.where(dado.random(NM) < 0.26, np.where(um < 0.5, um * 0.30, 1 - (1 - um) * 0.30), um); m0, m1 = 0.02 + 0.20 * dado.random(NM), 0.54 + 0.50 * dado.random(NM) ** 0.8; fa = dado.random((NM, 3)) * 6.28; sal = 0.002 + 0.026 * dado.random(NM) ** 2.0; an = 0.45 + 1.1 * dado.random(NM)
-    for tanda, (n, ns, lados, r0) in enumerate(((210, 13, 4, 0.0078), (300, 11, 3, 0.0046), (16, 13, 4, 0.0056))):
+    fu = CAB + _v(0, 0.04, -0.06); L = []; C = f._campos(_todo); NM = 78; um = (np.arange(NM) + dado.random(NM)) / NM; um = np.where(dado.random(NM) < 0.26, np.where(um < 0.5, um * 0.30, 1 - (1 - um) * 0.30), um); m0, m1 = 0.02 + 0.20 * dado.random(NM), np.minimum(0.54 + 0.50 * dado.random(NM) ** 0.8 + 0.20 * _sm(0.36, 0.16, np.abs(um - 0.5)), 1.04); fa = dado.random((NM, 3)) * 6.28; sal = 0.002 + 0.026 * dado.random(NM) ** 2.0; an = 0.45 + 1.1 * dado.random(NM)
+    for tanda, (n, ns, lados, r0) in enumerate(((210, 13, 4, 0.0078), (300, 11, 3, 0.0046), (10, 13, 4, 0.0052))):
         q_ = lambda: dado.random((n, 1)); w = np.linspace(0, 1, ns)[None]
         if tanda < 2:
             c = np.concatenate([np.arange(NM), dado.integers(0, NM, n - NM)]); v0 = m0[c][:, None] + 0.12 * q_(); v1 = np.minimum(m1[c][:, None] * (0.84 + 0.18 * q_()), 1.04); v = v0 + (v1 - v0) * w; F = fa[c]; jun = 1 - 0.84 * _sm(0.30, 1.0, v / m1[c][:, None]); g = q_() * 6.28 + v * (4 + 7 * q_()); q2 = q_() ** 0.5; A = an[c][:, None]
@@ -383,7 +385,9 @@ def pelo(dado, G):
         else: v0, v1 = 0.05 + 0.10 * q_(), 0.46 + 0.42 * q_(); v = v0 + (v1 - v0) * w; b_ = np.arange(n)[:, None] % 2; uu = np.abs(b_ - 0.055 * q_() - 0.010 * np.sin(q_() * 6 + v * 15)); ca = 0.004 + 0.012 * q_(); del_ = (0.015 + 0.060 * q_()) * _sm(0.14, 0.36, v) * _sm(1.05, 0.60, v)
         uu = np.clip(uu, 0, 1); P = pelo_en(G, uu, v); o = _u((P - fu) * [1, 1, 0.35]); P = P + o * (ca + 0 * v)[..., None]; P[..., 1] -= del_; P[..., 0] *= 1 - del_ * 1.8; P = P + np.stack([0.007 * np.sin(uu * 90 + v * 17), 0.007 * np.sin(uu * 130 + v * 14), 0 * v], -1) * _sm(0.25, 0.9, v)[..., None]
         q = P.reshape(-1, 3)
-        for _ in range(4): d = C[3](q); N = C[2](q, 0.006); q = q + N * np.clip(0.006 - d, 0, 0.03)[:, None]
+        for vu in range(4):
+            for _ in range(3): d = C[3](q); N = C[2](q, 0.006); q = q + N * np.clip(0.007 - d, 0, 0.03)[:, None]
+            if vu < 3: Z = q.reshape(P.shape).copy(); Z[:, 1:-1] = 0.5 * Z[:, 1:-1] + 0.25 * (Z[:, :-2] + Z[:, 2:]); q = Z.reshape(-1, 3)
         P = q.reshape(P.shape); R = r0 * (0.55 + 0.95 * q_() ** 1.6) * (0.30 + 0.70 * _sm(0.0, 0.12, w)) * (1 - 0.88 * w ** 2.4); q = tubos(P, R, lados, ref=np.broadcast_to(o, P.shape)); q['uu'] = q['m'] * 0.137 % 1.7 + q['th'] * 0.03; q['vv'] = np.repeat(v.reshape(-1), lados) * 0.9; q['var'] = dado.random(n)[q['m']]; q['calor'] = np.zeros(len(q['V'])); q['lugar'] = np.stack([np.repeat(uu.reshape(-1), lados), np.repeat(v.reshape(-1), lados)], 1); L.append(q)
     p = juntar(L, 'pelo', 2)
     nu, nv = 120, 26; U, W = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 0.62, nv + 1), indexing='ij'); P = pelo_en(G, U, W); o = _u((P - fu) * [1, 1, 0.6]); s_ = U * 34 + 0.9 * np.sin(W * 13 + U * 40); al = 0.004 + 0.0085 * np.abs(np.sin(s_ * 3.14159 * 1.0)) ** 0.7 + 0.004 * np.sin(s_ * 9.0 + W * 20); al = al * _sm(0.62, 0.40, W) - 0.004 * _sm(0.45, 0.62, W); P = P + o * al[..., None]; V = P.reshape(-1, 3); m = nv + 1; T = np.array([(i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1) for i in range(nu) for j in range(nv)] + [(i * m + j, (i + 1) * m + j + 1, i * m + j + 1) for i in range(nu) for j in range(nv)], np.int32); N = f.normales_malla(V, T)
@@ -414,7 +418,7 @@ def _pegar(P, fn, alto):
 def bejucos(dado):
     """Los que le crecieron encima: bajan del cuello por el pecho, suben del nido por el vientre y se le enroscan en los brazos, siempre con brazos."""
     C = f._campos(base); S = []
-    for x, y, z, dx, dy, dz, pasos, r in ((-0.20, -0.20, 1.40, 0.10, -0.2, -1, 78, 0.0088), (0.19, -0.20, 1.39, -0.25, -0.2, -1, 74, 0.0084), (-0.36, -0.02, 1.16, 0.7, -0.6, -0.6, 62, 0.0070), (0.36, -0.02, 1.18, -0.7, -0.6, -0.6, 66, 0.0072), (-0.05, -0.25, 1.33, -0.4, -0.3, -1, 60, 0.0062), (-0.42, -0.05, 0.92, 0.6, -0.8, -0.35, 54, 0.0066), (0.43, -0.05, 0.86, -0.5, -0.8, -0.2, 50, 0.0062)): S.append((_v(x, y, z), _v(dx, dy, dz), pasos, r, _v(0, 0, -0.30)))
+    for x, y, z, dx, dy, dz, pasos, r, fx in ((-0.24, -0.18, 1.38, 0.9, -0.2, -0.75, 74, 0.0084, 0.22), (0.20, -0.20, 1.39, -1.0, -0.2, -0.60, 80, 0.0088, -0.26), (-0.40, -0.02, 1.12, 1.0, -0.5, -0.35, 66, 0.0072, 0.20), (0.40, -0.02, 1.10, -0.8, -0.6, -0.55, 62, 0.0070, -0.12), (0.05, -0.25, 1.33, 0.7, -0.3, -0.9, 52, 0.0060, 0.16), (-0.44, -0.05, 0.88, 0.9, -0.7, 0.10, 54, 0.0064, 0.10), (0.44, -0.05, 0.80, -0.9, -0.7, 0.25, 50, 0.0062, -0.10)): S.append((_v(x, y, z), _v(dx, dy, dz), pasos, r, _v(fx, 0, -0.16)))
     for i in range(15): a = math.radians(-118 + 236 * (i + 0.8 * dado.random()) / 15); S.append((_v(math.sin(a) * 0.36, 0.0 - math.cos(a) * 0.42, 0.37), _v(0.5 * (dado.random() - 0.5), 0, 1), int(16 + 34 * dado.random()), 0.0050 + 0.0038 * dado.random(), _v(0, 0, 0.16)))
     for s_ in (1, -1):
         for A, B, t, g, n, r in ((HOM, COD, 0.05, 1.0, 62, 0.0076), (HOM, COD, 0.55, -0.8, 48, 0.0060), (COD, MUN, 0.00, 1.1, 58, 0.0068), (COD, MUN, 0.45, -0.9, 30, 0.0052)): c = (A + (B - A) * t) * [s_, 1, 1]; ax = _u((B - A) * [s_, 1, 1]); w = _u(np.cross(ax, _v(0.1, 1, 0.3))); S.append((c + w * 0.16, _u(np.cross(ax, w)) * g + ax * 0.75, n, r, ax * 0.10))
@@ -424,7 +428,7 @@ def bejucos(dado):
         for _ in range(5): d = C[3](P); N = C[2](P, 0.006); P = P - N * np.clip(d - 0.003, -0.06, 0.06)[:, None]
         R.append(P.copy()); ND = [N.copy()]
         for k in range(NMAX - 1):
-            vir = vir * 0.86 + dado.normal(size=m) * 0.13; lat = np.cross(N, D); D = D + lat * vir[:, None] * 0.55 + F * 0.35; D = _u(D - N * (D * N).sum(1, keepdims=True)); P = P + D * paso
+            vir = vir * 0.88 + dado.normal(size=m) * 0.17; lat = np.cross(N, D); D = D + lat * vir[:, None] * 0.55 + F * 0.35; D = _u(D - N * (D * N).sum(1, keepdims=True)); P = P + D * paso
             for _ in range(3): d = C[3](P); N = C[2](P, 0.006); P = P - N * np.clip(d - 0.003, -0.03, 0.03)[:, None]
             R.append(P.copy()); ND.append(N.copy())
         return np.stack(R, 1), np.stack(ND, 1)
@@ -493,7 +497,7 @@ def armar(prev=True):
     dado = np.random.default_rng(3); L = []; K = 0.7 if prev else 1.0
     V, N, T = malla_sdf(cuerpo, ((-0.86, -0.66, 0.22), (0.86, 0.56, 1.72)), 0.0062 if not prev else 0.0085, int(62000 * K)); L.append(Pieza('cuerpo', V, N, T, 0, uv=np.stack([tirante(V), np.zeros(len(V))], 1), calor=brillo_huevos(V)))
     V, N, T = malla_sdf(cabeza, ((-0.30, -0.35, -0.52), (0.30, 0.30, 0.27)), 0.0032 if not prev else 0.0044, int(36000 * K)); g = _u_l(V); fi = np.arctan2(V[:, 0] / BA, -(V[:, 1] - BY) / BB); zm = np.array([boca_z(float(q)) for q in fi]); yz = np.array([_cerrar(float(a), float(b)) for a, b in V[:, 1:]]); he = np.sqrt((V[:, 0] / BA) ** 2 + ((V[:, 1] - BY) / BB) ** 2); la = np.maximum(_sm(0.036, 0.012, np.abs(V[:, 2] - zm - 0.016)) * (g[:, 0] < g[:, 1] + 0.004), _sm(0.040, 0.014, np.abs(yz[:, 1] - zm + 0.018)) * (g[:, 1] < g[:, 0] + 0.004)) * _sm(0.90, 0.97, he) * _sm(0.03, -0.03, V[:, 1])
-    cu = np.array([cueva(*q) for q in V]); mat = np.where((cu < 0.006) & (he < 0.93), 6, 0); sa = _sm(-0.215, -0.275, V[:, 2]) * _sm(0.10, -0.02, V[:, 1]); L.append(Pieza('cabeza', V + CAB, N, T, mat, uv=np.stack([np.zeros(len(V)), la], 1), var=sa))
+    cu = np.array([cueva(*q) for q in V]); mat = np.where((cu < 0.006) & (he < 0.93), 6, 0); sa = _sm(-0.250, -0.325, V[:, 2]) * _sm(0.10, -0.02, V[:, 1]); L.append(Pieza('cabeza', V + CAB, N, T, mat, uv=np.stack([np.zeros(len(V)), la], 1), var=sa))
     for l, a, b in manos(int(15000 * K), 0.0030 if not prev else 0.0040): L.append(Pieza('mano_' + l, *a, 0, uv=np.zeros((len(a[0]), 2)))); L.append(Pieza('garras_' + l, *b[:3], 3, uv=b[3] * [0.3, 1.0], var=b[4]))
     A, B, C, U, br, w = huevos_malla(6, 14); p = Pieza('huevos', A, B, C, 5, uv=U, calor=br, var=w); p.poca = 0.5; L.append(p)
     for s_, l in ((1, 'i'), (-1, 'd')):
@@ -502,6 +506,11 @@ def armar(prev=True):
     q, ab = dientes(dado); q['uu'] = np.zeros(len(q['V'])); q['vv'] = q['k']; p = juntar([q], 'dientes', 7); p.ab = ab; L.append(p); q = lengua(); q['uu'] = q['th']; q['vv'] = q['k']; q['var'] = np.ones(len(q['V'])); p = juntar([q], 'lengua', 6); p.lugar = np.stack([q['k'], q['k']], 1); L.append(p)
     L += [raices(dado), juntar(ruedo_hilos(dado) + [raigones(dado)], 'ruedo', 1), algas(dado), espinas(dado), bejucos(dado), *pelo(dado, guias())]; return L
 
+def charco(R=1.30, ani=7, lados=44):
+    """Un disco de agua a ras del piso. uv: el lugar en el disco (-1 a 1)."""
+    P = [(0.0, 0.0)] + [((j + 1) / ani, k / lados * 2 * math.pi) for j in range(ani) for k in range(lados)]; r, q = np.array(P).T; U = np.stack([r * np.cos(q), r * np.sin(q)], 1); V = np.concatenate([U * R, np.full((len(U), 1), 0.004)], 1); T = [(0, 1 + k, 1 + (k + 1) % lados) for k in range(lados)]
+    for j in range(ani - 1): a, b = 1 + j * lados, 1 + (j + 1) * lados; T += [(a + k, b + k, b + (k + 1) % lados) for k in range(lados)] + [(a + k, b + (k + 1) % lados, a + (k + 1) % lados) for k in range(lados)]
+    p = Pieza('charco', V, np.tile([[0.0, 0.0, 1.0]], (len(V), 1)), np.array(T, np.int32), 9, uv=U); p.poca = 1.0; return p
 # ------------------------------------------------------------------ el esqueleto, los nodos y el archivo del juego
 NAU, NAV = 18, 4                                                                      # el ruedo: columnas y filas
 ZONAS = {'v_i': (_v(0.33, -0.25, 0.66), 0.34), 'v_d': (_v(-0.33, -0.25, 0.66), 0.34), 'v_f': (_v(0.0, -0.58, 0.68), 0.30), 'v_a': (_v(0.0, -0.42, 0.98), 0.30), 'v_b': (_v(0.0, -0.36, 0.36), 0.34)}
@@ -527,14 +536,16 @@ def montar(ruta='madre', prev=False):
     # --- pesos: primero los huesos, encima la carne que tiembla
     tor = [(1, (0, 0.10, 0.40), H[2]['a'], 0.34), (2, H[2]['a'], H[3]['a'], 0.34), (3, H[3]['a'], (0, 0.10, 1.50), 0.34)]; bra = [t for l, s_ in (('i', 1), ('d', -1)) for t in ((ix['brazo_' + l], HOM * [s_, 1, 1] + (COD - HOM) * [s_, 1, 1] * 0.10, COD * [s_, 1, 1], 0.135), (ix['ante_' + l], COD * [s_, 1, 1], MUN * [s_, 1, 1], 0.085))]
     def cuatro(h, w): o = np.argsort(-w, 1)[:, :4]; w = np.take_along_axis(w, o, 1); w = np.where(w < 0.015, 0, w); return np.take_along_axis(h, o, 1), w / w.sum(1, keepdims=True)
-    def de_cuerpo(V):
-        h, w = ex.pesos_tramos(V, tor + bra, 0.085); q = np.sqrt((((V - VIE) / RV) ** 2).sum(1)); br_ = np.isin(h, [t[0] for t in bra]) @ np.ones(4) * 0 + (np.isin(h, [t[0] for t in bra]) * w).sum(1); vi = 0.94 * _sm(1.32, 1.02, q) * _sm(0.24, -0.16, V[:, 1]) * (1 - br_); E = []; tot = np.zeros(len(V))
+    def de_cuerpo(V, con=True):
+        h, w = ex.pesos_tramos(V, tor + (bra if con else []), 0.085)
+        if con: de = _sm(-0.050, 0.040, f._campos(carnes)[3](V) - f._campos(_brazos)[3](V)); eb = np.isin(h, [t[0] for t in bra]); w2 = np.where(eb, w * de[:, None], w); su = w2.sum(1); so = su < 1e-3; w = np.where(so[:, None], w, w2 / np.maximum(su, 1e-3)[:, None]); h[so & (de < 0.5)] = 3
+        q = np.sqrt((((V - VIE) / RV) ** 2).sum(1)); br_ = np.isin(h, [t[0] for t in bra]) @ np.ones(4) * 0 + (np.isin(h, [t[0] for t in bra]) * w).sum(1); vi = 0.94 * _sm(1.32, 1.02, q) * _sm(0.24, -0.16, V[:, 1]) * (1 - br_); E = []; tot = np.zeros(len(V))
         for n, (c, r) in ZONAS.items(): b = 0.62 * vi * np.clip(1 - np.linalg.norm(V - c, axis=1) / r, 0, 1) ** 0.8; E.append((ix[n], b)); tot = tot + b
         for n, (c, r) in SENO.items(): b = 0.85 * _sm(1.0, 0.25, np.linalg.norm((V - c) * [1, 1, 1.35], axis=1) / r) * _sm(0.02, -0.10, V[:, 1]) * (1 - br_); vi = vi * (1 - b); E = [(i, x * (1 - b)) for i, x in E]; E.append((ix[n], b))
         re = np.clip(vi - sum(x for i, x in E[:5]), 0, 1); E.append((ix['vientre'], re)); s_ = sum(x for _, x in E); return cuatro(np.concatenate([h] + [np.full((len(V), 1), i) for i, _ in E], 1), np.concatenate([w * (1 - s_)[:, None]] + [x[:, None] for _, x in E], 1))
     def fijo(p, i): p.huesos = np.tile([[i, 0, 0, 0]], (len(p.V), 1)); p.pesos = np.tile([[1.0, 0, 0, 0]], (len(p.V), 1))
     Q['cuerpo'].huesos, Q['cuerpo'].pesos = de_cuerpo(Q['cuerpo'].V); lo = np.concatenate([np.tile(q[:3], (6 * 14 + 1, 1)) for q in HUEVOS]); Q['huevos'].huesos, Q['huevos'].pesos = de_cuerpo(lo); Q['bejucos'].huesos, Q['bejucos'].pesos = de_cuerpo(Q['bejucos'].eje); Q['espinas'].huesos, Q['espinas'].pesos = de_cuerpo(Q['espinas'].raiz)
-    c = Q['cabeza']; q = c.V - CAB; j = de_quijada(q); gar = _sm(-0.200, -0.290, q[:, 2]) * _sm(0.140, 0.020, q[:, 1]) * _sm(0.36, 0.14, np.linalg.norm((q - (BUC - CAB)) * [1, 1, 1.1], axis=1)); pe = _sm(-0.330, -0.470, q[:, 2]); cu = _sm(-0.150, -0.300, q[:, 2]) * (1 - j); b = 0.94 * gar * (1 - 0.5 * pe); r = 1 - b; pj = j * r; r = r - pj; pp = r * pe; r = r - pp; pc = r * cu; r = r - pc; c.huesos = np.tile([[ix['buche'], ix['mandibula'], 3, 4, 5]], (len(c.V), 1)); c.huesos, c.pesos = cuatro(c.huesos, np.stack([b, pj, pp, pc, r], 1))
+    c = Q['cabeza']; q = c.V - CAB; j = de_quijada(q); gar = _sm(-0.215, -0.355, q[:, 2]) * _sm(0.140, 0.020, q[:, 1]) * _sm(0.36, 0.14, np.linalg.norm((q - (BUC - CAB)) * [1, 1, 1.1], axis=1)); pe = _sm(-0.330, -0.470, q[:, 2]); cu = _sm(-0.150, -0.300, q[:, 2]) * (1 - j); b = 0.94 * gar * (1 - 0.5 * pe); r = 1 - b; pj = j * r; r = r - pj; pp = r * pe; r = r - pp; pc = r * cu; r = r - pc; c.huesos = np.tile([[ix['buche'], ix['mandibula'], 3, 4, 5]], (len(c.V), 1)); c.huesos, c.pesos = cuatro(c.huesos, np.stack([b, pj, pp, pc, r], 1))
     for l in 'id':
         s_ = 1 if l == 'i' else -1; fijo(Q['ojo_' + l], ix['ojo_' + l]); fijo(Q['pa_' + l], ix['pa_' + l]); fijo(Q['pb_' + l], ix['pb_' + l]); J = DEDOS[l]; tr = [(ix['ante_' + l], COD * [s_, 1, 1], MUN * [s_, 1, 1] - (MUN - COD) * [s_, 1, 1] * 0.03, 0.060)] + [(ix['mano_' + l], MUN * [s_, 1, 1], J[i, 0], 0.030) for i in range(4)] + [(ded[l][i][k], J[i, k], J[i, k + 1], 0.024) for i in range(4) for k in range(3)]; p = Q['mano_' + l]; p.huesos, p.pesos = ex.pesos_tramos(p.V, tr, 0.018)
         p = Q['garras_' + l]; k = np.round(p.var * 3).astype(int); p.huesos = np.stack([np.array([ded[l][i][2] for i in range(4)])[k]] + [k * 0] * 3, 1); p.pesos = np.tile([[1.0, 0, 0, 0]], (len(p.V), 1))
@@ -551,14 +562,15 @@ def montar(ruta='madre', prev=False):
     for n in ('pelo', 'masa_pelo'): Q[n].huesos, Q[n].pesos = ex.pesos_rejilla(np.clip(Q[n].lugar, 0, 1), NPU, NPV, False, b0)
     A = np.arange(NAU) / NAU; U, W = np.meshgrid(A, np.linspace(0, 1, NAV), indexing='ij'); N = ruedo(U, W).reshape(-1, 3); fila = W.reshape(-1); al = _sm(0.55, 0.95, N[:, 2]) * (fila == 0); z = al * 0; b1 = tela('ruedo', N, NAU, NAV, True, np.tile([[1, 2, 0, 0]], (len(N), 1)), np.stack([1 - al * 0.5, al * 0.5, z, z], 1)); 
     for n in ('ruedo', 'algas'):
-        p = Q[n]; p.huesos, p.pesos = ex.pesos_rejilla(np.stack([p.lugar[:, 0] % 1.0, np.clip(p.lugar[:, 1], 0, 1)], 1), NAU, NAV, True, b1); al = p.lugar[:, 1] < 0.0; h, w = de_cuerpo(p.eje[al]); p.huesos[al], p.pesos[al] = h, w
+        p = Q[n]; p.huesos, p.pesos = ex.pesos_rejilla(np.stack([p.lugar[:, 0] % 1.0, np.clip(p.lugar[:, 1], 0, 1)], 1), NAU, NAV, True, b1); al = p.lugar[:, 1] < 0.0; h, w = de_cuerpo(p.eje[al], False); p.huesos[al], p.pesos[al] = h, w
     # --- lo que no se ve nunca se saca, y la luz que no llega
     c = Q['cabeza']; q = c.V - CAB; recortar(c, ~((q[:, 1] > 0.17) & (q[:, 2] < 0.05)) & (q[:, 2] > -0.500)); f.hornear_oclusion(L, h=0.019 if prev else 0.0165, largo=0.55, rayos=110 if prev else 160, extra=0.16)
     for p in L:
         f.curvatura(p)
         if hasattr(p, 'curva0'): p.curva = p.curva0
+    p = charco(); fijo(p, ip); p.ao = np.ones(len(p.V)); p.curva = np.full(len(p.V), 0.5); L.append(p)
     for p in L: print(f'{p.nombre:12s} {len(p.V):6d} {len(p.T):6d} {len(getattr(p, "T2", [])):6d}  hueso {int(p.huesos.max()):4d}')
-    lv = ex.liviana; ex.liviana = lambda p, q: p.T2 if hasattr(p, 'T2') else lv(p, q); ex.escribir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public_prueba/mov/forja/' + ruta + '.fj'), L, H, dict(id=ruta, telas=telas, dedos=ded, rz=[brz, NR, NN], ra=[[a, la, r] for a, la, r in _RA], abre=math.degrees(ABRE), ojo=dict(i=V3(UOJO), d=V3(UOJO * [1, -1, -1]), mi=V3(DOJO), md=V3(DOJO * [-1, 1, 1])), huevos=[[round(float(x), 4) for x in q] for q in HUEVOS], mano=dict(f=V3(MANO_F), p=V3(MANO_P)), puntas={l: [V3(DEDOS[l][i, 3]) for i in range(4)] for l in 'id'}, lengua=V3(LEN[3]), boca=V3(CAB + [0, BY - BB, -0.125])), poca=0.36); ex.liviana = lv
+    lv = ex.liviana; ex.liviana = lambda p, q: p.T2 if hasattr(p, 'T2') else lv(p, q); ex.escribir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public_prueba/mov/forja/' + ruta + '.fj'), L, H, dict(id=ruta, telas=telas, dedos=ded, rz=[brz, NR, NN], ra=[[a, la, r] for a, la, r in _RA], abre=math.degrees(ABRE), ojo=dict(i=V3(UOJO), d=V3(UOJO * [1, -1, -1]), mi=V3(DOJO), md=V3(DOJO * [-1, 1, 1])), huevos=[[round(float(x), 4) for x in q] for q in HUEVOS], mano=dict(f=V3(MANO_F), p=V3(MANO_P)), puntas={l: [V3(DEDOS[l][i, 3]) for i in range(4)] for l in 'id'}, lengua=V3(LEN[3]), boca=V3(CAB + [0, BY - BB, -0.125])), poca=0.33 if prev else 0.24); ex.liviana = lv
 def recortar(p, vale):
     """Saca los triángulos con algún punto que no vale (lo que siempre queda tapado)."""
     T = p.T[vale[p.T].all(1)]; u = np.unique(T); i = np.full(len(p.V), -1); i[u] = np.arange(len(u)); p.T = i[T].astype(np.int32)

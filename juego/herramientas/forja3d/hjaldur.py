@@ -1,5 +1,7 @@
 """Hjaldur, el Rey de Escarcha (acto 4), como su retrato: gigante viejo de piel helada, corona de cristales que le nació del cráneo, barba blanca con tres trenzas que terminan en
-anillos y cristal, manto de pieles con escarcha, el hielo que le revienta por el hombro, el pecho y el brazo, y su hacha: una media luna de bloques de hielo sobre un palo grueso."""
+anillos y cristal, manto de pieles con escarcha, el hielo que le revienta por el hombro, el pecho y el brazo, y su hacha: una media luna de hielo rajado sobre un palo grueso.
+
+    $PY hjaldur_tela.py 1.0 50   (la ropa, una vez: medio minuto)   y después   $PY hjaldur.py   (15 s: escribe public_prueba/mov/forja/hjaldur.fj)"""
 import sys, os, math, numpy as np
 from numba import njit
 import forja as f
@@ -27,8 +29,8 @@ def cara(x, y, z):
     d = quita(d, huevo(X, y, z, 0.0950, -0.0560, 0.0300, 0.0230, 0.0400, 0.0260), 0.030)                                       # la sien, hundida
     # cuencas hondas y la ceja que cae encima hacia el medio (el ceño)
     d = quita(d, huevo(X, y, z, 0.0350, -0.0950, -0.0010, 0.0200, 0.0225, 0.0115), 0.016)
-    d = une(d, hueso(X, y, z, 0.0095, -0.0945, 0.0125, 0.0400, -0.0885, 0.0215, 0.0108, 0.0118), 0.020); d = une(d, hueso(X, y, z, 0.0400, -0.0885, 0.0215, 0.0660, -0.0600, 0.0110, 0.0118, 0.0085), 0.018)
-    d = une(d, huevo(X, y, z, 0.0105, -0.0960, 0.0210, 0.0095, 0.0092, 0.0145), 0.012)
+    d = une(d, hueso(X, y, z, 0.0100, -0.0965, 0.0088, 0.0400, -0.0880, 0.0212, 0.0104, 0.0108), 0.026); d = une(d, hueso(X, y, z, 0.0400, -0.0880, 0.0212, 0.0670, -0.0595, 0.0135, 0.0108, 0.0080), 0.026)
+    d = une(d, huevo(X, y, z, 0.0105, -0.0970, 0.0185, 0.0098, 0.0096, 0.0150), 0.012)
     # el párpado: una cáscara alrededor del globo, con su raja angosta
     ex, ey, ez = X - 0.0345, y + 0.0690, z + 0.0010; g = math.sqrt(ex * ex + ey * ey + ez * ez) - 0.0152; ra = 0.0031 * math.sqrt(max(0.0, 1.0 - (ex / 0.0150) ** 2)); lin = -0.16 * ex; ab = max(abs(ez - lin + 0.0010) - ra, ey + 0.004, -0.004 - g)
     d = une(d, quita(g, ab, 0.0014), 0.0060)
@@ -196,7 +198,7 @@ def pelos_cabeza(dado):
         V, N, T = M['bigote']; P = regar(V, T, int(620 * cu), dado, lambda m: 0.3 + _suav(-0.05, -0.09, m[:, 1]) + 1.6 * _suav(-0.062, -0.050, m[:, 2])); k = len(P); n = C['bigote'][2](P, 0.003); X = np.abs(P[:, 0]); sg = np.sign(P[:, 0]) + (P[:, 0] == 0); t = np.clip(X / 0.054, 0, 1); D = np.stack([sg * (0.95 - 0.80 * _suav(0.40, 0.95, t)), 0.20 * (1 - t) + 0.06, -1.15 - 1.2 * _suav(0.25, 0.9, t)], 1) + (dado.random(P.shape) - 0.5) * 0.10
         q = mechones(P, n, D, 0.048 + 0.030 * dado.random(k), (0.0062 + 0.0030 * dado.random(k)) * an, 0.10 + 0.16 * dado.random(k), dado, cae=0.40, filas=6, afina=0.32, campo=C['bigote'], aire=0.0018, hunde=0.0022, onda=0.26, junta=34.0, vuelo=0.35); q['esc'] = np.repeat(0.30 * dado.random(k) ** 1.5 + 0.12, 12); L['bigote'].append(solo(q, lejos))
         # las cejas: hirsutas, blancas de escarcha
-        k = int(190 * cu); t = dado.random(k); sg = np.where(np.arange(k) % 2, 1, -1); x = 0.007 + 0.060 * t; y = -0.1010 + 0.0075 * t + 0.034 * np.clip(t - 0.55, 0, 1); z = 0.0150 + 0.0130 * np.sin(np.clip(t * 1.5, 0, 1) * 1.57) - 0.022 * np.clip(t - 0.6, 0, 1) + 0.009 * (dado.random(k) - 0.5); P = np.stack([sg * x, y, z], 1)
+        k = int(190 * cu); t = dado.random(k); sg = np.where(np.arange(k) % 2, 1, -1); x = 0.007 + 0.060 * t; y = -0.1010 + 0.0075 * t + 0.034 * np.clip(t - 0.55, 0, 1); z = 0.0108 + 0.0172 * np.sin(np.clip(t * 1.4, 0, 1) * 1.57) - 0.016 * np.clip(t - 0.6, 0, 1) + 0.009 * (dado.random(k) - 0.5); P = np.stack([sg * x, y, z], 1)
         for _ in range(4): P = P - C['cara'][2](P, 0.003) * C['cara'][3](P)[:, None]
         n = C['cara'][2](P, 0.003); D = np.stack([sg * (0.60 + 0.6 * t), -0.20 + 0.5 * t, 0.42 - 0.95 * t + 0.35 * (dado.random(k) - 0.5)], 1); q = mechones(P, n, D, 0.013 + 0.012 * dado.random(k), 0.0042 * an, 0.20 + 0.35 * dado.random(k), dado, cae=0.50, filas=4, afina=0.30, hunde=0.0016, onda=0.30); q['esc'] = 0.45; L['bigote'].append(solo(q, lejos))
         # el pelo: de abajo de la corona hacia atrás y abajo, por encima de la oreja y sobre las pieles
@@ -503,11 +505,6 @@ def armar(prev=True):
     for n, B in hielos(dado).items(): L.append(B.pieza('hielo_' + n, 3, hueso=n))
     V, N, T = malla_sdf(palo, ((-1.44, -0.066, -0.066), (0.17, 0.066, 0.066)), 0.0032, int(17000 * K)); A, B_ = al_mundo_hacha(V, N); L.append(Pieza('palo', A, B_, T, 4, uv=V[:, [1, 0]], hueso='hacha')); B = luna(dado); p = B.pieza('luna', 3, hueso='hacha'); p.mat = B.mat.astype(p.mat.dtype); p.uv = np.where((B.mat == 8)[:, None], p.V[:, :2], np.stack([B.lat, 0.03 + 0 * B.lat], 1)); p.V, p.N = al_mundo_hacha(p.V, p.N); L.append(p)
     return L
-def terminar(L, rapido=False):
-    f.hornear_oclusion(L, h=0.018 if rapido else 0.014, largo=0.55, rayos=120 if rapido else 180, extra=0.16)
-    for p in L:
-        f.curvatura(p)
-        if hasattr(p, 'curva0'): p.curva = p.curva0
 def _exporta(L, H, ruta, **k):
     import exportar as ex; lv = ex.liviana; ex.liviana = lambda p, q: p.T2 if hasattr(p, 'T2') else lv(p, q); ex.escribir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public_prueba/mov/forja/' + ruta + '.fj'), L, H, dict(id=ruta, **k)); ex.liviana = lv
 # ------------------------------------------------------------------ el esqueleto, los nodos de lo que cuelga y el archivo del juego
@@ -534,7 +531,7 @@ def pedazos(dado, L):
     for x, y, z, r_ in sitios[:PEDAZOS]:
         X, Y, Z, cu, al = cristal(r_ * 1.9, r_ * 0.78, dado, lados=5, chato=0.82, punta=0.40, tuerce=0.35, canto=0.0060, lascas=1); M = hacia(_u(dado.normal(size=3))); c = np.array([x, y, z]); X = (X - [0, 0, r_ * 0.85]) @ M.T + c; B.pon(X, Y @ M.T, Z, curva=cu, calor=0.12 + 0.30 * dado.random(), var=0.30 * (dado.random() < 0.4), pie=0.05, lat=X[:, 0] * 0.7 + X[:, 2], raiz=c); C.append(c)
     return B.pieza('pedazos', 11), np.array(C)
-def montar(ruta='hjaldur', prev=False):
+def montar(ruta='hjaldur', prev=True):
     import exportar as ex, hjaldur_tela as ht; dado = np.random.default_rng(11); L = armar(prev); Q = {p.nombre: p for p in L}; PR = ht.prendas(0.85 if not prev else 0.7); H = []; V3 = lambda a: [round(float(x), 5) for x in a]
     def hu(n, p, a): H.append(dict(n=n, p=p, a=V3(a))); return len(H) - 1
     cz = lambda x, y, z: P['cabeza'] + np.array([x, y, z]) * KC
@@ -612,11 +609,12 @@ def montar(ruta='hjaldur', prev=False):
     for p in L:
         if p.nombre != 'pedazos': f.curvatura(p)
         if hasattr(p, 'curva0'): p.curva = p.curva0
-    Q['mano_i'].ao = 0.50 + 0.50 * Q['mano_i'].ao; Q['mano_i'].curva = np.maximum(Q['mano_i'].curva, 0.40)
+    Q['mano_i'].ao = 0.74 + 0.26 * Q['mano_i'].ao; Q['mano_i'].curva = np.maximum(Q['mano_i'].curva, 0.45)
     from scipy.spatial import cKDTree; k_ = cKDTree(np.concatenate([Q['hielo_pecho'].V, Q['hielo_hombro'].V])); Q['casaca'].calor = np.exp(-(k_.query(Q['casaca'].V)[0] / 0.050) ** 2); k_ = cKDTree(Q['hielo_ante'].V); Q['mangas'].calor = np.exp(-(k_.query(Q['mangas'].V)[0] / 0.045) ** 2); Q['botas'].ao = Q['botas'].ao * _suav(0.004, 0.050, Q['botas'].V[:, 2])
     # la tela en metros: x a lo ancho, y desde el ruedo hacia arriba; var cuánto se deshace el borde y calor de quién es
     for n, (w, h, de, cual) in {'falda': (2.30, 0.84, 0.86, 0.25), 'capa': (1.95, 1.44, 0.90, 0.75)}.items(): U = Q[n].uv.copy(); lad = np.minimum(U[:, 0], 1 - U[:, 0]) * w; Q[n].var = np.maximum(np.clip((U[:, 1] - de) / (1 - de), 0, 1) ** 1.2, 0.55 * np.clip(1 - lad / 0.05, 0, 1) * np.clip((U[:, 1] - 0.3) * 2, 0, 1)); Q[n].uv = np.stack([U[:, 0] * w, (1 - U[:, 1]) * h], 1); Q[n].calor = np.full(len(U), cual)
     U = Q['delantal'].uv.copy(); Q['delantal'].uv = np.stack([(U[:, 0] - 0.5) * 0.24, (1 - U[:, 1]) * 0.53], 1); Q['delantal'].var = np.clip((U[:, 1] - 0.75) * 2.2, 0, 1); Q['delantal'].calor = np.zeros(len(U))
+    for n, k in dict(piernas=0.14, palo=0.20, cinto=0.20, masa_barba=0.18, masa_bigote=0.18, masa_pelo=0.18, casaca=0.24).items(): Q[n].poca = k   # lo que en la pelea va tapado
     for p in L: print(f'{p.nombre:14s} {len(p.V):6d} {len(p.T):6d} {int(p.huesos.max()):4d}')
     _exporta(L, H, ruta, telas=telas, dedos=ded, hacha=dict(H=V3(H0), d=V3(HD), b=V3(HB), c=V3(HC), gd=V3(GD), gi=V3(GI), ag=V3(AGARRE), md=[V3(r_) for r_ in MR['d']], mi=[V3(r_) for r_ in MR['i']]), pedazos=[b0, len(C)], de=[int(b) for b in ex.pesos_tramos(C, tor + bra['i'] + bra['d'] + pie + [(ix['cabeza'], cz(0, 0, -0.05), cz(0, 0, 0.12), 0.10), (ix['pie_i'], P['tobillo_i'], P['tobillo_i'] + [0, -0.1, -0.05], 0.05), (ix['pie_d'], P['tobillo_d'], P['tobillo_d'] + [0, -0.1, -0.05], 0.05)], 0.02)[0][:, 0]], boca=V3(cz(0, -0.105, -0.062)), ojos=[V3(cz(s_ * 0.0345, -0.086, 0.0)) for s_ in (1, -1)])
 def recortar(p, vale):
@@ -626,23 +624,4 @@ def recortar(p, vale):
         if getattr(p, k) is not None: setattr(p, k, getattr(p, k)[u])
     return p
 
-def mira(L, sal, vistas, tam=(520, 620), **k):
-    import ver; from PIL import Image; I = []
-    for i, (oj, mi) in enumerate(vistas): ver.foto(L, f'{DIR}/_v{i}.png', ojo=oj, mira=mi, tam=tam, **k); I.append(Image.open(f'{DIR}/_v{i}.png').convert('RGB'))
-    O = Image.new('RGB', (sum(i.width for i in I), I[0].height)); x = 0
-    for i in I: O.paste(i, (x, 0)); x += i.width
-    O.save(sal)
-CHICA = [((-0.7, -0.9, 0.8), (0.85, 0.93, 1), 9, 0.25), ((0.8, 0.7, 0.6), (0.4, 0.7, 1), 12, 0.2), ((0.9, -0.8, 0), (0.6, 0.75, 1), 1.2, 0.5)]
-if __name__ == '__main__':
-    q = sys.argv[1] if len(sys.argv) > 1 else 'cara'
-    if q == 'cara':
-        V, N, T = malla_sdf(cara, ((-0.115, -0.140, -0.135), (0.115, 0.125, 0.145)), 0.0013, 60000); A, B, C = malla_sdf(globo, ((-0.055, -0.09, -0.02), (0.055, -0.05, 0.02)), 0.0012, 3000)
-        dado = np.random.default_rng(7); L = [(V, N, T, (0.30, 0.34, 0.38), 0, 0.45), (A, B, C, (0.05, 0.35, 0.6), 0, 0.2, 0)]; k = corona(dado).pieza('corona', 3); L.append((k.V, k.N, k.T, (0.25, 0.5, 0.75), 0, 0.12))
-        for fn, ca in ((barba, ((-0.11, -0.14, -0.25), (0.11, 0.03, 0.02))), (bigote, ((-0.09, -0.13, -0.17), (0.09, -0.05, -0.03))), (pelo, ((-0.11, -0.09, -0.26), (0.11, 0.16, 0.15)))): q_ = malla_sdf(fn, ca, 0.0022, 14000); L.append((*q_, (0.45, 0.47, 0.5), 0, 0.8))
-        mira(L, f'{DIR}/cara.png', [((0.0, -0.80, 0.02), (0, 0, -0.005)), ((-0.50, -0.62, 0.04), (0, -0.01, -0.005))], tam=(560, 640), lente=70, muestras=16, luces=CHICA)
-    if q == 'prueba':   # todo quieto en un solo hueso, para mirar formas y materia
-        L = armar(True); import hjaldur_tela as ht; L += ht.piezas(0.8); dd = np.random.default_rng(5); PR = ht.prendas(0.8); L += [juntar(pieles_cadera(dd, PR['falda']), 'pelos_cadera', 0, hueso='falda'), juntar(pieles_capa(dd, PR['capa']), 'pelos_capa', 0, hueso='capa')]; terminar(L, True)
-        for p in L: p.huesos = np.zeros((len(p.V), 4), int); p.pesos = np.tile([[1.0, 0, 0, 0]], (len(p.V), 1)); print(f'{p.nombre:14s} {len(p.V):6d} {len(p.T):6d}')
-        _exporta(L, [dict(n='raiz', p=-1, a=[0, 0, 0])], 'hjaldur_p', telas=[])
-    if q == 'exportar': montar()
-    if q == 'rapido': montar(prev=True)
+if __name__ == '__main__': montar()

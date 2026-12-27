@@ -91,7 +91,7 @@ void main(){
     vec3 pr=mix(vec3(.012,.046,.046),vec3(.40,.56,.53),ca*(.16+.84*pa*pa))*(.26+.74*pa)+vec3(.24,.60,.48)*uRk.z*le*(.16+.62*ca)*(.5+.5*pa), pi=vec3(.003,.008,.009)+vec3(.46,.95,.78)*uRk.z*le*le*1.25*exp(-aa*aa*5.)*(.45+.8*fb(vec2(q.x*.020,q.y*.030+uT*.25)));
     float nb=fb(vec2(q.x*.022+uT*.10,q.y*.040+uT*.20)); vec3 ag=mix(pi,pr,smoothstep(.38,.52,aa+(nb-.5)*.14)); ag=mix(ag,vec3(.36,.47,.45)*(.5+.6*nb),exp(-pow((aa-.45)/.11,2.))*smoothstep(.30,.75,nb+.12)*.80);
     float es=(1.-smoothstep(1.0,1.20+.12/(v+.15),aa))*smoothstep(.26,.76,fb(vec2(q.x*.035,q.y*.050-uT*.8))+.28), m=smoothstep(.02,.30,wa.r)*smoothstep(.03,.34,uRj.w); c=mix(c,vec3(.58,.70,.68)*(.42+lz(lu)*.55),es*(1.-den)*m*.92); c=mix(c,ag*(.60+lz(lu)*.45),den*m); } }
-  if(gPar>.01||gGar>.5||gDie>0.||gLab>0.||uEs.w>.002||uVk.y>.003) c=masLuz(c,q,s);
+  if(gPar>.01||gGar>.003||gDie>0.||gLab>0.||uEs.w>.002||uVk.y>.003) c=masLuz(c,q,s);
   // el haz con sus hebras
   if(wa.g>.01&&uHa>0.){ float he=textureLod(uRu,vec2((q.x*uHc.x-q.y*uHc.y)*.0075,q.y*.0010-uT*.010),0.).r; c+=vec3(.62,.70,.74)*wa.g*uHa*(smoothstep(.32,.86,he)*.30+.03); }
   // la niebla que se queda lejos

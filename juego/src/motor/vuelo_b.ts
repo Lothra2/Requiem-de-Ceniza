@@ -59,7 +59,7 @@ export async function pedirVuelo(clase: string, cuerpo: any, equipo: any, firma:
   // el primer cuadro (compila los sombreadores): si sale vacío o negro, este aparato no puede
   try { const q = pintarV({ p: { acc: 'quieto', f: 0 }, g: 45 }); if (!q) throw new Error(roto || 'no pintó');
     const cv = q.img as HTMLCanvasElement, d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data; let n = 0, luz = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { n++; luz += d[i] + d[i + 1] + d[i + 2]; }
-    if (n < 150 || luz / n < 12) throw new Error('salió ' + (n < 150 ? 'vacío' : 'negro')); } catch (e) { firmaV = antes; romper(String((e as any)?.message ?? e).slice(0, 120)); return false; }
+    if (!G.__vueloCiego && (n < 150 || luz / n < 12)) throw new Error('salió ' + (n < 150 ? 'vacío' : 'negro')); } catch (e) { firmaV = antes; romper(String((e as any)?.message ?? e).slice(0, 120)); return false; }
   try { nodosV = w.__telaNodos?.() ?? 0; } catch { nodosV = 0; }
   medidasVuelo.peor = 0; estado = 'listo'; return true;
 }
@@ -106,7 +106,7 @@ function pintarV(v: PedidoV): Cuadro | null {
   if (perdido()) { void revivir(); return null; }
   if (!r) { romper('la tarjeta no puede (' + (w.__vueloMs?.().por || 'WebGL') + ')'); return null; }
   const T = r.T, [x0, y0, x1, y1] = r.caja as number[], cw = x1 - x0, ch = y1 - y0, gl = w.__vueloLienzo() as HTMLCanvasElement;
-  const copia = (dx: number) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; c.getContext('2d')!.drawImage(gl, dx + x0, y0, cw, ch, 0, 0, cw, ch); return c; };
+  const copia = (dx: number) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; c.getContext('2d')!.drawImage(gl, dx + x0, y0, cw, ch, 0, 0, cw, ch); (c as any).__fijo = true; return c; }; // (`__fijo`: nadie lo vuelve a pintar, así que en la tarjeta sube una sola vez)
   const q: Cuadro = { img: copia(0), atlas: '', x: 0, y: 0, w: cw, h: ch, ax: r.ax - x0, ay: r.ay - y0, hoja: Array.from(r.hoja as number[]) };
   if (rel) { q.rel = copia(T); q.alt = copia(T * 2); }
   const X = q as any; X.vuelo = true; X.manos = r.manos ? { r: Array.from(r.manos.r), l: Array.from(r.manos.l) } : undefined; X.caja0 = [x0, y0]; if (q.hoja && q.hoja.length > 4) q.hoja[4] = veAnt; if (q.hoja && q.hoja.length >= 14) q.hoja[13] = veAnt2; // (la segunda garra)
@@ -137,7 +137,7 @@ function llegaTabla(q: Cuadro, clave: string, d: Uint8Array) { const g = guardad
 let enHilo = 0, tPedida = 0;
 function porHilo(q: Cuadro, clave: string): boolean {
   if (!leeEnHilo() || typeof w?.__vueloTabla !== 'function') return false; const t = performance.now();
-  if (!clave && (enHilo > 0 && t - tPedida < 1500 || t - tPedida < 45)) return true;
+  if (!clave && (enHilo > 0 && t - tPedida < 1500 || t - tPedida < 75)) return true;
   let P: Promise<ImageBitmap> | null = null; try { P = w.__vueloTabla(); } catch { P = null; } if (!P) return false;
   if (!clave) { enHilo++; tPedida = t; }
   leerImagen(P, (d) => { if (!clave) enHilo = Math.max(0, enHilo - 1); if (!d) return; if (clave) llegaTabla(q, clave, d as any); else tomarSilueta(q, d as any); });
@@ -145,7 +145,8 @@ function porHilo(q: Cuadro, clave: string): boolean {
 }
 export function revisarVuelo() {
   const t = performance.now();
-  while (tumba.length && t - tumba[0].t > 2500) { const c = tumba.shift()!.cv; c.width = c.height = 0; }
+  // (27 dic 2026: de a seis por cuadro. Después de un rato quieto se juntaban cientos y soltarlos todos de una vez era un tirón de 15 milésimas)
+  for (let k = 0; k < 6 && tumba.length && t - tumba[0].t > 2500; k++) tumba.shift()!.cv.width = 0;
   if (!w || !pendientes.length || reviviendo) return;
   for (let k = 0; k < pendientes.length; k++) {
     const p = pendientes[k]; let d: Uint8Array | null | undefined; try { d = w.__vueloLeer(p.id); } catch { d = undefined; }

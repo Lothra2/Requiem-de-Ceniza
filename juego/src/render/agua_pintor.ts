@@ -12,8 +12,8 @@ import { pintarLava } from './lava_pintor';
 export const N_AGUA = 256;
 export type EstiloAgua = 0 | 1 | 2 | 3; // río, mar, quieta, la arena que lame la ola (los charcos de las texturas van como quieta, más chicos)
 /** Los puntos de agua de un trozo que se pintan igual. */
-export interface GrupoAgua { est: EstiloAgua; pal: number; n: number; idx: Uint16Array; dep: Uint8Array; c1: Uint16Array; c2: Uint16Array; ref: Uint8Array; luz: Uint8Array; ori: Uint8Array }
-export interface AguaTrozo { g: GrupoAgua[]; x0: number; y0: number; w: number; h: number; tibio: [number, number, number]; semilla: number; /** El trozo entero como si no hubiera agua (lo playo deja ver su fondo, corrido por la ola). */ fondo: Uint32Array }
+export interface GrupoAgua { est: EstiloAgua; pal: number; n: number; idx: Uint16Array; dep: Uint8Array; c1: Uint16Array; c2: Uint16Array; /** lo que le devuelve a cada punto la luz de los fuegos, ya con su color */ rr: Uint8Array; rg: Uint8Array; rb: Uint8Array; luz: Uint8Array; ori: Uint8Array }
+export interface AguaTrozo { g: GrupoAgua[]; x0: number; y0: number; w: number; h: number; semilla: number; /** El trozo entero como si no hubiera agua (lo playo deja ver su fondo, corrido por la ola). */ fondo: Uint32Array }
 /** Anillo en el agua: punto del trozo, cuándo empezó y qué fuerza lleva (1 una gota, 2 un paso). */
 export interface Anillo { x: number; y: number; t: number; f: number }
 
@@ -64,31 +64,47 @@ export const M_AGUA = 8;
 const NB = N_AGUA * (N_AGUA + M_AGUA);
 /** El borrador del agua de un trozo, punto por punto: lo escribe suelo_pintor.ts. `q`: 0 nada, si no 1 + paleta + estilo * 32 (y 128 si es el líquido de la zona y no un charco de la textura). */
 export const BORR = { q: new Uint8Array(NB), dep: new Uint8Array(NB), c1: new Uint16Array(NB), c2: new Uint16Array(NB), fon: new Uint32Array(NB), luz: new Uint8Array(NB), ori: new Uint8Array(NB) };
-/** Junta el borrador por estilo y paleta. `luces`: los fuegos cerca, en puntos del trozo (x, y del pie, alto, fuerza 0 a 1). */
-export function juntarAgua(px: Uint32Array, luces: [number, number, number, number][], tibio: [number, number, number], semilla: number): AguaTrozo | null {
+/** Un fuego que se refleja, en puntos del trozo: x, y del pie, alto, fuerza (0 a 1) y su color. */
+export type FuegoAgua = [number, number, number, number, number, number, number];
+/** Lo que los fuegos le van dejando a cada punto: el peso y el color sumado. */
+const PESO = new Float32Array(N_AGUA * N_AGUA), SR = new Float32Array(N_AGUA * N_AGUA), SG = new Float32Array(N_AGUA * N_AGUA), SB = new Float32Array(N_AGUA * N_AGUA);
+/** Junta el borrador por estilo y paleta. `luces`: los fuegos cerca. (27 dic 2026: cada punto mezcla el color de los fuegos que le llegan. Antes el trozo entero tomaba el del más cercano a su centro y, donde se
+ *  juntaban un fuego naranja y uno frío, el reflejo cambiaba de color en seco justo en el borde del trozo: una costura vertical en el agua) */
+export function juntarAgua(px: Uint32Array, luces: FuegoAgua[], semilla: number): AguaTrozo | null {
   const cta = new Int32Array(256), q = BORR.q, M = M_AGUA * N_AGUA; let x0 = 999, y0 = 999, x1 = -1, y1 = -1;
   for (let i = M; i < NB; i++) { const k = q[i]; if (!k) continue; cta[k & 127]++; const at = i - M, x = at & 255, y = at >> 8; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) return null; const g: GrupoAgua[] = [];
   for (let k = 1; k < 256; k++) {
-    const n = cta[k]; if (!n) continue; const w: GrupoAgua = { est: ((k - 1) >> 5) as EstiloAgua, pal: (k - 1) & 31, n, idx: new Uint16Array(n), dep: new Uint8Array(n), c1: new Uint16Array(n), c2: new Uint16Array(n), ref: new Uint8Array(n), luz: new Uint8Array(n), ori: new Uint8Array(n) }; let c = 0;
+    const n = cta[k]; if (!n) continue; const w: GrupoAgua = { est: ((k - 1) >> 5) as EstiloAgua, pal: (k - 1) & 31, n, idx: new Uint16Array(n), dep: new Uint8Array(n), c1: new Uint16Array(n), c2: new Uint16Array(n), rr: new Uint8Array(n), rg: new Uint8Array(n), rb: new Uint8Array(n), luz: new Uint8Array(n), ori: new Uint8Array(n) }; let c = 0;
     for (let i = M; i < NB; i++) if ((q[i] & 127) === k && q[i]) { w.idx[c] = i - M; w.dep[c] = BORR.dep[i]; w.c1[c] = BORR.c1[i]; w.c2[c] = BORR.c2[i]; w.luz[c] = BORR.luz[i]; w.ori[c] = BORR.ori[i]; c++; }
-    // la columna de luz que cada fuego deja abajo, sobre el agua: angosta arriba, se abre y se apaga al bajar
-    if (w.pal !== P_LAVA) for (const [lx, ly, al, f] of luces) for (let i = 0; i < n; i++) { const y = w.idx[i] >> 8, dy = y - ly; if (dy < -3 || dy > al) continue; const dx = Math.abs((w.idx[i] & 255) - lx), an = (3 + dy * 0.16) * 2.4; if (dx > an) continue; w.ref[i] = Math.min(255, w.ref[i] + (1 - Math.max(0, dy) / al) * (1 - dx / an) ** 1.3 * f * 255); }
-    // (y alrededor, el agua picada devuelve chispas de su color: más cuanto más cerca)
-    if (w.pal !== P_LAVA) for (const [lx, ly, al, f] of luces) for (let i = 0; i < n; i++) { const dx = (w.idx[i] & 255) - lx, dy = ((w.idx[i] >> 8) - ly) * 1.9, r = al * 1.25, d2 = dx * dx + dy * dy; if (d2 < r * r) w.ref[i] = Math.min(255, w.ref[i] + (1 - Math.sqrt(d2) / r) ** 1.5 * f * 130); }
+    if (w.pal !== P_LAVA && luces.length) {
+      PESO.fill(0, 0, n); SR.fill(0, 0, n); SG.fill(0, 0, n); SB.fill(0, 0, n);
+      for (const [lx, ly, al, fz, cr, cg, cb] of luces) {
+        const r = al * 1.25, r2 = r * r;
+        for (let i = 0; i < n; i++) {
+          const x = w.idx[i] & 255, dy = (w.idx[i] >> 8) - ly, dx = Math.abs(x - lx); let v = 0;
+          // la columna de luz que cada fuego deja abajo, sobre el agua: angosta arriba, se abre y se apaga al bajar
+          if (dy >= -3 && dy <= al) { const an = (3 + dy * 0.16) * 2.4; if (dx <= an) v += (1 - Math.max(0, dy) / al) * (1 - dx / an) ** 1.3 * fz * 255; }
+          // (y alrededor, el agua picada devuelve chispas de su color: más cuanto más cerca)
+          const d2 = dx * dx + dy * dy * 3.61; if (d2 < r2) v += (1 - Math.sqrt(d2) / r) ** 1.5 * fz * 130;
+          if (v > 0) { PESO[i] += v; SR[i] += v * cr; SG[i] += v * cg; SB[i] += v * cb; }
+        }
+      }
+      for (let i = 0; i < n; i++) { const p = PESO[i]; if (p < 1) continue; const k = Math.min(255, p) / p / 255; w.rr[i] = SR[i] * k + 0.5; w.rg[i] = SG[i] * k + 0.5; w.rb[i] = SB[i] * k + 0.5; }
+    }
     g.push(w);
   }
   const fondo = px.slice(M); for (let i = M; i < NB; i++) if (q[i]) fondo[i - M] = BORR.fon[i];
-  return { g, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1, tibio, semilla, fondo };
+  return { g, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1, semilla, fondo };
 }
 
 // ------------------------------------------------------------------ un cuadro
 /** Pinta el agua del trozo en el segundo `t` (en `out`, de w x h desde x0, y0). `lluvia` 0 a 1; `rayo` 0 a 1 el fogonazo de un relámpago. */
 export function pintarAgua(A: AguaTrozo, t: number, lluvia: number, anillos: Anillo[], out: Uint32Array, rayo = 0) {
-  preparar(); out.fill(0); const { x0, y0, w, h, tibio, fondo } = A, T = t * 30, [tr, tg, tb] = tibio, RF = RAFAGA!, aire = Math.floor(T * 0.5), RY = rayo * 26;
+  preparar(); out.fill(0); const { x0, y0, w, h, fondo } = A, T = t * 30, RF = RAFAGA!, aire = Math.floor(T * 0.5), RY = rayo * 26;
   for (const g of A.g) {
     if (g.pal === P_LAVA) { pintarLava(g, tablas[P_LAVA], x0, y0, w, h, t, out, A.semilla); continue; }
-    const { est, n, idx, dep, c1, c2, ref, luz, ori } = g, P = tablas[g.pal], H = HEBRA!, Q = QUIETA!, O1 = OLA!;
+    const { est, n, idx, dep, c1, c2, rr, rg, rb, luz, ori } = g, P = tablas[g.pal], H = HEBRA!, Q = QUIETA!, O1 = OLA!;
     // cuánto se corre cada tabla por cuadro (el río baja; la ola avanza hacia la orilla; lo quieto deriva apenas, una capa contra la otra)
     const a1 = est === 0 ? -Math.floor(T * 1.35) : est === 2 ? Math.floor(T * 0.20) : Math.floor(T * 0.40), a2 = est === 0 ? -Math.floor(T * 0.8) : est === 2 ? -Math.floor(T * 0.13) : Math.floor(T * 0.16), v2 = est === 2 ? Math.floor(T * 0.07) << 8 : 0;
     for (let i = 0; i < n; i++) {
@@ -120,7 +136,7 @@ export function pintarAgua(A: AguaTrozo, t: number, lluvia: number, anillos: Ani
         const dx = x > 4 && x < 251 ? (m - 128) >> 5 : 0, dy = y > 1 && y < 254 ? (k - 128) >> 6 : 0, f = fondo[at + dx + (dy << 8)] || fondo[at];
         if (f) { const v = (1 - d / 120) * (on > 40 ? 0.45 : 0.78), ca = est === 0 ? 1 : 1 + (on > -16 && on < 16 ? (16 - (on < 0 ? -on : on)) * 0.03 : 0); R += ((f & 255) * 0.62 * ca - R) * v; G += (((f >> 8) & 255) * 0.67 * ca - G) * v; B += (((f >> 16) & 255) * 0.70 * ca - B) * v; }
       }
-      const r = ref[i]; if (r) { const z = r * (0.16 + (bri > 0 ? bri * 0.012 : bri * 0.0016)) * 0.0039; if (z > 0) { R += tr * z; G += tg * z; B += tb * z; } }
+      const r = rr[i], v = rg[i], z1 = rb[i]; if (r | v | z1) { const z = (0.16 + (bri > 0 ? bri * 0.012 : bri * 0.0016)) * 0.9945; if (z > 0) { R += r * z; G += v * z; B += z1 * z; } }
       const L = luz[i]; if (L < 250) { const o = L / 250; R *= o; G *= o; B *= o; }
       out[(y - y0) * w + x - x0] = (0xff000000 | ((B > 255 ? 255 : B) << 16) | ((G > 255 ? 255 : G) << 8) | (R > 255 ? 255 : R)) >>> 0;
     }

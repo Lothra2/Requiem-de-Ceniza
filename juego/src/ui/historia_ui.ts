@@ -79,9 +79,11 @@ function parejo(s: string, max: number, tam: number): string[] {
   if (ls.length > 1) { let a = max * 0.45, b = max; for (let i = 0; i < 7; i++) { const m = (a + b) / 2, l = envolver(s, m, tam); if (l.length <= ls.length) { b = m; } else a = m; } const l = envolver(s, b, tam); if (l.length === ls.length) ls = l; }
   if (parejos.size > 40) parejos.clear(); parejos.set(c, ls); return ls;
 }
+/** El último cartel de jefe que vio la voz: si salió en este cuadro, espera (contar solo milisegundos fallaba cuando el cuadro tardaba más que eso). */
+let cartelVisto = -1e9;
 /** La voz de la Marca, abajo al medio, como el subtítulo de una película: quién habla en letra forjada y lo que dice en letra de libro. */
 export function vozAbajo(j: Juego) {
-  if (!hudPintado() || j.heroe.muerto || (window as any).__presentaActo) return; // (mientras se presenta el jefe la voz espera: le caía encima al título)
+  const w = window as any, cj = w.__cartelJefe ?? -1e9, salio = cj !== cartelVisto; cartelVisto = cj; if (!hudPintado() || j.heroe.muerto || w.__presentaActo || salio && cj > 0 || performance.now() - cj < 450) return; // (el cartel de la fase y el título del que cayó salen en el mismo sitio: la voz les deja el lugar; mientras se presenta el jefe la voz espera: le caía encima al título)
   const e = ecos(j).find((q) => q.sigue && q.t > 0); if (!e) return;
   // (las comillas se van solo si envuelven toda la frase: si abren a la mitad, la que cierra se queda)
   const a = Math.max(0, Math.min(1, e.t / 0.5, (e.dur - e.t) / 1.1)), s = TT(e.txt), m = /^([^:«“"]{2,24}):\s*(.*)$/.exec(s), quien = m ? m[1] : '', dicho = (m ? m[2] : s).replace(/^[«“"]([^«»“”"]*)[»”"]\.?$/, '$1'), tac = E.tactil, tam = tac ? 14 / Math.max(0.1, ESCALA) : 16, max = tac ? Math.min(W * 0.46, 400 / Math.max(0.1, ESCALA)) : Math.min(560, W * 0.5), alto = tac ? Math.max(ALTO_HUD, (window as any).__marcaAlto ?? 0) + 10 / Math.max(0.1, ESCALA) : ALTO_HUD + 48;

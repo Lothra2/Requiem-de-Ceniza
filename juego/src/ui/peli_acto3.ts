@@ -14,6 +14,8 @@ import { polvoEn } from '../render/llamas';
 import { tomaCuadro, tituloEncima, peli, sua, golpe, mez } from './pelis_kit';
 import { suben, chispas, nieve, motas, arena, cuervos, resplandor, claves, h1, type V2, type V3 } from './cuadro_vivo';
 import { salta, humito, copos, luciernagas, rajas, esquirlas } from './pelis_efectos';
+import { tomaForja } from './escenas3d/toma';
+import { CAE_T, TAJO_T, VIENTRE3 } from './escenas3d/a3_vientre';
 import type { Texto, Toma } from './director';
 
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(3, n, t0, t1, o), VERDE: V3 = [0.46, 1, 0.52], FUEGO: V3 = [1, 0.52, 0.18], FRIO: V3 = [0.52, 0.78, 1];
@@ -35,11 +37,14 @@ const GOLPES_CALLAN = (() => { const r: number[] = []; let x = 0, d = 0.42; whil
 export const SIERPE: [number, number][] = [[588, 424], [586, 394], [572, 370], [544, 356], [534, 326], [552, 312], [576, 294], [574, 262], [578, 232], [598, 208], [628, 202], [658, 210], [670, 234], [660, 252], [648, 272]];
 
 const tomas: Toma[] = [
+  // en 3D (ui/escenas3d/a3_vientre.ts), y la de antes para la tarjeta que no puede. La última imagen, los ojos del vientre de frente, empalma con el primer cuadro de «ojos»
   // (el encuadre es otro: antes le cortaba la cabeza. Ahora se la ve entera, y después del golpe la cámara se cae con ella. La sangre salta de donde entra la hoja y del piso cuando cae:
   // las coronas verde y roja de antes traían un polvo celeste, el del agua)
+  ...tomaForja(VIENTRE3, { entra: 0.7, sale: 0, sonidos: [{ t: 0, id: 'vientre', cine: true }, { t: 0.30, id: 'jefe_nana', vol: 0.75 }, { t: TAJO_T - 0.05, id: 'golpe_metal', vol: 0.35, tono: 0.85 }, { t: TAJO_T, id: 'golpe_carne' }, { t: TAJO_T, id: 'coro_muerte', cine: true, tono: 0.84 }, { t: TAJO_T + 0.12, id: 'jefe_atraganta', vol: 0.7 },
+    { t: CAE_T, id: 'golpe', cine: true }, { t: CAE_T, id: 'sub', cine: true }, { t: CAE_T, id: 'jefe_barro_cae', vol: 0.8 }, { t: CAE_T + 0.08, id: 'chapoteo', vol: 0.45, tono: 0.75 }, { t: 6.4, id: 'latido', cine: true, vol: 0.7 }, { t: 7.7, id: 'latido', cine: true, vol: 0.55 }] },
   { ...VIENTRE, dur: 6.0, textos: [], sale: 0.35, focos: [{ de: 'madre', z: 104, r: 235 }, { de: 'heroe', z: 34, r: 120, k: 0.85 }],
     cam: [{ t: 0, x: 3.0, y: 1.4, alt: 124, zoom: 2, fy: 0.5 }, { t: 3.05, x: 2.2, y: 0.6, alt: 114, c: 'suave' }, { t: 3.06, x: 1.3, y: -0.5, alt: 112, zoom: 3, fy: 0.5 }, { t: 3.9, x: 1.3, y: -0.5, alt: 110 }, { t: 5.3, x: 1.1, y: -0.3, alt: 62, c: 'suave' }, { t: 6, x: 1.1, y: -0.3, alt: 58 }],
-    paso: (e, tl, dt) => { VIENTRE.paso?.(e, Math.min(tl, 5.4), dt); vez(e, 'tajo', tl, 3.32, () => salpica(e, 1.5, 0.5, 0.6, 'sangre', 34, { z: 30, gotas: 26 })); vez(e, 'cae', tl, 5.36, () => { charco(e, 'c1', 0.3, 0.3, 0.4, 1.8); salpica(e, 0.3, 0.3, 2.1, 'sangre', 22, { gotas: 26 }); polvoEn(e.ax, e.ay, 2.4, 'sangre', 0.55); }); } },
+    paso: (e, tl, dt) => { VIENTRE.paso?.(e, Math.min(tl, 5.4), dt); vez(e, 'tajo', tl, 3.32, () => salpica(e, 1.5, 0.5, 0.6, 'sangre', 34, { z: 30, gotas: 26 })); vez(e, 'cae', tl, 5.36, () => { charco(e, 'c1', 0.3, 0.3, 0.4, 1.8); salpica(e, 0.3, 0.3, 2.1, 'sangre', 22, { gotas: 26 }); polvoEn(e.ax, e.ay, 2.4, 'sangre', 0.55); }); } }),
   tomaCuadro('ojos', 'j3', 16.6, (k, t, dur) => {
     const cierra = (t0: number, d: number) => sua(t0, t0 + d, t), parpadeo = (s: number) => Math.exp(-(((((t + s * 1.7) % 3.7) - 1.1) / 0.075) ** 2));
     k.camara([[0, 462, 1010, 1.86, -1.4], [3.6, 470, 966, 1.95, -0.6], [6.6, 446, 868, 1.92, 0.3], [8.9, 436, 520, 1.70, 0.9], [10.5, 470, 300, 2.00, 0.4], [dur, 466, 292, 2.32, 0]]);

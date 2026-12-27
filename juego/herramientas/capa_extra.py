@@ -2,13 +2,16 @@
 # La prueba (/prueba/) lee los atlas de siempre del juego publicado (../assets/). Lo que cambió aquí (piezas nuevas de las
 # películas, pisos, muros) se copia a juego/public_prueba/mov/extra/ con un manifiesto que trae solo lo distinto; el juego de
 # la prueba lo pone encima (capaExtra en motor/assets.ts). Correrlo después de hornear y antes de subir la rama.
-#   python3 juego/herramientas/capa_extra.py [rama-publicada (origin/main)]
+#   python3 juego/herramientas/capa_extra.py [publicación base (6881650)]
+# (27 dic 2026: la base es la publicación completa de los atlas de siempre, la que quedó en gh-pages/assets, y NO origin/main: desde el 26 dic main lleva
+#  lo mismo que esta rama, la diferencia daba 0 y el guion se llevaba las 654 láminas de la capa. Además, si la capa nueva perdiera más de una de cada diez
+#  láminas de las que hay, avisa y no escribe nada: FORZAR=1 si es a propósito)
 import json, os, shutil, subprocess, sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(RAIZ, 'juego/public/assets')
 SALIDA = os.path.join(RAIZ, 'juego/public_prueba/mov/extra')
-rama = sys.argv[1] if len(sys.argv) > 1 else 'origin/main'
+rama = sys.argv[1] if len(sys.argv) > 1 else '6881650'
 
 pub = json.loads(subprocess.check_output(['git', '-C', RAIZ, 'show', f'{rama}:juego/public/assets/manifiesto.json']))
 aqui = json.load(open(os.path.join(ASSETS, 'manifiesto.json')))
@@ -61,6 +64,10 @@ for n in list(capa.get('atlas', {})):
 #  portales y las pinturas vivas de la portada y del prólogo los hornean otros guiones y viven nada más que acá: antes se los llevaba)
 PORTADA = ('carga', 'jefes', 'clases', 'intro', 'pixel2', 'pixel3', 'ilustrada')  # (pixel2 y pixel3: la portada de pixel y la AAA; ilustrada: la de dic 2026)
 os.makedirs(SALIDA, exist_ok=True)
+habia = {f for f in os.listdir(SALIDA) if os.path.isfile(os.path.join(SALIDA, f)) and f != 'manifiesto.json'}
+van = {v[0] for k in ('atlas', 'rel') for v in capa.get(k, {}).values()}
+if len(habia - van) > max(20, len(habia) // 10) and not os.environ.get('FORZAR'):
+    sys.exit(f'NO ESCRIBO NADA: la capa nueva perdería {len(habia - van)} de las {len(habia)} láminas que hay (irían {len(van)}). ¿La base {rama} es la buena? FORZAR=1 si es a propósito.')
 for f in os.listdir(SALIDA):
     if os.path.isfile(os.path.join(SALIDA, f)): os.remove(os.path.join(SALIDA, f))
 for sub in PORTADA: shutil.rmtree(os.path.join(SALIDA, 'portada', sub), ignore_errors=True)

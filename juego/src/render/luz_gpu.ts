@@ -9,6 +9,7 @@ import { relDe, bajandoAlgo, relBajando, memoriaRel } from '../motor/assets';
 import { memoriaJusta } from '../motor/memoria_tactil';
 import { lienzoTrabajo } from '../motor/lienzos';
 import type { Cuadro } from '../motor/assets';
+import { abrirLote, cerrarLote, meter } from './relieve_lote';
 
 export const lab = { on: true, fuerza: 1, bloom: 1.1, ms: 0, heroe: 0.7 };
 (window as any).__lab = lab; (window as any).__luzCv = () => ({ relCv, altCv, glCv });
@@ -18,27 +19,47 @@ let relC: CanvasRenderingContext2D | null = null, altC: CanvasRenderingContext2D
 let activo = false, principal: CanvasRenderingContext2D | null = null;
 
 /** Al empezar el pase del mundo: los lienzos paralelos del tamaño del lienzo principal, vacíos. */
-export function empezarRelieve(c: CanvasRenderingContext2D) {
-  if (!lab.on) { activo = false; return; }
+export function empezarRelieve(c: CanvasRenderingContext2D, gl: WebGL2RenderingContext | null = null) {
+  if (!lab.on) { activo = false; cerrarLote(); return; }
+  // (27 dic 2026, relieve_lote.ts: con la imagen de Cine nadie pega nada en dos lienzos, se junta y lo pinta la tarjeta)
+  if (gl) { abrirLote(gl); principal = c; activo = true; enLote = true; seguirTransf(c); if (relCv && relCv.width > 1) relCv.width = relCv.height = altCv!.width = altCv!.height = 1; return; } enLote = false; cerrarLote();
   const w = c.canvas.width, h = c.canvas.height;
   if (!relCv) { relCv = document.createElement('canvas'); altCv = document.createElement('canvas'); relC = relCv.getContext('2d')!; altC = altCv.getContext('2d')!; }
   if (relCv.width !== w || relCv.height !== h) { relCv.width = altCv!.width = w; relCv.height = altCv!.height = h; }
-  relC!.setTransform(1, 0, 0, 1, 0, 0); altC!.setTransform(1, 0, 0, 1, 0, 0);
+  relC!.setTransform(1, 0, 0, 1, 0, 0); altC!.setTransform(1, 0, 0, 1, 0, 0); puesta = null; seguirTransf(c);
   relC!.clearRect(0, 0, w, h); altC!.clearRect(0, 0, w, h);
   relC!.imageSmoothingEnabled = false; altC!.imageSmoothingEnabled = false;
   principal = c; activo = true;
 }
 
 /** Los lienzos de relieve y alto del cuadro, si la luz avanzada está pintando sobre `c` (para copiar ahí los trozos del piso). */
-export const lienzosRelieve = (c: CanvasRenderingContext2D): [CanvasRenderingContext2D, CanvasRenderingContext2D] | null => (activo && c === principal && relC ? [relC, altC!] : null);
+export const lienzosRelieve = (c: CanvasRenderingContext2D): [CanvasRenderingContext2D, CanvasRenderingContext2D] | null => (activo && !enLote && c === principal && relC ? (puesta = null, [relC, altC!]) : null);
+let enLote = false;
+/** ¿El relieve de este cuadro va en el lote? Entonces los trozos del piso se dejan con `parLote`. */
+export const relieveEnLote = (c: CanvasRenderingContext2D) => activo && enLote && c === principal;
+const YO = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 } as DOMMatrix;
+/** Un trozo de piso con su relieve y su alto, en puntos del lienzo. */
+export const parLote = (rel: HTMLCanvasElement, alt: HTMLCanvasElement, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) => { meter(YO, rel, alt, null, 0, 0, sw, sh, dx, dy, dw, dh, 1, false); };
+// La transformación del lienzo, preguntada solo cuando cambió: `getTransform` arma un objeto nuevo cada vez, y se pedía una por dibujo.
+let trDe: CanvasRenderingContext2D | null = null, trV = -1, trM: DOMMatrix = YO;
+const transf = (c: CanvasRenderingContext2D): DOMMatrix => { const v = (c as any).__tv as number | undefined; if (v === undefined || c !== trDe || v !== trV) { trM = c.getTransform(); trDe = c; trV = v ?? -1; } return trM; };
+function seguirTransf(c: CanvasRenderingContext2D) {
+  const x = c as any; if (x.__tv !== undefined) return; x.__tv = 0; const P = Object.getPrototypeOf(c), m = (k: string) => (x[k] ?? P[k]) as (...a: any[]) => any, re = m('restore'), tl = m('translate'), es = m('scale'), ro = m('rotate'), tf = m('transform'), st = m('setTransform'), rs = m('resetTransform');
+  x.restore = () => { x.__tv++; re.call(c); }; x.translate = (a: number, b: number) => { x.__tv++; tl.call(c, a, b); }; x.scale = (a: number, b: number) => { x.__tv++; es.call(c, a, b); }; x.rotate = (a: number) => { x.__tv++; ro.call(c, a); };
+  x.transform = (a: number, b: number, d: number, e: number, f: number, h: number) => { x.__tv++; tf.call(c, a, b, d, e, f, h); }; x.resetTransform = () => { x.__tv++; rs.call(c); };
+  x.setTransform = (a?: any, b?: number, d?: number, e?: number, f?: number, h?: number) => { x.__tv++; if (b === undefined) st.call(c, a); else st.call(c, a, b, d, e, f, h); };
+}
+// (27 dic 2026) La que ya tienen puesta los dos lienzos del relieve: cambiarla en cada pieza era un tercio de lo que costaba el relieve en el teléfono. Null: no se sabe (alguien más los tocó).
+let puesta: DOMMatrix | null = null;
+const ponTransf = (tr: DOMMatrix) => { if (tr === puesta && !(globalThis as any).__relTransfVieja) return; relC!.setTransform(tr); altC!.setTransform(tr); puesta = tr; };
 let falto = false;
 /** Mientras se pinta un trozo del piso guardado: el gancho dibuja su relieve en los lienzos del trozo. */
 export function desviarRelieve(c: CanvasRenderingContext2D, r: CanvasRenderingContext2D, a: CanvasRenderingContext2D) {
-  const antes = { principal, relC, altC, activo, esHeroe }; principal = c; relC = r; altC = a; activo = true; esHeroe = false; falto = false; return antes;
+  const antes = { principal, relC, altC, activo, esHeroe, enLote }; enLote = false; principal = c; relC = r; altC = a; activo = true; esHeroe = false; falto = false; puesta = null; return antes;
 }
 /** Vuelve al lienzo de siempre. Devuelve false si algún relieve estaba bajando (el trozo no se guarda). */
 export function devolverRelieve(a: ReturnType<typeof desviarRelieve>): boolean {
-  ({ principal, relC, altC, activo, esHeroe } = a); return !falto;
+  ({ principal, relC, altC, activo, esHeroe, enLote } = a); puesta = null; return !falto;
 }
 let esHeroe = false;
 /** Mientras se pinta el héroe: su silueta va en el azul del lienzo de altura (B no lo usa nada más) y el pase de luz no
@@ -47,12 +68,18 @@ export const marcarHeroe = (on: boolean) => { esHeroe = on; };
 /** Si en este cuadro se pinta el relieve (la luz avanzada): lo que arma copias de cuadros pide el relieve solo entonces. */
 export const relieveActivo = () => activo;
 /** La imagen de cine (cine_gl.ts) toma el relieve de este cuadro en vez del pase de acá: deja de pintarlo y lo devuelve. */
-export function relieveCine(): [HTMLCanvasElement, HTMLCanvasElement] | null { const r = activo && lab.on && relCv ? [relCv, altCv!] as [HTMLCanvasElement, HTMLCanvasElement] : null; activo = false; return r; }
+export function relieveCine(): [HTMLCanvasElement, HTMLCanvasElement] | 'lote' | null { if (enLote) { const si = activo && lab.on; activo = false; return si ? 'lote' : null; } const r = activo && lab.on && relCv ? [relCv, altCv!] as [HTMLCanvasElement, HTMLCanvasElement] : null; activo = false; return r; }
 /** Lo llama dibujar() después de pintar un sprite en el lienzo principal. */
 export function ganchoRelieve(c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, escala: number) {
-  if (!activo || c !== principal || !relC) return;
+  if (!activo || c !== principal || !relC && !enLote) return;
   if (c.globalCompositeOperation !== 'source-over') return; // (lo que se suma como luz no tapa nada)
-  const tr = c.getTransform(); relC.setTransform(tr); altC!.setTransform(tr);
+  if (enLote) {
+    const dx = escala === 1 ? Math.round(x - q.ax) : x - q.ax * escala, dy = escala === 1 ? Math.round(y - q.ay) : y - q.ay * escala, n = q.rel ?? relDe(q.atlas + '_n'), a = q.alt ?? relDe(q.atlas + '_h');
+    if ((!n && relBajando(q.atlas + '_n')) || (!a && relBajando(q.atlas + '_h'))) falto = true;
+    meter(transf(c), n as any, a as any, im as any, q.x, q.y, q.w, q.h, dx, dy, q.w * escala, q.h * escala, c.globalAlpha, esHeroe); return;
+  }
+  if (!relC) return;
+  ponTransf(transf(c));
   relC.globalAlpha = altC!.globalAlpha = c.globalAlpha;
   const dx = escala === 1 ? Math.round(x - q.ax) : x - q.ax * escala, dy = escala === 1 ? Math.round(y - q.ay) : y - q.ay * escala, dw = q.w * escala, dh = q.h * escala;
   const n = q.rel ?? relDe(q.atlas + '_n'), a = q.alt ?? relDe(q.atlas + '_h');
@@ -76,15 +103,17 @@ export function ganchoRelieve(c: CanvasRenderingContext2D, q: Cuadro, im: Canvas
  *  esa franja distinta de sus vecinas de arriba a abajo (una banda recta en el muro) y, donde detrás no hay nada, el alfa quedaba en 0,5, que
  *  es la marca de lo que brilla solo: la banda además soltaba resplandor. `masc`: alfa = lo que se quita, `mx`, `my` su esquina en el cuadro. */
 export function ganchoVentana(c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, parte: [number, number, number, number], masc: HTMLCanvasElement, mx: number, my: number, propio: (n: number, w: number, h: number) => { cv: HTMLCanvasElement; c: CanvasRenderingContext2D }) {
-  if (!activo || c !== principal || !relC || c.globalCompositeOperation !== 'source-over') return;
+  if (!activo || c !== principal || !relC && !enLote || c.globalCompositeOperation !== 'source-over') return;
   const [X, Y, w, h] = parte, x1 = Math.max(X, mx), y1 = Math.max(Y, my), x2 = Math.min(X + w, mx + masc.width), y2 = Math.min(Y + h, my + masc.height);
   const sub = (a: number, b: number, d: number, e: number) => { if (d > a && e > b) ganchoRelieve(c, { ...q, x: q.x + a, y: q.y + b, w: d - a, h: e - b, ax: q.ax - a, ay: q.ay - b } as Cuadro, im, x, y, 1); };
   if (x2 <= x1 || y2 <= y1) return sub(X, Y, X + w, Y + h);
   sub(X, Y, X + w, y1); sub(X, y2, X + w, Y + h); sub(X, y1, x1, y2); sub(x2, y1, X + w, y2);
   // lo de adentro del óvalo: el relieve (o, sin él, la silueta que borra lo de abajo) recortado con la máscara
   const n = q.rel ?? relDe(q.atlas + '_n'), a = q.alt ?? relDe(q.atlas + '_h'), dx = Math.round(x - q.ax) + x1, dy = Math.round(y - q.ay) + y1, dw = x2 - x1, dh = y2 - y1;
+  if (enLote) { meter(transf(c), n as any, a as any, im as any, q.x + x1, q.y + y1, dw, dh, dx, dy, dw, dh, c.globalAlpha, esHeroe, masc, q.x + mx, q.y + my); return; }
+  if (!relC) return;
   const corta = (i: number, g: CanvasImageSource) => { const t = propio(i, dw, dh); t.c.globalCompositeOperation = 'copy'; t.c.drawImage(g, q.x + x1, q.y + y1, dw, dh, 0, 0, dw, dh); t.c.globalCompositeOperation = 'destination-out'; t.c.drawImage(masc, x1 - mx, y1 - my, dw, dh, 0, 0, dw, dh); t.c.globalCompositeOperation = 'source-over'; return t.cv; };
-  const tr = c.getTransform(); relC.setTransform(tr); altC!.setTransform(tr); relC.globalAlpha = altC!.globalAlpha = c.globalAlpha;
+  ponTransf(transf(c)); relC.globalAlpha = altC!.globalAlpha = c.globalAlpha;
   if (n) relC.drawImage(corta(0, n), 0, 0, dw, dh, dx, dy, dw, dh);
   const borra = !n || !a ? corta(1, im) : null;
   if (!n) { relC.globalCompositeOperation = 'destination-out'; relC.drawImage(borra!, 0, 0, dw, dh, dx, dy, dw, dh); relC.globalCompositeOperation = 'source-over'; }
@@ -249,7 +278,7 @@ if (typeof addEventListener === 'function') addEventListener('keydown', (e: Keyb
 /** ¿Este aparato puede con la luz avanzada? (WebGL2) */
 // Solo con tarjeta gráfica de verdad. Si Chrome da un WebGL por software (sin aceleración, tarjeta en lista negra:
 // SwiftShader, llvmpipe), el pase corre a un cuadro cada dos o tres segundos (Rick, 19 nov 2026): ahí no se enciende.
-export const infoGPU = (() => { try { const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); if (!g) return { ok: false, que: 'sin webgl2 acelerado' }; const ext = g.getExtension('WEBGL_debug_renderer_info'); const que = String(ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return { ok: !/swiftshader|llvmpipe|software|softpipe|basic render|microsoft basic/i.test(que), que }; } catch { return { ok: false, que: 'error' }; } })();
+export const infoGPU = (() => { try { const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); if (!g) return { ok: false, que: 'sin webgl2 acelerado' }; const ext = g.getExtension('WEBGL_debug_renderer_info'); const que = String(ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); const paralelo = !!g.getExtension('KHR_parallel_shader_compile'); g.getExtension('WEBGL_lose_context')?.loseContext(); return { paralelo, ok: !/swiftshader|llvmpipe|software|softpipe|basic render|microsoft basic/i.test(que), que }; } catch { return { ok: false, que: 'error' }; } })();
 (window as any).__gpu = infoGPU;
 export const hayGPU = infoGPU.ok;
 

@@ -15,6 +15,8 @@ import { tomaCuadro, tomaMarca, tituloEncima, peli, sua, golpe, mez, humo } from
 import { suben, chispas, nieve, motas, lluvia, resplandor, claves, h1, fr, type Pincel, type V2, type V3 } from './cuadro_vivo';
 import { suelto } from './pintura_gl';
 import type { Texto, Toma } from './director';
+import { tomaForja } from './escenas3d/toma';
+import { CAMPANA3 } from './escenas3d/a6_campana';
 
 const L = (n: number, t0: number, t1: number, o: Partial<Texto> = {}): Texto => linea(6, n, t0, t1, o), ORO: V3 = [1, 0.74, 0.34], MAR: V3 = [0.54, 0.86, 0.78], VERDE: V3 = [0.30, 0.95, 0.72], GOTA: V3 = [0.58, 0.72, 0.70], VIOLETA: V3 = [0.52, 0.26, 1];
 const vieja = (id: string) => CINE_ACTO6.tomas.find((t) => t.id === id)!, rayo = (t: number, q: number) => golpe(t, q, 9) + 0.7 * golpe(t, q + 0.16, 5);
@@ -37,7 +39,8 @@ export function dios(k: Pincel, t: number, o: { ab: number; luz: number; aro: nu
 }
 
 const tomas: Toma[] = [
-  { ...vieja('campana'), dur: 5.5, textos: [], entra: 1.2, sale: 0.25, colorSale: '#bfe6da' },
+  // (en 3D: toca una última vez, el tañido levanta el agua, el héroe pega y el bronce se raja; termina mirándola cantar)
+  ...tomaForja(CAMPANA3, { entra: 0.9, sale: 0.22, colorSale: '#bfe6da', sonidos: [{ t: 0, id: 'campanas_ahogadas', cine: true, vol: 0.55 }, { t: 0, id: 'coro_agua', cine: true, vol: 0.6 }, { t: 1.95, id: 'campana', cine: true, tono: 0.5, vol: 1.3 }, { t: 1.97, id: 'golpe', cine: true }, { t: 2.1, id: 'chapoteo', vol: 0.6, tono: 0.55 }, { t: 2.7, id: 'chapoteo', vol: 0.35, tono: 0.7 }, { t: 3.62, id: 'golpe_metal', vol: 0.9 }, { t: 3.62, id: 'golpe', cine: true, vol: 0.9 }, { t: 3.66, id: 'hielo_cruje', cine: true, vol: 0.8, tono: 0.75 }, { t: 3.98, id: 'golpe_metal', vol: 0.4, tono: 0.55 }, { t: 4.28, id: 'hielo_cruje', cine: true, vol: 0.9, tono: 0.62 }, { t: 4.62, id: 'campana', cine: true, tono: 0.42, vol: 0.8 }, { t: 4.7, id: 'coro_muerte', cine: true, tono: 0.8 }, { t: 6.55, id: 'coro_agua', cine: true, vol: 0.7, tono: 1.05 }] }, { ...vieja('campana'), dur: 5.5, textos: [], entra: 1.2, sale: 0.25, colorSale: '#bfe6da' }),
   tomaCuadro('muda', 'j6', 13, (k, t, dur) => {
     const G = 1.5, canta = 1 - sua(G + 0.2, G + 0.9, t), ce = sua(G + 0.9, G + 2.9, t), fl = 1 - sua(G + 0.6, G + 4.6, t), os = Math.exp(-Math.max(0, t - G) * 0.42), ba = (t < G ? Math.sin(t * 2.6) * 0.022 : Math.sin(G * 2.6 + (t - G) * 2.6) * 0.060 * os), ap = t < 8.6 ? 1 - 0.38 * sua(G, G + 1, t) + 0.10 * Math.sin(t * 7) * (1 - fl) : Math.max(0, (0.62 + 0.5 * golpe(t, 9.3, 5) + 0.35 * golpe(t, 10.0, 6)) * (1 - sua(8.8, 10.6, t)));
     k.camara([[0, 432, 222, 2.25, 1.4], [4.6, 424, 250, 1.92, 0.4], [8.0, 420, 800, 1.42, -0.2], [dur, 432, 1085, 1.62, -0.6]]); k.px = claves([[0, -13], [5, 9], [dur, -8]], t); k.py = claves([[0, -6], [8, 7], [dur, 0]], t); k.piv = 0.5; k.foco = claves([[0, 0.60], [7, 0.62], [dur, 0.5]], t); k.desenfoque = 6;
@@ -65,11 +68,11 @@ const tomas: Toma[] = [
   tomaCuadro('cielo', 'r6', 14, (k, t, dur) => {
     const R0 = 2.6, B = 5.0, X = 214, Y = 112, ra = t < R0 ? 0 : 74 * (1 - Math.exp(-(t - R0) * 9)) + 104 * sua(3.5, 3.75, t) + 250 * sua(4.25, 4.75, t), ab = sua(B, B + 2.2, t), es = sua(R0, B, t), g0 = golpe(t, R0, 5), g1 = golpe(t, 3.5, 5), g2 = golpe(t, 4.25, 5), gb = golpe(t, B, 2.0), pu = 0.92 + 0.08 * Math.sin(t * 2.3);
     k.camara([[0, 330, 340, 1.72, -0.7], [R0, 320, 262, 1.36, -0.1], [B, 300, 236, 1.24, 0.3], [9.0, 262, 208, 1.34, 0.1], [dur, 222, 150, 1.98, -0.3]]); k.px = k.py = 0; k.piv = 0.5; k.foco = 0.45; k.desenfoque = 3;
-    k.vidrio = { x: X, y: Y, raja: ra, rompe: t - B, luz: (0.50 + 0.55 * es + 0.5 * ab) * pu + 0.7 * (g0 + g1 + g2) };
+    k.vidrio = { x: X, y: Y, raja: ra, rompe: t - B, luz: (0.50 + 0.55 * es + 0.5 * ab) * pu + 0.7 * (g0 + g1 + g2), tuerce: t < R0 ? 0 : 1.6 + 6.5 * Math.min(1, ra / 430) + 5 * g0 + 6 * g1 + 8 * g2 + 1.3 * Math.sin(t * 43) * sua(B - 0.7, B, t) };
     const no = 0.86 - 0.16 * es; k.amb = [no * mez(0.92, 1.0, ab), no * mez(1, 0.94, ab), no * mez(1.03, 0.82, ab)]; k.arde = 0; k.agua = mez(2.2, 7, golpe(t, B + 0.6, 0.35)); k.brilloAgua = 0.22 + 0.25 * ab; k.nube = [10, -3]; k.anNube = 22; k.viento = 0.6 + 2.2 * golpe(t, B, 0.5); k.haz = 0.5 * (1 - es);
     k.luz(X + 6, Y + 26, 150, mez(170, 470, ab), ORO, (0.45 * es + 1.25 * ab) * pu + 0.9 * (g0 + g1 + g2) + 1.6 * gb, true); k.luz(200, 392, 60, 200, ORO, 0.75 * ab * pu); k.luz(300, 300, 90, 160, ORO, 0.30 * ab); k.niebla = [[mez(0.045, 0.115, ab), mez(0.070, 0.085, ab), mez(0.070, 0.045, ab)], 0.24]; k.nieblaDe = [0.62, 0.95, 0.025];
     // los rayos de oro que entran, y lo que cae con ellos
-    k.dibuja((q) => { const lz = q.r('luz'), a = sua(B + 0.5, B + 3, t); if (a > 0) for (let i = 0; i < 9; i++) { const an = 0.72 + i * 0.20 + 0.03 * Math.sin(t * 0.5 + i * 2), l = 330 + 90 * h1(i), f = (0.035 + 0.055 * Math.max(0, Math.sin(t * (0.5 + h1(i + 4) * 0.5) + i * 1.7))) * a, o = q.X(X, Y - 20, 0.3), e = q.X(X + Math.cos(an) * l, Y - 20 + Math.sin(an) * l, 0.3); suelto(q.S, (o[0] + e[0]) / 2, (o[1] + e[1]) / 2, l * 1.25 * q.u, (22 + 40 * h1(i + 9)) * q.u, lz, [1, 0.76, 0.38], f, 1, an); } });
+    k.dibuja((q) => { const lz = q.r('luz'), a = sua(B + 0.5, B + 3, t); if (a > 0 && (globalThis as any).__vidrioViejo) for (let i = 0; i < 9; i++) { const an = 0.72 + i * 0.20 + 0.03 * Math.sin(t * 0.5 + i * 2), l = 330 + 90 * h1(i), f = (0.035 + 0.055 * Math.max(0, Math.sin(t * (0.5 + h1(i + 4) * 0.5) + i * 1.7))) * a, o = q.X(X, Y - 20, 0.3), e = q.X(X + Math.cos(an) * l, Y - 20 + Math.sin(an) * l, 0.3); suelto(q.S, (o[0] + e[0]) / 2, (o[1] + e[1]) / 2, l * 1.25 * q.u, (22 + 40 * h1(i + 9)) * q.u, lz, [1, 0.76, 0.38], f, 1, an); } });
     resplandor(k, X + 2, Y - 14, 90, ORO, 0.08 * ab * pu, 0.2); nieve(k, 110, { vx: 6, vy: 30, c: [1, 0.80, 0.44], a: 0.9 * ab, g: 0.7, sem: 20, suma: 0.8 }); motas(k, 230, 260, 260, 170, 70, [1, 0.82, 0.46], { a: 0.8 * ab, b: 0.6, sube: -14 });
     for (let i = 0; i < 9; i++) { const q0 = B + 1.15 + i * 0.24 + 0.2 * h1(i), x = 70 + 330 * h1(i + 5), y = 372 + 50 * h1(i + 15); chispas(k, q0, x, y, 30, 150, { b: 0.5, abre: 0.6, cae: 300, c: i % 2 ? GOTA : [1, 0.86, 0.56], a: 0.75, g: 0.7, ancho: 22, dura: 1.1, sem: i * 333 }); }
     chispas(k, R0, X, Y, 40, 200, { b: 0.3, abre: 2, cae: 90, c: [1.1, 0.95, 0.66], g: 0.7 }); chispas(k, B, X, Y, 170, 620, { b: 0.8, abre: 2, cae: 170, c: [1.1, 0.90, 0.56], ancho: 160, g: 0.9, dura: 2.2, sem: 50 });

@@ -5,6 +5,8 @@
 import type { Juego, Monstruo } from '../juego/mundo';
 import type { Estado, Ataque, Marca, Hijo } from '../juego/jefes';
 import { aro, rellena, pt } from './jefes_mundo';
+import { curva, disco, flecha, grabando, materia, recta, region } from './marcas3';
+import { huevoBarro, pegote } from './bulto';
 import { ANILLO, SOLO_ANILLOS, SOLO_AVISO, ENTRE_GOLPES, huevosDe } from '../juego/jefe_madre';
 
 type AP = (x: number, y: number) => [number, number];
@@ -14,6 +16,7 @@ const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 /** Un anillo tramado en el piso (de r0 a r casillas), una de cada dos celdas. */
 function anilloTramado(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: number, r0: number, r: number, col: string, a: number, paso = 2, fase = 0) {
+  if (grabando(c)) { region(cx, cy, r0, r, 0, TAU, col, a); return; }
   c.save(); c.globalAlpha = cl(a); c.fillStyle = col;
   const [ox, oy] = aP(cx, cy), rx = r * 22.6, ry = r * 11.3, ix = r0 * 22.6, iy = r0 * 11.3;
   for (let y = -Math.ceil(ry); y <= ry; y += paso) {
@@ -28,6 +31,7 @@ function anilloTramado(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: numb
 }
 /** Las marcas del golpe (1, 2 o 3 golpecitos de tambor: rombos de pixel) en el canto de adelante del anillo, para que se lea cuál viene. */
 function cuenta(c: CanvasRenderingContext2D, aP: AP, x: number, y: number, n: number, col: string, a: number) {
+  if (grabando(c)) { for (let i = 0; i < n; i++) { const q = ((i - (n - 1) / 2) * 13) / 32; disco(x + q, y - q, 0.21, '#0a0402', a); disco(x + q, y - q, 0.15, col, a); curva(x + q, y - q, 0.20, col, a, 2); } return; }
   const [px, py] = aP(x, y); c.save(); c.globalAlpha = cl(a);
   for (let i = 0; i < n; i++) { const qx = Math.round(px + (i - (n - 1) / 2) * 11); for (const [dx, dy, cc, g] of [[1, 1, '#0a0605', 7], [0, 0, col, 7]] as [number, number, string, number][]) { c.fillStyle = cc; c.fillRect(qx - 3 + dx, py - 3 + dy, g, g); } c.fillStyle = '#0a0605'; c.fillRect(qx - 1, py - 1, 2, 2); }
   c.restore();
@@ -66,6 +70,7 @@ function anillosTambor(c: CanvasRenderingContext2D, aP: AP, cx: number, cy: numb
 /** El barro (o el huevo) que vuela de su boca al sello y cae: una masa de pixel en parábola en el último tramo del aviso. */
 function vuela(c: CanvasRenderingContext2D, aP: AP, ox: number, oy: number, x: number, y: number, u: number, col: string, oscuro: string, tam = 7) {
   const [ax, ay] = aP(ox, oy), [bx, by] = aP(x, y), px = ax + (bx - ax) * u, py = ay + (by - ay) * u - 70 - Math.sin(u * Math.PI) * 90 + u * 70;
+  if (!(globalThis as any).__avisosDePuntos) { pegote(c, px, py, tam * 0.85, u * 3 + ox, bx - ax, by - ay - Math.cos(u * Math.PI) * 90 * Math.PI + 70, oscuro === '#2a2a10' ? 1 : 0); return; }
   for (let i = 4; i >= 1; i--) { const v = Math.max(0, u - i * 0.05), qx = ax + (bx - ax) * v, qy = ay + (by - ay) * v - 70 - Math.sin(v * Math.PI) * 90 + v * 70; pt(c, qx, qy, 3, oscuro); }
   pt(c, px - tam / 2 + 1, py - tam / 2 + 1, tam, '#0a0605'); pt(c, px - tam / 2, py - tam / 2, tam, col); pt(c, px - tam / 2 + 1, py - tam / 2 + 1, 2, '#e8e0a0');
 }
@@ -74,6 +79,7 @@ function vuela(c: CanvasRenderingContext2D, aP: AP, ox: number, oy: number, x: n
 function selloBarro(c: CanvasRenderingContext2D, aP: AP, mk: Marca, tAv: number, aviso: number, t: number, m: Monstruo) {
   const k = cl((tAv - mk.ini) / Math.max(0.2, mk.cae - mk.ini)); if (tAv < mk.ini) return;
   // (sobre el piso de carne roja del Vientre: lodo oscuro abajo y la trama verde amarilla encima, cantos firmes)
+  if (grabando(c)) { materia('sombra', mk.x, mk.y, 0, mk.r, 0, TAU, 0.35 + 0.35 * k, 0); disco(mk.x, mk.y, mk.r * Math.max(0.3, k), '#c8c840', 0.45 + 0.45 * k); curva(mk.x, mk.y, mk.r, tAv > aviso - 0.25 ? '#ffffc0' : '#e0e060', 0.75 + 0.25 * k, 3); if (tAv > aviso - 0.55) vuela(c, aP, mk.ox ?? m.x, mk.oy ?? m.y, mk.x, mk.y, cl((tAv - (aviso - 0.55)) / 0.55), '#7a7020', '#2a2408', 11); return; }
   rellena(c, aP, mk.x, mk.y, mk.r, 1, '#0c0a04', 0.35 + 0.25 * k, 2);
   rellena(c, aP, mk.x, mk.y, mk.r, Math.max(0.3, k), '#c8c840', 0.35 + 0.35 * k, 2);
   aro(c, aP, mk.x, mk.y, mk.r, tAv > aviso - 0.25 ? '#ffffc0' : '#e0e060', 0.75 + 0.25 * k, 3);
@@ -99,6 +105,7 @@ function boca(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, j: Jueg
     for (let i = 0; i < 18; i++) {
       const an = (i / 18) * TAU + 0.11; if (an < a0 || an > a1) { const an2 = an - TAU; if (an2 < a0 || an2 > a1) continue; }
       const largo = 0.25 + 0.6 * k;
+      if (grabando(c)) { const P = (u: number, d: number): [number, number] => { const rr = mk.r * (1 - u * largo * 0.42); return [mk.x + Math.cos(an + d) * rr, mk.y + Math.sin(an + d) * rr]; }, [x0, y0] = P(0, 0.05), [x1, y1] = P(0.55, 0.02), [x2, y2] = P(1, 0); recta(x0, y0, x1, y1, late ? '#ffffff' : '#d8c8a4', 0.95, 5); recta(x1, y1, x2, y2, late ? '#ffffff' : '#fff2d8', 0.95, 3); continue; }
       for (let q = 0; q < 5; q++) { const u = q / 4, rr = mk.r * (1 - u * largo * 0.42), ancho = (1 - u) * 0.09, [x, y] = aP(mk.x + Math.cos(an + ancho) * rr, mk.y + Math.sin(an + ancho) * rr); pt(c, x + 1, y + 1, 4, '#0a0605'); pt(c, x, y, q === 4 ? 2 : 4, late ? '#ffffff' : q < 2 ? '#e8dcc0' : '#fff6e0'); }
     }
   };
@@ -119,6 +126,11 @@ function boca(c: CanvasRenderingContext2D, aP: AP, mk: Marca, a: Ataque, j: Jueg
   // los hilos de la nana: tres trazos ondulados de notas que van del héroe a su boca (por ahí tira)
   const h = j.heroe, d = Math.hypot(h.x - mk.x, h.y - mk.y); if (d < 0.6) return;
   const ux = (mk.x - h.x) / d, uy = (mk.y - h.y) / d;
+  if (grabando(c)) { // (tres cintas de canto que ondean del héroe a su boca, con la luz que corre hacia ella)
+    for (let s = -1; s <= 1; s++) { let ax = 0, ay = 0; for (let i = 0; i <= 16; i++) { const u = i / 16, w = (Math.sin(u * 9 - t * 4 + s * 2) * 0.28 + s * 0.42 * (1 - u)) * (0.3 + 0.7 * Math.sin(u * Math.PI)), x = h.x + ux * d * u - uy * w - 1.1, y = h.y + uy * d * u + ux * w - 1.1; if (i) recta(ax, ay, x, y, s ? '#c8a8f0' : '#c8ff98', (0.25 + 0.6 * k) * Math.sin(u * Math.PI) * (0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(u * 12 - t * 10 + s), 2)), 2.4); ax = x; ay = y; } }
+    for (let i = 0; i < 3; i++) { const s2 = 0.8 + i * 0.6 + ((t * 1.5) % 1) * 0.4; flecha(h.x - ux * s2, h.y - uy * s2, Math.atan2(-uy, -ux), '#ffffff', (0.55 + 0.45 * k) * (1 - i * 0.2), 1.25); }
+    return;
+  }
   for (let s = -1; s <= 1; s++) for (let i = 0; i < 10; i++) {
     const u = ((i / 10) + t * 0.55) % 1, w = Math.sin(u * 9 + t * 4 + s) * 0.25 + s * 0.4 * (1 - u), x = h.x + ux * d * u - uy * w, y = h.y + uy * d * u + ux * w, [px, py] = aP(x, y);
     c.save(); c.globalAlpha = (0.45 + 0.5 * k) * Math.sin(u * Math.PI); pt(c, px + 1, py - 18 + 1, 4, '#0a0605'); pt(c, px, py - 18, 4, i % 3 ? '#e8d0ff' : '#c8ff98'); pt(c, px + 3, py - 22, 1, '#0a0605'); c.fillStyle = '#0a0605'; c.fillRect(Math.round(px) + 3, Math.round(py) - 25, 1, 7); c.restore();
@@ -138,11 +150,16 @@ function huevo(c: CanvasRenderingContext2D, aP: AP, hv: { x: number; y: number; 
   const [px, py] = aP(hv.x, hv.y);
   if (hv.roto !== undefined || hv.nacio !== undefined) {
     const u = cl((hv.roto ?? hv.nacio ?? 0) / 0.8), col = hv.roto !== undefined ? '#6a6a2a' : '#5a1a10';
+    if (grabando(c)) { materia(hv.roto !== undefined ? 'barro' : 'sangre', hv.x, hv.y, 0, 0.55 + 0.5 * Math.sqrt(u), 0, TAU, 0.95 * (1 - u * u), 0.4); return; }
     rellena(c, aP, hv.x, hv.y, 0.8, 1, col, 0.6 * (1 - u), 2);
     for (let i = 0; i < 6; i++) { const an = i * 1.05, rr = 6 + u * 8; pt(c, px + Math.cos(an) * rr, py + Math.sin(an) * rr * 0.5 - 2, 3, hv.roto !== undefined ? '#8a8a40' : '#a03a20'); }
     return;
   }
   const k = cl(hv.t / hv.dur), late = 0.5 + 0.5 * Math.sin(t * (4 + k * 14)), w = Math.round(11 + 4 * k + late), h = Math.round(15 + 6 * k + late);
+  if (grabando(c)) {
+    materia('sombra', hv.x, hv.y, 0, 0.72, 0, TAU, 0.6, 0); const col = k < 0.5 ? '#a0d060' : k < 0.8 ? '#e0c040' : '#ff5030', al = huevoBarro(c, px, py, k, late, Math.abs(Math.sin(hv.x * 3.1 + hv.y * 7.7))), d = (al + 10 + ((t * 2) % 1) * 6) / 16;
+    curva(hv.x, hv.y, 0.95, '#2a2a10', 0.8, 3); curva(hv.x, hv.y, 0.95, col, 1, 3, -Math.PI / 2, 0, 0, Math.max(0.05, TAU * k)); for (const s of [0, 0.42]) flecha(hv.x - d + s, hv.y - d + s, Math.PI / 4, '#f0ffb0', s ? 0.95 : 0.55, 0.9); return;
+  }
   // la sombra y el saco
   c.save(); c.globalAlpha = 0.55; c.fillStyle = '#000'; for (let y = -3; y <= 3; y++) { const ww = Math.round(Math.sqrt(1 - (y / 3.5) ** 2) * (w + 3)); c.fillRect(px - ww, py + y, ww * 2, 1); } c.restore();
   for (const [pad, col] of [[1, '#0a0605'], [0, k > 0.7 && late > 0.6 ? '#7a3a1a' : '#4a4a1c']] as [number, string][]) { c.fillStyle = col; for (let y = -h - pad; y <= pad; y++) { const u = (y + h / 2) / (h / 2 + pad), ww = Math.round(Math.sqrt(Math.max(0, 1 - u * u)) * (w + pad)); c.fillRect(px - ww, py - h / 2 + y, ww * 2, 1); } }
@@ -162,6 +179,13 @@ function huevo(c: CanvasRenderingContext2D, aP: AP, hv: { x: number; y: number; 
 export function tamborSala(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: number) {
   const [cx, cy] = e.pozo, k = e.pozoK, R = 2.0 * k, tarde = e.fase >= 2, s = e.d.solo as { t: number } | undefined, golpe = s ? Math.max(0, 1 - Math.abs(s.t - SOLO_AVISO) / 0.15) : 0;
   const late = tarde ? 0.5 + 0.5 * Math.sin(t * 7.5) : 0;
+  if (grabando(c)) { // (el parche de cuero tenso, el cordaje, las manos de sangre y el golpe que le corre)
+    materia('sombra', cx, cy, 0, R * 1.34, 0, TAU, 0.75 * cl(k * 2), 0); disco(cx, cy, R * 1.18, '#1c0e06', 1); disco(cx, cy, R * 1.18, '#1c0e06', 1); disco(cx, cy, R * (1 + 0.04 * late + 0.08 * golpe), tarde ? '#b08050' : '#c8a070', 1); disco(cx, cy, R, tarde ? '#9a6a3c' : '#b08a58', 0.9); disco(cx, cy, R * 0.55, '#e0c090', 0.5 + 0.3 * late);
+    for (let i = 0; i < 20; i++) { const a0 = (i / 20) * TAU, a1 = ((i + 0.5) / 20) * TAU, a2 = ((i + 1) / 20) * TAU, q = (an: number, rr: number): [number, number] => [cx + Math.cos(an) * rr, cy + Math.sin(an) * rr], [x0, y0] = q(a0, R * 1.17), [x1, y1] = q(a1, R * 1.01), [x2, y2] = q(a2, R * 1.17); recta(x0, y0, x1, y1, '#d8b880', 0.85, 1.8); recta(x1, y1, x2, y2, '#a8875a', 0.85, 1.8); }
+    curva(cx, cy, R, '#5a3418', 0.95, 3); curva(cx, cy, R * 1.18, '#7a4a24', 0.95, 4);
+    for (let i = 0; i < 4; i++) { const an = i * 1.7 + 0.4, rr = R * (0.35 + (i % 2) * 0.25), x = cx + Math.cos(an) * rr, y = cy + Math.sin(an) * rr; materia('sangre', x, y, 0, 0.23, 0, TAU, 0.95, tarde ? 0.8 : 0); for (let f = 0; f < 4; f++) { const b = an + (f - 1.5) * 0.32; recta(x + Math.cos(b) * 0.16, y + Math.sin(b) * 0.16, x + Math.cos(b) * 0.40, y + Math.sin(b) * 0.40, tarde ? '#b01810' : '#6a1a10', 0.9, 2); } }
+    if (golpe > 0) { curva(cx, cy, R * (1.2 + golpe * 0.4), '#ffe0a0', golpe, 3); curva(cx, cy, R * (0.4 + (1 - golpe) * 0.6), '#fff0c8', golpe * 0.8, 2); } return;
+  }
   rellena(c, aP, cx, cy, R * 1.18, 1, '#2a160a', 0.85, 2);
   rellena(c, aP, cx, cy, R * (1 + 0.04 * late + 0.08 * golpe), 1, tarde ? '#b08050' : '#c8a070', 0.9, 2);
   rellena(c, aP, cx, cy, R * 0.55, 1, '#e0c090', 0.35 + 0.2 * late, 3);
@@ -176,6 +200,7 @@ export function tamborSala(c: CanvasRenderingContext2D, aP: AP, e: Estado, t: nu
 /** El charco de barro de la Madre: lodo oscuro verdoso con burbujas que revientan (pega poco mientras se está adentro). */
 export function charcoBarro(c: CanvasRenderingContext2D, aP: AP, hj: Hijo, t: number) {
   const a2 = hj.t > hj.dur ? cl(1 - (hj.t - hj.dur) / 0.4) : 1;
+  if (grabando(c)) { materia('barro', hj.x, hj.y, 0, hj.r * 1.04, 0, TAU, 0.95 * a2 * cl(hj.t / 0.25), 0.5, (hj.x * 1.7 + hj.y) % 1); curva(hj.x, hj.y, hj.r, '#b8b848', 0.35 * a2, 2, t * 0.3, 9); return; }
   rellena(c, aP, hj.x, hj.y, hj.r, 1, '#2a2a0c', 0.6 * a2, 2);
   aro(c, aP, hj.x, hj.y, hj.r, '#8a8a30', 0.7 * a2, 2, t * 0.3, 9);
   for (let i = 0; i < 7; i++) { const u = (t * 0.8 + i * 0.37) % 1, an = i * 2.4, rr = hj.r * 0.7 * ((i * 0.53) % 1), [x, y] = aP(hj.x + Math.cos(an) * rr, hj.y + Math.sin(an) * rr); c.save(); c.globalAlpha = a2 * (1 - u); const g = 2 + Math.round(u * 3); pt(c, x - g / 2, y - g / 2 - u * 3, g, u > 0.8 ? '#e0e0a0' : '#6a6a28'); c.restore(); }

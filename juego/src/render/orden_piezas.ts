@@ -169,13 +169,15 @@ export function cortarFranjas(fr: { a: number; b: number; prof: number }[], q: {
  * se juntan en un solo trozo de alto entero (con su piso) y el número de la pieza entera; las que tocan quedan como están, con su
  * piso aparte. `toca(a, b, y0, y1)`: ¿la columna [a, b) del cuadro, filas [y0, y1), pisa un cuerpo?
  */
-export function soloDondeHayCuerpo(pp: Partes, q: { w: number; h: number }, prof: number, toca: (a: number, b: number, y0: number, y1: number) => boolean, memo?: { cortes?: number[]; k?: string; r?: Partes }, filas?: (a: number, b: number) => [number, number] | null): Partes {
+let vivo = new Uint8Array(64), fil = new Int32Array(64);
+export function soloDondeHayCuerpo(pp: Partes, q: { w: number; h: number }, prof: number, toca: (a: number, b: number, y0: number, y1: number) => boolean, memo?: { cortes?: number[]; h1?: number; h2?: number; prof?: number; r?: Partes }, filas?: (a: number, b: number) => number): Partes {
   const cortes = memo?.cortes ?? [...new Set([0, q.w, ...pp.tiras.flatMap((t) => [t.a, t.b]), ...pp.suelo.flatMap((s) => [s.a, s.b])])].sort((x, y) => x - y);
   if (memo) memo.cortes = cortes;
-  const vivo: boolean[] = [], fil: ([number, number] | null)[] = []; let k = '' + prof;
-  for (let i = 0; i + 1 < cortes.length; i++) { const v = toca(cortes[i], cortes[i + 1], 0, q.h); vivo.push(v); const f = v && filas ? filas(cortes[i], cortes[i + 1]) : null; fil.push(f); k += v ? (f ? f[0] + ':' + f[1] + ',' : '1') : '0'; }
+  // (`filas`: de qué fila a qué fila pisan los cuerpos esa columna, en un solo número: la primera por 8192 más la última; menos uno si ninguna. 27 dic: antes esto armaba dos listas y un texto por pieza y por cuadro)
+  const n = cortes.length - 1; if (vivo.length < n) { vivo = new Uint8Array(n * 2); fil = new Int32Array(n * 2); } let h1 = 7, h2 = 11;
+  for (let i = 0; i < n; i++) { const v = toca(cortes[i], cortes[i + 1], 0, q.h), f = v && filas ? filas(cortes[i], cortes[i + 1]) : -1; vivo[i] = v ? 1 : 0; fil[i] = f; const x = v ? f + 3 : 1; h1 = (Math.imul(h1, 31) + x) | 0; h2 = (Math.imul(h2 ^ x, 0x01000193) + i) | 0; }
   // (lo mismo que el cuadro anterior: sin armar nada)
-  if (memo && memo.k === k && memo.r) return memo.r;
+  if (memo && memo.r && memo.h1 === h1 && memo.h2 === h2 && memo.prof === prof) return memo.r;
   const esVivo = (a: number, b: number) => { for (let i = 0; i + 1 < cortes.length; i++) if (cortes[i] < b && cortes[i + 1] > a && vivo[i]) return true; return false; };
   const tiras: Tira[] = [], suelo: Recorte[] = [];
   // los trozos muertos: tramos seguidos de columnas sin cuerpo, enteros
@@ -187,7 +189,7 @@ export function soloDondeHayCuerpo(pp: Partes, q: { w: number; h: number }, prof
   // (las vivas que se tocan con el mismo número y las mismas filas, en un solo trozo: una llamada menos cada una)
   // (en una columna viva, lo que queda por encima o por debajo de los cuerpos no necesita su número de tramo: va con el de la
   //  pieza entera y se junta con lo de al lado, así una tira con veinte tramos de lo de atrás queda en tres o cuatro llamadas)
-  const filasDe = (a: number, b: number) => { let y0 = Infinity, y1 = -Infinity; for (let i = 0; i + 1 < cortes.length; i++) if (cortes[i] < b && cortes[i + 1] > a && fil[i]) { y0 = Math.min(y0, fil[i]![0]); y1 = Math.max(y1, fil[i]![1]); } return y1 > y0 ? [y0, y1] : null; };
+  const filasDe = (a: number, b: number) => { let y0 = Infinity, y1 = -Infinity; for (let i = 0; i + 1 < cortes.length; i++) if (cortes[i] < b && cortes[i + 1] > a && fil[i]! >= 0) { y0 = Math.min(y0, Math.floor(fil[i]! / 8192)); y1 = Math.max(y1, fil[i]! % 8192); } return y1 > y0 ? [y0, y1] : null; };
   const crudas = pp.tiras.filter((t) => esVivo(t.a, t.b)).map((t) => { const f = filas ? filasDe(t.a, t.b) : null; return f && (t.y1 <= f[0] || (t.y0 ?? 0) >= f[1]) ? { ...t, prof, capa: false } : t; });
   // (en vertical: lo de una misma columna con el mismo número, seguido, en un trozo)
   crudas.sort((x, y) => x.a - y.a || x.b - y.b || (x.y0 ?? 0) - (y.y0 ?? 0));
@@ -199,6 +201,6 @@ export function soloDondeHayCuerpo(pp: Partes, q: { w: number; h: number }, prof
     // (el piso de una tira viva va aparte; el de las muertas ya va en su trozo entero)
     for (let i = 0; i + 1 < cortes.length; i++) { if (!vivo[i]) continue; const a = Math.max(s.a, cortes[i]), b = Math.min(s.b, cortes[i + 1]); if (b > a) { const u = suelo[suelo.length - 1]; if (u && u.b === a && u.y0 === s.y0) u.b = b; else suelo.push({ a, b, y0: s.y0 }); } }
   }
-  const r = { tiras, suelo }; if (memo) { memo.k = k; memo.r = r; }
+  const r = { tiras, suelo }; if (memo) { memo.h1 = h1; memo.h2 = h2; memo.prof = prof; memo.r = r; }
   return r;
 }

@@ -20,13 +20,14 @@
 // al lado suma menos: quedaba debajo de ella. Los cuerpos no tenían ese problema porque lo grande se parte en tiras cerca de ellos (orden_piezas.ts). Ahora
 // los poderes también la parten (`cajasPoder`: dónde nacieron los del cuadro anterior) y lo que igual quede debajo de una pieza que tiene detrás se SUBE
 // justo encima de ella, si en el medio no hay otra que lo tape ni un cuerpo delante. `__poderesEnteros` vuelve a antes de esto.
+import { porProf } from './ordenar';
 import { dibujar, type Cuadro } from '../motor/assets';
 import CAJAS from './cajas_poder.json';
 
 /** Una pieza de poder (o lo que sea del orden) que sabe dónde nace. */
 export interface ConAncla { prof: number; ax?: number; ay?: number }
 /** Una pieza alta del cuadro: su huella, su profundidad, su caja en pantalla y con qué pintar su silueta. */
-export interface Tapa { x0: number; y0: number; x1: number; y1: number; prof: number; l: number; t: number; r: number; b: number; xy: number; q: Cuadro; px: number; py: number; fa: number; fb: number; fy: number; fy0: number; bl: boolean; i: number; o: object; /** su lugar en el orden (para bajarla) */ it?: { prof: number } }
+export interface Tapa { x0: number; y0: number; x1: number; y1: number; prof: number; l: number; t: number; r: number; b: number; xy: number; q: Cuadro; px: number; py: number; fa: number; fb: number; fy: number; fy0: number; bl: boolean; i: number; o: object; /** su lugar en el orden (para bajarla) */ it?: { prof: number }; /** (de un cuadro) la marca de `bajarLoAlto` y su número nuevo */ mn?: number; nv?: number }
 
 export const poderesEncima = (): boolean => !!(window as any).__poderesEncima;
 /** (pruebas) Suma a `__bajoLoAltoMs` lo que costó algo de esto fuera de `bajoLoAlto` (la luz tapada, el rayo tapado, las tiras). */
@@ -94,7 +95,7 @@ export function bajoLoAlto(items: ItemObj[], aP: (x: number, y: number) => [numb
   losCuerpos = cuerpos; nacen.clear();
   // (`__bajoLoAltoN = 0` cuenta las piezas que se pintaban encima de lo alto, también con `__poderesEncima`, sin bajarlas: pruebas)
   const w = window as any, cuenta = typeof w.__bajoLoAltoN === 'number', solo = poderesEncima();
-  tapas = []; pendiente = null; cubre = null; origen = aP(0, 0); gastado.luz = 0; gastado.arco = 0;
+  nFicha = 0; tapas = []; pendiente = null; cubre = null; origen = aP(0, 0); gastado.luz = 0; gastado.arco = 0;
   if (solo && !cuenta) return;
   // (`__bajoLoAltoMs = { ms: 0, n: 0 }` suma lo que cuesta por cuadro: pruebas)
   const med = w.__bajoLoAltoMs, t0 = med ? performance.now() : 0;
@@ -110,6 +111,7 @@ export function bajoLoAlto(items: ItemObj[], aP: (x: number, y: number) => [numb
 let losCuerpos: number[] = [];
 let pendiente: { items: ItemObj[]; aP: (x: number, y: number) => [number, number]; W: number; H: number } | null = null;
 let cubre: [number, number, number, number] | null = null, idTapa = 0;
+const fichas: Tapa[] = []; let nFicha = 0, vuelta = 1; const nuevos: Tapa[] = [];
 function armarTapas(items: ItemObj[], aP: (x: number, y: number) => [number, number], W: number, H: number, bb: [number, number, number, number] | null): Tapa[] {
   pendiente = bb ? { items, aP, W, H } : null; cubre = bb; tapas = []; const o0 = origen;
   const L = bb ? bb[0] : -60, T0 = bb ? bb[1] : -260, R = bb ? bb[2] : W + 60, B = bb ? bb[3] : H + 40;
@@ -119,9 +121,10 @@ function armarTapas(items: ItemObj[], aP: (x: number, y: number) => [number, num
     const x0p = px - q.ax, fa = it.fa ?? 0, fb = it.fb ?? q.w, l = x0p + fa, r = x0p + fb, fy0 = it.fy0 ?? 0, fy = it.fy ?? q.h - fy0, t = py - q.ay + fy0, b = t + fy;
     if (r < -60 || l > W + 60 || b < -40 || t > H + 260 || r < L || l > R || b < T0 || t > B) continue;
     const x0 = Math.round(o.cx - (o.hw - 1) / 2), y0 = Math.round(o.cy - (o.hh - 1) / 2);
-    tapas.push({ x0, y0, x1: x0 + o.hw, y1: y0 + o.hh, prof: it.prof, l, t, r, b, xy: ((l + r) / 2 - o0[0]) / 16, q, px, py, fa, fb, fy, fy0, bl: !!o.bloquea, i: idTapa++, o, it });
+    // (27 dic: las mismas fichas de un cuadro al otro; eran unas 400 nuevas por cuadro)
+    let T = fichas[nFicha]; if (!T) T = fichas[nFicha] = {} as Tapa; nFicha++; T.x0 = x0; T.y0 = y0; T.x1 = x0 + o.hw; T.y1 = y0 + o.hh; T.prof = it.prof; T.l = l; T.t = t; T.r = r; T.b = b; T.xy = ((l + r) / 2 - o0[0]) / 16; T.q = q; T.px = px; T.py = py; T.fa = fa; T.fb = fb; T.fy = fy; T.fy0 = fy0; T.bl = !!o.bloquea; T.i = idTapa++; T.o = o; T.it = it; T.mn = 0; tapas.push(T);
   }
-  tapas.sort((a, b) => a.prof - b.prof);
+  porProf(tapas);
   return tapas;
 }
 function bajar(items: ItemObj[], aP: (x: number, y: number) => [number, number], W: number, H: number, w: any, cuenta: boolean, solo: boolean, ctx: CanvasRenderingContext2D): void {
@@ -138,7 +141,7 @@ function bajar(items: ItemObj[], aP: (x: number, y: number) => [number, number],
   // lo que rodea un punto: en tiras si alguna pieza alta lo pisa (si no, como estaba: una sola pieza)
   // (las piezas altas por columnas de pantalla de 128 puntos, con lo que llega a los lados: cada poder mira solo las de su columna)
   const COL = 128, cols = new Map<number, Tapa[]>(), porColumnas = () => { cols.clear(); for (const T of taps) for (let c = Math.floor((T.l - ANCHO) / COL), c1 = Math.floor((T.r + ANCHO) / COL); c <= c1; c++) { let l = cols.get(c); if (!l) cols.set(c, l = []); l.push(T); } };
-  porColumnas(); if (!solo && !w.__poderesEnteros && !w.__cajaCorta && !w.__altoNoBaja && bajarLoAlto(items, anc, cols, COL, aP)) { taps.sort((a, b) => a.prof - b.prof); porColumnas(); }
+  porColumnas(); if (!solo && !w.__poderesEnteros && !w.__cajaCorta && !w.__altoNoBaja && bajarLoAlto(items, anc, cols, COL, aP)) { porProf(taps); porColumnas(); }
   if (!solo) for (const it of anc) if (it.rodea) partirRodea(it, items, taps, aP, ctx);
   const dbg = (window as any).__bajoLoAltoDbg as unknown[] | undefined, subidos: Subido[] = [], de0 = new Map<ItemObj, number>(); let kk = -1;
   for (const it of anc) { kk++;
@@ -200,10 +203,10 @@ function arrastrar(anc: ItemObj[], subidos: Subido[], de0: Map<ItemObj, number>,
  * dibujo en un rectángulo. Lo que tiene un número mayor que algo parado delante de la pieza también está delante de ella (o al costado), así que pintarla antes no le hace mal a nadie; si hay un
  * cuerpo detrás de una pieza que no es cuadrada, ese tramo no se toca (queda `subir`). `__altoNoBaja` lo de antes. */
 function bajarLoAlto(items: ItemObj[], anc: ItemObj[], cols: Map<number, Tapa[]>, COL: number, aP: (x: number, y: number) => [number, number]): boolean {
-  let algo = false; const nuevo = new Map<Tapa, number>();
+  let algo = false; nuevos.length = 0; vuelta++;
   for (const it of anc) { if (it.banda || it.rodea || it.prof < -1e5) continue; const ax = it.ax!, ay = it.ay!, [ex, ey] = aP(ax, ay), ts = cols.get(Math.floor(ex / COL)); if (!ts || ts[ts.length - 1].prof < it.prof) continue; const C = cajaDe(it), p = it.prof - 0.002;
-    for (let i = ts.length - 1; i >= 0; i--) { const T = ts[i]; if (T.prof < it.prof) break; if (T.prof > it.prof + 14 || ex + C[2] < T.l || ex + C[0] > T.r || ey + C[3] < T.t || ey + C[1] > T.b || !delante(T, ax, ay)) continue; const n = nuevo.get(T); if (n === undefined || p < n) nuevo.set(T, p); } }
-  for (const [T, n] of nuevo) { if (!T.it) continue; let no = false;
+    for (let i = ts.length - 1; i >= 0; i--) { const T = ts[i]; if (T.prof < it.prof) break; if (T.prof > it.prof + 14 || ex + C[2] < T.l || ex + C[0] > T.r || ey + C[3] < T.t || ey + C[1] > T.b || !delante(T, ax, ay)) continue; if (T.mn !== vuelta) { T.mn = vuelta; T.nv = p; nuevos.push(T); } else if (p < T.nv!) T.nv = p; } }
+  for (const T of nuevos) { const n = T.nv!; if (!T.it) continue; let no = false;
     for (let i = 0; i < losCuerpos.length && !no; i += 2) { const s = losCuerpos[i], sx = losCuerpos[i + 1]; if (s <= n || s >= T.prof || sx < T.l - 20 || sx > T.r + 20) continue; const d = (sx - origen[0]) / 16; if (detras(T, (s + d) / 2, (s - d) / 2)) no = true; }
     // (otra pieza parada detrás de esta, del otro extremo de una casa larga: su número también puede ser mayor que el del poder)
     if (!no && T.x1 - T.x0 !== T.y1 - T.y0) for (const it of items) { const o = it.o, q = it.q; if (!o || !q || o === T.o || it.t !== 'objetos' || it.prof <= n || it.prof >= T.prof || !detras(T, o.cx + 0.5, o.cy + 0.5)) continue; const x = (it.px ?? aP(o.cx + 0.5, o.cy + 0.5)[0]) - q.ax; if (x + (it.fa ?? 0) < T.r && x + (it.fb ?? q.w) > T.l) { no = true; break; } }

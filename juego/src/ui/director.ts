@@ -11,7 +11,7 @@
 // guarda. Se evalúa por tiempo (las posiciones y las animaciones salen del instante, así se puede saltar a cualquier
 // segundo para las pruebas: `__cineT`); lo que vuela suelto (chispas, partículas) se integra cuadro a cuadro.
 import { vesperioPropio } from '../datos/vesperio';
-import { ctx, W, H, E, RES, ZM, ALTO_HUD, enMundoA, MW, MH } from '../nucleo/lienzo';
+import { ctx, W, H, E, RES, ZM, ALTO_HUD, enMundoA, MW, MH, pasoVista } from '../nucleo/lienzo';
 import { dibujarMundo, camCine, aPant, cam } from '../render/escena';
 import { crearJuego, crearMonstruo, spriteThor, aspectoThor, particulas as soltarParticulas, type Juego, type Monstruo, type Dir, DIR_VEC } from '../juego/mundo';
 import { generarZona, type Zona } from '../mundo/zona';
@@ -32,6 +32,7 @@ import { dibujarBrasa, reiniciarBrasa, type EstadoBrasa } from '../render/brasa_
 import { soltarLenguas } from '../render/fuego';
 import { acc } from '../nucleo/accesible';
 import { capturarCorte, dibujarCorte, hayCorte, soltarCorte } from './cortes';
+import { adelantarCuadro } from './cuadro_vivo';
 import { adelantarSuelo, sueloNuevo } from '../render/suelo_vivo';
 import { sangreCuadro } from '../render/sangre_suelo';
 import { k16De } from '../render/giro_vista';
@@ -143,6 +144,10 @@ export interface Guion {
   espera?: () => boolean;
   /** Al terminar o saltarla: suelta lo propio. */
   alTerminar?: () => void;
+  /** Envuelve la pregunta de si una toma se omite cuando la película llega a ella: lo que se conteste ahí queda (qué tomas van en 3D, ui/escenas3d/toma.ts). Las demás veces que se pregunta es solo para adelantar trabajo. */
+  alLlegar?: (tm: Toma, pregunta: () => boolean) => boolean;
+  /** Una vez por cuadro, ya pintada la toma `tm`: ir haciendo de a poco lo que las que siguen necesitan la primera vez (armar los cuerpos 3D). */
+  adelanta?: (tm: Toma, sigue: Toma[], d: DatosHeroe) => void;
 }
 
 // ------------------------------------------------------------------ el estado
@@ -193,7 +198,7 @@ export function prepararPelicula(g: Guion, d: DatosHeroe) {
   if (guionVivo === g && heroeVivo?.id === d.id && (listo || cargando)) return;
   Sonido.prepararCine([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => (q as any).cine).map((q) => q.id as string)))]);
   Sonido.preparar([...new Set(g.tomas.flatMap((t) => (t.sonidos ?? []).filter((q) => !q.cine).map((q) => q.id)))]);
-  guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); deToma.clear(); anclas.clear(); tPiso = 0; tomaViva = -1; estado = null;
+  guionVivo = g; heroeVivo = d; g.prepara?.(d); listo = false; cargando = true; tPide = performance.now(); omitidas.clear(); evaluadas.clear(); escenas.clear(); deToma.clear(); anclas.clear(); tPiso = 0; tibio = 0; letras = null; tomaViva = -1; estado = null;
   const zonas = [...new Set(g.tomas.map((t) => t.zona).filter(Boolean) as string[])];
   const extra = new Map<string, string[]>();
   for (const t of g.tomas) if (t.zona && t.objetos) extra.set(t.zona, [...(extra.get(t.zona) ?? []), ...t.objetos]);
@@ -298,7 +303,33 @@ function aMano(g: Guion, d: DatosHeroe, i: number, falta: number) {
  * ¿Puede correr? Las zonas generadas, lo que pinta bajado y el héroe de la partida pintado con su equipo (si el pintor está
  * en medio, se espera: nunca la silueta de mientras se pinta). Con 30 s de espera sigue igual (algo se trabó).
  */
-export const peliculaLista = () => listo && pisoPrimera() && (guionVivo?.espera?.() ?? true) && (!!guionVivo?.sinEsperarPintor || Pintor.progresoPintura >= 1 || performance.now() - tPide > 60000);
+export const peliculaLista = () => listo && pisoPrimera() && (guionVivo?.espera?.() ?? true) && (tibio < 0 || !conAdelanto()) && (!!guionVivo?.sinEsperarPintor || Pintor.progresoPintura >= 1 || performance.now() - tPide > 60000);
+// ------------------------------------------------------------------ (27 dic 2026) el primer cuadro de cada toma, hecho antes
+// Lo que una toma hace la primera vez que se pinta (armar los cuerpos 3D y correr su segundo y medio previo, subir la pintura, encender sus pinceles) caía junto en su primer cuadro: un tirón de 0,1 a 1 s justo en
+// el corte. Ahora se hace de a poco mientras se ve la de antes, y lo de la primera en el negro del arranque. `__sinAdelanto3` lo de antes.
+const conAdelanto = () => !(window as any).__sinAdelanto3, suelta = (toma: Toma, d: DatosHeroe): EstadoToma => ({ toma, j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: (sinBrasa ??= reiniciarBrasa()), mem: {}, heroe: d });
+const pinturaDe = (q: Toma | undefined, d: DatosHeroe): string | null => { const c = (q as any)?.cuadro ?? (q as any)?.cuadros?.[0]; return typeof c === 'function' ? c(d) : c ?? null; };
+/**
+ * Los pasos del negro, uno por cuadro (el negro va encima): forjar las letras de los textos, que se puede mientras todavía baja lo demás, y ya con todo (`todo`) pintar una vez la toma que abre (si no es del motor)
+ * y la primera pintura, que enciende los pinceles de todas, y armar la quema de los cortes. `tibio` en -1: hecho.
+ */
+let tibio = 0, letras: Texto[] | null = null;
+function calentar(g: Guion, d: DatosHeroe, todo: boolean) {
+  try {
+    letras ??= g.tomas.flatMap((t) => t.textos ?? []); const tx = letras.shift(); if (tx) return dibujarTexto(tx, (tx.t0 + tx.t1) / 2); if (!todo) return;
+    const abre = g.tomas.find((t) => !omite(t, d)), pinta = (q?: Toma) => q?.pantalla?.(suelta(q, d), 0, 1 / 60);
+    if (tibio === 0) { tibio = 1; if (abre && !abre.zona) return pinta(abre); }
+    if (tibio === 1) { tibio = 2; const q = g.tomas.find((t) => pinturaDe(t, d) && !omite(t, d)); if (q !== abre) return pinta(q); }
+    if (tibio === 2) { tibio = 3; if (g.tomas.some((t) => t.corte?.como === 'quema')) { capturarCorte(franja()); dibujarCorte('quema', 0.4, 0.1); return soltarCorte(); } }
+  } catch (e) { console.warn('calentar', String(e).slice(0, 200)); }
+  tibio = -1;
+}
+/** Una vez por cuadro, con el de ahora ya pintado. */
+function adelantarTomas(g: Guion, d: DatosHeroe, i: number, tl: number) {
+  const sigue: Toma[] = []; for (let k = i + 1; k < g.tomas.length && sigue.length < 3; k++) if (!omite(g.tomas[k], d)) sigue.push(g.tomas[k]);
+  if (tl < Math.min(0.6, g.tomas[i].dur * 0.2)) return; const t0 = performance.now(); g.adelanta?.(g.tomas[i], sigue, d); if (performance.now() - t0 > 3) return; // (el corte primero, y una cosa por cuadro)
+  const id = pinturaDe(sigue[0], d); if (id) adelantarCuadro(id);
+}
 export const duracionPelicula = (g: Guion) => g.tomas.reduce((a, t) => a + t.dur, 0);
 
 // ------------------------------------------------------------------ curvas e interpolación
@@ -462,6 +493,19 @@ function vineta(kv = 1) {
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = kv; ctx.drawImage(vin.c, 0, 0, W, H); ctx.restore();
 }
 /** Las franjas de cine (con `k` < 1 se van: se encogen hacia los bordes). */
+/**
+ * (27 dic 2026) Mientras la película se termina de armar, el negro no está muerto: a los 0,4 s aparece en el medio la brasa de la Marca, con su latido de corazón y unas chispas que suben. `__negroMudo` lo de antes.
+ */
+let negroDe = 0;
+function latidoEspera(s: number) {
+  if (s < 0.4 || (window as any).__negroMudo) return; const k = Math.min(1, (s - 0.4) / 0.8), u = (s % 1.1) / 1.1, la = Math.exp(-(((u - 0.10) / 0.05) ** 2)) + 0.6 * Math.exp(-(((u - 0.34) / 0.065) ** 2)), x = W / 2, y = H / 2, z = (1.6 * Math.min(W, H)) / 720;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const disco = (r: number, c: [number, string][]) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); for (const [q, v] of c) g.addColorStop(q, v); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  disco(150 * z * (0.85 + 0.3 * la), [[0, `rgba(255,96,34,${(0.10 + 0.17 * la) * k})`], [0.35, `rgba(190,44,14,${(0.045 + 0.075 * la) * k})`], [1, 'rgba(90,14,4,0)']]);
+  disco(11 * z * (0.9 + 0.35 * la), [[0, `rgba(255,232,178,${(0.62 + 0.38 * la) * k})`], [0.34, `rgba(255,140,48,${(0.5 + 0.4 * la) * k})`], [1, 'rgba(170,30,8,0)']]);
+  for (let i = 0; i < 9; i++) { const v = (s * (0.32 + (i % 4) * 0.07) + i * 0.37) % 1, a = Math.sin(v * Math.PI) ** 0.7 * k * 0.8, p = Math.max(1, Math.round((2.2 - v * 1.4) * z)); ctx.fillStyle = `rgba(255,${Math.round(190 - 110 * v)},${Math.round(90 - 70 * v)},${a})`; ctx.fillRect(Math.round(x + (Math.sin(i * 5.3 + s * 1.3) * (5 + 16 * v) + (i - 4) * 1.6) * z), Math.round(y - (6 + v * 74) * z), p, p); }
+  ctx.restore();
+}
 function franjas(k = 1) { if (k <= 0.001) return; ctx.save(); ctx.fillStyle = '#000'; const b = Math.round(franja() * k); ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b + 1); ctx.restore(); }
 /** Cuánto queda de las franjas y la viñeta en la toma (1, salvo en los últimos segundos de una toma `alJuego`). */
 const kCine = (tm: Toma, tl: number) => (tm.alJuego ? Math.min(1, Math.max(0, (tm.dur - tl) / tm.alJuego)) ** 1.5 : 1);
@@ -495,6 +539,9 @@ const costo = { n: 0, ms: 0, max: 0, por: {} as Record<string, { n: number; ms: 
 (window as any).__peliCosto = () => costo;
 export function dibujarPelicula(g: Guion, d: DatosHeroe, t: number): boolean {
   const c0 = performance.now();
+  // (27 dic 2026: la vista que se abre con el jefe se empieza a cerrar en el último cuadro de su caída y acá nadie la terminaba: quedaba a medio cerrar toda la película y las tomas del motor salían encogidas en
+  //  el medio de la pantalla. `__vistaTrabada` lo de antes)
+  if (!(window as any).__vistaTrabada) pasoVista();
   const r = dibujarPeli(g, d, t);
   const ms = performance.now() - c0, id = (window as any).__cineToma?.id ?? '-', q = (costo.por[id] ??= { n: 0, ms: 0, max: 0 });
   costo.n++; costo.ms += ms; costo.max = Math.max(costo.max, ms); q.n++; q.ms += ms; q.max = Math.max(q.max, ms);
@@ -505,17 +552,23 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   const dt = tAnt < 0 || t < tAnt ? 1 / 30 : Math.min(0.1, t - tAnt); tAnt = t;
   let t0 = 0, i = 0;
   const durDe = (k: number) => (omitidas.has(k) ? 0 : g.tomas[k].dur);
+  // (27 dic 2026: mientras la película todavía espera no se le pregunta nada a ninguna toma. La primera en 3D que seguía bajando quedaba anotada como omitida para siempre y salía la vieja aunque la nueva
+  //  llegara a tiempo. `__tomas3dDecideAntes` lo de antes)
+  let arranca = listo && (tomaViva >= 0 || !!(window as any).__tomas3dDecideAntes || (pisoPrimera() && (g.espera?.() ?? true)));
+  if (tomaViva < 0 && tibio >= 0 && conAdelanto()) { calentar(g, d, arranca); arranca = false; }
+  const seVa = (k: number) => { const tm = g.tomas[k], f = () => !!tm.omitir?.({ toma: tm, j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: reiniciarBrasa(), mem: {}, heroe: d }); return g.alLlegar ? g.alLlegar(tm, f) : f(); };
   // (cada toma que se alcanza decide si se omite, también las que un salto pasa de largo: si no, el salto caía corrido)
-  const decide = (k: number) => { if (!listo || evaluadas.has(k)) return; evaluadas.add(k); if (g.tomas[k].omitir?.({ toma: g.tomas[k], j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: reiniciarBrasa(), mem: {}, heroe: d })) omitidas.add(k); };
+  const decide = (k: number) => { if (!arranca || evaluadas.has(k)) return; evaluadas.add(k); if (seVa(k)) omitidas.add(k); };
   while (i < g.tomas.length) { decide(i); if (t < t0 + durDe(i)) break; t0 += durDe(i); i++; }
   // (la toma que no tiene lo que necesita se salta sin aviso: la que sigue empieza en su lugar)
-  if (listo && i < g.tomas.length && i !== tomaViva && g.tomas[i].omitir?.({ toma: g.tomas[i], j: null, z: null, ax: 0, ay: 0, actores: new Map(), brasa: reiniciarBrasa(), mem: {}, heroe: d })) { omitidas.add(i); return dibujarPeli(g, d, t); }
+  if (arranca && i < g.tomas.length && i !== tomaViva && seVa(i)) { omitidas.add(i); return dibujarPeli(g, d, t); }
   // (la que termina en lo que ve el juego no deja un cuadro negro al cortar: el último cuadro queda hasta que el juego pinta)
   if (i >= g.tomas.length) { const ult = g.tomas[g.tomas.length - 1]; terminar(ult.alJuego ? 0.8 : 2.5); if (ult.alJuego) (window as any).__finCineJuego = performance.now(); if (!ult.alJuego) { ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); } return true; }
   const tm = g.tomas[i], tl = t - t0;
-  if (listo && i !== tomaViva) { if (tm.corte && antes >= 0 && i > antes && tl < 0.4) capturarCorte(franja()); else soltarCorte(); }
+  if (arranca && i !== tomaViva) { if (tm.corte && antes >= 0 && i > antes && tl < 0.4) capturarCorte(franja()); else soltarCorte(); }
   ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
-  if (!listo || (tomaViva < 0 && !pisoPrimera())) { franjas(); if (!saltarViejo()) pistaSaltar(t); return false; }
+  if (!arranca || (tomaViva < 0 && !pisoPrimera())) { negroDe ||= performance.now(); latidoEspera((performance.now() - negroDe) / 1000); franjas(); if (!saltarViejo()) pistaSaltar(t); return false; }
+  negroDe = 0;
   if (i !== tomaViva || !estado) {
     tomaViva = i; estado = montar(i);
     // los sonidos se rearman al volver atrás (las pruebas saltan)
@@ -576,6 +629,7 @@ function dibujarPeli(g: Guion, d: DatosHeroe, t: number): boolean {
   if (saltarViejo() ? t > 1.2 && !tm.pausa && kCine(tm, tl) > 0.5 : !tm.pausa) pistaSaltar(t, tm.clicPasa);
   (window as any).__cineToma = { id: tm.id, i, tl };
   tomaPasa = tm.clicPasa ? { t0, dur: tm.dur, sale: tm.sale ?? 0.6 } : null;
+  if (conAdelanto()) adelantarTomas(g, d, i, tl);
   return false;
 }
 const saltarViejo = () => !!(window as any).__saltarViejo || !!(window as any).__primeros10Viejo;
@@ -598,7 +652,7 @@ function sonar(s: SonidoToma) {
 }
 /** Al terminar o saltar: suelta lo de la película. */
 export function terminar(fundido = 0.5) {
-  tomaPasa = null; soltarCorte(); camCine.on = false; tomaViva = -1; estado = null; tAnt = -1; sonados.clear();
+  tomaPasa = null; soltarCorte(); camCine.on = false; tomaViva = -1; estado = null; tAnt = -1; negroDe = 0; sonados.clear();
   Sonido.cineCortar(fundido); guionVivo?.alTerminar?.();
 }
 /** Suelta las zonas y el guion (para que una película nueva arme de cero). */

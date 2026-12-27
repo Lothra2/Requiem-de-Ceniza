@@ -10,6 +10,7 @@ import { imagenPortada } from './portada';
 import { pintarMano, progMano, type Mano } from './mano_viva';
 import { pintarCorona, progCorona, type Corona } from './corona_viva';
 import { mascaraVidrio, volarVidrio, type Vidrio } from './vidrio';
+import { mascara3, vidrio3Listo, volar3 } from './vidrio3';
 import { Mas, MAS_GLSL, ponerMas } from './cuadro_mas';
 import { hayPintura, abrirPintura, cerrarPintura, programa, progListo, textura, ruido, tela, pasar, abrirSueltos, suelto, cuadro as quad, soltarTodo, GLSL, type Pintura, type Prog, type Tela, type Sueltos, type Rect } from './pintura_gl';
 
@@ -50,6 +51,8 @@ void main(){
   // lo que se mueve de a pedazos: el pecho que respira, el farol que se mece, la boca
   for(int i=0;i<8;i++){ if(i>=uNw) break; vec2 e=(q-uWa[i].xy)/uWa[i].zw; float w=max(0.,1.-dot(e,e)); w*=w; if(w>0.){ float a=-uWb[i].z*w, cs=cos(a), sn=sin(a); vec2 r=q-uWp[i]; q=uWp[i]+vec2(cs*r.x-sn*r.y,sn*r.x+cs*r.y)/(1.+uWb[i].w*w)-uWb[i].xy*w; } }
   q=masAntes(q); // (ui/cuadro_mas.ts: los párpados y la boca del cielo)
+  // el cielo rajado: cada pedazo de vidrio quedó mirando apenas a otro lado, y la pintura se quiebra en cada raja como en un espejo roto
+  vec2 qr=q; float vto=0., vbi=0.; if(uVd.a>1.001){ vec4 m0=textureLod(uMs,U(q),0.); if(m0.a>.002&&m0.r<.5){ float ci0=quien(q), id=floor(m0.a*255.+.5), b1=textureLod(uMs,U(q+vec2(1.1,1.3)),0.).a; vec2 ti=vec2(hs(vec2(id,1.3)),hs(vec2(id,7.7)))-.5, q2=q+ti*2.*(uVd.a-1.); vbi=sign(m0.a-b1)*step(.003,abs(m0.a-b1))*step(.002,b1)*ci0; vto=(hs(vec2(id,3.1))-.5)*ci0*min(1.,(uVd.a-1.)*.25); if(quien(q2)>.5) q=mix(q,q2,ci0); } }
   // lo que sube del agua: ella, corrida hacia abajo y cortada por la línea del mar; donde todavía no está se ve la lámina _f
   float hun=0., esp=0., mia=0.; if(uHu.z>.5){ float li=uHu.x+(rR(vec2(q.x*.0045+uT*.050,uT*.035))-.5)*20.+(rR(vec2(q.x*.019-uT*.11,uT*.06+.3))-.5)*8.; vec2 qm=q-vec2(0.,uHu.y); float on=step(0.,qm.y)*quien(qm)*step(q.y,li); hun=quienA(q);
     float qe=0.; for(int i=-3;i<4;i++) qe+=quien(vec2(q.x+float(i)*13.,li-uHu.y-4.)); esp=smoothstep(.08,.80,qe/7.)*step(4.,li-uHu.y)*exp(-pow((q.y-li-3.)/((4.+11.*uHu.w)*(.45+1.1*fb(vec2(q.x*.011+uT*.09,uT*.13)))),2.)); if(on>.5){ q=qm; hun=0.; mia=1.; } }
@@ -64,7 +67,7 @@ void main(){
   if(hun>.002){ vec3 fo; if(g.r>.01&&uAn>0.){ float fa=fract(uT/7.), wb=abs(2.*fa-1.); vec2 v=uDir*g.r+(vec2(rR(q*.0035+uT*.012),rR(q.yx*.0035-uT*.012))-.5)*g.r*uAn*.55; fo=mix(P2(q-v*(fa-.5),rf),P2(q-v*(fract(fa+.5)-.5),rf),wb); } else fo=P2(q,rf); c=mix(c,fo,hun); }
   float ido=0.; if(uDi>-.5){ float a=uDi-umbra0(q); vec2 wn=normalize(uDw+1e-4); float he=rR(vec2(dot(q,wn)*.0060-uT*.05,dot(q,vec2(-wn.y,wn.x))*.034)); ido=smoothstep(-.13,.09,a+(he-.5)*.20)*quien(q); if(ido>.002){ vec2 q2=d>uDh.x-.04?aq(s,max(0.,uDh.x-.08)):q; float rf2=uDof.y*abs(uDh.x-.08-uDof.x); vec3 fo=vec3(0.); if(uDh.y>.5){ if(g.r>.01&&uAn>0.){ float fa=fract(uT/7.), wb=abs(2.*fa-1.); vec2 v=uDir*g.r+(vec2(rR(q*.0035+uT*.012),rR(q.yx*.0035-uT*.012))-.5)*g.r*uAn*.55; fo=mix(P2(q2-v*(fa-.5),rf2),P2(q2-v*(fract(fa+.5)-.5),rf2),wb); } else fo=P2(q2,rf2); } c=mix(c,fo*(1.+uDh.z),ido); h=mix(h,vec3(max(0.,uDh.x-.08),.5,.5),ido); g.b*=1.-ido; d=h.r; } }
   // el cielo roto: por donde ya no hay vidrio se ve lo de atrás (con su propia luz), y por las rajas se escapa
-  float vh=0.; vec3 vl=vec3(0.); if(uVd.a>.5){ float ci=quien(q); if(ci>.002){ vec3 ms=textureLod(uMs,U(q),0.).rgb; vh=ms.r*ci; vec3 fo=F0(q,rf>.7?log2(rf*.6):0.); fo+=(fo-F0(q,1.8))*uFi*.8; c=mix(c,fo,vh); float ti=.80+.30*rR(vec2(q.x*.010-uT*.21,q.y*.012+uT*.17)); vl=uVd.rgb*(1.-vh)*ci*(ms.g*2.6+ms.b*.62)*ti+uVd.rgb*vh*lz(fo)*.30*(ti-.95); } }
+  float vh=0.; vec3 vl=vec3(0.); if(uVd.a>.5){ float ci=quien(qr); if(ci>.002){ vec3 ms=textureLod(uMs,U(qr),0.).rgb; c=max(vec3(0.),c*(1.+vto*.62)+vbi*(.020+.26*c)); vh=ms.r*ci; vec3 fo=F0(q,rf>.7?log2(rf*.6):0.); fo+=(fo-F0(q,1.8))*uFi*.8; c=mix(c,fo,vh); float ti=.80+.30*rR(vec2(q.x*.010-uT*.21,q.y*.012+uT*.17)); vl=uVd.rgb*(1.-vh)*ci*(ms.g*2.6+ms.b*.62)*ti+uVd.rgb*vh*lz(fo)*.30*(ti-.95); } }
   if(wa.r>.01) c*=1.+wa.r*uAb*(ola*2.4-.55);
   if(uAc.a>.002||uSo.w>.002||uNv>.002) c=masColor(c,q,wa.r,max(ido,1.-quien(q)));
   float l=lz(c), e=smoothstep(uEt.x,uEt.y,dot(c,uEr.rgb))*g.b;
@@ -88,7 +91,7 @@ void main(){
     vec3 pr=mix(vec3(.012,.046,.046),vec3(.40,.56,.53),ca*(.16+.84*pa*pa))*(.26+.74*pa)+vec3(.24,.60,.48)*uRk.z*le*(.16+.62*ca)*(.5+.5*pa), pi=vec3(.003,.008,.009)+vec3(.46,.95,.78)*uRk.z*le*le*1.25*exp(-aa*aa*5.)*(.45+.8*fb(vec2(q.x*.020,q.y*.030+uT*.25)));
     float nb=fb(vec2(q.x*.022+uT*.10,q.y*.040+uT*.20)); vec3 ag=mix(pi,pr,smoothstep(.38,.52,aa+(nb-.5)*.14)); ag=mix(ag,vec3(.36,.47,.45)*(.5+.6*nb),exp(-pow((aa-.45)/.11,2.))*smoothstep(.30,.75,nb+.12)*.80);
     float es=(1.-smoothstep(1.0,1.20+.12/(v+.15),aa))*smoothstep(.26,.76,fb(vec2(q.x*.035,q.y*.050-uT*.8))+.28), m=smoothstep(.02,.30,wa.r)*smoothstep(.03,.34,uRj.w); c=mix(c,vec3(.58,.70,.68)*(.42+lz(lu)*.55),es*(1.-den)*m*.92); c=mix(c,ag*(.60+lz(lu)*.45),den*m); } }
-  if(gPar>.01||gGar>.5||gDie>0.||gLab>0.||uEs.w>.002||uVk.y>.003) c=masLuz(c,q,s);
+  if(gPar>.01||gGar>.003||gDie>0.||gLab>0.||uEs.w>.002||uVk.y>.003) c=masLuz(c,q,s);
   // el haz con sus hebras
   if(wa.g>.01&&uHa>0.){ float he=textureLod(uRu,vec2((q.x*uHc.x-q.y*uHc.y)*.0075,q.y*.0010-uT*.010),0.).r; c+=vec3(.62,.70,.74)*wa.g*uHa*(smoothstep(.32,.86,he)*.30+.03); }
   // la niebla que se queda lejos
@@ -234,14 +237,31 @@ export function pedirCuadros(ids: string[], sueltas: string[] = []) {
 }
 /** Una figura suelta con su alfa (`<id>.webp`, de hasta unos 370 puntos de alto) que se va a poder pintar con `figura` (ui/pelis_efectos.ts): se pide después de `pedirCuadros`. */
 const figs = new Set<string>(); export function pedirFigura(id: string) { if (!P || !conCuadros()) return; figs.add(id); if (imgs.has(id + '.webp')) return; const i = new Image(); i.decoding = 'async'; i.src = RAIZ + id + '.webp'; imgs.set(id + '.webp', i); i.decode?.().catch(() => { /* nada */ }); }
-export function soltarCuadros() { if (!P) return; figs.clear(); cerrarPintura(P); P = null; qF = qH = qB = qD = qZ = null; S = null; ru = nada = null; tA = tC = t1 = t2 = t3 = t4 = null; subidos.clear(); rec.clear(); imgs.clear(); orden = []; }
+export function soltarCuadros() { if (!P) return; figs.clear(); cerrarPintura(P); P = null; qF = qH = qB = qD = qZ = null; S = null; ru = nada = null; tA = tC = t1 = t2 = t3 = t4 = null; subidos.clear(); for (const m of medias.values()) for (const b of m.bm) b.close(); medias.clear(); rec.clear(); imgs.clear(); orden = []; usaV3 = false; }
 /** ¿Se puede arrancar? Los pinceles y el primer cuadro, o ya se esperó bastante (entonces va lo de pixel). */
 export const cuadrosListos = (n = 1): boolean => !conCuadros() || !P || performance.now() - pidio > 9000 || (pinceles() && orden.slice(0, n).every((id) => bajado(id)));
 const bajado = (id: string) => !!im(BASE(id) + '.webp') && !!im(BASE(id) + '_h.webp') && !!im(BASE(id) + '_g.webp') && (!CON_AGUA.test(id) || !!im(BASE(id) + '_w.webp')) && (!CON_FONDO.test(id) || !!im(id + '_f.webp'));
 function pinceles(): boolean { if (!P || P.perdido || falla) return false; let ok = true; for (const q of [qF!, qH!, qB!, qD!, qZ!, S!.q]) if (!progListo(P, q)) { if (q.mal) falla = true; ok = false; } if (ok && !S!.at) atlas(); return ok; }
+/** Una pintura a medio subir: sus texturas, una por paso. Un paso con `ya` en false puede contestar que todavía espera (la imagen se está abriendo en otro hilo); con true sube como sea. */
+interface Media { L: Lienzo; pasos: ((ya: boolean) => boolean)[]; bm: ImageBitmap[] }
+const medias = new Map<string, Media>();
+function empezar(id: string): Media {
+  const k = E.tactil && id[0] !== 'c' && id[0] !== 'n' && !(id in QUIETO_FIN) ? 0.74 : 1, b = BASE(id), m: Media = { L: { p: null!, h: null!, g: null!, w: null, f: null, b: null, tx: im(b + '.webp')!.naturalWidth * k / 1000, arco: '' }, pasos: [], bm: [] };
+  const pon = (de: 'p' | 'h' | 'g' | 'w' | 'f', a: string, o: Parameters<typeof textura>[2]) => {
+    // (subirla desde la imagen la descomprime otra vez, entera y frenando: se abre en otro hilo, que solo se puede desde el archivo, y acá se copia. Sin eso, o si ya le toca, sube como siempre)
+    let bm: ImageBitmap | null | undefined, pedida = false; const abre = () => { fetch(im(a)!.src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((q) => createImageBitmap(q, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((q) => { if (medias.get(id) === m) { bm = q; m.bm.push(q); } else q.close(); }).catch(() => { bm = null; }); };
+    m.pasos.push((ya) => { if (!ya && !pedida) { pedida = true; abre(); return false; } if (!ya && bm === undefined) return false; m.L[de] = textura(P!, bm ?? im(a)!, o); if (bm) { bm.close(); m.bm.splice(m.bm.indexOf(bm), 1); } return true; });
+  };
+  pon('p', b + '.webp', { mip: true, crudo: true, k }); pon('h', b + '_h.webp', { crudo: true }); pon('g', b + '_g.webp', { crudo: true }); if (CON_AGUA.test(id)) pon('w', b + '_w.webp', { crudo: true }); if (CON_FONDO.test(id)) pon('f', id + '_f.webp', { mip: true, crudo: true });
+  medias.set(id, m); return m;
+}
 function subir(id: string): Lienzo | null {
-  const ya = subidos.get(id); if (ya) return ya; if (!bajado(id)) return null; const k = E.tactil && id[0] !== 'c' && id[0] !== 'n' && !(id in QUIETO_FIN) ? 0.74 : 1, c = im(BASE(id) + '.webp')!, L: Lienzo = { p: textura(P!, c, { mip: true, crudo: true, k }), h: textura(P!, im(BASE(id) + '_h.webp')!, { crudo: true }), g: textura(P!, im(BASE(id) + '_g.webp')!, { crudo: true }), w: CON_AGUA.test(id) ? textura(P!, im(BASE(id) + '_w.webp')!, { crudo: true }) : null, f: CON_FONDO.test(id) ? textura(P!, im(id + '_f.webp')!, { mip: true, crudo: true }) : null, b: null, tx: c.naturalWidth * k / 1000, arco: '' };
-  subidos.set(id, L); return L;
+  const ya = subidos.get(id); if (ya) return ya; if (!bajado(id)) return null; const m = medias.get(id) ?? empezar(id); for (const f of m.pasos.splice(0)) f(true); medias.delete(id); subidos.set(id, m.L); return m.L;
+}
+/** (27 dic 2026) La pintura que viene, de a una textura por llamada y sin frenar, mientras se ve la toma de antes: subirla entera en su primer cuadro era un tirón en el corte. Devuelve si ya está arriba. */
+export function adelantarCuadro(id: string): boolean {
+  if (!P || P.perdido || !conCuadros() || !pinceles()) return false; if (subidos.has(id)) return true; if (!bajado(id)) return false;
+  const m = medias.get(id) ?? empezar(id); if (m.pasos[0]?.(false)) m.pasos.shift(); if (m.pasos.length) return false; medias.delete(id); subidos.set(id, m.L); return true;
 }
 function bajarDe(id: string) { const L = subidos.get(id); if (!L || !P) return; for (const t of [L.p, L.h, L.g, L.w, L.f]) if (t) P.gl.deleteTexture(t); if (L.b) { P.gl.deleteTexture(L.b.t); P.gl.deleteFramebuffer(L.b.f); } subidos.delete(id); }
 function atlas() {
@@ -258,7 +278,7 @@ function atlas() {
 }
 
 // ------------------------------------------------------------------ pintar
-let grueso = 0, antes = 0, media = 20, desde = 0;
+let grueso = 0, antes = 0, media = 20, desde = 0, usaV3 = false;
 /** Mira cuánto tarda de cuadro a cuadro: si va a menos de unos 22 por segundo sostenido, pinta a puntos más gruesos (hasta dos pasos). */
 function ritmo() { const n = performance.now(), d = n - antes; antes = n; if (d > 400 || d < 1) { media = 20; desde = n; return; } media += (d - media) * 0.08; if (media > 45 && n - desde > 1200 && grueso < 2) { grueso++; media = 20; desde = n; G.__cuadroGrueso = grueso; } }
 /** Pinta el cuadro `id` en el instante t de su toma. Siempre pinta algo: con la tarjeta el vivo, si no la misma cámara sobre el de pixel. */
@@ -267,19 +287,20 @@ export function dibujarCuadro(id: string, t: number, dur: number, vida: Vida) {
   if (!conCuadros() || !pinceles()) return cuadroQuieto(id, k); if ((im('hoja4.webp') && !rec.has('hoja4')) || (im('carbon.webp') && !rec.has('carbon0')) || (im('farol.webp') && !rec.has('farol0'))) atlasOtraVez();
   for (const f of figs) if (S!.at && !rec.has(f) && im(f + '.webp')) { atlasOtraVez(); break; }
   const L = subir(id); if (!L) return cuadroQuieto(id, k);
-  { const i = orden.indexOf(id); if (i >= 0) { if (t > dur * 0.45) { const s = orden.slice(i + 1).find((o) => o !== id); if (s) subir(s); } for (const o of [...subidos.keys()]) if (o !== id && orden.lastIndexOf(o) < i) bajarDe(o); } }
+  { const i = orden.indexOf(id); if (i >= 0) { if (t > dur * 0.45) { const s = orden.slice(i + 1).find((o) => o !== id); if (s) { if (G.__sinAdelanto3) subir(s); else adelantarCuadro(s); } } for (const o of [...subidos.keys()]) if (o !== id && orden.lastIndexOf(o) < i) bajarDe(o); } }
   ritmo(); const gl = P!.gl, Wd = Math.round(W * RES), Hd = Math.round(H * RES), s: number = G.__portadaS ?? Math.max(1, Math.round(Hd / 760)) + grueso, w = Math.ceil(Wd / s), h = Math.ceil(Hd / s), U = k.U, { cx, cy, Z } = camaraDe(k, w, h);
   if (P!.cv.width !== w || P!.cv.height !== h) { P!.cv.width = w; P!.cv.height = h; } tA = tela(P!, tA, w, h); const w4 = Math.ceil(w / 4), h4 = Math.ceil(h / 4), w12 = Math.ceil(w / 14), h12 = Math.ceil(h / 14); t1 = tela(P!, t1, w4, h4); t2 = tela(P!, t2, w4, h4); t3 = tela(P!, t3, w12, h12); t4 = tela(P!, t4, w12, h12);
   const ar = k.arco.join(); if (L.arco !== ar) { L.arco = ar; L.b = tela(P!, L.b, 192, Math.round(192 * U / 1000)); pasar(P!, qH!, L.b, L.b.w, L.b.h, [['uP', L.p], ['uG', L.g]], (u) => { gl.uniform2f(u('uRes'), L.b!.w, L.b!.h); gl.uniform2f(u('uEt'), k.arco[3], k.arco[4]); gl.uniform4f(u('uEr'), k.arco[0], k.arco[1], k.arco[2], 1); }); }
   const lista = (a: number[][], n: number, m: number, de = 0) => { const f = new Float32Array(n * m); a.slice(0, n).forEach((v, i) => { for (let j = 0; j < m; j++) f[i * m + j] = v[de + j] ?? 0; }); return f; };
-  const lleno: Rect = (() => { const b = rec.get('brasa')!; return [b[0] + 6, b[1] + 6, 4, 4]; })(), mascara = k.vidrio && L.f ? mascaraVidrio(P!, S!, k.vidrio, U, lleno, rec.get('luz')!) : null, vc = k.vidrio?.c ?? [1, 0.78, 0.40];
+  if (k.vidrio && L.f && !usaV3 && !G.__vidrioViejo) usaV3 = vidrio3Listo(P!); const v3 = usaV3 && !G.__vidrioViejo;
+  const lleno: Rect = (() => { const b = rec.get('brasa')!; return [b[0] + 6, b[1] + 6, 4, 4]; })(), mascara = k.vidrio && L.f ? (v3 ? mascara3(P!, k.vidrio, U) : mascaraVidrio(P!, S!, k.vidrio, U, lleno, rec.get('luz')!)) : null, vc = k.vidrio?.c ?? [1, 0.78, 0.40];
   const cr = Math.cos(k.rot), sr = Math.sin(k.rot), X = (x: number, y: number, b = k.piv): V2 => { const e = b - k.piv, f = 1 + k.dol * e, dx = (x - cx + k.px * e) * f * Z, dy = (y - cy + k.py * e) * f * Z; return [dx * cr - dy * sr + w / 2, dx * sr + dy * cr + h / 2]; };
   const q: Pinta = { S: S!, X, u: Math.max(0.6, Z), t, w, h, r: (i) => rec.get(i)!, tactil: E.tactil };
   const conCorona = k.coronas.length > 0 && progListo(P!, progCorona(P!)), corona = (a: Tela, atras: boolean) => { if (conCorona) for (const c of k.coronas) if (!!c.atras === atras) pintarCorona(P!, a, c, X(c.x, c.y, c.b ?? (atras ? k.hondo : 0.9)), Z * c.e, t, ru!); }, hayAtras = k.detras.length > 0 || (conCorona && k.coronas.some((c) => c.atras));
   if (hayAtras) { tC = tela(P!, tC, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, tC.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); for (const f of k.detras) f(q); soltarTodo(P!, S!, tC); corona(tC, true); }
   pasar(P!, qF!, tA, w, h, [['uP', L.p], ['uH', L.h], ['uG', L.g], ['uW', L.w ?? nada!], ['uB', L.b!.t], ['uRu', ru!], ['uFo', L.f ?? nada!], ['uMs', mascara?.t ?? nada!], ['uTr', hayAtras ? tC!.t : nada!]], (u) => {
     gl.uniform4f(u('uTk'), k.hondo, hayAtras ? 1 : 0, k.hondoY, Math.min(0.035, k.hondo * 0.2));
-    gl.uniform4f(u('uVd'), vc[0] * (k.vidrio?.luz ?? 0), vc[1] * (k.vidrio?.luz ?? 0), vc[2] * (k.vidrio?.luz ?? 0), mascara ? 1 : 0);
+    gl.uniform4f(u('uVd'), vc[0] * (k.vidrio?.luz ?? 0), vc[1] * (k.vidrio?.luz ?? 0), vc[2] * (k.vidrio?.luz ?? 0), mascara ? 1 + (v3 ? k.vidrio!.tuerce ?? 0 : 0) : 0);
     gl.uniform2f(u('uM'), 1000, U); gl.uniform2f(u('uRes'), w, h); gl.uniform2f(u('uC'), cx, cy); gl.uniform2f(u('uPar'), k.px, k.py); gl.uniform1f(u('uZ'), Z); gl.uniform1f(u('uRot'), k.rot); gl.uniform1f(u('uPiv'), k.piv); gl.uniform1f(u('uDol'), k.dol); gl.uniform1f(u('uT'), t + (id.charCodeAt(0) * 7 + (id.charCodeAt(1) || 0) * 3) % 50); gl.uniform1f(u('uTx'), L.tx);
     gl.uniform2f(u('uDir'), k.nube[0], k.nube[1]); gl.uniform1f(u('uAn'), k.anNube); gl.uniform1f(u('uVi'), k.viento); gl.uniform1f(u('uAg'), k.agua); gl.uniform1f(u('uAb'), k.brilloAgua); gl.uniform1f(u('uHa'), k.haz); gl.uniform3f(u('uHc'), k.hazDir[0], k.hazDir[1], 0);
     gl.uniform1i(u('uNw'), k.mueve.length); gl.uniform4fv(u('uWa'), lista(k.mueve, 8, 4)); gl.uniform4fv(u('uWb'), lista(k.mueve, 8, 4, 4)); gl.uniform2fv(u('uWp'), lista(k.mueve, 8, 2, 8));
@@ -292,7 +313,7 @@ export function dibujarCuadro(id: string, t: number, dur: number, vida: Vida) {
     const c = k.cometa, m = c ? Math.hypot(c.dx, c.dy) || 1 : 1; gl.uniform1f(u('uCk'), c?.k ?? 0); gl.uniform1f(u('uCs'), c?.s ?? 1); gl.uniform1f(u('uCl'), Math.max(4, Math.min(250 * (c?.s ?? 1), c?.largo ?? 1e4))); gl.uniform2f(u('uCo'), c?.x ?? 0, c?.y ?? 0); gl.uniform2f(u('uCd'), -(c?.dx ?? 1) / m, -(c?.dy ?? 0) / m); gl.uniform3f(u('uCt'), ...(c?.tinte ?? [1, 1, 1] as V3)); gl.uniform1f(u('uCor'), c?.tras === undefined ? -1 : 1 - c.tras);
     gl.uniform1f(u('uFl'), k.flash * acc.destellos); gl.uniform3f(u('uFlc'), ...k.flashC); ponerMas(gl, u, k.mas);
   });
-  for (const f of k.cola) f(q); soltarTodo(P!, S!, tA); if (mascara) volarVidrio(P!, S!, tA, k.vidrio!, L.p, U, (x, y) => X(x, y, 0.9), q.u, k.amb, lleno);
+  for (const f of k.cola) f(q); soltarTodo(P!, S!, tA); if (mascara && v3) volar3(P!, tA, k.vidrio!, { cx, cy, Z, rot: k.rot, w, h, t, U, amb: k.amb, tactil: E.tactil }, L.p, L.h, L.f!, ru!); else if (mascara) volarVidrio(P!, S!, tA, k.vidrio!, L.p, U, (x, y) => X(x, y, 0.9), q.u, k.amb, lleno);
   { const ms = k.mano ? [k.mano, ...k.manos] : k.manos; if (ms.length && S!.at && progListo(P!, progMano(P!))) for (const m of ms) pintarMano(P!, tA, m, X(m.x, m.y, 1.05), Z * m.e, t, S!.at, S!.aw, S!.ah, ru!, (i) => rec.get(i)); } corona(tA, false); if (k.encima.length) { for (const f of k.encima) f(q); soltarTodo(P!, S!, tA); }
   const res = (n: Tela) => (u: (s: string) => WebGLUniformLocation | null) => gl.uniform2f(u('uRes'), n.w, n.h), dif = (de: Tela, a: Tela, x: number, y: number) => pasar(P!, qD!, a, a.w, a.h, [['uA', de.t]], (u) => { res(a)(u); gl.uniform2f(u('uPa'), x, y); });
   pasar(P!, qB!, t1, w4, h4, [['uA', tA.t]], (u) => { res(t1!)(u); gl.uniform1f(u('uCo2'), k.umbral); }); dif(t1, t2, 1, 0); dif(t2, t1, 0, 1); dif(t1, t2, 2, 0); dif(t2, t1, 0, 2); dif(t1, t3, 1, 0); dif(t3, t4, 0, 1); dif(t4, t3, 2, 0); dif(t3, t4, 0, 2);

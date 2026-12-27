@@ -99,7 +99,7 @@ export function dibujarCaida(m: Monstruo | null, t: number, dur: number) {
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(40,0,0,${0.75 * k})`);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   if (m) {
-    const [nom] = TT(m.nombre).split(/,\s*/);
+    (window as any).__cartelJefe = performance.now(); const [nom] = TT(m.nombre).split(/,\s*/);
     const tam = Math.min(46, W / 18), a = Math.min(1, Math.max(0, (t - 0.5) / 0.6)) * k;
     ctx.globalAlpha = a;
     textoGotico(nom, W / 2, H * 0.72, tam, { alin: 'center', tono: 'hueso', max: W * 0.86, brillo: 0.5 * a });

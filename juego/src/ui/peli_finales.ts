@@ -17,6 +17,8 @@ import { figura, estrellas, humito, copos, bruma, esquirlas, ruta } from './peli
 import { suelto } from './pintura_gl';
 import { tomaHeroe, tomaPonerse, heroeAOscuras, aroDetras, hondoDe, rayos, vaho, gloria, ORO } from './heroe_corona';
 import { enBanco, adelantar, precalentar } from '../audio/banco';
+import { tomaForja } from './escenas3d/toma';
+import { BAJA3 } from './escenas3d/fin_baja';
 
 type Par = [string, string];
 const FUEGO: V3 = [1, 0.42, 0.14], LUNA: V3 = [0.62, 0.74, 1], ROJO: V3 = [1, 0.22, 0.07], TIBIO: V3 = [1, 0.62, 0.30], ALBA: V3 = [1, 0.72, 0.52];
@@ -94,12 +96,14 @@ const recibe = (dur: number, textos: Texto[]): Toma => tomaCuadro('auren', 'au',
 }, { entra: 1.2, sale: 0, textos, sonidos: con('fv_manos', [s(0, 'dron_frio', 0.6), s(0.3, 'coro_vesperio', 0.5, { tono: 0.6 }), s(2.2, 'sub', 0.55), { t: 2.22, id: 'golpe_metal', vol: 0.22, tono: 0.8 }, s(dur - 1.7, 'viento_nieve', 0.4, { tono: 0.6 })]) });
 /** Auren, de negro, baja la Escalera gris con algo contra el pecho que todavía alumbra un poco. */
 const BAJADA: [number, number, number, number][] = [[-1.0, 512, 268, 26], [1.4, 556, 289, 29], [3.0, 604, 308, 33], [4.1, 615, 325, 36], [5.6, 582, 343, 40], [7.4, 536, 364, 45], [9.6, 480, 392, 53]];
-const bajaAuren = (dur: number, textos: Texto[]): Toma => tomaCuadro('baja', 'a7', dur, (k, t) => {
+const bajaVieja = (dur: number, textos: Texto[]): Toma => tomaCuadro('baja', 'a7', dur, (k, t) => {
   const r = ruta(BAJADA, t), ap = sua(0.4, 3.8, t), izq = sua(3.7, 4.4, t), paso = Math.abs(Math.sin(t * 3.6)) * 0.035 * r.s, y = r.y - paso; k.camara([[0, 640, 232, 2.35, 0.5], [dur, 652, 290, 1.96, -0.2]]); jardinGris(k); k.px = claves([[0, 10], [dur, -8]], t); k.foco = 0.44; k.desenfoque = 2.5; k.filo = 0.5; k.sat = 0.64; k.amb = [0.94, 0.98, 1.08];
   for (const [a, esp] of [[1 - izq, false], [izq, true]] as [number, boolean][]) figura(k, 'figura', r.x, y, r.s, { c: [0.30, 0.29, 0.32], b: 0.44, onda: 0.9, espejo: esp, a, pie: 0.72 });
   resplandor(k, r.x, y - r.s * 0.60, 15, ORO, 0.60 * (1 - ap) + 0.07, 0.45); k.luz(r.x, y - r.s * 0.4, 14, 54, ORO, 0.9 * (1 - 0.9 * ap), true); motas(k, r.x, y - r.s * 0.6, 14, 18, 12, [1, 0.84, 0.5], { a: 0.7 * (1 - ap), b: 0.45, sube: 9, g: 0.5 });
   nieve(k, 120, { vx: 5, vy: 22, c: [0.62, 0.61, 0.62], a: 0.85, g: 0.75 }); humo(k, 0, 560, 470, 9, 20, { ancho: 700, sube: 40, b: 0.6, c: [0.26, 0.255, 0.26], a: 0.6 });
 }, { entra: 0.9, sale: 0.8, textos, sonidos: con('fv_baja', [s(0, 'viento_nieve', 0.5, { tono: 0.75 }), ...[0.5, 1.4, 2.3, 3.2, 4.1, 5.0].filter((x) => x < dur - 0.6).map((t, i) => ({ t, id: 'golpe_metal', vol: 0.07 - i * 0.008, tono: 0.55 } as SonidoToma))]) });
+/** La misma, en 3D (escenas3d/fin_baja.ts): la escalera de mármol partida que dobla en el aire y él de negro, a contraluz, con el bulto contra el pecho. */
+const bajaAuren = (dur: number, textos: Texto[]): Toma[] => { const v = bajaVieja(dur, textos); return tomaForja(BAJA3, { entra: 0.9, sale: 0.8, textos, sonidos: v.sonidos }, v); };
 /** La cripta nueva: los que cantan, de día y de noche, y lo de abajo que se va quedando quieto. */
 const cripta = (dur: number, textos: Texto[]): Toma => tomaCuadro('cripta', 'l3', dur, (k, t) => {
   const u = t / dur, di = 0.5 - 0.5 * Math.cos(u * 4 * Math.PI), la = lub(t * 0.85), se = mez(1.10, 0.24, sua(0.10, 0.84, u)) * (0.78 + 0.34 * la), L: V3 = [mez(LUNA[0], 1, di), mez(LUNA[1], 0.86, di), mez(LUNA[2], 0.62, di)];
@@ -303,13 +307,32 @@ const tercera = (dur: number, textos: Texto[]): Toma => tomaCuadro('tercera', 'g
 }, { entra: 0.9, sale: 0.35, colorSale: '#5a0c04', textos, sonidos: con('fr_tercera', [s(0, 'dron_frio', 0.7), s(0.2, 'brasa_vuela', 0.7), ...[0, 1.158].map((x) => s(dur * 0.46 + 0.1 + x, 'latido', 1.2)), s(dur * 0.66, 'brasa_nace', 1), s(dur * 0.70, 'brasa_vuela', 1, { tono: 0.8 }), s(dur - 1.0, 'sub', 1)]) });
 
 // ------------------------------------------------------------------ La Corona Fría
-/** Las antorchas que lo reciben: el cuadro `gt`, la gente a los dos lados del camino y él en el medio, que baja. Se van prendiendo de a una. */
-const ANTORCHAS: V2[] = [[91, 238], [242, 186], [380, 147], [522, 104], [664, 72], [907, 66], [877, 106], [832, 155], [798, 192], [757, 236]];
+/** Las antorchas que lo reciben: el cuadro `gt`, la gente a los dos lados del camino. Se avivan de a pares, de la cresta para acá, y cada una alumbra el suelo que tiene a los pies.
+ * [llama x, y; pies x, y; lo cerca que está; en qué segundo]. El suelo es de verdad (hornear/loma_antorchas.py) y lo cerca que está cada punto se midió: 9,2 metros es 1. */
+const ANTORCHAS: [number, number, number, number, number, number][] = [[664, 72, 686, 168, 0.31, 0.5], [907, 66, 924, 164, 0.30, 0.6], [522, 104, 507, 209, 0.34, 1.0], [877, 106, 893, 205, 0.33, 1.1], [380, 147, 361, 278, 0.44, 1.55], [832, 155, 862, 263, 0.36, 1.65], [242, 186, 215, 353, 0.55, 2.15], [798, 192, 833, 327, 0.43, 2.25], [91, 238, 58, 438, 0.66, 2.8], [757, 236, 799, 438, 0.67, 2.9]];
+/** El rey que baja por el camino, a `d` metros: ocho instantes de sus dos pasos (`gt_rey`, cuatro por dos), su sombra (`gt_sombra`), que va con él, y la Corona fría detrás de la capucha. Medido a 21 metros. */
+const reyBaja = (k: Pincel, d: number, c: V3) => {
+  const m = d - 21, x = 603.9 + 17.39 * m - 0.50 * m * m, y = 313.4 - 13.33 * m + 1.0 * m * m, b = 9.2 / d, s = 21 / d, f = -m / 1.14, w = f * 2 * Math.PI, F = f * 8 - Math.floor(f) * 8, i = Math.floor(F) % 8, fr2 = F - Math.floor(F);
+  k.dibuja((q) => {
+    const R = q.r('gt_rey'), S = q.r('gt_sombra'), A = q.X(x, y, b), B = q.X(x + 10, y, b), u = Math.hypot(B[0] - A[0], B[1] - A[1]) / 10 * s; if (!R) return; const pega = (r: typeof R, ox: number, oy: number, an: number, al: number, co: V3, a: number) => { const p = q.X(x + ox * s, y + oy * s, b); suelto(q.S, p[0], p[1], an * u, al * u, r, co, a, 0, k.rot); };
+    if (S) pega(S, -50.9, 61.9, 289.2, 179.5, [0.012, 0.011, 0.012], 0.96);
+    // (de un instante al que sigue se funde, y siempre hay uno entero: nunca se transparenta)
+    for (const [n, a] of [[i, Math.min(1, 2 - 2 * fr2)], [(i + 1) % 8, Math.min(1, 2 * fr2)]]) if (a > 0.01) pega([R[0] + (n % 4) * R[2] / 4, R[1] + Math.floor(n / 4) * R[3] / 2, R[2] / 4, R[3] / 2], -6.0, -57.9, 69.34, 129.39, c, a);
+  });
+  k.hondo = 0.46; k.corona({ x: x + (-5.4 + 1.5 * Math.sin(w)) * s, y: y + (-110.2 + 1.05 * Math.cos(2 * w)) * s, e: 0.165 * s * (1 + k.dol * (b - k.piv)), n: [0.10 - 0.05 * Math.cos(w), 0.05, 1], gi: -1.86, abre: 0.42, atras: true, lejos: 1100, b, calor: 0, prende: 0, hielo: 0.74, luz: [0.76, 0.67, 0.56], de: [0.55, 0.55, 0.45], atrasLuz: [0.42, 0.50, 0.64], deAtras: [-0.5, 0.4, 0.5], aire: [0.16, 0.16, 0.17] });
+};
 const reciben = (dur: number, textos: Texto[]): Toma => tomaCuadro('reciben', 'gt', dur, (k, t) => {
-  const L = ANTORCHAS.map((_, i) => sua(0.3 + i * 0.26, 0.7 + i * 0.26, t)), n = L.reduce((a, b) => a + b, 0) / L.length; k.camara([[0, 500, 250, 1.10, 0.3], [dur, 592, 262, 1.70, -0.2]]); k.px = claves([[0, 8], [dur, -7]], t); k.piv = 0.4; k.foco = claves([[0, 0.7], [dur, 0.42]], t); k.desenfoque = 4;
-  k.arde = 0; k.titila = 1; k.halo = 1.0; k.muerto = [0.16, 0.16, 0.18]; ANTORCHAS.forEach(([x, y], i) => k.fuente(x, y, 44, (0.62 + 0.62 * L[i] + 0.5 * golpe(t, 0.4 + i * 0.26, 3)) * (0.94 + 0.12 * rnd(t + i * 3, 9, 5.1)))); const a = mez(0.66, 0.98, n); k.amb = [a * mez(0.86, 0.94, n), a * mez(0.94, 0.98, n), a * mez(1.20, 1.12, n)]; k.luz(120, 200, 60, 330, FUEGO, 0.25 + 0.55 * n); k.luz(790, 200, 60, 300, FUEGO, 0.10 + 0.30 * n); k.nube = [16, -3]; k.anNube = 30; k.niebla = [[0.14, 0.12, 0.11], 0.30]; k.nieblaDe = [0.55, 0.97, 0.03];
-  ANTORCHAS.forEach(([x, y], i) => { resplandor(k, x, y - 4, 54, FUEGO, 0.08 + 0.20 * L[i] + 0.30 * golpe(t, 0.4 + i * 0.26, 3), 0.55); chispas(k, 0.4 + i * 0.26, x, y, 10, 60, { b: 0.6, abre: 1.5, cae: 60, g: 0.6, sem: i * 30 }); suben(k, x, y - 8, 4, 14, 90, { a: 0.25 + 0.45 * L[i], b: 0.6, g: 0.6, sem: i * 11 }); }); nieve(k, 90, { vx: 8, vy: 24, a: 0.7, g: 0.8 }); k.sat = 0.80; k.vineta = 0.7;
-}, { entra: 0.9, sale: 0.5, textos, sonidos: con('ff_reciben', [s(0, 'viento_nieve', 0.35), ...ANTORCHAS.map((_, i) => s(0.4 + i * 0.26, 'brasa_nace', 0.20, { tono: 1.3 + (i % 3) * 0.08 })), s(1.2, 'organo_pozo', 0.5, { tono: 1.1 })]) });
+  const L = ANTORCHAS.map((a) => sua(a[5] - 0.1, a[5] + 0.45, t)), G = ANTORCHAS.map((a) => golpe(t, a[5], 2.6)), n = L.reduce((a, b) => a + b, 0) / L.length, d = 23.7 - 0.56 * t;
+  // la cámara entra entre las dos filas, camino arriba, él baja hacia ella, y el foco pasa de los que están acá a él
+  k.camara([[0, 492, 266, 1.05, 0.3], [dur, 590, 262, 1.70, -0.2]], [[0, 496, 246, 1.03, 0.3], [dur, 590, 266, 1.58, -0.2]]); k.piv = 0.44; k.px = claves([[0, 13], [dur, -11]], t); k.py = claves([[0, -5], [dur, 4]], t); k.dol = 0.16 * sua(0, dur, t) - 0.04; k.foco = claves([[0, 0.62], [dur * 0.55, 0.45], [dur, 0.46]], t); k.desenfoque = 6;
+  k.arde = 0.55; k.titila = 1; k.halo = 0.8; k.muerto = [0.16, 0.16, 0.18]; const f = (i: number) => (0.55 + 0.60 * L[i] + 0.55 * G[i]) * (0.94 + 0.12 * rnd(t + i * 3, 9, 5.1));
+  ANTORCHAS.forEach(([x, y], i) => k.fuente(x, y, i < 4 ? 70 : 44, f(i))); ANTORCHAS.forEach(([, , x, y, b], i) => { if (i > 3) k.fuente(x, y, 130 * b, f(i)); });
+  const a = mez(0.70, 0.98, n); k.amb = [a * mez(0.86, 0.98, n), a * mez(0.94, 0.99, n), a * mez(1.18, 1.06, n)]; k.nube = [16, -3]; k.anNube = 30; { const lu = mez(0.70, 0.90, n) * mez(1, 0.90, t / dur); reyBaja(k, d, [k.amb[0] * lu, k.amb[1] * lu, k.amb[2] * lu]); }
+  // (y los de adelante no son estatuas)
+  ([[75, 330, 70, 140, 58, 438, 0], [225, 270, 60, 115, 215, 353, 2], [785, 340, 66, 140, 799, 438, 4], [822, 262, 46, 90, 833, 327, 1]]).forEach(([x, y, rx, ry, gx, gy, q]) => k.pedazo(x, y, rx, ry, { g: 0.0035 * Math.sin(t * 0.8 + q), gx, gy }));
+  ANTORCHAS.forEach(([x, y, , , b, t0], i) => { const e = b / 0.66; resplandor(k, x, y - 4, 58 * e + 16, FUEGO, 0.06 + 0.16 * L[i] + 0.30 * G[i], b); chispas(k, t0, x, y, 12, 40 + 40 * e, { b, abre: 1.5, cae: 60, g: 0.4 + 0.4 * e, sem: i * 30 }); suben(k, x, y - 8, 5, 10 + 10 * e, 60 + 60 * e, { a: 0.25 + 0.5 * L[i], b, g: 0.35 + 0.45 * e, sem: i * 11 }); });
+  nieve(k, 100, { vx: 8, vy: 24, a: 0.7, g: 0.8 }); k.sat = 0.92; k.vineta = 0.7; k.contraste = 0.16;
+}, { entra: 0.9, sale: 0.5, textos, sonidos: con('ff_reciben', [s(0, 'viento_nieve', 0.35), ...ANTORCHAS.map((a, i) => s(a[5], 'brasa_nace', 0.20, { tono: 1.45 - 0.03 * i })), s(1.2, 'organo_pozo', 0.5, { tono: 1.1 })]) });
 /** Él solo con la Corona a medio abrir detrás, gris. `hi`: cuánta escarcha, `v`: vaho. */
 const frio = (id: string, dur: number, textos: Texto[], o: { hi: [number, number]; cam: (h: { x: number; y: number; r: number }, m: V2, c: V2) => [number, number, number, number?][]; /** El encuadre del teléfono. */ tel?: (h: { x: number; y: number; r: number }, m: V2, c: V2) => [number, number, number, number?][]; mano?: boolean; sonidos?: SonidoToma[]; entra?: number; sale?: number; late?: number }): Toma => tomaHeroe(id, dur, (d) => (k, t) => {
   const h = hondoDe(k, d), hi = mez(o.hi[0], o.hi[1], sua(0, dur, t)), la = o.late ? golpe(t, o.late, 2.4) : 0, { mx, my, cx, cy, cara } = heroeAOscuras(k, d, t, { f: la * 0.6, la, gris: true, frio: 0.20 + 0.06 * hi, luna: 1.45 + 0.35 * hi }), cl = (f: typeof o.cam) => f(h, [mx, my], [cx, cy]).map((c, i, C) => [i / (C.length - 1) * dur, ...c] as [number, number, number, number, number?]); k.camara(cl(o.cam), o.tel && cl(o.tel)); k.px = 10 * Math.sin(t * 0.3 - 1);
@@ -440,7 +463,7 @@ async function bajarPistas(fin: Final, tomas: Toma[], ecos: boolean) { const ids
 export function peliFinal(fin: Final, d: DatosHeroe, vigdis: string | undefined, ecos: Par[]): Guion {
   const ep = EPILOGOS[fin], l = ep.lineas, V = vigdis === 'salvar' || vigdis === 'sacrificar' ? ep.vigdis[vigdis] : null, D = (p: Par, min = 8) => leer(p, min), t = (p: Par, dur: number, t0 = 0.8) => T(p, t0, dur - 0.5), tomas: Toma[] = []; void d;
   if (fin === 'vigilia') {
-    tomas.push(recibe(6.8, T(parte(l[0], 0, 2), 0.7, 6.0)), bajaAuren(7.4, T(parte(l[0], 2, 4), 0.5, 6.8)), cripta(D(l[1]), t(l[1], D(l[1]))), vela(D(l[2]), t(l[2], D(l[2]))));
+    tomas.push(recibe(6.8, T(parte(l[0], 0, 2), 0.7, 6.0)), ...bajaAuren(7.4, T(parte(l[0], 2, 4), 0.5, 6.8)), cripta(D(l[1]), t(l[1], D(l[1]))), vela(D(l[2]), t(l[2], D(l[2]))));
     if (V && vigdis === 'salvar') tomas.push(deshielo(8.4, T(parte(V, 0, 2), 0.7, 7.8)), canta(8.2, T(parte(V, 2, 4), 0.5, 7.6))); else if (V) tomas.push(tibia(D(V), t(V, D(V))));
     tomas.push(...ecos.map(eco)); { const q = D(l[3], 10); const f = velan(q, T(l[3], 1.0, q - 0.6)); tomas.push({ ...f, sonidos: con('fv_fuego', [s(0, 'brasa_nace', 0.4), s(0.4, 'coro_vesperio', 0.4, { tono: 0.8 }), ...latidos(0.5, q * 0.62, 1.18, 0.5)]) }); }
     tomas.push(titulo(ep.titulo, 'a1', 'fv_titulo', (k, tl) => { k.camara([[0, 540, 300, 1.12, 0.2], [8.5, 560, 270, 1.3, -0.1]]); abadia(k, tl, () => 1.9, { frio: 1.02 }); k.luz(650, 350, -20, 230, ROJO, 0.10 + 0.08 * lub(tl * 0.7)); nieve(k, 60, { vx: 8, vy: 16, c: [0.5, 0.52, 0.56], a: 0.4, g: 0.7 }); }));
@@ -456,5 +479,5 @@ export function peliFinal(fin: Final, d: DatosHeroe, vigdis: string | undefined,
     if (V) tomas.push((vigdis === 'salvar' ? lunas : casi)(D(V), t(V, D(V)))); tomas.push(...ecos.map(eco), frio('solo', x, t(l[3], x), { hi: [0.55, 1], cam: (h, _m, q) => [[q[0], q[1] + 10, 2.0, 0.4], [q[0], mez(q[1], h.y, 0.5) + 30, 1.35, 0], [h.x, h.y + 120, 0.92, -0.3]], tel: (h, _m, q) => [[q[0], q[1] - 6, 1.75, 0.4], [q[0], mez(q[1], h.y, 0.5) - 6, 1.20, 0], [h.x, h.y + 42, 0.86, -0.3]], sale: 0.8, sonidos: con('ff_solo', [s(0, 'dron_frio', 0.8), s(0.3, 'viento_nieve', 0.5, { tono: 0.65 }), s(x * 0.6, 'hielo_cruje', 0.5, { tono: 0.8 })]) }),
       titulo(ep.titulo, 'g1', 'ff_titulo', (k, tl) => { k.camara([[0, 420, 440, 1.5, 0.1], [8.5, 440, 400, 1.3, 0]]); cieloLimpio(k, tl, 70, 0); k.niebla = [[0.36, 0.42, 0.52], 0.40]; k.nieblaDe = [0.5, 1, 0.03]; nieve(k, 150, { vx: -30, vy: 40, a: 1, g: 0.9 }); k.mas.escarcha = { x: 500, y: 281, r: mez(620, 330, sua(0, 6, tl)), an: 200, k: 0.9, brillo: 0.8, densa: 0.45 }; }, true));
   }
-  const id = 'fin_' + fin + '_' + (vigdis ?? '') + ecos.length, g = peli(id, 7, tomas.map((x) => ({ ...x, clicPasa: true })), { sueltas: ['corona', 'mano', 'farol', 'carbon'] }), p = g.prepara; g.prepara = (h) => { p?.(h); for (const f of ['figura', 'palido']) pedirFigura(f); void bajarPistas(fin, tomas, ecos.length > 0); }; return g;
+  const id = 'fin_' + fin + '_' + (vigdis ?? '') + ecos.length, g = peli(id, 7, tomas.map((x) => ({ ...x, clicPasa: true })), { sueltas: ['corona', 'mano', 'farol', 'carbon'] }), p = g.prepara; g.prepara = (h) => { p?.(h); for (const f of fin === 'corona_fria' ? ['palido', 'gt_rey', 'gt_sombra'] : ['figura', 'palido']) pedirFigura(f); void bajarPistas(fin, tomas, ecos.length > 0); }; return g;
 }

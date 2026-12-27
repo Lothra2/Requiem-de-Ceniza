@@ -8,6 +8,7 @@
 //   - el que muere sale despedido hacia donde iba el golpe y se arrastra un trecho antes de quedar quieto.
 import type { Caja } from './bajo_lo_alto';
 import { llamasListas } from './llamas';
+import { chispa } from './chispas';
 import { acc } from '../nucleo/accesible';
 import type { Juego, Efecto, Proyectil, Monstruo } from '../juego/mundo';
 import { COLOR_ELEM } from './luces';
@@ -18,6 +19,7 @@ import { ocultoCazadora, proyCazadora, flechaCasaCazadora } from './cazadora';
 import { ocultoMonje, proyMonje } from './monje';
 import { ocultoDruida, proyDruida } from './druida';
 import { ocultoAlquimista, proyAlquimista } from './alquimista';
+import { figuraTiro, altoTiro } from './tiros_jefe';
 import { ocultoBerserker } from './berserker';
 import { ocultoNigromante, proyNigromante } from './nigromante';
 import { HABILIDADES } from '../datos/clases';
@@ -154,6 +156,8 @@ export function energiaSuelo(ctx: CanvasRenderingContext2D, j: Juego, aP: (x: nu
     if (proyMonje(p)) continue; // (render/monje.ts)
     if (proyDruida(p)) continue; // (render/druida.ts)
     if (proyAlquimista(p)) continue; // (render/alquimista.ts)
+    // (el tiro esculpido de los jefes trae su cola: sin la cinta de luz, que iba por el piso y lo lavaba, y con sus chispas a la altura de la que va: render/tiros_jefe.ts)
+    { const fj = figuraTiro(p); if (fj) { if (dt > 0 && fj !== 'barro' && R() < dt * (E.tactil ? 9 : 20) && chispas.length < 380) chispas.push({ x: p.x, y: p.y, z: altoTiro(p) + (R() - 0.5) * 8, vx: -p.vx * 0.10 + (R() - 0.5), vy: -p.vy * 0.10 + (R() - 0.5), vz: fj === 'agua' ? -20 - R() * 30 : 10 + R() * 30, t: 0, d: 0.3 + R() * 0.35, c: fj === 'jade' ? [96, 240, 156] : colorDe(p.efecto, p.elem), s: fj === 'brasa' ? 1 : 2, reb: 0 }); continue; } }
     let es = estelas.get(p); if (!es) { es = { p: [], c: colorDe(p.efecto, p.elem) }; estelas.set(p, es); }
     es.p.push([p.x, p.y, p.z ?? 20]); if (es.p.length > 9) es.p.shift();
     if (dt > 0 && R() < dt * (E.tactil ? 14 : 30) && chispas.length < 380) chispas.push({ x: p.x, y: p.y, z: (p.z ?? 20) + 4, vx: -p.vx * 0.08 + (R() - 0.5), vy: -p.vy * 0.08 + (R() - 0.5), vz: 10 + R() * 30, t: 0, d: 0.3 + R() * 0.35, c: es.c, s: 2, reb: 0 });
@@ -213,7 +217,8 @@ export function itemsEnergia(ctx: CanvasRenderingContext2D, aP: (x: number, y: n
   for (const q of chispas) out.push({ ax: q.x, ay: q.y, caja: [-30, -q.z - 30, 30, 14], prof: q.x + q.y + 0.08, draw: () => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
     const [px, py0] = aP(q.x, q.y), py = py0 - q.z, a = Math.min(1, (1 - q.t / q.d) * 1.6);
     if (q.px !== undefined) { ctx.strokeStyle = `rgba(${q.c[0]},${q.c[1]},${q.c[2]},${a * 0.7})`; ctx.lineWidth = q.s * 0.7; ctx.beginPath(); ctx.moveTo(q.px, q.py!); ctx.lineTo(px, py); ctx.stroke(); }
-    ctx.fillStyle = `rgba(${Math.min(255, q.c[0] + 90)},${Math.min(255, q.c[1] + 90)},${Math.min(255, q.c[2] + 90)},${a})`; ctx.fillRect(Math.round(px - q.s / 2), Math.round(py - q.s / 2), q.s, q.s);
+    if (!(window as any).__chispasCuadradas) chispa(ctx, px, py, (q.vx - q.vy) * 16, (q.vx + q.vy) * 8 - q.vz, q.s, `#${q.c.map((v) => Math.min(255, Math.round(v + 50)).toString(16).padStart(2, '0')).join('')}`, a); // (eran cuadritos blancos)
+    else { ctx.fillStyle = `rgba(${Math.min(255, q.c[0] + 90)},${Math.min(255, q.c[1] + 90)},${Math.min(255, q.c[2] + 90)},${a})`; ctx.fillRect(Math.round(px - q.s / 2), Math.round(py - q.s / 2), q.s, q.s); }
     q.px = px; q.py = py;
     ctx.restore(); } });
   return out.concat(flashes.map((q) => ({ ax: q.x, ay: q.y, caja: [-q.r * 1.3, -q.z - q.r * 1.3, q.r * 1.3, q.r * 1.3 - q.z] as Caja, prof: q.x + q.y + (q.tras && !(window as any).__fogonazoParejo ? -0.05 : 0.08), draw: () => { const u = q.t / q.d, [px, py] = aP(q.x, q.y), r = q.r * (0.6 + 0.7 * u); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q.a * (1 - u) ** 1.5 * (0.6 + 0.4 * nochePfx()); ctx.drawImage(luzSpr(q.c, q.hondo), px - r, py - q.z - r, r * 2, r * 2); ctx.restore(); } })));

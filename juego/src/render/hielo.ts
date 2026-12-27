@@ -4,13 +4,14 @@
 // (la de la luz, la del medio y la de sombra), la arista que brilla y el corazón más claro. Se arman una vez y se pegan. `__hieloViejo`, lo de antes.
 import { E } from '../nucleo/lienzo';
 import { sitioFx } from '../mundo/tapa';
+import { leerIndices } from '../motor/lectura';
 const G = globalThis as any;
 export const hayHielo = () => !G.__hieloViejo && G.__modoAnim === 'b';
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((x) => (x + 0.5) / 16);
 const h2 = (a: number, b: number) => { let n = (a * 374761393 + b * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 const ruido = (x: number, y: number) => { const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h2(X, Y) * (1 - a) + h2(X + 1, Y) * a) * (1 - b) + (h2(X, Y + 1) * (1 - a) + h2(X + 1, Y + 1) * a) * b; };
 const C = (r: number, g: number, b: number, a: number) => ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0;
-interface Spr { c: HTMLCanvasElement; ox: number; oy: number }
+interface Spr { c: HTMLCanvasElement; ox: number; oy: number; /** puntos de dibujo por punto del juego */ den?: number }
 const guarda = new Map<string, Spr>(); const deja = (k: string, s: Spr) => { if (guarda.size > 420) guarda.clear(); guarda.set(k, s); return s; };
 
 function escarchaImg(r: number, sem: number, etapa: number): Spr {
@@ -24,9 +25,20 @@ function escarchaImg(r: number, sem: number, etapa: number): Spr {
     if (v > 0.9) o[y * W + X] = C(240, 251, 255, 0.95); else if (v > 0.62) o[y * W + X] = C(186, 224, 244, 0.85); else if (v > 0.4) o[y * W + X] = C(132, 184, 216, 0.72); else if (v > 0.2) o[y * W + X] = C(96, 146, 184, 0.55); else { const p = Math.min(1, b * 2.4) * (0.55 + 0.7 * ruido(X * 0.23 + 40, y * 0.46 + sem)); if (p > t * 0.95) o[y * W + X] = p > 0.7 + t * 0.3 ? C(120, 170, 204, 0.42) : C(74, 118, 158, 0.38); } }
   x.putImageData(im, 0, 0); return deja(k, { c, ox: Math.round(cx), oy: Math.round(cy) });
 }
+/** La escarcha horneada (27 dic 2026, hornear/fuego3d/escarcha.py): helechos de hielo con relieve sobre una lámina de borde comido, que crecen desde el medio. La de puntos con crucecitas, al
+ *  lado de un jefe esculpido, se veía de otro juego (`__hieloPunteado`). Tres planos en gris, uno debajo del otro: cuándo nace cada punto, su luz y cuánto tapa. Tres variantes de 3 casillas. */
+const EW = 272, EH = 136, TONOS_ESC = [[14, 42, 80], [52, 104, 156], [112, 170, 216], [188, 224, 246], [248, 253, 255]]; let hojaEsc: { d: Uint8Array; w: number; h: number } | null | undefined;
+function pedirEsc() { if (hojaEsc !== undefined) return hojaEsc; hojaEsc = null; const url = './mov/fx/v_escarcha.webp', pag = () => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); const q = g.getImageData(0, 0, im.width, im.height).data, d = new Uint8Array(im.width * im.height); for (let i = 0, k = 0; i < d.length; i++, k += 4) d[i] = q[k]; hojaEsc = { d, w: im.width, h: im.height }; }; im.src = url; }; if (E.tactil || !leerIndices(url, (r) => { if (r) hojaEsc = r; else pag(); })) pag(); return hojaEsc; }
+function escarchaFina(v: number, e: number): Spr | null {
+  const H = pedirEsc(); if (!H) return null; const k = `z|${v}|${e}`; const g0 = guarda.get(k); if (g0) return g0; const c = document.createElement('canvas'); c.width = EW; c.height = EH; const x = c.getContext('2d')!, im = x.createImageData(EW, EH), o = new Uint32Array(im.data.buffer), t = new Uint32Array(256), u = e * 196, N = H.w * EH; // (nace llega a 1,3 en 255)
+  for (let i = 0; i < 256; i++) { const q = (i / 255) * 4, a = Math.min(3, Math.floor(q)), f = q - a, m = (h: number) => Math.round(TONOS_ESC[a][h] * (1 - f) + TONOS_ESC[a + 1][h] * f); t[i] = (m(2) << 16) | (m(1) << 8) | m(0); }
+  for (let y = 0, i = 0; y < EH; y++) for (let X = 0, q = y * H.w + v * EW; X < EW; X++, i++, q++) { const a = H.d[q + 2 * N] * Math.max(0, Math.min(1, (u - H.d[q]) / 16)); if (a > 4) o[i] = ((Math.round(a) << 24) | t[H.d[q + N]]) >>> 0; }
+  x.putImageData(im, 0, 0); return deja(k, { c, ox: EW / 4, oy: EH / 4, den: 2 });
+}
 /** La escarcha del piso con el centro en (px, py) de pantalla: `r` casillas, `t` segundos desde que nació, `a` de 0 a 1. */
 export function escarchaPiso(ctx: CanvasRenderingContext2D, px: number, py: number, r: number, t: number, a: number, sem: number) {
-  if (a <= 0.03 || r < 0.12) return; const rq = Math.max(0.25, Math.round(r * 4) / 4), e = t < 0.05 ? 0.35 : t < 0.11 ? 0.6 : t < 0.19 ? 0.85 : 1.6, s = escarchaImg(rq, ((sem % (rq > 3 ? 3 : 9)) + 9) % 9, e), a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * Math.min(1, a); ctx.drawImage(s.c, Math.round(px - s.ox), Math.round(py - s.oy)); ctx.globalAlpha = a0;
+  if (a <= 0.03 || r < 0.12) return; const rq = Math.max(0.25, Math.round(r * 4) / 4), e = t < 0.05 ? 0.35 : t < 0.11 ? 0.6 : t < 0.19 ? 0.85 : 1.6, fi = G.__hieloPunteado ? null : escarchaFina(((sem % 3) + 3) % 3, Math.min(1.5, Math.ceil((0.22 + t * 5.4) * 8) / 8)), a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * Math.min(1, a);
+  if (fi) { const m0 = ctx.imageSmoothingEnabled, z = r / 3; ctx.imageSmoothingEnabled = true; ctx.drawImage(fi.c, Math.round(px) - fi.ox * z, Math.round(py) - fi.oy * z, fi.ox * 2 * z, fi.oy * 2 * z); ctx.imageSmoothingEnabled = m0; } else { const s = escarchaImg(rq, ((sem % (rq > 3 ? 3 : 9)) + 9) % 9, e); ctx.drawImage(s.c, Math.round(px - s.ox), Math.round(py - s.oy)); } ctx.globalAlpha = a0;
   // los destellos: un punto que se enciende y se apaga, cada uno a su hora
   if (a > 0.4) { const n = Math.min(9, Math.round(2 + rq * 3)); ctx.fillStyle = '#ffffff'; for (let i = 0; i < n; i++) { const q = Math.sin(t * 5 + i * 2.4 + sem); if (q < 0.86) continue; const an = h2(i, sem) * 6.283, d = Math.sqrt(h2(sem, i)) * rq * 0.8, X = Math.round(px + Math.cos(an) * d * 22.6), Y = Math.round(py + Math.sin(an) * d * 11.3); ctx.globalAlpha = a0 * a; ctx.fillRect(X, Y, 1, 1); if (q > 0.95) { ctx.fillRect(X - 1, Y, 3, 1); ctx.fillRect(X, Y - 1, 1, 3); } } ctx.globalAlpha = a0; }
 }
@@ -40,8 +52,16 @@ function puaImg(h: number, inc: number, v: number): Spr {
     else if (Math.abs(d) <= hw + 1.05 && u > 0.02) o[y * W + X] = d > 0 ? C(14, 34, 56, 0.85) : C(30, 62, 92, 0.6); }
   x.putImageData(im, 0, 0); return deja(k, { c, ox: Math.round(cx - inc * h * 0.5), oy: H - 3 });
 }
+/** Las púas trazadas rayo por rayo (27 dic 2026, hornear/fuego3d/puas.py): ocho matas de cristal en una hoja de color, a dos puntos por punto. `__puasPlanas`, las de tres caras. */
+let hojaPuas: HTMLImageElement | null = null; const PW = 64, PH = 100, PIE = 88, ALTO = 80;
+function pedirPuas(): HTMLImageElement | null { if (!hojaPuas) { hojaPuas = new Image(); hojaPuas.decoding = 'async'; hojaPuas.src = './mov/fx/v_puas.webp'; } return hojaPuas.complete && hojaPuas.naturalWidth ? hojaPuas : null; }
+/** Baja las dos hojas del hielo antes de que hagan falta (llamas.ts, con las del fuego). */
+export const calentarHielo = () => { if (!G.__hieloPunteado) pedirEsc(); if (!G.__puasPlanas) pedirPuas(); };
 /** Una púa de cristal con el pie en (x, y) de pantalla. `h` su alto entero, `crece` de 0 a 1 (sale del piso), `inc` cuánto se echa (-0,5 a 0,5). */
 export function puaHielo(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, inc: number, sem: number, a = 1, crece = 1) {
+  const hp = G.__puasPlanas ? null : pedirPuas(), v0 = Math.max(0, Math.min(1, crece));
+  if (hp) { if (v0 * h < 2 || a <= 0.03) return; const a1 = ctx.globalAlpha, m0 = ctx.imageSmoothingEnabled, z = h / ALTO, n = ((sem % 8) + 8) % 8, sube = PIE * (1 - v0), sh = PH - sube; ctx.save(); ctx.globalAlpha = a1 * Math.min(1, a); ctx.imageSmoothingEnabled = true; ctx.translate(Math.round(x), Math.round(y)); ctx.transform(1, 0, -inc * 0.85, 1, 0, 0); // (se echa hacia un lado desde el pie, y al nacer sale del piso)
+    ctx.drawImage(hp, n * PW, 0, PW, sh, -PW / 2 * z, -PIE * v0 * z, PW * z, sh * z); ctx.restore(); ctx.globalAlpha = a1; ctx.imageSmoothingEnabled = m0; return; }
   const hq = Math.max(5, Math.round(h / 2) * 2), s = puaImg(hq, Math.round(inc * 8) / 8, ((sem % 6) + 6) % 6), v = Math.max(0, Math.min(1, crece)); const al = Math.round(hq * v); if (al < 2 || a <= 0.03) return; const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * Math.min(1, a);
   ctx.drawImage(s.c, 0, 0, s.c.width, al + 2, Math.round(x - s.ox), Math.round(y - al), s.c.width, al + 2); ctx.globalAlpha = a0;
 }

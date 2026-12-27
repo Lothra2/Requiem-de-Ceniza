@@ -2079,7 +2079,7 @@ function mazmorra(def: DefZona, semilla: number): Zona {
       const piezas = ar.piezas.filter((id) => REGISTRO.some((d) => d.id === id)), conLuz = /brasero|fuego|pira|velas|luz|estrella/.test(piezas.join());
       puntosArena(ar, rx, ry, r).map(([dx, dy]) => fuera(dx, dy)).forEach(([dx, dy], i) => {
         if (!piezas.length || (!conLuz && i % 3 === 2)) k.poner('dec_hito', pN[0] + dx, pN[1] + 2 + dy, `${estA}_runa`);
-        else k.poner(piezas[i % piezas.length], pN[0] + dx, pN[1] + 2 + dy);
+        else { const o = k.poner(piezas[i % piezas.length], pN[0] + dx, pN[1] + 2 + dy); if (o && o.v === 'verde') o.v = 'rojo'; } // (27 dic 2026: nada verde en el anillo del jefe de la Brasa. Se cambia después de puesta: el azar gasta lo mismo y no se mueve nada)
       });
     } else { const estA = abierto ? (typeof t.organica === 'string' ? t.organica : 'paramo') : estiloEscombro(def);
       for (const [dx, dy] of ruedo ? [[-11.5, -11], [11.5, -11], [-11.5, 11.5], [11.5, 11.5]] : abierto ? [[-5, -4], [5, -4], [-5, 5], [5, 5]] : [[-7, -5], [7, -5], [-7, 6], [7, 6]]) k.poner('dec_hito', pN[0] + dx * g, pN[1] + 2 + dy * g, `${estA}_runa`); }

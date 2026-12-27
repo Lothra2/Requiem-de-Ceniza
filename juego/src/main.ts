@@ -2,6 +2,7 @@
 import './nucleo/red_firme'; // (la primera de todas: lo que falla en la red se vuelve a pedir solo)
 import { aunListo, esperarAun } from './render/aun_vivo';
 import { aunFuera, aunArmando } from './render/aun_escena';
+import { descansarJefes3d, esperarJefe3d, listoJefe3d, soltarJefes3d, tieneCuerpo3d } from './render/jefe3d';
 import { alCaer } from './render/lluvia';
 import { cuadroAhorro, reiniciarAhorro } from './nucleo/calidad';
 import { mapaSinHud } from './ui/movil_menus';
@@ -20,7 +21,7 @@ import { viejo4 } from './ui/movil4';
 import { puertaRapida } from './motor/puerta_rapida';
 import { teclasRegistro, panelRegistro } from './ui/registro';
 import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, pasoVista, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
-import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, conLaminas, laminaZona, laminasVivas, liberarAtlas, soltarGrandes, precargar, marcarCuadro, faltantes, memoriaAtlas, memoriaRel } from './motor/assets';
+import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, conLaminas, laminaZona, laminasVivas, liberarAtlas, podarRelieves, soltarGrandes, subida, precargar, marcarCuadro, faltantes, memoriaAtlas, memoriaRel } from './motor/assets';
 import { esGrande } from './motor/cuerpos_grandes';
 import { aManoGrande } from './render/jefe_cuadro';
 import { prepararSuelo, sueloListo, sueloNuevo } from './render/suelo_vivo';
@@ -38,6 +39,7 @@ import { entorno, entornoFuera } from './audio/entorno';
 import { T, TT, texto, ancho, IDI, fijarIdioma, tooltip, pasoPrecalentar } from './ui/comun';
 import { dibujarFinal, dibujarEntreacto, dibujarRevelacion, dibujarCiclo } from './ui/menus';
 import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine, soltarCine } from './ui/cine';
+import { anticipar3, soltarAnticipo } from './ui/escenas3d/toma';
 import { dibujarPelicula, prepararPelicula, peliculaLista, pausaEn, tomaQuePasa, heroeMuestra, terminar as terminarPelicula, soltarPelicula, type Guion, duracionPelicula } from './ui/director';
 import { CINE_ACTO1 } from './ui/cine_acto1';
 import { PELI_ACTO1 } from './ui/peli_acto1';
@@ -72,6 +74,7 @@ import { medir, empezarCuadro, terminarCuadro, dibujarRendimiento } from './nucl
 import { cargarOpciones, opciones, guardarOpciones, dibujarIntro, menuPrincipal, dibujarSeleccion, dibujarCrear, dibujarOpciones, pantallaCarga, reiniciarOpciones, precalentarMenus } from './ui/menus';
 import { hud, etiquetasMundo } from './ui/hud_rects';
 import { altoHudTactil } from './ui/movil_pelea';
+import { pasoLetras } from './ui/letras_previas';
 import { abrirTienda, cerrarPaneles, cambiarAgresivo, rectPanel, compacto, teclaAtajo, precalentarHeroe, pistaRosetonT } from './ui/juego_ui';
 import { empezarCarga, pantallaViaje, precargarViaje } from './ui/carga';
 import { pedirLetra } from './ui/letra_libro';
@@ -102,6 +105,7 @@ let armaDios: { m: Monstruo; t: number; fin: number } | null = null;
 const presentadosSesion = new Set<string>();
 /** La muerte del jefe que cierra el acto: cámara lenta sobre el cuerpo y después la cinemática. */
 let caida: { m: Monstruo | null; t: number; acto: number; despues: () => void } | null = null;
+/** El jefe de acto con el que se está peleando, cuya película ya se está trayendo. */ let anticipado: Monstruo | null = null;
 let cine: { clave: string; acto: number; t: number; despues: () => void; /** terminó y espera al mundo (ver `volverDePelicula`): desde cuándo y cuántos cuadros lleva. */ vuelve?: number; nv?: number } | null = null;
 const DUR_CAIDA = 2.8;
 /** Qué jefe cierra cada acto (el de la misión que cierra el acto). */
@@ -140,7 +144,8 @@ function trasFinal() { ui.izq = ui.der = null; if (j && j.heroe.d.actosHechos.in
 function empezarCine(acto: number, despues: () => void, clave = claveCine(acto)) {
   if (clave === claveCine(acto) && PELICULAS[acto] && conPelicula(acto)) {
     heroePeli = j ? j.heroe.d : heroeMuestra(); prepararPelicula(PELICULAS[acto], heroePeli); pedirRostro(heroePeli);
-    cine = { clave: 'peli_' + acto, acto, t: 0, despues }; estado = 'cine'; ui.izq = ui.der = null; E.clicIzq = false;
+    if (j) calmaTrasJefe(j); // (juego/mundo.ts: al volver no siguen los estallidos de quien ya se vio morir)
+    descansarJefes3d(); cine = { clave: 'peli_' + acto, acto, t: 0, despues }; estado = 'cine'; ui.izq = ui.der = null; E.clicIzq = false;
     Sonido.musica(null as any); return;
   }
   precargarCine(clave, acto);
@@ -148,7 +153,7 @@ function empezarCine(acto: number, despues: () => void, clave = claveCine(acto))
   cine = { clave, acto, t: 0, despues }; estado = 'cine'; ui.izq = ui.der = null; E.clicIzq = false;
   Sonido.musica('intro');
 }
-import { crearJuego, volcarBrasero, entrarZona, actualizar, usarHabilidad, habilidadDe, costoMana, DIR_VEC, caminarA, usarPocion, curarEnTiempo, recogerSuelo, abrirPortal, recalc, soltar, efecto, msg, particulas, olvidarZonas, anotarMapas, esDistancia, aspectoThor, thorDe, type Juego, type Monstruo, type Npc, type Suelo } from './juego/mundo';
+import { calmaTrasJefe, crearJuego, volcarBrasero, entrarZona, actualizar, usarHabilidad, habilidadDe, costoMana, DIR_VEC, caminarA, usarPocion, curarEnTiempo, recogerSuelo, abrirPortal, recalc, soltar, efecto, msg, particulas, olvidarZonas, anotarMapas, esDistancia, aspectoThor, thorDe, type Juego, type Monstruo, type Npc, type Suelo } from './juego/mundo';
 import { ruidoVida, vidaVieja, quehacerDe } from './juego/vida_monstruos';
 import { xpPara, nuevoHeroe, nivelHab, firmaVisual, equipoDibujo, cuerpoDe, type DatosHeroe, type EnBolsa, nivelEnDificultad, volverAEmpezar } from './juego/heroe';
 import { botin, colorObj, crearObjeto } from './juego/objetos';
@@ -274,7 +279,7 @@ async function cargarBase() {
   // a la zona, como ya bajaban los monstruos. En el PC lo de siempre)
   // (24 dic 2026: en el PC tampoco: con el B eran 18 MB antes del menú, y ni el menú ni la portada los pintan)
   if (memoriaJusta() || (window as any).__modoAnim === 'b') { atl.clear(); for (const a of pisos) atl.add(a); const cl = heroes.length ? heroeDeIntro().clase : null; if (cl) for (const k of ['quieto']) for (const a of atlasDe('h', clavesCon('h', `${cl}/${k}/`))) atl.add(a); }
-  await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; }); if (!pisos.size) setTimeout(() => precargar(atlasDe('p', ['lajas|0'])), 1500);
+  subida.deCorrido = true; try { await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; }); } finally { subida.deCorrido = false; } // (con la pantalla de carga puesta las láminas entran de corrido a la tarjeta) if (!pisos.size) setTimeout(() => precargar(atlasDe('p', ['lajas|0'])), 1500);
 }
 /** El kit de la sangre y los sustos: hace falta en todas partes. */
 const SIEMPRE = (k: string) => k.startsWith('gore_') && !k.startsWith('gore_pared') && !k.startsWith('gore_huellas') || /^hor_(ojos|sombra|manos|susurro)\|/.test(k), ICONOS_THOR = ['thor_icono_collar|icono', 'thor_icono_barda|icono', 'thor_icono_collar|suelo'];
@@ -312,7 +317,7 @@ function atlasZona(zid: string): Set<string> {
   const pool = POBLACION[POBL_ZONA[zid] ?? ''] ?? [];
   const def = ZONAS[zid];
   const mons = new Set(pool.map((p) => MONSTRUOS[p]?.sprite).filter(Boolean));
-  if (def.jefe) mons.add(MONSTRUOS[def.jefe]?.sprite);
+  if (def.jefe && !listoJefe3d(MONSTRUOS[def.jefe]?.sprite)) mons.add(MONSTRUOS[def.jefe]?.sprite); // (con su cuerpo 3D listo las láminas horneadas no hacen falta)
   if (Object.values(HERALDO.zonas).includes(zid)) mons.add(MONSTRUOS[HERALDO.id]?.sprite);
   for (const f of FANTASMAS) if (f.zona === zid) mons.add(f.sprite);
   if (z) for (const f of (z as any).fantasmas ?? []) mons.add(f.sprite); // (los que no son de la tabla: Vesperio ante la tumba de Maren)
@@ -363,6 +368,7 @@ function sellosHistoria(jj: Juego) {
 async function irAZona(id: string, entrada: string) {
   reiniciarAhorro();
   if (!j) return;
+  soltarAnticipo(); anticipado = null;
   estado = 'zona'; tEstado = 0; cargaK = 0; cargaMsg = TT(ZONAS[id].nombre); cargaActo = ZONAS[id].acto; empezarCarga(cargaActo);
   cerrarPaso(); // (los sonidos y las voces esperan a que la zona esté abierta: nucleo/red.ts)
   cerrarPaneles(); ui.mano = null;
@@ -386,14 +392,15 @@ async function irAZona(id: string, entrada: string) {
   if (id === 'a1_pozo' && conPelicula(1)) pedirRostro(j.heroe.d);
   // el presagio: al bajar a una mazmorra o meterse en una casa abandonada (no al volver a un lugar ya limpio de sustos)
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
+  { const sj = ZONAS[id].jefe ? MONSTRUOS[ZONAS[id].jefe!]?.sprite : undefined; soltarJefes3d(sj); if (sj && tieneCuerpo3d(sj)) await esperarJefe3d(sj, 9000); } // (los jefes son cuerpos 3D en vivo: se bajan y se calientan con la pantalla del viaje puesta)
   if (ZONAS[id].jefe === 'aun_saar') await esperarAun(6000); else aunFuera(); // (el cuerpo en vivo del dios: se baja y se calienta con la pantalla del viaje puesta, y suelta la tarjeta al salir)
   sellosHistoria(j); const atl = atlasZona(id);
   // primero soltar lo viejo que no hace falta (partidas largas: sin esto el navegador se queda sin recursos)
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone
   // mata la página pasados los 600 a 700 MB de imágenes ("A problem repeatedly occurred", Rick, 19 nov 2026), y una zona
   // con lo de la anterior encima llegaba a 720. Volver atrás recarga del caché del navegador (rápido).
-  liberarAtlas(atl, E.tactil ? 0 : 500, E.tactil ? 0 : 5000, memoriaJusta());
-  await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; });
+  liberarAtlas(atl, E.tactil ? 0 : 500, E.tactil ? 0 : 5000, memoriaJusta()); if (!memoriaJusta()) podarRelieves(atl, 360, 5000);
+  subida.deCorrido = true; try { await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; }); } finally { subida.deCorrido = false; } // (con la pantalla de carga puesta las láminas entran de corrido a la tarjeta)
   const z = ZONAS[id];
   // el jefe de las zonas vecinas se baja en segundo plano, para que nunca aparezca sin cuerpo
   const vecinos = new Set<string>();
@@ -1058,7 +1065,7 @@ function dibujarVeloVuelta() {
 }
 function cuidarMemoria(ahora: number) {
   if (ahora - ultimaPoda < 1500) return;
-  ultimaPoda = ahora; if (!(E.tactil || memoriaJusta())) { soltarGrandes(); return; }
+  ultimaPoda = ahora; if (!(E.tactil || memoriaJusta())) { soltarGrandes(); podarRelieves(laminasVivas(), 640, 25000); return; }
   // (teléfono, 5 dic: el tope cuenta también los relieves de la luz avanzada, que antes no se soltaban, y se anota la memoria para el informe
   // de fallos; motor/memoria_tactil.ts)
   // (si se pasa del tope, primero los rumbos de los cuerpos grandes que ya nadie mira: pesan mucho y cambian seguido, motor/cuerpos_grandes.ts)
@@ -1080,12 +1087,13 @@ function reportarFallo(e: unknown, donde: string) {
 }
 (window as any).__fallos = () => { try { return JSON.parse(localStorage.getItem('marca.fallos') ?? '[]'); } catch { return []; } };
 function cuadro(ahora: number) {
-  requestAnimationFrame(cuadro);
-  try { cuadroSeguro(ahora); } catch (e) { reportarFallo(e, 'cuadro'); try { finCuadro(); } catch { /* nada */ } }
+  requestAnimationFrame(cuadro); (window as any).__enCuadro = ++nCuadro; // (lo que se cuenta una vez por cuadro, como la firma del equipo)
+  try { cuadroSeguro(ahora); } catch (e) { reportarFallo(e, 'cuadro'); try { finCuadro(); } catch { /* nada */ } } finally { (window as any).__enCuadro = 0; }
 }
+let nCuadro = 0;
 let carga0: HTMLElement | null = document.getElementById('carga0');
 function cuadroSeguro(ahora: number) {
-  marcarCuadro(ahora); empezarCuadro(ahora);
+  const ahoraJS = performance.now(); marcarCuadro(ahora); empezarCuadro(ahora);
   cuadroAhorro(ahora, estado === 'juego'); // (nucleo/calidad.ts: si el aparato va trabado, baja lo cosmético de los enemigos comunes)
   cuidarMemoria(ahora); if (estado === 'juego' || estado === 'zona' || estado === 'cine') cuidarViva();
   // (nunca hacia atrás: si el reloj del sistema retrocede, un paso negativo dejaba el tiempo del juego en negativo)
@@ -1101,6 +1109,7 @@ function cuadroSeguro(ahora: number) {
   try { dibujarPasoMenu(); } catch (e) { reportarFallo(e, 'paso_menu'); }
   dibujarVeloVuelta();
   terminarCuadro(); dibujarRendimiento();
+  if (estado === 'juego' && j) try { pasoLetras(j, performance.now() - ahoraJS); } catch { /* las letras salen igual, en su momento */ }
   finCuadro();
 }
 // autoguardado: cada 30 s en partida y al ocultar o cerrar la pestaña (antes solo al cambiar de zona)
@@ -1319,6 +1328,8 @@ function paso(dt: number) {
           presentadosSesion.add(jf.def.id); presentaActo = { m: jf, t: 0, acto: JEFE_CIERRA[jf.def.id] }; presenta = null;
           Sonido.efecto('campana' as any, { vol: 0.9, tono: 0.5 }); Sonido.efecto('rugido_jefe' as any, { vol: 0.85 });
         }
+        // (27 dic 2026, ui/escenas3d/toma.ts: lo pesado de la película de su acto se trae mientras se pelea con él, y no recién cuando cae)
+        if (jf && jf !== anticipado && !caida && !cine && !jf.muerto && JEFE_CIERRA[jf.def.id]) { anticipado = jf; const a = JEFE_CIERRA[jf.def.id]; if (PELICULAS[a] && conPelicula(a)) anticipar3(PELICULAS[a].tomas); }
         if (presentaActo) {
           { const fij = (window as any).__presActoFijo; if (typeof fij === 'number') presentaActo.t = fij; else presentaActo.t += dt; } foco.x = presentaActo.m.x; foco.y = presentaActo.m.y; foco.k = Math.min(1, presentaActo.t / 0.4, Math.max(0, (DUR_PRES_ACTO - presentaActo.t) / 0.5));
           const dios = aunArmando(presentaActo.m) !== null; if (dios) { const s = Math.min(1, presentaActo.t / 1.2), d = 2 * s * s * (3 - 2 * s); foco.x -= d; foco.y -= d; if (presentaActo.t > 0.4) foco.k = 1; } // (Aun-Saar: la cámara se queda con él, más arriba, porque todavía le falta armarse)
@@ -1339,7 +1350,7 @@ function paso(dt: number) {
       // (30 nov 2026) los íconos 3D de lo que lleva y de lo nuevo de la tienda se pintan antes, de a uno y con calma; en el táctil el frasco del cinturón apunta solo
       try { tiro.tactil = E.tactil; if (jj.t - preIconosT > 2 || preIconosT > jj.t) { preIconosT = jj.t; precalentarHeroe(jj); } pasoPrecalentar(jj.zona.tipo === 'pueblo' || !!ui.izq || !!ui.der); } catch { /* nada */ }
       { const jf = caida?.m && (caida.m as any).__altoCam ? caida.m : jj.jefe; vistaJefe(!!jf && (!jf.muerto || !!caida) && !jj.heroe.muerto && Math.hypot(jf.x - jj.heroe.x, jf.y - jj.heroe.y) < 18 && jj.monstruos.includes(jf), // (24 dic 2026: mientras cae el jefe la vista sigue abierta: al volver de golpe el gigante moría con media cabeza afuera)
-        !!jf && ((jf as any).__altoCam ?? 0) > 205, (jf as any)?.__altoCam ?? 0, vistaMonumento(jj, dt)); pasoVista(); } // (jefes flojo: en el teléfono la vista se abre un paso en la pelea con el jefe)
+        !!jf && ((jf as any).__altoCam ?? 0) > (E.tactil && (jf as any).en3d && !(window as any).__camJefe3dVieja ? 118 : 205), (jf as any)?.__altoCam ?? 0, vistaMonumento(jj, dt)); pasoVista(); } // (jefes flojo: en el teléfono la vista se abre un paso en la pelea con el jefe)
       medir('mundo', () => enMundo(() => { dibujarMundo(jj, dtMundo, tiempo); dibujarMiedo(jj, tiempo); dibujarHistoria(jj, tiempo); }));
       // (tanda 4: con el mapa grande abierto el letrero de la salida quedaba tenue debajo de su velo; ahora se dibuja después del mapa,
       //  legible y apartado de los nombres del mapa. `__letreroBajoMapaViejo` lo de antes)

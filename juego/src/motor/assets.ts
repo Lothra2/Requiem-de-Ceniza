@@ -133,13 +133,26 @@ const alPerder = new Set<() => void>();
 export const siSePierdeLaTarjeta = (f: () => void) => { alPerder.add(f); };
 function aLienzo(b: ImageBitmap | HTMLImageElement, perder: () => void, leible = false): HTMLCanvasElement | ImageBitmap | HTMLImageElement {
   try {
-    const c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
+    const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; (c as any).__rv = 0; // (`__rv`: es una lámina, no cambia; render/relieve_lote.ts la sube una vez)
     const g = c.getContext('2d'); if (!g) return b;
     g.drawImage(b, 0, 0);
     c.addEventListener('contextlost', perder);
     if (b instanceof ImageBitmap && !(leible && leerEnHilo(c, b))) b.close(); // (los cuerpos: antes de soltarlo lo lee un hilo aparte, motor/lectura.ts)
     return c;
   } catch { return b; }
+}
+// (27 dic 2026, Rick: «no es fluido ni en el PC») Una lámina de 2048 x 2048 son 16 MB: subirla de una vez a la tarjeta paraba uno o dos cuadros, y al llegar a un sitio nuevo son varias (con la de su relieve
+// y la de su alto, tres por cada una). Entra de a franjas de 256 filas, unas pocas por cuadro, y recién se usa cuando está entera. Los mismos puntos. `__laminaEntera` lo de antes.
+const FRANJA = 256; /** Con la pantalla de viaje puesta no hay nada que se trabe: ahí entran enteras y todas las que quepan (main.ts la prende y la apaga). */ export const subida = { deCorrido: false };
+function enLienzo(b: ImageBitmap | HTMLImageElement, leible = false): Promise<HTMLCanvasElement | ImageBitmap | HTMLImageElement> {
+  const entera = () => new Promise<any>((ok) => porTurno(() => ok(aLienzo(b, tarjetaPerdida, leible))));
+  if (subida.deCorrido || (window as any).__laminaEntera || !(b instanceof ImageBitmap) || b.width * b.height < 900000) return entera();
+  const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; (c as any).__rv = 0; const g = c.getContext('2d'); if (!g) return Promise.resolve(b);
+  return new Promise((ok) => {
+    let mal = false, hechas = 0; const n = Math.ceil(b.height / FRANJA); c.addEventListener('contextlost', () => { mal = true; tarjetaPerdida(); });
+    const lista = () => { if (++hechas < n) return; if (mal) { c.width = 0; void entera().then(ok); return; } if (!(leible && leerEnHilo(c, b))) b.close(); ok(c); };
+    for (let i = 0; i < n; i++) { const y = i * FRANJA, h = Math.min(FRANJA, b.height - y); porTurno(() => { createImageBitmap(b, 0, y, b.width, h).then((f) => { g.drawImage(f, 0, y); f.close(); }).catch(() => { mal = true; }).then(lista); }); }
+  });
 }
 let perdida = false;
 function tarjetaPerdida() {
@@ -160,14 +173,27 @@ function tarjetaPerdida() {
 async function bajarDirecto(url: string): Promise<ImageBitmap | null> {
   try { const r = await fetch(url); if (!r.ok) return null; const b = await r.blob(); return await createImageBitmap(b); } catch { return null; }
 }
-function bajar(url: string, leible = false): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
+/** (`yaBajo`: avisa apenas la lámina está bajada y descomprimida, antes de subirla a la tarjeta) */
+function bajar(url: string, leible = false, relieve = false, yaBajo?: () => void): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
   if (memoriaJusta() && !(window as any).__bajarViejo && typeof createImageBitmap === 'function') return bajarDirecto(url).then((b) => b ?? bajarImagen(url));
-  return bajarImagen(url, leible);
+  // (27 dic 2026, Rick: «no es fluido ni en el PC») En PC cada lámina bajaba con <img> y se descomprimía en el hilo del juego: 20 a 60 ms parado por cada una, y al llegar a un sitio nuevo son varias
+  // seguidas. Del archivo directo la descomprime un hilo del navegador, y a la tarjeta suben de a una por cuadro. `__bajarEnElHilo` lo de antes.
+  if (!(window as any).__bajarEnElHilo && !(window as any).__bajarViejo && typeof createImageBitmap === 'function') return bajarDirecto(url).then((b) => {
+    if (!b) return bajarImagen(url, leible, relieve); yaBajo?.(); if (!atlasEnLienzo() || (relieve && (window as any).__loteUsa)) return b; return enLienzo(b, leible) as any; });
+  return bajarImagen(url, leible, relieve);
 }
-function bajarImagen(url: string, leible = false): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
+/** Lo que sube a la tarjeta, de a uno por cuadro (varios si hay cola larga: en la pantalla del viaje no se nota y así no tarda). */
+const porSubir: (() => void)[] = []; let subiendo = false;
+function porTurno(f: () => void) { porSubir.push(f); if (!subiendo) { subiendo = true; setTimeout(subirUna, 0); } }
+function subirUna() {
+  const ini = performance.now(), n = subida.deCorrido ? porSubir.length : (window as any).__laminaEntera ? Math.max(1, Math.ceil(porSubir.length / 5)) : Math.min(10, Math.max(2, Math.ceil(porSubir.length / 16)));
+  for (let i = 0; i < n && porSubir.length && (!subida.deCorrido || i < 1 || performance.now() - ini < 10); i++) try { porSubir.shift()!(); } catch (e) { console.warn('lámina:', e); }
+  if (porSubir.length) setTimeout(subirUna, subida.deCorrido ? 0 : 14); else subiendo = false;
+}
+function bajarImagen(url: string, leible = false, relieve = false): Promise<HTMLImageElement | ImageBitmap | HTMLCanvasElement | null> {
   return new Promise((ok) => {
     const im = new Image();
-    im.onload = () => { aBitmap(im).then((b) => { if (b !== im) im.src = ''; ok(atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida, leible) as any) : b); }); };
+    im.onload = () => { aBitmap(im).then((b) => { if (b !== im) im.src = ''; ok(atlasEnLienzo() && !(relieve && (window as any).__loteUsa) ? (aLienzo(b, tarjetaPerdida, leible) as any) : b); }); };
     im.onerror = () => ok(null);
     im.src = url;
   });
@@ -185,14 +211,14 @@ export function cargarAtlas(nombre: string): Promise<void> {
   const f = fallo.get(nombre);
   if (f && performance.now() - f < 4000) return Promise.resolve(); // (lo que no existe o acaba de fallar no cuenta como faltante: no hay qué esperar)
   faltantes.n++;
-  if (esReceta(nombre)) p = armarReceta(nombre, (a) => urlSuelta(a) ?? urlDe(man!.atlas[a]![0])).then((b) => { cargando.delete(nombre); if (!b) { console.warn('no se armó', nombre); fallo.set(nombre, performance.now()); return; } imgs.set(nombre, atlasEnLienzo() ? (aLienzo(b, tarjetaPerdida, esCuerpo(nombre)) as any) : b); usado.set(nombre, performance.now()); fallo.delete(nombre); });
+  if (esReceta(nombre)) p = armarReceta(nombre, (a) => urlSuelta(a) ?? urlDe(man!.atlas[a]![0])).then(async (b) => { if (!b) { cargando.delete(nombre); console.warn('no se armó', nombre); fallo.set(nombre, performance.now()); return; } const l = atlasEnLienzo() ? ((await enLienzo(b, esCuerpo(nombre))) as any) : b; cargando.delete(nombre); imgs.set(nombre, l); usado.set(nombre, performance.now()); fallo.delete(nombre); });
   else p = (async () => {
     for (let i = 0; i < REINTENTOS; i++) {
       if (i) await new Promise((r) => setTimeout(r, 300 * 2 ** i));
-      await turno();
-      let im = await bajar(urlDe(archivo) + (i ? `?r=${i}` : ''), esCuerpo(nombre));
+      await turno(); let dado = false; const soltar = () => { if (!dado) { dado = true; soltarTurno(); } }; // (el turno es para bajar: mientras esta sube a la tarjeta de a franjas, la que sigue ya viene en camino)
+      let im = await bajar(urlDe(archivo) + (i ? `?r=${i}` : ''), esCuerpo(nombre), false, soltar);
       if (im) im = (await fundirDiscos(nombre, im)) as typeof im; // (el borde de los discos de tierra, motor/discos.ts)
-      soltarTurno();
+      soltar();
       if (im) { imgs.set(nombre, im); usado.set(nombre, performance.now()); fallo.delete(nombre); cargando.delete(nombre); return; }
     }
     console.warn('no cargó', archivo); faltaArchivo(archivo);
@@ -396,6 +422,10 @@ function soltarRelieves(mantener: Set<string>, tope: number, total: number, edad
   for (const n of cand) { if (total - fuera <= tope) break; fuera += bytesRel(n); soltarRel(n); }
   return fuera;
 }
+/** (27 dic 2026, Rick: «no es fluido ni en el PC») En el PC los relieves no se soltaban nunca: cada sitio nuevo sumaba unos 100 MB y una partida larga pasaba de varios GB, con el navegador entero apretado.
+ *  Lo de los sitios de antes que lleva rato sin dibujarse se suelta cuando entre todos pasan del tope (si vuelven a hacer falta, bajan del caché). `__relSinPoda` lo de antes. */
+export function podarRelieves(mantener: Set<string>, topeMB: number, edadMs: number): number { if ((window as any).__relSinPoda) return 0; const t = memoriaRel() * 1e6; return t > topeMB * 1e6 ? soltarRelieves(mantener, topeMB * 1e6, t, edadMs) : 0; }
+let uso = 0, usoDe = -1;
 export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanvasElement | null {
   relUsado.set(nombre, ahoraCuadro);
   const r = rels.get(nombre); if (r === 'bajando') faltantes.n++; if (r !== undefined) return r === 'bajando' ? null : r;
@@ -403,11 +433,12 @@ export function relDe(nombre: string): ImageBitmap | HTMLImageElement | HTMLCanv
   // (iPhone, 7 dic 2026: el páramo se cerró con 372 MB de atlas y 308 de relieves. Lo que está en pantalla no se puede soltar, así que el
   // tope no alcanzaba: en el teléfono un relieve nuevo no se baja si con él se pasa del tope; ese sprite va con la luz de siempre.
   // No se anota como nulo: se vuelve a probar cuando haya sitio. `__relSinTope` lo de antes)
+  // (27 dic 2026: con el tope lleno esta cuenta se hacía entera por cada pieza dibujada, en cada cuadro: casi un quinto del tiempo del juego en el teléfono. Se saca una vez por cuadro)
   if (memoriaJusta() && !(globalThis as any).__relSinTope) {
-    let pend = 0; for (const [n, r] of rels) if (r === 'bajando') pend += bytesAtlas(n.slice(0, -2));
-    if (memoriaAtlas() * 1e6 + memoriaRel() * 1e6 + pend + bytesAtlas(nombre.slice(0, -2)) > topeImagenes() * 1e6) return null;
+    if (usoDe !== ahoraCuadro) { usoDe = ahoraCuadro; let pend = 0; for (const [n, r] of rels) if (r === 'bajando') pend += bytesAtlas(n.slice(0, -2)); uso = memoriaAtlas() * 1e6 + memoriaRel() * 1e6 + pend; }
+    const mas = bytesAtlas(nombre.slice(0, -2)); if (uso + mas > topeImagenes() * 1e6) return null; uso += mas;
   }
-  rels.set(nombre, 'bajando'); void (esReceta(nombre) ? armarReceta(nombre, (q) => urlDe((man as any).rel[q][0])).then((b) => (b && atlasEnLienzo() ? aLienzo(b, tarjetaPerdida) : b)) : bajar(urlDe(a[0]))).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
+  rels.set(nombre, 'bajando'); void (esReceta(nombre) ? armarReceta(nombre, (q) => urlDe((man as any).rel[q][0])).then((b) => (b && atlasEnLienzo() && !(window as any).__loteUsa ? (enLienzo(b) as any) : b)) : bajar(urlDe(a[0]), false, true)).then((b) => { if (b) rels.set(nombre, b); else rels.delete(nombre); }); return null;
 }
 let gancho: ((c: CanvasRenderingContext2D, q: Cuadro, im: CanvasImageSource, x: number, y: number, escala: number) => void) | null = null;
 export const fijarGanchoRelieve = (f: typeof gancho) => { gancho = f; };
@@ -444,18 +475,19 @@ import { memoriaJusta, topeImagenes } from './memoria_tactil';
 import { partirGrandes, esReceta, faltaArchivo, armarReceta, fuentesDe, juntarEnLaminas, esLamina, avanceDe, ponerSueltas, enSuelta, urlSuelta } from './cuerpos_grandes';
 import { lienzoTrabajo } from './lienzos';
 import { leerEnHilo } from './lectura';
+/** Quien guarda los cuerpos teñidos (render/guardado_luz.ts se anota solo). */
+let guardaTinte: ((q: Cuadro, k: number, pinta: (c: CanvasRenderingContext2D) => boolean) => HTMLCanvasElement | null) | null = null;
+export const conGuardaTinte = (f: NonNullable<typeof guardaTinte>) => { guardaTinte = f; };
 export function dibujarTenido(c: CanvasRenderingContext2D, q: Cuadro | undefined, x: number, y: number, color: string, k: number, escala = 1): boolean {
   if (!q) return false;
   if (q.img && cerrado(q.img)) q.img = null;
   let im = q.img;
   if (!im) { im = imgs.get(q.atlas) ?? null; if (!im) { cargarAtlas(q.atlas); return false; } q.img = im; }
   usado.set(q.atlas, ahoraCuadro);
-  const { cv: tmp, c: tctx } = lienzoTrabajo(q.w, q.h); // (uno distinto cada vez: ver motor/lienzos.ts)
-  tctx.globalCompositeOperation = 'copy';
-  tctx.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h);
-  tctx.globalCompositeOperation = 'source-atop';
-  tctx.globalAlpha = k; tctx.fillStyle = color; tctx.fillRect(0, 0, q.w, q.h); tctx.globalAlpha = 1;
-  tctx.globalCompositeOperation = 'source-over';
+  // (27 dic 2026) el teñido de un estado (veneno, frío, la mejora de un campeón) es el mismo mientras dura el dibujo del cuerpo: se guarda con su color y su fuerza en treintaidosavos (render/guardado_luz.ts)
+  const cl = guardaTinte && color.length === 7 && color.charCodeAt(0) === 35 ? parseInt(color.slice(1), 16) : NaN, k32 = cl === cl ? Math.round(k * 32) : 0, fu = cl === cl ? k32 / 32 : k, im2 = im;
+  const tinta = (tctx: CanvasRenderingContext2D) => { tctx.globalCompositeOperation = 'copy'; tctx.drawImage(im2, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); tctx.globalCompositeOperation = 'source-atop'; tctx.globalAlpha = fu; tctx.fillStyle = color; tctx.fillRect(0, 0, q.w, q.h); tctx.globalAlpha = 1; tctx.globalCompositeOperation = 'source-over'; return true; };
+  let tmp = cl === cl ? guardaTinte!(q, 5 * 4294967296 + cl * 64 + k32, tinta) : null; if (!tmp) { const t = lienzoTrabajo(q.w, q.h); tinta(t.c); tmp = t.cv; } // (uno distinto cada vez: ver motor/lienzos.ts)
   c.drawImage(tmp, 0, 0, q.w, q.h, x - q.ax * escala, y - q.ay * escala, q.w * escala, q.h * escala);
   if (gancho) gancho(c, { ...q, atlas: '' }, im, x - 1e-6, y, escala === 1 ? 1.000001 : escala);
   return true;

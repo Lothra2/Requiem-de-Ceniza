@@ -7,6 +7,7 @@
 // Nada de esto toca la pelea (cuándo pega, cuánto dura). `__aunHorneado` vuelve al cuerpo horneado; sin tarjeta también queda ese.
 import { pintorVivo, modeloVivo, malVivo, type DibV, type ModeloV, type LuzV, type PintorVivo, type FuegoV } from '../motor/vivo3d';
 import type { Cuadro } from '../motor/assets';
+import { aunNuevo, aunNuevoMal, type PintorAun3 } from './aun_pintor3';
 
 const G = globalThis as any, TAU = Math.PI * 2;
 type V3 = [number, number, number];
@@ -41,7 +42,7 @@ export interface EntradaAun {
   /** El héroe (casillas), si está cerca. */ hx?: number; hy?: number;
   /** Lo acaban de golpear: de dónde (casillas) y cuánto (0 a 1). */ golpe?: { dx: number; dy: number; k: number } | null;
   muerto: boolean; tm: number; durM: number; /** Todavía no despierta: los pedazos en el piso, sin fuego. */ dormido?: boolean; /** Los pedazos tiemblan antes de subir (0 a 1). */ tiembla?: number;
-  /** Para las películas: cuánto abre la boca (0 a 1,2), cuánto está apagado (1: una estatua sin fuego) y si la corona ya no está con él. */ boca?: number; apaga?: number; sinCorona?: boolean;
+  /** Para las películas: cuánto abre la boca (0 a 1,2), cuánto está apagado (1: una estatua sin fuego) y si la corona ya no está con él. */ boca?: number; apaga?: number; sinCorona?: boolean; /** se abre de brazos y de grietas mirando al frente (0 a 1) */ muestra?: number; /** grados que se le suman a la postura (en el juego la cabeza mira hacia arriba, a la cámara: una película la necesita de frente) */ pose?: Partial<Record<string, number>>;
 }
 interface Mano { p: V3; v: V3; d: V3; n: V3; c: number[]; e: number }
 interface Pedazo { h: string; i: number; hueso: string; c: V3; dir: V3; v: number; a: number; va: number; eje: V3; f: number }
@@ -65,8 +66,9 @@ export class AunVivo {
   private uh: Record<string, Float32Array> = {}; private uman: Float32Array[] = []; private esq: { p: V3; v: V3; a: V3; w: number; t0: number; vivo: boolean }[] = [];
   readonly dibs: DibV[] = []; /** Los puntos por donde arde, en el cuadro (x, y, fuerza, capa: 0 delante, 1 detrás). */ readonly puntos = new Float32Array(2048 * 4); np = 0; private brazos = 1; private yemas = 0; private fx = 0; private fy = 0; private limpia = true; private fijo: Record<string, M34> | null = null; /** Dónde quedaron la copa, la boca, la cabeza y las manos (unidades del juego respecto del pie). */ readonly sitio: Record<string, V3> = {};
   cima = 300; luz: LuzV | null = null; private ult = -1;
-  constructor(M: ModeloV) {
-    this.M = M; this.E = M.esc * TAM_AUN; const H = M.mallas.cuerpo!.huesos; const cen = centros(M);
+  /** (27 dic 2026) −1: el cuerpo nuevo sale del mismo lado que su retrato (la boca a la derecha del que mira). */ private es: 1 | -1 = 1; private muerteT = -1;
+  constructor(M: ModeloV, espejo = false) {
+    this.M = M; this.E = M.esc * TAM_AUN; this.es = espejo ? -1 : 1; const H = M.mallas.cuerpo!.huesos; const cen = (M.cen as V3[] | undefined) ?? centros(M);
     H.forEach((h, i) => { if (h.startsWith('pano_')) return; const c = cen[i]!, base: V3 = [0, h.startsWith('hombro') || h.startsWith('brazo') || h.startsWith('ante') ? M.piv.hombro![1]! : c[1], -0.01], d = uni([c[0] - base[0] + 0.02 * (hsh(i) - 0.5), (c[1] - base[1]) * 0.6 + (h === 'craneo' ? 0.4 : h === 'cara' ? -0.12 : h === 'cadera' ? -0.1 : 0.02), c[2] - base[2]]);
       this.pz.push({ h, i, hueso: HUESO_DE[h] ?? 'pecho', c, dir: h === 'tajo' ? [0, 0, 0] : d, v: 0, a: 0, va: 0, eje: uni([hsh(i, 1) - 0.5, hsh(i, 2) - 0.5, hsh(i, 3) - 0.5]), f: hsh(i, 5) * TAU }); });
     for (const n of Object.keys(M.mallas)) if (n !== 'mano') this.uh[n] = new Float32Array(M.mallas[n]!.huesos.length * 16); for (let i = 0; i < 6; i++) { this.uman.push(new Float32Array(16 * 16)); this.manos.push({ p: [0, 0, 0], v: [0, 0, 0], d: [0, 1, 0], n: [0, 0, 1], c: [0.4, 0.4, 0.4, 0.4, 0.3], e: 1 }); }
@@ -78,7 +80,7 @@ export class AunVivo {
   reiniciar() { this.fijo = null; this.bx = NaN; this.ult = -1; this.p = CERO(); this.vp = CERO(); this.abre = 0; this.vabre = 0; }
 
   paso(e: EntradaAun) {
-    const M = this.M, E = this.E, nuevo = !Number.isFinite(this.bx) || Math.hypot(e.x - this.bx, e.y - this.by) > 3 || this.ult < 0 || e.t < this.ult - 0.01, dt = nuevo ? 1 / 60 : cl(e.dt, 0, 0.05); this.ult = e.t; if (!e.muerto) this.fijo = null; else if (this.fijo) { Object.assign(this.bones, this.fijo); this.morir(e, this.bones.R!); return; }
+    const M = this.M, E = this.E, nuevo = !Number.isFinite(this.bx) || Math.hypot(e.x - this.bx, e.y - this.by) > 3 || this.ult < 0 || e.t < this.ult - 0.01, dt = nuevo ? 1 / 60 : cl(e.dt, 0, 0.05); this.ult = e.t; if (!e.muerto) this.fijo = null; else if (this.fijo) { this.muerteT = e.tm; Object.assign(this.bones, this.fijo); this.morir(e, this.bones.R!); return; }
     if (nuevo) { this.g = this.gc = e.g; this.vg = this.vgc = 0; this.vx = this.vy = 0; } else { const vx = (e.x - this.bx) / Math.max(dt, 1e-3), vy = (e.y - this.by) / Math.max(dt, 1e-3), k = 1 - Math.exp(-dt * 9); if (dt > 0) { this.vx += (vx - this.vx) * k; this.vy += (vy - this.vy) * k; } }
     if (nuevo) { this.limpia = true; this.fx = this.fy = 0; } else { this.fx += (e.x - this.bx - (e.y - this.by)) * 16; this.fy += (e.x - this.bx + (e.y - this.by)) * 8; }
     this.bx = e.x; this.by = e.y;
@@ -87,7 +89,7 @@ export class AunVivo {
     if (!nuevo) { [this.g, this.vg] = res(this.g, this.vg, this.g + dif(e.g, this.g), 46, 12); [this.gc, this.vgc] = res(this.gc, this.vgc, this.gc + dif(this.g, this.gc), 20, 5.2); } this.g = (this.g + 360) % 360; this.gc = (this.gc + 360) % 360;
     const gr = this.g * Math.PI / 180, cg = Math.cos(gr), sg = Math.sin(gr), t = e.t, at = e.at, avi = at?.fase === 'aviso' ? cl(at.t / Math.max(0.1, at.dur)) : at?.fase === 'accion' ? 1 : 0, id = at?.id ?? '', acc = at?.fase === 'accion' ? cl(at.t / Math.max(0.1, at.dur)) : 0, rec = at?.fase === 'recupera' ? cl(at.t / Math.max(0.1, at.dur)) : 0;
     // la velocidad vista desde el cuerpo (adelante y a la izquierda) y hacia dónde queda el héroe
-    const vf = (this.vx * cg + this.vy * sg), vl = (this.vy * cg - this.vx * sg); let mira = 0, cab = 0; if (e.hx !== undefined && !e.muerto) { const dx = e.hx - e.x, dy = e.hy! - e.y, d = Math.hypot(dx, dy); if (d > 0.3 && d < 16) { mira = cl(dif(Math.atan2(dy, dx) * 180 / Math.PI, this.g), -58, 58); cab = cl(38 - d * 4, 4, 34); } }
+    const vf = (this.vx * cg + this.vy * sg), vl = (this.vy * cg - this.vx * sg) * this.es; let mira = 0, cab = 0; if (e.hx !== undefined && !e.muerto) { const dx = e.hx - e.x, dy = e.hy! - e.y, d = Math.hypot(dx, dy); if (d > 0.3 && d < 16) { mira = cl(dif(Math.atan2(dy, dx) * 180 / Math.PI, this.g), -58, 58) * this.es; cab = cl(38 - d * 4, 4, 34); } }
 
     // ---------------------------------------------------------------- la postura de cada cosa que hace
     const q = CERO(), r1 = ond(t * 0.8, 1), r2 = ond(t * 0.55, 2), res0 = Math.sin(t * 1.5);
@@ -108,9 +110,11 @@ export class AunVivo {
     else if (e.vul > 0) { const k = sm(0, 0.25, e.vul); q.pecX += 8 * k; q.cabX += 10 * k; abre += 0.16 * k; }
     // la fase que cambia: se abre entero y se vuelve a juntar
     if (e.trans > 0) { const k = camp(cl(1 - e.trans), 0, 1, 0.28); abre += 1.25 * k; fuego += 0.8 * k; tajo += 0.6 * k; boca += 0.8 * k; spin = mix(spin, 15, k); rcor += 0.7 * k; gesto = 'abre'; gk = k; q.pecX -= 22 * k; q.cabX -= 26 * k; q.hlZ += 60 * k; q.hrZ -= 60 * k; q.alza += 0.2 * k; q.pecZ += 3 * Math.sin(t * 41) * k; q.cabZ += 4 * Math.sin(t * 37) * k; }
+    if (e.muestra) { const k = cl(e.muestra); abre += 0.42 * k; fuego += 0.55 * k; tajo += 0.4 * k; spin = mix(spin, 8, k); rcor += 0.25 * k; gesto = 'abre'; gk = k; q.pecX -= 9 * k; q.alza += 0.10 * k; }
+    if (e.pose) for (const w of POSE) q[w] += e.pose[w] ?? 0;
     if (e.apaga) { const k = cl(e.apaga); fuego *= 1 - k; this.calor *= 1 - 0.5 * k; tajo *= 1 - 0.6 * k; abre *= 1 - 0.8 * k; spin *= 1 - 0.96 * k; boca *= 1 - 0.7 * k; for (const w of POSE) q[w] *= 1 - 0.35 * k; q.cabX += 26 * k; q.pecX += 9 * k; } if (e.boca !== undefined) boca = e.boca;
     if (e.acc === 'herido') { const k = 1 - cl(e.u); q.pecX -= 9 * k; q.cabX -= 10 * k; q.pecY += 9 * k; }
-    if (e.golpe && !e.muerto) { const k = e.golpe.k, dx = e.golpe.dx, dy = e.golpe.dy, l = Math.hypot(dx, dy) || 1, f = (dx * cg + dy * sg) / l, s = (dy * cg - dx * sg) / l; this.vabre += 3.2 * k; this.vp.pecX += -f * 130 * k; this.vp.pecZ += s * 90 * k; this.vp.cabX += -f * 170 * k; this.vp.pecY += s * 110 * k; for (const z of this.pz) { z.va += (hsh(z.i, Math.floor(t * 60)) - 0.5) * 9 * k; z.v += (0.4 + hsh(z.i, 3 + Math.floor(t * 60))) * 1.1 * k; } for (const h of this.manos) { h.v[0] += dx / l * 90 * k; h.v[1] += dy / l * 90 * k; h.v[2] += 50 * k * hsh(h.p[0]); } this.saltaEsquirla(e, 1 + Math.round(k * 5)); this.vola += (hsh(t * 91) - 0.5) * 9 * k; }
+    if (e.golpe && !e.muerto) { const k = e.golpe.k, dx = e.golpe.dx, dy = e.golpe.dy, l = Math.hypot(dx, dy) || 1, f = (dx * cg + dy * sg) / l, s = (dy * cg - dx * sg) / l * this.es; this.vabre += 3.2 * k; this.vp.pecX += -f * 130 * k; this.vp.pecZ += s * 90 * k; this.vp.cabX += -f * 170 * k; this.vp.pecY += s * 110 * k; for (const z of this.pz) { z.va += (hsh(z.i, Math.floor(t * 60)) - 0.5) * 9 * k; z.v += (0.4 + hsh(z.i, 3 + Math.floor(t * 60))) * 1.1 * k; } for (const h of this.manos) { h.v[0] += dx / l * 90 * k; h.v[1] += dy / l * 90 * k; h.v[2] += 50 * k * hsh(h.p[0]); } this.saltaEsquirla(e, 1 + Math.round(k * 5)); this.vola += (hsh(t * 91) - 0.5) * 9 * k; }
     for (const k of POSE) [this.p[k], this.vp[k]] = nuevo ? [q[k], 0] : res(this.p[k], this.vp[k], q[k], k === 'alza' ? kP * 0.6 : kP, k === 'alza' ? cP * 0.75 : cP);
     [this.abre, this.vabre] = nuevo ? [abre, 0] : res(this.abre, this.vabre, abre, 70, 7.5); [this.boca, this.vboca] = nuevo ? [boca, 0] : res(this.boca, this.vboca, boca, 130, 12); this.fuego += (fuego - this.fuego) * (nuevo ? 1 : 1 - Math.exp(-dt * 8)); this.tajo += (tajo - this.tajo) * (nuevo ? 1 : 1 - Math.exp(-dt * 5)); this.vspin += (spin - this.vspin) * (1 - Math.exp(-dt * 3.5)); this.spin += this.vspin * dt; [this.rcor, this.vrcor] = nuevo ? [rcor, 0] : res(this.rcor, this.vrcor, rcor, 90, 9); this.hayCorona = hayCor;
     this.copaT += (copaA - this.copaT) * (1 - Math.exp(-dt * 9)); this.derrame += (vierte - this.derrame) * (1 - Math.exp(-dt * 7)); this.yemas += ((gesto === 'abre' || gesto === 'alza' ? gk : gesto === 'llama' ? 0.5 * gk : 0) - this.yemas) * (1 - Math.exp(-dt * 7)); this.brazos += ((gesto === 'bebe' || gesto === 'abre' || gesto === 'aplasta' ? 0.35 : 1) * (e.muerto ? 0 : 1) - this.brazos) * (1 - Math.exp(-dt * 6)); [this.lleno, this.vlleno] = res(this.lleno, this.vlleno, cl(e.copa) * (1 - this.derrame), 40, 9); [this.ola, this.vola] = res(this.ola, this.vola, cl(vl * 0.12, -0.3, 0.3), 60, 2.4);
@@ -120,8 +124,8 @@ export class AunVivo {
     const alza = 0.36 + P.alza; B.raiz = tr(0, alza, 0); B.pelvis = gira(B.raiz, pv.pelvis!, rx(P.pelX * D), rz(P.pelZ * D)); B.abdomen = gira(B.pelvis, pv.abdomen!, ry(P.abdY * D), rx(P.abdX * D), rz(P.abdZ * D)); B.pecho = gira(B.abdomen, pv.pecho!, ry(P.pecY * D), rx(P.pecX * D), rz(P.pecZ * D)); B.cuello = gira(B.pecho, pv.cuello!, ry(P.cueY * D), rx(P.cueX * D)); B.cabeza = gira(B.cuello, pv.cabeza!, ry(P.cabY * D), rx(P.cabX * D), rz(P.cabZ * D));
     for (const [w, s] of [['l', 1], ['r', -1]] as [string, number][]) { const h = [s * pv.hombro![0]!, pv.hombro![1]!, pv.hombro![2]!], c = [s * pv.codo![0]!, pv.codo![1]!, pv.codo![2]!]; B['hombro_' + w] = gira(B.pecho, h, ry((P as any)['h' + w + 'Y'] * D), rz((P as any)['h' + w + 'Z'] * D), rx((P as any)['h' + w + 'X'] * D)); B['codo_' + w] = gira(B['hombro_' + w]!, c, ry(s * (P as any)['c' + w + 'X'] * D)); }
     // del cuerpo a las unidades del juego (16 por casilla) respecto del pie (al espejo, como sale todo el modo B del horno)
-    const R: M34 = new Float64Array([-E * sg, 0, E * cg, 0, E * cg, 0, E * sg, 0, 0, E, 0, 0]); this.bones.R = R;
-    if (e.muerto) { this.fijo = {}; for (const k of Object.keys(B)) this.fijo[k] = new Float64Array(B[k]!) as M34; this.morir(e, R); return; }
+    const es = this.es, R: M34 = new Float64Array([-E * sg * es, 0, E * cg, 0, E * cg * es, 0, E * sg, 0, 0, E, 0, 0]); this.bones.R = R;
+    this.muerteT = e.muerto ? e.tm : -1; if (e.muerto) { this.fijo = {}; for (const k of Object.keys(B)) this.fijo[k] = new Float64Array(B[k]!) as M34; this.morir(e, R); return; }
 
     // ---------------------------------------------------------------- los pedazos de mármol, abiertos y temblando
     const uc = this.uh.cuerpo!, pon = (u: Float32Array, i: number, m: M34, a = 0, b = 0) => { for (let k = 0; k < 12; k++) u[i * 16 + k] = m[k]!; u[i * 16 + 12] = a; u[i * 16 + 13] = b; u[i * 16 + 14] = 0; u[i * 16 + 15] = 0; }; const fu = cl(this.fuego, 0, 1.6);
@@ -131,15 +135,15 @@ export class AunVivo {
 
     // ---------------------------------------------------------------- el paño: una cadena con inercia que cuelga de la cadera
     this.colgar(e, R, B.pelvis!, dt, nuevo, cae ? 1 : 0); const ipa = M.mallas.cuerpo!.huesos.indexOf('pano_0'), n = M.pano.n as number, d0 = M.pano.d as number, y0 = M.pano.y0 as number, ax0 = dirm(B.pelvis!, [1, 0, 0]);
-    for (let i = 0; i <= n; i++) { const a = this.pano[Math.max(0, i - 1)]!, b = this.pano[Math.min(n, i + 1)]!, y = uni([a[0] - b[0], a[1] - b[1], a[2] - b[2]]), tu = 0.22 * Math.sin(t * 1.25 - i * 0.42) * (i / n) + (i / n) * cl(this.vg * 0.004, -0.7, 0.7); let x = uni(ax0); { const k = pun(x, y); x = uni([x[0] - y[0] * k, x[1] - y[1] * k, x[2] - y[2] * k]); } const zz = cruz(x, y), c = Math.cos(tu), s = Math.sin(tu), X: V3 = [x[0] * c + zz[0] * s, x[1] * c + zz[1] * s, x[2] * c + zz[2] * s], Z = cruz(X, y), o = this.pano[i]!;
+    for (let i = 0; i <= n; i++) { const a = this.pano[Math.max(0, i - 1)]!, b = this.pano[Math.min(n, i + 1)]!, y = uni([a[0] - b[0], a[1] - b[1], a[2] - b[2]]), tu = 0.22 * Math.sin(t * 1.25 - i * 0.42) * (i / n) + (i / n) * cl(this.vg * 0.004, -0.7, 0.7) * this.es; let x = uni(ax0); { const k = pun(x, y); x = uni([x[0] - y[0] * k, x[1] - y[1] * k, x[2] - y[2] * k]); } const zz = cruz(x, y), c = Math.cos(tu), s = Math.sin(tu), X: V3 = [x[0] * c + zz[0] * s, x[1] * c + zz[1] * s, x[2] * c + zz[2] * s], Z = cruz(X, y), o = this.pano[i]!;
       const m: M34 = new Float64Array([X[0], y[0], Z[0], o[0], X[1], y[1], Z[1], o[1], X[2], y[2], Z[2], o[2]]); pon(uc, ipa + i, todas(R, m, tr(0, -(y0 - i * d0), 0)), fu * (1 - 0.5 * i / n), this.calor); }
 
     // ---------------------------------------------------------------- la boca del costado
     const mv = (this.pz.find((z) => z.h === 'vientre') as any).m as M34, Bo = M.boca, ub = this.uh.boca!, k = cl(this.boca, 0, 1.3), mb = todas(R, mv, tr(Bo.c[0], Bo.c[1], Bo.c[2]), ry(Bo.rot[1]), rx(Bo.rot[0]), rz(Bo.rot[2])); this.sitio.boca = pto(mb, [0, 0, 0.03]); const late = 1 + 0.03 * Math.sin(t * 8.5) * k; pon(ub, 0, por(mb, esc(late * (0.94 + 0.2 * k), late * (0.94 + 0.14 * k), 1)));
-    (Bo.dientes as any[]).forEach((q2, i) => { const f = q2.fila, ab = k * (f ? 1.05 : 1.3) + 0.1 * Math.sin(t * 6 + i * 1.7) * (0.3 + k), eje: V3 = [Math.cos(q2.a), -Math.sin(q2.a), 0], sx = 0.94 + 0.2 * k, la = (Math.cos(q2.a) < 0 ? 0.56 : 0.84) * (1 + 0.45 * sm(0.85, 1.15, k)); pon(ub, i + 1, todas(mb, tr(q2.p[0] * sx, q2.p[1] * (0.94 + 0.14 * k), q2.p[2]), reje(eje, -0.15 + ab * 1.2), esc(la))); });
+    (Bo.dientes as any[]).forEach((q2, i) => { const f = q2.fila, ab = k * (f ? 1.05 : 1.3) + 0.1 * Math.sin(t * 6 + i * 1.7) * (0.3 + k), eje: V3 = [Math.cos(q2.a), -Math.sin(q2.a), 0], sx = 0.94 + 0.2 * k, la = (Math.cos(q2.a) < 0 ? 0.56 : 0.84) * (1 + 0.45 * sm(0.85, 1.15, k)); pon(ub, i + 1, todas(mb, tr(q2.p[0] * sx, q2.p[1] * (0.94 + 0.14 * k), q2.p[2]), reje(eje, this.es < 0 ? -0.10 + ab * 0.42 : -0.15 + ab * 1.2), esc(this.es < 0 ? 1.04 + 0.16 * Math.min(1, k) : la))); }); // (los colmillos nuevos son largos y miran hacia adentro, como en su retrato)
 
     // ---------------------------------------------------------------- la corona: gira sobre su eje, llega tarde al dar la vuelta y se abre
-    const cor = pv.corona!, uk = this.uh.corona!, tarde = cl(dif(this.gc, this.g), -70, 70) * D, mc = todas(B.cabeza!, tr(cor[0]!, cor[1]!, cor[2]!), ry(tarde), rx((-7 + 3 * Math.sin(t * 0.9)) * D), ry(0.05 * Math.sin(t * 0.7))); this.sitio.cabeza = pto(por(R, B.cabeza!), [0, pv.cabeza![1]! + 0.1, 0]); this.sitio.corona = pto(por(R, mc), [0, 0, 0]);
+    const cor = pv.corona!, uk = this.uh.corona!, tarde = cl(dif(this.gc, this.g), -70, 70) * D * this.es, mc = todas(B.cabeza!, tr(cor[0]!, cor[1]!, cor[2]!), ry(tarde), rx((-7 + 3 * Math.sin(t * 0.9)) * D), ry(0.05 * Math.sin(t * 0.7))); this.sitio.cabeza = pto(por(R, B.cabeza!), [0, pv.cabeza![1]! + 0.1, 0]); this.sitio.corona = pto(por(R, mc), [0, 0, 0]);
     const vis = this.hayCorona, abc = Math.max(0, this.abre); for (let i = 0; i < 4; i++) { const a = [-2.035, -0.425, 1.17, 2.5][i]!, sp = this.spin * (1 + 0.04 * i * abc), fl = 0.02 + 0.05 * abc + (this.rcor - 1) * 0.3, dx = Math.sin(a) * fl, dy = Math.cos(a) * fl; pon(uk, i, vis < 0.02 ? esc(1e-5) : todas(R, mc, rz(-sp), tr(dx, dy, 0.03 * abc * Math.sin(t * 1.7 + i * 1.9)), rx(0.16 * abc * Math.sin(t * 1.2 + i)), esc(vis)), 1, 1); }
     for (let i = 0; i < 2; i++) pon(uk, 4 + i, vis < 0.02 || this.rcor > 1.35 ? esc(1e-5) : todas(R, mc, rz(this.spin * 0.6 * (i ? 1 : -1.3)), esc(vis * (1 + 0.02 * Math.sin(t * 5)))), 1, cl(0.4 + this.calor * 0.6));
 
@@ -182,14 +186,14 @@ export class AunVivo {
       const la: V3 = [M.v[0] * 0.0022, M.v[1] * 0.0022, M.v[2] * 0.0022], dd = uni([M.d[0] - la[0], M.d[1] - la[1], M.d[2] - la[2]]); this.huesosMano(um[i]!, [M.p[0] - e.x * 16, M.p[1] - e.y * 16, M.p[2]], dd, M.n, M.c, M.e * E, s > 0, 0.4 + 0.6 * this.calor); this.sitio['mano' + i] = [M.p[0] - e.x * 16, M.p[1] - e.y * 16, M.p[2]]; }
     // la copa va en la mano 0: derecha en reposo y volcada sobre la boca al beber
     const m0 = this.manos[0]!, sc = 1.42 * E, pr: V3 = [m0.p[0] - e.x * 16, m0.p[1] - e.y * 16, m0.p[2]], q = [0, 1, 2].map((k) => pr[k]! + m0.n[k]! * 0.036 * m0.e * E + m0.d[k]! * 0.066 * m0.e * E) as V3, bo = this.sitio.boca ?? [0, 0, 100], inc = this.derrame * 1.95; let hz = uni([bo[0] - q[0], bo[1] - q[1], 0]); if (this.copaT < 0.05) hz = uni([R[2]!, R[6]!, 0]);
-    const eje: V3 = [-hz[1], hz[0], 0], up = dirm(reje(eje, inc + 0.05 * Math.sin(t * 1.4) + cl(this.manos[0]!.v[0] * hz[0] + this.manos[0]!.v[1] * hz[1], -80, 80) * -0.0016), [0, 0, 1]), X = uni(cruz(up, [hz[0], hz[1], 1e-3])), Z = cruz(X, up), mk: M34 = new Float64Array([X[0] * sc, up[0] * sc, Z[0] * sc, q[0], X[1] * sc, up[1] * sc, Z[1] * sc, q[1], X[2] * sc, up[2] * sc, Z[2] * sc, q[2]]), mm = por(mk, tr(0, -0.05, 0)), uc = this.uh.copa!; for (let k = 0; k < 12; k++) uc[k] = mm[k]!; uc[12] = 0; uc[13] = this.calor;
+    const eje: V3 = [-hz[1], hz[0], 0], up = dirm(reje(eje, inc + 0.05 * Math.sin(t * 1.4) + cl(this.manos[0]!.v[0] * hz[0] + this.manos[0]!.v[1] * hz[1], -80, 80) * -0.0016), [0, 0, 1]), X = uni(cruz(up, [hz[0], hz[1], 1e-3])), Z = cruz(X, up), mk: M34 = new Float64Array([X[0] * sc, up[0] * sc, Z[0] * sc, q[0], X[1] * sc, up[1] * sc, Z[1] * sc, q[1], X[2] * sc, up[2] * sc, Z[2] * sc, q[2]]), mm = por(mk, tr(0, this.es < 0 ? -0.024 : -0.05, 0)), uc = this.uh.copa!; for (let k = 0; k < 12; k++) uc[k] = mm[k]!; uc[12] = 0; uc[13] = this.calor;
     // la sangre: su nivel, y se ladea al revés que la copa (queda a plomo)
     const pf = this.M.copa.perfil as number[][], ll = cl(this.lleno, 0, 1.02), hy = 0.102 + 0.072 * ll; let rr = 0.03; for (let k = 0; k + 1 < pf.length; k++) { const [r0, h0] = pf[k] as [number, number], [r1, h1] = pf[k + 1] as [number, number]; if (hy <= h0 && hy >= h1) { rr = mix(r1, r0, (hy - h1) / Math.max(1e-6, h0 - h1)); break; } } const ms = ll < 0.02 ? esc(1e-5) : todas(mm, tr(0, hy, 0), rz(this.ola * 0.5), rx(this.ola * 0.3), esc(rr * 0.98, 1, rr * 0.98)); for (let k = 0; k < 12; k++) uc[16 + k] = ms[k]!; uc[28] = 0; uc[29] = 1;
     this.sitio.copa = pto(mm, [0, hy, 0]); this.sitio.labioCopa = pto(mm, [0, 0.182, 0]);
   }
   /** Los dieciséis huesos de una mano: la palma en p, los dedos hacia d, la palma mirando a n, y cuánto se cierra cada dedo. */
   private huesosMano(u: Float32Array, p: V3, d: V3, n0: V3, c: number[], s: number, espejo: boolean, calor: number) {
-    const y = uni(d), k = pun(n0, y), z = uni([n0[0] - y[0] * k, n0[1] - y[1] * k, n0[2] - y[2] * k]); let x = cruz(y, z); /* (en las unidades del juego la mano derecha y la izquierda van al revés: la cuenta de los ejes ya viene dada vuelta) */ x = [-x[0], -x[1], -x[2]]; const e = espejo ? -1 : 1, m: M34 = new Float64Array([x[0] * s * e, y[0] * s, z[0] * s, p[0], x[1] * s * e, y[1] * s, z[1] * s, p[1], x[2] * s * e, y[2] * s, z[2] * s, p[2]]), H = this.M.mallas.mano!.huesos;
+    const y = uni(d), k = pun(n0, y), z = uni([n0[0] - y[0] * k, n0[1] - y[1] * k, n0[2] - y[2] * k]); let x = cruz(y, z); /* (en las unidades del juego la mano derecha y la izquierda van al revés: la cuenta de los ejes ya viene dada vuelta) */ { const w = -this.es; x = [x[0] * w, x[1] * w, x[2] * w]; } const e = espejo ? -1 : 1, m: M34 = new Float64Array([x[0] * s * e, y[0] * s, z[0] * s, p[0], x[1] * s * e, y[1] * s, z[1] * s, p[1], x[2] * s * e, y[2] * s, z[2] * s, p[2]]), H = this.M.mallas.mano!.huesos;
     const pon = (h: string, q: M34) => { const i = H.indexOf(h); if (i < 0) return; for (let j = 0; j < 12; j++) u[i * 16 + j] = q[j]!; u[i * 16 + 12] = 0; u[i * 16 + 13] = calor; }; pon('palma', m);
     (this.M.dedos as any[]).forEach((D, i) => { const cu = c[i] ?? 0.3; let q: M34; if (D.pulgar) { q = todas(m, tr(D.base[0], D.base[1], D.base[2]), rz(0.95 - cu * 0.42), ry(-0.75 * cu - 0.25), rx(0.15 + cu * 0.35)); pon('d4_0', q); q = todas(q, tr(0, D.l[0], 0), rx(0.1 + cu * 0.5)); pon('d4_1', q); q = todas(q, tr(0, D.l[1], 0), rx(0.12 + cu * 0.65)); pon('d4_2', q); }
       else { q = todas(m, tr(D.base[0], D.base[1], D.base[2]), rz(-D.abre * (1.25 - cu * 0.85)), rx(0.06 + cu * 0.98)); pon(`d${i}_0`, q); q = todas(q, tr(0, D.l[0], 0), rx(0.08 + cu * 1.12)); pon(`d${i}_1`, q); q = todas(q, tr(0, D.l[1], 0), rx(0.06 + cu * 0.72)); pon(`d${i}_2`, q); } });
@@ -244,6 +248,12 @@ export class AunVivo {
     this.np = n; for (let i = 0; i < n; i++) y0 = Math.max(y0, OY - P[i * 4 + 1]!); y0 = 0;
     for (let i = 0; i < 4; i++) { const w = this.uh.corona!, z = w[i * 16 + 11]!; y0 = Math.max(y0, z + 0.34 * this.E); } this.cima = y0 * 1.2247 + 4;
   }
+  /** Cuánto arde por dentro (0 a 1,6). */ get arde() { return this.fuego; }
+  /** Cuánto queda del fuego de los brazos (0 cuando ya no hay). */ get brazo() { return this.brazos; }
+  /** 1 de pie, se apaga al morir. */ get entero() { return this.muerteT < 0 ? 1 : 1 - sm(0.2, 1.5, this.muerteT); }
+  huesosDe(malla: string) { return this.uh[malla]; }
+  /** El tronco para el corazón de cristal del cuerpo nuevo: pelvis, abdomen, pecho y cuello (al morir se apaga hacia adentro). */
+  tronco(): M34[] { const R = this.bones.R!, B = this.fijo ?? this.bones, k = this.muerteT < 0 ? 1 : 1 - sm(0.05, 0.95, this.muerteT), L = ['pelvis', 'abdomen', 'pecho', 'cuello'].map((h) => por(R, B[h]!)); if (k >= 1) return L; const c = pto(L[2]!, [0, 1.2, 0]), q = Math.max(1e-4, k); return L.map((m) => { const o = new Float64Array(m) as M34; for (let r = 0; r < 3; r++) { for (let j = 0; j < 3; j++) o[r * 4 + j]! *= q; o[r * 4 + 3] = c[r]! + (m[r * 4 + 3]! - c[r]!) * q; } return o; }); }
   /** Cuánta sangre está cayendo de la copa a la boca (0 a 1). */
   get derramado() { return this.derrame; }
   /** El fuego de este cuadro (se llama una vez por cuadro pintado). */
@@ -258,10 +268,11 @@ function centros(M: ModeloV): V3[] { const m = M.mallas.cuerpo!, i16 = new Int16
 
 export const MEDIDA = { T: T_CUADRO, ox: OX, oy: OY };
 /** El dios y su pintor, si ya están (piden el modelo la primera vez). */
-export function aunListo(): { P: PintorVivo; M: ModeloV } | null { if (G.__aunHorneado) return null; const P = pintorVivo('aun'), M = modeloVivo('aun'); return P && M ? { P, M } : null; }
+// (27 dic 2026) Primero el cuerpo esculpido (aun_pintor3.ts); si este aparato no puede, o con `__aunViejo`, el de antes.
+export function aunListo(): { P: PintorVivo | PintorAun3; M: ModeloV; nuevo?: PintorAun3 } | null { if (G.__aunHorneado) return null; if (!aunNuevoMal()) { const q = aunNuevo(); if (q) return { ...q, nuevo: q.P }; if (!aunNuevoMal()) return null; } const P = pintorVivo('aun'), M = modeloVivo('aun'); return P && M ? { P, M } : null; }
 /** Espera a que el cuerpo esté bajado y la tarjeta lista (o a que se sepa que no se puede), y pinta uno escondido: el primer cuadro compila todo. */
 export async function esperarAun(ms: number): Promise<boolean> {
-  const t0 = performance.now(); for (;;) { const L = aunListo(); if (L) { try { const A = new AunVivo(L.M); for (let i = 0; i < 2; i++) { A.paso({ t: 1 + i / 60, dt: 1 / 60, x: 0, y: 0, g: 45, acc: 'quieto', u: 0, ta: 0, fase: 0, vida: 1, copa: 0.4, saciado: 0, trans: 0, vul: 0, rodillas: false, muerto: false, tm: 0, durM: 1.3 }); L.P.pintar(T_CUADRO, OX, OY, A.dibs, 1 + i / 60, { luz: A.luz, fuego: A.fuegoV(1) }); } } catch { /* queda el horneado */ } return true; }
-    if (G.__aunHorneado || malVivo('aun') || performance.now() - t0 > ms) return false; await new Promise((r) => setTimeout(r, 50)); }
+  const t0 = performance.now(); for (;;) { const L = aunListo(); if (L) { try { const A = new AunVivo(L.M, !!L.nuevo); for (let i = 0; i < 2; i++) { A.paso({ t: 1 + i / 60, dt: 1 / 60, x: 0, y: 0, g: 45, acc: 'quieto', u: 0, ta: 0, fase: 0, vida: 1, copa: 0.4, saciado: 0, trans: 0, vul: 0, rodillas: false, muerto: false, tm: 0, durM: 1.3 }); L.P.pintar(T_CUADRO, OX, OY, A.dibs, 1 + i / 60, { luz: A.luz, fuego: A.fuegoV(1), vivo: A, corto: !i } as any); } } catch { /* queda el horneado */ } return true; }
+    if (G.__aunHorneado || (malVivo('aun') && aunNuevoMal()) || performance.now() - t0 > ms) return false; await new Promise((r) => setTimeout(r, 50)); }
 }
 export function cuadroNuevo(T: number, ox: number, oy: number): Cuadro & { cv: HTMLCanvasElement } { const cv = document.createElement('canvas'); cv.width = cv.height = T; return { img: cv, cv, atlas: 'vivo', x: 0, y: 0, w: T, h: T, ax: ox, ay: oy }; }

@@ -71,8 +71,9 @@ export const ZONAS_ACTO5: Record<string, VarianteZona> = {
     piso: 'a5_brasa_viva', parches: ['a5_brasa_viva', 'lava_grietas', 'a5_brasa_viva'], estilo: 'infierno',
     ...muro('a5_muro_obsidiana', ['brasa', 'brasa2', 'brasa', 'roto'], ['brasa_y', 'brasa2_y', 'roto_y']),
     disperso: [{ t: IN, p: ['inf2_obsidiana', 'inf2_grieta', 'inf2_fumarola', 'inf2_charca_lava'] }],
-    grande: [{ t: IN, p: ['inf2_columna_fuego', 'inf2_pentaculo', 'inf2_altar', 'inf2_obelisco'] }],
-    luces: [{ t: IN, p: ['inf2_columna_fuego', 'inf2_pentaculo'] }],
+    // (nada de fuego verde en la sala de la Brasa: ahí todo es carbón y rojo, y le robaba la mirada al jefe, 27 dic 2026)
+    grande: [{ t: IN, p: ['inf2_columna_fuego', 'inf2_pentaculo', 'inf2_altar', 'inf2_obelisco'], v: (v) => v !== 'verde' }],
+    luces: [{ t: IN, p: ['inf2_columna_fuego', 'inf2_pentaculo'], v: (v) => v !== 'verde' }],
     tinta: [16, 10, 3], motas: 'brasa', haz: { c: '255,220,150', dens: 0.005 },
   },
 };

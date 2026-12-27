@@ -1,5 +1,7 @@
 // Dibuja la zona: pisos, manchas, objetos y personajes por profundidad, poderes, partículas, luz, niebla y clima.
+import { aireJefe, chispa } from './chispas';
 import { aunVivo, aunAtras, aunAdelante } from './aun_escena';
+import { jefe3d, pintarJefe3d, cimaJefe3d, tieneCuerpo3d } from './jefe3d';
 import { ahorroDe } from '../nucleo/calidad';
 import { nuevoCuadroSombras } from './luces';
 import { anotarQuieta, girarSombras, pegarQuietas, pintarSombras, sombraQuieta, unaCapa } from './capa_sombras';
@@ -86,6 +88,7 @@ import { kitCiego, kitApagado } from '../juego/jefes';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
 import { itemsNuevos, moverNuevos, proyectilNuevo, estadoNuevo } from './pfx_nuevos';
+import { tiroJefe } from './tiros_jefe';
 import { itemsHielo, moverHielo } from './hielo';
 import { siluetaCuadro } from '../motor/assets';
 import { lecturaDe, luzMedia } from '../motor/lectura';
@@ -137,8 +140,10 @@ const nieblaCv = document.createElement('canvas');
 const congelados = new WeakSet<object>();
 const ES_FUEGO = /fogata|hoguera|brasero|pira|antorcha|fuego|caldero|hogar/;
 import { acc } from '../nucleo/accesible';
-import { cineActivo, aplicarCine } from './cine_gl';
-import { empezarRelieve, aplicarLuzGPU, relieveCine, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, lab } from './luz_gpu';
+import { cineActivo, aplicarCine, loteCine } from './cine_gl';
+import { porProf } from './ordenar';
+import { corteDe, dibGrupo, empezarTiras, juntarTiras, pintaPiso, type Franja, type ItemJ } from './juntar_tiras';
+import { empezarRelieve, aplicarLuzGPU, relieveCine, ganchoRelieve, marcarHeroe, desviarRelieve, devolverRelieve, lienzosRelieve, relieveEnLote, parLote, lab } from './luz_gpu';
 import { tramo, cerrarTramos, rend } from '../nucleo/rendimiento';
 import { fijarGanchoRelieve, relieveDe, imagenViva } from '../motor/assets'; // (imagenViva: sin la pieza bajada no va su fuego; los vitrales de la catedral se veían flotando sobre el pasto)
 import { carrera48, vigilarCarrera, corridaB, anotarCorrida, corridaTrasVeraz } from './carrera_fina';
@@ -177,6 +182,7 @@ import('../mundo/suelo_sprite.json').then((m) => fijarSuelo((m as any).default ?
 const enTiras = { has: (o: object) => !!(o as any)._tiras };
 import { luzMonumento, PIEZA_MONUMENTO, REMATE } from '../mundo/monumentos';
 import { recolectar, sombras, reflejos, volumenDeLuz, luces, destello, destelloColor, luzFuerte } from './luces';
+import { montonesDeBotin, columnaDe, PIE } from './monton_botin';
 import { medirNecesidad, alfaTapa, aroHeroe, cantoHeroe, fantasmaHeroe } from './heroe_legible';
 import { legibleMonstruo } from './monstruo_legible';
 
@@ -425,9 +431,13 @@ function puertaCatedral(j: Juego, dt: number, t: number) {
   }
 }
 fijarGanchoRelieve(ganchoRelieve);
-export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
+/** (27 dic 2026) `Math.hypot` cuida los números enormes y por eso es diez veces más lento que la raíz, y suelta basura. Pintando se llama miles de veces por cuadro: ahí va la raíz de siempre. Fuera de esto no se
+ *  toca (la generación de los mapas compara con él y tiene que dar exactamente lo mismo). `__hypotLento` lo deja. */
+const hypotDe = Math.hypot, hypotYa = function (a: number, b: number, c?: number): number { const n = arguments.length; return n === 2 ? Math.sqrt(a * a + b * b) : n === 3 ? Math.sqrt(a * a + b * b + c! * c!) : hypotDe.apply(Math, arguments as any); };
+export function dibujarMundo(j: Juego, dt: number, tiempo: number) { if ((window as any).__hypotLento) return dibujarMundo0(j, dt, tiempo); (Math as any).hypot = hypotYa; try { dibujarMundo0(j, dt, tiempo); } finally { (Math as any).hypot = hypotDe; } }
+function dibujarMundo0(j: Juego, dt: number, tiempo: number) {
   tramo('camara');
-  empezarRelieve(ctx);
+  empezarRelieve(ctx, camCine.on ? null : loteCine());
   const z = j.zona, h = j.heroe;
   cuerposLuz.length = 0;
   nuevoCuadroSombras(); nuevoCuadroReflejos(); girarSombras(j.zona.id);
@@ -621,9 +631,9 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   }
   tramo('lista');
   // lista de cosas a ordenar (t: de qué es, para el medidor F3)
-  type Item = { prof: number; draw: () => void; t?: string; o?: object; q?: Cuadro; fa?: number; fb?: number; fy?: number; fy0?: number; px?: number; py?: number; ax?: number; ay?: number; banda?: boolean; caja?: Caja; que?: string; mo?: string };
+  type Item = { lisa?: ItemJ['lisa']; cj?: ItemJ['cj'] } & { prof: number; draw: () => void; t?: string; o?: object; q?: Cuadro; fa?: number; fb?: number; fy?: number; fy0?: number; px?: number; py?: number; ax?: number; ay?: number; banda?: boolean; caja?: Caja; que?: string; mo?: string };
   energiaSuelo(ctx, j, aPant);
-  const items: Item[] = [];
+  let items: Item[] = [];
   const cerca = (x: number, y: number, m = 3) => { const [px, py] = aPant(x, y); return px > -220 * m / 3 && px < W + 220 && py > -60 && py < H + 320; };
   // quién puede apartar el pasto: el héroe y los monstruos vivos que están cerca
   const pisan: Ent[] = [h]; for (const m of j.monstruos) if (!m.muerto && Math.abs(m.x - h.x) + Math.abs(m.y - h.y) < 22) pisan.push(m);
@@ -635,9 +645,12 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     const alto = 150 * Math.max(1, (e as any).def?.escala ?? (e as any).escala ?? 1);
     cajasCuerpos.push(sx - 40, sy - alto, sx + 40, sy + 16); profCuerpos.push(e === h ? profHeroe(j, h) : e.x + e.y, sx);
   }
+  /** (lo que ocupa un cuerpo con su arma y su brillo; de un jefe no se sabe: null) */
+  const cajaEnt = (e: Ent): Item['cj'] => { if ((e as any).def?.jefe || (e as any).jefe3d || e === (j as any).jefe) return undefined; const [sx, sy] = aPant(e.x, e.y), k = Math.max(1, (e as any).def?.escala ?? (e as any).escala ?? 1); return [sx - 40 * k - 40, sy - 150 * k - 44, sx + 40 * k + 40, sy + 44]; };
   cajasPoder(cajasCuerpos, aPant, W, H); // (25 dic: y los poderes: la estatua con un fuego al lado también va en tiras, bajo_lo_alto.ts)
   const fViento = (window as any).__sinViento ? 0 : z.tipo === 'mazmorra' ? 0.25 : z.lluvia ? 1.9 : 1;
   let nMecen = 0, nDoblan = 0;
+  const juntas = !(window as any).__tirasSueltas && !(window as any).__mideCajas; if (juntas) empezarTiras(ctx);
   // (el número con que se ordena el héroe contra lo grande, profHeroe; con él se decide también qué pieza le abre la ventana)
   const hp = (window as any).__heroProfFijo ? h.x + h.y : profHeroe(j, h);
   // objetos del mapa
@@ -720,6 +733,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (las franjas son de una celda de grueso: lo largo y grueso, como un macizo de 9 x 3 o una casa alargada, va en tiras por diagonal)
     let tiras: { a: number; b: number; prof: number; y1?: number }[] | null = franjasDe(o, meta.plano, q, prof, (noParte && cerca2) || cuelga || o.dato?.abre !== undefined || pisable(z, o) || ancla || !!ciz || arde || (cerca2 && Math.min(o.hw, o.hh) >= 2 && !W_.__piezasEnteras && !W_.__franjaGruesa));
     let suelo: { a: number; b: number; y0: number }[] = [];
+    let corteP: Franja[] | null = null; // (dónde termina cada columna de la pieza y empieza su piso, juntar_tiras.ts)
     let partida = false, claveS: string | undefined; const deGem = (vivos || sprApag) && !!gem?.f.length, nCara = () => { const n = meta.caras && !deGem && !W_.__unaCara && !W_.__carasSinDatos ? meta.caras.indexOf(q) : -1; return n < 0 ? -1 : n - (n % (meta.cn ?? 1)); };
     // (25 dic: cada cara de un cadáver con sus datos, iban todas con los de la primera; y lo que se dibuja con otra pieza, el puente sin su agua, con los de esa)
     const claveSuelo = () => { if (claveS !== undefined) return claveS; const n = nCara(); return (claveS = (deGem ? (vivos ? vivos[0].s.sprite! : sprApag) : W_.__carasSinDatos ? o.id : idM) + '|' + o.v + (n >= 0 ? '~' + n : '')); };
@@ -729,13 +743,14 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     // (la columna [a, b) del cuadro, ¿pisa la caja de un cuerpo? solo eso va partido: lo demás, como antes. `__tirasTodas` lo parte todo)
     // (las filas del cuadro, en la columna [a, b), que pisan las cajas de los cuerpos: con un margen de 8)
     let cajasP = cajasCuerpos; // (las que parten esta pieza: todas, salvo en una obra con luz viva, `cajasQueParten`)
-    const filasCuerpo = (a: number, b: number): [number, number] | null => { const x0 = px - q.ax + a, x1 = px - q.ax + b, y0 = py - q.ay; let f0 = Infinity, f1 = -Infinity; for (let i = 0; i < cajasP.length; i += 4) if (cajasP[i] < x1 && cajasP[i + 2] > x0) { f0 = Math.min(f0, cajasP[i + 1] - y0 - 8); f1 = Math.max(f1, cajasP[i + 3] - y0 + 8); } return f1 > f0 ? [Math.max(0, Math.floor(f0)), Math.min(q.h, Math.ceil(f1))] : null; };
+    const filasCuerpo = (a: number, b: number): number => { const x0 = px - q.ax + a, x1 = px - q.ax + b, y0 = py - q.ay; let f0 = Infinity, f1 = -Infinity; for (let i = 0; i < cajasP.length; i += 4) if (cajasP[i] < x1 && cajasP[i + 2] > x0) { f0 = Math.min(f0, cajasP[i + 1] - y0 - 8); f1 = Math.max(f1, cajasP[i + 3] - y0 + 8); } return f1 > f0 ? Math.max(0, Math.floor(f0)) * 8192 + Math.max(0, Math.min(q.h, Math.ceil(f1))) : -1; };
     const toca = (a: number, b: number) => { const x0 = px - q.ax + a, x1 = px - q.ax + b, y0 = py - q.ay, y1 = y0 + q.h; for (let i = 0; i < cajasP.length; i += 4) if (cajasP[i] < x1 && cajasP[i + 2] > x0 && cajasP[i + 1] < y1 && cajasP[i + 3] > y0) return true; return false; };
     if (tiras && cerca2 && !W_.__piezasEnteras) {
       let k = ''; for (const t of tiras) k += W_.__tirasTodas || toca(t.a, t.b) ? '1' : '0';
       const fm = (o as any)._franjas;
       if (fm && fm.k === k && fm.q === q) { tiras = fm.tiras; suelo = fm.suelo; }
-      else if (k.includes('1')) { const t0 = tiras, vivas = t0.filter((_, i) => k[i] === '1'), cf = cortarFranjas(vivas, q, colsSuelo(claveSuelo()), cuadro0()); tiras = [...t0.filter((_, i) => k[i] !== '1'), ...cf.tiras]; suelo = cf.suelo; (o as any)._franjas = { k, q, tiras, suelo }; }
+      else if (k.includes('1')) { const t0 = tiras, vivas = t0.filter((_, i) => k[i] === '1'), cf = cortarFranjas(vivas, q, colsSuelo(claveSuelo()), cuadro0()); tiras = [...t0.filter((_, i) => k[i] !== '1'), ...cf.tiras]; suelo = cf.suelo; (o as any)._franjas = { k, q, tiras, suelo, pb: corteDe(cortarFranjas(t0, q, colsSuelo(claveSuelo()), cuadro0()), q.w, q.h) }; }
+      corteP = (o as any)._franjas?.k === k ? (o as any)._franjas.pb : null;
     }
     // (7 dic) lo demás de dos celdas o más va en tiras por diagonal y su piso horneado con lo plano (orden_piezas.ts): ni lo plano
     // ni lo alto de una pieza tapa a quien no está detrás de verdad. `__piezasEnteras` lo de antes
@@ -749,6 +764,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       const pp = pp0 && !W_.__tirasTodas ? soloDondeHayCuerpo(pp0, q, prof, toca, pc.memo, filasCuerpo) : pp0;
       if (pp) {
         tiras = pp.tiras; suelo = pp.suelo; (o as any)._tiras = true; partida = true;
+        if (pp0) corteP = (pp0 as any).pb ??= corteDe(pp0, q.w, q.h);
         if (ancla) anclasCuadro.push({ q, br: q.ay > 200 && !monumentoPieza(o.id) ? conBruma(q, colorBruma) : null, px, py });
       }
     }
@@ -767,11 +783,11 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (tiras && suelo.length) for (let i0 = 0; i0 < suelo.length; ) { const pr = profPiso(suelo[i0]); let i1 = i0 + 1; while (i1 < suelo.length && profPiso(suelo[i1]) === pr) i1++; const sl = i0 === 0 && i1 === suelo.length ? suelo : suelo.slice(i0, i1); i0 = i1; items.push({ prof: pr, t: 'objetos', draw: () => {
       if (px - q.ax > W || px - q.ax + q.w < 0 || py - q.ay > H || py - q.ay + q.h < 0) return;
       const a0 = ctx.globalAlpha; if ((o as any).alfaCine !== undefined) { if ((o as any).alfaCine <= 0.004) return; ctx.globalAlpha = (o as any).alfaCine; }
-      for (const r of sl) dibujar(ctx, { ...q, x: q.x + r.a, w: r.b - r.a, ax: q.ax - r.a, y: q.y + r.y0, h: q.h - r.y0, ay: q.ay - r.y0 } as Cuadro, px, py);
+      if (!pintaPiso(ctx, q, px, py, sl, corteP)) for (const r of sl) dibujar(ctx, { ...q, x: q.x + r.a, w: r.b - r.a, ax: q.ax - r.a, y: q.y + r.y0, h: q.h - r.y0, ay: q.ay - r.y0 } as Cuadro, px, py);
       ctx.globalAlpha = a0;
-    } }); }
+    }, cj: [px - q.ax + sl[0].a, py - q.ay + sl.reduce((m, r) => Math.min(m, r.y0), q.h), px - q.ax + sl[sl.length - 1].b, py - q.ay + q.h] }); }
     // el fuego de lo que arde, encima de la pieza partida, con el número de la pieza entera
-    if (tiras && arde) items.push({ prof: vivos ? (o.hw * o.hh <= 12 ? tiras.reduce((m, t) => Math.max(m, t.prof), prof) : prof) + 0.004 : prof, t: 'objetos', draw: () => { // (un pelo después de su última tira: las lenguas de adelante van sobre su leña)
+    if (tiras && arde) items.push({ cj: [px - q.ax - 60, py - q.ay - 160, px - q.ax + q.w + 60, py - q.ay + q.h + 20], prof: vivos ? (o.hw * o.hh <= 12 ? tiras.reduce((m, t) => Math.max(m, t.prof), prof) : prof) + 0.004 : prof, t: 'objetos', draw: () => { // (un pelo después de su última tira: las lenguas de adelante van sobre su leña)
       if (px - q.ax > W || px - q.ax + q.w < 0 || py - q.ay > H || py - q.ay + q.h < 0) return;
       const alfa = (o as any).alfaCine ?? 1; if (alfa <= 0.004) return;
       if (resp) dibujarRespiradero(ctx, o, px, py, tiempo, alfa * (1 - cielo.frio)); else if (vivos && (gem?.f.length || !vivos[0].s.sprite)) { if (imagenViva(q)) dibujarVivos(ctx, vivos, px, py, alfa); }
@@ -791,8 +807,11 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
       // (las películas funden una pieza con otra: la escalera que se apaga en el acto 7)
       if ((o as any).alfaCine !== undefined) { alfa *= (o as any).alfaCine; if (alfa <= 0.004) continue; }
       let recCv: HTMLCanvasElement | null | undefined;
+      const brL = q.ay > 200 && !monumentoPieza(o.id) ? conBruma(q, colorBruma) : null, lisa: Item['lisa'] = alfa === 1 && !ciz && kRec <= 0.01 && !!q.img ? { br: brL, rel: !brL || conRel(brL), pb: corteP } : undefined;
+      const seVe = px - q.ax < W && px - q.ax + q.w > 0 && py - q.ay < H && py - q.ay + q.h > 0;
       for (const t of tiras as { a: number; b: number; prof: number; y1?: number; y0?: number; capa?: boolean }[]) {
         // (y0: un tramo de lo de atrás de la tira, con su número, t3202; bajoLoAlto lo mira como una pieza más, con sus filas y su número)
+        if (lisa && seVe && juntas) { const ty = t.y0 ?? 0; items.push({ lisa, prof: t.prof, t: 'objetos', o, q, px, py, fa: t.a, fb: t.b, fy: (t.y1 ?? q.h) - ty, fy0: ty, draw: dibGrupo }); continue; } // (27 dic: las que no llevan nada propio las pinta juntar_tiras.ts)
         const ty = t.y0 ?? 0, th = (t.y1 ?? q.h) - ty, sub = { ...q, x: q.x + t.a, w: t.b - t.a, ax: q.ax - t.a, y: q.y + ty, ay: q.ay - ty, h: th } as Cuadro;
         items.push({ prof: t.prof, t: 'objetos', o, q, px, py, fa: t.a, fb: t.b, fy: th, fy0: ty, draw: () => {
           const x0 = px - sub.ax, mgc = Math.abs(ciz) * q.h + 2; if (x0 + sub.w + mgc < 0 || x0 - mgc > W || py - q.ay > H || py - q.ay + q.h < 0) return;
@@ -810,7 +829,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
           if (alfa < 1) ctx.globalAlpha = 1;
         } });
       }
-    } else items.push({ prof, t: 'objetos', o, q, px, py, draw: () => {
+    } else items.push({ cj: arde ? [px - q.ax - 60, py - q.ay - 160, px - q.ax + q.w + 60, py - q.ay + q.h + 20] : undefined, prof, t: 'objetos', o, q, px, py, draw: () => {
       // transparencia si tapa al héroe
       let alfa = 1, cubre = false;
       const [hx, hy] = aPant(h.x, h.y);
@@ -885,6 +904,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   { const uv = !!(window as any).__umbralViejo || !!(window as any).__primeros10Viejo, ax = uv ? 26 : 19, ar = uv ? 70 : 62, ab = uv ? 12 : 6;
     for (const s of z.salidas) { const [px, py] = aPant(...puntoSalida(z, s)); picks.push({ tipo: 'salida', ref: s, x0: px - ax, y0: py - ar, x1: px + ax, y1: py + ab, prof: s.cx + s.cy - 2 }); } }
   // botín en el suelo
+  montonesDeBotin(j.suelo, dtCuadro);
   for (const s of j.suelo) {
     if (!cerca(s.x, s.y)) continue;
     const [px, py] = aPant(s.x, s.y);
@@ -911,7 +931,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   for (const e of ents) {
     if (!cerca(e.x, e.y)) continue;
     const muerto = e.muerto;
-    items.push({ prof: (muerto ? e.x + e.y - 0.6 : e.tipo === 'heroe' ? (e === h ? hp : profHeroe(j, e)) : e.x + e.y) + (sobrePuente(j, e) > 0 ? 4 : 0), t: 'cuerpos', draw: () => dibujarEnt(j, e, tiempo) });
+    items.push({ prof: (muerto ? e.x + e.y - 0.6 : e.tipo === 'heroe' ? (e === h ? hp : profHeroe(j, e)) : e.x + e.y) + (sobrePuente(j, e) > 0 ? 4 : 0), t: 'cuerpos', cj: cajaEnt(e), draw: () => dibujarEnt(j, e, tiempo) });
   }
   // visiones
   for (const v of j.visiones) {
@@ -1005,6 +1025,7 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
     if (proyectilCazadora(ctx, p, px, py)) return; // (las flechas y la jabalina de la cazadora, render/cazadora.ts)
     if (proyectilMonje(ctx, p, px, py)) return; // (el puño de viento, las medias lunas, la navaja, las palmas y la lanza del monje, render/monje.ts)
     if (proyectilDruida(ctx, p, px, py)) return; // (el aliento helado, la zarza y el remolino de polvo del druida, render/druida.ts)
+    if (tiroJefe(ctx, p, px, py)) return; // (el tiro suelto de los jefes, esculpido: render/tiros_jefe.ts, `__tirosViejos`)
     if (proyectilNuevo(ctx, p, px, py)) return; // (los de la biblioteca vieja con el fluido: render/pfx_nuevos.ts)
     ctx.globalAlpha = alfaNacer(p);
     if (!(window as any).__sinCometa && cometa(ctx, p, px, py, dtCuadro) === 'solo') return;
@@ -1089,7 +1110,8 @@ export function dibujarMundo(j: Juego, dt: number, tiempo: number) {
   bajoLoAlto(items, aPant, W, H, ctx, profCuerpos);
   if ((window as any).__ordenDbg) (window as any).__ordenUlt = items.map((it) => ({ p: it.prof, t: it.t, ax: it.ax, ay: it.ay, b: it.banda, o: (it.o as any)?.id, ...(it.o ? { cx: (it.o as any).cx, cy: (it.o as any).cy, l: (it.fa ?? 0) - (it.q?.ax ?? 0), r: (it.fb ?? it.q?.w ?? 0) - (it.q?.ax ?? 0), u: ((it as any).fy0 ?? 0) - (it.q?.ay ?? 0), v: ((it as any).fy0 ?? 0) + ((it as any).fy ?? it.q?.h ?? 0) - (it.q?.ay ?? 0) } : {}), d: String(it.draw).slice(0, 80) }));
   items.push({ prof: -9e4, t: 'cuerpos', draw: () => (unaCapa() ? pintarSombras(ctx, W, H, aPant) : pegarQuietas(ctx)) }); // (todas las sombras de una vez sobre el piso, render/capa_sombras.ts)
-  items.sort((a, b) => a.prof - b.prof);
+  porProf(items);
+  if (!(window as any).__mideCajas) items = juntarTiras(items as ItemJ[]) as Item[];
   if (rend.on) { let cur = ''; for (const it of items) { const t = it.t ?? 'otros'; if (t !== cur) tramo(cur = t); it.draw(); } }
   else if ((window as any).__mideCajas) pintarMidiendo(ctx, items as any, aPant);
   else for (const it of items) it.draw();
@@ -1371,6 +1393,7 @@ function pintaParticula(p: Juego['particulas'][number]) {
   // (la sangre en el aire, 23 dic 2026: una gota con su cola hacia donde viene, que no se desvanece: cae y mancha el piso)
   if (p.tipo === 'sangre' && sangreViva()) { const pal = ((p as any).pal ??= palDe(p.color)) as number; if (pal >= 0) { if (p.z <= 0) { if (!(p as any).cayo) { (p as any).cayo = true; gotaPiso(p.x, p.y, pal); } return; } gotaAire(p, px, py - p.z, pal); return; } }
   if (p.tipo === 'humo' && !(window as any).__humoViejo) { const r = Math.max(3, Math.round(p.tam * (1.2 + 1.15 * Math.sqrt(1 - k)))), b = bocanada(p.color, r, (p as any).v3 ??= Math.floor(Math.random() * 4)); ctx.globalAlpha = Math.min(1, p.t / 0.08) * Math.pow(Math.max(0, k), 0.8) * 0.8; ctx.drawImage(b, Math.round(px - r), Math.round(py - p.z - r)); return; }
+  if ((p.tipo === 'chispa' || p.tipo === 'brasa') && !(window as any).__chispasCuadradas) { chispa(ctx, px, py - p.z, (p.vx - p.vy) * 16, (p.vx + p.vy) * 8 - (p.z > 0 ? p.vz : 0), p.tam, p.color, k); return; } // (27 dic 2026, render/chispas.ts: un punto al blanco con su cola)
   ctx.globalAlpha = Math.max(0, p.tipo === 'humo' ? k * 0.35 : k);
   ctx.fillStyle = p.color;
   if (p.tipo === 'humo') { ctx.beginPath(); ctx.arc(px, py - p.z, p.tam * (2 - k), 0, Math.PI * 2); ctx.fill(); }
@@ -1616,21 +1639,34 @@ const REALCE = { heroe: 0.4, aliado: 0.22, monstruo: 0.22 };
  * entero hasta 0,42, nada desde 0,72. Se mide una vez por cuadro, a 12 x 12. `__realceFijo` lo de antes.
  */
 const lumCuadros = new WeakMap<object, number>();
-let lumCv: HTMLCanvasElement | null = null;
+let lumCv: HTMLCanvasElement | null = null, lumRec: HTMLCanvasElement | null = null;
 // (25 dic) En un PC con tarjeta la luz sale de lo que ya leyó un hilo aparte (motor/lectura.ts): antes cada cuadro nuevo de cada enemigo paraba el juego a esperar a la tarjeta. Y el
 //  héroe al vuelo, que estrena dibujo en cada cuadro, se mide uno cada 2,5 s: su luz media no cambia de un paso al otro. `__lecturaVieja` lo de antes.
 const lumDe = new WeakMap<object, { l: number; t: number; q: Cuadro | null }>();
 function medirLuz(q: Cuadro): number {
   try {
-    lumCv ??= document.createElement('canvas'); lumCv.width = lumCv.height = 12; const c = lumCv.getContext('2d', { willReadFrequently: true })!;
-    c.clearRect(0, 0, 12, 12); c.drawImage(q.img as CanvasImageSource, q.x, q.y, q.w, q.h, 0, 0, 12, 12);
+    if (!lumCv) { lumCv = document.createElement('canvas'); lumCv.width = lumCv.height = 12; } const c = lumCv.getContext('2d', { willReadFrequently: true })!;
+    // (primero el pedazo a su tamaño y después la reducción: reducir directo desde la lámina de 2048 x 2048 la hacía achicar entera, 4 ms por cada cuerpo)
+    if (!lumRec || lumRec.width < q.w || lumRec.height < q.h) { const w = Math.max(q.w, lumRec?.width ?? 0), h = Math.max(q.h, lumRec?.height ?? 0); lumRec = document.createElement('canvas'); lumRec.width = w; lumRec.height = h; }
+    const r = lumRec.getContext('2d', { willReadFrequently: true })!; r.imageSmoothingEnabled = false; r.globalCompositeOperation = 'copy'; r.drawImage(q.img as CanvasImageSource, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h);
+    c.clearRect(0, 0, 12, 12); c.drawImage(lumRec, 0, 0, q.w, q.h, 0, 0, 12, 12);
     const d = c.getImageData(0, 0, 12, 12).data; let s = 0, n = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { s += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; n++; }
     return n ? s / n : 0;
   } catch { return 0; }
 }
 /** La luz media del cuadro sin parar a esperar (null: viene en camino). */
-const luzDe = (q: Cuadro): number | null => { const L = lecturaDe(q); return L ? luzMedia(L, q) : L === null ? null : medirLuz(q); };
+// (27 dic 2026: en el teléfono se lee directo, y al empezar una pelea eran diez lecturas en un mismo cuadro: van dos por cuadro, y mientras le toca vale la del cuadro de antes de ese cuerpo)
+let medidasLuz = 0, medidasDe = -1, medidaUlt = 0;
+/** `sabida`: ese cuerpo ya tiene su luz medida de un cuadro anterior (casi igual): lo nuevo puede esperar, de a uno cada seis cuadros. */
+const luzDe = (q: Cuadro, sabida = false): number | null => {
+  const L = lecturaDe(q); if (L !== undefined) return L && luzMedia(L, q);
+  // (el mismo pedazo de lámina llega en objetos distintos, uno por cada cuerpo o rumbo que lo usa: se guarda por su lugar en la lámina)
+  const k = q.atlas ? `${q.atlas}|${q.x},${q.y}` : '', ya = k ? lumPorLugar.get(k) : undefined; if (ya !== undefined) return ya;
+  const c = (window as any).__enCuadro | 0; if (c) { if (sabida && c - medidaUlt < 6) return null; if (c !== medidasDe) { medidasDe = c; medidasLuz = 0; } if (++medidasLuz > 2) return null; medidaUlt = c; }
+  const l = medirLuz(q); if (k) { if (lumPorLugar.size > 6000) lumPorLugar.clear(); lumPorLugar.set(k, l); } return l;
+};
+const lumPorLugar = new Map<string, number>();
 function claveRealce(q: Cuadro, e?: object): number {
   if ((window as any).__realceFijo || !q.img) return 1;
   let l = lumCuadros.get(q);
@@ -1640,7 +1676,7 @@ function claveRealce(q: Cuadro, e?: object): number {
       if (u.q) { const v = luzDe(u.q); if (v !== null) { u.l = v; u.q = null; u.t = ahora; } else if (ahora - u.t > 4000) u.q = null; }
       else if (ahora - u.t > 2500) { const v = luzDe(q); if (v === null) { u.q = q; u.t = ahora - 2500; } else { u.l = v; u.t = ahora; } }
       l = u.l;
-    } else { const v = luzDe((q as any).base ?? q); if (v === null) l = u?.l ?? 0; else { l = v; lumCuadros.set(q, l); if (u) u.l = l; } }
+    } else { const v = luzDe((q as any).base ?? q, !!u && u.l > 0); if (v === null) l = u?.l ?? 0; else { l = v; lumCuadros.set(q, l); if (u) u.l = l; } }
   }
   return Math.max(0, Math.min(1, 1 - (l - 0.42) / 0.3));
 }
@@ -1775,12 +1811,21 @@ function dibujarAunVivo(j: Juego, m: Monstruo, px: number, py: number, tiempo: n
   const de = m.destello > 0.05 && !(window as any).__sinDestello && !m.muerto ? Math.min(1, (m.destello - 0.05) / 0.07) : 0, ok = de ? dibujarTenido(ctx, q, px, py, '#fff0d0', 0.16 * de, 1) : dibujar(ctx, q, px, py, 1);
   ctx.restore(); // (sin el realce de los demás: el mármol y el oro ya son claros y con su fuego al lado se quemaban)
   aunAdelante(ctx, v, m, px, py, 1, tiempo); anotarPintado(m, q, ok, j.t); if (m.muerto) return true;
-  (m as any).__dibCuerpo = { q, px, py, esc: 1, t: tiempo, alto: v.des !== 0 ? 258 : Math.min(258, v.A.cima) }; // (sin `qVista`: al morir no le sale el alma celeste de los demás, es una cáscara vacía)
+  (m as any).__dibCuerpo = { q, px, py, esc: 1, t: tiempo, alto: v.des !== 0 ? 258 : Math.min(272, v.A.cima) }; // (sin `qVista`: al morir no le sale el alma celeste de los demás, es una cáscara vacía)
   if ((window as any).__cajas) (window as any).__cajas.push({ tipo: 'monstruo', id: m.id, sp: m.def.sprite, q, x: px, y: py, esc: 1, m: ctx.getTransform() });
   if (!camCine.on) { const marca = usosPfx.estado.get('marca') ?? 'fx_presa_marcada'; for (const id of estadosPfx(m as any)) { if (id === 'fx_congelado' || id === 'fx_envenenado') continue; if (id === marca) { if (!marcaCazadora()) dibujarMarcaPresa(ctx, m.id, px, cab, tiempo); continue; } if (id === 'fx_aturdido') { dibujarAturdido(ctx, m.id, px, cab, 2, tiempo); continue; } estadoNuevo(ctx, id, m.id % 97, px, py, 70, cab, tiempo); } }
   picks.push({ tipo: 'monstruo', ref: m, x0: px - 44, y0: py - Math.min(230, v.A.cima), x1: px + 44, y1: py + 10, prof: m.x + m.y }); if (v.des === 0) anotarBarra(m, px, py - 150);
   if (m.habla && m !== j.jefe) frasesPendientes.push({ txt: m.habla, x: px, y: cab, a: Math.min(1, ((m as any).hablaT ?? 1) / 0.6) });
   return true;
+}
+/** Los jefes con cuerpo 3D (27 dic 2026, render/jefe3d.ts): su sombra en el piso, su cuerpo y su luz, pintados en vivo por la tarjeta. */
+function dibujarJefeVivo(j: Juego, m: Monstruo, px: number, py: number, tiempo: number): boolean {
+  const v = jefe3d(j, m, camCine.on, Math.abs(ctx.getTransform().a)); if (!v) return false; const q = v.q, al = (m as any).alfaCine ?? 1; if (al <= 0.01) return true; const alto = cimaJefe3d(m) ?? 170, cab = py - alto;
+  pintarJefe3d(ctx, v, px, py, al); anotarPintado(m, q, true, j.t); if (m.muerto) return true;
+  (m as any).__dibCuerpo = { q, px, py, esc: 1 / v.esc, t: tiempo, alto }; if ((window as any).__cajas) (window as any).__cajas.push({ tipo: 'monstruo', id: m.id, sp: m.def.sprite, q, x: px, y: py, esc: 1 / v.esc, m: ctx.getTransform() });
+  if (!camCine.on) { const marca = usosPfx.estado.get('marca') ?? 'fx_presa_marcada'; for (const id of estadosPfx(m as any)) { if (id === 'fx_congelado' || id === 'fx_envenenado') continue; if (id === marca) { if (!marcaCazadora()) dibujarMarcaPresa(ctx, m.id, px, cab, tiempo); continue; } if (id === 'fx_aturdido') { dibujarAturdido(ctx, m.id, px, cab, 2, tiempo); continue; } estadoNuevo(ctx, id, m.id % 97, px, py, 60, cab, tiempo); } }
+  picks.push({ tipo: 'monstruo', ref: m, x0: px - 40, y0: py - Math.min(200, alto), x1: px + 40, y1: py + 10, prof: m.x + m.y }); anotarBarra(m, px, cab);
+  if (m.habla && m !== j.jefe) frasesPendientes.push({ txt: m.habla, x: px, y: cab, a: Math.min(1, ((m as any).hablaT ?? 1) / 0.6) }); return true;
 }
 function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   // reventado por exceso de daño: no queda cuerpo (los gibs de la Forja irán en su lugar)
@@ -1815,6 +1860,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
   let fs: Cuadro[];
   let acc = e.acc;
   const m = e as Monstruo;
+  if (e.tipo === 'monstruo' && tieneCuerpo3d(m.def?.sprite) && dibujarJefeVivo(j, m, px, py, tiempo)) return; // (27 dic 2026: los jefes son cuerpos 3D en vivo, render/jefe3d.ts)
   if (e.tipo === 'monstruo' && m.def?.sprite === 'jefe_aun_saar' && dibujarAunVivo(j, m, px, py, tiempo)) return; // (24 dic 2026: el dios es un cuerpo 3D en vivo, render/aun_escena.ts)
   let kvPies = -1, vv: VistaVida | null = null;
   // el druida transformado es la bestia: sus cuadros, su ritmo de patas y su tamaño (render/formas.ts)
@@ -2064,7 +2110,7 @@ function dibujarEnt0(j: Juego, e: Ent, tiempo: number) {
     // junto a un fuego el realce baja: el cuerpo queda en clave baja y lo dibuja el filo de luz (ver reflejos)
     const k = ((window as any).__realce ?? (e.tipo === 'heroe' ? REALCE.heroe : (e as any).dueno || e.tipo === 'npc' ? REALCE.aliado : REALCE.monstruo)) * (1 - 0.55 * luzFuerte(e, px, py)) * claveRealce(q, e);
     // (en el pueblo hay luz de sobra: nada)
-    if (k > 0) { ctx.save(); ctx.globalCompositeOperation = (window as any).__realceModo ?? 'screen'; ctx.globalAlpha = k * tapa; dibujar(ctx, q, px, py, esc); ctx.restore(); }
+    if (k > 0) { const ga = ctx.globalAlpha, gc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = (window as any).__realceModo ?? 'screen'; ctx.globalAlpha = k * tapa; dibujar(ctx, q, px, py, esc); ctx.globalAlpha = ga; ctx.globalCompositeOperation = gc; }
   }
   if (alfaM * tapa < 1) ctx.globalAlpha = 1;
   if (vv && ok && e.tipo === 'monstruo') llamaRonda(ctx, m, px, py, esc, vv, dirMon, Math.min(fs.length - 1, i), tiempo);
@@ -2188,10 +2234,13 @@ function dibujarBotinSuelo(s: any, px: number, py: number, t: number) {
   // haz de luz debajo según la rareza (las runas y gemas también brillan)
   const pv = PILAR[o.rareza] ?? (o.tipo === 'runa' || o.tipo === 'gema' ? 'raro' : null);
   // únicos y legendarios: la columna de luz de pixelfx
-  if ((o.rareza === 'unico' || o.rareza === 'legendario') && dibujarPfx(ctx, 'fx_columna_botin', t, px, py, { alfa: Math.min(1, s.t * 2) })) {
+  // (27 dic, render/monton_botin.ts: de un montón, el pilar es de la mejor pieza; las demás dejan su brillo al pie)
+  const col = columnaDe(s);
+  if (col < 0.98) { const k = (1 - col) * Math.min(1, s.t * 2) * (0.75 + 0.25 * Math.sin(t * 3 + px)), cp = PIE[o.rareza] ?? '190,210,255'; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(px, py - 4, 1, px, py - 4, 20); g.addColorStop(0, `rgba(${cp},${0.34 * k})`); g.addColorStop(1, `rgba(${cp},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py - 4, 20, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+  if ((o.rareza === 'unico' || o.rareza === 'legendario') && (col < 0.02 || dibujarPfx(ctx, 'fx_columna_botin', t, px, py, { alfa: Math.min(1, s.t * 2) * col }))) {
     // el legendario arde: el pie de la columna en brasa roja que late y chispas que suben (el único queda en oro)
     if (o.rareza === 'legendario' && !(window as any).__botinSuave) {
-      const k = Math.min(1, s.t * 2) * (0.7 + 0.3 * Math.sin(t * 5));
+      const k = Math.min(1, s.t * 2) * (0.7 + 0.3 * Math.sin(t * 5)) * (0.3 + 0.7 * col);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const g = ctx.createRadialGradient(px, py - 6, 1, px, py - 6, 30); g.addColorStop(0, `rgba(255,120,40,${0.55 * k})`); g.addColorStop(0.5, `rgba(220,50,20,${0.25 * k})`); g.addColorStop(1, 'rgba(160,20,10,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py - 6, 30, 16, 0, 0, Math.PI * 2); ctx.fill();
@@ -2199,7 +2248,7 @@ function dibujarBotinSuelo(s: any, px: number, py: number, t: number) {
       ctx.restore();
     }
   }
-  else if (pv) { const m = objetoMeta('botin_pilar', pv); if (m && m.f.length) { ctx.globalAlpha = Math.min(1, s.t * 2) * 0.9; dibujar(ctx, m.f[Math.floor((t * 25) / m.t) % m.f.length], px, py); ctx.globalAlpha = 1; } }
+  else if (pv) { const m = objetoMeta('botin_pilar', pv); if (m && m.f.length && col > 0.02) { ctx.globalAlpha = Math.min(1, s.t * 2) * 0.9 * col; dibujar(ctx, m.f[Math.floor((t * 25) / m.t) % m.f.length], px, py); ctx.globalAlpha = 1; } }
   else { ctx.globalAlpha = 0.5; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(px, py, 8, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
   if (o.tipo === 'gema') { const g = GEMAS.find((x) => o.base.startsWith(x)); if (g && anim('gema_suelo', g)) { ctx.restore(); return; } }
   const b = baseDe(o);
@@ -2615,7 +2664,7 @@ function pintarTrozo(z: Juego['zona'], tx: number, ty: number, S: number, T: num
   let rel: HTMLCanvasElement | null = null, alt: HTMLCanvasElement | null = null, antes: ReturnType<typeof desviarRelieve> | null = null;
   if (conRel) {
     rel = t?.rel ?? lienzoTrozo(lado); alt = t?.alt ?? lienzoTrozo(lado);
-    for (const c of [rel, alt]) { const x = c.getContext('2d')!; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, lado, lado); x.imageSmoothingEnabled = false; }
+    for (const c of [rel, alt]) { (c as any).__rv = ((c as any).__rv ?? 0) + 1; const x = c.getContext('2d')!; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, lado, lado); x.imageSmoothingEnabled = false; }
     antes = desviarRelieve(g, rel.getContext('2d')!, alt.getContext('2d')!);
   } else if (t?.rel) { poolTrozos.push(t.rel); if (t.alt) poolTrozos.push(t.alt); }
   const [bx0, bx1, by0, by1] = rangoTrozo(z, X0, Y0, S);
@@ -2655,7 +2704,7 @@ function trozosPiso(j: Juego, f25: number): boolean {
   const clave = `${z.id}:${z.semilla}:${T}:${calidadMundo.nivel > 0 && !(window as any).__sinMatiz}:${!!(window as any).__sinRelleno}`;
   if (clave !== trozosDe || z !== trozosZona) { vaciarTrozos(); trozosDe = clave; trozosZona = z; }
   cuadroTrozo++;
-  const rl = lienzosRelieve(ctx), conRel = !!rl;
+  const rl = lienzosRelieve(ctx), lote = relieveEnLote(ctx), conRel = !!rl || lote;
   const [ox, oy] = aPant(0, 0), OX = Math.round(ox), OY = Math.round(oy), ph = Math.floor(f25 / 4);
   const tx0 = Math.floor(-OX / S), tx1 = Math.floor((W - 1e-6 - OX) / S), ty0 = Math.floor(-OY / S), ty1 = Math.floor((H - 1e-6 - OY) / S);
   const lado = S * T;
@@ -2687,6 +2736,7 @@ function trozosPiso(j: Juego, f25: number): boolean {
     const t = conseguir(tx, ty, ph, true); if (!t) continue;
     const x = tx * S + OX, y = ty * S + OY;
     ctx.drawImage(t.cv, 0, 0, lado, lado, x, y, S, S);
+    if (lote && t.rel) parLote(t.rel, t.alt!, lado, lado, Math.round(x * tr.a + tr.e), Math.round(y * tr.d + tr.f), S * T, S * T);
     if (r0 && t.rel) r0.drawImage(t.rel, 0, 0, lado, lado, x, y, S, S);
     if (r1 && t.alt) r1.drawImage(t.alt, 0, 0, lado, lado, x, y, S, S);
     if (t === trozoFallido) { soltarTrozo(t); trozoFallido = null; }
@@ -2883,11 +2933,12 @@ function clima(j: Juego, dt: number, t: number) {
       const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.72);
       g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${furia ? '200,20,10' : rgb},${(0.13 + (furia ? 0.13 * pulso : 0.04 * pulso)) * ambJefe.k})`);
       ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      // motas que suben desde el piso alrededor del jefe
-      const n = E.tactil ? 22 : 40; while (ambJefe.m.length < n) ambJefe.m.push({ x: Math.random() * W, y: H * (0.3 + Math.random() * 0.7), v: 14 + Math.random() * 34, f: Math.random() * 6, s: 1 + Math.floor(Math.random() * 3) });
+      // motas que suben desde el piso alrededor del jefe (27 dic 2026, render/chispas.ts: aire con fondo, del mundo y no de la pantalla)
+      const viejas = !!(window as any).__motasCuadradas; if (!viejas) { const [ox, oy] = aPant(0, 0); aireJefe(ctx, jf.def?.id === 'campana_ahoga' ? 'mar' : jf.def?.id === 'rey_sin_sombra' ? 'jade' : el, furia, t, dt, W, H, ox, oy, ambJefe.k, E.tactil); }
+      const n = viejas ? (E.tactil ? 22 : 40) : 0; while (ambJefe.m.length < n) ambJefe.m.push({ x: Math.random() * W, y: H * (0.3 + Math.random() * 0.7), v: 14 + Math.random() * 34, f: Math.random() * 6, s: 1 + Math.floor(Math.random() * 3) });
       ctx.globalCompositeOperation = el === 'sombra' || el === 'fisico' ? 'source-over' : 'lighter';
       const baja = el === 'frio';
-      for (const q of ambJefe.m) {
+      if (viejas) for (const q of ambJefe.m) {
         q.y += (baja ? q.v : -q.v) * dt * (furia ? 1.7 : 1); q.x += Math.sin(t * 1.3 + q.f) * 14 * dt;
         if (q.y < -6 || q.y > H + 6) { q.y = baja ? -4 : H + 4; q.x = Math.random() * W; }
         const a = (0.25 + 0.45 * Math.abs(Math.sin(t * 2.1 + q.f))) * ambJefe.k;

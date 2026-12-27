@@ -254,7 +254,7 @@ function fuegoEncima(x: number, y: number, r: number, k = 1, conVidrio = true) {
   if (conFluido()) { bolaDeFuego(x, y, 24 + 13 * k + 4 * r, 'fuego', { z: 10 }); polvoEn(x, y, r * 1.35, null, 0.75, -0.05); if (conVidrio) coronaEn(x, y, r * 0.8, 'lava', { alto: 16 + 6 * k }); }
   if (conVidrio) vidrio(x, y, 24, Math.round(7 + 4 * k), ['#e8b070', '#c87a3a', '#f0d0a0', '#8a5a2a']);
   fx({ k: 'quemado', x, y, d: 4 + k, r: Math.min(2.4, r * 0.55), p: PAL.lava }); fx({ k: 'grietas', x, y, d: 3.2, g: grietasDe(Math.round(7 + 2 * k), r * 0.8, Math.floor(R() * 1e6)), p: PAL.lava });
-  fx({ k: 'onda', x, y, d: 0.42, r: r * 1.1, p: PAL.fuego, s: 1.4 + 0.4 * k }); if (!conFluido()) fx({ k: 'nube', x, y, d: 1.4 + 0.6 * k, r: r * 0.8, p: PAL.humo, id: 'anillo', alfa: 0.42, t: -0.45 }); // (el humo sale cuando el fuego ya pasó su golpe: encima lo tapaba)
+  if (!conFluido()) { fx({ k: 'onda', x, y, d: 0.42, r: r * 1.1, p: PAL.fuego, s: 1.4 + 0.4 * k }); } if (!conFluido()) fx({ k: 'nube', x, y, d: 1.4 + 0.6 * k, r: r * 0.8, p: PAL.humo, id: 'anillo', alfa: 0.42, t: -0.45 }); // (el humo sale cuando el fuego ya pasó su golpe: encima lo tapaba)
   salpica(x, y, 18, Math.round(4 + 3 * k), { o: '#0a0604', c: '#2a1a10', l: '#ff8a2a', e: '#140c08', rgb: [0, 0, 0] }, 3 + k);
   piezas(x, y, 8, Math.round(5 + 3 * k), ['#3a2a20', '#5a4a3a', '#2a1e16'], 1.5, 4 + k, 0, 0, 6.3, 200, 0.6, 1.2, 3, 0.4);
 }
@@ -305,9 +305,9 @@ export function efectoAlquimista(j: Juego, e: Efecto & { hab?: string }): boolea
     if (e.id === 'explosion_fuego' && unaVez('ex' + hab + idDe(x, y), t, 0.15)) {
       if (hab === 'bomba_ignea') { fuegoEncima(x, y, r, 1); son('hielo_impacto', x, y, 0.45, 1.6); }
       else if (hab === 'bomba_cluster') { const chica = pendientesCluster(x, y, t); if (chica) { fx({ k: 'quemado', x, y, d: 3.2, r: 0.7, p: PAL.lava }); fx({ k: 'onda', x, y, d: 0.36, r: 1.4, p: PAL.fuego, s: 1.2 }); vidrio(x, y, 16, 4, ['#e8b070', '#c87a3a']); } else fuegoEncima(x, y, r, 1.1); son('hielo_impacto', x, y, chica ? 0.25 : 0.45, 1.6); }
-      else if (hab === 'gran_crisol') { fuegoEncima(x, y, r, 2.2); vidrio(x, y, 30, 14, ['#e8cc80', '#b08a3a', '#6a4a1a']); fx({ k: 'onda', x, y, d: 0.6, r: r * 1.5, p: PAL.fuego, s: 2.2, t: -0.08 }); fx({ k: 'onda', x, y, d: 0.7, r: r * 1.9, p: PAL.lava, s: 1.6, t: -0.18 });
-        fx({ k: 'columna', x, y, d: 3.4, r: 1.2, p: PAL.humo }); fx({ k: 'quemado', x, y, d: 6, r: Math.min(3.4, r * 0.8), p: PAL.lava }); sacude(0.45); son('hielo_impacto', x, y, 0.6, 1.3); sonLuego(0.12, 'explosion', x, y, 0.5, 0.6); }
-      else if (hab === 'virote_dragon') { fuegoEncima(x, y, r, 1.6, false); fx({ k: 'columna', x, y, d: 2.6, r: 0.9, p: PAL.humo }); piezas(x, y, 20, 10, C_HIERRO, 2, 5, 0, 0, 6.3, 180, 0.6, 1.1, 3, 0.4); }
+      else if (hab === 'gran_crisol') { fuegoEncima(x, y, r, 2.2); vidrio(x, y, 30, 14, ['#e8cc80', '#b08a3a', '#6a4a1a']); if (!conFluido()) { fx({ k: 'onda', x, y, d: 0.6, r: r * 1.5, p: PAL.fuego, s: 2.2, t: -0.08 }); fx({ k: 'onda', x, y, d: 0.7, r: r * 1.9, p: PAL.lava, s: 1.6, t: -0.18 }); }
+        if (!conFluido()) fx({ k: 'columna', x, y, d: 3.4, r: 1.2, p: PAL.humo }); fx({ k: 'quemado', x, y, d: 6, r: Math.min(3.4, r * 0.8), p: PAL.lava }); sacude(0.45); son('hielo_impacto', x, y, 0.6, 1.3); sonLuego(0.12, 'explosion', x, y, 0.5, 0.6); }
+      else if (hab === 'virote_dragon') { fuegoEncima(x, y, r, 1.6, false); if (!conFluido()) fx({ k: 'columna', x, y, d: 2.6, r: 0.9, p: PAL.humo }); piezas(x, y, 20, 10, C_HIERRO, 2, 5, 0, 0, 6.3, 180, 0.6, 1.1, 3, 0.4); }
       else if (hab === 'virote_explosivo') { fuegoEncima(x, y, r, 0.8, false); piezas(x, y, 20, 8, C_HIERRO, 2, 5, 0, 0, 6.3, 160, 0.5, 1, 2, 0.4); }
     }
     return false;

@@ -39,6 +39,8 @@ export const R = () => Math.random();
 export const entre = (a: number, b: number) => a + R() * (b - a);
 export const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
 export const TAU = Math.PI * 2;
+/** Cómo sube lo que llama cada jefe (render/pfx_nuevos.ts). Con los efectos viejos o en el modo A, el aro violeta de siempre. */
+export const surge = (que: 'brasa' | 'ceniza' | 'arena' | 'escarcha' | 'marea' | 'gloria'): string => ((globalThis as any).__modoAnim !== 'b' || (globalThis as any).__pfxViejos || (globalThis as any).__fxMundoViejos ? 'circulo_invocacion' : 'surge_' + que);
 export const angDif = (a: number, b: number) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
 /** ¿El punto está dentro del sector (centro, radio y ángulos de a0 a a1, con a0 < a1)? */
 export const enSector = (x: number, y: number, cx: number, cy: number, r: number, a0: number, a1: number) => {
@@ -260,7 +262,7 @@ const LLAMADA: AtaqueDef = {
     const q = a.d.q as [number, number], nm = D!.crear(j, 'monja_hueca', m.nivel, q[0] + 0.5, q[1] + 0.5); if (!nm) return;
     nm.dano = [Math.min(nm.dano[0], Math.round(m.dano[0] * 0.5)), Math.min(nm.dano[1], Math.round(m.dano[1] * 0.5))];
     nm.estado = 'perseguir'; nm.objetivo = j.heroe; nm.acc = 'morir'; nm.t = 0; (nm as any).surgiendo = 1; j.monstruos.push(nm);
-    D!.efecto(j, 'circulo_invocacion', q[0] + 0.5, q[1] + 0.5, 0, 0.7);
+    D!.efecto(j, surge('ceniza'), q[0] + 0.5, q[1] + 0.5, 0, 0.9);
   },
 };
 

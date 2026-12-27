@@ -1,0 +1,84 @@
+// Acto 5, la caída de Ozmaren en el Corazón de la Brasa. Está parado en su isla de basalto, bebiéndose la lava (alrededor de él el piso ya se apagó). El golpe le raja el pecho, grita con los brazos
+// abiertos y las alas arriba, se le vencen las rodillas y la lava, sin nadie que se la beba, vuelve corriendo por las grietas hasta él: queda negro contra ella, con el horno que late cada vez menos.
+// Empalma con la pintura («boca»), que lo mira de cerca apagarse.
+import type { Halo, Llama } from '../../motor/forja/tarjeta';
+import type { Materia } from '../../motor/forja/materia';
+import { lugar, type Estela, type Pieza3 } from '../../motor/forja/escena';
+import { MAT_FIGURA } from './materias';
+import { camara, chispas, cla, conDestellos, Encapuchado, golpe, mez, sua } from './comun';
+import type { Viva } from '../../render/jefes3d/ozmaren';
+import type { Taller3, Toma3 } from './taller';
+type P3 = [number, number, number];
+/** El Corazón de la Brasa: 0 basalto, 1 lava. uFuria: hasta dónde llega lo que ya se bebió (en 16 metros). uCalor: cuánto arde lo demás. uDes no se usa. */
+const MAT_CORAZON: Materia = { id: 'corazon5', mas: `
+vec3 n_fuego(float h) { h = max(h, 0.0); return vec3(1.0, 0.046, -0.034) * min(h, 1.0) * h * 1.6 + vec3(1.0, 0.250, -0.012) * pow(max(h - 0.33, 0.0), 1.4) * 4.3 + vec3(1.0, 0.70, 0.24) * pow(max(h - 1.0, 0.0), 1.5) * 5.5; }
+/** Cuánto arde la lava acá: adentro de lo que se bebió, nada; en el canto por donde vuelve, más. */
+vec2 n_viva(vec3 R, float r) { float R0 = uFuria * 16.0 + (ru(R * 0.42).r - 0.5) * 1.9 + (ru(R * 1.7).g - 0.5) * 0.7; return R0 < 0.05 && uFuria <= 0.0 ? vec2(1.0, 0.0) : vec2(sm(-0.45, 0.65, r - R0), exp(-pow((r - R0 - 0.35) / 0.55, 2.0))); }
+void n_roca(inout Sup s, vec3 R, vec3 N, vec4 x, float cer) { float ca = x.x, ao = x.y, cu = x.z, r = x.w * 16.0, px = length(fwidth(R)); vec4 a = ru(R * 0.37), b = ru(R * 1.9 + 0.2), c = ru(R * 7.3), d = ru(R * 21.0); vec2 vi = n_viva(R, r); vi *= uCalor;
+  vec3 q = R + (a.rgb - 0.5) * 0.55 + (b.rgb - 0.5) * 0.10; vec4 g1 = gr(q * 1.55), g2 = gr(q * 4.7 + 0.31); float p1 = max(px * 0.8, 0.0012), e1 = g1.r * 0.0806, e2 = g2.r * 0.0266, r1 = (1.0 - sm(0.0012, 0.0012 + p1, e1)) * min(1.0, 0.005 / p1), r2 = (1.0 - sm(0.0005, 0.0005 + p1, e2)) * min(1.0, 0.0025 / p1), filo = sm(0.56, 0.82, cu) * (0.35 + 0.8 * c.r);
+  s.c = mix(vec3(0.0050, 0.0050, 0.0056), vec3(0.0270, 0.0258, 0.0262), clamp(b.r * 0.55 + c.r * 0.45 + (g1.g - 0.5) * 0.35, 0.0, 1.0)); s.c = mix(s.c, vec3(0.058, 0.057, 0.060), filo * 0.6); s.c *= mix(0.25, 1.0, sm(0.10, 0.80, ao)) * (1.0 - 0.8 * r1) * (1.0 - 0.5 * r2);
+  float ce = sm(0.45, 0.95, N.z) * sm(0.44, 0.68, a.g * 0.55 + b.g * 0.45 + 0.10 * (c.g - 0.5)) * sm(0.35, 0.85, ao) * (1.0 - sm(0.1, 0.5, ca * vi.x)); s.c = mix(s.c, vec3(0.092, 0.087, 0.085) * (0.55 + 0.8 * d.r), ce * 0.62); s.a = mix(mix(0.36, 0.74, b.g), 0.28, filo * 0.7); s.a = mix(s.a, 0.95, ce); s.m = 0.35 * (1.0 - ce);
+  s.h = (b.r - 0.5) * 0.020 + (c.r - 0.5) * 0.0062 + (d.r - 0.5) * 0.0016 + ((g1.g - 0.5) * 0.016 * sm(0.0, 0.020, e1) + (g2.g - 0.5) * 0.0050 * sm(0.0, 0.008, e2)) - r1 * 0.006 - r2 * 0.002;
+  if (x.w > 0.98) { s.c *= 0.75; s.a = 0.92; s.m = 0.0; vi = vec2(uCalor, 0.0); ca *= 0.75 + 0.5 * a.r; } // (las columnas: lejos, sin brillo, que no parezcan ventanas)
+  float al = pow(ca, 2.4) * (0.55 + 0.6 * c.r); s.e = n_fuego(al * 0.62 * vi.x + al * 0.55 * vi.y) + n_fuego(r1 * (0.25 + 0.5 * a.r) * sm(0.10, 0.60, ca) * (vi.x + vi.y)) * 0.8; }
+void n_lava(inout Sup s, vec3 R, vec4 x) { float r = x.w > 0.98 ? 99.0 : length(R.xy), px = length(fwidth(R)); vec2 vi = n_viva(R, r) * uCalor, di = -normalize(R.xy + 1e-4), ve = r > 50.0 ? vec2(0.10, 0.05) : di * 0.20; float t1 = fract(uT * 0.085), t2 = fract(uT * 0.085 + 0.5), w = abs(t1 * 2.0 - 1.0);
+  vec2 p1 = R.xy - ve * (t1 - 0.5) * 9.0, p2 = R.xy - ve * (t2 - 0.5) * 9.0 + 3.7; vec4 a = mix(ru(vec3(p1 * 0.55, 0.2)), ru(vec3(p2 * 0.55, 0.2)), w), b = mix(ru(vec3(p1 * 2.1, 0.6)), ru(vec3(p2 * 2.1, 0.6)), w), c = mix(ru(vec3(p1 * 7.0, 0.4)), ru(vec3(p2 * 7.0, 0.4)), w); vec2 to = (a.rg - 0.5) * 0.6 + (b.rg - 0.5) * 0.16;
+  vec4 g1 = gr(vec3(p1 * 1.25 + to, 0.37)), g2 = gr(vec3(p2 * 1.25 + to, 0.37)); float bo = mix(g1.r, g2.r, w) * 0.10, q = mix(g1.g, g2.g, w); float cos_ = sm(0.42, 0.58, a.g * 0.6 + b.g * 0.4 + 0.05) * sm(0.006, 0.026 + px, bo), h = 0.62 + 0.55 * (a.r - 0.35) + 0.45 * (b.r - 0.5) + 0.20 * (c.r - 0.5) + 0.20 * exp(-bo * 60.0);
+  if (r > 50.0) { float l = length(R.xy); cos_ = max(cos_, sm(0.35, 0.50, a.b * 0.6 + b.r * 0.4 + 0.10)) ; h *= mix(1.0, 0.45, sm(9.0, 22.0, l)); } h = h * (1.0 - 0.80 * cos_ * (0.7 + 0.5 * q)); float he = h * vi.x * 1.02 + vi.y * (0.55 + 0.75 * h); s.e = n_fuego(he); s.c = mix(vec3(0.004), mix(vec3(0.0060, 0.0056, 0.0058), vec3(0.030, 0.028, 0.028), c.r * b.r * 1.6), 1.0 - sm(0.05, 0.45, he)); s.a = mix(0.55, 0.88, c.r); s.m = sm(0.05, 0.5, he); if (r > 50.0) { s.c = vec3(0.0); s.a = 1.0; s.m = 1.0; } s.h = (b.r - 0.5) * 0.030 + (c.r - 0.5) * 0.010 - exp(-bo * 45.0) * 0.012; }
+`, hace: 'if (m == 1) n_lava(s, R, x); else n_roca(s, R, N, x, cer);' };
+const set = async () => ({ MATERIA: MAT_CORAZON });
+/** Cuándo cae el golpe, los cortes y cuándo pega con las rodillas. */
+export const GOLPE = 1.35, C2 = 2.70, C3 = 4.55, HINCA = 5.10, DUR = 8.1;
+const HX = 4.7, HY = 1.15;
+/** Sus llamas en la película: más rojas y más contenidas que en la pelea (acá el revelado abre más). */
+const rojas = (L: Llama[]): Llama[] => L.map((q) => ({ ...q, luz: q.luz * 0.55, color: [1.0, -0.02, -0.40] as P3 }));
+/** Las columnas que rodean la isla: x, y, cuánto giran, tamaño y si cuelgan del techo (a qué altura). */
+const COLUMNAS: [number, number, number, number, number?][] = [[-13.6, -3.2, -97, 1.15], [-14.4, 3.0, -80, 1.30], [-12.0, 8.6, -48, 1.05], [-11.2, -9.0, -130, 1.10], [-6.0, 13.0, -20, 1.20], [-5.0, -13.4, -160, 1.15], [1.8, -15.4, 176, 1.25], [2.4, 15.2, 6, 1.20], [9.0, 13.4, 34, 1.10], [9.6, -13.2, 144, 1.20], [15.4, 6.0, 74, 1.25], [15.8, -5.6, 106, 1.20], [-9.5, -4.6, -110, 0.95, 11.2], [-10.4, 4.2, -70, 1.05, 11.8], [-3.6, 9.8, -14, 1.0, 11.0], [-2.2, -10.2, -170, 1.1, 11.4], [5.8, 9.2, 28, 0.95, 11.6], [7.2, -9.4, 150, 1.0, 11.2]];
+const sala = (K: Taller3): Pieza3[] => { const c = K.pieza('columnas'); c.poca = true; return COLUMNAS.map(([x, y, g, k, z]) => ({ c, M: z === undefined ? lugar(x, y, -0.35, g, k) : lugar(x, y, z, g, [k, k, -k]), calor: z === undefined ? 0.85 : 0 })); };
+const h1 = (i: number, k: number) => { const x = Math.sin((i + 1) * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+/** Lo que se bebe: hilos finos de lava que se despegan de las grietas, suben dando la vuelta y se le meten en el horno. Muchos, cada uno con su grueso, su vuelta y su prisa. `k`: cuánta sed (con el golpe se cortan). */
+const hilos = (t: number, H: P3, n: number, k: number): Estela[] => {
+  if (k < 0.02) return []; const L: Estela[] = [];
+  for (let i = 0; i < n; i++) { const T = 0.85 + 0.75 * h1(i, 1), v = t / T + h1(i, 2) * 7, u = v % 1, j = Math.floor(v) * 13 + i * 71, an = h1(j, 3) * 6.283, r = 0.75 + 3.3 * h1(j, 4) ** 1.4, gi = (h1(j, 5) - 0.35) * 1.9, lar = 0.16 + 0.22 * h1(j, 6), g = h1(j, 7) ** 2.2, x0 = Math.cos(an) * r, y0 = Math.sin(an) * r;
+    const en = (w: number): number[] => { const q = Math.max(0, Math.min(1, w)), e = q * q * (1.65 - 0.65 * q), a = gi * Math.sin(Math.PI * e) * (0.35 + 0.25 * r), z = e ** 0.72, o = 0.05 * Math.sin(q * 19 + i * 2.3) * (1 - q) * q * 4; return [mez(x0, H[0], e) - Math.sin(an) * a + o, mez(y0, H[1], e) + Math.cos(an) * a + o * 0.6, mez(-0.12, H[2] + 0.10 * (h1(j, 8) - 0.5), z)]; };
+    const al = Math.min(1, u * 7) * Math.min(1, (1 - u) * 6 + 0.25); L.push({ pts: Array.from({ length: 15 }, (_, m) => en(u - (m / 14) * lar)), r: 0.0075 + 0.0190 * g, k: k * al * (1.1 + 1.3 * h1(j, 9)), s: i * 1.7 }); }
+  return L; };
+/** El cascajo que salta alrededor de las rodillas cuando pega: cada pedazo con su vuelo, su giro y un rebote. */
+const salta = (c: Pieza3['c'], u: number, n: number): Pieza3[] => u <= 0 ? [] : Array.from({ length: n }, (_, i) => { const an = h1(i, 1) * 6.283, v = 0.9 + 2.3 * h1(i, 2), vz = 1.4 + 2.6 * h1(i, 3), k = (0.10 + 0.20 * h1(i, 4) ** 2) * (1 - sua(1.1 + 0.8 * h1(i, 6), 2.1 + 0.8 * h1(i, 6), u)), G = 7.6, tp = (2 * vz) / G, b = u - tp, z = u < tp ? vz * u - 0.5 * G * u * u : Math.max(0, vz * 0.28 * b - 0.5 * G * b * b), w = u < tp ? u : tp + (1 - Math.exp(-b * 4)) / 4, r = 0.75 + v * w * (u < tp ? 1 : 0.85), gi = (h1(i, 5) - 0.5) * 700 * Math.min(u, tp + 0.35); return { c, M: lugar(0.25 + Math.cos(an) * r, Math.sin(an) * r, 0.03 + z + k * 0.12, gi, Math.max(k, 0.001), gi * 0.7, gi * 0.45), calor: 0.9 * Math.exp(-u * 1.1), furia: 0 }; });
+export const CAE5: Toma3 = {
+  id: 'a5_cae', dur: DUR, antes: 1.6,
+  trae: { ozmaren: { fj: 'ozmaren', de: () => import('../../render/jefes3d/ozmaren'), brasas: 2300 }, figura: { fj: 'figura', de: async () => ({ MATERIA: MAT_FIGURA, Viva: Encapuchado }) }, piso: { fj: 'set_a5_piso', de: set }, columnas: { fj: 'set_a5_columnas', de: set }, lago: { fj: 'set_a5_lago', de: set }, trozo: { fj: 'set_a5_trozo', de: set } },
+  arma(K) {
+    const A = K.vivo('ozmaren', { x: 0, y: 0, g: 0, fase: 2 }), a = A.A as unknown as Viva, H = K.vivo('figura', { x: HX, y: HY, g: 194 }), h = H.A as unknown as Encapuchado, Q = sala(K), PI = K.pieza('piso'), LA = K.pieza('lago'), TR = K.pieza('trozo'), tac = K.tactil; let antes: ReturnType<typeof camara> | undefined; const cara = [0.3, 0, 3.5];
+    return (t, dt) => {
+      const cerca = t >= C2 && t < C3, mu = t >= GOLPE, g = t - GOLPE, pe = t - HINCA, fl = conDestellos(golpe(t, GOLPE, 6)), im = golpe(t, HINCA, 3.4), lat = 0.5 + 0.5 * Math.sin(t * 5.2);
+      // cuánto le queda: se carga hasta el golpe, se desborda mientras grita y al caer se le va yendo
+      const vive = cla([[0, 1], [C3, 1.05], [HINCA + 0.2, 0.95], [DUR, 0.88]], t), fur = mu ? cla([[GOLPE, 1.1], [C2, 0.42], [C3 - 0.6, 0.55], [C3 - 0.05, 0.85], [HINCA, 0.6], [HINCA + 1.2, 0.25], [DUR, 0.15]], t) : 0.45;
+      a.guion = { t, claves: t < 0.2 ? undefined : [[0.2, 'BEBE'], [1.0, 'BEBE2', 1], [GOLPE, 'BEBE2', 0], [GOLPE + 0.13, 'DOBLADO', 3], [GOLPE + 0.62, 'DOBLADO', 0], [C2 - 0.10, 'CAE1', 1], [C2 - 0.01, 'GRITA', 1], [C2 + 0.35, 'GRITA'], [C3 - 0.35, 'GRITA2', 1], [C3 - 0.005, 'GRITA2'], [C3, 'CAE1', 0], [C3 + 0.10, 'CAE1'], [HINCA, 'HINCA', 3], [HINCA + 0.80, 'APAGA', 1], [DUR - 0.35, 'MUERE', 1]], vive, furia: fur + 0.06 * Math.sin(t * 17), calor: mu ? cla([[GOLPE, 1.7], [C2 + 0.4, 1.1], [C3 - 0.2, 1.9], [HINCA + 0.4, 0.9], [DUR, 0.35]], t) * (0.85 + 0.25 * lat) : mez(0.7, 1.5, sua(-0.5, GOLPE, t)), tiembla: mu ? cla([[GOLPE, 1.1], [C2, 0.6], [C3, 1.15], [HINCA, 0.3], [HINCA + 1, 0.10], [DUR, 0.05]], t) : 0.5 };
+      const S = K.mueve(A, t + 60, dt, mu ? { at: null, muerto: true, entera: true, tm: cla([[GOLPE, 0], [C3 - 0.05, 0.42], [HINCA, 0.95], [HINCA + 0.95, 1.55], [DUR - 0.4, 2.12], [DUR, 2.2]], t), hx: HX, hy: HY, golpe: g < 0.03 ? { dx: -1, dy: 0.1, k: 1.1 } : null } : { muerto: false, at: { id: 'sed', fase: 'aviso', t: mez(1.25, 2.72, (t + 1.6) / (GOLPE + 1.6)), dur: 3.2 } as any, hx: HX, hy: HY, golpe: null });
+      h.viento = [1.9 * golpe(t, GOLPE, 1.1) + 1.4 * golpe(t, HINCA, 1.3) + 0.45, 0.25, 0.5]; h.pose.cab = [-14 + 12 * sua(HINCA, HINCA + 0.9, t), 0]; h.pose.torso = -2 + 7 * golpe(t, GOLPE, 1.5); h.pose.baja = 0.05 + 0.12 * golpe(t, GOLPE, 1.8); K.mueve(H, t + 60, dt);
+      // lo que ya se bebió: crece mientras bebe, y al caer la lava vuelve corriendo hasta él
+      const R0 = t < HINCA ? cla([[-1.6, 3.6], [GOLPE, 5.2], [C3, 5.6]], t) : mez(5.6, -0.6, sua(HINCA + 0.10, HINCA + 1.75, t)), vuelve = sua(HINCA + 0.5, HINCA + 1.9, t);
+      const ho = S.sitio.horno as P3, bo = S.sitio.boca as P3, ca = bo; for (let k = 0; k < 3; k++) cara[k]! += (ca[k]! - cara[k]!) * Math.min(1, dt * 6);
+      const de = (x: number, y: number, z: number) => [cara[0]! + x, cara[1]! + y, cara[2]! + z], lejos = (o: number[]) => Math.max(0.5, Math.hypot(o[0]! - bo[0], o[1]! - bo[1], o[2]! - bo[2]) - 0.1), cam = camara([{ t: 0, ojo: [8.3, -1.55, 1.10], mira: [0.0, 0.50, 2.10], fov: 40, foco: 8.3, abre: 0.007, rolo: 1.2 }, { t: C2 - 0.01, ojo: [7.2, -1.35, 1.05], mira: [0.0, 0.35, 2.30], fov: 39, foco: 7.2, abre: 0.007, rolo: 0 },
+        { t: C2, corte: true, ojo: de(1.92, -0.62, -0.36), mira: de(-0.05, 0.02, 0.10), fov: 42, foco: lejos(de(1.92, -0.62, -0.36)), abre: 0.006, rolo: -6 }, { t: C3 - 0.01, ojo: de(1.30, -0.05, -0.20), mira: de(-0.05, 0.01, 0.05), fov: 39, foco: lejos(de(1.30, -0.05, -0.20)), abre: 0.006, rolo: 1 },
+        { t: C3, corte: true, ojo: [5.2, -4.9, 0.95], mira: [0.15, 0.1, 1.75], fov: 44, foco: 6.9, abre: 0.007, rolo: -1 }, { t: HINCA + 0.25, ojo: [5.0, -4.7, 1.00], mira: [0.15, 0.05, 1.20], fov: 43, foco: 6.7, abre: 0.007, rolo: 0 }, { t: DUR, ojo: [4.3, -4.2, 3.35], mira: [0.15, 0, 0.95], fov: 40, foco: 6.3, abre: 0.007, rolo: 0.5 }], t, { sacude: 2.6 * golpe(t, GOLPE, 4) + 0.35 * (mu && t < C3 ? 1 : 0) + 3.4 * im, mano: 0.9 }), previa = antes ?? cam; antes = cam;
+      const br = (0.55 + 0.45 * vive) * (0.8 + 0.5 * Math.min(1.4, fur)) * (0.92 + 0.08 * Math.sin(t * 13)), F = (k: number): P3 => [1.0 * k, 0.27 * k, 0.045 * k], fondo = cerca ? 0 : t < C2 ? 1 : 0.8 - 0.45 * vuelve, halos: Halo[] = [...(S.halos ?? []).slice(0, cerca ? 3 : 2).map((q, i) => (i === 2 && cerca ? { ...q, k: q.k * 2.6, r: q.r * 1.35 } : q)), { p: ho, c: [1.0, 0.36, 0.08], k: 0.30 * br + 7 * fl, r: 2.4 + 1.6 * fl }]; if (fondo > 0) halos.push({ p: t < C2 ? [-4.6, 0.6, 2.0] : [-3.6, 3.2, 1.9], c: [1.0, 0.25, 0.055], k: 6.0 * fondo, r: 7.5 }); // (el humo encendido detrás de él: ahí se recortan las alas y los cuernos)
+      if (im > 0.02) halos.push({ p: [0.3, 0, 0.35], c: [0.62, 0.30, 0.14], k: 0.75 * im, r: 2.4 }); if (vuelve > 0.02) halos.push({ p: [0.2, 0, -0.1], c: [1.0, 0.26, 0.05], k: 0.24 * vuelve, r: 2.8 });
+      const lu = cerca ? 1.25 : t < C2 ? 0.66 : 0.46; // (la luz fría de la raja del techo: de cerca, la de su retrato)
+      const P = S.ab.puntos, frio = cerca ? 2.2 : 1.35; // (seis puntos de luz como mucho: el séptimo no se prende)
+      const lla: Llama[] = rojas(S.llamas), es = [...hilos(t, ho, tac ? 34 : 84, t < GOLPE ? sua(-1.6, -0.6, t) : Math.exp(-g * 7)), ...chispas([ho[0] + 0.35, ho[1], ho[2]], g, { n: tac ? 30 : 80, s: 5, v: 4.4, sube: 3.2, dura: 1.05, r: 0.012, k: 1.7, dir: [2.2, 0, 0.6] }), ...chispas([0.4, 0, 0.1], pe, { n: tac ? 16 : 36, s: 9, v: 3.4, sube: 3.2, dura: 1.0, r: 0.009, k: 0.8 })];
+      return {
+        cam, antes: previa, piezas: [{ c: A.gl, furia: S.furia, calor: S.calor * (cerca ? 1.7 : 1), familias: S.familias, deshace: 0 }, { c: H.gl }, { c: PI, M: lugar(0, 0, 0), furia: Math.max(0, R0) / 16, calor: 1 }, { c: LA, M: lugar(0, 0, 0), furia: 0, calor: 0.62 }, ...Q, ...salta(TR, pe, tac ? 10 : 22)], llamas: lla, estelas: es,
+        aire: [{ n: tac ? 500 : 1300, caja: 9, tam: 0.0075, v: [0.10, 0.05, 0.75], revuelve: 0.55, c: [1.0, 0.30, 0.05], k: 2.4, puntos: 0, centella: 0.5 }, { n: tac ? 400 : 1000, caja: 7, tam: 0.0085, v: [0.08, -0.05, -0.22], revuelve: 0.35, c: [0.30, 0.28, 0.27], k: 0.35, puntos: 0.8 }],
+        ab: { ld: [0.054, 0.534, 0.843], lc: [1.10 * lu, 1.18 * lu, 1.42 * lu], rd: [-0.838, 0.257, 0.480], rc: [1.20 * lu * frio, 1.32 * lu * frio, 1.65 * lu * frio], cielo: [0.034 * lu, 0.037 * lu, 0.049 * lu], piso: [0.060 + 0.10 * vuelve, 0.0165 + 0.026 * vuelve, 0.0036 + 0.004 * vuelve], recorte: cerca ? 2.6 : 3.2, expo: cerca ? 1.72 : 1.60,
+          puntos: [{ p: [2.3, 0.5, 1.25], r: 6.5, c: F((t < C2 ? 4.2 : 1.7) * br + 30 * fl), o: 0.30 }, P[0]!, cerca ? { ...P[2]!, c: P[2]!.c.map((q) => q * 9.6) as P3, r: P[2]!.r * 1.3 } : P[1]!,
+            ...(cerca ? [{ p: [-9.0, 4.6, 0.2] as P3, r: 13, c: F(26), o: 0.5 }, { p: [-8.4, -5.0, 0.2] as P3, r: 13, c: F(26), o: 0.5 }] : [{ p: (t < C2 ? [-1.9, 0.2, 3.4] : [-1.4, 1.4, 3.2]) as P3, r: 6.5, c: F(40 * fondo), o: 0.3 }, { p: [-8.6, 0.4, 0.9] as P3, r: 17, c: F(110 * fondo), o: 0.5 }]),
+            t >= C3 ? { p: [0.7, 0, 0.85], r: 6.5, c: F(3.2 * vuelve + 5 * im), o: 0.3 } : { p: [4.6, -3.4, 3.4], r: 8.5, c: cerca ? [0.42, 0.50, 0.74] : [1.5, 1.75, 2.45], o: 0.6 }] },
+        centro: [0.6, 0, 2.0], radio: 7.4, sombras: tac ? 1024 : 2048, cielo: { sol: [0, 0, 1], c: [0, 0, 0], k: 0, cenit: [0.0014, 0.0008, 0.0008], horizonte: [0.030, 0.0080, 0.0022] },
+        niebla: { c: [0.026, 0.0085, 0.0040], k: 0.036, alto: 4.5, base: -0.7, humo: 1.0, viento: [0.25, 0.10, 0.55], sol: 0.025, amb: 0.30, puntos: 0.9, hasta: 34, g: 0.35 }, halos: halos.slice(0, 6), // (la boca, el horno, el golpe contra el piso y la lava que vuelve)
+        brillo: 0.12 + 0.30 * fl, vineta: 0.80, pelicula: 0.04, satura: 1.12, contraste: 1.24, sombraTinte: [0.97, 0.99, 1.05], tinte: [1.03, 1.0, 0.95], obturador: 0.013, aberra: 0.003,
+      };
+    };
+  },
+};

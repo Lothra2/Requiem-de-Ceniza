@@ -9,10 +9,14 @@ import { texto, ancho, envolver, T, TT, dentro, marco } from './comun';
 import { hud, type Rect } from './hud_rects';
 import { ui } from './juego_ui';
 import { registroDe, type Juego } from '../juego/mundo';
+import { dintelPausa } from './forja_jefe';
 
 const VISIBLE = 5, TAM = 13, LH = 17;
+/** (27 dic 2026) Mientras se presenta un jefe de acto los mensajes se corren: caían encima de «Acto I» y del nombre. El mundo va lento en ese rato, así que vuelven con casi todo su tiempo. */
+let velo = 1, veloT = 0;
 /** Los mensajes de ahora, abajo a la izquierda sobre la casa de la vida: (x, yBase) el renglón de más abajo. */
 export function mensajesForja(j: Juego, x: number, yBase: number) {
+  { const ya = performance.now() / 1000; velo += ((dintelPausa.on ? 0 : 1) - velo) * Math.min(1, Math.max(0, ya - veloT) * 10); veloT = ya; if (velo < 0.03) { delete hud.mensajes; return; } }
   const h = j.heroe, pelea = j.t - h.tCombate < 6 || (!!j.jefe && !j.jefe.muerto), maxL = pelea ? 3 : 4, maxW = Math.min(440, W * 0.36);
   const filas: { s: string; color: string; a: number }[] = [];
   for (let i = j.mensajes.length - 1; i >= 0 && filas.length < maxL; i--) {
@@ -20,7 +24,7 @@ export function mensajesForja(j: Juego, x: number, yBase: number) {
     let ls = envolver(TT(m.txt), maxW, TAM);
     if (ls.length > 2) ls = [ls[0], ls[1].replace(/[\s.,;:]+$/, '') + '…'];
     if (filas.length + ls.length > maxL) { if (filas.length) break; ls = [ls[0].replace(/[\s.,;:]+$/, '') + '…']; }
-    const a = Math.max(0, Math.min(1, (VISIBLE - m.t) / 0.8, m.t / 0.15));
+    const a = velo * Math.max(0, Math.min(1, (VISIBLE - m.t) / 0.8, m.t / 0.15));
     for (let q = ls.length - 1; q >= 0; q--) filas.push({ s: ls[q], color: m.color, a });
   }
   if (!filas.length) { delete hud.mensajes; return; }

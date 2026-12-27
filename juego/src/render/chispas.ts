@@ -1,0 +1,36 @@
+// Las chispas sueltas del mundo (27 dic 2026): cada una era un cuadrito plano de un color, y en las peleas de jefe se veían como confeti. Ahora es un punto al blanco con la cola por donde viene (lo que
+// corre en la pantalla) y un resplandor corto. Cada forma (color, rumbo, largo y grueso) se pinta una vez en una hoja común y después es un solo dibujo por chispa. `__chispasCuadradas` vuelve al cuadrito.
+const L = 24, W = 1008, H = 504, POR = W / L, MAX = POR * (H / L); let cv: HTMLCanvasElement | null = null, c: CanvasRenderingContext2D, n = 0; const donde = new Map<string, number>();
+function forma(col: string, q: number, largo: number, g: number): number {
+  const k = col + q + '|' + largo + g; let i = donde.get(k); if (i !== undefined) return i; if (!cv) { cv = document.createElement('canvas'); cv.width = W; cv.height = H; c = cv.getContext('2d')!; } if (n >= MAX) { n = 0; donde.clear(); c.clearRect(0, 0, W, H); }
+  i = n++; donde.set(k, i); const X = (i % POR) * L + L / 2, Y = Math.floor(i / POR) * L + L / 2, an = (q / 16) * Math.PI * 2, ux = Math.cos(an), uy = Math.sin(an); c.fillStyle = col;
+  c.globalAlpha = 0.09; c.fillRect(X - 2, Y - 1, 4 + g, 2 + g); c.fillRect(X - 1, Y - 2, 2 + g, 4 + g); for (let s = 1; s < largo; s++) { const x = Math.round(X - ux * s), y = Math.round(Y - uy * s); c.globalAlpha = 0.80 * Math.pow(1 - s / largo, 1.3); c.fillRect(x, y, 1, 1); if (g > 1 && s < largo * 0.5) c.fillRect(x + (Math.abs(ux) > 0.7 ? 0 : 1), y + (Math.abs(ux) > 0.7 ? 1 : 0), 1, 1); }
+  c.globalAlpha = 1; c.fillRect(X, Y, g, g); c.globalAlpha = 0.72; c.fillStyle = '#fff8e8'; c.fillRect(X, Y, 1, 1); c.globalAlpha = 1; return i;
+}
+/** Una chispa en (x, y) de la pantalla del mundo, corriendo a (vx, vy) puntos por segundo; `a` lo que le queda de vida. */
+export function chispa(o: CanvasRenderingContext2D, x: number, y: number, vx: number, vy: number, tam: number, col: string, a: number) {
+  const v = Math.hypot(vx, vy), largo = v < 14 ? 1 : v < 55 ? 3 : v < 120 ? 5 : tam > 2.6 ? 9 : 7, q = largo === 1 ? 0 : (Math.round((Math.atan2(vy, vx) / Math.PI) * 8) + 16) % 16, i = forma(col, q, largo, tam > 2.6 ? 2 : 1); o.globalAlpha = Math.max(0, Math.min(1, a * 1.35)); o.drawImage(cv!, (i % POR) * L, Math.floor(i / POR) * L, L, L, Math.round(x) - L / 2, Math.round(y) - L / 2, L, L);
+}
+
+// ------------------------------------------------------------------ el aire de la sala de un jefe
+// (27 dic 2026) Lo que flotaba en la pelea eran cuadritos de color pegados a la pantalla (se iban con la cámara). Ahora es aire con fondo: motas del mundo (se quedan donde están cuando andas, las de cerca
+// corren un poco más), con su alma, su resplandor y las que pasan fuera de foco delante de la cámara. Cada elemento a lo suyo: la brasa titila y sube, la escarcha cae girando y destella, la espora
+// respira, el polvo de oro flota y la sombra es un jirón que se traga la luz. `__motasCuadradas` vuelve a los cuadritos.
+interface Aire { x: number; y: number; z: number; v: number; f: number; g: number } const AIRE: Aire[] = [], BOLAS = new Map<string, HTMLCanvasElement>();
+const TONO: Record<string, [string, string, number]> = { fuego: ['255,232,180', '255,112,36', 1], frio: ['244,252,255', '132,198,255', -1], rayo: ['255,255,255', '190,176,255', 0.4], veneno: ['236,255,176', '116,206,56', 0.55], sombra: ['16,6,28', '92,44,170', 0.5], luz: ['255,252,226', '255,206,104', 0.45], sangre: ['255,170,150', '214,26,26', 0.7], fisico: ['255,240,214', '200,164,116', 0.3], mar: ['206,255,238', '44,196,160', 0.28], jade: ['214,255,226', '52,206,118', 0.6] };
+function bola(k: string, r: number, dura: number): HTMLCanvasElement { const id = k + r + '|' + dura; let b = BOLAS.get(id); if (b) return b; b = document.createElement('canvas'); b.width = b.height = r * 2; const q = b.getContext('2d')!, g = q.createRadialGradient(r, r, 0, r, r, r); if (dura) { g.addColorStop(0, `rgba(${k},.9)`); g.addColorStop(0.16, `rgba(${k},.42)`); g.addColorStop(0.45, `rgba(${k},.13)`); g.addColorStop(1, `rgba(${k},0)`); } else { g.addColorStop(0, `rgba(${k},.62)`); g.addColorStop(0.68, `rgba(${k},.70)`); g.addColorStop(0.84, `rgba(${k},.34)`); g.addColorStop(1, `rgba(${k},0)`); } q.fillStyle = g; q.fillRect(0, 0, r * 2, r * 2); BOLAS.set(id, b); return b; }
+/** Las motas del aire mientras pelea un jefe. `ox`, `oy`: dónde cae el origen del mundo en la pantalla (para que se queden en su lugar). `k` 0 a 1 lo que entró. */
+export function aireJefe(o: CanvasRenderingContext2D, el: string, furia: boolean, t: number, dt: number, W2: number, H2: number, ox: number, oy: number, k: number, tactil: boolean) {
+  const [alma, halo, sube] = TONO[el] ?? TONO.fisico!, n = tactil ? 26 : 46, MX = W2 + 60, MY = H2 + 60, osc = el === 'sombra'; while (AIRE.length < n) { const z = Math.random(); AIRE.push({ x: Math.random() * MX, y: Math.random() * MY, z: AIRE.length % 9 === 0 ? 1.35 + z * 0.5 : 0.85 + z * 0.3, v: 0.5 + Math.random(), f: Math.random() * 6.28, g: Math.random() }); } if (AIRE.length > n) AIRE.length = n;
+  o.save(); o.imageSmoothingEnabled = true; o.globalCompositeOperation = osc ? 'source-over' : 'lighter'; const vel = furia ? 1.7 : 1;
+  for (const q of AIRE) {
+    const cerca = q.z > 1.3; q.y -= sube * (10 + 26 * q.v) * vel * dt; q.x += (Math.sin(t * 0.9 * q.v + q.f) * 11 + Math.sin(t * 0.37 + q.f * 2.3) * 7) * dt; const X = ((((q.x + ox * q.z) % MX) + MX) % MX) - 30, Y = ((((q.y + oy * q.z) % MY) + MY) % MY) - 30, tit = el === 'fuego' ? 0.55 + 0.45 * Math.sin(t * (9 + q.v * 8) + q.f * 7) : el === 'frio' ? Math.pow(0.5 + 0.5 * Math.sin(t * (2.2 + q.v * 2) + q.f), 3) : 0.55 + 0.45 * Math.sin(t * 1.7 + q.f), a = k * (0.35 + 0.65 * tit);
+    if (cerca) { const r = 9 + Math.round(q.g * 8); o.globalAlpha = (osc ? 0.20 : 0.075) * k * (0.6 + 0.4 * tit); o.drawImage(bola(osc ? alma : halo, 16, 0), X - r, Y - r, r * 2, r * 2); continue; }
+    if (osc) { const r = 5 + q.g * 6; o.globalAlpha = 0.34 * a; o.drawImage(bola(alma, 16, 1), X - r * 1.7, Y - r, r * 3.4, r * 2); o.globalAlpha = 0.30 * a; o.drawImage(bola(halo, 16, 1), X - r * 0.5, Y - r * 0.5, r, r); continue; }
+    const r = 3.2 + q.g * 3.6; o.globalAlpha = a * 0.62; o.drawImage(bola(furia && q.g > 0.7 ? '255,60,26' : halo, 16, 1), X - r, Y - r, r * 2, r * 2); o.globalAlpha = a; o.fillStyle = `rgb(${alma})`; const x = Math.round(X), y = Math.round(Y); o.fillRect(x, y, 1, 1);
+    if (el === 'fuego') { o.globalAlpha = a * 0.45; o.fillRect(x + (Math.sin(t * 5 + q.f) > 0 ? 1 : 0), y + 1, 1, 1); o.globalAlpha = a * 0.2; o.fillRect(x, y + 2, 1, 2); } else if (el === 'frio' && q.g > 0.62 && tit > 0.62) { const d = a * (tit - 0.62) * 1.7; o.globalAlpha = d; o.fillRect(x - 1, y, 1, 1); o.fillRect(x + 1, y, 1, 1); o.fillRect(x, y - 1, 1, 1); o.fillRect(x, y + 1, 1, 1); o.globalAlpha = d * 0.28; o.fillRect(x, y - 2, 1, 1); o.fillRect(x, y + 2, 1, 1); } // (el destello de un cristal: se apaga hacia las puntas, y solo uno de cada tres)
+    else if (el === 'mar') { o.globalAlpha = a * 0.42; o.fillRect(x + 1, y, 1, 1); o.globalAlpha = a * 0.16; o.fillRect(x + (q.f > 3 ? 2 : -1), y + 1, 1, 1); } // (el plancton que alumbra: la gota va larga, como lo que flota en el agua)
+  }
+  o.restore();
+}
+export const vaciarAire = () => { AIRE.length = 0; };

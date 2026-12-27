@@ -6,7 +6,7 @@ import type { Zona } from '../mundo/zona';
 import { claveSuelo, datosDe } from './suelo_datos';
 import { ctx, W, H } from '../nucleo/lienzo';
 import { memoriaJusta } from '../motor/memoria_tactil';
-import { lienzosRelieve } from './luz_gpu';
+import { lienzosRelieve, relieveEnLote, parLote } from './luz_gpu';
 import { siSePierdeLaTarjeta, objetoMeta } from '../motor/assets';
 import { N_TROZO as N, type DatosSuelo, type MetaSuelos } from './suelo_pintor';
 
@@ -43,7 +43,7 @@ const aguaFuera: number[] = [];
 function soltar(t: TrozoVivo) { if (t.agua) aguaFuera.push(idT(t.tx, t.ty)); for (const c of [t.cv, t.rel, t.alt, t.bri, t.agua]) if (c) { if (pool.length < (memoriaJusta() ? 8 : 24)) pool.push(c); else c.width = c.height = 0; } t.cv = t.rel = t.alt = t.bri = t.agua = null; t.px = null; t.alto = null; }
 export function vaciarSuelo() { for (const t of trozos.values()) soltar(t); trozos.clear(); pedidos.clear(); }
 siSePierdeLaTarjeta(() => vaciarSuelo());
-const aLienzo = (u: Uint32Array) => { const c = lienzo(); c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(u.buffer as ArrayBuffer), N, N), 0, 0); return c; };
+const aLienzo = (u: Uint32Array) => { const c = lienzo(); (c as any).__rv = ((c as any).__rv ?? 0) + 1; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(u.buffer as ArrayBuffer), N, N), 0, 0); return c; };
 // ------------------------------------------------------------------ el agua viva
 const vuelta: ArrayBuffer[] = [], anillos: number[] = []; let ultAgua = 0, volando = 0, msAgua = 0, nAgua = 0;
 const ponerAgua = (t: TrozoVivo, q: { x0: number; y0: number; w: number; h: number; px: Uint32Array }) => { t.agua!.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(q.px.buffer as ArrayBuffer, 0, q.w * q.h * 4), q.w, q.h), q.x0, q.y0); vuelta.push(q.px.buffer as ArrayBuffer); };
@@ -125,7 +125,7 @@ export function dibujarSuelo(z: Zona, tiempo: number, ox: number, oy: number): b
   if (!sueloNuevo()) { if (trozos.size) vaciarSuelo(); return false; }
   if (!lista || clave !== claveSuelo(z)) { void prepararSuelo(z); return false; }
   const tr = ctx.getTransform(); if (tr.b || tr.c) return false; cuadro++;
-  const OX = (ultOX = Math.round(ox)), OY = (ultOY = Math.round(oy)), tx0 = Math.floor(-OX / N), tx1 = Math.floor((W - 1e-6 - OX) / N), ty0 = Math.floor(-OY / N), ty1 = Math.floor((H - 1e-6 - OY) / N), rl = lienzosRelieve(ctx), conRel = !!rl;
+  const OX = (ultOX = Math.round(ox)), OY = (ultOY = Math.round(oy)), tx0 = Math.floor(-OX / N), tx1 = Math.floor((W - 1e-6 - OX) / N), ty0 = Math.floor(-OY / N), ty1 = Math.floor((H - 1e-6 - OY) / N), rl = lienzosRelieve(ctx), lote = relieveEnLote(ctx), conRel = !!rl || lote;
   if (conRel !== relDe) { relDe = conRel; pedidos.clear(); }
   const sx = (X: number) => Math.round((X + OX) * tr.a + tr.e), sy = (Y: number) => Math.round((Y + OY) * tr.d + tr.f);
   // pedir: lo que se ve primero (del centro hacia afuera) y después el anillo de alrededor
@@ -149,7 +149,8 @@ export function dibujarSuelo(z: Zona, tiempo: number, ox: number, oy: number): b
     }
     if (t.agua) ctx.drawImage(t.agua, x0, y0, x1 - x0, y1 - y0);
     ctx.drawImage(t.cv, x0, y0, x1 - x0, y1 - y0);
-    if (rl && t.rel) { rl[0].drawImage(t.rel, x0, y0, x1 - x0, y1 - y0); rl[1].drawImage(t.alt!, x0, y0, x1 - x0, y1 - y0); }
+    if (lote && t.rel) parLote(t.rel, t.alt!, N, N, x0, y0, x1 - x0, y1 - y0);
+    else if (rl && t.rel) { rl[0].drawImage(t.rel, x0, y0, x1 - x0, y1 - y0); rl[1].drawImage(t.alt!, x0, y0, x1 - x0, y1 - y0); }
   }
   // (la película del acto 5: la tierra entera se enfría con la lava, también las grietas del basalto)
   if (conLava && cielo.frio > 0.01) { ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = Math.min(1, cielo.frio); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#8c8785'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }

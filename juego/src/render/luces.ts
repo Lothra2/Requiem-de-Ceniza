@@ -1,6 +1,8 @@
 import { lucesObra, luzMonumento } from '../mundo/monumentos';
 import { lucesAunVivo } from './aun_escena';
+import { listoJefe3d, lucesJefe3d } from './jefe3d';
 import { relieveActivo } from './luz_gpu';
+import { guardado, rumbo32, clave12 } from './guardado_luz';
 import { luzVela } from './vela_vesperio';
 import { lucesFauna } from './fauna';
 import { lucesClima } from './clima_vivo';
@@ -60,6 +62,7 @@ import { lucesCazadora, ocultoCazadora, proyCazadora, rayoTrampaCazadora } from 
 import { lucesMonje, ocultoMonje, proyMonje } from './monje';
 import { lucesDruida, ocultoDruida, proyDruida } from './druida';
 import { lucesAlquimista, ocultoAlquimista, proyAlquimista } from './alquimista';
+import { figuraTiro, altoTiro, brazoTiro } from './tiros_jefe';
 import { lucesNigromante, ocultoNigromante, proyNigromante } from './nigromante';
 import { luzPuas } from './puas';
 /** Las losas de púas de la zona (una vez por zona). */
@@ -97,6 +100,7 @@ export const COLOR_ELEM: Record<string, [number, number, number]> = {
 };
 const hex = (c: [number, number, number], a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
+const VALE_RAREZA: Record<string, number> = { raro: 1, conjunto: 2, unico: 3, legendario: 4 };
 const LUZ_RAREZA: Record<string, [number, number, number]> = { raro: [255, 230, 90], conjunto: [90, 230, 90], unico: [210, 170, 90], legendario: [255, 110, 40] };
 const ids = new WeakMap<object, string>(); let nId = 0;
 const idDe = (o: object) => { let v = ids.get(o); if (!v) { v = 'x' + nId++; ids.set(o, v); } return v; };
@@ -277,13 +281,14 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
       // pixelfx: la curva por cuadro del propio efecto (intensidadLuz solo conoce la tabla de la Forja y daba 0)
       const ep = p.efecto.startsWith('pfx:') ? efectoPfx(p.efecto.slice(4)) : null;
       const k = (ep ? LE.intensidad * (LE.curva?.length ? LE.curva[Math.floor((p.t * 25) / ep.t) % LE.curva.length] : 1) : intensidadLuz(p.efecto, (manifiesto().wm?.[p.efecto]?.t ?? 2) / 25, p.t, true)) * (1 - (LE.parpadeo ?? 0) * R());
-      if (k <= 0.02) continue;
-      L.push({ id: idDe(p), x: px, y: py, h: Math.max(18, (p.z ?? 0) * 1.2), r: LE.radio * rk, c: ep ? hexRgb(LE.color) : rgbLuz(p.efecto), k, sinSombra: !LE.sombra, prio: LE.prioridad ?? 1 });
+      if (k <= 0.02) continue; const fj = figuraTiro(p); // (el tiro esculpido de los jefes: con la luz entera encima, la costra negra del carbón y el agua honda quedaban lavadas)
+      L.push({ id: idDe(p), x: fj ? px + brazoTiro(p)[0] : px, y: fj ? py + brazoTiro(p)[1] - (altoTiro(p) - 34) : py, h: Math.max(18, (p.z ?? 0) * 1.2), r: LE.radio * rk, c: fj === 'jade' ? [72, 226, 138] : ep ? hexRgb(LE.color) : rgbLuz(p.efecto), k: fj ? k * 0.5 : k, sinSombra: !LE.sombra, prio: LE.prioridad ?? 1 });
       continue;
     }
     const el = (manifiesto().wm?.[p.efecto]?.elem as string) ?? p.elem;
     const c = COLOR_ELEM[p.elem === 'rayo' || el === 'rayo' ? 'rayo' : p.elem && p.elem !== 'fisico' ? p.elem : el] ?? COLOR_ELEM.fisico;
     const fuerte = el === 'rayo' || p.elem === 'rayo' ? 1.35 : p.arco ? 0.5 : 1;
+    const fj = figuraTiro(p); if (fj) { L.push({ id: idDe(p), x: px + brazoTiro(p)[0], y: py + brazoTiro(p)[1] - (altoTiro(p) - 34), h: 41, r: fj === 'jade' || fj === 'barro' ? 130 : 170, c: fj === 'jade' ? [72, 226, 138] : c, k: fj === 'barro' ? 0.22 : 0.46, prio: 1 }); continue; } // (render/tiros_jefe.ts)
     L.push({ id: idDe(p), x: px, y: py, h: Math.max(18, (p.z ?? 0) * 1.2 + 30), r: 200 * fuerte * rk + Math.sin(t * 30 + p.x) * 10, c, k: Math.min(1, 0.85 * fuerte), prio: 1 });
   }
   // trampas armadas, el aura y los sellos de las invocaciones (render/presencias.ts)
@@ -380,7 +385,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (let i = iPoder0; i < L.length; i++) (L[i] as any).poder = true;
   // Ozmaren arde: una luz naranja que palpita, más fuerte cuando abre el pecho
   for (const m of j.monstruos) {
-    if (m.muerto || m.def.sprite !== 'jefe_ozmaren') continue;
+    if (m.muerto || m.def.sprite !== 'jefe_ozmaren' || listoJefe3d(m.def.sprite)) continue; // (27 dic 2026: el cuerpo 3D trae las suyas; estas cuatro, de 200 a 340 puntos, le lavaban el carbón y la costra)
     const [px, py] = aPant(m.x, m.y); if (!dentro(px, py, 400)) continue;
     const furia = Math.min(1, (m.fase ?? 0) * 0.6 + (m.acc === 'lanzar' || (m.acc as string) === 'especial' ? 0.6 : 0));
     for (const [i, l] of lucesOzmaren(px, py, ALTO_OZMAREN * (m.escala ?? 1), t, furia, pulsosOzmaren).entries()) L.push({ id: 'oz' + i, x: l.x, y: l.y, h: l.h, r: l.r, c: l.nucleo ? [255, 150 + Math.round(l.k * 60), 60] : [255, 95 + Math.round(l.k * 40), 25], k: l.k, de: m });
@@ -394,6 +399,7 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
   for (const m of j.monstruos) {
     if (m.muerto) continue;
     const sp = m.def.sprite;
+    const v3 = lucesJefe3d(m, aPant); if (v3) { const [px, py] = aPant(m.x, m.y); if (dentro(px, py, 420)) for (const l of v3) if (l.k > 0.01) L.push({ ...l, de: m }); continue; } // (el cuerpo 3D: lo que arde en él alumbra la sala desde su lugar)
     if (sp !== 'jefe_campana_ahoga' && sp !== 'jefe_aun_saar') continue;
     const [px, py] = aPant(m.x, m.y); if (!dentro(px, py, 420)) continue;
     const esp = m.acc === 'lanzar' || (m.acc as string) === 'especial' ? 1 : 0;
@@ -415,12 +421,14 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
     L.push({ id: `lv${mk.cx},${mk.cy}`, x: px, y: py, h: 8, r: 110, c: [255, 80, 20], k: 0.35 + 0.25 * Math.sin(t * 1.7 + mk.cx * 0.7) + R() * 0.08 });
   }
   // botín en el piso: luz del color de su rareza
-  if (!(globalThis as any).__caeJefe) for (const sl of j.suelo) {
-    const o = sl.o; if (!o) continue;
-    const c = LUZ_RAREZA[o.rareza]; if (!c) continue;
-    const [px, py] = aPant(sl.x, sl.y); if (!dentro(px, py, 120)) continue;
-    L.push({ x: px, y: py, h: 30, r: o.rareza === 'legendario' ? 130 : o.rareza === 'unico' ? 110 : 80, c, k: 0.5 + Math.sin(t * 3 + sl.id) * 0.08, sinSombra: true });
-  }
+  // (27 dic 2026: lo que suelta un jefe son diez o quince piezas en el mismo sitio, y cada una con su luz: sumadas teñían la sala entera de naranja, todas a la vez. Un montón da una sola, la de su mejor
+  //  pieza, y entra de a poco. Una pieza sola alumbra como siempre. `__botinLucesTodas` lo de antes)
+  if (!(globalThis as any).__caeJefe) { const M = new Map<number, { sl: any; v: number; n: number }>(), todas = !!(globalThis as any).__botinLucesTodas;
+    for (const sl of j.suelo) { const o = sl.o; if (!o || !LUZ_RAREZA[o.rareza]) continue; const v = VALE_RAREZA[o.rareza] ?? 0, k = todas ? -sl.id : Math.round(sl.x / 4) * 4096 + Math.round(sl.y / 4), q = M.get(k); if (!q) M.set(k, { sl, v, n: 1 }); else { q.n++; if (v > q.v) { q.v = v; q.sl = sl; } } }
+    const reparte = todas ? 1 : Math.min(1, 2.4 / Math.max(1, M.size)); for (const [k, { sl }] of M) {
+      const o = sl.o, c = LUZ_RAREZA[o.rareza]!; const [px, py] = aPant(sl.x, sl.y); if (!dentro(px, py, 120)) continue;
+      L.push({ id: todas ? undefined : `bt${k}`, x: px, y: py, h: 30, r: o.rareza === 'legendario' ? 130 : o.rareza === 'unico' ? 110 : 80, c, k: (0.5 + Math.sin(t * 3 + sl.id) * 0.08) * reparte, sinSombra: true });
+    } }
   // portal
   if (j.portal) {
     const pz = (j as any).portalZona === z.id ? aPant(j.portal.x, j.portal.y) : z.tipo === 'pueblo' && z.entradas.portal ? aPant(z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1) : null;
@@ -494,9 +502,9 @@ export function recolectar(j: Juego, t: number, aPant: (x: number, y: number) =>
 let tmp: HTMLCanvasElement, tctx: CanvasRenderingContext2D;
 const gctx = document.createElement('canvas').getContext('2d')!; // (solo para crear degradados)
 const prep = (w: number, h: number) => { const t = lienzoTrabajo(w, h); tmp = t.cv; tctx = t.c; return tctx; };
-function silueta(q: Cuadro, relleno: string | CanvasGradient): boolean {
+function silueta(q: Cuadro, relleno: string | CanvasGradient, en: CanvasRenderingContext2D | null = null): boolean {
   const im = (window as any).__sombraSoltadaVieja ? q.img : imgDe(q); if (!im) return false;
-  prep(q.w, q.h);
+  if (en) { tctx = en; tmp = en.canvas; } else prep(q.w, q.h);
   tctx.globalCompositeOperation = 'copy';
   // (11 dic 2026, revisión jugando en el teléfono: el cuidado de la memoria suelta el atlas de un cuerpo (ImageBitmap cerrado) y la
   //  sombra seguía con su cuadro viejo: "The image source is detached" en cada cuadro, sin HUD y el héroe quieto en los Túneles. Un
@@ -510,19 +518,20 @@ function silueta(q: Cuadro, relleno: string | CanvasGradient): boolean {
 }
 
 interface Influencia { l: Luz; f: number; gx: number; gy: number; d: number }
+// (27 dic: se pedían de tres a cinco veces por cuerpo y por cuadro, para la sombra, el volumen, el filo y la claridad. Se cuentan una)
+const memoInf = new WeakMap<object, { L: Luz[]; px: number; py: number; a: Influencia[] | null; s: Influencia[] | null }>();
 function influencias(e: Ent, px: number, py: number, paraSombra = false): Influencia[] {
-  const out: Influencia[] = [];
+  let m = memoInf.get(e); if (!m) memoInf.set(e, (m = { L: luces, px, py, a: null, s: null })); else if (m.L !== luces || m.px !== px || m.py !== py) { m.L = luces; m.px = px; m.py = py; m.a = m.s = null; }
+  const ya = paraSombra ? m.s : m.a; if (ya) return ya; const out: Influencia[] = [];
   for (const l of luces) {
     if (l.de === e || (paraSombra && l.sinSombra)) continue;
-    const gx = px - l.x, gy = (py - l.y) * 2; // piso sin aplastar
-    const d = Math.hypot(gx, gy);
-    if (d >= l.r) continue;
-    const f = l.k * Math.pow(1 - d / l.r, 0.8);
+    const gx = px - l.x, gy = (py - l.y) * 2, d2 = gx * gx + gy * gy; // piso sin aplastar
+    if (d2 >= l.r * l.r) continue;
+    const d = Math.sqrt(d2), f = l.k * Math.pow(1 - d / l.r, 0.8);
     if (f < 0.04) continue;
     out.push({ l, f, gx, gy, d });
   }
-  out.sort((a, b) => b.f - a.f);
-  return paraSombra ? out.slice(0, 5) : out.slice(0, 3);
+  if (out.length > 1) out.sort((a, b) => b.f - a.f); const n = paraSombra ? 5 : 3; if (out.length > n) out.length = n; if (paraSombra) m.s = out; else m.a = out; return out;
 }
 
 const estadoSombras = new Map<number, { t: number; s: Map<string, { gx: number; gy: number; len: number; a: number }> }>();
@@ -631,17 +640,26 @@ export function volumenDeLuz(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, p
   if (!q.img || (window as any).__cuerpoLavado || ahorroDe(e as any) >= 1) return; let sx = 0, sy = 0, s = 0;
   for (const i of influencias(e, px, py)) { if (i.l.blanca) continue; const n = Math.max(1, i.d); sx -= (i.gx / n) * i.f; sy -= (i.gy / n) * 0.5 * i.f; s += i.f; }
   const V = (window as any).__volumen ?? VOLUMEN, k = Math.min(1, s * V.k) * tapa; if (k < 0.08) return;
-  const n = Math.hypot(sx, sy), dir = Math.min(1, n / (s * 0.6)), ux = n > 1e-3 ? sx / n : 0, uy = n > 1e-3 ? sy / n : -1, hw = Math.min(q.w * 0.5, q.ay * 0.26), hh = q.ay * 0.5, ext = Math.abs(ux) * hw + Math.abs(uy) * hh, mx = q.ax, my = q.ay * 0.52;
-  const g = gctx.createLinearGradient(mx + ux * ext, my + uy * ext, mx - ux * ext, my - uy * ext), c = (v: number[], m: number) => `rgb(${v.map((x, i) => Math.round(V.medio[i] + (x - V.medio[i]) * m)).join(',')})`; // (rodeado de fuegos no hay lado de sombra: parejo)
-  g.addColorStop(0, c(V.claro, 0.35 + 0.65 * dir)); g.addColorStop(0.46, c(V.medio, 1)); g.addColorStop(1, c(V.sombra, dir)); if (!silueta(q, g)) return;
-  const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = k; ctx.drawImage(tmp, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); ctx.imageSmoothingEnabled = su;
+  // (el lado de la luz en 32 rumbos y su fuerza en 8 escalones: con eso el dibujo se guarda, guardado_luz.ts)
+  const n = Math.hypot(sx, sy), fino = (window as any).__luzSinGuardar, d0 = Math.min(1, n / (s * 0.6)), dir = fino ? d0 : Math.round(d0 * 8) / 8, ru = rumbo32(n > 1e-3 ? sx : 0, n > 1e-3 ? sy : -1), an = (ru / 32) * Math.PI * 2, ux = fino ? (n > 1e-3 ? sx / n : 0) : Math.cos(an), uy = fino ? (n > 1e-3 ? sy / n : -1) : Math.sin(an);
+  const cvV = guardado(q, (1 << 24) | (ru << 8) | Math.round(dir * 8), (en) => {
+    const hw = Math.min(q.w * 0.5, q.ay * 0.26), hh = q.ay * 0.5, ext = Math.abs(ux) * hw + Math.abs(uy) * hh, mx = q.ax, my = q.ay * 0.52;
+    const g = gctx.createLinearGradient(mx + ux * ext, my + uy * ext, mx - ux * ext, my - uy * ext), c = (v: number[], m: number) => `rgb(${v.map((x, i) => Math.round(V.medio[i] + (x - V.medio[i]) * m)).join(',')})`; // (rodeado de fuegos no hay lado de sombra: parejo)
+    g.addColorStop(0, c(V.claro, 0.35 + 0.65 * dir)); g.addColorStop(0.46, c(V.medio, 1)); g.addColorStop(1, c(V.sombra, dir)); return silueta(q, g, en); }); if (!cvV) return;
+  const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = k; ctx.drawImage(cvV, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); ctx.imageSmoothingEnabled = su;
 }
 /** Lo que multiplica la luz del fuego en el cuerpo: el lado que la mira, el medio y el de sombra (que tira a frío). `k`: con cuánta luz llega entero. */
 const VOLUMEN = { claro: [214, 200, 186], medio: [150, 136, 130], sombra: [84, 78, 96], k: 1.1 };
 
 /** Reflejo de las luces de color sobre el cuerpo: el lado que mira a la luz se enciende con su color. */
+/** Cuánto se enciende el canto de un cuerpo que mira a la luz. */
+function filoDeLuz(q: Cuadro, esc: number, f: number, ux: number, fs: number): number {
+  const a = q.w * q.h, flaca = a > 0 ? Math.min(1, (q.w * 0.5) / Math.max(1, q.h * 0.42)) : 1; void esc;
+  return Math.min(0.6, f * 0.8) * (0.3 + 0.7 * Math.abs(ux)) * (0.55 + 0.45 * flaca) * (((window as any).__filoK as number | undefined) ?? 1) * fs * (relieveActivo() && !(window as any).__filoNeon ? 0.45 : 1); // (__filoK: las películas lo bajan en un plano cerrado. Con la luz avanzada el pase de la tarjeta vuelve a encender ese mismo canto y junto a una luz fría salía un neón blanco de dos puntos: ahí va a menos de la mitad. `__filoNeon` lo de antes)
+}
 export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: number, py: number, esc: number) {
   if (!q.img) return;
+  const fino = (window as any).__luzSinGuardar;
   const ah = ahorroDe(e as any); if (ah >= 2) return; // (nucleo/calidad.ts: con el aparato trabado, los comunes van sin filo)
   const inf = influencias(e, px, py).filter((i) => !i.l.blanca).slice(0, ah || q.w * q.h * esc * esc > 50000 ? 1 : 2);
   for (const i of inf) {
@@ -653,22 +671,36 @@ export function reflejos(ctx: CanvasRenderingContext2D, e: Ent, q: Cuadro, px: n
     // dejaban los cuerpos que reciben de a varios rayos en blanco, segunda pasada de render/arcanista.ts)
     const fs = (i.l as any).filoSuave ? 0.4 : 1;
     const fuerza = Math.min(0.2, i.f * 0.24) * fs;
+    // (27 dic 2026) el baño y el filo de la misma luz, en un solo dibujo: la suma de los dos repartida según la fuerza de cada uno (en veinticuatroavos), pegada con la suma de las dos fuerzas. Da lo
+    // mismo que pegar uno y después el otro y son la mitad de lienzos. `__luzSinGuardar` y `__luzDeADos` los dos por separado, como antes
+    if (!fino && !(window as any).__luzDeADos && !(window as any).__sinFilo) {
+      const fj = filoDeLuz(q, esc, i.f, ux, fs), f1 = fuerza >= 0.03 ? fuerza : 0, f2 = fj >= 0.06 ? fj : 0, su = f1 + f2; if (su <= 0) continue;
+      const pa = Math.round((f1 / su) * 24), alta = i.l.h > 30, ru = rumbo32(ux, uy), an = (ru / 32) * Math.PI * 2, bx = Math.cos(an), by = Math.sin(an), k = Math.max(1, Math.round(1.6 / Math.max(0.5, esc))), ox = Math.round(-ux * k), oy = Math.round(-uy * k), im = imgDe(q); if (!im) continue;
+      const cv2 = guardado(q, 6 * 4294967296 + ((((((pa * 32 + ru) * 2 + (alta ? 1 : 0)) * 16 + ox + 8) * 16 + oy + 8) * 4096) + clave12(i.l.c)), (en) => { try {
+        const [r, v, z] = i.l.c; en.globalCompositeOperation = 'copy'; en.fillStyle = `rgba(${Math.min(255, r + 40)},${Math.min(255, v + 30)},${Math.min(255, z + 20)},${1 - pa / 24})`; en.fillRect(0, 0, q.w, q.h); if (pa < 24) { en.globalCompositeOperation = 'destination-out'; en.drawImage(im, q.x, q.y, q.w, q.h, ox, oy, q.w, q.h); }
+        if (pa > 0) { const mx = q.ax, my = q.ay * 0.55, ext = Math.max(q.w, q.h) * 0.6, g = gctx.createLinearGradient(mx + bx * ext, my + by * ext - (alta ? ext * 0.3 : 0), mx - bx * ext, my - by * ext); g.addColorStop(0, hex(i.l.c, 1)); g.addColorStop(0.3, hex(i.l.c, 0.25)); g.addColorStop(0.5, hex(i.l.c, 0));
+          en.globalCompositeOperation = 'lighter'; en.globalAlpha = pa / 24; en.fillStyle = g; en.fillRect(0, 0, q.w, q.h); en.globalAlpha = 1; }
+        en.globalCompositeOperation = 'destination-in'; en.drawImage(im, q.x, q.y, q.w, q.h, 0, 0, q.w, q.h); en.globalCompositeOperation = 'source-over'; return true; } catch { en.globalAlpha = 1; en.globalCompositeOperation = 'source-over'; return false; } });
+      if (cv2) { const sv = ctx.imageSmoothingEnabled, ga = ctx.globalAlpha, gc = ctx.globalCompositeOperation; ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = su; ctx.drawImage(cv2, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.imageSmoothingEnabled = sv; ctx.globalAlpha = ga; ctx.globalCompositeOperation = gc; }
+      continue;
+    }
     if (fuerza >= 0.03) {
-      const mx = q.ax, my = q.ay * 0.55, ext = Math.max(q.w, q.h) * 0.6;
-      const g = gctx.createLinearGradient(mx + ux * ext, my + uy * ext - (i.l.h > 30 ? ext * 0.3 : 0), mx - ux * ext, my - uy * ext);
-      g.addColorStop(0, hex(i.l.c, 1)); g.addColorStop(0.3, hex(i.l.c, 0.25)); g.addColorStop(0.5, hex(i.l.c, 0));
-      if (silueta(q, g)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fuerza; ctx.drawImage(tmp, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); }
+      const alta = i.l.h > 30, ru = rumbo32(ux, uy), an = (ru / 32) * Math.PI * 2, bx = fino ? ux : Math.cos(an), by = fino ? uy : Math.sin(an);
+      const cvB = guardado(q, (2 << 24) | (ru << 13) | (alta ? 4096 : 0) | clave12(i.l.c), (en) => { const mx = q.ax, my = q.ay * 0.55, ext = Math.max(q.w, q.h) * 0.6;
+        const g = gctx.createLinearGradient(mx + bx * ext, my + by * ext - (alta ? ext * 0.3 : 0), mx - bx * ext, my - by * ext);
+        g.addColorStop(0, hex(i.l.c, 1)); g.addColorStop(0.3, hex(i.l.c, 0.25)); g.addColorStop(0.5, hex(i.l.c, 0)); return silueta(q, g, en); });
+      if (cvB) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fuerza; ctx.drawImage(cvB, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); }
     }
     // (más fuerte cuando la luz viene de un costado; las figuras flacas, como un esqueleto, son casi todo borde: con la
     // luz encima o detrás el filo las contorneaba enteras como un fantasma, así que ahí baja)
-    const flaca = (() => { const a = q.w * q.h; return a > 0 ? Math.min(1, (q.w * 0.5) / Math.max(1, q.h * 0.42)) : 1; })();
-    const filo = Math.min(0.6, i.f * 0.8) * (0.3 + 0.7 * Math.abs(ux)) * (0.55 + 0.45 * flaca) * (((window as any).__filoK as number | undefined) ?? 1) * fs * (relieveActivo() && !(window as any).__filoNeon ? 0.45 : 1); // (__filoK: las películas lo bajan en un plano cerrado. Con la luz avanzada el pase de la tarjeta vuelve a encender ese mismo canto y junto a una luz fría salía un neón blanco de dos puntos: ahí va a menos de la mitad. `__filoNeon` lo de antes)
-    if ((window as any).__sinFilo || filo < 0.06 || !silueta(q, `rgb(${Math.min(255, i.l.c[0] + 40)},${Math.min(255, i.l.c[1] + 30)},${Math.min(255, i.l.c[2] + 20)})`)) continue;
+    const filo = filoDeLuz(q, esc, i.f, ux, fs);
+    if ((window as any).__sinFilo || filo < 0.06) continue;
     // lo que queda de la silueta después de restarle ella misma corrida hacia la luz es el canto que la mira
-    const k = Math.max(1, Math.round(1.6 / Math.max(0.5, esc)));
-    tctx.globalCompositeOperation = 'destination-out'; tctx.drawImage(q.img, q.x, q.y, q.w, q.h, Math.round(-ux * k), Math.round(-uy * k), q.w, q.h); tctx.globalCompositeOperation = 'source-over';
+    const k = Math.max(1, Math.round(1.6 / Math.max(0.5, esc))), ox = Math.round(-ux * k), oy = Math.round(-uy * k), cvF = guardado(q, (3 << 24) | ((ox + 8) << 16) | ((oy + 8) << 12) | clave12(i.l.c), (en) => {
+      if (!silueta(q, `rgb(${Math.min(255, i.l.c[0] + 40)},${Math.min(255, i.l.c[1] + 30)},${Math.min(255, i.l.c[2] + 20)})`, en)) return false;
+      en.globalCompositeOperation = 'destination-out'; en.drawImage(q.img!, q.x, q.y, q.w, q.h, ox, oy, q.w, q.h); en.globalCompositeOperation = 'source-over'; return true; }); if (!cvF) continue;
     const su = ctx.imageSmoothingEnabled; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = filo;
-    ctx.drawImage(tmp, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); ctx.imageSmoothingEnabled = su;
+    ctx.drawImage(cvF, 0, 0, q.w, q.h, px - q.ax * esc, py - q.ay * esc, q.w * esc, q.h * esc); ctx.restore(); ctx.imageSmoothingEnabled = su;
   }
 }
 

@@ -66,6 +66,8 @@ const ZONA: Record<string, Partial<Lugar>> = {
 function lugarDe(id: string): Lugar {
   const z: any = ZONAS[id]; const t = TEMA[z?.tema] ?? TEMA.cripta, q = { ...t, ...(ZONA[id] ?? {}) }; if (z?.casa) return { ...q, eco: 'casa', base: [['viento', 0.5, 650]], suelto: [['s_madera', 4], ['s_respiro', 1], ['s_portazo', 1.4], ['s_rafaga', 1.4]], cada: [4, 10], agua: null }; return q;
 }
+/** Qué eco tiene una zona (para armarlo antes de llegar). */
+export const ecoDeZona = (id: string) => lugarDe(id).eco;
 // ------------------------------------------------------------------ lo que suena desde un sitio
 // (todo lo que arde suena según el tamaño de su llama: el asador, el fogón, los tambores, la torre. Una vela no se oye)
 const FUEGO = /fogata|hoguera|columna_fuego|geiser|brasero|antorcha|pira|horno|fragua|forja|caldero|incensario|candelabro_grande|trampa_brasero/; const quietos = new WeakMap<object, { n: number; f: [number, number, number][] }>();

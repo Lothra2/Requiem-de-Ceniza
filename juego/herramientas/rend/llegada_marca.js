@@ -1,0 +1,3 @@
+// llegada_marca.js: init de `MIRA`. Cada cuadro pasa por una función con el nombre del estado del juego, así el perfil sabe cuáles son de jugar y cuáles de la pantalla del viaje. En `__ml` quedan los de más de 40 ms
+(() => { const L = window.__ml = []; const o = window.requestAnimationFrame.bind(window); let n = 0; function cuadroJugando(f, t) { f(t); } function cuadroViajando(f, t) { f(t); }
+  window.requestAnimationFrame = (f) => o((t) => { const a = performance.now(), e = window.__estado?.(); if (e === 'juego') { n++; cuadroJugando(f, t); } else { n = 0; cuadroViajando(f, t); } const d = performance.now() - a; if (d > 40) L.push([+(a / 1000).toFixed(1), Math.round(d), e, n, window.__juego?.()?.zona?.id ?? '']); }); })();

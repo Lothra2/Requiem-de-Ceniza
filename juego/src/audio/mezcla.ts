@@ -33,11 +33,15 @@ function impulso(id: string): AudioBuffer {
   impulsos.set(id, b); return b;
 }
 let salas: { c: ConvolverNode; en: GainNode; sal: GainNode; id: string }[] = [], sala = '', cambio = 0;
+// (27 dic 2026: armar el eco de un lugar son 40 a 60 ms de cuentas en el hilo del juego, y caían en el primer cuadro de la zona nueva. Se arma con la pantalla del viaje puesta. `__ecoAlLlegar` lo de antes)
+let armado: { id: string; c: ConvolverNode } | null = null;
+const convolucion = (id: string): ConvolverNode => { if (armado?.id === id) { const c = armado.c; armado = null; return c; } const c = g!.ac.createConvolver(); c.buffer = impulso(id); return c; };
+export function preparaLugar(id: string) { if (!g || G.__sonidoViejo || G.__ecoAlLlegar) return; if (!(id in ECOS)) id = 'abierto'; if (id === sala || armado?.id === id) return; armado = null; armado = { id, c: convolucion(id) }; }
 /** El eco del lugar: el de antes se va mientras entra el nuevo. */
 export function lugar(id: string) {
   if (!g || G.__sonidoViejo) return; if (!(id in ECOS)) id = 'abierto'; if (id === sala) return; sala = id; const t = g.ac.currentTime;
   for (const s of salas) { s.sal.gain.cancelScheduledValues(t); s.sal.gain.setTargetAtTime(0, t, 0.35); const v = s; setTimeout(() => { try { g!.reverb.disconnect(v.en); v.en.disconnect(); v.sal.disconnect(); } catch { /* ya */ } }, 2600); }
-  salas = []; const c = g.ac.createConvolver(); c.buffer = impulso(id); const en = gana(1, c), sal = gana(0, g.maestro); c.connect(sal); g.reverb.connect(en); sal.gain.setTargetAtTime(ECOS[id].v * 0.9, t + 0.02, 0.35); salas.push({ c, en, sal, id }); cambio++;
+  salas = []; const c = convolucion(id); const en = gana(1, c), sal = gana(0, g.maestro); c.connect(sal); g.reverb.connect(en); sal.gain.setTargetAtTime(ECOS[id].v * 0.9, t + 0.02, 0.35); salas.push({ c, en, sal, id }); cambio++;
 }
 export const lugarVivo = () => sala;
 

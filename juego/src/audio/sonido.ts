@@ -13,7 +13,7 @@
 import { arrancarBanco, tomar, gananciaDe, enBanco, casiLista, hayBucle, precalentar } from './banco';
 import { abrirOrquesta, orquestaViva, listaOrquesta, pedirOrquesta, nota as notaOrq, golpe as golpeOrq, type ComoToca } from './orquesta';
 import { crearObra, crearSuelta, listaObra, pasoObra, calmaObra, finObra, soltarObra, pasoGuerra, pasoGuerraDe, pedidoGuerra, hayObra, actoDe, cadencia, PIDE_CADENCIA, type Obra } from './partitura';
-import { conectarMezcla, tocarToma, agachar, lugar, fondo, fondoFuera, hacerSitio, anotarVoz, importancia, limpiarBucles, type Fondo } from './mezcla';
+import { conectarMezcla, tocarToma, agachar, lugar, preparaLugar, fondo, fondoFuera, hacerSitio, anotarVoz, importancia, limpiarBucles, type Fondo } from './mezcla';
 
 export type Musica =
   | 'menu' | 'intro'
@@ -3485,6 +3485,8 @@ export const Sonido = {
 
   /** El eco del lugar (audio/mezcla.ts): 'abierto', 'bosque', 'cripta', 'catedral', 'cueva'... */
   lugar(id: string): void { try { if (listo) lugar(id); } catch { /* nada */ } },
+  /** El eco del lugar al que se va, armado mientras la pantalla del viaje tapa. */
+  preparaLugar(id: string): void { try { if (listo) preparaLugar(id); } catch { /* nada */ } },
   /** Lo que suena seguido alrededor (el viento ancho, el río a la izquierda). Devuelve false si todavía no hay grabaciones. */
   fondo(l: Fondo[]): boolean { try { if (!listo || ac.state !== 'running' || !l.length || !hayBucle(l[0].id)) return false; fondo(l); return true; } catch { return false; } },
   fondoFuera(seg = 1.5): void { try { if (listo) { fondoFuera(seg); setTimeout(limpiarBucles, seg * 1000 + 1500); } } catch { /* nada */ } },

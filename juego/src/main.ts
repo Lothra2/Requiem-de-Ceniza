@@ -35,7 +35,8 @@ import { precalentarVigilia } from './ui/vigilia';
 import { Sonido } from './audio/sonido';
 import { adelantar } from './audio/banco';
 import { textoGotico } from './ui/texto_gotico';
-import { entorno, entornoFuera } from './audio/entorno';
+import { entorno, entornoFuera, ecoDeZona } from './audio/entorno';
+import { loteOculto, loteEsperan } from './render/relieve_lote';
 import { T, TT, texto, ancho, IDI, fijarIdioma, tooltip, pasoPrecalentar } from './ui/comun';
 import { dibujarFinal, dibujarEntreacto, dibujarRevelacion, dibujarCiclo } from './ui/menus';
 import { dibujarCine, precargarCine, claveCine, claveFinal, marcasCine, hayCine, soltarCine } from './ui/cine';
@@ -180,7 +181,7 @@ import { OFICIOS } from './juego/merc';
 import { cerrarPaso, abrirPaso } from './nucleo/red';
 import './juego/reglas_ganchos';
 
-let calentarMundo = 0;
+let calentarMundo = 0, calentarHud = false;
 type Estado = 'carga' | 'intro' | 'menu' | 'seleccion' | 'crear' | 'opciones' | 'juego' | 'zona' | 'final' | 'entreacto' | 'revelacion' | 'ciclo' | 'cine';
 let finalT = 0;
 // historia: la cinemática entre actos espera a que se cierre el diálogo; la revelación lleva al final si se elige al caer Aun-Saar
@@ -416,7 +417,15 @@ async function irAZona(id: string, entrada: string) {
   if (luzEscalera) await Promise.race([luzEscalera, new Promise((r) => setTimeout(r, 3000))]);
   if (!(window as any).__sinCalentarMundo) { calentarMundo = 2; const t0c = performance.now(); while (calentarMundo > 0 && estado === 'zona' && performance.now() - t0c < 3000) await new Promise((r) => setTimeout(r, 16)); calentarMundo = 0;
     // (y los trozos del piso que se van a ver, pintados antes de abrir la pantalla)
-    const zc = j.zona, t1c = performance.now(); while (!sueloListo(zc) && estado === 'zona' && performance.now() - t1c < 4000) { calentarMundo = 1; await new Promise((r) => setTimeout(r, 24)); } calentarMundo = 0; }
+    const zc = j.zona, t1c = performance.now(); while (!sueloListo(zc) && estado === 'zona' && performance.now() - t1c < 4000) { calentarMundo = 1; await new Promise((r) => setTimeout(r, 24)); } calentarMundo = 0;
+    // (27 dic 2026: y lo que hacía largos los cuadros del primer segundo ya jugando: las láminas de relieve de lo que se ve, que bajaban y subían a la tarjeta con la zona abierta, el eco del lugar, y el HUD con las
+    //  letras de la zona nueva. Se espera a lo sumo segundo y medio, y casi siempre mucho menos. `__llegadaDeUna` lo de antes)
+    if (!(window as any).__llegadaDeUna) {
+      const t2c = performance.now(), tope = memoriaJusta() ? 700 : 1500, un = async () => { calentarMundo = 1; while (calentarMundo > 0 && estado === 'zona' && performance.now() - t2c < tope) await new Promise((r) => setTimeout(r, 8)); }; let quietos = 0, vueltas = 0;
+      loteOculto(true); calentarHud = true; Sonido.preparaLugar(ecoDeZona(id));
+      while (estado === 'zona' && performance.now() - t2c < tope && quietos < 2) { faltantes.n = 0; await un(); vueltas++; quietos = faltantes.n > 0 || loteEsperan() > 0 ? 0 : quietos + 1; }
+      calentarMundo = 0; calentarHud = false; loteOculto(false); (window as any).__llegada = { zona: id, ms: Math.round(performance.now() - t2c), vueltas, faltan: faltantes.n, esperan: loteEsperan() };
+    } }
   if (!(window as any).__cargaVieja) while (tEstado < 0.5 && estado === 'zona') await new Promise((r) => setTimeout(r, 30));
   precargarViaje(z.acto); precargarViaje(z.acto + 1);
   estado = 'juego'; tEstado = 0; abrirPaso(); if (laminasLuego?.z === id) void asegurar(laminasLuego.s); laminasLuego = null;
@@ -1156,7 +1165,7 @@ function paso(dt: number) {
   if (estado !== 'juego' && estado !== 'zona') entornoFuera();
   switch (estado) {
     case 'carga': pantallaCarga(cargaK, cargaMsg, tiempo); break;
-    case 'zona': if (calentarMundo > 0 && j) { const jc = j; try { enMundo(() => dibujarMundo(jc, 0, tiempo)); } catch { /* se pinta de verdad al entrar */ } calentarMundo--; (window as any).__mundoCalentado = ((window as any).__mundoCalentado ?? 0) + 1; }
+    case 'zona': if (calentarMundo > 0 && j) { const jc = j; try { enMundo(() => dibujarMundo(jc, 0, tiempo)); } catch { /* se pinta de verdad al entrar */ } calentarMundo--; (window as any).__mundoCalentado = ((window as any).__mundoCalentado ?? 0) + 1; if (calentarHud && j) { calentarHud = false; hudEscondido(j); } }
       if (!pantallaViaje(cargaK, cargaMsg, tiempo, cargaActo)) pantallaCarga(cargaK, cargaMsg, tiempo); break;
     case 'entreacto': {
       entreT += dt;
@@ -1526,6 +1535,11 @@ arrancar();
 let catedralForzada: string | null = null;
 (window as any).__catedral = (v?: string) => { catedralForzada = v || null; return catedralForzada; };
 
+/** (27 dic 2026) El HUD de la zona a la que se llega, pintado una vez debajo de la pantalla del viaje: hornea sus piezas y forja las letras nuevas (el nombre de la zona, la misión). Sin ratón ni teclas: nada se aprieta. */
+function hudEscondido(jj: Juego) {
+  const de = { ...E }; Object.assign(E, { x: -9999, y: -9999, izq: false, der: false, clicIzq: false, clicDer: false, soltoIzq: false, soltoDer: false, rueda: 0, teclas: new Set(), pulsadas: new Set() });
+  ctx.save(); try { dibujarMapa(jj, false); dibujarArriba(jj, null); dibujarHud(jj, tiempo); } catch { /* se pinta de verdad al entrar */ } finally { ctx.restore(); Object.assign(E, de); }
+}
 /**
  * El HUD de abajo: la barra de siempre (PC) o el táctil, o el HUD forjado si está encendido (window.__hudNuevo u
  * opciones.hud = 'forja'). Con el forjado, la PC con pantalla táctil sigue con el panel de PC (que también se toca):

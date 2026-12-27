@@ -9,6 +9,7 @@ import type { Juego } from '../juego/mundo';
 import type { Cuadro } from '../motor/assets';
 import { cuadrosDeFirma, firmaVivosAhora, parcialB, deFirmaB } from '../motor/pintor';
 import { motorB, armarB, cuadroB } from '../motor/pintor_b';
+import { vueloActivo } from '../motor/vuelo_b';
 import { cuerpoDe, equipoDibujo } from '../juego/heroe';
 import { silueta } from './heroe_cuadros';
 import { memoriaJusta } from '../motor/memoria_tactil';
@@ -36,7 +37,7 @@ export function veraz(j: Juego, fs: Cuadro[], acc: string, dir: string): Cuadro[
   Object.assign(vistaHeroe, { acc, dir, t: performance.now() / 1000 });
   // la página del 3D se calienta al entrar: se carga y pinta un cuadro (el primero de todos compila los sombreadores, 1,5 a 2 s)
   // (teléfono: no se calienta para el héroe horneado: la página del 3D son 100 a 150 MB justo al entrar a la zona; se abre cuando hay equipo que pintar)
-  if (!caliente && !W_().__motorBFrio && !(memoriaJusta() && ((j as any).firma ?? 'base') === 'base')) { caliente = true; const d = j.heroe.d; setTimeout(() => { void motorB().then((w) => { const rc = W_().__capaB?.recetas?.[d.clase]?.quieto; if (!rc) return; const t0 = performance.now(); try { armarB(w, d.clase, cuerpoDe(d), equipoDibujo(d)); cuadroB(w, rc, 0, 's', 45); } catch { /* nada */ } W_().__calentarB = Math.round(performance.now() - t0); }).catch(() => { caliente = false; }); }, 2500); }
+  if (!caliente && !W_().__motorBFrio && !(memoriaJusta() && ((j as any).firma ?? 'base') === 'base')) { caliente = true; const d = j.heroe.d; setTimeout(() => { if (vueloActivo() && !W_().__calentarDoble) return; /* (27 dic 2026: con el héroe en vuelo la página ya está caliente, y armarlo aquí con otra clave obligaba a armarlo de nuevo en el cuadro siguiente: un cuarto de segundo parado a los 2,5 s de entrar) */ void motorB().then((w) => { const rc = W_().__capaB?.recetas?.[d.clase]?.quieto; if (!rc) return; const t0 = performance.now(); try { armarB(w, d.clase, cuerpoDe(d), equipoDibujo(d)); cuadroB(w, rc, 0, 's', 45); } catch { /* nada */ } W_().__calentarB = Math.round(performance.now() - t0); }).catch(() => { caliente = false; }); }, 2500); }
   const firma = (j as any).firma as string | undefined;
   if (!firma || firma === 'base') return fs;
   const q0 = fs[0];

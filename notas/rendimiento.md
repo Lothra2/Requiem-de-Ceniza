@@ -296,6 +296,14 @@ para volver a lo de antes.
     (`podarRelieves` en `assets.ts`, al viajar y cada segundo y medio): quedan entre 350 y 650 MB y la página en unos 2,3 GB. `__relSinPoda`.
   - Los cajones de la luz guardada llegaban al tope con medidas de otros sitios y desde ahí la luz volvía a armarse en cada cuadro. Ahora el que nadie miró en cuatro segundos deja su lugar (`hacerSitio` en `guardado_luz.ts`).
   - Lo demás no crece: lienzos vivos, sonidos abiertos (unos 130 MB) y lo leído de los cuerpos siguen a las láminas que hay.
+- **El primer segundo de cada zona** (27 dic, segunda vuelta). Con la pantalla del viaje ya quitada quedaban de uno a cinco cuadros de 60 a 165 ms por llegada. Todo eso ahora pasa con la pantalla puesta (`irAZona` en
+  `main.ts`, `__llegadaDeUna` lo de antes): se sigue pintando el mundo escondido hasta que lo que se ve tiene su relieve arriba (a lo sumo 1,5 s en el PC y 0,7 en el teléfono, `window.__llegada` dice cuánto fue), se pinta
+  el HUD una vez debajo (`hudEscondido`: hornea sus piezas y forja el nombre de la zona y la misión, sin ratón ni teclas) y se arma el eco del lugar (`preparaLugar` en `mezcla.ts`, 40 a 60 ms, `__ecoAlLlegar`).
+  - Ya jugando entra **una** franja de relieve por cuadro y no tres (`__subidaDeATres`): la fila de la tarjeta tiene sitio para una o dos, y la tercera esperaba 40 ms a que terminara de pintar.
+  - A los 2,5 s de entrar a la partida el héroe se armaba dos veces seguidas (el calentamiento de `heroe_veraz.ts` le quitaba el cuerpo al que ya estaba en vuelo): un cuarto de segundo parado. `__calentarDoble`.
+  - Medida: `LLEGADA=<prefijo> SOLO_LLEGADA=1 MIRA=juego/herramientas/rend/llegada_marca.js node juego/herramientas/rend/viajes.cjs <zonas> 4 <clase>` guarda el perfil de cada viaje y de su primer segundo y medio, y
+    `llegada.py <perfil>` dice qué gasta cada cuadro largo. Cinco zonas, antes y ahora: cuadros de más de 100 ms 5 y 6 a 0, de más de 60 ms 17 y 13 a 7, el peor 165 a 95. El viaje dura 0,1 a 1,2 s más en la nube.
+  - `exceso.py <perfil>` junta el 10 % de cuadros más largos de una pelea y dice qué funciones gastan de más en ellos.
 - **En el teléfono** (`MOVIL=1` en `rend.cjs`: iPhone acostado; ahí no hay lote ni lienzos de la tarjeta para las láminas), la misma pelea de 53,8 a 32,3 ms por cuadro en la nube:
   - Con el tope de memoria lleno, `relDe` sumaba toda la memoria de láminas y relieves **por cada pieza dibujada**: un quinto del tiempo del juego. Se saca una vez por cuadro.
   - La luz de cada cuerpo (`medirLuz` en `escena.ts`) se lee directo y cada lectura cuesta unos 3 ms: había hasta catorce por cuadro. Van dos por cuadro como mucho, una cada seis cuadros si ese cuerpo ya tiene la suya, y se

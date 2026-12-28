@@ -1,0 +1,412 @@
+{
+ "id": "arcanista",
+ "nota": "La escribe herramientas/acto3d/exportar_heroe.cjs: no tocar a mano.",
+ "talla": 1,
+ "alto": 1.75,
+ "cortes": false,
+ "tallaDeHoy": 1.14,
+ "bytes": 1248812,
+ "triangulos": [16496, 5196],
+ "clips": {
+  "quieto": {
+   "dur": 2.1,
+   "bucle": true
+  },
+  "quieto_2": {
+   "dur": 3,
+   "bucle": false
+  },
+  "caminar": {
+   "dur": 0.96154,
+   "bucle": true,
+   "ev": {
+    "pie_l": 0.4487,
+    "pie_r": 0.9295
+   },
+   "zancada": 3.2692
+  },
+  "correr": {
+   "dur": 0.75758,
+   "bucle": true,
+   "ev": {
+    "pie_l": 0.4104,
+    "pie_r": 0.0316
+   },
+   "zancada": 4.0909
+  },
+  "atacar_1": {
+   "dur": 0.62,
+   "bucle": false,
+   "ev": {
+    "golpe": 0.3235
+   }
+  },
+  "atacar_1_sigue": {
+   "dur": 0.62,
+   "bucle": false,
+   "ev": {
+    "golpe": 0.3235
+   }
+  },
+  "atacar_2": {
+   "dur": 0.62,
+   "bucle": false,
+   "ev": {
+    "golpe": 0.3235
+   }
+  },
+  "atacar_2_sigue": {
+   "dur": 0.62,
+   "bucle": false,
+   "ev": {
+    "golpe": 0.3235
+   }
+  },
+  "atacar_3": {
+   "dur": 0.62,
+   "bucle": false,
+   "ev": {
+    "golpe": 0.3235
+   }
+  },
+  "atacar_3_sigue": {
+   "dur": 0.62,
+   "bucle": false,
+   "ev": {
+    "golpe": 0.3235
+   }
+  },
+  "lanzar": {
+   "dur": 0.6,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.3522
+   }
+  },
+  "lanzar_grande": {
+   "dur": 0.6,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.3522
+   }
+  },
+  "al_cielo": {
+   "dur": 0.72,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.4226
+   }
+  },
+  "abanico": {
+   "dur": 0.6,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.3522
+   }
+  },
+  "nova": {
+   "dur": 0.6,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.3522
+   }
+  },
+  "clavar": {
+   "dur": 0.72,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.4226
+   }
+  },
+  "canalizar": {
+   "dur": 1.6,
+   "bucle": true
+  },
+  "herido_f": {
+   "dur": 0.36,
+   "bucle": false
+  },
+  "herido_b": {
+   "dur": 0.36,
+   "bucle": false
+  },
+  "herido_l": {
+   "dur": 0.36,
+   "bucle": false
+  },
+  "herido_r": {
+   "dur": 0.36,
+   "bucle": false
+  },
+  "aturdido": {
+   "dur": 2,
+   "bucle": true
+  },
+  "morir_1": {
+   "dur": 1.7,
+   "bucle": false,
+   "ev": {
+    "cae": 0.95
+   }
+  },
+  "rodar": {
+   "dur": 0.72,
+   "bucle": false
+  },
+  "levantarse": {
+   "dur": 1.5,
+   "bucle": false
+  }
+ },
+ "poderes": {
+  "saeta_ignea": "lanzar",
+  "brasas_saltarinas": "abanico",
+  "bola_fuego": "lanzar_grande",
+  "muro_fuego": "abanico",
+  "combustion": "nova",
+  "lanza_magma": "lanzar_grande",
+  "meteoro": "al_cielo",
+  "sol_negro": "al_cielo",
+  "esquirla": "lanzar",
+  "armadura_escarcha": "nova",
+  "nova_escarcha": "nova",
+  "carambano": "lanzar_grande",
+  "sepulcro_hielo": "clavar",
+  "orbe_glacial": "lanzar_grande",
+  "ventisca": "al_cielo",
+  "edad_hielo": "clavar",
+  "chispa": "lanzar",
+  "latido_galvanico": "nova",
+  "arco_voltaico": "lanzar",
+  "rayo_cadena": "lanzar_grande",
+  "descarga_prismatica": "abanico",
+  "paso_tormenta": "nova",
+  "tempestad": "al_cielo",
+  "furia_firmamento": "al_cielo"
+ },
+ "vara": {
+  "hueso": "arma",
+  "mano": "hand_r",
+  "largo": 0.9817,
+  "punta": [0, 0.9817, 0],
+  "pie": [0, -0.695, 0],
+  "luz": "luz_vara"
+ },
+ "luces": {
+  "luz_vara": {
+   "color": [2.6, 1.05, 0.28],
+   "alcance": 7
+  }
+ },
+ "cadenas": [
+  {
+   "n": "tela_falda_a",
+   "huesos": ["tela_falda_a_1", "tela_falda_a_2", "tela_falda_a_3"],
+   "padre": "pelvis",
+   "rigidez": 20,
+   "radio": 0.0261,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1829
+  },
+  {
+   "n": "tela_falda_b",
+   "huesos": ["tela_falda_b_1", "tela_falda_b_2", "tela_falda_b_3"],
+   "padre": "pelvis",
+   "rigidez": 20,
+   "radio": 0.0261,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1948
+  },
+  {
+   "n": "tela_falda_c",
+   "huesos": ["tela_falda_c_1", "tela_falda_c_2", "tela_falda_c_3"],
+   "padre": "pelvis",
+   "rigidez": 20,
+   "radio": 0.0261,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1961
+  },
+  {
+   "n": "tela_falda_d",
+   "huesos": ["tela_falda_d_1", "tela_falda_d_2", "tela_falda_d_3"],
+   "padre": "pelvis",
+   "rigidez": 20,
+   "radio": 0.0261,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1792
+  },
+  {
+   "n": "tela_falda_e",
+   "huesos": ["tela_falda_e_1", "tela_falda_e_2", "tela_falda_e_3"],
+   "padre": "pelvis",
+   "rigidez": 20,
+   "radio": 0.0261,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1821
+  },
+  {
+   "n": "tela_falda_f",
+   "huesos": ["tela_falda_f_1", "tela_falda_f_2", "tela_falda_f_3"],
+   "padre": "pelvis",
+   "rigidez": 20,
+   "radio": 0.0261,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1871
+  },
+  {
+   "n": "tela_falda_g",
+   "huesos": ["tela_falda_g_1", "tela_falda_g_2", "tela_falda_g_3"],
+   "padre": "pelvis",
+   "rigidez": 20,
+   "radio": 0.0261,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1781
+  },
+  {
+   "n": "tela_falda_h",
+   "huesos": ["tela_falda_h_1", "tela_falda_h_2", "tela_falda_h_3"],
+   "padre": "pelvis",
+   "rigidez": 20,
+   "radio": 0.0261,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1883
+  },
+  {
+   "n": "tela_manto_a",
+   "huesos": ["tela_manto_a_1", "tela_manto_a_2"],
+   "padre": "spine_03",
+   "rigidez": 40,
+   "radio": 0.0104,
+   "choca": [0, 1, 2, 3, 4, 5, 7, 8],
+   "punta": 0.089
+  },
+  {
+   "n": "tela_manto_b",
+   "huesos": ["tela_manto_b_1", "tela_manto_b_2"],
+   "padre": "spine_03",
+   "rigidez": 40,
+   "radio": 0.0104,
+   "choca": [0, 1, 2, 3, 4, 5, 7, 8],
+   "punta": 0.1215
+  },
+  {
+   "n": "tela_manto_c",
+   "huesos": ["tela_manto_c_1", "tela_manto_c_2"],
+   "padre": "spine_03",
+   "rigidez": 40,
+   "radio": 0.0104,
+   "choca": [0, 1, 2, 3, 4, 5, 7, 8],
+   "punta": 0.1189
+  },
+  {
+   "n": "tela_manto_d",
+   "huesos": ["tela_manto_d_1", "tela_manto_d_2"],
+   "padre": "spine_03",
+   "rigidez": 40,
+   "radio": 0.0104,
+   "choca": [0, 1, 2, 3, 4, 5, 7, 8],
+   "punta": 0.1003
+  },
+  {
+   "n": "tela_manto_e",
+   "huesos": ["tela_manto_e_1", "tela_manto_e_2"],
+   "padre": "spine_03",
+   "rigidez": 40,
+   "radio": 0.0104,
+   "choca": [0, 1, 2, 3, 4, 5, 7, 8],
+   "punta": 0.0866
+  },
+  {
+   "n": "pelo_cola",
+   "huesos": ["pelo_cola_1", "pelo_cola_2", "pelo_cola_3", "pelo_cola_4"],
+   "padre": "spine_03",
+   "rigidez": 24,
+   "radio": 0.0104,
+   "choca": [5, 6, 7, 8],
+   "punta": 0.1138
+  },
+  {
+   "n": "pelo_lado_l",
+   "huesos": ["pelo_lado_l_1", "pelo_lado_l_2"],
+   "padre": "Head",
+   "rigidez": 36,
+   "radio": 0.0104,
+   "choca": [5, 6, 7, 8],
+   "punta": 0.0718
+  },
+  {
+   "n": "pelo_lado_r",
+   "huesos": ["pelo_lado_r_1", "pelo_lado_r_2"],
+   "padre": "Head",
+   "rigidez": 36,
+   "radio": 0.0104,
+   "choca": [5, 6, 7, 8],
+   "punta": 0.0536
+  },
+  {
+   "n": "tela_manga_l",
+   "huesos": ["tela_manga_l_1", "tela_manga_l_2"],
+   "padre": "lowerarm_l",
+   "rigidez": 26,
+   "radio": 0.0104,
+   "choca": [2, 3, 4],
+   "punta": 0.0705
+  },
+  {
+   "n": "tela_manga_r",
+   "huesos": ["tela_manga_r_1", "tela_manga_r_2"],
+   "padre": "lowerarm_r",
+   "rigidez": 26,
+   "radio": 0.0104,
+   "choca": [2, 3, 4],
+   "punta": 0.0711
+  }
+ ],
+ "capsulas": [
+  {
+   "de": "thigh_l",
+   "a": "calf_l",
+   "radio": 0.0751
+  },
+  {
+   "de": "thigh_r",
+   "a": "calf_r",
+   "radio": 0.0751
+  },
+  {
+   "de": "calf_l",
+   "a": "foot_l",
+   "radio": 0.0529
+  },
+  {
+   "de": "calf_r",
+   "a": "foot_r",
+   "radio": 0.0529
+  },
+  {
+   "de": "pelvis",
+   "a": "spine_02",
+   "radio": 0.128
+  },
+  {
+   "de": "spine_02",
+   "a": "neck_01",
+   "radio": 0.1237
+  },
+  {
+   "de": "neck_01",
+   "a": "Head",
+   "radio": 0.0853
+  },
+  {
+   "de": "upperarm_l",
+   "a": "lowerarm_l",
+   "radio": 0.0495
+  },
+  {
+   "de": "upperarm_r",
+   "a": "lowerarm_r",
+   "radio": 0.0495
+  }
+ ]
+}

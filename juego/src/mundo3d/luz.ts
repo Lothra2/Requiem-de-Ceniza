@@ -19,7 +19,7 @@ float trama(vec2 f) { ivec2 q = ivec2(floor(f + uPix)) & 3; return (B4[q.y * 4 +
 const F_LUZ = /* glsl */ `${CAB}
 layout(location = 0) out vec4 o;
 uniform sampler2D uG0, uG1, uG2, uD; uniform mat4 uInv, uVP; uniform vec4 uCam; /* hacia la cámara (orto) o su lugar; w 1 = perspectiva */ uniform vec2 uTam;
-uniform vec3 uLunaD, uLunaC, uRayoD, uRayoC, uCielo, uSuelo; uniform mat4 uLunaM, uRayoM; uniform sampler2DShadow uLunaS, uRayoS; uniform float uT, uRayoOn, uLejos;
+uniform vec3 uLunaD, uLunaC, uRayoD, uRayoC, uCielo, uSuelo, uRelleno; uniform mat4 uLunaM, uRayoM; uniform sampler2DShadow uLunaS, uRayoS; uniform float uT, uRayoOn, uLejos;
 uniform int uNL; uniform vec4 uLp[NL], uLc[NL]; uniform sampler2DShadow uAtl; uniform vec4 uAt; /* cara en puntos, 1/ancho, 1/alto, cerca */ uniform vec4 uNiebla; /* densidad, alto, ruido, cuánto toma de la luna */ uniform vec3 uNieblaC; uniform vec3 uHeroe; uniform float uAireK; uniform int uVer; /* laboratorio: ver una lámina sola */
 ${RUIDO_GLSL}
 ${BAYER}
@@ -35,13 +35,13 @@ void main() {
   vec3 P = lugar(vUv, d), V = uCam.w > .5 ? normalize(uCam.xyz - P) : uCam.xyz; float tr = trama(gl_FragCoord.xy);
   vec3 col = vec3(0.); float tipo = C.a * 255.;
   if (d < 1.) {
-    vec3 n = normalize(B.xyz * 2. - 1.), alb = lin(A.rgb); float asp = clamp(A.a, .06, 1.), metal = C.r, pasa = C.g, ao = B.a; float al = asp * asp;
+    vec3 n = normalize(B.xyz * 2. - 1.), alb = lin(A.rgb); if (tipo > 150.) alb = alb / (1. + max(alb.r, max(alb.g, alb.b)) * .75); /* (los cuerpos claros no se queman al lado de un fuego) */ float asp = clamp(A.a, .06, 1.), metal = C.r, pasa = C.g, ao = B.a; float al = asp * asp;
     /* oclusión del aire: ocho puntos en la media esfera, girados por trama */
     { float oc = 0.; float g = tr * 6.2831; vec3 t = normalize(abs(n.y) < .9 ? cross(vec3(0., 1., 0.), n) : cross(vec3(1., 0., 0.), n)), b = cross(n, t);
       for (int i = 0; i < 8; i++) { float fi = float(i), r = (fi + .6) / 8., an = g + fi * 2.399; float h = sqrt(1. - r * .85); vec3 s = (t * cos(an) + b * sin(an)) * sqrt(r * .85) + n * h; float R = mix(.35, 1.55, fract(fi * .618 + tr)); vec4 q = uVP * vec4(P + n * .05 + s * R, 1.); vec3 u = q.xyz / q.w * .5 + .5; float z = texture(uD, u.xy).r; float dz = (u.z - z) * uLejos; oc += step(.04, dz) * (1. - smoothstep(.8, 3.2, dz)); }
       ao *= 1. - oc / 8. * .85; }
     vec3 f0 = mix(vec3(.035), alb, metal), dif = alb * (1. - metal);
-    vec3 E = mix(uSuelo, uCielo, n.y * .5 + .5) * ao; vec3 S = vec3(0.);
+    vec3 E = mix(uSuelo, uCielo, n.y * .5 + .5) * ao; vec3 S = vec3(0.); { float k = dot(n, vec3(.62, .3, .725)) * .5 + .5; E += uRelleno * k * k * ao; } /* el relleno: lo que mira hacia uno nunca queda negro, como en una noche de cine */
     /* la luna */
     { float nl = dot(n, uLunaD), s = nl > -.4 ? solDe(uLunaS, uLunaM, P, n, uLunaD) : 0.; float k = max(nl, 0.) + pasa * max(-nl * .5 + .15, 0.); E += uLunaC * k * s * mix(1., ao, .35); vec3 H = normalize(uLunaD + V); S += uLunaC * s * max(nl, 0.) * min(ggx(max(dot(n, H), 0.), max(al, .012)) * .25, 5.) * (f0 + (1. - f0) * pow(1. - max(dot(V, H), 0.), 5.)); }
     /* el relámpago */
@@ -49,7 +49,7 @@ void main() {
     for (int i = 0; i < NL; i++) { if (i >= uNL) break; vec3 v = uLp[i].xyz - P; float q = length(v), R = uLp[i].w; if (q > R) continue; vec3 L = v / max(q, 1e-3); float nl = dot(n, L); float cae = 1. - q / R; cae = cae * cae * (3. - 2. * cae) / (1. + q * q * .045); float k = max(nl, 0.) * .85 + .15 * max(nl * .5 + .5, 0.) * ao + pasa * max(-nl * .6 + .1, 0.); if (cae * k <= 0.) continue; float s = uLc[i].w >= 0. ? luzDe(i, P + n * .06 - uLp[i].xyz, n) : 1.; vec3 c = uLc[i].rgb * cae; E += c * k * s * mix(1., ao, .5); vec3 H = normalize(L + V); S += c * s * max(nl, 0.) * min(ggx(max(dot(n, H), 0.), max(al, .015)) * .25, 6.) * (f0 + (1. - f0) * pow(1. - max(dot(V, H), 0.), 5.)); }
     col = dif * E + S * (1. + metal); col += alb * C.b * 7.;
     /* el filo de la noche en los cuerpos: se despegan del fondo */
-    if (tipo > 150.) { float f = pow(1. - max(dot(n, V), 0.), 2.6) * smoothstep(-.35, .5, dot(n, normalize(uLunaD + vec3(0., .4, 0.)))); col += (uLunaC * .22 + uCielo * .5) * f * (alb * .6 + .16); }
+    if (tipo > 150.) { float f = pow(1. - max(dot(n, V), 0.), 2.6) * smoothstep(-.35, .5, dot(n, normalize(uLunaD + vec3(0., .4, 0.)))); col += (uLunaC * .13 + uCielo * .3) * f * (alb * .7 + .07); }
   }
   if (uVer > 0) { vec3 n = normalize(B.xyz * 2. - 1.); if (uVer == 1) col = lin(A.rgb); if (uVer == 2) col = lin(n * .5 + .5); if (uVer == 3) col = vec3(solDe(uLunaS, uLunaM, P, n, uLunaD)) * .5; if (uVer == 4) col = vec3(B.a) * .5; if (uVer == 5) col = vec3(A.a) * .5; if (uVer == 6) col = vec3(tipo / 255.); if (uVer == 7) col = vec3(fract(P.xz * .1), fract(P.y * .25)); if (uVer == 8 && uNL > 0) col = vec3(luzDe(0, P + n * .06 - uLp[0].xyz, n)) * .5; o = vec4(d < 1. ? col : vec3(.1, 0., .1), 1.); return; }
   /* el aire: la niebla baja tiene cuerpo, la luna y los fuegos se ven en ella */
@@ -63,6 +63,7 @@ void main() {
 const F_AGUA = /* glsl */ `${CAB}
 layout(location = 0) out vec4 o; uniform sampler2D uH, uG0, uG1, uG2, uD; uniform mat4 uInv, uVP; uniform vec4 uCam; uniform vec2 uTam; uniform vec3 uCielo, uRayoC, uLunaC, uLunaD; uniform float uT, uLejos, uLluvia, uRayoOn;
 ${RUIDO_GLSL}
+float zde(ivec2 p) { return texelFetch(uD, clamp(p, ivec2(0), ivec2(uTam) - 1), 0).r * uLejos; }
 vec3 lugar(vec2 uv, float d) { vec4 q = uInv * vec4(vec3(uv, d) * 2. - 1., 1.); return q.xyz / q.w; }
 uniform vec3 uHeroe;
 /* el cielo de tormenta que se ve en el agua: nubes que corren, con el claro de la luna */
@@ -78,24 +79,24 @@ void main() {
     float paso = .28, t = .15; for (int i = 0; i < 30; i++) { t += paso; paso *= 1.09; vec4 q = uVP * vec4(P + R * t, 1.); vec3 u = q.xyz / q.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break; ivec2 k = ivec2(u.xy * uTam); float z = texelFetch(uD, k, 0).r, dz = (u.z - z) * uLejos; float tp = texelFetch(uG2, k, 0).a * 255.; if (dz > .02 && dz < 2.6 + paso && !(tp > 110. && tp < 130.)) { ref = texelFetch(uH, k, 0).rgb; hit = 1.; break; } }
     float F = .16 + .84 * pow(1. - max(dot(n, V), 0.), 4.); F = mix(F * 1.25, .42, hielo * .6); vec3 hondo = col; col = mix(hondo, ref, clamp(F + .18, 0., .92)); col += (uCielo + uRayoC * uRayoOn * .4) * min(length(g), 1.) * .5;
   }
+  ivec2 p = px; float z = zde(p);
+  /* el contorno: donde algo más cercano termina, su borde se oscurece; donde un canto sale hacia uno, se aclara */
+  { ivec2 L[4] = ivec2[4](ivec2(-1, 0), ivec2(1, 0), ivec2(0, 1), ivec2(0, -1)); float zi = zde(p + L[0]), zd = zde(p + L[1]), za = zde(p + L[2]), zb = zde(p + L[3]); float zs[4] = float[4](zi, zd, za, zb); float bor = 0.;
+    /* (el filo cae en el punto de atrás: los brazos y los dedos conservan todos los suyos) */
+    for (int i = 0; i < 4; i++) { float dz = z - zs[i]; if (dz < .3) continue; float tp = texelFetch(uG2, clamp(p + L[i], ivec2(0), ivec2(uTam) - 1), 0).a * 255.; float corte = tp > 150. ? .32 : tp > 70. && tp < 130. ? 90. : .8; bor = max(bor, smoothstep(corte, corte * 1.8, dz) * (tp > 150. ? .78 : .5)); }
+    vec3 n = texelFetch(uG1, p, 0).xyz * 2. - 1., na = texelFetch(uG1, clamp(p + ivec2(0, 1), ivec2(0), ivec2(uTam) - 1), 0).xyz * 2. - 1., nd = texelFetch(uG1, clamp(p + ivec2(1, 0), ivec2(0), ivec2(uTam) - 1), 0).xyz * 2. - 1.; float canto = 0.; if (tipo < 30. || tipo > 150.) { canto = max(1. - dot(n, na), 1. - dot(n, nd)); canto = smoothstep(.35, .9, canto) * step(abs(za - z) + abs(zd - z), .5); }
+    col *= 1. - bor; col *= 1. + canto * .3 * (1. - bor); }
   o = vec4(col, 1.);
 }`;
 
 const F_BAJA = /* glsl */ `${CAB} layout(location = 0) out vec4 o; uniform sampler2D uH; uniform vec2 uP; uniform float uCorte; void main() { vec3 s = vec3(0.); for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { vec3 c = texture(uH, vUv + (vec2(float(x), float(y)) - .5) * uP * 2.).rgb; float l = max(c.r, max(c.g, c.b)); s += min(c, vec3(9.)) * smoothstep(uCorte, uCorte * 2.2 + .001, l + .001); } o = vec4(s * .25, 1.); }`;
 const F_SUBE = /* glsl */ `${CAB} layout(location = 0) out vec4 o; uniform sampler2D uH, uM; uniform vec2 uP; uniform float uK; void main() { vec3 s = texture(uH, vUv).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 e = vec2(i < 2 ? -1. : 1., i % 2 == 0 ? -1. : 1.); s += texture(uH, vUv + e * uP).rgb * 1.; s += texture(uH, vUv + vec2(e.x * (i % 2 == 0 ? 1.4 : 0.), e.y * (i % 2 == 0 ? 0. : 1.4)) * uP).rgb * 2.; } o = vec4(s / 16. * uK + texture(uM, vUv).rgb, 1.); }`;
 
-const F_FIN = /* glsl */ `${CAB} layout(location = 0) out vec4 o; uniform sampler2D uH, uB, uD, uG1, uG2; uniform vec2 uTam; uniform float uLejos, uExp, uTono, uNegro, uVin, uT, uSat; uniform vec3 uSomb, uAltas; uniform vec4 uFundido; uniform float uTramaK;
+const F_FIN = /* glsl */ `${CAB} layout(location = 0) out vec4 o; uniform sampler2D uH, uB, uD, uG1, uG2; uniform vec2 uTam; uniform float uLejos, uExp, uTono, uNegro, uVin, uT, uSat; uniform vec3 uSomb, uAltas; uniform vec4 uFundido; uniform float uTramaK; uniform vec4 uOnda[4]; /* punto, radio y fuerza: el aire que empuja una explosión */
 ${BAYER}
-float zde(ivec2 p) { return texelFetch(uD, clamp(p, ivec2(0), ivec2(uTam) - 1), 0).r * uLejos; }
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
 void main() {
-  ivec2 p = ivec2(gl_FragCoord.xy); vec3 c = texelFetch(uH, p, 0).rgb; float z = zde(p); vec4 C = texelFetch(uG2, p, 0); float tipo = C.a * 255.;
-  /* el contorno: donde algo más cercano termina, su borde se oscurece; donde un canto sale hacia uno, se aclara */
-  { ivec2 L[4] = ivec2[4](ivec2(-1, 0), ivec2(1, 0), ivec2(0, 1), ivec2(0, -1)); float zi = zde(p + L[0]), zd = zde(p + L[1]), za = zde(p + L[2]), zb = zde(p + L[3]); float zs[4] = float[4](zi, zd, za, zb); float bor = 0.;
-    /* (el filo cae en el punto de atrás: los brazos y los dedos conservan todos los suyos) */
-    for (int i = 0; i < 4; i++) { float dz = z - zs[i]; if (dz < .3) continue; float tp = texelFetch(uG2, clamp(p + L[i], ivec2(0), ivec2(uTam) - 1), 0).a * 255.; float corte = tp > 150. ? .32 : tp > 70. && tp < 130. ? 90. : .8; bor = max(bor, smoothstep(corte, corte * 1.8, dz) * (tp > 150. ? .78 : .5)); }
-    vec3 n = texelFetch(uG1, p, 0).xyz * 2. - 1., na = texelFetch(uG1, clamp(p + ivec2(0, 1), ivec2(0), ivec2(uTam) - 1), 0).xyz * 2. - 1., nd = texelFetch(uG1, clamp(p + ivec2(1, 0), ivec2(0), ivec2(uTam) - 1), 0).xyz * 2. - 1.; float canto = 0.; if (tipo < 30. || tipo > 150.) { canto = max(1. - dot(n, na), 1. - dot(n, nd)); canto = smoothstep(.35, .9, canto) * step(abs(za - z) + abs(zd - z), .5); }
-    c *= 1. - bor; c *= 1. + canto * .3 * (1. - bor); }
+  ivec2 p = ivec2(gl_FragCoord.xy); { vec2 co = vec2(0.); for (int i = 0; i < 4; i++) { if (uOnda[i].w <= 0.) continue; vec2 v = gl_FragCoord.xy - uOnda[i].xy; float r = length(v * vec2(1., 1.35)), q = (r - uOnda[i].z) / (7. + uOnda[i].z * .1); co -= v / max(r, 1.) * uOnda[i].w * exp(-q * q); } p = clamp(p + ivec2(floor(co + .5)), ivec2(0), ivec2(uTam) - 1); } vec3 c = texelFetch(uH, p, 0).rgb;
   c += texture(uB, vUv).rgb;
   c *= uExp; c = aces(c); c = pow(c, vec3(1. / 2.2));
   float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, uSat); c += uSomb * (1. - smoothstep(0., .45, l)) + uAltas * smoothstep(.35, .95, l); c = mix(c, c * c * (3. - 2. * c), uTono); c = max(c - uNegro, 0.) / (1. - uNegro);
@@ -106,8 +107,8 @@ void main() {
   o = vec4(clamp(c, 0., 1.), 1.);
 }`;
 
-export interface Ambiente { lunaD: T.Vector3; lunaC: T.Color; cielo: T.Color; suelo: T.Color; niebla: { den: number; alto: number; ruido: number; luna: number; c: T.Color }; rayoD: T.Vector3; rayoC: T.Color; rayo: number; exp: number; sat: number; tono: number; negro: number; vin: number; somb: T.Color; altas: T.Color; corte: number; brillo: number; lluvia: number; fundido: T.Vector4; trama: number; aire: number }
-export const ambienteBase = (): Ambiente => ({ lunaD: new T.Vector3(-0.56, 0.74, 0.5).normalize(), lunaC: new T.Color(0.98, 1.3, 1.72), cielo: new T.Color(0.15, 0.205, 0.27), suelo: new T.Color(0.075, 0.075, 0.08), niebla: { den: 0.03, alto: 2.4, ruido: 0.85, luna: 0.16, c: new T.Color(0.05, 0.075, 0.095) }, rayoD: new T.Vector3(0.7, 0.62, -0.35).normalize(), rayoC: new T.Color(2.7, 3.2, 4.3), rayo: 0, exp: 1.25, sat: 1.06, tono: 0.35, negro: 0.012, vin: 0.55, somb: new T.Color(-0.004, 0.004, 0.014), altas: new T.Color(0.018, 0.008, -0.012), corte: 0.9, brillo: 0.75, lluvia: 0.8, fundido: new T.Vector4(0, 0, 0, 0), trama: 1, aire: 1 });
+export interface Ambiente { lunaD: T.Vector3; lunaC: T.Color; cielo: T.Color; suelo: T.Color; relleno: T.Color; niebla: { den: number; alto: number; ruido: number; luna: number; c: T.Color }; rayoD: T.Vector3; rayoC: T.Color; rayo: number; exp: number; sat: number; tono: number; negro: number; vin: number; somb: T.Color; altas: T.Color; corte: number; brillo: number; lluvia: number; fundido: T.Vector4; trama: number; aire: number }
+export const ambienteBase = (): Ambiente => ({ lunaD: new T.Vector3(-0.56, 0.74, 0.5).normalize(), lunaC: new T.Color(0.98, 1.3, 1.72), cielo: new T.Color(0.2, 0.265, 0.345), suelo: new T.Color(0.075, 0.075, 0.08), relleno: new T.Color(0.3, 0.37, 0.46), niebla: { den: 0.03, alto: 2.4, ruido: 0.85, luna: 0.16, c: new T.Color(0.05, 0.075, 0.095) }, rayoD: new T.Vector3(0.7, 0.62, -0.35).normalize(), rayoC: new T.Color(2.7, 3.2, 4.3), rayo: 0, exp: 1.38, sat: 1.06, tono: 0.35, negro: 0.012, vin: 0.55, somb: new T.Color(-0.004, 0.004, 0.014), altas: new T.Color(0.018, 0.008, -0.012), corte: 0.9, brillo: 0.75, lluvia: 0.8, fundido: new T.Vector4(0, 0, 0, 0), trama: 1, aire: 1 });
 
 /** El que pinta: recibe la escena, la cámara y las luces y deja el cuadro en su lienzo. */
 export class Pintor {
@@ -122,7 +123,7 @@ export class Pintor {
     this.luna = som(calidad.sombraLuna); this.rayo = som(calidad.sombraLuna); this.atl = som(calidad.sombraLuz * 5, calidad.sombraLuz * calidad.conSombra);
     for (const t of [this.luna, this.rayo, this.atl]) { this.r.setRenderTarget(t); this.r.clear(true, true); } this.r.setRenderTarget(null); // (una sombra sin estrenar no se puede leer)
     const N = calidad.luces, v4 = (n: number) => Array.from({ length: n }, () => new T.Vector4());
-    const u = { uG0: { value: null }, uG1: { value: null }, uG2: { value: null }, uD: { value: null }, uH: { value: null }, uB: { value: null }, uInv: { value: this.inv }, uVP: { value: this.vp }, uCam: { value: new T.Vector4() }, uTam: { value: new T.Vector2() }, uPix: { value: new T.Vector2() }, uT: { value: 0 }, uLejos: { value: 1 }, uLunaD: { value: new T.Vector3() }, uLunaC: { value: new T.Color() }, uRayoD: { value: new T.Vector3() }, uRayoC: { value: new T.Color() }, uCielo: { value: new T.Color() }, uSuelo: { value: new T.Color() }, uLunaM: { value: new T.Matrix4() }, uRayoM: { value: new T.Matrix4() }, uLunaS: { value: this.luna.depthTexture }, uRayoS: { value: this.rayo.depthTexture }, uRayoOn: { value: 0 }, uNL: { value: 0 }, uLp: { value: v4(N) }, uLc: { value: v4(N) }, uAtl: { value: this.atl.depthTexture }, uAt: { value: new T.Vector4(calidad.sombraLuz, 1 / (calidad.sombraLuz * 5), 1 / (calidad.sombraLuz * calidad.conSombra), 0.12) }, uNiebla: { value: new T.Vector4() }, uNieblaC: { value: new T.Color() }, uHeroe: { value: new T.Vector3() }, uAireK: { value: 1 }, uVer: { value: 0 }, uLluvia: { value: 0.8 }, uExp: { value: 1 }, uTono: { value: 0 }, uNegro: { value: 0 }, uVin: { value: 0 }, uSat: { value: 1 }, uSomb: { value: new T.Color() }, uAltas: { value: new T.Color() }, uFundido: { value: new T.Vector4() }, uTramaK: { value: 1 } } as Record<string, { value: any }>;
+    const u = { uG0: { value: null }, uG1: { value: null }, uG2: { value: null }, uD: { value: null }, uH: { value: null }, uB: { value: null }, uInv: { value: this.inv }, uVP: { value: this.vp }, uCam: { value: new T.Vector4() }, uTam: { value: new T.Vector2() }, uPix: { value: new T.Vector2() }, uT: { value: 0 }, uLejos: { value: 1 }, uLunaD: { value: new T.Vector3() }, uLunaC: { value: new T.Color() }, uRayoD: { value: new T.Vector3() }, uRayoC: { value: new T.Color() }, uCielo: { value: new T.Color() }, uSuelo: { value: new T.Color() }, uRelleno: { value: new T.Color() }, uLunaM: { value: new T.Matrix4() }, uRayoM: { value: new T.Matrix4() }, uLunaS: { value: this.luna.depthTexture }, uRayoS: { value: this.rayo.depthTexture }, uRayoOn: { value: 0 }, uNL: { value: 0 }, uLp: { value: v4(N) }, uLc: { value: v4(N) }, uAtl: { value: this.atl.depthTexture }, uAt: { value: new T.Vector4(calidad.sombraLuz, 1 / (calidad.sombraLuz * 5), 1 / (calidad.sombraLuz * calidad.conSombra), 0.12) }, uNiebla: { value: new T.Vector4() }, uNieblaC: { value: new T.Color() }, uHeroe: { value: new T.Vector3() }, uAireK: { value: 1 }, uVer: { value: 0 }, uLluvia: { value: 0.8 }, uExp: { value: 1 }, uTono: { value: 0 }, uNegro: { value: 0 }, uVin: { value: 0 }, uSat: { value: 1 }, uSomb: { value: new T.Color() }, uAltas: { value: new T.Color() }, uFundido: { value: new T.Vector4() }, uTramaK: { value: 1 }, uOnda: { value: v4(4) } } as Record<string, { value: any }>;
     this.u = u; this.mL = pase(F_LUZ, u, { NL: N, NLA: Math.min(N, calidad.movil ? 4 : 8), AIRE: calidad.aire }); this.mA = pase(F_AGUA, u); this.mB = pase(F_BAJA, { uH: { value: null }, uP: { value: new T.Vector2() }, uCorte: { value: 1 } }); this.mS = pase(F_SUBE, { uH: { value: null }, uM: { value: null }, uP: { value: new T.Vector2() }, uK: { value: 1 } }); this.mF = pase(F_FIN, u);
   }
   u!: Record<string, { value: any }>;
@@ -142,7 +143,7 @@ export class Pintor {
   pinta(escena: T.Scene, cam: T.Camera, luces: Luz[], centro: T.Vector3, radio: number, t: number, pix: [number, number]) {
     const r = this.r, u = this.u, A = this.amb; r.info.reset(); this.cuenta.sombras = 0; cam.updateMatrixWorld(true); this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.inv.copy(this.vp).invert(); const per = (cam as any).isPerspectiveCamera; const lejos = (cam as any).far - (cam as any).near;
     u.uT.value = t; u.uPix.value.set(pix[0], pix[1]); u.uLejos.value = lejos; if (per) { const p = new T.Vector3().setFromMatrixPosition(cam.matrixWorld); u.uCam.value.set(p.x, p.y, p.z, 1); } else { const q = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 2); u.uCam.value.set(q.x, q.y, q.z, 0); }
-    u.uLunaD.value.copy(A.lunaD); u.uLunaC.value.copy(A.lunaC); u.uRayoD.value.copy(A.rayoD); u.uRayoC.value.copy(A.rayoC).multiplyScalar(A.rayo); u.uRayoOn.value = A.rayo > 0.01 ? 1 : 0; u.uCielo.value.copy(A.cielo); u.uSuelo.value.copy(A.suelo); u.uNiebla.value.set(A.niebla.den, A.niebla.alto, A.niebla.ruido, A.niebla.luna); u.uNieblaC.value.copy(A.niebla.c); u.uAireK.value = A.aire; u.uLluvia.value = A.lluvia; u.uExp.value = A.exp; u.uSat.value = A.sat; u.uTono.value = A.tono; u.uNegro.value = A.negro; u.uVin.value = A.vin; u.uSomb.value.copy(A.somb); u.uAltas.value.copy(A.altas); u.uFundido.value.copy(A.fundido); u.uTramaK.value = A.trama;
+    u.uLunaD.value.copy(A.lunaD); u.uLunaC.value.copy(A.lunaC); u.uRayoD.value.copy(A.rayoD); u.uRayoC.value.copy(A.rayoC).multiplyScalar(A.rayo); u.uRayoOn.value = A.rayo > 0.01 ? 1 : 0; u.uCielo.value.copy(A.cielo); u.uSuelo.value.copy(A.suelo); u.uRelleno.value.copy(A.relleno); u.uNiebla.value.set(A.niebla.den, A.niebla.alto, A.niebla.ruido, A.niebla.luna); u.uNieblaC.value.copy(A.niebla.c); u.uAireK.value = A.aire; u.uLluvia.value = A.lluvia; u.uExp.value = A.exp; u.uSat.value = A.sat; u.uTono.value = A.tono; u.uNegro.value = A.negro; u.uVin.value = A.vin; u.uSomb.value.copy(A.somb); u.uAltas.value.copy(A.altas); u.uFundido.value.copy(A.fundido); u.uTramaK.value = A.trama;
     // las sombras de lejos
     this.camLejana(this.cl, A.lunaD, centro, radio, calidad.sombraLuna, u.uLunaM.value); r.setRenderTarget(this.luna); r.clear(true, true); this.soloSombra(escena, this.cl); if (u.uRayoOn.value) { this.camLejana(this.cr, A.rayoD, centro, radio, calidad.sombraLuna, u.uRayoM.value); r.setRenderTarget(this.rayo); r.clear(true, true); this.soloSombra(escena, this.cr); }
     // las luces: las que tiran sombra primero, cada una con su fila en el atlas

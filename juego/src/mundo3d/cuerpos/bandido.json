@@ -1,0 +1,318 @@
+{
+ "id": "bandido",
+ "talla": 1.0,
+ "alto": 1.7,
+ "peso": 0.85,
+ "grupos": {
+  "1": "antorcha",
+  "2": "escudo de tablas",
+  "3": "los dos cuchillos",
+  "4": "hoja curva",
+  "5": "cuerpo del jubón",
+  "6": "cuerpo del flaco",
+  "7": "capa"
+ },
+ "nota": "El salteador del páramo. Los tres cuerpos usan los mismos clips: la zurda pega con lo que lleve (la tea, la tabla o el cuchillo).",
+ "variantes": [
+  {
+   "n": "antorcha",
+   "grupos": [
+    1,
+    4,
+    5,
+    7
+   ],
+   "peso": 4
+  },
+  {
+   "n": "escudo",
+   "grupos": [
+    2,
+    4,
+    5,
+    7
+   ],
+   "peso": 3
+  },
+  {
+   "n": "flaco",
+   "grupos": [
+    3,
+    6
+   ],
+   "peso": 3
+  }
+ ],
+ "luces": {
+  "luz_antorcha": {
+   "color": [
+    5.2,
+    2.1,
+    0.52
+   ],
+   "alcance": 10,
+   "tipo": "antorcha",
+   "llama": 0.15,
+   "grupo": 1,
+   "nota": "solo con el grupo 1; el hueso está en medio de la llama (que la dibuja el juego)"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.22
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.22,
+   "cada": [
+    7,
+    16
+   ],
+   "nota": "se cuida la espalda y le da la vuelta a la hoja"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.07,
+    "nota": "tajo cruzado"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.07,
+    "nota": "revés: si viene justo detrás del 1, encadena"
+   },
+   {
+    "clip": "atacar_3",
+    "mezcla": 0.08,
+    "nota": "la zurda a la cara (evento zurda) y el hachazo con un paso entero"
+   }
+  ],
+  "combo": {
+   "clip": "combo",
+   "mezcla": 0.08,
+   "nota": "los tres seguidos, 2,3 s: golpe, golpe_2 y golpe_3. Para un ataque largo"
+  },
+  "rodear": {
+   "izquierda": {
+    "clip": "rodear_l",
+    "mezcla": 0.14
+   },
+   "derecha": {
+    "clip": "rodear_r",
+    "mezcla": 0.14
+   }
+  },
+  "finta": {
+   "clip": "finta",
+   "mezcla": 0.06,
+   "nota": "amaga (evento amaga) y se sale: entre ataque y ataque"
+  },
+  "huir": {
+   "clip": "huir",
+   "mezcla": 0.14,
+   "nota": "con poca vida"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.07,
+    "nota": "de espaldas"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.07,
+    "nota": "de rodillas y de cara"
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 4.0,
+   "nota": "acecha",
+   "zancada": 2.891,
+   "natural": 3.01
+  },
+  {
+   "clip": "correr",
+   "desde": 4.0,
+   "zancada": 3.548,
+   "natural": 5.72
+  },
+  {
+   "clip": "rodear_l",
+   "suelta": true,
+   "lado": 1,
+   "nota": "de costado: la zancada es hacia su izquierda",
+   "zancada": 1.708,
+   "natural": 1.86
+  },
+  {
+   "clip": "rodear_r",
+   "suelta": true,
+   "lado": -1,
+   "zancada": 1.708,
+   "natural": 1.86
+  },
+  {
+   "clip": "huir",
+   "suelta": true,
+   "zancada": 3.767,
+   "natural": 6.73
+  }
+ ],
+ "mezclaMarchas": 0.16,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3",
+    "tela_a_4"
+   ],
+   "rigidez": 22,
+   "peso": 1.0,
+   "viento": 0.8,
+   "freno": 0.4,
+   "grupo": [
+    7
+   ]
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3",
+    "tela_b_4"
+   ],
+   "rigidez": 22,
+   "peso": 1.0,
+   "viento": 0.8,
+   "freno": 0.4,
+   "grupo": [
+    7
+   ]
+  },
+  {
+   "huesos": [
+    "tela_c_1",
+    "tela_c_2",
+    "tela_c_3",
+    "tela_c_4"
+   ],
+   "rigidez": 22,
+   "peso": 1.0,
+   "viento": 0.8,
+   "freno": 0.4,
+   "grupo": [
+    7
+   ]
+  },
+  {
+   "huesos": [
+    "tela_d_1",
+    "tela_d_2",
+    "tela_d_3",
+    "tela_d_4"
+   ],
+   "rigidez": 22,
+   "peso": 1.0,
+   "viento": 0.8,
+   "freno": 0.4,
+   "grupo": [
+    7
+   ]
+  },
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.3,
+   "freno": 0.45,
+   "grupo": [
+    5
+   ]
+  },
+  {
+   "huesos": [
+    "tela_g_1",
+    "tela_g_2"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.3,
+   "freno": 0.45,
+   "grupo": [
+    5
+   ]
+  },
+  {
+   "huesos": [
+    "tela_h_1",
+    "tela_h_2"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.3,
+   "freno": 0.45,
+   "grupo": [
+    5
+   ]
+  },
+  {
+   "huesos": [
+    "tela_i_1",
+    "tela_i_2"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.3,
+   "freno": 0.45,
+   "grupo": [
+    5
+   ]
+  },
+  {
+   "huesos": [
+    "tela_estola_1",
+    "tela_estola_2"
+   ],
+   "rigidez": 20,
+   "peso": 0.8,
+   "viento": 0.7,
+   "freno": 0.35
+  },
+  {
+   "huesos": [
+    "tela_punta_1",
+    "tela_punta_2"
+   ],
+   "rigidez": 46,
+   "peso": 0.6,
+   "viento": 0.3,
+   "freno": 0.5
+  }
+ ]
+}

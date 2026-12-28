@@ -37,7 +37,7 @@ vec3 r3(vec3 a, vec3 b, vec3 c, float t) { return t < .5 ? mix(a, b, t * 2.) : m
 void main() {
   float t = vD.x; int cl = int(vD.y + .5); vec3 seco = r3(vec3(.115, .105, .065), vec3(.27, .245, .145), vec3(.43, .385, .245), t), verde = r3(vec3(.07, .09, .06), vec3(.175, .215, .135), vec3(.31, .35, .23), t); vec3 c = mix(seco, verde, vQ.y);
   if (cl == 1) c = mix(vec3(.27, .22, .13), vec3(.5, .42, .28), t); else if (cl == 2) c = mix(vec3(.17, .115, .15), vec3(.35, .25, .315), t); else if (cl == 3) c = mix(vec3(.13, .085, .05), vec3(.28, .18, .1), t); else if (cl == 4) c = mix(vec3(.06, .07, .045), vec3(.17, .2, .12), t); else if (cl == 5) c = mix(vec3(.13, .08, .05), vec3(.31, .19, .11), t * .8 + vQ.y * .25);
-  c *= .9 + vQ.z * .2; float br = 0.; c = mix(c, vec3(.045, .04, .038), vE.x * .92); if (vE.z > .05) { float b = vE.z * smoothstep(.1, .9, t + fract(vQ.z * 7.) * .4); c = mix(c, vec3(1., .32, .06), b); br = b * .9; } c = mix(c, vec3(.6, .74, .84) * (.6 + t * .5), vE.y * .75);
+  c *= .9 + vQ.z * .2; float br = 0.; c = mix(c, vec3(.045, .04, .038), vE.x * .92); if (vE.z > .05) { float b = vE.z * smoothstep(.1, .9, t + fract(vQ.z * 7.) * .4); c = mix(c, vec3(1., .32, .06), b); br = b * .9; } c = mix(c, vec3(.36, .47, .55) * (.45 + t * .75), vE.y * .8);
   float ao = .42 + .58 * smoothstep(0., .55, t); g0 = vec4(c * (1. - .14 * uMojado), mix(.85, .72, uMojado * t)); g1 = vec4(normalize(vN) * .5 + .5, ao); g2 = vec4(0., .55 * (1. - vE.x), br, ${TIPO.hierba}. / 255.); }`;
 export interface Hierba { grupo: T.Group; mallas: T.Mesh[]; n: number; tris: number; suelta(): void }
 /** Siembra por trozos según lo que cabe en cada punto del terreno. `densidad` 1 es la del PC. */

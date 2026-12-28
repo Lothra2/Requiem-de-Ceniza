@@ -22,9 +22,9 @@ const lienzo = document.createElement('canvas'); lienzo.style.cssText = 'image-r
 const P = new Pintor(lienzo), escena = new T.Scene(), cam = new T.OrthographicCamera(); escena.matrixWorldAutoUpdate = true;
 const lab: any = (G.__lab = { P, escena, cam, T, listo: false, err: '' });
 async function armar() {
-  const id = q.get('zona') ?? 'a1_paramo', sem = +(q.get('sem') ?? 12345), t0 = performance.now(), z = generarZona((ZONAS as any)[id], sem), t1 = performance.now(), t: Terreno = hacerTerreno(z), t2 = performance.now();
+  const id = q.get('zona') ?? 'a1_paramo', sem = +(q.get('sem') ?? 54032), t0 = performance.now(), z = generarZona((ZONAS as any)[id], sem), t1 = performance.now(), t: Terreno = hacerTerreno(z), t2 = performance.now();
   const es = new T.DataTexture(new Uint8Array(z.W * 4 * z.H * 4 * 4), z.W * 4, z.H * 4); es.minFilter = es.magFilter = T.LinearFilter; es.needsUpdate = true; comunes.uEstado.value = es; comunes.uMapa.value.set(1 / z.W, 1 / z.H, 0, 0);
-  const s = hacerSuelo(t, await cargarCapas('/acto1/suelos')); escena.add(s.grupo); for (const m of s.mallas) P.lanzan.push({ o: m, m: s.m, s: s.s }); const t3 = performance.now();
+  const s = hacerSuelo(t, await cargarCapas('/acto1/suelos', P.r)); escena.add(s.grupo); for (const m of s.mallas) P.lanzan.push({ o: m, m: s.m, s: s.s }); const t3 = performance.now();
   let pz: Piezas | null = null; try { const L = await abrirLibro('/acto1/piezas/' + (q.get('libro') ?? 'paramo')); pz = ponerPiezas(z, L, t, (o) => !VA_SOLO.test(o.id)); const tm = performance.now(), mo = vestirMonte(z, t, pz); lab.mo = { arboles: mo.arboles.length, rocas: mo.rocas.length, colgar: mo.colgar.length, ms: performance.now() - tm }; escena.add(pz.grupo); for (const m of pz.mallas) P.lanzan.push({ o: m, m: pz.m, s: pz.s }); } catch (e) { console.warn('sin piezas', String(e)); }
   const t4 = performance.now(), hi = q.has('pelado') ? null : sembrar(z, t); if (hi) escena.add(hi.grupo); lab.hi = hi && { n: hi.n, tris: hi.tris, ms: performance.now() - t4 };
   const ll = new Llamas(), llu = new Lluvia(t, MARGEN), mo = new Motas(); P.humo.add(ll.malla, llu.malla, mo.malla); Object.assign(lab, { ll, llu, mo3: mo });

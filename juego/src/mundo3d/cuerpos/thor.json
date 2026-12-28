@@ -1,0 +1,267 @@
+{
+ "id": "thor",
+ "talla": 1.0,
+ "alto": 0.885,
+ "nota": "Thor no se corta ni sangra: cuando cae se echa (morir_1) y apoya la cabeza en las manos.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "thor_0",
+   "grupos": [1],
+   "peso": 1,
+   "aspecto": 0
+  },
+  {
+   "n": "thor_1",
+   "grupos": [1, 2],
+   "peso": 0,
+   "aspecto": 1
+  },
+  {
+   "n": "thor_2",
+   "grupos": [1, 3],
+   "peso": 0,
+   "aspecto": 2
+  },
+  {
+   "n": "thor_3",
+   "grupos": [1, 4],
+   "peso": 0,
+   "aspecto": 3
+  },
+  {
+   "n": "thor_4",
+   "grupos": [1, 5],
+   "peso": 0,
+   "aspecto": 4
+  },
+  {
+   "n": "thor_5",
+   "grupos": [6],
+   "peso": 0,
+   "aspecto": 5
+  }
+ ],
+ "eligeVariante": "aspectoThor (la barda que lleva puesta, 0 a 5): no es al azar",
+ "cadenas": [
+  {
+   "huesos": ["cola_1", "cola_2", "cola_3", "cola_4", "cola_5"],
+   "rigidez": 120,
+   "peso": 0.5,
+   "viento": 0.05,
+   "freno": 0.5
+  },
+  {
+   "huesos": ["cuelga_oreja_l_1", "cuelga_oreja_l_2"],
+   "rigidez": 62,
+   "peso": 0.8,
+   "viento": 0.35,
+   "freno": 0.45,
+   "punta": [0.0114, -0.1176, 0.0296]
+  },
+  {
+   "huesos": ["cuelga_oreja_r_1", "cuelga_oreja_r_2"],
+   "rigidez": 62,
+   "peso": 0.8,
+   "viento": 0.35,
+   "freno": 0.45,
+   "punta": [-0.0114, -0.1176, 0.0296]
+  },
+  {
+   "huesos": ["cuelga_belfo_l_1"],
+   "rigidez": 95,
+   "peso": 0.7,
+   "viento": 0.05,
+   "freno": 0.5,
+   "punta": [0, -0.045, 0.008]
+  },
+  {
+   "huesos": ["cuelga_belfo_r_1"],
+   "rigidez": 95,
+   "peso": 0.7,
+   "viento": 0.05,
+   "freno": 0.5,
+   "punta": [0, -0.045, 0.008]
+  },
+  {
+   "huesos": ["cuelga_placa_1"],
+   "rigidez": 22,
+   "peso": 1.0,
+   "viento": 0.1,
+   "freno": 0.25,
+   "punta": [0, -0.045, 0.006],
+   "grupo": [1, 6]
+  },
+  {
+   "huesos": ["tela_panuelo_1", "tela_panuelo_2"],
+   "rigidez": 16,
+   "peso": 0.6,
+   "viento": 0.9,
+   "freno": 0.4,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["tela_capa_r_1", "tela_capa_r_2", "tela_capa_r_3"],
+   "rigidez": 20,
+   "peso": 0.8,
+   "viento": 1.0,
+   "freno": 0.4,
+   "grupo": [6]
+  },
+  {
+   "huesos": ["tela_capa_m_1", "tela_capa_m_2", "tela_capa_m_3"],
+   "rigidez": 34,
+   "peso": 0.8,
+   "viento": 1.0,
+   "freno": 0.4,
+   "grupo": [6]
+  },
+  {
+   "huesos": ["tela_capa_l_1", "tela_capa_l_2", "tela_capa_l_3"],
+   "rigidez": 20,
+   "peso": 0.8,
+   "viento": 1.0,
+   "freno": 0.4,
+   "grupo": [6]
+  }
+ ],
+ "luces": [],
+ "mira": {
+  "huesos": {
+   "cuello_1": 0.22,
+   "cuello_2": 0.3,
+   "cabeza": 0.48
+  },
+  "giroMax": 78,
+  "alzaMax": 34,
+  "nota": "cuando está quieto o sentado, que mire al héroe"
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.22
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.2,
+   "cada": [9, 22],
+   "nota": "se sacude el agua: mejor si llueve, y que ahí suelte gotas (0,3 a 1,7 s)"
+  },
+  "sentarse": {
+   "clip": "sentarse",
+   "mezcla": 0.18,
+   "despues": "sentado",
+   "nota": "tras 6 a 10 s quieto junto al héroe"
+  },
+  "sentado": {
+   "clip": "sentado",
+   "mezcla": 0.15
+  },
+  "levantarse": {
+   "clip": "levantarse",
+   "mezcla": 0.1
+  },
+  "echarse": {
+   "clip": "echarse",
+   "mezcla": 0.18,
+   "despues": "echado",
+   "nota": "junto a una fogata o en el pueblo"
+  },
+  "echado": {
+   "clip": "echado",
+   "mezcla": 0.15
+  },
+  "olfatear": {
+   "clip": "olfatear",
+   "mezcla": 0.3,
+   "nota": "camina despacio con la nariz al piso: explorando, cerca de un cofre o un muerto"
+  },
+  "contento": {
+   "clip": "contento",
+   "mezcla": 0.18,
+   "veces": [3, 6],
+   "nota": "al llegar al héroe tras un rato lejos, al terminar una pelea, al recibir su barda"
+  },
+  "gruñir": {
+   "clip": "gruñir",
+   "mezcla": 0.18,
+   "nota": "enemigo a la vista que todavía no pelea"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.1,
+   "queda": true
+  },
+  "ladrar": {
+   "clip": "ladrar",
+   "mezcla": 0.08
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "nota": "muerde y sacude"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.09,
+    "nota": "se para en dos patas y pega con las manos"
+   }
+  ],
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.1,
+    "queda": true
+   }
+  ],
+  "caido": {
+   "clip": "morir_2",
+   "mezcla": 0.1,
+   "queda": true
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.796,
+   "natural": 2.07,
+   "hasta": 2.7
+  },
+  {
+   "clip": "correr",
+   "zancada": 2.409,
+   "natural": 4.52,
+   "desde": 2.7,
+   "hasta": 5.6,
+   "nota": "trote"
+  },
+  {
+   "clip": "galopar",
+   "zancada": 4.073,
+   "natural": 8.73,
+   "desde": 5.6
+  },
+  {
+   "clip": "olfatear",
+   "zancada": 1.314,
+   "natural": 1.09,
+   "suelta": true
+  }
+ ],
+ "mezclaMarchas": 0.16
+}

@@ -94,7 +94,7 @@ ${RUIDO_GLSL}
 void main() {
   vec4 c = vC, m = vM; vec3 n = normalize(vN); float ao = c.a;
 #ifdef CON_UV
-  vec4 t = texture(uAtlas, vUv / uAtlasT); c.rgb *= t.rgb; ao *= t.a;
+  if (vClase < .5) { vec2 a = vUv / uAtlasT * vec2(1., .5); c.rgb *= texture(uAtlas, a).rgb; ao *= texture(uAtlas, a + vec2(0., .5)).r; } /* (arriba el color, abajo la oclusión: sin transparencia, Safari no la toca) */
 #endif
   if (!gl_FrontFacing) n = -n;
 #ifdef PIEZA
@@ -109,11 +109,11 @@ void main() {
 #ifdef PIEZA
   /* lo que le pasó a este objeto: x quemado, y escarcha, z sangre */
   { float q = vObj.x * (.75 + .5 * rn3(vW * 3.)), e = vObj.y, L = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(c.rgb, vec3(.055, .045, .042) + L * .1, clamp(q, 0., 1.) * .93); m.w = max(m.w, smoothstep(.55, .95, vObj.x) * step(.72, rn3(vW * vec3(2.6, 1.6, 2.6) + vec3(0., -uT * .15, 0.))) * .5 * (1. - smoothstep(.96, 1., vObj.x)));
-    float hi = e * smoothstep(-.2, .6, n.y + rn3(vW * 4.) * .6); c.rgb = mix(c.rgb, vec3(.62, .76, .86), hi * .8); m.x = mix(m.x, .25, hi); }
+    float hi = e * smoothstep(-.1, .75, n.y + (rn3(vW * 4.) - .25) * .75); c.rgb = mix(c.rgb, vec3(.4, .53, .64) + L * .15, hi * .82); m.x = mix(m.x, .25, hi); }
 #endif
 #ifdef CUERPO
   c.rgb *= uTinte; { float r = rn3(vW * 6.); c.rgb = mix(c.rgb, vec3(.05, .042, .04), uEstados.x * smoothstep(.2, .7, r + uEstados.x * .5)); float hi = uEstados.y * smoothstep(-.1, .7, n.y + r * .7); c.rgb = mix(c.rgb, vec3(.6, .78, .92), hi * .85); m.x = mix(m.x, .2, hi); c.rgb = mix(c.rgb, vec3(.24, .018, .016), uEstados.w * smoothstep(.55, .7, r)); }
-  c.rgb = mix(c.rgb, uBano.rgb, uBano.a); m.w = max(m.w, uBano.a * .35);
+  c.rgb = mix(c.rgb, uBano.rgb, uBano.a); m.w = max(m.w, uBano.a * .1);
   if (uDeshace > 0.) { float r = fb3(vW * 3.2); if (r < uDeshace * 1.15 - .08) discard; float b = smoothstep(uDeshace * 1.15 + .06, uDeshace * 1.15 - .08, r); c.rgb = mix(c.rgb, vec3(1., .36, .08), b); m.w = max(m.w, b); }
 #endif
   /* la lluvia: lo que mira arriba se moja, se oscurece y brilla */

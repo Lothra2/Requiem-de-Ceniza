@@ -3,7 +3,7 @@
 import type { DefZona } from '../../mundo/zona';
 import type { Tema3D } from '../temas3d';
 import { capasCon } from '../temas3d';
-import { PISO, Plano, VACIO, type P2 } from './plano';
+import { PISO, Plano, VACIO, VANO, type P2 } from './plano';
 import { lejosDelPiso } from '../arenal3d';
 import type { Lecho } from '../guion_gusano';
 import '../guion_gusano';
@@ -41,7 +41,7 @@ export function plano(def: DefZona, semilla: number): Plano {
   // ---------------------------------------------------------------- por dónde anda la gente
   for (const L of [[[10, 104], [28, 104], [40, 104]], [[30, 96], [38, 72], [52, 52]], [[70, 40], [98, 34], [112, 32], [140, 38], [154, 42]], [[164, 52], [174, 72], [178, 88], [194, 92]], [[32, 114], [38, 134], [50, 146]], [[66, 154], [90, 161], [110, 160]], [[130, 158], [148, 146]], [[166, 130], [174, 114], [178, 98]]] as P2[][]) p.senda(L, 1.6, DURA); for (const L of [[[14, 104], [24, 104]], [[112, 24], [112, 36]], [[184, 92], [193, 92]]] as P2[][]) p.senda(L, 2.1, LOSA); p.disco('N', 8, PISO, LOSA); p.disco('U', 6, PISO, LOSA); p.circulos.length = 0;
   // ---------------------------------------------------------------- las salidas
-  p.salida('a2_dunas', 'O', 'camino', [1, 0], 8).salida('a2_ruinas', 'X', 'camino', [-1, 0], 8); p.rect(106, 12, 13, 8, VACIO); p.rect(107, 19, 11, 7, PISO, LOSA); p.punto('u', 112, 20).salida('a2_nombres1', 'u', 'baja', [0, 1], 6);
+  p.salida('a2_dunas', 'O', 'camino', [1, 0], 8).salida('a2_ruinas', 'X', 'camino', [-1, 0], 8); p.rect(105, 9, 15, 17, PISO, LOSA); p.punto('u', 112, 20).salida('a2_nombres1', 'u', 'baja', [0, 1], 6); /* la bajada: el hueco de la escalera y, a los costados, las estelas y los palos de las tablillas */ D.bajada = { x: 112.5, z: 20 }; p.rect(109, 11, 7, 9, VANO, LOSA); for (const [x, y, w, h] of [[107, 20, 3, 2], [115, 20, 3, 2]]) p.pon('m3_tapa', 'estela', [x + (w >> 1), y + (h >> 1)], { h: [w, h], bloquea: true });
   p.punto('v', 34, 113).viaje('v'); p.mec('obra_mina', [1, 1], { id: 'tablas' }); p.mec('gus_lecho', [2, 1], { id: 'lecho' });
   p.jefe = { cx: 101, cy: 88, r: 24 }; p.extra.despierta = 0; p.extra.jefeSolo = true; p.extra.oleada = ['escorpion_gigante'];
   // ---------------------------------------------------------------- los muelles: bajan de la orilla al lecho, y sobre las tablas no te oye

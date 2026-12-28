@@ -9,6 +9,12 @@ export const mz = (a: number, b: number, t: number) => a + (b - a) * t, ss = (a:
 /** Arenisca al sol, caliza de los reyes, la de sombra, bronce viejo, oro de lo que no se tocó, verdín y lo negro de adentro. */
 export const PIEDRA: V3 = [138, 130, 118], CLARA: V3 = [152, 145, 132], OSCURA: V3 = [104, 96, 88], BRONCE: V3 = [116, 84, 44], ORO: V3 = [196, 148, 62], VERDIN: V3 = [74, 96, 78], HONDO: V3 = [12, 10, 9], SOGA: V3 = [138, 114, 80], MADERA: V3 = [112, 86, 58];
 
+// ------------------------------------------------------------------ lo alto que tapa a quien camina por detrás
+/** Una caja de lo tallado: ancho y hondo en celdas, desde dónde y hasta dónde sube sobre su suelo `b`. */
+export interface Alto { x: number; z: number; w: number; d: number; h: number; b: number; y0?: number; si?: () => boolean }
+/** ¿Lo tapa alguna de estas cajas? La pantalla abre ahí su ventana (`tapaMas`, escena3d.ts): sin esto, detrás de un rey o de una columna el héroe desaparecía. */
+export const tapadoPor = (L: Alto[]) => (x: number, y: number, z: number): boolean => { for (const q of L) { const u = q.x - x, v = q.z - z; if (u + v > 60) continue; const a0 = Math.max(u - q.w / 2, v - q.d / 2, 0.35), a1 = Math.min(u + q.w / 2, v + q.d / 2); if (a1 < 0.5 || a0 > a1 + 0.9 || (q.si && !q.si())) continue; if (y + 1.7 + a0 * 0.816 < q.b + q.h && y + 3.3 + Math.max(a0, a1) * 0.816 > q.b + (q.y0 ?? 0)) return true; } return false; };
+
 // ------------------------------------------------------------------ el ruido que gasta la piedra
 const h3 = (x: number, y: number, z: number) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /* (los números del azar, una sola vez: sacarlos de nuevo en cada punto era un tercio de lo que tardaba en levantarse la ciudad) */

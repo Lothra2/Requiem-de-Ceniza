@@ -11,3 +11,5 @@ export const empezarCierre = (j: Juego, cae: Monstruo | null, despues: () => voi
 export const pasoCierre = (j: Juego, dt: number): boolean => (dos.cerrando() ? dos : uno).pasoCierre(j, dt);
 export const cartelVivo = () => uno.cartelVivo() || dos.cartelVivo();
 export const cartelActo = (dt: number, en: boolean) => { uno.cartelActo(dt, en); dos.cartelActo(dt, en); };
+/** (para las pruebas: `__cierre3d.estado()` contesta por la que esté corriendo, sea la del acto 1 o la del 2) */
+{ const G = globalThis as any, q = G.__cierre3d; if (q) { const e = q.estado; q.estado = () => G.__cierre2?.estado() ?? e(); } }

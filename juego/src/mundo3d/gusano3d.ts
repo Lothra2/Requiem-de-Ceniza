@@ -60,7 +60,10 @@ export class Gusano3D {
   /**
    * Lo pone sobre una curva. `C`: puntos del mundo, la cabeza primero; `D`: hacia dónde queda el lomo en cada uno. `boca`: 0 cerrada, 1 abierta de par en par. `trago`: un bulto que baja, a cuántas celdas de la cabeza va.
    */
-  pose(C: V3[], D: V3[], boca: number, trago = -9) {
+  /** por dónde le pasa el espinazo ahora */ eje: V3[] = [];
+  /** ¿tapa a quien esté parado ahí? */
+  tapa(x: number, y: number, z: number): boolean { if (!this.o.visible) return false; const E = this.eje; for (let i = 0; i < E.length; i += 2) { const p = E[i], u = p[0] - x, v = p[2] - z, a = (u + v) / 2; if (a < 0.9 || a > 16 || Math.abs(u - v) / 2 > 2 || Math.abs(p[1] - y - 1.9 - a * 0.816) > 2.3) continue; return true; } return false; }
+  pose(C: V3[], D: V3[], boca: number, trago = -9) { this.eje = C;
     // la curva, medida de la cabeza para atrás, con su marco en cada punto
     const n = C.length, S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1], C[i][2] - C[i - 1][2])); const Tn: V3[] = [], Vn: V3[] = [], Un: V3[] = []; for (let i = 0; i < n; i++) { const a = C[Math.max(0, i - 1)], b = C[Math.min(n - 1, i + 1)], t = nor([a[0] - b[0], a[1] - b[1], a[2] - b[2]]), d = D[i], q = d[0] * t[0] + d[1] * t[1] + d[2] * t[2], v = nor([d[0] - t[0] * q, d[1] - t[1] * q, d[2] - t[2] * q]); Tn.push(t); Vn.push(v); Un.push([v[1] * t[2] - v[2] * t[1], v[2] * t[0] - v[0] * t[2], v[0] * t[1] - v[1] * t[0]]); }
     const NM = 96, L = GUSANO.largo + 1.6, m = new Float32Array((NM + 1) * 12); { let k = 0; for (let i = 0; i <= NM; i++) { const d = (i / NM) * L; while (k < n - 2 && S[k + 1] < d) k++; const f = Math.min(1.6, (d - S[k]) / Math.max(1e-4, S[k + 1] - S[k])), o = i * 12; for (let e = 0; e < 3; e++) { m[o + e] = C[k][e] + (C[k + 1][e] - C[k][e]) * f; const g = Math.min(1, f); m[o + 3 + e] = Un[k][e] + (Un[k + 1][e] - Un[k][e]) * g; m[o + 6 + e] = Vn[k][e] + (Vn[k + 1][e] - Vn[k][e]) * g; m[o + 9 + e] = Tn[k][e] + (Tn[k + 1][e] - Tn[k][e]) * g; } } }

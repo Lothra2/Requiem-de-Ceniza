@@ -41,7 +41,7 @@ export function plano(def: DefZona, semilla: number): Plano {
   // las canaletas: el humo baja de la rueda y corre por acá ([desde, hasta], de la rueda hacia afuera)
   p.extra.canales = [[141, 140, 57, 140], [150, 131, 150, 44], [150, 50, 88, 50]] as number[][];
   // los pebeteros: `k`, cuánto incienso les queda al llegar
-  const PB: [string, number, number, string, number][] = [['peb0', 38, 142, 'umbral', 0.16], ['peb1', 68, 139, 'nave1', 0.9], ['peb2', 92, 139, 'nave1', 0.75], ['peb3', 117, 139, 'nave1', 0.6], ['peb4', 149, 97, 'nave2', 0.42], ['peb5', 149, 76, 'nave2', 0.3], ['peb6', 149, 56, 'nave2', 0.36], ['peb7', 122, 49, 'nave3', 0.85], ['peb8', 107, 49, 'nave3', 0.8], ['peb9', 92, 49, 'nave3', 0.8]];
+  const PB: [string, number, number, string, number][] = [['peb0', 38, 142, 'umbral', 0.3], ['peb1', 68, 139, 'nave1', 0.9], ['peb2', 92, 139, 'nave1', 0.75], ['peb3', 117, 139, 'nave1', 0.6], ['peb4', 149, 97, 'nave2', 0.42], ['peb5', 149, 76, 'nave2', 0.3], ['peb6', 149, 56, 'nave2', 0.36], ['peb7', 122, 49, 'nave3', 0.85], ['peb8', 107, 49, 'nave3', 0.8], ['peb9', 92, 49, 'nave3', 0.8]];
   for (const [id, x, z, nave, k] of PB) { p.pon('m3_pebetero', '', [x, z], { h: [2, 2], bloquea: true, capa: 'obra', dato: { id } }); p.mec('pebetero', [x, z], { id, dato: { nave, k } }); }
   p.mec('dormidos', [93, 141], { id: 'dormidos' }); p.pon('m3_pila', '', [149, 139], { h: [6, 6], bloquea: true, capa: 'obra' }); p.mec('rueda_humo', C, { id: 'rueda' });
   // las arcas: cerradas mientras su nave duerma

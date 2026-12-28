@@ -80,5 +80,7 @@ export function plano(def: DefZona, semilla: number): Plano {
   p.pon('com_pozo_vida', 'lleno', S(1, 3, 0.88, 4), { tag: 'pozo' }); p.pon('com_santuario_monolito', 'activo', S(2, 6, 0.12, 6), { tag: 'santuario' });
   p.extra.spawns = [S(1, 0, 0.5, 6), S(2, 2, 0.8, 6), S(0, 2, 0.8, 6), S(1, 4, 0.7, 6), S(2, 4, 0.8, 6), S(0, 4, 0.2, 6), S(1, 2, 0.8, 6), S(2, 0, 0.6, 6)].map(([cx, cy]) => ({ cx, cy, tipo: 'comun', fuerza: 1 }));
   (p.extra.piezas ??= []).push('a2_piedra_nombres|nombres', 'cem2_velas_tumba|altarcito', 'cofre_noble|abierto', 'com_cofre|abierto', 'com_cofre_herrado|abierto');
+  // el encargo de Nahla lo lleva el guion (cada piedra y cada altar tiene su sitio): que historia.ts no reparta además los suyos, que acá no tienen cuerpo
+  const zona = p.zona.bind(p); p.zona = () => { const z = zona(); (z as any).misionPuesta = { ...(z as any).misionPuesta, m2s_nombres: true }; return z; };
   return p;
 }

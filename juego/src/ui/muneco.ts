@@ -79,8 +79,10 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   // ---- la escala: el héroe ocupa ~78 % del alto del nicho. d entero (puntos de pantalla por punto del muñeco) y K el
   // tamaño al que se pinta (sin pasar de KMAX: más grande el cuerpo del motor no aguanta, mejor puntos dobles)
   const KMAX = (window as any).__munecoKmax ?? 2.2, ref = altoRef(d0.clase), meta = DH * 0.78;
-  let d = 1; while (meta / (ref * d) > KMAX) d++;
-  const K = Math.max(1, Math.round((meta / (ref * d)) * 10) / 10);
+  // (acto 1 en 3D: la heroína del mundo, horneada de cerca, mundo3d/muneco3d.ts)
+  const m3 = (globalThis as any).__muneco3d?.(d0.clase, DH) as { d: number; K: number; pinta(c: CanvasRenderingContext2D, px: number, py: number, dir: string, t: number): boolean } | null | undefined; (window as any).__munecoAlto = DH;
+  let d = 1; while (meta / (ref * d) > KMAX) d++; if (m3) d = m3.d;
+  const K = m3 ? m3.K : Math.max(1, Math.round((meta / (ref * d)) * 10) / 10);
   const sw = Math.floor(DW / d), sh = Math.floor(DH / d);
   const OX = X0 + Math.floor((DW - sw * d) / 2), OY = Y0 + Math.floor((DH - sh * d) / 2);
 
@@ -90,12 +92,13 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   const ke = d0.clase + '|' + (d0.aspecto ? JSON.stringify(d0.aspecto) : '') + '|' + Object.entries(d0.equipo).map(([k, o]) => k + ':' + (o ? o.uid + '.' + o.engarces.length : '')).join(',');
   if (!vestido || vestido.k !== ke) vestido = { k: ke, eq: equipoVisual(d0), f: firmaVisual(d0) };
   // (prueba de movimiento, modo B: el muñeco es el modelo horneado agrandado, no el cuerpo del motor)
-  const r = (globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? { fs: null as CuadroM[] | null, viejo: false, listo: true, progreso: 1 } : cuadrosMuneco(d0.clase, cuerpoDe(d0), vestido.eq, vestido.f, K, dir);
+  const r = m3 || (globalThis as { __modoAnim?: string }).__modoAnim === 'b' ? { fs: null as CuadroM[] | null, viejo: false, listo: true, progreso: 1 } : cuadrosMuneco(d0.clase, cuerpoDe(d0), vestido.eq, vestido.f, K, dir);
   // (26 dic 2026) con un arma viva, sus cuadros medidos por el pintor: así la llama va por delante de lo que queda atrás y detrás de lo que está delante
   const elV = (h.c.vivo ?? null) as ElemArma | null, gde = !!elV && (elV as string) !== 'fisico' && !armaGrandeVieja();
   let q: CuadroM | null = null, qm: Cuadro | null = null, s = 1, zB = 0, sombraMuneco = false, medido: CuadroVivo | null = null;
   const fase = Math.floor(t * 5.4);
-  if (r.fs?.length) q = r.fs[fase % r.fs.length];
+  if (m3) (window as any).__munecoFuente = '3d';
+  else if (r.fs?.length) q = r.fs[fase % r.fs.length];
   else if ((globalThis as { __modoAnim?: string }).__modoAnim === 'b' && cuadrosHeroe(d0.clase, 'muneco14', dir).length) {
     // (modo B: el héroe horneado de cerca, del tamaño más cercano al nicho, sin agrandar: nítido y a medida)
     const z = K >= 1.75 ? 2.1 : 1.4, ac = z > 2 ? 'muneco21' : 'muneco14', vv = cuadrosVivos(ac, dir);
@@ -123,7 +126,7 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   // (26 dic 2026) si el arma se sale por un costado del nicho, el muñeco se corre lo justo para el otro (de a poco: al girarlo no salta). `__munecoCortado` lo de antes
   { const w2 = sw / 2 - 3, iz = q ? q.ax : qm ? qm.ax * s : 0, de = q ? q.cv.width - q.ax : qm ? (qm.w - qm.ax) * s : 0, meta2 = (window as any).__munecoCortado ? 0 : de > w2 ? -Math.min(de - w2, Math.max(0, w2 - iz)) : iz > w2 ? Math.min(iz - w2, Math.max(0, w2 - de)) : 0, dtc = Math.max(0, Math.min(0.1, t - tCorre)); tCorre = t; corre += (meta2 - corre) * Math.min(1, dtc * 9); if (Math.abs(meta2 - corre) < 0.4) corre = meta2; }
   const px = Math.round(sw / 2 + corre), py = sh - Math.max(6, Math.round(sh * 0.085));
-  const kc = q ? K : zB || s; // tamaño del cuerpo respecto del sprite del mundo
+  const kc = m3 || q ? K : zB || s; // tamaño del cuerpo respecto del sprite del mundo
   // luz de la antorcha detrás, a la altura del pecho: separa la silueta del fondo oscuro del nicho
   {
     const cy = py - ref * kc * 0.55, rr = ref * kc * 0.75, pul = 0.92 + 0.05 * Math.sin(t * 7.3) + 0.03 * Math.sin(t * 17.1);
@@ -136,13 +139,14 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   // ---- el arma viva: lo de detrás del cuerpo, el cuerpo, y encima el filo y su materia
   const ar = d0.equipo.arma as any, el = (h.c.vivo ?? (ar && (ar.rareza === 'unico' || ar.rareza === 'legendario') ? 'acero' : null)) as ElemArma | null;
   const hoja = q ? q.hoja : qm?.hoja ? (qm.hoja as number[]).map((v, i) => (i === 4 || i === 13 ? v : v * s)) : undefined;
-  const vivo = !!(el && (el as string) !== 'fisico' && hoja && !(window as any).__sinDerrame);
+  const vivo = !m3 && !!(el && (el as string) !== 'fisico' && hoja && !(window as any).__sinDerrame);
   // (lo vivo se dibuja a la escala del mundo, ampliado K: la llama y las chispas guardan su tamaño respecto del arma)
   const qv = vivo ? ({ hoja: hoja!.map((v, i) => (i === 4 || i === 13 ? v : v / kc)) } as any) : null;
   pozoArma(pozo);
   try {
     if (vivo && !gde) { c.save(); c.translate(px, py); c.scale(kc, kc); llamaArmaAtras(c, portador, qv, 0, 0, 1, el!, h.c.tipoArma, t, dt, 0, 0); c.restore(); }
     const cuerpo = () => {
+    if (m3) { m3.pinta(c, px, py, dir, t); return; }
     if (q) c.drawImage(q.cv, px - q.ax, py - q.ay);
     else if (qm && sombraMuneco) { c.save(); c.filter = 'brightness(0.12)'; dibujar(c, qm, px, py, s); c.restore(); }
     else if (qm) dibujar(c, qm, px, py, s);

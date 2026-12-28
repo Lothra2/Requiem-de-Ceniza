@@ -25,6 +25,9 @@ export function ruidoFragua(r: T.WebGLRenderer): T.Texture {
   const t0 = r.getRenderTarget(); for (let z = 0; z < L; z++) { u.uZ.value = z / L; r.setRenderTarget(c, z); r.render(e, k); } r.setRenderTarget(t0); g.dispose(); m.dispose(); const gl = r.getContext() as WebGL2RenderingContext, t = (r.properties.get(x) as any).__webglTexture; r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_3D, t); gl.generateMipmap(gl.TEXTURE_3D); r.state.unbindTexture(); ruidos.set(r, c); return x;
 }
 
+/** ¿Conviene dibujar una vez, vacío, lo que recién se va a usar en la pelea? La tarjeta termina de armar cada programa la primera vez que lo dibuja: si no, el tirón caía en el primer ataque. Sin tarjeta de verdad no: ahí armar cada uno tarda segundos (`__calienta3d` lo fuerza). */
+export const calienta3d = (r: T.WebGLRenderer): boolean => { const f = (globalThis as any).__calienta3d; if (f !== undefined) return !!f; const g = r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return !/swiftshader|llvmpipe|software/i.test(String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '')); };
+
 const VERT = (sombra: boolean) => /* glsl */ `precision highp float; precision highp int; uniform highp sampler2D uHu; uniform vec4 uC, uUv, uDonde; /* de los puntos: su centro y su medio lado; de la tela: desde y cuánto; el piso y cuántas celdas mide un metro */ uniform mat4 viewMatrix, projectionMatrix; uniform float uTapa, uParte; uniform mat4 uMitad[2];
 in vec4 position, aB, aW, aX; in vec2 aN, aU; ${sombra ? 'vec3 vN;' : 'out vec3 vN;'} out vec3 vW, vR; out vec2 vU; out vec4 vX; out float vLado; flat out int vM;
 void main() { vec3 p = position.xyz / 32767. * uC.w + uC.xyz, n = vec3(aN, 1. - abs(aN.x) - abs(aN.y)); if (n.z < 0.) n.xy = (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); n = normalize(n); vM = int(position.w + .5); vR = p; vU = aU * uUv.zw + uUv.xy; vX = aX; vLado = 1.;

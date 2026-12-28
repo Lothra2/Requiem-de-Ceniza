@@ -3,6 +3,7 @@
 import * as T from 'three';
 import type { Mundo3D } from './escena3d';
 import { comunes } from './materia';
+import { calienta3d } from './cuerpo_fj';
 
 /** La losa partida, una sola vez y que se repite cada doce celdas: cuánto falta para la raja grande y para la chica, el número de cada pedazo y una mancha. La pinta la tarjeta. */
 const F_LOSAS = /* glsl */ `precision highp float; precision highp int; precision highp sampler3D; uniform sampler3D tRu; layout(location = 0) out vec4 o;
@@ -57,7 +58,7 @@ void canto_(vec2 q) { vec2 v = q - uNo.xy; float r = length(v), R = uNo.z, al = 
   if (r > .7) { pon(NEGRO, 0., al * .7 * clamp(3.6 - abs(l + 2.6), 0., 1.)); pon(mix(FRIO, BLANCO, .5), .55 + .3 * uNb.x, al * clamp(2. - abs(l - 1.), 0., 1.)); } canto(b, fria ? FRIO : mix(ROJO, FUEGO, p), .35 + .4 * p, al, fria ? 0. : uNb.x, 1.8); }
 /* el pozo: el piso se parte en losas negras que se separan y quedan flotando sobre lo que arde (con su grueso de verdad: a cada una se le ve el canto de adelante) */
 float abre(vec2 q, out vec4 g) { g = losa(q); float d = length(q - uPo.xy) / uPo.z + (g.b - .5) * .26, k = uPo.w; return k * .68 * sm(1.14, .1, d) * sm(d * .7 - .1, d * .7 + .22, k); }
-/* con ca en 0 (ella ya no está) queda la misma abertura, negra y quieta */
+/* con ca en 0 (ella cayó) se ve la misma abertura, negra, mientras se cierra */
 void pozo(vec2 q) { float d = length(q - uPo.xy) / uPo.z; if (d > 1.7) return; vec4 a; float k = uPo.w, hu = abre(q, a), ca = uVu.w, vi = sm(0., .3, ca), tr = fract(dot(floor(gl_FragCoord.xy), vec2(.5, .25))); vec2 mira = uOjo.w > .5 ? clamp((uOjo.xz - q) / max(uOjo.y - vW.y, .4), -3., 3.) : vec2(1.2247); brasero(q, 0., .42 * k * ca * sm(1.6, .8, d), k * sm(1.7, 1.05, d) * (.35 + .65 * vi)); if (hu < .02) return; float w = a.r - hu;
   if (w >= 0.) { Na = .8; N = normalize(vec3((a.b - .5) * hu, 1., (fract(a.b * 7.) - .5) * hu)); pon(vec3(.03, .021, .019), 0., .86); pon(mix(ROJO, FUEGO, .3), .12 * ca, .7 * vi * sm(.22, 0., w)); pon(mix(FUEGO, ORO, .2), .4 * ca, vi * sm(.09, .02, w)); return; }
   Na = 1.; N = vec3(0., 1., 0.); float hondo = 9.; for (int i = 0; i < 6; i++) { float h = (float(i) + tr) * .075; vec4 b; if (abre(q - mira * h, b) < b.r) { hondo = h; break; } }
@@ -71,14 +72,14 @@ uniform vec4 uVa; void abierta(vec2 q) { vec2 v = q - uVa.xy; float r = length(v
 void main() { vec2 q = vW.xz; if (uPo.w > .01) pozo(q); for (int i = 0; i < ${ND}; i++) { if (i >= uDn) break; disco(q, uDi[i], uDk[i]); } if (uNo.z > 0.) canto_(q); if (uSe.w > .5) barrido(q); abierta(q); if (A < .008) discard; g0 = vec4(C / A, A); g1 = vec4(N * .5 + .5, Na); g2 = vec4(0., 0., clamp(E / A * uBrillo, 0., 1.), A); }`;
 
 export class AvisosPiso {
-  malla: T.Mesh; u: Record<string, { value: any }>; private n = 0; private usa = false; private cavas = 0;
+  malla: T.Mesh; u: Record<string, { value: any }>; private n = 0; private usa = false; private cavas = 0; /** cuadros que se dibuja vacía al llegar (cuerpo_fj.ts, calienta3d) */ private fria = 0;
   constructor(public M: Mundo3D, public cx: number, public cz: number, ruido: T.Texture, r: T.WebGLRenderer, R = 14) {
     const v4 = () => new T.Vector4(0, 0, 0, 0); this.u = { uT: comunes.uT, uOjo: comunes.uOjo, uFino: { value: 1 }, uBrillo: { value: 0.4 }, tRu: { value: ruido }, uLosas: { value: losasDe(r, ruido) }, uDn: { value: 0 }, uDi: { value: Array.from({ length: ND }, v4) }, uDk: { value: Array.from({ length: ND }, v4) }, uSe: { value: v4() }, uSa: { value: v4() }, uSb: { value: v4() }, uNo: { value: v4() }, uNb: { value: v4() }, uPo: { value: v4() }, uVu: { value: v4() }, uVa: { value: v4() } };
     // una sábana que sigue el piso, con los mismos escalones de medio paso que el terreno
     const x0 = Math.floor((cx - R) * 2) / 2, z0 = Math.floor((cz - R) * 2) / 2, n = Math.ceil(R * 4) + 1, P = new Float32Array(n * n * 3), I = new Uint16Array((n - 1) * (n - 1) * 6); let c = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i / 2, z = z0 + j / 2, o = (j * n + i) * 3; P[o] = x; P[o + 1] = M.altura(x, z) + 0.01; P[o + 2] = z; if (i && j) { const a = j * n + i; I.set([a - n - 1, a - 1, a - n, a - n, a - 1, a], c); c += 6; } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere();
     // (la mezcla deja quieto lo que el piso guarda en el cuarto canal de cada lámina: aspereza, oclusión y qué es)
-    this.malla = new T.Mesh(g, new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); this.malla.visible = false; this.malla.renderOrder = 2; M.escena.add(this.malla);
+    this.malla = new T.Mesh(g, new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); this.malla.visible = false; this.malla.renderOrder = 2; M.escena.add(this.malla); if (calienta3d(r)) this.fria = 2;
   }
   /** Un meteoro cavó el piso: la sábana baja con él (si no, los avisos quedaban colgados en el aire o debajo del labio). */
   private sigue() { const c = ((this.M.t as any).cavas ?? 0) as number; if (c === this.cavas) return; this.cavas = c; const a = this.malla.geometry.getAttribute('position') as T.BufferAttribute, P = a.array as Float32Array; for (let i = 0; i < P.length; i += 3) P[i + 1] = this.M.altura(P[i], P[i + 2]) + 0.01; a.needsUpdate = true; }
@@ -92,6 +93,6 @@ export class AvisosPiso {
   pozo(x: number, z: number, r: number, k: number, calor: number) { if (k <= 0.01) return; this.u.uPo.value.set(x, z, r, k); this.u.uVu.value.w = calor; this.usa = true; }
   /** Se le pega de más: el ruedo de oro y lo que le queda (1 a 0). */
   abierta(x: number, z: number, r: number, k: number) { if (k <= 0) return; this.u.uVa.value.set(x, z, r, k); this.usa = true; }
-  termina() { this.u.uDn.value = this.n; this.malla.visible = this.usa || this.n > 0; }
+  termina() { this.u.uDn.value = this.n; const f = this.fria > 0; if (f && !this.M.mudo) this.fria--; this.malla.frustumCulled = !f; this.malla.visible = f || this.usa || this.n > 0; }
   tira() { this.M.escena.remove(this.malla); this.malla.geometry.dispose(); (this.malla.material as T.Material).dispose(); }
 }

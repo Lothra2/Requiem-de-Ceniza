@@ -14,7 +14,7 @@ import { separaGrupos } from './mundo3d/separa3d';
 import { heroeActo1, conLlaves } from './mundo3d/demo';
 import { cerrando as cerrando3d, pasoCierre as pasoCierre3d, empezarCierre as empezarCierre3d, hayCierre as hayCierre3d, cartelActo as cartelActo3d } from './mundo3d/cierre3d';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d } from './mundo3d/llegada';
-import { caminoCerrado, AVISO, empiezaEn } from './mundo3d/muestra';
+import { caminoCerrado, avisoDe, empiezaEn } from './mundo3d/muestra';
 import { dibujarCaida as caida3d } from './mundo3d/caida3d';
 import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
@@ -1342,7 +1342,7 @@ function paso(dt: number) {
     case 'juego': {
       if (!j) { estado = 'menu'; break; }
       const jj = j!;
-      if (zonaPendiente && caminoCerrado(jj.zona.id, zonaPendiente.id)) { zonaPendiente = null; const h = jj.heroe as any; h.camino = h.destino = null; if (jj.t - (h.avisoCamino ?? -9) > 2.5) { h.avisoCamino = jj.t; msg(jj, AVISO, '#ffb060'); Sonido.efecto('cerrado' as any, { vol: 0.7 }); } { const s = jj.zona.salidas.map((q) => [h.x - q.cx - 0.5, h.y - q.cy - 0.5]).sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))[0], l = s ? Math.hypot(s[0], s[1]) : 9; if (s && l < 1.6) { const x = h.x + (s[0] / (l || 1)) * 1.1, y = h.y + (s[1] / (l || 1)) * 1.1; if (pasable(jj.zona, x, y)) { h.x = x; h.y = y; } } } }
+      if (zonaPendiente && caminoCerrado(jj.zona.id, zonaPendiente.id)) { const AVISO = avisoDe(zonaPendiente.id); zonaPendiente = null; const h = jj.heroe as any; h.camino = h.destino = null; if (jj.t - (h.avisoCamino ?? -9) > 2.5) { h.avisoCamino = jj.t; msg(jj, AVISO, '#ffb060'); Sonido.efecto('cerrado' as any, { vol: 0.7 }); } { const s = jj.zona.salidas.map((q) => [h.x - q.cx - 0.5, h.y - q.cy - 0.5]).sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))[0], l = s ? Math.hypot(s[0], s[1]) : 9; if (s && l < 1.6) { const x = h.x + (s[0] / (l || 1)) * 1.1, y = h.y + (s[1] / (l || 1)) * 1.1; if (pasable(jj.zona, x, y)) { h.x = x; h.y = y; } } } }
       if (zonaPendiente) { const z = zonaPendiente; zonaPendiente = null; if (z.entrada === '__portal') { const p = jj.portal!; irAZona(z.id, 'centro').then(() => { jj.heroe.x = p.x + 1; jj.heroe.y = p.y + 1; }); } else irAZona(z.id, z.entrada); break; }
       opcionesRender.idi = IDI; if (llegando3d() && pasoLlegada3d(jj, dt)) break; // (acto 1 en 3D: la llegada)
       if (cerrando3d() && pasoCierre3d(jj, dt)) break; // (acto 1 en 3D: el final del acto, filmado en el mundo)

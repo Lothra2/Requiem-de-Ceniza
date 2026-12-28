@@ -12,7 +12,7 @@ const cuadro = (id: string, v: string, t: number, una = false) => {
 };
 
 export function dibujarMiedo(j: Juego, tiempo: number) {
-  const m = miedoDe(j); if (!m) return;
+  const m = miedoDe(j); if (!m || (globalThis as any).__espantos3d?.(j)) return; // (acto 1 en 3D: los sustos tienen cuerpo, mundo3d/espantos3d.ts)
   ctx.save();
   for (const o of m.ojos) {
     const q = cuadro('hor_ojos', o.v, tiempo); if (!q) continue;

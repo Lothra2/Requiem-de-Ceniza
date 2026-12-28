@@ -1,5 +1,5 @@
 // Miedo y sangre en pantalla: la viñeta roja cuando te queda poca vida y la presentación de cada jefe la primera vez.
-import { ctx, W, H } from '../nucleo/lienzo';
+import { ctx, E, W, H } from '../nucleo/lienzo';
 import { T, TT, rasterACanvas } from './comun';
 import { textoGotico } from './texto_gotico';
 import { veloSangre } from '../../../src/engine/gotico/catalogo/horror';
@@ -102,9 +102,9 @@ export function dibujarCaida(m: Monstruo | null, t: number, dur: number) {
     (window as any).__cartelJefe = performance.now(); const [nom] = TT(m.nombre).split(/,\s*/);
     const tam = Math.min(46, W / 18), a = Math.min(1, Math.max(0, (t - 0.5) / 0.6)) * k;
     ctx.globalAlpha = a;
-    textoGotico(nom, W / 2, H * 0.72, tam, { alin: 'center', tono: 'hueso', max: W * 0.86, brillo: 0.5 * a });
+    textoGotico(nom, W / 2, H * 0.72, tam, { alin: 'center', tono: 'hueso', max: W * (E.tactil ? 0.47 : 0.86), brillo: 0.5 * a }); // (en el teléfono, entre los orbes y la rueda de poderes: más ancho la tapaba)
     ctx.globalAlpha = Math.min(1, Math.max(0, (t - 1.1) / 0.6)) * k;
-    textoGotico(T('ha caído', 'has fallen'), W / 2, H * 0.72 + tam * 0.78, tam * 0.5, { alin: 'center', tono: 'sangre' });
+    textoGotico(T('ha caído', 'has fallen'), W / 2, H * 0.72 + tam * (E.tactil ? 0.45 : 0.78), tam * (E.tactil ? 0.38 : 0.5), { alin: 'center', tono: 'sangre' });
   }
   ctx.restore();
 }

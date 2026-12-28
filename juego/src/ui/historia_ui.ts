@@ -29,7 +29,7 @@ function sitioEco(e: object, x: number, y: number, w: number, h: number, hx: num
 export function dibujarHistoria(j: Juego, tiempo: number) {
   dibujarLevantate(j, tiempo); // («Levántate», ui/piedra_ui.ts)
   // fantasmas: una figura pálida que espera, habla y repite su muerte mientras se desvanece
-  for (const f of fantasmas(j)) {
+  if (!(globalThis as any).__espantos3d?.(j)) for (const f of fantasmas(j)) { // (acto 1 en 3D: tienen cuerpo, mundo3d/espantos3d.ts)
     if (f.estado === 'ido') continue;
     const [px, py0] = aPant(f.x, f.y);
     const py = py0 - 4 - Math.sin(tiempo * 1.6 + f.x) * 3;

@@ -1,0 +1,271 @@
+{
+ "id": "monje",
+ "nota": "La escribe herramientas/acto3d/exportar_heroe.cjs: no tocar a mano.",
+ "talla": 1,
+ "alto": 1.75,
+ "cortes": false,
+ "tallaDeHoy": 1.138,
+ "bytes": 793896,
+ "triangulos": [15939, 5197],
+ "clips": {
+  "quieto": {
+   "dur": 2.1,
+   "bucle": true
+  },
+  "quieto_2": {
+   "dur": 3,
+   "bucle": false
+  },
+  "caminar": {
+   "dur": 0.92593,
+   "bucle": true,
+   "ev": {
+    "pie_l": 0.5556,
+    "pie_r": 0.0617
+   },
+   "zancada": 3.3685
+  },
+  "correr": {
+   "dur": 0.66667,
+   "bucle": true,
+   "ev": {
+    "pie_l": 0.3611,
+    "pie_r": 0.0278
+   },
+   "zancada": 3.852
+  },
+  "atacar_1": {
+   "dur": 0.62,
+   "bucle": false,
+   "ev": {
+    "golpe": 0.2696
+   }
+  },
+  "lanzar": {
+   "dur": 0.6,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.2609
+   }
+  },
+  "lanzar_grande": {
+   "dur": 0.6,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.2609
+   }
+  },
+  "al_cielo": {
+   "dur": 0.72,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.313
+   }
+  },
+  "golpe_gancho": {
+   "dur": 0.62,
+   "bucle": false,
+   "ev": {
+    "golpe": 0.2696
+   }
+  },
+  "lanzar_giro": {
+   "dur": 0.6,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.2609
+   }
+  },
+  "lanzar_bendice": {
+   "dur": 0.72,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.313
+   }
+  },
+  "nova": {
+   "dur": 0.6,
+   "bucle": false,
+   "ev": {
+    "suelta": 0.2609
+   }
+  },
+  "canalizar": {
+   "dur": 1.6,
+   "bucle": true
+  },
+  "herido_f": {
+   "dur": 0.36,
+   "bucle": false
+  },
+  "herido_b": {
+   "dur": 0.36,
+   "bucle": false
+  },
+  "herido_l": {
+   "dur": 0.36,
+   "bucle": false
+  },
+  "herido_r": {
+   "dur": 0.36,
+   "bucle": false
+  },
+  "aturdido": {
+   "dur": 2,
+   "bucle": true
+  },
+  "morir_1": {
+   "dur": 1.7,
+   "bucle": false,
+   "ev": {
+    "cae": 0.95
+   }
+  },
+  "rodar": {
+   "dur": 0.72,
+   "bucle": false
+  },
+  "levantarse": {
+   "dur": 1.5,
+   "bucle": false
+  }
+ },
+ "poderes": {
+  "puno_rayo": "atacar_1",
+  "rafaga_golpes": "atacar_1",
+  "codo_piedra": "golpe_gancho",
+  "palma_dragon": "atacar_1",
+  "puno_eco": "atacar_1",
+  "rodilla_volcan": "golpe_gancho",
+  "patada_voladora": "atacar_1",
+  "puno_dios": "atacar_1",
+  "puno_vendaval": "atacar_1",
+  "paso_viento": "atacar_1",
+  "ola_escarcha": "atacar_1",
+  "cortina_viento": "lanzar_giro",
+  "ciclon": "lanzar_giro",
+  "navaja_viento": "atacar_1",
+  "mil_palmas": "lanzar_grande",
+  "ojo_tifon": "lanzar",
+  "palma_serena": "lanzar_bendice",
+  "mantra_piedra": "lanzar",
+  "grulla": "lanzar",
+  "lanza_espiritu": "lanzar_grande",
+  "campana_interior": "nova",
+  "loto_dorado": "lanzar",
+  "ascenso_espiritu": "lanzar_bendice"
+ },
+ "luces": {},
+ "cadenas": [
+  {
+   "n": "tela_falda_a",
+   "huesos": ["tela_falda_a_1", "tela_falda_a_2"],
+   "padre": "pelvis",
+   "rigidez": 42,
+   "radio": 0.0294,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.0746
+  },
+  {
+   "n": "tela_falda_b",
+   "huesos": ["tela_falda_b_1", "tela_falda_b_2"],
+   "padre": "pelvis",
+   "rigidez": 42,
+   "radio": 0.0294,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1333
+  },
+  {
+   "n": "tela_falda_c",
+   "huesos": ["tela_falda_c_1", "tela_falda_c_2"],
+   "padre": "pelvis",
+   "rigidez": 42,
+   "radio": 0.0294,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1002
+  },
+  {
+   "n": "tela_falda_d",
+   "huesos": ["tela_falda_d_1", "tela_falda_d_2"],
+   "padre": "pelvis",
+   "rigidez": 42,
+   "radio": 0.0294,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1126
+  },
+  {
+   "n": "tela_falda_e",
+   "huesos": ["tela_falda_e_1", "tela_falda_e_2"],
+   "padre": "pelvis",
+   "rigidez": 42,
+   "radio": 0.0294,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1252
+  },
+  {
+   "n": "tela_falda_f",
+   "huesos": ["tela_falda_f_1", "tela_falda_f_2"],
+   "padre": "pelvis",
+   "rigidez": 42,
+   "radio": 0.0294,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.1104
+  },
+  {
+   "n": "tela_falda_g",
+   "huesos": ["tela_falda_g_1", "tela_falda_g_2"],
+   "padre": "pelvis",
+   "rigidez": 42,
+   "radio": 0.0294,
+   "choca": [0, 1, 2, 3, 4],
+   "punta": 0.0778
+  }
+ ],
+ "capsulas": [
+  {
+   "de": "thigh_l",
+   "a": "calf_l",
+   "radio": 0.0853
+  },
+  {
+   "de": "thigh_r",
+   "a": "calf_r",
+   "radio": 0.0853
+  },
+  {
+   "de": "calf_l",
+   "a": "foot_l",
+   "radio": 0.0601
+  },
+  {
+   "de": "calf_r",
+   "a": "foot_r",
+   "radio": 0.0601
+  },
+  {
+   "de": "pelvis",
+   "a": "spine_02",
+   "radio": 0.1454
+  },
+  {
+   "de": "spine_02",
+   "a": "neck_01",
+   "radio": 0.1406
+  },
+  {
+   "de": "neck_01",
+   "a": "Head",
+   "radio": 0.097
+  },
+  {
+   "de": "upperarm_l",
+   "a": "lowerarm_l",
+   "radio": 0.0562
+  },
+  {
+   "de": "upperarm_r",
+   "a": "lowerarm_r",
+   "radio": 0.0562
+  }
+ ]
+}

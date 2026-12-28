@@ -1,4 +1,5 @@
 // El laboratorio del mundo en 3D: arma una zona con el generador del juego y la pinta. Las pruebas lo manejan por `window.__lab`.
+import { vestidoDe } from './ropa3d';
 import * as T from 'three';
 import { generarZona } from '../mundo/zona';
 import { ZONAS } from '../mundo/actos';
@@ -13,7 +14,7 @@ import { sembrar } from './hierba';
 import { vestirMonte } from './taller';
 import { Llamas, Lluvia, Motas } from './fuego';
 import { MARGEN } from './terreno';
-import { Cuerpo } from './cuerpo';
+import { Cuerpo, vestida } from './cuerpo';
 import { pedirModelo } from './actores';
 import { fichaDe } from './fichas';
 void RUIDO_GLSL;
@@ -32,7 +33,7 @@ async function armar() {
   Object.assign(lab, { z, t, s, pz, es, tiempos: { zona: t1 - t0, terreno: t2 - t1, suelo: t3 - t2, piezas: performance.now() - t3 }, listo: true });
 }
 /** Cuerpos sueltos para retratar: `[{ id, x, z, giro, clip, f, variante, cae }]` (f de 0 a 1 dentro del clip; `cae` segundos de muñeco). */
-lab.cuerpos = async (L: any[]) => { for (const c of (lab.cs ?? []) as Cuerpo[]) { escena.remove(c.o); const i = P.lanzan.findIndex((l) => l.o === c.o); if (i >= 0) P.lanzan.splice(i, 1); c.tira(); } lab.cs = []; const out: any[] = []; for (const q of L) { const md = await pedirModelo(q.id); if (!md) { out.push('sin ' + q.id); continue; } const F = fichaDe(q.id), V: any[] = Array.isArray(F.variantes) ? F.variantes : F.variantes ? Object.values(F.variantes) : []; let g = 0xffffffff; const v = V[(q.variante ?? 0) % Math.max(1, V.length)]; if (v) { g = 1; for (const k of (Array.isArray(v) ? v : v.grupos) as number[]) g |= 1 << k; } const c = new Cuerpo(md, { grupos: g >>> 0, talla: q.talla ?? 1 }); c.o.frustumCulled = false; c.x = q.x; c.z = q.z; c.y = (lab.t as Terreno).altura(q.x, q.z); c.giro = q.giro ?? 0; const k = md.clips.get(q.clip ?? 'quieto'); if (k) { c.pon(k.n, 0); for (let i = 0; i < 24; i++) { c.arriba.t = (q.f ?? 0) * k.dur - (24 - i) / 30; if (!k.bucle) c.arriba.t = Math.max(0, c.arriba.t); c.arriba.vel = 0; c.paso(1 / 30, { viento: [0.7, 0.4], t: lab.t }); } } if (q.cae) { c.suelta(q.vx ?? 3, q.vy ?? 2, q.vz ?? 1, null); for (let i = 0; i < q.cae * 60; i++) c.paso(1 / 60, { t: lab.t }); } escena.add(c.o); P.lanzan.push({ o: c.o, m: c.m, s: c.s, g: md.lods[0], gs: md.lods[1] ?? md.lods[0], esf: c.esf }); lab.cs.push(c); out.push(q.id + ' ' + (k?.n ?? 'sin clip')); } return out; };
+lab.cuerpos = async (L: any[]) => { for (const c of (lab.cs ?? []) as Cuerpo[]) { escena.remove(c.o); const i = P.lanzan.findIndex((l) => l.o === c.o); if (i >= 0) P.lanzan.splice(i, 1); c.tira(); } lab.cs = []; const out: any[] = []; for (const q of L) { const md = await pedirModelo(q.id); if (!md) { out.push('sin ' + q.id); continue; } const F = fichaDe(q.id), V: any[] = Array.isArray(F.variantes) ? F.variantes : F.variantes ? Object.values(F.variantes) : []; let g = 0xffffffff; const v = V[(q.variante ?? 0) % Math.max(1, V.length)]; if (v) { g = 1; for (const k of (Array.isArray(v) ? v : v.grupos) as number[]) g |= 1 << k; } const ve = q.viste ? vestidoDe(q.viste, q.tintes) : null; if (ve) g = ve.grupos; const c = new Cuerpo(md, { grupos: g >>> 0, grupos2: ve?.grupos2, ropa: !!ve, talla: q.talla ?? 1 }); if (ve) for (let i = 0; i < 32; i++) c.u.uTela.value[i].set(ve.tintes[i * 4], ve.tintes[i * 4 + 1], ve.tintes[i * 4 + 2], ve.tintes[i * 4 + 3]); if (q.nivel) c.o.geometry = vestida(md, q.nivel, g >>> 0, ve?.grupos2); c.o.frustumCulled = false; c.x = q.x; c.z = q.z; c.y = (lab.t as Terreno).altura(q.x, q.z); c.giro = q.giro ?? 0; const k = md.clips.get(q.clip ?? 'quieto'); if (k) { c.pon(k.n, 0); for (let i = 0; i < 24; i++) { c.arriba.t = (q.f ?? 0) * k.dur - (24 - i) / 30; if (!k.bucle) c.arriba.t = Math.max(0, c.arriba.t); c.arriba.vel = 0; c.paso(1 / 30, { viento: [0.7, 0.4], t: lab.t }); } } if (q.cae) { c.suelta(q.vx ?? 3, q.vy ?? 2, q.vz ?? 1, null); for (let i = 0; i < q.cae * 60; i++) c.paso(1 / 60, { t: lab.t }); } escena.add(c.o); P.lanzan.push({ o: c.o, m: c.m, s: c.s, g: md.lods[0], gs: md.lods[1] ?? md.lods[0], esf: c.esf }); lab.cs.push(c); out.push(q.id + ' ' + (k?.n ?? 'sin clip')); } return out; };
 /** Un cuadro: dónde mira (celdas), a qué tamaño, a qué hora, con qué luces. */
 lab.pinta = (o: { x: number; z: number; w?: number; h?: number; t?: number; luces?: Luz[]; heroe?: boolean; ver?: number; amb?: any }) => {
   const w = o.w ?? 960, h = o.h ?? 540, t: Terreno = lab.t; P.tamano(w, h); const y = t.altura(o.x, o.z), e = encuadra(cam, o.x, y, o.z, w, h); comunes.uT.value = o.t ?? 1; const L: Luz[] = [...(o.luces ?? [])];

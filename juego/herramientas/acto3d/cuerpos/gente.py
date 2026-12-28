@@ -22,7 +22,7 @@ def dice(*a): print(f'  [{time.time() - T0_:5.0f} s]', *a, flush=True)
 
 class Pieza(C.Masa):
     """Una pieza de la persona. `nivel`: None en los dos, 0 solo de cerca, 1 solo en el liviano. `piso`: cuánta luz le queda en lo más tapado."""
-    nivel = None; piso = .32; tela = None
+    nivel = None; piso = .32; tela = None; zona = 0; fina = 1.0; prende = False          # `zona`: qué tinte del ropero le toca (número o función de (V, N, K)); `fina`: cuántas veces más triángulos en el nivel de cerca; `prende`: brilla solo cuando el juego lo enciende
     def cuaja(s):
         s.T = derecho(s.V, s.N, s.T); super().cuaja(); j = list(s.j); j[2] = derecho(j[0], j[1], j[2]); s.j = tuple(j)
         if s.tela: from scipy.spatial import cKDTree; s.de_j = cKDTree(s.V).query(j[0])[1]
@@ -51,6 +51,7 @@ class Persona:
         e.q = q; r = np.array([0, -baja, -atras]) * s.e; s.pies = {'l': (.088 * s.e, .020 * s.e, 10), 'r': (-.088 * s.e, -.020 * s.e, -13), **(pies or {})}
         for l, (x, z, yaw) in s.pies.items(): q = cu.alcanza(e, q, (f'thigh_{l}', f'calf_{l}', f'foot_{l}'), np.array([x, .104 * s.e, z]), (.22 if l == 'l' else -.22, 0, 1), raiz=r); q = cu.orienta(e, q, f'foot_{l}', cu.pie_plano(s.base, l, yaw), raiz=r)
         e.q = q; e.t[0] = e.t[0] + r; s.post = e; s.esq = e.copia(); s.c = C.Carne(e.copia(), s.base, s.e); s.Tp, s.Qp = e.mundo(); s.manos = {}; s.panos = {}
+    fina = 1.0                                                                                       # (los héroes: 2.4, el nivel de cerca de la película y del inventario)
     # ---- lugares
     def masa(s): return C.Carne(s.c.esq, s.base, s.e)
     def a_lo_largo(s, V, h, hijo):
@@ -92,9 +93,9 @@ class Persona:
         if 'root' not in e.i: e.t = np.concatenate([e.t, np.zeros((1, 3))]); e.q = np.concatenate([e.q, [[0, 0, 0, 1.0]]]); e.n.append('root'); e.p.append(-1); e.i['root'] = len(e.n) - 1
         return 'root'
     # ---- piezas
-    def mete(s, nombre, V, N, T, K, M=(.8, 0, 0, 0), W=None, meta=9999, parte=10, grupo=0, cuida=None, color=.012, liviana=.33, borde=60.0, rig=1.0, nivel=None, piso=.32):
+    def mete(s, nombre, V, N, T, K, M=(.8, 0, 0, 0), W=None, meta=9999, parte=10, grupo=0, cuida=None, color=.012, liviana=.33, borde=60.0, rig=1.0, nivel=None, piso=.32, zona=0, fina=None, prende=False):
         """Suma una pieza ya pintada. W: el nombre de un hueso o la tabla de pesos (puntos x huesos)."""
-        n = len(V); W = s.tabla(n, **{W: 1.0}) if isinstance(W, str) else W; P = Pieza(nombre, V, N, T, np.clip(K, 0, 1), M, C.mejores(W / np.maximum(W.sum(1, keepdims=True), 1e-9), np.arange(W.shape[1])), parte, grupo, rig, meta, cuida, color, liviana, borde); P.nivel, P.piso = nivel, piso; s.L.append(P); return P
+        n = len(V); W = s.tabla(n, **{W: 1.0}) if isinstance(W, str) else W; P = Pieza(nombre, V, N, T, np.clip(K, 0, 1), M, C.mejores(W / np.maximum(W.sum(1, keepdims=True), 1e-9), np.arange(W.shape[1])), parte, grupo, rig, meta, cuida, color, liviana, borde); P.nivel, P.piso = nivel, piso; P.zona, P.prende = zona, prende; P.fina = s.fina if fina is None else fina; s.L.append(P); return P
     def cara(s, tono, meta=(1250, 460), h=.0021, piso=.66, mas=None, pesos=None, **q):
         """Esculpe y pinta la cabeza: la de jugar y la liviana, cada una con su pintura. Los parámetros de la forma son los de `gente_cara.CARA`; los demás, los de `pinta_piel`. `mas(c, h)`: lo que se le suma a la cara (cera, verrugas); `pesos(p, W)`: para darle quijada."""
         qf = {k: v for k, v in q.items() if k in CA.CARA}; qp = {k: v for k, v in q.items() if k not in CA.CARA}; c = s.masa(); hh, R, k, loc = CA.marco(c, s.kc); CA.rostro(c, s.kc, qf); mas and mas(c, hh); V, N, T, tg = c.malla(h); y = V[:, 1] - s.w('spine_03', (0, 1.462, 0))[1]; V, T, N, tg = C.recorta(V, T, y, N, tg); N, tg = u_(N), np.round(tg[:, 0]).astype(int); p = loc(V); W = s.cabeza_pesos(V); W = pesos(p, W) if pesos else W; s.piel = tono; s.rasgos = qf; cui = CA.cuida_cara(p, tg)
@@ -132,8 +133,13 @@ class Persona:
             I_, W_ = m.I, m.W; d, j = kd.query(m.V); q = V[j] - m.V; ta = (d < hondo) & (((q * m.N).sum(1) > .15 * d) | (d < .004)); b = kb.query(V[j])[0]; b2 = kb.query(m.V)[0]; b = np.minimum(b, b2 * 1.2); fu = (W_ * brazo[I_]).sum(1) < .35; no = ta & (b > np.where(fu, margen, margen_b)); m.V = m.V - m.N * (hunde * sm(.0, margen * .6, b) * ta)[:, None]; k = no[m.T].all(1); m.parte, m.grupo, t = m.parte[~k], m.grupo[~k], m.T[~k]; us = np.unique(t); g = np.full(len(m.V), -1); g[us] = np.arange(len(us)); m.T = g[t].astype(np.int32); m.cuida = None if m.cuida is None else np.asarray(m.cuida)[us]
             for a in ('V', 'N', 'C', 'M', 'I', 'W', 'rig', 'ao'): setattr(m, a, getattr(m, a)[us])
             m.meta = int(m.meta * (1 - .8 * k.mean())); dice(f'{m.nombre}: {k.mean():.0%} tapado')
+    def _de_cerca(s, m):
+        """La misma pieza con `fina` veces más triángulos (solo si lo pide y la densa da para eso)."""
+        if m.fina <= 1.02 or m.nivel == 1 or m.tela or len(m.T) <= m.meta: return None
+        x = Pieza.__new__(Pieza); x.__dict__.update({k: v for k, v in m.__dict__.items() if k != 'j'}); x.meta = int(m.meta * m.fina); x.cuaja(); return x.j
     def cuaja(s, liviana=2750):
         """Baja cada pieza a sus triángulos (y el liviano entero a los que se piden) y calcula cuánto cielo ve cada punto."""
+        for m in s.L: m.jf = s._de_cerca(m)
         for m in s.L: m.cuaja()
         fi, mo = sum(len(m.j[2]) for m in s.L if m.nivel == 1 or (m.nivel is None and m.liviana >= 1)), [m for m in s.L if m.nivel is None and m.liviana < 1]; su = sum(len(m.j[2]) * m.liviana for m in mo); q = min(1.0, max(.3, (liviana - fi) / max(su, 1)))
         for m in mo: m.liviana *= q
@@ -143,7 +149,11 @@ class Persona:
                 for fo in (0, 1): x = Pieza.__new__(Pieza); x.__dict__.update(m.__dict__); x.nombre = (nom if fo else b) + ('' if nv == 0 else '_lejos'); x.nivel = nv; x.liviana = 1.0; x.j = (v - N * ad, -N, tt[:, ::-1].copy(), pp, kf, Mm * [.9, 1, 1, 1], ao, I, W, r) if fo else (v, N, tt, pp, K, Mm, ao, I, W, r); L_.append(x)
             i = s.L.index(m); s.L[i:i + 1] = L_
         C.oclusion_j(s.L)
+        for m in s.L:
+            if m.jf is not None: j = m.j; m.j = m.jf; C.oclusion_j(s.L, [m]); m.jf, m.j = m.j, j; j = list(m.jf); j[6] = m.piso + (1 - m.piso) * j[6] ** .9; m.jf = tuple(j)
         for m in s.L: j = list(m.j); j[6] = m.piso + (1 - m.piso) * j[6] ** .9; m.j = tuple(j)
+        for m in s.L: z = lambda j: np.full(len(j[0]), m.zona) if not callable(m.zona) else np.asarray(m.zona(j[0], j[1], j[4])).astype(int); m.zj, m.zjf = z(m.j), z(m.jf) if getattr(m, 'jf', None) is not None else None
+        for m in s.L: m.zona = 0 if callable(m.zona) else m.zona
         a, b = (sum(len(m.j[2]) * (1 if n == 0 else (m.liviana if m.nivel is None else 1)) for m in s.L if m.nivel in (None, n)) for n in (0, 1)); dice(s.id, 'cuajado:', {m.nombre: len(m.j[2]) for m in s.L}, f'= {int(a)} y {int(b)} triángulos, {s.nb} huesos')
     def aligera(s):
         """Ya cuajada, cada pieza suelta su malla densa (pesaban 100 MB por persona): queda la del juego y por dónde de su paño va cada punto."""
@@ -157,26 +167,33 @@ class Persona:
 # ---------------------------------------------------------------- el archivo
 def escribe(p, clips, ficha, ruta=None):
     """Todo en un `.c3d` (como comun_cuerpos.escribe_c3d, más los niveles propios de cada pieza y las pistas: lo que un clip corre de su sitio, `clip['pistas']` = {hueso: cuadros x 3}) y la ficha del juego."""
-    ruta = ruta or os.environ.get('SALE') or f'{C.RAIZ}/acto1/cuerpos/{p.id}.c3d'; esq = p.esq; B = dict(p=[], n=[], c=[], m=[], i=[], w=[], q=[]); T_, P_ = ([], []), ([], []); o = 0; tela = np.array([n.startswith(('tela_', 'pelo_')) for n in esq.n])
+    ruta = ruta or os.environ.get('SALE') or f'{C.RAIZ}/acto1/cuerpos/{p.id}.c3d'; esq = p.esq; B = dict(p=[], n=[], c=[], m=[], i=[], w=[], q=[]); T_, P_ = ([], [], []), ([], [], []); o = 0; tela = np.array([n.startswith(('tela_', 'pelo_')) for n in esq.n]); cerca = any(getattr(s, 'jf', None) is not None for s in p.L)
+    def puntos(s, v, N, K, M, ao, I, W, z, us, k):
+        n = len(us); B['p'].append(v[us]); B['n'].append(N[us]); B['c'].append(np.concatenate([K[us], ao[us, None]], 1)); B['m'].append(M[us]); B['i'].append(I[us]); B['w'].append(W[us]); B['q'].append(np.stack([np.full(n, k // 1000), np.full(n, k % 1000), 255 - np.round((W[us] * tela[I[us]]).sum(1) * 200), np.full(n, 255) if getattr(s, 'prende', False) else z[us]], 1)); return n
     for s in p.L:
-        v, N, t, pa, K, M, ao, I, W, r = s.j; t1, p1 = (t, pa) if s.nivel == 1 or s.liviana >= 1 else C.liviana_de(v, t, pa, max(4, int(len(t) * s.liviana))); cl = {}
+        v, N, t, pa, K, M, ao, I, W, r = s.j; zj = getattr(s, 'zj', None); zj = np.zeros(len(v), int) if zj is None else zj; jf = getattr(s, 'jf', None); t1, p1 = (t, pa) if s.nivel == 1 or s.liviana >= 1 else C.liviana_de(v, t, pa, max(4, int(len(t) * s.liviana))); cl = {}
         for a, b, n in ((t, pa, 0), (t1, p1, 1)):
             if s.nivel in (None, n):
                 for k in np.unique(b): cl.setdefault(int(k), [None, None])[n] = a[b == k]
         for k, xy in sorted(cl.items()):
-            us = np.unique(np.concatenate([q.ravel() for q in xy if q is not None])); g = np.full(len(v), -1); g[us] = np.arange(len(us)) + o; n = len(us); B['p'].append(v[us]); B['n'].append(N[us]); B['c'].append(np.concatenate([K[us], ao[us, None]], 1)); B['m'].append(M[us]); B['i'].append(I[us]); B['w'].append(W[us]); B['q'].append(np.stack([np.full(n, k // 1000), np.full(n, k % 1000), 255 - np.round((W[us] * tela[I[us]]).sum(1) * 200), np.zeros(n)], 1)); o += n
+            us = np.unique(np.concatenate([q.ravel() for q in xy if q is not None])); g = np.full(len(v), -1); g[us] = np.arange(len(us)) + o; o += puntos(s, v, N, K, M, ao, I, W, zj, us, k)
             for j, q in enumerate(xy):
                 if q is not None: T_[j].append(g[q]); P_[j].extend([k] * len(q))
-    V, N, K, M, I, W, Q = (np.concatenate(B[k]) for k in 'pncmiwq'); n = len(V); assert n < 65536; b = bytearray(); at = {}
+            if cerca and jf is None and xy[0] is not None: T_[2].append(g[xy[0]]); P_[2].extend([k] * len(xy[0]))          # (lo que no tiene nivel de cerca usa el de jugar)
+        if jf is not None:
+            v, N, t, pa, K, M, ao, I, W, r = jf
+            for k in np.unique(pa): q = t[pa == k]; us = np.unique(q); g = np.full(len(v), -1); g[us] = np.arange(len(us)) + o; o += puntos(s, v, N, K, M, ao, I, W, s.zjf, us, int(k)); T_[2].append(g[q]); P_[2].extend([int(k)] * len(q))
+    V, N, K, M, I, W, Q = (np.concatenate(B[k]) for k in 'pncmiwq'); n = len(V); ti = ('<u4', 'u32') if n >= 65536 else ('<u2', 'u16'); b = bytearray(); at = {}
     def pon(x):
         while len(b) % 4: b.append(0)
         a = len(b); b.extend(x); return a
     lo, hi = V.min(0), V.max(0); es = np.maximum((hi - lo) / 65000, 1e-7); ori = (lo + hi) / 2; q = np.zeros((n, 4), '<i2'); q[:, :3] = np.round((V - ori) / es); at['position'] = dict(off=pon(q.tobytes()), tipo='i16', esc=[float(x) for x in es], ori=[float(x) for x in ori]); q = np.zeros((n, 4), 'i1'); q[:, :3] = np.round(u_(N) * 127); at['normal'] = dict(off=pon(q.tobytes()), tipo='i8'); u8 = lambda x: np.round(np.clip(x, 0, 1) * 255).astype('u1'); at['color'] = dict(off=pon(u8(K).tobytes()), tipo='u8'); at['mat'] = dict(off=pon(u8(M).tobytes()), tipo='u8')
     w = np.round(W / W.sum(1, keepdims=True) * 255).astype(int); w[np.arange(n), w.argmax(1)] += 255 - w.sum(1); at['skinIndex'] = dict(off=pon(np.where(w > 0, I, 0).astype('u1').tobytes()), tipo='u8'); at['skinWeight'] = dict(off=pon(w.astype('u1').tobytes()), tipo='u8'); at['parte'] = dict(off=pon(Q.astype('u1').tobytes()), tipo='u8'); lods = []
     for T, P in zip(T_, P_):
-        T = np.concatenate(T); P = np.array(P); k = np.argsort(P, kind='stable'); T, P = T[k], P[k]; off = pon(T.astype('<u2').tobytes()); r = []
+        if not T: continue
+        T = np.concatenate(T); P = np.array(P); k = np.argsort(P, kind='stable'); T, P = T[k], P[k]; off = pon(T.astype(ti[0]).tobytes()); r = []
         for z in np.unique(P): i = np.nonzero(P == z)[0]; r.append(dict(off=int(i[0] * 3), n=int(len(i) * 3), parte=int(z // 1000), grupo=int(z % 1000)))
-        lods.append(dict(off=off, n=int(T.size), t='u16', rangos=r))
+        lods.append(dict(off=off, n=int(T.size), t=ti[1], rangos=r))
     TT, QQ = esq.mundo(); R = qmat(QQ); nh = len(esq.n); inv = np.zeros((nh, 4, 4)); inv[:, :3, :3] = R.transpose(0, 2, 1); inv[:, :3, 3] = -np.einsum('bji,bj->bi', R, TT); inv[:, 3, 3] = 1; oi = pon(inv.transpose(0, 2, 1).astype('<f4').tobytes()); L = []
     for c in clips:
         z = np.zeros(len(c['q']), dtype=[('r', '<f4', 3), ('q', '<i2', (nh, 4))]); z['r'] = c['r']; z['q'] = np.round(cu.qseguido(qnor(c['q'])) * 32767); k = dict(n=c['n'], dur=round(float(c['dur']), 5), fps=round(float(c['fps']), 4), cuadros=len(c['q']), bucle=bool(c.get('bucle')), ev={a: round(float(v), 4) for a, v in c.get('ev', {}).items()}, **({'zancada': round(float(c['zancada']), 4)} if c.get('zancada') else {}), off=pon(z.tobytes()))
@@ -185,14 +202,14 @@ def escribe(p, clips, ficha, ruta=None):
     cad = C.ficha(p.id, esq, ficha, p.cuelgan, clips); alto = round(float(ficha['alto']), 3)
     J = dict(v=1, id=p.id, alto=alto, vertices=n, atr=at, lods=lods, huesos=[dict(n=a, p=int(q), t=[round(float(x), 6) for x in t], q=[round(float(x), 7) for x in k]) for a, q, t, k in zip(esq.n, esq.p, esq.t, qnor(esq.q))], inv=oi, clips=L, partes={str(v): k for k, v in C.PARTES.items()}, cadenas=cad, **({'mira': ficha['mira']} if 'mira' in ficha else {})); j = json.dumps(J, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-len(j) % 4); os.makedirs(os.path.dirname(ruta), exist_ok=True)
     while len(b) % 4: b.append(0)
-    open(ruta, 'wb').write(b'C3D1' + struct.pack('<I', len(j)) + j + bytes(b)); dice(f'{ruta}: {n} puntos, {lods[0]["n"] // 3} y {lods[1]["n"] // 3} triángulos, {nh} huesos, {len(L)} clips ({sum(len(c["q"]) for c in clips)} cuadros), {(len(j) + len(b) + 8) / 1024:.0f} KB'); return J
+    open(ruta, 'wb').write(b'C3D1' + struct.pack('<I', len(j)) + j + bytes(b)); dice(f'{ruta}: {n} puntos, {" y ".join(str(l["n"] // 3) for l in lods)} triángulos, {nh} huesos, {len(L)} clips ({sum(len(c["q"]) for c in clips)} cuadros), {(len(j) + len(b) + 8) / 1024:.0f} KB'); return J
 def revisa(id_):
     """Lo que promete FORMATO.md, sin lo que la gente no lleva (cortes, tapas, golpes)."""
     import leer_c3d as lc
     c = lc.Cuerpo(id_); mal = [m for m in lc.revisa(c, False) if not m.startswith(('no hay parte', 'falta la tapa'))]
     import json; F = json.load(open(f'{C.RAIZ}/src/mundo3d/cuerpos/{id_}.json')); te = F.get('tendido')          # (el que está tendido no camina; el que pelea trae otros)
     for n in ('quieto', 'quieto_2', 'alerta', 'caminar', 'correr', 'atacar_1', 'atacar_2', 'herido_f', 'herido_b', 'aturdido', 'morir_1', 'morir_2') if F.get('pelea') else ('quieto', 'quieto_2', 'hablar', 'escuchar', 'saludar', 'asustarse') + (() if te else ('caminar',)): mal += [] if n in c.clips else [f'falta el clip {n}']
-    a, b = len(c.lods[0]), len(c.lods[1]); mal += ([f'{a} triángulos'] if a > 9600 else []) + ([f'{b} en la liviana'] if b > 3100 else []) + ([f'pesa {c.peso // 1024} KB'] if c.peso > 720 * 1024 else []); print(f'{id_}: {c.peso // 1024} KB, {c.j["vertices"]} puntos, {a} y {b} triángulos, {len(c.j["huesos"])} huesos, {sum(k["dur"] for k, _, _ in c.clips.values()):.1f} s de clips. ' + ('MAL: ' + ' | '.join(mal) if mal else 'todo en regla')); return c, mal
+    a, b = len(c.lods[0]), len(c.lods[1]); mal += [] if F.get('heroe') else ([f'{a} triángulos'] if a > 9600 else []) + ([f'{b} en la liviana'] if b > 3100 else []) + ([f'pesa {c.peso // 1024} KB'] if c.peso > 720 * 1024 else []); print(f'{id_}: {c.peso // 1024} KB, {c.j["vertices"]} puntos, {a} y {b} triángulos, {len(c.j["huesos"])} huesos, {sum(k["dur"] for k, _, _ in c.clips.values()):.1f} s de clips. ' + ('MAL: ' + ' | '.join(mal) if mal else 'todo en regla')); return c, mal
 
 # ---------------------------------------------------------------- mirar sin el motor
 def junta_nivel(L, nivel=0, grupos=None):

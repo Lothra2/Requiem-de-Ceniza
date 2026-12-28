@@ -45,7 +45,10 @@ in vec4 skinIndex, skinWeight; uniform mat4 bindMatrix, bindMatrixInverse; unifo
 mat4 hueso(float i) { int s = textureSize(boneTexture, 0).x, j = int(i) * 4, x = j % s, y = j / s; return mat4(texelFetch(boneTexture, ivec2(x, y), 0), texelFetch(boneTexture, ivec2(x + 1, y), 0), texelFetch(boneTexture, ivec2(x + 2, y), 0), texelFetch(boneTexture, ivec2(x + 3, y), 0)); }
 #endif
 #ifdef PARTES
-in vec4 parte; uniform uint uGrupos, uCortes; flat out float vParte, vPrende;
+in vec4 parte; uniform uint uGrupos, uGrupos2, uCortes; flat out float vParte, vPrende;
+#ifdef ROPA
+flat out int vZona;
+#endif
 #endif
 ${RUIDO_GLSL}
 ${VIENTO_GLSL}
@@ -65,7 +68,10 @@ void main() {
   { float c = cos(copia.w), e = sin(copia.w); p.xz += copia2.zw * p.y; p = vec3(p.x * c + p.z * e, p.y, p.z * c - p.x * e) * copia2.x + copia.xyz; n = vec3(n.x * c + n.z * e, n.y, n.z * c - n.x * e); }
 #endif
 #ifdef PARTES
-  { int q = int(parte.x + .5), g = int(parte.y + .5); vParte = parte.x; vPrende = step(191., parte.w); if (g > 0 && (uGrupos & (1u << uint(g))) == 0u) fuera = true; if (q >= 100) { if ((uCortes & (1u << uint(q - 100))) == 0u) fuera = true; } else if ((uCortes & (1u << uint(q))) != 0u) fuera = true; }
+  { int q = int(parte.x + .5), g = int(parte.y + .5); vParte = parte.x; vPrende = step(191., parte.w); if (g > 0 && ((g < 32 ? uGrupos : uGrupos2) & (1u << uint(g & 31))) == 0u) fuera = true; if (q >= 100) { if ((uCortes & (1u << uint(q - 100))) == 0u) fuera = true; } else if ((uCortes & (1u << uint(q))) != 0u) fuera = true; }
+#ifdef ROPA
+  vZona = vPrende > .5 ? 0 : int(parte.w + .5);
+#endif
 #endif
 #ifdef PIEL
   mat4 m = hueso(skinIndex.x) * skinWeight.x + hueso(skinIndex.y) * skinWeight.y + hueso(skinIndex.z) * skinWeight.z + hueso(skinIndex.w) * skinWeight.w; m = bindMatrixInverse * m * bindMatrix; p = (m * vec4(p, 1.)).xyz; n = mat3(m) * n;
@@ -99,6 +105,9 @@ flat in float vParte, vPrende; uniform float uPrende; /* el cristal de la vara: 
 #ifdef CUERPO
 uniform vec4 uBano; /* color que baña (golpe, veneno) y cuánto */ uniform vec4 uEstados; /* quemado, hielo, mojado, sangre */ uniform float uDeshace, uEspectro; /* cuánto se ve a través (las aparecidas) */ uniform vec3 uTinte;
 #endif
+#ifdef ROPA
+flat in int vZona; uniform vec4 uTela[32]; /* de qué color está teñida cada zona de la ropa (rgb) y si se tiñe (a) */
+#endif
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
 ${RUIDO_GLSL}
 void main() {
@@ -127,6 +136,9 @@ void main() {
   { float q = vObj.x * (.75 + .5 * rn3(vW * 3.)), e = vObj.y, L = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(c.rgb, vec3(.055, .045, .042) + L * .1, clamp(q, 0., 1.) * .93); m.w = max(m.w, smoothstep(.55, .95, vObj.x) * step(.72, rn3(vW * vec3(2.6, 1.6, 2.6) + vec3(0., -uT * .15, 0.))) * .5 * (1. - smoothstep(.96, 1., vObj.x)));
     float hi = e * smoothstep(-.1, .75, n.y + (rn3(vW * 4.) - .25) * .75); c.rgb = mix(c.rgb, vec3(.4, .53, .64) + L * .15, hi * .82); m.x = mix(m.x, .25, hi); }
 #endif
+#ifdef ROPA
+  if (vZona > 0 && vZona < 32) { vec4 q = uTela[vZona]; if (q.a > 0.) { float mx = max(c.r, max(c.g, c.b)), sa = (mx - min(c.r, min(c.g, c.b))) / max(mx, .02); vec3 t = c.rgb * q.rgb * 2.; t = mix(t, vec3(dot(t, vec3(.3, .59, .11))), .12 * smoothstep(.62, .85, dot(c.rgb, vec3(.333)))); c.rgb = mix(c.rgb, t, q.a * (1. - smoothstep(.34, .60, sa))); } } /* (lo pintado en gris toma el color de la prenda; el barro, la sangre y el cuero que vienen con color se quedan como están) */
+#endif
 #ifdef CUERPO
   c.rgb *= uTinte; { float r = rn3(vW * 6.); c.rgb = mix(c.rgb, vec3(.05, .042, .04), uEstados.x * smoothstep(.2, .7, r + uEstados.x * .5)); float hi = uEstados.y * smoothstep(-.1, .7, n.y + r * .7); c.rgb = mix(c.rgb, vec3(.6, .78, .92), hi * .85); m.x = mix(m.x, .2, hi); c.rgb = mix(c.rgb, vec3(.24, .018, .016), uEstados.w * smoothstep(.55, .7, r)); }
   c.rgb = mix(c.rgb, uBano.rgb, uBano.a); m.w = max(m.w, uBano.a * .1);
@@ -145,13 +157,13 @@ void main() {
 /** La sombra: solo la distancia. */
 const FRAG_SOMBRA = /* glsl */ `precision highp float; out vec4 o; void main() { o = vec4(1.); }`;
 
-export interface OpMateria { uv?: boolean; color?: boolean; pieza?: boolean; /** un molde repetido muchas veces */ copias?: boolean; piel?: boolean; partes?: boolean; cuerpo?: boolean; tipo?: number; dos?: boolean; uniforms?: Record<string, { value: any }> }
+export interface OpMateria { uv?: boolean; color?: boolean; pieza?: boolean; /** un molde repetido muchas veces */ copias?: boolean; piel?: boolean; partes?: boolean; cuerpo?: boolean; /** lleva ropa que se cambia y se tiñe (los héroes) */ ropa?: boolean; tipo?: number; dos?: boolean; uniforms?: Record<string, { value: any }> }
 /** El material de las láminas y su gemelo para las sombras (comparten los datos propios). */
 export function materia(o: OpMateria): { m: T.RawShaderMaterial; s: T.RawShaderMaterial } {
-  const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1;
-  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uCortes: { value: 0 }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uEspectro: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.uniforms ?? {}) };
+  const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1; if (o.ropa) defs.ROPA = 1;
+  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uGrupos2: { value: 0xffffffff }, uCortes: { value: 0 }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uEspectro: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.uniforms ?? {}) };
   const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: defs, uniforms: u, side: o.dos ? T.DoubleSide : T.FrontSide });
-  const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase; out float vNegro;', 'vec4 vObj; float vClase, vNegro;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;'), fragmentShader: FRAG_SOMBRA, defines: defs, uniforms: u, side: T.DoubleSide, colorWrite: false });
+  const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase; out float vNegro;', 'vec4 vObj; float vClase, vNegro;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;').replace('flat out int vZona;', 'int vZona;'), fragmentShader: FRAG_SOMBRA, defines: defs, uniforms: u, side: T.DoubleSide, colorWrite: false });
   return { m, s };
 }
 export const mojado = { value: 0.8 };

@@ -15,6 +15,7 @@ import { heroeActo1, conLlaves } from './mundo3d/demo';
 import { cerrando as cerrando3d, pasoCierre as pasoCierre3d, empezarCierre as empezarCierre3d, hayCierre as hayCierre3d, cartelActo as cartelActo3d, cartelVivo as cartelVivo3d } from './mundo3d/cierre3d';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d, partidas3d, enPortada as enPortada3d } from './mundo3d/llegada';
 import { caminoCerrado, avisoDe, empiezaEn } from './mundo3d/muestra';
+import { ponHeroe3d } from './mundo3d/heroes3d';
 import { dibujarCaida as caida3d } from './mundo3d/caida3d';
 import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
@@ -403,7 +404,7 @@ async function irAZona(id: string, entrada: string) {
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
   { const sj = ZONAS[id].jefe ? MONSTRUOS[ZONAS[id].jefe!]?.sprite : undefined; soltarJefes3d(sj); if (sj && tieneCuerpo3d(sj) && !puede3d(id)) await esperarJefe3d(sj, 9000); } // (los jefes son cuerpos 3D en vivo: se bajan y se calientan con la pantalla del viaje puesta)
   if (ZONAS[id].jefe === 'aun_saar') await esperarAun(6000); else aunFuera(); // (el cuerpo en vivo del dios: se baja y se calienta con la pantalla del viaje puesta, y suelta la tarjeta al salir)
-  const en3d = puede3d(id); if (en3d) { await entrar3d(j.zona, (k) => { cargaK = k; }); separaGrupos(j); if (ACTO3D && !llego3d) { llego3d = true; await prepararLlegada3d(j); } await alista3d(); precarga3d(j.zona); } else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
+  const en3d = puede3d(id); if (en3d) { ponHeroe3d(j.heroe.d.clase); await entrar3d(j.zona, (k) => { cargaK = k; }); separaGrupos(j); if (ACTO3D && !llego3d) { llego3d = true; await prepararLlegada3d(j); } await alista3d(); precarga3d(j.zona); } else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
   sellosHistoria(j); const atl = en3d ? new Set<string>() : atlasZona(id);
   // primero soltar lo viejo que no hace falta (partidas largas: sin esto el navegador se queda sin recursos)
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone
@@ -1520,7 +1521,7 @@ async function arrancar() {
     await esperarPortada();
   } catch (e) { console.error(e); cargaMsg = 'Error: ' + e; return; }
   prepararHud();
-  if (ACTO3D) { ganchos(); const d = heroes[0] ?? heroeActo1(); conLlaves(d); if (!heroes.length) heroes.unshift(d); guardarPartidas(); ponerPartidas3d(d); const c = JSON.parse(JSON.stringify(d)); c.zona = empiezaEn(d).id; delete c.pos; await empezarPartida(c); return; } // (la primera vez se llega por el arco, después junto al fuego)
+  if (ACTO3D) { ganchos(); const de = new URLSearchParams(location.search).get('heroe'); /* (?heroe=monje: para probar con otro héroe; si no hay partida suya, la pone adelante) */ if (de && heroes[0]?.clase !== de) { const i = heroes.findIndex((h) => h.clase === de); heroes.unshift(i >= 0 ? heroes.splice(i, 1)[0] : heroeActo1(de)); } const d = heroes[0] ?? heroeActo1(); conLlaves(d); if (!heroes.length) heroes.unshift(d); guardarPartidas(); ponerPartidas3d(d); const c = JSON.parse(JSON.stringify(d)); c.zona = empiezaEn(d).id; delete c.pos; await empezarPartida(c); return; } // (la primera vez se llega por el arco, después junto al fuego)
   let vista = false; try { vista = localStorage.getItem('marca.intro') === '1'; } catch { /* */ }
   estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntroDe(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
   aplicarMusicaEstado(); ganchos();

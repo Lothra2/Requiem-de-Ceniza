@@ -7,7 +7,7 @@ import sys, os, json, struct, math
 import numpy as np
 import comun_cuerpos as C
 from comun_cuerpos import cu, qmat, qmul, qrot
-T_ = {'i16': '<i2', 'i8': 'i1', 'u8': 'u1', 'u16': '<u2'}
+T_ = {'i16': '<i2', 'i8': 'i1', 'u8': 'u1', 'u16': '<u2', 'u32': '<u4'}
 CLIPS_FIJOS = ['quieto', 'quieto_2', 'alerta', 'caminar', 'correr', 'atacar_1', 'atacar_2', 'herido_f', 'herido_b', 'aturdido', 'morir_1', 'morir_2']
 class Cuerpo:
     def __init__(s, ruta):

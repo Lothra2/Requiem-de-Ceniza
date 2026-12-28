@@ -11,7 +11,7 @@ import { calidad, type Pintor } from './luz';
 export const finoU = { value: 1 };
 /** De qué color es el polvo que se levanta: el de la tierra que se pisa (en Sahrim, arena). */
 export const polvoCl = { value: new T.Vector3(0.16, 0.125, 0.09) };
-export const NUBE = { fuego: 0, humo: 1, frio: 2, negro: 3, arcano: 4, polvo: 5, vapor: 6, bola: 7, sol: 8, magma: 9, veneno: 10, incendio: 11 } as const;
+export const NUBE = { fuego: 0, humo: 1, frio: 2, negro: 3, arcano: 4, polvo: 5, vapor: 6, bola: 7, sol: 8, magma: 9, veneno: 10, incendio: 11, /** como `negro`, pero nace frío: la sombra que se lleva a Vesperio, sin fogonazo */ sombra: 12 } as const;
 export interface Nube { x: number; y: number; z: number; r: number; /** segundos que lleva y que dura */ t: number; dur: number; cl: number; sem: number; k: number; vx: number; vy: number; vz: number; /** cuánto se estira en el rumbo que lleva */ est: number; /** cuánto crece el radio del comienzo al final */ crece: number; fija?: boolean; /** cuánto la frena el aire (1,6 si no se dice) */ lento?: number; /** cuánto toma de las luces de al lado (1 si no se dice): en una sala llena de fuegos el polvo salía blanco */ toma?: number }
 
 const VERT = /* glsl */ `precision highp float; precision highp int; uniform mat4 viewMatrix, projectionMatrix; uniform vec4 uCam; in vec3 position; in vec4 sitio, cual, rumbo, fuegos, deDonde; out vec3 vP; flat out vec4 vS, vQ, vR, vL, vA; out vec3 vD;
@@ -22,7 +22,7 @@ const float B4[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9
 /* de temperatura a color: siete escalones de brasa (la paleta del fuego del juego) */
 vec3 brasa(float q) { return q < .16 ? vec3(.045, .012, .008) : q < .3 ? vec3(.24, .02, .006) : q < .44 ? vec3(.72, .085, .01) : q < .58 ? vec3(1.42, .31, .028) : q < .72 ? vec3(2.05, .74, .09) : q < .86 ? vec3(2.5, 1.35, .3) : vec3(2.9, 2.2, 1.); }
 void main() {
-  float R = vS.w, a = clamp(vQ.x, 0., 1.), k = vQ.w, sem = vQ.z; int cl = int(vQ.y + .5); ivec2 px = ivec2(gl_FragCoord.xy), b = ivec2(floor(gl_FragCoord.xy + uPix)) & 3; float tr = (B4[b.y * 4 + b.x] + .5) / 16.;
+  float R = vS.w, a = clamp(vQ.x, 0., 1.), k = vQ.w, sem = vQ.z; int cl = int(vQ.y + .5); float fri = 0.; if (cl == 12) { cl = 3; fri = uViejo > .5 ? 0. : .5; } ivec2 px = ivec2(gl_FragCoord.xy), b = ivec2(floor(gl_FragCoord.xy + uPix)) & 3; float tr = (B4[b.y * 4 + b.x] + .5) / 16.;
   /* hasta dónde llega el rayo: lo que haya detrás lo corta */
   float d = texelFetch(uD, px, 0).r; vec4 q0 = uInv * vec4(gl_FragCoord.xy / uTam * 2. - 1., d * 2. - 1., 1.); vec3 S = q0.xyz / q0.w - vS.xyz; float fondo = d >= 1. ? 1e3 : dot(S - vP, vD);
   float L = R * (1.3 + vR.w * .9), t0 = -L, t1 = min(L, fondo); if (t1 <= t0) discard;
@@ -44,7 +44,7 @@ void main() {
     else { de = (.8 - r + (n - .5) * 1.25) * 1.9; te = 0.; }
     de = clamp(de, 0., 1.); if (de <= .01) continue; vec3 c; float op;
     if (cl == 0 || cl == 7 || cl == 9) { te = clamp(te + (tr - .5) * .09, 0., 1.); c = brasa(te) * (cl == 9 ? 1.15 : 1.); op = te < .2 ? .75 : 1.; float luz = uRayoOn * .12; if (te < .22) c += ((uViejo > .5 ? vec3(.035, .032, .034) : vec3(.035, .0325, .028)) + uLunaC * .012 + uRayoC * luz) * (.6 + p.y * .5); }
-    else if (cl == 3) { te = clamp(te + (tr - .5) * .09, 0., 1.); c = uViejo > .5 ? (te > .86 ? vec3(1.9, .52, .12) : te > .66 ? vec3(1.05, .1, .05) : te > .48 ? vec3(.36, .024, .06) : te > .34 ? vec3(.1, .008, .05) : vec3(.014, .006, .022)) : /* del blanco al rojo de sangre y de ahí a lo negro, sin pasar por el rosado */ te > .97 ? vec3(3., 1.7, .55) : te > .86 ? vec3(2.1, .66, .1) : te > .72 ? vec3(1.15, .15, .018) : te > .56 ? vec3(.44, .026, .01) : te > .42 ? vec3(.12, .007, .012) : te > .28 ? vec3(.035, .005, .02) : vec3(.011, .005, .018); op = 1.; }
+    else if (cl == 3) { te = clamp(te - fri + (tr - .5) * .09, 0., 1.); c = uViejo > .5 ? (te > .86 ? vec3(1.9, .52, .12) : te > .66 ? vec3(1.05, .1, .05) : te > .48 ? vec3(.36, .024, .06) : te > .34 ? vec3(.1, .008, .05) : vec3(.014, .006, .022)) : /* del blanco al rojo de sangre y de ahí a lo negro, sin pasar por el rosado */ te > .97 ? vec3(3., 1.7, .55) : te > .86 ? vec3(2.1, .66, .1) : te > .72 ? vec3(1.15, .15, .018) : te > .56 ? vec3(.44, .026, .01) : te > .42 ? vec3(.12, .007, .012) : te > .28 ? vec3(.035, .005, .02) : vec3(.011, .005, .018); op = 1.; }
     else if (cl == 8) { c = r < .56 ? vec3(.004, .002, .007) : te > .7 ? vec3(2.8, 1.5, .4) : te > .45 ? vec3(1.6, .28, .035) : vec3(.34, .03, .035); op = 1.; }
     else if (cl == 4) { /* lo arcano: humo de tormenta, casi negro, con la vena encendida por dentro (de un lila parejo parecía algodón) */ float ve = smoothstep(.62, .84, n); c = uViejo > .5 ? mix(vec3(.3, .1, .8), vec3(1.3, .75, 2.3), smoothstep(.5, .8, n)) : mix(vec3(.012, .008, .03), vec3(.085, .05, .3), smoothstep(.44, .7, n)) + vec3(.62, .5, 1.5) * ve * ve; op = uViejo > .5 ? .5 : .8; }
     else if (cl == 11) { vec3 fr = vec3(.03, .029, .034) + uCielo * .09 + uRayoC * uRayoOn * .02; c = mix(vec3(.62, .13, .022), fr, smoothstep(-.1, .16, a + p.y * .12 + (n - .5) * .16)) * (.55 + n * .75); op = .8; }

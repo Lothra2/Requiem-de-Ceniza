@@ -1,0 +1,179 @@
+{
+ "id": "arana_cueva",
+ "talla": 1.0,
+ "alto": 0.72,
+ "peso": 0.6,
+ "nota": "Una araña de 1,3 m de pata a pata. Los ojos devuelven la luz (emiten apenas) y la panza deja pasar la luz de atrás.",
+ "cortes": false,
+ "notaCortes": "al morir corre morir_1 entero: se da vuelta y se cierra",
+ "variantes": [
+  {
+   "n": "arana",
+   "grupos": [1, 4],
+   "peso": 6
+  },
+  {
+   "n": "flaca",
+   "grupos": [3],
+   "peso": 3,
+   "talla": 1.16,
+   "nota": "la panza seca y las patas más largas"
+  },
+  {
+   "n": "prenada",
+   "grupos": [2, 4],
+   "peso": 2,
+   "talla": 1.04,
+   "nota": "las crías se le mueven adentro"
+  },
+  {
+   "n": "vieja",
+   "grupos": [1, 4, 5],
+   "peso": 0,
+   "talla": 1.24,
+   "nota": "la campeona: lleva el cráneo de un perro pegado a la panza, mirando para atrás"
+  }
+ ],
+ "eligeVariante": "al azar por peso",
+ "cadenas": [
+  {
+   "huesos": ["cuelga_a_1", "cuelga_a_2"],
+   "rigidez": 22,
+   "peso": 0.4,
+   "viento": 0.9,
+   "freno": 0.4,
+   "grupo": [1]
+  },
+  {
+   "huesos": ["cuelga_b_1", "cuelga_b_2"],
+   "rigidez": 22,
+   "peso": 0.4,
+   "viento": 0.9,
+   "freno": 0.4,
+   "grupo": [1]
+  },
+  {
+   "huesos": ["cuelga_c_1", "cuelga_c_2"],
+   "rigidez": 22,
+   "peso": 0.4,
+   "viento": 0.9,
+   "freno": 0.4,
+   "grupo": [1]
+  }
+ ],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "lomo_2": 0.1,
+   "cabeza": 0.22
+  },
+  "giroMax": 40,
+  "alzaMax": 20
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.1,
+   "nota": "clavada, con movimientos de golpe: empezarla en otro momento en cada una"
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.12,
+    "cada": [6, 15],
+    "nota": "se limpia una pata con la boca"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.06,
+   "nota": "se aplasta y se alza con las dos de adelante"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.05,
+    "nota": "baja las dos de adelante como estacas"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.05,
+    "nota": "salta, abraza y muerde"
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.06,
+   "nota": "escupe (evento suelta)"
+  },
+  "salto": {
+   "clip": "salto",
+   "mezcla": 0.06,
+   "nota": "despega en 0,24 s y cae en 0,53 s"
+  },
+  "bajar": {
+   "clip": "bajar",
+   "mezcla": 0,
+   "nota": "cuelga del hilo cabeza abajo; el origen es el piso de abajo cuando llega. El hilo sube 6,5 m solo. evento abre (0,45 s): empieza a abrir las patas; al final toca"
+  },
+  "caer": {
+   "clip": "caer",
+   "mezcla": 0,
+   "nota": "sigue a bajar desde su último cuadro: se aplasta, rebota y queda en guardia"
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "sale de un hoyo: eventos asoma (0,12 s) y sale (0,80 s)"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.03
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.03
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.05,
+    "queda": true,
+    "nota": "se da vuelta y se cierra"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.05,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "acechar",
+   "zancada": 1.007,
+   "natural": 1.37,
+   "hasta": 1.9,
+   "nota": "con las dos de adelante en el aire"
+  },
+  {
+   "clip": "caminar",
+   "zancada": 1.095,
+   "natural": 1.82,
+   "hasta": 2.9
+  },
+  {
+   "clip": "correr",
+   "zancada": 1.708,
+   "natural": 4.27,
+   "desde": 2.9
+  }
+ ],
+ "mezclaMarchas": 0.1
+}

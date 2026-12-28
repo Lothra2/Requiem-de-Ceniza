@@ -368,7 +368,7 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
   let viva = zonasVivas.get(zid);
   if (!viva) {
     const semilla = (hashTxt(j.heroe.d.id + zid) % 100000) + (hashTxt(zid + j.heroe.d.id + (j.heroe.d.ciclo ?? 0)) % 1000);
-    const z = generarZona(def, semilla);
+    const z: Zona = (globalThis as any).__plano3d?.(def, semilla) ?? generarZona(def, semilla); // (los mapas dibujados a mano del acto 1 en 3D: mundo3d/mapas/)
     if ((globalThis as any).__acto3d) z.nivel = nivelMuestra(j.heroe.d.nivel, z.nivel); // (la muestra en 3D: mundo3d/nivel3d.ts)
     const visto = (j.heroe.d as any).mapas?.[claveMapa(z)]; if (typeof visto === 'string' && visto.startsWith((j.heroe.d.ciclo ?? 0) + '|')) desempacarMapa(visto.slice(visto.indexOf('|') + 1), z.explorado);
     viva = { z, monstruos: poblar(z, j.heroe.d, entrada), suelo: [], manchas: [] };
@@ -474,6 +474,7 @@ function hablarJefe(j: Juego, m: Monstruo) {
   msg(j, fr, '#ff6040'); { const u = j.mensajes[j.mensajes.length - 1]; if (u) (u as any).jefe = true; } m.habla = fr[j.idi]; (m as any).hablaT = Math.max(4, Math.min(9, fr[j.idi].length / 15));
 }
 function poblar(z: Zona, d: DatosHeroe, entrada?: string): Monstruo[] {
+  if ((z as any).plano && (globalThis as any).__puebla3d) return (globalThis as any).__puebla3d(z, d, { crearMonstruo, aplicarMods, modAzar, nivelEnDificultad, NOMBRES_UNICOS, asignarInmunidad, asignarMaldiciente, prepararVida }); // (peleas puestas a mano: mundo3d/mapas/poblar3d.ts)
   const out: Monstruo[] = [];
   const pool = POBLACION[POBL_ZONA[z.id] ?? ''] ?? [];
   if (!pool.length) return out;
@@ -2575,7 +2576,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   if (familiaAntes(j, m, dt)) return; // (familias: la araña del techo y la aparecida que atraviesa)
   if (firmaAntes(j, m, dt)) return; // (firmas: la gárgola estatua, el que come, huye, grita o parpadea)
   // surgir del piso
-  if (m.estado === 'surgir') { if (dist(m.x, m.y, h.x, h.y) < 7 && !h.muerto) { m.estado = 'perseguir'; m.objetivo = h; m.acc = 'morir'; m.t = 0; (m as any).surgiendo = 1.2; particulas(j, m.x, m.y, 12, 'humo', '#3a3026', 1, 4); sonar(j, 'grunido', m.x, m.y); } return; }
+  if (m.estado === 'surgir') { if ((globalThis as any).__acecho3d?.(j, m)) return; if (dist(m.x, m.y, h.x, h.y) < 7 && !h.muerto) { m.estado = 'perseguir'; m.objetivo = h; m.acc = 'morir'; m.t = 0; (m as any).surgiendo = 1.2; particulas(j, m.x, m.y, 12, 'humo', '#3a3026', 1, 4); sonar(j, 'grunido', m.x, m.y); } return; }
   if ((m as any).surgiendo > 0) { (m as any).surgiendo -= dt; return; }
   if ((m as any).nucleoT > 0) {
     // Ozmaren con el pecho abierto: quieto, el núcleo de lava a la vista y recibe el doble de daño

@@ -1,0 +1,142 @@
+{
+ "id": "murcielago_gigante",
+ "talla": 1.0,
+ "alto": 2.0,
+ "peso": 0.5,
+ "flota": 1.5,
+ "notaFlota": "a qué altura va el cuerpo (metros): ya viene en los clips, no hay que subirlo",
+ "nota": "2,2 m de punta a punta. El cuero deja pasar la luz: con un fuego detrás se le ven los huesos.",
+ "cortes": false,
+ "notaCortes": "al morir corre morir_1 entero: cae desde donde vuela y queda en el piso",
+ "variantes": [
+  {
+   "n": "murcielago",
+   "grupos": [1, 3],
+   "peso": 6
+  },
+  {
+   "n": "rotoso",
+   "grupos": [2, 4],
+   "peso": 4,
+   "talla": 0.94,
+   "nota": "las alas comidas y una oreja mordida"
+  },
+  {
+   "n": "campanero",
+   "grupos": [1, 3, 5],
+   "peso": 0,
+   "talla": 1.25,
+   "nota": "el campeón: un collar de soga con la campanita rajada"
+  }
+ ],
+ "eligeVariante": "al azar por peso",
+ "cadenas": [
+  {
+   "huesos": ["cuelga_campana_1", "cuelga_campana_2"],
+   "rigidez": 30,
+   "peso": 1.4,
+   "viento": 0.1,
+   "freno": 0.25,
+   "grupo": [5]
+  }
+ ],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "cuello_1": 0.25,
+   "cabeza": 0.6
+  },
+  "giroMax": 60,
+  "alzaMax": 35
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.16,
+   "nota": "aletea en el sitio"
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.16,
+    "cada": [5, 12],
+    "nota": "se rasca una oreja con el pulgar del ala y pierde altura"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.1,
+   "nota": "chilla abierto (evento chilla)"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "nota": "la picada, con las garras por delante"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "nota": "se prende, araña y muerde"
+   }
+  ],
+  "salto": {
+   "clip": "salto",
+   "mezcla": 0.08
+  },
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.3,
+   "sale": "dormir_sale",
+   "nota": "cuelga de una soga que sube 6,5 m sola; la cabeza queda a 1,3 m del piso"
+  },
+  "dormir_sale": {
+   "clip": "dormir_sale",
+   "mezcla": 0.05,
+   "nota": "abre los ojos, se suelta (evento suelta) y termina en quieto"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.05,
+    "queda": true,
+    "nota": "en tirabuzón"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.05,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.095,
+   "natural": 2.35,
+   "hasta": 3.2
+  },
+  {
+   "clip": "correr",
+   "zancada": 4.928,
+   "natural": 4.93,
+   "desde": 3.2,
+   "nota": "dos golpes de ala y un planeo"
+  }
+ ],
+ "mezclaMarchas": 0.16
+}

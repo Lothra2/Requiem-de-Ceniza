@@ -183,18 +183,9 @@ def alas(E, L):
         for n, s in ((v3(.5, .8, .5), .0), (v3(-.8, .7, -.1), .025)): b.caja(q + uni(n) * (.060 + s), (.14, .14, .06), .004, cb.eje(uni(n)), k=.004, op='-')
     pieza(E, L, roto, 'ala_l_1', 150, 60, .050, .0085, 5, espeja=True, nombre='ala_hueso'); v = uni(UP - NAL * (NAL @ UP)); u = uni(np.cross(NAL, v)); u = u if u[0] < 0 else -u; en = lambda q: AL[1] + u * q[0] + v * q[1] - NAL * .02
     laja(E, L, 'ala_l_1', [en(q) for q in ((.02, .06), (.13, -.03), (.10, -.15), (.045, -.12), (.03, -.40), (-.045, -.27), (-.10, -.55), (-.165, -.36), (-.215, -.50), (-.30, -.34), (-.20, -.20))], .017, True, 5, 7)
-def triangula(P):
-    """Los triángulos de un polígono plano cualquiera (recorta orejas). P: n x 2."""
-    I = list(range(len(P))); cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); I = I if sum(P[i][0] * P[i - 1][1] - P[i - 1][0] * P[i][1] for i in I) < 0 else I[::-1]; T = []
-    while len(I) > 3:
-        for k in range(len(I)):
-            a, b, c = I[k - 1], I[k], I[(k + 1) % len(I)]
-            if cr(P[a], P[b], P[c]) > 0 and not any(cr(P[a], P[b], P[q]) >= 0 and cr(P[b], P[c], P[q]) >= 0 and cr(P[c], P[a], P[q]) >= 0 for q in I if q not in (a, b, c)): T.append((a, b, c)); I.pop(k); break
-        else: break
-    return T + [tuple(I)]
 def laja(E, L, hueso, Q, g, m, grupo, dado=1):
     """Un pedazo de losa roto: el contorno Q en su plano, dos caras y el canto de la rotura, más claro."""
-    Q = np.array(Q); n = uni(np.cross(Q[3] - Q[0], Q[7] - Q[0])); n = n if n @ NAL > 0 else -n; ex = uni(Q[1] - Q[0]); ey = np.cross(n, ex); T = triangula([(q @ ex, q @ ey) for q in Q]); k = len(Q); V, N, F, c = [], [], [], []; ce = Q.mean(0)
+    Q = np.array(Q); n = uni(np.cross(Q[3] - Q[0], Q[7] - Q[0])); n = n if n @ NAL > 0 else -n; ex = uni(Q[1] - Q[0]); ey = np.cross(n, ex); T = al.triangula([(q @ ex, q @ ey) for q in Q]); k = len(Q); V, N, F, c = [], [], [], []; ce = Q.mean(0)
     for s in (1, -1): X = Q + n * s * g; n1 = ru(X * [3, .5, 3], 5, 2, dado); q = capa(tono(k, C['caliza']), C['costra'], np.clip(.35 + 1.6 * n1 + .4 * sua(.30, .05, np.linalg.norm(Q - ce, axis=1)), 0, .9)); V.append(X); N.append(np.tile(n * s, (k, 1))); c.append(q); F += [[a + (k if s < 0 else 0) for a in t] for t in T]
     r = 2 * k
     for i in range(k): a, b = Q[i], Q[(i + 1) % k]; nn = uni(np.cross(b - a, n)); nn = nn if nn @ ((a + b) / 2 - ce) > 0 else -nn; V.append(np.array([a + n * g, b + n * g, b - n * g, a - n * g])); N.append(np.tile(nn, (4, 1))); c.append(tono(4, C['clara'] * (.92 + .1 * (i % 2)))); F += [[r, r + 1, r + 2], [r, r + 2, r + 3]]; r += 4

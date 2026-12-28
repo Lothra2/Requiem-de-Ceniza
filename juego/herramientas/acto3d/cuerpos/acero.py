@@ -36,11 +36,16 @@ def gran_yelmo(c, k=1.18):
 def mirada(c, k=1.18):
     """Lo que mira desde adentro: una lengua de frío pegada a la ranura."""
     h, R, e = marco_yelmo(c, k); y0, ax, ay = RANURA; c.tubo(_aro(h, y0, .1020, .1225, -.80, .80, 11, .001), N_(.006, .0125, .0150, .0165, .0150, .0120, .0150, .0165, .0150, .0125, .006) * e, k=.004)
-def sombrero(c, k=1.0):
+def marco_sombrero(c, k=1.0, atras=0.0):
+    """El sentido del sombrero: el de la cabeza, echado hacia atrás esos grados (el ala de adelante sube y deja ver los ojos)."""
+    h, R, e = marco_yelmo(c, k); G = f.rot((1, 0, 0), -math.radians(atras)); p0 = N_(0, .030, -.030); return (lambda p, s=1: h(p0 + G @ (N_(*p) * [s, 1, 1] - p0))), R @ G, e
+def ala_de(a, u): return .1080 + .1040 * u, .034 - .024 * u - .034 * u * u + (.010 + .004 * u) * math.cos(2 * a + .5) - .024 * u * math.exp(-((a - 5.3) / .42) ** 2)   # el ala en el ángulo a (0 adelante) a la distancia u: (radio, altura)
+def sombrero(c, k=1.0, atras=0.0):
     """El sombrero de hierro de ala ancha: el casco bajo, el ala que cae y vuelve, abollada de un lado, con su cinta y sus remaches."""
-    h, R, e = marco_yelmo(c, k); H = lambda p, r, s=1, G=None, **q: c.huevo(h(p, s), N_(*r) * e, R if G is None else R @ G, **q)
+    h, R, e = marco_sombrero(c, k, atras); H = lambda p, r, s=1, G=None, **q: c.huevo(h(p, s), N_(*r) * e, R if G is None else R @ G, **q)
     H((0, .056, -.008), (.1080, .0980, .1240), k=.0); c.cap(h((0, .040, -.080)), h((0, .150, -.004)), .0200 * e, .0130 * e, k=.030); c.cap(h((0, .040, .086)), h((0, .150, -.004)), .0200 * e, .0130 * e, k=.030)
-    for i, (r, y, g) in enumerate(((.1180, .034, .0180), (.1420, .022, .0125), (.1680, .006, .0100), (.1920, -.012, .0088), (.2090, -.024, .0105))): c.tubo([h((r * 1.02 * math.sin(a), y + (.010 + .0010 * i) * math.cos(2 * a + .5) - (.022 * i / 4) * math.exp(-((a - 5.3) / .42) ** 2), -.006 + r * 1.10 * math.cos(a))) for a in np.linspace(0, 2 * math.pi, 33)], g * e, k=.016 if i < 4 else .006, tag=1 if i == 4 else 0)
+    for u in np.linspace(0, .94, 10): c.tubo([h((ala_de(a, u)[0] * 1.02 * math.sin(a), ala_de(a, u)[1], -.006 + ala_de(a, u)[0] * 1.10 * math.cos(a))) for a in np.linspace(0, 2 * math.pi, 33)], (.0150 - .0055 * u) * e, k=.012)
+    c.tubo([h((ala_de(a, 1)[0] * 1.02 * math.sin(a), ala_de(a, 1)[1], -.006 + ala_de(a, 1)[0] * 1.10 * math.cos(a))) for a in np.linspace(0, 2 * math.pi, 37)], .0110 * e, k=.006, tag=1)
     H((0, -.030, -.006), (.0960, .0520, .1120), k=.006, op=QUITA, tag=4); c.tubo([h((.1130 * math.sin(a), .046, -.008 + .1290 * math.cos(a))) for a in np.linspace(0, 2 * math.pi, 27)], .0085 * e, k=.004, tag=2)
     for a in np.linspace(0, 2 * math.pi, 9)[:-1]: H((.1190 * math.sin(a + .39), .048, -.008 + .1350 * math.cos(a + .39)), (.0100, .0100, .0100), k=.002, tag=2)
 def cofia(c, k=1.0):

@@ -85,6 +85,41 @@ def bloque(semi, mapa=None, canto=.02, lejos='xyz', dado=None, tosco=0.0):
 def madero(a, b, ancho, alto, canto=.012, giro=0.0, **k):
     """Un madero derecho de `a` a `b` (sus ejes: x ancho, y alto, z a lo largo)."""
     a, b = v3(a), v3(b); F = cb.eje(b - a); F = np.stack([math.cos(giro) * F[0] + math.sin(giro) * F[1], -math.sin(giro) * F[0] + math.cos(giro) * F[1], F[2]]); return bloque((ancho / 2, alto / 2, np.linalg.norm(b - a) / 2), lambda P: (a + b) / 2 + P @ F, canto, **k)
+def triangula(P):
+    """Los triángulos de un polígono plano cualquiera (recorta orejas). P: n x 2."""
+    I = list(range(len(P))); cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); I = I if sum(P[i][0] * P[i - 1][1] - P[i - 1][0] * P[i][1] for i in I) < 0 else I[::-1]; T = []
+    while len(I) > 3:
+        for k in range(len(I)):
+            a, b, c = I[k - 1], I[k], I[(k + 1) % len(I)]
+            if cr(P[a], P[b], P[c]) > 0 and not any(cr(P[a], P[b], P[q]) >= 0 and cr(P[b], P[c], P[q]) >= 0 and cr(P[c], P[a], P[q]) >= 0 for q in I if q not in (a, b, c)): T.append((a, b, c)); I.pop(k); break
+        else: break
+    return T + [tuple(I)]
+def prisma(Q, sube, canto=0.0):
+    """Una losa: el contorno plano Q (n x 3, puede tener entrantes) levantado `sube`, con el canto de arriba matado. Cada cara con sus puntos. Devuelve V, N, T y qué cara es cada punto (0 arriba, 1 abajo, 2 costado, 3 el canto matado)."""
+    Q = np.asarray(Q, float); su = v3(sube); n = uni(su); ex = uni(Q[1] - Q[0]); ey = np.cross(n, ex); p2 = lambda X: [(q @ ex, q @ ey) for q in X]; a = p2(Q)
+    if sum(a[i - 1][0] * a[i][1] - a[i][0] * a[i - 1][1] for i in range(len(a))) < 0: Q = Q[::-1]
+    m = len(Q); d = uni(np.roll(Q, -1, 0) - Q); af = np.cross(d, n); bi = af + np.roll(af, 1, 0); bi = bi / np.maximum(.5, (bi * af).sum(1))[:, None]; T0 = triangula(p2(Q)); A = Q + su - bi * canto; V, N, T, c = [A, Q], [np.tile(n, (m, 1)), np.tile(-n, (m, 1))], [T0, [(x + m, z + m, y + m) for x, y, z in T0]], [np.zeros(m), np.ones(m)]; r = 2 * m; B = Q + su - n * canto
+    for i in range(m):
+        j = (i + 1) % m; V.append(np.array([Q[i], Q[j], B[j], B[i]])); N.append(np.tile(af[i], (4, 1))); c.append(np.full(4, 2)); T.append([(r, r + 1, r + 2), (r, r + 2, r + 3)]); r += 4
+        if canto: V.append(np.array([B[i], B[j], A[j], A[i]])); N.append(np.tile(uni(af[i] + n), (4, 1))); c.append(np.full(4, 3)); T.append([(r, r + 1, r + 2), (r, r + 2, r + 3)]); r += 4
+    V, N, T = np.concatenate(V), np.concatenate(N), np.array([t for q in T for t in q], np.int32); mal = (np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]) * N[T[:, 0]]).sum(1) < 0; T[mal] = T[mal][:, ::-1]; return V, N, T, np.concatenate(c)
+def parte_caras(V, N, T, largo, largo2=None, extra=()):
+    """Parte los triángulos grandes por su lado más largo hasta que ninguno pase de `largo` (para que la pintura tenga dónde). `largo2`: hasta dónde llega la liviana (los mismos puntos). extra: lo que viaja con cada punto. Devuelve V, N, T, T2 y los extra."""
+    V, N, T, X = [v3(q) for q in V], [v3(q) for q in N], [tuple(int(x) for x in t) for t in T], [list(e) for e in extra]; T2 = None
+    while True:
+        me, la = None, 0.0
+        for t in T:
+            for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+                l = float(np.linalg.norm(V[a] - V[b]))
+                if l > la + 1e-9: la, me = l, (min(a, b), max(a, b))
+        if T2 is None and la <= (largo2 or largo): T2 = list(T)
+        if la <= largo: break
+        a, b = me; k = len(V); V.append((V[a] + V[b]) / 2); N.append(uni(N[a] + N[b])); [e.append(e[a] if not np.isscalar(e[a]) or isinstance(e[a], (int, np.integer)) else (e[a] + e[b]) / 2) for e in X]; W = []
+        for t in T:
+            if a in t and b in t: i = next(i for i in range(3) if {t[i], t[(i + 1) % 3]} == {a, b}); x, y, z = t[i], t[(i + 1) % 3], t[(i + 2) % 3]; W += [(x, k, z), (k, y, z)]
+            else: W.append(t)
+        T = W
+    return np.array(V), np.array(N), np.array(T, np.int32), np.array(T2, np.int32), [np.array(e) for e in X]
 def piso_plano(P, dur, x0, R0, v0, w0, fps=30, g=9.8, rebota=.18, roza=.55, bolas=(), masa=None, freno=.35, t0=0.0, hz=1500):
     """Un pedazo duro que cae, rueda y se queda quieto (de verdad: masa, inercia, choques contra el piso y contra unas bolas quietas o que se mueven). P: sus puntos respecto de su centro; x0, R0: dónde arranca (el centro) y cómo está girado; v0, w0: con qué velocidad y giro.
     bolas: [(centro o f(t), radio)]. Devuelve, por cuadro, el centro y el giro (matriz que lleva P al mundo). Antes de t0 no se mueve."""
@@ -157,6 +192,9 @@ def gira_a(a, b):
     a, b = uni(a), uni(b); v = np.cross(a, b); w = float(a @ b)
     if w < -.9999: x = uni(np.cross(a, (1, 0, 0)) if abs(a[0]) < .9 else np.cross(a, (0, 1, 0))); return 2 * np.outer(x, x) - np.eye(3)
     K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + w)
+def en_eje(e, a):
+    """Un giro de `a` radianes en un eje cualquiera."""
+    u = uni(np.asarray(e, float)); K = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]]); return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
 class Zanca:
     """Una pata de cuatro tramos (muslo, canilla, caña y dedo) que vive en un plano parado: la rodilla arriba del lomo y la punta en el piso."""
     ABRE = (gr(62), gr(46))      # cuánto se acuestan la caña y el dedo cuando la punta se aleja
@@ -209,11 +247,11 @@ class Zancudo:
                 q, j = s.de[i]
                 if j == 0: pat = s._pata(q, p, O[i], R[s.pe])
                 Q = pat[j]
-            for q, e in s.sueltos.get(i, ()): Q = Q @ G[e](r(g(q)))
+            for q, e in s.sueltos.get(i, ()): Q = Q @ (G[e](r(g(q))) if isinstance(e, str) else en_eje(e, r(g(q))))
             if i in s.plomada: d = Q @ v3(0, 0, 1); Q = ma.slerp(Q, ry(math.atan2(d[0], d[2])) if abs(d[1]) < .97 else np.eye(3), s.plomada[i])
-            for q, e in s.tras.get(i, ()): Q = Q @ G[e](r(g(q)))
+            for q, e in s.tras.get(i, ()): Q = Q @ (G[e](r(g(q))) if isinstance(e, str) else en_eje(e, r(g(q))))
             R[i] = Q
-        s.anota.append([ex[i] for i, _ in s.pistas]); return raiz, np.stack([R[i] if E.p[i] < 0 else R[E.p[i]].T @ R[i] for i in range(n)])
+        s.O, s.R = O, R; s.anota.append([ex[i] for i, _ in s.pistas]); return raiz, np.stack([R[i] if E.p[i] < 0 else R[E.p[i]].T @ R[i] for i in range(n)])
     def _pata(s, q, p, A, Rt):
         g, r = lambda n, d=0.0: float(p.get(q.k + '_' + n, d)), math.radians; su = min(1.0, max(0.0, g('s'))); a = b = None
         if su < 1: b = q.clava(A, q.suelo + v3(g('x'), g('y'), g('z')), uni(Rt @ UP * (1 - s.firme) + UP * s.firme), r(g('ca')), r(g('de')), r(g('p')), s.lejos)

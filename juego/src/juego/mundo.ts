@@ -374,7 +374,7 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
     viva = { z, monstruos: poblar(z, j.heroe.d, entrada), suelo: [], manchas: [] };
     // la Madre del Pozo es el primer jefe del juego y la primera misión lleva directo a ella: en la auditoría de la primera
     // hora 0 de 13 intentos la vencieron (héroes de nivel 1 a 4). Ahí va con tres cuartos de su vida. `__jefeEntero`
-    if (zid === 'a1_guarida' && !(globalThis as any).__jefeEntero) for (const m of viva.monstruos) if (m.def.jefe || m.def.ia === 'jefe') { m.vidaMax = Math.round(m.vidaMax * 0.75); m.vida = m.vidaMax; }
+    if (zid === 'a1_guarida' && !(globalThis as any).__jefeEntero && !(globalThis as any).__acto3d) for (const m of viva.monstruos) if (m.def.jefe || m.def.ia === 'jefe') { m.vidaMax = Math.round(m.vidaMax * 0.75); m.vida = m.vidaMax; }
   }
   j.zona = viva.z; j.monstruos = viva.monstruos; j.suelo = viva.suelo; j.manchas = viva.manchas;
   j.proyectiles = []; j.areas = []; j.efectos = []; j.particulas = []; j.numeros = []; j.cuervos = []; j.torretas = [];

@@ -58,7 +58,7 @@ export class Guion3D {
   tira() { for (const m of this.moviles) m.tira(); }
   movil(m: Molde): Movil { const q = new Movil(this.M, m); this.moviles.push(q); return q; }
   private cayo = 0;
-  paso(dt: number, j: Juego) { this.j = j; if (this.cayo < 90 && this.cosas.length) { if (!this.cayo && j.monstruos.some((m) => (m as any).jefe3d && m.muerto)) this.cayo = 1e-3; if (this.cayo) { this.cayo += dt; if (this.cayo > 2.4) { this.cayo = 99; for (const c of this.cosas) if (c.m.dato?.jefe && !c.m.e) (c.suelta ?? c.activa)?.(j); } } } for (const c of this.cosas) c.paso?.(dt, j); }
+  paso(dt: number, j: Juego) { this.j = j; if (this.cayo < 90 && this.cosas.length) { if (!this.cayo && j.monstruos.some((m) => (m as any).jefe3d && m.muerto)) this.cayo = 1e-3; if (this.cayo) { this.cayo += dt; if (this.cayo > 2.4) { this.cayo = 99; for (const c of this.cosas) if (c.m.dato?.jefe && !c.m.e) { if (c.suelta) c.suelta(j); else c.activa?.(j); } } } } for (const c of this.cosas) c.paso?.(dt, j); }
   luces(L: Luz[], hx: number, hz: number) { for (const c of this.cosas) c.luces?.(L, hx, hz); }
   // ------------------------------------------------------------------ lo que comparten
   /** Desde dónde y hasta dónde va lo que cierra un paso: centro, ancho y hacia dónde da. */

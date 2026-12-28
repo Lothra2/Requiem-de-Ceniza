@@ -1,0 +1,213 @@
+{
+ "id": "ciro",
+ "talla": 1.0,
+ "alto": 1.66,
+ "peso": 0.8,
+ "nota": "El hermano Ciro. Esquiva la mirada: por eso el cuello sigue poco a la heroína (no subirlo). La soga con nudo (`cuelga_soga`) le cuelga atrás, a la izquierda: se le ve al darle la vuelta, y en `quieto_2` la esconde (evento `esconde`). En `rezar` la disciplina queda en el piso a su derecha.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.1,
+   "Head": 0.16
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     9,
+     18
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.35
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.3
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "azotarse",
+   "mezcla": 0.55,
+   "nota": "azote y azote2: el chasquido en la espalda"
+  },
+  "azotarse": {
+   "clip": "azotarse",
+   "mezcla": 0.55
+  },
+  "rezar": {
+   "clip": "rezar",
+   "mezcla": 0.6
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.898,
+   "natural": 1.56
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_soga_1"
+   ],
+   "rigidez": 48,
+   "peso": 1.6,
+   "viento": 0.05,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "cuelga_cuentas_1"
+   ],
+   "rigidez": 30,
+   "peso": 1.0,
+   "viento": 0.08,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "cuelga_d_1",
+    "cuelga_d_2",
+    "cuelga_d_3"
+   ],
+   "rigidez": 26,
+   "peso": 1.2,
+   "viento": 0.1,
+   "freno": 0.35
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_g_1",
+    "tela_falda_g_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_esclavina_a_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_esclavina_b_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_esclavina_c_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_esclavina_d_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

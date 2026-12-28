@@ -268,7 +268,7 @@ def corre(f):
 def cuatro(f):
     """Huye como lo que es: en cuatro patas, el lomo que se dobla y se estira, el cetro en el puño."""
     p = dict(B0); [p.pop(k) for k in list(p) if k[:3] in ('tl_', 'tr_')]; b = o(f, .62); p.update(x=0, y=-.470 + .050 * o(f, .30) + .015 * o(f, .8, 2), z=-.10, cabeceo=70 - 11 * o(f, .30), arco=18 + 22 * b, cuello=46 - 8 * b, cabeza_p=-6, estable=.70, boca=6 + 6 * o(f, .5), al_k=1, ar_k=1, al_f=8, ar_f=84, al_p=30, ar_p=26, al_ap=0, al_o=.30, ar_o=.42)
-    for k, f0, sg in (('al', .0, 1), ('ar', .12, -1)): z, y, u = ma.pisada(f - f0, .32, 1.62 * .32, .26, .45, .42, .42); p[k + '_x'] = sg * .165; p[k + '_z'] = z + .40; p[k + '_y'] = y + .050; p[k + '_p'] = (30 if k == 'al' else 24) + (46 * math.sin(math.pi * u) if u >= 0 else 0)
+    for k, f0, sg in (('al', .0, 1), ('ar', .12, -1)): z, y, u = ma.pisada(f - f0, .32, 1.62 * .32, .16, .45, .42, .42); p[k + '_x'] = sg * .165; p[k + '_z'] = z + .40; p[k + '_y'] = y + .050; p[k + '_p'] = (30 if k == 'al' else 24) + (30 * math.sin(math.pi * u) if u >= 0 else 0)
     return brasa_(cola_(orejas_(p, -46 + 6 * o(f, .3)), f, 62 + 14 * o(f, .4), 0, .8), f)
 LARGO = dict(caminar=1.24, correr=1.62, huir=1.62, retroceder=-.86)
 MARCHAS = dict(caminar=ma.Marcha(1.0667, LARGO['caminar'], dict(tl=0, tr=.5), dict(t=.61), dict(t=.135), dict(t=.030), dict(t=.045), dict(t=(26, 40)), anda, dict(t=(24, 16))), correr=ma.Marcha(.6, LARGO['correr'], dict(tl=0, tr=.5), dict(t=.40), dict(t=.250), dict(t=.040), dict(t=.050), dict(t=(40, 52)), corre, dict(t=(30, 22))),

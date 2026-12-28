@@ -19,6 +19,7 @@ FI = [0, 7, 15, 24, 33, 42, 51, 58.5, 63, 66, 69, 78, 81, 84, 90]; SALE = [.000,
 def punto_v(b, fi, sale=0.0):
     """Un punto de la cáscara: b de 0 (adelante) a 1 (atrás), fi grados desde el lomo hasta el labio."""
     n = 2.25; f = math.radians(fi); H, W, R = float(HV(b)), float(WV(b)), float(RV(b)); s_, c_ = math.sin(f) ** (2 / n), max(0, math.cos(f)) ** (2 / n); q = v3(W * s_, R + (H - R) * c_, float(ZV(b))); no = uni(v3(s_ / max(W, .05), c_ / max(H - R, .05), 0)); return q + no * sale, no
+def corta(f): u = max(0.0, 1 - f / 58); return 1 - .25 * (1 - math.sqrt(max(0.0, 1 - u * u)))      # la punta de atrás de cada mitad va redonda, como un élitro: cuadrada, abierta parecía una tabla
 PIV = v3(.350, .335, -.250)      # de dónde se abre: el labio, a su costado
 def red_valva(dado):
     """La red cerrada de una mitad: por afuera del lomo al labio, el canto grueso y la vuelta por adentro."""
@@ -26,11 +27,11 @@ def red_valva(dado):
     for b in B:
         fila, q = [], []; fl = .020 * (sua(.90, 1.0, b) + .8 * sua(.10, .0, b)); bo_ = .5 + .5 * math.cos(b * 40)
         for f, s_ in zip(FI, SALE):
-            p, no = punto_v(b, f, s_ + fl); h = 0.0
+            p, no = punto_v(b * corta(f), f, s_ + fl); h = 0.0
             for gb, gf, ra, am in GO: c, _ = punto_v(gb, gf); h = max(h, am * math.exp(-((np.linalg.norm(p - c) / ra) ** 2)))
             fila.append(p - no * h + v3(.007 if f == 0 else 0, 0, 0)); q.append((b, f, 0, h))
         p, no = punto_v(b, 90, fl); fila += [p + v3(.034, -.030, 0), p + v3(.036, -.054, 0), p + v3(.010, -.060, 0)]; q += [(b, 94, 1, 0), (b, 97, 1, 0), (b, 100, 1, 0)]
-        for f in ADENTRO: p, no = punto_v(b, f, -GR + fl); fila.append(p + v3(.007 if f == 0 else 0, 0, 0)); q.append((b, f, 2, 0))
+        for f in ADENTRO: p, no = punto_v(b * corta(f), f, -GR + fl); fila.append(p + v3(.007 if f == 0 else 0, 0, 0)); q.append((b, f, 2, 0))
         R.append(fila); Q.append(q)
     return np.array(R), np.array(Q)
 def pinta_valva(V, N, q, sem):

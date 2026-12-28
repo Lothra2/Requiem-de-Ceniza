@@ -107,3 +107,23 @@ Los nombres de los cuerpos son los `sprite` de `juego/src/datos/monstruos.ts` y 
 - **Plantas**: `p.extra.palmas = [[x, y, talla, 'viva'|'muerta'|'joven'|'caida', giro?], ...]` (talla 1, unas 9 celdas) y `p.extra.matorral = [[x, y, radio, 'seco'|'espino'|'carrizo'|'papiro'], ...]`. `p.extra.pelado = (x, y) => true` donde no quieras nada. Afuera de lo que se pisa se planta solo (matas, espinos, piedras).
 - **Calor**: `arena.calor` 0 a 1.
 - **Clase 9** de los moldes (`d` = 9): sin pintura encima, el color tal cual.
+
+## Cómo quedó (28 de diciembre, noche)
+
+Lo de arriba es el contrato con que se hizo. Esto es lo que hay.
+
+| qué | dónde | cómo volver a lo de antes |
+|---|---|---|
+| Quién pisa la tierra pesa: la dureza de cada zona es la de la arcanista y `CLASE` la ajusta para el monje y Lavit (vida y golpe de los comunes, vida y golpe del que manda) | `nivel3d.ts` (`DUREZA`, `CLASE`, `quienPisa`) | `__claseIgual`, `__durezaPareja` |
+| Nadie mata de un solo golpe: un enemigo común no saca más de 36 % de la vida de una vez, el campeón 42, el único 46, el que manda en una tierra 50 (Khamer-Ul y la Abadesa llevan su propia cuenta) | `topeGolpe3d` en `nivel3d.ts`, `danar` en `juego/mundo.ts` | `__sinTopeGolpe` |
+| El gólem y Hassur pegan con su peso (1,5 y 1,1 s, avisan más y pegan menos seguido) | `iniciarAtaque` en `juego/mundo.ts` | `__pesoViejo3d` |
+| Los susurros de Sahrim: de día afuera, y otros abajo | `susurros3d.ts` | |
+| Lo que murmura un vecino va en letra chica sobre su cabeza y nunca encima de un diálogo | `frasesMonstruos` en `render/escena.ts` | `__fraseGrande` |
+| Al cerrar el acto 2 el héroe se queda en el Oasis: la piedra y la película solo llevan a tierras que existen en 3D (`puede3d`). Mientras cae el jefe del acto, un viaje pedido espera a que termine la película | `main.ts`, `ui/juego_ui.ts` | |
+| Los mecanismos de los guiones se anotan en un solo sitio (antes los guiones se importaban en círculo y fuera del navegador el acto no cargaba) | `registro3d.ts` | |
+
+**Medir una pelea sin navegador**: `node juego/herramientas/acto3d/sim.mjs <zonas> [héroes] [semillas] [segundos]` corre la lógica de verdad sobre los mapas dibujados con un jugador que se comporta como uno (usa todos sus poderes, se cura, no planta dos
+veces lo mismo). Dice por tierra y héroe: bajas por minuto, segundos por grupo, pociones cada 100 bajas, muertes. `JEFE=1` solo el que manda, `ACTO=1` con el héroe del acto 1, `DIAG=1` en qué se le va el tiempo y qué lo mata, `DUREZA='zona:vida,golpe,jefe,pega;...'` y
+`CLASE='monje:...'` para probar números sin tocar el código. No ve los guiones (la Reina con su caparazón, el gusano que se esconde): esos se miden con la prueba de cada uno.
+
+**Jugarlo**: `misiones2.cjs pc|movil` (las diez misiones con clics de verdad, `SOLO=`, `HEROE=`), `viaje2.cjs` (del Refugio al Oasis, ida y vuelta, y recargar), `escolta2.cjs` (la escolta de Yusra con el reloj en la mano), `acto2_directo.cjs` (el botón «Acto II» de la pantalla de elegir).

@@ -287,6 +287,8 @@ export class Borrados extends ObraNombres {
   private can() { return new Cantero(this.z.semilla * 5 + ++this.n * 173); }
   protected fosos() {
     super.fosos(); const T1 = por(T_LAB, 0.86);
+    // al pie de la pared redonda de su sala: el piso va por celdas y ella no, y por las rendijas se veía lo negro
+    { const S = BORRA.sala, n = 72; for (let q = 0; q < 8; q++) { const k = this.can(); k.sombra = false; k.asp = 62; for (let e = 0; e < n / 8; e++) { const a0 = ((q * n) / 8 + e) / n * 6.2832, a1 = a0 + 6.2832 / n, P = (a: number, r: number): V3 => [S.x + Math.cos(a) * r, -0.04, S.z + Math.sin(a) * r]; k.usa(PIEDRA, por(T_LAB, 0.3 + (e % 3) * 0.03)); k.cara([P(a0, S.r - 2.2), P(a0, S.r + 0.9), P(a1, S.r + 0.9), P(a1, S.r - 2.2)], [0, 1, 0]); } const m = ((q + 0.5) / 8) * 6.2832; this.pon(k, S.x + Math.cos(m) * S.r, S.z + Math.sin(m) * S.r, 'aro'); } }
     // los que se tapan la cara, más grandes que uno y con el agua por las rodillas
     for (const [x, z, nx, nz, e] of [[9.6, 11.4, 1, 0, 1.35], [9.6, 16.6, 1, 0, 1.2], [13, 10.6, 0, 1, 1.45], [18.4, 10.6, 0, 1, 1.25]] as const) { const k = this.can(); k.en(marco(x, -1.1 * e, z, nx, nz)); tapado(k, 0, 0, 0, e, T1); this.pon(k, x, z, 'estatua'); }
     // la cara hundida: alguien la talló de cuerpo entero y el agua se llevó el resto

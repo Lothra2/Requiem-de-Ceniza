@@ -3,7 +3,7 @@
  "talla": 1.0,
  "alto": 1.36,
  "peso": 0.45,
- "nota": "La niña de la cometa. La cometa vuela a 2,6 m, un poco atrás y a su derecha (grupo 1: la variante 1 es sin ella). `cometa` es su oficio, sin moverse del sitio; `correr` la lleva detrás.",
+ "nota": "La niña de la cometa. La cometa vuela a 2,5 m de alto y a un metro a su izquierda (grupo 1: la variante 1 es sin ella). `cometa` es su oficio, sin moverse del sitio; `correr` la lleva detrás.",
  "mira": {
   "huesos": {
    "neck_01": 0.34,

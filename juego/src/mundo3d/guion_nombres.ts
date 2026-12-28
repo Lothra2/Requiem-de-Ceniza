@@ -18,7 +18,8 @@ import { llama } from './acecho3d';
 import type { Mec, Pelea, Plano } from './mapas/plano';
 import { cuerposDe } from './mapas/poblar3d';
 import { durezaDe } from './nivel3d';
-import { AGUA_P, altoT, celdaPozo, corta, destapado, enPozo, enSoga, ESTATUAS, MADERA, OJO, ojoGrande, PIEDRA, PN, por, SOL, T_LAB, tapado, TIROLESA, TRAZOS } from './pozo_nombres3d';
+import { Asomo } from './guion_borradora';
+import { AGUA_P, altoT, celdaPozo, corta, destapado, enLado, enPozo, enSoga, ESTATUAS, lado, MADERA, OJO, ojoGrande, PIEDRA, PN, por, SOL, T_LAB, tapado, TIROLESA, TRAZOS } from './pozo_nombres3d';
 
 const RA = Math.SQRT1_2, le = Math.hypot(...SOL), LX = SOL[0] / le, LY = SOL[1] / le, LZ = SOL[2] / le, R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), mz = (a: number, b: number, k: number) => a + (b - a) * k, ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, N = (es: string, en: string): [string, string] => [es, en];
 type Molde = Cantero['m'];
@@ -32,6 +33,8 @@ export function vistazo(M: Mundo3D, j: Juego, x: number, z: number, alt: number,
   const f = (op.desde ? 1 : ss(0, ida, t)) * (1 - ss(dur - vu, dur, t)) * (op.k ?? 1); C.on = true; C.mio = true; C.x = mz(h.x, x, f); C.y = mz(h.y, z, f); C.alt = mz(M.altura(h.x, h.y), alt, f) * 19.596; C.fx = 0.5; C.fy = 0.5 + 30 / MH; /* (donde va el héroe siempre) */ h.intocable = Math.max(h.intocable ?? 0, j.t + 0.4); return true;
 }
 
+/** Desde dónde se mira: el héroe, o la cámara si anda de paseo (las luces de lejos se prenden donde se está mirando). */
+export const seMira = (x: number, z: number): [number, number] => { const C = (globalThis as any).__camCine; return C?.on && C.mio ? [C.x, C.y] : [x, z]; };
 /** Devuelve la cámara si la teníamos nosotros (al irse de la tierra, o si lo que se miraba ya no está). */
 export const sueltaCam = () => { const C = (globalThis as any).__camCine; if (C?.mio) { C.on = false; C.mio = false; } };
 
@@ -79,7 +82,7 @@ function sol(g: Guion3D, m: Mec): Cosa {
       if (libre(x, z)) { e.x = x; e.y = z; } else if (libre(x, e.y)) e.x = x; else if (libre(e.x, z)) e.y = z; e.cd = Math.max(e.cd, 0.45); if ((e as any).qh) (e as any).qh = undefined; if (R() < dt * 5) M.poder.nubes.echa({ x: e.x + rnd(-0.3, 0.3), y: M.altura(e.x, e.y) + rnd(0.6, 2), z: e.y + rnd(-0.3, 0.3), r: 0.3, dur: rnd(0.6, 1.1), cl: NUBE.humo, k: 0.5, crece: 0.9, vy: 0.9 }); if (!dicho && Math.hypot(e.x - h.x, e.y - h.y) < 11) { dicho = true; (m.dato ??= {}).dicho = true; msg(j, ['No cruzan la luz.', 'They will not cross the light.'], '#e8c890'); } }
     // el polvo que se ve adentro
     if (enPozo(h.x, h.y) && (mota -= dt) < 0) { mota = calidad.movil ? 0.16 : 0.07; const q = enTajo((h.x + h.y) * RA + rnd(-16, 14), h.x, h.y); if (q && Math.abs(q[0] - q[2] - (h.x - h.y)) < 44) { const w = rnd(-0.46, 0.46) * TAJO.an; M.motas.echa({ x: q[0] + w * RA, y: q[1] + rnd(0.3, 7), z: q[2] - w * RA, vx: rnd(-0.1, 0.1), vy: rnd(-0.16, 0.05), vz: rnd(-0.1, 0.1), dur: rnd(4, 8), r: 1.5, g: 1.1, b: 0.62, ta: rnd(0.02, 0.045), gr: 0, roce: 0 }); } }
-  }, luces(L1: Luz[], hx: number, hz: number) { if (!enPozo(hx, hz)) return; const v0 = (hx + hz) * RA; [-11, 1, 12].forEach((d, i) => { const q = enTajo(v0 + d, hx, hz); if (!q) return; const lej = Math.abs((q[0] - q[2] - hx + hz) * RA); if (lej > 26) return; L1.push({ x: q[0] + 0.6, y: q[1] + 2.4, z: q[2] + 0.6, r: 12, c: [1.9, 1.15, 0.5], sombra: 0, baile: 0, id: 2300 + i }); }); } } as any as Cosa;
+  }, luces(L1: Luz[], hx: number, hz: number) { [hx, hz] = seMira(hx, hz); if (!enPozo(hx, hz)) return; const v0 = (hx + hz) * RA; [-11, 1, 12].forEach((d, i) => { const q = enTajo(v0 + d, hx, hz); if (!q) return; const lej = Math.abs((q[0] - q[2] - hx + hz) * RA); if (lej > 26) return; L1.push({ x: q[0] + 0.6, y: q[1] + 2.4, z: q[2] + 0.6, r: 12, c: [1.9, 1.15, 0.5], sombra: 0, baile: 0, id: 2300 + i }); }); } } as any as Cosa;
 }
 
 /** Una marca en el mapa: un rombo de color con su canto negro. */
@@ -119,9 +122,11 @@ function agua(g: Guion3D, m: Mec): Cosa {
   const A0: V3 = [98.4, altoT(4) + 3.5, 48.6], B0: V3 = [84.6, 1.0, 81.4], kc = new Cantero(404), CO = (f: number): V3 => [mz(A0[0], B0[0], f), mz(A0[1], B0[1], f) - Math.sin(f * Math.PI) * 0.9, mz(A0[2], B0[2], f)]; for (let i = 0; i < 12; i++) cadena(kc, CO(i / 12), CO((i + 1) / 12), 0.1, 0.44); cadena(kc, [105.6, altoT(4) + 3.7, 42.4], A0, 0.1, 0.44); const CA = g.movil(kc.m); CA.pon(0, 0, 0);
   { const k = new Cantero(405); k.en(marco(A0[0], altoT(4), A0[2], 1, 0)); k.usa(MADERA, [184, 152, 116]); for (const s of [-1, 1]) k.tubo([[s * 0.9, -0.2, 0.2], [s * 0.24, 4.1, 0]], 0.17, 6); k.tubo([[0, -0.1, 2.2], [0, 3.6, 0.1]], 0.13, 5); k.tubo([[-0.5, 3.9, 0], [0.5, 3.9, 0]], 0.13, 5); k.usa(0, [104, 84, 58]); k.metal = 160; k.torno(0, 3.34, 0, [[0.1, 0], [0.42, 0.06], [0.3, 0.17], [0.42, 0.3], [0.1, 0.36]], 11); k.metal = 0; queda(M, [[k, A0[0], A0[2], 'm3_roldana']]); }
   const kt = new Cantero(406); kt.usa(PIEDRA, por(T_LAB, 0.92)); kt.torno(0, 0, 0, [[2.3, 0], [2.5, 0.12], [2.5, 0.5], [2.2, 0.66], [0.7, 0.66], [0.6, 0.8]], 22, { tapa: true }); kt.usa(0, [104, 84, 58]); kt.metal = 160; kt.tubo(Array.from({ length: 11 }, (_, i) => [Math.cos((i / 10) * 6.283) * 0.42, 0.98 + Math.sin((i / 10) * 6.283) * 0.42, 0] as V3), 0.09, 5); kt.metal = 0; const TA = g.movil(kt.m), taPon = (f: number) => TA.pon(mz(82.5, 85.6, f), mz(-0.3, 1.1, f), mz(84.5, 80.6, f), 0.7, 0, 1.15 * f); taPon(m.e ? 1 : 0);
-  if (m.e) abre();
-  return { m, remapa() { mapeado = false; }, toca() { if (t >= 0 || m.e) return; t = 0; to.tag = undefined; g.suena('golpe_metal', X, Z, 0.9, 0.7); g.suena('s_madera', X, Z, 1, 0.7); },
+  if (m.e) abre(); const aso = new Asomo(g); M.extra.push({ paso() { /* nada */ }, tira() { aso.fuera(); } } as any);
+  return { m, luces(Q: Luz[]) { aso.luces(Q); }, remapa() { mapeado = false; }, toca() { if (t >= 0 || m.e) return; t = 0; to.tag = undefined; g.suena('golpe_metal', X, Z, 0.9, 0.7); g.suena('s_madera', X, Z, 1, 0.7); },
     paso(dt: number, j: Juego) {
+      // abajo, la primera vez: hay alguien más. Pasa la palma por la última pared y se va antes que tú
+      aso.paso(dt, j); if (m.e && !m.dato.vio && t < 0 && enPozo(j.heroe.x, j.heroe.y)?.k === PN.n) { const q = lado(1, PN.n), [ax, az] = enLado(q, q.L * 0.5, 1.4), d = Math.hypot(ax - j.heroe.x, az - j.heroe.y); if (d < 19 && d > 10) { m.dato.vio = true; aso.en(ax, az, [q.n[1], -q.n[0]], Math.atan2(-q.n[0], -q.n[1]), j); g.di(N('Alguien pasa la palma por la pared. Baja antes que tú.', 'Someone runs a palm along the wall. She goes down before you do.')); } }
       if (!mapeado) { mapeado = true; pintaMapa(M, y); } if (m.e && puestas < HO.length) pone(j); if (t < 0) return; const t0 = t, h = j.heroe; t += dt; uCae.value = t > 3 && !m.e ? Math.min(1, uCae.value + dt * 0.5) : Math.max(0, uCae.value - dt * 0.4);
       if (t < 0.7) { baPon(Math.min(1, t / 0.6)); if (t0 < 0.55 && t >= 0.55) { g.suena('objeto_cae', X, Z, 1, 0.6); g.suena('chapoteo', X, Z, 0.8, 0.7); } } else if (t0 < 0.7) baPon(1);
       if (t > 0.6 && t < 5.4) { const v = 7.5 * ss(0.6, 2, t) * (1 - ss(3.6, 5.4, t)); a += v * dt; ruPon(); if ((son -= v * dt) <= 0) { son = 0.78; g.suena('s_cadena', X, Z, 0.9, 0.7 + R() * 0.15); if (R() < 0.5) g.suena('s_madera', X, Z, 0.7, 0.6); } }

@@ -53,7 +53,7 @@ export class SueltaKhamer {
 
   // ------------------------------------------------------------------ sus ataques
   private ataque(dt: number, j: Juego, m: Monstruo, e: Estado) {
-    const a = e.at, F = this.piso!; if (a !== this.at) { this.at = a; this.hizo.clear(); this.silueta?.esconde(); } if (!a) { this.apagaSol(dt); return; } const id = a.def.id; if (id !== 'hora') this.apagaSol(dt); if (a.fase === 'ir') return; const k = cl(a.t / Math.max(0.05, a.aviso)); void F;
+    const a = e.at, F = this.piso!; if (a !== this.at) { this.at = a; this.hizo.clear(); this.silueta?.esconde(); } if (!a) { this.apagaSol(dt); return; } const id = a.def.id; if (id !== 'hora') this.apagaSol(dt); if (a.fase === 'ir' || (id === 'cetro' && !a.marcas?.length)) return; const k = cl(a.t / Math.max(0.05, a.aviso)); void F;
     if (id === 'cetro') this.cetro(dt, j, m, a, k); else if (id === 'sombra') this.robada(dt, j, m, a, k); else if (id === 'durmientes') this.durmientes(dt, a, k); else if (id === 'hora') this.hora(dt, j, m, e, a, k);
   }
   /** El juicio: el renglón se escribe desde sus pies, y cae. */

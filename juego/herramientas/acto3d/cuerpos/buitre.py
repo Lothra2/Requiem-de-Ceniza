@@ -129,7 +129,7 @@ def clips(E):
 def agranda(E, L, Q):
     """De escala de cuervo a metros de verdad."""
     E.A = E.A * K_; E.a = [v3(q) * K_ for q in E.a]
-    if getattr(E, 'fin', None): E.fin = {k: v3(q) * K_ for k, q in E.fin.items()}
+    E.fin = [None if q is None else v3(q) * K_ for q in E.fin]
     for p in L: p.V = p.V * K_
     for k in Q: k['raiz'] = k['raiz'] * K_
     return E, L, Q

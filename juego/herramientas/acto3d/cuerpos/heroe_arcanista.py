@@ -1,7 +1,7 @@
 """La arcanista con su ropero (28 dic 2026): toma el `.c3d` que ya está publicado (lo escribe ../heroina.py), reparte lo suyo en los grupos del contrato (notas/acto1_3d_heroes.md) y le suma todas las prendas de `ropero.py`,
 cortadas a su medida. Lo suyo no se vuelve a esculpir ni a escribir: cada punto, cada peso y cada cuadro de sus clips son los mismos; lo único que cambia de un punto suyo es a qué grupo pertenece.
 
-    python heroe_arcanista.py <el .c3d de heroina.py, sin ropero> [salida.c3d] [--ficha]
+    python heroe_arcanista.py [de.c3d] [salida.c3d] [--ficha]        (sin nada: vuelve a coserle la ropa a la publicada)
 
 - `heroe_arcanista_piezas.json`: qué pieza es cada tramo de puntos, por nivel, en el orden en que las escribe heroina.py. Si se vuelve a correr heroina.py hay que rehacerla: `python heroe_arcanista.py --piezas <base.c3d> <salida.c3d>`.
 - El pelo que asoma con un casco abierto (`pelo_bajo`) es el suyo, recortado con `ropero.bajo_casco`, sin la cola: por atrás se metería en la capucha.
@@ -17,12 +17,23 @@ ALTO, KC, KM = 1.72, 1.10, 1.18
 def marco(c, kc):
     """Su cabeza está más abajo del hueso que la de los demás: el mismo marco de `gente_cara`, con los ojos y la nariz donde ella los tiene."""
     o, R_, k = c.w('Head', (0, 1.644, .015)), c.giro_w('Head'), kc * c.e; return (lambda p, s=1: o + (np.asarray(p, float) * np.array([s, 1, 1]) * k) @ R_.T), R_, k, (lambda V: (V - o) @ R_ / k)
-CA.marco = marco
+CA.marco = marco; R.MANDA = {**R.MANDA, 'correr': 4.0, 'canalizar': 2.0}                                    # (lo que más se le ve hacer: ahí la ropa no puede atravesar nada)
 
 class Crudo:
-    """El archivo tal cual: el JSON, los bytes y cada tabla de puntos sin pasarla a decimales."""
+    """El archivo tal cual: el JSON, los bytes y cada tabla de puntos. Si ya tiene puesto el ropero, se queda con lo de ella: se le puede volver a coser la ropa encima del archivo publicado."""
     def __init__(s, ruta):
-        b = open(ruta, 'rb').read(); n = struct.unpack('<I', b[4:8])[0]; s.J = json.loads(b[8:8 + n]); s.B = b[8 + n:]; m = s.m = s.J['vertices']; A = s.J['atr']; s.A = {k: np.frombuffer(s.B, {'i16': '<i2', 'i8': 'i1', 'u8': 'u1', 'u16': '<u2', 'f32': '<f4'}[a['tipo']], m * a.get('n', 4), a['off']).reshape(m, -1).copy() for k, a in A.items()}; po = A['position']; s.lods = [np.frombuffer(s.B, {'u16': '<u2', 'u32': '<u4'}[l.get('t', 'u16')], l['n'], l['off']).reshape(-1, 3).astype(np.int64) for l in s.J['lods']]; s.V = s.A['position'][:, :3] * np.array(po.get('esc', (1, 1, 1))) + np.array(po.get('ori', (0, 0, 0))); s.N = u_(s.A['normal'][:, :3] / 127.0)
+        b = open(ruta, 'rb').read(); n = struct.unpack('<I', b[4:8])[0]; s.J = json.loads(b[8:8 + n]); s.B = b[8 + n:]; m = s.J['vertices']; A = s.J['atr']; s.A = {k: np.frombuffer(s.B, {'i16': '<i2', 'i8': 'i1', 'u8': 'u1', 'u16': '<u2', 'f32': '<f4'}[a['tipo']], m * a.get('n', 4), a['off']).reshape(m, -1).copy() for k, a in A.items()}; s.lods = [np.frombuffer(s.B, {'u16': '<u2', 'u32': '<u4'}[l.get('t', 'u16')], l['n'], l['off']).reshape(-1, 3).astype(np.int64) for l in s.J['lods']]
+        if 'propio' in s.J: s.pela(**s.J.pop('propio'))
+        s.m = s.J['vertices']; po = A['position']; s.V = s.A['position'][:, :3] * np.array(po.get('esc', (1, 1, 1))) + np.array(po.get('ori', (0, 0, 0))); s.N = u_(s.A['normal'][:, :3] / 127.0)
+    def pela(s, vertices, huesos):
+        """Le quita el ropero: sus puntos y sus huesos van siempre primero."""
+        J, nh = s.J, len(s.J['huesos']); s.A = {k: v[:vertices] for k, v in s.A.items()}; s.A['parte'][:, 1] = 0; s.lods = [t[(t < vertices).all(1)] for t in s.lods]; b = bytearray()
+        def pon(x): a = len(b); b.extend(x); return a
+        J['inv'] = pon(s.B[J['inv']:J['inv'] + huesos * 64])
+        for c in J['clips']:
+            z = np.frombuffer(s.B, dtype=[('r', '<f4', 3), ('q', '<i2', (nh, 4))], count=c['cuadros'], offset=c['off']); y = np.zeros(len(z), dtype=[('r', '<f4', 3), ('q', '<i2', (huesos, 4))]); y['r'], y['q'] = z['r'], z['q'][:, :huesos]; c['off'] = pon(y.tobytes())
+            for p in c.get('pistas', []): p.update({q: pon(s.B[p[q]:p[q] + c['cuadros'] * 12]) for q in 'te' if q in p})
+        J['vertices'] = vertices; J['huesos'] = J['huesos'][:huesos]; J['cadenas'] = [k for k in J['cadenas'] if not k['n'].startswith(('tela_ropa', 'tela_capa'))]; s.B = bytes(b)
 class Huesos(cu.Esq):
     """Su esqueleto. La falda de las prendas trae sus propias cadenas (`tela_ropa_a..h`): las suyas (`tela_falda_`) ya vienen movidas con su abrigo, que es abierto y pesado, y una túnica atada a ellas se apartaba 13 cm de como cae."""
     def cadena(s, nombre, padre, puntos): return super().cadena(nombre.replace('tela_falda', 'tela_ropa'), padre, puntos)
@@ -112,7 +123,7 @@ def escribe(crudo, tr, p, K, ruta):
         if d.get('pistas'): k['pistas'] = [{**{q: v for q, v in x.items() if q not in 'te'}, **{q: pon(crudo.B[x[q]:x[q] + d['cuadros'] * 12]) for q in 'te' if q in x}} for x in d['pistas']]
         clips.append(k)
     cad = [dict(n=f'tela_{n}_{a}', huesos=[f'tela_{n}_{a}_{k}' for k in (1, 2, 3)], padre=pa, rigidez=60, radio=.024, choca=[], punta=.24, fija=True) for n, L_, pa in (('ropa', 'abcdefgh', 'pelvis'), ('capa', 'abc', 'spine_03')) for a in L_]
-    J = {**{k: v for k, v in crudo.J.items() if k not in ('vertices', 'atr', 'lods', 'huesos', 'inv', 'clips')}, 'vertices': n, 'atr': at, 'lods': lods, 'huesos': crudo.J['huesos'] + [dict(n=a, p=int(q), t=[round(float(x), 6) for x in t], q=[round(float(x), 7) for x in k]) for a, q, t, k in zip(p.esq.n[n0:], p.esq.p[n0:], p.esq.t[n0:], qnor(p.esq.q[n0:]))], 'inv': oi, 'clips': clips}; J['cadenas'] = J['cadenas'] + cad; j = json.dumps(J, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-len(j) % 4)
+    J = {**{k: v for k, v in crudo.J.items() if k not in ('vertices', 'atr', 'lods', 'huesos', 'inv', 'clips')}, 'vertices': n, 'atr': at, 'lods': lods, 'huesos': crudo.J['huesos'] + [dict(n=a, p=int(q), t=[round(float(x), 6) for x in t], q=[round(float(x), 7) for x in k]) for a, q, t, k in zip(p.esq.n[n0:], p.esq.p[n0:], p.esq.t[n0:], qnor(p.esq.q[n0:]))], 'inv': oi, 'clips': clips, 'propio': dict(vertices=crudo.m, huesos=n0)}; J['cadenas'] = J['cadenas'] + cad; j = json.dumps(J, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-len(j) % 4)
     while len(b) % 4: b.append(0)
     os.makedirs(os.path.dirname(os.path.abspath(ruta)), exist_ok=True); open(ruta, 'wb').write(b'C3D1' + struct.pack('<I', len(j)) + j + bytes(b)); dice(f'{ruta}: {n} puntos ({crudo.m} suyos), triángulos {[l["n"] // 3 for l in lods]}, {nh} huesos, {(len(j) + len(b) + 8) / 1024:.0f} KB'); return J
 def ficha(ruta, J, p):
@@ -133,5 +144,7 @@ if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     if '--piezas' in sys.argv:
         import heroina as HE; h, O, J = HE.todo(a[0], a[1]); json.dump({str(k): [[m.nombre, int(len(np.unique(m.j[2])))] for m in O[k]] for k in sorted(O)}, open(TABLA, 'w')); sys.exit()
-    sal = a[1] if len(a) > 1 else f'{C.RAIZ}/acto1/cuerpos/{ID}.c3d'; c, tr, p, _ = arma(a[0]); K = R.mueve(p, movidos(c, p)); J = escribe(c, tr, p, K, sal); mal = igual(a[0], sal); dice('lo suyo, punto por punto:', 'IGUAL' if not mal else ('CAMBIÓ', mal))
+    pub = f'{C.RAIZ}/acto1/cuerpos/{ID}.c3d'; de, sal = a[0] if a else pub, a[1] if len(a) > 1 else pub; c, tr, p, _ = arma(de); K = R.mueve(p, movidos(c, p)); J = escribe(c, tr, p, K, sal + '.nuevo'); mal = igual(de, sal + '.nuevo')
+    if not mal: os.replace(sal + '.nuevo', sal)                                                        # (lo publicado se cambia de una sola vez, y solo si lo suyo quedó igual)
+    dice('lo suyo, punto por punto:', 'IGUAL' if not mal else ('CAMBIÓ', mal))
     if '--ficha' in sys.argv: ficha(sal, J, p)

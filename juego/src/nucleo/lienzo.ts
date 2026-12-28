@@ -198,7 +198,7 @@ export function ajustar(soloCuenta: boolean = false) {
   const zq = ZOOMS[vistaJefeOn ? (vistaJefeGrande ? 0 : vista === 2 ? 1 : vista) : vista] ?? 1, tactilL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   // (acto 1 en 3D, táctil) el héroe mide el doble de puntos que el de antes: con «Muy cerca» llenaba un tercio del teléfono. Se ven unas 390 filas del mundo (más en Cerca y en Lejos), y cada punto mide 3 del lienzo, que en un
   // teléfono de triple densidad es casi un punto exacto de la pantalla
-  const filas3 = (globalThis as any).__acto3d && tactilL && ww >= wh ? [540, 460, 390][vista]! * (Math.min(ww, wh) >= 600 ? 1.36 : 1) : 0;
+  const filas3 = (globalThis as any).__acto3d && tactilL && ww >= wh ? (vistaJefeOn && vistaJefeGrande ? 540 : [540, 460, 390][vista]!) * (Math.min(ww, wh) >= 600 ? 1.36 : 1) : 0; // (delante de un monumento o de un jefe grande la vista se abre)
   if (filas3) { ZM = entero ? Math.max(1, Math.round(dh / filas3)) / ke : Math.max(0.8, H / filas3); let q = entero ? Math.round(ZM * ke) : 3; const tope = (globalThis as any).__m3dLienzo ?? 3.1e6; while (q > 1 && W * H * (q / ZM) ** 2 > tope) q--; RES = q / ZM; fino = true; }
   else if (entero && !tactilL) {
     // en el computador el lienzo va siempre a la resolución de la pantalla (hasta un tope), en las tres vistas: el HUD

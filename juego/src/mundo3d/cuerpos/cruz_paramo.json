@@ -1,0 +1,76 @@
+{
+ "id": "cruz_paramo",
+ "talla": 1.0,
+ "alto": 8.21,
+ "adorno": true,
+ "quieta": true,
+ "nota": "La Gran Cruz: 8,3 m desde el piso, la huella mide 5,5 x 5,2 m y se hunde 12 cm. Vencida seis grados hacia su izquierda (+X). `fuegos`: la punta de cada mecha, en metros. `posaderos`: donde se puede parar un cuervo.",
+ "variantes": [
+  {
+   "n": "entera",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "fuegos": [
+  {
+   "p": [-0.608, 1.424, 0.641]
+  },
+  {
+   "p": [-0.404, 1.316, 0.773]
+  },
+  {
+   "p": [-0.218, 1.516, 0.563]
+  },
+  {
+   "p": [0.029, 1.354, 0.743]
+  },
+  {
+   "p": [0.271, 1.453, 0.544]
+  },
+  {
+   "p": [0.465, 1.256, 0.792]
+  },
+  {
+   "p": [0.656, 1.348, 0.591]
+  },
+  {
+   "p": [-0.998, 0.994, 0.871]
+  },
+  {
+   "p": [0.994, 0.919, 0.913]
+  },
+  {
+   "p": [-0.496, 0.706, 1.364]
+  },
+  {
+   "p": [0.023, 0.759, 1.412]
+  },
+  {
+   "p": [0.245, 0.628, 1.567]
+  },
+  {
+   "p": [-0.197, 0.41, 2.107]
+  },
+  {
+   "p": [0.524, 0.355, 2.062]
+  }
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0
+  }
+ },
+ "posaderos": [
+  {
+   "p": [1.691, 6.553, -0.467]
+  },
+  {
+   "p": [-0.409, 6.664, -0.433]
+  },
+  {
+   "p": [0.52, 8.223, -0.53]
+  }
+ ]
+}

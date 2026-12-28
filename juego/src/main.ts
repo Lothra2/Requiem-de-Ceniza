@@ -11,7 +11,7 @@ import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el telé
 import { PRUEBA, ACTO3D, quitarCruda } from './prueba';
 import { entrar3d, m3, puede3d, salir3d } from './mundo3d/escena3d';
 import { separaGrupos } from './mundo3d/separa3d';
-import { heroeActo1 } from './mundo3d/demo';
+import { heroeActo1, conLlaves } from './mundo3d/demo';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d } from './mundo3d/llegada';
 import { caminoCerrado, AVISO, despertarEn } from './mundo3d/muestra';
 import { pasoVoz } from './audio/voz';
@@ -1510,7 +1510,7 @@ async function arrancar() {
     await esperarPortada();
   } catch (e) { console.error(e); cargaMsg = 'Error: ' + e; return; }
   prepararHud();
-  if (ACTO3D) { ganchos(); const d = heroes[0] ?? heroeActo1(); if (!heroes.length) { heroes.unshift(d); guardarPartidas(); } const c = JSON.parse(JSON.stringify(d)); c.zona = 'a1_paramo'; delete c.pos; await empezarPartida(c); return; } // (siempre se llega por el arco del Refugio)
+  if (ACTO3D) { ganchos(); const d = heroes[0] ?? heroeActo1(); conLlaves(d); if (!heroes.length) heroes.unshift(d); guardarPartidas(); const c = JSON.parse(JSON.stringify(d)); c.zona = 'a1_paramo'; delete c.pos; await empezarPartida(c); return; } // (siempre se llega por el arco del Refugio)
   let vista = false; try { vista = localStorage.getItem('marca.intro') === '1'; } catch { /* */ }
   estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntroDe(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
   aplicarMusicaEstado(); ganchos();

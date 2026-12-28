@@ -1,6 +1,6 @@
 // El mundo en 3D dentro del juego: arma la zona, lleva a los actores, el clima, el fuego y las luces, y deja el cuadro listo para que el juego le ponga encima sus letreros, barras y números.
 import * as T from 'three';
-import type { Zona } from '../mundo/zona';
+import type { Zona, ObjZ } from '../mundo/zona';
 import type { Ent, Juego, Monstruo } from '../juego/mundo';
 import { hacerTerreno, MARGEN, pisarDesde, type Terreno } from './terreno';
 import { cargarCapas, hacerSuelo, olvidaCapas, type Suelo } from './suelo';
@@ -94,6 +94,8 @@ export class Mundo3D {
   private tapado(x: number, y: number, z: number): boolean { for (const s of this.arboles) { const dx = s.x - x, dz = s.z - z, a = (dx + dz) / 2, b = (dx - dz) / 2; if (a > 0.6 && a < 13 && Math.abs(b) < 4.2 * s.talla && s.y + s.m.alto * s.talla > y + a * 0.816) return true; } const ix = (x - z) * 16, iy = (x + z) * 8 - y * PUNTOS_ALTO - 34; for (const p of (this.altas ??= this.pz.puestas.filter((p) => (this.pz.libro.piezas[p.k]?.c[5] ?? 0) > 40))) { if (p.x + p.z < x + z + 1 || Math.abs(p.x - x) + Math.abs(p.z - z) > 30 || (p.o as any).__roto) continue; const c = this.cajaDe(p), X = ix - (p.x - p.z) * 16, Y = iy - ((p.x + p.z) * 8 - p.y * PUNTOS_ALTO); if (X > c[0] + 6 && X < c[2] - 6 && Y > c[1] + 10 && Y < c[3]) return true; } return false; }
   /** Dónde se ve la cabeza de un ser (en puntos del dibujo por encima de sus pies). */
   altoDe(e: Ent): number { const a = this.actores.get(e); return a ? a.c.md.alto * METRO * a.c.talla * PUNTOS_ALTO : 78; }
+  /** Lo que se toca y no es una pieza quieta (los espantapájaros vivos, los muertos): se toca igual, con una caja de su tamaño. */
+  private _su: ObjZ[] | null = null; get sueltos(): ObjZ[] { return (this._su ??= (() => { const S = new Set<any>(this.pz.puestas.map((p) => p.o)); return this.z.objetos.filter((o) => o.tag && !S.has(o)); })()); }
   private altas: Piezas['puestas'] | null = null; private cajas = new Map<number, [number, number, number, number]>();
   /** La caja en pantalla de una pieza, respecto de su sitio (puntos del dibujo). */
   cajaDe(p: { k: string; n: number }): [number, number, number, number] { let c = this.cajas.get(p.n); if (c) return c; const q = this.pz.libro.piezas[p.k]?.c ?? [-8, -8, 0, 8, 8, 24]; c = [1e9, 1e9, -1e9, -1e9]; for (const x of [q[0], q[3]]) for (const y of [q[1], q[4]]) for (const z of [q[2], q[5]]) { const X = x - y, Y = (x + y) / 2 - (z * PUNTOS_ALTO) / 16; c[0] = Math.min(c[0], X); c[1] = Math.min(c[1], Y); c[2] = Math.max(c[2], X); c[3] = Math.max(c[3], Y); } this.cajas.set(p.n, c); return c; }
@@ -104,7 +106,7 @@ export class Mundo3D {
 /** La luz que lleva la arcanista en la vara, y a qué color se va mientras conjura. */
 /** Las esculturas nuevas y la pieza vieja en cuyo lugar van: [clave, cuerpo, variante, hacia dónde mira]. */
 const ESCULTURA: [string, string, string | null, number][] = [['acto_hito|a1_cruz', 'cruz_paramo', null, Math.PI / 4], ['par_huesos|craneos', 'calaveras', 'monton', 0.6], ['par_huesos|dispersos', 'calaveras', 'dispersos', 0.4], ['par_cabezas_picas|calaveras', 'calaveras', 'estacas', 0], ['par_cabezas_picas|mezcla', 'calaveras', 'estacas', Math.PI], ['hor_cabezas_picas|una', 'calaveras', 'estaca', Math.PI / 4], ['cem_velas|con_calavera', 'calaveras', 'vela', Math.PI / 4], ['tie_estatua|paramo_a', 'estatua', 'caida', Math.PI / 4], ['cem2_obelisco_velado|urna_velada', 'estatua', 'velada', Math.PI / 4]];
-async function injertosDe(L: Libro) { const I: Injerto[] = []; for (const [k, id, n, giro] of ESCULTURA) { const F = fichaDe(id) as any; if (!F.id || (n && !(F.variantes ?? []).some((v: any) => v.n === n))) continue; const md = await pedirModelo(id); if (!md) continue; const fu = (F.fuegos ?? []) as any[], f = Array.isArray(fu) ? fu.filter((q) => !q.variante || !n || q.variante === n).map((q) => (q.p ?? q) as [number, number, number]) : ((fu as any)[n ?? ''] as [number, number, number][] | undefined); I.push({ k, md, g: grupoDe(id, n, 0).g, giro, fuegos: f?.length ? f : undefined }); } injerta(L, I); }
+async function injertosDe(L: Libro) { const I: Injerto[] = []; for (const [k, id, n, giro] of ESCULTURA) { const F = fichaDe(id) as any; if (!F.id || (n && !(F.variantes ?? []).some((v: any) => v.n === n))) continue; const md = await pedirModelo(id); if (!md) continue; const fu = (F.fuegos ?? []) as any[], f = Array.isArray(fu) ? fu.filter((q) => !q.variante || !n || q.variante === n).map((q) => (q.p ?? q) as [number, number, number]) : ((fu as any)[n ?? ''] as [number, number, number][] | undefined); I.push({ k, md, g: grupoDe(id, n, 0).g, giro, fuegos: f?.length ? f : undefined, posa: (F.posaderos as any[] | undefined)?.filter((q) => !q.variante || !n || q.variante === n).map((q) => q.p) }); } injerta(L, I); }
 const LUZ_VARA = [6.4, 5, 6.6], VARA: Record<string, [number, number, number]> = { fuego: [19, 7.6, 1.8], frio: [5.4, 11, 18], rayo: [8, 10.5, 24], arcano: [9, 5, 14] };
 const respiro = () => new Promise<void>((r) => setTimeout(r, 0)), HONDO = new T.Vector3(0.61237, 0.5, 0.61237);
 /** La cámara del juego sobre un punto del plano dibujado (el (x - z) · 16, (x + z) · 8 de siempre). */

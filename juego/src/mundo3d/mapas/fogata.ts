@@ -1,0 +1,24 @@
+// La última fogata: el sitio donde se elige con quién se juega (elige3d.ts). No es una tierra del acto: nadie camina por ella, no tiene salidas ni enemigos y no se guarda.
+import type { DefZona } from '../../mundo/zona';
+import { Plano, PISO } from './plano';
+
+export const FOGATA: DefZona = { id: 'a0_fogata', nombre: ['La última fogata', 'The Last Campfire'], acto: 1, nivel: 1, tipo: 'pueblo', tema: 'paramo', tam: [12, 12], lluvia: false, salidas: [] } as any;
+/** Dónde está cada uno respecto del fuego: hacia el fondo, a la derecha, y hacia dónde mira (grados desde la cámara: positivo, hacia su izquierda del cuadro). */
+export const SITIOS: Record<string, { f: number; d: number; mira: number }> = { arcanista: { f: 1, d: -4.9, mira: -26 }, monje: { f: 2.6, d: -0.7, mira: -8 }, alquimista: { f: 0.6, d: 5, mira: 30 } };
+/**
+ * Un alto del páramo, afuera de todo: lo que quedó de una capilla de camino a la izquierda, el carromato a la derecha y, en medio, la loma que cae y deja ver a Santa Oria ardiendo del otro lado del valle. El fuego va en el
+ * medio, y cada uno tiene su rincón con lo suyo: ella, contra el arco roto, con sus velas; Rick, delante del vacío, con la cruz de los que no bajaron; Lavit, junto a la mesa donde mezcla.
+ */
+export function fogata(def: DefZona, semilla: number): Plano {
+  const p = new Plano(def, 'monte', '', semilla, { W: 90, H: 90 }), F: [number, number] = [45, 45], en = (f: number, d: number): [number, number] => [Math.round(F[0] - 0.7071 * f + 0.7071 * d), Math.round(F[1] - 0.7071 * f - 0.7071 * d)];
+  p.camara('F', F[0], F[1], 19, 0); p.roer(1.1); p.extra.hierba = [0.9, 0.1, 0.05, 0, 0.05]; p.extra.cuerpos = Object.keys(SITIOS); const Q = en(0.6, 2.4); /* (el fuego, corrido a un lado: en medio tapaba a Rick) */
+  p.disco('F', 11, PISO, 1); p.disco(Q, 7, PISO, 2); p.disco(Q, 4.2, PISO, 3); p.entrada('centro', en(-9, 0));
+  p.enser('hoguera', Q, { h: [4, 4], r: 1.7, llama: 0.8 }); p.extra.fuego = Q;
+  // la izquierda: el arco y el ábside de la capilla, con las velas de ella
+  p.pon('cem2_capilla_ruinas', 'abside', en(13, -13)); p.pon('dec_ruina', 'paramo_arco', en(7, -14)); p.pon('cem2_velas_tumba', 'altarcito', en(4.6, -8.2)); p.pon('cem_velas', 'muchas', en(2.4, -8)); p.pon('cem2_velas_tumba', 'en_calavera', en(-1.8, -7.4));
+  // el fondo: la cruz de los que no bajaron y un farol
+  p.pon('cem2_cruz_madera', 'con_trapo', en(9.4, 3.4)); p.pon('cem2_cruz_madera', 'torcida', en(10.6, 6.6)); p.pon('cem2_velas_tumba', 'derretidas', en(8, 4.4)); p.pon('par_farol', 'encendido', en(8, -4));
+  // la derecha: el carromato, la mesa donde mezcla y sus barriles
+  p.pon('camp_carreta_g', 'cubierta', en(7, 12.6)); p.enser('mesa', en(3.6, 7.6), { mira: [0.2, 1], v: 'escriba', a: 4.6 }); p.enser('barriles', en(-0.8, 9.2), { n: 3 }); p.pon('camp_cajas_g', 'rota', en(-3.6, 9.4)); p.pon('camp_lena_g', 'con_hacha', en(-3.4, -8)); p.enser('banco', en(-2.6, 4.6), { mira: [-1, 0.2], l: 3.4 });
+  return p;
+}

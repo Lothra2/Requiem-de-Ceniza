@@ -1522,7 +1522,7 @@ function statsThor(j: Juego, m: Monstruo) {
   (m as any).aspectoThor = aspectoThor(h.d);
   const sp = spriteThor(aspectoThor(h.d)); m.def = { ...m.def, sprite: sp.sprite }; m.tinte = sp.tinte; m.escala = sp.escala;
 }
-function crearThor(j: Juego): Monstruo {
+export function crearThor(j: Juego): Monstruo {
   const h = j.heroe, sp = spriteThor(aspectoThor(h.d));
   const base = MONSTRUOS.lobo_sombrio;
   const def: DefMonstruo = { ...base, id: 'thor', sprite: sp.sprite, nombre: ['Thor', 'Thor'], vida: 70, dano: [4, 8], vel: 5.2, ia: 'normal', xp: 0, jefe: false, res: {} };

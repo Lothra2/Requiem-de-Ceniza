@@ -8,7 +8,7 @@ import { fichaDe } from './fichas';
 export const GR = {
   pelo: 1, pelo_bajo: 2, propio_torso: 3, piel_torso: 4, tela: 5, camisa: 6, cuero: 7, tachas: 8, malla: 9, placas: 10, tabardo: 11, hueso: 12, puas: 13, pieles: 14, capa: 15, propio_piernas: 16, calzas: 17, quijotes: 18,
   propio_manos: 19, piel_manos: 20, manos_cuero: 21, manos_placas: 22, manos_vendas: 23, hombreras: 24, propio_pies: 25, pies_cuero: 26, pies_placas: 27, propio_cinto: 28, cinto_cuero: 29, cinto_placas: 30, cinto_tela: 31,
-  capucha: 32, turbante: 33, gorro: 34, nasal: 35, abierto: 36, celada: 37, gran_yelmo: 38, cuernos: 39, mascara: 40, calavera: 41, ciervo: 42, corona: 43, arma: 44, escudo: 45, libro: 46, orbe: 47, talisman: 48, arma_2: 49, arma_3: 50,
+  capucha: 32, turbante: 33, gorro: 34, nasal: 35, abierto: 36, celada: 37, gran_yelmo: 38, cuernos: 39, mascara: 40, calavera: 41, ciervo: 42, corona: 43, arma: 44, escudo: 45, libro: 46, orbe: 47, talisman: 48, arma_2: 49, arma_3: 50, /** lo que se toma y se suelta con la mano a mitad de un movimiento (el frasco de Lavit): lo prende actores.ts en los clips que dice la ficha (`enMano`) */ frasco: 51,
 } as const;
 export type Grupo = keyof typeof GR;
 /** Las zonas que se tiñen (`parte.a`): casilla x 4 + cuál. Lo de la mano izquierda usa las tres que sobran de la 0. */
@@ -62,6 +62,7 @@ export function vestirHeroe(d: DatosHeroe, cuerpo: string): Vestido {
   if (L.izq && q.traje3d !== 'mio') { const i = e.izq ?? {}, t = String(i.tipo ?? ''); if (/escudo|rodela/.test(t) && t !== 'escudo_calavera') { S.add('escudo'); tinta('izq', 1, colorDe(i.mat, '#7a5a36')); tinta('izq', 2, colorDe(i.mat2, '#8b8f98')); tinta('izq', 3, colorDe(i.mat2, '#8b8f98')); } else if (t === 'libro') { S.add('libro'); tinta('izq', 1, colorDe(i.mat, '#5a2416')); tinta('izq', 2, colorDe(i.mat2, '#a0854a')); } else if (t === 'orbe') { S.add('orbe'); tinta('izq', 3, colorDe('magia')); } else if (t) { S.add('talisman'); tinta('izq', 1, colorDe('cu_hueso')); } }
   // ---- lo que ese cuerpo todavía no tiene esculpido cae a lo propio (nunca queda desnudo)
   if (hay) { const no = (g: Grupo) => !hay.includes(g), cae = (L2: Grupo[], a: Grupo[]) => { if (L2.some((g) => S.has(g) && no(g))) { for (const g of L2) S.delete(g); for (const g of a) S.add(g); } }; cae(['tela', 'camisa', 'cuero', 'tachas', 'malla', 'placas', 'calzas', 'quijotes'], ['propio_torso', 'propio_piernas', 'piel_torso']); cae(['manos_cuero', 'manos_placas', 'manos_vendas'], ['propio_manos']); cae(['pies_cuero', 'pies_placas'], ['propio_pies']); cae(['cinto_cuero', 'cinto_placas', 'cinto_tela'], S.has('propio_torso') ? ['propio_cinto'] : []); cae(['capucha', 'turbante', 'gorro', 'nasal', 'abierto', 'celada', 'gran_yelmo', 'mascara', 'calavera', 'corona', 'pelo_bajo'], ['pelo']); if (S.has('propio_torso')) for (const g of ['tabardo', 'hueso', 'puas', 'pieles', 'hombreras', 'capa'] as Grupo[]) S.delete(g); }
+  if (!S.has('propio_torso')) S.add('arma_3'); /* (lo que cuelga de su traje y no se saca nunca: la bandolera y el farol de Lavit, encima de lo que lleve) */
   let a = 1, b = 0; for (const g of S) { const n = GR[g]; if (n > 31) b |= 1 << (n & 31); else a |= 1 << n; }
   return { grupos: a >>> 0, grupos2: b >>> 0, tintes: T, firma: [...S].join() + '|' + Array.from(T, (v) => Math.round(v * 99)).join('') };
 }

@@ -1,0 +1,96 @@
+# El acto 2 en 3D: Las arenas de Sahrim (rama `acto1-3d`, noche del 28 de diciembre de 2026)
+
+Rick (el dueño), antes de dormir: «cuando me despierte quiero ver el acto 2 y jugadores listos para probar». Y antes: «necesito que recuerdes que **mapas son nuevos con más intención y búsqueda**, el 1 quedó hermoso así que tenemos que
+seguir eso». Esto es el contrato de todos: qué es cada tierra, qué se busca en ella, quién hace qué y cómo se prueba sin pisarse. **Nada se copia del juego viejo**: de ahí solo salen los nombres, la historia y la lógica de las peleas.
+
+Lo de siempre sigue mandando y se lee primero: `notas/acto1_3d_mapas.md` (cómo se dibuja y se prueba un mapa), `notas/acto1_3d_cuerpos.md` (cómo se esculpe), `juego/src/mundo3d/FORMATO.md`, `notas/acto1_3d.md` (el motor).
+
+## Cómo tiene que verse
+El acto 1 es noche, lluvia y barro. El 2 es lo contrario: **la luz es el enemigo**. Sol duro, sombras azules de canto nítido, arena que corre, aire que tiembla. Y bajo tierra, lo que el sol no toca hace mil años: oro viejo, resina, canela.
+Cada tierra tiene **su hora**, y el acto entero es un solo día que se acaba: el Oasis en la mañana limpia, las Dunas al mediodía blanco, el Oasis Muerto a media tarde con el aire sucio, las Ruinas en el último sol (sombras larguísimas), y las
+tumbas cuando ya es noche afuera. El canon: Khamer-Ul, el Rey sin Sombra, vendió su sombra; en el acto 2 **la sombra es un personaje**.
+
+Paleta: arena #c9a066 a #ecd09a, sombra azul violeta, piedra dorada, lapislázuli y ocre apagados, negro de basalto, y un solo rojo: la sangre y la brasa. Nada de Egipto de catálogo: los signos, los reyes y los trajes de Sahrim son propios
+(el ojo cerrado, el sol que mira hacia abajo, las manos que tapan la cara, coronas altas de placas, telas atadas con cuerda).
+
+## Las doce técnicas (del video que mandó Rick) y dónde van
+| técnica | dónde se tiene que notar |
+|---|---|
+| L-Systems | palmeras vivas y muertas, matas secas, raíces que rompen la piedra del Oasis Muerto |
+| Poisson Disk Sampling | todo lo regado (piedras, huesos, matas, cántaros): distancia natural, nunca en fila ni encimado |
+| Parallax / relieve de verdad | huellas y rodadas hundidas en la arena, inscripciones cavadas en los muros que la luz rasante enciende |
+| Spring Bones | colas de chacal, la cola del escorpión, toldos, banderines, vendas de momia |
+| Skeletal Animation | cada cuerpo con su paso medido, pies clavados |
+| Triplanar Mapping | acantilados, colosos y rocas sin texturas estiradas |
+| Marching Cubes / masas por distancia | colosos gastados por el viento, arcos de roca, la cueva |
+| Boids | la alfombra de escarabajos que huye de la luz, los buitres que giran, las golondrinas del Oasis |
+| Blackbody Radiation | la brasa, la punta del taladro de Hassur, el bronce al rojo del Templo: de rojo hondo a blanco, nunca naranja parejo |
+| Flow Maps | arena que baja por la cara de la duna y por las grietas del techo, agua que se va por el piso del pozo |
+| Fluid Simulation | la pared de la tormenta que rueda, humo de incienso que se enrosca al pasar |
+| Behavior Tree | el gusano que caza por las pisadas, los chacales que rodean, tu propia sombra que te busca |
+
+## Las once tierras
+Los ids, las salidas, las entradas y las misiones son los de `juego/src/mundo/actos.ts`, `misiones_historia.ts` y `misiones_objetos.ts`: **no se cambian**. Cada tierra tiene una idea que se juega, algo que se busca y algo que se ve de lejos.
+
+1. **`a2_oasis` El Oasis de Qadir** (pueblo, mañana). Un caravasar de adobe alrededor de un ojo de agua clara: toldos de colores que tiran sombra, palmeras, camellos echados, mujeres con cántaros, el té de Nahla, la fragua de Barzin, la torre del
+   cartógrafo ciego con sus mapas al viento, Ysolde y Hald que viajaron con uno. Lo que se busca: el nivel del agua **baja** cada vez que se vuelve (marcas en la piedra), y tras matar al gusano sube de golpe. «Nadie la bebe después de medianoche».
+2. **`a2_dunas` Las Dunas de Sahrim** (exterior, mediodía). **La tormenta tapa y destapa.** Cada minuto y pico entra una pared de arena que cruza el mapa: se camina a tientas, y al irse el mapa **cambió**: lo que no estaba a la ida aparece a la
+   vuelta (una caravana enterrada, la cara de un coloso, una escalera, un pozo con gente adentro) y lo que estaba quedó bajo la arena. Tres tandas que rotan, con señas para aprender el ciclo. Yusra mide el camino (escolta). Boca de la cueva.
+3. **`a2_escarabajos` La Cueva de los Escarabajos** (cueva). **El piso está vivo**: una alfombra de escarabajos que huye de tu luz y se cierra detrás. Siguen un río: hacia donde corren está la reina. Y **la sala que se llena**: se saca una piedra, cae la
+   arena del techo y el piso sube contigo encima hasta la galería de arriba (es la única forma de llegar a lo bueno). Jefa: Caparazón de Reina, una escorpiona de bronce.
+4. **`a2_oasis_muerto` El Oasis Muerto** (exterior, tarde sucia). **Camina, no corras.** El gusano (la Boca de Arena) oye las pisadas: en la arena del lecho seco, correr o pelear lo llama (un lomo que viene por debajo y revienta); sobre roca, tablas y
+   barcas varadas no te siente. Se cruza de piedra en piedra, se lo engaña (una carreta que se suelta, un camello muerto que cae), y en el medio se lo pelea. Al morir **vuelve el agua**: el lecho se llena y el mapa entero cambia. Boca del Pozo.
+5. **`a2_nombres1` El Pozo de los Nombres** (obra). Un **pozo escalonado**: una pirámide de escaleras al revés, miles de peldaños que bajan en zigzag hasta el agua negra, con un tajo de luz que baja desde el cielo y **camina** por las paredes. Cada
+   contrahuella tiene un nombre. El encargo de las tres piedras de nombre y los altares viejos: los altares solo se leen cuando la luz les pasa por encima. Ramales detrás de las escaleras.
+6. **`a2_nombres2` Los Nombres Borrados** (obra, casi todo agua negra). **La Borradora borra**: tu mapa se va borrando detrás de ti, las letras de los carteles pierden letras, y los pasillos que nadie nombró cambian de sitio cuando dejas de mirarlos. En cada
+   piedra lisa puedes grabar tu nombre: lo grabado se queda quieto y con luz. Con cuatro nombres puestos el laberinto se rinde y se abre la sala de ella.
+7. **`a2_ruinas` Las Ruinas del Sol** (exterior, atardecer). **La ciudad es un reloj de sol.** El gran obelisco del medio tira una sombra de cien pasos. Hay una rueda de bronce que mueve el sol (el oficio de los sacerdotes): al girarla **todas las sombras
+   del mapa barren el suelo a la vez**, y donde cae la punta se abre lo que estaba cerrado. Tres horas, tres puertas, y lo que camina solo por la sombra o solo por la luz. La esfinge sin ojos, Hassur con su taladro, colosos caídos.
+8. **`a2_sol` El Templo del Sol Caído** (obra). **Llevas un rayo de luz de sala en sala.** Entra uno por el techo roto y se dobla con espejos de bronce que se giran: abre puertas con el sol grabado, quema a los que cruza, y de noche no hay otro. El altar mira
+   hacia abajo. Jefe: Hamun, el que Reza hacia Abajo, alrededor de un hoyo que alumbra rojo desde el fondo.
+9. **`a2_tumbas1` La Galería de los Dormidos** (obra). **No los despiertes.** Cientos de dormidos en sus lechos, a tres pisos. El humo de canela los mantiene dormidos: hay pebeteros que se prenden (duran) y se apagan (los de la sala se levantan todos). Se puede
+   cruzar en silencio, despertar una sala a propósito por el botín, o quedarse sin humo en el peor sitio. Aparece Vesperio (`HERALDO`). Piedra de viaje.
+10. **`a2_tumbas2` La Cámara del Rey sin Sombra** (obra). En el umbral **tu sombra se suelta** y te caza por la antecámara: es tu propio cuerpo en negro, con tus golpes; solo muere donde la luz es más fuerte. Después, el rey: la lógica entera ya existe
+    (`juego/src/juego/jefe_khamer.ts`) y falta darle su cuerpo, sus avisos y su muerte.
+11. La película del final del acto (como `cierre3d.ts` del 1) y el viaje a Kesh que avisa que se está levantando.
+
+## Quién hace qué (cada archivo tiene un solo dueño)
+| nombre | qué | archivos suyos (en `juego/src/mundo3d/` si no se dice otra cosa) |
+|---|---|---|
+| coordinador (`main`) | el desierto (sol, arena, dunas, tormenta, huellas, calor, palmeras), la portada, unir todo, publicar | `desierto3d.ts`, `palmas3d.ts`, `temas3d.ts`, `terreno_plano.ts`, `suelo.ts`, `luz.ts`, `escena3d.ts`, `mapas/index.ts`, `mapas/acto2.ts`, `muestra.ts`, `nivel3d.ts` (cada quien toca SOLO la fila de su zona) |
+| `oasis` | 1 y 3 | `mapas/a2_oasis.ts`, `mapas/a2_escarabajos.ts`, `guion_oasis.ts`, `guion_escarabajos.ts`, `sahrim_casas.ts` |
+| `dunas` | 2 y 4 | `mapas/a2_dunas.ts`, `mapas/a2_oasis_muerto.ts`, `guion_dunas.ts`, `guion_gusano.ts` |
+| `pozos` | 5 y 6 | `mapas/a2_nombres1.ts`, `mapas/a2_nombres2.ts`, `pozo_nombres3d.ts`, `guion_nombres.ts`, `guion_borradora.ts` |
+| `ruinas` | 7 y 8 | `mapas/a2_ruinas.ts`, `mapas/a2_sol.ts`, `sahrim_sol.ts`, `guion_ruinas.ts`, `guion_sol.ts` |
+| `tumbas` | 9 y el mapa de 10 | `mapas/a2_tumbas1.ts`, `mapas/a2_tumbas2.ts`, `sahrim_tumbas.ts`, `guion_dormidos.ts`, `guion_sombra.ts` |
+| `khamer` | el jefe del acto, entero, y la película (11) | `khamer3d.ts`, `suelta_khamer.ts`, `avisos_khamer.ts`, `final_khamer.ts`, `cierre_acto2.ts`, `juego/acto1/cuerpos/khamer.fj` |
+| `bestias2` | chacal, escorpión gigante (y Caparazón de Reina), gusano de arena, buitre, camello, escarabajo | `juego/herramientas/acto3d/cuerpos/{chacal,escorpion_gigante,gusano_de_arena,buitre,camello,escarabajo}.py` y sus fichas |
+| `gente2` | saqueador (y Hassur), momia (y la Borradora), sátiro, gólem de piedra, Hamun | `.../cuerpos/{saqueador,momia,satiro,golem_de_piedra}.py` y la variante de `sacerdote_caido` |
+| `pueblo2` | Qadir, Nahla, Barzin, el cartógrafo, Yusra y seis vecinos del Oasis | `.../cuerpos/{qadir,nahla,barzin,cartografo,yusra,al2_*}.py` |
+| `menu` | el menú de la página: sangriento y misterioso | `menu3d.ts` y lo que necesite de `ui/` (ver su encargo) |
+
+Los nombres de los cuerpos son los `sprite` de `juego/src/datos/monstruos.ts` y `npcs.ts`: el motor los toma apenas existe la ficha. Mientras un cuerpo no está, el mapa se prueba con uno del acto 1.
+
+## Lo que ya está listo para todos
+- **Cada zona tiene su archivo de arranque** con un plano mínimo y su tema (`mapas/a2_*.ts`: `export const TEMA: Tema3D`, `export function plano(def, semilla): Plano`). Ya están anotados en `mapas/acto2.ts`: el dueño solo escribe en el suyo. Su guion se
+  importa desde ese mismo archivo (`import '../guion_x'`).
+- **Afuera** (`forma: 'campo'` con `arena: {...}` en el tema): el suelo es arena de verdad: dunas con cresta y cara de derrumbe, rizos del viento, arena que corre a ras, huellas hundidas que el viento borra, calor que tiembla. `p.extra.dunas = (x, y) => 0..1`
+  dice dónde se aplanan (los sitios de pelea y lo construido se aplanan solos). `p.extra.sol = { rumbo, alto, c, k }` la hora. `M.sol` se puede mover en vivo (Ruinas). `p.extra.tormenta = { cada, dura }` la pared de arena, y `desierto3d.ts` avisa con
+  `M.tormenta.fase` (`'nada' | 'viene' | 'encima' | 'se va'`), `M.tormenta.k` y `M.tormenta.alPasar(fn)` (cuando nadie ve nada: el momento de cambiar el mapa).
+- **La obra** (`forma: 'obra'`): cada tema puede traer su clase (`class X extends Obra` y `OBRAS.<tema> = X`, ver `cripta3d.ts`, `osario3d.ts`, `pozo3d.ts`): paredes, columnas y techos esculpidos por código con el oficio de `enseres3d.ts` (`Caja`, `k.torno`, `k.tubo`, `k.bola`...).
+- **Las pinturas del suelo y los muros** del acto 2 salen de `juego/herramientas/acto3d/suelos5.py` (del coordinador): `arena`, `arena_dura`, `arena_losa`, `barro_seco`, `sal`, `roca_sahrim` (acantilado en capas), `adobe`, `arenisca` (sillares), `relieve` (procesiones y signos
+  cavados), `losa_sol`, `basalto`, `lapis`, `losa_pozo`, `nombres` (contrahuellas grabadas), `venda`, `quitina`. Si hace falta otra, se agrega en un archivo propio `suelos_<nombre>.py` con el mismo oficio.
+- **Las piezas del catálogo** (`src/engine/gotico/catalogo/`: temas `acto2`, `desierto`, `tumba`) se pasan a malla con `/tmp/w/acto3d/hornea.sh <libro> <lista>`: un libro por zona, llamado como la zona sin el `a2_` (`dunas`, `oasis_muerto`...). Lo protagonista se esculpe
+  nuevo; las del catálogo son para rellenar.
+
+## Reglas de esta noche
+- **Reloj**: todo jugable a las **20:00 UTC** (se mira con `date`). A las 21:00 se publica. Primero **toda la tierra jugable de punta a punta** (entrada, ruta, peleas, jefe, salida, misión), después la belleza, y al final los secretos. Si algo no llega, se dice.
+- **La máquina es de todos** (4 núcleos, 16 GB, 3 GB de disco): **un solo servidor de desarrollo, el 5300** (`URL=http://127.0.0.1:5300/`), que ya no pide reiniciarse por las fichas y no recarga las páginas abiertas. Nadie levanta otro (los cinco de los héroes que ya tienen el
+  suyo, sí). Todo lo que abra un navegador va con `/tmp/w/acto3d/turno.sh nav <comando>`, y todo Blender o numba con `/tmp/w/acto3d/turno.sh taller <comando>`: espera su turno solo. `NUMBA_NUM_THREADS=2`. Lo que pase de 80 s, en segundo plano con su log.
+- Temporales en `/tmp/w/acto3d/<tu nombre>/`, menos de 200 MB, y se borran los propios al terminar cada cosa.
+- **Láminas, no fotos sueltas**: muchas vistas en una imagen. Mirarlas con ojo crítico y corregir: lo que no te sorprendería a ti no sorprende a Rick.
+- Tipos en verde antes de avisar: `/tmp/w/acto3d/tipos.sh` (el log en `tipos.log`; `FIN 0`). Un archivo a medio escribir que no compila le rompe la página a todos: se escribe entero en un temporal y se mueve de una.
+- Nada de commits, ramas ni `git stash`. No se toca `/home/user/requiem-mov`. Nada pagado. El repositorio es público: nada privado en el código. Es gráfico de videojuego: nada se exporta para imprimir ni fabricar, y no se diseñan armas nuevas sueltas (lo que un cuerpo lleva en
+  la mano es parte del cuerpo, con la forma simple que ya tiene en el juego).
+- Textos nuevos en español latino neutro y en inglés, secos y concretos, sin rayas largas ni punto y coma. El canon en `notas/cine_historia.md`. A Rick no se le cuentan los secretos.
+- Mensajes a `main`: uno al terminar **cada** tierra o cuerpo (la mejor lámina, qué está flojo, qué falta), y se sigue sin esperar respuesta.

@@ -125,6 +125,11 @@ function intentar(j: Juego, m: Momento): boolean {
   return true;
 }
 
+/** (acto 1 en 3D, la pantalla de elegir héroe) Una frase suelta, sin partida de por medio: primero se pide que baje y después se dice. */
+type DeQuien = Parameters<typeof vozDe>[0];
+export function ensayarVoz(d: DeQuien, idi: 0 | 1, m: Momento, i: number, v = 0) { if (apagada() || v > 40) return; pedirIndice(); if (!indice) { setTimeout(() => ensayarVoz(d, idi, m, i, v + 1), 250); return; } const l = lineas(vozDe(d), idi, m)[i]; if (l) bajar(l.a); }
+export function decirUna(d: DeQuien, idi: 0 | 1, m: Momento, i: number, v = 0) { if (apagada()) return; const l = lineas(vozDe(d), idi, m)[i], s = l ? Sonido.vozSalida() : null; if (!l || !s) return; const b = buffer(s.ac, l.a); if (!b) { if (v < 12) setTimeout(() => decirUna(d, idi, m, i, v + 1), 80); return; } if (actual) cortar(); const g = s.ac.createGain(); g.gain.value = gananciaVoz(); g.connect(s.bus); const src = s.ac.createBufferSource(); src.buffer = b; src.connect(g); src.start(); actual = { src, g, fin: ahora() + b.duration, prio: 5, m }; src.onended = () => { if (actual?.src === src) actual = null; try { g.disconnect(); } catch { /* nada */ } }; sonadas.push({ m, a: l.a, t: l.t, ms: Math.round(performance.now()) }); }
+
 /** Pide un momento: entra si no lo frena su espera y si gana a lo que suena o espera. */
 export function decir(j: Juego, m: Momento, retraso = RETRASO[m] ?? 0) {
   if (apagada() || !j?.heroe) return;

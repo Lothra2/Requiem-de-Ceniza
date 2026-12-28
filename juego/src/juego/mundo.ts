@@ -913,7 +913,8 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
     const m = v as Monstruo;
     if (crit && g.elem === 'fisico' && vocesNuevas()) sonar(j, 'golpe_critico', v.x, v.y, 0.75);
     if (total > 0 && m.vida > 0 && (crit || total > m.vidaMax * 0.06)) vozMonstruo(j, m, 'dolor', crit ? 1.2 : 1);
-    sonar(j, g.elem !== 'fisico' ? SONIDO_ELEM[g.elem] : m.def.id === 'aun_saar' && enBanco('golpe_marmol') ? 'golpe_marmol' : m.def.sonido === 'hueso' ? 'golpe_hueso' : m.def.sonido === 'metal' ? 'golpe_metal' : 'golpe_carne', v.x, v.y, g.parte !== undefined && g.parte < 2 ? 0.65 : 0.8, g.parte === undefined ? undefined : g.parte === 2 ? 0.82 : 1.12);
+    if (ticArea < 2) sonar(j, g.elem !== 'fisico' ? SONIDO_ELEM[g.elem] : m.def.id === 'aun_saar' && enBanco('golpe_marmol') ? 'golpe_marmol' : m.def.sonido === 'hueso' ? 'golpe_hueso' : m.def.sonido === 'metal' ? 'golpe_metal' : 'golpe_carne', v.x, v.y, g.parte !== undefined && g.parte < 2 ? 0.65 : 0.8, g.parte === undefined ? undefined : g.parte === 2 ? 0.82 : 1.12);
+    else if (++ticSuenan === 1) sonar(j, g.elem !== 'fisico' ? SONIDO_ELEM[g.elem] : 'golpe_carne', v.x, v.y, 0.26, 0.9 + R() * 0.35);
     // gore: la carne chapotea, y un crítico desgarra
     if (total > 0 && (g.elem === 'fisico' || g.elem === 'sangre') && !sangraHueso(m) && m.def.sonido !== 'metal') {
       if (crit) sonar(j, 'desgarro', v.x, v.y, 0.75);
@@ -3490,6 +3491,8 @@ export function volcarBrasero(j: Juego, o: ObjZ) {
 
 /** (solo para el dibujo) el golpe que se está repartiendo es de un área (la onda del Puño de dios no revienta como el puño) */
 let golpeArea = false;
+/** En 3D: un charco o una nube pega cada medio segundo a todos los que la pisan. El primer golpe suena entero, los que siguen apenas y de a uno (el mismo impacto se repetía como una matraca). `__areaRepite` lo de antes. */
+let ticArea = 0, ticSuenan = 0;
 /** Lo que cae del cielo sobre toda su zona: un muro en el medio no lo tapa. */
 const LLUEVE = /^(lluvia_flechas|ventisca|tempestad|lluvia_acida|granizada)/;
 function actualizarAreas(j: Juego, dt: number) {
@@ -3501,9 +3504,9 @@ function actualizarAreas(j: Juego, dt: number) {
     a.t += dt; a.prox -= dt;
     if (a.prox <= 0) {
       a.prox = a.tick;
-      golpeArea = true;
+      golpeArea = true; ticArea = (globalThis as any).__acto3d && !(globalThis as any).__areaRepite ? ((a as any).tic = ((a as any).tic ?? 0) + 1) : 0; ticSuenan = 0;
       for (const e of enemigosDe(j, a.deHeroe)) if (dist(e.x, e.y, a.x, a.y) < a.radio + e.radio && (LLUEVE.test(a.hab ?? a.efecto) || alcanzaGolpe(j.zona, a.x, a.y, e.x, e.y, e.radio))) danar(j, e, { min: a.dano[0], max: a.dano[1], elem: a.elem, deHeroe: a.deHeroe, fuente: a.deHeroe ? j.heroe : undefined, sinFallo: true });
-      golpeArea = false;
+      golpeArea = false; ticArea = 0;
       if (a.efecto === 'lluvia_flechas') for (let k = 0; k < 5; k++) particulas(j, a.x + entre(-a.radio, a.radio), a.y + entre(-a.radio, a.radio), 1, 'chispa', '#d0c090', 0.3, 2);
       if (a.elem === 'frio' && a.efecto === 'ventisca') for (let k = 0; k < 6; k++) particulas(j, a.x + entre(-a.radio, a.radio), a.y + entre(-a.radio, a.radio), 1, 'nieve', '#e0f4ff', 0.5, 90);
     }

@@ -8,7 +8,9 @@ import { cuadroAhorro, reiniciarAhorro } from './nucleo/calidad';
 import { mapaSinHud } from './ui/movil_menus';
 import { viejo3 } from './ui/movil3';
 import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el teléfono ya soltó no cortan el cuadro)
-import { PRUEBA, quitarCruda } from './prueba';
+import { PRUEBA, ACTO3D, quitarCruda } from './prueba';
+import { entrar3d, puede3d, salir3d } from './mundo3d/escena3d';
+import { heroeActo1 } from './mundo3d/demo';
 import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
@@ -385,7 +387,7 @@ async function irAZona(id: string, entrada: string) {
       const a = mas[mas.length - 1], pu = ZONAS[d.viajes.find((v) => ZONAS[v]?.acto === a && ZONAS[v]?.tipo === 'pueblo') ?? ''];
       msg(j, [`Tu camino sigue en el Acto ${a}. La piedra de viaje del campamento te lleva${pu ? ' a ' + pu.nombre[0] : ''}: tócala y elige la pestaña del Acto ${a}.`, `Your road goes on in Act ${a}. The camp's travel stone takes you there${pu ? ' to ' + pu.nombre[1] : ''}: touch it and pick the Act ${a} tab.`], '#80c0ff');
     } }
-  const pisoListo = prepararSuelo(j.zona); // (el piso vivo baja sus texturas mientras baja lo demás)
+  const pisoListo = puede3d(id) ? Promise.resolve() : prepararSuelo(j.zona); // (el piso vivo baja sus texturas mientras baja lo demás)
   const luzEscalera = id === 'a7_jardin' ? calentarEscalera() : null; // (la luz de la Escalera al Trono, armada antes de llegar)
   historiaEntrar(j);
   hojaEntrar(j); // (héroe propio: zonas pisadas y el título de ahora)
@@ -395,7 +397,8 @@ async function irAZona(id: string, entrada: string) {
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
   { const sj = ZONAS[id].jefe ? MONSTRUOS[ZONAS[id].jefe!]?.sprite : undefined; soltarJefes3d(sj); if (sj && tieneCuerpo3d(sj)) await esperarJefe3d(sj, 9000); } // (los jefes son cuerpos 3D en vivo: se bajan y se calientan con la pantalla del viaje puesta)
   if (ZONAS[id].jefe === 'aun_saar') await esperarAun(6000); else aunFuera(); // (el cuerpo en vivo del dios: se baja y se calienta con la pantalla del viaje puesta, y suelta la tarjeta al salir)
-  sellosHistoria(j); const atl = atlasZona(id);
+  const en3d = puede3d(id); if (en3d) await entrar3d(j.zona, (k) => { cargaK = k; }); else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
+  sellosHistoria(j); const atl = en3d ? new Set<string>() : atlasZona(id);
   // primero soltar lo viejo que no hace falta (partidas largas: sin esto el navegador se queda sin recursos)
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone
   // mata la página pasados los 600 a 700 MB de imágenes ("A problem repeatedly occurred", Rick, 19 nov 2026), y una zona
@@ -413,11 +416,11 @@ async function irAZona(id: string, entrada: string) {
   // (la pantalla del viaje se deja ver al menos medio segundo: si la zona sale al toque era un parpadeo)
   // (23 dic 2026: el primer cuadro del mundo de una zona nueva cuesta medio segundo (piso, detalles, atlas recién bajados): se pinta dos veces
   // escondido debajo de la pantalla del viaje, que lo tapa entero. `__sinCalentarMundo` lo de antes)
-  await Promise.race([pisoListo, new Promise((r) => setTimeout(r, 6000))]);
+  if (!en3d) await Promise.race([pisoListo, new Promise((r) => setTimeout(r, 6000))]);
   if (luzEscalera) await Promise.race([luzEscalera, new Promise((r) => setTimeout(r, 3000))]);
   if (!(window as any).__sinCalentarMundo) { calentarMundo = 2; const t0c = performance.now(); while (calentarMundo > 0 && estado === 'zona' && performance.now() - t0c < 3000) await new Promise((r) => setTimeout(r, 16)); calentarMundo = 0;
     // (y los trozos del piso que se van a ver, pintados antes de abrir la pantalla)
-    const zc = j.zona, t1c = performance.now(); while (!sueloListo(zc) && estado === 'zona' && performance.now() - t1c < 4000) { calentarMundo = 1; await new Promise((r) => setTimeout(r, 24)); } calentarMundo = 0;
+    const zc = j.zona, t1c = performance.now(); while (!en3d && !sueloListo(zc) && estado === 'zona' && performance.now() - t1c < 4000) { calentarMundo = 1; await new Promise((r) => setTimeout(r, 24)); } calentarMundo = 0;
     // (27 dic 2026: y lo que hacía largos los cuadros del primer segundo ya jugando: las láminas de relieve de lo que se ve, que bajaban y subían a la tarjeta con la zona abierta, el eco del lugar, y el HUD con las
     //  letras de la zona nueva. Se espera a lo sumo segundo y medio, y casi siempre mucho menos. `__llegadaDeUna` lo de antes)
     if (!(window as any).__llegadaDeUna) {
@@ -1501,9 +1504,13 @@ async function arrancar() {
     await esperarPortada();
   } catch (e) { console.error(e); cargaMsg = 'Error: ' + e; return; }
   prepararHud();
+  if (ACTO3D) { ganchos(); const d = heroes[0] ?? heroeActo1(); if (!heroes.length) { heroes.unshift(d); guardarPartidas(); } await empezarPartida(JSON.parse(JSON.stringify(d))); return; }
   let vista = false; try { vista = localStorage.getItem('marca.intro') === '1'; } catch { /* */ }
   estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntroDe(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
-  aplicarMusicaEstado();
+  aplicarMusicaEstado(); ganchos();
+}
+/** Los ganchos de las pruebas. */
+function ganchos() {
   (window as any).__juego = () => j;
   (window as any).__estado = () => estado;
   import('./juego/mundo').then((m) => { (window as any).__mundo = m; });

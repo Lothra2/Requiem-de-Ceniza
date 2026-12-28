@@ -186,6 +186,8 @@ import { montonesDeBotin, columnaDe, PIE } from './monton_botin';
 import { medirNecesidad, alfaTapa, aroHeroe, cantoHeroe, fantasmaHeroe } from './heroe_legible';
 import { legibleMonstruo } from './monstruo_legible';
 
+import { mundo3dDe, type Mundo3D } from '../mundo3d/escena3d';
+import { PUNTOS_ALTO } from '../mundo3d/medidas';
 export const cam = { x: 0, y: 0 };
 /** Hacia dónde mira la cámara además del héroe (presentación de un jefe): k de 0 a 1. */
 export const foco = { x: 0, y: 0, k: 0, /** la cámara de la pelea ya puede ir entrando mientras el foco se va (Aun-Saar, al terminar de armarse) */ cede: false };
@@ -196,12 +198,14 @@ export const foco = { x: 0, y: 0, k: 0, /** la cámara de la pelea ya puede ir e
  */
 export const camCine = { on: false, x: 0, y: 0, alt: 0, fx: 0.5, fy: 0.5 }; (window as any).__camCine = camCine; // (el gancho lo usa hornear/vistas_zona.cjs)
 const camS = { x: 0, y: 0, mx: 0, my: 0 }; let camZona = '';
-export const aPant = (x: number, y: number): [number, number] => [(x - y) * 16 - cam.x + MW / 2, (x + y) * 8 - cam.y + (MH - ALTO_HUD / ZM) / 2];
+/** (acto 1 en 3D, mundo3d/escena3d.ts) el relieve: cuánto sube el piso en cada punto y dónde cae un clic sobre la tierra. Vacío en las zonas de siempre. */
+export const relieve3d: { alto: ((x: number, y: number) => number) | null; pisar: ((x: number, y: number) => [number, number]) | null } = { alto: null, pisar: null };
+export const aPant = (x: number, y: number): [number, number] => [(x - y) * 16 - cam.x + MW / 2, (x + y) * 8 - (relieve3d.alto ? relieve3d.alto(x, y) * PUNTOS_ALTO : 0) - cam.y + (MH - ALTO_HUD / ZM) / 2];
 /** Lo mismo en puntos del HUD (fuera del pase del mundo, que va acercado). */
 export const aPantUI = (x: number, y: number): [number, number] => { const [a, b] = aPant(x, y); return [a * ZM, b * ZM]; };
 export const aMundo = (sx: number, sy: number): [number, number] => {
   const X = sx - MW / 2 + cam.x, Y = sy - (MH - ALTO_HUD / ZM) / 2 + cam.y;
-  return [(Y / 8 + X / 16) / 2, (Y / 8 - X / 16) / 2];
+  const x = (Y / 8 + X / 16) / 2, y = (Y / 8 - X / 16) / 2; return relieve3d.pisar ? relieve3d.pisar(x, y) : [x, y];
 };
 
 // lienzos auxiliares
@@ -534,6 +538,7 @@ function dibujarMundo0(j: Juego, dt: number, tiempo: number) {
   else panoramica(dt);
   // (pruebas, 7 dic: `__camFija = true` deja la cámara donde está; la usa t3100 con los poderes que mueven al héroe)
   { const w = window as any; if (w.__camFija) { if (!w.__camFijaXY) w.__camFijaXY = [cam.x, cam.y]; cam.x = w.__camFijaXY[0]; cam.y = w.__camFijaXY[1]; } else if (w.__camFijaXY) w.__camFijaXY = null; }
+  { const M = mundo3dDe(z); if (M) { mundoEn3D(M, j, dt, tiempo); return; } if (relieve3d.alto) relieve3d.alto = relieve3d.pisar = null; } // (acto 1 en 3D)
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   picksAnt = picks; picks = []; vivasMonstruo = 0; finasMonstruo = 0;
   prepararFuegos(j, dt, aPant, W, H); zonaPolvo = j.zona; fijarJuegoFx(j); moverLlamas(dt); moverCoronas(dt); moverAire(dt); moverChoques(dt); moverRestos(dt); moverCintas(dt); moverImpactos(dt); moverReventones(dt); moverHielo(dt); moverNuevos(j, dt); seguirSuelo(j, dt); seguirPoderes(j); seguirPresencias(j); seguirCuerpoBuff(j); dtCuadro = dt; heroeDibujo = j.heroe; medirNecesidad(j); claridadPfx(j.zona.oscuridad);
@@ -1204,6 +1209,25 @@ function dibujarMundo0(j: Juego, dt: number, tiempo: number) {
   cerrarTramos();
 }
 
+/** (acto 1 en 3D) El mundo lo pinta three.js (mundo3d/escena3d.ts); acá se le pone encima lo de siempre: lo que se puede tocar, el botín, las barras, los números, las frases y los letreros. */
+let altoCam3d = 0, zona3dAnt = '';
+function mundoEn3D(M: Mundo3D, j: Juego, dt: number, tiempo: number) {
+  const z = j.zona, h = j.heroe; relieve3d.alto = M.altura; relieve3d.pisar = M.pisar; { const a = M.altura(h.x, h.y) * PUNTOS_ALTO; if (zona3dAnt !== z.id + z.semilla || Math.abs(a - altoCam3d) > 160) { altoCam3d = a; zona3dAnt = z.id + z.semilla; } altoCam3d += (a - altoCam3d) * Math.min(1, dt * 5); } cam.y -= altoCam3d + 14;
+  picksAnt = picks; picks = []; const f = M.dibuja(j, dt, cam.x, cam.y + ALTO_HUD / ZM / 2, MW, MH); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'copy'; ctx.drawImage(f.img, MW / 2 - f.w / 2 - f.rx, MH / 2 - f.h / 2 - f.ry, f.w, f.h); ctx.restore();
+  { const rv = 38, btx = Math.floor(h.x / 5), bty = Math.floor(h.y / 5), A = Math.ceil(W / 2 / 80) + 1, B = Math.ceil(H / 2 / 40) + 1; for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const X = btx + dx, Y = bty + dy; if (X >= 0 && Y >= 0 && X < z.tw && Y < z.th && dx * dx + dy * dy <= rv) z.explorado[Y * z.tw + X] = 1; } for (let u = -A; u <= A; u++) for (let v = -B; v <= B; v++) { if ((u + v) & 1) continue; const X = btx + (u + v) / 2, Y = bty + (v - u) / 2; if (X >= 0 && Y >= 0 && X < z.tw && Y < z.th) z.explorado[Y * z.tw + X] = 1; } }
+  // lo que se toca
+  const enP = (px: number, py: number) => px > -160 && px < W + 160 && py > -80 && py < H + 260;
+  for (const p of M.pz.puestas) { const o = p.o as any; if (!o.tag && o.id !== 'com_piedra_viaje') continue; if (!/^(pista|reliquia|altar|libro|cofre|santuario|pozo|baul|romper|volcar|restos|huella)$/.test(o.tag ?? '') && o.id !== 'com_piedra_viaje') continue; const [px, py] = aPant(p.x, p.z); if (!enP(px, py)) continue; const c = M.cajaDe(p); picks.push({ tipo: 'objeto', ref: o, x0: px + c[0], y0: py + c[1], x1: px + c[2], y1: py + c[3], prof: o.cx + o.cy + (o.hw + o.hh) / 2 - 1 }); }
+  for (const s of z.salidas) { const [px, py] = aPant(...puntoSalida(z, s)); picks.push({ tipo: 'salida', ref: s, x0: px - 19, y0: py - 62, x1: px + 19, y1: py + 6, prof: s.cx + s.cy - 2 }); }
+  for (const e of [...j.monstruos, ...j.npcs, ...vecinosDe(j)] as Ent[]) { if (e.muerto) continue; const [px, py] = aPant(e.x, e.y); if (!enP(px, py)) continue; const al = M.altoDe(e), an = Math.max(17, al * 0.27); if (!(e as any).dueno) picks.push({ tipo: e.tipo === 'npc' ? 'npc' : 'monstruo', ref: e, x0: px - an, y0: py - al, x1: px + an, y1: py + 8, prof: e.x + e.y }); if (e.tipo !== 'npc') anotarBarra(e as Monstruo, px, py - al - 6); const m = e as Monstruo; if (m.habla) frasesPendientes.push({ txt: m.habla, x: px, y: py - al - 22, a: 1 } as any); }
+  // el botín, de atrás hacia adelante, y los portales
+  montonesDeBotin(j.suelo, dt); for (const s of [...j.suelo].sort((a, b) => a.x + a.y - b.x - b.y)) { const [px, py] = aPant(s.x, s.y); if (enP(px, py)) dibujarBotinSuelo(s, px, py, tiempo); }
+  halosUmbral.length = 0; const hx = aPant(h.x, h.y); if (j.portal && j.portal.destino && (j as any).portalZona === z.id) { const wx = j.portal.x, wy = j.portal.y, [px, py] = aPant(wx, wy), k = Math.min(1, j.portal.t / 0.75), PV = portalVivo(ctx, 'heroe', j.portal.destino as any, px, py, colorUmbral(ZONAS[j.portal.destino as any]), tiempo, hx[0] - px, hx[1] - py, Math.max(0.02, 1 - (1 - k) ** 3 * Math.cos(k * 7)), null); PV.piso(); PV.herida(); PV.sueltas(); picks.push({ tipo: 'portal', ref: j.portal, x0: px - 22, y0: py - 90, x1: px + 22, y1: py + 6, prof: 1e9 }); }
+  for (const sa of z.salidas) { const [wx, wy] = puntoSalida(z, sa), [px, py] = aPant(wx, wy); if (px < -120 || px > W + 120 || py < -140 || py > H + 80) continue; const r = rumboSalida(z.id, sa.destino), cerrada = !!sa.sello && (h.d.misiones[sa.sello] ?? 0) === 0, PV = portalVivo(ctx, 's' + sa.destino, sa.destino, px, py, colorUmbral(ZONAS[sa.destino], r), tiempo, hx[0] - px, hx[1] - py, cerrada ? 0.1 : 1, sa.obj ? null : estiloArco(ZONAS[z.id]?.tema)); if (!(ZONAS[sa.destino] as any)?.casa) PV.piso(); if (!sa.obj) { PV.herida(); PV.arco(); PV.sueltas(); } }
+  M.encima?.(ctx, j, aPant);
+  dibujarBarras(j); if (!(window as any).__sinNumeros) dibujarNumeros(ctx, j.numeros, aPant, TITULO, j.heroe as any); frasesMonstruos();
+  etiquetasMundo.length = 0; letrerosPend.length = 0; for (const sa of z.salidas) { const [px, py] = aPant(...puntoSalida(z, sa)); if (px < -120 || px > W + 120 || py < -140 || py > H + 80) continue; const d = Math.hypot(h.x - sa.cx - 0.5, h.y - sa.cy - 0.5), kn = E.alt ? 1 : Math.max(0, Math.min(1, 6.5 - d)); if (kn <= 0) continue; const rb = rumboSalida(z.id, sa.destino), sellada = !!sa.sello && (h.d.misiones[sa.sello] ?? 0) === 0, cr0 = colorUmbral(ZONAS[sa.destino], rb), txt = sellada ? (opciones.idi ? '» Sealed: speak with Odran at the Refuge «' : '» Sellada: habla con Odrán en el Refugio «') : '» ' + verboRumbo(rb, opciones.idi) + ' ' + nombreDestino(sa.destino, sa.nombre, opciones.idi) + ' «'; letrerosPend.push({ txt, px, py: py - (sa.obj ? 96 : 126), pie: sa.obj ? 0 : py + 24, kn, col: sellada ? '#c8a8a0' : `rgb(${((cr0[0] + 255 * 2) / 3) | 0},${((cr0[1] + 255 * 2) / 3) | 0},${((cr0[2] + 255 * 2) / 3) | 0})` }); }
+}
 /** Los letreros de las salidas de este cuadro, en puntos del mundo (los dibuja `dibujarLetrerosSalida` fuera del pase del mundo). */
 const letrerosPend: { txt: string; px: number; py: number; kn: number; col: string; pie?: number }[] = [];
 /**

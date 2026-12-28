@@ -106,7 +106,9 @@ function zoomMonumento(alto: number): number { const z = (H - 14 - Math.max(118,
  * `vistaMonT` son esos puntos (0: nada abierto). `__vistaMonPcVieja` lo de antes.
  */
 let vistaMonT = 0;
-const pasoPc = (dh: number) => (pcCerca && vista === 1 ? Math.max(2, Math.round(dh / 360)) : [1, 2, 3][vista] ?? 1);
+/** (acto 1 en 3D) el mundo de three.js se pinta a unos 540 puntos de alto en Cerca: el héroe ocupa un séptimo de la pantalla y cada punto es entero. */
+const paso3d = (dh: number) => Math.max(1, Math.round(dh / [720, 540, 400][vista]));
+const pasoPc = (dh: number) => (globalThis as any).__acto3d ? paso3d(dh) : (pcCerca && vista === 1 ? Math.max(2, Math.round(dh / 360)) : [1, 2, 3][vista] ?? 1);
 function pasoMonumento(alto: number): number { const dh = Math.round(window.innerHeight * (window.devicePixelRatio || 1)), T0 = pasoPc(dh); return Math.max(1, Math.ceil(T0 / 2), Math.min(T0 - 1, Math.floor((dh * 0.86) / (alto + 22)))); }
 export function vistaJefe(on: boolean, grande = false, alto = 0, monumento = 0) {
   const w = window as unknown as { __camJefeVieja?: boolean; __camJefeGrandeVieja?: boolean };

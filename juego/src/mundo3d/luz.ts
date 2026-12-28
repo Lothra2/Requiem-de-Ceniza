@@ -4,7 +4,7 @@ import * as T from 'three';
 import { RUIDO_GLSL } from './materia';
 
 export interface Luz { x: number; y: number; z: number; /** alcance en celdas */ r: number; /** color lineal por su fuerza */ c: [number, number, number]; /** 0 no tira sombra; más, prioridad */ sombra?: number; /** cuánto baila (las sombras se mueven con la llama) */ baile?: number; id?: number }
-export interface Lanza { o: T.Object3D; m: T.Material | T.Material[]; s: T.Material; /** radio aproximado para descartar */ }
+export interface Lanza { o: T.Object3D; m: T.Material | T.Material[]; s: T.Material; /** la malla de siempre y la liviana (para las sombras) */ g?: T.BufferGeometry; gs?: T.BufferGeometry; /** dónde está de verdad (los cuerpos con huesos): se descarta con esto */ esf?: T.Sphere }
 export const calidad = { luces: 24, conSombra: 4, sombraLuna: 2048, sombraLuz: 512, aire: 12, movil: false };
 
 const TRI = new T.BufferGeometry(); TRI.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -91,9 +91,11 @@ vec3 aces(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) 
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy); vec3 c = texelFetch(uH, p, 0).rgb; float z = zde(p); vec4 C = texelFetch(uG2, p, 0); float tipo = C.a * 255.;
   /* el contorno: donde algo más cercano termina, su borde se oscurece; donde un canto sale hacia uno, se aclara */
-  { float zi = zde(p + ivec2(-1, 0)), zd = zde(p + ivec2(1, 0)), za = zde(p + ivec2(0, 1)), zb = zde(p + ivec2(0, -1)); float lejos = max(max(zi, zd), max(za, zb)) - z; float corte = tipo > 150. ? .32 : tipo > 70. && tipo < 90. ? 9. : .75; float bor = smoothstep(corte, corte * 1.8, lejos);
+  { ivec2 L[4] = ivec2[4](ivec2(-1, 0), ivec2(1, 0), ivec2(0, 1), ivec2(0, -1)); float zi = zde(p + L[0]), zd = zde(p + L[1]), za = zde(p + L[2]), zb = zde(p + L[3]); float zs[4] = float[4](zi, zd, za, zb); float bor = 0.;
+    /* (el filo cae en el punto de atrás: los brazos y los dedos conservan todos los suyos) */
+    for (int i = 0; i < 4; i++) { float dz = z - zs[i]; if (dz < .3) continue; float tp = texelFetch(uG2, clamp(p + L[i], ivec2(0), ivec2(uTam) - 1), 0).a * 255.; float corte = tp > 150. ? .32 : tp > 70. && tp < 130. ? 90. : .8; bor = max(bor, smoothstep(corte, corte * 1.8, dz) * (tp > 150. ? .78 : .5)); }
     vec3 n = texelFetch(uG1, p, 0).xyz * 2. - 1., na = texelFetch(uG1, clamp(p + ivec2(0, 1), ivec2(0), ivec2(uTam) - 1), 0).xyz * 2. - 1., nd = texelFetch(uG1, clamp(p + ivec2(1, 0), ivec2(0), ivec2(uTam) - 1), 0).xyz * 2. - 1.; float canto = 0.; if (tipo < 30. || tipo > 150.) { canto = max(1. - dot(n, na), 1. - dot(n, nd)); canto = smoothstep(.35, .9, canto) * step(abs(za - z) + abs(zd - z), .5); }
-    c *= mix(1., tipo > 150. ? .3 : .42, bor); c *= 1. + canto * .3 * (1. - bor); }
+    c *= 1. - bor; c *= 1. + canto * .3 * (1. - bor); }
   c += texture(uB, vUv).rgb;
   c *= uExp; c = aces(c); c = pow(c, vec3(1. / 2.2));
   float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, uSat); c += uSomb * (1. - smoothstep(0., .45, l)) + uAltas * smoothstep(.35, .95, l); c = mix(c, c * c * (3. - 2. * c), uTono); c = max(c - uNegro, 0.) / (1. - uNegro);
@@ -131,7 +133,10 @@ export class Pintor {
     const u = this.u; u.uG0.value = this.g.textures[0]; u.uG1.value = this.g.textures[1]; u.uG2.value = this.g.textures[2]; u.uD.value = this.g.depthTexture; u.uTam.value.set(w, h);
   }
   private lleno(m: T.Material, t: T.WebGLRenderTarget | null) { this.pleno.material = m; this.r.setRenderTarget(t); this.r.render(this.esc, this.cam0); }
-  private soloSombra(escena: T.Scene, cam: T.Camera) { const L = this.lanzan; for (const l of L) (l.o as any).material = l.s; const ocultos: T.Object3D[] = []; escena.traverse((o) => { if (o.visible && (o as any).isMesh && !(o as any).userData.lanza) { ocultos.push(o); o.visible = false; } }); this.r.render(escena, cam); for (const o of ocultos) o.visible = true; for (const l of L) (l.o as any).material = l.m; this.cuenta.sombras++; }
+  private fr = new T.Frustum(); private frM = new T.Matrix4();
+  /** Los cuerpos se descartan por su esfera de verdad (la malla no se mueve: se mueven los huesos). */
+  private miran(cam: T.Camera) { this.fr.setFromProjectionMatrix(this.frM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const oc: T.Object3D[] = []; for (const l of this.lanzan) if (l.esf && l.o.visible && !this.fr.intersectsSphere(l.esf)) { l.o.visible = false; oc.push(l.o); } return oc; }
+  private soloSombra(escena: T.Scene, cam: T.Camera) { const L = this.lanzan, oc = this.miran(cam); for (const l of L) { (l.o as any).material = l.s; if (l.gs) (l.o as any).geometry = l.gs; } const ocultos: T.Object3D[] = []; escena.traverse((o) => { if (o.visible && (o as any).isMesh && !(o as any).userData.lanza) { ocultos.push(o); o.visible = false; } }); this.r.render(escena, cam); for (const o of ocultos) o.visible = true; for (const l of L) { (l.o as any).material = l.m; if (l.g) (l.o as any).geometry = l.g; } for (const o of oc) o.visible = true; this.cuenta.sombras++; }
   /** La cámara de una luz que viene de lejos: cubre lo que se ve y va pegada a la grilla de su sombra (no tiembla). */
   private camLejana(c: T.OrthographicCamera, d: T.Vector3, centro: T.Vector3, radio: number, n: number, m: T.Matrix4) { const ar = Math.abs(d.y) > 0.98 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0); c.left = -radio; c.right = radio; c.top = radio; c.bottom = -radio; c.near = 0; c.far = 150; c.up.copy(ar); c.position.copy(centro).addScaledVector(d, 90); c.lookAt(centro); c.updateMatrixWorld(true); const e = (2 * radio) / n, x = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 0), y = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 1), a = c.position.dot(x), b = c.position.dot(y); c.position.addScaledVector(x, Math.round(a / e) * e - a).addScaledVector(y, Math.round(b / e) * e - b); c.updateMatrixWorld(true); c.updateProjectionMatrix(); m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); }
   pinta(escena: T.Scene, cam: T.Camera, luces: Luz[], centro: T.Vector3, radio: number, t: number, pix: [number, number]) {
@@ -145,7 +150,7 @@ export class Pintor {
     L.forEach((l, i) => { const p = u.uLp.value[i] as T.Vector4, c = u.uLc.value[i] as T.Vector4, b = l.baile ?? 0, q = (l.id ?? i) * 7.31; p.set(l.x + Math.sin(t * 7.3 + q) * 0.05 * b, l.y + Math.sin(t * 9.1 + q * 2) * 0.07 * b, l.z + Math.cos(t * 6.1 + q) * 0.05 * b, l.r); c.set(l.c[0], l.c[1], l.c[2], i < con.length ? i : -1); });
     con.forEach((l, i) => { const p = u.uLp.value[i] as T.Vector4, c = this.cp; c.near = 0.12; c.far = l.r; c.updateProjectionMatrix(); c.position.set(p.x, p.y, p.z); for (let f = 0; f < 5; f++) { c.up.set(0, f === 4 ? 0 : 1, f === 4 ? -1 : 0); const d = CARAS[f]; c.lookAt(p.x + d[0], p.y + d[1], p.z + d[2]); c.updateMatrixWorld(true); const at = this.atl; at.viewport.set(f * n, i * n, n, n); at.scissor.set(f * n, i * n, n, n); at.scissorTest = true; r.setRenderTarget(at); this.soloSombra(escena, c); } this.atl.viewport.set(0, 0, n * 5, n * calidad.conSombra); this.atl.scissorTest = false; });
     // las láminas
-    r.setRenderTarget(this.g); r.setClearColor(0x000000, 0); r.clear(true, true); r.render(escena, cam); this.cuenta.tris = r.info.render.triangles; this.cuenta.dibujos = r.info.render.calls;
+    r.setRenderTarget(this.g); r.setClearColor(0x000000, 0); r.clear(true, true); { const oc = this.miran(cam); r.render(escena, cam); for (const o of oc) o.visible = true; } this.cuenta.tris = r.info.render.triangles; this.cuenta.dibujos = r.info.render.calls;
     this.lleno(this.mL, this.luz); u.uH.value = this.luz.texture; this.lleno(this.mA, this.hdr);
     // lo que brilla y lo que flota, con el fondo de verdad
     { const gl = r.getContext() as WebGL2RenderingContext, pr = r.properties as any, a = pr.get(this.g).__webglFramebuffer, b = pr.get(this.hdr).__webglFramebuffer; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, this.w, this.h, 0, 0, this.w, this.h, gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.FRAMEBUFFER, null); r.setRenderTarget(this.hdr); r.render(this.humo, cam); }

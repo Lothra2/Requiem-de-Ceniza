@@ -1,0 +1,89 @@
+// El mundo en 3D dentro del juego: arma la zona, lleva a los actores, el clima, el fuego y las luces, y deja el cuadro listo para que el juego le ponga encima sus letreros, barras y números.
+import * as T from 'three';
+import type { Zona } from '../mundo/zona';
+import type { Ent, Juego, Monstruo } from '../juego/mundo';
+import { hacerTerreno, MARGEN, pisarDesde, type Terreno } from './terreno';
+import { cargarCapas, hacerSuelo, type Suelo } from './suelo';
+import { abrirLibro, ponerPiezas, type Libro, type Piezas } from './piezas';
+import { sembrar, type Hierba } from './hierba';
+import { vestirMonte, type Sitio } from './taller';
+import { Llamas, Lluvia, Motas } from './fuego';
+import { Pintor, calidad, ambienteBase, type Luz } from './luz';
+import { A_CAMARA, DERECHA, PPC, PUNTOS_ALTO, METRO } from './medidas';
+import { comunes, mojado, TIPO } from './materia';
+import { Estado } from './estado';
+import { Actor, cuerpoDeMonstruo, modeloDe, pedirModelo, type Suceso } from './actores';
+import { VA_SOLO } from './reglas';
+
+const G = globalThis as any;
+/** Qué zonas ya están en 3D y con qué piezas. */
+export const ZONAS3D: Record<string, { libro: string; cuerpos: string[] }> = { a1_paramo: { libro: 'paramo', cuerpos: ['arcanista', 'zombi', 'bandido', 'penitente', 'lobo_sombrio', 'necrofago', 'thor'] } };
+export let RAIZ = '/acto1/'; export const fijarRaiz = (r: string) => { RAIZ = r; };
+export const puede3d = (id: string) => !!G.__acto3d && !G.__sin3d && !!ZONAS3D[id];
+
+let P: Pintor | null = null, lienzo: HTMLCanvasElement | null = null; const libros = new Map<string, Promise<Libro>>();
+function pintor(): Pintor { if (!P) { if (G.__m3dMovil ?? (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)) Object.assign(calidad, { movil: true, luces: 12, conSombra: 2, sombraLuna: 1024, sombraLuz: 256, aire: 7 }); lienzo = document.createElement('canvas'); P = new Pintor(lienzo); } return P; }
+
+export class Mundo3D {
+  escena = new T.Scene(); cam = new T.OrthographicCamera(); t!: Terreno; suelo!: Suelo; pz!: Piezas; hierba!: Hierba; llamas = new Llamas(420); motas = new Motas(); lluvia!: Lluvia; estado!: Estado; actores = new Map<Ent, Actor>(); arboles: Sitio[] = []; colgar: { x: number; y: number; z: number; n: number }[] = []; altoCam = 0; private rayo = { sig: 3.5, t: 99, k: 1 }; luces: (Luz & { vive: number; dura: number; c0: [number, number, number] })[] = []; tiempo = 0; sucesos: Suceso[] = []; alRayo: ((k: number) => void) | null = null; alSuceso: ((s: Suceso) => void) | null = null; extra: { paso(dt: number, j: Juego, m: Mundo3D): void; tira?(): void }[] = []; w = 0; h = 0; ventana = 0; heroe: Actor | null = null; ms = { cpu: 0 };
+  constructor(public z: Zona) {}
+  static async arma(z: Zona, avance: (k: number) => void = () => {}): Promise<Mundo3D> {
+    const def = ZONAS3D[z.id], M = new Mundo3D(z), p = pintor(); let hechos = 0; const total = def.cuerpos.length + 2, cuenta = <X,>(q: Promise<X>) => q.then((v) => { avance(++hechos / (total + 1)); return v; });
+    let lp = libros.get(def.libro); if (!lp) libros.set(def.libro, (lp = abrirLibro(RAIZ + 'piezas/' + def.libro))); const [capas, libro] = await Promise.all([cuenta(cargarCapas(RAIZ + 'suelos')), cuenta(lp), ...def.cuerpos.map((c) => cuenta(pedirModelo(c)))]);
+    M.t = hacerTerreno(z); await respiro(); M.suelo = hacerSuelo(M.t, capas); M.pz = ponerPiezas(z, libro, M.t, (o) => !VA_SOLO.test(o.id)); await respiro(); const mo = vestirMonte(z, M.t, M.pz); M.arboles = mo.arboles; M.colgar = mo.colgar; await respiro(); M.hierba = sembrar(z, M.t); M.estado = new Estado(M.t, M.pz, z.lluvia ? 0.8 : 0.1); M.lluvia = new Lluvia(M.t, MARGEN);
+    M.escena.add(M.suelo.grupo, M.pz.grupo, M.hierba.grupo); p.amb = ambienteBase(); avance(1); return M;
+  }
+  /** Se vuelve el mundo que se ve. */
+  toma() { const p = pintor(); p.lanzan = [...this.suelo.mallas.map((m) => ({ o: m, m: this.suelo.m, s: this.suelo.s })), ...this.pz.mallas.map((m) => ({ o: m, m: this.pz.m, s: this.pz.s })), ...[...this.actores.values()].map((a) => a.L)]; p.humo.clear(); p.humo.add(this.llamas.malla, this.motas.malla, this.lluvia.malla); for (const e of this.extra) (e as any).entra?.(p); comunes.uEstado.value = this.estado.tex; comunes.uMapa.value.set(1 / this.t.W, 1 / this.t.H, 0, 0); mojado.value = this.z.lluvia ? 0.8 : 0.1; }
+  altura = (x: number, y: number) => this.t.altura(x, y) + this.enPuente(x, y);
+  private enPuente(x: number, y: number): number { for (const p of this.t.puentes) if (Math.abs(x - p.x) < 3.4 && Math.abs(y - p.z) < 2.6) return Math.max(0, p.y - this.t.altura(x, y)); return 0; }
+  pisar = (x: number, y: number) => pisarDesde(this.t, x, y);
+  luz(x: number, y: number, z: number, r: number, c: [number, number, number], dura: number, sombra = 0) { if (this.luces.length > 40) this.luces.shift(); const l = { x, y, z, r, c: [...c] as [number, number, number], c0: c, vive: 0, dura, sombra, baile: 0.3 }; this.luces.push(l); return l; }
+  relampago(k = 1) { this.rayo.t = 0; this.rayo.k = k; const p = pintor(), a = Math.random() * 6.283; p.amb.rayoD.set(Math.cos(a), 0.55 + Math.random() * 0.35, Math.sin(a)).normalize(); this.alRayo?.(k); }
+  private actor(e: Ent, id: string, op: any = {}): Actor | null { let a = this.actores.get(e); if (a) return a; const md = modeloDe(id); if (!md) { void pedirModelo(id); return null; } a = new Actor(e, id, md, op); this.actores.set(e, a); this.escena.add(a.c.o); pintor().lanzan.push(a.L); return a; }
+  private saca(e: Ent, a: Actor) { this.actores.delete(e); this.escena.remove(a.c.o); const L = pintor().lanzan, i = L.indexOf(a.L); if (i >= 0) L.splice(i, 1); a.tira(); }
+  /** Pinta el mundo. `sx`, `sy`: el punto del dibujo (plano del juego) que queda en el centro; `w`, `h`: cuántos puntos se ven. Devuelve el lienzo y cuánto correrlo. */
+  dibuja(j: Juego, dt: number, sx: number, sy: number, w: number, h: number, quieto = false): { img: HTMLCanvasElement; rx: number; ry: number; w: number; h: number } {
+    const p = pintor(), t0 = performance.now(), A = p.amb; w = Math.ceil(w) + 2; h = Math.ceil(h) + 2; if (w % 2) w++; if (h % 2) h++; this.w = w; this.h = h; p.tamano(w, h); this.tiempo += dt; const T0 = this.tiempo; comunes.uT.value = T0; const H = j.heroe, hy = this.altura(H.x, H.y);
+    // el viento: ráfagas que vienen y van
+    const vi = comunes.uViento.value; vi.set(0.86, 0.5, 0.42 + 0.22 * Math.sin(T0 * 0.31) + 0.1 * Math.sin(T0 * 0.83 + 1), 0.3 + 0.3 * Math.max(0, Math.sin(T0 * 0.47 + 2))); const vx = vi.x * (vi.z + vi.w), vz = vi.y * (vi.z + vi.w);
+    // la tormenta
+    const R = this.rayo; R.t += dt; if (this.z.lluvia && !quieto) { R.sig -= dt; if (R.sig <= 0) { R.sig = 7 + Math.random() * 13; this.relampago(0.55 + Math.random() * 0.45); } } { const q = R.t; const f = q < 0.05 ? 1 : q < 0.1 ? 0.25 : q < 0.16 ? 0.85 : q < 0.75 ? 0.6 * Math.exp(-(q - 0.16) * 6.5) : 0; A.rayo = f * R.k * (G.__destellosK ?? 1); }
+    // los actores: los que se ven y un poco más
+    const alc = Math.hypot(w, h * 1.6) / 2 / 16 / 1.414 + 6, vistos = new Set<Ent>(); this.sucesos.length = 0; const cerca = (e: Ent) => Math.abs(e.x - H.x) + Math.abs(e.y - H.y) < alc * 1.5; const lista: [Ent, string, any][] = [[H as Ent, 'arcanista', { tipo: TIPO.heroe, tinte: [1, 1, 1], talla: 1 }]]; for (const m of j.monstruos) if (cerca(m)) lista.push([m, cuerpoDeMonstruo(m as Monstruo), m.calidad >= 1 ? { talla: 1.08 + m.calidad * 0.05 } : {}]);
+    for (const [e, id, op] of lista) { const a = this.actor(e, id, op); if (!a) continue; vistos.add(e); if (e === H) this.heroe = a; const d = Math.hypot(e.x - H.x, e.y - H.y); a.paso(dt, j, { ...this.t, altura: this.altura } as Terreno, [vx * 2, vz * 2], d < (calidad.movil ? 9 : 26), this.sucesos); } for (const [e, a] of this.actores) if (!vistos.has(e)) this.saca(e, a); for (const s of this.sucesos) this.alSuceso?.(s);
+    // quién aparta la hierba
+    { const q = comunes.uPisa.value, L = [...this.actores.values()].filter((a) => !a.muerto || a.tMuerto < 4).sort((a, b) => Math.hypot(a.x - H.x, a.z - H.y) - Math.hypot(b.x - H.x, b.z - H.y)); for (let i = 0; i < 12; i++) { const a = L[i]; if (a) q[i].set(a.c.x, a.c.y, a.c.z, a.muerto ? 1.5 : 0.95 * a.c.talla); else q[i].set(0, -99, 0, 0); } }
+    // las luces y las llamas
+    const luces: Luz[] = [], ll = this.llamas; ll.empieza(); if (this.heroe && !this.heroe.muerto) { const q = this.heroe.luces[0]; const v = q ? this.heroe.c.hueso(q.h) : new T.Vector3(H.x, hy + METRO * 2, H.y); luces.push({ x: v.x, y: v.y + 0.25, z: v.z, r: 17, c: [6.2, 4.6, 6.6], sombra: 9, baile: 0.35, id: 1 }); } for (const [e, a] of this.actores) if (e !== H) a.alumbra(luces, 4);
+    for (const f of this.pz.fuegos) if (Math.abs(f.x - H.x) + Math.abs(f.z - H.y) < alc * 1.7 && this.pz.estado.image.data![f.n * 4 + 3] < 128) ll.pon(f.x, f.y - f.r * 0.6, f.z, Math.max(0.12, f.r), (f.x * 7.3 + f.z * 3.1) % 1, /azul/.test(f.mat) ? 1 : /verde/.test(f.mat) ? 2 : f.r < 0.22 ? 3 : 0, 1);
+    for (const f of this.pz.focos) { const d = Math.hypot(f.x - H.x, f.z - H.y); if (d > alc + 6) continue; const k = Math.min(1, 0.42 + Math.sqrt(f.f) * 0.62); luces.push({ x: f.x, y: f.y + 0.9, z: f.z, r: 8 + k * 9, c: /azul/.test(f.mat) ? [1.2 * k, 2.6 * k, 6 * k] : [8.4 * k, 3.3 * k, 0.8 * k], sombra: 5 * k - d * 0.06, baile: 1, id: f.n + 10 }); if (f.f > 0.25 && Math.random() < dt * 9) this.motas.echa({ x: f.x + (Math.random() - 0.5) * 0.7, y: f.y + 0.4 + Math.random() * 0.8, z: f.z + (Math.random() - 0.5) * 0.7, vx: vx * 0.5, vy: 1.6 + Math.random() * 2, vz: vz * 0.5, dur: 1 + Math.random() * 1.5, r: 5, g: 1.8, b: 0.4, ta: 0.026, gr: -0.6, roce: 0.8 }); }
+    // el fuego que corre por la hierba
+    this.estado.paso(dt, vx, vz); { const B = this.estado.brasas; let cx = 0, cz = 0, n = 0; for (const b of B) { const y = this.t.altura(b.x, b.z); ll.pon(b.x, y - 0.05, b.z, 0.26 + ((b.x * 13.7 + b.z * 7.1) % 1) * 0.24, (b.x * 3.3 + b.z * 5.7) % 1, 0, 1); cx += b.x; cz += b.z; n++; if (Math.random() < dt * 2.2) this.motas.echa({ x: b.x, y: y + 0.3, z: b.z, vx: vx * 1.2, vy: 1.5 + Math.random() * 2.4, vz: vz * 1.2, dur: 0.7 + Math.random() * 1.3, r: 5, g: 1.6, b: 0.3, ta: 0.024, gr: -0.7, roce: 0.6 }); if (Math.random() < dt * 0.9) this.motas.echa({ x: b.x, y: y + 0.6, z: b.z, vx: vx * 0.8, vy: 1.4, vz: vz * 0.8, dur: 1.6 + Math.random(), r: 0.06, g: 0.055, b: 0.055, ta: 0.32, gr: -0.35, roce: 0.4, cl: 2 }); } if (n > 3) { /* hasta tres luces, por grupos */ const g: { x: number; z: number; n: number }[] = []; for (const b of B) { let q = g.find((o) => Math.hypot(o.x - b.x, o.z - b.z) < 5); if (!q) { if (g.length > 3) q = g[0]; else g.push((q = { x: b.x, z: b.z, n: 0 })); } q.n++; q.x += (b.x - q.x) / q.n; q.z += (b.z - q.z) / q.n; } for (const q of g) { const k = Math.min(1.3, 0.3 + q.n * 0.05); luces.push({ x: q.x, y: this.t.altura(q.x, q.z) + 1.4, z: q.z, r: 9 + k * 5, c: [8.5 * k, 3.1 * k, 0.6 * k], sombra: 6 * k, baile: 1.4, id: 500 + Math.round(q.x) }); } } void cx; void cz; }
+    for (let i = this.luces.length - 1; i >= 0; i--) { const l = this.luces[i]; l.vive += dt; const f = 1 - l.vive / l.dura; if (f <= 0) { this.luces.splice(i, 1); continue; } l.c = [l.c0[0] * f * f, l.c0[1] * f * f, l.c0[2] * f * f]; luces.push(l); }
+    for (const e of this.extra) e.paso(dt, j, this); (this as any).lucesDe?.(luces); ll.termina(); this.motas.mueve(dt, this.t, vx * 1.5, vz * 1.5); this.estado.sube(); { const L = this.lluvia.u; L.uCaja.value.set(H.x, hy, H.y, Math.max(w, h * 1.4) / PPC / 2 * 1.45); L.uAlto.value = hy; L.uCae.value = A.lluvia; this.lluvia.malla.visible = !!this.z.lluvia; }
+    // la cámara, pegada a la grilla
+    const S = encuadraIso(this.cam, sx, sy, w, h); { const [ix, iy] = [(H.x - H.y) * 16, (H.x + H.y) * 8 - hy * PUNTOS_ALTO - 36]; const ho = new T.Vector3(H.x, hy, H.y).dot(HONDO); this.ventana += ((this.tapado(H.x, hy, H.y) ? 1 : 0) - this.ventana) * Math.min(1, dt * 6); comunes.uVentana.value.set(ix, iy, ho, this.ventana > 0.02 ? this.ventana * 0.92 : 0); }
+    this.ms.cpu = performance.now() - t0; const foco = new T.Vector3((sx / 16 + sy / 8) / 2, hy, (sy / 8 - sx / 16) / 2).addScaledVector(new T.Vector3(1, 0, 1), (hy * PUNTOS_ALTO) / 16); p.pinta(this.escena, this.cam, luces.filter((l) => l.r > 0), foco, Math.hypot(w, h) / PPC / 2 + 5, T0, S.pix); this.ms.cpu = performance.now() - t0; return { img: lienzo!, rx: S.rx, ry: S.ry, w, h };
+  }
+  /** ¿Hay algo alto entre la cámara y el héroe? (árboles y casas cercanas, a ojo) */
+  private tapado(x: number, y: number, z: number): boolean { for (const s of this.arboles) { const dx = s.x - x, dz = s.z - z, a = (dx + dz) / 2, b = (dx - dz) / 2; if (a > 0.6 && a < 13 && Math.abs(b) < 4.2 * s.talla && s.y + s.m.alto * s.talla > y + a * 0.816) return true; } for (const o of this.z.objetos) { if (o.hw * o.hh < 16 || !/casa|molino|granja|mausoleo|torre|hito|macizo/.test(o.id)) continue; const dx = o.cx - x, dz = o.cy - z, a = (dx + dz) / 2, b = (dx - dz) / 2; if (a > 0 && a < 14 && Math.abs(b) < (o.hw + o.hh) * 0.32) return true; } return false; }
+  /** Dónde se ve la cabeza de un ser (en puntos del dibujo por encima de sus pies). */
+  altoDe(e: Ent): number { const a = this.actores.get(e); return a ? a.c.md.alto * METRO * a.c.talla * PUNTOS_ALTO : 78; }
+  private cajas = new Map<number, [number, number, number, number]>();
+  /** La caja en pantalla de una pieza, respecto de su sitio (puntos del dibujo). */
+  cajaDe(p: { k: string; n: number }): [number, number, number, number] { let c = this.cajas.get(p.n); if (c) return c; const q = this.pz.libro.piezas[p.k]?.c ?? [-8, -8, 0, 8, 8, 24]; c = [1e9, 1e9, -1e9, -1e9]; for (const x of [q[0], q[3]]) for (const y of [q[1], q[4]]) for (const z of [q[2], q[5]]) { const X = x - y, Y = (x + y) / 2 - (z * PUNTOS_ALTO) / 16; c[0] = Math.min(c[0], X); c[1] = Math.min(c[1], Y); c[2] = Math.max(c[2], X); c[3] = Math.max(c[3], Y); } this.cajas.set(p.n, c); return c; }
+  /** Lo que se dibuja encima del mundo, en el lienzo del juego. */
+  encima: ((c: CanvasRenderingContext2D, j: Juego, aPant: (x: number, y: number) => [number, number]) => void) | null = null;
+  tira() { for (const [e, a] of [...this.actores]) this.saca(e, a); this.suelo.suelta(); this.pz.suelta(); this.hierba.suelta(); this.lluvia.suelta(); this.estado.tira(); this.llamas.malla.geometry.dispose(); this.motas.malla.geometry.dispose(); for (const e of this.extra) e.tira?.(); }
+}
+const respiro = () => new Promise<void>((r) => setTimeout(r, 0)), HONDO = new T.Vector3(0.61237, 0.5, 0.61237);
+/** La cámara del juego sobre un punto del plano dibujado (el (x - z) · 16, (x + z) · 8 de siempre). */
+export function encuadraIso(cam: T.OrthographicCamera, ix: number, iy: number, w: number, h: number, largo = 220): { rx: number; ry: number; pix: [number, number] } {
+  const sx = Math.round(ix), sy = Math.round(iy), a = sx / 16, b = sy / 8, px = (a + b) / 2, pz = (b - a) / 2; cam.left = -w / 2 / PPC; cam.right = w / 2 / PPC; cam.top = h / 2 / PPC; cam.bottom = -h / 2 / PPC; cam.near = 0.5; cam.far = largo; cam.position.set(px, 0, pz).addScaledVector(A_CAMARA, largo * 0.5); cam.up.set(0, 1, 0); cam.lookAt(px, 0, pz); cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); void DERECHA; return { rx: ix - sx, ry: iy - sy, pix: [(((sx - w / 2) % 4) + 4) % 4, (((-(sy + h / 2)) % 4) + 4) % 4] };
+}
+/** El mundo 3D de ahora (uno solo a la vez). */
+export const m3: { M: Mundo3D | null } = { M: null }; G.__m3 = m3;
+export async function entrar3d(z: Zona, avance: (k: number) => void = () => {}): Promise<boolean> { if (!puede3d(z.id)) { salir3d(); return false; } if (m3.M?.z === z) { m3.M.toma(); return true; } const viejo = m3.M; m3.M = null; viejo?.tira(); const M = await Mundo3D.arma(z, avance); M.toma(); m3.M = M; return true; }
+export function salir3d() { if (m3.M) { const v = m3.M; m3.M = null; v.tira(); } }
+export const mundo3dDe = (z: Zona) => (m3.M && m3.M.z === z ? m3.M : null);

@@ -3,7 +3,7 @@ import { ACTO3D } from '../prueba';
 import type { DatosHeroe } from '../juego/heroe';
 
 /** Las tierras que ya se pueden pisar (las que están jugadas de punta a punta). `__todas3d` las abre todas. */
-export const ABIERTAS = new Set(['a1_refugio', 'a1_paramo', 'a1_guarida1', 'a1_guarida']);
+export const ABIERTAS = new Set(['a1_refugio', 'a1_paramo', 'a1_guarida1', 'a1_guarida', 'a1_pastor']);
 const abierta = (id: string) => ABIERTAS.has(id) || !!(globalThis as any).__todas3d;
 /** ¿Ese camino lleva a una tierra que todavía no está en 3D? */
 export const caminoCerrado = (_de: string, a: string) => ACTO3D && !abierta(a);

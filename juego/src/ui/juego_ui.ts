@@ -507,7 +507,8 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
   if ((globalThis as any).__acto3d && j.heroe.muerto && !(globalThis as any).__caida3dVieja && j.t - ((j.heroe as any).murioEn ?? 0) > 1.2) { delete hud.mensajes; return; } // (al caer, la voz de la Marca va grande en el medio: mundo3d/caida3d.ts)
   if (E.tactil && !hud.forjaMsg) { if (!(ui.mapa && mapaSinHud())) mensajesTactil(j); return; } // (con el mapa grande del táctil, los mensajes esperan: tapaban el mapa)
   // el HUD forjado de PC: pocos renglones que se van pronto, sobre la casa de la vida (el registro entero, con H)
-  if (hud.forjaMsg) { mensajesForja(j, ui.izq ? 334 : 14, hud.forjaMsg[1] - 6); return; }
+  if (hud.forjaMsg) { huboForja = true; mensajesForja(j, ui.izq ? 334 : 14, hud.forjaMsg[1] - 6); return; }
+  if (huboForja && ui.izq && !E.tactil) { mensajesForja(j, 334, H - BAR_H - 30); return; } // (hablando con alguien el HUD se esconde y los renglones salían enteros, por fuera de la pantalla)
   // encima del botón agresivo, que vive justo sobre la barra a la izquierda
   const ag = hud.agresivo, mx = E.tactil && !hud.forjaMsg ? disposicion().m.l : ui.izq ? 334 : 14;
   // (con el HUD forjado, encima de la gárgola: hud.forjaMsg)
@@ -533,6 +534,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
   }
   if (j.mensajes.length) hud.mensajes = [mx, y + 4, anchoM, y0 - y + 2]; else delete hud.mensajes;
 }
+let huboForja = false;
 /** En táctil: los tres últimos, en letra de 11 pt o más, con salto de línea a 300 pt, debajo de la misión. */
 function mensajesTactil(j: Juego) {
   const P = disposicion(), Lp = (pt: number) => pt / Math.max(0.1, ESCALA);
@@ -2009,7 +2011,7 @@ function panelMenu(j: Juego, x: number, y: number) {
   op(T('Guardar y salir', 'Save and quit'), () => j.eventos.push({ tipo: 'salir' }));
   texto(`${T('Versión', 'Version')} ${__VERSION__.split('-')[0]}`, x + 312, y + 424, { alin: 'right', tam: 9, color: '#6a5a40' });
   if (!tac) texto(T('Teclas: clic izq. caminar/atacar · clic der. habilidad · 1-4 pociones · 5-0 atajos · I inventario · C personaje · T habilidades · Q misiones · Tab mapa · Alt botín · R correr · Shift atacar sin moverse · B portal', 'Keys: left click walk/attack · right click skill · 1-4 potions · I inventory · C character · T skills · Q quests · Tab map · Alt loot · R run · Shift attack in place · B portal'), x + 18, y + 330, { tam: 1 });
-  if (!tac) envolver(T('Clic izquierdo camina y ataca · clic derecho usa la habilidad · 1-4 pociones · I inventario · C personaje · T habilidades · Q misiones · J libro de Odrán · K códice · Tab mapa · Alt muestra el botín · R correr o caminar · Shift ataca sin moverte · B portal al campamento', 'Left click walks and attacks · right click uses the skill · 1-4 potions · I inventory · C character · T skills · Q quests · J book of Odran · K codex · Tab map · Alt shows loot · R run or walk · Shift attacks in place · B portal to camp'), 280, 11).forEach((l, i) => texto(l, x + 20, y + 338 + i * 14, { tam: 11, color: '#a09070' }));
+  if (!tac) envolver(T('Clic izquierdo camina y ataca · clic derecho usa la habilidad · 1-4 pociones · I inventario · C personaje · T habilidades · Q misiones · J libro de Odrán · K códice · Tab mapa · Alt muestra el botín · R correr o caminar · Shift ataca sin moverte · B portal al campamento', 'Left click walks and attacks · right click uses the skill · 1-4 potions · I inventory · C character · T skills · Q quests · J book of Odran · K codex · Tab map · Alt shows loot · R run or walk · Shift attacks in place · B portal to camp'), 280, 11).forEach((l, i) => texto(l, x + 20, Math.max(y + 338, yy + 13) + i * 14, { tam: 11, color: '#a09070' }));
 }
 
 // ------------------------------------------------------------------ mapa (Tab) y minimapa

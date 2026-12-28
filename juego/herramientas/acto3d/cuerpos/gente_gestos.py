@@ -77,6 +77,10 @@ class Acto(cu.Mov):
         if s.bucle: s.cierra(cierra)
         for h, P, Q in s.fijos:                                                                        # (en orden: primero el palo, después lo que va en el palo)
             T, q = s.mundo(); i = s.e.i[h]; pa = s.e.p[i]
+            k = pa
+            while k >= 0:                                                                              # (lo que ya se corrió la pieza de la que cuelga)
+                if s.e.n[k] in s.pistas: pk = s.e.p[k]; T[:, pa] = T[:, pa] + (qrot(q[:, pk], s.pistas[s.e.n[k]]) if pk >= 0 else s.pistas[s.e.n[k]])
+                k = s.e.p[k]
             if Q is not None: s.q[:, i] = qmul(qinv(q[:, pa]), Q)
             d = qrot(qinv(q[:, pa]), P - T[:, pa]) - s.e.t[i]; s.pistas[h] = d - (d[-1] - d[0]) * np.linspace(0, 1, s.n)[:, None] if s.bucle else d
             if s.bucle: s.q[-1, i] = s.q[0, i]

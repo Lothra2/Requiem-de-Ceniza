@@ -1,0 +1,199 @@
+{
+ "id": "al1_novicia",
+ "talla": 1.0,
+ "alto": 1.58,
+ "peso": 0.7,
+ "nota": "La novicia. `curar` va sola en cualquier parte: de rodillas, lava y exprime una venda en su balde (que en `caminar` lleva en la izquierda y en lo demás deja en el piso a su lado). `vendar` es de rodillas al lado de un catre: el brazo que venda le queda a 0,40 m adelante y a 0,63 m del piso (al1_herido, con su brazo izquierdo).",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.32,
+   "Head": 0.52
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     8,
+     17
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.35
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "curar",
+   "mezcla": 0.45,
+   "nota": "agua: mete la venda; escurre"
+  },
+  "vendar": {
+   "clip": "vendar",
+   "mezcla": 0.5,
+   "nota": "vuelta, vuelta_2, vuelta_3 y aprieta"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.737,
+   "natural": 1.77
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_b_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_v_1",
+    "cuelga_v_2"
+   ],
+   "rigidez": 20,
+   "peso": 1.0,
+   "viento": 0.22,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2",
+    "tela_falda_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2",
+    "tela_falda_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2",
+    "tela_falda_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2",
+    "tela_falda_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2",
+    "tela_falda_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2",
+    "tela_falda_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_a_1",
+    "tela_velo_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_b_1",
+    "tela_velo_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_c_1",
+    "tela_velo_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_d_1",
+    "tela_velo_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

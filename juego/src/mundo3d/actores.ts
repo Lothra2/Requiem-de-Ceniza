@@ -90,6 +90,7 @@ export class Actor {
       if (q.alza !== undefined) { const s = saleDe(this.id, n); if (md.clips.has(s)) { if (c.arriba.c.n !== s) c.pon(s, 0.08); c.arriba.vel = 0; const f = Math.min(1, q.alza / Math.max(0.1, q.dur)); c.arriba.t = f * c.arriba.c.dur; if (f >= (fichaDe(this.id).vuelveEn?.[s] ?? 0)) this.recoge(); } else if (c.arriba.c.n !== 'alerta' && md.clips.has('alerta')) c.pon('alerta', Math.min(0.35, q.dur * 0.7)); return true; }
       if (/^quieto/.test(n)) return false; this.sostiene(n, 0.35, sale, 0.92 + h2(e.id, 52) * 0.16); return true;
     }
+    if (fm?.estatua && md.clips.has('estatua')) { if (fm.despierta === undefined) this.sostiene('estatua', 0, sale); else { const k = md.clips.get('despertar'); if (!k) return false; if (c.arriba.c !== k) c.pon('despertar', 0.05); c.arriba.vel = 0; c.arriba.t = Math.min(k.dur - 1e-3, ((j.t - fm.despierta) / 0.8) * k.dur); } return true; } // (la gárgola es piedra hasta que pasas: firmas.ts)
     if (fm?.frenesi?.fase === 'azota' && md.clips.has('azotarse')) { this.sostiene('azotarse', 0.1, sale, 2.2); return true; }
     if (fm?.come?.fase === 'come' && md.clips.has('comer')) { this.sostiene('comer', 0.16, sale, 1.5); return true; }
     const ag = (j as any).agarre; if (ag && ag.m === e && !ag.fin && md.clips.has('agarrar') && e.acc !== 'atacar' && e.acc !== 'herido') { this.sostiene('agarrar', 0.12, sale); return true; }

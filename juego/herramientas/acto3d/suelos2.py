@@ -102,6 +102,35 @@ def ceniza():
     b = fb(.5, 721, 5); H = b * .34 + fb(4, 723, 3) * .06; c = rampa(b * .5 + fb(6, 725, 3) * .5, ['#141212', '#201d1c', '#302c2a', '#45403c', '#5e5852', '#78716a']); G1, G2, GI, GX, GY = vor(P, Q, 2.5, 727, PX, PY, .9, 1); e = G2 - G1; car = (GI > .72) * ss(.4, .3, G1); H += car * .07; cu = ss(.0, .05, np.abs(((GX * 9 + GI * 5) % 1) - .5) * ss(.1, .3, e)); c = mz(c, rampa(cu * .5 + fb(8, 729, 2) * .4, ['#070606', '#0f0d0d', '#1a1716', '#282321']), car[..., None]); bl = ss(.62, .78, fb(1.5, 731, 4)); c = mz(c, rampa(fb(7, 733, 2) * .6 + .3, ['#6a635c', '#8a837a', '#a8a197']), (bl * .5 * (1 - car))[..., None]); return H, c, np.full((N, N), .96)
 def losa_quemada():
     H, c, a = losa_cripta(); g = np.abs(fb(1.5, 741, 4) - .5); gr = ss(.02, .004, g); q = ss(.38, .66, fb(.5, 743, 5)); l = (c * np.array([.3, .59, .11])).sum(-1, keepdims=True); c = mz(c * np.array([1.1, .98, .88]), l * np.array([.55, .46, .42]), (q * .85)[..., None]); return H - gr * .09, c * (1 - gr * .75)[..., None], .82 + q * .12
-CAPAS2 = dict(tierra_cueva=tierra_cueva, hueso=hueso, seda=seda, roca_cueva=roca_cueva, tierra_mina=tierra_mina, roca_mina=roca_mina, tablones=tablones, damero=damero, alfombra=alfombra, losa_cripta=losa_cripta, losa_tumba=losa_tumba, toba=toba, toba_piso=toba_piso, osario=osario, sillar_abadia=sillar_abadia, ceniza=ceniza, losa_quemada=losa_quemada)
+@njit(cache=True)
+def hojas(n, s, l0, l1, H, id_, ve, den, NN, base):
+    """hojas muertas: cada una con su nervio, sus lóbulos y la punta doblada; la de arriba tapa a la de abajo"""
+    dp = 32.0 / NN; dq = 64.0 / NN
+    for k in range(n):
+        p0 = h1(k, 1, s) * 32; q0 = h1(k, 2, s) * 64; i0 = int(p0 / dp) % NN; j0 = int(q0 / dq) % NN
+        if h1(k, 3, s) > den[j0, i0]: continue
+        an = h1(k, 4, s) * 6.2832; L = l0 + (l1 - l0) * h1(k, 5, s); W = L * (.26 + .16 * h1(k, 6, s)); ux = np.cos(an); uz = np.sin(an); R = L * .62; gp = int(R * 1.42 / dp) + 1; gq = int(R * 1.42 / dq) + 1; tu = (h1(k, 8, s) - .5) * .5; tv = (h1(k, 9, s) - .5) * .7; do = h1(k, 10, s) * .5; fa = h1(k, 11, s) * 6.28; hb = base[j0, i0] + .02 + h1(k, 12, s) * .07
+        for b in range(-gq, gq + 1):
+            for a in range(-gp, gp + 1):
+                dP = a * dp; dQ = b * dq; x = (dP + dQ) / 2; z = (dQ - dP) / 2; u = (x * ux + z * uz) / (L / 2); v = -x * uz + z * ux
+                if u < -1 or u > 1: continue
+                w = W * (max(0., 1 - u * u) ** .7) * (1 - .3 * u) * (1 + .22 * np.sin(u * 9 + fa)); d = abs(v)
+                if d > w: continue
+                J = (j0 + b) % NN; I = (i0 + a) % NN; h = hb + u * L * .5 * tu + v * tv + do * v * v / max(W, .01) + .03 * max(0., u - .5)
+                if h > H[J, I]: H[J, I] = h; id_[J, I] = h1(k, 7, s); ve[J, I] = max(0., 1 - d / .016) if u < .8 else 0.
+def hojarasca():
+    # el piso del bosque: hojas de muchos otoños sobre tierra negra, amontonadas donde las junta el agua, con ramitas y algún hueco de barro
+    b = fb(.5, 751, 5); base = b * .34 + fb(3, 753, 3) * .05; H = base.copy(); id_ = np.zeros((N, N)) - 1; ve = np.zeros((N, N)); den = np.clip(ss(.3, .56, fb(.5, 755, 4)) * .9 + .16, 0, 1); hojas(20000, 757, .4, .62, H, id_, ve, den, N, base); hojas(8000, 759, .52, .84, H, id_, ve, den, N, base)
+    r2 = np.zeros((N, N)); t2 = np.zeros((N, N)); capsulas(1100, 761, .7, 2.3, .024, .045, H, r2, t2, np.ones((N, N)) * .8, N, base)
+    s = rampa(b * .6 + fb(5, 763, 3) * .4 - .04, ['#0c0a09', '#15110d', '#1f1913', '#2a231a', '#373024']); al = np.clip((H - base) * 3.0, 0, 1); f = fb(.5, 765, 4); t = np.clip(((id_ * 7.3) % 1) * .3 + al * .3 + (f - .5) * .55 + .16, 0, 1)
+    pa = rampa(t, ['#17120e', '#251c15', '#36291e', '#493829', '#5e4a35', '#756045', '#8c7759']); gr = rampa(t, ['#141311', '#201e1b', '#2e2b26', '#3f3b34', '#534e44', '#696456']); ro = rampa(t, ['#160e0b', '#261713', '#38221a', '#4c2f22', '#5f3d2c', '#73503a']); q = (id_ * 31.7) % 1
+    c = np.where((q < .3)[..., None], gr, np.where((q > .88)[..., None], ro, pa)); c = c * (1 - ve * .34)[..., None]; pu = ss(.52, .34, fb(.5, 767, 5)); c = c * (1 - pu * .45)[..., None]; c = np.where((id_ >= 0)[..., None], c, s); ra = rampa(r2 * .5 + al * .4, ['#15110e', '#28211a', '#3e3529', '#564b3b', '#6b5f4d']); c = np.where((t2 > 0)[..., None], ra, c)
+    return H, c, np.where(id_ >= 0, .6 - pu * .14, .72)
+def musgo_sombra():
+    # el musgo de lo que nunca ve el sol: cojines apretados, verde negro, con hojas caídas encima
+    F1, F2, ID, DX, DY = vor(P, Q, 1.5, 771, PX, PY, .9, 1); G1, G2, GI, _, _ = vor(P, Q, 5, 773, PX, PY, .9, 1); b = fb(.5, 775, 4); al = np.sqrt(np.clip(1 - (F1 / .72) ** 2, 0, 1)); base = al * .26 * (.45 + ID * .75) + .05 * np.sqrt(np.clip(1 - (G1 / .6) ** 2, 0, 1)) + b * .12
+    t = al * .42 + GI * .2 + fb(9, 777, 2) * .28 + (b - .5) * .5 - .02; c = mz(rampa(t, ['#0a100c', '#0f1811', '#162216', '#202e1c', '#2d3d25', '#3f502f', '#56663f']), rampa(t, ['#0f100b', '#181a11', '#242618', '#333422', '#46462e', '#5b5a3d']), ss(.44, .66, fb(.5, 779, 4))[..., None])
+    H = base.copy(); id_ = np.zeros((N, N)) - 1; ve = np.zeros((N, N)); hojas(2600, 781, .4, .7, H, id_, ve, np.clip(ss(.4, .7, fb(1, 783, 3)), .1, 1), N, base); q = rampa(((id_ * 7.3) % 1) * .6 + .2, ['#1f1812', '#33281d', '#4a3a29', '#645039', '#7d684c']) * (1 - ve * .34)[..., None]; c = np.where((id_ >= 0)[..., None], q, c); return H, c, np.where(id_ >= 0, .62, .9)
+CAPAS2 = dict(tierra_cueva=tierra_cueva, hueso=hueso, seda=seda, roca_cueva=roca_cueva, tierra_mina=tierra_mina, roca_mina=roca_mina, tablones=tablones, damero=damero, alfombra=alfombra, losa_cripta=losa_cripta, losa_tumba=losa_tumba, toba=toba, toba_piso=toba_piso, osario=osario, sillar_abadia=sillar_abadia, ceniza=ceniza, losa_quemada=losa_quemada, hojarasca=hojarasca, musgo_sombra=musgo_sombra)
 if __name__ == '__main__':
     for k in (sys.argv[2].split(',') if len(sys.argv) > 2 else CAPAS2): H, c, a = CAPAS2[k](); sacar(k, H, c, a)

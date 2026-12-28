@@ -2,6 +2,7 @@
 import type { DefZona } from '../../mundo/zona';
 import { Plano, PISO } from './plano';
 import type { Puesto, Vecino } from '../gente3d';
+import { ALDEAS } from '../../datos/aldeas';
 
 /**
  * Se levantó dentro de lo que quedaba de una capilla de camino. El fuego en el medio, con el baúl y la piedra de viaje; arriba, en la capilla sin techo, Odrán; al oeste la enfermería de Lys y, más abajo, la fragua fría de
@@ -14,7 +15,7 @@ export function refugio(def: DefZona, semilla: number): Plano {
   p.roer(1.3); p.extra.hierba = [0.85, 0.09, 0.03, 0, 0.05]; // (donde se pisa no crece)
   p.cuestas({ F: 0, O: 2.4, L: 1, B: -0.6, Y: -1.8, H: 0.3, S: 0.4, T: -0.8, C: 1.8, M: 4.6 });
   // el barro de tanto ir y venir: el patio entero está pisado, y de ahí salen los caminos; la hierba queda en las orillas
-  p.disco('F', 17, PISO, 1); for (const L of [['S', 'H', 'F'], ['F', [59, 44], 'O'], ['F', [44, 52], 'L'], ['F', [42, 66], 'B'], ['F', [55, 82], 'Y'], ['F', [73, 79], 'T'], ['O', [76, 29], 'C'], ['L', [26, 56], 'B'], ['L', [16, 26], [13, 16]], ['H', [94, 42], 'C']] as (string | [number, number])[][]) p.senda(L, 1.7, 1); p.senda(['S', 'H', 'F'], 2.3, 2); p.disco('F', 10, PISO, 2); p.disco('F', 6, PISO, 3); p.disco('B', 9, PISO, 1); p.disco('B', 5, PISO, 2); p.disco('L', 9, PISO, 1); p.disco('H', 9, PISO, 1); p.disco([57, 26], 7, PISO, 4); p.disco([50, 95], 6, PISO, 1);
+  p.disco('F', 17, PISO, 1); for (const L of [['S', 'H', 'F'], ['F', [59, 44], 'O'], ['F', [44, 52], 'L'], ['F', [42, 66], 'B'], ['F', [55, 82], 'Y'], ['F', [73, 79], 'T'], ['O', [76, 29], 'C'], ['L', [26, 56], 'B'], ['L', [16, 26], [13, 16]], ['H', [94, 42], 'C']] as (string | [number, number])[][]) p.senda(L, 1.7, 1); p.senda(['S', 'H', 'F'], 2.3, 2); p.disco('F', 10, PISO, 2); p.disco('F', 6, PISO, 3); p.disco('B', 9, PISO, 1); p.disco('B', 5, PISO, 2); p.disco('L', 9, PISO, 1); p.disco('H', 9, PISO, 1); p.disco([57, 26], 7, PISO, 4); p.disco([50, 95], 6, PISO, 1); p.disco([90.5, 28], 5, PISO, 1);
   p.salida('a1_paramo', 'S', 'camino', [-1, 0], 6); p.entrada('centro', [66, 67]).entrada('portal', [49, 60]);
   p.lugar('F', 9, ['El Fuego', 'The Fire'], undefined, 'hito').lugar('O', 11, ['La Capilla sin Techo', 'The Roofless Chapel'], ['Odrán escribe con la puerta abierta. Si algo entra, quiere verlo venir.', 'Odran writes with the door open. If something comes in, he wants to see it coming.']).lugar('L', 11, ['La Enfermería', 'The Infirmary'], ['Once catres. Lys cuenta nueve en voz alta.', 'Eleven cots. Lys counts nine of them out loud.']).lugar('B', 10, ['La Fragua Fría', 'The Cold Forge'], ['El carbón arde y no calienta. El hierro igual se pone rojo, de puro terco.', 'The coal burns and gives no heat. The iron turns red anyway, out of sheer spite.']).lugar('Y', 9, ['El Carromato', 'The Wagon']).lugar('T', 9, ['Los que no Llegaron', 'The Ones Who Did Not Make It'], ['Cruces de tabla. Los nombres los escribió Tomás, que no habla, con letra de imprenta.', 'Plank crosses. Tomas wrote the names. He does not speak. He prints.'], 'desvio').lugar('C', 6, ['La Cruz de Ciro', 'Ciro\'s Cross'], ['Las piedras de alrededor están gastadas a la altura de las rodillas.', 'The stones around it are worn down at knee height.'], 'desvio').lugar('M', 6, ['El Mirador', 'The Overlook'], ['Alguien dejó dos tazas. Una está llena de lluvia. La otra, no.', 'Someone left two cups. One is full of rain. The other is not.'], 'desvio');
   // el fuego: la hoguera, los bancos de medio tronco, la leña, la olla, el baúl y la piedra
@@ -41,7 +42,13 @@ export function refugio(def: DefZona, semilla: number): Plano {
     odran: { x: 57.5, y: 25.5, mira: [0.6, 1], hace: [['leer', 14, 26], ['quieto', 4, 7]] }, lys: { x: 34.5, y: 41.5, mira: [-0.35, 1], hace: [['moler', 12, 22], ['quieto', 4, 7]] }, brannoc: { x: 26.5, y: 70.5, mira: [1, 0.6], v: 1, hace: [['martillar', 10, 18], ['quieto', 3, 5]] }, ysolde: { x: 50.5, y: 94.5, mira: [0.5, 1], fijo: true, hace: [['cartas', 14, 26], ['quieto', 5, 9]] },
     tomas: { x: 65.5, y: 56.5, mira: [0.3, 1], hace: [['dibujar', 18, 34], ['mostrar', 4.8, 4.8]] }, ciro: { x: 90.5, y: 27.5, mira: [0.1, -1], hace: [['azotarse', 8, 14], ['rezar', 9, 16]] }, hald: { x: 98.5, y: 57.5, mira: [1, 0.2], ruta: [[99, 65], [90, 63], [91, 56]], para: [8, 18], paso: 1.2, hace: [['vigilar', 8, 18]] },
   }; for (const id of ['odran', 'lys', 'brannoc', 'ysolde', 'tomas', 'ciro', 'hald']) p.marca('npc', [Math.floor(G[id].x), Math.floor(G[id].y)], id); p.extra.gente = G;
-  const V: Vecino[] = []; p.extra.vecinos = V;
+  // los que no tienen encargos: cada uno en lo suyo, y lo que dicen al pasar (datos/aldeas.ts)
+  const dice = (id: string) => ALDEAS[1].gente.find((q) => q.id === id)?.dice as [string, string][] | undefined, V: Vecino[] = [
+    { id: 'al1_abuelo', x: 57.4, y: 53.6, mira: [0.35, 1], fijo: true, hace: [['contar', 14, 24], ['quieto', 5, 9]] }, { id: 'al1_lenador', x: 47.2, y: 59.6, mira: [1, 0.55], v: 1, hace: [['cortar', 14, 24], ['quieto', 3, 6]] },
+    { id: 'al1_nino', x: 69.1, y: 75, mira: [1, -1], hace: [['jugar', 999, 999]] }, { id: 'al1_nina', x: 70.65, y: 73.45, mira: [-1, 1], hace: [['jugar', 999, 999]] }, { id: 'al1_viuda', x: 82.2, y: 86.6, mira: [0.12, 1], hace: [['rezar', 16, 30], ['quieto', 4, 8]] },
+    { id: 'al1_miliciano', x: 109.6, y: 64.8, mira: [1, -0.35], hace: [['cabecear', 14, 26], ['quieto', 5, 9]] }, { id: 'al1_herido', x: 25.4, y: 38.6, mira: [0.12, 1], fijo: true, hace: [['quieto', 12, 20]] },
+    { id: 'al1_novicia', x: 20.5, y: 44.4, mira: [0.4, 1], ruta: [[31, 45.4], [23.5, 46]], para: [6, 14], paso: 1.5, hace: [['curar', 8, 14], ['quieto', 3, 6]] }, { id: 'al1_sepulturero', x: 89.2, y: 96, mira: [-0.6, 1], v: 1, hace: [['cavar', 16, 28], ['quieto', 4, 8]] },
+  ]; for (const v of V) v.dice = dice(v.id); p.extra.vecinos = V; p.extra.fauna = [{ id: 'gallina', x: 74, y: 55.5, n: 5, r: 3.6 }, { id: 'gallina', x: 34, y: 62, n: 3, r: 2.6 }];
   p.riega([['camp_heno_g', ['suelto', 'fardo']], ['camp_cajas_g', ['rota', 'sola']], ['camp_sacos_g', ['derramado']]], 7, (_x, _y, m) => m > 1.6 && m < 4, { cada: 14 });
   return p;
 }

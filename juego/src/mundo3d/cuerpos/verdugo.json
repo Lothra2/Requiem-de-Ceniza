@@ -1,0 +1,232 @@
+{
+ "id": "verdugo",
+ "talla": 1.0,
+ "alto": 2.45,
+ "peso": 2.6,
+ "cortes": false,
+ "apagaAlMorir": [
+  15
+ ],
+ "grupos": {
+  "1": "el nombre 1 de la hoja, encendido",
+  "2": "el nombre 2 de la hoja, encendido",
+  "3": "el nombre 3 de la hoja, encendido",
+  "4": "el nombre 4 de la hoja, encendido",
+  "5": "el nombre 5 de la hoja, encendido",
+  "15": "los ojos"
+ },
+ "nota": "El Verdugo de Velmora, jefe de las Catacumbas. Espera sentado: afilar, con muela_verdugo en el mismo lugar y el mismo giro. Al despertar, levantarse (sin girarlo hasta de_pie) y la muela pasa a quieto. Los nombres de la hoja son los grupos 1 a 5: empezar con todos apagados y prender de a uno (por ejemplo, uno por cada quinto de vida o por cada rugido). No se corta.",
+ "variantes": [
+  {
+   "n": "verdugo",
+   "grupos": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    15
+   ],
+   "peso": 1
+  }
+ ],
+ "luces": {
+  "luz_ojos": {
+   "color": [
+    3.2,
+    1.1,
+    0.16
+   ],
+   "alcance": 3,
+   "tipo": "brasa",
+   "grupo": 15
+  },
+  "luz_hacha": {
+   "color": [
+    3.4,
+    1.0,
+    0.14
+   ],
+   "alcance": 6,
+   "tipo": "brasa",
+   "grupo": 1,
+   "nota": "la de los nombres: prende con el primero"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.28
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.3,
+   "cada": [
+    8,
+    17
+   ],
+   "nota": "se afloja la soga y se truena el cuello"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.12
+  },
+  "sentado": {
+   "clip": "afilar",
+   "mezcla": 0.3,
+   "nota": "chispa, chispa_2... chispa_6: el filo pasa por la piedra; alza: la despega; apoya: vuelve"
+  },
+  "levantarse": {
+   "clip": "levantarse",
+   "mezcla": 0.12,
+   "nota": "del asiento a la guardia: empalma con el comienzo de afilar"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.1,
+    "prob": 3,
+    "nota": "el barrido de lado a lado"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.1,
+    "prob": 2,
+    "nota": "de arriba abajo; golpe, se clava; tira y tira_2, forcejea; saca: queda suelta"
+   }
+  ],
+  "giro": {
+   "clip": "giro",
+   "mezcla": 0.1,
+   "nota": "dos vueltas con el hacha estirada: golpe, golpe_2 y golpe_3 son cada pasada por el frente"
+  },
+  "rugir": {
+   "clip": "rugir",
+   "mezcla": 0.12,
+   "nota": "alza el hacha y enseña los nombres: buen momento para encender otro"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.1
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.1
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.4,
+   "zancada": 2.716,
+   "natural": 2.19
+  },
+  {
+   "clip": "correr",
+   "desde": 3.4,
+   "zancada": 4.292,
+   "natural": 4.99
+  }
+ ],
+ "mezclaMarchas": 0.22,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.5,
+   "viento": 0.16,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.5,
+   "viento": 0.16,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_c_1",
+    "tela_c_2",
+    "tela_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.5,
+   "viento": 0.16,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_d_1",
+    "tela_d_2",
+    "tela_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.5,
+   "viento": 0.16,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_e_1",
+    "tela_e_2",
+    "tela_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.5,
+   "viento": 0.16,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_soga_1",
+    "tela_soga_2",
+    "tela_soga_3"
+   ],
+   "rigidez": 34,
+   "peso": 1.7,
+   "viento": 0.05,
+   "freno": 0.35,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_venda_1",
+    "tela_venda_2"
+   ],
+   "rigidez": 26,
+   "peso": 0.7,
+   "viento": 0.55,
+   "freno": 0.35
+  }
+ ]
+}

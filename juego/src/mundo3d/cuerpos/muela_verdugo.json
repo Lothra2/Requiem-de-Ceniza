@@ -1,0 +1,45 @@
+{
+ "id": "muela_verdugo",
+ "talla": 1.0,
+ "alto": 1.05,
+ "adorno": true,
+ "nota": "La muela del verdugo y el tajo donde se sienta. Va en el mismo lugar y con el mismo giro que el verdugo mientras afila (los dos comparten el origen). girar, en bucle, mientras afila; quieto cuando se levanta. El origen es donde él se para al levantarse; el tajo queda a 0,74 m, adelante y a su izquierda. Las chispas saltan en `contacto` (metros) y salen hacia `chispas`.",
+ "contacto": [
+  0.62,
+  0.966,
+  1.26
+ ],
+ "chispas": [
+  0,
+  0.5,
+  0.866
+ ],
+ "huella": {
+  "centro": [
+   0.62,
+   1.02
+  ],
+  "medio": [
+   0.4,
+   0.98
+  ]
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.6
+  },
+  "girar": {
+   "clip": "girar",
+   "mezcla": 0.4
+  }
+ },
+ "variantes": [
+  {
+   "n": "muela",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "cadenas": []
+}

@@ -117,7 +117,7 @@ Leer esto primero en cada sesión nueva. Actualizarlo al cerrar cada frente.
   se pregunta a `motor/lectura.ts` (`t5450`). Para medir como en un PC, `GPU=2 BANDERAS=__atlasLienzo`: con las opciones de siempre el lienzo vive en el procesador y esas trabas no se ven. Ver
   "El PC con tarjeta: nadie lee esperando".
 - **Fluidez en el PC con Cine** (27 dic 2026): el mismo cuadro con un 40 % menos de procesador en pelea y sin tirones al llegar a un sitio. Cómo se mide sin tarjeta y la tabla de banderas en "Fluidez en el PC con Cine" de `notas/rendimiento.md`. Falta la foto del F3 en el PC de Rick.
-- **El acto 1 en 3D** (rama `acto1-3d`, 28 dic 2026): El Páramo entero en three.js con acabado de pixel, en su página aparte (`/acto1/`, su propia partida). Las demás zonas esperan que a Rick le guste esta. Todo en `notas/acto1_3d.md`.
+- **El acto 1 en 3D** (rama `acto1-3d`, 28 dic 2026): El Páramo entero en three.js con acabado de pixel, en su página aparte (`/acto1/`, su propia partida, enemigos a la altura de la arcanista de nivel 30). Las demás zonas esperan que a Rick le guste esta. Todo en `notas/acto1_3d.md`.
 - **Ya decidido por Rick, no volver a preguntar**: perder el mapa explorado está bien (héroe, objetos, misiones, viajes y
   casas no se tocan); se pueden modelar piezas nuevas (casas, torres, muertos, lava, lo que haga falta); la vara es mejor
   que Diablo 2 pero original; nada montado, todo con intención; respaldar ramas de trabajo en origin está bien.

@@ -1,0 +1,24 @@
+require('fs').mkdirSync('/tmp/requiem-pruebas/acto3d/tk', { recursive: true });
+// Toca con clics de verdad cada cosa que se usa en El Páramo: node toca.cjs pc|movil [filtro] · deja /tmp/requiem-pruebas/acto3d/toca_<vista>.png (antes y después de cada una)
+const { chromium, devices } = require('playwright'); const v = process.argv[2] || 'pc', filtro = process.argv[3] || '', { writeFileSync } = require('fs'), { execFileSync } = require('child_process');
+(async () => { const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--no-sandbox', '--mute-audio'] });
+  const c = await b.newContext(v === 'movil' ? { ...devices['iPhone 14 Pro landscape'], deviceScaleFactor: 1, defaultBrowserType: undefined } : { viewport: { width: 960, height: 540 } }), p = await c.newPage(), err = []; p.on('pageerror', (e) => err.push('PAGE ' + String(e.stack || e).slice(0, 700)));
+  await p.addInitScript(() => { window.__fluidezFija = 3; window.__sinLlegada3d = true; }); await p.goto((process.env.URL || 'http://127.0.0.1:5300/acto1.html'), { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__m3?.M && window.__estado() === 'juego', null, { timeout: 80000 }); await p.waitForTimeout(1500);
+  const L = await p.evaluate((f) => { const j = __juego(); j.monstruos = j.monstruos.filter((m) => m.dueno); window.__sinRefuerzos = true; const vis = {}; return j.zona.objetos.map((o, i) => [i, o.tag ?? (o.id === 'com_piedra_viaje' ? 'viaje' : ''), o.id, o.v, o.cx, o.cy]).filter((q) => q[1] && (!f || (q[1] + q[2] + q[3]).includes(f)) && ((vis[q[1] + q[2]] = (vis[q[1] + q[2]] ?? 0) + 1) <= 3)); }, filtro);
+  console.log(L.length, 'cosas', JSON.stringify(L)); const fotos = []; let bien = 0;
+  for (const [i, tag, id, va, cx, cy] of L) {
+    const donde = await p.evaluate(([i]) => { const j = __juego(), z = j.zona, o = z.objetos[i], h = j.heroe; j.monstruos = j.monstruos.filter((m) => m.dueno); let m = null; for (let r = 2; r <= 5 && !m; r++) for (let k = 0; k < 16 && !m; k++) { const a = Math.PI / 4 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, x = o.cx + 0.5 + Math.cos(a) * r, y = o.cy + 0.5 + Math.sin(a) * r; if (!z.bloq[Math.floor(y) * z.W + Math.floor(x)]) m = [x, y]; } if (!m) return null; h.x = m[0]; h.y = m[1]; h.camino = h.destino = null; h.objetivo = null; h.d.bolsa && 0; return m; }, [i]);
+    if (!donde) { console.log(id, 'sin lugar'); continue; } await p.waitForTimeout(900);
+    const q = await p.evaluate(([i]) => { const j = __juego(), o = j.zona.objetos[i], v = __vista(), P = __picks().filter((k) => k.ref === o); if (!P.length) return null; const k = P[0]; const X = (k.x0 + k.x1) / 2, Y = k.y0 * 0.35 + k.y1 * 0.65; return { x: X * innerWidth / v.W, y: Y * innerHeight / v.H, caja: [k.x0, k.y0, k.x1, k.y1].map((n) => Math.round(n)), en: __picksEn(X, Y), t: o.tag, v: o.v, n: j.mensajes?.length ?? 0 }; }, [i]);
+    if (!q) { console.log('MAL sin blanco', tag, id, va, cx, cy); continue; }
+    const rec = { x: Math.max(0, Math.min((v === 'movil' ? 734 : 960) - 240, q.x - 120)), y: Math.max(0, Math.min((v === 'movil' ? 343 : 540) - 200, q.y - 110)), width: 240, height: 200 }; const a = `/tmp/requiem-pruebas/acto3d/tk/${i}_a.png`, d = `/tmp/requiem-pruebas/acto3d/tk/${i}_b.png`; await p.screenshot({ path: a, clip: rec });
+    if (v === 'movil') await p.touchscreen.tap(q.x, q.y); else await p.mouse.click(q.x, q.y); let r = null; for (let t = 0; t < 14; t++) { await p.waitForTimeout(350); r = await p.evaluate(([i, t0, v0]) => { const j = __juego(), o = j.zona.objetos[i]; return { cambio: o.tag !== t0 || o.v !== v0 || !!__ui.izq, t: o.tag, v: o.v, panel: __ui.izq, msg: (j.mensajes ?? []).slice(-1).map((m) => m.txt?.[0]) }; }, [i, q.t, q.v]); if (r.cambio) break; }
+    await p.waitForTimeout(r.cambio ? 1100 : 0); await p.screenshot({ path: d, clip: rec }); await p.evaluate(() => { __ui.izq = __ui.der = null; __ui.dialogoTexto = null; }); if (r.cambio) bien++; fotos.push([a, d]); console.log(r.cambio ? 'bien' : 'MAL', tag, id, q.v, '->', r.v, r.panel ?? '', JSON.stringify(r.msg), r.cambio ? '' : JSON.stringify([q, r])); }
+  console.log(bien, 'de', L.length); writeFileSync('/tmp/requiem-pruebas/acto3d/tk/l.json', JSON.stringify(fotos)); for (const e of [...new Set(err)].slice(0, 6)) console.log(e); await b.close();
+  execFileSync('python3', ['-c', `
+import json
+from PIL import Image
+L=json.load(open('/tmp/requiem-pruebas/acto3d/tk/l.json')); n=4; W=Image.new('RGB',(n*490,((len(L)+n-1)//n)*206),(60,60,60))
+for i,(a,b) in enumerate(L):
+    x,y=(i%n)*490,(i//n)*206; W.paste(Image.open(a).convert('RGB'),(x,y)); W.paste(Image.open(b).convert('RGB'),(x+242,y))
+W.save('/tmp/requiem-pruebas/acto3d/toca_${v}.png'); print(W.size)`], { stdio: 'inherit' }); })();

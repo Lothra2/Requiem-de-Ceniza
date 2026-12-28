@@ -18,7 +18,15 @@ Se prende con `window.__acto3d = true` antes de `prueba.ts` (lo hace `juego/acto
   queda marcado en el campo (`estado.ts`), la llegada (`entrada3d.ts` la toma, `llegada.ts` el cartel y el paso al juego) y la vida suelta (`vigias3d.ts` espantapájaros, `cuervos3d.ts`, `muertos3d.ts`).
 - **Cuerpos** (`.c3d`, formato en `juego/src/mundo3d/FORMATO.md`): se esculpen por código en Python (`juego/herramientas/acto3d/cuerpos/*.py`, la arcanista en `heroina*.py`) y cada uno trae su **ficha**
   `juego/src/mundo3d/cuerpos/<id>.json` (variantes, luces, clips por acción, eventos, cadenas de tela). **Una ficha nueva o cambiada pide reiniciar el servidor de desarrollo.**
-- **Esculturas quietas**: un `.c3d` sin animar entra al libro de piezas en lugar de una vieja con `injerta` (`piezas.ts`), tabla `ESCULTURA` en `escena3d.ts`.
+- **Esculturas quietas**: un `.c3d` sin animar entra al libro de piezas en lugar de una vieja con `injerta` (`piezas.ts`), tabla `ESCULTURA` en `escena3d.ts`. La ficha puede traer `fuegos` (las mechas de sus velas) y
+  `posaderos` (dónde se para un cuervo), en metros. Lo que en el mapa no estaba y el cuadro pide (las dos estatuas de la llegada) va en `vestir3d.ts`.
+- **La pelea de la muestra**: el Páramo es de nivel 2 y la arcanista de la muestra es de 30, así que ahí los muertos van a su nivel (`nivel3d.ts`, `__nivelZonaViejo` lo de antes). Medido con
+  `npx tsx juego/herramientas/acto3d/pelea_muestra.mts --niveles 22,30,36 --semillas 5`: a nivel 30, unos 6 s por grupo, 36 bajas por minuto, ninguna muerte y sustos de hasta un tercio de la vida. Lleva seis llaves
+  (`demo.ts`): sin la curandera nadie las vende. Al empezar, los grupos en guardia se abren (`separa3d.ts`): los cuerpos son más anchos que los dibujos.
+- **Caer** (`caida3d.ts`, `__caida3dVieja` el cartel de antes): el color se va del mundo y queda la brasa del pecho, los que comen se arrodillan y los demás se apartan para que se vea, y el título arde.
+- **Lo que se toca**: todo lo que trae `tag` tiene su blanco, también lo que no es pieza (`sueltos` en `escena3d.ts`: el espantapájaros con restos no respondía al clic).
+- **Delante de un hito** no va un árbol alto (`vestirMonte`), y en el teléfono la vista se abre (`ajustar` en `nucleo/lienzo.ts`).
+- **El cuadro del golpe** de la arcanista es la cabeza de su vara (`acto1/iconos/golpe_arcanista.webp`, `icono_vara.py`, `iconos_oleo.ts`).
 
 ## Trabajar
 
@@ -26,8 +34,12 @@ Se prende con `window.__acto3d = true` antes de `prueba.ts` (lo hace `juego/acto
 npx vite --config juego/_lab1.config.ts                      # puerto 5300 (no se sube): /acto1.html el juego, /acto1_banco.html el banco
 node juego/herramientas/acto3d/banco.cjs sal.png <json>      # la lógica de verdad con el mundo 3D y el reloj en la mano: fotos en segundos
 node juego/herramientas/acto3d/peli.cjs sal.png 1.2,2.7 640 360 3 1   # la llegada en los segundos que se pidan
-npm run build:acto1                                          # arma la página aparte en juego/dist-acto1 (unos 35 MB)
+npm run build:acto1                                          # arma la página aparte en juego/dist-acto1 (unos 36 MB)
 ```
+
+Pruebas en el juego de verdad (fotos en `/tmp/requiem-pruebas/acto3d`; las tres primeras contra lo armado, servido en el puerto 4190 junto con el sitio): `juega.cjs pc|movil` (llegar, pelear con seis poderes, el camino cerrado,
+volver), `camina.cjs pc|movil` (caminar con clics), `pierde.cjs pc` (la tarjeta se reinicia, `PELI=1` en plena llegada), `toca.cjs pc|movil [filtro]` (toca con clics de verdad cada cofre, altar, urna, barril, piedra y resto y dice
+cuál no responde, contra el servidor de desarrollo), `muere.cjs pc|movil` (caer y levantarse) y `hito.cjs pc|movil "x,y;x,y"` (el juego con el héroe parado ahí). En la nube el juego va en cámara lenta: el clic para levantarse se repite.
 
 - Hornear las piezas del catálogo: `juego/herramientas/acto3d/mallas.mts` con las claves de `piezas_paramo.txt` (una por línea) y `empacar_atlas.py`. Los suelos: `suelos.py` y `empacar_suelos.py`.
 - Banderas: `__fluidezFija = 0..3` fija la calidad, `__sinLlegada3d` salta la llegada, `__mapa3dViejo` el mapa de líneas, `__ciegos` nadie te ve, `__destellosK` la fuerza del relámpago.

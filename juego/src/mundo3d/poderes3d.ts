@@ -11,7 +11,7 @@ import { Solidos, DE, type Cristal, type Resto } from './solidos';
 import { METRO } from './medidas';
 
 type V3 = [number, number, number];
-const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), TAU = Math.PI * 2, KM = () => (calidad.movil ? 0.5 : 1);
+const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), TAU = Math.PI * 2, KM = () => (calidad.movil ? 0.5 : calidad.tope ? 1.6 : 1);
 const AZUL: V3 = [2.2, 3.6, 10], VIOLETA: V3 = [5.2, 2.2, 10], ELEC: V3 = [3.4, 4.4, 10];
 /** Lo que se rompe con un golpe grande y de qué está hecho. */
 const ROMPE: [RegExp, number, number][] = [[/barril|cajas|carreta|cerca|empalizada|barricada\|(estacas|carros|sacos|escombros)|picas|empalado|cepo|picota|horca|jaula|puesto|letrero|espantapajaros|tienda|estandarte|cruz_madera|sacos|tocon|tronco|asador|caravana|mojon|pala_clavada/, DE.madera, 1], [/lapida|urna|velas_tumba|farol|pila_huesos|pila_calaveras|huesos|menhir\|inclinado|campo_muro_ruina|cruz_celta|obelisco|campana_tumba|tumba_nino|reja/, DE.roca, 1.5]];

@@ -1,0 +1,199 @@
+{
+ "id": "al1_viuda",
+ "talla": 1.0,
+ "alto": 1.57,
+ "peso": 0.7,
+ "nota": "La viuda. Siempre con la vela en la derecha: `luz_vela` lleva su llama. En `rezar` el viento casi se la apaga (evento `soplo`) y la tapa; en `asustarse` se dobla encima de ella.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.28,
+   "Head": 0.44
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     9,
+     20
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.35
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "rezar",
+   "mezcla": 0.45
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.737,
+   "natural": 1.38
+  }
+ ],
+ "luces": {
+  "luz_vela": {
+   "color": [
+    2.3,
+    1.02,
+    0.3
+   ],
+   "alcance": 5.5,
+   "tipo": "vela",
+   "llama": 0.04,
+   "nota": "el cabo de vela"
+  }
+ },
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2",
+    "tela_falda_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2",
+    "tela_falda_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2",
+    "tela_falda_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2",
+    "tela_falda_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2",
+    "tela_falda_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2",
+    "tela_falda_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_g_1",
+    "tela_falda_g_2",
+    "tela_falda_g_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_a_1",
+    "tela_velo_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_b_1",
+    "tela_velo_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_c_1",
+    "tela_velo_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_d_1",
+    "tela_velo_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

@@ -7,7 +7,7 @@ import { NUBE } from './volumen';
 import { DE } from './solidos';
 
 type Hace = (g: Gestos3D, s: Suceso, a: Actor) => void;
-const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), KM = () => (calidad.movil ? 0.5 : 1);
+const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), KM = () => (calidad.movil ? 0.5 : calidad.tope ? 1.6 : 1);
 const son = (id: string, vol: number, tono = 1, va = 0.06): Hace => (g, s) => g.son(id, s.x, s.z, vol, tono * rnd(1 - va, 1 + va)), y = (...L: Hace[]): Hace => (g, s, a) => { for (const f of L) f(g, s, a); };
 const donde = (a: Actor, h: string, f = 0, sube = 0) => { const p = a.c.md.ix.has(h) ? a.c.hueso(h) : { x: a.x, y: a.y + 2, z: a.z }; return { x: p.x + Math.sin(a.giro) * f, y: p.y + sube, z: p.z + Math.cos(a.giro) * f }; };
 /** Chispas de metal: saltan, rebotan y se apagan. */

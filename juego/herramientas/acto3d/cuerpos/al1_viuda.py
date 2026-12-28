@@ -1,0 +1,49 @@
+"""La viuda (vecina del Refugio, 28 dic 2026): de negro de la cabeza a los pies, el velo del entierro que no se ha vuelto a quitar, el anillo que le queda del par y una vela que cuida con todo el cuerpo.
+
+    $PY al1_viuda.py armar | clips | tira   (ver gente.py y vecinos.py)"""
+from vecinos import *
+PIEL = c3(.610, .478, .408); NEGRO = (c3(.082, .078, .096), c3(.185, .176, .208), c3(.022, .020, .028)); VELO = (c3(.060, .056, .072), c3(.150, .142, .172), c3(.017, .015, .022)); PELO = (c3(.120, .085, .070), c3(.260, .200, .170), c3(.040, .028, .026)); CERA, CERA_C = c3(.640, .560, .400), c3(1.0, .780, .420); ORO = c3(.720, .520, .200)
+def persona(): return G.Persona('al1_viuda', alto=1.62, kc=1.18, km=1.20, hombros=.90, semilla=11, postura=dict(spine_01=(1, 0, 0), spine_02=(3, 0, 0), spine_03=(6, 0, 0), neck_01=(14, 0, 0), Head=(-12, 0, 0), clavicle_l=(0, 3, 0), clavicle_r=(0, -3, 0)), pies=dict(l=(.070, .018, 6), r=(-.072, -.016, -8)))
+def talle(c, g=1.0): R.talle(c, [('pelvis', .90, -.004, .150, 1.24), ('spine_01', 1.050, .000, .118, 1.22), ('spine_02', 1.20, .004, .126, 1.22), ('spine_03', 1.335, .000, .130, 1.32), ('spine_03', 1.440, -.030, .098, 1.56)], gordo=g); R.hombros(c, .054 * g)
+def vela():
+    """Un cabo de vela en su platico de lata. El puño por Y, el platico encima. Da las piezas y dónde va la llama."""
+    V, _, T = C.torno([(0, -.052), (.0150, -.050), (.0165, .020), (.0180, .030), (.0520, .036), (.0600, .050), (.0520, .046), (.0240, .042)], 11); O = [(V, T, mez(HIERRO, HIERRO_C, sm(.032, .052, V[:, 1])), METAL, 40)]; k = C.Carne(cu.esqueleto_ual(), cu.esqueleto_ual(), 1.0); r = np.random.default_rng(5); k.cap((0, .040, 0), (0, .122, 0), .0265, .0245, k=.008); k.huevo((0, .148, 0), (.017, .014, .017), k=.005, op=QUITA)
+    for i in range(7): a = i * .9 + .3; l = .03 + .06 * r.random(); q = n3(math.cos(a) * .025, .128, math.sin(a) * .025); k.tubo([q, q + n3(math.cos(a) * .003, -l * .5, math.sin(a) * .003), q + n3(math.cos(a) * .005, -l, math.sin(a) * .005)], [.0050, .0066, .0085], k=.005)
+    V, N, T, _ = k.malla(.0042); V, T = C.reduce(V, T, 150)[:2]; g = sm(.06, .135, V[:, 1]); O.append((V, T, mez(CERA * .9, CERA_C, g * .8), np.stack([.45 + 0 * g, 0 * g, .7 + 0 * g, .24 * g ** 1.5], 1), 80)); return O, n3(0, .150, 0)
+def armar():
+    p = persona(); p.cuelgan = {}; e = p.e
+    p.cara(PIEL, meta=(980, 380), ancho=.92, largo=.99, craneo=.97, ceno=.62, ceno_baja=-.25, hundido=.95, ojo=1.10, parpado=.34, bolsa=.40, nariz=.98, nariz_ancho=.80, nariz_sale=.94, punta=.82, pomulo=1.10, cachete=.42, hueco=.22, quijada=.82, menton=.82, oreja=.8, cuello=.80, labio=1.05, boca=.94, comisura=.75, ojera=1.55, rubor=.75, arruga=.30, ceniza=.18, ceja=PELO[2] * 1.4, ceja_g=.70, ceja_alza=.9, labio_c=(.400, .225, .210), rapado=(PELO[0], 1.0), extra=lambda K, q, tg, N: np.minimum(K, mez(K, c3(.560, .260, .240), .45 * sm(1.3, .6, np.hypot((np.abs(q[:, 0]) - .0335) / .0215, (q[:, 1] + .010) / .0085)) * (tg != 3) * sm(.05, .07, q[:, 2]))))      # los ojos de haber llorado
+    CA.ojos(p, iris=(.250, .190, .130), blanco=(.610, .560, .540), raya=(.070, .046, .048), alto=.98, entorna=.22, mira=(0, -.0012))
+    for l in 'lr': p.mano(l, meta=290, gordo=.88, seca=.45, manga=-.05)
+    F = p.manos['l']; a, b = F[2][0], F[2][1]; p.suma('anillo', R.anillo_en(a + (b - a) * .45, .0120 * p.km * e, .0036, ORO, b - a, 9), 'dedo_l_1', liviana=.35)
+    V0, W0, ct, cb, t = vestir(p, talle, NEGRO, manga=(.052, .048, .049, .054), hasta=.95, cuello=(.066, .0125), ruedo=.030, vuelo=.165, frunces=14, hondo_=.028, liso=.35, meta=(860, 1050), n=7, r_alto=.16, rompe=(.10, .012), nombre=('corpino', 'falda'), M_=(.86, 0, .06, 0), suelo=True, ceniza=.10, cola=.05)
+    R.piernas(p, NEGRO, NEGRO, 80, cana=.05, gb=.88, meta=170, solo_pies=True, corta=lambda V, tg: .22 - V[:, 1]); R.cinto(p, ct, 1.040, (NEGRO[2] * 1.4, NEGRO[0] * 1.2, NEGRO[2]), V0, W0, 90, ancho=.034, grueso=.006, off=.014, hebilla=None, cola=.30, meta=130, M=(.7, 0, 0, 0))
+    # ---- el pelo tirante, con la raya al medio, y el velo encima
+    k = CA.Pelo(p.c); hh, Rh, ke, loc = CA.marco(p.c, p.kc); k.casco(hh((0, .028, -.016)), n3(.0815, .0905, .0950) * ke, Rh)
+    for s in (1, -1): [k.mechon([hh(q, s) for q in ((.002, .108 - .010 * i, .046 + .012 * i), (.030, .096 - .014 * i, .060 + .010 * i), (.062, .056 - .014 * i, .050 + .004 * i), (.079, .006 - .006 * i, .012 - .004 * i))], np.array([.0085, .0135, .0150, .0090]) * ke / 1.2, n=8) for i in range(3)]
+    V, N, T, tg, tt = k.malla(.0034); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, *PELO, 11600, ceniza=.1); K = mez(K, c3(.480, .450, .440), .75 * sm(.0190, .0110, np.abs(loc(V)[:, 0] - .022 - .25 * np.maximum(0, .1 - loc(V)[:, 1]))) * (loc(V)[:, 2] > .01)); X = p.tabla(len(V), Head=1.0); p.mete('pelo', V, N, T, K, Mb, X, 420, 1, 0, None, .014, .34, piso=.42)
+    def debajo(c): talle(c, 1.02); R.hombros(c, .058); [R.manga(c, s, (.056, .052, .053, .056), .95, 0, False) for s in (1, -1)]; CA.rostro(c, p.kc, p.rasgos); h, Rh, k_, _ = CA.marco(c, p.kc); c.huevo(h((0, .030, -.016)), n3(.0890, .0950, .1000) * k_, Rh, k=.02)
+    def encaje(K, t): q = np.minimum(t.h, np.minimum(t.s, t.s.max() - t.s)); return mez(mez(K, c3(.330, .315, .360), .85 * sm(.030, .024, q) * (.35 + .65 * sm(-.2, .5, np.sin(t.s * 260) * np.sin(t.h * 240 + 1)))), VELO[1], .7 * sm(.004, .001, np.abs(q - .031)))
+    velo(p, V, X, VELO, ([0, 70, 110, 150, 180], [.52, .56, .62, .70, .74]), debajo, a0=58, meta=720, y0=.128, abre=.64, pinta=encaje, forma=2.4, aire=.26, M=(.80, 0, .30, 0), ceniza=.08)
+    p.esconde('corpino', 'velo', margen=.05, margen_b=.07); p.esconde('pelo', 'velo', hondo=.05, margen=.026, hunde=.004)
+    o, A = C.lugar_puno(p.c, -1, p.km); O, lu = vela(); p.esq.agrega('arma_r', 'hand_r', o, qnor(cu.qdem(A))); p.suma('vela', O, 'arma_r', o, A, parte=11, liviana=.6, piso=.6); p.esq.agrega('luz_vela', 'arma_r', o + A @ lu); return p, None
+def clips(p, solo=None):
+    S = lambda x, y, z: p.w('spine_03', (x, y, z)); ARR = n3(0, 1, 0); VE = S(-.030, 1.150, .300); VJ = S(-.020, 1.185, .285)
+    def vela_(m, P=VE, w=1.0, codo=(-.35, -1, -.30)): P = m.con('spine_03', P) if np.ndim(P) == 1 else P; m.empuna('r', P, ARR, n3(-.30, 0, .95), codo, w); m.dedos('r', .72, .6); return P
+    AMPARA = ((.092, 1.205, .330), (-.42, .86, .28), (-.10, .30, -.95), .12, .2); BAJO = ((.062, 1.105, .268), (-.88, .10, .46), (.10, .95, .20), .34, .3)
+    def manos(m, n):
+        t, T, u = m.t, m.D, m.u; mm = M.mueve_mano
+        if n in ('quieto', 'caminar'): vela_(m); mm(m, 'l', [(0, BAJO), (T * .5, BAJO, (0, .006, .004))])
+        if n == 'hablar': vela_(m); mm(m, 'l', [(0, BAJO), (.80, 'pecho', (0, .02, .02)), (1.7, 'pecho', (0, .01, .01)), (2.5, 'ofrece', (-.05, -.03, -.04)), (3.2, 'ofrece', (-.04, -.05, -.03)), (4.1, 'junta', (.02, .06, .05)), (5.0, BAJO)])
+        if n == 'escuchar': vela_(m); mm(m, 'l', [(0, ((.050, 1.420, .200), (-.30, .90, -.20), (.60, .20, -.70), .25, .2)), (T / 2, ((.050, 1.424, .202), (-.30, .90, -.20), (.60, .20, -.70), .30, .2))])
+        if n == 'saludar': vela_(m); mm(m, 'l', [(0, BAJO), (.34 * T, 'pecho', (0, .03, .01)), (.72 * T, 'pecho', (0, .03, .01)), (T, BAJO)]); m.cabeza(0, -13 * m.b, 0)
+        if n == 'asustarse': q = np.clip(m.a, 0, 1)[:, None]; vela_(m, m.con('spine_03', VE) * (1 - q) + m.con('spine_03', S(-.035, 1.110, .195)) * q); mm(m, 'l', [(0, BAJO), (.18, AMPARA, (-.01, -.05, -.05)), (1.35, AMPARA, (-.01, -.05, -.05)), (T, BAJO)])                       # se dobla encima de la vela: que no se apague
+    O = M.comunes(p, manos, dict(aire=.8, resp=2, vaiven=.35, dobla=.9, mira=.7, oreja=10, asiente=2, atiende=4, largo=1.08, habla_y=3, susto=dict(dur=2.6, dobla=34, baja_=.17, sigue=1.5), anda=dict(T=1.26, paso=.86, abre=.55, alza=.042, talon=16, bamboleo=.5, baja=.018, brazos=.2, yaw=5, cabecea=.6)), solo); quiero = lambda n: solo is None or n in solo
+    if quiero('quieto_2'):                                                                             # le da vueltas al anillo a la luz de la vela
+        m = M.Acto(p, 5.0, 15); t = m.t; T = m.D; a = onda(t, (.3, 0), (1.1, 1), (3.7, 1), (4.6, 0)); m.respira(.8, 2); m.dobla(a, x=4); m.peso(.4 * a, .02); m.cabeza(9 * a, -13 * a, 7 * a); m.pisa_en(); vela_(m); AN = ((.120, 1.270, .305), (-.62, .74, .25), (.45, .55, -.70), -.35, .1); M.mueve_mano(m, 'l', [(0, BAJO), (1.1, AN), (1.9, AN, (0, .010, .006)), (2.7, AN, (-.010, .0, .0)), (3.6, AN), (4.7, BAJO), (T, BAJO)]); m.gira('hand_l', Y_, 34 * onda(t, (1.2, 0), (1.9, 1), (2.6, -.4), (3.4, .6), (3.8, 0))); O.append(m.listo('quieto_2'))
+    if quiero('rezar'):                                                                                # reza bajito y se mece; un soplo le tumba la llama, la tapa con la mano, espera; sigue
+        T = 8.0; m = M.Acto(p, T, 15, True); t, u = m.t, m.u; v = onda(t, (4.3, 0), (4.6, 1, 'a'), (6.1, 1), (6.9, 0)); re = 1 - v; m.respira(.9, 3); m.dobla(1, x=5 + 1.6 * re * np.sin(H2 * 5 * u) + 9 * v, y=-4 * v); m.peso(.45 * np.sin(H2 * u), .022); m.cabeza(4 * v, -9 + 1.3 * re * np.sin(H2 * 10 * u) - 5 * v, 3 * np.sin(H2 * u + 1)); m.pisa_en(); q = v[:, None]; vela_(m, m.con('spine_03', VJ) * (1 - q) + m.con('spine_03', S(-.030, 1.150, .240)) * q)
+        JU = ((.052, 1.140, .262), (-.72, .56, .40), (.05, .60, -.80), .30, .3); M.mueve_mano(m, 'l', [(0, JU), (4.25, JU), (4.58, AMPARA, (.0, -.02, -.03)), (6.1, AMPARA, (.0, -.02, -.03)), (6.9, JU)]); O.append(m.listo('rezar', soplo=4.4))
+    return O
+FICHA = ficha('La viuda. Siempre con la vela en la derecha: `luz_vela` lleva su llama. En `rezar` el viento casi se la apaga (evento `soplo`) y la tapa; en `asustarse` se dobla encima de ella.', 1.57, .7, 'rezar', luces=dict(luz_vela=dict(color=[2.3, 1.02, .30], alcance=5.5, tipo='vela', llama=.040, nota='el cabo de vela')), mira=(.28, .44), espera=(9, 20))
+if __name__ == '__main__': G.taller(armar, clips, FICHA)

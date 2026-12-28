@@ -1,0 +1,155 @@
+{
+ "id": "al1_lenador",
+ "talla": 1.0,
+ "alto": 1.82,
+ "peso": 1.5,
+ "nota": "El leñador. El hacha siempre en la derecha. `cortar` parte una rolla en un tocón que le queda adelante (a 0,60 m, 0,40 de alto): tocón y rolla van en el grupo 1, prender esa variante mientras corta. El atado al hombro es el grupo 2: prenderlo con `caminar_carga`.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     8,
+     18
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.35
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.07
+  },
+  "oficio": {
+   "clip": "cortar",
+   "mezcla": 0.45,
+   "nota": "hacha: el golpe que parte la rolla; pone: la rolla nueva en el tocón"
+  },
+  "caminar_carga": {
+   "clip": "caminar_carga",
+   "mezcla": 0.3
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.392,
+   "natural": 2.1
+  },
+  {
+   "clip": "caminar_carga",
+   "zancada": 2.076,
+   "natural": 1.67
+  }
+ ],
+ "variantes": [
+  {
+   "nombre": "solo",
+   "grupos": []
+  },
+  {
+   "nombre": "en su tocón",
+   "grupos": [
+    1
+   ]
+  },
+  {
+   "nombre": "cargado",
+   "grupos": [
+    2
+   ]
+  }
+ ],
+ "taller": {
+  "que": "tocon",
+  "z": 0.6,
+  "alto": 0.4
+ },
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_a_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

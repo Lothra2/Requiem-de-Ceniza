@@ -78,6 +78,11 @@ class Persona:
         W = s.carne_pesos(V, c, TORSO); i = s.esq.i; y = s.J('upperarm_l')[1] - sobaco * s.e; k = sm(y - .11 * s.e, y + .01, V[:, 1]); k2 = sm(y - .20 * s.e, y - .02, V[:, 1])
         for l in 'lr': q = W[:, i[f'upperarm_{l}']] * (1 - k) + W[:, i[f'clavicle_{l}']] * (1 - k2); W[:, i[f'upperarm_{l}']] *= k; W[:, i[f'clavicle_{l}']] *= k2; W = W + q[:, None] * s.altura_pesos(V)
         return W
+    def es_manga(s, V, tg):
+        """Qué puntos de una prenda son de la manga: lo que se esculpió como manga y también su boca por dentro (si no, se queda en la cadera cuando el brazo se va)."""
+        k = tg == 1
+        for l in 'lr': a, b = s.J(f'lowerarm_{l}'), s.J(f'hand_{l}'); t = np.clip((V - a) @ (b - a) / ((b - a) @ (b - a)), .15, 1.3); k = k | ((tg == 4) & (np.linalg.norm(V - a - t[:, None] * (b - a), axis=1) < .125 * s.e))
+        return k
     def cabeza_pesos(s, V):
         """La cabeza entera va con su hueso; del cuello para abajo se reparte con el cuello y el pecho."""
         i = s.post.i; T, Q = s.Tp, s.Qp; a, b = T[i['neck_01']], T[i['Head']]; y = (V - a) @ (b - a) / ((b - a) @ (b - a)); g = (V - b) @ s.c.giro_w('Head')[:, 2]; y = y + sm(.02, .06, g) * .9; h, k = sm(.62, 1.05, y), sm(-.25, .45, y); return s.tabla(len(V), Head=h, neck_01=(1 - h) * k, spine_03=(1 - h) * (1 - k))
@@ -111,7 +116,7 @@ class Persona:
         if pliega: V, N = C.pliega(V, N, T, pliega(c), 1.0, s.s0 + s0)
         K, n1, _, cv = manto(V, N, T, *tonos, s.s0 + s0, it, gasto, veta); K[tg == 4] = np.asarray(tonos[2]) * .55; K = mez(K, CENIZA, ceniza * sm(.2, .8, N[:, 1] + .3 * n1))
         if pinta: K = pinta(K, V, N, tg, n1, cv)
-        W = pesos(V) if callable(pesos) else s.torso_pesos(V, c) if pesos == 'torso' else parejo(np.where((tg == 1)[:, None], s.carne_pesos(V, c), s.torso_pesos(V, c)), T) if pesos == 'mangas' else s.carne_pesos(V, c, pesos); M = np.broadcast_to(np.asarray(M, float), (len(V), 4)).copy()
+        W = pesos(V) if callable(pesos) else s.torso_pesos(V, c) if pesos == 'torso' else parejo(np.where(s.es_manga(V, tg)[:, None], s.carne_pesos(V, c), s.torso_pesos(V, c)), T) if pesos == 'mangas' else s.carne_pesos(V, c, pesos); M = np.broadcast_to(np.asarray(M, float), (len(V), 4)).copy()
         if corta: V, T, N, K, W, M = C.recorta(V, T, corta(V, tg), N, K, W, M); N = u_(N)
         s.mete(nombre, V, N, T, K, M, W, meta, parte, piso=piso, **k); return V, W, c
     def suma(s, nombre, O, hueso, o=None, R=None, piso=.45, liviana=.45, parte=10, grupo=0, meta=9999, color=.02, **k):

@@ -1,0 +1,228 @@
+{
+ "id": "ballestero_oscuro",
+ "talla": 1.0,
+ "alto": 1.82,
+ "peso": 1.1,
+ "grupos": {
+  "1": "abrigo negro",
+  "2": "abrigo oliva",
+  "3": "abrigo vino",
+  "4": "máscara de dos vidrios",
+  "5": "máscara del tuerto",
+  "6": "el brazalete de la abadía",
+  "7": "las bolsas de lo que cobró"
+ },
+ "nota": "El ballestero que se quedó en la abadía. Los tiros (lanzar, atacar_1 de pie, atacar_2 rodilla en tierra) terminan con la ballesta armada y cargada. recargar empieza con la cuerda suelta: va después de un tiro solo si hay tiempo (2,8 s).",
+ "variantes": [
+  {
+   "n": "mercenario",
+   "grupos": [
+    1,
+    4,
+    6
+   ],
+   "peso": 4
+  },
+  {
+   "n": "tuerto",
+   "grupos": [
+    2,
+    5,
+    6
+   ],
+   "peso": 3
+  },
+  {
+   "n": "cobrador",
+   "grupos": [
+    3,
+    4,
+    7
+   ],
+   "peso": 2
+  }
+ ],
+ "luces": {
+  "luz_ojo": {
+   "color": [
+    1.7,
+    0.72,
+    0.18
+   ],
+   "alcance": 3.6,
+   "tipo": "vidrio",
+   "grupo": 5,
+   "nota": "solo el tuerto"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.28
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.3,
+   "cada": [
+    8,
+    18
+   ],
+   "nota": "se limpia los vidrios de la máscara"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.1
+  },
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.08,
+   "nota": "el tiro largo; el proyectil sale en suelta"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "prob": 3,
+    "nota": "de pie"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "prob": 2,
+    "nota": "rodilla en tierra"
+   }
+  ],
+  "recargar": {
+   "clip": "recargar",
+   "mezcla": 0.12,
+   "nota": "pisa el estribo y tira con la espalda"
+  },
+  "retroceder": {
+   "clip": "retroceder",
+   "mezcla": 0.16,
+   "nota": "hacia atrás sin dejar de apuntar: va hacia adelante en el tiempo, la zancada ya es la del retroceso"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.1
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.1
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.8,
+   "zancada": 2.847,
+   "natural": 2.79
+  },
+  {
+   "clip": "correr",
+   "desde": 3.8,
+   "zancada": 3.942,
+   "natural": 5.48
+  }
+ ],
+ "mezclaMarchas": 0.2,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 34,
+   "peso": 1.4,
+   "viento": 0.3,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 34,
+   "peso": 1.4,
+   "viento": 0.3,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_c_1",
+    "tela_c_2",
+    "tela_c_3"
+   ],
+   "rigidez": 34,
+   "peso": 1.4,
+   "viento": 0.3,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_d_1",
+    "tela_d_2",
+    "tela_d_3"
+   ],
+   "rigidez": 34,
+   "peso": 1.4,
+   "viento": 0.3,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_e_1",
+    "tela_e_2",
+    "tela_e_3"
+   ],
+   "rigidez": 34,
+   "peso": 1.4,
+   "viento": 0.3,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2",
+    "tela_f_3"
+   ],
+   "rigidez": 34,
+   "peso": 1.4,
+   "viento": 0.3,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_carcaj_1"
+   ],
+   "rigidez": 40,
+   "peso": 1.8,
+   "viento": 0,
+   "freno": 0.35
+  }
+ ]
+}

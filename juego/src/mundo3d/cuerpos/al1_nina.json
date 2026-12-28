@@ -1,0 +1,143 @@
+{
+ "id": "al1_nina",
+ "talla": 1.0,
+ "alto": 1.17,
+ "peso": 0.3,
+ "nota": "La niña. La muñeca cuelga de su mano izquierda. `jugar`: hace de muerto, la «matan» (evento `tajo`), cae de rodillas y se levanta; calza con `jugar` del niño si se la pone a 1 m delante de él.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     6,
+     13
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.35
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.06
+  },
+  "oficio": {
+   "clip": "jugar",
+   "mezcla": 0.45,
+   "nota": "muerto: el gruñido de mentira; tajo; cae; brinca: la risa"
+  },
+  "perseguir": {
+   "clip": "perseguir",
+   "mezcla": 0.15
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.578,
+   "natural": 2.32
+  },
+  {
+   "clip": "perseguir",
+   "zancada": 1.944,
+   "natural": 3.6
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_muneca_1"
+   ],
+   "rigidez": 30,
+   "peso": 1.4,
+   "viento": 0.1,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

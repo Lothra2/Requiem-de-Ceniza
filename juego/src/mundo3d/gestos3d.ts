@@ -10,7 +10,7 @@ import { NUBE } from './volumen';
 import { DE } from './solidos';
 import { GESTOS } from './gestos_de';
 
-const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), TAU = Math.PI * 2, KM = () => (calidad.movil ? 0.5 : 1), ARDE = 17;
+const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), TAU = Math.PI * 2, KM = () => (calidad.movil ? 0.5 : calidad.tope ? 1.6 : 1), ARDE = 17;
 /** Los que respiran (y echan vaho): los muertos no. */
 const VIVOS = new Set(['arcanista', 'thor', 'bandido', 'penitente', 'lobo_sombrio']);
 export class Gestos3D {

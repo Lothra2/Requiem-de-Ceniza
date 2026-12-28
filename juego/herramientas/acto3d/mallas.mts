@@ -147,7 +147,8 @@ function oclusion(ray: Rayos, p: V3, n: V3, plano: boolean): number {
 const AW = +(process.env.AW || 2048); let AH = 0; let px = new Uint8Array(0); const estantes: { y: number; h: number; x: number }[] = [];
 const asegurarAlto = (h: number) => { if (h <= AH) return; const nh = Math.ceil(h / 256) * 256, q = new Uint8Array(AW * nh * 4); q.set(px); px = q; AH = nh; };
 function hueco(w: number, h: number): [number, number] { let m: { y: number; h: number; x: number } | null = null; for (const e of estantes) if (e.h >= h && e.h <= h * 1.35 + 2 && e.x + w <= AW && (!m || e.h < m.h)) m = e; if (!m) { const y = estantes.length ? estantes[estantes.length - 1].y + estantes[estantes.length - 1].h : 0; m = { y, h, x: 0 }; estantes.push(m); asegurarAlto(y + h); } const r: [number, number] = [m.x, m.y]; m.x += w; return r; }
-{ const [x, y] = hueco(4, 4); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const k = ((y + j) * AW + x + i) * 4; px[k] = px[k + 1] = px[k + 2] = px[k + 3] = 255; } }
+/* (el rincón blanco: de ahí toman su color liso las piezas, en 1,5, y lo tallado por código, en 24: moldes3d.ts) */
+{ const [x, y] = hueco(32, 32); for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) { const k = ((y + j) * AW + x + i) * 4; px[k] = px[k + 1] = px[k + 2] = px[k + 3] = 255; } }
 
 // ------------------------------------------------------------------ una pieza entera
 interface Salida { v: number[]; n: number[]; uv: number[]; c: number[]; m: number[]; f: number[]; fuegos: [number, number, number, number, string][]; humo?: [number, number, number]; res?: any; tex: number }

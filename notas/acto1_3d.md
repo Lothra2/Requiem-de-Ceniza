@@ -62,9 +62,9 @@ La pausa, las opciones y las preguntas de sí o no van en una losa de la misma p
 | `coro3d.ts` | un coro grave al revés, muy bajo, hecho por código |
 
 - **La letra**: el hueco va casi negro (sangre vieja) y lleva un labio de hueso de **un punto entero que da toda la vuelta** (`labio` en `LETRA_GLSL`): brilla abajo y a la derecha, a media luz arriba y a la izquierda. Con el labio solo de un
-  lado, o con el hueco del color de la piedra, no se lee. Un punto entra entero en la letra o no entra (`tinta`): con los bordes a medias el labio sale a pedazos.
+  lado, o con el hueco del color de la piedra, no se lee. Un punto entra entero en la letra o no entra (`tinta`): con los bordes a medias el labio sale a pedazos. Tampoco puede brillar más de lo que brilla (0,195 en `altar3d.ts`): pasado de ahí florece, y su propio resplandor pone un velo gris encima del hueco.
 - **Los botones** se anotan en `__botonesVistos` (con `__medirBotones`): `acto_seguir`, `acto_elegir`, `acto_opciones`, `acto_idioma`, `pausa_*`, `op_*`, `pregunta_si` y `pregunta_no`.
-- **Prueba**: `portada.cjs pc|movil` hace el camino entero con clics y toques de verdad, en cinco partes que se corren sueltas (`PARTE=2,4`). Las partes 2 a 5 arrancan con una partida guardada de verdad (`portada_partida.json`).
+- **Prueba**: `portada.cjs pc|movil` hace el camino entero con clics y toques de verdad, en cinco partes que se corren sueltas (`PARTE=2,4`). Las partes 2 a 5 arrancan con partidas puestas: `portada_partida.json` es la del monje tal como la crea el juego (28 dic 2026), y la prueba le pone el nivel, el tiempo y una misión hecha.
 - **Mirarlo sin el juego**: `menu.cjs <salida> pc|1080|movil|vertical '[{"n":"a","js":"M.entra=9","va":2}]'` abre `menu_lab.html` (no se publica) con el reloj en la mano: `lab.pausa()`, `lab.opciones()`, `lab.pregunta()`.
 - Ojo: dentro de un sombreado (un texto entre comillas invertidas) un comentario con comillas invertidas corta el archivo y le rompe la página a todos.
 

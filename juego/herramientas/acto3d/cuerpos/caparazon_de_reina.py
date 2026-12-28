@@ -19,7 +19,7 @@ FI = [0, 7, 15, 24, 33, 42, 51, 58.5, 63, 66, 69, 78, 81, 84, 90]; SALE = [.000,
 def punto_v(b, fi, sale=0.0):
     """Un punto de la cáscara: b de 0 (adelante) a 1 (atrás), fi grados desde el lomo hasta el labio."""
     n = 2.25; f = math.radians(fi); H, W, R = float(HV(b)), float(WV(b)), float(RV(b)); s_, c_ = math.sin(f) ** (2 / n), max(0, math.cos(f)) ** (2 / n); q = v3(W * s_, R + (H - R) * c_, float(ZV(b))); no = uni(v3(s_ / max(W, .05), c_ / max(H - R, .05), 0)); return q + no * sale, no
-def corta(f): u = max(0.0, 1 - f / 58); return 1 - .25 * (1 - math.sqrt(max(0.0, 1 - u * u)))      # la punta de atrás de cada mitad va redonda, como un élitro: cuadrada, abierta parecía una tabla
+def corta(f): u = max(0.0, 1 - f / 58); return 1 - .20 * (1 - math.sqrt(max(0.0, 1 - u * u)))      # la punta de atrás de cada mitad va redonda, como un élitro: cuadrada, abierta parecía una tabla
 PIV = v3(.350, .335, -.250)      # de dónde se abre: el labio, a su costado
 def red_valva(dado):
     """La red cerrada de una mitad: por afuera del lomo al labio, el canto grueso y la vuelta por adentro."""
@@ -130,10 +130,15 @@ def huesos_mas(M):
         for l, m in (('l', v3), ('r', esp)): E.pon('valva_' + l, 'panza_1', m(PIV * k), fin=m(v3(.2, .7, -.5) * k))
     return f
 VARIANTES = {'reina': [1]}
+def trasera(L, k):
+    """Por atrás lo blando es cuero negro: cerrada, entre las dos puntas y la cola se ve lo oscuro de adentro y no lo que alumbra (si no, parece que ahí sí le entra)."""
+    for p in L:
+        if p.nombre != 'carne': continue
+        z = p.V[:, 2] / k; w = np.clip(np.maximum(sua(-.12, -.50, p.N[:, 2]) * sua(-.34, -.46, z), sua(-.50, -.575, z)) + .8 * sua(.44, .36, p.V[:, 1] / k) * sua(-.10, -.35, z), 0, 1); p.col = capa(p.col, C['negra'], .97 * w); p.mat = np.array(p.mat); p.mat[:, 3] *= 1 - w
 def malla():
     M = eg.Med(**MIA); E = eg.esqueleto(M, huesos_mas(M)); J_ = sb.Junta(E); J_.duro(lambda b: eg.escudo(b, M), 'lomo_2', 620, 300, p_escudo(M), h=.0066 * M.k, ang=44, grupo=1, nombre='escudo'); cuna(J_, M); eg.vientre(J_, M, 0, C['parda'], C['negra']); blando(J_, M)
     for sg, dado in ((1, 4), (-1, 9)): valva(J_, M, sg, dado, TAJOS[sg])
-    corona(J_, M); eg.anatomia(J_, M, 1.45, p_brazo(M), p_mano(M), p_verte(M), C['pulido'], 1.5); eg.pon_aguijon(J_, M, 1, C['pulido'], .55); eg.junturas(J_, M, C['junta'], C['hondo'], 0); eg.patas(J_, M, p_pata(M), C['pulido'] * .8, 0, 1.12); eg.boca_ojos(J_, M, '#ffb347', .8, 1.3); sb.aire(J_, VARIANTES.values(), .012 * 2, .30 * 2); return E, J_.L
+    corona(J_, M); eg.anatomia(J_, M, 1.45, p_brazo(M), p_mano(M), p_verte(M), C['pulido'], 1.5); eg.pon_aguijon(J_, M, 1, C['pulido'], .55); eg.junturas(J_, M, C['junta'], C['hondo'], 0); eg.patas(J_, M, p_pata(M), C['pulido'] * .8, 0, 1.12); eg.boca_ojos(J_, M, '#ffb347', .8, 1.3); sb.aire(J_, VARIANTES.values(), .012 * 2, .30 * 2); trasera(J_.L, M.k); return E, J_.L
 
 # ------------------------------------------------------------------ cómo se mueve
 RIT = 1.35
@@ -151,7 +156,7 @@ def antes(p, t, bucle):
     """De `va` a los tres giros de cada mitad y a la luz de adentro, que cerrada se queda debajo del piso (el motor no la apaga)."""
     va = p.get('va', 0.0); ti = p.get('tiembla', 0.0)
     for l, g in (('l', 0.0), ('r', 1.7)): q = va + p.get(f'v{l}a', 0.0); r = ti * math.sin(PI2 * (t * (1 if not bucle else 1)) * p.get('hz', 11) + g); p[f'v{l}_y'], p[f'v{l}_z'], p[f'v{l}_x'] = AY * q + .4 * r, AZ * min(q * 1.25, q * .6 + .4) + .8 * r, AX * q + 1.3 * r
-    p['luz_my'] = -3.4 * (1 - sua(.10, .55, va)) * 1.0; la = 1 + .035 * math.sin(PI2 * (t if bucle else t * 1.1) * (2 if bucle else 1)) * (.4 + va); p['bl_ex'], p['bl_ey'], p['bl_ez'] = p.get('bl_ex', la), p.get('bl_ey', la), p.get('bl_ez', 1.0); return p
+    p['luz_my'] = -3.4 * (1 - sua(.10, .55, va)) * 1.0; la = 1 + .035 * math.sin(PI2 * (t if bucle else t * 1.1) * (2 if bucle else 1)) * (.4 + va); w = p.get('bl_w'); ci = 1 - sua(.02, .5, va); p['bl_ex'], p['bl_ey'], p['bl_ez'] = (la if w is None else w) * (1 - .06 * ci), (la if w is None else w) * (1 - .10 * ci), (1.0 if w is None else w) * (1 - .22 * ci); return p      # (cerrada, lo blando va encogido: que no asome por atrás, entre las dos puntas)
 def clips(E, M):
     propios = {}
     def mas(h, b0, ge, tiembla, PESO): _mas(E, M, h, b0, ge, tiembla, PESO)
@@ -206,7 +211,7 @@ def muerte(E, M, h, b0, NAD):
     def f(p, t):
         for j, k_ in enumerate(PATAS): r = ((j * 5) % 8) / 8; u = S(1.35 + .5 * r, 2.0 + .5 * r, t); te = sum(math.exp(-((t - c) / .05) ** 2) for c in (1.15 + .2 * r, 1.7 + .3 * r)); p[k_ + '_a'] += 26 * u + 9 * te; p[k_ + '_b'] += 40 * u - 26 * te; p[k_ + '_d'] += 20 * u
         for i in range(9): c = 1.25 + .16 * ((i * 4) % 9); w = 1 - S(c, c + .10, t); w = max(.02, w); p[f'e{i + 1}_ex'], p[f'e{i + 1}_ey'], p[f'e{i + 1}_ez'] = w, w, w
-        w = 1 - .97 * S(2.35, 3.05, t); p['bl_ex'], p['bl_ey'], p['bl_ez'] = w, w, w; mira_o(p, 30 * math.sin(9 * t) * (1 - S(1.0, 1.6, t)), -12 * S(.9, 1.3, t))
+        w = 1 - .97 * S(2.35, 3.05, t); p['bl_w'] = w; mira_o(p, 30 * math.sin(9 * t) * (1 - S(1.0, 1.6, t)), -12 * S(.9, 1.3, t))
         if t * RIT >= T0 and MUERTE:
             u = min((t * RIT - T0) * 30, len(MUERTE['l'][0]) - 1.0); a = int(u); b = min(a + 1, len(MUERTE['l'][0]) - 1); w = u - a; p['_sueltas'] = {'valva_' + l: (MUERTE[l][0][a] * (1 - w) + MUERTE[l][0][b] * w, ma.slerp(MUERTE[l][1][a], MUERTE[l][1][b], w), 1.0) for l in 'lr'}
     CL = [(0, b1), (.12, dict(z=-.10, y=.040, cabeceo=-9, pecho=8, va=.12, tiembla=3, **cola(164, 142, 112, 72, 26, -34), **pin(y=36, p=36, c=-12, a=54), **bo(30, -12))), (.45, dict(y=-.03, z=-.11, guinada=9, va=.05, tiembla=4, **cola(150, 128, 104, 74, 40, 0))), (.70, dict(y=-.06, guinada=-4, tiembla=6, va=.10, **cola(146, 122, 96, 60, 16, -40))), (.95, dict(y=.030, cabeceo=-8, tiembla=0, va=1.12, **cola(120, 104, 92, 80, 66, 50), **pin(y=40, p=44, c=-16, a=58), **{**sue(20, 48, 26, 10, 4), **{k_ + '_s': 0 for k_ in PATAS}})), (1.30, dict(y=-.120, cabeceo=2, va=1.0, **cola(150, 140, 128, 114, 100, 84), w1=10, w2=8, **pin(y=30, p=2, c=-6, a=34), **{k_ + '_s': .6 for k_ in PATAS})), (1.60, dict(y=-.235, alabeo=4, **cola(176, 168, 158, 146, 134, 120), w1=24, w2=22, w3=14, **pin(y=28, p=-3, c=2, a=18), **{k_ + '_s': 1 for k_ in PATAS})), (1.95, dict(y=-.245, w1=32, w2=32, w3=26, w4=20, w5=14, w6=8, **cola(196, 188, 182, 180, 178, 172), **pin(y=24, p=-6, c=10, a=10))), (3.4, dict(y=-.248, alabeo=4, guinada=-4, va=1.0, w1=33, w2=34, w3=28, w4=22, w5=16, w6=12, **cola(197, 188, 182, 180, 179, 174), **pin(y=22, p=-7, c=14, a=6), **bo(4, 0)))]

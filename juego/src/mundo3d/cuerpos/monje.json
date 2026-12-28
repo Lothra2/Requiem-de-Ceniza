@@ -58,6 +58,70 @@
    "arma_2"
   ]
  },
+ "acciones": {
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "cada": [
+     6,
+     13
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.25
+   },
+   {
+    "clip": "quieto_3",
+    "cada": [
+     6,
+     13
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.25
+   },
+   {
+    "clip": "quieto_4",
+    "cada": [
+     6,
+     13
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.25
+   },
+   {
+    "clip": "quieto_5",
+    "cada": [
+     6,
+     13
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.25
+   },
+   {
+    "clip": "quieto_6",
+    "cada": [
+     6,
+     13
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.25
+   }
+  ]
+ },
  "luces": {
   "luz_brasa": {
    "color": [

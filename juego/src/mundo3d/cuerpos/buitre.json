@@ -1,0 +1,94 @@
+{
+ "id": "buitre",
+ "talla": 1.0,
+ "alto": 1.25,
+ "peso": 0.6,
+ "nota": "1,02 m de pico a cola y 2,4 de punta a punta. El origen es el piso, entre los pies. En volar y planear el cuerpo va acostado y centrado en el origen. `alto` es para que la esfera de recorte abarque las alas abiertas: parado mide 0,72.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "pardo",
+   "grupos": [],
+   "peso": 5
+  },
+  {
+   "n": "grande",
+   "grupos": [],
+   "talla": 1.14,
+   "peso": 2
+  },
+  {
+   "n": "joven",
+   "grupos": [],
+   "talla": 0.86,
+   "peso": 2
+  }
+ ],
+ "eligeVariante": "al azar por peso",
+ "cadenas": [],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "cuello_1": 0.25,
+   "cuello_2": 0.25,
+   "cabeza": 0.45
+  },
+  "giroMax": 80,
+  "alzaMax": 35
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "posado",
+   "mezcla": 0.3
+  },
+  "espera": [
+   {
+    "clip": "grazna",
+    "mezcla": 0.15,
+    "cada": [9, 30],
+    "nota": "abre las alas y riñe (evento grazna)"
+   },
+   {
+    "clip": "seca",
+    "mezcla": 0.5,
+    "cada": [20, 60],
+    "nota": "las alas abiertas al sol, bucle"
+   }
+  ],
+  "comer": {
+   "clip": "comer",
+   "mezcla": 0.35,
+   "nota": "tironea dos veces y traga (eventos arranca, arranca_2). El pico toca 0,55 m adelante"
+  },
+  "despega": {
+   "clip": "despega",
+   "mezcla": 0.1,
+   "nota": "los pies sueltan el piso en `suelta` (0,52 s). Al final hay que haberlo subido 0,42 m; sigue con volar desde 0"
+  },
+  "volar": {
+   "clip": "volar",
+   "mezcla": 0.1,
+   "nota": "un aletazo por ciclo, a unos 9 m/s"
+  },
+  "planear": {
+   "clip": "planear",
+   "mezcla": 0.5,
+   "nota": "bucle de 4 s para dar vueltas alto"
+  },
+  "aterriza": {
+   "clip": "aterriza",
+   "mezcla": 0.15,
+   "nota": "empieza centrado en el origen como planear; el origen llega al piso en `toca` (0,66 s)"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "volar",
+   "natural": 19.7
+  },
+  {
+   "clip": "planear",
+   "natural": 19.7
+  }
+ ]
+}

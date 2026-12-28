@@ -9,10 +9,11 @@ import { calmaTrasJefe, type Juego, type Monstruo } from '../juego/mundo';
 import { PELICULA } from '../mundo/actos';
 import { alista3d, entrar3d, m3, type Mundo3D } from './escena3d';
 import { ss } from './entrada3d';
+import { Haces3D } from './haces3d';
 import { Marca3D } from './cierre3d';
 import { pintaBrasa } from './final_abadesa';
 import { Khamer3D } from './khamer3d';
-import { EN, FAROL, Rio } from './cine_rio';
+import { EN, FAROL, Rio, Telon } from './cine_rio';
 import { calidad } from './luz';
 import { DE } from './solidos';
 import { NUBE } from './volumen';
@@ -40,7 +41,7 @@ export class Cierre2 {
         paso: (t, dt) => {
           this.heroe('quieto', t, Math.atan2(this.R[0] - this.yo[0], this.R[1] - this.yo[1])); const m = M(), y0 = pie(...this.R), B: V3 = this.brasa ?? [this.R[0], y0 + 6, this.R[1]], k0 = ss(0.4, 3.2, t), Y = mz(B[1], y0 + 4.7, k0), u = Math.max(0, Math.min(1.3, (t - 5.55) / 2.5)), c = this.hoyo(), k = ss(0, 0.5, u), b: V3 = [mz(B[0], c[0], k), Y + Math.sin(t * 1.7) * 0.12 * (1 - Math.min(1, u * 4)) + 96 * u ** 2.15, mz(B[2], c[1], k)], se = ss(3.5, 5.3, t); pintaBrasa(m, b[0], b[1], b[2], 1.3 + 0.35 * se + u * 2, 1 - 0.35 * se * (1 - ss(5.4, 5.7, t)), dt, { rayos: 0.3 * ss(5.5, 5.9, t) });
           // su sombra, que recién se había acostado, se deshace en hilos negros y sube con ella
-          const f = this.khamer()?.fin; if (f) f.va = se; if (se > 0 && se < 1) { const [rx, rz] = f?.rumbo ?? [0.93, 0.37], n = Math.round(dt * 90 * KM()) + 1; for (let i = 0; i < n; i++) { const s = 7.4 * (0.05 + 0.9 * R()) * 0.86, l = rnd(-1, 1), x = this.R[0] + rx * s - rz * l, z = this.R[1] + rz * s + rx * l, q = rnd(0.5, 0.9); m.motas.echa({ x, y: y0 + 0.1, z, vx: ((b[0] - x) / q) * 0.9, vy: (b[1] - y0) / q, vz: ((b[2] - z) / q) * 0.9, dur: q, r: 1.5, g: 0.9, b: 3.8, ta: rnd(0.02, 0.034), gr: 0, roce: 0 }); if (R() < 0.34) m.poder.nubes.echa({ x, y: y0 + 0.25, z, r: rnd(0.35, 0.6), dur: q, cl: NUBE.humo, toma: 0.03, k: 0.9, crece: -0.3, vx: ((b[0] - x) / q) * 0.9, vy: ((b[1] - y0) / q) * 0.92, vz: ((b[2] - z) / q) * 0.9, lento: 0, est: 1.4 }); } }
+          const f = this.khamer()?.fin; if (f) f.va = se; if (se > 0 && se < 1) { const [rx, rz] = f?.rumbo ?? [0.93, 0.37], n = Math.round(dt * 90 * KM()) + 1; for (let i = 0; i < n; i++) { const s = 7.4 * (0.05 + 0.9 * R()) * 0.86, l = rnd(-1, 1), x = this.R[0] + rx * s - rz * l, z = this.R[1] + rz * s + rx * l, q = rnd(0.5, 0.9); m.motas.echa({ x, y: y0 + 0.1, z, vx: ((b[0] - x) / q) * 0.9, vy: (b[1] - y0) / q, vz: ((b[2] - z) / q) * 0.9, dur: q, r: 0.85, g: 0.24, b: 2.5, ta: rnd(0.014, 0.024), gr: 0, roce: 0 }); if (R() < 0.3) m.poder.nubes.echa({ x, y: y0 + 0.2, z, r: rnd(0.2, 0.38), dur: q, cl: NUBE.humo, toma: 0.03, k: 0.7, crece: -0.2, vx: ((b[0] - x) / q) * 0.9, vy: ((b[1] - y0) / q) * 0.92, vz: ((b[2] - z) / q) * 0.9, lento: 0, est: 1.4 }); } }
           this.una('sube', 5.6, t, () => { this.sacude = 0.5; const [x, z] = this.R; for (let i = 0; i < 40 * KM(); i++) { const a = R() * TAU, r = rnd(0.5, 6); m.motas.echa({ x: x + Math.cos(a) * r, y: y0 + rnd(0.2, 4), z: z + Math.sin(a) * r, vx: -Math.cos(a) * r * 0.5, vy: rnd(9, 22), vz: -Math.sin(a) * r * 0.5, dur: rnd(1, 2.2), r: 6, g: 2.1, b: 0.45, ta: rnd(0.03, 0.07), gr: -3, roce: 0.2 }); } });
         },
         vista: (t) => { const k = ss(0, 5.2, t), q = ss(5.75, 7.9, t), y0 = pie(...this.R), a = en(this.R, -(10.2 - 1.6 * k), 1.5 - 0.6 * k), b = en(this.R, mz(0.9, 2.6, q), 0.35); return { p: [a[0], y0 + 1.15 + 0.15 * k, a[1]], m: [b[0], y0 + 2.2 + 75 * q * q, b[1]], fov: mz(50, 62, q), baja: 0 }; } },
@@ -113,10 +114,41 @@ export class Cierre2 {
 const suena = (s: Son) => { try { if (s.cine) Sonido.cine(s.id, { vol: s.vol ?? 1, tono: s.tono }); else Sonido.efecto(s.id as any, { vol: s.vol ?? 1, tono: s.tono ?? 1 }); } catch { /* sin sonido */ } };
 void FAROL;
 
-/** La última toma: el primer plano de quien se esté jugando, con la Marca que late en el pecho a compás de unos tambores que nadie toca, y la cámara que sube hasta donde se juega. */
+/** La última toma: el primer plano de quien se esté jugando, con la Marca que late en el pecho a compás de unos tambores que nadie toca, y la cámara que sube hasta donde se juega.
+ *  El blanco de la cámara es el hueso del pecho, en el mundo, y el cuadro va de un poco debajo de la Marca hasta un poco de aire sobre la cabeza: sirve igual con quien es alto, con quien es bajo y con quien anda encorvado. */
 export class Marca2 extends Marca3D {
-  constructor(M: Mundo3D, j: Juego) { super(M, j); const al = M.heroe ? M.heroe.c.md.alto * M.heroe.c.talla : 4.2; this.tomas = [{ t: 0, f: 0, d: 0.1, a: al * 0.78, az: -20, el: -2, D: 4.9, fov: 30, baja: 0 }, { t: 5.6, f: 0, d: 0, a: al * 0.84, az: -9, el: 1, D: 3.7, fov: 29, baja: 0 }]; }
+  private pe = new T.Vector3(); private ca = new T.Vector3(); private v = new T.Vector3(); private ya = false; private telon = new Telon(); private cara: any = null; private pul: any; private tL = 0; private donde: V3; private rayas: [number, number, number, number][] = [];
+  constructor(M: Mundo3D, j: Juego) {
+    super(M, j); this.donde = MARCA[j.heroe.d.clase] ?? MARCA.arcanista; { const q = (this as any).hace, i = M.extra.indexOf(q); if (i >= 0) M.extra.splice(i, 1); } /* (acá la Marca se dibuja de cerca y sobre la ropa de cada uno: la de cierre3d.ts va a la misma distancia del hueso para todos) */
+    for (let i = -5; i <= 5; i++) this.rayas.push([Math.sin(i * 1.7) * 0.011, i * 0.025, 1 - Math.abs(i) / 8, 0]); let s = 5; const r = () => ((s = (s * 16807) % 2147483647) & 0xffff) / 65536; for (const [a0, n] of [[0.5, 7], [1.25, 5], [2.5, 6], [3.5, 7], [4.35, 5], [5.6, 6]] as [number, number][]) { let a = a0, x = Math.cos(a) * 0.03, y = Math.sin(a) * 0.05; for (let k = 0; k < n; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * 0.026; y += Math.sin(a) * 0.026; this.rayas.push([x, y, 0.62 * (1 - k / (n + 1.5)), Math.hypot(x, y)]); } }
+    this.sigue(9); this.pul = { paso: (dt: number) => this.late2(dt), entra: (p: any) => p.humo.add(this.telon.malla) }; M.extra.push(this.pul); (globalThis as any).__pintor3d?.humo.add(this.telon.malla); this.telon.malla.visible = false;
+  }
+  /** Dónde están su pecho y su cabeza, y los dos encuadres que salen de ahí: el pecho en el medio con la cara adentro, y más cerca, con los ojos en el tercio de arriba y la Marca abajo. */
+  private sigue(dt: number) {
+    const a = this.M.heroe; let pe = 2.9, co = 3.95, f = 0, d = 0; if (a) { const p = a.c.hueso('spine_03', this.v).clone(), c = a.c.hueso('Head', this.v), k = this.ya ? 1 - Math.exp(-dt * 1.2) : 1; if (p.y > a.c.y + 0.8 && c.y > p.y && Math.hypot(p.x - this.x, p.z - this.z) < 3) { this.pe.lerp(p, k); this.ca.lerp(c, k); this.ya = true; } } if (this.ya) { pe = this.pe.y - this.y; co = this.ca.y - this.y + ALTO_CABEZA; const x = this.pe.x - this.x, z = this.pe.z - this.z; f = -(x + z) * 0.7071; d = (x - z) * 0.7071; }
+    const m0 = co + 0.16 - (pe + 0.05), b1 = pe - 0.55, m1 = (co + 0.2 - b1) / 2, D = (m: number, fov: number) => m / Math.tan((fov * Math.PI) / 360); this.tomas = [{ t: 0, f, d, a: pe + 0.05, az: -22, el: -3, D: D(m0, 30), fov: 30, baja: 0 }, { t: 5.6, f, d, a: b1 + m1, az: -9, el: 1, D: D(m1, 29), fov: 29, baja: 0 }];
+  }
+  /** La Marca: apagada al principio, se enciende de golpe (`PRENDE`) y las grietas le corren hacia afuera. Una astilla con sus grietas, que late (lub-dub) y manda cada latido hacia afuera. Su luz le sube a la cara, y lo de atrás se hunde mientras la cámara está cerca. */
+  private late2(dt: number) {
+    const M = this.M, a = M.heroe, t = this.t; { const ha = (M.extra as any[]).find((o) => o instanceof Haces3D) as Haces3D | undefined; if (ha && t < 9) ha.fuerza.value = mz(0.07, 1, ss(5.6, 8.6, t)); } if (!a || t > 8.4) { if (this.cara) { this.cara.dura = 0; this.cara = null; } this.telon.malla.visible = false; return; }
+    this.tL = t - PRENDE - 0.02 + 0.1; void dt; const late = (q: number) => { q = ((q % 1.12) + 1.12) % 1.12; return Math.exp(-(((q - 0.1) / 0.07) ** 2)) + 0.75 * Math.exp(-(((q - 0.34) / 0.08) ** 2)); }, en = ss(PRENDE - 0.06, PRENDE + 0.06, t) * (1 - ss(7.2, 8.4, t)) * (0.8 + 0.5 * ss(1, 5, t)), golpe = 1.5 * Math.exp(-(((t - PRENDE - 0.06) / 0.2) ** 2)), k = (late(this.tL) + 0.2) * en + golpe * en + 0.04 * ss(0.2, 1, t) * (1 - en);
+    const v = a.c.hueso('spine_03', this.v), g = a.giro, sx = Math.sin(g), sz = Math.cos(g), tx = Math.cos(g), tz = -Math.sin(g), [ar, la, fu] = this.donde, x = v.x + sx * fu + tx * la, y = v.y + ar, z = v.z + sz * fu + tz * la, du = Math.max(0.03, dt * 1.15);
+    for (const [q, w, f, d] of this.rayas) { const b = d > 0 ? (late(this.tL - d * 0.9) * 0.95 + 0.16 + golpe * 0.6) * en * f * ss(0, 0.05, (t - PRENDE) * 0.42 - d) : k * f; if (b < 0.02) continue; M.motas.echa({ x: x + tx * q, y: y + w, z: z + tz * q, dur: du, r: (d > 0 ? 8 : 13) * b, g: (d > 0 ? 1.7 : 2.4 + 3.2 * k) * b, b: (d > 0 ? 0.3 : 0.9 * k) * b, ta: d > 0 ? 0.0115 : 0.0135 + 0.006 * b, gr: 0, roce: 0 }); }
+    this.una('prende', PRENDE, () => { for (let i = 0; i < 34 * KM() + 6; i++) { const q = R() * TAU, r = rnd(0.3, 1.5); M.motas.echa({ x, y, z, vx: tx * Math.cos(q) * r + sx * rnd(0.3, 1.1), vy: Math.sin(q) * r + 0.9, vz: tz * Math.cos(q) * r + sz * rnd(0.3, 1.1), dur: rnd(0.4, 1.1), r: 10, g: 3.4, b: 0.8, ta: rnd(0.01, 0.022), gr: 1.6, roce: 1.2 }); } });
+    if (R() < dt * 10 * k) M.motas.echa({ x, y, z, vx: rnd(-0.4, 0.4) + sx * 0.4, vy: rnd(0.5, 1.6), vz: rnd(-0.4, 0.4) + sz * 0.4, dur: rnd(0.6, 1.3), r: 7, g: 2, b: 0.4, ta: rnd(0.011, 0.02), gr: -1, roce: 0.8 });
+    const L = (this.cara ??= M.luz(x, y, z, 3, [0, 0, 0], 1e9, 0)); L.x = x + sx * 0.5; L.y = y - 0.06; L.z = z + sz * 0.5; L.r = 2.6 + 1.1 * Math.min(1.6, k); L.c0 = [4 * k, 0.95 * k, 0.2 * k]; L.vive = 0; this.telon.pon(this.cam, v.x, v.y, v.z, 1.5, 0.92 * (1 - ss(5.7, 6.7, t)));
+  }
+  /** Mientras la cámara sube, la cabeza no se sale por arriba: si está por salirse, el cuadro sube con ella. */
+  override encuadra(cx: number, cy: number, w: number, h: number): T.PerspectiveCamera { const c = super.encuadra(cx, cy, w, h), a = this.M.heroe; if (a && this.ya && this.t < this.hito.fin) { const q = a.c.hueso('Head', this.v); q.y += ALTO_CABEZA; q.project(c); if (q.z < 1 && q.y > 0.84) { c.projectionMatrix.elements[9] += q.y - 0.84; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); } } return c; }
+  override paso(dt: number, j: Juego) { super.paso(dt, j); if (this.t < 6) this.sigue(dt); }
+  override tira() { const M = this.M, i = M.extra.indexOf(this.pul); if (i >= 0) M.extra.splice(i, 1); if (this.cara) this.cara.dura = 0; this.telon.tira(); super.tira(); }
 }
+/** A qué segundo de la toma se enciende (los latidos que siguen, y los que suenan, cuentan desde acá). */
+const PRENDE = 1.3;
+/** De la base de la cabeza a la coronilla, con el pelo (celdas). */
+const ALTO_CABEZA = 0.52;
+/** Dónde lleva la Marca cada uno, desde el hueso del pecho: cuánto más arriba, a qué costado y cuánto más afuera, para que quede sobre la ropa y a la vista (medido con herramientas/acto3d/previa_marca.mts). */
+const MARCA: Record<string, V3> = { arcanista: [0.02, -0.05, 0.3], monje: [0.24, 0, 0.42], alquimista: [0.1, 0, 0.43] };
 
 // ------------------------------------------------------------------ puesto en el juego
 G.__cierreActo2 = !!G.__probarCierre2; // (final_khamer.ts: la brasa se queda latiendo encima de los restos, porque la suelta esta película)
@@ -148,7 +180,7 @@ export function pasoCierre(j: Juego, dt: number): boolean {
   if (fase === 'toma' && !saltar && c.t > 1.2) { ctx.save(); ctx.globalAlpha = 0.45; textoGotico(E.tactil ? (en ? 'Touch to skip' : 'Toca para saltar') : en ? 'Click to skip' : 'Clic para saltar', W - 14, H - 14, Math.max(10, H * 0.021), { alin: 'right', tono: 'ceniza' as any }); ctx.restore(); }
   cartelActo(dt, en); return true;
 }
-function aLaMarca(j: Juego) { const c = C!; j.heroe.x = c.yo[0]; j.heroe.y = c.yo[1]; F = new Marca2(m3.M!, j); if (saltar) F.t = 6; else { for (const [i, t] of [0.35, 1.47, 2.59, 3.71, 4.83].entries()) setTimeout(() => { if (F) suena({ t: 0, id: 'latido', cine: true, vol: 0.8 + i * 0.1 }); }, t * 1000); suena({ t: 0, id: 'dron_marca', cine: true }); setTimeout(() => { if (F) suena({ t: 0, id: 'tambores', cine: true, vol: 0.55 }); }, 1900); } }
+function aLaMarca(j: Juego) { const c = C!; j.heroe.x = c.yo[0]; j.heroe.y = c.yo[1]; F = new Marca2(m3.M!, j); if (saltar) F.t = 6; else { for (const [i, t] of [0, 1, 2, 3, 4].map((q) => PRENDE - 0.06 + q * 1.12).entries()) setTimeout(() => { if (F) suena({ t: 0, id: 'latido', cine: true, vol: 0.8 + i * 0.1 }); }, t * 1000); suena({ t: 0, id: 'dron_marca', cine: true }); setTimeout(() => { if (F) suena({ t: 0, id: 'tambores', cine: true, vol: 0.55 }); }, 1900); } }
 /** Lo que se lee, abajo y en el medio. */
 function linea(f: Frase, t: number, en: boolean) { const k = ss(f.a, f.a + 0.45, t) * (1 - ss(f.b - 0.45, f.b, t)); if (k < 0.01) return; const l = typeof f.n === 'number' ? PELICULA[2][f.n] : { es: f.n[0], en: f.n[1] }, voz = f.voz || !!(l as any).voz; let s = en ? l.en : l.es; if (voz) s = en ? `“${s}”` : `«${s}»`; const tam = Math.max(15, Math.min(27, H * 0.037)), max = W * 0.86, R0: string[] = []; let r = ''; for (const p of s.split(' ')) { const q = r ? r + ' ' + p : p; if (q.length * tam * 0.62 > max && r) { R0.push(r); r = p; } else r = q; } R0.push(r); ctx.save(); { const h = tam * 1.5 * (R0.length + 1.6), g = ctx.createLinearGradient(0, H - h * 1.5, 0, H); g.addColorStop(0, 'rgba(2,2,4,0)'); g.addColorStop(1, 'rgba(2,2,4,.72)'); ctx.globalAlpha = k; ctx.fillStyle = g; ctx.fillRect(0, H - h * 1.5, W, h * 1.5); } R0.forEach((q, i) => textoGotico(q, W / 2, H * 0.915 - (R0.length - 1 - i) * tam * 1.45, tam, { alin: 'center', tono: (voz ? [196, 150, 255] : [242, 230, 204]) as any, max, brillo: voz ? 0.1 : 0.2 })); ctx.restore(); }
 /** Mientras se arma la otra tierra: el negro con la Marca que late, a puntos gruesos. */

@@ -9,7 +9,7 @@ from gente_gestos import Acto, camina, anda, H2, at, n3
 from gente import C, cu, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm
 from vecinos import derecho_q
 MANO_FRASCO = dict(tira_alto='l', tira_reves='l', tira_bajo='l', tira_giro='l', tira_salto='l', tira_dos='dos', tira_crisol='dos', al_cielo='l', planta='l', bebe='l', bebe_fuerte='l', mezcla='dos', sopla='l', lanzar='l')      # qué mano lleva el frasco de cada poder
-EN_MANO = {}                                                                                           # en qué clips, y desde cuándo hasta cuándo, se ve su propio frasco en la mano (el de cada poder lo dibuja el poder)
+EN_MANO = dict(quieto_2=[.34, 3.80], fogata=[0, 99], elegido=[0, 1.95])                                                                                           # en qué clips, y desde cuándo hasta cuándo, se ve su propio frasco en la mano (el de cada poder lo dibuja el poder)
 CODO_R, CODO_L = (-.80, -.75, -.40), (.55, -1.0, -.25)
 _1 = lambda x: np.asarray(x, float)[:, None]
 def curva3(t, *K):
@@ -69,7 +69,7 @@ def a_la_rodilla(m, m2, k, alza=.035):
     m.puestos = True; return m
 def pies_de_guardia(p): return dict(l=(.115 * p.e, .070 * p.e, 16), r=(-.118 * p.e, -.060 * p.e, -24))
 def clips(p, solo=None):
-    EN_MANO.update(quieto_2=[.34, 3.80], fogata=[0, 99], elegido=[0, 1.95]); L, e = Lavit(p), p.e; O = []; quiero = lambda *n: solo is None or any(x in solo for x in n); W = lambda *q: n3(*q) * e; PL, PR = pies_de_guardia(p)['l'], pies_de_guardia(p)['r']; con, S = L.con, L.S
+    L, e = Lavit(p), p.e; O = []; quiero = lambda *n: solo is None or any(x in solo for x in n); W = lambda *q: n3(*q) * e; PL, PR = pies_de_guardia(p)['l'], pies_de_guardia(p)['r']; con, S = L.con, L.S
     def acto(dur, fps=30, bucle=False):
         """Un clip de pie. `m.esp`: en cuánto deja la guardia al empezar y en cuánto vuelve al final (None: no pasa por ella)."""
         m = Acto(p, dur, fps, bucle); m.pl = {'l': list(PL), 'r': list(PR)}; m.esp = None if bucle else (.10, .24); m.perchas = []; li = m.listo

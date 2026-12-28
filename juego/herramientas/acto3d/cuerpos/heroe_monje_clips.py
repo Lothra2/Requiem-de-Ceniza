@@ -76,12 +76,12 @@ class Kata(M.Acto):
                 j = min(s.n - 1, int(round(t_ * s.fps))); g, t3 = qinv(G3[j]), T3[j]
                 if isinstance(m, J_): m, g, t3 = m.m, qinv(s.g0), s.t0
                 if isinstance(m, E_): m = m.mano(T3[j] + qrot(G3[j], ho + n3(-.012 * sd, .008, .030) - T30), largo)
-                V.append(np.concatenate([qrot(g, m[:3] - t3), qrot(g, m[3:6]), qrot(g, m[6:9]), qrot(g, m[9:12])]))
-            W = hermite(s.t, [q[0] for q in L], V, [q[2] for q in L], s.D if s.bucle else None); W[:, :3] += s.mas.get('m' + l, 0); lo = W[:, :3] + T30
+                q_ = punto_mano(qrot(g, m[3:6]), qrot(g, m[6:9])); q_ = -q_ if V and V[-1][6:10] @ q_ < 0 else q_; V.append(np.concatenate([qrot(g, m[:3] - t3), qrot(g, m[9:12]), q_]))      # la mano va de un momento al otro por el giro más corto
+            W = hermite(s.t, [q[0] for q in L], V, [q[2] for q in L], s.D if s.bucle else None); W[:, :3] += s.mas.get('m' + l, 0) + rodea(s.t, [q[0] for q in L], W[:, :3] + T30 - ho, sd); lo = W[:, :3] + T30
             # el hombro acompaña: sube cuando la mano pasa de la oreja, adelanta cuando estira
             o = s.T0[s.e.i[f'upperarm_{l}']]; v = lo - o; d = np.linalg.norm(v, axis=1); es = sm(.36, .60, d); h = s.canal('h' + l) + s.mas.get('h' + l, 0); up = 20 * sm(-.02, .42, v[:, 1]) + h[:, 0]; ad = 17 * es * np.clip(v[:, 2] / np.maximum(d, .1), -.5, 1) + 9 * sm(.10, -.20, v[:, 0] * sd) + h[:, 1]; ax = lambda e: qrot(G3, np.broadcast_to(e, (s.n, 3)))
             for eje, g in ((Z_, up * sd), (Y_, -ad * sd)): q = s.mundo()[1][:, s.e.i[f'clavicle_{l}']]; s.orienta(f'clavicle_{l}', qmul(np.stack([qeje(a, math.radians(b)) for a, b in zip(ax(eje), g)]), q))
-            meta = T3 + qrot(G3, lo - T30); s.mano(l, meta, qrot(G3, W[:, 9:12])); s.orienta(f'hand_{l}', np.stack([punto_mano(a, b) for a, b in zip(qrot(G3, u_(W[:, 3:6])), qrot(G3, u_(W[:, 6:9])))])); s.fuera[l] = np.linalg.norm(s.hueso(f'hand_{l}') - meta, axis=1)
+            meta = T3 + qrot(G3, lo - T30); s.mano(l, meta, qrot(G3, W[:, 3:6])); s.orienta(f'hand_{l}', qmul(G3, qnor(W[:, 6:10]))); s.fuera[l] = np.linalg.norm(s.hueso(f'hand_{l}') - meta, axis=1)
             q = s.canal('d' + l) + s.mas.get('d' + l, 0); s.dedos(l, q[:, 0], q[:, 1], otros=q[:, 2])
         return s
     def dedos(s, l, cierra=0.0, pulgar=None, abre=0.0, otros=None):
@@ -123,21 +123,21 @@ class Kata(M.Acto):
                     else: v = q.v.copy()
                     if not isinstance(q, H_): v[:3] -= hip[jx]
                     if getattr(q, 'solo', False): R3 = qrot(np.broadcast_to(qmul(Qp[jx, ip], qinv(s.Q0[ip])), (3, 4)), np.eye(3)); l_ = u_(v[:3]); v[9:12] = u_(R3[2] * -(l_ @ R3[1]) + R3[1] * (l_ @ R3[2]) + R3[0] * .10 * sd)      # la rodilla mira al frente del cuerpo, girada con el muslo: nunca se da vuelta
-                    R_ = f_rot(-yaw[jx]); L.append(np.concatenate([R_ @ v[3 * c_:3 * c_ + 3] for c_ in range(4)]))
-                v = hermite(t[k], [q[0] for q in G_], L, [q[2] for q in G_]); R_ = np.stack([f_rot(y) for y in yaw[k]]); q = np.einsum('fij,fcj->fci', R_, v.reshape(-1, 4, 3)); tob[k] = q[:, 0] + hip[k]; fr[k], pl[k], ro[k] = u_(q[:, 1]), q[:, 2], u_(q[:, 3]); i = j
+                    R_ = f_rot(-yaw[jx]); z_ = R_ @ u_(v[3:6]); y_ = -(R_ @ v[6:9]); y_ = u_(y_ - z_ * (y_ @ z_)); q_ = cu.qdem(np.stack([np.cross(y_, z_), y_, z_], 1)); q_ = -q_ if L and L[-1][6:] @ q_ < 0 else q_; L.append(np.concatenate([R_ @ v[:3], R_ @ v[9:12], q_]))
+                v = hermite(t[k], [q[0] for q in G_], L, [q[2] for q in G_]); R_ = np.stack([f_rot(y) for y in yaw[k]]); q = np.einsum('fij,fcj->fci', R_, v[:, :6].reshape(-1, 2, 3)); tob[k] = q[:, 0] + hip[k]; qf = qnor(v[:, 6:10]); fr[k], pl[k], ro[k] = np.einsum('fij,fj->fi', R_, qrot(qf, np.broadcast_to(Z_, (len(qf), 3)))), np.einsum('fij,fj->fi', R_, qrot(qf, np.broadcast_to(-Y_, (len(qf), 3)))), u_(q[:, 1]); i = j
                 for g_, sg in ((G_[0], 1), (G_[-1], -1)): ta[k] = np.maximum(ta[k], g_[1].v[3] * sm(.13, .0, (t[k] - g_[0]) * sg)) if isinstance(g_[1], P_) else ta[k]      # los dedos del pie se estiran de a poco al despegar
             s.alcanza((f'thigh_{l}', f'calf_{l}', f'foot_{l}'), tob, ro); z = u_(fr); y = -pl; y = u_(y - z * (y * z).sum(1, keepdims=True)); x = np.cross(y, z); b0 = s.p.base; Q0 = b0.mundo()[1][b0.i[f'foot_{l}']]; Rm = np.stack([x, y, z], -1); s.orienta(f'foot_{l}', qmul(np.stack([cu.qdem(r_) for r_ in Rm]), Q0)); s.q[:, s.e.i[f'ball_{l}']] = qmul(np.broadcast_to(b0.q[b0.i[f'ball_{l}']], (n, 4)), qeje(X_, np.radians(np.clip(ta, 0, 55) * .9))); s.pie_fuera[l] = np.linalg.norm(s.hueso(f'foot_{l}') - tob, axis=1); s.clavado[l] = cl
         s.puestos = True; return s
     def cara_a(s, afloja=74):
         """La mirada, en el mundo: la cabeza no se cae ni gira con el tronco. Si el blanco queda atrás, llega hasta donde da el cuello."""
-        c = s.canal('cab') + s.mas.get('cab', 0); G3 = s._pecho()[1]; d = qrot(G3, np.broadcast_to(Z_, (s.n, 3))); yp = np.degrees(np.unwrap(np.arctan2(d[:, 0], d[:, 2]))); di = (c[:, 0] - yp + 180) % 360 - 180; y = np.radians(yp + np.clip(di, -afloja, afloja)); i = s.e.i['Head']; k = s.e.i['neck_01']; g = lambda e, a: np.stack([qeje(e, b) for b in a]); Q = qmul(g(Y_, y), qmul(g(X_, np.radians(-c[:, 1])), qmul(g(Z_, np.radians(-c[:, 2])), np.broadcast_to(s.Q0[i], (s.n, 4)))))
+        c = s.canal('cab') + s.mas.get('cab', 0); G3 = s._pecho()[1]; d = qrot(G3, np.broadcast_to(Z_, (s.n, 3))); yp = np.degrees(np.unwrap(np.arctan2(d[:, 0], d[:, 2]))); di = (c[:, 0] - yp + 180) % 360 - 180; y = np.radians(yp + suaviza(np.clip(di, -afloja, afloja), .050 * s.fps, s.bucle)); i = s.e.i['Head']; k = s.e.i['neck_01']; g = lambda e, a: np.stack([qeje(e, b) for b in a]); Q = qmul(g(Y_, y), qmul(g(X_, np.radians(-c[:, 1])), qmul(g(Z_, np.radians(-c[:, 2])), np.broadcast_to(s.Q0[i], (s.n, 4)))))
         if getattr(s, 'del_pecho', None): Qp_ = qmul(G3, qmul(g(Y_, np.radians(c[:, 0])), qmul(g(X_, np.radians(-c[:, 1])), qmul(g(Z_, np.radians(-c[:, 2])), np.broadcast_to(s.Q0[i], (s.n, 4)))))); Q = qslerp(Qp_, np.where((Qp_ * Q).sum(1, keepdims=True) < 0, -Q, Q), sm(*s.del_pecho, s.t))      # tendido, la cabeza va con el pecho; ya de pie, mira
         _, q = s.mundo(); de = qmul(Q, qinv(q[:, i])); de = np.where(de[:, 3:] < 0, -de, de); s.orienta('neck_01', qmul(qslerp(np.tile([0, 0, 0, 1.0], (s.n, 1)), de, np.full(s.n, .45)), q[:, k])); s.orienta('Head', Q); return s
     def arma(s):
         s.cadera(); s.brazos(); s.piernas(); s.cara_a(); return s
     def listo(s, nombre, cuelga=True, vel=0.0, piso_tela=.012, cierra=0, **ev):
         """Lo de todos: la boca cerrada, los párpados, el giro de la muñeca repartido en el antebrazo, y lo que cuelga con su peso."""
-        s.tuerce('quijada', X_, CIERRA + 20 * (s.canal('boca')[:, 0] + s.mas.get('boca', 0))); s.tuerce('parpados', X_, PARPADO * np.clip(s.canal('ojos')[:, 0] + s.mas.get('ojos', 0), -.25, 1)); s.muneca()
+        s.tuerce('quijada', X_, CIERRA + 20 * (s.canal('boca')[:, 0] + s.mas.get('boca', 0))); s.tuerce('parpados', X_, PARPADO * np.clip(s.canal('ojos')[:, 0] + s.mas.get('ojos', 0), -.25, 1)); s.alisa().muneca()
         O = super().listo(nombre, vel=vel, cuelga=(CUELGA, CAPSULAS) if cuelga else None, piso_tela=piso_tela, cierra=cierra or 4, **ev); mal = []
         for l in 'lr':
             if s.pie_fuera[l][s.clavado[l]].max(initial=0) > .006: j = int(np.argmax(s.pie_fuera[l] * s.clavado[l])); mal.append(f'el pie {l} no llega ({s.pie_fuera[l][j] * 100:.1f} cm en {j / s.fps:.2f})')
@@ -145,10 +145,34 @@ class Kata(M.Acto):
         if mal: print('   ', nombre, '|', '; '.join(mal))
         return O
     def muneca(s, parte=.55):
-        """El antebrazo toma parte del giro de la mano: si no, la muñeca se estrangula."""
+        """El antebrazo toma parte del giro de la mano: si no, la muñeca se estrangula. El giro se sigue de largo (nunca salta de media vuelta para un lado a media vuelta para el otro)."""
         for l in 'lr':
-            h, a = s.e.i[f'hand_{l}'], s.e.i[f'lowerarm_{l}']; de = qmul(s.q[:, h], qinv(s.e.q[h])); de = np.where(de[:, 3:] < 0, -de, de); g = 2 * np.arctan2(de[:, 1], de[:, 3]); g = np.unwrap(g); g = (g + math.pi) % H2 - math.pi if np.abs(g).max() > 3.4 else g; q = np.stack([qeje(Y_, x) for x in g * parte]); s.q[:, a] = qmul(s.q[:, a], q); s.q[:, h] = qmul(qinv(q), s.q[:, h])
+            h, a = s.e.i[f'hand_{l}'], s.e.i[f'lowerarm_{l}']; de = qmul(s.q[:, h], qinv(s.e.q[h])); g = np.unwrap(2 * np.arctan2(de[:, 1], de[:, 3])); g -= H2 * round(float(np.median(g)) / H2); q = ejes(np.broadcast_to(Y_, (s.n, 3)), np.clip(suaviza(g * parte, .050 * s.fps, s.bucle), -2.0, 2.0)); s.q[:, a] = qmul(s.q[:, a], q); s.q[:, h] = qmul(qinv(q), s.q[:, h])
         return s
+    def coyuntura(s, padre, cadena, seg):
+        """El codo o la rodilla gira alrededor de la línea que va del hombro a la mano (de la cadera al pie) sin saltos: se mide su giro llevando la misma marca de cuadro a cuadro y se alisa. La mano y el pie no se mueven."""
+        ia, ib, ic = (s.e.i[k] for k in cadena); ip = s.e.i[padre]; T, Q = s.mundo(); Qc = Q[:, ic].copy(); inv = qinv(qmul(Q[:, ip], qinv(s.Q0[ip]))); eje = u_(T[:, ic] - T[:, ia]); o = T[:, ib] - T[:, ia]; e_, o_ = qrot(inv, eje), qrot(inv, o - eje * (o * eje).sum(1, keepdims=True)); m = np.zeros((s.n, 3)); m[0] = u_(np.cross(e_[0], [.31, .22, .92]))
+        for i in range(1, s.n): v = m[i - 1]; c = np.cross(e_[i - 1], e_[i]); k = float(e_[i - 1] @ e_[i]); v = v + np.cross(c, v) + np.cross(c, np.cross(c, v)) / max(1 + k, 1e-3); m[i] = u_(v - e_[i] * (v @ e_[i]))
+        fi = np.unwrap(np.arctan2((o_ * np.cross(e_, m)).sum(1), (o_ * m).sum(1))); w = np.linalg.norm(o_, axis=1) ** 2 + 1e-6; ra = np.linspace(0, fi[-1] - fi[0], s.n) if s.bucle else 0; k = seg * s.fps; nu = suaviza((fi - ra) * w, k, s.bucle) / suaviza(w, k, s.bucle) + ra; Qa = qmul(ejes(eje, nu - fi), Q[:, ia]); s.q[:, ia] = qmul(qinv(Q[:, s.e.p[ia]]), Qa); s.q[:, ic] = qmul(qinv(s.mundo()[1][:, ib]), Qc); return s
+    def alisa(s):
+        for l in 'lr': s.coyuntura('spine_03', (f'upperarm_{l}', f'lowerarm_{l}', f'hand_{l}'), .045); s.coyuntura('pelvis', (f'thigh_{l}', f'calf_{l}', f'foot_{l}'), .030)
+        return s
+def rodea(t, T, v, sd, R=.28):
+    """La mano nunca pasa por encima de la coyuntura del hombro (ahí el brazo daría la vuelta de un cuadro al otro): donde el camino entre dos momentos se le arrima, hace un arco por delante y por fuera. En los momentos escritos no cambia nada."""
+    s = np.zeros_like(v); d = np.linalg.norm(v, axis=1)
+    for a, b in zip(T, T[1:]):
+        k = np.where((t >= a - 1e-9) & (t <= b + 1e-9))[0]
+        if len(k) < 4: continue
+        m = k[int(np.argmin(d[k]))]; r = min(R, .96 * d[k[0]], .96 * d[k[-1]])
+        if m in (k[0], k[-1]) or d[m] >= r: continue
+        ta = u_(v[min(m + 1, k[-1])] - v[max(m - 1, k[0])]); c = v[m] - ta * (v[m] @ ta); n = c + n3(.05 * sd, -.02, .06); n = u_(n - ta * (n @ ta)); q = float(c @ n); A = -q + math.sqrt(max(q * q + r * r - float(v[m] @ v[m]), 0)); w = np.where(t[k] <= t[m], .5 * (t[k] - a) / max(t[m] - a, 1e-6), .5 + .5 * (t[k] - t[m]) / max(b - t[m], 1e-6)); s[k] += n * (A * np.sin(np.pi * np.clip(w, 0, 1)) ** 2)[:, None]
+    return s
+def suaviza(x, k, bucle=False):
+    """Promedio de campana sobre los cuadros (`k`: el ancho, en cuadros). En un bucle da la vuelta."""
+    from scipy.ndimage import gaussian_filter1d as gf
+    if bucle: y = gf(x[:-1], k, axis=0, mode='wrap'); return np.concatenate([y, y[:1]])
+    return gf(x, k, axis=0, mode='nearest')
+def ejes(e, a): """Un giro por cuadro: su eje y su ángulo."""; h = np.asarray(a, float)[:, None] / 2; return np.concatenate([e * np.sin(h), np.cos(h)], 1)
 def pecho_guardia(p):
     """Dónde queda el pecho en la guardia: de ahí se dicen las manos `J`."""
     if not hasattr(p, '_pg'): m = Kata(p, .1, [(0, {})], 10); m.cadera(); T3, G3 = m._pecho(); p._pg = (T3[0], G3[0])
@@ -222,6 +246,7 @@ def atacar_2(p):
          (.170, dict(cad=(18, 8, 3), tor=(39, 8, 4), pel=(.036, -.088, .118), mr=Mn((.100, 1.345, .350), (.62, .05, -.78), (-.78, 0, -.62), (-.10, .30, 1)), ml=Mn((.150, 1.255, .300), (-.55, .75, .35), (-.55, -.10, -.83), (.8, -.8, -.2)), hr=(10, 6), pr=P(-.158, -.120, 10, 42)), 'g'),
          (.210, dict(cad=(20, 8, 3), tor=(42, 8, 4), mr=Mn((.120, 1.340, .335), (.62, .05, -.78), (-.78, 0, -.62), (-.05, .30, 1)))),
          (.310, dict(cad=(14, 7, 1), tor=(33, 6, 3), pel=(.030, -.092, .098), ml=Mn((-.090, 1.285, .400), (-.92, .15, .30), (.05, .95, -.25), (.35, -.35, 1)), mr=Mn((-.060, 1.250, .260), (.35, .80, .45), (.80, .10, -.55), (-.70, -.9, -.1)), dl=(1, 1), hr=(0, 0))),
+         (.372, dict(ml=Mn((.060, 1.370, .440), (-.45, .10, .88), (.0, .99, -.1), (.8, -.45, .5))), 'l'),
          (.415, dict(cad=(-26, 6, -2), tor=(-26, 4, -5), pel=(.008, -.072, .080), ml=E_('l', (.16, 1.450, 1.30), .97, 78, (.5, -.8, -.2)), mr=Mn((-.170, 1.170, .100), (.10, .50, .86), (.86, .30, -.30), (-.80, -.5, -.6)), hl=(4, 8), pr=P(-.158, -.120, -34, 12)), 'g'),
          (.450, dict(cad=(-28, 6, -2), tor=(-28, 4, -5), ml=E_('l', (.20, 1.450, 1.30), .95, 78, (.5, -.8, -.2)))),
          (.545, dict(cad=(6, 2, -5), tor=(-8, 3, -4), pel=(.066, -.058, .062), ml=Mn((.110, 1.330, .420), (-.15, .90, .40), (-.86, .02, -.50), (.66, -.9, -.1)), mr=Mn((-.260, 1.120, .120), (.05, .10, 1), (.60, .75, 0), (-.80, -.5, -.6)), hl=(0, 0), pl=P(.128, .270, 28, 8), pr=A((-.150, .360, .040), (.20, -.80, .55), (-.55, -.45, -.65), (.15, .35, 1)))),
@@ -306,8 +331,8 @@ def codo(p):
     """Desvía con el antebrazo, mete el codo al pecho con un paso y baja el otro de arriba abajo con el cuerpo entero encima."""
     K = [(0, {}),
          (.070, dict(cad=(-10, 6, 0), tor=(12, 7, 0), pel=(.012, -.080, .010), ml=Mn((-.060, 1.260, .340), (-.35, .85, .35), (-.80, -.35, .0), (.6, -1, 0)), dl=(.6, .5), dr=(1, 1), mr=J(CAD))),
-         (.160, dict(cad=(-34, 6, 0), tor=(-22, 7, -2), pel=(-.006, -.085, .060), ml=Mn((.215, 1.330, .400), (.05, .96, .25), (-.30, .20, -.93), (.35, -1, .1)), dl=(1, 1), hl=(2, 4)), 'g'),
-         (.200, dict(ml=Mn((.225, 1.325, .400), (.05, .96, .25), (-.30, .20, -.93), (.35, -1, .1)))),
+         (.160, dict(cad=(-34, 6, 0), tor=(-22, 7, -2), pel=(-.006, -.085, .060), ml=Mn((.265, 1.350, .490), (.05, .96, .25), (-.30, .20, -.93), (.35, -1, .1)), dl=(1, 1), hl=(2, 4)), 'g'),
+         (.200, dict(ml=Mn((.278, 1.345, .488), (.05, .96, .25), (-.30, .20, -.93), (.35, -1, .1)))),
          (.290, dict(cad=(-44, 10, -2), tor=(-24, 9, -4), pel=(-.026, -.120, .000), mr=Mn((-.180, 1.150, .020), (.10, .30, .95), (.55, .80, -.1), (-.8, .1, -.7)), hl=(0, 0), pr=P(-.158, -.120, -52, 0))),
          (.402, dict(cad=(26, 12, 3), tor=(40, 16, 5), pel=(.040, -.135, .165), mr=Mn((.060, 1.235, .440), (.62, .10, -.76), (-.76, .10, -.64), (-.08, .05, 1)), ml=Mn((.180, 1.140, .370), (-.60, .55, .55), (-.55, -.10, -.83), (.8, -.8, -.2)), dl=(-.6, -.3), hr=(4, 10), pl=P(.128, .400, 6), pr=P(-.158, -.120, 16, 48)), 'g'),
          (.445, dict(cad=(28, 12, 3), tor=(42, 16, 5))),
@@ -372,7 +397,8 @@ def patada_voladora(p):
     fl = dict(cad=(76, 4, 20), tor=(6, -26, 0), pr=H((.020, .020, .790), (1, .12, .05), (.05, -.05, 1), (.85, .45, .2)), pl=H((.120, -.330, -.130), (.55, -.80, -.10), (-.65, -.45, -.6), (1, .05, .35)), mr=J(Mn((-.330, .990, .120), (-.3, -.7, .65), (.5, .5, .7), (-.8, -.3, -.5))), ml=J(CHI))
     K = [(0, {}),
          (.100, dict(cad=(-10, 16, 0), tor=(0, 24, 0), pel=(.000, -.225, .010), ml=Mn((.300, .840, -.170), (.1, -.55, -.83), (-.2, .8, -.5), (.4, .2, -1)), mr=Mn((-.300, .840, -.170), (-.1, -.55, -.83), (.2, .8, -.5), (-.4, .2, -1)), dl=(.8, .7), pl=P(.128, .270, 12, 0), pr=P(-.158, -.120, -36, 14))),
-         (.170, dict(cad=(6, 4, 0), tor=(4, 2, 0), pel=(.040, .050, .110), ml=Mn((.190, 1.480, .380), (-.1, .85, .5), (-.8, .2, -.5), (.7, -.8, 0)), mr=Mn((-.170, 1.360, .330), (.1, .85, .5), (.8, .2, -.5), (-.7, -.8, 0)), pl=P(.128, .270, 14, 56), pr=H((-.02, -.500, .240), (0, -.85, .5), (0, -.5, -.85), (0, .6, 1)))),
+         (.170, dict(cad=(6, 4, 0), tor=(4, 2, 0), pel=(.040, .050, .110), pl=P(.128, .270, 14, 56), pr=H((-.02, -.500, .240), (0, -.85, .5), (0, -.5, -.85), (0, .6, 1)))),
+         (.205, dict(ml=Mn((.190, 1.560, .400), (-.1, .85, .5), (-.8, .2, -.5), (.7, -.8, 0)), mr=Mn((-.170, 1.420, .330), (.1, .85, .5), (.8, .2, -.5), (-.7, -.8, 0)))),
          (.260, dict(cad=(40, 0, 10), tor=(8, -8, 0), pel=(.030, .310, .120), pr=H((.050, -.250, .300), (.35, -.80, .45), (-.2, -.45, .87), (.55, 1, .7)), pl=H((.060, -.640, -.180), (.1, -.95, -.25), (0, .25, -.95), (.3, .1, 1)), ml=J(CHI))),
          (.355, dict(pel=(.020, .430, .100), **fl), 'g'), (.480, dict(pel=(.020, .390, .090), **fl)),
          (.560, dict(cad=(20, 6, 6), tor=(2, 4, 0), pel=(.010, .170, .060), pr=H((-.080, -.600, .260), (0, -.45, .9), (0, -.9, -.45), (0, .4, 1)), pl=H((.050, -.720, .000), (.1, -.70, .7), (0, -.7, -.7), (.2, .1, 1)), ml=Mn((.360, 1.500, .200), (.4, .5, .7), (-.6, .7, 0), (.7, -.5, -.3)), mr=Mn((-.360, 1.500, .150), (-.4, .5, .7), (.6, .7, 0), (-.7, -.5, -.3)), dl=(0, 0))),
@@ -399,7 +425,8 @@ def puno_dios(p):
          (.380, dict(**ab, dl=(-.6, -.3), dr=(1, 1), pl=P(.200, .370, 16), pr=P(-.200, -.180, -60, 0), ojos=(.25,))),
          (.640, dict(cad=(-61, 15, -6), tor=(-49, 23, -10), pel=(-.064, -.318, -.055), mr=Mn((-.350, .600, -.350), (-.15, -.45, -.88), (.55, .75, -.3), (-.7, .3, -.8)), ml=Mn((.170, .915, .480), (-.10, .10, .99), (-.80, .60, 0), (.8, -.4, -.3)), ojos=(.9,), boca=(0,))),
          (.690, dict(cad=(-46, 13, -5), tor=(-46, 22, -9), pel=(-.040, -.285, .010), ojos=(0,))),
-         (.780, dict(cad=(36, 5, 5), tor=(50, 5, 9), pel=(.066, -.075, .290), mr=E_('r', (-.01, 1.520, 1.45), 1.02, 0), ml=Mn((.300, 1.020, -.200), (.2, -.1, -.95), (0, .95, -.1), (.5, 0, -.8)), dl=(1, 1), hr=(6, 18), pl=P(.200, .580, 6), pr=P(-.200, -.090, 26, 58), boca=(.7,)), 'gg'),
+         (.728, dict(mr=Mn((-.235, .900, -.060), (.08, .18, .98), (.35, .92, -.2), (-.35, -.55, -.75)))),
+         (.780, dict(cad=(36, 5, 5), tor=(50, 5, 9), pel=(.066, -.075, .290), ml=Mn((.300, 1.020, -.200), (.2, -.1, -.95), (0, .95, -.1), (.5, 0, -.8)), dl=(1, 1), hr=(6, 18), pl=P(.200, .580, 6), pr=P(-.200, -.090, 26, 58), boca=(.7,)), 'gg'), (.7801, dict(mr=E_('r', (-.01, 1.520, 1.45), 1.02, 0)), 'l'),
          (1.020, dict(cad=(38, 5, 5), tor=(52, 5, 9), pel=(.068, -.082, .296), mr=E_('r', (-.01, 1.515, 1.45), 1.0, 0), boca=(.35,))),
          (1.240, dict(cad=(-2, 6, 0), tor=(8, 9, 0), pel=(.006, -.120, .140), mr=J(GD), ml=J(GI), dl=(0, 0), hr=(0, 0), pr=P(-.200, -.090, -30, 20), pl=P(.200, .580, 12), boca=(0,))),
          (1.400, dict(pl=P(.128, .270, 12), pr=P(-.190, -.110, -44, 8))),
@@ -467,7 +494,7 @@ def ojo_tifon(p):
     return Kata(p, 1.22, K, 45)
 def mil_palmas(p):
     """Una rueda de palmas a los dos lados: van tan seguidas que parece tener ocho brazos."""
-    K = [(0, {}), (.090, dict(cad=(-8, 8, 0), tor=(8, 9, 0), pel=(.0, -.150, .010), ml=Mn((.150, 1.150, .220), (-.1, .8, .6), (-.8, .2, -.5), (.7, -.9, -.1)), mr=Mn((-.150, 1.150, .220), (.1, .8, .6), (.8, .2, -.5), (-.7, -.9, -.1)), dl=ABI, dr=ABI, pr=P(-.230, -.080, -40, 0), pl=P(.200, .220, 26)))]; t = .175; gi, ga = Mn((.150, 1.200, .240), (-.1, .85, .5), (-.8, .2, -.5), (.75, -.8, -.2)), Mn((-.150, 1.200, .240), (.1, .85, .5), (.8, .2, -.5), (-.75, -.8, -.2))
+    K = [(0, {}), (.090, dict(cad=(-8, 8, 0), tor=(8, 9, 0), pel=(.0, -.150, .010), ml=Mn((.150, 1.150, .220), (-.1, .8, .6), (-.8, .2, -.5), (.7, -.9, -.1)), mr=Mn((-.150, 1.150, .220), (.1, .8, .6), (.8, .2, -.5), (-.7, -.9, -.1)), dl=ABI, dr=ABI, pr=P(-.230, -.080, -40, 0), pl=P(.200, .220, 26)))]; t = .175; gi, ga = J(Mn((.175, 1.215, .350), (-.16, .80, .55), (-.72, .20, -.52), (.70, -.9, -.12))), J(Mn((-.150, 1.195, .215), (.25, .76, .58), (.66, .36, -.52), (-.70, -.9, -.18)))      # la que espera va con su pecho
     for i, (g, y) in enumerate(((-26, 1.42), (30, 1.44), (-66, 1.22), (70, 1.24), (-44, 1.68), (48, 1.66), (-92, 1.38), (94, 1.40), (-8, 1.30), (10, 1.32))):
         d = i % 2 == 0; a = math.radians(g); dr_ = n3(math.sin(a), 0, math.cos(a)); K.append((t, {('mr' if d else 'ml'): E_('r' if d else 'l', (dr_[0] * 1.3, y, dr_[2] * 1.3), .96, 0, None, (dr_[0] * .35, .92, dr_[2] * .35)), ('ml' if d else 'mr'): gi if d else ga, 'cad': (-4 + g * .30, 8, 0), 'tor': (g * .42 + (14 if d else -14), 9, g * .06), 'pel': (.0007 * g, -.150 - .012 * (i % 3), .040)}, 'g')); t += .080
     K += [(t + .030, dict(cad=(-6, 9, 0), tor=(2, 12, 0), pel=(.0, -.175, -.010), ml=Mn((.140, 1.080, .160), (-.05, .75, .65), (-.95, .10, -.25), (.8, -.5, -.6)), mr=Mn((-.140, 1.080, .160), (.05, .75, .65), (.95, .10, -.25), (-.8, -.5, -.6)))), (t + .130, dict(cad=(-6, 10, 0), tor=(4, 14, 0), pel=(.010, -.130, .130), ml=E_('l', (.10, 1.28, 1.4), .96, 0, (.8, -.7, -.2), (-.12, .90, .42)), mr=E_('r', (-.10, 1.28, 1.4), .96, 0, (-.8, -.7, -.2), (.12, .90, .42)), hl=(2, 12), hr=(2, 12)), 'g'), (t + .220, dict(pel=(.010, -.135, .134))), (t + .380, dict(cad=(-20, 6, 0), tor=(-2, 8, 0), pel=(-.008, -.085, .030), ml=J(GI), mr=J(GD), dl=(-.3, -.1), dr=(.6, .5), hl=(0, 0), hr=(0, 0), pr=P(-.158, -.120, -44, 8), pl=P(.128, .270, 14))), (t + .520, GUARDIA)]
@@ -585,13 +612,13 @@ def quieto_6(p):
     """Se agacha y apoya los dedos en la tierra: escucha con la mano. Mira hacia donde sintió algo, se frota el polvo y vuelve a la guardia."""
     ro = Mn((.165, .585, .400), (-.55, -.45, .70), (-.55, .65, -.1), (.85, -.2, -.5)); su = Mn((-.090, .135, .455), (.10, -.70, .70), (.88, .25, .1), (-.75, .25, -.5))
     K = [(0, {}), (.45, dict(cad=(-16, 8, 0), tor=(0, 14, 0), pel=(-.006, -.165, .010), pr=P(-.150, -.230, -36, 30), ml=Mn((.240, .950, .360), (-.20, -.05, .98), (-.75, .6, 0), (.8, -.5, -.4)), mr=Mn((-.220, .800, .340), (.05, -.45, .89), (.80, .4, .2), (-.8, -.3, -.5)), dl=(-.4, -.1), dr=(-.7, -.2), cab=(0, -10, 0))), (.95, dict(cad=(-4, 27, -3), tor=(10, 48, -5), pel=(.0, -.440, -.010), pr=P(-.140, -.330, -24, 62), ml=ro, mr=su, dl=(.1, .1), dr=(-.9, -.4), cab=(0, -24, 0))),
-         (1.55, dict(cab=(0, -27, 0), tor=(10, 50, -5), ojos=(.75,), mr=su)), (1.78, dict(cab=(0, -25, 0), ojos=(.75,))), (1.98, dict(cab=(34, 6, 2), ojos=(-.1,), tor=(14, 46, -5), mr=su)), (2.35, dict(cab=(34, 6, 2), tor=(14, 45, -5), mr=su)), (2.62, dict(cab=(6, -14, 0), ojos=(0,), cad=(-8, 14, 0), tor=(2, 20, 0), pel=(.0, -.400, .020), mr=Mn((-.095, .640, .380), (.25, .50, .83), (.70, .45, -.5), (-.6, -.8, -.3)), dr=(.35, .75))), (2.80, dict(dr=(.50, 1.0))), (2.95, dict(dr=(.35, .7))), (3.10, dict(dr=(-.6, -.3), cab=(0, -4, 0), tor=(0, 14, 0), pel=(-.002, -.330, .024))),
+         (1.55, dict(cab=(0, -27, 0), tor=(10, 50, -5), ojos=(.75,), mr=su)), (1.78, dict(cab=(0, -25, 0), ojos=(.75,))), (1.98, dict(cab=(34, 6, 2), ojos=(-.1,), tor=(14, 46, -5), mr=su)), (2.35, dict(cab=(34, 6, 2), cad=(-4, 27, -3), pel=(.0, -.440, -.010), tor=(14, 46, -5), mr=su)), (2.62, dict(cab=(6, -14, 0), ojos=(0,), cad=(-8, 14, 0), tor=(2, 20, 0), pel=(.0, -.400, .020), mr=Mn((-.095, .640, .380), (.25, .50, .83), (.70, .45, -.5), (-.6, -.8, -.3)), dr=(.35, .75))), (2.80, dict(dr=(.50, 1.0))), (2.95, dict(dr=(.35, .7))), (3.10, dict(dr=(-.6, -.3), cab=(0, -4, 0), tor=(0, 14, 0), pel=(-.002, -.330, .024))),
          (3.50, dict(cad=(-18, 6, 0), tor=(-1, 10, 0), pel=(-.008, -.130, .014), pr=P(-.158, -.120, -42, 12), ml=J(GI), mr=J(GD), dl=(-.8, -.3), dr=(.5, .4), cab=(0, 0, 0))), (4.0, GUARDIA)]
     return Kata(p, 4.0, K, 30)
 def _duele(p, g):
     """El golpe que recibe: el cuerpo entero cede de un tirón y vuelve a la guardia. `g`: hacia dónde lo empuja (x, z)."""
     x, z = g; at = z < 0; bz = dict(ml=Mn((.330 - .06 * x, 1.180 + .06 * at, .330 + .10 * at), (.15, .60, .75), (-.6, .5, -.4), (.8, -.6, -.2)), mr=Mn((-.330 - .06 * x, 1.120 + .08 * at, .230 + .10 * at), (-.15, .60, .75), (.6, .5, -.4), (-.8, -.6, -.2)))
-    K = [(0, {}), (.060, dict(cad=(-24 - 8 * x, 4 + 6 * z, 7 * x), tor=(-2 - 20 * x, 7 + 22 * z, 17 * x), pel=(-.012 + .055 * x, -.105, .010 + .070 * z), cab=(-16 * x, -9 * z + 5 * at, 15 * x), **bz, dl=(-.9, -.4), dr=(-.2, 0), hl=(5, -4), hr=(5, -4), boca=(.55,), ojos=(.8,), pr=P(-.158, -.120, -46, 14 if z >= 0 else 0), pl=P(.128, .270, 12, 12 if z < 0 else 0)), 'a'), (.150, dict(cad=(-24 - 6 * x, 4 + 7 * z, 6 * x), tor=(-2 - 16 * x, 7 + 18 * z, 14 * x), pel=(-.012 + .060 * x, -.120, .010 + .075 * z), cab=(-10 * x, -14 * z, 9 * x), boca=(.35,), ojos=(.6,))), (.360, GUARDIA)]
+    K = [(0, {}), (.060, dict(cad=(-24 - 8 * x, 4 + 6 * z, 7 * x), tor=(-2 - 20 * x, 7 + 22 * z, 17 * x), pel=(-.012 + .055 * x, -.105, .010 + .070 * z), cab=(-16 * x, -9 * z + 5 * at, 15 * x), dl=(-.9, -.4), dr=(-.2, 0), hl=(5, -4), hr=(5, -4), boca=(.55,), ojos=(.8,), pr=P(-.158, -.120, -46, 14 if z >= 0 else 0), pl=P(.128, .270, 12, 12 if z < 0 else 0)), 'a'), (.085, bz), (.150, dict(cad=(-24 - 6 * x, 4 + 7 * z, 6 * x), tor=(-2 - 16 * x, 7 + 18 * z, 14 * x), pel=(-.012 + .060 * x, -.120, .010 + .075 * z), cab=(-10 * x, -14 * z, 9 * x), boca=(.35,), ojos=(.6,))), (.360, GUARDIA)]
     return Kata(p, .36, K, 40)
 herido_f, herido_b, herido_l, herido_r = (lambda p: _duele(p, (.15, -1))), (lambda p: _duele(p, (0, 1))), (lambda p: _duele(p, (-1, .1))), (lambda p: _duele(p, (1, .1)))
 def aturdido(p, D=1.8):

@@ -1,0 +1,167 @@
+{
+ "id": "camello",
+ "talla": 1.0,
+ "alto": 2.12,
+ "peso": 4,
+ "nota": "1,94 m a la giba y 2,1 con la cabeza. Echado mide 1,2 m. Las cuatro variantes son el mismo animal: con carga, pardo con carga, suelto con cabezada y cimarrón sin nada.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "carga",
+   "grupos": [1, 2, 4],
+   "peso": 3
+  },
+  {
+   "n": "pardo",
+   "grupos": [1, 2, 5],
+   "peso": 2,
+   "talla": 1.04
+  },
+  {
+   "n": "suelto",
+   "grupos": [2, 4],
+   "peso": 2,
+   "talla": 0.97
+  },
+  {
+   "n": "cimarron",
+   "grupos": [5],
+   "peso": 1,
+   "talla": 1.0
+  }
+ ],
+ "eligeVariante": "al azar por peso, o por su nombre con variante3d",
+ "cadenas": [
+  {
+   "huesos": ["cuelga_borlal_1", "cuelga_borlal_2"],
+   "rigidez": 26,
+   "peso": 0.6,
+   "viento": 0.3,
+   "freno": 0.35,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["cuelga_borlar_1", "cuelga_borlar_2"],
+   "rigidez": 26,
+   "peso": 0.6,
+   "viento": 0.3,
+   "freno": 0.35,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["cuelga_cencerro_1", "cuelga_cencerro_2"],
+   "rigidez": 34,
+   "peso": 1.4,
+   "viento": 0.05,
+   "freno": 0.35,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["cuelga_cantaro_1", "cuelga_cantaro_2"],
+   "rigidez": 30,
+   "peso": 1.8,
+   "viento": 0.05,
+   "freno": 0.35,
+   "grupo": [1]
+  },
+  {
+   "huesos": ["tela_flecol_1", "tela_flecol_2"],
+   "rigidez": 22,
+   "peso": 0.5,
+   "viento": 0.8,
+   "freno": 0.35,
+   "grupo": [1]
+  },
+  {
+   "huesos": ["tela_flecor_1", "tela_flecor_2"],
+   "rigidez": 22,
+   "peso": 0.5,
+   "viento": 0.8,
+   "freno": 0.35,
+   "grupo": [1]
+  }
+ ],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "cuello_3": 0.12,
+   "cuello_4": 0.18,
+   "cabeza": 0.35
+  },
+  "giroMax": 70,
+  "alzaMax": 25
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.3,
+   "nota": "rumia: empezarlo en otro momento en cada uno"
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.3,
+    "cada": [9, 22],
+    "nota": "mira de costado"
+   },
+   {
+    "clip": "bramar",
+    "mezcla": 0.25,
+    "cada": [25, 60],
+    "nota": "evento brama"
+   }
+  ],
+  "comer": {
+   "clip": "comer",
+   "mezcla": 0.6
+  },
+  "echado": {
+   "clip": "echado",
+   "mezcla": 0.4,
+   "entra": "echarse",
+   "sale": "pararse",
+   "nota": "bucle de 6 s"
+  },
+  "echado_2": {
+   "clip": "echado_2",
+   "mezcla": 0.25,
+   "nota": "brama echado"
+  },
+  "echarse": {
+   "clip": "echarse",
+   "mezcla": 0.25,
+   "nota": "eventos rodillas y baja"
+  },
+  "pararse": {
+   "clip": "pararse",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.1,
+    "queda": true
+   }
+  ],
+  "muerto": {
+   "clip": "muerto",
+   "mezcla": 0,
+   "nota": "tendido de costado, para las caravanas de las Dunas"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 3.285,
+   "natural": 2.63,
+   "hasta": 4.6
+  },
+  {
+   "clip": "correr",
+   "zancada": 4.708,
+   "natural": 6.73,
+   "desde": 4.6
+  }
+ ],
+ "mezclaMarchas": 0.35
+}

@@ -5,7 +5,7 @@ El traje es el de su hoja de diseño (herramientas/b3d/referencias/alquimista_ho
 
 Sale del taller de la gente (gente.py). Lo propio de un héroe está acá: tres niveles (el de cerca se ve en la película y en el inventario), las prendas por grupos y la oclusión de cada conjunto por separado. Los movimientos, en
 heroe_alquimista_clips.py. Con PRUEBA=1 el archivo se escribe en la carpeta temporal y no en su sitio."""
-import os, sys, math, time, json, pickle, hashlib
+import os, sys, math, time, json, pickle, struct, hashlib
 os.environ.setdefault('TMP3D', '/tmp/w/acto3d/lavit'); os.environ.setdefault('NUMBA_NUM_THREADS', '2')
 import numpy as np
 import gente as G, gente_cara as CA, gente_ropa as R, ropero as RO
@@ -42,7 +42,7 @@ ZO = dict(torso=4, cabeza=8, manos=12, pies=16, cinto=20, arma=24, capa=28)
 # ---------------------------------------------------------------- los colores: tibios y a media altura (en la lluvia del Páramo un cuero de 0,2 se ve negro, y contra el sol de las Dunas también: los cantos claros separan cada pieza)
 PIEL = c3(.625, .462, .376); COBRE = (c3(.268, .096, .046), c3(.500, .216, .102), c3(.074, .026, .018)); QUEMADO = c3(.062, .040, .034)
 CUERO = (c3(.285, .208, .154), c3(.560, .436, .326), c3(.086, .059, .045)); DELANTAL = (c3(.450, .378, .284), c3(.612, .530, .418), c3(.150, .114, .086)); CORREA = (c3(.262, .164, .106), c3(.452, .312, .206), c3(.080, .050, .034)); LINO = (c3(.455, .430, .380), c3(.620, .590, .530), c3(.185, .170, .152))
-PANA = (c3(.252, .258, .226), c3(.404, .408, .362), c3(.088, .091, .081)); BOTA = (c3(.356, .240, .162), c3(.566, .418, .294), c3(.106, .069, .049)); GUANTE = (c3(.350, .232, .154), c3(.560, .408, .284), c3(.104, .067, .048))
+PANA = (c3(.252, .258, .226), c3(.404, .408, .362), c3(.088, .091, .081)); BOTA = (c3(.326, .224, .154), c3(.512, .384, .276), c3(.100, .066, .048)); GUANTE = (c3(.334, .226, .152), c3(.526, .388, .274), c3(.100, .066, .048))
 LATON, LATON_C, LATON_H = c3(.620, .458, .208), c3(.930, .780, .450), c3(.180, .118, .052); BRONCE = (.30, .90, 0, 0); HIERRO, HIERRO_C = c3(.250, .250, .265), c3(.470, .480, .500); METAL = (.40, .88, 0, 0)
 
 # ================================================================ el cuerpo
@@ -592,6 +592,14 @@ def ficha(p, K):
     hay = {k['n'] for k in K}; por = lambda c: c if c in hay else ('tira_alto' if 'tira_alto' in hay and c.startswith(('tira', 'al_', 'planta', 'mezcla', 'sopla', 'bebe')) else 'atacar_1'); q = {h: ([por(x) for x in c] if isinstance(c, list) else por(c)) for h, c in PODERES.items()}
     import heroe_alquimista_clips as LC
     return dict(nota='Lavit el alquimista. Lo escribe herramientas/acto3d/cuerpos/heroe_alquimista.py: no tocar a mano.', heroe=True, talla=1.0, alto=1.78, cortes=False, tallaDeHoy=1.09, ropa=RO.ropa_de(p, PROPIOS), poderes=q, acciones=dict(espera=[dict(clip=c, cada=[6, 13], veces=[1, 1], mezcla=.25) for c in ('quieto_2', 'quieto_3', 'quieto_4', 'quieto_5', 'quieto_6') if c in hay]), luces={'luz_farol': dict(color=[2.3, 1.24, .54], alcance=7), 'luz_frasco': dict(color=[1.5, .66, .18], alcance=2.4, grupo=GR['frasco']), 'luz_frasco_r': dict(color=[0, 0, 0], alcance=.01, grupo=63), **({'luz_orbe': dict(color=[1.3, .8, 3.2], alcance=4.5, grupo=47)} if 'luz_orbe' in p.esq.i else {})}, vara=dict(hueso='arma', mano='hand_r', largo=.41, punta=[0, .405, .028], pie=[0, -.20, 0], luz='luz_farol'), bandolera=p.bandolera, mano_frasco=LC.MANO_FRASCO, enMano={k: v for k, v in LC.EN_MANO.items() if k in hay}, marchas=[dict(clip=c) for c in ('caminar', 'correr') if c in hay])
+GRADO = {3: (.90, .84, .27, .60), 19: (.92, .90, .27, .56), 25: (.88, .86, .27, .52), 28: (.92, .90, .27, .60)}
+def gradua(ruta, G=None):
+    """El último toque de luz, sobre los colores ya escritos: por grupo, cuánto se aclara, cuánto contraste le queda alrededor de su medio y hasta dónde puede llegar. No toca metales ni lo que brilla."""
+    G = GRADO if G is None else G
+    if not G: return
+    d = bytearray(open(ruta, 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; j = json.loads(bytes(d[8:8 + n])); A, N = j['atr'], j['vertices']; de = lambda k: np.frombuffer(d, 'u1', N * 4, 8 + n + A[k]['off']).reshape(N, 4); K, M, P = de('color') / 255.0, de('mat') / 255.0, de('parte'); q = K.copy()
+    for g, (gana, contraste, medio, techo) in G.items(): m = (P[:, 1] == g) & (M[:, 1] < .5) & (M[:, 3] < .05); y = np.maximum(K[m, :3] @ [.2126, .7152, .0722], 1e-3); z = gana * medio * (y / medio) ** contraste; z = np.where(z > techo * .8, techo * .8 + techo * .2 * np.tanh((z - techo * .8) / (techo * .2)), z); q[m, :3] = np.clip(K[m, :3] * (z / y)[:, None], 0, 1)
+    o = 8 + n + A['color']['off']; d[o:o + N * 4] = np.round(q * 255).astype('u1').tobytes(); open(ruta, 'wb').write(d)
 def escribe(p, K, prueba=False):
     """El archivo y su ficha, en su sitio o (de prueba) en la carpeta temporal, donde solo los ve quien los pida."""
     for m in p.L:                                                                                      # los pesos simulados, también en el nivel de cerca
@@ -599,7 +607,7 @@ def escribe(p, K, prueba=False):
     [p.cuelgan.setdefault(f'tela_{n}_{q}', dict(rigidez=60, peso=1.0, viento=.2, freno=.5, fija=True)) for n, pa in p.panos.items() for q in pa.J]; rz = C.RAIZ
     try:
         if prueba: C.RAIZ = f'{C.TMP}/raiz'
-        return G.escribe(p, K, ficha(p, K), f'{C.RAIZ}/acto1/cuerpos/{ID}.c3d')
+        ru = f'{C.RAIZ}/acto1/cuerpos/{ID}.c3d'; o = G.escribe(p, K, ficha(p, K), ru); gradua(ru); return o
     finally: C.RAIZ = rz
 def asienta(p, K, cuales={'levantarse': (.80, 1.42), 'rodar': (.40, .70), 'elegido': (.80, 1.30, 1.55, 2.05)}):
     """Después de rodar o de levantarse del piso los faldones quedan dados vuelta o enganchados en una rodilla: vuelven a su caída de siempre entre los dos primeros segundos (y entre los otros dos se los devuelve a lo suyo)."""

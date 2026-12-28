@@ -187,7 +187,7 @@ import { medirNecesidad, alfaTapa, aroHeroe, cantoHeroe, fantasmaHeroe } from '.
 import { legibleMonstruo } from './monstruo_legible';
 
 import { mundo3dDe, type Mundo3D } from '../mundo3d/escena3d';
-import { PUNTOS_ALTO } from '../mundo3d/medidas';
+import { METRO, PUNTOS_ALTO } from '../mundo3d/medidas';
 export const cam = { x: 0, y: 0 };
 /** Hacia dónde mira la cámara además del héroe (presentación de un jefe): k de 0 a 1. */
 export const foco = { x: 0, y: 0, k: 0, /** la cámara de la pelea ya puede ir entrando mientras el foco se va (Aun-Saar, al terminar de armarse) */ cede: false };
@@ -512,7 +512,9 @@ function dibujarMundo0(j: Juego, dt: number, tiempo: number) {
     // (jefes flojo, 18 dic: el alto del cuadro quieto mirando al sur se quedaba corto con los cuerpos del B que se alzan al atacar (la
     //  Madre: 139 quieta y 216 en la nana); ahora el más alto que se le vio en la pelea. `__camJefeVieja` lo de antes)
     const dcj = (jf as any).__dibCuerpo, altoVisto = !(window as any).__camJefeVieja && dcj ? ((jf as any).__altoMax = Math.max((jf as any).__altoMax ?? 0, dcj.alto ?? dcj.q.ay * dcj.esc)) : 0;
-    const alto = dcj?.alto ? altoVisto : Math.max((q0?.ay ?? 120) * (jf.escala ?? 1), altoVisto); (jf as any).__altoCam = alto; // (main.ts lo mira para abrir la vista del teléfono)
+    // (acto 2 en 3D, 28 dic: el dibujo de antes mide menos que el cuerpo esculpido y la cola de la Reina quedaba bajo la barra. Lo que dibuja un guion (el gusano) dice su alto en puntos en `__alto3d`. `__camJefe3dVieja`)
+    const c3 = (window as any).__camJefe3dVieja ? null : ((mundo3dDe(z)?.actores.get(jf) as any)?.c as { md?: { alto: number }; talla?: number } | undefined), alto3 = (window as any).__camJefe3dVieja ? 0 : Math.max((jf as any).__alto3d ?? 0, c3?.md ? c3.md.alto * METRO * (c3.talla ?? 1) * PUNTOS_ALTO * 1.08 : 0); (jf as any).__alto3 = alto3;
+    const alto = dcj?.alto ? altoVisto : Math.max((q0?.ay ?? 120) * (jf.escala ?? 1), altoVisto, alto3); (jf as any).__altoCam = alto; // (main.ts lo mira para abrir la vista del teléfono)
     const bx = (jf.x - jf.y) * 16, by = (jf.x + jf.y) * 8, hx = (h.x - h.y) * 16, hy = (h.x + h.y) * 8, c0 = (H - ALTO_HUD / ZM) / 2;
     // (teléfono, 18 dic 2026, rama b3d-jefe4: la barra del jefe está en puntos de la interfaz y el resto en puntos del mundo; en el
     //  teléfono se pasa al mundo (ZM) y el héroe puede bajar hasta H - 112 en vez de H - 170: el héroe sigue sobre el cinturón y el jefe

@@ -12,7 +12,7 @@ P0 = v3(0, .186, 0); S, D_, W, H = v3(.032, .024, .054), v3(.118, .030, .024), v
 for n_, v_ in dict(P0=P0, S=S, D_=D_, W=W, H=H, CAD=CAD, TOB=TOB, PIE=PIE, L1n=float(np.linalg.norm(TOB - CAD)), L2n=float(np.linalg.norm(PIE - TOB))).items(): setattr(cu, n_, v_)
 cu.AB = {**cu.AB, 'ala_1': (D_ - S, (0, 1, 0)), 'ala_2': (W - D_, (0, 1, 0)), 'ala_3': (H - W, (0, 1, 0))}; cu.GI = {}
 for k_ in cu.AB: R_ = cu.marco(*cu.CE[k_]) @ cu.marco(*cu.AB[k_]).T; q_ = cb.q_de(R_); q_ = q_ if q_[3] >= 0 else -q_; cu.GI[k_] = (uni(q_[:3]), 2 * math.acos(min(1, q_[3])))
-C = {k: hexa(v) for k, v in dict(oscuro='#1d1510', oscuro2='#3a281b', pardo='#7c5630', pardo2='#523619', claro='#c79d63', crema='#ead6ad', cuello='#b0705a', cuello2='#dca58c', rojo='#8c2f22', gris='#7d6a62', pico='#8d8878', pico2='#24211f', pata='#6d6259', pata2='#3c342e', ojo='#120b07', boca='#7a2a26').items()}
+C = {k: hexa(v) for k, v in dict(oscuro='#17110e', oscuro2='#2c2019', pardo='#4f3a27', pardo2='#2f2118', claro='#866c4c', crema='#cfbe9a', cuello='#8a5f52', cuello2='#b68e7e', rojo='#86301f', gris='#7d6a62', pico='#8d8878', pico2='#24211f', pata='#6d6259', pata2='#3c342e', ojo='#120b07', boca='#7a2a26').items()}
 PUNTA_PICO = v3(0, .0225, .2660)
 def esqueleto():
     E = cb.Esqueleto(); p = E.pon; q = lambda v: P0 + v3(v); p('root', None, (0, 0, 0)); p('pelvis', 'root', P0); p('cuello_1', 'pelvis', q((0, .014, .082))); p('cuello_2', 'cuello_1', q((0, .022, .136))); p('cabeza', 'cuello_2', q((0, .029, .188))); p('quijada', 'cabeza', q((0, .0270, .2140))); p('gola', 'pelvis', q((0, .010, .078)))
@@ -102,7 +102,7 @@ def saltos(t, L, d=.16): return cu.saltos(t, L, d)
 def aletazo(p, k=1.0): a = cu.aleteo(p, k); return dict(f=a['f'], fm=a['fm'], el=a['el'], el2=a['el2'], ba=a['ba'], sw=a['sw'], ab=a['abre'] + 5, pu=a['punta'] + 3)
 def clips(E):
     L = []; G = lambda dur, cl, base=PAR: ma.Gesto(dur, cl, [], base)
-    def H_(n, dur, fps, bucle, f, ev=None): L.append(cu._clip(E, n, dur, fps, bucle, lambda t: arma(f(t)), ev))
+    def H_(n, dur, fps, bucle, f, ev=None): dur = math.ceil(dur * fps - .01) / fps; L.append(cu._clip(E, n, dur, fps, bucle, lambda t: arma(f(t)), ev))
     def posado(t):
         q = PI2 * t / 5.2; a = math.exp(-((t - 3.7) / .20) ** 2) + .7 * math.exp(-((t - 4.02) / .16) ** 2); p = dict(PAR); p.update(y=-.018 + .0016 * math.sin(2 * q) + .006 * a, cab=-40 + 1.2 * math.sin(2 * q) + 5 * a, cy=saltos(t, [(0, 0), (.5, 26), (1.9, -30), (3.1, 0)], .5), caby=saltos(t, [(0, 0), (.45, 30), (1.2, 12), (1.85, -34), (2.6, -12), (3.1, 0)]), cabl=saltos(t, [(0, 0), (.5, -12), (1.85, 14), (3.1, 0)]), cabp=14 + saltos(t, [(0, 0), (1.2, 12), (1.85, -6), (2.6, 9), (3.1, 0)]), c1=44 + 3 * math.sin(q), f=1 - .16 * a, fm=1 - .12 * a, el=6 * a, gola=16 * a + 3 * math.sin(2 * q), cola=14 + 7 * a, colay=9 * math.sin(26 * t) * (.4 if a > .3 else 0)); return p
     H_('posado', 5.2, 15, True, posado)
@@ -116,8 +116,8 @@ def clips(E):
     SE = dict(PAR, cab=-50, y=-.006, c1=26, c2=-20, cabp=26, f=.10, fm=.06, el=10, el2=-6, ba=-26, sw=4, ab=9, pu=2, gola=14, cola=20, ac=9)
     def seca(t): q = PI2 * t / 4.6; p = dict(SE); p.update(el=10 + 3 * math.sin(q), el2=-6 + 3 * math.sin(q - .8), da=2.5 * math.sin(q + 1.5), pu=2 + 3 * math.sin(2 * q), caby=saltos(t, [(0, 24), (1.3, -28), (3.0, 24)], .4), cabl=saltos(t, [(0, -8), (1.3, 10), (3.0, -8)], .4), cab=-50 + 1.5 * math.sin(q)); return p
     H_('seca', 4.6, 15, True, seca)
-    def volar(t): p = t / .64; q = PI2 * p; d = dict(VU); d.update(aletazo(p, .92)); d.update(y=-P0[1] + .0125 * math.sin(q - 1.0), z=.002 * math.sin(q), cab=-6 + 4.0 * math.sin(q + .5), cabp=-18 - 4.0 * math.sin(q + .5), cola=-2 + 4.5 * math.sin(q - 1.9), ac=5 + 1.5 * math.sin(q)); return d
-    H_('volar', .64, 40, True, volar, dict(aletea=.15))
+    def volar(t): p = t / .65; q = PI2 * p; d = dict(VU); d.update(aletazo(p, .92)); d.update(y=-P0[1] + .0125 * math.sin(q - 1.0), z=.002 * math.sin(q), cab=-6 + 4.0 * math.sin(q + .5), cabp=-18 - 4.0 * math.sin(q + .5), cola=-2 + 4.5 * math.sin(q - 1.9), ac=5 + 1.5 * math.sin(q)); return d
+    H_('volar', .65, 40, True, volar, dict(aletea=.15))
     def planear(t): q = PI2 * t / 4.0; d = dict(VU); d.update(y=-P0[1] + .004 * math.sin(q - .5), cab=-3 + 1.2 * math.sin(q), lad=3.0 * math.sin(q), cabl=-3.0 * math.sin(q), caby=saltos(t, [(0, 14), (1.2, -18), (2.6, 14)], .5), cabp=-14 - 1.2 * math.sin(q), el=6 + 1.6 * math.sin(q), da=1.6 * math.sin(q + 1), dba=2.5 * math.sin(q), el2=3 + 1.4 * math.sin(q - .8), pu=6 + 1.6 * math.sin(2 * q), ab=7 + 1.2 * math.sin(3 * q), cola=1 + 2 * math.sin(q + 1), colay=8 * math.sin(q + .7), ac=6 + 2 * math.sin(2 * q)); return d
     H_('planear', 4.0, 15, True, planear); V0 = volar(0.0)
     des = G(1.15, [(0, PAR), (.22, dict(y=-.058, cab=-16, c1=30, c2=10, cabp=2, f=.80, fm=.86, el=10)), (.40, dict(y=-.040, cab=-26, f=.10, fm=.06, el=62, el2=-12)), (.54, dict(y=.010, cab=-42, cabp=16, f=.02, fm=.02, el=6, el2=12, ba=14, ab=12, pu=9, cola=-12, ac=14)), (.62, dict(el=-30, el2=8, ba=6)), (.80, dict(f=.30, fm=.40, el=18, el2=-26, ba=-14, ab=0, pu=0)), (1.15, V0)])

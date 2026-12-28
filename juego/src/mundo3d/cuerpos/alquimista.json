@@ -155,11 +155,11 @@
  "luces": {
   "luz_farol": {
    "color": [
-    2.5,
-    1.12,
-    0.34
+    2.3,
+    1.24,
+    0.54
    ],
-   "alcance": 6.5
+   "alcance": 7
   },
   "luz_frasco": {
    "color": [
@@ -301,7 +301,7 @@
   "sopla": "l",
   "lanzar": "l"
  },
- "enMano": {},
+ "enMano": {"quieto_2": [0.34, 3.8], "fogata": [0, 99], "elegido": [0, 1.95]},
  "marchas": [
   {
    "clip": "caminar",

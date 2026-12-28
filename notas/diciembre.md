@@ -325,3 +325,14 @@ cambió y cómo se vuelve atrás.
 - **Pruebas**: `t5700_jefe3d.cjs <sprite> <etiqueta> [todos] [pc|movil]` (cada ataque, el cambio de fase y la muerte de los seis primeros), `t4700_aun_vivo.cjs` con `BANDERAS=__jefes3dSiempre` (Aun-Saar) y
   `t4900_pelis.cjs` con `BANDERAS=__tomas3dSiempre` (las películas). Laboratorio: `forja3d/lab.cjs` (un jefe) y `forja3d/escena.cjs` (una toma).
 - **Flojo**: nadie lo vio en un iPhone ni con una RTX de verdad. En la nube no hay tarjeta: se miró todo en foto y cuadro a cuadro, pero no se midieron cuadros por segundo. Los sonidos de las tomas nadie los oyó.
+
+## 28 de diciembre: el acto 2 en 3D, los dos héroes y el menú de sangre (rama `acto1-3d`)
+
+Todo vive en la página aparte (`/acto1/`): el juego de siempre no cambió. Lo largo está en su nota, acá solo dónde buscar.
+
+| qué | nota |
+|---|---|
+| Las diez tierras de Sahrim dibujadas a mano, cada una con una mecánica propia (la tormenta que cambia el mapa, el gusano que oye, los nombres que se devuelven, la rueda que mueve el sol, el rayo de los espejos, el humo de canela, tu sombra que te caza, los ríos de escarabajos), sus diez misiones, su gente y Khamer-Ul con su película | `notas/acto2_3d.md` |
+| Rick el monje y Lavit el alquimista: cuerpo, movimientos, las 38 prendas del ropero, sus poderes y la pantalla de elegir junto al fuego | `notas/acto1_3d_heroes.md` |
+| El menú de sangre, la pausa y las opciones cavadas en la losa | `notas/acto1_3d.md`, «El menú de sangre» |
+| Las doce técnicas del video que mandó Rick y dónde quedó cada una | `notas/acto2_3d.md`, «Las doce técnicas» |

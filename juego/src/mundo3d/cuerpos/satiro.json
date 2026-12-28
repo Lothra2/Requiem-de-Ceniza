@@ -10,7 +10,8 @@
   ],
   "dormir": [
    1,
-   2
+   2,
+   6
   ],
   "rezar": [
    1,
@@ -28,7 +29,8 @@
   "2": "la maza de piedra y el puñal de cuerno",
   "3": "los cuernos (uno partido)",
   "4": "los cuernos grandes con sus aros de oro",
-  "5": "la pintura y los trofeos del viejo"
+  "5": "la pintura y los trofeos del viejo",
+  "6": "los ojos encendidos (dormido se apagan)"
  },
  "nota": "El cabrío de las dunas. `viejo` es el campeón (peso 0). Corre a brincos: las dos pezuñas caen casi juntas y el resto del ciclo va en el aire. Si la lógica le da la maniobra de salto usa `salto`; si le da la embestida, `embestir`.",
  "variantes": [
@@ -36,7 +38,8 @@
    "n": "jopes",
    "grupos": [
     1,
-    3
+    3,
+    6
    ],
    "peso": 5
   },
@@ -44,7 +47,8 @@
    "n": "maza",
    "grupos": [
     2,
-    3
+    3,
+    6
    ],
    "peso": 4
   },
@@ -53,7 +57,8 @@
    "grupos": [
     1,
     4,
-    5
+    5,
+    6
    ],
    "peso": 0,
    "talla": 1.14
@@ -222,6 +227,9 @@
   }
  ],
  "mezclaMarchas": 0.14,
+ "apagaAlMorir": [
+  6
+ ],
  "cadenas": [
   {
    "huesos": [

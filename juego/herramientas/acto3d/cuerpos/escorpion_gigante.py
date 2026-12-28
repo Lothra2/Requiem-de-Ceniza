@@ -324,7 +324,21 @@ def clips(E, M, ritmo=1.0, mas=None, sueltos=(), antes=None, menos=(), fps=None,
     muertes(h, b0, ge)
     menos = ()      # (lo que se salta de acá es lo que trae `mas`)
     if mas: mas(h, b0, ge, tiembla, PESO)
-    return L, B, dict(caminar=s_A, correr=R, acechar=X)
+    sin_tirones(E, L); return L, B, dict(caminar=s_A, correr=R, acechar=X)
+def sin_tirones(E, L):
+    """La pata que en un solo cuadro salta de un lado al otro (la rodilla que cambia de lado al salir de la arena o al soltarse) pasa de a poco: el salto se reparte entre los cuadros de al lado."""
+    for k in L:
+        if k['bucle']: continue
+        q = np.array(k['q'], float); F = len(q)
+        for f in range(1, F): q[f] *= np.where((q[f] * q[f - 1]).sum(-1, keepdims=True) < 0, -1, 1)
+        for pa in PATAS:
+            b = [i for i, n in enumerate(E.n) if n.startswith(f'pata_{pa}_')]
+            for _ in range(4):
+                d = np.degrees(2 * np.arccos(np.clip(np.abs((q[1:, b] * q[:-1, b]).sum(-1)), 0, 1))); v = np.pad(d, ((1, 1), (0, 0)), mode='edge'); pico = d - np.maximum(v[:-2], v[2:]); t = int(pico.max(1).argmax())
+                if pico.max() < 20: break
+                q0 = q[:, b].copy()
+                for f in range(max(1, t - 4), min(F - 1, t + 6)): w = np.exp(-((np.arange(F) - f) / 2.0) ** 2); m = np.einsum('f,fbk->bk', w, q0); m /= np.linalg.norm(m, axis=-1, keepdims=True); g = .5 + .5 * math.cos(math.pi * min(1, abs(f - t - .5) / 5.5)); x = q0[f] * (1 - g) + m * g; q[f, b] = x / np.linalg.norm(x, axis=-1, keepdims=True)
+        k['q'] = q
 def muertes(h, b0, ge):
     """La cola se le cae de lado y las patas se cierran solas."""
     sue = lambda a, b, d, e, w=0.0: {k + '_' + n: v for k in PATAS for n, v in dict(s=1, a=a, b=b, d=d, e=e, w=w * (1 if k[1] in '12' else -1)).items()}; b1 = dict(b0, **todas(s=0, w=0, a=34, b=70, d=30, e=10), **{f'w{j}': 0 for j in range(1, 7)})

@@ -62,12 +62,12 @@ export function plano(def: DefZona, semilla: number): Plano {
   p.pelea(S(1, 0, 0.7, 4.6), [['momia', 1], ['sin_rostro', 2]], { r: 3.4 });
   p.pelea(S(2, 0, 0.36, 5), [['golem_de_piedra', 1]], { r: 1, surge: 'huesos', vista: 7 }); p.pelea(S(2, 0, 0.5, 5), [['esqueleto', 3]], { r: 2.6 });
   p.pelea(S(2, 0, 0.82, 5), [['esqueleto_arquero', 3]], { r: 3, forma: 'linea' });
-  p.pelea([116, 17], [['esqueleto', 5]], { r: 4, calidad: 2, nombre: N('Harún, el que Dejó el Suyo a Medias', 'Harun Who Left His Own Half Cut'), id: 'canteros' });
+  p.pelea([116, 17], [['esqueleto', 5]], { r: 4, calidad: 2, nombre: N('Harún, el que Dejó el Suyo a Medias', 'Harun Who Left His Own Half Cut'), id: 'canteros', mods: ['agorero'] });
   p.pelea(S(0, 1, 0.3, 4.2), [['sin_rostro', 2]], { r: 1.6 }); p.pelea(S(1, 1, 0.5, 4.3), [['esqueleto_arquero', 3]], { r: 3, forma: 'linea' }); p.pelea(S(2, 1, 0.5, 4.2), [['sin_rostro', 3]], { r: 2.4 });
   p.pelea(S(0, 2, 0.62, 5.4), [['momia', 2], ['esqueleto', 2]], { r: 3 }); p.pelea(S(1, 2, 0.28, 5.4), [['chacal', 1], ['esqueleto', 4]], { r: 3.4, hace: 'reza' }); p.pelea(S(2, 2, 0.36, 5.6), [['golem_de_piedra', 1]], { r: 1, surge: 'huesos', vista: 7 }); p.pelea(S(2, 2, 0.5, 5.4), [['sin_rostro', 2]], { r: 2 });
   p.pelea(S(0, 3, 0.6, 4.2), [['esqueleto', 3]], { r: 2.2, surge: 'huesos', vista: 7 }); p.pelea(S(2, 3, 0.4, 4.2), [['esqueleto_arquero', 2], ['sin_rostro', 2]], { r: 2.6 });
   p.pelea(S(0, 4, 0.7, 5.4), [['sin_rostro', 3]], { r: 3, calidad: 1 }); p.pelea(S(1, 4, 0.24, 5.4), [['momia', 3]], { r: 3, surge: 'piso', vista: 7 }); p.pelea(S(2, 4, 0.56, 5.4), [['chacal', 1], ['esqueleto', 2]], { r: 2.6 }); p.pelea(S(2, 4, 0.76, 5.8), [['golem_de_piedra', 1]], { r: 1, calidad: 1, surge: 'huesos', vista: 7 });
-  p.pelea([113, 45], [['cangrejo_cripta', 2]], { r: 3, surge: 'agua', vista: 8 }); p.pelea([119, 50], [['cangrejo_cripta', 1]], { r: 0.5, calidad: 2, nombre: N('Mil Pinzas, la que se lo Llevó', 'Thousand Claws Who Took It'), surge: 'agua', vista: 8, id: 'ladrona', fuerza: [0.7, 0.75] });
+  p.pelea([113, 45], [['cangrejo_cripta', 2]], { r: 3, surge: 'agua', vista: 8 }); p.pelea([119, 50], [['cangrejo_cripta', 1]], { r: 0.5, calidad: 2, nombre: N('Mil Pinzas, la que se lo Llevó', 'Thousand Claws Who Took It'), surge: 'agua', vista: 8, id: 'ladrona', fuerza: [0.7, 0.75], mods: [] });
   // lo que sale cuando baja el agua (mientras tanto no hay dónde pararlos: los pone el guion a medida que asoma cada terraza)
   const honda = (de: number, s: P2, quien: Pelea['quien'], op: Partial<Pelea>) => (p.extra.hondas ??= []).push({ cx: s[0], cy: s[1], quien, surge: 'agua', vista: 8, ...op, de });
   honda(5, S(0, 5, 0.5, 4.2), [['esqueleto', 4]], { r: 2.6, vista: 7 }); honda(5, S(2, 5, 0.5, 4.2), [['sin_rostro', 3]], { r: 2.4, vista: 7 });

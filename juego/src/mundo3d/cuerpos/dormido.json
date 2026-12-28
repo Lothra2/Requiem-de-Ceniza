@@ -1,0 +1,44 @@
+{
+ "id": "dormido",
+ "talla": 1.0,
+ "alto": 1.66,
+ "peso": 9,
+ "cortes": false,
+ "grupos": {
+  "1": "envuelta",
+  "2": "mascara",
+  "3": "oscura"
+ },
+ "nota": "La momia acostada, quieta y liviana (la pose 0 de `surgir`), para sembrar cientos en la Galería de los Dormidos. Sin esqueleto: los puntos ya están en su sitio.",
+ "variantes": [
+  {
+   "n": "envuelta",
+   "grupos": [
+    1
+   ],
+   "peso": 5
+  },
+  {
+   "n": "mascara",
+   "grupos": [
+    2
+   ],
+   "peso": 4
+  },
+  {
+   "n": "oscura",
+   "grupos": [
+    3
+   ],
+   "peso": 3
+  }
+ ],
+ "luces": {},
+ "acciones": {
+  "quieto": {
+   "clip": "dormir",
+   "mezcla": 0
+  }
+ },
+ "cadenas": []
+}

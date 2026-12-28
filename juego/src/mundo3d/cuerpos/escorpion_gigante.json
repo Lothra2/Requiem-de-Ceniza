@@ -1,0 +1,160 @@
+{
+ "id": "escorpion_gigante",
+ "talla": 1.0,
+ "alto": 1.38,
+ "peso": 1.5,
+ "nota": "Dos metros de la cola a las pinzas, 1,38 m con la cola en guardia. El aguijón alumbra apenas: de noche o en la cueva se ve venir. La jefa es otro cuerpo: caparazon_de_reina.",
+ "cortes": false,
+ "notaCortes": "al morir corre morir_1 o morir_2 entero",
+ "variantes": [
+  {
+   "n": "dunas",
+   "grupos": [1],
+   "peso": 6
+  },
+  {
+   "n": "caravana",
+   "grupos": [1, 5],
+   "peso": 2,
+   "talla": 1.05,
+   "nota": "arrastra un toldo a rayas con su campanilla enredado en la cola"
+  },
+  {
+   "n": "madre",
+   "grupos": [1, 3],
+   "peso": 0,
+   "talla": 1.24,
+   "nota": "campeones y únicos: lleva las crías blancas encima, y caminan"
+  }
+ ],
+ "eligeVariante": "al azar por peso; la madre si es campeón o único",
+ "cadenas": [
+  {
+   "huesos": ["cola_1", "cola_2", "cola_3", "cola_4", "cola_5", "cola_6"],
+   "rigidez": 1500,
+   "peso": 0.25,
+   "viento": 0.02,
+   "freno": 0.42
+  },
+  {
+   "huesos": ["tela_toldo_1", "tela_toldo_2", "tela_toldo_3"],
+   "rigidez": 20,
+   "peso": 0.7,
+   "viento": 0.9,
+   "freno": 0.4,
+   "grupo": [5]
+  }
+ ],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "pinza_l_1": 0.12,
+   "pinza_r_1": 0.12
+  },
+  "giroMax": 26,
+  "alzaMax": 10
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.18,
+   "nota": "la cola se mece: empezarlo en otro momento en cada uno"
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.2,
+    "cada": [7, 16],
+    "nota": "se limpia una pinza con la boca"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.07,
+   "nota": "abre las pinzas y arma la cola"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.06,
+    "prob": 3,
+    "nota": "el aguijón por encima de la cabeza"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.06,
+    "prob": 2,
+    "nota": "pinza derecha y pinza izquierda"
+   },
+   {
+    "clip": "atacar_3",
+    "mezcla": 0.06,
+    "prob": 1,
+    "nota": "agarra con las dos y clava dos veces"
+   }
+  ],
+  "embestir": {
+   "clip": "embestir",
+   "mezcla": 0.06
+  },
+  "comer": {
+   "clip": "comer",
+   "mezcla": 0.3
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "sale de la arena, primero el aguijón (asoma 0,10 s, sale 0,86 s)"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.03
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.03
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.05,
+    "queda": true,
+    "nota": "se clava a sí mismo y la cola cae de costado"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.05,
+    "queda": true,
+    "nota": "se vuelca"
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "acechar",
+   "zancada": 1.007,
+   "natural": 1.26,
+   "hasta": 1.9,
+   "nota": "con la cola armada"
+  },
+  {
+   "clip": "caminar",
+   "zancada": 1.183,
+   "natural": 1.77,
+   "hasta": 2.6
+  },
+  {
+   "clip": "correr",
+   "zancada": 1.621,
+   "natural": 3.74,
+   "desde": 2.6
+  }
+ ],
+ "mezclaMarchas": 0.12
+}

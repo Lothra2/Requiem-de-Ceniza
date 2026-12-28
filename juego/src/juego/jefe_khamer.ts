@@ -129,6 +129,10 @@ export function refugios(j: Juego, m: Monstruo, e: Estado): [number, number][] {
   return elegidos;
 }
 const R_HORA = 14, R_REFUGIO = 1.6;
+/** (28 dic 2026, el acto 2 en 3D) En ese mundo las sombras que salvan son las de verdad: las que tiran las columnas con el sol que él levanta en el medio de su sala. Quién está a la sombra lo dice la misma cuenta que pinta el piso
+ *  (mundo3d/suelta_khamer.ts la deja en `__sombraSol`). Sin ella, los refugios de siempre. */
+interface SombraSol { z: unknown; cx: number; cy: number; cubre(x: number, y: number, aire?: number): boolean; refs(): [number, number][] }
+const solDe = (j: Juego): SombraSol | null => { const s = (globalThis as any).__sombraSol as SombraSol | null | undefined; return s && s.z === j.zona ? s : null; };
 const HORA: AtaqueDef = {
   id: 'hora', nombre: ['La hora sin sombra', 'The shadowless hour'], fases: [1, 2],
   cd: (f) => (f >= 2 ? 17 : 15), cd0: 4,
@@ -136,15 +140,15 @@ const HORA: AtaqueDef = {
   // él se pone bajo el ojo del sol (el medio de su sala) para llamar al mediodía
   acerca: (j, m, e) => (dist(m.x, m.y, e.pozo[0], e.pozo[1]) < 2.2 ? null : [e.pozo[0], e.pozo[1]]),
   arma: (j, m, e, a) => {
-    const refs = refugios(j, m, e); a.d.refs = refs;
-    a.marcas.push({ f: 'disco', est: 'sol', x: m.x, y: m.y, r: R_HORA, ini: 0, cae: a.aviso, fuerte: true });
+    const sol = solDe(j), refs = sol ? sol.refs() : refugios(j, m, e); a.d.refs = refs;
+    a.marcas.push({ f: 'disco', est: 'sol', x: sol ? sol.cx : m.x, y: sol ? sol.cy : m.y, r: R_HORA, ini: 0, cae: a.aviso, fuerte: true });
     for (const [x, y] of refs) a.marcas.push({ f: 'disco', est: 'refugio', x, y, r: R_REFUGIO, ini: 0, cae: a.aviso, seguro: true });
   },
   alEmpezar: (j, m, e, a) => {
-    const D = depsJ(), refs = a.d.refs as [number, number][];
+    const D = depsJ(), refs = a.d.refs as [number, number][], sol = solDe(j), c = sol ? [sol.cx, sol.cy] : [m.x, m.y];
     for (const en of D.enemigos(j)) {
-      if (dist(en.x, en.y, m.x, m.y) > R_HORA) continue;
-      if (refs.some(([x, y]) => dist(en.x, en.y, x, y) < R_REFUGIO + en.radio * 0.3)) { (e.log ??= []).push('hora a la sombra'); continue; }
+      if (dist(en.x, en.y, c[0]!, c[1]!) > R_HORA) continue;
+      if (sol ? sol.cubre(en.x, en.y, en.radio * 0.6) : refs.some(([x, y]) => dist(en.x, en.y, x, y) < R_REFUGIO + en.radio * 0.3)) { (e.log ??= []).push('hora a la sombra'); continue; }
       const g = D.golpe(j, m, KK.hora, 40); (g as any).avisado = 'hora'; D.danar(j, en, g); (e.log ??= []).push('hora pega');
     }
     // el mediodía: polvo de oro que corre por el piso desde él y sube, poca luz sumada (no un fogonazo)
@@ -154,7 +158,7 @@ const HORA: AtaqueDef = {
   alTerminar: (j, m) => { const D = depsJ(); D.letrero(j, m, ['¡El oro se quiebra!', 'The gold cracks!'], '#ffe080'); D.sonar(j, 'jefe_oro_quiebra', m.x, m.y, 0.7); D.particulas(j, m.x, m.y, 12, 'chispa', '#ffd870', 1.2, 30); },
   fuga: (j, m, e, a, h) => {
     const refs = a.d.refs as [number, number][] | undefined; if (!refs?.length) return null;
-    if (refs.some(([x, y]) => dist(h.x, h.y, x, y) < R_REFUGIO * 0.6)) return [h.x, h.y];
+    if (solDe(j)?.cubre(h.x, h.y, -0.35) || refs.some(([x, y]) => dist(h.x, h.y, x, y) < R_REFUGIO * 0.6)) return [h.x, h.y];
     let b = refs[0]!; for (const p of refs) if (dist(p[0], p[1], h.x, h.y) < dist(b[0], b[1], h.x, h.y)) b = p;
     return b;
   },

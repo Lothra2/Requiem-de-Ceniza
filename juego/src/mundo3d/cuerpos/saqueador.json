@@ -1,0 +1,368 @@
+{
+ "id": "saqueador",
+ "talla": 1.0,
+ "alto": 1.76,
+ "peso": 0.85,
+ "apagaEn": {
+  "cuclillas": [
+   1,
+   2,
+   3
+  ],
+  "comer": [
+   1,
+   2,
+   3
+  ],
+  "dormir": [
+   1,
+   2,
+   3
+  ]
+ },
+ "vuelveEn": {
+  "cuclillas_sale": 0.2,
+  "dormir_sale": 0.3
+ },
+ "notaApaga": "en cuclillas las manos van libres (lo suyo está en el piso): vuelve en esa parte de la salida, cuando la mano ya lo agarró",
+ "grupos": {
+  "1": "la hoja curva y la adarga",
+  "2": "los dos cuchillos",
+  "3": "el pico y el candil",
+  "4": "el cuerpo de la túnica",
+  "5": "el cuerpo de la mujer",
+  "6": "el cuerpo del que carga",
+  "7": "el turbante claro",
+  "8": "el pañuelo verde",
+  "9": "el turbante grana y la barba",
+  "10": "el bulto de lo robado",
+  "11": "el collar y la diadema de la reina",
+  "12": "el turbante grana del capitán",
+  "13": "la bandolera de la túnica"
+ },
+ "nota": "El saqueador de Sahrim. Se mueve como el salteador del páramo; la zurda pega con lo que lleve (la adarga, el cuchillo o el candil). `capitan` es el campeón. Hassur es otro cuerpo (hassur.py).",
+ "variantes": [
+  {
+   "n": "hoja",
+   "grupos": [
+    1,
+    4,
+    7,
+    13
+   ],
+   "peso": 5
+  },
+  {
+   "n": "cuchillos",
+   "grupos": [
+    2,
+    5,
+    8
+   ],
+   "peso": 4
+  },
+  {
+   "n": "bulto",
+   "grupos": [
+    3,
+    6,
+    9,
+    10
+   ],
+   "peso": 3,
+   "talla": 1.05
+  },
+  {
+   "n": "capitan",
+   "grupos": [
+    1,
+    4,
+    11,
+    12
+   ],
+   "peso": 0,
+   "talla": 1.12
+  }
+ ],
+ "luces": {
+  "luz_candil": {
+   "color": [
+    4.2,
+    2.0,
+    0.58
+   ],
+   "alcance": 7.5,
+   "tipo": "vela",
+   "grupo": 3,
+   "nota": "el candil del que carga; el vidrio ya brilla en la malla"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.22
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.28,
+    "cada": [
+     8,
+     19
+    ],
+    "nota": "se hace sombra, mira lejos y escupe (evento escupe)"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.07,
+    "nota": "tajo cruzado"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.07,
+    "nota": "revés: si viene justo detrás del 1, encadena"
+   },
+   {
+    "clip": "atacar_3",
+    "mezcla": 0.08,
+    "nota": "la zurda a la cara (evento zurda) y el hachazo con un paso entero"
+   }
+  ],
+  "combo": {
+   "clip": "combo",
+   "mezcla": 0.08,
+   "nota": "los tres seguidos, 2,3 s: golpe, golpe_2 y golpe_3. Para un ataque largo"
+  },
+  "rodear": {
+   "izquierda": {
+    "clip": "rodear_l",
+    "mezcla": 0.14
+   },
+   "derecha": {
+    "clip": "rodear_r",
+    "mezcla": 0.14
+   }
+  },
+  "finta": {
+   "clip": "finta",
+   "mezcla": 0.06,
+   "nota": "amaga (evento amaga) y se sale: entre ataque y ataque"
+  },
+  "huir": {
+   "clip": "huir",
+   "mezcla": 0.14,
+   "nota": "con poca vida"
+  },
+  "cuclillas": {
+   "clip": "cuclillas",
+   "mezcla": 0.35,
+   "sale": "cuclillas_sale",
+   "nota": "frente a la fogata (a un metro): se frota las manos, las pone al fuego y mira de reojo"
+  },
+  "charlar": {
+   "clip": "charlar",
+   "mezcla": 0.35,
+   "nota": "cuenta algo con la zurda, señala y se ríe"
+  },
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.35,
+   "sale": "dormir_sale",
+   "nota": "de lado, la cabeza hacia su izquierda, de cara al fuego"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.07,
+    "nota": "de espaldas"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.07,
+    "nota": "de rodillas y de cara"
+   }
+  ],
+  "comer": {
+   "clip": "comer",
+   "mezcla": 0.35,
+   "sale": "cuclillas_sale",
+   "nota": "en cuclillas: se empina el odre vacío, lo sacude y mira por el hueco"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 4.0,
+   "nota": "acecha",
+   "zancada": 2.891,
+   "natural": 3.01
+  },
+  {
+   "clip": "correr",
+   "desde": 4.0,
+   "zancada": 3.548,
+   "natural": 5.72
+  },
+  {
+   "clip": "rodear_l",
+   "suelta": true,
+   "lado": 1,
+   "nota": "de costado: la zancada es hacia su izquierda",
+   "zancada": 1.708,
+   "natural": 1.86
+  },
+  {
+   "clip": "rodear_r",
+   "suelta": true,
+   "lado": -1,
+   "zancada": 1.708,
+   "natural": 1.86
+  },
+  {
+   "clip": "huir",
+   "suelta": true,
+   "zancada": 3.767,
+   "natural": 6.73
+  }
+ ],
+ "mezclaMarchas": 0.16,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_punta_1",
+    "tela_punta_2",
+    "tela_punta_3"
+   ],
+   "rigidez": 20,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.36
+  },
+  {
+   "huesos": [
+    "tela_fa_1",
+    "tela_fa_2",
+    "tela_fa_3"
+   ],
+   "rigidez": 27,
+   "peso": 1.1,
+   "viento": 0.4,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_fb_1",
+    "tela_fb_2",
+    "tela_fb_3"
+   ],
+   "rigidez": 27,
+   "peso": 1.1,
+   "viento": 0.4,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_fc_1",
+    "tela_fc_2",
+    "tela_fc_3"
+   ],
+   "rigidez": 27,
+   "peso": 1.1,
+   "viento": 0.4,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_fd_1",
+    "tela_fd_2",
+    "tela_fd_3"
+   ],
+   "rigidez": 27,
+   "peso": 1.1,
+   "viento": 0.4,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_fe_1",
+    "tela_fe_2",
+    "tela_fe_3"
+   ],
+   "rigidez": 27,
+   "peso": 1.1,
+   "viento": 0.4,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_ff_1",
+    "tela_ff_2",
+    "tela_ff_3"
+   ],
+   "rigidez": 27,
+   "peso": 1.1,
+   "viento": 0.4,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_cabo_1",
+    "tela_cabo_2",
+    "tela_cabo_3"
+   ],
+   "rigidez": 17,
+   "peso": 0.9,
+   "viento": 0.7,
+   "freno": 0.36,
+   "grupo": [
+    4,
+    5
+   ]
+  },
+  {
+   "huesos": [
+    "cuelga_candil_1"
+   ],
+   "rigidez": 15,
+   "peso": 1.4,
+   "viento": 0.12,
+   "freno": 0.3,
+   "grupo": [
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "cuelga_jarro_1",
+    "cuelga_jarro_2"
+   ],
+   "rigidez": 14,
+   "peso": 1.3,
+   "viento": 0.12,
+   "freno": 0.3,
+   "grupo": [
+    10
+   ]
+  }
+ ]
+}

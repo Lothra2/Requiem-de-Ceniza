@@ -993,6 +993,7 @@ function maniobrasDe(m: Monstruo): Maniobra['tipo'][] {
   else if (tira) out.push(d.ia === 'distancia' ? 'abanico' : 'charcos');
   else if (d.ia === 'jefe' || d.jefe) { out.push('pisoton'); if (d.proyectil) out.push('abanico', 'charcos'); else out.push('embestida'); if (/arana|lobo|bestia/.test(d.id)) out.push('salto'); }
   else out.push('golpazo');
+  if ((globalThis as any).__acto3d && d.id === 'satiro') out.push('salto'); // (el cabrío de Sahrim en 3D salta: tiene patas para eso)
   if (esMandon(m)) { if (tira) { if (!out.includes('charcos')) out.push('charcos'); if (!out.includes('abanico') && d.proyectil) out.push('abanico'); } else if (!out.includes('pisoton')) out.push('pisoton'); }
   return out;
 }
@@ -1460,6 +1461,7 @@ export function usarHabilidad(j: Juego, id: string, tx: number, ty: number, obj:
   h.camino = null; h.destino = null;
   // (las formas del druida suenan al cambiar, con los huesos y el aullido o el rugido: el rugido de jefe al empezar a lanzar se
   // pisaba con ellos)
+  if ((globalThis as any).__lavitSuena && h.d.clase === 'alquimista') { (h as any).suenaAlSoltar = true; return true; } // (en 3D Lavit suena cuando suelta el frasco o la cuerda: mundo3d/poderes_alquimista3d.ts)
   if (!basico && hb.sonido && hb.anim === 'lanzar' && !(hb.id.startsWith('forma_') && !(globalThis as any).__sinFormas)) sonar(j, hb.sonido);
   else sonar(j, h.c.distancia && (basico || hb.tipo === 'proyectil') ? (h.c.tipoArma === 'ballesta' ? 'virote' : 'flecha') : tajoHeroe(h.c.tipoArma, h.c.dosManos)[0], undefined, undefined, 1, tajoHeroe(h.c.tipoArma, h.c.dosManos)[1]);
   return true;
@@ -3407,7 +3409,7 @@ function explotar(j: Juego, p: Proyectil) {
     particulas(j, p.x, p.y, 14, 'brasa', '#ffb040', 1.4, 30); j.sacudida = Math.max(j.sacudida, 0.32);
   }
   j.sacudida = Math.max(j.sacudida, 0.15);
-  sonar(j, p.elem === 'frio' ? 'hielo_impacto' : 'explosion', p.x, p.y, 0.8);
+  if (!((globalThis as any).__lavitSuena && /^(frasco_peste|frasco_rayo|virote_veneno|bomba_humo)$/.test(p.hab?.id ?? ''))) sonar(j, p.elem === 'frio' ? 'hielo_impacto' : 'explosion', p.x, p.y, 0.8); // (el gas y el rayo de Lavit no retumban como pólvora)
   if (p.elem === 'fuego') ponerMancha(j, { x: p.x, y: p.y, r: r * 0.6, color: '#141008', t: 0, tipo: 'quemado' });
 }
 // ------------------------------------------------------------------ trampas (oleada 4)

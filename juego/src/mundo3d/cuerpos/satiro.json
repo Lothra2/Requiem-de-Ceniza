@@ -1,0 +1,249 @@
+{
+ "id": "satiro",
+ "talla": 1.0,
+ "alto": 1.72,
+ "peso": 0.72,
+ "apagaEn": {
+  "cuclillas": [
+   1,
+   2
+  ],
+  "dormir": [
+   1,
+   2
+  ],
+  "rezar": [
+   1,
+   2
+  ]
+ },
+ "vuelveEn": {
+  "cuclillas_sale": 0.2,
+  "dormir_sale": 0.3,
+  "rezar_sale": 0.18
+ },
+ "notaApaga": "en cuclillas, dormido o rezando lo que lleva está en el piso: vuelve en esa parte de la salida",
+ "grupos": {
+  "1": "el jopes de bronce y la calavera de buey",
+  "2": "la maza de piedra y el puñal de cuerno",
+  "3": "los cuernos (uno partido)",
+  "4": "los cuernos grandes con sus aros de oro",
+  "5": "la pintura y los trofeos del viejo"
+ },
+ "nota": "El cabrío de las dunas. `viejo` es el campeón (peso 0). Corre a brincos: las dos pezuñas caen casi juntas y el resto del ciclo va en el aire. Si la lógica le da la maniobra de salto usa `salto`; si le da la embestida, `embestir`.",
+ "variantes": [
+  {
+   "n": "jopes",
+   "grupos": [
+    1,
+    3
+   ],
+   "peso": 5
+  },
+  {
+   "n": "maza",
+   "grupos": [
+    2,
+    3
+   ],
+   "peso": 4
+  },
+  {
+   "n": "viejo",
+   "grupos": [
+    1,
+    4,
+    5
+   ],
+   "peso": 0,
+   "talla": 1.14
+  }
+ ],
+ "luces": {},
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.22
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.22,
+    "cada": [
+     6,
+     15
+    ],
+    "nota": "escarba tres veces (escarba, escarba_2, escarba_3) y bala (bala)"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.07,
+    "prob": 2,
+    "nota": "tajo cruzado"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.06,
+    "prob": 3,
+    "nota": "el topetazo: baja la frente, entra con un paso y engancha para arriba"
+   },
+   {
+    "clip": "atacar_3",
+    "mezcla": 0.08,
+    "prob": 1,
+    "nota": "la zurda a la cara (evento zurda) y el hachazo con un paso entero"
+   }
+  ],
+  "rodear": {
+   "izquierda": {
+    "clip": "rodear_l",
+    "mezcla": 0.14
+   },
+   "derecha": {
+    "clip": "rodear_r",
+    "mezcla": 0.14
+   }
+  },
+  "finta": {
+   "clip": "finta",
+   "mezcla": 0.06,
+   "nota": "amaga (evento amaga) y se sale: entre ataque y ataque"
+  },
+  "huir": {
+   "clip": "huir",
+   "mezcla": 0.14,
+   "nota": "con poca vida"
+  },
+  "cuclillas": {
+   "clip": "cuclillas",
+   "mezcla": 0.35,
+   "sale": "cuclillas_sale",
+   "nota": "frente a la fogata (a un metro): se frota las manos, las pone al fuego y mira de reojo"
+  },
+  "charlar": {
+   "clip": "charlar",
+   "mezcla": 0.35,
+   "nota": "cuenta algo con la zurda, señala y se ríe"
+  },
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.35,
+   "sale": "dormir_sale",
+   "nota": "de lado, la cabeza hacia su izquierda, de cara al fuego"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.07,
+    "nota": "de espaldas"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.07,
+    "nota": "de rodillas y de cara"
+   }
+  ],
+  "salto": {
+   "clip": "salto",
+   "mezcla": 0.06,
+   "nota": "salta (.32), golpe y cae (.66)"
+  },
+  "embestir": {
+   "clip": "embestir",
+   "mezcla": 0.1,
+   "nota": "bucle: la frente abajo"
+  },
+  "rezar": {
+   "clip": "rezar",
+   "mezcla": 0.35,
+   "sale": "rezar_sale",
+   "nota": "bucle: de rodillas, los brazos al cielo y la frente al piso"
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "enterrado en la arena: rompe, salta, cae y se sacude"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.6,
+   "nota": "trota",
+   "zancada": 2.584,
+   "natural": 3.31
+  },
+  {
+   "clip": "correr",
+   "desde": 3.6,
+   "nota": "a brincos",
+   "zancada": 4.161,
+   "natural": 7.43
+  },
+  {
+   "clip": "rodear_l",
+   "suelta": true,
+   "lado": 1,
+   "zancada": 1.708,
+   "natural": 1.86
+  },
+  {
+   "clip": "rodear_r",
+   "suelta": true,
+   "lado": -1,
+   "zancada": 1.708,
+   "natural": 1.86
+  },
+  {
+   "clip": "huir",
+   "suelta": true,
+   "zancada": 3.767,
+   "natural": 6.73
+  }
+ ],
+ "mezclaMarchas": 0.14,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 24,
+   "peso": 1.0,
+   "viento": 0.55,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 24,
+   "peso": 1.0,
+   "viento": 0.55,
+   "freno": 0.42
+  }
+ ]
+}

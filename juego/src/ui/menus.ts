@@ -746,7 +746,7 @@ const opcP = { agarra: '' };
  * perilla (se arrastra, y muestra su tanto por ciento); el idioma y la pantalla completa son llaves de dos posiciones.
  */
 /** Las filas de Opciones para el tablero forjado (opciones_forja.ts): cada una pone y guarda lo de siempre. */
-function itemsOpciones(): ItemOpc[] {
+export function itemsOpciones(): ItemOpc[] {
   const g = () => { guardarOpciones(); };
   const vara = (id: keyof Opciones, sec: number, nom: string): ItemOpc => ({ id: id as string, sec, nom, tipo: 'vara', ayuda: '', val: () => (opciones[id] as number | undefined) ?? (id === 'voz' ? 0.8 : 0), fijar: (v) => { (opciones as any)[id] = v; aplicarVolumen(); g(); } });
   const llave = (id: string, sec: number, nom: string, ops: string[], val: () => number, fijar: (q: number) => void, no?: (q: number) => boolean): ItemOpc => ({ id, sec, nom, tipo: 'llave', ops, ayuda: '', val, fijar, no });

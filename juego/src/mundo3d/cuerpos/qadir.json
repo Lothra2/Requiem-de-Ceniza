@@ -1,0 +1,253 @@
+{
+ "id": "qadir",
+ "talla": 1.0,
+ "alto": 1.9,
+ "peso": 1.1,
+ "nota": "Qadir. El cuenco va siempre en su palma izquierda y el odre cruzado a la derecha. `servir` es de pie y no pide mesa: párenlo mirando al agua. El manto tiene forro azul.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     9,
+     20
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "servir",
+   "mezcla": 0.45,
+   "nota": "chorro suena a agua que cae (1,2 s); huele, bebe y ofrece"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 3.03,
+   "natural": 2.53
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_faja_a_1",
+    "tela_faja_a_2",
+    "tela_faja_a_3"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_faja_b_1",
+    "tela_faja_b_2",
+    "tela_faja_b_3"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_turbante_1",
+    "tela_turbante_2",
+    "tela_turbante_3"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "pelo_barba_1",
+    "pelo_barba_2"
+   ],
+   "rigidez": 52,
+   "peso": 1.0,
+   "viento": 0.14,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "cuelga_taza_a_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "cuelga_taza_b_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2",
+    "tela_faldon_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2",
+    "tela_faldon_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2",
+    "tela_faldon_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2",
+    "tela_faldon_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2",
+    "tela_faldon_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_f_1",
+    "tela_faldon_f_2",
+    "tela_faldon_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_manto_a_1",
+    "tela_manto_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_manto_b_1",
+    "tela_manto_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_manto_c_1",
+    "tela_manto_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_manto_d_1",
+    "tela_manto_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_manto_e_1",
+    "tela_manto_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

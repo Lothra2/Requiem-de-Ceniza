@@ -1,0 +1,192 @@
+{
+ "id": "hassur",
+ "talla": 1.0,
+ "alto": 2.02,
+ "peso": 2.2,
+ "nota": "Hassur el del Taladro (Las Ruinas del Sol, misión m2o_taladro). El taladro va a dos manos y la broca gira sola en cada clip (hueso `broca`); `luz_punta` es la punta de diamante al rojo. `taladrar` (bucle) es lo que hace antes de verte: de pie frente a una piedra, la punta la toca a 3,2 celdas de su origen y a 1,2 m de alto (eventos `chispa`... y `sopla`).",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.26
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     7,
+     15
+    ],
+    "nota": "se acerca la punta a los ojos y le sopla (evento sopla)"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.14
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.07
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.07
+   }
+  ],
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "prob": 3,
+    "nota": "la mete derecho"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "prob": 2,
+    "nota": "barrido"
+   }
+  ],
+  "embestir": {
+   "clip": "embestir",
+   "mezcla": 0.12,
+   "nota": "bucle: corre con la punta por delante"
+  },
+  "taladrar": {
+   "clip": "taladrar",
+   "mezcla": 0.35
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.6,
+   "zancada": 3.338,
+   "natural": 2.88
+  },
+  {
+   "clip": "correr",
+   "desde": 3.6,
+   "zancada": 4.725,
+   "natural": 5.91
+  }
+ ],
+ "luces": {
+  "luz_punta": {
+   "color": [
+    4.6,
+    1.25,
+    0.26
+   ],
+   "alcance": 8,
+   "tipo": "hierro",
+   "nota": "la punta al rojo; brilla sola (mat.a)"
+  }
+ },
+ "pelea": true,
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "hassur",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_a_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_b_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_c_1",
+    "cuelga_c_2"
+   ],
+   "rigidez": 22,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_d_1",
+    "cuelga_d_2"
+   ],
+   "rigidez": 22,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "tela_delantal_a_1",
+    "tela_delantal_a_2",
+    "tela_delantal_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_b_1",
+    "tela_delantal_b_2",
+    "tela_delantal_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_c_1",
+    "tela_delantal_c_2",
+    "tela_delantal_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

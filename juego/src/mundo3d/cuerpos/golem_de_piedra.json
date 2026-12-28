@@ -1,0 +1,136 @@
+{
+ "id": "golem_de_piedra",
+ "talla": 1.0,
+ "alto": 2.45,
+ "peso": 5.0,
+ "cortes": false,
+ "grupos": {
+  "1": "la cabeza del rey, acostada",
+  "2": "la cabeza del chacal",
+  "3": "el obelisco de la espalda"
+ },
+ "variantes": [
+  {
+   "n": "rey",
+   "grupos": [
+    1
+   ],
+   "peso": 4
+  },
+  {
+   "n": "chacal",
+   "grupos": [
+    2,
+    3
+   ],
+   "peso": 3
+  },
+  {
+   "n": "sellado",
+   "grupos": [
+    1,
+    3
+   ],
+   "peso": 0,
+   "talla": 1.12
+  }
+ ],
+ "nota": "El gólem del sello. No se parte en pedazos: al morir corre `morir_1` y queda el montón (cortes: false). `escombro` (bucle) es ese montón, y la pose 0 de `surgir` es la misma: sirve para esconderlo entre las ruinas.",
+ "luces": {
+  "luz_pecho": {
+   "color": [
+    3.4,
+    1.35,
+    0.32
+   ],
+   "alcance": 7.5,
+   "tipo": "brasa",
+   "nota": "la lumbre del pecho; al morir se la traga la tierra"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.4
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.4,
+   "cada": [
+    11,
+    26
+   ],
+   "nota": "se le resbala la cabeza y se la encaja a golpes"
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "arranca en `escombro` y se arma de los pies a la cabeza (2,7 s)"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.12
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.12,
+    "prob": 3,
+    "nota": "la columna de arriba abajo"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.12,
+    "prob": 3,
+    "nota": "el puño de basalto, barrido"
+   },
+   {
+    "clip": "pisoton",
+    "mezcla": 0.12,
+    "prob": 2,
+    "nota": "golpe a la redonda"
+   }
+  ],
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "dormir": {
+   "clip": "escombro",
+   "mezcla": 0.2,
+   "sale": "surgir"
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.05
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 2.6,
+   "zancada": 2.935,
+   "natural": 1.73
+  },
+  {
+   "clip": "correr",
+   "desde": 2.6,
+   "zancada": 4.073,
+   "natural": 3.78
+  }
+ ],
+ "mezclaMarchas": 0.3,
+ "cadenas": []
+}

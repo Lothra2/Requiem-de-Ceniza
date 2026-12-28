@@ -1,0 +1,254 @@
+{
+ "id": "nahla",
+ "talla": 1.0,
+ "alto": 1.72,
+ "peso": 0.75,
+ "nota": "Nahla. `moler` golpea en un mortero alto que lleva ella misma en el grupo 1 (a 0,425 m de sus pies, 0,59 m de alto): la variante 0 lo trae, la 1 no. En las demás acciones la maja queda recostada adentro. El velo le llega a las corvas: déjenle un metro libre atrás.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     9,
+     20
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "moler",
+   "mezcla": 0.45,
+   "nota": "golpe a golpe_4 suenan a madera sobre madera, pizca es un puñado de hierbas"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.246,
+   "natural": 2.16
+  }
+ ],
+ "variantes": [
+  {
+   "nombre": "con su mortero",
+   "grupos": [
+    1
+   ]
+  },
+  {
+   "nombre": "sola",
+   "grupos": []
+  }
+ ],
+ "taller": {
+  "que": "mortero",
+  "z": 0.425,
+  "alto": 0.59
+ },
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_frascoa_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "cuelga_frascob_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "cuelga_frascoc_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "cuelga_hierbas_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "cuelga_bolsa_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "pelo_mechon_1",
+    "pelo_mechon_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.9,
+   "viento": 0.22,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_pulsera_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.6,
+   "viento": 0.05,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2",
+    "tela_falda_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2",
+    "tela_falda_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2",
+    "tela_falda_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2",
+    "tela_falda_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2",
+    "tela_falda_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_a_1",
+    "tela_velo_a_2",
+    "tela_velo_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_b_1",
+    "tela_velo_b_2",
+    "tela_velo_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_c_1",
+    "tela_velo_c_2",
+    "tela_velo_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_d_1",
+    "tela_velo_d_2",
+    "tela_velo_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

@@ -2,6 +2,7 @@
 import { TEMAS, type Tema3D } from '../temas3d';
 import type { DefZona } from '../../mundo/zona';
 import type { Plano } from './plano';
+import '../gestos_gente2';
 import * as oasis from './a2_oasis';
 import * as dunas from './a2_dunas';
 import * as escarabajos from './a2_escarabajos';

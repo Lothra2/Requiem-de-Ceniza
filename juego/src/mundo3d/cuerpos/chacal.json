@@ -1,0 +1,256 @@
+{
+ "id": "chacal",
+ "talla": 1.0,
+ "alto": 2.1,
+ "peso": 1.0,
+ "nota": "El perro de tumba que quedó de sacerdote. De pie sobre patas de perro; cuando huye corre en cuatro. Mide 1,95 m y 2,20 con las orejas.",
+ "cortes": true,
+ "notaCortes": "cortar 2, 4, 6 u 8 se lleva también 3, 5, 7 o 9",
+ "variantes": [
+  {
+   "n": "guardian",
+   "grupos": [1, 2],
+   "peso": 5,
+   "nota": "el collar partido"
+  },
+  {
+   "n": "vendado",
+   "grupos": [2, 3],
+   "peso": 3,
+   "talla": 0.96,
+   "nota": "la frente vendada, sin collar"
+  },
+  {
+   "n": "mayor",
+   "grupos": [2, 4],
+   "peso": 0,
+   "talla": 1.14,
+   "nota": "el guardián mayor: collar entero, puntas de oro y manto de lapislázuli (campeones y únicos)"
+  }
+ ],
+ "eligeVariante": "al azar por peso; el mayor solo si es campeón o único",
+ "cadenas": [
+  {
+   "huesos": ["cola_1", "cola_2", "cola_3", "cola_4", "cola_5"],
+   "rigidez": 95,
+   "peso": 0.7,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": ["tela_f_1", "tela_f_2", "tela_f_3"],
+   "rigidez": 24,
+   "peso": 0.6,
+   "viento": 0.8,
+   "freno": 0.4
+  },
+  {
+   "huesos": ["tela_t_1", "tela_t_2"],
+   "rigidez": 24,
+   "peso": 0.6,
+   "viento": 0.8,
+   "freno": 0.4
+  },
+  {
+   "huesos": ["tela_l_1", "tela_l_2"],
+   "rigidez": 22,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.4
+  },
+  {
+   "huesos": ["tela_bl_1", "tela_bl_2"],
+   "rigidez": 18,
+   "peso": 0.4,
+   "viento": 1.0,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_br_1", "tela_br_2"],
+   "rigidez": 18,
+   "peso": 0.4,
+   "viento": 1.0,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_nuca_1", "tela_nuca_2"],
+   "rigidez": 20,
+   "peso": 0.4,
+   "viento": 0.9,
+   "freno": 0.4,
+   "grupo": [3]
+  },
+  {
+   "huesos": ["cuelga_oro_1", "cuelga_oro_2", "cuelga_oro_3"],
+   "rigidez": 30,
+   "peso": 1.4,
+   "viento": 0.1,
+   "freno": 0.25,
+   "grupo": [1]
+  },
+  {
+   "huesos": ["tela_capa_1", "tela_capa_2", "tela_capa_3", "tela_capa_4"],
+   "rigidez": 26,
+   "peso": 1.0,
+   "viento": 0.8,
+   "freno": 0.4,
+   "grupo": [4]
+  }
+ ],
+ "luces": {
+  "luz_cetro": {
+   "color": [0.55, 1.75, 0.34],
+   "alcance": 6.5,
+   "grupo": 2
+  }
+ },
+ "mira": {
+  "huesos": {
+   "spine_03": 0.12,
+   "neck_01": 0.2,
+   "neck_02": 0.24,
+   "Head": 0.4
+  },
+  "giroMax": 75,
+  "alzaMax": 35
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.22,
+   "nota": "escucha: empezarlo en otro momento en cada uno"
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.25,
+    "cada": [7, 16],
+    "nota": "huele el piso (evento huele)"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08,
+   "nota": "evento gruñe"
+  },
+  "llamar": {
+   "clip": "llamar",
+   "mezcla": 0.15,
+   "nota": "el aullido (evento aulla, 0,62 s)"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.07,
+    "nota": "mazazo con el cetro"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.07,
+    "nota": "zarpazo y dentellada"
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.08,
+   "nota": "evento suelta"
+  },
+  "invocar": {
+   "clip": "invocar",
+   "mezcla": 0.1,
+   "nota": "clava el cetro y levanta a los muertos (suelta, alza)"
+  },
+  "rezar": {
+   "clip": "rezar",
+   "mezcla": 0.4,
+   "sale": "rezar_sale"
+  },
+  "rezar_sale": {
+   "clip": "rezar_sale",
+   "mezcla": 0.05
+  },
+  "dormir": {
+   "clip": "echado",
+   "mezcla": 0.4,
+   "sale": "echado_sale",
+   "nota": "echado como los de las tapas de los sarcófagos"
+  },
+  "echado_sale": {
+   "clip": "echado_sale",
+   "mezcla": 0.05
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "sale de la arena (asoma, sale)"
+  },
+  "finta": {
+   "clip": "finta",
+   "mezcla": 0.08
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06,
+    "queda": true
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.06,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.716,
+   "natural": 2.55,
+   "hasta": 3.8
+  },
+  {
+   "clip": "correr",
+   "zancada": 3.548,
+   "natural": 5.91,
+   "desde": 3.8
+  },
+  {
+   "clip": "huir",
+   "zancada": 3.548,
+   "natural": 8.19,
+   "nota": "en cuatro patas"
+  },
+  {
+   "clip": "rodear_l",
+   "zancada": 2.015,
+   "natural": 2.32,
+   "lado": 1
+  },
+  {
+   "clip": "rodear_r",
+   "zancada": 2.015,
+   "natural": 2.32,
+   "lado": -1
+  },
+  {
+   "clip": "retroceder",
+   "zancada": 1.883,
+   "natural": 1.88
+  }
+ ],
+ "mezclaMarchas": 0.16
+}

@@ -74,6 +74,7 @@ import { cacheIconos3D } from '../../../src/engine/gotico/iconos3d';
 import { lineaInmune, pestanasArmas, panelMerc, menuMerc, calaveraCuerpo, malesSuelto, fraccionAguante } from './reglas_ui';
 import { cadaveresEn } from '../juego/cadaveres';
 import { enviarInforme } from '../nucleo/informe';
+import type { OpPausa } from '../mundo3d/pausa3d';
 import { bannerJefe } from '../render/jefes_mundo';
 import { copaAunUI } from '../render/jefe_aunsaar_mundo';
 const BAR_H = 120;
@@ -1987,6 +1988,19 @@ function panelMisiones(j: Juego, x: number, y: number) {
     if (e === 3 && el !== undefined && m.eleccion) texto(`· ${TT(m.eleccion.opciones[el].texto)}`.slice(0, 56), x + 30, yy + (kP < 0.9 ? 22 : 26), { tam: 10, color: '#8a7ab0' });
     yy += Math.floor(paso(m) * kP);
   }
+}
+/** (28 dic 2026) Lo que se puede hacer en la pausa, para la losa de la página del acto en 3D (mundo3d/pausa3d.ts): lo mismo que el panel de acá abajo, con la palabra corta que va cavada. Si algo cambia abajo, cambia acá. */
+export function opsPausa(j: Juego, dice: (q: [string, string]) => void, opciones: () => void, guarda: () => void): OpPausa[] {
+  return [
+    { id: 'pausa_seguir', s: ['Seguir', 'Resume'], ayuda: ['Volver al juego.', 'Back to the game.'], fn: () => { ui.izq = null; } },
+    { id: 'pausa_guardar', s: ['Guardar', 'Save'], ayuda: ['Guarda tu partida ahora. También se guarda sola.', 'Saves your game now. It also saves by itself.'], sigue: true, fn: () => { guarda(); dice(['Partida guardada.', 'Game saved.']); } },
+    { id: 'pausa_misiones', s: ['Misiones', 'Quests'], ayuda: ['Lo que te pidieron y lo que falta.', 'What you were asked, and what is left.'], fn: () => { ui.izq = 'misiones'; } },
+    { id: 'pausa_libro', s: ['El libro', 'The book'], ayuda: ['El libro de Odrán: lo que ya sabes de la historia.', 'The book of Odran: what you know of the story so far.'], fn: () => { ui.izq = null; alternarLibro(j.heroe.d); } },
+    ...(j.zona.tipo !== 'pueblo' ? [{ id: 'pausa_portal', s: ['Portal', 'Portal'] as [string, string], ayuda: ['Abre un portal al campamento.', 'Opens a portal to the camp.'] as [string, string], fn: () => { ui.izq = null; abrirPortal(j); } }] : []),
+    { id: 'pausa_opciones', s: ['Opciones', 'Options'], ayuda: ['Sonido, imagen y juego.', 'Sound, picture and game.'], fn: opciones },
+    ...(!(window as any).__informeViejo ? [{ id: 'pausa_informe', s: ['Informe', 'Report'] as [string, string], ayuda: ['Junta lo que pasó en la sesión para mandárselo a quien arregla el juego.', 'Gathers what happened this session to send to whoever fixes the game.'] as [string, string], sigue: true, fn: () => { void enviarInforme((s) => dice([s, s === 'Informe listo para enviar.' ? 'Report ready to send.' : 'Report copied: paste it in a message.'])); } }] : []),
+    { id: 'pausa_salir', s: ['Salir', 'Quit'], ayuda: ['Guarda y vuelve al menú.', 'Saves and goes back to the menu.'], fn: () => { ui.izq = null; j.eventos.push({ tipo: 'salir' }); } },
+  ];
 }
 function panelMenu(j: Juego, x: number, y: number) {
   marco(x, y, 320, 432);

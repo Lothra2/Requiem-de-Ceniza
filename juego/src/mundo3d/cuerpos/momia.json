@@ -1,0 +1,321 @@
+{
+ "id": "momia",
+ "talla": 1.0,
+ "alto": 1.66,
+ "peso": 1.5,
+ "grupos": {
+  "1": "el tronco envuelto",
+  "2": "el tronco deshecho",
+  "3": "la tela oscura con sus sogas",
+  "4": "la cara vendada",
+  "5": "la máscara rota",
+  "6": "el sudario con el ojo cerrado",
+  "7": "el tronco escrito",
+  "8": "la cara lisa",
+  "9": "las manos",
+  "10": "las manos blancas y el cincel",
+  "11": "vendas del brazo izquierdo",
+  "12": "vendas del brazo derecho",
+  "13": "vendas de la pierna izquierda",
+  "14": "vendas de la pierna derecha",
+  "15": "la cabeza seca",
+  "16": "las puntas que cuelgan",
+  "17": "la corona de placas",
+  "18": "la máscara entera",
+  "19": "los nombres tachados de brazos y piernas"
+ },
+ "nota": "La momia insomne. La izquierda cruzada sobre el pecho, la derecha buscando. `borradora` es la jefa de Los Nombres Borrados (se pide por su nombre, con variante3d); `cortesana`, la campeona. Las cadenas ya traen su movimiento: el resorte del juego suma viento y golpes.",
+ "variantes": [
+  {
+   "n": "envuelta",
+   "grupos": [
+    1,
+    4,
+    9,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "peso": 5
+  },
+  {
+   "n": "mascara",
+   "grupos": [
+    2,
+    5,
+    9,
+    12,
+    13,
+    15,
+    16
+   ],
+   "peso": 4
+  },
+  {
+   "n": "oscura",
+   "grupos": [
+    3,
+    6,
+    9
+   ],
+   "peso": 3
+  },
+  {
+   "n": "cortesana",
+   "grupos": [
+    3,
+    9,
+    15,
+    17,
+    18
+   ],
+   "peso": 0,
+   "talla": 1.12
+  },
+  {
+   "n": "borradora",
+   "grupos": [
+    7,
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    19
+   ],
+   "peso": 0,
+   "talla": 1.2,
+   "donde": "borradora"
+  }
+ ],
+ "luces": {},
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.3
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.3,
+   "cada": [
+    9,
+    24
+   ],
+   "nota": "se le cae la mano derecha (cae_mano), la mira, la recoge y se la vuelve a encajar (encaja)"
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "arranca en `dormir`: se alza rígida sobre los talones y da un paso al frente (baja: el pie toca adelante). `surgir_arena` sale del piso sin lecho"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.1,
+   "nota": "descruza el brazo de un tirón (polvo)"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.09,
+    "prob": 3,
+    "nota": "el brazo tieso, de arriba abajo"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.1,
+    "prob": 2,
+    "nota": "cruza los dos brazos en el pecho y los abre para agarrar"
+   }
+  ],
+  "lanzarse": {
+   "clip": "lanzarse",
+   "mezcla": 0.08,
+   "nota": "se deja caer entera hacia adelante"
+  },
+  "agarrar": {
+   "clip": "agarrar",
+   "mezcla": 0.12,
+   "nota": "bucle: colgada del héroe"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.14
+  },
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.3,
+   "sale": "surgir",
+   "nota": "boca arriba, los talones a 0,8 celdas detrás de su origen y la cabeza a 4,4"
+  },
+  "darse_vuelta": {
+   "clip": "darse_vuelta",
+   "mezcla": 0,
+   "nota": "empieza y termina en `dormir`"
+  },
+  "grabar": {
+   "clip": "grabar",
+   "mezcla": 0.3,
+   "nota": "la Borradora frente al muro (a 1,2 celdas): pica"
+  },
+  "borrar": {
+   "clip": "borrar",
+   "mezcla": 0.1,
+   "nota": "pasa la palma por el aire (suelta)"
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.08
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.08
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 2.6,
+   "zancada": 1.883,
+   "natural": 1.11
+  },
+  {
+   "clip": "correr",
+   "desde": 2.6,
+   "zancada": 3.11,
+   "natural": 3.59
+  }
+ ],
+ "mezclaMarchas": 0.24,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3",
+    "tela_a_4"
+   ],
+   "rigidez": 16,
+   "peso": 1.0,
+   "viento": 0.75,
+   "freno": 0.34,
+   "grupo": [
+    3,
+    10,
+    16
+   ]
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 16,
+   "peso": 1.0,
+   "viento": 0.75,
+   "freno": 0.34,
+   "grupo": [
+    10,
+    16
+   ]
+  },
+  {
+   "huesos": [
+    "tela_c_1",
+    "tela_c_2",
+    "tela_c_3",
+    "tela_c_4",
+    "tela_c_5"
+   ],
+   "rigidez": 16,
+   "peso": 1.0,
+   "viento": 0.75,
+   "freno": 0.34,
+   "grupo": [
+    3,
+    7,
+    16
+   ]
+  },
+  {
+   "huesos": [
+    "tela_d_1",
+    "tela_d_2",
+    "tela_d_3",
+    "tela_d_4"
+   ],
+   "rigidez": 16,
+   "peso": 1.0,
+   "viento": 0.75,
+   "freno": 0.34,
+   "grupo": [
+    3,
+    7,
+    16
+   ]
+  },
+  {
+   "huesos": [
+    "tela_e_1",
+    "tela_e_2",
+    "tela_e_3",
+    "tela_e_4"
+   ],
+   "rigidez": 16,
+   "peso": 1.0,
+   "viento": 0.75,
+   "freno": 0.34,
+   "grupo": [
+    4,
+    5,
+    8
+   ]
+  },
+  {
+   "huesos": [
+    "pelo_a_1",
+    "pelo_a_2",
+    "pelo_a_3",
+    "pelo_a_4"
+   ],
+   "rigidez": 20,
+   "peso": 1.0,
+   "viento": 0.6,
+   "freno": 0.4,
+   "grupo": [
+    8
+   ]
+  },
+  {
+   "huesos": [
+    "pelo_b_1",
+    "pelo_b_2",
+    "pelo_b_3",
+    "pelo_b_4"
+   ],
+   "rigidez": 20,
+   "peso": 1.0,
+   "viento": 0.6,
+   "freno": 0.4,
+   "grupo": [
+    8
+   ]
+  }
+ ]
+}

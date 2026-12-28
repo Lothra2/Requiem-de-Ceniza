@@ -33,8 +33,8 @@ Cómo se hace:
 5. **Se prueba con el servidor apagado de verdad**: abrir, menú, elegir, partida vieja y nueva, las 24 tierras, las dos películas y las voces, en PC y en modo teléfono. Y publicar una versión nueva encima de una guardada. Después, lo mismo en el sitio.
 - De paso, para cuando pregunte: el juego de pixel tiene «Instalar el juego», pero hoy son 10.078 archivos y 2,7 GB (medido). No es alternativa para el teléfono.
 
-## Ronda 1: el acto 3, Las aguas de Yhuantl, con la cazadora y el druida
-**Por qué esos dos**: son los de la selva, y entre los dos cubren lo que falta de forma de jugar (de lejos con arco y trampas, y el que cambia de cuerpo). El druida es el más caro de los cinco (tres cuerpos), conviene con la semana entera por delante. Si Rick pide otros, se cambian.
+## Ronda 1: el acto 3, Las aguas de Yhuantl, con la cazadora y el templario
+**Los eligió Rick** (29 dic). Son las dos puntas de una pelea: ella de lejos, con arco y trampas, y él de cerca, con espada, escudo y placas.
 
 ### Cómo tiene que verse
 El 1 es noche, lluvia y barro. El 2 es sol. El 3 es **agua viva**: todo está mojado y todo crece. Luz que baja en haces entre las copas, verde negro, vapor, hongos que alumbran, lluvia que se oye distinta sobre hoja, tabla y río. **El agua es el personaje**, como la sombra en el 2: sube y
@@ -67,25 +67,26 @@ Después la película del final (como `cierre3d.ts` y `cierre_acto2.ts`) y el vi
 - **Fauna**: garzas, ranas, peces que se ven bajo el agua, luciérnagas, cocodrilo de adorno.
 
 ### Los dos héroes (completos es completos: lo de `acto1_3d_heroes.md` entero)
-| | la cazadora | el druida |
+| | la cazadora | el templario |
 |---|---|---|
-| hoja de diseño | `juego/herramientas/b3d/referencias/cazadora_hoja.jpg` | `druida_hoja.jpg` |
-| lo suyo | El arco de verdad: la cuerda se tensa, la flecha está en la mano, sale, vuela y se queda clavada. Camina sin hacer ruido y corre inclinada | Cuerpo pesado y sereno, y **dos cuerpos más**: lobo y oso, con su paso, sus golpes y el cambio de forma en vivo |
-| poderes | sus 30: flechas de cada elemento, trampas que se arman en el piso, el halcón que baja en picada | sus 30: raíces, espinas, cuervos, tormenta, los animales que llama y las dos formas |
-| cuidado con | la cuerda y la mano en cada cuadro, y que la flecha salga de donde dice el arco | el traje no va sobre la bestia, el arma viva sí tiñe el golpe. Reusar el esqueleto del lobo sombrío |
-| junto al fuego | empluma flechas, al elegirla se cuelga el arco y mira al bosque | talla madera, al elegirlo se le acerca un animal |
+| hoja de diseño | `juego/herramientas/b3d/referencias/cazadora_hoja.jpg` | `templario_hoja.jpg` |
+| lo suyo | El arco de verdad: la cuerda se tensa, la flecha está en la mano, sale, vuela en arco, cae por su peso y se queda clavada donde pegó. Camina sin hacer ruido y corre inclinada | El peso: cada paso de placas se siente, el escudo va hacia donde viene el golpe y la espada corta de verdad de un hombro al otro lado. Carga con el escudo y lo que se le atraviesa se rompe |
+| poderes | sus 30: flechas de cada elemento, trampas que se arman en el piso, el halcón que baja en picada | sus 30: escudo, sellos, luz que baja y las auras |
+| cuidado con | la mano y la cuerda en cada cuadro, y que la flecha salga de donde dice el arco | **las auras no son aros en el piso**: a Rick no le gustan los aros sin motivo. Se leen en la luz, en el polvo, en la hierba y en la capa. Que no quede oscuro ni quemado de blanco |
+| junto al fuego | empluma flechas, al elegirla se cuelga el arco y mira al bosque | vela sus armas de rodillas, al elegirlo se levanta y toma el escudo |
 
 Cada uno: cuerpo con tres niveles, caminar y correr propios, unos 45 movimientos, traje propio y las 38 prendas del ropero, los 30 poderes mirados de día y de noche, llegada, muerte, fogata, inventario, pantalla de elegir, película del acto, su voz (ya grabada) y 150 poderes al azar en modo teléfono sin un error.
 
 ### Las tres tandas
 1. **El agua, el Muelle, la Selva y la cazadora.** Se publica y Rick la juega.
-2. **Las Inundadas, el Nido, el Manglar y el druida.**
+2. **Las Inundadas, el Nido, el Manglar y el templario.**
 3. **La Ciudad Hundida, el Templo, la Madre Ciénaga y la película.** Batería entera de los tres actos y partida vieja.
 
 Orden de los cuerpos: primero los de la tanda que viene. Dueños: uno para el agua y el motor (coordinador), dos de tierras, uno de cuerpos, y dos por héroe (cuerpo con su ropa, y poderes).
 
-## Ronda 2: el acto 4, El invierno de Hrimgard, con el berserker y el templario
-Son los del norte y los del acero: hacha de dos manos con pieles, y espada con escudo y placas (medio ropero ya les queda).
+## Ronda 2: el acto 4, El invierno de Hrimgard, con el berserker y el druida
+Los dos más salvajes, en la nieve. El berserker es el del norte (hacha de dos manos y pieles). El druida es el más caro de los ocho porque lleva **tres cuerpos**: el suyo, el lobo y el oso, con su paso, sus golpes y el cambio en vivo. Reusar el esqueleto del lobo sombrío, y el traje no va
+sobre la bestia (el arma viva sí tiñe el golpe).
 - **El personaje del acto es el frío**: lo que se congela se queda como estaba. Aliento, nieve que guarda cada paso, hielo que se ve por dentro, aurora. Que no se parezca al blanco de las Dunas.
 - **Tierras (9)**: `a4_fortin`, `a4_picos`, `a4_minas1`, `a4_minas2` (gigante de la Veta Madre), `a4_glaciar`, `a4_barbaro` (el Rey Bárbaro), `a4_grieta`, `a4_hielo1` (aparece Vesperio), `a4_hielo2` (Hjaldur, lógica en `jefe_hjaldur.ts`). El fuego y las estatuas: revisar que ningún poder quede detrás de lo que tapa (Rick lo vio en
   el hielo del juego de pixel).
@@ -106,6 +107,16 @@ Son los del norte y los del acero: hacha de dos manos con pieles, y espada con e
 - **Por esculpir**: `suplicante_animado`, `sediento`, `angel_sediento`, `guardian_halo`, `mano_dorada`, Aun-Saar. Gente: `mira`, `eskel`, `hollin`.
 - Los cuatro finales, los fantasmas de Vesperio, el ciclo nuevo y las dificultades. Batería de los siete actos. Ahí se decide con Rick si la versión en 3D pasa a la dirección principal.
 
+## Lo que se toma de los cuatro videos de Rick (29 dic)
+Casi todo lo que enseñan ya está en el juego: ruido, relieve, lo mojado que brilla, rincones oscuros, sombras suaves, reflejos, filo de luz, niebla y fuego con volumen, resplandor, tono de cine, hierba, polvo y esqueletos. Lo que falta y sí suma:
+1. **Física de las flechas**: arco, peso y viento, y se quedan clavadas en el cuerpo, el escudo, la madera o el barro. La lluvia de flechas de la cazadora con cientos a la vez, en una sola llamada. (Tanda 1.)
+2. **Cinemática inversa** (hoy no hay nada): la mano siempre en la cuerda y en el mango, el escudo hacia el golpe, los pies en escalones, raíces y pasarelas, y las manos de los grandes apoyadas donde de verdad hay algo. Una herramienta común en `cuerpo.ts`, barata en el teléfono. (Tanda 1.)
+3. **Romper en pedazos de verdad** (fractura de Voronoi, cortada en el taller y no en vivo): urnas, barriles, puertas, estatuas y muros flojos se parten en sus propios trozos y no en astillas iguales. La carga del templario la luce. (Tanda 2.)
+4. **Luz que atraviesa** lo delgado: hojas contra el sol, seda de araña, cera, la carne de la Madre, orejas y dedos junto al fuego. Existe a medias (`pasa` en los materiales): llevarla a las hojas y a los cuerpos. (Con el agua y la selva.)
+5. **Desenfoque de lo lejano**, solo en las películas, la pantalla de elegir y la entrada de los jefes. Nunca jugando.
+6. **Prohibida la primera idea**: antes de dibujar cada tierra se escriben las cinco ideas más obvias y no se usa ninguna.
+Lo que no: los programas para Godot, Unity y Unreal (el nuestro es otro motor, y el terreno, los efectos y los caminos ya los tiene), los modelos escaneados (se ven como los de todos y pesan) y los kits que venden.
+
 ## Lo que se prueba en cada tanda, sin excepción
 Tipos en 0. Cada tierra de la tanda con dos héroes, en PC y en modo teléfono: entrar, recorrer, misiones cobradas, jefe vencido, salir y volver. Límites (memoria, llamadas, tirones al entrar) contra lo publicado. Ocho puntos al azar por tierra mirados con ojo crítico. Partida vieja intacta. El juego
 sin internet con lo nuevo adentro. Y el sitio publicado abierto como visitante en las dos direcciones. Al cerrar, lo flojo por escrito y dicho a Rick.
@@ -118,7 +129,6 @@ Los repositorios están en origin (`acto1-3d` para el 3D, `movimiento` y `main` 
 - La batería de siempre son los guiones de `juego/herramientas/acto3d/` (`acto.cjs`, `misiones.cjs`, `misiones2.cjs`, `final.cjs`, `final2.cjs`, `portada.cjs`, `partida_vieja.cjs`, `viaje2.cjs`, `limites.cjs`, `piezas_iguales.cjs`), que sí están en el repositorio. El taller de escultura también (`acto3d/cuerpos/`), falta instalarle Python con numba y Blender.
 
 ## Esperando a Rick
-- Si quiere otros héroes para el viernes. Sin respuesta, van la cazadora y el druida.
 - Que juegue el acto 2: lo que diga entra antes de la tanda 1.
 - Leer los textos nuevos y oír los sonidos.
 - Un arreglo de una línea en el juego de pixel (Vesperio puede morir antes de su acto). Solo si dice que sí.

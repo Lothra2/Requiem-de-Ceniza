@@ -5,8 +5,8 @@
  "alto": 1.75,
  "cortes": false,
  "tallaDeHoy": 1.14,
- "bytes": 2676952,
- "triangulos": [17968, 5519, 44980],
+ "bytes": 2675248,
+ "triangulos": [17970, 5520, 44981],
  "clips": {
   "quieto": {
    "dur": 2.1,

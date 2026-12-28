@@ -38,7 +38,7 @@ Cómo se dibuja un mapa y las reglas de la cámara, en `notas/acto1_3d_mapas.md`
 La luz de la vara afloja donde ya hay mucha (`sobra` en `escena3d.ts`: lo que le llega a la heroína de fuegos, velas y luces fijas, suave en medio segundo; `__varaPareja` la deja siempre igual). Con toda la fuerza al lado de la hoguera del
 Refugio o de cuatro velas el piso quedaba en blanco. En la arena de la Abadesa casi no cambia. Para mirar un sitio con el HUD: `puntos.cjs <salida.png> <zona> '[[x,y],...]' pc|movil|1080 [cols]`.
 
-**Hablando en el teléfono** (28 dic): los mensajes del registro van al lado del panel, no detrás (`mensajesTactil` en `ui/juego_ui.ts`, `__mensajesDetras`): lo que cobrabas al entregar una misión quedaba tapado por quien te lo daba.
+**Hablando en el teléfono** (28 dic): los mensajes del registro van al lado del panel, no detrás (`mensajesTactil` en `ui/juego_ui.ts`, `__mensajesDetras`): lo que cobrabas al entregar una misión quedaba tapado por quien te lo daba. «Partida guardada» baja si le caen encima (`__guardadoEncima`), y la tarjeta de ayuda de la primera vez va debajo de los mensajes, a la izquierda del héroe (`cartel.bajo` en `ui/hud_tactil.ts`, `__consejoEncima`).
 
 ## Los espantos y los fantasmas (`espantos3d.ts`, `__espantos3dViejos`)
 

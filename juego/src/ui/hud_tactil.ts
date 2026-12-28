@@ -35,7 +35,7 @@ export const toques: { id: string; r: Rect }[] = [];
 let joy: { x0: number; y0: number; activo: boolean; repath: number } | null = null;
 let miniOculto = false, joyUlt: [number, number] | null = null;
 (window as any).__aguanteVisto = () => performance.now() - ((window as any).__aguanteVistoT ?? 0) < 300;
-let cartel: { txt: [string, string]; t0: number } | null = null;
+let cartel: { txt: [string, string]; t0: number; bajo?: number } | null = null;
 /** Muestra un consejo en el cartel centrado (en táctil los consejos no van a la lista de mensajes). */
 export function consejoTactil(txt: [string, string]) { cartel = { txt, t0: performance.now() }; }
 
@@ -403,9 +403,11 @@ export function dibujarHudTactil(j: Juego, t: number) {
       // (los primeros 10 minutos: abajo al centro es donde está la pelea; va arriba, al centro, bajo la fila de botones, más chico, y se
       //  va solo a los 6 s o con el primer toque en cualquier lado, sin comerse el toque. `__consejoViejo` el de antes)
       const cv = !!(window as any).__consejoViejo || !!(window as any).__primeros10Viejo;
-      const izq = cv ? P.m.l : P.m.l, der = cv ? Math.min(...P.habs.map(([hx]) => hx)) - P.S / 2 - L(10) : P.botones[0] - L(8);
+      // (28 dic 2026: los mensajes de la izquierda quedaban debajo de la tarjeta. Si le caen encima, la tarjeta baja a su lado izquierdo, debajo de ellos y sin tocar al héroe, y los sigue si se van yendo. `__consejoEncima` lo de antes)
+      const y0 = P.botones[1] + P.B + L(10), mj = cv || (window as any).__consejoEncima ? undefined : hud.mensajes; if (mj && mj[1] + mj[3] > y0 - L(4) && mj[0] + mj[2] > W / 2 - L(160)) { const q = mj[1] + mj[3] + L(8); cartel.bajo = cartel.bajo === undefined ? q : cartel.bajo + (q - cartel.bajo) * 0.12; }
+      const izq = P.m.l, der = cv ? Math.min(...P.habs.map(([hx]) => hx)) - P.S / 2 - L(10) : cartel.bajo ? W / 2 - L(26) : P.botones[0] - L(8);
       const tam = Math.round(L(cv ? 13 : 11)), w = Math.min(L(cv ? 360 : 300), der - izq), ls = TT(cartel.txt), lin = envolverT(ls, w - L(cv ? 28 : 20), tam);
-      const hgt = Math.max(L(cv ? 44 : 30), lin.length * tam * 1.35 + L(cv ? 22 : 14)), x = Math.max(izq, Math.min(W / 2 - w / 2, der - w)), y = cv ? P.cinturon[1] - L(12) - hgt : P.botones[1] + P.B + L(10);
+      const hgt = Math.max(L(cv ? 44 : 30), lin.length * tam * 1.35 + L(cv ? 22 : 14)), x = cartel.bajo ? izq : Math.max(izq, Math.min(W / 2 - w / 2, der - w)), y = cv ? P.cinturon[1] - L(12) - hgt : Math.round(cartel.bajo ?? y0);
       if (!cv && ts > 0.3 && (E.clicIzq || E.izq)) { cartel = null; delete hud.cartel; }
       if (cv) hud.cartel = [x, y, w, hgt]; else delete hud.cartel;
       const a = Math.min(1, ts / 0.25, (6 - ts) / 0.5);

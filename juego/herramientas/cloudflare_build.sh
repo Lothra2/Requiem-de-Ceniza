@@ -8,5 +8,6 @@ mv juego/dist dist-cf
 PRUEBA=1 npm run build
 mv juego/dist dist-cf/prueba
 node juego/herramientas/puerta.mjs dist-cf
+sh juego/herramientas/acto1_sitio.sh dist-cf  # la página aparte del acto 1 en 3D (/acto1/): si falla, el sitio sale igual sin ella
 echo "dist-cf: $(find dist-cf -type f | wc -l) archivos, $(du -sh dist-cf | cut -f1)"
 find dist-cf -type f -size +25M | head -3

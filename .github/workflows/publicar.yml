@@ -35,6 +35,7 @@ jobs:
           cd /tmp/paginas
           rm -rf prueba && cp -r /tmp/juego prueba
           node "$REPO/juego/herramientas/puerta.mjs" /tmp/paginas
+          sh "$REPO/juego/herramientas/acto1_sitio.sh" /tmp/paginas  # la página aparte del acto 1 en 3D (/acto1/): si falla, el sitio sale igual con la de antes
           touch .nojekyll
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

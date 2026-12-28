@@ -15,8 +15,13 @@ export let RAIZ_CUERPOS = import.meta.env.DEV ? '/acto1/cuerpos/' : new URL('../
 export function pedirModelo(id: string): Promise<Modelo | null> { let e = modelos.get(id); if (!e) { const n: { m: Modelo | null; p: Promise<Modelo | null> } = { m: null, p: null as any }; n.p = abrirCuerpo(RAIZ_CUERPOS + id + '.c3d').then((m) => (n.m = m)).catch((er) => { console.warn('sin cuerpo', id, String(er).slice(0, 80)); return null; }); modelos.set(id, (e = n)); } return e.p; }
 export const modeloDe = (id: string) => modelos.get(id)?.m ?? null;
 /** Qué cuerpo le toca a cada monstruo del juego. */
-const CUERPO: Record<string, string> = { zombi: 'zombi', bandido: 'bandido', penitente: 'penitente', lobo_sombrio: 'lobo_sombrio', necrofago: 'necrofago', thor: 'thor' };
-export const cuerpoDeMonstruo = (m: Monstruo): string => (m.invocaId === 'thor' ? 'thor' : CUERPO[m.def.sprite] ?? CUERPO[m.def.id] ?? 'zombi');
+const CUERPO: Record<string, string> = { jefe_verdugo: 'verdugo', jefe_abadesa: 'abadesa' };
+/** Mientras un cuerpo no está esculpido, quién hace su papel. */
+const SUPLENTE: Record<string, string> = { ahogado: 'zombi', esqueleto_arquero: 'esqueleto', caballero_muerto: 'guardia_corrupto', guardia_corrupto: 'bandido', ballestero_oscuro: 'bandido', monja_hueca: 'penitente', cultista: 'penitente', sin_rostro: 'penitente', sacerdote_caido: 'penitente', aparecida: 'penitente', desollado: 'necrofago', arana_cueva: 'lobo_sombrio', murcielago_gigante: 'necrofago', cangrejo_cripta: 'necrofago', gargola: 'necrofago', arana_reina: 'lobo_sombrio', ogro: 'zombi', carcelero: 'bandido', verdugo: 'zombi' };
+const hay = (id: string): boolean => !!fichaDe(id).id || !!modelos.get(id)?.m;
+/** El cuerpo de una ficha del juego: el suyo si ya existe, si no el de quien lo suple. */
+export function cuerpoDe(sprite: string, id: string): string { let q = CUERPO[sprite] ?? CUERPO[id] ?? (hay(sprite) ? sprite : id); for (let k = 0; k < 4 && !hay(q); k++) q = SUPLENTE[q] ?? 'zombi'; return q; }
+export const cuerpoDeMonstruo = (m: Monstruo): string => (m.invocaId === 'thor' ? 'thor' : cuerpoDe(m.def.sprite, m.def.id));
 
 const DIR: Record<string, [number, number]> = { se: [1, 0], s: [1, 1], so: [0, 1], o: [-1, 1], no: [-1, 0], n: [-1, -1], ne: [0, -1], e: [1, -1] };
 const h2 = (n: number, s: number) => { let h = (n * 374761393 + s * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }, vuelta = (a: number) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };

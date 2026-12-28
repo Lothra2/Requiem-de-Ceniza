@@ -1,0 +1,58 @@
+# Los cuerpos del acto 1 en 3D: guía de quien esculpe (28 dic 2026, rama `acto1-3d`)
+
+Rick jugó El Páramo en 3D y dijo: «Está arrechísimo, esto es lo que quería. Quiero todo el acto 1 completo». **La vara son los cuerpos que ya están**: zombi, bandido, penitente, lobo, necrófago, Thor,
+espantapájaros y la arcanista. Nada de lo nuevo puede verse más pobre que ellos al lado.
+
+## Antes de escribir una línea
+1. `juego/src/mundo3d/FORMATO.md`: medidas y el `.c3d`. Es el contrato.
+2. Un cuerpo entero ya hecho, de punta a punta: `juego/herramientas/acto3d/cuerpos/zombi.py` (humanoide desnudo con tela), `penitente.py` (ropa, cadenas, velas), `bandido.py` (ropa y armas) o `necrofago.py` y
+   `thor.py` (bestias). Se copia su orden: esqueleto, masas, tela, pintura, pesos, clips, `armar`, `exportar`, ficha.
+3. `comun_cuerpos.py` y `comun_bestias.py` (`grep -n "^def "`): masas por distancia (`Carne`), telas simuladas (`lamina`, `suelta`, `funda`), pelo, correas (`correa`, `banda`), cadenas, tubos, cortes con tapa (`tapa`),
+   reducción (`reduce`), nivel liviano (`liviana_de`), oclusión, pesos, `escribe_c3d`, `ficha`, `retrato`, `mirar`. `clips_ual.py` (la biblioteca de movimientos UAL, CC0) y `marchas.py` (paso, trote, galope). **Se usan, no se
+   reescriben**: si algo común falta, va en tu propio archivo de familia. Los comunes los comparten varios: nada de cambiarles una firma ni el resultado.
+4. El diseño de cada enemigo en el juego de siempre: `notas/enemigos.md` («primera tanda» y «segunda tanda» del acto 1, «Familias con firma» y «Monstruos con firma»), con sus láminas en `/tmp/requiem-pruebas/b3d/monstruos1/` y
+   `monstruos2/`. Se conserva la idea y se lleva a otro nivel.
+
+`PY=/tmp/claude-0/-home-user/84e57615-231a-5153-a2c5-888b23959ce6/scratchpad/bl/v/bin/python` (bpy 5.3, numba, scikit-image, fast-simplification, scipy). Movimientos: `/home/user/b3d_base/UAL1_Standard_RM.glb` y `UAL2_Standard_RM.glb`.
+
+## Qué se entrega por cuerpo
+- `juego/acto1/cuerpos/<id>.c3d`, `juego/src/mundo3d/cuerpos/<id>.json` (la ficha) y `juego/herramientas/acto3d/cuerpos/<id>.py`.
+- Que pase `leer_c3d.py <id>` (o `leer_c3d_bestias.py`) y que se haya mirado **dentro del motor**.
+- Tamaño: común de 8 a 11 mil triángulos y 2,5 a 3,5 mil el liviano, menos de 900 KB. Jefe hasta 22 mil y 6 mil, menos de 2 MB. Gente del pueblo de 7 a 9 mil y 2,5 mil, menos de 700 KB.
+- **Una familia, un taller**: los que comparten cuerpo o ropa (el esqueleto y su arquero, los de armadura, los de hábito, la gente) salen de un módulo de familia con piezas de guardarropa, no de cinco archivos copiados.
+
+## Clips (nombres fijos: el motor los busca por nombre)
+Todos: `quieto`, `quieto_2`, `alerta`, `caminar`, `correr`, `atacar_1`, `atacar_2` (evento `golpe` o `suelta` en el segundo exacto), `herido_f`, `herido_b`, `aturdido`, `morir_1`, `morir_2`. Los que tiran o conjuran, además `lanzar` (evento
+`suelta`). Otros que el motor ya entiende si están: `rodear_l`, `rodear_r` (de costado en guardia, con su `zancada`), `finta`, `huir`, `salto`, `lanzarse`, `surgir` (sale de donde estaba; el motor lo recorre entero con el tiempo de la lógica),
+`dormir`, `cuclillas`, `rezar`, `comer`, `charlar`, `agarrar`. Los de cada uno van en el encargo. Lo que se separa del cuerpo (huesos que vuelan a armarse) usa `pistas` del clip (corrimiento por hueso), ver `clips` en `cuerpo.ts`.
+La muerte: por omisión el motor suelta el cuerpo como muñeco de física y le corta partes. Con `"cortes": false` en la ficha corre `morir_1` entero y se queda en el último cuadro: para el que se desarma, se deshace o flota.
+
+## Lo que costó en el Páramo y no se repite
+- **Primero la silueta.** Se reconoce en negro, a 75 puntos de alto, en medio segundo y en los 8 rumbos. Una idea fuerte por cuerpo, asimetría, cabeza y manos 1,15 a 1,25 veces. Los adornos chicos no se ven: se gastan los
+  triángulos en el contorno.
+- **Después el valor.** Tres zonas claras y oscuras que se separan solas. La cara y las manos son lo más claro. El cuello y el escote van al 40 % de la luz de la cara, o en el teléfono se lee como barba.
+- **El nivel liviano se ve**: es el del teléfono y el de lejos. Lleva su propia pintura de cara (ojos y boca más grandes y oscuros), no el promedio de la densa.
+- **Tela que ya viene simulada en el clip lleva `"fija": true`** en su cadena. Sin eso el resorte la atrasa y la rodilla sale por delante. Lo que cuelga suelto (cordones, puntas, cadenas, pelo) va con resorte y sin `fija`.
+- Una prenda larga se suelta en la postura de caminar, no solo en el reposo: de pie se infla como pantalla de lámpara.
+- Nada de primitivas a la vista ni de ruido parejo: pliegues con dirección, bordes rotos, barro y agua abajo, desgaste en los cantos.
+- Pies plantados clavados (cinemática inversa), cuello que no gira más de 70°, armas agarradas de verdad (los dedos cierran sobre el mango), dos manos que no se sueltan del asta.
+- Bestias: `root, pelvis, lomo_2..5, cuello_1..2, cabeza...` (con `raiz` y `lomo_1` el corrimiento se sumaba dos veces).
+- Lo que da luz (vela, brasa, farol) va en un hueso `luz_<x>` con su color y alcance en la ficha, y lo que brilla en la malla con `mat.a`. Se apaga al morir con `apagaAlMorir`.
+- Variantes por grupos de malla: de un grupo de seis no hay dos iguales. La variante con `peso: 0` es la del campeón (la usa sola el motor).
+
+## Mirarlo en el motor
+Cada quien con su servidor (el 5300 es del coordinador). Una ficha nueva o cambiada pide reiniciarlo:
+```
+cd /home/user/requiem-3d && PUERTO=<tuyo> VCACHE=/tmp/w/acto3d/vite_<tuyo> npx vite --config juego/_lab1.config.ts     # en segundo plano, con su log
+URL=http://127.0.0.1:<tuyo>/ node juego/herramientas/acto3d/foto.cjs sal.png '{"x":60,"z":38,"cuerpos":[{"id":"zombi","x":60,"z":38,"giro":0.8,"clip":"caminar","f":0.3,"variante":1}],"rec":[380,180,200,170],"mag":3}'
+```
+`/tmp/w/enemigos/fila.py` arma filas de rumbos, clips y variantes en una sola lámina (copiarlo y cambiarle la URL). Con la lógica de verdad: `banco.cjs` (`__banco.MU.crearMonstruo(def, nivel, x, y)` y `j.monstruos.push`). El motor toma el
+cuerpo nuevo apenas existe su ficha (`CUERPO` en `actores.ts`): no hay que tocar código.
+
+## Reglas de la casa
+- 4 núcleos y 16 GB para cinco: `NUMBA_NUM_THREADS=2`, un solo Blender y un solo navegador a la vez por persona, lo que pase de 90 s va en segundo plano con su log. Quedan unos 3 GB de disco para todos: temporales en
+  `scratchpad/acto3d/<tu nombre>/`, menos de 500 MB, y se borra lo que no se usa (solo lo propio, con rutas literales).
+- **Gastar bien**: láminas armadas (muchas vistas en una imagen) en vez de fotos sueltas, no más de unas 25 imágenes por cuerpo, leer del código solo lo que hace falta, y reusar lo ya hecho de la familia.
+- Solo los archivos propios. Nada de commits, ramas ni `git stash`: de eso se encarga el coordinador. No tocar `/home/user/requiem-mov` (es el juego publicado). Nada pagado, nada de servicios de afuera, nada privado en el código (el
+  repositorio es público). Es gráfico de videojuego: no se exporta nada para imprimir ni fabricar.
+- Al terminar **cada** cuerpo, un mensaje corto a `main` (id, su mejor lámina, qué está flojo) y se sigue con el próximo sin esperar respuesta. Al final, un informe honesto y corto.

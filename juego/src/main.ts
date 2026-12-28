@@ -9,7 +9,7 @@ import { mapaSinHud } from './ui/movil_menus';
 import { viejo3 } from './ui/movil3';
 import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el teléfono ya soltó no cortan el cuadro)
 import { PRUEBA, ACTO3D, quitarCruda } from './prueba';
-import { entrar3d, puede3d, salir3d } from './mundo3d/escena3d';
+import { entrar3d, m3, puede3d, salir3d } from './mundo3d/escena3d';
 import { heroeActo1 } from './mundo3d/demo';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d } from './mundo3d/llegada';
 import { caminoCerrado, AVISO, despertarEn } from './mundo3d/muestra';
@@ -1335,7 +1335,7 @@ function paso(dt: number) {
       if (zonaPendiente && caminoCerrado(jj.zona.id, zonaPendiente.id)) { zonaPendiente = null; const h = jj.heroe as any; h.camino = h.destino = null; if (jj.t - (h.avisoCamino ?? -9) > 2.5) { h.avisoCamino = jj.t; msg(jj, AVISO, '#ffb060'); Sonido.efecto('cerrado' as any, { vol: 0.7 }); } { const s = jj.zona.salidas.map((q) => [h.x - q.cx - 0.5, h.y - q.cy - 0.5]).sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))[0], l = s ? Math.hypot(s[0], s[1]) : 9; if (s && l < 1.6) { const x = h.x + (s[0] / (l || 1)) * 1.1, y = h.y + (s[1] / (l || 1)) * 1.1; if (pasable(jj.zona, x, y)) { h.x = x; h.y = y; } } } }
       if (zonaPendiente) { const z = zonaPendiente; zonaPendiente = null; if (z.entrada === '__portal') { const p = jj.portal!; irAZona(z.id, 'centro').then(() => { jj.heroe.x = p.x + 1; jj.heroe.y = p.y + 1; }); } else irAZona(z.id, z.entrada); break; }
       opcionesRender.idi = IDI; if (llegando3d() && pasoLlegada3d(jj, dt)) break; // (acto 1 en 3D: la llegada)
-      const pausa = ui.izq === 'menu' || ui.confirmar || libroAbierto() || panoramicaActiva();
+      const pausa = ui.izq === 'menu' || ui.confirmar || libroAbierto() || panoramicaActiva() || m3.rehace;
       // presentación de un jefe: el mundo va en cámara lenta y la cámara lo mira
       // el jefe de acto que despierta por primera vez en la sesión: su retrato, su nombre y su epíteto, y recién después el dintel
       if (!presentacionVieja()) {

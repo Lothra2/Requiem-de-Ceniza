@@ -16,7 +16,7 @@
  "flechas": 5,
  "soga": 6,
  "casco": 7,
- "nota": "Los muertos del escenario. Cada clip es una postura quieta, ya apoyada en y = 0 y centrada en el origen: no hace falta soltarlos con el muñeco, alcanza con ladearlos con la pendiente. `sentado` se apoya contra algo que queda a 25 cm detrás de su centro. Las mechas ya van caídas en cada postura y la ropa va pegada al cuerpo (no hay cadenas del juego).",
+ "nota": "Los muertos del escenario. Cada clip es una postura quieta, ya apoyada en y = 0 y centrada en el origen: no hace falta soltarlos con el muñeco, alcanza con ladearlos con la pendiente. `sentado` se apoya contra algo que queda a 25 cm detrás de su centro. Las mechas ya van caídas en cada postura y la ropa va pegada al cuerpo (no hay cadenas del juego). La pollera de la campesina está simulada aparte para cada postura: la que toca queda en su sitio y las otras tres van enterradas a unos 3 m bajo el piso (huesos arma_f*), así que no se la mira desde abajo ni se la pone sobre un hueco. Son unos 3000 de sus 7000 triángulos.",
  "variantes": [
   {
    "n": "campesino",

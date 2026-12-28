@@ -42,7 +42,7 @@ void main() { vec4 E = texture(uEstado, (vW.xz + uMapa.zw) * uMapa.xy); float hi
   vec3 col = mix(vec3(.022, .034, .036), vec3(.36, .42, .43), esp); if (E.z > .05) col = mix(col, vec3(.2, .01, .01), E.z * .6); if (hielo > 0.) col = mix(col, vec3(.34, .5, .6) + step(.93, rn(vW.xz * 5.)) * .3, hielo * .85); vec3 n = normalize(vec3((rn(vec2(f.x * 1.7, c.x * 3.)) - .5) * .5, 1., (rn(vec2(f.x * 2.1 + 7., c.x * 2.6)) - .5) * .5) * vec3(1. - hielo * .8, 1., 1. - hielo * .8)); g0 = vec4(col, .08 + esp * .4); g1 = vec4(n * .5 + .5, 1.); g2 = vec4(hielo, .8 * (1. - hielo), 0., (esp > .5 ? ${TIPO.suelo}. : ${TIPO.agua}.) / 255.); }`;
 
 export interface Suelo { grupo: T.Group; mallas: T.Mesh[]; m: T.RawShaderMaterial; s: T.RawShaderMaterial; rio: T.Mesh | null; /** hunde el terreno de verdad (un cráter con su labio) */ cava(t: Terreno, x: number, z: number, r: number, h: number): void; suelta(): void }
-let capas: Promise<[T.Texture, T.Texture]> | null = null;
+let capas: Promise<[T.Texture, T.Texture]> | null = null; /** la tarjeta se reinició: hay que volver a subirlas */ export const olvidaCapas = () => { capas = null; };
 /** Las capas del suelo, en dos pilas de texturas (color con su alto, y forma). Cada archivo trae sus tres láminas sin transparencia (empacar_suelos.py) y la tarjeta las reparte: nada pasa por el procesador. */
 export function cargarCapas(raiz: string, r: T.WebGLRenderer): Promise<[T.Texture, T.Texture]> {
   return (capas ??= (async () => {

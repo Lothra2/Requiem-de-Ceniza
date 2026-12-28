@@ -17,7 +17,7 @@ const ESPANTO = /^(hor_empalado|campo_espantapajaros)$/;
 interface Espanto { c: Cuerpo; L: Lanza; o: ObjZ; x: number; y: number; z: number; giro: number; /** cuánto se fue de lo derecho, a qué velocidad y hacia dónde */ a: number; va: number; dx: number; dz: number; cae: boolean; /** la cabeza: cuánto se volvió y cuánto la alzó */ mg: number; al: number; /** le quedan segundos ardiendo, y cuánto se quemó */ arde: number; q: number; sac: number; vistos: WeakSet<object>; humo: number }
 export class Vigias3D {
   espantos: Espanto[] = []; private lz: Lanza[] = []; private P: Pintor | null = null; private fuera = false; private j: Juego | null = null;
-  constructor(public M: Mundo3D) { void this.arma(); }
+  listo: Promise<void>; constructor(public M: Mundo3D) { this.listo = this.arma(); }
   private async arma() { const L = this.M.z.objetos.filter((o) => ESPANTO.test(o.id)); if (L.length) { const md = await pedirModelo('espantapajaros'); if (md && !this.fuera) for (const o of L) this.planta(o, md); } this.entra(this.P); }
   planta(o: ObjZ, md: Modelo) {
     const M = this.M, s = Math.round(o.cx * 97 + o.cy * 57), { g, talla } = grupoDe('espantapajaros', /roto|uno/.test(o.v) || az(s, 1) < 0.2 ? 'roto' : 'entero', 0), c = new Cuerpo(md, { tipo: TIPO.cuerpo, grupos: g, talla: talla * (0.97 + az(s, 2) * 0.08) }); c.o.geometry = vestida(md, 0, g); (c.o as any).boundingSphere = c.esf;

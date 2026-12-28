@@ -1,8 +1,8 @@
 """Lo que la escultura de la heroína necesita del cuerpo ya extraído (exportar_heroe.cjs): su esqueleto en reposo, la postura en que se esculpe (parada, los brazos caídos, como en la hoja de diseño) y el camino de
 vuelta al reposo por los pesos de cada punto. Metros, Y arriba, mira a +Z, su izquierda es +X."""
-import os, sys, json, struct, math, time
+import os, sys, json, struct, math, time, tempfile
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.abspath(f'{AQUI}/../..')            # .../juego
-os.environ.setdefault('TMP3D', '/tmp/w/heroe3d/taller'); os.environ.setdefault('NUMBA_NUM_THREADS', '2'); os.makedirs(os.environ['TMP3D'], exist_ok=True)
+os.environ.setdefault('TMP3D', os.path.join(tempfile.gettempdir(), 'heroes3d')); os.environ.setdefault('NUMBA_NUM_THREADS', '2'); os.makedirs(os.environ['TMP3D'], exist_ok=True)
 for q in (f'{RAIZ}/herramientas/forja3d', f'{AQUI}/cuerpos', AQUI):
     if q not in sys.path: sys.path.insert(0, q)
 import numpy as np

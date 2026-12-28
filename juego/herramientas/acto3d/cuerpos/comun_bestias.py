@@ -330,6 +330,13 @@ def cono(a, b, r, lados=5, punta=0.12, curva_=None):
     a, b = v3(a), v3(b); F = eje(b - a); an = np.arange(lados) * 2 * math.pi / lados; an2 = an + math.pi / lados; m = (a + b) / 2 + (v3(curva_) if curva_ is not None else 0); fila = lambda c, q, w: c + (np.cos(w)[:, None] * F[0] + np.sin(w)[:, None] * F[1]) * q; V = np.concatenate([fila(a, r, an), fila(m, r * .68, an), [b]]); T = []
     for i in range(lados): j = (i + 1) % lados; T += [(i, j, lados + j), (i, lados + j, lados + i), (lados + i, lados + j, 2 * lados)]
     T = np.array(T, np.int32); return V, normales_malla(V, T), T
+def cordon(pts, r, lados=4, n=None, punta=False, chato=1.0, arriba=(0, 1, 0)):
+    """Una soga, un hilo o una rama: tubo por una línea. Devuelve V, N, T, u (a lo largo) y el ángulo de cada punto."""
+    P = np.asarray(pts, float) if n is None else curva(pts, n); m = len(P); R = np.interp(np.linspace(0, 1, m), np.linspace(0, 1, np.size(r)), np.atleast_1d(r)); t = uni(np.gradient(P, axis=0)); a = v3(arriba); a = a if abs(t[0] @ uni(a)) < .95 else v3(1, 0, .1); u = uni(a - t[0] * (a @ t[0])); V = []; A = []
+    for i in range(m): u = uni(u - t[i] * (u @ t[i])); w = np.cross(t[i], u); an = np.arange(lados) * 2 * math.pi / lados + (.4 if i % 2 else 0) * (lados < 5); V.append(P[i] + (np.cos(an)[:, None] * u * chato + np.sin(an)[:, None] * w) * R[i]); A.append(an)
+    V = np.concatenate(V); T = [q for i in range(m - 1) for k in range(lados) for q in ((i * lados + k, i * lados + (k + 1) % lados, (i + 1) * lados + (k + 1) % lados), (i * lados + k, (i + 1) * lados + (k + 1) % lados, (i + 1) * lados + k))]; U = np.repeat(np.linspace(0, 1, m), lados); A = np.concatenate(A)
+    if punta: V = np.concatenate([V, [P[-1] + t[-1] * R[-1] * .6]]); T += [((m - 1) * lados + k, (m - 1) * lados + (k + 1) % lados, m * lados) for k in range(lados)]; U = np.r_[U, 1]; A = np.r_[A, 0]
+    T = np.array(T, np.int32); return V, normales_malla(V, T), T, U, A
 def espejar(V, N, T): return V * [-1, 1, 1], N * [-1, 1, 1], T[:, ::-1].copy()
 def curva(pts, n):
     """n puntos parejos por una curva suave que pasa por todos."""
@@ -620,6 +627,41 @@ def escribir_c3d(ruta, ident, alto, P, E, clips, partes=PARTES, extra=None):
     cab['partes'] = partes; cab.update(extra or {}); J = json.dumps(cab, separators=(',', ':'), ensure_ascii=False).encode(); J += b' ' * (-len(J) % 4); os.makedirs(os.path.dirname(ruta), exist_ok=True)
     with open(ruta + '.tmp', 'wb') as fo: fo.write(b'C3D1' + struct.pack('<I', len(J)) + J + bytes(B))
     os.replace(ruta + '.tmp', ruta); print(f'{ruta}: {n} puntos, {len(P.T)} triángulos ({len(P.T2)} la liviana), {len(E)} huesos, {len(clips)} clips, {(8 + len(J) + len(B)) / 1024:.0f} KB')
+def colapsa(V, N, T, tris, borde=6.0):
+    """La liviana de lo flaco y de lo abierto (telas, palos, sogas, hojas): junta de a un punto con su vecino, primero donde menos se nota, sin abrir ni romper el filo. Con los MISMOS puntos."""
+    import heapq
+    T = np.asarray(T); n = len(V)
+    if len(T) <= tris: return T.astype(np.int32)
+    F = [list(map(int, t)) for t in T]; vivo = [True] * len(F); de = [set() for _ in range(n)]; Q = np.zeros((n, 4, 4)); ed = {}
+    for f, t in enumerate(F):
+        for i in t: de[i].add(f)
+        a = np.cross(V[t[1]] - V[t[0]], V[t[2]] - V[t[0]]); A = np.linalg.norm(a) / 2; u = a / (2 * A + 1e-15); q = np.append(u, -u @ V[t[0]]); q = np.outer(q, q) * A; Q[t] += q
+        for i, j in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])): ed.setdefault((min(i, j), max(i, j)), []).append((f, u))
+    bo = np.zeros(n, bool)
+    for (i, j), L in ed.items():
+        if len(L) == 1: e = V[j] - V[i]; l2 = e @ e; u = uni(np.cross(e, L[0][1])); q = np.append(u, -u @ V[i]); q = np.outer(q, q) * l2 * borde; Q[i] += q; Q[j] += q; bo[i] = bo[j] = True
+    VH = np.c_[V, np.ones(n)]; ver = np.zeros(n, int); vec = lambda i: {k for f in de[i] for k in F[f]} - {i}; H = []
+    def cuesta(u, v): d = V[u] - V[v]; return float(VH[v] @ (Q[u] + Q[v]) @ VH[v]) + 1e-7 * float(d @ d)
+    def mete(u):
+        for v in vec(u): heapq.heappush(H, (cuesta(u, v), u, v, ver[u], ver[v])); heapq.heappush(H, (cuesta(v, u), v, u, ver[v], ver[u]))
+    for (i, j) in ed: heapq.heappush(H, (cuesta(i, j), i, j, 0, 0)); heapq.heappush(H, (cuesta(j, i), j, i, 0, 0))
+    m = len(F)
+    while m > tris and H:
+        c, u, v, a, b = heapq.heappop(H)
+        if ver[u] != a or ver[v] != b or not de[u] or not de[v]: continue
+        com = de[u] & de[v]
+        if not com or (bo[u] and len(com) != 1) or (bo[u] and not bo[v]) or len(vec(u) & vec(v)) != len(com): continue
+        mal = False
+        for f in de[u] - com:
+            t = F[f]; q = [v if k == u else k for k in t]; n0 = np.cross(V[t[1]] - V[t[0]], V[t[2]] - V[t[0]]); n1 = np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]]); l0, l1 = np.linalg.norm(n0), np.linalg.norm(n1)
+            if l1 < 1e-9 or (n0 @ n1) < .25 * l0 * l1: mal = True; break
+        if mal: continue
+        for f in com:
+            vivo[f] = False; m -= 1
+            for k in F[f]: de[k].discard(f)
+        for f in list(de[u]): F[f] = [v if k == u else k for k in F[f]]; de[v].add(f)
+        de[u] = set(); Q[v] += Q[u]; ver[u] += 1; ver[v] += 1; mete(v)
+    return np.array([t for t, k in zip(F, vivo) if k], np.int32).reshape(-1, 3)
 def liviana_soldada(p, tris):
     """La liviana de un cuerpo que ya se partió para los cortes: se suelda, se aliviana entero y cada triángulo vuelve a su parte (así no se abren las costuras)."""
     _, pri, inv = np.unique(np.round(p.V * 1e6).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); N = np.zeros((len(pri), 3)); np.add.at(N, inv, p.N); T = liviana(p.V[pri], uni(N), inv[p.T].astype(np.int32), tris, None if getattr(p, 'fino2', None) is None else p.fino2[pri]); par = p.parte.astype(int); de = {(int(w), int(q)): i for i, (w, q) in enumerate(zip(inv, par))}; ex = []; o = np.empty_like(T); q = par[pri][T]; g = np.sort(q, 1)[:, 1]

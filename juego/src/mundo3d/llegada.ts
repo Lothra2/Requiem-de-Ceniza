@@ -29,4 +29,4 @@ export function pasoLlegada(j: Juego, dt: number): boolean {
 }
 /** El HUD entra de a poco: encima suyo queda, yéndose, el mundo que ya se veía. */
 export function veloHud(dt: number) { if (velo <= 0 || !foto) return; velo -= dt / 0.9; if (velo <= 0) { foto = null; return; } const f = foto, k = ss(0, 1, velo); enMundo(() => { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = k; ctx.drawImage(f.img, MW / 2 - f.w / 2, MH / 2 - f.h / 2, f.w, f.h); ctx.restore(); }); }
-(globalThis as any).__llegada3d = { estado: () => (L ? { espera, t: L.t } : null), va: (t: number) => { if (L) { espera = false; L.t = t; } } };
+(globalThis as any).__llegada3d = { estado: () => (L ? { espera, t: L.t } : null), va: (t: number) => { if (L) { espera = false; L.t = t; } }, /** la tarjeta se reinició a mitad de la toma: se pasa directo al juego */ corta: () => { if (L) { try { L.tira(); } catch { /* era del mundo viejo */ } L = null; espera = false; velo = 0; foto = null; } } };

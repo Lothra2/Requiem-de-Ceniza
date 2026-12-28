@@ -1,0 +1,88 @@
+{
+ "id": "cuervo",
+ "talla": 1.0,
+ "alto": 0.53,
+ "peso": 0.05,
+ "nota": "46 cm de pico a cola y 86 de punta a punta de las alas. El origen es el piso, entre los pies; en volar y planear el cuerpo va acostado y centrado en el origen. `alto` no es lo que mide parado (21 cm): es para que la esfera de recorte abarque las alas abiertas.",
+ "variantes": [
+  {
+   "n": "cuervo",
+   "grupos": [],
+   "peso": 5
+  },
+  {
+   "n": "grande",
+   "grupos": [],
+   "talla": 1.16,
+   "peso": 2
+  },
+  {
+   "n": "joven",
+   "grupos": [],
+   "talla": 0.88,
+   "peso": 2
+  }
+ ],
+ "eligeVariante": "al azar por peso",
+ "cadenas": [],
+ "luces": [],
+ "mira": {
+  "huesos": {
+   "cuello_1": 0.2,
+   "cuello_2": 0.25,
+   "cabeza": 0.55
+  },
+  "giroMax": 100,
+  "alzaMax": 40
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "posado",
+   "mezcla": 0.15,
+   "nota": "bucle de 4 s: empezarlo en otro momento en cada uno"
+  },
+  "espera": [
+   {
+    "clip": "picotea",
+    "mezcla": 0.12,
+    "cada": [3, 11],
+    "nota": "tres picotazos y traga (eventos pica, pica_2, pica_3); el pico toca el piso 0,18 m adelante del origen"
+   },
+   {
+    "clip": "grazna",
+    "mezcla": 0.1,
+    "cada": [8, 30],
+    "nota": "evento grazna"
+   }
+  ],
+  "despega": {
+   "clip": "despega",
+   "mezcla": 0.06,
+   "nota": "evento suelta (0,24 s): los pies dejan el piso y ahí el juego empieza a subirlo. De ahí al final el cuerpo se va centrando en el origen: para el final (0,70 s) hay que haberlo subido 0,15 m (0,33 celdas) o más; sigue con volar desde el segundo 0, que es la misma pose"
+  },
+  "volar": {
+   "clip": "volar",
+   "mezcla": 0.05,
+   "nota": "un aletazo por ciclo (evento aletea). A unos 7,5 m/s; al subir o frenar, más rápido (1,2 a 1,4)"
+  },
+  "planear": {
+   "clip": "planear",
+   "mezcla": 0.25
+  },
+  "aterriza": {
+   "clip": "aterriza",
+   "mezcla": 0.1,
+   "nota": "empieza centrado en el origen, como planear, y termina parado: el origen tiene que llegar al piso en el evento toca (0,42 s). Sigue con posado"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "volar",
+   "natural": 16.4
+  },
+  {
+   "clip": "planear",
+   "natural": 16.4
+  }
+ ]
+}

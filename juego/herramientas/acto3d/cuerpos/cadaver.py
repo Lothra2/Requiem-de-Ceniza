@@ -1,8 +1,8 @@
-"""Los muertos que ya estaban en el Páramo cuando uno llegó. No son enemigos: son adornos con cuatro posturas (un clip de dos cuadros cada una), sin telas simuladas.
+"""Los muertos que ya estaban en el Páramo cuando uno llegó. No son enemigos: son adornos con cuatro posturas (un clip de dos cuadros cada una). El juego no les simula nada: la pollera de la pastora ya viene caída en cada una.
 Cuatro muertos con el mismo esqueleto: el leñador (chaleco de borrego, el vientre abierto, un pie descalzo), la pastora (delantal claro, los ojos que le sacaron los cuervos y en el puño un trozo de hábito gris),
 el soldado (cota de malla, tabardo partido en negro y hueso, el casco caído a un lado) y el bebido (piel pegada al hueso, el pelo sin color, media camisa y las calzas deshechas, la boca abierta, ni una gota de sangre).
 
-    $PY cadaver.py carne [paso] [prefijos] | tela | armar | exportar | retrato [variante] [postura] [rumbo] [salida]
+    $PY cadaver.py carne [paso] [prefijos] | tela | caidas | armar | exportar | retrato [variante] [postura] [rumbo] [salida]
 
 Grupos: 1 el leñador, 2 la pastora, 3 el soldado, 4 el bebido, 5 las flechas, 6 la soga al cuello, 7 el casco caído."""
 import sys, math, numpy as np
@@ -27,7 +27,13 @@ def huesos_completos():
     for a, P in zip('lra', pelo_ejes(c)):
         e.cadena('tela_p' + a, 'Head', P)
         for j in range(2): i = e.i.pop(f'tela_p{a}_{j + 1}'); e.n[i] = f'tela_p{a}_{NUD[j]}'; e.i[e.n[i]] = i
-    T, Q = e.mundo(); o = T[e.i['spine_03']]; e.agrega('arma_palo', 'spine_03', o, None); e.agrega('arma_casco', 'arma_palo', o + [0, LEJOS, 0], None); return e
+    T, Q = e.mundo(); o = T[e.i['spine_03']]; e.agrega('arma_palo', 'spine_03', o, None); e.agrega('arma_casco', 'arma_palo', o + [0, LEJOS, 0], None)
+    o = T[e.i['pelvis']]
+    for k in POSTURAS: e.agrega(f'arma_f{k}_palo', 'pelvis', o, None); e.agrega(f'arma_f{k}_tela', f'arma_f{k}_palo', o + [0, HONDO, 0], None)
+    return e
+# la pollera de la pastora: una por postura, ya vencida sobre las piernas y el piso (con los pesos de las piernas quedaba inflada, como una pantalla de lámpara). Cada una va colgada de un palo que en su postura
+# apunta al cielo y la deja en su sitio, y en las otras apunta al suelo y la entierra: así no hay que decirle nada al juego
+POSTURAS = {'t': 'tendido', 'b': 'boca_abajo', 'd': 'de_lado', 's': 'sentado'}; HONDO = 1.6
 LEJOS = .66                                                                                            # a cuánto del pecho queda el casco
 
 # ---------------------------------------------------------------- las caras
@@ -174,6 +180,26 @@ def tela(cuadros=54):
         k = np.clip(w * 6, 0, 1)[None, :, None]; G = P0[:, None] * (1 - k) + G * k; pl = (.002 + .015 * sm(.05, .9, w))[None] * (1 + np.sin(t * 9 + 1.2 * np.sin(t * 2 + y1)))[:, None]; B = C.aparta((G + d[:, None] * pl[..., None]).reshape(-1, 3), ct, .012); tt, ww = (x.ravel() for x in np.meshgrid(t, w, indexing='ij')); V, N, T, _ = c.malla(.009, 14000)
         O[nom] = C.aparta(C.suelta({'f': dict(V=B, quads=C.caras(n, m, cerrada=True)[0], fijo=np.where(ww < .5 / (m - 1), 1.0, 0), masa=.55, doblez=1.2, tension=22, corte=8, dist=.007, aire=1.1)}, [(V, T)], cuadros, [((.4, .0, -.8), .8, .5)])['f'], ct, .008)
     np.savez(f'{D}/tela.npz', **O, t=tt, w=ww, n=(n, m))
+def caidas(cuadros=90):
+    """La pollera de la pastora en cada postura: arranca donde la dejan las piernas y se vence sobre el cuerpo y el piso (Blender, sin pantalla), con las medidas de la tela de pie."""
+    import bpy, tela as tl
+    esq = huesos_completos(); e0, base = esqueleto(); X = np.load(f'{D}/tela.npz'); n, m = X['n']; R, t, w = X['pastora'], X['t'], X['w']; W = pesos_falda(R, t, w * .86, esq, len(esq.n)); To, Qo = esq.mundo(); O = {}
+    for nom, k in clips(esq, cu.esqueleto_ual()).items():
+        q, r = k['q'][0], k['r'][0]; T1, Q1 = esq.mundo(q, r); V0 = sum(W[:, b, None] * (T1[b] + qrot(np.broadcast_to(Q1[b], (len(R), 4)), qrot(np.broadcast_to(qinv(Qo[b]), (len(R), 4)), R - To[b]))) for b in np.nonzero(W.any(0))[0])
+        e2 = e0.copia(); e2.q = q[:len(e0.n)].copy(); e2.t[0] = e2.t[0] + r; c = C.Carne(e2, base, ESC); talle(c, .93); ruedo_corto(c, .90, .90); [C.pierna_seca(c, s, 1.45) for s in (1, -1)]; [C.pie_desnudo(c, s, 1.12) for s in (1, -1)]; ct = campo_de(c)
+        G = V0.reshape(n, m, 3); G[..., 1] = np.maximum(G[..., 1], .006 + .012 * (G[..., 1] > np.roll(G, n // 2, 0)[..., 1])); V0 = C.aparta(G.reshape(-1, 3), ct, .013)
+        bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.gravity = (0, 0, -9.81); sc.frame_start, sc.frame_end = 1, cuadros; V, N, T, _ = c.malla(.010, 12000); Vp = np.array([[x, y, z] for y in (-.4, 0) for x, z in ((-3, -3), (3, -3), (3, 3), (-3, 3))], float); Tp = np.array([[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 4, 0]], np.int32)
+        for i, (V_, T_, g_) in enumerate(((V, T, .006), (Vp, Tp, .003))): V_ = C.a_bl(V_); o = tl._obj(sc, f's{i}', V_, tl.afuera(V_, T_)); o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = g_; o.collision.thickness_inner = .08; o.collision.cloth_friction = 8
+        o = tl._obj(sc, 'f', C.a_bl(V0), None, C.caras(n, m, cerrada=True)[0]); vg = o.vertex_groups.new(name='fijo'); [vg.add([int(i)], 1.0, 'REPLACE') for i in np.nonzero(w < .5 / (m - 1))[0]]; o.shape_key_add(name='base'); kr = o.shape_key_add(name='reposo'); kr.data.foreach_set('co', np.asarray(C.a_bl(R), np.float32).ravel()); kr.value = 0.0
+        md = o.modifiers.new('t', 'CLOTH'); s = md.settings; s.quality = 8; s.mass = .40; s.air_damping = 1.6; s.tension_stiffness = s.compression_stiffness = 16; s.shear_stiffness = 5; s.bending_stiffness = .10; s.tension_damping = s.compression_damping = s.shear_damping = 6; s.bending_damping = .5; s.vertex_group_mass = 'fijo'; s.pin_stiffness = 1.0; s.rest_shape_key = kr
+        cs = md.collision_settings; cs.use_collision = True; cs.distance_min = .006; cs.collision_quality = 4; cs.use_self_collision = True; cs.self_distance_min = .006; md.point_cache.frame_start, md.point_cache.frame_end = 1, cuadros
+        for f_ in range(1, cuadros + 1): sc.frame_set(f_)
+        me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); P = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', P); S = C.aparta(C.de_bl(P.reshape(-1, 3).astype(float)), ct, .007); S[:, 1] = np.maximum(S[:, 1], .003); O[nom] = S; d = np.linalg.norm(S - V0, axis=1); print(f'  {nom}: se movió {d.mean() * 100:.1f} cm de media y {d.max() * 100:.1f} el que más; alto medio {V0[:, 1].mean() * 100:.1f} a {S[:, 1].mean() * 100:.1f} cm', flush=True)
+    np.savez(f'{D}/caidas.npz', **O)
+def afinada(G): F = C.afina(np.concatenate([G[-3:], G, G[:4]], 0), 3)[9:9 + 3 * len(G) + 1].copy(); F[-1] = F[0]; return F.reshape(-1, 3)        # (la vuelta se cierra sola)
+def suelda(V, T, *atr):
+    """Une los puntos que caen en el mismo lugar (la vuelta de la tela se cierra ahí): si no, al bajarle los triángulos se abre una costura."""
+    _, a, b = np.unique(np.round(V * 2e4).astype(np.int64), axis=0, return_index=True, return_inverse=True); T = b.reshape(-1)[T].reshape(-1, 3); T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; return (V[a], T.astype(np.int32), *(q[a] for q in atr))
 def faldas():
     """Las dos telas afinadas, con su borde roto. Da V, T, ángulo (0 adelante, crece hacia su izquierda) y cuánto baja (0 a 1)."""
     X = np.load(f'{D}/tela.npz'); n, m = X['n']; O = {}
@@ -238,7 +264,7 @@ def armar(cuaja=True):
     V, N, T, tg = he.malla(.0036); K = mez(CARNE_, SANGRE_H, sm(-.2, .5, rn(V, 22, 540, 2)) * .8); K[tg == 4] = mez(SANGRE_H, SANGRE, sm(.0, .6, rn(V, 30, 541, 2)))[tg == 4]; q = tg == 7; K[q] = mez(TRIPA, SANGRE, sm(-.2, .45, rn(V, 26, 542, 2)) * .75)[q]; q = tg == 8; K[q] = mez(c3(.60, .54, .42), SANGRE, sm(.0, .5, rn(V, 30, 543, 2)) * .6)[q]; mete('l_herida', V, N, T, K, np.stack([np.where(tg == 7, .34, .48), 0 * tg, .1 + 0 * tg, 0 * tg], 1), pes(V), 1, 330, np.where(np.isin(tg, (7, 8, 4)), 1.6, .3))
     V, N, T, tg = (Z[q + 'l_pie'] for q in ('V', 'N', 'T', 'g')); za, ti = np.isin(tg, (2, 6)), tg == 1; K, n1, n2, cv = manto(V, N, T, CALZA, CALZA_C, CALZA_H, 545, 6, .7, .5); K[ti] = manto(V, N, T, TIRA, TIRA_C, TIRA_H, 546, 4, .8, .5)[0][ti]; K[za] = manto(V, N, T, CUERO, CUERO_C, CUERO_H, 547, 5, .8, .5)[0][za]; K = ensucia(K, V, 548, .65); K = sangra(K, V, w('pelvis', (.03, .92, .08)), .09, .20, 549, .85); mete('l_pie', V, N, T, K, np.stack([np.where(za, .5, .88), 0 * n1, 0 * n1, 0 * n1], 1), pes(V), 1, 800, np.where(alt(V, .86) > 0, .25, 1.1))
     def piel_(k, g_, s0, meta, sac):                                                                   # manos, antebrazos y pies: solo lo que asoma de la ropa
-        V, N, T, tg = corta(Z, k, sac); K, M, n1, n2 = cuero_muerto(V, N, T, s0); mano_ = np.minimum(np.linalg.norm(V - J('hand_l'), axis=1), np.linalg.norm(V - J('hand_r'), axis=1)); K = mez(K, PIEL_C, sm(.20, .10, mano_) * .35); K = mez(K, SANGRE, sm(.02, .40, rn(V, 13, s0 + 7, 3) + .12) * sm(.19, .11, mano_) * .72); K[tg == 5] = c3(.20, .165, .14); return V, N, T, K, M, pes(V), g_, meta, np.where(mano_ < .16, 1.5, .8)
+        V, N, T, tg = corta(Z, k, sac); K, M, n1, n2 = cuero_muerto(V, N, T, s0); mano_ = np.minimum(np.linalg.norm(V - J('hand_l'), axis=1), np.linalg.norm(V - J('hand_r'), axis=1)); K = mez(K, PIEL_C, sm(.20, .10, mano_) * .35); K = mez(K, SANGRE, sm(.02, .40, rn(V, 13, s0 + 7, 3) + .12) * sm(.19, .11, mano_) * .72); pi_ = np.minimum(np.linalg.norm(V - J('ball_l'), axis=1), np.linalg.norm(V - J('ball_r'), axis=1)); K = mez(K, mez(BARRO, BARRO_S, sm(-.2, .4, rn(V, 24, s0 + 8, 2))), sm(.26, .06, pi_) * (.30 + .45 * sm(.2, -.5, N[:, 1]) + .25 * sm(-.1, .4, rn(V, 16, s0 + 9, 2)))); K = mez(K, PIEL_H * .55, sm(.52, .34, C.hondo(V, N, T, 4)) * sm(.10, .06, pi_) * .8); K[tg == 5] = c3(.20, .165, .14); return V, N, T, K, M, pes(V), g_, meta, np.where(mano_ < .16, 1.5, .8)
     cod = lambda V, f0: np.maximum(*[(V - m('lowerarm', (0, f0, 0), s_)) @ c.giro_m('lowerarm', s_)[:, 1] - 3 * (camino(V, [m('upperarm', (0, .5, 0), s_), m('lowerarm', (0, 0, 0), s_), m('lowerarm', (0, 1, 0), s_), m('lowerarm', (0, 1.75, 0), s_)])[1] > .115) for s_ in (1, -1)]); pie = lambda V, f0, s_: (V - m('calf', (0, f0, 0), s_)) @ c.giro_m('calf', s_)[:, 1] - 3 * (V[:, 0] * s_ < 0) - 3 * (V[:, 1] > .60)
     a = piel_('l_piel', 1, 550, 860, lambda V, N: np.maximum(cod(V, .10), pie(V, .66, -1))); mete('l_piel', *a[:-1], a[-1])
     P, d, t = C.cerco(kc, campo_de(C_talle(post, base, 1.0)), 'pelvis', 1.030, 26, off=.010); V, N, T = junta([C.tubo_malla(P, .0110, 4, .12, 120, abierto=False)[:3]]); mete('l_cinto', V, N, T, mez(np.broadcast_to(SOGA * .8, (len(V), 3)), SANGRE, sm(.16, .10, np.linalg.norm(V - vie, axis=1)) * .8), (.85, 0, 0, 0), C.uno(len(V), esq.i['pelvis']), 1, 9999, liviana=.3)
@@ -252,17 +278,23 @@ def armar(cuaja=True):
     mete('p_pel', V, N, T, K, (.55, 0, .12, 0), pelo_pesos(V), 2, 600, None, .6, color=.006)
     V, N, T, tg = corta(Z, 'p_tal', lambda V, N: np.minimum(alt(V, 1.000), .5)); K, n1, n2, cv = manto(V, N, T, ANIL, ANIL_C, ANIL_H, 575, 7, .65, .5); esc = sm(.030, .0, np.abs((V - w('spine_03', (0, 1.4, 0))) @ R3[:, 0]) - .018) * ((V - w('spine_03', (0, 1.4, 0))) @ R3[:, 2] > .05) * (alt(V, 1.13, 'spine_01') > 0); K = mez(K, DELANTAL, esc * .85); K = ensucia(K, V, 576, .45); K = sangra(K, V, pec, .100, .215, 577); K[tg == 9] = ANIL_H * .6; mete('p_tal', V, N, T, K, (.86, 0, .1, 0), pes(V), 2, 740)
     a = piel_('p_piel', 2, 580, 760, lambda V, N: np.maximum(np.maximum(cod(V, .52), pie(V, .45, 1)), pie(V, .45, -1))); mete('p_piel', *a[:-1], a[-1])
-    def falda(nom, g_, s0, col, meta, liga, off=0.0, sac=None, sangre=(), **k):
+    def falda(nom, g_, s0, col, meta, liga, off=0.0, sac=None, sangre=(), cae=None, **k):
         V, T, t, w_, g = F[nom]; N = C.normales_de(V, T); ec = w('pelvis', (0, .8, 0)); d = V - ec; d[:, 1] = 0
         if (N * d).sum(1).mean() < 0: N, T = -N, T[:, ::-1]
         if sac is not None: g = np.minimum(g, sac(t, w_))
-        W_ = pesos_falda(V, t, w_ * liga, esq, nb); V, T, N, t, w_, W_ = C.recorta(V + N * off, T, g, N, t, w_, W_); N = u_(N); t, w_ = t[:, 0], w_[:, 0]; K, n1, n2, cv = manto(V, N, T, *col[:3], s0, 8, .65, .5)
+        if cae is not None: Vq, T, V, N, t, w_, g = suelda(cae[0], T, V, N, t, w_, g)
+        W_ = pesos_falda(V, t, w_ * liga, esq, nb); Vc = V if cae is None else Vq + C.normales_de(Vq, T) * off; V, T, N, t, w_, W_, Vc = C.recorta(V + N * off, T, g, N, t, w_, W_, Vc); N = u_(N); t, w_ = t[:, 0], w_[:, 0]; K, n1, n2, cv = manto(V, N, T, *col[:3], s0, 8, .65, .5)
         if len(col) > 3: K2 = manto(V, N, T, *col[3:6], s0 + 1, 8, .65, .5)[0]; q = (t < math.pi) if nom == 'soldado' else np.zeros(len(t), bool); K[q] = K2[q]
         K = ensucia(K, V, s0 + 2, .5); K = mez(K, mez(BARRO, BARRO_S, sm(-.2, .4, n2)), sm(.62, 1.0, w_ + .16 * n1) * .75)
         for o, r0, r1 in sangre: K = sangra(K, V, o, r0, r1, s0 + 5)
-        mete(k.pop('n', f'{nom[0]}_falda'), V, N, T, K, (.88, 0, .12, 0), C.mejores(W_, todos), g_, meta, None, .6, color=.006, borde=35.0, **k)
-    dt = lambda t: np.minimum(t, 2 * math.pi - t); gd = lambda t, w_: np.minimum((.74 + .10 * w_ - dt(t) + .03 * ondas(w_, 9, 591)) * .3, .66 - .05 * np.abs(ondas(t, 6, 592)) - w_); falda('pastora', 2, 585, (ANIL, ANIL_C, ANIL_H), 900, .86, 0, lambda t, w_: .030 - gd(t, w_)); falda('pastora', 2, 590, (DELANTAL, DELANTAL_C, DELANTAL_H), 300, .86, .0085, gd, ((w('pelvis', (-.05, .93, .16)), .080, .235),), n='p_delantal')
-    P, d, t = C.cerco(kc, campo_de(C_talle(post, base, .985)), 'pelvis', 1.022, 28, off=.012); V, N, T = C.correa(P, d, Rp[:, 1], .050, .007); K = sangra(mez(np.broadcast_to(DELANTAL * .95, (len(V), 3)), DELANTAL_H, sm(.0, .5, rn(V, 18, 596, 2)) * .6), V, w('pelvis', (-.05, .97, .14)), .07, .15, 597); mete('p_pretina', V, N, T, K, (.88, 0, .08, 0), C.uno(len(V), esq.i['pelvis']), 2, 9999, liviana=.3)
+        if cae is not None: V = Vc; N = C.normales_de(V, T); cv = C.hondo(V, N, T, 6); K = mez(mez(K, col[2], sm(.46, .30, cv) * .7), col[1], sm(.56, .74, cv) * .35)
+        mete(k.pop('n', f'{nom[0]}_falda'), V, N, T, K, (.88, 0, .12, 0), C.mejores(W_, todos) if cae is None else C.uno(len(V), esq.i[cae[1]]), g_, meta, None, .6, color=.006, borde=35.0, **k)
+    dt = lambda t: np.minimum(t, 2 * math.pi - t); gd = lambda t, w_: np.minimum((.74 + .10 * w_ - dt(t) + .03 * ondas(w_, 9, 591)) * .3, .66 - .05 * np.abs(ondas(t, 6, 592)) - w_);
+    Zc = np.load(f'{D}/caidas.npz'); n_, m_t = np.load(f'{D}/tela.npz')['n']; Kc = clips(esq, cu.esqueleto_ual()); T0_ = esq.mundo()[0][esq.i['pelvis']]
+    for k_, q_ in POSTURAS.items():                                                                    # (guardada como queda de pie: el palo la lleva a su lugar)
+        Vq = afinada(Zc[q_].reshape(n_, m_t, 3)) - esq.mundo(Kc[q_]['q'][0], Kc[q_]['r'][0])[0][esq.i['pelvis']] + T0_; cae_ = (Vq, f'arma_f{k_}_tela')
+        falda('pastora', 2, 585, (ANIL, ANIL_C, ANIL_H), 780, .86, 0, lambda t, w_: .030 - gd(t, w_), cae=cae_, n=f'p_falda_{k_}'); falda('pastora', 2, 590, (DELANTAL, DELANTAL_C, DELANTAL_H), 260, .86, .0075, gd, ((w('pelvis', (-.05, .93, .16)), .080, .235),), cae=cae_, n=f'p_delantal_{k_}')
+    P, d, t = C.cerco(kc, campo_de(C_talle(post, base, .95)), 'pelvis', 1.022, 28, off=.011); V, N, T = C.correa(P, d, Rp[:, 1], .050, .007); K = sangra(mez(np.broadcast_to(DELANTAL * .95, (len(V), 3)), DELANTAL_H, sm(.0, .5, rn(V, 18, 596, 2)) * .6), V, w('pelvis', (-.05, .97, .14)), .07, .15, 597); n28 = len(P); a_ = np.arange(n28); b_ = (a_ + 1) % n28; Vf = np.concatenate([P + Rp[:, 1] * .018, P - d * .052 + Rp[:, 1] * .006]); Tf = np.concatenate([np.stack([a_, a_ + n28, b_], 1), np.stack([b_, a_ + n28, b_ + n28], 1)]).astype(np.int32); Nf = C.normales_de(Vf, Tf); Tf, Nf = (Tf, Nf) if (Nf @ Rp[:, 1]).mean() > 0 else (Tf[:, ::-1], -Nf); V, N, T = junta([(V, N, T), (Vf, Nf, Tf)]); K = np.concatenate([K, np.tile(ANIL * .92, (len(Vf), 1))]); mete('p_pretina', V, N, T, K, (.88, 0, .08, 0), C.uno(len(V), esq.i['pelvis']), 2, 9999, liviana=.3)
     # el trozo de hábito gris en el puño
     o, A = C.lugar_puno(c, -1, KM); pt = [o + A @ np.array(q) for q in ((.0, -.045, .0), (.004, -.085, .006), (.012, -.150, .012), (.010, -.215, .004))]; V, N, T = tira(np.array(pt), A[:, 2], np.array([.030, .075, .110, .085]), .10); V2, N2, T2 = tira(np.array([o + A @ np.array(q) for q in ((0, .045, 0), (.004, .075, .006), (.006, .110, .004))]), A[:, 2], np.array([.030, .055, .030]), .1); V, N, T = junta([(V, N, T), (V2, N2, T2)]); mete('p_trapo', V, N, T, GRIS * (1 + .25 * rn(V, 30, 595, 2))[:, None], (.9, 0, .1, 0), C.uno(len(V), esq.i['hand_r']), 2, 9999, liviana=.5)
     # ---- 3 el soldado
@@ -323,8 +355,10 @@ def armar(cuaja=True):
     if cuaja:
         for m_ in L: m_.cuaja()
         for m_ in L:
-            if m_.nombre in ('s_cota', 's_alm', 's_falda', 's_tab', 'l_cam', 'p_falda', 'p_delantal', 'p_tal', 'b_cal', 'b_cam', 'l_chaleco'): j = list(m_.j); j[4] = np.clip(j[4] * (1 + jit.normal(0, .26 if m_.nombre in ('s_cota', 's_alm') else .060, len(j[4])).clip(-.45, .50))[:, None], 0, 1); m_.j = tuple(j)
-        for g in ((1,), (2,), (3, 5, 6), (4,)): pr = [m_ for m_ in L if int(m_.grupo[0]) in g[:1]]; C.oclusion_j(pr, solo=[m_.nombre for m_ in pr])
+            if m_.nombre in ('s_cota', 's_alm', 's_falda', 's_tab', 'l_cam', 'p_tal', 'b_cal', 'b_cam', 'l_chaleco') or m_.nombre.startswith(('p_falda', 'p_delantal')): j = list(m_.j); j[4] = np.clip(j[4] * (1 + jit.normal(0, .26 if m_.nombre in ('s_cota', 's_alm') else .060, len(j[4])).clip(-.45, .50))[:, None], 0, 1); m_.j = tuple(j)
+        suelta_ = lambda m_: m_.nombre.startswith(('p_falda', 'p_delantal'))
+        for g in ((1,), (2,), (3, 5, 6), (4,)): pr = [m_ for m_ in L if int(m_.grupo[0]) in g[:1] and not suelta_(m_)]; C.oclusion_j(pr, solo=[m_.nombre for m_ in pr])
+        for k_ in POSTURAS: pr = [m_ for m_ in L if suelta_(m_) and m_.nombre.endswith(k_)]; C.oclusion_j(pr, solo=[m_.nombre for m_ in pr], fuerza=.7)
     return L, esq
 CUBO = np.array([[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]], np.int32)
 def C_talle(post, base, r): k = C.Carne(post, base, ESC); talle(k, r); ruedo_corto(k, r, .80); return k
@@ -342,7 +376,9 @@ def clips(esq, base):
         for a in 'lra':
             for j in range(2): e2.i[f'tela_p{a}_{j + 1}'] = I[f'tela_p{a}_{NUD[j]}']
         k = cu.Mov(e2, np.repeat(m.q, N, 0), np.repeat(m.r, N, 0), 30.0); cu.cuelga(k, {f'tela_p{a}': dict(n=2, dureza=.004, freno=5.0, radio=.022, punta=.16) for a in 'lra'}, CAPS + [('neck_01', 'Head', .085, None, (0, .10, .02))], False, piso=piso); m = cu.Mov(esq, k.q[-1:].copy(), m.r, 30.0)
-        T, Q = m.mundo(); p = T[0, I['spine_03']]; d = np.array([casco[0], 0, casco[1]], float); d /= np.linalg.norm(d); y = (p[1] - casco[2]) / LEJOS; v = d * math.sqrt(1 - y * y) - np.array([0, y, 0]); m.apunta('arma_palo', v); m.orienta('arma_casco', cu.qmul(cu.qeje(Y, caido[2] * cu.G), cu.qmul(cu.qeje(X, caido[0] * cu.G), cu.qeje(Zz, caido[1] * cu.G)))); q = np.repeat(m.q, 2, 0); r = np.repeat(m.r, 2, 0); O[n] = dict(n=n, q=cu.qseguido(cu.qnor(q)), r=r, dur=1 / 30, fps=30.0, bucle=False, ev={})
+        T, Q = m.mundo(); p = T[0, I['spine_03']]; d = np.array([casco[0], 0, casco[1]], float); d /= np.linalg.norm(d); y = (p[1] - casco[2]) / LEJOS; v = d * math.sqrt(1 - y * y) - np.array([0, y, 0]); m.apunta('arma_palo', v); m.orienta('arma_casco', cu.qmul(cu.qeje(Y, caido[2] * cu.G), cu.qmul(cu.qeje(X, caido[0] * cu.G), cu.qeje(Zz, caido[1] * cu.G))))
+        for k_, q_ in POSTURAS.items(): m.orienta(f'arma_f{k_}_palo', cu.qeje(X, 0 if q_ == n else math.pi)); m.orienta(f'arma_f{k_}_tela', np.array([0, 0, 0, 1.0]))
+        q = np.repeat(m.q, 2, 0); r = np.repeat(m.r, 2, 0); O[n] = dict(n=n, q=cu.qseguido(cu.qnor(q)), r=r, dur=1 / 30, fps=30.0, bucle=False, ev={})
     def nueva(sitio): return cu.Mov(esq, esq.q[None].copy(), np.array([np.array(sitio, float) - esq.t[0]]), 30.0)
     def pierna(m, s, ankle, polo, pie): m.alcanza((f'thigh_{s}', f'calf_{s}', f'foot_{s}'), np.array([ankle], float), np.array([polo], float)); m.apunta(f'foot_{s}', u_(pie)); return m
     def brazo(m, s, mano, codo, dedos, pulgar): m.mano(s, np.array([mano], float), np.array([codo], float)); m.orienta(f'hand_{s}', C.punto_mano(dedos, pulgar)); return m
@@ -360,7 +396,7 @@ def clips(esq, base):
     m = nueva((0, .112, -.050)); m.gira('pelvis', X, -20); m.gira('pelvis', Zz, 3); m.gira('spine_01', X, 5); m.gira('spine_02', X, 8); m.gira('spine_03', X, 9); m.gira('spine_03', Zz, -7); m.gira('neck_01', X, 20); m.gira('neck_01', Zz, -10); m.gira('Head', X, 26); m.gira('Head', Zz, -16); m.gira('clavicle_l', Zz, -10); m.gira('clavicle_r', Zz, 9)
     pierna(m, 'l', (.200, .078, .790), (.5, 1, 0), (.55, .52, .65)); pierna(m, 'r', (-.250, .080, .600), (-.55, 1, .2), (-.42, -.10, .90)); brazo(m, 'r', (-.390, .048, .170), (-1, .1, -.7), (-.32, -.12, .94), (.35, .80, .35)); brazo(m, 'l', (.150, .215, .260), (1, -.1, -.6), (-.25, -.30, .92), (-.55, .80, .10)); arma('sentado', m, None, (-1, .75, .035), None, (0, 0, 60)); return O
 CUELGAN = {}
-FICHA = dict(talla=1.0, alto=1.70, peso=1.0, adorno=True, grupos=GRUPOS, flechas=5, soga=6, casco=7, nota='Los muertos del escenario. Cada clip es una postura quieta, ya apoyada en y = 0 y centrada en el origen: no hace falta soltarlos con el muñeco, alcanza con ladearlos con la pendiente. `sentado` se apoya contra algo que queda a 25 cm detrás de su centro. Las mechas ya van caídas en cada postura y la ropa va pegada al cuerpo (no hay cadenas del juego).', variantes=VARIANTES, sinSangre=['seco'],
+FICHA = dict(talla=1.0, alto=1.70, peso=1.0, adorno=True, grupos=GRUPOS, flechas=5, soga=6, casco=7, nota='Los muertos del escenario. Cada clip es una postura quieta, ya apoyada en y = 0 y centrada en el origen: no hace falta soltarlos con el muñeco, alcanza con ladearlos con la pendiente. `sentado` se apoya contra algo que queda a 25 cm detrás de su centro. Las mechas ya van caídas en cada postura y la ropa va pegada al cuerpo (no hay cadenas del juego). La pollera de la campesina está simulada aparte para cada postura: la que toca queda en su sitio y las otras tres van enterradas a unos 3 m bajo el piso (huesos arma_f*), así que no se la mira desde abajo ni se la pone sobre un hueco. Son unos 3000 de sus 7000 triángulos.', variantes=VARIANTES, sinSangre=['seco'],
     acciones=dict(quieto=dict(clip='tendido', mezcla=0), tendido=dict(clip='tendido', mezcla=0), boca_abajo=dict(clip='boca_abajo', mezcla=0, nota='la mejor para el flechado: las dos flechas de la espalda quedan para arriba'), de_lado=dict(clip='de_lado', mezcla=0), sentado=dict(clip='sentado', mezcla=0)))
 
 COL = dict(l_cab=c3(.5, .46, .41), l_pel=c3(.2, .15, .11), l_cam=c3(.45, .41, .33), l_pie=c3(.3, .28, .22), l_piel=c3(.5, .46, .41), p_cab=c3(.52, .48, .43), p_pel=c3(.25, .18, .11), p_tal=c3(.25, .30, .36), p_piel=c3(.52, .48, .43), s_cab=c3(.5, .46, .41), s_alm=c3(.3, .31, .33), s_cot=c3(.3, .31, .33), s_tab=c3(.45, .42, .35), s_pie=c3(.25, .18, .12), s_man=c3(.28, .2, .14), b_cab=c3(.48, .45, .39), b_cue=c3(.48, .45, .39), b_pel=c3(.58, .56, .52), b_cal=c3(.16, .13, .10), b_cam=c3(.15, .15, .16))
@@ -375,9 +411,10 @@ if __name__ == '__main__':
             crudo(B, f'{D}/c_{n}.png', k=5)
     if q == 'carne': carne(float(sys.argv[2]) if len(sys.argv) > 2 else 0.0044, sys.argv[3].split(',') if len(sys.argv) > 3 else None); hoja_c(np.load(f'{D}/carne.npz'), None, sys.argv[3].split(',') if len(sys.argv) > 3 else None)
     if q == 'tela': tela(); hoja_c(np.load(f'{D}/carne.npz'), np.load(f'{D}/tela.npz'))
+    if q == 'caidas': caidas()
     if q == 'armar':
         L, esq = armar(); pickle.dump((L, esq), open(f'{D}/armado.pkl', 'wb')); print({m.nombre: len(m.j[2]) for m in L}, len(esq.n), 'huesos')
         for v in VARIANTES: X = C.juntos(L, v['grupos']); print(v['n'], len(X[2])); mirar(X[0], X[1], X[2], X[3], X[4], f'{D}/v_{v["n"]}.png', k=5, tam=(80, 100), pie=(40, 88))
     if q in ('exportar', 'retrato'): L, esq = pickle.load(open(f'{D}/armado.pkl', 'rb'))
-    if q == 'exportar': K = list(clips(esq, cu.esqueleto_ual()).values()); C.escribe_c3d(SALE, 'cadaver', L, esq, K, 1.70, dict(adorno=True, tope=520, cadenas=C.ficha('cadaver', esq, FICHA, CUELGAN, K)))
+    if q == 'exportar': K = list(clips(esq, cu.esqueleto_ual()).values()); C.escribe_c3d(SALE, 'cadaver', L, esq, K, 1.70, dict(adorno=True, tope=560, cadenas=C.ficha('cadaver', esq, FICHA, CUELGAN, K)))
     if q == 'retrato': v = next(v for v in VARIANTES if v['n'] == (sys.argv[2] if len(sys.argv) > 2 else 'campesino')); k = clips(esq, cu.esqueleto_ual())[sys.argv[3] if len(sys.argv) > 3 else 'tendido']; C.retrato(L, esq, sys.argv[5] if len(sys.argv) > 5 else f'{D}/retrato_{v["n"]}.png', v['grupos'], k['q'][0], k['r'][0], float(sys.argv[4]) if len(sys.argv) > 4 else 28, expo=float(C.os.environ.get('EXPO', .8)))

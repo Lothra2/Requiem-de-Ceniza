@@ -3,8 +3,8 @@ import * as T from 'three';
 import type { Zona } from '../mundo/zona';
 import type { Ent, Juego, Monstruo } from '../juego/mundo';
 import { hacerTerreno, MARGEN, pisarDesde, type Terreno } from './terreno';
-import { cargarCapas, hacerSuelo, type Suelo } from './suelo';
-import { abrirLibro, ponerPiezas, type Libro, type Piezas } from './piezas';
+import { cargarCapas, hacerSuelo, olvidaCapas, type Suelo } from './suelo';
+import { abrirLibro, injerta, ponerPiezas, type Injerto, type Libro, type Piezas } from './piezas';
 import { sembrar, type Hierba } from './hierba';
 import { vestirMonte, type Sitio } from './taller';
 import { Llamas, Lluvia, Motas } from './fuego';
@@ -19,8 +19,10 @@ import { Portales3D, arcosDe } from './portal3d';
 import { Objetos3D } from './objetos3d';
 import { Mapa3D } from './mapa3d';
 import { Vigias3D } from './vigias3d';
+import { Cuervos3D } from './cuervos3d';
 import { Gestos3D } from './gestos3d';
-import { Muertos3D } from './muertos3d';
+import { Muertos3D, grupoDe } from './muertos3d';
+import { fichaDe } from './fichas';
 import { Fluidez3D } from './fluidez3d';
 
 const G = globalThis as any;
@@ -31,15 +33,16 @@ export let RAIZ = import.meta.env.DEV ? '/acto1/' : new URL('../acto1/datos/', d
 export const puede3d = (id: string) => !!G.__acto3d && !G.__sin3d && !!ZONAS3D[id];
 
 let EXP0 = 1.38, FL: Fluidez3D | null = null, tupida = 1; let P: Pintor | null = null, lienzo: HTMLCanvasElement | null = null; const libros = new Map<string, Promise<Libro>>();
-function pintor(): Pintor { if (!P) { if (G.__m3dMovil ?? (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)) Object.assign(calidad, { movil: true, luces: 12, conSombra: 2, sombraLuna: 1024, sombraLuz: 256, aire: 7, turnos: 1, cadaLuna: 2 }); lienzo = document.createElement('canvas'); P = new Pintor(lienzo); G.__pintor3d = P; } return P; }
+function pintor(): Pintor { if (!P) { if (G.__m3dMovil ?? (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)) Object.assign(calidad, { movil: true, luces: 12, conSombra: 2, sombraLuna: 1024, sombraLuz: 256, aire: 7, turnos: 1, cadaLuna: 2 }); const cv = (lienzo = document.createElement('canvas')); P = new Pintor(cv); cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (cv === lienzo) void vuelveASubir(); }); G.__pintor3d = P; } return P; }
 
 export class Mundo3D {
-  escena = new T.Scene(); cam = new T.OrthographicCamera(); t!: Terreno; suelo!: Suelo; pz!: Piezas; hierba!: Hierba; llamas = new Llamas(420); motas = new Motas(); lluvia!: Lluvia; estado!: Estado; actores = new Map<Ent, Actor>(); arboles: Sitio[] = []; colgar: { x: number; y: number; z: number; n: number }[] = []; altoCam = 0; private rayo = { sig: 3.5, t: 99, k: 1 }; luces: (Luz & { vive: number; dura: number; c0: [number, number, number] })[] = []; tiempo = 0; sucesos: Suceso[] = []; alRayo: ((k: number) => void) | null = null; alSuceso: ((s: Suceso) => void) | null = null; extra: { paso(dt: number, j: Juego, m: Mundo3D): void; tira?(): void }[] = []; w = 0; h = 0; ventana = 0; heroe: Actor | null = null; ms = { cpu: 0 }; poder!: Poderes3D; portales!: Portales3D; objetos!: Objetos3D; gestos!: Gestos3D; muertos!: Muertos3D; vigias!: Vigias3D; vientoAhora: [number, number] = [0, 0]; /** la vara mientras conjura: el elemento y cuánto lleva cargado */ vara = { el: '', k: 0 }; /** corre todo menos la tarjeta (las pruebas) */ mudo = false; /** la cámara está a ras del piso (entrada3d.ts): se ve más lejos y el campo no sopla solo */ vistaCine = false; /** cuánto alumbra la vara (la entrada la prende) */ varaLuz = 1; lejania = 0; aireCine = 1; /** el centro de la última vista del juego (la llegada termina ahí) */ ultima: [number, number] | null = null; fuegoCielo = new T.Vector4(0, 0, 1, 0); /** piezas que nada rompe (las de una misión) */ fijo: ((o: any) => boolean) | null = null;
+  escena = new T.Scene(); cam = new T.OrthographicCamera(); t!: Terreno; suelo!: Suelo; pz!: Piezas; hierba!: Hierba; llamas = new Llamas(420); motas = new Motas(); lluvia!: Lluvia; estado!: Estado; actores = new Map<Ent, Actor>(); arboles: Sitio[] = []; colgar: { x: number; y: number; z: number; n: number }[] = []; altoCam = 0; private rayo = { sig: 3.5, t: 99, k: 1 }; luces: (Luz & { vive: number; dura: number; c0: [number, number, number] })[] = []; tiempo = 0; sucesos: Suceso[] = []; alRayo: ((k: number) => void) | null = null; alSuceso: ((s: Suceso) => void) | null = null; extra: { paso(dt: number, j: Juego, m: Mundo3D): void; tira?(): void }[] = []; w = 0; h = 0; ventana = 0; heroe: Actor | null = null; ms = { cpu: 0 }; poder!: Poderes3D; portales!: Portales3D; objetos!: Objetos3D; gestos!: Gestos3D; muertos!: Muertos3D; vigias!: Vigias3D; cuervos!: Cuervos3D; vientoAhora: [number, number] = [0, 0]; /** la vara mientras conjura: el elemento y cuánto lleva cargado */ vara = { el: '', k: 0 }; /** corre todo menos la tarjeta (las pruebas) */ mudo = false; /** la cámara está a ras del piso (entrada3d.ts): se ve más lejos y el campo no sopla solo */ vistaCine = false; /** cuánto alumbra la vara (la entrada la prende) */ varaLuz = 1; lejania = 0; aireCine = 1; /** el centro de la última vista del juego (la llegada termina ahí) */ ultima: [number, number] | null = null; fuegoCielo = new T.Vector4(0, 0, 1, 0); /** piezas que nada rompe (las de una misión) */ fijo: ((o: any) => boolean) | null = null;
   constructor(public z: Zona) {}
   static async arma(z: Zona, avance: (k: number) => void = () => {}): Promise<Mundo3D> {
     const def = ZONAS3D[z.id], M = new Mundo3D(z), p = pintor(); let hechos = 0; const total = def.cuerpos.length + 2, cuenta = <X,>(q: Promise<X>) => q.then((v) => { avance(++hechos / (total + 1)); return v; });
     let lp = libros.get(def.libro); if (!lp) libros.set(def.libro, (lp = abrirLibro(RAIZ + 'piezas/' + def.libro))); const [capas, libro] = await Promise.all([cuenta(cargarCapas(RAIZ + 'suelos', p.r)), cuenta(lp), ...def.cuerpos.map((c) => cuenta(pedirModelo(c)))]);
-    M.t = hacerTerreno(z, { mas: arcosDe(z) }); await respiro(); M.suelo = hacerSuelo(M.t, capas); M.pz = ponerPiezas(z, libro, M.t, (o) => !VA_SOLO.test(o.id), arcosDe(z)); await respiro(); const mo = vestirMonte(z, M.t, M.pz); M.arboles = mo.arboles; M.colgar = mo.colgar; await respiro(); M.hierba = sembrar(z, M.t); await respiro(); void M.mapa; await respiro(); M.estado = new Estado(M.t, M.pz, z.lluvia ? 0.8 : 0.1); M.lluvia = new Lluvia(M.t, MARGEN); M.poder = new Poderes3D(M, p); M.portales = new Portales3D(M, p); M.objetos = new Objetos3D(M, p); M.gestos = new Gestos3D(M); M.muertos = new Muertos3D(M); M.vigias = new Vigias3D(M); M.extra.push(M.poder, M.portales, M.objetos, M.muertos, M.vigias);
+    if (!(libro as any).injertado) { (libro as any).injertado = true; await injertosDe(libro); }
+    M.t = hacerTerreno(z, { mas: arcosDe(z) }); await respiro(); M.suelo = hacerSuelo(M.t, capas); M.pz = ponerPiezas(z, libro, M.t, (o) => !VA_SOLO.test(o.id), arcosDe(z)); await respiro(); const mo = vestirMonte(z, M.t, M.pz); M.arboles = mo.arboles; M.colgar = mo.colgar; await respiro(); M.hierba = sembrar(z, M.t); await respiro(); void M.mapa; await respiro(); M.estado = new Estado(M.t, M.pz, z.lluvia ? 0.8 : 0.1); M.lluvia = new Lluvia(M.t, MARGEN); M.poder = new Poderes3D(M, p); M.portales = new Portales3D(M, p); M.objetos = new Objetos3D(M, p); M.gestos = new Gestos3D(M); M.muertos = new Muertos3D(M); M.vigias = new Vigias3D(M); M.cuervos = new Cuervos3D(M); M.extra.push(M.poder, M.portales, M.objetos, M.muertos, M.vigias, M.cuervos);
     M.escena.add(M.suelo.grupo, M.pz.grupo, M.hierba.grupo); p.amb = ambienteBase(); EXP0 = p.amb.exp; FL ??= new Fluidez3D((q) => { tupida = q.hierba; m3.M?.siega(); }); M.siega(); avance(1); return M;
   }
   /** El mapa pintado con esta tierra (el chico y el grande). */
@@ -96,6 +99,9 @@ export class Mundo3D {
   tira() { for (const [e, a] of [...this.actores]) this.saca(e, a); this.suelo.suelta(); this.pz.suelta(); this.hierba.suelta(); this.lluvia.suelta(); this.estado.tira(); this.llamas.malla.geometry.dispose(); this.motas.malla.geometry.dispose(); for (const e of this.extra) e.tira?.(); }
 }
 /** La luz que lleva la arcanista en la vara, y a qué color se va mientras conjura. */
+/** Las esculturas nuevas y la pieza vieja en cuyo lugar van: [clave, cuerpo, variante, hacia dónde mira]. */
+const ESCULTURA: [string, string, string | null, number][] = [['acto_hito|a1_cruz', 'cruz_paramo', null, Math.PI / 4], ['par_huesos|craneos', 'calaveras', 'monton', 0.6], ['par_huesos|dispersos', 'calaveras', 'dispersos', 0.4], ['par_cabezas_picas|calaveras', 'calaveras', 'estacas', 0], ['par_cabezas_picas|mezcla', 'calaveras', 'estacas', Math.PI], ['hor_cabezas_picas|una', 'calaveras', 'estaca', Math.PI / 4], ['cem_velas|con_calavera', 'calaveras', 'vela', Math.PI / 4], ['tie_estatua|paramo_a', 'estatua', 'caida', Math.PI / 4], ['cem2_obelisco_velado|urna_velada', 'estatua', 'velada', Math.PI / 4]];
+async function injertosDe(L: Libro) { const I: Injerto[] = []; for (const [k, id, n, giro] of ESCULTURA) { const F = fichaDe(id) as any; if (!F.id) continue; const md = await pedirModelo(id); if (!md) continue; const fu = (F.fuegos ?? []) as any[], f = Array.isArray(fu) ? fu.filter((q) => !q.variante || !n || q.variante === n).map((q) => (q.p ?? q) as [number, number, number]) : ((fu as any)[n ?? ''] as [number, number, number][] | undefined); I.push({ k, md, g: grupoDe(id, n, 0).g, giro, fuegos: f?.length ? f : undefined }); } injerta(L, I); }
 const LUZ_VARA = [6.4, 5, 6.6], VARA: Record<string, [number, number, number]> = { fuego: [19, 7.6, 1.8], frio: [5.4, 11, 18], rayo: [8, 10.5, 24], arcano: [9, 5, 14] };
 const respiro = () => new Promise<void>((r) => setTimeout(r, 0)), HONDO = new T.Vector3(0.61237, 0.5, 0.61237);
 /** La cámara del juego sobre un punto del plano dibujado (el (x - z) · 16, (x + z) · 8 de siempre). */
@@ -103,7 +109,13 @@ export function encuadraIso(cam: T.OrthographicCamera, ix: number, iy: number, w
   const sx = Math.round(ix), sy = Math.round(iy), a = sx / 16, b = sy / 8, px = (a + b) / 2, pz = (b - a) / 2; cam.left = -w / 2 / PPC; cam.right = w / 2 / PPC; cam.top = h / 2 / PPC; cam.bottom = -h / 2 / PPC; cam.near = 0.5; cam.far = largo; cam.position.set(px, 0, pz).addScaledVector(A_CAMARA, largo * 0.5); cam.up.set(0, 1, 0); cam.lookAt(px, 0, pz); cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); void DERECHA; return { rx: ix - sx, ry: iy - sy, pix: [(((sx - w / 2) % 4) + 4) % 4, (((-(sy + h / 2)) % 4) + 4) % 4] };
 }
 /** El mundo 3D de ahora (uno solo a la vez). */
-export const m3: { M: Mundo3D | null } = { M: null }; G.__m3 = m3;
+export const m3: { M: Mundo3D | null; /** la tarjeta se reinició y el mundo se está volviendo a subir (el juego espera) */ rehace: boolean } = { M: null, rehace: false }; G.__m3 = m3;
+/** La tarjeta se reinició (el teléfono volvió de otra aplicación, el PC cambió de tarjeta): se arma todo de nuevo en un lienzo nuevo, con lo quemado, lo helado y lo roto como estaba. */
+async function vuelveASubir() {
+  if (m3.rehace || !m3.M) return; m3.rehace = true; const v = m3.M;
+  for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, i ? 700 : 200)); if (document.hidden) { i = 0; continue; } try { P = null; lienzo = null; olvidaCapas(); libros.clear(); const M = await Mundo3D.arma(v.z); M.estado.hereda(v.estado); { const a = v.pz.estado.image.data as Uint8Array, b = M.pz.estado.image.data as Uint8Array; for (const p of M.pz.puestas) { for (let k = 0; k < 3; k++) b[p.n * 4 + k] = a[p.n * 4 + k]; if ((p.o as any).__roto) b[p.n * 4 + 3] = 255; } M.pz.estado.needsUpdate = true; } M.toma(); G.__llegada3d?.corta?.(); if (m3.M === v) m3.M = M; else M.tira(); break; } catch { P = null; lienzo = null; } }
+  m3.rehace = false; try { v.tira(); } catch { /* ya no hay dónde soltarlo */ }
+}
 export async function entrar3d(z: Zona, avance: (k: number) => void = () => {}): Promise<boolean> { if (!puede3d(z.id)) { salir3d(); return false; } if (m3.M?.z === z) { m3.M.toma(); return true; } const viejo = m3.M; m3.M = null; viejo?.tira(); const M = await Mundo3D.arma(z, avance); M.toma(); m3.M = M; return true; }
 export function salir3d() { if (m3.M) { const v = m3.M; m3.M = null; v.tira(); } }
 export const mundo3dDe = (z: Zona) => (m3.M && m3.M.z === z ? m3.M : null);

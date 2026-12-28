@@ -7,7 +7,7 @@ Grupos: 1 el entero (el brazo derecho y la cabeza erguida), 2 el roto (el hombro
 import sys, math, os, hashlib, time, numpy as np
 from numba import njit
 import comun_bestias as cb, marchas as ma
-from comun_bestias import Barro, v3, uni, sua, mez, rx, ry, rz, gr, eje, ru, hexa
+from comun_bestias import Barro, v3, uni, sua, mez, rx, ry, rz, gr, eje, ru, hexa, cordon
 
 # ------------------------------------------------------------------ la cruz (metros)
 POSTE = cb.curva([(.074, -.060, .016), (.040, .180, -.004), (-.018, .470, -.026), (-.014, .860, -.036), (.016, 1.160, -.030), (.010, 1.420, -.018), (-.014, 1.660, -.004)], 90)
@@ -166,19 +166,12 @@ def orla(X, T, vueltas=1):
 # ---- fin de la tela
 
 # ------------------------------------------------------------------ colores: lana parda y verde botella, yute sucio, nada claro
-C = {k: hexa(v) for k, v in dict(verde='#464734', hondo='#16170f', palida='#69674f', parda='#4b3b2c', parda2='#695642', pardah='#1d1712', musgo='#454f2b', barro='#382d23', barro2='#241c16', hilo='#6d614a', yute='#8b7455', yute2='#a8946e', yuteh='#3a2b1c', mancha='#5f4a33',
+C = {k: hexa(v) for k, v in dict(verde='#3b4330', hondo='#12150e', palida='#565b42', parda='#43342a', parda2='#5c4a3a', pardah='#1d1712', musgo='#454f2b', barro='#382d23', barro2='#241c16', hilo='#5e543f', yute='#8b7455', yute2='#a8946e', yuteh='#3a2b1c', mancha='#5f4a33',
     fieltro='#352b26', fieltro2='#55473b', fieltroh='#15100e', paja='#94794a', paja2='#b89c62', pajah='#463620', soga='#77664a', sogah='#30261a', madera='#554a40', madera2='#7b6e60', maderah='#1f1914', guante='#523d2b', guante2='#725640', guanteh='#201610', brea='#17110e', boton='#2a201b', oxido='#5e3825', oxido2='#33211a', acero='#8f8a82', negro='#0b0806').items()}
 def capa(c, d, k): k = np.clip(k, 0, 1)[:, None]; return c * (1 - k) + np.asarray(d) * k
 def tono(q, n): return np.tile(np.asarray(q, float), (n, 1))
 
 # ------------------------------------------------------------------ piezas sueltas
-def cordon(pts, r, lados=4, n=None, punta=False, chato=1.0, arriba=(0, 1, 0)):
-    """Una soga, un hilo o una rama: tubo por una línea. Devuelve V, N, T, u (a lo largo) y el ángulo de cada punto."""
-    P = np.asarray(pts, float) if n is None else cb.curva(pts, n); m = len(P); R = np.interp(np.linspace(0, 1, m), np.linspace(0, 1, np.size(r)), np.atleast_1d(r)); t = uni(np.gradient(P, axis=0)); a = v3(arriba); a = a if abs(t[0] @ uni(a)) < .95 else v3(1, 0, .1); u = uni(a - t[0] * (a @ t[0])); V = []; A = []
-    for i in range(m): u = uni(u - t[i] * (u @ t[i])); w = np.cross(t[i], u); an = np.arange(lados) * 2 * math.pi / lados + (.4 if i % 2 else 0) * (lados < 5); V.append(P[i] + (np.cos(an)[:, None] * u * chato + np.sin(an)[:, None] * w) * R[i]); A.append(an)
-    V = np.concatenate(V); T = [q for i in range(m - 1) for k in range(lados) for q in ((i * lados + k, i * lados + (k + 1) % lados, (i + 1) * lados + (k + 1) % lados), (i * lados + k, (i + 1) * lados + (k + 1) % lados, (i + 1) * lados + k))]; U = np.repeat(np.linspace(0, 1, m), lados); A = np.concatenate(A)
-    if punta: V = np.concatenate([V, [P[-1] + t[-1] * R[-1] * .6]]); T += [((m - 1) * lados + k, (m - 1) * lados + (k + 1) % lados, m * lados) for k in range(lados)]; U = np.r_[U, 1]; A = np.r_[A, 0]
-    T = np.array(T, np.int32); return V, cb.normales_malla(V, T), T, U, A
 def soga_col(U, A, k=1.0): _, i = np.unique(np.round(U, 5), return_inverse=True); s = np.sin(A + i * 1.9); return capa(tono(C['soga'] * k, len(U)), C['sogah'], sua(.35, -.7, s) * .92)
 def pajas(P, D, largo, ancho=.0075, cae=.25, semilla=1, dobla=.35):
     """Paja de verdad: cintas de tres triángulos, algunas quebradas."""
@@ -442,15 +435,13 @@ def ficha(E):
         cadenas=[*[ca(f'tela_s{k}', 3, 22) for k in range(FALDAS)], ca('tela_manga_l', 2, 30), ca('tela_manga_r', 2, 30, grupo=[1]), ca('tela_munon', 2, 22, grupo=[2]), ca('cuelga_cabo', 2, 34, .5), ca('cuelga_mano_l', 2, 34, .5), ca('cuelga_mano_r', 2, 34, .5, grupo=[1]), ca('cuelga_hoz', 3, 40, .35), *[ca(f'tela_ala_{n}', 1, 110, .7) for n in 'flbr']], luces=[],
         acciones=dict(quieto=ac('quieto', .4, nota='bucle de 6 s: empezarlo en otro momento en cada uno'), espera=[ac('sacudon', .10, cada=[9, 26], nota='una ráfaga (eventos rafaga y cruje)')]))
 def aliviana(L):
-    """La liviana: de la paja y las puntadas, una de cada tres; lo demás, por lo que mide."""
-    q = {0: [], 1: [], 2: []}
+    """La liviana: de la paja una de cada tres, de las puntadas la cara de afuera, y lo demás se achica cada pieza por su lado sin perder el filo (los jirones, la hoz y el ala son láminas)."""
+    k_ = dict(abrigo=.40, manga=.42, cuello=.34, remiendo=.5, soga=.42, relleno=.45, madera=.46, guante=.30, hoz=.55, gola=.45, saco=.34, ojo_boton=.45, copa=.36, ala=.42, jiron=.35, barro=.3)
     for p in L:
-        if p.nombre == 'hilito': p.T2 = p.T[:0]
-        elif p.nombre in ('paja', 'hilacha'): p.T2 = p.T.reshape(-1, 3, 3)[::3].reshape(-1, 3)
-        elif p.nombre in ('puntada', 'hilo') and len(p.T) in (12, 18): k = p.T.reshape(-1, 3, 2, 3); n = np.array([p.N[k[:, i].ravel()].mean(0) @ uni(p.N.mean(0)) for i in range(3)]); p.T2 = k[:, n.argmax()].reshape(-1, 3)
-        elif p.nombre in ('hilo', 'boton'): p.T2 = p.T[:0]
-        else: q[int(p.grupo[0])].append(p)
-    for g, n in ((0, 1250), (1, 720), (2, 620)): cb.liviana_de(q[g], n, dict(saco=1.6, ala=1.2, copa=1.1, ojo_boton=2.0, hoz=1.6, madera=.7, barro=.4, relleno=.7, soga=.55, gola=.8))
+        if p.nombre in ('hilito', 'hilacha', 'boton'): p.T2 = p.T[:0]
+        elif p.nombre == 'paja': p.T2 = p.T.reshape(-1, 3, 3)[::3].reshape(-1, 3)
+        elif p.nombre in ('puntada', 'hilo'): k = p.T.reshape(-1, 3, 2, 3); n = np.array([p.N[k[:, i].ravel()].mean(0) @ uni(p.N.mean(0)) for i in range(3)]); p.T2 = k[:, n.argmax()].reshape(-1, 3)
+        else: p.T2 = cb.colapsa(p.V, p.N, p.T, int(len(p.T) * k_[p.nombre]))
     return L
 def exportar():
     E, L = malla(); aliviana(L); d = ficha(E); P = cb.juntar(L); print('alto', P.V[np.isin(P.grupo, [0, 1])][:, 1].max(), 'piso', P.V[:, 1].min()); cb.escribir_c3d(cb.SALIDA + '/espantapajaros.c3d', 'espantapajaros', ALTO, P, E, clips(E), extra=dict(cadenas=d['cadenas'], variantesDe=d['variantes'], peso=d['peso'])); cb.escribir_ficha('espantapajaros', d)

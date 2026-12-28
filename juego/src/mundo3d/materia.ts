@@ -111,6 +111,7 @@ void main() {
   float mece = 0.;
 #ifdef PIEZA
   { /* nada sale de un pote de pintura: el azul y el rojo puros de las piezas de antes se apagan hasta parecer algo que estuvo años bajo la lluvia */
+    if (c.g > c.r * 1.12 && c.g > c.b * 1.25) { float r = rn3(vW * vec3(7., 9., 7.)), q = rn3(vW * 2.3), k = smoothstep(1.12, 1.6, c.g / max(c.r, .002)); c.rgb = mix(c.rgb, mix(vec3(.05, .056, .026), vec3(.15, .16, .068), r * .75 + q * .35), .97 * k * (1. - m.w)); n = normalize(n + (vec3(r, rn3(vW * 6. + 9.), rn3(vW * 6. + 21.)) - .5) * .9 * k); } /* (el musgo es una alfombra dispareja, no un plato verde) */
     float mx = max(c.r, max(c.g, c.b)), sa = (mx - min(c.r, min(c.g, c.b))) / max(mx, .004), u = c.b >= mx ? clamp((sa - .26) * 2.3, 0., .9) : clamp((sa - .9) * 8., 0., .78); if (c.r >= mx) c.rgb = mix(c.rgb, vec3(.105, .012, .01), .88 * (1. - m.w) * smoothstep(.62, .86, sa) * smoothstep(.06, .2, c.r)); /* (la sangre vieja es casi negra) */ c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.3, .59, .11))) * vec3(1.06, 1., .92), u * (1. - m.w)); }
   /* lo que le pasó a este objeto: x quemado, y escarcha, z sangre */
   { float q = vObj.x * (.75 + .5 * rn3(vW * 3.)), e = vObj.y, L = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(c.rgb, vec3(.055, .045, .042) + L * .1, clamp(q, 0., 1.) * .93); m.w = max(m.w, smoothstep(.55, .95, vObj.x) * step(.72, rn3(vW * vec3(2.6, 1.6, 2.6) + vec3(0., -uT * .15, 0.))) * .5 * (1. - smoothstep(.96, 1., vObj.x)));

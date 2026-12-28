@@ -168,7 +168,7 @@ def cadena(b, q, F, padre, huesos, N, t, cola):
         for k, h in enumerate(huesos): r = t[k + 1] if k + 1 < len(huesos) else cola; ql = qentre(r, qrot(qinv(Qa), N[c, k + 1] - J)); q[c, b.i[h]] = ql; Qa = qmul(Qa, ql); J = J + qrot(Qa, r)
 def nudos(P, X, reparto): return np.einsum('nv,fvc->fnc', reparto / reparto.sum(1, keepdims=True), X)
 def hornea(b, R, p, ruta=None, solo=os.environ.get('VUELO_SOLO')):
-    """Rehace en `b` las cadenas de la falda, el manto y las mangas: su reposo (`b.TS`, `b.QS`, `b.tN`, `b.qN`), sus giros en cada clip y los pesos de cada paño (`b.ropa`). Tarda unos 4 minutos con los 28 clips: lo
+    """Rehace en `b` las cadenas de la falda, el manto y las mangas: su reposo (`b.TS`, `b.QS`, `b.tN`, `b.qN`), sus giros en cada clip y los pesos de cada paño (`b.ropa`). Tarda unos 8 minutos con los 28 clips: lo
     simulado queda en `ruta` y lo terminado al lado (`.listo`), y mientras no cambien la base, los paños ni este archivo no se vuelve a hacer."""
     import pickle; listo = ruta and ruta + '.listo'; de = [b.ruta, __file__, os.environ['TMP3D'] + '/tela.npz', f'{AQUI}/heroina_base.py']; K_ = ('clips', 'ropa', 'TS', 'QS', 'tN', 'qN')
     if listo and os.path.exists(listo) and all(os.path.getmtime(listo) > os.path.getmtime(q) for q in de if os.path.exists(q)): D_ = pickle.load(open(listo, 'rb')); [setattr(b, k, D_[k]) for k in K_]; b.J['cadenas'] = D_['cadenas']; print('  la tela ya estaba horneada', flush=True); return D_
@@ -198,7 +198,11 @@ def hornea(b, R, p, ruta=None, solo=os.environ.get('VUELO_SOLO')):
         if solo is None or n in solo.split(','):
             v = c.get('zancada', 0) / 2.19 / c['dur']
             for nom, pa in PA.items():
-                if f'{n}|{nom}' not in Z_: Z_[f'{n}|{nom}'] = corre(b, pa, cf if nom == 'molde' else ca, F, bu, v)[0].astype(np.float32); nuevo = True
+                if f'{n}|{nom}' in Z_: continue
+                O = corre(b, pa, cf if nom == 'molde' else ca, F, bu, v)[0]; nuevo = True
+                if n == 'rodar':                                                                          # en la voltereta la falda se le iría a la espalda: el final se suelta al revés, desde parada, y las dos mitades se funden de cabeza
+                    w = sm(.42, .70, np.linspace(0, 1, len(O)))[:, None, None]; O = O * (1 - w) + corre(b, pa, cf if nom == 'molde' else ca, F[::-1], bu, 0)[0][::-1] * w
+                Z_[f'{n}|{nom}'] = O.astype(np.float32)
         if f'{n}|molde' not in Z_: sale.append((c, z)); continue
         X = Z_[f'{n}|molde'].astype(float)
         for g, r, Y in (('falda_', RF, X), ('manto_', RM, Z_[f'{n}|capa'].astype(float)), *((f'manga_{l}'[:-1], {l: RS[l]}, Z_[f'{n}|manga_{l}'].astype(float)) for l in 'lr')):
@@ -210,7 +214,7 @@ def hornea(b, R, p, ruta=None, solo=os.environ.get('VUELO_SOLO')):
             if f"{c['n']}|{nom}" in Z_: Yc[f"{c['n']}|{nom}"] = alisa(cierra(Z_[f"{c['n']}|{nom}"].astype(float), bool(c.get('bucle'))), bool(c.get('bucle')), .6)
     b.ropa = ajusta(b, PA, Yc, p, cf, ca)                                                                 # pesos, giros, pesos, giros: cada vuelta se acerca más a lo simulado
     for r in range(2): afina_giros(b, PA, Yc, J); b.ropa = ajusta(b, PA, Yc, p, cf, ca); print(f'  vuelta {r + 1}: {time.time() - t0:.0f} s', flush=True)
-    for r in range(4): Y2, G2, peor = despega(b, PA, Yc, cf); print('  la falda se mete en la pierna (cm, el peor 0,5 %):', {k: round(v, 1) for k, v in peor.items() if k in ('caminar', 'correr', 'atacar_1', 'atacar_2', 'atacar_3', 'lanzar', 'entrada')}, flush=True); afina_giros(b, PA, Y2, J, 1, .06, ('molde',), G2)
+    for r in range(3): Y2, G2, peor = despega(b, PA, Yc, cf); print('  la falda se mete en la pierna (cm, el peor 0,5 %):', {k: round(v, 1) for k, v in peor.items() if k in ('caminar', 'correr', 'atacar_1', 'atacar_2', 'atacar_3', 'lanzar', 'entrada')}, flush=True); afina_giros(b, PA, Y2, J, 1, .06, ('molde',), G2)
     if nuevo and ruta: np.savez(ruta, **Z_)
     b.J['cadenas'] = [{**k, 'punta': round(float(np.linalg.norm(J[k['n'].replace('tela_', '')][3])), 4)} if k['n'].replace('tela_', '') in J else k for k in b.J['cadenas']]
     if listo: pickle.dump({**{k: getattr(b, k) for k in K_}, 'cadenas': b.J['cadenas']}, open(listo, 'wb'))

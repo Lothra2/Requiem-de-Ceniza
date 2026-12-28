@@ -33,5 +33,7 @@ export class Estado {
   }
   /** Sube a la tarjeta solo las filas que cambiaron. */
 sube(r: T.WebGLRenderer) { if (!this.sucio) return; const [a, b] = this.sucio, gl = r.getContext() as WebGL2RenderingContext, t = (r.properties.get(this.tex) as any).__webglTexture; if (!t) { this.tex.needsUpdate = true; this.sucio = null; return; } this.sucio = null; r.state.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a, this.W, b - a + 1, gl.RGBA, gl.UNSIGNED_BYTE, this.d, a * this.W * 4); }
+  /** Se queda con lo que ya le había pasado al campo (cuando la tarjeta se reinicia y el mundo se vuelve a subir). */
+  hereda(e: Estado) { if (e.d.length === this.d.length) { this.d.set(e.d); this.toca(0, this.H - 1); } }
   tira() { this.tex.dispose(); }
 }

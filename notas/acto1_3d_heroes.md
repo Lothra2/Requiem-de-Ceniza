@@ -129,6 +129,15 @@ programas y ninguno al lanzar. Los 24 activos de Lavit y los 30 de Rick se viero
 - Un charco o una nube suena entero la primera vez y después apenas (`actualizar` en `mundo.ts`, `__areaRepite`): antes repetía el golpe a todo volumen cada medio segundo.
 - **Ojo al retratar golpes de cerca con el banco**: `monstruos[0]` suele ser Thor. Hay que pasarle el enemigo (`monstruos.find((m) => m.def.id === 'zombi')`) o el golpe no sale.
 
+**La Panacea Negra, a la altura de una definitiva** (28 dic, `panacea3d.ts` y `panacea`/`raizan` en `poderes_alquimista3d.ts`; antes eran unas venas y una brumita verde, `__panaceaVieja3d`):
+- Al tragar se bebe la luz de alrededor (`noches`), y a los dos décimos le sale por los pies: una corona de espinas de vidrio negro con la vena verde (`DE.icor` en `solidos.ts`), raíces que corren por el piso a 7 celdas por segundo y una
+  columna de humo de icor a su espalda (`NUBE.icor` en `volumen.ts`: del verde encendido a lo negro). La hierba y la arena se mueren por donde pasa la raíz (`marchita` en `estado.ts`: negro sin brasa, sin prender telas ni mechas).
+- Las raíces no cruzan paredes ni escalones altos: preguntan a la misma casa que los charcos (`Casas`). El latido corre por adentro de ellas y por la luz que lo rodea.
+- Mientras le dura: donde pisa se muere la hierba y queda la pisada encendida, y donde se para medio segundo echa raíces cortas. Al acabarse se seca todo.
+- **Nada de aros**: el latido fue primero un aro en el piso y se leía como el círculo de elegir. Los aros sin motivo no le gustan a Rick.
+- Los trazos del teléfono pasan de 320 a 800 por cuadro (`Trazos`): con la Panacea, la lluvia y la tormenta de virotes juntas faltaban.
+- La nube de la **Lluvia ácida** es de tormenta, casi negra, con el ácido prendido en la panza y un relumbre por dentro (`__lluviaVieja3d` la verde pareja de antes).
+
 **Lo flojo**: nadie los vio en un iPhone ni en un PC con tarjeta, y nadie los oyó. El guiño de la moneda y el de la bandolera casi no se ven a la escala del juego.
 
 **Pruebas**: `banco.cjs` con `QS='heroe=monje&zona=a2_dunas'` (el reloj en la mano), `inventario.cjs` (las prendas con el ratón de verdad), `misiones.cjs` y `misiones2.cjs` con `HEROE=`, `elige_fotos.cjs` (la pantalla de elegir) y

@@ -16,6 +16,7 @@ import { mascaraDe } from '../render/electro';
 const dsgQ = new WeakMap<object, Cuadro>();
 import { ctx, E, pulso } from '../nucleo/lienzo';
 import { dedoLocal } from './comun';
+import { textoPixel } from './letra_pixel';
 import { NICHO } from '../../../src/engine/gotico/hud';
 import { cuadrosMuneco, RUMBOS, type CuadroM } from '../motor/muneco';
 import { cuadrosVivos } from '../motor/pintor';
@@ -58,7 +59,10 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   const en = (ax: number, ay: number, w: number, hh: number) => E.x >= ax && E.x < ax + w && E.y >= ay && E.y < ay + hh;
   const tIzq: [number, number] = [nx + 3, ny + N.h - 3 - BT], tDer: [number, number] = [nx + N.w - 3 - BT, ny + N.h - 3 - BT];
   if (giroGrande) { const m = ctx.getTransform(), cr = ctx.canvas.getBoundingClientRect(), k = cr.width / ctx.canvas.width; (window as any).__giroMunecoCss = [tIzq, tDer].map(([ax, ay]) => [cr.left + (m.e + ax * m.a) * k, cr.top + (m.f + ay * m.d) * k, BT * m.a * k, BT * m.d * k]); }
-  if (!ocupado && E.clicIzq && en(tIzq[0], tIzq[1], BT, BT)) { E.clicIzq = false; girarMuneco(1); }
+  // (acto 1 en 3D) qué se ve puesto: lo que llevas, o tu traje de siempre aunque lleves otra cosa. En la esquina de arriba del nicho, solo si hay algo que esconder
+  const trajes = !!(globalThis as any).__acto3d && ['torso', 'cabeza', 'manos', 'pies', 'cinturon'].some((k) => (d0.equipo as any)[k]), tx0 = nx + 3, ty0 = ny + 3;
+  if (trajes && !ocupado && E.clicIzq && en(tx0, ty0, BT, BT)) { E.clicIzq = false; if ((d0 as any).traje3d === 'mio') delete (d0 as any).traje3d; else (d0 as any).traje3d = 'mio'; dichoT = t + 2.4; }
+  else if (!ocupado && E.clicIzq && en(tIzq[0], tIzq[1], BT, BT)) { E.clicIzq = false; girarMuneco(1); }
   else if (!ocupado && E.clicIzq && en(tDer[0], tDer[1], BT, BT)) { E.clicIzq = false; girarMuneco(-1); }
   else if (!ocupado && E.clicIzq && en(nx, ny, N.w, N.h)) { E.clicIzq = false; arrastre = { x0: E.x, r0: rumbo }; }
   if (arrastre) {
@@ -175,6 +179,7 @@ export function munecoInventario(j: Juego, x: number, y: number, t: number, ocup
   ctx.restore();
   // ---- los botoncitos de girar (flechas de pixel, se encienden al pasar)
   for (const [bx, lado] of [[bIzq, -1], [bDer, 1]] as const) flecha(bx, by, B, lado, en(bx, by, B, B) && !ocupado);
+  if (trajes) { const enc = en(tx0, ty0, B, B) && !ocupado, mio = (d0 as any).traje3d === 'mio'; percha(tx0, ty0, B, mio, enc); if (enc || t < dichoT) { const q = mio ? [['SE VE', 'TU TRAJE'], ['SHOWING', 'YOUR GARB']][j.idi] : [['SE VE', 'LO QUE LLEVAS'], ['SHOWING', 'WHAT YOU WEAR']][j.idi]; q.forEach((l, i) => textoPixel(l, nx + N.w / 2, ny + N.h - 16 + i * 9, { alin: 'center', color: i ? '#f0d8a0' : '#a08860' })); } }
   // ---- para las pruebas
   const rc = ctx.canvas.getBoundingClientRect(), kx = rc.width / ctx.canvas.width, ky = rc.height / ctx.canvas.height;
   info = { listo: r.listo, viejo: r.viejo, progreso: r.progreso, K, d, dir, mundo: !q, css: [rc.left + X0 * kx, rc.top + Y0 * ky, DW * kx, DH * ky], vivo: vivo ? el : null };
@@ -200,6 +205,13 @@ function pedestal(c: CanvasRenderingContext2D, px: number, py: number, rx: numbe
   }
 }
 
+let dichoT = -9;
+/** El botoncito de qué se ve puesto: una túnica (tu traje, en brasa) o una coraza (lo que llevas, en acero). */
+function percha(x: number, y: number, Bv: number, mio: boolean, encima: boolean) {
+  const B = 11, { cv, c } = lienzoTrabajo(B, B); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, B, B); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = encima ? 'rgba(40,28,16,0.9)' : 'rgba(14,10,8,0.55)'; c.fillRect(1, 1, B - 2, B - 2); c.fillStyle = encima ? '#c8a050' : '#5a4630'; c.fillRect(0, 1, 1, B - 2); c.fillRect(B - 1, 1, 1, B - 2); c.fillRect(1, 0, B - 2, 1); c.fillRect(1, B - 1, B - 2, 1);
+  const L = mio ? ['..##.##..', '.#######.', '##.###.##', '...###...', '..#####..', '..#####..', '.#######.'] : ['.##...##.', '####.####', '#########', '.#######.', '.#######.', '..#####..', '..#####..'], a = mio ? (encima ? '#ffb468' : '#c87038') : encima ? '#e8ecf4' : '#98a0ac'; c.fillStyle = a; L.forEach((f, j) => [...f].forEach((q, i) => { if (q === '#') c.fillRect(1 + i, 2 + j, 1, 1); }));
+  const su = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, 0, 0, B, B, x, y, Bv, Bv); ctx.imageSmoothingEnabled = su;
+}
 /** Una flecha de pixel (lado -1 izquierda, 1 derecha) con su placa, en coordenadas del panel. */
 function flecha(x: number, y: number, Bv: number, lado: number, encima: boolean) {
   const B = 11, { cv, c } = lienzoTrabajo(B, B);

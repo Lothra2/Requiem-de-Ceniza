@@ -83,7 +83,7 @@ import { itemsReglas } from './reglas_mundo';
 import { cuadroVida, llamaRonda, itemsVida, echado, sombraEchado, type VistaVida } from './vida_mundo';
 import { itemsFamilias } from './familias_mundo';
 import { itemsFirmas } from './firmas_mundo';
-import { itemsJefes, velosJefe } from './jefes_mundo';
+import { barraCanto3d, itemsJefes, velosJefe } from './jefes_mundo';
 import { kitCiego, kitApagado } from '../juego/jefes';
 /** El tajo del héroe de este cuadro: se pinta delante de los que están pegados a él (los tapaban). */
 let tajoPend: [any, Cuadro, number, number, number, number] | null = null;
@@ -1224,10 +1224,10 @@ function mundoEn3D(M: Mundo3D, j: Juego, dt: number, tiempo: number) {
   for (const s of z.salidas) { const [px, py] = aPant(...puntoSalida(z, s)); picks.push({ tipo: 'salida', ref: s, x0: px - 28, y0: py - 96, x1: px + 28, y1: py + 8, prof: s.cx + s.cy - 2 }); }
   for (const e of [...j.monstruos, ...j.npcs, ...vecinosDe(j), ...((j as any).vecinos3d ?? [])] as Ent[]) { if (e.muerto || (e as any).estado === 'surgir' || (e as any).sinCuerpo) continue; const [px, py] = aPant(e.x, e.y); if (!enP(px, py)) continue; if ((e as any).vecino) { const t = (e as any).habla as string | undefined; if (t) frasesPendientes.push({ txt: t, x: px, y: py - M.altoDe(e) - 18, a: 1 } as any); continue; } const al = M.altoDe(e), an = Math.max(17, al * 0.27); if (!(e as any).dueno) picks.push({ tipo: e.tipo === 'npc' ? 'npc' : 'monstruo', ref: e, x0: px - an, y0: py - al, x1: px + an, y1: py + 8, prof: e.x + e.y }); if (e.tipo !== 'npc') anotarBarra(e as Monstruo, px, py - al - 6); const m = e as Monstruo; if (m.habla) frasesPendientes.push({ txt: m.habla, x: px, y: py - al - 22, a: 1 } as any); }
   // el botín, de atrás hacia adelante, y los portales
-  montonesDeBotin(j.suelo, dt); for (const s of [...j.suelo].sort((a, b) => a.x + a.y - b.x - b.y)) { const [px, py] = aPant(s.x, s.y); if (enP(px, py)) dibujarBotinSuelo(s, px, py, tiempo); }
+  montonesDeBotin(j.suelo, dt); if (!(window as any).__caeJefe) for (const s of [...j.suelo].sort((a, b) => a.x + a.y - b.x - b.y)) { const [px, py] = aPant(s.x, s.y); if (enP(px, py)) dibujarBotinSuelo(s, px, py, tiempo); } // (mientras cae el jefe de acto nada le tapa la muerte: ni lo que soltó ni los números)
   halosUmbral.length = 0; if (j.portal && j.portal.destino && (j as any).portalZona === z.id) { const [px, py] = aPant(j.portal.x, j.portal.y); picks.push({ tipo: 'portal', ref: j.portal, x0: px - 26, y0: py - 104, x1: px + 26, y1: py + 6, prof: 1e9 }); }
-  M.encima?.(ctx, j, aPant);
-  dibujarBarras(j); if (!(window as any).__sinNumeros) dibujarNumeros(ctx, j.numeros, aPant, TITULO, j.heroe as any); frasesMonstruos();
+  M.encima?.(ctx, j, aPant); velosJefe(ctx, j, W, H, aPant); barraCanto3d(ctx, j, aPant, tiempo); // (la Abadesa: el humo que ciega y la barra de su canto)
+  dibujarBarras(j); if (!(window as any).__sinNumeros && !(window as any).__caeJefe) dibujarNumeros(ctx, j.numeros, aPant, TITULO, j.heroe as any); frasesMonstruos();
   etiquetasMundo.length = 0; letrerosPend.length = 0; for (const sa of z.salidas) { const [px, py] = aPant(...puntoSalida(z, sa)); if (px < -120 || px > W + 120 || py < -140 || py > H + 80) continue; const d = Math.hypot(h.x - sa.cx - 0.5, h.y - sa.cy - 0.5), kn = E.alt ? 1 : Math.max(0, Math.min(1, 6.5 - d)); if (kn <= 0) continue; const rb = rumboSalida(z.id, sa.destino), sellada = !!sa.sello && (h.d.misiones[sa.sello] ?? 0) === 0, cr0 = colorUmbral(ZONAS[sa.destino], rb), txt = sellada ? (opciones.idi ? '» Sealed: speak with Odran at the Refuge «' : '» Sellada: habla con Odrán en el Refugio «') : '» ' + verboRumbo(rb, opciones.idi) + ' ' + nombreDestino(sa.destino, sa.nombre, opciones.idi) + ' «'; letrerosPend.push({ txt, px, py: py - (sa.obj ? 96 : 126), pie: sa.obj ? 0 : py + 24, kn, col: sellada ? '#c8a8a0' : `rgb(${((cr0[0] + 255 * 2) / 3) | 0},${((cr0[1] + 255 * 2) / 3) | 0},${((cr0[2] + 255 * 2) / 3) | 0})` }); }
 }
 /** Los letreros de las salidas de este cuadro, en puntos del mundo (los dibuja `dibujarLetrerosSalida` fuera del pase del mundo). */

@@ -28,7 +28,7 @@ export type Boca = 'cueva' | 'baja' | 'sube' | 'arco' | 'camino' | 'puerta' | 'c
 
 /** Lo que ocupa cada cosa tallada, en celdas, con el frente hacia y. */
 const HUELLA_ENSER: Record<string, P2> = { hoguera: [5, 5], carpa: [6, 7], toldo: [8, 5], catre: [2, 5], mesa: [4, 2], tendedero: [8, 1], fragua: [6, 3], banco: [5, 1], alfombra: [6, 5], atril: [2, 2], hierbas: [5, 1], barriles: [5, 2] };
-/** Las tierras a cielo abierto. */ const CAMPO_TEMA = new Set(['monte', 'bosque', 'camposanto']);
+/** Las tierras a cielo abierto. */ const CAMPO_TEMA = new Set(['monte', 'paramo', 'bosque', 'camposanto']);
 const ROCA_TEMA = new Set(['cueva', 'mina']);
 const DEF = new Map<string, any>(); const defDe = (id: string) => { if (!DEF.size) for (const d of REGISTRO) if (!DEF.has(d.id)) DEF.set(d.id, d); return DEF.get(id); };
 export const azarDe = (s: number) => { let a = (Math.imul(s | 0, 2654435761) ^ 0x9e3779b9) >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -142,4 +142,4 @@ export class Plano {
     let t = 0, a = 0; for (let i = 0; i < W * H; i++) if (this.cel[i] === PISO && pasa(i)) { t++; if (v[i]) a++; } if (a < t * 0.97) F.push(`se alcanza el ${Math.round((a / t) * 100)} % del piso`); return F; }
 }
 /** El nombre del piso para la lógica (los pasos que suenan, pisos_familia.ts). */
-const PISOS_TEMA: Record<string, string[]> = { cueva: ['tierra_cueva', 'grava', 'hueso_osario', 'tierra_cueva', 'lajas'], mina: ['tierra_mina', 'grava', 'tablas_mina', 'grava', 'lajas'], cripta: ['lajas', 'lajas', 'hueso_osario', 'tierra', 'baldosa'], abadia: ['baldosa_catedral', 'lajas', 'tablas', 'tierra', 'ceniza'], claustro: ['lajas', 'pasto', 'baldosa_catedral', 'tierra', 'tablas'], catacumba: ['lajas', 'tierra', 'hueso_osario', 'lajas', 'grava'], pozo: ['lajas', 'ceniza', 'hueso_osario', 'lajas', 'metal'], monte: ['tierra', 'tierra', 'pasto', 'empedrado', 'lajas'], bosque: ['tierra', 'tierra', 'tierra', 'grava', 'lajas', 'pasto', 'ceniza', 'tierra'], camposanto: ['pasto', 'tierra', 'tierra', 'lajas', 'baldosa'] };
+const PISOS_TEMA: Record<string, string[]> = { cueva: ['tierra_cueva', 'grava', 'hueso_osario', 'tierra_cueva', 'lajas'], mina: ['tierra_mina', 'grava', 'tablas_mina', 'grava', 'lajas'], cripta: ['lajas', 'lajas', 'hueso_osario', 'tierra', 'baldosa'], abadia: ['baldosa_catedral', 'lajas', 'tablas', 'tierra', 'ceniza'], claustro: ['lajas', 'pasto', 'baldosa_catedral', 'tierra', 'tablas'], catacumba: ['lajas', 'tierra', 'hueso_osario', 'lajas', 'grava'], pozo: ['lajas', 'ceniza', 'hueso_osario', 'lajas', 'metal'], monte: ['tierra', 'tierra', 'pasto', 'empedrado', 'lajas'], paramo: ['pasto', 'tierra', 'tierra', 'empedrado', 'lajas'], bosque: ['tierra', 'tierra', 'tierra', 'grava', 'lajas', 'pasto', 'ceniza', 'tierra'], camposanto: ['pasto', 'tierra', 'tierra', 'lajas', 'baldosa'] };

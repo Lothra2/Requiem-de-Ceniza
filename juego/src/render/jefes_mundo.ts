@@ -544,6 +544,12 @@ function cuerpo(c: CanvasRenderingContext2D, aP: AP, m: Monstruo, e: Estado, t: 
   }
 }
 
+/** (acto 1 en 3D) Lo único de su pelea que va dibujado encima del mundo: la barra del canto, con lo que falta para cortarlo. Lo demás lo pinta mundo3d/suelta_abadesa.ts. */
+export function barraCanto3d(c: CanvasRenderingContext2D, j: Juego, aP: AP, t: number) {
+  const m = j.monstruos.find((q) => (q as any).suyo3d && !q.muerto); if (!m || G.__avisosViejos) return; const e = estadoDe(m), a = e?.at; if (!e || a?.def.id !== 'canto' || a.fase !== 'aviso') return; const [px, py] = aP(m.x, m.y), y = Math.max(TOPE_BARRA(), Math.round(py - ((m as any).alto3d ?? 120) - 20)), k = cl(a.t / a.aviso), corta = Math.min(1, ((a.d.acum as number) / m.vidaMax) / 0.032);
+  barraForja(c, px, y, k, TONOS.brasa, a.t > a.aviso - 0.32 && Math.floor(t * 18) % 2 === 0, t, { k: corta, col: e.manto > 0 ? '#7a6a58' : corta >= 1 ? '#ffffff' : '#ff4a30' }); for (let i = 0; i < 4; i++) { const u = (t * 0.55 + i / 4) % 1; lucero(c, px - 24 + i * 16 + Math.sin(u * 6 + i) * 4, y - 9 - u * 24, 3, '#ffcf80', Math.sin(u * Math.PI) * 0.85); }
+}
+
 /** El humo que ciega: un velo gris por los bordes de la pantalla mientras el héroe está en el humo del incensario. */
 export function velosJefe(c: CanvasRenderingContext2D, j: Juego, W: number, H: number, aP: AP) {
   if (G.__avisosViejos) return;

@@ -71,4 +71,4 @@ export function lucesJefe3d(m: Monstruo, aP: (x: number, y: number) => [number, 
   return S.luces.map((l, i) => { const dx = l.p[0]! - X, dy = l.p[1]! - Y; return { id: 'j3' + i, x: px + (dx - dy) * PM, y: py + 0.5 * (dx + dy) * PM, h: Math.max(16, l.p[2]! * PM), r: l.r, c: l.c, k: l.k * q, sinSombra: !l.sombra }; });
 }
 /** Alto de la cabeza en puntos del mundo (para los carteles). */
-export const cimaJefe3d = (m: object): number | null => { const v = VIVOS.get(m); return v?.S && tieneCuerpo3d((m as Monstruo).def?.sprite) && LISTOS.has((m as Monstruo).def.sprite) ? v.S.cima * PM * KZ : null; };
+export const cimaJefe3d = (m: object): number | null => { if ((m as any).suyo3d) return (m as any).alto3d ?? null; const v = VIVOS.get(m); return v?.S && tieneCuerpo3d((m as Monstruo).def?.sprite) && LISTOS.has((m as Monstruo).def.sprite) ? v.S.cima * PM * KZ : null; };

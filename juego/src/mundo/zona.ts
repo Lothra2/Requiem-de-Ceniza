@@ -454,7 +454,6 @@ class Constructor {
  */
 export function tamZona(def: DefZona): [number, number] {
   const t = tematica(def.tema);
-  if ((globalThis as any).__acto3d && def.id === 'a1_paramo' && !(globalThis as any).__paramoChico) return [34, 34]; // (en 3D los demás mapas del acto miden de 160 a 255: el primero no podía ser el más chico)
   // (el pueblo grande, 7 dic 2026: la zona crece con el trazado, ver pueblo_grande.ts)
   if (def.tipo === 'pueblo' && puebloGrande()) return tamPueblo(def.tam, (PUEBLOS[def.tema] ?? PUEBLOS.paramo).paisaje);
   // (un mundo abierto con monumento de los actos 2 a 7 crece 4 baldosas por lado: el centro es del monumento y su atrio, y sin

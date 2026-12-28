@@ -116,8 +116,14 @@ HACE.colgantes = (g, m): Cosa => {
 };
 
 // ------------------------------------------------------------------ el que solo escucha
-/** Los que te esperan a los lados: cuando entras en su radio salen todos. `dato`: { r, llama, suena: [qué, cuánto, tono] } */
-HACE.acecho = (g, m): Cosa => { const x = m.cx + 0.5, z = m.cy + 0.5, D = m.dato ?? {}; return { m, paso(_, j) { if (m.e || j.heroe.muerto || G.__ciegos || lejosDe(j, x, z) > (D.r ?? 6)) return; if (D.suena) g.suena(D.suena[0], x, z, D.suena[1], D.suena[2]); g.hecho(m); } }; };
+/** Los que te esperan a los lados: cuando entras en su radio salen todos, corriendo desde los árboles. `dato`: { r, llama, suena: [qué, cuánto, tono] } */
+HACE.acecho = (g, m): Cosa => {
+  const M = g.M, x = m.cx + 0.5, z = m.cy + 0.5, D = m.dato ?? {}; let L: { e: any; d: P2 }[] = [];
+  return { m, paso(_, j) {
+    for (let i = L.length - 1; i >= 0; i--) { const { e, d } = L[i]; if (e.surgiendo > 0) { const k = Math.min(1, e.surgiendo / Math.max(0.2, e.surgeT)) * 5.2; e.posada3d = [d[0] * k, d[1] * k]; const a = M.actores.get(e); if (a) a.giro = Math.atan2(-d[0], -d[1]); } else if (e.estado !== 'surgir') { e.posada3d = undefined; L.splice(i, 1); } }
+    if (m.e || j.heroe.muerto || G.__ciegos || lejosDe(j, x, z) > (D.r ?? 6)) return; for (const e of esperan(j, D.llama) as any[]) { if (e.muerto || e.estado !== 'surgir') continue; const l = Math.hypot(e.x - x, e.y - z) || 1; e.surgeDe = 'correr'; L.push({ e, d: [(e.x - x) / l, (e.y - z) / l] }); } if (D.suena) g.suena(D.suena[0], x, z, D.suena[1], D.suena[2]); g.hecho(m);
+  } };
+};
 
 // ------------------------------------------------------------------ lo que cuelga y baja: un cofre en el aire
 /** Un cofre del plano que todavía no llegó al piso: se ve colgado (la misma pieza, suelta en el aire) y al caer es el de siempre. */
@@ -281,6 +287,6 @@ function aguaMolde(sem: number, w: number, H: number, P: number, n: number, fond
 /** La cascada: dos cortinas a distinto paso, la espuma, el rocío y su ruido. */
 HACE.cascada = (g, m): Cosa => {
   const M = g.M, x = m.cx + 0.5, z = m.cy + 0.78, y = M.t.altura(x, z + 1.4) - 0.2, P0 = 1.6, H = 6.6, mo = calidad.movil, C = [g.movil(aguaMolde(1, 5.8, H, P0, mo ? 44 : 84, true)), g.movil(aguaMolde(2, 5.4, H, P0, mo ? 20 : 40))]; let a = 0, b = 0, son = 0, es = 0;
-  return { m, paso(dt, j) { const d = lejosDe(j, x, z), ve = d < 40; for (const c of C) c.o.visible = ve; if (!ve) return; a = (a + dt * 7.2) % P0; b = (b + dt * 5.4) % P0; C[0].pon(x, y - a, z, 0); C[1].pon(x, y - b, z + 0.32, 0); son -= dt; if (son <= 0) { son = 2.1; if (d < 26) g.suena('bo_cascada', x, z, 0.9 * (1 - d / 30), 1); } es -= dt; if (es <= 0 && d < 28) { es = mo ? 0.14 : 0.06; const u = rnd(-2.6, 2.6); M.motas.echa({ x: x + u, y: y + 0.5, z: z + rnd(0.1, 0.6), vx: rnd(-0.8, 0.8), vy: rnd(1.4, 3.6), vz: rnd(0.4, 2.2), dur: rnd(0.4, 0.9), r: 0.42, g: 0.5, b: 0.55, ta: rnd(0.03, 0.06), gr: 9, roce: 0.3, rebota: 0 }); if (R() < (mo ? 0.18 : 0.26)) M.poder.nubes.echa({ x: x + u, y: y + rnd(0.3, 1), z: z + rnd(0.4, 1.2), r: rnd(0.4, 0.8), dur: rnd(1.2, 2.2), cl: NUBE.vapor, k: 0.32, crece: 1.2, vx: rnd(-0.3, 0.3), vy: rnd(0.2, 0.7), vz: rnd(0.3, 1) }); } } };
+  return { m, paso(dt, j) { const d = lejosDe(j, x, z), ve = d < 40; for (const c of C) c.o.visible = ve; if (!ve) return; a = (a + dt * 7.2) % P0; b = (b + dt * 5.4) % P0; C[0].pon(x, y - a, z, 0); C[1].pon(x, y - b, z + 0.32, 0); son -= dt; if (son <= 0) { son = 2.1; if (d < 26) g.suena('bo_cascada', x, z, 0.9 * (1 - d / 30), 1); } es -= dt; if (es <= 0 && d < 28) { es = mo ? 0.14 : 0.06; const u = rnd(-2.6, 2.6); M.motas.echa({ x: x + u, y: y + 0.5, z: z + rnd(0.1, 0.6), vx: rnd(-0.8, 0.8), vy: rnd(1.4, 3.6), vz: rnd(0.4, 2.2), dur: rnd(0.4, 0.9), r: 0.42, g: 0.5, b: 0.55, ta: rnd(0.03, 0.06), gr: 9, roce: 0.3, rebota: 0 }); if (R() < (mo ? 0.2 : 0.3)) M.poder.nubes.echa({ x: x + u, y: y + rnd(0.2, 0.7), z: z + rnd(0.5, 1.2), r: rnd(0.22, 0.46), dur: rnd(0.9, 1.6), cl: NUBE.vapor, k: 0.2, crece: 1.2, vx: rnd(-0.3, 0.3), vy: rnd(0.2, 0.7), vz: rnd(0.3, 1) }); } } };
 };
 

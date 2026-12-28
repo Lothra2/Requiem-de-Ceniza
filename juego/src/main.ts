@@ -114,7 +114,7 @@ const presentadosSesion = new Set<string>();
 let caida: { m: Monstruo | null; t: number; acto: number; despues: () => void } | null = null;
 /** El jefe de acto con el que se está peleando, cuya película ya se está trayendo. */ let anticipado: Monstruo | null = null;
 let cine: { clave: string; acto: number; t: number; despues: () => void; /** terminó y espera al mundo (ver `volverDePelicula`): desde cuándo y cuántos cuadros lleva. */ vuelve?: number; nv?: number } | null = null;
-const DUR_CAIDA = 2.8;
+const DUR_CAIDA = 2.8, durCaida = (m: Monstruo | null) => ((m as any)?.durCaida as number | undefined) ?? DUR_CAIDA; // (en la página 3D la Abadesa pide un poco más: mundo3d/final_abadesa.ts)
 /** Qué jefe cierra cada acto (el de la misión que cierra el acto). */
 const JEFE_CIERRA: Record<string, number> = {};
 for (const m of MISIONES) if (m.cierraActo && m.objetivo.tipo === 'matar') JEFE_CIERRA[m.objetivo.monstruo] = m.acto;
@@ -1368,7 +1368,7 @@ function paso(dt: number) {
       dintelPausa.on = !!presentaActo || !!armaDios;
       (window as any).__presentaActo = presentaActo ? { id: presentaActo.m.def.id, t: presentaActo.t } : null;
       if (presenta) { presenta.t += dt; foco.x = presenta.m.x; foco.y = presenta.m.y; foco.k = Math.min(1, presenta.t / 0.6, Math.max(0, (DUR_PRESENTA - presenta.t) / 0.6)); if (presenta.t >= DUR_PRESENTA || presenta.m.muerto) { presenta = null; foco.k = 0; } }
-      if (caida) { caida.t += dt; if (caida.m) { foco.x = caida.m.x; foco.y = caida.m.y; } foco.k = Math.min(1, caida.t / 0.4); if (caida.t >= DUR_CAIDA) { const c = caida; caida = null; if (c.m?.def.id === 'aun_saar') (c.m as any).sinCorona = true; /* (la Corona te la llevas tú) */ foco.k = 0; empezarCine(c.acto, c.despues); } }
+      if (caida) { caida.t += dt; if (caida.m) { foco.x = caida.m.x; foco.y = caida.m.y; } foco.k = Math.min(1, caida.t / 0.4); if (caida.t >= durCaida(caida.m)) { const c = caida; caida = null; if (c.m?.def.id === 'aun_saar') (c.m as any).sinCorona = true; /* (la Corona te la llevas tú) */ foco.k = 0; empezarCine(c.acto, c.despues); } }
       (window as any).__caeJefe = !!caida; // (render/escena.ts y luces.ts: ni botín, ni números, ni columnas de luz encima de su muerte)
       const dtMundo = presentaActo ? dt * ritmoMundoActo(aunArmando(presentaActo.m) !== null ? Math.min(presentaActo.t, 1.6) : presentaActo.t) : armaDios ? dt * (0.4 + 0.6 * Math.min(1, armaDios.fin / 0.5)) : presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
       try { entorno(jj, dt, pausa || presentaActo ? 0.45 : ui.izq || ui.der ? 0.8 : 1); } catch { /* el sonido nunca corta el juego */ }
@@ -1397,7 +1397,7 @@ function paso(dt: number) {
       }
       if (presenta) dibujarPresentacion(presenta.m, presenta.t);
       if (presentaActo) dibujarPresentaActo(presentaActo.m, presentaActo.acto, presentaActo.t, E.tactil);
-      if (caida) dibujarCaida(caida.m, caida.t, DUR_CAIDA);
+      if (caida) dibujarCaida(caida.m, caida.t, durCaida(caida.m));
       // (primero el sueño: si en la misma charla se cerró también el acto, el viaje espera a que despierte)
       if (suenoPendiente !== null && ui.izq !== 'dialogo') { empezarSueno(suenoPendiente); suenoPendiente = null; }
       else if (entreActoPendiente && ui.izq !== 'dialogo') { empezarEntreacto(entreActoPendiente); entreActoPendiente = 0; }

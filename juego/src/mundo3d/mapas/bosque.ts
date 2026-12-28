@@ -45,7 +45,7 @@ export function bosque(def: DefZona, semilla: number): Plano {
   p.tunel([[46, 132], [58, 126], [76, 124], [92, 130]], 6, HOJAS); // (la cornisa del barranco, de la cabaña al cruce)
   p.tunel([[38, 126], [40, 118]], 6.5, HOJAS).camara('d', 41, 116, 5.5, HOJAS).camara('u', 41, 92, 6, HOJAS);
   p.tunel([[42, 88], [48, 80], [52, 74]], 6.5, HOJAS).camara('P', 57, 68, 11, HOJAS).tunel([[66, 66], [76, 62], [84, 60]], 7, HOJAS);
-  p.camara('z', 69, 83, 5.5, HOJAS).tunel([[70, 65], [68, 73], [69, 79]], 4.5, HOJAS); // (el arca que cuelga)
+  p.camara('z', 71, 88, 5.5, HOJAS).tunel([[70, 65], [68, 73], [69, 80], [71, 85]], 4.5, HOJAS); // (el arca que cuelga)
   p.tunel([[50, 62], [46, 54]], 6, HOJAS).camara('n', 44, 47, 7.5, HOJAS); // la niebla: tres claros iguales, y en cada uno tres salidas
   p.tunel([[38, 44], [28, 42]], 5.5, HOJAS).camara('ñ', 21, 41, 7, HOJAS).tunel([[21, 34], [23, 26]], 5.5, HOJAS).camara('q', 25, 20, 7, HOJAS).tunel([[19, 18], [13, 13]], 5, HOJAS).camara('F', 9, 9, 7, HOJAS);
   for (const L of [[[46, 40], [48, 28]], [[51, 46], [64, 44]], [[16, 46], [10, 56]], [[14, 38], [5, 32]], [[31, 18], [42, 12]], [[26, 26], [34, 32]]] as P2[][]) p.tunel(L, 5, HOJAS); // (los que no salen)
@@ -88,7 +88,7 @@ export function bosque(def: DefZona, semilla: number): Plano {
   for (const [que, x, y, r] of [['tala', 38, 136, 17], ['tala', 85, 181, 19], ['tala', 194, 27, 12], ['abedul', 26, 36, 30], ['abedul', 57, 68, 12], ['pinar', 197, 74, 24], ['pinar', 127, 20, 24], ['pinar', 82, 20, 16], ['pinar', 199, 174, 22]] as const) B.zonas.push({ que, x, y, r });
 
   // donde el monte no puede taparle a uno lo que tiene delante
-  for (const [x, y, r] of [[14, 176, 7], [50, 147, 9], [52, 140, 6], [178, 52, 9], [170, 56, 7], [201, 129, 8], [206, 40, 8], [118, 74, 8], [108, 80, 5], [98, 194, 8], [78, 90, 8], [214, 184, 8], [164, 170, 8], [138, 30, 7]] as const) B.ralo.push({ x, y, r });
+  for (const [x, y, r] of [[14, 176, 7], [25, 182, 6], [50, 147, 9], [52, 140, 6], [178, 52, 9], [170, 56, 7], [201, 129, 8], [206, 40, 8], [118, 74, 8], [108, 80, 5], [98, 194, 8], [80, 95, 7], [214, 184, 8], [164, 170, 8], [138, 30, 7]] as const) B.ralo.push({ x, y, r });
 
   // ---------------------------------------------------------------- salidas y sitios con nombre
   p.salida('a1_paramo', 'S', 'camino', [1, 0], 6).entrada('n', [14, 168]); p.salida('a1_mina1', 'm', 'cueva', [0, 1], 6);
@@ -144,7 +144,7 @@ export function bosque(def: DefZona, semilla: number): Plano {
   enc('min_vagoneta_rota', 'sin_rueda', 141, 45); p.pelea([139, 42], [['zombi', 2]], { hace: 'come' });
   { const V = ['simple', 'con_casco', 'torcida', 'simple', 'con_trapo', 'con_casco', 'simple', 'con_rosario']; let n = 0; for (let f = 0; f < 6; f++) for (let c = 0; c < 8 && n < 41; c++) { const x = 155 + c * 3 + (f % 2), y = 27.5 + f * 2.9; if (f > 1 && f < 4 && c > 5) continue; if (Math.hypot(x - 165, y - 38) < 3.4 || (y > 35 && y < 41)) continue; enc('cem2_cruz_madera', V[(c * 3 + f) % 8], Math.round(x), Math.round(y), { bloquea: false }); n++; } for (let c = 0; n < 41 && c < 24; c++) { const x = 157 + (c % 8) * 2.8, y = 44 + Math.floor(c / 8) * 3; enc('cem2_cruz_madera', V[c % 8], Math.round(x), Math.round(y), { bloquea: false }); n++; } }
   enc('cem2_linterna_muertos', 'encendida', 154, 43); enc('cem2_pala_clavada', 'pala_farol', 174, 47); enc('cem_fosa_abierta', 'vacia', 172, 27); enc('cem2_velas_tumba', 'farolillos', 162, 34); enc('cem2_velas_tumba', 'derretidas', 168, 45); enc('com_ataud', 'abierto', 176, 31);
-  p.pelea([160, 45], [['esqueleto', 2]], { surge: 'tumba', vista: 7, r: 3.4 }); p.pelea([168, 31], [['esqueleto', 4]], { surge: 'tumba', vista: 8, r: 4, calidad: 1, mods: ['helado'] });
+  p.pelea([160, 45], [['esqueleto', 2]], { surge: 'tumba', vista: 7, r: 3.4 }); p.pelea([168, 31], [['esqueleto', 2]], { surge: 'tumba', vista: 8, r: 3, calidad: 1, mods: ['helado'] }); p.pelea([164, 32], [['esqueleto', 2]], { surge: 'tumba', vista: 8, r: 3 });
   talla(p, 'boca', 196, 11, [1, 1], { r: 6, pasa: true }); talla(p, 'cabria', 187, 18, [5, 5], { r: 6 }); enc('min_vagoneta', 'carbon', 192, 20); enc('min_vagoneta_volcada', 'hierro', 203, 24); enc('min_cajones', 'pila', 206, 21); enc('min_cajones', 'rotos', 208, 25); enc('min_herramientas', 'soporte', 203, 17); enc('camp_carro_mano', 'cargado', 184, 33); enc('min_mineral', 'carbon', 206, 34); enc('min_cajones', 'pila', 183, 37); enc('min_cartel', 'peligro', 191, 12);  enc('min_minero_muerto', 'tendido', 199, 31); enc('par_fogata_bandidos', 'apagada', 196, 34); arbol(p, 'tocon', 202, 38); arbol(p, 'tocon', 186, 39);
   p.pelea([199, 30], [['zombi', 3]], { hace: 'come', solo: true }); p.pelea([188, 28], [['zombi', 3]], { surge: 'piso', vista: 7 });
 
@@ -161,7 +161,7 @@ export function bosque(def: DefZona, semilla: number): Plano {
   cinta(p, [47, 64, 4.4], [60, 58, 4.8], { n: 20 }); cinta(p, [60, 58, 4.8], [67, 63, 4.4], { n: 12 }); cinta(p, [47, 64, 3.6], [52, 61, 3.6], { n: 7, color: 'roja' }); cinta(p, [58, 62, 3.6], [67, 63, 3.8], { n: 12, color: 'roja' });
   p.mec('sendero', 'n', { id: 'sendero', dato: { inicio: [45, 50], fin: [[48, 28], [64, 44], [10, 56], [5, 32], [42, 12], [34, 32]], sigue: [{ p: [21, 41], dice: ['La misma piedra. Esta tiene otra marca.', 'The same stone. This one has a different mark.'] }, { p: [25, 20], dice: ['La misma piedra. El cordel está puesto y nadie ató nada.', 'The same stone. The cord is up, and no one tied anything to it.'] }], llama: 'perdido' } }); p.cofre([7, 5], 'cerrado', { id: 'com_cofre_ornado', escondido: true }); enc('par_santuario', 'nicho', 10, 3); enc('cem_velas', 'muchas', 13, 5); enc('cem2_velas_tumba', 'altarcito', 5, 8); enc('cem2_velas_tumba', 'derretidas', 13, 9); p.haz('F', { r: 4.2, h: 18, c: [0.5, 0.66, 0.86] });
   p.pelea([21, 41], [['aparecida', 2]], { r: 3 }); p.pelea([25, 20], [['aparecida', 2]], { r: 3 }); p.pelea([44, 47], [['aparecida', 2]], { espera: 'perdido', r: 4 });
-  { const c = p.cofre([70, 84], 'cerrado', { escondido: true }); p.mec('arca', [70, 84], { id: 'arca', dato: { cofre: c, alto: 3.6 } }); horca(p, 62, 84, POR_X, ['otro', 'cortada', '']); }
+  { const c = p.cofre([72, 89], 'cerrado', { escondido: true }); p.mec('arca', [72, 89], { id: 'arca', dato: { cofre: c, alto: 3.6 } }); horca(p, 64, 89, POR_X, ['otro', 'cortada', '']); }
 
   // tres claros iguales (la misma piedra, el mismo tocón, el mismo banco roto) y, en cada salida, un cordel: cintas blancas, cintas rojas, o ninguna
   for (const [x, y] of [[44, 47], [21, 41], [25, 20]] as const) { talla(p, 'menhir', x - 2, y - 5, [2, 2], { mira: [0.75, 1], r: 5.6, v: '12' }); arbol(p, 'tocon', x + 3, y + 3); enc('cem2_banco_piedra', 'roto', x - 4, y + 2); enc('cem2_velas_tumba', 'derretidas', x - 1, y - 2); }
@@ -193,15 +193,18 @@ export function bosque(def: DefZona, semilla: number): Plano {
   // ---------------------------------------------------------------- los ojos, los lobos y su guarida
   p.pelea([147, 76], [['lobo_sombrio', 5]], { espera: 'ojos', r: 9 }); p.mec('ojos', [147, 76], { id: 'ojos', dato: { r: 5.5, n: 7, lejos: 10.5, llama: 'ojos' } }); enc('par_esqueleto_animal', 'ciervo', 148, 73); arbol(p, 'roble', 153, 71); arbol(p, 'roto', 141, 80); p.haz([148, 74], { r: 4.4, h: 18 });
   enc('par_esqueleto_animal', 'caballo', 199, 70); enc('par_huesos', 'dispersos', 193, 78); enc('par_huesos', 'fosa', 204, 78); arbol(p, 'pino', 190, 71); arbol(p, 'pino', 203, 83); arbol(p, 'raigon', 188, 83, { giro: 0.3 }); p.haz([197, 73], { r: 5, h: 18 });
-  p.pelea([198, 72], [['lobo_sombrio', 4]], { calidad: 1, r: 4, mods: ['rapido'] }); p.pelea([211, 55], [['lobo_sombrio', 2]], { hace: 'duerme', r: 2.4 }); talla(p, 'guarida', 212, 51, [1, 1], { r: 5, pasa: true }); p.cofre([214, 53], 'cerrado', { escondido: true }); enc('par_huesos', 'craneos', 208, 52); enc('hor_nido_huesos', 'chico', 211, 57, { bloquea: false });
+  p.pelea([199, 71], [['lobo_sombrio', 2]], { calidad: 1, r: 2.4, mods: ['rapido'] }); p.pelea([195, 75], [['lobo_sombrio', 2]], { r: 2.4 }); p.pelea([211, 55], [['lobo_sombrio', 2]], { hace: 'duerme', r: 2.4 }); talla(p, 'guarida', 212, 51, [1, 1], { r: 5, pasa: true }); p.cofre([214, 53], 'cerrado', { escondido: true }); enc('par_huesos', 'craneos', 208, 52); enc('hor_nido_huesos', 'chico', 211, 57, { bloquea: false });
 
   // ---------------------------------------------------------------- las campanillas y el círculo
   talla(p, 'campanillas', 80, 17, [2, 2], { r: 4 }); p.mec('campanillas', [80, 17], { id: 'campanillas', dato: { r: 8.5, llama: 'pastora' } }); p.pelea([84, 23], [['aparecida', 1], ['esqueleto', 3]], { espera: 'pastora', calidad: 2, nombre: ['La Pastora', 'The Shepherdess'], mods: ['teletransporta', 'maldito'], r: 5 }); for (const [v, x, y] of [['disperso', 88, 19], ['vaca', 77, 26], ['disperso', 85, 27]] as const) enc('par_esqueleto_animal', v, x, y); enc('cem2_velas_tumba', 'derretidas', 84, 15); enc('cem_velas', 'muchas', 78, 20); p.haz([76, 15], { r: 3, h: 17 });
   for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + 0.26, x = Math.round(127 + Math.cos(a) * 9.2 - 0.5), y = Math.round(17 + Math.sin(a) * 9.2 - 0.5); talla(p, 'menhir', x, y, [2, 2], { mira: [126.5 - x, 16.5 - y], r: [6.3, 5.4, 6.8, 5.7, 6, 5.1][i % 6] + (i > 5 ? 0.3 : 0), v: String(31 + i * 7) }); } talla(p, 'huellas', 127, 17, [1, 1], { r: 2, pasa: true }); enc('com_santuario_monolito', 'activo', 127, 11, { tag: 'santuario' }); p.haz('Z', { r: 6, h: 20, c: [0.5, 0.7, 0.92] }); for (const [x, y] of [[123, 13], [131, 13], [131, 21], [123, 21]] as const) enc('cem2_velas_tumba', 'derretidas', x, y);
-  p.pelea([127, 19], [['penitente', 5]], { hace: 'reza', solo: true, vista: 5.5, r: 4, calidad: 1, mods: ['electrico'] });
+  p.pelea([128, 16], [['penitente', 1]], { hace: 'reza', solo: true, vista: 5.5, r: 1.2, calidad: 1, mods: ['electrico'] }); p.pelea([127, 19], [['penitente', 4]], { hace: 'reza', solo: true, vista: 5.5, r: 3.6 });
+
+  // donde un sendero deja los rieles, una estaca con cintas blancas que apunta para dónde (los rieles y los faroles son de la mina; las cintas, de los que buscan a alguien)
+  for (const [x, y, dx, dy] of [[53, 153, -0.5, -1], [91, 128, -1, -0.4], [95, 148, -0.4, 1], [115, 137, 1, 0.4], [85, 57, -1, 0.3], [94, 38, -0.4, -1], [125, 60, 1, 0.6], [133, 39, -0.3, -1], [174, 51, 0.6, 1], [181, 40, 1, 0.2], [191, 105, 0.2, -1], [197, 131, 0.4, 1], [165, 158, 1, 0.5], [74, 180, -1, 0.3], [101, 182, 1, 0.1], [40, 122, 0.1, -1], [51, 77, 0.4, -1]] as const) talla(p, 'hito', x, y, [1, 1], { mira: [dx, dy] });
 
   // las pistas de «Los que cuelgan»: tres árboles, lejos uno del otro
-  p.marca('caza', [152, 38]).marca('caza', [60, 61]).marca('caza', [176, 60]);
+  p.marca('caza', [152, 38]).marca('caza', [68, 122]).marca('caza', [189, 65]);
 
   void DER; void IZQ; void ACA; void POR_MENOS_X; return p;
 }

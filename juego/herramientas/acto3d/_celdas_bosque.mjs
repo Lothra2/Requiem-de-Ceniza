@@ -1,7 +1,0 @@
-// celdas.mjs x0 y0 w h [semilla]: imprime un pedazo del plano del bosque
-import { createServer } from 'vite'; const raiz = '/home/user/requiem-3d/juego/', G = globalThis; G.__acto3d = true; G.window ??= G; G.document ??= { baseURI: 'http://x/', createElement: () => ({ getContext: () => null, style: {} }), addEventListener() {} };
-const s = await createServer({ root: raiz, configFile: raiz + 'vite.config.ts', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
-const { PLANOS } = await s.ssrLoadModule('/src/mundo3d/mapas/index.ts'), { ZONAS } = await s.ssrLoadModule('/src/mundo/actos.ts');
-const A = process.argv.slice(2).map(Number), sem = A.length % 4 === 1 ? A.pop() : 4242, p = PLANOS.a1_bosque(ZONAS.a1_bosque, sem), z = p.zona();
-for (let q = 0; q < A.length; q += 4) { const [x0, y0, w, h] = A.slice(q, q + 4); console.log(`x ${x0}..${x0 + w - 1}  y ${y0}..`); console.log('     ' + Array.from({ length: w }, (_, i) => ((x0 + i) % 10 ? ' ' : String(Math.floor((x0 + i) / 10) % 10))).join('')); for (let y = y0; y < y0 + h; y++) console.log(String(y).padStart(4) + ' ' + Array.from({ length: w }, (_, i) => { const x = x0 + i, o = y * p.W + x, c = p.cel[o]; if (c === 1) return z.bloq[o] ? 'B' : p.som[o] ? '~' : '.'; return c === 3 ? 'v' : c === 4 ? 'a' : c === 5 ? 'b' : ' '; }).join('')); }
-await s.close(); process.exit(0);

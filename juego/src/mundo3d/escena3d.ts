@@ -7,6 +7,7 @@ import { hacerTerreno, MARGEN, pisarDesde, type Terreno } from './terreno';
 import { cargarCapas, hacerSuelo, olvidaCapas, type Suelo } from './suelo';
 import { abrirLibro, injerta, ponerPiezas, type Injerto, type Libro, type Piezas } from './piezas';
 import { sembrar, type Hierba } from './hierba';
+import { Repite } from './arboleda3d';
 import { vestirMonte, type Sitio } from './taller';
 import { vestirBosque } from './arboleda3d';
 import { vestirCamposanto } from './camposanto3d';
@@ -45,15 +46,16 @@ import { RES, ZM } from '../nucleo/lienzo';
 import './guion_mina';
 import './guion_abadia'; import './guion_claustro';
 import './vivo_bosque';
-import './guion_hondo'; import './guion_cripta';
+import './guion_hondo'; import './guion_pozo'; import './guion_cripta';
 import './guion_camposanto';
+import './guion_paramo';
 import { ponerEnseres } from './enseres3d';
 import { cuerpoGente, vecinos3d } from './gente3d';
 import { Abadesa3D, conAbadesa3d, pedirAbadesa } from './abadesa3d';
 
 const G = globalThis as any;
 /** Qué zonas ya están en 3D y con qué piezas. */
-export const ZONAS3D: Record<string, { libro: string; cuerpos: string[] }> = { a1_paramo: { libro: 'paramo', cuerpos: ['arcanista', 'zombi', 'bandido', 'penitente', 'lobo_sombrio', 'necrofago', 'thor'] } };
+export const ZONAS3D: Record<string, { libro: string; cuerpos: string[] }> = { a1_paramo: { libro: 'paramo_chico', cuerpos: ['arcanista', 'zombi', 'bandido', 'penitente', 'lobo_sombrio', 'necrofago', 'thor'] } };
 /** De dónde salen las piezas, los suelos y los cuerpos: en el taller, la carpeta juego/acto1; publicado, al lado de la página (acto1.config.ts). */
 export let RAIZ = import.meta.env.DEV ? '/acto1/' : new URL('../acto1/datos/', document.baseURI).href; export const fijarRaiz = (r: string) => { RAIZ = r; };
 export const puede3d = (id: string) => !!G.__acto3d && !G.__sin3d && (!!ZONAS3D[id] || (!!PLANOS[id] && !G.__sinPlanos));
@@ -79,7 +81,7 @@ export class Mundo3D {
     let lp = libros.get(def.libro); if (!lp) libros.set(def.libro, (lp = abrirLibro(RAIZ + 'piezas/' + def.libro))); const [capas, libro] = await Promise.all([cuenta(cargarCapas(RAIZ + 'suelos', p.r, T3?.capas)), cuenta(lp), ...def.cuerpos.map((c) => cuenta(pedirModelo(c))), ...(llevaAbadesa(z.id) ? [pedirAbadesa().catch(() => null)] : [])]);
     if (!(libro as any).injertado) { (libro as any).injertado = true; await injertosDe(libro); }
     comunes.uMusgo.value = !T3 || T3.hierba ? 1 : 0; G.__donde3d = pl?.tema ?? ''; M.t = T3 ? hacerTerrenoPlano(z, T3, { mas: arcosDe(z) }) : hacerTerreno(z, { mas: arcosDe(z) }); await respiro(); M.suelo = hacerSuelo(M.t, capas); M.pz = ponerPiezas(z, libro, M.t, (o) => !VA_SOLO.test(o.id) && !/^m3_/.test(o.id), arcosDe(z)); await respiro();
-    if (T3 && T3.forma !== 'campo') { const pon = (x: number, y: number, w: number, r: number, c: [number, number, number], id: number) => { M.fijas.push({ x, y, z: w, r, c, id }); }; if (T3.forma === 'roca') { vestirCueva(z, M.t as TerrenoPlano, M.pz); bocasCueva(z, M.t as TerrenoPlano, M.pz, pon); } else { const O = new (OBRAS[pl?.tema ?? ''] ?? Obra)(z, M.t as TerrenoPlano, T3, M.pz); let n = 950; O.luz = (x, y, w, r, c) => pon(x, y, w, r, c, n++); O.arma(); } } else { if (pl?.tema === 'bosque') { const bo = vestirBosque(z, M.t as TerrenoPlano, M.pz); M.arboles = bo.arboles; M.colgar = bo.colgar; (M as any).bosque = bo; M.extra.push(bo.extra); } else if (pl?.tema === 'camposanto') { const ca = vestirCamposanto(z, M.t as TerrenoPlano, M.pz, (x, y, w, r, c, id) => M.fijas.push({ x, y, z: w, r, c, id })); M.arboles = ca.arboles; M.colgar = ca.colgar; (M as any).camposanto = ca; M.extra.push(ca.extra); } else { const mo = vestirMonte(z, M.t, M.pz); M.arboles = mo.arboles; M.colgar = mo.colgar; } } if (pl) ponerEnseres(z, M.t, M.pz, (x, y, w, r, c, id) => M.fijas.push({ x, y, z: w, r, c, id })); await respiro(); M.hierba = sembrar(z, M.t, SIEMBRA()); await respiro(); M.guion = new Guion3D(M); void M.mapa; await respiro(); M.estado = new Estado(M.t, M.pz, z.lluvia ? 0.8 : 0.1); M.lluvia = new Lluvia(M.t, MARGEN); M.poder = new Poderes3D(M, p); M.portales = new Portales3D(M, p); M.objetos = new Objetos3D(M, p); M.gestos = new Gestos3D(M); M.muertos = new Muertos3D(M); M.vigias = new Vigias3D(M); M.cuervos = new Cuervos3D(M); M.guion.engancha(); M.extra.push(M.poder, M.portales, M.objetos, M.muertos, M.vigias, M.cuervos, M.guion, new Haces3D(M, pl?.extra.haces ?? []), ...(pl ? [new Fauna3D(M, pl.extra.fauna)] : [])); if (llevaAbadesa(z.id)) M.extra.unshift(new Abadesa3D(M)); /* (antes que los poderes: lo que suelta ella lo dibuja ella) */
+    if (T3 && T3.forma !== 'campo') { const pon = (x: number, y: number, w: number, r: number, c: [number, number, number], id: number) => { M.fijas.push({ x, y, z: w, r, c, id }); }; if (T3.forma === 'roca') { vestirCueva(z, M.t as TerrenoPlano, M.pz); bocasCueva(z, M.t as TerrenoPlano, M.pz, pon); } else { const O = new (OBRAS[pl?.tema ?? ''] ?? Obra)(z, M.t as TerrenoPlano, T3, M.pz); let n = 950; O.luz = (x, y, w, r, c) => pon(x, y, w, r, c, n++); O.arma(); } } else { if (pl?.tema === 'bosque') { const bo = vestirBosque(z, M.t as TerrenoPlano, M.pz); M.arboles = bo.arboles; M.colgar = bo.colgar; (M as any).bosque = bo; M.extra.push(bo.extra); } else if (pl?.tema === 'camposanto') { const ca = vestirCamposanto(z, M.t as TerrenoPlano, M.pz, (x, y, w, r, c, id) => M.fijas.push({ x, y, z: w, r, c, id })); M.arboles = ca.arboles; M.colgar = ca.colgar; (M as any).camposanto = ca; M.extra.push(ca.extra); } else { const RE = pl && !G.__sinCopias ? new Repite(M.pz, M.pz.grupo) : null, mo = vestirMonte(z, M.t, M.pz, RE); M.arboles = mo.arboles; M.colgar = mo.colgar; if (RE) M.extra.push(RE); } } if (pl) ponerEnseres(z, M.t, M.pz, (x, y, w, r, c, id) => M.fijas.push({ x, y, z: w, r, c, id })); await respiro(); M.hierba = sembrar(z, M.t, SIEMBRA()); await respiro(); M.guion = new Guion3D(M); void M.mapa; await respiro(); M.estado = new Estado(M.t, M.pz, z.lluvia ? 0.8 : 0.1); M.lluvia = new Lluvia(M.t, MARGEN); M.poder = new Poderes3D(M, p); M.portales = new Portales3D(M, p); M.objetos = new Objetos3D(M, p); M.gestos = new Gestos3D(M); M.muertos = new Muertos3D(M); M.vigias = new Vigias3D(M); M.cuervos = new Cuervos3D(M); M.guion.engancha(); M.extra.push(M.poder, M.portales, M.objetos, M.muertos, M.vigias, M.cuervos, M.guion, new Haces3D(M, pl?.extra.haces ?? []), ...(pl ? [new Fauna3D(M, pl.extra.fauna)] : [])); if (llevaAbadesa(z.id)) M.extra.unshift(new Abadesa3D(M)); /* (antes que los poderes: lo que suelta ella lo dibuja ella) */
     M.escena.add(M.suelo.grupo, M.pz.grupo, M.hierba.grupo); p.amb = ambienteBase(); T3?.amb(p.amb); EXP0 = p.amb.exp; M.caida = new Caida3D(M); M.extra.push(M.caida); FL ??= new Fluidez3D(ralea); M.siega(); avance(1); return M;
   }
   /** El mapa pintado con esta tierra (el chico y el grande). */

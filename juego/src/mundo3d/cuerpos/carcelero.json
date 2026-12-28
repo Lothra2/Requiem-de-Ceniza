@@ -1,0 +1,224 @@
+{
+ "id": "carcelero",
+ "talla": 1.0,
+ "alto": 2.5,
+ "peso": 2.4,
+ "cortes": false,
+ "grupos": {},
+ "nota": "El carcelero, jefe del Pozo Profundo. La cadena llega a unos tres metros del cuerpo (seis celdas y media). El farol de la jaula cuelga de su propio resorte: su luz se mece con cada golpe. No se corta: muere con morir_1 y el farol queda prendido.",
+ "variantes": [
+  {
+   "n": "carcelero",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "luces": {
+  "luz_farol": {
+   "color": [
+    5.0,
+    2.25,
+    0.62
+   ],
+   "alcance": 12,
+   "tipo": "farol",
+   "nota": "cuelga adentro de la jaula y se mece"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.28
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.3,
+   "cada": [
+    8,
+    17
+   ],
+   "nota": "alza la cadena y mira las manos"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.12
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.1,
+    "prob": 3,
+    "nota": "una vuelta sobre la cabeza y el latigazo de lado a lado"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.1,
+    "prob": 2,
+    "nota": "de arriba abajo con las dos manos"
+   }
+  ],
+  "halar": {
+   "clip": "halar",
+   "mezcla": 0.1,
+   "nota": "suelta: la cadena sale; engancha: llega estirada; golpe: el tirón"
+  },
+  "golpe_piso": {
+   "clip": "golpe_piso",
+   "mezcla": 0.1,
+   "nota": "los dos puños al piso"
+  },
+  "rugir": {
+   "clip": "rugir",
+   "mezcla": 0.12,
+   "nota": "sacude la jaula y el farol bailotea"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.1
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.1
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.4,
+   "zancada": 3.022,
+   "natural": 2.22
+  },
+  {
+   "clip": "correr",
+   "desde": 3.4,
+   "zancada": 4.468,
+   "natural": 4.86
+  }
+ ],
+ "mezclaMarchas": 0.22,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_cad_1",
+    "tela_cad_2",
+    "tela_cad_3",
+    "tela_cad_4",
+    "tela_cad_5",
+    "tela_cad_6",
+    "tela_cad_7",
+    "tela_cad_8",
+    "tela_cad_9",
+    "tela_cad_10"
+   ],
+   "rigidez": 60,
+   "peso": 2.4,
+   "viento": 0,
+   "freno": 0.4,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_g1_1"
+   ],
+   "rigidez": 40,
+   "peso": 1.6,
+   "viento": 0,
+   "freno": 0.35,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_g2_1"
+   ],
+   "rigidez": 40,
+   "peso": 1.6,
+   "viento": 0,
+   "freno": 0.35,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_g3_1"
+   ],
+   "rigidez": 40,
+   "peso": 1.6,
+   "viento": 0,
+   "freno": 0.35,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_d_1",
+    "tela_d_2",
+    "tela_d_3",
+    "tela_d_4"
+   ],
+   "rigidez": 60,
+   "peso": 1.6,
+   "viento": 0.12,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_e_1",
+    "tela_e_2",
+    "tela_e_3",
+    "tela_e_4"
+   ],
+   "rigidez": 60,
+   "peso": 1.6,
+   "viento": 0.12,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2",
+    "tela_f_3",
+    "tela_f_4"
+   ],
+   "rigidez": 60,
+   "peso": 1.6,
+   "viento": 0.12,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_llaves_1",
+    "tela_llaves_2"
+   ],
+   "rigidez": 30,
+   "peso": 1.8,
+   "viento": 0.02,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "tela_farol_1"
+   ],
+   "rigidez": 22,
+   "peso": 1.4,
+   "viento": 0.05,
+   "freno": 0.22
+  }
+ ]
+}

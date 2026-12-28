@@ -1,0 +1,296 @@
+{
+ "id": "cultista",
+ "talla": 1.0,
+ "alto": 1.72,
+ "peso": 0.95,
+ "grupos": {
+  "1": "el báculo con su brasero",
+  "2": "el incensario",
+  "3": "el pecho abierto con la brasa",
+  "4": "el hábito entero",
+  "5": "la mano en puño",
+  "6": "la mano abierta",
+  "7": "la brasa de la boca"
+ },
+ "nota": "El cultista de la Brasa. Los bordes de la tela, las grietas de los brazos y la boca de la máscara brillan solos. El hueso `boca` está en la boca de la máscara (de ahí saca el fuego en lanzar).",
+ "variantes": [
+  {
+   "n": "baculo",
+   "grupos": [
+    1,
+    4,
+    5,
+    7
+   ],
+   "peso": 4
+  },
+  {
+   "n": "incensario",
+   "grupos": [
+    2,
+    4,
+    5,
+    7
+   ],
+   "peso": 3
+  },
+  {
+   "n": "pecho",
+   "grupos": [
+    3,
+    6,
+    7
+   ],
+   "peso": 3
+  }
+ ],
+ "luces": {
+  "luz_brasero": {
+   "color": [
+    4.6,
+    1.85,
+    0.46
+   ],
+   "alcance": 9.5,
+   "tipo": "antorcha",
+   "llama": 0.125,
+   "grupo": 1,
+   "nota": "solo con el báculo; los tizones ya vienen en la malla"
+  },
+  "luz_incienso": {
+   "color": [
+    2.2,
+    0.85,
+    0.22
+   ],
+   "alcance": 5.5,
+   "tipo": "brasa",
+   "grupo": 2,
+   "nota": "el globo que balancea: pide humo"
+  },
+  "luz_pecho": {
+   "color": [
+    3.2,
+    1.15,
+    0.28
+   ],
+   "alcance": 7,
+   "tipo": "brasa",
+   "grupo": 3
+  }
+ },
+ "apagaAlMorir": [
+  7
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.28
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.3,
+    "cada": [
+     8,
+     18
+    ],
+    "nota": "se quema la mano en la boca de la máscara (quema) y se ríe (risa)"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.07,
+    "prob": 3,
+    "nota": "cruzado de arriba abajo"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.07,
+    "prob": 2,
+    "nota": "una vuelta entera con los brazos abiertos"
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.09,
+   "nota": "junta: saca la lumbre de la boca; suelta: la tira con la zurda"
+  },
+  "llamar": {
+   "clip": "llamar",
+   "mezcla": 0.1,
+   "nota": "1,2 s: canta con los brazos en alto y despierta a los demás"
+  },
+  "rezar": {
+   "clip": "rezar",
+   "mezcla": 0.35,
+   "sale": "rezar_sale",
+   "nota": "hincado, va hasta el piso y vuelve"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.15
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.08
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.08
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.6,
+   "zancada": 2.716,
+   "natural": 2.41
+  },
+  {
+   "clip": "correr",
+   "desde": 3.6,
+   "zancada": 3.942,
+   "natural": 5.38
+  },
+  {
+   "clip": "rodear_l",
+   "zancada": 1.708,
+   "natural": 1.8
+  },
+  {
+   "clip": "rodear_r",
+   "zancada": 1.708,
+   "natural": 1.8
+  }
+ ],
+ "mezclaMarchas": 0.18,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.3,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.3,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_c_1",
+    "tela_c_2",
+    "tela_c_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.3,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_d_1",
+    "tela_d_2",
+    "tela_d_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.3,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_e_1",
+    "tela_e_2",
+    "tela_e_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.3,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2",
+    "tela_f_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.3,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_ml_1"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_mr_1"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "incienso_1",
+    "incienso_2",
+    "incienso_3",
+    "incienso_4",
+    "incienso_5"
+   ],
+   "rigidez": 20,
+   "peso": 1.4,
+   "viento": 0.05,
+   "freno": 0.4,
+   "fija": true,
+   "grupo": [
+    2
+   ]
+  }
+ ]
+}

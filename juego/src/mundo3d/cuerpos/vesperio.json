@@ -1,0 +1,227 @@
+{
+ "id": "vesperio",
+ "talla": 1.0,
+ "alto": 2.05,
+ "peso": 0.8,
+ "nota": "Vesperio. La vela va siempre en la izquierda y siempre derecha. La llama no es de fuego: es malla que brilla (violeta), así que `luz_vela` no lleva `llama`. La boca le alumbra por dentro nada más cuando la abre (`cantar`, un poco al hablar). `irse`: se bebe la llama (`bebe`), queda a oscuras en `apaga` (la luz se va sola) y se da vuelta; en `se_fue` el juego lo puede desvanecer. En `asustarse` no se asusta: le gusta el trueno.",
+ "mira": {
+  "huesos": {
+   "spine_03": 0.1,
+   "neck_01": 0.34,
+   "Head": 0.46
+  }
+ },
+ "luces": {
+  "luz_vela": {
+   "color": [
+    1.75,
+    0.86,
+    3.1
+   ],
+   "alcance": 8.5,
+   "tipo": "violeta",
+   "nota": "la vela que no es de fuego"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.5
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.5,
+    "cada": [
+     8,
+     16
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.5
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.6
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.4
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.3
+  },
+  "oficio": {
+   "clip": "cantar",
+   "mezcla": 0.7,
+   "nota": "sube, nota y calla marcan la voz"
+  },
+  "cantar": {
+   "clip": "cantar",
+   "mezcla": 0.7
+  },
+  "reverencia": {
+   "clip": "reverencia",
+   "mezcla": 0.35
+  },
+  "irse": {
+   "clip": "irse",
+   "mezcla": 0.4
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.632,
+   "natural": 1.62
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_g_1",
+    "tela_falda_g_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_h_1",
+    "tela_falda_h_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_a_1",
+    "tela_capa_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_b_1",
+    "tela_capa_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_c_1",
+    "tela_capa_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_d_1",
+    "tela_capa_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_e_1",
+    "tela_capa_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

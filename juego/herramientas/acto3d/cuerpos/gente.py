@@ -32,6 +32,12 @@ def derecho(V, N, T):
     g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); k = (g * N[T].sum(1)).sum(1) < 0; T = T.copy(); T[k] = T[k][:, ::-1]; return T
 
 TORSO = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r']      # los huesos de una prenda sin mangas (si se deja el antebrazo, la mano que cuelga al lado se lleva la cadera)
+def parejo(W, T, it=8):
+    """Los pesos emparejados de vecino a vecino: sin costuras donde se juntan dos maneras de pesar."""
+    from scipy.sparse import coo_matrix
+    n = len(W); E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); A = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (n, n)).tocsr(); A.data[:] = 1; d = np.asarray(A.sum(1)).ravel()[:, None]
+    for _ in range(it): W = .5 * W + .5 * (A @ W) / np.maximum(d, 1)
+    return W
 class Persona:
     """`alto`: lo que mediría derecho. `largos`: {hueso: por cuánto se estira lo que le sigue}. `postura`: {hueso: (adelante, de lado, girado)} en grados. `brazos`: {lado: (hacia dónde va el brazo, el antebrazo, los dedos, el pulgar)}. `pies`: {lado: (x, z, hacia dónde mira)}."""
     def __init__(s, id_, alto=1.75, kc=1.20, km=1.26, largos=None, hombros=1.0, postura=None, brazos=None, pies=None, baja=.010, atras=0.0, semilla=1):
@@ -84,9 +90,9 @@ class Persona:
     def mete(s, nombre, V, N, T, K, M=(.8, 0, 0, 0), W=None, meta=9999, parte=10, grupo=0, cuida=None, color=.012, liviana=.33, borde=60.0, rig=1.0, nivel=None, piso=.32):
         """Suma una pieza ya pintada. W: el nombre de un hueso o la tabla de pesos (puntos x huesos)."""
         n = len(V); W = s.tabla(n, **{W: 1.0}) if isinstance(W, str) else W; P = Pieza(nombre, V, N, T, np.clip(K, 0, 1), M, C.mejores(W / np.maximum(W.sum(1, keepdims=True), 1e-9), np.arange(W.shape[1])), parte, grupo, rig, meta, cuida, color, liviana, borde); P.nivel, P.piso = nivel, piso; s.L.append(P); return P
-    def cara(s, tono, meta=(1250, 460), h=.0021, piso=.66, **q):
-        """Esculpe y pinta la cabeza: la de jugar y la liviana, cada una con su pintura. Los parámetros de la forma son los de `gente_cara.CARA`; los demás, los de `pinta_piel`."""
-        qf = {k: v for k, v in q.items() if k in CA.CARA}; qp = {k: v for k, v in q.items() if k not in CA.CARA}; c = s.masa(); hh, R, k, loc = CA.marco(c, s.kc); CA.rostro(c, s.kc, qf); V, N, T, tg = c.malla(h); y = V[:, 1] - s.w('spine_03', (0, 1.462, 0))[1]; V, T, N, tg = C.recorta(V, T, y, N, tg); N, tg = u_(N), np.round(tg[:, 0]).astype(int); p = loc(V); W = s.cabeza_pesos(V); s.piel = tono; s.rasgos = qf; cui = CA.cuida_cara(p, tg)
+    def cara(s, tono, meta=(1250, 460), h=.0021, piso=.66, mas=None, pesos=None, **q):
+        """Esculpe y pinta la cabeza: la de jugar y la liviana, cada una con su pintura. Los parámetros de la forma son los de `gente_cara.CARA`; los demás, los de `pinta_piel`. `mas(c, h)`: lo que se le suma a la cara (cera, verrugas); `pesos(p, W)`: para darle quijada."""
+        qf = {k: v for k, v in q.items() if k in CA.CARA}; qp = {k: v for k, v in q.items() if k not in CA.CARA}; c = s.masa(); hh, R, k, loc = CA.marco(c, s.kc); CA.rostro(c, s.kc, qf); mas and mas(c, hh); V, N, T, tg = c.malla(h); y = V[:, 1] - s.w('spine_03', (0, 1.462, 0))[1]; V, T, N, tg = C.recorta(V, T, y, N, tg); N, tg = u_(N), np.round(tg[:, 0]).astype(int); p = loc(V); W = s.cabeza_pesos(V); W = pesos(p, W) if pesos else W; s.piel = tono; s.rasgos = qf; cui = CA.cuida_cara(p, tg)
         for nv in (0, 1): K, M = CA.pinta_piel(V, N, T, tg, p, qf, tono, s.s0 + 10, bool(nv), **qp); s.mete('cara' if not nv else 'cara_lejos', V, N, T, K, M, W, meta[nv], 1, 0, cui, .034, 1.0, nivel=nv, piso=piso)
         return hh, R, k, loc
     def mano(s, l, tono=None, meta=300, gordo=1.0, seca=.5, h=.0026, piso=.58, manga=-.02, ceniza=.5, mugre=0.0, guante=None, brazo=None, pinta=None, **q):
@@ -100,12 +106,12 @@ class Persona:
         if pinta: K = np.clip(pinta(K, V, N, a, cv), 0, 1)
         return s.mete(f'mano_{l}', V, N, T, K, (.56 if guante is None else .74, 0, .20 if guante is None else 0, 0), X, meta, 3 if l == 'l' else 5, 0, None, .016, .36, piso=piso)
     def prenda(s, nombre, esculpe, tonos, s0=50, h=.0050, pliega=None, gasto=.7, veta=.55, it=4, M=(.90, 0, .08, 0), meta=1200, corta=None, pesos=None, ceniza=.30, pinta=None, piso=.32, parte=0, **k):
-        """Algo cosido o de cuero que va pegado al cuerpo: se esculpe (`esculpe(c)`), se arruga (`pliega(c)`: tramos), se pinta con sus tres tonos y se ata. `corta(V, tg)`: lo que queda (positivo). `pesos`: huesos, o una función de los puntos. Da (V, W, c)."""
+        """Algo cosido o de cuero que va pegado al cuerpo: se esculpe (`esculpe(c)`), se arruga (`pliega(c)`: tramos), se pinta con sus tres tonos y se ata. `corta(V, tg)`: lo que queda (positivo). `pesos`: huesos, una función de los puntos, 'torso' (sin mangas) o 'mangas' (el tronco no sigue al brazo que cuelga al lado). Da (V, W, c)."""
         c = s.masa(); esculpe(c); V, N, T, tg = c.malla(h); tg = tg[:, 0] if np.ndim(tg) > 1 else tg
         if pliega: V, N = C.pliega(V, N, T, pliega(c), 1.0, s.s0 + s0)
         K, n1, _, cv = manto(V, N, T, *tonos, s.s0 + s0, it, gasto, veta); K[tg == 4] = np.asarray(tonos[2]) * .55; K = mez(K, CENIZA, ceniza * sm(.2, .8, N[:, 1] + .3 * n1))
         if pinta: K = pinta(K, V, N, tg, n1, cv)
-        W = pesos(V) if callable(pesos) else s.torso_pesos(V, c) if pesos == 'torso' else s.carne_pesos(V, c, pesos); M = np.broadcast_to(np.asarray(M, float), (len(V), 4)).copy()
+        W = pesos(V) if callable(pesos) else s.torso_pesos(V, c) if pesos == 'torso' else parejo(np.where((tg == 1)[:, None], s.carne_pesos(V, c), s.torso_pesos(V, c)), T) if pesos == 'mangas' else s.carne_pesos(V, c, pesos); M = np.broadcast_to(np.asarray(M, float), (len(V), 4)).copy()
         if corta: V, T, N, K, W, M = C.recorta(V, T, corta(V, tg), N, K, W, M); N = u_(N)
         s.mete(nombre, V, N, T, K, M, W, meta, parte, piso=piso, **k); return V, W, c
     def suma(s, nombre, O, hueso, o=None, R=None, piso=.45, liviana=.45, parte=10, grupo=0, meta=9999, color=.02, **k):
@@ -126,10 +132,21 @@ class Persona:
         for m in s.L: m.cuaja()
         fi, mo = sum(len(m.j[2]) for m in s.L if m.nivel == 1 or (m.nivel is None and m.liviana >= 1)), [m for m in s.L if m.nivel is None and m.liviana < 1]; su = sum(len(m.j[2]) * m.liviana for m in mo); q = min(1.0, max(.3, (liviana - fi) / max(su, 1)))
         for m in mo: m.liviana *= q
+        for b, nom, col, ad in getattr(s, 'forros', []):                                              # el forro: la misma malla ya cuajada, dada vuelta y un pelo adentro (así nunca asoma), en los dos niveles
+            m = next(x for x in s.L if x.nombre == b); v, N, t, pa, K, Mm, ao, I, W, r = m.j; t1, p1 = C.liviana_de(v, t, pa, max(4, int(len(t) * m.liviana * .62))); L_ = []; col = np.asarray(col, float); kf = np.clip(col * (1 + .25 * rn(v, (26, 6, 26), 77, 2))[:, None], 0, 1)
+            for nv, (tt, pp) in enumerate(((t, pa), (t1, p1))):
+                for fo in (0, 1): x = Pieza.__new__(Pieza); x.__dict__.update(m.__dict__); x.nombre = (nom if fo else b) + ('' if nv == 0 else '_lejos'); x.nivel = nv; x.liviana = 1.0; x.j = (v - N * ad, -N, tt[:, ::-1].copy(), pp, kf, Mm * [.9, 1, 1, 1], ao, I, W, r) if fo else (v, N, tt, pp, K, Mm, ao, I, W, r); L_.append(x)
+            i = s.L.index(m); s.L[i:i + 1] = L_
         C.oclusion_j(s.L)
         for m in s.L: j = list(m.j); j[6] = m.piso + (1 - m.piso) * j[6] ** .9; m.j = tuple(j)
         a, b = (sum(len(m.j[2]) * (1 if n == 0 else (m.liviana if m.nivel is None else 1)) for m in s.L if m.nivel in (None, n)) for n in (0, 1)); dice(s.id, 'cuajado:', {m.nombre: len(m.j[2]) for m in s.L}, f'= {int(a)} y {int(b)} triángulos, {s.nb} huesos')
-    def guarda(s, que='armado'): pickle.dump({k: v for k, v in s.__dict__.items() if k != 'c'}, open(f'{s.D}/{que}.pkl', 'wb'))
+    def aligera(s):
+        """Ya cuajada, cada pieza suelta su malla densa (pesaban 100 MB por persona): queda la del juego y por dónde de su paño va cada punto."""
+        for m in s.L:
+            if m.tela and len(m.tela[1]) != len(m.j[0]): m.tela = (m.tela[0], m.tela[1][m.de_j]); m.de_j = np.arange(len(m.j[0]))
+            for a in ('V', 'N', 'T', 'C', 'M', 'I', 'W', 'rig', 'ao', 'parte', 'grupo', 'cuida'): setattr(m, a, None)
+        return s
+    def guarda(s, que='armado'): s.aligera(); pickle.dump({k: v for k, v in s.__dict__.items() if k != 'c'}, open(f'{s.D}/{que}.pkl', 'wb'))
     def vuelve(s, que='armado'): s.__dict__.update(pickle.load(open(f'{s.D}/{que}.pkl', 'rb'))); s.c = C.Carne(s.post.copia(), s.base, s.e); return s
 
 # ---------------------------------------------------------------- el archivo

@@ -393,7 +393,7 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
   h.d.zona = zid; h.d.acto = def.acto;
   if (def.tipo === 'pueblo') { h.vida = h.vidaMax; h.mana = h.c.manaMax; }
   j.npcs = def.tipo === 'pueblo' ? crearNpcs(j.zona, j.heroe.d) : [];
-  if (def.tipo === 'pueblo') prepararPueblo(j); // (pueblo vivo: oficios, talleres y los que caminan; `__puebloQuieto` lo apaga)
+  if (def.tipo === 'pueblo' && !(globalThis as any).__gente3d?.(j)) prepararPueblo(j); // (pueblo vivo: oficios, talleres y los que caminan; `__puebloQuieto` lo apaga)
   j.jefe = null;
   if (def.tipo === 'pueblo' && !h.d.viajes.includes(zid)) h.d.viajes.push(zid);
   // misión de llegar
@@ -2213,7 +2213,7 @@ export function actualizar(j: Juego, dt: number) {
   }
   // los PNJ te siguen con la mirada cuando te acercas (giran por sectores, sin saltos) y vuelven a lo suyo cuando te vas
   // (pueblo vivo, juego/pueblo_vivo.ts: trabajan, caminan y te miran; con `__puebloQuieto`, lo de antes)
-  if (!actualizarPueblo(j, dt)) for (const n of j.npcs) { n.t += dt; quietoMirando(j, n, dt); }
+  if (!(globalThis as any).__gente3dPaso?.(j, dt) && !actualizarPueblo(j, dt)) for (const n of j.npcs) { n.t += dt; quietoMirando(j, n, dt); }
   actualizarProyectiles(j, dt);
   actualizarAreas(j, dt);
   // cuervos

@@ -186,7 +186,7 @@ if __name__ == '__main__':
     q = sys.argv[1] if len(sys.argv) > 1 else 'carne'
     if q == 'carne': carne(); panos()
     if q == 'armar':
-        import pickle; L, esq, P = armar(); pickle.dump((L, esq), open(f'{D}/armado.pkl', 'wb')); print(len(esq.n), 'huesos', {m.nombre: len(m.j[2]) for m in L}); I = []
+        L, esq, P = armar(); h_.guarda(L, esq, D); print(len(esq.n), 'huesos', {m.nombre: len(m.j[2]) for m in L}); I = []
         from PIL import Image
         for v in VARIANTES: X = C.juntos(L, v['grupos']); print(v['n'], len(X[2])); C.mirar(X[0], X[1], X[2], X[3], X[4], f'{D}/v_{v["n"]}.png', k=5, tam=(70, 92), pie=(35, 82), rumbos=(45, 0, -45, 135, 180), col=5, chico=False); I.append(Image.open(f'{D}/v_{v["n"]}.png'))
         O = Image.new('RGB', (I[0].width, sum(i.height for i in I))); y = 0

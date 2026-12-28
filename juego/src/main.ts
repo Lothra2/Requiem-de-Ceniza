@@ -13,7 +13,7 @@ import { alista3d, entrar3d, m3, puede3d, salir3d } from './mundo3d/escena3d';
 import { separaGrupos } from './mundo3d/separa3d';
 import { heroeActo1, conLlaves } from './mundo3d/demo';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d } from './mundo3d/llegada';
-import { caminoCerrado, AVISO, despertarEn } from './mundo3d/muestra';
+import { caminoCerrado, AVISO, empiezaEn } from './mundo3d/muestra';
 import { dibujarCaida as caida3d } from './mundo3d/caida3d';
 import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
@@ -857,6 +857,8 @@ function controlar(jj: Juego, dt: number) {
     const pp = jj.zona.tipo === 'pueblo' ? jj.zona.entradas.portal : jj.portal ? [jj.portal.x, jj.portal.y] : null;
     if (pp && llega(pp[0], pp[1], 2)) { (h as any).portal = false; if (jj.zona.tipo === 'pueblo' && jj.portal) { zonaPendiente = { id: (jj as any).portalZona, entrada: '__portal' }; } else zonaPendiente = { id: PUEBLO_DE[jj.zona.acto], entrada: 'portal' }; }
   }
+  // (acto 1 en 3D) las bocas de los mapas dibujados se cruzan caminando: escaleras, cuevas y puertas (`pisa`). Las cuerdas y los sellos, solo con clic
+  if (!zonaPendiente && !umbralQuieto(jj)) for (const s of jj.zona.salidas) if ((s as any).pisa && s.obj && !(s.sello && estadoMision(h.d, s.sello) === 0) && dist(h.x, h.y, s.cx + 0.5, s.cy + 0.5) < 1.05 && (h.camino || h.acc === 'correr' || h.acc === 'caminar')) { zonaPendiente = { id: s.destino, entrada: s.entrada }; (h as any).salida = null; break; }
   // salidas por caminar encima (bordes de exteriores)
   // sin elegirla: solo si caminas hasta el borde mismo, por el centro del umbral (antes bastaba rozarla a 1.6 casillas)
   if (!zonaPendiente && jj.zona.tipo !== 'mazmorra') for (const s of jj.zona.salidas) if (!s.obj && dist(h.x, h.y, s.cx + 0.5, s.cy + 0.5) < 0.85 && (h.camino || h.acc === 'correr' || h.acc === 'caminar')) { zonaPendiente = { id: s.destino, entrada: s.entrada }; break; }
@@ -881,9 +883,9 @@ function revivir(jj: Juego) {
   if (jz?.jefe && !vj.has(jz.id) && h.d.nivel < nivelEnDificultad(jz.nivel, h.d.dificultad) + 2 && jj.monstruos.some((m) => !m.muerto && m.def.id === jz.jefe && Math.hypot(m.x - h.x, m.y - h.y) < 16)) {
     vj.add(jz.id); setTimeout(() => msg(jj, jz.acto === 1 ? ['Odrán: «Eso de allá abajo te queda grande todavía. Junta fuerza en el Bosque y el Camposanto, y vuelve.»', 'Odran: "That thing down there is still too much for you. Gather strength in the Wood and the Churchyard, then come back."'] : ['La Marca arde bajo la piel: todavía no. Junta fuerza en otras tierras y vuelve.', 'The Mark burns under your skin: not yet. Gather strength in other lands and come back.'], '#d8c8a0'), 2500);
   }
-  zonaPendiente = despertarEn() ?? { id: PUEBLO_DE[h.d.acto], entrada: 'centro' };
+  zonaPendiente = { id: PUEBLO_DE[h.d.acto], entrada: 'centro' };
   if (enCuerpo) setTimeout(() => msg(jj, ['Tu cuerpo quedó donde caíste, con todo lo que llevabas puesto. Ve a buscarlo: la calavera del mapa lo marca.', 'Your body lies where you fell, with everything you wore. Go and get it: the skull on the map marks it.'], '#e8dcc0'), 1200);
-  if (despertarEn()) msg(jj, [`La brasa te levanta bajo el arco. Perdiste ${perdido} de oro.`, `The ember raises you beneath the arch. You lost ${perdido} gold.`], '#ff9a6a'); else msg(jj, xpMenos > 0 ? [`Despiertas junto al fuego. Perdiste ${perdido} de oro y ${xpMenos} de experiencia.`, `You wake by the fire. You lost ${perdido} gold and ${xpMenos} experience.`] : [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
+  msg(jj, xpMenos > 0 ? [`Despiertas junto al fuego. Perdiste ${perdido} de oro y ${xpMenos} de experiencia.`, `You wake by the fire. You lost ${perdido} gold and ${xpMenos} experience.`] : [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
 }
 function usarObjeto(jj: Juego, o: ObjZ) {
   (ui as any).origen = [o.cx + 0.5, o.cy + 0.5];
@@ -1516,7 +1518,7 @@ async function arrancar() {
     await esperarPortada();
   } catch (e) { console.error(e); cargaMsg = 'Error: ' + e; return; }
   prepararHud();
-  if (ACTO3D) { ganchos(); const d = heroes[0] ?? heroeActo1(); conLlaves(d); if (!heroes.length) heroes.unshift(d); guardarPartidas(); const c = JSON.parse(JSON.stringify(d)); c.zona = 'a1_paramo'; delete c.pos; await empezarPartida(c); return; } // (siempre se llega por el arco del Refugio)
+  if (ACTO3D) { ganchos(); const d = heroes[0] ?? heroeActo1(); conLlaves(d); if (!heroes.length) heroes.unshift(d); guardarPartidas(); const c = JSON.parse(JSON.stringify(d)); c.zona = empiezaEn(d).id; delete c.pos; await empezarPartida(c); return; } // (la primera vez se llega por el arco, después junto al fuego)
   let vista = false; try { vista = localStorage.getItem('marca.intro') === '1'; } catch { /* */ }
   estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntroDe(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
   aplicarMusicaEstado(); ganchos();

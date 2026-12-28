@@ -307,7 +307,7 @@ if __name__ == '__main__':
         for p, k in zip(P, ((.45, .25, .25), (.25, .42, .22))): N, T = afuera(p.X0, p.T, campo); L.append((p.X0, N, T, k))
         C.crudo(L, f'{D}/carne.png', k=5, rumbos=(45, 0, -45, 180), col=4, chico=False)
     if q == 'armar':
-        import pickle; L, esq, P = armar(); pickle.dump((L, esq), open(f'{D}/armado.pkl', 'wb')); print(len(esq.n), 'huesos', {m.nombre: len(m.j[2]) for m in L}); O = []
+        L, esq, P = armar(); h_.guarda(L, esq, D); print(len(esq.n), 'huesos', {m.nombre: len(m.j[2]) for m in L}); O = []
         for v in VARIANTES: X = C.juntos(L, v['grupos']); print(v['n'], len(X[2])); C.mirar(X[0], X[1], X[2], X[3], X[4], f'{D}/v_{v["n"]}.png', k=5, tam=(80, 92), pie=(40, 80), rumbos=(45, 0, -45, 135, 180), col=5)
         from PIL import Image; I = [Image.open(f'{D}/v_{v["n"]}.png') for v in VARIANTES]; O = Image.new('RGB', (I[0].width, sum(i.height for i in I))); y = 0
         for i in I: O.paste(i, (0, y)); y += i.height

@@ -111,6 +111,30 @@ def bulto(b, h, desplaza=None, caja=None):
     V, N, T = b.cocer(h, caja)
     if desplaza is not None: V = V + N * desplaza(V, N)[:, None]; N = cb.normales_malla(V, T)
     return V, N, T
+def cincel(V, N, T, sep=.07, w=.88, dado=3, giro=.10):
+    """La piedra a golpes de cincel: reparte la piel en lascas y aplasta cada una contra su plano. Queda en planos con el canto vivo."""
+    from scipy.spatial import cKDTree
+    k = cb.siembra(V, N, np.ones(len(V)), sep, 6000, dado); P, M = V[k], uni(N[k] + np.random.default_rng(dado).normal(0, giro, (len(k), 3))); e = sep * .9; j = cKDTree(np.concatenate([P, M * e], 1)).query(np.concatenate([V, N * e], 1))[1]; d = ((V - P[j]) * M[j]).sum(1); X = V - M[j] * np.clip(d, -sep * .30, sep * .30)[:, None] * w; return X, cb.normales_malla(X, T), j
+def cantos(X, F, ang=34, D=None):
+    """Parte los puntos donde la malla dobla más de `ang` grados, para que el canto se vea vivo. D: lo que viaja con cada punto (dict). Devuelve X, N, F, D."""
+    fn = np.cross(X[F[:, 1]] - X[F[:, 0]], X[F[:, 2]] - X[F[:, 0]]); ar = np.linalg.norm(fn, axis=1, keepdims=True); fu = fn / (ar + 1e-15); co = math.cos(gr(ang)); de = [[] for _ in range(len(X))]; [de[v].append((f, c)) for f, t in enumerate(F) for c, v in enumerate(t)]; F2 = np.array(F).copy(); V2, N2, ix = [], [], []
+    for v, L in enumerate(de):
+        gru = []
+        for f, c in L:
+            for q in gru:
+                if fu[f] @ uni(q[0]) > co: q[0] = q[0] + fn[f]; q[1].append((f, c)); break
+            else: gru.append([fn[f].copy(), [(f, c)]])
+        for n, M in gru:
+            for f, c in M: F2[f, c] = len(V2)
+            V2.append(X[v]); N2.append(uni(n)); ix.append(v)
+    ix = np.array(ix, int); return np.array(V2).reshape(-1, 3), np.array(N2).reshape(-1, 3), F2.astype(np.int32), {k: np.asarray(d)[ix] for k, d in (D or {}).items()}, ix
+def liviana_partida(X, Nn, F, V2, N2, ix, tris, ang=34):
+    """La liviana de una malla con los cantos partidos: se aliviana la entera y a cada esquina se le da, de los puntos partidos de ese lugar, el que mejor mira para donde mira la cara."""
+    T = cb.liviana(X, Nn, F, tris); de = {}; [de.setdefault(int(v), []).append(k) for k, v in enumerate(ix)]; o = np.zeros_like(T)
+    for t, tr in enumerate(T):
+        n = np.cross(X[tr[1]] - X[tr[0]], X[tr[2]] - X[tr[0]])
+        for c, v in enumerate(tr): q = de.get(int(v)); o[t, c] = q[int(np.argmax([N2[k] @ n for k in q]))]
+    return o
 def ligera(p, tris, fino=None): p.T2 = cb.liviana(p.V, p.N, p.T, tris, fino); return p
 def solo_lejos(p): p.T2 = p.T; p.T = p.T[:0]; return p      # (solo existe en la liviana: los ojos más grandes del teléfono)
 def cuentas(L):
@@ -249,6 +273,26 @@ def pendulo(X, dt, hz, freno, bucle=False, tope=1.2):
         o.append(q.copy())
         for _ in range(m): v = v + (-w * w * (1 + np.clip(A[i, 1] / 9.8, -.8, 2)) * q - 2 * freno * w * v - A[i, [0, 2]] / L) * dt / m; q = q + v * dt / m; q = np.clip(q, -tope, tope)
     o = np.array(o); return np.concatenate([o[4 * (n - 1):4 * (n - 1) + n - 1], o[4 * (n - 1):4 * (n - 1) + 1]]) if bucle else o
+def desarma(E, clip, t0, piezas, V, ev=None, **k):
+    """Desde el segundo t0 el cuerpo se parte: cada pieza cae por su cuenta y con lo que traía. piezas: {nombre: dict(h=[huesos que van juntos, el primero manda], v=empujón, w=giro)}; V: {hueso: sus puntos en reposo}. Lo que no está en ninguna pieza sigue a su padre. Cambia el clip y lo devuelve."""
+    fps = clip['fps']; n = len(clip['q']); i0 = int(round(t0 * fps)); O0, R0 = pose(E, clip, i0); O1, _ = pose(E, clip, max(0, i0 - 1)); de = {}
+    for q, d in piezas.items():
+        for h in d['h']: de[E[h]] = q
+    for i in range(len(E)):
+        if i not in de: de[i] = de.get(E.p[i])
+    sim = {}
+    for q, d in piezas.items():
+        P = np.concatenate([(V[E.n[i]] - E.a[i]) @ R0[i].T + O0[i] for i in range(len(E)) if de[i] == q and E.n[i] in V and len(V[E.n[i]])]); c = P.mean(0); m = E[d['h'][0]]; sim[q] = (c, *piso_plano(P - c, (n - 1 - i0) / fps, c, np.eye(3), v3(d['v']) + (O0[m] - O1[m]) * fps * .5, d['w'], fps, **{**k, **d.get('k', {})}))
+    Q = cb.m_de(np.asarray(clip['q'], float)); pi = {q: np.array(x, float) for q, x in (clip.get('pistas') or {}).items()}
+    for f in range(i0, n):
+        R, O = np.empty_like(R0), np.empty_like(O0)
+        for i in range(len(E)): c, X, G = sim[de[i]]; g = G[f - i0]; R[i] = g @ R0[i]; O[i] = X[f - i0] + g @ (O0[i] - c)
+        for i in range(len(E)):
+            p = E.p[i]
+            if p < 0: Q[f, i] = R[i]; clip['raiz'][f] = O[i] - E.a[i]; continue
+            Q[f, i] = R[p].T @ R[i]; t = R[p].T @ (O[i] - O[p]) - (E.a[i] - E.a[p])
+            if np.abs(t).max() > 1e-5 or E.n[i] in pi: pi.setdefault(E.n[i], np.zeros((n, 3)))[f] = t
+    clip['q'] = cb.q_de(Q); clip['pistas'] = pi; clip['ev'].update(ev or {}); return clip
 def pose(E, clip, i):
     """La posición y el giro de cada hueso en el mundo (con las pistas), como los arma cuerpo.ts."""
     Q = cb.m_de(clip['q'][i]); pi = {E[n]: X[i] for n, X in (clip.get('pistas') or {}).items()}; n = len(E); R, O = np.empty((n, 3, 3)), np.empty((n, 3))

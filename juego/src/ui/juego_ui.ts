@@ -1,6 +1,6 @@
 // La interfaz dentro del juego: barra de abajo con orbes, cinturón y habilidades; inventario, ficha, habilidades,
 // cofre, tiendas, diálogos, piedras de viaje, misiones, mapa y menú.
-import { rumboMuestra } from '../mundo3d/muestra';
+import { pasoCerrado } from '../mundo3d/muestra';
 import { mundo3dDe } from '../mundo3d/escena3d';
 import { hudPintado, marcoMinimapa, misionPintada, penumbra, aroMinimapa, placaEnemigo } from './hud_piezas';
 import { vozAbajo } from './historia_ui';
@@ -1918,7 +1918,6 @@ function siguienteZona(desde: string, hasta: string): string | null {
 const puebloDe = (acto: number) => PUEBLO_DE[acto] ?? Object.keys(ZONAS).find((k) => ZONAS[k].acto === acto && ZONAS[k].tipo === 'pueblo') ?? '';
 /** La misión principal en curso del acto, qué hay que hacer y por qué zona seguir para llegar. Sirve al HUD de PC y al táctil. */
 export function rumboMision(j: Juego): { nombre: string; objetivo: string; paso: string | null; vuelve: boolean } | null {
-  { const q = rumboMuestra(j); if (q) return q; } // (la página del acto 1 en 3D)
   const d = j.heroe.d;
   let m = MISIONES.find((q) => q.acto === d.acto && !q.lateral && (d.misiones[q.id] ?? 0) >= 1 && (d.misiones[q.id] ?? 0) < 3);
   let destino = '', objetivo = '', vuelve = false;
@@ -1932,7 +1931,7 @@ export function rumboMision(j: Juego): { nombre: string; objetivo: string; paso:
     destino = puebloDe(m.acto); objetivo = `${T('Habla con', 'Speak with')} ${TT(NPCS[quienDa(m, d)]?.nombre ?? ['', ''])} · ${TT(ZONAS[destino]?.nombre ?? ['', ''])}`;
   }
   const sig = siguienteZona(j.zona.id, destino);
-  const paso = sig ? `${T('Sigue por', 'Head to')}: ${TT(ZONAS[sig].nombre)}` : null;
+  const ce = pasoCerrado(destino) ?? (sig ? pasoCerrado(sig) : null), paso = ce ? TT(ce) : sig ? `${T('Sigue por', 'Head to')}: ${TT(ZONAS[sig].nombre)}` : null;
   return { nombre: TT(m.nombre), objetivo, paso, vuelve };
 }
 /** La misión en curso en el HUD de PC: arriba a la izquierda, con por dónde seguir. `__sinRumbo` la apaga. */

@@ -1,0 +1,251 @@
+{
+ "id": "caballero_muerto",
+ "talla": 1.0,
+ "alto": 2.05,
+ "peso": 2.0,
+ "grupos": {
+  "1": "espadón",
+  "2": "brazo izquierdo de siempre",
+  "3": "brazo del escudo y su escudo",
+  "4": "maza",
+  "5": "el yelmo puesto",
+  "6": "el descabezado: el cuello abierto y el yelmo al cinto",
+  "8": "cera vieja",
+  "9": "velas de altar encendidas",
+  "11": "tabardo vino",
+  "12": "mantel de altar",
+  "14": "el frío del yelmo del cinto",
+  "15": "el frío del yelmo puesto"
+ },
+ "nota": "El caballero sin descanso. Arrastra el arma y la alza con todo el cuerpo. El que lleva escudo tiene otro brazo izquierdo (grupo 3) con sus propios huesos: los clips son los mismos para todos.",
+ "variantes": [
+  {
+   "n": "espadon",
+   "grupos": [
+    1,
+    2,
+    5,
+    8,
+    11,
+    15
+   ],
+   "peso": 4
+  },
+  {
+   "n": "escudero",
+   "grupos": [
+    3,
+    4,
+    5,
+    11,
+    15
+   ],
+   "peso": 3
+  },
+  {
+   "n": "descabezado",
+   "grupos": [
+    1,
+    2,
+    6,
+    11,
+    14
+   ],
+   "peso": 2
+  },
+  {
+   "n": "altar",
+   "grupos": [
+    2,
+    4,
+    5,
+    9,
+    12,
+    15
+   ],
+   "peso": 0,
+   "talla": 1.08
+  }
+ ],
+ "luces": {
+  "luz_ojos": {
+   "color": [
+    0.42,
+    1.35,
+    1.75
+   ],
+   "alcance": 4.5,
+   "tipo": "frío",
+   "grupo": 15
+  },
+  "luz_cinto": {
+   "color": [
+    0.42,
+    1.35,
+    1.75
+   ],
+   "alcance": 4.5,
+   "tipo": "frío",
+   "grupo": 14
+  },
+  "luz_velas": {
+   "color": [
+    3.0,
+    1.35,
+    0.4
+   ],
+   "alcance": 7.5,
+   "tipo": "vela",
+   "grupo": 9,
+   "nota": "solo el del altar"
+  }
+ },
+ "apagaAlMorir": [
+  14,
+  15
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.28
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.3,
+   "cada": [
+    7,
+    16
+   ],
+   "nota": "se queda dormido de pie y algo lo despierta"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.12
+  },
+  "arrastrar": {
+   "clip": "arrastrar",
+   "mezcla": 0.3,
+   "nota": "la marcha lenta, arrastrando el arma con las dos manos"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.1,
+    "prob": 3,
+    "nota": "del piso para arriba, de derecha a izquierda"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.1,
+    "prob": 2,
+    "nota": "la alza sobre el hombro y la deja caer"
+   }
+  ],
+  "embestir": {
+   "clip": "embestir",
+   "mezcla": 0.1,
+   "nota": "carga con el hombro izquierdo (o con el escudo)"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.25
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.1
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.1
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.2,
+   "zancada": 2.562,
+   "natural": 2.03
+  },
+  {
+   "clip": "correr",
+   "desde": 3.2,
+   "zancada": 3.811,
+   "natural": 4.54
+  }
+ ],
+ "mezclaMarchas": 0.22,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2",
+    "tela_f_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.35,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_g_1",
+    "tela_g_2",
+    "tela_g_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.35,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_h_1",
+    "tela_h_2",
+    "tela_h_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.35,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_i_1",
+    "tela_i_2",
+    "tela_i_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.35,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_yelmo_1"
+   ],
+   "rigidez": 45,
+   "peso": 2.2,
+   "viento": 0.0,
+   "freno": 0.4,
+   "grupo": [
+    6
+   ]
+  }
+ ]
+}

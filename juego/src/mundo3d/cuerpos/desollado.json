@@ -1,0 +1,311 @@
+{
+ "id": "desollado",
+ "talla": 1.0,
+ "alto": 1.56,
+ "peso": 0.7,
+ "grupos": {
+  "1": "el pellejo entero con las mangas vacías",
+  "2": "la cara vacía colgando atrás",
+  "3": "el pellejo roto de un hombro",
+  "4": "las cadenas y el gancho",
+  "5": "la cara vacía de gorro"
+ },
+ "nota": "El desollado. Rápido y nervioso: gira de golpe (peso .7). Después de huir (`huir`) se agacha a lamerse (`lamerse`, bucle).",
+ "variantes": [
+  {
+   "n": "capa",
+   "grupos": [
+    1,
+    2
+   ],
+   "peso": 4
+  },
+  {
+   "n": "cadenas",
+   "grupos": [
+    3,
+    4
+   ],
+   "peso": 3
+  },
+  {
+   "n": "gorro",
+   "grupos": [
+    1,
+    5
+   ],
+   "peso": 3
+  }
+ ],
+ "luces": {},
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.2
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.22,
+    "cada": [
+     7,
+     15
+    ],
+    "nota": "se arropa con su propia piel (arropa), tirita y la suelta (suelta_piel)"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.05
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.05,
+    "prob": 3,
+    "nota": "zarpazo corto"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.06,
+    "prob": 2,
+    "nota": "dos zarpazos seguidos: golpe y golpe_2"
+   }
+  ],
+  "salto": {
+   "clip": "salto",
+   "mezcla": 0.06,
+   "nota": "salta, golpe y cae"
+  },
+  "finta": {
+   "clip": "finta",
+   "mezcla": 0.05
+  },
+  "huir": {
+   "clip": "huir",
+   "mezcla": 0.1,
+   "nota": "bucle: se va apretándose el pellejo y mirando atrás"
+  },
+  "lamerse": {
+   "clip": "lamerse",
+   "mezcla": 0.2,
+   "nota": "bucle agachado: lame, lame_2, mira"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.03
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.03
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.06
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 4.2,
+   "zancada": 2.628,
+   "natural": 3.03
+  },
+  {
+   "clip": "correr",
+   "desde": 4.2,
+   "zancada": 3.548,
+   "natural": 6.65
+  },
+  {
+   "clip": "huir",
+   "zancada": 2.935,
+   "natural": 4.63
+  },
+  {
+   "clip": "rodear_l",
+   "zancada": 1.752,
+   "natural": 2.89
+  },
+  {
+   "clip": "rodear_r",
+   "zancada": 1.752,
+   "natural": 2.89
+  }
+ ],
+ "mezclaMarchas": 0.12,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_pa_1",
+    "tela_pa_2",
+    "tela_pa_3",
+    "tela_pa_4"
+   ],
+   "rigidez": 28,
+   "peso": 0.8,
+   "viento": 0.35,
+   "freno": 0.5,
+   "fija": true,
+   "grupo": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "tela_pb_1",
+    "tela_pb_2",
+    "tela_pb_3",
+    "tela_pb_4"
+   ],
+   "rigidez": 28,
+   "peso": 0.8,
+   "viento": 0.35,
+   "freno": 0.5,
+   "fija": true,
+   "grupo": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "tela_pc_1",
+    "tela_pc_2",
+    "tela_pc_3",
+    "tela_pc_4"
+   ],
+   "rigidez": 28,
+   "peso": 0.8,
+   "viento": 0.35,
+   "freno": 0.5,
+   "fija": true,
+   "grupo": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "tela_pd_1",
+    "tela_pd_2",
+    "tela_pd_3",
+    "tela_pd_4"
+   ],
+   "rigidez": 28,
+   "peso": 0.8,
+   "viento": 0.35,
+   "freno": 0.5,
+   "fija": true,
+   "grupo": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "tela_pe_1",
+    "tela_pe_2",
+    "tela_pe_3",
+    "tela_pe_4"
+   ],
+   "rigidez": 28,
+   "peso": 0.8,
+   "viento": 0.35,
+   "freno": 0.5,
+   "fija": true,
+   "grupo": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "tela_ml_1",
+    "tela_ml_2",
+    "tela_ml_3"
+   ],
+   "rigidez": 28,
+   "peso": 0.8,
+   "viento": 0.3,
+   "freno": 0.5,
+   "fija": true,
+   "grupo": [
+    1
+   ]
+  },
+  {
+   "huesos": [
+    "tela_mr_1",
+    "tela_mr_2",
+    "tela_mr_3"
+   ],
+   "rigidez": 28,
+   "peso": 0.8,
+   "viento": 0.3,
+   "freno": 0.5,
+   "fija": true,
+   "grupo": [
+    1
+   ]
+  },
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2"
+   ],
+   "rigidez": 28,
+   "peso": 0.8,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_g_1",
+    "tela_g_2"
+   ],
+   "rigidez": 28,
+   "peso": 0.8,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "cadena_1",
+    "cadena_2",
+    "cadena_3",
+    "cadena_4",
+    "cadena_5",
+    "cadena_6"
+   ],
+   "rigidez": 20,
+   "peso": 1.6,
+   "viento": 0,
+   "freno": 0.4,
+   "fija": true,
+   "grupo": [
+    4
+   ]
+  }
+ ]
+}

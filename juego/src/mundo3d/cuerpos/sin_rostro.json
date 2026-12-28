@@ -1,0 +1,311 @@
+{
+ "id": "sin_rostro",
+ "talla": 1.0,
+ "alto": 2.05,
+ "peso": 1.3,
+ "flota": 0.08,
+ "cortes": false,
+ "grupos": {
+  "1": "la capucha en punta",
+  "2": "la capucha vencida",
+  "3": "las caras del cinto",
+  "4": "la cara que lleva en la mano",
+  "5": "el collar de caras"
+ },
+ "nota": "El sin rostro. Flota apenas y no se le corta nada: es de cera y en morir_1 se derrite hasta quedar en un charco con la cara arriba. `lanzar` y `gritar` son el mismo grito (la lógica lo pide como lanzar).",
+ "variantes": [
+  {
+   "n": "caras",
+   "grupos": [
+    1,
+    3
+   ],
+   "peso": 4
+  },
+  {
+   "n": "collar",
+   "grupos": [
+    2,
+    5
+   ],
+   "peso": 3
+  },
+  {
+   "n": "probador",
+   "grupos": [
+    1,
+    3,
+    4
+   ],
+   "peso": 3
+  }
+ ],
+ "luces": {},
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.4,
+   "nota": "inmóvil, solo ladea la cabeza"
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.45,
+    "cada": [
+     10,
+     22
+    ],
+    "nota": "se lleva la zurda a la cara: en la variante probador, se prueba la cara de otro"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.05
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "brota la cera (rompe), lo sacan por la nuca a tirones (arriba) y endereza la cabeza (mira)"
+  },
+  "rezar": {
+   "clip": "rezar",
+   "mezcla": 0.4,
+   "sale": "rezar_sale",
+   "nota": "se tapa el óvalo con los dedos; al salir los abre como una cortina"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "prob": 3,
+    "nota": "los dedos como látigo"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "prob": 2,
+    "nota": "te agarra la cara y tira (tira)"
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.08,
+   "nota": "el grito: abre, calla; suelta va al final, que es cuando corta las mejoras"
+  },
+  "gritar": {
+   "clip": "gritar",
+   "mezcla": 0.08
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.18
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.06
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.4,
+   "nota": "flota",
+   "zancada": 5.2,
+   "natural": 2.14
+  },
+  {
+   "clip": "correr",
+   "desde": 3.4,
+   "zancada": 5.8,
+   "natural": 4.14
+  },
+  {
+   "clip": "rodear_l",
+   "zancada": 3.8,
+   "natural": 1.9
+  },
+  {
+   "clip": "rodear_r",
+   "zancada": 3.8,
+   "natural": 1.9
+  }
+ ],
+ "mezclaMarchas": 0.3,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_c_1",
+    "tela_c_2",
+    "tela_c_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_d_1",
+    "tela_d_2",
+    "tela_d_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_e_1",
+    "tela_e_2",
+    "tela_e_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2",
+    "tela_f_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_ml_1",
+    "tela_ml_2"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_mr_1",
+    "tela_mr_2"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "rostro0_1"
+   ],
+   "rigidez": 20,
+   "peso": 1.0,
+   "viento": 0.1,
+   "freno": 0.4,
+   "fija": true,
+   "grupo": [
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "rostro1_1"
+   ],
+   "rigidez": 20,
+   "peso": 1.0,
+   "viento": 0.1,
+   "freno": 0.4,
+   "fija": true,
+   "grupo": [
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "rostro2_1"
+   ],
+   "rigidez": 20,
+   "peso": 1.0,
+   "viento": 0.1,
+   "freno": 0.4,
+   "fija": true,
+   "grupo": [
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "rostro3_1"
+   ],
+   "rigidez": 20,
+   "peso": 1.0,
+   "viento": 0.1,
+   "freno": 0.4,
+   "fija": true,
+   "grupo": [
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "rostro4_1"
+   ],
+   "rigidez": 20,
+   "peso": 1.0,
+   "viento": 0.1,
+   "freno": 0.4,
+   "fija": true,
+   "grupo": [
+    3
+   ]
+  }
+ ]
+}

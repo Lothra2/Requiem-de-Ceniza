@@ -450,6 +450,15 @@ def viejos(ruta):
     v = Leido(ruta); O = {}
     for n, (k, r, q) in v.clips.items(): O[n] = dict(n=n, q=q, r=r, dur=k['dur'], fps=k['fps'], bucle=k['bucle'], ev=k['ev'], **({'zancada': k['zancada']} if 'zancada' in k else {}), **({'pistas': {v.esq.n[h]: {a: x for a, x in (('t', b), ('e', e)) if x is not None} for h, b, e in v.pis[n]}} if v.pis[n] else {}))
     return O
+def guarda(L, esq, D):
+    """Deja en disco lo armado, sin la escultura densa (pesa cien veces más y se rehace en segundos)."""
+    import pickle
+    for m in L: m.V = m.N = m.T = m.C = m.M = m.I = m.W = m.rig = m.ao = m.cuida = m.parte = None
+    pickle.dump((L, esq), open(f'{D}/armado.pkl', 'wb'))
+def remalla(m, id_):
+    """La malla recién armada con los clips que ya tenía el .c3d (cuando solo cambió la pintura o una pieza, no los huesos). `m`: el módulo del cuerpo."""
+    import pickle
+    L, esq = pickle.load(open(f'{m.D}/armado.pkl', 'rb')); K = list(viejos(m.SALE).values()); escribe(m.SALE, id_, L, esq, K, m.FICHA['alto'], dict(cadenas=C.ficha(id_, esq, m.FICHA, m.CUELGAN, K))); return revisa(id_)
 def tiras(c, pedido, sal, k=3, col=None, tam=(92, 112), pie=None, luz=None, flota=0.0, lod=0, vista='juega', esc=1):
     """Una lámina a la medida del juego. pedido: [(clip, segundo, rumbo, grupos)]."""
     pie = pie or (tam[0] / 2, tam[1] * .86); L, tit = [], []
@@ -466,6 +475,6 @@ def cerca(L, centro, sal, ancho=.42, rumbos=(45, 15, -20, 90), k=420, luz=None, 
     """De cerca y sin pixel: varias mallas (V, N, T, color, materia) alrededor de un lugar. `ancho` en metros, `k` puntos de lado."""
     V, N, T, K, M, o = [], [], [], [], [], 0
     for v, n, t, a, m in L: V.append(v); N.append(n); T.append(t + o); o += len(v); a = np.broadcast_to(np.asarray(a, float), (len(v), np.shape(a)[-1])); K.append(a if a.shape[1] == 4 else np.concatenate([a, np.ones((len(v), 1))], 1)); M.append(np.broadcast_to(np.asarray(m, float), (len(v), 4)))
-    V, N, T, K, M = map(np.concatenate, (V, N, T, K, M)); w = ancho * C.PXM; e = max(1, int(round(k / w))); O = []
+    V, N, T, K, M = map(np.concatenate, (V, N, T, K, M)); w = max(2, 2 * int(round(ancho * C.PXM / 2))); e = max(1, int(round(k / w))); O = []
     for r in rumbos: a = math.radians(r); R = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]); q = R @ np.asarray(centro, float); O.append(C.pinta(V, N, K, M, T, r, e, (w, w), pie=(w / 2 - (q @ C._R) * C.PXM, w / 2 + (q @ C._U) * C.PXM), luz=luz or C.DIA, piso=False, ss=2 if e < 14 else 1))
     return C.hoja(O, len(O), 1, sal)

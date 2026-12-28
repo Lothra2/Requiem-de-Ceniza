@@ -1,0 +1,155 @@
+{
+ "id": "ogro",
+ "talla": 1.0,
+ "alto": 2.7,
+ "peso": 3.0,
+ "nota": "Edrin, el que Comió, jefe de la Cueva del Pastor. Uno solo, sin variantes.",
+ "cortes": false,
+ "notaCortes": "al morir corre morir_1 entero: suelta el tronco, cae de rodillas, le hace un cariño a la oveja y se acuesta de lado",
+ "variantes": [
+  {
+   "n": "edrin",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": ["cuelga_a_1", "cuelga_a_2"],
+   "rigidez": 8,
+   "peso": 1.0,
+   "viento": 0.1,
+   "freno": 0.12
+  },
+  {
+   "huesos": ["cuelga_b_1", "cuelga_b_2"],
+   "rigidez": 8,
+   "peso": 1.0,
+   "viento": 0.1,
+   "freno": 0.12
+  },
+  {
+   "huesos": ["cuelga_c_1", "cuelga_c_2"],
+   "rigidez": 8,
+   "peso": 1.0,
+   "viento": 0.1,
+   "freno": 0.12
+  },
+  {
+   "huesos": ["cuelga_d_1", "cuelga_d_2"],
+   "rigidez": 8,
+   "peso": 1.0,
+   "viento": 0.1,
+   "freno": 0.12
+  }
+ ],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "spine_03": 0.1,
+   "neck_01": 0.15,
+   "Head": 0.35
+  },
+  "giroMax": 55,
+  "alzaMax": 25
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.3
+  },
+  "espera": [
+   {
+    "clip": "llorar",
+    "mezcla": 0.35,
+    "cada": [8, 18],
+    "nota": "se tapa la cara y llora; las ovejas balan"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.15,
+   "nota": "parado: se le cae la comida de la boca y alza el tronco (evento ruge)"
+  },
+  "comer": {
+   "clip": "comer",
+   "mezcla": 0.3,
+   "sale": "voltear",
+   "nota": "bucle sentado: el actor tiene que quedar DE ESPALDAS a la entrada; el tronco queda en el piso a su derecha"
+  },
+  "voltear": {
+   "clip": "voltear",
+   "mezcla": 0.15,
+   "giraAlFinal": 180,
+   "nota": "sigue a comer: mira por encima del hombro con la boca llena, traga, agarra el tronco, se para y da media vuelta por su izquierda. Al terminar mira a su espalda: sumarle 180 grados al giro del actor y pasar a quieto con mezcla 0"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.1,
+    "nota": "de arriba, con las dos manos (golpe)"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.1,
+    "nota": "barrido (golpe)"
+   }
+  ],
+  "golpe_piso": {
+   "clip": "golpe_piso",
+   "mezcla": 0.12,
+   "nota": "salta y cae con todo (salta, golpe)"
+  },
+  "embestir": {
+   "clip": "embestir",
+   "mezcla": 0.15,
+   "nota": "bucle; está también con el nombre galopar para que el motor lo elija solo cuando va a más de 6 casillas por segundo"
+  },
+  "llorar": {
+   "clip": "llorar",
+   "mezcla": 0.35
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.1,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.497,
+   "natural": 1.93,
+   "hasta": 2.9
+  },
+  {
+   "clip": "correr",
+   "zancada": 3.767,
+   "natural": 4.52,
+   "desde": 2.9
+  },
+  {
+   "clip": "galopar",
+   "zancada": 4.993,
+   "natural": 8.32,
+   "desde": 6.0
+  }
+ ],
+ "mezclaMarchas": 0.18
+}

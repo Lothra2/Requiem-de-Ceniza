@@ -1,0 +1,129 @@
+{
+ "id": "tomas",
+ "talla": 1.0,
+ "alto": 1.28,
+ "peso": 0.45,
+ "nota": "Tomás. La tabla va contra el pecho con el dibujo para adentro; en `mostrar` la da vuelta y te la enseña, en `dibujar` la pone en el piso delante de él (0,35 m). No habla: `hablar` es con las manos.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.3
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.3,
+    "cada": [
+     7,
+     16
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.3
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.35
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.2
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.07
+  },
+  "oficio": {
+   "clip": "dibujar",
+   "mezcla": 0.45,
+   "nota": "raya el carbón; oidos, cuando se los tapa; sigue, cuando vuelve a dibujar"
+  },
+  "mostrar": {
+   "clip": "mostrar",
+   "mezcla": 0.25
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.769,
+   "natural": 2.33
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_f_1",
+    "tela_faldon_f_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

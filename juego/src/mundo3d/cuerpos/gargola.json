@@ -1,0 +1,140 @@
+{
+ "id": "gargola",
+ "talla": 1.0,
+ "alto": 1.62,
+ "peso": 2.0,
+ "nota": "La gárgola que se bajó de la catedral: caliza con costra negra, brasa en las grietas, el caño en la boca y un pedazo de cornisa en el pie izquierdo.",
+ "cortes": false,
+ "notaCortes": "de piedra: al morir corre morir_1 entero, que ya la parte en pedazos (evento parte) y le apaga la brasa",
+ "variantes": [
+  {
+   "n": "perro",
+   "grupos": [1, 5],
+   "peso": 1,
+   "nota": "cara de perro, sin el ala izquierda"
+  },
+  {
+   "n": "monje",
+   "grupos": [2, 5],
+   "peso": 1,
+   "nota": "cara de monje, sin el ala izquierda"
+  },
+  {
+   "n": "cabra",
+   "grupos": [3, 5],
+   "peso": 1,
+   "nota": "cara de cabra, sin el ala izquierda"
+  },
+  {
+   "n": "entera",
+   "grupos": [3, 4],
+   "peso": 0,
+   "nota": "la campeona: cara de cabra y las dos alas enteras",
+   "talla": 1.2
+  }
+ ],
+ "cadenas": [],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "neck_01": 0.15,
+   "Head": 0.45
+  },
+  "giroMax": 60,
+  "alzaMax": 25
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.2
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.2,
+    "cada": [9, 20],
+    "nota": "se busca el ala que le falta"
+   }
+  ],
+  "estatua": {
+   "clip": "estatua",
+   "mezcla": 0,
+   "nota": "mientras fm.estatua: quieta y a oscuras (también con los nombres dormida, dormir y cuclillas)"
+  },
+  "despertar": {
+   "clip": "despertar",
+   "mezcla": 0,
+   "nota": ".8 s: la brasa le sube desde los pies (enciende), se sacude el polvo (sacude) y queda en guardia (listo)"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.1,
+   "nota": "ruge brasa por el caño (ruge)"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "nota": "zarpazo (golpe)"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "nota": "salto corto con las dos garras (salta, golpe)"
+   }
+  ],
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.15
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.05,
+    "queda": true
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.05,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.935,
+   "natural": 3.26,
+   "hasta": 2.1
+  },
+  {
+   "clip": "correr",
+   "zancada": 4.292,
+   "natural": 6.44,
+   "desde": 2.1
+  },
+  {
+   "clip": "rodear_l",
+   "zancada": 2.146,
+   "natural": 2.71,
+   "lado": 1
+  },
+  {
+   "clip": "rodear_r",
+   "zancada": 2.146,
+   "natural": 2.71,
+   "lado": -1
+  }
+ ],
+ "mezclaMarchas": 0.14
+}

@@ -84,7 +84,7 @@ export class Asomo {
   }
   fuera() { if (!this.e) return; this.e = null; (this.g.M as any).elenco = null; if (this.va) sueltaCam(); this.va = false; }
   paso(dt: number, j: Juego) {
-    const e = this.e; if (!e) return; const M = this.g.M, g = this.g, h = j.heroe, a = M.actores.get(e), t0 = this.t; if (!a) { if ((this.hizo += dt) > 2) this.fuera(); return; } this.t += dt; const t = this.t, d = Math.hypot(h.x - e.x, h.y - e.y);
+    const e = this.e; if (!e) return; const M = this.g.M, g = this.g, h = j.heroe, a = M.actores.get(e), t0 = this.t; if (!a) { /* (su cuerpo puede estar bajando todavía: se la espera) */ if ((this.hizo += dt) > 7) this.fuera(); return; } if (this.t === 0) this.hizo = 0; this.t += dt; const t = this.t, d = Math.hypot(h.x - e.x, h.y - e.y);
     // te acercas: no hay nadie
     if (d < 8.5 && t < 90) { this.t = 100; if (this.va) sueltaCam(); this.va = false; g.suena('s_respiro', e.x, e.y, 0.9, 0.55); for (let i = 0; i < 7; i++) M.poder.nubes.echa({ x: e.x + rnd(-0.4, 0.4), y: rnd(0.4, 3), z: e.y + rnd(-0.4, 0.4), r: rnd(0.4, 0.7), dur: rnd(0.7, 1.3), cl: NUBE.humo, k: 0.6, crece: 0.9, vy: 0.5 }); }
     if (t >= 90) { e.alfaCine = Math.max(0, e.alfaCine - dt * 4); if (e.alfaCine <= 0) this.fuera(); return; }

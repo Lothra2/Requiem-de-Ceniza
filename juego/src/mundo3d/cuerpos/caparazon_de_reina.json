@@ -1,0 +1,195 @@
+{
+ "id": "caparazon_de_reina",
+ "talla": 1.0,
+ "alto": 3.95,
+ "peso": 3.0,
+ "nota": "La jefa de la cueva: 3,95 m con la cola en guardia y seis de la pinza a la cola. El caparazón son dos medias campanas (huesos valva_l y valva_r). Adentro, nueve ojos que siguen al que se mueve.",
+ "cortes": false,
+ "notaCortes": "morir_1 entero, y después queda `caparazon_vacio`",
+ "variantes": [
+  {
+   "n": "reina",
+   "grupos": [1],
+   "peso": 1
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": ["cola_1", "cola_2", "cola_3", "cola_4", "cola_5", "cola_6"],
+   "rigidez": 900,
+   "peso": 0.25,
+   "viento": 0,
+   "freno": 0.4
+  }
+ ],
+ "luces": {
+  "luz_blando": {
+   "color": [3.6, 1.75, 0.55],
+   "alcance": 11
+  },
+  "luz_cola": {
+   "color": [0.55, 1.25, 0.22],
+   "alcance": 5
+  }
+ },
+ "mira": {
+  "huesos": {
+   "vista_1": 0.85,
+   "vista_2": 0.85,
+   "vista_3": 0.85,
+   "vista_4": 0.85,
+   "vista_5": 0.85,
+   "vista_6": 0.85,
+   "vista_7": 0.85,
+   "vista_8": 0.85,
+   "vista_9": 0.85
+  },
+  "giroMax": 70,
+  "alzaMax": 30
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.25
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.3,
+    "cada": [8, 18],
+    "nota": "se limpia una pinza"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.1,
+   "nota": "choca las pinzas dos veces (choca, choca_2)"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.1,
+    "prob": 3,
+    "nota": "el aguijón por encima del caparazón"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.1,
+    "prob": 3,
+    "nota": "las pinzas"
+   },
+   {
+    "clip": "atacar_3",
+    "mezcla": 0.1,
+    "prob": 1,
+    "nota": "agarra y clava dos veces"
+   }
+  ],
+  "embestir": {
+   "clip": "embestir",
+   "mezcla": 0.1
+  },
+  "mazazo": {
+   "clip": "mazazo",
+   "mezcla": 0.1,
+   "nota": "las dos pinzas al piso (golpe)"
+  },
+  "sacude": {
+   "clip": "sacude",
+   "mezcla": 0.08
+  },
+  "abrir": {
+   "clip": "abrir",
+   "mezcla": 0.06,
+   "sigue": "abierta",
+   "nota": "evento abre"
+  },
+  "abierta": {
+   "clip": "abierta",
+   "mezcla": 0.15
+  },
+  "cerrar": {
+   "clip": "cerrar",
+   "mezcla": 0.05,
+   "nota": "evento cierra: el portazo"
+  },
+  "llamar": {
+   "clip": "llamar",
+   "mezcla": 0.15,
+   "nota": "entreabre y vibra (llama, cierra)"
+  },
+  "girar": [
+   {
+    "clip": "girar_l",
+    "mezcla": 0.15,
+    "nota": "zancada en grados por ciclo"
+   },
+   {
+    "clip": "girar_r",
+    "mezcla": 0.15
+   }
+  ],
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "sale de la arena (asoma, sale)"
+  },
+  "dormida": {
+   "clip": "dormida",
+   "mezcla": 0
+  },
+  "despertar": {
+   "clip": "despertar",
+   "mezcla": 0,
+   "nota": "suena la punta de la cola, se alza y cierra de un portazo"
+  },
+  "comer": {
+   "clip": "comer",
+   "mezcla": 0.3
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.15,
+   "nota": "abierta y sin fuerza"
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06,
+    "queda": true,
+    "nota": "suelta, toca_1, toca_2, apaga"
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "acechar",
+   "zancada": 2.619,
+   "natural": 2.42,
+   "hasta": 1.9
+  },
+  {
+   "clip": "caminar",
+   "zancada": 3.075,
+   "natural": 3.35,
+   "hasta": 3.6
+  },
+  {
+   "clip": "correr",
+   "zancada": 4.214,
+   "natural": 7.22,
+   "desde": 3.6
+  }
+ ],
+ "mezclaMarchas": 0.2
+}

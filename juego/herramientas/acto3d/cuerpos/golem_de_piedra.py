@@ -83,7 +83,7 @@ def pie_estatua():
     k.caja((0, -.225, .05), (.4, .110, .5), r=0, k=.004, op=QUITA); k.caja((.12, .0, .30), (.06, .06, .06), R=rot(20, 30, 10), r=.004, k=.006, op=QUITA); return k
 def obelisco(L=1.05, w0=.190, w1=.125):
     k = suelto(); q = np.linspace(0, 1, 2); V, T = C.loft([np.array([(a * w, y, b * w) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]) for y, w in ((-.10, w0 / 2), (.30, .5 * (w0 + (w1 - w0) * .3)), (L * .62, .5 * (w0 + (w1 - w0) * .62)), (L - .004, w1 / 2), (L, w1 / 2 + .002), (L + .125, .004))]); return V, T
-# ---- los signos: de verdad se parecen a algo (ojo, agua, sol, pluma, pájaro, cruz de asa, escalón, culebra)
+# ---- los signos, los de Sahrim: el ojo cerrado, el sol que mira para abajo, las manos que tapan la cara; y agua, pluma, pájaro, escalón, culebra
 def _poli(P): P = np.asarray(P, float); a = sum(P[k][0] * P[(k + 1) % len(P)][1] - P[(k + 1) % len(P)][0] * P[k][1] for k in range(len(P))); return P if a > 0 else P[::-1]
 def _aro(cx, cy, rx, ry, g, n=8): t = np.arange(n) * TAU / n; return [[(cx + math.cos(a) * rx, cy + math.sin(a) * ry), (cx + math.cos(b) * rx, cy + math.sin(b) * ry), (cx + math.cos(b) * (rx - g), cy + math.sin(b) * (ry - g)), (cx + math.cos(a) * (rx - g), cy + math.sin(a) * (ry - g))] for a, b in zip(t, np.roll(t, -1) + (np.arange(n) == n - 1) * TAU)]
 def _cerrado():
@@ -100,7 +100,7 @@ def signo(n, a, cx, cy, k0, k1=None): return [((np.asarray(_poli(P)) * a + [cx, 
 
 # ---------------------------------------------------------------- armar: cada piedra en su hueso
 GRUPOS = {1: 'la cabeza del rey, acostada', 2: 'la cabeza del chacal', 3: 'el obelisco de la espalda'}
-VARIANTES = [dict(n='rey', grupos=[1], peso=4), dict(n='chacal', grupos=[2, 3], peso=3), dict(n='sellado', grupos=[1, 3], peso=0, talla=1.12)]
+VARIANTES = [dict(n='rey', grupos=[1], peso=4), dict(n='cara_chacal', grupos=[2, 3], peso=3), dict(n='sellado', grupos=[1, 3], peso=0, talla=1.12)]
 def huesos():
     """El de siempre más las piedras que van sueltas y las diez lumbres de las junturas."""
     e = esqueleto(); c = C.Carne(e.copia(), BASE, ESC); J = lambda n: c.T[c.esq.i[n]].copy(); w, m = c.w, c.m; q0 = lambda b: e.mundo()[1][e.i[b]]
@@ -159,7 +159,7 @@ def armar():
     for n, kk, l, s, to, meta in (('garra', pata_leon(), 'l', 1, GRANITO, 420), ('pie', pie_estatua(), 'r', -1, BASALTO, 300)): V, N, T, tg = kk.malla(.0105); yaw = math.radians(PIES[l][2]); Rp = f.rot((0, 1, 0), yaw); a = J(f'foot_{l}'); mete(n, (V, N, T), n3(a[0], .1145, a[2]) + Rp @ n3(0, 0, .050), Rp, to, f'foot_{l}', meta, 51 + s, 7 if s > 0 else 9, borde=48.0)
     # ---- el obelisco que se le quedó clavado en la espalda
     V, T = obelisco(); Ro = Gw('spine_03') @ rot(x=-21, z=17) @ rot(y=8); oo = w('spine_03', (-.120, 1.345, -.215)); V, N, T = C.cantos(V, T, 30); K = np.where((V[:, 1] > 1.048)[:, None], BRONCE_C, GRANITO[0] * (1 + .12 * rn(V, 9, 61, 2))[:, None]); top = V[:, 1] > 1.048; S.mete('obelisco', V @ Ro.T + oo, N @ Ro.T, T, K, np.where(top[:, None], n3(.30, .85, 0, .10), n3(.7, 0, 0, 0)), 'p_obelisco', 0, 3, piso=.45, liviana=.7); PZ.setdefault('p_obelisco', []).append(V @ Ro.T + oo)
-    for j in range(4): R_ = Ro @ rot(y=90 * j); an = lambda y: .5 * (.190 + (.125 - .190) * y / 1.05); calco(f's_ob_{j}', [(P_ + [0, .56], k_) for P_, k_ in signos(('ojo pluma agua asa sol', 'pajaro sol asa agua', 'asa ojo culebra pluma', 'sol agua pajaro escalon')[j], .118, .165, GRANITO[2] * .9, OCRE, True)], oo + R_ @ n3(0, 0, an(.55) + .004), R_ @ rot(x=-1.8), 'p_obelisco', 0, 3)
+    for j in range(4): R_ = Ro @ rot(y=90 * j); an = lambda y: .5 * (.190 + (.125 - .190) * y / 1.05); calco(f's_ob_{j}', [(P_ + [0, .56], k_) for P_, k_ in signos(('ojo pluma agua manos sol', 'pajaro sol manos agua', 'manos ojo culebra pluma', 'sol agua pajaro escalon')[j], .118, .165, GRANITO[2] * .9, OCRE, True)], oo + R_ @ n3(0, 0, an(.55) + .004), R_ @ rot(x=-1.8), 'p_obelisco', 0, 3)
     # ---- las lumbres: lo que se ve por las junturas
     for j, (n, h, r) in enumerate((('pecho', None, None), ('cuello', J('neck_01') + n3(0, .02, .01), (.130, .085, .120)), ('hom_l', J('upperarm_l') + U * 0 @ n3(0, 0, 0) + n3(.0, -.055, 0), (.112, .105, .112)), ('hom_r', J('upperarm_r') + n3(0, -.075, 0), (.105, .108, .108)), ('cod_l', J('lowerarm_l'), (.128, .088, .128)), ('cod_r', J('lowerarm_r'), (.102, .096, .104)), ('cad_l', J('thigh_l') + n3(0, .0, 0), (.108, .088, .112)), ('cad_r', J('thigh_r') + n3(0, .0, 0), (.108, .088, .112)), ('rod_l', J('calf_l'), (.104, .074, .110)), ('rod_r', J('calf_r'), (.104, .074, .110)))):
         k = suelto()

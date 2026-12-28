@@ -10,7 +10,7 @@ import { fichaDe } from '../fichas';
 import { MONSTRUOS } from '../../datos/monstruos';
 import { ZONAS, MISIONES } from '../../mundo/actos';
 import type { Pelea, Plano } from './plano';
-import { durezaDe } from '../nivel3d';
+import { durezaDe, quienPisa } from '../nivel3d';
 
 const G = globalThis as any, R = () => Math.random(), entre = (a: number, b: number) => a + Math.random() * (b - a);
 interface Caja { crearMonstruo(def: any, nivel: number, x: number, y: number, calidad?: number, dif?: number): Monstruo; aplicarMods(m: Monstruo): void; modAzar(n: number): string; nivelEnDificultad(n: number, dif: number): number; NOMBRES_UNICOS: any; asignarInmunidad(m: Monstruo, dif: number): void; asignarMaldiciente(m: Monstruo, n: number, dif: number): void; prepararVida(z: Zona, ms: Monstruo[]): void }
@@ -53,7 +53,7 @@ export function cuerposDe(z: Zona, p: Pelea, camp: number, nivel: number, dif: n
   if (p.ronda?.length) { const o0 = [L.reduce((s, m) => s + m.x, 0) / L.length, L.reduce((s, m) => s + m.y, 0) / L.length], rd: Patrulla = { pts: [[p.cx + 0.5, p.cy + 0.5], ...p.ronda.map((q) => [q[0] + 0.5, q[1] + 0.5] as [number, number])], i: 1, va: 1, lleg: new Set(), desde: 0, sale: 0, n: L.length }; for (const m of L) { (m as any).ronda = rd; (m as any).rondaOff = [Math.max(-2, Math.min(2, m.x - o0[0])), Math.max(-2, Math.min(2, m.y - o0[1]))]; } const luz = L.find((m) => m.calidad === 0 && lleva(m, 'antorcha')); if (luz) (luz as any).qh = haceDe('vela', luz.x, luz.y, luz, { prox: 9, antorcha: true }); } else if (!p.surge && !p.espera) quehacer(z, L, p); if ((p.hace || p.ronda) && !p.surge && !p.espera) for (const m of L) if (m.estado === 'surgir') m.estado = 'dormido'; // (el zombi nace enterrado: el que está en lo suyo se tiene que ver)
   return L;
 }
-G.__puebla3d = (z: Zona, d: DatosHeroe, K: Caja): Monstruo[] => {
+G.__puebla3d = (z: Zona, d: DatosHeroe, K: Caja): Monstruo[] => { quienPisa(d.clase);
   const P = (z as any).plano as Plano, out: Monstruo[] = [], dif = d.dificultad, nivel = K.nivelEnDificultad(z.nivel, dif), def = ZONAS[z.id]; (P as any).caja = { K, nivel, dif };
   if (P.jefe && def.jefe) { const dm = MONSTRUOS[def.jefe]; const mis = MISIONES.find((q) => q.objetivo.tipo === 'matar' && q.objetivo.zona === z.id && (q.objetivo as any).monstruo === def.jefe), acto = !!dm.jefe, m = K.crearMonstruo(dm, nivel + 2, P.jefe.cx + 0.5, P.jefe.cy + 0.5, acto ? 4 : 2, dif); if (!acto) { const nu = (mis?.objetivo as any)?.nombreUnico; m.nombre = nu || [dm.nombre[0], dm.nombre[1]]; m.mods = [K.modAzar(nivel), K.modAzar(nivel)]; m.escala = (dm.escala ?? 1) * 1.15; m.jefeZona = true; } m.misionUnico = mis?.id; m.estado = 'dormido'; { const D = durezaDe(z.id); curte(m, D.jefe, D.pega); } (m as any).jefe3d = true; if (P.extra.visteJefe) (m as any).variante3d = P.extra.visteJefe; if (P.extra.modsJefe) m.mods = P.extra.modsJefe.slice(); (m as any).vista3d = P.extra.despierta ?? 11; if (P.extra.radioJefe) m.radio = P.extra.radioJefe; if (P.extra.miraJefe) m.dir = dirA(P.extra.miraJefe[0], P.extra.miraJefe[1]) as any; const pool = (P.extra.oleada as string[] | undefined) ?? [...new Set(P.peleas.flatMap((p) => p.quien.map((q) => q[0])))]; if (pool.length && !P.extra.jefeSolo) (m as any).oleada = { ids: Array.from({ length: acto ? 4 : 5 }, () => pool[Math.floor(R() * pool.length)]), cd: 1.5 }; out.push(m); }
   P.peleas.forEach((p, i) => out.push(...cuerposDe(z, p, 100 + i, nivel, dif, K))); for (const m of out) { K.asignarInmunidad(m, dif); K.asignarMaldiciente(m, z.nivel, dif); } void K.prepararVida; return out;

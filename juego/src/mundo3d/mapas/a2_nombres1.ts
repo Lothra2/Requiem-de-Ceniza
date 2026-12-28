@@ -9,8 +9,8 @@ import { AGUA_P, altoT, celdaPozo, enLado, enPozo, ESTATUAS, lado, PASADIZO, PN,
 import { anotaPozo } from '../guion_nombres';
 
 export const TEMA: Tema3D = {
-  forma: 'obra', capas: capasCon({ 0: 'losa_pozo', 1: 'nombres', 2: 'arena', 3: 'grava_seca', 4: 'lapis', 5: 'losa_sahrim', 9: 'arenisca', 10: 'tablas', 11: 'nombres', 12: 'piedra', 13: 'relieve', 14: 'basalto' }),
-  pisos: [[[0, 1], [2, 0.34, 1]], [[5, 1], [2, 0.4, 1]], [[2, 1], [0, 0.3, 1]], [[3, 1], [0, 0.3, 1]], [[4, 1], [0, 0.3, 1]]], sube: 8, hondo: 12, deshace: 0.5, charcos: 0, libro: 'nombres1', mojado: 0.12,
+  forma: 'obra', capas: capasCon({ 0: 'losa_pozo', 1: 'nombres', 2: 'arena', 3: 'grava_seca', 4: 'lapis', 5: 'losa_sahrim', 6: 'basalto', 9: 'arenisca', 10: 'tablas', 11: 'nombres', 12: 'piedra', 13: 'relieve', 14: 'basalto' }),
+  pisos: [[[0, 1], [2, 0.34, 1]], [[5, 1], [2, 0.4, 1]], [[2, 1], [0, 0.3, 1]], [[3, 1], [0, 0.3, 1]], [[4, 1], [0, 0.3, 1]], /* lo que estuvo debajo del agua */ [[6, 1], [0, 0.42, 1]]], sube: 8, hondo: 12, deshace: 0.5, charcos: 0, libro: 'nombres1', mojado: 0.12,
   muro: { alto: 7.6, cada: 6, paños: ['pn_lista', 'pn_nicho', 'pn_manos', 'pn_lista'], remate: 'noche', capa: 11, labrado: 12, fondo: 13, tinte: [150, 142, 132], zocalo: 0.8, pretil: 0.55, teas: 17 },
   amb: (A) => {
     adentroDe(A, { luna: 1, c: [1, 1, 1], cielo: 0.5, niebla: 0.011, nc: [0.02, 0.028, 0.046], exp: 1.5 });
@@ -24,7 +24,7 @@ const N = (es: string, en: string): [string, string] => [es, en];
 export function plano(def: DefZona, semilla: number): Plano {
   const W = 140, H = 130, p = new Plano(def, 'a2_nombres1', '', semilla, { W, H }), al = new Float32Array(W * H), top = altoT(0); anotaPozo();
   // ------------------------------------------------------------------ las terrazas
-  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const q = celdaPozo(x + 0.5, z + 0.5); if (!q) continue; const o = z * W + x, w = enPozo(x + 0.5, z + 0.5)!; p.cel[o] = q.pisa ? PISO : BORDE; /* (los tramos y los descansos los pone la obra encima: el suelo pasa por debajo, y lo que se pisa lo dice `pisoPozo`) */ al[o] = w.k > 0 && w.e < 2.8 && q.h > altoT(w.k) ? altoT(w.k) : q.h; if (q.rampa) p.ramp[o] = 1; if (w.k === PN.n && w.e > 3.2) p.som[o] = 1; }
+  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const q = celdaPozo(x + 0.5, z + 0.5); if (!q) continue; const o = z * W + x, w = enPozo(x + 0.5, z + 0.5)!; p.cel[o] = q.pisa ? PISO : BORDE; /* (los tramos y los descansos los pone la obra encima: el suelo pasa por debajo, y lo que se pisa lo dice `pisoPozo`) */ al[o] = w.k > 0 && w.e < 2.8 && q.h > altoT(w.k) ? altoT(w.k) : q.h; if (q.rampa) p.ramp[o] = 1; if (w.k === PN.n && w.e > 3.2) p.som[o] = 1; if (q.pisa && al[o] < AGUA_P.alta - 0.3) p.mat[o] = 5; }
   const cuarto = (n: string, x: number, z: number, w: number, h: number, y: number | ((x: number, z: number) => number), mat = 0) => { p.sala(n, x, z, w, h, mat); for (let v = z; v < z + h; v++) for (let u = x; u < x + w; u++) al[v * W + u] = typeof y === 'number' ? y : y(u + 0.5, v + 0.5); };
   /** Un sitio de una terraza: el flanco, cuál, cuánto a lo largo (0 a 1) y a cuánto de su pared. */
   const S = (f: Fl, k: number, u: number, e: number): P2 => { const q = lado(f, k), [x, z] = enLado(q, u * q.L, e); return [Math.floor(x), Math.floor(z)]; };
@@ -55,17 +55,18 @@ export function plano(def: DefZona, semilla: number): Plano {
   p.mec('pz_piedra', [121, 11], { id: 'piedra1', dato: { i: 0, de: 'cantero' } }); p.mec('pz_piedra', [118, 47], { id: 'piedra2', dato: { i: 1, de: 'cangrejo' } }); p.mec('pz_piedra', [O.x0 + 8, O.z0 + 10], { id: 'piedra3', dato: { i: 2, de: 'testigo' } });
   const PE: [Fl, number, number, boolean][] = [[0, 2, 0.32, false], [1, 2, 0.5, false], [2, 2, 0.6, true], [0, 4, 0.4, false], [1, 4, 0.5, true], [2, 4, 0.34, false], [0, 6, 0.44, true], [1, 6, 0.5, false], [2, 6, 0.42, false]];
   PE.forEach(([f, k, u, si], i) => { const q = S(f, k, u, 7); p.mec('pz_altar', q, { id: 'altar' + i, dato: { i, si, y: altoT(k), f } }); tapa(q[0], q[1], 2, 2); });
+  p.mec('pz_ojo', S(1, 0, 0.5, 5), { id: 'ojo', con: ['altar2', 'altar4', 'altar6'], dato: { cofre: p.cofre(S(1, 0, 0.5, 5.6), 'cerrado', { id: 'cofre_noble', escondido: true }) } });
   // ------------------------------------------------------------------ quiénes: los que no quieren ser recordados, los que leen la lista y los que la cuidan
   p.pelea(S(0, 0, 0.56, 3.6), [['sin_rostro', 3]], { r: 3.4, hace: 'reza', solo: true, mira: S(0, 0, 0.56, 0), id: 'raspan' });
   p.pelea(S(1, 0, 0.2, 5), [['esqueleto', 3], ['esqueleto_arquero', 2]], { r: 4 });
   p.pelea(S(1, 0, 0.7, 4.6), [['momia', 1], ['sin_rostro', 2]], { r: 3.4 });
-  p.pelea(S(2, 0, 0.36, 5), [['golem_de_piedra', 1], ['esqueleto', 3]], { r: 3.6, hace: 'quieto' });
+  p.pelea(S(2, 0, 0.36, 5), [['golem_de_piedra', 1]], { r: 1, surge: 'huesos', vista: 7 }); p.pelea(S(2, 0, 0.5, 5), [['esqueleto', 3]], { r: 2.6 });
   p.pelea(S(2, 0, 0.82, 5), [['esqueleto_arquero', 3]], { r: 3, forma: 'linea' });
   p.pelea([116, 17], [['esqueleto', 5]], { r: 4, calidad: 2, nombre: N('Harún, el que Dejó el Suyo a Medias', 'Harun Who Left His Own Half Cut'), id: 'canteros' });
   p.pelea(S(0, 1, 0.3, 4.2), [['sin_rostro', 2]], { r: 1.6 }); p.pelea(S(1, 1, 0.5, 4.3), [['esqueleto_arquero', 3]], { r: 3, forma: 'linea' }); p.pelea(S(2, 1, 0.5, 4.2), [['sin_rostro', 3]], { r: 2.4 });
-  p.pelea(S(0, 2, 0.62, 5.4), [['momia', 2], ['esqueleto', 2]], { r: 3 }); p.pelea(S(1, 2, 0.28, 5.4), [['chacal', 1], ['esqueleto', 4]], { r: 3.4, hace: 'reza' }); p.pelea(S(2, 2, 0.4, 5.4), [['golem_de_piedra', 1], ['sin_rostro', 2]], { r: 3 });
+  p.pelea(S(0, 2, 0.62, 5.4), [['momia', 2], ['esqueleto', 2]], { r: 3 }); p.pelea(S(1, 2, 0.28, 5.4), [['chacal', 1], ['esqueleto', 4]], { r: 3.4, hace: 'reza' }); p.pelea(S(2, 2, 0.36, 5.6), [['golem_de_piedra', 1]], { r: 1, surge: 'huesos', vista: 7 }); p.pelea(S(2, 2, 0.5, 5.4), [['sin_rostro', 2]], { r: 2 });
   p.pelea(S(0, 3, 0.6, 4.2), [['esqueleto', 3]], { r: 2.2, surge: 'huesos', vista: 7 }); p.pelea(S(2, 3, 0.4, 4.2), [['esqueleto_arquero', 2], ['sin_rostro', 2]], { r: 2.6 });
-  p.pelea(S(0, 4, 0.7, 5.4), [['sin_rostro', 3]], { r: 3, calidad: 1 }); p.pelea(S(1, 4, 0.24, 5.4), [['momia', 3]], { r: 3, surge: 'piso', vista: 7 }); p.pelea(S(2, 4, 0.62, 5.4), [['chacal', 1], ['golem_de_piedra', 1], ['esqueleto', 2]], { r: 3.2 });
+  p.pelea(S(0, 4, 0.7, 5.4), [['sin_rostro', 3]], { r: 3, calidad: 1 }); p.pelea(S(1, 4, 0.24, 5.4), [['momia', 3]], { r: 3, surge: 'piso', vista: 7 }); p.pelea(S(2, 4, 0.56, 5.4), [['chacal', 1], ['esqueleto', 2]], { r: 2.6 }); p.pelea(S(2, 4, 0.76, 5.8), [['golem_de_piedra', 1]], { r: 1, calidad: 1, surge: 'huesos', vista: 7 });
   p.pelea([112, 44], [['cangrejo_cripta', 3]], { r: 4, surge: 'agua', vista: 8 }); p.pelea([119, 50], [['cangrejo_cripta', 1]], { r: 0.5, calidad: 2, nombre: N('Mil Pinzas, la que se lo Llevó', 'Thousand Claws Who Took It'), surge: 'agua', vista: 8, id: 'ladrona' });
   // lo que sale cuando baja el agua (mientras tanto no hay dónde pararlos: los pone el guion a medida que asoma cada terraza)
   const honda = (de: number, s: P2, quien: Pelea['quien'], op: Partial<Pelea>) => (p.extra.hondas ??= []).push({ cx: s[0], cy: s[1], quien, surge: 'agua', vista: 8, ...op, de });

@@ -13,7 +13,7 @@ const SALIDA: Record<string, Salida> = {
   alquimista: { arma: 'ballesta', mas: { des: 70, vit: 55, ene: 25 }, der: 'bomba_ignea', atajos: ['bomba_ignea', 'frasco_rayo', 'frasco_helado', 'nube_toxica', 'bomba_cluster', 'torreta', 'virote_explosivo', 'elixir', 'gran_crisol', 'virote_dragon'], izq: 'libro' },
 };
 export function heroeActo1(clase = 'arcanista'): DatosHeroe {
-  const h3 = heroe3d(clase), S = SALIDA[h3.clase] ?? SALIDA.arcanista, d = nuevoHeroe(h3.clase as any, h3.nombre); d.id = h3.clase === 'arcanista' ? 'acto1-3d' : 'acto1-3d-' + h3.clase; d.nivel = 30; d.xp = 0; d.acto = 1; d.zona = 'a1_paramo'; d.oro = 5000; d.misiones = { m1_hambre: 1 }; (d as any).vioCarta1 = true; d.viajes = ['a1_refugio', 'a1_paramo'];
+  const h3 = heroe3d(clase), S = SALIDA[h3.clase] ?? SALIDA.arcanista, d = nuevoHeroe(h3.clase as any, h3.nombre); d.id = h3.clase === 'arcanista' ? 'acto1-3d' : 'acto1-3d-' + h3.clase; d.nivel = 30; d.xp = 0; d.acto = 1; d.zona = 'a1_paramo'; d.oro = 5000; d.misiones = { m1_hambre: 1 }; (d as any).vioCarta1 = true; d.viajes = ['a1_refugio', 'a1_paramo']; (d as any).viste3d = 1;
   if (h3.genero) (d as any).aspecto = { ...(d as any).aspecto, genero: h3.genero }; for (const k in S.mas) (d as any)[k] += (S.mas as any)[k]; for (const h of HABILIDADES) if (h.clase === h3.clase) d.habs[h.id] = h.definitiva ? 3 : h.tipo === 'pasiva' ? 3 : 5;
   const de = (b: any) => b.arma === S.arma; const buena = crearUnico(30, true, de) ?? crearUnico(30, false, de), base = BASES.filter((b) => de(b) && b.nivel <= 30).sort((a, b) => b.nivel - a.nivel)[0]; const o = buena ?? (base ? crearObjeto(30, 'raro', (b) => b === base) : null); if (o) { o.identificado = true; d.equipo.arma = o; }
   if (S.izq) { try { const q = crearObjeto(28, 'raro', (b: any) => b.ranura === 'izq' && b.familia === S.izq && b.nivel <= 30 && (!b.clase || b.clase === h3.clase)); if (q) { q.identificado = true; (d.equipo as any).izq = q; } } catch { /* sin eso */ } }
@@ -29,4 +29,4 @@ export function heroeActo2(clase = 'arcanista'): DatosHeroe {
   return d;
 }
 /** Los caminos al Refugio están cerrados y sin la curandera no hay quien venda llaves: una sola vez se le dan seis, para los cofres que las piden. */
-export function conLlaves(d: DatosHeroe) { const q = d as any; if (q.llaves3d) return; q.llaves3d = 1; meterEnBolsa(d, crearLlave(6)); }
+export function conLlaves(d: DatosHeroe) { const q = d as any; if (!q.viste3d) { q.viste3d = 1; if (d.clase === 'arcanista') q.traje3d ??= 'mio'; } /* (la arcanista de antes de los trajes sigue como estaba: con la percha del inventario se ve lo que lleva) */ if (q.llaves3d) return; q.llaves3d = 1; meterEnBolsa(d, crearLlave(6)); }

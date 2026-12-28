@@ -2,7 +2,8 @@
 // ceniza de rodillas, las grietas que respiran, las cinco de piedra que hay que callar, la losa que las estaba esperando y la reja del ruedo. Dónde va cada cosa lo dice el plano (mapas/hondo.ts); la obra la levanta pozo3d.ts.
 import * as T from 'three';
 import { danar, msg, type Juego, type Monstruo } from '../juego/mundo';
-import { HACE, _mec, type Cosa } from './guion3d';
+import { HACE } from './registro3d';
+import { _mec, type Cosa } from './guion3d';
 import { brasero, cadena, cadenon, deLejos, pisa, queda, tallaHondo } from './guion_hondo';
 import { calidad, type Luz } from './luz';
 import { llama } from './acecho3d';

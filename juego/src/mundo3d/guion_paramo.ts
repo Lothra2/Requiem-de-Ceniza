@@ -2,7 +2,8 @@
 // no cerró, con su teatro y su cajita de música. El plano (mapas/paramo.ts) dice dónde va cada cosa; se suma a `HACE` de guion3d.ts.
 import { danar, msg, type Juego } from '../juego/mundo';
 import type { ObjZ } from '../mundo/zona';
-import { HACE, type Cosa } from './guion3d';
+import { HACE } from './registro3d';
+import { type Cosa } from './guion3d';
 import { Cantero, marco, type V3 } from './moldes3d';
 import { sumarMoldes, type Molde, type Sitio } from './taller';
 import { MOLINO, aspasMolino, bancoFeria, carpaFeria, guirnalda, hojaMolino, lonaMolino, sogaPozo, teatroTiteres, torreMolino } from './paramo_obras';

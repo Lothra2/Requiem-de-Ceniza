@@ -234,7 +234,7 @@ def mece(p, t, amp=1.0, hz=.9):
 def camina_crias(p, t, k=1.0):
     for q in range(1, 6): p[f'cria{q}_z'] = k * (13 * math.sin(PI2 * t + q * 1.7) + 5 * math.sin(PI2 * 2 * t + q)); p[f'cria{q}_y'] = k * 16 * math.sin(PI2 * t + q * 2.3)
     return p
-def clips(E, M, ritmo=1.0, mas=None, sueltos=(), antes=None, menos=(), **bk):
+def clips(E, M, ritmo=1.0, mas=None, sueltos=(), antes=None, menos=(), fps=None, **bk):
     """Todos los clips en metros de escala 1. ritmo: cuánto más lento va todo (la reina pesa)."""
     e = M.k; PICA, PASA = cola(*M.pica), cola(*M.pasa); B = bicho(E, M, sueltos=[(f'cria_{q}', f'cria{q}_{x}', x) for q in range(1, 6) for x in 'zy' if f'cria_{q}' in E.n] + list(sueltos), plomada=[('tela_toldo_1', .85)] if 'tela_toldo_1' in E.n else [], **bk); L = []; G = ma.Gesto; METRO_ = ('x', 'y', 'z'); PESO = dict(panza=(3.4, .30), pl_p=(5.2, .42), pr_p=(5.2, .42), pl_y=(5.6, .45), pr_y=(5.6, .45))
     def esc(p):      # (las posturas se escriben a escala 1: los metros se agrandan acá)
@@ -243,6 +243,8 @@ def clips(E, M, ritmo=1.0, mas=None, sueltos=(), antes=None, menos=(), **bk):
         return p
     def h(nombre, dur, f, bucle=False, vivo=1.0, **k):
         if nombre in menos: return None
+        if not isinstance(bucle, bool): bucle, vivo = False, bucle      # (el cuarto número suelto es cuánto respira)
+        if fps: k.setdefault('fps', fps)
         dur = dur * ritmo; du = dur; k['ev'] = {a: b * ritmo for a, b in (k.get('ev') or {}).items()}
         def g(t):
             p = dict(f(t if bucle else t / ritmo)); p['k1'] = p.get('k1', 0) - (p.get('panza', 0) * 1.6 + p.get('cabeceo', 0)) * p.pop('nivel', 1.0); p = antes(p, t if bucle else t / ritmo, bucle) if antes else p      # (la cola se escribe respecto del mundo: no sube ni baja con la panza)
@@ -300,6 +302,7 @@ def clips(E, M, ritmo=1.0, mas=None, sueltos=(), antes=None, menos=(), **bk):
             w = S(a, b, t); sg = 1 if k_[0] == 'l' else -1; z0 = M.pie[int(k_[1])] / e; al_ = math.sin(math.pi * w) ** .8; p[k_ + '_x'] = p.get(k_ + '_x', 0) - sg * z0[0] * .72 * (1 - w); p[k_ + '_z'] = p.get(k_ + '_z', 0) - z0[2] * .70 * (1 - w); p[k_ + '_y'] = p.get(k_ + '_y', 0) - 1.00 * (1 - w) ** 1.5 + .30 * al_
     PARADA = cola(96, 92, 88, 80, 62, 20); h('surgir', 1.333, ge(1.333, [(0, dict(b0, y=-M.fondo, cabeceo=-14, panza=0, **PARADA, **pin(y=-30, p=40, c=40, m=10, a=4))), (.22, dict(y=-M.fondo * .65, cabeceo=-14)), (.40, dict(y=-M.fondo * .59, cabeceo=-14, **cola(100, 96, 88, 72, 44, -4))), (.56, dict(y=-.70, cabeceo=-24, pecho=8, guinada=-8, **pin(y=-8, p=52, c=20, m=6, a=46), **bo(24, -8))), (.74, dict(y=-.30, cabeceo=-18, guinada=7, panza=-10, **cola(128, 104, 78, 46, 12, -34), **pin(y=26, p=30, c=-6, a=40))), (.92, dict(y=.060, cabeceo=2, guinada=0, pecho=0, panza=10, **ARMADA, **pin(y=24, p=6, c=-10, a=30))), (1.05, dict(y=-.060, panza=2)), (1.333, b0)], extra=saca), .3, peso=dict(panza=(3.6, .3)), ev=dict(asoma=.10, sale=.86))
     muertes(h, b0, ge)
+    menos = ()      # (lo que se salta de acá es lo que trae `mas`)
     if mas: mas(h, b0, ge, tiembla, PESO)
     return L, B, dict(caminar=s_A, correr=R, acechar=X)
 def muertes(h, b0, ge):

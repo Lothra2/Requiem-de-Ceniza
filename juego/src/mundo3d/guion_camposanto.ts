@@ -2,7 +2,8 @@
 // mira, las llaves del sepulturero y el sello de Santa Oria, que se rompe delante de uno. El plano (mapas/camposanto.ts) dice dónde va cada cosa; se suma a `HACE` de guion3d.ts.
 import { msg, type Juego, type Monstruo } from '../juego/mundo';
 import type { ObjZ } from '../mundo/zona';
-import { HACE, type Cosa } from './guion3d';
+import { HACE } from './registro3d';
+import { type Cosa } from './guion3d';
 import { Cantero, nor, type V3 } from './moldes3d';
 import { azar, sumarMoldes, type Molde, type Sitio } from './taller';
 import { angelMolde, lapidaMolde, PUERTA_ORIA } from './camposanto3d';

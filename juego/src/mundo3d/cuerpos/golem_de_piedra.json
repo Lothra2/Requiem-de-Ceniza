@@ -18,7 +18,7 @@
    "peso": 4
   },
   {
-   "n": "chacal",
+   "n": "cara_chacal",
    "grupos": [
     2,
     3
@@ -35,7 +35,7 @@
    "talla": 1.12
   }
  ],
- "nota": "El gólem del sello. No se parte en pedazos: al morir corre `morir_1` y queda el montón (cortes: false). `escombro` (bucle) es ese montón, y la pose 0 de `surgir` es la misma: sirve para esconderlo entre las ruinas.",
+ "nota": "El gólem del sello. No se parte en pedazos: al morir corre `morir_1` y queda el montón (cortes: false). `huesos` (bucle, el montón quieto: un mapa lo pide con surge: huesos) es ese montón, y la pose 0 de `surgir` es la misma: sirve para esconderlo entre las ruinas.",
  "luces": {
   "luz_pecho": {
    "color": [
@@ -65,7 +65,7 @@
   "surgir": {
    "clip": "surgir",
    "mezcla": 0,
-   "nota": "arranca en `escombro` y se arma de los pies a la cabeza (2,7 s)"
+   "nota": "arranca en `huesos` y se arma de los pies a la cabeza (2,7 s)"
   },
   "alerta": {
    "clip": "alerta",

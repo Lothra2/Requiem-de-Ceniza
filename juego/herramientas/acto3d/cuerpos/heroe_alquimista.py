@@ -261,16 +261,20 @@ MANCHA = c3(.118, .062, .044); ACIDO = c3(.135, .255, .066); ACIDO_C = c3(.400, 
 def cuero_viejo(V, N, T, tonos, s0, it=5, gasto=.80, mugre=.70, pelado=.45, asp=.60, raya=1.0):
     """Cuero de veinte años: grasa en manchas grandes, pelado donde roza, cuarteado y con el canto claro."""
     base, claro, honda = (np.asarray(x, float) for x in tonos); K, n1, n2, cv = manto(V, N, T, base, claro, honda, s0, it, gasto, .30); a, b = rn(V, 11, s0 + 3, 3), rn(V, 55, s0 + 4, 2); K = mez(K, base * [.56, .52, .52], mugre * sm(-.02, .34, a + .35 * b)); m1, m2 = rn(V, 27, s0 + 8, 3), rn(V, 54, s0 + 9, 2); K = mez(K, honda * [1.25, 1.2, 1.15], .62 * sm(.05, .36, m1 + .40 * m2)); K = mez(K, claro, .50 * sm(.12, .42, -m1 + .45 * m2)); K = mez(K, claro * [1.04, 1.0, .94], pelado * sm(.06, .40, -a + .55 * b) * (.35 + .65 * sm(.46, .60, cv)))
-    g = cel(V, 82, s0 + 5); K = mez(K, honda, .50 * raya * sm(.12, .02, g[:, 1] - g[:, 0]) * sm(-.15, .30, a)); r = rn(V * [1, .22, 1], 120, s0 + 6, 2); K = mez(K, claro * 1.05, .30 * raya * sm(.40, .62, r) * sm(-.3, .2, n1)); M = np.stack([np.clip(asp + .16 * a - .12 * sm(.52, .7, cv), .3, 1), 0 * a, 0 * a + .03, 0 * a], 1); return np.clip(K, 0, 1), M, cv, n1
+    K = mez(K, claro * [1.22, 1.24, 1.26], .62 * sm(.57, .74, cv)); g = cel(V, 82, s0 + 5); K = mez(K, honda, .50 * raya * sm(.12, .02, g[:, 1] - g[:, 0]) * sm(-.15, .30, a)); r = rn(V * [1, .22, 1], 120, s0 + 6, 2); K = mez(K, claro * 1.05, .30 * raya * sm(.40, .62, r) * sm(-.3, .2, n1)); M = np.stack([np.clip(asp + .16 * a - .12 * sm(.52, .7, cv), .3, 1), 0 * a, 0 * a + .03, 0 * a], 1); return np.clip(K, 0, 1), M, cv, n1
 def lana(V, N, T, tonos, s0, it=4, gasto=.55):
     K, n1, n2, cv = manto(V, N, T, *tonos, s0, it, gasto, .55); h = rn(V * [1, .30, 1], 210, s0 + 7, 2); return np.clip(K * (1 + .13 * h)[:, None], 0, 1), np.tile([.92, 0, .08, 0.0], (len(V), 1)), cv, n1
+def sin_islas(V, T, *A, minimo=.03):
+    """Saca los pedacitos que quedan sueltos al cortar un borde roto."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    m = len(V); E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]]]); c = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (m, m)), directed=False)[1]; a = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); S = np.bincount(c[T[:, 0]], a, c.max() + 1); q = S[c[T[:, 0]]] > minimo * S.max(); T = T[q]; us = np.unique(T); j = np.full(m, -1); j[us] = np.arange(len(us)); return (V[us], j[T].astype(np.int32), *[x[us] for x in A])
 def cose(p, nombre, esculpe, meta, grupo, s0, h=.0048, pinta=None, pliega=None, corta=None, mover=None, pesos='mangas', fina=1.9, atr=None, **k):
     """Algo cosido: se esculpe, se arruga, se pinta y se ata al cuerpo. `pinta(V, N, T, tg, s0)` da (K, M, cv, n1), `corta(V, tg)` lo que queda (positivo), `mover(V, N, tg)` el último empujón a la forma."""
     c = p.masa(); esculpe(c); V, N, T, tg = c.malla(h); tg = np.round(tg[:, 0] if np.ndim(tg) > 1 else tg).astype(int)
     if pliega: V, N = C.pliega(V, N, T, pliega(c), 1.0, p.s0 + s0)
     if mover: V = mover(V, N, tg); N = C.normales_de(V, T)
     K, M, cv, n1 = pinta(V, N, T, tg, p.s0 + s0); W = pesos(V) if callable(pesos) else parejo_(p, V, T, tg, c) if pesos == 'mangas' else p.torso_pesos(V, c) if pesos == 'torso' else p.carne_pesos(V, c, None if pesos == 'carne' else list(pesos))
-    if corta: V, T, N, K, W, M = C.recorta(V, T, corta(V, tg), N, K, W, M); N = u_(N)
+    if corta: V, T, N, K, W, M = sin_islas(*C.recorta(V, T, corta(V, tg), N, K, W, M)); N = u_(N)
     p.mete(nombre, V, N, T, K, M, W, meta, k.pop('parte', 0), GR[grupo], **{'fina': fina, 'piso': .34, 'color': .016, 'liviana': .30, **k}); return V, W, c
 def parejo_(p, V, T, tg, c): return G.parejo(np.where(p.es_manga(V, tg)[:, None], p.carne_pesos(V, c), p.torso_pesos(V, c)), T)
 def duro(p, nombre, hace, hueso, grupo, **k):
@@ -366,12 +370,12 @@ VIDRIOS = (c3(.095, .500, .170), c3(.860, .400, .055), c3(.800, .170, .050), c3(
 def vial(r, h, col, fi, dado=1, brillo=.095, nivel_=.12):
     """Un frasco con su corcho y su aro de latón: Y arriba, el medio en el origen. El líquido llega hasta `nivel_` y arriba queda el vidrio vacío."""
     m = (7, 13)[fi]; q = np.random.default_rng(dado); P = [(0, -.50), (.74, -.50), (.96, -.45), (1, -.38), (1, nivel_), (1, .20), (.90, .27), (.52, .335), (.48, .40)] if fi else [(0, -.50), (.92, -.48), (1, nivel_), (.94, .22), (.50, .34)]; P = np.array(P) * [r, h]; v, _, t = C.torno([tuple(x) for x in P], m); y = v[:, 1] / h; a = np.arctan2(v[:, 2], v[:, 0]); lu = sm(.55, .95, np.cos(a - 1.9)); so = sm(.2, .95, np.cos(a + 1.2)); vac = c3(.250, .275, .240)
-    K = mez(col * .62, np.minimum(col * 1.18 + .05, 1), sm(-.50, .05, y + .06 * rn(v, 90, dado, 2))); K = mez(K, col * .40, .55 * so); K = np.where((y > nivel_ + .01)[:, None], mez(vac, vac * .5, .6 * so), K); K = mez(K, c3(.90, .94, .88), (.20, .60)[fi] * lu * sm(-.46, -.36, y) * sm(.30, .20, y)); em = brillo * (y <= nivel_ + .01) * (1 - .5 * so); Mm = np.stack([np.full(len(v), .07), 0 * y, np.full(len(v), .55), em], 1); O_ = [(v, t, np.clip(K, 0, 1), Mm, 60)]
+    K = mez(col * .62, np.minimum(col * 1.18 + .05, 1), sm(-.50, .05, y + .06 * rn(v, 90, dado, 2))); K = mez(K, col * .40, .55 * so); K = np.where((y > nivel_ + .01)[:, None], mez(vac, vac * .5, .6 * so), K); K = mez(K, c3(.82, .88, .80), (.20, .34)[fi] * sm(.35, .95, lu) * sm(-.46, -.36, y) * sm(.30, .20, y)); em = brillo * (y <= nivel_ + .01) * (1 - .5 * so); Mm = np.stack([np.full(len(v), .07), 0 * y, np.full(len(v), .55), em], 1); O_ = [(v, t, np.clip(K, 0, 1), Mm, 60)]
     if fi: w, _, x = C.torno([(r * .955, h * (nivel_ + .004)), (0, h * (nivel_ + .008))], m); O_.append((w, x, np.minimum(col * 1.3 + .08, 1), (.10, 0, .4, brillo * 1.4), 60)); O_[0] = (v, t, np.clip(K, 0, 1), Mm, 60)
     w, _, x = C.torno([(r * .50, h * .325), (r * .66, h * .335), (r * .66, h * .395), (r * .52, h * .41)] if fi else [(r * .66, h * .325), (r * .66, h * .40), (0, h * .405)], m); O_.append((w, x, LATON, BRONCE, 35)); w, _, x = C.torno([(r * .46, h * .39), (r * .50, h * .47), (r * .44, h * .50), (0, h * .50)] if fi else [(r * .48, h * .39), (r * .44, h * .50), (0, h * .50)], (5, 8)[fi]); O_.append((w, x, c3(.520, .385, .235) * (1 + .25 * rn(w, 160, dado + 9, 2))[:, None], (.88, 0, .05, 0), 45)); return O_
 BANDA = [('spine_01', -.130, 1.088, .055), ('spine_01', -.098, 1.118, .100), ('spine_02', -.050, 1.178, .125), ('spine_02', .006, 1.242, .130), ('spine_03', .058, 1.308, .120), ('spine_03', .104, 1.386, .095), ('spine_03', .134, 1.452, .045), ('spine_03', .140, 1.482, -.015), ('spine_03', .118, 1.450, -.090), ('spine_03', .070, 1.370, -.130), ('spine_02', .010, 1.255, -.130), ('spine_01', -.060, 1.150, -.110), ('spine_01', -.118, 1.095, -.075), ('spine_01', -.146, 1.075, -.010)]
 FRASCO_T = (.098, .139, .180, .221, .262, .303)                                                        # por dónde de la bandolera va cada frasco
-def bandolera(p, campo, wf, grupo='propio_torso', off=.0060, nombre='bandolera'):
+def bandolera(p, campo, wf, grupo='propio_torso', off=.0092, nombre='bandolera'):
     """La correa cruzada con sus seis frascos: de la cadera derecha al hombro izquierdo. Los frascos van en un hueso con resorte: llegan tarde."""
     e = p.e; sitios = []
     def hace(fi):
@@ -394,7 +398,7 @@ def faldones(p, M):
     e = p.e; r_ = RO.Ropero(p, M); q = r_.falda('casaca', .425 * e, .205, 8, .034, g=.016, off=.012, nu=132, nv=42, dado=6, cadera=.004); t = R.Tela(q, 2, arrugas=.0060, s0=p.s0 + 5); V, u, v, h, s_ = t.V, t.u, t.v, t.h, t.s; du = np.minimum(u, 1 - u); la = s_.max()
     rg = rn(np.stack([s_ * 22, h * 7, 0 * h], 1), 1, 41, 2); g = h - R.filo(s_, 12, .085, .150, .22) - .012 * rg; g = np.minimum(g, (du - (.076 + .030 * v)) * 1.2 + .006 * rg); g = np.minimum(g, (np.abs(u - .505) - .052 * sm(.16, 1.0, v) + .002) * 1.2 + .012 * sm(.22, .10, v))      # el ruedo roto, abierta adelante y el tajo de atrás
     for x, al, an in ((.185, .20, .016), (.30, .29, .020), (.395, .17, .014), (.62, .24, .018), (.725, .33, .022), (.83, .19, .016)): g = np.minimum(g, (np.abs(u - x - .010 * np.sin(h * 24 + x * 40)) * la - an * np.clip(1 - h / al, 0, 1) - np.where(h < al, 0, 9) * 0) + np.where(h < al, 0, 1.0))      # los desgarrones
-    ce = cel(np.stack([s_ * 9, h * 9, 0 * h], 1), 1, 44); g = np.minimum(g, (ce[:, 0] - .17 - .05 * rg) * .10 + np.where((ce[:, 2] > .72) & (h < .30) & (h > .10), 0, 1.0)); K = t.pinta(*CUERO, p.s0 + 320, .8, (22, 5), ruedo=c3(.205, .150, .108), r_alto=.17, r_f=.75); K2, Mm, _, _ = cuero_viejo(V, t.N, t.T, CUERO, p.s0 + 330, 4); K = K * .45 + K2 * .55; K = mez(K, TIZNE, .75 * sm(.060, .006, g) * sm(.42, .20, h)); K = mez(K, CUERO[1] * 1.08, .55 * sm(.012, .003, g) * sm(.10, .30, h)); K = mez(K, TIZNE, .45 * sm(.10, .5, rn(V, 9, p.s0 + 331, 3)) * sm(.5, .1, h))
+    ce = cel(np.stack([s_ * 9, h * 9, 0 * h], 1), 1, 44); g = np.minimum(g, (ce[:, 0] - .17 - .05 * rg) * .10 + np.where((ce[:, 2] > .72) & (h < .30) & (h > .10), 0, 1.0)); K = t.pinta(*CUERO, p.s0 + 320, .8, (22, 5), ruedo=c3(.205, .150, .108), r_alto=.17, r_f=.75); K2, Mm, _, _ = cuero_viejo(V, t.N, t.T, CUERO, p.s0 + 330, 4); K = K * .45 + K2 * .55; K = mez(K, TIZNE, .75 * sm(.060, .006, g) * sm(.42, .20, h)); K = mez(K, CUERO[1] * [1.18, 1.20, 1.22], .70 * sm(.024, .006, g)); K = mez(K, TIZNE, .45 * sm(.10, .5, rn(V, 9, p.s0 + 331, 3)) * sm(.5, .1, h))
     v_, n_, t_, k_, m_, uv = t.corta(g, K, Mm); RO.cuelga(p, 'faldones', v_, n_, t_, k_, m_, 1500, grupo=GR['propio_torso'], piso=.32, liviana=.34, color=.016, borde=36.0, fina=1.8)
     X0, N0 = t.V, t.N; q = r_.falda('delantal', .480 * e, .100, 5, .012, g=.030, off=.020, nu=112, nv=38, dado=4, liso=.75, sobre=.0065, cadera=.012, capas=[(X0, N0, .010)]); t = R.Tela(q, 2, arrugas=.0050, s0=p.s0 + 9); V, u, v, h, s_ = t.V, t.u, t.v, t.h, t.s; a = np.where(u > .5, u - 1, u); rg = rn(np.stack([a * 40, h * 9, 0 * h], 1), 1, 51, 2); an = .125 - .022 * v; g = np.minimum(h - R.filo(s_, 27, .070, .115, .25) - .012 * rg, (an - np.abs(a)) * .95 + .005 * rg); g = np.minimum(g, (np.abs(a - .030 - .004 * np.sin(h * 30)) * s_.max() - .013 * np.clip(1 - h / .17, 0, 1)) + np.where(h < .17, 0, 1.0))
     K, Mm, _, _ = cuero_viejo(V, t.N, t.T, DELANTAL, p.s0 + 340, 4, pelado=.5); K = mancha_delantal(K, V, p.s0 + 60, a / .125, v); K = mez(K, SANGRE, .72 * sm(.10, .34, rn(V, 8, p.s0 + 345, 3) + .25 * sm(.02, .10, a) - .10)); K = mez(K, c3(.205, .150, .108), .60 * sm(.15, .02, h + .05 * rg)); K = mez(K, DELANTAL[1] * 1.12, .6 * sm(.014, .004, g)); v_, n_, t_, k_, m_, uv = t.corta(g, K, Mm); RO.cuelga(p, 'delantal', v_, n_, t_, k_, m_, 620, grupo=GR['propio_torso'], piso=.40, liviana=.40, color=.018, borde=36.0, fina=1.8)
@@ -531,7 +535,7 @@ def frasco_en_mano(p):
     """El frasco que saca de la bandolera: en la mano izquierda (grupo 51, lo prende el juego en los clips de `enMano`). `luz_frasco` va en el medio de la panza, con Y hacia el corcho: ahí dibuja el suyo cada poder. `luz_frasco_r`, en la derecha."""
     e = p.e
     for l, s, n in (('l', 1, 'luz_frasco'), ('r', -1, 'luz_frasco_r')): o, A = C.lugar_puno(p.c, s, p.km, 8); o = o + A[:, 1] * .012 * e; B = np.stack([A[:, 0], A[:, 1], np.cross(A[:, 0], A[:, 1])], 1); p.esq.agrega(n, f'hand_{l}', o, qnor(cu.qdem(B))); MANO_F[l] = (o, B)
-    o, B = MANO_F['l']; duro(p, 'frasco_mano', lambda fi: pon(vial(.0235 * e, .120 * e, c3(.960, .430, .085), fi, 77, .30), o, B), 'luz_frasco', 'frasco', piso=.8, liviana=.7)
+    o, B = MANO_F['l']; duro(p, 'frasco_mano', lambda fi: pon(vial(.0235 * e, .120 * e, c3(.880, .330, .050), fi, 77, .20), o, B), 'luz_frasco', 'frasco', piso=.8, liviana=.7)
 def pinza(p):
     """La pinza de hierro con que calienta los frascos junto al fuego (grupo 51). Su hueso duerme adentro del pecho: solo sale en `fogata` y `elegido`."""
     e = p.e; o = p.w('spine_02', (0, 1.060, -.010)); p.esq.agrega('pinza', 'spine_02', o, p.Qp[p.post.i['spine_02']])
@@ -597,6 +601,13 @@ def escribe(p, K, prueba=False):
         if prueba: C.RAIZ = f'{C.TMP}/raiz'
         return G.escribe(p, K, ficha(p, K), f'{C.RAIZ}/acto1/cuerpos/{ID}.c3d')
     finally: C.RAIZ = rz
+def asienta(p, K, cuales={'levantarse': (.80, 1.42), 'rodar': (.40, .70), 'elegido': (.80, 1.30, 1.55, 2.05)}):
+    """Después de rodar o de levantarse del piso los faldones quedan dados vuelta o enganchados en una rodilla: vuelven a su caída de siempre entre los dos primeros segundos (y entre los otros dos se los devuelve a lo suyo)."""
+    q0 = next((np.asarray(k['q'][0]) for k in K if k['n'] == 'quieto'), None); te = [i for i, n in enumerate(p.esq.n) if n.startswith('tela_')]
+    for k in K:
+        if q0 is None or k['n'] not in cuales: continue
+        c_, t = cuales[k['n']], np.arange(len(k['q'])) / k['fps']; w = sm(*c_[:2], t) * (sm(c_[3], c_[2], t) if len(c_) > 2 else 1); k['q'] = np.array(k['q']); A = k['q'][:, te]; B = np.broadcast_to(q0[te], A.shape); B = np.where(((A * B).sum(-1) < 0)[..., None], -B, B); k['q'][:, te] = cu.qslerp(A, B, np.repeat(w[:, None], len(te), 1))
+    return K
 def principal(a):
     prueba = os.environ.get('PRUEBA') == '1'
     if 'armar' in a:
@@ -607,6 +618,9 @@ def principal(a):
         if solo and os.path.exists(ru): V = pickle.load(open(ru, 'rb')); K = [next((k for k in K if k['n'] == v['n']), v) for v in V] + [k for k in K if k['n'] not in [v['n'] for v in V]]
         pickle.dump(K, open(ru, 'wb'))
     if 'escribe' in a:
-        p = Heroe.__new__(Heroe); p.D = f'{C.TMP}/{ID}'; p.vuelve(); K = pickle.load(open(f'{p.D}/clips.pkl', 'rb')); K = R.mueve(p, K); dice('la ropa, movida'); escribe(p, K, prueba)
+        p = Heroe.__new__(Heroe); p.D = f'{C.TMP}/{ID}'; p.vuelve(); K = pickle.load(open(f'{p.D}/clips.pkl', 'rb')); K = asienta(p, R.mueve(p, K)); dice('la ropa, movida'); escribe(p, K, prueba)
         if not prueba: G.revisa(ID)
-if __name__ == '__main__': principal(sys.argv[1:] or ['armar', 'clips', 'escribe'])
+if __name__ == '__main__':
+    _h = '/tmp/w/acto3d/lavit/haz.txt'  # PROVISORIO
+    if os.path.exists(_h): sys.argv[1:] = open(_h).read().split(); os.environ['ROPA'] = 'todas'; os.remove(_h)  # PROVISORIO
+    principal(sys.argv[1:] or ['armar', 'clips', 'escribe'])

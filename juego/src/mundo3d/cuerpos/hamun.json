@@ -1,0 +1,355 @@
+{
+ "id": "hamun",
+ "talla": 1.0,
+ "alto": 1.86,
+ "peso": 1.2,
+ "grupos": {
+  "1": "el disco del sol colgado al revés, su cadena y el puño que la agarra"
+ },
+ "nota": "Hamun, el que Reza hacia Abajo: el cuerpo del sacerdote caído con otra ropa. `campana_1` y `campana_2` son la cadena del disco, que cuelga de la zurda. `charco_1` es lo que se abre en el piso al invocar; `disco_2` y `palma_l` solo tienen tamaño al rezar.",
+ "variantes": [
+  {
+   "n": "hamun",
+   "grupos": [
+    1
+   ],
+   "peso": 1,
+   "talla": 1.16
+  }
+ ],
+ "luces": {
+  "luz_disco": {
+   "color": [
+    5.0,
+    1.45,
+    0.34
+   ],
+   "alcance": 7.5,
+   "tipo": "brasa",
+   "nota": "la lumbre del disco"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.3,
+   "nota": "murmura mirando el piso"
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     9,
+     20
+    ],
+    "nota": "se mira la palma y se tapa los ojos con ella (tapa)"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08,
+   "nota": "te muestra la palma"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "prob": 2,
+    "nota": "te baja el disco en la cabeza"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "prob": 3,
+    "nota": "el palmazo"
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.09,
+   "nota": "pasa la palma por el disco (moja) y te tira lo que se le prendió (suelta)"
+  },
+  "llamar": {
+   "clip": "llamar",
+   "mezcla": 0.1,
+   "nota": "1,2 s: alza el disco"
+  },
+  "invocar": {
+   "clip": "invocar",
+   "mezcla": 0.1,
+   "nota": "2,3 s: alza la palma, se hinca y la planta (golpea, .82); el piso se abre y alumbra (suelta, 1.10): ahí salen"
+  },
+  "rezar": {
+   "clip": "rezar",
+   "mezcla": 0.4,
+   "sale": "rezar_sale",
+   "nota": "bucle: de rodillas, las dos palmas en el piso; a los 3,7 s ladea la cabeza para oír (oye)"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.16
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.07,
+    "nota": "derrama el cáliz (derrama) y cae de cara"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.07
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.4,
+   "zancada": 2.628,
+   "natural": 2.25
+  },
+  {
+   "clip": "correr",
+   "desde": 3.4,
+   "zancada": 3.723,
+   "natural": 4.86
+  },
+  {
+   "clip": "rodear_l",
+   "zancada": 1.664,
+   "natural": 1.66
+  },
+  {
+   "clip": "rodear_r",
+   "zancada": 1.664,
+   "natural": 1.66
+  }
+ ],
+ "mezclaMarchas": 0.18,
+ "apagaEn": {
+  "rezar": [
+   1
+  ]
+ },
+ "vuelveEn": {
+  "rezar_sale": 0.33
+ },
+ "notaApaga": "rezando el disco está en el piso (disco_2): vuelve a la mano en esa parte de la salida",
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_c_1",
+    "tela_c_2",
+    "tela_c_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_d_1",
+    "tela_d_2",
+    "tela_d_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_e_1",
+    "tela_e_2",
+    "tela_e_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2",
+    "tela_f_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_ml_1"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_mr_1"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_fa_1",
+    "tela_fa_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.8,
+   "viento": 0.15,
+   "freno": 0.6,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_fb_1",
+    "tela_fb_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.8,
+   "viento": 0.15,
+   "freno": 0.6,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_fc_1",
+    "tela_fc_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.8,
+   "viento": 0.15,
+   "freno": 0.6,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_da_1",
+    "tela_da_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.8,
+   "viento": 0.15,
+   "freno": 0.6,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_db_1",
+    "tela_db_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.8,
+   "viento": 0.15,
+   "freno": 0.6,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_dc_1",
+    "tela_dc_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.8,
+   "viento": 0.15,
+   "freno": 0.6,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "infula_l_1",
+    "infula_l_2",
+    "infula_l_3"
+   ],
+   "rigidez": 20,
+   "peso": 0.7,
+   "viento": 0.35,
+   "freno": 0.4,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "infula_r_1",
+    "infula_r_2",
+    "infula_r_3"
+   ],
+   "rigidez": 20,
+   "peso": 0.7,
+   "viento": 0.35,
+   "freno": 0.4,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "libro_1",
+    "libro_2"
+   ],
+   "rigidez": 20,
+   "peso": 1.4,
+   "viento": 0.03,
+   "freno": 0.4,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "campana_1",
+    "campana_2"
+   ],
+   "rigidez": 20,
+   "peso": 1.6,
+   "viento": 0.03,
+   "freno": 0.4,
+   "fija": true
+  }
+ ]
+}

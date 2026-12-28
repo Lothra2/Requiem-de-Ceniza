@@ -93,7 +93,7 @@ def mano(c, s, km=1.28, gordo=1.0):
     z = g * gordo; c.tubo([P[0], P[1], (P[1] + P[2]) / 2, P[2], P[3]], n3(.0150, .0122, .0108, .0112, .0094) * z, k=.005, capa=3); d = u_(P[3] - P[2]); lado = u_(R_[:, 0] * .72 - R_[:, 2] * .70); nd = -u_(lado - d * (lado @ d)); Rn = np.stack([np.cross(d, nd), d, nd], 1); c.huevo(P[3] - nd * .0016 * z, n3(.0094, .0098, .0078) * z, Rn, k=.004, capa=3); c.huevo(P[3] + nd * .0068 * z, n3(.0070, .0082, .0022) * z, Rn, k=.0010, capa=3, tag=5); O[4] = P; c.junta(3, 0, k=.009); return O
 
 # ================================================================ los colores (medidos en la hoja; más claros que ahí, que la luz del juego los baja)
-PIEL = c3(.455, .298, .206); NARANJA = (c3(.378, .170, .070), c3(.560, .300, .145), c3(.122, .048, .027)); MORADA = (c3(.225, .108, .135), c3(.395, .225, .258), c3(.056, .027, .038)); CARBON = (c3(.188, .170, .158), c3(.340, .312, .284), c3(.050, .044, .042)); VENDA = (c3(.465, .398, .315), c3(.710, .638, .530), c3(.138, .104, .078)); VENDA_P = (c3(.360, .282, .200), c3(.575, .472, .350), c3(.100, .074, .052))
+PIEL = c3(.398, .252, .170); NARANJA = (c3(.322, .134, .052), c3(.485, .240, .106), c3(.108, .041, .023)); MORADA = (c3(.225, .108, .135), c3(.395, .225, .258), c3(.056, .027, .038)); CARBON = (c3(.188, .170, .158), c3(.340, .312, .284), c3(.050, .044, .042)); VENDA = (c3(.415, .350, .270), c3(.640, .568, .462), c3(.126, .094, .070)); VENDA_P = (c3(.360, .282, .200), c3(.575, .472, .350), c3(.100, .074, .052))
 SANGRE = c3(.200, .052, .038); CUENTA = (c3(.250, .142, .085), c3(.560, .370, .235), c3(.065, .034, .022)); TINTA = c3(.050, .058, .070); MUGRE = c3(.135, .092, .066); BRONCE = (c3(.500, .330, .150), c3(.830, .620, .330), c3(.130, .080, .042)); CUERO = (c3(.210, .130, .082), c3(.390, .265, .175), c3(.066, .040, .028)); SOMBRA = PIEL * c3(.500, .385, .355); ROJIZO = PIEL * c3(1.02, .70, .62)
 GR = dict(cabeza=0, propio_torso=3, piel_torso=4, propio_piernas=16, propio_manos=19, piel_manos=20, propio_pies=25, propio_cinto=28, arma_2=49)
 
@@ -435,7 +435,7 @@ def manos(p):
         con_cerca(p, par[0], par[2])
         # las puntas sueltas de la venda, en el codo y en la muñeca
         L = []; rr = np.random.default_rng(71 + (l == 'r'))
-        for t0, g0, lar, an in ((.165, 205, .085, .013), (.175, 232, .055, .011), (.93, 250, .045, .010)):
+        for t0, g0, lar, an in ((.165, 205, .050, .012), (.175, 232, .034, .010), (.93, 250, .028, .009)):
             o = qm.en(t0, g0, .0040); d0 = qm.normal(t0, g0); ab = u_(n3(0, -1, 0) + d0 * .45); P = curva(np.array([o - ab * .004, o + d0 * .010 + ab * lar * .3, o + d0 * .016 + ab * lar * .7, o + d0 * .012 + ab * lar]), 6); tt = u_(np.gradient(P, axis=0)); la = u_(np.cross(tt, d0)); w_ = an * np.array([1, 1, .95, .9, .8, .35])[:, None] / 2; v = np.stack([P - la * w_, P + la * w_], 1).reshape(-1, 3); v[-1] += ab * .010 * rr.random(); t_ = np.array([z for i in range(5) for z in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))], np.int32); nn = np.repeat(np.cross(la, tt), 2, 0); L.append((v, nn, t_))
         v, nn, t_ = junta(L); n1 = rn(v, 60, 5, 2); p.mete(f'hilachas_{l}', v, nn, t_, mez(VENDA[0], VENDA[2] * 1.4, sm(-.2, .5, n1)), (.93, 0, .15, 0), pesos_brazo(p, v, l), 9999, 3 if l == 'l' else 5, 19, piso=.5, liviana=.5, fina=1.0)
 def pies(p):

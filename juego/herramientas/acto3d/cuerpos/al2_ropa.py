@@ -7,7 +7,7 @@ from gente_cara import CARA
 cel = C.cel; derecho = G.derecho
 OCRE = c3(.560, .420, .255)                                                                             # la arena que se queda en los ruedos
 INDIGO = (c3(.074, .096, .205), c3(.170, .212, .372), c3(.026, .033, .082)); LAPIS = (c3(.090, .205, .440), c3(.225, .385, .640), c3(.032, .074, .185)); GRANATE = (c3(.330, .052, .070), c3(.520, .140, .140), c3(.115, .018, .032)); AZAFRAN = (c3(.690, .345, .060), c3(.860, .540, .190), c3(.310, .125, .026))
-TEJA = (c3(.520, .172, .085), c3(.700, .330, .185), c3(.215, .062, .036)); AGUA = (c3(.135, .385, .360), c3(.320, .590, .545), c3(.045, .155, .155)); HUESO = (c3(.630, .585, .490), c3(.810, .775, .690), c3(.310, .265, .210)); NEGRO = (c3(.066, .058, .074), c3(.165, .148, .175), c3(.020, .016, .025)); CIRUELA = (c3(.255, .095, .250), c3(.420, .215, .400), c3(.090, .030, .095))
+TEJA = (c3(.520, .172, .085), c3(.700, .330, .185), c3(.215, .062, .036)); AGUA = (c3(.105, .310, .295), c3(.245, .465, .430), c3(.036, .125, .128)); HUESO = (c3(.630, .585, .490), c3(.810, .775, .690), c3(.310, .265, .210)); NEGRO = (c3(.066, .058, .074), c3(.165, .148, .175), c3(.020, .016, .025)); CIRUELA = (c3(.255, .095, .250), c3(.420, .215, .400), c3(.090, .030, .095))
 CUERO = (c3(.270, .160, .090), c3(.450, .300, .180), c3(.090, .050, .030)); CUERO_O = (c3(.135, .085, .058), c3(.265, .180, .125), c3(.045, .028, .022)); BRONCE, BRONCE_C, BRONCE_H = c3(.440, .290, .110), c3(.800, .590, .290), c3(.140, .085, .038); ORO, ORO_C = c3(.600, .415, .110), c3(.930, .740, .330); LAZULI, CORNALINA, MARFIL = c3(.070, .170, .520), c3(.640, .130, .050), c3(.780, .720, .580)
 MB, MO, MT, MC = (.30, .90, 0, .02), (.24, .92, 0, .03), (.90, 0, .10, 0), (.55, 0, 0, 0)              # materia: bronce, oro, tela, cuero
 
@@ -51,10 +51,18 @@ def punta(p, clave, P, ancho, tonos, padre='Head', lado=None, meta=170, s0=4800,
     for i, hb in enumerate(H): W[:, hb] = np.clip(1 - np.abs(g - i), 0, 1) * sm(.0, .13, u)
     p.mete(f'punta_{clave}', V, N, T, K, M_, W, meta if len(T) > meta else 9999, parte, grupo, None, color, liviana, piso=piso); anota(p, f'tela_{clave}', muelle or dict(rigidez=24, peso=.75, viento=.34, freno=.42), n=nudos, **{'dureza': .20, 'freno': 2.2, 'radio': .022, 'punta': L / nudos, **(clip or {})}); return q[iv]
 camino = C.camino
-def pelo_suelto(p, clave, P, r, tonos, padre='Head', cuantos=5, abre=.018, meta=200, nudos=3, s0=5200, dado=1, ceniza=.1, muelle=None, fina=2.0, parte=1):
-    """Un mechón largo que cuelga con sus hebras (una melena de viejo, un rizo que se escapa)."""
-    q = curva(np.asarray(P, float), 14); rg = np.random.default_rng(dado); k = CA.Pelo(p.c); t = u_(q[-1] - q[0]); X = u_(np.cross(t, [0.2, .1, 1.0])); Y = np.cross(t, X)
-    for i in range(cuantos): a = 2 * math.pi * i / cuantos + rg.random(); d = X * math.cos(a) + Y * math.sin(a); s = np.linspace(0, 1, 7); z = np.stack([np.interp(s, np.linspace(0, 1, 14), q[:, j]) for j in range(3)], 1); k.mechon(z + d[None] * (abre * (.35 + .65 * np.sin(s * 2.6 + a)))[:, None] * (1 if i else 0), np.array([r * .8, r, r * .9, r * .25]) * rg.uniform(.85, 1.15), funde=.0045, n=12)
+def alma_cuello(k, p, r=.070, y0=1.440, y1=1.555, g=1.0):
+    """Lo de adentro de unas vueltas de tela al cuello, para que entre vuelta y vuelta no se vea el otro lado."""
+    e = p.e; k.k.cap(p.w('spine_03', (0, y0, -.034)), p.w('neck_01', (0, y1, -.022)), (r + .022) * e * g, r * e * g, k=.02, tag=5); [k.k.cap(p.w('spine_03', (.02 * s, y0 + .012, -.034)), p.w('spine_03', (.085 * s, y0 - .004, -.036)), .058 * e * g, .046 * e * g, k=.03, tag=5) for s in (1, -1)]
+def nitido(p, nombres, c=.05):
+    """Las prendas con dibujo: al bajarles los triángulos se cuidan los bordes de color (si no, una guarda termina en degradé)."""
+    for m in p.L:
+        if m.nombre in nombres: m.color = c
+def tapa_craneo(p, con, margen=.018): p.esconde(('cara', 'cara_lejos'), con, hondo=.06, margen=margen, hunde=.004)
+def pelo_suelto(p, clave, P, r, tonos, padre='Head', cuantos=5, abre=.018, meta=200, nudos=3, s0=5200, dado=1, ceniza=.1, muelle=None, fina=2.0, parte=1, rizo=.0035, vueltas=2.4):
+    """Un mechón largo que cuelga con sus hebras (una melena de viejo, un rizo que se escapa): cada hebra ondea por su lado y termina a su altura. `rizo`: cuánto ondea."""
+    q = curva(np.asarray(P, float), 14); rg = np.random.default_rng(dado); k = CA.Pelo(p.c); t = u_(q[-1] - q[0]); X = u_(np.cross(t, [0.2, .1, 1.0])); Y = np.cross(t, X); L_ = np.linalg.norm(np.diff(q, axis=0), axis=1).sum()
+    for i in range(cuantos): a = 2 * math.pi * i / cuantos + rg.random(); d = X * math.cos(a) + Y * math.sin(a); s = np.linspace(0, rg.uniform(.80, 1.0) if i else 1.0, 9); z = np.stack([np.interp(s, np.linspace(0, 1, 14), q[:, j]) for j in range(3)], 1); f0 = rg.random() * 6; on = rizo * sm(.05, .35, s); k.mechon(z + d[None] * (abre * (.30 + .70 * np.sin(np.minimum(1.57, s * 2.2) + .3 * a)))[:, None] * (1 if i else .2) + (X[None] * np.cos(s * vueltas * 6.28 + f0)[:, None] + Y[None] * np.sin(s * vueltas * 6.28 + f0)[:, None]) * on[:, None], np.array([r * .55, r, r * .95, r * .70, r * .18]) * rg.uniform(.80, 1.15), funde=.0040, n=max(12, int(vueltas * 7)))
     V, N, T, tg, tt = k.malla(.0036); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, *tonos, p.s0 + s0, ceniza=ceniza); iv = np.linspace(0, 13, nudos + 1).round().astype(int); H = p.esq.cadena(f'pelo_{clave}', padre, q[iv]); u = np.clip(camino(V, q)[0] / 13, 0, 1); W = p.tabla(len(V), **{padre: sm(.15, .0, u)}); g = np.clip(u * nudos - .5, 0, nudos - 1)
     for i, hb in enumerate(H): W[:, hb] = np.clip(1 - np.abs(g - i), 0, 1) * sm(.0, .15, u)
     p.mete(f'pelo_{clave}', V, N, T, K, Mb, W, meta, parte, 0, None, .016, .36, piso=.44, fina=fina); anota(p, f'pelo_{clave}', muelle or dict(rigidez=34, peso=.9, viento=.22, freno=.45), n=nudos, dureza=.26, freno=2.3, radio=.018, punta=np.linalg.norm(q[-1] - q[0]) / nudos); return q[iv]
@@ -63,6 +71,9 @@ def ojos_ciegos(p, tono=c3(.735, .755, .760), velo_=c3(.640, .680, .705)):
     m = CA.ojos(p, iris=velo_, blanco=tono, raya=(.170, .110, .090), alto=1.05, entorna=.10); K = m.C; osc = K.max(1) < .12; K[osc] = velo_ * .93; return m
 
 # ================================================================ en la cintura
+def tronco(p, V0, W0):
+    """De una prenda con mangas, solo el tronco: así lo que va en la cintura no se pega del brazo que cuelga al lado."""
+    ia = [i for i, n in enumerate(p.esq.n) if n.startswith(('upperarm', 'lowerarm', 'hand', 'dedo')) and i < W0.shape[1]]; ok = W0[:, ia].sum(1) < .03; return V0[ok], W0[ok]
 def faja(p, cb, y, alto, tonos, V0, W0, s0=90, vueltas=4, hueso='spine_01', off=.012, g=None, ladea=.010, meta=420, borde=None, nombre='faja', fina=1.5, piso=.38, M_=(.86, 0, .06, 0), ceniza=.15, gordo=.004):
     """Una faja ancha de varias vueltas plegadas. Da por dónde pasa (puntos, hacia afuera, ángulos): de ahí se cuelgan cosas."""
     k = CA.Pelo(p.c); g = g or alto / vueltas * .60; oro = []; m0 = None
@@ -71,7 +82,7 @@ def faja(p, cb, y, alto, tonos, V0, W0, s0=90, vueltas=4, hueso='spine_01', off=
         if m0 is None or abs(q) < abs(m0[3]): m0 = (P, d, th, q)
     V, N, T, tg, tt = k.malla(.0042); K, _ = CA.pinta_pelo(V, N, T, tg, tt, *tonos, p.s0 + s0, ceniza=ceniza)
     if borde is not None: K = np.where(np.isin(tg - 10, oro)[:, None], mez(K, np.asarray(borde, float), .8), K)
-    c = p.c.w(hueso, (0, y, -.015)); ok = ((V - c) @ np.ones(3) * 0 + ((V - c) * N).sum(1)) > -.004; V, T, N, K = C.recorta(V, T, np.where(ok, 1.0, -1.0), N, K); W = R.cose_de(p, V0, W0)(V); p.mete(nombre, V, u_(N), T, K, M_, W, meta, 0, 0, None, .016, .40, piso=piso, fina=fina); return m0[:3]
+    c = p.c.w(hueso, (0, y, -.015)); ok = ((V - c) @ np.ones(3) * 0 + ((V - c) * N).sum(1)) > -.004; V, T, N, K = C.recorta(V, T, np.where(ok, 1.0, -1.0), N, K); W = R.cose_de(p, *tronco(p, V0, W0))(V); p.mete(nombre, V, u_(N), T, K, M_, W, meta, 0, 0, None, .016, .40, piso=piso, fina=fina); return m0[:3]
 def en_cinto(P, grados): return int(round((grados % 360) / 360 * len(P))) % len(P)
 def borla(l=.070, r=.0115, col=GRANATE[0], cuenta=ORO_C, n=7, dado=1, claro=None):
     """Una borla con su cuenta, colgada del origen."""
@@ -124,7 +135,7 @@ def sandalias(p, piel, cuero=CUERO, s0=85, g=1.0, meta=460, vendas=None, sube=.6
 # ================================================================ en los brazos y las manos
 def alhena(K, V, N, a, cv, col=c3(.300, .095, .050), hasta=.10, puntas=.075, s0=77):
     """Las manos teñidas: las yemas enteras y el dibujo que sube hasta la muñeca."""
-    n = rn(V, 60, s0, 1); K = mez(K, col, .80 * sm(puntas, puntas + .035, a)); an = np.abs(np.sin(a * 210)); return mez(K, col, .62 * sm(.62, .90, an + .10 * n) * sm(-.055, -.02, a) * sm(puntas + .01, puntas - .02, a))
+    n = rn(V, 60, s0, 1); K = mez(K, col, .85 * sm(puntas + .012, puntas + .034, a)); an = np.abs(np.sin(a * 210)); return mez(K, col, .40 * sm(.70, .92, an + .10 * n) * sm(-.045, -.015, a) * sm(puntas + .01, puntas - .02, a))
 def brazalete(p, l, t0, t1, r0, r1, col=BRONCE, claro=BRONCE_C, n=12, aros=3, hueso='lowerarm', hijo='hand', nombre=None, piedra=None, M_=MB, gordo=.0040, liviana=.45, **k):
     """Un brazal de metal en el antebrazo, con sus rebordes y (si se pide) una piedra afuera. t: por dónde del hueso; r: radios (m)."""
     s = 1 if l == 'l' else -1; m = p.c.m; e = p.e; pt = lambda t, r, y: m(hueso, (math.cos(t) * r, y, math.sin(t) * r), s); a = np.linspace(0, 2 * math.pi, n + 1)[:-1]; L = [(t0, r0 + gordo * 1.9), (t0 + .012, r0 + gordo * 2.4), (t0 + .035, r0 + gordo)]
@@ -177,7 +188,26 @@ def barba_larga(p, campo, tonos, largo=.20, fin=.42, canas=None, bigote=1.0, met
     for i, hb in enumerate(H): W[:, hb] = np.clip(1 - np.abs(g - i), 0, 1) * sm(.02, .30, u)
     if 'quijada' in p.esq.i: W *= (1 - .75 * qj)[:, None]; W[:, p.esq.i['quijada']] += .75 * qj
     cui = np.where(q[:, 1] > -.10, 1.4, 1.0); p.mete('barba', V, N, T, K, Mb, W, meta, 1, 0, cui, .016, .34, piso=.44, fina=fina); anota(p, 'pelo_barba', muelle or dict(rigidez=52, peso=1.0, viento=.14, freno=.5), n=nudos, dureza=.50, freno=2.6, radio=.020, punta=.10); return A, B2
+def pelo_bajo(p, tonos, n=18, largo=(.10, .16), y0=.046, desde=62, r=.0066, meta=460, s0=5400, dado=2, ceniza=0, fina=2.0, campo=None):
+    """El pelo del calvo: nace debajo de la cinta, de sien a sien por atrás, y cae pegado a la nuca. Quieto con la cabeza (lo que vuela va aparte)."""
+    import al2_cara as A2
+    k = CA.Pelo(p.c); h, Rh, e, loc = CA.marco(p.c, p.kc); rg = np.random.default_rng(dado); cq = p.masa(); A2.rostro(cq, p.kc, p.rasgos); piel = campo_de(cq)
+    for f_ in range(2):
+        for i in range(n):
+            a = math.radians(desde + (360 - 2 * desde) * (i + .5 * f_ + .25 * rg.random()) / n); si, co = math.sin(a), math.cos(a); L = np.interp(abs(math.degrees(a) - 180), [0, 180 - desde], largo[::-1]) * rg.uniform(.80, 1.15); x, z = si * .082, -.014 + co * .098; P = [h((x * .94, y0, z * .95))]
+            for j in range(1, 6): q = j / 5; P.append(pega(h((x * (1.0 + .02 * j), y0 - L * q, z * (1 - .10 * q) - .012 * q))[None], piel, (.0040 + .0035 * f_ + .006 * q) * e, 14)[0] + np.array([math.cos(q * 9 + i), 0, math.sin(q * 9 + i)]) * .0022 * e)
+            k.mechon(P, np.array([.0030, r, r, r * .8, r * .22]) * e / 1.15 * rg.uniform(.85, 1.15), funde=.0040, n=12)
+    V, N, T, tg, tt = k.malla(.0036); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, *tonos, p.s0 + s0, ceniza=ceniza); return p.mete('pelo', V, N, T, K, Mb, 'Head', meta, 1, 0, None, .016, .34, piso=.44, fina=fina)
 PALMA = (.014, .080, .004)
+def apoya_rodilla(m, l, w=1.0, mas=(0, 0, 0)):
+    """La mano se queda en la rodilla aunque el cuerpo se incline: va encima de lo que ya hacía el brazo, con peso `w` por cuadro."""
+    s = 1 if l == 'l' else -1; T, _ = m.mundo(); P = T[:, m.e.i[f'calf_{l}']] + (n3(-.035 * s, .088, -.075) + n3(mas[0] * s, *mas[1:])) * m.p.e; w = np.broadcast_to(np.asarray(w, float), (m.n,)); m.mano(l, P, np.broadcast_to(n3(.95 * s, -.55, -.35), (m.n, 3)), w); m.orienta(f'hand_{l}', np.broadcast_to(punto_mano((.10 * s, -.42, .90), (-.95 * s, .10, -.20)), (m.n, 4)), w); return m
+def desde_pecho(m, P, d, g, cierra=.15, pulgar=.1, f_=0):
+    """Un lugar del mundo (metros) dicho como los de `M.LUGAR` (desde el pecho, en la figura parada), para el que está sentado: la mano en la rodilla. Se toma en el cuadro `f_`."""
+    T, Q = m.mundo(); i = m.e.i['spine_03']; gi = qinv(qmul(Q[f_, i], qinv(m.Q0[i]))); w0 = m.p.w('spine_03', (0, 0, 0)); A = np.stack([m.p.w('spine_03', v) - w0 for v in np.eye(3)], 1); x = np.linalg.solve(A, m.T0[i] + qrot(gi, np.asarray(P, float) - T[f_, i]) - w0); return tuple(x), tuple(qrot(gi, n3(*d))), tuple(qrot(gi, n3(*g))), cierra, pulgar
+def en_rodilla(m, l='l', mas=(0, 0, 0)):
+    """La mano apoyada en su rodilla (sentado)."""
+    s = 1 if l == 'l' else -1; T, _ = m.mundo(); k = T[0, m.e.i[f'calf_{l}']]; x, d, g, a, b = desde_pecho(m, k + (n3(-.035 * s, .088, -.075) + n3(mas[0] * s, *mas[1:])) * m.p.e, (.10 * s, -.42, .90), (-.95 * s, .10, -.20), .22, .1); return (x[0] * s, *x[1:]), (d[0] * s, *d[1:]), (g[0] * s, *g[1:]), a, b
 def en_palma(p, l='l', palma=PALMA):
     """Dónde queda (y con qué ejes: x hacia los dedos, y para arriba) lo que va apoyado en la palma, en la postura en que se esculpe."""
     i = p.post.i[f'hand_{l}']; s = 1 if l == 'l' else -1; Rm = qmat(p.Qp[i]); y = Rm[:, 0] * s; x = Rm[:, 1]; return p.Tp[i] + Rm @ (n3(palma[0] * s, *palma[1:]) * p.km * p.e), np.stack([x, y, np.cross(x, y)], 1)

@@ -1,12 +1,12 @@
 """La arcanista con su ropero (28 dic 2026): toma el `.c3d` que ya está publicado (lo escribe ../heroina.py), reparte lo suyo en los grupos del contrato (notas/acto1_3d_heroes.md) y le suma todas las prendas de `ropero.py`,
-cortadas a su medida. Lo suyo no se vuelve a esculpir ni a escribir: cada punto, cada peso y cada cuadro de sus clips son los mismos bytes; lo único que cambia de un punto suyo es a qué grupo pertenece.
+cortadas a su medida. Lo suyo no se vuelve a esculpir ni a escribir: cada punto, cada peso y cada cuadro de sus clips son los mismos; lo único que cambia de un punto suyo es a qué grupo pertenece.
 
     python heroe_arcanista.py <el .c3d de heroina.py, sin ropero> [salida.c3d] [--ficha]
 
-- `PIEZAS`: qué pieza es cada tramo de puntos, por nivel, en el orden en que las escribe heroina.py. Si se vuelve a correr heroina.py hay que rehacerla: `python heroe_arcanista.py --piezas <base.c3d> <salida.c3d>`.
+- `heroe_arcanista_piezas.json`: qué pieza es cada tramo de puntos, por nivel, en el orden en que las escribe heroina.py. Si se vuelve a correr heroina.py hay que rehacerla: `python heroe_arcanista.py --piezas <base.c3d> <salida.c3d>`.
 - El pelo que asoma con un casco abierto (`pelo_bajo`) es el suyo, recortado con `ropero.bajo_casco`, sin la cola: por atrás se metería en la capucha.
 - La falda de las prendas cuelga de sus ocho cadenas, que ya vienen movidas en los clips: acá solo se calculan los pesos que mejor repiten la caída de cada prenda. La capa trae las suyas (`tela_capa_a..c`)."""
-import os, sys, json, math, struct, time, pickle, numpy as np
+import os, sys, json, struct, numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, q) for q in (AQUI, os.path.dirname(AQUI)) if q not in sys.path]
 import gente as G, gente_cara as CA, gente_ropa as R, ropero as RO
 from gente import C, cu, u_, qmat, qmul, qinv, qrot, qnor, sm, campo_de, dice
@@ -126,7 +126,7 @@ def ficha(ruta, J, p):
     s = re.sub(r'\[\s+([^\[\]{}]+?)\s+\]', lambda m: '[' + re.sub(r'\s+', ' ', m[1]) + ']', json.dumps(F, ensure_ascii=False, indent=1)); assert json.loads(s) == F; open(r, 'w').write(s + '\n'); print(r, F['triangulos'], flush=True)
 def igual(antes, ahora):
     """Lo suyo, punto por punto: con todos sus grupos prendidos es el mismo archivo de antes. Da la lista de lo que cambió (vacía si está bien)."""
-    a, b = Crudo(antes), Crudo(ahora); mal = [k for k in a.A if k not in ('parte', 'position') and not np.array_equal(a.A[k], b.A[k][:a.m])]; mal += [] if np.array_equal(a.V.astype('<f4'), b.V[:a.m].astype('<f4')) else ['position']; mal += [] if np.array_equal(a.A['parte'][:, [0, 2, 3]], b.A['parte'][:a.m][:, [0, 2, 3]]) else ['parte']; suyo = lambda T, m: np.sort(np.sort(T[(T < m).all(1)], 1).view('i8,i8,i8').ravel()); clave = lambda T: np.unique(T[:, 0] * 10 ** 12 + T[:, 1] * 10 ** 6 + T[:, 2]); n0 = len(a.J['huesos'])
+    a, b = Crudo(antes), Crudo(ahora); mal = [k for k in a.A if k not in ('parte', 'position') and not np.array_equal(a.A[k], b.A[k][:a.m])]; mal += [] if np.array_equal(a.V.astype('<f4'), b.V[:a.m].astype('<f4')) else ['position']; mal += [] if np.array_equal(a.A['parte'][:, [0, 2, 3]], b.A['parte'][:a.m][:, [0, 2, 3]]) else ['parte']; clave = lambda T: np.unique(T[:, 0] * 10 ** 12 + T[:, 1] * 10 ** 6 + T[:, 2]); n0 = len(a.J['huesos'])
     for i, (x, y) in enumerate(zip(a.lods, b.lods)): mal += [] if np.array_equal(clave(x), clave(y[(y < a.m).all(1)])) else [f'triángulos del nivel {i}']
     mal += [] if b.J['huesos'][:n0] == a.J['huesos'] else ['huesos']; na = len(b.J['huesos'])
     for c, d in zip(a.J['clips'], b.J['clips']):

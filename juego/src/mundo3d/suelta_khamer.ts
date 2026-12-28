@@ -144,7 +144,7 @@ export class SueltaKhamer {
   /** Lo que lleva encima: el ruedo cuando queda de rodillas, las placas cuando se cubre. */
   private encima(dt: number, j: Juego, m: Monstruo, e: Estado) {
     const M = this.M, y = this.al(m.x, m.y), F = this.piso!; if (e.vul > this.vulA + 0.05) this.vulMax = Math.max(0.3, e.vul); this.vulA = e.vul; if (e.vul > 0) { F.abierta(m.x, m.y, 2.8, e.vul / this.vulMax); if (R() < dt * 22 * KM()) { const w = R() * TAU; M.motas.echa({ x: m.x + Math.cos(w) * 2.6, y: y + 0.1, z: m.y + Math.sin(w) * 2.6, vy: rnd(1.5, 3.2), dur: rnd(0.5, 0.9), r: 5, g: 3.8, b: 1.5, ta: 0.026, gr: 0, roce: 0.6 }); } const q = Math.min(1, e.vul * 4); this.kh.luz('abierta', [m.x + 2.2, y + 2, m.y + 2.2], 7.5, [2.4 * q, 1.7 * q, 0.65 * q]); }
-    if (e.manto > 0) { const k = cl(e.manto / 0.2), n = calidad.movil ? 7 : 12; for (let i = 0; i < n; i++) { const w = (i / n) * TAU + j.t * 0.9, w1 = w + TAU / n * 0.8, r = 1.35; this.hojas.pon(m.x + Math.cos(w) * r, y, m.y + Math.sin(w) * r, m.x + Math.cos(w1) * r, y, m.y + Math.sin(w1) * r, 2.2 * k, 0.5 * k, SOL, i); } this.kh.luz('manto', [m.x + 2.6, y + 3.4, m.y + 2.6], 11, [3.1 * k, 2 * k, 0.72 * k], 0, 0.8); }
+    if (e.manto > 0 && this.kh.cubreT < 1.2) { const k = cl(e.manto / 0.2) * (1 - sua(0.8, 1.2, this.kh.cubreT)), n = calidad.movil ? 7 : 12; for (let i = 0; i < n; i++) { const w = (i / n) * TAU + j.t * 0.9, w1 = w + TAU / n * 0.8, r = 1.35; this.hojas.pon(m.x + Math.cos(w) * r, y, m.y + Math.sin(w) * r, m.x + Math.cos(w1) * r, y, m.y + Math.sin(w1) * r, 2.2 * k, 0.5 * k, SOL, i); } this.kh.luz('manto', [m.x + 2.6, y + 3.4, m.y + 2.6], 11, [3.1 * k, 2 * k, 0.72 * k], 0, 0.8); }
   }
 }
 export type { Hijo };

@@ -1,0 +1,167 @@
+{
+ "id": "barzin",
+ "talla": 1.0,
+ "alto": 2.0,
+ "peso": 2.0,
+ "nota": "Barzin. El martillo en la derecha y la tenaza con la hoja al rojo en la izquierda. `martillar` pega en un yunque que le queda adelante (la cara a 0,84 m del piso y a 0,64 m de sus pies) y templa en un cajón de arena a su izquierda (a 0,61 m de costado y 0,34 adelante): los dos van en el grupo 1, para prenderlos si el mapa no los trae.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     8,
+     18
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.07
+  },
+  "oficio": {
+   "clip": "martillar",
+   "mezcla": 0.45,
+   "nota": "golpe a golpe_5 suenan y sueltan chispas en el yunque; arena sisea y echa humo en el cajón"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 3.576,
+   "natural": 2.88
+  }
+ ],
+ "luces": {
+  "luz_hierro": {
+   "color": [
+    2.7,
+    0.74,
+    0.14
+   ],
+   "alcance": 4.5,
+   "tipo": "hierro",
+   "nota": "la hoja al rojo; brilla sola (mat.a), sin llama"
+  }
+ },
+ "variantes": [
+  {
+   "nombre": "solo",
+   "grupos": []
+  },
+  {
+   "nombre": "con su yunque",
+   "grupos": [
+    1
+   ]
+  }
+ ],
+ "taller": {
+  "que": "yunque",
+  "z": 0.64,
+  "alto": 0.84
+ },
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_faja_1",
+    "tela_faja_2",
+    "tela_faja_3"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_bolsa_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "tela_cinta_a_1",
+    "tela_cinta_a_2"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_cinta_b_1",
+    "tela_cinta_b_2"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_delantal_a_1",
+    "tela_delantal_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_b_1",
+    "tela_delantal_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_c_1",
+    "tela_delantal_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

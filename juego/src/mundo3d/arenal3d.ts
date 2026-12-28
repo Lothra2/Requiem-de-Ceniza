@@ -24,12 +24,13 @@ export class Arenal {
   }
   /** Lo deja a `k` (0 sin arena, 1 con toda). Con `f(o, h)` cada punto lleva su propio ritmo. */
   pon(m: Monton, k: number, pinta = true) { if (Math.abs(k - m.k) < 1e-4) return; m.k = k; const A = this.M.t.alto, { os, hs } = m; for (let q = 0; q < os.length; q++) A[os[q]] = this.base[os[q]] + hs[q] * k; if (pinta) { const { p1, p2 } = this, P1 = this.M.t.pesos, P2 = this.M.t.pesos2, c = this.capa; for (let q = 0; q < os.length; q++) { const o = os[q], w = ss(0.03, 0.4, Math.abs(hs[q]) * k); for (let e = 0; e < 4; e++) { P1[o * 4 + e] = p1[o * 4 + e] * (1 - w) + (e === c ? 180 * w : 0); P2[o * 4 + e] = p2[o * 4 + e] * (1 - w) + (e + 4 === c ? 180 * w : 0); } } } this.rehace(m.tr, pinta); }
+  /** Arena que se queda: pasa a ser el terreno de todos, y lo que tape después va encima. */
+  fija(x: number, z: number, r: number, h: (x: number, z: number) => number, pinta = true) { const m = this.monton(x, z, r, h), t = this.M.t; this.pon(m, 1, pinta); for (const o of m.os) { this.base[o] = t.alto[o]; for (let e = 0; e < 4; e++) { this.p1[o * 4 + e] = t.pesos[o * 4 + e]; this.p2[o * 4 + e] = t.pesos2[o * 4 + e]; } } }
   /** Vuelve a leer del terreno los puntos de estos trozos: alto, hacia dónde miran y con qué se pintan. */
   rehace(tr: Iterable<Trozo>, pinta = false) { const t = this.M.t, A = t.alto, GW = t.GW, P1 = t.pesos, P2 = t.pesos2; for (const q of tr) { const p = q.P.array as Float32Array, n = q.N.array as Int8Array; for (let i = 0; i < q.vs.length; i++) { const v = q.vs[i], o = q.os[i]; p[v * 3 + 1] = A[o]; const nx = -(A[o + 1] - A[o - 1]) * (R2 / 2), nz = -(A[o + GW] - A[o - GW]) * (R2 / 2), le = Math.sqrt(nx * nx + 1 + nz * nz); n[v * 4] = (nx / le) * 127; n[v * 4 + 1] = 127 / le; n[v * 4 + 2] = (nz / le) * 127; } q.P.needsUpdate = true; q.N.needsUpdate = true; if (pinta) { const a = q.W1.array as Uint8Array, b = q.W2.array as Uint8Array; for (let i = 0; i < q.vs.length; i++) { const v = q.vs[i] * 4, o = q.os[i] * 4; for (let e = 0; e < 4; e++) { a[v + e] = P1[o + e]; b[v + e] = P2[o + e]; } } q.W1.needsUpdate = true; q.W2.needsUpdate = true; } } }
-  /** Moja la arena: `f(x, z)` de 0 (seca) a 1 (encharcada). Con 0,25 a 0,35 queda oscura y con algún charco en lo hondo del dibujo. */
+  /** Oscurece la arena (empapada, tiznada): `f(x, z)` de 0 a 1. */
   moja(x: number, z: number, r: number, f: (x: number, z: number) => number) {
-    const t = this.M.t; for (let j = Math.max(1, Math.floor((z - r + MARGEN) * R2)); j <= Math.min(t.GH - 2, Math.ceil((z + r + MARGEN) * R2)); j++) for (let i = Math.max(1, Math.floor((x - r + MARGEN) * R2)); i <= Math.min(t.GW - 2, Math.ceil((x + r + MARGEN) * R2)); i++) { const q = f(i / R2 - MARGEN, j / R2 - MARGEN); if (q > 0) t.charco[j * t.GW + i] = Math.max(t.charco[j * t.GW + i], Math.min(255, Math.round(q * 255))); }
-    for (const q of this.M.suelo.mallas) { const g = q.geometry, b = g.boundingBox!; if (b.min.x > x + r || b.max.x < x - r || b.min.z > z + r || b.max.z < z - r) continue; const p = (g.getAttribute('position') as T.BufferAttribute).array as Float32Array, X = g.getAttribute('extra') as T.BufferAttribute, e = X.array as Uint8Array; for (let v = 0; v < X.count; v++) e[v * 4] = t.charco[Math.round((p[v * 3 + 2] + MARGEN) * R2) * t.GW + Math.round((p[v * 3] + MARGEN) * R2)]; X.needsUpdate = true; }
+    for (const q of this.M.suelo.mallas) { const g = q.geometry, b = g.boundingBox!; if (b.min.x > x + r || b.max.x < x - r || b.min.z > z + r || b.max.z < z - r) continue; const p = (g.getAttribute('position') as T.BufferAttribute).array as Float32Array, X = g.getAttribute('extra') as T.BufferAttribute, e = X.array as Uint8Array; for (let v = 0; v < X.count; v++) { const k = f(p[v * 3], p[v * 3 + 2]); if (k > 0) e[v * 4 + 2] = Math.max(e[v * 4 + 2], Math.min(255, Math.round(k * 255))); } X.needsUpdate = true; }
   }
   // ------------------------------------------------------------------ lo que se mueve en cada cuadro (el lomo que pasa por abajo, el hoyo que se abre): se pone encima de lo que haya y al cuadro siguiente se quita
   private pisado = new Map<number, number>(); private mapa: Map<string, Trozo> | null = null;
@@ -51,6 +52,11 @@ export function lomo(cx: number, cz: number, r: number, H: number, sem: number, 
   };
 }
 
+/** A cuántas celdas le queda el piso más cercano a cada punto de peña. */
+export function lejosDelPiso(p: { W: number; H: number; cel: ArrayLike<number> }): (x: number, y: number) => number {
+  const W = p.W, H = p.H, d = new Float32Array(W * H).fill(99); for (let i = 0; i < W * H; i++) if (p.cel[i] === 1) d[i] = 0; for (const s of [1, -1]) for (let a = 0; a < W * H; a++) { const i = s > 0 ? a : W * H - 1 - a, x = i % W, y = (i / W) | 0; for (const [e, f, c] of [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.414], [1, -1, 1.414]] as const) { const X = x + e * s, Y = y + f * s; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; d[i] = Math.min(d[i], d[Y * W + X] + c); } }
+  return (x, y) => d[Math.max(0, Math.min(H - 1, Math.floor(y))) * W + Math.max(0, Math.min(W - 1, Math.floor(x)))];
+}
 /** El reloj de la tormenta de desierto3d.ts, visto desde el mapa: avisa una sola vez, cuando ya nadie ve nada, que es el momento de cambiar lo que haya que cambiar. */
 export class Ciclo {
   fase: 'nada' | 'viene' | 'encima' | 'se va' = 'nada'; /** cuánto tapa, de 0 a 1 */ k = 0; private al: (() => void)[] = []; private suya = false; private falta = -1;

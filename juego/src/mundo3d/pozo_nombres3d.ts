@@ -140,14 +140,24 @@ export function huesosDe(k: Cantero, y: number, m: [V3, V3], op: { ropa?: V3; ca
   if (op.ropa) { k.usa(0, op.ropa); k.asp = 240; k.pasa = 60; for (const s of [-1, 1]) k.cara([[s * 0.02, y + 0.8, 0.1], [s * 0.34, y + 0.76, 0.04], [s * 0.36, y - 0.1, 0.24], [s * 0.05, y - 0.02, 0.42]], [0, 0.2, 1], [1, 1, 0.6, 0.6]); k.cara([[-0.32, y + 0.8, -0.03], [0.32, y + 0.8, -0.03], [0.3, y - 0.2, -0.16], [-0.3, y - 0.2, -0.16]], [0, 0, -1], 0.7); k.pasa = 0; k.asp = 210; } k.sombra = S; k.calavera([0, y + 0.84, 0.08], 0.36, op.cab ?? 0);
 }
 
+/** El ojo que cuida la lista, en medio de la pared de la boca (del ancho de dos tramos), en tres partes: lo que no se mueve, el párpado y lo que hay detrás. */
+export const OJO = (() => { const q = lado(1, 0), n = Math.round(q.L / 6.6), u = (Math.floor(n / 2)) * (q.L / n), [x, z] = enLado(q, u, 0); return { x, z, y: 9.2 }; })();
+export function ojoGrande(k: Cantero, que: 'marco' | 'parpado' | 'pupila') {
+  const y = que === 'marco' ? OJO.y : 0, par = (s: number, al: number, e: number, w = 5.4): V3[] => Array.from({ length: 17 }, (_, i) => { const t = -1 + i / 8; return [t * w, y + al * (1 - t * t) * s, e] as V3; });
+  if (que === 'marco') { k.usa(PIEDRA, por(T_LAB, 1.02)); for (const [al, e, r] of [[1.95, 0.34, 0.26], [2.55, 0.2, 0.2]] as const) k.tubo(par(1, al, e), r, 7); k.usa(PIEDRA, por(T_LAB, 1.1)); k.tubo(par(-1, 1.16, 0.44, 5.2), [0.12, 0.24, 0.27, 0.28, 0.3, 0.32, 0.32, 0.33, 0.33, 0.33, 0.32, 0.32, 0.3, 0.28, 0.27, 0.24, 0.12], 7); /* las pestañas son rayos de sol que caen */ for (let i = 0; i < 13; i++) { const t = -0.9 + i * 0.15, x = t * 5.2, y0 = y - 1.16 * (1 - t * t) - 0.16, l = 1.15 - Math.abs(t) * 0.45 + (i % 2 ? 0 : 0.3); k.usa(PIEDRA, por(T_LAB, i % 2 ? 0.98 : 1.1)); k.tubo([[x, y0, 0.32], [x + t * 0.34, y0 - l * 0.55, 0.26], [x + t * 0.6, y0 - l, 0.1]], [0.17, 0.12, 0.03], 5); } return; }
+  if (que === 'parpado') { k.usa(PIEDRA, por(T_LAB, 1)); k.bola([0, 0.22, 0.02], [4.7, 1.62, 0.7], 18); k.usa(PIEDRA, por(T_LAB, 0.8)); k.sombra = false; for (const al of [0.5, 1.0]) k.tubo(par(1, al, 0.66 - al * 0.14, 4.3), 0.05, 4); k.usa(PIEDRA, por(T_LAB, 1.14)); k.tubo(par(-1, 0.98, 0.52, 4.7), [0.08, 0.16, 0.2, 0.22, 0.24, 0.25, 0.26, 0.26, 0.26, 0.26, 0.26, 0.25, 0.24, 0.22, 0.2, 0.16, 0.08], 6); k.sombra = true; return; }
+  k.usa(PIEDRA, por(T_LAB, 0.5)); k.asp = 60; k.bola([0, 0.2, -0.22], [4.8, 1.7, 0.5], 18); k.sombra = false; k.usa(0, [255, 150, 46]); k.brilla = 150; for (const r of [1.16, 0.86]) k.tubo(Array.from({ length: 25 }, (_, i) => [Math.cos((i / 24) * 6.283) * r, -0.08 + Math.sin((i / 24) * 6.283) * r, 0.3] as V3), 0.07, 4); for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283; k.tubo([[Math.cos(a) * 0.36, -0.08 + Math.sin(a) * 0.36, 0.33], [Math.cos(a) * 0.8, -0.08 + Math.sin(a) * 0.8, 0.31]], [0.05, 0.02], 3); } k.brilla = 0; k.usa(0, [4, 3, 6]); k.bola([0, -0.08, 0.26], [0.36, 0.36, 0.1], 10); k.sombra = true; k.asp = 210;
+}
+
 // ------------------------------------------------------------------ la obra
 /** Las puertas de Sahrim: dos pies derechos atados con cuerda y el dintel que se cierra en gradas. La sirven las dos tierras. */
 export class ObraNombres extends Obra {
+  /** ¿Arriba de la escalera está el día? */ protected arriba = true;
   /** Las gradas que le comen las esquinas al vano. */
   protected gradas(k: Cantero, c: number, m: number, h0: number, z: number, g: number, ti: V3) { const P: [number, number, number][] = [[1, h0 - 0.1, h0 + 0.42], [0.76, h0 + 0.42, h0 + 0.84], [0.5, h0 + 0.84, h0 + 1.24], [0.24, h0 + 1.24, h0 + 1.6]]; k.usa(PIEDRA, ti); for (const [f, a, b] of P) for (const s of [-1, 1]) { const u = c + s * m * f, v = c + s * (m + 0.62); k.caja(Math.min(u, v), a, z - g, Math.max(u, v), b, z, { b: 0.04 }); } k.caja(c - m - 0.72, h0 + 1.6, z - g, c + m + 0.72, h0 + 2.06, z + 0.08, { b: 0.06 }); k.caja(c - m - 0.56, h0 + 2.06, z - g, c + m + 0.56, h0 + 2.3, z + 0.02, { b: 0.05 }); }
   protected atado(k: Cantero, u: number, w: number, y0: number, y1: number, z0: number, z1: number, ti: V3) { k.usa(PIEDRA, ti); k.caja(u - w - 0.1, y0, z0 - 0.06, u + w + 0.1, y0 + 0.4, z1 + 0.1, { b: 0.06, pie: 0.6 }); k.caja(u - w, y0 + 0.4, z0, u + w, y1, z1, { b: 0.08 }); const S = k.sombra; k.sombra = false; k.usa(PIEDRA, por(ti, 0.62)); for (const h of [0.95, 1.07, 1.19, y1 - y0 - 0.62, y1 - y0 - 0.5]) k.caja(u - w - 0.035, y0 + h, z0 - 0.035, u + w + 0.035, y0 + h + 0.09, z1 + 0.04, { b: 0.03 }); k.sombra = S; }
   protected boca(k: Cantero, v: string, c: number, hueco: (m: number, h0: number, ap: number, base: number, hondo: number, fondo: number, tf: V3, labra?: boolean) => number) {
-    const L = this.luz, n0 = k.m.c.length; /* (arriba es de día: lo que baja por la escalera es sol, no luna) */ if (v === 'sube') this.luz = (x, y, z, r, q) => L(x, y, z, r, q[2] > q[0] ? [q[2] * 0.95, q[1] * 0.78, q[0] * 0.9] : q); super.boca(k, v, c, (_m, h0, _ap, ba, ho, fo, tf) => hueco(1.75, h0 + 0.2, 0, ba, ho, fo, tf, false)); this.luz = L; if (v === 'sube') { const C = k.m.c; for (let i = n0; i < C.length; i += 4) if (C[i + 2] > C[i] + 8) { const r = C[i]; C[i] = C[i + 2]; C[i + 1] *= 0.86; C[i + 2] = r * 0.8; } }
+    const L = this.luz, n0 = k.m.c.length, cara = k.cara; /* (arriba es de día: lo que baja por la escalera es sol, no luna; debajo del Pozo no baja casi nada) */ if (v === 'sube') this.luz = (x, y, z, r, q) => L(x, y, z, r, q[2] > q[0] ? (this.arriba ? [q[2] * 0.95, q[1] * 0.78, q[0] * 0.9] : [q[0] * 0.3, q[1] * 0.32, q[2] * 0.36]) : q); /* (la claridad del fondo está ocho celdas atrás: no se ve por el arco, se asomaba por encima de la pared) */ (k as any).cara = function (this: Cantero, ...q: Parameters<Cantero['cara']>) { if (k.brilla < 20) cara.apply(k, q); }; super.boca(k, v, c, (_m, h0, _ap, ba, ho, fo, tf) => hueco(1.75, h0 + 0.2, 0, ba, ho, fo, tf, false)); delete (k as any).cara; this.luz = L; if (v === 'sube') { const C = k.m.c; for (let i = n0; i < C.length; i += 4) if (C[i + 2] > C[i] + 8) { const r = C[i]; C[i] = C[i + 2]; C[i + 1] *= 0.86; C[i + 2] = r * 0.8; } }
     const N = k.noche; k.noche = null; for (const s of [-1, 1]) this.atado(k, c + s * 2.16, 0.42, 0, 2.9, -0.2, 0.5, por(T_LAB, 1.06)); this.gradas(k, c, 1.75, 2.95, 0.42, 0.7, por(T_LAB, 1.1)); k.noche = N;
   }
   /** La puerta entre dos cuartos, suelta. */
@@ -169,7 +179,10 @@ export class PozoNombres extends ObraNombres {
   protected fosos() { super.fosos(); this.cuartos(); for (const f of [0, 1, 2] as Fl[]) this.boca0(lado(f, 0)); this.puntas(); for (let k = 1; k <= PN.n; k++) for (const f of [0, 1, 2] as Fl[]) this.sosten(lado(f, k)); }
   private can() { return new Cantero(this.z.semilla * 7 + ++this.n * 131); }
   private va(k: Cantero, q: Lado, u: number, e = 0.5, id = 'muro') { const [x, z] = enLado(q, u, e); return this.pon(k, x, z, id); }
-  private luz1(k: Cantero, u: number, y: number, e: number, r = 0.2) { const w = candil(k, u, y, e, r); this.velas.push({ x: w[0], y: w[1], z: w[2], r: 0.1 }); }
+  private luz1(k: Cantero, u: number, y: number, e: number, r = 0.2) { const w = candil(k, u, y, e, r); if (w[1] > AGUA_P.alta) this.velas.push({ x: w[0], y: w[1], z: w[2], r: 0.1 }); /* (los de abajo estuvieron mil años en el agua) */ }
+  /** Lo que estuvo debajo del agua: negro verdoso y con brillo de mojado, hasta donde llegaba. */
+  private moja(k: Cantero) { const P = k.m.p, C = k.m.c, M = k.m.mt; for (let i = 0; i * 3 < P.length; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (y > AGUA_P.alta + 0.02) continue; const h = 0.52 + 0.1 * Math.sin(x * 1.7 + z * 2.3 + y * 1.1); C[i * 4] *= h * 0.9; C[i * 4 + 1] *= h * 1.02; C[i * 4 + 2] *= h; M[i * 4] = Math.min(M[i * 4], 92); } }
+  protected pon(k: Cantero, x: number, z: number, id = 'muro') { if (enPozo(x, z)) this.moja(k); return super.pon(k, x, z, id); }
 
   /** La gran pared de la boca: lo primero que se escribió acá. Tramos entre pilastras, con sus listas, sus nichos, los que se tapan la cara, una faja de relieves y, arriba, lo que ya no alcanza ninguna escalera. */
   private boca0(q: Lado) {
@@ -187,14 +200,6 @@ export class PozoNombres extends ObraNombres {
       if (i) { k.usa(PIEDRA, por(T_LAB, 0.98)); k.caja(u0 - 0.62, 0.8, 0, u0 + 0.62, 1.3, 0.62, { b: 0.07 }); for (const s of [-1, 0, 1]) k.tubo([[u0 + s * 0.34, 1.3, 0.2 + (s ? 0 : 0.14)], [u0 + s * 0.31, 7.4, 0.18 + (s ? 0 : 0.14)], [u0 + s * 0.3, H, 0.16 + (s ? 0 : 0.12)]], 0.29, 8); k.sombra = false; k.usa(PIEDRA, por(T_LAB, 0.66)); for (const y of [2.1, 2.24, 2.38, 4.4, 4.54, 8.1, 8.24, 8.38]) k.tubo(Array.from({ length: 9 }, (_, e) => { const t = -1 + e / 4; return [u0 + t * 0.66, y, 0.2 + Math.cos(t * 1.5) * 0.33] as V3; }), 0.055, 4); k.sombra = S; }
       this.va(k, q, c);
     }
-    if (ojo.length) this.elOjo(q, F, ((ojo[0] + ojo[1] + 1) / 2) * w);
-  }
-  /** El ojo cerrado que mira hacia abajo, del ancho de dos tramos: el que cuida la lista. */
-  private elOjo(q: Lado, F: ReturnType<typeof marco>, c: number) {
-    const k = this.can(); k.en(F); k.noche = [altoT(0) + 10.4, altoT(0) + 15.4]; const y = 9.2, par = (s: number, al: number, e: number, w = 5.4): V3[] => Array.from({ length: 17 }, (_, i) => { const t = -1 + i / 8; return [c + t * w, y + al * (1 - t * t) * s + (s < 0 ? 0 : 0.0), e] as V3; });
-    k.usa(PIEDRA, por(T_LAB, 1.02)); k.bola([c, y - 0.1, 0], [4.4, 1.5, 0.62], 16); for (const [al, e, r] of [[1.9, 0.34, 0.26], [2.5, 0.2, 0.2]] as const) k.tubo(par(1, al, e), r, 7); k.usa(PIEDRA, por(T_LAB, 1.14)); k.tubo(par(-1, 1.1, 0.5, 5.2), [0.12, 0.3, 0.34, 0.36, 0.38, 0.4, 0.42, 0.42, 0.42, 0.42, 0.42, 0.4, 0.38, 0.36, 0.34, 0.3, 0.12], 7);
-    // las pestañas son rayos de sol que caen
-    for (let i = 0; i < 13; i++) { const t = -0.9 + i * 0.15, x = c + t * 5.2, y0 = y - 1.1 * (1 - t * t) - 0.16, l = 1.15 - Math.abs(t) * 0.45 + (i % 2 ? 0 : 0.3); k.usa(PIEDRA, por(T_LAB, i % 2 ? 0.98 : 1.1)); k.tubo([[x, y0, 0.32], [x + t * 0.34, y0 - l * 0.55, 0.26], [x + t * 0.6, y0 - l, 0.1]], [0.17, 0.12, 0.03], 5); } this.va(k, q, c);
   }
   /** Lo de los cuartos: las sandalias de las que bajaron, el taller de los canteros y las sillas de soga de los que grababan la pared. */
   private cuartos() {
@@ -228,6 +233,8 @@ export class PozoNombres extends ObraNombres {
     for (let a = 0; a < q.L; a += 8) { const k = this.can(), b = Math.min(q.L, a + 8), R = k.R; k.en(F); for (const [e0, e1, w] of [[-1.95, -0.98, 1.9], [-0.95, 0.1, 1.45]] as const) { let u = a; while (u < b - 0.02) { let v = Math.min(b, u + w * (0.75 + R() * 0.5)); if (b - v < 0.5) v = b; const t = 0.86 + R() * 0.24, h = H + 0.05 + R() * 0.03; k.usa(PIEDRA, por(T_LAB, t)); k.corre = [Math.floor(R() * 500), Math.floor(R() * 500)]; k.cara([[u + 0.02, h, e0], [v - 0.02, h, e0], [v - 0.02, h, e1], [u + 0.02, h, e1]], [0, 1, 0]); if (e1 > 0) { k.cara([[u + 0.02, H - 0.2, e1], [v - 0.02, H - 0.2, e1], [v - 0.02, h, e1], [u + 0.02, h, e1]], [0, 0, 1], [0.8, 0.8, 1, 1]); k.cara([[u, H - 0.2, 0], [v, H - 0.2, 0], [v, H - 0.2, e1], [u, H - 0.2, e1]], [0, -1, 0], 0.4); } u = v; } } this.va(k, q, (a + b) / 2, -0.6, 'borde'); }
     // el paño, de a pedazos: lo que queda detrás de los tramos va corrido; lo libre lleva lo suyo
     const cor = [0, ...P.flatMap((r) => [Math.max(0, r.u - D - TR), Math.min(q.L, r.u + D + TR)]), q.L]; for (let i = 0; i + 1 < cor.length; i++) { const a = cor[i], b = cor[i + 1]; if (b - a < 0.05) continue; const k = this.can(); k.en(F); k.corre = co; k.usa(SILLAR, T_HIL); if (i % 2) { for (let u = a; u < b - 0.01; u += 4) { const v = Math.min(b, u + 4); k.cara([[u, 0, 0], [v, 0, 0], [v, H, 0], [u, H, 0]], [0, 0, 1], [0.3, 0.3, 0.8, 0.8]); } } else this.libre(k, q, a, b, sem + i, co); this.va(k, q, (a + b) / 2); }
+    // la marca del agua: una costra de sal a todo lo largo, despareja
+    if (y < AGUA_P.alta && y + H > AGUA_P.alta) for (let u0 = 0; u0 < q.L; u0 += 9) { const k = this.can(), R = k.R, h0 = AGUA_P.alta - y; k.en(F); k.sombra = false; k.asp = 240; for (let u = u0; u < Math.min(q.L, u0 + 9) - 0.05; ) { const v = Math.min(q.L, u + 0.5 + R() * 1.1), a = h0 + 0.05 + R() * 0.09, b = h0 - 0.05 - R() * 0.1; k.usa(0, [176 + R() * 22, 170 + R() * 18, 150 + R() * 16]); k.cara([[u, b, 0.02], [v, b + (R() - 0.5) * 0.06, 0.02], [v, a, 0.02], [u, a + (R() - 0.5) * 0.06, 0.02]], [0, 0, 1], [0.7, 0.7, 1, 1]); for (let e = 0; e < 2; e++) if (R() < 0.45) { const w = u + R() * (v - u), l = 0.12 + R() * 0.5; k.usa(0, [140, 138, 122]); k.cara([[w, b - l, 0.022], [w + 0.05, b - l, 0.022], [w + 0.11, b + 0.02, 0.022], [w - 0.05, b + 0.02, 0.022]], [0, 0, 1], [0.4, 0.4, 0.9, 0.9]); } u = v; } this.va(k, q, Math.min(q.L, u0 + 4.5)); }
     P.forEach((r, i) => { this.descanso(q, F, r.u, sem + i * 5); this.tramo(q, F, r.u, -1, r.izq === 'roto', r.izq === 'no'); this.tramo(q, F, r.u, 1, r.der === 'roto', r.der === 'no'); }); void B;
   }
   /** Un pedazo de pared sin escalera: lo que alguien dejó ahí. */
@@ -275,7 +282,7 @@ export function cuartoDe(x: number, z: number): number { let me = -1, md = 1e9; 
 /** Una pared con su lista, que solo se ve si está prendida: apagada, la piedra es lisa. */
 PAÑOS.pn_borra = (k, d) => { d.macizo(); const w = d.u1 - d.u0, y1 = Math.min(d.h - 0.75, 5.3); if (w < 1.6 || y1 < 1.2) return; const dos = w > 4.6, an = dos ? w / 2 - 1.1 : w - 1.9; for (let f = 0; y1 - f * 0.64 > 0.9; f++) for (const s of dos ? [-1, 1] : [0]) { if ((d.sem * 5 + f * 3 + s) % 7 === 0) continue; escribe(k, NOMBRES_S[(((d.sem * 11 + f * 7 + s * 5) % NOMBRES_S.length) + NOMBRES_S.length) % NOMBRES_S.length], d.c + s * (w / 4 - 0.12), y1 - f * 0.64, 0.05, 0.42, { max: Math.max(0.9, an) }); } };
 export class Borrados extends ObraNombres {
-  velas: Llamita[] = []; private n = 0;
+  protected arriba = false; velas: Llamita[] = []; private n = 0;
   arma() { TRAZOS.P = []; TRAZOS.g = []; const L = super.arma(); for (const v of this.velas) if (L.length) this.pz.fuegos.push({ ...v, mat: 'vela', n: L[0].n! }); return L; }
   private can() { return new Cantero(this.z.semilla * 5 + ++this.n * 173); }
   protected fosos() {

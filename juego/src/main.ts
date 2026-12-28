@@ -17,6 +17,7 @@ import { armaElige, resumenDe, pasoElige } from './mundo3d/elige3d';
 import { abreMenu3d, cierraMenu3d, menuSangre, pasoMenu3d } from './mundo3d/menu3d';
 import { abrePausa3d, cierraPausa3d, dicePausa3d, enPausa3d, fotoPausa3d, pasoPausa3d } from './mundo3d/pausa3d';
 import { abreOpciones3d, enOpciones3d, pasoOpciones3d } from './mundo3d/opciones3d';
+import { cierraPregunta3d, enPregunta3d, pasoPregunta3d } from './mundo3d/pregunta3d';
 import type { Foto } from './mundo3d/losa3d';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d, partidas3d, enPortada as enPortada3d } from './mundo3d/llegada';
 import { caminoCerrado, avisoDe, empiezaEn } from './mundo3d/muestra';
@@ -1352,6 +1353,7 @@ function paso(dt: number) {
       if (!j) { estado = 'menu'; break; }
       const jj = j!;
       if (menuSangre() && ui.izq === 'menu') { pausaLosa(jj, dt); break; } if (enPausa3d()) cierraPausa3d();
+      if (menuSangre() && ui.confirmar) { const q = ui.confirmar; if (pasoPregunta3d(dt, q.txt, q.si) && ui.confirmar === q) ui.confirmar = null; dibujarCursor('senalar'); break; } if (enPregunta3d()) cierraPregunta3d();
       if (zonaPendiente && caminoCerrado(jj.zona.id, zonaPendiente.id)) { const AVISO = avisoDe(zonaPendiente.id); zonaPendiente = null; const h = jj.heroe as any; h.camino = h.destino = null; if (jj.t - (h.avisoCamino ?? -9) > 2.5) { h.avisoCamino = jj.t; msg(jj, AVISO, '#ffb060'); Sonido.efecto('cerrado' as any, { vol: 0.7 }); } { const s = jj.zona.salidas.map((q) => [h.x - q.cx - 0.5, h.y - q.cy - 0.5]).sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))[0], l = s ? Math.hypot(s[0], s[1]) : 9; if (s && l < 1.6) { const x = h.x + (s[0] / (l || 1)) * 1.1, y = h.y + (s[1] / (l || 1)) * 1.1; if (pasable(jj.zona, x, y)) { h.x = x; h.y = y; } } } }
       if (zonaPendiente) { const z = zonaPendiente; zonaPendiente = null; if (z.entrada === '__portal') { const p = jj.portal!; irAZona(z.id, 'centro').then(() => { jj.heroe.x = p.x + 1; jj.heroe.y = p.y + 1; }); } else irAZona(z.id, z.entrada); break; }
       opcionesRender.idi = IDI; if (llegando3d() && pasoLlegada3d(jj, dt)) { if (enPortada3d()) dibujarCursor('senalar'); break; } // (acto 1 en 3D: la llegada)
@@ -1556,7 +1558,7 @@ async function aMenu3d() {
   ganchos(); const linea = (d: DatosHeroe): [string, string] => { const q = heroe3d(d).nombre, r = resumenDe(d); return [`${q} · ${r[0]}`, `${q} · ${r[1]}`]; };
   const tras = (f: () => Promise<void>) => () => { void (async () => { for (let i = 0; ; i++) { try { await traeBase3d(); break; } catch (e) { if (i > 4) { reportarFallo(e, 'base'); location.reload(); return; } await new Promise((r) => setTimeout(r, 1500)); } } cierraMenu3d(); await f(); })(); };
   await abreMenu3d({ idi: () => IDI, resumen: () => (heroes.length ? linea(heroes[0]) : null), seguir: tras(() => jugar3d(heroes[0], true)), elegir: tras(() => aElegir3d(true)), opciones: () => { opcionesDesde = 'menu3d'; estado = 'opciones'; reiniciarOpciones(); }, idioma: () => { opciones.idioma = IDI ? 0 : 1; fijarIdioma(opciones.idioma); guardarOpciones(); }, volumen: () => opciones.efectos });
-  estado = 'menu3d'; tEstado = 0; Sonido.ambiente('cueva'); setTimeout(() => { void traeBase3d().catch(() => { /* se vuelve a pedir al elegir */ }); }, 700);
+  estado = 'menu3d'; tEstado = 0; Sonido.ambiente('cueva'); setTimeout(() => { void traeBase3d().catch(() => { /* se vuelve a pedir al elegir */ }); }, 2700); // (después de la entrada: leer el manifiesto traba un cuadro)
 }
 let foto3d: Foto | null = null;
 /** La pausa de la página del acto en 3D, en la losa (mundo3d/pausa3d.ts): el mundo queda quieto y ni se pinta; atrás está su última foto, sin el HUD. */

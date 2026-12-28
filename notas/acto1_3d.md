@@ -62,7 +62,7 @@ La pausa, las opciones y las preguntas de sí o no van en una losa de la misma p
 | `coro3d.ts` | un coro grave al revés, muy bajo, hecho por código |
 
 - **La letra**: el hueco va casi negro (sangre vieja) y lleva un labio de hueso de **un punto entero que da toda la vuelta** (`labio` en `LETRA_GLSL`): brilla abajo y a la derecha, a media luz arriba y a la izquierda. Con el labio solo de un
-  lado, o con el hueco del color de la piedra, no se lee. Un punto entra entero en la letra o no entra (`tinta`): con los bordes a medias el labio sale a pedazos. Tampoco puede brillar más de lo que brilla (0,195 en `altar3d.ts`): pasado de ahí florece, y su propio resplandor pone un velo gris encima del hueco.
+  lado, o con el hueco del color de la piedra, no se lee. Un punto entra entero en la letra o no entra (`tinta`): con los bordes a medias el labio sale a pedazos. Subirle el brillo no ayuda: ya está al tope, y lo que se le suma florece y pone un velo gris encima del hueco. Si una palabra se lee poco junto a los cirios, se oscurece la piedra de las puntas (`uPun` en `altar3d.ts`: cuánto se oscurece y cuánto brilla el labio, 0,28 y 0,14).
 - **Los botones** se anotan en `__botonesVistos` (con `__medirBotones`): `acto_seguir`, `acto_elegir`, `acto_opciones`, `acto_idioma`, `pausa_*`, `op_*`, `pregunta_si` y `pregunta_no`.
 - **Prueba**: `portada.cjs pc|movil` hace el camino entero con clics y toques de verdad, en cinco partes que se corren sueltas (`PARTE=2,4`). Las partes 2 a 5 arrancan con partidas puestas: `portada_partida.json` es la del monje tal como la crea el juego (28 dic 2026), y la prueba le pone el nivel, el tiempo y una misión hecha.
 - **Mirarlo sin el juego**: `menu.cjs <salida> pc|1080|movil|vertical '[{"n":"a","js":"M.entra=9","va":2}]'` abre `menu_lab.html` (no se publica) con el reloj en la mano: `lab.pausa()`, `lab.opciones()`, `lab.pregunta()`.
@@ -158,6 +158,6 @@ empuja `acto1-3d`, se pone su commit ahí y se empujan `main` y `movimiento`**. 
 
 - Verlo en un iPhone y en un PC con tarjeta de verdad, y que alguien oiga los sonidos: nadie lo hizo todavía.
 - Los textos nuevos (lugares, objetos que se miran, vecinos, enemigos con nombre) esperan que Rick los lea.
-- Flojo conocido: al volver al Pozo con ella muerta el foso tarda 2 o 3 s en calmarse. Hacia la cámara, el borde de la Terraza del Pozo es negro. El equipo que se pone no cambia el cuerpo de la heroína (ni en el mundo ni en el nicho).
+- Flojo conocido: al volver al Pozo con ella muerta el foso tarda 2 o 3 s en calmarse. Hacia la cámara, el borde de la Terraza del Pozo es negro. El equipo ya cambia el cuerpo de los tres héroes, en el mundo y en el nicho (`acto1_3d_heroes.md`).
 - **Un error del juego publicado que apareció acá**: en `juego/mov_vivo.ts`, `cobardeHuye` toma como reloj el `huye: true` de Vesperio y él no huye bien. Acá se arregló con `if ((m as any).heraldo) return false;`. En el de siempre falta.
-- El acto 2 en adelante: el camino a Sahrim avisa que se está levantando.
+- El acto 2 ya está entero (`acto2_3d.md`). Del 3 en adelante, los caminos avisan que se están levantando.

@@ -96,3 +96,31 @@ En el banco: `__banco.j` (el juego), `__banco.usar(poder, dx, dy, enemigo)`, `__
 - Las prendas traen sus cadenas (`tela_ropa_a..h`, 110 huesos en total): atadas a las de su abrigo, que ya vienen movidas, una túnica se apartaba 13 cm de como cae. Su corsé va con el traje: el cinto que encuentre pasa por fuera (`cinto_mas`).
 
 **Lo flojo del ropero** (28 dic 2026): en `atacar_2` de la arcanista el muslo levantado todavía atraviesa el tabardo sobre placas (hasta un 16 % en el peor cuadro) y `atacar_2_sigue` termina con media camisa a la altura de la cadera. Al correr con malla y tabardo queda una manchita en la rodilla. El acero con el metal templado (`templa`) se vio en el páramo y en las dunas, no en la abadía. Todo se miró en la nube, sin tarjeta y sin un iPhone de verdad.
+
+## Cómo quedaron los dos (28 dic 2026, noche)
+| | Rick el monje | Lavit el alquimista | la arcanista |
+|---|---|---|---|
+| cuerpo | `heroe_monje.py`, la cara en `heroe_monje_cara.py` | `heroe_alquimista.py` | `heroina*.py` + `heroe_arcanista.py` |
+| huesos y clips | 80 y 49 | 70 y 42 | 110 y 28 |
+| archivo | 6,1 MB | 6,3 MB | 5,8 MB |
+| poderes | `poderes_monje3d.ts` y `_b.ts` | `poderes_alquimista3d.ts` y `_b.ts` | `poderes3d.ts` (los de siempre) |
+| prendas | las 38 | las 38 | las 38 menos su abrigo y su corsé, que son suyos |
+
+- **Rick** pelea con el cuerpo: la cadera sale primero, el brazo llega al final, el pie de atrás pivotea y la mirada no suelta al blanco. El combo pega tres veces por golpe (`golpe`, `golpe_2`, `golpe_3`). Tres mundos: los puños (rayo azul
+  hondo, fuego corto y seco, piedra), el viento (dobla la hierba, arrastra hojas, deja escarcha) y el espíritu (oro apagado, bronce de campana). Junto al fuego medita y al elegirlo se para de un envión.
+- **Lavit** tira de verdad: el frasco está en su mano, vuela girando con lo suyo adentro, se rompe contra algo y lo que traía corre por donde puede (el fuego por el charco, la escarcha en ramas, el rayo de charco en charco, el veneno a ras).
+  El virote sale de su ballesta y se queda clavado. La torreta es una ballesta en trípode que se desarma al gastarse. Junto al fuego mezcla, y al elegirlo tapa el frasco, se para y se baja las gafas.
+- **El golpe y el frasco a tiempo**: `mundo.ts` calla el arranque del sonido de siempre cuando el que lanza es Lavit (`__lavitSuena`, la maneja su clase sola) y suena cuando el frasco sale (330 ms) y cuando se rompe.
+- **La luz que lleva encima** le da a su propio cuerpo un tercio en el pico, con un mínimo de 0,17 (`luz.ts`, `escena3d.ts`): antes el fuego en la mano lo dejaba blanco. `__propiaEntera3d` vuelve a lo de antes.
+- **A media niebla**: el humo y la niebla que quedan delante del héroe se pintan a la mitad encima de él, para que con diez enemigos y tres poderes nunca se pierda. `__brumaEntera3d` vuelve a la niebla entera.
+- **De día** el farol del héroe da la mitad, sin sombra: el sol manda (`__farolDia` lo de antes).
+- **Lo sculpido alto no los tapa**: cada tierra dice sus cajas en `M.tapaMas` (muros, colosos, dunas) y la cámara abre su ventana.
+
+**Lo que se midió** (en la nube, en modo teléfono, diez enemigos y tres poderes encima): Lavit suma 0,34 ms por cuadro de lógica y escena y la arcanista 0,46; al pintar, de media, Lavit 15 a 17 % más y la arcanista 38. Al entrar se arman 33
+programas y ninguno al lanzar. Los 24 activos de Lavit y los 30 de Rick se vieron cuadro a cuadro en dos tierras o más, y 150 poderes de Rick al azar en la página sin un error.
+
+**Lo flojo**: nadie los vio en un iPhone ni en un PC con tarjeta, y nadie los oyó. A unas tres décimas del golpe del Gran Crisol, Lavit se distingue pero sale lavado de luz. En el teléfono las llamas rojas del virote del dragón se ven punteadas. El
+guiño de la moneda y el de la bandolera casi no se ven a la escala del juego. Cada golpe de un área vuelve a sonar entero cada medio segundo (es de la lógica, les pasa a las tres clases).
+
+**Pruebas**: `banco.cjs` con `QS='heroe=monje&zona=a2_dunas'` (el reloj en la mano), `inventario.cjs` (las prendas con el ratón de verdad), `misiones.cjs` y `misiones2.cjs` con `HEROE=`, `elige_fotos.cjs` (la pantalla de elegir) y
+`sim.mjs` (cuántas pociones y muertes por cada cien bajas, por clase; la tabla `CLASE` de `nivel3d.ts` es lo que le toca a cada una).

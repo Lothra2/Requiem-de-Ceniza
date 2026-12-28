@@ -266,7 +266,8 @@ function minimapa(P: ReturnType<typeof disposicion>, esquina: boolean, pelea: bo
     return;
   }
   void pelea;
-  const r: Rect = [W - P.m.r - P.R * 2, esquina ? P.m.t : P.botones[1] + P.B + L(8), P.R * 2, P.R * 2];
+  const r: Rect = [W - P.m.r - P.R * 2, esquina ? P.m.t : P.botones[1] + P.B + L(8), P.R * 2, P.R * 2], q = P.agresivo;
+  if (!esquina && q && r[1] + r[3] + L(10) > q[1] && r[0] + r[2] + L(6) > q[0] && r[0] < q[0] + q[2]) r[0] = q[0] - r[2] - L(16); // (con la fila abierta en una pantalla baja el mapa caía encima del interruptor: se corre a su izquierda)
   hud.mini = r; miniRect = r; toques.push({ id: 'mini', r });
   if (Math.hypot(E.x - r[0] - P.R, E.y - r[1] - P.R) <= P.R) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; ui.mapa = true; Sonido.efecto('click'); } }
 }

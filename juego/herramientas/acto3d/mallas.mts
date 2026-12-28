@@ -38,6 +38,10 @@ function respuesta(mat: string): [number, number, number, number] {
 const CLASES: [RegExp, number, number][] = [[/^(paja|par_paja_podrida)$/, 3, 62], [/^(corteza|corteza_muerta|arboles_roble)$/, 1, 48], [/^(madera|madera_vieja|ext_madera_gris|par_madera_negra|ext_madera_podrida|mu_madera|for2_madera|ut_duela|rz_madera)$/, 4, 54], [/^(piedra_bloques|par_sillar|par_bloques|mu_bloques|abo_sillar_grueso|ladrillo)$/, 5, 58], [/^(roca|ext_roca|ext_roca_fria|ru_paramo|ru_musgo)$/, 2, 60], [/^(casas_revoque)$/, 7, 104], [/^(teja|pizarra)$/, 8, 50], [/^(piedra|piedra_gris|piedra_musgo|cem_lapida|mu_piedra_clara|mu_piedra_fria|mu_piedra_musgo|abo_lapida|mu_marmol|marmol|bor_paramo|bor_cementerio)$/, 6, 76]];
 function claseDe(mat: string): [number, V3] | null { for (const [r, c, med] of CLASES) if (r.test(mat)) { const m = MATERIALES[mat] ?? MATERIALES.piedra, R = m.rampa.map(hex), q = R[Math.min(R.length - 1, Math.floor(R.length * 0.56))], l = (q[0] + q[1] + q[2]) / 3 || 1, k = Math.max(0.55, Math.min(1.7, l / med)), t = (i: number) => Math.max(20, Math.min(250, 128 * k * (1 + (q[i] / l - 1) * 0.55))); return [c, [t(0), t(1), t(2)]]; } return null; }
 const LLAMA = /^(fuego|fuego_azul|fuego_verde|lava|luz_vela)$|llama|_fuego/;
+/** El humo del catálogo eran esferas: acá solo se anota de dónde sale y lo echa el mundo (nube con volumen). */
+const HUMO = /humo|vapor/;
+/** Materiales que en el mundo de noche se leen mal y se cambian solo acá: el escudo de tela azul parecía una moneda, va de tablas viejas. */
+const CAMBIO: Record<string, [RegExp, string][]> = { par_restos_batalla: [[/^tela_azul$/, 'madera_vieja']] };
 
 // ------------------------------------------------------------------ caras de una figura convexa
 interface Cara { pts: V3[]; n: V3 }
@@ -146,12 +150,13 @@ function hueco(w: number, h: number): [number, number] { let m: { y: number; h: 
 { const [x, y] = hueco(4, 4); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const k = ((y + j) * AW + x + i) * 4; px[k] = px[k + 1] = px[k + 2] = px[k + 3] = 255; } }
 
 // ------------------------------------------------------------------ una pieza entera
-interface Salida { v: number[]; n: number[]; uv: number[]; c: number[]; m: number[]; f: number[]; fuegos: [number, number, number, number, string][]; res?: any; tex: number }
+interface Salida { v: number[]; n: number[]; uv: number[]; c: number[]; m: number[]; f: number[]; fuegos: [number, number, number, number, string][]; humo?: [number, number, number]; res?: any; tex: number }
 function convertir(id: string, v: string, f = 0): Salida {
   const d = objeto(id), e: any = d.armar(v, f, herramientas(1)), ps: any[] = Array.isArray(e) ? e : e.piezas, S: Salida = { v: [], n: [], uv: [], c: [], m: [], f: [], fuegos: [], res: Array.isArray(e) ? undefined : e.resplandor, tex: 0 }, plano = !!d.plano;
+  for (const [r, m] of CAMBIO[id] ?? []) for (const p of ps) if (r.test(p.mat)) p.mat = m;
   const sol = ps.map((p) => (p.k === 'masa' ? null : solidoDe(p))), cj = sol.map((s) => (s ? caja(s) : null)); const planas: { q: V3[]; n: V3; s: Solido; dentro: boolean }[] = []; const tri: number[] = [];
   const masas: { r: ReturnType<typeof mallaMasa> }[] = [];
-  ps.forEach((p, i) => { if (p.resta) return; const cor: number[] = []; if (LLAMA.test(p.mat)) { const E = R.esferaDe(p); S.fuegos.push([E[0], E[1], E[2], E[3], p.mat]); if (!/lava/.test(p.mat)) return; }
+  ps.forEach((p, i) => { if (p.resta) return; if (HUMO.test(p.mat)) { const E = R.esferaDe(p); if (!S.humo || E[2] < S.humo[2]) S.humo = [E[0], E[1], E[2]]; return; } const cor: number[] = []; if (LLAMA.test(p.mat)) { const E = R.esferaDe(p); S.fuegos.push([E[0], E[1], E[2], E[3], p.mat]); if (!/lava/.test(p.mat)) return; }
     if (p.k === 'masa') { const [x, y, z, r] = p.esf; for (let k = i + 1; k < ps.length; k++) if (ps[k].resta && cj[k] && chocan(cj[k]!, [[x - r, y - r, z - r], [x + r, y + r, z + r]])) cor.push(k); masas.push({ r: mallaMasa(p, cor.map((k) => sol[k]!)) }); return; }
     const s = sol[i]!; for (let k = i + 1; k < ps.length; k++) if (ps[k].resta && cj[k] && chocan(cj[k]!, cj[i]!)) cor.push(k);
     for (const c of s.caras) { let q: V3[][] = [c.pts]; for (const k of cor) q = afuera(q, sol[k]!); for (const r of q) planas.push({ q: r, n: c.n, s, dentro: false }); }
@@ -193,7 +198,7 @@ const V: number[] = [], NN: number[] = [], U: number[] = [], C: number[] = [], M
 for (const k of claves) { const [id, va] = k.split('|'), [v, cu] = va.split('#'); /* (id|variante#cuadro) */ const t = Date.now(); let s: Salida; try { s = convertir(id, v, +(cu ?? 0)); } catch (e) { console.log('MAL', k, String((e as any)?.message ?? e).slice(0, 120)); mal++; continue; }
   const d = objeto(id), v0 = V.length / 3, i0 = F.length, a: V3 = [1e9, 1e9, 1e9], b: V3 = [-1e9, -1e9, -1e9]; for (let i = 0; i < s.v.length; i += 3) for (let q = 0; q < 3; q++) { a[q] = Math.min(a[q], s.v[i + q]); b[q] = Math.max(b[q], s.v[i + q]); }
   for (const x of s.v) V.push(x); for (const x of s.n) NN.push(x); for (const x of s.uv) U.push(x); for (const x of s.c) C.push(x); for (const x of s.m) M.push(x); for (const x of s.f) F.push(x);
-  J[k] = { v: [v0, s.v.length / 3], i: [i0, s.f.length], c: [...a, ...b].map((x) => +x.toFixed(1)), h: huellaDe(d, v), b: d.bloquea ? 1 : 0, p: d.plano ? 1 : 0, ...(s.fuegos.length ? { fuegos: s.fuegos.map((f) => [...f.slice(0, 4).map((x) => +(x as number).toFixed(1)), f[4]]) } : {}), ...(s.res ? { luz: [...s.res.c.map((x: number) => +x.toFixed(1)), s.res.r, s.res.color] } : {}) };
+  J[k] = { v: [v0, s.v.length / 3], i: [i0, s.f.length], c: [...a, ...b].map((x) => +x.toFixed(1)), h: huellaDe(d, v), b: d.bloquea ? 1 : 0, p: d.plano ? 1 : 0, ...(s.fuegos.length ? { fuegos: s.fuegos.map((f) => [...f.slice(0, 4).map((x) => +(x as number).toFixed(1)), f[4]]) } : {}), ...(s.humo ? { humo: s.humo.map((x) => +x.toFixed(1)) } : {}), ...(s.res ? { luz: [...s.res.c.map((x: number) => +x.toFixed(1)), s.res.r, s.res.color] } : {}) };
   if (process.env.DICE) console.log(k.padEnd(36), 'puntos', s.v.length / 3, 'triángulos', s.f.length / 3, 'textura', s.tex, (Date.now() - t) + ' ms'); }
 // empacado: por punto 24 bytes (posición i16 a 1/32 de unidad, normal i8, uv u16 en puntos del atlas * 16, color u8, materia u8) e índices, todo con meshopt y después deflate
 const { MeshoptEncoder: Enc } = await import('meshoptimizer/encoder'); await Enc.ready; const { deflateRawSync } = await import('node:zlib');

@@ -17,7 +17,7 @@ void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; int c = int(v
   else if (c == 3) { float f = rn(vec2(vL.y * 2.2 + vSem * 5., vL.x * 11. + vL.z * 11.)); col = mix(vec3(.11, .07, .045), vec3(.36, .25, .155), f * .7 + r * .3); }
   else if (c == 4) { col = mix(vec3(.055, .042, .03), vec3(.2, .15, .1), r); asp = .95; }
   else if (c == 5) { col = mix(vec3(.42, .37, .28), vec3(.74, .69, .56), r); asp = .6; pasa = .2; }
-  else if (c == 6) { col = mix(vec3(.13, .012, .012), vec3(.42, .055, .045), r); asp = .26; pasa = .3; }
+  else if (c == 6) { col = mix(vec3(.07, .008, .008), vec3(.215, .03, .025), r); asp = .26; pasa = .3; }
   else if (c == 7) { float g = smoothstep(.46, .56, r); col = mix(vec3(.05, .04, .04), vec3(1., .34, .07), g); br = g * 1.; }
   else if (c == 8) { float g = smoothstep(.6, .72, r + .06 * sin(uT * 5. + vSem * 20.)); col = mix(vec3(.03, .028, .027), vec3(1., .3, .06), g); br = g * .55; asp = .95; }
   else if (c == 10) { col = mix(vec3(.2, .1, .06), vec3(.5, .28, .17), r * .7 + .2 * step(0., n.y)); asp = .8; }

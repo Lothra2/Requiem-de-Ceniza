@@ -4,6 +4,7 @@
 // mismo gris de lo que no se aprendió y el mismo redondo del táctil. Lo que no tiene cuadro (el golpe con el arma, agresivo y calmo) y la marca de agua del
 // árbol siguen con el dibujo de siempre, y también mientras la hoja baja. `__iconosPixel` vuelve a los de antes.
 import type { Habilidad } from '../datos/clases';
+import { ACTO3D } from '../prueba';
 
 const G = globalThis as any, RAIZ = './mov/extra/iconos/';
 interface Indice { lado: number; col: number; hojas: Record<string, { f: string; ids: string[] }> }
@@ -17,9 +18,16 @@ function hoja(clase: string): ImageBitmap | HTMLImageElement | null {
   const im = new Image(); im.onload = () => { if (typeof createImageBitmap === 'function') createImageBitmap(im).then((b) => hojas.set(clase, b), () => hojas.set(clase, im)); else hojas.set(clase, im); }; im.onerror = () => { setTimeout(() => hojas.delete(clase), 8000); }; im.src = RAIZ + indice!.hojas[clase]!.f; return null;
 }
 export interface Oleo { im: CanvasImageSource; x: number; y: number; l: number }
+/** (El acto 1 en 3D) Lo que no tenía cuadro y ahora sí: el golpe de la arcanista es la cabeza de la vara que lleva en la mano (herramientas/acto3d/icono_vara.py). */
+const PROPIOS: Record<string, string> = { 'ataque~orbe': 'golpe_arcanista.webp' }, propios = new Map<string, HTMLImageElement | 'baja'>();
+function propio(k: string): Oleo | null {
+  const f = PROPIOS[k]; if (!f) return null; const h = propios.get(k); if (h) return h === 'baja' ? null : { im: h, x: 0, y: 0, l: 192 };
+  propios.set(k, 'baja'); const im = new Image(); im.onload = () => propios.set(k, im); im.onerror = () => { setTimeout(() => propios.delete(k), 8000); }; im.src = (import.meta.env.DEV ? '/acto1/iconos/' : new URL('../acto1/datos/iconos/', document.baseURI).href) + f; return null;
+}
 /** El cuadro de un poder, si ya bajó (si no, lo pide). */
 export function oleoDe(hb: Habilidad): Oleo | null {
   if (!hb.id || G.__iconosPixel || G.__modoAnim !== 'b' || typeof Image === 'undefined') return null;
+  if (ACTO3D) { const p = propio(`${hb.id}~${hb.glifo}`); if (p) return p; }
   if (!indice) { if (indice === undefined) pedirIndice(); return null; }
   const d = donde.get(hb.id); if (!d) return null; const im = hoja(d.clase); if (!im) return null; const l = indice.lado; return { im, x: (d.i % indice.col) * l, y: Math.floor(d.i / indice.col) * l, l };
 }

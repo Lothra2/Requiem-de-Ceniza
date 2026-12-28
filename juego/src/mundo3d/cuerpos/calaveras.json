@@ -1,0 +1,51 @@
+{
+ "id": "calaveras",
+ "talla": 1.0,
+ "alto": 1.96,
+ "adorno": true,
+ "quieta": true,
+ "nota": "Escenografía quieta: un solo hueso y un cuadro. El origen es el centro de la huella, en el piso; todo se hunde de 5 a 10 cm. Van 1,42 veces más grandes que un cráneo de verdad para que se lean a doce puntos. `fuegos`: dónde va cada mecha, en metros.",
+ "variantes": [
+  {
+   "n": "monton",
+   "grupos": [1],
+   "peso": 1
+  },
+  {
+   "n": "dispersos",
+   "grupos": [2],
+   "peso": 1
+  },
+  {
+   "n": "estacas",
+   "grupos": [3],
+   "peso": 1
+  },
+  {
+   "n": "estaca",
+   "grupos": [4],
+   "peso": 1
+  },
+  {
+   "n": "vela",
+   "grupos": [5],
+   "peso": 1
+  }
+ ],
+ "fuegos": [
+  {
+   "variante": "vela",
+   "p": [0.05, 0.342, -0.037]
+  },
+  {
+   "variante": "vela",
+   "p": [-0.046, 0.288, -0.068]
+  }
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0
+  }
+ }
+}

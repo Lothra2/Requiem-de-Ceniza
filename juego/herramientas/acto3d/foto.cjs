@@ -1,0 +1,10 @@
+// foto.cjs <salida.png> '<json de lab.pinta>' ['<json 2>' ...]: retrata el laboratorio del acto 1 en 3D. URL=, SOLO_ERR=1, QS=zona=...&sem=..., E=<js que corre antes>, MAG=2 agranda
+const { chromium } = require('playwright'); const fs = require('fs');
+(async () => {
+  const [sal, ...ops] = process.argv.slice(2), url = (process.env.URL || 'http://127.0.0.1:5300/') + 'acto1_lab.html?' + (process.env.QS || ''); const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--no-sandbox'] });
+  const p = await b.newPage({ viewport: { width: 960, height: 540 } }); const err = []; p.on('pageerror', (e) => err.push('PAGE ' + String(e.stack || e).slice(0, 600))); p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) err.push(m.type() + ' ' + m.text().slice(0, 1500)); });
+  await p.goto(url, { waitUntil: 'load', timeout: 60000 }); await p.waitForFunction(() => window.__lab && (window.__lab.listo || window.__lab.err), null, { timeout: 80000 }).catch((e) => err.push('ESPERA ' + e.message)); const info = await p.evaluate(() => ({ err: window.__lab?.err, t: window.__lab?.tiempos, tris: window.__lab?.pz?.tris, hi: window.__lab?.hi, mo: window.__lab?.mo })); console.log(JSON.stringify(info));
+  if (process.env.E) console.log('E', JSON.stringify(await p.evaluate(process.env.E)));
+  for (let i = 0; i < ops.length; i++) { const r = await p.evaluate((o) => { try { const v = window.__lab.pinta(o); return { v, u: document.querySelector('canvas').toDataURL('image/png') }; } catch (e) { return { e: String(e.stack || e) }; } }, JSON.parse(ops[i])); if (r.e) { console.log('ERR', r.e.slice(0, 800)); continue; } const f = ops.length > 1 ? sal.replace('.png', '_' + i + '.png') : sal; fs.writeFileSync(f, Buffer.from(r.u.split(',')[1], 'base64')); console.log(f, JSON.stringify(r.v)); }
+  for (const e of [...new Set(err)].slice(0, 12)) console.log(e); await b.close();
+})();

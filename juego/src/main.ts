@@ -405,7 +405,7 @@ async function irAZona(id: string, entrada: string) {
   historiaEntrar(j);
   hojaEntrar(j); // (héroe propio: zonas pisadas y el título de ahora)
   // (la película del acto 1 cierra con el héroe grande de la vigilia: si no está pintado, se empieza a pintar en segundo plano en la guarida del jefe)
-  if (id === 'a1_pozo' && conPelicula(1) && !hayCierre3d(1)) pedirRostro(j.heroe.d);
+  if (id === 'a1_pozo' && conPelicula(1) && !ACTO3D) pedirRostro(j.heroe.d); // (en 3D no: se pintaba el héroe en 2D en plena pelea con la Abadesa)
   // el presagio: al bajar a una mazmorra o meterse en una casa abandonada (no al volver a un lugar ya limpio de sustos)
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
   { const sj = ZONAS[id].jefe ? MONSTRUOS[ZONAS[id].jefe!]?.sprite : undefined; soltarJefes3d(sj); if (sj && tieneCuerpo3d(sj) && !puede3d(id)) await esperarJefe3d(sj, 9000); } // (los jefes son cuerpos 3D en vivo: se bajan y se calientan con la pantalla del viaje puesta)

@@ -25,11 +25,15 @@ def con_arena(H, c, a, s, cuanto=.5, alto=.1):
     """la arena que se metió encima: tapa a manchas y llena lo hondo"""
     m = ss(.5, .62, fb(1, s, 4) * .8 + (1 - np.clip((H - np.percentile(H, 3)) / (np.percentile(H, 97) - np.percentile(H, 3) + 1e-6), 0, 1)) * .34 + cuanto - .62); r = rizo(11, 70, 2.6, .6, s + 3); Ha = np.percentile(H, 60) + alto * .4 + r * .05; ca = rampa(.38 + r * .14 + (fb(2, s + 5, 3) - .5) * .4 + grano(s + 7, .14), ARENA); return mz(H, Ha, m), mz(c, ca, m[..., None]), mz(a, .93, m)
 def losa_base(s, ax, az, cols, junta=.05, tras=.5, desg=.5):
-    kz = np.floor(Z_ / az); nz = int(round(32 / az)); iz = (kz % nz).astype(int); x = X_ / ax + (iz % 2) * tras; kx = np.floor(x); nx = int(round(32 / ax)); ix = (kx % nx).astype(int); tab = np.array([[h1(a, b, s) for a in range(nx)] for b in range(nz)]); I = tab[iz, ix]; u = (x - kx) * ax; v = Z_ - kz * az; w = (fb(1.5, s + 3, 3) - .5) * .14; d = np.minimum(np.minimum(u, ax - u), np.minimum(v, az - v)) + w * .6; ju = ss(junta * .4, junta * 2.2, d)
+    # (la baldosa cierra en P + 32, que es (x + 16, z - 16): cada 16 en z la cuenta de x se corre 16, si no la losa del borde cambia de número a la mitad)
+    kz = np.floor(Z_ / az); nz = int(round(32 / az)); nz2 = int(round(16 / az)); m_ = np.floor(kz / nz2); iz = (kz - m_ * nz2).astype(int); x = X_ / ax + (iz % 2) * tras; kx = np.floor(x); nx = int(round(32 / ax)); ix = ((kx + m_ * int(round(16 / ax))) % nx).astype(int); tab = np.array([[h1(a, b, s) for a in range(nx)] for b in range(nz)]); I = tab[iz, ix]; u = (x - kx) * ax; v = Z_ - kz * az; w = (fb(1.5, s + 3, 3) - .5) * .14; d = np.minimum(np.minimum(u, ax - u), np.minimum(v, az - v)) + w * .6; ju = ss(junta * .4, junta * 2.2, d)
     ro = np.abs(fb(1, s + 5, 4) - .5); gr = ss(.014, .003, ro) * (((I * 29) % 1) > 1 - desg); pi = ss(.7, .8, fb(3, s + 7, 3) + (1 - ss(0, .3, d)) * .2); H = ju * .13 + ((u - ax / 2) * np.cos(I * 17) + (v - az / 2) * np.sin(I * 17)) * .03 * ((I * 13) % 1) + I * .05 - gr * .06 - pi * .05 + fb(5, s + 9, 3) * .03
     c = rampa(I * .3 + fb(2, s + 11, 4) * .5 + .12 + grano(s + 13, .08) - pi * .1, cols) * (.42 + .58 * ju)[..., None] * (1 - gr * .5)[..., None]; return H, c, .8 - ju * .08, I, u, v, d, ju
-def losa_sahrim(): H, c, a, *_ = losa_base(1051, 3.2, 1.6, DORADA, .045, .5, .5); return con_arena(H, c, a, 1061, .16)
-def arena_losa(): H, c, a, *_ = losa_base(1071, 2.6667, 2.6667, DORADA, .06, .5, .7); return con_arena(H, c, a, 1081, .46, .12)
+def junta_arena(H, c, ju, s, k=.86):
+    """la junta de una calle del desierto no es negra: está llena de arena, un pelo más oscura y más baja que la losa, y de a ratos se derrama por encima del canto"""
+    j = 1 - ju; der = ss(.3, .75, fb(3, s, 3) * .7 + j * .55); q = np.clip(np.maximum(j, der * ss(0, .5, j + .12)) * k, 0, 1); ca = rampa(.24 + (fb(2, s + 1, 3) - .5) * .34 + grano(s + 3, .16), ARENA); return H + j * .07, mz(c / (.42 + .58 * ju)[..., None], ca, q[..., None])
+def losa_sahrim(): H, c, a, I, u, v, d, ju = losa_base(1051, 3.2, 1.6, DORADA, .045, .5, .5); H, c = junta_arena(H, c, ju, 1055); return con_arena(H, c, a, 1061, .22)
+def arena_losa(): H, c, a, I, u, v, d, ju = losa_base(1071, 2.6667, 2.6667, DORADA, .06, .5, .7); H, c = junta_arena(H, c, ju, 1075); return con_arena(H, c, a, 1081, .5, .12)
 def piedritas(base, H0, s, umbr, cols, tam=(6, 3, 1.5)):
     H = H0; c = base
     for f, s_, al in zip(tam, (s, s + 2, s + 4), (.045, .09, .16)):

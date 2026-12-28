@@ -1,12 +1,12 @@
 {
  "id": "arcanista",
- "nota": "La escriben herramientas/acto3d/exportar_heroe.cjs (esqueleto y clips) y heroina.py (la malla y la tela): no tocar a mano.",
+ "nota": "La escriben herramientas/acto3d/exportar_heroe.cjs (esqueleto y clips), heroina.py (la malla y la tela) y cuerpos/heroe_arcanista.py (los grupos y el ropero): no tocar a mano.",
  "talla": 1,
  "alto": 1.75,
  "cortes": false,
  "tallaDeHoy": 1.14,
- "bytes": 2681336,
- "triangulos": [17971, 5759, 44982],
+ "bytes": 5849416,
+ "triangulos": [57961, 19052, 87086],
  "clips": {
   "quieto": {
    "dur": 2.1,
@@ -230,6 +230,11 @@
   "luz_vara": {
    "color": [2.6, 1.05, 0.28],
    "alcance": 7
+  },
+  "luz_orbe": {
+   "color": [1.3, 0.8, 3.2],
+   "alcance": 4.5,
+   "grupo": 47
   }
  },
  "cadenas": [
@@ -402,6 +407,116 @@
    "radio": 0.0104,
    "choca": [2, 3, 4],
    "punta": 0.0823
+  },
+  {
+   "n": "tela_ropa_a",
+   "huesos": ["tela_ropa_a_1", "tela_ropa_a_2", "tela_ropa_a_3"],
+   "padre": "pelvis",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
+  },
+  {
+   "n": "tela_ropa_b",
+   "huesos": ["tela_ropa_b_1", "tela_ropa_b_2", "tela_ropa_b_3"],
+   "padre": "pelvis",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
+  },
+  {
+   "n": "tela_ropa_c",
+   "huesos": ["tela_ropa_c_1", "tela_ropa_c_2", "tela_ropa_c_3"],
+   "padre": "pelvis",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
+  },
+  {
+   "n": "tela_ropa_d",
+   "huesos": ["tela_ropa_d_1", "tela_ropa_d_2", "tela_ropa_d_3"],
+   "padre": "pelvis",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
+  },
+  {
+   "n": "tela_ropa_e",
+   "huesos": ["tela_ropa_e_1", "tela_ropa_e_2", "tela_ropa_e_3"],
+   "padre": "pelvis",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
+  },
+  {
+   "n": "tela_ropa_f",
+   "huesos": ["tela_ropa_f_1", "tela_ropa_f_2", "tela_ropa_f_3"],
+   "padre": "pelvis",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
+  },
+  {
+   "n": "tela_ropa_g",
+   "huesos": ["tela_ropa_g_1", "tela_ropa_g_2", "tela_ropa_g_3"],
+   "padre": "pelvis",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
+  },
+  {
+   "n": "tela_ropa_h",
+   "huesos": ["tela_ropa_h_1", "tela_ropa_h_2", "tela_ropa_h_3"],
+   "padre": "pelvis",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
+  },
+  {
+   "n": "tela_capa_a",
+   "huesos": ["tela_capa_a_1", "tela_capa_a_2", "tela_capa_a_3"],
+   "padre": "spine_03",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
+  },
+  {
+   "n": "tela_capa_b",
+   "huesos": ["tela_capa_b_1", "tela_capa_b_2", "tela_capa_b_3"],
+   "padre": "spine_03",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
+  },
+  {
+   "n": "tela_capa_c",
+   "huesos": ["tela_capa_c_1", "tela_capa_c_2", "tela_capa_c_3"],
+   "padre": "spine_03",
+   "rigidez": 60,
+   "radio": 0.024,
+   "choca": [],
+   "punta": 0.24,
+   "fija": true
   }
  ],
  "capsulas": [
@@ -450,5 +565,8 @@
    "a": "lowerarm_r",
    "radio": 0.0495
   }
- ]
+ ],
+ "ropa": {
+  "grupos": ["pelo", "pelo_bajo", "propio_torso", "tela", "camisa", "cuero", "tachas", "malla", "placas", "tabardo", "hueso", "puas", "pieles", "capa", "propio_piernas", "calzas", "quijotes", "propio_manos", "piel_manos", "manos_cuero", "manos_placas", "manos_vendas", "hombreras", "propio_pies", "pies_cuero", "pies_placas", "propio_cinto", "cinto_cuero", "cinto_placas", "cinto_tela", "capucha", "turbante", "gorro", "nasal", "abierto", "celada", "gran_yelmo", "cuernos", "mascara", "calavera", "ciervo", "corona", "arma", "escudo", "libro", "orbe", "talisman"]
+ }
 }

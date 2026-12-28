@@ -301,7 +301,20 @@
   "sopla": "l",
   "lanzar": "l"
  },
- "enMano": {"quieto_2": [0.34, 3.8], "fogata": [0, 99], "elegido": [0, 1.95]},
+ "enMano": {
+  "quieto_2": [
+   0.34,
+   3.8
+  ],
+  "fogata": [
+   0,
+   99
+  ],
+  "elegido": [
+   0,
+   1.95
+  ]
+ },
  "marchas": [
   {
    "clip": "caminar",

@@ -88,7 +88,13 @@ void main() {
 #ifdef PIEZA
   if (dato.x > 0.) { vec2 v = vientoEn(w.xz, uT); float k = dato.x / 255.; w.xz += v * k * k * 1.6 * (1. - vObj.x * .7); w.y -= dot(v, v) * k * k * .25; }
 #endif
-  vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; if (fuera) gl_Position = vec4(2., 2., 2., 1.);
+  vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+#ifdef TELA_CERCA
+  /* lo que cuelga se dibuja un pelo más cerca de uno (solo su profundidad, ni un punto se corre): el muslo que empuja una falda o un tabardo al correr no los atraviesa, y la capa queda por fuera de lo que lleva en la espalda. El forro, las mangas, lo suyo y lo que mira para otro lado, no */
+  { int g = int(parte.y + .5); float al = 0.; if (g == 15) al = vZona == 31 ? 0. : .07 * (1. - smoothstep(1.30, 1.47, position.y)); else if (g > 4 && g < 12) al = (g == 11 ? .115 : g == 10 ? .02 : .08) * smoothstep(0., .1, (255. - parte.z) / 200.); else if ((g > 28 && g < 32) || g == 46 || g == 48) al = .12; if (g != 15) al *= 1. - smoothstep(.895, .985, position.y); if (g == 1 && (uGrupos & 32768u) != 0u) al = .10 * smoothstep(0., .1, (255. - parte.z) / 200.); /* (la cola del pelo cae por fuera de la capa) */
+    if (al > 0.) { vec3 ha = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); vec4 q = projectionMatrix * viewMatrix * vec4(vW + ha * al * smoothstep(0., .35, dot(vN, ha)), 1.); gl_Position.z = q.z / q.w * gl_Position.w; } }
+#endif
+  if (fuera) gl_Position = vec4(2., 2., 2., 1.);
 }`;
 
 const FRAG = /* glsl */ `
@@ -161,10 +167,10 @@ const FRAG_SOMBRA = /* glsl */ `precision highp float; out vec4 o; void main() {
 export interface OpMateria { uv?: boolean; color?: boolean; pieza?: boolean; /** un molde repetido muchas veces */ copias?: boolean; piel?: boolean; partes?: boolean; cuerpo?: boolean; /** lleva ropa que se cambia y se tiñe (los héroes) */ ropa?: boolean; tipo?: number; dos?: boolean; uniforms?: Record<string, { value: any }> }
 /** El material de las láminas y su gemelo para las sombras (comparten los datos propios). */
 export function materia(o: OpMateria): { m: T.RawShaderMaterial; s: T.RawShaderMaterial } {
-  const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1; if (o.ropa) defs.ROPA = 1;
+  const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1; if (o.ropa) { defs.ROPA = 1; if (!(globalThis as any).__telaVieja) defs.TELA_CERCA = 1; }
   const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uGrupos2: { value: 0xffffffff }, uCortes: { value: 0 }, uPrendeC: { value: new T.Vector4(1, 1, 1, 0) }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uEspectro: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.uniforms ?? {}) };
   const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: defs, uniforms: u, side: o.dos ? T.DoubleSide : T.FrontSide });
-  const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase; out float vNegro;', 'vec4 vObj; float vClase, vNegro;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;').replace('flat out int vZona;', 'int vZona;'), fragmentShader: FRAG_SOMBRA, defines: defs, uniforms: u, side: T.DoubleSide, colorWrite: false });
+  const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase; out float vNegro;', 'vec4 vObj; float vClase, vNegro;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;').replace('flat out int vZona;', 'int vZona;'), fragmentShader: FRAG_SOMBRA, defines: { ...defs, TELA_CERCA: false }, uniforms: u, side: T.DoubleSide, colorWrite: false });
   return { m, s };
 }
 export const mojado = { value: 0.8 };

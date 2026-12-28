@@ -39,7 +39,7 @@ npm run build:acto1                                          # arma la página a
 
 Pruebas en el juego de verdad (fotos en `/tmp/requiem-pruebas/acto3d`; las tres primeras contra lo armado, servido en el puerto 4190 junto con el sitio): `juega.cjs pc|movil` (llegar, pelear con seis poderes, el camino cerrado,
 volver), `camina.cjs pc|movil` (caminar con clics), `pierde.cjs pc` (la tarjeta se reinicia, `PELI=1` en plena llegada), `toca.cjs pc|movil [filtro]` (toca con clics de verdad cada cofre, altar, urna, barril, piedra y resto y dice
-cuál no responde, contra el servidor de desarrollo), `muere.cjs pc|movil` (caer y levantarse) y `hito.cjs pc|movil "x,y;x,y"` (el juego con el héroe parado ahí). En la nube el juego va en cámara lenta: el clic para levantarse se repite.
+cuál no responde, contra el servidor de desarrollo), `muere.cjs pc|movil` (caer y levantarse) `hito.cjs pc|movil "x,y;x,y"` (el juego con el héroe parado ahí) y `paseo.cjs 20 <semilla>` (veinte puntos repartidos por el mapa en una sola lámina: así salió que el techo de la posada no se abría). En la nube el juego va en cámara lenta: el clic para levantarse se repite.
 
 - Hornear las piezas del catálogo: `juego/herramientas/acto3d/mallas.mts` con las claves de `piezas_paramo.txt` (una por línea) y `empacar_atlas.py`. Los suelos: `suelos.py` y `empacar_suelos.py`.
 - Banderas: `__fluidezFija = 0..3` fija la calidad, `__sinLlegada3d` salta la llegada, `__mapa3dViejo` el mapa de líneas, `__ciegos` nadie te ve, `__destellosK` la fuerza del relámpago.

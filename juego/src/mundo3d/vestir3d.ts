@@ -5,7 +5,7 @@ import type { ObjZ, Zona } from '../mundo/zona';
 /** [pieza, variante, cuántas casillas de la entrada (x, y), si bloquea] */
 const MAS: Record<string, { entrada: string; piezas: [string, string, number, number, boolean][] }> = {
   // la doliente velada y el santo que pide desde el barro: lo primero que se ve al salir del arco, con la catedral ardiendo atrás
-  a1_paramo: { entrada: 'salida_a1_refugio', piezas: [['cem2_obelisco_velado', 'urna_velada', 8, 4, true], ['tie_estatua', 'paramo_a', 7, 6, false]] },
+  a1_paramo: { entrada: 'salida_a1_refugio', piezas: [['cem2_obelisco_velado', 'urna_velada', 13, 1, true], ['tie_estatua', 'paramo_a', 7, 6, false]] },
 };
 const hecha = new WeakSet<Zona>();
 export function vestir3d(z: Zona): void {

@@ -145,6 +145,12 @@ export class Pintor {
     this.b = []; let a = w, b = h; for (let i = 0; i < 5; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.b.push(new T.WebGLRenderTarget(a, b, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.HalfFloatType, depthBuffer: false, generateMipmaps: false })); }
     const u = this.u; u.uG0.value = this.g.textures[0]; u.uG1.value = this.g.textures[1]; u.uG2.value = this.g.textures[2]; u.uD.value = this.g.depthTexture; u.uTam.value.set(w, h);
   }
+  /** Pide todos los programas de la tarjeta de una vez y espera a que estén (`tope` ms como mucho), con la pantalla de carga puesta: el navegador los arma en otros hilos y el primer cuadro ya no se traba. */
+  async alista(escena: T.Scene, cam: T.Camera, tope: number): Promise<number> {
+    const r = this.r, F = new Set<T.Material>(), t0 = performance.now(), junta = (s: T.Scene, c: T.Camera) => { for (const m of r.compile(s, c) as unknown as Set<T.Material>) F.add(m); }; this.sincroniza();
+    const antes = this.pleno.material; for (const m of [this.mL, this.mA, this.mB, this.mS, this.mF]) { this.pleno.material = m; junta(this.esc, this.cam0); } this.pleno.material = antes; for (const s of [escena, this.humo, this.escS]) junta(s, cam);
+    for (;;) { for (const m of F) { const q = (r.properties as any).get(m).currentProgram; if (!q || q.isReady()) F.delete(m); } if (!F.size || performance.now() - t0 > tope) break; await new Promise((v) => setTimeout(v, 16)); } return performance.now() - t0;
+  }
   private lleno(m: T.Material, t: T.WebGLRenderTarget | null) { this.pleno.material = m; this.r.setRenderTarget(t); this.r.render(this.esc, this.cam0); }
   /** Lo que tira sombra, en su propia escena: cada cosa tiene un gemelo que solo sabe a qué distancia está. Se pone al día una vez por cuadro y no por cada una de las veinte caras. */
   private escS = new T.Scene(); private gem = new Map<Lanza, T.Mesh>(); private vez = 0;

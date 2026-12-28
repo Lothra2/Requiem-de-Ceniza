@@ -9,7 +9,7 @@ import { mapaSinHud } from './ui/movil_menus';
 import { viejo3 } from './ui/movil3';
 import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el teléfono ya soltó no cortan el cuadro)
 import { PRUEBA, ACTO3D, quitarCruda } from './prueba';
-import { entrar3d, m3, puede3d, salir3d } from './mundo3d/escena3d';
+import { alista3d, entrar3d, m3, puede3d, salir3d } from './mundo3d/escena3d';
 import { separaGrupos } from './mundo3d/separa3d';
 import { heroeActo1, conLlaves } from './mundo3d/demo';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d } from './mundo3d/llegada';
@@ -402,7 +402,7 @@ async function irAZona(id: string, entrada: string) {
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
   { const sj = ZONAS[id].jefe ? MONSTRUOS[ZONAS[id].jefe!]?.sprite : undefined; soltarJefes3d(sj); if (sj && tieneCuerpo3d(sj)) await esperarJefe3d(sj, 9000); } // (los jefes son cuerpos 3D en vivo: se bajan y se calientan con la pantalla del viaje puesta)
   if (ZONAS[id].jefe === 'aun_saar') await esperarAun(6000); else aunFuera(); // (el cuerpo en vivo del dios: se baja y se calienta con la pantalla del viaje puesta, y suelta la tarjeta al salir)
-  const en3d = puede3d(id); if (en3d) { await entrar3d(j.zona, (k) => { cargaK = k; }); separaGrupos(j); if (ACTO3D && !llego3d) { llego3d = true; await prepararLlegada3d(j); } } else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
+  const en3d = puede3d(id); if (en3d) { await entrar3d(j.zona, (k) => { cargaK = k; }); separaGrupos(j); if (ACTO3D && !llego3d) { llego3d = true; await prepararLlegada3d(j); } await alista3d(); } else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
   sellosHistoria(j); const atl = en3d ? new Set<string>() : atlasZona(id);
   // primero soltar lo viejo que no hace falta (partidas largas: sin esto el navegador se queda sin recursos)
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone
@@ -1134,14 +1134,14 @@ function cuadroSeguro(ahora: number) {
 let tAutoguardado = performance.now();
 const guardarYa = () => { if (estado === 'juego' && j && !(window as any).__sinGuardar) guardar(); };
 addEventListener('pagehide', guardarYa);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardarYa(); else buscarVersion(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardarYa(); else { volvioA = performance.now(); buscarVersion(); } });
 /**
  * Siempre la última versión: al abrir y cada vez que se vuelve a la pestaña se pregunta al sitio qué versión hay (sin
  * caché). Si es otra, se guarda la partida y se recarga. Así el teléfono no se queda con la copia vieja del juego.
  */
 let buscando = false, ultimaBusqueda = -1e9;
 /** (25 dic 2026) La versión que hay que traer y desde cuándo se sabe. Antes la página se recargaba en el acto, también en plena pelea o a mitad de una película. */
-let versionNueva = '', versionDesde = 0;
+let versionNueva = '', versionDesde = 0, volvioA = -1e9;
 function buscarVersion() {
   if (import.meta.env.DEV || buscando || versionNueva || performance.now() - ultimaBusqueda < 20000) return;
   buscando = true; ultimaBusqueda = performance.now();
@@ -1155,6 +1155,7 @@ function buscarVersion() {
 /** Guarda y recarga en un momento de calma: en los menús al toque; jugando, sin pelea ni jefe despierto; las películas y las cartas terminan primero. A los diez minutos entra igual (menos peleando). */
 function entraVersion() {
   if (!versionNueva) return; const rato = performance.now() - versionDesde;
+  if (ACTO3D && estado === 'juego' && performance.now() - volvioA > 5000) return; // (la página del acto 1 en 3D nunca recarga a mitad del juego: entra al volver a la pestaña o al abrirla)
   if (estado === 'juego' && j) { if (j.heroe.muerto || j.jefe || j.t - (j.heroe.tCombate ?? -99) < 5) return; } else if (!/^(carga|intro|menu|seleccion|opciones)$/.test(estado) && rato < 600000) return;
   const v = versionNueva; versionNueva = ''; guardarYa(); try { sessionStorage.setItem('marca.recargo_hecho', v); } catch { /* nada */ }
   location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash);

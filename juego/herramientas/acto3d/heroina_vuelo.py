@@ -33,10 +33,10 @@ class Cuerpo:
     def en(s, T, Q): R = qmat(Q[..., s.h, :]); return np.einsum('...kij,kj->...ki', R, s.a) + T[..., s.h, :], np.einsum('...kij,kj->...ki', R, s.b_) + T[..., s.h, :]
 class Pano:
     """Un paño listo para moverse: la red ya caída (con menos puntos), sus hilos, lo que va cosido al cuerpo y a qué hueso vuelve su forma."""
-    def __init__(s, b, t, k, cerrada, cosido, pesos, forma=0.0, off=.010, quita=None, abre=0.0):
+    def __init__(s, b, t, k, cerrada, cosido, pesos, forma=0.0, off=.010, quita=None, abre=0.0, eje=None):
         n = t[3]; X = t[0].reshape(*n, 3); X = X[::k[0]] if cerrada else X[np.unique(np.concatenate([np.arange(0, n[0], k[0]), [n[0] - 1]]))]; j = np.unique(np.concatenate([np.arange(0, n[1], k[1]), [n[1] - 1]])); X = X[:, j]; s.n = X.shape[:2]; s.X0 = X.reshape(-1, 3).copy(); s.u, s.v = np.repeat(np.linspace(0, 1, s.n[0], endpoint=not cerrada), s.n[1]), np.tile(j / (n[1] - 1), s.n[0]); s.w = np.where(s.v < cosido, 0.0, 1.0); E, L, a, c = hilos(*s.n, cerrada, s.X0, doblez=.12, afloja=.10); s.fuera = np.zeros(len(s.X0), bool) if quita is None else quita(s.X0, s.u, s.v); m = ~(s.fuera[E[:, 0]] | s.fuera[E[:, 1]]); s.E, s.L, s.kt, s.kc = E[m], L[m], a[m].copy(), c[m]; s.w[s.fuera] = 0
         if abre: lado = (s.E[:, 0] // s.n[1]) != (s.E[:, 1] // s.n[1]); vm = (s.v[s.E[:, 0]] + s.v[s.E[:, 1]]) / 2; s.kt[lado] *= 1 - abre * sm(.10, .42, vm[lado])                          # los pliegues se abren: a lo ancho cede
-        W = pesos(s.X0); s.I, s.W = C.mejores(W, np.arange(len(b.n))); s.forma, s.off = forma, off; s.T = C.caras(*s.n, cerrada=cerrada)[1]; s.sg = 1.0; N = C.normales_de(s.X0, s.T); s.sg = 1.0 if (N * (s.X0 - (s.X0 * [0, 1, 0] + [0, 0, -.034]))).sum() > 0 else -1.0
+        W = pesos(s.X0); s.I, s.W = C.mejores(W, np.arange(len(b.n))); s.forma, s.off, s.eje = forma, off, eje; s.T = C.caras(*s.n, cerrada=cerrada)[1]; s.sg = 1.0; N = C.normales_de(s.X0, s.T); s.sg = 1.0 if (N * (s.X0 - (s.X0 * [0, 1, 0] + [0, 0, -.034]))).sum() > 0 else -1.0
     def normal(s, X): return C.normales_de(X, s.T) * s.sg
 def puesta(b, X, I, W, T, Q):
     """Los puntos pegados a los huesos, desde la postura de la escultura."""
@@ -51,7 +51,7 @@ def corre(b, q, cu, F, bucle, aire=0.0, pasos=7, veces=12, previa=22, quieta=14)
     for i in range(previa): e = sm(0, 1, (i + 1) / previa); L.append((T0 + (F[0][0] - T0) * e, C.cu.qslerp(Q0, F[0][1], e)))                    # de la escultura a la primera pose del clip
     L += [F[0]] * quieta; ini = len(L); ciclo = F[:-1] if bucle else F; L += ciclo * (3 if bucle else 1) + ([F[0]] if bucle else []); des = ini + (2 * len(ciclo) if bucle else 0); O = []; ant = None; gy = 0.0; ip = b.i['pelvis']; Va = np.array([0, 0, -float(aire)])
     for c, (T, Q) in enumerate(L):
-        A, B = cu.en(T, Q); D = puesta(b, q.X0, q.I, q.W, T, Q); a = gira_y(Q, b); gy = gy if a is None else a; cs, sn = math.cos(gy), math.sin(gy); r = q.X0 - T0[ip]; Fo = np.stack([r[:, 0] * cs + r[:, 2] * sn, r[:, 1], -r[:, 0] * sn + r[:, 2] * cs], 1) + T[ip]
+        A, B = cu.en(T, Q); D = puesta(b, q.X0, q.I, q.W, T, Q); a = gira_y(Q, b); gy = gy if a is None else a; cs, sn = math.cos(gy), math.sin(gy); r = q.X0 - T0[ip]; Fo = np.stack([r[:, 0] * cs + r[:, 2] * sn, r[:, 1], -r[:, 0] * sn + r[:, 2] * cs], 1) + T[ip] if q.eje is None else (q.X0 - T0[b.i[q.eje]]) @ qmat(qmul(Q[b.i[q.eje]], qinv(Q0[b.i[q.eje]]))).T + T[b.i[q.eje]]
         if ant is None: ant = (A, B, D, Fo)
         for k in range(pasos):
             e0, e1 = k / pasos, (k + 1) / pasos; A1, B1 = ant[0] + (A - ant[0]) * e1, ant[1] + (B - ant[1]) * e1; P = X.copy(); f_ = (ant[3] + (Fo - ant[3]) * e1 - X) * q.forma; X = X + ((V + (Va - V) * .013) * dt + (g + f_) * dt * dt) * q.w[:, None]; X = np.where((q.w > 0)[:, None], X, ant[2] + (D - ant[2]) * e1); _tensa(X, q.w, q.E, q.L, q.kt, q.kc, veces); VA = ((A - ant[0]) + (B - ant[1])) / 2 / pasos; _choca(X, P, q.w, A1, B1, cu.ra, cu.rb, VA, q.off, .22, .030); _piso(X, q.w, .012); _tensa(X, q.w, q.E, q.L, q.kt, q.kc, 2); _choca(X, P, q.w, A1, B1, cu.ra, cu.rb, VA, q.off, 0.0, .030)
@@ -87,7 +87,7 @@ def _resuelve(HH, GG, W, W0, cand, lam, it):
         else: w /= s
         _simplex(H, g, w, it); W[v] = 0
         for a in range(m): W[v, ix[a]] = w[a]
-MANDA = dict(caminar=3.0, correr=3.5, quieto=2.0, entrada=1.6, lanzar=1.6, lanzar_grande=1.4, canalizar=1.2, morir_1=.5, rodar=.25, levantarse=.3)
+MANDA = dict(atacar_1=1.5, atacar_2=1.4, atacar_3=1.4, caminar=3.0, correr=3.5, quieto=2.0, entrada=1.6, lanzar=1.6, lanzar_grande=1.4, canalizar=1.2, morir_1=.5, rodar=.25, levantarse=.3)
 def ajusta(b, PA, Z_, p, cf, ca, dice=True):
     """{paño: (puntos en la escultura, pesos)}. Candidatos de cada punto: la cadera, los muslos y las piernas (o el hombro y el brazo) y las cadenas de al lado."""
     F = []
@@ -113,7 +113,7 @@ def ajusta(b, PA, Z_, p, cf, ca, dice=True):
             _resuelve(HH, GG, W, al, ca_, lam, 30); M_ = W.reshape(*pa.n, -1); cer = pa.X0.reshape(*pa.n, 3); ve = [np.roll(M_, 1, 0), np.roll(M_, -1, 0)] if nom.startswith(('manga', 'molde')) else [np.concatenate([M_[:1], M_[:-1]]), np.concatenate([M_[1:], M_[-1:]])]; ve += [np.concatenate([M_[:, :1], M_[:, :-1]], 1), np.concatenate([M_[:, 1:], M_[:, -1:]], 1)]; al = (M_ * 2 + sum(ve)).reshape(n, -1) / 6
         c4 = np.zeros_like(ca_); np.put_along_axis(c4, np.argsort(-al, 1)[:, :4], True, 1); W = al * c4; W /= W.sum(1, keepdims=True); _resuelve(HH, GG, W, W.copy(), c4 & (al > .01), .05, 30); W = np.where(pa.w[:, None] > 0, W, W0); W /= np.maximum(W.sum(1, keepdims=True), 1e-9); O = np.zeros((n, len(b.n))); O[:, ix] = W; sale[nom] = (X0, O, pa.fuera); m = pa.w > 0; print(f'  pesos de {nom}: se aparta de lo simulado {np.sqrt((e0[m] ** 2).mean()) * 100:.1f} cm con los de antes, {np.sqrt((e(W)[m] ** 2).mean()) * 100:.1f} con los calculados', flush=True)
     return sale
-def afina_giros(b, PA, Yc, J, barridos=2, sujeta=.20):
+def afina_giros(b, PA, Yc, J, barridos=2, sujeta=.20, de=None, fuerza=None):
     """Con los pesos ya puestos, el giro de cada eslabón que mejor lleva sus puntos a donde los dejó la simulación (Procrustes con peso, el eslabón colgado de su coyuntura). `sujeta`: cuánto se queda donde estaba."""
     DE = dict(falda='molde', manto='capa', manga='manga'); sale = []; i3 = np.eye(3) * .10
     G_ = {}
@@ -124,11 +124,12 @@ def afina_giros(b, PA, Yc, J, barridos=2, sujeta=.20):
         if f"{c['n']}|molde" not in Yc: sale.append((c, z)); continue
         q = qnor(z['q'].astype(float) / 32767); nf = c['cuadros']; T, Q = map(np.array, zip(*[b.mundo_n(q[i], z['r'][i]) for i in range(nf)])); R0i = qmat(b.QS).transpose(0, 2, 1)
         for nom, L in G_.items():
-            Y = Yc[f"{c['n']}|{nom}"]; X0, W, _ = b.ropa[nom]; hu = np.nonzero(W.sum(0) > 0)[0]; RR = np.einsum('fbij,bjk->fbik', qmat(Q[:, hu]), R0i[hu]); P_ = {h: np.einsum('fij,vj->fvi', RR[:, a], X0 - b.TS[h]) + T[:, h][:, None] for a, h in enumerate(hu)}; suma = sum(W[:, h][None, :, None] * P_[h] for h in hu)
+            if de and nom not in de: continue
+            gf_ = None if fuerza is None else fuerza[f"{c['n']}|{nom}"]; Y = Yc[f"{c['n']}|{nom}"]; X0, W, _ = b.ropa[nom]; hu = np.nonzero(W.sum(0) > 0)[0]; RR = np.einsum('fbij,bjk->fbik', qmat(Q[:, hu]), R0i[hu]); P_ = {h: np.einsum('fij,vj->fvi', RR[:, a], X0 - b.TS[h]) + T[:, h][:, None] for a, h in enumerate(hu)}; suma = sum(W[:, h][None, :, None] * P_[h] for h in hu)
             for _ in range(barridos):
                 for i, v, w in L:
                     pa = b.p[i]; J1 = T[:, pa] + qrot(Q[:, pa], b.tN[i]); RQ = qmat(Q[:, i]); s_ = (X0[v] - b.TS[i]) @ qmat(b.QS[i])          # en el sitio propio del hueso
-                    re = Y[:, v] - (suma[:, v] - w[None, :, None] * P_[i][:, v]); qv = re - w[None, :, None] * J1[:, None]; H = np.einsum('v,vi,fvj->fij', w, s_, qv); esc = sujeta * float((w * w * (s_ ** 2).sum(1)).sum()) / (3 * .01) ; H = H + esc * np.einsum('ki,fjk->fij', i3, np.einsum('fij,kj->fik', RQ, i3)); U_, _, Vt = np.linalg.svd(H); d = np.sign(np.linalg.det(np.einsum('fki,fjk->fij', Vt, U_))); D = np.tile(np.eye(3), (nf, 1, 1)); D[:, 2, 2] = d; Rn = np.einsum('fki,fkl,fjl->fij', Vt, D, U_); Q[:, i] = qnor(C.cu.qdem(Rn)); T[:, i] = J1
+                    re = Y[:, v] - (suma[:, v] - w[None, :, None] * P_[i][:, v]); qv = re - w[None, :, None] * J1[:, None]; H = np.einsum('v,vi,fvj->fij', w, s_, qv) if gf_ is None else np.einsum('fv,v,vi,fvj->fij', gf_[:, v], w, s_, qv); esc = sujeta * float((w * w * (s_ ** 2).sum(1)).sum()) / (3 * .01); H = H + esc * np.einsum('ki,fjk->fij', i3, np.einsum('fij,kj->fik', RQ, i3)); U_, _, Vt = np.linalg.svd(H); d = np.sign(np.linalg.det(np.einsum('fki,fjk->fij', Vt, U_))); D = np.tile(np.eye(3), (nf, 1, 1)); D[:, 2, 2] = d; Rn = np.einsum('fki,fkl,fjl->fij', Vt, D, U_); Q[:, i] = qnor(C.cu.qdem(Rn)); T[:, i] = J1
                     Pn = np.einsum('fij,vj->fvi', np.einsum('fij,jk->fik', qmat(Q[:, i]), R0i[i]), X0 - b.TS[i]) + J1[:, None]; suma += W[:, i][None, :, None] * (Pn - P_[i]); P_[i] = Pn
                     for h in b.debajo(b.n[i])[1:]:                                                          # lo que cuelga de él lo acompaña
                         ph = b.p[h]; ql = q[:, h]; T[:, h] = T[:, ph] + qrot(Q[:, ph], b.tN[h]); Q[:, h] = qmul(Q[:, ph], ql)
@@ -136,6 +137,19 @@ def afina_giros(b, PA, Yc, J, barridos=2, sujeta=.20):
                     q[:, i] = qmul(qinv(Q[:, pa]), Q[:, i])
         ch = np.array([i for L in G_.values() for i, _, _ in L]); q = C.cu.qseguido(q); q[:, ch] = qnor(alisa(q[:, ch], bool(c.get('bucle')), .5)); z = z.copy(); z['q'] = np.round(C.cu.qseguido(q) * 32767); sale.append((c, z))
     b.clips = sale
+def despega(b, PA, Yc, cf, gordo=.86, aire=.014):
+    """Con los pesos y giros de ahora: los puntos de la falda que quedaron adentro de una pierna piden salir (y con fuerza), los demás siguen pidiendo lo simulado. Da los nuevos sitios, su peso y cuánto se mete (cm)."""
+    X0, W, fu = b.ropa['molde']; Y2, G2, peor = dict(Yc), {}, {}; hu = np.nonzero(W.sum(0) > 0)[0]; R0i = qmat(b.QS).transpose(0, 2, 1)
+    for c, z in b.clips:
+        k = f"{c['n']}|molde"
+        if k not in Yc: continue
+        q = qnor(z['q'].astype(float) / 32767); T, Q = map(np.array, zip(*[b.mundo_n(q[i], z['r'][i]) for i in range(c['cuadros'])])); P = np.zeros_like(Yc[k])
+        for h in hu: P += W[:, h][None, :, None] * (np.einsum('fij,vj->fvi', np.einsum('fij,jk->fik', qmat(Q[:, h]), R0i[h]), X0 - b.TS[h]) + T[:, h][:, None])
+        A, B = cf.en(T, Q); pide = Yc[k].copy(); hondo = np.zeros(P.shape[:2]); cad = np.array([0, 0, 1.0])
+        for j in range(4, len(cf.ra)):                                                                    # muslos, piernas y pies
+            a, d = A[:, j][:, None], (B[:, j] - A[:, j])[:, None]; t = np.clip(((P - a) * d).sum(-1) / ((d * d).sum(-1) + 1e-12), 0, 1); e = P - a - d * t[..., None]; l = np.linalg.norm(e, axis=-1) + 1e-9; r = (cf.ra[j] + (cf.rb[j] - cf.ra[j]) * t) * gordo + aire; sale = Yc[k] - a - d * t[..., None]; n = u_(np.where((l < r * .5)[..., None], sale, e + sale * .6)); m = (r - l) > hondo; hondo = np.where(m, r - l, hondo); pide = np.where(m[..., None], a + d * t[..., None] + n * (r * 1.12)[..., None], pide)
+        hondo[:, fu] = 0; Y2[k] = pide; G2[k] = 1 + 7 * np.clip(hondo / .012, 0, 1); peor[c['n']] = float(np.percentile(hondo[:, ~fu], 99.5)) * 100
+    return Y2, G2, peor
 # ---------------------------------------------------------------- de los paños a las cadenas
 def cierra(N, bucle):
     """Un ciclo cierra exacto: lo que le faltó para volver a donde empezó se reparte por todo el ciclo."""
@@ -162,7 +176,7 @@ def hornea(b, R, p, ruta=None, solo=os.environ.get('VUELO_SOLO')):
     t0 = time.time(); pel, e3 = b.i['pelvis'], b.i['spine_03']; cf, ca = Cuerpo(b, 'falda'), Cuerpo(b, 'manto')
     # (1) los paños con menos puntos
     tajo = lambda X, u, v: (np.abs((u * 360 - 270 + 180) % 360 - 180) < 104 * np.clip((1.178 - X[:, 1]) / .235, 0, 1) ** .62)
-    PA = dict(molde=Pano(b, R['molde'], (2, 2), True, .036, lambda X: p.columna(X[:, 1]), 11.0, .014, lambda X, u, v: (np.abs(np.degrees(np.arctan2(X[:, 0], X[:, 2] + .055))) < 27) & (X[:, 1] < .33), .965), capa=Pano(b, R['capa'], (2, 2), False, .055, lambda X: p.uno(len(X), 'spine_03'), 5.0, .014)); PA.update({f'manga_{l}': Pano(b, R[f'manga_{l}'], (2, 2), True, .16, lambda X, l=l: p.brazo(X, l, .03), 0.0, .010, tajo) for l in 'lr'})
+    PA = dict(molde=Pano(b, R['molde'], (2, 2), True, .036, lambda X: p.columna(X[:, 1]), 11.0, .014, lambda X, u, v: (np.abs(np.degrees(np.arctan2(X[:, 0], X[:, 2] + .055))) < 27) & (X[:, 1] < .33), .965), capa=Pano(b, R['capa'], (2, 2), False, .095, lambda X: p.uno(len(X), 'spine_03'), 130.0, .014, eje='spine_03')); PA.update({f'manga_{l}': Pano(b, R[f'manga_{l}'], (2, 2), True, .16, lambda X, l=l: p.brazo(X, l, .03), 0.0, .010, tajo) for l in 'lr'})
     # (2) qué puntos representa cada nudo
     U = PA['molde'].X0; an = np.degrees(np.arctan2(U[:, 0], U[:, 2] + .055)); da = lambda a, x: np.abs((x - a + 180) % 360 - 180); RF = {}
     for l, a in ANG.items(): w = np.array([np.exp(-(da(a, an) / 13.0) ** 2) * np.exp(-((U[:, 1] - y) / .045) ** 2) for y in ALTO]) * ~PA['molde'].fuera + 1e-12 * ~PA['molde'].fuera; RF[l] = w
@@ -196,6 +210,7 @@ def hornea(b, R, p, ruta=None, solo=os.environ.get('VUELO_SOLO')):
             if f"{c['n']}|{nom}" in Z_: Yc[f"{c['n']}|{nom}"] = alisa(cierra(Z_[f"{c['n']}|{nom}"].astype(float), bool(c.get('bucle'))), bool(c.get('bucle')), .6)
     b.ropa = ajusta(b, PA, Yc, p, cf, ca)                                                                 # pesos, giros, pesos, giros: cada vuelta se acerca más a lo simulado
     for r in range(2): afina_giros(b, PA, Yc, J); b.ropa = ajusta(b, PA, Yc, p, cf, ca); print(f'  vuelta {r + 1}: {time.time() - t0:.0f} s', flush=True)
+    for r in range(4): Y2, G2, peor = despega(b, PA, Yc, cf); print('  la falda se mete en la pierna (cm, el peor 0,5 %):', {k: round(v, 1) for k, v in peor.items() if k in ('caminar', 'correr', 'atacar_1', 'atacar_2', 'atacar_3', 'lanzar', 'entrada')}, flush=True); afina_giros(b, PA, Y2, J, 1, .06, ('molde',), G2)
     if nuevo and ruta: np.savez(ruta, **Z_)
     b.J['cadenas'] = [{**k, 'punta': round(float(np.linalg.norm(J[k['n'].replace('tela_', '')][3])), 4)} if k['n'].replace('tela_', '') in J else k for k in b.J['cadenas']]
     if listo: pickle.dump({**{k: getattr(b, k) for k in K_}, 'cadenas': b.J['cadenas']}, open(listo, 'wb'))

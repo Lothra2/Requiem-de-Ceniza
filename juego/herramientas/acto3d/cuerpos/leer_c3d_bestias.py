@@ -6,6 +6,8 @@ import comun_bestias as cb, marchas as ma
 FIJOS = ['quieto', 'quieto_2', 'alerta', 'caminar', 'correr', 'atacar_1', 'atacar_2', 'herido_f', 'herido_b', 'aturdido', 'morir_1', 'morir_2']
 BESTIA = ['pelvis', 'lomo_2', 'lomo_3', 'lomo_4', 'lomo_5', 'cuello_1', 'cuello_2', 'cabeza', 'quijada'] + [f'cola_{i}' for i in range(1, 6)] + [f'pata_{p}_{i}' for p in ('dl', 'dr', 'tl', 'tr') for i in (1, 2, 3, 4)]
 HUMANO = 'pelvis spine_01 spine_02 spine_03 neck_01 Head'.split() + [f'{n}_{l}' for l in 'lr' for n in 'clavicle upperarm lowerarm hand thigh calf foot ball'.split()]
+# (los que no pelean: qué clips y qué huesos les pide el juego, y cuánto pueden ir clavados en el piso)
+ESPECIAL = dict(espantapajaros=(['quieto', 'sacudon'], ['root', 'pelvis', 'cruz', 'cuello', 'cabeza', 'sombrero', 'tela_s0_2', 'tela_s3_2', 'tela_s6_1', 'cuelga_mano_l_1', 'cuelga_mano_r_1', 'cuelga_hoz_1'], .09), cuervo=(['posado', 'picotea', 'grazna', 'despega', 'volar', 'planear', 'aterriza'], ['root', 'pelvis', 'cuello', 'cabeza', 'pico', 'ala_l_1', 'ala_r_1', 'cola_1'], .02))
 SIN_MUNECO = re.compile(r'^(tela|pelo|cola|cuelga|luz|index|middle|ring|pinky|thumb|dedo|garra|arma|quijada|mandibula|oreja|ojo|ball|root|raiz$)', re.I)   # (el mismo filtro de cuerpo.ts)
 def leer(ruta):
     b = open(ruta, 'rb').read(); assert b[:4] == b'C3D1', 'firma'; n = struct.unpack('<I', b[4:8])[0]; assert n % 4 == 0, 'el JSON no va a múltiplo de 4'; j = json.loads(b[8:8 + n]); B = b[8 + n:]; nv = j['vertices']; A = j['atr']
@@ -25,10 +27,10 @@ def comprobar(ident, ruta, fijos=FIJOS):
     for i, t in enumerate(X['T']): ok(t.max() < nv, f'lod {i}: índice fuera de rango'); ok(((t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])).all(), f'lod {i}: triángulos vacíos'); r = j['lods'][i].get('rangos'); ok(r and sum(q['n'] for q in r) == t.size, f'lod {i}: los rangos no cubren todo'); [ok((P.parte[t.ravel()[q['off']:q['off'] + q['n']]][::3] == q['parte']).all(), f'lod {i}: rango con otra parte') for q in r or []]
     l = np.linalg.norm(X['N'], axis=1); ok(abs(l - 1).max() < .03, f'normales que no miden 1 (peor {abs(l - 1).max():.3f})'); ok(np.isfinite(P.V).all(), 'puntos rotos')
     M = np.tile(np.eye(4), (len(E), 1, 1)); M[:, 3, :3] = -E.A; ok(abs(X['inv'] - M).max() < 1e-4, 'las inversas no son las del reposo')
-    faltan = [n for n in (HUMANO if 'Head' in E.n else BESTIA) if n not in E.n]; ok(not faltan, f'faltan huesos {faltan}'); faltan = [c for c in fijos if c not in C]; ok(not faltan, f'faltan clips {faltan}')
+    es = ESPECIAL.get(ident); fijos = es[0] if es else fijos; faltan = [n for n in (es[1] if es else HUMANO if 'Head' in E.n else BESTIA) if n not in E.n]; ok(not faltan, f'faltan huesos {faltan}'); faltan = [c for c in fijos if c not in C]; ok(not faltan, f'faltan clips {faltan}')
     # (las dos trampas del motor, cuerpo.ts: el corrimiento del clip va al hueso sin padre y además a `pelvis` y `lomo_1`; y al morir los huesos que no son del muñeco siguen a su padre, así que un hueso con piel sin nadie de quien colgar se queda clavado)
-    corre = [n for i, n in enumerate(E.n) if (E.p[i] < 0 and n != 'root') or (E.p[i] >= 0 and n in ('pelvis', 'lomo_1'))]; ok(len(corre) == 1, f'el motor le sumaría el corrimiento a {corre}'); suelto = [i for i, n in enumerate(E.n) if E.p[i] < 0 and SIN_MUNECO.search(n)]; ok(not suelto or P.W[np.isin(P.H, suelto)].sum() < 1e-6, f'al morir la piel de {[E.n[i] for i in suelto]} se queda clavada')
-    y = P.V[suyo, 1]; ok(abs(y.min()) < .02, f'las patas no están en y = 0 ({y.min():.3f})'); ok(P.V[P.parte < 100, 2].max() > -P.V[P.parte < 100, 2].min() * .8, 'no mira a +Z')
+    corre = [n for i, n in enumerate(E.n) if (E.p[i] < 0 and n != 'root') or (E.p[i] >= 0 and n in ('pelvis', 'lomo_1'))]; ok(len(corre) == 1, f'el motor le sumaría el corrimiento a {corre}'); suelto = [i for i, n in enumerate(E.n) if E.p[i] < 0 and SIN_MUNECO.search(n)]; ok(ident == 'espantapajaros' or not suelto or P.W[np.isin(P.H, suelto)].sum() < 1e-6, f'al morir la piel de {[E.n[i] for i in suelto]} se queda clavada')
+    y = P.V[suyo, 1]; ok(-(es[2] if es else .02) < y.min() < .02, f'las patas no están en y = 0 ({y.min():.3f})'); ok(P.V[P.parte < 100, 2].max() > -P.V[P.parte < 100, 2].min() * .8, 'no mira a +Z')
     em = P.mat[:, 3]; luz = [float((np.linalg.norm(np.cross(P.V[t[:, 1]] - P.V[t[:, 0]], P.V[t[:, 2]] - P.V[t[:, 0]]), axis=1) * em[t].mean(1) * (em[t] > .05).any(1) * (P.parte[t[:, 0]] == 1)).sum()) for t in (P.T, P.T2)]; ok(luz[1] >= .4 * luz[0], f'la liviana se come lo que alumbra (los ojos): {luz[1]:.5f} de {luz[0]:.5f}')
     peor = 0
     for n, c in C.items():
@@ -46,7 +48,7 @@ def comprobar(ident, ruta, fijos=FIJOS):
     if F:
         gs = set(np.unique(P.grupo).astype(int)); [ok(set(v['grupos']) <= gs, f'variante {v["n"]}: grupo que no existe') for v in F['variantes']]; [ok(all(h in E.n for h in q['huesos']), f'cadena con huesos que no existen {q["huesos"]}') for q in F['cadenas']]
         def cl(o): return [o['clip']] if isinstance(o, dict) and 'clip' in o else sum([cl(q) for q in (o.values() if isinstance(o, dict) else o if isinstance(o, list) else [])], [])
-        [ok(q in C, f'la ficha nombra un clip que no está: {q}') for q in cl(F['acciones']) + cl(F['marchas']) + [q['sale'] for q in F['acciones'].values() if isinstance(q, dict) and 'sale' in q]]
+        [ok(q in C, f'la ficha nombra un clip que no está: {q}') for q in cl(F['acciones']) + cl(F.get('marchas', [])) + [q['sale'] for q in F['acciones'].values() if isinstance(q, dict) and 'sale' in q]]
     if F: print('  se dibujan', {v['n']: int((np.isin(P.grupo[P.T[:, 0]].astype(int), [0] + v['grupos']) & (P.parte[P.T[:, 0]] < 100)).sum()) for v in F['variantes']}, 'y en la liviana', {v['n']: int((np.isin(P.grupo[P.T2[:, 0]].astype(int), [0] + v['grupos']) & (P.parte[P.T2[:, 0]] < 100)).sum()) for v in F['variantes']})
     print('  TODO BIEN' if not mal else '  MAL:\n   ' + '\n   '.join(mal)); return not mal
 def fotos(ident, ruta, cual='todo', variante=None, sal=None):

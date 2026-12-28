@@ -1,6 +1,7 @@
 // La interfaz dentro del juego: barra de abajo con orbes, cinturón y habilidades; inventario, ficha, habilidades,
 // cofre, tiendas, diálogos, piedras de viaje, misiones, mapa y menú.
 import { rumboMuestra } from '../mundo3d/muestra';
+import { mundo3dDe } from '../mundo3d/escena3d';
 import { hudPintado, marcoMinimapa, misionPintada, penumbra, aroMinimapa, placaEnemigo } from './hud_piezas';
 import { vozAbajo } from './historia_ui';
 import { panelHoja, botonHoja, tituloFicha, opcionesHeroePropio, usarOlvido, marcasCaida } from './heroe_propio';
@@ -2084,6 +2085,7 @@ function signoMapa(tipo: string, x: number, y: number, k = 1, suelto = false): [
 }
 /** Las baldosas vistas del mapa (contorno y relleno), con `q` del mundo al lienzo `g`. */
 function terrenoMapa(g: CanvasRenderingContext2D, z: Juego['zona'], q: (x: number, y: number) => [number, number]) {
+  const M3 = (window as any).__mapa3dViejo ? null : mundo3dDe(z); if (M3) { M3.mapa.pinta(g, q); return; } // (el mundo en 3D trae su mapa pintado)
   for (let by = 0; by < z.th; by++) for (let bx = 0; bx < z.tw; bx++) {
     if (!z.explorado[by * z.tw + bx] || !z.pisos[by * z.tw + bx]) continue;
     // cavernas y mundos con costa: el contorno se traza celda por celda (sigue la forma de verdad, no la baldosa)
@@ -2139,7 +2141,7 @@ export function dibujarMapa(j: Juego, grande: boolean) {
   if (!grande && E.tactil && (!mt || ui.izq || ui.der)) return;
   // (tanda 2 de la revisión de Fable) en el táctil el mapa grande va sin el HUD encima y usa todo el alto (`mapaSinHud`)
   const sinHud = grande && mapaSinHud(), BH = sinHud ? 0 : BAR_H;
-  const esc = grande ? Math.min((W - 80) / ((z.W + z.H) * 0.5), (H - BH - 70) / ((z.W + z.H) * 0.25)) : mt ? (mt.r / 80) * 1.4 : 1.4;
+  const en3d = !(window as any).__mapa3dViejo && !!mundo3dDe(z), esc = grande ? Math.min((W - 80) / ((z.W + z.H) * 0.5), (H - BH - 70) / ((z.W + z.H) * 0.25)) : (mt ? (mt.r / 80) * 1.4 : 1.4) * (en3d ? 1.75 : 1); // (pintado, el mapa chico se deja ver de más cerca)
   const cx = grande ? W / 2 : mt ? mt.cx : W - 90, cy = grande ? (H - BH) / 2 + 10 : mt ? mt.cy : 80;
   const ox = grande ? z.W / 2 : h.x, oy = grande ? z.H / 2 : h.y;
   const p = (x: number, y: number): [number, number] => [cx + (x - ox - (y - oy)) * esc * 0.5, cy + (x - ox + (y - oy)) * esc * 0.25];
@@ -2175,7 +2177,7 @@ export function dibujarMapa(j: Juego, grande: boolean) {
   if (mt) { ctx.beginPath(); ctx.arc(mt.cx, mt.cy, mt.r, 0, Math.PI * 2); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(mt.cx - mt.r, mt.cy - mt.r, mt.r * 2, mt.r * 2); }
   else if (!grande) { ctx.beginPath(); ctx.rect(W - 180, 0, 180, 160); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(W - 180, 0, 180, 160); }
   else { ctx.fillStyle = sinHud ? 'rgba(0,0,0,0.72)' : 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, sinHud ? H : H - BAR_H + 56); }
-  ctx.globalAlpha = grande ? 0.75 : 0.85;
+  ctx.globalAlpha = en3d ? (grande ? 0.94 : 0.9) : grande ? 0.75 : 0.85;
   // el terreno del mapa chico se pinta una vez en un lienzo (cambia solo al explorar) y se pega corrido con el héroe:
   // antes eran dos llamadas por baldosa vista en cada cuadro (unas 300 a 600)
   if (grande || !terrenoGuardado(z, esc, cx - (ox - oy) * esc * 0.5, cy - (ox + oy) * esc * 0.25)) terrenoMapa(ctx, z, p);

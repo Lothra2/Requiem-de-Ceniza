@@ -6,7 +6,7 @@
 // los clips cuadro por cuadro con la tela andando, la malla (lo que nunca se ve se va, se aligera y se pinta: albedo, materia, oclusión) y el archivo.
 //
 // op: { id, metros (alto parado), clips: [ver `clip` abajo], simplifica (MeshoptSimplifier o de dónde traerlo), tris: [de jugar, liviano], cabeza (escala de la cabeza de la receta),
-//       huesos (tope), tono (a qué altura de la rampa va el color), espejo (el cuerpo dado vuelta, como sale en el dibujo del juego de siempre), testigos: [[clip, cuadro]...] (pruebas) }
+//       huesos (tope), valores ({ material: { k: altura en su rampa, c: cuánto se abren los tonos, s: cuánto color } }), espejo (el cuerpo dado vuelta, como sale en el dibujo del juego de siempre), testigos: [[clip, cuadro]...] (pruebas) }
 // clip: { n, rc (receta del pintor), dur, cuadros (sin contar el que cierra), bucle, ev, zancada (celdas por ciclo), vel (metros por segundo hacia adelante: el aire en la tela), f0, f1 (tramo de la receta, por
 //         omisión toda), ola (vueltas del aleteo por ciclo), golpe: { rumbo, grados } (lo que empuja un golpe), curva (cómo corre el tiempo de la receta), cae: { u, rumbo } (suelta la vara), guion (la pose de cada segundo, ver `ponGuion`),
 //         antes (segundos que la tela viene andando antes de empezar) }

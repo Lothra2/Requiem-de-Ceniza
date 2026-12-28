@@ -5,7 +5,7 @@ from heroina_cara import OJO, almendra
 from comun_cuerpos import rn, sm, mez
 c3 = lambda *x: np.array(x, float)
 PIEL, RUBOR, OJERA, LABIO_A, LABIO_B, CEJA, PESTA = c3(.805, .712, .665), c3(.780, .555, .505), c3(.545, .415, .415), c3(.500, .275, .270), c3(.625, .365, .350), c3(.245, .140, .105), c3(.130, .085, .080)
-PELO, PELO_C, PELO_O = c3(.640, .300, .165), c3(.840, .510, .305), c3(.300, .128, .088)
+PELO, PELO_C, PELO_O = c3(.640, .300, .165), c3(.780, .465, .280), c3(.290, .124, .086)
 def seg(P, a, b):
     a, b = np.asarray(a, float), np.asarray(b, float); t = np.clip(((P - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); return np.linalg.norm(P - a - (b - a) * t[:, None], axis=1), t
 def linea(P, pts):

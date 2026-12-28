@@ -1,6 +1,7 @@
 // El héroe del modo B como cuerpo vivo del mundo en 3D (28 dic 2026): arma en la página del pintor el cuerpo de la clase con su equipo, y saca la malla con piel, el esqueleto, lo que cuelga y los
 // movimientos en un `.c3d` (ver juego/src/mundo3d/FORMATO.md). El trabajo lo hace `extraer3d.js`, el mismo módulo que puede correr el juego cuando el héroe se cambia de ropa.
 //   NODE_PATH=$(npm root -g) node juego/herramientas/acto3d/exportar_heroe.cjs [clase] [equipo] [salida]
+// La arcanista sale de acá solo como base: la malla la esculpe `heroina.py` (la salida por omisión es una carpeta temporal y al final dice el comando que sigue).
 // equipo: `lujo` (por omisión: la ropa de su diseño con la mejor vara de fuego), `diseno` (el diseño tal cual) o un `.json` con el equipo del B. salida: la carpeta del `.c3d` (la ficha va a src/mundo3d/cuerpos).
 // SOLO=quieto,caminar (solo esos clips), ESPEJO=1 (el cuerpo dado vuelta, como sale en el dibujo de siempre), METROS=1.75, TRIS=16500,5200, PRUEBA=ruta.json (los puntos donde los deja el pintor, para comparar)
 const fs = require('fs'), path = require('path');
@@ -13,6 +14,8 @@ const MANIFIESTOS = [process.env.MANIFIESTO, path.join(RAIZ, 'juego/public_prueb
 const LUJO = { arcanista: { tipo: 'baculo', nivel: 5, mat: 'hierro', mango: 'abo_madera_quemada', gema: 'a1_brasa', abre: 0.3, adelante: 0.35, bajar: 0.5, forma: 'baculo', encanto: 'fuego' } };
 /** Los valores de cada diseño (altura en su rampa, cuánto se abren los tonos, cuánto color), para que se lea a 80 puntos de alto: la cara clara, el delantal más claro que el abrigo, el manto y el cuero hondos. */
 const VALORES = { arcanista: { b_tela_gris: { k: 0.76, c: 1.5 }, b_tela_buey: { k: 0.58, c: 1.6, s: 1.16 }, b_lana_carbon: { k: 0.44, c: 1.35 }, b_pelo_cobre: { k: 0.6, c: 1.7, s: 1.1 }, cu_cuero_oscuro: { k: 0.42, c: 1.6 }, cu_cuero_negro: { k: 0.5, c: 1.6 }, cu_cuero: { k: 0.74, c: 1.4 }, cu_cuero_tenido: { k: 0.56 }, abo_madera_quemada: { k: 0.82 }, cu_hueso: { k: 0.8 }, cu_cuerno: { k: 0.66, c: 1.5 } } };
+/** Las que después se esculpen de nuevo sobre este esqueleto: lo que sale de acá es solo la base (huesos, clips, cadenas y ficha) y no se pone en el juego. */
+const ESCULPIDAS = { arcanista: 'heroina.py' };
 function defDe(clase, equipo) {
   const DS = lee(path.join(B3D, 'disenos_b.json')), DA = lee(path.join(B3D, 'datos_b.json')); if (!DA.heroes[clase]) throw new Error('no hay clase ' + clase);
   let eq = JSON.parse(JSON.stringify(DS[clase] ?? DA.heroes[clase].equipo ?? {})); if (/\.json$/.test(equipo)) eq = lee(equipo); else if (equipo === 'lujo' && LUJO[clase]) eq.arma = { ...LUJO[clase] };
@@ -38,13 +41,13 @@ async function extraer(p, def, o) {
 }
 module.exports = { VALORES, defDe, preparar, extraer, RAIZ, B3D };
 if (require.main === module) (async () => {
-  const [clase = 'arcanista', equipo = 'lujo', salida = path.join(RAIZ, 'juego/acto1/cuerpos')] = process.argv.slice(2), E = process.env, t0 = Date.now(), { b, p } = await preparar(clase);
+  const [clase = 'arcanista', equipo = 'lujo', salida = ESCULPIDAS[process.argv[2] || 'arcanista'] ? path.join(require('os').tmpdir(), 'heroes3d') : path.join(RAIZ, 'juego/acto1/cuerpos')] = process.argv.slice(2), E = process.env, t0 = Date.now(), { b, p } = await preparar(clase);
   try {
     const def = defDe(clase, equipo), r = await extraer(p, def, { id: clase, metros: +(E.METROS || 1.75), tris: E.TRIS ? E.TRIS.split(',').map(Number) : undefined, espejo: E.ESPEJO === '1', solo: E.SOLO?.split(','), testigos: E.TESTIGOS ? E.TESTIGOS.split(',').map((q) => { const [n, i] = q.split(':'); return [n, +i]; }) : undefined, valores: VALORES[clase], mas: E.MAS ? JSON.parse(E.MAS) : undefined });
     fs.mkdirSync(salida, { recursive: true }); const f = path.join(salida, clase + '.c3d'); fs.writeFileSync(f, r.buf); const J = r.json;
     if (E.PRUEBA) fs.writeFileSync(E.PRUEBA, JSON.stringify({ def, testigos: r.testigos, inf: r.inf }));
     const ficha = { id: clase, nota: 'La escribe herramientas/acto3d/exportar_heroe.cjs: no tocar a mano.', talla: 1, alto: J.alto, cortes: false, tallaDeHoy: +(1 / r.razon).toFixed(3), bytes: r.buf.length, triangulos: J.lods.map((l) => l.n / 3), clips: Object.fromEntries(J.clips.map((c) => [c.n, { dur: c.dur, bucle: c.bucle, ...(Object.keys(c.ev).length ? { ev: c.ev } : {}), ...(c.zancada ? { zancada: c.zancada } : {}), ...(c.avance ? { avance: c.avance } : {}) }])), poderes: r.poderes, vara: J.vara, luces: J.vara?.luz ? { [J.vara.luz]: { color: [2.6, 1.05, 0.28], alcance: 7 } } : {}, cadenas: J.cadenas, capsulas: J.capsulas };
     const fj = path.join(RAIZ, 'juego/src/mundo3d/cuerpos', clase + '.json'); if (!E.SIN_FICHA) { fs.mkdirSync(path.dirname(fj), { recursive: true }); fs.writeFileSync(fj, JSON.stringify(ficha, null, 1).replace(/\[\s+([^[\]{}]+?)\s+\]/g, (_, q) => '[' + q.replace(/\s+/g, ' ') + ']') + '\n'); }
-    console.log(JSON.stringify(r.inf)); console.log('ms', JSON.stringify(r.ms)); console.log(f, r.buf.length, 'bytes en', Date.now() - t0, 'ms');
+    console.log(JSON.stringify(r.inf)); console.log('ms', JSON.stringify(r.ms)); console.log(f, r.buf.length, 'bytes en', Date.now() - t0, 'ms'); if (ESCULPIDAS[clase]) console.log(`falta esculpirla: python juego/herramientas/acto3d/${ESCULPIDAS[clase]} ${f} juego/acto1/cuerpos/${clase}.c3d --ficha`);
   } finally { await b.close(); }
 })().catch((e) => { console.log('FALLO', e.stack); process.exit(1); });

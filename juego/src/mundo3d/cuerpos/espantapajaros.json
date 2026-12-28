@@ -1,0 +1,190 @@
+{
+ "id": "espantapajaros",
+ "talla": 1.0,
+ "alto": 2.2,
+ "peso": 1.0,
+ "adorno": true,
+ "nota": "Un poste clavado: el origen es el pie, mira a +Z. No camina ni pelea. El travesaño tiene 14 cm libres en cada punta: ahí se posa un cuervo (posaderos, en metros respecto del origen).",
+ "grupos": {
+  "1": "el brazo derecho y la cabeza erguida",
+  "2": "el hombro desgarrado, el palo partido, la cabeza vencida y el guante en el barro"
+ },
+ "variantes": [
+  {
+   "n": "entero",
+   "grupos": [1],
+   "peso": 3
+  },
+  {
+   "n": "roto",
+   "grupos": [2],
+   "peso": 1
+  }
+ ],
+ "eligeVariante": "al azar por peso",
+ "posaderos": [
+  {
+   "hueso": "cruz",
+   "p": [-0.79, 1.62, 0.016],
+   "grupo": [1]
+  },
+  {
+   "hueso": "cruz",
+   "p": [0.715, 1.5, 0.023]
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": ["tela_s0_1", "tela_s0_2", "tela_s0_3"],
+   "rigidez": 22,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_s1_1", "tela_s1_2", "tela_s1_3"],
+   "rigidez": 22,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_s2_1", "tela_s2_2", "tela_s2_3"],
+   "rigidez": 22,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_s3_1", "tela_s3_2", "tela_s3_3"],
+   "rigidez": 22,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_s4_1", "tela_s4_2", "tela_s4_3"],
+   "rigidez": 22,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_s5_1", "tela_s5_2", "tela_s5_3"],
+   "rigidez": 22,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_s6_1", "tela_s6_2", "tela_s6_3"],
+   "rigidez": 22,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_s7_1", "tela_s7_2", "tela_s7_3"],
+   "rigidez": 22,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_manga_l_1", "tela_manga_l_2"],
+   "rigidez": 30,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_manga_r_1", "tela_manga_r_2"],
+   "rigidez": 30,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35,
+   "grupo": [1]
+  },
+  {
+   "huesos": ["tela_munon_1", "tela_munon_2"],
+   "rigidez": 22,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["cuelga_cabo_1", "cuelga_cabo_2"],
+   "rigidez": 34,
+   "peso": 0.8,
+   "viento": 0.5,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["cuelga_mano_l_1", "cuelga_mano_l_2"],
+   "rigidez": 34,
+   "peso": 0.8,
+   "viento": 0.5,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["cuelga_mano_r_1", "cuelga_mano_r_2"],
+   "rigidez": 34,
+   "peso": 0.8,
+   "viento": 0.5,
+   "freno": 0.35,
+   "grupo": [1]
+  },
+  {
+   "huesos": ["cuelga_hoz_1", "cuelga_hoz_2", "cuelga_hoz_3"],
+   "rigidez": 40,
+   "peso": 0.8,
+   "viento": 0.35,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_ala_f_1"],
+   "rigidez": 110,
+   "peso": 0.8,
+   "viento": 0.7,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_ala_l_1"],
+   "rigidez": 110,
+   "peso": 0.8,
+   "viento": 0.7,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_ala_b_1"],
+   "rigidez": 110,
+   "peso": 0.8,
+   "viento": 0.7,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_ala_r_1"],
+   "rigidez": 110,
+   "peso": 0.8,
+   "viento": 0.7,
+   "freno": 0.35
+  }
+ ],
+ "luces": [],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.4,
+   "nota": "bucle de 6 s: empezarlo en otro momento en cada uno"
+  },
+  "espera": [
+   {
+    "clip": "sacudon",
+    "mezcla": 0.1,
+    "cada": [9, 26],
+    "nota": "una ráfaga (eventos rafaga y cruje)"
+   }
+  ]
+ }
+}

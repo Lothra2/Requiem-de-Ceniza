@@ -1,12 +1,12 @@
 {
  "id": "arcanista",
- "nota": "La escriben herramientas/acto3d/exportar_heroe.cjs (esqueleto y clips) y heroina.py (la malla): no tocar a mano.",
+ "nota": "La escriben herramientas/acto3d/exportar_heroe.cjs (esqueleto y clips) y heroina.py (la malla y la tela): no tocar a mano.",
  "talla": 1,
  "alto": 1.75,
  "cortes": false,
  "tallaDeHoy": 1.14,
- "bytes": 2714460,
- "triangulos": [18558, 6118, 46134],
+ "bytes": 2676952,
+ "triangulos": [17968, 5519, 44980],
  "clips": {
   "quieto": {
    "dur": 2.1,
@@ -237,118 +237,118 @@
    "n": "tela_falda_a",
    "huesos": ["tela_falda_a_1", "tela_falda_a_2", "tela_falda_a_3"],
    "padre": "pelvis",
-   "rigidez": 42,
+   "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.1829
+   "punta": 0.1962
   },
   {
    "n": "tela_falda_b",
    "huesos": ["tela_falda_b_1", "tela_falda_b_2", "tela_falda_b_3"],
    "padre": "pelvis",
-   "rigidez": 42,
+   "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.1948
+   "punta": 0.2044
   },
   {
    "n": "tela_falda_c",
    "huesos": ["tela_falda_c_1", "tela_falda_c_2", "tela_falda_c_3"],
    "padre": "pelvis",
-   "rigidez": 42,
+   "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.1961
+   "punta": 0.2079
   },
   {
    "n": "tela_falda_d",
    "huesos": ["tela_falda_d_1", "tela_falda_d_2", "tela_falda_d_3"],
    "padre": "pelvis",
-   "rigidez": 42,
+   "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.1792
+   "punta": 0.2055
   },
   {
    "n": "tela_falda_e",
    "huesos": ["tela_falda_e_1", "tela_falda_e_2", "tela_falda_e_3"],
    "padre": "pelvis",
-   "rigidez": 42,
+   "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.1821
+   "punta": 0.2071
   },
   {
    "n": "tela_falda_f",
    "huesos": ["tela_falda_f_1", "tela_falda_f_2", "tela_falda_f_3"],
    "padre": "pelvis",
-   "rigidez": 42,
+   "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.1871
+   "punta": 0.2052
   },
   {
    "n": "tela_falda_g",
    "huesos": ["tela_falda_g_1", "tela_falda_g_2", "tela_falda_g_3"],
    "padre": "pelvis",
-   "rigidez": 42,
+   "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.1781
+   "punta": 0.2068
   },
   {
    "n": "tela_falda_h",
    "huesos": ["tela_falda_h_1", "tela_falda_h_2", "tela_falda_h_3"],
    "padre": "pelvis",
-   "rigidez": 42,
+   "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.1883
+   "punta": 0.205
   },
   {
    "n": "tela_manto_a",
    "huesos": ["tela_manto_a_1", "tela_manto_a_2"],
    "padre": "spine_03",
-   "rigidez": 72,
+   "rigidez": 105,
    "radio": 0.0104,
    "choca": [0, 1, 2, 3, 4, 5, 7, 8],
-   "punta": 0.089
+   "punta": 0.0276
   },
   {
    "n": "tela_manto_b",
    "huesos": ["tela_manto_b_1", "tela_manto_b_2"],
    "padre": "spine_03",
-   "rigidez": 72,
+   "rigidez": 105,
    "radio": 0.0104,
    "choca": [0, 1, 2, 3, 4, 5, 7, 8],
-   "punta": 0.1215
+   "punta": 0.0909
   },
   {
    "n": "tela_manto_c",
    "huesos": ["tela_manto_c_1", "tela_manto_c_2"],
    "padre": "spine_03",
-   "rigidez": 72,
+   "rigidez": 105,
    "radio": 0.0104,
    "choca": [0, 1, 2, 3, 4, 5, 7, 8],
-   "punta": 0.1189
+   "punta": 0.0893
   },
   {
    "n": "tela_manto_d",
    "huesos": ["tela_manto_d_1", "tela_manto_d_2"],
    "padre": "spine_03",
-   "rigidez": 72,
+   "rigidez": 105,
    "radio": 0.0104,
    "choca": [0, 1, 2, 3, 4, 5, 7, 8],
-   "punta": 0.1003
+   "punta": 0.0995
   },
   {
    "n": "tela_manto_e",
    "huesos": ["tela_manto_e_1", "tela_manto_e_2"],
    "padre": "spine_03",
-   "rigidez": 72,
+   "rigidez": 105,
    "radio": 0.0104,
    "choca": [0, 1, 2, 3, 4, 5, 7, 8],
-   "punta": 0.0866
+   "punta": 0.0245
   },
   {
    "n": "pelo_cola",
@@ -381,19 +381,19 @@
    "n": "tela_manga_l",
    "huesos": ["tela_manga_l_1", "tela_manga_l_2"],
    "padre": "lowerarm_l",
-   "rigidez": 46,
+   "rigidez": 62,
    "radio": 0.0104,
    "choca": [2, 3, 4],
-   "punta": 0.0705
+   "punta": 0.0825
   },
   {
    "n": "tela_manga_r",
    "huesos": ["tela_manga_r_1", "tela_manga_r_2"],
    "padre": "lowerarm_r",
-   "rigidez": 46,
+   "rigidez": 62,
    "radio": 0.0104,
    "choca": [2, 3, 4],
-   "punta": 0.0711
+   "punta": 0.0823
   }
  ],
  "capsulas": [

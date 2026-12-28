@@ -168,7 +168,9 @@ const VOZ_MUERTE_DIOS: [string, string][] = [
   ['Ven. La sed se acaba cuando dejas de pelear.', 'Come. The thirst ends when you stop fighting.'],
   ['Duerme. Yo bebo por los dos.', 'Sleep. I will drink for both of us.'],
 ];
-let vozIdx = 0;
+let vozIdx = 0, dijo: [string, string] | null = null;
+/** Lo que la Marca acaba de decir al caer (para el cartel de la caída en 3D). */
+export const lineaCaida = () => (vivo.muerteVoz ? dijo : null);
 /**
  * La caída lenta está puesta: entonces al morir no va la quemadura de pantalla entera (`fx_trans_quemar`, un manto de bloques
  * pardos sobre todo que tapaba al héroe justo cuando empieza a doblar las rodillas; va en tiempo real, así que con la cámara
@@ -187,6 +189,7 @@ function muerte(j: Juego) {
   if (!vivo.muerteVoz && t > 2) {
     vivo.muerteVoz = true;
     const dios = j.zona.acto >= 6, lista = dios ? VOZ_MUERTE_DIOS : VOZ_MUERTE, txt = lista[vozIdx++ % lista.length];
+    dijo = txt;
     // (la voz de la Marca de siempre: el eco que flota sobre el cuerpo y su renglón en el registro)
     vozMarca(j, txt);
   }

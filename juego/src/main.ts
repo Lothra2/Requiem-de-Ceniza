@@ -14,6 +14,7 @@ import { separaGrupos } from './mundo3d/separa3d';
 import { heroeActo1, conLlaves } from './mundo3d/demo';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d } from './mundo3d/llegada';
 import { caminoCerrado, AVISO, despertarEn } from './mundo3d/muestra';
+import { dibujarCaida as caida3d } from './mundo3d/caida3d';
 import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
@@ -880,7 +881,7 @@ function revivir(jj: Juego) {
   }
   zonaPendiente = despertarEn() ?? { id: PUEBLO_DE[h.d.acto], entrada: 'centro' };
   if (enCuerpo) setTimeout(() => msg(jj, ['Tu cuerpo quedó donde caíste, con todo lo que llevabas puesto. Ve a buscarlo: la calavera del mapa lo marca.', 'Your body lies where you fell, with everything you wore. Go and get it: the skull on the map marks it.'], '#e8dcc0'), 1200);
-  msg(jj, xpMenos > 0 ? [`Despiertas junto al fuego. Perdiste ${perdido} de oro y ${xpMenos} de experiencia.`, `You wake by the fire. You lost ${perdido} gold and ${xpMenos} experience.`] : [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
+  if (despertarEn()) msg(jj, [`La brasa te levanta bajo el arco. Perdiste ${perdido} de oro.`, `The ember raises you beneath the arch. You lost ${perdido} gold.`], '#ff9a6a'); else msg(jj, xpMenos > 0 ? [`Despiertas junto al fuego. Perdiste ${perdido} de oro y ${xpMenos} de experiencia.`, `You wake by the fire. You lost ${perdido} gold and ${xpMenos} experience.`] : [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
 }
 function usarObjeto(jj: Juego, o: ObjZ) {
   (ui as any).origen = [o.cx + 0.5, o.cy + 0.5];
@@ -1439,7 +1440,7 @@ function paso(dt: number) {
       // un panel: mientras siga apretado no es una orden de caminar, aunque el panel ya se haya cerrado debajo del cursor
       if ((clicAntes && !E.clicIzq) || ((E.izq || E.der) && ui.sobreUI)) presaEnMenu = true;
       if ((!E.izq && !E.der) || (window as any).__sinPresa) presaEnMenu = false;
-      if (!jj.heroe.muerto) controlar(jj, dt); else { const tm = jj.t - ((jj.heroe as any).murioEn ?? -9) - (esperaMuerte() - 1); dibujarMuerte(tm); muerteExtremo(jj.heroe.d, tm, W, H); controlar(jj, dt); }
+      if (!jj.heroe.muerto) controlar(jj, dt); else { const tm = jj.t - ((jj.heroe as any).murioEn ?? -9) - (esperaMuerte() - 1); if (!puede3d(jj.zona.id) || !caida3d(jj)) dibujarMuerte(tm); muerteExtremo(jj.heroe.d, tm, W, H); controlar(jj, dt); }
       dibujarTooltipObjeto(jj);
       dibujarFicha(jj, tiempo);
       if (pickEncima && !ui.sobreUI) etiquetaPick(jj, pickEncima);

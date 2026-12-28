@@ -1,5 +1,6 @@
 // La simulación: héroe, monstruos, invocados, proyectiles, áreas, botín y efectos de una zona.
 import { PASO_CLASE } from '../datos/paso_clase';
+import { nivelMuestra } from '../mundo3d/nivel3d';
 import { vozMensaje } from '../audio/voz';
 import { avisoVoz } from '../audio/aviso_voz';
 import { contarBaja, anotarCaida } from './hoja';
@@ -368,6 +369,7 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
   if (!viva) {
     const semilla = (hashTxt(j.heroe.d.id + zid) % 100000) + (hashTxt(zid + j.heroe.d.id + (j.heroe.d.ciclo ?? 0)) % 1000);
     const z = generarZona(def, semilla);
+    if ((globalThis as any).__acto3d) z.nivel = nivelMuestra(j.heroe.d.nivel, z.nivel); // (la muestra en 3D: mundo3d/nivel3d.ts)
     const visto = (j.heroe.d as any).mapas?.[claveMapa(z)]; if (typeof visto === 'string' && visto.startsWith((j.heroe.d.ciclo ?? 0) + '|')) desempacarMapa(visto.slice(visto.indexOf('|') + 1), z.explorado);
     viva = { z, monstruos: poblar(z, j.heroe.d, entrada), suelo: [], manchas: [] };
     // la Madre del Pozo es el primer jefe del juego y la primera misión lleva directo a ella: en la auditoría de la primera

@@ -5,8 +5,8 @@
  "alto": 1.75,
  "cortes": false,
  "tallaDeHoy": 1.14,
- "bytes": 2675248,
- "triangulos": [17970, 5520, 44981],
+ "bytes": 2681336,
+ "triangulos": [17971, 5759, 44982],
  "clips": {
   "quieto": {
    "dur": 2.1,
@@ -240,7 +240,8 @@
    "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.1962
+   "punta": 0.1962,
+   "fija": true
   },
   {
    "n": "tela_falda_b",
@@ -249,7 +250,8 @@
    "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.2044
+   "punta": 0.2044,
+   "fija": true
   },
   {
    "n": "tela_falda_c",
@@ -258,7 +260,8 @@
    "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.2079
+   "punta": 0.2079,
+   "fija": true
   },
   {
    "n": "tela_falda_d",
@@ -267,7 +270,8 @@
    "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.2055
+   "punta": 0.2055,
+   "fija": true
   },
   {
    "n": "tela_falda_e",
@@ -276,7 +280,8 @@
    "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.2071
+   "punta": 0.2071,
+   "fija": true
   },
   {
    "n": "tela_falda_f",
@@ -285,7 +290,8 @@
    "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.2052
+   "punta": 0.2052,
+   "fija": true
   },
   {
    "n": "tela_falda_g",
@@ -294,7 +300,8 @@
    "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.2068
+   "punta": 0.2068,
+   "fija": true
   },
   {
    "n": "tela_falda_h",
@@ -303,7 +310,8 @@
    "rigidez": 66,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
-   "punta": 0.205
+   "punta": 0.205,
+   "fija": true
   },
   {
    "n": "tela_manto_a",

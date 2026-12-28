@@ -504,6 +504,7 @@ export function dibujarArriba(j: Juego, encima: Monstruo | null) {
     lineaInmune(m, x + w / 2, y + (m.mods.length && m.calidad >= 1 ? 58 : 44));
   }
   // mensajes
+  if ((globalThis as any).__acto3d && j.heroe.muerto && !(globalThis as any).__caida3dVieja && j.t - ((j.heroe as any).murioEn ?? 0) > 1.2) { delete hud.mensajes; return; } // (al caer, la voz de la Marca va grande en el medio: mundo3d/caida3d.ts)
   if (E.tactil && !hud.forjaMsg) { if (!(ui.mapa && mapaSinHud())) mensajesTactil(j); return; } // (con el mapa grande del táctil, los mensajes esperan: tapaban el mapa)
   // el HUD forjado de PC: pocos renglones que se van pronto, sobre la casa de la vida (el registro entero, con H)
   if (hud.forjaMsg) { mensajesForja(j, ui.izq ? 334 : 14, hud.forjaMsg[1] - 6); return; }

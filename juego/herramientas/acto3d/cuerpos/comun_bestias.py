@@ -627,15 +627,15 @@ def escribir_c3d(ruta, ident, alto, P, E, clips, partes=PARTES, extra=None):
     cab['partes'] = partes; cab.update(extra or {}); J = json.dumps(cab, separators=(',', ':'), ensure_ascii=False).encode(); J += b' ' * (-len(J) % 4); os.makedirs(os.path.dirname(ruta), exist_ok=True)
     with open(ruta + '.tmp', 'wb') as fo: fo.write(b'C3D1' + struct.pack('<I', len(J)) + J + bytes(B))
     os.replace(ruta + '.tmp', ruta); print(f'{ruta}: {n} puntos, {len(P.T)} triángulos ({len(P.T2)} la liviana), {len(E)} huesos, {len(clips)} clips, {(8 + len(J) + len(B)) / 1024:.0f} KB')
-def colapsa(V, N, T, tris, borde=6.0):
-    """La liviana de lo flaco y de lo abierto (telas, palos, sogas, hojas): junta de a un punto con su vecino, primero donde menos se nota, sin abrir ni romper el filo. Con los MISMOS puntos."""
+def colapsa(V, N, T, tris, borde=6.0, peso=None):
+    """La liviana de lo flaco y de lo abierto (telas, palos, sogas, hojas): junta de a un punto con su vecino, primero donde menos se nota, sin abrir ni romper el filo. Con los MISMOS puntos. `peso`: cuánto importa cada punto (una cara chica pesa más que un manto)."""
     import heapq
     T = np.asarray(T); n = len(V)
     if len(T) <= tris: return T.astype(np.int32)
     F = [list(map(int, t)) for t in T]; vivo = [True] * len(F); de = [set() for _ in range(n)]; Q = np.zeros((n, 4, 4)); ed = {}
     for f, t in enumerate(F):
         for i in t: de[i].add(f)
-        a = np.cross(V[t[1]] - V[t[0]], V[t[2]] - V[t[0]]); A = np.linalg.norm(a) / 2; u = a / (2 * A + 1e-15); q = np.append(u, -u @ V[t[0]]); q = np.outer(q, q) * A; Q[t] += q
+        a = np.cross(V[t[1]] - V[t[0]], V[t[2]] - V[t[0]]); A = np.linalg.norm(a) / 2; u = a / (2 * A + 1e-15); q = np.append(u, -u @ V[t[0]]); q = np.outer(q, q) * A * (1 if peso is None else peso[t].mean()); Q[t] += q
         for i, j in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])): ed.setdefault((min(i, j), max(i, j)), []).append((f, u))
     bo = np.zeros(n, bool)
     for (i, j), L in ed.items():

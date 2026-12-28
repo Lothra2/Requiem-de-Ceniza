@@ -17,7 +17,7 @@ const dirA = (dx: number, dy: number): Dir => RUMBOS[((Math.round(Math.atan2(dy,
 type Que = 'come' | 'desgarra' | 'reza' | 'fuego' | 'charla' | 'duerme' | 'huesos' | 'vela' | 'quieto';
 /** Lo que está haciendo un monstruo (vive en `qh`, en memoria). */
 export interface Quehacer { q: Que; fx: number; fy: number; dir: Dir; t: number; f: number; prox: number; antorcha?: boolean; /** Se está levantando: segundos que lleva y cuánto tarda. */ alza?: number; dur: number; /** Es quien suena por su grupo. */ voz?: boolean }
-type Mv = Monstruo & { qh?: Quehacer; mira?: { x: number; y: number; ox: number; oy: number; fase: 'va' | 'mira' | 'vuelve'; t: number }; alerta?: number; espera?: boolean; ronda?: unknown; surgiendo?: number; surgeT?: number; festin?: { a: number; t: number } };
+type Mv = Monstruo & { qh?: Quehacer; mira?: { x: number; y: number; ox: number; oy: number; fase: 'va' | 'mira' | 'vuelve'; t: number }; alerta?: number; espera?: boolean; ronda?: unknown; surgiendo?: number; surgeT?: number; festin?: { a: number; t: number; /** a cuántas casillas se para el que solo mira */ r?: number } };
 export const quehacerDe = (m: unknown): Quehacer | undefined => (m as Mv).qh;
 
 // ------------------------------------------------------------------ quién hace qué (por el cuerpo: `def.sprite`)
@@ -185,12 +185,14 @@ export function festinHeroe(j: Juego, m0: Monstruo, dt: number): boolean {
     // que no se amontonen del mismo lado
     const f = l.filter((o) => o.festin).sort((a, b) => a.festin!.a - b.festin!.a); for (let i = 1; i < f.length; i++) if (f[i].festin!.a - f[i - 1].festin!.a < 1.1) f[i].festin!.a = f[i - 1].festin!.a + 1.1;
     if (n) D?.mancha(j, { x: h.x, y: h.y, r: 0.5, rmax: 1.5, color: '#4a0806', t: 0, tipo: 'sangre', forma: 'charco', pal: 'rojo', sem: 3 });
+    // (en 3D) el que no come y quedó encima se aparta: se tiene que ver a quién se están comiendo
+    if ((globalThis as any).__acto3d) for (const o of l) { const d = dist(o.x, o.y, h.x, h.y); if (o.festin || d > 2.7) continue; o.festin = { a: d > 0.1 ? Math.atan2(o.y - h.y, o.x - h.x) : R() * 6.28, t: -R() * 0.9, r: 3 + R() * 1.1 }; }
     for (const o of l) if (!o.festin && dist(o.x, o.y, h.x, h.y) < 7) { o.estado = 'dormido'; o.qh = { q: 'quieto', fx: h.x, fy: h.y, dir: dirA(h.x - o.x, h.y - o.y), t: 0, f: 0, prox: entre(2.5, 6), dur: 0 }; if (R() < 0.4) D?.voz(j, o, 'alerta', 0.8); }
   }
   const f = m.festin; if (!f) return false;
   f.t += dt; m.estado = 'dormido'; m.objetivo = null; if (f.t < 0) { m.acc = 'quieto'; m.dir = dirA(h.x - m.x, h.y - m.y); return true; }
-  const tx = h.x + Math.cos(f.a) * 0.95, ty = h.y + Math.sin(f.a) * 0.95;
-  if (dist(m.x, m.y, tx, ty) < 0.3 || f.t > 6 || D!.mover(j, m, tx, ty, m.vel * 0.75, dt, true)) { m.festin = undefined; if (dist(m.x, m.y, h.x, h.y) < 2) m.qh = { q: BESTIAS.has(m.def.sprite) ? 'desgarra' : 'come', fx: h.x, fy: h.y, dir: dirA(h.x - m.x, h.y - m.y), t: 0, f: R() * 9, prox: 0.1, dur: 0, voz: true }; m.acc = 'quieto'; }
+  const tx = h.x + Math.cos(f.a) * (f.r ?? 0.95), ty = h.y + Math.sin(f.a) * (f.r ?? 0.95);
+  if (dist(m.x, m.y, tx, ty) < 0.3 || f.t > 6 || D!.mover(j, m, tx, ty, m.vel * 0.75, dt, true)) { m.festin = undefined; if (f.r) m.qh = { q: 'quieto', fx: h.x, fy: h.y, dir: dirA(h.x - m.x, h.y - m.y), t: 0, f: 0, prox: entre(2.5, 6), dur: 0 }; else if (dist(m.x, m.y, h.x, h.y) < 2) m.qh = { q: BESTIAS.has(m.def.sprite) ? 'desgarra' : 'come', fx: h.x, fy: h.y, dir: dirA(h.x - m.x, h.y - m.y), t: 0, f: R() * 9, prox: 0.1, dur: 0, voz: true }; m.acc = 'quieto'; }
   else m.acc = 'caminar';
   return true;
 }

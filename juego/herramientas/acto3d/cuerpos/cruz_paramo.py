@@ -148,12 +148,12 @@ def gran_cruz(s):
     V, N, T, h, cl = losa_tallada([(-.50, 1.42 + YC), (.50, 1.42 + YC), (.545, 1.56 + YC), (.30, 1.80 + YC), (.03, 2.0 + YC), (-.24, 1.82 + YC), (-.545, 1.56 + YC)], -.285, .305, [np.array([(-.13, 1.53), (.13, 1.53), (.13, 1.66), (0, 1.80), (-.13, 1.66)]) + [0, YC]], .16, .040, .08, .014, 7); W, M = al_mundo(V, N); c, r = piedra(W, M, 12, h); s.pon(W, M, T, c, r, 'cruz')
     z = lambda P, e=.012: np.array([(x, y, (Z1 + e) * float(grueso(y))) for x, y in P]); grieta(s, z([(-.66, YC + .10), (-.56, YC + .02), (-.50, YC - .10), (-.40, YC - .12), (-.34, YC - .24), (-.24, YC - .33), (-.20, YC - .46), (-.08, YC - .55), (-.03, YC - .70)]), .016, 1); grieta(s, z([(.49, .62), (.40, .70), (.43, .84), (.37, 1.00), (.41, 1.18), (.38, 1.34)], .014), .013, 2)
 # ------------------------------------------------------------------ el pie: gradas, pedestal, hornacina
-def sillar(s, x0, x1, z0, z1, y0, y1, dado, R=None, c=.030, n='grada', sub=.27, **q):
+def sillar(s, x0, x1, z0, z1, y0, y1, dado, R=None, c=.030, n='grada', sub=.27, fondo=False, **q):
     """Un bloque de grada: la tapa gastada, el canto redondeado y los costados que se ven. Cada uno un poco corrido y ladeado."""
     d = np.random.default_rng(400 + dado); ce = v3((x0 + x1) / 2, y1, (z0 + z1) / 2); hx, hz = (x1 - x0) / 2 - .006, (z1 - z0) / 2 - .006; nx, nz = max(1, round(2 * hx / sub)), max(1, round(2 * hz / sub)); e = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], float); esq = 1 - .16 * d.random(4) * (d.random(4) < .45)
     U, W = np.meshgrid(np.linspace(-1, 1, nx + 1), np.linspace(-1, 1, nz + 1)); u, w = U.ravel(), W.ravel(); f = sum(((1 + e[k, 0] * u) * (1 + e[k, 1] * w) / 4) * esq[k] for k in range(4)); V = [np.stack([u * (hx - c) * f, .010 * ru(np.stack([u * hx + ce[0], 0 * u, w * hz + ce[2]], 1), 3.2, 3, 401), w * (hz - c) * f], 1)]; N = [np.tile([0, 1.0, 0], (len(u), 1))]; ix = np.arange((nx + 1) * (nz + 1)).reshape(nz + 1, nx + 1); T = [t for j in range(nz) for i in range(nx) for t in ((ix[j, i], ix[j + 1, i + 1], ix[j, i + 1]), (ix[j, i], ix[j + 1, i], ix[j + 1, i + 1]))]; k = len(u)
     for (a, b), L, no in zip(((3, 2), (2, 1), (1, 0), (0, 3)), (ix[-1, :], ix[::-1, -1], ix[0, ::-1], ix[:, 0]), ((0, 0, 1.0), (1.0, 0, 0), (0, 0, -1.0), (-1.0, 0, 0))):
-        if no[2] < 0 and z0 > -1.0: continue
+        if no[2] < 0 and z0 > -1.0 and not fondo: continue
         m = len(L); t = np.linspace(0, 1, m)[:, None]; pa, pb = (np.array([e[a, 0] * hx, 0, e[a, 1] * hz]) * esq[a], np.array([e[b, 0] * hx, 0, e[b, 1] * hz]) * esq[b]); A = pa + (pb - pa) * t; r = (.6 + .8 * d.random(m))[:, None]; V += [A - [0, 1, 0] * r * c, A - [0, 1, 0] * np.array([y1 - y0]) + v3(no) * .012]; N += [np.tile(uni(v3(no) + [0, .25, 0]), (m, 1)), np.tile(no, (m, 1))]
         for i in range(m - 1): T += [(L[i], k + i, k + i + 1), (L[i], k + i + 1, L[i + 1]), (k + i, k + m + i, k + m + i + 1), (k + i, k + m + i + 1, k + i + 1)]
         k += 2 * m
@@ -314,9 +314,23 @@ def jiron(s, a, b, largo, dado=0, nu=5, nv=9, viento=(-.25, .10), pliegues=2.6, 
             if j > nv * .55 and d.random() < .16 + .30 * (j / nv - .5): continue      # (comido por los años)
             k = j * q + i; T += [(k, k + 1, k + q + 1), (k, k + q + 1, k + q)]
     T = np.array(T, np.int32); N = cb.normales_malla(V, T); N = np.where((N[:, 2] < 0)[:, None], -N, N); n1 = ru(V, 7, 3, 621); c = capa(tono(C['lino'], len(V)), C['lino2'], .9 * sua(.15, 1.0, UV[:, 1] + .45 * n1)); c = capa(c, C['lino2'] * .55, .75 * sua(.1, -.6, np.sin(UV[:, 0] * pliegues * 2 * math.pi + f + UV[:, 1] * 1.4))); c = capa(c, C['musgo'], .4 * sua(.2, .5, ru(V, 12, 2, 622)) * UV[:, 1]); s.pon(V, N, T, c, .86, 'sudario')
-def mata(s, o, r, al, dado, col=0.0):
-    """Un cojín de musgo."""
-    d = np.random.default_rng(640 + dado); n = 6; a = np.arange(n) * 2 * math.pi / n + d.uniform(0, 1); V = np.concatenate([v3(o) + np.stack([np.cos(a) * r * d.uniform(.8, 1.25, n), np.full(n, -.02), np.sin(a) * r * .8 * d.uniform(.8, 1.25, n)], 1), v3(o) + np.stack([np.cos(a + .5) * r * .6 * d.uniform(.7, 1.2, n), al * .7 * d.uniform(.6, 1.0, n), np.sin(a + .5) * r * .5 * d.uniform(.7, 1.2, n)], 1), [v3(o) + [0, al * .8, 0]]]); T = np.array(cose_aros(np.arange(n), np.arange(n, 2 * n)) + [(n + i, n + (i + 1) % n, 2 * n) for i in range(n)], np.int32); N = cb.normales_malla(V, T); T, N = (T, N) if N[-1, 1] > 0 else (T[:, ::-1].copy(), -N); k = ru(V, 26, 2, 641); c = mez(C['musgo'], C['musgo2'], sua(-.3, .4, k)[:, None]) * (1 + .25 * k)[:, None]; c[:n] *= .7; s.pon(V, N, T, c, .92, 'musgo')
+def cae_en(s, P, tope, salvo=('musgo', 'cadena', 'sudario', 'vela', 'grieta', 'cascote')):
+    """Para cada (x, z), lo más alto de la escultura que quede por debajo de tope (-9 si no hay nada)."""
+    P = np.asarray(P, float); h = np.full(len(P), -9.0); lo, hi = P.min(0) - .01, P.max(0) + .01
+    for p in s.L:
+        if p.nombre in salvo or not len(p.T): continue
+        A, B, D = (p.V[p.T[:, i]] for i in range(3)); X = np.stack([A, B, D]); k = (X[:, :, 0].max(0) > lo[0]) & (X[:, :, 0].min(0) < hi[0]) & (X[:, :, 2].max(0) > lo[1]) & (X[:, :, 2].min(0) < hi[1]) & (X[:, :, 1].min(0) < tope)
+        if not k.any(): continue
+        A, B, D = A[k], B[k], D[k]; a, b = (B - A)[:, [0, 2]], (D - A)[:, [0, 2]]; q = cr2(a, b); ok = np.abs(q) > 1e-9; A, B, D, a, b, q = A[ok], B[ok], D[ok], a[ok], b[ok], q[ok]
+        for i, x in enumerate(P): o = x - A[:, [0, 2]]; u, w = cr2(o, b) / q, cr2(a, o) / q; y = A[:, 1] + u * (B - A)[:, 1] + w * (D - A)[:, 1]; m = (u >= -1e-6) & (w >= -1e-6) & (u + w <= 1 + 1e-6) & (y < tope); h[i] = max(h[i], y[m].max()) if m.any() else h[i]
+    return h
+def mata(s, o, r, al, dado, n=9, sube=.14):
+    """Un cojín de musgo: una mancha despareja que se acomoda a la piedra donde nació (y se asoma por el canto), con la orilla baja y las puntas más claras."""
+    d = np.random.default_rng(640 + dado); a = np.arange(n) * 2 * math.pi / n + d.uniform(0, 1); f1, f2, f3 = d.uniform(0, 6.3, 3); f = lambda a: np.clip(1 + .34 * np.sin(2 * a + f1) + .24 * np.sin(3 * a + f2) + .10 * np.sin(5 * a + f3), .42, 1.7); c = v3(o)[[0, 2]]; e = a + math.pi / n
+    A = np.stack([np.cos(a) * r * f(a), np.sin(a) * r * .85 * f(a)], 1); B = np.stack([np.cos(e) * r * .58 * f(e), np.sin(e) * r * .50 * f(e)], 1); Q = np.concatenate([A, B, d.uniform(-.12, .12, (1, 2)) * r]); h = cae_en(s, c + Q, o[1] + sube)
+    for _ in range(6): m = h < o[1] - .085; Q[m] *= .80; h = np.where(m, cae_en(s, c + Q, o[1] + sube), h)
+    h = np.where(h < o[1] - .085, o[1], h); P = c + Q; y = h + np.r_[np.full(n, -.006), al * d.uniform(.50, 1.0, n), al * 1.05]; V = np.stack([P[:, 0], y, P[:, 1]], 1); T = np.array(cose_aros(np.arange(n), np.arange(n, 2 * n)) + [(n + i, n + (i + 1) % n, 2 * n) for i in range(n)], np.int32); N = cb.normales_malla(V, T); T, N = (T, N) if N[-1, 1] > 0 else (T[:, ::-1].copy(), -N)
+    k = ru(V, 26, 2, 641) + d.uniform(-.25, .25, len(V)); c = mez(C['musgo'], C['musgo2'], sua(-.3, .4, k)[:, None]) * (1 + .30 * k)[:, None]; c[n:] = capa(c[n:], hexa('#6a6638'), .55 * sua(.0, .5, k[n:])); c[:n] = capa(c[:n] * .60, C['agua'], .35); s.pon(V, N, T, c, .92, 'musgo')
 def piedrita(s, o, r, dado): V, N, T = cb.esfera(3, 6); V = V * v3(r * 1.25, r * .8, r) * (1 + .30 * ru(V, 1.4, 1, 650 + dado))[:, None] @ ry(dado * 1.7).T + v3(o); N = cb.normales_malla(V, T); c, ro = piedra(V, N, 100 + dado); s.pon(V, N, T, c, ro, 'cascote')
 def cuelga(s):
     """Las cadenas con que quisieron enderezarla y lo que quedó del sudario que le pusieron."""
@@ -328,7 +342,7 @@ def cuelga(s):
     jiron(s, e + [-.23, .03, .02], e + [.04, .05, .04], 1.34, 2, 3, 8, (-.30, .06), 1.3, .045); jiron(s, e + [-.02, .05, -.02], e + [.22, .06, .0], .92, 13, 3, 6, (-.12, .10), 1.2, .040); P = g((-.66, .80, .10)); cadena(s, abajo(P[0], .62, (-.04, .02)), .048, 6); jiron(s, P[0] + [-.15, -.62, .02], P[0] + [.11, -.60, .03], .98, 3, 3, 7, (-.36, .06), 1.3, .040)
 def crecido(s):
     g = lambda x, y, z: al_mundo(np.array([[x, YC + y, z]]))[0]; p = lambda x, y, z: al_pedestal(np.array([[x, y, z]]))[0]
-    for i, (o, r, al) in enumerate([(g(1.28, .455, -.02), .15, .055), (g(.98, .395, .08), .11, .045), (g(.72, .345, -.05), .10, .04), (g(-.70, .36, .02), .10, .045), (g(-.36, 1.78, .05), .12, .05), (g(.42, 1.70, .02), .10, .045), (g(.62, .905, .0), .09, .035), (p(-.78, 1.90, .22), .17, .06), (p(.62, 1.90, .30), .13, .05), (p(.95, 1.86, -.1), .12, .05), ((-2.20, .20, 2.10), .17, .06), ((-1.10, .20, 2.30), .13, .045), ((2.18, .17, 1.70), .18, .06), ((1.62, .43, 1.45), .14, .05), ((-1.68, .46, .52), .15, .05), ((1.20, .70, .30), .13, .05), ((1.02, .17, 2.34), .12, .04), ((-1.24, .73, .10), .13, .05)]): mata(s, o, r, al, i)
+    for i, (o, r, al) in enumerate([(g(1.28, .455, -.02), .18, .040), (g(.98, .395, .08), .13, .035), (g(.72, .345, -.05), .12, .035), (g(-.70, .36, .02), .12, .035), (g(-.36, 1.78, .05), .19, .035), (g(.42, 1.70, .02), .17, .032), (g(.62, .905, .0), .12, .030), (p(-.78, 1.90, .22), .17, .06), (p(.62, 1.90, .30), .13, .05), (p(.95, 1.86, -.1), .12, .05), ((-2.20, .20, 2.10), .17, .06), ((-1.10, .20, 2.30), .13, .045), ((2.18, .17, 1.70), .18, .06), ((1.62, .43, 1.45), .14, .05), ((-1.68, .46, .52), .15, .05), ((1.20, .70, .30), .13, .05), ((1.02, .17, 2.34), .12, .04), ((-1.24, .73, .10), .13, .05)]): mata(s, o, r, al, i)
     for i, (x, y, z, r) in enumerate([(-2.42, .02, 2.72, .13), (-1.32, .03, 2.78, .10), (-.30, .02, 2.62, .075), (2.30, .03, 2.62, .14), (.88, .02, 2.66, .08), (2.62, .02, 1.70, .12), (-2.66, .02, 1.85, .11), (-1.05, .22, 2.02, .06), (1.75, .21, 1.98, .065)]): piedrita(s, (x, y, z), r, i)
 def ofrendas(s):
     """La santa velada adentro del arco y las dos calaveras que alguien le trajo."""

@@ -1,0 +1,3 @@
+// (sin nada importado: la usa la lógica del juego, juego/mundo.ts)
+/** El Páramo es de nivel 2 y la arcanista de la muestra es de 30: todo caía de un toque y nada le hacía cosquillas. Mientras sea la única tierra en pie, sus muertos van a la altura de quien entra (medido con herramientas/acto3d/pelea_muestra.mts: unos 6 s por grupo, sin muertes, y sustos de hasta un tercio de la vida). */
+export const nivelMuestra = (nivelHeroe: number, deLaZona: number): number => { const g = globalThis as any; if (!g.__acto3d || g.__nivelZonaViejo) return deLaZona; return Math.max(deLaZona, g.__nivel3d ?? nivelHeroe); };

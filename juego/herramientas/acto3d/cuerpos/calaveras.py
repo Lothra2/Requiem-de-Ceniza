@@ -126,7 +126,7 @@ class Pieza:
     def __init__(s, grupo): s.g, s.L = grupo, []
     def pon(s, V, N, T, col, mat=(.72, 0, 0, 0), n='hueso'):
         ok = ~(V[T][:, :, 1] < -.095).all(1); T = np.asarray(T)[ok]      # (lo que queda del todo enterrado no se guarda)
-        u = np.zeros(len(V), bool); u[T.ravel()] = True; ix = np.cumsum(u) - 1; V, N, T = V[u], N[u], ix[T].astype(np.int32); f = lambda x: np.asarray(x, float)[u] if np.ndim(x) == 2 else x
+        u = np.zeros(len(V), bool); u[T.ravel()] = True; ix = np.cumsum(u) - 1; V, N, T = V[u], N[u], ix[T].astype(np.int32); f = lambda x: np.asarray(x, float)[u] if np.ndim(x) == 2 else x; g = (np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]) * uni(N)[T].sum(1)).sum(1) < 0; T[g] = T[g][:, ::-1]      # (el sentido del triángulo dice lo mismo que su normal, o el motor la da vuelta)
         s.L.append(Trozo(V, N, T, np.clip(f(col), 0, 1), f(mat), *cb.pegado(len(V), 0), grupo=s.g, nombre=n)); return s
     def hueso(s, q, R, o, k=1.25, dado=0, sucio=.5, n='hueso'): V, N, T, ho = q; V, N = V * k @ np.asarray(R).T + v3(o), N @ np.asarray(R).T; return s.pon(V, N, T, pinta(V, N, ho, dado, sucio), n=n)
     def calavera(s, o, giro=0, cabeceo=0, ladeo=0, fino=0, k=1.42, boca=None, faltan=(), hoyo=None, dado=0, sucio=.5, quijada=52, R=None, dn=5):

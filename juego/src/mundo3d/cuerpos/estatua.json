@@ -1,0 +1,37 @@
+{
+ "id": "estatua",
+ "talla": 1.0,
+ "alto": 2.003,
+ "adorno": true,
+ "quieta": true,
+ "nota": "caida: un santo de tamaño natural tumbado y partido, 1,45 x 1,2 m, 0,5 de alto y la mano que pide llega a 0,95 m. velada: la doliente del velo con su pedestal, 2 m. Las dos miran a +Z y se hunden 12 cm. `posaderos`: donde se puede parar un cuervo.",
+ "variantes": [
+  {
+   "n": "caida",
+   "grupos": [1],
+   "peso": 1
+  },
+  {
+   "n": "velada",
+   "grupos": [2],
+   "peso": 1
+  }
+ ],
+ "fuegos": [],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0
+  }
+ },
+ "posaderos": [
+  {
+   "variante": "caida",
+   "p": [0.5, 0.282, -0.075]
+  },
+  {
+   "variante": "velada",
+   "p": [0.051, 1.995, 0.02]
+  }
+ ]
+}

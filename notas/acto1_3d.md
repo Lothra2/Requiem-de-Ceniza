@@ -33,6 +33,11 @@ Cómo se dibuja un mapa y las reglas de la cámara, en `notas/acto1_3d_mapas.md`
   que cruza el cielo y, de vuelta en el Pozo, la Marca que late. La última toma sube hasta la vista de siempre y ya se juega. El Camposanto de la película es otra zona: la partida no se toca. Entre tierra y tierra, negro con la Marca
   latiendo. Un toque la salta. Al entregar la misión el camino a Sahrim avisa que se está levantando (`avisoDe` en `muestra.ts`).
 
+## La vara y las luces de los demás
+
+La luz de la vara afloja donde ya hay mucha (`sobra` en `escena3d.ts`: lo que le llega a la heroína de fuegos, velas y luces fijas, suave en medio segundo; `__varaPareja` la deja siempre igual). Con toda la fuerza al lado de la hoguera del
+Refugio o de cuatro velas el piso quedaba en blanco. En la arena de la Abadesa casi no cambia. Para mirar un sitio con el HUD: `puntos.cjs <salida.png> <zona> '[[x,y],...]' pc|movil|1080 [cols]`.
+
 ## Los espantos y los fantasmas (`espantos3d.ts`, `__espantos3dViejos`)
 
 En el juego de siempre son dibujos planos encima de la pantalla y acá se veían como manchas grises pegadas. Ahora tienen cuerpo: los tres fantasmas del acto (bosque, camposanto y celda de Vesperio) repiten cómo se fueron (lo sube la soga,

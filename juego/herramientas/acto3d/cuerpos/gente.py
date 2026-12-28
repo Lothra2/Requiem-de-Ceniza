@@ -31,6 +31,7 @@ def derecho(V, N, T):
     """Cada cara del lado de su normal: el juego da vuelta la normal según la cara."""
     g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); k = (g * N[T].sum(1)).sum(1) < 0; T = T.copy(); T[k] = T[k][:, ::-1]; return T
 
+TORSO = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r']      # los huesos de una prenda sin mangas (si se deja el antebrazo, la mano que cuelga al lado se lleva la cadera)
 class Persona:
     """`alto`: lo que mediría derecho. `largos`: {hueso: por cuánto se estira lo que le sigue}. `postura`: {hueso: (adelante, de lado, girado)} en grados. `brazos`: {lado: (hacia dónde va el brazo, el antebrazo, los dedos, el pulgar)}. `pies`: {lado: (x, z, hacia dónde mira)}."""
     def __init__(s, id_, alto=1.75, kc=1.20, km=1.26, largos=None, hombros=1.0, postura=None, brazos=None, pies=None, baja=.010, atras=0.0, semilla=1):
@@ -46,6 +47,9 @@ class Persona:
         e.q = q; e.t[0] = e.t[0] + r; s.post = e; s.esq = e.copia(); s.c = C.Carne(e.copia(), s.base, s.e); s.Tp, s.Qp = e.mundo(); s.manos = {}; s.panos = {}
     # ---- lugares
     def masa(s): return C.Carne(s.c.esq, s.base, s.e)
+    def a_lo_largo(s, V, h, hijo):
+        """Por dónde de un hueso va cada punto: 0 donde nace, 1 donde empieza `hijo`."""
+        a, b = s.J(h), s.J(hijo); return (V - a) @ (b - a) / ((b - a) @ (b - a))
     def J(s, h): return s.esq.mundo()[0][s.esq.i[h]]
     def w(s, b, p, lado=1): return s.c.w(b, p, lado)
     @property
@@ -58,9 +62,24 @@ class Persona:
     def carne_pesos(s, V, c, huesos=None, **k):
         """Los pesos de lo que va cosido al cuerpo, por el camino de adentro de la carne."""
         I, W = C.pesos_carne(V, c, huesos or list(cu.NUCLEO), **k); X = np.zeros((len(V), s.nb)); [np.add.at(X, (np.arange(len(V)), I[:, a]), W[:, a]) for a in range(4)]; return X
+    def altura_pesos(s, V):
+        """El tronco repartido nada más por lo alto que está cada punto: pelvis, y las tres vértebras."""
+        B = ['pelvis', 'spine_01', 'spine_02', 'spine_03']; y = [s.J(b)[1] for b in B] + [s.J('neck_01')[1]]; m = [(a + b) / 2 for a, b in zip(y, y[1:])]; q = np.interp(V[:, 1], m, np.arange(4.0)); X = np.zeros((len(V), s.nb))
+        for k, b in enumerate(B): X[:, s.esq.i[b]] = np.clip(1 - np.abs(q - k), 0, 1)
+        return X
+    def torso_pesos(s, V, c, sobaco=.10):
+        """Una prenda sin mangas: el brazo solo mueve lo que está del sobaco para arriba."""
+        W = s.carne_pesos(V, c, TORSO); i = s.esq.i; y = s.J('upperarm_l')[1] - sobaco * s.e; k = sm(y - .11 * s.e, y + .01, V[:, 1]); k2 = sm(y - .20 * s.e, y - .02, V[:, 1])
+        for l in 'lr': q = W[:, i[f'upperarm_{l}']] * (1 - k) + W[:, i[f'clavicle_{l}']] * (1 - k2); W[:, i[f'upperarm_{l}']] *= k; W[:, i[f'clavicle_{l}']] *= k2; W = W + q[:, None] * s.altura_pesos(V)
+        return W
     def cabeza_pesos(s, V):
         """La cabeza entera va con su hueso; del cuello para abajo se reparte con el cuello y el pecho."""
         i = s.post.i; T, Q = s.Tp, s.Qp; a, b = T[i['neck_01']], T[i['Head']]; y = (V - a) @ (b - a) / ((b - a) @ (b - a)); g = (V - b) @ s.c.giro_w('Head')[:, 2]; y = y + sm(.02, .06, g) * .9; h, k = sm(.62, 1.05, y), sm(-.25, .45, y); return s.tabla(len(V), Head=h, neck_01=(1 - h) * k, spine_03=(1 - h) * (1 - k))
+    def raiz(s):
+        """El hueso `root`: lo que se queda quieto en el piso al lado de la persona (el yunque, la mesa, la camilla), aunque ella se mueva."""
+        e = s.esq
+        if 'root' not in e.i: e.t = np.concatenate([e.t, np.zeros((1, 3))]); e.q = np.concatenate([e.q, [[0, 0, 0, 1.0]]]); e.n.append('root'); e.p.append(-1); e.i['root'] = len(e.n) - 1
+        return 'root'
     # ---- piezas
     def mete(s, nombre, V, N, T, K, M=(.8, 0, 0, 0), W=None, meta=9999, parte=10, grupo=0, cuida=None, color=.012, liviana=.33, borde=60.0, rig=1.0, nivel=None, piso=.32):
         """Suma una pieza ya pintada. W: el nombre de un hueso o la tabla de pesos (puntos x huesos)."""
@@ -86,7 +105,7 @@ class Persona:
         if pliega: V, N = C.pliega(V, N, T, pliega(c), 1.0, s.s0 + s0)
         K, n1, _, cv = manto(V, N, T, *tonos, s.s0 + s0, it, gasto, veta); K[tg == 4] = np.asarray(tonos[2]) * .55; K = mez(K, CENIZA, ceniza * sm(.2, .8, N[:, 1] + .3 * n1))
         if pinta: K = pinta(K, V, N, tg, n1, cv)
-        W = pesos(V) if callable(pesos) else s.carne_pesos(V, c, pesos); M = np.broadcast_to(np.asarray(M, float), (len(V), 4)).copy()
+        W = pesos(V) if callable(pesos) else s.torso_pesos(V, c) if pesos == 'torso' else s.carne_pesos(V, c, pesos); M = np.broadcast_to(np.asarray(M, float), (len(V), 4)).copy()
         if corta: V, T, N, K, W, M = C.recorta(V, T, corta(V, tg), N, K, W, M); N = u_(N)
         s.mete(nombre, V, N, T, K, M, W, meta, parte, piso=piso, **k); return V, W, c
     def suma(s, nombre, O, hueso, o=None, R=None, piso=.45, liviana=.45, parte=10, grupo=0, meta=9999, color=.02, **k):
@@ -177,11 +196,22 @@ def barro(P, sal, y=None, k=5, tam=(74, 100), pie=(37, 86), rumbos=(45, 0, -45, 
     if y is not None: tam, pie, k = (ancho, alto), (ancho / 2, alto / 2 + y * C.PXM * math.cos(math.radians(30))), k if k > 5 else 14
     C.hoja([C.pinta(V, N, K, M, T, r, k, tam, luz=C.DIA, pie=pie, piso=y is None) for r in rumbos], len(rumbos), 1, sal); return sal
 
+def sin_raiz(e, T, r):
+    """Lo que cuelga de `root` no se corre con la pelvis (así lo hace el juego)."""
+    if 'root' not in e.i: return T
+    S = {e.i['root']}
+    for i, q in enumerate(e.p):
+        if q in S: S.add(i)
+    for i in range(e.i['root'] + 1, len(e.p)):
+        if e.p[i] in S: S.add(i)
+    T[..., sorted(S), :] -= np.asarray(r, float)[..., None, :]; return T
 def posa(p, L, k, f, nivel=0, grupos=None):
     """Las piezas en un momento del clip `k` (f de 0 a 1), con sus pistas: listo para `C.pinta`."""
     i = int(round(f * (len(k['q']) - 1))); e = p.esq.copia()
     for h, t in (k.get('pistas') or {}).items(): e.t[e.i[h]] = e.t[e.i[h]] + np.asarray(t[i], float)
-    T, Q = e.mundo(k['q'][i], k['r'][i]); T0, Q0 = p.esq.mundo(); R = qmat(qmul(Q, qinv(Q0))); t = T - np.einsum('bij,bj->bi', R, T0); V, N, TT, K, M, o = [], [], [], [], [], 0
+    T, Q = e.mundo(k['q'][i], k['r'][i]); T0, Q0 = p.esq.mundo(); 
+    T = sin_raiz(e, T, k['r'][i])
+    R = qmat(qmul(Q, qinv(Q0))); t = T - np.einsum('bij,bj->bi', R, T0); V, N, TT, K, M, o = [], [], [], [], [], 0
     for m in L:
         if m.nivel not in (None, nivel): continue
         v, n, tr, pa, c, mm, ao, I, W = m.j[:9]; g = pa % 1000; q = (g == 0) | np.isin(g, grupos if grupos is not None else np.unique(g)); I = np.asarray(I, int); V.append(np.einsum('vk,vkij,vj->vi', W, R[I], v) + np.einsum('vk,vki->vi', W, t[I])); N.append(u_(np.einsum('vk,vkij,vj->vi', W, R[I], n))); TT.append(tr[q] + o); K.append(np.concatenate([c, ao[:, None]], 1)); M.append(mm); o += len(v)

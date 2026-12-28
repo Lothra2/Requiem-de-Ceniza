@@ -1,0 +1,250 @@
+{
+ "id": "lys",
+ "talla": 1.0,
+ "alto": 1.67,
+ "peso": 0.8,
+ "nota": "Hermana Lys. El mortero va siempre en su brazo izquierdo. `moler` es de pie; `curar` va de rodillas: el herido le queda adelante, con el brazo a 0,43 m de sus rodillas y la cabeza a su izquierda (al1_herido está hecho para ponerse ahí). En `quieto_2` mira a su izquierda y atrás: párala de modo que la abadía le quede para ese lado.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.4,
+    "cada": [
+     10,
+     22
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.35
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.07
+  },
+  "oficio": {
+   "clip": "moler",
+   "mezcla": 0.4,
+   "nota": "muele suena en redondo; huele y pizca, al final"
+  },
+  "curar": {
+   "clip": "curar",
+   "mezcla": 0.55,
+   "nota": "de rodillas junto a un herido"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.207,
+   "natural": 2.35
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_a_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_b_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_c_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_d_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "pelo_trenzal_1",
+    "pelo_trenzal_2",
+    "pelo_trenzal_3"
+   ],
+   "rigidez": 42,
+   "peso": 1.0,
+   "viento": 0.12,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "pelo_trenzar_1",
+    "pelo_trenzar_2",
+    "pelo_trenzar_3"
+   ],
+   "rigidez": 42,
+   "peso": 1.0,
+   "viento": 0.12,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2",
+    "tela_falda_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2",
+    "tela_falda_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2",
+    "tela_falda_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2",
+    "tela_falda_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2",
+    "tela_falda_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2",
+    "tela_falda_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_g_1",
+    "tela_falda_g_2",
+    "tela_falda_g_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_a_1",
+    "tela_velo_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_b_1",
+    "tela_velo_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_c_1",
+    "tela_velo_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_velo_d_1",
+    "tela_velo_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

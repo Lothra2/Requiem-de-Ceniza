@@ -234,7 +234,7 @@ def armar(cuaja=True):
     # las armas de la derecha
     o, A = lugar_puno(c, -1, KM)
     for nom, O, g in (('espada', hoja(.56, .0330, 3, .14, rota=True) + puno_arma(-.075, .070), 1), ('hoz', hoz(), 3), ('pico', pico(), 9), ('larga', hoja(.88, .0360, 5, .12, mellas=(6, 12), n=18) + puno_arma(-.110, .072, .0170, .0300, .105, BRONCE), 12)): V, N, T, K, M = C.junta_piezas(O, o, A); L.append(Masa(nom, V, N, T, K, M, C.uno(len(V), esq.i['arma_r']), 11, g, 1, 9999, liviana=.42))
-    i = esq.i['muleta']; TT, QQ = esq.mundo(); L.append(cosa(muleta(), .0046, 420, lambda V, N, T, tg: pinta_hueso(V, N, T, tg, 77, .05, sucio=1.1), TT[i], qmat(QQ[i]), 'muleta', 'muleta', 5, esq))
+    i = esq.i['muleta']; TT, QQ = esq.mundo(); L.append(cosa(muleta(), .0046, 420, lambda V, N, T, tg: pinta_hueso(V, N, T, tg, 77, .05, sucio=1.1), TT[i], qmat(QQ[i]), 'muleta', 'muleta', 5, esq, liviana=.46))
     # la izquierda: la tapa del ataúd o la cadena
     o, A = lugar_escudo(c); L.append(cosa(ataud(), .0050, 520, pinta_ataud, o, A, 'ataud', 'escudo', 2, esq, color=.034)); V, N, T = C.junta([C.tubo_malla(C.curva([o + A @ np.array(p) for p in ((-.050, .150, -.030), (-.020, .140, -.085), (.030, .140, -.085), (.060, .150, -.030))], 7), .0120, 5)[:3]]); L.append(Masa('correa', V, N, T, CUERO, (.6, 0, 0, 0), C.uno(len(V), esq.i['escudo']), 11, 2, 1, 90, liviana=.5))
     V, N, T, s = eslabones(cadena_quieta(c)); K, M = pinta_hierro(V, N, T, 740, .75); q = np.clip(s * 4, 0, 3.999).astype(int); I = np.zeros((len(V), 4), int); I[:, 0] = np.array([esq.i[f'tela_cadena_{j + 1}'] for j in range(4)])[q]; W = np.zeros((len(V), 4)); W[:, 0] = 1; L.append(Masa('cadena', V, N, T, K, M, (I, W), 11, 4, .3, 9999, liviana=.36))

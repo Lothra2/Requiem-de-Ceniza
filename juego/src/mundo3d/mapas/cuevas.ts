@@ -3,63 +3,101 @@ import type { DefZona } from '../../mundo/zona';
 import { Plano, PISO } from './plano';
 
 /**
- * Los Túneles Roídos. Una vuelta alrededor de una sima: desde la entrada, una tela gruesa cierra el paso corto (con fuego se abre en un suspiro) y el camino largo pasa por el Comedero, donde cuelgan los que
- * trajeron, y por las Crías. Desde la sima se ve todo: de dónde vienes, a dónde vas y el cofre de la isla, que pide cruzar el puente de roca con los murciélagos encima.
+ * Los Túneles Roídos. Todo da la vuelta a una sima enorme: desde casi cualquier lado se ve a dónde falta ir. A cuatro pasos de la entrada una tela gruesa cierra el camino corto (con fuego se abre en un suspiro) y el
+ * largo pasa por el Comedero, las Crías y el Lago. Afuera de la ruta: la isla de la sima (un puente de roca, con los murciélagos encima), el que llegó más lejos, el altar que los pastores dejaron de rezar y una despensa
+ * que solo se encuentra siguiendo los hilos.
  */
 export function guarida1(def: DefZona, semilla: number): Plano {
-  const p = new Plano(def, 'cueva', `
-                                         ......
-                                        ...X....
-                                        ........
-                                        ........
-                                         ......
-                                          ...
-                                          ...
-                          ...........    ....
-                       .......k...........D..
-                      .....____..____......
-                      ....______..____.....
-                     ....______..______....
-                 ........______..______....
-               ,W,.......____......____....
-               ,,     ...____..I...____...
-               ,,     ...____......____...
-               ,,     ....______________...
-               ,,      ....____________....
-               ,,       .....________.....
-    ,,,,      ,,,,        ...............
-  ,,,,,,,    ,,,,,,          ........P..
-  ,,,,,,,,  ,,,,,,,,                  ...
- S,,E,,,,,,M,,,J,,,,                  ...
-  ,,,,,,,,  ,,,,,,,,                  ...
-  ,,,,,,,    ,,,,,,,,,B               ...
-    ,,,       ,,,,   ,,,              ...
-               ,,,                    ...
-               ,,,                     ...
-              ,,,                      ...
-              ,,,                  .::::::..
-            ::,,,:::             .::::::::::.
-          ::::::::::::          .:::::::::::::.
-         ::::::::::::::         :::::H:::::::::
-        ::::::::::::::::        :::::::::::::::
-        :::::::G::::::::  ...  .:::::::::::::::.
-        ::::::::::::::::..,,,..::::::::::::O::
-        :::::::::::::::::.,,,. ::::::::::::::
-         :::::::::::::::         ::::::::::::
-          :::::::::::::            :::::::::
-           ::::::::::
-             ::::::
-`, semilla);
+  const p = new Plano(def, 'cueva', '', semilla, { W: 185, H: 165 });
+  // la entrada y el cruce
+  p.camara('E', 26, 88, 11, 1).tunel([[6, 86], [18, 87]], 6, 1).punto('S', 7, 86).tunel(['E', [40, 90], [52, 88]], 6, 1).camara('J', 56, 88, 10, 1);
+  // el camino corto: por el norte, detrás de la tela
+  p.tunel([[28, 80], [27, 66], [33, 50]], 6, 1).camara('k', 44, 38, 12, 0).tunel([[52, 34], [70, 26], [88, 24]], 6, 0).camara('m', 96, 27, 9, 0).tunel([[104, 28], [122, 34], [138, 32]], 7, 0).camara('X', 152, 28, 12, 0);
+  // el camino largo: el Comedero, las Crías, el Lago
+  p.tunel(['J', [58, 104], [54, 116]], 7, 1).camara('G', 50, 130, 17, 2).tunel([[64, 134], [80, 142], [94, 138]], 6, 1).camara('H', 108, 134, 16, 2).tunel([[120, 128], [134, 118], [142, 108]], 6, 0).camara('L', 150, 96, 16, 0).tunel([[152, 82], [158, 66], [156, 50], [153, 38]], 7, 0);
+  // la sima en el medio, con su cornisa alrededor y la isla
+  p.camara('c1', 80, 70, 15, 0).camara('c2', 112, 66, 17, 0).camara('c3', 100, 90, 16, 0).camara('c4', 82, 88, 14, 0).camara('c5', 120, 82, 14, 0).camara('c6', 98, 54, 14, 0); p.tunel(['J', [66, 82], [72, 80]], 6, 1).tunel([[98, 46], [97, 38], [96, 30]], 5, 0).tunel([[130, 82], [138, 88], [142, 92]], 6, 0).tunel([[100, 104], [104, 114], [106, 122]], 5, 1);
+  p.hueco(98, 74, 25, 19); p.camara('I', 100, 72, 6.5, 0); p.tunel([[76, 84], [86, 80], [96, 75]], 3.6, 0);
+  // lo que no está en el camino
+  p.tunel([[36, 138], [24, 146], [18, 148]], 4, 1).camara('B', 14, 146, 7, 1); // el que llegó más lejos
+  p.tunel([[36, 32], [26, 24], [22, 20]], 4, 0).camara('a', 18, 16, 8, 0); // el altar de los pastores
+  p.tunel([[122, 142], [138, 148], [148, 146]], 4, 3).camara('O', 158, 144, 10, 3); // la despensa
+  p.tunel([[164, 98], [172, 104]], 4, 0).camara('q', 174, 112, 7, 0); // detrás del lago
+  p.hueco(153, 95, 8, 6.5, 4); // (agua honda en el medio del lago)
   p.roer(1.5);
-  p.cuestas({ S: 0.6, E: 0.2, J: 0, G: -2.2, H: -1.2, P: 0.4, k: 1.6, I: 0.9, D: 1.8, X: 1.2, W: 1 });
-  p.salida('a1_paramo', 'S', 'cueva', [1, 0], 6).salida('a1_guarida', 'X', 'baja', [0, 1], 6);
-  p.lugar('G', 9, ['El Comedero', 'The Larder'], ['Cuelgan envueltos, de la cabeza. Algunos todavía giran.', 'They hang wrapped, head down. Some still turn.']).lugar('H', 9, ['Las Crías', 'The Brood']).lugar('I', 14, ['La Sima', 'The Chasm'], ['El aire sube tibio desde abajo, y vuelve a bajar. Como si algo respirara.', 'Warm air rises from below, then sinks again. As if something breathed.'], 'hito');
+  for (let y = 82; y < 112; y++) for (let x = 136; x < 166; x++) { const o = y * p.W + x; if (p.cel[o] === PISO && Math.hypot((x - 153) / 12, (y - 95) / 10) < 1) p.som[o] = 1; }
+  p.cuestas({ S: 0.8, E: 0.2, J: 0, G: -2.4, H: -1.6, L: -2.2, q: -1, k: 2, m: 2.2, X: 1.2, I: 1.6, a: 3, B: -1, O: -2.4, c1: 0.4, c5: -0.4 });
+  p.salida('a1_paramo', 'S', 'cueva', [1, 0], 7).salida('a1_guarida', 'X', 'baja', [0, 1], 7);
+  p.lugar('G', 14, ['El Comedero', 'The Larder'], ['Cuelgan envueltos, de la cabeza. Algunos todavía giran.', 'They hang wrapped, head down. Some still turn.']).lugar('H', 13, ['Las Crías', 'The Brood'], ['Cáscaras tibias. Las que faltan nacer se mueven cuando respiras.', 'Warm shells. The unhatched stir when you breathe.']).lugar('I', 16, ['La Sima', 'The Chasm'], ['El aire sube tibio desde abajo, y vuelve a bajar. Como si algo respirara.', 'Warm air rises from below, then sinks again. As if something breathed.'], 'hito').lugar('L', 13, ['El Lago Ciego', 'The Blind Lake']).lugar('a', 7, ['El Altar de los Pastores', 'The Shepherds\' Altar'], ['Velas de sebo y mechones de lana. La última ofrenda es un diente de leche.', 'Tallow candles and tufts of wool. The last offering is a milk tooth.'], 'desvio').lugar('B', 6, ['El que Llegó más Lejos', 'The One Who Got Furthest'], ['Se comió las correas, después las botas. Dejó la mochila cerrada, por si alguien más.', 'He ate the straps, then the boots. He left the pack closed, in case someone else came.'], 'desvio').lugar('O', 8, ['La Despensa', 'The Pantry'], undefined, 'desvio');
   // lo que se comen
-  p.pon('cue2_capullos', 'colgados', 'G', { dx: -8, dy: -8 }); p.pon('cue2_capullos', 'humano', 'G', { dx: 6, dy: -9 }); p.pon('cue2_capullos', 'suelo', 'G', { dx: 9, dy: 4 }); p.pon('cue_costillar', 'con_craneo', 'G', { dx: -9, dy: 5 });
-  p.pon('cue2_nido_huesos', 'huevos', 'H', { dx: -5, dy: -5 }); p.pon('cue2_nido_huesos', 'huevos', 'H', { dx: 4, dy: 5 }); p.pon('cue2_nido_huesos', 'eclosionado', 'H', { dx: 10, dy: -3 }); p.pon('cue2_nido_huesos', 'huevos', 'H', { dx: 15, dy: 3 });
-  p.cofre('I', 'cerrado', { id: 'com_cofre_herrado' }); p.cofre('O', 'cerrado', { id: 'com_cofre' }); p.cofre('B', 'cerrado', { id: 'com_cofre', escondido: true });
-  p.pon('cue2_campamento', 'destrozado', 'E', { dx: 2, dy: -5 }); p.pon('cue_antorcha', 'palo', 'E', { dx: 6, dy: 4 }); p.pon('cue_antorcha', 'hueso', 'G', { dx: 0, dy: -10 }); p.pon('cue_antorcha', 'hueso', 'H', { dx: 1, dy: -7 }); p.pon('cue_antorcha', 'palo', 'k', { dx: -3, dy: -1 });
-  p.pelea('M', [['necrofago', 2]], { r: 2, hace: 'come' }).pelea('J', [['arana_cueva', 4]], { r: 4, surge: 'techo', vista: 8 }).pelea('G', [['arana_cueva', 5], ['necrofago', 2]], { r: 6 }).pelea('H', [['arana_cueva', 4]], { r: 6 }).pelea('H', [['arana_cueva', 1], ['arana_cueva', 3]], { calidad: 2 }).pelea('P', [['murcielago_gigante', 4]], { r: 4 }).pelea('k', [['necrofago', 3]], { calidad: 1, r: 3 }).pelea('X', [['arana_cueva', 3]], { r: 3 });
-  p.mec('tela', 'W', { celdas: p.celdas(p.en.W[0], p.en.W[1], 8, 2) }); void PISO;
+  for (const [dx, dy, v] of [[-12, -10, 'colgados'], [9, -12, 'humano'], [13, 6, 'suelo'], [-13, 6, 'colgados'], [2, 13, 'humano'], [-3, -14, 'colgados']] as const) p.pon('cue2_capullos', v, 'G', { dx, dy }); p.pon('cue_costillar', 'con_craneo', 'G', { dx: -4, dy: -5 }); p.pon('cue_costillar', 'hundido', 'G', { dx: 11, dy: -4 });
+  for (const [dx, dy, v] of [[-8, -8, 'huevos'], [6, 8, 'huevos'], [11, -6, 'eclosionado'], [-10, 5, 'huevos'], [0, -12, 'eclosionado'], [2, 1, 'huevos']] as const) p.pon('cue2_nido_huesos', v, 'H', { dx, dy }); p.pon('cue2_capullos', 'suelo', 'H', { dx: 13, dy: 4 });
+  for (const [dx, dy, v] of [[-5, -5, 'colgados'], [4, -6, 'humano'], [6, 3, 'colgados'], [-6, 4, 'suelo']] as const) p.pon('cue2_capullos', v, 'O', { dx, dy });
+  p.pon('cue2_campamento', 'destrozado', 'E', { dx: 3, dy: -7 }); p.pon('cue2_pertrechos', 'mochila', 'B', { dx: -3, dy: -3 }); p.pon('cue2_aventurero', 'guerrero', 'B', { dx: 2, dy: -3 }); p.pon('campo_altar', 'velas', 'a', { dx: 0, dy: -4 }); p.pon('com_santuario_cuernos', 'activo', 'a', { dx: -4, dy: 1, tag: 'santuario' }); p.pon('cue2_puente_cuerda', 'roto', [124, 60]); p.pon('cue2_aventurero', 'arquero', 'k', { dx: 7, dy: 5 });
+  p.cofre('I', 'cerrado', { id: 'com_cofre_herrado' }); p.cofre('O', 'cerrado', { id: 'cofre_noble', escondido: true }); p.cofre('B', 'cerrado', { id: 'com_cofre', escondido: true, dx: 1, dy: 3 }); p.cofre('q', 'cerrado', { id: 'com_cofre_herrado', escondido: true }); p.cofre('m', 'cerrado', { id: 'com_cofre', dx: 0, dy: -4 }); p.cofre('H', 'cerrado', { id: 'com_cofre', dx: 9, dy: 10 });
+  for (const [s, dx, dy, v] of [['E', 6, 5, 'palo'], ['E', -4, -8, 'palo'], ['J', -2, -8, 'palo'], ['G', 0, -16, 'hueso'], ['G', -15, 1, 'hueso'], ['H', 3, -14, 'hueso'], ['H', 14, 8, 'hueso'], ['k', -5, -9, 'palo'], ['X', -9, -5, 'piedras'], ['X', 9, 6, 'piedras'], ['c3', 6, 12, 'hueso'], ['O', 1, -8, 'hueso']] as const) p.pon('cue_antorcha', v, s, { dx, dy });
+  for (const [x, y, v] of [[146, 84, 'azul'], [162, 90, 'azul'], [160, 105, 'verde'], [140, 104, 'azul'], [178, 108, 'azul'], [118, 58, 'verde'], [80, 62, 'azul']] as const) p.pon('cue2_hongos_luz', v, [x, y]);
+  // las peleas
+  p.pelea([38, 90], [['necrofago', 2]], { r: 2, hace: 'come' }).pelea('J', [['arana_cueva', 5]], { r: 5, surge: 'techo', vista: 8 }).pelea([56, 108], [['necrofago', 3]], { r: 3 }).pelea('G', [['arana_cueva', 6]], { r: 9 }).pelea([44, 134], [['necrofago', 4]], { r: 3, hace: 'come' }).pelea([60, 124], [['arana_cueva', 4]], { r: 4, surge: 'techo', vista: 7 }).pelea([80, 142], [['murcielago_gigante', 4]], { r: 3 });
+  p.pelea('H', [['arana_cueva', 1], ['arana_cueva', 5]], { calidad: 2, r: 5 }).pelea([100, 128], [['arana_cueva', 4]], { r: 4 }).pelea([116, 142], [['arana_cueva', 4]], { r: 3, surge: 'techo', vista: 7 }).pelea([134, 118], [['necrofago', 3]], { r: 3 }).pelea([142, 88], [['murcielago_gigante', 6]], { r: 6 }).pelea([158, 104], [['necrofago', 4]], { r: 3, hace: 'come' }).pelea([157, 62], [['arana_cueva', 5]], { r: 4, surge: 'techo', vista: 8 });
+  p.pelea([70, 68], [['murcielago_gigante', 3]], { r: 4 }).pelea([104, 99], [['necrofago', 4]], { r: 4 }).pelea([124, 80], [['arana_cueva', 4]], { r: 4 }).pelea('I', [['murcielago_gigante', 5]], { r: 4, surge: 'techo', vista: 7 }).pelea('k', [['necrofago', 1], ['necrofago', 4]], { calidad: 1, r: 5 }).pelea('m', [['arana_cueva', 5]], { r: 4, surge: 'techo', vista: 8 }).pelea([122, 34], [['necrofago', 3]], { r: 3 }).pelea('X', [['arana_cueva', 4], ['necrofago', 2]], { r: 6 }).pelea('O', [['arana_cueva', 6]], { r: 5, surge: 'techo', vista: 6 }).pelea('q', [['necrofago', 3]], { r: 3, hace: 'come' });
+  p.mec('tela', [27, 68], { celdas: p.celdas(28, 68, 12, 2) }); p.mec('tela', [140, 148], { celdas: p.celdas(140, 147, 2, 10), dato: { eje: 'z' } });
+  p.riega([['cue_huesos', ['pequeno', 'grande', 'con_sangre']], ['cat2_huesos_suelo', ['pocos', 'muchos']]], 34, (_x, _y, m) => m < 3.4, { cada: 7 }).riega([['cue_telarana', ['entre_rocas', 'con_presa']], ['cue2_telarana', ['sabana', 'capullos', 'esquina']]], 26, (_x, _y, m) => m < 2.4, { cada: 8 }).riega([['cue2_estalagmitas', ['seca', 'alta', 'humeda']], ['cue2_estalactitas_caidas', ['clavada', 'rotas']]], 22, (_x, _y, m) => m < 3, { cada: 9 });
+  return p;
+}
+
+/**
+ * El Nido de la Madre. Se baja por la soga del hoyo a un cuarto tapizado de seda. De la antecámara salen tres caminos y los tres dan al mismo sitio: el ruedo bajo el pozo, donde cae la única luz. Por el medio se llega
+ * de frente; por las despensas del norte y del sur se le quitan antes las crías que ella llamaría, y se encuentra lo que juntó. Cuando cae, la tela del fondo se suelta sola: detrás está la soga del pozo, que sube al Páramo.
+ */
+export function guarida2(def: DefZona, semilla: number): Plano {
+  const p = new Plano(def, 'cueva', '', semilla, { W: 180, H: 130 });
+  p.camara('S', 20, 66, 9, 3).tunel(['S', [36, 66], [44, 65]], 7, 3).camara('A', 54, 64, 13, 3).tunel(['A', [72, 64], [86, 64]], 9, 3).camara('R', 116, 64, 29, 2);
+  p.tunel([[50, 54], [46, 44], [46, 36]], 6, 0).camara('N', 46, 26, 13, 3).tunel([[56, 22], [72, 18], [82, 18]], 6, 0).camara('n', 90, 17, 9, 0).tunel([[96, 22], [102, 30], [106, 40]], 6, 0);
+  p.tunel([[52, 76], [48, 86], [50, 92]], 6, 0).camara('D', 52, 104, 13, 3).tunel([[64, 108], [76, 112], [84, 112]], 6, 0).camara('d', 92, 112, 9, 0).tunel([[98, 108], [104, 100], [108, 90]], 6, 0);
+  p.tunel([[142, 66], [154, 68]], 6, 3).camara('T', 162, 68, 9, 3);
+  p.tunel([[38, 20], [28, 14], [22, 14]], 4, 0).camara('v', 16, 14, 7, 0);
+  p.roer(1.3); for (const [x, y, r] of [[103, 49, 2.6], [131, 50, 2.2], [98, 76, 2.4], [126, 81, 2.8], [138, 68, 2.1]] as const) p.hueco(x, y, r, r, 0); // (los pilares de roca del ruedo: para cubrirse)
+  p.cuestas({ S: 1.6, A: 0.8, R: -1.6, N: 1.2, D: 0.4, n: 0.6, d: 0, T: -0.6, v: 1.8 });
+  p.salida('a1_guarida1', 'S', 'cuerda', [1, 0], 4); p.salidas.push({ cx: p.en.T[0], cy: p.en.T[1], destino: 'a1_paramo', entrada: 'salida_a1_guarida1', nombre: ['El pozo: subir al Páramo', 'The well: up to the Moor'], obj: { id: 'm3_boca', v: 'cuerda', cx: p.en.T[0], cy: p.en.T[1], hw: 1, hh: 1, bloquea: false, capa: 'boca' }, boca: 'cuerda', rumbo: [-1, 0], pisa: true } as any);
+  p.jefe = { cx: p.en.R[0], cy: p.en.R[1], r: 20 }; Object.assign(p.extra, { despierta: 8.5, radioJefe: 2.2, oleada: ['arana_cueva'] }); // (dormida es un pozo más en medio del ruedo, justo bajo la luz)
+  p.lugar('A', 11, ['La Antecámara', 'The Antechamber'], ['La seda no corta el ruido. Lo guarda.', 'The silk does not muffle sound. It keeps it.']).lugar('R', 24, ['El Ruedo del Pozo', 'The Well\'s Ring'], undefined, 'hito').lugar('N', 11, ['La Despensa del Norte', 'The North Pantry']).lugar('D', 11, ['Los que No Terminó', 'The Ones She Did Not Finish'], ['Dejó de tejerlos por la mitad. Como si alguien la hubiera llamado.', 'She stopped weaving them halfway. As if someone had called her.']).lugar('v', 6, ['La Muda', 'The Shed Skin'], ['Una piel vacía, entera, del tamaño de una carreta.', 'An empty skin, whole, the size of a cart.'], 'desvio');
+  for (const [s, dx, dy, v] of [['A', -9, -7, 'colgados'], ['A', 7, -9, 'humano'], ['A', 8, 8, 'suelo'], ['A', -8, 8, 'colgados'], ['N', -8, -6, 'colgados'], ['N', 2, -9, 'humano'], ['N', 9, 3, 'colgados'], ['N', -9, 5, 'suelo'], ['D', -8, -7, 'humano'], ['D', 7, -8, 'humano'], ['D', 9, 5, 'colgados'], ['D', -9, 6, 'humano'], ['T', 5, -5, 'colgados'], ['R', -20, -14, 'colgados'], ['R', -4, -25, 'humano'], ['R', 17, -19, 'colgados'], ['R', -20, 14, 'suelo'], ['R', 14, 22, 'colgados']] as const) p.pon('cue2_capullos', v, s, { dx, dy });
+  for (const [s, dx, dy, v] of [['A', 0, -10, 'huevos'], ['N', 7, -7, 'huevos'], ['N', -2, 8, 'eclosionado'], ['D', 0, 9, 'huevos'], ['D', -3, -10, 'eclosionado'], ['R', -12, -20, 'huevos'], ['R', 8, -24, 'huevos'], ['R', 23, -6, 'huevos'], ['R', 20, 12, 'eclosionado'], ['R', 0, 25, 'huevos'], ['R', -14, 19, 'huevos'], ['n', 3, -4, 'huevos'], ['d', 3, 4, 'huevos']] as const) p.pon('cue2_nido_huesos', v, s, { dx, dy });
+  p.pon('cue_costillar', 'costillar', 'R', { dx: -16, dy: 6 }); p.pon('cue_costillar', 'con_craneo', 'R', { dx: 16, dy: 17 }); p.pon('cue_costillar', 'hundido', 'v', { dx: 2, dy: -3 }); p.pon('cue2_aventurero', 'mago', 'D', { dx: 4, dy: 3 }); p.pon('cue2_pertrechos', 'farol', 'S', { dx: -4, dy: 4 });
+  p.cofre('N', 'cerrado', { id: 'com_cofre_herrado', dx: -3, dy: -3 }); p.cofre('D', 'cerrado', { id: 'com_cofre', dx: 5, dy: -2 }); p.cofre('v', 'cerrado', { id: 'com_cofre_herrado', escondido: true, dx: -2, dy: 3 }); p.cofre('T', 'cerrado', { id: 'cofre_noble', escondido: true, dx: 3, dy: 4 }); p.cofre('n', 'cerrado', { id: 'com_cofre', dx: -2, dy: -4 });
+  for (const [s, dx, dy, v] of [['S', 4, -6, 'palo'], ['A', -3, -11, 'hueso'], ['A', 3, 10, 'hueso'], ['N', -5, -9, 'hueso'], ['D', 4, 11, 'hueso'], ['n', -5, 4, 'hueso'], ['d', -5, -4, 'hueso'], ['R', -25, -6, 'hueso'], ['R', -24, 8, 'hueso']] as const) p.pon('cue_antorcha', v, s, { dx, dy });
+  p.pelea([38, 66], [['arana_cueva', 3]], { r: 3, surge: 'techo', vista: 7 }).pelea('A', [['arana_cueva', 6]], { r: 7 }).pelea([58, 70], [['necrofago', 3]], { r: 3, hace: 'come' }).pelea('N', [['arana_cueva', 6]], { r: 6, surge: 'techo', vista: 8 }).pelea([72, 18], [['murcielago_gigante', 4]], { r: 3 }).pelea('n', [['arana_cueva', 1], ['arana_cueva', 3]], { calidad: 1, r: 4 }).pelea('D', [['necrofago', 4], ['arana_cueva', 3]], { r: 6 }).pelea([76, 112], [['murcielago_gigante', 4]], { r: 3 }).pelea('d', [['arana_cueva', 5]], { r: 4, surge: 'techo', vista: 7 }).pelea('v', [['arana_cueva', 4]], { r: 3, surge: 'techo', vista: 5 });
+  p.haz([20, 66], { r: 3.2, h: 16, gotea: true }).haz('R', { r: 8.5, r1: 4.2, h: 20, c: [0.5, 0.72, 0.95], luz: 27, gotea: true }).haz('T', { r: 2.8, h: 16 });
+  p.mec('tela', [148, 67], { id: 'fondo', celdas: p.celdas(148, 67, 2, 12), dato: { eje: 'z', jefe: true, nombre: ['La tela de la Madre: solo ella la suelta', 'The Mother\'s web: only she can loose it'] } });
+  p.riega([['cue_huesos', ['pequeno', 'grande', 'con_sangre']], ['cat2_huesos_suelo', ['pocos', 'muchos', 'con_craneos']]], 40, (_x, _y, m) => m < 4.4, { cada: 6 }).riega([['cue2_telarana', ['sabana', 'capullos', 'esquina']], ['cue_telarana', ['entre_rocas', 'con_presa']]], 34, (_x, _y, m) => m < 2.6, { cada: 7 });
+  return p;
+}
+
+/**
+ * La Cueva del Pastor. Se entra por el redil que Edrin armó para que no se mojaran las ovejas. Hay dos caminos al fondo, por arriba (donde quedaron las ovejas y los cencerros que todavía suenan) y por abajo (el manantial y
+ * la cocina), y los dos dan a su mesa. Entre el redil y la mesa hay un paso tapado de piedras: él mismo lo tapó, y es él quien lo rompe.
+ */
+export function pastor(def: DefZona, semilla: number): Plano {
+  const p = new Plano(def, 'cueva', '', semilla, { W: 175, H: 155 });
+  p.tunel([[6, 78], [18, 78]], 6, 1).punto('S', 7, 78).camara('E', 30, 78, 15, 1);
+  p.tunel([[36, 66], [44, 54], [54, 48]], 6, 1).camara('O', 66, 40, 15, 0).tunel([[80, 34], [92, 26], [100, 26]], 6, 0).camara('C', 112, 25, 12, 0).tunel([[122, 30], [132, 38], [138, 48]], 6, 0).camara('V', 146, 54, 10, 0).tunel([[144, 62], [140, 70]], 7, 0);
+  p.tunel([[38, 90], [46, 102], [52, 110]], 6, 1).camara('M', 62, 120, 14, 0).tunel([[76, 124], [88, 130], [96, 128]], 6, 1).camara('K', 108, 124, 13, 2).tunel([[120, 118], [128, 110], [132, 102]], 7, 1);
+  p.camara('B', 132, 86, 21, 2); p.tunel([[112, 84], [92, 80], [72, 78], [44, 78]], 6, 0).camara('t', 78, 80, 8, 0);
+  p.tunel([[112, 14], [112, 9]], 4, 0).camara('x', 122, 8, 6, 0); p.tunel([[56, 130], [46, 138], [38, 140]], 4, 0).camara('y', 30, 142, 8, 0); p.tunel([[154, 52], [162, 48]], 4, 0).camara('z', 167, 44, 6, 0);
+  p.roer(1.4); p.hueco(150, 86, 0.1, 0.1, 0); for (const [x, y, r] of [[122, 76, 2.4], [143, 80, 2.2], [126, 97, 2.6]] as const) p.hueco(x, y, r, r, 0);
+  for (let y = 108; y < 134; y++) for (let x = 48; x < 78; x++) { const o = y * p.W + x; if (p.cel[o] === PISO && Math.hypot((x - 64) / 10, (y - 121) / 8) < 1) p.som[o] = 1; }
+  p.cuestas({ S: 0.8, E: 0.2, O: 1.8, C: 2.8, V: 1.4, M: -1.6, K: -2, B: -0.6, t: 0, x: 3.4, y: -2.2, z: 2 });
+  p.salida('a1_paramo', 'S', 'cueva', [1, 0], 7); p.jefe = { cx: p.en.B[0] + 4, cy: p.en.B[1], r: 15 };
+  p.lugar('E', 13, ['El Redil', 'The Fold'], ['Contó las ovejas con rayas en la pared. Las rayas siguen después de la última oveja.', 'He counted the sheep with scratches on the wall. The scratches go on after the last sheep.']).lugar('O', 13, ['Las Ovejas', 'The Sheep']).lugar('C', 11, ['El Cencerro', 'The Bell'], ['Suena uno solo, muy despacio. No hay oveja que lo lleve.', 'Only one rings, very slowly. No sheep is wearing it.'], 'hito').lugar('M', 12, ['El Manantial', 'The Spring']).lugar('K', 11, ['La Cocina', 'The Kitchen'], ['La olla sigue tibia. La cuchara es del tamaño de tu brazo.', 'The pot is still warm. The spoon is as long as your arm.']).lugar('B', 18, ['La Mesa de Edrin', 'Edrin\'s Table'], undefined, 'hito').lugar('y', 7, ['El Dibujo del Pastor', 'The Shepherd\'s Drawing'], ['Dos hermanos de la mano, pintados con carbón. A uno le crecieron dientes después.', 'Two brothers hand in hand, drawn in charcoal. One of them was given teeth later.'], 'desvio').lugar('x', 6, ['El Campanillero', 'The Bell Loft'], undefined, 'desvio');
+  // el redil: cercas, paja y lo que quedó
+  for (const [dx, dy, v] of [[-7, -9, 'x'], [-3, -9, 'x'], [1, -9, 'rota_x'], [8, -6, 'y'], [8, -2, 'rota_y'], [-6, 8, 'x'], [-2, 8, 'rota_x'], [4, 8, 'x']] as const) p.pon('camp_cerca', v, 'E', { dx, dy }); for (const [dx, dy, v] of [[-6, -6, 'pila'], [4, -6, 'suelto'], [-5, 5, 'suelto'], [3, 4, 'fardo']] as const) p.pon('camp_heno', v, 'E', { dx, dy }); p.pon('cue_campamento', 'frio', 'E', { dx: -2, dy: -3 });
+  for (const [s, dx, dy, id, v] of [['O', -6, -7, 'cue_costillar', 'costillar'], ['O', 6, 5, 'cue_costillar', 'con_craneo'], ['O', -8, 5, 'campo_craneo_animal', 'carnero'], ['O', 3, -9, 'campo_craneo_animal', 'carnero'], ['O', 9, -3, 'campo_craneo_animal', 'ciervo'], ['O', 0, 8, 'cue_huesos', 'con_sangre'], ['C', 0, -6, 'for2_campana', 'colgada'], ['K', -4, -6, 'inf2_caldero', 'restos'], ['K', 5, -7, 'inf2_ganchos', 'cuerpos'], ['K', -7, 4, 'campo_craneo_animal', 'carnero'], ['K', 6, 5, 'cue_costillar', 'con_craneo'], ['B', -2, -16, 'cue_costillar', 'con_craneo'], ['B', 12, -8, 'cue_costillar', 'hundido'], ['B', -14, 8, 'campo_craneo_animal', 'carnero'], ['B', 10, 13, 'campo_craneo_animal', 'carnero'], ['B', -13, -9, 'campo_craneo_animal', 'carnero'], ['M', -7, -5, 'cue2_gours', 'clara'], ['M', 6, 6, 'cue2_gours', 'turquesa'], ['y', 0, -4, 'cue_campamento', 'saqueado'], ['V', 3, -5, 'cue2_aventurero', 'ladron'], ['t', 0, -4, 'cue2_pertrechos', 'mochila']] as const) p.pon(id, v, s, { dx, dy });
+  p.cofre('x', 'cerrado', { id: 'com_cofre_herrado', escondido: true }); p.cofre('y', 'cerrado', { id: 'com_cofre', escondido: true, dx: 3, dy: 2 }); p.cofre('z', 'cerrado', { id: 'com_cofre_herrado', escondido: true }); p.cofre('B', 'cerrado', { id: 'cofre_noble', dx: 14, dy: 3 }); p.cofre('K', 'cerrado', { id: 'com_cofre', dx: 8, dy: -2 }); p.cofre('t', 'cerrado', { id: 'com_cofre', dx: 2, dy: 3 });
+  for (const [s, dx, dy, v] of [['E', 11, -6, 'palo'], ['E', -9, 9, 'palo'], ['O', -11, 1, 'palo'], ['O', 10, -8, 'palo'], ['C', -8, 4, 'piedras'], ['C', 8, 5, 'piedras'], ['V', -6, -5, 'palo'], ['M', -11, 4, 'palo'], ['M', 9, -8, 'palo'], ['K', -9, -4, 'hueso'], ['K', 2, 9, 'hueso'], ['B', -17, -3, 'hueso'], ['B', -4, 18, 'hueso'], ['B', 17, 5, 'hueso'], ['B', 6, -17, 'hueso']] as const) p.pon('cue_antorcha', v, s, { dx, dy });
+  p.pelea('E', [['necrofago', 3]], { r: 5, hace: 'come' }).pelea([44, 56], [['murcielago_gigante', 4]], { r: 3 }).pelea('O', [['necrofago', 5]], { r: 6, hace: 'come' }).pelea([70, 52], [['zombi', 4]], { r: 3 }).pelea([92, 27], [['murcielago_gigante', 5]], { r: 3 }).pelea('C', [['murcielago_gigante', 7]], { r: 7, hace: 'duerme' }).pelea([132, 40], [['arana_cueva', 4]], { r: 3, surge: 'techo', vista: 7 }).pelea('V', [['necrofago', 1], ['necrofago', 4]], { calidad: 1, r: 4 });
+  p.pelea([46, 102], [['necrofago', 3]], { r: 3 }).pelea('M', [['cangrejo_cripta', 4]], { r: 6, surge: 'agua', vista: 7 }).pelea([88, 130], [['murcielago_gigante', 4]], { r: 3 }).pelea('K', [['zombi', 5], ['necrofago', 2]], { r: 6 }).pelea([126, 112], [['zombi', 4]], { r: 3 }).pelea('t', [['arana_cueva', 5]], { r: 4, surge: 'techo', vista: 6 }).pelea('y', [['zombi', 3]], { r: 3, surge: 'piso', vista: 6 }).pelea('z', [['arana_cueva', 3]], { r: 2 }).pelea('x', [['murcielago_gigante', 3]], { r: 2, hace: 'duerme' });
+  p.mec('derrumbe', [104, 83], { id: 'paso', celdas: p.celdas(104, 83, 3, 12), dato: { eje: 'z', jefe: true, nombre: ['Piedras apiladas', 'Stacked stones'], cerrada: ['Las apiló alguien muy fuerte, desde el otro lado. Pólvora, o el que las puso.', 'Someone very strong stacked them, from the other side. Powder, or whoever put them there.'] } }); p.pon('com_barril_explosivo', 'entero', [99, 80], { tag: 'romper' });
+  p.riega([['cue_huesos', ['pequeno', 'grande', 'con_sangre']], ['campo_craneo_animal', ['carnero']]], 34, (_x, _y, m) => m < 4, { cada: 7 }).riega([['cue2_estalagmitas', ['seca', 'alta', 'humeda']], ['cue2_estalactitas_caidas', ['clavada', 'rotas']], ['cue_roca', ['mediana', 'par']]], 34, (_x, _y, m) => m < 3, { cada: 8 }).riega([['cue_hongos', ['grupo', 'luz']], ['cue2_raices', ['gruesas', 'cortina']]], 18, (_x, _y, m) => m < 2.6, { cada: 10 });
   return p;
 }

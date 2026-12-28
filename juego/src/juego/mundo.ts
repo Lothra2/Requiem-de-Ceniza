@@ -2618,8 +2618,8 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
     //  bajo tierra, y los de élite un poco más. El jefe sigue despertando por su sala)
     const bajo = j.zona.tipo === 'mazmorra', vista = vistaVida(m, (globalThis as any).__vistaVieja ? (m.calidad >= 3 ? 9 : 8) : m.calidad >= 3 ? 9 : m.calidad >= 1 ? (bajo ? 12 : 15) : bajo ? 11 : 13); // (el que está en lo suyo mira menos: vida_monstruos.ts)
     // los jefes despiertan por cercanía a su sala, aunque un muro los tape (si no, quedan quietos hasta verte)
-    const esJefe = !!(m.def.jefe || m.def.ia === 'jefe');
-    if (!h.muerto && ((esJefe && dh < 7 + (m.escala ?? 1) * 2) || (dh < vista && (dh < 3 || lineaLibre(j.zona, m.x, m.y, h.x, h.y))))) {
+    const esJefe = !!(m.def.jefe || m.def.ia === 'jefe'), v3 = (m as any).vista3d as number | undefined; // (v3: los jefes de los mapas dibujados en 3D despiertan a la distancia de su sitio)
+    if (!h.muerto && (v3 !== undefined ? dh < v3 && lineaLibre(j.zona, m.x, m.y, h.x, h.y) : (esJefe && dh < 7 + (m.escala ?? 1) * 2) || (dh < vista && (dh < 3 || lineaLibre(j.zona, m.x, m.y, h.x, h.y))))) {
       m.estado = 'perseguir'; m.objetivo = h; (m as any).alerta = alertaVoz(entre(0.12, 0.35)); sustoDespertar(j, m, h); // (movimiento vivo: gira, se sobresalta y recién viene)
       if (m.calidad >= 3 || m.def.jefe || m.def.ia === 'jefe') { j.jefe = m; (m as any).alerta = 0;
         // la primera vez que ves a un jefe de verdad: su presentación con el nombre grande y cámara lenta
@@ -2644,6 +2644,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
       }
       if (m.def.id === 'aun_saar' && !(globalThis as any).__aunHorneado) { m.estado = 'dormido'; m.acc = 'quieto'; return; } // (hasta que lo despiertan es un montón de mármol roto: no pasea)
       // deambular cerca de su lugar
+      if ((m as any).jefe3d) { m.estado = 'dormido'; m.acc = 'quieto'; return; } // (mapas dibujados en 3D: el jefe duerme en su sitio)
       if (m.pensar <= 0) { m.pensar = entre(2, 5); m.estado = R() < 0.5 ? 'deambular' : 'dormido'; (m as any).dest = [m.ox + entre(-3, 3), m.oy + entre(-3, 3)]; }
       if (m.estado === 'deambular' && (m as any).dest) { if (moverHacia(j, m, (m as any).dest[0], (m as any).dest[1], m.vel * 0.4, dt, true)) { m.estado = 'dormido'; m.acc = 'quieto'; } else m.acc = 'caminar'; }
       else { m.acc = 'quieto'; if (R() < dt * 0.22) m.dir = DIRS[(DIRS.indexOf(m.dir) + (R() < 0.5 ? 1 : 7)) % 8]; }
@@ -2689,7 +2690,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
     if (ol.cd <= 0) {
       ol.cd = 6;
       let libres = 4 - acompanantes(j, m);
-      while (libres-- > 0 && ol.ids.length) { const q = lejosDelJefe(j, m); const nm = crearMonstruo(MONSTRUOS[ol.ids.pop()!], m.nivel, q[0] + 0.5, q[1] + 0.5, 0, h.d.dificultad); nm.estado = 'perseguir'; j.monstruos.push(nm); efecto(j, 'circulo_invocacion', nm.x, nm.y); }
+      while (libres-- > 0 && ol.ids.length) { const q = lejosDelJefe(j, m); const nm = crearMonstruo(MONSTRUOS[ol.ids.pop()!], m.nivel, q[0] + 0.5, q[1] + 0.5, 0, h.d.dificultad); nm.estado = 'perseguir'; j.monstruos.push(nm); if (!(globalThis as any).__pare3d?.(j, m, nm)) efecto(j, 'circulo_invocacion', nm.x, nm.y); }
     }
   }
   // invocar

@@ -860,6 +860,8 @@ function controlar(jj: Juego, dt: number) {
   // salidas por caminar encima (bordes de exteriores)
   // sin elegirla: solo si caminas hasta el borde mismo, por el centro del umbral (antes bastaba rozarla a 1.6 casillas)
   if (!zonaPendiente && jj.zona.tipo !== 'mazmorra') for (const s of jj.zona.salidas) if (!s.obj && dist(h.x, h.y, s.cx + 0.5, s.cy + 0.5) < 0.85 && (h.camino || h.acc === 'correr' || h.acc === 'caminar')) { zonaPendiente = { id: s.destino, entrada: s.entrada }; break; }
+  // (los mapas dibujados del acto 1 en 3D: las bocas se cruzan caminando, también bajo tierra)
+  if (!zonaPendiente) for (const s of jj.zona.salidas) if ((s as any).pisa && dist(h.x, h.y, s.cx + 0.5, s.cy + 0.5) < 1.5 && (h.camino || h.acc === 'correr' || h.acc === 'caminar')) { if (s.sello && estadoMision(h.d, s.sello) === 0) continue; zonaPendiente = { id: s.destino, entrada: s.entrada }; break; }
 }
 function revivir(jj: Juego) {
   const h = jj.heroe;
@@ -913,6 +915,8 @@ function usarObjeto(jj: Juego, o: ObjZ) {
     if (R() < 0.12) { // terror: el cofre era una trampa
       msg(jj, ['Del cofre sale un grito.', 'A scream comes from the chest.'], '#ff6060'); Sonido.susurro(); jj.sacudida = 0.4;
     }
+  } else if (o.tag === 'mec3d') {
+    (window as any).__toca3d?.(jj, o); // (los mapas dibujados del acto 1 en 3D: mundo3d/guion3d.ts)
   } else if (o.tag === 'volcar') {
     volcarBrasero(jj, o);
   } else if (o.tag === 'romper') {
@@ -1492,7 +1496,7 @@ function textoDentro(s: string, x: number, y: number, o: { color?: string; alin?
 function etiquetaPick(jj: Juego, p: Pick) {
   if (p.tipo === 'npc') { const n = (p.ref as Npc); import('./datos/npcs').then(() => { }); textoDentro(TT(npcsNombre(n.npc)), (p.x0 + p.x1) / 2, p.y0 - 6, { alin: 'center', color: '#e0e0ff' }); }
   else if (p.tipo === 'salida') { const sa = p.ref as Salida, sel = !!sa.sello && !!j && estadoMision(j.heroe.d, sa.sello) === 0 && !(window as any).__puertaVieja; tooltip(sel ? [[TT(sa.nombre), '#ffd060'], [TT(['Sellada: habla con Maestre Odrán en el Refugio', 'Sealed: speak with Master Odran at the Refuge']), '#d09080']] : [[TT(sa.nombre), '#ffd060']], (p.x0 + p.x1) / 2, p.y0 + 20); }
-  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.tag === 'cadaver' ? (E.tactil && !viejo3('__pistasTecladoViejas') ? T('Tu cuerpo (tócalo: recupera lo tuyo)', 'Your corpse (tap: take back your gear)') : T('Tu cuerpo (clic: recuperar lo tuyo)', 'Your corpse (click: take back your gear)')) : o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : o.tag === 'huella' ? T('Mirar', 'Look') : ''; if (n) textoDentro(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
+  else if (p.tipo === 'objeto') { const o = p.ref as ObjZ; const n = o.tag === 'cadaver' ? (E.tactil && !viejo3('__pistasTecladoViejas') ? T('Tu cuerpo (tócalo: recupera lo tuyo)', 'Your corpse (tap: take back your gear)') : T('Tu cuerpo (clic: recuperar lo tuyo)', 'Your corpse (click: take back your gear)')) : o.id === 'com_piedra_viaje' ? T('Piedra de viaje', 'Travel stone') : o.tag === 'baul' ? T('Baúl compartido', 'Shared chest') : o.tag === 'pista' ? T('Pista', 'Clue') : o.tag === 'reliquia' ? T('Reliquia', 'Relic') : o.tag === 'altar' ? T('Altar', 'Altar') : o.tag === 'cofre' ? (cofrePideLlave(o) ? T('Cofre cerrado con llave', 'Locked chest') : T('Cofre', 'Chest')) : o.tag === 'santuario' ? T('Santuario', 'Shrine') : o.tag === 'pozo' ? T('Pozo', 'Well') : o.tag === 'romper' ? (o.id === 'com_barril_explosivo' ? T('Barril de aceite', 'Oil barrel') : T('Urna', 'Urn')) : o.tag === 'volcar' ? T('Brasero flojo', 'Loose brazier') : o.tag === 'libro' ? T('Libro maldito', 'Cursed book') : o.tag === 'restos' ? T('Restos', 'Remains') : o.tag === 'huella' ? T('Mirar', 'Look') : o.tag === 'mec3d' ? TT(o.dato?.nombre ?? ['', '']) : ''; if (n) textoDentro(n, (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#c0c0ff' }); }
   else if (p.tipo === 'portal') textoDentro(T('Portal', 'Portal'), (p.x0 + p.x1) / 2, p.y0 - 4, { alin: 'center', color: '#80b0ff' });
   void jj;
 }

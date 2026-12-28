@@ -1,0 +1,162 @@
+{
+ "id": "brannoc",
+ "talla": 1.0,
+ "alto": 1.95,
+ "peso": 1.9,
+ "nota": "Brannoc. Siempre con el martillo en la derecha y la tenaza con el hierro al rojo en la izquierda. `martillar` pega en un yunque que le queda adelante (la cara a 0,84 m del piso y a 0,64 m de sus pies): va aparte en el grupo 1, para prenderlo solo si el taller del mapa no trae uno ahí.",
+ "variantes": [
+  {
+   "nombre": "solo",
+   "grupos": []
+  },
+  {
+   "nombre": "con su yunque",
+   "grupos": [
+    1
+   ]
+  }
+ ],
+ "taller": {
+  "que": "yunque",
+  "z": 0.64,
+  "alto": 0.84
+ },
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "luces": {
+  "luz_hierro": {
+   "color": [
+    2.7,
+    0.74,
+    0.14
+   ],
+   "alcance": 4.5,
+   "tipo": "hierro",
+   "nota": "la pieza al rojo; brilla sola (mat.a), sin llama"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     8,
+     18
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.35
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.07
+  },
+  "oficio": {
+   "clip": "martillar",
+   "mezcla": 0.45,
+   "nota": "golpe, golpe_2 y golpe_3 suenan y sueltan chispas en el yunque"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 3.34,
+   "natural": 2.83
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_a_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_b_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "pelo_barbal_1",
+    "pelo_barbal_2"
+   ],
+   "rigidez": 55,
+   "peso": 1.2,
+   "viento": 0.1,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "pelo_barbar_1",
+    "pelo_barbar_2"
+   ],
+   "rigidez": 55,
+   "peso": 1.2,
+   "viento": 0.1,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "tela_delantal_a_1",
+    "tela_delantal_a_2",
+    "tela_delantal_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_b_1",
+    "tela_delantal_b_2",
+    "tela_delantal_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_c_1",
+    "tela_delantal_c_2",
+    "tela_delantal_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

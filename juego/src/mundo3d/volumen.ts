@@ -40,11 +40,12 @@ void main() {
     else if (cl == 4) { c = mix(vec3(.3, .1, .8), vec3(1.3, .75, 2.3), smoothstep(.5, .8, n)); op = .5; }
     else if (cl == 11) { vec3 fr = vec3(.03, .029, .034) + uCielo * .09 + uRayoC * uRayoOn * .02; c = mix(vec3(.62, .13, .022), fr, smoothstep(-.1, .16, a + p.y * .12 + (n - .5) * .16)) * (.55 + n * .75); op = .8; }
     else if (cl == 2) { float lu = .5 + .5 * p.y; c = (vec3(.34, .46, .56) * (uCielo * 1.8 + uLunaC * .3 * lu) + uRayoC * uRayoOn * .16) * (.7 + n * .6); op = .2; }
-    else { vec3 base = cl == 5 ? vec3(.16, .125, .09) : cl == 6 ? vec3(.4, .43, .46) : cl == 10 ? vec3(.16, .3, .07) : vec3(.055, .05, .052); float lu = .55 + .55 * p.y; c = base * (vec3(dot(uCielo * 1.7 + uLunaC * .34 * lu, vec3(.33))) * .7 + (uCielo * 1.7 + uLunaC * .34 * lu) * .3 + uRayoC * uRayoOn * .22) * (.65 + n * .7); op = cl == 6 ? .35 : .62; if (cl == 10) c += vec3(.03, .09, .012); }
+    else if (cl == 10) { /* el veneno: vapor oscuro con vetas que brillan apenas; nunca una mancha pareja */ float ve = smoothstep(.52, .78, n), lu = dot(uCielo * 1.7 + uLunaC * .3 * (.55 + .55 * p.y), vec3(.33)); c = mix(vec3(.03, .04, .014), vec3(.085, .125, .02), ve) * (lu + .13) + vec3(.006, .017, .0015) * ve * ve; op = .1 + .26 * ve; }
+    else { vec3 base = cl == 5 ? vec3(.16, .125, .09) : cl == 6 ? vec3(.4, .43, .46) : vec3(.055, .05, .052); float lu = .55 + .55 * p.y; c = base * (vec3(dot(uCielo * 1.7 + uLunaC * .34 * lu, vec3(.33))) * .7 + (uCielo * 1.7 + uLunaC * .34 * lu) * .3 + uRayoC * uRayoOn * .22) * (.65 + n * .7); op = cl == 6 ? .35 : .62; }
     float x = 1. - exp(-de * op * vida * k * paso / R * 7.5); col += c * x * (1. - al); al += x * (1. - al); if (al > .985) break;
   }
   /* pocos escalones: lo translúcido va tramado, no lavado */
-  float n1 = cl == 2 || cl == 6 ? 6. : 4.; float A = floor(al * n1 + tr) / n1; if (A <= 0.) discard; o = vec4(col / max(al, .001) * A, A);
+  float n1 = cl == 2 || cl == 6 || cl == 10 ? 6. : 4.; float A = floor(al * n1 + tr) / n1; if (A <= 0.) discard; o = vec4(col / max(al, .001) * A, A);
 }`;
 
 const QUAD = new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3), IX = new T.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);

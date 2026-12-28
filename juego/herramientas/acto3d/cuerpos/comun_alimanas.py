@@ -149,6 +149,11 @@ class Zanca:
         for w in np.linspace(0, 1, 14):      # no llega: la caña y el dedo se acuestan
             d3, d4 = di(b3 + w * gr(58)), di(b4 + w * gr(40)); C = F - d4 * s.L[3] - d3 * s.L[2]
             if np.linalg.norm(C - A) <= alc: break
+        if np.linalg.norm(C - A) > alc:      # (la pata alzada: ahí lo que estira es apuntar la caña y el dedo hacia donde va la punta)
+            te = math.atan2(h, r)
+            for w in np.linspace(0, 1, 14):
+                d3, d4 = di(b3 + w * (te - b3)), di(b4 + w * .8 * (te - b4)); C = F - d4 * s.L[3] - d3 * s.L[2]
+                if np.linalg.norm(C - A) <= alc: break
         f = np.linalg.norm(C - A)
         if f > alc: lejos[s.k] = max(lejos.get(s.k, 0), f - alc)
         B, C2 = ma.codo(A, C, s.L[0], s.L[1], U); n = uni(np.cross(U, e)); n1 = n
@@ -161,8 +166,8 @@ class Zanca:
         return o
 class Zancudo:
     """El cuerpo: pecho (de donde cuelgan las patas), cabeza y panza. sueltos: [(hueso, número, eje)]; plomada: [(hueso, cuánto cuelga derecho)]; pistas: [(hueso, número)] corre ese hueso (número_x, _y, _z en metros, en el marco de su padre; _mx, _my, _mz en ejes del mundo); escalas: [(hueso, número)] lo hincha o lo aplasta a él solo (número_ex, _ey, _ez, 1 como está)."""
-    def __init__(s, E, patas, pecho='lomo_2', cabeza='cabeza', panza=('panza_1', 'panza_2'), sueltos=(), plomada=(), pistas=(), escalas=(), firme=.6, piso=.010):
-        s.E, s.P, s.pe, s.ca, s.pz = E, {q.k: q for q in patas}, E[pecho], None if cabeza is None else E[cabeza], [E[n] for n in panza]; s.sueltos = {}; s.plomada = {E[n]: k for n, k in plomada}; s.pistas = [(E[n], q) for n, q in pistas]; s.escalas = [(E[n], q) for n, q in escalas]; s.firme, s.piso = firme, piso; s.lejos = {}; s.anota = []; s.anotaE = []; s.de = {i: (q, j) for q in s.P.values() for j, i in enumerate(q.h)}
+    def __init__(s, E, patas, pecho='lomo_2', cabeza='cabeza', panza=('panza_1', 'panza_2'), sueltos=(), plomada=(), pistas=(), escalas=(), firme=.6, piso=.010, tras=()):
+        s.tras = {}; [s.tras.setdefault(E[n], []).append((q, e)) for n, q, e in tras]; s.E, s.P, s.pe, s.ca, s.pz = E, {q.k: q for q in patas}, E[pecho], None if cabeza is None else E[cabeza], [E[n] for n in panza]; s.sueltos = {}; s.plomada = {E[n]: k for n, k in plomada}; s.pistas = [(E[n], q) for n, q in pistas]; s.escalas = [(E[n], q) for n, q in escalas]; s.firme, s.piso = firme, piso; s.lejos = {}; s.anota = []; s.anotaE = []; s.de = {i: (q, j) for q in s.P.values() for j, i in enumerate(q.h)}
         for n, q, e in sueltos: s.sueltos.setdefault(E[n], []).append((q, e))
     def posar(s, p):
         E, g, r = s.E, lambda k, d=0.0: float(p.get(k, d)), math.radians; n = len(E); R, O = [None] * n, [None] * n; Rb = ry(r(g('guinada'))) @ rx(r(g('cabeceo'))) @ rz(r(g('alabeo'))); raiz = v3(g('x'), g('y'), g('z')); G = dict(x=rx, y=ry, z=rz); ex = {i: v3(g(q + '_x'), g(q + '_y'), g(q + '_z')) for i, q in s.pistas}; mun = {i: v3(g(q + '_mx'), g(q + '_my'), g(q + '_mz')) for i, q in s.pistas if any(q + e in p for e in ('_mx', '_my', '_mz'))}; s.anotaE.append([(g(q + '_ex', 1), g(q + '_ey', 1), g(q + '_ez', 1)) for _, q in s.escalas]); pat = None; su = {E[n]: q for n, q in (p.get('_sueltas') or {}).items()}
@@ -182,6 +187,7 @@ class Zancudo:
                 Q = pat[j]
             for q, e in s.sueltos.get(i, ()): Q = Q @ G[e](r(g(q)))
             if i in s.plomada: d = Q @ v3(0, 0, 1); Q = ma.slerp(Q, ry(math.atan2(d[0], d[2])) if abs(d[1]) < .97 else np.eye(3), s.plomada[i])
+            for q, e in s.tras.get(i, ()): Q = Q @ G[e](r(g(q)))
             R[i] = Q
         s.anota.append([ex[i] for i, _ in s.pistas]); return raiz, np.stack([R[i] if E.p[i] < 0 else R[E.p[i]].T @ R[i] for i in range(n)])
     def _pata(s, q, p, A, Rt):
@@ -234,6 +240,15 @@ def hornear(B, *a, **k):
         X = np.array(de, float).reshape(n, -1, 3) if L else np.zeros((n, 0, 3)); r = {B.E.n[i]: X[:, j] for j, (i, _) in enumerate(L) if np.abs(X[:, j] - quieto).max() > 1e-6}
         if r: c[q] = r
     return c
+def pendulo(X, dt, hz, freno, bucle=False, tope=1.2):
+    """Algo que cuelga de un punto que se mueve (X: cuadros x 3): cuánto se aparta de la plomada, en x y en z, en unidades de su largo (hz: su vaivén propio)."""
+    X = np.asarray(X, float); n = len(X); w = 2 * math.pi * hz; L = 9.8 / w ** 2
+    if bucle: d = X[-1] - X[0]; X = np.concatenate([X[:-1] + d * k for k in range(5)] + [X[-1:] + 4 * d])
+    A = np.gradient(np.gradient(X, dt, axis=0), dt, axis=0); K = np.array([.25, .5, .25]); A = np.stack([np.convolve(np.pad(A[:, k], 1, mode='edge'), K, 'valid') for k in range(3)], 1); q, v, o = np.zeros(2), np.zeros(2), []; m = 12
+    for i in range(len(X)):
+        o.append(q.copy())
+        for _ in range(m): v = v + (-w * w * (1 + np.clip(A[i, 1] / 9.8, -.8, 2)) * q - 2 * freno * w * v - A[i, [0, 2]] / L) * dt / m; q = q + v * dt / m; q = np.clip(q, -tope, tope)
+    o = np.array(o); return np.concatenate([o[4 * (n - 1):4 * (n - 1) + n - 1], o[4 * (n - 1):4 * (n - 1) + 1]]) if bucle else o
 def pose(E, clip, i):
     """La posición y el giro de cada hueso en el mundo (con las pistas), como los arma cuerpo.ts."""
     Q = cb.m_de(clip['q'][i]); pi = {E[n]: X[i] for n, X in (clip.get('pistas') or {}).items()}; n = len(E); R, O = np.empty((n, 3, 3)), np.empty((n, 3))
@@ -253,7 +268,7 @@ def tira(P, E, clip, cuadros, ruta=None, az=60, el=20, ppm=150, tam=(200, 150), 
     if lejos: P.T = P.T2
     for i in cuadros: V, N = puesta(E, P, clip, i); L.append(cb.foto(P, az, el, ppm, tam, centro, ss, luz, V=V, N=N, grupos=grupos))
     P.T = T; im = cb.pegar(L, col or len(L), 1); return cb.guardar(im, ruta) if ruta else im
-def guarda(ruta, ident, alto, P, E, clips, extra=None):
+def guarda(ruta, ident, alto, P, E, clips, extra=None, alias=None):
     """El `.c3d` de comun_bestias.py y, si hay, las pistas de cada clip (`t` corrimiento, `e` tamaño) al final del binario."""
     cb.escribir_c3d(ruta, ident, alto, P, E, clips, extra=extra); con = {c['n']: c for c in clips if c.get('pistas') or c.get('escalas')}
     b = open(ruta, 'rb').read(); n = struct.unpack('<I', b[4:8])[0]; J = json.loads(b[8:8 + n]); B = bytearray(b[8 + n:]); nom = {q: i for i, q in enumerate(E.n)}
@@ -268,6 +283,7 @@ def guarda(ruta, ident, alto, P, E, clips, extra=None):
                 while len(B) % 4: B.append(0)
                 r.setdefault(nom[h], {})[letra] = len(B); B.extend(X.astype('<f4').tobytes())
         c['pistas'] = [dict(hueso=h, **o) for h, o in r.items()]
+    for otro, uno in (alias or {}).items(): J['clips'].append(dict(next(c for c in J['clips'] if c['n'] == uno), n=otro))      # (el mismo clip con otro nombre: no pesa)
     t = json.dumps(J, separators=(',', ':'), ensure_ascii=False).encode(); t += b' ' * (-len(t) % 4); open(ruta, 'wb').write(b'C3D1' + struct.pack('<I', len(t)) + t + bytes(B)); print(f'  {len(con)} clips con pistas: {(8 + len(t) + len(B)) / 1024:.0f} KB')
 def _examen(lb, ident, r, perdona):
     """Corre el examen y perdona solo lo que en este cuerpo no aplica (el que vuela no tiene patas en el piso)."""

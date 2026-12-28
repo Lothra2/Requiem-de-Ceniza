@@ -1,0 +1,160 @@
+{
+ "id": "arana_reina",
+ "talla": 1.0,
+ "alto": 2.1,
+ "peso": 3.2,
+ "nota": "La Madre del Pozo, jefa de la Guarida: 4,2 m de pata a pata. Una sola, sin variantes.",
+ "cortes": false,
+ "notaCortes": "al morir corre morir_1 entero: el brocal se parte y rueda, y queda así",
+ "variantes": [
+  {
+   "n": "madre",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": ["cuelga_soga_1", "cuelga_soga_2", "cuelga_soga_3"],
+   "rigidez": 5,
+   "peso": 1.6,
+   "viento": 0.05,
+   "freno": 0.12,
+   "fija": true,
+   "nota": "la soga con el balde: su vaivén ya viene calculado en cada clip"
+  },
+  {
+   "huesos": ["tela_a_1", "tela_a_2"],
+   "rigidez": 12,
+   "peso": 0.3,
+   "viento": 1.0,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_b_1", "tela_b_2"],
+   "rigidez": 12,
+   "peso": 0.3,
+   "viento": 1.0,
+   "freno": 0.3
+  }
+ ],
+ "luces": {
+  "luz_pozo": {
+   "color": [2.3, 0.8, 0.19],
+   "alcance": 8,
+   "llama": 0,
+   "nota": "la ceniza tibia del fondo: sale para arriba y alumbra la viga, las crías y el piso de alrededor"
+  }
+ },
+ "mira": {
+  "huesos": {
+   "lomo_2": 0.06,
+   "cabeza": 0.3
+  },
+  "giroMax": 42,
+  "alzaMax": 22
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.3,
+   "nota": "se frota las manos"
+  },
+  "espera": [
+   {
+    "clip": "tejer",
+    "mezcla": 0.4,
+    "cada": [9, 20],
+    "veces": [1, 2],
+    "nota": "teje con las patas de atrás"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.15
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "nota": "las dos patas de adelante como lanzas (golpe)"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "nota": "barrido de su pata izquierda (golpe)"
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.08,
+   "nota": "escupe (suelta)"
+  },
+  "salto": {
+   "clip": "salto",
+   "mezcla": 0.08
+  },
+  "parir": {
+   "clip": "parir",
+   "mezcla": 0.15,
+   "nota": "ladea el pozo y se vuelca (suelta: ahí salen las arañas de verdad)"
+  },
+  "rugir": {
+   "clip": "rugir",
+   "mezcla": 0.15,
+   "nota": "evento ruge"
+  },
+  "tejer": {
+   "clip": "tejer",
+   "mezcla": 0.3
+  },
+  "dormir": {
+   "clip": "dormida",
+   "mezcla": 0.0,
+   "sale": "despertar",
+   "nota": "bucle: el pozo del pueblo hundido en telaraña"
+  },
+  "despertar": {
+   "clip": "despertar",
+   "mezcla": 0.0,
+   "nota": "su presentación: sigue a dormida desde cualquier momento y termina en quieto. Eventos tiembla, rompe, alza, ruge"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.1,
+    "queda": true,
+    "nota": "eventos cae, parte (el brocal se abre), rueda"
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.978,
+   "natural": 2.38,
+   "hasta": 3.2
+  },
+  {
+   "clip": "correr",
+   "zancada": 3.723,
+   "natural": 4.65,
+   "desde": 3.2
+  }
+ ],
+ "mezclaMarchas": 0.18
+}

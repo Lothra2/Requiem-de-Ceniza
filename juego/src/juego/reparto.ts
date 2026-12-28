@@ -231,7 +231,7 @@ export function repartir(z: Zona, sitios: SitioTirado[], llegada: [number, numbe
  * el grupo. Devuelve el punto al que va este cuerpo (o null si está en su sitio).
  */
 export function pasoRonda(z: Zona, m: Mon, t: number): [number, number] | null {
-  const rd: Ronda | undefined = (m as any).ronda; if (!rd) return null;
+  const rd: Ronda | undefined = (m as any).ronda; if (!rd) return null; if ((rd as any).pts) return (globalThis as any).__patrulla3d(z, m, t); // (mapas dibujados del acto 1 en 3D)
   if (t >= rd.prox) {
     rd.prox = t + entre(6, 14);
     for (let k = 0; k < 10; k++) {

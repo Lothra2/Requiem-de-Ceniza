@@ -1,11 +1,11 @@
 // Qué zonas del acto 1 tienen mapa dibujado a mano, y de dónde lo toma la lógica (juego/mundo.ts pregunta por `__plano3d` antes de generar una zona).
 import type { DefZona, Zona } from '../../mundo/zona';
 import type { Plano } from './plano';
-import { guarida1 } from './cuevas';
+import { guarida1, guarida2, pastor } from './cuevas';
 import { cripta } from './criptas';
 import './poblar3d';
 const G = globalThis as any;
-export const PLANOS: Record<string, (def: DefZona, semilla: number) => Plano> = { a1_guarida1: guarida1, a1_cripta: cripta };
+export const PLANOS: Record<string, (def: DefZona, semilla: number) => Plano> = { a1_guarida1: guarida1, a1_guarida: guarida2, a1_pastor: pastor, a1_cripta: cripta };
 export const planoDe = (z: Zona | null | undefined): Plano | null => ((z as any)?.plano as Plano) ?? null;
 /** La zona dibujada, o nada si esa tierra se genera como siempre. */
 export function zonaDibujada(def: DefZona, semilla: number): Zona | null { const f = PLANOS[def.id]; if (!f || G.__sinPlanos) return null; const p = f(def, semilla), z = p.zona(); if (import.meta.env?.DEV) { const q = f(def, semilla).revisa(); if (q.length) console.warn('plano ' + def.id + ': ' + q.join(' · ')); } return z; }

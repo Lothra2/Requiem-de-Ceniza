@@ -1,0 +1,329 @@
+{
+ "id": "monja_hueca",
+ "talla": 1.0,
+ "alto": 1.76,
+ "peso": 1.1,
+ "cortes": false,
+ "grupos": {
+  "1": "el cirio y la mano que lo agarra",
+  "2": "el libro de horas",
+  "3": "la media máscara",
+  "4": "los dos puntos fríos",
+  "5": "la mano derecha abierta",
+  "6": "la llama azul"
+ },
+ "nota": "La monja hueca: no hay nadie adentro, así que no se le corta nada: morir_1 es el hábito que cae vacío y queda hecho un montón. Se mueve de a golpecitos; si el motor puede, que gire igual (en pasos de unos 15 grados).",
+ "variantes": [
+  {
+   "n": "cirio",
+   "grupos": [
+    1,
+    4,
+    6
+   ],
+   "peso": 4
+  },
+  {
+   "n": "libro",
+   "grupos": [
+    2,
+    4,
+    5
+   ],
+   "peso": 3
+  },
+  {
+   "n": "mascara",
+   "grupos": [
+    3,
+    4,
+    5
+   ],
+   "peso": 3
+  }
+ ],
+ "luces": {
+  "luz_cirio": {
+   "color": [
+    0.55,
+    1.45,
+    2.9
+   ],
+   "alcance": 7.5,
+   "tipo": "vela",
+   "grupo": 6,
+   "nota": "la llama azul ya viene en la malla (grupo 6)"
+  }
+ },
+ "apagaAlMorir": [
+  4,
+  6
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.3
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     8,
+     18
+    ],
+    "nota": "se lleva la mano al hueco; evento hoja: la hoja del libro se da vuelta sola"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.06
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.07,
+    "prob": 3,
+    "nota": "se quiebra y la mano se le sale de la manga"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "prob": 2,
+    "nota": "las dos manos suben solas y caen"
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.1,
+   "nota": "el aliento helado sale del hueco de la cara: junta, suelta, corta"
+  },
+  "cantar": {
+   "clip": "cantar",
+   "mezcla": 0.4,
+   "nota": "bucle para los coros"
+  },
+  "rezar": {
+   "clip": "rezar",
+   "mezcla": 0.4,
+   "sale": "rezar_sale",
+   "nota": "de rodillas"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.16
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.05,
+    "nota": "cae: el montón toca el piso; rompe: las manos"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.05
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.4,
+   "nota": "de esquina en esquina: toca y toca_2",
+   "zancada": 3.4,
+   "natural": 2.12
+  },
+  {
+   "clip": "correr",
+   "desde": 3.4,
+   "nota": "quebrada por la cintura",
+   "zancada": 5.0,
+   "natural": 5.21
+  },
+  {
+   "clip": "rodear_l",
+   "zancada": 2.9,
+   "natural": 1.81
+  },
+  {
+   "clip": "rodear_r",
+   "zancada": 2.9,
+   "natural": 1.81
+  }
+ ],
+ "mezclaMarchas": 0.22,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.8,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.8,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_c_1",
+    "tela_c_2",
+    "tela_c_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.8,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_d_1",
+    "tela_d_2",
+    "tela_d_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.8,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_e_1",
+    "tela_e_2",
+    "tela_e_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.8,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2",
+    "tela_f_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.8,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_g_1",
+    "tela_g_2",
+    "tela_g_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.8,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_h_1",
+    "tela_h_2",
+    "tela_h_3"
+   ],
+   "rigidez": 30,
+   "peso": 0.8,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_va_1",
+    "tela_va_2"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.35,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_vb_1",
+    "tela_vb_2"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.35,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_vc_1",
+    "tela_vc_2"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.35,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_vd_1",
+    "tela_vd_2"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.35,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_ml_1",
+    "tela_ml_2"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_mr_1",
+    "tela_mr_2"
+   ],
+   "rigidez": 30,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

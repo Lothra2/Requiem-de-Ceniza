@@ -1,0 +1,255 @@
+{
+ "id": "esqueleto_arquero",
+ "talla": 1.0,
+ "alto": 1.75,
+ "peso": 0.9,
+ "cortes": false,
+ "grupos": {
+  "4": "calavera de ciervo",
+  "7": "la venda de los ojos",
+  "13": "manto del hombro del arco",
+  "14": "capucha de mortaja",
+  "15": "el brillo de la brasa",
+  "16": "la lápida"
+ },
+ "nota": "El arquero de los Olvidados. No se corta: se desarma, igual que el esqueleto (surgir arranca del montón de morir_1 y huesos es ese montón en bucle). La flecha en la mano es del cuerpo: aparece al tomarla y se va en el momento de la suelta.",
+ "variantes": [
+  {
+   "n": "arquero",
+   "grupos": [
+    15,
+    16
+   ],
+   "peso": 4
+  },
+  {
+   "n": "encapuchado",
+   "grupos": [
+    14,
+    15
+   ],
+   "peso": 3
+  },
+  {
+   "n": "ciego",
+   "grupos": [
+    7,
+    13,
+    15
+   ],
+   "peso": 3
+  },
+  {
+   "n": "guardabosque",
+   "grupos": [
+    13,
+    14,
+    15
+   ],
+   "peso": 2
+  },
+  {
+   "n": "cornudo",
+   "grupos": [
+    4,
+    13,
+    15,
+    16
+   ],
+   "peso": 0,
+   "talla": 1.12
+  }
+ ],
+ "luces": {
+  "luz_pecho": {
+   "color": [
+    0.95,
+    2.1,
+    1.6
+   ],
+   "alcance": 5.5,
+   "tipo": "brasa fría",
+   "nota": "la brasa que lo mantiene armado: en las muertes y en huesos queda bajo el piso"
+  }
+ },
+ "apagaAlMorir": [
+  15
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.2
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.2,
+    "cada": [
+     7,
+     16
+    ],
+    "prob": 1,
+    "nota": "castañetea y la cabeza le da casi la vuelta"
+   },
+   {
+    "clip": "quieto_3",
+    "mezcla": 0.2,
+    "cada": [
+     7,
+     16
+    ],
+    "prob": 1,
+    "nota": "prueba el tendón"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.06
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0
+  },
+  "huesos": {
+   "clip": "huesos",
+   "mezcla": 0
+  },
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.06,
+   "nota": "el tiro entero: busca la flecha en la calavera, la monta, tensa en tres tirones, apunta y suelta"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.06,
+    "prob": 3,
+    "nota": "de pie"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.06,
+    "prob": 2,
+    "nota": "agachado, con el arco cruzado"
+   }
+  ],
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.03
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.03
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.06
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.4,
+   "zancada": 2.497,
+   "natural": 2.4
+  },
+  {
+   "clip": "correr",
+   "desde": 3.4,
+   "zancada": 3.723,
+   "natural": 5.64
+  }
+ ],
+ "mezclaMarchas": 0.14,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2"
+   ],
+   "rigidez": 30,
+   "peso": 1.0,
+   "viento": 0.4,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.0,
+   "viento": 0.4,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.0,
+   "viento": 0.4,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_m_1",
+    "tela_m_2",
+    "tela_m_3"
+   ],
+   "rigidez": 26,
+   "peso": 1.1,
+   "viento": 0.5,
+   "freno": 0.45,
+   "fija": true,
+   "grupo": [
+    13
+   ]
+  },
+  {
+   "huesos": [
+    "tela_v_1",
+    "tela_v_2",
+    "tela_v_3"
+   ],
+   "rigidez": 14,
+   "peso": 0.8,
+   "viento": 1.0,
+   "freno": 0.35,
+   "grupo": [
+    7
+   ]
+  },
+  {
+   "huesos": [
+    "tela_lapida_1",
+    "tela_lapida_2"
+   ],
+   "rigidez": 40,
+   "peso": 1.6,
+   "viento": 0.02,
+   "freno": 0.4,
+   "grupo": [
+    16
+   ]
+  }
+ ]
+}

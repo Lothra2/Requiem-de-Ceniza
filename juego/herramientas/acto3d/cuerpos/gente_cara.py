@@ -54,7 +54,7 @@ def linea(p, P):
     d = np.full(len(p), 9.0)
     for a, b in zip(P, P[1:]): a, b = np.array(a, float), np.array(b, float); t = np.clip(((p - a) @ (b - a)) / ((b - a) @ (b - a) + 1e-12), 0, 1); d = np.minimum(d, np.linalg.norm(p - a - t[:, None] * (b - a), axis=1))
     return d
-def pinta_piel(V, N, T, tg, p, q, tono, s0=100, lejos=False, ojo=(.30, .34, .30), labio=None, rubor=1.0, ojera=1.0, arruga=0.0, barba=0.0, barba_c=(.34, .32, .32), ceja=None, ceja_g=1.0, ceja_alza=0.0, ceniza=.5, pecas=0.0, cicatriz=(), escote=.42, rapado=None, tizne=0.0, quema=(), extra=None):
+def pinta_piel(V, N, T, tg, p, q, tono, s0=100, lejos=False, iris=(.30, .34, .30), labio=None, rubor=1.0, ojera=1.0, arruga=0.0, barba=0.0, barba_c=(.34, .32, .32), ceja=None, ceja_g=1.0, ceja_alza=0.0, ceniza=.5, pecas=0.0, cicatriz=(), escote=.42, rapado=None, tizne=0.0, quema=(), extra=None):
     """El color de la cara. `p`: los puntos en el sentido de la cabeza. `lejos`: la del nivel liviano, que se ve a un punto cada 2 cm: la cuenca y la boca más grandes y oscuras, que si no la cara es un manchón."""
     q = {**CARA, **q}; tono = np.asarray(tono, float); x, y, z = p.T; ax = np.abs(x); F2 = np.stack([ax, y], 1); la, ox, bo, na, an = q['largo'], q['ojos_x'], q['boca'], q['nariz'], q['ancho']; ad = sm(.012, .050, z); n1, n2, n3 = rn(p, 26, s0, 3), rn(p, 70, s0 + 1, 2), rn(p, 11, s0 + 2, 3); cv = C.hondo(V, N, T, 3)
     ROJO, SOMBRA = mez(tono, c3(.700, .330, .270), .50), tono * c3(.600, .475, .455); labio = ROJO * [.88, .72, .72] if labio is None else np.asarray(labio, float); K = np.tile(tono, (len(p), 1)); K = mez(K, tono * [.90, .87, .86], sm(-.1, .5, n1) * .5); K = mez(K, np.minimum(tono * [1.09, 1.07, 1.04], 1), sm(.05, .6, -n3) * .45)
@@ -67,7 +67,7 @@ def pinta_piel(V, N, T, tg, p, q, tono, s0=100, lejos=False, ojo=(.30, .34, .30)
         for a, b in (((.0530, .0030), (.0690, .0110)), ((.0540, -.0030), (.0710, -.0030)), ((.0530, -.0090), (.0680, -.0170))): K = mez(K, SOMBRA, arruga * .60 * sm(.0026, .0008, linea(F2, [a, b])) * sm(0, .02, z))
         K = mez(K, SOMBRA, arruga * .55 * sm(.0026, .0008, linea(F2, [(.0060, .0180), (.0050, .0320)])) * ad); K = mez(K, SOMBRA, arruga * .60 * sm(.0030, .0010, linea(F2, [(.0310 * bo, -.0660 * la), (.0350 * bo, -.0860 * la)])) * ad); K = mez(K, SOMBRA, arruga * .5 * sm(.52, .36, cv))
     if barba: ba = sm(-.028, -.046, y + .30 * np.maximum(0, .030 - ax) * (ax > .012)) * sm(-.132, -.100, y) * sm(-.030, .005, z) + .9 * np.exp(-((y + .0480 * la) / .0060) ** 2) * sm(.034, .024, ax) * ad; K = mez(K, np.asarray(barba_c, float), np.clip(ba, 0, 1) * barba * (.62 + .38 * sm(-.3, .4, rn(p, 160, s0 + 5, 2))))
-    if rapado is not None: thr = np.interp(z, [-.10, -.05, -.012, .030, .060, .080], [-.045, -.034, .010, .030, .060, .070]); K = mez(K, np.asarray(rapado[0], float), rapado[1] * sm(-.006, .007, y - thr + .003 * n2) * (.70 + .30 * sm(-.3, .4, rn(p, 170, s0 + 6, 2))))                   # la cabeza rapada: la sombra del pelo que quiere volver
+    if rapado is not None: thr = np.interp(z, [-.10, -.05, -.012, .030, .060, .080], [-.045, -.034, .010, .030, .060, .070]); K = mez(K, np.asarray(rapado[0], float), rapado[1] * sm(-.013, .015, y - thr + .005 * n2) * (.70 + .30 * sm(-.3, .4, rn(p, 170, s0 + 6, 2))))                   # la cabeza rapada: la sombra del pelo que quiere volver
     if tizne: K = mez(K, c3(.120, .105, .100), np.clip(tizne * (.85 * sm(.12, .55, n3 + .35 * n1) * sm(-.02, .04, z) + .35 * sm(.0, .5, n1)), 0, .85))
     for (cx, cy, cz), r_, m_ in quema: K = mez(K, mez(ROJO, tono * [1.02, .80, .74], .45) * (1 - .35 * sm(.0, .6, n2))[:, None], m_ * sm(1.15, .75, np.linalg.norm((p - np.array([cx, cy, cz])) / r_, axis=1) + .25 * n1))
     if pecas: K = mez(K, tono * [.78, .60, .50], pecas * .7 * sm(.28, .50, rn(p, 190, s0 + 7, 1)) * np.exp(-((ax - .024) / .026) ** 2 - ((y + .018) / .016) ** 2) * ad)
@@ -76,7 +76,7 @@ def pinta_piel(V, N, T, tg, p, q, tono, s0=100, lejos=False, ojo=(.30, .34, .30)
     if ceja is not None:
         d = linea(F2, [(.0075, .0150 + .0010 * ceja_alza), (.0200, .0205 + .0030 * ceja_alza), (.0350, .0225 + .0035 * ceja_alza), (.0525, .0140 + .0010 * ceja_alza)]); g = .0042 * ceja_g * np.interp(ax, [.006, .016, .036, .053], [.75, 1.0, .85, .35]); K = mez(K, np.asarray(ceja, float) * (.9 + .25 * rn(p, (190, 60, 60), s0 + 9))[:, None], sm(g * 1.35, g * .7, d) * sm(.030, .050, z) * .95)
     pe = sm(.0045, .0012, linea(F2, [(ox - .0165, .0010 - .003 * q['parpado']), (ox, .0052 - .0120 * q['parpado']), (ox + .0170, -.0015 - .003 * q['parpado'])])) * sm(.055, .068, z); K = mez(K, c3(.110, .070, .062), pe * .85)                                                         # la pestaña de arriba: lo que dibuja el ojo
-    e_ = tg == 3; r = np.hypot(ax - ox, y + .0030); co = np.where((r < .0030)[:, None], c3(.040, .036, .040), np.where((r < .0072)[:, None], np.asarray(ojo, float), c3(.640, .600, .555))); K[e_] = (co * (1 - .40 * sm(-.004, .004, y))[:, None])[e_]
+    e_ = tg == 3; r = np.hypot(ax - ox, y + .0030); co = np.where((r < .0030)[:, None], c3(.040, .036, .040), np.where((r < .0072)[:, None], np.asarray(iris, float), c3(.640, .600, .555))); K[e_] = (co * (1 - .40 * sm(-.004, .004, y))[:, None])[e_]
     if lejos: K = mez(K, SOMBRA * .42, .94 * sm(1.18, .78, np.hypot((ax - ox + .001) / .0190, (y - .0010) / .0118)) * sm(.045, .060, z)); K = mez(K, labio * .50, .92 * sm(1.18, .78, np.hypot(x / (.0265 * bo), (y - yb) / .0085)) * sm(.062, .076, z))
     ce = ceniza * np.clip(.75 * sm(.10, .60, n1 + .35 * n2 + .20 * N[:, 1]) + .30 * sm(.02, .07, y) * sm(-.1, .5, n2), 0, 1) * (tg != 3); K = mez(K, CENIZA, ce * .55)
     k = sm(-.092, -.112, y + .30 * np.maximum(0, -z) * 0 - .10 * np.maximum(0, .02 - z)) if True else 0; K = K * mez(np.ones(3), c3(escote * 1.06, escote * .98, escote * .97), k)                                                                                                   # el cuello, a menos de la mitad: si no, de lejos se lee como barba
@@ -105,6 +105,19 @@ class Pelo:
             k = tg == 10 + i
             if k.any(): t[k] = camino(V[k], P)[0] / (len(P) - 1)
         return t
+def melena(p, largo=(.06, .08, .09), filas=((1.25, 7), (.85, 12), (.45, 15), (.08, 13)), grueso=.0125, revuelto=.35, dado=1, sigue=.55, off=.007, remolino=(0.0, 0.0), rala=0.0, punta=.25, frente=None, k=None, casco=1.0, debajo=None, hasta=None):
+    """El pelo corto o a los hombros: mechones que salen del remolino y caen por la cabeza de verdad. `largo`: adelante, a los lados y atrás (m, en la cabeza sin agrandar). `filas`: (qué tan arriba nace, en radianes; cuántos). `frente`: desde qué ángulo no hay (entradas). `debajo(c)`: lo que hay que esquivar además de la cabeza y los hombros."""
+    k = k or Pelo(p.c); h, R, e, _ = marco(p.c, p.kc); r = np.random.default_rng(dado); c = p.masa(); rostro(c, p.kc, p.rasgos); c.cap(p.w('clavicle', (.03, 1.46, -.034)), p.w('clavicle', (.19, 1.44, -.034)), .07 * p.e, k=.03); c.cap(p.w('clavicle', (.03, 1.46, -.034), -1), p.w('clavicle', (.19, 1.44, -.034), -1), .07 * p.e, k=.03); c.cap(p.w('spine_03', (0, 1.30, -.03)), p.w('spine_03', (0, 1.42, -.03)), .12 * p.e, k=.03); debajo and debajo(c); campo = C.campo_de(c); P0, V0, L = [], [], []
+    if casco: k.casco(h((0, .026, -.020)), np.array([.0775, .0850, .0930]) * e * casco, R, k=.02)
+    for E, n in filas:
+        for i in range(n):
+            th = 2 * math.pi * (i + .5 * r.random() + .25 * (E > .6)) / n - math.pi; ade = math.cos(th)
+            if rala and r.random() < rala: continue
+            if frente is not None and ade > math.cos(frente) and E < 1.0: continue
+            cE, sE = math.cos(E), math.sin(E); P0.append(h((math.sin(th) * cE * .074 + remolino[0] * sE, .028 + sE * .084, -.014 + ade * cE * .094 + remolino[1] * sE))); v = np.array([math.sin(th) * sE, -cE, ade * sE]) + r.normal(0, revuelto, 3) * [1, .5, 1]; V0.append(R @ v); L.append((largo[0] * max(0, ade) + largo[2] * max(0, -ade) + largo[1] * (1 - abs(ade))) * r.uniform(.75, 1.2) * e * (1 + .5 * sE))
+    m = max(L); q = .0065 * e; B = C.cae(np.array(P0), np.array(V0), m, q, campo, off * e, sigue)
+    for b, l in zip(B, L): j = max(4, int(l / q)); g = grueso * r.uniform(.8, 1.15) * e; k.mechon(b[:j][::max(1, j // 6)], np.array([g * .75, g, g * .9, g * punta]), funde=.0045 * e, n=max(6, min(11, j)))
+    return k
 def pinta_pelo(V, N, T, tg, t, base, claro, hondo, s0=200, puntas=None, raya=1.0, ceniza=.35):
     """Cada mechón con su tono, lo hondo entre mechón y mechón bien oscuro (es lo que se lee de lejos) y una raya de luz a lo largo."""
     base, claro, hondo = (np.asarray(x, float) for x in (base, claro, hondo)); R = np.random.default_rng(s0).uniform(-1, 1, 512); to = R[tg % 512]; cv = C.hondo(V, N, T, 4); h = rn(V, (90, 26, 90), s0, 2); K = mez(base, claro, np.clip(.30 + .30 * to + .30 * h + .55 * sm(.50, .70, cv), 0, 1)); K = mez(K, hondo, np.clip(.95 * sm(.47, .30, cv) * raya + .30 * sm(.12, .0, t) * (tg >= 10), 0, .95))

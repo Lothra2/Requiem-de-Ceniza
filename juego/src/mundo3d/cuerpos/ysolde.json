@@ -1,0 +1,248 @@
+{
+ "id": "ysolde",
+ "talla": 1.0,
+ "alto": 1.72,
+ "peso": 0.8,
+ "nota": "Ysolde. Vive sentada en su almohadón, a su mesa baja: todos los clips son sentada menos `caminar`. La mesa, las cartas y el almohadón van en el grupo 1 (la mesa le queda a 0,66 m, 0,36 m de alto, 0,35 de radio): si se la hace caminar, usar la variante sin mesa.",
+ "variantes": [
+  {
+   "nombre": "a su mesa",
+   "grupos": [
+    1
+   ]
+  },
+  {
+   "nombre": "sin la mesa",
+   "grupos": []
+  }
+ ],
+ "taller": {
+  "que": "mesa",
+  "z": 0.66,
+  "alto": 0.36,
+  "sentada": true
+ },
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.54
+  }
+ },
+ "luces": {
+  "luz_mesa": {
+   "color": [
+    2.3,
+    1.02,
+    0.3
+   ],
+   "alcance": 5.5,
+   "tipo": "vela",
+   "llama": 0.045,
+   "grupo": 1,
+   "nota": "la vela de la mesa"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.4,
+    "cada": [
+     9,
+     20
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.35
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.45
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.3
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "cartas",
+   "mezcla": 0.45,
+   "nota": "carta, carta_2 y carta_3 suenan al caer en la mesa; junta, al recogerlas"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.502,
+   "natural": 2.23
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_arol_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.05,
+   "freno": 0.35
+  },
+  {
+   "huesos": [
+    "cuelga_aror_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.05,
+   "freno": 0.35
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2",
+    "tela_falda_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2",
+    "tela_falda_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2",
+    "tela_falda_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2",
+    "tela_falda_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2",
+    "tela_falda_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2",
+    "tela_falda_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_g_1",
+    "tela_falda_g_2",
+    "tela_falda_g_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_chal_a_1",
+    "tela_chal_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_chal_b_1",
+    "tela_chal_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_chal_c_1",
+    "tela_chal_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_chal_d_1",
+    "tela_chal_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_chal_e_1",
+    "tela_chal_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

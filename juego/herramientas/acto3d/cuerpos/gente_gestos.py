@@ -16,6 +16,8 @@ class Acto(cu.Mov):
         n = int(round(dur * fps)) + 1; super().__init__(p.esq, np.tile(p.esq.q, (n, 1, 1)), np.zeros((n, 3)), (n - 1) / dur); s.p, s.bucle, s.D = p, bucle, dur; s.T0, s.Q0 = p.esq.mundo(); s.pistas = {}; s.fijos = []; s.aire = 1.0; s.pl = {l: list(q) for l, q in p.pies.items()}; s.puestos = False
     @property
     def u(s): return s.t / s.D
+    def mundo(s):
+        T, Q = super().mundo(); from gente import sin_raiz; return sin_raiz(s.e, T, s.r), Q
     # ---- lo de siempre: respirar, el peso, mirar
     def fondo(s, nombre='Idle_Loop', w=.6, huesos=TRONCO, vueltas=1): cu.suma(s, cu.bucle_n(cu.de_ual(s.e, nombre), s.n, vueltas), w, huesos=huesos); return s
     def respira(s, a=1.0, veces=1, fase=0.0, sube=.006):
@@ -61,6 +63,14 @@ class Acto(cu.Mov):
     def pisa_en(s, l=None, r=None, polo=None):
         """Los pies clavados. Sin nada, donde los tiene parada. Claves: (segundo, x, z, hacia dónde mira, alza, talón)."""
         q = {a: b or [(0, *s.pl[a])] for a, b in (('l', l), ('r', r))}; cu.pies(s, s.p.base, q['l'], q['r'], polo or {'l': (.22, 0, 1), 'r': (-.22, 0, 1)}, esc=s.p.e); s.puestos = True; return s
+    def hinca(s, una=None, w=1.0, abre=.105, atras=.40, talon=64, alto=.062, z=0.0, x=0.0, punta=6, adelante=.24):
+        """De rodillas (con `una`: ese pie queda plantado adelante). `w`: cuánto, por cuadro."""
+        e = s.p.e; k = {l: [(0, (x + q * abre) * e, (z - atras) * e, -q * punta, 0, talon)] for l, q in (('l', 1), ('r', -1))}
+        if una: q = 1 if una == 'l' else -1; k[una] = [(0, (x + q * (abre + .035)) * e, (z + adelante) * e, q * 14, 0, 0)]
+        cu.hinca(s, s.p.base, k['l'], k['r'], {'l': (.12, -.55, 1), 'r': (-.12, -.55, 1)} if una is None else {l: ((.35 if l == 'l' else -.35), .2, 1) if l == una else ((.12 if l == 'l' else -.12), -.55, 1) for l in 'lr'}, esc=e, alto=alto * e, w=w); s.puestos = True; return s
+    def sienta(s, alto, z=0.0, l=(.10, .36, 10), r=(-.10, .36, -10), abre=.30):
+        """Sentado: `alto` del asiento (m) y dónde van los pies (x, z, hacia dónde miran)."""
+        e = s.p.e; s.corre(0, alto + .085 * e - s.T0[0][1], z - s.T0[0][2]); s.pisa_en(l=[(0, *l)], r=[(0, *r)], polo={'l': (abre, .45, 1), 'r': (-abre, .45, 1)}); return s
     def listo(s, nombre, vel=0.0, cuelga=None, piso_tela=.012, cierra=4, **ev):
         """Cierra el bucle, deja caer lo que cuelga y da el clip."""
         if not s.puestos: s.pisa_en()
@@ -87,21 +97,21 @@ def susto(p, dur=2.2, fps=24, baja_=.16, dobla=26, golpe=.16, sigue=1.15):
 
 # ================================================================ los siete de siempre, con el carácter de cada uno
 CAR = dict(sin=(), fondo='Idle_Loop', fondo_w=.5, aire=1.0, resp=2, vaiven=.5, lado=0.0, dobla=1.0, mira=1.0, largo=1.0, ritmo=((.9, .7), (1.8, .9), (2.9, 1.0), (4.2, .7)), asiente=3, oreja=12.0, atiende=4.0, susto={}, anda={}, temblor=0.0, habla_y=4.0)
-def comunes(p, manos, car=None, solo=None, cuelga=None, cuelga_g=None):
-    """`car`: el carácter (CAR). `manos(m, clip)`: dónde van las manos (y lo que llevan) en cada uno; se llama con el cuerpo ya puesto y los pies clavados. `cuelga`, `cuelga_g`: lo que cuelga, en los clips tranquilos y en los movidos."""
-    q = {**CAR, **(car or {})}; O = []; quiero = lambda n: (solo is None or n in solo) and n not in q['sin']; L = q['largo']; tie = lambda m: m.tiembla('Head', q['temblor'], 4.4, Y_, 3) if q['temblor'] else None; cuelga_g = cuelga_g or cuelga; mi = q['mira']
-    if quiero('quieto'): m = Acto(p, 4.2 * L, 15, True); u = m.u; m.fondo(q['fondo'], q['fondo_w'], vueltas=2); m.respira(q['aire'], q['resp']); m.peso(q['vaiven'] * np.sin(H2 * u) + q['lado'], .022); m.dobla(1, x=1.2 * q['dobla'] * np.sin(H2 * u + .6)); m.cabeza(mi * (6 * np.sin(H2 * u + 1.0) + 3 * np.sin(H2 * 2 * u)), mi * 2.2 * np.sin(H2 * u + 2.2), mi * 2.4 * np.sin(H2 * u + .4)); tie(m); m.pisa_en(); ev = manos(m, 'quieto') or {}; O.append(m.listo('quieto', cuelga=cuelga, **ev))
-    if quiero('hablar'): m = Acto(p, 5.6 * L, 18, True); t, u = m.t, m.u; m.fondo('Idle_Talking_Loop', .45, vueltas=2); m.respira(.7 * q['aire'], q['resp']); m.en = en = sum(k * onda(t, (g * L - .22, 0), (g * L, 1, 'g'), (g * L + .34, 0)) for g, k in q['ritmo']); m.peso(q['vaiven'] * 1.1 * np.sin(H2 * u + .5) + q['lado'] * .5, .026); m.dobla(1, x=(1 + 3.6 * en) * q['dobla'], y=q['habla_y'] * np.sin(H2 * u + 2)); m.cabeza(mi * 8 * np.sin(H2 * u + .8), -7 * en + 2, mi * 5 * np.sin(H2 * u * 2 + .2)); tie(m); m.pisa_en(); ev = manos(m, 'hablar') or {}; O.append(m.listo('hablar', cuelga=cuelga, **ev))
-    if quiero('escuchar'): m = Acto(p, 4.0 * L, 15, True); u = m.u; m.fondo(q['fondo'], q['fondo_w'] * .8, vueltas=2); m.respira(.9 * q['aire'], q['resp']); m.peso(-q['vaiven'] * .8 + q['lado'] + .2 * np.sin(H2 * u), .022); m.dobla(1, x=q['atiende'] * q['dobla'], y=-3); si = np.maximum(0, np.sin(H2 * q['asiente'] * u)) * np.maximum(0, np.sin(H2 * u + .3)); m.cabeza(mi * (-6 + 2 * np.sin(H2 * u)), 2 - 8 * si, q['oreja'] + 2 * np.sin(H2 * u + 1)); tie(m); m.pisa_en(); ev = manos(m, 'escuchar') or {}; O.append(m.listo('escuchar', cuelga=cuelga, **ev))
-    if quiero('saludar'): m = Acto(p, 2.3 * L ** .5, 20); t = m.t; T = m.D; m.a = a = onda(t, (0, 0), (.20 * T, 1, 'a'), (.45 * T, .45), (.95 * T, 0)); m.b = onda(t, (.10 * T, 0), (.32 * T, 1), (.70 * T, 1), (.96 * T, 0)); m.respira(.6, 1); m.dobla(a, x=9 * q['dobla']); m.baja(.010 * a); m.cabeza(3 * m.b, -13 * a + 5 * m.b * (1 - a), 5 * m.b); m.pisa_en(); ev = manos(m, 'saludar') or {}; O.append(m.listo('saludar', cuelga=cuelga_g, **ev))
-    if quiero('asustarse'): m, a = susto(p, **{**dict(dur=2.2, fps=22, baja_=.13, dobla=20), **q['susto']}); m.a = a; m.cabeza(9 * a, -5 * a, 7 * a); m.gira('spine_03', Y_, -8 * a); m.pisa_en(); ev = manos(m, 'asustarse') or {}; O.append(m.listo('asustarse', cuelga=cuelga_g, **ev))
+def comunes(p, manos, car=None, solo=None, cuelga=None, cuelga_g=None, asienta=None):
+    """`car`: el carácter (CAR). `manos(m, clip)`: dónde van las manos (y lo que llevan) en cada uno; se llama con el cuerpo ya puesto y los pies clavados. `cuelga`, `cuelga_g`: lo que cuelga, en los clips tranquilos y en los movidos. `asienta(m, clip)`: para el que está sentado o tendido, en vez de clavar los pies donde está parado."""
+    PI = lambda m, n: asienta(m, n) if asienta else m.pisa_en(); q = {**CAR, **(car or {})}; O = []; quiero = lambda n: (solo is None or n in solo) and n not in q['sin']; L = q['largo']; tie = lambda m: m.tiembla('Head', q['temblor'], 4.4, Y_, 3) if q['temblor'] else None; cuelga_g = cuelga_g or cuelga; mi = q['mira']
+    if quiero('quieto'): m = Acto(p, 4.2 * L, 15, True); u = m.u; m.fondo(q['fondo'], q['fondo_w'], vueltas=2); m.respira(q['aire'], q['resp']); m.peso(q['vaiven'] * np.sin(H2 * u) + q['lado'], .022); m.dobla(1, x=1.2 * q['dobla'] * np.sin(H2 * u + .6)); m.cabeza(mi * (6 * np.sin(H2 * u + 1.0) + 3 * np.sin(H2 * 2 * u)), mi * 2.2 * np.sin(H2 * u + 2.2), mi * 2.4 * np.sin(H2 * u + .4)); tie(m); PI(m, 'quieto'); ev = manos(m, 'quieto') or {}; O.append(m.listo('quieto', cuelga=cuelga, **ev))
+    if quiero('hablar'): m = Acto(p, 5.6 * L, 18, True); t, u = m.t, m.u; m.fondo('Idle_Talking_Loop', .45, vueltas=2); m.respira(.7 * q['aire'], q['resp']); m.en = en = sum(k * onda(t, (g * L - .22, 0), (g * L, 1, 'g'), (g * L + .34, 0)) for g, k in q['ritmo']); m.peso(q['vaiven'] * 1.1 * np.sin(H2 * u + .5) + q['lado'] * .5, .026); m.dobla(1, x=(1 + 3.6 * en) * q['dobla'], y=q['habla_y'] * np.sin(H2 * u + 2)); m.cabeza(mi * 8 * np.sin(H2 * u + .8), -7 * en + 2, mi * 5 * np.sin(H2 * u * 2 + .2)); tie(m); PI(m, 'hablar'); ev = manos(m, 'hablar') or {}; O.append(m.listo('hablar', cuelga=cuelga, **ev))
+    if quiero('escuchar'): m = Acto(p, 4.0 * L, 15, True); u = m.u; m.fondo(q['fondo'], q['fondo_w'] * .8, vueltas=2); m.respira(.9 * q['aire'], q['resp']); m.peso(-q['vaiven'] * .8 + q['lado'] + .2 * np.sin(H2 * u), .022); m.dobla(1, x=q['atiende'] * q['dobla'], y=-3); si = np.maximum(0, np.sin(H2 * q['asiente'] * u)) * np.maximum(0, np.sin(H2 * u + .3)); m.cabeza(mi * (-6 + 2 * np.sin(H2 * u)), 2 - 8 * si, q['oreja'] + 2 * np.sin(H2 * u + 1)); tie(m); PI(m, 'escuchar'); ev = manos(m, 'escuchar') or {}; O.append(m.listo('escuchar', cuelga=cuelga, **ev))
+    if quiero('saludar'): m = Acto(p, 2.3 * L ** .5, 20); t = m.t; T = m.D; m.a = a = onda(t, (0, 0), (.20 * T, 1, 'a'), (.45 * T, .45), (.95 * T, 0)); m.b = onda(t, (.10 * T, 0), (.32 * T, 1), (.70 * T, 1), (.96 * T, 0)); m.respira(.6, 1); m.dobla(a, x=9 * q['dobla']); m.baja(.010 * a); m.cabeza(3 * m.b, -13 * a + 5 * m.b * (1 - a), 5 * m.b); PI(m, 'saludar'); ev = manos(m, 'saludar') or {}; O.append(m.listo('saludar', cuelga=cuelga_g, **ev))
+    if quiero('asustarse'): m, a = susto(p, **{**dict(dur=2.2, fps=22, baja_=.13, dobla=20), **q['susto']}); m.a = a; m.cabeza(9 * a, -5 * a, 7 * a); m.gira('spine_03', Y_, -8 * a); PI(m, 'asustarse'); ev = manos(m, 'asustarse') or {}; O.append(m.listo('asustarse', cuelga=cuelga_g, **ev))
     if quiero('caminar'): k = {**q['anda']}; m = camina(p, **k); tie(m); anda(m); ev = manos(m, 'caminar') or {}; ap = k.get('apoyo', .62); O.append(m.listo('caminar', m.vel, cuelga_g, **{'pie_r': .01, 'pie_l': round(.5 * m.D, 3), **ev}))
     return O
 # ---------------------------------------------------------------- las manos sueltas: lugares de siempre. Dichos para la IZQUIERDA en la figura de pie (x hacia su lado): muñeca, dedos, pulgar, cuánto cierra y el pulgar
 LUGAR = dict(
     bajo=((.225, 1.000, .060), (.02, -.96, .28), (-.35, .25, .90), .10, .1), delante=((.135, 1.120, .250), (-.35, -.10, .93), (-.10, .97, .10), .12, .1), junta=((.050, 1.080, .215), (-.80, -.12, .58), (.10, .90, .42), .30, .2), pecho=((.060, 1.300, .175), (-.86, .42, .16), (.40, .90, .10), .0, -.1),
     ofrece=((.215, 1.165, .335), (.08, .10, .99), (.88, .46, -.08), -.35, -.4), corta=((.150, 1.170, .355), (-.02, .12, .99), (-.10, .98, -.10), -.15, .0), senala=((.225, 1.470, .250), (.02, .99, .05), (-.72, .05, -.68), .85, .9), abre=((.300, 1.230, .290), (.45, .22, .86), (.55, .75, -.35), -.4, -.5), alto=((.260, 1.520, .230), (.05, .98, .16), (-.86, .10, .30), -.3, -.3),
-    boca=((.070, 1.520, .235), (-.30, .90, -.20), (.60, .20, -.70), .1, .1), cara=((.075, 1.560, .245), (-.42, .90, .02), (.88, .42, -.10), .05, .1), frente=((.090, 1.690, .200), (-.93, .30, -.05), (.28, .92, -.05), .15, .2), nuca=((.105, 1.560, -.105), (-.55, .60, -.55), (.55, .75, .30), .2, .2), oido=((.150, 1.630, .040), (-.15, .97, .12), (.10, -.10, .98), .1, .1),
+    boca=((.070, 1.520, .235), (-.30, .90, -.20), (.60, .20, -.70), .1, .1), cara=((.075, 1.560, .245), (-.42, .90, .02), (.88, .42, -.10), .05, .1), frente=((.090, 1.690, .200), (-.93, .30, -.05), (.28, .92, -.05), .15, .2), nuca=((.105, 1.560, -.105), (-.55, .60, -.55), (.55, .75, .30), .2, .2), oido=((.150, 1.630, .040), (-.15, .97, .12), (.10, .12, -.98), .1, .1),
     cadera=((.235, 1.020, .010), (-.55, -.45, .70), (-.10, .85, .50), .45, .3), ruega=((.045, 1.250, .260), (-.15, .93, .33), (.20, .33, -.92), .0, .0), barbilla=((.050, 1.450, .225), (-.40, .80, -.40), (.55, .60, .55), .7, .3), cruza=((.0, 1.200, .200), (-.95, .16, .10), (.05, .95, .25), .25, .2))
 def lugar(p, l, q):
     """Un lugar de LUGAR (o uno propio) del lado que toca, listo para `Acto.lleva`."""
@@ -109,7 +119,7 @@ def lugar(p, l, q):
 def mueve_mano(m, l, K, codo=None, con='spine_03', w=1.0, corre=None):
     """La mano de lugar en lugar: K = [(segundo, lugar[, (dx, dy, dz)])]. Cierra y abre los dedos de paso. En un bucle se cierra sola."""
     K = [(k[0], *lugar(m.p, l, k[1]), np.asarray(k[2], float) * m.p.e if len(k) > 2 else np.zeros(3)) for k in K]
-    if m.bucle and K[-1][0] < m.D - 1e-6: K.append((m.D, *K[0][1:]))
+    if (m.bucle and K[-1][0] < m.D - 1e-6) or len(K) == 1: K.append((m.D, *K[0][1:]))
     m.lleva(l, [(k[0], k[1] + k[5], k[2]) for k in K], codo=codo or ((.42 if l == 'l' else -.42), -1.0, -.38), con=con, w=w); a = [(k[0], k[3]) for k in K]; b = [(k[0], k[4]) for k in K]; m.dedos(l, onda(m.t, *a) if len(a) > 1 else a[0][1], onda(m.t, *b) if len(b) > 1 else b[0][1]); return m
 def sigue(t, K):
     """Una herramienta por un camino con su ritmo: K = [(segundo, lugar, hacia dónde la punta, hacia dónde el filo[, cómo llega: 's', 'g', 'a', 'l'])]. Da lugar, punta y filo por cuadro."""
@@ -118,10 +128,16 @@ def sigue(t, K):
     Q = cu.qseguido(np.array(Q)); i = onda(t, *[(k[0], j, k[4] if len(k) > 4 else 's') for j, k in enumerate(K)]); a = np.clip(np.floor(i).astype(int), 0, len(K) - 1); b = np.minimum(a + 1, len(K) - 1); R = qmat(cu.qslerp(Q[a], Q[b], i - a)); return P, R[:, :, 1], R[:, :, 2]
 def empuna_en(m, l, K, codo=None, con=None, w=1.0):
     """La mano que lleva una herramienta por un camino de `sigue`. `con`: el hueso con el que viaja."""
-    if m.bucle and K[-1][0] < m.D - 1e-6: K = list(K) + [(m.D, *K[0][1:4])]
+    if (m.bucle and K[-1][0] < m.D - 1e-6) or len(K) == 1: K = list(K) + [(m.D, *K[0][1:4])]
     P, y, z = sigue(m.t, K)
     if con: T, q = m.mundo(); i = m.e.i[con]; G = qmul(q[:, i], qinv(m.Q0[i])); P = T[:, i] + qrot(G, P - m.T0[i]); y, z = qrot(G, y), qrot(G, z)
     m.empuna(l, P, y, z, codo or ((.50 if l == 'l' else -.50), -1.0, -.40), w); m.dedos(l, .92, .8); return P, y, z
+def tapa_oidos(m, w=1.0, aprieta=0.0, codo=.55):
+    """Las dos manos sobre las orejas (`w` por cuadro)."""
+    from gente_cara import marco
+    h = marco(m.p.c, m.p.kc)[0]; w = np.broadcast_to(np.asarray(w, float), (m.n,)); o = m.p.rasgos.get('ancho', 1.0)
+    for l, s in (('l', 1), ('r', -1)): q = m.con_q('Head', punto_mano((-.12 * s, .82, -.56), (.0, -.55, -.83))); P = m.con('Head', h((.092 * o - .004, -.002, -.012), s)) - np.einsum('fij,j->fi', qmat(q) * n3(s, 1, 1), n3(.006, .082, .0) * m.p.km * m.p.e); m.mano(l, P, np.broadcast_to(n3(s * codo, -1, .55), (m.n, 3)), w); m.orienta(f'hand_{l}', q, w); m.dedos(l, .10 * w + .08 * aprieta, .0)
+    return m
 def cuelga_brazo(m, l, amp=1.6, fase=0.0, sale=0.0):
     """El brazo suelto al costado, que acompaña."""
     s = 1 if l == 'l' else -1; u = m.u; m.gira(f'upperarm_{l}', X_, amp * np.sin(H2 * u + fase)); m.gira(f'upperarm_{l}', Z_, s * (sale + .6 * amp * np.sin(H2 * u + fase + 1))); m.gira(f'lowerarm_{l}', X_, -amp * (1 + np.sin(H2 * u + fase + .7))); m.dedos(l, .14 + .06 * np.sin(H2 * u + fase)); return m

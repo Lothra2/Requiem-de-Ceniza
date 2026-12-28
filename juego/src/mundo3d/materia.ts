@@ -87,7 +87,7 @@ flat in vec4 vObj; flat in float vClase; in float vNegro; precision highp sample
 flat in float vParte, vPrende; uniform float uPrende; /* el cristal de la vara: apagado hasta que lo enciende */
 #endif
 #ifdef CUERPO
-uniform vec4 uBano; /* color que baña (golpe, veneno) y cuánto */ uniform vec4 uEstados; /* quemado, hielo, mojado, sangre */ uniform float uDeshace; uniform vec3 uTinte;
+uniform vec4 uBano; /* color que baña (golpe, veneno) y cuánto */ uniform vec4 uEstados; /* quemado, hielo, mojado, sangre */ uniform float uDeshace, uEspectro; /* cuánto se ve a través (las aparecidas) */ uniform vec3 uTinte;
 #endif
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
 ${RUIDO_GLSL}
@@ -120,6 +120,7 @@ void main() {
 #ifdef CUERPO
   c.rgb *= uTinte; { float r = rn3(vW * 6.); c.rgb = mix(c.rgb, vec3(.05, .042, .04), uEstados.x * smoothstep(.2, .7, r + uEstados.x * .5)); float hi = uEstados.y * smoothstep(-.1, .7, n.y + r * .7); c.rgb = mix(c.rgb, vec3(.6, .78, .92), hi * .85); m.x = mix(m.x, .2, hi); c.rgb = mix(c.rgb, vec3(.24, .018, .016), uEstados.w * smoothstep(.55, .7, r)); }
   c.rgb = mix(c.rgb, uBano.rgb, uBano.a); m.w = max(m.w, uBano.a * .1);
+  if (uEspectro > 0.) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; float B = float((q.x ^ q.y) & 1) * .5 + float(((q.x >> 1) ^ (q.y >> 1)) & 1) * .125 + float(q.y & 1) * .25 + float((q.y >> 1) & 1) * .0625 + .03; float v = uEspectro + (rn3(vW * vec3(1.7, 1.1, 1.7) + vec3(0., -uT * .9, 0.)) - .5) * .5 * (1. - uEspectro); if (B < v) discard; float bo = 1. - abs(dot(n, vec3(.61237, .5, .61237))); c.rgb = mix(c.rgb, vec3(.36, .5, .62), .3 * uEspectro); m.w = max(m.w, (.035 + bo * bo * .34) * min(1., uEspectro * 1.6)); }
   if (uDeshace > 0.) { float r = fb3(vW * 3.2); if (r < uDeshace * 1.15 - .08) discard; float b = smoothstep(uDeshace * 1.15 + .06, uDeshace * 1.15 - .08, r); c.rgb = mix(c.rgb, vec3(1., .36, .08), b); m.w = max(m.w, b); }
 #endif
   /* la lluvia: lo que mira arriba se moja, se oscurece y brilla */
@@ -138,7 +139,7 @@ export interface OpMateria { uv?: boolean; color?: boolean; pieza?: boolean; pie
 /** El material de las láminas y su gemelo para las sombras (comparten los datos propios). */
 export function materia(o: OpMateria): { m: T.RawShaderMaterial; s: T.RawShaderMaterial } {
   const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1;
-  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uCortes: { value: 0 }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.uniforms ?? {}) };
+  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uCortes: { value: 0 }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uEspectro: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.uniforms ?? {}) };
   const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: defs, uniforms: u, side: o.dos ? T.DoubleSide : T.FrontSide });
   const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase; out float vNegro;', 'vec4 vObj; float vClase, vNegro;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;'), fragmentShader: FRAG_SOMBRA, defines: defs, uniforms: u, side: T.DoubleSide, colorWrite: false });
   return { m, s };

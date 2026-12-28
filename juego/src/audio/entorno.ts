@@ -82,6 +82,9 @@ function aguaCerca(z: Juego['zona'], x: number, y: number, mar: boolean): { k: n
 // ------------------------------------------------------------------ cada cuadro
 let zona = '', q: Lugar | null = null, tFondo = 0, tSuelto = 6, tOcio = 5, tOla = 3, pelea = 0, agua: ReturnType<typeof aguaCerca> = null, listo = false, ultSuelto = '', apagado = true;
 const elige = (l: [string, number][]) => { let s = 0; for (const [id, w] of l) if (id !== ultSuelto) s += w; let r = R() * s; for (const [id, w] of l) { if (id === ultSuelto) continue; r -= w; if (r <= 0) return id; } return l[0][0]; };
+/** Fondos que pone otra parte del juego (la tormenta de arena, el agua que sube): se mezclan con el de la tierra mientras estén. Se quitan con `null`. */
+const EXTRA = new Map<string, Fondo[]>();
+export function fondoExtra(quien: string, l: Fondo[] | null) { if (l && l.length) EXTRA.set(quien, l); else EXTRA.delete(quien); }
 /** `k`: 1 jugando, menos con un panel o la pausa. */
 export function entorno(j: Juego, dt: number, k = 1) {
   if (!bancoVivo()) return; const z = j.zona, h = j.heroe; if (!h) return; dt = Math.min(dt, 0.1);
@@ -94,6 +97,7 @@ export function entorno(j: Juego, dt: number, k = 1) {
     { let b: [number, number, number] | null = null, m = 0; for (const f of fuegosDe(z)) { const d = Math.hypot(f[0] + 0.5 - h.x, f[1] + 0.5 - h.y); if (d > 13) continue; const v = f[2] / (1 + (d * d) / 11); if (v > m) { m = v; b = f; } } if (b) { const dx = b[0] + 0.5 - h.x, dy = b[1] + 0.5 - h.y, d = Math.hypot(dx, dy); l.push({ k: 'fuego', id: 'fuego', v: m * 1.5 * baja * (llueve ? 0.8 : 1), pan: lado(dx, dy) * Math.min(1, d / 2.5), corte: 14000 - Math.min(11000, d * 950) }); } }
     if (q.agua) { agua = aguaCerca(z, h.x, h.y, q.agua === 'mar'); if (agua) l.push({ k: 'agua', id: q.agua === 'mar' ? 'mar' : 'rio', v: agua.k * (q.agua === 'mar' ? 1.2 : 1.25) * baja, pan: agua.pan * Math.min(1, agua.d / 3), corte: 15000 - Math.min(12000, agua.d * 1300), tono: q.agua === 'mar' ? 1.06 : 1 }); }
     { let m = 0, bx = 0, by = 0; const ve = (x: number, y: number, s: number) => { const d = Math.hypot(x - h.x, y - h.y), v = s / (1 + (d * d) / 9); if (d < 10 && v > m) { m = v; bx = x - h.x; by = y - h.y; } }; for (const s of z.salidas as any[]) ve(s.x, s.y, 0.6); const p = j.portal; if (p) { if (z.tipo === 'pueblo') { if (z.entradas.portal) ve(z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1, 0.95); } else if ((j as any).portalZona === z.id) ve(p.x, p.y, 0.95); } if (m > 0.02) l.push({ k: 'portal', id: 'portal', v: m * 1.1 * k, pan: lado(bx, by), corte: 5200 }); }
+    for (const e of EXTRA.values()) for (const f of e) if (f.v > 0.004) l.push({ ...f, v: f.v * baja });
     Sonido.fondo(l);
   }
   if (!listo || k < 0.9 || h.muerto) return;

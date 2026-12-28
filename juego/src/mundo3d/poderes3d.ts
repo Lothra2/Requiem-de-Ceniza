@@ -28,8 +28,9 @@ export class Poderes3D {
   tira() { this.clase?.tira?.(); this.clase = null; this.nubes.tira(); this.rayos.tira(); this.sol.tira(); }
   alt = (x: number, z: number) => this.M.altura(x, z);
   /** La fuerza de todas las luces de los poderes: que alumbren lejos sin quemar de blanco lo que tienen al lado. */
-  static FL = 0.34; luz(x: number, y: number, z: number, r: number, c: V3, dura: number, sombra = 0) { const k = Poderes3D.FL; return this.M.luz(x, y, z, r, [c[0] * k, c[1] * k, c[2] * k], dura, sombra); }
-  tinta(l: any, a: number, b: number, c: number) { const k = Poderes3D.FL; l.vive = 0; l.c0 = [a * k, b * k, c * k]; }
+  static FL = 0.34; /** De día la arena clara devuelve ocho veces más que el pasto de noche: ahí van a un tercio (y enteras cuando se va el sol). */ private get fl() { const s = this.M.desierto ? this.M.sol : null; if (!s) return Poderes3D.FL; const dia = s.c[2] > s.c[0] ? 0 : Math.min(1, Math.max(0, (s.k - 0.25) / 0.6)); return Poderes3D.FL * (1 - 0.66 * dia); }
+  luz(x: number, y: number, z: number, r: number, c: V3, dura: number, sombra = 0) { const k = this.fl; return this.M.luz(x, y, z, r, [c[0] * k, c[1] * k, c[2] * k], dura, sombra); }
+  tinta(l: any, a: number, b: number, c: number) { const k = this.fl; l.vive = 0; l.c0 = [a * k, b * k, c * k]; }
 
   // ------------------------------------------------------------------ materias
   chispas(x: number, y: number, z: number, n: number, f: number, c: V3, op: { dx?: number; dz?: number; sube?: number; dur?: number; ta?: number; gr?: number } = {}) { for (let i = 0, N = Math.ceil(n * KM()); i < N; i++) { const a = R() * TAU, v = f * (0.25 + R() * 0.9); this.M.motas.echa({ x, y, z, vx: Math.cos(a) * v + (op.dx ?? 0), vy: (op.sube ?? 0.7) * f * (0.3 + R()), vz: Math.sin(a) * v + (op.dz ?? 0), dur: (op.dur ?? 0.7) * (0.5 + R()), r: c[0], g: c[1], b: c[2], ta: op.ta ?? 0.026, gr: op.gr ?? 13, roce: 1.1, rebota: 0.45 }); } }

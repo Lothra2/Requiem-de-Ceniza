@@ -11,10 +11,13 @@ import type { Tema3D } from './temas3d';
 import type { Piezas, Puesta } from './piezas';
 import { ambienteBase, calidad, type Ambiente, type Pintor } from './luz';
 import { comunes } from './materia';
+import { polvoCl } from './volumen';
 import { Repite, type Copia, type Matriz } from './arboleda3d';
 import { mata, palma, type QueMata, type QuePalma } from './palmas3d';
 import type { Mundo3D } from './escena3d';
 import type { Suceso } from './actores';
+import { fondoExtra } from '../audio/entorno';
+import { Sonido } from '../audio/sonido';
 
 const G = globalThis as any, ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mz = (a: number, b: number, k: number) => a + (b - a) * k, lim = (a: number, b: number, x: number) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180;
 
@@ -88,11 +91,11 @@ export class Tormenta {
 export class Desierto3D {
   huellas: Huellas | null = null; velos = new Velos(); tormenta: Tormenta | null = null; private sol0 = ''; private B = ambienteBase(); private rv = new T.Vector2(1, 0); private arena: number[]; private racha = 0; private P: Pintor | null = null; private dado = 0;
   constructor(public M: Mundo3D, p: Pintor, public T3: Tema3D, extra: Record<string, any>) {
-    const A = T3.arena!, a = A.viento * RAD; this.rv.set(Math.cos(a), Math.sin(a)); M.rumboViento = [this.rv.x, this.rv.y]; this.arena = A.capas; M.sol = { ...(T3.sol ?? { rumbo: -40, alto: 60, c: [1, 0.92, 0.78], k: 1 }), ...(extra.sol ?? {}) } as Sol; const to = (extra.tormenta ?? (G.__conTormenta3d ? { cada: 2, dura: 14 } : undefined)) as { cada: number; dura: number } | undefined; if (to) { this.tormenta = new Tormenta(to.cada, to.dura); M.tormenta = this.tormenta; } if (!G.__sinHuellas3d) this.huellas = new Huellas(); comunes.uRumbo.value.copy(this.rv); this.P = p; this.mira(p, true);
+    const A = T3.arena!, a = A.viento * RAD; this.rv.set(Math.cos(a), Math.sin(a)); M.rumboViento = [this.rv.x, this.rv.y]; this.arena = A.capas; M.sol = { ...(T3.sol ?? { rumbo: -40, alto: 60, c: [1, 0.92, 0.78], k: 1 }), ...(extra.sol ?? {}) } as Sol; const to = (extra.tormenta ?? (G.__conTormenta3d ? { cada: 2, dura: 14 } : undefined)) as { cada: number; dura: number } | undefined; if (to) { this.tormenta = new Tormenta(to.cada, to.dura); M.tormenta = this.tormenta; this.tormenta.alPasar((f) => this.oye(f)); } if (!G.__sinHuellas3d) this.huellas = new Huellas(); comunes.uRumbo.value.copy(this.rv); this.P = p; this.mira(p, true);
   }
   /** Se vuelve la tierra que se ve: sus láminas y sus velos. */
-  entra(p: Pintor) { this.P = p; p.humo.add(this.velos.malla); comunes.uRumbo.value.copy(this.rv); comunes.uHuella.value = this.huellas?.rt.texture ?? null; this.pone(0); this.mira(p, true); }
-  sale() { comunes.uArena.value.set(0, 0, 0, 0); comunes.uHuella.value = null; }
+  entra(p: Pintor) { this.P = p; p.humo.add(this.velos.malla); comunes.uRumbo.value.copy(this.rv); comunes.uHuella.value = this.huellas?.rt.texture ?? null; polvoCl.value.set(0.34, 0.24, 0.14); this.pone(0); this.mira(p, true); }
+  sale() { comunes.uArena.value.set(0, 0, 0, 0); comunes.uHuella.value = null; polvoCl.value.set(0.16, 0.125, 0.09); fondoExtra('tormenta', null); }
   private pone(tor: number) { let b = 0; for (const c of this.arena) b |= 1 << c; comunes.uArena.value.set(b, (this.T3.arena!.corre ?? 0.5) * (0.55 + 0.75 * this.racha) * (1 + tor * 1.4), this.M.sol && this.M.sol.c[2] <= this.M.sol.c[0] ? 0.5 : 0.22, this.huellas ? 1 : 0); }
   /** El ambiente sale siempre de `M.sol`: si cambió (o hay tormenta) se vuelve a armar. */
   private mira(p: Pintor, ya = false) {
@@ -104,8 +107,12 @@ export class Desierto3D {
   suceso(s: Suceso) { const h = this.huellas; if (!h || !this.enArena(s.x, s.z)) return; const ta = s.a.c.md.alto * s.a.c.talla, g = s.a.giro; if (s.tipo === 'pisa') { const la = s.x > s.a.x ? 1 : -1, bes = !!(s.a as any).bestia || /lobo|perro|thor|escarabajo|chacal|gusano|necrofago/.test(s.a.id), an = bes ? 0.17 * ta : 0.105 * ta, lo = bes ? 0.19 * ta : 0.2 * ta, ab = 0.1 * ta; h.pon(s.a.x + Math.cos(g) * la * ab, s.a.z - Math.sin(g) * la * ab, g, an, lo, 0.6 + 0.4 * s.f, bes ? 1 : 0); } else if (s.tipo === 'cae') h.pon(s.x, s.z, g, 0.5 * ta, 0.62 * ta, 0.75, 2); }
   /** Marca a mano (el gusano, un arrastre, un golpe en el suelo). */ marca(x: number, z: number, giro: number, an: number, la: number, f = 1, forma = 1) { if (this.enArena(x, z)) this.huellas?.pon(x, z, giro, an, la, f, forma); }
   enArena(x: number, z: number): boolean { let s = 0; for (const c of this.arena) s += this.M.t.peso(x, z, c); return s > 0.3 && this.M.altura(x, z) - this.M.t.altura(x, z) < 0.05; }
+  /** Cómo suena cada fase: la ráfaga que avisa, el frente que ruge al llegar, el silencio cuando se va. */
+  private oye(f: FaseTormenta) { const e = (id: string, vol: number, tono: number, pan = 0) => Sonido.efecto(id, { vol, tono, pan }), l = this.rv.x - this.rv.y > 0 ? -0.6 : 0.6; if (f === 'aviso') { e('s_rafaga', 1.1, 0.72, l); e('s_trueno_lejos', 0.7, 0.6, l); } else if (f === 'viene') { e('s_trueno_lejos', 1, 0.5, l); e('s_rafaga', 1.3, 0.6, l); } else if (f === 'dentro') e('trueno', 0.55, 0.42); else if (f === 'pasa') e('s_rafaga', 0.8, 0.9, -l); }
+  /** El rugido seguido, que crece con ella: el viento fuerte y el grano que raspa. */
+  private ruge(k: number) { fondoExtra('tormenta', k > 0.02 ? [{ k: 'tormenta', id: 'viento_fuerte', v: 1.5 * k, tono: 0.78 }, { k: 'tormenta2', id: 'viento_arena', v: 1.7 * k * k, tono: 1.24 }] : null); }
   paso(dt: number, j: Juego) {
-    const p = this.P; if (!p) return; const M = this.M, H = j.heroe, t = M.tiempo, A = this.T3.arena!; this.racha = Math.max(0, Math.sin(t * 0.33) * 0.6 + Math.sin(t * 0.81 + 1.3) * 0.4) * 0.8 + 0.2; const s = H.x * this.rv.x + H.y * this.rv.y; this.tormenta?.paso(dt, s, 30); const k = this.tormenta?.k ?? 0; M.fuerzaViento = 1 + k * 2.2; this.mira(p); this.pone(k); const u = p.u; (u.uTorm.value as T.Vector4).set(this.rv.x, this.rv.y, this.tormenta?.frente ?? -999, k > 0.001 && !G.__sinTormenta3d ? 0.062 * Math.min(1, k * 3) : 0); (u.uHeroe.value as T.Vector3).set(H.x, M.altura(H.x, H.y), H.y); (u.uTormC.value as T.Color).setRGB(0.34, 0.2, 0.1).multiplyScalar(0.5 + (M.sol?.k ?? 1) * 0.36);
+    const p = this.P; if (!p) return; const M = this.M, H = j.heroe, t = M.tiempo, A = this.T3.arena!; this.racha = Math.max(0, Math.sin(t * 0.33) * 0.6 + Math.sin(t * 0.81 + 1.3) * 0.4) * 0.8 + 0.2; const s = H.x * this.rv.x + H.y * this.rv.y; this.tormenta?.paso(dt, s, 30); const k = this.tormenta?.k ?? 0; if (this.tormenta) this.ruge(k); M.fuerzaViento = 1 + k * 2.2; this.mira(p); this.pone(k); const u = p.u; (u.uTorm.value as T.Vector4).set(this.rv.x, this.rv.y, this.tormenta?.frente ?? -999, k > 0.001 && !G.__sinTormenta3d ? 0.062 * Math.min(1, k * 3) : 0); (u.uHeroe.value as T.Vector3).set(H.x, M.altura(H.x, H.y), H.y); (u.uTormC.value as T.Color).setRGB(0.34, 0.2, 0.1).multiplyScalar(0.5 + (M.sol?.k ?? 1) * 0.36);
     this.velos.paso(dt, M, H, this.rv, this.racha * (A.corre ?? 0.5), Math.max(16, M.w / 34), k); this.huellas?.paso(p.r, dt, k > 0.5 ? 1.1 : 6.5); if (k > 0.4 && Math.random() < dt * 40 * k) { const a = (Math.random() - 0.5) * 34, b = (Math.random() - 0.5) * 34; M.motas.echa({ x: H.x + a, y: M.altura(H.x + a, H.y + b) + Math.random() * 3, z: H.y + b, vx: this.rv.x * 14, vy: 0.4, vz: this.rv.y * 14, dur: 0.5, r: 0.5, g: 0.34, b: 0.18, ta: 0.03, gr: 0, roce: 0, cl: 1 }); }
     // la cresta de las dunas humea: el grano que se vuela por la cara de derrumbe
     this.dado -= dt; if (this.dado <= 0) { this.dado = calidad.movil ? 0.16 : 0.06; for (let i = 0; i < 3; i++) { const x = H.x + (Math.random() - 0.5) * 50, z = H.y + (Math.random() - 0.5) * 50, h0 = M.t.altura(x, z), h1 = M.t.altura(x + this.rv.x * 1.2, z + this.rv.y * 1.2), h2 = M.t.altura(x - this.rv.x * 1.2, z - this.rv.y * 1.2); if (h0 - h1 > 0.35 && h0 > h2 - 0.15 && this.enArena(x, z)) for (let e = 0; e < 3; e++) M.motas.echa({ x: x + (Math.random() - 0.5) * 0.6, y: h0 + 0.05, z: z + (Math.random() - 0.5) * 0.6, vx: this.rv.x * (3 + Math.random() * 3), vy: 0.5 + Math.random() * 0.7, vz: this.rv.y * (3 + Math.random() * 3), dur: 0.7 + Math.random() * 0.7, r: 0.62, g: 0.44, b: 0.25, ta: 0.022, gr: 1.6, roce: 0.8, cl: 1 }); } }

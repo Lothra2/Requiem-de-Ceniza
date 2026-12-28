@@ -13,7 +13,7 @@ const VERT = /* glsl */ `
 precision highp float; precision highp int; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; in vec3 normal; in vec4 pesos, pesos2, extra; out vec3 vW, vN; out vec4 vA, vB, vE;
 void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normal; vA = pesos; vB = pesos2; vE = extra; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FRAG = /* glsl */ `
-precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; in vec3 vW, vN; in vec4 vA, vB, vE; uniform sampler2DArray uSC, uSN; uniform sampler2D uEstado; uniform vec4 uMapa; uniform float uT, uMojado;
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; in vec3 vW, vN; in vec4 vA, vB, vE; uniform sampler2DArray uSC, uSN; uniform sampler2D uEstado, uHuella; uniform vec4 uMapa, uArena; uniform vec2 uRumbo; uniform float uT, uMojado;
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
 ${RUIDO_GLSL}
 void main() {
@@ -24,11 +24,16 @@ void main() {
   vec2 d = B.xy * 2. - 1.; float dy = sqrt(max(1. - dot(d, d), .05)); vec2 pe = d / dy; vec3 n;
   if (c == 7) { float hp = -(pe.x - pe.y) * .5, hq = -(pe.x + pe.y) * .5; vec3 R = vec3(.7071, 0., -.7071), U = normalize(vec3(-.25, 1., -.25)); n = normalize(N * 1.05 - R * hp * .8 + U * hq * .8); } else { vec2 s = N.xz / max(N.y, .15); n = normalize(vec3(s.x + pe.x, 1., s.y + pe.y)); }
   float tipo = ${TIPO.suelo}., metal = 0., brilla = 0., pasa = c == 0 ? .25 : 0.;
+  /* la arena: lo que corre a ras del suelo con el viento, el grano que destella y las huellas que el viento borra */
+  if (uArena.x > .5 && ((int(uArena.x + .5) >> c) & 1) == 1) { float al = dot(vW.xz, uRumbo), tv = dot(vW.xz, vec2(-uRumbo.y, uRumbo.x));
+    if (uArena.w > .5) { vec2 hu = vW.xz / 64.; float e = 1. / 900., h0 = textureLod(uHuella, hu, 0.).r, hx = textureLod(uHuella, hu + vec2(e, 0.), 0.).r - textureLod(uHuella, hu - vec2(e, 0.), 0.).r, hz = textureLod(uHuella, hu + vec2(0., e), 0.).r - textureLod(uHuella, hu - vec2(0., e), 0.).r; n = normalize(n - vec3(hx, 0., hz) * 1.15); float ho = clamp(-h0, 0., 1.); ao *= 1. - ho * .55; col *= 1. - ho * .3; }
+    float ra = smoothstep(.4, .78, rn(vec2(al * .05 - uT * .55, tv * .07 + uT * .03))), hi = rn(vec2(al * .34 - uT * 3.6, tv * 2.1)) * .6 + rn(vec2(al * .8 - uT * 6.4, tv * 5.2 + 5.)) * .4, co = smoothstep(.5, .86, hi) * (.25 + .75 * ra) * uArena.y * smoothstep(.5, .95, N.y); col = mix(col, vec3(.93, .78, .56), clamp(co * .42, 0., .6)); n = normalize(mix(n, N, clamp(co, 0., .7)));
+    float gl = h12(vec2(q)); brilla += step(.9972, gl) * pow(max(0., sin(uT * (1.2 + fract(gl * 971.) * 2.2) + gl * 9771.)), 20.) * uArena.z; }
   /* lo que le pasó al mundo: x quemado, y escarcha, z sangre, w brasa viva */
   vec4 E = texture(uEstado, (vW.xz + uMapa.zw) * uMapa.xy); float bn = rn(vec2(q) * .21);
   float quema = smoothstep(.12, .6, E.x + (bn - .5) * .45 * step(.02, E.x));
   if (quema > 0.) { vec3 ceniza = mix(vec3(.05, .045, .043), vec3(.2, .19, .185), pow(rn(vec2(q) * vec2(.33, .5)), 3.) * .8 + A.a * .12); col = mix(col, ceniza, quema * (c > 3 ? .72 : .94)); asp = mix(asp, .95, quema); pasa *= 1. - quema; n = normalize(mix(n, N, quema * .35)); }
-  if (E.w > .01) { float r = rn3(vec3(vec2(q) * .16, uT * .7)), g = smoothstep(1. - E.w * .75, 1., r * .7 + bn * .45); brilla = g * .9; col = mix(col, vec3(1., .3, .06), g); }
+  if (E.w > .01) { float r = rn3(vec3(vec2(q) * .16, uT * .7)), g = smoothstep(1. - E.w * .75, 1., r * .7 + bn * .45); brilla = max(brilla, g * .9); col = mix(col, vec3(1., .3, .06), g); }
   /* el charco: el agua llena lo hondo de la capa */
   float nivel = vE.x * 1.25 - .22 - quema * .1, agua = step(A.a, nivel) * step(.3, N.y), orilla = smoothstep(nivel + .28, nivel, A.a) * step(.05, vE.x);
   col *= 1. - .38 * orilla; asp = mix(asp, asp * .5, orilla * .8);

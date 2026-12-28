@@ -1,5 +1,6 @@
 // Los poderes de cada clase sobre el mundo en 3D. `poderes3d.ts` trae las materias (fuego, hielo, rayos, pedazos, chispas, ondas, cráteres) y los poderes de la arcanista; lo propio de cada héroe va en su módulo y se
 // engancha por acá. Cada gancho recibe lo que la lógica ya decidió (daño, alcance y tiempos son de mundo.ts) y solo lo vuelve materia. El que devuelve `true` dice «esto ya lo pinté yo»: lo común no se dibuja encima.
+import type { Pintor } from './luz';
 import type { Ent, Juego } from '../juego/mundo';
 import type { Poderes3D, Vuelo, Zona3 } from './poderes3d';
 import type { Suceso } from './actores';
@@ -7,6 +8,8 @@ import type { Suceso } from './actores';
 /** Un golpe que conectó con un poder (`j.golpesPoder`): dónde, con qué, hacia dónde y si mata. */
 export interface GolpePoder { x: number; y: number; hab: string; area?: boolean; elem: string; crit: boolean; mata: boolean; ux: number; uy: number; alto: number; f: number; hueso?: boolean }
 export interface PoderesDeClase {
+  /** La tierra se vuelve la que se ve: lo suyo entra a la escena (así sus programas se arman en la carga y no con el primer golpe). */
+  entra?(p: Pintor): void;
   /** Lo que la lógica anuncia una sola vez (`j.efectos`: id, x, y, hab, escala, dir). */
   efecto?(e: any, j: Juego): boolean;
   /** Un proyectil suyo que nace (`v.hab`, `v.el`, `v.p` el de la lógica). Con `true` lo lleva este módulo: `vuela` en cada cuadro y `termina` al final. */

@@ -94,3 +94,16 @@ Los nombres de los cuerpos son los `sprite` de `juego/src/datos/monstruos.ts` y 
   la mano es parte del cuerpo, con la forma simple que ya tiene en el juego).
 - Textos nuevos en español latino neutro y en inglés, secos y concretos, sin rayas largas ni punto y coma. El canon en `notas/cine_historia.md`. A Rick no se le cuentan los secretos.
 - Mensajes a `main`: uno al terminar **cada** tierra o cuerpo (la mejor lámina, qué está flojo, qué falta), y se sigue sin esperar respuesta.
+
+## El motor del desierto, ya puesto (28 dic, 15:00 UTC)
+
+`desierto3d.ts`, `palmas3d.ts`, `terreno_plano.ts` (`altoDuna`), `suelo.ts` (la arena), `luz.ts` (la tormenta y el calor). Se prueba con `banco.cjs` (`QS='heroe=arcanista&zona=a2_dunas&entrada=S0'`, `BANDERAS=__masPalmas3d` planta unas de muestra, `__conTormenta3d` trae la tormenta a los 2 s).
+
+- **Sol**: `TEMA.sol = { rumbo, alto, c, k }` (o `p.extra.sol`), en vivo `M.sol`. `k: 1` es el mediodía de Sahrim. Con `c` más azul que rojo es la luna y todo se pone de noche solo. El paso arma el ambiente entero desde `M.sol` (cielo, sombras azules, polvo, exposición, cuánto se nota la vara) y después llama `TEMA.amb(A)` y `M.sol.a?.(A)`: en `amb` toca solo lo que quieras distinto. Se ve mejor con el sol de costado (rumbo -50 a -80) y no a plomo.
+- **Dunas**: `TEMA.arena.dunas` (alto donde se camina) y `fuera`; `p.extra.dunas(x, y)` 0 a 1 dice cuánta duna hay en cada celda (0 bajo una pelea o una construcción) y `p.extra.roca(x, y)` 0 a 1 dónde asoma el acantilado de `roca_sahrim` (sin ella todo es arena que sube).
+- **Arena viva**: `arena.capas` son los huecos de pintura que son arena: ahí corre, destella y quedan huellas (del héroe, de Thor y de los enemigos). `M.desierto.marca(x, z, giro, medioAncho, medioLargo, fuerza, forma)` deja una marca a mano (0 pie, 1 redonda, 2 arrastre). `M.desierto.enArena(x, z)`.
+- **Viento**: `M.rumboViento` y `M.fuerzaViento` (1 lo normal, 3 en la tormenta).
+- **Tormenta**: `p.extra.tormenta = { cada, dura }`; `M.tormenta.fase` ('calma', 'aviso', 'viene', 'dentro', 'pasa'), `.k` 0 a 1, `.alPasar(f)`, `.llama()`, `.para()`, `.sola = false` si solo la llama el guion. Cerca del héroe siempre se ve.
+- **Plantas**: `p.extra.palmas = [[x, y, talla, 'viva'|'muerta'|'joven'|'caida', giro?], ...]` (talla 1, unas 9 celdas) y `p.extra.matorral = [[x, y, radio, 'seco'|'espino'|'carrizo'|'papiro'], ...]`. `p.extra.pelado = (x, y) => true` donde no quieras nada. Afuera de lo que se pisa se planta solo (matas, espinos, piedras).
+- **Calor**: `arena.calor` 0 a 1.
+- **Clase 9** de los moldes (`d` = 9): sin pintura encima, el color tal cual.

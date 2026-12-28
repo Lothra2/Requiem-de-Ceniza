@@ -150,7 +150,7 @@ class Persona:
             i = s.L.index(m); s.L[i:i + 1] = L_
         C.oclusion_j(s.L)
         for m in s.L:
-            if m.jf is not None: j = m.j; m.j = m.jf; C.oclusion_j(s.L, [m]); m.jf, m.j = m.j, j; j = list(m.jf); j[6] = m.piso + (1 - m.piso) * j[6] ** .9; m.jf = tuple(j)
+            if m.jf is not None: j = m.j; m.j = m.jf; C.oclusion_j(s.L, [m.nombre]); m.jf, m.j = m.j, j; j = list(m.jf); j[6] = m.piso + (1 - m.piso) * j[6] ** .9; m.jf = tuple(j)
         for m in s.L: j = list(m.j); j[6] = m.piso + (1 - m.piso) * j[6] ** .9; m.j = tuple(j)
         for m in s.L: z = lambda j: np.full(len(j[0]), m.zona) if not callable(m.zona) else np.asarray(m.zona(j[0], j[1], j[4])).astype(int); m.zj, m.zjf = z(m.j), z(m.jf) if getattr(m, 'jf', None) is not None else None
         for m in s.L: m.zona = 0 if callable(m.zona) else m.zona
